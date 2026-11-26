@@ -1819,3 +1819,55 @@ Sesión jv-j6gt (J6). Encargo del orquestador J del 28-nov-2026. Bloqueo en SCRU
 **Lo NO medido.** La suite entera en local: no cabía en el contexto que quedaba, y la mide el CI. Tampoco qué firma de verdad las tres marcas de S4 citadas arriba.
 
 **Errores propios.** ① El cruce de 175k sin empujar (la línea A9).
+## SCRUM-1502v · 26-nov: las curas del peso 1 — ANDAMIO (S0, solo docs)
+
+**Medido contra:** `origin/main` = `8e9fefe8bb8bf070f7e26db7866a6cc41a5ac94c` · 2026-11-26T22:10:20Z
+A9: comprobación → `tests/scrum921-firmas-con-respaldo.test.mjs`
+
+**Estado: ANDAMIO.** La columna `c.N` está vacía. La rellena la lista que saca el orquestador de Jira (decisión
+nº1 de arriba). **Ninguna ficha tocada todavía.** Sale de `docs/master/evidencias/scrum1502u/tabla-fundador.md`:
+filas con peso `1-texto-visible` y clase distinta de A1. Son 27. Se quita `docs/microcopy/README.md:36`, que es la
+plantilla y ya está curada (decisión nº2). Quedan las 25 del registro y la A2 de 1746 (la nº 26, ver nota).
+
+Cómo se cura cada fila, cuando llegue su `c.N`:
+- **C-ticket y A2:** la línea pasa a la forma de la plantilla, `… el <fecha> — SCRUM-<n> comentario <id>.` Se
+  conserva la frase de apertura, para que `FIRMA_DEL_FUNDADOR` siga casando, y el literal si lo hay.
+- **B-fecha, B-nada y C-doc:** el ticket y el comentario que se encuentren, en la misma forma.
+- **Sin comentario encontrado:** la ficha NO se toca, y la fila pasa a pregunta ✅/❌ al fundador.
+
+| nº | fichero:línea | clase | dónde buscar | `c.N` | lo que dice hoy (literal, recortado) |
+|---|---|---|---|---|---|
+| 1 | `docs/microcopy/2026-09-03-SCRUM-402-abrir-parte-fallo.md:3` | C-ticket | SCRUM-402 | | «… en **SCRUM-402**.» |
+| 2 | `docs/microcopy/2026-09-03-SCRUM-704-guardar-lineas-dictadas.md:3` | C-ticket | SCRUM-704 | | «… en **SCRUM-704**.» |
+| 3 | `docs/microcopy/2026-09-04-SCRUM-599-atajo-nuevo.md:3` | C-ticket | SCRUM-599 | | «… en **SCRUM-599**.» |
+| 4 | `docs/microcopy/2026-09-04-SCRUM-605-atajos-valido-hasta.md:3` | C-ticket | SCRUM-605 | | «… el 4-sep-2026, en **SCRUM-605** (DOC-15) — firma confirmada al…» |
+| 5 | `docs/microcopy/2026-09-04-SCRUM-653-las-dos-firmas.md:3` | C-ticket | SCRUM-653 | | «… en **SCRUM-653**.» |
+| 6 | `docs/microcopy/2026-09-04-SCRUM-720-los-diez-que-faltaban.md:3` | C-ticket | SCRUM-720 (tramo 720c) | | «… en **SCRUM-720c**.» |
+| 7 | `docs/microcopy/2026-09-04-SCRUM-720-rotulos-del-parte.md:3` | C-ticket | SCRUM-720 | | «… en **SCRUM-720**.» |
+| 8 | `docs/microcopy/2026-09-04-SCRUM-727-tecnicos-en-la-lista.md:3` | C-ticket | SCRUM-726 (la ficha es de 727) | | «Aprobados por el FUNDADOR el 4-sep-2026. […] la distinción que SCRUM-726 está cerrando.» Nombra 726 como contexto, no como el sitio de la firma: mirar también SCRUM-727 |
+| 9 | `docs/microcopy/2026-09-06-SCRUM-769-las-cinco-pantallas.md:3` | C-ticket | SCRUM-769 | | «… en **SCRUM-769**.» |
+| 10 | `docs/microcopy/2026-09-07-SCRUM-713-buscador-cliente.md:3` | C-ticket | SCRUM-713 | | «… en **SCRUM-713**.» |
+| 11 | `docs/microcopy/2026-09-07-SCRUM-725-dato-no-dicho.md:3` | C-ticket | SCRUM-725 | | «… en **SCRUM-725**.» |
+| 12 | `docs/microcopy/2026-09-07-SCRUM-814-tramo-tomado.md:3` | C-ticket | SCRUM-814 | | «… en **SCRUM-814**.» |
+| 13 | `docs/microcopy/2026-09-07-SCRUM-818-cabecera-de-la-descripcion.md:3` | C-ticket | SCRUM-818 | | «… en **SCRUM-818**.» |
+| 14 | `docs/microcopy/2026-09-08-SCRUM-707-estado-no-reconocido.md:3` | C-ticket | SCRUM-707 | | «… en **SCRUM-707**.» |
+| 15 | `docs/microcopy/2026-09-08-SCRUM-728-serie-ocupada.md:3` | C-ticket | SCRUM-728 | | «… en **SCRUM-728**.» |
+| 16 | `docs/microcopy/2026-09-16-SCRUM-688-crear-revision.md:3` | C-ticket | SCRUM-688 | | «… en **SCRUM-688**.» |
+| 17 | `docs/microcopy/2026-09-28-SCRUM-1136-columnas-importar.md:13` | C-ticket | SCRUM-590 (la ficha es de 1136) | | «Móvil (WhatsApp) · firmado por el fundador el 7-sep-2026 (SCRUM-590)» |
+| 18 | `docs/microcopy/2026-09-29-SCRUM-1154-encargados-privacidad.md:3` | C-ticket | SCRUM-1154 | | «… en **SCRUM-1154**.» |
+| 19 | `docs/microcopy/2026-09-29-SCRUM-1196-encargado-cloudflare.md:3` | C-ticket | SCRUM-1196 | | «… en **SCRUM-1196**.» |
+| 20 | `docs/microcopy/2026-10-01-SCRUM-1388-facturas-recibidas.md:3` | C-ticket | SCRUM-1388 | | «… en **SCRUM-1388**.» |
+| 21 | `docs/microcopy/2026-09-07-SCRUM-722-nuevo-albaran.md:3` | B-fecha | SCRUM-722, 7-sep-2026 | | «Aprobado por el FUNDADOR el 7-sep-2026.» |
+| 22 | `docs/microcopy/2026-09-08-SCRUM-597-quien-lleva-el-documento.md:3` | B-fecha | SCRUM-597, 8-sep-2026 | | «… el 8-sep-2026, literal: «me parecen genial los rótulos».» |
+| 23 | `docs/microcopy/2026-09-09-SCRUM-832-la-ficha-que-ya-no-esta.md:3` | B-fecha | SCRUM-832, 9-sep-2026 | | «Aprobados por el FUNDADOR el 9-sep-2026.» |
+| 24 | `docs/MICROCOPY_APROBADA_SIN_APLICAR.md:25` | B-nada | — (es el título del fichero) | | «# Microcopy APROBADA por el fundador, pendiente de aplicar» |
+| 25 | `docs/microcopy/2026-09-07-SCRUM-713-buscador-cliente.md:15` | C-doc | lo que cite `docs/MICROCOPY_APROBADA_SIN_APLICAR.md` (hoy, nada) | | «… los textos del patrón de `nuevaFacturaModal.js`, aprobados por el fundador» |
+| 26 | `docs/microcopy/2026-11-17-SCRUM-1746-desplazamientos-numero-de-viajes.md:3` | A2 | SCRUM-1746, 17-nov-2026 | | «Aprobado por el fundador el 17-nov-2026, en **SCRUM-1746**.» |
+
+**Nota sobre la nº 26 (MI LECTURA).** El registro de arriba habla de «26, 25 sin la plantilla», y su desglose
+(20 C-ticket + 3 B-fecha + 1 B-nada + 1 C-doc + plantilla) no incluye la A2 de 1746. La tabla generada sí la
+pone en peso 1. Va en el andamio para que el orquestador decida si entra en la búsqueda. Si no entra, se borra la
+fila.
+
+**Nota sobre la nº 24.** Es un título, no una firma de un texto concreto. La cura probable es reescribir la
+atribución, no buscar un `c.N`. Lo decide el orquestador cuando llegue la lista.
