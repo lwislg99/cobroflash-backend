@@ -105,7 +105,10 @@ test('SCRUM-804h · ⛔ LA IDENTIDAD NO SE AFLOJA: las cuatro de 804f siguen en 
   assert.equal(numeroDeRama('scrum-727'), 727, '🔴 `scrum-727` se está leyendo como 72');
   assert.equal(numeroDeRama('scrum-727-x'), 727);
   assert.equal(numeroDeRama('scrum-72b'), 72, 'la letra de fase es del mismo ticket');
-  assert.equal(numeroDeRama('scrum-72bb'), null, '🔴 DOS LETRAS SIGUEN SIN SER UNA FASE (804f)');
+  // SCRUM-1884 (28-nov-2026, SCRUM-1656 «registro nº21»): la firma relaja ESTA identidad de 804f,
+  // y sólo hasta dos. Tres letras siguen sin ser tramo.
+  assert.equal(numeroDeRama('scrum-72bb'), 72, '🔴 dos letras de tramo son del mismo ticket (registro nº21)');
+  assert.equal(numeroDeRama('scrum-72bbb'), null, '🔴 TRES LETRAS NO SON UN TRAMO (SCRUM-1884)');
   assert.equal(numeroDeRama('scrum-72.1'), null, '🔴 un punto tras el número no es un delimitador');
   assert.equal(numeroDeRama('feature/scrum-72'), null, '🔴 ha dejado de estar anclada al principio');
   assert.equal(numeroDeRama('revert-1192-scrum-824b'), null, '🔴 un revert vuelve a atribuirse al ticket (SCRUM-829)');
@@ -191,7 +194,14 @@ test('SCRUM-804h · ✅ EL CONTROL QUE DECIDE: sobre los refs de HOY, quien ya c
   assert.ok(rescatadas.length > 0,
     '🔴 NINGUNA rama pasa de «sin número» a tener ticket, ni siquiera entre las formas '
     + 'DECLARADAS en scripts/_numero-de-rama.mjs: el ensanche del sufijo no está haciendo nada.');
-  assert.deepEqual(rescatadas.filter((n) => !/^scrum-\d+[a-z]\d+(?:-|$)/i.test(n)), [],
+  // SCRUM-1884 (28-nov-2026, SCRUM-1656 «registro nº21»): un SEGUNDO rescate deliberado, el tramo
+  // de dos letras (`scrum-1502aa-…`). Se añade en lista con su ticket, como en 804f; tres letras
+  // siguen sin rescatarse, así que el `[a-z]{2}` no abre nada más.
+  const RESCATADAS_A_PROPOSITO = [
+    /^scrum-\d+[a-z]\d+(?:-|$)/i,    // SCRUM-804h · fase con corte
+    /^scrum-\d+[a-z]{2}\d*(?:-|$)/i, // SCRUM-1884 · tramo de dos letras
+  ];
+  assert.deepEqual(rescatadas.filter((n) => !RESCATADAS_A_PROPOSITO.some((re) => re.test(n))), [],
     '🔴 se ha rescatado algo que NO tiene la forma `scrum-<n><letra><dígitos>`: el ensanche está '
     + 'cogiendo más de lo que este ticket midió');
 });
