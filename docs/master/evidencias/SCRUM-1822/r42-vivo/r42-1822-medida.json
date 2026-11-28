@@ -1,0 +1,308 @@
+{
+ "cotejo": {
+  "blobVista": "cc2a15f20224c24c2420357e548a770fe147c20fabad9c0856507ebd40abdbf7",
+  "blobCss": "cc734023df430583cdbd45ad6a145538ff2f6c84d8a0747ae99a72b6e9a807b6"
+ },
+ "filas": [
+  {
+   "ancho": 390,
+   "papel": "borrador",
+   "id": 21,
+   "modo": "real",
+   "statusGet": 200,
+   "estadoServidor": "borrador",
+   "okServidor": true,
+   "motivoServidor": null,
+   "inyectados": 0,
+   "cotejoVista": true,
+   "urlVista": "/dashboard/js/parteDetailView.js?v=18e72bdad1",
+   "cotejoCss": true,
+   "nCandados": 0,
+   "nEditar": 1,
+   "candadoTexto": null,
+   "candadoCaja": null,
+   "editarTexto": "Editar",
+   "editarCaja": {
+    "x": 12,
+    "y": 195.6,
+    "w": 100.3,
+    "h": 44,
+    "enPantalla": true
+   },
+   "editarEsBoton": true,
+   "literalEditarIgual": true,
+   "casillas": 8,
+   "desborda": false,
+   "candadoByteAByte": null,
+   "foco": {
+    "campo": "entrada",
+    "esLaPrimera": true
+   },
+   "escrituras": [
+    "POST /admin/entorno"
+   ],
+   "errores": []
+  },
+  {
+   "ancho": 390,
+   "papel": "borrador",
+   "id": 21,
+   "modo": "inyectado",
+   "statusGet": 200,
+   "estadoServidor": "borrador",
+   "okServidor": true,
+   "motivoServidor": null,
+   "inyectados": 1,
+   "cotejoVista": true,
+   "urlVista": "/dashboard/js/parteDetailView.js?v=18e72bdad1",
+   "cotejoCss": true,
+   "nCandados": 1,
+   "nEditar": 0,
+   "candadoTexto": "MARCA R42 1822 · motivo inyectado en el GET «ñ»",
+   "candadoCaja": {
+    "x": 12,
+    "y": 195.6,
+    "w": 366,
+    "h": 64.6,
+    "enPantalla": true
+   },
+   "editarTexto": null,
+   "editarCaja": null,
+   "editarEsBoton": null,
+   "literalEditarIgual": null,
+   "casillas": 0,
+   "desborda": false,
+   "candadoByteAByte": true,
+   "foco": null,
+   "escrituras": [
+    "POST /admin/entorno"
+   ],
+   "errores": []
+  },
+  {
+   "ancho": 390,
+   "papel": "firmado",
+   "id": 22,
+   "modo": "real",
+   "statusGet": 200,
+   "estadoServidor": "firmado",
+   "okServidor": false,
+   "motivoServidor": "el parte está firmado: su contenido es lo que el cliente firmó y no se puede cambiar",
+   "inyectados": 0,
+   "cotejoVista": true,
+   "urlVista": "/dashboard/js/parteDetailView.js?v=18e72bdad1",
+   "cotejoCss": true,
+   "nCandados": 1,
+   "nEditar": 0,
+   "candadoTexto": "el parte está firmado: su contenido es lo que el cliente firmó y no se puede cambiar",
+   "candadoCaja": {
+    "x": 12,
+    "y": 195.6,
+    "w": 366,
+    "h": 64.6,
+    "enPantalla": true
+   },
+   "editarTexto": null,
+   "editarCaja": null,
+   "editarEsBoton": null,
+   "literalEditarIgual": null,
+   "casillas": 0,
+   "desborda": false,
+   "candadoByteAByte": true,
+   "foco": null,
+   "escrituras": [
+    "POST /admin/entorno"
+   ],
+   "errores": []
+  },
+  {
+   "ancho": 390,
+   "papel": "firmado",
+   "id": 22,
+   "modo": "inyectado",
+   "statusGet": 200,
+   "estadoServidor": "firmado",
+   "okServidor": false,
+   "motivoServidor": "el parte está firmado: su contenido es lo que el cliente firmó y no se puede cambiar",
+   "inyectados": 1,
+   "cotejoVista": true,
+   "urlVista": "/dashboard/js/parteDetailView.js?v=18e72bdad1",
+   "cotejoCss": true,
+   "nCandados": 0,
+   "nEditar": 1,
+   "candadoTexto": null,
+   "candadoCaja": null,
+   "editarTexto": "Editar",
+   "editarCaja": {
+    "x": 12,
+    "y": 195.6,
+    "w": 100.3,
+    "h": 44,
+    "enPantalla": true
+   },
+   "editarEsBoton": true,
+   "literalEditarIgual": true,
+   "casillas": 8,
+   "desborda": false,
+   "candadoByteAByte": null,
+   "foco": {
+    "campo": "entrada",
+    "esLaPrimera": true
+   },
+   "escrituras": [
+    "POST /admin/entorno"
+   ],
+   "errores": []
+  },
+  {
+   "ancho": 1280,
+   "papel": "borrador",
+   "id": 21,
+   "modo": "real",
+   "statusGet": 200,
+   "estadoServidor": "borrador",
+   "okServidor": true,
+   "motivoServidor": null,
+   "inyectados": 0,
+   "cotejoVista": true,
+   "urlVista": "/dashboard/js/parteDetailView.js?v=18e72bdad1",
+   "cotejoCss": true,
+   "nCandados": 0,
+   "nEditar": 1,
+   "candadoTexto": null,
+   "candadoCaja": null,
+   "editarTexto": "Editar",
+   "editarCaja": {
+    "x": 272,
+    "y": 203.6,
+    "w": 100.3,
+    "h": 44,
+    "enPantalla": true
+   },
+   "editarEsBoton": true,
+   "literalEditarIgual": true,
+   "casillas": 8,
+   "desborda": false,
+   "candadoByteAByte": null,
+   "foco": {
+    "campo": "entrada",
+    "esLaPrimera": true
+   },
+   "escrituras": [
+    "POST /admin/entorno"
+   ],
+   "errores": []
+  },
+  {
+   "ancho": 1280,
+   "papel": "borrador",
+   "id": 21,
+   "modo": "inyectado",
+   "statusGet": 200,
+   "estadoServidor": "borrador",
+   "okServidor": true,
+   "motivoServidor": null,
+   "inyectados": 1,
+   "cotejoVista": true,
+   "urlVista": "/dashboard/js/parteDetailView.js?v=18e72bdad1",
+   "cotejoCss": true,
+   "nCandados": 1,
+   "nEditar": 0,
+   "candadoTexto": "MARCA R42 1822 · motivo inyectado en el GET «ñ»",
+   "candadoCaja": {
+    "x": 272,
+    "y": 203.6,
+    "w": 392.2,
+    "h": 44.3,
+    "enPantalla": true
+   },
+   "editarTexto": null,
+   "editarCaja": null,
+   "editarEsBoton": null,
+   "literalEditarIgual": null,
+   "casillas": 0,
+   "desborda": false,
+   "candadoByteAByte": true,
+   "foco": null,
+   "escrituras": [
+    "POST /admin/entorno"
+   ],
+   "errores": []
+  },
+  {
+   "ancho": 1280,
+   "papel": "firmado",
+   "id": 22,
+   "modo": "real",
+   "statusGet": 200,
+   "estadoServidor": "firmado",
+   "okServidor": false,
+   "motivoServidor": "el parte está firmado: su contenido es lo que el cliente firmó y no se puede cambiar",
+   "inyectados": 0,
+   "cotejoVista": true,
+   "urlVista": "/dashboard/js/parteDetailView.js?v=18e72bdad1",
+   "cotejoCss": true,
+   "nCandados": 1,
+   "nEditar": 0,
+   "candadoTexto": "el parte está firmado: su contenido es lo que el cliente firmó y no se puede cambiar",
+   "candadoCaja": {
+    "x": 272,
+    "y": 203.6,
+    "w": 605.7,
+    "h": 44.3,
+    "enPantalla": true
+   },
+   "editarTexto": null,
+   "editarCaja": null,
+   "editarEsBoton": null,
+   "literalEditarIgual": null,
+   "casillas": 0,
+   "desborda": false,
+   "candadoByteAByte": true,
+   "foco": null,
+   "escrituras": [
+    "POST /admin/entorno"
+   ],
+   "errores": []
+  },
+  {
+   "ancho": 1280,
+   "papel": "firmado",
+   "id": 22,
+   "modo": "inyectado",
+   "statusGet": 200,
+   "estadoServidor": "firmado",
+   "okServidor": false,
+   "motivoServidor": "el parte está firmado: su contenido es lo que el cliente firmó y no se puede cambiar",
+   "inyectados": 1,
+   "cotejoVista": true,
+   "urlVista": "/dashboard/js/parteDetailView.js?v=18e72bdad1",
+   "cotejoCss": true,
+   "nCandados": 0,
+   "nEditar": 1,
+   "candadoTexto": null,
+   "candadoCaja": null,
+   "editarTexto": "Editar",
+   "editarCaja": {
+    "x": 272,
+    "y": 203.6,
+    "w": 100.3,
+    "h": 44,
+    "enPantalla": true
+   },
+   "editarEsBoton": true,
+   "literalEditarIgual": true,
+   "casillas": 8,
+   "desborda": false,
+   "candadoByteAByte": null,
+   "foco": {
+    "campo": "entrada",
+    "esLaPrimera": true
+   },
+   "escrituras": [
+    "POST /admin/entorno"
+   ],
+   "errores": []
+  }
+ ]
+}

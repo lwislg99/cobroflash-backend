@@ -24,15 +24,9 @@ import { parseBDSegura } from '../scripts/_db-guard.mjs';
 import { withMerchant } from './_merchant-fixture.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 
-// Mutaciones del catálogo (meta-guard): la proyección del detalle deja de traer `docFields`.
-export const MUTACIONES_QUE_ME_TUMBAN = [
-  {
-    fichero: 'src/modules/system/quoteAdmin.ts',
-    de: '    docFields: quote.docFields ?? null,',
-    a: '',
-    cae: 'GET /admin/quotes/:id devuelve la elección docFields que guardó el profesional',
-  },
-];
+// La mutación del catálogo NO vive aquí: el meta-guard corre sin banco y estos casos no llegan a
+// correr en su pasada limpia (salía CIEGO en el CI de #3513). Va en la mitad determinista,
+// `scrum1797a-docfields-determinista.test.mjs`, con `prisma` de doble (precedente SCRUM-1187).
 
 const URL_BANCO = process.env.LIBRO_PG_URL || '';
 const ENABLED = URL_BANCO !== '';

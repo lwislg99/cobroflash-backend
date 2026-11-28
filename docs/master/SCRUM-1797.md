@@ -1,4 +1,4 @@
-# SCRUM-1797 · «Duplicar» pierde `docFields` — mitad de SERVIDOR (punto 2, S1)
+# SCRUM-1797a · «Duplicar» pierde `docFields` — mitad de SERVIDOR (punto 2, S1)
 
 **Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T19:38:05Z
 
@@ -48,7 +48,7 @@ exige que la ruta no tenga middlewares propios (si los tuviera, se los saltaría
 
 Declarado en `GATEADOS_DECLARADOS` de `tests/scrum419-ci-declara-lo-que-no-corre.test.mjs` con 3.
 
-Mutaciones: catálogo → `tests/scrum1797a-docfields-en-detalle.test.mjs`
+Mutaciones: catálogo → `tests/scrum1797a-docfields-determinista.test.mjs`
 
 ## Lo que este verde NO es
 
@@ -79,3 +79,16 @@ Puesto S2. Los puntos 1, 2-front y 3 del encargo (orquestador, 28-nov). `public/
 **Regresión dirigida:** los 130 ficheros de `tests/` que nombran `quotesView`, `quotesDetailView`, `renderQuotesView`, `renderDocumentoSueltoView` o `duplicateQuote` → 1.193 tests; el único rojo era `scrum1340` (la declaración de la skill), que es este registro.
 
 **No medido:** yaqu.app (hasta el merge de los dos PR); el borrador (`loadDraft`) tampoco restaura `docFields` — no estaba en el encargo y no lo toco: queda declarado.
+## SCRUM-1797a · la mutación pasa a la mitad determinista (CI de #3513, 28-nov)
+
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T21:16:43Z
+
+A9: sin fallo que generalice — la mutación del catálogo apuntaba a un caso gateado por `LIBRO_PG_URL`, y el meta-guard corre sin banco: su pasada limpia lo SALTA y la declaración sale CIEGA (meta-guard parte 1 de #3513). El precedente ya estaba escrito (`scrum1780c-factura-desde-parte`: «aquí queda su mitad determinista»); lo cazó el CI, no yo antes del push.
+
+**Cambio:** `tests/scrum1797a-docfields-determinista.test.mjs` (nuevo) llama a `getQuoteDetailAdmin` con `prisma` de doble, como SCRUM-1187: devuelve la elección, `null` estable sin ella, y regla 2 (otro merchant → `quote_not_found`, la consulta filtra por `merchantId`). La mutación del catálogo vive ahí; el fichero del banco deja de declararla (sus 3 casos siguen igual, gateados).
+
+| cuándo | caso | resultado |
+|---|---|---|
+| con la proyección | los 3 deterministas | ✔ 3 de 3 |
+| mutación a mano (quitar la línea `docFields` de `quoteAdmin.ts`), compilar, correr, revertir | «el detalle devuelve la elección docFields (doble de prisma)» | ✖ (y el control de `null` también) |
+| tras revertir | `git diff -- src` vacío; 1797a determinista + scrum719 + scrum419 + scrum1839 | ✔ 54 de 54 |

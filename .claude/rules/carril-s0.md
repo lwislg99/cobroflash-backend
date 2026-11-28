@@ -12,6 +12,7 @@ paths:
   - "scripts/auditoria-cierres.mjs"
   - "scripts/espera-del-equipo.mjs"
   - "scripts/traspaso-derivado.mjs"
+  - "docs/equipo/version-en-curso"
   - "docs/equipo/dos-equipos.md"
   - "scripts/_carriles.mjs"
   - "scripts/carriles.mjs"
