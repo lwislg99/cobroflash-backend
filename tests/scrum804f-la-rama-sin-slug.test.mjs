@@ -64,7 +64,10 @@ test('SCRUM-804f · ⛔ la identidad no se afloja: 72 ≠ 727, anclada, y un rev
   assert.equal(numeroDeRama('scrum-727'), 727, '🔴 `scrum-727` se está leyendo como 72');
   assert.equal(numeroDeRama('scrum-727-x'), 727);
   assert.equal(numeroDeRama('scrum-72b'), 72, 'la letra de fase es del mismo ticket');
-  assert.equal(numeroDeRama('scrum-72bb'), null, '🔴 dos letras no son una fase');
+  // SCRUM-1884 (28-nov-2026, SCRUM-1656 «registro nº21»): la firma sustituye «dos letras no son
+  // una fase». Dos letras son tramo del mismo ticket; tres siguen sin serlo.
+  assert.equal(numeroDeRama('scrum-72bb'), 72, '🔴 dos letras de tramo son del mismo ticket (registro nº21)');
+  assert.equal(numeroDeRama('scrum-72bbb'), null, '🔴 tres letras no son un tramo');
   assert.equal(numeroDeRama('scrum-72.1'), null, '🔴 un punto tras el número no es un delimitador');
   assert.equal(numeroDeRama('feature/scrum-72'), null, '🔴 ha dejado de estar anclada al principio');
   assert.equal(numeroDeRama('revert-1192-scrum-824b'), null, '🔴 un revert vuelve a atribuirse al ticket (SCRUM-829)');
@@ -95,6 +98,7 @@ test('SCRUM-804f · ✅ POSITIVO sobre los refs de hoy: sólo cambian de número
   const RESCATADAS_A_PROPOSITO = [
     /^scrum-\d+[a-z]?$/i,          // SCRUM-804f · sin slug           (`scrum-904`)
     /^scrum-\d+[a-z]\d+(?:-|$)/i,  // SCRUM-804h · fase con corte     (`scrum-915e1-documento-vivo`)
+    /^scrum-\d+[a-z]{2}\d*(?:-|$)/i, // SCRUM-1884 · tramo de dos letras (`scrum-1502aa-…`, registro nº21)
   ];
   const noPrevistas = movidas.filter((n) => !RESCATADAS_A_PROPOSITO.some((re) => re.test(n)));
   assert.deepEqual(noPrevistas, [],

@@ -194,7 +194,8 @@ export function ramasDelTicket(nombres, n) {
  * `tests/scrum1686h4-inicio-operario.test.mjs` no era de nadie. Ensancharlo a lo loco (`\d*` detrás
  * de `N`) hacía casar `N` como PREFIJO: 6.398 pares falsos en 175 tickets, medido ese día sobre main.
  */
-const NOMBRE_EN_RUTA = /(?<![^/])scrum-?0*(\d+)[a-z]?\d*[-._]/gi;
+// SCRUM-1884 (28-nov-2026, SCRUM-1656 «registro nº21»): el tramo puede tener DOS letras.
+const NOMBRE_EN_RUTA = /(?<![^/])scrum-?0*(\d+)[a-z]{0,2}\d*[-._]/gi;
 export function numerosDeFichero(ruta) {
   return new Set([...String(ruta ?? '').matchAll(NOMBRE_EN_RUTA)].map((m) => Number(m[1])));
 }
