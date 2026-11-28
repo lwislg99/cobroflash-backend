@@ -1,6 +1,9 @@
 # SCRUM-1856 · el dictado no cae entero por un 503 de Google
 
-**Medido contra:** `origin/main` = `92df30d4d9c469d74f842ec596ea0a865ae6cebe` · 2026-11-25T13:12:22Z
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T20:20:08Z
+
+(El tramo (a) se midió contra `92df30d4d9c469d74f842ec596ea0a865ae6cebe` el 2026-11-25T13:12:22Z; el ancla
+de arriba es la del tramo SCRUM-1856b, al final.)
 
 A9: sin fallo que generalice — rojo-primero visto, cura y test en el mismo tramo; nada salió mal que pida una norma.
 
@@ -55,3 +58,56 @@ Test: `tests/scrum1856a-salto-con-503.test.mjs` (12 casos; `fetch` simulado, có
 A9: comprobación → `tests/scrum1415-nombres-construidos.test.mjs`
 
 El CI del PR #3453 (run 45961180453, cabeza `67200e8e6`) cayó en UN test: `not ok 3659 - SCRUM-1415 · 🔴 EL ÁRBOL: las llamadas de nombre construido son exactamente las de la lista`. El motivo: `tests/scrum1856a-salto-con-503.test.mjs` tenía 2 de nombre construido (líneas 102 y 167) y la lista declara 0. La cura fue desenrollar los dos bucles con `casosEscritos` (`tests/_casos-escritos.mjs`): 3 casos 5xx y 4 casos del saneador, cada uno con su nombre LITERAL, y `todos()` cae si una fila se queda sin caso. La lista de 1415 NO se ha tocado, porque sólo baja. Mismos casos que antes. En local pasan `scrum1856a` + `scrum1415` (18/18), guards:entrada y los 5 de árbol entero. El tropiezo es una trampa ya apuntada en el traspaso de S1 (25-nov): se repitió porque scrum1415 no está en guards:entrada y sólo corre en la tanda completa del CI.
+
+## SCRUM-1856b · tramo (b): la pantalla dice que la IA no contestó (S4, 28-nov-2026)
+
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T20:20:08Z
+
+A9: sin fallo que generalice — rojo-primero visto (0/6 → 6/6), 4 mutaciones que tumban su test, nada salió mal que pida una norma.
+
+**Skill UI:** cargada (`yaqu-premium-ui`; `.alert.warning` ya existente = «Aviso» de DESIGN.md, sin tokens nuevos ni `style=` nuevo).
+
+Mutaciones: catálogo → `tests/scrum1856b-aviso-no-contesto.test.mjs`
+
+**Microcopy:** «No se ha podido transcribir ahora. Inténtalo de nuevo en unos segundos.» — ficha
+`docs/microcopy/2026-11-26-SCRUM-1856-dictado-no-contesto.md` (SCRUM-1656 comentario 22854, registro nº 11).
+
+### El defecto (PASO 0, leído en el código de `main`)
+
+Tras el tramo (a), si los TRES modelos dan 5xx, `suggestLineasDeParte` lanza el `GeminiError` del último;
+el `catch` de `POST /admin/partes/:id/dictado` contesta 200 con la propuesta vacía y
+`motivo: 'sin_lineas_reconocidas'`, y la pantalla pinta «No se ha podido sacar ninguna línea — escríbelas
+tú»: le pide al técnico que escriba a mano por una caída de Google. Leído en el código, no reproducido
+contra Google (sin clave en esta sesión, regla 9); el rojo-primero lo reproduce con `fetch` simulado.
+
+### La cura (diseño conforme del orquestador)
+
+| pieza | dónde |
+|---|---|
+| ① `esCaidaTransitoria(err)`: sí sólo a un `GeminiError` de verdad con un 5xx de `HTTP_TRANSITORIOS` (el MISMO conjunto del salto de modelo, sin copiarlo) | `src/integrations/gemini.ts` |
+| ② el `catch` del dictado añade `noContesto: true` a la respuesta SÓLO con ese error. El `motivo` NO cambia (lo fija 1856a) y no se inventa un motivo nuevo | `src/modules/jobs/app/routes/partes.routes.ts` |
+| ③ con `noContesto` la vista pinta `TEXTOS.noContesto` en el sitio del aviso del dictado, `.alert.warning` + `role="status"`; no pinta el «escríbelas tú» y no toca la propuesta que haya. Un intento que contesta lo quita (como los demás avisos) | `public/dashboard/js/parteDetailView.js` (`ordenarElDictado`, `avisarEnElDictado` con tono `'suave'`) |
+
+El literal va en `TEXTOS` de la vista y NO en `AVISOS_DEL_DICTADO`: `scrum683` exige raya larga en todos
+los de ahí y el firmado no la lleva.
+
+### Medición
+
+| | base (`main`) | con la cura |
+|---|---|---|
+| `tests/scrum1856b-aviso-no-contesto.test.mjs` (6) | 0 pasan · **6 caen**, por lo esperado (sin la función, sin la señal, sin el aviso); los suelos del banco (vista montada, botón, POST enviado) en pie | 6 / 6 |
+| mutaciones (`docs/master/evidencias/SCRUM-1856/mutar-1856b.mjs`, base sin mutar primero) | — | 4 de 4 tumban el test que nombran; todo restaurado, base final 6/6 |
+| vecinos: 157 ficheros de `tests/` que nombran `parteDetailView`, `partes.routes`, `integrations/gemini`, `dictado` o `docs/microcopy` | — | 1.457 tests · 1.449 pasan · 0 caen · 8 saltan (sin `LIBRO_PG_URL` / `SERIE_PG_URL` / `QA_DB_TEST`) |
+
+Controles dentro del test: 400, cuota (429), red, sin clave y un `Error` que imita al de Gemini dicen NO;
+una vacía SIN `noContesto` se pinta como siempre.
+
+**No medido:** contra Google de verdad; en yaqu.app, hasta el merge (regla 42). Para verlo en vivo hace
+falta que Google dé 5xx en los tres modelos: se puede inyectar la respuesta del POST en el navegador
+(método recibo), no provocar la caída.
+
+| aceptación (literal del encargo) | dónde se ve |
+|---|---|
+| aviso en la pantalla del dictado cuando el 503 agota reintentos | `tests/scrum1856b-aviso-no-contesto.test.mjs` ①②③ · en yaqu.app: NO VISTO AÚN, tras el merge |
+| ESTE LITERAL EXACTO, ni una letra distinta | ídem ③, `textContent === FIRMADO` · ficha de microcopy |
+| estilo aviso suave de DESIGN.md | ídem ③, `alert warning` y no `error`, `role="status"` |
