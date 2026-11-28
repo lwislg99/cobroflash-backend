@@ -184,10 +184,29 @@ function serializeParteParaElTecnico(parte: any) {
     // Los dos candados VIAJAN RESUELTOS, con su motivo: la pantalla no vuelve a decidir la regla.
     // Dos sitios decidiendo lo mismo acaban discrepando, y el que se equivoca es el de la pantalla.
     puedeEditarContenido: puedeEditarContenido(parte.estado as EstadoParte),
-    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte),
+    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId),
   };
 }
 
+/**
+ * SCRUM-1780i · lo que la OFICINA necesita en la vista del técnico (la lista y el detalle), y solo ella.
+ *
+ * La lista (`GET /`) y el detalle (`GET /:id`) sirven `serializeParteParaElTecnico` a TODOS los roles.
+ * Para el admin se le añaden a qué factura fue el parte (`invoiceId`) y si le falta algún precio
+ * (`sinValorar`): sin ellos, la fila no sabe si ofrecer «Facturar» y la pantalla tendría que pedir el
+ * parte uno a uno. 🔴 Al técnico NO le llegan: esa vista no le cuenta nada de dinero ni de facturas.
+ * `sinValorar` es `lineasSinValorar`, la MISMA regla que usa la vista de oficina. Y aquí NO se llama a la
+ * vista de oficina: solo se sirve detrás de una ruta con gate de rol (lo vigila tecnosel/5).
+ */
+function datosDeOficina(parte: any, rol: unknown): { invoiceId?: number | null; sinValorar?: boolean } {
+  if (!seesAllJobs(rol as any)) return {};
+  return { invoiceId: parte.invoiceId ?? null, sinValorar: lineasSinValorar(Array.isArray(parte.lineas) ? parte.lineas : []) };
+}
+
+/** SCRUM-1780i · «sin valorar» es POR LÍNEA: basta una sin precio. Una sola regla para la oficina y la lista. */
+function lineasSinValorar(lineas: readonly any[]): boolean {
+  return lineas.some((l) => l?.precioUnitario === null || l?.precioUnitario === undefined);
+}
 /**
  * LA OTRA VISTA DEL MISMO DOCUMENTO, y por eso es OTRO serializador.
  *
@@ -228,7 +247,7 @@ function serializeParteParaLaOficina(parte: any) {
   });
   // 🔴 «SIN VALORAR» ES POR LÍNEA, NO POR PARTE: un parte con tres líneas y dos precios está sin
   // valorar, y si se contara «tiene algún precio» desaparecería de la lista del jefe a medias.
-  const sinValorar = conImporte.some((l) => l.precioUnitario === null);
+  const sinValorar = lineasSinValorar(lineas);
   const base = conImporte.reduce((t, l) => t + (l.importe ?? 0), 0);
   return {
     id: parte.id,
@@ -249,7 +268,8 @@ function serializeParteParaLaOficina(parte: any) {
     sinValorar,
     totalBase: Math.round(base * 100) / 100,
     puedeEditarContenido: puedeEditarContenido(parte.estado as EstadoParte),
-    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte),
+    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId),
+    invoiceId: parte.invoiceId ?? null, // SCRUM-1780i (oficina)
   };
 }
 
@@ -324,7 +344,7 @@ router.get('/', async (req: any, res) => {
       orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
       take: 200,
     });
-    return res.json({ partes: partes.map(serializeParteParaElTecnico) });
+    return res.json({ partes: partes.map((p) => ({ ...serializeParteParaElTecnico(p), ...datosDeOficina(p, req.userRole) })) });
   } catch (err: any) {
     console.error('[GET /admin/partes]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -532,7 +552,7 @@ router.get('/:id', async (req: any, res) => {
       });
       visita = visitaDelParte(found.parte.id, delTrabajo);
     }
-    return res.json({ ...serializeParteParaElTecnico(found.parte), ...visita, queHayQueHacer });
+    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -566,7 +586,7 @@ router.patch('/:id', async (req: any, res) => {
     // La regla vive en el dominio (`permisoDeCampos`) y aquí solo se aplica. Y si un campo lo
     // impide, **no se aplica NADA**: se rechaza entera, diciendo qué campo la tumbó.
     const pedidos = Object.keys(req.body ?? {});
-    const permiso = permisoDeCampos(parte.estado as EstadoParte, pedidos);
+    const permiso = permisoDeCampos(parte.estado as EstadoParte, pedidos, parte.invoiceId);
     if (!permiso.ok) {
       return res.status(409).json({
         error: 'parte_locked',
