@@ -31,7 +31,6 @@ import http from 'node:http';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 
 const ENABLED = URL_BANCO !== '';
-const SALTO = !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md';
 
 // `node:http` sin agente (SCRUM-1218g / SCRUM-560), como `scrum178-emision-manual`.
 const pedir = (url, { method = 'GET', headers = {}, body } = {}) => new Promise((ok, mal) => {
@@ -114,7 +113,7 @@ const presupuesto = (e, m, cliente, extra = {}) => e.prisma.quote.create({
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // (a) C3 · POST /admin/quotes/:id/invoice — un tramo por petición
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-test('SCRUM-1871 a C3 · /:id/invoice: con lista congela ESA lista en cada tramo; agotado el plan, 409 sin factura ni número', { skip: SALTO }, conComercio('QA 1871 C3', async ({ e, m, cliente }) => {
+test('SCRUM-1871 a C3 · /:id/invoice: con lista congela ESA lista en cada tramo; agotado el plan, 409 sin factura ni número', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C3', async ({ e, m, cliente }) => {
   const cookie = await sesion(e, m.id);
   const q = await presupuesto(e, m, cliente, { customBillingPlan: PLAN, payMethods: CON_LISTA });
 
@@ -138,7 +137,7 @@ test('SCRUM-1871 a C3 · /:id/invoice: con lista congela ESA lista en cada tramo
   assert.equal(numeroFinal(siguiente.number), numeroFinal(emitidas[1].number) + 1, `🔴 el 409 consumió número: ${emitidas[1].number} → ${siguiente.number}`);
 }));
 
-test('SCRUM-1871 a C3 · /:id/invoice: sin lista congela las activas del comercio para ese importe', { skip: SALTO }, conComercio('QA 1871 C3b', async ({ e, m, cliente }) => {
+test('SCRUM-1871 a C3 · /:id/invoice: sin lista congela las activas del comercio para ese importe', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C3b', async ({ e, m, cliente }) => {
   const cookie = await sesion(e, m.id);
   const q = await presupuesto(e, m, cliente, { customBillingPlan: PLAN, payMethods: null });
   const r = await post(e, `/admin/quotes/${q.id}/invoice`, cookie);
@@ -147,7 +146,7 @@ test('SCRUM-1871 a C3 · /:id/invoice: sin lista congela las activas del comerci
   assert.deepEqual(f.payMethods, ACTIVAS, '🔴 sin lista, la fila no congela las activas');
 }));
 
-test('SCRUM-1871 a C3 · /:id/invoice: el operario recibe 403 y otro comercio 404, sin factura', { skip: SALTO }, conComercio('QA 1871 C3c', async ({ e, m, cliente, otro }) => {
+test('SCRUM-1871 a C3 · /:id/invoice: el operario recibe 403 y otro comercio 404, sin factura', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C3c', async ({ e, m, cliente, otro }) => {
   const q = await presupuesto(e, m, cliente, { customBillingPlan: PLAN, payMethods: CON_LISTA });
   const tec = await operario(e, m.id);
   const rOp = await post(e, `/admin/quotes/${q.id}/invoice`, await sesion(e, m.id, tec.id));
@@ -164,7 +163,7 @@ test('SCRUM-1871 a C3 · /:id/invoice: el operario recibe 403 y otro comercio 40
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // (a) C4 · POST /admin/quotes/:id/invoice-manual — un documento por presupuesto
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-test('SCRUM-1871 a C4 · /:id/invoice-manual: con lista congela ESA lista; repetir da 409 sin factura ni número', { skip: SALTO }, conComercio('QA 1871 C4', async ({ e, m, cliente }) => {
+test('SCRUM-1871 a C4 · /:id/invoice-manual: con lista congela ESA lista; repetir da 409 sin factura ni número', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C4', async ({ e, m, cliente }) => {
   const cookie = await sesion(e, m.id);
   const q = await presupuesto(e, m, cliente, { paymentTerms: 'MANUAL', payMethods: CON_LISTA });
   const r1 = await post(e, `/admin/quotes/${q.id}/invoice-manual`, cookie);
@@ -183,7 +182,7 @@ test('SCRUM-1871 a C4 · /:id/invoice-manual: con lista congela ESA lista; repet
   assert.equal(numeroFinal(siguiente.number), numeroFinal(emitidas[0].number) + 1, `🔴 el 409 consumió número: ${emitidas[0].number} → ${siguiente.number}`);
 }));
 
-test('SCRUM-1871 a C4 · /:id/invoice-manual: el operario recibe 403 y otro comercio 404, sin factura', { skip: SALTO }, conComercio('QA 1871 C4c', async ({ e, m, cliente, otro }) => {
+test('SCRUM-1871 a C4 · /:id/invoice-manual: el operario recibe 403 y otro comercio 404, sin factura', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C4c', async ({ e, m, cliente, otro }) => {
   const q = await presupuesto(e, m, cliente, { paymentTerms: 'MANUAL', payMethods: CON_LISTA });
   const tec = await operario(e, m.id);
   const rOp = await post(e, `/admin/quotes/${q.id}/invoice-manual`, await sesion(e, m.id, tec.id));
@@ -199,7 +198,7 @@ test('SCRUM-1871 a C4 · /:id/invoice-manual: el operario recibe 403 y otro come
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // (a) C1 · POST /quote/:token/decision — el cliente final acepta y se emite el primer tramo
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-test('SCRUM-1871 a C1 · /quote/:token/decision: aceptar congela la lista; aceptar otra vez no emite otra', { skip: SALTO }, conComercio('QA 1871 C1', async ({ e, m, cliente }) => {
+test('SCRUM-1871 a C1 · /quote/:token/decision: aceptar congela la lista; aceptar otra vez no emite otra', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C1', async ({ e, m, cliente }) => {
   // Token HEX de 32 como el real: `parseToken` se queda solo con hex (lección de `scrum814-carrera-de-tramos-postgres`).
   const q = await presupuesto(e, m, cliente, { status: 'sent', decisionToken: crypto.randomBytes(16).toString('hex'), customBillingPlan: PLAN, payMethods: CON_LISTA });
   const r1 = await post(e, `/quote/${q.decisionToken}/decision`, null, { decision: 'accept' });
@@ -215,7 +214,7 @@ test('SCRUM-1871 a C1 · /quote/:token/decision: aceptar congela la lista; acept
   assert.equal(r404.status, 404, `token inexistente: ${r404.status}`);
 }));
 
-test('SCRUM-1871 a C1 · /quote/:token/decision: sin lista congela las activas para el importe del tramo', { skip: SALTO }, conComercio('QA 1871 C1b', async ({ e, m, cliente }) => {
+test('SCRUM-1871 a C1 · /quote/:token/decision: sin lista congela las activas para el importe del tramo', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C1b', async ({ e, m, cliente }) => {
   const q = await presupuesto(e, m, cliente, { status: 'sent', decisionToken: crypto.randomBytes(16).toString('hex'), customBillingPlan: PLAN, payMethods: null });
   const r = await post(e, `/quote/${q.decisionToken}/decision`, null, { decision: 'accept' });
   assert.ok(r.status < 300, `${r.status} ${r.texto.slice(0, 200)}`);
@@ -227,7 +226,7 @@ test('SCRUM-1871 a C1 · /quote/:token/decision: sin lista congela las activas p
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // (a) C2 · POST /admin/jobs/:id/collect-rest — cobrar el resto de un Trabajo terminado
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-test('SCRUM-1871 a C2 · /admin/jobs/:id/collect-rest: con lista congela ESA lista; agotado el plan, 409 sin factura ni número', { skip: SALTO }, conComercio('QA 1871 C2', async ({ e, m, cliente }) => {
+test('SCRUM-1871 a C2 · /admin/jobs/:id/collect-rest: con lista congela ESA lista; agotado el plan, 409 sin factura ni número', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C2', async ({ e, m, cliente }) => {
   const cookie = await sesion(e, m.id);
   const q = await presupuesto(e, m, cliente, { customBillingPlan: PLAN, payMethods: CON_LISTA });
   const job = await e.prisma.job.create({ data: { merchantId: m.id, customerId: cliente.id, quoteId: q.id, status: 'terminado' } });
@@ -250,7 +249,7 @@ test('SCRUM-1871 a C2 · /admin/jobs/:id/collect-rest: con lista congela ESA lis
   assert.equal(numeroFinal(siguiente.number), numeroFinal(emitidas[1].number) + 1, `🔴 el 409 consumió número: ${emitidas[1].number} → ${siguiente.number}`);
 }));
 
-test('SCRUM-1871 a C2 · /admin/jobs/:id/collect-rest: el operario recibe 403 y otro comercio 404, sin factura', { skip: SALTO }, conComercio('QA 1871 C2c', async ({ e, m, cliente, otro }) => {
+test('SCRUM-1871 a C2 · /admin/jobs/:id/collect-rest: el operario recibe 403 y otro comercio 404, sin factura', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C2c', async ({ e, m, cliente, otro }) => {
   const q = await presupuesto(e, m, cliente, { customBillingPlan: PLAN, payMethods: CON_LISTA });
   const job = await e.prisma.job.create({ data: { merchantId: m.id, customerId: cliente.id, quoteId: q.id, status: 'terminado' } });
   const tec = await operario(e, m.id);
@@ -280,7 +279,7 @@ async function trabajoConParte(e, m, cliente, payMethods) {
   return { q, job, albaran };
 }
 
-test('SCRUM-1871 a C7 · convertir-en-factura: con lista congela ESA lista y el libro apunta lo facturado; sin lista, las activas', { skip: SALTO }, conComercio('QA 1871 C7', async ({ e, m, cliente }) => {
+test('SCRUM-1871 a C7 · convertir-en-factura: con lista congela ESA lista y el libro apunta lo facturado; sin lista, las activas', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C7', async ({ e, m, cliente }) => {
   const cookie = await sesion(e, m.id);
   const { q, albaran } = await trabajoConParte(e, m, cliente, CON_LISTA);
   const r1 = await post(e, `/admin/albaranes/${albaran.id}/convertir-en-factura`, cookie);
@@ -304,7 +303,7 @@ test('SCRUM-1871 a C7 · convertir-en-factura: con lista congela ESA lista y el 
 // (carril S1, cura con GO del fundador, regla 40). Va como `todo` para no tumbar el check obligatorio;
 // cuando 1883 cure, se le quita el `todo` y este caso es su rojo-primero.
 const FALTA_1883 = 'FALTA DECLARADA: el mismo parte firmado se factura dos veces (num() no lee el Decimal del libro) → SCRUM-1883';
-test('SCRUM-1871 a C7 · convertir-en-factura: convertir OTRA VEZ el mismo parte da 409, sin segunda factura ni número', { skip: SALTO, todo: FALTA_1883 }, conComercio('QA 1871 C7i', async ({ e, m, cliente }) => {
+test('SCRUM-1871 a C7 · convertir-en-factura: convertir OTRA VEZ el mismo parte da 409, sin segunda factura ni número', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md', todo: FALTA_1883 }, conComercio('QA 1871 C7i', async ({ e, m, cliente }) => {
   const cookie = await sesion(e, m.id);
   const { q, albaran } = await trabajoConParte(e, m, cliente, CON_LISTA);
   const r1 = await post(e, `/admin/albaranes/${albaran.id}/convertir-en-factura`, cookie);
@@ -320,7 +319,7 @@ test('SCRUM-1871 a C7 · convertir-en-factura: convertir OTRA VEZ el mismo parte
   assert.equal(numeroFinal(siguiente.number), numeroFinal(emitidas[0].number) + 1, `🔴 el 409 consumió número: ${emitidas[0].number} → ${siguiente.number}`);
 }));
 
-test('SCRUM-1871 a C7 · convertir-en-factura: el operario recibe 403 y otro comercio 404, sin factura', { skip: SALTO }, conComercio('QA 1871 C7c', async ({ e, m, cliente, otro }) => {
+test('SCRUM-1871 a C7 · convertir-en-factura: el operario recibe 403 y otro comercio 404, sin factura', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C7c', async ({ e, m, cliente, otro }) => {
   const { q, albaran } = await trabajoConParte(e, m, cliente, CON_LISTA);
   const tec = await operario(e, m.id);
   const rOp = await post(e, `/admin/albaranes/${albaran.id}/convertir-en-factura`, await sesion(e, m.id, tec.id));
@@ -350,7 +349,7 @@ async function auditoriasTrasMargen(e, m, id) {
   return auditoriasDe(e, m, id);
 }
 
-test('SCRUM-1871 b · cancelar cobro: la fila pasa a cancelled con UNA auditoría; repetir da 200 yaEstaba sin duplicarla', { skip: SALTO }, conComercio('QA 1871 B', async ({ e, m, cliente }) => {
+test('SCRUM-1871 b · cancelar cobro: la fila pasa a cancelled con UNA auditoría; repetir da 200 yaEstaba sin duplicarla', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 B', async ({ e, m, cliente }) => {
   const cookie = await sesion(e, m.id);
   const c = await cobro(e, m, cliente);
   const r1 = await post(e, `/admin/charges/${c.id}/cancel`, cookie);
@@ -369,7 +368,7 @@ test('SCRUM-1871 b · cancelar cobro: la fila pasa a cancelled con UNA auditorí
   assert.equal((await auditoriasTrasMargen(e, m, c.id)).length, 1, '🔴 repetir ha duplicado la auditoría');
 }));
 
-test('SCRUM-1871 b · cancelar cobro: otro comercio recibe 404 y el operario 403, y el cobro sigue pendiente', { skip: SALTO }, conComercio('QA 1871 Bc', async ({ e, m, cliente, otro }) => {
+test('SCRUM-1871 b · cancelar cobro: otro comercio recibe 404 y el operario 403, y el cobro sigue pendiente', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 Bc', async ({ e, m, cliente, otro }) => {
   const c = await cobro(e, m, cliente);
   assert.ok(otro, 'suelo: no se pudo crear el otro comercio');
   const rOtro = await post(e, `/admin/charges/${c.id}/cancel`, await sesion(e, otro.id));
@@ -393,7 +392,7 @@ const parte = (e, m, estado) => e.prisma.parteTrabajo.create({
   data: { merchantId: m.id, numero: `PT-1871-${crypto.randomBytes(3).toString('hex')}`, fecha: new Date(), lineas: [], estado },
 });
 
-test('SCRUM-1871 c · GET /admin/partes/:id sirve el candado del firmado con el motivo del dominio, letra a letra, y el borrador sin candado', { skip: SALTO }, conComercio('QA 1871 C', async ({ e, m }) => {
+test('SCRUM-1871 c · GET /admin/partes/:id sirve el candado del firmado con el motivo del dominio, letra a letra, y el borrador sin candado', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C', async ({ e, m }) => {
   const { puedeEditarContenido } = await import('../dist/modules/jobs/domain/parteTrabajo.js');
   const motivo = puedeEditarContenido('firmado').motivo;
   assert.ok(typeof motivo === 'string' && motivo.length > 0, 'suelo: el dominio da un motivo para el firmado');
