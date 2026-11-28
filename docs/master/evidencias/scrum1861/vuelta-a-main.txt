@@ -1,0 +1,51 @@
+== esquema desde el repo (migrate diff --from-empty)
+CREATE TABLE en el DDL: 36 (modelos en schema.prisma: 36)
+yaqu_r28_origen_test - esquema exit 0
+yaqu_r28_destino_test - esquema exit 0
+== sembrar el origen
+banco: 127.0.0.1:55797/yaqu_r28_origen_test
+sembrado: 3 merchants · 120 clientes · 75 presupuestos · 60 facturas · 24 adjuntos (6 MiB)
+== censo ANTES (origen)
+censo 127.0.0.1:55797/yaqu_r28_origen_test: 36 tablas (5 con filas, 282 filas) · 32 con id serial, 0 cuyo siguiente id CHOCA · cadena VF 60/60 eslabones, 0 rotos · 24 adjuntos con bytes
+== R28 1 volcado REAL (scripts/backup-dump.mjs) contra el origen
+pg_dump NO disponible → dump lógico vía Prisma (todas las tablas a JSON)
+✓ backup cifrado: <trabajo>\r28a\out\yaqu-20261128.logical.gz.enc (6189 KB)
+→ MUÉVELO fuera de esta máquina (S4). Verifícalo: node scripts/backup-dump.mjs --restore-test
+backup-dump exit 0 - 465 ms
+fichero: yaqu-20261128.logical.gz.enc - 6337155 bytes
+Restore-test de <trabajo>\r28a\out\yaqu-20261128.logical.gz.enc
+✓ backup ÍNTEGRO y legible · 36 tablas coinciden con la BD viva, 0 con deriva posterior
+restore-test exit 0
+== R28 3 restauracion REAL al destino vacio (scripts/backup-restore.mjs de la rama)
+→ destino de la restauración: 127.0.0.1/yaqu_r28_destino_test
+  ✓ merchants: 3 fila(s)
+  ✓ attachments: 24 fila(s)
+  ✓ customers: 120 fila(s)
+  ✓ quotes: 75 fila(s)
+  ✓ invoices: 60 fila(s)
+powershell.exe : restauración FALLÓ: 
+Invalid `prisma.$queryRawUnsafe()` invocation:
+Raw query failed. Code: `42703`. Message: `column "id" of relation "job_assignees" does not exist`
+restauracion exit 1 - 689 ms
+== censo DESPUES (destino)
+censo 127.0.0.1:55797/yaqu_r28_destino_test: 36 tablas (5 con filas, 282 filas) · 32 con id serial, 1 cuyo siguiente id CHOCA (attachments) · cadena VF 60/60 eslabones, 0 rotos · 24 adjuntos con bytes
+== R28 5 comparar ANTES y DESPUES
+DIFIEREN en 1 punto(s) · población: 36 tablas · 282 filas · 23 columnas numeric · 24 adjuntos · 60 facturas
+  · attachments: el siguiente id (1) CHOCA con MAX(id)=24
+comparar exit 1
+== R28 5.5 altas sin id explicito en la base restaurada
+banco: 127.0.0.1:55797/yaqu_r28_destino_test
+altas sin id explícito: customers#121 · invoices#61 · merchants#4 — ninguna chocó
+insertar exit 0
+== CONTROL: el comparador ve 1 centimo y 1 byte?
+censo 127.0.0.1:55797/yaqu_r28_destino_test: 36 tablas (5 con filas, 285 filas) · 32 con id serial, 1 cuyo siguiente id CHOCA (attachments) · cadena VF 60/61 eslabones, 0 rotos · 24 adjuntos con bytes
+banco: 127.0.0.1:55797/yaqu_r28_destino_test
+mutado: invoices#1.total +0,01 · attachments#1 byte 1000 +1
+censo 127.0.0.1:55797/yaqu_r28_destino_test: 36 tablas (5 con filas, 285 filas) · 32 con id serial, 1 cuyo siguiente id CHOCA (attachments) · cadena VF 60/61 eslabones, 0 rotos · 24 adjuntos con bytes
+DIFIEREN en 5 punto(s) · población: 36 tablas · 285 filas · 23 columnas numeric · 24 adjuntos · 61 facturas
+  · attachments: el contenido de las filas difiere
+  · invoices.total: suma 76275.70 → 76275.71
+  · invoices: el contenido de las filas difiere
+  · attachments#1: bytes 05dfc4eb8973065b8226e7f033b5707f190952e902c1b0f72077cc07da4d1901:262144 → 92e7e7803c1a2b64098a9e3046377d0c59a640bceb0960fc2c01740f655dce97:262144
+  · attachments: el siguiente id (1) CHOCA con MAX(id)=24
+comparar(control) exit 1 (esperado 1)
