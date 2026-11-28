@@ -91,16 +91,16 @@ test('SCRUM-1827 · el banco es LIMPIO: allí `typescript` no resuelve, y la son
 test('SCRUM-1827 · en limpio, VERDE para `scrum-1801-x` (salida 0 y declara su población)', () => {
   const { status, salida } = lanzarEnLimpio('scrum-1801-x');
   assert.doesNotMatch(salida, /ERR_MODULE_NOT_FOUND/, `el guard no arranca sin node_modules:\n${salida}`);
-  assert.match(lanzarEnLimpio('scrum-1787aa-x').salida, /guard-rama-con-numero · 1 rama mirada: /,
+  assert.match(lanzarEnLimpio('scrum-1787aaa-x').salida, /guard-rama-con-numero · 1 rama mirada: /,
     'positivo del mismo token: el guard SÍ imprime su línea de población');
   assert.equal(status, 0, `cadena copiada: ${CADENA.join(', ')}\n${salida}`);
   assert.match(salida, /1 rama mirada: scrum-1801-x \(de GITHUB_HEAD_REF\)/);
 });
 
-test('SCRUM-1827 · en limpio, ROJO para `scrum-1787aa-x` (salida 1 y nombra la rama)', () => {
-  const { status, salida } = lanzarEnLimpio('scrum-1787aa-x');
+test('SCRUM-1827 · en limpio, ROJO para `scrum-1787aaa-x` (salida 1 y nombra la rama)', () => {
+  const { status, salida } = lanzarEnLimpio('scrum-1787aaa-x');
   assert.equal(status, 1, salida);
-  assert.match(salida, /ROJO: tu rama `scrum-1787aa-x` no tiene número/);
+  assert.match(salida, /ROJO: tu rama `scrum-1787aaa-x` no tiene número/);
 });
 
 test('SCRUM-1827 · la puerta del guard dice lo mismo que `ejecutadoDirectamente` (dos anclas, atadas)', () => {
