@@ -402,10 +402,9 @@ type CampoDelParte = (typeof CAMPOS_CONTENIDO)[number] | (typeof CAMPOS_PRECIOS)
 export function permisoDeCampos(
   estado: EstadoParte,
   campos: readonly string[],
-  invoiceId?: number | null,
 ): { ok: true } | { ok: false; campo: string; grupo: 'contenido' | 'precios'; motivo: string } {
   const contenido = puedeEditarContenido(estado);
-  const precios = puedeEditarPrecios(estado, invoiceId); // SCRUM-1780i: el PATCH cierra con el indicador
+  const precios = puedeEditarPrecios(estado);
   for (const campo of campos) {
     if ((CAMPOS_CONTENIDO as readonly string[]).includes(campo) && !contenido.ok) {
       return { ok: false, campo, grupo: 'contenido', motivo: contenido.motivo ?? '' };

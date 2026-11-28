@@ -103,21 +103,18 @@ function pedir(ruta, p, rol = 'admin', lista) {
   });
 }
 
-test('SCRUM-1780i · 🔴 un parte FACTURADO (invoiceId) no deja editar precios: ni el indicador ni el PATCH', () => {
+test('SCRUM-1780i · 🔴 un parte FACTURADO (invoiceId) no deja editar precios', () => {
   assert.equal(puedeEditarPrecios('firmado', 77).ok, false,
     '🔴 un parte con factura (invoiceId) sigue con los precios editables: los importes los fija la factura');
   assert.ok(puedeEditarPrecios('firmado', 77).motivo, '🔴 el candado cierra sin decir por qué');
-  const r = permisoDeCampos('firmado', ['precios'], 77);
-  assert.equal(r.ok, false, '🔴 el PATCH de precios entra en un parte ya facturado');
-  assert.equal(r.grupo, 'precios');
 });
 
 test('SCRUM-1780i · control: un parte SIN facturar decide igual que hoy', () => {
   assert.equal(puedeEditarPrecios('firmado', null).ok, true, '🔴 un parte firmado sin factura ya no se puede valorar');
   assert.equal(puedeEditarPrecios('firmado').ok, true, '🔴 sin pasar invoiceId cambia la decisión de siempre');
   assert.equal(puedeEditarPrecios('facturado').ok, false, '🔴 el estado facturado ya no cierra');
-  assert.equal(permisoDeCampos('firmado', ['precios'], null).ok, true, '🔴 el PATCH de precios ya no entra en un parte sin facturar');
-  assert.equal(permisoDeCampos('firmado', ['obra'], null).ok, false, '🔴 el contenido de un parte firmado se deja editar');
+  // El PATCH (permisoDeCampos) NO cambia en esta rama: ver «Lo que queda» en docs/master/SCRUM-1780.md.
+  assert.equal(permisoDeCampos('firmado', ['precios']).ok, true, '🔴 el PATCH de precios ya no entra en un parte firmado');
 });
 
 test('SCRUM-1780i · 🔴 la LISTA como admin lleva invoiceId y sinValorar', async () => {

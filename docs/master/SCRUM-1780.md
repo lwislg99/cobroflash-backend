@@ -412,18 +412,24 @@ Población: los ficheros de `tests/` que nombran `partes.routes`, `facturaDesdeP
 
 **Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T20:16:04Z
 
-A9: sin fallo que generalice — el control del sufijo cazó que `1780b` ya está en `main` (`df75c91fb`, J1) ANTES de crear la rama; la rama es `scrum-1780i-invoiceid-en-partes` (letras usadas: a, b, c, g, h).
+A9: comprobación → `tests/tecnosel-precios-tras-firmar.test.mjs`
+
+Lo que me salió mal: mi primera `datosDeOficina` llamaba a `serializeParteParaLaOficina` fuera de una ruta con gate de rol, y le pasé `invoiceId` al PATCH rompiendo el literal que ancla ese mismo guard. Lo cazó él (casos tecnosel/5 «la ruta decide POR CAMPO» y «el móvil del técnico sigue SIN ver un importe») antes del push; lo primero se arregló en el código y lo segundo se quitó y va a decisión (abajo). La comprobación ya existía. Y el sufijo: el control cazó que `1780b` ya está en `main` (`df75c91fb`, J1) antes de crear la rama; la rama es `scrum-1780i-invoiceid-en-partes` (letras usadas: a, b, c, g, h).
 
 Puesto S1. Encargo del orquestador (28-nov, registro nº18 de su firma; medido por S2), con su AMPLIACIÓN del mismo día (dato de S2): ① los serializadores de `partes.routes.ts` mandan `invoiceId`; ② `puedeEditarPrecios` cierra TAMBIÉN con `invoiceId != null`; ③ la LISTA (`GET /admin/partes`), para ADMIN, manda `invoiceId` y `sinValorar`, y para el técnico no.
 
 ### Qué pasaba (defecto real, anterior a esta rama)
 
-Desde SCRUM-1780c (B1, c.22252) facturar un parte escribe `partes_trabajo.invoice_id` y ya NO pone el estado `facturado`. `puedeEditarPrecios` solo cerraba con `estado === 'facturado'`: un parte YA facturado salía con precios editables en el indicador y **el PATCH de precios entraba** (`permisoDeCampos` lo consulta). Pariente de la regla 29.
+Desde SCRUM-1780c (B1, c.22252) facturar un parte escribe `partes_trabajo.invoice_id` y ya NO pone el estado `facturado`. `puedeEditarPrecios` solo cerraba con `estado === 'facturado'`: un parte YA facturado salía con precios editables en el indicador, y el PATCH de precios entra (`permisoDeCampos` lo consulta; ver «Lo que queda»). Pariente de la regla 29.
 
 ### El cambio
 
-- `src/modules/jobs/domain/parteTrabajo.ts`: `puedeEditarPrecios(estado, invoiceId?)` cierra si `estado === 'facturado'` o `invoiceId` no es nulo, con el MISMO motivo de siempre (ningún texto nuevo). `permisoDeCampos(estado, campos, invoiceId?)` se lo pasa: el PATCH cierra con el indicador. Sin `invoiceId`, decide exactamente igual que antes.
-- `src/modules/jobs/app/routes/partes.routes.ts`: los dos serializadores pasan `parte.invoiceId` al candado; la vista de oficina (`GET /:id/oficina`) manda `invoiceId`; el PATCH pasa `parte.invoiceId`; `datosDeOficina(parte, rol)` añade `invoiceId` y `sinValorar` (tomado de `serializeParteParaLaOficina`, la misma regla) **solo si el rol ve todo**, en la lista y en `GET /:id`.
+- `src/modules/jobs/domain/parteTrabajo.ts`: `puedeEditarPrecios(estado, invoiceId?)` cierra si `estado === 'facturado'` o `invoiceId` no es nulo, con el MISMO motivo de siempre (ningún texto nuevo). Sin `invoiceId`, decide exactamente igual que antes.
+- `src/modules/jobs/app/routes/partes.routes.ts`: los dos serializadores pasan `parte.invoiceId` al candado; la vista de oficina (`GET /:id/oficina`) manda `invoiceId`; `datosDeOficina(parte, rol)` añade `invoiceId` y `sinValorar` **solo si el rol ve todo**, en la lista y en `GET /:id`. La regla de `sinValorar` sale a `lineasSinValorar` y la usan las dos (la vista de oficina y `datosDeOficina`), porque `tests/tecnosel-precios-tras-firmar.test.mjs` exige con razón que `serializeParteParaLaOficina` solo aparezca detrás de una ruta con gate de rol (mi primera versión la llamaba desde `datosDeOficina` y la tumbó).
+
+### Lo que queda (DECISIÓN del orquestador): el PATCH sigue abierto
+
+`permisoDeCampos` (el que decide el `PATCH`) **no** pasa `invoiceId` en esta rama: un parte facturado sigue aceptando un PATCH de precios, como hoy (defecto anterior; el indicador ya dice que no). Cerrarlo es una línea —`permisoDeCampos(parte.estado as EstadoParte, pedidos, parte.invoiceId)`—, pero `tests/tecnosel-precios-tras-firmar.test.mjs:123` ancla el literal `permisoDeCampos(parte.estado as EstadoParte, pedidos)` y caería. Regla 41: no se toca el guard sin firma. Si se firma, el cambio es la línea de arriba, el tercer parámetro en `permisoDeCampos`, y en ese guard aceptar el tercer argumento (lo que vigila —decidir por campo y antes de construir el cambio— sigue igual).
 
 **Interpretación declarada:** la orden ① decía «los DOS serializadores (:187 y :252)»; la ampliación dice «el serializador del técnico queda intacto para el técnico» y pide el control «como técnico NO los lleva». Para cumplir las dos, el serializador del técnico NO lleva `invoiceId` (solo su candado lo usa) y el admin lo recibe por `datosDeOficina` en las dos rutas que lo usan (lista y `GET /:id`). Si ① quería `invoiceId` también para el técnico, es una línea y lo digo en la entrega.
 
@@ -433,11 +439,11 @@ Router REAL de `dist` con su pila entera (`requireRole` incluido), `prisma` dobl
 
 | cuándo | caso | resultado |
 |---|---|---|
-| sin arreglo | parte con `invoiceId` → `puedeEditarPrecios` y `permisoDeCampos` cierran | ✖ «sigue con los precios editables» |
+| sin arreglo | parte con `invoiceId` → `puedeEditarPrecios` cierra | ✖ «sigue con los precios editables» |
 | sin arreglo | control: sin factura decide igual | ✔ |
 | sin arreglo | `GET /:id/oficina` y `GET /:id` mandan `invoiceId` | ✖ `undefined` (suelo 200 + id en verde) |
 | sin arreglo | control: sin factura → `invoiceId: null` | ✖ «la clave desaparece» |
-| con arreglo (+ ampliación) | los 6, con la lista admin (`invoiceId` + `sinValorar`) y el control del técnico (sin ninguno de los dos) | ✔ 6 de 6 |
+| con arreglo (+ ampliación) | los 6 (tanda de 81 ficheros que tocan partes + guards de registro: 674 tests, 0 fallos), con la lista admin (`invoiceId` + `sinValorar`) y el control del técnico (sin ninguno de los dos) | ✔ 6 de 6 |
 
 Los dos casos de la lista se escribieron con la ampliación, después del primer rojo; su rojo lo dan las mutaciones del catálogo (quitar `datosDeOficina` de la lista tumba el de admin; quitar la puerta de rol tumba el control del técnico).
 
