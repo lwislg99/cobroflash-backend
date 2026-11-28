@@ -1687,3 +1687,135 @@ orquestador.
 **No medido:** los comentarios de Jira citados no se han leído (c.22694, c.22268, c.22272, c.22811); textos
 construidos por concatenación de cadenas sin espacio (el filtro los tira; la revisión de tiradas no vio ninguno);
 PDFs y correos (ningún fichero de `pdf/` ni de `mailer` cambió entre las dos puntas); yaqu.app no abierto.
+
+## SCRUM-1502v · las tres marcas del verano en el camino de emisión (J1, jv-j1ld)
+**Medido contra:** `origin/main` = `600aafc43ea249b07b2982cd518f4026a996c2bf` · 2026-11-27T12:37:02Z
+Versión: 1.2 (SCRUM-1836)
+A9: aviso → A10 «Un registro escrito por la misma mano que aplicó el texto no es su firma: es quien lo aplicó contando que la tuvo.» — no se pudo comprobar: quién escribió un comentario de Jira o una entrada del máster no lo dice ningún dato que un test pueda leer (la cuenta no es el autor)
+
+Encargo: SCRUM-1645 c.22934 («3-✅», GO del fundador para cambiar SOLO comentarios en ficheros de emisión) y SCRUM-1836 c.22936. Medición previa publicada en SCRUM-1502 c.22938. Los trinquetes, con el sí del orquestador J (mensaje del 27-nov a esta sesión) y el precedente de c.18900 (Tramo 3) y 1502t.
+
+| marca | fuente leída | veredicto | ahora dice |
+|---|---|---|---|
+| `lineasFacturables.ts:44` | SCRUM-264: 2 comentarios (c.11922 ENTREGADO y c.11923 CIERRE), los dos informes de sesión con la cuenta de Luis; commit `acc28cc9a` (Co-Authored-By Claude); `SCRUM-264.md` de la misma sesión. SCRUM-246 c.11732 lo afirmaba de otra redacción, y c.11861 la daba por pendiente | **B** | «Que lo firmara el fundador lo dice la sesión que lo aplicó (SCRUM-264 c.11923); no consta su firma (SCRUM-1645 c.21325; SCRUM-1502v).» |
+| `lineasFacturables.ts:60` | las mismas | **B** | «su procedencia, la de arriba (SCRUM-1502v)» |
+| `portonDocumento.ts:47` | SCRUM-206: 2 comentarios de sesión y ninguno cita el texto; commit `58d6d136d`; la entrada del máster de SCRUM-206, de la misma sesión (`f752641e8`). SCRUM-1502 c.18835 («2-Si reconozco») cubre sólo `invoicesAdmin.routes.ts:1293` y lo dice | **B** | «lo dice sólo la sesión que lo aplicó (58d6d136d y su entrada de SCRUM-206 en el máster); no consta (SCRUM-1502v).» |
+
+Ninguna es A: la búsqueda en Jira por el literal (JQL con los 3 textos; positivo: sale SCRUM-264) da 246, 264, 1404, 1517 y 1523, y en ninguna hay un literal del fundador sobre estos textos. Ninguna es C: en las tres la autoría la afirma una sesión. **Hallazgo, no arreglado:** SCRUM-1404 c.18840/c.18851 extienden c.18835 a «las dos frases del 409», y c.18835 lo niega expresamente. SCRUM-921b había contado `portonDocumento` como FIRMA REAL apoyándose en el máster.
+
+**Sólo comentarios, por instrumento.** Mi ficha suponía que el JSDoc no llega a `dist/`, y sí llega: `tsconfig.json` no lleva `removeComments`. La prueba se hace así: `tsc -p . --removeComments` antes y después, a un `outDir` fuera del árbol, y `diff -rq` sale **vacío sobre 373 `.js`**. Control positivo: el mismo `diff` contra el `dist/` con comentarios SÍ ve diferencias. En el `dist/` normal sólo cambian líneas de comentario (0 de código). `git diff -U0` de `src/`: 5 líneas, 0 fuera de comentarios, el mismo número de líneas por fichero (118 y 153). Build con tipos: salida 0.
+
+**Censos, antes → después.** 1157, 1215g y 1215i no cambian, porque su población es `public/` y no ven `src/`. Así que los 3 textos quedan **sin firma del fundador localizable** sin que ningún censo lo diga, y la firma se pide aparte (c.22934). `scrum387`: con procedencia 63 → 61 y sin procedencia 12 → 11, y por eso baja `SIN_PROCEDENCIA` a 11. `scrum921`: 18 → 17, y baja a 17. `scrum921c`: rastreable 226 → 224, documental 12 → 11, y sin respaldo sigue en 8. Dirigidos (921c, 387 ×2, 921, 1157, 1215g, 1215i, 563 y los 14 que nombran los dos ficheros): 204 de 204 tras bajar los trinquetes; antes de bajarlos caían sólo esos dos.
+
+**No medido:** la suite entera (la mide el CI, por orden del orquestador: no cabía en contexto); el turno del fundador del verano (no quedan transcripciones de antes del 6-oct, SCRUM-1652); yaqu.app (sólo cambian comentarios).
+
+## SCRUM-1502x · la firma del fundador en los tres textos de 1502v
+**Medido contra:** `origin/main` = `b04c191cef4cc1b08bc29f585931afb652853e6f` · 2026-11-27T12:57:51Z
+Versión: 1.2 (SCRUM-1836)
+A9: aviso → cicatriz J1 «Puse la marca de firma tras el `=` de la constante, donde el censo de firmas de 387/921 no la ve, y su 94/94 verde no lo decía; lo cacé interrogando a `censarProcedencia` con una sonda (SCRUM-1502x, jv-j1le)» — no se pudo comprobar: el lector de comentarios es de J6 (`tests/_procedencia-aprobacion.mjs`); el hallazgo queda abajo y en SCRUM-1502
+
+J1, sesión jv-j1le. Encargo: la firma del fundador de SCRUM-1502 c.22945 (respuesta literal «2-Ok firmoo», 27-nov-2026 12:47:09Z, transcrita por el orquestador J), con la letra corregida en c.22950 (la «w» ya estaba usada en main). Sólo comentarios en ficheros de emisión: lo cubre el GO de SCRUM-1645 c.22934, que c.22945 repite. Ni un carácter de texto que vea el usuario cambia.
+
+**Los tres literales, cotejados byte a byte** con c.22945 (ticket bajado entero con `getJiraIssue`, 48 comentarios; el texto entre «» de cada ítem contra el literal del fuente). Control positivo sembrado: el literal de `COPY_PUBLICO_SIN_SELLAR` con una tilde quitada sale DISTINTO.
+
+| constante | la marca, en | bytes | cotejo |
+|---|---|---|---|
+| `COPY_ADMIN_SIN_LINEAS` | `src/modules/invoicing/domain/lineasFacturables.ts:56` | 104 | idéntico |
+| `COPY_PUBLICO_SIN_LINEAS` | `src/modules/invoicing/domain/lineasFacturables.ts:75` | 136 | idéntico |
+| `COPY_PUBLICO_SIN_SELLAR` | `src/modules/invoicing/domain/portonDocumento.ts:53` | 80 | idéntico |
+
+En cada una, la marca `// APROBADO por el fundador el 27-nov-2026 (SCRUM-1502 comentario 22945)` va en su propia línea, justo encima del `export const`. La procedencia que escribió 1502v se conserva, y se le añade al final «; firmado por el fundador el 27-nov-2026 (SCRUM-1502 c.22945).».
+
+**Hallazgo: por qué encima y no en la línea del `export const`.** La puse primero en la misma línea (`export const X = // APROBADO…`, la opción 1 del encargo) y los censos salieron 94/94 en verde, con los mismos números. Una sonda sobre `bloquesDeComentario` de `tests/_procedencia-aprobacion.mjs` dio **0 bloques con marca** en los dos ficheros: el censo de 387/921 no ve un comentario puesto tras el `=`. El porqué es lectura mía del parser, no medido: ese comentario no es «leading» del literal (está en la línea del token anterior) ni «trailing» del identificador (el `=` está en medio). El mismo agujero existe ya en main: en `public/dashboard/js/customerDetailView.js` la sonda ve 4 bloques con marca (837 a 840) y ninguno de las marcas de las líneas 111 a 116, que van detrás de la `,` de cada propiedad. No lo arreglo: el lector es de J6. Con la marca encima, la sonda ve 2 + 1 bloques y `censarProcedencia` (477 ficheros) da conProcedencia 61 → 64.
+
+**Sólo comentarios, por instrumento.** `tsc -p . --removeComments` sobre HEAD y sobre el árbol, a un `outDir` fuera del árbol: 373 .js en los dos, `diff -rq` sin diferencias, y `cmp` de los dos ficheros, 0. Controles con `transpileModule` sobre HEAD y el árbol: sin `--removeComments` sale DISTINTO, y un literal sembrado (una tilde quitada) sale DISTINTO en los dos ficheros. Build con tipos (`tsc -p .`, sin `--noCheck`): salida 0 y sin mensajes.
+
+**Trinquetes y censos, antes → después (ninguno se toca).** `scrum387` SIN_PROCEDENCIA 11 → 11 · `scrum921` SIN_PROCEDENCIA 17 → 17 · `scrum921c` SIN_RESPALDO 8 → 8 y REFERENCIAS_ROTAS 1 → 1 · `scrum563` REGISTRADOS 52 → 52. Las tres marcas nuevas citan su ticket, así que no entran en ningún «sin procedencia». Quitarle la cita a la marca de `portonDocumento.ts:53` pone `scrum387` en rojo («antes: 11 · ahora: 12»); restaurado y comprobado con `cmp`. Esa mutación se corrió una vez y su guion no está en git: no cuenta como evidencia. 1157, 1215g y 1215i salen verdes, pero su población es `public/`: no ven `src/`.
+
+**🔴 Rojo en local, declarado: `scrum921c` · SCRUM-1511h.** Ahora que la marca se ve, 921c exige el par (SCRUM-1502, comentario 22945) en `tests/_pares-leidos-en-jira.mjs`, y las tres marcas salen «par no leído». El fichero es de J6 y el hook de carril me bloquea el Edit. No lo he rodeado. Por decisión del orquestador (mensaje a jv-j1le del 27-nov, opción A), la fila la pone J6 o el orquestador, con la excepción declarada, en un commit aparte sobre esta rama antes de que entre el PR. Hasta entonces, el obligatorio de esta rama sale rojo por eso. Lo leído para esa fila: c.22945 existe, es de SCRUM-1502 y es la firma de estos tres textos.
+
+**Guards, con población.** Tests que nombran los dos ficheros: 15 ficheros, 128/128. Censos (387 ×2, 921, 921c, 563, 1157, 1215g, 1215i): 8 ficheros, 94 casos, 93 pass, 1 fail (el de arriba). 237, 419, 700, 824 y 976: 5 ficheros, 41/41. 1294, 267, 854, 836 y `guards:entrada`: en la entrega (SCRUM-1502), porque leen este tramo.
+
+**No medido:** la suite entera. No cabe: a 179k de contexto el orquestador mandó empujar, y la mide el CI. Tampoco yaqu.app: sólo cambian comentarios. El turno del fundador lo transcribió el orquestador en c.22945, y no lo he visto. Y main avanzó a `36ac74f2d` (#3497, 13:05:28Z), que sólo toca ficheros de J2 y CSS: no he vuelto a medir sobre él.
+
+**Errores propios.** ① La marca tras el `=`: los censos salían verdes porque no la veían (la cicatriz de la línea A9). ② Mi primer control sembrado de `dist/` quitaba la tilde de «ningún concepto» y cayó en un comentario, no en el literal. El control lo dijo («NO ve»), y lo rehíce sobre «ningún concepto con precio». ③ Crucé los 175k del primer empujón (179.201) sin medirme entre Jira (126.280) y el bloqueo. Repite la cicatriz J1 del 27-nov de jv-j1lc.
+
+## SCRUM-1502y · el censo ve el comentario al final de la línea
+**Medido contra:** `origin/main` = `154c44557f771e9bb7a6e20a2f5a8e55a18c979a` · 2026-11-28T07:59:49Z
+Versión: 1.2 (SCRUM-1836)
+A9: aviso → cicatriz J6 «Medí 130k al acabar Jira y la siguiente cifra fue 177k, tras verificar 19 pares en Jira con un subagente: crucé el umbral de empujar (175k) sin nada empujado y seguí hasta 201k» — no se pudo comprobar: el contexto lo mide la propia sesión leyendo su jsonl, y ningún hook de este árbol lo lee antes de lanzar un subagente
+Mutaciones: catálogo → `tests/scrum1502y-el-censo-ve-el-comentario-al-final-de-linea.test.mjs`
+
+J6, sesión jv-j6gp (copia reanudada en Opus por el orquestador J a las ~08:05Z tras agotarse el cupo de Fable; mismo árbol, mismo contexto). Encargo: el hallazgo de jv-j1le en SCRUM-1502 c.22953, asignado en c.22974 y anotado en SCRUM-1836 c.22973. Carril: `tests/_procedencia-aprobacion.mjs`, `tests/_pares-leidos-en-jira.mjs` y `tests/scrum921c-firma-con-respaldo-en-codigo.test.mjs` son de J6 (`carriles.mjs de`, consultado ANTES de escribir); el test nuevo es el del ticket. Ni `src/` ni `public/`: `public/dashboard/js/customerDetailView.js` (J2) sólo se leyó.
+
+**El defecto, visto en rojo antes de tocar nada.** `bloquesDeComentario` recorría con `forEachChild`, que sólo entrega NODOS; una `,`, un `=`, una `{` o un `[` no lo son, y el comentario escrito detrás de ellos no cuelga del final de ningún nodo. Sonda sobre fuente sembrado (misma marca en las dos formas):
+
+| caso | antes | después |
+|---|---|---|
+| (a) marca en su línea, encima del literal | 1 bloque, línea 2 | 1, línea 2 |
+| (b) marca detrás de la `,` del literal | **0** | 1, línea 2 |
+| detrás de la `,` de la última propiedad · de un elemento de lista · de un argumento | 0 · 0 · 0 | 1 · 1 · 1 |
+| detrás de un `=` · detrás de `{` | 0 · 0 | 1 · 1 |
+| detrás del `;` (control: ya se veía) | 1 | 1 |
+
+**Lo invisible en main** (`src/` + `public/`, 477 ficheros `.ts/.js/.mjs`, 47 con la marca de 387): 168 líneas con `// … aprobad@ por el fundador`, 52 en su propia línea y 116 detrás de código. El censo veía 56 y **no veía 112**, todas detrás de una `,`: `customerDetailView.js` 87, `parteDetailView.js` 9, `jobDetailView.js` 6, `filtroClientes.js` 4, `libroRegistroView.js` 4, `homeView.js` 2 (todos en `public/dashboard/js/`). Después del arreglo: 168 de 168, 0 invisibles.
+
+**El arreglo**, sólo en `bloquesDeComentario`: tras cada nodo, se recorren sus hijos con `getChildren` (que sí da los signos), se entra en las `SyntaxList` y, de cada signo, se recogen sus comentarios «trailing» con `getTrailingCommentRanges`. No se entra en los nodos de JSDoc. La deduplicación por posición, la unión de `//` seguidos, la firma y `censarProcedencia` no se tocan.
+
+**Los cuatro guards, antes y después** (cifras de su propio camino: `censarProcedencia` con las constantes de 387 y `porNivel`/`congeladas` exportadas por 921c):
+
+| guard | antes | después | trinquete |
+|---|---|---|---|
+| `scrum387` (5/5 → 5/5) | con 64 · **sin 11** · 3.431 bloques · 477 ficheros | con 175 · **sin 11** · 3.689 bloques · 477 ficheros | `SIN_PROCEDENCIA = 11`, no se mueve |
+| `scrum921` (14/14 → 14/14) | no usa este lector (lee `docs/` con `_censo-firmas-autorizacion.mjs`) | igual | `SIN_PROCEDENCIA = 17`, no se mueve |
+| `scrum921c` (16/16 → 15/16 → 16/16) | anclado 57 · rastreable 227 · documental 11 · **sin respaldo 8** · negada 13 · citada 1 | anclado 147 · rastreable 249 · documental 11 · **sin respaldo 8** · negada 13 · citada 1 | `SIN_RESPALDO = 8`, `REFERENCIAS_ROTAS = 1`, no se mueven |
+| `scrum563` (16/16 → 16/16) | no usa este lector | igual | `REGISTRADOS = 52`, no se mueve |
+
+Comparado por CONJUNTOS, no por cuentas: las 11 rutas sin procedencia de 387 y las 8 congeladas de 921c son **las mismas** antes y después (0 nuevas, 0 perdidas). **Ninguna marca que era invisible sale sin procedencia: no hay defecto de main que listar.** En 387 «salen» 4 rutas con procedencia (`albaranDetailView.js:199`, `:215`, `:221`, `parteDetailView.js:284`) y aparecen a una línea de distancia (`:198`, `:214`, `:220`, `:283`): es la unión de `//` seguidos, que ahora junta el comentario de fin de línea de encima con el de su propia línea (medido: las cuatro nuevas están en la lista de después).
+
+**El rojo de 921c y lo que se hizo.** Con 92 marcas nuevas visibles con la forma del ancla, `SCRUM-1511h · toda marca con la forma del ancla tiene sus pares en la lista` cayó: 18 pares `SCRUM-N comentario M` que nadie había leído. Es el mecanismo que el propio guard declara («ábrelo en Jira, comprueba que existe y que es de ese ticket, y añade su fila»): se leyeron y se añadieron, sin tocar el guard. Tras añadirlos salió un 19.º (`SCRUM-1215 comentario 17367`, de `parteDetailView.js:155`, que la unión junta con la marca de fin de línea de `:154`).
+
+Los 19 pares, leídos en Jira el 28-nov-2026 por id exacto, con la lista de comentarios completa de cada ticket (total == recibidos): 653 c.17354 · 1005 c.22192 · 1043 c.20536 · 1055 c.22857 · 1132 c.20435 · 1145 c.20592 y c.20598 · 1215 c.17367, c.17494, c.17496 y c.19084 · 1656 c.21408 · 1686 c.21471 · 1717 c.21705 · 1722 c.21708 · 1833 c.22811 · 1868 c.22850, c.22867 y c.22916. **Cómo se leyeron, sin adornar:** 18 los leyó un subagente de esta sesión (getJiraIssue con todos los comentarios): 9 enteros y 9 —los de 1005, 1215, 1656, 1833 y 1868— sólo sus primeros 1.500 caracteres; el 17367 lo leí yo de la respuesta guardada, por id, los primeros 700 caracteres (control: un id inventado da 0 coincidencias). Los 19 existen y son de su ticket, y los 19 contienen una firma o una aprobación de textos. Quién firma, según el texto: 14 son transcripciones de un orquestador (J o de Luis) con la respuesta literal del fundador; 5 (1215 c.17367, c.17494, c.17496, c.19084 y 653 c.17354) son firmas del orquestador de Luis en nombre propio, y las marcas que los citan dicen «APROBADO ·» o «por delegación», salvo `jobDetailView.js:349`, `:350` y `:375`, que dicen «APROBADO por el fundador (docs/master/SCRUM-320.md …; marca: SCRUM-1215 comentario 19084)». Eso último NO lo he juzgado: la lista sólo dice que el par existe, no qué firma (lo dice su propia cabecera).
+
+**Test nuevo** (8/8): `tests/scrum1502y-el-censo-ve-el-comentario-al-final-de-linea.test.mjs`, todo con fuente sembrado: (a) y (b), la coma en objeto/lista/argumentos, el `=`, la llave y el corchete, que nada sale dos veces, la unión de `//` seguidos (control: igual que antes), lo que queda dicho de la unión con la línea siguiente, una plantilla con `${}` delante (SCRUM-814) y el texto de un comentario dentro de una cadena o un JSDoc. Catálogo medido con `aplicarUna` de `scripts/meta-guard-mutaciones.mjs` (sólo ejecutado): base 8/8; quitar el recorrido de signos → muere (6 caen); no entrar en las `SyntaxList` → muere (5 caen); recoger sólo tras la coma → muere (cae el del `=`). `git status` vacío después. La ficha de mudez (719): `censo:mudez -- --escribir` mide los 151 guards que mencionan el filtro de comentarios; el test nuevo no lo menciona y el fichero no cambió.
+
+**Lo que queda dicho y NO se ha cambiado:** un comentario de fin de línea y un `//` en la línea siguiente, sin código entre los dos, salen como UN bloque (ya pasaba detrás de un `;`). Así la procedencia de uno puede vestir al otro; hoy no cambia ningún veredicto (conjuntos iguales arriba), pero el test lo fija para quien toque la unión.
+
+**Guards con población, en este árbol tras el último commit:** `guards:entrada` 186/186; 1294, 267 y 854: 24/24; 237, 976, 700, 824, 419, 252, 836, 719, 1839, 387, 921, 921c, 563 y el nuevo: 176/176 sobre 14 ficheros, 0 saltados. La primera pasada de 1294 cayó: la cita del A9 llevaba el «(SCRUM-1502y)» que el guard quita de la cicatriz antes de comparar; se quitó de la cita.
+
+**No medido:** la suite entera en local (no cabe en el contexto que queda; la mide el CI); yaqu.app (no cambia nada servido); los 9 comentarios grandes de Jira más allá de sus 1.500 primeros caracteres; qué firma de verdad cada marca de `jobDetailView.js` citada arriba.
+
+**Errores propios.** ① El cruce de 175k sin empujar (la línea A9). ② Le pasé a `correr` del meta-guard la ruta con `tests/` delante y la base salió CIEGA (buscaba `tests/tests/…`): lo dijo la PUERTA 1 de `aplicarUna` antes de mutar nada, no yo. ③ La primera lectura del fichero guardado de Jira salió «0 ficheros de ese ticket» porque la respuesta va en `issues.nodes`: el control (ningún ticket encontrado) lo delató.
+
+## SCRUM-1502z · la unión no cruza el fin de línea
+**Medido contra:** `origin/main` = `00021db7f02f77fd3db94fb062f700c982030ea2` · 2026-11-28T08:43:37Z
+Versión: 1.2 (SCRUM-1836)
+A9: aviso → cicatriz J6 «Medí 140k al acabar Jira y crucé el umbral de empujar (175k) esperando una decisión, sin nada empujado: la siguiente cifra fue 186k y el aviso de 200k llegó antes del registro» — no se pudo comprobar: el contexto lo mide la propia sesión leyendo su jsonl, y ningún hook de este árbol lo lee mientras la sesión espera una respuesta
+Mutaciones: catálogo → `tests/scrum1502z-la-union-no-cruza-el-fin-de-linea.test.mjs`
+
+Sesión jv-j6gt (J6). Encargo del orquestador J del 28-nov-2026. Bloqueo en SCRUM-1502 c.22992 y decisión en c.22993.
+
+**El rojo, con fuente sembrado.** `uno: 'Texto de prueba uno', // nota (SCRUM-5 comentario 6)` y, en la línea siguiente, `// APROBADO por el fundador el 1-ene-2026`. Antes del arreglo salían como **1 bloque** (línea 2, con marca y con procedencia): la marca, que no tiene procedencia, contaba como «con procedencia». El caso real de main: `public/dashboard/js/parteDetailView.js:155` (marca al final de la línea) formaba bloque con el `//` de la :156.
+
+**El arreglo**, solo en `bloquesDeComentario` (`tests/_procedencia-aprobacion.mjs`). «Suelto» pasa a ser un `//` en su propia línea, sin código delante. Un comentario de fin de línea ya no se une con el siguiente. La unión de dos `//` sueltos seguidos no cambia, ni la firma de la función, ni `censarProcedencia`. Con el arreglo, el sembrado da 2 bloques y la marca sale SIN procedencia.
+
+**Conjuntos, antes y después** (sonda fuera del árbol, con las constantes de cada guard):
+
+| guard | antes | regla estricta | + 377:72 (c.22993) |
+|---|---|---|---|
+| 387 sin procedencia | 11 | 11, el mismo conjunto | 11, el mismo conjunto |
+| 387 con procedencia | 175 | 176: `albaranDetailView.js:198/214/220` pasan a `:199/215/221` y entra `parteDetailView.js:284` (las 4 de 1502y vuelven a su línea) | igual |
+| 921c sin respaldo | 8 | **9**: entra `tests/scrum377-plural-de-programador.test.mjs:72` y cae «el trinquete no sube» | **8, el mismo conjunto** |
+| 921c por nivel | anclado 147 · rastreable 249 | anclado 144 · rastreable 252 | anclado 145 · rastreable 252 |
+
+**`scrum377:72`.** La marca va al final de la línea y su firma estaba en la :73 (`// Consta en: SCRUM-1502 comentario 20853.`, de SCRUM-1502p, `f2d5f025f`). Por excepción de carril de c.22993, la cita pasa al final de la :72 con el mismo texto. La :73 queda como un comentario que dice dónde está la cita desde 1502z. El fichero sigue con 149 líneas y `transpileModule` con `removeComments` sale idéntico (4.636 B antes y después).
+
+**Las otras 3 que bajan de anclado a rastreable**, medidas una a una con `respaldoDe` sobre el bloque viejo y el nuevo: `public/dashboard/js/albaranDetailView.js:215`, `:221` y `public/dashboard/js/parteDetailView.js:198`. **No son el patrón de 377.** Estaban ancladas por el par `SCRUM-N comentario M` del rótulo de la línea de ARRIBA, es decir, por el fallo hacia abierto que se cierra aquí. Con su propio texto (`SCRUM-302`, `SCRUM-653`) son rastreables, que es lo que son. Los dos ficheros son de S4 (`carriles.mjs de`): no se tocan, y quedan listadas para Luis.
+
+**Tests.** El caso de `tests/scrum1502y-el-censo-ve-el-comentario-al-final-de-linea.test.mjs:125` pasa a afirmar dos bloques, en las mismas líneas y diciendo que lo cambia 1502z. Test nuevo con tres casos: el sembrado, su control (dos `//` sueltos siguen siendo un bloque, también con sangría) y el coste conocido (una firma en el `//` de debajo ya no cuenta). Test nuevo + 1502y + 377: 17/17. Las dos mutaciones del catálogo, medidas con `correr` + `aplicarUna` de `scripts/meta-guard-mutaciones.mjs`, mueren las dos, y el árbol sale limpio (`git status`).
+
+**Guards:** 1502z, 1502y, 377, 387 (los dos ficheros), 921, 563, 252, 1294, 267, 854, 237, 976, 700, 824, 419, 719 y 1839 dan **191/191** (0 saltados). 921c, con 1511h dentro, da **16/16**. `npm run guards:entrada` da **186/186**. 836d no se corrió: con `ls tests | grep 836d` no aparece ningún fichero con ese número.
+
+**Lo NO medido.** La suite entera en local: no cabía en el contexto que quedaba, y la mide el CI. Tampoco qué firma de verdad las tres marcas de S4 citadas arriba.
+
+**Errores propios.** ① El cruce de 175k sin empujar (la línea A9).
