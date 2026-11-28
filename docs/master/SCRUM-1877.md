@@ -2,7 +2,7 @@
 
 **Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T19:50:23Z
 Versión: mantenimiento (SCRUM-1859)
-A9: aviso → «Al restaurar un fichero tras una mutación a mano, se restaura desde una COPIA del fichero mutado, nunca con `git checkout --`: si la cura no está commiteada, `checkout` la devuelve a `main` y se la lleva.» — no se pudo comprobar con un guard: es un paso a mano de una mutación de un solo uso; el meta-guard de la casa (`scripts/meta-guard-mutaciones.mjs`) restaura por su cuenta. Me pasó aquí: restauré con `git checkout -- scripts/equipo/latido.mjs`, la comprobación de hash dio `False`, y la cura sin commitear había vuelto a `main`. La reapliqué, la commiteé ANTES de volver a medir, y la medida de mutación de abajo es la de la cura.
+A9: aviso → cicatriz S5 «Deshice una mutación a mano con un `git checkout` del fichero y se llevó la cura sin commitear (SCRUM-1877): la cura se commitea ANTES de mutar, o se muta con el meta-guard» — no se pudo comprobar: es un paso a mano de una mutación de un solo uso; el meta-guard de la casa (`scripts/meta-guard-mutaciones.mjs`) restaura por su cuenta. Me pasó aquí: deshice la mutación con un `git checkout` de `scripts/equipo/latido.mjs`, la comprobación de hash dio `False`, y la cura sin commitear había vuelto a `main`. La reapliqué, la commiteé ANTES de volver a medir, y la medida de mutación de abajo es la de la cura.
 
 Mutaciones: catálogo → `tests/scrum1877-latido-sin-autotest.test.mjs`
 
