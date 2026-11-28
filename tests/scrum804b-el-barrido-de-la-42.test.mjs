@@ -36,8 +36,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // El lector sin el corte tras la fase: `tests/scrum1686h4-…` vuelve a no ser de nadie.
     fichero: 'scripts/censo-regla-42.mjs',
-    de: 'const NOMBRE_EN_RUTA = /(?<![^/])scrum-?0*(\\d+)[a-z]?\\d*[-._]/gi;',
-    a: 'const NOMBRE_EN_RUTA = /(?<![^/])scrum-?0*(\\d+)[a-z]?[-._]/gi;',
+    // SCRUM-1884 (28-nov-2026, «registro nº21»): el tramo admite dos letras; la mutación sigue
+    // siendo la misma (quitar el corte).
+    de: 'const NOMBRE_EN_RUTA = /(?<![^/])scrum-?0*(\\d+)[a-z]{0,2}\\d*[-._]/gi;',
+    a: 'const NOMBRE_EN_RUTA = /(?<![^/])scrum-?0*(\\d+)[a-z]{0,2}[-._]/gi;',
     cae: 'SCRUM-804b · 🔴 el emparejamiento va por IDENTIDAD, no por contener el número',
   },
   {
