@@ -25,6 +25,23 @@
  *       lleva su propio rótulo «IVA por defecto (%)», o se estaría leyendo otra cosa.
  *   F · a 390 px, «Cambiar» mide ≥44 px de alto y no hay scroll lateral.
  *
+ * 🔴 RE-ESPECIFICADO el 28-nov-2026 · SCRUM-1805 ① + decisión SCRUM-1787 c.22325 ② + firma del
+ * orquestador, registro nº16 de SCRUM-1656 (regla 41: se toca el guard porque cambió la
+ * ESPECIFICACIÓN, no para tapar un rojo). Lo de arriba describe la v3 de 915g y no se borra. Desde
+ * c.22325 ② la factura —el único documento suelto que existe: `modoDocumentoSuelto` sólo devuelve
+ * 'factura' o 'no' desde SCRUM-1027, y SCRUM-825 D1 retiró el justificante— lleva su propio paso
+ * «Condiciones» (formas de pago, «Vence el» y ajustes del documento), y la fila «Ajustes del
+ * documento» SUBE de «Revisar y emitir» a ese paso, detrás de la fila «Vence el». Los pasos son
+ * ahora 1 Cliente · 2 Conceptos · 3 Condiciones · 4 Revisar y emitir, y lo que cambia es DÓNDE se
+ * juzga cada caso:
+ *   A · la fila no asoma ni el campo se ve en los pasos 1, 2 y 4 (antes: 1 y 2). El control sigue.
+ *   B · en «Condiciones» la fila llega CERRADA, DENTRO de ese paso, DETRÁS de «Vence el» y ANTES del
+ *       pie del paso, y su «Continuar» está a la vista (antes: dentro del último paso, antes del
+ *       resumen del cliente, con «Emitir» a la vista).
+ *   C · «Cambiar» la abre en la página y el paso sigue siendo Condiciones («Continuar» a la vista).
+ *   D · E · F · los mismos, medidos en «Condiciones».
+ * Los textos firmados (15868) no cambian ni una letra.
+ *
  * Salidas: 0 todo bien · 1 hallazgo · 2 no supe medir (ciego). Un ciego NUNCA sale como verde.
  * Todo lo que corre DENTRO de la página va en cadenas dentro de `new Function` (censo SCRUM-258).
  */
@@ -127,6 +144,15 @@ const MEDIR = new Function(`
   var revision = raiz.querySelector('.quote-paso__revision');
   var ultimo = raiz.querySelector('.quote-block-actions');
   var emitir = raiz.querySelector('.quote-block-actions .btn-primary');
+  // SCRUM-1805 ① (c.22325 ②, registro nº16 de SCRUM-1656) · el paso «Condiciones», su fila «Vence el»
+  // y el pie del paso con su «Continuar»: es donde vive ahora la fila.
+  var tituloCond = Array.prototype.slice.call(raiz.querySelectorAll('.quote-block-title'))
+    .filter(function (t) { return limpio(t.textContent) === 'Condiciones'; })[0];
+  var condiciones = tituloCond ? tituloCond.parentElement : null;
+  var vence = condiciones ? Array.prototype.slice.call(condiciones.querySelectorAll('.quote-fila__titulo'))
+    .filter(function (t) { return limpio(t.textContent) === 'Vence el'; })[0] : null;
+  var pie = condiciones ? condiciones.querySelector('.quote-paso__pie') : null;
+  var continuar = pie ? pie.querySelector('.btn-primary') : null;
   var opciones = campo ? Array.prototype.slice.call(campo.options).map(function (o) { return o.value; }) : [];
   return {
     filas: titulos.length,
@@ -147,6 +173,11 @@ const MEDIR = new Function(`
     dentroDelUltimoPaso: !!(fila && ultimo && ultimo.contains(fila)),
     antesDelResumen: !!(fila && revision && (fila.compareDocumentPosition(revision) & Node.DOCUMENT_POSITION_FOLLOWING)),
     emitirVisible: ve(emitir),
+    hayCondiciones: !!condiciones,
+    dentroDeCondiciones: !!(fila && condiciones && condiciones.contains(fila)),
+    detrasDeVence: !!(fila && vence && (vence.compareDocumentPosition(fila) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    antesDelPie: !!(fila && pie && (fila.compareDocumentPosition(pie) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    continuarVisible: ve(continuar),
     textoDeLaFila: fila ? limpio(fila.innerText) : null,
     hayModal: Array.prototype.slice.call(document.querySelectorAll('.modal-overlay')).some(ve),
     desbordaLado: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
@@ -167,7 +198,8 @@ async function teclear(pag, selector, texto) {
 }
 
 /**
- * Abre el documento suelto y lo lleva a un paso: 1 Cliente · 2 Conceptos · 3 Revisar y emitir.
+ * Abre el documento suelto y lo lleva a un paso: 1 Cliente · 2 Conceptos · 3 Condiciones ·
+ * 4 Revisar y emitir (SCRUM-1805 ①, c.22325 ②, registro nº16 de SCRUM-1656; antes eran tres).
  * Devuelve false (y apunta el ciego) si algo no llegó a donde tenía que llegar.
  */
 async function llegarAlPaso(pag, etiqueta, paso) {
@@ -196,61 +228,80 @@ async function llegarAlPaso(pag, etiqueta, paso) {
   if (!escrito) { ciegos.push(`${etiqueta} -> no encontré concepto, cantidad o precio de la primera línea`); return false; }
   await pag.evaluate(new Function('if (document.activeElement && document.activeElement.blur) document.activeElement.blur();'));
   await espera(300);
+  if (await pag.evaluate(PULSAR, 'Continuar', null) !== 'pulsado') { ciegos.push(`${etiqueta} -> «Continuar» no llevó a Condiciones`); return false; }
+  await espera(300);
+  if (paso === 3) return true;
+
+  // SCRUM-1805 ① (c.22325 ②, registro nº16) · el 4 es «Revisar y emitir», detrás de Condiciones.
   if (await pag.evaluate(PULSAR, 'Continuar', null) !== 'pulsado') { ciegos.push(`${etiqueta} -> «Continuar» no llevó a Revisar y emitir`); return false; }
   await espera(300);
   return true;
 }
 
+// SCRUM-1805 ① (c.22325 ②, registro nº16 de SCRUM-1656) · el paso donde vive la fila.
+const PASO_DE_LA_FILA = 3;
+
 const CASOS = [
   {
     clave: 'conceptos',
-    titulo: 'A · Conceptos ya no lleva el IVA por defecto, y con Revisar cerrado la fila no asoma',
+    titulo: 'A · Conceptos ya no lleva el IVA por defecto, y fuera de Condiciones la fila no asoma',
     async correr(pag, etiqueta) {
-      for (const paso of [1, 2]) {
+      // SCRUM-1805 ① (c.22325 ②, registro nº16) · también el 4: con Condiciones cerrado, en Revisar
+      // la fila no puede asomar, o seguiría colgando del último paso además del suyo.
+      for (const paso of [1, 2, 4]) {
+        // Un `goto` a la MISMA URL con hash no recarga: tras el paso 2 la página seguiría en Conceptos
+        // y el recorrido hasta el 4 arrancaría a medias (medido: ciego «no llevó a Conceptos»).
+        if (paso === 4) await pag.reload({ waitUntil: 'networkidle0' });
         if (!await llegarAlPaso(pag, `${etiqueta} (paso ${paso})`, paso)) return;
         const m = await pag.evaluate(MEDIR);
         if (m.error) { ciegos.push(`${etiqueta} -> ${m.error}`); return; }
         informe.push(`${etiqueta} · paso ${paso} = ${JSON.stringify({ campos: m.campos, campoVisible: m.campoVisible, filaVisible: m.filaVisible })}`);
         // CONTROL: el campo existe UNA vez. Si no está, «no se ve» sería cierto sobre la nada.
         if (m.campos !== 1) { ciegos.push(`${etiqueta} (paso ${paso}) -> hay ${m.campos} campos «IVA por defecto» en el documento; se esperaba 1, y sin él no hay nada que ocultar`); return; }
-        if (m.campoVisible) hallazgos.push(`${etiqueta} (paso ${paso}) -> el IVA por defecto SE VE fuera de «Revisar y emitir»: la v3 lo mete en «${TITULO_FILA}», cerrado`);
-        if (m.filaVisible) hallazgos.push(`${etiqueta} (paso ${paso}) -> «${TITULO_FILA}» asoma con «Revisar y emitir» cerrado`);
+        if (m.campoVisible) hallazgos.push(`${etiqueta} (paso ${paso}) -> el IVA por defecto SE VE fuera de «Condiciones»: va en «${TITULO_FILA}», cerrado (SCRUM-1805 ①, c.22325 ②)`);
+        if (m.filaVisible) hallazgos.push(`${etiqueta} (paso ${paso}) -> «${TITULO_FILA}» asoma con «Condiciones» cerrado`);
       }
     },
   },
   {
     clave: 'revisar-cerrado',
-    titulo: 'B · en Revisar y emitir la fila llega CERRADA, dentro del último paso y antes del resumen',
+    titulo: 'B · en Condiciones la fila llega CERRADA, dentro de ese paso, tras «Vence el» y antes del pie',
     async correr(pag, etiqueta) {
-      if (!await llegarAlPaso(pag, etiqueta, 3)) return;
+      if (!await llegarAlPaso(pag, etiqueta, PASO_DE_LA_FILA)) return;
       const m = await pag.evaluate(MEDIR);
       if (m.error) { ciegos.push(`${etiqueta} -> ${m.error}`); return; }
       informe.push(`${etiqueta} · ${JSON.stringify(m)}`);
-      if (m.filas !== 1) { hallazgos.push(`${etiqueta} -> hay ${m.filas} filas «${TITULO_FILA}» en «Revisar y emitir»; tiene que haber UNA`); return; }
-      if (!m.filaVisible) hallazgos.push(`${etiqueta} -> «${TITULO_FILA}» no se ve en «Revisar y emitir»`);
-      if (!m.dentroDelUltimoPaso) hallazgos.push(`${etiqueta} -> «${TITULO_FILA}» no está DENTRO del último paso`);
-      if (!m.antesDelResumen) hallazgos.push(`${etiqueta} -> «${TITULO_FILA}» no va ANTES de la línea que resume el cliente (orden de la v3)`);
+      // SCRUM-1805 ① (c.22325 ②, registro nº16) · CONTROL: sin paso Condiciones no hay dónde juzgar el
+      // orden; que no exista es un hallazgo (la factura lo tiene que llevar), no un ciego.
+      if (!m.hayCondiciones) { hallazgos.push(`${etiqueta} -> el documento suelto no tiene paso «Condiciones» (SCRUM-1805 ①, c.22325 ②)`); return; }
+      if (m.filas !== 1) { hallazgos.push(`${etiqueta} -> hay ${m.filas} filas «${TITULO_FILA}»; tiene que haber UNA`); return; }
+      if (!m.filaVisible) hallazgos.push(`${etiqueta} -> «${TITULO_FILA}» no se ve en «Condiciones»`);
+      if (!m.dentroDeCondiciones) hallazgos.push(`${etiqueta} -> «${TITULO_FILA}» no está DENTRO del paso «Condiciones» (SCRUM-1805 ①, c.22325 ②)`);
+      if (m.dentroDelUltimoPaso) hallazgos.push(`${etiqueta} -> «${TITULO_FILA}» sigue colgando de «Revisar y emitir»`);
+      if (!m.detrasDeVence) hallazgos.push(`${etiqueta} -> «${TITULO_FILA}» no va DETRÁS de la fila «Vence el» (es la última fila de Condiciones)`);
+      if (!m.antesDelPie) hallazgos.push(`${etiqueta} -> «${TITULO_FILA}» no va ANTES del pie del paso («Continuar»)`);
       if (m.resumen !== RESUMEN_CERRADO) hallazgos.push(`${etiqueta} -> el resumen dice «${m.resumen}», no «${RESUMEN_CERRADO}»`);
       if (!m.boton) { hallazgos.push(`${etiqueta} -> la fila no tiene «Cambiar»`); return; }
       if (m.boton.texto !== 'Cambiar' || m.boton.expandido !== 'false') hallazgos.push(`${etiqueta} -> la fila no llega cerrada (botón «${m.boton.texto}», aria-expanded=${m.boton.expandido})`);
       if (m.campoVisible) hallazgos.push(`${etiqueta} -> con la fila cerrada el campo del IVA se ve`);
-      if (!m.emitirVisible) hallazgos.push(`${etiqueta} -> la acción primaria del último paso no está a la vista`);
+      if (!m.continuarVisible) hallazgos.push(`${etiqueta} -> el «Continuar» del paso Condiciones no está a la vista`);
     },
   },
   {
     clave: 'abrir-en-la-pagina',
     titulo: 'C · «Cambiar» abre la fila EN LA PÁGINA, sin modal, y «Listo» la cierra',
     async correr(pag, etiqueta) {
-      if (!await llegarAlPaso(pag, etiqueta, 3)) return;
+      if (!await llegarAlPaso(pag, etiqueta, PASO_DE_LA_FILA)) return;
       const r = await pag.evaluate(PULSAR, 'Cambiar', TITULO_FILA);
       await espera(250);
       const m = await pag.evaluate(MEDIR);
-      informe.push(`${etiqueta} · «Cambiar» ${r} → ${JSON.stringify({ campoVisible: m.campoVisible, boton: m.boton, hayModal: m.hayModal, emitirVisible: m.emitirVisible })}`);
+      informe.push(`${etiqueta} · «Cambiar» ${r} → ${JSON.stringify({ campoVisible: m.campoVisible, boton: m.boton, hayModal: m.hayModal, continuarVisible: m.continuarVisible })}`);
       if (r !== 'pulsado') { hallazgos.push(`${etiqueta} -> no pude pulsar «Cambiar» dentro de «${TITULO_FILA}» (${r})`); return; }
       if (!m.campoVisible) hallazgos.push(`${etiqueta} -> «Cambiar» no dejó a la vista el IVA por defecto`);
       if (m.hayModal) hallazgos.push(`${etiqueta} -> «Cambiar» abrió un MODAL; tiene que abrirse en la página`);
       if (!m.boton || m.boton.texto !== 'Listo' || m.boton.expandido !== 'true') hallazgos.push(`${etiqueta} -> abierta, el botón no dice «Listo» con aria-expanded=true (${JSON.stringify(m.boton)})`);
-      if (!m.emitirVisible) hallazgos.push(`${etiqueta} -> al abrir la fila desapareció la acción primaria: se ha cambiado de paso`);
+      // SCRUM-1805 ① (c.22325 ②, registro nº16) · la acción del paso es ahora el «Continuar» de Condiciones.
+      if (!m.continuarVisible) hallazgos.push(`${etiqueta} -> al abrir la fila desapareció el «Continuar» de Condiciones: se ha cambiado de paso`);
       // «Listo» la cierra.
       const r2 = await pag.evaluate(PULSAR, 'Listo', TITULO_FILA);
       await espera(250);
@@ -268,7 +319,7 @@ const CASOS = [
       const r = await pag.evaluate(PULSAR, 'Cambiar', TITULO_FILA);
       // Que la fila NO EXISTA es un hallazgo (el instrumento llegó, y B ya probó que sabe verla); que
       // exista y no se pueda pulsar, no: eso es no saber medir.
-      if (r === 'sin-fila') { hallazgos.push(`${etiqueta} -> no hay fila «${TITULO_FILA}» en «Revisar y emitir» donde cambiar el IVA`); return; }
+      if (r === 'sin-fila') { hallazgos.push(`${etiqueta} -> no hay fila «${TITULO_FILA}» en «Condiciones» donde cambiar el IVA`); return; }
       if (r !== 'pulsado') { ciegos.push(`${etiqueta} -> no pude abrir la fila para cambiar el IVA (${r})`); return; }
       await espera(250);
       const antes = await pag.evaluate(MEDIR);
@@ -291,7 +342,7 @@ const CASOS = [
     async correr(pag, etiqueta) {
       if (!await llegarAlPaso(pag, etiqueta, 3)) return;
       const r = await pag.evaluate(PULSAR, 'Cambiar', TITULO_FILA);
-      if (r === 'sin-fila') { hallazgos.push(`${etiqueta} -> no hay fila «${TITULO_FILA}» en «Revisar y emitir» que enseñar`); return; }
+      if (r === 'sin-fila') { hallazgos.push(`${etiqueta} -> no hay fila «${TITULO_FILA}» en «Condiciones» que enseñar`); return; }
       if (r !== 'pulsado') { ciegos.push(`${etiqueta} -> no pude abrir la fila (${r})`); return; }
       await espera(250);
       const m = await pag.evaluate(MEDIR);
@@ -311,7 +362,7 @@ const CASOS = [
       if (!await llegarAlPaso(pag, etiqueta, 3)) return;
       const m = await pag.evaluate(MEDIR);
       informe.push(`${etiqueta} · ${JSON.stringify({ boton: m.boton, desbordaLado: m.desbordaLado })}`);
-      if (m.filas === 0) { hallazgos.push(`${etiqueta} -> no hay fila «${TITULO_FILA}» en «Revisar y emitir», así que no hay un «Cambiar» que tocar`); return; }
+      if (m.filas === 0) { hallazgos.push(`${etiqueta} -> no hay fila «${TITULO_FILA}» en «Condiciones», así que no hay un «Cambiar» que tocar`); return; }
       if (!m.boton || !m.boton.visible) { ciegos.push(`${etiqueta} -> la fila existe pero no hay un «Cambiar» a la vista que medir`); return; }
       if (m.boton.alto < 44) hallazgos.push(`${etiqueta} -> «Cambiar» mide ${m.boton.alto} px de alto; el objetivo táctil es 44`);
       if (m.boton.ancho < 44) hallazgos.push(`${etiqueta} -> «Cambiar» mide ${m.boton.ancho} px de ancho; el objetivo táctil es 44`);
@@ -346,7 +397,7 @@ async function main() {
   }
 
   const ancho = '═'.repeat(96);
-  console.log(`\n  SCRUM-915g · «AJUSTES DEL DOCUMENTO» DEL JUSTIFICANTE, EN «REVISAR Y EMITIR»`);
+  console.log(`\n  SCRUM-915g · «AJUSTES DEL DOCUMENTO» DEL DOCUMENTO SUELTO, EN «CONDICIONES» (SCRUM-1805 ①, c.22325 ②)`);
   console.log(`  POBLACIÓN: ${CASOS.length} casos, ${CASOS.length} corridos · ${CASOS.map((c) => c.titulo.split(' · ')[0]).join(' · ')}`);
   informe.forEach((l) => console.log(`   · ${l}`));
   if (hallazgos.length) {
@@ -365,8 +416,8 @@ async function main() {
     console.log(`\n  ${veredictoFinal.linea}\n${ancho}`);
     process.exit(veredictoFinal.codigo);
   }
-  console.log(`\n  ✔ en los ${CASOS.length} casos: el IVA por defecto del justificante vive en «${TITULO_FILA}», cerrado, dentro de`);
-  console.log(`    «Revisar y emitir»; «Cambiar» lo abre en la página, el valor viaja al resumen y a 390 px se toca.\n`);
+  console.log(`\n  ✔ en los ${CASOS.length} casos: el IVA por defecto del documento suelto vive en «${TITULO_FILA}», cerrado, dentro de`);
+  console.log(`    «Condiciones»; «Cambiar» lo abre en la página, el valor viaja al resumen y a 390 px se toca.\n`);
 }
 
 // SCRUM-1320 · si el guard revienta a medias, lo que ya había encontrado NO se tira: se imprime, y

@@ -200,9 +200,13 @@ async function llegarAlUltimoPaso(pag, etiqueta, suelto) {
   await espera(350);
 
   // Presupuesto: Conceptos -> Condiciones -> Revisar. Justificante: Conceptos -> Revisar.
+  // SCRUM-1805 ① (c.22325 ②, registro nº16 de SCRUM-1656) · YA NO: el documento suelto es la factura
+  // y lleva su paso «Condiciones», así que los dos recorren Conceptos -> Condiciones -> Revisar. Con el
+  // atajo de antes el caso B no llegaba a «Emitir factura» (ciego medido el 28-nov-2026).
   await pag.evaluate(PULSAR, 'Continuar');
   await espera(300);
-  if (!suelto) { await pag.evaluate(PULSAR, 'Continuar'); await espera(300); }
+  await pag.evaluate(PULSAR, 'Continuar');
+  await espera(300);
 
   const e = await pag.evaluate(ESTADO);
   if (!e.primario || !e.primario.visible) {

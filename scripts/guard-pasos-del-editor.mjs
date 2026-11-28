@@ -46,6 +46,14 @@
 // del documento» del último paso, cerrada por defecto. Lo que esa fila hace al pulsarla lo mide
 // `guard:ajustes-del-justificante`; aquí sólo se juzga el ANDAMIO: Conceptos no lo enseña.
 //
+// 🔴 RE-ESPECIFICADO el 28-nov-2026 · SCRUM-1805 ① + decisión SCRUM-1787 c.22325 ② + firma del
+// orquestador, registro nº16 de SCRUM-1656 (regla 41: cambió la ESPECIFICACIÓN, no se tapa un rojo).
+// El párrafo de arriba es la v3 y no se borra. El documento suelto es hoy la FACTURA (el justificante
+// no existe desde SCRUM-1027 y SCRUM-825 D1), y c.22325 ② le da su paso «Condiciones» (formas de
+// pago, «Vence el» y la fila «Ajustes del documento», que sube allí desde Revisar). Son CUATRO pasos
+// —Cliente · Conceptos · Condiciones · Revisar y emitir—; un editor con los tres de antes CAE aquí. Lo
+// demás no cambia: el IVA por defecto sigue sin verse en Conceptos.
+//
 // ── SUELO ────────────────────────────────────────────────────────────────────────────────────
 // Si el editor no se pinta o la lista de clientes no llega al selector, sale con 2 (NO SUPE MEDIR),
 // que NO es «está bien». Salidas: 0 de acuerdo, 1 hallazgo, 2 ciego.
@@ -514,8 +522,9 @@ async function casoSuelto(navegador, ancho) {
     juzgarInventario(etiqueta, m, mal);
     const a = abiertos(m);
     if (a.length !== 1 || !m.visibles.cliente) { mal.push(`A · al entrar se ven ${a.length} pasos a la vez (${a.join(', ')})`); return; }
-    const esperados = ['Cliente', 'Conceptos', 'Revisar y emitir'];
-    if (JSON.stringify(m.titulos) !== JSON.stringify(esperados)) mal.push(`los pasos del justificante son ${JSON.stringify(m.titulos)}; se esperaban ${JSON.stringify(esperados)}`);
+    // SCRUM-1805 ① (c.22325 ②, registro nº16 de SCRUM-1656) · cuatro pasos: la factura lleva Condiciones.
+    const esperados = ['Cliente', 'Conceptos', 'Condiciones', 'Revisar y emitir'];
+    if (JSON.stringify(m.titulos) !== JSON.stringify(esperados)) mal.push(`los pasos del documento suelto son ${JSON.stringify(m.titulos)}; se esperaban ${JSON.stringify(esperados)} (SCRUM-1805 ①, c.22325 ②)`);
     // SCRUM-915j · también en el justificante el cliente se elige pulsando su botón.
     if (!await pulsarCliente(pag, CLIENTE.id)) { ciegos.push(`${etiqueta} → no encontré el botón del cliente ${CLIENTE.id}`); return; }
     await espera(200);
@@ -527,7 +536,7 @@ async function casoSuelto(navegador, ancho) {
     if (!m.visibles.concepto) mal.push('el justificante no abre Conceptos con «Continuar»');
     // SCRUM-915g · invertido: hasta 915g el IVA por defecto tenía que verse aquí; ahora tiene que
     // haberse ido a «Ajustes del documento», en «Revisar y emitir» (medido por su propio guard).
-    if (m.visibles.ivaDefecto) mal.push('en el justificante el IVA por defecto SE VE en Conceptos; desde 915g vive en «Ajustes del documento», en Revisar y emitir');
+    if (m.visibles.ivaDefecto) mal.push('en el documento suelto el IVA por defecto SE VE en Conceptos; vive en «Ajustes del documento», en Condiciones (SCRUM-1805 ①, c.22325 ②)');
     if (m.desbordaLado) mal.push('I · hay scroll lateral');
     if (errores.length) mal.push(`errores de página: ${errores.join(' | ')}`);
   } finally {

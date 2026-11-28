@@ -75,6 +75,32 @@ Mutaciones: catálogo → `tests/scrum1805-editor-modo-factura.test.mjs` (6 en `
 **Capturas** (yaqu.app, cuenta +qa, `quotesView.js` y `cuerpoDelDocumentoSuelto.js` servidos desde el árbol por interceptación; datos de EJEMPLO; nada se emite). Guion: `docs/master/evidencias/SCRUM-1805/captura-1805-editor-factura.mjs` · medida: `captura-1805-medida.json` · fotos `captura-1805-condiciones-abierto-{390,1280}.png` y `captura-1805-condiciones-cerrado-{390,1280}.png`. En los dos anchos: resumen `💳 Tarjeta · 📲 Bizum · vence el 26/12/2026` (la cuenta +qa no tiene la transferencia configurada: su casilla nace sin marcar), pasos 3 y 4, 0 errores de página, sin desborde lateral, y la única escritura (`POST /admin/entorno`) interceptada.
 
 **Visto en las capturas y declarado:** en la factura aparece ahora la guía del paso, «Ya van puestas las de siempre. Cámbialas sólo si este cliente es distinto.» — texto ya existente del presupuesto, no nuevo. **Decisión del orquestador (26-nov, antes del push): va TAL CUAL** — es literal ya firmado y en la factura sigue siendo verdad (las formas vienen precargadas igual); registrado como uso nº 14 de la delegación (SCRUM-1656 c.21978).
+# SCRUM-1805 ①b · S2 · los cuatro guards de navegador de la spec vieja (registro nº16)
+
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T19:51:19Z (rama `scrum-1805-editor-modo-factura` con ese `origin/main` mezclado en `adbe2b647`).
+
+A9: comprobación → `scripts/guard-915g-ajustes-del-justificante.mjs`
+
+Mi tropiezo: en la primera versión del caso A, después del paso 2 llamé otra vez a `llegarAlPaso(4)` sin recargar. Como un `goto` a la misma URL con hash no recarga, el recorrido arrancó a medias. Lo cazó el propio guard, que salió CIEGO («no llevó a Conceptos») en vez de dar un verde falso. Lo curó el `reload`, y ese ciego es la comprobación de arriba.
+
+Además, la orden («cúralo en el código, guards intactos») se apoyaba en una premisa que el repo desmiente: que existe un justificante distinto de la factura. Antes de curar se midió esa premisa. `modoDocumentoSuelto` (`src/modules/invoicing/domain/facturaSuelta.ts:93-96`) sólo devuelve 'factura' o 'no' desde SCRUM-1027, y `rotulosDelDocumento.js:49-55` retira la rama (SCRUM-825 D1). Se paró y se llevó al orquestador en vez de deshacer c.22325 ②.
+
+**El GO.** Opción (b), firmada por el orquestador como **registro nº16** de la delegación (SCRUM-1656 c.21978), con el motivo «la decisión c.22325 ② cambia la especificación». El alcance se limita a los dos guards de la spec (915d y 915g); los dos CIEGOS entran con la misma cita SÓLO si son de la misma familia, y lo son (abajo). La (a), revertir Condiciones en la factura, queda descartada.
+
+**Qué falló (job 140379146791, re-medido en local):** `guard:pasos-del-editor` → 1 («los pasos del justificante son [Cliente, Conceptos, Condiciones, Revisar y emitir]; se esperaban [Cliente, Conceptos, Revisar y emitir]») · `guard:ajustes-del-justificante` → 1 (3 hallazgos: la fila no está en el último paso, y «Emitir» no se ve en revisar-cerrado ni en abrir-en-la-pagina) · `guard:caja-documento-suelto` → 2 (la caja del «botón primario» mide 0 a 929 y 390 px) · `guard:un-solo-presupuesto` → 2 (el caso B no llega a «Emitir factura»).
+
+**Re-especificación (regla 41: cambia la especificación y la vara no baja). Cada fila tocada cita SCRUM-1805 ①, c.22325 ② y el registro nº16:**
+- `scripts/guard-pasos-del-editor.mjs`: el documento suelto tiene CUATRO pasos (`Cliente, Conceptos, Condiciones, Revisar y emitir`). La cabecera conserva el párrafo de la v3 y añade el de la re-especificación.
+- `scripts/guard-915g-ajustes-del-justificante.mjs`: pasos 1-4; la fila vive en el 3. A se mide ahora en los pasos 1, 2 **y 4** (con un `reload` para el 4: un `goto` a la misma URL con hash no recarga, y eso dio un ciego, medido). B exige la fila DENTRO de Condiciones, detrás de «Vence el», antes del pie, que NO cuelgue del último paso y que su «Continuar» se vea; y si falta el paso Condiciones, es un HALLAZGO. C exige que «Continuar» siga a la vista con la fila abierta. D, E y F se miden en Condiciones. Los textos firmados (15868) no cambian.
+- MISMA FAMILIA, los dos ciegos: recorrían el documento suelto como si tuviera tres pasos. `guard-caja-documento-suelto.mjs` pasa de dos «Continuar» a tres, y `guard-965-un-solo-presupuesto.mjs` hace el mismo recorrido para los dos documentos. No se toca lo que juzgan.
+- `package.json`: un ANEXO fechado en las descripciones de 915d y 915g. El texto anterior no se borra.
+
+**Rojo-primero, en las dos direcciones** (servido el `public/` del árbol; `quotesView.js` y `cuerpoDelDocumentoSuelto.js` repuestos desde la merge-base y restaurados después):
+- con el editor de antes de 1805 (tres pasos, Ajustes en Revisar), 915d sale **1** y 915g sale **1** (2 hallazgos: «el documento suelto no tiene paso Condiciones» y «desapareció el Continuar de Condiciones»);
+- con el de 1805, 915d sale **0** · 915g **0** · caja **0** · 965 **0**, medidos otra vez tras mezclar `origin/main`.
+
+Ninguno de los cuatro llama a `soloEjecutable` ni declara `MUTACIONES_QUE_ME_TUMBAN`: con este cambio no caduca nada en `_veredicto-mudez.json` ni en `meta:mutaciones`.
+
 # SCRUM-1805e · S2 · la ficha del presupuesto en móvil: los conceptos apilados (receta de 1787e)
 
 **Medido contra:** `origin/main` = `13e5bb69532b7d56d8d0be4b8386210aa2e5202b` · 2026-11-26T21:57:30Z (relevo de S2 del 26-nov noche; rama `scrum-1805e-ficha-movil`).
