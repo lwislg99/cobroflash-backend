@@ -1,6 +1,9 @@
 # SCRUM-1822 (tramo ⓐ) · el candado del parte se explica, y el borrador lleva «Editar» arriba
 
-**Medido contra:** `origin/main` = `7592c8c140cbe5ddb1bcc516c8c6af38af90d59d` · 2026-11-25T08:38:33Z
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T20:07:41Z
+
+(El tramo ⓐ se midió contra `7592c8c140cbe5ddb1bcc516c8c6af38af90d59d` el 2026-11-25T08:38:33Z; el ancla de
+arriba es la del apéndice SCRUM-1822b, la r42 en vivo.)
 
 A9: aviso → cicatriz S4 «Lancé `meta-guard-mutaciones.mjs` con un fichero detrás creyendo que filtraba por él: no filtra, recorrió el catálogo del repo entero y, al pararlo, dejó mutado un fichero fiscal ajeno hasta que su propia red lo devolvió.» — no se pudo comprobar: el instrumento es de otro carril y acepta en silencio un argumento que no conoce; no hay test mío que pueda ver qué lanza una sesión
 
@@ -94,6 +97,55 @@ Fotos (fuera de git): `D:\MILLONARIO\cobroFlash\capturas\SCRUM-1822\` — ocho, 
 ## Lo que queda
 
 - Verlo en yaqu.app tras el merge (regla 42), sobre los partes de QA #21 (borrador) y #22 (firmado).
+- ~~Verlo en yaqu.app tras el merge (regla 42)~~ → hecho: apéndice «SCRUM-1822b» de abajo.
 - Tramo ⓑ, si se quiere otra frase para el candado: la del servidor empieza en minúscula y no lleva
   punto. Cambiarla es cambiar `parteTrabajo.ts`, y los motivos del dominio viajan también en los `409` de
   las rutas del parte (`partes.routes.ts`): leído en el código, no intentado.
+
+## SCRUM-1822b · r42 EN VIVO en yaqu.app (método recibo, escrituras cero)
+
+28-nov-2026 20:07Z (hora de GitHub) · medido sobre origin/main `e602f08946427f3300970666070182e799f484e3` ·
+worktree `s4-26nov`, rama `scrum-1822b-r42-en-vivo` · #3448 ya en `main`.
+
+**Método.** yaqu.app sirve TODO (nada local), cuenta +qa, partes de QA #21 (borrador) y #22 (firmado).
+Guion `docs/master/evidencias/SCRUM-1822/r42-vivo/r42-1822-candado.mjs` · medida
+`docs/master/evidencias/SCRUM-1822/r42-vivo/r42-1822-medida.json` · ocho fotos FUERA de git
+(`D:\MILLONARIO\cobroFlash\capturas\SCRUM-1822\r42\`: llevan datos de la cuenta QA).
+
+1. **Cotejo con main:** el sha256 de lo que la PÁGINA cargó (`/dashboard/js/parteDetailView.js?v=18e72bdad1`
+   y `styles.css`) se compara con el del blob de `origin/main` (`cc2a15f2…` y `cc734023…`). 8 de 8 casan.
+2. **GET real:** en modo «real» el `GET /admin/partes/:id` va a prod tal cual (200) y se lee su cuerpo.
+3. **Datos inyectados SOLO en el GET** (control positivo): en modo «inyectado» el GET se hace de verdad y
+   en el navegador se le cambia únicamente `puedeEditarContenido` — al borrador `{ ok:false, motivo:<marca> }`,
+   al firmado `{ ok:true }`. Si la vista llevase una frase propia o decidiera el candado por el estado y no
+   por el campo del servidor, los papeles no se cruzarían.
+4. **Sonda de escrituras:** TODA petición no-GET al origen se intercepta, no sale y se lista. Lo único que
+   se pulsa es «Editar» (mueve el foco).
+
+**Población:** 2 anchos (390, 1280) × 2 partes × 2 modos = 8 filas.
+
+| ancho · parte · modo | candado | «Editar» | literal byte a byte | caja (enPantalla) | foco tras pulsar | escrituras que salen |
+|---|---|---|---|---|---|---|
+| 390 · #21 borrador · real | 0 | 1 (`<button type=button>`) | «Editar» = «Editar» | 100,3×44 ✔ | `entrada`, la primera casilla | 0 |
+| 390 · #21 borrador · inyectado | 1 | 0 | candado = la MARCA inyectada | 366×64,6 ✔ | — | 0 |
+| 390 · #22 firmado · real | 1 | 0 | candado = motivo del GET | 366×64,6 ✔ | — | 0 |
+| 390 · #22 firmado · inyectado | 0 | 1 | «Editar» = «Editar» | 100,3×44 ✔ | `entrada`, la primera | 0 |
+| 1280 · #21 borrador · real | 0 | 1 | «Editar» = «Editar» | 100,3×44 ✔ | `entrada`, la primera | 0 |
+| 1280 · #21 borrador · inyectado | 1 | 0 | candado = la MARCA | 392,2×44,3 ✔ | — | 0 |
+| 1280 · #22 firmado · real | 1 | 0 | candado = motivo del GET | 605,7×44,3 ✔ | — | 0 |
+| 1280 · #22 firmado · inyectado | 0 | 1 | «Editar» = «Editar» | 100,3×44 ✔ | `entrada`, la primera | 0 |
+
+- El motivo que manda prod para #22 es, byte a byte, el del dominio en `main`
+  (`src/modules/jobs/domain/parteTrabajo.ts`): «el parte está firmado: su contenido es lo que el cliente
+  firmó y no se puede cambiar».
+- **Escrituras declaradas:** en cada una de las 8 cargas el panel intentó `POST /admin/entorno` (lo manda
+  al arrancar, ya conocido desde SCRUM-916c); se interceptó y NO llegó a prod. Escrituras que salieron: **0**.
+- 0 errores de página, 0 desbordes horizontales, 8 casillas editables en las filas con «Editar» y 0 en
+  las de candado.
+- NO probado: un teléfono de verdad (teclado en pantalla al recibir el foco).
+
+| aceptación (literal del ticket) | dónde se ve |
+|---|---|
+| En un parte FIRMADO: que se explique visiblemente por qué está sellado (candado con texto; la microcopy nueva necesita firma — regla 39). | yaqu.app, parte QA #22 (firmado): bajo el cliente, el candado con la frase del servidor · `r42-1822-medida.json`, filas «firmado · real» |
+| En un BORRADOR: que la edición sea obvia (hoy «parece» no editable). | yaqu.app, parte QA #21 (borrador): «Editar» bajo el cliente; al pulsarlo, el cursor en Entrada · `r42-1822-medida.json`, filas «borrador · real» |
+| SIN tocar los candados del servidor (título del ticket) | el diff de #3448 no toca `src/`; y el candado sigue la decisión del servidor (filas «inyectado») |
