@@ -297,13 +297,11 @@ test('SCRUM-1871 a C7 · convertir-en-factura: con lista congela ESA lista y el 
   assert.deepEqual(sinLista.payMethods, ACTIVAS, '🔴 sin lista, la fila no congela las activas');
 }));
 
-// 🔴 HOY CAE, Y ES UN DEFECTO DEL CAMINO, NO DEL TEST (medido el 28-nov-2026): el libro guarda `cantidad`
-// como Decimal, `num()` de `albaranAFactura.ts` solo convierte strings, el apunte se descarta y el mismo
-// parte se factura otra vez (201 y una segunda factura). No se arregla aquí (regla 38): es SCRUM-1883
-// (carril S1, cura con GO del fundador, regla 40). Va como `todo` para no tumbar el check obligatorio;
-// cuando 1883 cure, se le quita el `todo` y este caso es su rojo-primero.
-const FALTA_1883 = 'FALTA DECLARADA: el mismo parte firmado se factura dos veces (num() no lee el Decimal del libro) → SCRUM-1883';
-test('SCRUM-1871 a C7 · convertir-en-factura: convertir OTRA VEZ el mismo parte da 409, sin segunda factura ni número', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md', todo: FALTA_1883 }, conComercio('QA 1871 C7i', async ({ e, m, cliente }) => {
+// 🔴 CAÍA, Y ERA UN DEFECTO DEL CAMINO, NO DEL TEST (medido el 28-nov-2026): el libro guarda `cantidad`
+// como Decimal, `num()` de `albaranAFactura.ts` solo convertía strings, el apunte se descartaba y el mismo
+// parte se facturaba otra vez (201 y una segunda factura). Curado en SCRUM-1883 (carril S1, «GO 1883» del
+// fundador, c.23047): se le quitó el `todo` y este caso es su rojo-primero.
+test('SCRUM-1871 a C7 · convertir-en-factura: convertir OTRA VEZ el mismo parte da 409, sin segunda factura ni número', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1871 C7i', async ({ e, m, cliente }) => {
   const cookie = await sesion(e, m.id);
   const { q, albaran } = await trabajoConParte(e, m, cliente, CON_LISTA);
   const r1 = await post(e, `/admin/albaranes/${albaran.id}/convertir-en-factura`, cookie);
@@ -432,6 +430,8 @@ export const MUTACIONES_CON_BASE = [
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: "router.post('/:id/collect-rest', requireRole('admin'), async", a: "router.post('/:id/collect-rest', async", cae: 'SCRUM-1871 a C2 · /admin/jobs/:id/collect-rest: el operario recibe 403' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts', de: "const job = await prisma.job.findFirst({ where: { id, merchantId: req.merchantId } });\n    if (!job) return res.status(404).json({ error: 'not_found' });\n    if (job.status !== 'terminado') {\n      return res.status(409).json({ error: 'job_not_finished', message: 'Marca el trabajo como terminado para cobrar el resto.' });", a: "const job = await prisma.job.findFirst({ where: { id } });\n    if (!job) return res.status(404).json({ error: 'not_found' });\n    if (job.status !== 'terminado') {\n      return res.status(409).json({ error: 'job_not_finished', message: 'Marca el trabajo como terminado para cobrar el resto.' });", cae: 'SCRUM-1871 a C2 · /admin/jobs/:id/collect-rest: el operario recibe 403 y otro comercio 404' },
   { fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts', de: "router.post('/:id/convertir-en-factura', requireRole('admin'), async", a: "router.post('/:id/convertir-en-factura', async", cae: 'SCRUM-1871 a C7 · convertir-en-factura: el operario recibe 403' },
+  // SCRUM-1883 · `num()` vuelve a no leer el Decimal del libro: el mismo parte se factura dos veces.
+  { fichero: 'src/modules/jobs/domain/albaranAFactura.ts', de: "typeof v === 'object' && v != null ? Number(v) : (v as number);", a: '(v as number);', cae: 'SCRUM-1871 a C7 · convertir-en-factura: convertir OTRA VEZ el mismo parte da 409' },
   // Grupo del parte (c) · el servidor deja de resolver el candado por el estado del parte.
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'el que se equivoca es el de la pantalla.\n    puedeEditarContenido: puedeEditarContenido(parte.estado as EstadoParte),', a: "el que se equivoca es el de la pantalla.\n    puedeEditarContenido: puedeEditarContenido('borrador' as EstadoParte),", cae: 'SCRUM-1871 c · GET /admin/partes/:id sirve el candado' },
   { fichero: 'src/modules/billing/app/routes/chargesAdmin.routes.ts', de: "if (charge.status === 'cancelled') return res.json({ ok: true, status: 'cancelled', yaEstaba: true });", a: '', cae: 'SCRUM-1871 b · cancelar cobro: la fila pasa a cancelled' },
