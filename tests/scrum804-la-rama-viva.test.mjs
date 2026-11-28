@@ -177,10 +177,13 @@ const NO_FIABLE = REFS_MOVIDAS.length
  * que el CONTROL ROJO de abajo pueda ejercerlo sobre un censo mutilado: la detección y su control
  * tienen que ser el mismo código, o el control no prueba la detección.
  */
+// SCRUM-1884 (28-nov-2026, SCRUM-1656 «registro nº21»): en las TRES lecturas de este fichero el
+// tramo admite ninguna, una o DOS letras (`[a-z]{0,2}`), igual que `numeroDeRama`. Con una sola,
+// `scrum-1502aa-curas-peso1` caía en `soloEnGit` y tumbaba el obligatorio de todos los PR.
 function ramasPerdidas(cen, crudas) {
   const perdidas = [];
   for (const { nombre } of crudas) {
-    const m = /^scrum-(\d+)[a-z]?(?:-|$)/i.exec(nombre);
+    const m = /^scrum-(\d+)[a-z]{0,2}(?:-|$)/i.exec(nombre);
     if (!m) continue;
     const n = Number(m[1]);
     const v = cen.porTicket.get(n);
@@ -217,7 +220,7 @@ function ramasDeLaHistoriaDeMerges(sha) {
     if (!m) continue;
     const p2 = String(padres).trim().split(/\s+/)[1];
     if (!p2) continue;
-    const num = /^scrum-(\d+)[a-z]?(?:-|$)/i.exec(m[1]);
+    const num = /^scrum-(\d+)[a-z]{0,2}(?:-|$)/i.exec(m[1]);
     if (!num) continue;
     filas.push({ merge, p2, rama: m[1], numero: Number(num[1]) });
   }
@@ -315,7 +318,7 @@ test('SCRUM-804 · 🔴 CONTROL POSITIVO DERIVADO: la agrupación no pierde ni i
   // agrupada bajo ESE número. Es la mitad que caza «el barrido no llega a una familia de ramas».
   const perdidas = [];
   for (const { nombre } of crudas) {
-    const m = /^scrum-(\d+)[a-z]?(?:-|$)/i.exec(nombre);
+    const m = /^scrum-(\d+)[a-z]{0,2}(?:-|$)/i.exec(nombre);
     if (!m) continue;
     const n = Number(m[1]);
     const v = censo.porTicket.get(n);

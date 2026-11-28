@@ -19,6 +19,10 @@
 // scrum804 no lo exporta y no se toca; `tests/scrum1801-guard-rama-con-numero.test.mjs` lee el
 // fuente de scrum804 y cae si su filtro cambia, para que las dos copias no diverjan en silencio.
 //
+// 🔴 SCRUM-1884 (28-nov-2026, SCRUM-1656 «registro nº21»): `numeroDeRama` admite ya DOS letras de
+// tramo, así que `scrum-1787aa-…` y `scrum-1502aa-…` tienen número y salen verdes. Lo que sigue
+// saliendo ROJO es la tercera letra (`scrum-1787aaa-…`). Este guard no cambia: cambia su respuesta.
+//
 // SALIDAS: 0 verde · 1 ROJO (rama de ticket sin número) · 2 CIEGO (no sé qué rama es).
 // Siempre imprime su población: «1 rama mirada: <nombre>». Un guard que calla no es un guard.
 //
@@ -91,7 +95,7 @@ export function veredicto(nombre) {
   return {
     salida: SALIDA_ROJO,
     texto: `ROJO: tu rama \`${limpio}\` no tiene número para el censo (scripts/_numero-de-rama.mjs): `
-      + 'scrum804 caerá en TODOS los PR. A la 27ª pieza de un ticket, ticket hijo.',
+      + 'scrum804 caerá en TODOS los PR. Pasada la `zz` (tres letras), ticket hijo.',
   };
 }
 
