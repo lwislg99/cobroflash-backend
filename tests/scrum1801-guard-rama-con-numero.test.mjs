@@ -23,7 +23,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'scripts/guard-rama-con-numero.mjs',
     de: '  const n = numeroDeRama(limpio);\n',
     a: '  const n = limpio.length;\n',
-    cae: 'SCRUM-1801 · ROJO para `scrum-1787aa-x`',
+    cae: 'SCRUM-1801 · ROJO para `scrum-1787aaa-x`',
   },
 ];
 
@@ -44,10 +44,10 @@ function lanzar({ env, cwd = RAIZ }) {
   return { status: r.status, salida };
 }
 
-test('SCRUM-1801 · rojo primero: sin el guard, `scrum-1787aa-x` entra en el censo SIN número y scrum804 sí la cruza', () => {
+test('SCRUM-1801 · rojo primero: sin el guard, `scrum-1787aaa-x` entra en el censo SIN número y scrum804 sí la cruza', () => {
   // El hueco que el guard tapa, medido con las piezas de la casa y sin el guard: el censo la acepta
   // callado en `sinNumero`, y el filtro de scrum804 la exige en el censo. Ésa es la caída del 24-nov.
-  const nombre = 'scrum-1787aa-x';
+  const nombre = 'scrum-1787aaa-x';
   assert.equal(numeroDeRama(nombre), null);
   const { porTicket, sinNumero } = agruparRamas([`0000000 refs/heads/${nombre}`]);
   assert.equal(porTicket.size, 0);
@@ -62,10 +62,21 @@ test('SCRUM-1801 · verde para `scrum-1801-guard-rama-con-numero` (control posit
   assert.match(salida, /SCRUM-1801\./);
 });
 
-test('SCRUM-1801 · ROJO para `scrum-1787aa-x`', () => {
-  const { status, salida } = lanzar({ env: entornoLimpio({ GITHUB_HEAD_REF: 'scrum-1787aa-x' }) });
+test('SCRUM-1801 · ROJO para `scrum-1787aaa-x`', () => {
+  const { status, salida } = lanzar({ env: entornoLimpio({ GITHUB_HEAD_REF: 'scrum-1787aaa-x' }) });
   assert.equal(status, 1, salida);
-  assert.match(salida, /tu rama `scrum-1787aa-x` no tiene número para el censo \(scripts\/_numero-de-rama\.mjs\): scrum804 caerá en TODOS los PR\. A la 27ª pieza de un ticket, ticket hijo\./);
+  assert.match(salida, /tu rama `scrum-1787aaa-x` no tiene número para el censo \(scripts\/_numero-de-rama\.mjs\): scrum804 caerá en TODOS los PR\. Pasada la `zz` \(tres letras\), ticket hijo\./);
+});
+
+// SCRUM-1884 (28-nov-2026, SCRUM-1656 «registro nº21»): la cura. Las dos ramas de dos letras que
+// tumbaron el obligatorio (24-nov y 28-nov) tienen número y salen VERDES; el rojo de arriba sigue
+// con tres letras.
+test('SCRUM-1884 · verde para las ramas de DOS letras: `scrum-1787aa-x` y `scrum-1502aa-curas-peso1`', () => {
+  for (const nombre of ['scrum-1787aa-x', 'scrum-1502aa-curas-peso1']) {
+    const { status, salida } = lanzar({ env: entornoLimpio({ GITHUB_HEAD_REF: nombre }) });
+    assert.equal(status, 0, salida);
+    assert.match(salida, /verde: el censo la cuenta como SCRUM-(1787|1502)\./);
+  }
 });
 
 test('SCRUM-1801 · `relevo/sin-numero` y `main` no caen: scrum804 no las cruza', () => {

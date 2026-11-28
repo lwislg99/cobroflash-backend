@@ -67,7 +67,9 @@
 //   scrum-915e12-documento-vivo        → 915    y el corte puede llevar dos dígitos
 //   scrum-0072-ceros-delante           → 72     los ceros a la izquierda no hacen otro ticket
 //   scrum-paso0-dinero                 → null   sin número: NO se inventa a qué ticket va
-//   scrum-72bb-x                       → null   dos letras no son una fase
+//   scrum-72bb-x                       → 72     tramo de DOS letras (SCRUM-1884, registro nº21)
+//   scrum-1502aa-curas-peso1           → 1502   la rama que pasó de la z (SCRUM-1884)
+//   scrum-72bbb-x                      → null   tres letras no son un tramo (SCRUM-1884)
 //   scrum-72.1-x                       → null   un punto no delimita
 //   revert-1192-scrum-824b-el-vigia    → null   un revert es el deshacer, no el trabajo (SCRUM-829)
 //   feature/scrum-72                   → null   no anclada al principio
@@ -108,10 +110,18 @@
  * casara con el principio de `scrum-727-x`, y eso lo garantiza igual `$`: `\d+` es voraz. Medido
  * sobre los 831 nombres de rama del 17-sep: cambia de número exactamente 1, `scrum-904`.
  *
+ * 🔴 SCRUM-1884 (28-nov-2026) · EL TRAMO PUEDE TENER DOS LETRAS — RE-SPEC FIRMADA, SCRUM-1656
+ * «registro nº21». SCRUM-1502 agotó la `z` y su rama legítima `scrum-1502aa-curas-peso1` salió sin
+ * número: scrum804 («el censo cuadra rama a rama») la dio en `soloEnGit` y tumbó el obligatorio de
+ * TODOS los PR (runs de #3509/#3510/#3512). La decisión de 804f «dos letras no son una fase» queda
+ * SUSTITUIDA por la firma: el sufijo pasa a `[a-z]{0,2}` (ninguna, una o dos letras). Tres letras
+ * siguen siendo `null`. Sigue sin re-atribuir: una letra nunca es un dígito, así que el grupo 1 se
+ * lleva la tirada entera de dígitos igual que antes.
+ *
  * ⚠️ NO sirve para leer una clave de Jira. Para eso está `numeroDeClave`, y son preguntas
  * distintas: ahí la cadena entera ES la clave; aquí es texto libre que rodea a la clave.
  */
 export function numeroDeRama(nombre) {
-  const m = /^scrum-0*(\d+)[a-z]?\d*(?:-|$)/.exec(String(nombre ?? '').trim());
+  const m = /^scrum-0*(\d+)[a-z]{0,2}\d*(?:-|$)/.exec(String(nombre ?? '').trim());
   return m ? Number(m[1]) : null;
 }
