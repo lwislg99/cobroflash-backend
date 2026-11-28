@@ -458,7 +458,7 @@ Mutaciones: catálogo → `tests/scrum1780i-invoiceid-en-partes.test.mjs`
 
 **Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T20:26:42Z
 
-A9: sin fallo que generalice — mi primer borrador del caso del PATCH llamaba a un ayudante que no existía (`pedirConDoble`) y dejaba otro sin usar; lo vi al releer antes de compilar y lo rehíce con un `update` doblado dentro de `pedir`, sin que llegara a correr
+A9: sin fallo que generalice — mi primer borrador del caso del PATCH llamaba a un ayudante que no existía (`pedirConDoble`) y dejaba otro sin usar; lo vi al releer antes de compilar y lo rehíce con un `update` doblado dentro de `pedir`, sin que llegara a correr; y empujé sin `npm run censo:mudez -- --escribir` tras tocar `tecnosel-precios-tras-firmar.test.mjs` (la cabecera del encargo lo pedía): lo cazó SCRUM-1395b en el CI de #3517 y va regenerado en `a8cb9fde5`
 
 **Firma:** SCRUM-1656, registro nº19 (delegación general, c.21978): `permisoDeCampos` gana el `invoiceId` y cierra los precios si el parte lo tiene; y el re-anclaje de `tests/tecnosel-precios-tras-firmar.test.mjs:123` va FIRMADO con ese motivo (no es regla 41 desnuda: el guard no se debilita, acepta el tercer argumento y sigue vigilando lo mismo —decidir por campo y antes de construir el cambio—).
 
