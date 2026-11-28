@@ -122,5 +122,5 @@ Sesión S0, encargo del orquestador del 28-nov-2026. Cierra el primer hueco de �
   `.claude/carriles.json` y `.claude/rules/carril-s0.md`. En el json solo cambian el sha de la tabla, los números de
   línea de las filas que bajan una, y la regla nueva. Después, `carriles.mjs comprobar` → «IGUAL a la tabla».
 
-**Sigue abierto:** el segundo hueco, que SCRUM-1874 no lleva etiqueta `area-…`. Es de Jira y del orquestador, no de
-esta fila.
+**El segundo hueco, cerrado fuera de esta rama:** la etiqueta `area-s5` de SCRUM-1874 la puso el orquestador el 27-nov
+(etiquetas `area-s5`, `equipo-luis` e `instrumentos`; lo dice él el 28-nov, y no lo he leído en Jira).
