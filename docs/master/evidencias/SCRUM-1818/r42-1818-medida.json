@@ -1,0 +1,196 @@
+[
+  {
+    "fichero": "r42-1818-primera-390.png",
+    "ancho": 390,
+    "sustituido": true,
+    "fila": true,
+    "titulo": true,
+    "filas": 20,
+    "nombre": "Fontanería Soler",
+    "selector": [
+      142,
+      346,
+      103,
+      44
+    ],
+    "boton": [
+      142,
+      396,
+      106,
+      44
+    ],
+    "selectorEnPantalla": true,
+    "botonEnPantalla": true,
+    "opciones": [
+      "trial",
+      "pro",
+      "founding",
+      "equipo"
+    ],
+    "aria": "Plan de Fontanería Soler",
+    "botonDeshabilitado": true,
+    "desborde": false,
+    "innerWidth": 390,
+    "movil": true,
+    "errores": [],
+    "noGet": [
+      "POST /admin/entorno"
+    ],
+    "funnelRealStatus": [
+      200
+    ]
+  },
+  {
+    "fichero": "r42-1818-ultima-390.png",
+    "ancho": 390,
+    "sustituido": true,
+    "fila": true,
+    "titulo": true,
+    "filas": 20,
+    "nombre": "Comercio de prueba 20",
+    "selector": [
+      142,
+      635,
+      103,
+      44
+    ],
+    "boton": [
+      142,
+      685,
+      106,
+      44
+    ],
+    "selectorEnPantalla": true,
+    "botonEnPantalla": true,
+    "opciones": [
+      "trial",
+      "pro",
+      "founding",
+      "equipo"
+    ],
+    "aria": "Plan de Comercio de prueba 20",
+    "botonDeshabilitado": true,
+    "desborde": false,
+    "innerWidth": 390,
+    "movil": true,
+    "errores": [],
+    "noGet": [
+      "POST /admin/entorno"
+    ],
+    "funnelRealStatus": [
+      200
+    ]
+  },
+  {
+    "fichero": "r42-1818-control-real-390.png",
+    "ancho": 390,
+    "sustituido": false,
+    "fila": false,
+    "titulo": false,
+    "filas": 0,
+    "errores": [],
+    "noGet": [
+      "POST /admin/entorno"
+    ],
+    "funnelRealStatus": [
+      403
+    ]
+  },
+  {
+    "fichero": "r42-1818-primera-1280.png",
+    "ancho": 1280,
+    "sustituido": true,
+    "fila": true,
+    "titulo": true,
+    "filas": 20,
+    "nombre": "Fontanería Soler",
+    "selector": [
+      594,
+      424,
+      103,
+      44
+    ],
+    "boton": [
+      703,
+      424,
+      106,
+      44
+    ],
+    "selectorEnPantalla": true,
+    "botonEnPantalla": true,
+    "opciones": [
+      "trial",
+      "pro",
+      "founding",
+      "equipo"
+    ],
+    "aria": "Plan de Fontanería Soler",
+    "botonDeshabilitado": true,
+    "desborde": false,
+    "innerWidth": 1280,
+    "movil": false,
+    "errores": [],
+    "noGet": [
+      "POST /admin/entorno"
+    ],
+    "funnelRealStatus": [
+      200
+    ]
+  },
+  {
+    "fichero": "r42-1818-ultima-1280.png",
+    "ancho": 1280,
+    "sustituido": true,
+    "fila": true,
+    "titulo": true,
+    "filas": 20,
+    "nombre": "Comercio de prueba 20",
+    "selector": [
+      594,
+      749,
+      103,
+      44
+    ],
+    "boton": [
+      703,
+      749,
+      106,
+      44
+    ],
+    "selectorEnPantalla": true,
+    "botonEnPantalla": true,
+    "opciones": [
+      "trial",
+      "pro",
+      "founding",
+      "equipo"
+    ],
+    "aria": "Plan de Comercio de prueba 20",
+    "botonDeshabilitado": true,
+    "desborde": false,
+    "innerWidth": 1280,
+    "movil": false,
+    "errores": [],
+    "noGet": [
+      "POST /admin/entorno"
+    ],
+    "funnelRealStatus": [
+      200
+    ]
+  },
+  {
+    "fichero": "r42-1818-control-real-1280.png",
+    "ancho": 1280,
+    "sustituido": false,
+    "fila": false,
+    "titulo": false,
+    "filas": 0,
+    "errores": [],
+    "noGet": [
+      "POST /admin/entorno"
+    ],
+    "funnelRealStatus": [
+      403
+    ]
+  }
+]
