@@ -339,7 +339,9 @@ export function corroboracionDe(inst) {
     // La convención de la casa en el asunto del merge: `… from lwislg99/scrum-<n>[letra]-<slug>`.
     // La LETRA DE FASE cuenta: medido, `scrum-161b-e2e-recibo` es el quinto merge de SCRUM-161, y
     // sin ella el control positivo del ticket habría salido con cuatro en vez de con cinco.
-    contarUnaVezPorAsunto(asunto, /scrum-0*(\d+)[a-z]?-/gi, 'merges');
+    // SCRUM-1884 (28-nov-2026, SCRUM-1656 «registro nº21»): el tramo puede tener DOS letras
+    // (`scrum-1502aa-…`); tres siguen sin casar.
+    contarUnaVezPorAsunto(asunto, /scrum-0*(\d+)[a-z]{0,2}-/gi, 'merges');
   }
 
   const asuntos = g('log', inst.sha, '--format=%s').split('\n');
