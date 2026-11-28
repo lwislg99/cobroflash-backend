@@ -1,4 +1,4 @@
-# SCRUM-1797 · «Duplicar» pierde `docFields` — mitad de SERVIDOR (punto 2, S1)
+# SCRUM-1797a · «Duplicar» pierde `docFields` — mitad de SERVIDOR (punto 2, S1)
 
 **Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T19:38:05Z
 
