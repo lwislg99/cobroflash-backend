@@ -162,6 +162,10 @@
     // «ninguna línea», que dice que el servicio contestó y por eso no invita a repetir.
     // APROBADO · SCRUM-1302 comentario 18491
     noSePudoOrdenar: 'No se ha podido ordenar el dictado — vuelve a intentarlo o escribe las líneas tú',
+    // SCRUM-1856b · la ruta contestó 200 pero avisa `noContesto`: Google se cayó (5xx en todos los
+    // modelos). No es «ninguna línea»: repetir en unos segundos SÍ puede funcionar. Aviso suave.
+    // APROBADO por delegación del fundador · SCRUM-1656 comentario 22854
+    noContesto: 'No se ha podido transcribir ahora. Inténtalo de nuevo en unos segundos.',
     // SCRUM-1266 · el dato que la máquina escribió y el dictado no decía, dicho en SU línea de la tabla.
     // Van seguidos de los datos, separados por coma y espacio. Sólo con el parte editable; nunca en
     // el sello (la marca no entra en `lineasCanonicasParte`).
@@ -1513,6 +1517,13 @@
     // propuesta en pantalla el hueco no se toca, y lo que manda el servidor se dice en el sitio del
     // aviso. Sin propuesta que proteger, todo sigue como siempre (`pintarPropuesta`).
     var vacia = !!(respuesta && respuesta.propuesta && respuesta.propuesta.vacia);
+    // SCRUM-1856b · LA IA NO CONTESTÓ (Google caído en todos los modelos): se dice con su texto, suave,
+    // en el sitio del aviso, y NADA más cambia: ni se pinta el «escríbelas tú» ni se toca la propuesta
+    // que hubiera. Lo decide el SERVIDOR (`noContesto`), no esta pantalla.
+    if (vacia && respuesta.noContesto === true) {
+      avisarEnElDictado(contenedor, 'data-dictado-no-contesto', TEXTOS.noContesto, 'suave');
+      return false;
+    }
     if (vacia && destino.querySelector('[data-propuesta-confirmar]')) {
       avisarEnElDictado(contenedor, 'data-dictado-sin-lineas', textoDePropuestaVacia(respuesta));
       return false;
@@ -1542,7 +1553,7 @@
    * traído a la vista (como SCRUM-1475). `marca` dice cuál es: `data-dictado-no-ordenado` (SCRUM-1302
    * C), `data-dictado-no-guardado` o `data-dictado-sin-lineas` (SCRUM-1493). Sustituye al que hubiera.
    */
-  function avisarEnElDictado(contenedor, marca, texto) {
+  function avisarEnElDictado(contenedor, marca, texto, tono) {
     var sitio = contenedor.querySelector && contenedor.querySelector('[data-dictado-aviso]');
     // Sin sitio donde colgarlo no se cuelga, y no se lanza: ordenar es un extra y su aviso también.
     if (!sitio || !sitio.appendChild) return;
@@ -1550,8 +1561,11 @@
     // Sin texto que decir no se cuelga una caja vacía: un `role="alert"` en blanco no dice nada.
     if (!texto) return;
     var aviso = document.createElement('div');
-    aviso.className = 'alert error';
-    aviso.setAttribute('role', 'alert');
+    // SCRUM-1856b · `'suave'` = «Aviso» de DESIGN.md (`.alert.warning`, ámbar) y `role="status"`: no
+    // es un fallo de nadie y no interrumpe al lector de pantalla. Sin tono, el de siempre.
+    var suave = tono === 'suave';
+    aviso.className = suave ? 'alert warning' : 'alert error';
+    aviso.setAttribute('role', suave ? 'status' : 'alert');
     aviso.setAttribute(marca, '1');
     aviso.style.marginTop = '8px';
     aviso.textContent = texto;
