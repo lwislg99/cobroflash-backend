@@ -475,3 +475,68 @@ A9: sin fallo que generalice — mi primer borrador del caso del PATCH llamaba a
 Mutaciones (catálogo del test, medidas a mano antes de entregar: mutar → compilar → correr → revertir): quitar `parte.invoiceId` de la llamada del PATCH → ✖ el caso del facturado; no pasar `invoiceId` a `puedeEditarPrecios` dentro de `permisoDeCampos` → ✖ el mismo.
 
 **Lo que este verde NO es:** no mide contra Postgres ni en yaqu.app; el técnico no llega a este camino con precios (le corta antes el 403 de SCRUM-1078).
+## SCRUM-1780j · El botón: «+ Nueva factura» en el parte firmado y en su fila, con confirmación antes de emitir (S2)
+
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T20:33:45Z (rama `scrum-1780-boton-nueva-factura`, ENCIMA de `scrum-1780i-invoiceid-en-partes` @ 216af8062 de S1: las tres capas en orden —serializadores y lista, PATCH, botón—)
+
+A9: comprobación → `tests/scrum1780-boton-nueva-factura.test.mjs`
+
+Mis tropiezos de esta tanda, los dos cazados por el propio test antes de empujar: (1) el doble clic en «Emitir factura» mandaba DOS `POST` en el banco, porque un `click()` atraviesa `disabled`; un navegador no, pero la pieza lleva ahora una bandera `enVuelo` y el caso ② lo cuenta (la mutación «sin bandera» muere). (2) Mi negativo de «modo desconocido» pasaba `modo: undefined` a una función con valor por defecto `'factura'`, y salía ROJO por mi test, no por el código; se marca ahora con `'SIN'`.
+
+**Skill UI:** cargada (`yaqu-premium-ui`, en esta sesión desde SCRUM-1796) · checklist AB6 sobre el diff:
+- cero clases nuevas: `.alert.info` + `.alb-confirmar-fila` (el patrón de confirmación EN LA PÁGINA de SCRUM-993), `.parte-salida-presupuesto` y `job-toolbar-btn-44`;
+- cero `style=`;
+- textos: sólo los firmados;
+- la primaria «Emitir factura» SIN `btn-sm` (DESIGN.md §5; lo pidió el rojo de SCRUM-412);
+- CSS: dos reglas propias en el bloque de escritorio de 1762d, para que «+ Nueva factura» mida lo que su gemelo. Medido a 1280: 36 px sin ellas, 44 con ellas.
+
+**El GO.** Por delegación del fundador (SCRUM-1656 c.21978):
+- **nº15**: el rótulo «+ Nueva factura», sin estado deshabilitado con texto propio;
+- **nº18 B**: la visibilidad fail-closed;
+- **nº18 C**: la confirmación «¿Emitir la factura de este parte? Una factura emitida no se puede cambiar.» con [Emitir factura]/[Cancelar]; al emitir, «Factura emitida» y se abre la factura; si falla, `errorAlEmitir`;
+- **nº20**: el re-anclaje del censo de SCRUM-601.
+
+La pieza de servidor (A) es de S1, en SCRUM-1780i.
+
+**Qué hace** (`public/dashboard/js/parteDetailView.js`, una sola definición para las dos puertas, como `partePlantillaDelPresupuesto` de 915c):
+- `window.partePuedeFacturarse(parte)` es la puerta. Hacen falta TODAS estas condiciones:
+  - `appUserRole === 'admin'`;
+  - `appDocumentoSuelto === 'factura'` ESTRICTO: es el mismo veredicto que el 409 `facturacion_no_disponible` de la ruta, y `undefined` no pinta;
+  - los dos candados de «firmado y sin facturar» (desde 1780i, `puedeEditarPrecios` cierra con `invoiceId`);
+  - `invoiceId === null` y `sinValorar === false`, que 1780i manda SÓLO al admin. Un servidor sin 1780i no los manda, así que no pinta.
+- `window.parteSalidaFactura(parte, o)` devuelve el NODO (botón + confirmación oculta), o `null`. Pulsar «+ Nueva factura» abre la confirmación en la página y no emite. Sólo «Emitir factura» llama a `POST /admin/partes/:id/facturar`.
+- Dentro del parte, la salida va en la lateral, DETRÁS de «+ Nuevo presupuesto» (`atarHacerFactura`).
+- `jobDetailView.js`: la fila del parte en la lista de Partes usa la MISMA pieza con la clase de 44 px de su gemelo. La lista ya trae `invoiceId`/`sinValorar` (1780i): no se pide nada más.
+- Los atributos son `data-parte-emision*` y no `…-factura*`: el censo de SCRUM-601 contaba esos nombres como literales visibles.
+
+**Test** `tests/scrum1780-boton-nueva-factura.test.mjs` (13, banco del panel entero, botones pulsados, POST contados):
+- ① el parte bueno lleva el botón, detrás de su gemelo, y pulsarlo NO emite; la pregunta y los dos rótulos son los firmados; «Cancelar» cierra sin emitir.
+- ② «Emitir factura» manda UN `POST` aunque se pulse dos veces, avisa «Factura emitida» y abre `invoice-detail` con ESA factura.
+- ③ un 409 da `errorAlEmitir`, sin navegar, sin códigos internos, y deja reintentar.
+- ④ nueve negativos fail-closed. Cada uno quita UNA condición: facturado (con candados cerrados y con candados abiertos), sin valorar, sin `sinValorar`, sin `invoiceId`, borrador, modo «no», modo desconocido y técnico.
+- ⑤ la fila de la lista: la buena lleva el botón (secundario de 44 px, dentro de la sección «Partes») y confirma antes de emitir ESE parte; la facturada y la sin valorar no lo llevan.
+
+Rojo-primero: con las vistas de la rama de S1, los 4 positivos en rojo. Los 9 negativos pasan también allí (allí no había botón), y por eso su valor lo da la MUTACIÓN.
+
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1780/mutaciones-boton-nueva-factura.mjs`. Son 7, sobre la puerta y la bandera, y mueren las 7 (vivos 0, árbol restaurado byte a byte): sin rol, sin modo, sin candados, sin `invoiceId`, sin `sinValorar`, `sinValorar` laxo (`!x` en vez de `=== false`) y sin bandera.
+
+**Medido en navegador** (Edge, panel real servido desde el árbol, `/admin/me` de admin en modo factura, red de mentira). A 390 y a 1280 px:
+- «+ Nueva factura» y su gemelo miden 44 px de alto con el mismo ancho (366 y 360);
+- abierta, «Emitir factura» y «Cancelar» miden 44;
+- 0 `POST` al abrir la confirmación, sin scroll lateral y 0 errores de página.
+
+Fotos: `docs/master/evidencias/SCRUM-1780/captura-1780-confirmar-{390,1280}.png`.
+
+**Guards que pidió el cambio, curados en el CÓDIGO (regla 41):**
+- **SCRUM-1185:** la ruta pasa de `declaradas` a `retiradas` en `scripts/_sin-consumir-declarados.json`, como decía su declaración.
+- **SCRUM-412:** la primaria se queda sin `btn-sm`.
+- **1762d ⑤:** su selector anclado no se toca; el gemelo lleva regla propia.
+- **SCRUM-601:**
+  - los cinco atributos con la diana se renombran;
+  - la pregunta va en línea, y así «no legibles» sigue en 42;
+  - `aPelo` pasa de 166 a 168 por los DOS literales firmados, con su nota fechada (autorizado, registro nº20).
+- **`_veredicto-mudez.json`:** renovado con `censo:mudez -- --escribir`: 2 fichas caducadas (scrum601 y el `tecnosel-precios` de S1), las dos VIVO.
+
+**Regresión dirigida:** los ficheros de `tests/` que nombran `parteDetailView`, `jobDetailView`, sus `render…`, `_sin-consumir-declarados`, la ruta o `styles.css` (271 ficheros, 2.208 tests). Tras las curas de arriba, 0 rojos propios.
+
+**No medido:** yaqu.app (hasta el merge); la emisión real contra la ruta (la cubre el test de S1 contra Postgres, `scrum1780c-*`); un técnico en navegador (lo cubre el negativo ④ en el banco).

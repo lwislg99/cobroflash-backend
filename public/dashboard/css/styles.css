@@ -6673,6 +6673,11 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
      llega a AA (3,3:1): lleva la receta del primario de tamaño normal que ya existe (S2 · SCRUM-1762b),
      blanco sobre --brand-tint-ink, 5,48:1. */
   .parte-lateral :is([data-parte-volver-al-trabajo], [data-parte-presupuesto]) { min-height: 44px; font-size: 15px; font-weight: 600; }
+  /* SCRUM-1780 · «+ Nueva factura» ([data-parte-emision]) es la tercera salida, gemela de la del
+     presupuesto: el mismo tamaño y el mismo foco (medido a 1280: 36 px sin esto, 44 con). Regla propia y
+     no un tercer miembro del `:is` de arriba, que es el selector que ancla 1762d ⑤. */
+  .parte-lateral [data-parte-emision] { min-height: 44px; font-size: 15px; font-weight: 600; }
+  .parte-lateral [data-parte-emision]:focus-visible { outline: none; box-shadow: var(--ring); }
   .parte-lateral [data-parte-volver-al-trabajo].btn-primary { background: var(--brand-tint-ink); }
   .parte-lateral [data-parte-volver-al-trabajo].btn-primary:hover:not(:disabled) { background: var(--brand-ink); }
   .parte-lateral :is([data-parte-volver-al-trabajo], [data-parte-presupuesto]):focus-visible { outline: none; box-shadow: var(--ring); }

@@ -1079,6 +1079,132 @@
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════════════
+  // 🔴 SCRUM-1780 · «+ Nueva factura» DEL PARTE FIRMADO — y el clic EMITE.
+  //
+  // A diferencia de «+ Nuevo presupuesto», que abre un editor, la ruta (`POST /admin/partes/:id/facturar`,
+  // #3454) emite una F1 en un solo paso, y una factura emitida no se edita ni se borra (regla 29). Por
+  // eso el botón NO emite: abre una confirmación EN LA PÁGINA —el patrón de SCRUM-993, `.alert.info`
+  // + fila de botones, sin modal ni título— y sólo «Emitir factura» llama a la ruta.
+  //
+  // Decisiones del orquestador por delegación del fundador (SCRUM-1656 c.21978), TODAS literales:
+  //   · nº15 · el rótulo «+ Nueva factura»; sin estado deshabilitado con texto propio.
+  //   · nº18 B · VISIBILIDAD FAIL-CLOSED: sólo el admin, sólo con `appDocumentoSuelto === 'factura'`
+  //     ESTRICTO (el mismo veredicto que el 409 `facturacion_no_disponible` de la ruta; `undefined` NO
+  //     pinta, al revés que `rotulosDelDocumento`, que elige continuidad para un RÓTULO, no para emitir),
+  //     firmado y sin facturar (los dos candados: desde 1780i `puedeEditarPrecios` cierra con `invoiceId`),
+  //     `invoiceId === null` y `sinValorar === false` (los manda 1780i SÓLO al admin). Cualquier dato que
+  //     falte o venga de otra forma = no se ofrece.
+  //   · nº18 C · la pregunta, «Emitir factura» (`rotulosDelDocumento.accionPrimaria`) y «Cancelar»; al
+  //     emitir, «Factura emitida» (`avisoEmitido`) y se abre la factura. Error = `errorAlEmitir`: con la
+  //     visibilidad de B sólo queda la carrera (otro lo facturó, alguien quitó un precio).
+  // ═══════════════════════════════════════════════════════════════════════════════════════
+  function puedeFacturarse(parte) {
+    if (typeof window === 'undefined') return false;
+    if (window.appUserRole !== 'admin') return false;
+    if (window.appDocumentoSuelto !== 'factura') return false;
+    if (!firmadoYSinFacturar(parte)) return false;
+    return parte.invoiceId === null && parte.sinValorar === false;
+  }
+  if (typeof window !== 'undefined') window.partePuedeFacturarse = puedeFacturarse;
+
+  /**
+   * La salida entera —botón y confirmación— como NODO, para la lateral del parte y para la fila de la
+   * lista de Partes (`jobDetailView.js`): una sola definición (canon 831). `null` = no se ofrece.
+   * `o.apiRequest` y `o.irALaFactura` son las costuras del test; `o.claseBoton` deja a la fila su tamaño.
+   */
+  function salidaFacturaDelParte(parte, o) {
+    o = o || {};
+    if (!puedeFacturarse(parte) || typeof document === 'undefined') return null;
+    var R = window.rotulosDelDocumento;
+    if (!R) return null;
+    var pedir = o.apiRequest || window.apiRequest;
+    var ir = typeof o.irALaFactura === 'function' ? o.irALaFactura : function (id) {
+      if (window.appState) window.appState.invoiceId = id;
+      if (window.renderAppView) window.renderAppView('invoice-detail');
+    };
+    var avisar = typeof o.avisar === 'function' ? o.avisar : function (t, tipo) { if (window.showToast) window.showToast(t, tipo); };
+
+    var caja = document.createElement('div');
+    caja.setAttribute('data-parte-salida-emision', String(parte.id));
+    var boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = o.claseBoton || 'btn btn-secondary';
+    boton.setAttribute('data-parte-emision', String(parte.id));
+    boton.textContent = '+ Nueva factura';
+    // El patrón de SCRUM-993: `.alert.info` con la pregunta y `.alb-confirmar-fila` con los dos botones.
+    var confirmar = document.createElement('div');
+    confirmar.className = 'alert info';
+    confirmar.hidden = true;
+    confirmar.setAttribute('data-parte-emision-confirmar', String(parte.id));
+    var pregunta = document.createElement('p');
+    // Literal firmado (nº18 C), EN LÍNEA y no en una constante: así el censo de SCRUM-601 lo LEE.
+    pregunta.textContent = '¿Emitir la factura de este parte? Una factura emitida no se puede cambiar.';
+    var fila = document.createElement('div');
+    fila.className = 'alb-confirmar-fila';
+    var emitir = document.createElement('button');
+    emitir.type = 'button';
+    // La PRIMARIA de este gesto: sin `btn-sm` (DESIGN.md §5, SCRUM-412). 44 px como su «Cancelar».
+    emitir.className = 'btn btn-primary job-toolbar-btn-44';
+    emitir.setAttribute('data-parte-emision-emitir', String(parte.id));
+    emitir.textContent = R.accionPrimaria();
+    var cancelar = document.createElement('button');
+    cancelar.type = 'button';
+    cancelar.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    cancelar.setAttribute('data-parte-emision-cancelar', String(parte.id));
+    cancelar.textContent = 'Cancelar';
+    fila.appendChild(emitir);
+    fila.appendChild(cancelar);
+    confirmar.appendChild(pregunta);
+    confirmar.appendChild(fila);
+    caja.appendChild(boton);
+    caja.appendChild(confirmar);
+
+    boton.addEventListener('click', function () {
+      boton.hidden = true;
+      confirmar.hidden = false;
+    });
+    cancelar.addEventListener('click', function () {
+      confirmar.hidden = true;
+      boton.hidden = false;
+    });
+    var enVuelo = false;
+    emitir.addEventListener('click', async function () {
+      // Los dos se apagan ANTES de pedir, y además una bandera: un segundo clic no puede salir mientras
+      // el primero vuela (la ruta lo rechazaría con `parte_ya_facturado`, pero el profesional no tiene
+      // por qué verlo). `disabled` solo no basta: medido en el banco, un `click()` lo atraviesa.
+      if (enVuelo) return;
+      enVuelo = true;
+      emitir.disabled = true;
+      cancelar.disabled = true;
+      var d;
+      try {
+        d = await pedir('/admin/partes/' + parte.id + '/facturar', { method: 'POST' });
+      } catch (e) {
+        avisar(R.errorAlEmitir(), 'error');
+        emitir.disabled = false;
+        cancelar.disabled = false;
+        enVuelo = false;
+        return;
+      }
+      avisar(R.avisoEmitido());
+      var id = d && d.factura && d.factura.id;
+      if (id !== undefined && id !== null) ir(id);
+    });
+    return caja;
+  }
+  if (typeof window !== 'undefined') window.parteSalidaFactura = salidaFacturaDelParte;
+
+  /** En el detalle, la salida va en la lateral, DETRÁS de «+ Nuevo presupuesto». */
+  function atarHacerFactura(contenedor, parte, o) {
+    if (!contenedor.querySelector) return;
+    var lateral = contenedor.querySelector('[data-parte-lateral]');
+    var nodo = lateral && salidaFacturaDelParte(parte, o);
+    if (!nodo) return;
+    nodo.className = 'parte-salida-presupuesto'; // el mismo hueco y ancho que su gemelo (915b)
+    lateral.appendChild(nodo);
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════════════════
   // SCRUM-683 · EL DICTADO. Un TEXTAREA, y nada más.
   //
   // 🔴 AQUÍ NO HAY API DE VOZ DEL NAVEGADOR, Y ES LA DECISIÓN ENTERA. El técnico dicta con el
@@ -2024,6 +2150,7 @@
     }
     atarSalidasAlTrabajo(contenedor, parte, o);
     atarHacerPresupuesto(contenedor, parte, o);
+    atarHacerFactura(contenedor, parte, o); // SCRUM-1780
     atarEditar(contenedor); // SCRUM-1822
     // SCRUM-1697 · «Visita n de m»: el parte ya trae `visitaN`/`visitaM` del servidor (SCRUM-1697 (b));
     // `parteVisita.js` solo los comprueba y los pinta, sin leer el trabajo.
