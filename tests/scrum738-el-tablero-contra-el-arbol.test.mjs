@@ -52,7 +52,9 @@ test('SCRUM-738 · 🔴 «72» NO casa con 720, 727 ni 1727 — se compara el N�
   // ramas del ticket 72. (SCRUM-804f: esto es lo que distingue a la regla del mutante sin
   // delimitador, ahora que `scrum-72` a secas ya da 72.)
   assert.equal(numeroDeRama('scrum-72.1'), null, '🔴 sin delimitador: lo pegado al número se está aceptando');
-  assert.equal(numeroDeRama('scrum-72bb'), null, '🔴 sin delimitador: dos letras tras el número no son una fase');
+  // SCRUM-1884 (28-nov-2026, SCRUM-1656 «registro nº21»): DOS letras sí son tramo; TRES no.
+  assert.equal(numeroDeRama('scrum-72bb'), 72, '🔴 dos letras de tramo son del mismo ticket (registro nº21)');
+  assert.equal(numeroDeRama('scrum-72bbb'), null, '🔴 sin delimitador: tres letras tras el número no son un tramo');
   assert.equal(numeroDeRama('feature/scrum-72-x'), null, '🔴 no está anclado al principio');
   // La letra de fase pertenece al MISMO ticket.
   assert.equal(numeroDeRama('scrum-684b-albaran-sin-presupuesto'), 684);
