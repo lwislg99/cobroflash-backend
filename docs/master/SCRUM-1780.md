@@ -408,3 +408,42 @@ Población: los ficheros de `tests/` que nombran `partes.routes`, `facturaDesdeP
 | la ruta «+ Nueva factura» desde el parte con las TRES líneas de c.22242 en partes.routes.ts | `src/modules/jobs/app/routes/partes.routes.ts` · `tests/scrum992-partes-recortan-por-rol.test.mjs` (la ruta, de admin) · `tests/scrum1185-trinquete-sin-consumir.test.mjs` (`facturarParte` consumida) |
 | EN EL MISMO PR bajar MODULOS_DOMINIO_INALCANZABLES_MAX de 5 a 4 | `tests/scrum411-exports-inalcanzables.test.mjs` |
 | El botón lo pinta S2 | NO HECHO aquí → S2, SCRUM-1780 (la ruta está declarada a su nombre en `scripts/_sin-consumir-declarados.json`) |
+## SCRUM-1780i · Tramo SERVIDOR: invoiceId en las vistas del parte y el candado de precios cierra con él (S1)
+
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T20:16:04Z
+
+A9: sin fallo que generalice — el control del sufijo cazó que `1780b` ya está en `main` (`df75c91fb`, J1) ANTES de crear la rama; la rama es `scrum-1780i-invoiceid-en-partes` (letras usadas: a, b, c, g, h).
+
+Puesto S1. Encargo del orquestador (28-nov, registro nº18 de su firma; medido por S2), con su AMPLIACIÓN del mismo día (dato de S2): ① los serializadores de `partes.routes.ts` mandan `invoiceId`; ② `puedeEditarPrecios` cierra TAMBIÉN con `invoiceId != null`; ③ la LISTA (`GET /admin/partes`), para ADMIN, manda `invoiceId` y `sinValorar`, y para el técnico no.
+
+### Qué pasaba (defecto real, anterior a esta rama)
+
+Desde SCRUM-1780c (B1, c.22252) facturar un parte escribe `partes_trabajo.invoice_id` y ya NO pone el estado `facturado`. `puedeEditarPrecios` solo cerraba con `estado === 'facturado'`: un parte YA facturado salía con precios editables en el indicador y **el PATCH de precios entraba** (`permisoDeCampos` lo consulta). Pariente de la regla 29.
+
+### El cambio
+
+- `src/modules/jobs/domain/parteTrabajo.ts`: `puedeEditarPrecios(estado, invoiceId?)` cierra si `estado === 'facturado'` o `invoiceId` no es nulo, con el MISMO motivo de siempre (ningún texto nuevo). `permisoDeCampos(estado, campos, invoiceId?)` se lo pasa: el PATCH cierra con el indicador. Sin `invoiceId`, decide exactamente igual que antes.
+- `src/modules/jobs/app/routes/partes.routes.ts`: los dos serializadores pasan `parte.invoiceId` al candado; la vista de oficina (`GET /:id/oficina`) manda `invoiceId`; el PATCH pasa `parte.invoiceId`; `datosDeOficina(parte, rol)` añade `invoiceId` y `sinValorar` (tomado de `serializeParteParaLaOficina`, la misma regla) **solo si el rol ve todo**, en la lista y en `GET /:id`.
+
+**Interpretación declarada:** la orden ① decía «los DOS serializadores (:187 y :252)»; la ampliación dice «el serializador del técnico queda intacto para el técnico» y pide el control «como técnico NO los lleva». Para cumplir las dos, el serializador del técnico NO lleva `invoiceId` (solo su candado lo usa) y el admin lo recibe por `datosDeOficina` en las dos rutas que lo usan (lista y `GET /:id`). Si ① quería `invoiceId` también para el técnico, es una línea y lo digo en la entrega.
+
+### Rojo primero, luego verde — `tests/scrum1780i-invoiceid-en-partes.test.mjs`
+
+Router REAL de `dist` con su pila entera (`requireRole` incluido), `prisma` doblado sin puerto (precedente SCRUM-1187).
+
+| cuándo | caso | resultado |
+|---|---|---|
+| sin arreglo | parte con `invoiceId` → `puedeEditarPrecios` y `permisoDeCampos` cierran | ✖ «sigue con los precios editables» |
+| sin arreglo | control: sin factura decide igual | ✔ |
+| sin arreglo | `GET /:id/oficina` y `GET /:id` mandan `invoiceId` | ✖ `undefined` (suelo 200 + id en verde) |
+| sin arreglo | control: sin factura → `invoiceId: null` | ✖ «la clave desaparece» |
+| con arreglo (+ ampliación) | los 6, con la lista admin (`invoiceId` + `sinValorar`) y el control del técnico (sin ninguno de los dos) | ✔ 6 de 6 |
+
+Los dos casos de la lista se escribieron con la ampliación, después del primer rojo; su rojo lo dan las mutaciones del catálogo (quitar `datosDeOficina` de la lista tumba el de admin; quitar la puerta de rol tumba el control del técnico).
+
+Mutaciones: catálogo → `tests/scrum1780i-invoiceid-en-partes.test.mjs`
+
+### Lo que este verde NO es
+
+- No es el botón «Facturar» de la fila (S2, encima de esto) ni yaqu.app.
+- No mide contra Postgres: el doble contesta lo que el test siembra (la columna `invoice_id` existe desde 1780c).

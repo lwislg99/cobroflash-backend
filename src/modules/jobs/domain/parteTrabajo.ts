@@ -402,9 +402,10 @@ type CampoDelParte = (typeof CAMPOS_CONTENIDO)[number] | (typeof CAMPOS_PRECIOS)
 export function permisoDeCampos(
   estado: EstadoParte,
   campos: readonly string[],
+  invoiceId?: number | null,
 ): { ok: true } | { ok: false; campo: string; grupo: 'contenido' | 'precios'; motivo: string } {
   const contenido = puedeEditarContenido(estado);
-  const precios = puedeEditarPrecios(estado);
+  const precios = puedeEditarPrecios(estado, invoiceId); // SCRUM-1780i: el PATCH cierra con el indicador
   for (const campo of campos) {
     if ((CAMPOS_CONTENIDO as readonly string[]).includes(campo) && !contenido.ok) {
       return { ok: false, campo, grupo: 'contenido', motivo: contenido.motivo ?? '' };
@@ -416,8 +417,14 @@ export function permisoDeCampos(
   return { ok: true };
 }
 
-export function puedeEditarPrecios(estado: EstadoParte): { ok: boolean; motivo: string | null } {
-  if (estado === 'facturado') {
+// SCRUM-1780i · desde SCRUM-1780c (B1, c.22252) facturar un parte escribe `invoiceId` y ya NO pone el
+// estado `facturado`: sin mirar `invoiceId`, un parte YA facturado seguía con los precios editables.
+// `invoiceId` es opcional para que quien no lo pase decida exactamente igual que antes.
+export function puedeEditarPrecios(
+  estado: EstadoParte,
+  invoiceId?: number | null,
+): { ok: boolean; motivo: string | null } {
+  if (estado === 'facturado' || (invoiceId !== null && invoiceId !== undefined)) {
     return {
       ok: false,
       motivo: 'el parte ya está facturado: los importes los fija la factura, y una factura emitida no se edita',
