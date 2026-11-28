@@ -79,7 +79,7 @@ Mutaciones: catálogo → `tests/scrum1805e-ficha-presupuesto-movil.test.mjs` (4
 
 # APÉNDICE SCRUM-1805 · r42 en vivo de los cinco caminos (28-nov-2026, S5)
 
-**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T19:33:20Z–19:41:33Z (hora de GitHub). Encargo del `orquestador` (cabecera del 27-nov ~12:50); el punto (c) lo re-decidió él al ver la medida de abajo (mensaje del 28-nov: «(c) queda DECLARADO NO-MEDIDO»).
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T19:33:20Z (hora de GitHub; la última lectura, a las 19:41:33Z sobre el mismo SHA). Encargo del `orquestador` (cabecera del 27-nov ~12:50); el punto (c) lo re-decidió él al ver la medida de abajo (mensaje del 28-nov: «(c) queda DECLARADO NO-MEDIDO»).
 
 A9: sin fallo que generalice — la premisa falsa del encargo (que +qa podía emitir) se midió por GET ANTES de escribir nada y se paró ahí.
 
