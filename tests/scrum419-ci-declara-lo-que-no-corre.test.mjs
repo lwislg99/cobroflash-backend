@@ -115,6 +115,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // La mitad estructural (AST) no lo necesita y corre en cada `npm test`.
   'scrum992-partes-recortan-por-rol.test.mjs': 1,
   'scrum389-un-solo-iva.test.mjs': 2,
+  // SCRUM-1797a: el detalle del presupuesto devuelve `docFields`. Necesita banco porque mide la RUTA
+  // real (`GET /admin/quotes/:id`, puerta de visibilidad incluida) y el `Json` tal y como sale del motor.
+  'scrum1797a-docfields-en-detalle.test.mjs': 3,
   // SCRUM-974: el resumen del lunes. Necesita banco porque corre el resumen DE VERDAD, que lee la
   // bandeja de pendientes de facturar y el modo de emisión de cada negocio. Solo el desechable:
   // recorre TODOS los merchants activos de la base (por eso no va a staging).
