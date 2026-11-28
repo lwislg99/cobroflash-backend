@@ -31,11 +31,19 @@ export const CLAUSULAS_DEPENDIENTES = Object.freeze([
   // does not have any backups», y PITR solo existe en el plan Pro. Cero copias del proveedor, cero
   // copias propias ejecutándose (0 invocaciones, probado) y ninguna fuera de la infraestructura.
   //
-  // ⚠️ CORREGIDO EL 10-AGO: el camino de VUELTA ya no falta. La restauración está probada contra
-  // la base desechable y existen §R14 y `scripts/backup-restore.mjs`. La cláusula sigue abierta por
-  // su OTRA mitad, que es la que no se ha movido: **el fichero del que volver no existe** — nadie
-  // dispara el volcado. Se dice así de exacto a propósito: un motivo que exagera se descarta
-  // entero el día que alguien comprueba una de sus partes.
+  // ⚠️ CORREGIDO OTRA VEZ EL 28-NOV-2026 (SCRUM-1861): lo que decía el 10-ago («existen §R14» y
+  // «nadie dispara el volcado») ya no es verdad, y las dos mitades se han movido:
+  //   · LA COPIA: desde SCRUM-1525 (#2370, #3421) `scripts/respaldo-programado.mjs` es el comando de
+  //     la tarea DIARIA de Railway (decisión del fundador del 13-oct): lanza `backup-dump.mjs` y manda
+  //     el volcado cifrado por correo. Que la tarea CORRA cada noche (servicio «respaldo», 03:00) es
+  //     dato del equipo J (25-nov); desde el repo no se ve.
+  //   · LA VUELTA: el runbook es **RUNBOOKS §R28** (§R14 es «Disputa de tarjeta» desde SCRUM-1842b), y
+  //     su simulacro del 28-nov contra una base desechable la midió ROTA: `scripts/backup-restore.mjs`
+  //     escribe todas las filas y muere al reponer las secuencias en la primera tabla sin columna `id`
+  //     (`job_assignees`, en el esquema desde el 2-sep). Cifras y arreglo medido en
+  //     `docs/master/SCRUM-1861.md`; el arreglo no es de este fichero.
+  // Se dice así de exacto a propósito: un motivo que exagera se descarta entero el día que alguien
+  // comprueba una de sus partes, y uno que se queda viejo, también.
   //
   // Hoy no urge porque los datos de producción son desechables; el día que la puerta se abra es
   // LETAL — y además incumplimiento fiscal, porque las facturas emitidas y los albaranes firmados
