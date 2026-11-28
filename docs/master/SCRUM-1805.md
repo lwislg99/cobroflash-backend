@@ -76,3 +76,33 @@ Mutaciones: catálogo → `tests/scrum1805e-ficha-presupuesto-movil.test.mjs` (4
 **AB6 sobre el diff.** Cero textos nuevos; cero `style=` nuevos (dos menos); el `::before` del rótulo usa `var(--muted)`, el token de la receta; sin controles nuevos (nada que medir a 44 px); importes grandes medidos con 9.999,99 € y 12.232,89 €, cada uno en su renglón; concepto largo, a todo el ancho y sin desborde; la cabecera de apartado sigue siendo una celda a todo lo ancho.
 
 **Regresión dirigida** (los 164 ficheros de `tests/` que nombran `quotesDetailView`, `renderQuoteDetailView` o `styles.css`): 1.287 tests, 0 fallos (con el trinquete y el censo de 601 ya en verde). `guards:entrada` verde. La tanda entera la pasa el check obligatorio.
+
+# APÉNDICE SCRUM-1805 · r42 en vivo de los cinco caminos (28-nov-2026, S5)
+
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T19:33:20Z–19:41:33Z (hora de GitHub). Encargo del `orquestador` (cabecera del 27-nov ~12:50); el punto (c) lo re-decidió él al ver la medida de abajo (mensaje del 28-nov: «(c) queda DECLARADO NO-MEDIDO»).
+
+A9: sin fallo que generalice — la premisa falsa del encargo (que +qa podía emitir) se midió por GET ANTES de escribir nada y se paró ahí.
+
+**(a) Lo desplegado.** `GET https://yaqu.app/health` → `"version":"e602f08946427f3300970666070182e799f484e3"`, la punta de main. #3455 (los cinco caminos) se mergeó el 25-nov a las 14:20:53Z y está debajo.
+
+**(b2) Cobertura previa, por GET.** `GET /admin/invoices` de +qa (merchant 46) → `[]`: la cuenta NO tiene ninguna factura, ni antes ni después del deploy. Control positivo de que la sesión lee listas: `GET /admin/quotes` → 13 presupuestos (12 `draft`, 1 `accepted`, el 206). Ningún camino queda «cubierto por factura id X».
+
+**(c) Emitir: NO MEDIDO, y por qué.** `GET /admin/me` de +qa → `"modoEmision":"receipt"`, `"motivoSinEmision":"sii_no_consta"`. En ese modo, C3, C4, C2 y C7 cortan con 409 `facturacion_no_disponible` antes de pedir número (`quotesAdmin.routes.ts:260` y `:585`, `jobs.routes.ts:1541`, `albaranes.routes.ts:1597`), y por cualquier camino que llegue a numerar (C1 incluido) `allocateInvoiceNumber` lanza `sii_no_consta` (`invoiceNumber.service.ts:452-455`). Emitir exige contestar «No» a la pregunta del SII en Configuración, y eso pasa la cuenta a emisión fiscal real: no es crear un dato de prueba, es cambiar el modo fiscal de la cuenta. El orquestador lo ratificó y se lo lleva al fundador; tampoco se usa `demo@` (mediría otra puerta). **La congelación (`docFooterText` + `payMethods` byte a byte) queda sin verse en vivo**: la mide el test de #3455 sobre el emisor de verdad en banco, no en yaqu.app. **Por eso SCRUM-1805 NO se cierra con este apéndice**: falta la decisión del SII de +qa y las ≤5 emisiones (o descartarlas).
+
+**(b) ¿Cada acción llama a SU ruta?** yaqu.app sirve todo (se mide lo desplegado), cuenta +qa, Chromium 1223 sin service worker. **Toda petición no-GET se responde dentro del navegador con un 409 falso y no sale a la red.** Solo se sustituyen GET: se leen de verdad con la cookie de +qa y se retocan antes de servirlos — `/admin/me` con `modoEmision: 'fiscal'` (si no, los botones no se pintan: SCRUM-1160) y, por caso, el estado del documento. Guion `docs/master/evidencias/SCRUM-1805/r42-1805-rutas.mjs` · medida `r42-1805-medida.json` · fotos `r42-1805-{C1,C2,C3,C4,C7}.png`.
+
+| camino | pantalla y lo retocado | botón pulsado | no-GET tras el clic |
+|---|---|---|---|
+| C3 | `#quotes-detail/206` tal cual (aceptado, `FULL_UPFRONT`, sin facturas) | `#btn-generate-invoice` «Generar factura (100%)» | `POST /admin/quotes/206/invoice` |
+| C4 | el mismo, con `paymentTerms: 'MANUAL'` | `#btn-generate-invoice` «Generar factura (100%)» | `POST /admin/quotes/206/invoice-manual` |
+| C2 | `#jobs-detail/77` con `status: 'terminado'` (resto 1,21 € real) | `button[data-accion="cta"]` «💰 Cobrar el resto (1,21 €)» | `POST /admin/jobs/77/collect-rest` |
+| C7 | `#albaran-detail/56` con `estado: 'firmado'`, `SIN_VALORAR`, presupuesto 206 | «Facturar con el presupuesto» | `POST /admin/albaranes/56/convertir-en-factura` |
+| C1 | página pública `/pay/quote/<token>` del presupuesto 217 (borrador; sin retocar nada) a 390 px | `#no-sig-check` + `#btn-accept` «Firmar y aceptar presupuesto» | `POST /quote/<token>/decision` |
+
+En los cinco, la ÚNICA no-GET tras el clic es la de su ruta. Antes del clic, en las cuatro del panel, sale `POST /admin/entorno` (la del arranque del panel), también interceptada. El token de C1 se tapa en todo lo que se imprime y no está en la evidencia (comprobado: 0 coincidencias). Que la página pública de un borrador ofrezca aceptar es deliberado (`decisionDelCliente.ts:21`, SCRUM-1276), no un hallazgo.
+
+**Control negativo:** C3 con el `/admin/me` REAL (`receipt`): `#btn-generate-invoice` NO ENCONTRADO, cero no-GET tras el «clic», `ok: false` (`r42-1805-C3-control-receipt.png`). La sonda no da verde por construcción.
+
+**Escrituras en producción: cero.** Comprobado después por GET: `/admin/invoices` sigue en `[]` y el 217 sigue `draft` con su botón de aceptar.
+
+**Veredicto r42:** (a) VERDE · (b) VERDE, 5 de 5 · (b2) sin cobertura previa · (c) NO MEDIDO, bloqueado por el modo `receipt` de +qa (decisión del fundador). SCRUM-1805 sigue abierto.
