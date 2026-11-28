@@ -1,6 +1,6 @@
 # Política de privacidad, §5 «Con quién compartimos los datos» · SCRUM-1154
 
-**Aprobado por el fundador** el 29-sep-2026, en **SCRUM-1154**.
+**Aprobado por el fundador** el 29-sep-2026 — SCRUM-1154 comentario 17576.
 
 Javier firma **en persona**, no por delegación: es texto legal publicado, y la delegación permanente
 de `docs/equipo/limites-del-fundador.md` **no cubre** los textos legales (regla 39).

@@ -1,6 +1,6 @@
 # Pantalla «Facturas recibidas»: título, error de carga, vacío y descuadre · SCRUM-1388
 
-**Aprobado por el fundador** el 1-oct-2026, en **SCRUM-1388**.
+**Aprobado por el fundador** el 1-oct-2026 — descripción de SCRUM-1388 (firma transcrita, sin c.N).
 
 La firma está transcrita en la descripción del ticket por el orquestador del equipo de Javier
 (`cobroflash-backend-5b`): el fundador leyó la tabla de los cuatro borradores con los dos cambios
