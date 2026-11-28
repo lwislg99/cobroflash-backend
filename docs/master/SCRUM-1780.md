@@ -427,7 +427,7 @@ Desde SCRUM-1780c (B1, c.22252) facturar un parte escribe `partes_trabajo.invoic
 - `src/modules/jobs/domain/parteTrabajo.ts`: `puedeEditarPrecios(estado, invoiceId?)` cierra si `estado === 'facturado'` o `invoiceId` no es nulo, con el MISMO motivo de siempre (ningún texto nuevo). Sin `invoiceId`, decide exactamente igual que antes.
 - `src/modules/jobs/app/routes/partes.routes.ts`: los dos serializadores pasan `parte.invoiceId` al candado; la vista de oficina (`GET /:id/oficina`) manda `invoiceId`; `datosDeOficina(parte, rol)` añade `invoiceId` y `sinValorar` **solo si el rol ve todo**, en la lista y en `GET /:id`. La regla de `sinValorar` sale a `lineasSinValorar` y la usan las dos (la vista de oficina y `datosDeOficina`), porque `tests/tecnosel-precios-tras-firmar.test.mjs` exige con razón que `serializeParteParaLaOficina` solo aparezca detrás de una ruta con gate de rol (mi primera versión la llamaba desde `datosDeOficina` y la tumbó).
 
-### Lo que queda (DECISIÓN del orquestador): el PATCH sigue abierto
+### Lo que queda (DECISIÓN del orquestador): el PATCH sigue abierto — ✅ CERRADO abajo, «§1780i · el PATCH» (firmado: SCRUM-1656, registro nº19)
 
 `permisoDeCampos` (el que decide el `PATCH`) **no** pasa `invoiceId` en esta rama: un parte facturado sigue aceptando un PATCH de precios, como hoy (defecto anterior; el indicador ya dice que no). Cerrarlo es una línea —`permisoDeCampos(parte.estado as EstadoParte, pedidos, parte.invoiceId)`—, pero `tests/tecnosel-precios-tras-firmar.test.mjs:123` ancla el literal `permisoDeCampos(parte.estado as EstadoParte, pedidos)` y caería. Regla 41: no se toca el guard sin firma. Si se firma, el cambio es la línea de arriba, el tercer parámetro en `permisoDeCampos`, y en ese guard aceptar el tercer argumento (lo que vigila —decidir por campo y antes de construir el cambio— sigue igual).
 
@@ -453,3 +453,25 @@ Mutaciones: catálogo → `tests/scrum1780i-invoiceid-en-partes.test.mjs`
 
 - No es el botón «Facturar» de la fila (S2, encima de esto) ni yaqu.app.
 - No mide contra Postgres: el doble contesta lo que el test siembra (la columna `invoice_id` existe desde 1780c).
+
+## SCRUM-1780i · el PATCH: un parte facturado (invoiceId) rechaza precios también en la API (S1, 28-nov)
+
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T20:26:42Z
+
+A9: sin fallo que generalice — mi primer borrador del caso del PATCH llamaba a un ayudante que no existía (`pedirConDoble`) y dejaba otro sin usar; lo vi al releer antes de compilar y lo rehíce con un `update` doblado dentro de `pedir`, sin que llegara a correr
+
+**Firma:** SCRUM-1656, registro nº19 (delegación general, c.21978): `permisoDeCampos` gana el `invoiceId` y cierra los precios si el parte lo tiene; y el re-anclaje de `tests/tecnosel-precios-tras-firmar.test.mjs:123` va FIRMADO con ese motivo (no es regla 41 desnuda: el guard no se debilita, acepta el tercer argumento y sigue vigilando lo mismo —decidir por campo y antes de construir el cambio—).
+
+**Cambio:** `permisoDeCampos(estado, campos, invoiceId?)` pasa `invoiceId` a `puedeEditarPrecios`; el PATCH lo llama con `parte.invoiceId`. Sin texto nuevo: el 409 lleva el motivo EXISTENTE del candado de precios (`parte_locked`, `grupo: 'precios'`).
+
+| cuándo | caso (router REAL, pila entera del PATCH, `update` doblado que apunta si escribe) | resultado |
+|---|---|---|
+| sin arreglo | PATCH `{precios}` como admin sobre parte firmado con `invoiceId: 77` | ✖ **200** («LA API ACEPTA PRECIOS EN UN PARTE YA FACTURADO») |
+| sin arreglo | control: el mismo PATCH sobre parte firmado SIN factura | ✔ 200 y escribe |
+| con arreglo | el facturado → 409 `parte_locked`, `campo`/`grupo` `precios`, `message` = motivo de `puedeEditarPrecios('facturado')`, y NO escribe | ✔ |
+| con arreglo | control sin factura | ✔ 200, escribe (como hoy) |
+| con arreglo | tanda de los 96 ficheros que nombran `permisoDeCampos`/`puedeEditarPrecios`/`partes.routes`/`parteTrabajo` | 756 tests: 741 ✔, 0 ✖, 15 saltados |
+
+Mutaciones (catálogo del test, medidas a mano antes de entregar: mutar → compilar → correr → revertir): quitar `parte.invoiceId` de la llamada del PATCH → ✖ el caso del facturado; no pasar `invoiceId` a `puedeEditarPrecios` dentro de `permisoDeCampos` → ✖ el mismo.
+
+**Lo que este verde NO es:** no mide contra Postgres ni en yaqu.app; el técnico no llega a este camino con precios (le corta antes el 403 de SCRUM-1078).

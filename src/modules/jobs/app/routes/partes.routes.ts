@@ -586,7 +586,7 @@ router.patch('/:id', async (req: any, res) => {
     // La regla vive en el dominio (`permisoDeCampos`) y aquí solo se aplica. Y si un campo lo
     // impide, **no se aplica NADA**: se rechaza entera, diciendo qué campo la tumbó.
     const pedidos = Object.keys(req.body ?? {});
-    const permiso = permisoDeCampos(parte.estado as EstadoParte, pedidos);
+    const permiso = permisoDeCampos(parte.estado as EstadoParte, pedidos, parte.invoiceId);
     if (!permiso.ok) {
       return res.status(409).json({
         error: 'parte_locked',

@@ -399,12 +399,15 @@ type CampoDelParte = (typeof CAMPOS_CONTENIDO)[number] | (typeof CAMPOS_PRECIOS)
  * mixta sobre un parte firmado se rechaza ENTERA. Aplicarla a medias dejaría el documento en un
  * estado que nadie pidió, y el que la mandó creyendo que fue entera no se enteraría.
  */
+// SCRUM-1780i (SCRUM-1656, registro nº19) · `invoiceId` cierra los precios también en el PATCH: antes solo
+// los cerraba en el indicador de la pantalla, y la API los seguía aceptando. Opcional: sin él, decide igual.
 export function permisoDeCampos(
   estado: EstadoParte,
   campos: readonly string[],
+  invoiceId?: number | null,
 ): { ok: true } | { ok: false; campo: string; grupo: 'contenido' | 'precios'; motivo: string } {
   const contenido = puedeEditarContenido(estado);
-  const precios = puedeEditarPrecios(estado);
+  const precios = puedeEditarPrecios(estado, invoiceId);
   for (const campo of campos) {
     if ((CAMPOS_CONTENIDO as readonly string[]).includes(campo) && !contenido.ok) {
       return { ok: false, campo, grupo: 'contenido', motivo: contenido.motivo ?? '' };

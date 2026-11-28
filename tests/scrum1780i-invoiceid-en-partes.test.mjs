@@ -34,6 +34,20 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'un parte FACTURADO (invoiceId) no deja editar precios',
   },
   {
+    // El PATCH deja de pasar el invoiceId al permiso: la API vuelve a aceptar precios de un parte facturado.
+    fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
+    de: 'permisoDeCampos(parte.estado as EstadoParte, pedidos, parte.invoiceId)',
+    a: 'permisoDeCampos(parte.estado as EstadoParte, pedidos)',
+    cae: 'PATCH de precio sobre un parte FACTURADO (invoiceId)',
+  },
+  {
+    // El dominio recibe invoiceId en el permiso pero no lo pasa al candado de precios.
+    fichero: 'src/modules/jobs/domain/parteTrabajo.ts',
+    de: '  const precios = puedeEditarPrecios(estado, invoiceId);',
+    a: '  const precios = puedeEditarPrecios(estado);',
+    cae: 'PATCH de precio sobre un parte FACTURADO (invoiceId)',
+  },
+  {
     // La vista de la oficina deja de mandar a qué factura fue.
     fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
     de: '    invoiceId: parte.invoiceId ?? null, // SCRUM-1780i (oficina)',
@@ -82,17 +96,18 @@ function instalarDoble(p, lista = [p]) {
 }
 
 /** Ejecuta la pila ENTERA de la ruta (middlewares incluidos) y devuelve lo que sale por el cable. */
-function pedir(ruta, p, rol = 'admin', lista) {
+function pedir(ruta, p, rol = 'admin', lista, { metodo = 'get', body, update } = {}) {
   instalarDoble(p, lista);
-  const capa = router.stack.find((l) => l.route?.path === ruta && l.route?.methods?.get);
-  assert.ok(capa, `🔴 CIEGO: no encuentro GET ${ruta} en partes.routes`);
+  if (update) moduloPrisma.prisma.parteTrabajo.update = update;
+  const capa = router.stack.find((l) => l.route?.path === ruta && l.route?.methods?.[metodo]);
+  assert.ok(capa, `🔴 CIEGO: no encuentro ${metodo.toUpperCase()} ${ruta} en partes.routes`);
   return new Promise((resolve, reject) => {
     const res = {
       statusCode: 200,
       status(c) { this.statusCode = c; return this; }, set() { return this; }, setHeader() { return this; },
       json(b) { resolve({ status: this.statusCode, body: JSON.parse(JSON.stringify(b)) }); return this; },
     };
-    const req = reqDeSesion({ rol, merchantId: MERCHANT, params: { id: String(p.id) }, query: {}, headers: {} });
+    const req = reqDeSesion({ rol, merchantId: MERCHANT, params: { id: String(p.id) }, query: {}, headers: {}, body });
     const pila = capa.route.stack.map((l) => l.handle);
     const siguiente = (i) => (err) => {
       if (err) return reject(err);
@@ -113,8 +128,41 @@ test('SCRUM-1780i · control: un parte SIN facturar decide igual que hoy', () =>
   assert.equal(puedeEditarPrecios('firmado', null).ok, true, '🔴 un parte firmado sin factura ya no se puede valorar');
   assert.equal(puedeEditarPrecios('firmado').ok, true, '🔴 sin pasar invoiceId cambia la decisión de siempre');
   assert.equal(puedeEditarPrecios('facturado').ok, false, '🔴 el estado facturado ya no cierra');
-  // El PATCH (permisoDeCampos) NO cambia en esta rama: ver «Lo que queda» en docs/master/SCRUM-1780.md.
   assert.equal(permisoDeCampos('firmado', ['precios']).ok, true, '🔴 el PATCH de precios ya no entra en un parte firmado');
+  assert.equal(permisoDeCampos('firmado', ['precios'], null).ok, true, '🔴 sin factura el PATCH de precios ya no entra');
+});
+
+// SCRUM-1780i · el PATCH (permisoDeCampos) — FIRMADO en SCRUM-1656, registro nº19: la UI vetaba los
+// precios de un parte facturado pero la API los aceptaba. Por la pila REAL del PATCH.
+const PRECIO = { precios: [{ indice: 0, precioUnitario: 95 }] };
+/** PATCH de precio como admin. Si el PATCH llega a escribir, el doble lo apunta y contesta con el
+ *  parte actualizado: así el rojo es un 200 de verdad, no un 500 del doble. */
+async function patchDePrecio(p) {
+  const apunte = { escrito: false };
+  const r = await pedir('/:id', p, 'admin', undefined, {
+    metodo: 'patch', body: PRECIO,
+    update: async (a) => { apunte.escrito = true; return { ...p, ...a.data }; },
+  });
+  return { ...r, escrito: apunte.escrito };
+}
+
+test('SCRUM-1780i · 🔴 PATCH de precio sobre un parte FACTURADO (invoiceId) → 409 con el motivo de siempre', async () => {
+  const { status, body, escrito } = await patchDePrecio(parte(921, { invoiceId: 77 }));
+  assert.equal(status, 409,
+    `🔴 LA API ACEPTA PRECIOS EN UN PARTE YA FACTURADO (${status}). La pantalla lo veta, pero el PATCH `
+    + 'los escribe: los importes los fija la factura, y una factura emitida no se edita (espíritu regla 29).');
+  assert.equal(escrito, false, '🔴 el PATCH rechazado ha llegado a escribir');
+  assert.equal(body.error, 'parte_locked');
+  assert.equal(body.grupo, 'precios');
+  assert.equal(body.campo, 'precios');
+  // Sin texto nuevo: el motivo es el MISMO que el del estado `facturado`.
+  assert.equal(body.message, puedeEditarPrecios('facturado').motivo, '🔴 el rechazo trae un motivo distinto del de siempre');
+});
+
+test('SCRUM-1780i · control: PATCH de precio sobre un parte firmado SIN facturar → se aplica, como hoy', async () => {
+  const { status, escrito } = await patchDePrecio(parte(922));
+  assert.equal(status, 200, `🔴 un parte firmado sin factura ya no se puede valorar por el PATCH (${status})`);
+  assert.equal(escrito, true, '🔴 CIEGO: el PATCH contestó 200 sin escribir; el control no mide nada');
 });
 
 test('SCRUM-1780i · 🔴 la LISTA como admin lleva invoiceId y sinValorar', async () => {

@@ -120,7 +120,10 @@ test('tecnosel/5 · 🔴 y en BORRADOR se puede todo: el control positivo del ot
 
 test('tecnosel/5 · 🔴 la ruta decide POR CAMPO, y responde ANTES de construir el cambio', () => {
   const src = soloEjecutable(leer(RUTAS));
-  assert.match(src, /const permiso = permisoDeCampos\(parte\.estado as EstadoParte, pedidos\)/,
+  // RE-ANCLADO (SCRUM-1780i, FIRMADO en SCRUM-1656 registro nº19): el permiso recibe también el
+  // `invoiceId` del parte, porque desde SCRUM-1780c facturar ya no pone el estado `facturado` y sin
+  // él la API aceptaba precios en un parte facturado. Lo que vigila este aserto NO cambia: por campo.
+  assert.match(src, /const permiso = permisoDeCampos\(parte\.estado as EstadoParte, pedidos, parte\.invoiceId\)/,
     '🔴 el PATCH ha vuelto a decidir por PETICIÓN. Con eso, un parte firmado devuelve 409 hasta a '
     + 'una petición que sólo toca precios — que es el agujero que este trabajo cierra.');
 
