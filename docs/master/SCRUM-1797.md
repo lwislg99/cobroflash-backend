@@ -56,6 +56,29 @@ Mutaciones: catálogo → `tests/scrum1797a-docfields-determinista.test.mjs`
   aceptación del ticket («Duplicar conserva las casillas») NO se cumple con esta mitad sola.
 - No mide la pantalla ni yaqu.app: mide el JSON del GET contra un Postgres de verdad.
 
+# SCRUM-1797b · S2 · la vista previa obedece a las casillas, «Duplicar» las conserva y el rótulo del WhatsApp es el del PDF
+
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T20:18:01Z (rama `scrum-1797b-vista-previa`, construida ENCIMA de `scrum-1797a-docfields-en-detalle` de S1, PR #3513, sin esperar su merge: encargo del orquestador)
+
+A9: sin fallo que generalice — los tres arreglos salieron a la primera; el rojo-primero (3 de 4 en rojo con la vista de la rama de S1, el control en verde) y la sonda de J1 (2 fugas → 0) son la comprobación.
+
+**Skill UI:** cargada (`yaqu-premium-ui`, en esta sesión desde SCRUM-1796) · checklist AB6 sobre el diff: cero clases nuevas, cero `style=` nuevos, cero controles nuevos; el único texto que cambia es el rótulo del WhatsApp, y es el FIRMADO del PDF (SCRUM-1785 c.22281 y c.22328; decisión c.22393), letra a letra con `pdf.service.ts` (1785b/1785c).
+
+Puesto S2. Los puntos 1, 2-front y 3 del encargo (orquestador, 28-nov). `public/` y tests; nada de servidor.
+
+| punto | dónde | qué |
+|---|---|---|
+| ① | `quotesView.js`, casillas de «Datos del cliente en el documento» y `renderPreview` | el arreglo literal de J1 (SCRUM-1785, «Para Luis», c.22265): cada casilla repinta la vista previa al cambiar, y el bloque «Cliente» sólo enseña el nombre con «Nombre» marcado y el teléfono con «Teléfono» marcado. NIF y email no los pinta la vista previa (nunca lo hizo): no hay fuga que cerrar |
+| ② | `quotesDetailView.js` (`duplicateQuote`) y `quotesView.js` (`ponerDocFields`, aplicado en la carga de la plantilla) | «Duplicar» copia `docFields` del detalle (1797a) y el editor lo aplica con la lectura del servidor: `null`/ausente = todo visible y no se toca nada; una casilla sólo se desmarca con `false`; `usarRazonSocial` ausente = razón social (`nombreParaDocumento.ts`). Es la inversa de `selectedDocFields` |
+| ③ | `quotesView.js`, cabecera de la vista previa | «WhatsApp de <nombre comercial>: <número>»; sin nombre comercial, «WhatsApp de <razón social>: <número>»; sin ninguno, el de siempre — la misma regla que el PDF |
+
+**Aceptación:** la sonda `docs/master/evidencias/scrum1785/vista-previa.mjs` pasa de **2 fugas (sale 1) a 0 (sale 0)**; «Duplicar» conserva las casillas (caso ② del test, de punta a punta).
+
+**Test** `tests/scrum1797b-vista-previa-y-duplicar.test.mjs` (4, banco de vistas, editor REAL): ① desmarcar «Nombre»/«Teléfono» lo quita de la vista previa y deja lo demás (con control: todo marcado los enseña) · ② el viaje entero, detalle con `docFields` → «Duplicar» → editor (casillas y «Nombre comercial» como el original, la vista previa sin el teléfono) → «Generar» → el cuerpo del POST lleva la elección y el `CreateQuoteSchema` real del servidor la conserva · ② CONTROL: copia de un presupuesto sin elección = como siempre y la clave no viaja (no se escriben objetos donde siempre hubo NULL) · ③ los tres casos del rótulo. Rojo-primero con `quotesView.js` y `quotesDetailView.js` de la rama de S1: **3 de 4 en rojo**; el control queda verde en las dos, como debe.
+
+**Regresión dirigida:** los 130 ficheros de `tests/` que nombran `quotesView`, `quotesDetailView`, `renderQuotesView`, `renderDocumentoSueltoView` o `duplicateQuote` → 1.193 tests; el único rojo era `scrum1340` (la declaración de la skill), que es este registro.
+
+**No medido:** yaqu.app (hasta el merge de los dos PR); el borrador (`loadDraft`) tampoco restaura `docFields` — no estaba en el encargo y no lo toco: queda declarado.
 ## SCRUM-1797a · la mutación pasa a la mitad determinista (CI de #3513, 28-nov)
 
 **Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T21:16:43Z

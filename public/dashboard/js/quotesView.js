@@ -1531,6 +1531,9 @@ descWrapper.appendChild(descLabel);
       chk.type = "checkbox";
       chk.checked = true;
       dfChecks[def.key] = chk;
+      // SCRUM-1797 ① · la vista previa obedece a las casillas, como el PDF (arreglo de J1, SCRUM-1785
+      // «Para Luis»): sin este oyente, desmarcar «Nombre» o «Teléfono» no cambiaba lo que se veía.
+      chk.addEventListener("change", function () { renderPreview(); scheduleDraftSave(); });
       lbl.appendChild(chk);
       lbl.appendChild(document.createTextNode(" " + def.label));
       dfRow.appendChild(lbl);
@@ -1737,6 +1740,21 @@ descWrapper.appendChild(descLabel);
       // No es una casilla más: dice CUÁL de los dos nombres sale, no si se muestra.
       out.usarRazonSocial = usarRazonSocial;
       return out;
+    }
+
+    /**
+     * SCRUM-1797 ② · la elección de «Datos del cliente en el documento» de una PLANTILLA («Duplicar»),
+     * leída como la lee el servidor: `null`/ausente = todo visible (el editor ya nace así, no se toca
+     * nada); una casilla sólo se desmarca si dice `false`, y `usarRazonSocial` ausente es `true`
+     * (`nombreParaDocumento.ts`). Es la inversa de `selectedDocFields`.
+     */
+    function ponerDocFields(df) {
+      if (!df || typeof df !== "object") return;
+      dfDefs.forEach(function (d) { dfChecks[d.key].checked = df[d.key] !== false; });
+      const legal = df.usarRazonSocial !== false;
+      dfNombreRadios.legal.checked = legal;
+      dfNombreRadios.comercial.checked = !legal;
+      refrescarEleccionDeNombre();
     }
 
   // ---------- BLOQUE 2: LÍNEAS ----------
@@ -3288,7 +3306,14 @@ descWrapper.appendChild(descLabel);
     if (currentMerchant.whatsappPhone) {
       const wa = document.createElement("div");
       wa.className = "preview-merchant-line";
-      wa.textContent = "WhatsApp " + currentMerchant.whatsappPhone;
+      // SCRUM-1797 ③ · el MISMO rótulo que el PDF (`pdf.service.ts`, 1785b/1785c): «WhatsApp de <nombre
+      // comercial>: <número>» (firmado, SCRUM-1785 c.22281); sin nombre comercial, «WhatsApp de <razón
+      // social>: <número>» (c.22328; decisión c.22393). Sin ninguno de los dos, el de siempre.
+      const nombreComercial = String(currentMerchant.name == null ? "" : currentMerchant.name).trim();
+      const nombreDelRotulo = nombreComercial || String(currentMerchant.legalName == null ? "" : currentMerchant.legalName).trim();
+      wa.textContent = nombreDelRotulo
+        ? "WhatsApp de " + nombreDelRotulo + ": " + currentMerchant.whatsappPhone
+        : "WhatsApp " + currentMerchant.whatsappPhone;
       mBlock.appendChild(wa);
     }
 
@@ -3314,11 +3339,15 @@ descWrapper.appendChild(descLabel);
     clientBlock.appendChild(clientTitle);
 
     if (customer) {
-      const cName = document.createElement("div");
-      cName.textContent = customer.name || "Cliente sin nombre";
-      clientBlock.appendChild(cName);
+      // SCRUM-1797 ① · «Datos del cliente en el documento» manda también aquí: lo desmarcado no se
+      // enseña, porque el PDF no lo imprime (`docFields`, A20.4) y la vista previa promete el PDF.
+      if (dfChecks.name.checked) {
+        const cName = document.createElement("div");
+        cName.textContent = customer.name || "Cliente sin nombre";
+        clientBlock.appendChild(cName);
+      }
 
-      if (customer.phone) {
+      if (dfChecks.phone.checked && customer.phone) {
         const cPhone = document.createElement("div");
         cPhone.textContent = "Tel: " + customer.phone;
         clientBlock.appendChild(cPhone);
@@ -5513,6 +5542,9 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         ponerTextosDelDocumento(template);
         // SCRUM-1180 · y las cláusulas quitadas. Una plantilla del catálogo no las trae.
         ponerClausulasExcluidas(template.clausulasExcluidas);
+        // SCRUM-1797 ② · y qué datos del cliente salen en el documento (el detalle los manda desde
+        // 1797a). Una plantilla del catálogo no los trae y el editor se queda como nace: todo visible.
+        ponerDocFields(template.docFields);
         // `tiers` y `currency` viajan en la plantilla y NO se restauran aquí, y está medido:
         // el editor no tiene tramos (esta vista no nombra `tiers` ni una vez) ni selector de
         // moneda (usa la del merchant). No se inventa un campo para meterlos.
