@@ -239,9 +239,17 @@ encargo y los que importan `anonimizarMerchant` o el censo: **119 ficheros**, en
 **1.231 casos · 1.217 pass · 0 fail · 14 saltos** (12 «sin LIBRO_PG_URL», 2 «sin QA_DB_TEST=1 ni LIBRO_PG_URL»).
 SCRUM-1547 no tiene fichero propio: vive en scrum497. `npm run guards:entrada`: 187 casos, 187 pass.
 
+**Suite entera ANTES del empujón** (`tanda-entera-por-tramos.mjs`, 16 de 16, sobre `dab0b3fbc`, cerrada a las 08:21Z):
+1.856 ficheros · 14.861 tests · 14.648 pass · **6 fail** · 207 ni pass ni fail. Ninguno de los 6 lee lo que toca este tramo:
+- 2 de scrum1289b: `EPERM … open 'C:UsersJavier'`, la ruta de usuario con espacio. Caen igual en un worktree de
+  `origin/main` (`c5590aec1`) sin mis commits.
+- 4 de scrum932 (exigen «sin credencial PARA»): este árbol lleva un `.env` con `DATABASE_URL_STAGING`, `_DEV` y `_TESTS`
+  (sólo leí los nombres), puesto a las 07:53:16Z, antes de arrancar la sesión, y el cargador del test lo mira. No lo quité
+  para comprobarlo; en el worktree de main scrum932 no llegó a cargar, así que esa mitad es CIEGA. `git diff` de los dos
+  tests y de `scripts/` contra `origin/main`: vacío.
+
 ## Lo que NO medí
 
-- **La suite entera en local**: no cabía en contexto (180k antes de acabar los tramos). La mide el obligatorio.
 - Los 14 saltos, entre ellos «SCRUM-244 · CONTRA POSTGRES»: corren en el banco del CI.
 - El anonimizado en una base con filas de `callback_note`: no se ha abierto ninguna base en este tramo.
 - Que quien mande la nota la escriba fuera de esta columna: `callbackNote` sale 0 veces en `src/` aparte de esta lista.
