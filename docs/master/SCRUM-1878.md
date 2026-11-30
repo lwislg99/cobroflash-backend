@@ -88,3 +88,33 @@ hijo QA arranque y muera por tiempo. No lo he subido ni he usado `GATED_CHILD_TI
   SIGTERM, medido en la sonda). No lo he tocado; ahora al menos se imprime el código.
 
 A9: comprobación → `tests/scrum1878-la-linea-de-ordenes-cabe.test.mjs`
+
+## Relevo (jv-j6gx): los cuatro censos del obligatorio de #3526
+
+Medido el 2026-11-30 entre las 08:25:11Z y las 08:31:07Z (cabecera `Date` de GitHub), sobre la rama en `2d26ecc84` y,
+después, con `origin/main` = `1f1d3f0e047340d0c6edb6444aeb2645fa89cbd1` fusionado (sin conflictos; el diff de `main` desde
+la base son 5 ficheros, y el único que esta rama también toca es `docs/equipo/cicatrices/J6.md`: 50 líneas en main, 52 en el
+merge, 0 repetidas). «build + tests (con banco desechable)» del head `2d26ecc84` salió con 4 fallos (c.23054). Rojo primero en
+local, sin `dist/`: los tres ficheros, 68 casos, 64 pasan y caen los mismos 4:
+
+| caso | literal (recortado) | qué se ha hecho |
+|---|---|---|
+| ① scrum719, SCRUM-1395b | «scrum1878-la-linea-de-ordenes-cabe.test.mjs · sin ficha» | `npm run censo:mudez -- --escribir`: 1 medido de 152, VIVO; el diff es una línea, la de este test |
+| ② scrum775, SCRUM-1179-B | «NUEVO suelo que el censo NO SABE LEER: scripts/staging-gated.mjs · hijosQueNoCaben · noCaben.length (1 vistos, 0 declarados)» | el suelo se escribe legible: `hijosQueNoCaben` llena un array en vez de encadenar `map` y `filter`. Mismo resultado. NO SÉ LEER 21 → 20, CONECTADOS 240 → 241, NO CONECTADOS 0 → 0 |
+| ③ scrum808, SCRUM-1179-B, trinquete | «NUEVO fichero que lee un fichero y lo reescribe con un finally, sobre una ruta que el censo NO sabe resolver: tests/scrum1878-…» | mirado a mano: todo lo que escribe cuelga de `fs.mkdtempSync(os.tmpdir())` y el `finally` sólo borra. Declarado en «opacos» |
+| ④ scrum808, SCRUM-1179-B, control positivo y negativo | el mismo fichero, colado en la lista del positivo sembrado | lo cura ③ |
+
+La ② toca `scripts/_evidencia-tanda.mjs` (J6): el encargo prefería esa salida a declararlo, y prohibía a la vez tocar el
+arreglo salvo por ③ y ④. He leído la ② como el permiso, porque nombra ese cambio; si no lo era, se deshace y se declara en
+«ciegos». No se ha bajado ningún tope ni se ha tocado ningún guard, ni `tests/scrum1878-…`, ni `scripts/staging-gated.mjs`.
+
+**Verdes, con población.** Tras el merge, 20 ficheros (719, 775, 808, 1878, 199, 1245b, 1294, 267, 854, 237, 976, 700 sin
+filtro, 824 y los dos 824b, 419, 1839, 702, 745, 1881): 185 casos, 183 pasan, 0 caen, 2 saltos (los dos de 1881, sin
+`LIBRO_PG_URL`). `npm run build`, con tipos: salida 0. Las cinco mutaciones del catálogo, con `aplicarUna` y la base limpia
+(7 pasan, 0 caen): las cinco mueren, también la primera, que es la que pasa por la función reescrita. `guards:entrada` y la
+suite entera por tramos van en el comentario de entrega de SCRUM-1878.
+
+**Lo que no está medido:** la tanda gateada (la corre otra sesión) y el límite de 45 minutos de arriba, que siguen como
+estaban; y el meta-guard de mutaciones entero, del que sólo se han corrido las cinco de este test.
+
+A9: comprobación → `tests/scrum808-el-arbol-que-queda-mutado.test.mjs`
