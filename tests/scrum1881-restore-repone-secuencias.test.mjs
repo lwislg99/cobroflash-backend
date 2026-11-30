@@ -39,21 +39,23 @@ if (URL_BANCO) {
   process.env.DATABASE_URL = URL_BANCO;
 }
 const CON_BASE = URL_BANCO !== '';
-const skip = !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI';
+/** Fuera del árbol (SCRUM-824). Se borra al acabar, con base o sin ella. */
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'scrum1881-'));
 
 after(async () => {
+  fs.rmSync(DIR, { recursive: true, force: true });
   if (!CON_BASE) return;
   const { prisma } = await import('../dist/core/db/prisma.js');
   await prisma.$disconnect();
 });
 
 /** El guion tal como estaba antes de la cura, en un fichero FUERA del árbol y con los imports absolutos. */
-function copiaSinFiltro(dir) {
+function copiaSinFiltro() {
   const src = fs.readFileSync(GUION, 'utf8');
   const mutado = src.replace(FILTRO, '');
   assert.notEqual(mutado, src, 'CIEGO: la copia sería idéntica al guion, porque el filtro ya no está escrito así');
   const absoluta = (nombre) => pathToFileURL(path.join(RAIZ, 'scripts', nombre)).href;
-  const destino = path.join(dir, 'restore-sin-filtro.mjs');
+  const destino = path.join(DIR, 'restore-sin-filtro.mjs');
   fs.writeFileSync(destino, mutado
     .replaceAll("'./_backup-codec.mjs'", `'${absoluta('_backup-codec.mjs')}'`)
     .replaceAll("'./_db-guard.mjs'", `'${absoluta('_db-guard.mjs')}'`)
@@ -62,13 +64,13 @@ function copiaSinFiltro(dir) {
 }
 
 /** Un volcado cifrado como los de `backup-dump.mjs` (YQB1 · iv · tag · gzip), con una clave de usar y tirar. */
-function volcado(dir, tables) {
+function volcado(tables) {
   const clave = crypto.randomBytes(32).toString('hex');
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', crypto.createHash('sha256').update(clave).digest(), iv);
   const plano = zlib.gzipSync(JSON.stringify({ format: FORMATOS_QUE_SE_RESTAURAN.at(-1), tables }));
   const cuerpo = Buffer.concat([c.update(plano), c.final()]);
-  const fichero = path.join(dir, 'qa.logical.gz.enc');
+  const fichero = path.join(DIR, `qa-${crypto.randomBytes(4).toString('hex')}.logical.gz.enc`);
   fs.writeFileSync(fichero, Buffer.concat([Buffer.from('YQB1'), iv, c.getAuthTag(), cuerpo]));
   return { clave, fichero };
 }
@@ -93,7 +95,6 @@ const TABLAS = {
 async function conEsquema(fn) {
   const { prisma } = await import('../dist/core/db/prisma.js');
   const esquema = `qa_1881_${process.pid}_${crypto.randomBytes(4).toString('hex')}`;
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scrum1881-'));
   const url = new URL(URL_BANCO);
   url.searchParams.set('schema', esquema);
   await prisma.$executeRawUnsafe(`CREATE SCHEMA "${esquema}"`);
@@ -108,10 +109,9 @@ async function conEsquema(fn) {
     const filas = async () => (await prisma.$queryRawUnsafe(
       `SELECT (SELECT count(*) FROM "${esquema}".qa_sin_id)::int AS sin_id, (SELECT count(*) FROM "${esquema}".qa_id_sin_serial)::int AS sin_serial, (SELECT count(*) FROM "${esquema}".qa_con_id)::int AS con_id`))[0];
     assert.deepEqual(await secuencia(), { valor: 1, usada: false }, 'control del banco: la secuencia nace sin usar');
-    await fn({ dir, url: url.href, secuencia, alta, filas });
+    await fn({ url: url.href, secuencia, alta, filas });
   } finally {
     await prisma.$executeRawUnsafe(`DROP SCHEMA "${esquema}" CASCADE`);
-    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 
@@ -122,9 +122,10 @@ test('SCRUM-1881 · SUELO (sin base): la consulta del bucle lleva el filtro de i
     '🔴 la consulta de la secuencia ya no filtra por las tablas que TIENEN columna `id`: en una que no la tiene, Postgres LANZA');
 });
 
-test('SCRUM-1881 · POSTGRES · ROJO: sin el filtro, la restauración muere en la tabla sin id y la primera alta CHOCA', { skip }, async () => {
-  await conEsquema(async ({ dir, url, secuencia, alta, filas }) => {
-    const r = restaurar(copiaSinFiltro(dir), volcado(dir, TABLAS), url);
+test('SCRUM-1881 · POSTGRES · ROJO: sin el filtro, la restauración muere en la tabla sin id y la primera alta CHOCA',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
+  await conEsquema(async ({ url, secuencia, alta, filas }) => {
+    const r = restaurar(copiaSinFiltro(), volcado(TABLAS), url);
     assert.equal(r.status, 1, `la copia sin filtro debía salir con 1 · stdout: ${r.stdout} · stderr: ${r.stderr}`);
     assert.match(r.stderr, /Code: `42703`\. Message: `column "id" of relation "qa_sin_id" does not exist`/);
     assert.deepEqual(await filas(), { sin_id: 2, sin_serial: 1, con_id: 3 }, 'las filas SÍ entran: lo que se queda a medias son las secuencias');
@@ -134,9 +135,10 @@ test('SCRUM-1881 · POSTGRES · ROJO: sin el filtro, la restauración muere en l
   });
 });
 
-test('SCRUM-1881 · POSTGRES · con el guion de verdad: repone la que tiene serial, salta la que no tiene id y la que tiene id sin serial', { skip }, async () => {
-  await conEsquema(async ({ dir, url, secuencia, alta, filas }) => {
-    const r = restaurar(GUION, volcado(dir, TABLAS), url);
+test('SCRUM-1881 · POSTGRES · con el guion de verdad: repone la que tiene serial, salta la que no tiene id y la que tiene id sin serial',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
+  await conEsquema(async ({ url, secuencia, alta, filas }) => {
+    const r = restaurar(GUION, volcado(TABLAS), url);
     assert.equal(r.status, 0, `stdout: ${r.stdout} · stderr: ${r.stderr}`);
     assert.match(r.stdout, /restauradas 6 filas en 3 tablas · 1 secuencias repuestas/);
     assert.deepEqual(await filas(), { sin_id: 2, sin_serial: 1, con_id: 3 });
