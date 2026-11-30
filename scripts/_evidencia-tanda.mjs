@@ -324,11 +324,14 @@ export function longitudDeLinea(ejecutable, args) {
     .reduce((t, a) => t + a.length + (a === '' || /[\s"]/.test(a) ? 2 : 0) + 1, 0);
 }
 
-/** Los hijos cuya línea no cabe con la holgura. `[]` = caben todos. */
+/** Los hijos cuya línea no cabe con la holgura. `[]` = caben todos. En esta forma lo lee el censo de suelos (SCRUM-775). */
 export function hijosQueNoCaben(hijos, ejecutable) {
-  return hijos
-    .map((h) => ({ nombre: h.nombre, clave: h.clave, longitud: longitudDeLinea(ejecutable, h.args) }))
-    .filter((h) => h.longitud > TOPE_LINEA - MARGEN_LINEA);
+  const noCaben = [];
+  for (const h of hijos) {
+    const longitud = longitudDeLinea(ejecutable, h.args);
+    if (longitud > TOPE_LINEA - MARGEN_LINEA) noCaben.push({ nombre: h.nombre, clave: h.clave, longitud });
+  }
+  return noCaben;
 }
 
 /** Por CONJUNTOS, no por cuentas: «he perdido uno y he ganado otro» da el mismo número. */
