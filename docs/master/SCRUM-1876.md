@@ -191,3 +191,63 @@ TAP a fichero fuera del árbol, recuento del propio TAP:
 - La tanda gateada: la lanza el fundador.
 
 A9: comprobación → `scripts/_prisma-procedencia-guard.mjs`
+
+# SCRUM-1876d · las dos columnas declaradas
+**Medido contra:** `origin/main` = `c5590aec1fe05a9171737ab31a482eecf28157a9` · 2026-11-30T08:01:08Z
+Versión: 1.2 (SCRUM-1836)
+
+**Qué es este tramo:** el relevo de 1876b (PR #3505, misma rama): las dos columnas de texto que el
+obligatorio señaló como sin declarar (c.22995). `prisma/schema.prisma` no se toca, ningún DDL.
+
+- **Merge de main** en la rama (80 commits): sin conflictos. `prisma/schema.prisma` no cambió en main desde
+  la base. `./node_modules/.bin/prisma generate` (`node_modules` propio, no es enlace): salida 0 ·
+  `_prisma-client-guard`: ✔ · `tsc -p .` con tipos: salida 0, 373 `.js`.
+- **Lo de S1** (`3743d742e`, Luis, 28-nov): los 4 campos nuevos de `Albaran` en `albaranDuplicado.ts`
+  (c.22996, c.23014). No se repite aquí.
+- **Rojo primero** (07:56:42Z), `tests/scrum497-dato-personal-no-sobrevive.test.mjs`: 19 casos, 17 pass,
+  **2 fail**, «SCRUM-1547 · 🔴 SIEMBRA: …» y «SCRUM-1547 · 🔴 toda columna de texto del esquema está
+  DECLARADA, personal o no personal»: «HAY COLUMNAS DE TEXTO QUE NADIE HA DECLARADO: customer.callbackNote,
+  albaran.ventanaSueloFuente». Después: 19 de 19.
+
+## Las dos declaraciones, y la lista escrita a mano
+
+- `customer.callbackNote` → `CAMPOS_PERSONALES` de `src/modules/system/domain/anonimizarMerchant.ts`, con la
+  misma redacción que el resto (fundador, c.22997: «1-Sí»).
+- `albaran.ventanaSueloFuente` → `NO_PERSONALES` de `tests/_censo-datos-personales.mjs`, con motivo propio de
+  una línea (etiqueta técnica del origen del suelo de la ventana de firma, SCRUM-359).
+- El caso «SCRUM-497 · CONTROL: la supresión sigue cubriendo merchant y customer» compara la lista entera de
+  `customer` escrita a mano: se le añade `callbackNote`. No afloja: pide un campo más. Lo hizo igual SCRUM-1569d.
+- `SIN_DECIDIR` y su trinquete (98) no se tocan.
+
+## Que se anonimiza de verdad
+
+El mecanismo cubre por construcción, así que no se duplica un caso: `suprimirMerchant` recorre
+`Object.keys(CAMPOS_PERSONALES)` y `redaccionesPara` da un valor a CADA campo de la lista, en un solo `updateMany`
+por modelo. Ejecutado: `docs/master/evidencias/scrum1876d/sonda-supresion.mjs` siembra una fila de cliente con
+`callbackNote` y sale 0: `callbackNote` queda en `REDACTADO`, y `callbackOn` (control negativo, fuera de la lista)
+queda como estaba. No es contra Postgres.
+
+Mutaciones: catálogo → `tests/scrum497-dato-personal-no-sobrevive.test.mjs`
+
+Con `correr` + `aplicarUna`: 5 declaradas, base 19 pasados y 0 caídos, 5 mueren (la nueva, «quitar `callbackNote`
+de la lista», más las 4 que ya estaban); árbol restaurado.
+
+## Verdes, con población
+
+Lista: los 88 `.test.mjs` de `git grep -l schema.prisma -- tests` (96 con 8 auxiliares), los nombrados en el
+encargo y los que importan `anonimizarMerchant` o el censo: **119 ficheros**, en 6 tramos, TAP fuera del árbol:
+**1.231 casos · 1.217 pass · 0 fail · 14 saltos** (12 «sin LIBRO_PG_URL», 2 «sin QA_DB_TEST=1 ni LIBRO_PG_URL»).
+SCRUM-1547 no tiene fichero propio: vive en scrum497. `npm run guards:entrada`: 187 casos, 187 pass.
+
+## Lo que NO medí
+
+- **La suite entera en local**: no cabía en contexto (180k antes de acabar los tramos). La mide el obligatorio.
+- Los 14 saltos, entre ellos «SCRUM-244 · CONTRA POSTGRES»: corren en el banco del CI.
+- El anonimizado en una base con filas de `callback_note`: no se ha abierto ninguna base en este tramo.
+- Que quien mande la nota la escriba fuera de esta columna: `callbackNote` sale 0 veces en `src/` aparte de esta lista.
+
+**Mis fallos:** mi primer guion de evidencias llevaba su propia lista de mutaciones; lo paró el guard de SCRUM-1387
+antes del push y las mutaciones pasaron al catálogo. Pasé además las ediciones de código por un heredoc (cicatriz
+de J3, ya escrita siete veces); salieron intactas, leídas en el diff. Y crucé los 175k sin el primer empujón.
+
+A9: comprobación → `tests/scrum1387-banco-nuevo-va-al-catalogo.test.mjs`
