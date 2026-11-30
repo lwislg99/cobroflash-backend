@@ -1,0 +1,7 @@
+# los 6 jobs con fin=cancelled a 30,3 min CON pasos: ✔ de scrum757 antes del silencio
+138474075261.log 3
+139089264904.log 3
+140419879082.log 3
+140925230383.log 3
+141102384838.log 3
+141133419665.log 3

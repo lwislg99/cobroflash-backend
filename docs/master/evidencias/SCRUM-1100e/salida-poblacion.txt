@@ -1,0 +1,28 @@
+ventana 2026-11-23T08:54:06Z → 2026-11-30T08:54:06Z · runs 586
+{
+  'push · run failure': 27,
+  'pull_request · run success': 125,
+  'pull_request · run failure': 186,
+  'push · run cancelled': 110,
+  'pull_request · run cancelled': 85,
+  'push · run success': 51,
+  'push · run in_progress': 1,
+  'pull_request · run in_progress': 1
+}
+runs con 0 jobs: 110 · de ellos cancelled 110 · con más de un intento: 7
+parte 1      push          {"success":80,"sin ese job":108,"(in_progress)":1}
+parte 1      pull_request  {"success":331,"failure":14,"cancelled":56,"sin ese job":2,"(in_progress)":1}
+parte 1      todos         {"success":411,"sin ese job":110,"failure":14,"cancelled":56,"(in_progress)":2}
+parte 2      push          {"success":79,"sin ese job":108,"cancelled":1,"(in_progress)":1}
+parte 2      pull_request  {"success":333,"failure":14,"cancelled":54,"sin ese job":2,"(in_progress)":1}
+parte 2      todos         {"success":412,"sin ese job":110,"failure":14,"cancelled":55,"(in_progress)":2}
+parte 3      push          {"success":80,"sin ese job":108,"(in_progress)":1}
+parte 3      pull_request  {"success":336,"failure":10,"cancelled":55,"sin ese job":2,"(in_progress)":1}
+parte 3      todos         {"success":416,"sin ese job":110,"failure":10,"cancelled":55,"(in_progress)":2}
+veredicto    push          {"success":79,"sin ese job":109,"failure":1}
+veredicto    pull_request  {"success":297,"failure":32,"cancelled":72,"sin ese job":3}
+veredicto    todos         {"success":376,"sin ese job":112,"failure":33,"cancelled":72}
+obligatorio  push          {"success":75,"sin ese job":108,"failure":5,"(in_progress)":1}
+obligatorio  pull_request  {"success":208,"failure":140,"cancelled":53,"sin ese job":2,"(in_progress)":1}
+obligatorio  todos         {"success":283,"sin ese job":110,"failure":145,"cancelled":53,"(in_progress)":2}
+paso que cae en las partes rojas: { 'Cada guard cae con la mutación que declara': 38 }
