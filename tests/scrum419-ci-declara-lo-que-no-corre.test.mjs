@@ -115,6 +115,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // La mitad estructural (AST) no lo necesita y corre en cada `npm test`.
   'scrum992-partes-recortan-por-rol.test.mjs': 1,
   'scrum389-un-solo-iva.test.mjs': 2,
+  // SCRUM-1797a: el detalle del presupuesto devuelve `docFields`. Necesita banco porque mide la RUTA
+  // real (`GET /admin/quotes/:id`, puerta de visibilidad incluida) y el `Json` tal y como sale del motor.
+  'scrum1797a-docfields-en-detalle.test.mjs': 3,
   // SCRUM-974: el resumen del lunes. Necesita banco porque corre el resumen DE VERDAD, que lee la
   // bandeja de pendientes de facturar y el modo de emisión de cada negocio. Solo el desechable:
   // recorre TODOS los merchants activos de la base (por eso no va a staging).
@@ -425,6 +428,12 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1599t: scrum574-mismo-cliente-tras-migracion con la forma de 1599m. Su caso «CONTRA POSTGRES», que lee
   // los clientes de TODA la base, salta en el banco con su motivo y se queda en staging (opción A, como 173).
   'scrum574-mismo-cliente-tras-migracion.test.mjs': 2,
+  // SCRUM-1871: los caminos nuevos de la 1.1 con el manejador MONTADO (los cinco presupuesto→factura con sus
+  // formas congeladas, cancelar cobro y el candado del parte). Necesita banco porque lo que mide es la FILA
+  // que escribe cada ruta de verdad (`Invoice.payMethods`, el número de la serie, el libro del albarán, la
+  // auditoría) con sesiones de dueño, operario y otro comercio guardadas en la base. Sólo el desechable
+  // (LIBRO_PG_URL): crea y borra merchants y EMITE facturas. Uno de los 15 iba en `todo` hasta que SCRUM-1883 lo curó.
+  'scrum1871-caminos-11-en-banco.test.mjs': 15,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

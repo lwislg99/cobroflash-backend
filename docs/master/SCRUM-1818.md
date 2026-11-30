@@ -178,3 +178,36 @@ Windows): 6340 tests · 6308 pass · 27 skip · **5 fail, ninguno de esta rama**
 A9: sin fallo que generalice — el aviso «quien mergee el segundo junta las dos partes» de la Parte S2 estaba escrito y no se cumplió al traer main; lo cazó `tests/scrum1572-registro-creado-por-dos-ramas.test.mjs` en el CI (run `45971147342`, artefacto `tanda-tap` leído fuera del árbol, único `not ok` de la tanda).
 
 Puesto S1, relevo 2. Este fichero lo crean las dos ramas (`scrum-1818-activar-plan-servidor` y `scrum-1818b-selector-plan`, ya en main en `f1c6f6366`), y la unión de git (`merge=union`) los pegó en los merges `ec9053b28` y `c4e244328`: uno detrás de otro, con el segundo título `#` a mitad de fichero y sin línea en blanco entre las dos partes. Aquí van juntadas: primero las dos partes del servidor (24 y 25-nov), luego la Parte S2 tal cual está en main, sin cambiar una palabra de ninguna; sólo el título queda uno (el de main). Contenido: el de `e6f2079cf` (rama) más el de `f1c6f6366` (main), verificado por diff.
+
+## SCRUM-1818 · r42 en vivo: el selector y la sonda idempotente del PUT (28-nov-2026, S5)
+
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T19:50:04Z (hora del servidor, cabecera `Date` del PUT; `GET https://yaqu.app/health` da `"version"` = ese mismo SHA, con #3445 y #3443 debajo).
+A9: sin fallo que generalice — las dos medidas salieron a la primera, cada una con su control.
+
+Encargo del `orquestador` (cabecera del 27-nov ~12:50, punto ②). Cuenta +qa (merchant 46, plan `equipo`), yaqu.app sirviendo todo.
+
+**① El selector, con el GET sustituido.** +qa no es dueña de plataforma: su `GET /admin/metrics/platform-funnel` real da 403 y la tarjeta no se pinta. Ese GET se sustituye en el navegador por el funnel de EJEMPLO de `scripts/capturas-1818b-selector-plan.mjs` (20 comercios inventados, ninguno real); toda no-GET se responde dentro del navegador y no sale (la única fue `POST /admin/entorno`); no se pulsa nada. Guion `docs/master/evidencias/SCRUM-1818/r42-1818-selector.mjs` · medida `r42-1818-medida.json` · fotos `r42-1818-{primera,ultima,control-real}-{390,1280}.png`.
+
+| ancho | fila | filas | selector `[x,y,w,h]` | botón «Cambiar plan» | ¿en pantalla? (los dos) | opciones · aria | botón deshabilitado sin elegir | desborde · errores |
+|---|---|---|---|---|---|---|---|---|
+| 390 (`matchMedia` móvil: sí) | 1.ª | 20 | `[142,346,103,44]` | `[142,396,106,44]` | sí · sí | `trial,pro,founding,equipo` · «Plan de Fontanería Soler» | sí | no · 0 |
+| 390 | 20.ª | 20 | `[142,635,103,44]` | `[142,685,106,44]` | sí · sí | idem · «Plan de Comercio de prueba 20» | sí | no · 0 |
+| 1280 | 1.ª | 20 | `[594,424,103,44]` | `[703,424,106,44]` | sí · sí | idem · «Plan de Fontanería Soler» | sí | no · 0 |
+| 1280 | 20.ª | 20 | `[594,749,103,44]` | `[703,749,106,44]` | sí · sí | idem · «Plan de Comercio de prueba 20» | sí | no · 0 |
+
+Lo desplegado da las MISMAS cajas que el banco de S2 en la Parte S2 de arriba (`[142,346,103,44]` / `[142,396,106,44]` a 390; `[594,424,103,44]` / `[703,424,106,44]` a 1280). «En pantalla» = la caja entera dentro de la ventana, en los dos ejes, tras desplazar la tabla hasta ella. **Control:** con el GET REAL (403) a 390 y 1280, ni la tarjeta ni un solo selector (`titulo: false`, `filas: 0`): la tabla de arriba es la sustitución y no otra cosa.
+
+**② La sonda idempotente del PUT, una sola vez y sin reintento.** Guion `docs/master/evidencias/SCRUM-1818/r42-1818-put-idempotente.mjs`. Salida literal:
+
+```
+antes: merchant 46 plan="equipo"
+PUT /admin/plataforma/merchants/46/plan {"plan":"equipo"} → 403 {"error":"forbidden"}
+Date del servidor: Sat, 28 Nov 2026 19:50:04 GMT
+después: merchant 46 plan="equipo" · igual=true
+```
+
+El 403 es la puerta de DUEÑO (paso 2 del orden de la ruta, arriba): +qa es admin de su comercio pero no dueña de plataforma, y la ruta corta antes de leer el comercio objetivo. Aunque hubiera pasado, el cuerpo era el plan que ya tenía: escritura nula por construcción. Escrituras en producción: **una petición PUT, rechazada**; plan sin cambiar, comprobado por GET.
+
+**NO MEDIDO, a propósito:** el control positivo (cambiar el plan de verdad desde la cuenta del fundador, 200 `{ id, plan, antes }`) es del fundador con sus dos clics; no se ha hecho ni simulado.
+
+**Veredicto r42:** ① VERDE a 390 y 1280 · ② 403 `forbidden` como se esperaba · control positivo del cambio real: pendiente del fundador.

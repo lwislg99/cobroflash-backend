@@ -295,6 +295,10 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
     // otra vez: sin ellos «Duplicar» (`quotesDetailView.js`) copiaba el presupuesto con TODAS las
     // cláusulas, aunque el original quitara una. `[]` = las lleva todas; nunca `null` ambiguo.
     clausulasExcluidas: Array.isArray((quote as any).clausulasExcluidas) ? (quote as any).clausulasExcluidas : [],
+    // SCRUM-1797 (pt. 2, servidor) · qué datos del cliente muestra el documento (A20.4). Mismo motivo
+    // por cuarta vez: sin esto «Duplicar» salía con todas las casillas marcadas (SCRUM-1785 c.22265).
+    // `null` = el presupuesto no guardó elección (el PDF lo lee como «todo visible»).
+    docFields: quote.docFields ?? null,
     lines: quote.lines,
     pdfUrl: (quote as any).pdfUrl ?? null,
     signatureUrl: quote.signatureUrl ?? null,

@@ -143,6 +143,16 @@ function esTransitorio(e: GeminiError): boolean {
 }
 
 /**
+ * SCRUM-1856b · ¿Lo que llega al final (ya agotada la lista de modelos) es una caída TRANSITORIA de
+ * Google? Lo pregunta la ruta del dictado del parte para que la pantalla diga «inténtalo de nuevo en
+ * unos segundos» en vez de «no se ha podido sacar ninguna línea». Mismo conjunto que el salto de
+ * modelo de arriba, sin copiarlo. Sólo un `GeminiError` de verdad: cuota, red o sin clave dicen NO.
+ */
+export function esCaidaTransitoria(err: unknown): boolean {
+  return err instanceof GeminiError && esTransitorio(err);
+}
+
+/**
  * Instrucción de sistema + entrada del usuario → texto. Prueba los modelos de
  * GEMINI_MODEL (lista separada por comas) EN ORDEN: si el primero da cuota
  * agotada o no existe, pasa al siguiente. Así una clave nueva funciona aunque

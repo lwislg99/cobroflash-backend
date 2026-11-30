@@ -115,7 +115,7 @@
     "scrum587-descuento-por-defecto.test.mjs": ["VIVO","2b3356ccc814fd33"],
     "scrum589-nombre-por-documento.test.mjs": ["VIVO","d7d0d70b4f03cfd3"],
     "scrum595-etiquetas-del-documento.test.mjs": ["VIVO","a6ea332d3d8d89df"],
-    "scrum600g-plantillas-en-el-documento-suelto.test.mjs": ["VIVO","0c43f4ce6b965bb0"],
+    "scrum600g-plantillas-en-el-documento-suelto.test.mjs": ["VIVO","3e00f3bae3685e09"],
     "scrum601-copy-del-documento-vs-flag.test.mjs": ["VIVO","41d798f80132e8c0"],
     "scrum62-albaran-ventana.test.mjs": ["VIVO","4f88b15f2f7b1698"],
     "scrum632-la-descripcion-de-la-linea.test.mjs": ["VIVO","b8e46044dab516ce"],
@@ -126,7 +126,7 @@
     "scrum719-el-suelo-de-los-doce.test.mjs": ["VIVO","927fb07cdcf559fc"],
     "scrum71c-voz-albaran-ui.test.mjs": ["VIVO","eefd3451d12c3508"],
     "scrum725b-el-aviso-se-pinta.test.mjs": ["VIVO","bde3db2f0df5d1aa"],
-    "scrum738-el-tablero-contra-el-arbol.test.mjs": ["VIVO","3d77b0baf03f70c9"],
+    "scrum738-el-tablero-contra-el-arbol.test.mjs": ["VIVO","6a68d950761de993"],
     "scrum745-comparar-por-identidad.test.mjs": ["NO APLICA","74ef9b37a11c9d35"],
     "scrum746b-guarda-en-la-conexion.test.mjs": ["VIVO","61394db8e290bde3"],
     "scrum753-censo-de-alcanzabilidad.test.mjs": ["VIVO","162ac8321320e43b"],
@@ -152,6 +152,6 @@
     "scrum918-arranque-sin-red.test.mjs": ["VIVO","7df906dfa18a0c2e"],
     "scrum965-un-solo-documento.test.mjs": ["VIVO","9b4da10eae1dd358"],
     "scrumD1-puerta-serie.test.mjs": ["VIVO","74847b8a3010bde2"],
-    "tecnosel-precios-tras-firmar.test.mjs": ["VIVO","b4218c61c0ce5d82"]
+    "tecnosel-precios-tras-firmar.test.mjs": ["VIVO","df77850268545953"]
   }
 }

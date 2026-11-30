@@ -1786,3 +1786,123 @@ Los 19 pares, leídos en Jira el 28-nov-2026 por id exacto, con la lista de come
 **No medido:** la suite entera en local (no cabe en el contexto que queda; la mide el CI); yaqu.app (no cambia nada servido); los 9 comentarios grandes de Jira más allá de sus 1.500 primeros caracteres; qué firma de verdad cada marca de `jobDetailView.js` citada arriba.
 
 **Errores propios.** ① El cruce de 175k sin empujar (la línea A9). ② Le pasé a `correr` del meta-guard la ruta con `tests/` delante y la base salió CIEGA (buscaba `tests/tests/…`): lo dijo la PUERTA 1 de `aplicarUna` antes de mutar nada, no yo. ③ La primera lectura del fichero guardado de Jira salió «0 ficheros de ese ticket» porque la respuesta va en `issues.nodes`: el control (ningún ticket encontrado) lo delató.
+
+## SCRUM-1502z · la unión no cruza el fin de línea
+**Medido contra:** `origin/main` = `00021db7f02f77fd3db94fb062f700c982030ea2` · 2026-11-28T08:43:37Z
+Versión: 1.2 (SCRUM-1836)
+A9: aviso → cicatriz J6 «Medí 140k al acabar Jira y crucé el umbral de empujar (175k) esperando una decisión, sin nada empujado: la siguiente cifra fue 186k y el aviso de 200k llegó antes del registro» — no se pudo comprobar: el contexto lo mide la propia sesión leyendo su jsonl, y ningún hook de este árbol lo lee mientras la sesión espera una respuesta
+Mutaciones: catálogo → `tests/scrum1502z-la-union-no-cruza-el-fin-de-linea.test.mjs`
+
+Sesión jv-j6gt (J6). Encargo del orquestador J del 28-nov-2026. Bloqueo en SCRUM-1502 c.22992 y decisión en c.22993.
+
+**El rojo, con fuente sembrado.** `uno: 'Texto de prueba uno', // nota (SCRUM-5 comentario 6)` y, en la línea siguiente, `// APROBADO por el fundador el 1-ene-2026`. Antes del arreglo salían como **1 bloque** (línea 2, con marca y con procedencia): la marca, que no tiene procedencia, contaba como «con procedencia». El caso real de main: `public/dashboard/js/parteDetailView.js:155` (marca al final de la línea) formaba bloque con el `//` de la :156.
+
+**El arreglo**, solo en `bloquesDeComentario` (`tests/_procedencia-aprobacion.mjs`). «Suelto» pasa a ser un `//` en su propia línea, sin código delante. Un comentario de fin de línea ya no se une con el siguiente. La unión de dos `//` sueltos seguidos no cambia, ni la firma de la función, ni `censarProcedencia`. Con el arreglo, el sembrado da 2 bloques y la marca sale SIN procedencia.
+
+**Conjuntos, antes y después** (sonda fuera del árbol, con las constantes de cada guard):
+
+| guard | antes | regla estricta | + 377:72 (c.22993) |
+|---|---|---|---|
+| 387 sin procedencia | 11 | 11, el mismo conjunto | 11, el mismo conjunto |
+| 387 con procedencia | 175 | 176: `albaranDetailView.js:198/214/220` pasan a `:199/215/221` y entra `parteDetailView.js:284` (las 4 de 1502y vuelven a su línea) | igual |
+| 921c sin respaldo | 8 | **9**: entra `tests/scrum377-plural-de-programador.test.mjs:72` y cae «el trinquete no sube» | **8, el mismo conjunto** |
+| 921c por nivel | anclado 147 · rastreable 249 | anclado 144 · rastreable 252 | anclado 145 · rastreable 252 |
+
+**`scrum377:72`.** La marca va al final de la línea y su firma estaba en la :73 (`// Consta en: SCRUM-1502 comentario 20853.`, de SCRUM-1502p, `f2d5f025f`). Por excepción de carril de c.22993, la cita pasa al final de la :72 con el mismo texto. La :73 queda como un comentario que dice dónde está la cita desde 1502z. El fichero sigue con 149 líneas y `transpileModule` con `removeComments` sale idéntico (4.636 B antes y después).
+
+**Las otras 3 que bajan de anclado a rastreable**, medidas una a una con `respaldoDe` sobre el bloque viejo y el nuevo: `public/dashboard/js/albaranDetailView.js:215`, `:221` y `public/dashboard/js/parteDetailView.js:198`. **No son el patrón de 377.** Estaban ancladas por el par `SCRUM-N comentario M` del rótulo de la línea de ARRIBA, es decir, por el fallo hacia abierto que se cierra aquí. Con su propio texto (`SCRUM-302`, `SCRUM-653`) son rastreables, que es lo que son. Los dos ficheros son de S4 (`carriles.mjs de`): no se tocan, y quedan listadas para Luis.
+
+**Tests.** El caso de `tests/scrum1502y-el-censo-ve-el-comentario-al-final-de-linea.test.mjs:125` pasa a afirmar dos bloques, en las mismas líneas y diciendo que lo cambia 1502z. Test nuevo con tres casos: el sembrado, su control (dos `//` sueltos siguen siendo un bloque, también con sangría) y el coste conocido (una firma en el `//` de debajo ya no cuenta). Test nuevo + 1502y + 377: 17/17. Las dos mutaciones del catálogo, medidas con `correr` + `aplicarUna` de `scripts/meta-guard-mutaciones.mjs`, mueren las dos, y el árbol sale limpio (`git status`).
+
+**Guards:** 1502z, 1502y, 377, 387 (los dos ficheros), 921, 563, 252, 1294, 267, 854, 237, 976, 700, 824, 419, 719 y 1839 dan **191/191** (0 saltados). 921c, con 1511h dentro, da **16/16**. `npm run guards:entrada` da **186/186**. 836d no se corrió: con `ls tests | grep 836d` no aparece ningún fichero con ese número.
+
+**Lo NO medido.** La suite entera en local: no cabía en el contexto que quedaba, y la mide el CI. Tampoco qué firma de verdad las tres marcas de S4 citadas arriba.
+
+**Errores propios.** ① El cruce de 175k sin empujar (la línea A9).
+
+## SCRUM-1502aa · las curas del peso 1 de 1502u: tres fichas curadas y el andamio de las 22 que quedan (S0, solo docs)
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T09:07:17Z
+Versión: 1.1 (SCRUM-1835)
+A9: comprobación → `tests/scrum921-firmas-con-respaldo.test.mjs`
+
+Sesión S0. Encargo del orquestador del 28-nov-2026: tres curas con su `c.N` ya localizado en Jira, y el andamio del
+resto. **El nombre del tramo.** El orquestador lo llamó «1502v», pero ese nombre ya lo usa J1 en este registro
+(«SCRUM-1502v · las tres marcas del verano en el camino de emisión»), y «1502w» lo usó la rama de #3487. Este tramo
+se llama **1502aa** y su rama `scrum-1502aa-curas-peso1`.
+
+**La población** sale de `docs/master/evidencias/scrum1502u/tabla-fundador.md`: las filas con peso `1-texto-visible`
+que no son A1 ni A2. Son 26. Se quita `docs/microcopy/README.md:36`, que es la plantilla y ya está curada (1502u,
+decisión nº2). Quedan **25**: las 3 curadas abajo y las 22 del andamio. La A2 de `SCRUM-1746` queda fuera, por el
+criterio del encargo.
+
+### ① Las tres curas
+
+Cada `c.N` se ha leído en Jira el 28-nov (Rovo, `getJiraIssue` con los comentarios). No se ha copiado de la ficha
+ni del encargo.
+
+| nº | ficha | antes (línea 3) | después (línea 3) | lo leído en Jira |
+|---|---|---|---|---|
+| 18 | `docs/microcopy/2026-09-29-SCRUM-1154-encargados-privacidad.md` | «… el 29-sep-2026, en **SCRUM-1154**.» | «… el 29-sep-2026 — SCRUM-1154 comentario 17576.» | c.17576, 29-sep-2026 18:53 +02:00: «**Javier, 29-sep-2026, literal: «Firmo y quitala».**». Lo recoge el orquestador del equipo de Javier (`cobroflash-backend-47`) |
+| 19 | `docs/microcopy/2026-09-29-SCRUM-1196-encargado-cloudflare.md` | «… el 29-sep-2026, en **SCRUM-1196**.» | «… el 29-sep-2026 — SCRUM-1196 comentario 17453.» | c.17453, 29-sep-2026 01:12 +02:00. Pregunta literal «¿Firmas L1, L3 y L6?», y respuesta «1-Sí firmo todas». L3 es la de Cloudflare |
+| 20 | `docs/microcopy/2026-10-01-SCRUM-1388-facturas-recibidas.md` | «… el 1-oct-2026, en **SCRUM-1388**.» | «… el 1-oct-2026 — descripción de SCRUM-1388 (firma transcrita, sin c.N).» | Sin comentario del fundador: el único comentario es c.18013, de J4a. La firma está en la DESCRIPCIÓN («respondió literalmente **«1-Firmo»**»), transcrita por el orquestador del equipo de Javier (`cobroflash-backend-5b`). Jira dice `descriptionEditable: true` |
+
+**La nº 20 no queda curada del todo.** La descripción de un ticket se puede editar, así que no es un localizador
+fijo. La línea dice dónde está y que no hay `c.N`. **Va a la lista de preguntas ✅/❌ del fundador**, para que la
+vuelva a firmar con un localizador.
+
+**Lo que sigue igual.** Las tres líneas empiezan por «**Aprobado por el fundador**», así que `FIRMA_DEL_FUNDADOR`
+(`tests/_microcopy-aprobada.mjs:69`) sigue casando. Las 18 y 19 tienen ya la forma `REFERENCIA_JIRA` (`:90`). El
+oráculo solo lee la forma: no comprueba que el comentario exista (`NO_COMPROBADO_EN_UNA_FIRMA_DEL_FUNDADOR`). Eso
+es lo que se ha hecho a mano, arriba. El cuerpo de las tres fichas no se ha tocado: la 1154 y la 1196 ya citaban
+su comentario en la prosa, y la 1388 ya decía que no había.
+
+### ③ El andamio: las 22 que quedan
+
+La columna `c.N` está vacía. La rellena la lista del orquestador. **Ninguna de estas fichas se ha tocado.** Cada
+fila se ha comprobado el 28-nov contra el árbol: la línea citada sigue diciendo lo de la última columna.
+
+Cómo se cura cada fila cuando llegue su `c.N`:
+- **C-ticket:** la línea pasa a la forma de la plantilla, `**Aprobado por el fundador** el <fecha> — SCRUM-<n>
+  comentario <id>.` Se conserva la frase de apertura y el literal, si lo hay.
+- **B-fecha, B-nada y C-doc:** se pone el ticket y el comentario que se encuentren, con esa misma forma.
+- **Sin comentario encontrado:** la ficha NO se toca, y la fila pasa a pregunta ✅/❌ del fundador. Igual que la nº 20.
+
+| nº | fichero:línea | clase | dónde buscar | `c.N` | lo que dice hoy (literal, recortado) |
+|---|---|---|---|---|---|
+| 1 | `docs/microcopy/2026-09-03-SCRUM-402-abrir-parte-fallo.md:3` | C-ticket | SCRUM-402 | | «… el 3-sep-2026, en **SCRUM-402**.» |
+| 2 | `docs/microcopy/2026-09-03-SCRUM-704-guardar-lineas-dictadas.md:3` | C-ticket | SCRUM-704 | | «… el 3-sep-2026, en **SCRUM-704**.» |
+| 3 | `docs/microcopy/2026-09-04-SCRUM-599-atajo-nuevo.md:3` | C-ticket | SCRUM-599 | | «… el 4-sep-2026, en **SCRUM-599**.» |
+| 4 | `docs/microcopy/2026-09-04-SCRUM-605-atajos-valido-hasta.md:3` | C-ticket | SCRUM-605 | | «… el 4-sep-2026, en **SCRUM-605** (DOC-15) — firma confirmada al…» |
+| 5 | `docs/microcopy/2026-09-04-SCRUM-653-las-dos-firmas.md:3` | C-ticket | SCRUM-653 | | «… el 4-sep-2026, en **SCRUM-653**.» |
+| 6 | `docs/microcopy/2026-09-04-SCRUM-720-los-diez-que-faltaban.md:3` | C-ticket | SCRUM-720 (tramo 720c) | | «… el 4-sep-2026, en **SCRUM-720c**.» |
+| 7 | `docs/microcopy/2026-09-04-SCRUM-720-rotulos-del-parte.md:3` | C-ticket | SCRUM-720 | | «… el 4-sep-2026, en **SCRUM-720**.» |
+| 8 | `docs/microcopy/2026-09-04-SCRUM-727-tecnicos-en-la-lista.md:3` | C-ticket | SCRUM-727 y SCRUM-726 | | «**Aprobados por el FUNDADOR el 4-sep-2026.** No por el asesor…». Nombra 726 como contexto, no como el sitio de la firma |
+| 9 | `docs/microcopy/2026-09-06-SCRUM-769-las-cinco-pantallas.md:3` | C-ticket | SCRUM-769 | | «… el 6-sep-2026, en **SCRUM-769**. **De los cinco, TRES con la firma…» |
+| 10 | `docs/microcopy/2026-09-07-SCRUM-713-buscador-cliente.md:3` | C-ticket | SCRUM-713 | | «… el 7-sep-2026, en **SCRUM-713**.» |
+| 11 | `docs/microcopy/2026-09-07-SCRUM-725-dato-no-dicho.md:3` | C-ticket | SCRUM-725 | | «… el 7-sep-2026, en **SCRUM-725**.» |
+| 12 | `docs/microcopy/2026-09-07-SCRUM-814-tramo-tomado.md:3` | C-ticket | SCRUM-814 | | «… el 7-sep-2026, en **SCRUM-814**.» |
+| 13 | `docs/microcopy/2026-09-07-SCRUM-818-cabecera-de-la-descripcion.md:3` | C-ticket | SCRUM-818 | | «… el 7-sep-2026, en **SCRUM-818**.» |
+| 14 | `docs/microcopy/2026-09-08-SCRUM-707-estado-no-reconocido.md:3` | C-ticket | SCRUM-707 | | «… el 8-sep-2026, en **SCRUM-707**.» |
+| 15 | `docs/microcopy/2026-09-08-SCRUM-728-serie-ocupada.md:3` | C-ticket | SCRUM-728 | | «… el 8-sep-2026, en **SCRUM-728**.» |
+| 16 | `docs/microcopy/2026-09-16-SCRUM-688-crear-revision.md:3` | C-ticket | SCRUM-688 | | «… el 16-sep-2026, en **SCRUM-688**.» |
+| 17 | `docs/microcopy/2026-09-28-SCRUM-1136-columnas-importar.md:13` | C-ticket | SCRUM-590 (la ficha es de 1136) | | «Móvil (WhatsApp) · firmado por el fundador el 7-sep-2026 (SCRUM-590)» |
+| 21 | `docs/microcopy/2026-09-07-SCRUM-722-nuevo-albaran.md:3` | B-fecha | SCRUM-722, 7-sep-2026 | | «**Aprobado por el FUNDADOR el 7-sep-2026.**» |
+| 22 | `docs/microcopy/2026-09-08-SCRUM-597-quien-lleva-el-documento.md:3` | B-fecha | SCRUM-597, 8-sep-2026 | | «… el 8-sep-2026**, literal: «me parecen genial los rótulos».» |
+| 23 | `docs/microcopy/2026-09-09-SCRUM-832-la-ficha-que-ya-no-esta.md:3` | B-fecha | SCRUM-832, 9-sep-2026 | | «**Aprobados por el FUNDADOR el 9-sep-2026.**» |
+| 24 | `docs/MICROCOPY_APROBADA_SIN_APLICAR.md:25` | B-nada | — (es el título del fichero) | | «# Microcopy APROBADA por el fundador, pendiente de aplicar» |
+| 25 | `docs/microcopy/2026-09-07-SCRUM-713-buscador-cliente.md:15` | C-doc | lo que cite `docs/MICROCOPY_APROBADA_SIN_APLICAR.md` (hoy, nada) | | «El campo conserva los textos del patrón de `nuevaFacturaModal.js`, aprobados por el fundador» |
+
+La numeración es la del andamio del 26-nov. Por eso faltan la 18, la 19 y la 20, que son las curadas en ①, y la 26
+(la A2 de 1746).
+
+**Nota sobre la nº 24 (MI LECTURA).** Es un título, no la firma de un texto concreto. La cura probable es reescribir
+la atribución, no buscar un `c.N`. Lo decide el orquestador cuando llegue la lista.
+
+**Lo NO medido.** Las 22 filas del andamio no se han buscado en Jira, porque esa búsqueda es del orquestador. Que
+la descripción de SCRUM-1388 no haya cambiado desde el 1-oct: Jira no da el historial en esta lectura. La suite
+entera: el cambio es de docs, y la mide el CI.
+
+**Errores propios.** ① El andamio del 26-nov se quedó en una rama local sin empujar
+(`scrum-1502v-curas-peso1` @ `78c2399d7`, en el árbol `s0-1809w`). Este tramo lo reaprovecha encima del main de hoy.
+② Ese andamio llevaba el nombre «1502v» sin comprobar si estaba libre en el registro. Lo estaba entonces, y J1 lo
+ocupó antes de que yo empujara.

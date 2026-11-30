@@ -1015,7 +1015,7 @@ function openQuickQuoteModal(prefill) {
           </div>
           <div id="qq-customer-new" style="display:none;margin-top:6px">
             <div class="field" style="margin:0">
-              <input id="qq-customer-phone" type="tel" placeholder="Teléfono WhatsApp (ej: 521XXXXXXXXXX)"/>
+              <input id="qq-customer-phone" type="tel" placeholder="Teléfono WhatsApp"/>
             </div>
           </div>
         </div>
@@ -1209,7 +1209,10 @@ function openQuickQuoteModal(prefill) {
       if (newSection) newSection.style.display = "block";
       if (prefill.customerPhone) {
         const phoneInput = document.getElementById("qq-customer-phone");
-        if (phoneInput) phoneInput.value = prefill.customerPhone;
+        // SCRUM-1796 · lo que llega (el primer cliente del alta) ya trae el prefijo delante: se
+        // reparte entre el selector y el campo con la regla de Clientes, y al guardar se recompone igual.
+        if (phoneInput && qqPrefijoTelefono) telefonoConPrefijo.repartir(prefill.customerPhone, phoneInput, qqPrefijoTelefono);
+        else if (phoneInput) phoneInput.value = prefill.customerPhone;
         qqState.customerPhone = prefill.customerPhone;
       }
     }
@@ -1225,6 +1228,8 @@ function openQuickQuoteModal(prefill) {
 }
 
 let qqEscHandler = null;
+// SCRUM-1796 · el selector de prefijo del teléfono del cliente nuevo (lo monta `initCustomerAutocomplete`).
+let qqPrefijoTelefono = null;
 function closeQuickQuote() {
   const el = document.getElementById("qq-modal-backdrop");
   if (el) el.remove();
@@ -1433,7 +1438,19 @@ function initCustomerAutocomplete() {
     if (!input.contains(e.target) && !dd.contains(e.target)) dd.style.display = "none";
   });
 
-  document.getElementById("qq-customer-phone")?.addEventListener("input", (e) => {
+  // 🔴 SCRUM-1796 · EL PREFIJO APARTE, CON +34 PRESELECCIONADO, como «Nuevo cliente» en Clientes
+  // (SCRUM-578/590) y el alta del comercio (SCRUM-1781b). El placeholder pedía «521XXXXXXXXXX»: un
+  // ejemplo de México, con el prefijo DENTRO, en un producto España-first; un profesional que teclea su
+  // 6XX XXX XXX guardaba un número sin país. La pieza es la de 1781b (`telefonoConPrefijo`, en
+  // `onboardingView.js`, que ya usa `settingsView.js`): el selector de `prefijosPais.js` tal cual y la
+  // fila `.campo-telefono`, sin texto nuevo. El placeholder pierde el ejemplo y se queda en «Teléfono
+  // WhatsApp», como el rótulo de Configuración tras 1781b; Clientes no lleva ninguno.
+  // El valor guardado no cambia de formato (dígitos con el prefijo delante, sin «+», sin duplicarlo):
+  // lo mide `tests/scrum1796-prefijo-en-el-presupuesto-rapido.test.mjs` contra lo que guarda Clientes.
+  const phoneInput = document.getElementById("qq-customer-phone");
+  qqPrefijoTelefono = phoneInput ? telefonoConPrefijo.montar(phoneInput) : null;
+
+  phoneInput?.addEventListener("input", (e) => {
     qqState.customerPhone = e.target.value;
   });
 }
@@ -1589,7 +1606,11 @@ async function submitQuickQuote() {
     // 1. Si es cliente nuevo, crearlo primero
     let customerId = qqState.customerId;
     if (!customerId) {
-      const phone = (document.getElementById("qq-customer-phone")?.value || qqState.customerPhone).trim();
+      // SCRUM-1796 · prefijo del selector + lo tecleado, con la regla de Clientes (no lo duplica).
+      const phoneInput = document.getElementById("qq-customer-phone");
+      const phone = phoneInput && qqPrefijoTelefono
+        ? telefonoConPrefijo.componer(phoneInput, qqPrefijoTelefono)
+        : (phoneInput?.value || qqState.customerPhone || "").trim();
       // SCRUM-1198 · SIN TELÉFONO, `phone` NO VIAJA. El alta lo admite si no viene, pero rechaza
       // un `null` («expected string, received null»): mandarlo vacío perdía lo tecleado antes de
       // crear nada. El teléfono hace falta para ENVIAR, no para que el cliente exista.

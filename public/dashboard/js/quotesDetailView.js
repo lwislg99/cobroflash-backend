@@ -1565,6 +1565,9 @@ async function duplicateQuote(quoteId) {
     // SCRUM-1180 · las cláusulas quitadas en el original se quitan también en la copia.
     clausulasExcluidas: Array.isArray(detail.clausulasExcluidas) ? detail.clausulasExcluidas : null,
     docFooterText: detail.docFooterText ?? null,
+    // SCRUM-1797 ② · qué datos del cliente salen en el documento. Sin esto la copia salía con las
+    // cuatro casillas marcadas (SCRUM-1785 c.22265); el detalle lo manda desde 1797a. `null` = todos.
+    docFields: detail.docFields ?? null,
   };
   // SCRUM-140: la copia va como ARGUMENTO (antes por sessionStorage + sello `_ts`). Este camino
   // ya tenía el orden correcto y nunca falló, pero compartía el canal global con "Usar plantilla":
