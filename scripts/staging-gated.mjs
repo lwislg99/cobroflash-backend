@@ -42,7 +42,7 @@
 // abortaba por lo mismo que el CLI del turno. El porqué medido está en `_cargar-env.mjs`.
 import { cargarEnvDelEquipo, resumenDeEnv } from './_cargar-env.mjs';
 import { spawnSync } from 'node:child_process';
-import { readdirSync, existsSync, mkdirSync, writeFileSync, readFileSync, rmSync, mkdtempSync } from 'node:fs';
+import { readdirSync, globSync, existsSync, mkdirSync, writeFileSync, readFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
@@ -83,6 +83,8 @@ import { guardarNota, borrarNota } from './_turno-nota.mjs';
 // SCRUM-239: `huellaDeCodigo` es el ANCLA del recibo, y se importa (no se reimplementa) para
 // que el runner y el verificador no puedan calcular cosas distintas.
 import { RUTA_RECIBO, HIJOS_SPEC, AISLADOS, pesadoEsElUltimo, huellaDeCodigo } from './_evidencia-tanda.mjs';
+// SCRUM-1878: la línea de órdenes de cada hijo (cómo se arma, si cabe) y el hijo que no arranca.
+import { DIR_TESTS, TOPE_LINEA, MARGEN_LINEA, patronSinAislados, argsDeHijo, hijosQueNoCaben, diferenciaDePoblacion, errorDeArranque } from './_evidencia-tanda.mjs';
 // SCRUM-1599g: el mismo módulo es el REPORTER que cuenta por fichero (su export default), y de
 // él salen las dos piezas puras que leen esa salida y la fusionan con el recibo anterior.
 import { leerSalidaReporter, fusionarPorFichero } from './_evidencia-tanda.mjs';
@@ -102,7 +104,6 @@ const informeEnv = cargarEnvDelEquipo();
 const HERE = path.dirname(fileURLToPath(import.meta.url)); // resolver el preflight junto a este script (SCRUM-167)
 const override = process.argv[2] || null; // contraprueba/diagnóstico: si viene, todos lo usan
 
-const TESTS_DIR = 'tests';
 // SCRUM-199: AISLADOS ya NO vive aquí — se IMPORTA de _evidencia-tanda.mjs (fuente única, derivada
 // de HIJOS_SPEC). El guard de texto scrum199 impide que vuelva a escribirse a mano en este fichero.
 
@@ -110,9 +111,11 @@ const TESTS_DIR = 'tests';
 // dos veces: aquí saltarían, y abajo se ejecutan de verdad). DERIVADO DEL DIRECTORIO, no
 // una lista literal: un fichero de test nuevo entra solo — si fuese enumeración a mano,
 // un test que nadie añada aquí no correría nunca (sería SCRUM-158 dentro de este runner).
-const ficherosQa = readdirSync(TESTS_DIR)
+// SCRUM-1878: es la POBLACIÓN declarada (va al recibo), no lo que se le pasa a node: el hijo recibe un
+// patrón. Que el patrón case exactamente este conjunto se comprueba abajo, antes de lanzar nada.
+const ficherosQa = readdirSync(DIR_TESTS)
   .filter((f) => f.endsWith('.test.mjs') && !AISLADOS.includes(f))
-  .map((f) => `${TESTS_DIR}/${f}`);
+  .map((f) => `${DIR_TESTS}/${f}`);
 
 // ⚠️ INVARIANTE DE ORDEN — NO es preferencia, es requisito de Windows.
 // El hijo `pesado` (la suite QA: `node --test` sobre ~337 ficheros) deja el proceso/DLL de
@@ -143,10 +146,9 @@ const hijos = HIJOS_SPEC.map((s) => ({
   ...(s.pesado ? { pesado: true } : {}),
   env: s.env,
   porFichero: salidaPorFichero(s.clave),
-  args: ['--test', '--test-force-exit', '--test-concurrency=1',
+  args: argsDeHijo(s, { override, banderas: ['--test', '--test-force-exit', '--test-concurrency=1',
     '--test-reporter=spec', '--test-reporter-destination=stdout',
-    `--test-reporter=${REPORTER_POR_FICHERO}`, `--test-reporter-destination=${salidaPorFichero(s.clave)}`,
-    ...(override ? [override] : (s.aislado ? [`${TESTS_DIR}/${s.fichero}`] : ficherosQa))],
+    `--test-reporter=${REPORTER_POR_FICHERO}`, `--test-reporter-destination=${salidaPorFichero(s.clave)}`] }),
 }));
 
 // CHEQUEO MECÁNICO del invariante de orden: el pesado, si existe, es el último. Se comprueba contra
@@ -158,6 +160,24 @@ if (!pesadoEsElUltimo()) {
     '   siguiente crashea con exit=3221225794 (0xC0000142). Reordena HIJOS_SPEC y vuelve.\n',
   );
   process.exit(2);
+}
+
+// SCRUM-1878 · las dos comprobaciones de lo que se va a lanzar, ANTES del turno y de la base: que la
+// línea de órdenes de cada hijo cabe, y que el patrón del bloque QA casa lo mismo que el directorio.
+{
+  const noCaben = hijosQueNoCaben(hijos, process.execPath);
+  if (noCaben.length) {
+    console.error('\n❌ staging-gated: la línea de órdenes no cabe (tope ' + TOPE_LINEA + ' menos ' + MARGEN_LINEA + ' de holgura):\n' +
+      noCaben.map((h) => `   · ${h.nombre}: ${h.longitud} caracteres\n`).join(''));
+    process.exit(2);
+  }
+  const casa = override ? ficherosQa : globSync(patronSinAislados()).map((f) => f.replaceAll('\\', '/'));
+  const { faltan, sobran } = diferenciaDePoblacion(ficherosQa, casa);
+  if (faltan.length || sobran.length) {
+    console.error(`\n❌ staging-gated: el patrón «${patronSinAislados()}» no casa la población de ${DIR_TESTS}/ (${ficherosQa.length} ficheros).\n` +
+      `   Faltan ${faltan.length}: ${faltan.slice(0, 5).join(' ')}\n   Sobran ${sobran.length}: ${sobran.slice(0, 5).join(' ')}\n`);
+    process.exit(2);
+  }
 }
 
 // SCRUM-197: `CATS` y `parseCuenta` se importan de _parse-cuenta.mjs (arriba). Se extrajeron para
@@ -562,6 +582,8 @@ async function tanda() {
     // NO se hace tree-kill: medido que matar a `node --test` reapea también su subproceso
     // por-fichero (el nieto NO queda huérfano con la conexión). Y un taskkill defensivo sobre un
     // res.pid YA MUERTO sería peligroso: si el SO reusó ese pid, mataría a otro proceso.
+    // SCRUM-1878 · si `spawnSync` trae error, se DICE (código y mensaje), arrancara o no el hijo.
+    if (res.error) console.error(`\n⚠️  ${h.nombre}: spawnSync devolvió ${res.error.code || 'un error'} — ${res.error.message}`);
     // SCRUM-1599g · se lee y se borra ANTES de cualquier `continue`: el temporal no se queda.
     let porFichero = null;
     try { porFichero = leerSalidaReporter(readFileSync(h.porFichero, 'utf8')); } catch { porFichero = null; }
@@ -585,6 +607,15 @@ async function tanda() {
     // se calcula para agregar): un crash sin resumen lo deja en ceros (fail=0), así el validador lo
     // lee como crash y no como rojo. Un resumen truncado no llega a escribirse: REGLA B (abajo) aborta.
     desgloseHijos[h.clave] = { exit: code, tests: c.tests, pass: c.pass, fail: c.fail };
+
+    // SCRUM-1878 · NO ARRANCÓ ≠ «0 tests»: el proceso no nació, y el porqué se imprime y va al recibo.
+    const motivo = errorDeArranque(res);
+    if (motivo) {
+      desgloseHijos[h.clave].error = motivo;
+      fallaron.push(`${h.nombre} [NO ARRANCÓ · ${motivo}]`);
+      console.log(`\n[${i + 1}/${hijos.length}] ${h.nombre}: ❌ NO ARRANCÓ (${motivo}) — node no llegó a ejecutarse.`);
+      continue;
+    }
 
     // REGLA A · si status≠0 y no ejecutó ningún test, NO es "0 fallos": es un proceso que NO
     //           arrancó (crash, DLL, lo que sea). Se nombra como tal y NO se agregan sus ceros.
