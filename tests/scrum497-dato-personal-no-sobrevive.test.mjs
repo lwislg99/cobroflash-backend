@@ -52,6 +52,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'tests/_censo-datos-personales.mjs',
     de: 'for (const clave of no) if (!existe.has(clave)) out.fantasmas.push(clave);', a: '',
     cae: 'SCRUM-1547 · 🔴 SIEMBRA: una columna de texto que nadie ha declarado pone el guard EN ROJO' },
+  // SCRUM-1876d · la nota de «volver a llamar» sale de la lista: vuelve a sobrevivir a la supresión (c.22997).
+  { fichero: 'src/modules/system/domain/anonimizarMerchant.ts',
+    de: ", 'mobile', 'callbackNote'],", a: ", 'mobile'],",
+    cae: 'SCRUM-1547 · 🔴 toda columna de texto del esquema está DECLARADA, personal o no personal' },
 ];
 
 /**
@@ -616,11 +620,12 @@ test('SCRUM-497 · CONTROL: la supresión sigue cubriendo merchant y customer, n
   // Un cambio en esta lista podría haberse llevado por delante lo que ya cubría. Se comprueba que
   // los doce campos de antes siguen, no solo el nuevo.
   // SCRUM-1569d suma `bizumPhone`, `iban` y `clabe` a `merchant` y `mobile` a `customer` (c.20142).
+  // SCRUM-1876d suma `callbackNote` a `customer` (SCRUM-1876 c.22997).
   assert.deepEqual([...CAMPOS_PERSONALES.merchant],
     ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe'],
     '🔴 han cambiado los campos personales de `merchant`.');
   assert.deepEqual([...CAMPOS_PERSONALES.customer],
-    ['name', 'phone', 'email', 'legalName', 'taxId', 'notes', 'mobile'],
+    ['name', 'phone', 'email', 'legalName', 'taxId', 'notes', 'mobile', 'callbackNote'],
     '🔴 han cambiado los campos personales de `customer`.');
   assert.deepEqual([...CAMPOS_PERSONALES.emailMessage], ['toEmail'],
     '🔴 han cambiado los campos personales de `emailMessage`.');
