@@ -83,6 +83,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1833b (GO c.22828 ①): borrar un equipo es atómico en Postgres de verdad; el doble de la
   // suite no tiene transacción ni FK, así que el caso pide la base desechable de LIBRO_PG_URL.
   'scrum1833b-equipos-postgres.test.mjs': 1,
+  // SCRUM-1881: la restauración repone las secuencias aunque haya tablas sin `id`. Necesitan banco porque
+  // quien lanza (42703) o devuelve null es el MOTOR; el suelo del fichero (la consulta) corre siempre.
+  'scrum1881-restore-repone-secuencias.test.mjs': 2,
   // SCRUM-914e (SCRUM-1836 c.22799 S1-①): borrar un sitio suelta sus equipos, en la MISMA transacción
   // que el borrado; el disparador que lo mide sólo existe en un Postgres de verdad. Los 2 casos sin
   // banco del mismo fichero (prisma doblado) corren siempre.
