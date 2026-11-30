@@ -1,0 +1,14 @@
+# positivos: tres de los 78 logs que nombra S3 (6-oct)
+110842273178.log líneas 875 · vivas 430 · {"FICHERO MUERTO · scrum813-trinquete-de-zona.test.mjs":1,"FICHERO MUERTO · scrum834-puerta-avisador-rojo.test.mjs":1,"NO APARECE (mutada) · scrum859-identidad-y-motivo-cerrado.test.mjs":1} · cuadra true
+110876313047.log líneas 893 · vivas 436 · {"FICHERO MUERTO · vigia-atascados.test.mjs":2} · cuadra true
+112246965068.log líneas 885 · vivas 445 · {"NO APARECE (mutada) · scrum859-identidad-y-motivo-cerrado.test.mjs":1} · cuadra true
+# verdes de esta ventana (1 de cada 137)
+137588488430.log líneas 998 · vivas 471 · ninguna · cuadra true
+138162522466.log líneas 1001 · vivas 499 · ninguna · cuadra true
+138366045008.log líneas 1063 · vivas 513 · ninguna · cuadra true
+138507210304.log líneas 1028 · vivas 473 · ninguna · cuadra true
+138946063870.log líneas 1020 · vivas 493 · ninguna · cuadra true
+139232759628.log líneas 1058 · vivas 502 · ninguna · cuadra true
+140054044391.log líneas 1125 · vivas 561 · ninguna · cuadra true
+140411613893.log líneas 1066 · vivas 538 · ninguna · cuadra true
+141093900340.log líneas 1122 · vivas 587 · ninguna · cuadra true

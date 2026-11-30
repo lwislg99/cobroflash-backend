@@ -462,3 +462,124 @@ En `docs/master/evidencias/SCRUM-1100d/`. Los 78 logs no están en git (14 MB); 
     node sonda-flag.mjs                  # el flag llega al hijo
 
 Las salidas de esta medición: `salida-serie.txt`, `salida-prefijo.txt`, `salida-zona.txt`.
+
+## SCRUM-1100e · ¿sigue vivo? (J3, solo lectura, 30-nov)
+**Medido contra:** `origin/main` = `d2c760ebe35ca6da47192f1865cce88fbe3afc81` · 2026-11-30T08:59:07Z
+Versión: mantenimiento (SCRUM-1859)
+
+A9: aviso → cicatriz J3 «Pedí a Jira un ticket entero para leer uno de sus comentarios: SCRUM-1498 pesó unos 50k y el primer empujón llegó después de los 200k.» — no se pudo comprobar: qué campos y qué ticket pide una sesión a Jira no deja rastro en el árbol
+
+J3 (`jv-j3di`), por encargo del orquestador (`cobroflash-backend-fa`). Sólo lectura de la API y de logs de CI.
+Ningún run relanzado, ningún test, script ni workflow tocado.
+
+### La respuesta
+
+**La forma de 1100 (pérdida de eventos) no ha salido ni una vez: 0 «NO APARECE» y 0 «FICHERO MUERTO» en 1.277
+partes con veredicto (1.239 verdes y 38 rojas).** Las 38 partes rojas coinciden con su obligatorio sin verde en el
+mismo intento (37 `failure`, 1 `cancelled`). Lo que hay hoy es otra forma, y es nueva: **6 partes se quedan mudas a
+mitad de `scrum757` y GitHub las corta a los 30 min.**
+
+### Población (por JOB y por nombre exacto; todos los intentos)
+
+Todos los runs de `ci.yml` del 2026-11-23T08:54:06Z al 2026-11-30T08:54:06Z: 586 declarados por la API, 586 leídos, 0
+sin poder leer. Nombres leídos de la API: «meta-guard · parte 1/2/3 de 3» (483 de cada) y «meta-guard · los guards caen
+cuando deben» (481); el nombre inventado «parte 4 de 3» da 0. 110 runs sin jobs (sustituidos). 7 runs con más de un
+intento.
+
+| job | success | failure | cancelled | en curso | runs sin ese job |
+|---|---|---|---|---|---|
+| parte 1 | 411 | 14 | 56 | 2 | 110 |
+| parte 2 | 412 | 14 | 55 | 2 | 110 |
+| parte 3 | 416 | 10 | 55 | 2 | 110 |
+| veredicto | 376 | 33 | 72 | — | 112 |
+
+En push a `main`: 239 partes verdes, 0 rojas y 1 cancelada (la del techo, abajo); veredicto 79 verdes y 1 rojo, el de
+esa misma parte. Las 38 partes rojas caen en «Cada guard cae con la mutación que declara».
+
+### Los rojos, log a log (38 de 38, 51 veredictos sin juzgar)
+
+| clase | veredictos | jobs | ¿forma de 1100? |
+|---|---|---|---|
+| NO APARECE (mutada) | **0** | 0 | sí |
+| FICHERO MUERTO | **0** | 0 | sí |
+| no aparece en verde en la LIMPIA: no llegó | 4 | 2 | por su texto sí; por su causa **no** (abajo) |
+| no aparece en verde en la LIMPIA: cayó (sin línea base) | 34 | 24 | no |
+| LIMPIA: saltado | 3 | 3 | no |
+| declaración que no se evalúa | 8 | 7 | no |
+| ancla caducada | 1 | 1 | no |
+| MUDO | 1 | 1 | no |
+| CORTO YO, ANTES DEL TECHO (1498e) | **0** | 0 | no |
+| salida cortada | **0** | 0 | no |
+| dos clases en un mismo job | — | 0 | — |
+
+- **Los 4 «no llegó» son de `scrum1868b`**, una sola rama, dos empujones, el mismo recuento las dos veces (20 pasados,
+  0 caídos). No se perdió nada: el catálogo declaraba dos títulos que el fichero no tenía. En `143dc7f57` hay 0 tests
+  con los títulos declarados y 1 con el nuevo; el autor corrigió los dos `cae` en `83a4fde4f`.
+- **Las 34 «cayó» son rojos de verdad de su rama.** Los que más: `scrum1839` (7 jobs, 6 ramas) y `scrum812` (6 jobs, 4
+  ramas). El obligatorio del mismo intento cae en todos.
+- **El MUDO** (`scrum812`, `scrum-1801-guard-rama-con-numero`): el test declarado pasó en la mutada, con el mismo
+  recuento que en la limpia (5 pasados, 1 caído). No es pérdida; no lo he investigado.
+- El job de veredicto: 33 rojos. 28 llevan al menos una parte roja (una, además, una cortada: 141102384838). Los otros 5 sólo una cancelada: 4 son del techo y 1 no (138590909572, 35,0 min y 12 pasos, sin abrir).
+
+### La forma nueva: 6 partes cortadas por el techo de 30 min
+
+`cancelled` a los 30,3 min, con pasos ejecutados, y sin ninguna línea de `CORTO YO`. **No son un sustituto del push: las
+seis se quedan calladas DESPUÉS DE LA MISMA LÍNEA** (`scrum757` · «una declaración NO EVALUABLE se DENUNCIA con fichero
+y línea») y GitHub corta de 14 a 20 min más tarde, con el presupuesto en 1.695 s y 372 a 465 mutaciones vivas hechas.
+
+| job | evento · rama | última línea | corte | veredicto | obligatorio |
+|---|---|---|---|---|---|
+| 138474075261 | PR · `scrum-1730f-libro-decide-por-factura` | 13:48:41Z | 14:08:37Z | cancelled | cancelled |
+| 139089264904 | PR · `scrum-1809-candado-workflow` | 09:13:36Z | 09:30:09Z | failure | failure |
+| 140419879082 | PR · `scrum-1872b-resumen-iva-en-la-zona` | 10:00:20Z | 10:14:27Z | failure | **success** |
+| 140925230383 | **push a main** | 08:59:52Z | 09:18:23Z | failure | **success** |
+| 141102384838 | PR · `scrum-1797a-docfields-en-detalle` | 20:31:18Z | 20:47:38Z | failure | failure |
+| 141133419665 | PR · `scrum-1874b-fila-version-en-curso` | 22:57:59Z | 23:14:13Z | failure | **success** |
+
+- `scrum757` es uno de los ficheros de 1100: el 6-oct perdía la cola escribiendo 2.075.413 bytes en su mutada. Ese día
+  (c.18372) la causa era la pérdida de stdout con `forceExit`; el `execArgv` bloqueante de `scripts/meta-guard-mutaciones.mjs`
+  entró con `SCRUM-1339s` (#2667, 22-oct, «la salida C de 1405 en el meta-guard»). En los verdes la siguiente línea
+  llega en 3 a 6 s.
+- El corte del meta-guard se comprueba ENTRE mutaciones, así que una mutación que no vuelve no lo dispara; y el límite
+  de una pasada (`TIMEOUT_MS`, 300.000 ms) tampoco la soltó en los 14 a 20 min. **No he demostrado por qué.** Que sea
+  la tubería bloqueante con los 2 MB es una hipótesis, sin testigo.
+- 1498e no llegó a leer sus 19 `cancelled`: no sé si esto ya estaba en octubre. Aquí sólo 6 cortes con pasos; los demás
+  cancelados (160) son sustituciones del PR (99 con pasos y menos de 30 min) o no arrancaron (61, sin pasos).
+
+### Controles del instrumento
+
+- Sembrado, 8 logs fabricados, uno por clase, con una línea ajena intercalada en el de «NO APARECE»: 8 de 8 salen en
+  la suya, y sin sus marcas salen sin clase (`salida-control.txt`).
+- Positivo real: tres de los 78 logs que nombra S3 (aún existen en GitHub) → las tres clases de entonces: «NO APARECE»
+  y «FICHERO MUERTO» (`scrum859`, `scrum834`, `scrum813`, `vigia-atascados`). Negativo real: 9 logs verdes → «ninguna».
+- El recuento de cada job cuadra con el resumen y con las líneas de stdout en 38 de 38. 0 logs vacíos.
+
+### Propuesta al orquestador (decide él)
+
+1. **Cerrar 1100 por efecto** en lo que su criterio pide («N pasadas VIVA en CI»): 1.239 partes verdes, 0 eventos
+   perdidos en 1.277. Lo que arregló la pérdida según los tickets: la tubería bloqueante de la salida C de
+   SCRUM-1405, extendida al meta-guard por SCRUM-1339s (#2667). No lo he medido con un antes y un después: sólo que
+   hoy no ocurre. La partición en tres (SCRUM-1620b) tampoco la he separado.
+2. **La forma nueva se re-encuadra aparte.** Encargo en una línea para S3 (dueña de `scripts/meta-guard-mutaciones.mjs`):
+   *«Por qué la pasada mutada de `scrum757` se queda sin volver (6 de 586 runs, siempre tras la misma línea, con el
+   `TIMEOUT_MS` de 300 s sin soltarla) y qué la corta: el presupuesto sólo mira ENTRE mutaciones.»* Lo que 1100 pedía
+   (que el rojo deje de pintar sano) **no** se cumple del todo por esto: un corte deja el veredicto en `failure` con el
+   obligatorio verde (3 de 6).
+
+### Lo NO medido
+
+- Qué mutación no vuelve, sólo por recuento: las 6 llevan 3 «✔» de `scrum757` y un verde lleva 4; falta la «NEGATIVO»,
+  que c.17408 nombra como la que perdía (`salida-techo.txt`). No la he visto correr.
+- Con qué frecuencia entra `scrum757` en una parte: no he dividido 6 por las partes que lo contienen.
+- El job 138590909572 y los 99 cancelados con pasos y menos de 30 min no los he abierto: alguno pudo estar callado cuando el push lo cortó.
+- `main` sólo tiene 80 pushes con partes; la otra tabla es PR.
+- Que el obligatorio caiga no prueba que cayera el MISMO test: lo he leído por conclusión del job, no por caso.
+- Suite entera local: NO corrida (sólo `docs/`).
+
+### Mis errores
+
+- Pedí SCRUM-1498 entero por Jira para leer un comentario y pesó unos 50k de contexto: el primer empujón llegó después
+  de 175k (y de 200k, avisado en el momento).
+- Di por acabada la clasificación con las partes rojas y el corte por techo salió después, al mirar los `cancelled`.
+
+Evidencias: `docs/master/evidencias/SCRUM-1100e/`. Reproducir: `recoge.mjs` → `baja.mjs` → `clasifica.mjs`.

@@ -1,0 +1,24 @@
+partes rojas 38 (por parte: 14/14/10) · logs vacíos 0 · cuadra 38 · sin ninguna clase 0
+veredictos sin juzgar: 51
+   34 veredictos · 24 jobs · LIMPIA: cayó (sin línea base)
+    8 veredictos ·  7 jobs · declaración que no se evalúa
+    4 veredictos ·  2 jobs · LIMPIA: no llegó   ← forma de 1100
+    3 veredictos ·  3 jobs · LIMPIA: saltado
+    1 veredictos ·  1 jobs · MUDO
+    1 veredictos ·  1 jobs · ancla caducada
+jobs con DOS clases: ninguno
+por fichero · clase · jobs · ramas · obligatorio del mismo intento
+  (declaración) · declaración que no se evalúa · 7 · 3 · {"failure":6,"cancelled":1}
+  scrum1839-letra-con-tramo.test.mjs · LIMPIA: cayó (sin línea base) · 7 · 6 · {"failure":7}
+  scrum812-el-rotulo-declara-su-poblacion.test.mjs · LIMPIA: cayó (sin línea base) · 6 · 4 · {"failure":6}
+  scrum1787s-congelar-formas-de-pago.test.mjs · LIMPIA: cayó (sin línea base) · 2 · 1 · {"failure":2}
+  scrum497-dato-personal-no-sobrevive.test.mjs · LIMPIA: cayó (sin línea base) · 2 · 1 · {"failure":2}
+  scrum1349-entorno-prestado-solo-baja.test.mjs · LIMPIA: cayó (sin línea base) · 2 · 1 · {"failure":2}
+  scrum1868b-borrar-cliente-pantalla.test.mjs · LIMPIA: no llegó · 2 · 1 · {"failure":2}
+  scrum1797a-docfields-en-detalle.test.mjs · LIMPIA: saltado · 3 · 2 · {"failure":3}
+  scrum864c-el-temporal-no-vuelve.test.mjs · LIMPIA: cayó (sin línea base) · 2 · 2 · {"failure":2}
+  scrum1866-trinquete-csp-1756g.test.mjs · LIMPIA: cayó (sin línea base) · 2 · 1 · {"failure":2}
+  scrum812-el-rotulo-declara-su-poblacion.test.mjs · MUDO · 1 · 1 · {"failure":1}
+  scrum1532d-cancelar-cobro-ficha-y-reenvio.test.mjs · ancla caducada · 1 · 1 · {"failure":1}
+  scrum962f-editor-cuatro-44.test.mjs · LIMPIA: cayó (sin línea base) · 1 · 1 · {"failure":1}
+veredicto en failure: 33 {"failure+success+success":23,"cancelled+success+success":5,"failure+failure+failure":2,"failure+failure+success":2,"cancelled+failure+success":1}
