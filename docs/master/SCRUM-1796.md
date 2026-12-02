@@ -30,3 +30,18 @@ Mi tropiezo: la primera versión del caso ① leía el placeholder como PROPIEDA
 Rojo-primero con el `homeView.js` de `origin/main`: **4 de 4 en rojo**. Con el cambio: 4 de 4 en verde.
 
 **Regresión dirigida:** los 59 ficheros de `tests/` que nombran `homeView`, `openQuickQuoteModal` o `qq-customer` dan 587 tests. Falló sólo `scrum1340`, por este registro que faltaba; el registro es esta entrada. `scrum1198`, `scrum1371`, `scrum1443` y `scrum1781b` siguen en verde.
+
+## r42-mini · cotejo en vivo tras el merge (S5, 2-dic-2026)
+
+**Medido contra:** `origin/main` = `c21a9f6ef93de380c99b27ceb968d25f52dd5145` · 2026-12-02T16:24:12Z · `/health` de yaqu.app = esa misma punta (el merge #3515 está dentro).
+
+A9: sin fallo que generalice — cotejo de solo lectura; el placeholder se lee con `getAttribute`, que es la trampa que este mismo registro cuenta del banco.
+
+Método recibo, cuenta +qa, ninguna escritura. Inicio → «Nuevo presupuesto rápido» → un nombre que no casa con ningún cliente (la búsqueda es un GET real), y aparece la fila del cliente nuevo. El único no-GET, `POST /admin/entorno`, se respondió dentro del navegador y no salió a la red; 0 peticiones a otros dominios y 0 errores de página. Guion `docs/master/evidencias/SCRUM-1796/r42-mini-1796-1856b.mjs` · medida `r42-mini-medida.json` · fotos `r42-1796-{390,1280}.png`.
+
+| ancho | placeholder | selector (valor · texto) | selector · teléfono · fila (alto) | anchos selector · teléfono | desborde |
+|---|---|---|---|---|---|
+| 390 | «Teléfono WhatsApp» | `34` · «España +34» | 45 · 45 · 45 | 150 · 184 | no |
+| 1280 | «Teléfono WhatsApp» | `34` · «España +34» | 45 · 45 · 45 | 208 · 256 | no |
+
+Coincide con el banco de S2 de arriba (45 px; 150/184 y 208/256 px). Control: no hay un antes desplegado contra el que medir; la misma sonda, en 1856b, distingue un aviso de otro con dos controles (registro de SCRUM-1856, r42-mini). **Veredicto: VERDE en producción.**
