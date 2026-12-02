@@ -66,6 +66,7 @@ import { firmaTieneTrazo } from '../../../quotes/domain/firmaConTrazo';
 // SCRUM-728 · la sección crítica de la serie saturada: se traduce a un aviso legible en vez
 // de un `internal_error`. NO sube el timeout ni toca el cerrojo.
 import { esCerrojoSaturado, cuerpoCerrojoSaturado, ESTADO_CERROJO_SATURADO } from '../../../invoicing/domain/cerrojoSaturado';
+import { eliminarPresupuesto, ERROR_PRESUPUESTO_FACTURADO } from '../../../quotes/domain/borradoPresupuesto'; // SCRUM-1897
 
 /**
  * SCRUM-1465 · lo que lee el profesional cuando el WhatsApp de SU presupuesto no sale. Firmado en
@@ -1024,6 +1025,27 @@ router.post('/:id/archivar', requireRole('admin'), async (req, res) => {
     return res.json({ id, archivedAt });
   } catch (err) {
     console.error('[POST /admin/quotes/:id/archivar]', err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+/**
+ * SCRUM-1897 · ELIMINAR UN PRESUPUESTO. Las reglas y el cerrojo, en `quotes/domain/borradoPresupuesto.ts`.
+ * `requireRole('admin')`, como archivar. 204 sin cuerpo; de otro comercio, 404 (no se confirma que
+ * exista); con factura hija, 409 con CÓDIGO y sin frase (regla 39: la pantalla es de S2).
+ *
+ * ⚠️ SIN auditoría, DECLARADO, por el mismo motivo que archivar: `AuditAction` es una unión cerrada.
+ */
+router.delete('/:id', requireRole('admin'), async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
+    const r = await eliminarPresupuesto(req.merchantId!, id);
+    if (r === 'no_existe') return res.status(404).json({ error: 'quote_not_found' });
+    if (r === 'facturado') return res.status(409).json({ error: ERROR_PRESUPUESTO_FACTURADO });
+    return res.status(204).end();
+  } catch (err) {
+    console.error('[DELETE /admin/quotes/:id]', err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });
