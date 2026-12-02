@@ -138,7 +138,7 @@ Mutaciones: catálogo → `tests/scrum1805e-ficha-presupuesto-movil.test.mjs` (4
 
 # APÉNDICE SCRUM-1805 · r42 (c): las cinco emisiones en vivo (2-dic-2026, S5)
 
-**Medido contra:** `origin/main` = `c21a9f6ef93de380c99b27ceb968d25f52dd5145` · 2026-12-02T16:18:52Z (hora de GitHub). `GET /health` → `"version":"c21a9f6ef93de380c99b27ceb968d25f52dd5145"`: lo desplegado es la punta. Encargo del `orquestador` (cabecera del 2-dic, pieza ①; firma SCRUM-1656 c.21408, delegación c.21978). El (a) y el (b) de este ticket están en el apéndice del 28-nov (rama `scrum-1805-r42-vivo`, PR #3509); éste es el (c) que allí quedó NO MEDIDO.
+**Medido contra:** `origin/main` = `c21a9f6ef93de380c99b27ceb968d25f52dd5145` · 2026-12-02T16:18:52Z (hora de GitHub). `GET /health` → `"version":"c21a9f6ef93de380c99b27ceb968d25f52dd5145"`: lo desplegado es la punta. Encargo del `orquestador` (cabecera del 2-dic, pieza ①; firma SCRUM-1656 c.21408, delegación c.21978). El (a) y el (b) de este ticket están en el apéndice del 28-nov, justo debajo (PR #3509, ya en `main`); éste es el (c) que allí quedó NO MEDIDO.
 
 A9: comprobación → `docs/master/evidencias/SCRUM-1805/r42c/c1805c.mjs`
 
