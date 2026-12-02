@@ -298,7 +298,19 @@ const censo = censoCopy(RAIZ, cierre.portadores, cierreTipo.portadores);
 // 1806): { flag: 8, tipo: 12, aPelo: 166 }. Cuadra con la suma (main 8/12/164, +1 de `customersView.js:1511`
 // y +1 de `tipoDestinatarioPendiente.js:58`, que el censo lista con su fichero y línea), usada como
 // COMPROBACIÓN, no como cifra. Mismo literal firmado; re-anclaje autorizado en SCRUM-1782 c.22373 ②.
-const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 166 };
+// 166 → 168 · 28-nov-2026 (SCRUM-1780, S2) · cuáles entraron y por qué no es regresión: los DOS literales
+// de «+ Nueva factura» del parte firmado, en `public/dashboard/js/parteDetailView.js` —el rótulo
+// «+ Nueva factura» (firmado, SCRUM-1656 registro nº15) y la pregunta «¿Emitir la factura de este parte?
+// Una factura emitida no se puede cambiar.» (registro nº18 C)—. Caen en ③ porque el censo no sigue la
+// puerta a otra función, pero SÓLO se pintan si `partePuedeFacturarse` ve `appDocumentoSuelto === 'factura'`
+// ESTRICTO, que es el mismo veredicto que el 409 `facturacion_no_disponible` de la ruta: con el flag OFF no
+// los lee nadie (los precedentes de 887/895, arriba). Antes de re-anclar se curó en el código lo que no era
+// texto: cinco nombres de atributo `data-parte-…-factura` que el censo contaba como visibles pasaron a
+// `…-emision`, y la pregunta va en línea, no en una constante, para que el censo la LEA (no legibles sigue en
+// 42). Recalculado con `censoCopy` sobre la rama (encima de `scrum-1780i-invoiceid-en-partes` 216af8062, sobre
+// origin/main e602f0894): { flag: 8, tipo: 12, aPelo: 168 }; las dos filas nuevas de ③ son ésas. Re-anclaje
+// autorizado por el orquestador por delegación del fundador, SCRUM-1656 registro nº20.
+const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 168 };
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // 1 · EL INSTRUMENTO VE — controles de respuesta conocida, y también de la VÍA
