@@ -47,7 +47,29 @@ type CreateProductInput = {
   unit?: string | null;
 };
 
+// SCRUM-1892 · `providerId` se escribía A PELO en el alta y en la edición. La FK garantiza que el
+// proveedor EXISTE, no que sea de este merchant (regla 2), y `listProducts`/`getProductById` lo
+// devuelven con `include: { provider: { id, name } }`: un id ajeno colado dejaba LEER el nombre del
+// proveedor de otra empresa. Es el hueco que SCRUM-135 cerró en gastos (`ExpenseRefError`), y la
+// cura es la misma: la comprobación va AQUÍ, en el DOMINIO, para que ningún llamador se la salte.
+export class ProductRefError extends Error {
+  readonly code = 'provider_not_found' as const;
+  constructor() {
+    super('provider_not_found');
+    this.name = 'ProductRefError';
+  }
+}
+
+// MISMA respuesta para «no existe» y «no es tuyo», a propósito: distinguirlas convertiría el
+// endpoint en un oráculo para enumerar ids de otros merchants (como `assertRefsOwned` de gastos).
+async function assertProviderOwned(merchantId: number, providerId: number | null | undefined) {
+  if (providerId == null) return;
+  const provider = await prisma.provider.findFirst({ where: { id: providerId, merchantId }, select: { id: true } });
+  if (!provider) throw new ProductRefError();
+}
+
 export async function createProduct(merchantId: number, input: CreateProductInput) {
+  await assertProviderOwned(merchantId, input.providerId);
   return prisma.product.create({
     data: {
       merchantId,
@@ -314,6 +336,8 @@ export async function updateProduct(
   }
 
   if (!existing) return null;
+  // SCRUM-1892 · la tenencia del PRODUCTO ya se miraba; la del proveedor NUEVO, no.
+  await assertProviderOwned(merchantId, data.providerId);
 
   return prisma.product.update({
     where: { id },
