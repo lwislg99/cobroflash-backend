@@ -11,6 +11,7 @@ import { garantiasRetenidasPorCliente, type GarantiaDelCliente } from '../billin
 import { z } from 'zod'; // SCRUM-1833b
 import { desligarClienteEnBorrado } from '../messaging/domain/registroDeEnvios'; // SCRUM-1868d: el ÚNICO escritor de email_messages (scrum508, scrum475 2B)
 import { diaExiste } from '../../core/zonaDelMerchant'; // SCRUM-1833b: solo se importa
+import { reservarNumeroDeCliente } from './numeroDeCliente'; // SCRUM-1906
 
 function generatePortalToken() {
   return crypto.randomBytes(16).toString('hex');
@@ -24,6 +25,7 @@ function generatePortalToken() {
 // recortado; solo el token).
 const CUSTOMER_SELECT_NO_TOKEN = {
   id: true, merchantId: true, name: true, phone: true, email: true, notes: true,
+  numero: true, // SCRUM-1906 · el número por empresa que pinta la lista (el `id` sigue siendo la clave)
   // 🔴 SCRUM-590 (CONT-19) · EL QUINTO ESLABÓN OTRA VEZ — y aquí no es sólo que el dato no se
   // vea. Este `select` es EXPLÍCITO y lo usan `listCustomers` Y `getCustomer`. Sin esta línea
   // el móvil se guardaría en la base y volvería `undefined` a la ficha: el profesional lo
@@ -300,9 +302,13 @@ export async function exigirEmpresaValida(
 export async function createCustomer(merchantId: number, data: CustomerCreateInput) {
   // En el alta todavía no hay id propio, así que se pasa `null`: no hay a qué apuntarse.
   await exigirEmpresaValida(merchantId, null, data.companyId);
-  return prisma.customer.create({
-    data: { ...normalizarEtiquetas(normalizarIdentificadores(data)), merchantId, portalToken: generatePortalToken() },
-    select: CUSTOMER_SELECT_NO_TOKEN,
+  // SCRUM-1906 · el número por empresa se reserva en la MISMA transacción que crea la fila.
+  return prisma.$transaction(async (tx) => {
+    const numero = await reservarNumeroDeCliente(tx, merchantId);
+    return tx.customer.create({
+      data: { ...normalizarEtiquetas(normalizarIdentificadores(data)), merchantId, numero, portalToken: generatePortalToken() },
+      select: CUSTOMER_SELECT_NO_TOKEN,
+    });
   });
 }
 

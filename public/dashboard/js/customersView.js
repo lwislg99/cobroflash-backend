@@ -791,7 +791,9 @@ function renderCustomersView(container) {
         tdSel.appendChild(casillaFila);
         tr.appendChild(tdSel);
 
-        addCell(tr, "#" + c.id);
+        // SCRUM-1906 · el número POR EMPRESA, nunca el `id` de la tabla (que es de toda la plataforma).
+        // Sin número (fila anterior a la columna), el guion de dato que falta, como los presupuestos.
+        addCell(tr, c.numero != null ? "#" + c.numero : "—");
         addCell(tr, c.name || "Cliente sin nombre", "cell-title");
         celdaDeTelefonos(addCell(tr, "", "cell-date"), c);
         // `cell-pendiente` deja partir la línea de garantía (styles.css, bloque J2 · SCRUM-1043a).

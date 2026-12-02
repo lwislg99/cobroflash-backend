@@ -25,6 +25,7 @@ import { isFlagEnabled } from '../../../core/flags';
 import { sinTildes } from '../../../core/texto/sinTildes';
 import { ensureChargeReceiptToken } from '../../../lib/invoicing';
 import { ensureQuoteDecisionToken } from '../../quotes/domain/quoteToken.service'; // SCRUM-95
+import { reservarNumeroDeCliente } from '../../system/numeroDeCliente'; // SCRUM-1906
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // K1: expiresAt = +24h
 
@@ -265,7 +266,10 @@ async function handleQrEntry(from: string, phone: string, slug: string, session:
     select: { id: true },
   });
   if (!existing) {
-    await prisma.customer.create({ data: { merchantId: merchant.id, phone, name: 'Cliente nuevo' } });
+    // SCRUM-1906 · el número por empresa se reserva en la MISMA transacción que crea la fila.
+    await prisma.$transaction(async (tx) => tx.customer.create({
+      data: { merchantId: merchant.id, numero: await reservarNumeroDeCliente(tx, merchant.id), phone, name: 'Cliente nuevo' },
+    }));
   }
   const businessName = merchantDisplayName(merchant);
   await setSession(phone, { merchantId: merchant.id, state: 'asking_description', data: { lastAction: 'request', via: 'qr' } }, session);

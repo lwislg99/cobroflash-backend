@@ -1292,6 +1292,11 @@
 - **Causa:** el libro de lo facturado guarda `cantidad` como `Prisma.Decimal` (un objeto). `num()` de `src/modules/jobs/domain/albaranAFactura.ts` solo convertía strings: con el Decimal daba `NaN`, el apunte se descartaba y el parte parecía sin facturar. Venía de `944a9356d` (SCRUM-290); `scrum290-endpoint-convertir` no lo veía porque su prisma falso da números.
 - **Arreglo (SCRUM-1883, «GO 1883» del fundador, c.23047):** `num()` lee también un objeto no nulo con `Number(v)`. Nada más del camino. Lo cubre el caso C7 «convertir OTRA VEZ el mismo parte da 409» de `tests/scrum1871-caminos-11-en-banco.test.mjs`, sin su `todo`: rojo (201 y segunda factura) → verde contra el banco.
 
+### [x] SCRUM-1906 · La lista de clientes numeraba con el id GLOBAL de la tabla, no por empresa
+- **Síntoma (lo vieron el fundador y el PILOTO-1; medido el 2-dic-2026):** la lista de clientes pintaba `"#" + c.id` (`customersView.js:794`). El primer cliente de una empresa nueva salía como «#812»: la numeración parecía de toda la plataforma y delataba su volumen. Lo mismo el desplegable de cliente del trabajo nuevo para un cliente sin nombre (`jobNuevoModal.js:127`).
+- **Causa:** no existía número de cliente por empresa; se enseñaba la clave interna. Es el defecto que SCRUM-592 ya quitó a los presupuestos.
+- **Arreglo (SCRUM-1906, ALTER aditivo aplicado por el fundador/J — A5):** `Customer.numero` + `@@unique([merchantId, numero])` y el contador `Merchant.nextCustomerNumber`, reservado en la misma transacción que crea el cliente en los tres caminos de alta (panel, cobro, bot). Contador y no numerar al leer: los clientes se borran de verdad, y un número calculado se correría. Las pantallas pintan `#numero`, o «—» si la fila aún no tiene. El `id` no se toca. Lo cubre `tests/scrum1906-numero-de-cliente-por-merchant.test.mjs`: rojo 0/3 (`#812`, `numero` inexistente) → verde 3/3 contra el banco.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)

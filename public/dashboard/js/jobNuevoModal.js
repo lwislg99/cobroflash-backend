@@ -124,7 +124,8 @@ function abrirModalTrabajoNuevo(alCrear) {
       '<option value="">' + escHtml('Selecciona un cliente…') + '</option>' +
       '<option value="' + VALOR_ALTA + '">' + escHtml('+ Nuevo cliente') + '</option>' +
       lista.map(function (c) {
-        return '<option value="' + c.id + '">' + escHtml(c.name || ('#' + c.id)) + '</option>';
+        // SCRUM-1906 · sin nombre, el número POR EMPRESA; nunca el `id` de la tabla (el `value` sí lo es).
+        return '<option value="' + c.id + '">' + escHtml(c.name || (c.numero != null ? '#' + c.numero : '—')) + '</option>';
       }).join('');
     sel.value = elegido ? String(elegido) : '';
     previo = sel.value;

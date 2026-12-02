@@ -278,7 +278,8 @@ test('SCRUM-579 · ④ lo validado es lo que se ESCRIBE (el alta no filtra por s
   // ① El alta escribe un SPREAD de la cadena de normalizadores, no un objeto escogido a mano.
   const alta = src.slice(src.indexOf('export async function createCustomer'), src.indexOf('export async function ensurePortalToken'));
   assert.ok(alta.length > 50, '🔴 CIEGO: no encuentro el alta; lo de abajo no probaría nada.');
-  assert.match(alta, /data: \{ \.\.\.normalizar[A-Za-z]*\([\s\S]*?\bdata\)[\s\S]*?, merchantId, portalToken: generatePortalToken\(\) \}/,
+  // SCRUM-1906 · re-anclado: entre `merchantId` y el token va `numero` (el número por empresa), exacto.
+  assert.match(alta, /data: \{ \.\.\.normalizar[A-Za-z]*\([\s\S]*?\bdata\)[\s\S]*?, merchantId, numero, portalToken: generatePortalToken\(\) \}/,
     '🔴 el alta ya no escribe los datos validados tal cual: un filtro por el medio se comería la '
     + 'dirección —o las etiquetas— sin que nadie lo viera.');
 
