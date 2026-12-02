@@ -123,6 +123,7 @@ clasificados por carpeta y nombre, y **por contenido** donde el nombre engañaba
 | `src/modules/payments/**`, `src/integrations/stripe.ts`, `src/integrations/mercadopago.ts` | **J2** | |
 | **el canal de WhatsApp:** `src/integrations/whatsapp.ts`, `whatsappTemplates.ts`, `whatsappPolicy.ts`, `whatsappNotifications.ts`, `messaging/domain/whatsappLog.service.ts`, `src/modules/whatsappBot/**` | **J2** | decisión del orquestador (18-sep): es la comunicación con el cliente. Sigue la regla 1 (todo WhatsApp por `whatsapp.ts`) y las **plantillas de Meta son STOP de un jefe**. Presupuestos (S1) y facturas (J1) lo USAN, no lo cambian |
 | `system/customerAdmin.ts`, `customerEvents.service.ts`, `tagsDelCliente.ts`, `system/app/routes/customersAdmin.routes.ts`, `customerPortal.routes.ts`, `system/domain/importarClientes.service.ts`, `identificadoresDuplicados.ts` | **J2** | |
+| `system/domain/fusionClientes.ts` (la fusión de dos clientes duplicados, SCRUM-1057) | **J2** | estaba en S1 sólo por la fila general de `src/` («todo lo demás»), y lo que lo rodea ya era J2 por fila expresa: la ruta que lo llama (`customersAdmin.routes.ts`), los dos ayudantes que importa (`customerAdmin.ts`, `tagsDelCliente.ts`) y la pantalla (`customerDetailView.js`). Decisión de los DOS jefes: Javier, «4-OK, pero dale prioridad a esto» (SCRUM-1058 c.22232, 20-nov-2026), y Luis, por la delegación de firma del orquestador de Luis (SCRUM-1656, registro nº23, 2-dic-2026). Es la vía MÍNIMA: sólo este fichero. Los otros siete de la familia «cliente» de §7.4 siguen en S1 hasta que se mida si S1 tiene obra abierta en ellos. `messaging/domain/registroDeEnvios.ts` (`reasignarClienteEnFusion`) NO entra y sigue en S1. Lo que la construcción de SCRUM-1058 cambie fuera de este fichero en el camino de emisión es STOP (regla 40). La pone la S0 (SCRUM-1058a) |
 | `src/modules/auth/**`, `messaging/domain/lifecycle.service.ts`, `weeklyDigest.service.ts`, `system/domain/soporte.ts` | **J3** | |
 | `system/merchantAdmin.ts` | **J3** (contenedor) | ajustes del negocio; la parte de la serie fiscal es un bloque de J1 |
 | `system/app/routes/supresion.routes.ts`, `system/domain/supresionMerchant.service.ts`, `anonimizarMerchant.ts`, `borradoMerchant.ts`, `exports/domain/portabilidadCompleta.ts`, `portabilidadRegistro.ts` | **J3** | ⚠️ por contenido: **todos son del MERCHANT** (SCRUM-244, art. 17 y 20 de SU cuenta), no del cliente final. La supresión del cliente final (J2) **no existe hoy**. Todo lo que borre o anonimice pasa por la revisión de J1, y exportar o borrar datos de clientes sigue siendo STOP de un jefe |
@@ -358,6 +359,9 @@ efecto y se le cuenta al jefe en plano.
      general; por el nombre, de S4 (que tiene `parteDetailView.js` y `albaranDetailView.js`). Son cuatro:
      `parteOficinaView.js` (costó un viaje el 29-sep), `albaranAccion.js`, `albaranActionsRegistry.js` y
      `albaranDesdePresupuestoModal.js`.
+   - ✅ **Contestada en parte el 2-dic-2026: `fusionClientes.ts` pasa a J2** (fila en §3.1, SCRUM-1058a; firmas
+     SCRUM-1058 c.22232 y SCRUM-1656 registro nº23). Es la vía mínima: los otros siete siguen en S1, y la pregunta
+     de la familia entera sigue abierta.
    - El resto de la lista (20 ficheros sueltos) la da el censo; ninguno ha costado un viaje todavía.
    - **Y un tipo distinto: el nombre contradice a la tabla** (lo encontró S3 el 1-oct). `scripts/verificacion-s5/`
      (9 ficheros): la carpeta dice S5 y la fila «`scripts/` → S0» dice S0. Tiene fila y manda la tabla, pero
