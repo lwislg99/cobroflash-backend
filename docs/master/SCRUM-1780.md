@@ -559,3 +559,29 @@ La rama llevaba en rojo el check obligatorio desde el 28-nov (run 46194805934) y
 Medido en el árbol mergeado: `node docs/master/evidencias/SCRUM-1780/mutaciones-boton-nueva-factura.mjs` → 7 MUEREN, cada una con su caso `cae`, vivos 0, restaurado byte a byte. El test y los guards 1387 · 1415 · 237 · 1294: 39/39 en verde.
 
 **No medido:** la tanda entera (la da el CI de este push); yaqu.app (hasta el merge).
+
+## SCRUM-1780 · r42-mini · cotejo en vivo del botón «+ Nueva factura» tras el merge de #3520 (S3, 2-dic)
+
+**Medido contra:** `origin/main` = `d5ae6d6b7b41e2c1afd8021b406adc72c32d9fee` · 2026-12-02T17:13:51Z · `/health` de yaqu.app = `188b655607d66107c6cc3983acc99b1462baf87e`, que contiene el merge #3520 (`46d5cbc0f`).
+
+Versión: mantenimiento (SCRUM-1859)
+
+A9: aviso → A10 «Un test que saca el handler de su ruta prueba el handler, no la ruta: sigue verde con el gate puesto y con el gate quitado.» — no se pudo comprobar: la comprobación es alimentar la fila con la respuesta REAL de `GET /admin/jobs/:id`, y eso va en la cura de S2 (este encargo es de solo mirar y prohíbe tocar el botón).
+
+Lo encargó el orquestador (S5 aparcada). Método recibo, cuenta +qa (admin, `documentoSuelto: factura`), con el parte PT-2026-002 (id 10: firmado, `invoiceId` null, `sinValorar` false) y el control negativo PT-2026-019 (id 27: firmado, sin valorar). Toda petición no-GET a yaqu.app se interceptó y no salió: la única fue `POST /admin/entorno`, al cargar el panel. «Emitir factura» no se pulsó. Sonda: `docs/master/evidencias/SCRUM-1780/r42-mini-boton.mjs`, salida en `r42-mini.json`. Las fotos van con los teléfonos tapados (el repositorio es público).
+
+Lo cotejado es la ACEPTACIÓN del ticket y del tramo 1780j: «el botón junto a «+ Nuevo presupuesto» en el detalle del parte firmado y en la fila de la lista», y que pulsarlo «abre la confirmación en la página y no emite». El encargo decía «pantalla de facturas» y «abre el editor en modo factura», pero 1780j no hace eso: el botón vive en el parte y no abre editor.
+
+| aceptación | 390 px | 1280 px |
+|---|---|---|
+| ① en el DETALLE del parte firmado, «+ Nueva factura» detrás de «+ Nuevo presupuesto» | ✅ 366 × 44, gemelo 366 × 44 | ✅ 360 × 44, gemelo 360 × 44 |
+| ② pulsarlo abre la confirmación en la página, con la pregunta firmada y [Emitir factura]/[Cancelar] a 44 px; 0 escrituras; «Cancelar» la cierra | ✅ 0 peticiones del clic | ✅ 0 peticiones del clic |
+| ③ sin desborde (cerrada y abierta) y 0 errores de página | ✅ `scrollWidth` 390 = 390, 0 piezas fuera | ✅ 1280 = 1280 |
+| control: el parte sin valorar no lleva botón | ✅ | ✅ |
+| ④ en la FILA de la lista de Partes (pestaña «Partes» del trabajo #76) | 🔴 **NO SALE** | 🔴 **NO SALE** |
+
+**④, ROTO: el literal.** La fila firmada PT-2026-002 enseña solo `["PT-2026-002", "+ Nuevo presupuesto"]`. Causa, leída en el código de `main`: la fila se pinta con `job.partes` de `GET /admin/jobs/:id`. Ese serializador manda `select: { id: true, numero: true, fecha: true, estado: true }` (`src/modules/jobs/app/routes/jobs.routes.ts:692`), y medido en vivo, las claves que llegan son `id, numero, fecha, estado`. La puerta fail-closed (`partePuedeFacturarse`) exige `invoiceId === null` y `sinValorar === false`, así que en la fila no pinta nunca. Falla hacia CERRADO: no ofrece facturar lo que no debe. Lo que falta es la mitad de la aceptación. El test ⑤ (`tests/scrum1780-boton-nueva-factura.test.mjs:193-195`) le pasa a la fila el parte completo, una forma que esa ruta no devuelve. Por eso está en verde. No lo he tocado: relevo a S2 (la cura puede tocar el serializador de S1 o hacer que la fila pida `/admin/partes`, y eso lo decide S2).
+
+Fotos: `r42-detalle-{390,1280}.png`, `r42-confirmar-{390,1280}.png` y `r42-fila-{390,1280}.png` (la fila SIN el botón).
+
+**No medido:** la emisión real (no se pulsa: regla 29); un técnico en navegador; otro trabajo que no sea el #76.
