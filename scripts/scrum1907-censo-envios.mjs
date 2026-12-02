@@ -215,6 +215,9 @@ if (i > 0) fs.writeFileSync(process.argv[i + 1], JSON.stringify(out, null, 2));
 // control positivo: si alguna familia sale vacía, el instrumento no ha visto lo que sabemos que está
 const ok = out.sumiderosVistos.some((s) => s.fam === 'whatsapp' && s.llamadores > 0) &&
   out.sumiderosVistos.some((s) => s.fam === 'correo' && s.llamadores > 0) &&
-  out.raices.some((r) => r.tipo === 'ruta');
-if (!ok) { console.error('CIEGO: control positivo fallido (familia sin llamadores o ninguna ruta)'); process.exit(3); }
+  out.raices.some((r) => r.tipo === 'ruta') &&
+  // la primera pasada (2-dic-2026) no veía `const { f } = await import(…)`: dos envíos de correo
+  // desaparecían del censo sin error. Si hoy no resuelve ninguno, vuelve a estar ciego a ellos.
+  dinUnicos.length > 0;
+if (!ok) { console.error('CIEGO: control positivo fallido (familia sin llamadores, ninguna ruta o ningún import() dinámico resuelto)'); process.exit(3); }
 console.log('\nEXIT=0');
