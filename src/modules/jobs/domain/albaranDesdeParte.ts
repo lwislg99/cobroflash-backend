@@ -62,6 +62,14 @@ export interface UltimoParte {
    * partes facturados — que es exactamente el defecto.
    */
   invoiceId: number | null;
+  /**
+   * SCRUM-1914 ④ · ¿alguno de los albaranes que SALIERON de este parte (`Albaran.parteId`) está facturado?
+   * Por el libro de lo facturado (`convertir-en-factura`, también parcial) o por `Albaran.invoiceId` (la
+   * recapitulativa). La factura sale del albarán y el parte no se entera: sin esto, precargaría otra vez.
+   * Obligatorio por lo mismo que `invoiceId`. ⚠️ Solo ve los albaranes con `parteId`, que se escribe
+   * desde SCRUM-1914: los anteriores no son detectables (protección completa solo hacia adelante).
+   */
+  albaranFacturado: boolean;
   lineas: unknown;
 }
 
@@ -79,6 +87,8 @@ export function precargaDelParte(ultimo: UltimoParte | null): PrecargaDelParte |
   // no cuenta… es el camino a cobrar dos veces»), pero se miraba el ESTADO, y el parte facturado no
   // cambia de estado: lo que cambia es `invoiceId`. El alta ni lo leía. Vacío, como sin parte.
   if (ultimo.invoiceId != null) return null;
+  // ④ La misma regla, «lo ya facturado no se precarga», cuando la factura salió de su albarán.
+  if (ultimo.albaranFacturado) return null;
   const { lineas, omitidas } = lineasDelParteParaAlbaran(ultimo.lineas);
   return { parteId: ultimo.id, numero: ultimo.numero, lineas, omitidas };
 }

@@ -33,6 +33,16 @@ Puesto S1, encargo del orquestador. Va antes que 1897 por orden del fundador (19
 
 **Error mío, confesado:** dos ediciones del módulo fallaron porque lo había leído en el árbol de 1897 y no en el de 1914. El arnés las rechazó; me di cuenta porque el verde salió rojo, no por mirar dónde editaba. Y la primera versión dejaba `invoiceId` OPCIONAL en el tipo, que dejaba abierto el mismo defecto: lo corregí y lo comprobé con `tsc`.
 
-**Queda abierto, para decidir:** un parte firmado SIN `invoiceId` cuyo albarán ya se convirtió en factura sigue precargando. La factura sale del albarán, y el parte no se entera. Desde hoy se puede saber (`Albaran.parteId`), pero solo para los albaranes nuevos: los anteriores tienen `parteId` NULL. Saltar también «parte con albarán ya facturado» es un cambio de comportamiento: lo propongo, no lo construyo.
+## ④ Segundo commit: el parte cuyo ALBARÁN ya se facturó
+
+Lo propuse yo y lo decidió el orquestador (registrado en el ticket): la regla es una sola, «lo ya facturado no se precarga». Un parte firmado SIN `invoiceId` cuyo albarán ya se facturó tampoco precarga: la factura sale del albarán y el parte no se entera.
+
+- **Medido antes de construir:** `convertir-en-factura` NO escribe `Albaran.invoiceId`; apunta en el libro `albaranLineaFacturada`, por línea y también en parcial. `Albaran.invoiceId` lo escribe la recapitulativa, y lo limpia la anulación. Así que «albarán facturado» son las dos cosas. Con solo `invoiceId`, como decía el encargo, `convertir-en-factura` —el camino normal— se habría quedado fuera.
+- `UltimoParte.albaranFacturado` es **obligatorio**: el alta no compila si no lo calcula, y `tsc` dio TS2345 hasta que lo calculé. El alta mira los albaranes con `parteId` = este parte, del comercio. Están facturados si alguno tiene `invoiceId`, o si alguno tiene apuntes en el libro. Solo lo pregunta cuando el parte iba a precargar.
+- Un albarán del parte SIN facturar no frena: el segundo nace precargado, igual que hoy (control).
+- **Rojo:** 1/3. ④ puro, y por la ruta por el libro. **Verde:** 3/3.
+- **Mutaciones:** catálogo de 5; las 5 mueren y los ficheros se restauran byte a byte. Las tres de ④: sin el salto, sin mirar `Albaran.invoiceId` (la recapitulativa) y sin mirar el libro.
+
+🔴 **LIMITACIÓN, DECLARADA:** ④ solo ve los albaranes que tienen `parteId`, y `parteId` se escribe desde este ticket. Los albaranes anteriores tienen `parteId` NULL: no se sabe de qué parte salieron. La protección completa es **solo hacia adelante**. Un parte cuyo albarán (de antes de este cambio) ya se facturó sigue precargando.
 
 **No medido:** yaqu.app (hasta el merge). El destino de staging del test.

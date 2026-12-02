@@ -37,6 +37,27 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '\n',
     cae: 'SCRUM-1914 · ② 🔴 POST /admin/jobs/:id/albaranes: con el parte facturado nace VACÍO; sin facturar, con sus líneas y con `parteId`',
   },
+  {
+    // ④ Sin el salto por albarán facturado, el parte vuelve a precargar.
+    fichero: 'src/modules/jobs/domain/albaranDesdeParte.ts',
+    de: '  if (ultimo.albaranFacturado) return null;\n',
+    a: '\n',
+    cae: 'SCRUM-1914 · ④ 🔴 un parte cuyo albarán ya está facturado no precarga; con su albarán sin facturar, sí (control)',
+  },
+  {
+    // ④ Sin mirar `Albaran.invoiceId`, la recapitulativa no frena.
+    fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    de: 'albaranFacturado = albaranesDelParte.some((a) => a.invoiceId != null)',
+    a: 'albaranFacturado = albaranesDelParte.some(() => false)',
+    cae: 'SCRUM-1914 · ② 🔴 POST /admin/jobs/:id/albaranes: con el parte facturado nace VACÍO; sin facturar, con sus líneas y con `parteId`',
+  },
+  {
+    // ④ Sin mirar el libro de lo facturado, `convertir-en-factura` no frena.
+    fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    de: '|| (albaranesDelParte.length > 0 && (await prisma.albaranLineaFacturada.count({',
+    a: '|| (false && (await prisma.albaranLineaFacturada.count({',
+    cae: 'SCRUM-1914 · ② 🔴 POST /admin/jobs/:id/albaranes: con el parte facturado nace VACÍO; sin facturar, con sus líneas y con `parteId`',
+  },
 ];
 
 const LINEAS_PARTE = [
@@ -56,6 +77,16 @@ test('SCRUM-1914 · ① 🔴 un parte firmado YA FACTURADO no precarga; el mismo
   assert.deepEqual(sinFacturar?.lineas, ESPERADAS, 'control: el firmado sin facturar precarga como hoy');
   assert.equal(sinFacturar?.parteId, 22);
   assert.equal(precargaDelParte(parte(77)), null, '🔴 el parte facturado (invoiceId 77) precarga sus líneas: se cobrarían dos veces');
+});
+
+// ④ Decisión del orquestador sobre la propuesta abierta (registrada en el ticket): la regla es UNA,
+// «lo ya facturado no se precarga». Un parte firmado SIN `invoiceId` cuyo ALBARÁN ya se facturó (la
+// factura salió del albarán y el parte no se enteró) tampoco precarga.
+test('SCRUM-1914 · ④ 🔴 un parte cuyo albarán ya está facturado no precarga; con su albarán sin facturar, sí (control)', async () => {
+  const { precargaDelParte } = await import('../dist/modules/jobs/domain/albaranDesdeParte.js');
+  const parte = (albaranFacturado) => ({ id: 22, numero: 'PT-2026-014', estado: 'firmado', invoiceId: null, albaranFacturado, lineas: LINEAS_PARTE });
+  assert.deepEqual(precargaDelParte(parte(false))?.lineas, ESPERADAS, 'control: su albarán sin facturar no lo frena');
+  assert.equal(precargaDelParte(parte(true)), null, '🔴 el parte cuyo albarán ya se facturó vuelve a precargar');
 });
 
 // ── ② CON BANCO · por la ruta real ──────────────────────────────────────────────────────────────
@@ -128,6 +159,28 @@ test('SCRUM-1914 · ② 🔴 POST /admin/jobs/:id/albaranes: con el parte factur
         const aM = await crear(jLibre, { lineas: [{ concepto: 'Mía', cantidad: 1, unidad: 'ud' }] });
         assert.deepEqual(await fila(aM.id), { lineas: [{ concepto: 'Mía', cantidad: 1, unidad: 'ud' }], parteId: null },
           '🔴 un albarán con líneas propias dice venir de un parte');
+
+        // ④ El albarán que salió del parte se FACTURA, por las dos vías que hay: el libro de lo facturado
+        //    (`convertir-en-factura`, también parcial) y `Albaran.invoiceId` (la recapitulativa). El parte
+        //    no se entera (sigue sin `invoiceId`), y aun así no vuelve a precargar.
+        const jLibro = await prisma.job.create({ data: { merchantId: m.id, customerId: cliente.id, titulo: 'Albarán facturado por el libro' } });
+        await parte(jLibro.id);
+        const aLibro = await crear(jLibro);
+        assert.equal(aLibro.lineas.length, 2, 'control: el primer albarán sí precarga');
+        await prisma.albaranLineaFacturada.create({ data: { merchantId: m.id, albaranId: aLibro.id, lineaIndex: 0, invoiceId: factura.id, cantidad: '1.5' } });
+        const aLibro2 = await crear(jLibro);
+        assert.deepEqual((await fila(aLibro2.id)).lineas, [], '🔴 ④ el parte cuyo albarán ya está en el libro de lo facturado precarga otra vez');
+
+        const jRecap = await prisma.job.create({ data: { merchantId: m.id, customerId: cliente.id, titulo: 'Albarán en una recapitulativa' } });
+        await parte(jRecap.id);
+        const aRecap = await crear(jRecap);
+        await prisma.albaran.update({ where: { id: aRecap.id }, data: { invoiceId: factura.id } });
+        const aRecap2 = await crear(jRecap);
+        assert.deepEqual((await fila(aRecap2.id)).lineas, [], '🔴 ④ el parte cuyo albarán ya está en una factura recapitulativa precarga otra vez');
+
+        // Control de ④: un albarán del parte SIN facturar no lo frena (el segundo nace igual que hoy).
+        const aL2 = await crear(jLibre);
+        assert.deepEqual((await fila(aL2.id)).lineas, ESPERADAS, 'control ④: con su albarán sin facturar, precarga como hoy');
       });
     } finally {
       await new Promise((r) => server.close(r));

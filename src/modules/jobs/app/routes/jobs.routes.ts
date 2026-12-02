@@ -1338,7 +1338,21 @@ router.post('/:id/albaranes', async (req, res) => {
         // SCRUM-1914 · `invoiceId` va: sin él, el módulo no puede saber que el parte ya está facturado.
         select: { id: true, numero: true, estado: true, invoiceId: true, lineas: true },
       });
-      precarga = precargaDelParte(ultimoParte);
+      // SCRUM-1914 ④ · ¿algún albarán que salió de este parte ya está facturado? Por las DOS vías: la
+      // recapitulativa (`Albaran.invoiceId`) y el libro de lo facturado (`convertir-en-factura`, también
+      // parcial). Solo si el parte firmado sin facturar iba a precargar: es la única vez que importa.
+      let albaranFacturado = false;
+      if (ultimoParte && ultimoParte.estado === 'firmado' && ultimoParte.invoiceId == null) {
+        const albaranesDelParte = await prisma.albaran.findMany({
+          where: { merchantId: req.merchantId, parteId: ultimoParte.id },
+          select: { id: true, invoiceId: true },
+        });
+        albaranFacturado = albaranesDelParte.some((a) => a.invoiceId != null)
+          || (albaranesDelParte.length > 0 && (await prisma.albaranLineaFacturada.count({
+            where: { merchantId: req.merchantId, albaranId: { in: albaranesDelParte.map((a) => a.id) } },
+          })) > 0);
+      }
+      precarga = precargaDelParte(ultimoParte ? { ...ultimoParte, albaranFacturado } : null);
       if (precarga) lineas = precarga.lineas;
     }
     const notas = req.body?.notas !== undefined ? String(req.body.notas || '').slice(0, 2000) || null : null;
