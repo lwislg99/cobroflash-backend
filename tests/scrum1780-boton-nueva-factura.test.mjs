@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { casosEscritos } from './_casos-escritos.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const respirar = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
@@ -119,7 +120,11 @@ test('SCRUM-1780 · ② «Emitir factura»: UN POST, «Factura emitida» y se ab
 });
 
 test('SCRUM-1780 · ③ si la ruta lo rechaza: `errorAlEmitir`, sin navegar, y se puede reintentar', async () => {
-  const r = await pintarParte(BUENO, { facturar: () => responder(409, { error: 'parte_ya_facturado' }) });
+  const rechazo = responder(409, { error: 'parte_ya_facturado' });
+  // Hermano del token (SCRUM-237): lo que la ruta doblada devuelve SÍ trae el código interno; la
+  // negación de abajo dice que no llega al aviso, no que nunca existió.
+  assert.match(`${rechazo.status} ${await rechazo.text()}`, /parte_ya_facturado|409/, 'SUELO: la respuesta doblada no trae el código');
+  const r = await pintarParte(BUENO, { facturar: () => rechazo });
   r.boton.click();
   r.emitir.click();
   await respirar();
@@ -142,13 +147,22 @@ const NEGATIVOS = [
   ['modo DESCONOCIDO (`/admin/me` sin el campo)', BUENO, { modo: 'SIN' }],
   ['técnico', BUENO, { rol: 'tecnico' }],
 ];
-for (const [nombre, parte, opciones] of NEGATIVOS) {
-  test(`SCRUM-1780 · ④ fail-closed: ${nombre} → no hay «+ Nueva factura»`, async () => {
-    const r = await pintarParte(parte, opciones);
-    assert.equal(r.boton, null, `🔴 ${nombre}: se ofrece emitir una factura`);
-    assert.equal(r.posts.length, 0);
-  });
-}
+// Un caso por fila con el nombre ESCRITO (SCRUM-1415): la señal por nombres los busca en el TAP.
+const negativo = casosEscritos(NEGATIVOS, ([nombre]) => `SCRUM-1780 · ④ fail-closed: ${nombre} → no hay «+ Nueva factura»`, async ([nombre, parte, opciones]) => {
+  const r = await pintarParte(parte, opciones);
+  assert.equal(r.boton, null, `🔴 ${nombre}: se ofrece emitir una factura`);
+  assert.equal(r.posts.length, 0);
+});
+test('SCRUM-1780 · ④ fail-closed: ya facturado (invoiceId, precios cerrados como los manda 1780i) → no hay «+ Nueva factura»', negativo(0));
+test('SCRUM-1780 · ④ fail-closed: invoiceId puesto aunque los precios vinieran abiertos → no hay «+ Nueva factura»', negativo(1));
+test('SCRUM-1780 · ④ fail-closed: sin valorar → no hay «+ Nueva factura»', negativo(2));
+test('SCRUM-1780 · ④ fail-closed: sin `sinValorar` (servidor sin 1780i) → no hay «+ Nueva factura»', negativo(3));
+test('SCRUM-1780 · ④ fail-closed: sin `invoiceId` (servidor sin 1780i) → no hay «+ Nueva factura»', negativo(4));
+test('SCRUM-1780 · ④ fail-closed: borrador → no hay «+ Nueva factura»', negativo(5));
+test('SCRUM-1780 · ④ fail-closed: modo no factura (receipt → «no») → no hay «+ Nueva factura»', negativo(6));
+test('SCRUM-1780 · ④ fail-closed: modo DESCONOCIDO (`/admin/me` sin el campo) → no hay «+ Nueva factura»', negativo(7));
+test('SCRUM-1780 · ④ fail-closed: técnico → no hay «+ Nueva factura»', negativo(8));
+negativo.todos();
 
 // ── ⑤ la FILA de la lista de Partes, con la misma pieza ───────────────────────────────────────────
 async function filaDeLaLista(partes) {
@@ -196,3 +210,16 @@ test('SCRUM-1780 · ⑤ la fila del parte bueno lleva «+ Nueva factura» (44 px
   await respirar();
   assert.deepEqual(posts, ['/admin/partes/21/facturar'], '🔴 «Emitir factura» de la fila no factura ESE parte');
 });
+
+// ── Catálogo del meta-guard (SCRUM-1387): cada condición de `puedeFacturarse` y la bandera del doble clic,
+// quitada, tumba el caso que nombra `cae`. Vivían en el guion de una vez de
+// `docs/master/evidencias/SCRUM-1780/`, que ahora las lee de aquí. Medidas el 2-dic-2026: mueren las 7.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (window.appUserRole !== 'admin') return false;", a: '', cae: 'SCRUM-1780 · ④ fail-closed: técnico → no hay «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (window.appDocumentoSuelto !== 'factura') return false;", a: '', cae: 'SCRUM-1780 · ④ fail-closed: modo no factura (receipt → «no») → no hay «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!firmadoYSinFacturar(parte)) return false;', a: '', cae: 'SCRUM-1780 · ④ fail-closed: borrador → no hay «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return parte.invoiceId === null && parte.sinValorar === false;', a: 'return parte.sinValorar === false;', cae: 'SCRUM-1780 · ④ fail-closed: sin `invoiceId` (servidor sin 1780i) → no hay «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return parte.invoiceId === null && parte.sinValorar === false;', a: 'return parte.invoiceId === null;', cae: 'SCRUM-1780 · ④ fail-closed: sin valorar → no hay «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'parte.sinValorar === false;', a: '!parte.sinValorar;', cae: 'SCRUM-1780 · ④ fail-closed: sin `sinValorar` (servidor sin 1780i) → no hay «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (enVuelo) return;', a: '', cae: 'SCRUM-1780 · ② «Emitir factura»: UN POST, «Factura emitida» y se abre ESA factura' },
+];

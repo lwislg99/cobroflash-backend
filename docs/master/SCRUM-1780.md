@@ -540,3 +540,22 @@ Fotos: `docs/master/evidencias/SCRUM-1780/captura-1780-confirmar-{390,1280}.png`
 **Regresión dirigida:** los ficheros de `tests/` que nombran `parteDetailView`, `jobDetailView`, sus `render…`, `_sin-consumir-declarados`, la ruta o `styles.css` (271 ficheros, 2.208 tests). Tras las curas de arriba, 0 rojos propios.
 
 **No medido:** yaqu.app (hasta el merge); la emisión real contra la ruta (la cubre el test de S1 contra Postgres, `scrum1780c-*`); un técnico en navegador (lo cubre el negativo ④ en el banco).
+
+## SCRUM-1780j · Cura del rojo de build de #3520 tras tres días aparcado (relevo de S1, 2-dic)
+
+**Medido contra:** `origin/main` = `c21a9f6ef93de380c99b27ceb968d25f52dd5145` · 2026-12-02T16:16:11Z
+
+A9: sin fallo que generalice — pisé la trampa ya escrita de `docs/equipo/trampas-del-entorno.md` §2 (ruta relativa en `[IO.File]` desde PowerShell): dejó un fichero vacío en mi otro árbol, sin seguimiento, y lo borré al momento.
+
+Mutaciones: catálogo → `tests/scrum1780-boton-nueva-factura.test.mjs`
+
+La rama llevaba en rojo el check obligatorio desde el 28-nov (run 46194805934) y en conflicto con `main`. Merge de `origin/main` (84 commits); el único conflicto, `tests/_veredicto-mudez.json`, se tomó de `main` y se regeneró con `censo:mudez --escribir` (1 ficha medida: scrum601, VIVO). Los cuatro rojos del run viejo eran de registro y forma del test, ninguno del botón:
+
+- **SCRUM-1387** (el guion de mutaciones traía lista propia): las 7 pasan a `MUTACIONES_QUE_ME_TUMBAN` del test, cada una con el caso que tumba en `cae`. El guion de una vez sigue en git y ahora las LEE por AST del test (importarlo lo ejecutaría).
+- **SCRUM-1415** (los 9 negativos ④ tenían nombre construido en un `for`): escritos con `casosEscritos`, nombre literal; mismos 9 casos.
+- **SCRUM-237** (la negación `parte_ya_facturado|409` de ③ no tenía respaldo): hermano del token sobre la respuesta doblada, que SÍ trae el código; la negación dice que no llega al aviso.
+- **SCRUM-976 ④** (`guards:entrada` salía 1): era el eco de los tres de arriba.
+
+Medido en el árbol mergeado: `node docs/master/evidencias/SCRUM-1780/mutaciones-boton-nueva-factura.mjs` → 7 MUEREN, cada una con su caso `cae`, vivos 0, restaurado byte a byte. El test y los guards 1387 · 1415 · 237 · 1294: 39/39 en verde.
+
+**No medido:** la tanda entera (la da el CI de este push); yaqu.app (hasta el merge).
