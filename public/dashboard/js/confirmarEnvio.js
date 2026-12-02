@@ -1,0 +1,155 @@
+// public/dashboard/js/confirmarEnvio.js — SCRUM-1907b (Hotfix del piloto, SCRUM-1893) · S2
+//
+// 🔴 NADA SALE HACIA UN CLIENTE SIN QUE QUIEN PULSA VEA A QUIÉN VA.
+//
+// El fundador, literal (SCRUM-1907): «controlar muy bien que no se mande algo por error a un cliente al
+// correo o al wasap». Precedente medido el 2-dic: un cobro de prueba llegó al número del fundador. Hasta
+// aquí, ningún botón de envío enseñaba el destinatario antes del POST, y «Cobrar el resto» mandaba un
+// WhatsApp sin decirlo.
+//
+// UNA pieza para TODAS las vías humanas de envío (censo de S5, SCRUM-1907 c.23095): el botón NO envía;
+// abre, EN LA PÁGINA y junto a él, la confirmación con el destinatario, y solo «Enviar» deja pasar el
+// POST. Es el patrón que ya existía dos veces a mano (`jobDetailView.js`, «Entregar y enviar a firmar»;
+// `parteDetailView.js`, «+ Nueva factura»): `.alert.info` + `.alb-confirmar-fila`, sin modal y sin
+// título (no hay ninguno firmado).
+//
+// TEXTOS FIRMADOS por el orquestador con la delegación del fundador (SCRUM-1656, uso nº27), literales:
+//   L1  «Vas a enviar {QUÉ} por {CANAL} a {NOMBRE} · {CONTACTO}.»
+//   L1b sin contacto: «Vas a enviar {QUÉ} por {CANAL} a {NOMBRE}.»
+//   L1c sin nombre: {NOMBRE} = «este cliente»
+//   L2  {QUÉ} · L3 {CANAL} · L4 «Enviar» / «Cancelar»
+//
+// 🔴 FAIL-CLOSED (firmado también): sin nada que enseñar —ni nombre ni contacto—, NO se envía. Tampoco
+// con un {QUÉ} o un {CANAL} que no estén en la lista: la pieza no inventa palabras.
+
+const CONFIRMAR_ENVIO_TEXTOS = Object.freeze({
+  que: Object.freeze({
+    presupuesto: 'el presupuesto',
+    factura: 'la factura',
+    recordatorio: 'un recordatorio de pago',
+    albaran: 'el albarán',
+    albaranAFirmar: 'el albarán para que lo firme',
+    cobro: 'la petición de cobro',
+  }),
+  canal: Object.freeze({ whatsapp: 'WhatsApp', correo: 'correo' }),
+  esteCliente: 'este cliente',
+  enviar: 'Enviar',
+  cancelar: 'Cancelar',
+});
+
+function textoLimpio(v) {
+  return typeof v === 'string' ? v.trim() : (typeof v === 'number' ? String(v) : '');
+}
+
+/**
+ * 🔴 EL NÚMERO AL QUE SALE EL WHATSAPP, o `''` si la pantalla NO LO SABE.
+ *
+ * El servidor escribe al MÓVIL y, si no hay, al fijo (`canalDeWhatsApp`, `src/core/contacto/canalDeWhatsApp.ts`).
+ * Enseñar `phone` cuando el cliente tiene móvil sería enseñar un número al que NO va el envío: peor que no
+ * enseñar ninguno. Así que solo se devuelve número si el cliente trae el campo `mobile` (lleno o vacío):
+ * la ficha del trabajo lo trae; la del presupuesto, a propósito, no (`quoteAdmin.ts`, SCRUM-1166). Sin él,
+ * `''` y la frase sale con el nombre (L1b).
+ */
+function numeroDeWhatsApp(cliente) {
+  if (!cliente || typeof cliente !== 'object' || !('mobile' in cliente)) return '';
+  return textoLimpio(cliente.mobile) || textoLimpio(cliente.phone);
+}
+
+/**
+ * La frase de la confirmación, o `null` = NO SE PUEDE CONFIRMAR (y por tanto no se envía).
+ * `que` y `canal` son las CLAVES de `CONFIRMAR_ENVIO_TEXTOS`, no textos.
+ */
+function fraseDeEnvio(datos) {
+  const d = datos || {};
+  const que = CONFIRMAR_ENVIO_TEXTOS.que[d.que];
+  const canal = CONFIRMAR_ENVIO_TEXTOS.canal[d.canal];
+  if (!que || !canal) return null;
+  const nombre = textoLimpio(d.nombre);
+  const contacto = textoLimpio(d.contacto);
+  if (!nombre && !contacto) return null;
+  const quien = nombre || CONFIRMAR_ENVIO_TEXTOS.esteCliente;
+  return contacto
+    ? 'Vas a enviar ' + que + ' por ' + canal + ' a ' + quien + ' · ' + contacto + '.'
+    : 'Vas a enviar ' + que + ' por ' + canal + ' a ' + quien + '.';
+}
+
+/**
+ * Pide la confirmación JUNTO al botón `junto` y resuelve `true` solo si se pulsa «Enviar».
+ *
+ *   datos = { que, canal, nombre, contacto, junto, donde?, antes? }
+ *   · `donde`: dónde se pinta la caja (detrás de él), si `junto` vive en algo que se cierra al pulsar —el
+ *     menú «⋯» (`overflowMenu`) se lleva consigo lo que se le cuelgue—. Por defecto, `junto`.
+ *   · `antes`: una frase YA FIRMADA que va delante de la del destinatario (⑦, «Esto emite el albarán…»).
+ *
+ * Resuelve `false` —y no pinta nada— si no hay frase (fail-closed), si `junto` no está colgado de la
+ * página, o si ya hay una confirmación abierta para ese botón (un segundo clic no abre otra).
+ */
+function confirmarEnvio(datos) {
+  const d = datos || {};
+  const frase = fraseDeEnvio(d);
+  const junto = d.junto;
+  const donde = d.donde || junto;
+  if (!frase || !junto || !donde || !donde.parentNode) return Promise.resolve(false);
+  if (junto.dataset && junto.dataset.confirmandoEnvio === '1') return Promise.resolve(false);
+  const doc = junto.ownerDocument || document;
+
+  return new Promise(function (resolve) {
+    const caja = doc.createElement('div');
+    caja.className = 'alert info';
+    caja.setAttribute('data-confirmar-envio', '');
+    caja.setAttribute('role', 'group');
+    if (textoLimpio(d.antes)) {
+      const pAntes = doc.createElement('p');
+      pAntes.textContent = textoLimpio(d.antes);
+      caja.appendChild(pAntes);
+    }
+    const p = doc.createElement('p');
+    p.setAttribute('data-confirmar-envio-frase', '');
+    p.textContent = frase;
+    caja.appendChild(p);
+    const fila = doc.createElement('div');
+    fila.className = 'alb-confirmar-fila';
+    const enviar = doc.createElement('button');
+    enviar.type = 'button';
+    enviar.className = 'btn-primary';
+    enviar.setAttribute('data-confirmar-envio-enviar', '');
+    enviar.textContent = CONFIRMAR_ENVIO_TEXTOS.enviar;
+    const cancelar = doc.createElement('button');
+    cancelar.type = 'button';
+    cancelar.className = 'btn-ghost';
+    cancelar.setAttribute('data-confirmar-envio-cancelar', '');
+    cancelar.textContent = CONFIRMAR_ENVIO_TEXTOS.cancelar;
+    fila.appendChild(enviar);
+    fila.appendChild(cancelar);
+    caja.appendChild(fila);
+
+    // El botón de origen se esconde mientras se decide: no hay dos caminos a la vez.
+    const ocultoAntes = junto.hidden;
+    if (junto.dataset) junto.dataset.confirmandoEnvio = '1';
+    junto.hidden = true;
+    donde.insertAdjacentElement('afterend', caja);
+
+    let decidido = false;
+    function cerrar(resultado) {
+      if (decidido) return;
+      decidido = true;
+      if (caja.parentNode) caja.parentNode.removeChild(caja);
+      junto.hidden = ocultoAntes;
+      if (junto.dataset) delete junto.dataset.confirmandoEnvio;
+      resolve(resultado);
+    }
+    enviar.addEventListener('click', function () { cerrar(true); });
+    cancelar.addEventListener('click', function () { cerrar(false); });
+    if (typeof cancelar.focus === 'function') cancelar.focus();
+  });
+}
+
+if (typeof window !== 'undefined') {
+  window.CONFIRMAR_ENVIO_TEXTOS = CONFIRMAR_ENVIO_TEXTOS;
+  window.fraseDeEnvio = fraseDeEnvio;
+  window.numeroDeWhatsApp = numeroDeWhatsApp;
+  window.confirmarEnvio = confirmarEnvio;
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { CONFIRMAR_ENVIO_TEXTOS, fraseDeEnvio, numeroDeWhatsApp, confirmarEnvio };
+}

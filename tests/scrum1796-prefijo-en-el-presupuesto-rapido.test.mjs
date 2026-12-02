@@ -19,7 +19,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos, aceptarConfirmacionesDeEnvio } from './_banco-vistas.mjs';
 import { telefonoDePrueba, tramoNacionalDePrueba } from '../scripts/_telefonos-prueba.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -84,6 +84,10 @@ function montarRapido(prefill) {
     return respuesta(200, {});
   };
   const { ctx } = cargarDashboard(RAIZ, { red: { fetch } });
+  // SCRUM-1907b · el WhatsApp espera a la confirmación con el destinatario; aquí se mide lo de DESPUÉS, así
+  // que se da por aceptada con la pieza REAL (pinta, se lee y se pulsa «Enviar»). La confirmación la mide
+  // `tests/scrum1907b-confirmaciones-de-envio.test.mjs`.
+  aceptarConfirmacionesDeEnvio(ctx);
   ctx.appMerchantId = 46;
   ctx.renderAppView = () => {};
   ctx.showToast = () => {};

@@ -1605,6 +1605,10 @@ async function submitQuickQuote() {
   try {
     // 1. Si es cliente nuevo, crearlo primero
     let customerId = qqState.customerId;
+    // S2 · SCRUM-1907b · el teléfono al que irá el WhatsApp, para enseñarlo antes de enviar. Solo se sabe
+    // con el cliente NUEVO: es el que se le da de alta aquí abajo, y nace sin móvil. Del cliente elegido en
+    // el buscador solo llega `phone`, y el envío va al móvil si lo tiene (`numeroDeWhatsApp`): no se enseña.
+    let telefonoDelEnvio = '';
     if (!customerId) {
       // SCRUM-1796 · prefijo del selector + lo tecleado, con la regla de Clientes (no lo duplica).
       const phoneInput = document.getElementById("qq-customer-phone");
@@ -1614,6 +1618,7 @@ async function submitQuickQuote() {
       // SCRUM-1198 · SIN TELÉFONO, `phone` NO VIAJA. El alta lo admite si no viene, pero rechaza
       // un `null` («expected string, received null»): mandarlo vacío perdía lo tecleado antes de
       // crear nada. El teléfono hace falta para ENVIAR, no para que el cliente exista.
+      telefonoDelEnvio = phone;
       const newCustomer = await createCustomer(phone ? { name: customerName, phone } : { name: customerName });
       customerId = newCustomer.id;
       // SCRUM-1371 · el cliente recién creado SE RECUERDA. Si un paso de más abajo falla, el
@@ -1652,6 +1657,21 @@ async function submitQuickQuote() {
     if (quote.status === 'pending_approval') {
       closeQuickQuote();
       showToast('📋 Enviado a un administrador para aprobación');
+      setTimeout(() => {
+        if (window.renderAppView) renderAppView("quotes-detail", { quoteId: quote.id });
+      }, 400);
+      return;
+    }
+
+    // 🔴 S2 · SCRUM-1907b · «Crear y enviar» crea y envía en el MISMO clic. Lo creado ya está guardado;
+    // lo que sale hacia el cliente se confirma aquí, con su nombre y su teléfono, ANTES del POST de envío.
+    // Cancelar (o no poder pintar la confirmación) = no se envía: el presupuesto queda en borrador y se
+    // abre su ficha, como en el caso de aprobación de arriba, sin texto nuevo.
+    const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+      que: 'presupuesto', canal: 'whatsapp', nombre: customerName, contacto: telefonoDelEnvio, junto: btn,
+    });
+    if (!confirmado) {
+      closeQuickQuote();
       setTimeout(() => {
         if (window.renderAppView) renderAppView("quotes-detail", { quoteId: quote.id });
       }, 400);

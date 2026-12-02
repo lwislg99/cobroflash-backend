@@ -1238,6 +1238,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'libroRegistroView.js',
   'margenCatalogo.js',
   'modalHeader.js',
+  'confirmarEnvio.js', // SCRUM-1907b (S2): la confirmación de envío; ANTES de las vistas que la llaman
   'nifEspanol.js',
   // SCRUM-867: aquí estaba `nuevaFacturaModal.js`. Se retiró del índice y del SHELL con su
   // fichero: el panel ya no lo carga, así que el banco tampoco puede esperarlo.
@@ -1452,6 +1453,38 @@ export function instrumentarCatch(fuente, rel, sitios) {
     sitios.push(`${rel}:${linea(pos)}`);
     return `${todo} __bancoAtrapado(${varA || varB}, ${i});`;
   });
+}
+
+/**
+ * S2 · SCRUM-1907b · «CON LA CONFIRMACIÓN DE ENVÍO ACEPTADA».
+ *
+ * Desde 1907b ningún botón de envío al cliente hace el POST al pulsarlo: abre la confirmación con el
+ * destinatario (`confirmarEnvio.js`) y espera a «Enviar». Los tests que miden lo que pasa DESPUÉS del
+ * envío (el aviso, el reintento, el `sent:false`…) no miden la confirmación: la dan por aceptada.
+ *
+ * No se sustituye la pieza por un `async () => true`: se envuelve la REAL. Se deja que pinte su caja, se
+ * lee su frase (la devuelve el registro) y se pulsa su «Enviar». Si la pieza no pinta —fail-closed, sin
+ * destinatario que enseñar—, aquí no hay nada que pulsar y el envío NO sale, igual que en el navegador.
+ * La confirmación en sí la mide `tests/scrum1907b-confirmaciones-de-envio.test.mjs`.
+ */
+export function aceptarConfirmacionesDeEnvio(ctx) {
+  const real = ctx.confirmarEnvio;
+  if (typeof real !== 'function') throw new Error('🔴 CIEGO: el banco no cargó `confirmarEnvio.js`');
+  const frases = [];
+  ctx.confirmarEnvio = (datos) => {
+    const promesa = real(datos);
+    const donde = datos && (datos.donde || datos.junto);
+    const caja = donde && donde.nextSibling;
+    if (caja && caja.getAttribute && caja.getAttribute('data-confirmar-envio') !== null) {
+      const n = todos(caja);
+      const frase = n.find((x) => x.getAttribute && x.getAttribute('data-confirmar-envio-frase') !== null);
+      frases.push(frase ? String(frase.textContent) : '');
+      const enviar = n.find((x) => x.getAttribute && x.getAttribute('data-confirmar-envio-enviar') !== null);
+      if (enviar) enviar.click();
+    }
+    return promesa;
+  };
+  return frases;
 }
 
 /** Los nombres de error que dicen «el PROGRAMA falló» (hueco del banco o defecto), no «la red falló». */

@@ -1006,7 +1006,10 @@ window.waCollectRestSent = waCollectRestSent;
 // ACTIVO SIN OYENTE: se pulsaba y no pasaba nada. Ningún llamador de hoy cae ahí (los cuatro pasan
 // uno de los dos); lo pide el del albarán, que no tiene envío por email y para el que el único
 // motivo que existe («sin email guardado») sería falso. Misma divergencia de A20.5, misma declaración.
-function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason }) {
+// S2 · SCRUM-1907b · `confirmarCorreo` = `{ que, nombre, contacto }`: con él, el botón de correo NO envía hasta que se
+// confirma junto a él con el destinatario (`confirmarEnvio.js`). Sin él, como siempre: lo añade cada pantalla
+// en su rama (las de J1 y S4, cuando entre ésta). Si se pasa y la confirmación no puede pintarse, NO se envía.
+function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarCorreo }) {
   const bar = document.createElement('div');
   bar.className = 'wa-fallback-bar';
   bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
@@ -1036,6 +1039,11 @@ function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason }) {
       emailBtn.style.opacity = '.55';
     } else {
       emailBtn.addEventListener('click', async () => {
+        if (confirmarCorreo) {
+          const confirmado = typeof window.confirmarEnvio === 'function'
+            && await window.confirmarEnvio(Object.assign({}, confirmarCorreo, { canal: 'correo', junto: emailBtn }));
+          if (!confirmado) return;
+        }
         emailBtn.disabled = true;
         emailBtn.textContent = 'Enviando…';
         try {
