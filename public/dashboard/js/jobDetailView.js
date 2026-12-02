@@ -1356,15 +1356,49 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // (regla 39). Sin tarea no hay línea — cero textos nuevos: no se inventa un «Sin tarea».
   // Va ABIERTA y con el texto dentro, no como valor de la línea cerrada: es un párrafo, no un dato
   // de una palabra, y a 390 px alineado a la derecha se leería roto.
+  //
+  // SCRUM-1895 (Hotfix del piloto) · Y EL JEFE LA ESCRIBE AQUÍ. Medido por S4: el trabajo que nace de un
+  // presupuesto aceptado nace sin tarea, y solo el alta manual la escribía. Los textos que faltaban ya
+  // están firmados (SCRUM-1656, uso nº24: `AYUDA_TAREA`, `ERROR_GUARDAR_TAREA`). Para el jefe (admin)
+  // la línea sale SIEMPRE, abierta y con su campo; el técnico la sigue leyendo como antes (y sin tarea,
+  // sin línea). Se guarda al salir del campo y SOLO si cambió, como el nombre del trabajo de abajo.
+  // Lista BLANCA (SCRUM-147): el campo es del admin; un rol desconocido cae del lado del que lee.
   const tarea = typeof job.queHayQueHacer === 'string' ? job.queHayQueHacer.trim() : '';
-  const lineaTarea = tarea ? construirLineaPlegable(document, { clave: 'tarea', rotulo: ROTULO_TAREA }) : null;
-  if (lineaTarea) {
+  const editaTarea = window.appUserRole === 'admin';
+  const lineaTarea = (tarea || editaTarea)
+    ? construirLineaPlegable(document, { clave: 'tarea', rotulo: ROTULO_TAREA })
+    : null;
+  if (lineaTarea && !editaTarea) {
     const p = document.createElement('p');
     p.className = 'detail-tarea'; // estilo en styles.css (regla 4: nada en línea, SCRUM-713c)
     p.textContent = tarea;
     lineaTarea.cuerpo.appendChild(p);
-    lineaTarea.elemento.open = true;
+  } else if (lineaTarea) {
+    const campoTarea = document.createElement('textarea');
+    campoTarea.id = 'job-que-hay-que-hacer';
+    campoTarea.className = 'detail-tarea-campo'; // estilo en styles.css, el de las notas internas
+    campoTarea.rows = 3;
+    campoTarea.maxLength = 2000; // el tope del servidor (PATCH /admin/jobs/:id)
+    // Se nombra con el rótulo de su línea, como las notas internas: sin copia del texto.
+    campoTarea.setAttribute('aria-labelledby', 'job-plega-rotulo-tarea');
+    campoTarea.value = tarea;
+    const ayudaTarea = document.createElement('p');
+    ayudaTarea.className = 'detail-plega-ayuda';
+    ayudaTarea.textContent = AYUDA_TAREA;
+    lineaTarea.cuerpo.appendChild(campoTarea);
+    lineaTarea.cuerpo.appendChild(ayudaTarea);
+    campoTarea.addEventListener('blur', async () => {
+      if (campoTarea.value.trim() === tarea) return; // nada que guardar
+      try {
+        await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: { queHayQueHacer: campoTarea.value } });
+        refresh();
+      } catch {
+        campoTarea.value = tarea; // se deshace lo tecleado: mentir sería peor
+        setStatus('error', ERROR_GUARDAR_TAREA);
+      }
+    });
   }
+  if (lineaTarea) lineaTarea.elemento.open = true;
   const lineaNotas = construirLineaPlegable(document, {
     clave: 'notas', rotulo: textosTrabajo.rotuloNotas, valor: textosTrabajo.notasPrivadas,
   });
