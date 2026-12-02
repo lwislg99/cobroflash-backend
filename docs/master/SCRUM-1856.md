@@ -111,3 +111,19 @@ falta que Google dé 5xx en los tres modelos: se puede inyectar la respuesta del
 | aviso en la pantalla del dictado cuando el 503 agota reintentos | `tests/scrum1856b-aviso-no-contesto.test.mjs` ①②③ · en yaqu.app: NO VISTO AÚN, tras el merge |
 | ESTE LITERAL EXACTO, ni una letra distinta | ídem ③, `textContent === FIRMADO` · ficha de microcopy |
 | estilo aviso suave de DESIGN.md | ídem ③, `alert warning` y no `error`, `role="status"` |
+
+## SCRUM-1856b · r42-mini: cotejo en vivo tras el merge (S5, 2-dic-2026)
+
+**Medido contra:** `origin/main` = `c21a9f6ef93de380c99b27ceb968d25f52dd5145` · 2026-12-02T16:26:21Z · `/health` de yaqu.app = esa misma punta (el merge #3518 está dentro).
+
+A9: sin fallo que generalice — cotejo de solo lectura con dos controles que la sonda tiene que distinguir, leídos antes de dar el verde.
+
+Método recibo, cuenta +qa, ninguna escritura. Parte P25 (borrador de +qa) a 390 px: se escribe un dictado en «Cuéntalo con tu voz» y se pulsa «Ordenar en líneas». El `POST /admin/partes/25/dictado` se responde DENTRO del navegador con la respuesta de cada caso y no sale a la red; el otro no-GET, `POST /admin/entorno`, igual. 0 peticiones a otros dominios y 0 errores de página. Guion `docs/master/evidencias/SCRUM-1856/r42-mini-1796-1856b.mjs` · medida `r42-mini-medida.json` · fotos `r42-1856b-{no-contesto,control-vacia,control-500}.png`.
+
+| caso (respuesta inyectada) | aviso pintado | clase · rol | marca |
+|---|---|---|---|
+| 200, propuesta vacía, `noContesto: true` | «No se ha podido transcribir ahora. Inténtalo de nuevo en unos segundos.» (el literal de SCRUM-1656 c.22854, igual carácter a carácter) | `alert warning` · `status` | `data-dictado-no-contesto` |
+| control: 200, propuesta vacía, SIN `noContesto` (el no-transitorio) | ninguno | — | — |
+| control: 500 | «No se ha podido ordenar el dictado — vuelve a intentarlo o escribe las líneas tú» | `alert error` · `alert` | `data-dictado-no-ordenado` |
+
+Los dos controles NO pintan el aviso suave, y el 500 pinta el de error de siempre: la sonda distingue los tres caminos. **Veredicto: VERDE en producción.**
