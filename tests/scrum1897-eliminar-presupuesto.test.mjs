@@ -45,6 +45,20 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '\n',
     cae: 'SCRUM-1897 · un borrador sin factura se ELIMINA: 204, y después 404; asignados fuera, gasto y plan desvinculados y vivos',
   },
+  {
+    // (b) Sin mirar el trabajo que nace de él, un presupuesto que no dice «accepted» se borra y deja el trabajo huérfano.
+    fichero: 'src/modules/quotes/domain/borradoPresupuesto.ts',
+    de: "q.acceptedAt != null || trabajos > 0) return 'aceptado';",
+    a: "q.acceptedAt != null) return 'aceptado';",
+    cae: 'SCRUM-1897 · ACEPTADO: 409 `presupuesto_aceptado` — por su estado, o porque un trabajo nace de él —, y la firma del cliente sigue',
+  },
+  {
+    // (c) Sin mirar el cobro, se borra un presupuesto con un enlace de pago vivo.
+    fichero: 'src/modules/quotes/domain/borradoPresupuesto.ts',
+    de: "    if (q.chargeId != null) return 'con_cobro';\n",
+    a: '\n',
+    cae: 'SCRUM-1897 · CON COBRO: 409 `presupuesto_con_cobro`, y el presupuesto y su cobro siguen',
+  },
 ];
 
 // `node:http` sin agente (SCRUM-1218g / SCRUM-560), como `scrum1871-caminos-11-en-banco`.
@@ -174,6 +188,42 @@ test('SCRUM-1897 · 🔴 CARRERA: una factura que entra mientras se borra gana �
     const f = await e.prisma.invoice.findUnique({ where: { id: fac.id }, select: { quoteId: true } });
     assert.deepEqual(f, { quoteId: q.id }, '🔴 la base le quitó el presupuesto a una factura emitida (SET NULL)');
     assert.equal(await e.prisma.quote.count({ where: { id: q.id } }), 1);
+  }));
+
+// (b) y (c), firmados por el fundador («1 vale», SCRUM-1897 c.23101): ACEPTADO o CON COBRO no se borra.
+// La salida para esos es archivar. La firma del cliente se conserva.
+test('SCRUM-1897 · ACEPTADO: 409 `presupuesto_aceptado` — por su estado, o porque un trabajo nace de él —, y la firma del cliente sigue',
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): crea una factura de verdad · receta en docs/RUNBOOKS.md' },
+  conComercio('QA 1897 aceptado', async ({ e, m, cliente, presupuesto }) => {
+    const firma = { nombre: 'Cliente 1897', ip: '127.0.0.1', at: '2026-12-02T10:00:00.000Z' };
+    const aceptado = await presupuesto({ status: 'accepted', acceptedAt: new Date(), evidenciaFirma: firma });
+    // Un trabajo que apunta a un presupuesto que NO dice «accepted»: el trabajo manda igual (sin FK, quedaría huérfano).
+    const conTrabajo = await presupuesto({ status: 'sent' });
+    await e.prisma.job.create({ data: { merchantId: m.id, customerId: cliente.id, titulo: 'Trabajo 1897', quoteId: conTrabajo.id } });
+    const cookie = await sesion(e, m.id);
+
+    for (const [q, caso] of [[aceptado, 'aceptado'], [conTrabajo, 'con trabajo']]) {
+      const r = await borrar(e, q.id, cookie);
+      assert.equal(r.status, 409, `🔴 ${caso}: se deja borrar (${r.status} ${r.texto})`);
+      assert.equal(r.json?.error, 'presupuesto_aceptado', `${caso}: ${r.texto}`);
+      assert.equal(await e.prisma.quote.count({ where: { id: q.id } }), 1, `🔴 ${caso}: la fila desapareció`);
+    }
+    const f = await e.prisma.quote.findUnique({ where: { id: aceptado.id }, select: { evidenciaFirma: true } });
+    assert.deepEqual(f.evidenciaFirma, firma, '🔴 la firma del cliente no se conserva');
+  }));
+
+test('SCRUM-1897 · CON COBRO: 409 `presupuesto_con_cobro`, y el presupuesto y su cobro siguen',
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): crea una factura de verdad · receta en docs/RUNBOOKS.md' },
+  conComercio('QA 1897 cobro', async ({ e, m, cliente, presupuesto }) => {
+    const cobro = await e.prisma.charge.create({
+      data: { merchantId: m.id, customerId: cliente.id, concept: 'Señal 1897', amount: '30.00', currency: 'EUR', method: 'card', status: 'pending' },
+    });
+    const q = await presupuesto({ chargeId: cobro.id });
+    const r = await borrar(e, q.id, await sesion(e, m.id));
+    assert.equal(r.status, 409, `🔴 con un cobro vivo se deja borrar (${r.status} ${r.texto})`);
+    assert.equal(r.json?.error, 'presupuesto_con_cobro', r.texto);
+    const fila = await e.prisma.quote.findUnique({ where: { id: q.id }, select: { chargeId: true } });
+    assert.deepEqual(fila, { chargeId: cobro.id }, '🔴 el presupuesto o su enlace al cobro se perdió');
   }));
 
 test('SCRUM-1897 · de otro comercio → 404; el técnico → 403; un id que no es entero → 400. En los tres, el presupuesto sigue',

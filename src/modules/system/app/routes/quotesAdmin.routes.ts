@@ -66,7 +66,7 @@ import { firmaTieneTrazo } from '../../../quotes/domain/firmaConTrazo';
 // SCRUM-728 · la sección crítica de la serie saturada: se traduce a un aviso legible en vez
 // de un `internal_error`. NO sube el timeout ni toca el cerrojo.
 import { esCerrojoSaturado, cuerpoCerrojoSaturado, ESTADO_CERROJO_SATURADO } from '../../../invoicing/domain/cerrojoSaturado';
-import { eliminarPresupuesto, ERROR_PRESUPUESTO_FACTURADO } from '../../../quotes/domain/borradoPresupuesto'; // SCRUM-1897
+import { eliminarPresupuesto, ERROR_PRESUPUESTO_FACTURADO, ERROR_PRESUPUESTO_ACEPTADO, ERROR_PRESUPUESTO_CON_COBRO } from '../../../quotes/domain/borradoPresupuesto'; // SCRUM-1897
 
 /**
  * SCRUM-1465 · lo que lee el profesional cuando el WhatsApp de SU presupuesto no sale. Firmado en
@@ -1043,6 +1043,8 @@ router.delete('/:id', requireRole('admin'), async (req, res) => {
     const r = await eliminarPresupuesto(req.merchantId!, id);
     if (r === 'no_existe') return res.status(404).json({ error: 'quote_not_found' });
     if (r === 'facturado') return res.status(409).json({ error: ERROR_PRESUPUESTO_FACTURADO });
+    if (r === 'aceptado') return res.status(409).json({ error: ERROR_PRESUPUESTO_ACEPTADO });
+    if (r === 'con_cobro') return res.status(409).json({ error: ERROR_PRESUPUESTO_CON_COBRO });
     return res.status(204).end();
   } catch (err) {
     console.error('[DELETE /admin/quotes/:id]', err);

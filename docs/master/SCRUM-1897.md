@@ -8,7 +8,7 @@ A9: comprobación → `tests/scrum1897-eliminar-presupuesto.test.mjs`
 
 Mutaciones: catálogo → `tests/scrum1897-eliminar-presupuesto.test.mjs`
 
-Puesto S1, encargo del orquestador. Rama `scrum-1897-eliminar-presupuesto`. **No se empuja** hasta que el fundador decida (b) y (c), abajo.
+Puesto S1, encargo del orquestador. Rama `scrum-1897-eliminar-presupuesto`. (b) y (c) los decidió el fundador: literal «1 vale», registrado en SCRUM-1897 c.23101 (lo transmitió el orquestador). Es el comportamiento completo de la propuesta: 409 también para aceptado y con cobro, archivar como salida, y la firma del cliente se conserva.
 
 ## Qué había
 
@@ -20,8 +20,8 @@ No había forma de eliminar un presupuesto, solo de archivarlo (SCRUM-1273). `DE
 | Gastos imputados (`Expense.quoteId`) | FK ON DELETE SET NULL | se desvinculan (explícito), el gasto vive |
 | Planes de mantenimiento (`MaintenancePlan.quoteId`) | **sin FK** | se desvinculan (si no, quedan apuntando al vacío) |
 | Asignados (`QuoteAssignee`) | FK ON DELETE CASCADE | se van con él |
-| Trabajo (`Job.quoteId @unique`), firma del cliente | sin FK | **(b) pendiente del fundador** |
-| Cobro (`Quote.chargeId`) | FK del presupuesto al cobro | **(c) pendiente del fundador** |
+| Aceptado: estado `accepted`, `acceptedAt`, o un trabajo que nace de él (`Job.quoteId @unique`); ahí viven la firma del cliente y los albaranes | sin FK | **(b)** 409 `presupuesto_aceptado`; se archiva |
+| Cobro (`Quote.chargeId`) | FK del presupuesto al cobro | **(c)** 409 `presupuesto_con_cobro`; se archiva |
 
 ## 🔴 El hallazgo: la FK de la factura es SET NULL
 
@@ -29,10 +29,10 @@ No había forma de eliminar un presupuesto, solo de archivarlo (SCRUM-1273). `DE
 
 ## Lo que se hizo
 
-- `src/modules/quotes/domain/borradoPresupuesto.ts`: `eliminarPresupuesto(merchantId, id)`. Hace, en una transacción: el cerrojo, la cuenta de facturas, la desvinculación del plan y del gasto, y el `deleteMany({ id, merchantId })`.
-- `DELETE /admin/quotes/:id` en `quotesAdmin.routes.ts`, con `requireRole('admin')` como archivar. Contesta 204 sin cuerpo; 404 `quote_not_found` si es de otro comercio o no existe; 409 `presupuesto_facturado`; 400 `invalid_id`. Solo códigos, sin frase (regla 39). **Sin auditoría, DECLARADO**, por el mismo motivo que archivar: `AuditAction` es una unión cerrada.
+- `src/modules/quotes/domain/borradoPresupuesto.ts`: `eliminarPresupuesto(merchantId, id)`. Hace, en una transacción: el cerrojo, la cuenta de facturas, (b) y (c) leídos DESPUÉS del cerrojo (así se ve una aceptación que confirmó mientras se esperaba), la desvinculación del plan y del gasto, y el `deleteMany({ id, merchantId })`.
+- `DELETE /admin/quotes/:id` en `quotesAdmin.routes.ts`, con `requireRole('admin')` como archivar. Contesta 204 sin cuerpo; 404 `quote_not_found` si es de otro comercio o no existe; 409 `presupuesto_facturado`, `presupuesto_aceptado` o `presupuesto_con_cobro`; 400 `invalid_id`. Solo códigos, sin frase (regla 39). **Sin auditoría, DECLARADO**, por el mismo motivo que archivar: `AuditAction` es una unión cerrada.
 - `scrum337`: el borrado nuevo se declara en `BORRADOS_DECLARADOS`, con la pregunta contestada: es una acción manual de un admin, no salta al vencer la prueba ni por inactividad.
-- `scrum419`: los 4 casos gateados entran en el inventario.
+- `scrum419`: los 6 casos gateados entran en el inventario.
 
 ## Medido (banco desechable, Postgres 16 en 127.0.0.1, esquema de `main`)
 
@@ -42,9 +42,17 @@ No había forma de eliminar un presupuesto, solo de archivarlo (SCRUM-1273). `DE
   - Con factura hija: 409, y presupuesto y factura intactos.
   - Carrera, con la factura en una transacción abierta mientras sale el DELETE: 409, y la factura conserva su `quoteId`.
   - De otro comercio: 404. El técnico: 403. `1.5`: 400.
-- **Mutaciones:** catálogo de 3; las 3 mueren y el fichero se restaura byte a byte. Sin `FOR UPDATE`: el DELETE gana a la factura (204). Sin la comprobación de factura: se borra uno facturado. Sin desvincular el plan: el plan apunta al vacío.
+- **(b) y (c), tras la decisión:** rojo 4/6, con 204 en los dos casos nuevos → verde 6/6.
+  - Aceptado, por su estado y también siendo `sent` con un trabajo que nace de él: 409, la fila sigue y la firma del cliente queda intacta.
+  - Con cobro pendiente: 409, y el enlace al cobro sigue.
+- **Mutaciones:** catálogo de 5; las 5 mueren y el fichero se restaura byte a byte.
+  - Sin `FOR UPDATE`: el DELETE gana a la factura (204).
+  - Sin la comprobación de factura: se borra uno facturado.
+  - Sin desvincular el plan: el plan apunta al vacío.
+  - Sin mirar el trabajo: se borra el presupuesto de un trabajo.
+  - Sin mirar el cobro: se borra uno con cobro.
 - **Regresión dirigida:** 97 ficheros que nombran `quotesAdmin`, `/admin/quotes` o archivar. 848/852 en verde, 1 saltado y 3 rojos, todos de esta rama y curados: `scrum337` (borrado sin declarar) y `scrum419` (2, el inventario). Re-corridos: 22/22.
 
 **Error mío, confesado:** en la propuesta al orquestador dije que el gasto imputado haría reventar el DELETE con un 500. Es falso: su FK es SET NULL. Lo vi al leer el DDL que genera el schema, que es justo lo que destapó el SET NULL de la factura. La propuesta salió de leer el schema sin leer la acción de las FKs.
 
-**No medido:** yaqu.app (hasta el merge). La pantalla de confirmación (S2). (b) y (c), pendientes de la palabra del fundador. El otro sitio que borra presupuestos, `maintenance.service.ts:553` y `:566`, borra un borrador que acaba de crear en la misma función: no lo he medido contra el SET NULL.
+**No medido:** yaqu.app (hasta el merge). La pantalla de confirmación (S2). La regresión dirigida de 97 ficheros se corrió ANTES de (b) y (c); después solo este fichero y los guards. El otro sitio que borra presupuestos, `maintenance.service.ts:553` y `:566`, borra un borrador que acaba de crear en la misma función: no lo he medido contra el SET NULL.

@@ -22,8 +22,10 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../../core/db/prisma';
 
 export const ERROR_PRESUPUESTO_FACTURADO = 'presupuesto_facturado';
+export const ERROR_PRESUPUESTO_ACEPTADO = 'presupuesto_aceptado';
+export const ERROR_PRESUPUESTO_CON_COBRO = 'presupuesto_con_cobro';
 
-export type ResultadoBorrado = 'borrado' | 'no_existe' | 'facturado';
+export type ResultadoBorrado = 'borrado' | 'no_existe' | 'facturado' | 'aceptado' | 'con_cobro';
 
 export async function eliminarPresupuesto(merchantId: number, id: number): Promise<ResultadoBorrado> {
   return prisma.$transaction(async (tx) => {
@@ -38,13 +40,25 @@ export async function eliminarPresupuesto(merchantId: number, id: number): Promi
     const facturas = await tx.invoice.count({ where: { quoteId: id } });
     if (facturas > 0) return 'facturado';
 
-    // ③ Desvincular lo que es del profesional. `MaintenancePlan.quoteId` no tiene FK: sin esta línea
+    // ③ (b) y (c), firmados por el fundador («1 vale», SCRUM-1897 c.23101). Se leen DESPUÉS del cerrojo:
+    //    otra sentencia, otra foto, así que una aceptación que confirmó mientras esperábamos se ve aquí.
+    //    · ACEPTADO: por su estado o su fecha, o porque un trabajo nace de él (`Job.quoteId`, SIN FK:
+    //      borrarlo dejaría el trabajo huérfano). Ahí viven la firma del cliente y los albaranes.
+    //    · CON COBRO: un enlace de pago vivo podría cobrarse sobre un presupuesto que ya no existe.
+    //    La salida para los dos es archivar (SCRUM-1273).
+    const q = await tx.quote.findFirst({ where: { id, merchantId }, select: { status: true, acceptedAt: true, chargeId: true } });
+    if (!q) return 'no_existe';
+    const trabajos = await tx.job.count({ where: { quoteId: id } });
+    if (q.status === 'accepted' || q.acceptedAt != null || trabajos > 0) return 'aceptado';
+    if (q.chargeId != null) return 'con_cobro';
+
+    // ④ Desvincular lo que es del profesional. `MaintenancePlan.quoteId` no tiene FK: sin esta línea
     //    quedaría apuntando a un id que ya no existe, y nada protestaría. `Expense.quoteId` sí la
     //    tiene (SET NULL), pero se dice aquí para no depender de una acción que nadie eligió.
     await tx.maintenancePlan.updateMany({ where: { merchantId, quoteId: id }, data: { quoteId: null } });
     await tx.expense.updateMany({ where: { merchantId, quoteId: id }, data: { quoteId: null } });
 
-    // ④ Y sólo entonces borrar. Los asignados caen por su cascada.
+    // ⑤ Y sólo entonces borrar. Los asignados caen por su cascada.
     const r = await tx.quote.deleteMany({ where: { id, merchantId } });
     return r.count === 1 ? 'borrado' : 'no_existe';
   });
