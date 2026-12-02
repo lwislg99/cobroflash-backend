@@ -1335,7 +1335,8 @@ router.post('/:id/albaranes', async (req, res) => {
       const ultimoParte = await prisma.parteTrabajo.findFirst({
         where: { merchantId: req.merchantId, jobId: job.id },
         orderBy: { id: 'desc' },
-        select: { id: true, numero: true, estado: true, lineas: true },
+        // SCRUM-1914 · `invoiceId` va: sin él, el módulo no puede saber que el parte ya está facturado.
+        select: { id: true, numero: true, estado: true, invoiceId: true, lineas: true },
       });
       precarga = precargaDelParte(ultimoParte);
       if (precarga) lineas = precarga.lineas;
@@ -1415,6 +1416,10 @@ router.post('/:id/albaranes', async (req, res) => {
           numero,
           modoValoracion,
           lineas,
+          // SCRUM-1914 · el parte del que salieron las líneas (null si no precargó). La columna existía
+          // en las tres bases (SCRUM-1876b) y nadie la escribía: sin ella no se sabe qué albarán vino
+          // de qué parte.
+          parteId: precarga ? precarga.parteId : null,
           notas,
           // SCRUM-593 (DOC-03): si el PATCH lo guarda y el create no, lo que el profesional
           // teclea al crear se pierde EN SILENCIO — el defecto entero de SCRUM-424.

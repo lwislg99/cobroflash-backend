@@ -1292,6 +1292,11 @@
 - **Causa:** el libro de lo facturado guarda `cantidad` como `Prisma.Decimal` (un objeto). `num()` de `src/modules/jobs/domain/albaranAFactura.ts` solo convertía strings: con el Decimal daba `NaN`, el apunte se descartaba y el parte parecía sin facturar. Venía de `944a9356d` (SCRUM-290); `scrum290-endpoint-convertir` no lo veía porque su prisma falso da números.
 - **Arreglo (SCRUM-1883, «GO 1883» del fundador, c.23047):** `num()` lee también un objeto no nulo con `Number(v)`. Nada más del camino. Lo cubre el caso C7 «convertir OTRA VEZ el mismo parte da 409» de `tests/scrum1871-caminos-11-en-banco.test.mjs`, sin su `todo`: rojo (201 y segunda factura) → verde contra el banco.
 
+### [x] SCRUM-1914 · La precarga del albarán metía las líneas de un parte YA FACTURADO
+- **Síntoma (verificado por el orquestador y medido el 2-dic-2026 en banco desechable):** `POST /admin/jobs/:id/albaranes` sobre un trabajo cuyo último parte está firmado **y facturado** creaba el albarán con las líneas de ese parte. Convertido en factura, cobraba dos veces lo mismo.
+- **Causa:** el alta (SCRUM-1740) leía del último parte solo `{ id, numero, estado, lineas }` (`jobs.routes.ts`). «Facturado» es `invoiceId` no nulo; el parte sigue `firmado` (B1, SCRUM-1780). `precargaDelParte` miraba el estado y no podía saberlo. Además, `Albaran.parteId` existía en las tres bases y nadie la escribía.
+- **Arreglo (SCRUM-1914):** el alta lee `invoiceId`, y `precargaDelParte` salta el parte facturado: el albarán nace vacío, como sin parte. `invoiceId` es obligatorio en `UltimoParte`, así que un lector que no lo pida no compila. El albarán precargado guarda `parteId`. Lo cubre `tests/scrum1914-precarga-sin-partes-facturados.test.mjs`: rojo 0/2 → verde 2/2.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)

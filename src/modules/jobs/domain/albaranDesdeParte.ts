@@ -56,6 +56,12 @@ export interface UltimoParte {
   id: number;
   numero: string;
   estado: string;
+  /**
+   * SCRUM-1914 · «facturado» es esto no nulo (el parte facturado sigue `firmado`: B1, SCRUM-1780).
+   * OBLIGATORIO a propósito: opcional, un lector que no lo pida compilaría y volvería a precargar
+   * partes facturados — que es exactamente el defecto.
+   */
+  invoiceId: number | null;
   lineas: unknown;
 }
 
@@ -69,6 +75,10 @@ export interface PrecargaDelParte {
 /** La precarga que sale del último parte del trabajo, o `null` si ese último no está firmado (o no hay). */
 export function precargaDelParte(ultimo: UltimoParte | null): PrecargaDelParte | null {
   if (!ultimo || ultimo.estado !== 'firmado') return null;
+  // 🔴 SCRUM-1914 · YA FACTURADO → no se precarga. El comentario de cabecera ya lo decía («`facturado`
+  // no cuenta… es el camino a cobrar dos veces»), pero se miraba el ESTADO, y el parte facturado no
+  // cambia de estado: lo que cambia es `invoiceId`. El alta ni lo leía. Vacío, como sin parte.
+  if (ultimo.invoiceId != null) return null;
   const { lineas, omitidas } = lineasDelParteParaAlbaran(ultimo.lineas);
   return { parteId: ultimo.id, numero: ultimo.numero, lineas, omitidas };
 }
