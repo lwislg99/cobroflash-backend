@@ -1,0 +1,43 @@
+== GRUPO 1 · src/modules/system/app/routes/quotesAdmin.routes.ts · BASE: 14 ok de 15 (1 todo)
+MUERE · M1 · «presupuesto: quote, merchant: quote.merchant, importe: Number(tramo.in» → «presupuesto: null, merchant: quote.merch» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C3 · /:id/invoice: con lista congela ESA lista en cada tramo; agotado el plan, 409 sin factura ni número
+MUERE · M2 · «presupuesto: quote, merchant: quote.merchant, importe: Number(invoiceA» → «presupuesto: null, merchant: quote.merch» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C4 · /:id/invoice-manual: con lista congela ESA lista; repetir da 409 sin factura ni número
+MUERE · M3 · «presupuesto: quote, merchant: quote.merchant, importe: Number(tramo.in» → «presupuesto: quote, merchant: {}, import» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C3 · /:id/invoice: sin lista congela las activas del comercio para ese importe
+MUERE · M4 · «if (existingInvoices.length > 0) {⏎      return res.status(409).json({» → «if (false) {⏎      return res.status(409» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C4 · /:id/invoice-manual: con lista congela ESA lista; repetir da 409 sin factura ni número
+MUERE · M5 · «router.post('/:id/invoice', requireRole('admin'), async» → «router.post('/:id/invoice', async» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C3 · /:id/invoice: el operario recibe 403 y otro comercio 404, sin factura
+MUERE · M6 · «router.post('/:id/invoice-manual', requireRole('admin'), async» → «router.post('/:id/invoice-manual', async» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C4 · /:id/invoice-manual: el operario recibe 403 y otro comercio 404, sin factura
+== GRUPO 2 · src/modules/quotes/app/routes/quotes.routes.ts · BASE: 14 ok de 15 (1 todo)
+MUERE · M7 · «presupuesto: quote, merchant: quote.merchant, importe: Number(invoiceA» → «presupuesto: null, merchant: quote.merch» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C1 · /quote/:token/decision: aceptar congela la lista; aceptar otra vez no emite otra
+MUERE · M8 · «presupuesto: quote, merchant: quote.merchant, importe: Number(invoiceA» → «presupuesto: quote, merchant: {}, import» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C1 · /quote/:token/decision: sin lista congela las activas para el importe del tramo
+== GRUPO 3 · src/modules/jobs/app/routes/jobs.routes.ts · BASE: 14 ok de 15 (1 todo)
+MUERE · M9 · «presupuesto: quote, merchant: quote.merchant, importe: Number(tramo.am» → «presupuesto: null, merchant: quote.merch» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C2 · /admin/jobs/:id/collect-rest: con lista congela ESA lista; agotado el plan, 409 sin factura ni número
+MUERE · M10 · «router.post('/:id/collect-rest', requireRole('admin'), async» → «router.post('/:id/collect-rest', async» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C2 · /admin/jobs/:id/collect-rest: el operario recibe 403 y otro comercio 404, sin factura
+MUERE · M11 · «const job = await prisma.job.findFirst({ where: { id, merchantId: req.» → «const job = await prisma.job.findFirst({» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C2 · /admin/jobs/:id/collect-rest: el operario recibe 403 y otro comercio 404, sin factura
+== GRUPO 4 · src/modules/jobs/app/routes/albaranes.routes.ts · BASE: 14 ok de 15 (1 todo)
+MUERE · M12 · «presupuesto: quote, merchant, importe: Number(total)» → «presupuesto: null, merchant, importe: Nu» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C7 · convertir-en-factura: con lista congela ESA lista y el libro apunta lo facturado; sin lista, las activ
+MUERE · M13 · «discountGlobalAmount: true, payMethods: true }» → «discountGlobalAmount: true }» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C7 · convertir-en-factura: con lista congela ESA lista y el libro apunta lo facturado; sin lista, las activ
+MUERE · M14 · «router.post('/:id/convertir-en-factura', requireRole('admin'), async» → «router.post('/:id/convertir-en-factura',» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 a C7 · convertir-en-factura: el operario recibe 403 y otro comercio 404, sin factura
+== GRUPO 5 · src/modules/jobs/app/routes/partes.routes.ts · BASE: 14 ok de 15 (1 todo)
+MUERE · M15 · «el que se equivoca es el de la pantalla.⏎    puedeEditarContenido: pue» → «el que se equivoca es el de la pantalla.» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 c · GET /admin/partes/:id sirve el candado del firmado con el motivo del dominio, letra a letra, y el borrado
+== GRUPO 6 · src/modules/billing/app/routes/chargesAdmin.routes.ts · BASE: 14 ok de 15 (1 todo)
+MUERE · M16 · «if (charge.status === 'cancelled') return res.json({ ok: true, status:» → «» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 b · cancelar cobro: la fila pasa a cancelled con UNA auditoría; repetir da 200 yaEstaba sin duplicarla
+MUERE · M17 · «action: 'cobro_cancelado',» → «action: 'cobro_cancelado_no',» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 b · cancelar cobro: la fila pasa a cancelled con UNA auditoría; repetir da 200 yaEstaba sin duplicarla
+MUERE · M18 · «En la misma lectura del cobro.⏎    const charge = await prisma.charge.» → «En la misma lectura del cobro.⏎    const» · su caso cae · 1 de 15 caen
+    · SCRUM-1871 b · cancelar cobro: otro comercio recibe 404 y el operario 403, y el cobro sigue pendiente
+POBLACION=18 mutaciones en 6 grupos · vivas=0 · ciegas=0 · dist restaurado byte a byte · EXIT=0

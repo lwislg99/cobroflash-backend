@@ -108,3 +108,19 @@ Ningún guard se ha tocado (regla 41): sólo se ha añadido la declaración prop
 - Huecos de carril que no puedo cerrar yo: `docs/equipo/version-en-curso` no tiene fila en §3 (`carriles.mjs de` → «nadie lo
   reclama»), y SCRUM-1874 no lleva etiqueta `area-…`, que es lo que da el dueño de su test (§3, «el test de un ticket»). Las
   dos van al orquestador.
+
+## SCRUM-1874b · la fila de `docs/equipo/version-en-curso` en §3 (S0, solo docs)
+**Medido contra:** `origin/main` = `e602f08946427f3300970666070182e799f484e3` · 2026-11-28T09:07:17Z
+A9: comprobación → `tests/scrum1295-carriles.test.mjs`
+
+Sesión S0, encargo del orquestador del 28-nov-2026. Cierra el primer hueco de «Huecos de carril» de arriba.
+
+- **Antes:** `node scripts/carriles.mjs de docs/equipo/version-en-curso` → «sin fila en §3: nadie lo reclama».
+- **Cambio:** una fila en `docs/equipo/dos-equipos.md` §3.3, debajo de la de las normas comunes. Dueño **S0**. El
+  script que la lee, `scripts/equipo/version-declarada.mjs`, sigue siendo de S5 por `scripts/equipo/**`.
+- **Después:** `carriles.mjs de` → «S0 (puesto) · docs/equipo/dos-equipos.md:159». `carriles.mjs generar` reescribe
+  `.claude/carriles.json` y `.claude/rules/carril-s0.md`. En el json solo cambian el sha de la tabla, los números de
+  línea de las filas que bajan una, y la regla nueva. Después, `carriles.mjs comprobar` → «IGUAL a la tabla».
+
+**El segundo hueco, cerrado fuera de esta rama:** la etiqueta `area-s5` de SCRUM-1874 la puso el orquestador el 27-nov
+(etiquetas `area-s5`, `equipo-luis` e `instrumentos`; lo dice él el 28-nov, y no lo he leído en Jira).

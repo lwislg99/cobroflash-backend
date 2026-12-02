@@ -278,7 +278,7 @@ export const HIJOS_SPEC = [
   {
     clave: 'qa',
     nombre: 'suite QA_DB_TEST (gateados QA + ungated, sin a55/bot)',
-    aislado: false, // corre TODOS los *.test.mjs MENOS los aislados (ficherosQa, lo arma el runner)
+    aislado: false, // corre TODOS los *.test.mjs MENOS los aislados (`patronSinAislados`, SCRUM-1878)
     pesado: true,   // node --test sobre ~337 ficheros → deja el DLL de Prisma bloqueado → va el ÚLTIMO
     env: { QA_DB_TEST: '1', WHATSAPP_DRY_RUN: '1', A55_DB_TEST: undefined, BOT_SUITE_TEST: undefined },
   },
@@ -289,6 +289,67 @@ export const AISLADOS = HIJOS_SPEC.filter((h) => h.aislado).map((h) => h.fichero
 
 /** Las claves de los hijos, para el recibo y el guard. DERIVADO del spec: no puede divergir de él. */
 export const CLAVES_HIJOS = HIJOS_SPEC.map((h) => h.clave);
+
+// ── SCRUM-1878 · LA LÍNEA DE ÓRDENES DE CADA HIJO TIENE QUE CABER ─────────────
+// El bloque QA recibía sus ficheros UNO A UNO. El 30-nov-2026 eran 1.853 y 87.427 caracteres
+// contra los 32.767 de Windows: `spawnSync` devolvía ENAMETOOLONG, node no arrancaba y el hijo
+// salía «NO EJECUTÓ». Ahora recibe UN patrón que expande node (la vía de SCRUM-1245), y los
+// aislados se excluyen dentro del propio patrón. No se parte en tramos: serían varios procesos
+// pesados seguidos, y el que va detrás de uno pesado crashea (ver `pesadoEsElUltimo`).
+
+/** El directorio de los tests. Único: el runner lo importa para su recuento. */
+export const DIR_TESTS = 'tests';
+
+/** Lo que admite `CreateProcess` en Windows, con el cero final incluido. */
+export const TOPE_LINEA = 32_767;
+
+/** Holgura declarada: rutas de otra máquina (ejecutable, reporter y temporal) y las comillas. */
+export const MARGEN_LINEA = 4_096;
+
+/** El patrón que casa TODOS los `*.test.mjs` menos los aislados. Lo expande `node --test`. */
+export function patronSinAislados(aislados = AISLADOS) {
+  const nombres = aislados.map((f) => f.replace(/\.test\.mjs$/, ''));
+  return `${DIR_TESTS}/${nombres.length ? `!(${nombres.join('|')})` : '*'}.test.mjs`;
+}
+
+/** Los argumentos de UN hijo. Es la única forma de armarlos: el guard mide esta función. */
+export function argsDeHijo(s, { banderas, override = null }) {
+  const objetivo = override || (s.aislado ? `${DIR_TESTS}/${s.fichero}` : patronSinAislados());
+  return [...banderas, objetivo];
+}
+
+/** Caracteres que ocupa la línea: cada palabra con su separador, y comillas si lleva espacios. */
+export function longitudDeLinea(ejecutable, args) {
+  return [ejecutable, ...args]
+    .reduce((t, a) => t + a.length + (a === '' || /[\s"]/.test(a) ? 2 : 0) + 1, 0);
+}
+
+/** Los hijos cuya línea no cabe con la holgura. `[]` = caben todos. En esta forma lo lee el censo de suelos (SCRUM-775). */
+export function hijosQueNoCaben(hijos, ejecutable) {
+  const noCaben = [];
+  for (const h of hijos) {
+    const longitud = longitudDeLinea(ejecutable, h.args);
+    if (longitud > TOPE_LINEA - MARGEN_LINEA) noCaben.push({ nombre: h.nombre, clave: h.clave, longitud });
+  }
+  return noCaben;
+}
+
+/** Por CONJUNTOS, no por cuentas: «he perdido uno y he ganado otro» da el mismo número. */
+export function diferenciaDePoblacion(esperados, obtenidos) {
+  const e = new Set(esperados);
+  const o = new Set(obtenidos);
+  return { faltan: [...e].filter((f) => !o.has(f)), sobran: [...o].filter((f) => !e.has(f)) };
+}
+
+/**
+ * El motivo de un hijo que NO ARRANCÓ, o `null` si llegó a arrancar. `spawnSync` deja `pid` a 0
+ * cuando el proceso no nació (ENAMETOOLONG, ENOENT: medido). Uno que arrancó y se cortó
+ * (ETIMEDOUT, ENOBUFS) trae `error` pero también su pid: ése no es éste.
+ */
+export function errorDeArranque(res) {
+  if (!res?.error || res.pid > 0) return null;
+  return `${res.error.code || 'sin código'}: ${res.error.message}`;
+}
 
 /**
  * Invariante de orden: el hijo `pesado` (si existe) va el ÚLTIMO — requisito de Windows (el DLL de
@@ -413,6 +474,10 @@ export function validarEvidencia({ texto, commitActual, huellaActual, ahoraMs, f
       const h = hijos[clave];
       if (h === null || h === undefined) {
         mal('hijo', `el hijo «${clave}» no llegó a terminar (abortado por tiempo o sin ejecutar): sus tests no están en el recuento, la tanda está incompleta`);
+      } else if (typeof h.error === 'string' && h.error) {
+        // SCRUM-1878 · va ANTES que la rama de abajo: un hijo que no arrancó trae `exit: null`, y
+        // decía «recibo viejo o corrupto» de una tanda de hace un minuto.
+        mal('hijo', `un hijo no arrancó: «${clave}» → ${h.error}. Sus tests no corrieron, la tanda está incompleta`);
       } else if (typeof h !== 'object' || !Number.isInteger(h.exit) || !Number.isInteger(h.fail)) {
         mal('incompleto', `el hijo «${clave}» no trae su desglose {exit, fail} — recibo viejo (pre-SCRUM-197) o corrupto`);
       } else if (h.exit === 0) {

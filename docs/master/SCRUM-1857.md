@@ -27,3 +27,19 @@ Escrituras: sólo `POST /admin/entorno`, interceptado. Medida: `medida-1857.json
 **AB6 sobre el diff.** Toque ≥ 44 en los tres anchos (45 medido); cero tokens, colores, sombras o textos nuevos; sin desborde lateral; la columna conserva su ancho (80 px a 390, 110 a 929/1280) y la cabecera sigue casando con la línea; foco y contraste, los del `input` de siempre (no se tocan).
 
 **Regresión dirigida:** los 13 ficheros de `tests/` que nombran la vista o sus clases → 86/86; los 122 que leen `styles.css` → 945 tests, 944 pass, 0 fail (1 saltado por su gate). `guards:entrada` verde. La tanda entera la pasa el check obligatorio.
+
+## r42-mini · cotejo en vivo tras el merge (S5, 28-nov-2026)
+
+**Medido contra:** `origin/main` = `60a2738aea45e7a89fed20ede807f7b5f695c1b5` · 2026-11-28T22:04:37Z · `/health` de yaqu.app = esa misma punta (el merge #3483 está dentro).
+
+A9: sin fallo que generalice — cotejo de solo lectura con la sonda ya auditada de S2; su control (el ANTES de antes del merge, 21 px) se leyó antes de dar el verde.
+
+Método recibo, cuenta +qa, ninguna escritura: la misma sonda de S2 (`medida-1857-casillas.mjs`), leyendo solo su lado ANTES, que ahora ES lo desplegado. El único no-GET, `POST /admin/entorno`, se interceptó y no salió a la red.
+
+| ancho | toque de las 3 casillas medidas (alto) | errores · desborde |
+|---|---|---|
+| 390 | 45 · 45 · 45 | 0 · no |
+| 929 | 45 · 45 · 45 | 0 · no |
+| 1280 | 45 · 45 · 45 | 0 · no |
+
+Control: el ANTES de S2 (`medida-1857.json`, antes del merge) daba 21 px con el mismo instrumento, así que el instrumento distingue y lo desplegado lleva la cura. Declarado: el parte tiene 4 casillas y la sonda mide las 3 primeras, como en la medida de S2. **Veredicto: VERDE en producción.**

@@ -1,0 +1,47 @@
+== esquema desde el repo (migrate diff --from-empty)
+CREATE TABLE en el DDL: 36 (modelos en schema.prisma: 36)
+yaqu_r28_origen_test - esquema exit 0
+yaqu_r28_destino_test - esquema exit 0
+== sembrar el origen
+banco: 127.0.0.1:55797/yaqu_r28_origen_test
+sembrado: 3 merchants · 120 clientes · 75 presupuestos · 60 facturas · 24 adjuntos (6 MiB)
+== censo ANTES (origen)
+censo 127.0.0.1:55797/yaqu_r28_origen_test: 36 tablas (5 con filas, 282 filas) · 32 con id serial, 0 cuyo siguiente id CHOCA · cadena VF 60/60 eslabones, 0 rotos · 24 adjuntos con bytes
+== R28 1 volcado REAL (scripts/backup-dump.mjs) contra el origen
+pg_dump NO disponible → dump lógico vía Prisma (todas las tablas a JSON)
+✓ backup cifrado: <trabajo>\r28b\out\yaqu-20261128.logical.gz.enc (6189 KB)
+→ MUÉVELO fuera de esta máquina (S4). Verifícalo: node scripts/backup-dump.mjs --restore-test
+backup-dump exit 0 - 463 ms
+fichero: yaqu-20261128.logical.gz.enc - 6337141 bytes
+Restore-test de <trabajo>\r28b\out\yaqu-20261128.logical.gz.enc
+✓ backup ÍNTEGRO y legible · 36 tablas coinciden con la BD viva, 0 con deriva posterior
+restore-test exit 0
+== R28 3 restauracion REAL al destino vacio (COPIA CON PARCHE)
+→ destino de la restauración: 127.0.0.1/yaqu_r28_destino_test
+  ✓ merchants: 3 fila(s)
+  ✓ attachments: 24 fila(s)
+  ✓ customers: 120 fila(s)
+  ✓ quotes: 75 fila(s)
+  ✓ invoices: 60 fila(s)
+✓ restauradas 282 filas en 36 tablas · 32 secuencias repuestas
+restauracion exit 0 - 1681 ms
+== censo DESPUES (destino)
+censo 127.0.0.1:55797/yaqu_r28_destino_test: 36 tablas (5 con filas, 282 filas) · 32 con id serial, 0 cuyo siguiente id CHOCA · cadena VF 60/60 eslabones, 0 rotos · 24 adjuntos con bytes
+== R28 5 comparar ANTES y DESPUES
+IDÉNTICAS · población: 36 tablas · 282 filas · 23 columnas numeric · 24 adjuntos · 60 facturas
+comparar exit 0
+== R28 5.5 altas sin id explicito en la base restaurada
+banco: 127.0.0.1:55797/yaqu_r28_destino_test
+altas sin id explícito: customers#121 · invoices#61 · merchants#4 — ninguna chocó
+insertar exit 0
+== CONTROL: el comparador ve 1 centimo y 1 byte?
+censo 127.0.0.1:55797/yaqu_r28_destino_test: 36 tablas (5 con filas, 285 filas) · 32 con id serial, 0 cuyo siguiente id CHOCA · cadena VF 60/61 eslabones, 0 rotos · 24 adjuntos con bytes
+banco: 127.0.0.1:55797/yaqu_r28_destino_test
+mutado: invoices#1.total +0,01 · attachments#1 byte 1000 +1
+censo 127.0.0.1:55797/yaqu_r28_destino_test: 36 tablas (5 con filas, 285 filas) · 32 con id serial, 0 cuyo siguiente id CHOCA · cadena VF 60/61 eslabones, 0 rotos · 24 adjuntos con bytes
+DIFIEREN en 4 punto(s) · población: 36 tablas · 285 filas · 23 columnas numeric · 24 adjuntos · 61 facturas
+  · attachments: el contenido de las filas difiere
+  · invoices.total: suma 76275.70 → 76275.71
+  · invoices: el contenido de las filas difiere
+  · attachments#1: bytes b702fb52233ef9694cbabc09fdb152e4a7aeb5e9b8e329515b43672e46c8134d:262144 → 56d60531f619cca61d28e422fd4622a41438ff7a3ba3adbb10eee6a5e71275a4:262144
+comparar(control) exit 1 (esperado 1)

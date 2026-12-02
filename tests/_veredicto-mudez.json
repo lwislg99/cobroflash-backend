@@ -46,6 +46,7 @@
     "scrum1851-barra-doble-no-comenta-css.test.mjs": ["VIVO","c3c19e433b76ed9b"],
     "scrum1857-casillas-precio-44.test.mjs": ["VIVO","f5b465434987649b"],
     "scrum1864-ficha-factura-inputs-44.test.mjs": ["VIVO","5b063d9be214917e"],
+    "scrum1878-la-linea-de-ordenes-cabe.test.mjs": ["VIVO","6b9405fa1a62f1f4"],
     "scrum188-turno-staging.test.mjs": ["VIVO","eeca922cabd4cb21"],
     "scrum191-paid-via.test.mjs": ["VIVO","50d2542b26d22087"],
     "scrum195-url-bd-sin-fuga.test.mjs": ["VIVO","35b29e0a3560132e"],
@@ -115,7 +116,7 @@
     "scrum587-descuento-por-defecto.test.mjs": ["VIVO","2b3356ccc814fd33"],
     "scrum589-nombre-por-documento.test.mjs": ["VIVO","d7d0d70b4f03cfd3"],
     "scrum595-etiquetas-del-documento.test.mjs": ["VIVO","a6ea332d3d8d89df"],
-    "scrum600g-plantillas-en-el-documento-suelto.test.mjs": ["VIVO","0c43f4ce6b965bb0"],
+    "scrum600g-plantillas-en-el-documento-suelto.test.mjs": ["VIVO","3e00f3bae3685e09"],
     "scrum601-copy-del-documento-vs-flag.test.mjs": ["VIVO","41d798f80132e8c0"],
     "scrum62-albaran-ventana.test.mjs": ["VIVO","4f88b15f2f7b1698"],
     "scrum632-la-descripcion-de-la-linea.test.mjs": ["VIVO","b8e46044dab516ce"],
@@ -152,6 +153,6 @@
     "scrum918-arranque-sin-red.test.mjs": ["VIVO","7df906dfa18a0c2e"],
     "scrum965-un-solo-documento.test.mjs": ["VIVO","9b4da10eae1dd358"],
     "scrumD1-puerta-serie.test.mjs": ["VIVO","74847b8a3010bde2"],
-    "tecnosel-precios-tras-firmar.test.mjs": ["VIVO","b4218c61c0ce5d82"]
+    "tecnosel-precios-tras-firmar.test.mjs": ["VIVO","df77850268545953"]
   }
 }

@@ -1,6 +1,6 @@
 # Política de privacidad, §5 «Con quién compartimos los datos» · Cloudflare (L3) · SCRUM-1196
 
-**Aprobado por el fundador** el 29-sep-2026, en **SCRUM-1196**.
+**Aprobado por el fundador** el 29-sep-2026 — SCRUM-1196 comentario 17453.
 
 Javier firma **en persona**, no por delegación: es texto legal publicado (regla 39). Consta en el
 comentario 17453 de SCRUM-1196: a la pregunta literal «¿Firmas L1, L3 y L6?» contestó **«Sí firmo

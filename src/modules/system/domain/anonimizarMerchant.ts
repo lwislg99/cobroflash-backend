@@ -40,7 +40,9 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
   // recomendación». Ninguno lo lee el camino de emisión; sí la página de cobro de un comercio ya
   // suprimido, que pasa a pintar el texto de redacción (como ya hacía con `whatsappPhone`).
   merchant: ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe'],
-  customer: ['name', 'phone', 'email', 'legalName', 'taxId', 'notes', 'mobile'],
+  // SCRUM-1876 · `callbackNote` es la nota libre de «volver a llamar»: puede nombrar a personas. Decisión
+  // del fundador, SCRUM-1876 c.22997: «1-Sí».
+  customer: ['name', 'phone', 'email', 'legalName', 'taxId', 'notes', 'mobile', 'callbackNote'],
   // SCRUM-497 · `email_messages` guarda la DIRECCIÓN a la que se mandó cada correo, y hasta hoy
   // sobrevivía intacta a una supresión: quedaba constancia de que el profesional ejerció su
   // derecho y las direcciones de sus clientes seguían en claro.
