@@ -135,3 +135,35 @@ Mutaciones: catálogo → `tests/scrum1805e-ficha-presupuesto-movil.test.mjs` (4
 **AB6 sobre el diff.** Cero textos nuevos; cero `style=` nuevos (dos menos); el `::before` del rótulo usa `var(--muted)`, el token de la receta; sin controles nuevos (nada que medir a 44 px); importes grandes medidos con 9.999,99 € y 12.232,89 €, cada uno en su renglón; concepto largo, a todo el ancho y sin desborde; la cabecera de apartado sigue siendo una celda a todo lo ancho.
 
 **Regresión dirigida** (los 164 ficheros de `tests/` que nombran `quotesDetailView`, `renderQuoteDetailView` o `styles.css`): 1.287 tests, 0 fallos (con el trinquete y el censo de 601 ya en verde). `guards:entrada` verde. La tanda entera la pasa el check obligatorio.
+
+# APÉNDICE SCRUM-1805 · r42 (c): las cinco emisiones en vivo (2-dic-2026, S5)
+
+**Medido contra:** `origin/main` = `c21a9f6ef93de380c99b27ceb968d25f52dd5145` · 2026-12-02T16:18:52Z (hora de GitHub). `GET /health` → `"version":"c21a9f6ef93de380c99b27ceb968d25f52dd5145"`: lo desplegado es la punta. Encargo del `orquestador` (cabecera del 2-dic, pieza ①; firma SCRUM-1656 c.21408, delegación c.21978). El (a) y el (b) de este ticket están en el apéndice del 28-nov (rama `scrum-1805-r42-vivo`, PR #3509); éste es el (c) que allí quedó NO MEDIDO.
+
+A9: comprobación → `docs/master/evidencias/SCRUM-1805/r42c/c1805c.mjs`
+
+**Qué falló (lo cuento yo).** El cerrojo de la sonda leía `GET /admin/customers/83` (`phone: null`, `email: null`) y daba al cliente QA 83 por «sin número». Esa ficha no devuelve `mobile`; la del Trabajo y la del presupuesto, sí: el 83 tiene un móvil real. C2 (`collect-rest`) manda SIEMPRE el cobro por WhatsApp (`jobs.routes.ts:1708`), y a las 16:16:25Z salió **un** mensaje de cobro de 1,21 € («[QA-1805c-C2]») a ese número (`whatsapp: {sent: true}`). El orquestador avisó al fundador en el momento. **Incidencia contenida:** el destino era el propio fundador, que lo confirmó en el chat el 2-dic («sí me llegó el wasap»); ningún tercero recibió nada. No se repitió: C3, C4 y C7 no envían nada al cliente (leído en sus rutas), y C1 y C7 se hicieron con el cliente 84 (`tieneNumeroDeContacto: false`), que la sonda exige ahora por la ficha del presupuesto, la que lee el mismo dato que el envío, antes de aceptar y antes de emitir. El número no se escribe aquí (repo público).
+
+**Antes de escribir** (solo GET, entre las 16:12Z y las 16:15Z): `/admin/me` de +qa → merchant 46, `modoEmision: fiscal`, plan `equipo` (`/quote/create` no lo corta: `requireActivePlan` solo corta `trial`). `/admin/merchant` → `flags: null`, NIF `B00000000`. `/admin/invoices` → 0. Leído en el código: `sellarTrasEmision` solo sella con `SIF_ENABLED` encendido (`selladoEstado.ts:150-166`); `acceptQuoteAdmin` no emite (`quoteAdmin.ts:382`); la aceptación pública sí emite en modo fiscal (`quotes.routes.ts:568`).
+
+**Sembrado: un presupuesto DISTINTO por camino**, todos de 1,00 € + 21 % = 1,21 €, con unas Observaciones de 141 bytes con salto de línea, acentos, «comillas» y «€» (`[QA-1805c-<camino>] …`) y una lista de formas de pago DISTINTA en cada camino, para que no se confundan.
+
+| camino | ruta (la única emisión del camino) | origen sembrado | factura | código | pie (`docFooterText`) | formas (`payMethods`) |
+|---|---|---|---|---|---|---|
+| C3 | `POST /admin/quotes/221/invoice` | Q221 `FULL_UPFRONT`, aceptado en el panel | **F260001** (id 220) | 201 | IGUAL, 141 B | IGUAL `["transfer"]` |
+| C4 | `POST /admin/quotes/222/invoice-manual` | Q222 `MANUAL`, aceptado | **F260002** (id 221) | 201 | IGUAL, 141 B | IGUAL `["bizum"]` |
+| C2 | `POST /admin/jobs/96/collect-rest` | Q223 `FULL_UPFRONT`, aceptado; Trabajo J96 llevado a `terminado` | **F260003** (id 222) | 200 | IGUAL, 141 B | IGUAL `["transfer","bizum"]` |
+| C7 | `POST /admin/albaranes/59/convertir-en-factura` (UNA vez) | Q224 `MANUAL`, aceptado; Trabajo J97; albarán A59 de 1 ud con `quoteLineIndex: 0`, emitido y firmado in situ | **F260004** (id 223) | 201 | `null` (lo construido: abajo) | IGUAL `["card","transfer"]` |
+| C1 | `POST /quote/<token>/decision` `{decision:"accept"}`, sin cookie | Q225 `FULL_UPFRONT` en borrador, cliente 84 | **F260005** (id 224) | 200 | IGUAL, 141 B | IGUAL `["bizum","transfer"]` |
+
+«IGUAL» = los bytes UTF-8 de `JSON.stringify` del campo de la factura son idénticos a los del MISMO campo del presupuesto (en el MISMO `GET /admin/invoices/:id`, que trae la fila del presupuesto en `quote`) **y** a lo que se mandó al crearlo. C3, C4 y C2 se hicieron con el cliente 83; C7 y C1, con el 84.
+
+**C7 sin Observaciones es lo construido, no un hallazgo de esta medida.** El GO c.22782 puso el pie en #1–#4 y en #5 (C7) solo la lista de formas (tabla del primer tramo de este registro, fila ③); el `select` del presupuesto en `albaranes.routes.ts:1605` no lee `docFooterText`. Si el pie también tiene que viajar por C7, es una decisión nueva, no una cura. Es además el control negativo de la comparación: el mismo comparador dice DISTINTO (4 B frente a 141 B) cuando los campos difieren.
+
+**Gatillo de seguridad: no saltó en ninguna de las cinco.** Tras cada emisión, el `GET` de la factura: `vfEstado: "no_aplica"`, `vfHash`, `vfPrevHash`, `vfTimestamp`, `vfAnul*` y `registerId` a `null`, `qrData: "PENDING_QR"`, y cero apariciones de «agenciatributaria» en la respuesta. La respuesta de la emisión decía `veriFactu: false` en C3, C4 y C7. La sonda solo habla con `https://yaqu.app` y no sigue redirecciones.
+
+**Escrituras en producción: 20, todas declaradas** en `escrituras.jsonl` (hora del servidor, camino, método, ruta, código), con el token de C1 tapado: 5 altas de presupuesto (Q221–Q225), 4 aceptaciones en el panel, 3 transiciones de J96, 1 albarán (A59) emitido y firmado, y las 5 emisiones. **Salidas:** el WhatsApp de C2 de arriba. 🔴 **Regla 29: las cinco facturas se quedan** (no se editan ni se borran). Recuento final por GET: `/admin/invoices` → 5, una por presupuesto.
+
+Guion `docs/master/evidencias/SCRUM-1805/r42c/c1805c.mjs` · estado `estado.json` · escrituras `escrituras.jsonl`.
+
+**Veredicto r42 (c):** VERDE en los cinco caminos. Las Observaciones y las formas de pago se congelan byte a byte en C1, C2, C3 y C4, y las formas en C7, en yaqu.app, sobre facturas emitidas de verdad y sin sellar.
