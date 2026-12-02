@@ -146,3 +146,29 @@ sin `dist/` daba 1 rojo por anclas de `dist/…/pdf.service.js`, que no son de e
 
 **Lo NO medido:** la tanda entera en local (con 157k de contexto no cabía antes del tope de 175k para empujar: la mide
 el CI); el obligatorio de este empujón, al escribir esto; Linux de verdad (la precarga simula el cwd, no el sistema).
+
+## SCRUM-1648c · la fila «`.claude/hooks/**` → J6» en §3.3 (S0, solo docs)
+
+Versión: mantenimiento (SCRUM-1859)
+**Medido contra:** `origin/main` = `c21a9f6ef93de380c99b27ceb968d25f52dd5145` · 2026-12-02T16:08:22Z (cabecera `Date:` de GitHub)
+A9: comprobación → `tests/scrum1295-carriles.test.mjs`
+
+Sesión S0, encargo del orquestador de Luis del 2-dic-2026. Cierra el último punto de la aceptación de 1648b
+(«Decidido y escrito quién es el dueño de `.claude/hooks/**`», NO HECHO en c.22941 y c.22956).
+
+- **Las dos firmas, leídas en Jira por la S0 el 2-dic:** Javier, SCRUM-1648 c.22964 (28-nov-2026 05:41:56Z, «2-Doy el
+  OK»); Luis, SCRUM-1835 c.23049 (28-nov-2026 ~21:20Z, «si hooks»). La petición de la fila, SCRUM-1835 c.22965.
+- **Antes:** `node scripts/carriles.mjs de .claude/hooks/carril.mjs` → «SIN CERRADURA · dos-equipos.md:217 · un jefe
+  · patrón .claude/**».
+- **Cambio:** una fila en `docs/equipo/dos-equipos.md` §3.3, debajo de la de `.claude/**`, y la mitad de los hooks de
+  §7.5 marcada ✅ (la de `settings.json` sigue abierta: ninguna de las dos firmas la nombra).
+- **Después:** `carriles.mjs de .claude/hooks/carril.mjs .claude/hooks/guard-dangerous.mjs` → «J6 (puesto) ·
+  dos-equipos.md:218 · patrón .claude/hooks/**»; `.claude/settings.json` y `CLAUDE.md` siguen «un jefe».
+  `carriles.mjs generar` reescribe `.claude/carriles.json` y `.claude/rules/carril-j6.md` (2 escritos, 0 borrados;
+  94 filas, 221 reglas). `carriles.mjs comprobar` → «IGUAL a la tabla».
+- **Lo que cambia para el equipo de Luis, y se dice:** desde que esto entre, la cerradura `.claude/hooks/carril.mjs`
+  BLOQUEA a cualquier puesto S que edite un hook, incluidos los dos que escribió la S0 en SCRUM-1356
+  (`latido-arranque.mjs`, `latido-cierre.mjs`). Un cambio ahí pasa a ser petición a J6 o excepción declarada en §3.4.
+- **Línea `Versión:`:** este registro ya llevaba la de 1648b (`1.2`); el cotejo de SCRUM-1874 solo juzga registros
+  NUEVOS (`version-declarada.mjs`, «nuevo se le pregunta al cambio»), así que la segunda no lo pone en rojo. La pide
+  el encargo para que el tramo cuente en la línea de mantenimiento.

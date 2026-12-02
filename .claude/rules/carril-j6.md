@@ -13,6 +13,7 @@ paths:
   - "scripts/staging-gated.mjs"
   - "tests/_censo-frontera.mjs"
   - "tests/_salida-entera.mjs"
+  - ".claude/hooks/**"
 ---
 # Carril J6 — GENERADO por `scripts/carriles.mjs` desde `docs/equipo/dos-equipos.md` §3. No se edita a mano.
 
