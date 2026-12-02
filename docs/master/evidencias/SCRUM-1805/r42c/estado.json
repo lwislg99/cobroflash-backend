@@ -1,0 +1,208 @@
+{
+  "C3": {
+    "quoteId": 221,
+    "enviado": {
+      "docFooterText": "[QA-1805c-C3] Observaciones de prueba: tienen que llegar idénticas a la factura.\nSegunda línea con acentos (áéíóú ñ), «comillas» y 1,21 €.",
+      "payMethods": [
+        "transfer"
+      ],
+      "paymentTerms": "FULL_UPFRONT"
+    },
+    "emitido": "hecho",
+    "respuesta": {
+      "codigo": 201,
+      "fecha": "Wed, 02 Dec 2026 16:15:51 GMT",
+      "error": null
+    },
+    "invoiceId": 220,
+    "medida": {
+      "hora": "Wed, 02 Dec 2026 16:16:03 GMT",
+      "numero": "F260001",
+      "total": "1.21",
+      "quoteId": 221,
+      "vfEstado": "no_aplica",
+      "pie_vs_presupuesto": true,
+      "pie_vs_enviado": true,
+      "formas_vs_presupuesto": true,
+      "formas_vs_enviado": true,
+      "alarmas": [],
+      "claves": [
+        "qrData",
+        "registerId",
+        "vfEstado",
+        "vfHash",
+        "vfPrevHash",
+        "vfTimestamp",
+        "vfAnulHash",
+        "vfAnulTimestamp",
+        "vfAnulPrevHash"
+      ]
+    }
+  },
+  "C4": {
+    "quoteId": 222,
+    "enviado": {
+      "docFooterText": "[QA-1805c-C4] Observaciones de prueba: tienen que llegar idénticas a la factura.\nSegunda línea con acentos (áéíóú ñ), «comillas» y 1,21 €.",
+      "payMethods": [
+        "bizum"
+      ],
+      "paymentTerms": "MANUAL"
+    },
+    "emitido": "hecho",
+    "respuesta": {
+      "codigo": 201,
+      "fecha": "Wed, 02 Dec 2026 16:16:12 GMT",
+      "error": null
+    },
+    "invoiceId": 221,
+    "medida": {
+      "hora": "Wed, 02 Dec 2026 16:16:12 GMT",
+      "numero": "F260002",
+      "total": "1.21",
+      "quoteId": 222,
+      "vfEstado": "no_aplica",
+      "pie_vs_presupuesto": true,
+      "pie_vs_enviado": true,
+      "formas_vs_presupuesto": true,
+      "formas_vs_enviado": true,
+      "alarmas": [],
+      "claves": [
+        "qrData",
+        "registerId",
+        "vfEstado",
+        "vfHash",
+        "vfPrevHash",
+        "vfTimestamp",
+        "vfAnulHash",
+        "vfAnulTimestamp",
+        "vfAnulPrevHash"
+      ]
+    }
+  },
+  "C2": {
+    "quoteId": 223,
+    "enviado": {
+      "docFooterText": "[QA-1805c-C2] Observaciones de prueba: tienen que llegar idénticas a la factura.\nSegunda línea con acentos (áéíóú ñ), «comillas» y 1,21 €.",
+      "payMethods": [
+        "transfer",
+        "bizum"
+      ],
+      "paymentTerms": "FULL_UPFRONT"
+    },
+    "jobId": 96,
+    "emitido": "hecho",
+    "respuesta": {
+      "codigo": 200,
+      "fecha": "Wed, 02 Dec 2026 16:16:27 GMT",
+      "error": null
+    },
+    "invoiceId": 222,
+    "medida": {
+      "hora": "Wed, 02 Dec 2026 16:16:27 GMT",
+      "numero": "F260003",
+      "total": "1.21",
+      "quoteId": 223,
+      "vfEstado": "no_aplica",
+      "pie_vs_presupuesto": true,
+      "pie_vs_enviado": true,
+      "formas_vs_presupuesto": true,
+      "formas_vs_enviado": true,
+      "alarmas": [],
+      "claves": [
+        "qrData",
+        "registerId",
+        "vfEstado",
+        "vfHash",
+        "vfPrevHash",
+        "vfTimestamp",
+        "vfAnulHash",
+        "vfAnulTimestamp",
+        "vfAnulPrevHash"
+      ]
+    }
+  },
+  "C7": {
+    "quoteId": 224,
+    "enviado": {
+      "docFooterText": "[QA-1805c-C7] Observaciones de prueba: tienen que llegar idénticas a la factura.\nSegunda línea con acentos (áéíóú ñ), «comillas» y 1,21 €.",
+      "payMethods": [
+        "card",
+        "transfer"
+      ],
+      "paymentTerms": "MANUAL"
+    },
+    "jobId": 97,
+    "albaranId": 59,
+    "emitido": "hecho",
+    "respuesta": {
+      "codigo": 201,
+      "fecha": "Wed, 02 Dec 2026 16:17:45 GMT",
+      "error": null
+    },
+    "invoiceId": 223,
+    "medida": {
+      "hora": "Wed, 02 Dec 2026 16:17:46 GMT",
+      "numero": "F260004",
+      "total": "1.21",
+      "quoteId": 224,
+      "vfEstado": "no_aplica",
+      "pie_vs_presupuesto": false,
+      "pie_vs_enviado": false,
+      "formas_vs_presupuesto": true,
+      "formas_vs_enviado": true,
+      "alarmas": [],
+      "claves": [
+        "qrData",
+        "registerId",
+        "vfEstado",
+        "vfHash",
+        "vfPrevHash",
+        "vfTimestamp",
+        "vfAnulHash",
+        "vfAnulTimestamp",
+        "vfAnulPrevHash"
+      ]
+    }
+  },
+  "C1": {
+    "quoteId": 225,
+    "enviado": {
+      "docFooterText": "[QA-1805c-C1] Observaciones de prueba: tienen que llegar idénticas a la factura.\nSegunda línea con acentos (áéíóú ñ), «comillas» y 1,21 €.",
+      "payMethods": [
+        "bizum",
+        "transfer"
+      ],
+      "paymentTerms": "FULL_UPFRONT"
+    },
+    "emitido": "hecho",
+    "respuesta": {
+      "codigo": 200,
+      "fecha": "Wed, 02 Dec 2026 16:18:03 GMT",
+      "error": null
+    },
+    "invoiceId": 224,
+    "medida": {
+      "hora": "Wed, 02 Dec 2026 16:18:03 GMT",
+      "numero": "F260005",
+      "total": "1.21",
+      "quoteId": 225,
+      "vfEstado": "no_aplica",
+      "pie_vs_presupuesto": true,
+      "pie_vs_enviado": true,
+      "formas_vs_presupuesto": true,
+      "formas_vs_enviado": true,
+      "alarmas": [],
+      "claves": [
+        "qrData",
+        "registerId",
+        "vfEstado",
+        "vfHash",
+        "vfPrevHash",
+        "vfTimestamp",
+        "vfAnulHash",
+        "vfAnulTimestamp",
+        "vfAnulPrevHash"
+      ]
+    }
+  }
+}
