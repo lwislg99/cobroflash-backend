@@ -1,0 +1,79 @@
+[
+  {
+    "nombre": "C3",
+    "pulsado": "#btn-generate-invoice «Generar factura (100%)»",
+    "esperado": "POST /admin/quotes/206/invoice",
+    "ok": true,
+    "noGetTrasClic": [
+      "POST /admin/quotes/206/invoice"
+    ],
+    "noGetAntesDelClic": [
+      "POST /admin/entorno"
+    ],
+    "sustituidos": [
+      "/admin/me (real 200, retocado)"
+    ]
+  },
+  {
+    "nombre": "C4",
+    "pulsado": "#btn-generate-invoice «Generar factura (100%)»",
+    "esperado": "POST /admin/quotes/206/invoice-manual",
+    "ok": true,
+    "noGetTrasClic": [
+      "POST /admin/quotes/206/invoice-manual"
+    ],
+    "noGetAntesDelClic": [
+      "POST /admin/entorno"
+    ],
+    "sustituidos": [
+      "/admin/me (real 200, retocado)",
+      "/admin/quotes/206 (real 200, retocado)",
+      "/admin/quotes/206 (real 200, retocado)"
+    ]
+  },
+  {
+    "nombre": "C2",
+    "pulsado": "button[data-accion=\"cta\"] «💰 Cobrar el resto (1,21 €)»",
+    "esperado": "POST /admin/jobs/77/collect-rest",
+    "ok": true,
+    "noGetTrasClic": [
+      "POST /admin/jobs/77/collect-rest"
+    ],
+    "noGetAntesDelClic": [
+      "POST /admin/entorno"
+    ],
+    "sustituidos": [
+      "/admin/me (real 200, retocado)",
+      "/admin/jobs/77 (real 200, retocado)",
+      "/admin/jobs/77 (real 200, retocado)"
+    ]
+  },
+  {
+    "nombre": "C7",
+    "pulsado": "button «Facturar con el presupuesto»",
+    "esperado": "POST /admin/albaranes/56/convertir-en-factura",
+    "ok": true,
+    "noGetTrasClic": [
+      "POST /admin/albaranes/56/convertir-en-factura"
+    ],
+    "noGetAntesDelClic": [
+      "POST /admin/entorno"
+    ],
+    "sustituidos": [
+      "/admin/me (real 200, retocado)",
+      "/admin/albaranes/56 (real 200, retocado)",
+      "/admin/albaranes/56 (real 200, retocado)"
+    ]
+  },
+  {
+    "nombre": "C1",
+    "pulsado": "#no-sig-check marcado · #btn-accept «Firmar y aceptar presupuesto»",
+    "esperado": "POST /quote/<token>/decision",
+    "ok": true,
+    "noGetTrasClic": [
+      "POST /quote/<token>/decision"
+    ],
+    "noGetAntesDelClic": [],
+    "sustituidos": []
+  }
+]
