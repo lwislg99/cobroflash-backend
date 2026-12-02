@@ -1287,6 +1287,11 @@
 - **Síntoma (medido el 25-nov-2026 en `origin/main` 2ab4549bd, leyendo el código):** el editor (`quotesView.js`) no conocía la marca `apartado` (SCRUM-655). «Duplicar» (`template.lines.forEach(addLine)`), el borrador (`loadDraft`), las plantillas (`cargarPlantilla`) y la IA montaban la cabecera como una línea normal, con cantidad 1 y precio vacío. El presupuesto copiado perdía sus apartados sin aviso. Ninguna pantalla creaba cabeceras: sólo llegaban por la API.
 - **Arreglo:** dentro de SCRUM-1807e (regla 37). `addLine` despacha a `addApartado` cuando llega `apartado: true`, y el borrador, el cuerpo del POST y «Guardar plantilla» la mandan COMO cabecera. Lo cubre `tests/scrum1807e-editor-apartados.test.mjs` (rojo sobre `main`, 1 de 8 verde: el control).
 
+### [x] SCRUM-1883 · El mismo parte firmado se facturaba DOS veces
+- **Síntoma (medido el 28-nov-2026 por S3 en SCRUM-1871, banco desechable):** `POST /admin/albaranes/:id/convertir-en-factura` sobre un albarán ya convertido devolvía 201 y emitía una SEGUNDA factura (con número nuevo de la serie) en vez del 409.
+- **Causa:** el libro de lo facturado guarda `cantidad` como `Prisma.Decimal` (un objeto). `num()` de `src/modules/jobs/domain/albaranAFactura.ts` solo convertía strings: con el Decimal daba `NaN`, el apunte se descartaba y el parte parecía sin facturar. Venía de `944a9356d` (SCRUM-290); `scrum290-endpoint-convertir` no lo veía porque su prisma falso da números.
+- **Arreglo (SCRUM-1883, «GO 1883» del fundador, c.23047):** `num()` lee también un objeto no nulo con `Number(v)`. Nada más del camino. Lo cubre el caso C7 «convertir OTRA VEZ el mismo parte da 409» de `tests/scrum1871-caminos-11-en-banco.test.mjs`, sin su `todo`: rojo (201 y segunda factura) → verde contra el banco.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)

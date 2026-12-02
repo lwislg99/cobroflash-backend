@@ -1186,15 +1186,20 @@ export const UMBRAL_DIAS_SIN_VERDE = 1;
  * corrió la tanda, y la corre cada sesión en el suyo: leer sólo el del árbol del latido sería mirar UNO de
  * cientos. Por fichero gana el veredicto más reciente; su último verde es el más reciente de todos. Pura.
  * @param {{arbol:string, texto:string}[]} recibos
- * @returns {{leidos:number, ilegibles:string[], conDesglose:number, ultimaTanda:string|null, texto:string|null}}
+ * (SCRUM-1877) Un recibo de MODO AUTOTEST (`autotest: true`: preflight omitido, unos pocos tests) NO fecha
+ * «la última tanda»: es diagnóstico, no una tanda, y el validador del recibo ya lo rechaza por eso
+ * (`_evidencia-tanda.mjs`, motivo `autotest`). Se lee y se CUENTA (`autotest`), no se esconde. Su desglose
+ * sí se junta: el autotest copia el historial sin tocarlo (SCRUM-1599g), así que no trae veredictos propios.
+ * @returns {{leidos:number, ilegibles:string[], conDesglose:number, autotest:number, ultimaTanda:string|null, texto:string|null}}
  */
 export function fusionarRecibos(recibos) {
-  const porFichero = {}; const ilegibles = []; let conDesglose = 0; let ultimaTanda = null;
+  const porFichero = {}; const ilegibles = []; let conDesglose = 0; let ultimaTanda = null; let autotest = 0;
   const masNueva = (a, b) => (!a ? b : !b ? a : Date.parse(b) > Date.parse(a) ? b : a);
   for (const { arbol, texto } of recibos) {
     let r; try { r = JSON.parse(texto); } catch { ilegibles.push(arbol); continue; }
     if (!r || typeof r !== 'object') { ilegibles.push(arbol); continue; }
-    if (Number.isFinite(Date.parse(r.terminadaEn))) ultimaTanda = masNueva(ultimaTanda, r.terminadaEn);
+    if (r.autotest === true) autotest++;
+    else if (Number.isFinite(Date.parse(r.terminadaEn))) ultimaTanda = masNueva(ultimaTanda, r.terminadaEn);
     const pf = r.porFichero;
     if (!pf || typeof pf !== 'object' || Array.isArray(pf) || !Object.keys(pf).length) continue;
     conDesglose++;
@@ -1205,7 +1210,7 @@ export function fusionarRecibos(recibos) {
       porFichero[f] = !antes || Date.parse(e.veredictoEn) > Date.parse(antes.veredictoEn) ? { ...e, ultimoVerdeEn: verde } : { ...antes, ultimoVerdeEn: verde };
     }
   }
-  return { leidos: recibos.length, ilegibles, conDesglose, ultimaTanda, texto: conDesglose ? JSON.stringify({ terminadaEn: ultimaTanda, porFichero }) : null };
+  return { leidos: recibos.length, ilegibles, conDesglose, autotest, ultimaTanda, texto: conDesglose ? JSON.stringify({ terminadaEn: ultimaTanda, porFichero }) : null };
 }
 
 /**
@@ -1216,7 +1221,7 @@ export function seccionTandaGateada({ recibos, arboles, ahora, umbralDias = UMBR
   const N = 'TANDA GATEADA';
   if (!Array.isArray(recibos)) return ciega(N, 'no pude listar los árboles de la máquina (`git worktree list`): no sé dónde buscar los recibos de la tanda gateada');
   const f = fusionarRecibos(recibos);
-  const deDonde = `${f.leidos} recibo(s) en ${arboles ?? '?'} árboles${f.ilegibles.length ? ` (${f.ilegibles.length} ilegible(s): ${f.ilegibles.slice(0, 3).join(', ')})` : ''}, ${f.conDesglose} con desglose por fichero`;
+  const deDonde = `${f.leidos} recibo(s) en ${arboles ?? '?'} árboles${f.ilegibles.length ? ` (${f.ilegibles.length} ilegible(s): ${f.ilegibles.slice(0, 3).join(', ')})` : ''}, ${f.conDesglose} con desglose por fichero${f.autotest ? `, ${f.autotest} autotest (no cuenta como tanda: es diagnóstico)` : ''}`;
   const dias = (t) => Math.floor((ahora - Date.parse(t)) / 864e5);
   const ultimaTanda = f.ultimaTanda ? `última tanda gateada con recibo: ${f.ultimaTanda.slice(0, 16)}Z, hace ${dias(f.ultimaTanda)} días` : 'ningún recibo dice cuándo terminó';
   if (!f.leidos) return ciega(N, `ningún árbol de los ${arboles ?? '?'} de la máquina tiene recibo de la tanda gateada (\`npm run test:staging:gated\`): no sé cuánto lleva cada fichero sin verde`);

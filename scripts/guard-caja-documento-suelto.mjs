@@ -388,7 +388,10 @@ try {
         // SCRUM-915d · el botón primario vive en el ÚLTIMO paso («Revisar y emitir»), cerrado al
         // entrar: medido sin llegar, su caja da 0 y este guard se declaraba ciego. Se llega como el
         // profesional, por los dos «Continuar», y sólo entonces se mide y se pulsa.
-        for (let i = 0; i < 2; i++) {
+        // SCRUM-1805 ① (c.22325 ②, registro nº16 de SCRUM-1656) · son TRES: la factura lleva ahora su
+        // paso «Condiciones» entre Conceptos y Revisar. Con dos, el botón seguía cerrado y medía 0 (ciego
+        // medido el 28-nov-2026 a 929 y 390 px).
+        for (let i = 0; i < 3; i++) {
           const seguir = [...cont.querySelectorAll('button')]
             .find((b) => b.textContent.trim() === 'Continuar' && b.checkVisibility() && !b.disabled);
           if (!seguir) return { ciego: `no hay un «Continuar» habilitado en el paso ${i + 1}: no llego al botón primario` };

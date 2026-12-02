@@ -1,0 +1,10 @@
+# node clasifica.mjs --control
+  control «NO APARECE (mutada)»: NO APARECE (mutada) · cuadra true · sin marcas → 0 · OK
+  control «FICHERO MUERTO»: FICHERO MUERTO · cuadra true · sin marcas → 0 · OK
+  control «LIMPIA: no llegó»: LIMPIA: no llegó · cuadra true · sin marcas → 0 · OK
+  control «LIMPIA: cayó (sin línea base)»: LIMPIA: cayó (sin línea base) · cuadra true · sin marcas → 0 · OK
+  control «LIMPIA: saltado»: LIMPIA: saltado · cuadra true · sin marcas → 0 · OK
+  control «MUDO»: MUDO · cuadra true · sin marcas → 0 · OK
+  control «CORTO YO»: CORTO YO · cuadra true · sin marcas → 0 · OK
+  control «declaración que no se evalúa»: declaración que no se evalúa · cuadra true · sin marcas → 0 · OK
+CONTROL SEMBRADO: 8 de 8

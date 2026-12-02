@@ -277,6 +277,7 @@ export const NO_PERSONALES = Object.freeze({
   'albaran.firmadoPorCalidad': 'la CALIDAD en que se firma (titular, encargado…): el papel, no el nombre de quien firma',
   'albaran.firmaToken': SECRETO,
   'albaran.claveIdempotencia': ID_EXTERNO,
+  'albaran.ventanaSueloFuente': 'etiqueta técnica del origen del suelo de la ventana de firma (SCRUM-359): no nombra a nadie',
   // emailMessage
   'emailMessage.kind': ESTADO,
   'emailMessage.providerId': ID_EXTERNO,

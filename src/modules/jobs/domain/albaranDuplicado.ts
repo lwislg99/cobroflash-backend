@@ -77,6 +77,13 @@ export const CAMPOS_QUE_NO_VIAJAN: Record<string, string> = {
   createdAt: 'lo pone la base de datos al crear',
   updatedAt: 'lo pone la base de datos al escribir',
   invoiceId: 'la factura que consumió al ORIGINAL; el duplicado no lo ha facturado nadie',
+  // ── SCRUM-1876b · LAS CUATRO COLUMNAS QUE EL MODELO GANA (SCRUM-1876 c.22996, pedido por J) ──
+  // 🔴 NO VIAJAN: son hechos del albarán ORIGINAL. Un duplicado nace sin firma, sin la ventana de
+  // firma consumida y sin el parte del que salió el otro (semántica confirmada por el orquestador).
+  firmadoEnDispositivoAt: 'afirma que se firmó EN EL DISPOSITIVO algo que no se ha firmado',
+  ventanaSueloAt: 'la ventana de firma que consumió el ORIGINAL; el duplicado no ha abierto ninguna',
+  ventanaSueloFuente: 'ídem: de dónde salió la ventana del original, no de la de este documento',
+  parteId: 'el parte del que salió el ORIGINAL; el duplicado no hereda un parte que no lo generó',
   // ── SCRUM-729 · EL CLIENTE CONGELADO ──────────────────────────────────────────────────
   // 🔴 NO VIAJAN, y es el mismo criterio que `signatureUrl` y `pdfUrl`: son el retrato del
   // cliente EN EL INSTANTE EN QUE SE EMITIÓ EL ORIGINAL. Copiarlos al duplicado afirmaría «éste

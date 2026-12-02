@@ -234,7 +234,7 @@ async function main() {
   let secuencias = 0;
   for (const t of Object.keys(tablas)) {
     const [{ seq } = {}] = await prisma.$queryRawUnsafe(
-      `SELECT pg_get_serial_sequence('"${t}"', 'id') AS seq`,
+      `SELECT pg_get_serial_sequence('"${t}"', 'id') AS seq FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = '${t}' AND column_name = 'id'`,
     );
     if (!seq) continue; // tabla sin id autoincremental
     await prisma.$executeRawUnsafe(

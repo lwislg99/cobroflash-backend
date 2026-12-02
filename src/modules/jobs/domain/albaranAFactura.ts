@@ -105,8 +105,10 @@ export interface Casacion {
  */
 export const TIPO_DESTINATARIO_POR_DEFECTO = 'PARTICULAR' as const;
 
+// SCRUM-1883 («GO 1883», c.23047) · el libro guarda `cantidad` como Prisma.Decimal (un objeto): sin
+// leerlo, el apunte se descartaba y el mismo parte firmado se facturaba otra vez.
 const num = (v: unknown): number => {
-  const n = typeof v === 'string' ? Number(v) : (v as number);
+  const n = typeof v === 'string' ? Number(v) : typeof v === 'object' && v != null ? Number(v) : (v as number);
   return Number.isFinite(n) ? (n as number) : NaN;
 };
 const texto = (v: unknown): string => (typeof v === 'string' ? v : '');

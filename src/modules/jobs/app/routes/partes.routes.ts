@@ -59,6 +59,7 @@ import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { AVISOS_DEL_DICTADO, sanearDictadoDelParte } from '../../domain/parteDictado';
 import { isAiConfigured, suggestLineasDeParte } from '../../../ai/domain/ai.service';
+import { esCaidaTransitoria } from '../../../../integrations/gemini'; // SCRUM-1856b
 import { exigirNombreFirmante, resolverCalidadFirmante } from '../../domain/albaranFirmante';
 import { facturarParte } from '../../../invoicing/domain/facturaDesdeParte'; // SCRUM-1780c (J1)
 
@@ -949,16 +950,23 @@ router.post('/:id/dictado', async (req: any, res) => {
     }
 
     let propuesta;
+    // SCRUM-1856b · Google se cayó (5xx transitorio en TODA la lista de modelos): la propuesta sigue
+    // vacía y con su `motivo` de siempre (lo fija el tramo a), y además se dice APARTE que no contestó,
+    // para que la pantalla no le pida al técnico «escríbelas tú» por algo que se cura reintentando.
+    let noContesto = false;
     try {
       propuesta = await suggestLineasDeParte({ dictado });
     } catch (err: any) {
       console.error('[POST /admin/partes/:id/dictado] ia:', err?.message || err);
       propuesta = sanearDictadoDelParte(null, dictado);
+      noContesto = esCaidaTransitoria(err);
     }
 
     // Los textos viajan CON la propuesta para que la pantalla no los reteclee: son microcopy
     // aprobada (regla 30) y un texto aprobado que se copia a mano deja de ser el aprobado.
-    return res.json({ propuesta, avisos: AVISOS_DEL_DICTADO });
+    return res.json(noContesto
+      ? { propuesta, avisos: AVISOS_DEL_DICTADO, noContesto: true }
+      : { propuesta, avisos: AVISOS_DEL_DICTADO });
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/dictado]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
