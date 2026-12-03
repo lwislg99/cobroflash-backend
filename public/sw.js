@@ -131,6 +131,7 @@ const SHELL = [
   '/dashboard/js/customerDetailView.js',
   '/dashboard/js/globalSearch.js',
   '/dashboard/js/csvImport.js',
+  '/dashboard/js/importadorVistaPrevia.js', // S2 · SCRUM-1905b
   '/dashboard/js/tutorial.js',
   '/dashboard/js/almacenLocal.js',
   '/dashboard/js/estadoFirma.js',

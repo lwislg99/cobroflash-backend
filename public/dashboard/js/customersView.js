@@ -105,7 +105,7 @@ function renderCustomersView(container) {
   if (!esAdmin) {
     lockActionForRole(importBtn);
   } else {
-    importBtn.addEventListener("click", openImportCsvModal);
+    importBtn.addEventListener("click", abrirImportadorVistaPrevia); // SCRUM-1905b (S2, excepción de carril registrada en SCRUM-1905)
   }
   // SCRUM-886 · LA MISMA exportación que Informes (`reportsView.js`), con su rótulo LITERAL y su
   // mismo destino: el fichero descargado es el mismo desde los dos sitios.
