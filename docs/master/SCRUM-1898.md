@@ -135,6 +135,8 @@ Versión: Hotfix del piloto (SCRUM-1893)
 
 Versión: Hotfix del piloto (SCRUM-1893)
 
+**Skill UI:** cargada (yaqu-premium-ui; una invocación en el transcript de la sesión del tramo, 65db0b16; sin tokens nuevos: los de `tokens.css`).
+
 A9: sin fallo que generalice — los rojos fueron de instrumento o de guard, y se arreglaron en el código (r41), sin tocar ningún guard salvo apretar el trinquete de 713c, que lo pide él mismo.
 
 Puesto S2, encargo del orquestador (cabecera del 3-dic). Espec: `MAQUETA-GASTOS-OPERARIO.md` §② (S4), decisiones del
