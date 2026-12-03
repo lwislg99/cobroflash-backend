@@ -89,8 +89,9 @@ const dia = (d: Date) => d.toISOString().slice(0, 10);
 // una fila sin fecha, y NULL no es true, así que no entra en el rango. No es un efecto
 // colateral que convenga "arreglar" — es la opción C.
 //
-// Y no se pierde nada ejecutado: la máquina de estados (job.service.ts) IMPIDE llegar a
-// `en_curso` sin pasar por `agendado`, y `agendado` EXIGE `scheduledAt` (jobs.routes.ts).
+// Y no se pierde nada ejecutado: `agendado` EXIGE `scheduledAt` (jobs.routes.ts), y desde
+// SCRUM-1900 (obra B) el salto `pendiente_agendar → en_curso` —abrir el primer parte, o el
+// PATCH de estado— pone la fecha del alta si no la había (`empezarTrabajoAlAbrirParte`).
 // Un trabajo sin fecha es, necesariamente, uno que nunca se empezó.
 //
 // ⚠️ ESTA CONSTANTE ES LA ÚNICA FUENTE: la usan `buildTrabajos` (el filtro) y

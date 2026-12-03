@@ -8,6 +8,7 @@ paths:
   - "src/modules/billing/app/routes/stripe.routes.ts"
   - "public/dashboard/js/formaDePagoPorDefecto.js"
   - "src/modules/system/customerEvents.service.ts"
+  - "src/modules/system/domain/fusionClientes.ts"
   - "public/dashboard/js/selectorMetodoCobro.js"
   - "public/dashboard/js/switchFormaJuridica.js"
   - "public/dashboard/js/buscadorDeClientes.js"
