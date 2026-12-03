@@ -184,12 +184,23 @@ function vocabularioFacturaSuelta(linea) {
 // cabecera, y las cabeceras ya no entran en `Invoice.lines` (SCRUM-1786b). La puerta de la factura
 // suelta no se ha tocado (camino de emisión, regla 40).
 // ─────────────────────────────────────────────────────────────────────────────────────────
-const VOC_PRESUPUESTO = ['agrupado', 'apartado', 'concept', 'costeUnitario', 'description', 'dto', 'price', 'qty', 'suplido', 'tax'];
+// SCRUM-1898c · 3-dic-2026 · ENTRA `gastoId`, Y EL TRINQUETE SALTÓ EN LA TANDA, COMO DEBE.
+//
+// Es el `Expense.id` que valora esa línea (Hotfix del piloto, SCRUM-1893): lo busca `estaValorado`
+// (`accesoAlGasto.ts`) en `Quote.lines` para que el operario no corrija ni borre un gasto ya
+// presupuestado. QUÉ HACE LA FACTURA CON ELLA: **nada, y es deliberado.** Es un enlace interno entre
+// el presupuesto y el gasto, no un dato del documento: no lleva importe, no sale en el papel y no
+// lo lee nadie desde `Invoice.lines`. La puerta de la factura suelta NO se ha tocado (regla 40):
+// `tests/scrum1898c-gastoid-en-la-linea.test.mjs` ④ demuestra, leyendo, que una línea suelta con
+// `gastoId` valida idéntica a una sin él. No se pierde nada facturable.
+// ─────────────────────────────────────────────────────────────────────────────────────────
+const VOC_PRESUPUESTO = ['agrupado', 'apartado', 'concept', 'costeUnitario', 'description', 'dto', 'gastoId', 'price', 'qty', 'suplido', 'tax'];
 const VOC_FACTURA = ['concept', 'price', 'qty', 'tax'];
 // `apartado`, `costeUnitario` y ahora `dto` se unen a `suplido` en la lista de lo que el
 // presupuesto guarda y la factura no. Que la lista CREZCA no es neutro: cada entrada es un dato
-// que muere al facturar. (`agrupado`, SCRUM-1807d: muere a propósito, P4.)
-const DIVERGENCIA = ['agrupado', 'apartado', 'costeUnitario', 'description', 'dto', 'suplido'];
+// que muere al facturar. (`agrupado`, SCRUM-1807d: muere a propósito, P4. `gastoId`, SCRUM-1898c:
+// enlace interno presupuesto↔gasto, muere a propósito.)
+const DIVERGENCIA = ['agrupado', 'apartado', 'costeUnitario', 'description', 'dto', 'gastoId', 'suplido'];
 
 /**
  * Los sitios que reconstruyen una linea con la firma EXACTA de `Invoice.lines`. Fijado POR

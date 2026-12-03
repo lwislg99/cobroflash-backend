@@ -92,3 +92,37 @@ máquina pedido); la traducción de `array_contains` (arriba).
   Verde: 25/25, con `scrum370`, `964`, `55`, `411`, `1706`, `467`.
 - ⚠️ **Hueco medido por S2 (no cerrado aquí):** `QuoteLineSchema` (`schemas.ts:88`) borra `gastoId` al validar, así
   que hoy ningún presupuesto guardado lo lleva: `estaValorado` y `valoradoEn` no encontrarán nada hasta declararlo.
+  → Cerrado en SCRUM-1898c (abajo).
+
+## SCRUM-1898c · `gastoId` declarado en la línea del presupuesto (encargo del orquestador, 3-dic)
+
+Versión: Hotfix del piloto (SCRUM-1893)
+
+- `QuoteLineSchema` declara `gastoId: z.number().int().positive().optional()`, **sin default** (que falte = la línea
+  no valora ningún gasto). `Quote.lines` es `Json`: sin esquema de Prisma ni ALTER.
+- **Editar borrador:** no hay otro esquema de línea. Medido en el árbol: ninguna ruta reescribe `Quote.lines` después
+  del alta (`quote.update` no toca `lines` en ningún sitio); la única puerta es `POST /quote/create`
+  (`CreateQuoteSchema`, `lines` y `tiers[].lines`, las dos con `QuoteLineSchema`).
+- **r40, sólo lectura del emisor de la factura suelta** (`facturaSuelta.ts:124`, `REGLAS_DE_LINEA`): lee del shape
+  **sólo** `description` y `dto` (AST, en el test), construye la línea con lista explícita de claves, y una línea con
+  `gastoId` valida **idéntica** a una sin él (`deepEqual`). La clave nueva no cambia lo que ese emisor acepta. No se
+  ha modificado ningún emisor.
+- Rojo primero (`tests/scrum1898c-gastoid-en-la-linea.test.mjs`, código sin tocar): ① cae en `gastoId` con el control
+  positivo (`description`) vivo en el mismo parse; ③ cae (acepta `gastoId: 0`); ④ cae sólo en la lista de claves.
+  Verde: 4/4, junto a `scrum1787k`, `1807d`, `632`, `661b`, `1898` (60/60).
+- `scrum619` (trinquete del vocabulario de línea) saltó, como debe: `gastoId` entra en `VOC_PRESUPUESTO` y en
+  `DIVERGENCIA`, con la decisión escrita allí (la factura no la hereda: enlace interno presupuesto↔gasto).
+- `tests/_veredicto-mudez.json` regenerado (`npm run censo:mudez -- --escribir`): el re-anclado de `scrum370` lo
+  había caducado y `scrum719` caía.
+
+### Añadido (pedido por S2 vía orquestador): `importe` en `valoradoEn`
+
+- `valoradoEn: { quoteId, numeroVisible, importe } | null` (sigue siendo solo del admin). `importe` = `qty × price`
+  de **la línea que valora el gasto**, sin IVA, redondeado a céntimos, en número; `null` si la línea no trae `qty` y
+  `price` numéricos (S2 no pinta el pie nº36: fail-closed). Mismo gasto en dos líneas → la **primera** encontrada
+  (presupuesto de id más bajo; `lines` y luego cada `tier`, en orden), dicho en el comentario del código.
+- ⚠️ **Al pie de la letra del encargo: NO aplica el `dto` de la línea.** Si «Valorado» debe ser el importe tras
+  descuento, es `precioConDto` (una línea) — decisión pendiente, no tomada aquí.
+- Rojo primero: el caso nuevo y el de 1898b (que ahora espera `importe: null`) cayeron (24 pass, 2 fail). Verde
+  26/26. Mutaciones a mano sobre `dist/` (la segunda línea pisa a la primera; importe con IVA): las dos tumban el
+  caso, control sin mutar verde, `dist/` restaurado idéntico. Declaradas en el catálogo del test.

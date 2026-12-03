@@ -47,6 +47,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/expenses/domain/accesoAlGasto.ts',
     de: '} catch (err) {\n    console.error(\'[estaValorado]\'', a: '} catch (err) { return false;\n    console.error(\'[estaValorado]\'',
     cae: 'SCRUM-1898 · ④ fail-closed: si no se puede medir «valorado», no se deja corregir ni borrar' },
+  // SCRUM-1898c · la segunda línea con el mismo gasto pisa a la primera (el importe ya no es el de «la primera»).
+  { fichero: 'src/modules/expenses/domain/accesoAlGasto.ts',
+    de: 'if (id != null && buscados.has(id) && !salida.has(id)) {', a: 'if (id != null && buscados.has(id)) {',
+    cae: 'SCRUM-1898c · ② valoradoEn lleva el importe (qty × price, sin IVA) de la línea que valora el gasto' },
+  // SCRUM-1898c · el importe con IVA: no es lo que pide el pie.
+  { fichero: 'src/modules/expenses/domain/accesoAlGasto.ts',
+    de: 'const importe = Math.round(l.qty * l.price * 100) / 100;', a: 'const importe = Math.round(l.qty * l.price * 121) / 100;',
+    cae: 'SCRUM-1898c · ② valoradoEn lleva el importe (qty × price, sin IVA) de la línea que valora el gasto' },
 ];
 
 const OTRO_MERCHANT = 9999;
@@ -295,10 +303,36 @@ test('SCRUM-1898b · ② el admin ve en cada fila dónde está valorado el gasto
   assert.equal(r.status, 200, JSON.stringify(r.data));
   const porId = Object.fromEntries(r.data.gastos.map((g) => [g.id, g.valoradoEn]));
   assert.deepEqual(porId, {
-    1: { quoteId: 70, numeroVisible: '#42.1' },   // en `lines`, con su revisión
-    2: { quoteId: 71, numeroVisible: '#43' },     // en las líneas de un tier, con el id como texto
-    3: null,                                      // sin valorar: null, no ausente
+    1: { quoteId: 70, numeroVisible: '#42.1', importe: null },   // en `lines`, con su revisión (sin qty: sin importe)
+    2: { quoteId: 71, numeroVisible: '#43', importe: null },     // en las líneas de un tier, con el id como texto
+    3: null,                                                     // sin valorar: null, no ausente
   });
+});
+
+// SCRUM-1898c (añadido del orquestador, pedido por S2 para el pie nº36 «Coste {X} · Valorado {Y}»):
+// `importe` = qty × price de LA línea que valora el gasto, sin IVA, en número. Sin un número que
+// calcular, `null` — S2 no pinta el pie (fail-closed). Dos líneas con el mismo gasto: la PRIMERA.
+test('SCRUM-1898c · ② valoradoEn lleva el importe (qty × price, sin IVA) de la línea que valora el gasto', async () => {
+  const b = banco({ ...OBRA,
+    quotes: [...OBRA.quotes,
+      { id: 70, quoteNumber: 42, lines: [
+        { concept: 'otra', qty: 9, price: 9, tax: 0.21 },
+        { concept: 'codo', qty: 3, price: 4.1, tax: 0.21, gastoId: 1 },     // 12,3 (no 12,299999…)
+        { concept: 'codo bis', qty: 1, price: 999, tax: 0.21, gastoId: 1 }, // segunda: no manda
+      ] },
+      { id: 71, quoteNumber: 43, tiers: [{ id: 'a', lines: [{ concept: 'gasoil', qty: 2, price: 20.5, gastoId: '2' }] }] },
+      { id: 72, quoteNumber: 44, lines: [{ concept: 'cabecera rota', gastoId: 4 }] }],
+    gastos: [{ id: 1, jobId: 800 }, { id: 2, jobId: 800 }, { id: 3, jobId: 800 }, { id: 4, jobId: 800 }] });
+  const r = await b.gastos('admin', null, 800);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const porId = Object.fromEntries(r.data.gastos.map((g) => [g.id, g.valoradoEn]));
+  assert.deepEqual(porId, {
+    1: { quoteId: 70, numeroVisible: '#42', importe: 12.3 },   // la primera línea con el gasto, sin IVA
+    2: { quoteId: 71, numeroVisible: '#43', importe: 41 },     // en un tier
+    3: null,
+    4: { quoteId: 72, numeroVisible: '#44', importe: null },   // sin qty/price: sin número que inventar
+  });
+  assert.equal(typeof porId[1].importe, 'number');
 });
 
 test('SCRUM-1898b · ② 🔴 al técnico se le OMITE el campo (la veta de dinero), aunque esté valorado', async () => {
