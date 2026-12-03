@@ -9,6 +9,7 @@ import type { Job } from '@prisma/client'; // SCRUM-717d: sin `select`, la consu
 import { requireRole } from '../../../../core/http/authMiddleware'; // SCRUM-55 (S1: dinero = admin)
 import { canalDeWhatsApp } from '../../../../core/contacto/canalDeWhatsApp'; // SCRUM-1171
 import { seesOnlyOwnJobs, seesAllJobs, adminOnlyJobField, adminOnlyAlbaranField } from '../../../../core/http/roleCapabilities'; // SCRUM-147 / SCRUM-164 / SCRUM-1712
+import { lineasSinValorar, puedeEditarContenido, puedeEditarPrecios, type EstadoParte } from '../../domain/parteTrabajo'; // SCRUM-1908
 import { trabajoParaElRol, descripcionDelCalendario } from '../../domain/trabajoParaElRol'; // SCRUM-1662 (c.21555)
 import { albaranParaElRol } from '../../domain/albaranParaElRol'; // SCRUM-1707 (c.21547 Q2)
 import { listExpenses } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
@@ -686,11 +687,26 @@ async function serializeJobDetail(job: any) {
   // y no del presupuesto: se cargan SIEMPRE y viajan por las DOS salidas. Lo que viaja es lo mismo
   // que pinta la ficha del cliente (`historialDelCliente.ts`): id, número, fecha y estado — el
   // contenido del parte se lee en su propia ruta. 🔴 Regla 2: merchant Y trabajo en el `where`.
-  const partes = await prisma.parteTrabajo.findMany({
+  //
+  // SCRUM-1908 (Hotfix del piloto) · Y LO QUE LA FILA NECESITA PARA OFRECER «+ Nueva factura». Medido
+  // por S3 en yaqu.app el 2-dic: la fila se pinta con estos datos y la puerta fail-closed del botón
+  // (1780 nº18 B, `partePuedeFacturarse`) pide CUATRO datos que este detalle no mandaba: los dos
+  // candados resueltos (`puedeEditarContenido`, `puedeEditarPrecios`, como los sirve el serializador
+  // del parte) y `invoiceId` + `sinValorar` (1780i). Los candados salen de las MISMAS funciones de
+  // dominio; `sinValorar`, de la MISMA regla (`lineasSinValorar`). Las `lineas` se piden SOLO para
+  // derivarlo y NO viajan: la fila se escribe campo a campo. Al técnico, `trabajoParaElRol` le quita
+  // `invoiceId` y `sinValorar`, como hace la lista de partes con él (1780i, `datosDeOficina`).
+  const partes = (await prisma.parteTrabajo.findMany({
     where: { merchantId: job.merchantId, jobId: job.id },
     orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
-    select: { id: true, numero: true, fecha: true, estado: true },
-  });
+    select: { id: true, numero: true, fecha: true, estado: true, invoiceId: true, lineas: true },
+  })).map((p) => ({
+    id: p.id, numero: p.numero, fecha: p.fecha, estado: p.estado,
+    puedeEditarContenido: puedeEditarContenido(p.estado as EstadoParte),
+    puedeEditarPrecios: puedeEditarPrecios(p.estado as EstadoParte, p.invoiceId),
+    invoiceId: p.invoiceId ?? null,
+    sinValorar: lineasSinValorar(Array.isArray(p.lineas) ? (p.lineas as any[]) : []),
+  }));
 
   // invoices[] y charge SÍ dependen de los presupuestos (tramos/cobro): un Job sin ninguno no
   // tiene → []/null.
