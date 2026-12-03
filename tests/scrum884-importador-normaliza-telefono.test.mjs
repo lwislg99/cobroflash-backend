@@ -44,12 +44,16 @@ const MAPEO = { name: 0, phone: 1 };
 function tabla(existentes = []) {
   const filas = existentes.map((e) => ({ ...e }));
   const casa = (o, e) => Object.entries(o).every(([k, v]) => e[k] === v);
-  return {
+  const cliente = {
     filas,
     findFirst: async ({ where }) =>
       filas.find((e) => e.merchantId === where.merchantId && (where.OR ?? []).some((o) => casa(o, e))) ?? null,
     create: async ({ data }) => { filas.push({ ...data }); return data; },
   };
+  // SCRUM-1905 · el alta va por `altaConNumero` (transacción + número por empresa, SCRUM-1906).
+  let siguiente = 1;
+  const tx = { $executeRaw: async () => 1, merchant: { update: async () => ({ nextCustomerNumber: ++siguiente }) }, customer: cliente };
+  return Object.assign(cliente, { $transaction: async (fn) => fn(tx) });
 }
 
 function csv(...filas) {
