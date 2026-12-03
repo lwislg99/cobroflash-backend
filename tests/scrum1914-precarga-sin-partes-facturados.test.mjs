@@ -35,7 +35,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
     de: '          parteId: precarga ? precarga.parteId : null,\n',
     a: '\n',
-    cae: 'SCRUM-1914 · ② 🔴 POST /admin/jobs/:id/albaranes: con el parte facturado nace VACÍO; sin facturar, con sus líneas y con `parteId`',
+    cae: 'SCRUM-1914 · ② 🔴 el alta del albarán ESCRIBE `parteId: precarga ? precarga.parteId : null` (AST)',
   },
   {
     // ④ Sin el salto por albarán facturado, el parte vuelve a precargar.
@@ -46,19 +46,18 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     // ④ Sin mirar `Albaran.invoiceId`, la recapitulativa no frena.
-    fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
-    de: 'albaranFacturado = albaranesDelParte.some((a) => a.invoiceId != null)',
-    a: 'albaranFacturado = albaranesDelParte.some(() => false)',
-    cae: 'SCRUM-1914 · ② 🔴 POST /admin/jobs/:id/albaranes: con el parte facturado nace VACÍO; sin facturar, con sus líneas y con `parteId`',
+    fichero: 'src/modules/jobs/domain/albaranDesdeParte.ts',
+    de: '  if (albaranesDelParte.some((a) => a.invoiceId != null)) return true;\n',
+    a: '\n',
+    cae: 'SCRUM-1914 · ④ 🔴 algunAlbaranDelParteFacturado: la recapitulativa (`Albaran.invoiceId`) y el libro, por merchant',
   },
   {
     // ④ Sin mirar el libro de lo facturado, `convertir-en-factura` no frena.
-    fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
-    de: '|| (albaranesDelParte.length > 0 && (await prisma.albaranLineaFacturada.count({',
-    a: '|| (false && (await prisma.albaranLineaFacturada.count({',
-    cae: 'SCRUM-1914 · ② 🔴 POST /admin/jobs/:id/albaranes: con el parte facturado nace VACÍO; sin facturar, con sus líneas y con `parteId`',
-  },
-];
+    fichero: 'src/modules/jobs/domain/albaranDesdeParte.ts',
+    de: '  return enElLibro > 0;\n',
+    a: '  return false;\n',
+    cae: 'SCRUM-1914 · ④ 🔴 algunAlbaranDelParteFacturado: la recapitulativa (`Albaran.invoiceId`) y el libro, por merchant',
+  },];
 
 const LINEAS_PARTE = [
   { id: 'l1', bloque: 'mano_obra', unds: 1.5, descripcion: 'Mano de obra fontanero', precioUnitario: 38, tipoIva: 21 },
@@ -87,6 +86,41 @@ test('SCRUM-1914 · ④ 🔴 un parte cuyo albarán ya está facturado no precar
   const parte = (albaranFacturado) => ({ id: 22, numero: 'PT-2026-014', estado: 'firmado', invoiceId: null, albaranFacturado, lineas: LINEAS_PARTE });
   assert.deepEqual(precargaDelParte(parte(false))?.lineas, ESPERADAS, 'control: su albarán sin facturar no lo frena');
   assert.equal(precargaDelParte(parte(true)), null, '🔴 el parte cuyo albarán ya se facturó vuelve a precargar');
+});
+
+// ── ④ y ② SIN BANCO · la mitad determinista de lo que mide la ruta (el meta-guard no corre el gateado) ──
+test('SCRUM-1914 · ④ 🔴 algunAlbaranDelParteFacturado: la recapitulativa (`Albaran.invoiceId`) y el libro, por merchant', async () => {
+  const { algunAlbaranDelParteFacturado } = await import('../dist/modules/jobs/domain/albaranDesdeParte.js');
+  const llamadas = [];
+  const cliente = (albaranes, enLibro) => ({
+    albaran: { findMany: async (a) => { llamadas.push(['albaran.findMany', a]); return albaranes; } },
+    albaranLineaFacturada: { count: async (a) => { llamadas.push(['libro.count', a]); return enLibro; } },
+  });
+  const args = { merchantId: 3, parteId: 22 };
+  assert.equal(await algunAlbaranDelParteFacturado(cliente([], 0), args), false, 'control: sin albaranes, nada facturado');
+  assert.equal(await algunAlbaranDelParteFacturado(cliente([{ id: 5, invoiceId: null }], 0), args), false, 'control: albarán sin facturar');
+  assert.equal(await algunAlbaranDelParteFacturado(cliente([{ id: 5, invoiceId: 77 }], 0), args), true, '🔴 la recapitulativa (`Albaran.invoiceId`) frena');
+  llamadas.length = 0;
+  assert.equal(await algunAlbaranDelParteFacturado(cliente([{ id: 5, invoiceId: null }, { id: 6, invoiceId: null }], 2), args), true, '🔴 el libro de lo facturado frena');
+  assert.deepEqual(llamadas[0][1].where, { merchantId: 3, parteId: 22 }, '🔴 los albaranes del parte, por merchant');
+  assert.deepEqual(llamadas[1][1].where, { merchantId: 3, albaranId: { in: [5, 6] } }, '🔴 el libro, por merchant y de ESOS albaranes');
+});
+
+test('SCRUM-1914 · ② 🔴 el alta del albarán ESCRIBE `parteId: precarga ? precarga.parteId : null` (AST)', async () => {
+  const fs = await import('node:fs');
+  const ts = (await import('typescript')).default;
+  const ruta = new URL('../src/modules/jobs/app/routes/jobs.routes.ts', import.meta.url);
+  const sf = ts.createSourceFile('jobs.routes.ts', fs.readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true);
+  const hallados = [];
+  const visitar = (n) => {
+    if (ts.isPropertyAssignment(n) && n.name.getText(sf) === 'parteId' && ts.isConditionalExpression(n.initializer)) {
+      hallados.push(n.initializer.getText(sf).replace(/\s+/g, ' '));
+    }
+    ts.forEachChild(n, visitar);
+  };
+  visitar(sf);
+  assert.ok(hallados.includes('precarga ? precarga.parteId : null'),
+    `🔴 el albarán precargado tiene que guardar de qué parte salió (hallados: ${JSON.stringify(hallados)})`);
 });
 
 // ── ② CON BANCO · por la ruta real ──────────────────────────────────────────────────────────────

@@ -73,6 +73,34 @@ export interface UltimoParte {
   lineas: unknown;
 }
 
+/** Lo mínimo de un cliente de Prisma que necesita `algunAlbaranDelParteFacturado`. */
+export interface ClienteDeAlbaranesDelParte {
+  albaran: { findMany(args: any): Promise<Array<{ id: number; invoiceId: number | null }>> };
+  albaranLineaFacturada: { count(args: any): Promise<number> };
+}
+
+/**
+ * SCRUM-1914 ④ · ¿alguno de los albaranes que salieron de este parte ya está facturado? Por las DOS
+ * vías: la recapitulativa (`Albaran.invoiceId`) y el libro de lo facturado (`convertir-en-factura`,
+ * también parcial). Siempre por merchant (regla 2). Vive aquí, y no en la ruta, para que la mitad
+ * DETERMINISTA del test la mida con un cliente de mentira (con banco, el meta-guard salía ciego).
+ */
+export async function algunAlbaranDelParteFacturado(
+  cliente: ClienteDeAlbaranesDelParte,
+  args: { merchantId: number; parteId: number },
+): Promise<boolean> {
+  const albaranesDelParte = await cliente.albaran.findMany({
+    where: { merchantId: args.merchantId, parteId: args.parteId },
+    select: { id: true, invoiceId: true },
+  });
+  if (albaranesDelParte.length === 0) return false;
+  if (albaranesDelParte.some((a) => a.invoiceId != null)) return true;
+  const enElLibro = await cliente.albaranLineaFacturada.count({
+    where: { merchantId: args.merchantId, albaranId: { in: albaranesDelParte.map((a) => a.id) } },
+  });
+  return enElLibro > 0;
+}
+
 export interface PrecargaDelParte {
   parteId: number;
   numero: string;

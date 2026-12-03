@@ -25,7 +25,7 @@ import { dineroDelTrabajo, presupuestoAceptado } from '../../domain/dineroDelTra
 // SCRUM-651 (T2): el nucleo del Trabajo sin presupuesto, puro y probado sin base.
 import { datosDeTrabajoDirecto, filaDeTrabajoDirecto, tituloDeTrabajo, tituloPropioDeTrabajo } from '../../domain/trabajoDirecto';
 import { veredictoAlbaranSinPresupuesto } from '../../domain/albaranSinPresupuesto'; // SCRUM-684
-import { precargaDelParte, type PrecargaDelParte } from '../../domain/albaranDesdeParte'; // SCRUM-1740
+import { algunAlbaranDelParteFacturado, precargaDelParte, type PrecargaDelParte } from '../../domain/albaranDesdeParte'; // SCRUM-1740 · 1914
 import { sendInvoicePaymentRequest } from '../../../billing/domain/invoiceWhatsApp.service';
 import { allocateInvoiceNumber } from '../../../invoicing/domain/invoiceNumber.service';
 import { crearFacturaEmitida } from '../../../invoicing/domain/crearFacturaEmitida'; import { formasDePagoACongelar } from '../../../invoicing/domain/formasDePagoACongelar'; // SCRUM-729 · SCRUM-1805
@@ -1343,14 +1343,7 @@ router.post('/:id/albaranes', async (req, res) => {
       // parcial). Solo si el parte firmado sin facturar iba a precargar: es la única vez que importa.
       let albaranFacturado = false;
       if (ultimoParte && ultimoParte.estado === 'firmado' && ultimoParte.invoiceId == null) {
-        const albaranesDelParte = await prisma.albaran.findMany({
-          where: { merchantId: req.merchantId, parteId: ultimoParte.id },
-          select: { id: true, invoiceId: true },
-        });
-        albaranFacturado = albaranesDelParte.some((a) => a.invoiceId != null)
-          || (albaranesDelParte.length > 0 && (await prisma.albaranLineaFacturada.count({
-            where: { merchantId: req.merchantId, albaranId: { in: albaranesDelParte.map((a) => a.id) } },
-          })) > 0);
+        albaranFacturado = await algunAlbaranDelParteFacturado(prisma, { merchantId: req.merchantId!, parteId: ultimoParte.id });
       }
       precarga = precargaDelParte(ultimoParte ? { ...ultimoParte, albaranFacturado } : null);
       if (precarga) lineas = precarga.lineas;

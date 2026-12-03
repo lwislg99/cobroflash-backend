@@ -46,3 +46,9 @@ Lo propuse yo y lo decidió el orquestador (registrado en el ticket): la regla e
 🔴 **LIMITACIÓN, DECLARADA:** ④ solo ve los albaranes que tienen `parteId`, y `parteId` se escribe desde este ticket. Los albaranes anteriores tienen `parteId` NULL: no se sabe de qué parte salieron. La protección completa es **solo hacia adelante**. Un parte cuyo albarán (de antes de este cambio) ya se facturó sigue precargando.
 
 **No medido:** yaqu.app (hasta el merge). El destino de staging del test.
+
+## Reparación del 3-dic (relevo S1)
+
+- Meta-guard CIEGO: tres mutaciones caían sobre el caso con banco. La consulta «¿algún albarán del parte ya facturado?» pasa de la ruta al dominio (`algunAlbaranDelParteFacturado` en `albaranDesdeParte.ts`, con cliente inyectable) y el catálogo apunta a dos casos deterministas nuevos: el helper con un cliente de mentira y un AST de `parteId: precarga ? precarga.parteId : null` en el alta. El caso con banco, verde contra un banco desechable tras el cambio.
+- Main fusionado en la rama (merge, no rebase).
+
