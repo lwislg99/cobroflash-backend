@@ -42,6 +42,8 @@ import { formasBuscables } from './identificadoresDuplicados';
 import { validarNifEspanol, normalizarNif } from '../../../core/validation/nifEspanol';
 // SCRUM-580: las etiquetas con la MISMA decisión que el alta y la edición (límite 20×40, ausente ≠ vacío).
 import { tagsParaPrisma } from '../tagsDelCliente';
+// SCRUM-1905: el alta, por el camino único que asigna el número por empresa (SCRUM-1906).
+import { altaConNumero, type BaseDeDatos } from './importadorClientes/ejecutar';
 
 // ── ① Codificación ───────────────────────────────────────────────────────────
 
@@ -218,7 +220,6 @@ export type ResultadoImport = {
   separador: string;
 };
 
-type ClienteMinimo = { findFirst: Function; create: Function };
 
 /**
  * Importa. `mapeo` es campo → índice de columna, ya CONFIRMADO por el usuario en la pantalla de
@@ -232,7 +233,7 @@ export async function importarClientes(
   merchantId: number,
   csv: string,
   mapeo: Partial<Record<CampoCliente, number>>,
-  cliente: ClienteMinimo,
+  db: BaseDeDatos,
 ): Promise<ResultadoImport> {
   const { cabecera, filas, separador } = trocearCsv(csv);
   const base: ResultadoImport = { creados: 0, omitidos: 0, rechazos: [], cabecera, separador };
@@ -324,17 +325,16 @@ export async function importarClientes(
         ...(email ? [{ email }] : []),
         ...formasNif.map((forma) => ({ taxId: { equals: forma, mode: 'insensitive' as const } })),
       ];
-      if (or.length) {
-        const existente = await cliente.findFirst({ where: { merchantId, OR: or } });
-        if (existente) { base.omitidos++; continue; }
-      }
-      await cliente.create({
-        data: {
-          merchantId, name, phone, mobile, email, notes,
-          taxId: taxIdDelCsv, tags,
-          billingAddress, billingCity, billingPostalCode, billingProvince, billingCountry,
-        },
+      // 🔴 SCRUM-1905 (bug heredado): el alta pasa por `altaConNumero`, el camino ÚNICO de los
+      // importadores —cerrojo del merchant, búsqueda por la llave y `numero` por empresa
+      // (SCRUM-1906) en UNA transacción—. Antes se llamaba a `cliente.create` a pelo y los
+      // clientes importados salían con `numero = null`, fuera del censo B.
+      const creado = await altaConNumero(db, merchantId, or, {
+        name, phone, mobile, email, notes,
+        taxId: taxIdDelCsv, tags,
+        billingAddress, billingCity, billingPostalCode, billingProvince, billingCountry,
       });
+      if (!creado) { base.omitidos++; continue; }
       base.creados++;
     } catch (e: any) {
       base.rechazos.push({

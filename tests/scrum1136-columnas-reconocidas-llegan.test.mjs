@@ -84,7 +84,9 @@ async function importarPorLaPantalla(csv) {
   const texto = Buffer.from(envio.cuerpo.fichero, 'base64').toString('utf8');
   const creados = [];
   const cliente = { findFirst: async () => null, create: async ({ data }) => { creados.push(data); return data; } };
-  const r = await importarClientes(1, texto, envio.cuerpo.mapeo, cliente);
+  // SCRUM-1905 · el alta va por `altaConNumero` (transacción + número por empresa, SCRUM-1906).
+  const tx = { $executeRaw: async () => 1, merchant: { update: async () => ({ nextCustomerNumber: 2 }) }, customer: cliente };
+  const r = await importarClientes(1, texto, envio.cuerpo.mapeo, { $transaction: async (fn) => fn(tx) });
   return {
     r, creados, mapeo: envio.cuerpo.mapeo,
     opciones: selects.map((s) => s.hijos.filter((h) => h.tagName === 'OPTION')
