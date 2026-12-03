@@ -334,6 +334,11 @@ const LINEAS_F = [
   ['tipo', 'Tipo de trabajo'],
   ['datos', 'Nombre y dirección'],
   ['quien', 'Quién lo ejecuta'],
+  // SCRUM-1895b · RE-ESPECIFICADO (autorizado con nombre por el orquestador, chat 3-dic-2026): el jefe ve
+  // SIEMPRE la línea «Qué hay que hacer», abierta y con su campo (conducta registrada en
+  // docs/master/SCRUM-1895.md; sus textos, SCRUM-1656 c.23093, uso nº24). El inventario iba por detrás de
+  // la espec: 5 → 6 líneas en los casos del jefe. El técnico sin tarea sigue sin ella (sinLineas).
+  ['tarea', 'Qué hay que hacer'],
   ['notas', 'Notas internas'],
   ['gastos', 'Gastos de este trabajo'],
 ];
@@ -349,18 +354,18 @@ const T_MARCADOR_NOTAS = 'Lo que necesites recordar de este trabajo.';
 const CASOS_DE_F = [
   {
     etiqueta: 'SIN EQUIPO · sin nombre · 0 gastos', banco: 'solo', job: JOB_PAGADO,
-    cerrada: { tipo: T_TIPO_UNICO, datos: 'Sin nombre', quien: 'No tienes equipo', notas: 'Solo tú las ves', gastos: 'Sin gastos' },
+    cerrada: { tipo: T_TIPO_UNICO, datos: 'Sin nombre', quien: 'No tienes equipo', tarea: '', notas: 'Solo tú las ves', gastos: 'Sin gastos' },
     dentro: { quien: { botonAlta: true, nota: 'Todavía no has dado de alta a nadie en tu equipo' }, gastos: { filas: 0, vacio: 'Todavía no hay gastos en este trabajo.' } },
     sheet: true,
   },
   {
     etiqueta: 'CON EQUIPO · nombre propio · 2 técnicos · 2 gastos', banco: 'equipo', job: JOB_CON_EQUIPO,
-    cerrada: { tipo: T_TIPO_SUELTAS, datos: 'Cambio de cuadro en el 3º B', quien: 'Javier P. y Lucía M.', notas: 'Solo tú las ves', gastos: '2 gastos' },
+    cerrada: { tipo: T_TIPO_SUELTAS, datos: 'Cambio de cuadro en el 3º B', quien: 'Javier P. y Lucía M.', tarea: '', notas: 'Solo tú las ves', gastos: '2 gastos' },
     dentro: { quien: { casillas: ['Javier P.', 'Lucía M.'] }, gastos: { filas: 2 } },
   },
   {
     etiqueta: 'CON EQUIPO · nadie asignado · 1 gasto', banco: 'equipo', job: JOB_UN_GASTO,
-    cerrada: { tipo: T_TIPO_SUELTAS, datos: 'Sin nombre', quien: 'Sin asignar', notas: 'Solo tú las ves', gastos: '1 gasto' },
+    cerrada: { tipo: T_TIPO_SUELTAS, datos: 'Sin nombre', quien: 'Sin asignar', tarea: '', notas: 'Solo tú las ves', gastos: '1 gasto' },
     dentro: { quien: { casillas: ['Javier P.', 'Lucía M.'] }, gastos: { filas: 1 } },
   },
   {
@@ -369,14 +374,14 @@ const CASOS_DE_F = [
     // del jefe, como promete el rótulo: el operario deja de verlas y de poder editarlas». Re-anclaje por
     // regla nueva firmada (precedente 917c/C.1, registro en docs/master/SCRUM-1707.md). Sólo este caso: los
     // del admin siguen exigiendo las cinco líneas, y son el control de que la línea no se cayó para todos.
-    sinLineas: ['notas'],
+    sinLineas: ['notas', 'tarea'], // 'tarea': SCRUM-1895b, sin tarea el técnico no tiene la línea (docs/master/SCRUM-1895.md)
     cerrada: { tipo: T_TIPO_SUELTAS, datos: 'Cambio de cuadro en el 3º B', quien: 'Javier P. y Lucía M.', gastos: '2 gastos' },
     dentro: { quien: { casillas: [], nota: 'Solo un administrador puede cambiar quién ejecuta este trabajo' }, gastos: { filas: 2 } },
   },
   {
     etiqueta: 'EQUIPO ILEGIBLE (la lista llegó vacía)', banco: 'ciego', job: JOB_PAGADO,
     // Sin selector que abrir la línea NO es un control: dice su valor —ninguno, no se sabe— y no se abre.
-    cerrada: { tipo: T_TIPO_UNICO, datos: 'Sin nombre', quien: '', notas: 'Solo tú las ves', gastos: 'Sin gastos' },
+    cerrada: { tipo: T_TIPO_UNICO, datos: 'Sin nombre', quien: '', tarea: '', notas: 'Solo tú las ves', gastos: 'Sin gastos' },
     dentro: { quien: { fija: true }, gastos: { filas: 0, vacio: 'Todavía no hay gastos en este trabajo.' } },
   },
 ];
@@ -522,9 +527,14 @@ for (const ancho of ANCHOS) {
       else mal(`F.1 ${q} la ficha del técnico sigue llevando #job-notas-internas (c.21555: las notas son SOLO del jefe)`);
     }
 
-    // F.2 · TODAS cerradas: abrirlas es decisión de quien mira.
-    const abiertas = m.lineas.filter((l) => l.abierta).map((l) => l.rotulo);
-    if (!abiertas.length && m.lineas.length === lineasDelCaso.length) bien(`F.2 ${q} las ${lineasDelCaso.length} líneas se pintan cerradas`);
+    // F.2 · TODAS cerradas: abrirlas es decisión de quien mira. SCRUM-1895b · EXCEPCIÓN SÓLO para «Qué hay
+    // que hacer» y SÓLO en la vista del jefe (autorizado con nombre por el orquestador, chat 3-dic-2026; la
+    // conducta «SIEMPRE presente y abierta», docs/master/SCRUM-1895.md): ésa se exige ABIERTA; las demás,
+    // cerradas como siempre.
+    const tareaAbierta = !caso.tecnico && lineasDelCaso.some(([k]) => k === 'tarea');
+    if (tareaAbierta && !m.lineas.some((l) => l.clave === 'tarea' && l.abierta)) mal(`F.2 ${q} «Qué hay que hacer» no sale ABIERTA al jefe (SCRUM-1895b)`);
+    const abiertas = m.lineas.filter((l) => l.abierta && !(tareaAbierta && l.clave === 'tarea')).map((l) => l.rotulo);
+    if (!abiertas.length && m.lineas.length === lineasDelCaso.length) bien(`F.2 ${q} las ${lineasDelCaso.length} líneas se pintan como toca (cerradas${tareaAbierta ? '; «Qué hay que hacer», abierta' : ''})`);
     else mal(`F.2 ${q} líneas abiertas al cargar: ${JSON.stringify(abiertas)} (de ${m.lineas.length})`);
 
     // F.3 · lo que dice cada línea CERRADA. Es el corazón del corte: el valor a la derecha existe para
@@ -554,6 +564,20 @@ for (const ancho of ANCHOS) {
       // Una línea que no existe es un HALLAZGO con nombre, no una excepción: sobre el producto sin
       // tocar este bloque tiene que caer en rojo LIMPIO (se comprobó así), no reventar el guard.
       if (!f) { mal(`F.7 ${q} no existe la línea «${rotulo}»: no hay nada que pulsar`); continue; }
+      // SCRUM-1895b · «Qué hay que hacer» del jefe NACE abierta (F.2): pulsarla la CERRARÍA. Se mide lo de
+      // dentro sin pulsar — el campo y la ayuda firmada (SCRUM-1656 c.23093, uso nº24). Autorizado con nombre
+      // por el orquestador, chat 3-dic-2026; sólo esta línea y sólo en la vista del jefe.
+      if (clave === 'tarea' && !caso.tecnico) {
+        const t = await page.evaluate(() => {
+          const d = document.querySelector('#view details.detail-plega[data-linea="tarea"]');
+          const campo = d && d.querySelector('textarea#job-que-hay-que-hacer');
+          const ayuda = d && d.querySelector('.detail-plega-ayuda');
+          return { abierta: !!(d && d.open), campo: !!campo, ayuda: ayuda ? ayuda.textContent.trim() : null };
+        });
+        if (t.abierta && t.campo && t.ayuda === 'Lo ve el operario asignado.') bien(`F.7 ${q} «${rotulo}» abierta con su campo y la ayuda firmada`);
+        else mal(`F.7 ${q} «${rotulo}»: abierta=${t.abierta} campo=${t.campo} ayuda=«${t.ayuda}» (SCRUM-1895b)`);
+        continue;
+      }
       // Pulsa el encabezado de una línea y mide lo que hay DENTRO.
       const a = await page.evaluate(async (clave) => {
         const c = document.getElementById('view');
