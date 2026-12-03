@@ -60,9 +60,10 @@ const QUOTE_ACTION_REGISTRY = [
   { id: 'btnMarcarRechazado',  destinos: { draft: 'oculta',     pending_approval: 'oculta',     sent: 'overflow',    accepted: 'oculta',    rejected: 'oculta',    expired: 'oculta' } },
   // SCRUM-1273 · aquí estaba la fila «Borrar», que no existía en ningún sitio: ni ruta ni botón.
   // Se ARCHIVA en vez de borrar (decisión del orquestador, c.17511): un borrador puede haber salido
-  // de casa por el enlace copiado a mano. Sólo en `draft`, `rejected` y `expired`; el servidor
-  // impide el resto con un 409. Archivar saca el presupuesto de la LISTA y nada más (c.19605).
-  { id: 'btnArchivar',         destinos: { draft: 'overflow',   pending_approval: 'oculta',     sent: 'oculta',      accepted: 'oculta',    rejected: 'overflow',  expired: 'overflow' } },
+  // de casa por el enlace copiado a mano. Archivar saca el presupuesto de la LISTA y nada más (c.19605).
+  // SCRUM-1917b · en los seis estados: la ruta archiva la FSM entera, con factura o con cobro
+  // (SCRUM-1917, `ESTADOS_ARCHIVABLES`). Lo que no se borra (SCRUM-1897), se archiva.
+  { id: 'btnArchivar',         destinos: { draft: 'overflow',   pending_approval: 'overflow',   sent: 'overflow',    accepted: 'overflow',  rejected: 'overflow',  expired: 'overflow' } },
   // SCRUM-1897b · ELIMINAR, ahora sí con ruta (`DELETE /admin/quotes/:id`, SCRUM-1897). El fundador lo
   // pidió (HOTFIX-PILOTO 4/14) y firmó el alcance («1 vale», SCRUM-1897 c.23101): se borra lo que no
   // tiene factura, ni cobro, ni aceptación. Por eso `accepted` es `oculta`; la factura y el cobro no

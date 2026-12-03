@@ -24,6 +24,24 @@ import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 import { casosEscritos } from './_casos-escritos.mjs';
 
+// SCRUM-1917b · las mutaciones que este banco CAZA (catálogo del meta-guard, SCRUM-1387): el «⋯» de la
+// cabecera. M1 vuelve a pintar «Archivar» a la vista aunque la tabla diga `overflow` (lo que había en
+// 52045aeba); M2 pinta el «⋯» vacío.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'public/dashboard/js/quotesDetailView.js',
+    de: "if (destino === 'overflow') {",
+    a: 'if (false) {',
+    cae: 'SCRUM-1273 · en «draft» la ficha ofrece «Archivar» si y sólo si la tabla lo dice',
+  },
+  {
+    fichero: 'public/dashboard/js/quotesDetailView.js',
+    de: 'archivarBtn = window.overflowMenu([boton]);',
+    a: 'archivarBtn = window.overflowMenu([]);',
+    cae: 'SCRUM-1917b · en «sent» la ficha ofrece «Archivar», pregunta con la T2 y archiva',
+  },
+];
+
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const { QUOTE_ACTION_REGISTRY, QUOTE_STATES, QUOTE_ACTION_ROTULOS } = require(path.join(RAIZ, 'public/dashboard/js/quoteActionsRegistry.js'));
@@ -38,7 +56,11 @@ const T = {
   vacio: 'No tienes presupuestos archivados.',
   t10: 'Solo se puede archivar un borrador, uno rechazado o uno caducado.',
 };
-const ARCHIVABLES = ['draft', 'rejected', 'expired'];
+// SCRUM-1917b · la ruta archiva toda la FSM (SCRUM-1917, `ESTADOS_ARCHIVABLES`) y la tabla lo ofrece
+// en los seis estados. En `accepted` la confirmación es la T2 sin su última frase («si tu cliente
+// llega a aceptarlo volverá a salir» no es verdad en un aceptado): firmada en SCRUM-1656 c.23130.
+const ARCHIVABLES = ['draft', 'pending_approval', 'sent', 'accepted', 'rejected', 'expired'];
+const CONFIRMAR_ACEPTADO = '¿Archivar este presupuesto? Dejará de salir en tu lista. Podrás desarchivarlo cuando quieras.';
 
 /** La ficha que devuelve el detalle. Rango de teléfono IMPOSIBLE: ningún envío llega a nadie. */
 const ficha = (q) => ({
@@ -108,6 +130,30 @@ function montarBanco(srv, confirmar = () => true, rol = 'admin') {
   return banco;
 }
 
+/**
+ * SCRUM-1917b · QUÉ ES «OFRECER» CUANDO LA TABLA DICE `overflow`. Re-especificado CON CITA: plan de
+ * SCRUM-1917 c.23136, sobre la autorización del fundador registrada en SCRUM-1917 c.23135, y las
+ * salidas firmadas de los usos nº31 (SCRUM-1656 c.23122) y nº32 (c.23130). No es una excepción: es
+ * el patrón «⋯» de la casa (`overflowMenu`, api.js, SCRUM-31) medido de verdad.
+ *
+ * Con el menú CERRADO el ítem no está en el DOM (el componente lo cuelga de `document.body` sólo al
+ * abrir). Así que «ofrece» = un ítem visible en la ficha (destino `secundaria`/`primaria`) O un
+ * disparador «⋯» que, AL ABRIRLO (`click()`), enseña el ítem. Si ya está abierto no se vuelve a
+ * pulsar: un segundo clic lo cerraría.
+ */
+function ofrecidos(banco, nodosFicha, accion) {
+  const lleva = (n) => n.getAttribute && n.getAttribute('data-accion') === accion;
+  const enFicha = nodosFicha.filter(lleva);
+  const disparadores = nodosFicha.filter((n) => /\boverflow-trigger\b/.test(String(n.className)));
+  // Sin «⋯» en ESTA ficha, un menú que siga colgado de `body` es de una ficha anterior: no cuenta.
+  if (!disparadores.length) return enFicha;
+  for (const t of disparadores) {
+    if (t.getAttribute('aria-expanded') !== 'true') t.click();
+  }
+  const enMenu = todos(banco.ctx.document.body).filter((n) => lleva(n) && n.getAttribute('role') === 'menuitem');
+  return [...enFicha, ...enMenu.filter((n) => !enFicha.includes(n))];
+}
+
 async function ficheDe(banco, id) {
   const r = await pintarVista(banco, 'renderQuoteDetailView', id);
   assert.equal(r.error, null, `🔴 la ficha revienta: ${r.error && r.error.message}`);
@@ -115,7 +161,9 @@ async function ficheDe(banco, id) {
   const nodos = () => todos(r.contenedor);
   return {
     r, nodos,
-    archivar: () => nodos().filter((n) => n.getAttribute && n.getAttribute('data-accion') === 'btnArchivar'),
+    archivar: () => ofrecidos(banco, nodos(), 'btnArchivar'),
+    disparadores: () => nodos().filter((n) => /\boverflow-trigger\b/.test(String(n.className))),
+    visibles: () => nodos().filter((n) => n.getAttribute && n.getAttribute('data-accion') === 'btnArchivar'),
     desarchivar: () => nodos().filter((n) => n.getAttribute && n.getAttribute('data-archivo') === 'desarchivar'),
     aviso: () => nodos().filter((n) => n.getAttribute && n.getAttribute('data-archivo') === 'aviso'),
     alerta: () => nodos().find((n) => /\balert\b/.test(String(n.className)) && n.getAttribute && !n.getAttribute('data-archivo') && n.style.display === 'block'),
@@ -141,15 +189,44 @@ async function listaDe(banco, filtro = null) {
 // ① LA TABLA
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 
-test('SCRUM-1273 · la tabla ofrece «Archivar» SÓLO en borrador, rechazado y caducado, y «Borrar» ya no está', () => {
+test('SCRUM-1273 · la tabla ofrece «Archivar» en los seis estados (SCRUM-1917b), y «Borrar» ya no está', () => {
   const fila = QUOTE_ACTION_REGISTRY.find((a) => a.id === 'btnArchivar');
   assert.ok(fila, '🔴 no hay fila `btnArchivar`');
   assert.equal(QUOTE_ACTION_REGISTRY.some((a) => a.id === 'btnBorrar'), false, '🔴 `btnBorrar` sigue en la tabla');
   assert.equal(QUOTE_ACTION_ROTULOS.btnArchivar, 'Archivar');
   for (const e of QUOTE_STATES) {
-    assert.equal(fila.destinos[e], ARCHIVABLES.includes(e) ? 'overflow' : 'oculta', `🔴 «Archivar» en «${e}» no es lo decidido en c.17511`);
+    assert.equal(fila.destinos[e], ARCHIVABLES.includes(e) ? 'overflow' : 'oculta', `🔴 «Archivar» en «${e}» no es lo decidido (c.17511, ensanchado en SCRUM-1917)`);
   }
 });
+
+// SCRUM-1917b · en los estados nuevos, el botón es el MISMO: el mismo POST y el aviso. Pregunta con
+// la T2 intacta, salvo en `accepted`, que pregunta con su variante firmada (c.23130).
+const ARCHIVABLES_1917B = [
+  { estado: 'sent', confirmar: T.confirmar, cual: 'la T2' },
+  { estado: 'pending_approval', confirmar: T.confirmar, cual: 'la T2' },
+  { estado: 'accepted', confirmar: CONFIRMAR_ACEPTADO, cual: 'la T2 sin su última frase' },
+];
+const archivaEn = casosEscritos(
+  ARCHIVABLES_1917B,
+  (c) => `SCRUM-1917b · en «${c.estado}» la ficha ofrece «Archivar», pregunta con ${c.cual} y archiva`,
+  async (c) => {
+    const srv = servidor([{ id: 1, status: c.estado }]);
+    const banco = montarBanco(srv);
+    const f = await ficheDe(banco, 1);
+    assert.equal(f.archivar().length, 1, `🔴 en «${c.estado}» no se ofrece «Archivar»`);
+    assert.equal(f.archivar()[0].textContent, 'Archivar');
+    f.archivar()[0].click();
+    await espera();
+    assert.deepEqual(banco.preguntas, [c.confirmar], `🔴 no pregunta con ${c.cual} firmada`);
+    assert.ok(srv.llamadas.includes('POST /admin/quotes/1/archivar'), '🔴 no llamó a archivar');
+    assert.equal(f.aviso().length, 1, '🔴 archivado, no enseña el aviso');
+    assert.equal(f.archivar().length, 0, '🔴 ya archivado, sigue ofreciendo «Archivar»');
+  },
+);
+test('SCRUM-1917b · en «sent» la ficha ofrece «Archivar», pregunta con la T2 y archiva', archivaEn(0));
+test('SCRUM-1917b · en «pending_approval» la ficha ofrece «Archivar», pregunta con la T2 y archiva', archivaEn(1));
+test('SCRUM-1917b · en «accepted» la ficha ofrece «Archivar», pregunta con la T2 sin su última frase y archiva', archivaEn(2));
+archivaEn.todos();
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 // ② EL VIAJE
@@ -220,8 +297,16 @@ const casoEstado = casosEscritos(ESTADOS_ESCRITOS, (estado) => `SCRUM-1273 · en
   const srv = servidor([{ id: 1, status: estado }]);
   const f = await ficheDe(montarBanco(srv), 1);
   assert.ok(f.nodos().length > 60, `🔴 CIEGO: la ficha montó ${f.nodos().length} nodos`);
-  const enTabla = QUOTE_ACTION_REGISTRY.find((a) => a.id === 'btnArchivar').destinos[estado] !== 'oculta';
-  assert.equal(f.archivar().length, enTabla ? 1 : 0, `🔴 en «${estado}» la pantalla y la tabla no coinciden`);
+  const destino = QUOTE_ACTION_REGISTRY.find((a) => a.id === 'btnArchivar').destinos[estado];
+  // SCRUM-1917b (cita en `ofrecidos`): el DESTINO también es tabla = pantalla. `overflow` = con el menú
+  // cerrado NO se ve; hay un «⋯»; y al abrirlo está, con el rótulo de la tabla.
+  if (destino === 'overflow') {
+    assert.equal(f.visibles().length, 0, `🔴 en «${estado}» la tabla dice «overflow» y la ficha pinta «Archivar» a la vista`);
+    assert.ok(f.disparadores().length >= 1, `🔴 en «${estado}» la tabla dice «overflow» y la ficha no tiene «⋯»`);
+  }
+  const ofrecido = f.archivar();
+  assert.equal(ofrecido.length, destino !== 'oculta' ? 1 : 0, `🔴 en «${estado}» la pantalla y la tabla no coinciden`);
+  if (ofrecido.length) assert.equal(ofrecido[0].textContent, QUOTE_ACTION_ROTULOS.btnArchivar, `🔴 en «${estado}» el ítem no lleva el rótulo de la tabla`);
 });
 test('SCRUM-1273 · en «draft» la ficha ofrece «Archivar» si y sólo si la tabla lo dice', casoEstado(0));
 test('SCRUM-1273 · en «pending_approval» la ficha ofrece «Archivar» si y sólo si la tabla lo dice', casoEstado(1));
