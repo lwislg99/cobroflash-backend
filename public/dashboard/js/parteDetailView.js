@@ -1111,14 +1111,66 @@
   }
   if (typeof window !== 'undefined') window.partePuedeFacturarse = puedeFacturarse;
 
+  // ═══════════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1899 P1 · EL PARTE FIRMADO SIN VALORAR ENSEÑA EL CAMINO A LA FACTURA.
+  // Versión: Hotfix del piloto (SCRUM-1893).
+  //
+  // El técnico cierra el parte SIN precios por diseño (parteOficinaView.js, cabecera), así que el caso
+  // NORMAL es «firmado y sin valorar»: ahí `puedeFacturarse` dice que no y el hueco de «+ Nueva factura»
+  // se quedaba vacío, sin decir adónde ir. Los precios se ponen en «Partes por valorar» (`partes-oficina`),
+  // a la que sólo se llegaba por el menú. Ahora, en ESE hueco, «Poner precios» abre esa pantalla con ESTE
+  // parte ya abierto; y allí, al guardar los precios, sale la «+ Nueva factura» de siempre.
+  //
+  // · LA MISMA REGLA que `puedeFacturarse` (admin, modo factura ESTRICTO, firmado y sin facturar,
+  //   `invoiceId === null`) salvo la última: aquí `sinValorar === true`, también ESTRICTO. Un servidor que
+  //   no mande el campo no pinta nada (fail-closed, nº18 B de 1780).
+  // · Rótulo «Poner precios»: FIRMADO por el orquestador por delegación del fundador, SCRUM-1656 uso nº41
+  //   (3-dic-2026, noche; opción A de la propuesta de S4). Es la única cadena nueva.
+  // · No escribe nada: sólo navega. Secundario: la primaria del parte es otra (sesion-4, canon 823).
+  // ═══════════════════════════════════════════════════════════════════════════════════════
+  function faltanPreciosParaFacturar(parte) {
+    if (typeof window === 'undefined') return false;
+    if (window.appUserRole !== 'admin') return false;
+    if (window.appDocumentoSuelto !== 'factura') return false;
+    if (!firmadoYSinFacturar(parte)) return false;
+    return parte.invoiceId === null && parte.sinValorar === true;
+  }
+
+  /** El botón «Poner precios» como NODO (mismo contrato que `salidaFacturaDelParte`). `null` = no se ofrece. */
+  function salidaValorarDelParte(parte, o) {
+    o = o || {};
+    if (!faltanPreciosParaFacturar(parte) || typeof document === 'undefined') return null;
+    var ir = typeof o.irAValorar === 'function' ? o.irAValorar : function (id) {
+      if (window.renderAppView) window.renderAppView('partes-oficina', { parteId: id });
+    };
+    var caja = document.createElement('div');
+    caja.setAttribute('data-parte-salida-valorar', String(parte.id));
+    var boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = o.claseBoton || 'btn btn-secondary';
+    boton.setAttribute('data-parte-valorar', String(parte.id));
+    boton.textContent = 'Poner precios';
+    boton.addEventListener('click', function () { ir(parte.id); });
+    caja.appendChild(boton);
+    return caja;
+  }
+
   /**
    * La salida entera —botón y confirmación— como NODO, para la lateral del parte y para la fila de la
    * lista de Partes (`jobDetailView.js`): una sola definición (canon 831). `null` = no se ofrece.
    * `o.apiRequest` y `o.irALaFactura` son las costuras del test; `o.claseBoton` deja a la fila su tamaño.
+   *
+   * SCRUM-1899 P1 · si al parte sólo le faltan los precios, la salida es «Poner precios»
+   * (`salidaValorarDelParte`): así el detalle y la fila la reciben sin tocar a sus llamadores.
+   * `o.soloEmitir` la apaga: lo pide «Partes por valorar», que ES la pantalla de poner precios.
    */
   function salidaFacturaDelParte(parte, o) {
     o = o || {};
-    if (!puedeFacturarse(parte) || typeof document === 'undefined') return null;
+    if (!puedeFacturarse(parte)) {
+      if (o.soloEmitir) return null;
+      return salidaValorarDelParte(parte, o);
+    }
+    if (typeof document === 'undefined') return null;
     var R = window.rotulosDelDocumento;
     if (!R) return null;
     var pedir = o.apiRequest || window.apiRequest;
