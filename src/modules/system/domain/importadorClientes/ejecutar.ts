@@ -21,7 +21,7 @@ import { formasBuscables } from '../identificadoresDuplicados';
 import { reservarNumeroDeCliente } from '../../numeroDeCliente';
 
 /** Espacio de nombres del cerrojo (los demás: 1748-1753). */
-export const IMPORTADOR_LOCK_NS = 1754;
+const IMPORTADOR_LOCK_NS = 1754;
 
 export type EstadoEjecucion = 'creada' | 'rechazada' | 'ignorada';
 export type FilaEjecutada = { fila: number; estado: EstadoEjecucion; motivo: string | null; clienteId?: number };
@@ -40,7 +40,7 @@ export type BaseDeDatos = { $transaction: <T>(fn: (tx: Prisma.TransactionClient)
 const sinMayusculas = (v: string) => ({ equals: v, mode: 'insensitive' as const });
 
 /** Las condiciones `OR` de la llave para buscar un cliente ya guardado. */
-export function condicionesDeLlave(c: ClienteImportable): Record<string, unknown>[] {
+function condicionesDeLlave(c: ClienteImportable): Record<string, unknown>[] {
   const or: Record<string, unknown>[] = [];
   const formas = new Set<string>();
   for (const t of [c.mobile, c.phone]) if (t) for (const f of formasBuscables(t)) formas.add(f);

@@ -139,7 +139,7 @@ function recortarCola(filas: string[][]): string[][] {
  * Trocea el texto entero (no línea a línea: una celda entre comillas puede llevar un salto). A
  * diferencia de `trocearCsv`, NO tira las líneas vacías: cuentan en el recuento como `fila_vacia`.
  */
-export function trocearTexto(texto: string): string[][] {
+function trocearTexto(texto: string): string[][] {
   const t = texto.startsWith('﻿') ? texto.slice(1) : texto;
   if (t === '') return [];
   const sep = elegirSeparador(t);
@@ -204,7 +204,7 @@ function rolDeCabecera(celda: string): Rol | null {
 const RE_CORREO = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const RE_TELEFONO = /(?:\+|\b00)?\d[\d \t.()-]{6,}\d/g;
 
-export function correosDe(celda: string): string[] {
+function correosDe(celda: string): string[] {
   return (celda.match(RE_CORREO) ?? []).map((c) => c.toLowerCase());
 }
 
@@ -241,7 +241,7 @@ function esCeldaTelefono(celda: string): boolean {
 }
 
 /** CP español: 5 dígitos con provincia 01-52. Un CP numérico de Excel (8001) recupera su cero. */
-export function cpDe(celda: string): string | null {
+function cpDe(celda: string): string | null {
   const s = celda.trim();
   if (!/^\d{4,5}$/.test(s)) return null;
   const cp = s.padStart(5, '0');
@@ -279,7 +279,7 @@ function firmaDeCabecera(f: string[]): string {
 }
 
 /** La fila con más cabeceras del diccionario (mínimo dos); a igualdad, la primera. */
-export function detectarCabecera(filas: string[][]): number | null {
+function detectarCabecera(filas: string[][]): number | null {
   let mejor: number | null = null;
   let puntos = 1;
   filas.forEach((f, i) => {
@@ -446,7 +446,7 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
 // los tres: nombre + dirección, o nombre + CP. Dos filas (o una fila y un cliente que ya existe)
 // son el MISMO cliente si comparten CUALQUIER clave. `name` solo nunca es clave (precisión 2 del
 // fundador en SCRUM-578).
-export function clavesDe(c: ClienteImportable): string[] {
+function clavesDe(c: ClienteImportable): string[] {
   const k: string[] = [];
   for (const t of [c.mobile, c.phone]) if (t) k.push(`tel:${t}`);
   if (c.email) k.push(`correo:${c.email.toLowerCase()}`);
