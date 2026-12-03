@@ -32,6 +32,10 @@ model Merchant {
   // facturas; reset anual (mismo patrón que invoiceSeriesYear).
   nextAlbaranNumber          Int       @default(1) @map("next_albaran_number")
   albaranSeriesYear          Int?      @map("albaran_series_year")
+  // SCRUM-1906 · contador de CLIENTES por merchant (el número que se ve en la lista). Sin serie
+  // anual: un cliente no es un documento. Contador y no `max+1`: un cliente borrado no devuelve su
+  // número, y el «cliente 12» apuntado en papel no pasa a ser otro.
+  nextCustomerNumber         Int       @default(1) @map("next_customer_number")
   /// SCRUM-592 (DOC-02) · el año de la serie de PRESUPUESTOS en curso.
   ///
   /// Hasta hoy `nextQuoteNumber` era un contador único que no volvía nunca a 1, porque el
@@ -307,6 +311,11 @@ model Customer {
   // clientes». La columna YA era NOT NULL, así que esto sólo quita el DEFAULT: ninguna fila
   // existente cambia de dueño.
   merchantId  Int     @map("merchant_id")
+  // SCRUM-1906 · el número que VE el profesional, correlativo POR MERCHANT (1, 2, 3…). Hasta hoy la
+  // lista pintaba el `id` global de la tabla, que delata el volumen de la plataforma (como el «#47»
+  // de los presupuestos que retiró SCRUM-592). El `id` sigue siendo la clave de las FKs y de la API.
+  // NULL = fila anterior a la columna aún sin numerar (se pinta «—», nunca el id).
+  numero      Int?    @map("numero")
   name        String
   phone       String?
   /// SCRUM-590 (CONT-19) · EL MÓVIL DEL CONTACTO, y es el número que RECIBE los documentos.
@@ -473,6 +482,8 @@ model Customer {
   callbackNote         String?   @map("callback_note")
   payMethodsPorDefecto Json?     @map("pay_methods_por_defecto")
 
+  // SCRUM-1906 · la red: dos clientes del mismo merchant no comparten número (los NULL no chocan).
+  @@unique([merchantId, numero])
   @@index([merchantId, callbackOn])
   @@index([merchantId])
   // Se busca «las personas de esta empresa»; sin índice sería un recorrido de toda la tabla.

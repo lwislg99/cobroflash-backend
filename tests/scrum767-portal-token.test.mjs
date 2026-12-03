@@ -322,8 +322,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     // ② El alta REAL deja de poner el token. Sin este control, el censo de altas no distinguiría
     // «éstas no lo ponen» de «no sé leer el `data`».
     fichero: 'src/modules/system/customerAdmin.ts',
-    de: '    data: { ...normalizarEtiquetas(normalizarIdentificadores(data)), merchantId, portalToken: generatePortalToken() },',
-    a: '    data: { ...normalizarEtiquetas(normalizarIdentificadores(data)), merchantId },',
+    // SCRUM-1906 · re-anclado: el alta va ahora dentro de la transacción que reserva el número por
+    // empresa (más sangría y `numero,`). La mutación es la MISMA: quita el token y deja lo demás.
+    de: '      data: { ...normalizarEtiquetas(normalizarIdentificadores(data)), merchantId, numero, portalToken: generatePortalToken() },',
+    a: '      data: { ...normalizarEtiquetas(normalizarIdentificadores(data)), merchantId, numero },',
     cae: 'SCRUM-767 · el alta REAL pone token, y las que no lo ponen están DECLARADAS',
   },
   {
