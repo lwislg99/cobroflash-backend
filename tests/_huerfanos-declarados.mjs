@@ -829,10 +829,6 @@ export const DECLARADOS = [
     motivo: 'La lista de lo que el barrido genérico NO debe tocar. No es accesoria de `borrarMerchant`: `scrum192` la comprueba directamente («tiene que estar declarada FUERA, no simplemente ausente»), que es la diferencia entre un modelo que se decidió dejar fuera y uno que se olvidó. Misma categoría que su función y por el mismo motivo: borrarla borra la comprobación.',
     exports: ['FUERA_DEL_BARRIDO_GENERICO'] },
   { modulo: 'src/modules/system/domain/importarClientes.service.ts',
-    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-08-12',
-    motivo: 'Código vivo de su propio módulo lo ejecuta; el `export` es superficie que hoy no consume nadie de fuera salvo su test.',
-    exports: ['normalizarCabecera'] },
-  { modulo: 'src/modules/system/domain/importarClientes.service.ts',
     cat: 'VOCABULARIO_DEL_MODULO', desde: '2026-08-12',
     motivo: 'Constante exportada para ser la única fuente del término; hoy la lee su propio módulo y su test, no otro módulo.',
     exports: ['CAMPOS_CLIENTE'] },
@@ -907,6 +903,20 @@ export const DECLARADOS = [
       + 'sesión la «arregla» encendiéndolos. Su test la recorre y exige que `llevaRegistro` diga '
       + 'que no a los dos, que es el control positivo de la decisión.',
     exports: ['EVENTOS_SIN_REGISTRO'] },
+
+  // ── SCRUM-1905 · el motor del importador «de cualquier Excel» ─────────────────────────────
+  //
+  // Las tres piezas las ejecuta su propio módulo en cada plan; el `export` es para que su test las
+  // fije sin pasar por la ruta: `comprobarRecuento` (la garantía de recuento, con su control: un
+  // plan con una fila de menos, de más o sin motivo CAE), `ROLES` (los roles cerrados que el barrido
+  // aleatorio reparte) y `telefonosDe` (el reparto móvil/fijo, medido sobre la función pura porque
+  // los fixtures llevan el rango imposible de SCRUM-262).
+  { modulo: 'src/modules/system/domain/importadorClientes/motor.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-03',
+    motivo: 'Vivas dentro del motor (cada `analizar`/`planConMapeo` las ejecuta); exportadas para '
+      + 'que tests/scrum1905-importador-motor.test.mjs fije la garantía de recuento, los roles y '
+      + 'el reparto móvil/fijo sin pasar por la ruta.',
+    exports: ['comprobarRecuento', 'ROLES', 'telefonosDe'] },
 ];
 
 /** Los pares `módulo::export` declarados, aplanados. */
