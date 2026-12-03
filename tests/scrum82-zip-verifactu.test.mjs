@@ -35,6 +35,7 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218g): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -122,7 +123,7 @@ test('SCRUM-82: datos.zip incluye el XML VeriFactu por año, byte-idéntico al e
       const customer = await prisma.customer.create({
         // SCRUM-248: `taxId` OBLIGATORIO — sin NIF, SCRUM-215 deja la factura fuera del
         // registro (AEAT 1189) y el ZIP sale sin el XML del ejercicio.
-        data: { merchantId: merchant.id, name: 'Cliente QA S82', taxId: 'A11111111', phone: `34603${stamp % 1000000}` },
+        data: { merchantId: merchant.id, name: 'Cliente QA S82', taxId: 'A11111111', phone: telefonoPorReloj(3, stamp) },
       });
 
       const currentYear = new Date().getFullYear();

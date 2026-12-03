@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -73,7 +74,7 @@ test('SCRUM-50: webhook — Recibido→acuse sin menú · texto sobre albarán�
   const base = `http://127.0.0.1:${server.address().port}`;
 
   const stamp = Date.now();
-  const phone = `34600${stamp % 1000000}`;
+  const phone = telefonoPorReloj(0, stamp);
   const proPhone = '34600111222';
   let seq = 0;
   const wamid = () => `wamid.s50.${stamp}.${++seq}`;

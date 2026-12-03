@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -56,7 +57,7 @@ test('SCRUM-73: verifactu.xml — técnico 403, flag OFF sin registros, flag ON 
     // SCRUM-248: `taxId` OBLIGATORIO. Sin NIF, SCRUM-215 excluye la factura del registro
     // (AEAT 1189: una F1 sin `Destinatarios` se rechaza) y el export devuelve 409. Este test
     // dice simular «una factura F1 REAL con huella»: una F1 real lleva destinatario identificado.
-    data: { merchantId: merchant.id, name: 'Cliente QA VF', taxId: 'A11111111', phone: `34602${stamp % 1000000}` },
+    data: { merchantId: merchant.id, name: 'Cliente QA VF', taxId: 'A11111111', phone: telefonoPorReloj(2, stamp) },
   });
   // Factura F1 REAL con huella — si el gate se rompiera, esto es justo lo que se filtraría.
   const invoice = await prisma.invoice.create({

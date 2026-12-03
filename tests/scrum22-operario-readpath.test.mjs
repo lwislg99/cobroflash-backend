@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -55,7 +56,7 @@ test('SCRUM-22: serializer expone operario:{id,name} en lista+detalle (null prop
           data: { merchantId: merchantA.id, name: 'María García', email: `qa-s22-op-${stamp}@test.local`, role: 'tecnico', status: 'active' },
         });
         const customerA = await prisma.customer.create({
-          data: { merchantId: merchantA.id, name: 'Cliente S22', phone: `34600${stamp % 1000000}` },
+          data: { merchantId: merchantA.id, name: 'Cliente S22', phone: telefonoPorReloj(0, stamp) },
         });
         // Job CON operario (autoría) y Job SIN operario (propietario → null).
         const jobWith = await prisma.job.create({

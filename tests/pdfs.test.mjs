@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218g): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -132,7 +133,7 @@ test('A12.5d: regeneración on-demand (R8) — /admin/quotes/:id/pdf responde PD
   try {
     await withMerchant(prisma, { name: 'QA PDFs A12.5d', email: `qa-a125d-${stamp}@test.local` }, async (merchant) => {
     const customer = await prisma.customer.create({
-      data: { merchantId: merchant.id, name: 'Cliente QA A12.5d', phone: `34604${stamp % 1000000}` },
+      data: { merchantId: merchant.id, name: 'Cliente QA A12.5d', phone: telefonoPorReloj(4, stamp) },
     });
     const quote = await prisma.quote.create({
       data: {

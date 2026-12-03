@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import { computeAlbaranContentHash } from '../dist/modules/jobs/domain/albaran.service.js';
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -152,7 +153,7 @@ test('SCRUM-68: sella evidencias (remoto + in situ) y NUNCA expone ip/ua/hash', 
       name: 'QA S68', legalName: 'QA S68 SL', taxId: 'B68000000',
       email: `qa-s68-${stamp}@test.local`,
     }, async (merchant) => {
-  const customer = await prisma.customer.create({ data: { merchantId: merchant.id, name: 'Cliente 68', phone: `34602${stamp % 1000000}`, email: `cli-s68-${stamp}@test.local` } });
+  const customer = await prisma.customer.create({ data: { merchantId: merchant.id, name: 'Cliente 68', phone: telefonoPorReloj(2, stamp), email: `cli-s68-${stamp}@test.local` } });
   const job = await prisma.job.create({ data: { merchantId: merchant.id, customerId: customer.id, status: 'terminado', titulo: 'C/ Sol 3', direccion: 'C/ Sol 3' } });
 
   // SCRUM-1632c: hex puro, la única forma que existe en producción (el único escritor,
