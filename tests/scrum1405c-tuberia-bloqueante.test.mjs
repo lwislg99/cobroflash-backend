@@ -309,10 +309,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-1405d · ④ el juez',
   },
   {
-    // SCRUM-1923 · basta con perder MENOS que sin él: un módulo que no hace casi nada pasaría (borde de la mitad).
+    // SCRUM-1923 · basta con no perder MÁS que sin él: el módulo roto (CON = SIN) pasaría.
     fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
-    de: '  if (totalCon * SIN_ENTRE_CON_MINIMO > totalSin) motivos.push',
-    a: '  if (totalCon > totalSin) motivos.push',
+    de: 'const SIN_ENTRE_CON_MINIMO = 2;',
+    a: 'const SIN_ENTRE_CON_MINIMO = 1;',
     cae: 'SCRUM-1405d · ④ el juez',
   },
   {
@@ -332,8 +332,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // SCRUM-1923 · vuelta al tope ABSOLUTO de pasadas que pierden (2 de 4): las dos corridas cargadas del 3-dic caen.
     fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
-    de: '  if (totalCon * SIN_ENTRE_CON_MINIMO > totalSin) motivos.push',
-    a: '  if (con.filter((x) => x > 0).length > 2) motivos.push',
+    de: '  const totalSin = sumar(sin);',
+    a: '  const totalSin = con.filter((x) => x > 0).length > 2 ? 0 : Infinity;',
     cae: 'SCRUM-1405d · ④ el juez',
   },
   {
