@@ -38,7 +38,11 @@ const T = {
   vacio: 'No tienes presupuestos archivados.',
   t10: 'Solo se puede archivar un borrador, uno rechazado o uno caducado.',
 };
-const ARCHIVABLES = ['draft', 'rejected', 'expired'];
+// SCRUM-1917b · la ruta archiva toda la FSM (SCRUM-1917, `ESTADOS_ARCHIVABLES`) y la tabla lo ofrece
+// en los seis estados. En `accepted` la confirmación es la T2 sin su última frase («si tu cliente
+// llega a aceptarlo volverá a salir» no es verdad en un aceptado): firmada en SCRUM-1656 c.23130.
+const ARCHIVABLES = ['draft', 'pending_approval', 'sent', 'accepted', 'rejected', 'expired'];
+const CONFIRMAR_ACEPTADO = '¿Archivar este presupuesto? Dejará de salir en tu lista. Podrás desarchivarlo cuando quieras.';
 
 /** La ficha que devuelve el detalle. Rango de teléfono IMPOSIBLE: ningún envío llega a nadie. */
 const ficha = (q) => ({
@@ -141,15 +145,44 @@ async function listaDe(banco, filtro = null) {
 // ① LA TABLA
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 
-test('SCRUM-1273 · la tabla ofrece «Archivar» SÓLO en borrador, rechazado y caducado, y «Borrar» ya no está', () => {
+test('SCRUM-1273 · la tabla ofrece «Archivar» en los seis estados (SCRUM-1917b), y «Borrar» ya no está', () => {
   const fila = QUOTE_ACTION_REGISTRY.find((a) => a.id === 'btnArchivar');
   assert.ok(fila, '🔴 no hay fila `btnArchivar`');
   assert.equal(QUOTE_ACTION_REGISTRY.some((a) => a.id === 'btnBorrar'), false, '🔴 `btnBorrar` sigue en la tabla');
   assert.equal(QUOTE_ACTION_ROTULOS.btnArchivar, 'Archivar');
   for (const e of QUOTE_STATES) {
-    assert.equal(fila.destinos[e], ARCHIVABLES.includes(e) ? 'overflow' : 'oculta', `🔴 «Archivar» en «${e}» no es lo decidido en c.17511`);
+    assert.equal(fila.destinos[e], ARCHIVABLES.includes(e) ? 'overflow' : 'oculta', `🔴 «Archivar» en «${e}» no es lo decidido (c.17511, ensanchado en SCRUM-1917)`);
   }
 });
+
+// SCRUM-1917b · en los estados nuevos, el botón es el MISMO: el mismo POST y el aviso. Pregunta con
+// la T2 intacta, salvo en `accepted`, que pregunta con su variante firmada (c.23130).
+const ARCHIVABLES_1917B = [
+  { estado: 'sent', confirmar: T.confirmar, cual: 'la T2' },
+  { estado: 'pending_approval', confirmar: T.confirmar, cual: 'la T2' },
+  { estado: 'accepted', confirmar: CONFIRMAR_ACEPTADO, cual: 'la T2 sin su última frase' },
+];
+const archivaEn = casosEscritos(
+  ARCHIVABLES_1917B,
+  (c) => `SCRUM-1917b · en «${c.estado}» la ficha ofrece «Archivar», pregunta con ${c.cual} y archiva`,
+  async (c) => {
+    const srv = servidor([{ id: 1, status: c.estado }]);
+    const banco = montarBanco(srv);
+    const f = await ficheDe(banco, 1);
+    assert.equal(f.archivar().length, 1, `🔴 en «${c.estado}» no se ofrece «Archivar»`);
+    assert.equal(f.archivar()[0].textContent, 'Archivar');
+    f.archivar()[0].click();
+    await espera();
+    assert.deepEqual(banco.preguntas, [c.confirmar], `🔴 no pregunta con ${c.cual} firmada`);
+    assert.ok(srv.llamadas.includes('POST /admin/quotes/1/archivar'), '🔴 no llamó a archivar');
+    assert.equal(f.aviso().length, 1, '🔴 archivado, no enseña el aviso');
+    assert.equal(f.archivar().length, 0, '🔴 ya archivado, sigue ofreciendo «Archivar»');
+  },
+);
+test('SCRUM-1917b · en «sent» la ficha ofrece «Archivar», pregunta con la T2 y archiva', archivaEn(0));
+test('SCRUM-1917b · en «pending_approval» la ficha ofrece «Archivar», pregunta con la T2 y archiva', archivaEn(1));
+test('SCRUM-1917b · en «accepted» la ficha ofrece «Archivar», pregunta con la T2 sin su última frase y archiva', archivaEn(2));
+archivaEn.todos();
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 // ② EL VIAJE

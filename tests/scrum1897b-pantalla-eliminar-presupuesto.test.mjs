@@ -263,6 +263,7 @@ const respuesta = casosEscritos(
     srv.fallo = c.fallo;
     const banco = montarBanco(srv);
     const f = await fichaDe(banco, 1);
+    const archivarAntes = f.archivar().length;
     f.eliminar()[0].click();
     await espera();
     f.si().click();
@@ -274,8 +275,9 @@ const respuesta = casosEscritos(
     assert.equal(f.confirmar().hidden, true, '🔴 la confirmación sigue abierta tras la respuesta');
     assert.equal(f.eliminar().length, c.quitaBoton ? 0 : 1,
       c.quitaBoton ? '🔴 tras un rechazo definitivo se sigue ofreciendo «Eliminar»' : '🔴 tras un fallo pasajero no se puede reintentar');
-    // En `sent`, «Archivar» no se ofrecía antes y no aparece después: el 409 no lo ofrece (SCRUM-1917).
-    assert.equal(f.archivar().length, 0, '🔴 tras el fallo se ofrece «Archivar»: eso es SCRUM-1917, no esta pieza');
+    // El fallo del borrado no OFRECE nada nuevo: «Archivar» lo ofrece la tabla por estado (en `sent`,
+    // desde SCRUM-1917b, sí), y tras la respuesta sigue igual que antes de pulsar.
+    assert.equal(f.archivar().length, archivarAntes, '🔴 el fallo del borrado cambió la oferta de «Archivar»');
     if (!c.quitaBoton) {
       f.eliminar()[0].click();
       await espera();

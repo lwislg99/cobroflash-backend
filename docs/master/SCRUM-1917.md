@@ -43,3 +43,41 @@ Con los tests nuevos y el código de `main`, `scrum1273-archivar-presupuestos` c
   Hasta que S2 ensanche la tabla, la ficha sigue sin ofrecer «Archivar» en enviado/aceptado; la ruta ya lo admite.
 - Microcopia: el T10 viejo queda en `docs/microcopy/2026-10-14-SCRUM-1273-archivar-presupuestos.md` como histórico SIN cita (si no, SCRUM-514 lo exige aplicado); el literal nuevo, con su cita, en `docs/microcopy/2026-12-03-SCRUM-1917-archivar-ensanchado.md`.
 - yaqu.app: sin verificar (lo verá quien mergee con el tramo de S2).
+
+## SCRUM-1917b · S2 · la ficha ofrece «Archivar» en los seis estados
+
+**Medido contra:** `origin/main` = `38e46a9818c0d18d39c079521051e2abea8ad4b7` · 2026-12-03T10:37:15Z
+
+Versión: Hotfix del piloto (SCRUM-1893)
+
+**Skill UI:** cargada (yaqu-premium-ui; sin pantalla nueva: el mismo botón de la ficha, en más estados; sin tokens nuevos).
+
+A9: comprobación → `tests/scrum1273-archivar-presupuesto.test.mjs`
+
+Encargo del orquestador (3-dic), fleco FRONT de SCRUM-1917: la ruta ya archiva toda la FSM (#3550, en `main`).
+Rama `scrum-1917b-ofrecer-archivar`. El tramo de S1, arriba, sin tocar.
+
+### Qué cambia
+
+| Pieza | Antes | Ahora |
+|---|---|---|
+| `btnArchivar` en `quoteActionsRegistry.js` | `overflow` en draft, rejected, expired | `overflow` en los seis estados |
+| La confirmación de «Archivar» (`quotesDetailView.js`) | T2 en todos | T2 en todos menos `accepted`; en `accepted`, la T2 sin su última frase |
+| El ④ de `scrum1897b` (fallo del borrado) | «Archivar» no aparece tras el fallo (en `sent` no se ofrecía) | el fallo no cambia la oferta de «Archivar»: la misma que antes de pulsar |
+
+El rótulo es el de siempre («Archivar», SCRUM-1273 c.19605). La T2 dice «y si tu cliente llega a aceptarlo volverá
+a salir», y en un aceptado eso no es verdad (el cliente solo decide desde draft/sent: `decisionDelCliente.ts:21`).
+Propuse la T2 sin esa frase y el orquestador la firmó: **SCRUM-1656 c.23130, uso nº32**. Va en
+`docs/microcopy/2026-12-03-SCRUM-1917b-confirmar-archivar-aceptado.md` y con su marca en la línea. El 409 (c.23122,
+uso nº31) no se ha tocado.
+
+### Rojo primero
+
+Con los tests nuevos y el `public/` de `main`, `scrum1273-archivar-presupuesto` cae 4 casos: la tabla en los seis estados,
+y archivar en `sent`, `pending_approval` y `accepted` (cada uno con su confirmación). Con el cambio,
+`scrum1273` + `scrum1897b` + `scrum421` pasan 40/40.
+
+### Lo que NO se ha medido
+
+- yaqu.app: sin verificar (r42 tras el merge: ficha de un enviado y de un aceptado de +qa → «Archivar» → la pregunta → sale de la lista).
+- La lista no pinta «⋮» por la tabla (solo la ficha consulta `btnArchivar`): sin cambio allí.
