@@ -214,10 +214,14 @@ type Telefono = { numero: string; movil: boolean };
 function normalizarTelefono(crudo: string): Telefono | null {
   let d = crudo.replace(/[\s.()-]/g, '');
   if (d.startsWith('+')) d = d.slice(1);
-  else if (d.startsWith('00')) d = d.slice(2);
+  // `00` es prefijo internacional solo si detrás queda un número con país (≥ 10 cifras): un
+  // `000 000 001` (9 cifras, rango de prueba) no lo lleva.
+  else if (d.startsWith('00') && d.length > 11) d = d.slice(2);
   if (!/^\d+$/.test(d)) return null;
-  if (d.length === 9 && /^[6789]/.test(d)) d = `34${d}`;
-  if (d.length === 11 && /^34[6789]/.test(d)) return { numero: d, movil: /^34[67]/.test(d) };
+  // `0` es el rango imposible de los datos de prueba (SCRUM-262, `scripts/_telefonos-prueba.mjs`):
+  // ningún abonado empieza por 0, así que aceptarlo no confunde a nadie; cuenta como fijo.
+  if (d.length === 9 && /^[06789]/.test(d)) d = `34${d}`;
+  if (d.length === 11 && /^34[06789]/.test(d)) return { numero: d, movil: /^34[67]/.test(d) };
   if (d.length >= 10 && d.length <= 15 && !d.startsWith('34')) return { numero: d, movil: false };
   return null;
 }

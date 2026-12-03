@@ -15,6 +15,7 @@
 // Una alta que falla se RECHAZA con `error_al_guardar` y no tumba las demás: las que ya entraron,
 // entraron, y el recuento lo dice. Repetir el MISMO plan no duplica: lo creado sale `ya_existe`.
 
+import type { Prisma } from '@prisma/client';
 import type { Plan, ClienteImportable } from './motor';
 import { formasBuscables } from '../identificadoresDuplicados';
 import { reservarNumeroDeCliente } from '../../numeroDeCliente';
@@ -30,13 +31,11 @@ export type ResultadoEjecucion = {
   filas: FilaEjecutada[];
 };
 
-/** Lo mínimo de Prisma que hace falta: así un banco puede inyectar el suyo. */
-type Tx = {
-  $executeRaw: (...args: any[]) => Promise<unknown>;
-  merchant: { update: (a: any) => Promise<{ nextCustomerNumber: number }> };
-  customer: { findFirst: (a: any) => Promise<unknown>; create: (a: any) => Promise<{ id: number }> };
-};
-export type BaseDeDatos = { $transaction: <T>(fn: (tx: any) => Promise<T>) => Promise<T> };
+/**
+ * Lo único que se pide de la base: abrir una transacción. En producción es `prisma`; un banco
+ * inyecta un `$transaction` que entrega su propio doble de la transacción.
+ */
+export type BaseDeDatos = { $transaction: <T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) => Promise<T> };
 
 const sinMayusculas = (v: string) => ({ equals: v, mode: 'insensitive' as const });
 
@@ -63,14 +62,14 @@ export function condicionesDeLlave(c: ClienteImportable): Record<string, unknown
 export async function altaConNumero(
   db: BaseDeDatos, merchantId: number, or: Record<string, unknown>[], data: Record<string, unknown>,
 ): Promise<{ id: number } | null> {
-  return db.$transaction(async (tx: Tx) => {
+  return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${IMPORTADOR_LOCK_NS}::int, ${merchantId}::int)`;
     if (or.length) {
-      const existe = await tx.customer.findFirst({ where: { merchantId, OR: or }, select: { id: true } });
+      const existe = await tx.customer.findFirst({ where: { merchantId, OR: or as Prisma.CustomerWhereInput[] }, select: { id: true } });
       if (existe) return null;
     }
-    const numero = await reservarNumeroDeCliente(tx as any, merchantId);
-    return tx.customer.create({ data: { ...data, merchantId, numero }, select: { id: true } });
+    const numero = await reservarNumeroDeCliente(tx, merchantId);
+    return tx.customer.create({ data: { ...data, merchantId, numero } as Prisma.CustomerUncheckedCreateInput, select: { id: true } });
   });
 }
 

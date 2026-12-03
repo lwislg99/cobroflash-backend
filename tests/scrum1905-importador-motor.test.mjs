@@ -22,7 +22,7 @@ import { prisma } from '../dist/core/db/prisma.js';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 import routerModulo from '../dist/modules/system/app/routes/customersAdmin.routes.js';
 import {
-  leerFichero, analizar, planConMapeo, comprobarRecuento, ROLES,
+  leerFichero, analizar, planConMapeo, comprobarRecuento, ROLES, telefonosDe,
 } from '../dist/modules/system/domain/importadorClientes/motor.js';
 import { ejecutarImportacion } from '../dist/modules/system/domain/importadorClientes/ejecutar.js';
 import { crearCerebroNinguno } from '../dist/core/cerebro/cerebro.js';
@@ -56,13 +56,13 @@ const H2 = [
   'Fontanería Ejemplo;;;;;',                                                               // 2 título
   ';;;;;',                                                                                 // 3 vacía
   'Nombre;Apellidos;Contacto;Dirección;Población;NIF',                                     // 4 cabecera
-  `Ana;Pérez Gil;612 34 56 78 / ana.perez@ejemplo.es;C/ Mayor 3, 28013;Madrid;${dni(12345678)}`, // 5
-  'Bruno;Sanz;+34 712-345-678;Avda. del Mar 10, 46001;Valencia;',                          // 6
+  `Ana;Pérez Gil;000 00 00 01 / ana.perez@ejemplo.es;C/ Mayor 3, 28013;Madrid;${dni(12345678)}`, // 5
+  'Bruno;Sanz;+34 000-000-002;Avda. del Mar 10, 46001;Valencia;',                          // 6
   'Nombre;Apellidos;Contacto;Dirección;Población;NIF',                                     // 7 cabecera repetida
-  `Carla;Ruiz Mota;0034 912345678;Plaza Nueva 1;Sevilla;${dni(23456789)}`,                 // 8
+  `Carla;Ruiz Mota;0034 000000003;Plaza Nueva 1;Sevilla;${dni(23456789)}`,                 // 8
   'Dámaso;;;;;',                                                                           // 9 solo nombre
   'TOTAL;;;;;3 clientes',                                                                  // 10 totales
-  `Elena;Vidal;elena@ejemplo.es, 655443322;Ronda Sur 4, 08001;Barcelona;${cif('B', '1234567')}`, // 11
+  `Elena;Vidal;elena@ejemplo.es, 000000004;Ronda Sur 4, 08001;Barcelona;${cif('B', '1234567')}`, // 11
 ].join('\r\n');
 
 test('SCRUM-1905 · H2: cabecera en la fila 4, títulos, cabecera repetida, totales y solo-nombre, cada uno con su motivo', async () => {
@@ -78,27 +78,34 @@ test('SCRUM-1905 · H2: cabecera en la fila 4, títulos, cabecera repetida, tota
   assert.deepEqual(plan.recuento, { entrada: 11, importar: 4, rechazadas: 1, ignoradas: 6 });
   const [ana, bruno, carla, elena] = importables(plan);
   assert.deepEqual(ana, {
-    name: 'Ana Pérez Gil', mobile: '34612345678', phone: null, email: 'ana.perez@ejemplo.es', taxId: dni(12345678),
+    name: 'Ana Pérez Gil', mobile: null, phone: '34000000001', email: 'ana.perez@ejemplo.es', taxId: dni(12345678),
     billingAddress: 'C/ Mayor 3', billingPostalCode: '28013', billingCity: 'Madrid', billingProvince: null, notes: null,
   });
-  assert.equal(bruno.mobile, '34712345678');
-  assert.equal(carla.phone, '34912345678');
+  assert.equal(bruno.phone, '34000000002');
+  assert.equal(carla.phone, '34000000003');
   assert.equal(carla.billingPostalCode, null);
   assert.equal(elena.billingPostalCode, '08001');
   assert.equal(elena.email, 'elena@ejemplo.es');
-  assert.equal(elena.mobile, '34655443322');
+  assert.equal(elena.phone, '34000000004');
+});
+
+// Los fixtures llevan teléfonos del rango IMPOSIBLE (SCRUM-262: `34 0…`, que cuenta como fijo). El
+// reparto móvil/fijo por prefijo se mide aquí, sobre la función pura y sin guardar nada.
+test('SCRUM-1905 · móvil y fijo se separan por el prefijo: 6/7 móvil; 8/9 y el rango de prueba, fijo', () => {
+  assert.deepEqual(telefonosDe('612 34 56 78 / 7 1 2 3 4 5 6 7 8 y 944 12 34 56; 000 000 001').map((t) => t.movil), [true, true, false, false]);
+  assert.deepEqual(telefonosDe('sin número, ni 28013').length, 0);
 });
 
 // ── H3a · sin cabecera… y una cabecera a mitad del fichero ───────────────────
 // El fallo más grave del banco: las filas de datos que van ENCIMA de esa cabecera se tiraban
 // «porque van antes de la cabecera», en silencio. Aquí ninguna fila con datos de contacto se pierde.
 const H3A = [
-  `${cif('B', '1234567')};48211;Talleres Norte SL;944123456;C/ Industria 5, 48001 Bilbao;T-07`,
-  `${dni(12345678)};48212;Ana Pérez Gil;612345678;C/ Mayor 3, 28013 Madrid;T-02`,
+  `${cif('B', '1234567')};48211;Talleres Norte SL;000000011;C/ Industria 5, 48001 Bilbao;T-07`,
+  `${dni(12345678)};48212;Ana Pérez Gil;000000012;C/ Mayor 3, 28013 Madrid;T-02`,
   `${dni(23456789)};48213;Carla Ruiz;;Plaza Nueva 1, 41001 Sevilla;T-07`,
   'NIF;EXPEDIENTE;NOMBRE;TELEFONO;DIRECCION;TECNICO',
-  `${dni(34567890)};48214;Diego Olmo;655111222;C/ Olmo 2, 50001 Zaragoza;T-01`,
-  `${dni(45678901)};48215;Eva Soler;622333444;C/ Sol 9, 03001 Alicante;T-02`,
+  `${dni(34567890)};48214;Diego Olmo;000000013;C/ Olmo 2, 50001 Zaragoza;T-01`,
+  `${dni(45678901)};48215;Eva Soler;000000014;C/ Sol 9, 03001 Alicante;T-02`,
 ].join('\n');
 
 test('SCRUM-1905 · H3a: las filas con datos ENCIMA de la cabecera se importan, marcadas como duda (ninguna se pierde)', async () => {
@@ -112,7 +119,7 @@ test('SCRUM-1905 · H3a: las filas con datos ENCIMA de la cabecera se importan, 
     assert.ok(f.get(n).dudas.some((d) => d.motivo === 'antes_de_la_cabecera'), `fila ${n} sin la duda`);
   }
   assert.equal(f.get(1).cliente.name, 'Talleres Norte SL');
-  assert.equal(f.get(1).cliente.phone, '34944123456');
+  assert.equal(f.get(1).cliente.phone, '34000000011');
   assert.equal(f.get(1).cliente.billingPostalCode, '48001');
   assert.equal(f.get(1).cliente.billingCity, 'Bilbao');
 });
@@ -123,10 +130,10 @@ const H3B = [
   'CLIENTES;;;;;;;;',
   ';;;;;;;;',
   H3B_CAB,
-  `Talleres Norte SL;944 12 34 56;info@tallernorte.es;C/ Industria 5;Bilbao;48001;${cif('B', '1234567')};contacto@tallernorte.es;`,
-  `Ana Pérez;612 345 678;ana@ejemplo.es;C/ Mayor 3;Madrid;28013;${dni(12345678)};ana.casa@ejemplo.es;llamar por la tarde`,
+  `Talleres Norte SL;000 00 00 21;info@tallernorte.es;C/ Industria 5;Bilbao;48001;${cif('B', '1234567')};contacto@tallernorte.es;`,
+  `Ana Pérez;000 000 022;ana@ejemplo.es;C/ Mayor 3;Madrid;28013;${dni(12345678)};ana.casa@ejemplo.es;llamar por la tarde`,
   H3B_CAB,
-  `Carla Ruiz;655 444 333;carla@ejemplo.es;Plaza Nueva 1;Sevilla;41001;${dni(23456789)};;`,
+  `Carla Ruiz;000 000 023;carla@ejemplo.es;Plaza Nueva 1;Sevilla;41001;${dni(23456789)};;`,
   'Total;;;;;;;;',
 ].join('\n');
 
@@ -159,7 +166,7 @@ test('SCRUM-1905 · H3b: con las columnas REASIGNADAS en la vista previa, los cl
   assert.ok(plan.columnas.every((c) => c.origen === 'persona'), 'lo que manda la persona se marca como suyo');
   const [talleres, ana] = importables(plan);
   assert.deepEqual(talleres, {
-    name: 'Talleres Norte SL', mobile: null, phone: '34944123456', email: 'info@tallernorte.es', taxId: cif('B', '1234567'),
+    name: 'Talleres Norte SL', mobile: null, phone: '34000000021', email: 'info@tallernorte.es', taxId: cif('B', '1234567'),
     billingAddress: 'C/ Industria 5', billingPostalCode: '48001', billingCity: 'Bilbao', billingProvince: null, notes: null,
   });
   assert.equal(ana.notes, 'llamar por la tarde');
@@ -205,9 +212,9 @@ async function xlsxDe(filas) {
 const COMUNIDADES = [
   [1, ['RELACIÓN DE COMUNIDADES']],
   [4, ['NOMBRE COMUNIDAD', 'DIRECCION', 'CP', 'POBLACION', 'CIF', 'TELEFONO', null, null, 'CONSERJE']],
-  [5, ['CDAD. PROP. CALLE OLMO 12', 'C/ Olmo 12', 28001, 'Madrid', cif('H', '2800001'), '611 22 33 44', null, null, 'Sr. Gómez']],
+  [5, ['CDAD. PROP. CALLE OLMO 12', 'C/ Olmo 12', 28001, 'Madrid', cif('H', '2800001'), '000 00 00 31', null, null, 'Sr. Gómez']],
   [6, ['CDAD. PROP. AVDA. SOL 4', 'Avda. Sol 4', 8001, 'Barcelona', cif('H', '0800002'), null, 'el CIF creo que no es correcto', null, 'Sra. Paz']],
-  [7, ['CDAD. PROP. PLAZA MAYOR 1', 'Plaza Mayor 1', 28002, 'Madrid', cif('H', '2800003'), 911223344, null, 'correo: presidencia@ejemplo.es', null]],
+  [7, ['CDAD. PROP. PLAZA MAYOR 1', 'Plaza Mayor 1', 28002, 'Madrid', cif('H', '2800003'), 34000000032, null, 'correo: presidencia@ejemplo.es', null]],
   [8, ['CDAD. PROP. RONDA NORTE 7', 'Ronda Norte 7', 28003, 'Madrid', cif('H', '2800004'), null, null, null, 'Sr. Ruiz']],
   [9, ['CDAD. PROP. CAMINO REAL 9', 'Camino Real 9', 8002, 'Barcelona', '', null, null, null, null]],
 ];
@@ -240,11 +247,11 @@ test('SCRUM-1905 · fila-nota (xlsx): reasignando UNA columna en la vista previa
   assert.deepEqual(plan.recuento, { entrada: 9, importar: 5, rechazadas: 0, ignoradas: 4 });
   const [olmo, sol, mayor, , camino] = importables(plan);
   assert.deepEqual(olmo, {
-    name: 'CDAD. PROP. CALLE OLMO 12', mobile: '34611223344', phone: null, email: null, taxId: cif('H', '2800001'),
+    name: 'CDAD. PROP. CALLE OLMO 12', mobile: null, phone: '34000000031', email: null, taxId: cif('H', '2800001'),
     billingAddress: 'C/ Olmo 12', billingPostalCode: '28001', billingCity: 'Madrid', billingProvince: null, notes: null,
   });
   assert.equal(sol.billingPostalCode, '08001', 'el CP numérico de Excel recupera su cero');
-  assert.equal(mayor.phone, '34911223344', 'un teléfono NUMÉRICO de Excel también se lee');
+  assert.equal(mayor.phone, '34000000032', 'un teléfono NUMÉRICO de Excel también se lee');
   assert.equal(mayor.email, 'presidencia@ejemplo.es');
   assert.equal(camino.taxId, null, 'sin CIF no es un rechazo');
   assert.equal(columnas[0], 'nombre');
@@ -340,7 +347,7 @@ test('SCRUM-1905 · recuento: CONTROL — comprobarRecuento caza un plan al que 
 test('SCRUM-1905 · recuento: 300 tablas y mapeos al azar (semilla fija) — ni una fila sin contar', async () => {
   let s = 1905;
   const azar = (n) => { s = (s * 1103515245 + 12345) % 2147483648; return s % n; };
-  const POZO = ['', '', 'Ana', 'Pérez', '612345678', '+34 911 222 333', 'ana@ejemplo.es', 'mal@', 'C/ Mayor 1, 28013 Madrid',
+  const POZO = ['', '', 'Ana', 'Pérez', '000000051', '+34 000 000 052', 'ana@ejemplo.es', 'mal@', 'C/ Mayor 1, 28013 Madrid',
     'TOTAL', 'Nombre', 'Teléfono', 'NIF', dni(12345678), '1234', '28001', 'x;y', '"comillas"', 'Madrid', 'nota suelta'];
   let filasVistas = 0;
   for (let t = 0; t < 300; t++) {
@@ -389,13 +396,13 @@ function bancoFalso(clientesPrevios = []) {
 }
 
 test('SCRUM-1905 · ejecutar: crea con merchantId y número por empresa; repetir el MISMO plan no duplica', async () => {
-  const banco = bancoFalso([{ id: 99, merchantId: 8, name: 'De otro', mobile: '34612345678' }]);
+  const banco = bancoFalso([{ id: 99, merchantId: 8, name: 'De otro', phone: '34000000001' }]);
   const plan = await analizar(await csv(H2));
   const r1 = await ejecutarImportacion(7, plan, banco.db);
   assert.deepEqual(r1.recuento, { entrada: 11, creadas: 4, rechazadas: 1, ignoradas: 6 });
   const nuevos = banco.clientes.filter((c) => c.merchantId === 7);
   assert.deepEqual(nuevos.map((c) => c.numero), [1, 2, 3, 4], 'SCRUM-1906: numeración por empresa, desde 1');
-  assert.equal(nuevos[0].name, 'Ana Pérez Gil', 'el cliente del merchant 8 con el mismo móvil NO bloquea al 7');
+  assert.equal(nuevos[0].name, 'Ana Pérez Gil', 'el cliente del merchant 8 con el mismo teléfono NO bloquea al 7');
   assert.equal(banco.cerrojos.length, 4, 'un cerrojo por alta (dos ejecutar a la vez no duplican)');
 
   const r2 = await ejecutarImportacion(7, plan, banco.db);
@@ -406,7 +413,7 @@ test('SCRUM-1905 · ejecutar: crea con merchantId y número por empresa; repetir
 
 test('SCRUM-1905 · ejecutar: dos filas del MISMO cliente en el fichero → la segunda se ignora con su motivo', async () => {
   const banco = bancoFalso();
-  const plan = await analizar(await csv('Nombre;Teléfono;Email\nAna;612345678;\nAna Pérez;+34 612 345 678;\nLuis;;luis@ejemplo.es\nLUIS;;LUIS@ejemplo.es'));
+  const plan = await analizar(await csv('Nombre;Teléfono;Email\nAna;000000041;\nAna Pérez;+34 000 000 041;\nLuis;;luis@ejemplo.es\nLUIS;;LUIS@ejemplo.es'));
   comprobarRecuento(plan);
   const f = porFila(plan);
   assert.equal(f.get(3).motivo, 'duplicada_en_el_fichero');

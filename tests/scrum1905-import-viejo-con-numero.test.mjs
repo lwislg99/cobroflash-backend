@@ -54,7 +54,7 @@ test('SCRUM-1905 · bug heredado: el /import VIEJO crea los clientes CON su núm
   prisma.$transaction = b.$transaction;
   Object.defineProperty(prisma, 'customer', { value: b.delegadoSuelto, configurable: true, writable: true });
   try {
-    const csv = 'nombre;telefono;email\r\nAna;612345678;\r\nBruno;;bruno@ejemplo.es\r\n';
+    const csv = 'nombre;telefono;email\r\nAna;000000001;\r\nBruno;;bruno@ejemplo.es\r\n';
     const { status, cuerpo } = await llamarImport({ fichero: Buffer.from(csv, 'utf8').toString('base64'), mapeo: { name: 0, phone: 1, email: 2 } });
     assert.equal(status, 200, JSON.stringify(cuerpo));
     assert.equal(cuerpo.creados, 2, `CIEGO: no se creó nada (${JSON.stringify(cuerpo)})`);
