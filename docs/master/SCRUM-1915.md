@@ -12,7 +12,9 @@ A9: sin fallo que generalice — la primera tanda completa salió CIEGA (una ord
 «2 vale venga o quizas silenciar a un cliente en concreto tambien», registrado en la descripción de 1915):
 - ① fila P: **SCRUM-1656 c.23102, uso nº26**. Copiada letra a letra en la Parte P del máster.
 - ② diseño (sin ALTER, opción 1 de S1) y los 3 literales de la ficha: **SCRUM-1656 c.23150, uso nº38**.
-  Literales registrados en `docs/microcopy/2026-12-03-SCRUM-1915-silenciar-cliente.md`.
+  Los literales, letra intacta (aún NO los pinta nadie; su ficha de `docs/microcopy/` la abre quien los
+  aplique, como hizo S2 en 1907b): insignia «Silenciado: no se le envía nada» · botón «Silenciar envíos» ·
+  botón «Quitar silencio».
 
 ### Lo construido
 
@@ -73,6 +75,21 @@ A9: sin fallo que generalice — la primera tanda completa salió CIEGA (una ord
   sentencia con el bloqueo de fila de Postgres, no el test).
 - **Re-especificado** `tests/flags.test.mjs`: la lista cerrada crece a 14 con la firma nº26 (no es un guard
   relajado: es el cambio de máster que ese test exige que sea explícito).
+- **Bancos que ganan el merchant** (`'merchant.findUnique'`): `tests/scrum1235-el-correo-que-no-salio`,
+  `scrum1252g-titular-del-correo-de-factura` y `scrum1299-respaldo-smtp-deja-fila`. Su doble no tenía
+  merchant y la puerta, que falla cerrada, cortaba el correo (`puerta_no_comprobable`). La base real
+  siempre lo tiene (FK); lo que miden esos tests no cambia.
+- **Declarado, no relajado:** el gateado nuevo en el inventario de `tests/scrum419-ci-declara-lo-que-no-corre`
+  (con su motivo), el `GET` del silencio en `TECNICO_ALLOWED` (`src/core/http/adminRouteDeclarations.ts`,
+  SCRUM-55: toda ruta /admin declara rol) y las tres rutas sin consumidor (SCRUM-1185).
+- **Suite completa** (`node --test "tests/*.test.mjs"`, 15.075 tests): tras los arreglos, los rojos que
+  quedan son de ENTORNO y están igual en `main`: corridos los 13 ficheros sospechosos sobre un worktree de
+  `1cf04b3b9` sin esta rama, dan los mismos 21 rojos (este árbol no tiene `node_modules` propio: sin
+  `express`, sin `tsc` local, CLI y cliente de Prisma del compartido, que va por detrás con `Expense.jobId`).
+  Dos más, sólo en este árbol: `scrum854` (pide el registro COMMITEADO; verde tras el commit) y
+  `scrum1633` caso «muestra de todo el repo por la CLI», que sale con `stdout` indefinido (su CLI no
+  arranca). MI LECTURA, no medida: la línea de órdenes de ~200 rutas absolutas con un nombre de worktree
+  más largo que el de la base; en la base pasa.
 
 ### DECLARADO — lo que NO es de este carril (fila de dos-equipos, como dice la descripción de 1915)
 
@@ -95,8 +112,9 @@ Cómo: `corteDeEnvioACliente({ merchantId, customerId })` antes de enviar y, si 
 una exención para los avisos AL MERCHANT (la fila P no los corta) — eso solo lo puede decidir J2.
 
 - **La pantalla** (ficha del cliente: insignia y los dos botones) es carril **J2/S2**: los literales ya
-  están firmados (c.23150) y registrados en `docs/microcopy/2026-12-03-SCRUM-1915-silenciar-cliente.md`;
-  la ruta da lo que la ficha necesita (`GET` para la insignia, `POST`/`DELETE` para los botones).
+  están firmados (c.23150, arriba); la ruta da lo que la ficha necesita (`GET` para la insignia,
+  `POST`/`DELETE` para los botones). Las tres rutas quedan declaradas como «construidas y sin consumir»
+  en `scripts/_sin-consumir-declarados.json` (carril J2, SCRUM-1915) hasta que la ficha las use.
 - **Coste aceptado en la firma, para la fila de fusión de J2:** la fusión de clientes
   (`system/domain/fusionClientes.ts`) **no arrastra el silencio** del cliente absorbido al que queda. Si
   se fusiona un cliente silenciado con otro, el resultado NO está silenciado.
