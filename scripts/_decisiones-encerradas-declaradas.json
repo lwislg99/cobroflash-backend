@@ -24,6 +24,10 @@
       "familia": "③ ejecutor",
       "motivo": "Ya estaba encerrada el 28-sep-2026, cuando entró el trinquete (SCRUM-1179-B). Documento: factura + presupuesto. Otras vistas que lo pintan y no la llaman: 11. Declarada, NO aceptada: sacarla a un fichero compartido la retira."
     },
+    "quotesDetailView.js · cambiarArchivo": {
+      "familia": "③ ejecutor",
+      "motivo": "Entra el 3-dic-2026 con SCRUM-1917b. Mira 'accepted' para elegir la confirmación de «Archivar»: en un aceptado, la T2 de SCRUM-1273 sin su última frase. Firmada por el orquestador por delegación (SCRUM-1656 c.23130, uso nº32) sobre la salida firmada de SCRUM-1917, archivar la FSM entera (SCRUM-1656 c.23122, uso nº31). Documento: presupuesto. «Archivar» solo lo pinta la ficha (homeView no ofrece archivar), así que ninguna otra vista necesita la pregunta. Declarada, NO aceptada: sacarla a un fichero compartido la retira."
+    },
     "quotesDetailView.js · renderInvoices": {
       "familia": "③ ejecutor",
       "motivo": "Ya estaba encerrada el 28-sep-2026, cuando entró el trinquete (SCRUM-1179-B). Documento: factura. Otras vistas que lo pintan y no la llaman: 8. Declarada, NO aceptada: sacarla a un fichero compartido la retira."

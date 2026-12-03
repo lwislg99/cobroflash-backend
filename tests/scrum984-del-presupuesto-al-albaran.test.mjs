@@ -475,6 +475,10 @@ test('SCRUM-984 · la columna `accepted` de la tabla es EXACTAMENTE la firmada (
     'btnWhatsApp:overflow',
     'btnNuevoAlbaran:secundaria',
     'btnVerCliente:overflow',
+    // 3-dic-2026 · SCRUM-1917b: entra «Archivar» en `accepted`, sobre la salida firmada de SCRUM-1917
+    // (archivar la FSM entera; SCRUM-1656 c.23122, uso nº31) y su confirmación en aceptado (SCRUM-1656
+    // c.23130, uso nº32). La cifra de la columna sube con una fila FIRMADA, nunca sola.
+    'btnArchivar:overflow',
   ], '🔴 cambió lo que la tabla declara para `accepted`: si es a propósito, actualiza esta lista y el expediente');
 });
 
