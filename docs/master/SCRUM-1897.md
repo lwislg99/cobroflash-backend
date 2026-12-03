@@ -53,8 +53,10 @@ sin cambiar letra; registrado en `docs/microcopy/2026-12-03-SCRUM-1897-eliminar-
   (`Cannot find module '../dist/...'`). Un rojo de 1 ms no es un rojo: se miró el motivo de cada caso
   antes de darlo por bueno, y se repitió con `dist`.
 - **Regresión**: los 568 ficheros de `tests/` que leen el panel o montan el banco → 4.746 verdes, 5 rojos.
-  ⓪ es el esperado (sin la ruta de S1). Dos de 1199 caen IGUAL en un árbol limpio de `origin/main`
-  (preexistentes, no de esta rama). Los otros dos eran míos y de instrumento:
+  ⓪ es el esperado (sin la ruta de S1). Dos de 1199 caen IGUAL en un árbol limpio de `origin/main`,
+  y NO es un defecto: `Cannot find module '<árbol>\node_modules\express'` — el test resuelve express
+  por ruta DENTRO del árbol, y estos worktrees no tienen `node_modules` propio. Rojo del banco, no del
+  producto (corregido el mismo día: primero lo di por «preexistente» sin leer el motivo). Los otros dos eran míos y de instrumento:
   · `scrum984` contaba 13 filas fijas en la tabla → **re-especificado a 14**, con la cita de la firma
     (SCRUM-1656 c.23106) y de la decisión (SCRUM-1897 c.23101) en la línea: el mismo trinquete que ya
     pasó de 12 a 13 con 984. La cifra sube con una fila firmada, nunca sola.
