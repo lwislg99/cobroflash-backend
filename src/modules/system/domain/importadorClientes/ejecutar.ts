@@ -19,6 +19,7 @@ import type { Prisma } from '@prisma/client';
 import type { Plan, ClienteImportable } from './motor';
 import { formasBuscables } from '../identificadoresDuplicados';
 import { reservarNumeroDeCliente } from '../../numeroDeCliente';
+import { generatePortalToken } from '../../customerAdmin';
 
 /** Espacio de nombres del cerrojo (los demás: 1748-1753). */
 const IMPORTADOR_LOCK_NS = 1754;
@@ -69,7 +70,8 @@ export async function altaConNumero(
       if (existe) return null;
     }
     const numero = await reservarNumeroDeCliente(tx, merchantId);
-    return tx.customer.create({ data: { ...data, merchantId, numero } as Prisma.CustomerUncheckedCreateInput, select: { id: true } });
+    // Como el alta real (`createCustomer`): número por empresa Y enlace de portal (SCRUM-767).
+    return tx.customer.create({ data: { ...data, merchantId, numero, portalToken: generatePortalToken() } as Prisma.CustomerUncheckedCreateInput, select: { id: true } });
   });
 }
 
