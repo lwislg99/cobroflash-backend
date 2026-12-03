@@ -47,7 +47,7 @@ function clienteFalso({ existentes = [] } = {}) {
     (o.mobile && e.mobile === o.mobile) ||
     (o.email && e.email === o.email) ||
     (o.taxId?.equals && String(e.taxId ?? '').toUpperCase() === String(o.taxId.equals).toUpperCase());
-  return {
+  const cliente = {
     creados,
     findFirst: async ({ where }) => {
       const ors = where.OR ?? [];
@@ -57,6 +57,18 @@ function clienteFalso({ existentes = [] } = {}) {
     },
     create: async ({ data }) => { creados.push(data); return { id: creados.length, ...data }; },
   };
+  return conTransaccion(cliente);
+}
+
+/**
+ * SCRUM-1905 · desde el arreglo del bug heredado, el importador crea por `altaConNumero` (cerrojo +
+ * número por empresa de SCRUM-1906, en una transacción). El doble gana un `$transaction` con un
+ * contador por merchant; lo demás del doble no cambia.
+ */
+function conTransaccion(cliente) {
+  let siguiente = 1;
+  const tx = { $executeRaw: async () => 1, merchant: { update: async () => ({ nextCustomerNumber: ++siguiente }) }, customer: cliente };
+  return Object.assign(cliente, { $transaction: async (fn) => fn(tx) });
 }
 
 const MAPEO = { name: 0, phone: 1, email: 2 };
