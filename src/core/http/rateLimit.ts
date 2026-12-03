@@ -30,6 +30,13 @@ export function requestIpForLimit(req: Request): string {
   return String(raw).split(',')[0].trim() || 'unknown';
 }
 
+/** El 429 de todos los limitadores. SCRUM-1894: exportado para que el tope por correo del código de
+ *  acceso diga lo MISMO sin copiar el texto a mano. */
+export const RESPUESTA_DEMASIADOS_INTENTOS = {
+  error: 'too_many_requests',
+  message: 'Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.',
+} as const;
+
 /** Middleware: máx `max` peticiones por `windowMs` por IP (+ email si viene). */
 export function rateLimit(opts: { max: number; windowMs: number; scope: string; withEmail?: boolean }) {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -37,10 +44,7 @@ export function rateLimit(opts: { max: number; windowMs: number; scope: string; 
     const key = `${opts.scope}:${requestIpForLimit(req)}${email ? `:${email}` : ''}`;
     if (hitRateLimit(key, opts.max, opts.windowMs)) {
       // 429 con copy humano — sin desvelar si el email existe (mismo principio del login)
-      return res.status(429).json({
-        error: 'too_many_requests',
-        message: 'Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.',
-      });
+      return res.status(429).json(RESPUESTA_DEMASIADOS_INTENTOS);
     }
     return next();
   };

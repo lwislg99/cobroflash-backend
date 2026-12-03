@@ -90,6 +90,7 @@ export const LOGIN_JS = String.raw`// YaQu · guion de /login.html (SCRUM-1647c:
         showAlert('✉️ Enlace enviado. Revisa tu bandeja de entrada (y spam).', 'ok');
         emailInput.disabled = true;
         startCountdown(60);
+        mostrarCodigo(true); // SCRUM-1894
       } else {
         // El texto humano gana al código (SCRUM-151/264); el código queda de reserva para los
         // endpoints que aún no mandan «message» — es mejor que un genérico, se puede buscar.
@@ -136,6 +137,46 @@ export const LOGIN_JS = String.raw`// YaQu · guion de /login.html (SCRUM-1647c:
     document.getElementById('btn').textContent = 'Enviar enlace de acceso';
     document.getElementById('alert').style.display = 'none';
     document.getElementById('resend-row').style.display = 'none';
+    mostrarCodigo(false); // SCRUM-1894: el código era del correo de antes
+  }
+
+  // SCRUM-1894 · ENTRAR CON EL CÓDIGO del mismo correo (para cuando el correo está en otro aparato).
+  // Los textos de la pantalla son T3–T5 (en login.html) y los errores llegan en «message» desde
+  // POST /auth/codigo (T6/T7), firmados en SCRUM-1656 c.23139. Aquí no se escribe ninguno nuevo.
+  // Tolerante a que el formulario NO esté (un login.html viejo en caché): el enlace sigue igual.
+  const formCodigo = document.getElementById('codigo-form');
+  function mostrarCodigo(visible) {
+    if (formCodigo) formCodigo.hidden = !visible;
+  }
+  if (formCodigo) {
+    formCodigo.addEventListener('submit', (e) => {
+      e.preventDefault();
+      entrarConCodigo();
+    });
+  }
+
+  async function entrarConCodigo() {
+    const btn = document.getElementById('btn-codigo');
+    const textoReposo = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Comprobando…';
+    try {
+      const res = await fetch('/auth/codigo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('email').value.trim(),
+          codigo: document.getElementById('codigo').value,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) { window.location.href = '/dashboard/'; return; }
+      showAlert(data.message || msgs[data.error] || msgs.internal_error, 'error');
+    } catch {
+      showAlert('Error de conexión. Comprueba tu internet.', 'error');
+    }
+    btn.disabled = false;
+    btn.textContent = textoReposo;
   }
 
   function showAlert(msg, type) {
