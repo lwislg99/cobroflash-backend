@@ -4,6 +4,8 @@
 
 **Versión:** Hotfix del piloto (SCRUM-1893).
 
+**Skill UI:** cargada (yaqu-premium-ui; el cambio de interfaz es el de SCRUM-1900c, declarado en `docs/master/SCRUM-1900.md`).
+
 A9: comprobación → `tests/scrum1900c-abrir-parte-es-empezar.test.mjs`
 
 Mutaciones: catálogo → `tests/scrum1900c-abrir-parte-es-empezar.test.mjs`
