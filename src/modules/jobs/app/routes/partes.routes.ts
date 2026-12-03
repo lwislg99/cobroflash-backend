@@ -47,6 +47,7 @@ import {
   puedeFirmarCliente,
   puedeFirmarTecnico,
   firmasCompletas,
+  lineasSinValorar, // SCRUM-1908 (antes, local de este fichero)
   PARTE_CONTENIDO_VERSION_ACTUAL,
   type BloqueParte,
   type EstadoParte,
@@ -204,10 +205,7 @@ function datosDeOficina(parte: any, rol: unknown): { invoiceId?: number | null; 
   return { invoiceId: parte.invoiceId ?? null, sinValorar: lineasSinValorar(Array.isArray(parte.lineas) ? parte.lineas : []) };
 }
 
-/** SCRUM-1780i · «sin valorar» es POR LÍNEA: basta una sin precio. Una sola regla para la oficina y la lista. */
-function lineasSinValorar(lineas: readonly any[]): boolean {
-  return lineas.some((l) => l?.precioUnitario === null || l?.precioUnitario === undefined);
-}
+// `lineasSinValorar` vive en `domain/parteTrabajo.ts` desde SCRUM-1908: la lee también el detalle del trabajo.
 /**
  * LA OTRA VISTA DEL MISMO DOCUMENTO, y por eso es OTRO serializador.
  *

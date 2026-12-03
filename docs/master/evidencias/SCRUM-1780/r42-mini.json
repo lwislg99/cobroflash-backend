@@ -1,0 +1,192 @@
+[
+  {
+    "ancho": 390,
+    "puerta": {
+      "rol": "admin",
+      "modo": "factura"
+    },
+    "fila": {
+      "filasDePartes": 2,
+      "filasVisibles": 2,
+      "conBoton": [],
+      "filaFirmada": {
+        "numero": "PT-2026-002",
+        "botones": [
+          "PT-2026-002",
+          "+ Nuevo presupuesto"
+        ]
+      },
+      "botonPorId": false,
+      "pestanaPartes": true,
+      "recibido": {
+        "status": 200,
+        "clavesDeCadaParte": [
+          "id",
+          "numero",
+          "fecha",
+          "estado"
+        ]
+      }
+    },
+    "filaBoton": null,
+    "filaDesborde": {
+      "scrollW": 390,
+      "clientW": 390,
+      "lateral": false,
+      "piezasFuera": 0
+    },
+    "orden": {
+      "gemelo": true,
+      "detrasDelGemelo": true,
+      "gemeloCaja": {
+        "w": 366,
+        "h": 44
+      }
+    },
+    "detBoton": {
+      "texto": "+ Nueva factura",
+      "w": 366,
+      "h": 44,
+      "x": 12,
+      "clase": "btn btn-secondary"
+    },
+    "detDesborde": {
+      "scrollW": 390,
+      "clientW": 390,
+      "lateral": false,
+      "piezasFuera": 0
+    },
+    "confirmacion": {
+      "visible": true,
+      "pregunta": "¿Emitir la factura de este parte? Una factura emitida no se puede cambiar.",
+      "preguntaFirmada": true,
+      "emitir": {
+        "texto": "Emitir factura",
+        "w": 155,
+        "h": 44
+      },
+      "cancelar": {
+        "texto": "Cancelar",
+        "w": 78,
+        "h": 44
+      },
+      "botonOculto": true,
+      "vista": null,
+      "url": "/dashboard/#parte-detail/10"
+    },
+    "abiertaDesborde": {
+      "scrollW": 390,
+      "clientW": 390,
+      "lateral": false,
+      "piezasFuera": 0
+    },
+    "trasCancelar": {
+      "confirmacionOculta": true,
+      "botonVisible": true
+    },
+    "escriturasDelClic": [],
+    "escrituras": [
+      "POST /admin/entorno"
+    ],
+    "negativo": {
+      "cargado": true,
+      "boton": false
+    },
+    "errores": []
+  },
+  {
+    "ancho": 1280,
+    "puerta": {
+      "rol": "admin",
+      "modo": "factura"
+    },
+    "fila": {
+      "filasDePartes": 2,
+      "filasVisibles": 2,
+      "conBoton": [],
+      "filaFirmada": {
+        "numero": "PT-2026-002",
+        "botones": [
+          "PT-2026-002",
+          "+ Nuevo presupuesto"
+        ]
+      },
+      "botonPorId": false,
+      "pestanaPartes": true,
+      "recibido": {
+        "status": 200,
+        "clavesDeCadaParte": [
+          "id",
+          "numero",
+          "fecha",
+          "estado"
+        ]
+      }
+    },
+    "filaBoton": null,
+    "filaDesborde": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "lateral": false,
+      "piezasFuera": 0
+    },
+    "orden": {
+      "gemelo": true,
+      "detrasDelGemelo": true,
+      "gemeloCaja": {
+        "w": 360,
+        "h": 44
+      }
+    },
+    "detBoton": {
+      "texto": "+ Nueva factura",
+      "w": 360,
+      "h": 44,
+      "x": 896,
+      "clase": "btn btn-secondary"
+    },
+    "detDesborde": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "lateral": false,
+      "piezasFuera": 0
+    },
+    "confirmacion": {
+      "visible": true,
+      "pregunta": "¿Emitir la factura de este parte? Una factura emitida no se puede cambiar.",
+      "preguntaFirmada": true,
+      "emitir": {
+        "texto": "Emitir factura",
+        "w": 155,
+        "h": 44
+      },
+      "cancelar": {
+        "texto": "Cancelar",
+        "w": 78,
+        "h": 44
+      },
+      "botonOculto": true,
+      "vista": null,
+      "url": "/dashboard/#parte-detail/10"
+    },
+    "abiertaDesborde": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "lateral": false,
+      "piezasFuera": 0
+    },
+    "trasCancelar": {
+      "confirmacionOculta": true,
+      "botonVisible": true
+    },
+    "escriturasDelClic": [],
+    "escrituras": [
+      "POST /admin/entorno"
+    ],
+    "negativo": {
+      "cargado": true,
+      "boton": false
+    },
+    "errores": []
+  }
+]

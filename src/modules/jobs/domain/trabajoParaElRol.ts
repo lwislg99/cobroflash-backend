@@ -42,6 +42,18 @@ export interface TrabajoSerializado {
   invoices?: unknown;
   charge?: unknown;
   albaranes?: unknown;
+  partes?: unknown;
+}
+
+/**
+ * SCRUM-1908 · los partes del detalle llevan, desde el hotfix, `invoiceId` y `sinValorar` (lo que la fila
+ * necesita para «+ Nueva factura»). Al operario NO: la lista de partes tampoco se los manda (1780i,
+ * `datosDeOficina`), y ahí las claves NO viajan —no salen vacías—, así que aquí tampoco.
+ */
+function parteSinDatosDeOficina(p: any): any {
+  if (!p || typeof p !== 'object') return p;
+  const { invoiceId: _f, sinValorar: _v, ...resto } = p;
+  return resto;
 }
 
 /**
@@ -68,6 +80,7 @@ export function trabajoParaElRol<T extends TrabajoSerializado>(trabajo: T, rol: 
   if (Array.isArray(trabajo.albaranes)) {
     out.albaranes = trabajo.albaranes.map((a: AlbaranSerializado) => albaranParaElRol(a, rol));
   }
+  if (Array.isArray(trabajo.partes)) out.partes = trabajo.partes.map(parteSinDatosDeOficina);
   return out;
 }
 
