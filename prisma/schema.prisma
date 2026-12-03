@@ -1147,6 +1147,13 @@ model Expense {
   // sesión. NO se usa aún para filtrar/mostrar — eso es la V2 de SCRUM-107, carril B (Javier).
   teamMemberId Int? @map("team_member_id")
 
+  // SCRUM-1898 (decisión del fundador c.23115, Q1) · EL GASTO ES DEL TRABAJO, no del presupuesto.
+  // Sin esto, una avería sin presupuesto no admitía gastos (el gasto solo llegaba al Trabajo por
+  // `Job.quoteId`). Int? y SIN relación Prisma declarada, como `Albaran.jobId`/`ParteTrabajo.jobId`:
+  // la pertenencia la sostiene el código (`assertRefsOwned`). NULL en los históricos: esos se siguen
+  // encontrando por el camino viejo del presupuesto (`GET /admin/jobs/:id/gastos` une los dos).
+  jobId Int? @map("job_id")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -1158,6 +1165,7 @@ model Expense {
   @@index([merchantId, quoteId])
   @@index([merchantId, date])
   @@index([merchantId, teamMemberId])
+  @@index([merchantId, jobId])
   @@map("expenses")
 }
 

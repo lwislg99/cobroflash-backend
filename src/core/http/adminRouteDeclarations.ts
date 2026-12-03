@@ -295,6 +295,15 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // aprobado por el orquestador el 18-sep): LEE y NO GUARDA nada, y solo devuelve lo que está en el
   // papel que el técnico tiene en la mano. Ningún dato del negocio sale por aquí.
   { method: 'POST', path: '/admin/expenses/leer-ticket', why: 'SCRUM-912: lee la foto del ticket en el almacén para rellenar el alta; no guarda nada' },
+  // SCRUM-1898 (decisión del fundador c.23115, «si que lo pueda corregir») · el técnico corrige o
+  // borra SU gasto —el que lleva su `teamMemberId`— MIENTRAS NO ESTÉ VALORADO. Lo demás (gasto de
+  // otro, del jefe, valorado o sin poder medirlo) le da el 403 de siempre: la puerta es por FILA,
+  // dentro de la ruta (`puedeTocarSuGasto`), como el row-level de Trabajos (SCRUM-23).
+  { method: 'PUT',    path: '/admin/expenses/:id', why: 'SCRUM-1898: corrige SU gasto mientras no está valorado; el ajeno, 403' },
+  { method: 'DELETE', path: '/admin/expenses/:id', why: 'SCRUM-1898: borra SU gasto mientras no está valorado; el ajeno, 403' },
+  // …y ve la FOTO de los gastos de SUS trabajos: la misma puerta que la lista
+  // `GET /admin/jobs/:id/gastos` (SCRUM-370), por el trabajo del gasto (`puedeVerElGasto`).
+  { method: 'GET',    path: '/admin/expenses/:id/foto', why: 'SCRUM-1898: la foto del ticket de un gasto de SU trabajo; la del ajeno, 404' },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────

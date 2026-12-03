@@ -10,6 +10,13 @@ export type ExpenseCategory = typeof EXPENSE_CATEGORIES[number];
 
 export interface CreateExpenseInput {
   quoteId?: number | null;
+  /**
+   * SCRUM-1898 · el TRABAJO del gasto (decisión del fundador c.23115: el gasto es del trabajo, no
+   * del presupuesto). La tenencia la comprueba `assertRefsOwned`; el candado de ROL (un técnico solo
+   * en SUS trabajos) lo pone la ruta con `destinoPermitido` (`accesoAlGasto.ts`), que es quien sabe
+   * quién llama.
+   */
+  jobId?: number | null;
   providerId?: number | null;
   concept: string;
   amount: number;
@@ -103,16 +110,29 @@ const CAMPOS_DE_LA_LISTA = {
   retencionPracticadaCuota: true,
   retencionPracticadaDeclarada: true,
   teamMemberId: true,
+  jobId: true, // SCRUM-1898
   createdAt: true,
   updatedAt: true,
 } as const;
 
 export async function listExpenses(
   merchantId: number,
-  opts: { quoteId?: number; month?: string; category?: string } = {}
+  opts: {
+    quoteId?: number; month?: string; category?: string;
+    /**
+     * SCRUM-1898 · LOS GASTOS DE UN TRABAJO, por los DOS caminos: los que llevan su `jobId` y los
+     * históricos (`job_id` NULL) que llegan por uno de sus presupuestos. `quoteIds` vacío = solo el
+     * primero (una avería sin presupuesto).
+     */
+    delTrabajo?: { jobId: number; quoteIds: number[] };
+  } = {}
 ) {
   const where: any = { merchantId };
   if (opts.quoteId) where.quoteId = opts.quoteId;
+  if (opts.delTrabajo) {
+    const { jobId, quoteIds } = opts.delTrabajo;
+    where.OR = [{ jobId }, ...(quoteIds.length ? [{ quoteId: { in: quoteIds } }] : [])];
+  }
   if (opts.category) where.category = opts.category;
   if (opts.month) {
     const [y, m] = opts.month.split('-').map(Number);
@@ -162,7 +182,7 @@ export async function getExpense(merchantId: number, id: number) {
 }
 
 /** Lo que la lista y la ficha añaden a cada fila: `tieneFoto` y el Trabajo al que pertenece. */
-async function completarFilas<T extends { id: number; quoteId: number | null }>(merchantId: number, items: T[]) {
+async function completarFilas<T extends { id: number; quoteId: number | null; jobId?: number | null }>(merchantId: number, items: T[]) {
   /**
    * SCRUM-964 · QUÉ GASTOS LLEVAN FOTO, SIN TRAERSE NI UNA.
    *
@@ -191,17 +211,33 @@ async function completarFilas<T extends { id: number; quoteId: number | null }>(
   // (N+1, ver SCRUM-58) y medido contra staging tardaba 2910 ms frente a 1270 ms de este — o
   // sea que la lista de gastos se quedaba esperando por un adorno. Aditivo: `job` se AÑADE al
   // item y `quote` sigue igual para quien ya lo leyera.
-  const quoteIds = [...new Set(items.map((e) => e.quoteId).filter((id): id is number => id != null))];
-  if (!quoteIds.length) return items.map((e) => ({ ...e, tieneFoto: idsConFoto.has(e.id), job: null }));
+  //
+  // SCRUM-1898 · el gasto que lleva `jobId` dice su Trabajo él mismo, y ése MANDA: el presupuesto
+  // solo se consulta para los que no lo llevan (los históricos). Sigue siendo coste constante: una
+  // consulta más por página, y solo si alguna fila lleva `jobId`.
+  const jobIdsDirectos = [...new Set(items.map((e) => e.jobId).filter((id): id is number => id != null))];
+  const quoteIds = [...new Set(items.filter((e) => e.jobId == null).map((e) => e.quoteId)
+    .filter((id): id is number => id != null))];
+  if (!quoteIds.length && !jobIdsDirectos.length) return items.map((e) => ({ ...e, tieneFoto: idsConFoto.has(e.id), job: null }));
 
   const porQuote = await trabajosPorQuote(merchantId, quoteIds);
+  const directos = new Map<number, { id: number; titulo: string | null }>();
+  if (jobIdsDirectos.length) {
+    const filas = await prisma.job.findMany({
+      where: { merchantId, id: { in: jobIdsDirectos } },   // regla 2
+      select: { id: true, titulo: true },
+    });
+    for (const j of filas) directos.set(j.id, j);
+  }
   // SCRUM-944 (punto 2) · `job.titulo` ya no es el campo crudo de la base: es el NOMBRE con el que
   // Trabajos presenta ese mismo Trabajo. Con `Job.titulo` a secas, los Trabajos sin título (10 de 13
   // en staging) llegaban a `null` y la pantalla los llamaba «Trabajo», mientras Trabajos decía
   // otro nombre: dos nombres para lo mismo. (Desde SCRUM-1690 ese nombre es el del cliente.)
-  const nombres = await nombresDeTrabajos(merchantId, [...porQuote.values()]);
+  const nombres = await nombresDeTrabajos(merchantId, [...porQuote.values(), ...directos.values()]);
   return items.map((e) => {
-    const j = e.quoteId != null ? porQuote.get(e.quoteId) : null;
+    const j = e.jobId != null
+      ? directos.get(e.jobId)
+      : (e.quoteId != null ? porQuote.get(e.quoteId) : null);
     if (!j) return { ...e, tieneFoto: idsConFoto.has(e.id), job: null };
     const nombre = nombres.get(j.id);
     return { ...e, tieneFoto: idsConFoto.has(e.id), job: { id: j.id, titulo: nombre !== undefined ? nombre : j.titulo } };
@@ -314,6 +350,16 @@ export async function trabajosPorQuote(
   return salida;
 }
 
+/**
+ * SCRUM-1898 · El Trabajo de UN presupuesto, o `null` si aún no tiene. Es `trabajosPorQuote` con un
+ * solo id: el mismo sentido (`Quote.jobId`, y el viejo `Job.quoteId` mientras conviven), una sola
+ * fuente para la lista, el alta y la foto.
+ */
+export async function trabajoDelPresupuesto(merchantId: number, quoteId: number): Promise<number | null> {
+  const j = (await trabajosPorQuote(merchantId, [quoteId])).get(quoteId);
+  return j ? j.id : null;
+}
+
 // SCRUM-135 (hallazgo 2): `quoteId` y `providerId` se escribían A PELO. La FK garantiza que
 // la fila EXISTE, no que sea de este merchant → un gasto podía apuntar a la cotización de
 // OTRO negocio (regla 2). Hoy la fuga era casi nula porque `listExpenses` solo devuelve
@@ -322,7 +368,8 @@ export async function trabajosPorQuote(
 // cross-tenant. Por eso la comprobación va aquí, en el DOMINIO, y no en la ruta: un futuro
 // tercer llamador de createExpense no se la salta por olvido.
 export class ExpenseRefError extends Error {
-  constructor(public readonly code: 'quote_not_found' | 'provider_not_found') {
+  // `job_not_found` (SCRUM-1898): el código ya existe en la casa (`partes.routes.ts`, `quotes.routes.ts`).
+  constructor(public readonly code: 'quote_not_found' | 'provider_not_found' | 'job_not_found') {
     super(code);
     this.name = 'ExpenseRefError';
   }
@@ -350,13 +397,36 @@ export class ExpenseCategoryError extends Error {
 
 // MISMA respuesta para "no existe" y "no es tuya" a propósito: distinguirlas convertiría el
 // endpoint en un oráculo para enumerar ids de otros merchants.
-async function assertRefsOwned(merchantId: number, data: Partial<CreateExpenseInput>) {
+async function assertRefsOwned(
+  merchantId: number,
+  data: Partial<CreateExpenseInput>,
+  actual: { jobId: number | null; quoteId: number | null } | null = null,
+) {
   if (data.quoteId != null) {
     const quote = await prisma.quote.findFirst({
       where: { id: data.quoteId, merchantId },
       select: { id: true },
     });
     if (!quote) throw new ExpenseRefError('quote_not_found');
+  }
+  if (data.jobId != null) {
+    const job = await prisma.job.findFirst({
+      where: { id: data.jobId, merchantId },
+      select: { id: true },
+    });
+    if (!job) throw new ExpenseRefError('job_not_found');
+  }
+  // SCRUM-1898 · `jobId` y `quoteId` no se pueden CONTRADECIR. La lista del Trabajo une los dos
+  // caminos, así que un gasto con el `jobId` de un Trabajo y el presupuesto de OTRO saldría en las
+  // dos listas, y con él la foto. Se mira lo que quedará en la fila (en la edición, lo que no llega
+  // se queda como estaba). Un presupuesto que aún no tiene Trabajo no contradice nada.
+  if (data.jobId !== undefined || data.quoteId !== undefined) {
+    const jobId = data.jobId !== undefined ? data.jobId : actual?.jobId ?? null;
+    const quoteId = data.quoteId !== undefined ? data.quoteId : actual?.quoteId ?? null;
+    if (jobId != null && quoteId != null) {
+      const delPresupuesto = await trabajoDelPresupuesto(merchantId, quoteId);
+      if (delPresupuesto != null && delPresupuesto !== jobId) throw new ExpenseRefError('quote_not_found');
+    }
   }
   if (data.providerId != null) {
     const provider = await prisma.provider.findFirst({
@@ -376,6 +446,7 @@ export async function createExpense(merchantId: number, data: CreateExpenseInput
     data: {
       merchantId,
       quoteId:      data.quoteId     ?? null,
+      jobId:        data.jobId       ?? null, // SCRUM-1898
       providerId:   data.providerId  ?? null,
       concept:      data.concept,
       amount:       data.amount,
@@ -449,7 +520,8 @@ export async function updateExpense(merchantId: number, id: number, data: Partia
   const existing = await prisma.expense.findFirst({ where: { id, merchantId } });
   if (!existing) return null;
   // SCRUM-135: el PUT comprobaba la tenencia del GASTO pero no la de las referencias NUEVAS.
-  await assertRefsOwned(merchantId, data);
+  // SCRUM-1898: con lo que la fila ya tiene, para que un `jobId` nuevo no contradiga su presupuesto.
+  await assertRefsOwned(merchantId, data, { jobId: existing.jobId ?? null, quoteId: existing.quoteId ?? null });
   // SCRUM-937 · la edición hace con el NIF lo mismo que el alta. El modal ya lo mandaba y aquí no
   // llegaba nunca: la otra puerta del mismo silencio. No es columna de `Expense`, así que se aparta
   // antes del `update` y va a la ficha del proveedor que el gasto tenga DESPUÉS de editarlo — si la
