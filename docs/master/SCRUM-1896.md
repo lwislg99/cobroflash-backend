@@ -8,7 +8,7 @@ Versión: Hotfix del piloto (SCRUM-1893)
 
 A9: comprobación → `tests/scrum1896-logo-con-vista-previa.test.mjs`
 
-Mutaciones: una vez → `docs/master/evidencias/SCRUM-1896/mutar-logo.mjs`
+Mutaciones: catálogo → `tests/scrum1896-logo-con-vista-previa.test.mjs`
 
 Puesto S2, encargo del orquestador (pieza ② del hotfix, pieza 3/14 de la ficha). Rama `scrum-1896-logo-con-vista-previa`.
 
@@ -32,7 +32,7 @@ Puesto S2, encargo del orquestador (pieza ② del hotfix, pieza 3/14 de la ficha
 
 - **Rojo primero:** con el `public/` de `main`, el test cae 9 de 10. Solo pasa el SUELO, que lee el PDF.
 - **Verde:** 10/10. En la tanda amplia (los que nombran `settingsView`, `styles.css`, `tokens.css`, Ajustes o la microcopia): **386 ficheros · 3464 tests · 3455 pass · 0 fail · 9 skip**, los nueve gateados por `LIBRO_PG_URL`, que corren en el CI.
-- **Mutaciones** (guion en git, restaura los ficheros): BASE 10/10. Mueren las ocho: caja de 120 pt (M1), escala de 600 pt (M2), `object-fit: fill` (M3), sin tope (M4), tope `<` en vez de `<=` (M5), nunca avisa de logo pequeño (M6), lo cargado sale como pendiente (M7), la miniatura no pinta lo elegido (M8).
+- **Mutaciones** (medidas el 3-dic con un guion propio, que después se retiró: SCRUM-1387 exige que la lista sea la del catálogo. Las ocho están en `MUTACIONES_QUE_ME_TUMBAN` del test): BASE 10/10. Mueren las ocho: caja de 120 pt (M1), escala de 600 pt (M2), `object-fit: fill` (M3), sin tope (M4), tope `<` en vez de `<=` (M5), nunca avisa de logo pequeño (M6), lo cargado sale como pendiente (M7), la miniatura no pinta lo elegido (M8).
 - **Guards que cayeron por el camino, y se arregló el CÓDIGO:** SCRUM-1157 (firma de grupo → la marca se puso en cada línea) y SCRUM-731 (sobraba una regla `[hidden]` nueva: se quitó; ningún nodo oculto fija su `display`).
 
 ## Lo que NO se ha hecho

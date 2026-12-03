@@ -17,6 +17,21 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
+// Las mutaciones que este banco CAZA (catálogo del meta-guard, SCRUM-1387).
+const CSS_ = 'public/dashboard/css/styles.css';
+const JS_ = 'public/dashboard/js/settingsView.js';
+const PDF_IGUAL = 'SCRUM-1896 · 🔴 TABLA = PDF: margen, caja del logo y tamaños de la miniatura son los de `generateQuotePdf`';
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: CSS_, de: 'width: calc(110 * var(--pt))', a: 'width: calc(120 * var(--pt))', cae: PDF_IGUAL },
+  { fichero: CSS_, de: '--pt: calc(100cqw / 595);', a: '--pt: calc(100cqw / 600);', cae: 'SCRUM-1896 · 🔴 la miniatura usa la escala del A4 de pdfkit (corrido, no supuesto)' },
+  { fichero: CSS_, de: 'object-fit: contain; object-position: left top; }', a: 'object-fit: fill; object-position: left top; }', cae: PDF_IGUAL },
+  { fichero: JS_, de: 'if (!(file.size <= LOGO_PESO_MAX))', a: 'if (false)', cae: 'SCRUM-1896 · 🔴 más de 10 MB se rechaza con su motivo, sin leer el fichero ni cambiar el logo' },
+  { fichero: JS_, de: 'if (!(file.size <= LOGO_PESO_MAX))', a: 'if (!(file.size < LOGO_PESO_MAX))', cae: 'SCRUM-1896 · CONTROL del límite: 10 MB justos SÍ entran' },
+  { fichero: JS_, de: 'logoDocAviso.hidden = !(ancho > 0 && ancho < LOGO_ANCHO_MIN);', a: 'logoDocAviso.hidden = true;', cae: 'SCRUM-1896 · un logo de menos de 200 px se deja usar, pero se avisa (L5); 200 px no avisa' },
+  { fichero: JS_, de: 'logoGuardado = fLogoUrl.input.value; // SCRUM-1896: lo cargado ES lo guardado', a: '// mutado', cae: 'SCRUM-1896 · un logo ya guardado se enseña en la miniatura y NO sale como pendiente' },
+  { fichero: JS_, de: 'if (v) logoDocImg.src = v; else', a: 'if (false) logoDocImg.src = v; else', cae: 'SCRUM-1896 · 🔴 elegir un logo lo enseña EN el documento antes de guardar, y avisa de que no está guardado' },
+];
+
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
