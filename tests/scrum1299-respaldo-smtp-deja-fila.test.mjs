@@ -58,6 +58,9 @@ const presupuesto = {
 
 const doble = dobleDeLaBase({
   'invoice.findUnique': () => ({ ...factura }),
+  // SCRUM-1915: la puerta de envíos lee el merchant (sus flags); la base real lo tiene, y sin él la
+  // puerta falla CERRADA y el correo no sale. (El presupuesto ya trae su merchant en el `include`.)
+  'merchant.findUnique': () => ({ country: 'ES', flags: null }),
   'quote.findUnique': () => ({ ...presupuesto }),
   'emailMessage.create': (a) => { const f = { id: filas.length + 1, ...a.data }; filas.push(f); return f; },
 });

@@ -6,6 +6,9 @@
 // Precedencia (Parte P): merchant > país > env (y env > default de la tabla).
 // - merchant: override por merchant vía columna `merchants.flags` (JSONB, A14.3
 //   EXT3 — {FLAG_NAME: bool}). Escritura SOLO manual/fundador por ahora.
+//   ⚠️ SCRUM-1915: la misma columna guarda también `CLIENTES_SILENCIADOS` (una LISTA, no un flag:
+//   aquí no se lee, porque solo cuentan los booleanos). La escribe el jefe del merchant, y SOLO esa
+//   clave, con `jsonb_set` atómico (`src/core/envios/silencio.ts`); ningún flag cambia por ahí.
 // - país: los flags con scope de país solo aplican a merchants de ese país
 //   (INVOICING_ES_ENABLED y SIF_ENABLED son ES-only).
 // - env: variable de entorno homónima ('true'/'1' → ON, 'false'/'0' → OFF).
@@ -35,6 +38,13 @@ export const FLAG_DEFAULTS = {
   BOT_AI_ENABLED: false,             // merchant · OFF (F2 tardía, gates K2)
   PUBLIC_PROFILE_ENABLED: false,     // merchant opt-in · OFF (F2, PERFIL-1)
   MAINTENANCE_ENABLED: false,        // merchant opt-in · OFF (F2, MANT-1)
+  // SCRUM-1915 · EL BOTÓN DE EMERGENCIA DE ENVÍOS. Fila P firmada por delegación (SCRUM-1656
+  // c.23102, uso nº26): «scope merchant (merchant > env) · default ON · OFF corta TODO envío a
+  // cliente final (WhatsApp y correo, humano y automático) en los dos sumideros, dejando fila failed
+  // con motivo · no corta avisos al merchant ni magic-link · rollback: ON, lo cortado no se reenvía».
+  // Se lee SOLO a través de `src/core/envios/puertaDeEnvio.ts`. El apagón GLOBAL (env en OFF) es
+  // STOP del fundador.
+  OUTBOUND_TO_CUSTOMERS_ENABLED: true,
 } as const;
 
 export type FlagName = keyof typeof FLAG_DEFAULTS;
