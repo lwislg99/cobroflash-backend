@@ -120,6 +120,21 @@ function gastoIdDeLaLinea(linea: unknown): number | null {
 const comoLista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 /**
+ * SCRUM-1898c · el IMPORTE con que una línea valora su gasto: `qty × price`, sin IVA, redondeado a
+ * céntimos. Es lo que pidió S2 para el pie «Coste {X} · Valorado {Y}» (nº36), al pie de la letra:
+ * `price` tal cual, SIN aplicarle el `dto` de la línea. Si falta `qty` o `price` como número, `null`:
+ * no hay número que dar, y S2 no pinta el pie (fail-closed) en vez de pintar un cero inventado.
+ */
+function importeDeLaLinea(linea: unknown): number | null {
+  const l = linea as { qty?: unknown; price?: unknown } | null;
+  if (typeof l?.qty !== 'number' || typeof l?.price !== 'number') return null;
+  const importe = Math.round(l.qty * l.price * 100) / 100;
+  return Number.isFinite(importe) ? importe : null;
+}
+
+type DondeEstaValorado = { quoteId: number; numeroVisible: string | null; importe: number | null };
+
+/**
  * SCRUM-1898b · DÓNDE ESTÁ VALORADO cada gasto de una lista: `{ quoteId, numeroVisible }`, o nada.
  *
  * La MISMA condición que `estaValorado` (el `gastoId` en `lines` o en las de un `tiers`, como número
@@ -127,14 +142,18 @@ const comoLista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
  * página, nunca una por gasto. Si un gasto sale en varios, manda el de id más bajo (el primero).
  * El número es el que pinta la casa (`numeroVisibleDelPresupuesto`, con su revisión).
  *
+ * SCRUM-1898c · y el `importe` de ESA línea (`importeDeLaLinea`). Si el mismo gasto aparece en DOS
+ * líneas, manda la PRIMERA que se encuentra —presupuesto de id más bajo, y dentro de él `lines` y
+ * luego las de cada `tier`, en su orden—: importe y presupuesto salen siempre de la misma línea.
+ *
  * A diferencia de `estaValorado`, aquí un fallo NO se traga: lanza, y la lista responde error. Un
  * «sin valorar» inventado por una consulta caída se leería como dinero pendiente de cobrar.
  */
 export async function dondeEstanValorados(
   merchantId: number,
   gastoIds: number[],
-): Promise<Map<number, { quoteId: number; numeroVisible: string | null }>> {
-  const salida = new Map<number, { quoteId: number; numeroVisible: string | null }>();
+): Promise<Map<number, DondeEstaValorado>> {
+  const salida = new Map<number, DondeEstaValorado>();
   if (!gastoIds.length) return salida;
   const marcas = gastoIds.flatMap((gastoId) => [{ gastoId }, { gastoId: String(gastoId) }]);
   const presupuestos = await prisma.quote.findMany({
@@ -157,7 +176,7 @@ export async function dondeEstanValorados(
     for (const linea of lineas) {
       const id = gastoIdDeLaLinea(linea);
       if (id != null && buscados.has(id) && !salida.has(id)) {
-        salida.set(id, { quoteId: q.id, numeroVisible: numeroVisibleDelPresupuesto(q) });
+        salida.set(id, { quoteId: q.id, numeroVisible: numeroVisibleDelPresupuesto(q), importe: importeDeLaLinea(linea) });
       }
     }
   }
