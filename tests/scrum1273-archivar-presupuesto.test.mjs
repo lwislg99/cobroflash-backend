@@ -24,6 +24,24 @@ import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 import { casosEscritos } from './_casos-escritos.mjs';
 
+// SCRUM-1917b · las mutaciones que este banco CAZA (catálogo del meta-guard, SCRUM-1387): el «⋯» de la
+// cabecera. M1 vuelve a pintar «Archivar» a la vista aunque la tabla diga `overflow` (lo que había en
+// 52045aeba); M2 pinta el «⋯» vacío.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'public/dashboard/js/quotesDetailView.js',
+    de: "if (destino === 'overflow') {",
+    a: 'if (false) {',
+    cae: 'SCRUM-1273 · en «draft» la ficha ofrece «Archivar» si y sólo si la tabla lo dice',
+  },
+  {
+    fichero: 'public/dashboard/js/quotesDetailView.js',
+    de: 'archivarBtn = window.overflowMenu([boton]);',
+    a: 'archivarBtn = window.overflowMenu([]);',
+    cae: 'SCRUM-1917b · en «sent» la ficha ofrece «Archivar», pregunta con la T2 y archiva',
+  },
+];
+
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const { QUOTE_ACTION_REGISTRY, QUOTE_STATES, QUOTE_ACTION_ROTULOS } = require(path.join(RAIZ, 'public/dashboard/js/quoteActionsRegistry.js'));

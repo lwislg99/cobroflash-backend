@@ -92,7 +92,7 @@ Versión: Hotfix del piloto (SCRUM-1893)
 
 A9: comprobación → `tests/scrum984-del-presupuesto-al-albaran.test.mjs`
 
-Mutaciones: una vez → `docs/master/evidencias/SCRUM-1917b/mutar-kebab.mjs`
+Mutaciones: catálogo → `tests/scrum1273-archivar-presupuesto.test.mjs`
 
 Lo que quedaba pendiente era el ② de `scrum984` («TABLA = PANTALLA en `accepted`»). La rama pintaba «Archivar» como botón VISIBLE (`btn-secondary`) mientras la tabla lo declara `overflow`. La predecesora propuso enseñarle al guard una excepción por id. El clasificador del harness lo denegó, y tenía razón en el fondo: la excepción habría bendecido esa divergencia. El fundador autorizó la opción 1 (SCRUM-1917 c.23135). Medida la rama, el orquestador corrigió el plan (SCRUM-1917 c.23136): **ninguna excepción en el guard; se arregla la pantalla**. Esta sesión no reintentó la edición denegada.
 
@@ -112,7 +112,7 @@ Las re-especificaciones de tests llevan su cita en el código: SCRUM-1917 c.2313
 
 - **Rojo primero:** con solo el cambio de la pantalla y los tests de antes, caen 15 (14 de `scrum1273`, que no encuentran «Archivar» fuera del menú, y 1 de `scrum1897b`). El ② de `scrum984` pasa a verde.
 - **Verde:** `scrum1273` + `scrum984` + `scrum1897b` dan 57/57. Contando todos los ficheros que nombran la ficha, la tabla o `btnArchivar`: 61 ficheros · 484 tests · 482 pass · 2 fail. Los 2 son `tests/banco-scrum911/paso1-alta.mjs` y `paso5-pantalla.mjs`, guiones que no son `*.test.mjs` (no entran en `npm test`) y piden un `paso4.json` de entrada (ENOENT). No tienen que ver con este cambio.
-- **Mutaciones** (guion en git, restaura el fichero): BASE 57/57 · **M1**, botón visible aunque la tabla diga `overflow` (lo que había en 52045aeba), → 8 caídos, entre ellos los seis ③ de `scrum1273` y el ② de `scrum984` · **M2**, el «⋯» vacío, → 16 caídos.
+- **Mutaciones** (medidas el 3-dic con un guion propio; el check obligatorio lo rechazó por SCRUM-1387, que exige que la lista sea la del catálogo. Se retiró y M1 y M2 pasaron a `MUTACIONES_QUE_ME_TUMBAN` de `scrum1273`): BASE 57/57 · **M1**, botón visible aunque la tabla diga `overflow` (lo que había en 52045aeba), → 8 caídos, entre ellos los seis ③ de `scrum1273` y el ② de `scrum984` · **M2**, el «⋯» vacío, → 16 caídos.
 
 ### Hallazgo, fuera de este alcance (se REPORTA)
 
