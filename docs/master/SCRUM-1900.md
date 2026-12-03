@@ -81,5 +81,9 @@ de hoy crea directo, el borrador de hoy se abre sin aviso; ⑥ sin comercio, nad
     devolviendo un «▶ Empezar» al «⋯»: cae nombrándolo. `guard:lista-trabajos-917` — C.1 pulsa «Agendar»
     en el «⋯» y exige el agendado de otro día sin «Empezar» y con «Abrir parte» en contorno; C.2, la
     tabla del «⋯». En `main` los dos daban 0; en esta rama, 0.
-- **Regresión**: los 148 ficheros de `tests/` que leen las cuatro piezas o montan su vista → 1.268
-  verdes, 1 rojo (1395b, el veredicto de mudez caducado por `scrum823`; renovado → verde).
+- **Regresión**: los 148 ficheros de `tests/` que leen las cuatro piezas o montan su vista, más el
+  nuevo → 1.283 verdes, 0 rojos, 1 saltado (gateado, el mismo de la base), sobre el árbol ya fusionado
+  con `a0d577eb3`. Por el camino: 1395b (veredicto de mudez caducado por `scrum823`; renovado, sigue
+  VIVO) y SCRUM-237 (mi `const codigo` nuevo en `scrum823` le quitaba a otra negación su rastro de
+  «fuente leída»; renombrada la mía, vuelve a ESTRUCTURAL como en `main`). `guards:entrada` → 0; los 5 de
+  árbol entero y los de firma y microcopy (514, 921c, 1215g, 1215i, 757, 1387, 1415, 563, 745) → 162/162.
