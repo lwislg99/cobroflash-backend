@@ -19,8 +19,15 @@ export type JobTipoOperacion = (typeof JOB_TIPOS_OPERACION)[number];
 
 // Transiciones permitidas (L es lineal; agendado puede re-agendarse a sí mismo
 // cambiando la fecha, y volver a pendiente_agendar si se des-programa).
+//
+// 🔴 SCRUM-1900 (obra B) · `pendiente_agendar → en_curso` EXISTE, y explícita. Fila L firmada
+// (SCRUM-1656, uso nº25; decisión del fundador c.23099): «pendiente_agendar | agendado → en_curso al
+// abrir el primer parte; si no tenía fecha, scheduledAt = alta; no hay paso Empezar; agendado no es
+// obligatorio». Quien la usa es `empezarTrabajoAlAbrirParte` (abajo). `agendado` deja de ser paso
+// obligado, pero `scheduledAt` NO deja de existir en un `en_curso`: quien llegue sin fecha la recibe
+// en el mismo paso (aquí y en el PATCH de `jobs.routes.ts`), que es lo que el export da por cierto.
 const TRANSITIONS: Record<JobState, JobState[]> = {
-  pendiente_agendar: ['agendado'],
+  pendiente_agendar: ['agendado', 'en_curso'],
   agendado: ['agendado', 'pendiente_agendar', 'en_curso'],
   en_curso: ['terminado'],
   terminado: ['cerrado'],
@@ -29,6 +36,49 @@ const TRANSITIONS: Record<JobState, JobState[]> = {
 
 export function canTransition(from: string, to: string): boolean {
   return (TRANSITIONS[from as JobState] || []).includes(to as JobState);
+}
+
+/** Los estados desde los que abrir un parte EMPIEZA el trabajo (SCRUM-1900, fila L firmada nº25). */
+export const ESTADOS_QUE_EMPIEZAN_CON_UN_PARTE: readonly JobState[] = ['pendiente_agendar', 'agendado'];
+
+/** Lo mínimo de un cliente de Prisma (o de una `tx`) que necesita `empezarTrabajoAlAbrirParte`. */
+export interface ClienteParaEmpezar {
+  job: { updateMany(args: { where: any; data: any }): Promise<{ count: number }> };
+}
+
+/**
+ * SCRUM-1900 (obra B) · ABRIR EL PRIMER PARTE ES EMPEZAR EL TRABAJO.
+ *
+ * Se llama DENTRO de la transacción que crea el parte (`POST /admin/partes`): o nacen los dos —el
+ * parte y el `en_curso`— o ninguno.
+ *
+ * ⚠️ «El primero» se decide por el ESTADO, no contando partes, y es deliberado. Un trabajo que ya
+ * está `en_curso` (o más allá) no vuelve a transicionar —la FSM no tiene vuelta atrás desde
+ * `en_curso`—, así que «los partes siguientes no re-transicionan» se cumple solo. Y un trabajo
+ * VIEJO que tiene partes pero sigue `agendado` (nadie pulsó «Empezar» antes de que se quitara)
+ * empieza con el siguiente parte, en vez de quedarse sin forma de llegar a `en_curso`.
+ *
+ * Las dos escrituras son CONDICIONALES y filtran por merchant (regla 2): la primera sólo cambia
+ * un trabajo que sigue en un estado que empieza (dos partes a la vez → uno transiciona, el otro
+ * encuentra 0 filas), y la segunda sólo pone fecha si no la tenía — una cita ya puesta no se pisa.
+ *
+ * Devuelve si el trabajo ha empezado AHORA.
+ */
+export async function empezarTrabajoAlAbrirParte(
+  tx: ClienteParaEmpezar,
+  args: { jobId: number; merchantId: number; alta: Date },
+): Promise<boolean> {
+  const empezado = await tx.job.updateMany({
+    where: { id: args.jobId, merchantId: args.merchantId, status: { in: [...ESTADOS_QUE_EMPIEZAN_CON_UN_PARTE] } },
+    data: { status: 'en_curso' },
+  });
+  if (empezado.count === 0) return false;
+  // «si no tenía fecha, scheduledAt = alta»: la del parte, el mismo instante.
+  await tx.job.updateMany({
+    where: { id: args.jobId, merchantId: args.merchantId, scheduledAt: null },
+    data: { scheduledAt: args.alta },
+  });
+  return true;
 }
 
 /**

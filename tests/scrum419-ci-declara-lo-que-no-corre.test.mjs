@@ -440,6 +440,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // auditoría) con sesiones de dueño, operario y otro comercio guardadas en la base. Sólo el desechable
   // (LIBRO_PG_URL): crea y borra merchants y EMITE facturas. Uno de los 15 iba en `todo` hasta que SCRUM-1883 lo curó.
   'scrum1871-caminos-11-en-banco.test.mjs': 15,
+  // SCRUM-1900 (obra B): abrir el primer parte EMPIEZA el trabajo. Banco porque lo que mide es la FILA del Job
+  // tras `POST /admin/partes` y el PATCH de estado. Su mitad determinista (FSM y helper) corre siempre.
+  'scrum1900b-primer-parte-es-empezar.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 
