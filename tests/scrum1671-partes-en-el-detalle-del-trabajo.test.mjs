@@ -80,11 +80,21 @@ test('SCRUM-1671 · 🔴 regla 2: la consulta de partes va acotada por el mercha
   assert.equal(where.jobId, JOB_ID, `🔴 la consulta de partes no filtra por ESTE trabajo: ${JSON.stringify(where)}`);
 });
 
-test('SCRUM-1671 · lo que viaja es lo mismo que la ficha del cliente (id, numero, fecha, estado): sin contenido del parte', async () => {
-  const { consultasDePartes } = await detalle({ partes: [PARTE_13] });
+// SCRUM-1908 (Hotfix del piloto, 2-dic-2026) · RE-ESPECIFICADO. Fijaba el `select` exacto
+// (id/numero/fecha/estado), y ese select corto ES el defecto que midió S3 en producción: la fila no
+// podía ofrecer «+ Nueva factura». Ahora se piden además `invoiceId` y `lineas` (estas, SOLO para
+// derivar `sinValorar`), y viajan también los dos candados resueltos (de `estado` e `invoiceId`).
+// La garantía de este caso —«sin contenido del parte»— se mide donde importa,
+// en lo que VIAJA: ni líneas ni notas salen por el cable. El caso de la fila, en `scrum1908-fila-con-boton`.
+test('SCRUM-1671 · lo que viaja es lo de la ficha del cliente (id, numero, fecha, estado) + candados, invoiceId y sinValorar (SCRUM-1908): sin contenido del parte', async () => {
+  const { data, consultasDePartes } = await detalle({
+    partes: [{ ...PARTE_13, invoiceId: null, lineas: [{ descripcion: 'X', precioUnitario: 10 }], notas: 'contenido' }],
+  });
   const select = consultasDePartes[0]?.select;
-  assert.deepEqual(Object.keys(select ?? {}).sort(), ['estado', 'fecha', 'id', 'numero'],
-    `🔴 el detalle pide del parte algo más (o algo distinto) que la ficha del cliente: ${JSON.stringify(select)}`);
+  assert.deepEqual(Object.keys(select ?? {}).sort(), ['estado', 'fecha', 'id', 'invoiceId', 'lineas', 'numero'],
+    `🔴 el detalle pide del parte algo distinto de lo acordado: ${JSON.stringify(select)}`);
+  assert.deepEqual(Object.keys(data.partes[0]).sort(), ['estado', 'fecha', 'id', 'invoiceId', 'numero', 'puedeEditarContenido', 'puedeEditarPrecios', 'sinValorar'],
+    `🔴 el contenido del parte viaja en el detalle del trabajo: ${JSON.stringify(data.partes[0])}`);
 });
 
 test('SCRUM-1671 · CONTROL: sin partes viaja una lista VACÍA, no un campo ausente', async () => {
