@@ -68,7 +68,7 @@ Rama `scrum-1917b-ofrecer-archivar`. El tramo de S1, arriba, sin tocar.
 El rótulo es el de siempre («Archivar», SCRUM-1273 c.19605). La T2 dice «y si tu cliente llega a aceptarlo volverá
 a salir», y en un aceptado eso no es verdad (el cliente solo decide desde draft/sent: `decisionDelCliente.ts:21`).
 Propuse la T2 sin esa frase y el orquestador la firmó: **SCRUM-1656 c.23130, uso nº32**. Va en
-`docs/microcopy/2026-12-03-SCRUM-1917b-confirmar-archivar-aceptado.md` y con su marca en la línea. El 409 (c.23122,
+`docs/microcopy/2026-12-03-SCRUM-1917-confirmar-archivar-aceptado.md` y con su marca en la línea. El 409 (c.23122,
 uso nº31) no se ha tocado.
 
 ### Rojo primero
