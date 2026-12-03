@@ -71,24 +71,17 @@ const DECLARADAS = {
   // la acción siguiente de la escalera a secundaria («doce "Agendar" verdes idénticos no
   // jerarquizan»). Se va de esta lista porque se ARREGLÓ, que es lo que este censo pide.
   //
-  // SCRUM-1739 · VUELVE, Y SE DECLARA: RE-ANCLADO a la regla reconciliada por el orquestador
-  // (SCRUM-1739 c.22030, por la delegación general de SCRUM-1656 c.21978). La letra de 917c dejó de
-  // describir la lista cuando N1 (SCRUM-1700, c.21470) puso «Abrir parte» rellena en EN CURSO. La
-  // regla viva: «como mucho UNA rellena por TARJETA, y es el paso que hace avanzar el trabajo HOY».
-  // `bSiguiente` es `btn-primary btn-sm` SOLO cuando es «▶ Empezar» de un agendado para hoy; «Agendar»
-  // —los doce verdes que midió 917c— sigue en `btn-secondary`. Cuándo sí y cuándo no lo fija
-  // `tests/scrum1739-una-rellena-por-tarjeta.test.mjs`; aquí solo se declara que existe y por qué.
-  'jobsView.js:bSiguiente':
-    'FILA. El «▶ Empezar» de cada trabajo agendado para HOY: como `bParte` y `cobrarBtn`, la rellena '
-    + 'de UNA fila, no la de la pantalla (que es «Nuevo trabajo»). En cualquier otro caso esta misma '
-    + 'variable es `btn-secondary` (SCRUM-1739 c.22030).',
+  // SCRUM-1739 declaró aquí `jobsView.js:bSiguiente` (el «▶ Empezar» de hoy, relleno). SCRUM-1900c
+  // · SALE OTRA VEZ, y porque el botón ya no existe: la variante B (SCRUM-1900 c.23099) quita el
+  // paso «Empezar», y `bSiguiente` vuelve a ser siempre `btn-secondary`. El paso de hoy de un trabajo
+  // sin terminar es `bParte` («Abrir parte»), que sigue declarado abajo.
   'jobsView.js:cobrarBtn':
     'FILA. El «Cobrar el resto» de cada trabajo terminado con saldo. Es el momento de dinero, '
     + 'pero va por fila: la pantalla no existe para cobrar UNO en concreto.',
   // SCRUM-1700 · N1 FIRMADO (SCRUM-1686 c.21470): «Abrir parte», botón principal del trabajo EN
   // CURSO. Mismo caso que `cobrarBtn`: la primaria de UNA fila, no la de la pantalla.
   'jobsView.js:bParte':
-    'FILA. El «Abrir parte» de cada trabajo en curso: hay tantos como trabajos en obra, y la lista '
+    'FILA. El «Abrir parte» de cada trabajo sin terminar (sin agendar, agendado o en curso; SCRUM-1900c): hay tantos como trabajos vivos, y la lista '
     + 'tiene sentido completo sin él (su primaria de pantalla es «Nuevo trabajo»).',
   // SCRUM-1751 · «Crear parte nuevo», la confirmación del aviso «¿Empezar una visita nueva?». Mismo
   // caso que `okAgendar`: el botón que acepta un diálogo de `jobsModal`, con «Cancelar» al lado.

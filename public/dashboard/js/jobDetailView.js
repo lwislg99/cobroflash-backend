@@ -669,7 +669,8 @@ function ultimoParteFirmado(partes) {
 const ROTULOS_PARTES = {
   vacio: 'Aún no hay partes.', // N7 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
   vacioAlbaranes: 'Aún no hay albaranes.', // N7 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
-  nuevo: '+ Nuevo parte', // N9 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
+  // SCRUM-1900c · el botón de la ficha lleva ahora el rótulo de la lista (N1); sale «+ Nuevo parte» (N9).
+  abrir: 'Abrir parte', // N1 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471); a la ficha por SCRUM-1900 c.23098
 };
 
 /**
@@ -1156,9 +1157,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     // Lo demás —«Agendar», «Recordar pago» y los tres del albarán— va con contorno. En EN CURSO la
     // rellena es la puerta al PARTE de su sección (abajo); un terminado sin resto se queda sin
     // rellena: «como mucho una» es techo, no suelo (c.22041).
-    const esElPasoDeHoy = nextAct.kind === 'cobrar'
-      || (nextAct.kind === 'empezar' && typeof grupoDeTrabajo === 'function'
-        && grupoDeTrabajo(job, new Date()) === 'hoy');
+    // SCRUM-1900c · «▶ Empezar» ya no existe (variante B, SCRUM-1900 c.23099): el paso de hoy de un
+    // trabajo sin terminar es «Abrir parte», en la sección Partes. Al CTA sólo le queda el dinero.
+    const esElPasoDeHoy = nextAct.kind === 'cobrar';
     if (!esElPasoDeHoy) cta.className = 'btn-secondary btn-sm job-toolbar-btn-44'; // SCRUM-962 (AB6), como sus vecinas
     cta.textContent = nextAct.label;
     // SCRUM-1725h · la IDENTIDAD del CTA, que no depende de su peso: desde 1749 puede ir relleno o con
@@ -1232,16 +1233,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
               falloDelCta(e);
             }
           });
-        } else if (nextAct.kind === 'empezar') {
-          // SCRUM-823 · la transición `agendado → en_curso`, la que la FSM ya admite
-          // (la declara `JOB_TRANSITIONS`). A diferencia de `agendar`, esto SÍ envía: el botón se queda en
-          // «Enviando…» hasta que vuelve, que es lo que ya hacen `cobrar`, `emitir` y `firmar`.
-          //
-          // ⚠️ Y a diferencia de CERRAR, es reversible: por eso puede ser acción principal. El
-          // acto irreversible se queda en el «⋯» con su explicación (SCRUM-344).
-          await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'en_curso' }) });
-          refresh();
         }
+        // SCRUM-1900c · aquí estaba el ejecutor de «▶ Empezar» (PATCH `status: 'en_curso'`). Decía
+        // «reversible», y la FSM no deja volver de `en_curso` (SCRUM-1909). Con la variante B el paso
+        // no existe: el trabajo empieza al abrir su primer parte, en el servidor.
       } catch (err) {
         falloDelCta(err);
         cta.disabled = false;
@@ -1939,40 +1934,25 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // es la primaria de la pantalla en ese estado (SCRUM-380/412). El CTA de la cabecera pasa a
   // contorno en en_curso (arriba). ⚠️ DECLARADO: a 390 px esta rellena queda bajo el pliegue; subirla
   // al hueco de la primaria (opción b) es mejora anotada, no de este ticket.
-  if (job.status === 'en_curso') parteBtn.className = 'btn-primary';
+  //
+  // ── SCRUM-1900c · EL MISMO BOTÓN QUE EN LA LISTA (variante B, SCRUM-1900 c.23099) ──────────────
+  // Abrir el primer parte EMPIEZA el trabajo (servidor, SCRUM-1900b), así que el parte es el paso
+  // del trabajo hasta que se termina: relleno en `pendiente_agendar`, `agendado` y `en_curso`, los
+  // MISMOS tres estados que la lista (`ESTADOS_CON_PUERTA_AL_PARTE`), y con su MISMO rótulo, «Abrir
+  // parte» (N1). Mover el rótulo firmado de la lista a la ficha lo autoriza SCRUM-1900 c.23098; sale
+  // «+ Nuevo parte» (N9). Qué abre o crea lo decide `abrirParteDelTrabajo`, la función de las dos
+  // puertas (jobDocsReparto.js): la de aquí, la estricta, que ahora usa también la lista.
+  // En `terminado` se sigue ofreciendo, con contorno: apuntar una visita tardía no se quita aquí.
+  const conPuerta = Array.isArray(window.ESTADOS_CON_PUERTA_AL_PARTE) && window.ESTADOS_CON_PUERTA_AL_PARTE.includes(job.status);
+  if (conPuerta) parteBtn.className = 'btn-primary';
   parteBtn.setAttribute('data-abrir-parte', '1');
-  parteBtn.textContent = ROTULOS_PARTES.nuevo;
-  const abrirElParte = (parte) => {
-    if (window.renderAppView) window.renderAppView('parte-detail', { parteId: parte.id });
-  };
-  const crearElParte = async () => abrirElParte(
-    await apiRequest('/admin/partes', { method: 'POST', body: JSON.stringify({ jobId: job.id }) }),
-  );
+  parteBtn.textContent = ROTULOS_PARTES.abrir;
   const avisarDelFalloDelParte = () => {
     if (typeof showToast === 'function') showToast('No se ha podido abrir el parte. Vuelve a intentarlo.', 'warn');
   };
-  parteBtn.addEventListener('click', async () => {
-    parteBtn.disabled = true;
-    try {
-      const [lista, merchant] = await Promise.all([apiRequest('/admin/partes'), apiRequest('/admin/merchant')]);
-      if (!merchant || typeof merchant !== 'object') throw new Error('merchant_sin_zona');
-      const suyos = (lista && Array.isArray(lista.partes) ? lista.partes : [])
-        .filter((p) => p && p.jobId === job.id);
-      const deHoy = borradorDeHoy(suyos, merchant, new Date(), window.quoteCaducidad);
-      if (deHoy) {
-        abrirElParte(deHoy);
-      } else if (pideAvisoDeVisitaNueva(suyos)) {
-        // SCRUM-1751 · el último está FIRMADO y no hay ningún borrador: crear es empezar OTRA
-        // visita, y eso se pregunta. La regla y el aviso son los de la lista (jobDocsReparto.js).
-        avisarDeVisitaNueva(() => crearElParte().catch(avisarDelFalloDelParte));
-      } else {
-        await crearElParte();
-      }
-    } catch (e) {
-      avisarDelFalloDelParte();
-    } finally {
-      parteBtn.disabled = false;
-    }
+  parteBtn.addEventListener('click', () => {
+    if (typeof window.abrirParteDelTrabajo !== 'function') { avisarDelFalloDelParte(); return; }
+    window.abrirParteDelTrabajo(job, { boton: parteBtn, avisarDelFallo: avisarDelFalloDelParte });
   });
   partesRow.appendChild(parteBtn);
   partesSec.appendChild(partesRow);

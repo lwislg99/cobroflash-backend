@@ -210,7 +210,154 @@ function avisarDeVisitaNueva(alCrear) {
   setTimeout(() => { if (crear && typeof crear.focus === 'function') crear.focus(); }, 0);
 }
 
+// ── SCRUM-1900c · ABRIR EL PARTE ES EMPEZAR EL TRABAJO (variante B, SCRUM-1900 c.23099) ───────────
+//
+// El fundador eligió la B: «abrir el primer parte ES empezar» — el servidor pasa el trabajo de
+// `pendiente_agendar`/`agendado` a `en_curso` al crear su primer parte (SCRUM-1900b, S1), y el paso
+// «▶ Empezar» desaparece. Así que la puerta al parte es ahora LA acción del trabajo hasta que se
+// termina, y tiene que ser LA MISMA en la lista y en la ficha: mismo estado, mismo rótulo («Abrir
+// parte», N1) y la MISMA decisión de qué abrir o crear. Hasta este ticket la lista abría CUALQUIER
+// borrador (también el de una visita de hace días) y la ficha sólo el de HOY en la zona del negocio;
+// se queda la de la ficha, la estricta (plan aprobado por el orquestador, SCRUM-1656 uso nº29).
+
+/** Los estados en los que se ofrece «Abrir parte» como paso del trabajo (lista y ficha). */
+const ESTADOS_CON_PUERTA_AL_PARTE = Object.freeze(['pendiente_agendar', 'agendado', 'en_curso']);
+
+// A1 · el aviso al abrir el parte de un trabajo agendado para OTRO día (pasado o futuro): abrirlo lo
+// empieza HOY, y eso se dice antes. Firmado por el orquestador por delegación del fundador,
+// SCRUM-1656 c.23114 (uso nº29), con la fecha como «5 de diciembre». Los botones son literales ya
+// firmados: «Abrir parte» (N1, SCRUM-1686 c.21471) y «Cancelar».
+const AVISO_AGENDADO_OTRO_DIA = Object.freeze({
+  frase: (fecha) => `Este trabajo estaba agendado para el ${fecha}. Si abres el parte ahora, el trabajo empieza hoy.`, // A1 · APROBADO por el orquestador, SCRUM-1656 c.23114 (uso nº29)
+  abrir: 'Abrir parte', // N1 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
+  cancelar: 'Cancelar', // APROBADO por el orquestador, SCRUM-1656 c.23114 (uso nº29: «Abrir parte»/«Cancelar»)
+});
+
+/**
+ * «5 de diciembre»: día sin cero y mes en letra, sin año (la forma firmada de A1), contado en la
+ * zona del negocio (`zona`), la misma que decide si es hoy. Una zona que el navegador no conoce cae
+ * a la suya en vez de romper el aviso.
+ */
+function fechaDelAviso(v, zona) {
+  const d = v ? new Date(v) : null;
+  if (!d || isNaN(d.getTime())) return '';
+  try { return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: zona || undefined }); }
+  catch (_e) { return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }); }
+}
+
+/**
+ * ¿Hay que avisar antes de abrir el parte? Sólo si el trabajo está `agendado`, con fecha, y esa fecha
+ * NO es hoy EN LA ZONA DEL NEGOCIO (la condición firmada en c.23114): el mismo «hoy» que decide qué
+ * borrador es de hoy (`borradorDeHoy`), con el mismo `cal` (`window.quoteCaducidad`). Sin `cal` no se
+ * sabe qué es hoy, y se AVISA (falla cerrado: preguntar de más no empieza nada sin querer).
+ */
+function pideAvisoDeOtroDia(job, merchant, ahora, cal) {
+  if (!job || job.status !== 'agendado' || !job.scheduledAt) return false;
+  if (!cal || typeof cal.zonaDelMerchant !== 'function' || typeof cal.diaNaturalEn !== 'function') return true;
+  const zona = cal.zonaDelMerchant(merchant);
+  return cal.diaNaturalEn(job.scheduledAt, zona) !== cal.diaNaturalEn(ahora instanceof Date ? ahora : new Date(), zona);
+}
+
+/**
+ * La confirmación EN LA PÁGINA, con el patrón de SCRUM-993 (`.alert.info` + `.alb-confirmar-fila`),
+ * justo detrás de `junto` (el botón que se pulsó, que se esconde mientras se decide). Resuelve
+ * `true` sólo con «Abrir parte». Un segundo clic no abre otra caja: el botón está escondido.
+ */
+function confirmarAgendadoOtroDia(job, junto, zona) {
+  return new Promise((resolver) => {
+    const fecha = fechaDelAviso(job && job.scheduledAt, zona);
+    if (!fecha || !junto || !junto.parentNode) { resolver(false); return; } // sin frase que enseñar, no se empieza
+    const caja = document.createElement('div');
+    caja.className = 'alert info';
+    caja.setAttribute('data-aviso-otro-dia', String(job.id));
+    const frase = document.createElement('p');
+    frase.textContent = AVISO_AGENDADO_OTRO_DIA.frase(fecha);
+    const fila = document.createElement('div');
+    fila.className = 'alb-confirmar-fila';
+    const abrir = document.createElement('button');
+    abrir.type = 'button';
+    abrir.className = 'btn btn-primary job-toolbar-btn-44';
+    abrir.setAttribute('data-aviso-otro-dia-abrir', '1');
+    abrir.textContent = AVISO_AGENDADO_OTRO_DIA.abrir;
+    const cancelar = document.createElement('button');
+    cancelar.type = 'button';
+    cancelar.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    cancelar.setAttribute('data-aviso-otro-dia-cancelar', '1');
+    cancelar.textContent = AVISO_AGENDADO_OTRO_DIA.cancelar;
+    fila.appendChild(abrir);
+    fila.appendChild(cancelar);
+    caja.appendChild(frase);
+    caja.appendChild(fila);
+    // En la lista el botón vive en una celda que navega al pulsarla: la caja no la dispara.
+    caja.dataset.filaNoNavega = '1';
+    caja.addEventListener('click', (e) => { if (e && typeof e.stopPropagation === 'function') e.stopPropagation(); });
+    junto.hidden = true;
+    junto.parentNode.insertBefore(caja, junto.nextSibling);
+    let hecho = false;
+    const acabar = (si) => {
+      if (hecho) return;
+      hecho = true;
+      caja.remove();
+      junto.hidden = false;
+      resolver(si);
+    };
+    abrir.addEventListener('click', () => acabar(true));
+    cancelar.addEventListener('click', () => acabar(false));
+  });
+}
+
+/**
+ * LA PUERTA AL PARTE, una sola para la lista y la ficha. Pide FRESCAS la lista de partes y el
+ * comercio (su zona dice qué es «hoy» para el borrador); abre el borrador de HOY si lo hay; si no,
+ * crea — preguntando antes si es otra visita (SCRUM-1751) o si el trabajo estaba agendado para otro
+ * día (A1). Sin comercio no se decide y no se crea (SCRUM-1694). `boton` se apaga mientras vuela.
+ *
+ * @param {object} job el trabajo (`id`, `status`, `scheduledAt`)
+ * @param {{ boton: HTMLElement, avisarDelFallo: () => void }} o
+ */
+async function abrirParteDelTrabajo(job, o) {
+  const boton = o && o.boton;
+  const avisarDelFallo = (o && o.avisarDelFallo) || (() => {});
+  const cal = window.quoteCaducidad;
+  const abrirElParte = (parte) => {
+    if (window.renderAppView) window.renderAppView('parte-detail', { parteId: parte.id });
+  };
+  const crearElParte = async () => abrirElParte(
+    await apiRequest('/admin/partes', { method: 'POST', body: JSON.stringify({ jobId: job.id }) }),
+  );
+  if (boton) boton.disabled = true;
+  try {
+    const [lista, merchant] = await Promise.all([apiRequest('/admin/partes'), apiRequest('/admin/merchant')]);
+    if (!merchant || typeof merchant !== 'object') throw new Error('merchant_sin_zona');
+    const suyos = (lista && Array.isArray(lista.partes) ? lista.partes : [])
+      .filter((p) => p && p.jobId === job.id);
+    const deHoy = borradorDeHoy(suyos, merchant, new Date(), cal);
+    if (deHoy) { abrirElParte(deHoy); return; }
+    // Crear el parte de un trabajo sin empezar lo EMPIEZA (servidor, SCRUM-1900b): si estaba agendado
+    // para otro día, se pregunta antes. Con «Cancelar» no se crea nada.
+    if (pideAvisoDeOtroDia(job, merchant, new Date(), cal)) {
+      if (boton) boton.disabled = false;
+      const zona = cal && typeof cal.zonaDelMerchant === 'function' ? cal.zonaDelMerchant(merchant) : null;
+      if (!(await confirmarAgendadoOtroDia(job, boton, zona))) return;
+      if (boton) boton.disabled = true;
+    }
+    if (pideAvisoDeVisitaNueva(suyos)) {
+      // SCRUM-1751 · el último está FIRMADO y no hay borrador: crear es empezar OTRA visita.
+      avisarDeVisitaNueva(() => crearElParte().catch(avisarDelFallo));
+    } else {
+      await crearElParte();
+    }
+  } catch (_e) {
+    avisarDelFallo();
+  } finally {
+    if (boton) boton.disabled = false;
+  }
+}
+
 if (typeof window !== 'undefined') {
+  window.ESTADOS_CON_PUERTA_AL_PARTE = ESTADOS_CON_PUERTA_AL_PARTE;
+  window.abrirParteDelTrabajo = abrirParteDelTrabajo;
+  window.pideAvisoDeOtroDia = pideAvisoDeOtroDia;
   window.borradorDeHoy = borradorDeHoy;
   window.pideAvisoDeVisitaNueva = pideAvisoDeVisitaNueva;
   window.avisarDeVisitaNueva = avisarDeVisitaNueva;
@@ -221,5 +368,5 @@ if (typeof window !== 'undefined') {
   window.SECCIONES_CUERPO = SECCIONES_CUERPO;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { borradorDeHoy, pideAvisoDeVisitaNueva, avisarDeVisitaNueva, AVISO_VISITA_NUEVA, tipoDeFactura, repartirDocumentos, clavesRepartidas, DESTINO_POR_TIPO, DESTINOS_DOCUMENTO, SECCIONES_CUERPO };
+  module.exports = { ESTADOS_CON_PUERTA_AL_PARTE, AVISO_AGENDADO_OTRO_DIA, fechaDelAviso, pideAvisoDeOtroDia, borradorDeHoy, pideAvisoDeVisitaNueva, avisarDeVisitaNueva, AVISO_VISITA_NUEVA, tipoDeFactura, repartirDocumentos, clavesRepartidas, DESTINO_POR_TIPO, DESTINOS_DOCUMENTO, SECCIONES_CUERPO };
 }
