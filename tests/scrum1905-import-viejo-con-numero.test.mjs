@@ -60,6 +60,8 @@ test('SCRUM-1905 · bug heredado: el /import VIEJO crea los clientes CON su núm
     assert.equal(cuerpo.creados, 2, `CIEGO: no se creó nada (${JSON.stringify(cuerpo)})`);
     assert.deepEqual(b.fueraDeTransaccion.map((d) => d.name), [], 'ningún alta por el camino que esquiva la numeración');
     assert.deepEqual(b.clientes.map((c) => [c.name, c.merchantId, c.numero]), [['Ana', 7, 1], ['Bruno', 7, 2]]);
+    // SCRUM-767: y con su enlace de portal, como el alta real.
+    assert.ok(b.clientes.every((c) => /^[0-9a-f]{32}$/.test(c.portalToken ?? '')), 'todo alta nace con su portalToken');
   } finally {
     prisma.$transaction = transaccionOriginal;
     if (descriptor) Object.defineProperty(prisma, 'customer', descriptor);

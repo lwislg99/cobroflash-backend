@@ -404,6 +404,9 @@ test('SCRUM-1905 · ejecutar: crea con merchantId y número por empresa; repetir
   assert.deepEqual(nuevos.map((c) => c.numero), [1, 2, 3, 4], 'SCRUM-1906: numeración por empresa, desde 1');
   assert.equal(nuevos[0].name, 'Ana Pérez Gil', 'el cliente del merchant 8 con el mismo teléfono NO bloquea al 7');
   assert.equal(banco.cerrojos.length, 4, 'un cerrojo por alta (dos ejecutar a la vez no duplican)');
+  // SCRUM-767 (hallazgo de S2): un cliente importado es un cliente ENTERO, con su enlace de portal.
+  assert.ok(nuevos.every((c) => /^[0-9a-f]{32}$/.test(c.portalToken ?? '')), 'todo alta nace con su portalToken');
+  assert.equal(new Set(nuevos.map((c) => c.portalToken)).size, 4, 'un token por cliente');
 
   const r2 = await ejecutarImportacion(7, plan, banco.db);
   assert.deepEqual(r2.recuento, { entrada: 11, creadas: 0, rechazadas: 1, ignoradas: 10 });
