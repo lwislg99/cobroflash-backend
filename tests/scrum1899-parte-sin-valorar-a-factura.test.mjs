@@ -29,7 +29,7 @@ const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const respirar = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
 const texto = (n) => String(n.textContent || '').trim();
 
-// El rótulo FIRMADO por el orquestador por delegación del fundador: SCRUM-1656 uso nº41 (3-dic-2026, opción A).
+// El rótulo FIRMADO por el orquestador por delegación del fundador: SCRUM-1656 comentario 23161 (uso nº41).
 const ROTULO_VALORAR = 'Poner precios';
 const ROTULO_FACTURA = '+ Nueva factura';
 

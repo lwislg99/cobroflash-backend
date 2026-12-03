@@ -1124,8 +1124,9 @@
   // · LA MISMA REGLA que `puedeFacturarse` (admin, modo factura ESTRICTO, firmado y sin facturar,
   //   `invoiceId === null`) salvo la última: aquí `sinValorar === true`, también ESTRICTO. Un servidor que
   //   no mande el campo no pinta nada (fail-closed, nº18 B de 1780).
-  // · Rótulo «Poner precios»: FIRMADO por el orquestador por delegación del fundador, SCRUM-1656 uso nº41
-  //   (3-dic-2026, noche; opción A de la propuesta de S4). Es la única cadena nueva.
+  // · Rótulo «Poner precios»: FIRMADO por el orquestador por delegación del fundador, SCRUM-1656
+  //   comentario 23161 (uso nº41, 3-dic-2026; opción A de la propuesta de S4). Es la única cadena nueva.
+  //   Registro: docs/microcopy/2026-12-03-SCRUM-1899-poner-precios.md.
   // · No escribe nada: sólo navega. Secundario: la primaria del parte es otra (sesion-4, canon 823).
   // ═══════════════════════════════════════════════════════════════════════════════════════
   function faltanPreciosParaFacturar(parte) {
