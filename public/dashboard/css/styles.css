@@ -6725,3 +6725,31 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .funnel-plan { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .funnel-plan > select.input { width: auto; min-height: 44px; }
 .funnel-plan > .btn-sm { min-height: 44px; }
+
+/* ── S2 · SCRUM-1896 · el logo, visto EN el documento (Ajustes › Marca) ──
+   Miniatura fiel de la cabecera del PDF del presupuesto (`generateQuotePdf`): hoja A4 de 595 pt de
+   ancho, margen 50 pt, logo en su caja `fit: [110, 40]` arriba a la izquierda (pdfkit lo encaja sin
+   deformar, pegado arriba y a la izquierda), «Presupuesto» a 18 pt y su número a 11 pt a la derecha.
+   1 pt = 100cqw / 595 del marco; sin unidades de contenedor, una escala fija para ~330 px.
+   Cada número de aquí lo ata al PDF tests/scrum1896-logo-con-vista-previa.test.mjs. */
+.logo-doc { width: 100%; margin-top: 12px; }
+.logo-doc [hidden] { display: none; }
+.logo-doc__titulo { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--body); }
+.logo-doc__marco { container-type: inline-size; max-width: 360px; }
+.logo-doc__hoja {
+  --pt: 0.55px;
+  --pt: calc(100cqw / 595);
+  position: relative; height: calc(210 * var(--pt)); overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); box-shadow: var(--shadow-md);
+}
+.logo-doc__caja { position: absolute; left: calc(50 * var(--pt)); top: calc(50 * var(--pt)); width: calc(110 * var(--pt)); height: calc(40 * var(--pt)); }
+.logo-doc__img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: left top; }
+.logo-doc__titulos { position: absolute; top: calc(50 * var(--pt)); right: calc(50 * var(--pt)); text-align: right; line-height: 1.25; }
+.logo-doc__documento { display: block; font-size: calc(18 * var(--pt)); font-weight: 700; color: var(--ink); }
+.logo-doc__numero { display: block; font-size: calc(11 * var(--pt)); color: var(--muted); }
+.logo-doc__lineas { position: absolute; left: calc(50 * var(--pt)); right: calc(50 * var(--pt)); top: calc(120 * var(--pt)); display: flex; flex-direction: column; gap: calc(10 * var(--pt)); }
+.logo-doc__linea { display: block; height: calc(8 * var(--pt)); background: var(--bg); border-radius: var(--r-full); }
+.logo-doc__linea:nth-child(2) { width: 80%; }
+.logo-doc__linea:nth-child(3) { width: 55%; }
+.logo-doc__aviso, .logo-doc__pendiente { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.logo-doc__pendiente { color: var(--body); font-weight: 600; }
