@@ -17,6 +17,8 @@ import {
 } from '../../domain/lecturaTicket';
 import { zonaDelMerchant } from '../../../../core/zonaDelMerchant';
 import { leerRetencionPracticada } from '../../domain/retencionPracticadaEntrada'; // SCRUM-1721
+import { puedeVerElGasto, destinoPermitido, puedeTocarSuGasto } from '../../domain/accesoAlGasto'; // SCRUM-1898
+import { seesAllJobs } from '../../../../core/http/roleCapabilities'; // SCRUM-1898 · SCRUM-164: sin gate de rol a mano
 
 const router = Router();
 
@@ -24,16 +26,17 @@ const router = Router();
 // Crear un gasto es trabajo de campo (compra un codo de 12 € en el almacén y lo registra
 // desde la furgoneta; cerrarlo le obliga a llamar al jefe). Leer el conjunto NO lo es:
 // la lista completa, los totales del mes y el margen por presupuesto son economía del
-// negocio. De ahí que POST y /categories queden abiertos y las cinco de lectura/escritura
-// sobre gasto ajeno vayan a admin.
+// negocio. De ahí que POST y /categories queden abiertos y la lista, los totales y el
+// margen vayan a admin.
 //
-// PUT y DELETE son admin en V1 por una limitación de datos, no por criterio: Expense NO
-// tiene campo de autoría (ni teamMemberId ni operarioId), así que no hay forma de
-// distinguir "su gasto" del de un compañero. Abrirlos dejaría a cualquier técnico editar
-// o borrar el gasto de otro. INCOHERENCIA ASUMIDA Y REPORTADA: puede crear el gasto pero
-// no corregir el importe que tecleó mal — la fricción se traslada del alta a la
-// corrección. Se levanta cuando exista el campo (ver el ticket de Expense.teamMemberId,
-// bloqueante de la V2 con patrón row-level tipo SCRUM-23).
+// SCRUM-1898 (decisión del fundador c.23115) · PUT y DELETE ya NO son solo admin. Eran admin
+// por un motivo que dejó de ser cierto en SCRUM-109: la autoría SÍ existe (`teamMemberId`, lo
+// escribe el alta con el de la sesión). Ahora el técnico corrige o borra SU gasto —solo el
+// suyo— MIENTRAS NO ESTÉ VALORADO (`puedeTocarSuGasto`, `accesoAlGasto.ts`). El de un
+// compañero, el del jefe, el valorado o el que no se puede medir siguen dándole el 403 de
+// siempre, con el mismo cuerpo que `requireRole('admin')`. El admin, como estaba.
+// Y la FOTO se le abre con el candado del trabajo del gasto, igual que la lista
+// `GET /admin/jobs/:id/gastos` (SCRUM-370): ver la foto no puede ser más que ver la fila.
 
 // SCRUM-135: referencia a una cotización/proveedor que no es de este merchant → 400, no 500.
 // Es entrada inválida, no un fallo del servidor. El mensaje NO distingue "no existe" de "no
@@ -43,10 +46,21 @@ function refErrorBody(err: ExpenseRefError) {
   return {
     ok: false,
     error: err.code,
-    message: err.code === 'quote_not_found'
+    // SCRUM-1898 · `job_not_found` dice lo mismo que `quote_not_found`: los dos son «ese trabajo».
+    message: err.code === 'quote_not_found' || err.code === 'job_not_found'
       ? 'Ese trabajo no existe en tu cuenta.'
       : 'Ese proveedor no existe en tu cuenta.',
   };
+}
+
+// SCRUM-1898 · el 403 de quien no puede tocar un gasto: EL MISMO cuerpo que daba `requireRole('admin')`
+// cuando PUT/DELETE eran solo admin. Para el técnico, nada cambia salvo en su propio gasto sin valorar.
+function prohibido(res: any) {
+  return res.status(403).json({ error: 'forbidden', required_role: 'admin' });
+}
+
+function quienLlama(req: any) {
+  return { merchantId: req.merchantId as number, userRole: req.userRole, teamMemberId: req.teamMemberId ?? null };
 }
 
 // GET /admin/expenses?month=2026-05&category=materiales&quoteId=5
@@ -111,25 +125,31 @@ router.get('/margin/:quoteId', requireRole('admin'), async (req, res) => {
  * `<img src="…">` —la cookie `pf_session` viaja sola, es `same-origin`— sin cargar la cadena en
  * memoria ni pasarla por el parser de JSON.
  *
- * MISMO PERMISO QUE LA LISTA (`admin`): la foto es una columna de la fila, y una fila que solo
- * lee un admin no puede tener una puerta más abierta que la lista de la que sale. El filtro por
- * `merchantId` es el de la regla 2 y decide: el gasto de otro negocio da **404**, el mismo que
- * un id que no existe — distinguirlos convertiría la ruta en un oráculo de ids ajenos.
+ * MISMO PERMISO QUE LA FILA DE LA QUE SALE: la foto es una columna de la fila, y no puede tener una
+ * puerta más abierta que la lista que la enseña. El admin la ve como siempre (su lista es la global).
+ * SCRUM-1898: el técnico la ve si el gasto sale en la lista de un trabajo SUYO
+ * (`GET /admin/jobs/:id/gastos`, autor o asignado): `puedeVerElGasto`. El filtro por `merchantId`
+ * es el de la regla 2 y decide: el gasto de otro negocio da **404**, el mismo que un id que no
+ * existe y el de un trabajo ajeno — distinguirlos convertiría la ruta en un oráculo de ids ajenos.
  *
  * `no-store` a propósito: la foto de un gasto se puede REEMPLAZAR desde el modal de edición, y no
  * hay `ETag` que lo delate todavía. Antes servir una foto vieja por un cacheo de 5 minutos que
  * ahorrar una petición.
  */
-router.get('/:id/foto', requireRole('admin'), async (req, res) => {
+router.get('/:id/foto', async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ ok: false, error: 'invalid_id' });
     const gasto = await prisma.expense.findFirst({
       where: { id, merchantId: req.merchantId },
-      select: { receiptData: true },
+      select: { receiptData: true, jobId: true, quoteId: true },
     });
-    // «No es tuyo», «no existe» y «no tiene foto» dan lo mismo: no hay nada que servir.
-    if (!gasto || !gasto.receiptData) return res.status(404).json({ ok: false, error: 'not_found' });
+    // «No es tuyo», «no existe», «no tiene foto» y (SCRUM-1898) «no es de un trabajo tuyo» dan lo
+    // mismo: no hay nada que servir. El candado va ANTES de leer un solo byte de la foto.
+    if (!gasto || !(await puedeVerElGasto(quienLlama(req), gasto))) {
+      return res.status(404).json({ ok: false, error: 'not_found' });
+    }
+    if (!gasto.receiptData) return res.status(404).json({ ok: false, error: 'not_found' });
 
     // El MISMO parser que valida la foto al leer el ticket (`parsearImagen`): un solo sitio decide
     // qué es una foto admitida, así que no se puede servir por aquí algo que allí se rechazaría.
@@ -182,7 +202,7 @@ router.post('/', async (req, res) => {
   try {
     // SCRUM-324 (E3) · los cinco del desglose. Sin ellos el gasto se guarda igual, pero el libro
     // de facturas recibidas lo EXCLUYE (`libroRecibidas.ts:98`) y sale sin un solo asiento.
-    const { quoteId, providerId, concept, amount, currency, category, date, notes, receiptData, nifProveedor,
+    const { quoteId, jobId, providerId, concept, amount, currency, category, date, notes, receiptData, nifProveedor,
             baseAmount, vatRate, vatAmount, providerInvoiceNumber, providerInvoiceDate,
             retencionPracticadaTipo, retencionPracticadaCuota } = req.body || {};
     if (!concept || typeof concept !== 'string') return res.status(400).json({ error: 'concept_required' });
@@ -191,10 +211,16 @@ router.post('/', async (req, res) => {
 
     // SCRUM-1379 · los ids del CUERPO van a la base igual que el de la URL.
     const quoteIdNum = quoteId ? Number(quoteId) : null;
+    const jobIdNum = jobId ? Number(jobId) : null; // SCRUM-1898
     const providerIdNum = providerId ? Number(providerId) : null;
-    if ((quoteIdNum !== null && !cabeEnColumnaInt(quoteIdNum)) || (providerIdNum !== null && !cabeEnColumnaInt(providerIdNum))) {
+    if ((quoteIdNum !== null && !cabeEnColumnaInt(quoteIdNum)) || (providerIdNum !== null && !cabeEnColumnaInt(providerIdNum))
+        || (jobIdNum !== null && !cabeEnColumnaInt(jobIdNum))) {
       return res.status(400).json({ error: 'invalid_id' });
     }
+    // SCRUM-1898 · 🔴 EL CANDADO DE LA FICHA, también al apuntar: un técnico solo cuelga un gasto en
+    // un trabajo que puede abrir (autor o asignado), ni por `jobId` ni por el presupuesto de otro.
+    const destino = await destinoPermitido(quienLlama(req), { jobId: jobIdNum, quoteId: quoteIdNum });
+    if (destino) return res.status(400).json(refErrorBody(new ExpenseRefError(destino)));
     // SCRUM-1721 · ①③ la retención de IRPF que el profesional PRACTICA (111/115). Antes no se leía
     // y el borrador salía a cero (SCRUM-1066 c.21634). Solo códigos de error: los textos son de S2.
     // La opción «No» (④, `retencionPracticadaDeclarada`) va aparte, en SCRUM-1721b.
@@ -203,6 +229,7 @@ router.post('/', async (req, res) => {
 
     const expense = await createExpense(req.merchantId, {
       quoteId:    quoteIdNum,
+      jobId:      jobIdNum,
       providerId: providerIdNum,
       concept:    String(concept).trim(),
       amount:     Number(amount),
@@ -324,11 +351,18 @@ router.post('/leer-ticket', async (req, res) => {
 });
 
 // PUT /admin/expenses/:id
-router.put('/:id', requireRole('admin'), async (req, res) => {
+// SCRUM-1898 · admin: como siempre. Técnico: solo SU gasto y sin valorar (`puedeTocarSuGasto`), y si
+// lo mueve de trabajo o de presupuesto, con el mismo candado que el alta (`destinoPermitido`).
+router.put('/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
-    const { concept, amount, currency, category, date, notes, quoteId, providerId, receiptData,
+    // Antes que leer el cuerpo: el técnico que no puede tocarlo recibe el 403 de siempre, sin más pistas.
+    // `seesAllJobs` (lista blanca: sólo 'admin') es exactamente la pregunta de `requireRole('admin')`,
+    // que era el gate de esta ruta; la regla de rol vive en roleCapabilities.ts (SCRUM-164).
+    const esAdmin = seesAllJobs(req.userRole);
+    if (!esAdmin && !(await puedeTocarSuGasto(quienLlama(req), id))) return prohibido(res);
+    const { concept, amount, currency, category, date, notes, quoteId, jobId, providerId, receiptData,
             baseAmount, vatRate, vatAmount, providerInvoiceNumber, providerInvoiceDate, nifProveedor,
             retencionPracticadaTipo, retencionPracticadaCuota } = req.body || {};
     const patch: any = {};
@@ -339,10 +373,16 @@ router.put('/:id', requireRole('admin'), async (req, res) => {
     if (date        !== undefined) patch.date        = new Date(date);
     if (notes       !== undefined) patch.notes       = notes ? String(notes) : null;
     if (quoteId     !== undefined) patch.quoteId     = quoteId ? Number(quoteId) : null;
+    if (jobId       !== undefined) patch.jobId       = jobId ? Number(jobId) : null; // SCRUM-1898
     if (providerId  !== undefined) patch.providerId  = providerId ? Number(providerId) : null;
     // SCRUM-1379 · los ids del CUERPO van a la base igual que el de la URL.
-    if ((patch.quoteId != null && !cabeEnColumnaInt(patch.quoteId)) || (patch.providerId != null && !cabeEnColumnaInt(patch.providerId))) {
+    if ((patch.quoteId != null && !cabeEnColumnaInt(patch.quoteId)) || (patch.providerId != null && !cabeEnColumnaInt(patch.providerId))
+        || (patch.jobId != null && !cabeEnColumnaInt(patch.jobId))) {
       return res.status(400).json({ error: 'invalid_id' });
+    }
+    if (!esAdmin) {
+      const destino = await destinoPermitido(quienLlama(req), { jobId: patch.jobId, quoteId: patch.quoteId });
+      if (destino) return res.status(400).json(refErrorBody(new ExpenseRefError(destino)));
     }
     if (receiptData !== undefined) patch.receiptData = receiptData ? String(receiptData) : null;
       // SCRUM-324 (E3) · en la edición se distingue «no lo mandes» (`undefined`, no se toca) de
@@ -389,10 +429,12 @@ router.put('/:id', requireRole('admin'), async (req, res) => {
 });
 
 // DELETE /admin/expenses/:id
-router.delete('/:id', requireRole('admin'), async (req, res) => {
+// SCRUM-1898 · admin: como siempre. Técnico: solo SU gasto y sin valorar; si no, el 403 de siempre.
+router.delete('/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
+    if (!seesAllJobs(req.userRole) && !(await puedeTocarSuGasto(quienLlama(req), id))) return prohibido(res);
     const deleted = await deleteExpense(req.merchantId, id);
     if (!deleted) return res.status(404).json({ error: 'not_found' });
     return res.json({ ok: true });

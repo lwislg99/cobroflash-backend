@@ -13,6 +13,7 @@ import { lineasSinValorar, puedeEditarContenido, puedeEditarPrecios, type Estado
 import { trabajoParaElRol, descripcionDelCalendario } from '../../domain/trabajoParaElRol'; // SCRUM-1662 (c.21555)
 import { albaranParaElRol } from '../../domain/albaranParaElRol'; // SCRUM-1707 (c.21547 Q2)
 import { listExpenses } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
+import { dondeEstanValorados } from '../../../expenses/domain/accesoAlGasto'; // SCRUM-1898b
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../domain/accesoAlTrabajo'; // SCRUM-1706: los tres ejes, también en `/:id`
 import { canTransition, estadoCobroFor, importeDeReferencia, JOB_TIPOS_OPERACION } from '../../domain/job.service';
 import { recordAudit, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../../system/audit.service'; // SCRUM-66 · SCRUM-207 · SCRUM-206b
@@ -1037,11 +1038,19 @@ router.get('/:id/gastos', async (req, res) => {
         return res.status(404).json({ error: 'not_found' });
       }
     }
-    // Un Trabajo sin cotización no puede tener gastos vinculados: el gasto se ata por `quoteId`.
-    // Lista VACÍA, no 404: «no tiene gastos» es una respuesta, no un error.
-    if (job.quoteId == null) return res.json({ gastos: [] });
-    const gastos = await listExpenses(req.merchantId!, { quoteId: job.quoteId });
-    return res.json({ gastos });
+    // SCRUM-1898 · el gasto es del TRABAJO: salen los que llevan su `jobId` Y los históricos
+    // (`job_id` NULL) por cualquiera de sus presupuestos (el original, `Job.quoteId`, y los
+    // adicionales, `Quote.jobId`). Una avería sin presupuesto ya no da `[]` por fuerza.
+    const adicionales = await prisma.quote.findMany({
+      where: { merchantId: req.merchantId, jobId: job.id }, select: { id: true },
+    });
+    const quoteIds = [...new Set([job.quoteId, ...adicionales.map((q) => q.id)]
+      .filter((q): q is number => q != null))];
+    const gastos = await listExpenses(req.merchantId!, { delTrabajo: { jobId: job.id, quoteIds } });
+    // SCRUM-1898b · `valoradoEn` sólo al admin (veta de dinero, como `trabajoParaElRol`).
+    if (seesOnlyOwnJobs(req.userRole)) return res.json({ gastos });
+    const valorados = await dondeEstanValorados(req.merchantId!, gastos.map((g) => g.id));
+    return res.json({ gastos: gastos.map((g) => ({ ...g, valoradoEn: valorados.get(g.id) ?? null })) });
   } catch (err: any) {
     console.error('[GET /admin/jobs/:id/gastos]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });

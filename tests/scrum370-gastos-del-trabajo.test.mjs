@@ -57,11 +57,20 @@ test('SCRUM-370 · 🔴 CONTROL NEGATIVO: el Trabajo AJENO da 404, no la lista',
     '🔴 se leen los gastos ANTES de comprobar de quién es el Trabajo');
 });
 
-test('SCRUM-370 · un Trabajo sin cotización responde lista VACÍA, no error', () => {
-  // El gasto se ata por `quoteId`. «No tiene gastos» es una respuesta, no un fallo — devolver 404
-  // haría que la pantalla enseñara un error donde no hay ninguno.
-  assert.match(bloque, /job\.quoteId == null\) return res\.json\(\{ gastos: \[\] \}\)/,
-    '🔴 un Trabajo sin cotización no devuelve lista vacía');
+test('SCRUM-370 · un Trabajo sin cotización responde LISTA, no error (SCRUM-1898: ya no `[]` por fuerza)', () => {
+  // «No tiene gastos» es una respuesta, no un fallo — devolver 404 haría que la pantalla enseñara
+  // un error donde no hay ninguno.
+  // SCRUM-1898 (decisión del fundador c.23115) · hasta aquí este caso fijaba
+  // `if (job.quoteId == null) return res.json({ gastos: [] })`: el gasto se ataba SOLO por el
+  // presupuesto, y una avería sin presupuesto no podía tener gastos. Ahora el gasto es del TRABAJO:
+  // la lista se pide SIEMPRE, por `jobId` y por sus presupuestos. Lo que se mantiene es lo de
+  // arriba: nunca un 404 por estar vacía. El comportamiento lo mide
+  // `tests/scrum1898-gastos-del-trabajo-servidor.test.mjs` (②) con la ruta de verdad.
+  assert.ok(!/job\.quoteId == null\) return res\.json\(\{ gastos: \[\] \}\)/.test(bloque),
+    '🔴 la avería sin presupuesto vuelve a dar `[]` por fuerza: el gasto con `jobId` no se vería');
+  assert.match(bloque, /listExpenses\(req\.merchantId!, \{ delTrabajo: \{ jobId: job\.id, quoteIds \} \}\)/,
+    '🔴 la lista del Trabajo no une los dos caminos (jobId + presupuestos)');
+  assert.match(bloque, /return res\.json\(\{ gastos \}\)/, '🔴 la ruta no responde la lista');
 });
 
 test('SCRUM-370 · 🔴 EL LÍMITE: aquí no hay márgenes, ni totales, ni presupuesto', () => {
