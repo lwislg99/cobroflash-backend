@@ -167,6 +167,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" })
         : null,
       emailDisabledReason: quote.customer && quote.customer.email ? null : "Este cliente no tiene email guardado",
+      // S2 · SCRUM-1907b · el correo de respaldo también enseña a quién va antes de salir.
+      confirmarCorreo: { que: 'presupuesto', nombre: quote.customer && quote.customer.name, contacto: quote.customer && quote.customer.email },
       onRetry: retryFn,
     });
     statusBox.appendChild(bar);
@@ -601,6 +603,11 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
 
     btnSend.addEventListener('click', async () => {
       if (!hasPhone) return;
+      // S2 · SCRUM-1907b · el destinatario a la vista ANTES del POST; sin confirmar (o sin pieza), no sale.
+      const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+        que: 'presupuesto', canal: 'whatsapp', nombre: c.name, contacto: window.numeroDeWhatsApp(c), junto: btnSend,
+      });
+      if (!confirmado) return;
       btnSend.disabled = true;
       const original = btnSend.textContent;
       btnSend.textContent = 'Enviando…';
@@ -655,6 +662,11 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     }
     btnEmail.addEventListener('click', async () => {
       if (!hasEmail) return;
+      // S2 · SCRUM-1907b · ídem, por correo.
+      const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+        que: 'presupuesto', canal: 'correo', nombre: quote.customer.name, contacto: quote.customer.email, junto: btnEmail,
+      });
+      if (!confirmado) return;
       btnEmail.disabled = true;
       const original = btnEmail.textContent;
       btnEmail.textContent = 'Enviando…';
