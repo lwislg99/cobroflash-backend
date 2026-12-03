@@ -123,7 +123,17 @@ async function fichaDe(banco, id) {
   return {
     r, nodos,
     eliminar: () => por('data-accion', 'btnEliminar'),
-    archivar: () => por('data-accion', 'btnArchivar'),
+    // SCRUM-1917b · «Archivar» está en el «⋯» de la cabecera (tabla: `overflow`); se cuenta ABRIÉNDOLO.
+    // Sin «⋯» en esta ficha no hay menú que contar (uno colgado de `body` sería de otra ficha).
+    archivar: () => {
+      const visibles = por('data-accion', 'btnArchivar');
+      const disparadores = nodos().filter((n) => /\boverflow-trigger\b/.test(String(n.className)));
+      if (!disparadores.length) return visibles;
+      for (const t of disparadores) if (t.getAttribute('aria-expanded') !== 'true') t.click();
+      return [...visibles, ...todos(banco.ctx.document.body).filter((n) => n.getAttribute
+        && n.getAttribute('data-accion') === 'btnArchivar' && n.getAttribute('role') === 'menuitem')];
+    },
+    menuArchivar: () => nodos().find((n) => /\boverflow-trigger\b/.test(String(n.className))),
     confirmar: () => por('data-eliminar', 'confirmar')[0],
     si: () => por('data-eliminar', 'si')[0],
     cancelar: () => por('data-eliminar', 'cancelar')[0],
@@ -197,9 +207,10 @@ test('SCRUM-1897b · ② va en la cabecera, junto a «Archivar» y antes de «�
   const srv = servidor([{ id: 1, status: 'draft' }]);
   const f = await fichaDe(montarBanco(srv), 1);
   const [b] = f.eliminar();
-  const [a] = f.archivar();
-  assert.ok(b && a, '🔴 CIEGO: en un borrador limpio deben estar «Archivar» y «Eliminar presupuesto»');
-  assert.equal(b.parentNode, a.parentNode, '🔴 «Eliminar presupuesto» no está en la misma fila que «Archivar»');
+  // SCRUM-1917b · lo que está en la fila es el «⋯» que lleva «Archivar», no el ítem (vive en el menú).
+  const a = f.menuArchivar();
+  assert.ok(b && a && f.archivar().length === 1, '🔴 CIEGO: en un borrador limpio deben estar «Archivar» (en su «⋯») y «Eliminar presupuesto»');
+  assert.equal(b.parentNode, a.parentNode, '🔴 «Eliminar presupuesto» no está en la misma fila que el «⋯» de «Archivar»');
   const hermanos = b.parentNode.hijos.map((h) => h.textContent);
   assert.equal(hermanos[hermanos.length - 1], '← Volver', '🔴 «← Volver» dejó de ser el último');
 });

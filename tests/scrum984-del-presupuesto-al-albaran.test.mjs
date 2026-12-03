@@ -456,6 +456,29 @@ test('SCRUM-984 · 🔴 TABLA = PANTALLA en `accepted`: cada botón que declara 
     assert.equal(sinEmoji(n.textContent), QUOTE_ACTION_ROTULOS[id],
       `🔴 el rótulo de \`${id}\` en pantalla («${n.textContent}») no es el de la tabla («${QUOTE_ACTION_ROTULOS[id]}»)`);
   }
+  // SCRUM-1917b · Y LO QUE VA EN EL «⋯»: con el menú cerrado sus ítems no están en el DOM, así que el
+  // bucle de arriba no los ve. Se ABRE cada «⋯» de la ficha y cada ítem declarado tiene que ser
+  // `overflow` en la tabla, con su rótulo. Caso POSITIVO añadido con cita: plan de SCRUM-1917 c.23136,
+  // sobre la autorización del fundador en SCRUM-1917 c.23135; salidas firmadas en los usos nº31
+  // (SCRUM-1656 c.23122) y nº32 (c.23130).
+  const disparadores = m.nodos.filter((n) => /\boverflow-trigger\b/.test(String(n.className)));
+  const enMenus = [];
+  for (const t of disparadores) {
+    if (t.getAttribute('aria-expanded') !== 'true') t.click();
+    for (const n of todos(m.banco.ctx.document.body)) {
+      if (n.getAttribute && n.getAttribute('role') === 'menuitem' && n.getAttribute('data-accion')) enMenus.push(n);
+    }
+  }
+  // SUELO del positivo: en `accepted` la tabla pone «Archivar» en `overflow`; si no aparece al abrir, el
+  // bucle de abajo no compara nada.
+  assert.ok(enMenus.some((n) => n.getAttribute('data-accion') === 'btnArchivar'),
+    `🔴 CIEGO: abrí ${disparadores.length} «⋯» y «Archivar» no está en ninguno`);
+  for (const n of enMenus) {
+    const id = n.getAttribute('data-accion');
+    assert.equal(destino(id), 'overflow', `🔴 la pantalla pone \`${id}\` en el «⋯» y la tabla lo tiene «${destino(id)}»`);
+    assert.equal(sinEmoji(n.textContent), QUOTE_ACTION_ROTULOS[id],
+      `🔴 el rótulo de \`${id}\` en el «⋯» («${n.textContent}») no es el de la tabla («${QUOTE_ACTION_ROTULOS[id]}»)`);
+  }
   // Y lo que la tabla declara PRIMARIA en accepted es lo que la pantalla ofrece como primaria.
   const primariasTabla = QUOTE_ACTION_REGISTRY.filter((a) => a.destinos.accepted === 'primaria').map((a) => a.id);
   assert.deepEqual(primariasTabla, ['btnCobrar'], '🔴 la primaria de `accepted` en la tabla no es «Cobrar ahora»');
