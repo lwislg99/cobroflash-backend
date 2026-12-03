@@ -89,6 +89,74 @@
     return dinero + ' (' + perc + ' %)';
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1902 · EL MARGEN EN VIVO del editor, solo para el dueño (`puedeVerEconomia`).
+  //
+  // Plan y literales firmados por delegación: uso nº37 (SCRUM-1656 c.23145); el singular, uso nº39.
+  // Este margen SÍ es coste real (el `costeUnitario` de la línea), a diferencia del de arriba, que es
+  // el markup. Vive fuera del pie del documento (DOC-08 / SCRUM-598: el pie es papel del cliente), y
+  // sus cifras salen del MISMO recorrido de `recalcTotals` (disciplina SCRUM-229): estas funciones se
+  // LLAMAN desde ese bucle, no recorren nada por su cuenta.
+  // ═══════════════════════════════════════════════════════════════════════════════════════════
+
+  /** Semáforo firmado en el nº37 (SCRUM-1656 c.23145): ROJO <0 % · ÁMBAR 0–15 % · VERDE ≥15 %. */
+  const UMBRALES_MARGEN_EN_VIVO_N37_C23145 = Object.freeze({ rojoPorDebajoDe: 0, verdeDesde: 15 });
+
+  /**
+   * El coste de UNA línea: coste unitario × cantidad, y si se sabe.
+   * 🔴 Vacío, ilegible o negativo es `conocido: false`, NUNCA cero: una línea sin coste no es una
+   * línea que costó cero (mismo criterio que `costeParaPayload`, SCRUM-661). Un 0 escrito sí es coste.
+   */
+  function costeDeLineaEnVivo(entrada) {
+    const crudo = String((entrada && entrada.costeRaw) ?? '').trim();
+    if (crudo === '') return { coste: 0, conocido: false };
+    const unitario = Number(crudo.replace(',', '.'));
+    if (!Number.isFinite(unitario) || unitario < 0) return { coste: 0, conocido: false };
+    const qty = aNumero(entrada.qtyRaw);
+    const safeQty = Number.isFinite(qty) ? qty : 0;
+    return { coste: unitario * safeQty, conocido: true };
+  }
+
+  /** El tono del semáforo para un margen en % (el que se LEE, ya redondeado). */
+  function tonoDelMargen(pct) {
+    const u = UMBRALES_MARGEN_EN_VIVO_N37_C23145;
+    if (pct < u.rojoPorDebajoDe) return 'rojo';
+    if (pct < u.verdeDesde) return 'ambar';
+    return 'verde';
+  }
+
+  /**
+   * El margen del documento: `(documento − costes) / documento`, en % entero.
+   * · Sin base del documento (>0) devuelve `null`: no hay panel (nº39).
+   * · Con costes que faltan, `tono: null`: sin color, porque la cifra sale inflada (nº39, fail-closed).
+   * · El tono se decide sobre el % redondeado, para que el color diga lo mismo que la cifra.
+   */
+  function margenEnVivo(entrada) {
+    const costes = (entrada && entrada.costes) || 0;
+    const documento = (entrada && entrada.documento) || 0;
+    const faltan = (entrada && entrada.faltan) || 0;
+    if (!(documento > 0)) return null;
+    const margenPct = Math.round(((documento - costes) / documento) * 100) || 0;
+    return { costes, documento, faltan, margenPct, tono: faltan > 0 ? null : tonoDelMargen(margenPct) };
+  }
+
+  /**
+   * Los literales firmados: «Costes {X} · Documento {Y} · Margen {Z}%» (nº37) y, si faltan costes,
+   * «faltan costes en {N} líneas» (nº37) o, con N=1, «falta el coste en 1 línea» (nº39).
+   */
+  function textosMargenEnVivo(m, fmt) {
+    const resumen = 'Costes ' + fmt(m.costes) + ' · Documento ' + fmt(m.documento) + ' · Margen ' + m.margenPct + '%';
+    let aviso = null;
+    if (m.faltan === 1) aviso = 'falta el coste en 1 línea';
+    else if (m.faltan > 1) aviso = 'faltan costes en ' + m.faltan + ' líneas';
+    return { resumen, aviso };
+  }
+
   root.margenDeLinea = margenDeLinea;
   root.textoMargen = textoMargen;
+  root.UMBRALES_MARGEN_EN_VIVO_N37_C23145 = UMBRALES_MARGEN_EN_VIVO_N37_C23145;
+  root.costeDeLineaEnVivo = costeDeLineaEnVivo;
+  root.tonoDelMargen = tonoDelMargen;
+  root.margenEnVivo = margenEnVivo;
+  root.textosMargenEnVivo = textosMargenEnVivo;
 })(typeof window !== 'undefined' ? window : globalThis);
