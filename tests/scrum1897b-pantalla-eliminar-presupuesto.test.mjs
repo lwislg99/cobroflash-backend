@@ -38,26 +38,22 @@ const T = {
 };
 const BORRABLES = ['draft', 'pending_approval', 'sent', 'rejected', 'expired'];
 
-const VISTA = 'public/dashboard/js/quotesDetailView.js';
-const MATRIZ = 'SCRUM-1897b · ② SUELO + matriz: admin en un estado borrable sin factura ni cobro → UN botón; el resto → ninguno';
-const VIAJE = 'SCRUM-1897b · ③ 🔴 sin confirmar NO se borra; «Cancelar» tampoco; confirmar → UN DELETE, T4 y a la lista';
-
 /** Cada una se aplicó sobre la pieza y tumbó el caso que nombra (medido el 3-dic, registro SCRUM-1897.md). */
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // Se ofrece borrar un presupuesto con un cobro en marcha.
-    fichero: VISTA, de: '&& quote.charge === null && !decisionAceptada', a: '&& !decisionAceptada', cae: MATRIZ },
+    fichero: 'public/dashboard/js/quotesDetailView.js', de: '&& quote.charge === null && !decisionAceptada', a: '&& !decisionAceptada', cae: 'SCRUM-1897b · ② SUELO + matriz: admin en un estado borrable sin factura ni cobro → UN botón; el resto → ninguno' },
   { // Se ofrece borrar un presupuesto facturado.
-    fichero: VISTA, de: '&& quote.invoices.length === 0', a: '', cae: MATRIZ },
+    fichero: 'public/dashboard/js/quotesDetailView.js', de: '&& quote.invoices.length === 0', a: '', cae: 'SCRUM-1897b · ② SUELO + matriz: admin en un estado borrable sin factura ni cobro → UN botón; el resto → ninguno' },
   { // Se le ofrece a un técnico, cuyo 403 diría «Inténtalo de nuevo».
-    fichero: VISTA, de: "window.appUserRole === 'admin'\n    && !!destinoEliminar", a: '!!destinoEliminar', cae: MATRIZ },
+    fichero: 'public/dashboard/js/quotesDetailView.js', de: "window.appUserRole === 'admin'\n    && !!destinoEliminar", a: '!!destinoEliminar', cae: 'SCRUM-1897b · ② SUELO + matriz: admin en un estado borrable sin factura ni cobro → UN botón; el resto → ninguno' },
   { // Un doble toque manda dos DELETE.
-    fichero: VISTA, de: 'if (eliminando) return;', a: '', cae: VIAJE },
+    fichero: 'public/dashboard/js/quotesDetailView.js', de: 'if (eliminando) return;', a: '', cae: 'SCRUM-1897b · ③ 🔴 sin confirmar NO se borra; «Cancelar» tampoco; confirmar → UN DELETE, T4 y a la lista' },
   { // El primer clic borra, sin preguntar.
-    fichero: VISTA, de: 'eliminarBtn.disabled = true;\n      confirmar.hidden = false;', a: 'eliminarBtn.disabled = true;\n      confirmar.hidden = false; siEliminar.click();', cae: VIAJE },
+    fichero: 'public/dashboard/js/quotesDetailView.js', de: 'eliminarBtn.disabled = true;\n      confirmar.hidden = false;', a: 'eliminarBtn.disabled = true;\n      confirmar.hidden = false; siEliminar.click();', cae: 'SCRUM-1897b · ③ 🔴 sin confirmar NO se borra; «Cancelar» tampoco; confirmar → UN DELETE, T4 y a la lista' },
   { // Se ofrece borrar lo que el cliente ya aceptó.
-    fichero: VISTA, de: '&& !decisionAceptada;', a: ';', cae: MATRIZ },
+    fichero: 'public/dashboard/js/quotesDetailView.js', de: '&& !decisionAceptada;', a: ';', cae: 'SCRUM-1897b · ② SUELO + matriz: admin en un estado borrable sin factura ni cobro → UN botón; el resto → ninguno' },
   { // Tras un 409 se sigue ofreciendo borrar lo que ya no es borrable.
-    fichero: VISTA, de: 'eliminarBtn.remove();', a: '', cae: 'SCRUM-1897b · ④ 409 facturado → su texto, sin navegar, sin T4 y sin ofrecer archivar' },
+    fichero: 'public/dashboard/js/quotesDetailView.js', de: 'eliminarBtn.remove();', a: '', cae: 'SCRUM-1897b · ④ 409 facturado → su texto, sin navegar, sin T4 y sin ofrecer archivar' },
 ];
 
 /** La ficha que devuelve el detalle. Rango de teléfono IMPOSIBLE: ningún envío llega a nadie. */
