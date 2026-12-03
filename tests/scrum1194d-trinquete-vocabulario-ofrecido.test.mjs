@@ -63,7 +63,7 @@ const arbolDelCaso = (ofrece) => arbolDeMentira({
 // Los 14 pares, declarados al nacer. Clave = `clavePar` (ruta · vocabulario [valores] · fichero).
 // `faltan` es lo que ninguna pantalla llamadora nombra. Uno por línea.
 export const DECLARADOS = [
-  { par: 'POST /admin/quotes/:id/archivar · ESTADOS_ARCHIVABLES [draft|rejected|expired] · src/modules/quotes/domain/archivado.ts', veredicto: 'PARCIAL', faltan: ['expired'], motivo: 'falso positivo (1194b): la ruta no lee cuerpo y compara con el status GUARDADO; el botón se ofrece en cualquier estado y decide el 409' },
+  { par: 'POST /admin/quotes/:id/archivar · ESTADOS_ARCHIVABLES [draft|sent|pending_approval|accepted|rejected|expired] · src/modules/quotes/domain/archivado.ts', veredicto: 'PARCIAL', faltan: ['expired'], motivo: 'falso positivo (1194b): la ruta no lee cuerpo y compara con el status GUARDADO; el botón se ofrece en cualquier estado y decide el 409 (vocabulario ensanchado a la FSM entera por SCRUM-1917)' },
   { par: 'POST /admin/onboarding/serie · PROHIBIDOS_SERIE ["|\'|<|>|=] · src/core/validation/fiscalInput.ts', veredicto: 'no nombra NINGUNO', faltan: ['"', "'", '<', '>', '='], motivo: 'no es la forma (1194): es una lista NEGRA de caracteres' },
   { par: 'POST /admin/products · ITEM_KIND [PRODUCTO|SERVICIO] · src/core/validation/schemas.ts', veredicto: 'no nombra NINGUNO', faltan: ['PRODUCTO', 'SERVICIO'], motivo: 'falso positivo (1194): los valores los pone el componente switchTipoArticulo.js' },
   { par: 'PUT /admin/products/:id · ITEM_KIND [PRODUCTO|SERVICIO] · src/core/validation/schemas.ts', veredicto: 'no nombra NINGUNO', faltan: ['PRODUCTO', 'SERVICIO'], motivo: 'falso positivo (1194): los valores los pone el componente switchTipoArticulo.js' },
