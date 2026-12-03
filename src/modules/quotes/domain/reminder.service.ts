@@ -4,6 +4,7 @@ import { buildQuoteDecision } from '../../../integrations/whatsappTemplates';
 import { recordCustomerEvent } from '../../system/customerEvents.service';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
+import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 
 const REMINDER_AFTER_MS = 24 * 60 * 60 * 1000; // 24 horas
 
@@ -35,7 +36,8 @@ export async function sendPendingReminders(): Promise<void> {
       // SCRUM-590 (CONT-19): el select TRAE EL MÓVIL. Sin esta línea el resolvedor lo recibiría
       // undefined y el recordatorio se iría al fijo — en silencio y sin fallar nada.
       customer: { select: { name: true, phone: true, mobile: true } },
-      merchant: { select: { name: true, logoUrl: true } },
+      // SCRUM-1915: `flags` y `country` para la puerta de envíos (botón de emergencia y silencio).
+      merchant: { select: { name: true, logoUrl: true, flags: true, country: true } },
     },
     take: 50, // procesar en lotes
   });
@@ -64,11 +66,20 @@ export async function sendPendingReminders(): Promise<void> {
     let reintentar = false;
 
     try {
+      // SCRUM-1915 · la puerta de envíos (botón de emergencia y silencio de este cliente). Cortado →
+      // fila failed con su motivo y el mismo aviso de «no entregado» de siempre. El candado se QUEDA
+      // puesto (el motivo no es un tope): «rollback: ON, lo cortado no se reenvía» (fila P).
+      const corte = await corteDeEnvioACliente({ merchantId: quote.merchantId, customerId: quote.customerId, merchant: quote.merchant });
+      if (corte) {
+        await registrarCorteDeWhatsApp({
+          merchantId: quote.merchantId, customerId: quote.customerId, to: phone, motivo: corte, type: 'template',
+          relatedType: 'quote', relatedId: quote.id,
+        });
+      }
       // Reusa quote_decision_es como recordatorio (estructura en whatsappTemplates.ts)
       // SCRUM-95: token opaco — el envío inicial ya debería haberlo creado, pero
       // ensureQuoteDecisionToken es idempotente/perezosa: lo genera si por lo que sea no existe.
-      const decisionToken = await ensureQuoteDecisionToken(quote.id, prisma);
-      const result: { ok: boolean; reason?: string; error?: unknown } = await sendWhatsAppTemplate({
+      const enviar = async () => sendWhatsAppTemplate({
         to: phone,
         merchantId: quote.merchantId, // J3: respeta waOptOut
         // SCRUM-1586 · SCRUM-1509 c.18881 (a): con el cliente, el tope por cliente y día se le evalúa.
@@ -79,9 +90,10 @@ export async function sendPendingReminders(): Promise<void> {
           quoteNumber: quote.quoteNumber ?? quote.id, // A1.2: número visible por merchant
           amount: Number(quote.total), // SCRUM-931: en bruto; la forma la da el builder
           currency: quote.currency,
-          decisionToken, // SCRUM-95: token opaco, no el id global
+          decisionToken: await ensureQuoteDecisionToken(quote.id, prisma), // SCRUM-95: token opaco, no el id global
         }),
       });
+      const result: { ok: boolean; reason?: string; error?: unknown } = corte ? { ok: false, reason: corte } : await enviar();
 
       if (result.ok) {
         console.log(`[reminder] OK → quote #${quote.id}`); // SCRUM-101: sin nombre del cliente en el log; el id ya identifica el registro

@@ -37,6 +37,8 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { inyectarBase, moduloDeDist } from './_envio-doblado.mjs';
 import { temporal } from './_temporal.mjs';
+import { reqDeSesion } from './_arnes-de-router.mjs'; // SCRUM-1344
+import { casosEscritos } from './_casos-escritos.mjs'; // SCRUM-1415
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const requiere = createRequire(import.meta.url);
@@ -49,10 +51,10 @@ const OTRO_CLIENTE = 1916;
 const TEL = '34000001915'; // rango imposible (SCRUM-262)
 
 // ── El estado que cada caso gobierna ─────────────────────────────────────────────────────────
-const E = { flags: null, filasWa: [], filasCorreo: [], smtp: 0, eventos: [], merchantLanza: false };
+const E = { flags: null, filasWa: [], filasCorreo: [], smtp: 0, eventos: [], merchantLanza: false, escrituras: [] };
 function reiniciar(flags) {
   E.flags = flags;
-  E.filasWa = []; E.filasCorreo = []; E.smtp = 0; E.eventos = []; E.merchantLanza = false;
+  E.filasWa = []; E.filasCorreo = []; E.smtp = 0; E.eventos = []; E.merchantLanza = false; E.escrituras = [];
   delete process.env.OUTBOUND_TO_CUSTOMERS_ENABLED;
 }
 
@@ -101,12 +103,18 @@ const respuestas = {
   'albaran.findUnique': ({ where, select }) => proyecta(ALBARANES.get(where.id), select),
   'albaran.update': ({ where, data }) => ({ ...ALBARANES.get(where.id), ...data }),
   'job.findFirst': ({ select }) => proyecta({ id: 77, merchantId: MERCHANT, customerId: CLIENTE, titulo: 'Baño 1915' }, select),
-  'customer.findFirst': ({ select }) => proyecta(ficha, select),
+  // Tenencia de verdad: sólo el cliente de ESTE merchant existe.
+  'customer.findFirst': ({ where, select }) =>
+    (where?.merchantId === MERCHANT && (where.id === undefined || where.id === CLIENTE) ? proyecta(ficha, select) : null),
   'customer.findUnique': ({ select }) => proyecta(ficha, select),
   'customerEvent.create': (a) => { E.eventos.push(a?.data); return { id: 1 }; },
   'whatsAppMessage.create': (a) => { E.filasWa.push(a.data); return { id: E.filasWa.length }; },
   'emailMessage.create': (a) => { E.filasCorreo.push(a.data); return { id: E.filasCorreo.length }; },
-  '$executeRaw': () => 0, // el cerrojo del tope de plantillas (SCRUM-1513)
+  // El cerrojo del tope de plantillas (SCRUM-1513) y, SCRUM-1915 ②, las escrituras del silencio.
+  '$executeRaw': (trozos, ...valores) => {
+    if (Array.isArray(trozos) && trozos.join('?').includes('UPDATE merchants')) E.escrituras.push(valores);
+    return 0;
+  },
 };
 
 const S_QUOTE = '../dist/modules/quotes/domain/sendQuote.service.js';
@@ -135,6 +143,7 @@ const { sendPendingReminders } = moduloDeDist(S_REMIND);
 const { sendAlbaranFirmadoWhatsApp, sendAlbaranParaFirmarWhatsApp } = moduloDeDist(S_ALB);
 const { sendInvoiceEmail, sendQuoteEmail } = moduloDeDist(S_MAIL);
 const { prisma: doble } = moduloDeDist('../dist/core/db/prisma.js');
+const silencioRouter = moduloDeDist('../dist/modules/messaging/app/routes/silencio.routes.js').default;
 
 /** Corre `fn` y devuelve cuántos WhatsApp habrían salido hacia Meta. */
 async function cuantosSalen(fn) {
@@ -153,29 +162,38 @@ async function cuantosSalen(fn) {
   }
 }
 
-const VIAS_WA = [
-  ['presupuesto por WhatsApp (humano)', () => sendQuoteWhatsAppToCustomer(7915, MERCHANT)],
-  ['recordatorio de presupuestos (cron)', () => sendPendingReminders()],
-  ['albarán para firmar (humano)', () => sendAlbaranParaFirmarWhatsApp(301)],
-  ['albarán firmado (humano y auto-envío tras la firma)', () => sendAlbaranFirmadoWhatsApp(302)],
-];
-const VIAS_CORREO = [
-  ['factura por correo', () => sendInvoiceEmail({ invoiceId: factura.id, toEmail: 'cliente@ejemplo.invalid', prisma: doble })],
-  ['presupuesto por correo', () => sendQuoteEmail({ quoteId: 7915, prisma: doble })],
-];
+const VIAS_WA = {
+  presupuesto: ['presupuesto por WhatsApp (humano)', () => sendQuoteWhatsAppToCustomer(7915, MERCHANT)],
+  recordatorio: ['recordatorio de presupuestos (cron)', () => sendPendingReminders()],
+  paraFirmar: ['albarán para firmar (humano)', () => sendAlbaranParaFirmarWhatsApp(301)],
+  firmado: ['albarán firmado (humano y auto-envío tras la firma)', () => sendAlbaranFirmadoWhatsApp(302)],
+};
+const VIAS_CORREO = {
+  factura: ['factura por correo', () => sendInvoiceEmail({ invoiceId: factura.id, toEmail: 'cliente@ejemplo.invalid', prisma: doble })],
+  presupuesto: ['presupuesto por correo', () => sendQuoteEmail({ quoteId: 7915, prisma: doble })],
+};
 
 const APAGADO = { OUTBOUND_TO_CUSTOMERS_ENABLED: false };
 const SILENCIADO = { CLIENTES_SILENCIADOS: [{ id: CLIENTE, desde: '2026-12-03T00:00:00.000Z' }] };
 
-for (const [nombre, via] of VIAS_WA) {
-  test(`SCRUM-1915 · 🔴 CONTROL POSITIVO · ${nombre}: con el botón en ON la sonda VE salir el envío`, async () => {
+// ── WhatsApp: tres casos por vía (control positivo, botón OFF, cliente silenciado) ─────────────
+const CASOS_WA = Object.keys(VIAS_WA).flatMap((v) => ['positivo', 'apagado', 'silenciado'].map((caso) => ({ v, caso })));
+const nombreWa = ({ v, caso }) => {
+  const nombre = VIAS_WA[v][0];
+  if (caso === 'positivo') return `SCRUM-1915 · 🔴 CONTROL POSITIVO · ${nombre}: con el botón en ON la sonda VE salir el envío`;
+  if (caso === 'apagado') return `SCRUM-1915 · ① ${nombre}: con OUTBOUND_TO_CUSTOMERS_ENABLED en OFF no sale NADA y queda fila failed con motivo`;
+  return `SCRUM-1915 · ② ${nombre}: a un cliente SILENCIADO no le sale NADA y queda fila failed con motivo`;
+};
+const casoWa = casosEscritos(CASOS_WA, nombreWa, async ({ v, caso }) => {
+  const [nombre, via] = VIAS_WA[v];
+  if (caso === 'positivo') {
     reiniciar({});
     const { salen, r, lanzo } = await cuantosSalen(via);
     assert.equal(lanzo, null, `CIEGO: la vía lanzó (${lanzo?.message}); sin envío no hay corte que medir`);
     assert.equal(salen, 1, `CIEGO: con el botón en ON no salió nada (${JSON.stringify(r)}): la sonda no caza envíos`);
-  });
-
-  test(`SCRUM-1915 · ① ${nombre}: con OUTBOUND_TO_CUSTOMERS_ENABLED en OFF no sale NADA y queda fila failed con motivo`, async () => {
+    return;
+  }
+  if (caso === 'apagado') {
     reiniciar(APAGADO);
     const { salen, r } = await cuantosSalen(via);
     assert.equal(salen, 0, `🔴 con el botón de emergencia apagado SALIÓ un WhatsApp al cliente (${nombre})`);
@@ -184,61 +202,78 @@ for (const [nombre, via] of VIAS_WA) {
     assert.ok(fila, `🔴 el corte no dejó fila failed con motivo envios_apagados: ${JSON.stringify(E.filasWa)}`);
     assert.equal(fila.merchantId, MERCHANT);
     assert.equal(fila.customerId, CLIENTE);
-  });
+    return;
+  }
+  reiniciar(SILENCIADO);
+  const { salen } = await cuantosSalen(via);
+  assert.equal(salen, 0, `🔴 a un cliente silenciado le SALIÓ un WhatsApp (${nombre})`);
+  assert.ok(E.filasWa.some((f) => f.status === 'failed' && f.error === 'cliente_silenciado'),
+    `🔴 sin fila failed cliente_silenciado: ${JSON.stringify(E.filasWa)}`);
+});
+test('SCRUM-1915 · 🔴 CONTROL POSITIVO · presupuesto por WhatsApp (humano): con el botón en ON la sonda VE salir el envío', casoWa(0));
+test('SCRUM-1915 · ① presupuesto por WhatsApp (humano): con OUTBOUND_TO_CUSTOMERS_ENABLED en OFF no sale NADA y queda fila failed con motivo', casoWa(1));
+test('SCRUM-1915 · ② presupuesto por WhatsApp (humano): a un cliente SILENCIADO no le sale NADA y queda fila failed con motivo', casoWa(2));
+test('SCRUM-1915 · 🔴 CONTROL POSITIVO · recordatorio de presupuestos (cron): con el botón en ON la sonda VE salir el envío', casoWa(3));
+test('SCRUM-1915 · ① recordatorio de presupuestos (cron): con OUTBOUND_TO_CUSTOMERS_ENABLED en OFF no sale NADA y queda fila failed con motivo', casoWa(4));
+test('SCRUM-1915 · ② recordatorio de presupuestos (cron): a un cliente SILENCIADO no le sale NADA y queda fila failed con motivo', casoWa(5));
+test('SCRUM-1915 · 🔴 CONTROL POSITIVO · albarán para firmar (humano): con el botón en ON la sonda VE salir el envío', casoWa(6));
+test('SCRUM-1915 · ① albarán para firmar (humano): con OUTBOUND_TO_CUSTOMERS_ENABLED en OFF no sale NADA y queda fila failed con motivo', casoWa(7));
+test('SCRUM-1915 · ② albarán para firmar (humano): a un cliente SILENCIADO no le sale NADA y queda fila failed con motivo', casoWa(8));
+test('SCRUM-1915 · 🔴 CONTROL POSITIVO · albarán firmado (humano y auto-envío tras la firma): con el botón en ON la sonda VE salir el envío', casoWa(9));
+test('SCRUM-1915 · ① albarán firmado (humano y auto-envío tras la firma): con OUTBOUND_TO_CUSTOMERS_ENABLED en OFF no sale NADA y queda fila failed con motivo', casoWa(10));
+test('SCRUM-1915 · ② albarán firmado (humano y auto-envío tras la firma): a un cliente SILENCIADO no le sale NADA y queda fila failed con motivo', casoWa(11));
+casoWa.todos();
 
-  test(`SCRUM-1915 · ② ${nombre}: a un cliente SILENCIADO no le sale NADA y queda fila failed con motivo`, async () => {
-    reiniciar(SILENCIADO);
-    const { salen } = await cuantosSalen(via);
-    assert.equal(salen, 0, `🔴 a un cliente silenciado le SALIÓ un WhatsApp (${nombre})`);
-    assert.ok(E.filasWa.some((f) => f.status === 'failed' && f.error === 'cliente_silenciado'),
-      `🔴 sin fila failed cliente_silenciado: ${JSON.stringify(E.filasWa)}`);
-  });
-}
-
-for (const [nombre, via] of VIAS_CORREO) {
-  test(`SCRUM-1915 · 🔴 CONTROL POSITIVO · ${nombre}: con el botón en ON el SMTP doblado recibe el envío`, async () => {
+// ── Correo: tres casos por vía ─────────────────────────────────────────────────────────────────
+const CASOS_CORREO = Object.keys(VIAS_CORREO).flatMap((v) => ['positivo', 'apagado', 'silenciado'].map((caso) => ({ v, caso })));
+const nombreCorreo = ({ v, caso }) => {
+  const nombre = VIAS_CORREO[v][0];
+  if (caso === 'positivo') return `SCRUM-1915 · 🔴 CONTROL POSITIVO · ${nombre}: con el botón en ON el SMTP doblado recibe el envío`;
+  if (caso === 'apagado') return `SCRUM-1915 · ① ${nombre}: con el botón en OFF no sale el correo, cae en su error y deja fila con motivo`;
+  return `SCRUM-1915 · ② ${nombre}: a un cliente silenciado no le sale el correo`;
+};
+const casoCorreo = casosEscritos(CASOS_CORREO, nombreCorreo, async ({ v, caso }) => {
+  const [nombre, via] = VIAS_CORREO[v];
+  if (caso === 'positivo') {
     reiniciar({});
     const { lanzo } = await cuantosSalen(via);
     assert.equal(lanzo, null, `CIEGO: la vía lanzó (${lanzo?.message})`);
     assert.equal(E.smtp, 1, 'CIEGO: con el botón en ON no salió ningún correo: la sonda no caza envíos');
-  });
-
-  test(`SCRUM-1915 · ① ${nombre}: con el botón en OFF no sale el correo, cae en su error y deja fila con motivo`, async () => {
-    reiniciar(APAGADO);
-    const { lanzo } = await cuantosSalen(via);
-    assert.equal(E.smtp, 0, `🔴 con el botón de emergencia apagado SALIÓ un correo al cliente (${nombre})`);
-    assert.ok(lanzo, '🔴 la vía no falló: el llamador contaría como enviado lo que no salió');
-    assert.ok(E.filasCorreo.some((f) => String(f.error ?? f.motivo ?? JSON.stringify(f)).includes('envios_apagados')),
-      `🔴 sin fila de correo con motivo envios_apagados: ${JSON.stringify(E.filasCorreo)}`);
-  });
-
-  test(`SCRUM-1915 · ② ${nombre}: a un cliente silenciado no le sale el correo`, async () => {
-    reiniciar(SILENCIADO);
-    const { lanzo } = await cuantosSalen(via);
-    assert.equal(E.smtp, 0, `🔴 a un cliente silenciado le SALIÓ un correo (${nombre})`);
-    assert.ok(lanzo, '🔴 la vía no falló con el cliente silenciado');
-    assert.ok(E.filasCorreo.some((f) => JSON.stringify(f).includes('cliente_silenciado')),
-      `🔴 sin fila de correo con motivo cliente_silenciado: ${JSON.stringify(E.filasCorreo)}`);
-  });
-}
+    return;
+  }
+  const motivo = caso === 'apagado' ? 'envios_apagados' : 'cliente_silenciado';
+  reiniciar(caso === 'apagado' ? APAGADO : SILENCIADO);
+  const { lanzo } = await cuantosSalen(via);
+  assert.equal(E.smtp, 0, `🔴 con la puerta cerrada (${motivo}) SALIÓ un correo al cliente (${nombre})`);
+  assert.ok(lanzo, '🔴 la vía no falló: el llamador contaría como enviado lo que no salió');
+  assert.ok(E.filasCorreo.some((f) => JSON.stringify(f).includes(motivo)),
+    `🔴 sin fila de correo con motivo ${motivo}: ${JSON.stringify(E.filasCorreo)}`);
+});
+test('SCRUM-1915 · 🔴 CONTROL POSITIVO · factura por correo: con el botón en ON el SMTP doblado recibe el envío', casoCorreo(0));
+test('SCRUM-1915 · ① factura por correo: con el botón en OFF no sale el correo, cae en su error y deja fila con motivo', casoCorreo(1));
+test('SCRUM-1915 · ② factura por correo: a un cliente silenciado no le sale el correo', casoCorreo(2));
+test('SCRUM-1915 · 🔴 CONTROL POSITIVO · presupuesto por correo: con el botón en ON el SMTP doblado recibe el envío', casoCorreo(3));
+test('SCRUM-1915 · ① presupuesto por correo: con el botón en OFF no sale el correo, cae en su error y deja fila con motivo', casoCorreo(4));
+test('SCRUM-1915 · ② presupuesto por correo: a un cliente silenciado no le sale el correo', casoCorreo(5));
+casoCorreo.todos();
 
 test('SCRUM-1915 · ② el silencio es de UN cliente: silenciar a otro no corta a éste (control de precisión)', async () => {
   reiniciar({ CLIENTES_SILENCIADOS: [{ id: OTRO_CLIENTE, desde: '2026-12-03T00:00:00.000Z' }] });
-  const { salen } = await cuantosSalen(VIAS_WA[0][1]);
+  const { salen } = await cuantosSalen(VIAS_WA.presupuesto[1]);
   assert.equal(salen, 1, '🔴 silenciar a OTRO cliente cortó a éste');
 });
 
 test('SCRUM-1915 · fail-closed: si la base no contesta, NO sale (motivo puerta_no_comprobable)', async () => {
   reiniciar({});
   E.merchantLanza = true;
-  const { salen } = await cuantosSalen(VIAS_WA[3][1]); // el firmado es el que pregunta a la base
+  const { salen } = await cuantosSalen(VIAS_WA.firmado[1]); // el firmado es el que pregunta a la base
   assert.equal(salen, 0, '🔴 sin poder leer el interruptor, el envío SALIÓ («no pude mirar» ≠ «está encendido»)');
   assert.ok(E.filasWa.some((f) => f.status === 'failed' && f.error === 'puerta_no_comprobable'));
 });
 
 test('SCRUM-1915 · fail-closed: una lista de silenciados ilegible corta (no se lee como «nadie silenciado»)', async () => {
   reiniciar({ CLIENTES_SILENCIADOS: 'roto' });
-  const { salen } = await cuantosSalen(VIAS_WA[0][1]);
+  const { salen } = await cuantosSalen(VIAS_WA.presupuesto[1]);
   assert.equal(salen, 0, '🔴 con la lista de silenciados ilegible el envío SALIÓ');
   assert.ok(E.filasWa.some((f) => f.error === 'puerta_no_comprobable'));
 });
@@ -247,12 +282,58 @@ test('SCRUM-1915 · precedencia merchant > env: el env en OFF apaga (mecanismo g
   reiniciar({});
   process.env.OUTBOUND_TO_CUSTOMERS_ENABLED = 'false';
   try {
-    assert.equal((await cuantosSalen(VIAS_WA[0][1])).salen, 0, '🔴 el env en OFF no apagó');
+    assert.equal((await cuantosSalen(VIAS_WA.presupuesto[1])).salen, 0, '🔴 el env en OFF no apagó');
     E.flags = { OUTBOUND_TO_CUSTOMERS_ENABLED: true };
-    assert.equal((await cuantosSalen(VIAS_WA[0][1])).salen, 1, '🔴 el override del merchant no ganó al env');
+    assert.equal((await cuantosSalen(VIAS_WA.presupuesto[1])).salen, 1, '🔴 el override del merchant no ganó al env');
   } finally {
     delete process.env.OUTBOUND_TO_CUSTOMERS_ENABLED;
   }
+});
+
+/**
+ * El router REAL del silencio, con una sesión de verdad (`reqDeSesion`: merchant Y rol, como
+ * `requireAuth`). Se le llama sin red: pasa por su `requireRole` igual que en producción.
+ */
+async function pideAlSilencio(metodo, rol, customerId = CLIENTE) {
+  return new Promise((ok, mal) => {
+    const req = reqDeSesion({ rol, merchantId: MERCHANT, method: metodo, url: `/${customerId}/silencio`, headers: {} });
+    const res = {
+      statusCode: 200,
+      status(c) { this.statusCode = c; return this; },
+      json(cuerpo) { ok({ status: this.statusCode, cuerpo }); return this; },
+    };
+    silencioRouter(req, res, (e) => (e ? mal(e) : ok({ status: 404, cuerpo: null })));
+  });
+}
+
+test('SCRUM-1915 ② · la ruta: solo el JEFE silencia y quita; el técnico ve el estado y no escribe', async () => {
+  reiniciar(SILENCIADO);
+  const verTecnico = await pideAlSilencio('GET', 'tecnico');
+  assert.equal(verTecnico.status, 200);
+  assert.equal(verTecnico.cuerpo.silenciado, true, '🔴 la ficha no sabría que el cliente está silenciado');
+  for (const metodo of ['POST', 'DELETE']) {
+    E.escrituras = [];
+    const r = await pideAlSilencio(metodo, 'tecnico');
+    assert.equal(r.status, 403, `🔴 un técnico pudo ${metodo} el silencio`);
+    assert.equal(E.escrituras.length, 0, `🔴 un ${metodo} de técnico escribió en merchants.flags`);
+    const jefe = await pideAlSilencio(metodo, 'admin');
+    assert.equal(jefe.status, 200, `CONTROL: el jefe no pudo ${metodo} (${JSON.stringify(jefe.cuerpo)})`);
+    assert.equal(E.escrituras.length, 1, `CONTROL: el ${metodo} del jefe no escribió`);
+    assert.ok(E.escrituras[0].includes(MERCHANT), '🔴 la escritura no va filtrada por el merchant de la sesión (regla 2)');
+  }
+});
+
+test('SCRUM-1915 ② · la ruta: un cliente de OTRO merchant es 404 y no escribe nada (regla 2)', async () => {
+  reiniciar({});
+  const r = await pideAlSilencio('POST', 'admin', 9999);
+  assert.equal(r.status, 404);
+  assert.equal(E.escrituras.length, 0, '🔴 se escribió el silencio de un cliente ajeno');
+});
+
+test('SCRUM-1915 ② · la ruta: lista ilegible → 503, nunca «no silenciado»', async () => {
+  reiniciar({ CLIENTES_SILENCIADOS: 'roto' });
+  const r = await pideAlSilencio('GET', 'admin');
+  assert.equal(r.status, 503, '🔴 una lista ilegible se contestó como un estado');
 });
 
 test('SCRUM-1915 · rollback: lo cortado en el cron NO se reenvía al volver a ON (el candado se queda puesto)', async () => {

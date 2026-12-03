@@ -92,6 +92,9 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   { method: 'GET',  path: '/admin/customers/:id/detail', why: 'Ficha e historial del cliente que va a visitar — la ficha entera; de sus documentos, sólo los suyos (SCRUM-1403)' },
   { method: 'GET',  path: '/admin/customers/:id/historial', why: 'SCRUM-980: los trabajos del cliente que va a visitar (solo los suyos)' },
   { method: 'GET',  path: '/admin/customers/:id/portal-url', why: 'Link del portal para dárselo al cliente en mano' },
+  // SCRUM-1915 ②: VER si el cliente está silenciado (la insignia de su ficha). Silenciar y quitarlo
+  // (POST/DELETE) son del jefe: `requireRole('admin')` en `silencio.routes.ts`.
+  { method: 'GET',  path: '/admin/customers/:id/silencio', why: 'SCRUM-1915: saber, antes de visitarlo, que a este cliente no se le envía nada' },
   // SCRUM-1014 (CRM): la agenda de sitios (direcciones de obra) es la misma clase de dato que
   // `PUT /admin/customers/:id` de arriba — el técnico apunta o corrige un sitio DESDE la obra,
   // que es justo cuando más falta hace. No escribe `shippingAddress` de ningún documento

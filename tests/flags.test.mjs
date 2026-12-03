@@ -9,7 +9,10 @@ import { isFlagEnabled, FLAG_DEFAULTS } from '../dist/core/flags.js';
 // SCRUM-244 (RGPD-1) añadió MERCHANT_DELETE_ENABLED con la misma aprobación explícita («② El flag:
 // MERCHANT_DELETE_ENABLED, por defecto OFF», fundador 10-ago-2026) y su fila en la Parte P. Y otra
 // vez el rojo llegó solo: el flag entró y esta lista lo cazó antes que ninguna persona.
-test('tabla P: exactamente los 13 flags del master con sus defaults', () => {
+// SCRUM-1915 añadió OUTBOUND_TO_CUSTOMERS_ENABLED (el botón de emergencia de envíos) con su fila P firmada
+// por delegación (SCRUM-1656 c.23102, uso nº26) sobre el GO del fundador del 2-dic-2026. Default ON: es
+// el único flag cuyo OFF es el lado SEGURO (apagar = no sale nada hacia los clientes).
+test('tabla P: exactamente los 14 flags del master con sus defaults', () => {
   assert.deepEqual(Object.keys(FLAG_DEFAULTS).sort(), [
     'BIZUM_AUTO_ENABLED',
     'BIZUM_MANUAL_ENABLED',
@@ -18,6 +21,7 @@ test('tabla P: exactamente los 13 flags del master con sus defaults', () => {
     'INVOICING_ES_ENABLED',
     'MAINTENANCE_ENABLED',
     'MERCHANT_DELETE_ENABLED',
+    'OUTBOUND_TO_CUSTOMERS_ENABLED',
     'PAYMENTS_CONNECT_ENABLED',
     'PUBLIC_PROFILE_ENABLED',
     'SIF_ENABLED',
@@ -25,8 +29,9 @@ test('tabla P: exactamente los 13 flags del master con sus defaults', () => {
     'VOICE_QUOTE_ENABLED',
     'WHATSAPP_TEMPLATES_ENABLED',
   ]);
-  // Único ON por defecto: el canal WhatsApp.
+  // ON por defecto: el canal WhatsApp y, SCRUM-1915, el permiso de enviar a clientes (su OFF corta).
   assert.equal(FLAG_DEFAULTS.WHATSAPP_TEMPLATES_ENABLED, true);
+  assert.equal(FLAG_DEFAULTS.OUTBOUND_TO_CUSTOMERS_ENABLED, true);
   assert.equal(FLAG_DEFAULTS.INVOICING_ES_ENABLED, false);
   assert.equal(FLAG_DEFAULTS.SIF_ENABLED, false);
   // Éste borra datos y es irreversible: encendido por defecto sería el peor default del sistema.

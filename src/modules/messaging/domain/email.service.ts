@@ -18,6 +18,33 @@ import { constanciaDeEnvio, constanciaDeFallo } from './constanciaCorreo';
 import { portalUrlDelCliente } from '../../system/customerAdmin'; // SCRUM-967b
 import { getLocale } from '../../../core/i18n/locales';
 import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444
+import { corteDeEnvioACliente, type MerchantDeLaPuerta } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
+import type { ContextoDeEnvio } from './registroDeEnvios';
+
+/**
+ * SCRUM-1915 · LA PUERTA DE LOS CORREOS AL CLIENTE. Cortado (botón de emergencia apagado, cliente
+ * silenciado o puerta que no se pudo leer) → fila de fallo con su motivo y una EXCEPCIÓN con el motivo
+ * por mensaje: es la forma en que estos dos emisores ya dicen «no salió» (`sin_transporte`,
+ * `invoice_pdf_unavailable`), y cada llamador la traduce a su error de siempre, sin texto nuevo.
+ * La fila se escribe también sin transporte configurado: un corte es una decisión, no un fallo de
+ * entrega, y «se pidió enviar y se cortó» es lo que hay que poder contestar después.
+ */
+async function puertaDelCorreo(p: {
+  merchantId: number; customerId: number | null; registro: ContextoDeEnvio; toEmail: string;
+  prisma: PrismaClient; merchant?: MerchantDeLaPuerta | null;
+}): Promise<void> {
+  const corte = await corteDeEnvioACliente(
+    { merchantId: p.merchantId, customerId: p.customerId, ...(p.merchant !== undefined ? { merchant: p.merchant } : {}) },
+    p.prisma,
+  );
+  if (!corte) return;
+  await registrarEnvio({
+    contexto: p.registro,
+    to: p.toEmail,
+    constancia: constanciaDeFallo({ code: corte, message: 'envío al cliente cortado por la puerta de envíos (SCRUM-1915)' }),
+  });
+  throw new Error(corte);
+}
 
 /**
  * Envía la factura al cliente con el PDF adjunto.
@@ -52,6 +79,10 @@ export async function sendInvoiceEmail(args: {
     relatedType: 'invoice',
     relatedId: inv.id,
   };
+
+  // SCRUM-1915 · la puerta de envíos (botón de emergencia y silencio de este cliente), ANTES de
+  // preparar nada. Se lee con el MISMO cliente de base que el resto de esta función.
+  await puertaDelCorreo({ merchantId: inv.merchantId, customerId: inv.customerId ?? null, registro, toEmail, prisma });
 
   // Asegura el PDF en disco (genera si está PENDING o se perdió) y lo lee.
   //
@@ -183,13 +214,30 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   const quote = await prisma.quote.findUnique({
     where: { id: quoteId },
     include: {
-      merchant: { select: { name: true, legalName: true, country: true } },
+      // SCRUM-1915: `flags` para la puerta de envíos.
+      merchant: { select: { name: true, legalName: true, country: true, flags: true } },
       customer: { select: { name: true, email: true } },
     },
   });
   if (!quote) throw new Error('quote_not_found');
   const toEmail = quote.customer?.email;
   if (!toEmail) throw new Error('customer_missing_email');
+
+  // SCRUM-501 · el presupuesto también deja fila, con su cliente y su documento. SCRUM-1299: UNA
+  // constante para los sitios que la escriben (Resend, el respaldo SMTP y, SCRUM-1915, el corte).
+  const registro = {
+    merchantId: quote.merchantId,
+    kind: CLASES_DE_CORREO.presupuesto,
+    customerId: quote.customerId ?? null,
+    relatedType: 'quote',
+    relatedId: quote.id,
+  };
+
+  // SCRUM-1915 · la puerta de envíos, ANTES de preparar nada. El merchant ya viene leído con `flags`.
+  await puertaDelCorreo({
+    merchantId: quote.merchantId, customerId: quote.customerId ?? null, registro, toEmail, prisma,
+    merchant: quote.merchant,
+  });
 
   const business = quote.merchant?.legalName || quote.merchant?.name || 'Tu proveedor';
   // SCRUM-1444 · el número del PAPEL que este correo lleva adjunto: una revisión es `#12.1`, no `#12`.
@@ -236,16 +284,6 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
       : undefined,
     footnote: 'Podrás revisarlo, firmarlo con el dedo desde el móvil o hacer preguntas.',
   });
-
-  // SCRUM-501 · el presupuesto también deja fila, con su cliente y su documento. SCRUM-1299: UNA
-  // constante para los dos sitios que la escriben (Resend y el respaldo SMTP), como en la factura.
-  const registro = {
-    merchantId: quote.merchantId,
-    kind: CLASES_DE_CORREO.presupuesto,
-    customerId: quote.customerId ?? null,
-    relatedType: 'quote',
-    relatedId: quote.id,
-  };
 
   // SCRUM-475 · emisor único, y el acuse sale hacia el llamador. Mismo motivo que en la factura
   // para usar `enviarPorResend`: debajo vive el respaldo propio del outbox de dev.

@@ -89,6 +89,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1914: el albarán no precarga un parte ya facturado y guarda de qué parte salió. Por la ruta real
   // contra el banco (sesión, alta, fila); la decisión pura (①) corre siempre.
   'scrum1914-precarga-sin-partes-facturados.test.mjs': 1,
+  // SCRUM-1915 ②: silenciar a un cliente escribe `merchants.flags` con `jsonb_set` en UNA sentencia; que
+  // ese SQL sea válido, no pise flags y no pierda silencios concurrentes solo lo dice el MOTOR. La puerta
+  // y la ruta (con la base doblada) corren siempre en `scrum1915-boton-de-emergencia.test.mjs`.
+  'scrum1915b-silencio-en-postgres.test.mjs': 1,
   // SCRUM-1897: eliminar un presupuesto (borrado, factura hija, la carrera contra el SET NULL, aceptado, con cobro y las puertas).
   // Necesita banco: crea facturas de verdad y lo que mide es el cerrojo y la FK del MOTOR.
   'scrum1897-eliminar-presupuesto.test.mjs': 6,
