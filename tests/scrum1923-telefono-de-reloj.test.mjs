@@ -64,6 +64,22 @@ test('SCRUM-1923 · ① para TODO resto del reloj y todo carril: 11 cifras, rang
   assert.throws(() => telefonoPorReloj(0, -1), /entero/);
 });
 
+// Las mutaciones, para el meta-guard: la vuelta a la fórmula del rojo y un guard que no mira nada.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'tests/_telefono-por-reloj.mjs',
+    de: '  return telefonoDePrueba(BLOQUE_DE_RELOJ + carril * 1_000_000 + (n % 1_000_000));',
+    a: "  return '34600' + (n % 1_000_000);",
+    cae: 'SCRUM-1923 · ① para TODO resto del reloj',
+  },
+  {
+    fichero: 'tests/scrum1923-telefono-de-reloj.test.mjs',
+    de: '  return hallados;\n}',
+    a: '  return [];\n}',
+    cae: 'SCRUM-1923 · ② control positivo',
+  },
+];
+
 // ── ② el guard ────────────────────────────────────────────────────────────────────────────────
 
 /** Una plantilla que empieza por cifras y mete un RESTO (`%`) en un hueco: el número cambia de largo con el reloj. */
