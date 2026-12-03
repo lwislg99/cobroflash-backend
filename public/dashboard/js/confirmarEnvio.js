@@ -23,6 +23,7 @@
 // con un {QUÉ} o un {CANAL} que no estén en la lista: la pieza no inventa palabras.
 
 const CONFIRMAR_ENVIO_TEXTOS = Object.freeze({
+  // L2 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
   que: Object.freeze({
     presupuesto: 'el presupuesto',
     factura: 'la factura',
@@ -31,10 +32,10 @@ const CONFIRMAR_ENVIO_TEXTOS = Object.freeze({
     albaranAFirmar: 'el albarán para que lo firme',
     cobro: 'la petición de cobro',
   }),
-  canal: Object.freeze({ whatsapp: 'WhatsApp', correo: 'correo' }),
-  esteCliente: 'este cliente',
-  enviar: 'Enviar',
-  cancelar: 'Cancelar',
+  canal: Object.freeze({ whatsapp: 'WhatsApp', correo: 'correo' }), // L3 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
+  esteCliente: 'este cliente', // L1c · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
+  enviar: 'Enviar', // L4 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
+  cancelar: 'Cancelar', // L4 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
 });
 
 function textoLimpio(v) {

@@ -82,3 +82,12 @@ en línea. El foco va a «Cancelar» al abrir (la salida segura), y la caja llev
   pulsa «Enviar» contra un cliente real.
 - J1 (`invoiceDetailView`), J2 (`cobrosView`) y S4 (`albaranDetailView`, `jobsView`) llaman a la pieza en
   sus ramas.
+
+### Reparación del PR #3545 (S2, 3-dic-2026)
+
+El CI caía en SCRUM-1157 ① y ③, 1215g, 1215i y 726: los literales de `CONFIRMAR_ENVIO_TEXTOS` no llevaban
+marca de firma legible (el censo los daba como «APROBADO POR GRUPO, sin nombrar») y la ficha de microcopy
+no tenía la línea de firma canónica. Se añade la marca a cada literal y la línea a la ficha, citando el
+uso nº27 por su comentario, **SCRUM-1656 c.23103** (leído en Jira el 3-dic: «firmo los literales
+propuestos por S2: L1 … L4»). Ninguna letra cambia. `que` lleva la marca ENCIMA: un objeto de varias
+líneas con la marca al final de su línea de apertura sigue saliendo «por grupo» (medido).

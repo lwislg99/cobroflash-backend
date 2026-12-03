@@ -1,5 +1,7 @@
 # La confirmación con el destinatario antes de enviar al cliente · SCRUM-1907b
 
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-02 — SCRUM-1656 comentario 23103.
+
 **Firmado por el orquestador** el 2-dic-2026 con la delegación general de firma del fundador
 (**SCRUM-1656**, uso **nº27**; la delegación en c.21978). Los propuso S2 en la obra de SCRUM-1907b; el
 orquestador contestó «FIRMADOS tal cual … No cambies letra». Lo escribe aquí la sesión que los aplica
