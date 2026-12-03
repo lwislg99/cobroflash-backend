@@ -19,6 +19,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { casosEscritos } from './_casos-escritos.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -254,8 +255,10 @@ const RESPUESTAS = [
   { nombre: '409 con código desconocido', fallo: { status: 409, cuerpo: { error: 'otra_cosa' } }, texto: T.error, quitaBoton: false },
 ];
 
-for (const c of RESPUESTAS) {
-  test(`SCRUM-1897b · ④ ${c.nombre} → su texto, sin navegar, sin T4 y sin ofrecer archivar`, async () => {
+const respuesta = casosEscritos(
+  RESPUESTAS,
+  (c) => `SCRUM-1897b · ④ ${c.nombre} → su texto, sin navegar, sin T4 y sin ofrecer archivar`,
+  async (c) => {
     const srv = servidor([{ id: 1, status: 'sent' }]);
     srv.fallo = c.fallo;
     const banco = montarBanco(srv);
@@ -281,5 +284,12 @@ for (const c of RESPUESTAS) {
       assert.equal(deletes(srv).length, 2, '🔴 el reintento no vuelve a pedir el borrado');
       assert.deepEqual(banco.toasts, [[T.eliminado, null]], '🔴 el reintento que sí borra no dice T4');
     }
-  });
-}
+  },
+);
+test('SCRUM-1897b · ④ 409 facturado → su texto, sin navegar, sin T4 y sin ofrecer archivar', respuesta(0));
+test('SCRUM-1897b · ④ 409 aceptado → su texto, sin navegar, sin T4 y sin ofrecer archivar', respuesta(1));
+test('SCRUM-1897b · ④ 409 con cobro → su texto, sin navegar, sin T4 y sin ofrecer archivar', respuesta(2));
+test('SCRUM-1897b · ④ 404 → su texto, sin navegar, sin T4 y sin ofrecer archivar', respuesta(3));
+test('SCRUM-1897b · ④ 500 → su texto, sin navegar, sin T4 y sin ofrecer archivar', respuesta(4));
+test('SCRUM-1897b · ④ 409 con código desconocido → su texto, sin navegar, sin T4 y sin ofrecer archivar', respuesta(5));
+respuesta.todos();
