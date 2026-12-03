@@ -354,7 +354,7 @@ router.post('/import', requireRole('admin'), async (req, res) => {
 
     // TENENCIA: el merchant sale de la sesion, JAMAS del cuerpo (regla 2). Un import no puede
     // meter clientes en el merchant de otro.
-    const r = await importarClientes(req.merchantId as number, texto, mapeo, prisma.customer);
+    const r = await importarClientes(req.merchantId as number, texto, mapeo, prisma as unknown as BaseDeDatos);
 
     return res.json({
       ok: true,
@@ -392,6 +392,18 @@ router.post('/import/analizar', requireRole('admin'), async (req, res) => {
     const tabla = await leerFichero(bytes, req.body?.codificacion as Codificacion | undefined);
     if (tabla.filas.length === 0) return res.status(400).json({ error: 'fichero_vacio' });
     if (tabla.filas.length > MAX_FILAS_IMPORTADOR) return res.status(400).json({ error: 'demasiadas_filas', max: MAX_FILAS_IMPORTADOR });
+    // Ampliación (orquestador, 3-dic): con `mapeo` (y `excluidas`) la vista previa RECALCULA el plan
+    // tras cada reasignación. Mismas comprobaciones que /ejecutar, y tampoco aquí se escribe nada.
+    if (req.body?.mapeo !== undefined) {
+      const mapeo = req.body.mapeo;
+      if (!mapeoValido(tabla, mapeo)) return res.status(400).json({ error: 'mapeo_no_valido' });
+      const excluidas = req.body?.excluidas ?? [];
+      if (!Array.isArray(excluidas) || !excluidas.every((n) => Number.isInteger(n))) {
+        return res.status(400).json({ error: 'excluidas_no_validas' });
+      }
+      const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas }, excluidas);
+      return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
+    }
     // En producción el cerebro es «ninguno»: el camino sin IA ES el producto (SCRUM-1879 c.23091).
     const plan = await analizar(tabla, { cerebro: crearCerebroNinguno() });
     return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });

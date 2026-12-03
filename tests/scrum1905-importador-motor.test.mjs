@@ -460,6 +460,39 @@ test('SCRUM-1905 · /import/analizar devuelve el plan (CSV y xlsx) sin escribir 
   assert.deepEqual([vacio.status, vacio.cuerpo.error], [400, 'sin_fichero']);
 });
 
+// Ampliación de contrato (orquestador, 3-dic, a petición de S2): la vista previa RECALCULA el plan
+// tras cada reasignación llamando a /import/analizar con el mapeo editado. Sin mapeo, igual que antes.
+test('SCRUM-1905 · /import/analizar con {mapeo, excluidas} recalcula el plan con la MISMA huella; mapeo inválido → 400 sin escribir', async () => {
+  const fichero = (await xlsxDe(COMUNIDADES)).toString('base64');
+  const propuesto = await llamar('/import/analizar', { fichero });
+  assert.deepEqual(propuesto.cuerpo.recuento, { entrada: 9, importar: 0, rechazadas: 5, ignoradas: 4 });
+  const columnas = [...propuesto.cuerpo.mapeo.columnas];
+  columnas[0] = 'nombre';
+  const original = prisma.$transaction;
+  let escrituras = 0;
+  prisma.$transaction = async () => { escrituras++; throw new Error('analizar no escribe'); };
+  try {
+    const editado = await llamar('/import/analizar', { fichero, mapeo: { filaCabecera: 4, columnas }, excluidas: [9] });
+    assert.equal(editado.status, 200);
+    assert.equal(editado.cuerpo.huella, propuesto.cuerpo.huella, 'la huella es del FICHERO, no del mapeo');
+    assert.deepEqual(editado.cuerpo.recuento, { entrada: 9, importar: 4, rechazadas: 0, ignoradas: 5 });
+    assert.deepEqual(editado.cuerpo.mapeo.columnas, columnas);
+    assert.equal(editado.cuerpo.columnas[0].origen, 'persona');
+    for (const cuerpo of [
+      { fichero, mapeo: { filaCabecera: 4, columnas: ['nombre'] } },
+      { fichero, mapeo: { filaCabecera: 4, columnas: columnas.map(() => 'ignorar') } },
+      { fichero, mapeo: { filaCabecera: 4, columnas }, excluidas: 'todas' },
+    ]) {
+      const r = await llamar('/import/analizar', cuerpo);
+      assert.equal(r.status, 400, JSON.stringify(cuerpo.mapeo));
+      assert.match(r.cuerpo.error, /^(mapeo_no_valido|excluidas_no_validas)$/);
+    }
+    assert.equal(escrituras, 0, 'analizar no abre ni una transacción');
+  } finally {
+    prisma.$transaction = original;
+  }
+});
+
 test('SCRUM-1905 · /import/ejecutar: huella distinta → 409; mapeo inválido → 400; bien → recuento', async () => {
   const { cuerpo: plan } = await llamar('/import/analizar', { fichero: b64(H2) });
   const otro = await llamar('/import/ejecutar', { fichero: b64(H2 + '\nZoe;;;;;'), huella: plan.huella, mapeo: plan.mapeo });

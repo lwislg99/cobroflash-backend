@@ -55,6 +55,25 @@ export function condicionesDeLlave(c: ClienteImportable): Record<string, unknown
   return or;
 }
 
+/**
+ * EL CAMINO ÚNICO DE ALTA DE LOS IMPORTADORES (el nuevo y el `/import` viejo): cerrojo del merchant,
+ * ¿existe ya por la llave?, número por empresa y `create`, todo en UNA transacción. Devuelve el id
+ * creado, o `null` si ya existía. Con `or` vacío no busca (el `/import` viejo lo permite).
+ */
+export async function altaConNumero(
+  db: BaseDeDatos, merchantId: number, or: Record<string, unknown>[], data: Record<string, unknown>,
+): Promise<{ id: number } | null> {
+  return db.$transaction(async (tx: Tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${IMPORTADOR_LOCK_NS}::int, ${merchantId}::int)`;
+    if (or.length) {
+      const existe = await tx.customer.findFirst({ where: { merchantId, OR: or }, select: { id: true } });
+      if (existe) return null;
+    }
+    const numero = await reservarNumeroDeCliente(tx as any, merchantId);
+    return tx.customer.create({ data: { ...data, merchantId, numero }, select: { id: true } });
+  });
+}
+
 export async function ejecutarImportacion(merchantId: number, plan: Plan, db: BaseDeDatos): Promise<ResultadoEjecucion> {
   const filas: FilaEjecutada[] = [];
   for (const f of plan.filas) {
@@ -62,20 +81,14 @@ export async function ejecutarImportacion(merchantId: number, plan: Plan, db: Ba
       filas.push({ fila: f.fila, estado: f.estado === 'rechazada' ? 'rechazada' : 'ignorada', motivo: f.motivo });
       continue;
     }
-    const cliente = f.cliente;
-    const or = condicionesDeLlave(cliente);
+    const or = condicionesDeLlave(f.cliente);
+    // El motor no deja pasar una fila sin llave; si alguna llegara, no se crea a ciegas.
+    if (or.length === 0) { filas.push({ fila: f.fila, estado: 'rechazada', motivo: 'sin_llave' }); continue; }
     try {
-      const r = await db.$transaction(async (tx: Tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${IMPORTADOR_LOCK_NS}::int, ${merchantId}::int)`;
-        if (or.length === 0) return null; // el motor no deja pasar una fila sin llave; por si acaso
-        const existe = await tx.customer.findFirst({ where: { merchantId, OR: or }, select: { id: true } });
-        if (existe) return null;
-        const numero = await reservarNumeroDeCliente(tx as any, merchantId);
-        return tx.customer.create({ data: { ...cliente, merchantId, numero }, select: { id: true } });
-      });
+      const r = await altaConNumero(db, merchantId, or, { ...f.cliente });
       filas.push(r
         ? { fila: f.fila, estado: 'creada', motivo: null, clienteId: r.id }
-        : { fila: f.fila, estado: 'ignorada', motivo: or.length ? 'ya_existe' : 'sin_llave' });
+        : { fila: f.fila, estado: 'ignorada', motivo: 'ya_existe' });
     } catch (e) {
       // Sin datos del cliente en el log: solo la fila y el error.
       console.error(`[importador SCRUM-1905] fila ${f.fila}:`, (e as Error)?.message ?? e);
