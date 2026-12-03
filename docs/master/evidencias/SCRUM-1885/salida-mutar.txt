@@ -1,0 +1,8 @@
+﻿limpia: 8 pasados · 0 caídos · 11387 ms
+0 · VIVA (el guard cae) · 36371 ms · una pasada COLGADA la corta el padre por su plazo
+1 · VIVA (el guard cae) · 24772 ms · si lo que se acaba es el PRESUPUESTO
+2 · VIVA (el guard cae) · 13047 ms · la pasada MUTADA cortada se mira ANTES que
+3 · VIVA (el guard cae) · 12917 ms · una LIMPIA cortada no es base
+4 · VIVA (el guard cae) · 12895 ms · el CORTO YO nombra la pasada que estaba EN VUELO
+5 · VIVA (el guard cae) · 12982 ms · una parte que muere en la pared dice qué tenía EN VUELO
+6 de 6 VIVAS

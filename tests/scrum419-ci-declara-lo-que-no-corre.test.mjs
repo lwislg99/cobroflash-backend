@@ -86,6 +86,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1914: el albarán no precarga un parte ya facturado y guarda de qué parte salió. Por la ruta real
   // contra el banco (sesión, alta, fila); la decisión pura (①) corre siempre.
   'scrum1914-precarga-sin-partes-facturados.test.mjs': 1,
+  // SCRUM-1897: eliminar un presupuesto (borrado, factura hija, la carrera contra el SET NULL, aceptado, con cobro y las puertas).
+  // Necesita banco: crea facturas de verdad y lo que mide es el cerrojo y la FK del MOTOR.
+  'scrum1897-eliminar-presupuesto.test.mjs': 6,
   // SCRUM-1881: la restauración repone las secuencias aunque haya tablas sin `id`. Necesitan banco porque
   // quien lanza (42703) o devuelve null es el MOTOR; el suelo del fichero (la consulta) corre siempre.
   'scrum1881-restore-repone-secuencias.test.mjs': 2,
@@ -443,6 +446,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // auditoría) con sesiones de dueño, operario y otro comercio guardadas en la base. Sólo el desechable
   // (LIBRO_PG_URL): crea y borra merchants y EMITE facturas. Uno de los 15 iba en `todo` hasta que SCRUM-1883 lo curó.
   'scrum1871-caminos-11-en-banco.test.mjs': 15,
+  // SCRUM-1900 (obra B): abrir el primer parte EMPIEZA el trabajo. Banco porque lo que mide es la FILA del Job
+  // tras `POST /admin/partes` y el PATCH de estado. Su mitad determinista (FSM y helper) corre siempre.
+  'scrum1900b-primer-parte-es-empezar.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 
