@@ -41,5 +41,5 @@ Con los tests nuevos y el código de `main`, `scrum1273-archivar-presupuestos` c
 
 - La tabla de acciones (`quoteActionsRegistry`, «Archivar» por estado) y `tests/scrum1273-archivar-presupuesto.test.mjs` son de S2: sin tocar.
   Hasta que S2 ensanche la tabla, la ficha sigue sin ofrecer «Archivar» en enviado/aceptado; la ruta ya lo admite.
-- `docs/microcopy/2026-10-14-SCRUM-1273-archivar-presupuestos.md` conserva el T10 viejo como histórico; el literal nuevo vive firmado en SCRUM-1656 c.23122.
+- Microcopia: el T10 viejo queda en `docs/microcopy/2026-10-14-SCRUM-1273-archivar-presupuestos.md` como histórico SIN cita (si no, SCRUM-514 lo exige aplicado); el literal nuevo, con su cita, en `docs/microcopy/2026-12-03-SCRUM-1917-archivar-ensanchado.md`.
 - yaqu.app: sin verificar (lo verá quien mergee con el tramo de S2).
