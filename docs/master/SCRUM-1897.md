@@ -6,7 +6,7 @@ Versión: Hotfix del piloto (SCRUM-1893)
 
 A9: comprobación → `tests/scrum1897-eliminar-presupuesto.test.mjs`
 
-Mutaciones: catálogo → `tests/scrum1897-eliminar-presupuesto.test.mjs`
+Mutaciones: catálogo → `tests/scrum1897-eliminar-presupuesto-determinista.test.mjs`
 
 Puesto S1, encargo del orquestador. Rama `scrum-1897-eliminar-presupuesto`. (b) y (c) los decidió el fundador: literal «1 vale», registrado en SCRUM-1897 c.23101 (lo transmitió el orquestador). Es el comportamiento completo de la propuesta: 409 también para aceptado y con cobro, archivar como salida, y la firma del cliente se conserva.
 
@@ -56,3 +56,9 @@ No había forma de eliminar un presupuesto, solo de archivarlo (SCRUM-1273). `DE
 **Error mío, confesado:** en la propuesta al orquestador dije que el gasto imputado haría reventar el DELETE con un 500. Es falso: su FK es SET NULL. Lo vi al leer el DDL que genera el schema, que es justo lo que destapó el SET NULL de la factura. La propuesta salió de leer el schema sin leer la acción de las FKs.
 
 **No medido:** yaqu.app (hasta el merge). La pantalla de confirmación (S2). La regresión dirigida de 97 ficheros se corrió ANTES de (b) y (c); después solo este fichero y los guards. El otro sitio que borra presupuestos, `maintenance.service.ts:553` y `:566`, borra un borrador que acaba de crear en la misma función: no lo he medido contra el SET NULL.
+
+## Reparación del 3-dic (relevo S1)
+
+- SCRUM-289: los dos sitios de `borradoPresupuesto.ts` (`invoice.count#1`, `expense.updateMany#1`) censados como POBLACION en `tests/_censo-origen-factura.mjs`.
+- Meta-guard CIEGO (catálogo sobre casos con banco): `eliminarPresupuesto` acepta el cliente (por defecto `prisma`) y el catálogo se mudó a la mitad determinista `tests/scrum1897-eliminar-presupuesto-determinista.test.mjs` (6 casos con una `tx` de mentira).
+- Main fusionado en la rama (merge, no rebase).

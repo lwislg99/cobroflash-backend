@@ -27,8 +27,20 @@ export const ERROR_PRESUPUESTO_CON_COBRO = 'presupuesto_con_cobro';
 
 export type ResultadoBorrado = 'borrado' | 'no_existe' | 'facturado' | 'aceptado' | 'con_cobro';
 
-export async function eliminarPresupuesto(merchantId: number, id: number): Promise<ResultadoBorrado> {
-  return prisma.$transaction(async (tx) => {
+/**
+ * Lo mínimo de un cliente de Prisma que necesita `eliminarPresupuesto`. Existe para que la mitad
+ * DETERMINISTA del test (`scrum1897-eliminar-presupuesto-determinista`) pueda pasarle una `tx` de
+ * mentira: las mutaciones sobre los casos con banco dejaban ciego al meta-guard. En producción va
+ * siempre el `prisma` de la app.
+ */
+export type ClienteDeBorrado = Pick<typeof prisma, '$transaction'>;
+
+export async function eliminarPresupuesto(
+  merchantId: number,
+  id: number,
+  cliente: ClienteDeBorrado = prisma,
+): Promise<ResultadoBorrado> {
+  return cliente.$transaction(async (tx) => {
     // ① El cerrojo, con el dueño en el WHERE (regla 2): de otro comercio es «no existe».
     const filas = await tx.$queryRaw<{ id: number }[]>(
       Prisma.sql`SELECT "id" FROM "quotes" WHERE "id" = ${id} AND "merchantId" = ${merchantId} FOR UPDATE`,

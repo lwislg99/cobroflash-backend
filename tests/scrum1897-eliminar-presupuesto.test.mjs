@@ -21,45 +21,9 @@ import { withMerchant } from './_merchant-fixture.mjs';
 
 const ENABLED = URL_BANCO !== '';
 
-// Lo que me tumba (meta-guard, SCRUM-1387). Cada mutación quita UNA pieza de la cura y nombra, literal,
-// el caso que debe caer. Medidas a mano el 2-dic-2026 contra el banco: mueren las tres.
-export const MUTACIONES_QUE_ME_TUMBAN = [
-  {
-    // Sin el cerrojo, la factura que entra en medio no frena el DELETE (y la FK le pone quoteId NULL).
-    fichero: 'src/modules/quotes/domain/borradoPresupuesto.ts',
-    de: 'AND "merchantId" = ${merchantId} FOR UPDATE`',
-    a: 'AND "merchantId" = ${merchantId}`',
-    cae: 'SCRUM-1897 · 🔴 CARRERA: una factura que entra mientras se borra gana — 409, y la factura conserva su presupuesto',
-  },
-  {
-    // Sin la comprobación, se borra un presupuesto facturado.
-    fichero: 'src/modules/quotes/domain/borradoPresupuesto.ts',
-    de: "    if (facturas > 0) return 'facturado';\n",
-    a: '\n',
-    cae: 'SCRUM-1897 · con factura hija: 409 `presupuesto_facturado`, y el presupuesto y la factura siguen igual (regla 29)',
-  },
-  {
-    // Sin desvincular el plan (que no tiene FK), queda apuntando a un id que ya no existe.
-    fichero: 'src/modules/quotes/domain/borradoPresupuesto.ts',
-    de: '    await tx.maintenancePlan.updateMany({ where: { merchantId, quoteId: id }, data: { quoteId: null } });\n',
-    a: '\n',
-    cae: 'SCRUM-1897 · un borrador sin factura se ELIMINA: 204, y después 404; asignados fuera, gasto y plan desvinculados y vivos',
-  },
-  {
-    // (b) Sin mirar el trabajo que nace de él, un presupuesto que no dice «accepted» se borra y deja el trabajo huérfano.
-    fichero: 'src/modules/quotes/domain/borradoPresupuesto.ts',
-    de: "q.acceptedAt != null || trabajos > 0) return 'aceptado';",
-    a: "q.acceptedAt != null) return 'aceptado';",
-    cae: 'SCRUM-1897 · ACEPTADO: 409 `presupuesto_aceptado` — por su estado, o porque un trabajo nace de él —, y la firma del cliente sigue',
-  },
-  {
-    // (c) Sin mirar el cobro, se borra un presupuesto con un enlace de pago vivo.
-    fichero: 'src/modules/quotes/domain/borradoPresupuesto.ts',
-    de: "    if (q.chargeId != null) return 'con_cobro';\n",
-    a: '\n',
-    cae: 'SCRUM-1897 · CON COBRO: 409 `presupuesto_con_cobro`, y el presupuesto y su cobro siguen',
-  },
-];
+// Lo que me tumba (meta-guard, SCRUM-1387): el catálogo vive en la mitad DETERMINISTA,
+// scrum1897-eliminar-presupuesto-determinista.test.mjs. Aquí, con los casos SALTADOS en la pasada limpia,
+// las mutaciones salían CIEGAS (#3544).
 
 // `node:http` sin agente (SCRUM-1218g / SCRUM-560), como `scrum1871-caminos-11-en-banco`.
 const pedir = (url, { method = 'GET', headers = {} } = {}) => new Promise((ok, mal) => {
