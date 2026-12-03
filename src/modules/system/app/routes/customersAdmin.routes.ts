@@ -24,6 +24,11 @@ import {
   pareceXlsx, xlsxATextoCsv, // SCRUM-1022
   type Codificacion, type CampoCliente,
 } from '../../domain/importarClientes.service';
+// SCRUM-1905 · el importador «de cualquier Excel» (motor + ejecutar) y su cerebro, «ninguno» aquí.
+import { createHash } from 'node:crypto';
+import { leerFichero, analizar, planConMapeo, mapeoValido } from '../../domain/importadorClientes/motor';
+import { ejecutarImportacion, type BaseDeDatos } from '../../domain/importadorClientes/ejecutar';
+import { crearCerebroNinguno } from '../../../../core/cerebro/cerebro';
 
 import { seesOnlyOwnJobs } from '../../../../core/http/roleCapabilities'; // SCRUM-979
 // SCRUM-1403 · las dos puertas de «autor o asignado», para la pestaña de documentos de la ficha.
@@ -370,6 +375,53 @@ router.post('/import', requireRole('admin'), async (req, res) => {
     }
     console.error('[POST /admin/customers/import]', err);
     return res.status(500).json({ error: 'internal_error', message: 'No hemos podido importar el archivo.' });
+  }
+});
+
+// ── SCRUM-1905 · el importador «de cualquier Excel»: ANALIZAR (no escribe) y EJECUTAR ──────────
+// Los errores van como CÓDIGO (`error`), sin texto de pantalla: los textos los firma el fundador y
+// la vista previa (S2) los pondrá con su firma. El merchant sale de la SESIÓN (regla 2).
+const MAX_FILAS_IMPORTADOR = 5000;
+const huellaDe = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+
+router.post('/import/analizar', requireRole('admin'), async (req, res) => {
+  try {
+    const base64 = typeof req.body?.fichero === 'string' ? req.body.fichero : '';
+    if (!base64) return res.status(400).json({ error: 'sin_fichero' });
+    const bytes = Buffer.from(base64, 'base64');
+    const tabla = await leerFichero(bytes, req.body?.codificacion as Codificacion | undefined);
+    if (tabla.filas.length === 0) return res.status(400).json({ error: 'fichero_vacio' });
+    if (tabla.filas.length > MAX_FILAS_IMPORTADOR) return res.status(400).json({ error: 'demasiadas_filas', max: MAX_FILAS_IMPORTADOR });
+    // En producción el cerebro es «ninguno»: el camino sin IA ES el producto (SCRUM-1879 c.23091).
+    const plan = await analizar(tabla, { cerebro: crearCerebroNinguno() });
+    return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
+  } catch (err) {
+    console.error('[POST /admin/customers/import/analizar]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+router.post('/import/ejecutar', requireRole('admin'), async (req, res) => {
+  try {
+    const base64 = typeof req.body?.fichero === 'string' ? req.body.fichero : '';
+    if (!base64) return res.status(400).json({ error: 'sin_fichero' });
+    const bytes = Buffer.from(base64, 'base64');
+    // La huella ata la ejecución al fichero que la persona VIO en la vista previa.
+    if (req.body?.huella !== huellaDe(bytes)) return res.status(409).json({ error: 'fichero_distinto' });
+    const tabla = await leerFichero(bytes, req.body?.codificacion as Codificacion | undefined);
+    if (tabla.filas.length > MAX_FILAS_IMPORTADOR) return res.status(400).json({ error: 'demasiadas_filas', max: MAX_FILAS_IMPORTADOR });
+    const mapeo = req.body?.mapeo;
+    if (!mapeoValido(tabla, mapeo)) return res.status(400).json({ error: 'mapeo_no_valido' });
+    const excluidas = req.body?.excluidas ?? [];
+    if (!Array.isArray(excluidas) || !excluidas.every((n) => Number.isInteger(n))) {
+      return res.status(400).json({ error: 'excluidas_no_validas' });
+    }
+    const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas }, excluidas);
+    const r = await ejecutarImportacion(req.merchantId as number, plan, prisma as unknown as BaseDeDatos);
+    return res.json({ ok: true, ...r });
+  } catch (err) {
+    console.error('[POST /admin/customers/import/ejecutar]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
   }
 });
 
