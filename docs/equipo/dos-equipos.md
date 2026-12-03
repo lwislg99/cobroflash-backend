@@ -216,6 +216,7 @@ clasificados por carpeta y nombre, y **por contenido** donde el nombre engañaba
 | `docs/competencia/` | **J5** | la S0 deja ahí el resultado de Holded (§2.1) |
 | `docs/legal/` | **J4** propone | firma un jefe |
 | `CLAUDE.md`, `.claude/**`, `docs/YAQU_MASTER.md` | **un jefe** | derivados del máster (regla 35); la S0 prepara la propuesta |
+| `.claude/hooks/**` (los hooks de la casa: las cerraduras y los avisos que corren en cada sesión) | **J6** | firmada por los DOS jefes. Javier, en SCRUM-1648 c.22964 (28-nov-2026 05:41:56Z): «2-Doy el OK», a la pregunta «¿Lo fijamos en J6?». Luis, en SCRUM-1835 c.23049 (28-nov-2026 ~21:20Z): «si hooks», a la pregunta «¿darle a su equipo las llaves de la carpeta hooks?»; la fila la pidió el orquestador J en SCRUM-1835 c.22965. Cierra el hueco de §7.5 y lo que se resolvía caso a caso («.claude/hooks lo asigna un jefe»: 1792, 1831 y 1648b, los tres J6). NO entran, porque ninguna de las dos firmas los nombra: `.claude/settings.json`, donde se REGISTRA un hook, ni el resto de `.claude/**`; siguen en la fila de arriba. La pone la S0 (SCRUM-1648c) |
 | `DESIGN.md` | **S2** propone | firma un jefe |
 | `package.json` | cada uno SU línea de script | **una dependencia nueva la decide un jefe** |
 
@@ -393,6 +394,10 @@ efecto y se le cuenta al jefe en plano.
    no dicen lo mismo, y un hook que SÍ bloquee entraría por la misma puerta. **¿`.claude/hooks/` y
    `.claude/settings.json` pasan a ser de la S0 con una fila, o un PR que los toca no se arma solo?** La
    segunda es un cambio en `pr-automatico.yml` (S5). No lo decide la S0.
+   - ✅ **Contestada la mitad de los hooks el 28-nov-2026: `.claude/hooks/**` es de J6**, con la firma de los
+     dos jefes (SCRUM-1648 c.22964 y SCRUM-1835 c.23049). Tiene fila en §3.3 (SCRUM-1648c). **Sigue abierta
+     la otra mitad:** `.claude/settings.json` sigue siendo «de un jefe», y un PR que lo toca se sigue armando
+     solo. Lo de arriba se queda como estaba, de historia.
 
 **Comprobado contra casos reales:** el censo de los 80 tickets abiertos del orquestador (18-sep ~11:58Z, sobre
 `e76580b1`) casa cada ticket con un área de esta tabla. Salieron cuatro huecos: infraestructura (→ S5) y el

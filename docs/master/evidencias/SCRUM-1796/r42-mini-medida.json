@@ -1,0 +1,101 @@
+{
+  "1796_390": {
+    "placeholder": "Teléfono WhatsApp",
+    "fila": true,
+    "selector": true,
+    "prefijo": "34",
+    "prefijoTexto": "🇪🇸 España +34",
+    "cajaSelector": {
+      "w": 150,
+      "h": 45
+    },
+    "cajaTelefono": {
+      "w": 184,
+      "h": 45
+    },
+    "cajaFila": {
+      "w": 342,
+      "h": 45
+    },
+    "desborde": false,
+    "noGet": [
+      "POST /admin/entorno"
+    ],
+    "ajenos": [],
+    "errores": []
+  },
+  "1796_1280": {
+    "placeholder": "Teléfono WhatsApp",
+    "fila": true,
+    "selector": true,
+    "prefijo": "34",
+    "prefijoTexto": "🇪🇸 España +34",
+    "cajaSelector": {
+      "w": 208,
+      "h": 45
+    },
+    "cajaTelefono": {
+      "w": 256,
+      "h": 45
+    },
+    "cajaFila": {
+      "w": 472,
+      "h": 45
+    },
+    "desborde": false,
+    "noGet": [
+      "POST /admin/entorno"
+    ],
+    "ajenos": [],
+    "errores": []
+  },
+  "1856b_noContesto": {
+    "avisos": [
+      {
+        "clase": "alert warning",
+        "rol": "status",
+        "marcas": [
+          "data-dictado-no-contesto"
+        ],
+        "texto": "No se ha podido transcribir ahora. Inténtalo de nuevo en unos segundos."
+      }
+    ],
+    "noContesto": true,
+    "noGet": [
+      "POST /admin/entorno",
+      "POST /admin/partes/25/dictado"
+    ],
+    "ajenos": [],
+    "errores": []
+  },
+  "1856b_control_vacia_sin_noContesto": {
+    "avisos": [],
+    "noContesto": false,
+    "noGet": [
+      "POST /admin/entorno",
+      "POST /admin/partes/25/dictado"
+    ],
+    "ajenos": [],
+    "errores": []
+  },
+  "1856b_control_500": {
+    "avisos": [
+      {
+        "clase": "alert error",
+        "rol": "alert",
+        "marcas": [
+          "data-dictado-no-ordenado"
+        ],
+        "texto": "No se ha podido ordenar el dictado — vuelve a intentarlo o escribe las líneas tú"
+      }
+    ],
+    "noContesto": false,
+    "noGet": [
+      "POST /admin/entorno",
+      "POST /admin/partes/25/dictado"
+    ],
+    "ajenos": [],
+    "errores": []
+  },
+  "literal1856b": "No se ha podido transcribir ahora. Inténtalo de nuevo en unos segundos."
+}

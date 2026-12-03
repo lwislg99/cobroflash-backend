@@ -20,6 +20,7 @@
 //   ② SIN BD · `albaranParaElRol`: líneas sin precioUnitario/tipoIva, totales a null, y el CENSO de
 //      claves de una línea — una clave nueva en la línea no cruza sin que alguien la decida aquí.
 //   ③ CON BANCO · por comportamiento, cada puerta JSON del albarán y del trabajo, con control del jefe.
+import './_staging-db.mjs'; // SCRUM-1886: con QA_DB_TEST=1 fija la base de pruebas y aborta contra producción (fail-closed)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

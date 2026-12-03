@@ -2,7 +2,7 @@ import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; 
 import { Router } from 'express';
 import {
   createProduct, listProducts, getProductById, updateProduct,
-  searchProducts, exportProductsCsv, importProductsCsv,
+  searchProducts, exportProductsCsv, importProductsCsv, ProductRefError,
 } from '../../domain/products.service';
 import { prisma } from '../../../../core/db/prisma';
 import { getTradeCatalog } from '../../../../core/data/tradeCatalogs';
@@ -332,6 +332,8 @@ router.post('/', requireRole('admin'), async (req, res) => {
     });
     return res.status(201).json({ ok: true, item: created });
   } catch (err: any) {
+    // SCRUM-1892 · proveedor que no es de este merchant: entrada inválida (400), no un 500.
+    if (err instanceof ProductRefError) return res.status(400).json({ ok: false, error: err.code });
     if (err?.code === 'P2002') return res.status(409).json({ ok: false, error: 'name_duplicate' });
     console.error('[POST /admin/products]', err);
     return res.status(500).json({ ok: false, error: 'internal_error' });
@@ -399,6 +401,7 @@ router.put('/:id', requireRole('admin'), async (req, res) => {
     // ⚠️ Las rutas MASIVAS (`POST /load-catalog`, `POST /import`) NO hacen esto y siguen igual:
     // ahí un duplicado se SALTA y la operación entera sigue siendo un éxito. El reparto es
     // masiva vs una sola fila, y `PUT /:id` es de las segundas.
+    if (err instanceof ProductRefError) return res.status(400).json({ ok: false, error: err.code }); // SCRUM-1892
     if (err?.code === 'P2002') return res.status(409).json({ ok: false, error: 'name_duplicate' });
     console.error('[PUT /admin/products/:id]', err);
     return res.status(500).json({ ok: false, error: 'internal_error' });

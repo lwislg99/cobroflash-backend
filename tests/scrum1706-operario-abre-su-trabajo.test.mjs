@@ -14,6 +14,7 @@
 //
 // Las escrituras (`PATCH /:id`, `POST /:id/albaranes`) se miden con «no es 404»: lo que se prueba es
 // la PUERTA de pertenencia, no la regla de negocio que viene detrás (FSM, validación del cuerpo).
+import './_staging-db.mjs'; // SCRUM-1886: con QA_DB_TEST=1 fija la base de pruebas y aborta contra producción (fail-closed)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

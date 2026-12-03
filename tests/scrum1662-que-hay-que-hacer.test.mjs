@@ -17,6 +17,7 @@
 //   ③ CON BANCO · firma c.21555: las notas internas son SOLO del jefe — el operario no las recibe en
 //      la lista, el detalle ni la respuesta del PATCH, no las edita (403 `notes`, nada aplicado) y su
 //      `.ics` lleva «Qué hay que hacer» en vez de ellas. Control en cada puerta: el jefe SÍ las tiene.
+import './_staging-db.mjs'; // SCRUM-1886: con QA_DB_TEST=1 fija la base de pruebas y aborta contra producción (fail-closed)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

@@ -20,6 +20,7 @@
 //   ② CON BANCO · por comportamiento, el PDF que baja cada sesión. CONTROL: el admin sí lleva el
 //      precio (un «no aparece» no puede ser «no lo sé leer»). Y en los DOS órdenes: el papel recortado
 //      no envenena el del admin ni el del admin se le sirve al operario por la caché de disco.
+import './_staging-db.mjs'; // SCRUM-1886: con QA_DB_TEST=1 fija la base de pruebas y aborta contra producción (fail-closed)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
