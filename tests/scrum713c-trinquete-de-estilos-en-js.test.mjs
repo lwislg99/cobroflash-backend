@@ -137,7 +137,11 @@ function censo() {
 // El fichero no se nombra aquí (está en `docs/master/SCRUM-1699.md`). Contado con ESTE contador
 // sobre el árbol YA FUSIONADO con `origin/main` (65f4361b4, que trae el 326 de SCRUM-1696): 322; lo
 // dijo el propio guard («HAN BAJADO … 322 frente al techo 326»). No restado de memoria.
-const TECHO = 322;
+// 322 → 320 · 3-dic-2026 (SCRUM-1898b, Hotfix del piloto). Las dos `style.cssText` de la fila del
+// gasto en la ficha (`importe` y `cuando`) pasan a clases `.gasto-fila__*` al mudarse la fila a
+// `gastosDelTrabajo.js`. Lo dijo el propio guard («HAN BAJADO … 320 frente al techo 322») sobre el
+// árbol con la rama de S1 (51c66b94d) fusionada. No restado de memoria.
+const TECHO = 320;
 
 test('SCRUM-713c · SUELO: el contador VE lo que tiene que ver, y NO se caza a sí mismo', () => {
   // 🔴 El suelo que no caduca: se prueba contra cadenas fabricadas aquí, así que sigue probando

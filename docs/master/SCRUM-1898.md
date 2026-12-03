@@ -126,3 +126,72 @@ Versión: Hotfix del piloto (SCRUM-1893)
 - Rojo primero: el caso nuevo y el de 1898b (que ahora espera `importe: null`) cayeron (24 pass, 2 fail). Verde
   26/26. Mutaciones a mano sobre `dist/` (la segunda línea pisa a la primera; importe con IVA): las dos tumban el
   caso, control sin mutar verde, `dist/` restaurado idéntico. Declaradas en el catálogo del test.
+
+## SCRUM-1898 · tramo FRONT (S2) · rama `scrum-1898b-gastos-front`
+
+**Medido contra:** `origin/main` = `d3760c2cd51c8ceee32ce5245f86444f48544471` · 2026-12-03T14:43:14Z
+
+Versión: Hotfix del piloto (SCRUM-1893)
+
+A9: sin fallo que generalice — los rojos fueron de instrumento o de guard, y se arreglaron en el código (r41), sin tocar ningún guard salvo apretar el trinquete de 713c, que lo pide él mismo.
+
+Puesto S2, encargo del orquestador (cabecera del 3-dic). Espec: `MAQUETA-GASTOS-OPERARIO.md` §② (S4), decisiones del
+fundador c.23115 (1898) y c.23116 (1902), textos firmados por delegación **nº35** (SCRUM-1656 c.23140, letra intacta)
+y **nº36** (c.23144, el pie del jefe). **SIN IA**: «Leyendo el ticket…» y «✦ leído del ticket» están congelados y no se
+pintan. Servidor: S1, `scrum-1898-gastos-servidor` (#3556), fusionada en LOCAL en esta rama hasta su punta 51c66b94d
+(con `valoradoEn` + `importe` y `gastoId` declarado en `QuoteLineSchema`), junto con `scrum-1918-concepto-del-gasto`
+(#3552), que toca la misma fila. Nada se empuja hasta que estén en `main` (A17).
+
+### Obra
+
+Dos piezas nuevas, una por pantalla: `public/dashboard/js/gastosDelTrabajo.js` (la ficha) y `gastosEnElEditor.js`
+(el editor). Las dos se cargan antes de `quotesView.js` y `jobDetailView.js`.
+
+- **(a)** «+ Gasto» **siempre** en la ficha (antes solo con `job.quote`). El operario abre un modal **corto**
+  (`abrirGastoCorto`): «📷 Hacer foto del ticket» (`capture=environment`), concepto e importe (coma decimal), «Guardar
+  gasto»; manda `jobId`, sin desglose fiscal. El jefe conserva su modal completo, que ahora también manda `jobId`
+  (`expensesView.js`). Tras guardar, la ficha **vuelve a pedir** su lista (`cargarGastosDelTrabajo`). Quién abre cuál
+  lo decide `puedeVerEconomia` (lista blanca: un rol desconocido cae al corto).
+- **(b)** Filas (`pintarFilasDeGastos`): concepto (primer hijo, lo fija 1918), importe, fecha y **📷 para todos** (abre
+  `/admin/expenses/:id/foto`). **Solo el jefe**: autor (del equipo; sin nombre no se inventa), «○ sin valorar» /
+  «✓ en el presupuesto {N}» desde `valoradoEn`, y el pie «Coste {X} · Valorado {Y}». **Fail-closed:** sin
+  `valoradoEn` en la fila (o con `numeroVisible` nulo), ni ○ ni ✓ ni pie; un valorado sin `importe` deja el pie sin
+  pintar.
+- **(c)** En el editor que nace de un trabajo (`template.deTrabajo`), solo para el jefe: «+ Gastos de este trabajo
+  ({N})» con los `valoradoEn === null` que aún no están en el documento. Panel: casilla, «Coste …» con «(ticket)» si es
+  el bruto, 📷, «Precio al cliente» **vacío y obligatorio** («pon un precio»), «El coste no pasa al cliente: solo el
+  precio que pongas.», «Añadir {N} líneas» (secundaria: la primaria del editor es «Generar»). La línea lleva precio,
+  `costeUnitario` (base o ticket) y **`gastoId`**, también en el borrador; y el `CreateQuoteSchema` real lo conserva.
+  El ya valorado sale con su ✓ y no se re-ofrece; el que no trae el dato no sale. **Factura suelta:**
+  `lineaDesdeGasto(…, { documentoSuelto: true })` da solo `{concept, qty, price}` (no se marca valorado). Hoy ninguna
+  pantalla abre la factura suelta con `deTrabajo`: queda la regla, sin camino que la use.
+- Declarado en `index.html`, `public/sw.js` (SHELL) y `tests/_banco-vistas.mjs` (`SCRIPTS_DEL_DASHBOARD` +
+  `DEPENDENCIAS_DE_CARGA`). Sin `style=` en línea: clases nuevas en `styles.css` con tokens de `tokens.css`, y sin
+  reglas `.clase[hidden]` (la global ya cubre, SCRUM-731).
+- **No tocado (r40):** `facturaDesdeParte`, generadores, camino de emisión, `prisma/schema.prisma`, `schemas.ts`.
+
+### Lo que dijeron los guards (y qué se cambió: siempre el código)
+
+- **SCRUM-366** (superficie de Trabajo = pinta primaria + habla con `/admin/jobs/`): con todo en un fichero, el modal
+  del operario aportaba la primaria y el panel del editor la ruta. Ninguno decide la siguiente acción de un Trabajo:
+  se partió por pantalla, y el panel dejó de llevar primaria.
+- **SCRUM-601** (+1 literal «a pelo»): no era mío en el texto. El censo casa funciones por NOMBRE, y mi opción `fecha`
+  (que pinta en el DOM) le hacía ver como visible el `fecha()` de `sif.procesador.ts` («FechaExpedicionFactura»).
+  Medido contra el merge-base (verde) y por diferencia de censos. La opción se llama ahora `fechaCorta`.
+- **SCRUM-731**: tres reglas `[hidden]` por clase, quitadas.
+- **SCRUM-713c**: el techo baja 322 → 320 (las dos `style.cssText` de la fila del gasto pasan a clases).
+- **SCRUM-237**: una negación de «Valorado» sin hermano positivo; el caso del pie lo lleva ahora.
+- **scrum370**: la ventana de 2.600 caracteres tras «Gastos de este trabajo»; los comentarios van encima del ancla.
+
+### Medido
+
+- **Rojo primero, por tramo** (`tests/scrum1898b-gastos-del-trabajo-front.test.mjs`): (a) 8/8 en rojo sobre el código
+  viejo; (b) 4 de 6 en rojo (los 2 verdes son garantías negativas que el viejo ya cumplía: el técnico no ve dinero, y
+  sin dato no se afirma); (c) 6 de 7 en rojo (el verde: sin trabajo o con técnico no hay panel).
+- **Verde:** 21/21, sobre la ficha y el editor REALES del banco (scripts de `index.html` en su orden), API doblada en
+  la frontera; el POST de (c) se lee del `fetch` y se pasa por el `CreateQuoteSchema` de `dist`.
+- **Regresión dirigida** (ficheros que nombran la ficha, gastos, el editor, `styles.css`, `sw.js` o el esquema de la línea), sobre el árbol con 51c66b94d fusionada: lotes 1–3 de 100, **300 ficheros, 2.412 casos, 0 fallos**. El lote 4 (≈113 ficheros) y `guards:entrada` los cortó el sistema por falta de memoria y NO se relanzaron: quedan para el CI. Antes del reparto por ficheros, `guards:entrada` dio 1 rojo (SCRUM-237, arreglado arriba) de 187; y los rojos de la primera pasada amplia (366, 601, 713c, 731) se re-ejecutaron uno a uno en verde (139/139 con los tests de S1).
+
+**No medido:** yaqu.app (hasta que #3556, #3552 y esta rama estén en `main` y el ALTER en staging/dev); la suite
+completa (va en el CI). «Añadir {N} líneas» con N=1 se lee «Añadir 1 líneas»: es la letra firmada, intacta; si se
+quiere el singular es una firma nueva.

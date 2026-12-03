@@ -14,10 +14,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+// El esquema REAL del servidor (dist), para seguir el `gastoId` de (c) más allá del POST.
+const { CreateQuoteSchema } = createRequire(import.meta.url)(path.join(RAIZ, 'dist/core/validation/schemas.js'));
 
 const texto = (n) => String((n && n.textContent) || '').trim();
 // En el banco, el `textContent` de un padre NO suma el de sus hijos (medido: un div con un span «hola»
@@ -387,6 +390,11 @@ test('SCRUM-1898b (c) · 🔴 al añadir, la línea lleva el PRECIO puesto, el c
   assert.equal(gasoil.gastoId, 2);
   const mano = lineas.find((l) => /Mano de obra/.test(l.concept));
   assert.ok(mano && !('gastoId' in mano), 'una línea que no viene de un gasto no lleva `gastoId`');
+  // Y el SERVIDOR lo conserva: el mismo cuerpo, por el esquema real (S1 declaró `gastoId`, 51c66b94d).
+  // Antes de eso, `z.object` lo borraba y ningún gasto llegaba a salir «valorado» (medido, SCRUM-1898).
+  const leido = CreateQuoteSchema.parse(posts[0]);
+  assert.deepEqual(leido.lines.map((l) => l.gastoId ?? null).filter((x) => x !== null), [1, 2],
+    '🔴 el esquema del servidor borra el `gastoId` de las líneas de (c)');
 });
 
 test('SCRUM-1898b (c) · lo ya añadido al documento deja de ofrecerse (el contador baja)', async () => {
