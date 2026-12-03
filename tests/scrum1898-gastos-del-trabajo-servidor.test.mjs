@@ -92,7 +92,8 @@ function banco({ jobs = [], quotes = [], gastos = [], valoradoRompe = false } = 
   }));
   const trabajos = jobs.map((j) => ({ merchantId: MERCHANT, quoteId: null, operarioId: null,
     assignedUserId: null, assignees: [], titulo: `T${j.id}`, customerId: 1, ...j }));
-  const presupuestos = quotes.map((q) => ({ merchantId: MERCHANT, jobId: null, lines: [], tiers: null, ...q }));
+  const presupuestos = quotes.map((q) => ({ merchantId: MERCHANT, jobId: null, lines: [], tiers: null,
+    quoteNumber: q.id, revision: 0, ...q }));
   let siguiente = 5000;
   const llamadas = { valorado: 0 };
 
@@ -116,7 +117,12 @@ function banco({ jobs = [], quotes = [], gastos = [], valoradoRompe = false } = 
       const q = presupuestos.find((x) => x.id === where.id && x.merchantId === where.merchantId);
       return q ? { id: q.id } : null;
     },
-    'quote.findMany': ({ where }) => presupuestos.filter((x) => x.merchantId === where.merchantId
+    // SCRUM-1898b · «dónde está valorado» cada gasto de la lista: la misma condición que `estaValorado`.
+    'quote.findMany': ({ where, select }) => (where.OR
+      ? presupuestos.filter((x) => x.merchantId === where.merchantId && where.OR.some((c) => cumpleValorado(x, c)))
+        .sort((a, b) => a.id - b.id)
+        .map((x) => Object.fromEntries(Object.keys(select).map((k) => [k, structuredClone(x[k])])))
+      : null) ?? presupuestos.filter((x) => x.merchantId === where.merchantId
       && (where.id?.in ? where.id.in.includes(x.id) : true)
       && (where.jobId !== undefined ? x.jobId === where.jobId : true)).map((x) => ({ id: x.id, jobId: x.jobId })),
     'customer.findMany': () => [],
@@ -276,6 +282,33 @@ test('SCRUM-1898 · ② el trabajo ajeno sigue dando 404 (el candado de SCRUM-14
   const b = banco({ ...OBRA, gastos: [{ id: 1, jobId: 600 }] });
   const r = await b.gastos('tecnico', TEC_A, 600);
   assert.equal(r.status, 404);
+});
+
+// ── ②b DÓNDE ESTÁ VALORADO (SCRUM-1898b, encargo del orquestador: S2 lo pinta) ──────────────────
+test('SCRUM-1898b · ② el admin ve en cada fila dónde está valorado el gasto; sin valorar → null', async () => {
+  const b = banco({ ...OBRA,
+    quotes: [...OBRA.quotes,
+      { id: 70, quoteNumber: 42, revision: 1, lines: [{ concept: 'codo', price: 15, gastoId: 1 }] },
+      { id: 71, quoteNumber: 43, tiers: [{ id: 'a', lines: [{ concept: 'gasoil', gastoId: '2' }] }] }],
+    gastos: [{ id: 1, jobId: 800 }, { id: 2, jobId: 800 }, { id: 3, jobId: 800 }] });
+  const r = await b.gastos('admin', null, 800);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const porId = Object.fromEntries(r.data.gastos.map((g) => [g.id, g.valoradoEn]));
+  assert.deepEqual(porId, {
+    1: { quoteId: 70, numeroVisible: '#42.1' },   // en `lines`, con su revisión
+    2: { quoteId: 71, numeroVisible: '#43' },     // en las líneas de un tier, con el id como texto
+    3: null,                                      // sin valorar: null, no ausente
+  });
+});
+
+test('SCRUM-1898b · ② 🔴 al técnico se le OMITE el campo (la veta de dinero), aunque esté valorado', async () => {
+  const b = banco({ ...OBRA,
+    quotes: [...OBRA.quotes, { id: 70, quoteNumber: 42, lines: [{ gastoId: 1 }] }],
+    gastos: [{ id: 1, jobId: 800 }, { id: 2, jobId: 800 }] });
+  const r = await b.gastos('tecnico', TEC_A, 800);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.gastos.length, 2, 'suelo: la lista trae filas');
+  for (const g of r.data.gastos) assert.ok(!('valoradoEn' in g), `la fila ${g.id} lleva valoradoEn al técnico`);
 });
 
 // ── ③ FOTO ──────────────────────────────────────────────────────────────────────────────────────

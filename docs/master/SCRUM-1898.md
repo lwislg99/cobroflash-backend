@@ -81,3 +81,14 @@ máquina pedido); la traducción de `array_contains` (arriba).
 ## Hallazgo, no arreglado (otro carril)
 
 - `jobDetailView.js:1727` pinta `g.description || g.concepto`, y el campo es `concept` (maqueta §①, S4). Es de S2.
+
+## SCRUM-1898b · `valoradoEn` en la lista del trabajo (encargo del orquestador, para S2)
+
+- `GET /admin/jobs/:id/gastos`: cada fila lleva `valoradoEn: { quoteId, numeroVisible } | null` **solo para el
+  admin**; al técnico se le omite la clave (la veta de dinero). `dondeEstanValorados` (`accesoAlGasto.ts`): la
+  misma condición y población que `estaValorado`, una consulta por página; número de `numeroVisibleDelPresupuesto`.
+  Si la consulta falla, la lista da error (no inventa «sin valorar»).
+- Rojo primero: el caso del admin cayó (24 pass, 1 fail); el del técnico es el control negativo (pasa antes y después).
+  Verde: 25/25, con `scrum370`, `964`, `55`, `411`, `1706`, `467`.
+- ⚠️ **Hueco medido por S2 (no cerrado aquí):** `QuoteLineSchema` (`schemas.ts:88`) borra `gastoId` al validar, así
+  que hoy ningún presupuesto guardado lo lleva: `estaValorado` y `valoradoEn` no encontrarán nada hasta declararlo.

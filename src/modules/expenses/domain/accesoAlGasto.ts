@@ -15,6 +15,7 @@ import { prisma } from '../../../core/db/prisma';
 import { seesOnlyOwnJobs } from '../../../core/http/roleCapabilities';
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../jobs/domain/accesoAlTrabajo';
 import { trabajoDelPresupuesto } from './expenses.service';
+import { numeroVisibleDelPresupuesto } from '../../quotes/domain/revision'; // SCRUM-1898b
 
 export interface QuienLlama {
   merchantId: number;
@@ -106,6 +107,61 @@ async function estaValorado(merchantId: number, gastoId: number): Promise<boolea
     console.error('[estaValorado]', (err as Error)?.message || err);
     return true;
   }
+}
+
+/** El id de gasto que lleva una línea: número entero, o su texto en dígitos. Lo demás no cuenta. */
+function gastoIdDeLaLinea(linea: unknown): number | null {
+  const v = (linea as { gastoId?: unknown } | null)?.gastoId;
+  if (typeof v === 'number' && Number.isInteger(v)) return v;
+  if (typeof v === 'string' && /^\d+$/.test(v)) return Number(v);
+  return null;
+}
+
+const comoLista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/**
+ * SCRUM-1898b · DÓNDE ESTÁ VALORADO cada gasto de una lista: `{ quoteId, numeroVisible }`, o nada.
+ *
+ * La MISMA condición que `estaValorado` (el `gastoId` en `lines` o en las de un `tiers`, como número
+ * o como texto) y la misma población: cualquier presupuesto del negocio. UNA consulta para toda la
+ * página, nunca una por gasto. Si un gasto sale en varios, manda el de id más bajo (el primero).
+ * El número es el que pinta la casa (`numeroVisibleDelPresupuesto`, con su revisión).
+ *
+ * A diferencia de `estaValorado`, aquí un fallo NO se traga: lanza, y la lista responde error. Un
+ * «sin valorar» inventado por una consulta caída se leería como dinero pendiente de cobrar.
+ */
+export async function dondeEstanValorados(
+  merchantId: number,
+  gastoIds: number[],
+): Promise<Map<number, { quoteId: number; numeroVisible: string | null }>> {
+  const salida = new Map<number, { quoteId: number; numeroVisible: string | null }>();
+  if (!gastoIds.length) return salida;
+  const marcas = gastoIds.flatMap((gastoId) => [{ gastoId }, { gastoId: String(gastoId) }]);
+  const presupuestos = await prisma.quote.findMany({
+    where: {
+      merchantId,   // regla 2
+      OR: [
+        ...marcas.map((m) => ({ lines: { array_contains: [m] } })),
+        ...marcas.map((m) => ({ tiers: { array_contains: [{ lines: [m] }] } })),
+      ],
+    },
+    select: { id: true, quoteNumber: true, revision: true, lines: true, tiers: true },
+    orderBy: { id: 'asc' },
+  });
+  const buscados = new Set(gastoIds);
+  for (const q of presupuestos) {
+    const lineas = [
+      ...comoLista(q.lines),
+      ...comoLista(q.tiers).flatMap((t) => comoLista((t as { lines?: unknown } | null)?.lines)),
+    ];
+    for (const linea of lineas) {
+      const id = gastoIdDeLaLinea(linea);
+      if (id != null && buscados.has(id) && !salida.has(id)) {
+        salida.set(id, { quoteId: q.id, numeroVisible: numeroVisibleDelPresupuesto(q) });
+      }
+    }
+  }
+  return salida;
 }
 
 /**
