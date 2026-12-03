@@ -71,13 +71,14 @@ const posts = (llamadas) => llamadas.filter((l) => l.metodo === 'POST' && l.u ==
 const pedidasDeLaLista = (llamadas) => llamadas.filter((l) => /\/admin\/jobs\/7\/gastos$/.test(l.u)).length;
 
 // ═══ (a) «+ Gasto» SIEMPRE ══════════════════════════════════════════════════════════════════════
-for (const rol of ['tecnico', 'admin']) {
-  test(`SCRUM-1898b (a) · 🔴 un trabajo SIN presupuesto tiene «+ Gasto» (${rol})`, async () => {
-    const { cuerpo } = await montar({ rol });
-    assert.equal(botonPorTexto(cuerpo, '+ Gasto').length, 1,
-      '🔴 la avería sin presupuesto no tiene botón de gasto (jobDetailView lo ataba a job.quote)');
-  });
+// Nombres LITERALES, uno por rol (SCRUM-1415: la tanda no puede perder un test de nombre construido).
+async function sinPresupuestoTieneGasto(rol) {
+  const { cuerpo } = await montar({ rol });
+  assert.equal(botonPorTexto(cuerpo, '+ Gasto').length, 1,
+    '🔴 la avería sin presupuesto no tiene botón de gasto (jobDetailView lo ataba a job.quote)');
 }
+test('SCRUM-1898b (a) · 🔴 un trabajo SIN presupuesto tiene «+ Gasto» (tecnico)', () => sinPresupuestoTieneGasto('tecnico'));
+test('SCRUM-1898b (a) · 🔴 un trabajo SIN presupuesto tiene «+ Gasto» (admin)', () => sinPresupuestoTieneGasto('admin'));
 
 test('SCRUM-1898b (a) · con presupuesto también hay UN «+ Gasto» (ni cero ni dos)', async () => {
   const { cuerpo } = await montar({ rol: 'admin', conPresupuesto: true });
