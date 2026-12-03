@@ -34,7 +34,7 @@ const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 /** Cada una imita un defecto que esta pantalla promete no tener, y tumba el caso que nombra. */
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // Al reasignar, NO se manda el mapeo: el recuento se queda en la propuesta (el 0/192).
-    fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: 'if (mapeo) cuerpo.mapeo = mapeo;', a: '',
+    fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: 'if (mapeo) { cuerpo.mapeo = mapeo; cuerpo.excluidas = []; }', a: '',
     cae: 'SCRUM-1905b · ② el excel del piloto: 0 de entrada; reasignar UNA columna → el recuento cambia al momento y se importan las cinco' },
   { // El recuento no se repinta tras el recálculo.
     fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: "paso.querySelector('#imp-recuento').textContent = textoRecuento(p.recuento);", a: '',

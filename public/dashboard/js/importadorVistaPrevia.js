@@ -204,7 +204,9 @@
       else marcarRecalculando(true);
       try {
         const cuerpo = { fichero: est.base64, codificacion: codificacion || undefined };
-        if (mapeo) cuerpo.mapeo = mapeo;
+        // Con mapeo, también `excluidas` (vacío: esta pantalla no excluye filas a mano), igual que en
+        // /ejecutar: así los dos planes se construyen con los mismos datos.
+        if (mapeo) { cuerpo.mapeo = mapeo; cuerpo.excluidas = []; }
         const d = await apiRequest('/admin/customers/import/analizar', { method: 'POST', body: JSON.stringify(cuerpo) });
         if (yo !== est.pedida) return;
         est.pendiente = false;
