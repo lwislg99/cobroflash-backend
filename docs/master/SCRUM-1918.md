@@ -4,6 +4,8 @@
 
 Versión: Hotfix del piloto (SCRUM-1893)
 
+**Skill UI:** no cargada · el cambio es de una línea: qué campo lee la fila (`concept`). No hay estilo, texto ni componente nuevo. La omisión se cuenta igual: la skill se cargó después, para SCRUM-1896, y no antes de tocar `public/` aquí. El check obligatorio lo cazó (SCRUM-1340 / SCRUM-976 ④).
+
 A9: comprobación → `tests/scrum1918-concepto-del-gasto.test.mjs`
 
 Puesto S2, encargo del orquestador (pieza ① del hotfix). Rama `scrum-1918-concepto-del-gasto`.
