@@ -30,6 +30,11 @@
 //      módulo reduce la pérdida, no la lleva a cero (SCRUM-1559h, commit 13d392ac1). Las dos cifras
 //      de abajo son las MEDIDAS, no elegidas; población, ventana y salida en docs/master/SCRUM-1405.md, APÉNDICE SCRUM-1405d.
 //
+//   SCRUM-1923 · el brazo CON se juzga contra el brazo SIN de la MISMA corrida (control del propio
+//      runner), no contra el ritmo de pasadas que pierden de otra máquina: ese ritmo sube con la carga
+//      del runner y tumbó dos PR ajenos el 3-dic-2026. El tope físico por pasada (15) se queda. Censo de
+//      977 obligatorios y tabla en docs/master/SCRUM-1923.md.
+//
 //   SCRUM-1574 · ④ ya no se salta porque lo diga la sonda: la sonda dio 0 en 14 de 316 obligatorios de
 //      Linux, donde la tubería NO bloquea, y esos jobs salieron verdes sin medir nada. Ahora se salta
 //      sólo si el brazo SIN módulo no pierde, y el salto dice «NO MEDIDO» con lo que midió
@@ -212,23 +217,37 @@ function decidirCuarto(pendiente, sinFaltan) {
   return { estado: 'no-medido', motivo: `NO MEDIDO: sin el módulo la cobaya no pierde en ${sinFaltan.length} pasadas (faltan ${sinFaltan.join(',')}) y la sonda dejó 0 bytes pendientes tras 1 MiB: en este node no hay rojo que ver. Pasa en Windows (J3f: 0 de 30 pasadas de cobaya pierden). Se mide en el CI de Linux.` };
 }
 
-// Lo que la cobaya pierde CON el módulo en el CI de Linux, medido el 21-oct-2026 sobre origin/main
-// fe65a8b7fca8b1e42448c8134e26d880d96b9ba7 (el módulo y este caso, sin cambios desde f13e8664a):
-// los 302 obligatorios con esta línea de ci.yml entre el 14-oct 07:59Z y el 20-oct 15:35Z, 1.208
-// pasadas. Pierden 41 (3,4 %; 3,3 % y 3,5 % en cada mitad). Máximo por pasada: 15 de 320, igual en
-// las dos mitades. Pasadas que pierden en un mismo job: 0 en 264, 1 en 35, 2 en 3, nunca 3 o 4.
-// SIN el módulo, en los mismos 302: pierden 3 o 4 pasadas de 4 en todos (0 de 302 con 2 o menos).
-// Si una cifra sube, el módulo pierde más que cuando se midió: se mide otra vez, no se ensancha.
+// Lo que la cobaya pierde CON el módulo en el CI de Linux. Dos cifras, y son de naturaleza distinta:
+//
+// · EL TOPE POR PASADA es FÍSICO. Medido el 21-oct-2026 (SCRUM-1405d, 302 obligatorios, 1.208 pasadas)
+//   y vuelto a medir el 3-dic-2026 (SCRUM-1923, 977 obligatorios entre el 14-oct y el 3-dic, 3.908
+//   pasadas): ninguna pasada CON el módulo pierde más de 15 de 320, ni cuando el runner va cargado. Encaja
+//   con lo que cabe en una tubería de 64 KiB (15 informes de ~4 KB), que es hipótesis, no medida.
+//   SIN el módulo, hasta 52. Si sube, el módulo pierde más que cuando se midió: se mide otra vez, no se ensancha.
+//
+// · LO QUE EL MÓDULO GANA se mide contra el brazo SIN de LA MISMA CORRIDA, no contra un número de otra
+//   máquina (SCRUM-1923). Hasta el 3-dic aquí había un tope absoluto de «pasadas que pierden» (como mucho
+//   2 de 4, el ritmo del 21-oct: 3,4 % de pasadas). Ese ritmo depende de lo cargado que vaya el runner, no
+//   del módulo: subió al 7,8 % el 27-oct (SCRUM-1405f) y al 8,5 % en dic. sin cambiar una línea, y el 3-dic
+//   tumbó dos PR ajenos (#3545: sin [12,3,27,35] · con [0,2,9,9]; #3552: sin [43,22,0,22] · con [5,4,2,3])
+//   en los que el módulo perdía 4 y 6 veces MENOS que la misma máquina sin él. El control es el brazo SIN:
+//   el módulo tiene que dejar, como mucho, la MITAD de lo que pierde el mismo runner sin él. Medido sobre
+//   los 977: lo peor fue un tercio (0,338, job 120856553751); en 977 de 977 el CON perdió menos que el SIN.
+//   Un módulo roto da CON ≈ SIN (cociente ~1) y cae.
 const CON_MAX_POR_PASADA = 15;
-const CON_MAX_PASADAS_QUE_PIERDEN = 2;
+const SIN_ENTRE_CON_MINIMO = 2;
 
-/** Los `faltan` de las pasadas CON el módulo, contra lo medido. Devuelve los motivos de rojo ([] = verde). */
-function juzgarConModulo(faltan) {
+const sumar = (xs) => xs.reduce((a, b) => a + b, 0);
+
+/** Los `faltan` del brazo CON contra el tope físico y contra el brazo SIN de la misma corrida.
+ *  Devuelve los motivos de rojo ([] = verde). */
+function juzgarConModulo(sin, con) {
   const motivos = [];
-  const peor = Math.max(...faltan);
+  const peor = Math.max(...con);
   if (peor > CON_MAX_POR_PASADA) motivos.push(`una pasada pierde ${peor} de ${COPIAS * CASOS} (medido: como mucho ${CON_MAX_POR_PASADA})`);
-  const pierden = faltan.filter((x) => x > 0).length;
-  if (pierden > CON_MAX_PASADAS_QUE_PIERDEN) motivos.push(`pierden ${pierden} pasadas de ${faltan.length} (medido: como mucho ${CON_MAX_PASADAS_QUE_PIERDEN})`);
+  const totalSin = sumar(sin);
+  const totalCon = sumar(con);
+  if (totalCon * SIN_ENTRE_CON_MINIMO > totalSin) motivos.push(`con el módulo pierde ${totalCon} casos y sin él ${totalSin} en esta misma máquina: no lo parte ni por ${SIN_ENTRE_CON_MINIMO} (medido: como mucho un tercio)`);
   return motivos;
 }
 
@@ -271,8 +290,8 @@ test('SCRUM-1405c · ④ 🔴 EL ROJO PRIMERO: sin el módulo la cobaya PIERDE c
       for (const f of con) {
         assert.equal(f.codigo, 0, `🔴 NO PUDE MIRAR: una pasada de la cobaya no salió con 0. ${resumen}`);
       }
-      assert.deepEqual(juzgarConModulo(con.map((f) => f.faltan)), [],
-        `🔴 con el módulo la cobaya pierde MÁS de lo medido el 21-oct-2026 (SCRUM-1405d): la salida C ha empeorado. ${resumen}`);
+      assert.deepEqual(juzgarConModulo(sin.map((f) => f.faltan), con.map((f) => f.faltan)), [],
+        `🔴 con el módulo la cobaya pierde MÁS de lo medido (SCRUM-1405d, SCRUM-1923): la salida C ha empeorado. ${resumen}`);
       t.diagnostic(`SCRUM-1405c · ${resumen}`);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -283,10 +302,17 @@ test('SCRUM-1405c · ④ 🔴 EL ROJO PRIMERO: sin el módulo la cobaya PIERDE c
 // cumplir, y el caso «el juez» tiene que caer con todas.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
-    // Sin el tope de pasadas que pierden: el brazo SIN módulo de 117751198316 (0,10,8,7) pasaría.
+    // SCRUM-1923 · sin la comparación con el brazo SIN: el módulo roto de 117751198316 (0,10,8,7) pasaría.
     fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
-    de: '  if (pierden > CON_MAX_PASADAS_QUE_PIERDEN) motivos.push',
+    de: '  if (totalCon * SIN_ENTRE_CON_MINIMO > totalSin) motivos.push',
     a: '  if (false) motivos.push',
+    cae: 'SCRUM-1405d · ④ el juez',
+  },
+  {
+    // SCRUM-1923 · basta con perder MENOS que sin él: un módulo que no hace casi nada pasaría (borde de la mitad).
+    fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
+    de: '  if (totalCon * SIN_ENTRE_CON_MINIMO > totalSin) motivos.push',
+    a: '  if (totalCon > totalSin) motivos.push',
     cae: 'SCRUM-1405d · ④ el juez',
   },
   {
@@ -299,8 +325,15 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Vuelta al «ninguno» de 1405c: lo que el módulo SÍ logra pasa a ser rojo.
     fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
-    de: '  const pierden = faltan.filter((x) => x > 0).length;',
-    a: '  const pierden = faltan.filter((x) => x > 0).length * (CON_MAX_PASADAS_QUE_PIERDEN + 1);',
+    de: '  const totalCon = sumar(con);',
+    a: '  const totalCon = sumar(con) * totalSin;',
+    cae: 'SCRUM-1405d · ④ el juez',
+  },
+  {
+    // SCRUM-1923 · vuelta al tope ABSOLUTO de pasadas que pierden (2 de 4): las dos corridas cargadas del 3-dic caen.
+    fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
+    de: '  if (totalCon * SIN_ENTRE_CON_MINIMO > totalSin) motivos.push',
+    a: '  if (con.filter((x) => x > 0).length > 2) motivos.push',
     cae: 'SCRUM-1405d · ④ el juez',
   },
   {
@@ -334,26 +367,33 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 ];
 
 // El juez de ④ corre en Linux; éste, en TODA tanda (también en Windows, donde ④ se salta). Las filas
-// son pasadas REALES del CI (job de GitHub Actions entre paréntesis), salvo los bordes, que salen de
-// las dos constantes.
+// son corridas REALES del CI (job de GitHub Actions entre paréntesis; `sin` y `con` de la MISMA corrida),
+// salvo los bordes, que salen de las dos constantes. El «módulo roto» se fabrica como lo que sería: un
+// brazo CON que pierde lo mismo que el SIN de su propia corrida.
 test('SCRUM-1405d · ④ el juez: lo peor medido CON el módulo pasa; el brazo SIN módulo (el módulo roto) cae', () => {
   const verdes = {
-    'una pasada en el máximo (116542397959)': [15, 0, 0, 0],
-    'dos pasadas que pierden (116953966815)': [0, 7, 14, 0],
-    'dos pasadas que pierden (118033018003)': [0, 14, 0, 4],
-    'borde: las dos cifras justas': [CON_MAX_POR_PASADA, CON_MAX_POR_PASADA, 0, 0],
+    'una pasada en el máximo (116542397959)': { sin: [27, 25, 33, 40], con: [15, 0, 0, 0] },
+    'dos pasadas que pierden (116953966815)': { sin: [17, 37, 9, 24], con: [0, 7, 14, 0] },
+    'dos pasadas que pierden (118033018003)': { sin: [32, 34, 18, 20], con: [0, 14, 0, 4] },
+    // SCRUM-1923 · las dos que el tope absoluto de pasadas tumbó el 3-dic-2026, en runners cargados.
+    'runner cargado, 3 de 4 pierden (144114367155, PR #3545)': { sin: [12, 3, 27, 35], con: [0, 2, 9, 9] },
+    'runner cargado, 4 de 4 pierden (144295762202, PR #3552)': { sin: [43, 22, 0, 22], con: [5, 4, 2, 3] },
+    // SCRUM-1923 · el peor cociente CON/SIN de los 977 obligatorios medidos (0,338).
+    'el peor cociente medido (120856553751)': { sin: [25, 28, 9, 18], con: [15, 0, 0, 12] },
+    'borde: el tope por pasada justo y la mitad justa': { sin: [CON_MAX_POR_PASADA * SIN_ENTRE_CON_MINIMO, 0, 0, 0], con: [CON_MAX_POR_PASADA, 0, 0, 0] },
   };
-  for (const [nombre, faltan] of Object.entries(verdes)) {
-    assert.deepEqual(juzgarConModulo(faltan), [], `🔴 el juez tumba lo que el módulo SÍ logra: ${nombre}`);
+  for (const [nombre, { sin, con }] of Object.entries(verdes)) {
+    assert.deepEqual(juzgarConModulo(sin, con), [], `🔴 el juez tumba lo que el módulo SÍ logra: ${nombre}`);
   }
   const rojos = {
-    'sin módulo, el único job de 302 con las 4 pasadas en 15 o menos (117751198316)': [0, 10, 8, 7],
-    'sin módulo, el job de SCRUM-1559h (117734088229)': [14, 10, 27, 31],
-    'borde: una pasada uno por encima': [CON_MAX_POR_PASADA + 1, 0, 0, 0],
-    'borde: una pasada que pierde de más': Array.from({ length: CON_MAX_PASADAS_QUE_PIERDEN + 1 }, () => 1),
+    'módulo roto: CON = SIN, el único job de 302 con las 4 pasadas SIN en 15 o menos (117751198316)': { sin: [0, 10, 8, 7], con: [0, 10, 8, 7] },
+    'módulo roto: CON = SIN, el job de SCRUM-1559h (117734088229)': { sin: [14, 10, 27, 31], con: [14, 10, 27, 31] },
+    'módulo roto en un runner cargado: CON = SIN (144114367155)': { sin: [12, 3, 27, 35], con: [12, 3, 27, 35] },
+    'borde: una pasada uno por encima': { sin: [50, 50, 50, 50], con: [CON_MAX_POR_PASADA + 1, 0, 0, 0] },
+    'borde: uno por encima de la mitad': { sin: [CON_MAX_POR_PASADA * SIN_ENTRE_CON_MINIMO - 1, 0, 0, 0], con: [CON_MAX_POR_PASADA, 0, 0, 0] },
   };
-  for (const [nombre, faltan] of Object.entries(rojos)) {
-    assert.notDeepEqual(juzgarConModulo(faltan), [], `🔴 el juez deja pasar una pérdida que el módulo NO logra: ${nombre}`);
+  for (const [nombre, { sin, con }] of Object.entries(rojos)) {
+    assert.notDeepEqual(juzgarConModulo(sin, con), [], `🔴 el juez deja pasar una pérdida que el módulo NO logra: ${nombre}`);
   }
 });
 
