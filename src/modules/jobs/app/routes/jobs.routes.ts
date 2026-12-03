@@ -1098,6 +1098,10 @@ router.patch('/:id', async (req, res) => {
         return res.status(400).json({ error: 'scheduled_at_required' });
       }
       if (to === 'pendiente_agendar') data.scheduledAt = null; // des-programar
+      // SCRUM-1900 (obra B): desde que `pendiente_agendar → en_curso` existe, un trabajo puede empezar
+      // sin cita. Sin fecha ni en el cuerpo ni en la fila, la de hoy — lo mismo que hace abrir el primer
+      // parte (`empezarTrabajoAlAbrirParte`): un `en_curso` sin `scheduledAt` no existe (exportData.ts).
+      if (to === 'en_curso' && req.body?.scheduledAt === undefined && !job.scheduledAt) data.scheduledAt = new Date();
     }
     if (req.body?.scheduledAt !== undefined) {
       const d = req.body.scheduledAt ? new Date(String(req.body.scheduledAt)) : null;
