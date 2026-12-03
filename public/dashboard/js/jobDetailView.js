@@ -1743,15 +1743,31 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // tiene su propio ticket. Y el importe se enseña **tal como está guardado**, sin llamarlo «base»
   // ni «con IVA»: hasta la migración de `Expense` no consta cuál de las dos cosas es, y ponerle
   // nombre sería afirmar algo que no sabemos (SCRUM-403).
+  //   → SCRUM-1898b (b) lo CAMBIA solo para el JEFE (decisión del fundador c.23115/c.23116 y textos
+  //     firmados nº35/nº36): quién lo apuntó, «○ sin valorar / ✓ en el presupuesto {N}» y el pie
+  //     «Coste {X} · Valorado {Y}». Al técnico, lo de siempre más el 📷. El importe sigue sin nombre.
+  //
+  // SCRUM-1898b (a) · LA LISTA SE PUEDE VOLVER A PEDIR. Tras guardar un gasto desde «+ Gasto», el
+  // gasto tiene que VERSE aquí (maqueta §② (a)): antes solo había un toast y la lista no cambiaba.
+  // Cada carga vacía la sección y la rellena de nuevo; la línea cerrada se re-escribe con su cuenta.
+  //
+  // SCRUM-1898b (b) · los nombres de los autores salen del equipo (`/admin/team`, que al técnico le
+  // daría 403 — por eso solo se pide con la economía). Si el equipo no carga, la lista se pinta
+  // igual, sin autores: un adorno no tumba la lista.
+  const veEconomiaDeGastos = typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole);
 
   const gastosSec = document.createElement('div');
   gastosSec.className = 'detail-section';
   gastosSec.dataset.seccion = 'gastos';
   // SCRUM-917g (F): el rótulo «Gastos de este trabajo» lo dice ahora la línea de «El trabajo»
   // (`TEXTOS_EL_TRABAJO.rotuloGastos`); esta sección sólo lleva el contenido.
-
-  apiRequest(`/admin/jobs/${job.id}/gastos`)
-    .then((r) => {
+  function cargarGastosDelTrabajo() {
+  gastosSec.innerHTML = '';
+  const equipo = veEconomiaDeGastos
+    ? apiRequest('/admin/team').then((m) => (Array.isArray(m) ? m : []), () => [])
+    : Promise.resolve([]);
+  return Promise.all([apiRequest(`/admin/jobs/${job.id}/gastos`), equipo])
+    .then(([r, miembros]) => {
       const gastos = (r && r.gastos) || [];
       // Lo que dice la línea CERRADA: «Sin gastos», «1 gasto» o «N gastos». Nunca una suma (arriba).
       // Si la carga FALLA no se llega aquí y la línea no dice nada: el vacío y el fallo no se confunden.
@@ -1763,22 +1779,14 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         gastosSec.appendChild(vacio);
         return;
       }
-      for (const g of gastos) {
-        const fila = document.createElement('div');
-        fila.className = 'job-doc-row';
-        fila.dataset.gasto = String(g.id);
-        const concepto = document.createElement('span');
-        // SCRUM-1918: la ruta (listExpenses) devuelve `concept`; sin leerlo, el concepto real salía «—».
-        concepto.textContent = g.concept || g.description || g.concepto || '—';
-        const importe = document.createElement('strong');
-        importe.style.cssText = 'white-space:nowrap';
-        importe.textContent = fmtMoneyEs(g.amount, g.currency || cur);
-        const cuando = document.createElement('span');
-        cuando.style.cssText = 'color:var(--muted);font-size:12px;white-space:nowrap';
-        cuando.textContent = albFechaCorta(g.date);
-        fila.append(concepto, importe, cuando);
-        gastosSec.appendChild(fila);
-      }
+      // SCRUM-1898b (b) · las filas (📷 para todos; autor, valoración y pie solo para el jefe) las pinta
+      // `pintarFilasDeGastos` (gastosDelTrabajo.js), la misma pieza para los dos roles.
+      window.pintarFilasDeGastos(gastosSec, gastos, {
+        cur,
+        fecha: albFechaCorta,
+        veEconomia: veEconomiaDeGastos,
+        nombres: new Map(miembros.filter((p) => p && p.id != null && p.name).map((p) => [Number(p.id), String(p.name)])),
+      });
     })
     // 🔴 El fallo se DICE, y no se confunde con el vacío. Una lista vacía por un 500 y «no hay
     // gastos» se leen IGUAL en pantalla, y una de las dos manda al profesional a meter otra vez
@@ -1793,6 +1801,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       err.textContent = 'No se pudieron cargar los gastos.';
       gastosSec.appendChild(err);
     });
+  }
+  cargarGastosDelTrabajo();
 
   // ── SCRUM-817 · EL ORDEN DE LA PANTALLA, EN UN SOLO SITIO ───────────────────────────
   //   SCRUM-917g (F) · …y desde el corte F son dos bloques, no seis.
@@ -2122,24 +2132,39 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // sola con su teamMemberId. Este es además su ÚNICO camino: el nav de Gastos está oculto
   // para él (app.js), y aquí no hace falta que elija trabajo porque ya está dentro de uno.
   //
-  // El botón solo aparece si el Trabajo tiene presupuesto: el gasto se guarda por quoteId y
-  // sin él no hay nada que vincular (mismo caso que las opciones deshabilitadas del selector).
-  if (job.quote?.id != null && typeof openExpenseModal === 'function') {
+  // 🔴 SCRUM-1898b (a) · «+ Gasto» SIEMPRE, tenga presupuesto o no. Antes solo aparecía con
+  // `job.quote?.id`, porque el gasto se ataba al presupuesto; desde SCRUM-1898 (servidor, decisión
+  // del fundador c.23115) el gasto es del TRABAJO (`jobId`), y la avería sin presupuesto —la típica
+  // del piloto— es justo donde más falta hacía.
+  //
+  // DOS MODALES, según quién lo abre. El JEFE conserva el suyo completo (con el desglose fiscal). El
+  // OPERARIO, el corto: foto, concepto e importe (`abrirGastoCorto`, gastosDelTrabajo.js). La
+  // pregunta es la de la economía (`puedeVerEconomia`, lista BLANCA): un rol que no se reconoce cae
+  // al corto, que enseña menos — el lado seguro.
+  //
+  // Tras guardar, la lista de esta ficha se VUELVE A PEDIR: el gasto se ve aquí mismo.
+  const abreElDelJefe = typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole);
+  if (typeof (abreElDelJefe ? openExpenseModal : window.abrirGastoCorto) === 'function') {
     const gastoBtn = document.createElement('button');
     gastoBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44'; // SCRUM-962 (AB6)
-    gastoBtn.textContent = '+ Añadir gasto';
+    gastoBtn.textContent = window.TEXTOS_GASTOS_DEL_TRABAJO.boton; // firmado nº35 (SCRUM-1656 c.23140)
     gastoBtn.addEventListener('click', () => {
+      if (!abreElDelJefe) {
+        window.abrirGastoCorto({ id: job.id, titulo: job.titulo }, cargarGastosDelTrabajo);
+        return;
+      }
       openExpenseModal(null, {
-        job: { id: job.id, quoteId: job.quote.id, titulo: job.titulo },
-        // No hay vista de Gastos que recargar aquí (y para un técnico sus dos llamadas serían
-        // 403): basta con confirmar. El gasto no se pinta en esta ficha — mostrar el gasto en
-        // el Trabajo sería rentabilidad por obra, que es otro ticket.
-        onSaved: () => { showToast('✓ Gasto añadido a este trabajo.'); },
+        job: { id: job.id, quoteId: job.quote && job.quote.id != null ? job.quote.id : null, titulo: job.titulo },
+        onSaved: async () => {
+          showToast('✓ Gasto añadido a este trabajo.');
+          await cargarGastosDelTrabajo();
+        },
       });
     });
     // SCRUM-316 (G1): sube a la cabecera como SECUNDARIA. Un gasto no es un documento — estaba
-    // en la barra de DOCUMENTOS por inercia, no por diseño. Su guarda (`job.quote?.id != null`)
-    // no se toca: si no se crea el botón, no hay secundaria y la cabecera se pinta sin ella.
+    // en la barra de DOCUMENTOS por inercia, no por diseño. Si no se crea el botón (falta el modal
+    // que tocaría), no hay secundaria y la cabecera se pinta sin ella. (SCRUM-1898b: su guarda ya no
+    // es `job.quote?.id`; ver arriba.)
     enCabecera('btnGasto', gastoBtn);
   }
 

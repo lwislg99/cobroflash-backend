@@ -1189,6 +1189,9 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // 587, NO cuelga de `quoteDescuentos.js` —aquí no hay aritmética que leer—, así que declara UNA
   // sola relación de orden y no dos.
   'formaDePagoPorDefecto.js',
+  // SCRUM-1898b · los gastos del trabajo: alta corta del operario, lista de la ficha y panel del
+  // editor. Sus dos consumidores se declaran en DEPENDENCIAS_DE_CARGA.
+  'gastosDelTrabajo.js',
   'globalSearch.js',
   'homeView.js',
   // SCRUM-845 · qué se puede hacer con una FACTURA, sacado de dentro de `renderInvoiceDetailView`
@@ -1320,6 +1323,11 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   { antes: 'documentoAsignados.js', despues: 'quotesDetailView.js', motivo: 'SCRUM-597: el selector de quién lleva el documento' },
   { antes: 'documentoAsignados.js', despues: 'invoiceDetailView.js', motivo: 'SCRUM-597: el mismo selector en la factura' },
   { antes: 'margenCatalogo.js', despues: 'reportsView.js', motivo: 'SCRUM-764: el criterio de margen negativo' },
+  // SCRUM-1898b · la ficha lee `TEXTOS_GASTOS_DEL_TRABAJO` y `pintarFilasDeGastos` al pintar, y el
+  // editor el panel de gastos. Hoy los leen al RENDERIZAR, no al cargar; se declara igual para que
+  // un merge que los reordene no convierta ese «hoy» en una pantalla rota mañana.
+  { antes: 'gastosDelTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-1898b: «+ Gasto» y la lista de gastos de la ficha' },
+  { antes: 'gastosDelTrabajo.js', despues: 'quotesView.js', motivo: 'SCRUM-1898b: el panel «+ Gastos de este trabajo» del editor' },
   { antes: 'switchTipoArticulo.js', despues: 'productsView.js', motivo: 'SCRUM-609: el switch Producto|Servicio' },
   { antes: 'quoteApartados.js', despues: 'quotesDetailView.js', motivo: 'SCRUM-655: apartados, numeración y descripción' },
   { antes: 'signaturePad.js', despues: 'parteDetailView.js', motivo: 'SCRUM-652: el parte abre el pad de firma' },
