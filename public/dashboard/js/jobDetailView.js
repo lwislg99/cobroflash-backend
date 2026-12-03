@@ -1783,7 +1783,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       // `pintarFilasDeGastos` (gastosDelTrabajo.js), la misma pieza para los dos roles.
       window.pintarFilasDeGastos(gastosSec, gastos, {
         cur,
-        fecha: albFechaCorta,
+        fechaCorta: albFechaCorta,
         veEconomia: veEconomiaDeGastos,
         nombres: new Map(miembros.filter((p) => p && p.id != null && p.name).map((p) => [Number(p.id), String(p.name)])),
       });

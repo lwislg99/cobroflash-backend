@@ -227,6 +227,8 @@ test('SCRUM-1898b (b) · 🔴 el jefe ve el pie firmado «Coste {X} · Valorado 
   const f = m.banco.ctx.fmtMoneyEs;
   const esperado = `Coste ${f(241.1, 'EUR')} · Valorado ${f(245, 'EUR')}`;
   assert.ok(todos(m.r.contenedor).some((n) => texto(n) === esperado), `🔴 falta el pie «${esperado}»`);
+  // Hermano POSITIVO del token que los casos FAIL-CLOSED niegan (SCRUM-237): con el dato, «Valorado» SÍ sale.
+  assert.ok(textoDe(m.r.contenedor).includes('Valorado'), '🔴 el instrumento no ve «Valorado» ni cuando está');
 });
 
 test('SCRUM-1898b (b) · FAIL-CLOSED: sin `valoradoEn` en la fila, ni ○ ni ✓ ni pie (el jefe tampoco)', async () => {
@@ -242,6 +244,164 @@ test('SCRUM-1898b (b) · FAIL-CLOSED: un valorado sin `importe` deja el pie SIN 
   const gastos = valorados();
   delete gastos[2].valoradoEn.importe;
   const m = await montar({ rol: 'admin', gastos, equipo: EQUIPO });
-  assert.ok(textoDe(filaDel(m.r, 3)).includes('✓ en el presupuesto P-0042'));
-  assert.ok(!textoDe(m.r.contenedor).includes('Valorado'), '🔴 el pie suma un valorado cuyo precio no llegó');
+  const todo = textoDe(m.r.contenedor);
+  assert.ok(todo.includes('✓ en el presupuesto P-0042'), 'SUELO: el ✓ sí se pinta (el instrumento ve la sección)');
+  assert.ok(!todo.includes('Valorado'), '🔴 el pie suma un valorado cuyo precio no llegó');
+});
+
+// ═══ (c) EL PANEL «+ GASTOS DE ESTE TRABAJO ({N})» EN EL EDITOR ═════════════════════════════════
+//   · solo cuando el editor NACE DE UN TRABAJO (`template.deTrabajo`) y solo para quien ve la economía;
+//   · ofrece los gastos con `valoradoEn === null` (los ya valorados se enseñan con su ✓ y NO se
+//     ofrecen; los que no traen el dato no se ofrecen: fail-closed);
+//   · «Precio al cliente» nace VACÍO y es OBLIGATORIO («pon un precio»): valorar ≠ copiar el coste;
+//   · el coste viaja a `costeUnitario` (la base si la hay; si no, el importe del ticket, rotulado
+//     «(ticket)») y el `gastoId` en el JSON de la línea (contrato de S1).
+const GASTOS_EDITOR = () => [
+  G({ id: 1, concept: 'codo PVC 32', amount: 12.1, baseAmount: 10, tieneFoto: true, valoradoEn: null }),
+  G({ id: 2, concept: 'gasoil', amount: 40, baseAmount: null, valoradoEn: null }),
+  G({ id: 3, concept: 'termo 50 L', amount: 189, baseAmount: 156.2, valoradoEn: { quoteId: 40, numeroVisible: 'P-0042', importe: 245 } }),
+  G({ id: 4, concept: 'sin dato', amount: 5, baseAmount: null }),
+];
+
+async function editor({ rol = 'admin', deTrabajo = { jobId: 7, customerId: 3 }, gastos = GASTOS_EDITOR() } = {}) {
+  const posts = [];
+  const pedidas = [];
+  const red = {
+    navigator: { userAgent: 'banco', language: 'es-ES', onLine: true, serviceWorker: { register: async () => ({}) } },
+    fetch: async (url, opts) => {
+      const u = String(url);
+      const metodo = (opts && opts.method) || 'GET';
+      pedidas.push(u);
+      let cuerpo = {};
+      if (/\/admin\/customers/.test(u)) cuerpo = [{ id: 3, name: 'Sr. Ruiz', email: 'r@x.es', phone: '34000111222', mobile: null }];
+      else if (/\/admin\/merchant$/.test(u)) cuerpo = { id: 1, name: 'Taller', defaultCurrency: 'EUR', clausulasPresupuesto: [] };
+      else if (/\/admin\/jobs\/7\/gastos$/.test(u)) cuerpo = { gastos };
+      else if (/\/quote\/create/.test(u) && metodo === 'POST') {
+        posts.push(JSON.parse(String(opts.body)));
+        cuerpo = { id: 99, number: 'P-2026-0003', status: 'draft' };
+      } else if (/\/admin\/quotes\/\d+$/.test(u)) cuerpo = { id: 99, pdfUrl: '/pdf/99.pdf' };
+      return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => cuerpo, text: async () => '' };
+    },
+  };
+  const b = cargarDashboard(RAIZ, { red });
+  b.ctx.appMerchantId = 1;
+  b.ctx.appUserRole = rol;
+  b.ctx.renderAppView = () => {};
+  const LINEAS = { name: 'x', currency: 'EUR', lines: [{ concept: 'Mano de obra', qty: 2, price: 45 }] };
+  const r = await pintarVista(b, 'renderQuotesView', deTrabajo ? { ...LINEAS, deTrabajo } : LINEAS);
+  assert.equal(r.error, null, `🔴 SUELO: el editor no monta: ${r.error && r.error.message}`);
+  await esperar(12);
+  return { b, r, posts, pedidas };
+}
+const botonPanel = (r) => todos(r.contenedor).filter((n) => n.tagName === 'BUTTON' && /^\+ Gastos de este trabajo \(/.test(texto(n)));
+const panelDe = (r) => todos(r.contenedor).find((n) => n.dataset && n.dataset.panel === 'gastos-del-trabajo');
+const filaPanel = (panel, id) => todos(panel).find((n) => n.dataset && n.dataset.gastoPanel === String(id));
+
+test('SCRUM-1898b (c) · 🔴 el editor que nace de un trabajo ofrece «+ Gastos de este trabajo (2)» (los sin valorar)', async () => {
+  const { r } = await editor();
+  const bs = botonPanel(r);
+  assert.equal(bs.length, 1, '🔴 el editor no ofrece los gastos del trabajo');
+  assert.equal(texto(bs[0]), '+ Gastos de este trabajo (2)', '🔴 N cuenta mal: solo los `valoradoEn === null`');
+});
+
+test('SCRUM-1898b (c) · sin trabajo de origen, o para el técnico, NO hay panel (ni se piden los gastos)', async () => {
+  const sinTrabajo = await editor({ deTrabajo: null });
+  assert.equal(botonPanel(sinTrabajo.r).length, 0);
+  const tecnico = await editor({ rol: 'tecnico' });
+  assert.equal(botonPanel(tecnico.r).length, 0, '🔴 al técnico se le ofrecen costes');
+  assert.ok(!tecnico.pedidas.some((u) => /\/gastos$/.test(u)), '🔴 se piden los costes para quien no los ve');
+});
+
+test('SCRUM-1898b (c) · 🔴 el panel: precio VACÍO, «(ticket)» donde el coste es el bruto, el ✓ no se re-ofrece', async () => {
+  const { r } = await editor();
+  botonPanel(r)[0].click();
+  await esperar();
+  const panel = panelDe(r);
+  assert.ok(panel, '🔴 no se abre el panel');
+  const t = textoDe(panel);
+  assert.ok(t.includes('El coste no pasa al cliente: solo el precio que pongas.'), '🔴 falta el aviso firmado');
+  const f1 = filaPanel(panel, 1), f2 = filaPanel(panel, 2), f3 = filaPanel(panel, 3);
+  assert.ok(f1 && f2, '🔴 faltan las filas de los gastos sin valorar');
+  for (const f of [f1, f2]) {
+    const precio = todos(f).find((n) => n.tagName === 'INPUT' && n.dataset && n.dataset.precio != null);
+    assert.ok(precio, '🔴 la fila no tiene «Precio al cliente»');
+    assert.equal(String(precio.value || ''), '', '🔴 el precio NO nace vacío (se estaría copiando el coste)');
+    assert.ok(textoDe(f).includes('Precio al cliente'));
+  }
+  assert.ok(textoDe(f2).includes('(ticket)'), '🔴 el coste del ticket (sin base) no va rotulado «(ticket)»');
+  assert.ok(!textoDe(f1).includes('(ticket)'), 'con base, no es «(ticket)»');
+  assert.ok(f3 && textoDe(f3).includes('✓ en el presupuesto P-0042'), '🔴 el ya valorado no se enseña con su ✓');
+  assert.ok(!todos(f3).some((n) => n.tagName === 'INPUT'), '🔴 el ya valorado se vuelve a ofrecer');
+  assert.equal(filaPanel(panel, 4), undefined, '🔴 se ofrece un gasto cuyo estado no llegó (fail-closed)');
+});
+
+function marcarYPrecio(panel, id, precio) {
+  const f = filaPanel(panel, id);
+  const casilla = todos(f).find((n) => n.tagName === 'INPUT' && n.type === 'checkbox');
+  casilla.checked = true; casilla.disparar('change');
+  if (precio != null) {
+    const p = todos(f).find((n) => n.tagName === 'INPUT' && n.dataset && n.dataset.precio != null);
+    p.value = precio; p.disparar('input');
+  }
+}
+const botonAnadir = (panel) => todos(panel).find((n) => n.tagName === 'BUTTON' && /^Añadir \d+ líneas$/.test(texto(n)));
+
+test('SCRUM-1898b (c) · 🔴 sin precio NO se añade: «pon un precio»', async () => {
+  const { r } = await editor();
+  botonPanel(r)[0].click(); await esperar();
+  const panel = panelDe(r);
+  marcarYPrecio(panel, 2, null);
+  const anadir = botonAnadir(panel);
+  assert.ok(anadir && texto(anadir) === 'Añadir 1 líneas', `🔴 el botón no cuenta las marcadas (${anadir && texto(anadir)})`);
+  const antes = todos(r.contenedor).filter((n) => n.className === 'quote-line').length;
+  anadir.click(); await esperar();
+  assert.ok(textoDe(filaPanel(panel, 2)).includes('pon un precio'), '🔴 no se dice «pon un precio»');
+  assert.equal(todos(r.contenedor).filter((n) => n.className === 'quote-line').length, antes, '🔴 se añadió una línea sin precio');
+});
+
+test('SCRUM-1898b (c) · 🔴 al añadir, la línea lleva el PRECIO puesto, el coste en `costeUnitario` y el `gastoId`', async () => {
+  const { r, posts } = await editor();
+  botonPanel(r)[0].click(); await esperar();
+  const panel = panelDe(r);
+  marcarYPrecio(panel, 1, '15');
+  marcarYPrecio(panel, 2, '30');
+  botonAnadir(panel).click(); await esperar();
+  assert.equal(panelDe(r) && !panelDe(r).hidden ? 'abierto' : 'cerrado', 'cerrado', 'el panel se cierra al añadir');
+  const n = todos(r.contenedor);
+  const sel = n.find((x) => x.tagName === 'SELECT' && x.name === 'customer_id');
+  if (sel && !sel.value) { sel.value = '3'; sel.disparar('change'); }
+  const generar = n.find((x) => x.tagName === 'BUTTON' && /^Generar/.test(texto(x)));
+  assert.ok(generar, 'SUELO: no hay «Generar»');
+  generar.disparar('click');
+  await esperar(20);
+  assert.equal(posts.length, 1, 'SUELO: no llegó el POST /quote/create');
+  const lineas = posts[0].lines;
+  const codo = lineas.find((l) => /codo PVC 32/.test(l.concept));
+  const gasoil = lineas.find((l) => /gasoil/.test(l.concept));
+  assert.ok(codo && gasoil, `🔴 las líneas de los gastos no llegan al presupuesto (${JSON.stringify(lineas)})`);
+  assert.equal(codo.price, 15); assert.equal(codo.qty, 1);
+  assert.equal(codo.costeUnitario, 10, '🔴 el coste congelado no es la BASE');
+  assert.equal(codo.gastoId, 1, '🔴 la línea no lleva su `gastoId` (contrato de S1)');
+  assert.equal(gasoil.price, 30);
+  assert.equal(gasoil.costeUnitario, 40, '🔴 sin base, el coste es el importe del ticket');
+  assert.equal(gasoil.gastoId, 2);
+  const mano = lineas.find((l) => /Mano de obra/.test(l.concept));
+  assert.ok(mano && !('gastoId' in mano), 'una línea que no viene de un gasto no lleva `gastoId`');
+});
+
+test('SCRUM-1898b (c) · lo ya añadido al documento deja de ofrecerse (el contador baja)', async () => {
+  const { r } = await editor();
+  botonPanel(r)[0].click(); await esperar();
+  marcarYPrecio(panelDe(r), 1, '15');
+  botonAnadir(panelDe(r)).click(); await esperar();
+  const bs = botonPanel(r);
+  assert.ok(bs.length === 1 && texto(bs[0]) === '+ Gastos de este trabajo (1)', `🔴 sigue ofreciendo el que ya está (${bs.map(texto)})`);
+});
+
+test('SCRUM-1898b (c) · FACTURA SUELTA: la línea lleva solo el precio, SIN coste y SIN `gastoId` (no se marca valorado)', async () => {
+  const { b } = await editor();
+  const linea = b.ctx.lineaDesdeGasto(GASTOS_EDITOR()[0], 15, { documentoSuelto: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(linea)), { concept: 'codo PVC 32', qty: 1, price: 15 });
+  const enPresupuesto = b.ctx.lineaDesdeGasto(GASTOS_EDITOR()[0], 15, { documentoSuelto: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(enPresupuesto)), { concept: 'codo PVC 32', qty: 1, price: 15, costeUnitario: 10, gastoId: 1 });
 });

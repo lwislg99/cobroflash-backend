@@ -3788,28 +3788,47 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
    Móvil primero: el botón de la foto ocupa el ancho y mide ≥44 px (AB6). Tokens de DESIGN.md. */
 .modal.gasto-corto { max-width: 420px; }
 .gasto-corto__cuerpo { gap: 12px; }
-.gasto-corto__trabajo { margin: 0; font-size: 13px; color: var(--muted, #6b756f); }
+.gasto-corto__trabajo { margin: 0; font-size: 13px; color: var(--muted); }
 .gasto-corto__fichero { display: none; }
 .gasto-corto__foto { width: 100%; min-height: 44px; }
 .gasto-corto__vista {
   display: block; max-width: 100%; max-height: 140px; object-fit: contain;
-  border: 1px solid var(--neutral-200, #e2e5e1); border-radius: var(--r-md, 10px);
+  border: 1px solid var(--border); border-radius: var(--r-md);
 }
-.gasto-corto__vista[hidden] { display: none; }
 
 /* SCRUM-1898b (b): la fila del gasto en la ficha del trabajo. Concepto que se estira, importe en
    Tinta ≥700 (Regla del Importe), y debajo —solo el jefe— autor y estado de valoración. */
 .gasto-fila { flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.gasto-fila__concepto { flex: 1 1 140px; min-width: 0; color: var(--ink, #0f1c17); }
-.gasto-fila__importe { white-space: nowrap; color: var(--ink, #0f1c17); font-weight: 700; font-variant-numeric: tabular-nums; }
-.gasto-fila__fecha { color: var(--muted, #6b756f); font-size: 12px; white-space: nowrap; }
+.gasto-fila__concepto { flex: 1 1 140px; min-width: 0; color: var(--ink); }
+.gasto-fila__importe { white-space: nowrap; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.gasto-fila__fecha { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .gasto-fila__foto { min-width: 44px; min-height: 44px; }
-.gasto-fila__autor { color: var(--muted, #6b756f); font-size: 12.5px; }
-.gasto-fila__estado { flex-basis: 100%; font-size: 12.5px; color: var(--muted, #6b756f); }
-.gasto-fila__estado--valorado { color: var(--green-700, #15803d); font-weight: 600; }
+.gasto-fila__autor { color: var(--muted); font-size: 12.5px; }
+.gasto-fila__estado { flex-basis: 100%; font-size: 12.5px; color: var(--muted); }
+.gasto-fila__estado--valorado { color: var(--ok-ink); font-weight: 600; }
+/* SCRUM-1898b (c): el panel «+ Gastos de este trabajo (N)» del editor. Panel junto a las líneas, no
+   otra columna (maqueta §② (c)). Solo lo ve quien ve la economía. */
+.gastos-editor { margin-top: 8px; }
+.gastos-editor__panel {
+  margin-top: 8px; padding: 12px 14px; border: 1px solid var(--border);
+  border-radius: var(--r-md); background: var(--bg);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.gastos-editor__titulo { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+.gastos-editor__fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.gastos-editor__marca { display: flex; align-items: center; gap: 8px; flex: 1 1 160px; min-height: 44px; min-width: 0; }
+.gastos-editor__concepto { color: var(--ink); }
+.gastos-editor__coste { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gastos-editor__foto { min-width: 44px; min-height: 44px; }
+.gastos-editor__precio { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.gastos-editor__precio input { width: 96px; min-height: 44px; }
+.gastos-editor__aviso { flex-basis: 100%; font-size: 12.5px; color: var(--danger); }
+.gastos-editor__valorado { font-size: 12.5px; color: var(--ok-ink); font-weight: 600; }
+.gastos-editor__nota { margin: 0; font-size: 12.5px; color: var(--muted); }
+.gastos-editor__pie { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .gasto-pie {
-  margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--neutral-100, #eef1ee);
-  font-size: 13px; font-weight: 700; color: var(--ink, #0f1c17); font-variant-numeric: tabular-nums;
+  margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--border);
+  font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums;
 }
 /* SCRUM-885b: el mismo `.alert.warning`, fijo en la ficha de la factura, alineado con su caja de estado. */
 .invoice-detail__aviso { margin: 14px 22px 0; }

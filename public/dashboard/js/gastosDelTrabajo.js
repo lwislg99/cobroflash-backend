@@ -8,13 +8,13 @@
 //   (a) `abrirGastoCorto` — el alta del OPERARIO desde la ficha: foto, concepto e importe. El
 //       desglose fiscal no se le enseña (lo completa el jefe en Gastos, con la foto delante).
 //   (b) `pintarFilasDeGastos` — la lista «Gastos de este trabajo» de la ficha. (Más abajo.)
-//   (c) el panel del editor de presupuesto. (Más abajo.)
+//   (c) el panel del editor de presupuesto vive en `gastosEnElEditor.js` (otra pantalla).
 //
 // 🔴 SIN IA. Gemini quedó apagado (SCRUM-1919) y los dos textos de la lectura —«Leyendo el ticket…» y
 // «✦ leído del ticket»— están firmados pero CONGELADOS hasta que haya lector de foto local (nº35). Aquí
 // no se llama a `/leer-ticket` ni se pinta ninguno de los dos.
 //
-// Va ANTES de `quotesView.js` y `jobDetailView.js` en `index.html`: los dos lo consumen. Lo que usa
+// Va ANTES de `gastosEnElEditor.js`, `quotesView.js` y `jobDetailView.js` en `index.html`: los consumen. Lo que usa
 // de otros ficheros (`apiRequest`, `cabeceraModal`, `fotoParaGuardar`, `showToast`) lo busca al
 // LLAMAR, no al cargar, así que el orden respecto a ellos no importa.
 
@@ -271,7 +271,7 @@ function pintarFilasDeGastos(sec, gastos, o) {
   const opc = o || {};
   const cur = opc.cur || 'EUR';
   const dinero = (n, moneda) => (typeof fmtMoneyEs === 'function' ? fmtMoneyEs(n, moneda || cur) : String(n));
-  const fecha = typeof opc.fecha === 'function' ? opc.fecha : (d) => String(d || '');
+  const fechaCorta = typeof opc.fechaCorta === 'function' ? opc.fechaCorta : (d) => String(d || '');
   for (const g of gastos) {
     const fila = document.createElement('div');
     fila.className = 'job-doc-row gasto-fila';
@@ -285,7 +285,7 @@ function pintarFilasDeGastos(sec, gastos, o) {
     importe.textContent = dinero(g.amount, g.currency);
     const cuando = document.createElement('span');
     cuando.className = 'gasto-fila__fecha';
-    cuando.textContent = fecha(g.date);
+    cuando.textContent = fechaCorta(g.date);
     fila.append(concepto, importe, cuando);
     if (g.tieneFoto) {
       const ver = document.createElement('button');

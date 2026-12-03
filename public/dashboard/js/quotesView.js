@@ -2125,6 +2125,23 @@ descWrapper.appendChild(descLabel);
   if (!esDocumentoSuelto) blockLines.appendChild(dtoGlobalWrap);
   if (!esDocumentoSuelto) blockLines.appendChild(addApartadoBtn);
 
+  // SCRUM-1898b (c) · «+ Gastos de este trabajo ({N})»: cuando el documento NACE DE UN TRABAJO, los
+  // gastos que el operario apuntó en él se pueden añadir como líneas con SU precio (vacío y
+  // obligatorio; el coste va a `costeUnitario` y el id a `gastoId`). Solo para quien ve la economía
+  // (`puedeVerEconomia`, lista blanca): el coste no es del técnico. La pieza vive en
+  // `gastosDelTrabajo.js`; aquí solo se le dan las tres cosas del editor que necesita. Las funciones
+  // y `lines` se leen al PULSAR, cuando ya existen (este punto va antes de su declaración).
+  if (trabajoDeOrigen && typeof window.montarGastosDelTrabajoEnEditor === 'function'
+      && typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole)) {
+    window.montarGastosDelTrabajoEnEditor(blockLines, {
+      jobId: trabajoDeOrigen.jobId,
+      documentoSuelto: esDocumentoSuelto,
+      enElDocumento: () => new Set(lines.map((l) => l.gastoId).filter((id) => id != null)),
+      anadirLinea: (inicial) => { addLine(inicial); },
+      despues: () => { recalcTotals(); scheduleDraftSave(); },
+    });
+  }
+
   // ═══ SCRUM-587 (CONT-14) · EL DESCUENTO PACTADO CON EL CLIENTE, PROPUESTO ═══════════════════
   //
   // LA VÍCTIMA: el profesional con un 10 % acordado con un administrador de fincas hoy tiene que
@@ -2886,6 +2903,9 @@ descWrapper.appendChild(descLabel);
         // teclearlo (SCRUM-888b) pero SIN él: al recargar, la línea volvía a precio de tarifa y el
         // total subía solo. Cadena tal cual, como el coste: vacío es «sin descuento».
         dto: (l.dtoInput && l.dtoInput.value) || "",
+        // SCRUM-1898b (c): el gasto que valora la línea sobrevive a un F5. Sin esto, recargar con el
+        // borrador puesto dejaría la línea sin su gasto, y el gasto volvería a salir «sin valorar».
+        ...(l.gastoId != null ? { gastoId: l.gastoId } : {}),
       })),
       // SCRUM-888c: y el descuento global, por lo mismo.
       descuentoGlobal: descuentoGlobalInput.value || "",
@@ -4867,6 +4887,12 @@ conceptInput.dataset.pfProductId = ""; // vacío = "manual"
       menuBtn: menuBtn || removeBtn,
       subirBtn,
       bajarBtn,
+      // SCRUM-1898b (c) · el gasto del trabajo que esta línea VALORA, o `null`. No es un campo que el
+      // profesional edite: es la referencia que el servidor busca para decir «✓ en el presupuesto {N}»
+      // (contrato de S1). Solo entero positivo; cualquier otra cosa se lee como «no viene de un gasto».
+      gastoId: initial && ((typeof initial.gastoId === 'number' && Number.isInteger(initial.gastoId))
+        || (typeof initial.gastoId === 'string' && /^\d+$/.test(initial.gastoId)))
+        && Number(initial.gastoId) > 0 ? Number(initial.gastoId) : null,
 
     };
 
@@ -6246,6 +6272,9 @@ payloadLines.push(lineaParaPayload({
   ...(desc ? { description: desc } : {}),
   ...costeDeLaLinea,
   ...dtoDeLaLinea,
+  // SCRUM-1898b (c) · la línea que valora un gasto del trabajo lleva su id (contrato de S1). Mismo
+  // criterio que el coste: si no viene de un gasto, la clave NO viaja.
+  ...(line.gastoId != null ? { gastoId: line.gastoId } : {}),
 }));
 
     });
