@@ -419,6 +419,15 @@ export function permisoDeCampos(
   return { ok: true };
 }
 
+/**
+ * SCRUM-1780i · «sin valorar» es POR LÍNEA: basta una sin precio. Una sola regla para la oficina, la lista
+ * de partes y —desde SCRUM-1908— la lista de partes de la ficha del trabajo (`GET /admin/jobs/:id`).
+ * Vivía en `partes.routes.ts`; baja aquí para que las dos rutas lean la MISMA función.
+ */
+export function lineasSinValorar(lineas: readonly any[]): boolean {
+  return lineas.some((l) => l?.precioUnitario === null || l?.precioUnitario === undefined);
+}
+
 // SCRUM-1780i · desde SCRUM-1780c (B1, c.22252) facturar un parte escribe `invoiceId` y ya NO pone el
 // estado `facturado`: sin mirar `invoiceId`, un parte YA facturado seguía con los precios editables.
 // `invoiceId` es opcional para que quien no lo pase decida exactamente igual que antes.

@@ -2034,7 +2034,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       if (puertaPresupuesto) tdEstado.appendChild(puertaPresupuesto);
       // SCRUM-1780 · «+ Nueva factura» junto a «+ Nuevo presupuesto», con LA MISMA pieza que dentro del
       // parte (`window.parteSalidaFactura`, parteDetailView): visibilidad fail-closed y confirmación antes
-      // de emitir (nº18). La lista ya trae `invoiceId` y `sinValorar` para el admin (1780i), así que aquí
+      // de emitir (nº18). `job.partes` trae `invoiceId` y `sinValorar` para el admin desde SCRUM-1908 (antes
+      // NO los traía: el detalle del trabajo pedía solo id/numero/fecha/estado y la fila callaba), así que aquí
       // no se pide nada. Si la pieza no está cargada, no hay botón: mejor ninguno que otro distinto.
       const puertaFactura = typeof window.parteSalidaFactura === 'function'
         ? window.parteSalidaFactura(p, { claseBoton: 'btn-secondary btn-sm job-toolbar-btn-44 parte-fila-presupuesto' })
