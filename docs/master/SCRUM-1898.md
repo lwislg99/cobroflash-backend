@@ -193,5 +193,6 @@ Dos piezas nuevas, una por pantalla: `public/dashboard/js/gastosDelTrabajo.js` (
 - **Regresión dirigida** (ficheros que nombran la ficha, gastos, el editor, `styles.css`, `sw.js` o el esquema de la línea), sobre el árbol con 51c66b94d fusionada: lotes 1–3 de 100, **300 ficheros, 2.412 casos, 0 fallos**. El lote 4 (≈113 ficheros) y `guards:entrada` los cortó el sistema por falta de memoria y NO se relanzaron: quedan para el CI. Antes del reparto por ficheros, `guards:entrada` dio 1 rojo (SCRUM-237, arreglado arriba) de 187; y los rojos de la primera pasada amplia (366, 601, 713c, 731) se re-ejecutaron uno a uno en verde (139/139 con los tests de S1).
 
 **No medido:** yaqu.app (hasta que #3556, #3552 y esta rama estén en `main` y el ALTER en staging/dev); la suite
-completa (va en el CI). «Añadir {N} líneas» con N=1 se lee «Añadir 1 líneas»: es la letra firmada, intacta; si se
-quiere el singular es una firma nueva.
+completa (va en el CI). «Añadir {N} líneas» con N=1 se leía «Añadir 1 líneas»: avisado, el orquestador firmó el singular en el
+**nº37** (SCRUM-1656 c.23145) y entra en esta rama antes del push: con N=1, «Añadir 1 línea» (rojo primero: el test
+lo pidió y cayó con «Añadir 1 líneas»; verde con el plural de N=2 comprobado en el mismo caso).

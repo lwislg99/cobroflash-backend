@@ -35,7 +35,8 @@ const TEXTOS_GASTOS_DEL_TRABAJO = Object.freeze({
   ponUnPrecio: 'pon un precio',
   costeNoPasa: 'El coste no pasa al cliente: solo el precio que pongas.',
   ticket: '(ticket)',
-  anadirLineas: (n) => `Añadir ${n} líneas`,
+  // nº37 (SCRUM-1656 c.23145): con N=1, el singular. Con N≥2, la letra del nº35.
+  anadirLineas: (n) => (n === 1 ? 'Añadir 1 línea' : `Añadir ${n} líneas`),
   pieDelJefe: (coste, valorado) => `Coste ${coste} · Valorado ${valorado}`,
 });
 

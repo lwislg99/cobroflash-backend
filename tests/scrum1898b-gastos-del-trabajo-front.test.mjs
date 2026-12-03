@@ -347,7 +347,7 @@ function marcarYPrecio(panel, id, precio) {
     p.value = precio; p.disparar('input');
   }
 }
-const botonAnadir = (panel) => todos(panel).find((n) => n.tagName === 'BUTTON' && /^Añadir \d+ líneas$/.test(texto(n)));
+const botonAnadir = (panel) => todos(panel).find((n) => n.tagName === 'BUTTON' && /^Añadir \d+ líneas?$/.test(texto(n)));
 
 test('SCRUM-1898b (c) · 🔴 sin precio NO se añade: «pon un precio»', async () => {
   const { r } = await editor();
@@ -355,7 +355,12 @@ test('SCRUM-1898b (c) · 🔴 sin precio NO se añade: «pon un precio»', async
   const panel = panelDe(r);
   marcarYPrecio(panel, 2, null);
   const anadir = botonAnadir(panel);
-  assert.ok(anadir && texto(anadir) === 'Añadir 1 líneas', `🔴 el botón no cuenta las marcadas (${anadir && texto(anadir)})`);
+  assert.ok(anadir && texto(anadir) === 'Añadir 1 línea', `🔴 el botón no cuenta las marcadas, o no dice el singular firmado nº37 (${anadir && texto(anadir)})`);
+  // nº37 (SCRUM-1656 c.23145): singular con N=1; con N≥2, la letra del nº35. Se comprueban los dos.
+  marcarYPrecio(panel, 1, null);
+  assert.equal(texto(botonAnadir(panel)), 'Añadir 2 líneas', '🔴 el plural del nº35 ya no sale con N=2');
+  todos(filaPanel(panel, 1)).find((n) => n.tagName === 'INPUT' && n.type === 'checkbox').checked = false;
+  todos(filaPanel(panel, 1)).find((n) => n.tagName === 'INPUT' && n.type === 'checkbox').disparar('change');
   const antes = todos(r.contenedor).filter((n) => n.className === 'quote-line').length;
   anadir.click(); await esperar();
   assert.ok(textoDe(filaPanel(panel, 2)).includes('pon un precio'), '🔴 no se dice «pon un precio»');
