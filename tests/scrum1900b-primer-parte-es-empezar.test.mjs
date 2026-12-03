@@ -75,12 +75,11 @@ test('SCRUM-1900 · 🔴 POST /admin/partes llama a empezarTrabajoAlAbrirParte c
 });
 
 test('SCRUM-1900 · 🔴 la FSM tiene pendiente_agendar → en_curso, explícita', async () => {
-  const { canTransition, ESTADOS_QUE_EMPIEZAN_CON_UN_PARTE } = await import('../dist/modules/jobs/domain/job.service.js');
+  const { canTransition } = await import('../dist/modules/jobs/domain/job.service.js');
   assert.equal(canTransition('pendiente_agendar', 'en_curso'), true, '🔴 pendiente_agendar → en_curso (fila L nº25)');
   assert.equal(canTransition('agendado', 'en_curso'), true, 'agendado → en_curso sigue');
   assert.equal(canTransition('en_curso', 'agendado'), false, 'en_curso no vuelve atrás');
   assert.equal(canTransition('terminado', 'en_curso'), false, 'terminado no vuelve atrás');
-  assert.deepEqual([...ESTADOS_QUE_EMPIEZAN_CON_UN_PARTE].sort(), ['agendado', 'pendiente_agendar']);
 });
 
 test('SCRUM-1900 · 🔴 empezarTrabajoAlAbrirParte: condicional, por merchant, y la fecha solo si falta', async () => {

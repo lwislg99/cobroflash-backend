@@ -39,7 +39,7 @@ export function canTransition(from: string, to: string): boolean {
 }
 
 /** Los estados desde los que abrir un parte EMPIEZA el trabajo (SCRUM-1900, fila L firmada nº25). */
-export const ESTADOS_QUE_EMPIEZAN_CON_UN_PARTE: readonly JobState[] = ['pendiente_agendar', 'agendado'];
+const ESTADOS_QUE_EMPIEZAN_CON_UN_PARTE: readonly JobState[] = ['pendiente_agendar', 'agendado'];
 
 /** Lo mínimo de un cliente de Prisma (o de una `tx`) que necesita `empezarTrabajoAlAbrirParte`. */
 export interface ClienteParaEmpezar {
