@@ -190,6 +190,9 @@ const BORRADOS_DECLARADOS = [
   'src/modules/providers/domain/providers.service.ts::provider.delete#1',
   'src/modules/system/app/routes/invoicesAdmin.routes.ts::albaranLineaFacturada.deleteMany#1',
   'src/modules/system/customerAdmin.ts::customer.deleteMany#1',
+  // SCRUM-1897 · CONTESTADA: no se dispara al vencer la prueba ni por inactividad. Es `eliminarPresupuesto`,
+  // la acción MANUAL de un admin (`DELETE /admin/quotes/:id`, `requireRole('admin')`), sin cron.
+  'src/modules/quotes/domain/borradoPresupuesto.ts::quote.deleteMany#1',
   // SCRUM-1005b · CONTESTADA: ninguno de los dos se dispara al vencer la prueba ni por inactividad.
   // #1 es `borrarDocumento`: el botón «Eliminar» de un documento del cliente, acción MANUAL de un
   // admin (`DELETE /admin/customers/:id/documentos/:docId`, `requireRole('admin')` por c.22192).
