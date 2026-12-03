@@ -13,6 +13,22 @@
 // eso se responde SOLO con el guion H2. Hay guard que lo exige, con hermano positivo.
 const PENDIENTE_MODO_EMISION = '[PENDIENTE microcopy oficial]';
 
+// SCRUM-1896 · EL LOGO CON VISTA PREVIA. Literales APROBADOS por el orquestador por delegación del
+// fundador, SCRUM-1656 c.23137 (uso nº33). `pista` es la versión ENTERA de L6: su condición —que la
+// página pública del cliente pinte el logo— está medida (`/pay/invoice` y `/pay/bizum` sirven
+// `class="logo-img"`, tests/scrum1647-pago-sin-manejadores-en-linea.test.mjs).
+const TEXTOS_LOGO = {
+  titulo: 'Así se verá en tus presupuestos', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L1)
+  documento: 'Presupuesto', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L2)
+  numero: 'Presupuesto #1', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L2)
+  pendiente: 'Todavía no está guardado. Pulsa «Guardar cambios» para usarlo.', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L3)
+  pesado: 'El logo pesa demasiado (máx. 10 MB). Prueba con una imagen más ligera.', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L4)
+  pequeno: 'Tu logo es pequeño y puede verse borroso en el PDF. Si tienes uno más grande, mejor.', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L5)
+  pista: 'PNG, JPG o WebP, hasta 10 MB. Saldrá en tus PDFs y en la página que ve tu cliente.', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L6 entera)
+};
+const LOGO_PESO_MAX = 10 * 1024 * 1024; // L4: «máx. 10 MB» (del ORIGINAL; lo que viaja se reescala a ≤512 px)
+const LOGO_ANCHO_MIN = 200; // L5: por debajo, la caja de 110 pt del PDF lo estira
+
 /**
  * Título y detalle de cada modo. Los dos textos van juntos: el título solo no distingue «factura»
  * de «justificante» para quien no sepa la diferencia, que es justo el profesional al que esta fila
@@ -538,7 +554,7 @@ function renderSettingsView(container) {
     logoClear.style.display = "none";
     const logoHint = document.createElement("p");
     logoHint.style.cssText = "font-size:12px;color:var(--muted);margin:4px 0 0;width:100%";
-    logoHint.textContent = "PNG, JPG o WebP. Se ajusta solo (máx. 512px). Saldrá en tus PDFs y en la página que ve tu cliente.";
+    logoHint.textContent = TEXTOS_LOGO.pista;
     logoRow.appendChild(logoPreview);
     logoRow.appendChild(logoBtn);
     logoRow.appendChild(logoClear);
@@ -546,8 +562,75 @@ function renderSettingsView(container) {
     logoRow.appendChild(logoHint);
     fLogoUrl.wrapper.appendChild(logoRow);
 
+    // ── SCRUM-1896 · CÓMO QUEDA EN EL DOCUMENTO, ANTES DE GUARDAR ──
+    // Miniatura FIEL de la cabecera del PDF del presupuesto (`generateQuotePdf`): hoja A4, logo arriba a
+    // la izquierda en su caja de 110×40 pt, «Presupuesto» y su número a la derecha. Las medidas viven en
+    // el CSS (`.logo-doc*`, 1 pt = 100cqw/595) y las ata al PDF tests/scrum1896-logo-con-vista-previa.test.mjs.
+    // Se pinta con el valor del campo, así que enseña el logo elegido ANTES de pulsar «Guardar cambios».
+    // El TAMAÑO del logo en el PDF no se elige aquí: es SCRUM-1921 (columna nueva + generadores, S1).
+    const logoDoc = document.createElement("div");
+    logoDoc.className = "logo-doc";
+    logoDoc.setAttribute("data-logo", "vista-previa");
+    const logoDocTitulo = document.createElement("p");
+    logoDocTitulo.className = "logo-doc__titulo";
+    logoDocTitulo.textContent = TEXTOS_LOGO.titulo;
+    const logoDocMarco = document.createElement("div");
+    logoDocMarco.className = "logo-doc__marco";
+    const logoDocHoja = document.createElement("div");
+    logoDocHoja.className = "logo-doc__hoja";
+    const logoDocCaja = document.createElement("div");
+    logoDocCaja.className = "logo-doc__caja";
+    const logoDocImg = document.createElement("img");
+    logoDocImg.className = "logo-doc__img";
+    logoDocImg.alt = "";
+    logoDocCaja.appendChild(logoDocImg);
+    const logoDocTitulos = document.createElement("div");
+    logoDocTitulos.className = "logo-doc__titulos";
+    const logoDocDocumento = document.createElement("span");
+    logoDocDocumento.className = "logo-doc__documento";
+    logoDocDocumento.textContent = TEXTOS_LOGO.documento;
+    const logoDocNumero = document.createElement("span");
+    logoDocNumero.className = "logo-doc__numero";
+    logoDocNumero.textContent = TEXTOS_LOGO.numero;
+    logoDocTitulos.append(logoDocDocumento, logoDocNumero);
+    const logoDocLineas = document.createElement("div");
+    logoDocLineas.className = "logo-doc__lineas";
+    logoDocLineas.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 3; i++) {
+      const linea = document.createElement("span");
+      linea.className = "logo-doc__linea";
+      logoDocLineas.appendChild(linea);
+    }
+    logoDocHoja.append(logoDocCaja, logoDocTitulos, logoDocLineas);
+    logoDocMarco.appendChild(logoDocHoja);
+    const logoDocAviso = document.createElement("p");
+    logoDocAviso.className = "logo-doc__aviso";
+    logoDocAviso.setAttribute("data-logo", "pequeno");
+    logoDocAviso.textContent = TEXTOS_LOGO.pequeno;
+    logoDocAviso.hidden = true;
+    const logoDocPendiente = document.createElement("p");
+    logoDocPendiente.className = "logo-doc__pendiente";
+    logoDocPendiente.setAttribute("data-logo", "pendiente");
+    logoDocPendiente.setAttribute("role", "status");
+    logoDocPendiente.textContent = TEXTOS_LOGO.pendiente;
+    logoDocPendiente.hidden = true;
+    logoDoc.append(logoDocTitulo, logoDocMarco, logoDocAviso, logoDocPendiente);
+    fLogoUrl.wrapper.appendChild(logoDoc);
+
+    // Lo que hay GUARDADO (lo que llegó del servidor o lo último que se guardó bien): con él se sabe si
+    // lo que enseña la miniatura está pendiente de «Guardar cambios».
+    let logoGuardado = "";
+    // Un logo de menos de LOGO_ANCHO_MIN px de ancho se estira en el PDF: se avisa, no se impide.
+    function marcarTamanoLogo(ancho) {
+      logoDocAviso.hidden = !(ancho > 0 && ancho < LOGO_ANCHO_MIN);
+    }
+    logoDocImg.addEventListener("load", () => marcarTamanoLogo(logoDocImg.naturalWidth));
+
     function refreshLogoUI() {
       const v = fLogoUrl.input.value;
+      logoDocPendiente.hidden = v === logoGuardado;
+      logoDocCaja.hidden = !v;
+      if (v) logoDocImg.src = v; else { logoDocImg.removeAttribute("src"); marcarTamanoLogo(0); }
       if (v) {
         logoPreview.src = v;
         logoPreview.style.display = "block";
@@ -564,8 +647,12 @@ function renderSettingsView(container) {
     logoClear.addEventListener("click", () => { fLogoUrl.input.value = ""; refreshLogoUI(); });
     logoFile.addEventListener("change", () => {
       const file = logoFile.files && logoFile.files[0];
+      // Se vacía el selector: si no, volver a elegir el MISMO fichero tras un rechazo no dispara `change`.
+      logoFile.value = "";
       if (!file) return;
       if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) { setAlert("error", "El logo debe ser PNG, JPG o WebP."); return; }
+      // SCRUM-1896 · el ORIGINAL se mide antes de leerlo: una foto de 40 MB no se carga en memoria.
+      if (!(file.size <= LOGO_PESO_MAX)) { setAlert("error", TEXTOS_LOGO.pesado); return; }
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
@@ -582,6 +669,7 @@ function renderSettingsView(container) {
             : canvas.toDataURL("image/jpeg", 0.85);
           fLogoUrl.input.value = dataUrl;
           refreshLogoUI();
+          marcarTamanoLogo(img.width);
           setAlert(null, "");
         };
         img.onerror = () => setAlert("error", "No se pudo leer la imagen.");
@@ -958,6 +1046,7 @@ function renderSettingsView(container) {
         selActividad.value = ["profesional", "empresarial", "no_lo_se"].includes(merchant.activityKind)
           ? merchant.activityKind : ACT_NO_CONSTA;
         fLogoUrl.input.value = merchant.logoUrl || "";
+        logoGuardado = fLogoUrl.input.value; // SCRUM-1896: lo cargado ES lo guardado
         refreshLogoUI(); // preview del logo actual (URL antigua o data-URI)
         montarDatosDeEjemplo(merchant); // SCRUM-314 (D3)
         fGoogleReviewUrl.input.value = merchant.googleReviewUrl || "";
@@ -1202,6 +1291,9 @@ function renderSettingsView(container) {
         saveBtn.disabled = true;
         saveBtn.textContent = "Guardando…";
         await updateMerchantProfile(payload);
+        // SCRUM-1896 · guardado: la miniatura deja de decir «Todavía no está guardado».
+        logoGuardado = fLogoUrl.input.value;
+        refreshLogoUI();
         setAlert("success", "Datos de empresa guardados correctamente.");
       } catch (err) {
         // SCRUM-1536d · «Sí» en el domicilio foral: el servidor no guarda NADA y manda el texto
