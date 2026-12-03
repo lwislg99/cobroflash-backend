@@ -99,3 +99,11 @@ global, y el esquema no tiene ningún campo de pausa.
 - **Hallazgos de J6** para el reparto:
   - ① la franja 09-21 no se mira en el cron de presupuestos;
   - ② el tope diario no cuenta los mensajes que no son plantilla.
+
+### Reparación del PR #3543 (S2, 3-dic-2026)
+
+El CI caía en «SCRUM-1480f · NO SUBE»: `scripts/scrum1907-censo-envios.mjs` nació sin fila en
+`docs/equipo/dos-equipos.md` §3.3. SCRUM-1907 lleva DOS etiquetas de área (`area-s1`, `area-s5`, leídas en
+Jira el 3-dic), así que el criterio de §3.3 no da UN puesto: se toma la salida 2 del guard y se DECLARA en
+`scripts/_sin-fila-declarados.json` con su ticket y su motivo (precedente: `scripts/go-live/puerta.mjs`).
+Ni la foto ni `suelo.quedan` se tocan. Era el único rojo del CI (log de la ejecución 46937811401).
