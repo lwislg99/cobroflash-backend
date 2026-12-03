@@ -92,20 +92,24 @@ test('SCRUM-823 · 🔴 sin fecha se propone AGENDAR, y ninguna acción de docum
   }
 });
 
-test('SCRUM-823 · 🔴 AGENDADO no se ha empezado: se propone empezar, no documentar', () => {
+// SCRUM-1900c · RE-ESPECIFICADO. Lo que este caso ataba del fundador (8-sep-2026) SIGUE atado: un
+// trabajo AGENDADO no se ha empezado y la escalera no le propone documentos de entrega. Lo que cambia
+// es el peldaño que lo ocupaba, «▶ Empezar»: la variante B (SCRUM-1900 c.23099, fila L firmada en el
+// uso nº25 de SCRUM-1656) lo retira — empezar es abrir el primer parte, y esa puerta NO es de la
+// escalera (`abrirParteDelTrabajo`, jobDocsReparto.js). Así que la escalera de un agendado calla.
+test('SCRUM-823 · 🔴 AGENDADO no se ha empezado: la escalera no le propone documentos, ni ya «▶ Empezar» (SCRUM-1900c)', () => {
   const { jobNextAction } = cargarEscalera();
   const DOCS = [[], [{ id: 2, estado: 'borrador' }], [{ id: 3, estado: 'emitido' }]];
   for (const albaranes of DOCS) {
     const r = jobNextAction({ id: 1, status: 'agendado', albaranes, invoices: [], customer: {}, remaining: null }, true);
     assert.equal(
-      r && r.kind, 'empezar',
+      r, null,
       `🔴 un Trabajo AGENDADO con ${albaranes.length ? 'un albarán ' + albaranes[0].estado : 'ningún albarán'} ` +
       `propone «${r && r.label}».\n` +
       '  Un trabajo agendado NO SE HA EMPEZADO: prepararle el documento de entrega es el mismo\n' +
-      '  error que hacerlo sin fecha, sólo que más tarde. (Fundador, 8-sep-2026, corrigiendo su\n' +
-      '  propia tabla del 816, que metía «agendado» y «en marcha» en la misma fila.)',
+      '  error que hacerlo sin fecha (fundador, 8-sep-2026). Y «▶ Empezar» ya no existe (SCRUM-1900c):\n' +
+      '  su paso es «Abrir parte», fuera de la escalera.',
     );
-    assert.equal(r.label, '▶ Empezar', '🔴 el rótulo tiene que ser el que ya estaba en el «⋯» (regla 30)');
   }
 });
 
@@ -181,7 +185,7 @@ test('SCRUM-823 · los estados CON documentos no han cambiado de comportamiento'
   // exactamente lo de antes. Si este test cae, el ticket ha movido más de lo que dijo.
   // ⚠️ `agendado` SALE de esta tabla en la segunda vuelta (fundador, 8-sep-2026): un Trabajo
   // agendado NO SE HA EMPEZADO, así que prepararle el documento de entrega es el mismo error que
-  // hacerlo sin fecha, sólo que más tarde. Su caso lo cubre el test de «▶ Empezar» de abajo.
+  // hacerlo sin fecha, sólo que más tarde. Su caso lo cubre el test del AGENDADO de abajo (SCRUM-1900c: ya sin «▶ Empezar»).
   const esperado = {
     en_curso: ['+ Nuevo albarán', 'Emitir albarán', 'Enviar para firmar', null],
     terminado: ['+ Nuevo albarán', 'Emitir albarán', 'Enviar para firmar', null],
@@ -292,16 +296,18 @@ test('SCRUM-823 · cero microcopy nueva: los tres rótulos ya estaban en pantall
   for (const literal of ['Agendar', 'Reagendar']) {
     assert.ok(AGENDAR.includes(`'${literal}'`), `🔴 falta el literal «${literal}» en el ejecutor.`);
   }
-  // Y «▶ Empezar» sigue estando en el «⋯» de la lista, con ese literal exacto: es de donde sube.
-  assert.ok(
-    /'▶ Empezar'/.test(LISTA),
-    '🔴 ha desaparecido «▶ Empezar» del «⋯». La escalera lo propone como primaria de `agendado`, y\n' +
-    '  ese literal viene de ahí: si se borra su origen, el rótulo pasa a ser texto sin firmar.',
-  );
+  // SCRUM-1900c · RE-ESPECIFICADO: «▶ Empezar» ya no sube del «⋯» porque ya no está en NINGÚN
+  // sitio (variante B, SCRUM-1900 c.23099). Se exige su AUSENCIA en las tres piezas: un «Empezar» que
+  // volviera sería otra vez la transición de un clic sin vuelta atrás que midió SCRUM-1909.
+  for (const [fichero, texto] of [['jobsView.js', LISTA], ['jobDetailView.js', DETALLE], ['jobNextAction.js', ESCALERA]]) {
+    const ejecutable = soloEjecutable(texto, { almohadillaEsComentario: false });
+    assert.equal(/▶ Empezar|kind: 'empezar'|kind === 'empezar'/.test(ejecutable), false,
+      `🔴 ${fichero} vuelve a ofrecer «▶ Empezar»: con la variante B empezar es abrir el primer parte (SCRUM-1900c)`);
+  }
   const escalera = soloEjecutable(ESCALERA, { almohadillaEsComentario: false });
   const etiquetas = [...escalera.matchAll(/label: '([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(
-    etiquetas.filter((t) => !['Recordar pago', 'Enviar para firmar', 'Emitir albarán', '+ Nuevo albarán', 'Agendar', '▶ Empezar'].includes(t)),
+    etiquetas.filter((t) => !['Recordar pago', 'Enviar para firmar', 'Emitir albarán', '+ Nuevo albarán', 'Agendar'].includes(t)),
     [],
     '🔴 la escalera ha estrenado un rótulo. Los textos son vocabulario cerrado (regla 30): un\n' +
     '  rótulo nuevo lo firma el fundador antes de escribirse.',

@@ -84,12 +84,21 @@ function controles(tr) {
 }
 const pinta = (cs) => cs.map((c) => `${c.rellena ? '■' : '□'}${c.rotulo}`).join(' · ');
 
+// ═══ SCRUM-1900c · RE-ESPECIFICADO ════════════════════════════════════════════════════════════════
+// La regla viva de c.22030 NO cambia: como mucho UNA rellena por tarjeta, y es el paso que hace
+// avanzar el trabajo HOY. Cambia QUIÉN es ese paso en los agendados: «▶ Empezar» se retira (variante
+// B, SCRUM-1900 c.23099 — empezar es abrir el primer parte) y su sitio lo ocupa «Abrir parte», que
+// ahora se ofrece en los tres estados sin terminar (plan aprobado en SCRUM-1656 c.23114; este peso, en c.23119). Relleno
+// sólo donde es el paso de hoy (en curso y agendado PARA HOY); sin agendar y agendado otro día, con
+// contorno — los «doce verdes» de 917c siguen prohibidos. «Agendar» baja al «⋯» (como el albarán
+// de EN CURSO en P4 de 1725j), así que el orden fijo [el paso] · «Ver detalle» · «⋯» se mantiene.
+
 test('SCRUM-1739 · SUELO: el banco pinta los seis casos con su botón (si no, todo lo demás sería cierto por vacío)', async () => {
   const { fila } = await montar();
   const esperado = {
-    'SIN-AGENDAR': 'Agendar',
-    'AGENDADO-HOY': '▶ Empezar',
-    'AGENDADO-OTRO-DIA': '▶ Empezar',
+    'SIN-AGENDAR': 'Abrir parte',
+    'AGENDADO-HOY': 'Abrir parte',
+    'AGENDADO-OTRO-DIA': 'Abrir parte',
     'EN-CURSO': 'Abrir parte',
     'TERMINADO-CON-IMPORTE': '💰 Cobrar el resto',
   };
@@ -101,6 +110,7 @@ test('SCRUM-1739 · SUELO: el banco pinta los seis casos con su botón (si no, t
     const cs = controles(fila[clave]);
     assert.equal(cs.filter((c) => c.rotulo === 'Ver detalle').length, 1, `🔴 CIEGO: «${clave}» sin «Ver detalle»: ${pinta(cs)}`);
     assert.equal(cs.filter((c) => c.rotulo === '⋯').length, 1, `🔴 CIEGO: «${clave}» sin «⋯»: ${pinta(cs)}`);
+    assert.equal(cs.filter((c) => c.rotulo.includes('Empezar')).length, 0, `🔴 «${clave}» vuelve a ofrecer «▶ Empezar» (SCRUM-1900c): ${pinta(cs)}`);
   }
 });
 
@@ -108,7 +118,7 @@ test('SCRUM-1739 · como mucho UNA rellena por tarjeta, y es la del paso de HOY 
   const { fila } = await montar();
   const esperada = {
     'SIN-AGENDAR': null,
-    'AGENDADO-HOY': '▶ Empezar',
+    'AGENDADO-HOY': 'Abrir parte',
     'AGENDADO-OTRO-DIA': null,
     'EN-CURSO': 'Abrir parte',
     'TERMINADO-CON-IMPORTE': '💰 Cobrar el resto',
@@ -127,12 +137,14 @@ test('SCRUM-1739 · como mucho UNA rellena por tarjeta, y es la del paso de HOY 
   }
 });
 
-test('SCRUM-1739 · «Agendar» y el «▶ Empezar» de OTRO día siguen SECUNDARIAS (los doce verdes de 917c)', async () => {
+test('SCRUM-1739 · «Abrir parte» sin agendar y de OTRO día va SECUNDARIA, y «Agendar» ya no está en la fila (los doce verdes de 917c)', async () => {
   const { fila } = await montar();
-  for (const [clave, boton] of [['SIN-AGENDAR', 'Agendar'], ['AGENDADO-OTRO-DIA', '▶ Empezar']]) {
-    const [b] = controles(fila[clave]).filter((c) => c.rotulo === boton);
-    assert.ok(b.secundaria && !b.rellena, `🔴 «${boton}» de «${clave}» es «${clase(b.nodo)}»: c.22030 lo deja en secundaria`);
+  for (const clave of ['SIN-AGENDAR', 'AGENDADO-OTRO-DIA']) {
+    const [b] = controles(fila[clave]).filter((c) => c.rotulo === 'Abrir parte');
+    assert.ok(b && b.secundaria && !b.rellena, `🔴 «Abrir parte» de «${clave}» es «${b && clase(b.nodo)}»: c.22030 lo deja en secundaria`);
   }
+  assert.equal(controles(fila['SIN-AGENDAR']).filter((c) => c.rotulo === 'Agendar').length, 0,
+    `🔴 «Agendar» sigue en la fila sin agendar: baja al «⋯» (SCRUM-1900c): ${pinta(controles(fila['SIN-AGENDAR']))}`);
 });
 
 test('SCRUM-1739 · la rellena va PRIMERA en su tarjeta, «Ver detalle» detrás y el «⋯» cierra', async () => {
@@ -143,16 +155,11 @@ test('SCRUM-1739 · la rellena va PRIMERA en su tarjeta, «Ver detalle» detrás
     assert.equal(cs[1].rotulo, 'Ver detalle', `🔴 «${clave}»: detrás de la rellena va «${cs[1].rotulo}»: ${pinta(cs)}`);
     assert.equal(cs.at(-1).rotulo, '⋯', `🔴 «${clave}»: el «⋯» ya no cierra la tarjeta: ${pinta(cs)}`);
   }
-  // …y donde NO hay rellena de la escalera, EL MISMO ORDEN: [el paso] · «Ver detalle» · «⋯».
-  // SCRUM-1725j · CAMBIA DE EXIGENCIA (autorizado con nombre por el orquestador el 20-nov-2026, por la
-  // delegación de SCRUM-1656 c.21978; copia literal en `docs/master/SCRUM-1725.md`, tramo 1725j). Exigía
-  // «Ver detalle» DELANTE cuando no había rellena («nada se mueve»): eran dos órdenes, y fila a fila
-  // «Ver detalle» bailaba de sitio. El requisito cambió (SCRUM-1725 c.22098/c.22103, veredicto del
-  // fundador c.22095): el orden es UNO, haya rellena o no. Se exige la lista ENTERA de rótulos, no solo
-  // los extremos: un cuarto control en la tarjeta también la descoloca.
+  // …y donde NO hay rellena, EL MISMO ORDEN: [el paso] · «Ver detalle» · «⋯» (SCRUM-1725j, orden fijo
+  // autorizado el 20-nov-2026 por la delegación de SCRUM-1656 c.21978). Se exige la lista ENTERA.
   const SIN_RELLENA = {
-    'SIN-AGENDAR': ['Agendar', 'Ver detalle', '⋯'],
-    'AGENDADO-OTRO-DIA': ['▶ Empezar', 'Ver detalle', '⋯'],
+    'SIN-AGENDAR': ['Abrir parte', 'Ver detalle', '⋯'],
+    'AGENDADO-OTRO-DIA': ['Abrir parte', 'Ver detalle', '⋯'],
     // Terminado sin nada que cobrar: la escalera sigue (el Trabajo del censo no tiene albarán).
     'TERMINADO-SIN-IMPORTE': ['+ Nuevo albarán', 'Ver detalle', '⋯'],
   };
@@ -169,8 +176,12 @@ test('SCRUM-1739 · mover la caja no parte la escalera: UNA `.jobs-acciones` por
     assert.equal(cajas.length, 1, `🔴 «${clave}»: ${cajas.length} \`.jobs-acciones\` (guard:escalera-por-estado lee \`.jobs-acciones > button\`)`);
     const [detalle] = controles(tr).filter((c) => c.rotulo === 'Ver detalle');
     assert.notEqual(detalle.nodo._padre, cajas[0], `🔴 «${clave}»: «Ver detalle» ha entrado en \`.jobs-acciones\` (SCRUM-1562f)`);
+    // «Abrir parte» NO es de la escalera (SCRUM-1700 ②): nunca dentro de la caja.
+    for (const p of controles(tr).filter((c) => c.rotulo === 'Abrir parte')) {
+      assert.notEqual(p.nodo._padre, cajas[0], `🔴 «${clave}»: «Abrir parte» ha entrado en \`.jobs-acciones\``);
+    }
   }
-  for (const [clave, boton] of [['AGENDADO-HOY', '▶ Empezar'], ['AGENDADO-OTRO-DIA', '▶ Empezar'], ['SIN-AGENDAR', 'Agendar'], ['TERMINADO-CON-IMPORTE', '💰 Cobrar el resto']]) {
+  for (const [clave, boton] of [['TERMINADO-CON-IMPORTE', '💰 Cobrar el resto'], ['TERMINADO-SIN-IMPORTE', '+ Nuevo albarán']]) {
     const [b] = controles(fila[clave]).filter((c) => c.rotulo.startsWith(boton));
     assert.ok(tiene(b.nodo._padre, 'jobs-acciones'), `🔴 «${boton}» de «${clave}» cuelga de «${clase(b.nodo._padre)}», no de \`.jobs-acciones\`: la ficha dejaría de compararse con él`);
   }
@@ -182,13 +193,13 @@ test('SCRUM-1739 · sin poder facturar no hay cobro en la fila, y entonces el te
   assert.equal(cs.filter((c) => c.rotulo.startsWith('💰 Cobrar el resto')).length, 0, `🔴 la fila ofrece cobrar sin poder facturar: ${pinta(cs)}`);
   assert.equal(cs.filter((c) => c.rellena).length, 0, `🔴 otra acción ha heredado el relleno del cobro: ${pinta(cs)}`);
   // Control: lo demás no depende de facturar.
-  assert.ok(controles(fila['AGENDADO-HOY'])[0].rellena, '🔴 «▶ Empezar» de hoy ha dejado de ser rellena al no poder facturar');
+  assert.ok(controles(fila['AGENDADO-HOY'])[0].rellena, '🔴 «Abrir parte» de hoy ha dejado de ser rellena al no poder facturar');
 });
 
-test('SCRUM-1739 · el OPERARIO ve lo mismo: «▶ Empezar» de hoy rellena y primera (es quien lo midió en el recorrido H6)', async () => {
+test('SCRUM-1739 · el OPERARIO ve lo mismo: «Abrir parte» de hoy rellena y primera (es quien lo midió en el recorrido H6)', async () => {
   const { fila } = await montar({ rol: 'tecnico' });
   const cs = controles(fila['AGENDADO-HOY']);
-  assert.ok(cs[0].rellena && cs[0].rotulo === '▶ Empezar', `🔴 tarjeta de hoy del operario: ${pinta(cs)}`);
+  assert.ok(cs[0].rellena && cs[0].rotulo === 'Abrir parte', `🔴 tarjeta de hoy del operario: ${pinta(cs)}`);
   assert.equal(cs.filter((c) => c.rellena).length, 1, `🔴 el operario ve ${cs.filter((c) => c.rellena).length} rellenas en la tarjeta de hoy`);
 });
 
@@ -197,9 +208,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // SCRUM-1725j · vuelven los DOS órdenes: en un Trabajo sin agendar «Ver detalle» pasa delante de
     // su paso. Las filas con rellena no se mueven, así que solo lo ve el tramo del orden fijo.
+    // SCRUM-1900c · RE-ESPECIFICADA (mismo defecto, otra referencia): el paso de la fila sin agendar
+    // ya no está DENTRO de la caja sino delante («Abrir parte», SCRUM-1656 c.23119), así que
+    // «delante de la caja» dejó de ser «delante de su paso». Se le pone delante de TODO.
     fichero: 'public/dashboard/js/jobsView.js',
     de: '  celda.appendChild(bDetalle);',
-    a: "  if (j.status === 'pendiente_agendar') celda.insertBefore(bDetalle, caja); else celda.appendChild(bDetalle);",
+    a: "  if (j.status === 'pendiente_agendar') celda.insertBefore(bDetalle, celda.firstChild); else celda.appendChild(bDetalle);",
     cae: 'SCRUM-1739 · la rellena va PRIMERA en su tarjeta, «Ver detalle» detrás y el «⋯» cierra',
   },
 ];

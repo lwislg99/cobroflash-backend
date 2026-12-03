@@ -145,12 +145,17 @@ test('SCRUM-1694 · vacíos N7: «Aún no hay partes.» y «Aún no hay albarane
   assert.ok(!textos.some((t) => t.includes('Aún no hay documentos.')), '🔴 sigue el vacío viejo que N7 sustituye');
 });
 
-test('SCRUM-1694 · N9: el botón dice «+ Nuevo parte», conserva su gancho y vive en la sección Partes', async () => {
+// SCRUM-1900c · RE-ESPECIFICADO: el rótulo pasa de N9 («+ Nuevo parte») a N1 («Abrir parte»), el de
+// la lista, porque la variante B hace del parte EL paso del trabajo y las dos puertas tienen que decir
+// lo mismo (SCRUM-1900 c.23099; mover el rótulo firmado a la ficha, SCRUM-1900 c.23098; plan aprobado
+// en SCRUM-1656 c.23114). Gancho, sección y comportamiento, intactos.
+test('SCRUM-1694 · N9→N1 (SCRUM-1900c): el botón dice «Abrir parte», conserva su gancho y vive en la sección Partes', async () => {
   const r = await montar(job([]));
   const nodos = todos(r.contenedor);
   const btn = nodos.find((n) => n.getAttribute && n.getAttribute('data-abrir-parte') === '1');
   assert.ok(btn, '🔴 se ha perdido el gancho data-abrir-parte (SCRUM-652d)');
-  assert.equal(texto(btn), '+ Nuevo parte');
+  assert.equal(texto(btn), 'Abrir parte');
+  assert.ok(!nodos.some((n) => n.tagName === 'BUTTON' && texto(n) === '+ Nuevo parte'), '🔴 sigue el rótulo N9 que SCRUM-1900c sustituye');
   assert.ok(!nodos.some((n) => n.tagName === 'BUTTON' && texto(n) === 'Parte de trabajo'), '🔴 sigue el rótulo viejo');
   const sec = nodos.find((n) => (n.dataset && n.dataset.seccion === 'partes') || (n.getAttribute && n.getAttribute('data-seccion') === 'partes'));
   assert.ok(todos(sec).includes(btn), '🔴 el botón sigue en la barra de los albaranes');

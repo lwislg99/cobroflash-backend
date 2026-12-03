@@ -141,8 +141,13 @@ test('SCRUM-1725j ③ · P4: EN CURSO lleva TRES controles y el albarán va PRIM
   assert.ok(esEscalera(menu[0]), `🔴 la acción de la escalera no es la PRIMERA del «⋯»: ${JSON.stringify(menu.map(rotulo))}`);
   assert.equal(rotulo(menu[0]), paso.label, '🔴 la primera entrada del «⋯» no dice lo que propone la escalera');
 
-  // CONTROL: solo baja la de EN CURSO. En un agendado el paso sigue EN LA FILA, con la misma identidad.
-  assert.deepEqual(todos(fila.AGENDADO).filter(esEscalera).map(rotulo), ['▶ Empezar'], '🔴 el paso del agendado ya no está en la fila con su identidad');
+  // CONTROL: solo baja la de EN CURSO. SCRUM-1900c · RE-ESPECIFICADO: el agendado ya no tiene acción
+  // de escalera («▶ Empezar» se retiró con la variante B, SCRUM-1900 c.23099): su paso es «Abrir
+  // parte», primero (relleno sólo si es para hoy, c.22030: lo ata `scrum1739`), y NO baja al «⋯». Que la acción de escalera de otro
+  // estado se queda EN LA FILA lo sigue atando `scrum1739` con «Agendar» del trabajo sin agendar.
+  const csAg = controles(fila.AGENDADO);
+  assert.equal(csAg[0] && csAg[0].rotulo, 'Abrir parte', `🔴 el paso del agendado no es «Abrir parte» y primero: ${JSON.stringify(csAg.map((c) => c.rotulo))}`);
+  assert.deepEqual(todos(fila.AGENDADO).filter(esEscalera).map(rotulo), [], '🔴 el agendado vuelve a llevar una acción de escalera («▶ Empezar»)');
   assert.equal(menuDe(fila.AGENDADO).filter(esEscalera).length, 0, '🔴 el paso del agendado ha bajado al «⋯»');
 });
 
