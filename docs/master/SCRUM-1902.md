@@ -42,5 +42,12 @@ transcritos en `docs/microcopy/2026-12-03-SCRUM-1902-margen-en-vivo.md`.
 
 Mutaciones: una vez → scripts/scrum1902-mutaciones.mjs
 
+- **Regresión dirigida** (los ficheros que nombran `quotesView`, `quoteMargen`, `styles.css`, `renderQuotesView`,
+  `textoMargen` o `margenDeLinea`): **212 ficheros, 1.834 casos**, en 5 lotes de ≤50: 1.830 pass · 1 skipped (lote 1)
+  · **3 fallos**, los tres el mismo censo de nodos de `renderQuotesView` (`scrum697` y dos de `scrum698`): 268 → 269.
+  Por IDENTIDAD, medido en el banco: el +1 es `div.quote-margen-vivo`, oculto y sin hijos sin base del documento. Las
+  tres cifras se suben a 269 con su línea de explicación, como hizo SCRUM-1807e (r41: el censo pide anotar cada alta;
+  no se relaja nada). Re-corridos: 31/31 (`scrum697` + `scrum698` + el de 1902). `guards:entrada`: 17 en verde.
+
 **No medido:** yaqu.app (hasta que 1898b y esta rama estén en `main`); la suite completa (va en el CI). Abierto,
 sin decidir aquí: una línea de **suplido** sin coste cuenta como «falta el coste» igual que cualquier otra.
