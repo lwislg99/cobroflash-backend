@@ -41,7 +41,7 @@ const pedirSinAgente = (url, { method = 'GET', headers = {}, body } = {}) => new
 });
 
 const { config } = await import('../dist/core/config/env.js');
-const { partesDelUsuario, cuotasDelError, geminiComplete, geminiCompleteConModelo } = await import('../dist/integrations/gemini.js');
+const { partesDelUsuario, cuotasDelError, geminiComplete, geminiCompleteConModelo, PUERTA_GEMINI } = await import('../dist/integrations/gemini.js');
 const L = await import('../dist/modules/expenses/domain/lecturaTicket.js');
 // dist/ es CommonJS: el `export default` llega envuelto en `default.default`.
 const modRutas = await import('../dist/modules/expenses/app/routes/expenses.routes.js');
@@ -132,8 +132,13 @@ function conClaves({ gemini, anthropic }, fn) {
   config.GEMINI_API_KEY = gemini;
   config.ANTHROPIC_API_KEY = anthropic;
   config.GEMINI_MODEL = 'modelo-de-test';
+  // SCRUM-1919: Gemini está APAGADO en producción por una puerta que nace cerrada; este fichero
+  // prueba el MECANISMO de la lectura y la abre dentro de cada caso, como pone la clave de mentira.
+  const puertaAntes = PUERTA_GEMINI.abierta;
+  PUERTA_GEMINI.abierta = true;
   return Promise.resolve(fn()).finally(() => {
     config.GEMINI_API_KEY = antes.g; config.ANTHROPIC_API_KEY = antes.a; config.GEMINI_MODEL = antes.m;
+    PUERTA_GEMINI.abierta = puertaAntes;
   });
 }
 

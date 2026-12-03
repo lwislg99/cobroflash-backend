@@ -11,7 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { MODELOS_PRESUPUESTOS_POR_DEFECTO, geminiCompleteConModelo } = await import('../dist/integrations/gemini.js');
+const { MODELOS_PRESUPUESTOS_POR_DEFECTO, geminiCompleteConModelo, PUERTA_GEMINI } = await import('../dist/integrations/gemini.js');
 const { config } = await import('../dist/core/config/env.js');
 
 // Cupos gratis medidos por el fundador (captura de AI Studio, 18-sep-2026; RPD = peticiones/día).
@@ -68,6 +68,9 @@ test('SCRUM-952 · con TODOS los modelos agotados, se prueban todos y el error e
   const antes = { g: config.GEMINI_API_KEY, m: config.GEMINI_MODEL };
   config.GEMINI_API_KEY = 'clave-de-mentira';
   config.GEMINI_MODEL = '';
+  // SCRUM-1919: la puerta de Gemini nace cerrada; este caso prueba el MECANISMO y la abre aquí.
+  const puertaAntes = PUERTA_GEMINI.abierta;
+  PUERTA_GEMINI.abierta = true;
   const g = simularCuotaAgotadaSiempre();
   try {
     await assert.rejects(
@@ -79,5 +82,6 @@ test('SCRUM-952 · con TODOS los modelos agotados, se prueban todos y el error e
     g.restaurar();
     config.GEMINI_API_KEY = antes.g;
     config.GEMINI_MODEL = antes.m;
+    PUERTA_GEMINI.abierta = puertaAntes;
   }
 });

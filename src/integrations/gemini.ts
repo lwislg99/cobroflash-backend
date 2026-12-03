@@ -12,8 +12,31 @@ export { MODELOS_PRESUPUESTOS_POR_DEFECTO };
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 
+/**
+ * SCRUM-1919 · LA PUERTA DE GEMINI, CERRADA (hotfix del piloto, SCRUM-1893).
+ *
+ * Decisión del fundador: la lectura de ticket por foto se apaga (SCRUM-1898 c.23115, «venga si lo
+ * encendemos con lo nuestro») y también las líneas (SCRUM-1919 c.23123, «apaga tambien el gemini
+ * de lineas»), dentro de «la IA NO se usa con datos reales de clientes» (SCRUM-1879 c.23091 ④:
+ * los términos del nivel gratuito excluyen a usuarios del EEE). Se re-enciende con el cerebro
+ * PROPIO, no con esta puerta.
+ *
+ * POR QUÉ AQUÍ y no en cada ruta: es el único sitio por el que sale una petición a Google. Cerrar
+ * aquí apaga las cinco que había (foto del ticket, «Sugerir con IA», mensaje de WhatsApp, líneas de
+ * albarán y dictado del parte) y la sexta que alguien añada, sin depender de que se acuerde. Y cada
+ * una cae en el camino que YA tenía para «sin clave»: ningún texto nuevo y nada que se espere.
+ *
+ * POR QUÉ PARA TODOS, demo incluido: el encargo dejaba la IA al demo SOLO si el máster lo
+ * especificaba, y no lo hace (la regla 8 dice quién es el demo, no qué IA lleva).
+ *
+ * Es un objeto y no una constante para que los tests del MECANISMO (respaldo de modelos, 503,
+ * cuotas) la abran dentro de su propio caso, como ya ponen una clave de mentira. En producción
+ * nadie la abre: lo vigila `tests/scrum1919-ninguna-llamada-a-gemini.test.mjs`.
+ */
+export const PUERTA_GEMINI: { abierta: boolean } = { abierta: false };
+
 export function isGeminiConfigured(): boolean {
-  return !!config.GEMINI_API_KEY;
+  return PUERTA_GEMINI.abierta && !!config.GEMINI_API_KEY;
 }
 
 // Error con el MOTIVO exacto que devuelve Google, para diagnosticar sin adivinar.
@@ -73,7 +96,10 @@ export function partesDelUsuario(params: Pick<GeminiParams, 'user' | 'images'>):
 
 // Una sola llamada a un modelo concreto.
 async function callGeminiModel(model: string, params: GeminiParams): Promise<string> {
-  const url = `${BASE}/${model}:generateContent?key=${encodeURIComponent(config.GEMINI_API_KEY)}`;
+  // SCRUM-1919 · segunda cerradura, junto al `fetch`: si un día alguien llama aquí sin pasar por
+  // `geminiCompleteConModelo`, la puerta cerrada sigue sin dejar salir nada.
+  if (!isGeminiConfigured()) throw new GeminiError('gemini_not_configured');
+  const url =`${BASE}/${model}:generateContent?key=${encodeURIComponent(config.GEMINI_API_KEY)}`;
 
   const generationConfig: Record<string, unknown> = {
     maxOutputTokens: params.maxTokens ?? 1024,
@@ -167,7 +193,7 @@ export async function geminiComplete(params: GeminiParams): Promise<string> {
  * dice si leyó el primero o el tercero, y sin eso no se puede juzgar la calidad de cada uno.
  */
 export async function geminiCompleteConModelo(params: GeminiParams): Promise<{ texto: string; modelo: string }> {
-  if (!config.GEMINI_API_KEY) throw new GeminiError('gemini_not_configured');
+  if (!isGeminiConfigured()) throw new GeminiError('gemini_not_configured'); // SCRUM-1919: clave Y puerta
 
   const models = params.models?.length
     ? params.models
