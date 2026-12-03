@@ -123,7 +123,17 @@ async function fichaDe(banco, id) {
   return {
     r, nodos,
     eliminar: () => por('data-accion', 'btnEliminar'),
-    archivar: () => por('data-accion', 'btnArchivar'),
+    // SCRUM-1917b · «Archivar» está en el «⋯» de la cabecera (tabla: `overflow`); se cuenta ABRIÉNDOLO.
+    // Sin «⋯» en esta ficha no hay menú que contar (uno colgado de `body` sería de otra ficha).
+    archivar: () => {
+      const visibles = por('data-accion', 'btnArchivar');
+      const disparadores = nodos().filter((n) => /\boverflow-trigger\b/.test(String(n.className)));
+      if (!disparadores.length) return visibles;
+      for (const t of disparadores) if (t.getAttribute('aria-expanded') !== 'true') t.click();
+      return [...visibles, ...todos(banco.ctx.document.body).filter((n) => n.getAttribute
+        && n.getAttribute('data-accion') === 'btnArchivar' && n.getAttribute('role') === 'menuitem')];
+    },
+    menuArchivar: () => nodos().find((n) => /\boverflow-trigger\b/.test(String(n.className))),
     confirmar: () => por('data-eliminar', 'confirmar')[0],
     si: () => por('data-eliminar', 'si')[0],
     cancelar: () => por('data-eliminar', 'cancelar')[0],
@@ -197,9 +207,10 @@ test('SCRUM-1897b · ② va en la cabecera, junto a «Archivar» y antes de «�
   const srv = servidor([{ id: 1, status: 'draft' }]);
   const f = await fichaDe(montarBanco(srv), 1);
   const [b] = f.eliminar();
-  const [a] = f.archivar();
-  assert.ok(b && a, '🔴 CIEGO: en un borrador limpio deben estar «Archivar» y «Eliminar presupuesto»');
-  assert.equal(b.parentNode, a.parentNode, '🔴 «Eliminar presupuesto» no está en la misma fila que «Archivar»');
+  // SCRUM-1917b · lo que está en la fila es el «⋯» que lleva «Archivar», no el ítem (vive en el menú).
+  const a = f.menuArchivar();
+  assert.ok(b && a && f.archivar().length === 1, '🔴 CIEGO: en un borrador limpio deben estar «Archivar» (en su «⋯») y «Eliminar presupuesto»');
+  assert.equal(b.parentNode, a.parentNode, '🔴 «Eliminar presupuesto» no está en la misma fila que el «⋯» de «Archivar»');
   const hermanos = b.parentNode.hijos.map((h) => h.textContent);
   assert.equal(hermanos[hermanos.length - 1], '← Volver', '🔴 «← Volver» dejó de ser el último');
 });
@@ -263,6 +274,7 @@ const respuesta = casosEscritos(
     srv.fallo = c.fallo;
     const banco = montarBanco(srv);
     const f = await fichaDe(banco, 1);
+    const archivarAntes = f.archivar().length;
     f.eliminar()[0].click();
     await espera();
     f.si().click();
@@ -274,8 +286,9 @@ const respuesta = casosEscritos(
     assert.equal(f.confirmar().hidden, true, '🔴 la confirmación sigue abierta tras la respuesta');
     assert.equal(f.eliminar().length, c.quitaBoton ? 0 : 1,
       c.quitaBoton ? '🔴 tras un rechazo definitivo se sigue ofreciendo «Eliminar»' : '🔴 tras un fallo pasajero no se puede reintentar');
-    // En `sent`, «Archivar» no se ofrecía antes y no aparece después: el 409 no lo ofrece (SCRUM-1917).
-    assert.equal(f.archivar().length, 0, '🔴 tras el fallo se ofrece «Archivar»: eso es SCRUM-1917, no esta pieza');
+    // El fallo del borrado no OFRECE nada nuevo: «Archivar» lo ofrece la tabla por estado (en `sent`,
+    // desde SCRUM-1917b, sí), y tras la respuesta sigue igual que antes de pulsar.
+    assert.equal(f.archivar().length, archivarAntes, '🔴 el fallo del borrado cambió la oferta de «Archivar»');
     if (!c.quitaBoton) {
       f.eliminar()[0].click();
       await espera();

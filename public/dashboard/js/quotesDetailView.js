@@ -55,6 +55,8 @@ let planDeCobroCambiadoEn = null;
 // motivo de un 409 (T10) lo escribe el servidor.
 const TEXTOS_ARCHIVO = {
   confirmar: '¿Archivar este presupuesto? Dejará de salir en tu lista. Podrás desarchivarlo cuando quieras, y si tu cliente llega a aceptarlo volverá a salir.', // APROBADO por el orquestador, SCRUM-1273 comentario 19605 (T2)
+  // SCRUM-1917b · en un aceptado, la T2 sin su última frase: «si tu cliente llega a aceptarlo» ya pasó.
+  confirmarAceptado: '¿Archivar este presupuesto? Dejará de salir en tu lista. Podrás desarchivarlo cuando quieras.', // APROBADO por el orquestador, SCRUM-1656 c.23130 (uso nº32, la T2 de SCRUM-1273 para `accepted`)
   avisoArchivado: 'Presupuesto archivado. No sale en tu lista de presupuestos.', // APROBADO por el orquestador, SCRUM-1273 comentario 19605 (T3)
   desarchivar: 'Desarchivar', // APROBADO por el orquestador, SCRUM-1273 comentario 19605 (T4)
   archivado: 'Presupuesto archivado.', // APROBADO por el orquestador, SCRUM-1273 comentario 19605 (T5)
@@ -233,13 +235,14 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   // Archivar es una cuestión de VISTA: saca el presupuesto de la lista y nada más. No toca el
   // estado, ni el enlace del cliente, ni las cifras (c.19605, decisión 2). Cuándo se ofrece lo dice
   // la tabla (`btnArchivar`), no esta pantalla: sin la tabla cargada, no se ofrece. Va en la
-  // cabecera, junto a «Duplicar», porque la ficha no pinta «⋮» (la misma divergencia que «Duplicar»).
+  // cabecera, y DÓNDE también lo dice la tabla: `overflow` → dentro del «⋯» (SCRUM-1917b).
   const archivoBox = document.createElement('div');
   page.appendChild(archivoBox);
   let archivarBtn = null;
 
   async function cambiarArchivo(archivar, boton) {
-    if (archivar && !window.confirm(TEXTOS_ARCHIVO.confirmar)) return;
+    const pregunta = st === 'accepted' ? TEXTOS_ARCHIVO.confirmarAceptado : TEXTOS_ARCHIVO.confirmar;
+    if (archivar && !window.confirm(pregunta)) return;
     boton.disabled = true;
     try {
       const r = await apiRequest(`/admin/quotes/${quote.id}/${archivar ? 'archivar' : 'desarchivar'}`, { method: 'POST' });
@@ -289,12 +292,21 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       ? window.destinoAccionPresupuesto('btnArchivar', st) : null;
     const rotulo = window.QUOTE_ACTION_ROTULOS && window.QUOTE_ACTION_ROTULOS.btnArchivar;
     if (!destino || destino === 'oculta' || !rotulo) return;
-    archivarBtn = document.createElement('button');
-    archivarBtn.className = 'btn-secondary btn-sm';
-    archivarBtn.setAttribute('data-accion', 'btnArchivar');
-    archivarBtn.textContent = rotulo;
-    const este = archivarBtn;
-    archivarBtn.addEventListener('click', () => cambiarArchivo(true, este));
+    const boton = document.createElement('button');
+    boton.className = 'btn-secondary btn-sm';
+    boton.setAttribute('data-accion', 'btnArchivar');
+    boton.textContent = rotulo;
+    boton.addEventListener('click', () => cambiarArchivo(true, boton));
+    // SCRUM-1917b (plan SCRUM-1917 c.23136) · TABLA = PANTALLA también en el destino: si la tabla dice
+    // `overflow`, «Archivar» va dentro del «⋯» de la casa (`overflowMenu`, SCRUM-31, AB3), no como
+    // botón visible. Con otro destino visible, botón como hasta ahora.
+    // Sin el componente, no se ofrece (falla CERRADO): un botón visible sería otra divergencia.
+    if (destino === 'overflow') {
+      if (typeof window.overflowMenu !== 'function') return;
+      archivarBtn = window.overflowMenu([boton]);
+    } else {
+      archivarBtn = boton;
+    }
     headRight.insertBefore(archivarBtn, backBtn);
   }
   pintarArchivo();
@@ -305,7 +317,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   // (`btnEliminar`: todos menos `accepted`), sin facturas y sin cobro. Los 409 quedan para la carrera
   // (algo cambió entre pintar y pulsar), con su texto. FAIL-CLOSED: si la ficha no trae `invoices`
   // como lista o `charge` como null explícito (un servidor viejo), no se ofrece.
-  // Tras un 409 NO se ofrece archivar: lo aceptado/facturado aún no se puede archivar (SCRUM-1917).
+  // Un 409 del borrado no cambia la oferta de «Archivar»: ésa la decide la tabla por estado (SCRUM-1917b).
   const eliminarBox = document.createElement('div');
   page.appendChild(eliminarBox);
   const decisionAceptada = !!(quote.decision && quote.decision.acceptedAt);
