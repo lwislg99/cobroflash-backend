@@ -1,0 +1,289 @@
+// tests/scrum1897b-pantalla-eliminar-presupuesto.test.mjs — SCRUM-1897b · LA PANTALLA DE ELIMINAR
+//
+// HOTFIX-PILOTO 4/14 · «Poder eliminar un presupuesto». El servidor es de S1 (SCRUM-1897,
+// `DELETE /admin/quotes/:id` → 204 / 404 `quote_not_found` / 409 `presupuesto_facturado` |
+// `presupuesto_aceptado` | `presupuesto_con_cobro`). Esto es la ficha que lo llama.
+//
+// Textos T1–T9 firmados por el orquestador por delegación: SCRUM-1656 c.23106 (uso nº28). Forma
+// firmada en el mismo comentario: botón en la cabecera junto a «Archivar», sólo admin, sólo en los
+// estados borrables y sin factura ni cobro; confirmación EN LA PÁGINA; tras un 409, NO se ofrece
+// archivar (eso es SCRUM-1917).
+//
+// ROJO-PRIMERO, medido sobre c2097bc69 antes de la pieza: la ficha no pinta ningún `btnEliminar`
+// (los casos ②–⑤ caen por «no hay botón»), la tabla no tiene la fila (①), y el guard de
+// dependencia (⓪) cae mientras la ruta de S1 no esté en el árbol.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const { QUOTE_ACTION_REGISTRY, QUOTE_STATES, QUOTE_ACTION_ROTULOS } = require(path.join(RAIZ, 'public/dashboard/js/quoteActionsRegistry.js'));
+
+// Literales de SCRUM-1656 c.23106, copiados letra a letra: si la pantalla cambia una, cae aquí.
+const T = {
+  boton: 'Eliminar presupuesto', // T1 (= T3, el de confirmar)
+  confirmar: 'Se borra este presupuesto y no se puede deshacer. Si se lo enviaste a tu cliente, su enlace dejará de funcionar. Sus gastos y mantenimientos se quedan, sin presupuesto.', // T2
+  cancelar: 'Cancelar', // T3
+  eliminado: 'Presupuesto eliminado.', // T4
+  facturado: 'No se puede eliminar: tiene una factura.', // T5
+  aceptado: 'No se puede eliminar: tu cliente ya lo aceptó.', // T6
+  conCobro: 'No se puede eliminar: tiene un cobro en marcha.', // T7
+  error: 'No se pudo eliminar el presupuesto. Inténtalo de nuevo.', // T8
+  noExiste: 'Este presupuesto ya no existe.', // T9
+};
+const BORRABLES = ['draft', 'pending_approval', 'sent', 'rejected', 'expired'];
+
+const VISTA = 'public/dashboard/js/quotesDetailView.js';
+const MATRIZ = 'SCRUM-1897b · ② SUELO + matriz: admin en un estado borrable sin factura ni cobro → UN botón; el resto → ninguno';
+const VIAJE = 'SCRUM-1897b · ③ 🔴 sin confirmar NO se borra; «Cancelar» tampoco; confirmar → UN DELETE, T4 y a la lista';
+
+/** Cada una se aplicó sobre la pieza y tumbó el caso que nombra (medido el 3-dic, registro SCRUM-1897.md). */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // Se ofrece borrar un presupuesto con un cobro en marcha.
+    fichero: VISTA, de: '&& quote.charge === null && !decisionAceptada', a: '&& !decisionAceptada', cae: MATRIZ },
+  { // Se ofrece borrar un presupuesto facturado.
+    fichero: VISTA, de: '&& quote.invoices.length === 0', a: '', cae: MATRIZ },
+  { // Se le ofrece a un técnico, cuyo 403 diría «Inténtalo de nuevo».
+    fichero: VISTA, de: "window.appUserRole === 'admin'\n    && !!destinoEliminar", a: '!!destinoEliminar', cae: MATRIZ },
+  { // Un doble toque manda dos DELETE.
+    fichero: VISTA, de: 'if (eliminando) return;', a: '', cae: VIAJE },
+  { // El primer clic borra, sin preguntar.
+    fichero: VISTA, de: 'eliminarBtn.disabled = true;\n      confirmar.hidden = false;', a: 'eliminarBtn.disabled = true;\n      confirmar.hidden = false; siEliminar.click();', cae: VIAJE },
+  { // Se ofrece borrar lo que el cliente ya aceptó.
+    fichero: VISTA, de: '&& !decisionAceptada;', a: ';', cae: MATRIZ },
+  { // Tras un 409 se sigue ofreciendo borrar lo que ya no es borrable.
+    fichero: VISTA, de: 'eliminarBtn.remove();', a: '', cae: 'SCRUM-1897b · ④ 409 facturado → su texto, sin navegar, sin T4 y sin ofrecer archivar' },
+];
+
+/** La ficha que devuelve el detalle. Rango de teléfono IMPOSIBLE: ningún envío llega a nadie. */
+const ficha = (q) => ({
+  id: q.id, number: q.id, quoteNumber: q.id, revision: 0, numeroConRevision: `P${q.id}`, revisiones: [], vigenteId: q.id,
+  status: q.status, archivedAt: q.archivedAt ?? null, total: '100.00', currency: 'EUR', payToken: `tok${q.id}`,
+  lines: [{ concept: 'Punto de luz', qty: 2, price: 50, tax: 0.21 }],
+  createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z',
+  customer: { id: 3, name: 'Ana Ruiz', phone: '34000000001', email: null, notes: null },
+  merchant: { id: 7, name: 'QA 1897b', legalName: null, taxId: null, address: null, whatsappPhone: null, defaultCurrency: 'EUR', logoUrl: null },
+  ...('charge' in q ? { charge: q.charge } : { charge: null }),
+  ...('invoices' in q ? { invoices: q.invoices } : { invoices: [] }),
+  decision: { acceptedAt: q.acceptedAt ?? null, rejectedAt: null, decisionChannel: null, decisionComment: null, rejectionReason: null, paymentTerms: 'FULL_UPFRONT', evidence: null },
+  billingPlan: [], nextStage: null, hasCustomPlan: false,
+  asignados: [], waDelivery: null, tags: null, internalNotes: null, signatureUrl: null, firmaConTrazo: false,
+  albaranOrigen: { elegible: false, jobId: null, motivo: 'sin_trabajo' },
+});
+
+/** El doble del servidor. `fallo` fuerza la respuesta del próximo DELETE. */
+function servidor(presupuestos) {
+  const s = { quotes: presupuestos.map((q) => ({ ...q })), llamadas: [], fallo: null };
+  const responde = (status, cuerpo) => ({
+    ok: status >= 200 && status < 300, status, statusText: String(status),
+    headers: { get: () => 'application/json' },
+    json: async () => cuerpo, text: async () => JSON.stringify(cuerpo), blob: async () => ({}),
+  });
+  s.fetch = async (url, opts = {}) => {
+    const u = new URL(String(url), 'https://yaqu.app');
+    const metodo = String(opts.method || 'GET').toUpperCase();
+    s.llamadas.push(`${metodo} ${u.pathname}`);
+    const m = u.pathname.match(/^\/admin\/quotes\/(\d+)$/);
+    if (m) {
+      const q = s.quotes.find((x) => x.id === Number(m[1]));
+      if (metodo === 'DELETE') {
+        if (s.fallo) { const f = s.fallo; s.fallo = null; return responde(f.status, f.cuerpo); }
+        if (!q) return responde(404, { error: 'quote_not_found' });
+        s.quotes = s.quotes.filter((x) => x !== q);
+        return { ok: true, status: 204, statusText: '204', headers: { get: () => null }, json: async () => { throw new Error('sin cuerpo'); }, text: async () => '' };
+      }
+      if (!q) return responde(404, { error: 'not_found' });
+      if (metodo === 'GET') return responde(200, ficha(q));
+    }
+    return responde(200, []);
+  };
+  return s;
+}
+
+const espera = () => new Promise((r) => setTimeout(r, 15));
+
+function montarBanco(srv, rol = 'admin') {
+  const banco = cargarDashboard(RAIZ, { red: { fetch: srv.fetch }, rol });
+  assert.deepEqual(banco.fallos, [], '🔴 el dashboard no carga entero en el banco');
+  banco.vistas = [];
+  banco.toasts = [];
+  banco.ctx.renderAppView = (v) => { banco.vistas.push(v); };
+  banco.ctx.showToast = (msg, tipo) => { banco.toasts.push([msg, tipo || null]); };
+  return banco;
+}
+
+async function fichaDe(banco, id) {
+  const r = await pintarVista(banco, 'renderQuoteDetailView', id);
+  assert.equal(r.error, null, `🔴 la ficha revienta: ${r.error && r.error.message}`);
+  await espera();
+  const nodos = () => todos(r.contenedor);
+  const por = (attr, v) => nodos().filter((n) => n.getAttribute && n.getAttribute(attr) === v);
+  return {
+    r, nodos,
+    eliminar: () => por('data-accion', 'btnEliminar'),
+    archivar: () => por('data-accion', 'btnArchivar'),
+    confirmar: () => por('data-eliminar', 'confirmar')[0],
+    si: () => por('data-eliminar', 'si')[0],
+    cancelar: () => por('data-eliminar', 'cancelar')[0],
+    alerta: () => nodos().find((n) => /\balert\b/.test(String(n.className)) && !/\binfo\b/.test(String(n.className)) && n.style.display === 'block'),
+  };
+}
+
+const deletes = (srv) => srv.llamadas.filter((c) => c.startsWith('DELETE '));
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// ⓪ GUARD DE DEPENDENCIA — la pantalla llama a una ruta que es de S1 (SCRUM-1897, PR #3544)
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+
+test('SCRUM-1897b · ⓪ la ruta que llama la pantalla EXISTE: `router.delete(\'/:id\'` en quotesAdmin.routes.ts', () => {
+  // Forma firmada en SCRUM-1656 c.23106: este PR no puede entrar antes que el del servidor. Sin la
+  // ruta, el botón daría siempre T8 («Inténtalo de nuevo») a un fontanero que reintentaría en vano.
+  const rutas = fs.readFileSync(path.join(RAIZ, 'src/modules/system/app/routes/quotesAdmin.routes.ts'), 'utf8');
+  assert.ok(/router\.delete\(\s*'\/:id'\s*,\s*requireRole\('admin'\)/.test(rutas),
+    '🔴 no hay `router.delete(\'/:id\', requireRole(\'admin\'), …)` en quotesAdmin.routes.ts: '
+    + 'el servidor de SCRUM-1897 (S1) no está en este árbol. Este PR va DETRÁS del suyo.');
+  // Y los códigos que la pantalla traduce son los que la ruta contesta.
+  const dominio = fs.readFileSync(path.join(RAIZ, 'src/modules/quotes/domain/borradoPresupuesto.ts'), 'utf8');
+  for (const c of ['presupuesto_facturado', 'presupuesto_aceptado', 'presupuesto_con_cobro']) {
+    assert.ok(dominio.includes(`'${c}'`), `🔴 el servidor ya no contesta \`${c}\`: la pantalla traduce un código que no llega`);
+  }
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// ① LA TABLA
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+
+test('SCRUM-1897b · ① la tabla ofrece «Eliminar presupuesto» en todos los estados MENOS `accepted`', () => {
+  const fila = QUOTE_ACTION_REGISTRY.find((a) => a.id === 'btnEliminar');
+  assert.ok(fila, '🔴 no hay fila `btnEliminar`');
+  assert.equal(QUOTE_ACTION_ROTULOS.btnEliminar, T.boton, '🔴 el rótulo no es T1');
+  for (const e of QUOTE_STATES) {
+    assert.equal(fila.destinos[e], BORRABLES.includes(e) ? 'overflow' : 'oculta', `🔴 «Eliminar» en «${e}» no es lo firmado`);
+  }
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// ② CUÁNDO SE OFRECE
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+
+test('SCRUM-1897b · ② SUELO + matriz: admin en un estado borrable sin factura ni cobro → UN botón; el resto → ninguno', async () => {
+  const casos = [
+    ...BORRABLES.map((status, i) => ({ q: { id: 10 + i, status }, rol: 'admin', esperado: 1, nombre: `${status} limpio` })),
+    { q: { id: 20, status: 'accepted', acceptedAt: '2026-12-01T11:00:00.000Z' }, rol: 'admin', esperado: 0, nombre: 'aceptado' },
+    { q: { id: 21, status: 'sent', invoices: [{ id: 9, number: 'F1', status: 'pending', total: '100.00' }] }, rol: 'admin', esperado: 0, nombre: 'con factura' },
+    { q: { id: 22, status: 'sent', charge: { id: 4, status: 'pending', method: 'bizum', amount: '100.00', currency: 'EUR' } }, rol: 'admin', esperado: 0, nombre: 'con cobro' },
+    { q: { id: 23, status: 'draft' }, rol: 'tecnico', esperado: 0, nombre: 'técnico' },
+    { q: { id: 24, status: 'expired', acceptedAt: '2026-12-01T11:00:00.000Z' }, rol: 'admin', esperado: 0, nombre: 'con aceptación en la decisión' },
+    { q: { id: 25, status: 'draft', charge: undefined }, rol: 'admin', esperado: 0, nombre: 'servidor viejo sin `charge` (fail-closed)' },
+    { q: { id: 26, status: 'draft', invoices: undefined }, rol: 'admin', esperado: 0, nombre: 'servidor viejo sin `invoices` (fail-closed)' },
+  ];
+  const mal = [];
+  for (const c of casos) {
+    const srv = servidor([c.q]);
+    const banco = montarBanco(srv, c.rol);
+    const f = await fichaDe(banco, c.q.id);
+    // CONTROL: la ficha montó entera (si no, «0 botones» no dice nada).
+    assert.ok(f.nodos().length > 60, `🔴 CIEGO (${c.nombre}): la ficha montó ${f.nodos().length} nodos`);
+    const b = f.eliminar();
+    if (b.length !== c.esperado) mal.push(`${c.nombre}: ${b.length} botón(es), se esperaba ${c.esperado}`);
+    if (b.length === 1 && b[0].textContent !== T.boton) mal.push(`${c.nombre}: rótulo «${b[0].textContent}»`);
+  }
+  assert.deepEqual(mal, [], '🔴\n    ' + mal.join('\n    '));
+});
+
+test('SCRUM-1897b · ② va en la cabecera, junto a «Archivar» y antes de «← Volver»', async () => {
+  const srv = servidor([{ id: 1, status: 'draft' }]);
+  const f = await fichaDe(montarBanco(srv), 1);
+  const [b] = f.eliminar();
+  const [a] = f.archivar();
+  assert.ok(b && a, '🔴 CIEGO: en un borrador limpio deben estar «Archivar» y «Eliminar presupuesto»');
+  assert.equal(b.parentNode, a.parentNode, '🔴 «Eliminar presupuesto» no está en la misma fila que «Archivar»');
+  const hermanos = b.parentNode.hijos.map((h) => h.textContent);
+  assert.equal(hermanos[hermanos.length - 1], '← Volver', '🔴 «← Volver» dejó de ser el último');
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// ③ EL VIAJE
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+
+test('SCRUM-1897b · ③ 🔴 sin confirmar NO se borra; «Cancelar» tampoco; confirmar → UN DELETE, T4 y a la lista', async () => {
+  const srv = servidor([{ id: 1, status: 'sent' }]);
+  const banco = montarBanco(srv);
+  const f = await fichaDe(banco, 1);
+  const [b] = f.eliminar();
+  assert.ok(b, '🔴 no hay botón «Eliminar presupuesto» en un enviado limpio');
+  assert.equal(f.confirmar().hidden, true, '🔴 la confirmación se ve antes de pulsar');
+
+  b.click();
+  await espera();
+  assert.deepEqual(deletes(srv), [], '🔴 el primer clic BORRÓ: tiene que preguntar antes');
+  assert.equal(f.confirmar().hidden, false, '🔴 pulsar no enseña la confirmación');
+  assert.equal(f.confirmar().hijos[0].textContent, T.confirmar, '🔴 la pregunta no es T2');
+  assert.equal(/\balert\b/.test(f.confirmar().className) && /\binfo\b/.test(f.confirmar().className), true, '🔴 la confirmación no es `.alert.info`');
+  assert.equal(f.si().textContent, T.boton, '🔴 el botón de confirmar no es T3');
+  assert.ok(/\bbtn-danger\b/.test(f.si().className), '🔴 confirmar no va en `btn-danger`');
+  assert.equal(f.cancelar().textContent, T.cancelar, '🔴 «Cancelar» no es T3');
+
+  f.cancelar().click();
+  await espera();
+  assert.deepEqual(deletes(srv), [], '🔴 «Cancelar» BORRÓ');
+  assert.equal(f.confirmar().hidden, true, '🔴 «Cancelar» no cierra la confirmación');
+
+  b.click();
+  await espera();
+  f.si().click();
+  f.si().click(); // doble toque: la bandera de vuelo lo frena (un `click()` atraviesa `disabled`)
+  await espera();
+  assert.deepEqual(deletes(srv), ['DELETE /admin/quotes/1'], '🔴 no salió EXACTAMENTE un DELETE a su id');
+  assert.equal(srv.quotes.length, 0, '🔴 el doble no quedó borrado');
+  assert.deepEqual(banco.toasts, [[T.eliminado, null]], '🔴 no se dice T4');
+  assert.deepEqual(banco.vistas, ['quotes-list'], '🔴 tras borrar no se vuelve a la lista');
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// ④ LA CARRERA: 409 / 404 / 500
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+
+const RESPUESTAS = [
+  { nombre: '409 facturado', fallo: { status: 409, cuerpo: { error: 'presupuesto_facturado' } }, texto: T.facturado, quitaBoton: true },
+  { nombre: '409 aceptado', fallo: { status: 409, cuerpo: { error: 'presupuesto_aceptado' } }, texto: T.aceptado, quitaBoton: true },
+  { nombre: '409 con cobro', fallo: { status: 409, cuerpo: { error: 'presupuesto_con_cobro' } }, texto: T.conCobro, quitaBoton: true },
+  { nombre: '404', fallo: { status: 404, cuerpo: { error: 'quote_not_found' } }, texto: T.noExiste, quitaBoton: true },
+  { nombre: '500', fallo: { status: 500, cuerpo: { error: 'internal_error' } }, texto: T.error, quitaBoton: false },
+  { nombre: '409 con código desconocido', fallo: { status: 409, cuerpo: { error: 'otra_cosa' } }, texto: T.error, quitaBoton: false },
+];
+
+for (const c of RESPUESTAS) {
+  test(`SCRUM-1897b · ④ ${c.nombre} → su texto, sin navegar, sin T4 y sin ofrecer archivar`, async () => {
+    const srv = servidor([{ id: 1, status: 'sent' }]);
+    srv.fallo = c.fallo;
+    const banco = montarBanco(srv);
+    const f = await fichaDe(banco, 1);
+    f.eliminar()[0].click();
+    await espera();
+    f.si().click();
+    await espera();
+    assert.equal(deletes(srv).length, 1, '🔴 CIEGO: el DELETE no salió');
+    assert.equal(f.alerta() && f.alerta().textContent, c.texto, `🔴 el ${c.nombre} no dice su texto`);
+    assert.deepEqual(banco.vistas, [], '🔴 navegó a la lista sin haber borrado');
+    assert.deepEqual(banco.toasts, [], '🔴 dijo «Presupuesto eliminado.» sin borrar');
+    assert.equal(f.confirmar().hidden, true, '🔴 la confirmación sigue abierta tras la respuesta');
+    assert.equal(f.eliminar().length, c.quitaBoton ? 0 : 1,
+      c.quitaBoton ? '🔴 tras un rechazo definitivo se sigue ofreciendo «Eliminar»' : '🔴 tras un fallo pasajero no se puede reintentar');
+    // En `sent`, «Archivar» no se ofrecía antes y no aparece después: el 409 no lo ofrece (SCRUM-1917).
+    assert.equal(f.archivar().length, 0, '🔴 tras el fallo se ofrece «Archivar»: eso es SCRUM-1917, no esta pieza');
+    if (!c.quitaBoton) {
+      f.eliminar()[0].click();
+      await espera();
+      f.si().click();
+      await espera();
+      assert.equal(deletes(srv).length, 2, '🔴 el reintento no vuelve a pedir el borrado');
+      assert.deepEqual(banco.toasts, [[T.eliminado, null]], '🔴 el reintento que sí borra no dice T4');
+    }
+  });
+}

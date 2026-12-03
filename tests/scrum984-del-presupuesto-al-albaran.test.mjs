@@ -507,7 +507,11 @@ test('SCRUM-984 · 🔴 la opción R, tal cual la firmó el orquestador (comenta
 
 test('SCRUM-984 · la tabla y sus rótulos son el MISMO conjunto, y la ley (1 primaria, 2 secundarias) se cumple', () => {
   const ids = QUOTE_ACTION_REGISTRY.map((a) => a.id).sort();
-  assert.equal(ids.length, 13, `🔴 CIEGO: la tabla tiene ${ids.length} filas, no las 13 aprobadas`);
+  // 3-dic-2026 · SCRUM-1897b: 13 → 14. Entra `btnEliminar` («Eliminar presupuesto»), con ruta propia
+  // (`DELETE /admin/quotes/:id`, SCRUM-1897) y rótulo firmado por el orquestador por delegación
+  // (SCRUM-1656 c.23106, uso nº28) sobre la decisión del fundador «1 vale» (SCRUM-1897 c.23101). Es el
+  // mismo trinquete que pasó de 12 a 13 con este ticket: la cifra sube con una fila FIRMADA, nunca sola.
+  assert.equal(ids.length, 14, `🔴 CIEGO: la tabla tiene ${ids.length} filas, no las 14 aprobadas`);
   assert.deepEqual(Object.keys(QUOTE_ACTION_ROTULOS).sort(), ids,
     '🔴 hay filas sin rótulo o rótulos sin fila: el conjunto de la tabla y el de los rótulos difieren');
   assert.deepEqual(incumplimientosDeLaLey(QUOTE_ACTION_REGISTRY, QUOTE_STATES, {}), [],

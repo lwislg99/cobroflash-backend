@@ -63,6 +63,12 @@ const QUOTE_ACTION_REGISTRY = [
   // de casa por el enlace copiado a mano. Sólo en `draft`, `rejected` y `expired`; el servidor
   // impide el resto con un 409. Archivar saca el presupuesto de la LISTA y nada más (c.19605).
   { id: 'btnArchivar',         destinos: { draft: 'overflow',   pending_approval: 'oculta',     sent: 'oculta',      accepted: 'oculta',    rejected: 'overflow',  expired: 'overflow' } },
+  // SCRUM-1897b · ELIMINAR, ahora sí con ruta (`DELETE /admin/quotes/:id`, SCRUM-1897). El fundador lo
+  // pidió (HOTFIX-PILOTO 4/14) y firmó el alcance («1 vale», SCRUM-1897 c.23101): se borra lo que no
+  // tiene factura, ni cobro, ni aceptación. Por eso `accepted` es `oculta`; la factura y el cobro no
+  // son estados, los mira la ficha con el dato (`invoices`, `charge`). Lo aceptado se ARCHIVA (1917).
+  // Va al «⋮» como «Archivar»: la ficha, que no pinta «⋮», lo pone en la cabecera junto a él.
+  { id: 'btnEliminar',         destinos: { draft: 'overflow',   pending_approval: 'overflow',   sent: 'overflow',    accepted: 'oculta',    rejected: 'overflow',  expired: 'overflow' } },
 ];
 
 // ── RÓTULOS · REGLA 30: NINGUNO ESTÁ APROBADO ────────────────────────────────────────────────
@@ -90,6 +96,7 @@ const QUOTE_ACTION_ROTULOS = {
   btnVerCliente:       'Ver cliente',
   btnMarcarRechazado:  'Marcar como rechazado',
   btnArchivar:         'Archivar', // APROBADO por el orquestador, SCRUM-1273 comentario 19605 (T1)
+  btnEliminar:         'Eliminar presupuesto', // APROBADO por el orquestador, SCRUM-1656 c.23106 (T1 y T3 de SCRUM-1897b)
 };
 
 /**

@@ -63,6 +63,20 @@ const TEXTOS_ARCHIVO = {
   errorDesarchivar: 'No se pudo desarchivar el presupuesto. Inténtalo de nuevo.', // APROBADO por el orquestador, SCRUM-1273 comentario 19605 (T8)
 };
 
+// SCRUM-1897b · eliminar el presupuesto. Cada texto lleva su firma en su línea (T2–T9, SCRUM-1656
+// c.23106). El rótulo del botón y de la confirmación (T1 = T3) vive en `QUOTE_ACTION_ROTULOS.btnEliminar`.
+// El servidor contesta CÓDIGOS (SCRUM-1897): la frase de cada uno es de aquí.
+const TEXTOS_ELIMINAR = {
+  confirmar: 'Se borra este presupuesto y no se puede deshacer. Si se lo enviaste a tu cliente, su enlace dejará de funcionar. Sus gastos y mantenimientos se quedan, sin presupuesto.', // APROBADO por el orquestador, SCRUM-1656 c.23106 (T2)
+  cancelar: 'Cancelar', // APROBADO por el orquestador, SCRUM-1656 c.23106 (T3)
+  eliminado: 'Presupuesto eliminado.', // APROBADO por el orquestador, SCRUM-1656 c.23106 (T4)
+  presupuesto_facturado: 'No se puede eliminar: tiene una factura.', // APROBADO por el orquestador, SCRUM-1656 c.23106 (T5)
+  presupuesto_aceptado: 'No se puede eliminar: tu cliente ya lo aceptó.', // APROBADO por el orquestador, SCRUM-1656 c.23106 (T6)
+  presupuesto_con_cobro: 'No se puede eliminar: tiene un cobro en marcha.', // APROBADO por el orquestador, SCRUM-1656 c.23106 (T7)
+  error: 'No se pudo eliminar el presupuesto. Inténtalo de nuevo.', // APROBADO por el orquestador, SCRUM-1656 c.23106 (T8)
+  noExiste: 'Este presupuesto ya no existe.', // APROBADO por el orquestador, SCRUM-1656 c.23106 (T9)
+};
+
 /** Lo que la persona VE del plan: tramos, reparto y cuántos están ya facturados. */
 function huellaDelPlanDeCobro(q) {
   const tramos = Array.isArray(q && q.billingPlan) ? q.billingPlan : [];
@@ -282,6 +296,104 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     headRight.insertBefore(archivarBtn, backBtn);
   }
   pintarArchivo();
+
+  // ── SCRUM-1897b · ELIMINAR ──────────────────────────────────
+  // Borra el presupuesto de verdad (`DELETE /admin/quotes/:id`, SCRUM-1897). Se OFRECE sólo cuando el
+  // servidor lo va a aceptar: admin (la ruta es `requireRole('admin')`), un estado que la tabla deja
+  // (`btnEliminar`: todos menos `accepted`), sin facturas y sin cobro. Los 409 quedan para la carrera
+  // (algo cambió entre pintar y pulsar), con su texto. FAIL-CLOSED: si la ficha no trae `invoices`
+  // como lista o `charge` como null explícito (un servidor viejo), no se ofrece.
+  // Tras un 409 NO se ofrece archivar: lo aceptado/facturado aún no se puede archivar (SCRUM-1917).
+  const eliminarBox = document.createElement('div');
+  page.appendChild(eliminarBox);
+  const decisionAceptada = !!(quote.decision && quote.decision.acceptedAt);
+  const destinoEliminar = typeof window.destinoAccionPresupuesto === 'function'
+    ? window.destinoAccionPresupuesto('btnEliminar', st) : null;
+  const rotuloEliminar = window.QUOTE_ACTION_ROTULOS && window.QUOTE_ACTION_ROTULOS.btnEliminar;
+  const puedeEliminar = window.appUserRole === 'admin'
+    && !!destinoEliminar && destinoEliminar !== 'oculta' && !!rotuloEliminar
+    && Array.isArray(quote.invoices) && quote.invoices.length === 0
+    && quote.charge === null && !decisionAceptada;
+
+  if (puedeEliminar) {
+    const eliminarBtn = document.createElement('button');
+    eliminarBtn.className = 'btn-secondary btn-sm';
+    eliminarBtn.setAttribute('data-accion', 'btnEliminar');
+    eliminarBtn.textContent = rotuloEliminar;
+    headRight.insertBefore(eliminarBtn, backBtn);
+
+    // La confirmación EN LA PÁGINA, con el patrón de SCRUM-993: `.alert.info` + `.alb-confirmar-fila`.
+    const confirmar = document.createElement('div');
+    confirmar.className = 'alert info';
+    confirmar.hidden = true;
+    confirmar.setAttribute('data-eliminar', 'confirmar');
+    const pregunta = document.createElement('p');
+    pregunta.textContent = TEXTOS_ELIMINAR.confirmar;
+    const fila = document.createElement('div');
+    fila.className = 'alb-confirmar-fila';
+    const siEliminar = document.createElement('button');
+    siEliminar.type = 'button';
+    siEliminar.className = 'btn btn-danger job-toolbar-btn-44';
+    siEliminar.setAttribute('data-eliminar', 'si');
+    siEliminar.textContent = rotuloEliminar;
+    const noEliminar = document.createElement('button');
+    noEliminar.type = 'button';
+    noEliminar.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    noEliminar.setAttribute('data-eliminar', 'cancelar');
+    noEliminar.textContent = TEXTOS_ELIMINAR.cancelar;
+    fila.appendChild(siEliminar);
+    fila.appendChild(noEliminar);
+    confirmar.appendChild(pregunta);
+    confirmar.appendChild(fila);
+    eliminarBox.className = 'detail-section';
+    eliminarBox.appendChild(confirmar);
+
+    eliminarBtn.addEventListener('click', () => {
+      setStatus('', '');
+      eliminarBtn.disabled = true;
+      confirmar.hidden = false;
+    });
+    noEliminar.addEventListener('click', () => {
+      confirmar.hidden = true;
+      eliminarBtn.disabled = false;
+    });
+
+    // `disabled` solo no basta (medido en SCRUM-1780: un `click()` lo atraviesa): bandera de vuelo.
+    let eliminando = false;
+    siEliminar.addEventListener('click', async () => {
+      if (eliminando) return;
+      eliminando = true;
+      siEliminar.disabled = true;
+      noEliminar.disabled = true;
+      try {
+        await apiRequest(`/admin/quotes/${quote.id}`, { method: 'DELETE' });
+        if (typeof showToast === 'function') showToast(TEXTOS_ELIMINAR.eliminado);
+        const viewTitle = document.getElementById('view-title');
+        if (viewTitle) viewTitle.textContent = 'Presupuestos';
+        if (window.renderAppView) window.renderAppView('quotes-list');
+        else renderQuotesListView(container);
+      } catch (err) {
+        // Un DELETE vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
+        if (err && err.incierto) { renderQuoteDetailView(container, id); return; }
+        eliminando = false;
+        confirmar.hidden = true;
+        const codigo = err && err.code;
+        const motivo = err && err.status === 404
+          ? TEXTOS_ELIMINAR.noExiste
+          : (err && err.status === 409 && TEXTOS_ELIMINAR[codigo]) || null;
+        if (motivo) {
+          // El presupuesto ya no es borrable (o ya no está): no se vuelve a ofrecer.
+          eliminarBtn.remove();
+          setStatus('error', motivo);
+        } else {
+          siEliminar.disabled = false;
+          noEliminar.disabled = false;
+          eliminarBtn.disabled = false;
+          setStatus('error', mensajeParaPersona(err, TEXTOS_ELIMINAR.error));
+        }
+      }
+    });
+  }
 
   // ── Sección: ESTADO + TOTAL destacado + timeline ────────────
   const summarySec = document.createElement('div');
