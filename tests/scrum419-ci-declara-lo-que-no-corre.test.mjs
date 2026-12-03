@@ -83,6 +83,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1833b (GO c.22828 ①): borrar un equipo es atómico en Postgres de verdad; el doble de la
   // suite no tiene transacción ni FK, así que el caso pide la base desechable de LIBRO_PG_URL.
   'scrum1833b-equipos-postgres.test.mjs': 1,
+  // SCRUM-1914: el albarán no precarga un parte ya facturado y guarda de qué parte salió. Por la ruta real
+  // contra el banco (sesión, alta, fila); la decisión pura (①) corre siempre.
+  'scrum1914-precarga-sin-partes-facturados.test.mjs': 1,
   // SCRUM-1897: eliminar un presupuesto (borrado, factura hija, la carrera contra el SET NULL, aceptado, con cobro y las puertas).
   // Necesita banco: crea facturas de verdad y lo que mide es el cerrojo y la FK del MOTOR.
   'scrum1897-eliminar-presupuesto.test.mjs': 6,

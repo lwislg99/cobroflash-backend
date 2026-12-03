@@ -1297,6 +1297,11 @@
 - **Causa:** `createProduct` y `updateProduct` (`src/modules/products/domain/products.service.ts`) escribían `providerId` a pelo. La FK garantiza que el proveedor existe, no que sea de este merchant. Es el mismo hueco que SCRUM-135 cerró en gastos.
 - **Arreglo:** `ProductRefError` y `assertProviderOwned` en el DOMINIO (patrón de `ExpenseRefError`), en el alta y en la edición. Mismo código para «no existe» y «no es tuyo», para no servir de oráculo. Las rutas `POST /` y `PUT /:id` responden 400 `provider_not_found`. Lo cubre `tests/scrum1892-proveedor-ajeno-en-productos.test.mjs`: rojo (el alta y la edición aceptaban el ajeno; `POST` → 201) → verde contra el banco.
 
+### [x] SCRUM-1914 · La precarga del albarán metía las líneas de un parte YA FACTURADO
+- **Síntoma (verificado por el orquestador y medido el 2-dic-2026 en banco desechable):** `POST /admin/jobs/:id/albaranes` sobre un trabajo cuyo último parte está firmado **y facturado** creaba el albarán con las líneas de ese parte. Convertido en factura, cobraba dos veces lo mismo.
+- **Causa:** el alta (SCRUM-1740) leía del último parte solo `{ id, numero, estado, lineas }` (`jobs.routes.ts`). «Facturado» es `invoiceId` no nulo; el parte sigue `firmado` (B1, SCRUM-1780). `precargaDelParte` miraba el estado y no podía saberlo. Además, `Albaran.parteId` existía en las tres bases y nadie la escribía.
+- **Arreglo (SCRUM-1914):** el alta lee `invoiceId`, y `precargaDelParte` salta el parte facturado: el albarán nace vacío, como sin parte. `invoiceId` es obligatorio en `UltimoParte`, así que un lector que no lo pida no compila. El albarán precargado guarda `parteId`. Tampoco precarga el parte cuyo ALBARÁN ya se facturó, por el libro (`convertir-en-factura`) o por `Albaran.invoiceId` (recapitulativa). Esto solo se ve en los albaranes con `parteId`, es decir, desde este cambio: los anteriores no son detectables. Lo cubre `tests/scrum1914-precarga-sin-partes-facturados.test.mjs`: rojo 0/2 → 2/2, y en ④ rojo 1/3 → 3/3.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)
