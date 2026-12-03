@@ -57,6 +57,7 @@ import {
 import { tipoParteDesdeIntervencion } from '../../domain/tipoParteDelTrabajo'; // SCRUM-1674
 import { visitaDelParte, type VisitaDelParte } from '../../domain/visitaDelParte'; // SCRUM-1697 (b)
 import { siguienteNumeroParte } from '../../domain/parteNumero';
+import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-1900 (obra B)
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { AVISOS_DEL_DICTADO, sanearDictadoDelParte } from '../../domain/parteDictado';
 import { isAiConfigured, suggestLineasDeParte } from '../../../ai/domain/ai.service';
@@ -489,6 +490,12 @@ router.post('/', async (req: any, res) => {
       const m = await tx.merchant.findUnique({ where: { id: req.merchantId! }, select: { timezone: true } });
       const anio = Number(diaNaturalEn(fecha, zonaDelMerchant(m)).slice(0, 4));
       const numero = siguienteNumeroParte(yaHay.map((p) => p.numero), anio);
+      // 🔴 SCRUM-1900 (obra B) · ABRIR EL PRIMER PARTE ES EMPEZAR (fila L firmada nº25, SCRUM-1656).
+      // En la MISMA transacción que el parte: o nacen los dos o ninguno. Condiciones y fecha, en
+      // `empezarTrabajoAlAbrirParte`; el alta es la `fecha` del parte.
+      if (jobId !== null) {
+        await empezarTrabajoAlAbrirParte(tx, { jobId, merchantId: req.merchantId!, alta: fecha });
+      }
       return tx.parteTrabajo.create({
         data: {
           merchantId: req.merchantId,
