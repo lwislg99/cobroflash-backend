@@ -14,7 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { casosEscritos } from './_casos-escritos.mjs';
 
-const { geminiCompleteConModelo } = await import('../dist/integrations/gemini.js');
+const { geminiCompleteConModelo, PUERTA_GEMINI } = await import('../dist/integrations/gemini.js');
 const { config } = await import('../dist/core/config/env.js');
 
 const MODELOS = ['modelo-uno', 'modelo-dos', 'modelo-tres'];
@@ -79,7 +79,12 @@ async function conClave(fn) {
   const antes = { g: config.GEMINI_API_KEY, m: config.GEMINI_MODEL };
   config.GEMINI_API_KEY = 'clave-de-mentira';
   config.GEMINI_MODEL = MODELOS.join(',');
-  try { return await fn(); } finally { config.GEMINI_API_KEY = antes.g; config.GEMINI_MODEL = antes.m; }
+  // SCRUM-1919: la puerta de Gemini nace cerrada; este fichero prueba el MECANISMO y la abre aquí.
+  const puertaAntes = PUERTA_GEMINI.abierta;
+  PUERTA_GEMINI.abierta = true;
+  try { return await fn(); } finally {
+    config.GEMINI_API_KEY = antes.g; config.GEMINI_MODEL = antes.m; PUERTA_GEMINI.abierta = puertaAntes;
+  }
 }
 
 // ─── ① el 503 salta ──────────────────────────────────────────────────────────────────────────

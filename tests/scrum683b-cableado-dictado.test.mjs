@@ -26,6 +26,10 @@ const { AVISOS_DEL_DICTADO } = await import('../dist/modules/jobs/domain/parteDi
 test('SCRUM-683b · 🔴 el dictado llega al modelo como TEXTO, y vuelve SIN la cantidad inventada', async () => {
   process.env.GEMINI_API_KEY = 'clave-de-mentira-para-el-test';
   process.env.GEMINI_MODEL = 'modelo-de-test';
+  // SCRUM-1919: la puerta de Gemini nace cerrada; este caso prueba el CABLE y la abre aquí.
+  const { PUERTA_GEMINI } = await import('../dist/integrations/gemini.js');
+  const puertaAntes = PUERTA_GEMINI.abierta;
+  PUERTA_GEMINI.abierta = true;
 
   const cuerpos = [];
   const fetchReal = globalThis.fetch;
@@ -68,6 +72,7 @@ test('SCRUM-683b · 🔴 el dictado llega al modelo como TEXTO, y vuelve SIN la 
     assert.equal(p.cantidadesRetiradas.length, 2, '🔴 lo retirado no se está contando');
   } finally {
     globalThis.fetch = fetchReal;
+    PUERTA_GEMINI.abierta = puertaAntes;
   }
 });
 

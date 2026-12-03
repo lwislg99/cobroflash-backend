@@ -87,6 +87,9 @@ test('SCRUM-1856b ① · con los TRES modelos en 503, lo que lanza geminiComplet
   const clave = config.GEMINI_API_KEY;
   const errOrig = console.error;
   config.GEMINI_API_KEY = 'clave-de-prueba';
+  // SCRUM-1919: la puerta de Gemini nace cerrada; este caso prueba el MECANISMO y la abre aquí.
+  const puertaAntes = gemini.PUERTA_GEMINI.abierta;
+  gemini.PUERTA_GEMINI.abierta = true;
   console.error = () => {};
   globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: 503, message: 'high demand', status: 'UNAVAILABLE' } }),
     { status: 503, headers: { 'Content-Type': 'application/json' } });
@@ -95,6 +98,7 @@ test('SCRUM-1856b ① · con los TRES modelos en 503, lo que lanza geminiComplet
     await gemini.geminiCompleteConModelo({ system: 's', user: 'u', models: ['m1', 'm2', 'm3'] });
   } catch (e) { lanzado = e; } finally {
     globalThis.fetch = real; config.GEMINI_API_KEY = clave; console.error = errOrig;
+    gemini.PUERTA_GEMINI.abierta = puertaAntes;
   }
   assert.ok(lanzado, '🔴 SUELO: con todo en 503 no lanzó');
   assert.equal(gemini.esCaidaTransitoria(lanzado), true, `🔴 lo que queda al agotar la lista (${lanzado && lanzado.code} ${lanzado && lanzado.httpStatus}) no se reconoce`);

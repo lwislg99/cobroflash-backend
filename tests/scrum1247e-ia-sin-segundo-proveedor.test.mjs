@@ -21,8 +21,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SERVICIO = pathToFileURL(path.join(RAIZ, 'dist/modules/ai/domain/ai.service.js')).href;
+const GEMINI = pathToFileURL(path.join(RAIZ, 'dist/integrations/gemini.js')).href;
 
+// SCRUM-1919: la puerta de Gemini nace cerrada. Este fichero prueba que no hay SEGUNDO proveedor
+// (que la falta de la clave de Gemini no cae a Anthropic), así que el hijo la abre: con ella
+// cerrada, «cero peticiones» saldría igual y no mediría la retirada de 1247.
 const HIJO = `
+(await import(${JSON.stringify(GEMINI)})).PUERTA_GEMINI.abierta = true;
 const destinos = [];
 globalThis.fetch = async (url) => {
   destinos.push(String(url));
