@@ -18,13 +18,13 @@ const PENDIENTE_MODO_EMISION = '[PENDIENTE microcopy oficial]';
 // página pública del cliente pinte el logo— está medida (`/pay/invoice` y `/pay/bizum` sirven
 // `class="logo-img"`, tests/scrum1647-pago-sin-manejadores-en-linea.test.mjs).
 const TEXTOS_LOGO = {
-  titulo: 'Así se verá en tus presupuestos', // L1
-  documento: 'Presupuesto', // L2
-  numero: 'Presupuesto #1', // L2
-  pendiente: 'Todavía no está guardado. Pulsa «Guardar cambios» para usarlo.', // L3
-  pesado: 'El logo pesa demasiado (máx. 10 MB). Prueba con una imagen más ligera.', // L4
-  pequeno: 'Tu logo es pequeño y puede verse borroso en el PDF. Si tienes uno más grande, mejor.', // L5
-  pista: 'PNG, JPG o WebP, hasta 10 MB. Saldrá en tus PDFs y en la página que ve tu cliente.', // L6
+  titulo: 'Así se verá en tus presupuestos', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L1)
+  documento: 'Presupuesto', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L2)
+  numero: 'Presupuesto #1', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L2)
+  pendiente: 'Todavía no está guardado. Pulsa «Guardar cambios» para usarlo.', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L3)
+  pesado: 'El logo pesa demasiado (máx. 10 MB). Prueba con una imagen más ligera.', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L4)
+  pequeno: 'Tu logo es pequeño y puede verse borroso en el PDF. Si tienes uno más grande, mejor.', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L5)
+  pista: 'PNG, JPG o WebP, hasta 10 MB. Saldrá en tus PDFs y en la página que ve tu cliente.', // APROBADO por el orquestador el 3-dic-2026 (SCRUM-1656 c.23137, uso nº33, L6 entera)
 };
 const LOGO_PESO_MAX = 10 * 1024 * 1024; // L4: «máx. 10 MB» (del ORIGINAL; lo que viaja se reescala a ≤512 px)
 const LOGO_ANCHO_MIN = 200; // L5: por debajo, la caja de 110 pt del PDF lo estira

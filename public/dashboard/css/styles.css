@@ -6733,7 +6733,6 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
    1 pt = 100cqw / 595 del marco; sin unidades de contenedor, una escala fija para ~330 px.
    Cada número de aquí lo ata al PDF tests/scrum1896-logo-con-vista-previa.test.mjs. */
 .logo-doc { width: 100%; margin-top: 12px; }
-.logo-doc [hidden] { display: none; }
 .logo-doc__titulo { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--body); }
 .logo-doc__marco { container-type: inline-size; max-width: 360px; }
 .logo-doc__hoja {
