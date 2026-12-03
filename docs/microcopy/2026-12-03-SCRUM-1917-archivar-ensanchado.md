@@ -1,6 +1,6 @@
 # Archivar ensanchado: el 409 del servidor
 
-**Firmado por el orquestador por delegación del fundador** el 3-dic-2026 — SCRUM-1656 comentario 23122
+**Aprobado por el orquestador por delegación del fundador** el 3-dic-2026 — SCRUM-1656 comentario 23122
 (uso nº31 de la delegación), sobre la propuesta de S1 para SCRUM-1917.
 
 Desde SCRUM-1917 se archivan también los presupuestos enviados, pendientes de aprobación y aceptados, con

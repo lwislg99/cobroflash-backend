@@ -50,7 +50,8 @@ T9 · la opción del selector de estado y la lista vacía (`quotesListView.js`, 
 T10 · el `message` del 409 `no_archivable` de `POST /admin/quotes/:id/archivar`: **sustituido por
 SCRUM-1917** (3-dic-2026), que ensanchó el archivado y dejó falso el texto. Lo que decía, como histórico
 y sin cita: «Solo se puede archivar un borrador, uno rechazado o uno caducado.» El literal vigente, firmado
-en SCRUM-1656 c.23122, está en `docs/microcopy/2026-12-03-SCRUM-1917-archivar-ensanchado.md`.
+en SCRUM-1656 c.23122, está en la ficha de SCRUM-1917 de este mismo directorio (el listado es el índice,
+SCRUM-709: una ficha no nombra a otra).
 
 ## Dónde se pinta T10
 
