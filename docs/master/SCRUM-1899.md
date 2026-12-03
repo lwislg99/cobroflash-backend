@@ -9,11 +9,15 @@
 **Skill UI:** cargada (`yaqu-premium-ui`). Sin componentes ni tokens nuevos: el botón secundario y el
 hueco `.parte-salida-presupuesto` de 915b/1780; ni un `style=` nuevo.
 
-A9: dos tropiezos, contados. ① La primera pasada roja del test nuevo NO era el rojo del defecto: el
-banco necesita `dist/` y el árbol no lo tenía (17/17 en rojo, controles positivos incluidos). Lo vi por
-eso mismo: un control positivo en rojo no es un rojo legítimo. Compilé y repetí. ② Una de las cuatro
-mutaciones del catálogo vivía: quitar `sinValorar === true` sólo se nota cuando falta el campo, y eso ya
-lo mata otra. La cambié por la de `invoiceId` estricto; ahora mueren las cuatro.
+A9: aviso → cicatriz S4 «Medí el rojo sin mi código con `git checkout origin/main -- <f>`, que escribe también el índice, y el commit siguiente se llevó la versión de main de una vista» — no se pudo comprobar: ocurre entre dos órdenes de git en mi árbol, antes de que exista nada que un test pueda leer
+
+Los tres tropiezos de esta tanda, contados. ① El de la cicatriz: el commit del registro se llevó la versión
+de `main` de `parteOficinaView.js`. Lo vi en `git status` antes de empujar y corregí ese commit local, que
+aún no estaba empujado. ② La primera pasada roja del test nuevo no era el rojo del defecto: el banco
+necesita `dist/` y el árbol no lo tenía (17/17 en rojo, controles positivos incluidos; es la cicatriz S4 del
+14-oct, y esta vez la leí a tiempo). ③ Una de las cuatro mutaciones del catálogo sobrevivía: quitar
+`sinValorar === true` sólo se nota cuando falta el campo, y eso ya lo mata otra. La cambié por la de
+`invoiceId` estricto.
 
 ### De dónde sale
 
