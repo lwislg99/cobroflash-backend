@@ -96,6 +96,15 @@ const CENSO = {
       + 'le muestra al cliente y se cita en la recapitulativa: dos albaranes con el mismo número '
       + 'son dos referencias que no distinguen a qué parte de la obra corresponde cada cosa.',
   },
+  // SCRUM-1906 · el número de cliente POR MERCHANT. Contador SIMPLE: nunca se reinicia.
+  'src/modules/system/numeroDeCliente.ts': {
+    campo: 'nextCustomerNumber',
+    forma: 'increment',
+    motivo:
+      'SCRUM-1906: contador que sólo sube (sin serie anual: un cliente no es un documento), así que '
+      + '`{ increment: 1 }` es un UPDATE atómico que serializa en la fila del merchant sin '
+      + 'read-then-write. Red: `@@unique([merchantId, numero])` en `customers`.',
+  },
 };
 
 const rel = (p) => path.relative(RAIZ, p).split(path.sep).join('/');
