@@ -101,12 +101,18 @@ async function llamar(handler, body, merchantId = MERCHANT) {
 
 function conClientesDoblados(clientes, fn) {
   const original = prisma.customer;
+  const transaccionOriginal = prisma.$transaction;
   prisma.customer = {
     findFirst: async ({ where }) => clientes.find((c) => c.merchantId === where.merchantId
       && (where.OR ?? []).some((cond) => Object.entries(cond).every(([k, v]) => (v && v.equals ? c[k]?.toLowerCase() === v.equals.toLowerCase() : c[k] === v)))) ?? null,
     create: async ({ data }) => { const c = { id: clientes.length + 1, ...data }; clientes.push(c); return c; },
   };
-  return fn().finally(() => { prisma.customer = original; });
+  // SCRUM-1905 · el alta del /import va por `altaConNumero`: una transacción con cerrojo y el número
+  // por empresa (SCRUM-1906). El doble de la transacción usa el MISMO doble de clientes.
+  let siguiente = 1;
+  const tx = { $executeRaw: async () => 1, merchant: { update: async () => ({ nextCustomerNumber: ++siguiente }) }, customer: prisma.customer };
+  prisma.$transaction = async (f) => f(tx);
+  return fn().finally(() => { prisma.customer = original; prisma.$transaction = transaccionOriginal; });
 }
 
 // ── control: la firma ────────────────────────────────────────────────────────

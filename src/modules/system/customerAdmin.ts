@@ -13,7 +13,9 @@ import { desligarClienteEnBorrado } from '../messaging/domain/registroDeEnvios';
 import { diaExiste } from '../../core/zonaDelMerchant'; // SCRUM-1833b: solo se importa
 import { reservarNumeroDeCliente } from './numeroDeCliente'; // SCRUM-1906
 
-function generatePortalToken() {
+// SCRUM-1905: exportada para que el alta de los importadores (`altaConNumero`) nazca con su token
+// igual que la del panel, con el MISMO generador (un cliente importado es un cliente entero).
+export function generatePortalToken() {
   return crypto.randomBytes(16).toString('hex');
 }
 
