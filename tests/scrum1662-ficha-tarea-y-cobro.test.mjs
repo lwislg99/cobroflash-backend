@@ -50,7 +50,10 @@ async function ficha(rol, extra) {
   return {
     lineas,
     lados,
-    tareaPintada: n.some((x) => clase(x).includes('detail-tarea') && String(x.textContent || '') === TAREA),
+    // SCRUM-1895: al jefe la tarea le llega DENTRO de su campo (textarea); al técnico, en el párrafo.
+    tareaPintada: n.some((x) => (clase(x).split(/\s+/).includes('detail-tarea') && String(x.textContent || '') === TAREA)
+      || (x.tagName === 'TEXTAREA' && x.getAttribute('aria-labelledby') === 'job-plega-rotulo-tarea' && x.value === TAREA)),
+    campoTarea: n.some((x) => x.tagName === 'TEXTAREA' && x.getAttribute('aria-labelledby') === 'job-plega-rotulo-tarea'),
     foco: n.some((x) => clase(x).split(/\s+/).includes('detail-dinero__rotulo')),
     barra: n.some((x) => clase(x).split(/\s+/).includes('detail-dinero__barra')),
   };
@@ -66,11 +69,15 @@ test('SCRUM-1662 (d) · 🔴 el operario SÍ ve «Qué hay que hacer»', async (
   assert.ok(t.lineas.includes('tarea') && t.tareaPintada, `🔴 al operario no se le pinta su tarea: ${JSON.stringify(t.lineas)}`);
 });
 
-test('SCRUM-1662 (d) · sin tarea no hay línea (cero textos nuevos)', async () => {
-  const v = await ficha('admin', { queHayQueHacer: null });
-  assert.ok(!v.lineas.includes('tarea'), `🔴 se pinta una línea de tarea vacía: ${JSON.stringify(v.lineas)}`);
+// SCRUM-1895 (Hotfix del piloto, 2-dic-2026) · CAMBIO DE ESPEC para el JEFE, firmado en 1895 (SCRUM-1656
+// uso nº24; espec de S4 aprobada por el orquestador): sin tarea, el jefe SÍ tiene la línea, con su campo
+// para escribirla — era el hueco medido (el trabajo de un presupuesto aceptado nace sin tarea y no había
+// dónde ponerla). No es un guard silenciado (r41): para el TÉCNICO la regla sigue igual y se sigue midiendo.
+test('SCRUM-1662 (d) · sin tarea, el técnico no tiene línea; el jefe sí, con su campo (SCRUM-1895)', async () => {
   const b = await ficha('tecnico', { queHayQueHacer: '   ' });
-  assert.ok(!b.lineas.includes('tarea'), '🔴 una tarea en blanco pinta línea');
+  assert.ok(!b.lineas.includes('tarea'), '🔴 una tarea en blanco pinta línea al técnico');
+  const v = await ficha('admin', { queHayQueHacer: null });
+  assert.ok(v.lineas.includes('tarea') && v.campoTarea, `🔴 sin tarea el jefe no tiene dónde escribirla: ${JSON.stringify(v.lineas)}`);
 });
 
 test('SCRUM-1662 D1 · CONTROL: el admin conserva foco, Aceptado + Cobrado y la barra', async () => {

@@ -65,14 +65,20 @@ async function montar({ partes = [], creado = { id: 77 } } = {}) {
 
 const espera = () => new Promise((ok) => setTimeout(ok, 20));
 
-test('SCRUM-1700 ① · la fila EN CURSO lleva UN «Abrir parte» primario; las demás, ninguno', async () => {
+// SCRUM-1900c · RE-ESPECIFICADO: con la variante B (SCRUM-1900 c.23099; plan aprobado en SCRUM-1656
+// c.23114) abrir el primer parte ES empezar, así que «Abrir parte» es el paso de todo trabajo sin
+// terminar: lo lleva también el AGENDADO (y el sin agendar, que este banco no monta). El terminado no.
+test('SCRUM-1700 ① · (SCRUM-1900c) EN CURSO y AGENDADO llevan UN «Abrir parte» (relleno el de en curso); el terminado, ninguno', async () => {
   const { porEstado } = await montar();
-  const enCurso = botones(porEstado.en_curso, 'Abrir parte');
-  assert.equal(enCurso.length, 1, `🔴 la fila en curso tiene ${enCurso.length} «Abrir parte» (N1 pide uno)`);
-  assert.ok(tiene(enCurso[0], 'btn-primary'), `🔴 «Abrir parte» es «${clase(enCurso[0])}»: N1 lo firma como botón PRINCIPAL`);
-  for (const e of ['agendado', 'terminado']) {
-    assert.equal(botones(porEstado[e], 'Abrir parte').length, 0, `🔴 la fila ${e} también ofrece «Abrir parte»; N1 es del trabajo EN CURSO`);
+  for (const e of ['en_curso', 'agendado']) {
+    const b = botones(porEstado[e], 'Abrir parte');
+    assert.equal(b.length, 1, `🔴 la fila ${e} tiene ${b.length} «Abrir parte» (se pide uno)`);
   }
+  // El PESO sigue la regla viva de SCRUM-1739 c.22030 (relleno sólo el paso de HOY): el en curso,
+  // siempre; el agendado, sólo si es para hoy — eso lo ata `scrum1739` con fechas fijadas.
+  const [enCurso] = botones(porEstado.en_curso, 'Abrir parte');
+  assert.ok(tiene(enCurso, 'btn-primary'), `🔴 «Abrir parte» de en curso es «${clase(enCurso)}»: N1 lo firma como botón PRINCIPAL`);
+  assert.equal(botones(porEstado.terminado, 'Abrir parte').length, 0, '🔴 la fila terminada ofrece «Abrir parte»: ya no es el paso del trabajo');
 });
 
 test('SCRUM-1700 ② · «Abrir parte» va FUERA de `.jobs-acciones` (la escalera), en la celda de su fila', async () => {
@@ -87,17 +93,32 @@ test('SCRUM-1700 ② · «Abrir parte» va FUERA de `.jobs-acciones` (la escaler
   assert.equal(b.dataset && b.dataset.filaNoNavega, '1', '🔴 el clic en «Abrir parte» también navegaría a la ficha del Trabajo');
 });
 
-test('SCRUM-1700 ③ · abre el BORRADOR de ESTE trabajo, no el firmado ni el de otro, y no crea nada', async () => {
+// SCRUM-1900c · RE-ESPECIFICADO: la lista usa ahora LA MISMA puerta que la ficha
+// (`abrirParteDelTrabajo`), que sólo abre el borrador de HOY (D2, `borradorDeHoy`): por eso los
+// borradores llevan fecha. El de otro día ya no se reabre (caso nuevo, abajo). Plan aprobado en
+// SCRUM-1656 c.23114 («la laxa de la lista era la puerta a reabrir borradores viejos»).
+test('SCRUM-1700 ③ · abre el BORRADOR de HOY de ESTE trabajo, no el firmado ni el de otro, y no crea nada', async () => {
+  const hoy = new Date().toISOString();
   const partes = [
-    { id: 9, jobId: 101, estado: 'firmado' },
-    { id: 5, jobId: 999, estado: 'borrador' },
-    { id: 8, jobId: 101, estado: 'borrador' },
+    { id: 9, jobId: 101, estado: 'firmado', fecha: hoy },
+    { id: 5, jobId: 999, estado: 'borrador', fecha: hoy },
+    { id: 8, jobId: 101, estado: 'borrador', fecha: hoy },
   ];
   const { porEstado, pedidas, navegado } = await montar({ partes });
   botones(porEstado.en_curso, 'Abrir parte')[0].click();
   await espera();
   assert.equal(pedidas.filter((p) => p.startsWith('POST /admin/partes')).length, 0, `🔴 creó un parte habiendo un borrador: ${pedidas.join(' | ')}`);
   assert.deepEqual(JSON.parse(JSON.stringify(navegado.at(-1))), ['parte-detail', { parteId: 8 }], `🔴 navegó a ${JSON.stringify(navegado.at(-1))}`);
+});
+
+test('SCRUM-1700 ③ · (SCRUM-1900c) un borrador de OTRO día de este trabajo NO se reabre: se crea el de hoy, como en la ficha', async () => {
+  const partes = [{ id: 8, jobId: 101, estado: 'borrador', fecha: '2026-01-05T10:00:00.000Z' }];
+  const { porEstado, pedidas, navegado } = await montar({ partes, creado: { id: 77 } });
+  botones(porEstado.en_curso, 'Abrir parte')[0].click();
+  await espera();
+  const post = pedidas.filter((p) => p.startsWith('POST /admin/partes'));
+  assert.equal(post.length, 1, `🔴 reabrió el borrador de otra visita en vez de crear el de hoy: ${pedidas.join(' | ')}`);
+  assert.deepEqual(JSON.parse(JSON.stringify(navegado.at(-1))), ['parte-detail', { parteId: 77 }]);
 });
 
 // SCRUM-1751 cambió QUÉ pasa aquí, con texto firmado: con el último parte firmado y sin borrador, la

@@ -26,7 +26,7 @@ import { dineroDelTrabajo, presupuestoAceptado } from '../../domain/dineroDelTra
 // SCRUM-651 (T2): el nucleo del Trabajo sin presupuesto, puro y probado sin base.
 import { datosDeTrabajoDirecto, filaDeTrabajoDirecto, tituloDeTrabajo, tituloPropioDeTrabajo } from '../../domain/trabajoDirecto';
 import { veredictoAlbaranSinPresupuesto } from '../../domain/albaranSinPresupuesto'; // SCRUM-684
-import { precargaDelParte, type PrecargaDelParte } from '../../domain/albaranDesdeParte'; // SCRUM-1740
+import { algunAlbaranDelParteFacturado, precargaDelParte, type PrecargaDelParte } from '../../domain/albaranDesdeParte'; // SCRUM-1740 · 1914
 import { sendInvoicePaymentRequest } from '../../../billing/domain/invoiceWhatsApp.service';
 import { allocateInvoiceNumber } from '../../../invoicing/domain/invoiceNumber.service';
 import { crearFacturaEmitida } from '../../../invoicing/domain/crearFacturaEmitida'; import { formasDePagoACongelar } from '../../../invoicing/domain/formasDePagoACongelar'; // SCRUM-729 · SCRUM-1805
@@ -1355,9 +1355,17 @@ router.post('/:id/albaranes', async (req, res) => {
       const ultimoParte = await prisma.parteTrabajo.findFirst({
         where: { merchantId: req.merchantId, jobId: job.id },
         orderBy: { id: 'desc' },
-        select: { id: true, numero: true, estado: true, lineas: true },
+        // SCRUM-1914 · `invoiceId` va: sin él, el módulo no puede saber que el parte ya está facturado.
+        select: { id: true, numero: true, estado: true, invoiceId: true, lineas: true },
       });
-      precarga = precargaDelParte(ultimoParte);
+      // SCRUM-1914 ④ · ¿algún albarán que salió de este parte ya está facturado? Por las DOS vías: la
+      // recapitulativa (`Albaran.invoiceId`) y el libro de lo facturado (`convertir-en-factura`, también
+      // parcial). Solo si el parte firmado sin facturar iba a precargar: es la única vez que importa.
+      let albaranFacturado = false;
+      if (ultimoParte && ultimoParte.estado === 'firmado' && ultimoParte.invoiceId == null) {
+        albaranFacturado = await algunAlbaranDelParteFacturado(prisma, { merchantId: req.merchantId!, parteId: ultimoParte.id });
+      }
+      precarga = precargaDelParte(ultimoParte ? { ...ultimoParte, albaranFacturado } : null);
       if (precarga) lineas = precarga.lineas;
     }
     const notas = req.body?.notas !== undefined ? String(req.body.notas || '').slice(0, 2000) || null : null;
@@ -1435,6 +1443,10 @@ router.post('/:id/albaranes', async (req, res) => {
           numero,
           modoValoracion,
           lineas,
+          // SCRUM-1914 · el parte del que salieron las líneas (null si no precargó). La columna existía
+          // en las tres bases (SCRUM-1876b) y nadie la escribía: sin ella no se sabe qué albarán vino
+          // de qué parte.
+          parteId: precarga ? precarga.parteId : null,
           notas,
           // SCRUM-593 (DOC-03): si el PATCH lo guarda y el create no, lo que el profesional
           // teclea al crear se pierde EN SILENCIO — el defecto entero de SCRUM-424.

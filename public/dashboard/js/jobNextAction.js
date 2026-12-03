@@ -115,21 +115,16 @@ function jobNextAction(job, isAdmin = true) {
   if (job.status === 'pendiente_agendar') {
     return { level: 2.5, kind: 'agendar', label: 'Agendar' };
   }
-  // ── 2-ter · SCRUM-823 · TIENE FECHA Y NO SE HA EMPEZADO: lo siguiente es ponerse ─────────
+  // ── (2-ter, RETIRADO) · SCRUM-1900c · YA NO HAY PASO «EMPEZAR» ─────────────────────────────
   //
-  // Mismo razonamiento que el peldaño de arriba, un paso más adelante. Un Trabajo `agendado` está
-  // esperando a que alguien vaya: el documento de entrega viene DESPUÉS de hacer el trabajo, no
-  // antes. Con este peldaño, los albaranes empiezan a proponerse exactamente cuando el trabajo
-  // está en marcha.
-  //
-  // El rótulo tampoco es nuevo: «▶ Empezar» ya estaba en el «⋯» de la fila (SCRUM-727b), y sólo
-  // ahí — con la MISMA condición de estado que aquí, así que esto no amplía dónde se puede
-  // empezar un Trabajo: sube a primaria lo que ya estaba permitido en ese estado.
-  //
-  // Y la transición es la que la FSM ya admite: `agendado → en_curso` (la declara `JOB_TRANSITIONS` en `job.service.ts`).
-  if (job.status === 'agendado') {
-    return { level: 2.6, kind: 'empezar', label: '▶ Empezar' };
-  }
+  // Aquí vivía «▶ Empezar» (SCRUM-823): el paso `agendado → en_curso`, de UN clic, sin confirmación
+  // y sin vuelta atrás (la FSM no deja volver de `en_curso`; lo midió S4, SCRUM-1909). El fundador
+  // eligió la variante B (SCRUM-1900 c.23099, fila L firmada en el uso nº25 de SCRUM-1656): ABRIR
+  // EL PRIMER PARTE ES EMPEZAR — la transición la hace el servidor al crear el parte (SCRUM-1900b)
+  // y el paso desaparece. Un `agendado` ya no tiene acción en la escalera: su paso es «Abrir parte»,
+  // que NO es de la escalera sino la puerta al parte (`abrirParteDelTrabajo`, jobDocsReparto.js),
+  // la misma en la lista y en la ficha. Sin este peldaño no hay «Empezar sin querer» (SCRUM-1909):
+  // el botón no existe.
   // ── 3/4/5 · LOS DOCUMENTOS, SÓLO EN LOS ESTADOS QUE LOS ADMITEN (SCRUM-823) ──────────────
   //
   // Un albarán es el papel de que algo se ha ENTREGADO. En un Trabajo `cerrado` —el único acto
@@ -157,7 +152,7 @@ function jobNextAction(job, isAdmin = true) {
 // ninguna superficie inventa una acción principal por su cuenta, sin tener que enumerar ficheros.
 // SCRUM-823 · entra `agendar`. La lista lo tiene que saber ejecutar, y el detalle también: el
 // guard `scrum823` comprueba que CADA `kind` de aquí tenga rama en las DOS pantallas.
-const JOB_NEXT_ACTION_KINDS = ['cobrar', 'recordar', 'agendar', 'empezar', 'firmar', 'emitir', 'nuevo'];
+const JOB_NEXT_ACTION_KINDS = ['cobrar', 'recordar', 'agendar', 'firmar', 'emitir', 'nuevo']; // SCRUM-1900c: sin 'empezar'
 
 // Sin módulos (regla 4: vanilla, sin bundler): se cuelga del global para que las dos vistas la
 // alcancen. Es exactamente lo que faltaba — la función era correcta y no era NOMBRABLE desde fuera.

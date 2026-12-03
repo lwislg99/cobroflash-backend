@@ -1002,12 +1002,12 @@ router.post('/:id/archivar', requireRole('admin'), async (req, res) => {
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
     const leer = () => prisma.quote.findFirst({
       where: { id, merchantId: req.merchantId },
-      select: { id: true, status: true, archivedAt: true, charge: { select: { status: true } } },
+      select: { id: true, status: true, archivedAt: true },
     });
     const quote = await leer();
     if (!quote) return res.status(404).json({ error: 'quote_not_found' });
     if (quote.archivedAt) return res.json({ id: quote.id, archivedAt: quote.archivedAt });
-    if (!puedeArchivarse(quote.status, quote.charge?.status)) {
+    if (!puedeArchivarse(quote.status)) { // SCRUM-1917: con o sin cobro
       return res.status(409).json({ error: ERROR_NO_ARCHIVABLE, message: COPY_NO_ARCHIVABLE });
     }
     const archivedAt = new Date();

@@ -799,7 +799,8 @@ function renderJobRows(list, jobs, container, todos, equipo, cerradosALaVista = 
   //     los N de la cifra «Para hoy» son las N primeras filas, y la rellena del operario queda
   //     arriba. Dentro de cada tramo manda el orden del servidor (fecha agendada), como antes.
   //   · `grupoDeTrabajo` sigue siendo la ÚNICA regla: ordena aquí, cuenta la cifra «Para hoy» y
-  //     decide qué «▶ Empezar» va relleno (SCRUM-1739).
+  //     decide cuándo «Abrir parte» avisa de que el trabajo era para otro día (SCRUM-1900c; antes
+  //     decidía qué «▶ Empezar» iba relleno, SCRUM-1739, y ese botón ya no existe).
   //   · LOS CERRADOS, PLEGADOS (c.22076, P3): «Ver N cerrados» —el literal de siempre— es la última
   //     fila; al pulsarla se añaden con su píldora «Cerrado». Sin eso la lista crecería para siempre
   //     con lo que ya no pide nada. La fila conserva su clase (`jobs-grupo-abrir`): la buscan por
@@ -1320,30 +1321,25 @@ function jobRow(j, container, equipo) {
     // «📅 Hoy». «Hoy» lo decide `grupoDeTrabajo`, la MISMA regla que la cabecera del grupo y que la
     // cifra «Para hoy»: una fila rellena fuera del grupo «Hoy» sería una segunda definición de hoy.
     // Va en su propia asignación, con el literal entero, para que el censo de SCRUM-412 lo VEA.
-    if (siguiente.kind === 'empezar' && grupoDeTrabajo(j, new Date()) === 'hoy') {
-      bSiguiente.className = 'btn-primary btn-sm';
-    }
+    // SCRUM-1900c · «▶ Empezar» ya no existe (variante B, SCRUM-1900 c.23099): el paso de hoy de un
+    // trabajo sin terminar es «Abrir parte», la puerta al parte de abajo. La escalera ya no da relleno.
     bSiguiente.textContent = siguiente.label;
-    // ── SCRUM-823 · «Agendar» y «▶ Empezar» SE EJECUTAN AQUÍ, no llevan al detalle ─────────
+    // ── SCRUM-823 · «Agendar» SE EJECUTA AQUÍ, no lleva al detalle ─────────────────────────────
     //
     // El resto de acciones de la escalera abren el Trabajo, y está bien: firmar, emitir o crear un
-    // albarán se hacen mirando el documento. Estas dos no: son la agenda del día, y el jefe la
-    // reparte sobre la lista entera. Mandarlo al detalle para poner una fecha —o para decir que se
-    // ha empezado— y volver es justo el paseo que esta pantalla existe para ahorrar.
+    // albarán se hacen mirando el documento. Agendar no: es la agenda del día, y el jefe la reparte
+    // sobre la lista entera. Mandarlo al detalle para poner una fecha y volver es justo el paseo que
+    // esta pantalla existe para ahorrar.
     //
-    // 🔒 Y NO LEVANTAN EL CANDADO DE SCRUM-727: siguen siendo un `<button>`, un gesto distinto del
-    // que navega —el clic en la fila—. «Agendar» además pide fecha y hay que confirmar.
+    // 🔒 Y NO LEVANTA EL CANDADO DE SCRUM-727: sigue siendo un `<button>`, un gesto distinto del
+    // que navega —el clic en la fila—. Además pide fecha y hay que confirmar.
     //
-    // ⚠️ «▶ Empezar» SÍ escribe con un solo clic, y es correcto: es la transición `agendado →
-    // en_curso`, **reversible** por la FSM (`agendado` admite volver de `en_curso`… y si no, el
-    // remedio es re-agendar). El acto que NO tiene vuelta atrás —cerrar— se queda en el «⋯» con su
-    // explicación entera, que es la decisión de SCRUM-344 y no se toca:
-    // 🔒 un acto irreversible no puede ser nunca la acción principal de una fila, porque la
-    // principal es la que se pulsa sin leer.
+    // SCRUM-1900c · aquí también se ejecutaba «▶ Empezar», un PATCH de un clic que este comentario
+    // llamaba «reversible»; la FSM no deja volver de `en_curso` (SCRUM-1909). El paso ya no existe:
+    // empezar es abrir el primer parte (variante B, SCRUM-1900 c.23099). Y sigue en pie lo de
+    // SCRUM-344: 🔒 un acto irreversible no puede ser nunca la acción principal de una fila.
     if (siguiente.kind === 'agendar' && typeof abrirAgendarTrabajo === 'function') {
       bSiguiente.addEventListener('click', () => abrirAgendarTrabajo(j, patch));
-    } else if (siguiente.kind === 'empezar') {
-      bSiguiente.addEventListener('click', () => patch({ status: 'en_curso' }));
     } else {
       // SCRUM-727 · `jobs-detail`, en plural. En singular el router caía en su `default:` y este
       // botón —el del dinero— dejaba al usuario en Inicio, sin aviso ni traza.
@@ -1357,7 +1353,16 @@ function jobRow(j, container, equipo) {
     // es el parte (N1, SCRUM-1700): es la rellena y se queda. El albarán sigue a UN gesto, primero
     // del «⋯», con su mismo rótulo y su mismo destino; para todos los roles. Solo baja ESTE: una
     // rellena de la escalera (1739) nunca se esconde.
-    if (j.status === 'en_curso') {
+    //
+    // SCRUM-1900c · …y LO MISMO EN TODA FILA CON «Abrir parte». Con la variante B (SCRUM-1900 c.23099)
+    // el parte es el paso del trabajo también sin agendar y agendado, así que la fila sin agendar
+    // tendría cuatro controles («Abrir parte» · «Agendar» · «Ver detalle» · «⋯»). «Agendar» baja al
+    // «⋯», primero, con su identidad: agendar pasa a ser opcional (fila L firmada, uso nº25), y el
+    // plan aprobado lo deja en secundaria (SCRUM-1656 c.23114). El «⋯» ya traía su «Agendar»: no se
+    // repite (ver la entrada de abajo).
+    const conPuertaAlParte = Array.isArray(window.ESTADOS_CON_PUERTA_AL_PARTE)
+      && window.ESTADOS_CON_PUERTA_AL_PARTE.includes(j.status);
+    if (j.status === 'en_curso' || conPuertaAlParte) {
       bSiguiente.className = 'btn-ghost btn-sm';
       escaleraAlMenu = bSiguiente;
     } else {
@@ -1414,10 +1419,13 @@ function jobRow(j, container, equipo) {
     // SCRUM-823 · la entrada del «⋯» SE QUEDA, y no es un duplicado del botón nuevo: para un
     // Trabajo `agendado` la primaria es su documento, así que **«Reagendar» sólo existe aquí**.
     // Retirarla habría borrado la única forma de cambiar una fecha ya puesta.
-    opcion(j.status === 'agendado' ? 'Reagendar' : 'Agendar', () => abrirAgendarTrabajo(j, patch));
+    // SCRUM-1900c · si la escalera ya bajó su «Agendar» al «⋯» (arriba), no se pinta otro igual.
+    const agendarYaEnElMenu = escaleraAlMenu && escaleraAlMenu.textContent === 'Agendar';
+    if (!agendarYaEnElMenu) opcion(j.status === 'agendado' ? 'Reagendar' : 'Agendar', () => abrirAgendarTrabajo(j, patch));
   }
   if (j.status === 'agendado') {
-    opcion('▶ Empezar', () => patch({ status: 'en_curso' }));
+    // SCRUM-1900c · aquí estaba «▶ Empezar» (SCRUM-727b). Sale también del «⋯»: con la variante B
+    // (SCRUM-1900 c.23099) empezar es abrir el primer parte, y no queda otra puerta a `en_curso`.
     const ics = document.createElement('a');
     ics.className = 'btn-ghost btn-sm';
     ics.href = `/admin/jobs/${j.id}/ics`;
@@ -1472,44 +1480,36 @@ function jobRow(j, container, equipo) {
   // ABRE EL BORRADOR DE ESTE TRABAJO, Y SI NO HAY, CREA EL DE ESTA VISITA (D2: un parte por
   // visita). Ni uno nuevo cada vez que se pulsa, ni abrir el FIRMADO de la visita anterior —que ya
   // no se puede tocar— para apuntar lo de hoy.
-  if (j.status === 'en_curso') {
+  //
+  // ── SCRUM-1900c · …Y AHORA ES EL PASO DEL TRABAJO HASTA QUE SE TERMINA (variante B) ─────────────
+  // Abrir el primer parte EMPIEZA el trabajo (SCRUM-1900 c.23099; servidor en SCRUM-1900b), así que
+  // la puerta se ofrece, rellena, en `pendiente_agendar`, `agendado` y `en_curso` — los mismos tres
+  // estados y el mismo rótulo que en la ficha (`ESTADOS_CON_PUERTA_AL_PARTE`). Qué abre o crea lo
+  // decide `abrirParteDelTrabajo` (jobDocsReparto.js), UNA función para las dos puertas: antes esta
+  // abría CUALQUIER borrador, también el de otra visita; ahora sólo el de hoy, como la ficha.
+  if (Array.isArray(window.ESTADOS_CON_PUERTA_AL_PARTE) && window.ESTADOS_CON_PUERTA_AL_PARTE.includes(j.status)
+      && typeof window.abrirParteDelTrabajo === 'function') {
     const bParte = document.createElement('button');
-    bParte.className = 'btn-primary btn-sm';
+    // Se OFRECE en los tres estados; se RELLENA sólo donde es el paso de HOY (regla viva de SCRUM-1739
+    // c.22030: como mucho una rellena por tarjeta, la del trabajo de hoy): en curso, y agendado PARA
+    // HOY según `grupoDeTrabajo` (la misma regla que el grupo «📅 Hoy» y la cifra «Para hoy»). Sin
+    // agendar y agendado otro día van con contorno: si no, doce trabajos sin agendar serían los «doce
+    // verdes» que midió 917c. En la ficha, una por pantalla, va rellena en los tres. Aprobado por el
+    // orquestador por delegación, SCRUM-1656 c.23119 (uso nº30).
+    const esElPasoDeHoy = j.status === 'en_curso' || grupoDeTrabajo(j, new Date()) === 'hoy';
+    // Va en su propia asignación, con el literal entero, para que el censo de SCRUM-412 lo VEA.
+    bParte.className = 'btn-secondary btn-sm';
+    if (esElPasoDeHoy) bParte.className = 'btn-primary btn-sm';
     bParte.setAttribute('data-abrir-parte', '1');
     bParte.dataset.filaNoNavega = '1';
     bParte.textContent = 'Abrir parte';
-    const abrirElParte = (parte) => {
-      if (window.renderAppView) window.renderAppView('parte-detail', { parteId: parte.id });
-    };
-    const crearElParte = async () => abrirElParte(
-      await apiRequest('/admin/partes', { method: 'POST', body: JSON.stringify({ jobId: j.id }) }),
-    );
     // El MISMO aviso, literal, que la puerta del detalle (`jobDetailView.js`, SCRUM-652).
     const avisarDelFallo = () => {
       if (typeof showToast === 'function') showToast('No se ha podido abrir el parte. Vuelve a intentarlo.', 'warn');
     };
-    bParte.addEventListener('click', async (e) => {
+    bParte.addEventListener('click', (e) => {
       e.stopPropagation();
-      bParte.disabled = true;
-      try {
-        const lista = await apiRequest('/admin/partes');
-        const suyos = (lista && Array.isArray(lista.partes) ? lista.partes : [])
-          .filter((p) => p && p.jobId === j.id);
-        const borrador = suyos.find((p) => p.estado === 'borrador');
-        if (borrador) {
-          abrirElParte(borrador);
-        } else if (pideAvisoDeVisitaNueva(suyos)) {
-          // SCRUM-1751 · el último está FIRMADO y no hay borrador: crear es empezar OTRA visita,
-          // y eso se pregunta. El alta sale del aviso; si se cancela, no pasa nada.
-          avisarDeVisitaNueva(() => crearElParte().catch(avisarDelFallo));
-        } else {
-          await crearElParte();
-        }
-      } catch (_err) {
-        avisarDelFallo();
-      } finally {
-        bParte.disabled = false;
-      }
+      window.abrirParteDelTrabajo(j, { boton: bParte, avisarDelFallo });
     });
     celda.appendChild(bParte);
   }

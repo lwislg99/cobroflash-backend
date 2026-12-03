@@ -14,7 +14,8 @@ import { reqDeSesion } from './_arnes-de-router.mjs';
 import { inyectarBase, moduloDeDist, MERCHANT, CLIENTE } from './_envio-doblado.mjs';
 
 const RUTA = '../dist/modules/system/app/routes/quotesAdmin.routes.js';
-const T10 = 'Solo se puede archivar un borrador, uno rechazado o uno caducado.';
+// SCRUM-1917: el T10 de 1273 deja de ser verdad; literal firmado en SCRUM-1656 c.23122 (uso nº31).
+const T10 = 'Este presupuesto no se puede archivar.';
 const ID = 1273;
 const copia = (x) => JSON.parse(JSON.stringify(x));
 
@@ -113,8 +114,25 @@ test('SCRUM-1273 · rechazado y caducado también se archivan', async () => {
   }
 });
 
-test('SCRUM-1273 · 🔴 fuera de borrador, rechazado o caducado: 409 con T10 y CERO escrituras', async () => {
-  for (const status of ['sent', 'accepted', 'pending_approval', 'paid', 'invoiced']) {
+// SCRUM-1917 · EL ARCHIVADO SE ENSANCHA (fundador; literal firmado en SCRUM-1656 c.23122, uso nº31): también
+// enviados, pendientes de aprobación y ACEPTADOS, con factura o con cobro. Archivar sólo los quita de la lista:
+// factura y cobro intactos (regla 29), el enlace público sigue vivo y desarchivar los devuelve. Estos dos casos
+// sustituyen a los de 1273 que fijaban la decisión vieja (c.17511: sólo borrador, rechazado o caducado).
+test('SCRUM-1917 · 🔴 enviado, pendiente de aprobación y ACEPTADO con factura y cobro se archivan; sólo se escribe la fecha, y se recupera', async () => {
+  for (const status of ['sent', 'pending_approval', 'accepted']) {
+    preparar({ status, charge: { status: 'paid' } });
+    const r = await llamar(ARCHIVAR);
+    assert.equal(r.status, 200, `🔴 ${status}: ${JSON.stringify(r.body)}`);
+    assert.deepEqual(banco.escrituras.map((e) => Object.keys(e)), [['archivedAt']], `⛔ ${status}: archivar ha escrito algo más que la fecha (factura y cobro intactos, regla 29)`);
+    assert.equal(banco.fila.status, status, `⛔ ${status}: archivar ha cambiado el estado`);
+    assert.deepEqual(banco.fila.charge, { status: 'paid' }, `⛔ ${status}: archivar ha tocado el cobro`);
+    const d = await llamar(DESARCHIVAR);
+    assert.deepEqual([d.status, banco.fila.archivedAt], [200, null], `🔴 ${status}: desarchivar lo devuelve a la lista`);
+  }
+});
+
+test('SCRUM-1917 · fuera de la FSM (`paid`, `invoiced`): 409 con el literal firmado y CERO escrituras', async () => {
+  for (const status of ['paid', 'invoiced']) {
     preparar({ status });
     const r = await llamar(ARCHIVAR);
     assert.deepEqual([r.status, r.body], [409, { error: 'no_archivable', message: T10 }], status);
@@ -122,17 +140,14 @@ test('SCRUM-1273 · 🔴 fuera de borrador, rechazado o caducado: 409 con T10 y 
   }
 });
 
-test('SCRUM-1273 · 🔴 un borrador con el cobro pagado o pendiente la lista lo pinta así: no se archiva', async () => {
-  for (const cobro of ['paid', 'succeeded', 'pending']) {
+test('SCRUM-1917 · 🔴 un borrador con el cobro pagado o pendiente TAMBIÉN se archiva (antes 409)', async () => {
+  for (const cobro of ['paid', 'succeeded', 'pending', 'expired']) {
     preparar({ charge: { status: cobro } });
     const r = await llamar(ARCHIVAR);
-    assert.equal(r.status, 409, cobro);
-    assert.equal(banco.escrituras.length, 0, cobro);
+    assert.equal(r.status, 200, `🔴 ${cobro}: ${JSON.stringify(r.body)}`);
+    assert.deepEqual(banco.fila.charge, { status: cobro }, `⛔ ${cobro}: el cobro no se toca`);
   }
-  preparar({ charge: { status: 'expired' } }); // la lista dice «caducado»: se archiva
-  assert.equal((await llamar(ARCHIVAR)).status, 200);
 });
-
 test('SCRUM-1273 · archivar dos veces no mueve la fecha ni deja otra traza', async () => {
   const antes = '2026-10-01T10:00:00.000Z';
   preparar({ archivedAt: antes });

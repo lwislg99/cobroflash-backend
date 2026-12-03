@@ -57,6 +57,12 @@ const TEXTOS_EL_TRABAJO = {
 // las dos procedencias en un mismo registro.
 const ROTULO_TAREA = 'Qué hay que hacer';
 
+// SCRUM-1895 (Hotfix del piloto) · el EDITOR de la tarea en la ficha, que solo ve el jefe. Los dos
+// textos los FIRMÓ el orquestador por delegación del fundador (SCRUM-1656, uso nº24). Fuera de
+// `TEXTOS_EL_TRABAJO` por la misma razón que `ROTULO_TAREA`: otra firma, otro registro.
+const AYUDA_TAREA = 'Lo ve el operario asignado.';
+const ERROR_GUARDAR_TAREA = 'No se pudo guardar «Qué hay que hacer».';
+
 // SCRUM-1670 (S2) · el rótulo de la línea del TIPO DE INTERVENCIÓN (SCRUM-651), aprobado por el
 // orquestador con la delegación de firma (SCRUM-1670 c.22019). NO es un texto nuevo: es el mismo
 // literal que rotula ese campo en el alta (`jobNuevoModal.js`, `tn-tipo`). Fuera de
@@ -198,6 +204,8 @@ function construirBloqueElTrabajo(doc, lineas) {
 if (typeof window !== 'undefined') {
   window.TEXTOS_EL_TRABAJO = TEXTOS_EL_TRABAJO;
   window.ROTULO_TAREA = ROTULO_TAREA;
+  window.AYUDA_TAREA = AYUDA_TAREA; // SCRUM-1895
+  window.ERROR_GUARDAR_TAREA = ERROR_GUARDAR_TAREA; // SCRUM-1895
   window.ROTULO_TIPO_INTERVENCION = ROTULO_TIPO_INTERVENCION;
   window.rotuloDeTipoIntervencion = rotuloDeTipoIntervencion;
   window.resumenDeNombre = resumenDeNombre;
@@ -208,7 +216,7 @@ if (typeof window !== 'undefined') {
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    TEXTOS_EL_TRABAJO, ROTULO_TAREA, ROTULO_TIPO_INTERVENCION, rotuloDeTipoIntervencion, resumenDeNombre, resumenDeQuien, resumenDeGastos,
+    TEXTOS_EL_TRABAJO, ROTULO_TAREA, AYUDA_TAREA, ERROR_GUARDAR_TAREA, ROTULO_TIPO_INTERVENCION, rotuloDeTipoIntervencion, resumenDeNombre, resumenDeQuien, resumenDeGastos,
     construirLineaPlegable, construirBloqueElTrabajo,
   };
 }

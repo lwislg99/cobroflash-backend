@@ -12,6 +12,7 @@
 //     mismo, leído del DOM pintado.
 //   ② «Agendar» se puede EJECUTAR en las dos: abre el modal de fecha, no navega y no deja el
 //     botón colgado. Medido antes del ticket, el detalle se quedaba en «Enviando…» para siempre.
+//   ②-bis (SCRUM-1900c) «▶ Empezar» no existe en ninguna de las dos; «Abrir parte» sí.
 //   ③ un Trabajo CERRADO no propone nada en ninguna de las dos.
 //
 // Fuera de `npm test` porque la suite no arranca navegador (misma decisión que el resto de guards
@@ -133,7 +134,9 @@ const PRIMARIO_LISTA = `(() => {
 // Fail-closed: sin «⋯», o con el «⋯» abierto y sin acción de escalera dentro, el rótulo es null y
 // eso es un DEFECTO contra el detalle (no un ciego). Dos menús abiertos a la vez sí es no saber mirar.
 // (Sin acentos graves aquí dentro: este bloque VIVE en un template literal y los cerraría.)
-const ESTADOS_CON_LA_ESCALERA_EN_EL_MENU = ['en_curso'];
+// SCRUM-1900c · y SIN AGENDAR: su paso en la fila es ahora «Abrir parte» y «Agendar» baja al «⋯» con
+// su identidad (SCRUM-1900 c.23099; peso aprobado en SCRUM-1656 c.23119). La exigencia no cambia.
+const ESTADOS_CON_LA_ESCALERA_EN_EL_MENU = ['en_curso', 'pendiente_agendar'];
 const ABRIR_EL_MENU_DE_LA_FILA = `(() => {
   const tr = document.querySelector('#view-container tr.jobs-fila');
   if (!tr) return { error: 'sin filas que medir ni siquiera tras desplegar los grupos' };
@@ -222,32 +225,51 @@ if (vistos.size < 3) {
 di('\n══════════════════════════════════════════════════════════════════════════════════════');
 di('② «Agendar» SE PUEDE EJECUTAR EN LAS DOS — y no navega, y no deja el botón colgado');
 di('══════════════════════════════════════════════════════════════════════════════════════');
+// SCRUM-1900c · CAMBIA DÓNDE SE PULSA EN LA LISTA, NO LO QUE SE EXIGE. Con la variante B (SCRUM-1900
+// c.23099) la fila sin agendar lleva «Abrir parte» como paso y «Agendar» baja al «⋯», con su
+// identidad data-accion="escalera" (peso aprobado por el orquestador por delegación, SCRUM-1656
+// c.23119). En la lista se abre el «⋯» y se pulsa ESA entrada; la entrada se va con el menú al
+// pulsarla, así que lo que se mide del lado de la lista es el modal, el campo, que no navegue y que
+// no escriba. El CTA del detalle sigue midiéndose entero (allí vivía el botón colgado).
 for (const [ruta, quienEs, sel] of [
-  [`/lista-pendiente_agendar`, 'LISTA', '#view-container tr.jobs-fila .jobs-acciones > button:not(.overflow-trigger)'],
+  [`/lista-pendiente_agendar`, 'LISTA', '.overflow-menu button[data-accion="escalera"], .overflow-sheet button[data-accion="escalera"]'],
   [`/detalle-pendiente_agendar`, 'DETALLE', '#view-container .detail-head button[data-accion="cta"]'],
 ]) {
   const { page } = await abrirVista(browser, puerto, ruta, 1280);
+  const esLista = quienEs === 'LISTA';
+  if (esLista) {
+    const abierto = await page.evaluate(ABRIR_EL_MENU_DE_LA_FILA);
+    if (abierto.error || !abierto.habiaDisparador) {
+      nosupe(`   🔴 NO SUPE MIRAR · LISTA: ${abierto.error || 'la fila sin agendar no tiene «⋯»'}.`);
+      await page.close();
+      continue;
+    }
+    await new Promise((r) => setTimeout(r, 120));
+  }
   const antes = await page.evaluate(`(() => {
     const b = document.querySelector('${sel}');
     return b ? { rotulo: b.textContent.trim() } : null;
   })()`);
   if (!antes) {
-    nosupe(`   🔴 NO SUPE MIRAR · ${quienEs}: no encuentro el primario que pulsar.`);
+    nosupe(`   🔴 NO SUPE MIRAR · ${quienEs}: no encuentro «Agendar» que pulsar.`);
     await page.close();
     continue;
   }
   if (antes.rotulo !== 'Agendar') {
-    mal(`   🔴 ${quienEs}: el primario de un Trabajo sin fecha dice «${antes.rotulo}».`);
+    mal(`   🔴 ${quienEs}: la acción de un Trabajo sin fecha dice «${antes.rotulo}».`);
     await page.close();
     continue;
   }
-  await page.click(sel);
+  // Clic del DOM en la lista: el ratón de puppeteer desplaza la página y el «⋯» se cierra con el
+  // scroll, a propósito (ver ABRIR_EL_MENU_DE_LA_FILA).
+  if (esLista) await page.evaluate(`document.querySelector('${sel}').click()`);
+  else await page.click(sel);
   await new Promise((r) => setTimeout(r, 500));
   const despues = await page.evaluate(`(() => {
-    const b = document.querySelector('${sel}');
+    const b = document.querySelector('${esLista ? '#view-container tr.jobs-fila' : sel}');
     return {
-      rotulo: b ? b.textContent.trim() : '(desapareció)',
-      deshabilitado: b ? b.disabled : null,
+      rotulo: ${esLista ? "'Agendar'" : "b ? b.textContent.trim() : '(desapareció)'"},
+      deshabilitado: ${esLista ? 'false' : 'b ? b.disabled : null'},
       modal: !!document.querySelector('.modal-overlay'),
       campoFecha: !!document.querySelector('#jobs-agendar-fecha'),
       navegaciones: window.__navegaciones.length,
@@ -267,39 +289,41 @@ for (const [ruta, quienEs, sel] of [
 }
 
 di('\n══════════════════════════════════════════════════════════════════════════════════════');
-di('②-bis «▶ Empezar» ESCRIBE en las dos — y escribe la transición que la FSM admite');
+di('②-bis «▶ Empezar» YA NO EXISTE en ninguna de las dos — el paso del agendado es «Abrir parte»');
 di('══════════════════════════════════════════════════════════════════════════════════════');
-for (const [ruta, quienEs, sel] of [
-  ['/lista-agendado', 'LISTA', '#view-container tr.jobs-fila .jobs-acciones > button:not(.overflow-trigger)'],
-  ['/detalle-agendado', 'DETALLE', '#view-container .detail-head button[data-accion="cta"]'],
-]) {
+// SCRUM-1900c · RE-ESPECIFICADO. Aquí se exigía que «▶ Empezar» escribiera `agendado → en_curso` en
+// las dos. Esa transición de un clic no tiene vuelta atrás en la FSM (SCRUM-1909), y la variante B
+// (SCRUM-1900 c.23099; plan aprobado en SCRUM-1656 c.23114) la retira: empezar es abrir el primer
+// parte, y eso lo hace el servidor (SCRUM-1900b). Lo que se exige ahora, en un Trabajo AGENDADO:
+//   · ninguna de las dos ofrece «Empezar» — ni en la pantalla ni dentro del «⋯» de la fila;
+//   · las dos ofrecen «Abrir parte» (CONTROL POSITIVO: si no, «no hay Empezar» sería cierto por vacío);
+//   · montar la pantalla no escribe nada.
+for (const [ruta, quienEs] of [['/lista-agendado', 'LISTA'], ['/detalle-agendado', 'DETALLE']]) {
   const { page } = await abrirVista(browser, puerto, ruta, 1280);
-  const antes = await page.evaluate(`(() => {
-    const b = document.querySelector('${sel}');
-    return b ? { rotulo: b.textContent.trim() } : null;
-  })()`);
-  if (!antes) { nosupe(`   🔴 NO SUPE MIRAR · ${quienEs}: no encuentro el primario que pulsar.`); await page.close(); continue; }
-  if (antes.rotulo !== '▶ Empezar') {
-    mal(`   🔴 ${quienEs}: el primario de un Trabajo agendado dice «${antes.rotulo}».`);
-    await page.close();
-    continue;
+  if (quienEs === 'LISTA') {
+    const abierto = await page.evaluate(ABRIR_EL_MENU_DE_LA_FILA);
+    if (abierto.error || !abierto.habiaDisparador) {
+      nosupe(`   🔴 NO SUPE MIRAR · LISTA: ${abierto.error || 'la fila agendada no tiene «⋯»'}.`);
+      await page.close();
+      continue;
+    }
+    await new Promise((r) => setTimeout(r, 120));
   }
-  await page.click(sel);
-  await new Promise((r) => setTimeout(r, 600));
   const r = await page.evaluate(`(() => {
-    const escrituras = window.__peticiones.filter((p) => p.metodo === 'PATCH');
+    const textos = [...document.querySelectorAll('#view-container button, .overflow-menu button, .overflow-sheet button')]
+      .map((b) => (b.textContent || '').replace(/\\s+/g, ' ').trim());
     return {
-      escrituras: escrituras.map((p) => p.metodo + ' ' + p.ruta + ' ' + p.cuerpo),
-      navegaciones: window.__navegaciones.length,
+      nodos: document.querySelectorAll('#view-container *').length,
+      empezar: textos.filter((t) => /Empezar/.test(t)),
+      abrirParte: textos.filter((t) => t === 'Abrir parte').length,
+      escrituras: window.__peticiones.filter((p) => p.metodo !== 'GET').map((p) => p.metodo + ' ' + p.ruta),
     };
   })()`);
-  const cuerpoOk = r.escrituras.length === 1 && /"status":"en_curso"/.test(r.escrituras[0]);
-  di(`   ${quienEs}: ${r.escrituras.join(' | ') || '(ninguna escritura)'} · navegó ${r.navegaciones === 0 ? 'no ✅' : '🔴 SÍ'}`);
-  if (!cuerpoOk) {
-    mal(`   🔴 ${quienEs} no escribe la transición \`agendado → en_curso\`, que es la única que la FSM\n`
-      + '      admite desde ahí (`JOB_TRANSITIONS` de `job.service.ts`).');
-  }
-  if (r.navegaciones !== 0) mal(`   🔴 ${quienEs}: «▶ Empezar» navegó en vez de escribir.`);
+  if (r.nodos < 20) { nosupe(`   🔴 NO SUPE MIRAR · ${quienEs}: la pantalla no monta (${r.nodos} nodos).`); await page.close(); continue; }
+  if (r.abrirParte < 1) { nosupe(`   🔴 NO SUPE MIRAR · ${quienEs}: sin «Abrir parte», «no hay Empezar» no prueba nada.`); await page.close(); continue; }
+  di(`   ${quienEs}: «Empezar» ${r.empezar.length ? '🔴 ' + JSON.stringify(r.empezar) : 'ninguno ✅'} · «Abrir parte» ${r.abrirParte} ✅ · escrituras ${r.escrituras.length ? '🔴 ' + r.escrituras.join(' | ') : '0 ✅'}`);
+  if (r.empezar.length) mal(`   🔴 ${quienEs}: vuelve a ofrecer ${JSON.stringify(r.empezar)} (SCRUM-1900c: empezar es abrir el primer parte).`);
+  if (r.escrituras.length) mal(`   🔴 ${quienEs}: montar la pantalla escribió: ${r.escrituras.join(' | ')}`);
   await page.close();
 }
 

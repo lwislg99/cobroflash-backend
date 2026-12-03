@@ -56,7 +56,49 @@ export interface UltimoParte {
   id: number;
   numero: string;
   estado: string;
+  /**
+   * SCRUM-1914 · «facturado» es esto no nulo (el parte facturado sigue `firmado`: B1, SCRUM-1780).
+   * OBLIGATORIO a propósito: opcional, un lector que no lo pida compilaría y volvería a precargar
+   * partes facturados — que es exactamente el defecto.
+   */
+  invoiceId: number | null;
+  /**
+   * SCRUM-1914 ④ · ¿alguno de los albaranes que SALIERON de este parte (`Albaran.parteId`) está facturado?
+   * Por el libro de lo facturado (`convertir-en-factura`, también parcial) o por `Albaran.invoiceId` (la
+   * recapitulativa). La factura sale del albarán y el parte no se entera: sin esto, precargaría otra vez.
+   * Obligatorio por lo mismo que `invoiceId`. ⚠️ Solo ve los albaranes con `parteId`, que se escribe
+   * desde SCRUM-1914: los anteriores no son detectables (protección completa solo hacia adelante).
+   */
+  albaranFacturado: boolean;
   lineas: unknown;
+}
+
+/** Lo mínimo de un cliente de Prisma que necesita `algunAlbaranDelParteFacturado`. */
+export interface ClienteDeAlbaranesDelParte {
+  albaran: { findMany(args: any): Promise<Array<{ id: number; invoiceId: number | null }>> };
+  albaranLineaFacturada: { count(args: any): Promise<number> };
+}
+
+/**
+ * SCRUM-1914 ④ · ¿alguno de los albaranes que salieron de este parte ya está facturado? Por las DOS
+ * vías: la recapitulativa (`Albaran.invoiceId`) y el libro de lo facturado (`convertir-en-factura`,
+ * también parcial). Siempre por merchant (regla 2). Vive aquí, y no en la ruta, para que la mitad
+ * DETERMINISTA del test la mida con un cliente de mentira (con banco, el meta-guard salía ciego).
+ */
+export async function algunAlbaranDelParteFacturado(
+  cliente: ClienteDeAlbaranesDelParte,
+  args: { merchantId: number; parteId: number },
+): Promise<boolean> {
+  const albaranesDelParte = await cliente.albaran.findMany({
+    where: { merchantId: args.merchantId, parteId: args.parteId },
+    select: { id: true, invoiceId: true },
+  });
+  if (albaranesDelParte.length === 0) return false;
+  if (albaranesDelParte.some((a) => a.invoiceId != null)) return true;
+  const enElLibro = await cliente.albaranLineaFacturada.count({
+    where: { merchantId: args.merchantId, albaranId: { in: albaranesDelParte.map((a) => a.id) } },
+  });
+  return enElLibro > 0;
 }
 
 export interface PrecargaDelParte {
@@ -69,6 +111,12 @@ export interface PrecargaDelParte {
 /** La precarga que sale del último parte del trabajo, o `null` si ese último no está firmado (o no hay). */
 export function precargaDelParte(ultimo: UltimoParte | null): PrecargaDelParte | null {
   if (!ultimo || ultimo.estado !== 'firmado') return null;
+  // 🔴 SCRUM-1914 · YA FACTURADO → no se precarga. El comentario de cabecera ya lo decía («`facturado`
+  // no cuenta… es el camino a cobrar dos veces»), pero se miraba el ESTADO, y el parte facturado no
+  // cambia de estado: lo que cambia es `invoiceId`. El alta ni lo leía. Vacío, como sin parte.
+  if (ultimo.invoiceId != null) return null;
+  // ④ La misma regla, «lo ya facturado no se precarga», cuando la factura salió de su albarán.
+  if (ultimo.albaranFacturado) return null;
   const { lineas, omitidas } = lineasDelParteParaAlbaran(ultimo.lineas);
   return { parteId: ultimo.id, numero: ultimo.numero, lineas, omitidas };
 }
