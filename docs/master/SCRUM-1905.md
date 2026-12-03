@@ -4,6 +4,8 @@
 
 Versión: Hotfix del piloto (SCRUM-1893)
 
+A9: sin fallo que generalice — dos tropiezos de medición, cazados antes de afirmar nada y ya cubiertos por la A3 escrita («un cero es "no he mirado"»): la primera tanda completa salió CIEGA (1.883 ficheros en la línea de órdenes de Windows, sin TAP; se relanzó con el glob `tests/*.test.mjs`), y el primer control positivo del sufijo miró una rama ya borrada (se repitió sobre una que existe hoy).
+
 Puesto S1, encargo del orquestador (cabecera del relevo del 3-dic; firma SCRUM-1656 c.21408, delegación c.21978). Rama `scrum-1905-importador-motor`. Espec: SCRUM-1879 c.23151 (las tres leyes de la prueba real del 3-dic). Lo empezó la sesión anterior del puesto (contrato del cerebro y tests en rojo, `946e1214a`), que cayó por límite de uso; esta sesión lo termina. Sin cambios de esquema, sin dependencias nuevas (`read-excel-file` ya autorizada, SCRUM-1022 c.16597), sin texto de pantalla: los errores y motivos son CÓDIGOS (`sin_nombre`, `mapeo_no_valido`…); los textos los pondrá la vista previa (S2) con su firma.
 
 ## Qué se hizo

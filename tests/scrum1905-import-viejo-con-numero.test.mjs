@@ -9,6 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { prisma } from '../dist/core/db/prisma.js';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 import routerModulo from '../dist/modules/system/app/routes/customersAdmin.routes.js';
 
 const router = routerModulo.default ?? routerModulo;
@@ -42,7 +43,7 @@ async function llamarImport(body) {
   let status = 200;
   let cuerpo = null;
   const res = { status(c) { status = c; return res; }, json(b) { cuerpo = b; return res; } };
-  await capa.route.stack[capa.route.stack.length - 1].handle({ body, merchantId: 7, userRole: 'admin' }, res);
+  await capa.route.stack[capa.route.stack.length - 1].handle(reqDeSesion({ rol: 'admin', merchantId: 7, body }), res);
   return { status, cuerpo };
 }
 

@@ -30,6 +30,7 @@ import { readSheet } from 'read-excel-file/node';
 import { decodificarCsv, pareceXlsx, normalizarCabecera, type Codificacion } from '../importarClientes.service';
 import { validarNifEspanol, normalizarNif } from '../../../../core/validation/nifEspanol';
 import { completarSinLanzar, crearCerebroNinguno, type Cerebro } from '../../../../core/cerebro/cerebro';
+import { sinTildes } from '../../../../core/texto/sinTildes';
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 
@@ -295,7 +296,7 @@ function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
     if (n === filaCabecera) return { motivo: 'cabecera', antesDeCabecera: false };
     if (firmaCab !== null && firmaDeCabecera(f) === firmaCab) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
     const llenas = noVacias(f);
-    if (RE_TOTALES.test(llenas[0])) return { motivo: 'fila_de_totales', antesDeCabecera: false };
+    if (RE_TOTALES.test(sinTildes(llenas[0]))) return { motivo: 'fila_de_totales', antesDeCabecera: false };
     const antes = filaCabecera != null && n < filaCabecera;
     // Un título: antes de la cabecera, UNA celda y nada comprobable en ella.
     if (antes && llenas.length === 1 && !COMPROBABLES.some((r) => COMPROBADORES[r]!(llenas[0]))) {

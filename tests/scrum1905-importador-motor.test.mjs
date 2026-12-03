@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import { ZipArchive } from 'archiver';
 import { PassThrough } from 'node:stream';
 import { prisma } from '../dist/core/db/prisma.js';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 import routerModulo from '../dist/modules/system/app/routes/customersAdmin.routes.js';
 import {
   leerFichero, analizar, planConMapeo, comprobarRecuento, ROLES,
@@ -434,7 +435,7 @@ async function llamar(ruta, body, merchantId = 7) {
   let status = 200;
   let cuerpo = null;
   const res = { status(c) { status = c; return res; }, json(b) { cuerpo = b; return res; } };
-  await handlerDe(ruta, 'post')({ body, merchantId, userRole: 'admin' }, res);
+  await handlerDe(ruta, 'post')(reqDeSesion({ rol: 'admin', merchantId, body }), res);
   return { status, cuerpo };
 }
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
