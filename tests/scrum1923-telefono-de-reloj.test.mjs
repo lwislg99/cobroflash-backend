@@ -107,18 +107,20 @@ test('SCRUM-1923 · ② control positivo: el guard caza la forma del rojo; y no 
   try {
     const malo = path.join(dir, 'malo.test.mjs');
     const bueno = path.join(dir, 'bueno.test.mjs');
-    // Se COMPONEN: escrita aquí entera, la forma prohibida haría caer el guard sobre este fichero.
+    // Se COMPONEN por piezas y con comillas simples: escrita entera (o dentro de una plantilla), la forma
+    // prohibida haría caer el guard sobre este mismo fichero, que vive en tests/ (medido: así cayó).
+    const B = '`';
     const hueco = (dentro) => '$' + '{' + dentro + '}';
     fs.writeFileSync(malo, [
-      `const phone = \`34600${hueco('stamp % 1000000')}\`;`,
-      `x({ phone: \`3460${hueco("tag === 'A' ? 5 : 6")}${hueco('stamp % 1000000')}\` });`,
+      'const phone = ' + B + '34600' + hueco('stamp % 1000000') + B + ';',
+      'x({ phone: ' + B + '3460' + hueco("tag === 'A' ? 5 : 6") + hueco('stamp % 1000000') + B + ' });',
       '',
     ].join('\n'));
     fs.writeFileSync(bueno, [
       'const phone = telefonoPorReloj(0, stamp);',
-      `// antes: \`34600${hueco('stamp % 1000000')}\``,
-      `const correo = \`qa-${hueco('stamp')}@test.local\`;`,
-      `const numero = \`2026-QA-${hueco('stamp % 1000')}\`;`,
+      '// antes: ' + B + '34600' + hueco('stamp % 1000000') + B,
+      'const correo = ' + B + 'qa-' + hueco('stamp') + '@test.local' + B + ';',
+      'const numero = ' + B + '2026-QA-' + hueco('stamp % 1000') + B + ';',
       '',
     ].join('\n'));
     assert.equal(censar([malo]).length, 2, `🔴 el guard no caza la forma del rojo: ${JSON.stringify(censar([malo]))}`);
