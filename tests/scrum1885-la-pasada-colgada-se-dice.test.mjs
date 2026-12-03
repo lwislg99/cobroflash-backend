@@ -20,7 +20,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -29,6 +28,9 @@ import {
   aplicarUna, plazoDeLaPasada, mensajeDePasadaColgada, mensajeDeCorte, PLAZO_DE_PASADA_MS,
   veredictoDeLasPartes, SALIDA_CIEGO,
 } from '../scripts/meta-guard-mutaciones.mjs';
+// Los temporales, con el ayudante (SCRUM-864c/824): se borran al salir pase lo que pase, y el censo
+// ve que cuelgan de `os.tmpdir()` sin tener que seguir un parámetro.
+import { temporal } from './_temporal.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BLOQUEO_S = 15;
@@ -44,7 +46,7 @@ function correrFuera(c, opciones) {
   // ⚠️ MEDIDO al escribir esto, y por eso la sonda es un FICHERO y no `node -e`: `run()` les pasa su
   // `execArgv` a los nietos, y con `-e` el nieto volvía a ejecutar la SONDA en vez del fichero sembrado.
   // Salía «1 test pasado» en 3 s, sin marca, y la mutación que quita el `signal` salía MUDA.
-  const sonda = path.join(path.dirname(c.f), 'sonda.mjs');
+  const sonda = path.join(temporal('scrum1885-sonda-'), 'sonda.mjs');
   fs.writeFileSync(sonda, `const { correr } = await import(${JSON.stringify(url)});\n`
     + `const o = ${JSON.stringify(opciones)};\n`
     + "if (o.finDesdeAhoraS !== undefined) { o.finS = process.uptime() + o.finDesdeAhoraS; delete o.finDesdeAhoraS; }\n"
@@ -66,7 +68,7 @@ function correrFuera(c, opciones) {
 
 /** Un fichero de test, FUERA del árbol, cuyo hijo deja una marca y se queda con el bucle bloqueado `BLOQUEO_S`. */
 function colgado() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scrum1885-'));
+  const dir = temporal('scrum1885-');
   const f = path.join(dir, 'colgado.test.mjs');
   const marca = path.join(dir, 'empece');
   fs.writeFileSync(f, "import { test } from 'node:test';\nimport fs from 'node:fs';\n"

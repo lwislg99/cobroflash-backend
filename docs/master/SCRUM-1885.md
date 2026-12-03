@@ -66,3 +66,9 @@ El caso sembrado es un fichero de fuera del árbol cuyo hijo deja una marca y bl
 - `scrum757` no se toca: su 4.ª mutación es legítima y en verde tarda 2,5 s.
 - `ci.yml` (S5) no se toca. El techo, el `upload-artifact` con `always()` y el agregador ya hacen su parte.
 - La causa del cuelgue en Linux sigue siendo una lectura. Con esta cura, la próxima vez la parte dirá qué pasada se colgó y cuánto llevaba, en vez de morir `cancelled`.
+
+## Reparación del PR #3535 (S5, 3-dic-2026)
+
+- En CI caían dos trinquetes por el test nuevo, y con ellos el meta-guard: `SCRUM-824 · el conjunto de ficheros SIN PROBAR no crece` (la sonda se escribía en `path.dirname(c.f)`, una ruta que llega por parámetro y que el censo no sigue) y `SCRUM-864c · ③ NINGÚN temporal nuevo nace sin borrarse` (el `mkdtempSync` de `colgado()` solo se borraba si todo salía bien). La parte 3 y «los guards caen cuando deben» caían porque ese `864c` ya estaba rojo en la pasada limpia: no había base.
+- Se arregla el test, no los trinquetes (regla 41): los dos temporales salen de `temporal()` (`tests/_temporal.mjs`), que se borra al salir pase lo que pase y cuelga de `os.tmpdir()` a la vista del censo. `SIN_PROBAR_CONOCIDOS` no crece.
+- En local: `scrum824` + `scrum864c` + `scrum1885`, 21/21, 0 saltados. El control positivo del sembrado (la marca) sigue pasando.
