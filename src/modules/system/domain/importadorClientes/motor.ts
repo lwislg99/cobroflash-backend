@@ -1,0 +1,611 @@
+// src/modules/system/domain/importadorClientes/motor.ts — SCRUM-1905
+//
+// EL IMPORTADOR DE CLIENTES «DE CUALQUIER EXCEL»: el MOTOR. Lee el fichero, propone un mapeo y
+// clasifica CADA fila. No escribe nada en la base (eso es `ejecutar.ts`).
+//
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// LAS TRES LEYES (SCRUM-1879 c.23151, prueba real del 3-dic) Y DÓNDE VIVE CADA UNA
+//
+//   ① EL CÓDIGO DETERMINISTA MANDA; EL MODELO SOLO SUGIERE, A LA VISTA.
+//      `proponerColumnas` decide con un diccionario CERRADO de cabeceras y con comprobaciones de
+//      contenido (correo, teléfono, NIF, CP: cosas que se pueden COMPROBAR). Lo que no reconoce
+//      se queda en `ignorar` con origen `ninguno`, con sus muestras, para que lo decida la persona.
+//      `sugerenciasDelCerebro` pide UNA vez por fichero (≤ 15 filas) una sugerencia; la comprueba
+//      contra el contenido y, si sobrevive, la PEGA a la columna como `sugerencia`. Nunca cambia
+//      `rol` ni el mapeo: el plan con cerebro y sin cerebro clasifica las filas igual.
+//   ② LA VISTA PREVIA ES EDITABLE. `planConMapeo` rehace el plan con el mapeo que mande la
+//      persona (cualquier rol en cualquier columna, cualquier fila de cabecera, filas excluidas).
+//   ③ GARANTÍA DE RECUENTO. Cada fila de entrada sale en el plan UNA vez, como `importar`,
+//      `rechazada` o `ignorada`, y las dos últimas SIEMPRE con motivo. `comprobarRecuento` lo
+//      exige y se llama en `construirPlan` antes de devolver: un plan descuadrado no sale.
+//
+// 🔴 LO QUE NO SE ADIVINA: una cabecera que no está en el diccionario («Tfno», «Domic.»,
+// «NOMBRE COMUNIDAD») NO se interpreta por parecido. La v4 congelada lo hacía y metió basura (una
+// columna con UNA nota interna acabó siendo `nombre`). Las columnas SIN cabecera solo se deciden
+// por contenido COMPROBABLE: un correo se comprueba con una celda; un nombre, nunca.
+//
+// Los motivos son CÓDIGOS estables, no textos de pantalla (los textos los firma el fundador).
+
+import { readSheet } from 'read-excel-file/node';
+import { decodificarCsv, pareceXlsx, normalizarCabecera, type Codificacion } from '../importarClientes.service';
+import { validarNifEspanol, normalizarNif } from '../../../../core/validation/nifEspanol';
+import { completarSinLanzar, crearCerebroNinguno, type Cerebro } from '../../../../core/cerebro/cerebro';
+
+// ── Tipos ──────────────────────────────────────────────────────────────────────
+
+/** Los roles que puede tener una columna. CERRADOS: la vista previa ofrece exactamente estos. */
+export const ROLES = [
+  'nombre', 'apellidos', 'telefono', 'correo', 'contacto', 'nif',
+  'direccion', 'cp', 'ciudad', 'provincia', 'notas', 'ignorar',
+] as const;
+export type Rol = (typeof ROLES)[number];
+
+export type Tabla = {
+  origen: 'csv' | 'xlsx';
+  codificacion: Codificacion | null;
+  /** Todas las filas del fichero, en orden; la fila N de la hoja es `filas[N-1]`. */
+  filas: string[][];
+};
+
+export type Mapeo = { filaCabecera: number | null; columnas: Rol[] };
+
+export type OrigenColumna = 'diccionario' | 'contenido' | 'ninguno' | 'persona';
+
+export type Sugerencia = { rol: Rol; origen: 'modelo'; modelo: string; discrepa: boolean };
+
+export type Columna = {
+  indice: number;
+  cabecera: string;
+  rol: Rol;
+  origen: OrigenColumna;
+  /** Hasta 5 valores de datos, para que la vista previa enseñe QUÉ hay en la columna. */
+  muestras: string[];
+  correccion?: { de: Rol; a: Rol; motivo: 'contenido_no_casa' };
+  sugerencia?: Sugerencia;
+};
+
+export type ClienteImportable = {
+  name: string;
+  mobile: string | null;
+  phone: string | null;
+  email: string | null;
+  taxId: string | null;
+  billingAddress: string | null;
+  billingPostalCode: string | null;
+  billingCity: string | null;
+  billingProvince: string | null;
+  notes: string | null;
+};
+
+export type Duda = { motivo: string; columna?: number; valor?: string };
+
+export type EstadoFila = 'importar' | 'rechazada' | 'ignorada';
+
+export type FilaPlan = {
+  fila: number;
+  estado: EstadoFila;
+  /** `null` solo en `importar`; en las otras dos, SIEMPRE un código. */
+  motivo: string | null;
+  cliente: ClienteImportable | null;
+  dudas: Duda[];
+  /** Claves de idempotencia (ver `clavesDe`); vacío si la fila no se importa. */
+  claves: string[];
+};
+
+export type Recuento = { entrada: number; importar: number; rechazadas: number; ignoradas: number };
+
+export type EstadoCerebro = { adaptador: string; consultado: boolean; ok: boolean; motivo: string | null; modelo: string | null };
+
+export type Plan = {
+  origen: Tabla['origen'];
+  ncol: number;
+  mapeo: Mapeo;
+  columnas: Columna[];
+  filas: FilaPlan[];
+  recuento: Recuento;
+  cerebro: EstadoCerebro;
+};
+
+// ── Lectura ────────────────────────────────────────────────────────────────────
+
+/** Lee un .xlsx (por la FIRMA, no por la extensión) o un CSV/texto, sin perder ninguna fila. */
+export async function leerFichero(bytes: Buffer, codificacion?: Codificacion): Promise<Tabla> {
+  if (pareceXlsx(bytes)) {
+    const hoja = await readSheet(bytes);
+    const filas = hoja.map((fila) => fila.map(celdaXlsx));
+    return { origen: 'xlsx', codificacion: null, filas: recortarCola(filas) };
+  }
+  const d = decodificarCsv(bytes, codificacion);
+  return { origen: 'csv', codificacion: d.codificacion, filas: trocearTexto(d.texto) };
+}
+
+function celdaXlsx(v: unknown): string {
+  if (v == null) return '';
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  return String(v);
+}
+
+/** Quita las celdas vacías del final de cada fila (Excel rellena hasta la última columna usada). */
+function recortarCola(filas: string[][]): string[][] {
+  return filas.map((f) => {
+    let n = f.length;
+    while (n > 0 && f[n - 1].trim() === '') n--;
+    return f.slice(0, n);
+  });
+}
+
+/**
+ * Trocea el texto entero (no línea a línea: una celda entre comillas puede llevar un salto). A
+ * diferencia de `trocearCsv`, NO tira las líneas vacías: cuentan en el recuento como `fila_vacia`.
+ */
+export function trocearTexto(texto: string): string[][] {
+  const t = texto.startsWith('﻿') ? texto.slice(1) : texto;
+  if (t === '') return [];
+  const sep = elegirSeparador(t);
+  const filas: string[][] = [];
+  let fila: string[] = [];
+  let celda = '';
+  let comillas = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (comillas) {
+      if (c === '"') {
+        if (t[i + 1] === '"') { celda += '"'; i++; } else comillas = false;
+      } else celda += c;
+      continue;
+    }
+    if (c === '"' && celda === '') comillas = true;
+    else if (c === sep) { fila.push(celda); celda = ''; }
+    else if (c === '\r' || c === '\n') {
+      if (c === '\r' && t[i + 1] === '\n') i++;
+      fila.push(celda); filas.push(fila); fila = []; celda = '';
+    } else celda += c;
+  }
+  // Un salto final no abre una fila más: así lo guarda cualquier editor.
+  if (celda !== '' || fila.length > 0) { fila.push(celda); filas.push(fila); }
+  return filas;
+}
+
+function elegirSeparador(t: string): string {
+  const fuera = t.replace(/"[^"]*"/g, '');
+  if (fuera.includes(';')) return ';';
+  if (fuera.includes('\t')) return '\t';
+  return ',';
+}
+
+// ── El diccionario CERRADO de cabeceras ────────────────────────────────────────
+// Igualdad EXACTA sobre la cabecera normalizada (minúsculas, sin tildes, sin separadores). Nada de
+// «se parece a»: lo que no está aquí lo decide la persona.
+const DICCIONARIO: Record<Exclude<Rol, 'ignorar'>, string[]> = {
+  nombre: ['nombre', 'name', 'cliente', 'razonsocial', 'nombrecompleto', 'nombreyapellidos', 'nombrecliente', 'nombrefiscal'],
+  apellidos: ['apellidos', 'apellido', 'surname', 'lastname'],
+  telefono: ['telefono', 'telefonos', 'phone', 'tel', 'telefono1', 'telefono2', 'tlf', 'fijo', 'movil', 'mobile', 'celular', 'telefonomovil', 'telefonofijo'],
+  correo: ['email', 'correo', 'mail', 'correoelectronico', 'emails'],
+  contacto: ['contacto', 'datosdecontacto', 'contact'],
+  nif: ['nif', 'cif', 'dni', 'nie', 'taxid', 'nifcif', 'cifnif', 'dninif', 'nifdni', 'identificacionfiscal'],
+  direccion: ['direccion', 'direccionfiscal', 'domicilio', 'calle', 'address'],
+  cp: ['cp', 'codigopostal', 'codpostal', 'postal', 'postalcode', 'zip'],
+  ciudad: ['ciudad', 'localidad', 'poblacion', 'municipio', 'city'],
+  provincia: ['provincia', 'province'],
+  notas: ['notas', 'notes', 'nota', 'observaciones', 'comentarios', 'obs'],
+};
+const ROL_POR_CABECERA = new Map<string, Rol>(
+  Object.entries(DICCIONARIO).flatMap(([rol, formas]) => formas.map((f) => [f, rol as Rol] as const)),
+);
+
+function rolDeCabecera(celda: string): Rol | null {
+  const n = normalizarCabecera(celda);
+  return n ? ROL_POR_CABECERA.get(n) ?? null : null;
+}
+
+// ── Lectores de datos COMPROBABLES ─────────────────────────────────────────────
+
+const RE_CORREO = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+const RE_TELEFONO = /(?:\+|\b00)?\d[\d \t.()-]{6,}\d/g;
+
+export function correosDe(celda: string): string[] {
+  return (celda.match(RE_CORREO) ?? []).map((c) => c.toLowerCase());
+}
+
+type Telefono = { numero: string; movil: boolean };
+
+/** Un número a la forma con la que el alta lo guarda tras SCRUM-884, con prefijo 34 si es español. */
+function normalizarTelefono(crudo: string): Telefono | null {
+  let d = crudo.replace(/[\s.()-]/g, '');
+  if (d.startsWith('+')) d = d.slice(1);
+  else if (d.startsWith('00')) d = d.slice(2);
+  if (!/^\d+$/.test(d)) return null;
+  if (d.length === 9 && /^[6789]/.test(d)) d = `34${d}`;
+  if (d.length === 11 && /^34[6789]/.test(d)) return { numero: d, movil: /^34[67]/.test(d) };
+  if (d.length >= 10 && d.length <= 15 && !d.startsWith('34')) return { numero: d, movil: false };
+  return null;
+}
+
+export function telefonosDe(celda: string): Telefono[] {
+  const sinCorreos = celda.replace(RE_CORREO, ' ');
+  const out: Telefono[] = [];
+  for (const m of sinCorreos.match(RE_TELEFONO) ?? []) {
+    const t = normalizarTelefono(m);
+    if (t) out.push(t);
+  }
+  return out;
+}
+
+function esCeldaTelefono(celda: string): boolean {
+  return /^[\s+\d.()/,;-]+$/.test(celda) && telefonosDe(celda).length > 0;
+}
+
+/** CP español: 5 dígitos con provincia 01-52. Un CP numérico de Excel (8001) recupera su cero. */
+export function cpDe(celda: string): string | null {
+  const s = celda.trim();
+  if (!/^\d{4,5}$/.test(s)) return null;
+  const cp = s.padStart(5, '0');
+  const prov = Number(cp.slice(0, 2));
+  return prov >= 1 && prov <= 52 ? cp : null;
+}
+
+function esNif(celda: string): boolean {
+  const n = normalizarNif(celda);
+  return n !== '' && validarNifEspanol(n).valido;
+}
+
+const COMPROBADORES: Partial<Record<Rol, (celda: string) => boolean>> = {
+  correo: (c) => correosDe(c).length > 0,
+  telefono: esCeldaTelefono,
+  nif: esNif,
+  cp: (c) => cpDe(c) !== null,
+};
+const COMPROBABLES = Object.keys(COMPROBADORES) as Rol[];
+
+function proporcion(celdas: string[], rol: Rol): number {
+  const f = COMPROBADORES[rol];
+  if (!f || celdas.length === 0) return 0;
+  return celdas.filter(f).length / celdas.length;
+}
+
+// ── Clasificación previa de filas (no depende de los roles) ────────────────────
+
+const vacia = (f: string[]) => f.every((c) => c.trim() === '');
+const noVacias = (f: string[]) => f.filter((c) => c.trim() !== '');
+const RE_TOTALES = /^\s*(total|totales|suma|suma total)\s*:?\s*$/i;
+
+function firmaDeCabecera(f: string[]): string {
+  return f.map((c) => normalizarCabecera(c)).join('|').replace(/\|+$/, '');
+}
+
+/** La fila con más cabeceras del diccionario (mínimo dos); a igualdad, la primera. */
+export function detectarCabecera(filas: string[][]): number | null {
+  let mejor: number | null = null;
+  let puntos = 1;
+  filas.forEach((f, i) => {
+    const p = f.filter((c) => rolDeCabecera(c) !== null).length;
+    if (p > puntos) { puntos = p; mejor = i + 1; }
+  });
+  return mejor;
+}
+
+type Previa = { motivo: string | null; antesDeCabecera: boolean };
+
+function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
+  const cab = filaCabecera != null ? tabla.filas[filaCabecera - 1] ?? [] : null;
+  const firmaCab = cab && !vacia(cab) ? firmaDeCabecera(cab) : null;
+  return tabla.filas.map((f, i) => {
+    const n = i + 1;
+    if (vacia(f)) return { motivo: 'fila_vacia', antesDeCabecera: false };
+    if (n === filaCabecera) return { motivo: 'cabecera', antesDeCabecera: false };
+    if (firmaCab !== null && firmaDeCabecera(f) === firmaCab) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
+    const llenas = noVacias(f);
+    if (RE_TOTALES.test(llenas[0])) return { motivo: 'fila_de_totales', antesDeCabecera: false };
+    const antes = filaCabecera != null && n < filaCabecera;
+    // Un título: antes de la cabecera, UNA celda y nada comprobable en ella.
+    if (antes && llenas.length === 1 && !COMPROBABLES.some((r) => COMPROBADORES[r]!(llenas[0]))) {
+      return { motivo: 'titulo', antesDeCabecera: true };
+    }
+    return { motivo: null, antesDeCabecera: antes };
+  });
+}
+
+// ── ① Propuesta de columnas (el código decide) ─────────────────────────────────
+
+function celdasDeColumna(tabla: Tabla, previa: Previa[], j: number): string[] {
+  const out: string[] = [];
+  tabla.filas.forEach((f, i) => {
+    if (previa[i].motivo !== null) return;
+    const v = (f[j] ?? '').trim();
+    if (v !== '') out.push(v);
+  });
+  return out;
+}
+
+function anchoDe(tabla: Tabla): number {
+  return tabla.filas.reduce((m, f) => Math.max(m, f.length), 0);
+}
+
+function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Previa[]): Columna[] {
+  const ncol = anchoDe(tabla);
+  const cab = filaCabecera != null ? tabla.filas[filaCabecera - 1] ?? [] : [];
+  return Array.from({ length: ncol }, (_, j) => {
+    const cabecera = (cab[j] ?? '').trim();
+    const datos = celdasDeColumna(tabla, previa, j);
+    const muestras = datos.slice(0, 5);
+    const delDiccionario = cabecera ? rolDeCabecera(cabecera) : null;
+
+    if (delDiccionario) {
+      // La cabecera dice X; si X es comprobable y el contenido NO casa, pero casa con otro rol
+      // comprobable, se corrige y SE DICE (`correccion`).
+      if (COMPROBADORES[delDiccionario] && datos.length > 0 && proporcion(datos, delDiccionario) < 0.5) {
+        const otro = COMPROBABLES.find((r) => r !== delDiccionario && proporcion(datos, r) >= 0.5);
+        if (otro) {
+          return { indice: j, cabecera, rol: otro, origen: 'contenido', muestras, correccion: { de: delDiccionario, a: otro, motivo: 'contenido_no_casa' } };
+        }
+      }
+      return { indice: j, cabecera, rol: delDiccionario, origen: 'diccionario', muestras };
+    }
+    if (!cabecera && datos.length > 0) {
+      // Sin cabecera: solo lo COMPROBABLE, y con TODO el contenido a favor (una nota no es nada).
+      const porContenido = COMPROBABLES.find((r) => proporcion(datos, r) === 1 && (r === 'correo' || r === 'nif' || datos.length >= 2));
+      if (porContenido) return { indice: j, cabecera, rol: porContenido, origen: 'contenido', muestras };
+    }
+    return { indice: j, cabecera, rol: 'ignorar', origen: 'ninguno', muestras };
+  });
+}
+
+// ── Construcción del cliente de UNA fila ───────────────────────────────────────
+
+type Extraccion = { cliente: ClienteImportable; dudas: Duda[]; nifInvalido: boolean };
+
+const RE_DIRECCION_CON_CP = /^(.*?\S)[\s,]+(\d{5})(?:[\s,]+(.+))?$/;
+
+function extraerCliente(f: string[], roles: Rol[]): Extraccion {
+  const nombres: string[] = [];
+  const apellidos: string[] = [];
+  const moviles: string[] = [];
+  const fijos: string[] = [];
+  const correos: string[] = [];
+  const notas: string[] = [];
+  const dudas: Duda[] = [];
+  let nif: string | null = null;
+  let nifInvalido = false;
+  let direccion: string | null = null;
+  let cpDeDireccion: string | null = null;
+  let ciudadDeDireccion: string | null = null;
+  let cp: string | null = null;
+  let ciudad: string | null = null;
+  let provincia: string | null = null;
+
+  const telefonos = (celda: string) => {
+    for (const t of telefonosDe(celda)) (t.movil ? moviles : fijos).push(t.numero);
+  };
+
+  roles.forEach((rol, j) => {
+    const v = (f[j] ?? '').trim();
+    if (v === '' || rol === 'ignorar') return;
+    switch (rol) {
+      case 'nombre': nombres.push(v); break;
+      case 'apellidos': apellidos.push(v); break;
+      case 'telefono': telefonos(v); break;
+      case 'correo': correos.push(...correosDe(v)); break;
+      case 'contacto': correos.push(...correosDe(v)); telefonos(v); break;
+      case 'nif': {
+        const n = normalizarNif(v);
+        if (!validarNifEspanol(n).valido) nifInvalido = true;
+        else if (nif === null) nif = n;
+        else if (nif !== n) dudas.push({ motivo: 'valor_de_mas', columna: j, valor: n });
+        break;
+      }
+      case 'direccion': {
+        const m = RE_DIRECCION_CON_CP.exec(v);
+        if (m && cpDe(m[2])) {
+          direccion ??= m[1].replace(/[\s,]+$/, '');
+          cpDeDireccion ??= m[2];
+          if (m[3]) ciudadDeDireccion ??= m[3].trim();
+        } else direccion ??= v;
+        break;
+      }
+      case 'cp': {
+        const c = cpDe(v);
+        if (c) cp ??= c;
+        else dudas.push({ motivo: 'cp_no_valido', columna: j, valor: v });
+        break;
+      }
+      case 'ciudad': ciudad ??= v; break;
+      case 'provincia': provincia ??= v; break;
+      case 'notas': notas.push(v); break;
+    }
+  });
+
+  const unicos = (xs: string[]) => [...new Set(xs)];
+  const [mobile = null, ...movilesDeMas] = unicos(moviles);
+  const [phone = null, ...fijosDeMas] = unicos(fijos);
+  const [email = null, ...correosDeMas] = unicos(correos);
+  for (const valor of [...movilesDeMas, ...fijosDeMas, ...correosDeMas]) dudas.push({ motivo: 'valor_de_mas', valor });
+
+  return {
+    cliente: {
+      name: [...nombres, ...apellidos].join(' ').replace(/\s+/g, ' ').trim(),
+      mobile, phone, email,
+      taxId: nif,
+      billingAddress: direccion,
+      billingPostalCode: cp ?? cpDeDireccion,
+      billingCity: ciudad ?? ciudadDeDireccion,
+      billingProvince: provincia,
+      notes: notas.length ? notas.join('\n') : null,
+    },
+    dudas,
+    nifInvalido,
+  };
+}
+
+// ── La LLAVE DE IDEMPOTENCIA (aprobada en SCRUM-1905) ──────────────────────────
+// Teléfono/móvil en sus formas buscables, correo sin mayúsculas o NIF normalizado. Sin ninguno de
+// los tres: nombre + dirección, o nombre + CP. Dos filas (o una fila y un cliente que ya existe)
+// son el MISMO cliente si comparten CUALQUIER clave. `name` solo nunca es clave (precisión 2 del
+// fundador en SCRUM-578).
+export function clavesDe(c: ClienteImportable): string[] {
+  const k: string[] = [];
+  for (const t of [c.mobile, c.phone]) if (t) k.push(`tel:${t}`);
+  if (c.email) k.push(`correo:${c.email.toLowerCase()}`);
+  if (c.taxId) k.push(`nif:${normalizarNif(c.taxId)}`);
+  if (k.length === 0) {
+    const nombre = c.name.toLowerCase();
+    if (c.billingAddress) k.push(`nombre+direccion:${nombre}|${c.billingAddress.toLowerCase()}`);
+    if (c.billingPostalCode) k.push(`nombre+cp:${nombre}|${c.billingPostalCode}`);
+  }
+  return k;
+}
+
+// ── El plan ────────────────────────────────────────────────────────────────────
+
+function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Columna[], excluidas: number[], cerebro: EstadoCerebro): Plan {
+  const roles = columnas.map((c) => c.rol);
+  const previa = clasificarPrevia(tabla, filaCabecera);
+  const fuera = new Set(excluidas);
+  const vistas = new Set<string>();
+
+  const filas: FilaPlan[] = tabla.filas.map((f, i): FilaPlan => {
+    const fila = i + 1;
+    const base = { fila, cliente: null, dudas: [] as Duda[], claves: [] as string[] };
+    if (fuera.has(fila)) return { ...base, estado: 'ignorada', motivo: 'excluida_por_la_persona' };
+    const p = previa[i];
+    if (p.motivo) return { ...base, estado: 'ignorada', motivo: p.motivo };
+
+    const { cliente, dudas, nifInvalido } = extraerCliente(f, roles);
+    if (p.antesDeCabecera) dudas.unshift({ motivo: 'antes_de_la_cabecera' });
+    const conDudas = { ...base, dudas };
+    if (!cliente.name) return { ...conDudas, estado: 'rechazada', motivo: 'sin_nombre' };
+    if (nifInvalido) return { ...conDudas, estado: 'rechazada', motivo: 'nif_no_valido' };
+    const claves = clavesDe(cliente);
+    if (claves.length === 0) return { ...conDudas, estado: 'rechazada', motivo: 'solo_nombre' };
+    if (claves.some((k) => vistas.has(k))) return { ...conDudas, estado: 'ignorada', motivo: 'duplicada_en_el_fichero' };
+    for (const k of claves) vistas.add(k);
+    return { ...conDudas, estado: 'importar', motivo: null, cliente, claves };
+  });
+
+  const plan: Plan = {
+    origen: tabla.origen,
+    ncol: columnas.length,
+    mapeo: { filaCabecera, columnas: roles },
+    columnas,
+    filas,
+    recuento: contar(filas),
+    cerebro,
+  };
+  comprobarRecuento(plan);
+  return plan;
+}
+
+function contar(filas: FilaPlan[]): Recuento {
+  const n = (e: EstadoFila) => filas.filter((x) => x.estado === e).length;
+  return { entrada: filas.length, importar: n('importar'), rechazadas: n('rechazada'), ignoradas: n('ignorada') };
+}
+
+/**
+ * ③ LA GARANTÍA DE RECUENTO. Lanza `recuento_descuadrado` si falta una fila, sobra una, se repite
+ * una, una no importada no trae motivo, o las cifras no salen de las filas.
+ */
+export function comprobarRecuento(plan: Pick<Plan, 'filas' | 'recuento'>): void {
+  const mal = (por: string) => { throw new Error(`recuento_descuadrado: ${por}`); };
+  const { filas, recuento } = plan;
+  if (filas.length !== recuento.entrada) mal(`${filas.length} filas para una entrada de ${recuento.entrada}`);
+  const numeros = new Set(filas.map((f) => f.fila));
+  if (numeros.size !== filas.length) mal('fila repetida');
+  for (let n = 1; n <= recuento.entrada; n++) if (!numeros.has(n)) mal(`falta la fila ${n}`);
+  for (const f of filas) {
+    if (f.estado !== 'importar' && !f.motivo) mal(`la fila ${f.fila} no trae motivo`);
+    if (f.estado === 'importar' && !f.cliente) mal(`la fila ${f.fila} se importa sin cliente`);
+  }
+  const c = contar(filas);
+  if (c.importar !== recuento.importar || c.rechazadas !== recuento.rechazadas || c.ignoradas !== recuento.ignoradas) mal('cifras que no salen de las filas');
+  if (c.importar + c.rechazadas + c.ignoradas !== recuento.entrada) mal('entrada ≠ importar + rechazadas + ignoradas');
+}
+
+// ── ① El cerebro: UNA consulta, ≤ 15 filas, y su respuesta solo como sugerencia ─
+
+const MAX_FILAS_AL_MODELO = 15;
+
+type SalidaMapeo = { filaCabecera?: number | null; columnas: Record<string, string> };
+
+function salidaValida(s: unknown): s is SalidaMapeo {
+  if (!s || typeof s !== 'object') return false;
+  const c = (s as { columnas?: unknown }).columnas;
+  return !!c && typeof c === 'object' && !Array.isArray(c);
+}
+
+async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, columnas: Columna[], previa: Previa[]): Promise<EstadoCerebro> {
+  const estado: EstadoCerebro = { adaptador: cerebro.adaptador, consultado: false, ok: false, motivo: null, modelo: null };
+  // Solo se pregunta si hay algo SIN decidir: un fichero que el código entiende entero no gasta.
+  if (!columnas.some((c) => c.origen === 'ninguno' && c.muestras.length > 0)) {
+    estado.motivo = 'no_hace_falta';
+    return estado;
+  }
+  estado.consultado = true;
+  const r = await completarSinLanzar<{ ncol: number; roles: readonly Rol[]; filas: string[][] }, unknown>(cerebro, {
+    tarea: 'importador.mapeo_columnas',
+    entrada: { ncol: columnas.length, roles: ROLES, filas: tabla.filas.slice(0, MAX_FILAS_AL_MODELO) },
+    esquemaSalida: {
+      type: 'object',
+      required: ['columnas'],
+      properties: {
+        filaCabecera: { type: ['integer', 'null'] },
+        columnas: { type: 'object', additionalProperties: { enum: [...ROLES] } },
+      },
+    },
+    presupuesto: { msMax: 10_000, tokensSalidaMax: 600 },
+  });
+  if (!r.ok) { estado.motivo = r.motivo; return estado; }
+  if (!salidaValida(r.salida)) { estado.motivo = 'esquema_invalido'; estado.modelo = r.modelo; return estado; }
+  estado.ok = true;
+  estado.modelo = r.modelo;
+  const sugeridas = r.salida.columnas;
+  columnas.forEach((col, j) => {
+    const rol = sugeridas[`c${j}`];
+    if (!(ROLES as readonly string[]).includes(rol) || rol === col.rol) return;
+    // El código COMPRUEBA: una sugerencia comprobable que el contenido desmiente se tira.
+    const datos = celdasDeColumna(tabla, previa, j);
+    if (COMPROBADORES[rol as Rol] && proporcion(datos, rol as Rol) < 0.5) return;
+    col.sugerencia = { rol: rol as Rol, origen: 'modelo', modelo: r.modelo, discrepa: col.origen !== 'ninguno' };
+  });
+  return estado;
+}
+
+// ── Las dos entradas públicas ──────────────────────────────────────────────────
+
+/**
+ * Propone el plan: fila de cabecera, rol de cada columna y estado de cada fila. Con `cerebro`, añade
+ * SUGERENCIAS visibles en las columnas; el mapeo y las filas no cambian. Sin `cerebro`, el de
+ * producción («ninguno»).
+ */
+export async function analizar(tabla: Tabla, opciones: { cerebro?: Cerebro } = {}): Promise<Plan> {
+  const filaCabecera = detectarCabecera(tabla.filas);
+  const previa = clasificarPrevia(tabla, filaCabecera);
+  const columnas = proponerColumnas(tabla, filaCabecera, previa);
+  const cerebro = await sugerenciasDelCerebro(opciones.cerebro ?? crearCerebroNinguno(), tabla, columnas, previa);
+  return construirPlan(tabla, filaCabecera, columnas, [], cerebro);
+}
+
+/** ② El plan con el mapeo que mandó la PERSONA en la vista previa (y las filas que excluyó). */
+export function planConMapeo(tabla: Tabla, mapeo: Mapeo, excluidas: number[] = []): Plan {
+  const previa = clasificarPrevia(tabla, mapeo.filaCabecera);
+  const cab = mapeo.filaCabecera != null ? tabla.filas[mapeo.filaCabecera - 1] ?? [] : [];
+  const columnas: Columna[] = mapeo.columnas.map((rol, j) => ({
+    indice: j,
+    cabecera: (cab[j] ?? '').trim(),
+    rol,
+    origen: 'persona',
+    muestras: celdasDeColumna(tabla, previa, j).slice(0, 5),
+  }));
+  return construirPlan(tabla, mapeo.filaCabecera, columnas, excluidas, {
+    adaptador: 'ninguno', consultado: false, ok: false, motivo: 'mapeo_de_la_persona', modelo: null,
+  });
+}
+
+/** ¿Es este mapeo aplicable a esta tabla? Lo usa la ruta de ejecutar antes de tocar nada. */
+export function mapeoValido(tabla: Tabla, m: unknown): m is Mapeo {
+  if (!m || typeof m !== 'object') return false;
+  const { filaCabecera, columnas } = m as Partial<Mapeo>;
+  if (!Array.isArray(columnas) || columnas.length !== anchoDe(tabla)) return false;
+  if (!columnas.every((r) => (ROLES as readonly string[]).includes(r as string))) return false;
+  if (!columnas.includes('nombre')) return false;
+  if (filaCabecera === null || filaCabecera === undefined) return true;
+  return Number.isInteger(filaCabecera) && filaCabecera >= 1 && filaCabecera <= tabla.filas.length;
+}
