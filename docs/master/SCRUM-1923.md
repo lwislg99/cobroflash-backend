@@ -58,6 +58,12 @@ El mismo patrón estaba en **21 líneas de 20 ficheros** de `tests/`, además en
 
 **No lo he corrido contra Postgres en local:** en esta máquina no hay ninguno levantado (medido: nada escucha entre 5432 y 56000). Los 20 ficheros cambian una expresión y una línea de import, pasan `node --check`, y el obligatorio los corre con el banco desechable.
 
+## Corrido en local (Windows, node v26.13.1)
+
+- **La tanda completa NO terminó:** Claude Code la paró por falta de memoria en la máquina (2,5 GB libres de 16 GB al mirarlo). Llegó hasta los `scrum18xx`: 6.523 ✔ y 7 ficheros ✖, todos de navegador «44px» (`scrum1841`, `1843`, `1844`, `1847`, `1848`, `1849`, `1850`), que esta rama no toca (ni `public/` ni `src/`). No he medido por qué cayeron; no lo cuento como verde ni como rojo de esta rama.
+- **Dirigida, en serie:** los 22 ficheros de test de esta rama más `scrum262*`, `scrum1387*`, `scrum456*` y `scrum113*`: **33 ficheros · 140 tests · 117 pass · 0 fail · 23 saltados** (22 gateados «sin QA_DB_TEST=1 ni LIBRO_PG_URL» y ④ con su «NO MEDIDO» de Windows).
+- **Mutaciones:** `mutar-1405c.txt` (9 de 9 caen, BASE 10/9/0/1) y `mutar-1923.txt` (2 de 2 caen, BASE 4/4/0/0).
+
 ## Lo que NO sé
 
 - **Por qué el ritmo de pérdida CON sube** (3,4 → 7,8 → 8,5 %). Encaja con runners más cargados; no está medido.
