@@ -42,3 +42,10 @@ Los clientes se BORRAN de verdad (`desvincularYBorrar` → `deleteMany`, `custom
 - `node_modules` PROPIO en este árbol (la rama añade columnas: §10 de `trampas-del-entorno.md`). El cliente compartido no se tocó: misma fecha antes y después.
 
 **No medido:** yaqu.app (hasta el merge, tras el ALTER); el destino de staging del test. Los sembradores de `scripts/` que crean clientes con `prisma.customer.create` (4) dejan `numero` en NULL: en pantalla, «—». Son de staging y demo; el relleno los numera si se repite.
+
+## Reparación del 3-dic (relevo S1)
+
+- Main fusionado en la rama (merge, no rebase); conflicto en `docs/BUGS.md`: quedan las dos entradas (1892 de main y 1906).
+- Procedencia del cliente de Prisma (rojo del build): orden canónico de Prisma, @@unique/@@index, SIN cambio de DDL. El `@@unique([merchantId, numero])` de Customer va delante del `@@index([merchantId, callbackOn])` que trajo SCRUM-1876b, que es como Prisma escribe su copia.
+- `guard:lista-trabajos` (1 hallazgo): `PIEZAS_1906` declara la celda `#id` → `#numero`/«—» (customersView.js:796), una por fila, deshecha a neutro en los dos lados; GO orquestador, chat 3-dic. Control en rojo: con «N»/«-» en vez de «#»/«—» la pieza sale 0 de 2 y el guard cae; restaurado, verde.
+
