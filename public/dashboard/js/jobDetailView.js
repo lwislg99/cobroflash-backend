@@ -1390,7 +1390,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     campoTarea.addEventListener('blur', async () => {
       if (campoTarea.value.trim() === tarea) return; // nada que guardar
       try {
-        await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: { queHayQueHacer: campoTarea.value } });
+        await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ queHayQueHacer: campoTarea.value }) });
         refresh();
       } catch {
         campoTarea.value = tarea; // se deshace lo tecleado: mentir sería peor

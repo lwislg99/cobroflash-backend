@@ -40,3 +40,16 @@ Etiqueta (`aria-labelledby` al rótulo de la línea) · toque: el campo tiene 3 
 ## Pendiente
 
 - r42: cotejo en yaqu.app tras el merge (ficha de un trabajo de +qa sin tarea: la línea sale con el campo; escribir, salir del campo, recargar y que siga).
+
+### Reparación del PR #3541 (S2, 3-dic-2026)
+
+Dos rojos del CI, los dos con causa en la rama:
+- **SCRUM-704** (serializar FUERA): el PATCH de la tarea mandaba el cuerpo como objeto (3 llamadas y el
+  tope eran 2). Se arregla en el código: `body: JSON.stringify({ queHayQueHacer: … })`.
+- **guard:detalle-trabajo-917** (16 hallazgos, F.1/F.2): su inventario iba por detrás de la espec de esta
+  rama («Qué hay que hacer», para el jefe SIEMPRE presente y abierta). **Re-especificado, autorizado con
+  nombre por el orquestador (chat 3-dic-2026)**, citando la conducta en este registro y los textos en
+  SCRUM-1656 c.23093: `tarea` entra en `LINEAS_F` (5 → 6 en los casos del jefe; el técnico sin tarea,
+  sin ella), y F.2 la exige ABIERTA al jefe; las demás siguen cerradas. En F.7 esa línea no se pulsa
+  (la cerraría): se mide su campo y la ayuda firmada. Medido: 260/260; quitando la apertura en el
+  producto, el guard cae en F.2 y F.7 nombrando la línea.
