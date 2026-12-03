@@ -36,8 +36,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'public/dashboard/js/quotesDetailView.js',
-    de: 'archivarBtn = window.overflowMenu([boton]);',
-    a: 'archivarBtn = window.overflowMenu([]);',
+    // SCRUM-1922 · el «⋯» es uno, compartido con «Eliminar»: «Archivar» entra en él por `enMasAcciones`.
+    de: 'enMasAcciones.archivar = boton;',
+    a: 'enMasAcciones.archivar = null;',
     cae: 'SCRUM-1917b · en «sent» la ficha ofrece «Archivar», pregunta con la T2 y archiva',
   },
 ];

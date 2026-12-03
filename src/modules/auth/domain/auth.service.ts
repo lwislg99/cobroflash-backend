@@ -53,6 +53,90 @@ function generateToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
+// ── SCRUM-1894 · EL CÓDIGO DEL CORREO (hotfix del piloto, SCRUM-1893) ───────────────────────────────
+//
+// El correo del enlace mágico lleva además un código de 6 cifras para entrar desde OTRO aparato (el
+// correo en el móvil, la sesión en el ordenador). Diseño aprobado en SCRUM-1656 c.23139:
+//
+//  · El código SALE del token: no hay columna nueva ni fila nueva. La MISMA fila `magic_link`, los
+//    MISMOS 15 minutos, el MISMO `usedAt`: usar el enlace o el código la gasta para los dos.
+//  · Solo vale el código del ÚLTIMO correo de acceso de ese email. Pedir correos desde muchas IP no
+//    multiplica los códigos válidos; con los intentos limitados en la ruta (5 por IP+correo y 5 por
+//    correo, cada 15 min), la probabilidad de acertar a ciegas es ≤ 5 entre un millón.
+//  · Las invitaciones al equipo (7 días, otra clase de correo, sin código) NO cuentan como «correo de
+//    acceso»: se distinguen por su caducidad.
+
+/** El código que acompaña a un token de enlace mágico: 6 cifras. Determinista: sin el token no se
+ *  calcula. No se exporta: el test lo recalcula con SU propia copia de la receta (oráculo aparte). */
+function codigoDelEnlace(token: string): string {
+  const huella = crypto.createHash('sha256').update(`yaqu-codigo-de-acceso:${token}`).digest();
+  return String(huella.readUInt32BE(0) % 1_000_000).padStart(6, '0');
+}
+
+/** Lo que se teclea, sin espacios ni guiones («123 456» → «123456»). `null` si no son 6 cifras.
+ *  (Son cifras, no texto de persona: no hay tildes que normalizar.) */
+export function normalizarCodigo(valor: unknown): string | null {
+  if (typeof valor !== 'string' && typeof valor !== 'number') return null;
+  const limpio = String(valor).replace(/[\s-]/g, '');
+  return /^\d{6}$/.test(limpio) ? limpio : null;
+}
+
+/** «123456» → «123 456», como se pinta en el correo (se lee mejor y se teclea igual). */
+function codigoParaLeer(codigo: string): string {
+  return `${codigo.slice(0, 3)} ${codigo.slice(3)}`;
+}
+
+/**
+ * A quién da acceso un email: la misma precedencia que `requestMagicLink` (el dueño gana; un operario
+ * suspendido es como si no existiera). `null` si no hay cuenta.
+ */
+async function cuentaDelCorreo(email: string): Promise<{ merchantId: number; teamMemberId: number | null } | null> {
+  const merchant = await prisma.merchant.findUnique({ where: { email }, select: { id: true } });
+  if (merchant) return { merchantId: merchant.id, teamMemberId: null };
+  const teamMember = await prisma.teamMember.findUnique({
+    where: { email }, select: { id: true, merchantId: true, status: true },
+  });
+  if (!teamMember || teamMember.status === 'suspended') return null;
+  return { merchantId: teamMember.merchantId, teamMemberId: teamMember.id };
+}
+
+/** Una fila `magic_link` es de un correo de ACCESO (15 min) y no de una invitación (7 días). */
+function esCorreoDeAcceso(fila: { createdAt: Date; expiresAt: Date }): boolean {
+  return fila.expiresAt.getTime() - fila.createdAt.getTime() <= MAGIC_LINK_TTL_MS + 60_000;
+}
+
+/**
+ * SCRUM-1894 · canjea el código del correo. Devuelve el token de SESIÓN, o `null` si no vale — y
+ * `null` es lo MISMO para «ese email no existe» que para «código equivocado», para no delatar cuentas.
+ */
+export async function canjearCodigoDeAcceso(email: string, codigo: string): Promise<string | null> {
+  const cuenta = await cuentaDelCorreo(email);
+  if (!cuenta) return null;
+
+  const recientes = await prisma.authSession.findMany({
+    where: { merchantId: cuenta.merchantId, teamMemberId: cuenta.teamMemberId, type: 'magic_link' },
+    orderBy: { id: 'desc' },
+    take: 10,
+  });
+  const ultimo = recientes.find(esCorreoDeAcceso);
+  if (!ultimo) return null;
+
+  const esperado = Buffer.from(codigoDelEnlace(ultimo.token));
+  const recibido = Buffer.from(codigo);
+  if (esperado.length !== recibido.length || !crypto.timingSafeEqual(esperado, recibido)) return null;
+
+  // Se gasta con una escritura CONDICIONAL: si el enlace (o el mismo código desde otra pestaña) se
+  // canjeó entre la lectura y aquí, no se abren dos sesiones con una sola credencial.
+  const ahora = new Date();
+  const gastado = await prisma.authSession.updateMany({
+    where: { id: ultimo.id, usedAt: null, expiresAt: { gt: ahora } },
+    data: { usedAt: ahora },
+  });
+  if (gastado.count !== 1) return null;
+
+  return abrirSesionDesde({ merchantId: ultimo.merchantId, teamMemberId: ultimo.teamMemberId });
+}
+
 // SCRUM-39: los magic links (credenciales temporales: 15 min login / 7 días invitación)
 // SOLO se loguean si el email está realmente deshabilitado (fallback dev/staging sin
 // RESEND_API_KEY ni SMTP_URL — ahí el log es la única forma de entrar) o con
@@ -113,7 +197,10 @@ async function issueLoginLink(params: {
 <p style="margin:0">${intro}</p>`,
         ctaLabel: 'Entrar en YaQu',
         ctaUrl: link,
-        footnote: 'Este enlace es de un solo uso y caduca en 15 minutos. Si no lo solicitaste, puedes ignorar este correo.',
+        // SCRUM-1894 · T1 y T2, firmados por delegación en SCRUM-1656 c.23139 (uso nº34). El código son
+        // cifras calculadas aquí: no lleva nada del usuario y no hace falta escaparlo.
+        bajoElBotonHtml: `¿Vas a entrar desde otro aparato? Escribe este código en la pantalla de acceso:<br/><strong>${codigoParaLeer(codigoDelEnlace(token))}</strong>`,
+        footnote: 'El enlace y el código son de un solo uso y caducan en 15 minutos. Si no lo solicitaste, puedes ignorar este correo.',
       }),
       // SCRUM-508 · deja fila. Va al PROFESIONAL o a un operario suyo, nunca a un cliente:
       // `customerId` nulo. `merchantId` es la cuenta a la que da acceso, que es lo consultable.
@@ -258,6 +345,16 @@ export async function verifyMagicLink(token: string): Promise<string | null> {
 
   await prisma.authSession.update({ where: { id: session.id }, data: { usedAt: new Date() } });
 
+  // La sesión nueva es del MISMO comercio y miembro que la fila gastada (regla 2): se pasan los dos
+  // campos y nada más.
+  return abrirSesionDesde({ merchantId: session.merchantId, teamMemberId: session.teamMemberId });
+}
+
+/**
+ * Lo que pasa DESPUÉS de gastar un enlace (o su código, SCRUM-1894): activar al operario invitado y
+ * crear la sesión de 30 días. Una sola copia para los dos caminos de entrada.
+ */
+async function abrirSesionDesde(session: { merchantId: number; teamMemberId: number | null }): Promise<string> {
   // Si es invitación de team member, activar el miembro
   if (session.teamMemberId) {
     await prisma.teamMember.update({

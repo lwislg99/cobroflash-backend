@@ -68,8 +68,11 @@ const QUOTE_ACTION_REGISTRY = [
   // pidió (HOTFIX-PILOTO 4/14) y firmó el alcance («1 vale», SCRUM-1897 c.23101): se borra lo que no
   // tiene factura, ni cobro, ni aceptación. Por eso `accepted` es `oculta`; la factura y el cobro no
   // son estados, los mira la ficha con el dato (`invoices`, `charge`). Lo aceptado se ARCHIVA (1917).
-  // Va al «⋮» como «Archivar»: la ficha, que no pinta «⋮», lo pone en la cabecera junto a él.
-  { id: 'btnEliminar',         destinos: { draft: 'overflow',   pending_approval: 'overflow',   sent: 'overflow',    accepted: 'oculta',    rejected: 'overflow',  expired: 'overflow' } },
+  // SCRUM-1922 · DÓNDE: la firma nº28 (SCRUM-1656 c.23106) pide «botón en la cabecera junto a
+  // «Archivar»», y la ley deja dos secundarias. En `rejected` queda hueco (sólo «Descargar PDF») →
+  // `secundaria`, botón. En los demás las dos están ocupadas → `overflow`, y la ficha lo pone en el
+  // MISMO «⋯» de la cabecera que «Archivar». Tabla y pantalla dicen lo mismo en los seis estados.
+  { id: 'btnEliminar',         destinos: { draft: 'overflow',   pending_approval: 'overflow',   sent: 'overflow',    accepted: 'oculta',    rejected: 'secundaria', expired: 'overflow' } },
 ];
 
 // ── RÓTULOS · REGLA 30: NINGUNO ESTÁ APROBADO ────────────────────────────────────────────────

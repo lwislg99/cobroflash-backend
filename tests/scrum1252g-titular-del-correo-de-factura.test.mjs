@@ -35,6 +35,9 @@ async function correoDe(numero) {
   const factura = { id: 7100, merchantId: 4243, customerId: 56, number: numero, status: 'issued', pdfUrl: '/x.pdf' };
   const doble = dobleDeLaBase({
     'invoice.findUnique': () => ({ ...factura }),
+  // SCRUM-1915: la puerta de envíos lee el merchant (sus flags); la base real lo tiene, y sin él la
+  // puerta falla CERRADA y el correo no sale.
+  'merchant.findUnique': () => ({ country: 'ES', flags: null }),
     'emailMessage.create': (a) => ({ id: 1, createdAt: new Date(), ...a.data }),
   });
   const fPrisma = rutaDe('dist/core/db/prisma.js');

@@ -122,6 +122,12 @@ export const PUBLIC_ACCESS_DECLARED: ReadonlyArray<PublicAccessDeclaration> = [
   { method: 'GET', path: '/auth/verify', kind: 'token', reason: 'AuthSession.token, 256 bits, un solo uso' },
   {
     method: 'POST',
+    path: '/auth/codigo',
+    kind: 'token',
+    reason: 'SCRUM-1894: código de 6 cifras que SALE del AuthSession.token del último correo de acceso de ese email (misma fila, 15 min, un solo uso); 401 idéntico exista o no el email; 5 intentos/15 min por IP+correo y 5 por correo',
+  },
+  {
+    method: 'POST',
     path: '/auth/test-login',
     kind: 'internal',
     reason: 'triple cerradura: flag E2E_TEST_LOGIN_ENABLED + secreto timing-safe + allowlist de emails',

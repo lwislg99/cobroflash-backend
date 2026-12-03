@@ -17,6 +17,23 @@ import { buildAlbaranFirmado, buildAlbaranParaFirmar } from '../../../integratio
 import { ensureAlbaranPdf } from './albaran.service';
 import { clienteDelDocumento } from '../../invoicing/domain/clienteCongelado'; // SCRUM-1650c
 import { SEND_FAILURE_MESSAGES, type SendFailureReason } from '../../../lib/sendOutcome';
+import { corteDeEnvioACliente, registrarCorteDeWhatsApp, type MotivoDeCorte } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
+
+/**
+ * SCRUM-1915 · un envío cortado por la puerta (botón de emergencia o cliente silenciado): fila failed
+ * con su motivo y la respuesta de «el envío no salió» de siempre (200, `whatsapp_send_failed` y su
+ * texto ya aprobado). Sin texto nuevo: el motivo va en la fila, como `baja_no_comprobable`.
+ */
+async function envioCortado(p: {
+  albaranId: number; merchantId: number; customerId: number | null; to: string;
+  motivo: MotivoDeCorte; type: 'template' | 'service';
+}): Promise<AlbaranFirmadoSendResult> {
+  await registrarCorteDeWhatsApp({
+    merchantId: p.merchantId, customerId: p.customerId, to: p.to, motivo: p.motivo, type: p.type,
+    relatedType: 'albaran', relatedId: p.albaranId,
+  });
+  return { ok: false, reason: 'whatsapp_send_failed', message: SEND_FAILURE_MESSAGES.whatsapp_send_failed, status: 200 };
+}
 
 // SCRUM-126: `status` distingue PRECONDICIÓN (nunca se intentó el envío — 404/409, el
 // caller no debe leer `sent`) de ENVÍO INTENTADO que no salió (siempre 200 — el caller
@@ -57,6 +74,11 @@ export async function sendAlbaranFirmadoWhatsApp(albaranId: number): Promise<Alb
   // SCRUM-126: "customer_missing_phone" (no "sin_telefono") — mismo código que usan
   // invoiceWhatsApp.service.ts y sendQuote.service.ts para la misma condición.
   if (!to) return { ok: false, reason: 'customer_missing_phone', message: 'Este cliente no tiene WhatsApp guardado.', status: 409 };
+
+  // SCRUM-1915 · la puerta de envíos, ANTES de preparar el adjunto. Esta vía no tenía el merchant
+  // leído: la puerta lo lee (y si no puede, corta).
+  const corte = await corteDeEnvioACliente({ merchantId: albaran.merchantId, customerId: customer?.id ?? null });
+  if (corte) return await envioCortado({ albaranId: albaran.id, merchantId: albaran.merchantId, customerId: customer?.id ?? null, to, motivo: corte, type: 'template' });
 
   // PDF firmado → bytes → media_id. Con la 48 el PDF es auth-only, por eso media_id y no link.
   const { diskPath, numero } = await ensureAlbaranPdf(albaran.id);
@@ -122,7 +144,8 @@ export async function sendAlbaranParaFirmarWhatsApp(albaranId: number): Promise<
 
   const [job, merchant] = await Promise.all([
     prisma.job.findFirst({ where: { id: albaran.jobId, merchantId: albaran.merchantId }, select: { customerId: true } }),
-    prisma.merchant.findUnique({ where: { id: albaran.merchantId }, select: { name: true, legalName: true } }),
+    // SCRUM-1915: `flags` y `country` para la puerta de envíos.
+    prisma.merchant.findUnique({ where: { id: albaran.merchantId }, select: { name: true, legalName: true, flags: true, country: true } }),
   ]);
   if (!job) return { ok: false, reason: 'job_not_found', message: 'El trabajo del albarán no existe.', status: 404 };
   const customer = await prisma.customer.findFirst({
@@ -133,6 +156,11 @@ export async function sendAlbaranParaFirmarWhatsApp(albaranId: number): Promise<
   // SCRUM-126: "customer_missing_phone" (no "sin_telefono") — mismo código que usan
   // invoiceWhatsApp.service.ts y sendQuote.service.ts para la misma condición.
   if (!to) return { ok: false, reason: 'customer_missing_phone', message: 'Este cliente no tiene WhatsApp guardado.', status: 409 };
+
+  // SCRUM-1915 · la puerta de envíos, ANTES de marcar `enviadoParaFirmaAt`: un envío cortado no puede
+  // dejar el albarán como «enviado para firmar». `merchant` null (no se pudo leer) corta.
+  const corte = await corteDeEnvioACliente({ merchantId: albaran.merchantId, customerId: customer?.id ?? null, merchant });
+  if (corte) return await envioCortado({ albaranId: albaran.id, merchantId: albaran.merchantId, customerId: customer?.id ?? null, to, motivo: corte, type: 'service' });
 
   // Token OPACO (128 bits) perezoso: si ya existe se reutiliza (link estable). Marca de envío.
   const token = albaran.firmaToken || crypto.randomBytes(16).toString('hex');

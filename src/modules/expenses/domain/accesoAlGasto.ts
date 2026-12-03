@@ -16,6 +16,7 @@ import { seesOnlyOwnJobs } from '../../../core/http/roleCapabilities';
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../jobs/domain/accesoAlTrabajo';
 import { trabajoDelPresupuesto } from './expenses.service';
 import { numeroVisibleDelPresupuesto } from '../../quotes/domain/revision'; // SCRUM-1898b
+import { precioConDto } from '../../../core/utils/utils'; // SCRUM-1898c · el importe valorado, con el dto de la línea
 
 export interface QuienLlama {
   merchantId: number;
@@ -120,15 +121,17 @@ function gastoIdDeLaLinea(linea: unknown): number | null {
 const comoLista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 /**
- * SCRUM-1898c · el IMPORTE con que una línea valora su gasto: `qty × price`, sin IVA, redondeado a
- * céntimos. Es lo que pidió S2 para el pie «Coste {X} · Valorado {Y}» (nº36), al pie de la letra:
- * `price` tal cual, SIN aplicarle el `dto` de la línea. Si falta `qty` o `price` como número, `null`:
+ * SCRUM-1898c · el IMPORTE con que una línea valora su gasto, para el pie «Coste {X} · Valorado {Y}»
+ * (nº36, S2): `qty × price` CON EL DESCUENTO DE LA LÍNEA (`precioConDto`, el mismo que usa
+ * `calcTotal`), sin IVA, redondeado a céntimos. Es lo que el cliente va a pagar por esa línea: sin el
+ * `dto` el pie mentiría al alza (decisión del orquestador, 3-dic). El descuento GLOBAL del presupuesto
+ * no se reparte aquí: es del documento, no de la línea. Si falta `qty` o `price` como número, `null`:
  * no hay número que dar, y S2 no pinta el pie (fail-closed) en vez de pintar un cero inventado.
  */
 function importeDeLaLinea(linea: unknown): number | null {
-  const l = linea as { qty?: unknown; price?: unknown } | null;
+  const l = linea as { qty?: unknown; price?: unknown; dto?: unknown } | null;
   if (typeof l?.qty !== 'number' || typeof l?.price !== 'number') return null;
-  const importe = Math.round(l.qty * l.price * 100) / 100;
+  const importe = Math.round(l.qty * precioConDto(l.price, l.dto) * 100) / 100;
   return Number.isFinite(importe) ? importe : null;
 }
 

@@ -12,6 +12,7 @@ import { formatMoneyEs } from '../../../core/utils/utils';
 import { canalDeWhatsApp, tieneNumeroDeContacto } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { BASE_URL } from '../../../core/config/env';
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
+import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 
 export type SendQuoteResult =
   | { ok: true; sent: true; to: string; quoteId: number }
@@ -54,6 +55,18 @@ export async function sendQuoteWhatsAppToCustomer(
   const to = canalDeWhatsApp(quote.customer);
   if (!to) {
     return { ok: false, sent: false, reason: 'invalid_phone_format' };
+  }
+
+  // SCRUM-1915 · el botón de emergencia del merchant y el silencio de este cliente, ANTES de nada que
+  // prepare el envío. El merchant ya viene leído entero (con `flags`). Cortado → fila failed con su
+  // motivo y el error genérico de siempre (sin texto nuevo, como `baja_no_comprobable`).
+  const corte = await corteDeEnvioACliente({ merchantId: quote.merchantId, customerId: quote.customerId, merchant: quote.merchant });
+  if (corte) {
+    await registrarCorteDeWhatsApp({
+      merchantId: quote.merchantId, customerId: quote.customerId, to, motivo: corte, type: 'service',
+      relatedType: 'quote', relatedId: quote.id,
+    });
+    return { ok: false, sent: false, reason: 'whatsapp_send_failed', error: corte };
   }
 
   // A5.5 (ciclo cero-plantillas): ventana abierta → TEXTO de sesión (0 €, texto

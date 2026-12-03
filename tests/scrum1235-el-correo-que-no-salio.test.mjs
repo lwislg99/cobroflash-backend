@@ -68,6 +68,9 @@ function banco({ chargeId = 900, invoiceId = 7000, numero = 'F260001', resend = 
   const factura = { id: invoiceId, merchantId: MERCHANT, customerId: 55, chargeId, number: numero, status: 'issued', pdfUrl: '/x.pdf' };
 
   const doble = dobleDeLaBase({
+    // SCRUM-1915: el correo al cliente pasa por la puerta de envíos, que lee el merchant (sus flags).
+    // La base real lo tiene; sin él la puerta falla CERRADA (`puerta_no_comprobable`) y no sale nada.
+    'merchant.findUnique': () => ({ country: 'ES', flags: null }),
     'charge.findUnique': () => ({ ...cobro }),
     'charge.update': (a) => { Object.assign(cobro, a?.data ?? {}); return { ...cobro }; },
     'charge.findMany': () => [{ ...cobro }],

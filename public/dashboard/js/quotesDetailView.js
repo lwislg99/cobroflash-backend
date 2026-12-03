@@ -240,6 +240,20 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   page.appendChild(archivoBox);
   let archivarBtn = null;
 
+  // SCRUM-1922 · UN SOLO «⋯» en la cabecera. «Archivar» y «Eliminar presupuesto» van donde diga la
+  // tabla; las que digan `overflow` comparten este menú (dos «⋯» serían dos menús para lo mismo). Se
+  // rehace entero cuando cambia lo que lleva: `overflowMenu` fija sus ítems al crearse.
+  // Sin el componente, no se pinta (falla CERRADO): un botón visible sería otra divergencia.
+  const enMasAcciones = { archivar: null, eliminar: null };
+  let masAcciones = null;
+  function pintarMasAcciones() {
+    if (masAcciones) { masAcciones.remove(); masAcciones = null; }
+    const items = [enMasAcciones.archivar, enMasAcciones.eliminar].filter(Boolean);
+    if (!items.length || typeof window.overflowMenu !== 'function') return;
+    masAcciones = window.overflowMenu(items);
+    headRight.insertBefore(masAcciones, backBtn);
+  }
+
   async function cambiarArchivo(archivar, boton) {
     const pregunta = st === 'accepted' ? TEXTOS_ARCHIVO.confirmarAceptado : TEXTOS_ARCHIVO.confirmar;
     if (archivar && !window.confirm(pregunta)) return;
@@ -268,6 +282,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     archivoBox.innerHTML = '';
     archivoBox.className = '';
     if (archivarBtn) { archivarBtn.remove(); archivarBtn = null; }
+    enMasAcciones.archivar = null;
+    pintarMasAcciones();
     if (quote.archivedAt) {
       archivoBox.className = 'detail-section';
       const aviso = document.createElement('div');
@@ -300,14 +316,14 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     // SCRUM-1917b (plan SCRUM-1917 c.23136) · TABLA = PANTALLA también en el destino: si la tabla dice
     // `overflow`, «Archivar» va dentro del «⋯» de la casa (`overflowMenu`, SCRUM-31, AB3), no como
     // botón visible. Con otro destino visible, botón como hasta ahora.
-    // Sin el componente, no se ofrece (falla CERRADO): un botón visible sería otra divergencia.
+    // SCRUM-1922 · ese «⋯» es el de la cabecera, compartido con «Eliminar» (`pintarMasAcciones`).
     if (destino === 'overflow') {
-      if (typeof window.overflowMenu !== 'function') return;
-      archivarBtn = window.overflowMenu([boton]);
+      enMasAcciones.archivar = boton;
+      pintarMasAcciones();
     } else {
       archivarBtn = boton;
+      headRight.insertBefore(archivarBtn, masAcciones || backBtn);
     }
-    headRight.insertBefore(archivarBtn, backBtn);
   }
   pintarArchivo();
 
@@ -326,6 +342,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   const rotuloEliminar = window.QUOTE_ACTION_ROTULOS && window.QUOTE_ACTION_ROTULOS.btnEliminar;
   const puedeEliminar = window.appUserRole === 'admin'
     && !!destinoEliminar && destinoEliminar !== 'oculta' && !!rotuloEliminar
+    && (destinoEliminar !== 'overflow' || typeof window.overflowMenu === 'function') // SCRUM-1922: sin «⋯», no se ofrece
     && Array.isArray(quote.invoices) && quote.invoices.length === 0
     && quote.charge === null && !decisionAceptada;
 
@@ -334,7 +351,19 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     eliminarBtn.className = 'btn-secondary btn-sm';
     eliminarBtn.setAttribute('data-accion', 'btnEliminar');
     eliminarBtn.textContent = rotuloEliminar;
-    headRight.insertBefore(eliminarBtn, backBtn);
+    // SCRUM-1922 · DÓNDE lo dice la tabla: `overflow` → el «⋯» de la cabecera, con «Archivar»; si no,
+    // botón en la fila (en `rejected`, la secundaria que quedaba libre). Firma nº28: «en la cabecera».
+    if (destinoEliminar === 'overflow') {
+      enMasAcciones.eliminar = eliminarBtn;
+      pintarMasAcciones();
+    } else {
+      headRight.insertBefore(eliminarBtn, masAcciones || backBtn);
+    }
+    // Ya no es borrable: fuera de la fila y fuera del «⋯» (que fija sus ítems al crearse).
+    const quitarEliminar = () => {
+      eliminarBtn.remove();
+      if (enMasAcciones.eliminar === eliminarBtn) { enMasAcciones.eliminar = null; pintarMasAcciones(); }
+    };
 
     // La confirmación EN LA PÁGINA, con el patrón de SCRUM-993: `.alert.info` + `.alb-confirmar-fila`.
     const confirmar = document.createElement('div');
@@ -397,7 +426,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           : (err && err.status === 409 && TEXTOS_ELIMINAR[codigo]) || null;
         if (motivo) {
           // El presupuesto ya no es borrable (o ya no está): no se vuelve a ofrecer.
-          eliminarBtn.remove();
+          quitarEliminar();
           setStatus('error', motivo);
         } else {
           siEliminar.disabled = false;

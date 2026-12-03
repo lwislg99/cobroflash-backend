@@ -27,6 +27,14 @@
     <input type="email" id="email" placeholder="tu@email.com" required autocomplete="email" autofocus/>
     <button class="btn" type="submit" id="btn">Enviar enlace de acceso</button>
   </form>
+  <!-- SCRUM-1894: el código de 6 cifras del mismo correo, para entrar desde OTRO aparato. Aparece al
+       enviar el enlace (lo destapa el guion). Textos T3–T5 firmados en SCRUM-1656 c.23139. -->
+  <form id="codigo-form" hidden>
+    <label for="codigo">Código del correo</label>
+    <p id="codigo-ayuda">Si abres el correo en otro aparato, escribe aquí las 6 cifras.</p>
+    <input type="text" id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" aria-describedby="codigo-ayuda" required/>
+    <button class="btn" type="submit" id="btn-codigo">Entrar con el código</button>
+  </form>
   <div id="alert" class="alert" role="alert" aria-live="assertive" hidden></div>
   <div id="resend-row" class="resend-row" hidden></div>
   <div class="register-link">¿Primera vez? <a href="/register.html">Crea tu cuenta gratis</a></div>

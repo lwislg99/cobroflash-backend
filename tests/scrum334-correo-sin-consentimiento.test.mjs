@@ -260,6 +260,9 @@ const LECTORES_DECLARADOS = {
   // la ruta cerrada de SCRUM-1515 sin persistir nada (`tests/scrum1685-alta-con-invitacion.test.mjs`).
   '/auth/register': 'ejecucion del contrato (6.1.b): el INVITADO pide la cuenta; el correo ES el servicio. Sin invitacion no persiste nada',
   '/auth/test-login': 'interno, triple cerradura (flag + secreto + allowlist); no es superficie de captacion',
+  // SCRUM-1894: el codigo del correo de acceso. Lee el correo solo para BUSCAR la cuenta y su ultimo
+  // enlace; guarda una sesion (merchantId/token/type/expiresAt), nunca el correo.
+  '/auth/codigo': 'ejecucion del contrato (6.1.b): entra en una cuenta que ya existe con el codigo de su propio correo de acceso; no persiste correo',
 };
 
 test('SCRUM-334 · RATCHET: las rutas publicas que leen un correo son las declaradas', () => {

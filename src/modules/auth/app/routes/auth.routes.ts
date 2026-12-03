@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import crypto from 'crypto';
-import { requestMagicLink, verifyMagicLink, revokeSession, registerMerchant } from '../../domain/auth.service';
+import { requestMagicLink, verifyMagicLink, revokeSession, registerMerchant, canjearCodigoDeAcceso, normalizarCodigo } from '../../domain/auth.service';
 import { setCookie, clearCookie } from '../../../../core/http/authMiddleware';
-import { rateLimit } from '../../../../core/http/rateLimit'; // A11.2 (S3)
+import { rateLimit, hitRateLimit, RESPUESTA_DEMASIADOS_INTENTOS } from '../../../../core/http/rateLimit'; // A11.2 (S3)
 import { prisma } from '../../../../core/db/prisma';
 import { isInvitedEmail } from '../../../../core/config/env';
 import { LOGIN_JS, RUTA_LOGIN_JS } from './loginNavegador'; // SCRUM-1647c
@@ -14,6 +14,12 @@ const router = Router();
 // 30 verificaciones/15min por IP (el token en sí ya es aleatorio y de un solo uso).
 const loginLimiter    = rateLimit({ scope: 'login',    max: 5,  windowMs: 15 * 60_000, withEmail: true });
 const verifyLimiter   = rateLimit({ scope: 'verify',   max: 30, windowMs: 15 * 60_000 });
+// SCRUM-1894: el código del correo, con los MISMOS números que el envío (5 cada 15 min por IP+correo)…
+const codigoLimiter   = rateLimit({ scope: 'codigo',   max: 5,  windowMs: 15 * 60_000, withEmail: true });
+// …y además 5 cada 15 min por CORREO, venga de la IP que venga: así un código tiene como mucho 5
+// intentos en su vida (15 min), y acertar a ciegas es ≤ 5 entre un millón.
+const INTENTOS_DE_CODIGO_POR_CORREO = 5;
+const VENTANA_DEL_CODIGO_MS = 15 * 60_000;
 // SCRUM-1685: el de antes de SCRUM-1515 (68e33c716^), sólo para quien ya pasó la puerta de invitados.
 const registerLimiter = rateLimit({ scope: 'register', max: 5,  windowMs: 15 * 60_000, withEmail: true });
 
@@ -134,6 +140,45 @@ router.get('/verify', verifyLimiter, async (req, res) => {
   } catch (err) {
     console.error('[GET /auth/verify]', err);
     return res.redirect('/login.html?error=internal_error');
+  }
+});
+
+// POST /auth/codigo  { email, codigo } — SCRUM-1894 (hotfix del piloto, SCRUM-1893)
+//
+// El código de 6 cifras del correo del enlace mágico, para entrar desde OTRO aparato. Es la MISMA
+// credencial que el enlace (sale de su token, la misma fila y los mismos 15 min; gastar uno gasta el
+// otro): la lógica vive en `canjearCodigoDeAcceso`. Aquí sólo la puerta:
+//  · «email que no existe» y «código equivocado» dan el MISMO 401, como el 200 de `/login`;
+//  · intentos: el limitador por IP+correo de arriba Y un tope por correo que no se salta cambiando de IP;
+//  · los `message` son T6/T7, firmados por delegación en SCRUM-1656 c.23139 (uso nº34); el de correo
+//    inválido y el de error interno son los que `login.html` ya pinta para esos mismos códigos.
+router.post('/codigo', codigoLimiter, async (req, res) => {
+  const email = String(req.body?.email || '').toLowerCase().trim();
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ error: 'invalid_email', message: 'Escribe un correo electrónico válido.' });
+  }
+  const codigo = normalizarCodigo(req.body?.codigo);
+  if (!codigo) {
+    return res.status(400).json({ error: 'codigo_mal_escrito', message: 'Escribe las 6 cifras del código.' });
+  }
+  if (hitRateLimit(`codigo-por-correo:${email}`, INTENTOS_DE_CODIGO_POR_CORREO, VENTANA_DEL_CODIGO_MS)) {
+    // El MISMO 429 que el limitador (su texto no se copia a mano); los dos campos a la vista.
+    return res.status(429).json({ error: RESPUESTA_DEMASIADOS_INTENTOS.error, message: RESPUESTA_DEMASIADOS_INTENTOS.message });
+  }
+
+  try {
+    const sessionToken = await canjearCodigoDeAcceso(email, codigo);
+    if (!sessionToken) {
+      return res.status(401).json({
+        error: 'codigo_no_vale',
+        message: 'El código no es correcto o ha caducado. Usa el del último correo o pide otro.',
+      });
+    }
+    setCookie(res, sessionToken);
+    return res.json({ ok: true }); // el token viaja SOLO en la cookie HttpOnly
+  } catch (err: any) {
+    console.error('[POST /auth/codigo]', err?.message || 'error'); // sin correo ni código en el log
+    return res.status(500).json({ error: 'internal_error', message: 'Error interno. Inténtalo de nuevo.' });
   }
 });
 

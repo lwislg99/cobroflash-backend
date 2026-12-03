@@ -54,7 +54,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { // Se ofrece borrar lo que el cliente ya aceptó.
     fichero: 'public/dashboard/js/quotesDetailView.js', de: '&& !decisionAceptada;', a: ';', cae: 'SCRUM-1897b · ② SUELO + matriz: admin en un estado borrable sin factura ni cobro → UN botón; el resto → ninguno' },
   { // Tras un 409 se sigue ofreciendo borrar lo que ya no es borrable.
-    fichero: 'public/dashboard/js/quotesDetailView.js', de: 'eliminarBtn.remove();', a: '', cae: 'SCRUM-1897b · ④ 409 facturado → su texto, sin navegar, sin T4 y sin ofrecer archivar' },
+    // SCRUM-1922 · en `sent` (overflow) el ítem vive en el «⋯»: lo que hay que quitar es la llamada.
+    fichero: 'public/dashboard/js/quotesDetailView.js', de: 'quitarEliminar();', a: '', cae: 'SCRUM-1897b · ④ 409 facturado → su texto, sin navegar, sin T4 y sin ofrecer archivar' },
+  { // SCRUM-1922 · la ficha vuelve a pintar «Eliminar» visible aunque la tabla diga `overflow`.
+    fichero: 'public/dashboard/js/quotesDetailView.js', de: "if (destinoEliminar === 'overflow') {", a: 'if (false) {', cae: 'SCRUM-1922 · TABLA = PANTALLA: en cada estado borrable, «Eliminar» está donde la tabla dice, y hay UN solo «⋯»' },
+  { // SCRUM-1922 · «Eliminar» se va a un «⋯» propio: dos menús en la misma cabecera.
+    fichero: 'public/dashboard/js/quotesDetailView.js', de: 'enMasAcciones.eliminar = eliminarBtn;\n      pintarMasAcciones();', a: "headRight.insertBefore(window.overflowMenu([eliminarBtn]), backBtn);", cae: 'SCRUM-1922 · ② donde la tabla dice `overflow`, «Eliminar» va en el MISMO «⋯» que «Archivar»' },
 ];
 
 /** La ficha que devuelve el detalle. Rango de teléfono IMPOSIBLE: ningún envío llega a nadie. */
@@ -120,20 +125,25 @@ async function fichaDe(banco, id) {
   await espera();
   const nodos = () => todos(r.contenedor);
   const por = (attr, v) => nodos().filter((n) => n.getAttribute && n.getAttribute(attr) === v);
+  const disparadores = () => nodos().filter((n) => /\boverflow-trigger\b/.test(String(n.className)));
+  // SCRUM-1917b · «Archivar» está en el «⋯» de la cabecera (tabla: `overflow`); se cuenta ABRIÉNDOLO.
+  // SCRUM-1922 · «Eliminar presupuesto» también, donde la tabla diga `overflow`: la misma cuenta.
+  // Sin «⋯» en esta ficha no hay menú que contar (uno colgado de `body` sería de otra ficha).
+  const enMenu = (id) => {
+    const ts = disparadores();
+    if (!ts.length) return [];
+    for (const t of ts) if (t.getAttribute('aria-expanded') !== 'true') t.click();
+    return todos(banco.ctx.document.body).filter((n) => n.getAttribute
+      && n.getAttribute('data-accion') === id && n.getAttribute('role') === 'menuitem');
+  };
+  const visibles = (id) => por('data-accion', id).filter((n) => n.getAttribute('role') !== 'menuitem');
   return {
-    r, nodos,
-    eliminar: () => por('data-accion', 'btnEliminar'),
-    // SCRUM-1917b · «Archivar» está en el «⋯» de la cabecera (tabla: `overflow`); se cuenta ABRIÉNDOLO.
-    // Sin «⋯» en esta ficha no hay menú que contar (uno colgado de `body` sería de otra ficha).
-    archivar: () => {
-      const visibles = por('data-accion', 'btnArchivar');
-      const disparadores = nodos().filter((n) => /\boverflow-trigger\b/.test(String(n.className)));
-      if (!disparadores.length) return visibles;
-      for (const t of disparadores) if (t.getAttribute('aria-expanded') !== 'true') t.click();
-      return [...visibles, ...todos(banco.ctx.document.body).filter((n) => n.getAttribute
-        && n.getAttribute('data-accion') === 'btnArchivar' && n.getAttribute('role') === 'menuitem')];
-    },
-    menuArchivar: () => nodos().find((n) => /\boverflow-trigger\b/.test(String(n.className))),
+    r, nodos, disparadores,
+    eliminar: () => [...visibles('btnEliminar'), ...enMenu('btnEliminar')],
+    eliminarVisible: () => visibles('btnEliminar'),
+    eliminarEnMenu: () => enMenu('btnEliminar'),
+    archivar: () => [...visibles('btnArchivar'), ...enMenu('btnArchivar')],
+    menuArchivar: () => disparadores()[0],
     confirmar: () => por('data-eliminar', 'confirmar')[0],
     si: () => por('data-eliminar', 'si')[0],
     cancelar: () => por('data-eliminar', 'cancelar')[0],
@@ -165,13 +175,39 @@ test('SCRUM-1897b · ⓪ la ruta que llama la pantalla EXISTE: `router.delete(\'
 // ① LA TABLA
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 
+// SCRUM-1922 · DÓNDE, por estado. La firma nº28 (SCRUM-1656 c.23106) dice «botón en la cabecera junto a
+// «Archivar»»; la ley (`patronDetalleAcciones.js`) deja UNA primaria y DOS secundarias. Donde quedaba un
+// hueco de secundaria (`rejected`: sólo «Descargar PDF») va de botón; donde no, al «⋯» de la cabecera,
+// junto a «Archivar» (que está ahí desde SCRUM-1917b). Regla de decisión del orquestador, en SCRUM-1922.
+const DESTINO_ELIMINAR = { draft: 'overflow', pending_approval: 'overflow', sent: 'overflow', accepted: 'oculta', rejected: 'secundaria', expired: 'overflow' };
+
 test('SCRUM-1897b · ① la tabla ofrece «Eliminar presupuesto» en todos los estados MENOS `accepted`', () => {
   const fila = QUOTE_ACTION_REGISTRY.find((a) => a.id === 'btnEliminar');
   assert.ok(fila, '🔴 no hay fila `btnEliminar`');
   assert.equal(QUOTE_ACTION_ROTULOS.btnEliminar, T.boton, '🔴 el rótulo no es T1');
+  assert.deepEqual(Object.keys(DESTINO_ELIMINAR).sort(), [...QUOTE_STATES].sort(), '🔴 CIEGO: la lista esperada no cubre los seis estados');
   for (const e of QUOTE_STATES) {
-    assert.equal(fila.destinos[e], BORRABLES.includes(e) ? 'overflow' : 'oculta', `🔴 «Eliminar» en «${e}» no es lo firmado`);
+    assert.equal(fila.destinos[e] !== 'oculta', BORRABLES.includes(e), `🔴 «Eliminar» en «${e}» no es lo firmado`);
+    assert.equal(fila.destinos[e], DESTINO_ELIMINAR[e], `🔴 SCRUM-1922: «Eliminar» en «${e}» debía ser «${DESTINO_ELIMINAR[e]}»`);
   }
+});
+
+test('SCRUM-1922 · TABLA = PANTALLA: en cada estado borrable, «Eliminar» está donde la tabla dice, y hay UN solo «⋯»', async () => {
+  const mal = [];
+  for (const [i, status] of BORRABLES.entries()) {
+    const srv = servidor([{ id: 40 + i, status }]);
+    const f = await fichaDe(montarBanco(srv), 40 + i);
+    assert.ok(f.nodos().length > 60, `🔴 CIEGO (${status}): la ficha montó ${f.nodos().length} nodos`);
+    const destino = QUOTE_ACTION_REGISTRY.find((a) => a.id === 'btnEliminar').destinos[status];
+    const vis = f.eliminarVisible().length;
+    const men = f.eliminarEnMenu().length;
+    if (destino === 'overflow' && !(vis === 0 && men === 1)) mal.push(`${status}: tabla overflow; pantalla ${vis} visible(s), ${men} en el «⋯»`);
+    if (destino === 'secundaria' && !(vis === 1 && men === 0)) mal.push(`${status}: tabla secundaria; pantalla ${vis} visible(s), ${men} en el «⋯»`);
+    // «Archivar» (overflow en los seis, SCRUM-1917b) y «Eliminar» comparten el «⋯»: dos «⋯» en la misma
+    // cabecera serían dos menús para lo mismo.
+    if (f.disparadores().length !== 1) mal.push(`${status}: ${f.disparadores().length} «⋯» en la cabecera`);
+  }
+  assert.deepEqual(mal, [], '🔴\n    ' + mal.join('\n    '));
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
@@ -204,14 +240,29 @@ test('SCRUM-1897b · ② SUELO + matriz: admin en un estado borrable sin factura
 });
 
 test('SCRUM-1897b · ② va en la cabecera, junto a «Archivar» y antes de «← Volver»', async () => {
-  const srv = servidor([{ id: 1, status: 'draft' }]);
+  // SCRUM-1922 · `rejected` (tabla: secundaria) → botón en la fila, al lado del «⋯» que lleva «Archivar».
+  const srv = servidor([{ id: 1, status: 'rejected' }]);
   const f = await fichaDe(montarBanco(srv), 1);
-  const [b] = f.eliminar();
+  const [b] = f.eliminarVisible();
   // SCRUM-1917b · lo que está en la fila es el «⋯» que lleva «Archivar», no el ítem (vive en el menú).
   const a = f.menuArchivar();
-  assert.ok(b && a && f.archivar().length === 1, '🔴 CIEGO: en un borrador limpio deben estar «Archivar» (en su «⋯») y «Eliminar presupuesto»');
+  assert.ok(b && a && f.archivar().length === 1, '🔴 CIEGO: en un rechazado limpio deben estar «Archivar» (en su «⋯») y «Eliminar presupuesto»');
   assert.equal(b.parentNode, a.parentNode, '🔴 «Eliminar presupuesto» no está en la misma fila que el «⋯» de «Archivar»');
   const hermanos = b.parentNode.hijos.map((h) => h.textContent);
+  assert.equal(hermanos[hermanos.length - 1], '← Volver', '🔴 «← Volver» dejó de ser el último');
+});
+
+test('SCRUM-1922 · ② donde la tabla dice `overflow`, «Eliminar» va en el MISMO «⋯» que «Archivar»', async () => {
+  const srv = servidor([{ id: 1, status: 'draft' }]);
+  const f = await fichaDe(montarBanco(srv), 1);
+  const ts = f.disparadores();
+  assert.equal(ts.length, 1, `🔴 la cabecera de un borrador pinta ${ts.length} «⋯»`);
+  assert.equal(f.eliminarVisible().length, 0, '🔴 «Eliminar» se pinta visible y la tabla dice `overflow`');
+  const [e] = f.eliminarEnMenu();
+  const [a] = f.archivar();
+  assert.ok(e && a, '🔴 CIEGO: al abrir el «⋯» de un borrador deben estar «Archivar» y «Eliminar presupuesto»');
+  assert.equal(e.parentNode, a.parentNode, '🔴 «Eliminar presupuesto» y «Archivar» no están en el mismo menú');
+  const hermanos = ts[0].parentNode.hijos.map((h) => h.textContent);
   assert.equal(hermanos[hermanos.length - 1], '← Volver', '🔴 «← Volver» dejó de ser el último');
 });
 
