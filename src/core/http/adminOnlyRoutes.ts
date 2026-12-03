@@ -85,13 +85,14 @@ export const ADMIN_ONLY_ROUTES: ReadonlyArray<{ method: string; path: string; bo
   { method: 'POST',   path: '/admin/templates', body: { name: 'x', lines: [{ concept: 'x', qty: 1, price: 1 }] } },
   { method: 'PUT',    path: '/admin/templates/999999', body: { name: 'x' } },
   { method: 'DELETE', path: '/admin/templates/999999' },
-  // SCRUM-107: las 5 de /admin/expenses que NO son campo. POST y /categories quedan
+  // SCRUM-107: las de /admin/expenses que NO son campo. POST y /categories quedan
   // abiertos a propósito (crear el gasto desde la furgoneta) y por eso no están aquí.
   { method: 'GET',    path: '/admin/expenses' },
   { method: 'GET',    path: '/admin/expenses/summary' },
   { method: 'GET',    path: '/admin/expenses/margin/999999' },
-  { method: 'PUT',    path: '/admin/expenses/999999', body: { concept: 'x', amount: 1 } },
-  { method: 'DELETE', path: '/admin/expenses/999999' },
+  // SCRUM-1898 · PUT y DELETE SALEN de aquí: el técnico corrige o borra SU gasto sin valorar
+  // (decisión del fundador c.23115). Declaradas en TECNICO_ALLOWED; el 403 al gasto ajeno, al del
+  // jefe, al valorado y al que no existe lo mide `tests/scrum1898-gastos-del-trabajo-servidor.test.mjs`.
   // Mantenimientos (A15): tocar planes = dinero futuro → admin
   { method: 'POST', path: '/admin/maintenance', body: { customerId: 1, title: 'x', intervalMonths: 12 } },
   { method: 'DELETE', path: '/admin/maintenance/:planId' },
