@@ -1768,7 +1768,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         fila.className = 'job-doc-row';
         fila.dataset.gasto = String(g.id);
         const concepto = document.createElement('span');
-        concepto.textContent = g.description || g.concepto || '—';
+        // SCRUM-1918: la ruta (listExpenses) devuelve `concept`; sin leerlo, el concepto real salía «—».
+        concepto.textContent = g.concept || g.description || g.concepto || '—';
         const importe = document.createElement('strong');
         importe.style.cssText = 'white-space:nowrap';
         importe.textContent = fmtMoneyEs(g.amount, g.currency || cur);
