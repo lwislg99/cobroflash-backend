@@ -508,3 +508,36 @@ Lo escribe J6 (jv-j6gd) en SCRUM-1839d, por encargo del orquestador del equipo d
 - **Qué se midió:** sin registro de la medición en Jira. No hay comentario de entrega de la sesión que hizo la letra (leídos los 10 comentarios del ticket); sólo la cita el orquestador en c.20207 (2026-10-22T08:53:25Z), con la rama `scrum-1058b-visto-bueno-j1`, «PR #2644 en main» y «Jira estaba caído el 21-oct».
 
 A9: comprobación → `tests/scrum1839-letra-con-tramo.test.mjs`
+
+## SCRUM-1058a · la fila «`system/domain/fusionClientes.ts` → J2» en §3.1 (S0, solo docs)
+
+Versión: 1.2 (SCRUM-1836)
+**Medido contra:** `origin/main` = `c21a9f6ef93de380c99b27ceb968d25f52dd5145` · 2-dic-2026 (hora de GitHub del tramo hermano SCRUM-1648c: 16:08:22Z)
+A9: comprobación → `tests/scrum1295-carriles.test.mjs`
+
+Sesión S0, encargo del orquestador de Luis del 2-dic-2026, tras aceptar mi dictamen de carril (mandado por
+SendMessage el mismo día). Quita el bloqueo de CARRIL que paraba la construcción de la opción A (c.20484, c.21907,
+c.22922). No construye nada de 1058.
+
+- **Firmas:** Javier, «4-OK, pero dale prioridad a esto» (SCRUM-1058 c.22232, leído en Jira por la S0 el 2-dic);
+  Luis, por la delegación de firma del orquestador de Luis, SCRUM-1656 registro nº23 (según el orquestador; ese
+  registro NO lo he leído yo en Jira).
+- **Antes:** `carriles.mjs de src/modules/system/domain/fusionClientes.ts` → «S1 · dos-equipos.md:136 · patrón
+  src/**» (la fila general).
+- **Cambio:** una fila en §3.1, debajo de la fila J2 de clientes, y la mitad de §7.4 que contesta, con ✅. Es la vía
+  MÍNIMA: sólo este fichero. Los otros siete de la familia «cliente» siguen en S1, y también
+  `registroDeEnvios.ts`.
+- **Después:** `carriles.mjs de` → «J2 (puesto) · dos-equipos.md:126 · patrón
+  src/modules/system/domain/fusionClientes.ts». `generar`: 4 escritos (`carriles.json`, `carril-j2.md`, y
+  `carril-s1.md`/`carril-s2.md`, donde solo se mueven los números de línea), 0 borrados. `comprobar` → «IGUAL a la
+  tabla».
+- **Lo medido para el dictamen**, y que la construcción tiene que llevar:
+  (1) ningún escáner de hoy caza un escritor nuevo de `Invoice.customerId`: los dos que recorren `src/` buscando
+  `invoice.update*` (`scrum397`, `scrum401`) solo miran `paidAt` y `'annulled'`. El censo «escritores de
+  `Invoice.customerId` = solo `fusionClientes.ts`» lo puso el orquestador como condición de aceptación en SCRUM-1058.
+  NO he leído los 104 tests que citan la regla 29.
+  (2) Es STOP (regla 40) todo cambio fuera de `fusionClientes.ts` que toque el camino de emisión (invoicing/**,
+  `clienteCongelado.ts`, los lectores de libros, el sellado o la huella).
+- **Choque esperado con SCRUM-1648c** (`scrum-1648c-fila-hooks-j6`, PR #3529, sin mergear al empujar esto): las dos
+  ramas regeneran `.claude/carriles.json`. La que entre SEGUNDA trae main y vuelve a regenerar
+  (`carriles.mjs generar`): es una cifra derivada (A4), no se elige lado.

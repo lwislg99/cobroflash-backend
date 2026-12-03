@@ -249,6 +249,44 @@ export function debeCortar(transcurridoS, presupuesto) {
 }
 
 /** Lo que queda sin juzgar desde la mutación `desde` del guard nº `guardIdx` del censo. */
+/**
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * 🔴 SCRUM-1885 · UNA PASADA QUE NO VUELVE TAMBIÉN SE CORTA, Y LO CORTA EL PADRE.
+ *
+ * MEDIDO (`docs/master/SCRUM-1885.md`): del 24 al 28-nov, seis partes murieron en la pared del job
+ * igual: el 3.er «✔» de `scrum757` y 14-20 min sin una línea. Ni «CORTO YO» ni resumen. Las dos
+ * razones del silencio estaban aquí:
+ *   · `correr()` sólo le pasaba a `run()` un `timeout`, y ese plazo lo cumple el HIJO con sus propios
+ *     temporizadores: un hijo con el bucle bloqueado no lo cumple nunca (sonda: vivo a los 25 s con
+ *     `timeout: 3000`). Con `signal` y un `abort()` del padre, vuelve a los 3 s y el hijo muere.
+ *   · `debeCortar` se mira ENTRE pasadas: si una no vuelve, el corte no llega a escribirse.
+ * Así que cada pasada lleva un plazo del padre: el suyo, o lo que quede de presupuesto si es menos.
+ * 360 s y no 300: el `timeout` del hijo, cuando puede cumplirse, dice más (nombra el test), y va primero.
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ */
+export const PLAZO_DE_PASADA_MS = 360000;
+
+/** Fin del presupuesto del paso, en segundos de `process.uptime()`; `null` sin presupuesto. Lo fija el main. */
+let finDelPresupuestoS = null;
+
+/** El plazo del padre para una pasada que empieza en `ahoraS`. PURA. */
+export function plazoDeLaPasada({ ahoraS, finS = null, plazoMs = PLAZO_DE_PASADA_MS }) {
+  if (!Number.isFinite(finS)) return { ms: plazoMs, porPresupuesto: false };
+  const restanteMs = Math.max(0, Math.round((finS - ahoraS) * 1000));
+  return restanteMs < plazoMs ? { ms: restanteMs, porPresupuesto: true } : { ms: plazoMs, porPresupuesto: false };
+}
+
+/** La CIEGA de una pasada que el padre tuvo que cortar. `que` dice cuál («la pasada LIMPIA»…). */
+export function mensajeDePasadaColgada({ guard, que, cortada }) {
+  const s = Math.round((cortada?.llevabaMs ?? 0) / 1000);
+  const porque = cortada?.porPresupuesto
+    ? 'se acababa el presupuesto del paso'
+    : `pasó del plazo de ${Math.round((cortada?.plazoMs ?? 0) / 1000)} s por pasada`;
+  return `${que} de \`${guard}\` NO TERMINÓ: llevaba ${s} s y la corté yo, con su hijo (${porque}). `
+    + 'Sin este corte, el hijo colgado esperaba callado a la pared del job y la parte salía `cancelled` '
+    + 'sin una línea (SCRUM-1885). No sé si el guard habría caído: CIEGO, no verde.';
+}
+
 export function pendientesDesde(censo, guardIdx, desde = 0) {
   const pendientes = [];
   for (let g = guardIdx; g < censo.length; g++) {
@@ -278,10 +316,11 @@ export function guardsCaros(costes, finS) {
   ];
 }
 
-export function mensajeDeCorte({ juzgadas, pendientes, transcurridoS, presupuesto }) {
+export function mensajeDeCorte({ juzgadas, pendientes, transcurridoS, presupuesto, enVuelo = null }) {
   const sinJuzgar = pendientes.reduce((n, p) => n + p.mutaciones, 0);
   return `🔴 CORTO YO, ANTES DEL TECHO: llevo ${Math.round(transcurridoS)} s y el presupuesto es `
     + `${presupuesto.limiteS} s (${presupuesto.origen}).\n`
+    + (enVuelo ? `   La pasada EN VUELO (${enVuelo}) no terminó: la corté yo, con su hijo, para no llegar callado a la pared del job (SCRUM-1885).\n` : '')
     + `   Juzgadas ${juzgadas} de ${juzgadas + sinJuzgar} mutaciones. SIN JUZGAR ${sinJuzgar}, en `
     + `${pendientes.length} guard(s):\n`
     + pendientes.map((p) => `      · ${p.guard} (${p.mutaciones})`).join('\n')
@@ -375,7 +414,9 @@ export function veredictoDeLasPartes(resumenes, k) {
     if (!r || !Number.isInteger(r.codigo)) {
       codigos.push(SALIDA_CIEGO);
       guardsJuzgados = null;
-      lineas.push(`parte ${i} de ${k}: NO DEJÓ RESUMEN (cancelada, cortada por el job o sin arrancar): no sé qué juzgó`);
+      // 🔴 SCRUM-1885 · si la parte dejó dicho qué tenía en vuelo (con `codigo: null`), se dice dónde murió.
+      lineas.push(`parte ${i} de ${k}: NO DEJÓ RESUMEN (cancelada, cortada por el job o sin arrancar): no sé qué juzgó`
+        + (r?.enVuelo ? ` · murió con EN VUELO: ${r.enVuelo} (desde el s ${Math.round(r.desdeS ?? 0)} del paso)` : ''));
       continue;
     }
     codigos.push(r.codigo === 0 || GRAVEDAD_DE_LA_SALIDA.includes(r.codigo) ? r.codigo : SALIDA_CIEGO);
@@ -1298,7 +1339,7 @@ export function mensajeDeMuerto({ cae, pasados, caidosConNombre, saltados, ausen
  * Y de propina cierra un caso que antes no se veía: una declaración que nombra un test
  * **renombrado o borrado** salía MUDA —acusaba al guard— y ahora sale CIEGA, que es lo que es.
  */
-export async function correr(guard, propias = null) {
+export async function correr(guard, propias = null, opciones = {}) {
   const pasados = [];
   const caidos = [];
   // SCRUM-754c · los que node:test dio por «pasados» pero NO CORRIERON. Van aparte a propósito:
@@ -1318,6 +1359,18 @@ export async function correr(guard, propias = null) {
   const vigia = abrirObservacion(RAIZ);
   const TIMEOUT_MS = 300000;
   const inicio = Date.now();
+  // 🔴 SCRUM-1885 · el reloj del PADRE (ver `plazoDeLaPasada`). `opciones` sólo lo usa el test sembrado.
+  const limite = plazoDeLaPasada({
+    ahoraS: process.uptime(),
+    finS: opciones.finS !== undefined ? opciones.finS : finDelPresupuestoS,
+    plazoMs: opciones.plazoMs ?? PLAZO_DE_PASADA_MS,
+  });
+  const corta = new AbortController();
+  let cortada = null;
+  const reloj = setTimeout(() => {
+    cortada = { porPresupuesto: limite.porPresupuesto, plazoMs: limite.ms, llevabaMs: Date.now() - inicio };
+    corta.abort();
+  }, limite.ms);
   // 🔴 SCRUM-1798c · un guard de navegador se ejecuta como lo que es, un proceso, y se juzga por su
   // código (`resultadoDeNavegador`). `spawn` y no `spawnSync`: la vigilancia de arriba necesita el
   // bucle de eventos vivo mientras el guard corre. La gracia, el cierre y `movidos`, como abajo.
@@ -1331,16 +1384,18 @@ export async function correr(guard, propias = null) {
       h.stdout.setEncoding('utf8').on('data', (d) => { stdout += d; });
       h.stderr.setEncoding('utf8').on('data', (d) => { stderr += d; });
       const plazo = setTimeout(() => h.kill('SIGKILL'), TIMEOUT_MS);
+      corta.signal.addEventListener('abort', () => h.kill('SIGKILL'), { once: true }); // SCRUM-1885
       h.on('error', (e) => { clearTimeout(plazo); resolver({ status: null, signal: e.code || 'error', stdout, stderr }); });
       h.on('close', (status, signal) => { clearTimeout(plazo); resolver({ status, signal, stdout, stderr }); });
     });
+    clearTimeout(reloj);
     const duracionMs = Date.now() - inicio;
     await new Promise((s) => setTimeout(s, GRACIA_MS));
     vigia.cerrar();
     return {
       ...resultadoDeNavegador(salida),
       movidos: vigia.movimientos(desde, propias), sinVigilar: vigia.sinVigilar, vigilada: true,
-      resumen: null, duracionMs, timeoutMs: TIMEOUT_MS,
+      resumen: null, duracionMs, timeoutMs: TIMEOUT_MS, cortada,
     };
   }
   const flujo = run({
@@ -1356,6 +1411,8 @@ export async function correr(guard, propias = null) {
     // Por URL y no por ruta: en Windows `--import=D:\…` no es un especificador válido.
     execArgv: [`--import=${TUBERIA_BLOQUEANTE}`],
     timeout: TIMEOUT_MS,
+    // 🔴 SCRUM-1885 · el `timeout` de arriba lo cumple el HIJO; éste, el padre. Abortar mata al hijo.
+    signal: corta.signal,
   });
   // ⚠️ EL FLUJO HAY QUE CONSUMIRLO. Con sólo suscribirse a `test:pass` no arranca: salen CERO
   // eventos y estado 0, que es un «no hay» indistinguible de un «no supe mirar». Cazado al
@@ -1372,7 +1429,8 @@ export async function correr(guard, propias = null) {
   // llena—, el resumen es justo lo último en la cola y es lo primero que se pierde. Su AUSENCIA
   // es una prueba directa de corte, no una inferencia sobre nombres que aparecen o no aparecen.
   let resumen = null;
-  for await (const ev of flujo) {
+  // SCRUM-1885 · el `try` es por si el abort cierra el flujo con un error: cortada, no excepción.
+  try { for await (const ev of flujo) {
     // ═══════════════════════════════════════════════════════════════════════════════════════
     // 🔴 SCRUM-754c · UN TEST SALTADO NO ES UN TEST APROBADO.
     //
@@ -1408,7 +1466,9 @@ export async function correr(guard, propias = null) {
     // SCRUM-1100 · el resumen final, si llega. `counts.tests` es el propio recuento de node:test,
     // independiente de lo que este script haya conseguido acumular arriba.
     else if (ev.type === 'test:summary') resumen = ev.data;
-  }
+  } } catch (e) {
+    if (!cortada) throw e;
+  } finally { clearTimeout(reloj); }
   const duracionMs = Date.now() - inicio;
   // 🔴 SCRUM-754 · Y AHORA, ¿SOBRE QUÉ ÁRBOL SE HA MEDIDO ESTO? Los eventos llegan con retardo:
   // cerrar sin esperarlos devolvería «quieto» sin haber mirado, que es el defecto que se persigue.
@@ -1418,7 +1478,8 @@ export async function correr(guard, propias = null) {
   return {
     pasados, caidos, saltados, errores, movidos, sinVigilar: vigia.sinVigilar, vigilada: true,
     // SCRUM-1100: ver el comentario junto a `resumen` más arriba y `diagnosticoDeCorte`.
-    resumen, duracionMs, timeoutMs: TIMEOUT_MS,
+    // SCRUM-1885: `cortada` no nulo = lo de arriba NO es una pasada; nadie la juzga como tal.
+    resumen, duracionMs, timeoutMs: TIMEOUT_MS, cortada,
   };
 }
 
@@ -1567,6 +1628,15 @@ export function piezasARestaurar({ fichero, abs, ORIGINAL, destino, absDist, ORI
 export async function aplicarUna(mut, guard, limpia) {
   const abs = path.join(RAIZ, mut.fichero);
   if (!fs.existsSync(abs)) return { ok: false, ciego: `el fichero \`${mut.fichero}\` no existe` };
+
+  // 🔴 SCRUM-1885 · una LIMPIA que el padre tuvo que cortar no es línea base de nada: no se muta.
+  if (limpia?.cortada) {
+    return {
+      ok: false,
+      cortada: limpia.cortada,
+      ciego: `${mensajeDePasadaColgada({ guard, que: 'la pasada LIMPIA', cortada: limpia.cortada })} No se ha mutado nada.`,
+    };
+  }
 
   // ═══════════════════════════════════════════════════════════════════════════════════════════
   // 🔴 PUERTA 0 (SCRUM-754) · ¿ESTABA EL ÁRBOL QUIETO CUANDO SE TOMÓ LA LÍNEA BASE?
@@ -1737,6 +1807,15 @@ export async function aplicarUna(mut, guard, limpia) {
     const propias = new Map([[abs, BYTES_MUTADOS]]);
     if (absDist) propias.set(absDist, fs.readFileSync(absDist));
     const tras = await correr(guard, propias);
+    // 🔴 SCRUM-1885 · ANTES que `cayo()`: un hijo abortado deja sus tests como `test:fail`
+    // (testAborted), y mirados como caídos la mutación saldría VIVA sin que nadie la viera caer.
+    if (tras.cortada) {
+      return {
+        ok: false,
+        cortada: tras.cortada,
+        ciego: mensajeDePasadaColgada({ guard, que: `la pasada MUTADA («${mut.cae}»)`, cortada: tras.cortada }),
+      };
+    }
     // ═════════════════════════════════════════════════════════════════════════════════════════
     // 🔴 PUERTA 3 (SCRUM-754) · ¿ESTABA QUIETO EL ÁRBOL MIENTRAS SE JUZGABA LA MUTACIÓN?
     //
@@ -1910,6 +1989,17 @@ if (ejecutadoDirectamente(import.meta.url)) {
       } catch (e) { console.error(`⚠️ no pude dejar el resumen de la parte en ${destino}: ${e.message}`); }
     });
   }
+  // 🔴 SCRUM-1885 · y ANTES de cada pasada, lo que tengo en vuelo, con `codigo: null` (= sin terminar).
+  // Si muero donde nadie puede cortar (la pared del job, un OOM), `--juntar` dice DÓNDE. El `exit` de
+  // arriba lo sobrescribe al salir. `meta-partes/` no está entre las familias vigiladas.
+  const dejarEnVuelo = (enVuelo) => {
+    if (!process.env.META_SALIDA_EN) return;
+    try {
+      fs.mkdirSync(path.dirname(process.env.META_SALIDA_EN), { recursive: true });
+      fs.writeFileSync(process.env.META_SALIDA_EN,
+        JSON.stringify({ ...resumenDeLaParte, codigo: null, enVuelo, desdeS: process.uptime() }));
+    } catch (e) { console.error(`⚠️ no pude dejar escrito qué tengo en vuelo: ${e.message}`); }
+  };
 
   // ═══════════════════════════════════════════════════════════════════════════════════════════
   // 🔴 SCRUM-808 · SUELO 0 · ¿QUEDÓ UNA MUTACIÓN PUESTA DE UNA PASADA MUERTA?
@@ -2115,6 +2205,7 @@ if (ejecutadoDirectamente(import.meta.url)) {
   const guardsJuzgados = new Set(); // 🔴 SCRUM-1387f · los ficheros con alguna juzgada, para el rótulo
   const costes = []; // { guard, mutaciones, inicioS } — la duración sale del inicio del siguiente
   resumenDeLaParte.presupuestoS = presupuesto.limiteS;
+  finDelPresupuestoS = Number.isFinite(presupuesto.limiteS) ? presupuesto.limiteS : null; // SCRUM-1885
   // 🔴 SCRUM-1620 · recorre SU parte (`enJuego`); sin `META_PARTE` es el censo entero, como antes.
   bucle: for (const [guardIdx, { guard, mutaciones, incompletas }] of enJuego.entries()) {
     // 🔴 UNA DECLARACIÓN A LA QUE LE FALTA UN CAMPO NO ES UNA DECLARACIÓN MENOS: ES UN HUECO.
@@ -2140,7 +2231,12 @@ if (ejecutadoDirectamente(import.meta.url)) {
     // La línea base se corre UNA VEZ por guard, no por mutación: es la misma pasada limpia para
     // todas las suyas y duplicarla sólo costaría reloj.
     const inicioGuard = process.uptime();
+    dejarEnVuelo(`${guard} · la pasada LIMPIA`);
     const limpia = await correr(guard);
+    if (limpia.cortada?.porPresupuesto) { // SCRUM-1885 · se nombra en el CORTO YO; no se muta nada
+      corte = { guardIdx, desde: 0, transcurridoS: process.uptime(), enVuelo: `${guard} · la pasada LIMPIA` };
+      break;
+    }
     costes.push({ guard, mutaciones: mutaciones.length, inicioS: inicioGuard });
     for (const [desde, mut] of mutaciones.entries()) {
       if (debeCortar(process.uptime(), presupuesto)) {
@@ -2153,7 +2249,16 @@ if (ejecutadoDirectamente(import.meta.url)) {
       // SCRUM-1620b · un guard cuenta como juzgado con su PRIMERA mutación juzgada: el corte dejaba
       // guards enteros sin ninguna, y el rótulo del censo los seguía contando (lo medido, en su registro).
       if (desde === 0) resumenDeLaParte.guardsJuzgados += 1;
+      dejarEnVuelo(`${guard} · ${mut.cae}`);
       const r = await aplicarUna(mut, guard, limpia);
+      // 🔴 SCRUM-1885 · la pasada en vuelo se cortó porque se acababa el presupuesto: entra como CIEGA
+      // con su motivo, y lo que queda detrás sale en el CORTO YO, nombrándola.
+      if (r.cortada?.porPresupuesto) {
+        ciegos.push(`${guard} · ${r.ciego}`);
+        console.log(`  ? ${guard} · CIEGO (pasada colgada: la corté yo)`);
+        corte = { guardIdx, desde: desde + 1, transcurridoS: process.uptime(), enVuelo: `${guard} · ${mut.cae}` };
+        break bucle;
+      }
       if (r.ok) {
         vivas += 1;
         colaterales += r.colaterales || 0;
@@ -2174,7 +2279,7 @@ if (ejecutadoDirectamente(import.meta.url)) {
   // `console.error` de abajo. Medido el 27-oct-2026 (job 122241583529): salía DOS veces en el log.
   if (corte) {
     const pendientes = pendientesDesde(enJuego, corte.guardIdx, corte.desde);
-    const msg = mensajeDeCorte({ juzgadas, pendientes, transcurridoS: corte.transcurridoS, presupuesto });
+    const msg = mensajeDeCorte({ juzgadas, pendientes, transcurridoS: corte.transcurridoS, presupuesto, enVuelo: corte.enVuelo });
     ciegos.push(msg);
     // 🔴 SCRUM-1620 · y el aviso que lo distingue de cualquier otro rojo: NO CABE.
     const aviso = avisoDeNoCabe({

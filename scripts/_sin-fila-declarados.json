@@ -60,6 +60,11 @@
       "ticket": "SCRUM-1787",
       "equipo": "javier",
       "motivo": "Lo crea J6 (equipo de Javier) en SCRUM-1787g, de un ticket con area-j1: el guard de navegador de la ficha de factura. El equipo de Javier no edita la tabla de §3.3; la S0 le da fila cuando su orquestador diga el puesto."
+    },
+    "scripts/scrum1907-censo-envios.mjs": {
+      "ticket": "SCRUM-1907",
+      "equipo": "luis",
+      "motivo": "Lo crea S5 (equipo de Luis) en el tramo ① de SCRUM-1907: el censo AST, solo lectura, de los envíos salientes (correo y WhatsApp). SCRUM-1907 lleva DOS etiquetas de área ('area-s1' y 'area-s5', leídas en Jira el 3-dic-2026): el criterio no da UN puesto, así que no se da fila. Declarado por S2 al reparar el PR #3543 (el guard 1480f lo pedía)."
     }
   }
 }

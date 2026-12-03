@@ -276,6 +276,11 @@ export const CENSO = {
   // población. El tercero, en `quotesAdmin.routes.ts`, lo declara su propia entrada.
   'src/modules/jobs/app/routes/jobs.routes.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'tramos ya emitidos DE ESTE presupuesto al «cobrar el resto» (SCRUM-814)' },
   'src/modules/quotes/app/routes/quotes.routes.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'tramos ya emitidos DE ESTE presupuesto al aceptarlo el cliente (SCRUM-814)' },
+  // SCRUM-1897 · eliminar un presupuesto (`DELETE /admin/quotes/:id`). Los dos atan al origen porque la pregunta
+  // ES el origen: lo que cuelga de ESTE presupuesto. Una factura o un gasto sueltos no cuelgan de ninguno, así
+  // que ni frenan el borrado ni hay nada que desvincular de ellos: quedar fuera es la definición, no un hueco.
+  'src/modules/quotes/domain/borradoPresupuesto.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'facturas hijas DE ESTE presupuesto: con una, 409 presupuesto_facturado (regla 29). Una suelta no es hija de ninguno' },
+  'src/modules/quotes/domain/borradoPresupuesto.ts::expense.updateMany#1': { veredicto: 'POBLACION', nota: 'desvincula los gastos imputados A ESTE presupuesto antes de borrarlo; un gasto sin presupuesto no tiene nada que desvincular' },
   'src/modules/system/app/routes/customersAdmin.routes.ts::expense.aggregate#1': { veredicto: 'HUECO', nota: 'gastos de un cliente atribuidos SOLO vía quote.customerId. Un gasto sin presupuesto no llega nunca a su cliente. Hueco PREEXISTENTE: Expense no tiene customerId' },
   'src/modules/system/app/routes/invoicesAdmin.routes.ts::invoice.findFirst#1': { veredicto: 'PROYECCION', nota: 'detalle de factura; accesos al quote ya guardados (SCRUM-287) y sin `as any` (SCRUM-342)' },
   // SCRUM-814 · el recuento que decide QUÉ TRAMO toca, rehecho dentro de la transacción y bajo el
