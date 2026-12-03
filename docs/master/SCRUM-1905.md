@@ -15,7 +15,8 @@ Puesto S1, encargo del orquestador (cabecera del relevo del 3-dic; firma SCRUM-1
   - El **cerebro** (`src/core/cerebro/cerebro.ts`, adaptador «ninguno» en producción, sin env) se consulta UNA vez por fichero, con ≤ 15 filas, y solo si queda alguna columna sin decidir. Su respuesta se comprueba contra el contenido y, si sobrevive, va a la columna como `sugerencia` (con `discrepa` cuando el código ya había decidido). Nunca cambia el mapeo ni las filas: lo prueba el test con un adaptador que revienta y otro que devuelve basura.
   - ② `planConMapeo` rehace el plan con el mapeo de la persona: cualquier rol en cualquier columna, cualquier fila de cabecera, filas excluidas.
   - ③ **Recuento:** cada fila sale UNA vez como `importar`, `rechazada` o `ignorada`, las dos últimas siempre con motivo; `comprobarRecuento` lanza `recuento_descuadrado` si no, y se llama dentro de `construirPlan`: un plan descuadrado no sale.
-- **`ejecutar.ts`** — `ejecutarImportacion` y la primitiva `altaConNumero`: por cada alta, una transacción con `pg_advisory_xact_lock(1754, merchantId)` (espacio nuevo; los existentes van de 1748 a 1753), búsqueda por la llave, `reservarNumeroDeCliente` (SCRUM-1906) y `create`. Un fallo al guardar rechaza ESA fila (`error_al_guardar`) y sigue. Repetir el mismo plan no duplica (`ya_existe`).
+- **`ejecutar.ts`** — `ejecutarImportacion` y la primitiva `altaConNumero`: por cada alta, una transacción con `pg_advisory_xact_lock(1754, merchantId)` (espacio nuevo; los existentes van de 1748 a 1753), búsqueda por la llave, `reservarNumeroDeCliente` (SCRUM-1906) y `create` con `numero` y `portalToken` (el mismo `generatePortalToken` del alta real, ahora exportado de `customerAdmin.ts`). **Hallazgo de S2 vía orquestador** (scrum767): sin token, el cliente importado nacía sin enlace de portal; decisión del orquestador: no se declara la excepción, el cliente importado es un cliente entero. Rojo primero en `8c6002f25`.
+- Teléfonos: móvil si empieza por 6/7, fijo si por 8/9; el rango IMPOSIBLE de los datos de prueba (`34 0…`, SCRUM-262) se acepta como fijo, y un `000…` de 9 cifras no se toma por el prefijo internacional `00`. Los fixtures usan ese rango; el reparto móvil/fijo se mide sobre la función pura. Un fallo al guardar rechaza ESA fila (`error_al_guardar`) y sigue. Repetir el mismo plan no duplica (`ya_existe`).
 - **Rutas** (`customersAdmin.routes.ts`, las dos con `requireRole('admin')`, merchant de la sesión):
   - `POST /admin/customers/import/analizar` `{fichero, codificacion?}` → el plan + `huella` (sha256 del fichero). No escribe.
   - **Ampliación de contrato** (orquestador, 3-dic, a petición de S2): con `{mapeo, excluidas}` opcionales devuelve `planConMapeo` con la MISMA huella, para que la vista previa recalcule el recuento tras cada reasignación. Mapeo o excluidas inválidos → 400, sin escribir. Sin ellos, igual que antes.
@@ -39,9 +40,10 @@ Los dobles de tres tests del importador viejo (`scrum312`, `scrum884`, `scrum113
 
 ## Medido
 
-- `tests/scrum1905-importador-motor.test.mjs`: 21/21 (H2, H3a, H3b, fila-nota en .xlsx de verdad, cerebro ×4, vista previa, recuento con su control y 300 tablas al azar con semilla fija, ejecutar ×3, rutas ×4 con la ampliación). Fixtures 100 % SINTÉTICOS, NIF calculados.
-- Suite dirigida (1905 ×2, 312, 884, 1136): 64/64.
-- `guards:entrada`: 17 guards, 187 tests, 0 fallos.
+- `tests/scrum1905-importador-motor.test.mjs`: 22/22 (H2, móvil/fijo, H3a, H3b, fila-nota en .xlsx de verdad, cerebro ×4, vista previa, recuento con su control y 300 tablas al azar con semilla fija, ejecutar ×3, rutas ×4 con la ampliación). Fixtures 100 % SINTÉTICOS, NIF calculados, teléfonos del rango imposible.
+- Tanda completa, en dos mitades por el tope de 10 min (`tests/scrum1*.test.mjs` y el resto): 1.883 ficheros, 15.098 tests, 222 saltados. Los rojos y su destino: 1906-B, 767, 219, 262, 411, 1185, 1325b, 1344, 1294, 1022 eran míos y están arreglados (cada uno re-corrido en verde); 1244c, 804 y 921d pasan en solitario (carga de dos tandas a la vez y ramas que cambiaban durante la tanda); 351 es la topología de ESTA máquina (29 worktrees ajenos con `node_modules` colgando), no del código.
+- `guards:entrada`: 17 guards, 187 tests, 0 fallos. Los 5 de árbol entero (195, 414, 694, 710b, 737): 38/38.
+- Contexto de esta sesión al entregar: medido en su jsonl (ver el informe al orquestador).
 
 ## Lo que NO hace este ticket
 

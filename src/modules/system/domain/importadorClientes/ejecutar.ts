@@ -71,7 +71,7 @@ export async function altaConNumero(
     }
     const numero = await reservarNumeroDeCliente(tx, merchantId);
     // Como el alta real (`createCustomer`): número por empresa Y enlace de portal (SCRUM-767).
-    return tx.customer.create({ data: { ...data, merchantId, numero, portalToken: generatePortalToken() } as Prisma.CustomerUncheckedCreateInput, select: { id: true } });
+    return tx.customer.create({ data: { ...(data as Omit<Prisma.CustomerUncheckedCreateInput, 'merchantId'>), merchantId, numero, portalToken: generatePortalToken() }, select: { id: true } });
   });
 }
 
