@@ -183,6 +183,16 @@ const QuoteLineSchema = z.object({
    * (`apartados.ts`), que sólo la mira en una cabecera.
    */
   agrupado: z.boolean().optional(),
+  /**
+   * SCRUM-1898c · EL GASTO QUE VALORA ESTA LÍNEA (`Expense.id`). Medido por S2 sobre `dist/`: sin
+   * declararla aquí, `z.object` la BORRA en silencio —como a `suplido`, `costeUnitario` y
+   * `agrupado`— y `estaValorado` (`accesoAlGasto.ts`, que la busca en `Quote.lines`) no
+   * encontraría nunca nada: el operario podría corregir o borrar un gasto ya presupuestado.
+   *
+   * 🔴 `.optional()` Y NUNCA un default: que FALTE significa «esta línea no valora ningún gasto»,
+   * que es lo que son todas las de siempre. `Quote.lines` es `Json`: sin esquema ni ALTER.
+   */
+  gastoId: z.number().int().positive().optional(),
 }).superRefine((linea, ctx) => {
   // 🔴 UN SUPLIDO NO LLEVA IVA, Y SE EXIGE EN LA PUERTA. La pantalla ya fuerza `tax: 0`
   // (`quoteSuplido.js`), pero la pantalla no es la única que llama a esta ruta: quedarse solo con

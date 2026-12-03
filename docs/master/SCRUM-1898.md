@@ -92,3 +92,21 @@ máquina pedido); la traducción de `array_contains` (arriba).
   Verde: 25/25, con `scrum370`, `964`, `55`, `411`, `1706`, `467`.
 - ⚠️ **Hueco medido por S2 (no cerrado aquí):** `QuoteLineSchema` (`schemas.ts:88`) borra `gastoId` al validar, así
   que hoy ningún presupuesto guardado lo lleva: `estaValorado` y `valoradoEn` no encontrarán nada hasta declararlo.
+  → Cerrado en SCRUM-1898c (abajo).
+
+## SCRUM-1898c · `gastoId` declarado en la línea del presupuesto (encargo del orquestador, 3-dic)
+
+Versión: Hotfix del piloto (SCRUM-1893)
+
+- `QuoteLineSchema` declara `gastoId: z.number().int().positive().optional()`, **sin default** (que falte = la línea
+  no valora ningún gasto). `Quote.lines` es `Json`: sin esquema de Prisma ni ALTER.
+- **Editar borrador:** no hay otro esquema de línea. Medido en el árbol: ninguna ruta reescribe `Quote.lines` después
+  del alta (`quote.update` no toca `lines` en ningún sitio); la única puerta es `POST /quote/create`
+  (`CreateQuoteSchema`, `lines` y `tiers[].lines`, las dos con `QuoteLineSchema`).
+- **r40, sólo lectura del emisor de la factura suelta** (`facturaSuelta.ts:124`, `REGLAS_DE_LINEA`): lee del shape
+  **sólo** `description` y `dto` (AST, en el test), construye la línea con lista explícita de claves, y una línea con
+  `gastoId` valida **idéntica** a una sin él (`deepEqual`). La clave nueva no cambia lo que ese emisor acepta. No se
+  ha modificado ningún emisor.
+- Rojo primero (`tests/scrum1898c-gastoid-en-la-linea.test.mjs`, código sin tocar): ① cae en `gastoId` con el control
+  positivo (`description`) vivo en el mismo parse; ③ cae (acepta `gastoId: 0`); ④ cae sólo en la lista de claves.
+  Verde: 4/4, junto a `scrum1787k`, `1807d`, `632`, `661b`, `1898` (60/60).
