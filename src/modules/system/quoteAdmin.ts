@@ -6,7 +6,7 @@ import { allocateInvoiceNumber, isReceiptNumber } from '../invoicing/domain/invo
 import { buildBillingPlanView } from '../quotes/domain/billingPlanView'; // SCRUM-34
 import { ensureQuoteDecisionToken } from '../quotes/domain/quoteToken.service'; // SCRUM-95
 import { getDeliveryStatusMany } from '../messaging/domain/whatsappLog.service'; // SCRUM-986
-import { tieneNumeroDeContacto } from '../../core/contacto/canalDeWhatsApp'; // SCRUM-1166
+import { tieneNumeroDeContacto, canalDeWhatsApp } from '../../core/contacto/canalDeWhatsApp'; // SCRUM-1166 · SCRUM-1916
 import { anioDeLaSerie, whereDelGrupo } from '../../core/documentos/grupoDelPresupuesto'; // SCRUM-1490
 import { tieneDescuentoGlobalConVariosIva } from '../invoicing/domain/invoiceLines.service'; // SCRUM-887
 import { ERROR_DESCUENTO_GLOBAL_VARIOS_IVA, COPY_REVISAR_CON_DESCUENTO_GLOBAL_VARIOS_IVA } from '../quotes/domain/descuentoGlobalConVariosIva'; // SCRUM-887
@@ -332,6 +332,11 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
       // si la pantalla recibiera los números decidiría por su cuenta y el criterio viviría en dos
       // sitios. Sin esto la pantalla hacía `!!phone` y un cliente con sólo móvil salía «sin teléfono».
       tieneNumeroDeContacto: tieneNumeroDeContacto(quote.customer),
+      // SCRUM-1916 · EL NÚMERO AL QUE SALE EL WHATSAPP, ya elegido: móvil si lo hay, si no el fijo. Con
+      // LA MISMA función que el envío (`canalDeWhatsApp`), no una copia: si divergieran, la confirmación
+      // (SCRUM-1907b) diría un número al que el mensaje no va. Sin ninguno, `null` (no `''`). El `mobile`
+      // a secas sigue sin viajar (SCRUM-1166): la pantalla recibe la decisión, no los dos números.
+      numeroDeWhatsApp: canalDeWhatsApp(quote.customer) || null,
     },
 
     charge: quote.charge
