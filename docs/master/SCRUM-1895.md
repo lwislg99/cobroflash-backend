@@ -41,7 +41,7 @@ Etiqueta (`aria-labelledby` al rótulo de la línea) · toque: el campo tiene 3 
 
 - r42: cotejo en yaqu.app tras el merge (ficha de un trabajo de +qa sin tarea: la línea sale con el campo; escribir, salir del campo, recargar y que siga).
 
-### Reparación del PR #3541 (S2, 3-dic-2026)
+## SCRUM-1895b · reparación del PR #3541 (S2, 3-dic-2026)
 
 Dos rojos del CI, los dos con causa en la rama:
 - **SCRUM-704** (serializar FUERA): el PATCH de la tarea mandaba el cuerpo como objeto (3 llamadas y el
