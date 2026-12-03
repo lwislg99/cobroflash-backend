@@ -61,8 +61,12 @@ const ESPERADO = {
     // Era ['Técnicos', '✅ Marcar terminado']. P4 (firmado, SCRUM-1725 c.22098): en EN CURSO el
     // albarán baja de la fila al «⋯» y va PRIMERO, delante de lo que ya había. No se pierde ninguna.
     1: ['+ Nuevo albarán', 'Técnicos', '✅ Marcar terminado'],
-    3: ['Técnicos', 'Reagendar', '▶ Empezar', '📆 Añadir a mi calendario'],
-    4: ['Técnicos', 'Agendar'],
+    // SCRUM-1900c · CAMBIA DE EXIGENCIA (variante B, SCRUM-1900 c.23099; plan y peso aprobados en
+    // SCRUM-1656 c.23114 y c.23119): «▶ Empezar» sale del «⋯» del agendado — no existe en ningún
+    // sitio —, y en el sin agendar «Agendar» es ahora la acción de la escalera bajada al «⋯», PRIMERA,
+    // como el albarán de EN CURSO (fila 1). No se pierde ninguna otra entrada.
+    3: ['Técnicos', 'Reagendar', '📆 Añadir a mi calendario'],
+    4: ['Agendar', 'Técnicos'],
     8: ['Técnicos', 'Cerrar trabajo'],
   },
 };
@@ -440,36 +444,49 @@ titulo('C · nunca dos primarias en la misma fila (C.1, SCRUM-1700) · el «⋯�
   else if (!primarias.includes('Abrir parte')) mal(`C.1 falta la primaria «Abrir parte» del en curso: ${JSON.stringify(primarias)}`);
   else bien(`C.1 ${porFila.length} filas, ninguna con dos primarias · primarias: ${JSON.stringify(primarias)}`);
 
-  // C.1 · «Agendar» sigue, en secundaria, y ABRE el modal de agendar sin navegar
+  // C.1 · «Agendar» sigue, en secundaria, y ABRE el modal de agendar sin navegar.
+  // SCRUM-1900c · CAMBIA DÓNDE SE PULSA, NO LO QUE SE EXIGE: con la variante B (SCRUM-1900 c.23099) el
+  // paso de la fila sin agendar es «Abrir parte» y «Agendar» baja al «⋯» (peso aprobado por el
+  // orquestador por delegación, SCRUM-1656 c.23119). Se abre el «⋯» de la fila y se pulsa ESA entrada.
   {
-    const b = await controlDe(page, 4, 'Agendar');
-    if (!b) mal('C.1 la fila sin agendar no tiene «Agendar»');
+    const tr = await filaDe(page, 4);
+    const disparador = tr && (await tr.$('.overflow-trigger'));
+    const enFila = await controlDe(page, 4, 'Agendar');
+    if (enFila) mal('C.1 «Agendar» sigue en la fila sin agendar: baja al «⋯» (SCRUM-1900c)');
+    else if (!disparador) mal('C.1 la fila sin agendar no tiene «⋯» donde buscar «Agendar»');
     else {
-      const clase = await b.evaluate((x) => x.className);
-      const antes = await estado(page);
-      await pulsar(b);
-      await espera(100);
-      const d = await estado(page);
-      if (/btn-primary/.test(clase)) mal(`C.1 «Agendar» sigue siendo primaria (${clase})`);
-      else if (d.modales.length !== antes.modales.length + 1 || d.navegaciones.length !== antes.navegaciones.length) mal(`C.1 pulsar «Agendar»: modales ${antes.modales.length}→${d.modales.length}, navegaciones ${antes.navegaciones.length}→${d.navegaciones.length}`);
-      else bien(`C.1 «Agendar» en secundaria (${clase}) · pulsado abre «${d.modales.slice(-1)[0]}» y no navega`);
-      await page.evaluate(() => document.querySelectorAll('.modal-overlay').forEach((o) => o.remove()));
+      await pulsar(disparador);
+      await espera(60);
+      const h = await page.evaluateHandle(() => [...document.querySelectorAll('.overflow-menu button, .overflow-sheet button')].find((b) => b.textContent.trim() === 'Agendar') || null);
+      const b = h.asElement();
+      if (!b) mal('C.1 el «⋯» de la fila sin agendar no tiene «Agendar»');
+      else {
+        const antes = await estado(page);
+        await b.evaluate((x) => x.click());
+        await espera(100);
+        const d = await estado(page);
+        if (d.modales.length !== antes.modales.length + 1 || d.navegaciones.length !== antes.navegaciones.length) mal(`C.1 pulsar «Agendar»: modales ${antes.modales.length}→${d.modales.length}, navegaciones ${antes.navegaciones.length}→${d.navegaciones.length}`);
+        else bien(`C.1 «Agendar» en el «⋯» · pulsado abre «${d.modales.slice(-1)[0]}» y no navega`);
+        await page.evaluate(() => document.querySelectorAll('.modal-overlay').forEach((o) => o.remove()));
+      }
     }
   }
-  // C.1 · «▶ Empezar» escribe la transición y NO navega
+  // C.1 · SCRUM-1900c · RE-ESPECIFICADO. Aquí se exigía que «▶ Empezar» escribiera `en_curso` sin
+  // navegar. La variante B lo retira (SCRUM-1900 c.23099; plan aprobado en SCRUM-1656 c.23114): un
+  // clic sin vuelta atrás en la FSM (SCRUM-1909); empezar es abrir el primer parte. Ahora: la fila
+  // agendada para OTRO día no ofrece «Empezar», y sí «Abrir parte», con contorno (regla viva de
+  // SCRUM-1739 c.22030: relleno sólo el paso de hoy).
   {
-    const b = await controlDe(page, 3, '▶ Empezar');
-    if (!b) mal('C.1 la fila agendada no tiene «▶ Empezar»');
+    const tr = await filaDe(page, 3);
+    const textos = tr ? await tr.evaluate((el) => [...el.querySelectorAll('button, a')].map((b) => b.textContent.trim())) : null;
+    const parte = await controlDe(page, 3, 'Abrir parte');
+    if (!textos) mal('C.1 no encuentro la fila agendada');
+    else if (textos.some((t) => /Empezar/.test(t))) mal(`C.1 la fila agendada vuelve a ofrecer «▶ Empezar»: ${JSON.stringify(textos)}`);
+    else if (!parte) mal(`C.1 la fila agendada no ofrece «Abrir parte»: ${JSON.stringify(textos)}`);
     else {
-      const antes = await estado(page);
-      await pulsar(b);
-      await espera(100);
-      const d = await estado(page);
-      const nuevas = d.peticiones.slice(antes.peticiones.length);
-      const p = nuevas.find((x) => x.metodo === 'PATCH');
-      if (!p || p.ruta !== '/admin/jobs/3' || !/"status":"en_curso"/.test(p.cuerpo)) mal(`C.1 «▶ Empezar» no escribió en_curso: ${JSON.stringify(nuevas)}`);
-      else if (d.navegaciones.length !== antes.navegaciones.length) mal('C.1 «▶ Empezar» navegó');
-      else bien(`C.1 «▶ Empezar» · PATCH ${p.ruta} ${p.cuerpo} · no navega`);
+      const clase = await parte.evaluate((x) => x.className);
+      if (/btn-primary/.test(clase)) mal(`C.1 «Abrir parte» de un agendado de OTRO día sale rellena (${clase}): c.22030`);
+      else bien(`C.1 agendado de otro día · sin «Empezar» · «Abrir parte» con contorno (${clase})`);
     }
   }
   // C.1 · la primaria del dinero COBRA

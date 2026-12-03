@@ -148,7 +148,9 @@ function renderQuotesView(container, template, documentoSuelto) {
 
 
     // ---------- MODAL PREVISUALIZACIÓN PRESUPUESTO ----------
-function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingApproval, clienteSinEmail }) {
+// S2 · SCRUM-1907b · `cliente` = `{ nombre, telefono, correo }` del presupuesto recién creado: los dos envíos
+// de esta hoja lo enseñan antes de salir. Sin él (el detalle no llegó), no se envía: fail-closed.
+function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingApproval, clienteSinEmail, cliente }) {
   // A1.2: quoteNumber = número visible por merchant; quoteId sigue siendo el
   // id global para las llamadas a la API.
   const displayNum = quoteNumber ?? quoteId;
@@ -301,6 +303,10 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
       emailBtn.title = 'El cliente no tiene email configurado.';
     }
     emailBtn.addEventListener("click", async function() {
+      const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+        que: 'presupuesto', canal: 'correo', nombre: cliente && cliente.nombre, contacto: cliente && cliente.correo, junto: emailBtn,
+      });
+      if (!confirmado) return;
       emailBtn.disabled = true;
       emailBtn.textContent = "Enviando…";
       try {
@@ -339,6 +345,10 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
     sendBtn.textContent = "Enviar por WhatsApp";
     sendBtn.className = "btn btn-primary";
     sendBtn.addEventListener("click", async function() {
+      const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+        que: 'presupuesto', canal: 'whatsapp', nombre: cliente && cliente.nombre, contacto: cliente && cliente.telefono, junto: sendBtn,
+      });
+      if (!confirmado) return;
       sendBtn.disabled = true;
       sendBtn.textContent = "Enviando…";
       try {
@@ -6353,12 +6363,14 @@ payloadLines.push(lineaParaPayload({
       // SCRUM-1237 · del mismo detalle sale si el cliente tiene email. Sólo se da por «sin email»
       // si el detalle LLEGÓ y lo dice: si no se pudo leer, el botón se ofrece y contesta el servidor.
       let clienteSinEmail = false;
+      let cliente = null; // SCRUM-1907b: a quién irán los envíos de la hoja
       try {
         const detailRes = await fetch(`/admin/quotes/${quoteId}`);
         if (detailRes.ok) {
           const detail = await detailRes.json();
           pdfUrl = detail.pdfUrl || null;
           clienteSinEmail = !(detail.customer && detail.customer.email);
+          if (detail.customer) cliente = { nombre: detail.customer.name, telefono: window.numeroDeWhatsApp ? window.numeroDeWhatsApp(detail.customer) : '', correo: detail.customer.email };
         }
       } catch (e) {
         console.warn("No se pudo obtener pdfUrl del presupuesto", e);
@@ -6371,7 +6383,7 @@ payloadLines.push(lineaParaPayload({
       const pendingApproval = quote.status === 'pending_approval';
       // SCRUM-965 · se guarda la hoja EXACTA que se acaba de abrir, no sus trozos: el segundo clic
       // tiene que reabrir esto mismo, y reconstruirlo a mano sería la segunda fuente que deriva.
-      const hojaDeEstePresupuesto = { quoteId, quoteNumber, pdfUrl, allowWhatsapp: true, pendingApproval, clienteSinEmail };
+      const hojaDeEstePresupuesto = { quoteId, quoteNumber, pdfUrl, allowWhatsapp: true, cliente, pendingApproval, clienteSinEmail };
       presupuestoYaCreado = { huella: huellaDeEstePresupuesto, hoja: hojaDeEstePresupuesto };
       openQuoteModal(hojaDeEstePresupuesto);
 

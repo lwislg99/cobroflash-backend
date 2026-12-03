@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cargarDashboard } from './_banco-vistas.mjs';
+import { cargarDashboard, aceptarConfirmacionesDeEnvio } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const respuesta = (status, cuerpo) => ({
@@ -60,6 +60,10 @@ function montar(locale) {
     return respuesta(200, {});
   };
   const { ctx } = cargarDashboard(RAIZ, { red: { fetch } });
+  // SCRUM-1907b · el WhatsApp espera a la confirmación con el destinatario; aquí se mide lo de DESPUÉS, así
+  // que se da por aceptada con la pieza REAL (pinta, se lee y se pulsa «Enviar»). La confirmación la mide
+  // `tests/scrum1907b-confirmaciones-de-envio.test.mjs`.
+  aceptarConfirmacionesDeEnvio(ctx);
   ctx.appMerchantId = 46;
   if (locale) ctx.appLocale = locale;
   let alAbrir = () => {};

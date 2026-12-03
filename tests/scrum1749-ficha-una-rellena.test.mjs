@@ -4,10 +4,10 @@
 //
 // La regla (SCRUM-1739 c.22030, aplicada a la ficha en SCRUM-1749 c.22041): «como mucho UNA rellena
 // por pantalla, y es el paso que hace avanzar el trabajo HOY».
-//   · sin agendar            → «Agendar» con contorno: NINGUNA rellena.
-//   · agendado PARA HOY      → «▶ Empezar» rellena.
-//   · agendado otro día      → «▶ Empezar» con contorno.
-//   · en curso               → «+ Nuevo parte» rellena (donde está, opción a); el albarán, contorno.
+//   (SCRUM-1900c, c.23119: los tres estados sin terminar → «Abrir parte» rellena; sin «▶ Empezar».)
+//   · sin agendar            → «Abrir parte» rellena; «Agendar» con contorno.
+//   · agendado (hoy u otro)  → «Abrir parte» rellena.
+//   · en curso               → «Abrir parte» rellena (donde está, opción a); el albarán, contorno.
 //   · terminado con resto    → «💰 Cobrar el resto (…)» rellena.
 //   · terminado sin resto    → el albarán («Enviar para firmar») con contorno: NINGUNA (techo, no suelo).
 // La escalera no cambia: los rótulos son los mismos que antes; aquí sólo se mira cuánto pesan.
@@ -67,45 +67,54 @@ async function ficha(extra, { sinGrupo = false, factura = true } = {}) {
 
 const esRellena = (b) => clases(b).includes('btn-primary');
 
-test('SCRUM-1749 · sin agendar: «Agendar» sale con CONTORNO y no hay ninguna rellena', async () => {
+// ═══ SCRUM-1900c · RE-ESPECIFICADO ════════════════════════════════════════════════════════════════
+// «▶ Empezar» se retira (variante B, SCRUM-1900 c.23099: empezar es abrir el primer parte). En la
+// FICHA la rellena de los tres estados sin terminar es «Abrir parte» (N1, ya no «+ Nuevo parte» N9),
+// en su sección Partes y sin `btn-sm`: una por pantalla, así que va rellena también sin agendar y
+// agendado otro día (peso aprobado por el orquestador por delegación, SCRUM-1656 c.23119, uso nº30;
+// plan en c.23114). Lo que SIGUE igual: como mucho UNA rellena por pantalla; «Agendar» con contorno.
+
+test('SCRUM-1749 · sin agendar: «Agendar» con CONTORNO y la única rellena es «Abrir parte» (SCRUM-1900c)', async () => {
   const f = await ficha({ status: 'pendiente_agendar' });
   const b = f.de('Agendar');
   assert.ok(b, '🔴 SUELO: la ficha sin agendar ya no ofrece «Agendar»');
   assert.ok(!esRellena(b), `🔴 «Agendar» sigue rellena: «${b.className}»`);
-  assert.deepEqual(f.rellenas, [], `🔴 rellenas en sin agendar: ${JSON.stringify(f.rellenas)}`);
+  assert.deepEqual(f.rellenas, ['Abrir parte'], `🔴 rellenas en sin agendar: ${JSON.stringify(f.rellenas)}`);
 });
 
-test('SCRUM-1749 · 🔴 agendado PARA HOY: «▶ Empezar» es la ÚNICA rellena, y sin `btn-sm`', async () => {
+test('SCRUM-1749 · 🔴 agendado PARA HOY: «Abrir parte» es la ÚNICA rellena, sin `btn-sm`, y no hay «▶ Empezar» (SCRUM-1900c)', async () => {
   const f = await ficha({ status: 'agendado', scheduledAt: new Date().toISOString() });
-  const b = f.de('▶ Empezar');
-  assert.ok(b, '🔴 SUELO: el agendado de hoy no ofrece «▶ Empezar»');
-  assert.ok(esRellena(b) && !clases(b).includes('btn-sm'), `🔴 «▶ Empezar» de hoy no es la primaria: «${b.className}»`);
-  assert.deepEqual(f.rellenas, ['▶ Empezar']);
+  const b = f.de('Abrir parte');
+  assert.ok(b, '🔴 SUELO: el agendado de hoy no ofrece «Abrir parte»');
+  assert.ok(esRellena(b) && !clases(b).includes('btn-sm'), `🔴 «Abrir parte» de hoy no es la primaria: «${b.className}»`);
+  assert.deepEqual(f.rellenas, ['Abrir parte']);
+  assert.equal(f.de('▶ Empezar'), undefined, '🔴 la ficha vuelve a ofrecer «▶ Empezar» (SCRUM-1909: un clic sin vuelta atrás)');
 });
 
-test('SCRUM-1749 · agendado para OTRO día: «▶ Empezar» con contorno', async () => {
+test('SCRUM-1749 · agendado para OTRO día: también «Abrir parte» rellena (una por pantalla; el aviso A1 protege el clic)', async () => {
   const f = await ficha({ status: 'agendado', scheduledAt: new Date(Date.now() + 3 * DIA).toISOString() });
-  const b = f.de('▶ Empezar');
-  assert.ok(b, '🔴 SUELO: el agendado de otro día no ofrece «▶ Empezar»');
-  assert.ok(!esRellena(b), `🔴 «▶ Empezar» de otro día sale rellena: «${b.className}»`);
-  assert.deepEqual(f.rellenas, []);
+  const b = f.de('Abrir parte');
+  assert.ok(b, '🔴 SUELO: el agendado de otro día no ofrece «Abrir parte»');
+  assert.ok(esRellena(b), `🔴 «Abrir parte» de otro día no sale rellena en la ficha: «${b.className}» (c.23119)`);
+  assert.deepEqual(f.rellenas, ['Abrir parte']);
+  assert.equal(f.de('▶ Empezar'), undefined, '🔴 la ficha vuelve a ofrecer «▶ Empezar»');
 });
 
-test('SCRUM-1749 · 🔴 CONTROL: sin `grupoDeTrabajo` no se sabe qué es hoy, y NO se rellena (falla cerrado)', async () => {
+test('SCRUM-1749 · 🔴 CONTROL: el peso de la ficha ya no depende de `grupoDeTrabajo` (no hay «hoy» que decidir aquí)', async () => {
   const f = await ficha({ status: 'agendado', scheduledAt: new Date().toISOString() }, { sinGrupo: true });
-  const b = f.de('▶ Empezar');
+  const b = f.de('Abrir parte');
   assert.ok(b, '🔴 SUELO: sin la función, el botón tampoco debería desaparecer');
-  assert.ok(!esRellena(b), '🔴 sin la regla de «hoy» se rellenó igual: una segunda definición de hoy');
+  assert.ok(esRellena(b), '🔴 sin `grupoDeTrabajo` la ficha dejó de rellenar «Abrir parte»: depende de una regla que ya no usa');
 });
 
-test('SCRUM-1749 · 🔴 en curso: la rellena es «+ Nuevo parte» y el albarán de la escalera va con contorno', async () => {
+test('SCRUM-1749 · 🔴 en curso: la rellena es «Abrir parte» y el albarán de la escalera va con contorno', async () => {
   const f = await ficha({ status: 'en_curso' });
-  const parte = f.de('+ Nuevo parte');
+  const parte = f.de('Abrir parte');
   const alb = f.de('+ Nuevo albarán');
-  assert.ok(parte && alb, '🔴 SUELO: en curso faltan «+ Nuevo parte» o «+ Nuevo albarán»');
-  assert.ok(esRellena(parte) && !clases(parte).includes('btn-sm'), `🔴 «+ Nuevo parte» no es la primaria: «${parte.className}»`);
+  assert.ok(parte && alb, '🔴 SUELO: en curso faltan «Abrir parte» o «+ Nuevo albarán»');
+  assert.ok(esRellena(parte) && !clases(parte).includes('btn-sm'), `🔴 «Abrir parte» no es la primaria: «${parte.className}»`);
   assert.ok(!esRellena(alb), `🔴 «+ Nuevo albarán» sigue rellena: «${alb.className}»`);
-  assert.deepEqual(f.rellenas, ['+ Nuevo parte']);
+  assert.deepEqual(f.rellenas, ['Abrir parte']);
 });
 
 test('SCRUM-1749 · terminado CON resto: «💰 Cobrar el resto» es la única rellena', async () => {

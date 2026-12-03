@@ -669,7 +669,8 @@ function ultimoParteFirmado(partes) {
 const ROTULOS_PARTES = {
   vacio: 'Aún no hay partes.', // N7 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
   vacioAlbaranes: 'Aún no hay albaranes.', // N7 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
-  nuevo: '+ Nuevo parte', // N9 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
+  // SCRUM-1900c · el botón de la ficha lleva ahora el rótulo de la lista (N1); sale «+ Nuevo parte» (N9).
+  abrir: 'Abrir parte', // N1 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471); a la ficha por SCRUM-1900 c.23098
 };
 
 /**
@@ -730,6 +731,10 @@ function lineasDeQuoteParaAlbaran(lines) {
  *   UN SOLO USO (no vive en `appState`), y lo único que hace es abrir aquí la hoja de alta que ya
  *   existe — no crea nada por su cuenta ni cambia lo que se pinta.
  */
+// S2 · SCRUM-1907b · qué MANDA al cliente cada rama del CTA único (claves de `CONFIRMAR_ENVIO_TEXTOS.que`).
+// Las que no están (emitir, nuevo…) no envían nada y no piden confirmación.
+const ENVIO_DEL_CTA = Object.freeze({ cobrar: 'cobro', recordar: 'recordatorio', firmar: 'albaranAFirmar' });
+
 async function renderJobDetailView(container, jobId, altaAlbaran) {
   // SCRUM-1768 (vuelta 2) · la pestaña abierta se conserva sólo si se repinta ESTA ficha (un `refresh()`
   // tras guardar algo): el hueco todavía la enseña. Volver al Trabajo desde otra pantalla abre la de
@@ -1156,15 +1161,26 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     // Lo demás —«Agendar», «Recordar pago» y los tres del albarán— va con contorno. En EN CURSO la
     // rellena es la puerta al PARTE de su sección (abajo); un terminado sin resto se queda sin
     // rellena: «como mucho una» es techo, no suelo (c.22041).
-    const esElPasoDeHoy = nextAct.kind === 'cobrar'
-      || (nextAct.kind === 'empezar' && typeof grupoDeTrabajo === 'function'
-        && grupoDeTrabajo(job, new Date()) === 'hoy');
+    // SCRUM-1900c · «▶ Empezar» ya no existe (variante B, SCRUM-1900 c.23099): el paso de hoy de un
+    // trabajo sin terminar es «Abrir parte», en la sección Partes. Al CTA sólo le queda el dinero.
+    const esElPasoDeHoy = nextAct.kind === 'cobrar';
     if (!esElPasoDeHoy) cta.className = 'btn-secondary btn-sm job-toolbar-btn-44'; // SCRUM-962 (AB6), como sus vecinas
     cta.textContent = nextAct.label;
     // SCRUM-1725h · la IDENTIDAD del CTA, que no depende de su peso: desde 1749 puede ir relleno o con
     // contorno, y `guard:escalera-por-estado` lo buscaba por `btn-primary` (se quedó ciego y mudo).
     cta.dataset.accion = 'cta';
     cta.addEventListener('click', async () => {
+      // 🔴 S2 · SCRUM-1907b · tres de las ramas de abajo MANDAN un WhatsApp al cliente, y «Cobrar el resto»
+      // ni lo dice en el rótulo. Antes del POST, la confirmación con el destinatario: el cliente del trabajo,
+      // que es el de sus facturas y sus albaranes. Sin confirmar (o sin pieza), no sale nada.
+      const queSeEnvia = ENVIO_DEL_CTA[nextAct.kind];
+      if (queSeEnvia) {
+        const cli = job.customer || {};
+        const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+          que: queSeEnvia, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto: cta,
+        });
+        if (!confirmado) return;
+      }
       cta.disabled = true;
       const orig = cta.textContent;
       cta.textContent = 'Enviando…';
@@ -1232,16 +1248,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
               falloDelCta(e);
             }
           });
-        } else if (nextAct.kind === 'empezar') {
-          // SCRUM-823 · la transición `agendado → en_curso`, la que la FSM ya admite
-          // (la declara `JOB_TRANSITIONS`). A diferencia de `agendar`, esto SÍ envía: el botón se queda en
-          // «Enviando…» hasta que vuelve, que es lo que ya hacen `cobrar`, `emitir` y `firmar`.
-          //
-          // ⚠️ Y a diferencia de CERRAR, es reversible: por eso puede ser acción principal. El
-          // acto irreversible se queda en el «⋯» con su explicación (SCRUM-344).
-          await apiRequest(`/admin/jobs/${job.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'en_curso' }) });
-          refresh();
         }
+        // SCRUM-1900c · aquí estaba el ejecutor de «▶ Empezar» (PATCH `status: 'en_curso'`). Decía
+        // «reversible», y la FSM no deja volver de `en_curso` (SCRUM-1909). Con la variante B el paso
+        // no existe: el trabajo empieza al abrir su primer parte, en el servidor.
       } catch (err) {
         falloDelCta(err);
         cta.disabled = false;
@@ -1850,6 +1860,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       link: token ? location.origin + '/pay/invoice/' + token : null,
       onEmail: job.customer?.email ? () => apiRequest(`/admin/invoices/${inv.id}/send-email`, { method: 'POST' }) : null,
       emailDisabledReason: job.customer?.email ? null : 'Este cliente no tiene email guardado',
+      // S2 · SCRUM-1907b · el correo de respaldo enseña a quién va antes de salir.
+      confirmarCorreo: { que: 'factura', nombre: job.customer?.name, contacto: job.customer?.email },
       onRetry,
     }));
   };
@@ -1939,40 +1951,25 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // es la primaria de la pantalla en ese estado (SCRUM-380/412). El CTA de la cabecera pasa a
   // contorno en en_curso (arriba). ⚠️ DECLARADO: a 390 px esta rellena queda bajo el pliegue; subirla
   // al hueco de la primaria (opción b) es mejora anotada, no de este ticket.
-  if (job.status === 'en_curso') parteBtn.className = 'btn-primary';
+  //
+  // ── SCRUM-1900c · EL MISMO BOTÓN QUE EN LA LISTA (variante B, SCRUM-1900 c.23099) ──────────────
+  // Abrir el primer parte EMPIEZA el trabajo (servidor, SCRUM-1900b), así que el parte es el paso
+  // del trabajo hasta que se termina: relleno en `pendiente_agendar`, `agendado` y `en_curso`, los
+  // MISMOS tres estados que la lista (`ESTADOS_CON_PUERTA_AL_PARTE`), y con su MISMO rótulo, «Abrir
+  // parte» (N1). Mover el rótulo firmado de la lista a la ficha lo autoriza SCRUM-1900 c.23098; sale
+  // «+ Nuevo parte» (N9). Qué abre o crea lo decide `abrirParteDelTrabajo`, la función de las dos
+  // puertas (jobDocsReparto.js): la de aquí, la estricta, que ahora usa también la lista.
+  // En `terminado` se sigue ofreciendo, con contorno: apuntar una visita tardía no se quita aquí.
+  const conPuerta = Array.isArray(window.ESTADOS_CON_PUERTA_AL_PARTE) && window.ESTADOS_CON_PUERTA_AL_PARTE.includes(job.status);
+  if (conPuerta) parteBtn.className = 'btn-primary';
   parteBtn.setAttribute('data-abrir-parte', '1');
-  parteBtn.textContent = ROTULOS_PARTES.nuevo;
-  const abrirElParte = (parte) => {
-    if (window.renderAppView) window.renderAppView('parte-detail', { parteId: parte.id });
-  };
-  const crearElParte = async () => abrirElParte(
-    await apiRequest('/admin/partes', { method: 'POST', body: JSON.stringify({ jobId: job.id }) }),
-  );
+  parteBtn.textContent = ROTULOS_PARTES.abrir;
   const avisarDelFalloDelParte = () => {
     if (typeof showToast === 'function') showToast('No se ha podido abrir el parte. Vuelve a intentarlo.', 'warn');
   };
-  parteBtn.addEventListener('click', async () => {
-    parteBtn.disabled = true;
-    try {
-      const [lista, merchant] = await Promise.all([apiRequest('/admin/partes'), apiRequest('/admin/merchant')]);
-      if (!merchant || typeof merchant !== 'object') throw new Error('merchant_sin_zona');
-      const suyos = (lista && Array.isArray(lista.partes) ? lista.partes : [])
-        .filter((p) => p && p.jobId === job.id);
-      const deHoy = borradorDeHoy(suyos, merchant, new Date(), window.quoteCaducidad);
-      if (deHoy) {
-        abrirElParte(deHoy);
-      } else if (pideAvisoDeVisitaNueva(suyos)) {
-        // SCRUM-1751 · el último está FIRMADO y no hay ningún borrador: crear es empezar OTRA
-        // visita, y eso se pregunta. La regla y el aviso son los de la lista (jobDocsReparto.js).
-        avisarDeVisitaNueva(() => crearElParte().catch(avisarDelFalloDelParte));
-      } else {
-        await crearElParte();
-      }
-    } catch (e) {
-      avisarDelFalloDelParte();
-    } finally {
-      parteBtn.disabled = false;
-    }
+  parteBtn.addEventListener('click', () => {
+    if (typeof window.abrirParteDelTrabajo !== 'function') { avisarDelFalloDelParte(); return; }
+    window.abrirParteDelTrabajo(job, { boton: parteBtn, avisarDelFallo: avisarDelFalloDelParte });
   });
   partesRow.appendChild(parteBtn);
   partesSec.appendChild(partesRow);
@@ -2466,6 +2463,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     // `customer_missing_phone`) DESPUÉS de emitir — congelando al cliente para nada. Y el texto de
     // confirmación sin canal («…y lo envía a firmar.») queda RETIRADO: sin botón, no hay dónde decirlo.
     const tieneCanalWhatsAppInterino = !!(job.customer?.phone || job.customer?.mobile);
+    // S2 · SCRUM-1907b · ⑦: debajo de la frase firmada, A QUIÉN sale el albarán (L1). Sin frase (ni nombre
+    // ni número que enseñar), el botón NO se monta: fail-closed, como sin canal.
+    const fraseDestinatarioAlbaran = typeof window.fraseDeEnvio === 'function'
+      ? window.fraseDeEnvio({ que: 'albaranAFirmar', canal: 'whatsapp', nombre: job.customer?.name, contacto: window.numeroDeWhatsApp(job.customer) })
+      : null;
 
     // SCRUM-303 · EL ÚNICO POST DE CREACIÓN, tanto para «Guardar» como para «Entregar y enviar a
     // firmar» (SCRUM-993): el guard de esta pantalla cuenta los sitios que llaman a este endpoint
@@ -2495,6 +2497,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       onError: (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; },
       textoGuardar: ALB_CREAR_COPY.guardar,
       textoConfirmarEntrega: ALB_ENTREGAR_Y_FIRMAR_CONFIRMACION_CON_WHATSAPP,
+      textoDestinatario: fraseDestinatarioAlbaran, // SCRUM-1907b
       onGuardar: async ({ lineas, notas, modoValoracion: modo, docHeaderText, ocultarPreciosEnDocumento }) => {
         const cuerpo = lineas.length ? { modoValoracion: modo, lineas, notas } : { modoValoracion: modo, notas };
         // SCRUM-607 (ALB-02): la misma trampa que describe `docHeaderText` justo debajo — si no se
@@ -2531,7 +2534,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       // Medido en el com. 17325: el 409 del envío LANZA en `apiRequest` y no pasa por
       // `waSendFailed`. Así que, creado el albarán, la hoja se cierra y se refresca pase lo que pase.
       // Sin número de contacto, `undefined`: `buildAlbEditor` no monta ni el botón ni su confirmación.
-      onEntregarYFirmar: !tieneCanalWhatsAppInterino ? undefined : async ({ lineas, notas, modoValoracion: modo, docHeaderText, ocultarPreciosEnDocumento }) => {
+      onEntregarYFirmar: !tieneCanalWhatsAppInterino || !fraseDestinatarioAlbaran ? undefined : async ({ lineas, notas, modoValoracion: modo, docHeaderText, ocultarPreciosEnDocumento }) => {
         const cuerpo = lineas.length ? { modoValoracion: modo, lineas, notas } : { modoValoracion: modo, notas };
         if (ocultarPreciosEnDocumento !== undefined) cuerpo.ocultarPreciosEnDocumento = ocultarPreciosEnDocumento;
         if (docHeaderText !== undefined) cuerpo.docHeaderText = docHeaderText;
@@ -2903,6 +2906,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         // resultado del envío — mostraba "✓ Recordatorio enviado" aunque hubiera fallado.
         // Mismo bug que SCRUM-115 arregló en otro sitio del mismo fichero; este quedó fuera.
         const recordarBtn = job.customer?.phone ? mkBtn('Recordar pago', async () => {
+          // S2 · SCRUM-1907b · el destinatario a la vista antes del POST.
+          const okRecordar = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+            que: 'recordatorio', canal: 'whatsapp', nombre: job.customer.name, contacto: window.numeroDeWhatsApp(job.customer), junto: recordarBtn, donde: acts,
+          });
+          if (!okRecordar) return;
           try {
             const d = await apiRequest(`/admin/invoices/${inv.id}/send-reminder`, { method: 'POST' });
             if (waSendFailed(d)) {
@@ -2916,6 +2924,12 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
 
         // Reenviar por WhatsApp → POST /admin/invoices/:id/resend-whatsapp (+ waFallbackBar en fallo).
         const wa = mkBtn('Reenviar por WhatsApp', async () => {
+          // S2 · SCRUM-1907b · ídem: la factura, por WhatsApp, al cliente del trabajo.
+          const cliWa = job.customer || {};
+          const okWa = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+            que: 'factura', canal: 'whatsapp', nombre: cliWa.name, contacto: window.numeroDeWhatsApp(cliWa), junto: wa, donde: acts, // `acts`: el «⋯» se cierra al pulsar
+          });
+          if (!okWa) return;
           wa.disabled = true;
           const orig = wa.textContent;
           wa.textContent = 'Enviando…';
@@ -3276,7 +3290,7 @@ const ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_ENVIO =
 const ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_EMITIR =
   'No se pudo completar la entrega. El albarán queda en borrador en este trabajo.';
 
-function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, onEntregarYFirmar, textoConfirmarEntrega } = {}, ctx = {}) {
+function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, onEntregarYFirmar, textoConfirmarEntrega, textoDestinatario } = {}, ctx = {}) {
   // SCRUM-386 · lo que antes venía del ámbito de `renderJobDetailView`. Se desestructura con
   // los MISMOS nombres a propósito: así el cuerpo de abajo no cambia ni un carácter, y la
   // mudanza se puede comprobar comparando textos en vez de leyendo.
@@ -3847,6 +3861,13 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
     const confirmTexto = document.createElement('p');
     confirmTexto.textContent = textoConfirmarEntrega || ALB_ENTREGAR_Y_FIRMAR_CONFIRMACION_CON_WHATSAPP;
     confirmBox.appendChild(confirmTexto);
+    // S2 · SCRUM-1907b · L1 (firmada, SCRUM-1656 uso nº27) DEBAJO de la frase firmada de SCRUM-993, sin tocarla.
+    if (textoDestinatario) {
+      const confirmDestinatario = document.createElement('p');
+      confirmDestinatario.setAttribute('data-confirmar-envio-frase', '');
+      confirmDestinatario.textContent = textoDestinatario;
+      confirmBox.appendChild(confirmDestinatario);
+    }
     const confirmRow = document.createElement('div');
     confirmRow.className = 'alb-confirmar-fila';
     const confirmContinuar = document.createElement('button');

@@ -6,6 +6,7 @@ import { normalizePhone, makeReference } from '../../../../core/utils/utils';
 import { BASE_URL } from '../../../../core/config/env';
 import { ensureChargeReceiptToken } from '../../../../lib/invoicing';
 import { metodoDesdePreferencia } from '../../domain/metodoDeCobro'; // SCRUM-486
+import { reservarNumeroDeCliente } from '../../../system/numeroDeCliente'; // SCRUM-1906
 
 const router = Router();
 
@@ -21,8 +22,12 @@ router.post('/', async (req, res) => {
       // Cliente existente: lo usamos tal cual (no duplicamos).
       customerId = body.customer_id;
     } else if (body.customer) {
-      const c = await prisma.customer.create({
+      // SCRUM-1906 · el número por empresa se reserva en la MISMA transacción que crea la fila.
+      // (`nuevo` fija el estrechamiento de `body.customer`: dentro del closure TypeScript lo pierde.)
+      const nuevo = body.customer;
+      const c = await prisma.$transaction(async (tx) => tx.customer.create({
         data: {
+          numero: await reservarNumeroDeCliente(tx, body.merchant_id),
           // SCRUM-797 · EL DUEÑO SE DICE, NO SE HEREDA DEL DEFECTO DE LA COLUMNA.
           // `merchant_id` ya viene validado tres líneas arriba (404 si no existe). Sin esta
           // línea la fila nacía con el `@default(1)` del schema —y el merchant 1 ES LA CUENTA
@@ -30,11 +35,11 @@ router.post('/', async (req, res) => {
           // lista y el demo sí. Medido por el camino real contra dev el 7-sep-2026: cliente
           // id=932 archivado bajo el merchant 1 desde una petición del merchant 1044.
           merchantId: body.merchant_id,
-          name: body.customer.name,
-          phone: body.customer.phone ? normalizePhone(body.customer.phone) : null,
-          email: body.customer.email ?? null,
+          name: nuevo.name,
+          phone: nuevo.phone ? normalizePhone(nuevo.phone) : null,
+          email: nuevo.email ?? null,
         },
-      });
+      }));
       customerId = c.id;
     }
 
