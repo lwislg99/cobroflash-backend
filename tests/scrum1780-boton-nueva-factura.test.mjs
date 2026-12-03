@@ -214,10 +214,14 @@ test('SCRUM-1780 · ⑤ la fila del parte bueno lleva «+ Nueva factura» (44 px
 // ── Catálogo del meta-guard (SCRUM-1387): cada condición de `puedeFacturarse` y la bandera del doble clic,
 // quitada, tumba el caso que nombra `cae`. Vivían en el guion de una vez de
 // `docs/master/evidencias/SCRUM-1780/`, que ahora las lee de aquí. Medidas el 2-dic-2026: mueren las 7.
+// Re-anclas (3-dic-2026, SCRUM-1899 P1): `faltanPreciosParaFacturar` repite las tres primeras guardas de
+// `puedeFacturarse`, y SCRUM-1321 (scrum836) cayó por ancla ambigua. Se alargan con contexto, como pide ese
+// guard: las dos primeras hasta la cabecera `function puedeFacturarse`, la tercera hasta su `return … === false`.
+// Mutan la MISMA línea que antes, ahora sin ambigüedad.
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (window.appUserRole !== 'admin') return false;", a: '', cae: 'SCRUM-1780 · ④ fail-closed: técnico → no hay «+ Nueva factura»' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (window.appDocumentoSuelto !== 'factura') return false;", a: '', cae: 'SCRUM-1780 · ④ fail-closed: modo no factura (receipt → «no») → no hay «+ Nueva factura»' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!firmadoYSinFacturar(parte)) return false;', a: '', cae: 'SCRUM-1780 · ④ fail-closed: borrador → no hay «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "function puedeFacturarse(parte) {\n    if (typeof window === 'undefined') return false;\n    if (window.appUserRole !== 'admin') return false;", a: "function puedeFacturarse(parte) {\n    if (typeof window === 'undefined') return false;", cae: 'SCRUM-1780 · ④ fail-closed: técnico → no hay «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "function puedeFacturarse(parte) {\n    if (typeof window === 'undefined') return false;\n    if (window.appUserRole !== 'admin') return false;\n    if (window.appDocumentoSuelto !== 'factura') return false;", a: "function puedeFacturarse(parte) {\n    if (typeof window === 'undefined') return false;\n    if (window.appUserRole !== 'admin') return false;", cae: 'SCRUM-1780 · ④ fail-closed: modo no factura (receipt → «no») → no hay «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (window.appDocumentoSuelto !== 'factura') return false;\n    if (!firmadoYSinFacturar(parte)) return false;\n    return parte.invoiceId === null && parte.sinValorar === false;", a: "if (window.appDocumentoSuelto !== 'factura') return false;\n    return parte.invoiceId === null && parte.sinValorar === false;", cae: 'SCRUM-1780 · ④ fail-closed: borrador → no hay «+ Nueva factura»' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return parte.invoiceId === null && parte.sinValorar === false;', a: 'return parte.sinValorar === false;', cae: 'SCRUM-1780 · ④ fail-closed: sin `invoiceId` (servidor sin 1780i) → no hay «+ Nueva factura»' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'return parte.invoiceId === null && parte.sinValorar === false;', a: 'return parte.invoiceId === null;', cae: 'SCRUM-1780 · ④ fail-closed: sin valorar → no hay «+ Nueva factura»' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'parte.sinValorar === false;', a: '!parte.sinValorar;', cae: 'SCRUM-1780 · ④ fail-closed: sin `sinValorar` (servidor sin 1780i) → no hay «+ Nueva factura»' },

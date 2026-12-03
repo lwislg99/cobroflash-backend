@@ -65,3 +65,13 @@ tampoco salía la factura. Eran tres pantallas sin un enlace entre ellas.
 - Vecinos, en verde: `scrum1780-boton-nueva-factura`, `scrum1908-fila-con-boton`,
   `scrum1285-guardado-en-vuelo`, `scrum1562c-partes-oficina-con-teclado`, `scrum915b-presupuesto-desde-el-parte`.
 - Mutaciones del catálogo (`MUTACIONES_QUE_ME_TUMBAN`): **4 de 4 mueren**, cada una tumba su caso.
+
+## Rojo tras el merge del motor #3563 (3-dic-2026, noche)
+
+- CI del run 47178912186: cae SCRUM-1321 (`scrum836-ancla-de-mutacion-viva`) y el meta-guard parte 1 marca
+  **3 CIEGO**, misma causa: `faltanPreciosParaFacturar` repite las guardas de `puedeFacturarse`, y tres anclas
+  de `scrum1780` casaban 2 veces en `parteDetailView.js`. Es mío (lo nuevo es mi función), no del motor.
+- Cura, la que pide el guard: alargar esas tres `de` con contexto hasta ser únicas (las dos primeras hasta
+  `function puedeFacturarse`, la tercera hasta su `return … === false`). Ni la declaración ni mi línea se quitan.
+- Medido: `scrum836` 17/17 en verde; aplicando cada mutación re-anclada cae exactamente el test que nombra
+  (3/3), y sin mutar `scrum1780` sale 0.
