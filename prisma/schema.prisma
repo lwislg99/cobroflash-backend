@@ -482,12 +482,12 @@ model Customer {
   callbackNote         String?   @map("callback_note")
   payMethodsPorDefecto Json?     @map("pay_methods_por_defecto")
 
+  // SCRUM-1906 · la red: dos clientes del mismo merchant no comparten número (los NULL no chocan).
+  @@unique([merchantId, numero])
   @@index([merchantId, callbackOn])
   @@index([merchantId])
   // Se busca «las personas de esta empresa»; sin índice sería un recorrido de toda la tabla.
   @@index([companyId])
-  // SCRUM-1906 · la red: dos clientes del mismo merchant no comparten número (los NULL no chocan).
-  @@unique([merchantId, numero])
   @@map("customers")
 }
 
