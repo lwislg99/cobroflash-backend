@@ -1047,8 +1047,8 @@ router.get('/:id/gastos', async (req, res) => {
     const quoteIds = [...new Set([job.quoteId, ...adicionales.map((q) => q.id)]
       .filter((q): q is number => q != null))];
     const gastos = await listExpenses(req.merchantId!, { delTrabajo: { jobId: job.id, quoteIds } });
-    // SCRUM-1898b · `valoradoEn` SOLO para el admin (la veta de dinero): al técnico se le omite.
-    if (req.userRole !== 'admin') return res.json({ gastos });
+    // SCRUM-1898b · `valoradoEn` sólo al admin (veta de dinero, como `trabajoParaElRol`).
+    if (seesOnlyOwnJobs(req.userRole)) return res.json({ gastos });
     const valorados = await dondeEstanValorados(req.merchantId!, gastos.map((g) => g.id));
     return res.json({ gastos: gastos.map((g) => ({ ...g, valoradoEn: valorados.get(g.id) ?? null })) });
   } catch (err: any) {

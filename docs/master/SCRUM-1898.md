@@ -121,8 +121,21 @@ Versión: Hotfix del piloto (SCRUM-1893)
   de **la línea que valora el gasto**, sin IVA, redondeado a céntimos, en número; `null` si la línea no trae `qty` y
   `price` numéricos (S2 no pinta el pie nº36: fail-closed). Mismo gasto en dos líneas → la **primera** encontrada
   (presupuesto de id más bajo; `lines` y luego cada `tier`, en orden), dicho en el comentario del código.
-- ⚠️ **Al pie de la letra del encargo: NO aplica el `dto` de la línea.** Si «Valorado» debe ser el importe tras
-  descuento, es `precioConDto` (una línea) — decisión pendiente, no tomada aquí.
+- **Con el `dto` de la línea** (`precioConDto`, el mismo de `calcTotal`): decisión del orquestador del 3-dic tras
+  preguntarla — la cifra del pie es lo que el cliente va a pagar por esa línea; sin el `dto` mentiría al alza. El
+  descuento GLOBAL del presupuesto no se reparte aquí (es del documento, no de la línea). Rojo primero: con el
+  `dist/` anterior el caso dio 41 en vez de 36,9. Mutación declarada: quitar el `dto` tumba el caso.
 - Rojo primero: el caso nuevo y el de 1898b (que ahora espera `importe: null`) cayeron (24 pass, 2 fail). Verde
   26/26. Mutaciones a mano sobre `dist/` (la segunda línea pisa a la primera; importe con IVA): las dos tumban el
   caso, control sin mutar verde, `dist/` restaurado idéntico. Declaradas en el catálogo del test.
+
+### Tres rojos de la tanda que traía la rama, curados aquí (regla 37; GO del orquestador, 3-dic)
+
+- `scrum164` · gate de rol escrito a mano (`req.userRole === / !== 'admin'`) en `expenses.routes.ts` (PUT, DELETE) y
+  `jobs.routes.ts` (`valoradoEn`): ahora `seesAllJobs` / `seesOnlyOwnJobs` de `roleCapabilities.ts`, la misma pregunta
+  por lista blanca (sólo `'admin'`) que ya usan `trabajoParaElRol` y `albaranParaElRol`. Sin cambio de comportamiento.
+- `scrum525d` · `docs/legal/AUDITORIA_CAMINO_EMISION.md:40` re-anclado de `schema.prisma:1992` a `:2000` (las ocho
+  líneas de `Expense.jobId`). Las afirmaciones no cambian.
+- `scrum700` · el test de 1898 tenía un filtro de comentario propio (`.replace` con `//`); ahora quita el marcador
+  por texto. Busca DENTRO del comentario, así que `soloEjecutable` no le sirve.
+- `scrum351` (árboles de `node_modules` de esta máquina) es entorno: no se toca.

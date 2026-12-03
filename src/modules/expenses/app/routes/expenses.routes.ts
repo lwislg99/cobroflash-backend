@@ -18,6 +18,7 @@ import {
 import { zonaDelMerchant } from '../../../../core/zonaDelMerchant';
 import { leerRetencionPracticada } from '../../domain/retencionPracticadaEntrada'; // SCRUM-1721
 import { puedeVerElGasto, destinoPermitido, puedeTocarSuGasto } from '../../domain/accesoAlGasto'; // SCRUM-1898
+import { seesAllJobs } from '../../../../core/http/roleCapabilities'; // SCRUM-1898 · SCRUM-164: sin gate de rol a mano
 
 const router = Router();
 
@@ -357,8 +358,9 @@ router.put('/:id', async (req, res) => {
     const id = Number(req.params.id);
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
     // Antes que leer el cuerpo: el técnico que no puede tocarlo recibe el 403 de siempre, sin más pistas.
-    // `=== 'admin'` es exactamente la pregunta de `requireRole('admin')`, que era el gate de esta ruta.
-    const esAdmin = req.userRole === 'admin';
+    // `seesAllJobs` (lista blanca: sólo 'admin') es exactamente la pregunta de `requireRole('admin')`,
+    // que era el gate de esta ruta; la regla de rol vive en roleCapabilities.ts (SCRUM-164).
+    const esAdmin = seesAllJobs(req.userRole);
     if (!esAdmin && !(await puedeTocarSuGasto(quienLlama(req), id))) return prohibido(res);
     const { concept, amount, currency, category, date, notes, quoteId, jobId, providerId, receiptData,
             baseAmount, vatRate, vatAmount, providerInvoiceNumber, providerInvoiceDate, nifProveedor,
@@ -432,7 +434,7 @@ router.delete('/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
-    if (req.userRole !== 'admin' && !(await puedeTocarSuGasto(quienLlama(req), id))) return prohibido(res);
+    if (!seesAllJobs(req.userRole) && !(await puedeTocarSuGasto(quienLlama(req), id))) return prohibido(res);
     const deleted = await deleteExpense(req.merchantId, id);
     if (!deleted) return res.status(404).json({ error: 'not_found' });
     return res.json({ ok: true });

@@ -53,7 +53,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-1898c · ② valoradoEn lleva el importe (qty × price, sin IVA) de la línea que valora el gasto' },
   // SCRUM-1898c · el importe con IVA: no es lo que pide el pie.
   { fichero: 'src/modules/expenses/domain/accesoAlGasto.ts',
-    de: 'const importe = Math.round(l.qty * l.price * 100) / 100;', a: 'const importe = Math.round(l.qty * l.price * 121) / 100;',
+    de: 'const importe = Math.round(l.qty * precioConDto(l.price, l.dto) * 100) / 100;', a: 'const importe = Math.round(l.qty * precioConDto(l.price, l.dto) * 121) / 100;',
+    cae: 'SCRUM-1898c · ② valoradoEn lleva el importe (qty × price, sin IVA) de la línea que valora el gasto' },
+  // SCRUM-1898c · el importe a tarifa, sin el dto de la línea: el pie mentiría al alza.
+  { fichero: 'src/modules/expenses/domain/accesoAlGasto.ts',
+    de: 'const importe = Math.round(l.qty * precioConDto(l.price, l.dto) * 100) / 100;', a: 'const importe = Math.round(l.qty * l.price * 100) / 100;',
     cae: 'SCRUM-1898c · ② valoradoEn lleva el importe (qty × price, sin IVA) de la línea que valora el gasto' },
 ];
 
@@ -320,7 +324,8 @@ test('SCRUM-1898c · ② valoradoEn lleva el importe (qty × price, sin IVA) de 
         { concept: 'codo', qty: 3, price: 4.1, tax: 0.21, gastoId: 1 },     // 12,3 (no 12,299999…)
         { concept: 'codo bis', qty: 1, price: 999, tax: 0.21, gastoId: 1 }, // segunda: no manda
       ] },
-      { id: 71, quoteNumber: 43, tiers: [{ id: 'a', lines: [{ concept: 'gasoil', qty: 2, price: 20.5, gastoId: '2' }] }] },
+      // con el dto de la línea: lo que el cliente va a pagar (2 × 20,5 × 0,9 = 36,9), no la tarifa (41)
+      { id: 71, quoteNumber: 43, tiers: [{ id: 'a', lines: [{ concept: 'gasoil', qty: 2, price: 20.5, dto: 10, gastoId: '2' }] }] },
       { id: 72, quoteNumber: 44, lines: [{ concept: 'cabecera rota', gastoId: 4 }] }],
     gastos: [{ id: 1, jobId: 800 }, { id: 2, jobId: 800 }, { id: 3, jobId: 800 }, { id: 4, jobId: 800 }] });
   const r = await b.gastos('admin', null, 800);
@@ -328,7 +333,7 @@ test('SCRUM-1898c · ② valoradoEn lleva el importe (qty × price, sin IVA) de 
   const porId = Object.fromEntries(r.data.gastos.map((g) => [g.id, g.valoradoEn]));
   assert.deepEqual(porId, {
     1: { quoteId: 70, numeroVisible: '#42', importe: 12.3 },   // la primera línea con el gasto, sin IVA
-    2: { quoteId: 71, numeroVisible: '#43', importe: 41 },     // en un tier
+    2: { quoteId: 71, numeroVisible: '#43', importe: 36.9 },   // en un tier, con su dto del 10 %
     3: null,
     4: { quoteId: 72, numeroVisible: '#44', importe: null },   // sin qty/price: sin número que inventar
   });
@@ -481,9 +486,13 @@ test('SCRUM-1898 · PUT, DELETE y la foto se declaran del técnico CON motivo, y
 });
 
 test('SCRUM-1898 · el comentario que decía «Expense NO tiene campo de autoría» ya no está', () => {
-  // El comentario se parte en varias líneas: se le quitan los `//` y los saltos antes de buscar.
+  // El comentario se parte en varias líneas: se le quitan los `//` de cabeza y los saltos antes de
+  // buscar. Sin regex de comentario propia (SCRUM-700): aquí se BUSCA dentro del comentario, no se
+  // filtra código, así que el filtro común no sirve; basta con quitar el marcador por texto.
   const fuente = fs.readFileSync(path.join(RAIZ, 'src/modules/expenses/app/routes/expenses.routes.ts'), 'utf8')
-    .replace(/\r?\n\s*\/\/\s*/g, ' ').replace(/\s+/g, ' ');
+    .split(/\r?\n/)
+    .map((l) => { const t = l.trimStart(); return t.startsWith('//') ? t.slice(2) : l; })
+    .join(' ').replace(/\s+/g, ' ');
   assert.ok(fuente.includes('SCRUM-107'), 'suelo: el texto aplanado sigue siendo el fichero de rutas');
   assert.ok(!fuente.includes('Expense NO tiene campo de autoría'),
     'el motivo viejo de cerrar PUT/DELETE es falso desde SCRUM-109 (teamMemberId)');
