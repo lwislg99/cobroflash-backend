@@ -987,6 +987,98 @@ function montarNotasDelCliente(card, customerId, viva = () => true) {
   cargar().catch(() => {});
 }
 
+// ── SCRUM-1954 · el SILENCIO del cliente en la ficha (las rutas de SCRUM-1915 ②, S1) ─────────────
+// `GET /admin/customers/:id/silencio` contesta `{ silenciado, desde }` con 200; si la lista no se
+// puede leer, 503 `silencio_no_comprobable` (`silencio.routes.ts`). La ficha FALLA CERRADA, como la
+// puerta: sin un `silenciado` booleano en un 200 no pinta ni insignia ni botón (y lo dice en consola).
+// Un botón sobre un estado que no se sabe ofrecería la acción contraria a la que hace falta.
+const SILENCIO_CLIENTE = {
+  TEXTOS: {
+    // ✅ FIRMADOS por el orquestador por delegación del fundador: SCRUM-1656 c.23150 (uso nº38), 3-dic-2026.
+    insignia: 'Silenciado: no se le envía nada',
+    silenciar: 'Silenciar envíos',
+    quitar: 'Quitar silencio',
+    // El genérico que ya usa esta ficha (FUSION_CLIENTE, SCRUM-1124 c.17002), byte a byte.
+    generico: 'No se ha podido completar la acción. Vuelve a intentarlo.',
+  },
+  /** `true`/`false` si el GET dijo algo legible; `null` = no comprobable. */
+  estado(r) { return r && typeof r.silenciado === 'boolean' ? r.silenciado : null; },
+};
+
+/**
+ * Lee el silencio y pinta, junto al nombre, la insignia (solo si `silenciado` es true) y, al jefe, UN
+ * botón según el estado en la fila de acciones, detrás de «✎ Editar». Tras pulsar se vuelve a leer el
+ * GET y se repinta desde él: no se da por hecho lo que la escritura dijo. La acción es reversible,
+ * así que va sin diálogo de confirmación. Las rutas POST/DELETE son `requireRole('admin')`.
+ * @param {HTMLElement} header la cabecera de la ficha 360 (lleva `.c360-nombre` y `#btn-edit-360`)
+ * @param {number} customerId
+ * @param {(msg: string) => void} avisarError el aviso de error de la ficha (`setAlert('error', …)`)
+ * @returns {Promise<void>}
+ */
+function montarSilencioDelCliente(header, customerId, avisarError) {
+  const T = SILENCIO_CLIENTE.TEXTOS;
+  const ruta = `/admin/customers/${customerId}/silencio`;
+  const esJefe = window.appUserRole === 'admin';
+
+  function quitar() {
+    const insignia = header.querySelector('#c360-silencio');
+    if (insignia) insignia.remove();
+    const boton = header.querySelector('#btn-silencio-360');
+    if (boton) boton.remove();
+  }
+
+  function pintar(silenciado) {
+    quitar();
+    const nombre = header.querySelector('.c360-nombre');
+    if (silenciado && nombre) {
+      const insignia = document.createElement('span');
+      insignia.id = 'c360-silencio';
+      insignia.className = 'badge badge-amber';
+      insignia.textContent = T.insignia;
+      nombre.insertAdjacentElement('afterend', insignia);
+    }
+    const editar = header.querySelector('#btn-edit-360');
+    if (!esJefe || !editar) return;
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.id = 'btn-silencio-360';
+    boton.className = 'btn-secondary btn-sm';
+    boton.textContent = silenciado ? T.quitar : T.silenciar;
+    boton.addEventListener('click', () => cambiar(silenciado ? 'DELETE' : 'POST', boton));
+    editar.insertAdjacentElement('afterend', boton);
+  }
+
+  async function leer() {
+    let respuesta;
+    try {
+      respuesta = await apiRequest(ruta);
+    } catch (err) {
+      quitar();
+      console.warn('[SCRUM-1954] silencio no comprobable:', (err && err.status) || '', (err && err.code) || '');
+      return;
+    }
+    const silenciado = SILENCIO_CLIENTE.estado(respuesta);
+    if (silenciado === null) {
+      quitar();
+      console.warn('[SCRUM-1954] silencio no comprobable: la respuesta no trae `silenciado`');
+      return;
+    }
+    pintar(silenciado);
+  }
+
+  async function cambiar(metodo, boton) {
+    boton.disabled = true;
+    try {
+      await apiRequest(ruta, { method: metodo });
+    } catch (err) {
+      avisarError(window.mensajeParaPersona(err, T.generico));
+    }
+    await leer();
+  }
+
+  return leer();
+}
+
 async function renderCustomer360View(container, customerId) {
   container.innerHTML = '';
 
@@ -1114,6 +1206,9 @@ async function renderCustomer360View(container, customerId) {
   // SCRUM-1126 · las dos rutas son `requireRole('admin')`: a quien no lo es ni se le pinta el botón.
   const btnFusionar = header.querySelector('#btn-fusionar-360');
   if (btnFusionar) btnFusionar.addEventListener('click', () => abrirFusionDeClientes(customer, id, container));
+
+  // SCRUM-1954 · el silencio, aparte y sin esperar: si no se puede leer, la ficha sale igual, sin él.
+  montarSilencioDelCliente(header, id, (msg) => setAlert('error', msg)).catch(() => {});
 
   // ── SCRUM-1033 · chips de la cabecera: NIF/CIF, dirección y referencia interna ──────────────
   // Sólo lo que tenga valor: un cliente sin ninguno de los tres no pinta el bloque.
