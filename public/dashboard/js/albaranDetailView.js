@@ -1014,10 +1014,19 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     return p;
   }
 
+  // SCRUM-1899 P4 · el callejón (firmado, sin precios, sin presupuesto) se DICE. El criterio vive
+  // en `albaranAccion.js`, junto a `sin-valorar-convertible`, del que es la negación.
+  const sinSalidaDeFactura = typeof window.albaranFirmadoSinSalidaDeFactura === 'function'
+    && window.albaranFirmadoSinSalidaDeFactura(alb);
+
   const cubos = { primaria: [], secundaria: [], overflow: [] };
   for (const accion of (window.ALBARAN_ACTION_REGISTRY || [])) {
     const destino = window.destinoEfectivo(accion, alb.estado, ctx);
     if (destino === 'oculta' || destino === 'seccion-propia') continue;
+    // SCRUM-1899 P4 · en el callejón «Ver trabajo» sale del «⋮» y va DENTRO de la franja que lo
+    // explica (abajo): es la salida, y una salida escondida en un menú es otra vez el silencio.
+    // Mismo botón y misma navegación (`botones.btnVerTrabajo`); sólo cambia dónde se pinta.
+    if (accion.id === 'btnVerTrabajo' && sinSalidaDeFactura) continue;
     // SCRUM-1353 · con una firma de este albarán ya guardada en el móvil no se ofrece mandarlo a
     // firmar por WhatsApp: serían dos firmas compitiendo en dos dispositivos, y desde aquí la otra
     // no se ve. «Firmar aquí mismo» se queda (avisa antes de reemplazar).
@@ -1057,6 +1066,26 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     aviso.textContent = copia.texto;
     // En el envoltorio de la caja «A salvo», como el rechazo (SCRUM-1376): sin estilo nuevo.
     cajaDeFirma('').appendChild(aviso);
+  }
+  // SCRUM-1899 P4 · LA FRANJA HONESTA, encima de la barra: el texto firmado y su salida.
+  if (sinSalidaDeFactura && botones.btnVerTrabajo) {
+    const franja = document.createElement('div');
+    franja.className = 'alert info';
+    franja.setAttribute('role', 'status');
+    franja.dataset.albaranSinSalidaDeFactura = '1';
+    const texto = document.createElement('p');
+    // FIRMADO: SCRUM-1656 c.23171 (uso nº45 de la delegación, opción C elegida por el fundador),
+    // literal de S4 con la letra intacta. EN LÍNEA y no en una constante, para que el censo de
+    // SCRUM-601 lo LEA (precedente de SCRUM-1780). El botón es «Ver trabajo», que ya existe en la
+    // casa (`ROTULOS_ALBARAN.btnVerTrabajo`) y se reutiliza, como pide esa misma firma.
+    texto.textContent = 'Este albarán va sin precios y su trabajo no tiene presupuesto firmado: desde aquí no se puede facturar.';
+    franja.appendChild(texto);
+    const ver = botones.btnVerTrabajo();
+    // En el callejón ES la primaria de la pantalla (la única salida): sin `btn-sm`, como el CTA del
+    // Trabajo en SCRUM-380 — lo exige `scrum412-primaria-nunca-es-sm`.
+    ver.className = 'btn-primary';
+    franja.appendChild(ver);
+    page.appendChild(franja);
   }
   page.appendChild(acts);
 
