@@ -310,7 +310,18 @@ const censo = censoCopy(RAIZ, cierre.portadores, cierreTipo.portadores);
 // 42). Recalculado con `censoCopy` sobre la rama (encima de `scrum-1780i-invoiceid-en-partes` 216af8062, sobre
 // origin/main e602f0894): { flag: 8, tipo: 12, aPelo: 168 }; las dos filas nuevas de ③ son ésas. Re-anclaje
 // autorizado por el orquestador por delegación del fundador, SCRUM-1656 registro nº20.
-const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 168 };
+// 168 → 169 · 4-dic-2026 (SCRUM-1899 P4, S2) · cuál entró y por qué no es regresión: la franja del albarán
+// firmado sin precios y sin presupuesto, «Este albarán va sin precios y su trabajo no tiene presupuesto
+// firmado: desde aquí no se puede facturar.» (`public/dashboard/js/albaranDetailView.js`), firmada por el
+// orquestador por delegación del fundador en SCRUM-1656 c.23171 (uso nº45, opción C). Cae en ③ por lo mismo
+// que los de 1780: el censo no sigue la puerta a otra función, pero SÓLO se pinta si
+// `albaranFirmadoSinSalidaDeFactura` (`albaranAccion.js`) ve `facturaFiscalDisponible()`, o sea
+// `appModoEmision` en `fiscal`/`demo`; en `receipt` no la lee nadie. Va EN LÍNEA, no en constante, para que
+// el censo la LEA (no legibles sigue en 42). MEDIDO con el propio test sobre origin/main 42f8c2578 (8/12/168,
+// el ancla de antes: control positivo) y sobre la rama (8/12/169); la única fila nueva de ③ es ésa.
+// Re-anclaje autorizado DENTRO del mismo uso nº45 (SCRUM-1656 c.23171): es la consecuencia directa de
+// estrenar el literal firmado (confirmado por el orquestador el 4-dic, por delegación del fundador).
+const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 169 };
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // 1 · EL INSTRUMENTO VE — controles de respuesta conocida, y también de la VÍA
