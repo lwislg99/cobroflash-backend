@@ -100,9 +100,8 @@ test('SCRUM-1927 · ③ el tooltip sale con el ratón Y con el foco, y no depend
   assert.match(bloque, /\.ia-procedencia:focus(?:-visible)?\s+\.ia-procedencia__ayuda/, '🔴 el tooltip no sale con el foco del teclado');
   assert.match(bloque, /\.ia-procedencia:focus-visible\s*\{[^}]*var\(--ring\)/, '🔴 sin anillo de Foco');
   assert.match(bloque, /prefers-reduced-motion/, '🔴 sin prefers-reduced-motion');
-  // Solo tokens: ningún color escrito a mano dentro del bloque.
-  const sinComentarios = bloque.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(sinComentarios, /#[0-9a-f]{3,8}\b|rgba?\(/i, '🔴 un color a mano en el distintivo: DESIGN.md es la única fuente');
+  // Solo tokens: ningún color escrito a mano dentro del bloque (comentarios incluidos: tampoco los lleva).
+  assert.doesNotMatch(bloque, /#[0-9a-f]{3,8}\b|rgba?\(/i, '🔴 un color a mano en el distintivo: DESIGN.md es la única fuente');
   assert.match(leer('DESIGN.md'), /### Distintivo ✦ de procedencia/, '🔴 el componente no consta en DESIGN.md (candado ③)');
 });
 

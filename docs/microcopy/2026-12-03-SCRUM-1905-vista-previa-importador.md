@@ -32,8 +32,8 @@ Columnas:
 
 Las dos frases de la sugerencia se firmaron aquí con su ✦ delante: «✦ Sugerencia: {campo}» y «✦ Sugerencia
 automática: no cambia nada hasta que la eliges.». Desde la firma nº49 (SCRUM-1656 comentario 23190, SCRUM-1927)
-van sin el glifo, que lo pone en exclusiva el componente del distintivo; su letra vigente está en
-`2026-12-04-SCRUM-1927-sugerencia-sin-glifo.md`. Se dejan aquí sin `>`: son lo que había antes.
+van sin el glifo, que lo pone en exclusiva el componente del distintivo; su letra vigente está en la
+ficha de SCRUM-1927 de este mismo directorio. Se dejan aquí sin `>`: son lo que había antes.
 
 > Elige qué columna es el Nombre para poder importar.
 > ¿Se ven raros los acentos? Probar de otra forma
