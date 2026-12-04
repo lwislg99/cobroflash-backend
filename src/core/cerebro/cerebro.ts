@@ -24,6 +24,12 @@
 //      compilador le obliga a tratar los dos casos. Fail-closed por tipo, no por disciplina.
 //   ② LO QUE DEVUELVE ES UNA SUGERENCIA: no es determinista ni con temperatura 0 y semilla (medido
 //      en el banco híbrido). El dominio la comprueba con su propio código antes de enseñarla.
+// Y SCRUM-1950 le añade la TERCERA: ③ EL BANCO MANDA. Una tarea solo se sirve si su última medida
+// (escrita por el script de medida, sellada y atada a la versión y al prompt) llega a su umbral.
+
+import { createHash } from 'node:crypto';
+import { PROMPTS } from './prompts';
+import { MEDIDAS } from './medidas.generado';
 
 /** Tareas CERRADAS: nadie pasa un prompt libre. Añadir una es un cambio revisado. */
 export type TareaId = 'importador.mapeo_columnas';
@@ -99,21 +105,51 @@ function esObjeto(v: unknown): v is object {
 // y lo último que dio. Una tarea que no está aquí recibe `no_disponible` y el adaptador ni se entera:
 // así el registro es también el censo de dónde se usa la IA (contrato §2.1).
 //
-// Lo que este registro NO guarda todavía: el prompt y el esquema. Hoy los arma quien llama (el motor
-// del importador, `sugerenciasDelCerebro`) y el único adaptador con red que los necesitaría
-// (`ollama-local`) no existe en el repo. Cuando exista, entran aquí y un cambio de prompt sube la
-// versión, porque obliga a volver a medir.
+// SCRUM-1950 · El registro ya no es decorativo (AUDITORIA-IA-4DIC §R2):
+//   · `ultimaMedida` NO se escribe aquí: sale de `medidas.generado.ts`, que solo escribe
+//     `scripts/cerebro/medir-tarea.mjs` a partir del fichero de resultados del banco (con su sha256 y
+//     la huella de los ficheros del banco). Va SELLADA: una cifra tocada a mano rompe el sello y la
+//     válvula (`veredictoDelBanco`) la rechaza; y el test de SCRUM-1950 la regenera desde su acta.
+//   · El PROMPT vive en `prompts.ts` y su huella va dentro de la medida: un prompt que cambia deja
+//     la medida sin valor para él, y el script se niega a medir la misma versión con otro prompt.
+//   · `metrica` dice QUÉ mide el umbral. Comparar un umbral con una cifra de OTRA métrica es lo que
+//     produjo la discrepancia 0,98 frente a D4 (resuelta en docs/master/SCRUM-1950.md).
+// El ESQUEMA de salida todavía lo arma quien llama (`sugerenciasDelCerebro`, en el motor) y no es
+// idéntico al que midió el banco: eso es R1 de la auditoría (el banco mide una copia), no esta pieza.
+
+/** Lo que mide el umbral. Cerrada: una métrica nueva es un cambio revisado del script y de aquí. */
+export type MetricaDeBanco = 'puntos_0_ediciones';
 
 export interface MedidaDeBanco {
-  /** Día de la medida (AAAA-MM-DD). */
+  /** Tarea y versión del registro que se midieron. */
+  tarea: string;
+  version: string;
+  /** sha256 de la forma canónica del prompt con el que se midió (`huellaDelPrompt`). */
+  huellaPrompt: string;
+  metrica: string;
+  /** Día de la medida (AAAA-MM-DD), del propio fichero de resultados. */
   fecha: string;
   /** Dónde se puede ir a leer: `SCRUM-<n> c.<comentario>`. */
   fuente: string;
-  /** Proporción acertada (0-1) en el banco, al PRIMER intento, que es el de producción. */
+  /** Proporción acertada (0-1) en el banco, al PRIMER intento, que es el de producción: `aciertos / de`. */
   acierto: number;
+  aciertos: number;
+  de: number;
+  /** Filas que se perdieron sin motivo al primer intento. Con una sola, la tarea no se sirve. */
+  perdidasEnSilencio: number;
+  /** La misma cuenta con UNA edición en la vista previa (informativa: no gobierna). */
+  conUnaEdicion: { aciertos: number; de: number };
   nota: string;
-  /** La prueba con material real, si la hubo. */
+  /** La prueba con material real, si la hubo (declarada, informativa: no gobierna). */
   pruebaReal?: { fuente: string; aciertos: number; de: number; conUnaEdicion: number };
+  /** El fichero de resultados del banco y su sha256. */
+  resultados: { fichero: string; sha256: string; modelo: string };
+  /** sha256 de la lista `sha256  ruta` de los ficheros del banco usados (detalle en el acta). */
+  huellaBanco: string;
+  /** Ruta del acta en el repo, de la que el test regenera esta medida. */
+  acta: string;
+  /** sha256 de la forma canónica de todo lo anterior (`selloDeMedida`). */
+  sello: string;
 }
 
 export interface DefinicionTarea {
@@ -121,9 +157,12 @@ export interface DefinicionTarea {
   version: string;
   /** Qué banco la mide. */
   banco: string;
+  /** Qué mide `umbral`. La medida tiene que ser de esta misma métrica. */
+  metrica: MetricaDeBanco;
   /** Proporción (0-1) que el banco tiene que dar para que la tarea pueda encenderse. */
   umbral: number;
-  ultimaMedida: MedidaDeBanco;
+  /** La del script de medida, o `null` si la tarea no se ha medido nunca (y entonces no se sirve). */
+  ultimaMedida: MedidaDeBanco | null;
 }
 
 function congelarHondo<T>(o: T): T {
@@ -138,15 +177,14 @@ export const REGISTRO_TAREAS: Readonly<Record<TareaId, DefinicionTarea>> = conge
   'importador.mapeo_columnas': {
     version: '1',
     banco: 'Banco híbrido del importador (S5, fuera del repo): apéndices H3 ciego, «PRUEBA REAL 3-dic» y H4 ciego',
-    // El 98 % es lo que el banco buscaba y no dio (SCRUM-1879 c.23118 y c.23120).
+    // SCRUM-1950 ④ · El umbral es de PUNTOS CON 0 EDICIONES al primer intento, y se queda en 0,98.
+    // NO «sin umbral porque manda la vista previa» (D4 del PLAN-1.2): con el dato del H4 ciego, la
+    // vista previa da 171/176 con una edición CON modelo y SIN él (Qwen 88/176 = solo código 88/176),
+    // así que una métrica de vista previa encendería un modelo que no aporta ni un punto. La vista
+    // previa protege los DATOS; el umbral decide si se CONSULTA al modelo. Detalle: SCRUM-1950.md.
+    metrica: 'puntos_0_ediciones',
     umbral: 0.98,
-    ultimaMedida: {
-      fecha: '2026-12-03',
-      fuente: 'SCRUM-1879 c.23167',
-      acierto: 0.5,
-      nota: 'H4 ciego, combinada v4 congelada, primer intento: Qwen 50 % = Llama = solo código. Con UNA edición en la vista previa, 97,2 % y ningún cliente perdido. No pasa el umbral: el modelo solo sugiere.',
-      pruebaReal: { fuente: 'SCRUM-1879 c.23151', aciertos: 0, de: 192, conUnaEdicion: 192 },
-    },
+    ultimaMedida: MEDIDAS['importador.mapeo_columnas'] ?? null,
   },
 });
 
@@ -154,6 +192,82 @@ export const REGISTRO_TAREAS: Readonly<Record<TareaId, DefinicionTarea>> = conge
 export function definicionDeTarea(tarea: unknown): DefinicionTarea | null {
   if (typeof tarea !== 'string') return null;
   return Object.prototype.hasOwnProperty.call(REGISTRO_TAREAS, tarea) ? REGISTRO_TAREAS[tarea as TareaId] : null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// SCRUM-1950 · LA VÁLVULA: EL BANCO DECIDE SI UNA TAREA SE SIRVE
+//
+// Falla CERRADA: sin medida, con el sello roto, de otra versión, de otro prompt, de otra métrica, con
+// una fila perdida en silencio o por debajo del umbral → la tarea NO se sirve (`no_disponible`), y quien
+// llama sigue por su camino sin IA (en el importador, origen 'codigo'). Nunca lanza.
+
+/** JSON con las claves ordenadas a todos los niveles: la misma entrada da siempre el mismo texto. */
+function canonico(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonico).join(',')}]`;
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonico(o[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v) ?? 'null';
+}
+
+const sha256 = (texto: string): string => createHash('sha256').update(texto, 'utf8').digest('hex');
+
+/** Huella (sha256) del prompt de una tarea, o `null` si la tarea no tiene prompt en `prompts.ts`. */
+export function huellaDelPrompt(tarea: unknown): string | null {
+  if (typeof tarea !== 'string' || !Object.prototype.hasOwnProperty.call(PROMPTS, tarea)) return null;
+  return sha256(canonico(PROMPTS[tarea as TareaId]));
+}
+
+/** El sello de una medida: sha256 de todo lo que lleva MENOS el propio sello. Lo pone el script. */
+export function selloDeMedida(medida: object): string {
+  const { sello: _sello, ...resto } = medida as Record<string, unknown>;
+  return sha256(canonico(resto));
+}
+
+export type MotivoDeNoServir =
+  | 'sin_medida' | 'sello_roto' | 'otra_tarea' | 'otra_version' | 'otro_prompt' | 'otra_metrica'
+  | 'cifras_incoherentes' | 'perdidas_en_silencio' | 'bajo_umbral';
+
+export type VeredictoDelBanco = { sirve: true } | { sirve: false; motivo: MotivoDeNoServir };
+
+/**
+ * ¿Deja el banco servir esta tarea? Pura y sin efectos: recibe la definición y la huella del prompt
+ * actual, para poder probar la válvula con medidas inventadas sin tocar el registro (que está congelado).
+ */
+export function veredictoDelBanco(tarea: unknown, definicion: unknown, huellaPromptActual: unknown): VeredictoDelBanco {
+  const no = (motivo: MotivoDeNoServir): VeredictoDelBanco => ({ sirve: false, motivo });
+  try {
+    if (!esObjeto(definicion)) return no('sin_medida');
+    const m = propia(definicion, 'ultimaMedida');
+    if (!esObjeto(m)) return no('sin_medida');
+    const sello = propia(m, 'sello');
+    if (typeof sello !== 'string' || sello !== selloDeMedida(m)) return no('sello_roto');
+    if (typeof tarea !== 'string' || propia(m, 'tarea') !== tarea) return no('otra_tarea');
+    const version = propia(definicion, 'version');
+    if (typeof version !== 'string' || propia(m, 'version') !== version) return no('otra_version');
+    if (typeof huellaPromptActual !== 'string' || propia(m, 'huellaPrompt') !== huellaPromptActual) return no('otro_prompt');
+    const metrica = propia(definicion, 'metrica');
+    if (typeof metrica !== 'string' || propia(m, 'metrica') !== metrica) return no('otra_metrica');
+    const acierto = propia(m, 'acierto');
+    const aciertos = propia(m, 'aciertos');
+    const de = propia(m, 'de');
+    if (typeof acierto !== 'number' || typeof aciertos !== 'number' || typeof de !== 'number'
+      || !Number.isInteger(aciertos) || !Number.isInteger(de) || de <= 0 || aciertos < 0 || aciertos > de
+      || acierto !== aciertos / de) return no('cifras_incoherentes');
+    if (propia(m, 'perdidasEnSilencio') !== 0) return no('perdidas_en_silencio');
+    const umbral = propia(definicion, 'umbral');
+    // Un umbral que no es una proporción válida no deja pasar nada (nunca «sin umbral»).
+    if (typeof umbral !== 'number' || !(umbral > 0 && umbral <= 1) || !(acierto >= umbral)) return no('bajo_umbral');
+    return { sirve: true };
+  } catch {
+    return no('sin_medida');
+  }
+}
+
+/** La válvula aplicada al REGISTRO y a los PROMPTS del repo. */
+function pasaSuBanco(tarea: TareaId): boolean {
+  return veredictoDelBanco(tarea, definicionDeTarea(tarea), huellaDelPrompt(tarea)).sirve;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
@@ -165,6 +279,25 @@ interface Adaptador {
   responder(tarea: TareaId, entrada: unknown): Promise<Resultado<unknown>>;
   /** SCRUM-1925 · ¿Contestaría ahora a esta tarea (ya registrada)? Sin red y sin efectos. */
   ofrece(tarea: TareaId): boolean;
+  /**
+   * SCRUM-1950 · Solo el «falso» de los tests, que no llama a ningún modelo (contesta su guion), puede
+   * saltarse la válvula del banco. Ausente = la obedece: un adaptador nuevo nace gobernado.
+   */
+  exentoDelUmbral?: true;
+}
+
+/**
+ * SCRUM-1950 · Envuelve al adaptador en la válvula: una tarea que no pasa su banco no se anuncia
+ * (`ofrece` → false) y no le llega (`no_disponible`, sin modelo). Los argumentos de `responder` pasan
+ * tal cual, sean los que sean.
+ */
+function conUmbral(a: Adaptador): Adaptador {
+  if (a.exentoDelUmbral === true) return a;
+  return {
+    nombre: a.nombre,
+    ofrece: (tarea) => pasaSuBanco(tarea) && a.ofrece(tarea),
+    responder: (...args: Parameters<Adaptador['responder']>) => (pasaSuBanco(args[0]) ? a.responder(...args) : Promise.resolve(fallo('no_disponible'))),
+  };
 }
 
 /**
@@ -233,14 +366,22 @@ function adaptadorFalso(guion: object): Adaptador {
  */
 export type ConfigCerebro =
   | { adaptador: 'ninguno' }
-  | { adaptador: 'falso'; guion: GuionFalso };
+  /**
+   * SCRUM-1950 · `comoModelo: true`: el «falso» se porta como un modelo de verdad y OBEDECE la
+   * válvula del banco. Sin él, contesta su guion aunque la tarea no pase su umbral (es un doble de test).
+   */
+  | { adaptador: 'falso'; guion: GuionFalso; comoModelo?: boolean };
 
 function elegir(config: unknown): Adaptador {
   if (!esObjeto(config)) return adaptadorNinguno();
   const adaptador = propia(config, 'adaptador');
   if (adaptador === 'falso') {
     const guion = propia(config, 'guion');
-    if (esObjeto(guion)) return adaptadorFalso(guion);
+    if (esObjeto(guion)) {
+      const falso = adaptadorFalso(guion);
+      if (propia(config, 'comoModelo') !== true) falso.exentoDelUmbral = true;
+      return falso;
+    }
   }
   return adaptadorNinguno();
 }
@@ -255,7 +396,7 @@ function elegir(config: unknown): Adaptador {
 export function crearCerebro(config?: ConfigCerebro | null): Cerebro {
   let elegido: Adaptador;
   try {
-    elegido = elegir(config);
+    elegido = conUmbral(elegir(config));
   } catch {
     elegido = adaptadorNinguno();
   }
