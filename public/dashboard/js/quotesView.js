@@ -2288,6 +2288,23 @@ descWrapper.appendChild(descLabel);
    * Solo se ancla por debajo de 768 px: en escritorio la cifra ya se ve sin scroll (medido:
    * y = 666 px), y anclarla allí sería una barra fija que no resuelve nada.
    */
+  // SCRUM-1902 · EL MARGEN EN VIVO, solo para el dueño (`puedeVerEconomia`, lista blanca: un rol
+  // desconocido no lo ve). Plan y literales firmados: uso nº37 (SCRUM-1656 c.23145) y nº39.
+  // 🔴 Es un bloque PROPIO del editor, encima del total y FUERA del documento de la derecha: el pie
+  // es papel del cliente (DOC-08 / SCRUM-598). No viaja en el payload ni al PDF; lo pinta
+  // `pintarMargenEnVivo` con las cifras del MISMO recorrido de `recalcTotals`. En el documento
+  // suelto no hay panel: allí el emisor descarta el coste (SCRUM-616) y no habría con qué medir.
+  const veMargenEnVivo = !esDocumentoSuelto
+    && typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole);
+  const margenBox = veMargenEnVivo ? document.createElement("div") : null;
+  if (margenBox) {
+    margenBox.className = "quote-margen-vivo";
+    margenBox.dataset.panel = "margen-en-vivo";
+    margenBox.setAttribute("aria-live", "polite");
+    margenBox.hidden = true;
+    leftCard.appendChild(margenBox);
+  }
+
   const kpiBox = document.createElement("div");
   kpiBox.className = "quote-block quote-total-kpi";
   leftCard.appendChild(kpiBox);
@@ -3025,6 +3042,10 @@ descWrapper.appendChild(descLabel);
     const filasParaApartados = [];
     // Y las cabeceras, para pintarlas al final SIN un segundo recorrido de `lines` (SCRUM-229).
     const cabecerasPorPintar = [];
+    // SCRUM-1902 · el margen en vivo se acumula EN ESTE recorrido (SCRUM-229): Σ coste × cantidad de
+    // las líneas con coste, y cuántas no lo tienen (no es coste cero: `costeDeLineaEnVivo`).
+    let costesDelDocumento = 0;
+    let faltanCostes = 0;
 
     lines.forEach((line, idx) => {
       // SCRUM-1807e · una cabecera no cobra: no entra en la cuenta. Su total se pinta al final.
@@ -3142,6 +3163,13 @@ descWrapper.appendChild(descLabel);
       base += lineBase;
       vatTotal += lineVat;
 
+      // SCRUM-1902 · el coste de ESTA línea, en el mismo paso. Una línea en blanco no cuenta.
+      if (margenBox && !enBlanco) {
+        const c = window.costeDeLineaEnVivo({ qtyRaw: line.qtyInput.value, costeRaw: line.costeInput && line.costeInput.value });
+        if (c.conocido) costesDelDocumento += c.coste;
+        else faltanCostes += 1;
+      }
+
       // SCRUM-229 · el margen de ESTA línea, en el mismo paso. `margenDeLinea` (quoteMargen.js)
       // es la pieza pura, extraída para poder exigir por test que un markup ilegible NO se cuele
       // como 0. (SCRUM-598 retiró el consumo: la pieza pura sigue existiendo y probada.)
@@ -3185,6 +3213,9 @@ descWrapper.appendChild(descLabel);
 
     const total = T.totalCents / 100;
 
+    // SCRUM-1902 · «Documento» = la base SIN IVA con descuentos, la de `T` (la misma cuenta del KPI).
+    pintarMargenEnVivo(costesDelDocumento, base, faltanCostes, cur);
+
     // SCRUM-139 F3: el TOTAL como Signature KPI (DESIGN.md §5) — Label en MAYÚSCULAS ARRIBA y la
     // cifra Display debajo. La cifra sigue la Regla del Importe (Tinta, ≥700, tabular).
     // 🔴 SCRUM-915h · el desglose que iba aquí (`.quote-totals`: Suma de líneas, los dos
@@ -3215,6 +3246,31 @@ descWrapper.appendChild(descLabel);
     refrescarPropuestaDeDescuento();
     // SCRUM-915h · `T` viaja al documento: sus filas de descuento salen de ESTA cuenta, no de otra.
     return { base, vatTotal, total, T };
+  }
+
+  /**
+   * SCRUM-1902 · pinta el margen en vivo con las cifras que `recalcTotals` acaba de sumar. No
+   * calcula nada: las cuentas son de `quoteMargen.js` (`margenEnVivo`, `textosMargenEnVivo`).
+   * Sin base del documento, el bloque se esconde (nº39); con costes que faltan, sin color.
+   */
+  function pintarMargenEnVivo(costes, documento, faltan, cur) {
+    if (!margenBox) return;
+    const m = window.margenEnVivo({ costes, documento, faltan });
+    margenBox.textContent = "";
+    if (!m) { margenBox.hidden = true; return; }
+    const t = window.textosMargenEnVivo(m, (n) => fmtMoneyEs(n, cur));
+    const cifras = document.createElement("p");
+    cifras.className = "quote-margen-vivo__cifras";
+    cifras.textContent = t.resumen;
+    margenBox.appendChild(cifras);
+    if (t.aviso) {
+      const aviso = document.createElement("p");
+      aviso.className = "quote-margen-vivo__aviso";
+      aviso.textContent = t.aviso;
+      margenBox.appendChild(aviso);
+    }
+    margenBox.dataset.tono = m.tono || "sin-tono";
+    margenBox.hidden = false;
   }
 
   // SCRUM-915e2 · memoria del resalte. Vive fuera de `renderPreview` porque comparar un pintado
@@ -4945,6 +5001,9 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     // SCRUM-888 (punto 2) · el dto de línea no tenía NINGÚN oyente: teclear un 15 % no movía ni el
     // total ni la vista previa hasta tocar otro campo. Mismo `onChange` que cantidad, precio e IVA.
     dtoInput.addEventListener("input", onChange);
+    // SCRUM-1902 · el coste no mueve el total, pero sí el margen en vivo del dueño: sin este oyente,
+    // teclear un coste dejaba el margen con la cifra de antes hasta tocar otro campo.
+    costeInput.addEventListener("input", onChange);
     // SCRUM-500: marcar suplido cambia el IVA de la línea, así que recalcula como cualquier otro
     // campo. Sin esto, el total del pie se quedaría con el IVA de antes hasta el siguiente toque.
     suplidoCheck.addEventListener("change", function () {

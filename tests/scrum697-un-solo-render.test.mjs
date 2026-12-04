@@ -390,8 +390,11 @@ test('SCRUM-697 · CONTROL NEGATIVO: otra vista se sigue montando igual que ante
   // `button.quote-add-apartado` «+ Añadir apartado» (firmado, SCRUM-1656 c.22787), detrás de
   // «+ Añadir descuento» (26-nov: antes, entre línea y descuento; SCRUM-915h). Sin cabeceras no se
   // monta nada más. 1 = el delta.
-  assert.equal(nodos.length, 268,
-    `🔴 la vista de presupuestos produce ${nodos.length} nodos y se esperaban 268 `
+  // SCRUM-1902 · 3-dic-2026 · 268 → 269, y lo mueve la VISTA. Por identidad (medido en el banco):
+  // `div.quote-margen-vivo`, el bloque del margen en vivo del dueño, OCULTO y sin hijos mientras el
+  // documento no tiene base (firmado, SCRUM-1656 c.23145 nº37 y nº39). 1 = el delta.
+  assert.equal(nodos.length, 269,
+    `🔴 la vista de presupuestos produce ${nodos.length} nodos y se esperaban 269 `
     + '(236 sobre `origin/main` = 80db312b, + la opción de alta de SCRUM-591, + el bloque de '
     + 'descuento global de SCRUM-594, + el control de la dirección de la obra de SCRUM-602, '
     + '+ la tira de propuesta de SCRUM-587, + la tira de formas de pago de SCRUM-586, + la elección de nombre de SCRUM-589, − el «+ Añadir línea» duplicado de SCRUM-794, + el buscador de cliente y su aviso de lista vacía de SCRUM-713). Un arreglo del BANCO no debe cambiar ni uno: si '
@@ -400,7 +403,7 @@ test('SCRUM-697 · CONTROL NEGATIVO: otra vista se sigue montando igual que ante
     + 'actualiza mientras escribes» de SCRUM-915e1, + los 3 «Ver documento» de SCRUM-915e2, − las 2 '
     + 'líneas en blanco y − el bloque `.quote-totals` de SCRUM-915h, − el subtítulo y los dos botones '
     + 'que se van al menú «⋯» + la fila del título y su «⋯» de SCRUM-915i + la lista de clientes por '
-    + 'botones de SCRUM-915j, + los dos textos del documento de SCRUM-1174, + el bloque de cláusulas de SCRUM-1180, + el botón y la lista de sitios guardados de SCRUM-1144). Si no '
+    + 'botones de SCRUM-915j, + los dos textos del documento de SCRUM-1174, + el bloque de cláusulas de SCRUM-1180, + el botón y la lista de sitios guardados de SCRUM-1144, + el bloque oculto del margen en vivo de SCRUM-1902). Si no '
     + 'has tocado el banco y esto se mueve, el arreglo pinta.');
 
   const tablas = nodos.filter((n) => n.tagName === 'TABLE');
