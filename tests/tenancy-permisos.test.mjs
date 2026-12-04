@@ -22,6 +22,7 @@ import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import { diagnosticarAusencia } from './_tenancy-diag.mjs'; // SCRUM-259: (a)filtro/(b)borrado/(c)no-comprobable
 import { exigirTodas } from './_evidencia.mjs'; // SCRUM-270: las dos preguntas, en la misma corrida
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -82,7 +83,7 @@ test('A12.1+A12.4: tenancy (B vs datos de A) y 403 del técnico en admin-only', 
   // asomara en CUALQUIER respuesta a B, es fuga de datos entre merchants.
   const CANARIO_A = `FUGA-A-${stamp}`;
   const customerA = await prisma.customer.create({
-    data: { merchantId: merchantA.id, name: CANARIO_A, phone: `34601${stamp % 1000000}`, email: `qa-cli-${stamp}@test.local` },
+    data: { merchantId: merchantA.id, name: CANARIO_A, phone: telefonoPorReloj(1, stamp), email: `qa-cli-${stamp}@test.local` },
   });
   // status 'accepted' + lines (vienen de SCRUM-78). Verificado: NO son obligatorios —
   // ni por schema (Quote.status tiene default 'draft') ni por comportamiento actual, ya

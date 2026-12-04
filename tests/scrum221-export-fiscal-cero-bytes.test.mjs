@@ -26,6 +26,7 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218g): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -88,7 +89,7 @@ test('SCRUM-221 · el registro BLOQUEA: sin fila no salen bytes (XML y ZIP por s
         const customer = await prisma.customer.create({
           // SCRUM-248: `taxId` OBLIGATORIO — sin NIF, SCRUM-215 excluye la factura (AEAT 1189)
           // y el control «el XML debe entregarse con todo en orden» recibe un 409.
-          data: { merchantId: merchant.id, name: 'Cliente QA S221', taxId: 'A11111111', phone: `34604${stamp % 1000000}` },
+          data: { merchantId: merchant.id, name: 'Cliente QA S221', taxId: 'A11111111', phone: telefonoPorReloj(4, stamp) },
         });
         const year = new Date().getFullYear();
         await prisma.invoice.create({

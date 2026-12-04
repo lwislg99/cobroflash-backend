@@ -1,0 +1,11 @@
+﻿CONTROLES · 7 de 7 en su sitio (pasa, salto de decidirCuarto, salto viejo, cae, nombre, vacío, no cuadra)
+… 50/307
+… 100/307
+… 150/307
+… 200/307
+… 250/307
+… 300/307
+POBLACIÓN {"runs":307,"sinObligatorio":42,"enCurso":0,"cancelado":29,"otro":0,"conVeredicto":236,"logNo":0}
+EVENTOS {"pull_request":214,"push":93}
+ventana 2026-11-26T10:22:42Z → 2026-12-03T16:33:19Z
+ESTADOS {"corrió-pasa":234,"CANCELADO":29,"CIEGO":1,"corrió-cae":1}

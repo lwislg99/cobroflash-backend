@@ -17,6 +17,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearFactura } from './_factura-fixture.mjs';
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218g): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -61,7 +62,7 @@ test('SCRUM-74: /recibo/:token cierra el IDOR — numérico 404 sin fuga, token 
       data: { name: `QA S74 ${tag}`, country: 'ES', email: `qa-s74-${tag}-${stamp}@test.local`, onboardingCompleted: true },
     });
     const customer = await prisma.customer.create({
-      data: { merchantId: merchant.id, name: `Cliente Secreto QA-S74-${tag} ${stamp}`, email: `cliente-s74-${tag}-${stamp}@test.local`, phone: `3460${tag === 'A' ? 5 : 6}${stamp % 1000000}` },
+      data: { merchantId: merchant.id, name: `Cliente Secreto QA-S74-${tag} ${stamp}`, email: `cliente-s74-${tag}-${stamp}@test.local`, phone: telefonoPorReloj(tag === 'A' ? 5 : 6, stamp) },
     });
     const charge = await prisma.charge.create({
       data: { merchantId: merchant.id, customerId: customer.id, concept: 'QA S74', amount: '75.00', currency: 'EUR', method: 'card', status: 'paid' },

@@ -19,6 +19,7 @@ import crypto from 'node:crypto';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import { interceptarWaLog } from './_wa-log-sync.mjs'; // SCRUM-250/255: esperar la escritura, no el reloj
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -95,7 +96,7 @@ test('SCRUM-49: firma remota — enviar-para-firmar, página pública, firmar, a
   const base = `http://127.0.0.1:${server.address().port}`;
 
   const stamp = Date.now();
-  const phone = `34600${stamp % 1000000}`;
+  const phone = telefonoPorReloj(0, stamp);
   const email = `cliente-s49-${stamp}@test.local`;
   // SCRUM-113: los merchants y TODO su montaje dentro de withMerchant. `planExpiresAt` se
   // conserva a propósito: sin él, requireActivePlan corta enviar-para-firmar con el paywall

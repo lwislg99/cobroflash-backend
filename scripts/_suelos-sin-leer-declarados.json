@@ -60,6 +60,10 @@
       "cuantos": 1,
       "motivo": "SCRUM-1273 (14-oct-2026): el MISMO doble de `quote.update` que SCRUM-1276, copiado con su arnés (un `where` de estado que no casa lanza P2025). Que puede saltar lo demuestra el control del propio fichero: sobre un rechazado, aceptar da 409 sólo porque ese throw salta, y sin él el archivado se borraría. Declarado, NO aceptado: si el censo aprende a leer `presupuesto`, se retira con el de 1276."
     },
+    "tests/scrum1923-telefono-de-reloj.test.mjs · telefonoPorReloj · t.length": {
+      "cuantos": 1,
+      "motivo": "SCRUM-1923 (3-dic-2026): `telefonoPorReloj` devuelve `telefonoDePrueba(…)`, una llamada, y el censo no lee su `return`. Que el suelo puede saltar lo demuestran dos cosas del propio fichero: el control ① (con el instante del rojo, la fórmula vieja da 7 cifras) y la mutación 1 de MUTACIONES_QUE_ME_TUMBAN, que vuelve a la fórmula vieja y tumba ese test en el meta-guard. Declarado, NO aceptado: si el censo aprende a leer `telefonoPorReloj`, se retira."
+    },
     "tests/scrum297-fuentes-selladas.test.mjs · columnasDelAlbaran · columnas.has": {
       "cuantos": 1,
       "motivo": "Ya estaba sin leer el 28-sep-2026, cuando entró el trinquete (SCRUM-1179-B): no sé leer los `return` de `columnasDelAlbaran`. Declarado, NO aceptado: si el censo aprende a leerlo o el guard se reescribe legible, se retira."

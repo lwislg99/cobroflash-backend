@@ -15,6 +15,7 @@ import crypto from 'node:crypto';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import { interceptarWaLog } from './_wa-log-sync.mjs'; // SCRUM-250/255: esperar la escritura, no el reloj
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -106,7 +107,7 @@ test('SCRUM-47: enviar-whatsapp — técnico 200 (firmado), 409 no-firmado/sin-t
     data: { merchantId: merchantA.id, name: 'QA Téc 47', email: `qa-tec47-${stamp}@test.local`, role: 'tecnico', status: 'active' },
   });
   const customer = await prisma.customer.create({
-    data: { merchantId: merchantA.id, name: 'Cliente 47', phone: `34600${stamp % 1000000}` },
+    data: { merchantId: merchantA.id, name: 'Cliente 47', phone: telefonoPorReloj(0, stamp) },
   });
   const customerSinTel = await prisma.customer.create({
     data: { merchantId: merchantA.id, name: 'Sin teléfono', phone: null },
