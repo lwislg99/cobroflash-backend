@@ -54,6 +54,8 @@ inyectarBase({
     return { id: 41 };
   },
   'customer.findMany': (a) => (a?.where?.waOptOut ? estado.bajas : []),
+  // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+  'merchant.findUnique': () => ({ country: 'ES', flags: null }),
 });
 
 const { config } = moduloDeDist('../dist/core/config/env.js');

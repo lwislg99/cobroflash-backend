@@ -45,7 +45,13 @@ inyectarBase({
   'whatsAppMessage.createMany': (a) => { estado.filas.push({ op: 'createMany', data: a.data }); return { count: a.data.length }; },
   'whatsAppMessage.findFirst': (a) => (a?.where?.type === 'inbound' && estado.ventana === 'abierta' ? { id: 1 } : null),
   'customer.findMany': (a) => (a?.where?.waOptOut ? estado.bajas : estado.clientesDelNumero),
-  'merchant.findUnique': () => { if (estado.reservaRota) throw new Error('la base no contesta'); return null; },
+  // SCRUM-1953: la puerta de envíos (S1) también lee el merchant (pide `flags`) y falla cerrada sin él.
+  // Se le contesta aparte, y antes, para que `reservaRota` siga rompiendo SÓLO la reserva del tope.
+  'merchant.findUnique': (a) => {
+    if (a?.select?.flags === true) return { country: 'ES', flags: null };
+    if (estado.reservaRota) throw new Error('la base no contesta');
+    return null;
+  },
 });
 
 const { config } = moduloDeDist('../dist/core/config/env.js');
