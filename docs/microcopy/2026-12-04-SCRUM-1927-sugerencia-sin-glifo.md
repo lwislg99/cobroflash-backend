@@ -11,4 +11,4 @@ del distintivo. Ni una palabra más cambia. `{campo}` es el rótulo del campo su
 > Sugerencia automática: no cambia nada hasta que la eliges.
 
 Sustituyen a «✦ Sugerencia: {campo}» y «✦ Sugerencia automática: no cambia nada hasta que la eliges.» de
-`2026-12-03-SCRUM-1905-vista-previa-importador.md`, que se conserva tal cual: era cierta cuando se firmó.
+la ficha de SCRUM-1905 de este mismo directorio, que los conserva como lo que había antes.
