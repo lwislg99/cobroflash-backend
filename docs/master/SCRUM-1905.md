@@ -148,6 +148,12 @@ emula con el motor REAL de `dist` (`leerFichero`, `analizar`, `planConMapeo`, `m
 - Mutaciones: `node scripts/scrum1905b-mutaciones.mjs` → **7/7 tumban su caso** (base 1 verde antes de cada
   una; restauración comprobada byte a byte). La primera versión de ④ dejaba MUDA la del botón (lo
   desactivaba el 0 o la falta de Nombre, no el recálculo): se partió en dos casos.
+- **Reconciliación tras el merge del motor (#3563), 4-dic:** el guion de arriba vivía en `scripts/` y el
+  obligatorio lo tumbó por DOS guards: SCRUM-1480f (script sin fila en dos-equipos.md §3.3) y SCRUM-1349
+  (su `spawnSync` heredaba el entorno). Regla 41: se cura el código, no el guard. Se muda a
+  `docs/master/evidencias/SCRUM-1905b/mutaciones.mjs` con las piezas de la casa (`correr`/`aplicarUna` del
+  meta-guard; patrón de SCRUM-1737). Medido con main mergeado: **base sin caídos (14/14 verdes, ⓪ incluida)
+  y 7/7 mutaciones VIVAS**: `node docs/master/evidencias/SCRUM-1905b/mutaciones.mjs`.
 - Captura (arnés estático con el CSS y la pantalla reales y los planes del motor real):
   `docs/master/evidencias/SCRUM-1905b/` — 1280 px propuesta, 1280 px tras reasignar, 1280 px fila a fila,
   390 px propuesta. A 390 px sin scroll horizontal de página (`scrollWidth` 390); los únicos controles por
