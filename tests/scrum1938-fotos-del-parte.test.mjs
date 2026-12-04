@@ -21,6 +21,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { soloCodigo } from './_solo-codigo.mjs'; // SCRUM-694: el filtro de comentarios es éste
 import { parseBDSegura } from '../scripts/_db-guard.mjs';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 
@@ -294,7 +295,8 @@ test('SCRUM-1938 · el TRABAJO: pestaña «Fotos» tras «Partes», agrupada por
 test('SCRUM-1938 · sin `style=` en línea ni `cssText` en la pieza nueva (regla 4 / A7)', () => {
   const fuente = leer('public/dashboard/js/parteFotos.js');
   assert.ok(fuente.includes('parte-fotos-galeria'), 'SUELO: es el fichero de la pieza');
-  assert.ok(!/style\s*=|cssText|\.style\./.test(fuente.replace(/^\s*\/\/.*$/gm, '')), '🔴 estilo en línea en parteFotos.js');
+  // SCRUM-694: los comentarios fuera con `soloCodigo` (las cadenas se quedan: ahí vive el `style=` del HTML).
+  assert.ok(!/style\s*=|cssText|\.style\./.test(soloCodigo(fuente, 'parteFotos.js')), '🔴 estilo en línea en parteFotos.js');
 });
 
 // ═══ RUTAS CONTRA POSTGRES (banco desechable) ══════════════════════════════════════════════════

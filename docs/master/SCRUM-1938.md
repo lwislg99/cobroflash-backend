@@ -100,3 +100,31 @@ Mutaciones: catálogo → `tests/scrum1938-fotos-del-parte.test.mjs`
 | schema `texto String?` + prisma generate | `prisma/schema.prisma` (Attachment) |
 | No tocar el hallazgo de `GET /admin/attachments/:id` | sin diff en `src/modules/quoteRequests/app/routes/attachments.routes.ts` |
 | Multi-tenant | test «RUTAS: …» (otro merchant 404 en las cuatro; técnico ajeno 404) |
+
+### Tanda — triage de los rojos del CI (relevo S1, 4-dic-2026)
+
+Medido contra el CI del PR #3570 sobre `23c6ff5fe` (run 47325516305, job «build + tests»: 15206 tests, **24 fallos**,
+17 saltados). Los tres meta-guard caían en su pasada LIMPIA por esos mismos rojos (no es rojo propio). Ningún rojo
+era del entorno: los 24 salen de esta rama. Ningún guard tocado en su criterio (regla 41): se curó el código o se
+declaró el dato donde el guard lo pide.
+
+| guard | causa | cura |
+|---|---|---|
+| 683b (el dictado no escribe) | el guard acota el dictado hasta el final del fichero; el bloque de fotos (con `.update(`) iba detrás | CÓDIGO: el bloque de fotos se mueve DELANTE del dictado (`partes.routes.ts`, sin cambiar una línea) |
+| 860 (lectura sin `select`) | `GET /admin/jobs/:id/fotos` leía el trabajo entero | CÓDIGO: `select: { id, operarioId }` |
+| 1185 (pieza sin consumir) | la sonda no reconstruía la URL del PATCH (`var base`) | CÓDIGO: la URL entera en la llamada de `parteFotos.js` |
+| 666b (clase desnuda) | `.parte-fotos` y `.parte-fotos-fichero` sin regla ni uso | CÓDIGO: fuera del marcado (los ganchos son los `data-*`) |
+| 694 / 700 (filtro de comentarios propio) | el test nuevo filtraba con regex | CÓDIGO: `soloCodigo` de `_solo-codigo.mjs` |
+| 222 / 461 / 733 (censo SQL) | `docs/sql/deriva-prod.sql` sin `attachments.texto` | regenerado con `generar-sql-deriva.mjs` (579 columnas) |
+| 1194d (vocabulario ofrecido) | MIME y `ESTADOS_PARTE` en POST/PATCH de fotos | DECLARADO: 3 pares, mismo motivo que los del albarán y el parte |
+| 1325 (expresión sobre texto) | `/^data:[^;]+;base64,/` en `partes.routes.ts` | DECLARADO `maquina` (la misma que el albarán) |
+| 411 (export huérfano) | `TEXTO_FOTO_MAX` | DECLARADO `REGLA_COPIADA_AL_FRONT` (copia en `parteFotos.js`) |
+| 419 (lo que no corre) | el caso de rutas pide banco desechable | DECLARADO: `scrum1938-fotos-del-parte.test.mjs: 1` |
+| 427 (composición del detalle) | sección «Fotos» del trabajo | ENMIENDA ⑧ en `docs/diseno/bloque-g.md` + `ENMIENDAS.fotos` (c.23184; rótulos c.23182 nº48) |
+| 1547 / 497 (dato personal) | `attachment.texto`, texto libre nuevo | `SIN_DECIDIR` con su pregunta (decide el fundador), trinquete 98 → 99, como `job.queHayQueHacer` y `attachment.fileName` |
+| 525d (ancla) | `AUDITORIA_CAMINO_EMISION.md:40` → `schema.prisma` bajó una línea | cita 2000 → 2001, fechada |
+| 992 (población de rutas de partes) | 10 → 13 | DECIDIDO en el guard: las tres son del técnico y pasan por `findParte` |
+| 1560 (banco: ruta sin contrato) | `/admin/jobs/:n/fotos` | contrato en `scripts/_datos-del-censo.mjs` (`{ grupos: [] }`) |
+
+Local, sin la tanda entera (máquina corta de memoria): `npm run build` + los 18 ficheros de arriba y todos los
+`tests/*parte*.test.mjs` → 70 ficheros, 567 tests, **0 fallos**, 9 saltados (bancos). El veredicto completo es el del CI.

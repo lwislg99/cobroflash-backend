@@ -1074,7 +1074,8 @@ router.get('/:id/fotos', async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
-    const job = await prisma.job.findFirst({ where: { id, merchantId: req.merchantId } });
+    // SCRUM-860: solo lo que pide el candado; el trabajo no viaja en la respuesta.
+    const job = await prisma.job.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, operarioId: true } });
     if (!job) return res.status(404).json({ error: 'not_found' });
     if (seesOnlyOwnJobs(req.userRole) && job.operarioId !== req.teamMemberId) {
       if (!(await asignadoAlTecnico(req.merchantId!, job.id, req.teamMemberId))) {

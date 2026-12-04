@@ -287,6 +287,20 @@ parte de un trabajo no se alcanzaba desde la ficha (medido en SCRUM-1686 c.21447
 **La lista enmendada:** LO QUE FALTA · PARTES · ALBARANES · FACTURAS · y «El trabajo» con sus cinco
 líneas. Detalle en `docs/master/SCRUM-1694.md`.
 
+### ⑧ ENMIENDA DE SCRUM-1938 · entra la sección FOTOS, detrás de PARTES
+
+Pedido del piloto (Hotfix del piloto 2, SCRUM-1937): las fotos del antes y el después que el operario
+hace en cada PARTE se ven también en la ficha del TRABAJO, agrupadas por parte. Diseño **opción A**
+(`DISEÑO-1938-FOTOS-PARTE.md`, decidido en SCRUM-1938 c.23184).
+
+- **Rótulo «Fotos»** y **vacío «Aún no hay fotos.»**: firmados por delegación, SCRUM-1656 c.23182 (uso nº48).
+- **Va justo detrás de PARTES:** las fotos cuelgan del parte; el mecanismo de pestañas de SCRUM-1768 la
+  hace pestaña sin tocarlo.
+- **Solo lectura** en el trabajo: se suben y se rotulan en el parte, en borrador.
+
+**La lista enmendada:** LO QUE FALTA · PARTES · FOTOS · ALBARANES · FACTURAS · y «El trabajo» con sus cinco
+líneas. Detalle en `docs/master/SCRUM-1938.md`.
+
 ### ④ La regla del hueco vale para LEER, no para ESCRIBIR
 
 «O está el dato, o no está la sección» (G3/G4/G5) se escribió para bloques de **LECTURA**: una

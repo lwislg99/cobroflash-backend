@@ -100,10 +100,10 @@
     var fotos = listaDeFotos(parte && parte.fotos);
     if (!editable && !(fotos && fotos.length)) return '';
     return (
-      '<section class="parte-bloque parte-fotos" data-parte-fotos="1">' +
+      '<section class="parte-bloque" data-parte-fotos="1">' +
       '<h4 class="parte-paso-titulo">' + esc(TEXTOS_FOTOS_DEL_PARTE.titulo) + '</h4>' +
       (editable
-        ? '<input type="file" class="parte-fotos-fichero" data-parte-foto-fichero="1" accept="image/*" capture="environment" hidden>' +
+        ? '<input type="file" data-parte-foto-fichero="1" accept="image/*" capture="environment" hidden>' +
           '<button type="button" class="parte-fotos-hacer" data-parte-foto-hacer="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.hacerFoto) + '</button>'
         : '') +
       '<p class="parte-fotos-aviso" data-parte-fotos-aviso="1" role="alert" hidden></p>' +
@@ -165,7 +165,8 @@
             if (casilla.value === guardado) return; // abrir y cerrar sin tocar no escribe nada
             var valor = casilla.value;
             try {
-              await pedir(base + '/' + casilla.getAttribute('data-parte-foto-texto'), {
+              // La URL, entera y a la vista: la sonda de SCRUM-1185 no reconstruye `base` (un `var`).
+              await pedir('/admin/partes/' + parte.id + '/fotos/' + casilla.getAttribute('data-parte-foto-texto'), {
                 method: 'PATCH',
                 body: JSON.stringify({ texto: valor }),
               });

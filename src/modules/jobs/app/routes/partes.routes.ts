@@ -933,66 +933,6 @@ router.post('/:id/firmar', async (req: any, res) => {
   }
 });
 
-/**
- * SCRUM-683 · EL DICTADO SE ORDENA, Y NO ENTRA EN EL PARTE.
- *
- * 🔴 ESTA RUTA NO ESCRIBE NADA. Devuelve una PROPUESTA y se acabó: el técnico la corrige y la
- * confirma con el `PATCH` de siempre, que es el único sitio donde se escriben líneas. Si esta ruta
- * guardara, una cantidad que ha leído una máquina entraría en un documento que se firma y se
- * factura sin que nadie la haya mirado.
- *
- * ⚠️ Y NO ES UN `GET` PORQUE MANDA UN CUERPO, no porque cambie estado: el dictado es un párrafo
- * largo y una URL no es sitio para el texto de una obra.
- *
- * ⛔ NI UN IMPORTE, en ninguna dirección — ver la cabecera del fichero.
- */
-router.post('/:id/dictado', async (req: any, res) => {
-  try {
-    const found = await findParte(req);
-    if (!found.ok) {
-      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
-    }
-    const { parte } = found;
-
-    // El mismo candado que el PATCH, y por el mismo motivo: proponerle líneas a un parte FIRMADO
-    // es ofrecerle al técnico un camino que el siguiente paso le va a cerrar.
-    const candado = puedeEditarContenido(parte.estado as EstadoParte);
-    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
-
-    const dictado = String(req.body?.dictado ?? '').trim();
-
-    // 🔴 SIN RED, SIN CLAVE O CON EL MODELO CAÍDO: NO SE BLOQUEA EL PARTE. Se devuelve la propuesta
-    // VACÍA con su motivo y un 200, porque el técnico puede seguir escribiendo a mano — el dictado
-    // del teclado de su móvil funciona sin nosotros y ordenar es un extra que puede faltar. Un 500
-    // aquí le diría «se ha roto» cuando lo único que pasa es que no hay ayuda.
-    if (dictado === '' || !isAiConfigured()) {
-      return res.json({ propuesta: sanearDictadoDelParte(null, dictado), avisos: AVISOS_DEL_DICTADO });
-    }
-
-    let propuesta;
-    // SCRUM-1856b · Google se cayó (5xx transitorio en TODA la lista de modelos): la propuesta sigue
-    // vacía y con su `motivo` de siempre (lo fija el tramo a), y además se dice APARTE que no contestó,
-    // para que la pantalla no le pida al técnico «escríbelas tú» por algo que se cura reintentando.
-    let noContesto = false;
-    try {
-      propuesta = await suggestLineasDeParte({ dictado });
-    } catch (err: any) {
-      console.error('[POST /admin/partes/:id/dictado] ia:', err?.message || err);
-      propuesta = sanearDictadoDelParte(null, dictado);
-      noContesto = esCaidaTransitoria(err);
-    }
-
-    // Los textos viajan CON la propuesta para que la pantalla no los reteclee: son microcopy
-    // aprobada (regla 30) y un texto aprobado que se copia a mano deja de ser el aprobado.
-    return res.json(noContesto
-      ? { propuesta, avisos: AVISOS_DEL_DICTADO, noContesto: true }
-      : { propuesta, avisos: AVISOS_DEL_DICTADO });
-  } catch (err: any) {
-    console.error('[POST /admin/partes/:id/dictado]', err?.message || err);
-    return res.status(500).json({ error: 'internal_error' });
-  }
-});
-
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 // SCRUM-1938 · LAS FOTOS DEL PARTE (antes / después), con fecha y texto opcional.
 //
@@ -1132,6 +1072,66 @@ router.patch('/:id/fotos/:fotoId', async (req: any, res) => {
     return res.json(hecha);
   } catch (err: any) {
     console.error('[PATCH /admin/partes/:id/fotos/:fotoId]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+/**
+ * SCRUM-683 · EL DICTADO SE ORDENA, Y NO ENTRA EN EL PARTE.
+ *
+ * 🔴 ESTA RUTA NO ESCRIBE NADA. Devuelve una PROPUESTA y se acabó: el técnico la corrige y la
+ * confirma con el `PATCH` de siempre, que es el único sitio donde se escriben líneas. Si esta ruta
+ * guardara, una cantidad que ha leído una máquina entraría en un documento que se firma y se
+ * factura sin que nadie la haya mirado.
+ *
+ * ⚠️ Y NO ES UN `GET` PORQUE MANDA UN CUERPO, no porque cambie estado: el dictado es un párrafo
+ * largo y una URL no es sitio para el texto de una obra.
+ *
+ * ⛔ NI UN IMPORTE, en ninguna dirección — ver la cabecera del fichero.
+ */
+router.post('/:id/dictado', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+
+    // El mismo candado que el PATCH, y por el mismo motivo: proponerle líneas a un parte FIRMADO
+    // es ofrecerle al técnico un camino que el siguiente paso le va a cerrar.
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+
+    const dictado = String(req.body?.dictado ?? '').trim();
+
+    // 🔴 SIN RED, SIN CLAVE O CON EL MODELO CAÍDO: NO SE BLOQUEA EL PARTE. Se devuelve la propuesta
+    // VACÍA con su motivo y un 200, porque el técnico puede seguir escribiendo a mano — el dictado
+    // del teclado de su móvil funciona sin nosotros y ordenar es un extra que puede faltar. Un 500
+    // aquí le diría «se ha roto» cuando lo único que pasa es que no hay ayuda.
+    if (dictado === '' || !isAiConfigured()) {
+      return res.json({ propuesta: sanearDictadoDelParte(null, dictado), avisos: AVISOS_DEL_DICTADO });
+    }
+
+    let propuesta;
+    // SCRUM-1856b · Google se cayó (5xx transitorio en TODA la lista de modelos): la propuesta sigue
+    // vacía y con su `motivo` de siempre (lo fija el tramo a), y además se dice APARTE que no contestó,
+    // para que la pantalla no le pida al técnico «escríbelas tú» por algo que se cura reintentando.
+    let noContesto = false;
+    try {
+      propuesta = await suggestLineasDeParte({ dictado });
+    } catch (err: any) {
+      console.error('[POST /admin/partes/:id/dictado] ia:', err?.message || err);
+      propuesta = sanearDictadoDelParte(null, dictado);
+      noContesto = esCaidaTransitoria(err);
+    }
+
+    // Los textos viajan CON la propuesta para que la pantalla no los reteclee: son microcopy
+    // aprobada (regla 30) y un texto aprobado que se copia a mano deja de ser el aprobado.
+    return res.json(noContesto
+      ? { propuesta, avisos: AVISOS_DEL_DICTADO, noContesto: true }
+      : { propuesta, avisos: AVISOS_DEL_DICTADO });
+  } catch (err: any) {
+    console.error('[POST /admin/partes/:id/dictado]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });

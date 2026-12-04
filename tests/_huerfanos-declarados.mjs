@@ -917,6 +917,14 @@ export const DECLARADOS = [
       + 'que tests/scrum1905-importador-motor.test.mjs fije la garantía de recuento, los roles y '
       + 'el reparto móvil/fijo sin pasar por la ruta.',
     exports: ['comprobarRecuento', 'ROLES', 'telefonosDe'] },
+  // SCRUM-1938 · el tope del pie de foto. Lo ejecuta `textoDeFoto` en su propio módulo; la pantalla
+  // (vanilla) lleva su copia como `maxlength` en `public/dashboard/js/parteFotos.js`, y el test de
+  // SCRUM-1938 fija el tope desde aquí.
+  { modulo: 'src/modules/jobs/domain/fotosDelParte.ts',
+    cat: 'REGLA_COPIADA_AL_FRONT', desde: '2026-12-04',
+    motivo: 'Tope del texto de la foto: vivo en `textoDeFoto` y copiado como `TEXTO_FOTO_MAX` en '
+      + 'public/dashboard/js/parteFotos.js (maxlength), porque el front no puede importar de src/.',
+    exports: ['TEXTO_FOTO_MAX'] },
 ];
 
 /** Los pares `módulo::export` declarados, aplanados. */
