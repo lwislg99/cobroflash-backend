@@ -29,7 +29,7 @@
 import { readSheet } from 'read-excel-file/node';
 import { decodificarCsv, pareceXlsx, normalizarCabecera, type Codificacion } from '../importarClientes.service';
 import { validarNifEspanol, normalizarNif } from '../../../../core/validation/nifEspanol';
-import { completarSinLanzar, crearCerebro, type Cerebro } from '../../../../core/cerebro/cerebro';
+import { completarSinLanzar, type Cerebro } from '../../../../core/cerebro/cerebro';
 import { sinTildes } from '../../../../core/texto/sinTildes';
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
@@ -586,14 +586,20 @@ async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, columnas: C
 
 /**
  * Propone el plan: fila de cabecera, rol de cada columna y estado de cada fila. Con `cerebro`, añade
- * SUGERENCIAS visibles en las columnas; el mapeo y las filas no cambian. Sin `cerebro`, el de
- * producción («ninguno»).
+ * SUGERENCIAS visibles en las columnas; el mapeo y las filas no cambian.
+ *
+ * SCRUM-1951 · El motor NO elige cerebro: lo trae quien llama, de `cerebroDelComercio(merchantId)`
+ * (la única puerta; el tipo lo exige). Si un llamador en JS no lo pasa, no se consulta a nadie: antes
+ * se creaba aquí un «ninguno» de reserva, y era una segunda puerta que D3 no habría encendido.
  */
-export async function analizar(tabla: Tabla, opciones: { cerebro?: Cerebro } = {}): Promise<Plan> {
+export async function analizar(tabla: Tabla, opciones: { cerebro: Cerebro }): Promise<Plan> {
   const filaCabecera = detectarCabecera(tabla.filas);
   const previa = clasificarPrevia(tabla, filaCabecera);
   const columnas = proponerColumnas(tabla, filaCabecera, previa);
-  const cerebro = await sugerenciasDelCerebro(opciones.cerebro ?? crearCerebro(), tabla, columnas, previa);
+  const traido = (opciones as { cerebro?: Cerebro } | undefined)?.cerebro;
+  const cerebro: EstadoCerebro = traido
+    ? await sugerenciasDelCerebro(traido, tabla, columnas, previa)
+    : { adaptador: 'ninguno', consultado: false, ok: false, motivo: 'sin_cerebro', modelo: null, origen: 'codigo', tareaVersion: null };
   return construirPlan(tabla, filaCabecera, columnas, [], cerebro);
 }
 

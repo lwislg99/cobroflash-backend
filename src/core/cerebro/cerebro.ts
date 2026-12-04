@@ -162,7 +162,11 @@ export function definicionDeTarea(tarea: unknown): DefinicionTarea | null {
 
 interface Adaptador {
   nombre: string;
-  responder(tarea: TareaId, entrada: unknown): Promise<Resultado<unknown>>;
+  /**
+   * SCRUM-1951 · `senal` se aborta cuando vence `msMax`: el adaptador que tenga algo en marcha (una
+   * petición, un temporizador) lo suelta. Aunque no lo haga, `crearCerebro` ya contestó `tiempo_agotado`.
+   */
+  responder(tarea: TareaId, entrada: unknown, senal: AbortSignal): Promise<Resultado<unknown>>;
   /** SCRUM-1925 · ¿Contestaría ahora a esta tarea (ya registrada)? Sin red y sin efectos. */
   ofrece(tarea: TareaId): boolean;
 }
@@ -175,8 +179,21 @@ function adaptadorNinguno(): Adaptador {
   return { nombre: 'ninguno', async responder() { return fallo('no_disponible'); }, ofrece: () => false };
 }
 
-/** Una línea de guion: lo que el modelo «diría», o el fallo que daría. */
-export type LineaDeGuion = { salida: unknown } | { fallo: MotivoFallo };
+/**
+ * Una línea de guion: lo que el modelo «diría», o el fallo que daría. SCRUM-1951 · `ms` (opcional):
+ * cuánto TARDA en decirlo, para probar el plazo (`msMax`) sin red. Un `ms` mal escrito es un `error`.
+ */
+export type LineaDeGuion = ({ salida: unknown } | { fallo: MotivoFallo }) & { ms?: number };
+
+/** Espera `ms` o hasta que `senal` se aborte, lo que llegue antes; nunca deja el temporizador vivo. */
+function esperar(ms: number, senal: AbortSignal): Promise<void> {
+  return new Promise((resolver) => {
+    if (senal.aborted) return resolver();
+    const alAbortar = () => { clearTimeout(temporizador); resolver(); };
+    const temporizador = setTimeout(() => { senal.removeEventListener('abort', alAbortar); resolver(); }, ms);
+    senal.addEventListener('abort', alAbortar, { once: true });
+  });
+}
 /** Por tarea, UNA línea (se repite siempre) o una LISTA (se contesta en orden; agotada → `no_disponible`). */
 export type GuionFalso = Partial<Record<TareaId, LineaDeGuion | readonly LineaDeGuion[]>>;
 
@@ -200,7 +217,7 @@ function adaptadorFalso(guion: object): Adaptador {
       if (!cola) return false;
       return 'lista' in cola ? cola.lista.length > 0 : true;
     },
-    async responder(tarea) {
+    async responder(tarea, _entrada, senal) {
       const cola = colas.get(tarea);
       if (!cola) return fallo('no_disponible');
       let linea: unknown;
@@ -211,6 +228,13 @@ function adaptadorFalso(guion: object): Adaptador {
         linea = cola.repite;
       }
       if (!esObjeto(linea)) return fallo('error', 'falso');
+      if (Object.prototype.hasOwnProperty.call(linea, 'ms')) {
+        const ms = propia(linea, 'ms');
+        if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return fallo('error', 'falso');
+        // Abortado, suelta su temporizador y contesta su línea TARDE, como un modelo que llega fuera de
+        // plazo: el `tiempo_agotado` lo decide la puerta (`responderConPlazo`), nunca el adaptador.
+        await esperar(ms, senal);
+      }
       const tieneSalida = Object.prototype.hasOwnProperty.call(linea, 'salida');
       const motivo = propia(linea, 'fallo');
       if (tieneSalida && motivo === undefined) {
@@ -245,12 +269,50 @@ function elegir(config: unknown): Adaptador {
   return adaptadorNinguno();
 }
 
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// SCRUM-1951 · EL PLAZO (`presupuesto.msMax`) LO IMPONE LA PUERTA, NO EL BUEN HACER DE CADA ADAPTADOR
+//
+// Carrera entre el adaptador y un temporizador: si vence el plazo, se aborta la señal que el adaptador
+// recibió y se contesta `tiempo_agotado` (quien llama sigue por su camino sin IA). Un plazo que no es
+// un número válido NO significa «sin límite»: el adaptador ni se llama (`presupuesto_agotado`).
+
+/** El mayor retraso que `setTimeout` respeta (2^31 − 1 ms); por encima, Node lo dispara en el acto. */
+const MS_MAX_TEMPORIZADOR = 2 ** 31 - 1;
+
+function msMaxDe(presupuesto: unknown): number | null {
+  if (!esObjeto(presupuesto)) return null;
+  const ms = propia(presupuesto, 'msMax');
+  return typeof ms === 'number' && Number.isFinite(ms) && ms > 0 && ms <= MS_MAX_TEMPORIZADOR ? ms : null;
+}
+
+async function responderConPlazo(elegido: Adaptador, tarea: TareaId, entrada: unknown, presupuesto: unknown): Promise<Resultado<unknown>> {
+  const msMax = msMaxDe(presupuesto);
+  if (msMax === null) return fallo('presupuesto_agotado');
+  const control = new AbortController();
+  const inicio = Date.now();
+  let temporizador: ReturnType<typeof setTimeout> | undefined;
+  const plazo = new Promise<Resultado<unknown>>((resolver) => {
+    temporizador = setTimeout(() => {
+      control.abort();
+      resolver({ ok: false, motivo: 'tiempo_agotado', modelo: elegido.nombre, coste: { ...SIN_COSTE, msPared: Date.now() - inicio } });
+    }, msMax);
+  });
+  try {
+    return await Promise.race([elegido.responder(tarea, entrada, control.signal), plazo]);
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
 /**
  * El ÚNICO punto que elige adaptador. Lo ausente, vacío, desconocido o mal formado cae a «ninguno»;
  * nunca al revés. Envuelve al adaptador en las tres reglas que valen para todos:
  *   · una tarea que no está en el REGISTRO recibe `no_disponible` sin llegar al adaptador;
  *   · la `tareaVersion` de una respuesta la pone el registro, no el adaptador;
- *   · `completar` NUNCA lanza: cualquier excepción es `error`.
+ *   · `completar` NUNCA lanza: cualquier excepción es `error`;
+ *   · SCRUM-1951: el plazo `presupuesto.msMax` se CUMPLE (`responderConPlazo`).
+ * Fuera de este fichero, solo la llama `cerebroDelComercio` (delComercio.ts): lo vigila un censo por
+ * AST en tests/scrum1951-puerta-unica-msmax.test.mjs.
  */
 export function crearCerebro(config?: ConfigCerebro | null): Cerebro {
   let elegido: Adaptador;
@@ -266,7 +328,7 @@ export function crearCerebro(config?: ConfigCerebro | null): Cerebro {
         const tarea: unknown = esObjeto(p) ? p.tarea : undefined;
         const definicion = definicionDeTarea(tarea);
         if (!definicion) return fallo('no_disponible');
-        const r = await elegido.responder(tarea as TareaId, p.entrada);
+        const r = await responderConPlazo(elegido, tarea as TareaId, p.entrada, p.presupuesto);
         if (r.ok) return { ...r, salida: r.salida as S, tareaVersion: definicion.version };
         return r;
       } catch {
