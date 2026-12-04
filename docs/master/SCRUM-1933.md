@@ -62,6 +62,8 @@ pasa sin `dist` y sin base con tests > 0 y skipped = 0 · es trinquete, censo o 
 | v2, pasada 2 | — | — | **50,9 s** |
 | v2, en verde (BASE del rojo provocado, `f4241871`) | 19,0 s | 28,9 s | **48,0 s** |
 | v2 (en rojo por el 242), con 7 `node` vivos en la máquina | 46,2 s | 30,9 s | 77,1 s: la carga, no la lista; cada paso sigue bajo su plazo de 90 s |
+| v2 final (`3c4d8d1b`), CPU al 100 % con dos tandas enteras de otras sesiones | 90,3 s → **CIEGO** | 49,9 s | 141,5 s · **salida 2**: el plazo cortó y lo dijo, sin dar verde ni rojo |
+| v2 final (`3c4d8d1b`), repetido con la CPU al 59 % | 27,9 s | 33,1 s | **61,1 s · salida 0** |
 
 El 1349 es el que más pesa del paso 2 (~22 s solo) y entra igual: tumbó 2 runs y cazó la primera versión de este mismo script.
 `guards:entrada` solo, con otra tanda corriendo a la vez, tardó 61,5 s: la carga de la máquina mueve estas cifras (SCRUM-1345), y
