@@ -590,7 +590,14 @@ router.get('/:id', async (req: any, res) => {
     // SCRUM-1952 · LAS FIRMAS, PARA VERLAS: trazo, quién, en calidad de qué y cuándo (en la zona del
     // negocio). SÓLO aquí, en el DETALLE: `serializeParteParaElTecnico` sigue sin trazos, que es lo que
     // sirven el listado y las escrituras (un data-URI por firma engordaría cada fila de la lista).
-    const firmas = firmasParaVer(found.parte, await zonaDe(req.merchantId));
+    // ⚠️ Sin la zona del negocio NO se adivina una (la hora saldría corrida): `firmas: null` («no pude
+    // mirar»), y la ficha pinta lo de siempre, «Firmado por…». El parte se abre igual, como con los tramos.
+    const firmas = await zonaDe(req.merchantId)
+      .then((zona) => firmasParaVer(found.parte, zona))
+      .catch((e: any) => {
+        console.error('[GET /admin/partes/:id] firmas:', e?.message || e);
+        return null;
+      });
     return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, fotos, tiempo, firmas });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);

@@ -90,3 +90,18 @@ bloques, notas, tiempo, 5 miniaturas, las dos firmas con su trazo y el pie. Sin 
 El caso contra Postgres (rutas, tenencia, rol, 409, listado sin trazos) está gateado por `LIBRO_PG_URL`: en
 local salió SALTADO (no lo he corrido aquí); lo corre el check obligatorio «build + tests (con banco
 desechable)». Pendiente tras el merge: verlo en yaqu.app con la cuenta +qa.
+
+### Censos que declaran lo nuevo (no se relaja ninguno)
+
+- `tests/scrum992-partes-recortan-por-rol.test.mjs`: 18 → **19** rutas de partes; GET `/:id/pdf` decidida NO
+  admin y por `findParte` (lo que ese test exige a toda ruta con `:id` no admin).
+- `tests/scrum1762d-parte-ancho-y-hallmark.test.mjs`: la lateral del parte firmado lleva una salida más,
+  «Descargar PDF», entre «Volver al trabajo» y «+ Nuevo presupuesto» (sigue: firmas y salidas dentro, datos fuera).
+- `tests/scrum419-ci-declara-lo-que-no-corre.test.mjs`: +1 gateado por `LIBRO_PG_URL` (el caso de rutas).
+- `GET /:id` con la zona ilegible: `firmas: null` y el parte se abre igual (lo destapó `scrum1780i`, cuyo doble
+  no tiene `merchant`: con la primera versión el detalle daba 500). `trazoQueSePuedePintar` y
+  `fechaYHoraDeFirma` quedan privados del módulo (scrum411: sin llamador fuera, no se exportan).
+
+Vecinos corridos (todo `tests/*.test.mjs` que nombra `parteDetailView`, `partes.routes`,
+`adminRouteDeclarations` o `/admin/partes`): **102 ficheros · 935 tests · 903 pass · 0 fail · 32 saltados**
+(los gateados por banco). `npm run pre-push`: verde.

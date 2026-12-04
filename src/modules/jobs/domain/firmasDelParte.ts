@@ -36,13 +36,13 @@ export interface FirmasParaVer {
 // espacio colado ahí sería marcado, no un trazo.
 const RE_TRAZO = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 
-export function trazoQueSePuedePintar(valor: unknown): string | null {
+function trazoQueSePuedePintar(valor: unknown): string | null {
   if (typeof valor !== 'string') return null;
   return RE_TRAZO.test(valor) ? valor : null;
 }
 
 /** La fecha y la hora de un instante de firma, en la zona del negocio (`zonaDelMerchant`). */
-export function fechaYHoraDeFirma(instante: Date | string, zona: string): { fecha: string; hora: string } {
+function fechaYHoraDeFirma(instante: Date | string, zona: string): { fecha: string; hora: string } {
   const d = new Date(instante);
   const fecha = d.toLocaleDateString('es-ES', { timeZone: zona, day: 'numeric', month: 'long', year: 'numeric' });
   const hora = d.toLocaleTimeString('es-ES', { timeZone: zona, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
