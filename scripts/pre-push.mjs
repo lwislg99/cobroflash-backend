@@ -112,7 +112,7 @@ export function extraSinRepetir(lista = LOS_QUE_TUMBAN, deEntrada = GUARDS_DE_EN
   return lista.filter((g) => !ya.has(g.fichero));
 }
 
-const ANSI = /\u001B\[[0-9;]*[A-Za-z]/g;
+const ANSI = /\x1b\[[0-9;]*[A-Za-z]/g;
 
 // SCRUM-1349 · a los hijos NO se les presta FORCE_COLOR / NODE_OPTIONS / NODE_TEST_CONTEXT: con el último,
 // un `node --test` hijo de otro runner se cree subproceso y no escribe su resumen (y sin resumen, esto
