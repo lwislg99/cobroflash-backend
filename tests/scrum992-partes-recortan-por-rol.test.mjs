@@ -50,10 +50,12 @@ const RUTAS = path.join(RAIZ, 'src', 'modules', 'jobs', 'app', 'routes', 'partes
 // ── LA RED ESTRUCTURAL ────────────────────────────────────────────────────────────────────
 // POBLACIÓN DECLARADA: los `router.<verbo>(…)` de UN fichero (`partes.routes.ts`). Son diez desde el 25-nov-2026 (SCRUM-1780 monta POST /:id/facturar, solo admin); si el
 // censo ve menos, no ha mirado (SUELO), y si ve más, alguien añadió una ruta y tiene que decidir aquí.
+// SCRUM-1938 (4-dic-2026): trece. Las fotos del parte —POST y GET /:id/fotos, PATCH /:id/fotos/:fotoId— son
+// del TÉCNICO (trabajo de campo, como las del albarán) y las tres pasan por `findParte`: ninguna es de admin.
 // SCRUM-1939 (4-dic-2026) suma CINCO, las de los tramos de tiempo (`/:id/tramos…`): decidido, NO son de
 // admin — el técnico empieza y para SU tiempo en SU parte —, y por eso van todas por `findParte`, que es
-// lo que el test de abajo exige a toda ruta con `:id` que no sea de admin. Quince.
-const HANDLERS_ESPERADOS = 15;
+// lo que el test de abajo exige a toda ruta con `:id` que no sea de admin. Dieciocho.
+const HANDLERS_ESPERADOS = 18;
 
 function censo() {
   const src = fs.readFileSync(RUTAS, 'utf8');

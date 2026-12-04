@@ -4737,6 +4737,68 @@ textarea.parte-linea-desc {
 .parte-firma-caja :is([data-parte-firmar], [data-parte-firmar-tecnico]):focus-visible { outline: none; box-shadow: var(--ring); }
 .parte-dictado [data-dictado-ordenar] { width: 100%; min-height: 48px; }
 .parte-bloque .parte-anadir { margin-top: 12px; padding-left: 14px; }
+
+/* SCRUM-1938 · FOTOS DEL PARTE (y pestaña «Fotos» del trabajo). «📷 Hacer foto» es una acción que no es
+   la principal: el MISMO relleno neutro y ancho completo que «Ordenar» del dictado, ≥48 px de alto.
+   Miniaturas 72×72 (patrón `.historial-foto-mini` / galería del albarán), fecha en Apagado 12 px, texto
+   en 13 px y una línea. Nada de esto va en línea desde JS. */
+.parte-fotos-hacer {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  background: var(--neutral-100);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.parte-fotos-hacer:hover:not(:disabled) { background: var(--neutral-200); }
+.parte-fotos-hacer:focus-visible { outline: none; box-shadow: var(--ring); }
+.parte-fotos-hacer:disabled { opacity: 0.6; cursor: progress; }
+.parte-fotos-aviso { margin: 10px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--red-600); }
+.parte-fotos-galeria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.parte-foto { display: flex; flex-direction: column; gap: 2px; width: 120px; min-width: 0; }
+.parte-foto-mini {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.parte-foto-mini:focus-visible { outline: none; box-shadow: var(--ring); }
+.parte-foto-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.parte-foto-fecha { font-size: 12px; color: var(--muted); }
+.parte-foto-pie {
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.parte-foto-texto {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 16px;              /* 16 evita el zoom automático de iOS al enfocar */
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+}
+.trabajo-fotos-grupo + .trabajo-fotos-grupo { margin-top: 16px; }
+.trabajo-fotos-rotulo { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.trabajo-fotos-vacio { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .parte-horas .parte-ahora { display: inline-flex; align-items: center; gap: 6px; }
 
 /* El dibujo de cada acción (mismo trazo que el texto, `currentColor`). No es texto: no lee nada nuevo. */

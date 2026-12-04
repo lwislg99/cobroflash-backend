@@ -1,0 +1,17 @@
+# SCRUM-1933 · pre-push con el MISMO fichero desechable SIN TRACKEAR (sin git add) sobre f4241871: VERDE, EXIT=0, 47,4 s. Los guards listan con git: lo no trackeado no lo ven.
+
+[...]
+ℹ pass 170
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29332.8125
+  ⟦veredicto⟧ 0 hallazgos · 0 ciegos
+
+══ pre-push · resumen ══════════════════════════════════════════════════════════════
+  1 · guards:entrada (17 ficheros) … verde · 18.0 s
+  2 · los que tumban (22 ficheros) … verde · 29.4 s
+
+  ✓ Verde en lo que este comando mira, y sólo eso: el CI corre la tanda entera, con dist y con base.
+pre-push · 39 ficheros · 47.4 s · salida 0 (verde)

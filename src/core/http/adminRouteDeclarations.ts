@@ -149,6 +149,9 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // hereda el candado de SCRUM-147 —un técnico solo ve SUS Trabajos— en vez de dejar enumerar
   // cotizaciones ajenas. SIN totales ni márgenes: eso sigue siendo admin-only en /admin/expenses.
   { method: 'GET',   path: '/admin/jobs/:id/gastos', why: 'Ver los gastos que ÉL acaba de meter en SU trabajo (SCRUM-370)' },
+  // SCRUM-1938 · mismo candado que la de arriba (SUS trabajos): ve en el trabajo las fotos de los partes
+  // que ya ve en la ficha. Sin importes.
+  { method: 'GET',   path: '/admin/jobs/:id/fotos', why: 'Ver las fotos de los partes de SU trabajo, agrupadas por parte (SCRUM-1938)' },
   { method: 'POST',  path: '/admin/jobs/:id/albaranes', why: 'Crear el parte de trabajo en la obra (albarán NO fiscal)' },
 
   // Albaranes — SCRUM-14/47/49: partes de trabajo NO fiscales, el caso de uso del
@@ -193,6 +196,12 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // propuesta que él confirma— y no sirve ni un importe: el esquema que se le pide al modelo no
   // tiene campo de precio, y el saneador tampoco lo dejaría pasar.
   { method: 'POST',  path: '/admin/partes/:id/dictado', why: 'Ordenar en líneas lo que dictó en la obra; devuelve una PROPUESTA que él confirma, no escribe en el parte, y sin importes' },
+  // SCRUM-1938 · las fotos del parte (antes / después). Trabajo de campo puro, como las del albarán dos
+  // líneas más abajo: las hace él en la obra. Las tres pasan por `findParte` (sus partes, tres ejes) y
+  // ninguna lleva importes. El texto solo se toca en borrador, como el resto del contenido.
+  { method: 'POST',  path: '/admin/partes/:id/fotos', why: 'Fotos del antes y el después en el parte que él rellena en la obra (SCRUM-1938); solo en borrador' },
+  { method: 'GET',   path: '/admin/partes/:id/fotos', why: 'Ver las fotos de su parte (SCRUM-1938)' },
+  { method: 'PATCH', path: '/admin/partes/:id/fotos/:fotoId', why: 'Poner o cambiar el texto de una foto de su parte; solo el texto y solo en borrador (SCRUM-1938)' },
   // SCRUM-1939 · el tiempo del parte: «Empezar a trabajar» ⇄ «Parar» y el tiempo a mano. Trabajo de
   // campo puro, del que está en la obra. Pasan por `findParte` (sus obras, SCRUM-992), solo en
   // borrador, y no sirven ni un importe: responden tramos (horas y minutos), nada más.
