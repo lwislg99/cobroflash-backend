@@ -5,6 +5,8 @@ import { config } from '../core/config/env';
 import { prisma } from '../core/db/prisma';
 import { normalizePhone } from '../core/utils/utils';
 import { numerosDelContacto } from '../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
+// SCRUM-1953 (J2): la puerta de envíos de S1 (SCRUM-1915), consultada en las ocho vías de aquí abajo.
+import { corteDeEnvioACliente, registrarCorteDeWhatsApp, type MotivoDeCorte } from '../core/envios/puertaDeEnvio';
 import { validateTemplateComponents } from './whatsappTemplates';
 import { demoSendBlocked, salidaAMetaBloqueada, MOTIVO_SALIDA_BLOQUEADA } from './whatsappPolicy';
 import type { MotivoExencionDemo } from './whatsappPolicy';
@@ -198,6 +200,20 @@ async function isWaOptedOut(merchantId: number, to: string): Promise<boolean> {
 export type MotivoExencionBaja = 'respuesta-a-entrante';
 
 /**
+ * SCRUM-1953 · El único motivo por el que la PUERTA de envíos (S1, `puertaDeEnvio.ts`) NO corta: el
+ * mensaje no va a un cliente final, va AL MERCHANT o a su equipo. La fila P de
+ * `OUTBOUND_TO_CUSTOMERS_ENABLED` (SCRUM-1656 c.23102) dice que el OFF «no corta avisos al merchant».
+ *
+ * 🔴 Tipo propio, APARTE de `MotivoExencionBaja`: son dos políticas. La baja la pide el cliente y no
+ * corta una respuesta a quien acaba de escribir; la puerta la decide el merchant (su botón o su
+ * silencio) y SÍ corta esa respuesta («Silenciado: no se le envía nada», c.23150). Quien exime de una
+ * no exime de la otra sin escribirlo. Sólo la declara quien escribe AL MERCHANT, y por defecto no
+ * la lleva nadie: un aviso al merchant que la olvide se ve cortado en su fila; un envío a cliente
+ * que saliera por olvido no se vería.
+ */
+export type MotivoExencionPuerta = 'aviso-al-merchant';
+
+/**
  * Motivo de un envío que no salió porque NO SE PUDO COMPROBAR la baja. No es `wa_opt_out` a
  * propósito: ese motivo le dice al profesional que su cliente se dio de baja, y aquí no se sabe.
  * No está en `SEND_FAILURE_MESSAGES`, así que los llamadores lo llevan al genérico de «no se
@@ -237,6 +253,44 @@ async function corteDeLaBaja(p: {
       err?.message || err,
     );
     return MOTIVO_BAJA_NO_COMPROBABLE;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// SCRUM-1953 · LA PUERTA DE ENVÍOS (S1) EN EL SUMIDERO — las ocho vías, y falla CERRADA
+//
+// La pregunta y la respuesta son de S1 (`corteDeEnvioACliente`, SCRUM-1915): el botón de emergencia
+// del merchant (`OUTBOUND_TO_CUSTOMERS_ENABLED`) y su lista de clientes silenciados. Aquí sólo se
+// hace la pregunta en cada vía, DESPUÉS de la baja: un número de baja sigue diciendo `wa_opt_out`.
+//
+// 🔴 NO honra `exentoDeLaBaja`: una respuesta a quien acaba de escribir también se corta con el OFF o
+//    con el silencio (gana el literal firmado de c.23150: «Silenciado: no se le envía nada»).
+// ─────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * ¿Hay que cortar este envío por la puerta de S1? Devuelve el motivo, o `null` si puede salir.
+ *
+ * Sin `merchantId` no corta: la puerta se guarda POR merchant (vías `sinMerchant`), igual que la baja.
+ * Con `exentoDeLaPuerta` no pregunta: el mensaje va al merchant, no a un cliente final.
+ */
+async function corteDeLaPuerta(p: {
+  via: string;
+  merchantId?: number;
+  customerId?: number | null;
+  exentoDeLaPuerta?: MotivoExencionPuerta;
+}): Promise<MotivoDeCorte | null> {
+  if (p.exentoDeLaPuerta || !p.merchantId) return null;
+  try {
+    // Con el `prisma` de ESTE módulo, como `reservarPlantilla(prisma, …)`: en producción es el mismo
+    // cliente, y así la puerta lee la misma base que el resto del envío.
+    return await corteDeEnvioACliente({ merchantId: p.merchantId, customerId: p.customerId ?? null }, prisma);
+  } catch (err: any) {
+    console.error(
+      `[WhatsApp] NO se pudo consultar la puerta de envíos del merchant ${p.merchantId}; ` +
+        `${p.via} bloqueado (fail-closed, SCRUM-1953):`,
+      err?.message || err,
+    );
+    return 'puerta_no_comprobable';
   }
 }
 
@@ -337,6 +391,8 @@ export async function sendWhatsAppTemplate(params: {
   merchantId?: number;
   // WA-0b: si se indica merchantId, se registra el mensaje en el log de entrega
   log?: WaLogMeta;
+  /** SCRUM-1953: el aviso va AL MERCHANT, no a un cliente final: la puerta no lo corta. Ver `MotivoExencionPuerta`. */
+  exentoDeLaPuerta?: MotivoExencionPuerta;
 }) {
   const phoneNumberId = config.WHATSAPP_PHONE_NUMBER_ID;
   const token = config.WHATSAPP_ACCESS_TOKEN;
@@ -381,6 +437,19 @@ export async function sendWhatsAppTemplate(params: {
   if (corte) {
     await logFailure(corte);
     return { ok: false, reason: corte };
+  }
+  // SCRUM-1953: la puerta de envíos (S1). Antes de validar y de reservar: un envío cortado no ocupa hueco del tope.
+  const cortePuerta = await corteDeLaPuerta({
+    via: 'sendWhatsAppTemplate', merchantId: params.merchantId, customerId: params.log?.customerId ?? null,
+    exentoDeLaPuerta: params.exentoDeLaPuerta,
+  });
+  if (cortePuerta) {
+    await registrarCorteDeWhatsApp({
+      merchantId: params.merchantId!, customerId: params.log?.customerId ?? null, to: params.to, motivo: cortePuerta,
+      type: 'template', templateName: params.templateName,
+      relatedType: params.log?.relatedType ?? null, relatedId: params.log?.relatedId ?? null,
+    }).catch(filaDelFalloPerdida);
+    return { ok: false, reason: cortePuerta };
   }
 
   // J7: validar contra la spec aprobada ANTES de llamar a Meta (evita #132000/#132001).
@@ -564,6 +633,16 @@ export async function sendWhatsAppWindowFirst(params: {
     }).catch(filaDelFalloPerdida);
     return { ok: false, via: 'none', reason: corte };
   }
+  // SCRUM-1953: la puerta de envíos (S1). Sin exención: esta vía sólo escribe a clientes.
+  const cortePuerta = await corteDeLaPuerta({ via: 'sendWhatsAppWindowFirst', merchantId: params.merchantId, customerId });
+  if (cortePuerta) {
+    await registrarCorteDeWhatsApp({
+      merchantId: params.merchantId, customerId, to: params.to, motivo: cortePuerta,
+      type: 'service', templateName: params.template.templateName,
+      relatedType: params.log?.relatedType ?? null, relatedId: params.log?.relatedId ?? null,
+    }).catch(filaDelFalloPerdida);
+    return { ok: false, via: 'none', reason: cortePuerta };
+  }
   // SCRUM-1436: lo que devolvió el envío por ventana cuando la ventana estaba ABIERTA y aun así
   // no salió. `null` = no se llegó a intentar (ventana cerrada, o sin cliente al que mirársela).
   let falloEnVentana: { reason?: string; error?: any; desenlace?: DesenlaceDeMeta } | null = null;
@@ -679,6 +758,8 @@ export async function sendWhatsAppText(params: {
    * exime del freno del demo no está eximiendo de un consentimiento sin escribirlo.
    */
   exentoDeLaBaja?: MotivoExencionBaja;
+  /** SCRUM-1953: el aviso va AL MERCHANT, no a un cliente final: la puerta no lo corta. Ver `MotivoExencionPuerta`. */
+  exentoDeLaPuerta?: MotivoExencionPuerta;
   // WA-0b: metadata opcional para el registro de un FALLO (SCRUM-115). No se usa en éxito:
   // sendWhatsAppWindowFirst ya registra el éxito de su propio texto de ventana — duplicaría
   // la fila si esta función también lo hiciera aquí.
@@ -725,6 +806,19 @@ export async function sendWhatsAppText(params: {
     await logFailure(corte);
     return { ok: false, reason: corte };
   }
+  // SCRUM-1953: la puerta de envíos (S1). `exentoDeLaBaja` NO la levanta: sólo `exentoDeLaPuerta`.
+  const cortePuerta = await corteDeLaPuerta({
+    via: 'sendWhatsAppText', merchantId: params.merchantId, customerId: params.log?.customerId ?? null,
+    exentoDeLaPuerta: params.exentoDeLaPuerta,
+  });
+  if (cortePuerta) {
+    await registrarCorteDeWhatsApp({
+      merchantId: params.merchantId!, customerId: params.log?.customerId ?? null, to: params.to, motivo: cortePuerta,
+      type: 'service',
+      relatedType: params.log?.relatedType ?? null, relatedId: params.log?.relatedId ?? null,
+    }).catch(filaDelFalloPerdida);
+    return { ok: false, reason: cortePuerta };
+  }
 
   // A5.5/A8.4: dry-run — Meta no se toca (quien registre el log usa este wamid)
   if (isDryRun()) { dryRunRecord({ kind: 'text', to: params.to, text: params.text }); return { ok: true, data: dryRunData(), dryRun: true } as any; }
@@ -770,6 +864,8 @@ export async function sendWhatsAppButtons(params: {
   log?: WaLogMeta;     // WA-0b (SCRUM-227): rastro del envío (éxito y fallo)
   /** SCRUM-1262: la baja (J3) no corta una RESPUESTA a quien acaba de escribir. Ver `MotivoExencionBaja`. */
   exentoDeLaBaja?: MotivoExencionBaja;
+  /** SCRUM-1953: el aviso va AL MERCHANT, no a un cliente final: la puerta no lo corta. Ver `MotivoExencionPuerta`. */
+  exentoDeLaPuerta?: MotivoExencionPuerta;
 } & DestinoDeEnvio) { // SCRUM-245: merchantId o sinMerchant. Omitir los dos no compila.
   const phoneNumberId = config.WHATSAPP_PHONE_NUMBER_ID;
   const token = config.WHATSAPP_ACCESS_TOKEN;
@@ -821,6 +917,19 @@ export async function sendWhatsAppButtons(params: {
   if (corte) {
     await logFailure(corte);
     return { ok: false, reason: corte };
+  }
+  // SCRUM-1953: la puerta de envíos (S1). `exentoDeLaBaja` NO la levanta: sólo `exentoDeLaPuerta`.
+  const cortePuerta = await corteDeLaPuerta({
+    via: 'sendWhatsAppButtons', merchantId: params.merchantId, customerId: params.log?.customerId ?? null,
+    exentoDeLaPuerta: params.exentoDeLaPuerta,
+  });
+  if (cortePuerta) {
+    await registrarCorteDeWhatsApp({
+      merchantId: params.merchantId!, customerId: params.log?.customerId ?? null, to: params.to, motivo: cortePuerta,
+      type: 'service',
+      relatedType: params.log?.relatedType ?? null, relatedId: params.log?.relatedId ?? null,
+    }).catch(filaDelFalloPerdida);
+    return { ok: false, reason: cortePuerta };
   }
 
   // A5.5/A8.4: dry-run — Meta no se toca
@@ -927,6 +1036,16 @@ export async function sendWhatsAppList(params: {
     await logFailure(corte);
     return { ok: false, reason: corte };
   }
+  // SCRUM-1953: la puerta de envíos (S1). Sin exención: hoy esta vía no tiene llamador que escriba al merchant.
+  const cortePuerta = await corteDeLaPuerta({ via: 'sendWhatsAppList', merchantId: params.merchantId, customerId: params.log?.customerId ?? null });
+  if (cortePuerta) {
+    await registrarCorteDeWhatsApp({
+      merchantId: params.merchantId!, customerId: params.log?.customerId ?? null, to: params.to, motivo: cortePuerta,
+      type: 'service',
+      relatedType: params.log?.relatedType ?? null, relatedId: params.log?.relatedId ?? null,
+    }).catch(filaDelFalloPerdida);
+    return { ok: false, reason: cortePuerta };
+  }
 
   // A5.5/A8.4: dry-run — Meta no se toca
   if (isDryRun()) {
@@ -989,6 +1108,8 @@ export async function sendWhatsAppCtaUrl(params: {
   log?: WaLogMeta;      // WA-0b (SCRUM-227): rastro del envío (éxito y fallo)
   /** SCRUM-1262: la baja (J3) no corta una RESPUESTA a quien acaba de escribir. Ver `MotivoExencionBaja`. */
   exentoDeLaBaja?: MotivoExencionBaja;
+  /** SCRUM-1953: el aviso va AL MERCHANT, no a un cliente final: la puerta no lo corta. Ver `MotivoExencionPuerta`. */
+  exentoDeLaPuerta?: MotivoExencionPuerta;
 } & DestinoDeEnvio) { // SCRUM-245: merchantId o sinMerchant. Omitir los dos no compila.
   const phoneNumberId = config.WHATSAPP_PHONE_NUMBER_ID;
   const token = config.WHATSAPP_ACCESS_TOKEN;
@@ -1040,6 +1161,19 @@ export async function sendWhatsAppCtaUrl(params: {
   if (corte) {
     await logFailure(corte);
     return { ok: false, reason: corte };
+  }
+  // SCRUM-1953: la puerta de envíos (S1). `exentoDeLaBaja` NO la levanta: sólo `exentoDeLaPuerta`.
+  const cortePuerta = await corteDeLaPuerta({
+    via: 'sendWhatsAppCtaUrl', merchantId: params.merchantId, customerId: params.log?.customerId ?? null,
+    exentoDeLaPuerta: params.exentoDeLaPuerta,
+  });
+  if (cortePuerta) {
+    await registrarCorteDeWhatsApp({
+      merchantId: params.merchantId!, customerId: params.log?.customerId ?? null, to: params.to, motivo: cortePuerta,
+      type: 'service',
+      relatedType: params.log?.relatedType ?? null, relatedId: params.log?.relatedId ?? null,
+    }).catch(filaDelFalloPerdida);
+    return { ok: false, reason: cortePuerta };
   }
   if (isDryRun()) {
     const data = dryRunData();
@@ -1133,6 +1267,16 @@ export async function sendWhatsAppDocument(params: {
     await logFailure(corte);
     return { ok: false, reason: corte };
   }
+  // SCRUM-1953: la puerta de envíos (S1). Sin exención: un documento va al cliente.
+  const cortePuerta = await corteDeLaPuerta({ via: 'sendWhatsAppDocument', merchantId: params.merchantId, customerId: params.log?.customerId ?? null });
+  if (cortePuerta) {
+    await registrarCorteDeWhatsApp({
+      merchantId: params.merchantId!, customerId: params.log?.customerId ?? null, to: params.to, motivo: cortePuerta,
+      type: 'service',
+      relatedType: params.log?.relatedType ?? null, relatedId: params.log?.relatedId ?? null,
+    }).catch(filaDelFalloPerdida);
+    return { ok: false, reason: cortePuerta };
+  }
   if (isDryRun()) {
     const data = dryRunData();
     dryRunRecord({ kind: 'document', to: params.to, link: params.link, filename: params.filename });
@@ -1217,6 +1361,16 @@ export async function sendWhatsAppLocationRequest(params: {
   if (corte) {
     await logFailure(corte);
     return { ok: false, reason: corte };
+  }
+  // SCRUM-1953: la puerta de envíos (S1). Sin exención: se le pide la ubicación a un cliente.
+  const cortePuerta = await corteDeLaPuerta({ via: 'sendWhatsAppLocationRequest', merchantId: params.merchantId, customerId: params.log?.customerId ?? null });
+  if (cortePuerta) {
+    await registrarCorteDeWhatsApp({
+      merchantId: params.merchantId!, customerId: params.log?.customerId ?? null, to: params.to, motivo: cortePuerta,
+      type: 'service',
+      relatedType: params.log?.relatedType ?? null, relatedId: params.log?.relatedId ?? null,
+    }).catch(filaDelFalloPerdida);
+    return { ok: false, reason: cortePuerta };
   }
   if (isDryRun()) {
     const data = dryRunData();
