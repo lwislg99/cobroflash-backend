@@ -73,6 +73,8 @@ import {
   MENSAJES_FOTOS_DEL_PARTE,
   textoDeFoto,
 } from '../../domain/fotosDelParte'; // SCRUM-1938
+import { firmasParaVer } from '../../domain/firmasDelParte'; // SCRUM-1952
+import { generatePartePdf } from '../../infra/partePdf.service'; // SCRUM-1952
 
 const router = Router();
 
@@ -585,9 +587,84 @@ router.get('/:id', async (req: any, res) => {
       console.error('[GET /admin/partes/:id] fotos:', err?.message || err);
       return null;
     });
-    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, fotos, tiempo });
+    // SCRUM-1952 · LAS FIRMAS, PARA VERLAS: trazo, quién, en calidad de qué y cuándo (en la zona del
+    // negocio). SÓLO aquí, en el DETALLE: `serializeParteParaElTecnico` sigue sin trazos, que es lo que
+    // sirven el listado y las escrituras (un data-URI por firma engordaría cada fila de la lista).
+    const firmas = firmasParaVer(found.parte, await zonaDe(req.merchantId));
+    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, fotos, tiempo, firmas });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── GET /admin/partes/:id/pdf — SCRUM-1952 · el parte FIRMADO, en PDF ──────────────────────────
+//
+// Por la misma puerta que el detalle (`findParte`: merchant y, para el técnico, sus obras). Sólo LEE.
+// 🔴 En BORRADOR no hay PDF (409): un papel de un parte a medio rellenar se parecería al firmado, y el
+// parte sólo es un documento cuando alguien lo ha firmado (la primera firma lo pasa a `firmado`).
+// Sin precios: las líneas son las del técnico (`lineasParaElTecnico`), como en la pantalla.
+router.get('/:id/pdf', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    if (found.parte.estado === 'borrador') return res.status(409).json({ error: 'parte_sin_firmar' });
+    const parte = found.parte;
+    const merchant = await prisma.merchant.findUnique({
+      where: { id: req.merchantId },
+      select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true },
+    });
+    const zona = zonaDelMerchant(merchant);
+    const cliente = parte.customerId === null || parte.customerId === undefined
+      ? null
+      : await prisma.customer.findFirst({ where: { id: parte.customerId, merchantId: req.merchantId }, select: { taxId: true } });
+    // Las fotos, CON sus bytes (el GET del detalle no los manda): mismo `where` que `fotosDelParte`.
+    const fotos = await prisma.attachment.findMany({
+      where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { data: true, mime: true, texto: true, createdAt: true },
+    });
+    let tiempo = null;
+    try {
+      tiempo = await tiempoDelParte(req.merchantId, parte.id, zona);
+    } catch (e: any) {
+      console.error('[GET /admin/partes/:id/pdf] tramos:', e?.message || e);
+    }
+    const buf = await generatePartePdf({
+      numero: parte.numero,
+      fecha: parte.fecha,
+      zona,
+      emisor: {
+        nombre: merchant?.legalName || merchant?.name || null,
+        nif: merchant?.taxId ?? null,
+        direccion: merchant?.address ?? null,
+        telefono: merchant?.whatsappPhone ?? null,
+        logoUrl: merchant?.logoUrl ?? null,
+      },
+      cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
+      obra: parte.obra ?? null,
+      referencia: parte.referencia ?? null,
+      tipo: parte.tipo ?? null,
+      tecnicos: Array.isArray(parte.tecnicos) ? parte.tecnicos.map((t: unknown) => String(t)) : [],
+      entrada: parte.entrada ?? null,
+      salida: parte.salida ?? null,
+      desplazamientos: parte.desplazamientos ?? null,
+      kilometros: parte.kilometros === null || parte.kilometros === undefined ? null : Number(parte.kilometros),
+      lineas: lineasParaElTecnico(Array.isArray(parte.lineas) ? parte.lineas : []),
+      notas: parte.notas ?? null,
+      tiempo,
+      fotos,
+      firmas: firmasParaVer(parte, zona),
+      contenidoHash: parte.contenidoHash ?? null,
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${String(parte.numero).replace(/[^\w.-]/g, '_')}.pdf"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.send(buf);
+  } catch (err: any) {
+    console.error('[GET /admin/partes/:id/pdf]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });
