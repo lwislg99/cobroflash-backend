@@ -29,6 +29,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: 'prisma.parteTramo.deleteMany({ where: { id: tramoId } })',
     cae: 'TENENCIA: toda consulta de tramos lleva merchant Y parte',
   },
+  {
+    // M2 · el índice parcial deja de ser ÚNICO en el DDL: dos «Empezar» a la vez abrirían DOS tramos.
+    // Vive aquí y no en `scrum1939b-…-postgres` porque el meta-guard corre sin banco (allí sería CIEGA).
+    fichero: 'docs/sql/scrum-1939-parte-tramos.sql',
+    de: 'CREATE UNIQUE INDEX parte_tramos_uno_abierto',
+    a: 'CREATE INDEX parte_tramos_uno_abierto',
+    cae: 'el DDL: «uno abierto» es un índice ÚNICO y PARCIAL',
+  },
 ];
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
@@ -39,6 +47,16 @@ const RUTAS = '../dist/modules/jobs/app/routes/partes.routes.js';
 
 // ══ ① EL DOMINIO ════════════════════════════════════════════════════════════════════════════
 const D = requiere('../dist/modules/jobs/domain/parteTramos.js');
+
+// Lo que el banco prueba en `scrum1939b` (dos «Empezar» a la vez → 409) descansa en ESTE texto del DDL.
+test('SCRUM-1939 ① el DDL: «uno abierto» es un índice ÚNICO y PARCIAL sobre merchant y parte', () => {
+  const sql = fs.readFileSync(path.join(RAIZ, 'docs', 'sql', 'scrum-1939-parte-tramos.sql'), 'utf8');
+  const m = sql.match(/CREATE\s+(UNIQUE\s+)?INDEX\s+parte_tramos_uno_abierto\s+ON\s+parte_tramos\s*\(([^)]*)\)\s*WHERE\s+([^;]+);/);
+  assert.ok(m, 'el DDL no declara `parte_tramos_uno_abierto`: no hay red contra dos tramos corriendo');
+  assert.ok(m[1], '`parte_tramos_uno_abierto` no es UNIQUE: dos «Empezar» a la vez abrirían DOS tramos');
+  assert.equal(m[2].replace(/\s+/g, ''), 'merchant_id,parte_id');
+  assert.equal(m[3].replace(/\s+/g, ' ').trim(), 'fin IS NULL AND inicio IS NOT NULL');
+});
 
 test('SCRUM-1939 ① leer lo que manda la pantalla: lo que no es, no se adivina', () => {
   assert.equal(D.leerHora('09:30'), 570);

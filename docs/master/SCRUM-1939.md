@@ -98,3 +98,11 @@ modelo, una ruta o un export NUEVOS se declaren. Se declararon en el sitio que c
 - **Oficina** (`parteOficinaView.js`): no enseña los tramos; el diseño no lo pedía en esta pieza.
 - Tramo abierto en un parte firmado por la cola sin cobertura (firma hecha offline con el tiempo corriendo): el clic de
   firmar lo impide en pantalla, pero el servidor no; ese tramo quedaría abierto sin poder pararse (solo en borrador).
+
+### Curar el CI (run 47329434475, 4-dic-2026)
+
+- **SCRUM-860:** `PATCH …/tramos/:tramoId` leía el tramo sin `select`; ahora nombra solo `id, inicio, fin, createdAt`.
+- **SCRUM-525d:** `docs/legal/AUDITORIA_CAMINO_EMISION.md:40` re-anclada a `prisma/schema.prisma:2031` (el modelo nuevo la bajó 31).
+- **Meta-guard CIEGO:** la mutación del índice «uno abierto» estaba declarada en `scrum1939b` (gateado por `LIBRO_PG_URL`, el
+  job del meta-guard no tiene banco → SALTADO → CIEGO). Pasa a `scrum1939-tiempo-del-parte` con un test que lee el DDL sin
+  base; mutación comprobada a mano: `CREATE INDEX` en vez de `CREATE UNIQUE INDEX` → el test cae; restaurado → verde.

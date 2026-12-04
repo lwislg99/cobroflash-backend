@@ -7,7 +7,11 @@
 //
 // Por eso el banco NO se monta con el esquema de Prisma (que no los tiene): este fichero BORRA la
 // tabla del banco desechable y la vuelve a crear con ESE fichero, literal. Si alguien quita el índice
-// del SQL, «dos Empezar a la vez» deja de dar 409 y esto cae (MUTACIONES_QUE_ME_TUMBAN).
+// del SQL, «dos Empezar a la vez» deja de dar 409 y esto cae.
+//
+// ⚠️ Este fichero NO declara mutaciones: el job del meta-guard corre sin banco, así que aquí
+// todo sale SALTADO y una declaración sería CIEGA para siempre (run 47329434475). La mutación del
+// índice la declara `scrum1939-tiempo-del-parte.test.mjs`, que lee el DDL sin base.
 //
 // ⚠️ GATEADO SOLO por `LIBRO_PG_URL` (banco desechable: loopback y base «*_test»). NO por
 // `QA_DB_TEST`: staging no tiene la tabla el 4-dic-2026 (② pendiente en staging/dev), y este
@@ -23,16 +27,6 @@ import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SQL = path.join(RAIZ, 'docs', 'sql', 'scrum-1939-parte-tramos.sql');
-
-export const MUTACIONES_QUE_ME_TUMBAN = [
-  {
-    // M1 · el índice parcial sale del DDL: dos «Empezar» a la vez abren DOS tramos.
-    fichero: 'docs/sql/scrum-1939-parte-tramos.sql',
-    de: 'CREATE UNIQUE INDEX parte_tramos_uno_abierto',
-    a: 'CREATE INDEX parte_tramos_uno_abierto',
-    cae: 'dos «Empezar» a la vez sobre el mismo parte',
-  },
-];
 
 const URL_BANCO = process.env.LIBRO_PG_URL || '';
 if (URL_BANCO) {

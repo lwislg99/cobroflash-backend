@@ -1118,7 +1118,11 @@ router.patch('/:id/tramos/:tramoId', async (req: any, res) => {
     if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     const tramoId = tramoIdDe(req);
     if (tramoId === null) return res.status(400).json({ error: 'invalid_id' });
-    const tramo = await prisma.parteTramo.findFirst({ where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id } });
+    // SCRUM-860/SCRUM-1939: sólo las columnas que este handler lee (el tramo no sale en la respuesta).
+    const tramo = await prisma.parteTramo.findFirst({
+      where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id },
+      select: { id: true, inicio: true, fin: true, createdAt: true },
+    });
     if (!tramo) return res.status(404).json({ error: 'not_found' });
     if (tramo.inicio !== null && tramo.fin === null) return res.status(409).json({ error: 'tramo_corriendo' });
     const zona = await zonaDe(req.merchantId);
