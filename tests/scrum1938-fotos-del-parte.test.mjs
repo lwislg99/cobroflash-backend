@@ -60,7 +60,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
     de: "      return res.status(409).json({ error: 'parte_locked', message: MENSAJES_FOTOS_DEL_PARTE.congelado });",
     a: '      void 0;',
-    cae: 'RUTAS: subir, idempotencia, tope, candado',
+    // El meta-guard corre SIN banco: el caso «RUTAS» sale saltado y la mutación quedaría CIEGA. La mata el
+    // caso estructural, que corre siempre; el de RUTAS la mata también cuando hay LIBRO_PG_URL.
+    cae: 'el POST de fotos cierra con 409 si el parte ya no es borrador',
   },
 ];
 
@@ -297,6 +299,21 @@ test('SCRUM-1938 · sin `style=` en línea ni `cssText` en la pieza nueva (regla
   assert.ok(fuente.includes('parte-fotos-galeria'), 'SUELO: es el fichero de la pieza');
   // SCRUM-694: los comentarios fuera con `soloCodigo` (las cadenas se quedan: ahí vive el `style=` del HTML).
   assert.ok(!/style\s*=|cssText|\.style\./.test(soloCodigo(fuente, 'parteFotos.js')), '🔴 estilo en línea en parteFotos.js');
+});
+
+// Sin banco, por el FUENTE: el candado del POST está y responde la frase firmada. El comportamiento entero
+// (un parte firmado devuelve 409 y no escribe) lo mide el caso de RUTAS contra Postgres desechable.
+test('SCRUM-1938 · el POST de fotos cierra con 409 si el parte ya no es borrador (sin banco, por el fuente)', () => {
+  const src = soloCodigo(leer('src/modules/jobs/app/routes/partes.routes.ts'), 'partes.routes.ts');
+  const ini = src.indexOf("router.post('/:id/fotos'");
+  const fin = src.indexOf("router.get('/:id/fotos'", ini);
+  assert.ok(ini > 0 && fin > ini, '🔴 CIEGO: no encuentro el POST de fotos o su final');
+  const cuerpo = src.slice(ini, fin);
+  const candado = cuerpo.indexOf('puedeEditarContenido(');
+  const cierre = cuerpo.indexOf("res.status(409).json({ error: 'parte_locked', message: MENSAJES_FOTOS_DEL_PARTE.congelado })");
+  assert.ok(candado > 0, '🔴 el POST de fotos no pregunta por el candado del contenido');
+  assert.ok(cierre > candado, '🔴 el POST de fotos no cierra con el 409 firmado tras el candado: un parte firmado admitiría fotos');
+  assert.ok(cierre < cuerpo.indexOf('prisma.attachment.create('), '🔴 el 409 llega DESPUÉS de escribir la foto');
 });
 
 // ═══ RUTAS CONTRA POSTGRES (banco desechable) ══════════════════════════════════════════════════
