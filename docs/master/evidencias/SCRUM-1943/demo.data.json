@@ -1,0 +1,41 @@
+{
+  "ejemplo": "INVENTADO para mirar el diseño (SCRUM-1943): ninguna fila es real",
+  "versiones": [
+    {
+      "id": "9.0", "nombre": "Cobro en la obra", "estado": "terminada", "terminadaEl": "2026-11-24T18:00:00Z", "ficha": "SCRUM-0",
+      "objetivo": "Que el operario cobre la señal desde el móvil sin volver a la oficina.",
+      "piezas": [
+        { "ticket": "SCRUM-0", "titulo": "Botón de cobro en la ficha", "quien": [{ "equipo": "S", "puesto": "S1" }], "estado": "dentro", "ref": "#0000", "medidoA": "2026-12-04T10:05:00Z" },
+        { "ticket": "SCRUM-0", "titulo": "Recibo por WhatsApp", "quien": [{ "equipo": "J", "puesto": "J2" }], "estado": "dentro", "ref": "#0000", "medidoA": "2026-12-04T10:05:00Z" }
+      ]
+    },
+    {
+      "id": "9.1", "nombre": "Subidas rápidas", "estado": "en-obra", "ficha": "SCRUM-0",
+      "objetivo": "Que cada pieza llegue a main el mismo día que se termina, con el panel diciendo en qué punto está cada una sin que nadie tenga que preguntar por el chat.",
+      "piezas": [
+        { "ticket": "SCRUM-0", "titulo": "Pre-push con los trinquetes que más tumban", "detalle": "corre en menos de dos minutos", "quien": [{ "equipo": "S", "puesto": "S5" }], "estado": "dentro", "ref": "#0000", "medidoA": "2026-12-04T11:40:00Z", "dentroEl": "2026-12-04T09:12:00Z" },
+        { "ticket": "SCRUM-0", "titulo": "Banco desechable en el CI", "quien": [{ "equipo": "S", "puesto": "S3" }], "estado": "dentro", "ref": ["#0000", "c.0"], "medidoA": "2026-12-04T11:40:00Z", "dentroEl": "2026-12-03T17:00:00Z" },
+        { "ticket": "SCRUM-0", "titulo": "Panel de versiones en modo product owner", "quien": [{ "equipo": "S", "puesto": "S5" }], "estado": "robot", "ref": "#0000", "medidoA": "2026-12-04T11:42:00Z" },
+        { "ticket": "SCRUM-0", "titulo": "Guard de navegador fuera de la tanda", "quien": [{ "equipo": "S", "puesto": "S2" }, { "equipo": "J", "puesto": "J1" }], "estado": "robot", "ref": "#0000", "medidoA": "2026-12-04T11:42:00Z" },
+        { "ticket": "SCRUM-0", "titulo": "Reparto de la cola por puesto", "quien": [{ "equipo": "S", "puesto": "orq" }], "estado": "obra", "ref": null, "medidoA": "2026-12-04T11:43:00Z" },
+        { "ticket": null, "titulo": "Aviso cuando un PR lleva un día parado", "quien": [], "estado": "cola", "ref": null, "medidoA": "2026-12-03T19:30:00Z" }
+      ]
+    },
+    {
+      "id": "9.2", "nombre": "Albarán firmado", "estado": "arrancada", "ficha": "SCRUM-0",
+      "objetivo": "Que el cliente firme el albarán en la obra y el operario lo vea al momento.",
+      "piezas": [
+        { "ticket": "SCRUM-0", "titulo": "Pantalla de firma", "quien": [{ "equipo": "J", "puesto": "J3" }], "estado": "obra", "ref": "c.0", "medidoA": "2026-12-04T11:44:00Z" },
+        { "ticket": "SCRUM-0", "titulo": "Albarán sin precios", "quien": [{ "equipo": "S", "puesto": "S4" }], "estado": "cola", "ref": null, "medidoA": "2026-12-04T11:44:00Z" }
+      ]
+    },
+    {
+      "id": "9.3", "nombre": "Agenda del equipo", "estado": "propuesta", "ficha": "SCRUM-0",
+      "objetivo": "Ver quién va a qué obra mañana.", "piezas": []
+    }
+  ],
+  "kpis": [
+    { "etiqueta": "Piezas de la 9.1 dentro", "version": "9.1", "cuenta": ["dentro"] },
+    { "etiqueta": "9.1 por empezar", "version": "9.1", "cuenta": ["cola"] }
+  ]
+}

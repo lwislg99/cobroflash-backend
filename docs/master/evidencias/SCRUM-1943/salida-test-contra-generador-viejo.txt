@@ -1,0 +1,96 @@
+﻿✖ SCRUM-1943 · el resumen ejecutivo del ejemplo sale de las filas (y «entró hoy» sin fechas NO es 0) (3.6768ms)
+✖ SCRUM-1943 · el resumen SIGUE a los datos: se mueven las filas y se mueven las cifras (1.5079ms)
+✖ SCRUM-1943 · «hoy» es el día de la ÚLTIMA MEDIDA en Madrid, no el reloj ni UTC (0.3493ms)
+✖ SCRUM-1943 · 🔴 «dentroEl» en una pieza que no está dentro, o mal escrito: el generador PARA (55.5325ms)
+✔ SCRUM-1943 · 🔴 lo que el resumen cuenta como «dentro» o «en el robot» sin #PR: el generador PARA (115.8611ms)
+✔ SCRUM-1943 · CONTROL · el panel.data.json de SIEMPRE (sin «dentroEl») sigue valiendo tal cual (0.5478ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 2
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 249.6874
+
+✖ failing tests:
+
+test at tests\scrum1943-panel-resumen.test.mjs:89:1
+✖ SCRUM-1943 · el resumen ejecutivo del ejemplo sale de las filas (y «entró hoy» sin fechas NO es 0) (3.6768ms)
+  AssertionError [ERR_ASSERTION]: el panel no trae la casilla «robot» del resumen ejecutivo
+      at casilla (file:///C:/yaqu-wt/s5-4dic-1943/tests/scrum1943-panel-resumen.test.mjs:38:10)
+      at cuadra (file:///C:/yaqu-wt/s5-4dic-1943/tests/scrum1943-panel-resumen.test.mjs:61:15)
+      at TestContext.<anonymous> (file:///C:/yaqu-wt/s5-4dic-1943/tests/scrum1943-panel-resumen.test.mjs:92:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\scrum1943-panel-resumen.test.mjs:98:1
+✖ SCRUM-1943 · el resumen SIGUE a los datos: se mueven las filas y se mueven las cifras (1.5079ms)
+  AssertionError [ERR_ASSERTION]: datos válidos
+  + actual - expected
+  
+  + [
+  +   'versiones[0] (9.1) · piezas[0] («Pieza Demo A»): clave «dentroEl» que no está en panel.schema.json.',
+  +   'versiones[0] (9.1) · piezas[1] («Pieza Demo B»): clave «dentroEl» que no está en panel.schema.json.',
+  +   'versiones[1] (9.0) · piezas[0] («Pieza Demo E»): clave «dentroEl» que no está en panel.schema.json.'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/yaqu-wt/s5-4dic-1943/tests/scrum1943-panel-resumen.test.mjs:106:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'versiones[0] (9.1) · piezas[0] («Pieza Demo A»): clave «dentroEl» que no está en panel.schema.json.', 'versiones[0] (9.1) · piezas[1] («Pieza Demo B»): clave «dentroEl» que no está en panel.schema.json.', 'versiones[1] (9.0) · piezas[0] («Pieza Demo E»): clave «dentroEl» que no está en panel.schema.json.' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\scrum1943-panel-resumen.test.mjs:113:1
+✖ SCRUM-1943 · «hoy» es el día de la ÚLTIMA MEDIDA en Madrid, no el reloj ni UTC (0.3493ms)
+  Error: datos inválidos: 2 error(es)
+      at generarPanel (file:///C:/yaqu-wt/s5-4dic-1943/scripts/equipo/panel/generar-panel.mjs:315:15)
+      at TestContext.<anonymous> (file:///C:/yaqu-wt/s5-4dic-1943/tests/scrum1943-panel-resumen.test.mjs:119:16)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errores: [ 'versiones[0] (9.1) · piezas[0] («Pieza Demo A»): clave «dentroEl» que no está en panel.schema.json.', 'versiones[0] (9.1) · piezas[1] («Pieza Demo B»): clave «dentroEl» que no está en panel.schema.json.' ]
+  }
+
+test at tests\scrum1943-panel-resumen.test.mjs:125:1
+✖ SCRUM-1943 · 🔴 «dentroEl» en una pieza que no está dentro, o mal escrito: el generador PARA (55.5325ms)
+  AssertionError [ERR_ASSERTION]: el mensaje no dice ««dentroEl» sólo en una pieza «dentro»»:
+  🔴 PANEL NO GENERADO · 1 error(es) en C:\Users\Admin\AppData\Local\Temp\scrum1943-gzCM0R\panel.data.json. No se escribe nada:
+     · versiones[0] (9.1) · piezas[2] («Pieza Demo C»): clave «dentroEl» que no está en panel.schema.json.
+  
+      at TestContext.<anonymous> (file:///C:/yaqu-wt/s5-4dic-1943/tests/scrum1943-panel-resumen.test.mjs:140:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
