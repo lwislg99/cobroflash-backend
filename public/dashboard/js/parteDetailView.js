@@ -853,6 +853,10 @@
       (editable ? pintarDictado((leerBorradorDelDictado(parte.id) || {}).texto) : '') +
       pintarBloque('mano_obra', lineas, editable) +
       pintarBloque('materiales', lineas, editable) +
+      // SCRUM-1938 · las FOTOS (antes / después), entre Materiales y las firmas: el orden del papel —lo
+      // que se hizo, la prueba en imágenes y al final las firmas que lo cierran—. La pieza y sus textos
+      // viven en `parteFotos.js`; firmado y sin fotos no pinta nada.
+      (typeof window.partePintarFotosHtml === 'function' ? window.partePintarFotosHtml(parte, editable) : '') +
       // SCRUM-1762d · LA LATERAL DEL ESCRITORIO (patrón de la ficha del trabajo, SCRUM-1768): las firmas
       // y las salidas del parte firmado van juntas en un contenedor que SOLO es contenedor. Por debajo
       // de 1200 px se disuelve (`display: contents`, styles.css) y el parte queda como estaba: mismos
@@ -2219,6 +2223,8 @@
     atarHacerPresupuesto(contenedor, parte, o);
     atarHacerFactura(contenedor, parte, o); // SCRUM-1780
     atarEditar(contenedor); // SCRUM-1822
+    // SCRUM-1938 · la cámara, la subida y el texto de cada foto (solo en borrador; `parteFotos.js`).
+    if (typeof window.parteAtarFotos === 'function') window.parteAtarFotos(contenedor, parte, { apiRequest: pedir });
     // SCRUM-1697 · «Visita n de m»: el parte ya trae `visitaN`/`visitaM` del servidor (SCRUM-1697 (b));
     // `parteVisita.js` solo los comprueba y los pinta, sin leer el trabajo.
     if (typeof window.partePintarVisita === 'function') window.partePintarVisita(contenedor, parte);

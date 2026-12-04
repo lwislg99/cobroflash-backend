@@ -64,6 +64,14 @@ import { isAiConfigured, suggestLineasDeParte } from '../../../ai/domain/ai.serv
 import { esCaidaTransitoria } from '../../../../integrations/gemini'; // SCRUM-1856b
 import { exigirNombreFirmante, resolverCalidadFirmante } from '../../domain/albaranFirmante';
 import { facturarParte } from '../../../invoicing/domain/facturaDesdeParte'; // SCRUM-1780c (J1)
+import { fotoYaSubida } from '../../domain/fotoDuplicada'; // SCRUM-1938: la misma idempotencia que el albarán (SCRUM-382)
+import {
+  FOTO_MAX_BYTES_PARTE,
+  FOTO_MIME_ALLOWLIST_PARTE,
+  FOTOS_MAX_POR_PARTE,
+  MENSAJES_FOTOS_DEL_PARTE,
+  textoDeFoto,
+} from '../../domain/fotosDelParte'; // SCRUM-1938
 
 const router = Router();
 
@@ -558,7 +566,14 @@ router.get('/:id', async (req: any, res) => {
       });
       visita = visitaDelParte(found.parte.id, delTrabajo);
     }
-    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer });
+    // SCRUM-1938 · las FOTOS del parte viajan en su propio GET, como la visita: así la ficha del parte
+    // sigue pidiendo UNA cosa al abrirse (contrato de SCRUM-1697 (b)). Mismo `where` que
+    // `GET /:id/fotos`. Si la lectura falla, `null` («no pude mirar»), nunca `[]` («no hay»).
+    const fotos = await fotosDelParte(req.merchantId, found.parte.id).catch((err: any) => {
+      console.error('[GET /admin/partes/:id] fotos:', err?.message || err);
+      return null;
+    });
+    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, fotos });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -914,6 +929,149 @@ router.post('/:id/firmar', async (req: any, res) => {
     return res.json(serializeParteParaElTecnico(updated));
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/firmar]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// SCRUM-1938 · LAS FOTOS DEL PARTE (antes / después), con fecha y texto opcional.
+//
+// 🔴 CALCO DEL ALBARÁN (`POST /admin/albaranes/:id/fotos`, MEDIA-1 / SCRUM-382), con `entityType:
+// 'parte'`: mismo almacén, mismos topes (`fotosDelParte.ts`), la misma idempotencia por bytes y el
+// mismo servido (`GET /admin/attachments/:id`). Las tres pasan por `findParte` (SCRUM-992): merchant
+// y «es suyo el trabajo» en los tres ejes, y un parte suelto no es de ningún técnico.
+//
+// El candado es el del CONTENIDO (`puedeEditarContenido`): con la primera firma el parte deja de ser
+// borrador y no admite fotos nuevas ni cambiar sus textos. El servidor lo cierra con un 409; la
+// pantalla solo deja de ofrecerlo.
+//
+// ⚠️ El sellado (`contenidoHash`) NO cubre las fotos: son adjunto, no contenido firmado (como
+// `equipmentId`). Fuera de v1: borrar fotos, fotos tras la firma, fotos en el PDF, fecha EXIF.
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+
+/** Lo que viaja de cada foto: ni los bytes ni el sha. La fecha es la de subida. */
+const SELECT_FOTO_DEL_PARTE = { id: true, url: true, mime: true, texto: true, createdAt: true } as const;
+
+function fotosDelParte(merchantId: number, parteId: number) {
+  return prisma.attachment.findMany({
+    where: { merchantId, entityType: 'parte', entityId: parteId },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: SELECT_FOTO_DEL_PARTE,
+  });
+}
+
+// ── POST /admin/partes/:id/fotos — sube una foto (y su texto, opcional) ──────────────────────
+router.post('/:id/fotos', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) {
+      return res.status(409).json({ error: 'parte_locked', message: MENSAJES_FOTOS_DEL_PARTE.congelado });
+    }
+
+    const mime = String(req.body?.mime || '');
+    if (!FOTO_MIME_ALLOWLIST_PARTE.includes(mime)) {
+      return res.status(415).json({ error: 'mime_no_permitido', message: MENSAJES_FOTOS_DEL_PARTE.formato });
+    }
+    const texto = textoDeFoto(req.body?.texto);
+    if (!texto.ok) return res.status(400).json({ error: 'texto_no_valido' });
+    // data: base64 puro o data-URI (se tolera el prefijo y se recorta), como el albarán.
+    const rawB64 = String(req.body?.data || '').replace(/^data:[^;]+;base64,/, '');
+    if (!rawB64) return res.status(400).json({ error: 'foto_vacia', message: MENSAJES_FOTOS_DEL_PARTE.vacia });
+    const buffer = Buffer.from(rawB64, 'base64');
+    if (buffer.length === 0) return res.status(400).json({ error: 'foto_vacia' });
+    if (buffer.length > FOTO_MAX_BYTES_PARTE) {
+      return res.status(413).json({ error: 'foto_demasiado_grande', message: MENSAJES_FOTOS_DEL_PARTE.demasiadoGrande });
+    }
+
+    // SCRUM-382: las que YA están, con sus bytes, ANTES del tope: una repetida no consume plaza.
+    const yaEstan = await prisma.attachment.findMany({
+      where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
+      select: { id: true, data: true },
+    });
+    // 🔴 IDEMPOTENTE: la misma foto dos veces (el pulgar, el «¿ha subido?» a pleno sol) devuelve la
+    // primera, con 200 y sin texto nuevo. El texto que viniera con la repetida NO pisa el guardado:
+    // para eso está el PATCH.
+    const duplicada = fotoYaSubida(buffer, yaEstan);
+    if (duplicada !== null) {
+      return res.json({ ok: true, already: true, attachmentId: duplicada, url: `/admin/attachments/${duplicada}` });
+    }
+    if (yaEstan.length >= FOTOS_MAX_POR_PARTE) {
+      return res.status(409).json({ error: 'max_fotos', message: MENSAJES_FOTOS_DEL_PARTE.tope });
+    }
+
+    // Patrón MEDIA-1: create + url al endpoint con tenencia.
+    const att = await prisma.attachment.create({
+      data: {
+        merchantId: req.merchantId,
+        entityType: 'parte',
+        entityId: parte.id,
+        kind: 'photo',
+        url: '',
+        data: new Uint8Array(buffer),
+        mime,
+        sizeBytes: buffer.length,
+        texto: texto.valor,
+      },
+      select: { id: true },
+    });
+    await prisma.attachment.update({ where: { id: att.id }, data: { url: `/admin/attachments/${att.id}` } });
+    return res.status(201).json({ ok: true, attachmentId: att.id, url: `/admin/attachments/${att.id}` });
+  } catch (err: any) {
+    console.error('[POST /admin/partes/:id/fotos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── GET /admin/partes/:id/fotos — la galería, cronológica (la de la pantalla tras subir) ──────
+router.get('/:id/fotos', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    return res.json(await fotosDelParte(req.merchantId, found.parte.id));
+  } catch (err: any) {
+    console.error('[GET /admin/partes/:id/fotos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── PATCH /admin/partes/:id/fotos/:fotoId — SOLO el texto, SOLO en borrador ──────────────────
+router.patch('/:id/fotos/:fotoId', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const fotoId = Number(req.params.fotoId);
+    if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });
+    // La foto tiene que ser DE ESTE parte y de este merchant: un id de otro parte da 404, no se edita.
+    const foto = await prisma.attachment.findFirst({
+      where: { id: fotoId, merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
+      select: { id: true },
+    });
+    if (!foto) return res.status(404).json({ error: 'not_found' });
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+    // Solo `texto`: cualquier otra clave se rechaza entera, como el PATCH del parte.
+    const otras = Object.keys(req.body ?? {}).filter((k) => k !== 'texto');
+    if (otras.length) return res.status(400).json({ error: 'campo_no_editable', field: otras[0] });
+    const texto = textoDeFoto(req.body?.texto);
+    if (!texto.ok) return res.status(400).json({ error: 'texto_no_valido' });
+    const hecha = await prisma.attachment.update({
+      where: { id: foto.id },
+      data: { texto: texto.valor },
+      select: SELECT_FOTO_DEL_PARTE,
+    });
+    return res.json(hecha);
+  } catch (err: any) {
+    console.error('[PATCH /admin/partes/:id/fotos/:fotoId]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });

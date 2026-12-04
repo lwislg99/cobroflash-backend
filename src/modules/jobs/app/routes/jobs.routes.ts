@@ -10,6 +10,7 @@ import { requireRole } from '../../../../core/http/authMiddleware'; // SCRUM-55 
 import { canalDeWhatsApp } from '../../../../core/contacto/canalDeWhatsApp'; // SCRUM-1171
 import { seesOnlyOwnJobs, seesAllJobs, adminOnlyJobField, adminOnlyAlbaranField } from '../../../../core/http/roleCapabilities'; // SCRUM-147 / SCRUM-164 / SCRUM-1712
 import { lineasSinValorar, puedeEditarContenido, puedeEditarPrecios, type EstadoParte } from '../../domain/parteTrabajo'; // SCRUM-1908
+import { agruparFotosPorParte } from '../../domain/fotosDelParte'; // SCRUM-1938
 import { trabajoParaElRol, descripcionDelCalendario } from '../../domain/trabajoParaElRol'; // SCRUM-1662 (c.21555)
 import { albaranParaElRol } from '../../domain/albaranParaElRol'; // SCRUM-1707 (c.21547 Q2)
 import { listExpenses } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
@@ -1053,6 +1054,48 @@ router.get('/:id/gastos', async (req, res) => {
     return res.json({ gastos: gastos.map((g) => ({ ...g, valoradoEn: valorados.get(g.id) ?? null })) });
   } catch (err: any) {
     console.error('[GET /admin/jobs/:id/gastos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+/**
+ * GET /admin/jobs/:id/fotos — SCRUM-1938: EL HISTÓRICO DE FOTOS DEL TRABAJO, agrupado por parte.
+ *
+ * Las fotos cuelgan del PARTE (`attachments`, `entityType: 'parte'`, `partes.routes.ts`); aquí solo se
+ * juntan las de los partes de este trabajo. El candado es el de `GET /admin/jobs/:id/gastos` y el de la
+ * propia ficha: tenencia por `merchantId` y, para el técnico, SUS trabajos (los tres ejes). El que ve el
+ * trabajo ve sus partes en la ficha, así que ve sus fotos. Sin importes: no hay ninguno que mandar.
+ *
+ * Dos consultas, como la lista de partes del detalle (`jobId` es columna suelta, sin relación), y las dos
+ * con `merchantId`: un parte de otra cuenta con el mismo número de trabajo no se cuela (regla 2).
+ * Grupos: partes más recientes primero; dentro, cronológico (`agruparFotosPorParte`).
+ */
+router.get('/:id/fotos', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
+    // SCRUM-860: solo lo que pide el candado; el trabajo no viaja en la respuesta.
+    const job = await prisma.job.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, operarioId: true } });
+    if (!job) return res.status(404).json({ error: 'not_found' });
+    if (seesOnlyOwnJobs(req.userRole) && job.operarioId !== req.teamMemberId) {
+      if (!(await asignadoAlTecnico(req.merchantId!, job.id, req.teamMemberId))) {
+        return res.status(404).json({ error: 'not_found' });
+      }
+    }
+    const partes = await prisma.parteTrabajo.findMany({
+      where: { merchantId: req.merchantId, jobId: job.id },
+      orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
+      select: { id: true, numero: true, fecha: true },
+    });
+    if (!partes.length) return res.json({ grupos: [] });
+    const fotos = await prisma.attachment.findMany({
+      where: { merchantId: req.merchantId, entityType: 'parte', entityId: { in: partes.map((p) => p.id) } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, entityId: true, url: true, mime: true, texto: true, createdAt: true },
+    });
+    return res.json({ grupos: agruparFotosPorParte(partes, fotos) });
+  } catch (err: any) {
+    console.error('[GET /admin/jobs/:id/fotos]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });
