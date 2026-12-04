@@ -33,7 +33,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'TÉCNICO: la insignia sí, el botón no' },
   { fichero: 'public/dashboard/js/customerDetailView.js', de: '    if (silenciado === null) {', a: '    if (false) {',
     cae: 'un 200 sin `silenciado`' },
-  { fichero: 'public/dashboard/js/customerDetailView.js', de: '    await leer();\n', a: "    pintar(metodo === 'POST');\n",
+  { fichero: 'public/dashboard/js/customerDetailView.js', de: '    await leer();\n', a: '    pintar(!silenciado);\n',
     cae: 'repinta con lo que dice el GET' },
 ];
 

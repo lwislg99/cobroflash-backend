@@ -1042,7 +1042,7 @@ function montarSilencioDelCliente(header, customerId, avisarError) {
     boton.id = 'btn-silencio-360';
     boton.className = 'btn-secondary btn-sm';
     boton.textContent = silenciado ? T.quitar : T.silenciar;
-    boton.addEventListener('click', () => cambiar(silenciado ? 'DELETE' : 'POST', boton));
+    boton.addEventListener('click', () => cambiar(silenciado, boton));
     editar.insertAdjacentElement('afterend', boton);
   }
 
@@ -1064,10 +1064,11 @@ function montarSilencioDelCliente(header, customerId, avisarError) {
     pintar(silenciado);
   }
 
-  async function cambiar(metodo, boton) {
+  // El método va LITERAL en cada llamada: el censo de SCRUM-451 lo lee como texto, no lo evalúa.
+  async function cambiar(silenciado, boton) {
     boton.disabled = true;
     try {
-      await apiRequest(ruta, { method: metodo });
+      await (silenciado ? apiRequest(ruta, { method: 'DELETE' }) : apiRequest(ruta, { method: 'POST' }));
     } catch (err) {
       avisarError(window.mensajeParaPersona(err, T.generico));
     }
