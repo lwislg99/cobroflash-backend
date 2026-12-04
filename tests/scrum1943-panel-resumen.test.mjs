@@ -34,9 +34,9 @@ const ejemplo = () => JSON.parse(fs.readFileSync(EJEMPLO, 'utf8'));
 
 // La casilla del resumen: <article class="res …" data-resumen="robot" data-n="1"> … <p class="rn">1</p> … </article>
 function casilla(html, clave) {
-  const m = html.match(new RegExp(`<article class="res[^"]*" data-resumen="${clave}" data-n="([^"]+)">([\\s\\S]*?)</article>`));
+  const m = html.match(new RegExp(`<article class="res[^"]*" data-resumen="${clave}" data-n="([^"]+)"[^>]*>([\\s\\S]*?)</article>`));
   assert.ok(m, `el panel no trae la casilla «${clave}» del resumen ejecutivo`);
-  const visible = m[2].match(/<p class="rn">([^<]+)<\/p>/);
+  const visible = m[2].match(/<p class="rn"[^>]*>([^<]+)<\/p>/);
   assert.ok(visible, `la casilla «${clave}» no pinta su cifra`);
   return { n: m[1], visible: visible[1], cuerpo: m[2] };
 }
@@ -68,10 +68,12 @@ function cuadra(html, datos) {
   const todas = datos.versiones.flatMap((v) => v.piezas);
   for (const clave of ['robot', 'obra']) {
     const { cuerpo } = casilla(html, clave);
-    const nombradas = [...cuerpo.matchAll(/<li><a [^>]*><b>([^<]+)<\/b>/g)].map((m) => m[1]);
+    // Extractores con hueco para atributos (SCRUM-553): `<b class="x">` no puede volver muda la cuenta.
+    const nombradas = [...cuerpo.matchAll(/<li[^>]*><a [^>]*><b[^>]*>([^<]+)<\/b>/g)].map((m) => m[1]);
     assert.deepEqual(nombradas, e[clave].slice(0, 3).map((p) => p.titulo), `«${clave}» nombra otras piezas que las suyas`);
     for (const p of todas.filter((x) => x.estado !== clave)) {
-      assert.ok(!cuerpo.includes(`<b>${p.titulo}</b>`), `«${p.titulo}» (${p.estado}) sale en la casilla «${clave}»`);
+      const literal = p.titulo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      assert.ok(!new RegExp(`<b[^>]*>${literal}</b>`).test(cuerpo), `«${p.titulo}» (${p.estado}) sale en la casilla «${clave}»`);
     }
   }
   const hoy = casilla(html, 'hoy');
