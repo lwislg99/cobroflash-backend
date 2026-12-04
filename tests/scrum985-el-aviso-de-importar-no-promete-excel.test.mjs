@@ -26,6 +26,12 @@
 // pantalla vuelve a ser mentira y este fichero cae. Firma: SCRUM-1022 comentario 17016, registrada
 // en docs/microcopy/2026-09-25-SCRUM-1022-importar-xlsx.md. El registro del 21-sep (SCRUM-985) NO
 // se borra: fue cierto y es la constancia de por qué se escribió así.
+//
+// SCRUM-1955 · el modal viejo (`csvImport.js`) se retiró, y con él sus tres fragmentos de la lista
+// de permitidos y el caso que leía SU `accept` (y contaba `pareceXlsx` en /import/preparar y /import,
+// las rutas que solo él llamaba). Que el servidor lea `.xlsx` por /import/analizar lo prueba
+// `tests/scrum1905-importador-motor.test.mjs`; el `accept` de la vista previa, hoy, no lo prueba
+// ningún caso como conjunto exacto.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,14 +48,11 @@ const TEXTO_FIRMADO = 'Importar clientes desde un fichero CSV o Excel';
 // Lo ÚNICO que puede nombrar Excel en `public/`, por fichero y por fragmento. Un fragmento, no un
 // número de línea: referenciar por posición caduca.
 const EXCEL_PERMITIDO = [
-  // SCRUM-1022c: el servidor lee `.xlsx` (lo exige el test del `accept`), así que la pantalla lo nombra.
-  { fichero: 'public/dashboard/js/csvImport.js', fragmento: 'o el <strong>.xlsx</strong> de tu Excel' },
-  { fichero: 'public/dashboard/js/csvImport.js', fragmento: 'accept=".csv,.txt,.xlsx"' },
   { fichero: 'public/dashboard/js/customersView.js', fragmento: 'importBtn.title = "Importar clientes desde un fichero CSV o Excel"' },
-  // SCRUM-1022c (comentario 17019): el título del modal nombra los dos formatos; el botón, ninguno.
-  { fichero: 'public/dashboard/js/csvImport.js', fragmento: "titulo: '⬆ Importar clientes desde CSV o Excel'" },
-  // SCRUM-1905b: la vista previa que sustituye a ese modal pinta LOS MISMOS tres fragmentos firmados, y su
-  // servidor (`/import/analizar`, `leerFichero`) también lee `.xlsx`. Aprobado por el orquestador (r41).
+  // SCRUM-1905b: la vista previa que sustituyó al modal viejo (csvImport.js, retirado en SCRUM-1955) pinta
+  // LOS MISMOS tres fragmentos firmados —el texto del paso, el `accept` y el título (SCRUM-1022c,
+  // comentario 17019)—, y su servidor (`/import/analizar`, `leerFichero`) también lee `.xlsx`.
+  // Aprobado por el orquestador (r41).
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'o el <strong>.xlsx</strong> de tu Excel' },
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'accept=".csv,.txt,.xlsx"' },
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: "titulo: '⬆ Importar clientes desde CSV o Excel'" },
@@ -81,22 +84,6 @@ test('SCRUM-985 · el tooltip de importar clientes dice exactamente el texto fir
   const m = src.match(/importBtn\.title\s*=\s*"([^"]*)"/);
   assert.ok(m, '🔴 no encuentro el `title` del botón de importar: el test miraría a ciegas');
   assert.equal(m[1], TEXTO_FIRMADO);
-});
-
-test('SCRUM-985 · SCRUM-1022c — el selector ofrece exactamente lo que el servidor lee: .csv, .txt y .xlsx', () => {
-  const src = leer('public/dashboard/js/csvImport.js');
-  const m = src.match(/type="file"[^>]*\baccept="([^"]*)"/);
-  assert.ok(m, '🔴 no encuentro el `accept` del `<input type="file">` de csvImport.js');
-  const aceptados = m[1].split(',').map((s) => s.trim()).filter(Boolean);
-  // Igualdad de CONJUNTO: ni falta el .xlsx (función invisible) ni sobra un .xls/.ods que no se lee.
-  assert.deepEqual(aceptados.sort(), ['.csv', '.txt', '.xlsx']);
-
-  // La condición que hace verdad el `.xlsx`: las DOS rutas de importar miran la firma del fichero.
-  // Sin esto, el `accept` volvería a prometer lo que no se lee, que es lo que este fichero impide.
-  const rutas = leer('src/modules/system/app/routes/customersAdmin.routes.ts');
-  const llamadas = rutas.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l) && /\bpareceXlsx\(bytes\)/.test(l));
-  assert.equal(llamadas.length, 2,
-    `🔴 las rutas de importar deberían mirar la firma del .xlsx en /import/preparar y en /import; veo ${llamadas.length}`);
 });
 
 test('SCRUM-985 · SCRUM-1022 — el lector de hojas de cálculo es el autorizado', () => {

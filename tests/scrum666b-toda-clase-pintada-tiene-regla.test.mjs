@@ -73,7 +73,7 @@ const CONOCIDAS = Object.freeze([
   // El resto, por fichero.
   ['ai-linea-supuesta', 'aiQuoteAssistant.js'],
   ['clausula-fila', 'settingsView.js'],
-  ['csv-campo', 'csvImport.js'],
+  // SCRUM-1955: aquí estaba `csv-campo` (csvImport.js). Se fue con el fichero: ya no la pinta nadie.
   ['detail-cobro-fecha', 'invoiceDetailView.js'],
   ['detail-cobro-importe', 'invoiceDetailView.js'],
   ['export-ds', 'exportView.js'],

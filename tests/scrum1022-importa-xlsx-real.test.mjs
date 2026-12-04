@@ -12,19 +12,18 @@
 //
 // El .xlsx es REAL (ZIP/OOXML válido, abrible por Excel), construido en memoria con `archiver`
 // (dependencia YA presente, `^8.0.0` — la misma que usa el export de portabilidad, ninguna nueva
-// para el test), con `inlineStr` (sin `sharedStrings.xml`). Sin mocks del parseo: los handlers REALES
-// del router, como en `scrum1035-cifras-del-cliente-todos-sus-documentos.test.mjs`.
+// para el test), con `inlineStr` (sin `sharedStrings.xml`).
+//
+// SCRUM-1955 · las dos rutas viejas (`/import/preparar`, `/import`) y `xlsxATextoCsv` se retiraron
+// con el modal viejo. Queda `pareceXlsx`, que el motor nuevo (`importadorClientes/motor.ts:
+// leerFichero`) sigue usando para decidir por la firma; el .xlsx real por las rutas nuevas lo
+// mide `tests/scrum1905-importador-motor.test.mjs` («/import/analizar devuelve el plan (CSV y xlsx)»).
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ZipArchive } from 'archiver';
 import { PassThrough } from 'node:stream';
-import { prisma } from '../dist/core/db/prisma.js';
-import routerModulo from '../dist/modules/system/app/routes/customersAdmin.routes.js';
-import { pareceXlsx, xlsxATextoCsv } from '../dist/modules/system/domain/importarClientes.service.js';
-
-const router = routerModulo.default ?? routerModulo;
-const MERCHANT = 1;
+import { pareceXlsx } from '../dist/modules/system/domain/importarClientes.service.js';
 
 // ── construir un .xlsx real ──────────────────────────────────────────────────
 
@@ -83,38 +82,6 @@ async function construirXlsxReal(filas) {
   return Buffer.concat(chunks);
 }
 
-// ── invocar los handlers reales del router (patrón de scrum1035) ─────────────
-
-function handlerDe(path, metodo) {
-  const capa = router.stack.find((l) => l.route?.path === path && l.route.methods[metodo]);
-  assert.ok(capa, `no encuentro ${metodo.toUpperCase()} ${path}`);
-  return capa.route.stack[capa.route.stack.length - 1].handle;
-}
-
-async function llamar(handler, body, merchantId = MERCHANT) {
-  let status = 200;
-  let cuerpo = null;
-  const res = { status(c) { status = c; return res; }, json(b) { cuerpo = b; return res; } };
-  await handler({ body, merchantId, userRole: 'admin' }, res);
-  return { status, cuerpo };
-}
-
-function conClientesDoblados(clientes, fn) {
-  const original = prisma.customer;
-  const transaccionOriginal = prisma.$transaction;
-  prisma.customer = {
-    findFirst: async ({ where }) => clientes.find((c) => c.merchantId === where.merchantId
-      && (where.OR ?? []).some((cond) => Object.entries(cond).every(([k, v]) => (v && v.equals ? c[k]?.toLowerCase() === v.equals.toLowerCase() : c[k] === v)))) ?? null,
-    create: async ({ data }) => { const c = { id: clientes.length + 1, ...data }; clientes.push(c); return c; },
-  };
-  // SCRUM-1905 · el alta del /import va por `altaConNumero`: una transacción con cerrojo y el número
-  // por empresa (SCRUM-1906). El doble de la transacción usa el MISMO doble de clientes.
-  let siguiente = 1;
-  const tx = { $executeRaw: async () => 1, merchant: { update: async () => ({ nextCustomerNumber: ++siguiente }) }, customer: prisma.customer };
-  prisma.$transaction = async (f) => f(tx);
-  return fn().finally(() => { prisma.customer = original; prisma.$transaction = transaccionOriginal; });
-}
-
 // ── control: la firma ────────────────────────────────────────────────────────
 
 test('SCRUM-1022 · CONTROL: pareceXlsx distingue el ZIP de un CSV normal', async () => {
@@ -122,60 +89,4 @@ test('SCRUM-1022 · CONTROL: pareceXlsx distingue el ZIP de un CSV normal', asyn
   assert.equal(pareceXlsx(xlsx), true);
   assert.equal(pareceXlsx(Buffer.from('nombre;telefono\nJosé;612345678\n', 'utf8')), false);
   assert.equal(pareceXlsx(Buffer.from([])), false, 'un buffer vacío no debe reventar la comprobación');
-});
-
-test('SCRUM-1022 · CONTROL: xlsxATextoCsv da el mismo shape que decodificarCsv().texto', async () => {
-  const xlsx = await construirXlsxReal([['nombre', 'telefono', 'email'], ['José García', '612345678', 'jose@example.com']]);
-  const texto = await xlsxATextoCsv(xlsx);
-  assert.equal(texto, 'nombre;telefono;email\r\nJosé García;612345678;jose@example.com');
-});
-
-// ── rojo → verde: la ruta real ────────────────────────────────────────────────
-
-test('SCRUM-1022 · /import/preparar con un .xlsx real: NO cae en el mensaje engañoso de "falta nombre"', async () => {
-  const xlsx = await construirXlsxReal([
-    ['nombre', 'telefono', 'email'],
-    ['José García', '612345678', 'jose@example.com'],
-  ]);
-  const { status, cuerpo } = await llamar(handlerDe('/import/preparar', 'post'), { fichero: xlsx.toString('base64') });
-  assert.equal(status, 200);
-  assert.equal(cuerpo.primeraFila, 'nombre;telefono;email', 'la fila que vería el usuario ya no es basura binaria');
-  const porCampo = Object.fromEntries(cuerpo.columnas.map((c) => [c.campo, c.indice]));
-  assert.equal(porCampo.name, 0);
-  assert.equal(porCampo.phone, 1);
-  assert.equal(porCampo.email, 2);
-});
-
-test('SCRUM-1022 · /import con un .xlsx real: crea el cliente (mismo camino que un CSV)', async () => {
-  const xlsx = await construirXlsxReal([
-    ['nombre', 'telefono', 'email'],
-    ['José García', '612345678', 'jose@example.com'],
-  ]);
-  const clientes = [];
-  const { status, cuerpo } = await conClientesDoblados(clientes, () => llamar(handlerDe('/import', 'post'), {
-    fichero: xlsx.toString('base64'),
-    mapeo: { name: 0, phone: 1, email: 2 },
-  }));
-  assert.equal(status, 200);
-  assert.equal(cuerpo.creados, 1);
-  assert.equal(cuerpo.rechazos.length, 0);
-  assert.equal(clientes[0].name, 'José García');
-  assert.equal(clientes[0].email, 'jose@example.com');
-});
-
-test('SCRUM-1022 · CONTROL POSITIVO: un CSV normal (no .xlsx) sigue exactamente igual que antes', async () => {
-  const csv = Buffer.from('nombre;telefono;email\r\nAna López;699112233;ana@example.com\r\n', 'utf8');
-  const { status, cuerpo } = await llamar(handlerDe('/import/preparar', 'post'), { fichero: csv.toString('base64') });
-  assert.equal(status, 200);
-  assert.equal(cuerpo.codificacion, 'utf-8');
-  assert.equal(cuerpo.primeraFila, 'nombre;telefono;email');
-
-  const clientes = [];
-  const r = await conClientesDoblados(clientes, () => llamar(handlerDe('/import', 'post'), {
-    fichero: csv.toString('base64'),
-    mapeo: { name: 0, phone: 1, email: 2 },
-  }));
-  assert.equal(r.status, 200);
-  assert.equal(r.cuerpo.creados, 1);
-  assert.equal(clientes[0].name, 'Ana López');
 });

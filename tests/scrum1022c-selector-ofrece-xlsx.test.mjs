@@ -7,6 +7,12 @@
 //
 // Que el `accept` ofrezca el `.xlsx` y que el servidor lo lea lo mide `scrum985` (su censo de
 // «Excel» en `public/`); aquí sólo el texto.
+//
+// SCRUM-1955 · el modal viejo (`csvImport.js`) se retiró: de los cinco textos quedan aquí los dos
+// de `customersView.js` (el botón y su tooltip), y se van con el modal su extractor del paso
+// `pintarElegir` y el control de ese extractor. El título del modal, en la vista previa, lo mide
+// `tests/scrum1905b-vista-previa-importador.test.mjs` (REUTILIZADOS); el párrafo del paso y el de
+// la zona de arrastrar, en la vista previa, no los mide hoy ningún caso.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,37 +24,12 @@ import { constaAprobado } from './_microcopy-aprobada.mjs';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const leer = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
 
-const sinEtiquetas = (html) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-
-/**
- * El HTML del primer paso del modal, tal como lo arma `pintarElegir`: un array de cadenas entre
- * comillas simples unidas. Pura sobre el fuente, para poder fabricarle un caso.
- */
-export function htmlDelPasoElegir(fuente) {
-  const ini = fuente.indexOf('function pintarElegir()');
-  assert.ok(ini >= 0, '🔴 no encuentro `pintarElegir` en csvImport.js');
-  const fin = fuente.indexOf("].join('')", ini);
-  assert.ok(fin > ini, '🔴 no encuentro el final del array de `pintarElegir`');
-  const cadenas = [...fuente.slice(ini, fin).matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
-  return cadenas.join('');
-}
-
-/** Los dos textos del paso: el párrafo de arriba y el de la zona de arrastrar. */
-export function textosDelPaso(html) {
-  const parrafo = html.match(/<p\b[^>]*>(.*?)<\/p>/);
-  const zona = html.match(/<div id="csv-dropzone"[^>]*>\s*<div\b[^>]*>(.*?)<\/div>/);
-  return { parrafo: parrafo && sinEtiquetas(parrafo[1]), zona: zona && sinEtiquetas(zona[1]) };
-}
-
-test('SCRUM-1022c · el modal, el botón y su tooltip pintan los literales FIRMADOS (constaAprobado)', () => {
-  const importar = leer('public/dashboard/js/csvImport.js');
+test('SCRUM-1022c · el botón y su tooltip pintan los literales FIRMADOS (constaAprobado)', () => {
   const clientes = leer('public/dashboard/js/customersView.js');
-  const { parrafo, zona } = textosDelPaso(htmlDelPasoElegir(importar));
   const tooltip = clientes.match(/importBtn\.title\s*=\s*"([^"]*)"/);
   const boton = clientes.match(/const importBtn = createElement\("button", "[^"]*", "([^"]*)"\)/);
-  const titulo = importar.match(/titulo:\s*'([^']*)'/);
-  const vistos = [parrafo, zona, tooltip && tooltip[1], boton && boton[1], titulo && titulo[1]];
-  assert.ok(vistos.every(Boolean), `🔴 CIEGO: no veo alguno de los cinco textos: ${JSON.stringify(vistos)}`);
+  const vistos = [tooltip && tooltip[1], boton && boton[1]];
+  assert.ok(vistos.every(Boolean), `🔴 CIEGO: no veo alguno de los dos textos: ${JSON.stringify(vistos)}`);
 
   for (const texto of vistos) {
     assert.notDeepEqual(constaAprobado(texto), [],
@@ -63,14 +44,4 @@ test('SCRUM-1022c · CONTROL NEGATIVO: un texto parecido, o el de antes, NO cons
   assert.deepEqual(constaAprobado('Importar clientes desde un fichero CSV o un Excel'), []);
   assert.deepEqual(constaAprobado('⬆ Importar CSV'), []);
   assert.deepEqual(constaAprobado('⬆ Importar clientes desde CSV'), []);
-});
-
-test('SCRUM-1022c · CONTROL: el extractor ve los textos y quita las etiquetas', () => {
-  const fabricado = [
-    'function pintarElegir() {', "  paso.innerHTML = [",
-    "    '<p style=\"x\">', 'Sube <strong>esto</strong> ', 'y más.', '</p>',",
-    "    '<div id=\"csv-dropzone\" style=\"y\">', '<div style=\"z\">', 'Arrastra <span>aquí</span>', '</div>',",
-    "  ].join('');",
-  ].join('\n');
-  assert.deepEqual(textosDelPaso(htmlDelPasoElegir(fabricado)), { parrafo: 'Sube esto y más.', zona: 'Arrastra aquí' });
 });
