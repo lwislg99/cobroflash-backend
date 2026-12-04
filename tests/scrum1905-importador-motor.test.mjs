@@ -25,7 +25,7 @@ import {
   leerFichero, analizar, planConMapeo, comprobarRecuento, ROLES, telefonosDe,
 } from '../dist/modules/system/domain/importadorClientes/motor.js';
 import { ejecutarImportacion } from '../dist/modules/system/domain/importadorClientes/ejecutar.js';
-import { crearCerebroNinguno } from '../dist/core/cerebro/cerebro.js';
+import { crearCerebro } from '../dist/core/cerebro/cerebro.js';
 import { validarNifEspanol } from '../dist/core/validation/nifEspanol.js';
 
 const router = routerModulo.default ?? routerModulo;
@@ -312,7 +312,7 @@ test('SCRUM-1905 · cerebro: «ninguno», un adaptador que revienta y uno que de
   const tabla = await csv(H3B);
   const base = await analizar(tabla);
   const basura = { adaptador: 'basura', async completar() { return { ok: true, salida: { columnas: 'no' }, modelo: 'x', tareaVersion: '1', coste: {} }; } };
-  for (const cerebro of [crearCerebroNinguno(), cerebroFalso([], { lanza: true }), basura]) {
+  for (const cerebro of [crearCerebro(), cerebroFalso([], { lanza: true }), basura]) {
     const p = await analizar(tabla, { cerebro });
     assert.deepEqual(p.mapeo, base.mapeo, cerebro.adaptador);
     assert.deepEqual(p.filas, base.filas, cerebro.adaptador);

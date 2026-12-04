@@ -1,0 +1,40 @@
+﻿POBLACIÓN { '1405d': 302, '1405f': 440, dic: 235 } total 977
+
+== 1405d (302 jobs)
+  CON: pasadas que pierden 41/1208 (3.4 %) · máx 15 · por job {"0":264,"1":35,"2":3}
+  SIN: pasadas que pierden 1196/1208 · máx 52 · suma mín 25 · mediana 91
+  sumaCON/sumaSIN: p50 0.000 p90 0.057 p99 0.173 máx 0.241 · CON<SIN en 302/302
+    peor ratio: job 116953966815 2026-10-16T11:39:30Z sin 17,37,9,24 con 0,7,14,0
+    peor ratio: job 118030597866 2026-10-19T11:18:15Z sin 17,26,15,20 con 0,0,0,15
+    peor ratio: job 116533873714 2026-10-15T16:14:41Z sin 5,21,8,37 con 13,0,0,0
+    peor ratio: job 118033018003 2026-10-19T11:25:13Z sin 32,34,18,20 con 0,14,0,4
+    peor ratio: job 116942718357 2026-10-16T11:08:07Z sin 20,43,14,15 con 0,0,0,15
+
+== 1405f (440 jobs)
+  CON: pasadas que pierden 137/1760 (7.8 %) · máx 15 · por job {"0":317,"1":109,"2":14}
+  SIN: pasadas que pierden 1741/1760 · máx 51 · suma mín 42 · mediana 91
+  sumaCON/sumaSIN: p50 0.000 p90 0.112 p99 0.276 máx 0.338 · CON<SIN en 440/440
+    peor ratio: job 120856553751 2026-10-24T11:07:29Z sin 25,28,9,18 con 15,0,0,12
+    peor ratio: job 121689231721 2026-10-26T16:08:27Z sin 23,9,25,35 con 0,12,15,0
+    peor ratio: job 119784074990 2026-10-22T10:55:57Z sin 14,3,10,23 con 0,0,14,0
+    peor ratio: job 120384248586 2026-10-23T11:14:11Z sin 24,7,36,23 con 0,12,0,13
+    peor ratio: job 119754938058 2026-10-22T09:46:45Z sin 26,3,26,21 con 0,0,8,13
+
+== dic (235 jobs)
+  CON: pasadas que pierden 80/940 (8.5 %) · máx 15 · por job {"0":163,"1":65,"2":6,"3":1}
+  SIN: pasadas que pierden 912/940 · máx 50 · suma mín 24 · mediana 84
+  sumaCON/sumaSIN: p50 0.000 p90 0.133 p99 0.260 máx 0.293 · CON<SIN en 235/235
+    peor ratio: job 144113240915 2026-12-03T08:23:19Z sin 21,20,21,20 con 0,13,11,0
+    peor ratio: job 140455542093 2026-11-27T10:41:26Z sin 10,0,9,7 con 0,0,0,7
+    peor ratio: job 144114367155 2026-12-03T08:25:23Z sin 12,3,27,35 con 0,2,9,9
+    peor ratio: job 141745039012 2026-11-30T09:05:41Z sin 11,23,15,16 con 0,0,0,15
+    peor ratio: job 140438496307 2026-11-27T10:05:57Z sin 16,10,20,15 con 0,0,14,0
+
+JUEZ R=2: tumba reales 0/977  · módulo roto cazado: nuevo 970/974 · viejo 973/974
+
+JUEZ R=3: tumba reales 1/977 120856553751(25,28,9,18|15,0,0,12) · módulo roto cazado: nuevo 972/974 · viejo 973/974
+
+JUEZ R=4: tumba reales 8/977 119754938058(26,3,26,21|0,0,8,13) 119784074990(14,3,10,23|0,0,14,0) 120384248586(24,7,36,23|0,12,0,13) 120856553751(25,28,9,18|15,0,0,12) 121689231721(23,9,25,35|0,12,15,0) · módulo roto cazado: nuevo 973/974 · viejo 973/974
+
+JUEZ VIEJO sobre reales: tumba 1 / 977 dic:144114367155(0,2,9,9)
+EXIT=0

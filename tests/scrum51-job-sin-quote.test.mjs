@@ -26,6 +26,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { withMerchant } from './_merchant-fixture.mjs';
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -58,7 +59,7 @@ test('SCRUM-51: el detalle incluye albaranes[] en un Job sin quoteId (y sigue ig
 
   await withMerchant(prisma, { name: 'QA S51', email: `qa-s51-${stamp}@test.local` }, async (merchant) => {
     const customer = await prisma.customer.create({
-      data: { merchantId: merchant.id, name: 'Cliente 51', phone: `34600${stamp % 1000000}` },
+      data: { merchantId: merchant.id, name: 'Cliente 51', phone: telefonoPorReloj(0, stamp) },
     });
 
     // (a) Job MANUAL sin quoteId + su albarán

@@ -16,6 +16,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218g): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -90,7 +91,7 @@ test('SCRUM-85: /pay/card, /pay/bizum, /pay/invoice cierran el IDOR — numéric
   // solo monta lo que cuelga de él, ya dentro de la red.
   const mkFixture = async (merchant, tag) => {
     const customer = await prisma.customer.create({
-      data: { merchantId: merchant.id, name: `Cliente Secreto QA-S85-${tag} ${stamp}`, phone: `3461${tag === 'A' ? 0 : 1}${stamp % 1000000}` },
+      data: { merchantId: merchant.id, name: `Cliente Secreto QA-S85-${tag} ${stamp}`, phone: telefonoPorReloj(tag === 'A' ? 8 : 9, stamp) },
     });
     const charge = await prisma.charge.create({
       data: { merchantId: merchant.id, customerId: customer.id, concept: `QA S85 ${tag}`, amount: '55.00', currency: 'EUR', method: 'card', status: 'pending' },

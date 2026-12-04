@@ -28,6 +28,7 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import zlib from 'node:zlib';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218): `fetch` contra un servidor propio puede abortar
 // el proceso al salir (SCRUM-560). El cuerpo se guarda en bytes (el ZIP es binario).
@@ -77,7 +78,7 @@ test('SCRUM-1714: verifactu.xml y datos.zip — SII en «Sí» o «No consta» r
     }, async (merchant) => {
       const customer = await prisma.customer.create({
         // SCRUM-248: con NIF, para que la factura sea declarable (sin él SCRUM-215 la excluye).
-        data: { merchantId: merchant.id, name: 'Cliente QA 1714', taxId: 'A11111111', phone: `34604${stamp % 1000000}` },
+        data: { merchantId: merchant.id, name: 'Cliente QA 1714', taxId: 'A11111111', phone: telefonoPorReloj(4, stamp) },
       });
       // Una F1 SELLADA (SCRUM-205): si una puerta se abre de más, esto es lo que se filtra.
       const invoice = await prisma.invoice.create({

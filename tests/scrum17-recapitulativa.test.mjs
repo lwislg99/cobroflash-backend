@@ -5,6 +5,7 @@
 //   doble consolidación concurrente, TRABAJO_UNICO/SIN_VALORAR/receipt, tenancy).
 import './_staging-db.mjs'; // SCRUM-60: fuerza la BD de staging cuando QA_DB_TEST=1 (fail-closed anti-prod)
 import { URL_BANCO } from './_banco-libro.mjs'; // SCRUM-1599k: segundo destino (LIBRO_PG_URL), inerte con el gate de staging
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 // SCRUM-643: la zona se fija A MANO; sin esto el fichero mediría la máquina donde corre.
 const MADRID = 'Europe/Madrid';
 import test from 'node:test';
@@ -163,7 +164,7 @@ test('SCRUM-17: consolidar → rotura por mes (N facturas), IVA mixto, guards, t
   const mB = await mkMerchant('B', true);   // otro merchant (tenancy)
 
   const mkCtx = async (merchant, tipoOperacion = 'OPERACIONES_SUELTAS') => {
-    const customer = await prisma.customer.create({ data: { merchantId: merchant.id, name: `Cli ${merchant.id}`, phone: `346${merchant.id}${stamp % 100000}` } });
+    const customer = await prisma.customer.create({ data: { merchantId: merchant.id, name: `Cli ${merchant.id}`, phone: telefonoPorReloj(7, stamp + merchant.id) } });
     const job = await prisma.job.create({ data: { merchantId: merchant.id, customerId: customer.id, status: 'terminado', titulo: 'QA17', tipoOperacion } });
     return { customer, job };
   };

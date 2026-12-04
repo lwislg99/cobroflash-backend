@@ -1,0 +1,5 @@
+﻿POBLACIÓN: 2 mutaciones declaradas en tests/scrum1923-telefono-de-reloj.test.mjs
+BASE: tests 4 pass 4 fail 0 skip 0 · salida 0
+#1 CAE ✔ · tests/_telefono-por-reloj.mjs · ancla 1× · tests 4 pass 2 fail 2 · «SCRUM-1923 · ① para TODO resto del reloj» ·   return '34600' + (n % 1_000_000);
+#2 CAE ✔ · tests/scrum1923-telefono-de-reloj.test.mjs · ancla 1× · tests 4 pass 3 fail 1 · «SCRUM-1923 · ② control positivo» ·   return [];
+EXIT=0

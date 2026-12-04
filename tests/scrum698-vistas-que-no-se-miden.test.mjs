@@ -437,7 +437,10 @@ test('SCRUM-698 · CONTROL POSITIVO: las vistas que ya se montaban dan los MISMO
   // SCRUM-1807e · 25-nov-2026 · `renderQuotesView` 267 → 268, y las otras tres intactas. Lo mueve la
   // VISTA, POR IDENTIDAD: `button.quote-add-apartado` «+ Añadir apartado» (firmado, SCRUM-1656 c.22787),
   // detrás de «+ Añadir descuento» (26-nov: antes, entre línea y descuento; SCRUM-915h). 1 = todo el delta.
-  for (const [vista, nodos] of [['renderQuotesView', 268], ['renderProductsView', 176],
+  // SCRUM-1902 · 3-dic-2026 · `renderQuotesView` 268 → 269, y las otras tres intactas. Lo mueve la
+  // VISTA, POR IDENTIDAD (medido): `div.quote-margen-vivo`, oculto y sin hijos sin base del documento
+  // (firmado, SCRUM-1656 c.23145 nº37 y nº39). 1 = todo el delta.
+  for (const [vista, nodos] of [['renderQuotesView', 269], ['renderProductsView', 176],
     ['renderCustomersView', 89], ['renderHomeView', 151]]) {
     const r = await pintarVista(cargarDashboard(RAIZ), vista);
     assert.equal(r.error, null, `🔴 ${vista} ha dejado de montarse: ${r.error}`);
@@ -512,7 +515,9 @@ test('SCRUM-698 · CONTROL NEGATIVO: el fixture NO se impone a quien ya pasaba l
   // los pintan los dos montajes. Los dos dan 267.
   // SCRUM-1807e (25-nov-2026): +1, el botón «+ Añadir apartado»; no depende de los datos, así que lo
   // pintan los dos montajes. Los dos dan 268.
-  assert.equal(todos(desnuda.contenedor).length, 268,
+  // SCRUM-1902 (3-dic-2026): +1, el bloque oculto del margen en vivo; no depende de los datos, así que
+  // lo pintan los dos montajes. Los dos dan 269.
+  assert.equal(todos(desnuda.contenedor).length, 269,
     '🔴 montar sin `datos` ya no da lo de siempre: el fixture se ha colado como valor por '
     + 'defecto y está moviendo lo que miden otros.');
 });

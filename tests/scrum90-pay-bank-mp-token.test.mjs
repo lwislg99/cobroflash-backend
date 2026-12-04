@@ -17,6 +17,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -61,7 +62,7 @@ test('SCRUM-90: /pay/bank y /pay/mp cierran el IDOR — numérico 404 sin fuga d
   // aparece en la de B. Sin el campo, esa guarda cae — que es justo lo que debe hacer.
   const mkFixture = async (merchant, tag) => {
     const customer = await prisma.customer.create({
-      data: { merchantId: merchant.id, name: `Cliente QA-S90-${tag} ${stamp}`, phone: `3462${tag === 'A' ? 0 : 1}${stamp % 1000000}` },
+      data: { merchantId: merchant.id, name: `Cliente QA-S90-${tag} ${stamp}`, phone: telefonoPorReloj(tag === 'A' ? 8 : 9, stamp) },
     });
     const charge = await prisma.charge.create({
       data: { merchantId: merchant.id, customerId: customer.id, concept: `QA S90 ${tag}`, amount: '30.00', currency: 'EUR', method: 'bank', status: 'pending' },

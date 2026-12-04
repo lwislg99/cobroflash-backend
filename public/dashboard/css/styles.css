@@ -2293,6 +2293,25 @@ html, body { overflow-x: clip; }
    pelea por el ancho con su propia cifra (así estaba en `.quote-vat-calc`). */
 .quote-total-kpi { display: block; }
 
+/* SCRUM-1902 · EL MARGEN EN VIVO (solo el dueño), encima del total y fuera del documento.
+   El semáforo es la BARRA de la izquierda, no el color del texto: la cifra se lee siempre en tinta
+   (contraste AA en los tres tonos). Rojo = Peligro, ámbar = Aviso (#b45309, DESIGN.md), verde =
+   `--ok-ink`. Con costes que faltan no hay tono («sin-tono»): borde neutro. */
+.quote-margen-vivo {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  color: var(--ink);
+}
+.quote-margen-vivo[data-tono="rojo"] { border-left-color: var(--danger); }
+.quote-margen-vivo[data-tono="ambar"] { border-left-color: #b45309; }
+.quote-margen-vivo[data-tono="verde"] { border-left-color: var(--ok-ink); }
+.quote-margen-vivo__cifras { margin: 0; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.quote-margen-vivo__aviso { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+
 /* ANCLADO EN MÓVIL. Medido: con 3 líneas reales la cifra caía en y=1.470 px dentro de una
    pantalla de 844 px — mientras escribes no ves nunca cuánto llevas. Anclada, la cifra
    acompaña toda la edición y se posa en su sitio (encima de las acciones) al llegar al final.

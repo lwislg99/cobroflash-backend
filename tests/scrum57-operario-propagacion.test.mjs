@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -51,7 +52,7 @@ test('SCRUM-57: operario:{id,name} propagado a job + charge + albaranes en el de
   const operario = await prisma.teamMember.create({
     data: { merchantId: merchant.id, name: 'María García', email: `qa-s57-op-${stamp}@test.local`, role: 'tecnico', status: 'active' },
   });
-  const customer = await prisma.customer.create({ data: { merchantId: merchant.id, name: 'Cliente 57', phone: `34600${stamp % 1000000}` } });
+  const customer = await prisma.customer.create({ data: { merchantId: merchant.id, name: 'Cliente 57', phone: telefonoPorReloj(0, stamp) } });
   const charge = await prisma.charge.create({
     data: { merchantId: merchant.id, customerId: customer.id, concept: 'QA S57', amount: '100.00', currency: 'EUR', method: 'card', status: 'paid' },
   });

@@ -11,6 +11,7 @@ import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import { JOB_TIPOS_OPERACION } from '../dist/modules/jobs/domain/job.service.js';
 import { interceptarAuditLog } from './_audit-log-sync.mjs'; // SCRUM-255: esperar la escritura, no el reloj
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -58,7 +59,7 @@ test('SCRUM-66: tipoOperacion — default, edición, validación, audit del camb
   try {
     await withMerchant(prisma, datosMerchant('A'), (merchantA) =>
       withMerchant(prisma, datosMerchant('B'), async (merchantB) => {
-  const customer = await prisma.customer.create({ data: { merchantId: merchantA.id, name: 'Cliente 66', phone: `34603${stamp % 1000000}` } });
+  const customer = await prisma.customer.create({ data: { merchantId: merchantA.id, name: 'Cliente 66', phone: telefonoPorReloj(3, stamp) } });
   const job = await prisma.job.create({ data: { merchantId: merchantA.id, customerId: customer.id, status: 'pendiente_agendar', titulo: 'Trabajo QA 66' } });
 
   const mkCookie = async (merchantId) => {

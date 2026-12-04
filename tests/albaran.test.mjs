@@ -24,6 +24,7 @@ import {
   calcAlbaranTotales,
 } from '../dist/modules/jobs/domain/albaran.service.js';
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -245,7 +246,7 @@ test('SCRUM-14: tenancy del albarán + lock de firmado end-to-end', { skip: !ENA
     await withMerchant(prisma, datosMerchant('A'), (merchantA) =>
       withMerchant(prisma, datosMerchant('B'), async (merchantB) => {
   const customerA = await prisma.customer.create({
-    data: { merchantId: merchantA.id, name: 'Cliente Alb A', phone: `34600${stamp % 1000000}` },
+    data: { merchantId: merchantA.id, name: 'Cliente Alb A', phone: telefonoPorReloj(0, stamp) },
   });
   const jobA = await prisma.job.create({
     data: { merchantId: merchantA.id, customerId: customerA.id, status: 'pendiente_agendar', titulo: 'Trabajo QA Alb' },
@@ -376,7 +377,7 @@ test('SCRUM-65: albarán VALORADO — validación, candado de modo y PDF en ambo
       name: 'QA Alb Valorado', email: `qa-alb-val-${stamp}@test.local`,
     }, async (merchant) => {
   const customer = await prisma.customer.create({
-    data: { merchantId: merchant.id, name: 'Cliente Alb Valorado', phone: `34601${stamp % 1000000}` },
+    data: { merchantId: merchant.id, name: 'Cliente Alb Valorado', phone: telefonoPorReloj(1, stamp) },
   });
   const job = await prisma.job.create({
     data: { merchantId: merchant.id, customerId: customer.id, status: 'pendiente_agendar', titulo: 'Trabajo QA Alb Valorado' },

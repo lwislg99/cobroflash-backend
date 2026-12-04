@@ -13,6 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import http from 'node:http';
+import { telefonoPorReloj } from './_telefono-por-reloj.mjs'; // SCRUM-1923: 11 cifras siempre, rango de prueba
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218i): `fetch` contra un servidor propio puede
 // abortar el proceso al salir (SCRUM-560). Devuelve lo que este fichero lee de la respuesta de `fetch`
@@ -77,7 +78,7 @@ test('A12.2c: /webhooks/psp — payment.confirmed duplicado NO re-paga (integrac
     data: { name: 'QA Webhook Idempotencia', country: 'ES', email: `qa-a12-2c-${stamp}@test.local`, onboardingCompleted: true },
   });
   const customer = await prisma.customer.create({
-    data: { merchantId: merchant.id, name: 'Cliente QA A12.2c', phone: `34603${stamp % 1000000}` },
+    data: { merchantId: merchant.id, name: 'Cliente QA A12.2c', phone: telefonoPorReloj(3, stamp) },
   });
   const charge = await prisma.charge.create({
     data: {
