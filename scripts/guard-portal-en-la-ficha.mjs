@@ -86,6 +86,7 @@ function pagina(caso) {
   <div id="lista"></div>
 </div></div>
 <script>${leer('api.js')}</script>
+<script>${leer('csvImport.js')}</script>
 <script>${leer('importadorVistaPrevia.js')}</script>
 <script>${leer('filtroClientes.js')}</script>
 <script>${leer('etiquetasDelDocumento.js')}</script>

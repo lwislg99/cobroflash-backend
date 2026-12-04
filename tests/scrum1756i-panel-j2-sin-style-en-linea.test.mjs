@@ -24,12 +24,6 @@
 //
 // ⚠️ NO mide el aspecto: eso lo midió el navegador (estilos computados main ↔ rama, elemento a
 // elemento), y está en el registro (`docs/master/SCRUM-1756.md`, tramo 1756i) con su guion.
-//
-// SCRUM-1955 · `csvImport.js` (el modal viejo del importador) se RETIRÓ. Sale de `FICHEROS`, de las
-// mutaciones y de la tabla de reglas con las clases que solo pintaba él. `DE_MAIN` NO se toca: es la
-// copia de `3dfeeaa99` y sigue siendo 62; sus 32 filas de `csvImport` se saltan porque el fichero ya
-// no existe (`RETIRADOS`, y un caso exige que de verdad no exista). Las `.csv-*` que siguen en la hoja
-// las pinta hoy `importadorVistaPrevia.js`: aquí solo se comprueba que su regla sigue en el bloque.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -41,6 +35,13 @@ import { hojasDeLaPagina } from './_scripts-de-la-pagina.mjs';
 // Las del meta-guard (`scripts/meta-guard-mutaciones.mjs`): cada una devuelve una pieza del arreglo a
 // como estaba, y tiene que tumbar el caso que nombra.
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // Vuelve un `style=` literal: el aviso del importador recupera su atributo.
+    fichero: 'public/dashboard/js/csvImport.js',
+    de: `'<div class="alert csv-oculto" id="csv-alert"></div>',`,
+    a: `'<div class="alert" id="csv-alert" style="display:none"></div>',`,
+    cae: 'SCRUM-1756i · las cadenas de las cuatro vistas J2 llevan 0 style=',
+  },
   {
     // Vuelve un `style=` dentro de una plantilla con sustituciones: el color del evento.
     fichero: 'public/dashboard/js/customerDetailView.js',
@@ -66,9 +67,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const JS = (f) => path.join(RAIZ, 'public', 'dashboard', 'js', f + '.js');
-const FICHEROS = ['cobrosView', 'customerDetailView', 'customersView'];
-// Los ficheros de `DE_MAIN` que ya no existen, con el ticket que los retiró. Sus filas se saltan.
-const RETIRADOS = { csvImport: 'SCRUM-1955' };
+const FICHEROS = ['cobrosView', 'csvImport', 'customerDetailView', 'customersView'];
 const HOJA = fs.readFileSync(path.join(RAIZ, 'public', 'dashboard', 'css', 'styles.css'), 'utf8');
 const INICIO_BLOQUE = '/* J2: SCRUM-1756i';
 const FIN_BLOQUE = '/* ── J3 · SCRUM-1577b';
@@ -172,18 +171,33 @@ const MODIFICADORES = [
 const REGLAS = [
   ["cobrosView", ".table th.cobros-th-importe", "text-align:right"],
   ["customersView", ".clientes-vacio-cta", "margin-top:14px"],
-  // SCRUM-1955: nacieron en csvImport.js (retirado); las pinta hoy importadorVistaPrevia.js. Las
-  // 17 que solo pintaba el modal viejo salieron de la hoja y de esta tabla.
-  ["importadorVistaPrevia", ".csv-oculto", "display:none"],
-  ["importadorVistaPrevia", ".csv-guia", "font-size:13px;color:var(--neutral-500);margin:0 0 12px"],
-  ["importadorVistaPrevia", ".csv-dropzone", "border:2px dashed var(--neutral-300);border-radius:10px;padding:18px;text-align:center;cursor:pointer;transition:border-color .15s;margin-bottom:8px"],
-  ["importadorVistaPrevia", ".csv-dropzone-texto", "font-size:13px;color:var(--neutral-500)"],
-  ["importadorVistaPrevia", ".csv-dropzone-enlace", "color:var(--green-600);font-weight:600;text-decoration:underline"],
-  ["importadorVistaPrevia", ".csv-separador", "text-align:center;font-size:12px;color:var(--neutral-400);margin:4px 0"],
-  ["importadorVistaPrevia", ".csv-pegar", "width:100%;padding:8px 10px;border:1.5px solid var(--neutral-200);border-radius:8px;font-size:12px;font-family:monospace;resize:vertical"],
-  ["importadorVistaPrevia", ".csv-boton-8", "width:100%;margin-top:8px"],
-  ["importadorVistaPrevia", ".csv-boton-14", "width:100%;margin-top:14px"],
-  ["importadorVistaPrevia", ".csv-campo-select", "flex:1;min-height:44px;padding:11px 13px;border:1px solid var(--neutral-200);border-radius:12px;font-size:13px"],
+  ["csvImport", ".modal-overlay .modal.csv-modal", "max-width:600px"],
+  ["csvImport", ".csv-oculto", "display:none"],
+  ["csvImport", ".csv-guia", "font-size:13px;color:var(--neutral-500);margin:0 0 12px"],
+  ["csvImport", ".csv-dropzone", "border:2px dashed var(--neutral-300);border-radius:10px;padding:18px;text-align:center;cursor:pointer;transition:border-color .15s;margin-bottom:8px"],
+  ["csvImport", ".csv-dropzone-texto", "font-size:13px;color:var(--neutral-500)"],
+  ["csvImport", ".csv-dropzone-enlace", "color:var(--green-600);font-weight:600;text-decoration:underline"],
+  ["csvImport", ".csv-separador", "text-align:center;font-size:12px;color:var(--neutral-400);margin:4px 0"],
+  ["csvImport", ".csv-pegar", "width:100%;padding:8px 10px;border:1.5px solid var(--neutral-200);border-radius:8px;font-size:12px;font-family:monospace;resize:vertical"],
+  ["csvImport", ".csv-boton-8", "width:100%;margin-top:8px"],
+  ["csvImport", ".csv-boton-12", "width:100%;margin-top:12px"],
+  ["csvImport", ".csv-boton-14", "width:100%;margin-top:14px"],
+  ["csvImport", ".csv-titulo-6", "margin:0 0 6px;font-size:16px;color:var(--neutral-900)"],
+  ["csvImport", ".csv-titulo-12", "margin:0 0 12px;font-size:16px;color:var(--neutral-900)"],
+  ["csvImport", ".csv-titulo-rechazos", "margin:14px 0 6px;font-size:16px;color:var(--neutral-900)"],
+  ["csvImport", ".csv-muestra", "padding:12px 14px;border:1px solid var(--neutral-200);border-radius:12px;background:var(--neutral-50);font-family:monospace;font-size:13px;color:var(--neutral-900);overflow-wrap:break-word"],
+  ["csvImport", ".csv-botonera", "display:flex;gap:8px;margin-top:14px"],
+  ["csvImport", ".csv-flex1", "flex:1"],
+  ["csvImport", ".csv-columna", "padding:8px 0;border-bottom:1px solid var(--neutral-100)"],
+  ["csvImport", ".csv-columna-fila", "display:flex;align-items:center;gap:10px"],
+  ["csvImport", ".csv-columna-nombre", "font-family:monospace;font-size:12px;color:var(--neutral-900);min-width:0;flex:1;overflow-wrap:break-word"],
+  ["csvImport", ".csv-flecha", "color:var(--neutral-400)"],
+  ["csvImport", ".csv-campo-select", "flex:1;min-height:44px;padding:11px 13px;border:1px solid var(--neutral-200);border-radius:12px;font-size:13px"],
+  ["csvImport", ".csv-columna-aviso", "font-size:12px;color:var(--neutral-500);margin:6px 0 0"],
+  ["csvImport", ".csv-resumen", "font-size:14px;color:var(--neutral-900);margin:0 0 4px"],
+  ["csvImport", ".csv-rechazo", "padding:6px 0;border-bottom:1px solid var(--neutral-100);font-size:13px;color:var(--neutral-700)"],
+  ["csvImport", ".csv-guia-10", "font-size:13px;color:var(--neutral-500);margin:0 0 10px"],
+  ["csvImport", ".csv-rechazos-lista", "max-height:220px;overflow-y:auto;border:1px solid var(--neutral-200);border-radius:12px;padding:0 12px"],
   ["customerDetailView", ".c360-vacio", "color:var(--neutral-400);padding:24px"],
   ["customerDetailView", ".c360-identidad", "display:flex;align-items:center;gap:14px;flex:1;min-width:0"],
   ["customerDetailView", ".c360-avatar", "width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--green-500),#22d3ee);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--green-900);flex-shrink:0"],
@@ -218,7 +232,7 @@ const ESPECIFICIDAD = [
   ['.table th.cobros-th-importe', '.table th {'],
   ['.table td.c360-celda-fecha', '.table td {'],
   ['.table td.c360-tabla-vacia', '.table td {'],
-  // SCRUM-1955: la cuarta, `.modal-overlay .modal.csv-modal`, se fue con el modal viejo (csvImport.js).
+  ['.modal-overlay .modal.csv-modal', '.modal-overlay .modal,'],
 ];
 const claseDe = (selector) => selector.slice(selector.lastIndexOf('.') + 1);
 const reglaEnHoja = (selector, decl) => BLOQUE.includes(`\n${selector} { ${decl} }\n`);
@@ -234,11 +248,6 @@ test('SCRUM-1756i · control positivo sembrado: el contador ve las tres formas d
   assert.equal(styleEnCadenas(sembrado).length, 3, 'el contador por AST no ve los style= sembrados: está CIEGO');
   assert.equal(DE_MAIN.length, 62, 'la referencia de main son 62 style= (61 del censo 1756g + el style= de csvImport que se escapaba)');
   assert.ok(BLOQUE.length > 1000, 'SUELO: no encuentro el bloque J2 de la hoja');
-  // SCRUM-1955: saltar las filas de un fichero solo vale si de verdad ya no existe, y ningún fichero
-  // de `DE_MAIN` puede quedarse fuera de `FICHEROS` sin estar declarado como retirado.
-  for (const f of Object.keys(RETIRADOS)) assert.equal(fs.existsSync(JS(f)), false, `${f}.js se declara retirado y existe`);
-  const sinMirar = [...new Set(DE_MAIN.map((r) => r[0]))].filter((f) => !FICHEROS.includes(f) && !(f in RETIRADOS));
-  assert.deepEqual(sinMirar, [], 'ficheros de DE_MAIN que no se miran ni constan retirados');
 });
 
 test('SCRUM-1756i · las cadenas de las cuatro vistas J2 llevan 0 style=', () => {
@@ -246,14 +255,13 @@ test('SCRUM-1756i · las cadenas de las cuatro vistas J2 llevan 0 style=', () =>
   for (const f of FICHEROS) porFichero[f] = styleEnCadenas(fs.readFileSync(JS(f), 'utf8'), f + '.js');
   const cuentas = Object.fromEntries(FICHEROS.map((f) => [f, porFichero[f].length]));
   const total = Object.values(cuentas).reduce((a, b) => a + b, 0);
-  assert.deepEqual({ total, ...cuentas }, { total: 0, cobrosView: 0, customerDetailView: 0, customersView: 0 },
+  assert.deepEqual({ total, ...cuentas }, { total: 0, cobrosView: 0, csvImport: 0, customerDetailView: 0, customersView: 0 },
     `style= en cadenas (línea:posición): ${JSON.stringify(porFichero)}`);
 });
 
 test('SCRUM-1756i · cada style= de main tiene en la hoja su declaración exacta y su clase en el fichero', () => {
   const falta = [];
   for (const [fichero, linea, valor] of DE_MAIN) {
-    if (fichero in RETIRADOS) continue; // el fichero ya no existe (SCRUM-1955): no hay clase que buscar
     const calc = CALCULADOS[valor];
     const decl = calc ? calc.base : valor;
     const reglas = REGLAS.filter((r) => r[0] === fichero && r[2] === decl && (!calc || claseDe(r[1]) === calc.clase));
