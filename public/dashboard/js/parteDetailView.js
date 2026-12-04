@@ -2427,7 +2427,6 @@
     var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
     if (!seccion) return;
     var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
-    var base = '/admin/partes/' + parteId + '/tramos';
     var de = function (sel) { return seccion.querySelector(sel); };
 
     var repintar = function (tiempo) {
@@ -2477,16 +2476,16 @@
 
     // ── El botón grande ──
     var empezar = de('[data-tramo-empezar]');
-    if (empezar) empezar.addEventListener('click', function () { accion(base + '/iniciar', 'POST'); });
+    if (empezar) empezar.addEventListener('click', function () { accion('/admin/partes/' + parteId + '/tramos/iniciar', 'POST'); });
     var parar = de('[data-tramo-parar]');
     if (parar) {
       parar.addEventListener('click', function () {
         var fin = de('[data-tramo-fin]');
-        if (!fin) { accion(base + '/parar', 'POST'); return; }
+        if (!fin) { accion('/admin/partes/' + parteId + '/tramos/parar', 'POST'); return; }
         // Tramo de otro día: la hora real, o nada (opción (a)). Vacía → se señala la casilla.
         if (!fin.value) { if (fin.focus) fin.focus(); return; }
         if (fin.min && fin.value <= fin.min) { avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio); return; }
-        accion(base + '/parar', 'POST', { fin: fin.value });
+        accion('/admin/partes/' + parteId + '/tramos/parar', 'POST', { fin: fin.value });
       });
     }
 
@@ -2523,13 +2522,13 @@
           if (!desde.value) { desde.focus(); return; }
           if (!hasta.value) { hasta.focus(); return; }
           if (hasta.value <= desde.value) { avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio); return; }
-          accion(base, 'POST', { de: desde.value, a: hasta.value });
+          accion('/admin/partes/' + parteId + '/tramos', 'POST', { de: desde.value, a: hasta.value });
           return;
         }
         var h = de('[data-a-mano-h]');
         var total = leerRato(h, de('[data-a-mano-min]'));
         if (!total || total < 1) { if (h && h.focus) h.focus(); return; }
-        accion(base, 'POST', { minutos: total });
+        accion('/admin/partes/' + parteId + '/tramos', 'POST', { minutos: total });
       });
     }
 
@@ -2549,7 +2548,7 @@
         var alCambiarHoras = function () {
           if (!desde.value || !hasta.value) return;
           if (hasta.value <= desde.value) { avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio); return; }
-          accion(base + '/' + id, 'PATCH', { de: desde.value, a: hasta.value });
+          accion('/admin/partes/' + parteId + '/tramos/' + id, 'PATCH', { de: desde.value, a: hasta.value });
         };
         if (desde && hasta) { desde.addEventListener('change', alCambiarHoras); hasta.addEventListener('change', alCambiarHoras); }
         var h = editor.querySelector('[data-tramo-ed-h]');
@@ -2557,11 +2556,11 @@
         var alCambiarRato = function () {
           var total = leerRato(h, m);
           if (!total || total < 1) return;
-          accion(base + '/' + id, 'PATCH', { minutos: total });
+          accion('/admin/partes/' + parteId + '/tramos/' + id, 'PATCH', { minutos: total });
         };
         if (h && m) { h.addEventListener('change', alCambiarRato); m.addEventListener('change', alCambiarRato); }
         var quitar = editor.querySelector('[data-tramo-quitar]');
-        if (quitar) quitar.addEventListener('click', function () { accion(base + '/' + id, 'DELETE'); });
+        if (quitar) quitar.addEventListener('click', function () { accion('/admin/partes/' + parteId + '/tramos/' + id, 'DELETE'); });
       }(lapices[l]));
     }
 

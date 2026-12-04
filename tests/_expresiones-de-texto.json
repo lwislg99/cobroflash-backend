@@ -50,6 +50,7 @@
     {"fichero":"src/modules/jobs/app/routes/jobs.routes.ts","fuente":"/\\.\\d{3}Z$/","clase":"maquina","motivo":"el final de una fecha ISO (`.000Z`)"},
     {"fichero":"src/modules/jobs/app/routes/partes.routes.ts","fuente":"/^data:image\\/(png|jpeg);base64,/","veces":2,"clase":"maquina","motivo":"la cabecera de una data-URL"},
     {"fichero":"src/modules/jobs/domain/consolidacionCliente.service.ts","fuente":"/^ALB-(\\d{4})-(\\d+)$/","clase":"maquina","motivo":"el número de un albarán (`ALB-año-secuencia`)"},
+    {"fichero":"src/modules/jobs/domain/parteTramos.ts","fuente":"/^(\\d{4}-\\d{2}-\\d{2})T([01]\\d|2[0-3]):([0-5]\\d)$/","clase":"maquina","motivo":"la hora de pared de un `<input type=datetime-local>` (`YYYY-MM-DDTHH:MM`): la escribe el navegador, no una persona"},
     {"fichero":"src/modules/jobs/domain/parteDictado.ts","fuente":"new RegExp( `(?<![\\\\d.,])${String(n).replace('.', '[.,]').replace(/[.*+?^${}()|[\\\\]\\\\\\\\]/g, (m) => (m === '[.,]' ? m : `\\\\${m}`))}(?![\\\\d.,])`, )","clase":"persona","motivo":"se busca en el dictado del parte, que es lo que ha dicho o escrito el profesional"},
     {"fichero":"src/modules/jobs/domain/parteDictado.ts","fuente":"new RegExp(`(?<![a-z])${palabra}(?![a-z])`)","clase":"persona","motivo":"se busca en el dictado del parte, que es lo que ha dicho o escrito el profesional"},
     {"fichero":"src/modules/jobs/infra/albaranPdf.service.ts","fuente":"/^data:image\\/\\w+;base64,/","clase":"maquina","motivo":"la cabecera de una data-URL de imagen"},

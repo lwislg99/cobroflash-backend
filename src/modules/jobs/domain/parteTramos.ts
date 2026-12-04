@@ -15,11 +15,11 @@
 // del proceso (Railway va en UTC) ni con el del móvil. Lo que se guarda es un instante (TIMESTAMPTZ).
 import { diaNaturalEn, inicioDelDiaEn, diaExiste, diasEntre } from '../../../core/zonaDelMerchant';
 
-export const ORIGENES_TRAMO = ['fichaje', 'manual'] as const;
+const ORIGENES_TRAMO = ['fichaje', 'manual'] as const;
 export type OrigenTramo = (typeof ORIGENES_TRAMO)[number];
 
 /** «Un rato» no pasa de un día entero: más que eso no es un rato, es un error de tecleo. */
-export const MINUTOS_MAX_UN_RATO = 24 * 60;
+const MINUTOS_MAX_UN_RATO = 24 * 60;
 
 export interface TramoFila {
   id: number;
@@ -71,7 +71,7 @@ function formato(zona: string): Intl.DateTimeFormat {
 }
 
 /** «HH:MM» que marca la pared de `zona` en ese instante. */
-export function horaEn(instante: Date, zona: string): string {
+function horaEn(instante: Date, zona: string): string {
   const p: Record<string, string> = {};
   for (const x of formato(zona).formatToParts(instante)) p[x.type] = x.value;
   return `${String(Number(p.hour) % 24).padStart(2, '0')}:${p.minute}`;

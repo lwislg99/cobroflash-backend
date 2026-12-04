@@ -30,7 +30,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'docs/sql/scrum-1939-parte-tramos.sql',
     de: 'CREATE UNIQUE INDEX parte_tramos_uno_abierto',
     a: 'CREATE INDEX parte_tramos_uno_abierto',
-    cae: 'dos Empezar a la vez',
+    cae: 'dos «Empezar» a la vez sobre el mismo parte',
   },
 ];
 
@@ -42,7 +42,6 @@ if (URL_BANCO) {
   }
   process.env.DATABASE_URL = URL_BANCO;
 }
-const SALTO = !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable) · receta en docs/RUNBOOKS.md, «Los tests de LIBRO_PG_URL»';
 
 /** Las sentencias del fichero, sin comentarios. */
 function sentenciasDelDDL() {
@@ -73,7 +72,7 @@ function manejador(metodo, ruta) {
   assert.ok(capa, `🔴 CIEGO: no encuentro ${metodo.toUpperCase()} ${ruta} en el router de partes`);
   return capa.route.stack.at(-1).handle;
 }
-async function pedir(metodo, ruta, { merchantId, params, body = {}, rol = 'admin' }) {
+async function pedir(metodo, ruta, { merchantId, params, body = {}, rol }) {
   const r = { status: 200, data: undefined };
   const res = { status(s) { r.status = s; return res; }, json(j) { r.data = JSON.parse(JSON.stringify(j)); return res; }, setHeader() {} };
   const callar = console.error; console.error = () => {};
@@ -91,7 +90,7 @@ async function unParte(merchantId, estado = 'borrador') {
 const abiertos = (merchantId, parteId) => prisma.parteTramo.count({ where: { merchantId, parteId, fin: null, inicio: { not: null } } });
 const stamp = Date.now();
 
-test('SCRUM-1939b · CONTROL: el DDL aplicado tiene el índice parcial y los tres CHECK (si no, lo de abajo no prueba nada)', { skip: SALTO }, async () => {
+test('SCRUM-1939b · CONTROL: el DDL aplicado tiene el índice parcial y los tres CHECK (si no, lo de abajo no prueba nada)', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   await banco();
   const idx = await prisma.$queryRawUnsafe(
     "SELECT indexdef FROM pg_indexes WHERE tablename = 'parte_tramos' AND indexname = 'parte_tramos_uno_abierto'");
@@ -103,14 +102,14 @@ test('SCRUM-1939b · CONTROL: el DDL aplicado tiene el índice parcial y los tre
   assert.deepEqual(checks.map((c) => c.conname), ['parte_tramos_forma', 'parte_tramos_orden', 'parte_tramos_origen']);
 });
 
-test('SCRUM-1939b · 🔴 dos «Empezar» a la vez sobre el mismo parte: UN tramo corriendo, el otro 409', { skip: SALTO }, async () => {
+test('SCRUM-1939b · 🔴 dos «Empezar» a la vez sobre el mismo parte: UN tramo corriendo, el otro 409', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   await banco();
   await withMerchant(prisma, { name: 'QA 1939 A', email: `qa-1939-a-${stamp}@test.local` }, async (m) => {
     const parte = await unParte(m.id);
     const params = { id: String(parte.id) };
     const r = await Promise.all([
-      pedir('post', '/:id/tramos/iniciar', { merchantId: m.id, params }),
-      pedir('post', '/:id/tramos/iniciar', { merchantId: m.id, params }),
+      pedir('post', '/:id/tramos/iniciar', { rol: 'admin', merchantId: m.id, params }),
+      pedir('post', '/:id/tramos/iniciar', { rol: 'admin', merchantId: m.id, params }),
     ]);
     assert.equal(await abiertos(m.id, parte.id), 1, '🔴 hay más de un tramo corriendo en el mismo parte');
     assert.deepEqual(r.map((x) => x.status).sort(), [201, 409], `🔴 contestan ${r.map((x) => x.status)}`);
@@ -120,7 +119,7 @@ test('SCRUM-1939b · 🔴 dos «Empezar» a la vez sobre el mismo parte: UN tram
   });
 });
 
-test('SCRUM-1939b · la base: un abierto por parte; cerrados, otro parte y otro merchant SÍ entran', { skip: SALTO }, async () => {
+test('SCRUM-1939b · la base: un abierto por parte; cerrados, otro parte y otro merchant SÍ entran', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   await banco();
   await withMerchant(prisma, { name: 'QA 1939 B', email: `qa-1939-b-${stamp}@test.local` }, async (m) => {
     const parte = await unParte(m.id);
@@ -139,7 +138,7 @@ test('SCRUM-1939b · la base: un abierto por parte; cerrados, otro parte y otro 
   });
 });
 
-test('SCRUM-1939b · los CHECK: ni a medias, ni al revés, ni un origen inventado', { skip: SALTO }, async () => {
+test('SCRUM-1939b · los CHECK: ni a medias, ni al revés, ni un origen inventado', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   await banco();
   await withMerchant(prisma, { name: 'QA 1939 C', email: `qa-1939-c-${stamp}@test.local` }, async (m) => {
     const parte = await unParte(m.id);
@@ -156,31 +155,31 @@ test('SCRUM-1939b · los CHECK: ni a medias, ni al revés, ni un origen inventad
   });
 });
 
-test('SCRUM-1939b · el recorrido: empezar, parar, un rato, de una hora a otra, corregir y quitar', { skip: SALTO }, async () => {
+test('SCRUM-1939b · el recorrido: empezar, parar, un rato, de una hora a otra, corregir y quitar', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   await banco();
   await withMerchant(prisma, { name: 'QA 1939 D', email: `qa-1939-d-${stamp}@test.local` }, async (m) => {
     const parte = await unParte(m.id);
     const params = { id: String(parte.id) };
-    const a = { merchantId: m.id, params };
-    assert.equal((await pedir('post', '/:id/tramos/iniciar', a)).status, 201);
-    const parado = await pedir('post', '/:id/tramos/parar', a);
+    const pide = (metodo, ruta, op = {}) => pedir(metodo, ruta, { rol: 'admin', merchantId: m.id, params, ...op });
+    assert.equal((await pide('post', '/:id/tramos/iniciar')).status, 201);
+    const parado = await pide('post', '/:id/tramos/parar');
     // Parar en el mismo segundo: fin == inicio no entra (CHECK y regla). Se espera para medirlo bien.
     if (parado.status === 400) {
       assert.equal(parado.data.error, 'tramo_fin_antes_que_inicio');
       await new Promise((r) => setTimeout(r, 1100));
-      assert.equal((await pedir('post', '/:id/tramos/parar', a)).status, 200);
+      assert.equal((await pide('post', '/:id/tramos/parar')).status, 200);
     } else {
       assert.equal(parado.status, 200, JSON.stringify(parado.data));
     }
     assert.equal(await abiertos(m.id, parte.id), 0);
-    assert.equal((await pedir('post', '/:id/tramos/parar', a)).data.error, 'tramo_no_corriendo');
+    assert.equal((await pide('post', '/:id/tramos/parar')).data.error, 'tramo_no_corriendo');
 
-    const rato = await pedir('post', '/:id/tramos', { ...a, body: { minutos: 30 } });
+    const rato = await pide('post', '/:id/tramos', { body: { minutos: 30 } });
     assert.equal(rato.status, 201);
-    const rango = await pedir('post', '/:id/tramos', { ...a, body: { de: '00:00', a: '00:45' } });
+    const rango = await pide('post', '/:id/tramos', { body: { de: '00:00', a: '00:45' } });
     assert.equal(rango.status, 201, JSON.stringify(rango.data));
-    assert.equal((await pedir('post', '/:id/tramos', { ...a, body: { de: '11:30', a: '09:00' } })).data.error, 'tramo_fin_antes_que_inicio');
-    assert.equal((await pedir('post', '/:id/tramos', { ...a, body: { minutos: 30, de: '09:00', a: '10:00' } })).data.error, 'tramo_forma_invalida');
+    assert.equal((await pide('post', '/:id/tramos', { body: { de: '11:30', a: '09:00' } })).data.error, 'tramo_fin_antes_que_inicio');
+    assert.equal((await pide('post', '/:id/tramos', { body: { minutos: 30, de: '09:00', a: '10:00' } })).data.error, 'tramo_forma_invalida');
 
     const tiempo = rango.data.tiempo;
     assert.equal(tiempo.tramos.length, 3);
@@ -191,22 +190,22 @@ test('SCRUM-1939b · el recorrido: empezar, parar, un rato, de una hora a otra, 
 
     // Corregir el fichado lo vuelve «a mano»: sus horas ya no son las que marcó el servidor.
     const fichado = tiempo.tramos.find((t) => t.origen === 'fichaje');
-    const corr = await pedir('patch', '/:id/tramos/:tramoId', { ...a, params: { ...params, tramoId: String(fichado.id) }, body: { de: '01:00', a: '02:30' } });
+    const corr = await pide('patch', '/:id/tramos/:tramoId', { params: { ...params, tramoId: String(fichado.id) }, body: { de: '01:00', a: '02:30' } });
     assert.equal(corr.status, 200, JSON.stringify(corr.data));
     const corregido = corr.data.tiempo.tramos.find((t) => t.id === fichado.id);
     assert.equal(corregido.origen, 'manual');
     assert.equal(corregido.duracionMin, 90);
     // Un rato se corrige con minutos, no con horas.
     const unRato = corr.data.tiempo.tramos.find((t) => t.minutos !== null);
-    assert.equal((await pedir('patch', '/:id/tramos/:tramoId', { ...a, params: { ...params, tramoId: String(unRato.id) }, body: { de: '01:00', a: '02:00' } })).data.error, 'tramo_forma_invalida');
+    assert.equal((await pide('patch', '/:id/tramos/:tramoId', { params: { ...params, tramoId: String(unRato.id) }, body: { de: '01:00', a: '02:00' } })).data.error, 'tramo_forma_invalida');
 
-    const quitado = await pedir('delete', '/:id/tramos/:tramoId', { ...a, params: { ...params, tramoId: String(unRato.id) } });
+    const quitado = await pide('delete', '/:id/tramos/:tramoId', { params: { ...params, tramoId: String(unRato.id) } });
     assert.equal(quitado.status, 200);
     assert.equal(quitado.data.tiempo.tramos.length, 2);
   });
 });
 
-test('SCRUM-1939b · 🔴 tenencia: el tramo de OTRO merchant no se ve, no se corrige y no se quita', { skip: SALTO }, async () => {
+test('SCRUM-1939b · 🔴 tenencia: el tramo de OTRO merchant no se ve, no se corrige y no se quita', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   await banco();
   await withMerchant(prisma, { name: 'QA 1939 E', email: `qa-1939-e-${stamp}@test.local` }, (a) =>
     withMerchant(prisma, { name: 'QA 1939 F', email: `qa-1939-f-${stamp}@test.local` }, async (b) => {
@@ -215,32 +214,32 @@ test('SCRUM-1939b · 🔴 tenencia: el tramo de OTRO merchant no se ve, no se co
       const tramoDeA = await prisma.parteTramo.create({ data: { merchantId: a.id, parteId: deA.id, minutos: 20, origen: 'manual' } });
       // B por SU parte, con el tramoId de A: no casa (merchant Y parte en el where).
       const p = { id: String(deB.id), tramoId: String(tramoDeA.id) };
-      assert.equal((await pedir('delete', '/:id/tramos/:tramoId', { merchantId: b.id, params: p })).status, 404);
-      assert.equal((await pedir('patch', '/:id/tramos/:tramoId', { merchantId: b.id, params: p, body: { minutos: 5 } })).status, 404);
+      assert.equal((await pedir('delete', '/:id/tramos/:tramoId', { rol: 'admin', merchantId: b.id, params: p })).status, 404);
+      assert.equal((await pedir('patch', '/:id/tramos/:tramoId', { rol: 'admin', merchantId: b.id, params: p, body: { minutos: 5 } })).status, 404);
       // B por el parte de A: `findParte` lo niega antes de mirar nada.
-      assert.equal((await pedir('post', '/:id/tramos/iniciar', { merchantId: b.id, params: { id: String(deA.id) } })).status, 404);
+      assert.equal((await pedir('post', '/:id/tramos/iniciar', { rol: 'admin', merchantId: b.id, params: { id: String(deA.id) } })).status, 404);
       const intacto = await prisma.parteTramo.findUnique({ where: { id: tramoDeA.id } });
       assert.equal(intacto.minutos, 20, '🔴 el tramo de A ha cambiado desde la sesión de B');
       assert.equal(await prisma.parteTramo.count({ where: { parteId: deA.id } }), 1);
     }));
 });
 
-test('SCRUM-1939b · parte FIRMADO: ningún tramo nuevo (409 parte_locked)', { skip: SALTO }, async () => {
+test('SCRUM-1939b · parte FIRMADO: ningún tramo nuevo (409 parte_locked)', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   await banco();
   await withMerchant(prisma, { name: 'QA 1939 G', email: `qa-1939-g-${stamp}@test.local` }, async (m) => {
     const parte = await unParte(m.id, 'firmado');
-    const r = await pedir('post', '/:id/tramos/iniciar', { merchantId: m.id, params: { id: String(parte.id) } });
+    const r = await pedir('post', '/:id/tramos/iniciar', { rol: 'admin', merchantId: m.id, params: { id: String(parte.id) } });
     assert.equal(r.status, 409);
     assert.equal(r.data.error, 'parte_locked');
     assert.equal(await prisma.parteTramo.count({ where: { merchantId: m.id } }), 0);
   });
 });
 
-test('SCRUM-1939b · tramo OLVIDADO (de otro día): «Parar» sin hora se niega; con la hora real, la apunta', { skip: SALTO }, async () => {
+test('SCRUM-1939b · tramo OLVIDADO (de otro día): «Parar» sin hora se niega; con la hora real, la apunta', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   await banco();
   await withMerchant(prisma, { name: 'QA 1939 H', email: `qa-1939-h-${stamp}@test.local`, timezone: 'Europe/Madrid' }, async (m) => {
     const parte = await unParte(m.id);
-    const a = { merchantId: m.id, params: { id: String(parte.id) } };
+    const pide = (metodo, ruta, op = {}) => pedir(metodo, ruta, { rol: 'admin', merchantId: m.id, params: { id: String(parte.id) }, ...op });
     // Empezó hace dos días a las 15:00 hora de Madrid.
     const { instanteEnPared } = await import('../dist/modules/jobs/domain/parteTramos.js');
     const { diaNaturalEn } = await import('../dist/core/zonaDelMerchant.js');
@@ -248,13 +247,13 @@ test('SCRUM-1939b · tramo OLVIDADO (de otro día): «Parar» sin hora se niega;
     const inicio = instanteEnPared(dia, 15 * 60, 'Europe/Madrid');
     await prisma.parteTramo.create({ data: { merchantId: m.id, parteId: parte.id, inicio, origen: 'fichaje' } });
 
-    const ciego = await pedir('post', '/:id/tramos/parar', a);
+    const ciego = await pide('post', '/:id/tramos/parar');
     assert.equal(ciego.status, 400);
     assert.equal(ciego.data.error, 'tramo_pide_hora_de_fin', '🔴 se paró un tramo de otro día sin pedir la hora real');
     assert.equal(await abiertos(m.id, parte.id), 1, '🔴 se inventó un fin');
 
-    assert.equal((await pedir('post', '/:id/tramos/parar', { ...a, body: { fin: `${dia}T14:00` } })).data.error, 'tramo_fin_antes_que_inicio');
-    const bien = await pedir('post', '/:id/tramos/parar', { ...a, body: { fin: `${dia}T18:30` } });
+    assert.equal((await pide('post', '/:id/tramos/parar', { body: { fin: `${dia}T14:00` } })).data.error, 'tramo_fin_antes_que_inicio');
+    const bien = await pide('post', '/:id/tramos/parar', { body: { fin: `${dia}T18:30` } });
     assert.equal(bien.status, 200, JSON.stringify(bien.data));
     const t = bien.data.tiempo.tramos[0];
     assert.equal(t.inicioHora, '15:00');

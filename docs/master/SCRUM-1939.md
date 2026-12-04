@@ -45,6 +45,31 @@ SCRUM-1656 c.23182 (uso nº47) con la corrección `tramoFinAntesQueInicio` = «E
 - `styles.css`: bloque `SCRUM-1939` (tokens; ámbar Aviso para el olvidado; `prefers-reduced-motion`; targets ≥44 px).
 - **No tocado (r40):** camino de emisión, `paramsDeSello`/canónico, `zonaDelMerchant.ts`, entrada/salida.
 
+### Una tabla nueva entra en los censos (lo que la tanda pidió, uno por uno)
+
+La primera tanda completa dio 39 rojos. Ninguno era de comportamiento: eran los censos que exigen que un
+modelo, una ruta o un export NUEVOS se declaren. Se declararon en el sitio que cada uno pide, sin aflojar ninguno:
+
+- `parteTramo` en `ORDEN_BORRADO_MERCHANT` (antes que `parteTrabajo`; sin FK, nadie le apunta) — de ahí lo heredan
+  el barrido del demo (SCRUM-314) y el borrado del merchant (SCRUM-192) —, en `MODELOS_POR_MERCHANT` de la fixture
+  (SCRUM-172), `parte_tramos` en el `TABLES` del backup (SCRUM-241), `parteTramo.origen` como NO personal
+  (SCRUM-1547), `docs/sql/deriva-prod.sql` regenerado con su generador (SCRUM-222/461/733), el `deleteMany` de «Quitar»
+  en el censo de borrados con su respuesta (SCRUM-337), la expresión de la hora de pared en el catálogo (SCRUM-1325),
+  los 8 saltos de `scrum1939b` en el inventario con su motivo escrito en el sitio (SCRUM-419/456) y la población de
+  `partes.routes.ts` de 10 a 15, con el rol decidido allí (SCRUM-992).
+  ⚠️ **Borrado y export de datos de un merchant:** sumar la tabla a esas listas es lo que hace que sus filas se
+  borren y se vuelquen con las demás. Dejarla fuera sería peor (filas que sobreviven al borrado). Se dice aquí porque
+  roza un STOP del CLAUDE.md («datos de clientes: export/borrado»).
+- **Código, no guard:** las rutas de tramos van ahora DELANTE del dictado (el guard de SCRUM-683b lee el dictado
+  hasta `export default` y se tragaba los `create` de los tramos), y cada handler llama a `findParte` y al candado
+  directamente, sin el auxiliar de dos niveles que no ven SCRUM-992 ni SCRUM-849. El cuerpo se lee campo a campo
+  (SCRUM-1185), y la pantalla nombra las rutas con literales que el censo de consumo sí lee. Tres exports que solo
+  usaba el propio módulo dejan de serlo (SCRUM-411). La regla `.parte-tramo-editor[hidden]` sobraba: ya la cubre la
+  global (SCRUM-731). Mis aserciones ya no leen etiquetas con el `>` pegado (SCRUM-553).
+- **Rojos que no son de esta rama** (la misma base, `127985108`, tiene el CI verde): SCRUM-351 (los `node_modules`
+  de los worktrees del checkout compartido de ESTA máquina), SCRUM-525d (anclas de `src/lib/invoicing.ts`) y SCRUM-860
+  (`invoicesAdmin.routes.ts:477`) — ficheros que esta rama no toca —; SCRUM-389 cayó en la tanda y pasa suelto.
+
 ### Medido
 
 - **Esquema contra el DDL** (banco desechable propio, PG 16.4, `127.0.0.1:55939/yaqu_tramos1939_test`): esquema de
@@ -53,7 +78,7 @@ SCRUM-1656 c.23182 (uso nº47) con la corrección `tramoFinAntesQueInicio` = «E
   esquema de `origin/main` (sin el modelo), el mismo instrumento propone `DROP TABLE "public"."parte_tramos"`.
 - **Rojo primero, el índice «uno abierto»** (`tests/scrum1939b-tramos-postgres.test.mjs`, contra Postgres real, la tabla
   recreada con el SQL literal): árbol commiteado en `a4929d7dcc9357145cdc35bf3ba51c76c18836a6`; mutación M1 (`CREATE UNIQUE
-  INDEX` → `CREATE INDEX`, numstat 1/1) → **3 rojos**: el control («el índice existe pero NO es único»), «dos Empezar a la vez»
+  INDEX` → `CREATE INDEX`, numstat 1/1) → **3 rojos**: el control («el índice existe pero NO es único»), «dos «Empezar» a la vez»
   («hay más de un tramo corriendo en el mismo parte») y la base («aceptó un segundo tramo corriendo»). Restaurado → 8/8.
 - **Tenencia por las llamadas reales** (`tests/scrum1939-tiempo-del-parte.test.mjs` ②): árbol en
   `a7f17a62b4721e70ba213537fde0f203fd93eb70`; M1 (el `deleteMany` sin merchant ni parte, numstat 1/1, `npm run build`

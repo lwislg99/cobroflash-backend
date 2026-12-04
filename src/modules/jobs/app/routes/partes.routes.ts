@@ -930,71 +930,12 @@ router.post('/:id/firmar', async (req: any, res) => {
   }
 });
 
-/**
- * SCRUM-683 · EL DICTADO SE ORDENA, Y NO ENTRA EN EL PARTE.
- *
- * 🔴 ESTA RUTA NO ESCRIBE NADA. Devuelve una PROPUESTA y se acabó: el técnico la corrige y la
- * confirma con el `PATCH` de siempre, que es el único sitio donde se escriben líneas. Si esta ruta
- * guardara, una cantidad que ha leído una máquina entraría en un documento que se firma y se
- * factura sin que nadie la haya mirado.
- *
- * ⚠️ Y NO ES UN `GET` PORQUE MANDA UN CUERPO, no porque cambie estado: el dictado es un párrafo
- * largo y una URL no es sitio para el texto de una obra.
- *
- * ⛔ NI UN IMPORTE, en ninguna dirección — ver la cabecera del fichero.
- */
-router.post('/:id/dictado', async (req: any, res) => {
-  try {
-    const found = await findParte(req);
-    if (!found.ok) {
-      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
-    }
-    const { parte } = found;
-
-    // El mismo candado que el PATCH, y por el mismo motivo: proponerle líneas a un parte FIRMADO
-    // es ofrecerle al técnico un camino que el siguiente paso le va a cerrar.
-    const candado = puedeEditarContenido(parte.estado as EstadoParte);
-    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
-
-    const dictado = String(req.body?.dictado ?? '').trim();
-
-    // 🔴 SIN RED, SIN CLAVE O CON EL MODELO CAÍDO: NO SE BLOQUEA EL PARTE. Se devuelve la propuesta
-    // VACÍA con su motivo y un 200, porque el técnico puede seguir escribiendo a mano — el dictado
-    // del teclado de su móvil funciona sin nosotros y ordenar es un extra que puede faltar. Un 500
-    // aquí le diría «se ha roto» cuando lo único que pasa es que no hay ayuda.
-    if (dictado === '' || !isAiConfigured()) {
-      return res.json({ propuesta: sanearDictadoDelParte(null, dictado), avisos: AVISOS_DEL_DICTADO });
-    }
-
-    let propuesta;
-    // SCRUM-1856b · Google se cayó (5xx transitorio en TODA la lista de modelos): la propuesta sigue
-    // vacía y con su `motivo` de siempre (lo fija el tramo a), y además se dice APARTE que no contestó,
-    // para que la pantalla no le pida al técnico «escríbelas tú» por algo que se cura reintentando.
-    let noContesto = false;
-    try {
-      propuesta = await suggestLineasDeParte({ dictado });
-    } catch (err: any) {
-      console.error('[POST /admin/partes/:id/dictado] ia:', err?.message || err);
-      propuesta = sanearDictadoDelParte(null, dictado);
-      noContesto = esCaidaTransitoria(err);
-    }
-
-    // Los textos viajan CON la propuesta para que la pantalla no los reteclee: son microcopy
-    // aprobada (regla 30) y un texto aprobado que se copia a mano deja de ser el aprobado.
-    return res.json(noContesto
-      ? { propuesta, avisos: AVISOS_DEL_DICTADO, noContesto: true }
-      : { propuesta, avisos: AVISOS_DEL_DICTADO });
-  } catch (err: any) {
-    console.error('[POST /admin/partes/:id/dictado]', err?.message || err);
-    return res.status(500).json({ error: 'internal_error' });
-  }
-});
-
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // SCRUM-1939 · LOS TRAMOS DE TIEMPO DEL PARTE — «Empezar a trabajar» ⇄ «Parar», y lo apuntado a mano
 // ═════════════════════════════════════════════════════════════════════════════════════════
 //
-// 🔴 POR LA MISMA PUERTA QUE LAS DEMÁS: `findParte` (tenencia + «es suyo», SCRUM-992). Un tramo solo
+// 🔴 POR LA MISMA PUERTA QUE LAS DEMÁS: `findParte` (tenencia + «es suyo», SCRUM-992), llamada en CADA
+// handler y no desde un auxiliar (es donde la buscan los censos de SCRUM-992 y SCRUM-849). Un tramo solo
 // se toca a través de un parte que el que pregunta puede abrir, y TODA query de tramos lleva
 // `merchantId` Y `parteId` (regla 2): un `tramoId` de otro parte, aunque sea del mismo merchant, no casa.
 //
@@ -1022,21 +963,6 @@ async function tiempoDelParte(merchantId: number, parteId: number, zona?: string
   return vistaDeTramos(filas, zona ?? (await zonaDe(merchantId)), new Date());
 }
 
-/** La puerta común de las rutas de tramos: el parte por `findParte` y el candado del borrador. */
-async function parteEditableParaTramos(req: any, res: any): Promise<any | null> {
-  const found = await findParte(req);
-  if (!found.ok) {
-    res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
-    return null;
-  }
-  const candado = puedeEditarContenido(found.parte.estado as EstadoParte);
-  if (!candado.ok) {
-    res.status(409).json({ error: 'parte_locked', message: candado.motivo });
-    return null;
-  }
-  return found.parte;
-}
-
 function tramoIdDe(req: any): number | null {
   const id = Number(req.params.tramoId);
   return cabeEnColumnaInt(id) ? id : null;
@@ -1045,8 +971,13 @@ function tramoIdDe(req: any): number | null {
 // ── POST /admin/partes/:id/tramos/iniciar ────────────────────────────────────────────────
 router.post('/:id/tramos/iniciar', async (req: any, res) => {
   try {
-    const parte = await parteEditableParaTramos(req, res);
-    if (!parte) return;
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     try {
       await prisma.parteTramo.create({
         data: {
@@ -1077,8 +1008,13 @@ router.post('/:id/tramos/iniciar', async (req: any, res) => {
 // (`tramo_pide_hora_de_fin`), y la pantalla la pide. No se inventa un fin.
 router.post('/:id/tramos/parar', async (req: any, res) => {
   try {
-    const parte = await parteEditableParaTramos(req, res);
-    if (!parte) return;
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     const zona = await zonaDe(req.merchantId);
     const ahora = new Date();
     const abierto = await prisma.parteTramo.findFirst({
@@ -1140,10 +1076,15 @@ function leerTiempoAMano(body: any, dia: string, zona: string):
 // ── POST /admin/partes/:id/tramos — el tiempo a mano, del día de HOY ─────────────────────────
 router.post('/:id/tramos', async (req: any, res) => {
   try {
-    const parte = await parteEditableParaTramos(req, res);
-    if (!parte) return;
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     const zona = await zonaDe(req.merchantId);
-    const leido = leerTiempoAMano(req.body, diaNaturalEn(new Date(), zona), zona);
+    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, diaNaturalEn(new Date(), zona), zona);
     if (!leido.ok) return res.status(400).json({ error: leido.error });
     await prisma.parteTramo.create({
       data: {
@@ -1168,8 +1109,13 @@ router.post('/:id/tramos', async (req: any, res) => {
 // las que marcó el servidor, y la oficina tiene que ver qué fue fichado y qué apuntado (diseño §2.3).
 router.patch('/:id/tramos/:tramoId', async (req: any, res) => {
   try {
-    const parte = await parteEditableParaTramos(req, res);
-    if (!parte) return;
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     const tramoId = tramoIdDe(req);
     if (tramoId === null) return res.status(400).json({ error: 'invalid_id' });
     const tramo = await prisma.parteTramo.findFirst({ where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id } });
@@ -1177,7 +1123,7 @@ router.patch('/:id/tramos/:tramoId', async (req: any, res) => {
     if (tramo.inicio !== null && tramo.fin === null) return res.status(409).json({ error: 'tramo_corriendo' });
     const zona = await zonaDe(req.merchantId);
     const dia = diaNaturalEn(tramo.inicio ?? tramo.createdAt, zona);
-    const leido = leerTiempoAMano(req.body, dia, zona);
+    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, dia, zona);
     if (!leido.ok) return res.status(400).json({ error: leido.error });
     // La forma no cambia al corregir: con horas sigue con horas, «un rato» sigue siendo un rato.
     if (('minutos' in leido.data) !== (tramo.inicio === null)) return res.status(400).json({ error: 'tramo_forma_invalida' });
@@ -1196,8 +1142,13 @@ router.patch('/:id/tramos/:tramoId', async (req: any, res) => {
 // ── DELETE /admin/partes/:id/tramos/:tramoId — «Quitar» (también descartar el que corre) ─────
 router.delete('/:id/tramos/:tramoId', async (req: any, res) => {
   try {
-    const parte = await parteEditableParaTramos(req, res);
-    if (!parte) return;
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
     const tramoId = tramoIdDe(req);
     if (tramoId === null) return res.status(400).json({ error: 'invalid_id' });
     const r = await prisma.parteTramo.deleteMany({ where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id } });
@@ -1205,6 +1156,66 @@ router.delete('/:id/tramos/:tramoId', async (req: any, res) => {
     return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
   } catch (err: any) {
     console.error('[DELETE /admin/partes/:id/tramos/:tramoId]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+/**
+ * SCRUM-683 · EL DICTADO SE ORDENA, Y NO ENTRA EN EL PARTE.
+ *
+ * 🔴 ESTA RUTA NO ESCRIBE NADA. Devuelve una PROPUESTA y se acabó: el técnico la corrige y la
+ * confirma con el `PATCH` de siempre, que es el único sitio donde se escriben líneas. Si esta ruta
+ * guardara, una cantidad que ha leído una máquina entraría en un documento que se firma y se
+ * factura sin que nadie la haya mirado.
+ *
+ * ⚠️ Y NO ES UN `GET` PORQUE MANDA UN CUERPO, no porque cambie estado: el dictado es un párrafo
+ * largo y una URL no es sitio para el texto de una obra.
+ *
+ * ⛔ NI UN IMPORTE, en ninguna dirección — ver la cabecera del fichero.
+ */
+router.post('/:id/dictado', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+
+    // El mismo candado que el PATCH, y por el mismo motivo: proponerle líneas a un parte FIRMADO
+    // es ofrecerle al técnico un camino que el siguiente paso le va a cerrar.
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+
+    const dictado = String(req.body?.dictado ?? '').trim();
+
+    // 🔴 SIN RED, SIN CLAVE O CON EL MODELO CAÍDO: NO SE BLOQUEA EL PARTE. Se devuelve la propuesta
+    // VACÍA con su motivo y un 200, porque el técnico puede seguir escribiendo a mano — el dictado
+    // del teclado de su móvil funciona sin nosotros y ordenar es un extra que puede faltar. Un 500
+    // aquí le diría «se ha roto» cuando lo único que pasa es que no hay ayuda.
+    if (dictado === '' || !isAiConfigured()) {
+      return res.json({ propuesta: sanearDictadoDelParte(null, dictado), avisos: AVISOS_DEL_DICTADO });
+    }
+
+    let propuesta;
+    // SCRUM-1856b · Google se cayó (5xx transitorio en TODA la lista de modelos): la propuesta sigue
+    // vacía y con su `motivo` de siempre (lo fija el tramo a), y además se dice APARTE que no contestó,
+    // para que la pantalla no le pida al técnico «escríbelas tú» por algo que se cura reintentando.
+    let noContesto = false;
+    try {
+      propuesta = await suggestLineasDeParte({ dictado });
+    } catch (err: any) {
+      console.error('[POST /admin/partes/:id/dictado] ia:', err?.message || err);
+      propuesta = sanearDictadoDelParte(null, dictado);
+      noContesto = esCaidaTransitoria(err);
+    }
+
+    // Los textos viajan CON la propuesta para que la pantalla no los reteclee: son microcopy
+    // aprobada (regla 30) y un texto aprobado que se copia a mano deja de ser el aprobado.
+    return res.json(noContesto
+      ? { propuesta, avisos: AVISOS_DEL_DICTADO, noContesto: true }
+      : { propuesta, avisos: AVISOS_DEL_DICTADO });
+  } catch (err: any) {
+    console.error('[POST /admin/partes/:id/dictado]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });

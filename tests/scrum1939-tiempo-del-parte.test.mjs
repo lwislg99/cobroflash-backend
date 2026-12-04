@@ -60,7 +60,8 @@ test('SCRUM-1939 ① el reloj de pared de la zona del merchant, también el día
   assert.equal(iso('2026-03-29', 10 * 60, 'Europe/Madrid'), '2026-03-29T08:00:00.000Z', '🔴 el día del cambio de hora se desplaza');
   assert.equal(iso('2026-12-04', 9 * 60, 'UTC'), '2026-12-04T09:00:00.000Z');
   // Y al revés: lo que marca la pared.
-  assert.equal(D.horaEn(new Date('2026-07-15T07:00:00Z'), 'Europe/Madrid'), '09:00');
+  const verano = D.vistaDeTramos([{ id: 1, inicio: new Date('2026-07-15T07:00:00Z'), fin: null, minutos: null, origen: 'fichaje', createdAt: new Date('2026-07-15T07:00:00Z') }], 'Europe/Madrid', new Date('2026-07-15T08:00:00Z'));
+  assert.equal(verano.tramos[0].inicioHora, '09:00');
   assert.throws(() => D.instanteEnPared('2026-02-31', 600, 'Europe/Madrid'), /dia_inexistente/);
 });
 
@@ -273,6 +274,8 @@ const seccionDelTiempo = (html) => {
   assert.ok(fin.length, 'CIEGO: no encuentro dónde acaba la sección del tiempo');
   return html.slice(i, Math.min(...fin));
 };
+/** El texto que se lee, sin etiquetas: no depende de cómo se escriban (SCRUM-553). */
+const textoDe = (h) => h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const sinCasillaDe = (html, n) => !new RegExp(`data-parte-campo="${n}"`).test(html);
 
 test('SCRUM-1939 ③ los 15 rótulos son EXACTAMENTE los firmados (SCRUM-1656 c.23182), con la corrección del firmante', () => {
@@ -303,13 +306,18 @@ test('SCRUM-1939 ③ A) sin empezar: «Empezar a trabajar», «Añadir tiempo a 
 test('SCRUM-1939 ③ B) corriendo: «Parar» con su cronómetro, desde cuándo, «corriendo», Total, y UNA sola cifra de tiempo', () => {
   const html = pintar({ ...BASE, tiempo: tiempo([cerrado, corre]) });
   const s = seccionDelTiempo(html);
-  assert.ok(/data-tramo-parar="1"><span>Parar<\/span><span class="parte-tiempo-crono" data-tramo-crono="[^"]+">0:4[12]</.test(s), `🔴 el botón Parar con su crono: ${s.slice(0, 400)}`);
+  const iParar = s.indexOf('data-tramo-parar=');
+  const boton = s.slice(s.indexOf('>', iParar) + 1, s.indexOf('</button>', iParar));
+  assert.ok(iParar > 0 && boton.includes('data-tramo-crono='), `🔴 el botón Parar sin su cronómetro: ${s.slice(0, 400)}`);
+  assert.ok(!boton.includes('</button'), 'CIEGO: el recorte del botón se pasó de largo');
+  assert.match(textoDe(boton), /^Parar 0:4[12]$/, '🔴 el botón dice «Parar» y lo que lleva corriendo (calculado de inicio)');
   assert.ok(s.includes('Trabajando desde las 15:00'));
   assert.ok(!s.includes('data-tramo-empezar'), '🔴 Empezar y Parar a la vez');
   assert.ok(s.includes(`>${FIRMADOS.tramosHoy}</h5>`));
   assert.ok(s.includes(`>${FIRMADOS.tramoCorriendo}<`));
   assert.ok(s.includes('09:02 – 10:45') && s.includes('1 h 43 min'));
-  assert.ok(/<span>Total<\/span><b data-tramos-total="1">2 h 2[45] min<\/b>/.test(s), '🔴 el Total no suma lo que corre');
+  assert.ok(s.includes('data-tramos-total="1"'), 'el Total lleva su gancho para el reloj');
+  assert.match(textoDe(s), /Total 2 h 2[45] min/, '🔴 el Total no suma lo que corre');
   assert.ok(!html.includes('Tiempo en la obra'), '🔴 dos cifras de tiempo compitiendo (diseño §2.4)');
   assert.ok(!sinCasillaDe(html, 'entrada'), '🔴 entrada desapareció con tramos');
   assert.ok(!s.includes('data-tramo-fin'), 'hoy no pide hora real');
@@ -336,7 +344,7 @@ test('SCRUM-1939 ③ el tramo OLVIDADO (de ayer): en ámbar, el día dicho, y «
 
 test('SCRUM-1939 ③ firmado: los tramos como dato (sin botón, sin lápiz, sin manual); sin tramos, nada', () => {
   const s = seccionDelTiempo(pintar({ ...BASE, ...FIRMADO, tiempo: tiempo([cerrado, rato]) }));
-  assert.ok(s.includes('09:02 – 10:45') && s.includes('<span>Total</span>'));
+  assert.ok(s.includes('09:02 – 10:45') && / Total \d/.test(textoDe(s)));
   for (const no of ['data-tramo-empezar', 'data-tramo-parar', 'data-tramo-editar', 'data-tramo-a-mano']) assert.ok(!s.includes(no), `🔴 ${no} en un parte firmado`);
   assert.ok(!pintar({ ...BASE, ...FIRMADO, tiempo: tiempo([]) }).includes('data-parte-tiempo'), 'firmado y sin tramos: ni un hueco');
 });
