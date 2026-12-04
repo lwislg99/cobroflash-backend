@@ -76,6 +76,10 @@ function pagina(caso) {
   // `api.js` trae `fmtMoneyEs` (y su propio `apiRequest`, que se dobla DESPUÉS para que gane);
   // `filtroClientes.js` va antes de `customersView.js` — dependencia declarada en
   // `tests/_banco-vistas.mjs` (SCRUM-581). Sustituir un ayudante por un muñón mediría mi muñón.
+  // SCRUM-1905b (S2, 4-dic; excepción de carril en SCRUM-1905 c.23155): el botón «Importar» de
+  // la LISTA engancha `abrirImportadorVistaPrevia` AL PINTAR, así que esa dependencia real entra
+  // aquí como las demás. Sin ella `renderCustomersView` lanzaba «is not defined», la lista no
+  // pintaba ninguna fila y este guard salía CIEGO (run 47286683265). No se dobla: se carga de verdad.
   return `<!doctype html><meta charset="utf-8">
 <div class="layout"><div class="main">
   <div id="ficha"></div>
@@ -83,6 +87,7 @@ function pagina(caso) {
 </div></div>
 <script>${leer('api.js')}</script>
 <script>${leer('csvImport.js')}</script>
+<script>${leer('importadorVistaPrevia.js')}</script>
 <script>${leer('filtroClientes.js')}</script>
 <script>${leer('etiquetasDelDocumento.js')}</script>
 <script>${leer('customerDetailView.js')}</script>
