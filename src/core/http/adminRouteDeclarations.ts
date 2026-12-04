@@ -289,6 +289,10 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // propuestas, no las guarda. Y la ruta ya está cerrada por dos sitios más — el flag
   // VOICE_ALBARAN_ENABLED y que el albarán tiene que ser suyo y estar en borrador.
   { method: 'POST', path: '/admin/ai/suggest-albaran-lines', why: 'Dicta el parte en obra: es su trabajo' },
+  // SCRUM-1925 (S1, 1.2·P4): NO es un permiso nuevo, es el reflejo de las tres de arriba. Dice qué
+  // tareas sirve el cerebro (vacío con «ninguno»); sin él, la pantalla del técnico no sabe si ofrecer
+  // los botones de IA que esas tres rutas ya le permiten. No lee base ni datos del comercio.
+  { method: 'GET', path: '/admin/ia/disponible', why: 'Qué tareas de IA se sirven: decide si se pintan los botones que las rutas de arriba ya le permiten' },
 
   // Gastos — SCRUM-107. El fundador partió el router POR VERBO: CREAR es campo, LEER el
   // conjunto no. Solo estas dos quedan abiertas; las otras cinco llevan requireRole.
