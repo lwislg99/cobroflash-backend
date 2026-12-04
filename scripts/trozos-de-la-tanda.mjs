@@ -28,7 +28,7 @@
 // deja uno fuera ni lo cuenta dos veces. Un rojo se reproduce en local con
 //     node --test --test-shard=k/N tests/*.test.mjs
 // ⚠️ Antes de esto se probó a pasar la LISTA de cada trozo por argumentos (reparto por hash del
-// nombre): en Windows, 950 ficheros revientan la línea de órdenes (`spawn ENAMETOOLONG`, medido).
+// nombre): en Windows, la mitad de la tanda revienta la línea de órdenes (`spawn ENAMETOOLONG`, medido).
 // El trozo nativo no pasa listas: añade UN argumento.
 //
 // ── POR QUÉ N = 2 (la cuenta del techo, escrita) ───────────────────────────────────────────────

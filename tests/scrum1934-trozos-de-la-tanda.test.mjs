@@ -131,24 +131,26 @@ test('SCRUM-1934 · ② el agregador conserva el nombre del obligatorio, agrega 
 });
 
 /** Corre `node --test` con el reporter TAP sobre `ficheros` en `dir`, SIN heredar reporters. */
+// NODE_TEST_CONTEXT, además: con él el hijo informa al padre por su canal y no escribe TAP.
 function nodeTest(dir, args) {
   const env = { ...process.env };
-  delete env.NODE_OPTIONS;
-  delete env.TANDA_TROZO;
-  delete env.NODE_TEST_CONTEXT; // si no, el hijo informa al padre por su canal y no escribe TAP
+  for (const v of ['FORCE_COLOR', 'NODE_OPTIONS', 'NODE_TEST_CONTEXT', 'TANDA_TROZO']) delete env[v];
   return spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...args], { cwd: dir, env, encoding: 'utf8' });
 }
-function fixture(nombres, cuerpo = (n) => `import test from 'node:test';\ntest('${n}', () => {});\n`) {
+/** Crea los ficheros de test en un temporal FUERA del árbol, llama a `fn(dir)` y lo borra siempre. */
+function conFixture(nombres, cuerpo, fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scrum1934-'));
-  for (const n of nombres) fs.writeFileSync(path.join(dir, `${n}.test.mjs`), cuerpo(n));
-  return dir;
+  try {
+    for (const n of nombres) fs.writeFileSync(path.join(dir, `${n}.test.mjs`), cuerpo(n));
+    return fn(dir);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
+const vacio = (n) => `import test from 'node:test';\ntest('${n}', () => {});\n`;
 const corridos = (tap) => [...String(tap).matchAll(/^ok \d+ - (\w+)$/gm)].map((m) => m[1]).sort();
 
 test('SCRUM-1934 · ③ el reparto es el de node --test-shard: cada fichero en UN trozo, y el orden de entrada no lo cambia', () => {
   const nombres = ['g', 'e', 'a', 'c', 'b', 'd', 'f'];
-  const dir = fixture(nombres);
-  try {
+  conFixture(nombres, vacio, (dir) => {
     const todos = nombres.map((n) => `${n}.test.mjs`);
     for (let k = 1; k <= 2; k++) {
       const esperado = listaDelTrozo(todos, k, 2).map((f) => f.replace('.test.mjs', '')).sort();
@@ -158,7 +160,7 @@ test('SCRUM-1934 · ③ el reparto es el de node --test-shard: cada fichero en U
       assert.deepEqual(corridos(enOrden.stdout), esperado, `node y listaDelTrozo reparten igual el trozo ${k}`);
       assert.deepEqual(corridos(alReves.stdout), esperado, `el orden de entrada no cambia el trozo ${k}`);
     }
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
   // Sobre el árbol de verdad: población, sin huecos ni dobles, y equilibrado.
   const arbol = ficherosDeLaTanda();
   assert.ok(arbol.length > 1000, `POBLACIÓN: sólo ${arbol.length} ficheros de test en el árbol`);
@@ -183,33 +185,35 @@ test('SCRUM-1934 · ④ el envoltorio aplica el trozo sin que lo herede ningún 
   assert.equal(argsDelTrozo(['--test', '--test-shard=1/4', 'x.test.mjs'], `1/${TROZOS}`, ficheros).ok, false);
 
   // El envoltorio de verdad: el hijo NO ve TANDA_TROZO y recibe su trozo.
-  const dir = fixture(['a', 'b'], (n) => `import test from 'node:test';\nimport assert from 'node:assert';\n`
-    + `test('${n}', () => { assert.equal(process.env.TANDA_TROZO, undefined, 'el hijo heredó TANDA_TROZO'); });\n`);
-  try {
-    const env = { ...process.env, TANDA_TROZO: `1/${TROZOS}` };
-    delete env.NODE_OPTIONS;
-    delete env.NODE_TEST_CONTEXT;
+  const cuerpo = (n) => `import test from 'node:test';\nimport assert from 'node:assert';\n`
+    + `test('${n}', () => { assert.equal(process.env.TANDA_TROZO, undefined, 'el hijo heredó TANDA_TROZO'); });\n`;
+  conFixture(['a', 'b'], cuerpo, (dir) => {
     const envoltorio = path.join(RAIZ, 'scripts', 'tanda-con-veredicto.mjs');
-    const bien = spawnSync(process.execPath, [envoltorio, 'node', '--test', '--test-reporter=tap', 'a.test.mjs', 'b.test.mjs'], { cwd: dir, env, encoding: 'utf8' });
+    const orden = [envoltorio, 'node', '--test', '--test-reporter=tap', 'a.test.mjs', 'b.test.mjs'];
+    const conTrozo = (trozo) => {
+      const env = { ...process.env, TANDA_TROZO: trozo };
+      for (const v of ['FORCE_COLOR', 'NODE_OPTIONS', 'NODE_TEST_CONTEXT']) delete env[v];
+      return spawnSync(process.execPath, orden, { cwd: dir, env, encoding: 'utf8' });
+    };
+    const bien = conTrozo(`1/${TROZOS}`);
     assert.equal(bien.status, 0, bien.stdout + bien.stderr);
     assert.deepEqual(corridos(bien.stdout), ['a'], 'con 1/2 corre sólo el primer trozo, y en verde (no heredó)');
     assert.match(bien.stderr, /tanda · trozo 1\/\d+ \(--test-shard\)/);
-    const mal = spawnSync(process.execPath, [envoltorio, 'node', '--test', '--test-reporter=tap', 'a.test.mjs', 'b.test.mjs'],
-      { cwd: dir, env: { ...env, TANDA_TROZO: `7/${TROZOS}` }, encoding: 'utf8' });
+    const mal = conTrozo(`7/${TROZOS}`);
     assert.equal(mal.status, 2, 'un trozo que no se puede aplicar sale con 2');
     assert.deepEqual(corridos(mal.stdout), [], '…y NO corre nada (ni la tanda entera en su lugar)');
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
 });
 
 /** Un TAP de verdad, de node, con `pasan` verdes y `caen` rojos. */
 function tapReal(pasan, caen = []) {
-  const dir = fixture([...pasan, ...caen], (n) => `import test from 'node:test';\nimport assert from 'node:assert';\n`
-    + `test('${n}', () => { assert.ok(${caen.includes(n) ? 'false' : 'true'}); });\n`);
-  try {
+  const cuerpo = (n) => `import test from 'node:test';\nimport assert from 'node:assert';\n`
+    + `test('${n}', () => { assert.ok(${caen.includes(n) ? 'false' : 'true'}); });\n`;
+  return conFixture([...pasan, ...caen], cuerpo, (dir) => {
     const r = nodeTest(dir, [...pasan, ...caen].map((n) => `${n}.test.mjs`));
     assert.ok(/^# tests \d+$/m.test(r.stdout), `NO PUDE MIRAR: el TAP de node no trae resumen\n${r.stdout}`);
     return r.stdout;
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
 }
 const estado = (k, codigo = 0) => ({ trozo: k, de: 2, codigo, ficheros: 1, inicio: 1700000000 + k });
 
