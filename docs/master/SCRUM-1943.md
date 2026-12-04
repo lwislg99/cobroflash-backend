@@ -4,7 +4,9 @@
 
 Versión: 1.5 Subidas rápidas (SCRUM-1932)
 
-A9: un fallo que generaliza: **una mutación puede salir MUDA porque los datos de prueba hacen que dos cuentas coincidan**. En el ejemplo hay 1 pieza en el robot y 1 en cola, así que «contar el robot como cola» daba el mismo número y el test seguía en verde. Se arregló haciendo que el test mire QUÉ piezas nombra cada casilla, no sólo cuántas. Lección: un test de cuentas tiene que comprobar también la identidad de lo contado, o usar datos de prueba en los que las cuentas no coincidan.
+A9: comprobación → `tests/scrum1943-panel-resumen.test.mjs`
+
+El fallo que generaliza: **una mutación puede salir MUDA porque los datos de prueba hacen que dos cuentas coincidan**. En el ejemplo hay 1 pieza en el robot y 1 en cola, así que «contar el robot como cola» daba el mismo número y el test seguía en verde. Se arregló haciendo que el test mire QUÉ piezas nombra cada casilla, no sólo cuántas. Lección: un test de cuentas tiene que comprobar también la identidad de lo contado, o usar datos de prueba en los que las cuentas no coincidan.
 
 Puesto S5 (`scripts/equipo/**`). Rama `scrum-1943-panel-po-pro`. Orden del fundador (4-dic, literal en el ticket): «quiero que
 mejores el panel de versiones, lo pongas modo product owner pro y mucho más bonito, AHORA ESTÁ LIOSO Y FEO». Encargo del
