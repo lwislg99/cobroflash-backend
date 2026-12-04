@@ -114,3 +114,19 @@ que se pedía es el del comando, y ése sale.
 mismo fichero dio verde sin `git add` y rojo con él. No es un defecto del pre-push (lo que se empuja es lo commiteado), pero sí su
 población, y ahora la dice: si hay ficheros sin trackear, el comando los nombra antes de empezar (`sinTrackear`, con su caso en
 `tests/scrum1933-pre-push.test.mjs`); y si git no contesta, dice que no pudo mirar. No cambia la salida: empujar un WIP es legítimo.
+
+## Lo que el pre-push NO vio en esta misma rama (medido, no supuesto)
+
+Antes de empujar corrí además `npm run tanda:dirigida` (con `npm run build`): 457 ficheros · 4.152 tests · **4 fail** · 8 min 57 s.
+Con el pre-push en verde, la dirigida cazó tres trinquetes míos que no están en `LOS_QUE_TUMBAN` y uno del entorno:
+
+| caído | qué era | arreglo | solo, aquí |
+|---|---|---|---|
+| SCRUM-533 (`scrum480-fin-de-linea`) | las salidas de `evidencias/SCRUM-1933/*.txt` llevaban CRLF y BOM (escritas desde PowerShell) | reescritas en LF sin BOM | 25,5 s |
+| `scrum710b` | mi test citaba `fichero:línea` de dos tests reales | el ejemplo del lector usa ficheros ficticios | 40,8 s (con carga) |
+| `scrum737` | una cifra de la auditoría sin fecha en un comentario | anclada a su fecha en la misma línea | 13,6 s |
+| `scrum351` | lee los `node_modules` de los árboles de OTRAS sesiones de esta máquina (29 ilegibles) | ninguno: es del entorno, no de la rama | 3,9 s |
+
+Ninguno de los tres primeros cayó en los 30 runs de la ventana, y juntos rompen el presupuesto de 60 s; por eso no entran.
+`guards:entrada` ya nombra 710b y 737 en su verde como «a mano antes de empujar» (SCRUM-1560). Para quien decida la siguiente
+obra de la 1.5: la dirigida sí los ve, pero cuesta ~9 min con la máquina compartida.

@@ -1,4 +1,4 @@
-﻿46936087332 scrum-1906-numeracion-por-merchant | (sin «test at») | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+46936087332 scrum-1906-numeracion-por-merchant | (sin «test at») | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
 build + tests (con banco desechable) / UNKNOWN STEP ; 
 guards de navegador (fuera de la tanda) / UNKNOWN STEP
 46937113376 scrum-1895b-nota-para-el-operario | tests/scrum704-el-cuerpo-llega.test.mjs | ﻿guards de navegador (fuera de la tanda) / UNKNOWN STEP ; 

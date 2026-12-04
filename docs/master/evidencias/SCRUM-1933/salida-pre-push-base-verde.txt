@@ -1,4 +1,4 @@
-﻿# SCRUM-1933 · pre-push con BASE sin inyectar sobre f4241871f14aaec13d14a654d2d33d08322aeb6c: VERDE, EXIT=0, 48,0 s.
+# SCRUM-1933 · pre-push con BASE sin inyectar sobre f4241871f14aaec13d14a654d2d33d08322aeb6c: VERDE, EXIT=0, 48,0 s.
 
 [...]
 ℹ pass 170

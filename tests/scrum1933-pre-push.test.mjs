@@ -30,30 +30,28 @@ test('SCRUM-1933 · el veredicto conjunto: un rojo manda, un ciego no es verde, 
 });
 
 test('SCRUM-1933 · «dónde cayó» lee el bloque de fallos del runner, con y sin color', () => {
+  // Ficheros FICTICIOS a propósito: lo que se prueba es el lector, y una posición de un fichero real
+  // caducaría con su primera edición (scrum710b).
+  const A = 'tests/ejemplo-a.test.mjs';
+  const B = 'tests/ejemplo-b.test.mjs';
+  const C = 'tests/ejemplo-c.test.mjs';
   const salida = [
-    '✔ SCRUM-1415 · algo (2.1ms)',
+    '✔ SCRUM-0 · algo (2.1ms)',
     '✖ failing tests:',
     '',
-    '\x1b[2mtest at tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs:60:1\x1b[22m',
-    '\x1b[31m✖ SCRUM-1480f · NO SUBE (537.2ms)\x1b[39m',
-    'test at tests\\scrum1349-entorno-prestado-solo-baja.test.mjs:88:3',
-    '✖ tests/scrum726-quien-firma-la-microcopy.test.mjs (12.0ms)',
+    '\x1b[2mtest at ' + A + ':60:1\x1b[22m',
+    '\x1b[31m✖ SCRUM-0 · NO SUBE (537.2ms)\x1b[39m',
+    'test at ' + B.replace('/', '\\') + ':88:3',
+    '✖ ' + C + ' (12.0ms)',
   ].join('\n');
-  const lista = ['tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs', 'tests/scrum1349-entorno-prestado-solo-baja.test.mjs'];
-  const caidos = dondeCayo(salida, lista);
+  const caidos = dondeCayo(salida, [A, B]);
   const por = Object.fromEntries(caidos.map((c) => [c.fichero, c]));
-  assert.deepEqual(Object.keys(por).sort(), [
-    'tests/scrum1349-entorno-prestado-solo-baja.test.mjs',
-    'tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs',
-    'tests/scrum726-quien-firma-la-microcopy.test.mjs',
-  ]);
-  assert.deepEqual(por['tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs'].sitios,
-    ['tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs:60:1']);
-  assert.equal(por['tests/scrum1349-entorno-prestado-solo-baja.test.mjs'].sitios[0],
-    'tests/scrum1349-entorno-prestado-solo-baja.test.mjs:88:3', 'la barra de Windows se normaliza');
-  assert.equal(por['tests/scrum726-quien-firma-la-microcopy.test.mjs'].conocido, false);
+  assert.deepEqual(Object.keys(por).sort(), [A, B, C]);
+  assert.deepEqual(por[A].sitios, [A + ':60:1'], 'el color se quita antes de leer');
+  assert.equal(por[B].sitios[0], B + ':88:3', 'la barra de Windows se normaliza');
+  assert.equal(por[C].conocido, false, 'un fichero entero caído fuera de la lista también se señala');
   // Control negativo: una salida en verde no señala nada.
-  assert.deepEqual(dondeCayo('✔ SCRUM-1415 · algo (2.1ms)\nℹ tests 1\nℹ fail 0\n', lista), []);
+  assert.deepEqual(dondeCayo('✔ SCRUM-0 · algo (2.1ms)\nℹ tests 1\nℹ fail 0\n', [A, B]), []);
 });
 
 test('SCRUM-1933 · lo SIN TRACKEAR se nombra (los guards no lo ven); git mudo es «no pude mirar», no «nada»', () => {

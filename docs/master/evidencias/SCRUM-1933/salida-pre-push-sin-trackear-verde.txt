@@ -1,4 +1,4 @@
-﻿# SCRUM-1933 · pre-push con el MISMO fichero desechable SIN TRACKEAR (sin git add) sobre f4241871: VERDE, EXIT=0, 47,4 s. Los guards listan con git: lo no trackeado no lo ven.
+# SCRUM-1933 · pre-push con el MISMO fichero desechable SIN TRACKEAR (sin git add) sobre f4241871: VERDE, EXIT=0, 47,4 s. Los guards listan con git: lo no trackeado no lo ven.
 
 [...]
 ℹ pass 170

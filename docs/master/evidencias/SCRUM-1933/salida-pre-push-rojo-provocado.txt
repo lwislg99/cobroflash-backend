@@ -1,4 +1,4 @@
-﻿# SCRUM-1933 · pre-push con scripts/desechable-1933.mjs EN EL INDICE (git add, sin commit) sobre f4241871f14aaec13d14a654d2d33d08322aeb6c · EXIT=1 · 46,5 s. Extracto: el caido y el resumen; la salida entera eran 109 KB de verdes.
+# SCRUM-1933 · pre-push con scripts/desechable-1933.mjs EN EL INDICE (git add, sin commit) sobre f4241871f14aaec13d14a654d2d33d08322aeb6c · EXIT=1 · 46,5 s. Extracto: el caido y el resumen; la salida entera eran 109 KB de verdes.
 
 [...]
 test at tests\scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs:60:1

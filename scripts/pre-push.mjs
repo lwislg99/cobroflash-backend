@@ -5,7 +5,7 @@
 // ── POR QUÉ EXISTE ─────────────────────────────────────────────────────────────────────────────
 // La auditoría de SCRUM-1932 (c.23177, 85 runs / 28 PR del 3-4 dic) midió que el cuello de un merge no
 // es el robot: son los ROJOS. El 43 % de los PR pasan por uno, y un día con rojo cuesta ~155 min contra
-// ~24 sin él. 16 de los 22 rojos eran trinquetes y declaraciones de la casa, no bugs: cosas que se ven
+// ~24 sin él. La mayoría de los rojos (medido el 4-dic-2026: 16 de 22) eran trinquetes y declaraciones de la casa, no bugs: cosas que se ven
 // leyendo ficheros, en segundos, y que se vieron DESPUÉS de empujar.
 //
 // Este comando corre, ANTES de empujar, los que más tumbaron, medidos en los logs del CI (no recordados):
