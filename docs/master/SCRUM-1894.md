@@ -56,3 +56,38 @@ c.23139 (uso nº34): ficha `docs/microcopy/2026-12-03-SCRUM-1894-codigo-al-corre
 - El estilo del formulario usa las clases que ya hay en `auth.css` (J3): sin CSS nuevo. Si J3 quiere ajustar el espaciado, es suyo.
 - Los límites siguen en memoria, como los de siempre: con dos instancias de Railway, cada una tendría sus 5 intentos.
 - yaqu.app: sin verificar hasta el merge (hace falta un correo real: Resend en producción).
+
+## SCRUM-1894b · revisión J3 (solo lectura, 4-dic)
+**Medido contra:** `origin/main` = `5e949567ad1b7e22f2a33b858356a06e01872221` · 2026-12-04T17:02:30Z
+
+Versión: Hotfix del piloto (SCRUM-1893)
+
+Puesto J3 (dueño de `src/modules/auth/**` y `login.html`), invitado en c.23138; encargo del orquestador como punto ③ de
+SCRUM-1948. Solo lectura: ningún fichero de `src/`, `public/` ni `tests/` cambia. Todo se midió sobre `dist/` de mi árbol
+(`tsc --noCheck`), con Prisma doblado en memoria; nada contra yaqu.app ni staging. Los textos firmados están en
+**SCRUM-1656** c.23139 (el encargo los situaba en SCRUM-1894, que solo tiene c.23138 y c.23148).
+
+| punto | veredicto | lo medido |
+|---|---|---|
+| ① el código | OK | 6 cifras de `sha256` de un token de `crypto.randomBytes(32)`; no se guarda (sale del token, que ya se guardaba en claro, como antes); `timingSafeEqual` con longitud comprobada. Sesgo del `% 1e6`: 4.295 frente a 4.294 preimágenes, despreciable |
+| ② caducidad y un uso | **DEFECTO** | gastar el código desactiva el enlace y al revés, pero solo si no se cruzan: `verifyMagicLink` lee y luego escribe SIN condición. Ver reproducción 1. Segundo correo: el código del anterior muere; su ENLACE sigue valiendo (comportamiento previo del enlace) |
+| ③ topes | **DEFECTO** | el tope por correo va antes de leer la base (OK) y el 429 es `RESPUESTA_DEMASIADOS_INTENTOS` (OK), pero la ventana es FIJA desde el primer intento, no deslizante: caben **9** intentos sobre un mismo código, no «como mucho 5». Ver reproducción 2. Contadores en un `Map` del proceso: un redespliegue los pone a cero (leído, no medido) |
+| ④ enumeración | OK, con nota | 401 idéntico en los cuatro casos. Idas a la base: no existe 2 · dueño con código malo 2 · operario suspendido 2 · **operario activo 3**. El tiempo real NO lo medí (sin Postgres); `/auth/login` ya espera al envío del correo, que pesa mucho más |
+| ⑤ logs | OK | en el tramo, un solo `console.error` con `err?.message`; en el servicio, solo `maskEmail`. Sin medir: si un error de Prisma cita sus argumentos (el correo) en `message` |
+| ⑥ pantalla | OK en textos; 2 avisos | T3–T7 iguales byte a byte a c.23139 (`grep -F`); `inputmode`, `one-time-code`, `label`, `aria-describedby` y anillo de foco (`input:focus`) presentes. Avisos: al destaparse el formulario el foco NO va a `#codigo` (el email queda deshabilitado), y `#codigo-form` no tiene regla en `auth.css` (la etiqueta pega con el botón de arriba). 44 px y contraste: NO medidos en navegador. Sin JS no funciona, igual que el enlace |
+| ⑦ el test | OK, con huecos | base 15/0; las cinco mutaciones nombradas siguen tumbándolo (cada una con su caso). No cubre: operario ni suspendido (su doble de `teamMember` da siempre `null`), la carrera, la ventana fija, los logs, el foco ni el segundo correo |
+
+**Reproducción 1 (②).** `docs/master/evidencias/SCRUM-1894b/sonda1894.mjs` (salida al lado): fila viva; el enlace lee la fila, el código la gasta, el enlace la
+vuelve a gastar → `{"codigoAbre":true,"enlaceAbre":true,"sesionesCreadas":2}`. Control, sin cruzarse →
+`{"enlaceAbre":true,"codigoAbre":false,"sesionesCreadas":1}`. Arreglo probable: el mismo `updateMany` condicional en `verifyMagicLink`.
+
+**Reproducción 2 (③).** `hitRateLimit` con el reloj doblado: 1 intento en t0, el correo en t0+1 s, 4 intentos en
+t0+15 min−1 s y 5 en t0+15 min, con el código vivo → `{"totalSobreUnCodigo":9}`. El comentario de `rateLimit.ts` dice «ventana
+deslizante» y no lo es. Sin tope acumulado, un atacante que pida correos sigue a 5 cada 15 min: 480 intentos al día por cuenta.
+
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1894b/mut1894.mjs`
+
+Lo NO medido: el tiempo de respuesta contra Postgres (④), los 44 px y el contraste en navegador (⑥), cómo trata Railway
+`X-Forwarded-For` (el limitador toma la primera IP de la cabecera) y si un error de Prisma imprime el correo (⑤).
+
+A9: aviso → cicatriz J3 «Crucé el tope de 175k del primer empujón antes de escribir el registro: lecturas enteras de código y dos volcados de Jira se comieron el margen.» — no se pudo comprobar: cuándo se mide una sesión no deja rastro en el árbol
