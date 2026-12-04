@@ -551,6 +551,34 @@ function renderCustomersView(container) {
   btnQuitarEtiqueta.addEventListener("click", () => etiquetarSeleccion("remove"));
   refrescarBotonesEtiqueta();
 
+  // ── SCRUM-1941 · ELIMINAR LA SELECCIÓN, en la misma barra. Admin, como el borrado de uno (SCRUM-55
+  // D2): las rutas son `requireRole('admin')` y para otro rol no se PINTA. El modal (borradoEnBloque.js)
+  // pide la previa, dice cuántos se eliminan y cuáles no y por qué, y sólo entonces borra.
+  const BB = window.borradoEnBloque;
+  const btnEliminarSeleccion = createElement("button", "btn-secondary barra-seleccion-eliminar", BB.TEXTOS_SELECCION.boton);
+  btnEliminarSeleccion.type = "button";
+  btnEliminarSeleccion.dataset.accion = "eliminar-seleccion";
+  if (puedeEtiquetar) barraSeleccion.appendChild(btnEliminarSeleccion);
+  btnEliminarSeleccion.addEventListener("click", () => {
+    if (seleccion.length === 0) return;
+    const ids = seleccion.map(Number);
+    BB.abrir({
+      titulo: BB.TEXTOS_SELECCION.titulo,
+      textos: BB.TEXTOS_SELECCION,
+      previa: () => apiRequest("/admin/customers/borrado-en-bloque/previa", { method: "POST", body: JSON.stringify({ ids }) }),
+      ejecutar: () => apiRequest("/admin/customers/borrado-en-bloque", { method: "POST", body: JSON.stringify({ ids }) }),
+      alTerminar: async (r) => {
+        const borrados = (r && Array.isArray(r.borrados) ? r.borrados : []).map(String);
+        seleccion = seleccion.filter((id) => borrados.indexOf(String(id)) < 0);
+        // La recarga va ANTES del aviso: `loadCustomers` limpia la caja de avisos al empezar.
+        await loadCustomers(ultimaBusqueda);
+        const hecho = BB.fraseDelHecho(r, BB.TEXTOS_SELECCION);
+        setAlert(hecho ? "success" : null, hecho || BB.TEXTOS_SELECCION.ninguno);
+      },
+      alFallar: () => { loadCustomers(ultimaBusqueda).catch(() => {}); },
+    });
+  });
+
   // 🔴 SCRUM-699 · AQUÍ HABÍA UN `outerCard.appendChild(table)`, Y SACABA LA TABLA DE SU CARRIL.
   //
   // La tabla ya entró en el `.table-scroll` en la l. 266. Insertar MUEVE —un nodo está en un
@@ -597,6 +625,8 @@ function renderCustomersView(container) {
     barraSeleccion.classList.toggle("barra-seleccion--vacia", seleccion.length === 0);
     // SCRUM-1135 · etiquetar sólo tiene sentido con algo marcado.
     accionesEtiquetado.classList.toggle("barra-seleccion-etiquetar--visible", seleccion.length > 0);
+    // SCRUM-1941 · y eliminar, igual.
+    btnEliminarSeleccion.classList.toggle("barra-seleccion-eliminar--visible", seleccion.length > 0);
   }
 
   function alternarTodos() {

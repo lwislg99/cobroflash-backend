@@ -1,0 +1,67 @@
+# SCRUM-1941 · Deshacer una importación y borrar clientes en bloque (S2) · rama `scrum-1941-deshacer-importacion`
+
+**Medido contra:** `origin/main` = `94ede414ab316817db4d97b279b9396dd1e07814` · 2026-12-04T16:07:45Z (cabecera `Date` de GitHub)
+
+Versión: Tu IA (SCRUM-1936)
+
+**Skill UI:** cargada (yaqu-premium-ui; tokens de `styles.css`/`tokens.css`, componentes que ya existen: la barra de
+selección de SCRUM-1135 y el modal de «Eliminar cliente» de SCRUM-1868; ningún rediseño).
+
+A9: sin fallo que generalice — tres rojos propios, los tres del INSTRUMENTO y no del producto: el test del 403 pedía el
+rol `'technician'` (el arnés `reqDeSesion` se llama con `'tecnico'`); una mutación declarada contra un caso que no la
+tumba (la segunda barrera de `borrarEnBloque` la cubre; se declaró contra el caso que sí cae, el del 404); y el aviso
+«ninguno» con `class="alert"` a secas, que styles.css oculta (lo vio el banco visual; ahora `alert warning` y aserción).
+
+Encargo del orquestador (cabecera del 4-dic): las dos mitades del ticket. Literal del fundador (4-dic, tras su primera
+importación en staging): «no puedo borrar clientes de forma fácil desde fuera o en bloque por si lo he importado mal».
+
+## Lo medido antes de tocar
+
+- El importador **no dejaba rastro de lote**: `ejecutarImportacion` devolvía `clienteId` por fila y nada se guardaba.
+- El criterio de «en uso» **ya existía y es único**: `contarLoQueSeBorra` (SCRUM-1868: facturas, presupuestos, trabajos,
+  partes, mantenimientos), y `borrarClienteYSusDocumentos` ya lanza `BorradoBloqueado`. Se reutilizan; no hay criterio nuevo.
+- La lista de Clientes **ya tenía selección múltiple** con su barra (SCRUM-1135, etiquetado en bloque).
+
+## Obra
+
+- **Esquema (aditivo, A5):** `Customer.importLote String? @map("import_lote")` + índice `(merchant_id, import_lote)`.
+  DDL en `docs/sql/scrum-1941-import-lote.sql`, salido de `preview-migracion.mjs --desde` (✔ aditiva). Decisión de la
+  columna (y no AuditLog): orquestador, 4-dic. **El ALTER no estaba aplicado al empujar**: el PR va con el auto-merge
+  DESARMADO hasta el «hecho» del SQL (lo re-arma el orquestador).
+- **Lote:** `ejecutarImportacion` genera un UUID por ejecución, lo escribe en cada alta y lo devuelve (`lote`; `null` si no
+  creó ninguno). El `/import` VIEJO (csvImport.js) no lleva lote: no tiene resumen donde ofrecer deshacer.
+- **Dominio** `src/modules/system/domain/borradoEnBloque.ts`: `previaEnBloque` (no escribe), `borrarEnBloque` (una
+  transacción POR CLIENTE con `borrarClienteYSusDocumentos`; un cliente en uso no tumba a los demás y se devuelve con sus
+  motivos), `idsDelLote` (`where: { merchantId, importLote }`). Comercio en todo (regla 2); el servidor contesta códigos.
+- **Rutas** (`customersAdmin.routes.ts`, las cuatro `requireRole('admin')` como el borrado de uno):
+  `POST /admin/customers/borrado-en-bloque/previa {ids}` · `POST /admin/customers/borrado-en-bloque {ids}` ·
+  `GET /admin/customers/import/lote/:lote/previa` · `POST /admin/customers/import/lote/:lote/deshacer`.
+  `ids`: 1-500 enteros positivos (400 `ids_no_validos`); lote con forma de UUID (400 `lote_no_valido`); un lote sin
+  clientes de este comercio, 404.
+- **Pantalla:** `public/dashboard/js/borradoEnBloque.js` (textos + frases puras + el modal: previa → «Eliminar» →
+  borrado). Barra de selección de Clientes: «Eliminar seleccionados» (solo admin, con algo marcado, 44 px). Resumen del
+  importador: «Deshacer esta importación» (solo con `lote`); tras deshacer, el aviso R11 y el botón se va.
+- **Textos:** R1-R11, firma nº52 (SCRUM-1656 c.23198), registro `docs/microcopy/2026-12-04-SCRUM-1941-borrado-en-bloque.md`.
+  «Cancelar», «Eliminar», «Cerrar», «Esto no se puede deshacer.», los motivos y el genérico son los de SCRUM-1868,
+  leídos de `window.borrarCliente.TEXTOS`.
+
+## Tests
+
+- `tests/scrum1941-borrado-en-bloque.test.mjs` (por la ruta real con el doble de la casa; FK RESTRICT imitadas).
+  **Rojo primero, medido sobre `origin/main` 94ede414a:** 6 de 7 en rojo (el control del banco, verde), entre ellos
+  «🔴 en bloque NO borra un cliente con factura». Tras la obra: 7/7.
+  Mutaciones: catálogo → `tests/scrum1941-borrado-en-bloque.test.mjs`
+- `tests/scrum1941b-borrado-en-bloque-pantalla.test.mjs`: frases (singular/plural, 1000 sin millares, cero no se
+  dice), cada texto con su firma en la línea y en el registro, y dónde se ofrece cada botón. 4/4.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| cada importación guarda su LOTE (qué clientes creó) | `tests/scrum1941-borrado-en-bloque.test.mjs` («ejecutar guarda el MISMO lote…») |
+| el resumen post-importación ofrece «Deshacer esta importación» | `tests/scrum1941b-borrado-en-bloque-pantalla.test.mjs` · yaqu.app tras el ALTER y el merge: PENDIENTE |
+| borra SOLO los creados por ese lote que sigan sin uso — los usados se listan y se quedan | `tests/scrum1941-borrado-en-bloque.test.mjs` («deshacer borra SOLO los del lote…») |
+| en la lista de Clientes, selección múltiple + «Borrar seleccionados» con confirmación que dice cuántos y cuáles no se pueden (en uso) | `tests/scrum1941-borrado-en-bloque.test.mjs` (previa) · `tests/scrum1941b-…` · yaqu.app: PENDIENTE |
+| Multi-tenant estricto (req.merchantId) | `tests/scrum1941-borrado-en-bloque.test.mjs` (trampas de B con el mismo número y la misma cadena de lote) |
+| borrado solo de clientes SIN documentos | «🔴 en bloque NO borra un cliente con factura» |
+| Textos nuevos → firma | firma nº52, `docs/microcopy/2026-12-04-SCRUM-1941-borrado-en-bloque.md` |
