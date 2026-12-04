@@ -482,8 +482,17 @@ model Customer {
   callbackNote         String?   @map("callback_note")
   payMethodsPorDefecto Json?     @map("pay_methods_por_defecto")
 
+  // SCRUM-1941 · EL LOTE DE IMPORTACIÓN que dio de alta a este cliente (un UUID por ejecución del
+  // importador). NULL = no entró por un importador, o entró antes de esta columna. Sirve para una
+  // sola cosa: «Deshacer esta importación» borra los clientes de ESE lote que sigan sin uso (el
+  // criterio de `contarLoQueSeBorra`). Nullable, sin `@default` y sin clave ajena: un dato de
+  // procedencia, no una relación.
+  importLote String? @map("import_lote")
+
   // SCRUM-1906 · la red: dos clientes del mismo merchant no comparten número (los NULL no chocan).
   @@unique([merchantId, numero])
+  // SCRUM-1941 · «los clientes de este lote, de este comercio»: la consulta de deshacer.
+  @@index([merchantId, importLote])
   @@index([merchantId, callbackOn])
   @@index([merchantId])
   // Se busca «las personas de esta empresa»; sin índice sería un recorrido de toda la tabla.

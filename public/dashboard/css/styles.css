@@ -3670,6 +3670,17 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
 .barra-seleccion-etiquetar .input { min-height: 44px; flex: 1 1 140px; min-width: 0; max-width: 220px; }
 .barra-seleccion-etiquetar .btn-secondary { min-height: 44px; }
 
+/* SCRUM-1941 · «Eliminar seleccionados», en la misma barra y con la misma conducta: sólo con algo
+   marcado (el JS pone `--visible`), a 44 px. Rojo de texto, como el resto de acciones que borran;
+   el rojo LLENO lo lleva el botón del modal, que es el que confirma. */
+.barra-seleccion-eliminar { display: none; min-height: 44px; color: var(--red-600); }
+.barra-seleccion-eliminar.barra-seleccion-eliminar--visible { display: inline-flex; align-items: center; }
+/* La lista de «en uso» del modal: con scroll propio, para que 500 nombres no saquen el pie de la pantalla. */
+.borrado-bloque-lista { margin: 4px 0 8px; padding: 0; list-style: none; max-height: 40vh; overflow-y: auto; }
+.borrado-bloque-lista li { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 6px 0; border-bottom: 1px solid var(--neutral-200); }
+.borrado-bloque-nombre { font-weight: 600; color: var(--neutral-900); overflow-wrap: anywhere; }
+.borrado-bloque-motivos { font-size: 13px; color: var(--neutral-600); }
+
 .casilla-seleccion { position: relative; }
 .casilla-seleccion::before {
   content: "";
