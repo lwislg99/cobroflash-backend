@@ -83,7 +83,8 @@ modelo, una ruta o un export NUEVOS se declaren. Se declararon en el sitio que c
 - **Tenencia por las llamadas reales** (`tests/scrum1939-tiempo-del-parte.test.mjs` ②): árbol en
   `a7f17a62b4721e70ba213537fde0f203fd93eb70`; M1 (el `deleteMany` sin merchant ni parte, numstat 1/1, `npm run build`
   entre medias) → rojo «parteTramo.deleteMany sin merchantId». Restaurado → 22/22.
-- Mutaciones: catálogo → `tests/scrum1939b-tramos-postgres.test.mjs` · catálogo → `tests/scrum1939-tiempo-del-parte.test.mjs`.
+- Mutaciones: catálogo → `tests/scrum1939-tiempo-del-parte.test.mjs` (M1 tenencia y M2 el índice; M2 vivía en
+  `scrum1939b`, que corre sin banco en el meta-guard y salía CIEGO: ver «Curar el CI» abajo).
 - **Tanda completa** (`npm test`, con `LIBRO_PG_URL` al banco propio, 2.ª pasada): 15218 tests · 7 rojos, 6 ajenos a
   la rama (abajo) y SCRUM-1194d, declarado después y verde suelto. `guards:entrada` sobre
   `9b93d57d90406fa67ad303895543bf49e9e47d13`: 17 guards, 187 tests, 0 fallos; los 5 de árbol entero (SCRUM-1560): 38/38.
