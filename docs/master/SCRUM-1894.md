@@ -90,4 +90,4 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1894b/mut1894.mjs`
 Lo NO medido: el tiempo de respuesta contra Postgres (④), los 44 px y el contraste en navegador (⑥), cómo trata Railway
 `X-Forwarded-For` (el limitador toma la primera IP de la cabecera) y si un error de Prisma imprime el correo (⑤).
 
-A9: aviso → cicatriz J3 «Crucé el tope de 175k del primer empujón antes de escribir el registro: lecturas enteras de código y dos volcados de Jira se comieron el margen. (SCRUM-1894b)» — no se pudo comprobar: cuándo se mide una sesión no deja rastro en el árbol
+A9: aviso → cicatriz J3 «Crucé el tope de 175k del primer empujón antes de escribir el registro: lecturas enteras de código y dos volcados de Jira se comieron el margen.» — no se pudo comprobar: cuándo se mide una sesión no deja rastro en el árbol
