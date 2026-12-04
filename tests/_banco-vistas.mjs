@@ -1195,6 +1195,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'gastosEnElEditor.js',
   'globalSearch.js',
   'homeView.js',
+  'importadorVistaPrevia.js', // SCRUM-1905b · la vista previa editable del importador de clientes
   // SCRUM-845 · qué se puede hacer con una FACTURA, sacado de dentro de `renderInvoiceDetailView`
   // para que la LISTA pudiera preguntarlo. Es el movimiento de SCRUM-366 por CUARTA vez, y el
   // primero que encontró un instrumento —`censo:decisiones-encerradas`— en vez de una persona.

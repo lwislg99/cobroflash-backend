@@ -48,6 +48,11 @@ const EXCEL_PERMITIDO = [
   { fichero: 'public/dashboard/js/customersView.js', fragmento: 'importBtn.title = "Importar clientes desde un fichero CSV o Excel"' },
   // SCRUM-1022c (comentario 17019): el título del modal nombra los dos formatos; el botón, ninguno.
   { fichero: 'public/dashboard/js/csvImport.js', fragmento: "titulo: '⬆ Importar clientes desde CSV o Excel'" },
+  // SCRUM-1905b: la vista previa que sustituye a ese modal pinta LOS MISMOS tres fragmentos firmados, y su
+  // servidor (`/import/analizar`, `leerFichero`) también lee `.xlsx`. Aprobado por el orquestador (r41).
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'o el <strong>.xlsx</strong> de tu Excel' },
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'accept=".csv,.txt,.xlsx"' },
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: "titulo: '⬆ Importar clientes desde CSV o Excel'" },
   // SCRUM-1086 (23-sep-2026): «sin post-its ni Excel» no promete leerlo — dice que no hace falta.
   { fichero: 'public/index.html', fragmento: 'sin post-its ni Excel' },
 ];
