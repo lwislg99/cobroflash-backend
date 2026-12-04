@@ -115,7 +115,8 @@ function esObjeto(v: unknown): v is object {
 //   · `metrica` dice QUÉ mide el umbral. Comparar un umbral con una cifra de OTRA métrica es lo que
 //     produjo la discrepancia 0,98 frente a D4 (resuelta en docs/master/SCRUM-1950.md).
 // El ESQUEMA de salida todavía lo arma quien llama (`sugerenciasDelCerebro`, en el motor) y no es
-// idéntico al que midió el banco: eso es R1 de la auditoría (el banco mide una copia), no esta pieza.
+// idéntico al que grabó las cintas del banco: la primera medida con un adaptador real que use el del
+// motor será una versión nueva.
 
 /** Lo que mide el umbral. Cerrada: una métrica nueva es un cambio revisado del script y de aquí. */
 export type MetricaDeBanco = 'puntos_aceptando_sugerencias';
