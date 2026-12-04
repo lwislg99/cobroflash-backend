@@ -1909,6 +1909,37 @@ model ParteTrabajo {
   @@map("partes_trabajo")
 }
 
+// SCRUM-1939 · LOS TRAMOS DE TIEMPO DEL PARTE («Empezar a trabajar» ⇄ «Parar», y el tiempo a mano).
+// ADITIVA: ni una columna nueva en `partes_trabajo`; `entrada`/`salida` (texto libre) intactas.
+// Sin @relation (SCRUM-192): `merchantId` y `parteId` sueltos, filtrados en TODA query (regla 2).
+// NO entra en el contenido sellado (`contenido_hash`), como `equipmentId`: el canónico no lo lee.
+//
+// ⚠️ LO QUE LA BASE TIENE Y ESTE BLOQUE NO PUEDE DECIR (Prisma no declara CHECK ni índices
+// parciales): los tres CHECK de forma y el índice único PARCIAL `parte_tramos_uno_abierto`
+// («como mucho UN tramo corriendo por parte»). Viven en `docs/sql/scrum-1939-parte-tramos.sql`, que
+// es el DDL aplicado (② antes que ③), y los vigila `tests/scrum1939b-tramos-postgres.test.mjs`.
+// Precedente de índice parcial fuera del esquema: SCRUM-631 (`products_merchant_nombre_activo_key`).
+model ParteTramo {
+  id         Int       @id @default(autoincrement())
+  merchantId Int       @map("merchant_id")
+  parteId    Int       @map("parte_id")
+  /// UTC. NULL solo en el manual «un rato» (solo minutos).
+  inicio     DateTime? @map("inicio") @db.Timestamptz(6)
+  /// NULL = corriendo (solo con inicio).
+  fin        DateTime? @map("fin") @db.Timestamptz(6)
+  /// Manual «un rato»: duración sin horas. Excluyente con inicio/fin.
+  minutos    Int?      @map("minutos")
+  /// 'fichaje' | 'manual'
+  origen     String    @map("origen")
+  /// TeamMember.id de quien lo creó (NULL = el dueño, sesión sin empleado)
+  creadoPor  Int?      @map("creado_por")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([merchantId, parteId], map: "parte_tramos_merchant_parte")
+  @@map("parte_tramos")
+}
+
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // SCRUM-597 (DOC-07) · ASIGNAR USUARIOS AL DOCUMENTO
 //
