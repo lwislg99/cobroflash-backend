@@ -1,0 +1,95 @@
+# SCRUM-1933 · 1.5·obra① — `npm run pre-push`: los trinquetes y censos que más tumban, antes de empujar (S5)
+
+**Medido contra:** `origin/main` = `12798510894197275d42e565403447fcf98b360a` · 2026-12-04T10:55:04Z
+
+Versión: 1.5 Subidas rápidas (SCRUM-1932)
+
+A9: sin fallo que generalice — mis dos tropiezos (un `node` hijo que heredaba el entorno y un script nuevo sin fila) los cazó el propio `pre-push` en local, antes del primer push: es justo lo que el comando viene a hacer, y están contados abajo como su rojo real.
+
+Puesto S5, encargo del orquestador (cabecera del 4-dic; firma SCRUM-1656 c.21408, delegación c.21978). Hija de SCRUM-1932: la auditoría c.23177 (S3) midió que el 43 % de los PR pasan por un rojo, que 16 de 22 rojos son trinquetes y declaraciones de la casa, y que un día con rojo cuesta ~155 min contra 24. Rama `scrum-1933-pre-push`.
+
+## ① Qué tumba PR, medido en el CI (no recordado)
+
+El fichero de datos de la auditoría (`AUDITORIA-CI.md`) es local de la S3 y no lo tengo. Lo rehice desde la fuente:
+`gh run list --status failure --created ">=2026-12-02"` → **30 runs rojos del workflow CI** (más 6 de Claude Code, fuera).
+De cada uno, el log de sus pasos caídos (`gh run view --log-failed`) y, **sólo del job «build + tests»** (el meta-guard imprime
+caídas de mutantes, que son esperadas), las líneas `test at tests/…`. Instrumento: `docs/master/evidencias/SCRUM-1933/rojos-del-ci.mjs`;
+salida entera en `salida-rojos-del-ci.txt`, lista de runs en `runs-rojos-2-a-4-dic.json`.
+
+Población: 30 runs · **24 con fichero identificable** · 6 sin él (meta-guard, guards de navegador o build: no son de esta obra).
+
+| runs que tumbó | fichero |
+|---|---|
+| 4 | `scrum1415-nombres-construidos` |
+| 3 | `scrum1480f-un-script-nuevo-no-entra-sin-fila`, `scrum1572-registro-creado-por-dos-ramas` |
+| 2 | `scrum726`, `scrum222`, `scrum234-censo-reserva-serie`, `scrum461`, `scrum525d`, `scrum733`, `scrum984`, `scrum1349`, `scrum808` (=1179-B), `scrum775` |
+| 1 | 22 más (lista en `salida-rojos-del-ci.txt`) |
+
+Los seis que nombraba el encargo están: 1480f (3), 1415 (4), 984 (2), 1179-B = `scrum808` (2), 234 (2), 619 (**0**: no cayó en esta ventana; no entra).
+
+## ① Cuánto tarda cada uno aquí, y el subconjunto elegido
+
+Cronómetro uno a uno (`evidencias/SCRUM-1933/cronometro.mjs`): `node --test <fichero>` aislado, sin `dist` y sin base, sobre
+`origin/main` limpio, con pass/fail/skip leídos del TAP. Los 51 candidatos (los 35 caídos + los 17 de `guards:entrada`, sin repetir),
+en `tiempos-uno-a-uno-con-carga.tsv` (con otra pasada corriendo a la vez: las cifras son altas); los caros, repetidos sin carga, en
+`tiempos-los-caros-sin-carga.tsv`.
+
+Criterio de entrada (escrito también en `LOS_QUE_TUMBAN`, en `scripts/pre-push.mjs`): cayó en «build + tests» de esos 30 runs ·
+pasa sin `dist` y sin base con tests > 0 y skipped = 0 · es trinquete, censo o declaración de la casa · el comando entero cabe en < 60 s.
+
+**Entran 22**, además de los 17 de `guards:entrada` (que corre entero como paso 1): 1415, 1480f, 1572, 726, 234, 461, 733, 525d, 808,
+1349, 1194d, 1215g, 1215i, 1157, 709, 1839, 289, 700, 694, 812, 824, 864c.
+
+**Fuera, con su motivo medido:**
+
+| fichero | por qué no |
+|---|---|
+| 222, 704, 836, 984, 1897b | caen sin `dist` (necesitan compilar: no son «de segundos»). 984 es además test de producto de una rama |
+| 1920 | no existe en `main` (era el test de una rama): CIEGO |
+| 50, 58 | saltan sin base (gateados) |
+| 1405c | un salto sin base, y es de la familia de los inestables (SCRUM-1923) |
+| 775 | 27,3 s solo y sin carga: no cabe |
+| 837 | 20,7 s solo y sin carga, 1 run: no cabe |
+| 976 | lanza `guards:entrada` otra vez por dentro (31 s): sería correrlo dos veces |
+| 619 | 0 runs en la ventana |
+
+**El comando entero, medido en esta máquina** (12 núcleos, sin otra pasada mía a la vez):
+
+| versión | paso 1 · guards:entrada (17) | paso 2 · los que tumban | total |
+|---|---|---|---|
+| v1 (15 extra) | 24,3 s | 7,5 s | **31,9 s** |
+| v2 (22 extra, la que entra), pasada 1 | 24,6 s | 26,8 s | **51,4 s** |
+| v2, pasada 2 | — | — | **50,9 s** |
+
+El 1349 es el que más pesa del paso 2 (~22 s solo) y entra igual: tumbó 2 runs y cazó la primera versión de este mismo script.
+`guards:entrada` solo, con otra tanda corriendo a la vez, tardó 61,5 s: la carga de la máquina mueve estas cifras (SCRUM-1345), y
+por eso el plazo del runner es de 90 s y pasarse sale CIEGO (2), no rojo.
+
+## ② `npm run pre-push` (`scripts/pre-push.mjs`)
+
+- **Paso 1:** `node scripts/guards-entrada.mjs` tal cual, con su salida y su veredicto (incluye su aviso de mutación puesta).
+- **Paso 2:** los 22 en un solo runner (`--test-reporter=spec`), con su salida ENTERA; las cuentas, con `cuentasDeLaPasada` de
+  `guards-entrada.mjs` y `veredictoDe` (`_hallazgos-y-ciegos.mjs`), las mismas que el resto de la casa.
+- **Resumen al final:** cada paso con su veredicto y sus segundos; por cada fichero caído, qué vigila, su `test at fichero:línea`
+  y la orden para repetir sólo ése. Lo que hay que declarar o tocar NO se reescribe: lo dice el mensaje del guard, arriba.
+- **Salida:** 0 verde · **1 rojo** (manda aunque el otro paso saliera ciego) · 2 no supe medir. Un paso con código raro (matado) es 2, nunca 0.
+- **No es un hook de git**, a propósito: no frena un push de WIP. Lo sujeta `tests/scrum1933-pre-push.test.mjs` (ningún script de
+  `package.json` instala un gancho), junto con el veredicto conjunto, el lector de «dónde cayó» y la lista.
+- **Es un atajo, no una red** (como `guards:entrada`, SCRUM-1179): todo lo que corre ya lo corre el check obligatorio. Su verde lo dice.
+
+## ③ La norma
+
+En `docs/equipo/00-normas-comunes.md`, A4 (sale en `norma.mjs --arranque`): «Ningún PR se deja en rojo al acabar el turno, y antes
+de cada push se corre `npm run pre-push`», con SCRUM-1932 c.23177 y SCRUM-1933.
+
+## El pre-push en ROJO, con fallos reales
+
+**De mi propia rama, sin provocarlos** (commit `595902450` y siguientes; salida en local):
+
+1. `scrum1349`: «HAY UN `node` HIJO NUEVO QUE HEREDA EL ENTORNO DE QUIEN LO LANZA: scripts/pre-push.mjs». El mensaje decía el
+   arreglo (construir el entorno y quitar `FORCE_COLOR`/`NODE_OPTIONS`/`NODE_TEST_CONTEXT`); se arregló el código, no el guard.
+2. `scrum1480f`: «1 fichero(s) de scripts/ sin fila … scripts/pre-push.mjs», con sus dos salidas. SCRUM-1933 no lleva etiqueta de
+   área (leído en Jira el 4-dic), así que va a `scripts/_sin-fila-declarados.json` con su ticket y su motivo.
+3. `scrum242` (paso 1): el script nombraba `docs/master/SCRUM-1933.md` antes de que existiera. Lo arregla este fichero.
+
+La pasada que los enseñó salió `EXIT=1` con el resumen «1 · guards:entrada … ROJO · 2 · los que tumban … ROJO».
