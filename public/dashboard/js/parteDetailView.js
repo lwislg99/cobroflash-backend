@@ -200,6 +200,15 @@
     firmarAquiTecnico: 'Firma aquí, técnico', // APROBADO por el fundador el 12-nov-2026 (SCRUM-1722 comentario 21708)
     yaFirmoElCliente: 'Firmado por el cliente', // APROBADO por el fundador el 4-sep-2026 (SCRUM-653)
     yaFirmoElTecnico: 'Firmado por el técnico', // APROBADO por el fundador el 4-sep-2026 (SCRUM-653)
+    // ── SCRUM-1952 · LA FIRMA SE VE: el trazo, en calidad de qué y cuándo, bajo «Firmado por…» ────────
+    // Consta en `docs/microcopy/2026-12-04-SCRUM-1952-firma-y-pdf-del-parte.md`. El PDF lleva el mismo.
+    firmadoElALas: 'Firmado el {fecha} a las {hora}', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23199, uso nº53 · R1)
+    // El rótulo del bloque de firma del PDF del albarán (`ALBARAN_ROTULOS.pdfEnCalidadDe`, asesor 5-ago-2026):
+    // aquí estrena sitio, no palabra. Con su espacio final: el dato va detrás.
+    enCalidadDe: 'En calidad de: ', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23199, uso nº53 · reuso)
+    // La palabra del albarán y del presupuesto para lo mismo (`albaranDetailView.js`, `quoteActionsRegistry.js`):
+    // aquí estrena sitio, no palabra. Sólo con el parte firmado: en borrador el servidor da 409.
+    descargarPdf: 'Descargar PDF', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23199, uso nº53 · reuso)
     // 🔴 DOS CLAVES Y NO UNA. «Falta una firma para cerrar el parte» **no decía cuál**, y el
     // técnico está de pie en un cuarto técnico con el móvil en la mano: un aviso que no nombra lo
     // que falta le obliga a adivinar. El control negativo de SCRUM-653 exige que se diga cuál.
@@ -1091,6 +1100,7 @@
       '<div class="parte-lateral" data-parte-lateral="1">' +
       pintarLasDosFirmas(parte) +
       pintarVolverAlTrabajo(parte, editable) +
+      pintarDescargarPdf(parte, editable) +
       // SCRUM-915b · del parte firmado, al presupuesto con sus líneas. Sólo `firmado` y con trabajo.
       pintarHacerPresupuesto(parte) +
       '</div>' +
@@ -2009,6 +2019,53 @@
         esc(TEXTOS.conLaPrimeraFirmaQuedaFijo) + '</p>';
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1952 · LA FIRMA, VISTA. Pedido del fundador (4-dic-2026): «que en el parte se vea la firma».
+  //
+  // Lo que se pinta viene RESUELTO del servidor (`firmas`, `GET /admin/partes/:id`, `firmasParaVer`):
+  // el trazo SÓLO si es una imagen PNG/JPEG en base64 (si no, `null`), la calidad ya con su etiqueta, y
+  // la fecha y la hora en la zona del negocio. Aquí no se decide nada de eso; sólo se compone.
+  //   · Sin trazo (los partes firmados antes de SCRUM-653 lo tiraban) NO se pinta imagen: ni un hueco.
+  //   · Sin `firmas` (un servidor viejo, o la respuesta de una escritura) no se pinta nada más que lo
+  //     de siempre: «Firmado por…».
+  // Lo fija `tests/scrum1952-firma-y-pdf-del-parte.test.mjs`.
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  function pintarLaFirmaHecha(vista, alt) {
+    if (!vista || typeof vista !== 'object') return '';
+    var trazo = typeof vista.trazo === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(vista.trazo)
+      ? vista.trazo : '';
+    var html = '<div class="parte-firma-vista" data-parte-firma-vista="1">';
+    if (trazo) {
+      html += '<img class="parte-firma-trazo" data-parte-firma-trazo="1" src="' + esc(trazo) + '" alt="' + esc(alt) + '">';
+    }
+    if (typeof vista.calidad === 'string' && vista.calidad) {
+      html += '<p class="parte-firma-dato">' + esc(TEXTOS.enCalidadDe + vista.calidad) + '</p>';
+    }
+    if (typeof vista.fecha === 'string' && vista.fecha && typeof vista.hora === 'string' && vista.hora) {
+      html += '<p class="parte-firma-dato">' +
+        esc(TEXTOS.firmadoElALas.replace('{fecha}', vista.fecha).replace('{hora}', vista.hora)) + '</p>';
+    }
+    return html + '</div>';
+  }
+
+  // SCRUM-1952 · «Descargar PDF», con el parte FIRMADO (no editable): en borrador el servidor da 409.
+  // Secundario: la acción principal de un parte firmado es la firma que falte o volver al trabajo.
+  function pintarDescargarPdf(parte, editable) {
+    if (editable || !parte || parte.id === null || parte.id === undefined) return '';
+    return '<div class="parte-salida-pdf" data-parte-salida-pdf="1">' +
+      '<button type="button" class="btn btn-secondary" data-parte-pdf="1">' + esc(TEXTOS.descargarPdf) + '</button></div>';
+  }
+
+  /** Abre el PDF en otra pestaña, como el del albarán (`albaranDetailView.js`, `btnPdf`). */
+  function atarDescargarPdf(contenedor, parte) {
+    if (!contenedor.querySelector) return;
+    var boton = contenedor.querySelector('[data-parte-pdf]');
+    if (!boton) return;
+    boton.addEventListener('click', function () {
+      window.open('/admin/partes/' + encodeURIComponent(parte.id) + '/pdf', '_blank');
+    });
+  }
+
   function pintarLasDosFirmas(parte) {
     // 🔴 SCRUM-1676 · UN PARTE VACÍO NO TIENE LA FIRMA COMO ACCIÓN PRINCIPAL. «Vacío» es la MISMA
     // pregunta que hace el servidor (`puedeFirmarse` en `parteTrabajo.ts`: cero líneas), no otra: con
@@ -2017,11 +2074,14 @@
     // El botón SIGUE ahí y con su mismo camino (SCRUM-890 ya no abre el pad y dice por qué): solo
     // pierde el verde, que es lo que se pulsa sin leer (canon de SCRUM-823).
     var enEspera = !Array.isArray(parte.lineas) || parte.lineas.length === 0;
-    var recuadro = function (firmado, marca, rotulo, hecho, quien) {
+    var firmas = parte.firmas || {};
+    var recuadro = function (firmado, marca, rotulo, hecho, quien, vista, alt) {
       return firmado
         // SCRUM-1722 · sin `style=`: el botón es la ZONA de firmar y lo firmado una constancia (styles.css).
         ? '<p class="parte-firma-hecha" data-parte-' + marca + '-hecha="1">' +
-          esc(hecho) + (quien ? ' ' + esc(quien) : '') + '</p>'
+          esc(hecho) + (quien ? ' ' + esc(quien) : '') + '</p>' +
+          // SCRUM-1952 · y debajo, la FIRMA: el trazo, en calidad de qué y cuándo.
+          pintarLaFirmaHecha(vista, alt)
         // (sin `class`: la zona se pinta por `data-*`, y SCRUM-902 usa este botón como su positivo).
         : '<button type="button" data-parte-' + marca + '="1"' +
           (enEspera ? ' data-parte-firma-en-espera="1"' : '') + '>' +
@@ -2038,7 +2098,7 @@
       // SCRUM-1676 · con el parte vacío, en su sitio, el que dice además qué va antes de firmar.
       (!parte.firmoElCliente && !parte.firmoElTecnico ? pistaDeLasFirmas(enEspera) : '') +
       '<div class="parte-firma-caja" data-parte-caja-firma="cliente">' +
-      recuadro(parte.firmoElCliente, 'firmar', TEXTOS.firmar, TEXTOS.yaFirmoElCliente, parte.firmadoPorNombre) +
+      recuadro(parte.firmoElCliente, 'firmar', TEXTOS.firmar, TEXTOS.yaFirmoElCliente, parte.firmadoPorNombre, firmas.cliente, TEXTOS.tituloFirma) +
       // 🔴 EL AVISO NOMBRA LA QUE FALTA, y si faltan las dos se dicen las dos: fundir ambas en
       // «falta una firma» era exactamente el defecto — el técnico tendría que adivinar cuál.
       (!parte.firmoElCliente
@@ -2047,7 +2107,7 @@
         : '') +
       '</div>' +
       '<div class="parte-firma-caja" data-parte-caja-firma="tecnico">' +
-      recuadro(parte.firmoElTecnico, 'firmar-tecnico', TEXTOS.firmarAquiTecnico, TEXTOS.yaFirmoElTecnico, parte.firmadoTecnicoNombre) +
+      recuadro(parte.firmoElTecnico, 'firmar-tecnico', TEXTOS.firmarAquiTecnico, TEXTOS.yaFirmoElTecnico, parte.firmadoTecnicoNombre, firmas.tecnico, TEXTOS.firmarTecnico) +
       (!parte.firmoElTecnico
         ? '<p class="parte-firma-falta" data-parte-falta-firma="tecnico">' +
           esc(TEXTOS.faltaLaFirmaDelTecnico) + '</p>'
@@ -2621,6 +2681,7 @@
     }
     atarSalidasAlTrabajo(contenedor, parte, o);
     atarHacerPresupuesto(contenedor, parte, o);
+    atarDescargarPdf(contenedor, parte); // SCRUM-1952
     atarHacerFactura(contenedor, parte, o); // SCRUM-1780
     atarEditar(contenedor); // SCRUM-1822
     atarElTiempo(contenedor, parte, parteId, pedir); // SCRUM-1939

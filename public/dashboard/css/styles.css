@@ -5138,6 +5138,26 @@ textarea.parte-linea-desc {
 .parte-salida-presupuesto { margin: 12px 0; }
 .parte-salida-presupuesto > .btn { width: 100%; }
 /* ══ fin S4 · SCRUM-915b ══ */
+/* ══ S4 · SCRUM-1952 · LA FIRMA, VISTA, Y «DESCARGAR PDF» ══
+   Bajo la constancia «Firmado por…» (Verde Tinte), el trazo en su papel: fondo Superficie, borde y radio
+   de la casa (patrón de la miniatura de firma del presupuesto, sin `style=`), y dos datos en Apagado
+   13 px. El botón del PDF, como la salida al presupuesto: ancho completo y secundario, ≥ 44 px. */
+.parte-firma-vista { display: flex; flex-direction: column; gap: 4px; }
+.parte-firma-trazo {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  height: 96px;
+  object-fit: contain;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.parte-firma-dato { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.parte-salida-pdf { margin: 12px 0; }
+.parte-salida-pdf > .btn { width: 100%; min-height: 44px; }
+/* ══ fin S4 · SCRUM-1952 ══ */
 /* ══ S4 · SCRUM-1745 · LA HOJA DEL ALBARÁN Y LOS MODALES DE TRABAJOS, AL PULGAR (≤ 768 px) ══
    Medido en yaqu.app a 390 (recorrido H6 de SCRUM-1686, fila 29): en la hoja «Editar albarán» el
    Concepto medía 30 px de ancho con precios (enseñaba 4 px de un texto de 182), los campos de la línea

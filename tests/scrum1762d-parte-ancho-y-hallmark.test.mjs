@@ -152,13 +152,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 ];
 
 test('1762d ① · la lateral existe en la ficha pintada: firmas y salidas dentro, los datos del parte fuera', async () => {
-  // Firmado: firmas → «Volver al trabajo» → «+ Nuevo presupuesto», las tres dentro y en ese orden.
+  // Firmado: firmas → «Volver al trabajo» → «Descargar PDF» (SCRUM-1952) → «+ Nuevo presupuesto», dentro y en ese orden.
   const f = await pintarParte(FIRMADO);
   const lateral = f.contenedor.querySelector('[data-parte-lateral]');
   assert.ok(lateral, '🔴 el parte firmado no tiene lateral');
   assert.ok(String(lateral.className).split(' ').includes('parte-lateral'), '🔴 la lateral no lleva la clase de la que cuelga su CSS');
   assert.equal(lateral.parentNode, f.contenedor, '🔴 la lateral no es hija directa de la hoja: la rejilla no la coloca');
-  assert.deepEqual(marcas(lateral), ['data-parte-firmas', 'data-parte-salida', 'data-parte-salida-presupuesto']);
+  // SCRUM-1952 · «Descargar PDF» es una salida más del parte firmado: va DENTRO, tras «Volver al trabajo».
+  assert.deepEqual(marcas(lateral), ['data-parte-firmas', 'data-parte-salida', 'parte-salida-pdf', 'data-parte-salida-presupuesto']);
   // Orden de papel (SCRUM-1693): firmado, la lateral es lo ÚLTIMO de la hoja y los datos van antes.
   const hijasF = marcas(f.contenedor);
   assert.equal(hijasF[hijasF.length - 1], 'data-parte-lateral', `🔴 firmado: lo último ya no son las firmas: ${hijasF}`);

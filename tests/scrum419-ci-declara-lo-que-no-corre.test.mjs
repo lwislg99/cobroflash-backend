@@ -87,6 +87,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // los tres CHECK de `parte_tramos`) solo lo hace cumplir el MOTOR; el doble de la base no los tiene.
   // Lo que no pide base (dominio, rutas dobladas, vista, cable) corre siempre en scrum1939.
   'scrum1939b-tramos-postgres.test.mjs': 8,
+  // SCRUM-1952: el PDF del parte y las firmas del detalle por la ruta REAL (sesión de técnico y de admin,
+  // tenencia, 409 en borrador, listado sin trazos). Lo que no pide base (dominio, PDF, pantalla, estructura
+  // de la ruta) corre siempre en el mismo fichero.
+  'scrum1952-firma-y-pdf-del-parte.test.mjs': 1,
   // SCRUM-1906: el número de cliente por empresa (dos merchants, un borrado y diez altas simultáneas).
   // Necesita banco porque lo que mide es el contador y el índice único del MOTOR; A y B corren siempre.
   'scrum1906-numero-de-cliente-por-merchant.test.mjs': 1,
