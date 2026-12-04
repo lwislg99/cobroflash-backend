@@ -98,6 +98,17 @@ export function extraSinRepetir(lista = LOS_QUE_TUMBAN, deEntrada = GUARDS_DE_EN
 
 const ANSI = /\u001B\[[0-9;]*[A-Za-z]/g;
 
+// SCRUM-1349 · a los hijos NO se les presta FORCE_COLOR / NODE_OPTIONS / NODE_TEST_CONTEXT: con el último,
+// un `node --test` hijo de otro runner se cree subproceso y no escribe su resumen (y sin resumen, esto
+// leería CIEGO). Lo cazó el propio trinquete sobre la primera versión de este fichero.
+function entornoLimpio() {
+  const env = { ...process.env };
+  delete env.FORCE_COLOR;
+  delete env.NODE_OPTIONS;
+  delete env.NODE_TEST_CONTEXT;
+  return env;
+}
+
 /**
  * DÓNDE cayó cada fichero, leído de la salida del runner (reporter `spec`): las líneas `test at
  * tests/x.test.mjs:L:C` del bloque «failing tests», y los ficheros enteros pintados `✖ tests/x…`.
@@ -128,7 +139,7 @@ export function veredictoConjunto(codigos) {
 function paso1() {
   console.log('══ 1/2 · guards:entrada ═══════════════════════════════════════════════════════════');
   const t0 = Date.now();
-  const r = spawnSync(process.execPath, [path.join('scripts', 'guards-entrada.mjs')], { cwd: RAIZ, stdio: 'inherit' });
+  const r = spawnSync(process.execPath, [path.join('scripts', 'guards-entrada.mjs')], { cwd: RAIZ, stdio: 'inherit', env: entornoLimpio() });
   const ms = Date.now() - t0;
   // Sólo 0, 1 y 2 tienen significado. Cualquier otra cosa (matado, no arrancó) es no saber: CIEGO.
   const codigo = [SALIDA_VERDE, SALIDA_HALLAZGO, SALIDA_NO_SUPE_MEDIR].includes(r.status) ? r.status : SALIDA_NO_SUPE_MEDIR;
@@ -149,7 +160,7 @@ function paso2(techo) {
   }
   const t0 = Date.now();
   const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', ...ficheros], {
-    cwd: RAIZ, encoding: 'utf8', timeout: techo, killSignal: 'SIGKILL', maxBuffer: 256 * 1024 * 1024,
+    cwd: RAIZ, encoding: 'utf8', timeout: techo, killSignal: 'SIGKILL', maxBuffer: 256 * 1024 * 1024, env: entornoLimpio(),
   });
   const ms = Date.now() - t0;
   process.stdout.write(r.stdout || '');
