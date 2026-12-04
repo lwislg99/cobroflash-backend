@@ -344,7 +344,7 @@ jobs:
           cat "$RUNNER_TEMP/trozo/estado.json"
 
       - name: Subir el trozo
-        if: always()
+        if: always() && matrix.trozo == 1
         uses: actions/upload-artifact@v4
         with:
           name: tanda-trozo-${{ matrix.trozo }}
