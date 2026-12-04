@@ -3494,6 +3494,9 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
     btnDictar.textContent = '🎤 Dictar el parte';
     btnDictar.addEventListener('click', () => abrirHojaDictado());
     box.appendChild(btnDictar);
+    // SCRUM-1925 P5 · tercera puerta, además del flag y del navegador: que su tarea de IA se sirva.
+    if (typeof iaMostrarSoloSiDisponible === 'function') iaMostrarSoloSiDisponible(TAREAS_IA_DE_PANTALLA.lineasDictadasAlbaran, btnDictar);
+    else btnDictar.hidden = true;
 
     function abrirHojaDictado() {
       const overlay = document.createElement('div');
