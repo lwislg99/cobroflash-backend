@@ -89,7 +89,7 @@ export const LOS_QUE_TUMBAN = [
   { fichero: 'tests/scrum709-microcopy-por-fichero.test.mjs', cayo: 1,
     porque: 'la microcopy va en un fichero por ticket en docs/microcopy/, no en uno compartido' },
   { fichero: 'tests/scrum1839-letra-con-tramo.test.mjs', cayo: 1,
-    porque: 'un commit «SCRUM-<N><letra>» sin su tramo en docs/master/SCRUM-<N>.md' },
+    porque: 'un commit con letra de tramo (SCRUM-1058c) sin su tramo en el registro del ticket' },
   { fichero: 'tests/scrum289-censo-origen-factura.test.mjs', cayo: 1,
     porque: 'un sitio nuevo que crea factura sin censar' },
   { fichero: 'tests/scrum700-filtros-de-comentario.test.mjs', cayo: 1,
