@@ -7,8 +7,10 @@ Versión: Tu IA (SCRUM-1936)
 **Skill UI:** cargada (yaqu-premium-ui; tokens de `styles.css`/`tokens.css`, componentes que ya existen: la barra de
 selección de SCRUM-1135 y el modal de «Eliminar cliente» de SCRUM-1868; ningún rediseño).
 
-A9: sin fallo que generalice. Un rojo propio en la tanda: el test del 403 pedía el rol `'technician'` y el arnés
-(`reqDeSesion`) se llama con `'tecnico'`; se corrigió el test, no el código.
+A9: sin fallo que generalice — tres rojos propios, los tres del INSTRUMENTO y no del producto: el test del 403 pedía el
+rol `'technician'` (el arnés `reqDeSesion` se llama con `'tecnico'`); una mutación declarada contra un caso que no la
+tumba (la segunda barrera de `borrarEnBloque` la cubre; se declaró contra el caso que sí cae, el del 404); y el aviso
+«ninguno» con `class="alert"` a secas, que styles.css oculta (lo vio el banco visual; ahora `alert warning` y aserción).
 
 Encargo del orquestador (cabecera del 4-dic): las dos mitades del ticket. Literal del fundador (4-dic, tras su primera
 importación en staging): «no puedo borrar clientes de forma fácil desde fuera o en bloque por si lo he importado mal».
