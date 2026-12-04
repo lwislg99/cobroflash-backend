@@ -1,0 +1,135 @@
+{
+  "modelo": "qwen2.5:7b-instruct",
+  "nota": "Primer intento (rep 0) de qwen2.5:7b-instruct con el prompt y el esquema de la v4 congelada, grabado por el banco híbrido el 3-dic-2026. Solo el MAPEO que contestó (roles por columna, cabecera con índice de la v4): ninguna celda del fichero. Se reproduce con el adaptador «falso».",
+  "fuentes": {
+    "v4-dev-qwen2.5_7b-instruct.json": {
+      "sha256": "1344022c08d036d1239eca352567e11af44591ce0be21ffe6472166e5ed3d513",
+      "inicio": "2026-12-03T07:47:00.052Z"
+    },
+    "v4-ciego-H3-qwen2.5_7b-instruct.json": {
+      "sha256": "dfb96df6d61b67e54f6c01273b7dbc1651affa0943883bbea2eb6e291291606a",
+      "inicio": "2026-12-03T07:52:26.183Z"
+    },
+    "h4-ciego-qwen2.5_7b-instruct.json": {
+      "sha256": "e722cc540bc821ac46c137a6a183a6c3fa8036dfc9a51ebd896eba210b244b8b",
+      "inicio": "2026-12-03T19:26:39.876Z"
+    }
+  },
+  "juegos": {
+    "H": {
+      "fuente": "v4-dev-qwen2.5_7b-instruct.json",
+      "filaCabeceraV4": 1,
+      "columnas": [
+        "ignorar",
+        "ignorar",
+        "nombre",
+        "telefono",
+        "telefono",
+        "correo",
+        "nif",
+        "direccion",
+        "cp",
+        "ciudad",
+        "ignorar",
+        "ignorar",
+        "ignorar"
+      ]
+    },
+    "H2": {
+      "fuente": "v4-dev-qwen2.5_7b-instruct.json",
+      "filaCabeceraV4": 1,
+      "columnas": [
+        "nombre",
+        "apellidos",
+        "telefono",
+        "correo",
+        "nif",
+        "direccion",
+        "cp",
+        "ciudad",
+        "ignorar",
+        "contacto",
+        "ignorar"
+      ]
+    },
+    "H3a": {
+      "fuente": "v4-ciego-H3-qwen2.5_7b-instruct.json",
+      "filaCabeceraV4": 4,
+      "columnas": [
+        "nif",
+        "ignorar",
+        "nombre",
+        "apellidos",
+        "telefono",
+        "correo",
+        "direccion",
+        "cp",
+        "ciudad",
+        "telefono",
+        "notas"
+      ]
+    },
+    "H3b": {
+      "fuente": "v4-ciego-H3-qwen2.5_7b-instruct.json",
+      "filaCabeceraV4": 2,
+      "columnas": [
+        "nombre",
+        "apellidos",
+        "ignorar",
+        "telefono",
+        "correo",
+        "telefono",
+        "direccion",
+        "ignorar",
+        "cp",
+        "ignorar",
+        "ignorar",
+        "ignorar",
+        "ignorar",
+        "ignorar",
+        "notas"
+      ]
+    },
+    "H4a": {
+      "fuente": "h4-ciego-qwen2.5_7b-instruct.json",
+      "filaCabeceraV4": 2,
+      "columnas": [
+        "nombre",
+        "apellidos",
+        "telefono",
+        "telefono",
+        "telefono",
+        "correo",
+        "correo",
+        "direccion",
+        "cp",
+        "ciudad",
+        "nif",
+        "nif",
+        "contacto",
+        "contacto"
+      ]
+    },
+    "H4b": {
+      "fuente": "h4-ciego-qwen2.5_7b-instruct.json",
+      "filaCabeceraV4": 1,
+      "columnas": [
+        "nombre",
+        "direccion",
+        "cp",
+        "ciudad",
+        "nif",
+        "telefono",
+        "telefono",
+        "correo",
+        "telefono",
+        "ignorar",
+        "ignorar",
+        "ignorar",
+        "ignorar",
+        "ignorar",
+        "ignorar"
+      ]
+    }
+  }
+}
