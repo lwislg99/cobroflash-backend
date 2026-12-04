@@ -34,7 +34,7 @@ Sin ninguno de los tres: nombre + dirección, o nombre + CP. `name` solo nunca e
 
 ## BUG HEREDADO, misma zona (regla 37)
 
-El `POST /admin/customers/import` VIEJO creaba con `prisma.customer.create` a pelo y esquivaba la numeración por empresa de SCRUM-1906: los clientes importados salían con `numero = null` y el censo B no los veía. Ahora `importarClientes` recibe la base con `$transaction` y crea por `altaConNumero`, el mismo camino del importador nuevo (cerrojo + llave + número + alta en una transacción). Rojo primero: `scrum1905-import-viejo-con-numero` (commit `17aced70f`; retirado en SCRUM-1955 con la ruta `/import`), por el handler REAL del router: antes del arreglo, las dos altas llegaban por el delegado suelto, sin número.
+El `POST /admin/customers/import` VIEJO creaba con `prisma.customer.create` a pelo y esquivaba la numeración por empresa de SCRUM-1906: los clientes importados salían con `numero = null` y el censo B no los veía. Ahora `importarClientes` recibe la base con `$transaction` y crea por `altaConNumero`, el mismo camino del importador nuevo (cerrojo + llave + número + alta en una transacción). Rojo primero: `scrum1905-import-viejo-con-numero` (commit `17aced70f`), por el handler REAL del router: antes del arreglo, las dos altas llegaban por el delegado suelto, sin número. SCRUM-1955 retiró la ruta `/import`, y desde entonces ese mismo test comprueba que da el 404 de «no montada».
 
 Los dobles de tres tests del importador viejo (`scrum312`, `scrum884`, `scrum1136`) ganan un `$transaction` con contador: es la firma nueva de la función, no una relajación; sus afirmaciones no cambian.
 
