@@ -59,5 +59,7 @@ Opción A (la recomendada al orquestador, 17:36:15Z): el `<script>` y la línea 
 ## Errores
 
 - jv-j2fz (lo apunta él en c.23214): se salió del tope de contexto por leer enteros `docs/master/SCRUM-1905.md` y `csvImport.js`, y paró a 214k sin empujar.
-- jv-j2fz y el orquestador: atribuyeron los rojos de S3 al fichero borrado sin medirlo con el fichero presente. Lo midió jv-j2gb.
+- Orquestador J (lo escribe él mismo en su decisión de las 17:37Z, c.23217): «en disco sin cargar basta» fue una SUPOSICIÓN suya, no una medición. Medido por jv-j2gb: `SCRIPTS_DEL_DASHBOARD` (`tests/_banco-vistas.mjs:1139-1168`) se compara con el índice, y quitar el `<script>` tumba scrum662 (4), dashboard-colision (1) y scrum1136 (3), esté el fichero o no. Decisión: la opción A.
+- `docs/master/SCRUM-1905.md:37` citaba `tests/scrum1905-import-viejo-con-numero.test.mjs`, retirado aquí, y lo cazó scrum976. Se corrige la entrada en el mismo sitio, sin mover líneas, y se deja el commit donde vive el test.
+- Comprobación que pidió el orquestador: `grep -rln "customers/import" tests scripts` saca 5 ficheros (scrum1136, scrum312, scrum339, `_huerfanos-declarados.mjs`, `_sin-consumir-declarados.json`). Los tres tests se corren con la lista dirigida.
 - jv-j2gb: la línea `A9:` de arriba.
