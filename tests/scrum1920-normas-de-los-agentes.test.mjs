@@ -20,6 +20,28 @@ const ESPERADAS = {
 };
 const MARCA = '## NORMAS DE LA CASA';
 
+// Las mutaciones que tienen que tumbar este guard (las ejecuta `npm run meta:mutaciones`).
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: '.claude/agents/medidor.md',
+    de: '(`commit`, `push`, `checkout`,',
+    a: '(`commit`, `checkout`,',
+    cae: 'las 4 fichas cumplen: normas idénticas, tools, hook, modelo, «no dictas veredictos»',
+  },
+  {
+    fichero: '.claude/agents/regresor.md',
+    de: 'model: sonnet',
+    a: 'model: opus',
+    cae: 'las 4 fichas cumplen: normas idénticas, tools, hook, modelo, «no dictas veredictos»',
+  },
+  {
+    fichero: '.claude/agents/ciego.md',
+    de: 'tools: Write',
+    a: 'tools: Write, Read',
+    cae: 'las 4 fichas cumplen: normas idénticas, tools, hook, modelo, «no dictas veredictos»',
+  },
+];
+
 export function revisa(fichas) { // fichas: { nombre: texto } → lista de fallos (vacía = bien)
   const fallos = [], bloques = {};
   for (const [nombre, t] of Object.entries(fichas)) {

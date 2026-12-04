@@ -10,6 +10,29 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { decide } from '../.claude/hooks/lista-blanca-agentes.mjs';
+import { nombreEscrito } from './_casos-escritos.mjs';
+
+// Las mutaciones que tienen que tumbar este guard (las ejecuta `npm run meta:mutaciones`).
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: '.claude/hooks/lista-blanca-agentes.mjs',
+    de: '\\s+(commit|push|checkout|',
+    a: '\\s+(commit|checkout|',
+    cae: 'medidor: caen las escrituras (26)',
+  },
+  {
+    fichero: '.claude/hooks/lista-blanca-agentes.mjs',
+    de: "if (!rel.startsWith('..') && !path.isAbsolute(rel)) return",
+    a: 'if (false) return',
+    cae: 'ciego: Write solo con ruta absoluta FUERA del árbol y fuera de .claude',
+  },
+  {
+    fichero: '.claude/hooks/lista-blanca-agentes.mjs',
+    de: 'if (process.argv[1] && import.meta.url ===',
+    a: "if (process.argv[1] && 'puerta cerrada' ===",
+    cae: 'por la puerta de verdad (CLI): sale 2 con motivo al bloquear y 0 al dejar pasar',
+  },
+];
 
 const HOOK = fileURLToPath(new URL('../.claude/hooks/lista-blanca-agentes.mjs', import.meta.url));
 const ARBOL = 'D:\\repo\\cobroflash-backend';
@@ -61,16 +84,25 @@ const CAE = {
     `node --test --test-reporter=tap --test-reporter-destination=tanda.tap tests/*.test.mjs`, 'git add -A', 'git commit -m wip'],
 };
 
-for (const [perfil, cmds] of Object.entries(PASA)) {
-  test(`${perfil}: pasan sus comandos reales (${cmds.length})`, () => {
-    for (const c of cmds) assert.equal(decide(perfil, sh(c), ARBOL), null, `bloqueó un comando legítimo: ${c}`);
-  });
-}
-for (const [perfil, cmds] of Object.entries(CAE)) {
-  test(`${perfil}: caen las escrituras (${cmds.length})`, () => {
-    for (const c of cmds) assert.ok(decide(perfil, sh(c), ARBOL), `dejó pasar: ${c}`);
-  });
-}
+// Nombres LITERALES (SCRUM-1415): cada caso comprueba primero que su nombre sigue saliendo del dato.
+const pasan = (t, perfil) => {
+  nombreEscrito(t, `${perfil}: pasan sus comandos reales (${PASA[perfil].length})`);
+  for (const c of PASA[perfil]) assert.equal(decide(perfil, sh(c), ARBOL), null, `bloqueó un comando legítimo: ${c}`);
+};
+const caen = (t, perfil) => {
+  nombreEscrito(t, `${perfil}: caen las escrituras (${CAE[perfil].length})`);
+  for (const c of CAE[perfil]) assert.ok(decide(perfil, sh(c), ARBOL), `dejó pasar: ${c}`);
+};
+test('medidor: pasan sus comandos reales (11)', (t) => pasan(t, 'medidor'));
+test('barrendero-ci: pasan sus comandos reales (8)', (t) => pasan(t, 'barrendero-ci'));
+test('regresor: pasan sus comandos reales (6)', (t) => pasan(t, 'regresor'));
+test('medidor: caen las escrituras (26)', (t) => caen(t, 'medidor'));
+test('barrendero-ci: caen las escrituras (6)', (t) => caen(t, 'barrendero-ci'));
+test('regresor: caen las escrituras (7)', (t) => caen(t, 'regresor'));
+test('población: los perfiles de shell probados son exactamente los tres', () => {
+  assert.deepEqual(Object.keys(PASA).sort(), ['barrendero-ci', 'medidor', 'regresor']);
+  assert.deepEqual(Object.keys(CAE).sort(), ['barrendero-ci', 'medidor', 'regresor']);
+});
 test('ciego: Write solo con ruta absoluta FUERA del árbol y fuera de .claude', () => {
   const w = (file_path) => ({ tool_name: 'Write', tool_input: { file_path, content: 'x' } });
   assert.equal(decide('ciego', w('C:\\bancos\\h4\\holdout4.mjs'), ARBOL), null);

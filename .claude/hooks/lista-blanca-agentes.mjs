@@ -23,6 +23,7 @@
 // ⚠️ FAIL-CLOSED: perfil desconocido, JSON ilegible, comando vacío o herramienta inesperada → BLOQUEA.
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const PERFILES = ['medidor', 'barrendero-ci', 'regresor', 'ciego'];
 const bloquea = (perfil, motivo) => {
@@ -142,7 +143,13 @@ export function decide(perfil, entrada, cwd = process.cwd()) {
   return null;
 }
 
-if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(/^\//, '')}` || process.argv[1]?.endsWith('lista-blanca-agentes.mjs')) {
+// La puerta: `pathToFileURL(argv[1]).href`, como `meta-guard-mutaciones` desde SCRUM-765. Comparar
+// con `'file:///' + argv[1]` NO casa en Windows (barras, `%20`) y solo abría por un respaldo por
+// NOMBRE de fichero; si la puerta no abre, el proceso sale 0 sin decidir nada = FAIL-OPEN.
+// `realpathSync`: `import.meta.url` sale de la ruta REAL, y un árbol bajo junction da otra en argv.
+// Lo vigila el caso «por la puerta de verdad (CLI)» del test: con la puerta cerrada, sale 0 y cae.
+const rutaReal = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && import.meta.url === pathToFileURL(rutaReal(process.argv[1])).href) {
   const perfil = process.argv[2];
   let crudo = process.argv[3];
   if (crudo == null) { try { crudo = fs.readFileSync(0, 'utf8'); } catch { bloquea(perfil, 'no pude leer el JSON de stdin'); } }
