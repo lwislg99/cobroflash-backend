@@ -62,10 +62,21 @@ test('① NO se reutiliza el copy de «falló el envío»: aquí no ha fallado n
 // cliente real, sin base, exactamente como antes. Ninguna aserción de abajo cambia.
 const base = createRequire(import.meta.url)('../dist/core/db/prisma.js');
 const clienteReal = base.prisma;
+// SCRUM-1953 · LA SEGUNDA PREMISA, por lo mismo: la puerta de envíos (S1) lee el merchant en las ocho
+// vías de `whatsapp.ts` y, sin base, falla CERRADA (`puerta_no_comprobable`). Se escribe que el botón
+// está encendido y nadie silenciado; el resto sigue yendo al cliente real.
+const LA_PUERTA_ABIERTA = { country: 'ES', flags: null };
 base.prisma = new Proxy(clienteReal, {
-  get: (cliente, modelo) => (modelo !== 'customer' ? cliente[modelo] : new Proxy(cliente.customer, {
-    get: (clientes, metodo) => (metodo === 'findMany' ? async () => [] : clientes[metodo]),
-  })),
+  get: (cliente, modelo) => {
+    if (modelo === 'merchant') {
+      return new Proxy(cliente.merchant, {
+        get: (comercios, metodo) => (metodo === 'findUnique' ? async () => LA_PUERTA_ABIERTA : comercios[metodo]),
+      });
+    }
+    return modelo !== 'customer' ? cliente[modelo] : new Proxy(cliente.customer, {
+      get: (clientes, metodo) => (metodo === 'findMany' ? async () => [] : clientes[metodo]),
+    });
+  },
 });
 
 const { sendWhatsAppWindowFirst } = await import('../dist/integrations/whatsapp.js');
