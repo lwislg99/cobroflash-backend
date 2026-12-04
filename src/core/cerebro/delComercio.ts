@@ -1,8 +1,9 @@
 // src/core/cerebro/delComercio.ts — SCRUM-1925 (1.2·P4) · EL CEREBRO QUE LE TOCA A UN COMERCIO.
 //
-// Una sola función, para que quien pregunta «¿qué IA tiene este comercio?» (hoy, solo
-// `GET /admin/ia/disponible`) no elija adaptador por su cuenta: la única puerta sigue siendo
-// `crearCerebro` (SCRUM-1924).
+// Una sola función, para que quien pregunta «¿qué IA tiene este comercio?» (`GET /admin/ia/disponible`
+// y, desde SCRUM-1951, `POST /admin/customers/import/analizar`) no elija adaptador por su cuenta: la
+// única puerta sigue siendo `crearCerebro` (SCRUM-1924), y fuera de cerebro.ts solo se la llama desde
+// AQUÍ (censo por AST en tests/scrum1951-puerta-unica-msmax.test.mjs).
 //
 // HOY devuelve «ninguno» para TODOS los comercios: de dónde sale la config en producción (variable,
 // columna, flag) es la decisión pendiente D3, y un interruptor nuevo es cambio de máster (reglas 27
