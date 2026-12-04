@@ -28,7 +28,7 @@ import {
 import { createHash } from 'node:crypto';
 import { leerFichero, analizar, planConMapeo, mapeoValido } from '../../domain/importadorClientes/motor';
 import { ejecutarImportacion, type BaseDeDatos } from '../../domain/importadorClientes/ejecutar';
-import { crearCerebroNinguno } from '../../../../core/cerebro/cerebro';
+import { crearCerebro } from '../../../../core/cerebro/cerebro';
 
 import { seesOnlyOwnJobs } from '../../../../core/http/roleCapabilities'; // SCRUM-979
 // SCRUM-1403 · las dos puertas de «autor o asignado», para la pestaña de documentos de la ficha.
@@ -405,7 +405,7 @@ router.post('/import/analizar', requireRole('admin'), async (req, res) => {
       return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
     }
     // En producción el cerebro es «ninguno»: el camino sin IA ES el producto (SCRUM-1879 c.23091).
-    const plan = await analizar(tabla, { cerebro: crearCerebroNinguno() });
+    const plan = await analizar(tabla, { cerebro: crearCerebro() });
     return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
   } catch (err) {
     console.error('[POST /admin/customers/import/analizar]', (err as Error)?.message ?? err);

@@ -5,6 +5,8 @@
 //
 // La interfaz por la que un llamador (hoy, solo el importador de clientes) puede pedir una
 // SUGERENCIA a un modelo, y el único adaptador que existe en producción: «ninguno».
+// SCRUM-1924 (1.2·P1) le añade, al final del fichero: `crearCerebro(config)` como ÚNICA puerta para
+// elegir adaptador, el adaptador «falso» para tests y el REGISTRO cerrado de tareas.
 // El contrato es el que S5 dejó medido fuera del repo (CEREBRO-ENCHUFABLE.md y su cerebro.d.ts,
 // 3-dic-2026; SCRUM-1879 c.23118), reescrito aquí con lo mínimo que usa el importador.
 //
@@ -65,15 +67,192 @@ export interface Cerebro {
 
 const SIN_COSTE: Coste = { msPared: 0, tokensEntrada: null, tokensSalida: null, euros: 0 };
 
+const MOTIVOS: readonly MotivoFallo[] = ['no_disponible', 'esquema_invalido', 'tiempo_agotado', 'presupuesto_agotado', 'error'];
+
+function fallo<S>(motivo: MotivoFallo, modelo: string | null = null): Resultado<S> {
+  return { ok: false, motivo, modelo, coste: { ...SIN_COSTE } };
+}
+
+function propia(o: object, clave: string): unknown {
+  return Object.prototype.hasOwnProperty.call(o, clave) ? (o as Record<string, unknown>)[clave] : undefined;
+}
+
+function esObjeto(v: unknown): v is object {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// SCRUM-1924 · ③ EL REGISTRO DE TAREAS: CERRADO Y VERSIONADO
+//
+// Cada `TareaId` lleva la versión de su tarea y el banco que la mide, con el umbral que tiene que dar
+// y lo último que dio. Una tarea que no está aquí recibe `no_disponible` y el adaptador ni se entera:
+// así el registro es también el censo de dónde se usa la IA (contrato §2.1).
+//
+// Lo que este registro NO guarda todavía: el prompt y el esquema. Hoy los arma quien llama (el motor
+// del importador, `sugerenciasDelCerebro`) y el único adaptador con red que los necesitaría
+// (`ollama-local`) no existe en el repo. Cuando exista, entran aquí y un cambio de prompt sube la
+// versión, porque obliga a volver a medir.
+
+export interface MedidaDeBanco {
+  /** Día de la medida (AAAA-MM-DD). */
+  fecha: string;
+  /** Dónde se puede ir a leer: `SCRUM-<n> c.<comentario>`. */
+  fuente: string;
+  /** Proporción acertada (0-1) en el banco, al PRIMER intento, que es el de producción. */
+  acierto: number;
+  nota: string;
+  /** La prueba con material real, si la hubo. */
+  pruebaReal?: { fuente: string; aciertos: number; de: number; conUnaEdicion: number };
+}
+
+export interface DefinicionTarea {
+  /** Sube con cada cambio de prompt o esquema: el prompt ES el producto. */
+  version: string;
+  /** Qué banco la mide. */
+  banco: string;
+  /** Proporción (0-1) que el banco tiene que dar para que la tarea pueda encenderse. */
+  umbral: number;
+  ultimaMedida: MedidaDeBanco;
+}
+
+function congelarHondo<T>(o: T): T {
+  if (o && typeof o === 'object') {
+    for (const v of Object.values(o)) congelarHondo(v);
+    Object.freeze(o);
+  }
+  return o;
+}
+
+export const REGISTRO_TAREAS: Readonly<Record<TareaId, DefinicionTarea>> = congelarHondo({
+  'importador.mapeo_columnas': {
+    version: '1',
+    banco: 'Banco híbrido del importador (S5, fuera del repo): apéndices H3 ciego, «PRUEBA REAL 3-dic» y H4 ciego',
+    // El 98 % es lo que el banco buscaba y no dio (SCRUM-1879 c.23118 y c.23120).
+    umbral: 0.98,
+    ultimaMedida: {
+      fecha: '2026-12-03',
+      fuente: 'SCRUM-1879 c.23167',
+      acierto: 0.5,
+      nota: 'H4 ciego, combinada v4 congelada, primer intento: Qwen 50 % = Llama = solo código. Con UNA edición en la vista previa, 97,2 % y ningún cliente perdido. No pasa el umbral: el modelo solo sugiere.',
+      pruebaReal: { fuente: 'SCRUM-1879 c.23151', aciertos: 0, de: 192, conUnaEdicion: 192 },
+    },
+  },
+});
+
+/** La definición de una tarea REGISTRADA, o `null`. Nunca lee del prototipo (`toString`, `__proto__`…). */
+export function definicionDeTarea(tarea: unknown): DefinicionTarea | null {
+  if (typeof tarea !== 'string') return null;
+  return Object.prototype.hasOwnProperty.call(REGISTRO_TAREAS, tarea) ? REGISTRO_TAREAS[tarea as TareaId] : null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// LOS ADAPTADORES. Por dentro solo responden a una tarea YA registrada; el registro, la versión y el
+// «nunca lanza» los pone `crearCerebro` alrededor, igual para todos.
+
+interface Adaptador {
+  nombre: string;
+  responder(tarea: TareaId, entrada: unknown): Promise<Resultado<unknown>>;
+}
+
 /**
- * El adaptador de PRODUCCIÓN. No toca la red: contesta en el acto que no hay modelo, y el llamador
- * sigue por su camino determinista.
+ * «ninguno», el adaptador de PRODUCCIÓN. No toca la red: contesta en el acto que no hay modelo, y el
+ * llamador sigue por su camino determinista.
  */
-export function crearCerebroNinguno(): Cerebro {
+function adaptadorNinguno(): Adaptador {
+  return { nombre: 'ninguno', async responder() { return fallo('no_disponible'); } };
+}
+
+/** Una línea de guion: lo que el modelo «diría», o el fallo que daría. */
+export type LineaDeGuion = { salida: unknown } | { fallo: MotivoFallo };
+/** Por tarea, UNA línea (se repite siempre) o una LISTA (se contesta en orden; agotada → `no_disponible`). */
+export type GuionFalso = Partial<Record<TareaId, LineaDeGuion | readonly LineaDeGuion[]>>;
+
+/**
+ * «falso», para TESTS: contesta su guion sin red, siempre igual. Sirve para probar los dos caminos
+ * (IA sí / IA no) de cada llamador en CI.
+ */
+function adaptadorFalso(guion: object): Adaptador {
+  // Cada cerebro lleva su PROPIA cola: dos cerebros con el mismo guion no se la comen el uno al otro,
+  // y el guion de quien llama no se toca.
+  const colas = new Map<string, { repite: unknown } | { lista: unknown[] }>();
+  for (const tarea of Object.keys(guion)) {
+    const v = propia(guion, tarea);
+    colas.set(tarea, Array.isArray(v) ? { lista: [...v] } : { repite: v });
+  }
   return {
-    adaptador: 'ninguno',
-    async completar<E, S>(_p: Peticion<E>): Promise<Resultado<S>> {
-      return { ok: false, motivo: 'no_disponible', modelo: null, coste: { ...SIN_COSTE } };
+    nombre: 'falso',
+    async responder(tarea) {
+      const cola = colas.get(tarea);
+      if (!cola) return fallo('no_disponible');
+      let linea: unknown;
+      if ('lista' in cola) {
+        if (cola.lista.length === 0) return fallo('no_disponible');
+        linea = cola.lista.shift();
+      } else {
+        linea = cola.repite;
+      }
+      if (!esObjeto(linea)) return fallo('error', 'falso');
+      const tieneSalida = Object.prototype.hasOwnProperty.call(linea, 'salida');
+      const motivo = propia(linea, 'fallo');
+      if (tieneSalida && motivo === undefined) {
+        // Una COPIA: quien la toca no cambia la siguiente respuesta. Lo que no se puede copiar es `error`.
+        return { ok: true, salida: structuredClone(propia(linea, 'salida')), modelo: 'falso', tareaVersion: '', coste: { ...SIN_COSTE } };
+      }
+      if (!tieneSalida && MOTIVOS.includes(motivo as MotivoFallo)) return fallo(motivo as MotivoFallo, 'falso');
+      return fallo('error', 'falso');
+    },
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// SCRUM-1924 · ① LA ÚNICA PUERTA
+
+/**
+ * La configuración que entiende `crearCerebro`. La recibe como PARÁMETRO: este módulo no lee ninguna
+ * variable de entorno (de dónde sale la config en producción es una decisión pendiente, D3).
+ * `ollama-local` no está en la lista: no existe en el repo, y pedirlo cae a «ninguno».
+ */
+export type ConfigCerebro =
+  | { adaptador: 'ninguno' }
+  | { adaptador: 'falso'; guion: GuionFalso };
+
+function elegir(config: unknown): Adaptador {
+  if (!esObjeto(config)) return adaptadorNinguno();
+  const adaptador = propia(config, 'adaptador');
+  if (adaptador === 'falso') {
+    const guion = propia(config, 'guion');
+    if (esObjeto(guion)) return adaptadorFalso(guion);
+  }
+  return adaptadorNinguno();
+}
+
+/**
+ * El ÚNICO punto que elige adaptador. Lo ausente, vacío, desconocido o mal formado cae a «ninguno»;
+ * nunca al revés. Envuelve al adaptador en las tres reglas que valen para todos:
+ *   · una tarea que no está en el REGISTRO recibe `no_disponible` sin llegar al adaptador;
+ *   · la `tareaVersion` de una respuesta la pone el registro, no el adaptador;
+ *   · `completar` NUNCA lanza: cualquier excepción es `error`.
+ */
+export function crearCerebro(config?: ConfigCerebro | null): Cerebro {
+  let elegido: Adaptador;
+  try {
+    elegido = elegir(config);
+  } catch {
+    elegido = adaptadorNinguno();
+  }
+  return {
+    adaptador: elegido.nombre,
+    async completar<E, S>(p: Peticion<E>): Promise<Resultado<S>> {
+      try {
+        const tarea: unknown = esObjeto(p) ? p.tarea : undefined;
+        const definicion = definicionDeTarea(tarea);
+        if (!definicion) return fallo('no_disponible');
+        const r = await elegido.responder(tarea as TareaId, p.entrada);
+        if (r.ok) return { ...r, salida: r.salida as S, tareaVersion: definicion.version };
+        return r;
+      } catch {
+        return fallo('error');
+      }
     },
   };
 }

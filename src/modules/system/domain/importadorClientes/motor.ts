@@ -29,7 +29,7 @@
 import { readSheet } from 'read-excel-file/node';
 import { decodificarCsv, pareceXlsx, normalizarCabecera, type Codificacion } from '../importarClientes.service';
 import { validarNifEspanol, normalizarNif } from '../../../../core/validation/nifEspanol';
-import { completarSinLanzar, crearCerebroNinguno, type Cerebro } from '../../../../core/cerebro/cerebro';
+import { completarSinLanzar, crearCerebro, type Cerebro } from '../../../../core/cerebro/cerebro';
 import { sinTildes } from '../../../../core/texto/sinTildes';
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
@@ -584,7 +584,7 @@ export async function analizar(tabla: Tabla, opciones: { cerebro?: Cerebro } = {
   const filaCabecera = detectarCabecera(tabla.filas);
   const previa = clasificarPrevia(tabla, filaCabecera);
   const columnas = proponerColumnas(tabla, filaCabecera, previa);
-  const cerebro = await sugerenciasDelCerebro(opciones.cerebro ?? crearCerebroNinguno(), tabla, columnas, previa);
+  const cerebro = await sugerenciasDelCerebro(opciones.cerebro ?? crearCerebro(), tabla, columnas, previa);
   return construirPlan(tabla, filaCabecera, columnas, [], cerebro);
 }
 
