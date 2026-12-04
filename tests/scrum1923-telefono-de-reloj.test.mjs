@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { telefonoPorReloj, BLOQUE_DE_RELOJ } from './_telefono-por-reloj.mjs';
 import { esTelefonoDePrueba } from '../scripts/_telefonos-prueba.mjs';
+import { soloCodigo } from './_solo-codigo.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { normalizePhone } = await import('../dist/core/utils/utils.js');
@@ -85,17 +86,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 /** Una plantilla que empieza por cifras y mete un RESTO (`%`) en un hueco: el número cambia de largo con el reloj. */
 const NUMERO_CON_RESTO = /`\d+(?:\$\{[^}`]*\})*\$\{[^}`]*%[^}`]*\}/;
 
-/** Quita comentarios `//` de fin de línea y bloques `/* … *\/`, por líneas (A23 ②③). No entiende cadenas
- *  con `//` dentro: aquí sólo hace falta que una plantilla de código siga y un comentario se vaya. */
-function sinComentarios(texto) {
-  const sinBloques = texto.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
-  return sinBloques.split(/\r?\n/).map((l) => l.replace(/(^|[^:'"`\\])\/\/.*$/, '$1'));
-}
-
 export function censar(ficheros) {
   const hallados = [];
   for (const f of ficheros) {
-    sinComentarios(fs.readFileSync(f, 'utf8')).forEach((l, i) => {
+    // Comentarios fuera con el sitio único (SCRUM-694): el scanner de TypeScript, que conserva las
+    // líneas para que el `:N` del rojo apunte a la línea de verdad.
+    soloCodigo(fs.readFileSync(f, 'utf8'), f).split(/\r?\n/).forEach((l, i) => {
       if (NUMERO_CON_RESTO.test(l)) hallados.push(`${path.relative(RAIZ, f).split(path.sep).join('/')}:${i + 1}: ${l.trim().slice(0, 120)}`);
     });
   }
