@@ -4,7 +4,7 @@
 
 Versión: Tu IA (SCRUM-1936)
 
-A9: sin fallo que generalice. Un tropiezo de entorno sin consecuencia: el primer `git worktree add` chocó con un `.git/config` bloqueado por otra sesión; la rama nació igual, a `origin/main`, y el segundo intento la usó.
+A9: sin fallo que generalice — un tropiezo de entorno sin consecuencia: el primer `git worktree add` chocó con un `.git/config` bloqueado por otra sesión; la rama nació igual, a `origin/main`, y el segundo intento la usó.
 
 Puesto S5, encargo del orquestador (cabecera del 4-dic; firma SCRUM-1656 c.21408, delegación c.21978). **GO del fundador:** AUDITORIA-IA-4DIC.md §④ mejora 1 («top 1»), botón «Dale a las 3» de la página del fundador, 15:50Z del 4-dic-2026. Rama `scrum-1949-banco-al-ci`. Espec: SCRUM-1949 + AUDITORIA-IA-4DIC §R1/§④.1 + BANCO-HIBRIDO-IMPORTADOR.md (los dos fuera del repo). Sin esquema, sin dependencias, sin texto visible.
 
