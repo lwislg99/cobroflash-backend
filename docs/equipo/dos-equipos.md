@@ -219,6 +219,7 @@ clasificados por carpeta y nombre, y **por contenido** donde el nombre engañaba
 | `.claude/hooks/**` (los hooks de la casa: las cerraduras y los avisos que corren en cada sesión) | **J6** | firmada por los DOS jefes. Javier, en SCRUM-1648 c.22964 (28-nov-2026 05:41:56Z): «2-Doy el OK», a la pregunta «¿Lo fijamos en J6?». Luis, en SCRUM-1835 c.23049 (28-nov-2026 ~21:20Z): «si hooks», a la pregunta «¿darle a su equipo las llaves de la carpeta hooks?»; la fila la pidió el orquestador J en SCRUM-1835 c.22965. Cierra el hueco de §7.5 y lo que se resolvía caso a caso («.claude/hooks lo asigna un jefe»: 1792, 1831 y 1648b, los tres J6). NO entran, porque ninguna de las dos firmas los nombra: `.claude/settings.json`, donde se REGISTRA un hook, ni el resto de `.claude/**`; siguen en la fila de arriba. La pone la S0 (SCRUM-1648c) |
 | `DESIGN.md` | **S2** propone | firma un jefe |
 | `package.json` | cada uno SU línea de script | **una dependencia nueva la decide un jefe** |
+| `scripts/cerebro/medir-tarea.mjs` (el ÚNICO que escribe `ultimaMedida` del cerebro: del fichero de resultados del banco saca el acta de `docs/cerebro/medidas/` y regenera `src/core/cerebro/medidas.generado.ts`, sellado) | **S1** | por el ticket que lo crea: SCRUM-1950, carril S1 en su descripción; el cerebro (`src/core/cerebro/`) es de S1 |
 
 **Cómo nace la fila de un fichero de `scripts/`** (SCRUM-1480, 9-oct-2026: propuesta medida de la S0, aceptada
 por el orquestador de Luis). Obliga al equipo de Luis; al de Javier se le propone por su orquestador (§5).
