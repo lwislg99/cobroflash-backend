@@ -76,6 +76,19 @@ async function renderPartesOficinaView(container, opts) {
   const pendientes = (datos && datos.pendientes) || [];
   const leidos = datos && typeof datos.firmadosLeidos === 'number' ? datos.firmadosLeidos : null;
 
+  // SCRUM-1899 P1 · se llega con un parte YA elegido: «Poner precios» del detalle del parte o de su fila
+  // (`parteDetailView.js`, `salidaValorarDelParte`). Se abre ese, sin pulsar nada, y se marca su fila.
+  // Sólo un entero positivo: cualquier otra cosa es «no viene ninguno», y la pantalla espera como siempre.
+  const pedido = opts && Number(opts.parteId);
+  const abrirAlEntrar = Number.isInteger(pedido) && pedido > 0 ? pedido : null;
+  function abrirFila(id) {
+    Array.prototype.forEach.call(lista.children, function (fila) {
+      if (fila.getAttribute('data-po-parte') === String(id)) fila.setAttribute('aria-current', 'true');
+      else fila.removeAttribute('aria-current');
+    });
+    pintarParte(id, detalle, container, opts);
+  }
+
   if (!pendientes.length) {
     // 🔴 CERO NO ES UNA SOLA COSA, y aquí se distinguen las dos: «no queda ninguno» es una buena
     // noticia; «no he podido leerlos» es una avería que no se puede pintar como una buena noticia.
@@ -86,6 +99,8 @@ async function renderPartesOficinaView(container, opts) {
     lista.innerHTML = '<div class="customers-card"><div class="empty-state">'
       + '<div class="empty-state-icon">' + (leidos === null ? '⚠️' : '✅') + '</div>'
       + '<div class="empty-state-title">' + escHtml(texto) + '</div></div></div>';
+    // El parte pedido se abre igual: si otro lo valoró mientras, aquí se ve con sus precios (y su factura).
+    if (abrirAlEntrar !== null) abrirFila(abrirAlEntrar);
     return;
   }
 
@@ -99,6 +114,7 @@ async function renderPartesOficinaView(container, opts) {
     // La clase se queda EXACTAMENTE en `customers-card`: el banco de SCRUM-1285 localiza la fila así.
     // Su CSS de botón cuelga de `#po-lista > button.customers-card`.
     fila.className = 'customers-card';
+    fila.setAttribute('data-po-parte', String(p.id)); // SCRUM-1899 P1: la fila del parte que llega en `parteId`
     fila.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;'
       + 'padding:12px 14px;margin-bottom:8px;cursor:pointer';
     fila.innerHTML =
@@ -116,6 +132,7 @@ async function renderPartesOficinaView(container, opts) {
     });
     lista.appendChild(fila);
   });
+  if (abrirAlEntrar) abrirFila(abrirAlEntrar);
 }
 
 /**
@@ -239,6 +256,20 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
   guardar.style.cssText = 'width:100%;margin-top:14px';
   guardar.textContent = 'Guardar precios';
   card.appendChild(guardar);
+
+  // SCRUM-1899 P1 · EL ÚLTIMO TRAMO DEL CAMINO: con los precios puestos, la factura sale AQUÍ. Es la
+  // MISMA pieza que en el parte y en su fila (`window.parteSalidaFactura`, parteDetailView.js, SCRUM-1780):
+  // su regla fail-closed, su rótulo y su confirmación antes de emitir. Esta vista trae todo lo que la regla
+  // lee (`serializeParteParaLaOficina`: candados, `invoiceId`, `sinValorar`). `soloEmitir`: aquí no se
+  // ofrece «Poner precios», que sería mandar a esta misma pantalla. Tras guardar se repinta con lo que
+  // devuelve el servidor, así que aparece en cuanto el último precio queda guardado. Cero texto nuevo.
+  const salidaFactura = typeof window.parteSalidaFactura === 'function'
+    ? window.parteSalidaFactura(parte, { soloEmitir: true })
+    : null;
+  if (salidaFactura) {
+    salidaFactura.className = 'parte-salida-presupuesto'; // el hueco y el ancho de su gemela en el parte
+    card.appendChild(salidaFactura);
+  }
 
   guardar.onclick = function () {
     const precios = entradas.map(function (e) {
