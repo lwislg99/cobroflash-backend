@@ -279,8 +279,9 @@ export function crearCerebro(config?: ConfigCerebro | null): Cerebro {
       try {
         const lista: TareaDisponible[] = [];
         for (const tarea of Object.keys(REGISTRO_TAREAS) as TareaId[]) {
-          const definicion = definicionDeTarea(tarea);
-          if (definicion && elegido.ofrece(tarea) === true) lista.push({ tarea, tareaVersion: definicion.version });
+          // `registrada`, no `definicion`: así no se duplica el ancla de una mutación de SCRUM-1924.
+          const registrada = definicionDeTarea(tarea);
+          if (registrada && elegido.ofrece(tarea) === true) lista.push({ tarea, tareaVersion: registrada.version });
         }
         return lista;
       } catch {

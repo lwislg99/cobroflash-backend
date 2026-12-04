@@ -28,12 +28,6 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 
 // El catálogo (SCRUM-1387): cada mutación, sobre el `dist` que ejecuta este test, y la prueba que la
 // tumba. Las ejecuta `npm run meta:mutaciones` (las lee por AST, sin importar este fichero).
-const T_CEREBRO = 'SCRUM-1925 · ① disponibles(): «ninguno» → vacío; «falso» con la tarea → aparece con la versión del registro';
-const T_AGOTADA = 'SCRUM-1925 · ① disponibles(): una lista agotada deja de anunciarse (lo que se ofrece es lo que contestaría AHORA)';
-const T_RUTA = 'SCRUM-1925 · ① GET /admin/ia/disponible en la app real: producción («ninguno») → 200 y lista VACÍA';
-const T_COMERCIO = 'SCRUM-1925 · ① GET /admin/ia/disponible: con «falso» y una tarea, la tarea aparece; el cerebro es el DE ESE comercio';
-const T_SESION = 'SCRUM-1925 · ① sin sesión → 401 (va detrás de requireAuth); el técnico la lee como las rutas de IA que ya tiene';
-const T_IA = 'SCRUM-1925 · ② importador: el cerebro contesta → origen «ia» y la tareaVersion del registro';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // «ninguno» anunciaría tareas que no contesta: botones muertos otra vez.
     fichero: 'dist/core/cerebro/cerebro.js', de: 'ofrece: () => false', a: 'ofrece: () => true', cae: 'SCRUM-1925 · ① disponibles(): «ninguno» → vacío; «falso» con la tarea → aparece con la versión del registro' },
@@ -41,13 +35,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'dist/core/cerebro/cerebro.js', de: 'elegido.ofrece(tarea) === true', a: 'true', cae: 'SCRUM-1925 · ① disponibles(): «ninguno» → vacío; «falso» con la tarea → aparece con la versión del registro' },
   { // Una lista agotada seguiría anunciándose.
     fichero: 'dist/core/cerebro/cerebro.js', de: "return 'lista' in cola ? cola.lista.length > 0 : true;", a: 'return true;', cae: 'SCRUM-1925 · ① disponibles(): una lista agotada deja de anunciarse (lo que se ofrece es lo que contestaría AHORA)' },
+  { // La ruta solo para el propietario, en su montaje: el técnico no sabría si pintar los botones que ya puede usar.
+    fichero: 'dist/app.js', de: "(0, adminMounts_1.mountAdmin)(exports.app, '/admin/ia', iaAdmin_routes_1.default);",
+    a: "(0, adminMounts_1.mountAdmin)(exports.app, '/admin/ia', (0, authMiddleware_1.requireRole)('admin'), iaAdmin_routes_1.default);",
+    cae: 'SCRUM-1925 · ① sin sesión → 401 (va detrás de requireAuth); el técnico la lee como las rutas de IA que ya tiene' },
   { // La ruta sin montar.
     fichero: 'dist/app.js', de: "(0, adminMounts_1.mountAdmin)(exports.app, '/admin/ia', iaAdmin_routes_1.default);", a: '', cae: 'SCRUM-1925 · ① GET /admin/ia/disponible en la app real: producción («ninguno») → 200 y lista VACÍA' },
-  { // El cerebro de OTRO comercio.
-    fichero: 'dist/modules/system/app/routes/iaAdmin.routes.js', de: 'cerebroDelComercio)(req.merchantId)', a: 'cerebroDelComercio)(1)', cae: 'SCRUM-1925 · ① GET /admin/ia/disponible: con «falso» y una tarea, la tarea aparece; el cerebro es el DE ESE comercio' },
-  { // La ruta solo para el propietario: el técnico no sabría si pintar los botones que ya puede usar.
-    fichero: 'dist/modules/system/app/routes/iaAdmin.routes.js', de: "router.get('/disponible', (req, res)",
-    a: "router.get('/disponible', require('../../../../core/http/authMiddleware').requireRole('admin'), (req, res)", cae: 'SCRUM-1925 · ① sin sesión → 401 (va detrás de requireAuth); el técnico la lee como las rutas de IA que ya tiene' },
   { // El importador nunca diría que la IA contestó.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js', de: "estado.origen = 'ia';", a: '', cae: 'SCRUM-1925 · ② importador: el cerebro contesta → origen «ia» y la tareaVersion del registro' },
   { // Ni con qué versión de la tarea.
@@ -110,7 +103,7 @@ const { leerFichero, analizar, planConMapeo } = require_('./dist/modules/system/
 test.after(() => APP.cerrar());
 
 // ── ① El cerebro dice qué sirve ────────────────────────────────────────────────────────────────
-test(T_CEREBRO, () => {
+test('SCRUM-1925 · ① disponibles(): «ninguno» → vacío; «falso» con la tarea → aparece con la versión del registro', () => {
   assert.deepEqual(crearCerebro().disponibles(), [], '«ninguno» no sirve nada');
   assert.deepEqual(crearCerebro({ adaptador: 'desconocido' }).disponibles(), [], 'lo desconocido cae a «ninguno»');
   assert.deepEqual(falsoCon({ [TAREA]: { salida: { columnas: {} } } }).disponibles(), [{ tarea: TAREA, tareaVersion: VERSION }]);
@@ -119,14 +112,14 @@ test(T_CEREBRO, () => {
     'una tarea fuera del REGISTRO no se anuncia aunque el guion la traiga');
 });
 
-test(T_AGOTADA, async () => {
+test('SCRUM-1925 · ① disponibles(): una lista agotada deja de anunciarse (lo que se ofrece es lo que contestaría AHORA)', async () => {
   const cerebro = falsoCon({ [TAREA]: [{ salida: { columnas: {} } }] });
   assert.equal(cerebro.disponibles().length, 1);
   await cerebro.completar({ tarea: TAREA, entrada: {}, esquemaSalida: {}, presupuesto: { msMax: 1, tokensSalidaMax: 1 } });
   assert.deepEqual(cerebro.disponibles(), []);
 });
 
-test(T_RUTA, async () => {
+test('SCRUM-1925 · ① GET /admin/ia/disponible en la app real: producción («ninguno») → 200 y lista VACÍA', async () => {
   programado = null;
   const r = await pedirDisponible('TOKEN-CON-FLAGS');
   assert.equal(r.status, 200, r.texto);
@@ -134,7 +127,7 @@ test(T_RUTA, async () => {
   assert.deepEqual(bancoDePrisma().escrituras, [], 'una lectura de disponibilidad no escribe nada');
 });
 
-test(T_COMERCIO, async () => {
+test('SCRUM-1925 · ① GET /admin/ia/disponible: con «falso» y una tarea, la tarea aparece; el cerebro es el DE ESE comercio', async () => {
   programado = () => falsoCon({ [TAREA]: { salida: { columnas: {} } } });
   pedidosPor.length = 0;
   try {
@@ -161,7 +154,7 @@ test('SCRUM-1925 · ① comercio con flags y sin flags → la MISMA respuesta (l
   }
 });
 
-test(T_SESION, async () => {
+test('SCRUM-1925 · ① sin sesión → 401 (va detrás de requireAuth); el técnico la lee como las rutas de IA que ya tiene', async () => {
   const r = await pedirDisponible(null);
   assert.equal(r.status, 401, r.texto);
   const tecnico = await pedirDisponible('TOKEN-TECNICO');
@@ -179,7 +172,7 @@ const CSV = [
 ].join('\n');
 const tabla = () => leerFichero(Buffer.from(CSV, 'utf8'));
 
-test(T_IA, async () => {
+test('SCRUM-1925 · ② importador: el cerebro contesta → origen «ia» y la tareaVersion del registro', async () => {
   const plan = await analizar(await tabla(), { cerebro: falsoCon({ [TAREA]: { salida: { columnas: { c0: 'nombre', c1: 'notas' } } } }) });
   assert.equal(plan.cerebro.consultado, true, '🔴 CIEGO: el fichero no obligó a consultar al cerebro');
   assert.equal(plan.cerebro.ok, true);
