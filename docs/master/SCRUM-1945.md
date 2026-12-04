@@ -45,6 +45,8 @@ Versión: Hotfix del piloto 2 (SCRUM-1937)
   DELETE no lleva cuerpo). El guard no se toca.
 - Microcopy: `docs/microcopy/2026-12-04-SCRUM-1945-visor-y-quitar-foto.md` (firma nº51, c.23193).
 
+A9: comprobación → `tests/scrum1945-fotos-visor-y-quitar.test.mjs`
+
 ## FALTA
 
 1. Verificación en yaqu.app (+qa/46) tras el despliegue del merge.
