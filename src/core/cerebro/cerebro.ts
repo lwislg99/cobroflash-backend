@@ -118,7 +118,7 @@ function esObjeto(v: unknown): v is object {
 // idéntico al que midió el banco: eso es R1 de la auditoría (el banco mide una copia), no esta pieza.
 
 /** Lo que mide el umbral. Cerrada: una métrica nueva es un cambio revisado del script y de aquí. */
-export type MetricaDeBanco = 'puntos_0_ediciones';
+export type MetricaDeBanco = 'puntos_aceptando_sugerencias';
 
 export interface MedidaDeBanco {
   /** Tarea y versión del registro que se midieron. */
@@ -176,13 +176,14 @@ function congelarHondo<T>(o: T): T {
 export const REGISTRO_TAREAS: Readonly<Record<TareaId, DefinicionTarea>> = congelarHondo({
   'importador.mapeo_columnas': {
     version: '1',
-    banco: 'Banco híbrido del importador (S5, fuera del repo): apéndices H3 ciego, «PRUEBA REAL 3-dic» y H4 ciego',
-    // SCRUM-1950 ④ · El umbral es de PUNTOS CON 0 EDICIONES al primer intento, y se queda en 0,98.
-    // NO «sin umbral porque manda la vista previa» (D4 del PLAN-1.2): con el dato del H4 ciego, la
-    // vista previa da 171/176 con una edición CON modelo y SIN él (Qwen 88/176 = solo código 88/176),
-    // así que una métrica de vista previa encendería un modelo que no aporta ni un punto. La vista
-    // previa protege los DATOS; el umbral decide si se CONSULTA al modelo. Detalle: SCRUM-1950.md.
-    metrica: 'puntos_0_ediciones',
+    banco: 'tests/scrum1949-banco-ia-importador.test.mjs: holdouts sintéticos H a H4 contra el motor.ts REAL, más las cintas de Qwen con el adaptador «falso» (SCRUM-1949)',
+    // SCRUM-1950 ④ · QUÉ MIDE EL UMBRAL: los puntos del import si la persona ACEPTA las sugerencias
+    // del modelo (la cinta), H4 tal cual, primer intento. Se queda en 0,98; NO «sin umbral» (D4).
+    // Con el motor real (SCRUM-1949) el modelo no puede mover los puntos con 0 ediciones (el plan es
+    // el MISMO con y sin cerebro: 8/176 en los dos), así que un umbral sobre ellos no lo abriría
+    // ningún modelo. Aceptar una sugerencia SÍ cambia lo que se importa: eso es lo que se mide.
+    // La medida (y su `fuente`, `nota`, `pruebaReal`) la escribe scripts/cerebro/medir-tarea.mjs.
+    metrica: 'puntos_aceptando_sugerencias',
     umbral: 0.98,
     ultimaMedida: MEDIDAS['importador.mapeo_columnas'] ?? null,
   },

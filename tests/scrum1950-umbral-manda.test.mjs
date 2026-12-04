@@ -9,7 +9,8 @@
 //   ② LA VÁLVULA falla cerrada: sin medida, sello roto (cifra tocada a mano), otra versión, otro
 //      prompt, otra métrica, cifras incoherentes, una fila perdida en silencio → no se sirve.
 //   ③ LA MEDIDA LA ESCRIBE EL SCRIPT: `medidas.generado.ts` es, byte a byte, lo que
-//      `scripts/cerebro/medir-tarea.mjs` saca de las actas del repo; y la medida del registro es esa.
+//      `scripts/cerebro/medir-tarea.mjs` saca de las actas del repo; la medida del registro es esa; y
+//      las cifras del acta son las que el banco de la suite (SCRUM-1949) mide HOY sobre el motor real.
 //   ④ EL PROMPT VERSIONADO: la medida lleva la huella del prompt; una versión no se mide con dos
 //      prompts, y el prompt actual es el de la última acta de su versión (si cambias el prompt, sube
 //      la versión).
@@ -60,6 +61,8 @@ const { PROMPTS } = require_('./dist/core/cerebro/prompts.js');
 const { MEDIDAS } = require_('./dist/core/cerebro/medidas.generado.js');
 const { leerFichero, analizar } = require_('./dist/modules/system/domain/importadorClientes/motor.js');
 const script = await import(pathToFileURL(path.join(RAIZ, 'scripts/cerebro/medir-tarea.mjs')).href);
+const bancoSuite = await import(pathToFileURL(path.join(RAIZ, 'tests/_banco-ia-importador.mjs')).href);
+const METRICA = 'puntos_aceptando_sugerencias';
 
 const MAPEO = 'importador.mapeo_columnas';
 const GUION = { [MAPEO]: { salida: { columnas: { c0: 'nombre', c1: 'notas' } } } };
@@ -112,7 +115,7 @@ const HUELLA = 'a'.repeat(64);
 /** Una medida que PASA, sellada como la sellaría el script. */
 function medidaBuena(cambios = {}) {
   const m = {
-    tarea: MAPEO, version: '7', huellaPrompt: HUELLA, metrica: 'puntos_0_ediciones', fecha: '2026-12-04',
+    tarea: MAPEO, version: '7', huellaPrompt: HUELLA, metrica: METRICA, fecha: '2026-12-04',
     fuente: 'SCRUM-1 c.1', acierto: 99 / 100, aciertos: 99, de: 100, perdidasEnSilencio: 0,
     conUnaEdicion: { aciertos: 100, de: 100 }, nota: 'inventada para el test',
     resultados: { fichero: 'r.json', sha256: 'b'.repeat(64), modelo: 'm' }, huellaBanco: 'c'.repeat(64), acta: 'x.json',
@@ -120,7 +123,7 @@ function medidaBuena(cambios = {}) {
   };
   return { ...m, sello: selloDeMedida(m) };
 }
-const def = (medida, cambios = {}) => ({ version: '7', banco: 'b', metrica: 'puntos_0_ediciones', umbral: 0.98, ultimaMedida: medida, ...cambios });
+const def = (medida, cambios = {}) => ({ version: '7', banco: 'b', metrica: METRICA, umbral: 0.98, ultimaMedida: medida, ...cambios });
 
 test('SCRUM-1950 · ② la válvula falla CERRADA: cada defecto de la medida tiene su motivo, y solo la buena sirve', () => {
   // Control positivo: una medida bien hecha, por encima del umbral, SIRVE.
@@ -140,7 +143,8 @@ test('SCRUM-1950 · ② la válvula falla CERRADA: cada defecto de la medida tie
     ['otra_version', MAPEO, def(medidaBuena(), { version: '8' }), HUELLA],
     ['otro_prompt', MAPEO, def(medidaBuena()), 'd'.repeat(64)],
     ['otro_prompt', MAPEO, def(medidaBuena()), null],
-    ['otra_metrica', MAPEO, def(medidaBuena({ metrica: 'puntos_1_edicion' })), HUELLA],
+    // La discrepancia 0,98 frente a D4 era esto: un umbral comparado con una cifra de OTRA métrica.
+    ['otra_metrica', MAPEO, def(medidaBuena({ metrica: 'puntos_0_ediciones' })), HUELLA],
     ['cifras_incoherentes', MAPEO, def(medidaBuena({ acierto: 0.99, aciertos: 50 })), HUELLA],
     ['cifras_incoherentes', MAPEO, def(medidaBuena({ acierto: 1, aciertos: 0, de: 0 })), HUELLA],
     ['perdidas_en_silencio', MAPEO, def(medidaBuena({ perdidasEnSilencio: 1 })), HUELLA],
@@ -161,7 +165,7 @@ test('SCRUM-1950 · ② la válvula falla CERRADA: cada defecto de la medida tie
 
 test('SCRUM-1950 · ② la medida REAL del registro no pasa por su cifra, no por un tecnicismo (sello, prompt y métrica casan)', () => {
   const d = definicionDeTarea(MAPEO);
-  assert.equal(d.metrica, 'puntos_0_ediciones');
+  assert.equal(d.metrica, METRICA);
   assert.equal(d.umbral, 0.98);
   assert.deepEqual(veredictoDelBanco(MAPEO, d, huellaDelPrompt(MAPEO)), { sirve: false, motivo: 'bajo_umbral' },
     'si saliera otro motivo, la medida estaría mal hecha y el «no» no diría nada del banco');
@@ -181,28 +185,43 @@ test('SCRUM-1950 · ③ medidas.generado.ts es EXACTAMENTE lo que el script saca
   for (const tarea of Object.keys(REGISTRO_TAREAS)) {
     assert.equal(REGISTRO_TAREAS[tarea].ultimaMedida, MEDIDAS[tarea] ?? null, `${tarea}: ultimaMedida sale del generado`);
   }
-  // La medida real del mapeo, sacada del fichero de resultados del H4 ciego (SCRUM-1879 c.23167).
+  // La medida real del mapeo (SCRUM-1950 c.23205): H4 tal cual, aceptando la cinta de Qwen, motor real.
   const m = MEDIDAS[MAPEO];
   assert.deepEqual({ aciertos: m.aciertos, de: m.de, acierto: m.acierto, perdidas: m.perdidasEnSilencio, conUna: m.conUnaEdicion },
-    { aciertos: 88, de: 176, acierto: 0.5, perdidas: 0, conUna: { aciertos: 171, de: 176 } });
+    { aciertos: 16, de: 176, acierto: 16 / 176, perdidas: 0, conUna: { aciertos: 86, de: 176 } });
 });
 
-test('SCRUM-1950 · ③ el acta lleva hashes y SOLO cifras (ni una celda ni un nombre del fichero de resultados)', () => {
+test('SCRUM-1950 · ③ las cifras del acta son las que el banco de la suite mide HOY, con las mismas cintas', async () => {
+  const hoy = await bancoSuite.medirBanco();
+  let vistas = 0;
+  for (const { ruta, acta } of script.leerActas(RAIZ)) {
+    const d = definicionDeTarea(acta.tarea);
+    if (!d || d.version !== acta.version || !script.BANCOS[acta.tarea]) continue;
+    vistas++;
+    assert.deepEqual(acta.runs, script.runsDelBanco(acta.tarea, hoy, bancoSuite.JUEGOS_DEL_REGISTRO),
+      `${ruta}: el banco ya no mide lo que dice el acta (¿se re-ancló SCRUM-1949?). Vuelve a medir con scripts/cerebro/medir-tarea.mjs`);
+    const cintas = readFileSync(path.join(RAIZ, acta.cintas.fichero));
+    assert.equal(bancoSuite.sha256(cintas), acta.cintas.sha256, `${ruta}: las cintas del modelo cambiaron: la medida es de otras respuestas. Vuelve a medir`);
+  }
+  assert.ok(vistas >= 1, '🔴 CIEGO: ninguna acta de la versión vigente de una tarea con banco');
+});
+
+test('SCRUM-1950 · ③ el acta lleva hashes y SOLO cifras (ni una celda ni un nombre del banco)', () => {
   const hex = /^[0-9a-f]{64}$/;
   for (const { ruta, acta } of script.leerActas(RAIZ)) {
-    assert.match(acta.resultados.sha256, hex, ruta);
+    assert.match(acta.cintas.sha256, hex, ruta);
+    assert.match(acta.promptVerificadoEn.sha256, hex, `${ruta}: sin el fichero donde se comprobó el prompt`);
     assert.ok(acta.banco.length > 0, `${ruta}: sin ficheros de banco`);
     for (const f of acta.banco) assert.match(f.sha256, hex, `${ruta} · ${f.ruta}`);
+    assert.ok(acta.banco.some((f) => f.ruta.endsWith('motor.ts')), `${ruta}: el acta no dice qué programa se midió`);
     for (const r of acta.runs) {
-      assert.deepEqual(Object.keys(r).sort(), ['juego', 'ok', 'perdidasEnSilencio', 'rep', 'total', 'unaEdicion'], ruta);
+      assert.deepEqual(Object.keys(r).sort(), ['juego', 'perdidasEnSilencio0', 'puntos0', 'puntos1', 'puntosCinta', 'sobrantesCinta', 'total'], ruta);
       assert.match(r.juego, /^[A-Za-z0-9]{1,8}$/, `${ruta}: un «juego» es una etiqueta corta, no un dato`);
     }
   }
-  // Control negativo del script: un fichero de resultados sin primer intento NO da medida.
-  assert.throws(() => script.actaDeResultados({ tarea: MAPEO, version: '1', huellaPrompt: HUELLA, metrica: 'puntos_0_ediciones',
-    fuente: 'SCRUM-1 c.1', nota: '', resultados: { inicio: '2026-12-04T00:00:00Z', runs: [{ juego: 'H', rep: 1, nota: { ok: 1, total: 1 },
-      vistaPrevia: { e1: { ok: 1 } }, recuento: { perdidasEnSilencio: 0 } }] }, ficheroResultados: 'r', shaResultados: HUELLA, banco: [] }), /primer intento/);
-  assert.throws(() => script.actaDeResultados({ metrica: 'puntos_1_edicion' }), /métrica desconocida/);
+  // Controles negativos del script: un banco sin el juego, o una métrica que no sabe medir, no dan medida.
+  assert.throws(() => script.runsDelBanco(MAPEO, { res: { talCual: {} } }, ['H4a']), /no trae el juego H4a/);
+  assert.throws(() => script.medidaDeActa({ metrica: 'puntos_0_ediciones', runs: [] }, 'x'), /métrica desconocida/);
 });
 
 // ── ④ el prompt versionado ───────────────────────────────────────────────────────────────────

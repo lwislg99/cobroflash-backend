@@ -8,24 +8,24 @@ export const MEDIDAS: Readonly<Record<string, MedidaDeBanco | undefined>> = {
     "tarea": "importador.mapeo_columnas",
     "version": "1",
     "huellaPrompt": "7865dc50c51ebe35ef3793a748a429ad2ab3ed790c30a239fd7d446024dfd0c9",
-    "metrica": "puntos_0_ediciones",
-    "fecha": "2026-12-03",
-    "fuente": "SCRUM-1879 c.23167",
-    "acierto": 0.5,
-    "aciertos": 88,
+    "metrica": "puntos_aceptando_sugerencias",
+    "fecha": "2026-12-04",
+    "fuente": "SCRUM-1950 c.23205",
+    "acierto": 0.09090909090909091,
+    "aciertos": 16,
     "de": 176,
     "perdidasEnSilencio": 0,
     "conUnaEdicion": {
-      "aciertos": 171,
+      "aciertos": 86,
       "de": 176
     },
-    "nota": "H4 ciego, combinada v4 congelada, primer intento: Qwen 50 % = Llama = solo código. Con UNA edición en la vista previa, 97,2 % y ningún cliente perdido. No pasa el umbral: el modelo solo sugiere.",
+    "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 16/176. Sin modelo (0 ediciones) el motor da 8/176 y el modelo no lo puede mover. Con los NIF de relleno corregidos, la cinta da 173/176. No pasa el umbral: el modelo solo sugiere.",
     "resultados": {
-      "fichero": "h4-ciego-qwen2.5_7b-instruct.json",
-      "sha256": "e722cc540bc821ac46c137a6a183a6c3fa8036dfc9a51ebd896eba210b244b8b",
+      "fichero": "tests/fixtures/banco-ia-importador/cintas-qwen.json",
+      "sha256": "13d968a0026644179b92a5c3270e633bc1e8db0a9fa88bc47346348713c79a8a",
       "modelo": "qwen2.5:7b-instruct"
     },
-    "huellaBanco": "7b25e0051d95da04520743c7bf2cccbd6a03d72c4e27ec24ca8981c388436f95",
+    "huellaBanco": "91607930ae5eeb2880c95c34c91442021e4e33a626c657761f18e41b11a6d121",
     "acta": "docs/cerebro/medidas/importador.mapeo_columnas.v1.json",
     "pruebaReal": {
       "fuente": "SCRUM-1879 c.23151",
@@ -33,6 +33,6 @@ export const MEDIDAS: Readonly<Record<string, MedidaDeBanco | undefined>> = {
       "de": 192,
       "conUnaEdicion": 192
     },
-    "sello": "bb45d944ca417b7542af5dfe5f8ecf4b40accf003568ea6c01a8e9e1c7cd7662"
+    "sello": "eb24a2be3de1d0f83370f34483d0f41a72ae740ae2815d189105c1ee4d5c031c"
   }
 };
