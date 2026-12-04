@@ -1189,6 +1189,10 @@ function openExpenseModal(expense, opts) {
         // un detalle del serializador, y aquí la decisión —no tocar la foto guardada— tiene que
         // verse en el código.
         ...(receiptData !== undefined ? { receiptData } : {}),
+        // SCRUM-1898b (a) · desde la ficha del Trabajo el gasto lleva SU trabajo (`jobId`, SCRUM-1898):
+        // así la avería SIN presupuesto también tiene gastos. Fuera de la ficha (pantalla Gastos) la
+        // clave no viaja y la edición no mueve el gasto de trabajo.
+        ...(fixedJob && fixedJob.id != null ? { jobId: Number(fixedJob.id) } : {}),
         currency: window.appLocale?.currency || 'EUR',
       };
 
