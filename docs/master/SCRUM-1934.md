@@ -4,6 +4,8 @@
 
 Versión: 1.5 Subidas rápidas (SCRUM-1932)
 
+A9: aviso → cicatriz S3 «Retoqué un test con Get-Content y Set-Content en PowerShell 5.1, que leyó el UTF-8 sin BOM como ANSI y lo dejó en mojibake.» — no se pudo comprobar: es un comando de mi shell, y ningún guard lee lo que una sesión teclea. Los otros tres tropiezos (un `node` hijo con el entorno heredado, un temporal que se borraba fuera de la función que lo crea y una cifra sin ancla en un comentario) los cazó el `pre-push` antes del primer push.
+
 Puesto S3, encargo del orquestador (cabecera del 4-dic; firma SCRUM-1656 c.21408, delegación c.21978). Hija de SCRUM-1932: la auditoría c.23177 (S3, `AUDITORIA-CI.md` §③.3) propuso partir la tanda y el navegador en shards con un agregador que conserve el nombre del check. Rama `scrum-1934-shards-tanda`. Cogido en Jira c.23197.
 
 ## Qué entra
