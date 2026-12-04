@@ -202,6 +202,9 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   { method: 'POST',  path: '/admin/partes/:id/fotos', why: 'Fotos del antes y el después en el parte que él rellena en la obra (SCRUM-1938); solo en borrador' },
   { method: 'GET',   path: '/admin/partes/:id/fotos', why: 'Ver las fotos de su parte (SCRUM-1938)' },
   { method: 'PATCH', path: '/admin/partes/:id/fotos/:fotoId', why: 'Poner o cambiar el texto de una foto de su parte; solo el texto y solo en borrador (SCRUM-1938)' },
+  // SCRUM-1945 · quitar una foto de SU parte: el mismo candado (solo en borrador, 409 si está firmado) y la
+  // misma puerta (`findParte`). Es su trabajo de campo, como hacerla.
+  { method: 'DELETE', path: '/admin/partes/:id/fotos/:fotoId', why: 'Quitar una foto de su parte; solo en borrador (SCRUM-1945)' },
   // SCRUM-1939 · el tiempo del parte: «Empezar a trabajar» ⇄ «Parar» y el tiempo a mano. Trabajo de
   // campo puro, del que está en la obra. Pasan por `findParte` (sus obras, SCRUM-992), solo en
   // borrador, y no sirven ni un importe: responden tramos (horas y minutos), nada más.

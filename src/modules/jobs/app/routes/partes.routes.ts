@@ -959,6 +959,7 @@ router.post('/:id/firmar', async (req: any, res) => {
 //
 // ⚠️ El sellado (`contenidoHash`) NO cubre las fotos: son adjunto, no contenido firmado (como
 // `equipmentId`). Fuera de v1: borrar fotos, fotos tras la firma, fotos en el PDF, fecha EXIF.
+// SCRUM-1945 (v2, pedida por el fundador): borrar SÍ, solo en borrador — `DELETE …/fotos/:fotoId`.
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
 /** Lo que viaja de cada foto: ni los bytes ni el sha. La fecha es la de subida. */
@@ -1084,6 +1085,36 @@ router.patch('/:id/fotos/:fotoId', async (req: any, res) => {
     return res.json(hecha);
   } catch (err: any) {
     console.error('[PATCH /admin/partes/:id/fotos/:fotoId]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── DELETE /admin/partes/:id/fotos/:fotoId — SCRUM-1945 · «Quitar» una foto, SOLO en borrador ──────
+//
+// Medido antes de escribirlo: el albarán NO tiene DELETE de adjunto (el único de la casa es el de los
+// documentos del cliente, de admin), así que es endpoint NUEVO y aditivo, calcado del DELETE de tramos:
+// `findParte` (merchant + «es suyo», SCRUM-992) → candado del contenido (409 con el motivo de siempre,
+// la foto NO se borra) → `deleteMany` atado a merchant + `entityType: 'parte'` + ESTE parte (un id de
+// otro parte o de otro merchant borra 0 filas = 404). Devuelve la galería que queda, para repintar.
+// El histórico del trabajo (`GET /admin/jobs/:id/fotos`) lee la misma tabla: el borrado se refleja solo.
+router.delete('/:id/fotos/:fotoId', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+    const fotoId = Number(req.params.fotoId);
+    if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });
+    const r = await prisma.attachment.deleteMany({
+      where: { id: fotoId, merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
+    });
+    if (r.count === 0) return res.status(404).json({ error: 'not_found' });
+    return res.json(await fotosDelParte(req.merchantId, parte.id));
+  } catch (err: any) {
+    console.error('[DELETE /admin/partes/:id/fotos/:fotoId]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });
