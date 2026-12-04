@@ -32,3 +32,43 @@ Mutaciones: catálogo → `tests/scrum1925-ia-disponible.test.mjs`
 ## Para P5 (S2)
 
 `GET /admin/ia/disponible` → `{ adaptador: string, tareas: { tarea: TareaId, tareaVersion: string }[] }`. Un botón de IA se pinta SOLO si su tarea está en `tareas`. Hoy el registro tiene una sola tarea (`importador.mapeo_columnas`) y en producción la lista sale vacía: **ningún botón de IA de las 5 rutas tiene hoy una tarea en el registro**, así que con esta respuesta P5 los oculta todos. Darles tarea propia es otro encargo (registro cerrado: añadir una es un cambio revisado).
+
+---
+
+## SCRUM-1925b · P5 — la pantalla oculta los botones de IA sin tarea detrás (S2, tramo PANTALLA)
+
+**Medido contra:** `origin/main` = `12798510894197275d42e565403447fcf98b360a` · 2026-12-04T10:43:55Z
+
+Versión: Tu IA (SCRUM-1936)
+
+**Skill UI:** cargada (yaqu-premium-ui) · solo se OCULTA con el atributo `hidden` (regla global `[hidden]`, SCRUM-731): ni tokens, ni estilos, ni texto nuevo.
+
+A9: sin fallo que generalice — un suelo de mi test buscaba «Sugerir con IA» en `textContent` y el editor lo rotula con `innerHTML`; lo cazó el propio suelo («veo 0») antes de tomar el rojo por bueno, y se corrigió en el test antes de la cura.
+
+Puesto S2, encargo del orquestador (cabecera del 4-dic; firma SCRUM-1656 c.21408, delegación c.21978). Rama `scrum-1925-botones-muertos`, encima de lo que S1 dejó en `main` con #3566 (lo de arriba no se toca).
+
+### Qué se hizo
+
+- **La puerta, en `public/dashboard/js/api.js`** (ya carga antes que todas las vistas): `TAREAS_IA_DE_PANTALLA` (qué tarea pide cada botón), `iaTareasDisponibles()` (UNA petición a `GET /admin/ia/disponible` por carga; un fallo no se guarda) e `iaMostrarSoloSiDisponible(tarea, elementos)`: oculta YA y enseña solo si la respuesta nombra esa tarea. **Falla cerrado:** sin red, 5xx o forma rara → oculto. Si la puerta no estuviera cargada, cada vista oculta igual.
+- **Los cinco sitios** (censo de SCRUM-1919 «Lo que NO se ha hecho», más los dos que abren el mismo asistente):
+
+| botón | fichero | tarea pedida |
+|---|---|---|
+| «✨ Sugerir con IA» (editor) | `quotesView.js` | `presupuesto.sugerir_lineas` |
+| «🎤 Dictar el trabajo» (cotización rápida) | `homeView.js` | `presupuesto.sugerir_lineas` |
+| «Leer ticket» (gasto) | `expensesView.js` | `gasto.leer_ticket` |
+| «Ordenar en líneas» + su tarjeta (parte) | `parteDetailView.js` | `parte.ordenar_dictado` |
+| «🎤 Dictar el parte» (albarán) | `jobDetailView.js` | `albaran.sugerir_lineas` |
+
+- `openAiMessageModal` («Generar mensaje») no tiene llamador: no pinta botón, no entra.
+- **El hueco del parte se cierra, no se rotula:** sin «Ordenar en líneas», la tarjeta «Cuéntalo con tu voz / Usa el micrófono de tu teclado. Luego lo ordenamos.» promete lo que ya no hace y lo escrito no va a ningún sitio, así que se oculta ENTERA. Excepción: si quedó una propuesta recuperada sin añadir (SCRUM-1675), la tarjeta se queda —es trabajo del técnico— y solo se ocultan el botón y la pista.
+- **Hoy en producción los cinco salen ocultos:** ninguna de esas tareas está en `REGISTRO_TAREAS` (solo `importador.mapeo_columnas`) y el adaptador es «ninguno». Registrarlas es un cambio revisado del registro (otro encargo); cuando llegue, el id tiene que ser EXACTAMENTE el de `TAREAS_IA_DE_PANTALLA`, o cambiarse allí.
+- `GET /admin/ia/disponible` pasa de `declaradas` a `retiradas` en `scripts/_sin-consumir-declarados.json`, y tiene contrato en `scripts/_datos-del-censo.mjs` (dato de producción: `tareas: []`), que exigía `scrum1560`.
+
+### Medido
+
+- Rojo primero (commit propio, antes de la cura): `tests/scrum1925b-botones-ia-muertos.test.mjs` contra `main` → **11 de 12 en rojo** (el verde es el control negativo del detector AST). Con la cura: **12/12**.
+  - Editor y parte MONTADOS en `_banco-vistas.mjs`, con la ruta servida por `fetch` (decide el `apiRequest` de verdad): producción → oculto; 500 y sin red → oculto; otra tarea (la del importador) → oculto; **control positivo** con su tarea → visible.
+  - Cotización rápida, gasto, albarán (y el editor otra vez): por AST, cada botón pasa por `iaMostrarSoloSiDisponible(TAREAS_IA_DE_PANTALLA.<su tarea>, <botón>)`; control negativo: una llamada comentada o con la tarea de otro botón no cuenta.
+- Vecinos (222 ficheros que tocan estas pantallas, `api.js`, la declaración o el registro): ver el informe de entrega.
+- yaqu.app: sin verificar (después del merge).

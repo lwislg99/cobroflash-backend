@@ -940,6 +940,12 @@ function openExpenseModal(expense, opts) {
   const btnVerla = document.getElementById('exp-foto-ver');
   const btnQuitarla = document.getElementById('exp-foto-quitar');
   const btnLeerTicket = document.getElementById('exp-leer-ticket');
+  // SCRUM-1925 P5 · el botón de leer el ticket se enseña SOLO si su tarea de IA se sirve. `hidden`
+  // gana al `style.display` de `mostrarFotoElegida`/`volverAElegir`, que siguen igual por debajo.
+  if (btnLeerTicket) {
+    if (typeof iaMostrarSoloSiDisponible === 'function') iaMostrarSoloSiDisponible(TAREAS_IA_DE_PANTALLA.leerTicketGasto, btnLeerTicket);
+    else btnLeerTicket.hidden = true;
+  }
 
   let fotoQuitada = false; // se envía `receiptData: null` al guardar si se quitó una foto YA guardada
   let previewEsDeUnaFotoNueva = false; // distingue la preview de un fichero recién elegido de la ya guardada

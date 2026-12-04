@@ -2906,13 +2906,26 @@
     // SCRUM-1675 · la propuesta que quedó sin añadir vuelve a su hueco, con lo corregido, y atada.
     var huecoDeLaPropuesta = contenedor.querySelector && contenedor.querySelector('[data-dictado-propuesta]');
     var borradorDelDictado = huecoDeLaPropuesta ? leerBorradorDelDictado(parteId) : null;
+    var hayPropuestaRecuperada = false;
     if (borradorDelDictado && borradorDelDictado.respuesta &&
         pintarPropuesta(huecoDeLaPropuesta, borradorDelDictado.respuesta)) {
       aplicarFotoDeLaPropuesta(huecoDeLaPropuesta, borradorDelDictado.correcciones);
       atarLaPropuesta();
+      hayPropuestaRecuperada = true;
     }
 
     var botonDictado = contenedor.querySelector && contenedor.querySelector('[data-dictado-ordenar]');
+
+    // SCRUM-1925 P5 · «Ordenar en líneas» se enseña SOLO si su tarea de IA se sirve. Sin él, la
+    // tarjeta entera promete lo que ya no hace («Luego lo ordenamos») y lo escrito no va a ningún
+    // sitio: se cierra el hueco, no se inventa un rótulo. Si quedó una propuesta recuperada sin
+    // añadir (SCRUM-1675), la tarjeta se queda —es trabajo del técnico— y solo se apagan el botón y
+    // la pista que lo anuncia. Falla cerrado: sin respuesta, oculto.
+    var tarjetaDictado = contenedor.querySelector && contenedor.querySelector('[data-parte-dictado]');
+    var pistaDictado = tarjetaDictado && tarjetaDictado.querySelector ? tarjetaDictado.querySelector('.parte-pista') : null;
+    var ordenarSinIA = hayPropuestaRecuperada ? [botonDictado, pistaDictado] : [tarjetaDictado];
+    if (typeof iaMostrarSoloSiDisponible === 'function') iaMostrarSoloSiDisponible(TAREAS_IA_DE_PANTALLA.ordenarDictadoParte, ordenarSinIA);
+    else ordenarSinIA.forEach(function (el) { if (el) el.hidden = true; });
     if (botonDictado && botonDictado.addEventListener) {
       botonDictado.addEventListener('click', async function () {
         // Se desactiva mientras viaja: dos pulsaciones seguidas son dos llamadas al modelo, y la
