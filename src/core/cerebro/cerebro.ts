@@ -59,10 +59,21 @@ export type Resultado<S> =
   | { ok: true; salida: S; modelo: string; tareaVersion: string; coste: Coste }
   | { ok: false; motivo: MotivoFallo; modelo: string | null; coste: Coste };
 
+/** SCRUM-1925 · Una tarea que este cerebro SIRVE ahora, con la versión del registro. */
+export interface TareaDisponible {
+  tarea: TareaId;
+  tareaVersion: string;
+}
+
 export interface Cerebro {
   /** 'ninguno' en producción; un banco puede inyectar otro. */
   readonly adaptador: string;
   completar<E, S>(p: Peticion<E>): Promise<Resultado<S>>;
+  /**
+   * SCRUM-1925 · Las tareas del REGISTRO que el adaptador sabe contestar. Con «ninguno», vacío: es
+   * la respuesta honesta de producción. Nunca lanza: ante cualquier duda, vacío (fail-closed).
+   */
+  disponibles(): TareaDisponible[];
 }
 
 const SIN_COSTE: Coste = { msPared: 0, tokensEntrada: null, tokensSalida: null, euros: 0 };
@@ -152,6 +163,8 @@ export function definicionDeTarea(tarea: unknown): DefinicionTarea | null {
 interface Adaptador {
   nombre: string;
   responder(tarea: TareaId, entrada: unknown): Promise<Resultado<unknown>>;
+  /** SCRUM-1925 · ¿Contestaría ahora a esta tarea (ya registrada)? Sin red y sin efectos. */
+  ofrece(tarea: TareaId): boolean;
 }
 
 /**
@@ -159,7 +172,7 @@ interface Adaptador {
  * llamador sigue por su camino determinista.
  */
 function adaptadorNinguno(): Adaptador {
-  return { nombre: 'ninguno', async responder() { return fallo('no_disponible'); } };
+  return { nombre: 'ninguno', async responder() { return fallo('no_disponible'); }, ofrece: () => false };
 }
 
 /** Una línea de guion: lo que el modelo «diría», o el fallo que daría. */
@@ -181,6 +194,12 @@ function adaptadorFalso(guion: object): Adaptador {
   }
   return {
     nombre: 'falso',
+    // Ofrece lo que su guion contestaría AHORA: una lista agotada ya solo da `no_disponible`.
+    ofrece(tarea) {
+      const cola = colas.get(tarea);
+      if (!cola) return false;
+      return 'lista' in cola ? cola.lista.length > 0 : true;
+    },
     async responder(tarea) {
       const cola = colas.get(tarea);
       if (!cola) return fallo('no_disponible');
@@ -252,6 +271,20 @@ export function crearCerebro(config?: ConfigCerebro | null): Cerebro {
         return r;
       } catch {
         return fallo('error');
+      }
+    },
+    disponibles(): TareaDisponible[] {
+      // SCRUM-1925 · Sale del REGISTRO, no del adaptador: una tarea que no está registrada no se
+      // anuncia aunque el adaptador diga que sí. Y su versión la pone el registro.
+      try {
+        const lista: TareaDisponible[] = [];
+        for (const tarea of Object.keys(REGISTRO_TAREAS) as TareaId[]) {
+          const definicion = definicionDeTarea(tarea);
+          if (definicion && elegido.ofrece(tarea) === true) lista.push({ tarea, tareaVersion: definicion.version });
+        }
+        return lista;
+      } catch {
+        return [];
       }
     },
   };

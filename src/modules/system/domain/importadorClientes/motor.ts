@@ -95,7 +95,14 @@ export type FilaPlan = {
 
 export type Recuento = { entrada: number; importar: number; rechazadas: number; ignoradas: number };
 
-export type EstadoCerebro = { adaptador: string; consultado: boolean; ok: boolean; motivo: string | null; modelo: string | null };
+/**
+ * SCRUM-1925 · `origen`: 'ia' SOLO si el cerebro contestó algo válido (sus sugerencias pasaron por
+ * aquí); en cualquier otro caso, 'codigo'. `tareaVersion`: la del registro cuando contestó; si no, null.
+ */
+export type EstadoCerebro = {
+  adaptador: string; consultado: boolean; ok: boolean; motivo: string | null; modelo: string | null;
+  origen: 'ia' | 'codigo'; tareaVersion: string | null;
+};
 
 export type Plan = {
   origen: Tabla['origen'];
@@ -537,7 +544,7 @@ function salidaValida(s: unknown): s is SalidaMapeo {
 }
 
 async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, columnas: Columna[], previa: Previa[]): Promise<EstadoCerebro> {
-  const estado: EstadoCerebro = { adaptador: cerebro.adaptador, consultado: false, ok: false, motivo: null, modelo: null };
+  const estado: EstadoCerebro = { adaptador: cerebro.adaptador, consultado: false, ok: false, motivo: null, modelo: null, origen: 'codigo', tareaVersion: null };
   // Solo se pregunta si hay algo SIN decidir: un fichero que el código entiende entero no gasta.
   if (!columnas.some((c) => c.origen === 'ninguno' && c.muestras.length > 0)) {
     estado.motivo = 'no_hace_falta';
@@ -561,6 +568,8 @@ async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, columnas: C
   if (!salidaValida(r.salida)) { estado.motivo = 'esquema_invalido'; estado.modelo = r.modelo; return estado; }
   estado.ok = true;
   estado.modelo = r.modelo;
+  estado.origen = 'ia';
+  estado.tareaVersion = typeof r.tareaVersion === 'string' ? r.tareaVersion : null;
   const sugeridas = r.salida.columnas;
   columnas.forEach((col, j) => {
     const rol = sugeridas[`c${j}`];
@@ -601,6 +610,7 @@ export function planConMapeo(tabla: Tabla, mapeo: Mapeo, excluidas: number[] = [
   }));
   return construirPlan(tabla, mapeo.filaCabecera, columnas, excluidas, {
     adaptador: 'ninguno', consultado: false, ok: false, motivo: 'mapeo_de_la_persona', modelo: null,
+    origen: 'codigo', tareaVersion: null,
   });
 }
 
