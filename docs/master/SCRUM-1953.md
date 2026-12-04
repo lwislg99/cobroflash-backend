@@ -122,3 +122,13 @@ Cumplirlo entero exige pasar `customerId` en el bot: obra J2 aparte, SCRUM-1960.
 | la baja sigue mandando antes (`wa_opt_out`) | «la baja sigue cortando ANTES» |
 | la respuesta del bot también se corta (Decisión 2) | «`exentoDeLaBaja` NO levanta la puerta» |
 | un noveno sender no pasa sin entrar en la tabla | «POBLACIÓN» |
+
+**Obligatorio del primer push (#3584, run 47381757102):** 2 rojos de 15.301, los dos trinquetes (1395b: veredicto de
+mudez caducado para scrum529; 812: la cobertura subió a 49), arreglados en el segundo commit; meta-guard parte 3
+código 2, no obligatorio, visto (lo leyó el orquestador en ese run; su log no lo bajé). El segundo commit (jv-j2ga)
+va tras mergear `origin/main` = `69327a83897ba07adef8f8687d12dd6c0459ea43`: `npm run censo:mudez -- --escribir`
+re-midió 1 de 152 (`scrum529`, sigue VIVO; sólo cambia su huella en `tests/_veredicto-mudez.json`), y
+`SUELO_GUARD_QUE_DECLARAN` pasa de 48 a 49 con su bloque en el comentario y la declaración de su mutación ④
+re-anclada al 49 (sin ella, `scrum812` cae en «mi ancla ④ muta la CONSTANTE»: medido en local). El 49 se midió en
+local antes de tocar el número: con el suelo en 48, «LA COBERTURA HA SUBIDO a 49 (el suelo decía 48)», con el fichero
+nuevo en la lista; ese mismo estado es la mutación ④, y tumba su caso.
