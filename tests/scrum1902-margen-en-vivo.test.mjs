@@ -17,6 +17,41 @@ import { extraerTextoPdf, vecesEnPdf } from './_texto-del-pdf.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+// Las corre el meta-guard (SCRUM-1387); a mano: docs/master/evidencias/SCRUM-1902/mutaciones.mjs.
+// Cada campo, LITERAL: el lector no resuelve constantes.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // M1 · el panel deja de oír el coste: ya no es «en vivo».
+    fichero: 'public/dashboard/js/quotesView.js',
+    de: '    costeInput.addEventListener("input", onChange);\n',
+    a: '\n',
+    cae: 'SCRUM-1902 · 🔴 el dueño ve el margen EN VIVO: cifras, aviso del coste que falta y semáforo',
+  },
+  { // M2 · el panel cuelga de la vista previa del cliente.
+    fichero: 'public/dashboard/js/quotesView.js',
+    de: '    leftCard.appendChild(margenBox);\n  }',
+    a: '    previewBox.appendChild(margenBox);\n  }',
+    cae: 'SCRUM-1902 · 🔴 JAMÁS en la vista previa del cliente («Así lo verá el cliente»)',
+  },
+  { // M3 · el panel para cualquier rol.
+    fichero: 'public/dashboard/js/quotesView.js',
+    de: 'const veMargenEnVivo = !esDocumentoSuelto\n    && typeof window.puedeVerEconomia === \'function\' && window.puedeVerEconomia(window.appUserRole);',
+    a: 'const veMargenEnVivo = !esDocumentoSuelto;',
+    cae: 'SCRUM-1902 · 🔴 el TÉCNICO no lo ve: ni panel, ni las palabras',
+  },
+  { // M4 · una línea sin coste cuenta como cero.
+    fichero: 'public/dashboard/js/quoteMargen.js',
+    de: "if (crudo === '') return { coste: 0, conocido: false };",
+    a: "if (crudo === '') return { coste: 0, conocido: true };",
+    cae: 'SCRUM-1902 · 🔴 el coste de una línea: Σ coste × cantidad; vacío o ilegible NO es cero',
+  },
+  { // M5 · color con costes que faltan.
+    fichero: 'public/dashboard/js/quoteMargen.js',
+    de: 'tono: faltan > 0 ? null : tonoDelMargen(margenPct)',
+    a: 'tono: tonoDelMargen(margenPct)',
+    cae: 'SCRUM-1902 · 🔴 el margen: % sobre el documento; con costes que faltan, SIN color; sin base, NADA',
+  },
+];
+
 const texto = (n) => String((n && n.textContent) || '').trim();
 // En el banco, el `textContent` de un padre NO suma el de sus hijos: se lee el subárbol.
 // `fmtMoneyEs` separa la cifra del «€» con un espacio DURO (Intl es-ES): se normaliza para comparar.

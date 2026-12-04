@@ -40,7 +40,14 @@ transcritos en `docs/microcopy/2026-12-03-SCRUM-1902-margen-en-vivo.md`.
 - Base 11/11; 5 mutantes, 5 mueren: sin oyente del coste, panel en la vista previa, panel para cualquier rol,
   línea sin coste = cero, color con costes que faltan.
 
-Mutaciones: una vez → scripts/scrum1902-mutaciones.mjs
+Mutaciones: declaradas en el test (`MUTACIONES_QUE_ME_TUMBAN`, las corre el meta-guard) → a mano,
+`node docs/master/evidencias/SCRUM-1902/mutaciones.mjs`.
+
+- **Reconciliación tras el merge del motor (#3563), 4-dic:** el guion vivía en `scripts/scrum1902-mutaciones.mjs`
+  con su lista propia y su `spawnSync`, y el obligatorio lo tumbó por SCRUM-1480f (script sin fila en
+  dos-equipos.md §3.3) y SCRUM-1349 (heredaba el entorno). Regla 41: se cura el código, no el guard. Las 5
+  mutaciones pasan al test como `MUTACIONES_QUE_ME_TUMBAN` (cada una nombra el caso que tumba) y el guion se
+  muda a `docs/master/evidencias/SCRUM-1902/` con las piezas de la casa (patrón de SCRUM-1737).
 
 - **Regresión dirigida** (los ficheros que nombran `quotesView`, `quoteMargen`, `styles.css`, `renderQuotesView`,
   `textoMargen` o `margenDeLinea`): **212 ficheros, 1.834 casos**, en 5 lotes de ≤50: 1.830 pass · 1 skipped (lote 1)
