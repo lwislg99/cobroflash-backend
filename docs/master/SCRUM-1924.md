@@ -4,7 +4,7 @@
 
 Versión: 1.2 Tu IA (SCRUM-1819)
 
-A9: sin fallo que generalice — dos tropiezos de instrumento, cazados antes de afirmar nada: el primer verde tenía un test que se tumbaba a sí mismo (su MENSAJE hacía `JSON.stringify` de la config con el getter que revienta; se cambió la etiqueta por el índice, la aserción no se tocó), y una de las nueve mutaciones salió CIEGA (el patrón buscaba `REGISTRO_TAREAS` y `tsc` emite `exports.REGISTRO_TAREAS`); corregido el patrón, muere. La mutación «desconocido cae a falso» SOBREVIVIÓ a la primera versión del test: le faltaban configs con nombre desconocido Y guion válido; añadidas, muere.
+A9: sin fallo que generalice — dos tropiezos de instrumento, cazados antes de afirmar nada: el primer verde tenía un test que se tumbaba a sí mismo (su MENSAJE hacía `JSON.stringify` de la config con el getter que revienta; se cambió la etiqueta por el índice, la aserción no se tocó), y una de las nueve mutaciones salió CIEGA (el patrón buscaba `REGISTRO_TAREAS` y `tsc` emite `exports.REGISTRO_TAREAS`); corregido el patrón, muere. La mutación «desconocido cae a falso» SOBREVIVIÓ a la primera versión del test: le faltaban configs con nombre desconocido Y guion válido; añadidas, muere. Y el primer guion de mutaciones nació con su lista propia, fuera del catálogo de SCRUM-1387: lo cazó la tanda completa antes del push (el guard ya existía y funcionó; no hay lección nueva).
 
 Puesto S1, encargo del orquestador (cabecera del relevo del 4-dic; firma SCRUM-1656 c.21408, delegación c.21978). Rama `scrum-1924-cerebro-completo`. Espec: SCRUM-1924 + el contrato de S5 (CEREBRO-ENCHUFABLE.md, fuera del repo, §2.1-2.5 y §3) sobre el `cerebro.ts` que entró con SCRUM-1905 (#3563). Sin esquema, sin dependencias, sin variables de entorno nuevas (D3 sigue pendiente del fundador), sin texto visible.
 
@@ -22,8 +22,10 @@ Puesto S1, encargo del orquestador (cabecera del relevo del 4-dic; firma SCRUM-1
 
 - **Rojo primero** contra `main` sin tocar (build de `21f90122d`): `tests/scrum1924-cerebro-completo.test.mjs` 10/10 en rojo.
 - Verde: `scrum1924` 10/10 + `scrum1905-importador-motor` 22/22 = 32/32, 0 saltados.
-- Mutaciones: una vez → `docs/master/evidencias/SCRUM-1924/mutar.mjs` — 9 mutaciones sobre `dist`, 9 mueren, 0 ciegas: sin la puerta del registro · desconocido cae a «falso» · `crearCerebro` relanza · `completar` relanza · cola compartida · sin copia de la salida · versión del adaptador en vez de la del registro · `in` (hereda del prototipo) en vez de `hasOwnProperty` · segunda fábrica exportada.
-- Tanda completa: ver la sección «Tanda» (se anexa al acabar).
+Mutaciones: catálogo → `tests/scrum1924-cerebro-completo.test.mjs`
+
+- Las 9 mutaciones de su `MUTACIONES_QUE_ME_TUMBAN` (sobre `dist/core/cerebro/cerebro.js`, que es lo que el test ejecuta), con la réplica local `docs/master/evidencias/SCRUM-1924/mutar.mjs`: BASE 10/10 verde; **9 de 9 mueren por su `cae`**, 0 ciegas. Son: sin la puerta del registro · desconocido cae a «falso» · `crearCerebro` relanza · `completar` relanza · cola compartida · sin copia de la salida · versión del adaptador en vez de la del registro · `in` (hereda del prototipo) en vez de `hasOwnProperty` · segunda fábrica exportada.
+- **Tanda completa** (`tests/*.test.mjs`, TAP a fichero fuera del árbol), sobre el primer commit: 15.146 tests · 14.921 pass · **3 fail** · 222 saltados. Dos eran míos y el mismo: el primer guion de mutaciones traía su lista propia, fuera del catálogo (meta-guard `scrum1387`, y `scrum976` que corre `guards:entrada`). Arreglado como pide el guard, sin tocarlo: la lista pasa al test como `MUTACIONES_QUE_ME_TUMBAN` y el guion la importa; luego `scrum757` pidió `fichero` como literal y no como constante, también hecho. Re-corridos: `scrum1387`, `scrum757`, `scrum976`, `scrum1924` y `scrum1905` en verde; `guards:entrada` 187/187. El tercero, `scrum351`, es la topología de ESTA máquina (29 worktrees ajenos con `node_modules` que no resuelven), no el código: el mismo caso que registró SCRUM-1905.
 
 ## Lo que NO hace este ticket
 

@@ -18,6 +18,65 @@ import * as modulo from '../dist/core/cerebro/cerebro.js';
 
 const { crearCerebro, REGISTRO_TAREAS, definicionDeTarea } = modulo;
 
+// El catálogo (SCRUM-1387): cada mutación, sobre el `dist` que ejecutan estos tests, y el test que la
+// tumba. Lo corre `docs/master/evidencias/SCRUM-1924/mutar.mjs` (y el meta-guard del CI).
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // Sin la puerta del registro, una tarea desconocida llega al adaptador.
+    fichero: 'dist/core/cerebro/cerebro.js',
+    de: "if (!definicion)\n                    return fallo('no_disponible');",
+    a: '',
+    cae: 'SCRUM-1924 · ③ tarea fuera del registro → no_disponible, y el adaptador ni se entera',
+  },
+  { // Un nombre desconocido con guion válido se vuelve «falso».
+    fichero: 'dist/core/cerebro/cerebro.js',
+    de: "if (adaptador === 'falso') {",
+    a: "if (adaptador !== 'ninguno') {",
+    cae: 'SCRUM-1924 · ① crearCerebro: ausente, vacío o desconocido → «ninguno» (fail-closed)',
+  },
+  { // Una config que revienta tumba a quien crea el cerebro.
+    fichero: 'dist/core/cerebro/cerebro.js',
+    de: 'catch {\n        elegido = adaptadorNinguno();\n    }',
+    a: 'catch (e) {\n        throw e;\n    }',
+    cae: 'SCRUM-1924 · ① crearCerebro: ausente, vacío o desconocido → «ninguno» (fail-closed)',
+  },
+  { // `completar` deja escapar la excepción.
+    fichero: 'dist/core/cerebro/cerebro.js',
+    de: "catch {\n                return fallo('error');",
+    a: 'catch (e) {\n                throw e;',
+    cae: 'SCRUM-1924 · ④ el contrato NUNCA lanza: peticiones rotas y adaptadores que fallan acaban en un Resultado',
+  },
+  { // Dos cerebros con el mismo guion se comen la misma cola.
+    fichero: 'dist/core/cerebro/cerebro.js',
+    de: '{ lista: [...v] }',
+    a: '{ lista: v }',
+    cae: 'SCRUM-1924 · ② «falso»: dos cerebros con el mismo guion no comparten la cola',
+  },
+  { // Sin copia: quien toca la salida cambia la siguiente respuesta.
+    fichero: 'dist/core/cerebro/cerebro.js',
+    de: "salida: structuredClone(propia(linea, 'salida'))",
+    a: "salida: propia(linea, 'salida')",
+    cae: 'SCRUM-1924 · ② «falso» devuelve su guion por tarea, con la versión del REGISTRO',
+  },
+  { // La versión la pondría el adaptador, no el registro.
+    fichero: 'dist/core/cerebro/cerebro.js',
+    de: 'tareaVersion: definicion.version',
+    a: 'tareaVersion: r.tareaVersion',
+    cae: 'SCRUM-1924 · ② «falso» devuelve su guion por tarea, con la versión del REGISTRO',
+  },
+  { // El registro leería del prototipo: `toString` pasaría por tarea registrada.
+    fichero: 'dist/core/cerebro/cerebro.js',
+    de: 'Object.prototype.hasOwnProperty.call(exports.REGISTRO_TAREAS, tarea) ?',
+    a: '(tarea in exports.REGISTRO_TAREAS) ?',
+    cae: 'SCRUM-1924 · ③ el registro es CERRADO: exactamente sus tareas, congelado hasta el fondo',
+  },
+  { // Una segunda fábrica exportada: otra puerta para elegir adaptador.
+    fichero: 'dist/core/cerebro/cerebro.js',
+    de: 'exports.crearCerebro = crearCerebro;',
+    a: 'exports.crearCerebro = crearCerebro;\nexports.crearCerebroNinguno = () => crearCerebro();',
+    cae: 'SCRUM-1924 · ① UNA puerta: el módulo no exporta otra fábrica de adaptadores',
+  },
+];
+
 const MAPEO = 'importador.mapeo_columnas';
 const peticion = (tarea = MAPEO, entrada = { ncol: 2, filas: [['a', 'b']] }) => ({
   tarea,
