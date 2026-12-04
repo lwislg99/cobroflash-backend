@@ -55,7 +55,13 @@ Mutaciones: catálogo → `tests/scrum1949-banco-ia-importador.test.mjs`
   - el móvil que empieza por 7 deja de normalizarse → `BAJA H/talCual.puntos0: 8 → 7`, y 5 cifras más;
   - el motor deja de comprobar la sugerencia contra el contenido → `BAJA H3b/nifValido.puntosCinta: 61 → 45`, con `edicionesCinta` 3 → 5.
 
-**Verde:** `scrum1949` 8/8 + `scrum1924` + `scrum1905` + `scrum1905b` + `scrum1925` = 62/62, 0 saltados. La tanda completa, `pre-push` y `guards:entrada`, en la sección de entrega de abajo.
+**Verde, con build (`npm run build`, salida 0) sobre el último cambio:**
+- `scrum1949` 8/8 + `scrum1924` + `scrum1905` + `scrum1905b` + `scrum1925` = 62/62, 0 saltados.
+- `npm run pre-push`: 39 ficheros, salida 0.
+- `guards:entrada`: 17 guards, salida 0.
+- Los 5 de árbol entero que solo corren en el CI (SCRUM-1560): 38/38.
+
+**La tanda completa NO la he corrido.** No tengo el turno del orquestador (A6.2). La corre el CI sobre el merge.
 
 ## Lo que NO hace este ticket
 
