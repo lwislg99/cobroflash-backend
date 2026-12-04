@@ -994,12 +994,10 @@ function montarNotasDelCliente(card, customerId, viva = () => true) {
 // Un botón sobre un estado que no se sabe ofrecería la acción contraria a la que hace falta.
 const SILENCIO_CLIENTE = {
   TEXTOS: {
-    // ✅ FIRMADOS por el orquestador por delegación del fundador: SCRUM-1656 c.23150 (uso nº38), 3-dic-2026.
-    insignia: 'Silenciado: no se le envía nada',
-    silenciar: 'Silenciar envíos',
-    quitar: 'Quitar silencio',
-    // El genérico que ya usa esta ficha (FUSION_CLIENTE, SCRUM-1124 c.17002), byte a byte.
-    generico: 'No se ha podido completar la acción. Vuelve a intentarlo.',
+    insignia: 'Silenciado: no se le envía nada', // APROBADO por el orquestador por delegación del fundador el 3-dic-2026 (SCRUM-1656 comentario 23150, uso nº38)
+    silenciar: 'Silenciar envíos', // APROBADO por el orquestador por delegación del fundador el 3-dic-2026 (SCRUM-1656 comentario 23150, uso nº38)
+    quitar: 'Quitar silencio', // APROBADO por el orquestador por delegación del fundador el 3-dic-2026 (SCRUM-1656 comentario 23150, uso nº38)
+    generico: 'No se ha podido completar la acción. Vuelve a intentarlo.', // APROBADO por el orquestador por delegación del fundador el 25-sep-2026 (SCRUM-1124 comentario 17002; el de FUSION_CLIENTE, byte a byte)
   },
   /** `true`/`false` si el GET dijo algo legible; `null` = no comprobable. */
   estado(r) { return r && typeof r.silenciado === 'boolean' ? r.silenciado : null; },

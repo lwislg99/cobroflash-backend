@@ -74,6 +74,9 @@ fichero en `finally`; `git status` después: solo mis cuatro ficheros.
 
 - **La suite entera en local**, antes de empujar: no cabía en contexto ni en RAM con el equipo en marcha.
   La corre el check obligatorio del PR; lo vigila el orquestador (GO del 4-dic).
+- **`npm run guards:visuales`**, que el encargo pedía: NO corrido. El 25-nov pasó de 600 s en primer plano
+  (cicatriz J2 de SCRUM-1005e) y no cabía antes del empujón. Lo cubre el obligatorio del PR, si los lleva;
+  si no, queda sin medir.
 - **La fusión no arrastra el silencio** (`src/core/envios/silencio.ts:14`): coste ya aceptado en la firma
   de c.23150. Si se fusiona un cliente silenciado con otro, el que queda NO sale silenciado, y la ficha lo
   pinta así porque lee el `GET`.
