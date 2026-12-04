@@ -10,7 +10,7 @@ mi medida de contexto).
 **Skill UI:** cargada (`yaqu-premium-ui`, ANTES de la primera edición de `customerDetailView.js`; leídos
 `DESIGN.md` «Status pills» y las reglas `.badge` de `styles.css`).
 
-A9: aviso → cicatriz J2 «otra vez no me medí entre la lectura de Jira (151k) y el final del test (190k)» — no se pudo comprobar: ningún hook del repositorio lee el contexto a mitad de tanda
+A9: aviso → cicatriz J2 «otra vez no me medí entre la lectura de Jira (151k) y el final del test (190k), con el tope del primer empujón del encargo en 175k; lo salvó que tras Jira avisé al orquestador y movió el tope a 220k» — no se pudo comprobar: ningún hook del repositorio lee el contexto a mitad de tanda
 
 Mutaciones: catálogo → `tests/scrum1954-la-ficha-pinta-el-silencio.test.mjs`
 
