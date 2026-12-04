@@ -319,6 +319,8 @@ const censo = censoCopy(RAIZ, cierre.portadores, cierreTipo.portadores);
 // `appModoEmision` en `fiscal`/`demo`; en `receipt` no la lee nadie. Va EN LÍNEA, no en constante, para que
 // el censo la LEA (no legibles sigue en 42). MEDIDO con el propio test sobre origin/main 42f8c2578 (8/12/168,
 // el ancla de antes: control positivo) y sobre la rama (8/12/169); la única fila nueva de ③ es ésa.
+// Re-anclaje autorizado DENTRO del mismo uso nº45 (SCRUM-1656 c.23171): es la consecuencia directa de
+// estrenar el literal firmado (confirmado por el orquestador el 4-dic, por delegación del fundador).
 const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 169 };
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
