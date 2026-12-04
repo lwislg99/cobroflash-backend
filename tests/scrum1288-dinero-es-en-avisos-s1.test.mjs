@@ -67,6 +67,8 @@ test('🔴 SCRUM-1288 · 2 · enviar por WhatsApp: el historial dice 1.234,50 �
     'quote.findUnique': () => ({ id: 7, merchantId: MERCHANT, customerId: CLIENTE, status: 'sent', quoteNumber: 12, total: '1234.50', currency: 'EUR',
       decisionToken: 'f'.repeat(32), merchant: { id: MERCHANT, name: 'Taller 1288', legalName: null }, customer: { id: CLIENTE, name: 'Cliente', phone: '34000001289' } }),
     'customer.findMany': () => [],
+    // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+    'merchant.findUnique': () => ({ country: 'ES', flags: null }),
     'customerEvent.create': ({ data }) => { eventos.push(data); return {}; },
   }, [SEND, EVENTOS]);
   globalThis.__waDryRunOutbox = [];
