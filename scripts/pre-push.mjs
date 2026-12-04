@@ -53,7 +53,7 @@ export const LOS_QUE_TUMBAN = [
   { fichero: 'tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs', cayo: 3,
     porque: 'un fichero nuevo de scripts/ sin fila en dos-equipos.md ni en _sin-fila-declarados.json' },
   { fichero: 'tests/scrum1572-registro-creado-por-dos-ramas.test.mjs', cayo: 3,
-    porque: 'un docs/master/SCRUM-N.md creado a la vez por dos ramas (la unión lo deja roto)' },
+    porque: 'el registro de un ticket creado a la vez por dos ramas (la unión de git lo deja roto)' },
   { fichero: 'tests/scrum726-quien-firma-la-microcopy.test.mjs', cayo: 2,
     porque: 'microcopy sin firma válida en docs/microcopy/' },
   { fichero: 'tests/scrum234-censo-reserva-serie.test.mjs', cayo: 2,
