@@ -238,8 +238,9 @@ const FIRMADOS_1905 = [
   'Entraron {N} filas → se importarán {X} · rechazadas {Y} · ignoradas {Z}', 'Entró 1 fila', 'Recalculando…',
   'Así hemos entendido tus columnas', 'Cambia cualquier columna si no es lo que pone. El recuento se actualiza al momento.',
   'Fila de los títulos', 'Sin fila de títulos', 'Fila {n}', 'Columna {letra}', '(sin título)', 'Apellidos',
-  'Contacto (teléfono o email)', 'Ponía {campo}, pero trae {otro}: la hemos cambiado.', '✦ Sugerencia: {campo}',
-  '✦ Sugerencia automática: no cambia nada hasta que la eliges.', 'Elige qué columna es el Nombre para poder importar.',
+  // Las dos frases de la sugerencia, sin su ✦ desde la firma nº49 (SCRUM-1927): las ata scrum1927 en su ficha.
+  'Contacto (teléfono o email)', 'Ponía {campo}, pero trae {otro}: la hemos cambiado.',
+  'Elige qué columna es el Nombre para poder importar.',
   '¿Se ven raros los acentos? Probar de otra forma', 'Fila a fila', 'Se importa', 'Rechazada', 'Ignorada',
   'Parece un título', 'Fila vacía', 'Es la fila de los títulos', 'Repite la fila de los títulos', 'Es una fila de totales',
   'No tiene nombre', 'El NIF/CIF no es válido', 'Solo tiene nombre: falta un teléfono, email o NIF', 'Repetida en el archivo',
@@ -373,8 +374,10 @@ test('SCRUM-1905b · ③ la sugerencia ✦ se VE y no cambia nada; al pulsarla s
   const { body, peticiones } = await abrir(COMUNIDADES, { cerebro });
   const sug = body.querySelectorAll('.imp-sugerencia');
   assert.equal(sug.length, 1, `🔴 se esperaba UNA sugerencia (la de la columna A), hay ${sug.length}`);
-  assert.equal(texto(sug[0]), '✦ Sugerencia: Nombre');
+  // SCRUM-1927 (firma nº49, SCRUM-1656 c.23190): el ✦ lo pone el componente al lado, no el botón.
+  assert.equal(texto(sug[0]), 'Sugerencia: Nombre');
   assert.ok(body.querySelector('.imp-leyenda-ia'), '🔴 falta la leyenda del ✦');
+  assert.equal(body.querySelectorAll('.ia-procedencia').length, 2, '🔴 el ✦ de procedencia no acompaña a la leyenda y a la sugerencia');
   assert.equal(selectDe(body, 0).value, 'ignorar', '🔴 la sugerencia se aplicó SOLA');
   assert.equal(peticiones.filter((p) => p.ruta === '/import/analizar').length, 1, '🔴 se recalculó sin que nadie tocara nada');
   await sug[0].onclick();
@@ -388,6 +391,7 @@ test('SCRUM-1905b · ③ sin cerebro (producción: «ninguno») no se pinta ning
   const { body } = await abrir(COMUNIDADES);
   assert.equal(body.querySelectorAll('.imp-sugerencia').length, 0);
   assert.equal(body.querySelector('.imp-leyenda-ia'), null);
+  assert.equal(body.querySelectorAll('.ia-procedencia').length, 0);
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
