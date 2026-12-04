@@ -60,6 +60,8 @@ pasa sin `dist` y sin base con tests > 0 y skipped = 0 · es trinquete, censo o 
 | v1 (15 extra) | 24,3 s | 7,5 s | **31,9 s** |
 | v2 (22 extra, la que entra), pasada 1 | 24,6 s | 26,8 s | **51,4 s** |
 | v2, pasada 2 | — | — | **50,9 s** |
+| v2, en verde (BASE del rojo provocado, `f4241871`) | 19,0 s | 28,9 s | **48,0 s** |
+| v2 (en rojo por el 242), con 7 `node` vivos en la máquina | 46,2 s | 30,9 s | 77,1 s: la carga, no la lista; cada paso sigue bajo su plazo de 90 s |
 
 El 1349 es el que más pesa del paso 2 (~22 s solo) y entra igual: tumbó 2 runs y cazó la primera versión de este mismo script.
 `guards:entrada` solo, con otra tanda corriendo a la vez, tardó 61,5 s: la carga de la máquina mueve estas cifras (SCRUM-1345), y
@@ -90,6 +92,25 @@ de cada push se corre `npm run pre-push`», con SCRUM-1932 c.23177 y SCRUM-1933.
    arreglo (construir el entorno y quitar `FORCE_COLOR`/`NODE_OPTIONS`/`NODE_TEST_CONTEXT`); se arregló el código, no el guard.
 2. `scrum1480f`: «1 fichero(s) de scripts/ sin fila … scripts/pre-push.mjs», con sus dos salidas. SCRUM-1933 no lleva etiqueta de
    área (leído en Jira el 4-dic), así que va a `scripts/_sin-fila-declarados.json` con su ticket y su motivo.
-3. `scrum242` (paso 1): el script nombraba `docs/master/SCRUM-1933.md` antes de que existiera. Lo arregla este fichero.
+3. `scrum242` (paso 1): el script nombraba `docs/master/SCRUM-1933.md` antes de que existiera. Lo arregla este fichero. Y dos
+   veces más después: dos de mis descripciones de `LOS_QUE_TUMBAN` escribían la plantilla de nombre de un registro, y el guard la lee
+   como un documento que no existe. Reescritas sin la plantilla (commits `751e22b8` y `f4241871`).
 
 La pasada que los enseñó salió `EXIT=1` con el resumen «1 · guards:entrada … ROJO · 2 · los que tumban … ROJO».
+
+**El rojo provocado, en un fichero desechable** (A23: árbol commiteado antes de inyectar, `f4241871f14aaec13d14a654d2d33d08322aeb6c`):
+
+| pasada | estado del árbol | salida | tiempo | evidencia |
+|---|---|---|---|---|
+| BASE | sin inyectar | **0**, verde | 48,0 s | `evidencias/SCRUM-1933/salida-pre-push-base-verde.txt` |
+| inyección sin trackear | `?? scripts/desechable-1933.mjs` | **0**, verde | 47,4 s | `salida-pre-push-sin-trackear-verde.txt` |
+| inyección en el índice | `A  scripts/desechable-1933.mjs` (numstat `3 0`) | **1**, rojo: cae `scrum1480f` y el resumen da su `test at …:60:1` y cómo repetirlo | 46,5 s | `salida-pre-push-rojo-provocado.txt` |
+| deshecha | `git rm --cached` + borrado; `git status` sin el desechable | — | — | — |
+
+El desechable lanzaba un `node -e` hijo sin entorno propio; el 1349 no lo acusó (sólo cayó el 1480f). No lo investigué: el rojo
+que se pedía es el del comando, y ése sale.
+
+**Lo que el rojo enseñó del instrumento:** los guards listan los ficheros con git, así que **lo sin trackear no lo ve ninguno** — el
+mismo fichero dio verde sin `git add` y rojo con él. No es un defecto del pre-push (lo que se empuja es lo commiteado), pero sí su
+población, y ahora la dice: si hay ficheros sin trackear, el comando los nombra antes de empezar (`sinTrackear`, con su caso en
+`tests/scrum1933-pre-push.test.mjs`); y si git no contesta, dice que no pudo mirar. No cambia la salida: empujar un WIP es legítimo.

@@ -1,0 +1,17 @@
+﻿# SCRUM-1933 · pre-push con BASE sin inyectar sobre f4241871f14aaec13d14a654d2d33d08322aeb6c: VERDE, EXIT=0, 48,0 s.
+
+[...]
+ℹ pass 170
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28864.8038
+  ⟦veredicto⟧ 0 hallazgos · 0 ciegos
+
+══ pre-push · resumen ══════════════════════════════════════════════════════════════
+  1 · guards:entrada (17 ficheros) … verde · 19.0 s
+  2 · los que tumban (22 ficheros) … verde · 28.9 s
+
+  ✓ Verde en lo que este comando mira, y sólo eso: el CI corre la tanda entera, con dist y con base.
+pre-push · 39 ficheros · 47.9 s · salida 0 (verde)

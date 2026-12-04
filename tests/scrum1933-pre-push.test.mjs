@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  LOS_QUE_TUMBAN, TECHO_MS, techoEfectivo, extraSinRepetir, dondeCayo, veredictoConjunto,
+  LOS_QUE_TUMBAN, TECHO_MS, techoEfectivo, extraSinRepetir, dondeCayo, veredictoConjunto, sinTrackear,
 } from '../scripts/pre-push.mjs';
 import { GUARDS } from '../scripts/guards-entrada.mjs';
 
@@ -54,6 +54,14 @@ test('SCRUM-1933 · «dónde cayó» lee el bloque de fallos del runner, con y s
   assert.equal(por['tests/scrum726-quien-firma-la-microcopy.test.mjs'].conocido, false);
   // Control negativo: una salida en verde no señala nada.
   assert.deepEqual(dondeCayo('✔ SCRUM-1415 · algo (2.1ms)\nℹ tests 1\nℹ fail 0\n', lista), []);
+});
+
+test('SCRUM-1933 · lo SIN TRACKEAR se nombra (los guards no lo ven); git mudo es «no pude mirar», no «nada»', () => {
+  const porcelana = 'A  scripts/en-el-indice.mjs\n M package.json\n?? scripts/desechable-1933.mjs\r\n?? docs/nuevo.md\n';
+  assert.deepEqual(sinTrackear(porcelana), ['scripts/desechable-1933.mjs', 'docs/nuevo.md']);
+  assert.deepEqual(sinTrackear(''), []);
+  assert.equal(sinTrackear(null), null);
+  assert.equal(sinTrackear(undefined), null);
 });
 
 test('SCRUM-1933 · el plazo sólo BAJA desde el entorno; un valor raro deja el techo', () => {

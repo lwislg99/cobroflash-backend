@@ -145,6 +145,30 @@ export function dondeCayo(salida, ficheros) {
   return [...porFichero].map(([fichero, sitios]) => ({ fichero, sitios: [...sitios], conocido: conocidos.has(fichero) }));
 }
 
+/**
+ * LA POBLACIÓN, DICHA (A3). Los guards de aquí sacan la lista de ficheros de git (`ls-files`): uno SIN
+ * TRACKEAR no lo ve ninguno. Medido en SCRUM-1933.md: el mismo fichero desechable dio verde sin `git add`
+ * y rojo con él. No cambia el código de salida —empujar un WIP es legítimo—: se dice, con los nombres.
+ * Devuelve null si git no contesta (y entonces también se dice: «no pude mirar» no es «no hay»).
+ */
+export function sinTrackear(porcelana) {
+  if (porcelana == null) return null;
+  return String(porcelana).split(/\r?\n/).filter((l) => l.startsWith('?? ')).map((l) => l.slice(3).trim());
+}
+
+function avisoDePoblacion() {
+  const r = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: RAIZ, encoding: 'utf8' });
+  const fuera = r.status === 0 ? sinTrackear(r.stdout) : null;
+  if (fuera === null) {
+    console.log('⬜ No pude preguntar a git qué hay sin trackear: lo que no esté en el índice puede no verse.\n');
+  } else if (fuera.length) {
+    console.log(`⚠️ ${fuera.length} fichero(s) SIN TRACKEAR: ningún guard de aquí los ve (listan con git). Si van en el push, \`git add\` antes:`);
+    for (const f of fuera.slice(0, 10)) console.log(`   · ${f}`);
+    if (fuera.length > 10) console.log(`   · … y ${fuera.length - 10} más`);
+    console.log('');
+  }
+}
+
 /** El veredicto de los dos pasos juntos: un hallazgo manda; si no, un ciego; si no, verde. */
 export function veredictoConjunto(codigos) {
   if (codigos.includes(SALIDA_HALLAZGO)) return SALIDA_HALLAZGO;
@@ -202,6 +226,7 @@ function paso2(techo) {
 function main() {
   const techo = techoEfectivo(process.env.PRE_PUSH_TECHO_MS);
   const t0 = Date.now();
+  avisoDePoblacion();
   const p1 = paso1();
   const p2 = paso2(techo);
   const total = Date.now() - t0;

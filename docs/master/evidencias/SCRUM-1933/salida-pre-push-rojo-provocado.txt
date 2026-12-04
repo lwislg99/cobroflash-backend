@@ -1,0 +1,44 @@
+﻿# SCRUM-1933 · pre-push con scripts/desechable-1933.mjs EN EL INDICE (git add, sin commit) sobre f4241871f14aaec13d14a654d2d33d08322aeb6c · EXIT=1 · 46,5 s. Extracto: el caido y el resumen; la salida entera eran 109 KB de verdes.
+
+[...]
+test at tests\scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs:60:1
+✖ SCRUM-1480f · NO SUBE: ningún script sin fila que no estuviera en la foto o no esté declarado (466.417ms)
+  AssertionError [ERR_ASSERTION]: 1 fichero(s) de scripts/ sin fila en dos-equipos.md §3.3 y sin declarar: scripts/desechable-1933.mjs.
+  Tiene dos salidas (docs/equipo/dos-equipos.md §3.3, «Cómo nace la fila de un fichero de scripts/»):
+    1. darle FILA en esa tabla, la del puesto del área del ticket que lo crea, y regenerar con
+       `node scripts/carriles.mjs generar`. Es la del equipo de Luis.
+    2. declararlo en scripts/_sin-fila-declarados.json, con su ticket y su motivo: sólo si lo crea el equipo de Javier (que no
+       edita esa tabla; la S0 le da fila después) o si el ticket que lo crea no lleva UNA etiqueta de área.
+  Lo que NO vale es subir `suelo.quedan` ni añadirlo a la foto.
+  + actual - expected
+  
+  + [
+  +   'scripts/desechable-1933.mjs'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/yaqu-wt/s5-4dic-1933/tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs:64:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'scripts/desechable-1933.mjs' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+[...]
+
+══ pre-push · resumen ══════════════════════════════════════════════════════════════
+  1 · guards:entrada (17 ficheros) … verde · 17.8 s
+  2 · los que tumban (22 ficheros) … ROJO · 28.6 s
+
+  🔴 Cayeron en el paso 2. Lo que hay que declarar o tocar lo dice SU mensaje, arriba; aquí, dónde:
+   · tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs — vigila: un fichero nuevo de scripts/ sin fila en dos-equipos.md ni en _sin-fila-declarados.json
+       tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs:60:1
+       repetir sólo éste: node --test tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs
+pre-push · 39 ficheros · 46.4 s · salida 1 (ROJO)
