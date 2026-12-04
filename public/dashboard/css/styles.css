@@ -4967,7 +4967,18 @@ textarea.parte-linea-desc {
 .parte-a-mano-rato,
 .parte-a-mano-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .parte-a-mano-rango input,
-.parte-a-mano-rato input { min-height: 48px; font-size: 16px; }
+.parte-a-mano-rato input,
+.parte-tiempo-fin-real {
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  font-size: 16px;
+  background: var(--surface);
+  border-radius: var(--r-md);
+}
+.parte-a-mano-rango input,
+.parte-a-mano-rato input { border: 1.5px solid var(--input-border); }
+.parte-a-mano-rango input { flex: 1 1 8em; }
 .parte-a-mano-rato input { width: 5.5em; }
 .parte-a-mano-anadir {
   justify-self: end;

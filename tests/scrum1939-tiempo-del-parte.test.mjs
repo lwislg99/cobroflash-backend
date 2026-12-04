@@ -21,6 +21,16 @@ import { createRequire } from 'node:module';
 import { inyectarBase, moduloDeDist, MERCHANT } from './_envio-doblado.mjs';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // M1 · «Quitar» deja de filtrar por merchant y parte: un tramoId ajeno se borraría.
+    fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
+    de: 'prisma.parteTramo.deleteMany({ where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id } })',
+    a: 'prisma.parteTramo.deleteMany({ where: { id: tramoId } })',
+    cae: 'TENENCIA: toda consulta de tramos lleva merchant Y parte',
+  },
+];
+
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const requiere = createRequire(import.meta.url);
 const JS = path.join(RAIZ, 'public', 'dashboard', 'js', 'parteDetailView.js');
