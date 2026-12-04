@@ -290,6 +290,10 @@
     // Consta en `docs/microcopy/2026-11-11-SCRUM-1662-que-hay-que-hacer-en-el-parte.md`.
     // APROBADO por el fundador · SCRUM-1662 comentario 21548 (rótulo) y comentario 21956 (vale dentro del parte)
     queHayQueHacer: 'Qué hay que hacer',
+    // SCRUM-1940 · la marca pequeña sobre la tarea HEREDADA del trabajo, para distinguirla de los puntos
+    // propios del parte (que van debajo, en lista, sin marca). Consta en
+    // `docs/microcopy/2026-12-04-SCRUM-1940-del-trabajo.md`.
+    delTrabajo: 'Del trabajo', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23192, firma nº50)
     // FIRMADO: N4 de la tanda N1-N13 de SCRUM-1686 (c.21471) · cabecera del parte, con varios en el
     // trabajo. Cómo se cuenta: M2 del máster (073c67ade). SCRUM-1697.
     visitaDeLas: 'Visita {n} de {m}',
@@ -1066,6 +1070,8 @@
       pintarCandado(parte, editable) + pintarEditar(editable) + '</header>' +
       // SCRUM-1662 (d) · la tarea del trabajo, lo primero que se lee. Sin tarea no pinta nada.
       pintarQueHayQueHacer(parte) +
+      // SCRUM-1940 · y justo debajo, los puntos PROPIOS de este parte (y, en borrador, dónde añadirlos).
+      pintarPuntosPropios(parte, editable) +
       // 🔴 SCRUM-1693 · FIRMADO = EL ORDEN DE UN PAPEL: los datos del documento arriba y las
       // firmas que lo cierran al final. El BORRADOR no cambia (SCRUM-1175 PR-C: allí manda lo que
       // se apunta, y los datos van plegados al final). Lo fija `tests/scrum1693-…`.
@@ -1138,8 +1144,149 @@
     if (!tarea) return '';
     return '<section class="parte-tarea" data-parte-tarea="1">' +
       '<h4 class="parte-tarea-titulo">' + esc(TEXTOS.queHayQueHacer) + '</h4>' +
+      // SCRUM-1940 · «Del trabajo»: de dónde viene este párrafo, frente a los puntos propios del parte.
+      '<p class="parte-tarea-origen">' + esc(TEXTOS.delTrabajo) + '</p>' +
       // `.detail-tarea` es el párrafo de la ficha del trabajo: conserva los saltos del jefe.
       '<p class="detail-tarea">' + esc(tarea) + '</p></section>';
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1940 · LOS «QUÉ HAY QUE HACER» PROPIOS DE ESTE PARTE.
+  //
+  // Pedido del PILOTO-1 (4-dic): además de la tarea heredada del trabajo (arriba, de solo lectura, con
+  // «Del trabajo»), el admin o el operario apuntan puntos que son SOLO de este parte. Van en un bloque
+  // HERMANO, pegado debajo (en la hoja se leen como una sola tarjeta), y no dentro del heredado: ése es
+  // de solo lectura (SCRUM-1662d ④) y se queda así.
+  //
+  //   · Se distinguen por la FORMA, sin rótulo nuevo: el heredado es un párrafo bajo «Del trabajo»; los
+  //     propios, una lista.
+  //   · BORRADOR: cada punto con «Quitar», y una casilla con «Añadir». FIRMADO: la lista, sin nada que
+  //     pulsar (el servidor además lo cierra: `permisoDeCampos`, 409 `parte_locked`). Firmado y sin
+  //     puntos, nada.
+  //   · El rótulo «Qué hay que hacer» sale aquí SOLO si arriba no salió (trabajo sin tarea) y hay puntos
+  //     que rotular: una vez por hoja, y nunca sobre nada (SCRUM-1662d ③). Sin tarea ni puntos, en
+  //     borrador queda la casilla sola, con el rótulo como pista dentro.
+  //   · Reusa textos firmados, sin estrenar ninguno: «Añadir» y «Quitar» (SCRUM-1939, c.23182) y
+  //     `noSeGuardoElCambio` (c.18288) cuando el guardado falla.
+  //   · No entra en lo que se firma ni en el PDF, como la tarea del trabajo.
+  //
+  // Lo fija `tests/scrum1940-parte-puntos-propios-vista.test.mjs`.
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  function puntosPropiosDe(parte) {
+    var v = parte && parte.queHayQueHacerPropio;
+    if (!Array.isArray(v)) return [];
+    return v.filter(function (p) { return typeof p === 'string' && p.trim() !== ''; })
+      .map(function (p) { return p.trim(); });
+  }
+
+  function hayTareaDelTrabajo(parte) {
+    return typeof parte.queHayQueHacer === 'string' && parte.queHayQueHacer.trim() !== '';
+  }
+
+  function pintarPuntosPropios(parte, editable) {
+    var puntos = puntosPropiosDe(parte);
+    if (!puntos.length && !editable) return '';
+    var html = '<section class="parte-tarea-propia" data-parte-tarea-propia="1">';
+    if (!hayTareaDelTrabajo(parte) && puntos.length) {
+      html += '<h4 class="parte-tarea-titulo">' + esc(TEXTOS.queHayQueHacer) + '</h4>';
+    }
+    if (puntos.length) {
+      html += '<ul class="parte-tarea-puntos">';
+      for (var i = 0; i < puntos.length; i++) {
+        html += '<li class="parte-tarea-punto"><span class="parte-tarea-punto-texto">' + esc(puntos[i]) + '</span>' +
+          (editable
+            ? '<button type="button" class="parte-tarea-quitar" data-parte-punto-quitar="' + i + '">' + esc(TEXTOS.tramoQuitar) + '</button>'
+            : '') +
+          '</li>';
+      }
+      html += '</ul>';
+    }
+    if (editable) {
+      html += '<div class="parte-tarea-anadir">' +
+        '<input type="text" class="detail-tarea-campo parte-tarea-nueva" data-parte-punto-nuevo="1" maxlength="500"' +
+        ' placeholder="' + esc(TEXTOS.queHayQueHacer) + '" aria-label="' + esc(TEXTOS.queHayQueHacer) + '">' +
+        '<button type="button" class="btn btn-secondary parte-tarea-anadir-boton" data-parte-punto-anadir="1">' +
+        esc(TEXTOS.aManoAnadir) + '</button></div>';
+    }
+    return html + '</section>';
+  }
+
+  /**
+   * El cable de los puntos propios: «Añadir» (o Intro en la casilla) y «Quitar». El PATCH reemplaza la
+   * lista ENTERA (`queHayQueHacerPropio`). Si falla, el bloque se repinta con lo que había y se dice con
+   * `noSeGuardoElCambio`; lo tecleado se queda en la casilla para no perderlo.
+   */
+  function atarPuntosPropios(contenedor, parte, parteId, pedir) {
+    var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tarea-propia]');
+    if (!seccion) return;
+    var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
+    if (!editable) return;
+
+    var repintar = function (aviso, tecleado) {
+      var molde = document.createElement('div');
+      molde.innerHTML = pintarPuntosPropios(parte, editable);
+      var nueva = molde.firstChild;
+      if (!nueva) return;
+      seccion.replaceWith(nueva);
+      if (aviso) {
+        var p = document.createElement('p');
+        p.className = 'parte-tarea-aviso';
+        p.setAttribute('role', 'alert');
+        p.setAttribute('data-parte-punto-aviso', '1');
+        p.textContent = aviso;
+        nueva.appendChild(p);
+      }
+      atarPuntosPropios(contenedor, parte, parteId, pedir);
+      var casilla = nueva.querySelector('[data-parte-punto-nuevo]');
+      if (casilla && tecleado) casilla.value = tecleado;
+    };
+
+    var ocupado = false;
+    // Nombre ÚNICO a propósito: el censo de vocabulario (SCRUM-1194d) sigue un salto por el nombre de la
+    // función que envuelve la llamada, y un `guardar` a secas metía como llamadoras a todas las pantallas
+    // que tienen otro `guardar`.
+    var guardarPuntosPropios = async function (lista, tecleado) {
+      if (ocupado) return;   // dos toques seguidos son UN gesto
+      ocupado = true;
+      try {
+        var r = await pedir('/admin/partes/' + parteId, {
+          method: 'PATCH',
+          body: JSON.stringify({ queHayQueHacerPropio: lista }),
+        });
+        parte.queHayQueHacerPropio = r && Array.isArray(r.queHayQueHacerPropio) ? r.queHayQueHacerPropio : lista;
+        ocupado = false;
+        repintar(null, '');
+        var casilla = contenedor.querySelector('[data-parte-punto-nuevo]');
+        if (casilla && casilla.focus) casilla.focus();
+      } catch (e) {
+        ocupado = false;
+        repintar(TEXTOS.noSeGuardoElCambio, tecleado);
+      }
+    };
+
+    var casilla = seccion.querySelector('[data-parte-punto-nuevo]');
+    var anadir = function () {
+      var texto = casilla && typeof casilla.value === 'string' ? casilla.value.trim() : '';
+      if (!texto) { if (casilla && casilla.focus) casilla.focus(); return; }
+      guardarPuntosPropios(puntosPropiosDe(parte).concat([texto]), texto);
+    };
+    var boton = seccion.querySelector('[data-parte-punto-anadir]');
+    if (boton) boton.addEventListener('click', anadir);
+    if (casilla) {
+      casilla.addEventListener('keydown', function (ev) {
+        if (ev && ev.key === 'Enter') { if (ev.preventDefault) ev.preventDefault(); anadir(); }
+      });
+    }
+    var quitar = seccion.querySelectorAll('[data-parte-punto-quitar]');
+    for (var q = 0; q < quitar.length; q++) {
+      (function (b) {
+        b.addEventListener('click', function () {
+          var i = Number(b.getAttribute('data-parte-punto-quitar'));
+          var lista = puntosPropiosDe(parte).filter(function (_, j) { return j !== i; });
+          guardarPuntosPropios(lista, '');
+        });
+      }(quitar[q]));
+    }
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════════
@@ -2624,6 +2771,7 @@
     atarHacerFactura(contenedor, parte, o); // SCRUM-1780
     atarEditar(contenedor); // SCRUM-1822
     atarElTiempo(contenedor, parte, parteId, pedir); // SCRUM-1939
+    atarPuntosPropios(contenedor, parte, parteId, pedir); // SCRUM-1940
     // SCRUM-1938 · la cámara, la subida y el texto de cada foto (solo en borrador; `parteFotos.js`).
     if (typeof window.parteAtarFotos === 'function') window.parteAtarFotos(contenedor, parte, { apiRequest: pedir });
     // SCRUM-1697 · «Visita n de m»: el parte ya trae `visitaN`/`visitaM` del servidor (SCRUM-1697 (b));
@@ -3504,4 +3652,6 @@
   // SCRUM-1939 · para el banco de pruebas: el cable del tiempo y la regla de no firmar corriendo.
   window.parteAtarElTiempo = atarElTiempo;
   window.parteElTiempoImpideFirmar = elTiempoImpideFirmar;
+  // SCRUM-1940 · para el banco de pruebas: el cable de los puntos propios del parte.
+  window.parteAtarPuntosPropios = atarPuntosPropios;
 })();
