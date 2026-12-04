@@ -11,6 +11,9 @@
 //     `GET /admin/partes/:id` (`parte.fotos`): la ficha del parte sigue pidiendo una sola cosa.
 //   · `trabajoPintarFotos(seccion, jobId, apiRequest)` — la pestaña «Fotos» de la ficha del trabajo
 //     (`GET /admin/jobs/:id/fotos`), agrupada por parte.
+//   · SCRUM-1945 (v2, feedback del fundador): tocar una miniatura abre el VISOR en esta misma pantalla
+//     (`abrirVisor`, el modal de la casa), en el parte y en el trabajo; y en borrador, «Quitar» bajo cada
+//     foto (`DELETE /admin/partes/:id/fotos/:fotoId`, 409 si el parte ya está firmado).
 //
 // 🔴 El candado es del SERVIDOR (409 si el parte no es borrador). La pantalla solo deja de ofrecer el
 // botón y el texto en un parte firmado: un botón cuya única respuesta es un error no se pinta.
@@ -31,6 +34,23 @@
     queSeVe: '¿Qué se ve? (opcional)', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23182 (nº48)
     sinFotos: 'Aún no hay fotos.', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23182 (nº48)
   };
+  // ── SCRUM-1945 · el visor y «Quitar». Los TRES nuevos, firmados por delegación del fundador (SCRUM-1656
+  // c.23193, uso nº51). El botón «Quitar» reutiliza el de los tramos (`tramoQuitar`, c.23182), el título
+  // del visor es «Fotos» (arriba) y el ✕ es el «Cerrar» de `cabeceraModal`: aquí no entra nada más.
+  var TEXTOS_VISOR_FOTOS = {
+    anterior: 'Foto anterior', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23193 (nº51)
+    siguiente: 'Foto siguiente', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23193 (nº51)
+    confirmarQuitar: '¿Quitar esta foto del parte?', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23193 (nº51)
+  };
+  /**
+   * «Quitar», el literal firmado de los tramos del mismo parte (SCRUM-1939, c.23182): se LEE de allí
+   * (`window.PARTE_TEXTOS`, parteDetailView.js), no se copia. La sección editable solo existe dentro de esa
+   * ficha, así que siempre está.
+   */
+  function rotuloQuitar() {
+    var t = window.PARTE_TEXTOS;
+    return (t && typeof t.tramoQuitar === 'string') ? t.tramoQuitar : '';
+  }
   /** El mismo tope que el servidor (`TEXTO_FOTO_MAX`, fotosDelParte.ts). */
   var TEXTO_FOTO_MAX = 500;
   /** Sin texto: un guion, que no es una palabra (diseño §2.1). */
@@ -64,15 +84,16 @@
     return Array.isArray(x) ? x.filter(function (f) { return f && f.id !== undefined && f.id !== null; }) : null;
   }
 
-  // Una miniatura: la foto (abre el binario en una pestaña nueva, el mismo mecanismo que el gasto),
-  // su fecha y su texto. Editable → el texto es una casilla que se guarda al salir de ella.
+  // Una miniatura: la foto (SCRUM-1945: un BOTÓN que abre el visor en esta misma pantalla; antes era un
+  // enlace que abría el binario en otra pestaña), su fecha y su texto. Editable → el texto es una casilla
+  // que se guarda al salir de ella, y debajo «Quitar».
   function pintarFoto(f, editable) {
     var texto = typeof f.texto === 'string' ? f.texto : '';
     var fecha = fechaCorta(f.createdAt);
     return (
       '<li class="parte-foto" data-parte-foto="' + esc(f.id) + '">' +
-      '<a class="parte-foto-mini" href="' + esc(urlDe(f)) + '" target="_blank" rel="noopener">' +
-      '<img src="' + esc(urlDe(f)) + '" alt="' + esc(texto || fecha) + '" loading="lazy"></a>' +
+      '<button type="button" class="parte-foto-mini" data-parte-foto-ver="' + esc(f.id) + '">' +
+      '<img src="' + esc(urlDe(f)) + '" alt="' + esc(texto || fecha) + '" loading="lazy"></button>' +
       '<span class="parte-foto-fecha">' + esc(fecha) + '</span>' +
       (editable
         ? '<input type="text" class="parte-foto-texto" data-parte-foto-texto="' + esc(f.id) + '"' +
@@ -81,8 +102,143 @@
           ' aria-label="' + esc(TEXTOS_FOTOS_DEL_PARTE.queSeVe) + '"' +
           ' value="' + esc(texto) + '">'
         : '<span class="parte-foto-pie">' + esc(texto || SIN_TEXTO) + '</span>') +
+      (editable
+        ? '<button type="button" class="parte-foto-quitar" data-parte-foto-quitar="' + esc(f.id) + '">' + esc(rotuloQuitar()) + '</button>'
+        : '') +
       '</li>'
     );
+  }
+
+  // ═══ SCRUM-1945 · EL VISOR ═══════════════════════════════════════════════════════════════════
+  //
+  // El modal de la casa (`.modal-overlay` > `.modal` + `cabeceraModal`, como `jobNuevoModal.js` o el
+  // dictado), con la foto en grande, su fecha y su texto, y ‹ › si hay más de una. Se cierra con el ✕,
+  // tocando fuera, con Esc y con el «atrás» del móvil: al abrir se apila UNA entrada en el historial
+  // (`pushState` con la MISMA url, así el enrutador por hash no se entera) y el `popstate` la cierra;
+  // cerrar por otro camino la consume con `history.back()`, para no dejar un «atrás» muerto.
+  // Sin `history` (banco, navegador raro) el visor funciona igual, sin el atrás.
+
+  /**
+   * Abre el visor sobre `fotos` (las de UNA galería) empezando por la de índice `indice`.
+   * Devuelve el overlay, o `null` si no hay nada que enseñar.
+   */
+  function abrirVisor(fotos, indice, origen) {
+    var lista = listaDeFotos(fotos);
+    if (!lista || !lista.length || !document.body) return null;
+    var i = Math.min(Math.max(0, Number(indice) || 0), lista.length - 1);
+    var varias = lista.length > 1;
+
+    var overlay = document.createElement('div');
+    overlay.className = 'modal-overlay foto-visor-fondo';
+    overlay.setAttribute('data-foto-visor', '1');
+    var caja = document.createElement('div');
+    caja.className = 'modal foto-visor';
+    caja.setAttribute('role', 'dialog');
+    caja.setAttribute('aria-modal', 'true');
+    caja.setAttribute('aria-label', TEXTOS_FOTOS_DEL_PARTE.titulo);
+    caja.innerHTML =
+      '<div class="foto-visor-escena">' +
+        (varias ? '<button type="button" class="foto-visor-nav foto-visor-anterior" data-foto-visor-anterior="1" aria-label="' + esc(TEXTOS_VISOR_FOTOS.anterior) + '">‹</button>' : '') +
+        '<img class="foto-visor-img" data-foto-visor-img="1" src="" alt="">' +
+        (varias ? '<button type="button" class="foto-visor-nav foto-visor-siguiente" data-foto-visor-siguiente="1" aria-label="' + esc(TEXTOS_VISOR_FOTOS.siguiente) + '">›</button>' : '') +
+      '</div>' +
+      '<p class="foto-visor-pie">' +
+        '<span class="foto-visor-fecha" data-foto-visor-fecha="1"></span>' +
+        '<span class="foto-visor-texto" data-foto-visor-texto="1"></span>' +
+      '</p>';
+    var cerrarBtn = null;
+    if (typeof window.cabeceraModal === 'function') {
+      var cab = window.cabeceraModal({ titulo: TEXTOS_FOTOS_DEL_PARTE.titulo, sinAyuda: true });
+      caja.insertBefore(cab, caja.firstChild);
+      cerrarBtn = cab.querySelector('.modal-close');
+    }
+    overlay.appendChild(caja);
+
+    var img = caja.querySelector('[data-foto-visor-img="1"]');
+    var fechaEl = caja.querySelector('[data-foto-visor-fecha="1"]');
+    var textoEl = caja.querySelector('[data-foto-visor-texto="1"]');
+    var ant = caja.querySelector('[data-foto-visor-anterior="1"]');
+    var sig = caja.querySelector('[data-foto-visor-siguiente="1"]');
+
+    var pintar = function () {
+      var f = lista[i];
+      var texto = typeof f.texto === 'string' && f.texto ? f.texto : '';
+      img.setAttribute('src', urlDe(f));
+      img.setAttribute('alt', texto || fechaLarga(f.createdAt));
+      fechaEl.textContent = fechaLarga(f.createdAt);
+      textoEl.textContent = texto || SIN_TEXTO;
+      if (ant) ant.disabled = i === 0;
+      if (sig) sig.disabled = i === lista.length - 1;
+    };
+    var ir = function (paso) {
+      var j = i + paso;
+      if (j < 0 || j >= lista.length) return;
+      i = j;
+      pintar();
+    };
+
+    var historia = window.history && typeof window.history.pushState === 'function' ? window.history : null;
+    var apilado = false;
+    var abierto = true;
+    var alTeclear = function (e) {
+      if (e.key === 'Escape') cerrar();
+      else if (e.key === 'ArrowLeft') ir(-1);
+      else if (e.key === 'ArrowRight') ir(1);
+    };
+    var alVolver = function () { apilado = false; cerrar(); };
+    function cerrar() {
+      if (!abierto) return;
+      abierto = false;
+      overlay.remove();
+      document.removeEventListener('keydown', alTeclear);
+      window.removeEventListener('popstate', alVolver);
+      if (apilado && historia) { apilado = false; historia.back(); }
+      if (origen && typeof origen.focus === 'function') origen.focus();
+    }
+
+    if (cerrarBtn) cerrarBtn.addEventListener('click', cerrar);
+    if (ant) ant.addEventListener('click', function () { ir(-1); });
+    if (sig) sig.addEventListener('click', function () { ir(1); });
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) cerrar(); });
+    document.addEventListener('keydown', alTeclear);
+    // Deslizar con el dedo, en el móvil: ‹ › sin tener que apuntar.
+    var x0 = null;
+    caja.addEventListener('touchstart', function (e) { x0 = e.touches && e.touches[0] ? e.touches[0].clientX : null; });
+    caja.addEventListener('touchend', function (e) {
+      var t = e.changedTouches && e.changedTouches[0];
+      if (x0 === null || !t) return;
+      var dx = t.clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 50) ir(dx < 0 ? 1 : -1);
+    });
+
+    pintar();
+    document.body.appendChild(overlay);
+    if (historia) {
+      try {
+        historia.pushState({ fotoVisor: 1 }, '');
+        apilado = true;
+        window.addEventListener('popstate', alVolver);
+      } catch (e) { apilado = false; }
+    }
+    if (cerrarBtn && typeof cerrarBtn.focus === 'function') cerrarBtn.focus();
+    return overlay;
+  }
+
+  /** Ata cada miniatura de `raiz` al visor, sobre la galería que devuelve `fotosDe()` (la vigente). */
+  function atarVisor(raiz, fotosDe) {
+    var botones = raiz && raiz.querySelectorAll ? raiz.querySelectorAll('[data-parte-foto-ver]') : [];
+    for (var k = 0; k < botones.length; k++) {
+      (function (boton) {
+        boton.addEventListener('click', function () {
+          var fotos = listaDeFotos(fotosDe()) || [];
+          var id = boton.getAttribute('data-parte-foto-ver');
+          var idx = -1;
+          for (var j = 0; j < fotos.length; j++) if (String(fotos[j].id) === id) { idx = j; break; }
+          if (idx >= 0) abrirVisor(fotos, idx, boton);
+        });
+      }(botones[k]));
+    }
   }
 
   function pintarGaleria(fotos, editable) {
@@ -141,12 +297,17 @@
   function atarFotos(contenedor, parte, o) {
     var pedir = (o && o.apiRequest) || window.apiRequest;
     var sec = contenedor && contenedor.querySelector ? contenedor.querySelector('[data-parte-fotos="1"]') : null;
-    if (!sec || typeof pedir !== 'function' || !parte) return;
+    if (!sec || !parte) return;
+    var lista = sec.querySelector('[data-parte-fotos-lista="1"]');
+    // SCRUM-1945 · la galería VIGENTE (la del parte; tras subir o quitar, la que devolvió el servidor).
+    var actuales = listaDeFotos(parte.fotos) || [];
+    var fotosDe = function () { return actuales; };
+    // El visor va en los DOS estados: un parte firmado también se mira.
+    atarVisor(lista, fotosDe);
     var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
-    if (!editable) return;
+    if (!editable || typeof pedir !== 'function') return;
     var base = '/admin/partes/' + parte.id + '/fotos';
     var aviso = sec.querySelector('[data-parte-fotos-aviso="1"]');
-    var lista = sec.querySelector('[data-parte-fotos-lista="1"]');
     var fichero = sec.querySelector('[data-parte-foto-fichero="1"]');
     var boton = sec.querySelector('[data-parte-foto-hacer="1"]');
 
@@ -182,11 +343,43 @@
       }
     };
 
-    var repintar = async function () {
-      var fotos = listaDeFotos(await pedir(base));
-      if (!lista || !fotos) return;
-      lista.innerHTML = pintarGaleria(fotos, true);
+    // SCRUM-1945 · «Quitar»: pregunta, manda el DELETE y repinta con la galería que devuelve el servidor.
+    // Si el servidor dice que no (409, parte ya firmado en otro móvil), se dice su frase y la foto se queda.
+    var atarQuitar = function () {
+      var botones = lista ? lista.querySelectorAll('[data-parte-foto-quitar]') : [];
+      for (var i = 0; i < botones.length; i++) {
+        (function (boton) {
+          boton.addEventListener('click', async function () {
+            if (!window.confirm(TEXTOS_VISOR_FOTOS.confirmarQuitar)) return;
+            boton.disabled = true;
+            decir('');
+            try {
+              // La URL, entera y a la vista: la sonda de SCRUM-1185 no reconstruye `base` (un `var`).
+              var quedan = await pedir('/admin/partes/' + parte.id + '/fotos/' + boton.getAttribute('data-parte-foto-quitar'), {
+                method: 'DELETE',
+              });
+              pintarLista(listaDeFotos(quedan) || (await pedir(base)));
+            } catch (e) {
+              boton.disabled = false;
+              decir(fraseDelError(e));
+            }
+          });
+        }(botones[i]));
+      }
+    };
+
+    var pintarLista = function (fotos) {
+      var l = listaDeFotos(fotos);
+      if (!lista || !l) return;
+      actuales = l;
+      lista.innerHTML = pintarGaleria(l, true);
       atarTextos();
+      atarQuitar();
+      atarVisor(lista, fotosDe);
+    };
+
+    var repintar = async function () {
+      pintarLista(await pedir(base));
     };
 
     if (boton && fichero) {
@@ -209,6 +402,7 @@
       });
     }
     atarTextos();
+    atarQuitar();
   }
 
   /**
@@ -235,10 +429,18 @@
         }).join('');
       }
       seccion.appendChild(cuerpo);
+      // SCRUM-1945 · cada grupo abre el visor con SUS fotos: ‹ › no salta a las de otro parte.
+      grupos.forEach(function (g) {
+        var nodo = cuerpo.querySelector('[data-trabajo-fotos-parte="' + esc(g && g.parteId) + '"]');
+        var fotos = listaDeFotos(g && g.fotos) || [];
+        if (nodo) atarVisor(nodo, function () { return fotos; });
+      });
     }, function () { /* sin lista: ver arriba */ });
   }
 
   window.TEXTOS_FOTOS_DEL_PARTE = TEXTOS_FOTOS_DEL_PARTE;
+  window.TEXTOS_VISOR_FOTOS = TEXTOS_VISOR_FOTOS; // SCRUM-1945
+  window.abrirVisorDeFotos = abrirVisor; // SCRUM-1945
   window.partePintarFotosHtml = pintarFotosHtml;
   window.parteAtarFotos = atarFotos;
   window.trabajoPintarFotos = trabajoPintarFotos;

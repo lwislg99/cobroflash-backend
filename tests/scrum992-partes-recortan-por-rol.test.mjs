@@ -55,7 +55,9 @@ const RUTAS = path.join(RAIZ, 'src', 'modules', 'jobs', 'app', 'routes', 'partes
 // SCRUM-1939 (4-dic-2026) suma CINCO, las de los tramos de tiempo (`/:id/tramos…`): decidido, NO son de
 // admin — el técnico empieza y para SU tiempo en SU parte —, y por eso van todas por `findParte`, que es
 // lo que el test de abajo exige a toda ruta con `:id` que no sea de admin. Dieciocho.
-const HANDLERS_ESPERADOS = 18;
+// SCRUM-1945 (4-dic-2026) suma UNA: `DELETE /:id/fotos/:fotoId`, quitar una foto en borrador. Del técnico
+// (la hizo él), por `findParte`. Diecinueve.
+const HANDLERS_ESPERADOS = 19;
 
 function censo() {
   const src = fs.readFileSync(RUTAS, 'utf8');
