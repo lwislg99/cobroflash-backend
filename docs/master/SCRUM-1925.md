@@ -72,3 +72,12 @@ Puesto S2, encargo del orquestador (cabecera del 4-dic; firma SCRUM-1656 c.21408
   - Cotización rápida, gasto, albarán (y el editor otra vez): por AST, cada botón pasa por `iaMostrarSoloSiDisponible(TAREAS_IA_DE_PANTALLA.<su tarea>, <botón>)`; control negativo: una llamada comentada o con la tarea de otro botón no cuenta.
 - Vecinos (222 ficheros que tocan estas pantallas, `api.js`, la declaración o el registro): ver el informe de entrega.
 - yaqu.app: sin verificar (después del merge).
+## 8-dic · la cola a verde (S3)
+
+- Merge de `origin/main` (50787fcf7) con UN conflicto en `scripts/_sin-consumir-declarados.json`: las
+  dos ramas añadían entradas a `retiradas` (la de `GET /admin/ia/disponible` de aquí y las dos rutas del
+  importador viejo de SCRUM-1955). Se quedan las tres. Los cuatro tests que leen el fichero: 55/55.
+- Rojo REAL de la rama en el CI del 4-dic: **scrum1415** — `scrum1925b` registraba los casos ③ con un
+  bucle de nombre construido. Reescrito con `casosEscritos` (cuatro nombres literales + `todos()`), que
+  es lo que pide el guard; la lista de 1415 no se toca (sólo baja).
+- Local tras el arreglo: scrum1415 6/6 · scrum411 + 652d + 683b + scrum1925b 60/60.

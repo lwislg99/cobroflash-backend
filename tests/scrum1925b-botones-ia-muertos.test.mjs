@@ -29,6 +29,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { cargarDashboard, pintarVista, datosDeMuestra, todos } from './_banco-vistas.mjs';
+import { casosEscritos } from './_casos-escritos.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const leer = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
@@ -194,14 +195,20 @@ function pasaPorLaPuerta(fuente, fichero, { boton, tarea }) {
   return hay;
 }
 
-for (const s of SITIOS) {
-  test(`SCRUM-1925b ③ · ${s.que} pasa por la puerta de disponibilidad con SU tarea`, () => {
+// Un caso por sitio, con el nombre ESCRITO (SCRUM-1415): la señal por nombres los busca en el TAP.
+const casoSitio = casosEscritos(SITIOS,
+  (s) => `SCRUM-1925b ③ · ${s.que} pasa por la puerta de disponibilidad con SU tarea`,
+  (s) => {
     const fuente = leer(s.fichero);
     assert.ok(fuente.includes(s.boton), `🔴 SUELO: no encuentro \`${s.boton}\` en ${s.fichero}: el censo se ha quedado viejo`);
     assert.ok(pasaPorLaPuerta(fuente, s.fichero, s),
       `🔴 BOTÓN MUERTO: ${s.que} no pasa por \`${PUERTA}(TAREAS_IA_DE_PANTALLA.${s.tarea}, ${s.boton})\` en ${s.fichero}`);
   });
-}
+test('SCRUM-1925b ③ · «🎤 Dictar el trabajo» (cotización rápida) pasa por la puerta de disponibilidad con SU tarea', casoSitio(0));
+test('SCRUM-1925b ③ · «Leer ticket» (gasto) pasa por la puerta de disponibilidad con SU tarea', casoSitio(1));
+test('SCRUM-1925b ③ · «🎤 Dictar el parte» (albarán) pasa por la puerta de disponibilidad con SU tarea', casoSitio(2));
+test('SCRUM-1925b ③ · «✨ Sugerir con IA» (editor) pasa por la puerta de disponibilidad con SU tarea', casoSitio(3));
+casoSitio.todos();
 
 test('SCRUM-1925b ③ · CONTROL NEGATIVO: el detector dice «no» a una llamada COMENTADA y a otra tarea', () => {
   const llamada = `${PUERTA}(TAREAS_IA_DE_PANTALLA.leerTicketGasto, btnLeerTicket);`;
