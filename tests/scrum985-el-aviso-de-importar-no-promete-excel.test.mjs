@@ -55,6 +55,9 @@ const EXCEL_PERMITIDO = [
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: "titulo: '⬆ Importar clientes desde CSV o Excel'" },
   // SCRUM-1086 (23-sep-2026): «sin post-its ni Excel» no promete leerlo — dice que no hace falta.
   { fichero: 'public/index.html', fragmento: 'sin post-its ni Excel' },
+  // SCRUM-1959 (copy con firma nominal del fundador, 4-dic-2026): «Migración desde tus Excel» en la
+  // página de consultorías. Promete lo que existe: el importador lee `.xlsx` (SCRUM-1022, test del `accept`).
+  { fichero: 'public/consultoria/index.html', fragmento: '<li>Migración desde tus Excel<span>' },
 ];
 
 function ficherosDePublic() {
