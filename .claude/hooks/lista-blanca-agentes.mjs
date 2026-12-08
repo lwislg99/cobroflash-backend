@@ -115,9 +115,13 @@ export function decide(perfil, entrada, cwd = process.cwd()) {
   if (perfil === 'ciego') {
     if (herramienta !== 'Write') return `el ciego solo escribe con Write (llega «${herramienta}»)`;
     const f = entrada?.tool_input?.file_path;
-    if (typeof f !== 'string' || !path.isAbsolute(f)) return 'el ciego escribe solo con una ruta ABSOLUTA';
-    const rel = path.relative(path.resolve(cwd), path.resolve(f));
-    if (!rel.startsWith('..') && !path.isAbsolute(rel)) return `el ciego no escribe dentro del árbol (${f})`;
+    // Las rutas de Windows (`C:\…`) se juzgan con las reglas de Windows también si esto corre en Linux
+    // (el CI): con `path` a secas, en Linux `C:\x` no es absoluta y el ciego quedaba bloqueado siempre.
+    const conUnidad = (p) => typeof p === 'string' && /^[A-Za-z]:[\\/]/.test(p);
+    const P = conUnidad(f) || conUnidad(cwd) ? path.win32 : path;
+    if (typeof f !== 'string' || !P.isAbsolute(f)) return 'el ciego escribe solo con una ruta ABSOLUTA';
+    const rel = P.relative(P.resolve(cwd), P.resolve(f));
+    if (!rel.startsWith('..') && !P.isAbsolute(rel)) return `el ciego no escribe dentro del árbol (${f})`;
     if (/[\\/]\.claude[\\/]/i.test(f)) return `el ciego no escribe en .claude (${f})`;
     return null;
   }

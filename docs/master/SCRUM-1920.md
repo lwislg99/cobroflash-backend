@@ -52,3 +52,13 @@ Los 11 comandos del medidor y los 8 del barrendero de esas pruebas son el contro
 - Los hooks del frontmatter de un agente de PROYECTO **se saltan en silencio si la carpeta no tiene aceptado el diálogo de confianza** (documentación oficial de Claude Code). La primera vez, dentro del medidor, un `git push` de prueba tiene que salir BLOQUEADO con el motivo `git que escribe`. Un hook que no corre se lee igual que uno que deja pasar (A21). **NO HECHO aquí**: necesita las fichas ya en `main`.
 - El ciego y el regresor no se han probado en una tarea real.
 - sha256 (16) del bloque de normas comunes, idéntico en las cuatro: `1D9E6A1411E58BA5`.
+
+## 8-dic · la cola a verde (S3)
+
+- Merge de `origin/main` (50787fcf7), limpio. Cliente de Prisma regenerado (directorio propio).
+- Rojo REAL de la rama en el CI del 4-dic, que en Windows NO se ve: «ciego: Write solo con ruta absoluta
+  FUERA del árbol». El hook juzgaba con `path` de la plataforma, y en Linux `C:\bancos\…` no es absoluta:
+  el ciego quedaba bloqueado siempre. Curado en el CÓDIGO del hook: si la ruta o el árbol llevan unidad,
+  se juzga con `path.win32`. La mutación declarada se actualiza a la línea nueva y se comprobó EN ROJO
+  (aplicada, tumba el test; restaurada, verde).
+- Local tras el arreglo: los dos de SCRUM-1920 13/13 · scrum411 + 652d + 683b + los de la rama 61/61.

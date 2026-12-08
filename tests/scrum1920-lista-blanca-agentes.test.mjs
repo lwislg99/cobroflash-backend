@@ -22,7 +22,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: '.claude/hooks/lista-blanca-agentes.mjs',
-    de: "if (!rel.startsWith('..') && !path.isAbsolute(rel)) return",
+    de: "if (!rel.startsWith('..') && !P.isAbsolute(rel)) return",
     a: 'if (false) return',
     cae: 'ciego: Write solo con ruta absoluta FUERA del árbol y fuera de .claude',
   },
