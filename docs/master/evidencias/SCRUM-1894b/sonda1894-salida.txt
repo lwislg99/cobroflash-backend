@@ -1,0 +1,9 @@
+CARRERA {"codigoAbre":true,"enlaceAbre":true,"sesionesCreadas":2}
+CARRERA-CONTROL {"enlaceAbre":true,"codigoAbre":false,"sesionesCreadas":1}
+SEGUNDO-CORREO {"codigoDelAnteriorAbre":false,"enlaceDelAnteriorAbre":true}
+IDAS {"caso":"no existe","resultado":null,"idas":2,"cuales":["merchant.findUnique","teamMember.findUnique"]}
+IDAS {"caso":"dueño, código malo","resultado":null,"idas":2,"cuales":["merchant.findUnique","authSession.findMany"]}
+IDAS {"caso":"operario activo, código malo","resultado":null,"idas":3,"cuales":["merchant.findUnique","teamMember.findUnique","authSession.findMany"]}
+IDAS {"caso":"operario suspendido","resultado":null,"idas":2,"cuales":["merchant.findUnique","teamMember.findUnique"]}
+IDAS-CONTROL {"abre":true,"idas":4}
+VENTANA {"primerIntento":["t0 (antes del correo)",true],"sobreElCodigoAntesDeT0mas15":4,"sobreElCodigoTrasReinicio":5,"codigoVivoAlReiniciar":true,"totalSobreUnCodigo":9}

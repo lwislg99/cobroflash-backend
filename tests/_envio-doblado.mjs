@@ -199,6 +199,8 @@ export async function enviarPresupuestoDeVerdad({ cliente, dadosDeBaja = [] }) {
   inyectarBase({
     'quote.findUnique': () => quote,
     'customer.findMany': () => dadosDeBaja,
+    // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+    'merchant.findUnique': () => ({ country: 'ES', flags: null }),
   });
 
   const buzon = [];
