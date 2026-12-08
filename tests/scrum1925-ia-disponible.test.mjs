@@ -30,7 +30,10 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 // tumba. Las ejecuta `npm run meta:mutaciones` (las lee por AST, sin importar este fichero).
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // «ninguno» anunciaría tareas que no contesta: botones muertos otra vez.
-    fichero: 'dist/core/cerebro/cerebro.js', de: 'ofrece: () => false', a: 'ofrece: () => true', cae: 'SCRUM-1925 · ① disponibles(): «ninguno» → vacío; «falso» con la tarea → aparece con la versión del registro' },
+    // SCRUM-1989 · desde SCRUM-1950 la válvula del banco envuelve a «ninguno» y, con ninguna tarea por
+    // encima de su umbral, tapaba esta mutación: el test de abajo salía VERDE (MUDO en el meta-guard).
+    // La tumba ahora el caso que abre la válvula en el banco.
+    fichero: 'dist/core/cerebro/cerebro.js', de: 'ofrece: () => false', a: 'ofrece: () => true', cae: 'SCRUM-1925 · ① «ninguno» no anuncia nada AUNQUE la tarea pase su banco (la válvula no es su única defensa)' },
   { // La lista saldría del registro sin preguntar al adaptador.
     fichero: 'dist/core/cerebro/cerebro.js', de: 'elegido.ofrece(tarea) === true', a: 'true', cae: 'SCRUM-1925 · ① disponibles(): «ninguno» → vacío; «falso» con la tarea → aparece con la versión del registro' },
   { // Una lista agotada seguiría anunciándose.
@@ -110,6 +113,44 @@ test('SCRUM-1925 · ① disponibles(): «ninguno» → vacío; «falso» con la 
   assert.deepEqual(falsoCon({}).disponibles(), [], '«falso» sin guion para la tarea no la anuncia');
   assert.deepEqual(falsoCon({ 'otra.tarea': { salida: {} }, toString: { salida: {} } }).disponibles(), [],
     'una tarea fuera del REGISTRO no se anuncia aunque el guion la traiga');
+});
+
+// ── ① bis · SCRUM-1989: «ninguno» con la válvula del banco ABIERTA ─────────────────────────────────
+// Desde SCRUM-1950, `crearCerebro` envuelve a «ninguno» en la válvula (`conUmbral`), y hoy ninguna tarea
+// pasa su umbral: la válvula dice que no ANTES de preguntar a «ninguno», así que el caso de arriba no
+// distingue un «ninguno» que se niega de uno que lo ofrece todo. Para medirlo, una SEGUNDA instancia de
+// `cerebro.js` cargada con una medida que SÍ pasa: la real, con todos los aciertos, re-sellada con
+// `selloDeMedida` (si el sello no casara, la válvula seguiría cerrada y lo dice el SUELO). Sólo en
+// memoria: `medidas.generado.ts` no se toca, y la caché de módulos se devuelve como estaba.
+const R_CEREBRO = require_.resolve('./dist/core/cerebro/cerebro.js');
+const R_MEDIDAS = require_.resolve('./dist/core/cerebro/medidas.generado.js');
+function cerebroConLaTareaQuePasaSuBanco() {
+  const { MEDIDAS } = require_(R_MEDIDAS);
+  const { selloDeMedida } = require_(R_CEREBRO);
+  const { sello: _sello, ...medida } = { ...MEDIDAS[TAREA], aciertos: MEDIDAS[TAREA].de, acierto: 1 };
+  const pasa = { ...medida, sello: selloDeMedida(medida) };
+  const antes = { cerebro: require_.cache[R_CEREBRO], medidas: require_.cache[R_MEDIDAS] };
+  try {
+    require_.cache[R_MEDIDAS] = { id: R_MEDIDAS, filename: R_MEDIDAS, loaded: true, exports: { MEDIDAS: { ...MEDIDAS, [TAREA]: pasa } } };
+    delete require_.cache[R_CEREBRO];
+    return require_(R_CEREBRO);
+  } finally {
+    require_.cache[R_CEREBRO] = antes.cerebro;
+    require_.cache[R_MEDIDAS] = antes.medidas;
+  }
+}
+
+test('SCRUM-1925 · ① «ninguno» no anuncia nada AUNQUE la tarea pase su banco (la válvula no es su única defensa)', () => {
+  const abierto = cerebroConLaTareaQuePasaSuBanco();
+  const comoModelo = (c) => c.crearCerebro({ adaptador: 'falso', guion: { [TAREA]: { salida: { columnas: {} } } }, comoModelo: true });
+  // SUELO: en esta instancia la válvula está ABIERTA (un adaptador que obedece la válvula ofrece la tarea).
+  assert.deepEqual(comoModelo(abierto).disponibles(), [{ tarea: TAREA, tareaVersion: VERSION }],
+    '🔴 CIEGO: la válvula no se abre en el banco; lo de abajo no distinguiría nada');
+  // Y el doble no se ha escapado: en la instancia de verdad la misma tarea sigue cerrada.
+  assert.deepEqual(comoModelo({ crearCerebro }).disponibles(), [],
+    '🔴 la medida inventada se ha colado en el cerebro real de este proceso');
+  assert.deepEqual(abierto.crearCerebro().disponibles(), [],
+    '🔴 «ninguno» anuncia una tarea que no contesta: botones de IA muertos otra vez');
 });
 
 test('SCRUM-1925 · ① disponibles(): una lista agotada deja de anunciarse (lo que se ofrece es lo que contestaría AHORA)', async () => {
