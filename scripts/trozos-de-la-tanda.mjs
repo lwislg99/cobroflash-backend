@@ -203,7 +203,10 @@ export function veredictoDeLosTrozos({ n, trozos, resultadoTrozos = null }) {
     filas.push({ trozo: '·', dice: `el job de los trozos salió «${resultadoTrozos}» con todas las tandas en 0: cayó un paso fuera de la tanda` });
     rojo = true;
   }
-  const codigo = ciego ? SALIDA.CIEGO : rojo ? SALIDA.ROJO : SALIDA.VERDE;
+  // El verde se AFIRMA, no se queda de resto (SCRUM-622: un ternario cuyo «si no» es el verde es
+  // la red benigna de la casa, y su censo lo caza). Lo que no es verde probado es CIEGO o ROJO.
+  const verde = !ciego && !rojo;
+  const codigo = verde ? SALIDA.VERDE : ciego ? SALIDA.CIEGO : SALIDA.ROJO;
   return { codigo, filas, tap: ciego ? null : juntarTaps(partes) };
 }
 

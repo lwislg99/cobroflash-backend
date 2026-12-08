@@ -41,4 +41,13 @@ Puesto S3, encargo del orquestador (cabecera del 4-dic; firma SCRUM-1656 c.21408
 
 ## Pruebas en el CI
 
-(se rellenan con los runs de esta rama)
+| prueba | commit | run | qué salió |
+|---|---|---|---|
+| ROJO ADREDE 1 (un test roto) | `ede6c0353` | 47377761711 | los dos trozos `failure`; el agregador junta los dos TAP y sale ROJO. |
+| ROJO ADREDE 2 (el trozo 2 no sube su parte) | `a93a27b3e` (con `main` mergeado) | 48101553893 | el agregador baja sólo `tanda-trozo-1`, pinta «2 · NO LLEGÓ: sin estado» y sale con **2 (CIEGO)**. Falla cerrado con un trozo ausente. |
+
+**Dos rojos que NO eran adrede, y eran del PR** (relevo de S3, 8-dic). Los dos salieron en esas pruebas y se arreglan en el commit del revert:
+- `scrum1295` (carriles): la fila nueva de `dos-equipos.md` se escribió sin regenerar `.claude/carriles.json` ni `.claude/rules/carril-s3.md` (`node scripts/carriles.mjs generar`).
+- `scrum622` (censo de redes benignas): `ciego ? CIEGO : rojo ? ROJO : VERDE` deja el verde como lo que queda por defecto, y el censo lo caza. Ahora el verde se afirma (`verde ? VERDE : ciego ? CIEGO : ROJO`), y por defecto queda el rojo. El código que sale es el mismo, y los 26 casos de `scrum1934` + `scrum622` + `scrum1295` pasan en local. El guard no se ha tocado (regla 41).
+
+Durante el ROJO 2 se desarmó el auto-merge (`gh pr merge --disable-auto`). Así, un agregador que fallara abierto no podía mergear el rojo. El push del revert lo vuelve a armar `pr-automatico`.
