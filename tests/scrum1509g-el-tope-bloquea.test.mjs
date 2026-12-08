@@ -74,7 +74,12 @@ async function llamar() {
 
 /** `VECES` recordatorios seguidos con la base que se le diga; devuelve cuántos salieron y la última respuesta. */
 async function recordar(respuestas = {}, veces = VECES) {
-  inyectarBase({ 'invoice.findFirst': () => factura, ...COBRO, ...respuestas }, [RUTA, WA]);
+  inyectarBase({
+    'invoice.findFirst': () => factura, ...COBRO,
+    // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+    'merchant.findUnique': () => ({ country: 'ES', flags: null }),
+    ...respuestas,
+  }, [RUTA, WA]);
   const buzon = [];
   globalThis.__waDryRunOutbox = buzon;
   const anterior = process.env.WHATSAPP_DRY_RUN;
