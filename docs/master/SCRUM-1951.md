@@ -27,3 +27,13 @@ Sin esquema, sin dependencias, sin variables de entorno, **sin texto visible nue
 - ⚠️ `tsc` en este árbol da errores de tipos AJENOS (`Attachment.texto`, `ParteTramo`): el cliente de Prisma del `node_modules` compartido va por detrás de `main`. No se regenera desde una sesión (`docs/equipo/trampas-del-entorno.md` §10); avisado al orquestador.
 
 Mutaciones: catálogo → `tests/scrum1951-puerta-unica-msmax.test.mjs`
+
+## 8-dic · la cola a verde (S3)
+
+- Merge de `origin/main` (50787fcf7), limpio.
+- Rojo REAL de la rama en el CI del 4-dic: **scrum1344 ⑦** — el censo ve que el test nombra
+  `dist/.../customersAdmin.routes.js` (el `fichero` de su mutación declarada) y no le ve armar un `req`.
+  Mirado el fichero: llama la ruta por HTTP contra la app entera (`montarAppReal`) con la cookie de una
+  sesión doblada, como scrum231b. Opción (b) del propio guard: añadido a `SIN_FORMA_DE_SESION` con lo
+  que hace con el router.
+- Local tras el arreglo: scrum1344 + scrum1951 33/33 · scrum411 + 652d + 683b + scrum1951 54/54.
