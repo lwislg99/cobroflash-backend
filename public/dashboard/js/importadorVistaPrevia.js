@@ -478,9 +478,47 @@
         '<h4 class="imp-titulo">Importación terminada</h4>',
         '<p class="imp-recuento" id="imp-recuento-final" role="status">' + esc(textoRecuentoFinal(d.recuento)) + '</p>',
         (motivos ? '<ul class="imp-resultado">' + motivos + '</ul>' : ''),
+        '<p class="imp-recuento csv-oculto" id="imp-deshecha" role="status"></p>',
         '<button class="btn-primary csv-boton-14" id="imp-fin">Cerrar</button>',
       ].join('');
       paso.querySelector('#imp-fin').onclick = cerrar;
+      ofrecerDeshacer(d);
+    }
+
+    // ── SCRUM-1941 · «Deshacer esta importación». Sólo si esta ejecución creó alguno (el servidor
+    // devuelve su `lote`). El modal (borradoEnBloque.js) dice cuántos se eliminan y cuáles se quedan
+    // porque ya se han usado; el criterio es el del servidor.
+    function ofrecerDeshacer(d) {
+      var lote = d && typeof d.lote === 'string' ? d.lote : null;
+      var BB = window.borradoEnBloque;
+      if (!lote || !BB || window.appUserRole !== 'admin') return;
+      var T = BB.TEXTOS_IMPORTACION;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-secondary csv-boton-14';
+      btn.id = 'imp-deshacer';
+      btn.textContent = T.boton;
+      paso.querySelector('#imp-fin').insertAdjacentElement('beforebegin', btn);
+      // Las dos rutas, ESCRITAS en la llamada: la sonda de SCRUM-1185 sólo conecta una llamada con su
+      // ruta si lleva el literal (con la ruta en una variable sale «llamada opaca»).
+      btn.onclick = function () {
+        BB.abrir({
+          titulo: T.boton,
+          textos: T,
+          previa: function () { return apiRequest('/admin/customers/import/lote/' + encodeURIComponent(lote) + '/previa'); },
+          ejecutar: function () { return apiRequest('/admin/customers/import/lote/' + encodeURIComponent(lote) + '/deshacer', { method: 'POST' }); },
+          alTerminar: function (r) {
+            var hecho = BB.fraseDelHecho(r, T);
+            var p = paso.querySelector('#imp-deshecha');
+            p.textContent = hecho || T.ninguno;
+            p.classList.remove('csv-oculto');
+            // Lo eliminado ya no se puede volver a deshacer: el botón se va.
+            if (hecho) btn.remove();
+            if (typeof window.loadCustomers === 'function') window.loadCustomers();
+          },
+          alFallar: function () { if (typeof window.loadCustomers === 'function') window.loadCustomers(); },
+        });
+      };
     }
 
     pintarElegir();

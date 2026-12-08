@@ -440,8 +440,12 @@ test('SCRUM-698 · CONTROL POSITIVO: las vistas que ya se montaban dan los MISMO
   // SCRUM-1902 · 3-dic-2026 · `renderQuotesView` 268 → 269, y las otras tres intactas. Lo mueve la
   // VISTA, POR IDENTIDAD (medido): `div.quote-margen-vivo`, oculto y sin hijos sin base del documento
   // (firmado, SCRUM-1656 c.23145 nº37 y nº39). 1 = todo el delta.
+  // 🔴 SCRUM-1941 · 8-dic-2026 · `renderCustomersView` 89 → 90, y las otras tres intactas. Lo mueve la
+  // VISTA, POR IDENTIDAD: `button.btn-secondary.barra-seleccion-eliminar` «Eliminar seleccionados» en la
+  // barra de selección, hermano del bloque de etiquetar (firmado, SCRUM-1656 c.23198 nº52 R1; delegación
+  // en c.23260). Oculto con cero marcados; rol admin del banco, al técnico no se le pinta. 1 = todo el delta.
   for (const [vista, nodos] of [['renderQuotesView', 269], ['renderProductsView', 176],
-    ['renderCustomersView', 89], ['renderHomeView', 151]]) {
+    ['renderCustomersView', 90], ['renderHomeView', 151]]) {
     const r = await pintarVista(cargarDashboard(RAIZ), vista);
     assert.equal(r.error, null, `🔴 ${vista} ha dejado de montarse: ${r.error}`);
     assert.equal(todos(r.contenedor).length, nodos,

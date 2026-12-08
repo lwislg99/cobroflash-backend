@@ -52,6 +52,7 @@ const SHELL = [
   '/dashboard/js/plansView.js',
   '/dashboard/js/nifEspanol.js', // SCRUM-575
   '/dashboard/js/prefijosPais.js', // SCRUM-578
+  '/dashboard/js/borradoEnBloque.js', // SCRUM-1941: customersView.js lee sus textos al pintar
   '/dashboard/js/customersView.js',
   '/dashboard/js/quotesTabs.js', // SCRUM-432
   '/dashboard/js/atajoNuevo.js',

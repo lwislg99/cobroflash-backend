@@ -20,6 +20,7 @@ import type { Plan, ClienteImportable } from './motor';
 import { formasBuscables } from '../identificadoresDuplicados';
 import { reservarNumeroDeCliente } from '../../numeroDeCliente';
 import { generatePortalToken } from '../../customerAdmin';
+import { randomUUID } from 'node:crypto';
 
 /** Espacio de nombres del cerrojo (los demás: 1748-1753). */
 const IMPORTADOR_LOCK_NS = 1754;
@@ -30,6 +31,8 @@ export type ResultadoEjecucion = {
   recuento: { entrada: number; creadas: number; rechazadas: number; ignoradas: number };
   porMotivo: Record<string, number>;
   filas: FilaEjecutada[];
+  /** SCRUM-1941 · el lote de esta ejecución (`customers.import_lote`); `null` si no creó ninguno. */
+  lote: string | null;
 };
 
 /**
@@ -77,6 +80,8 @@ export async function altaConNumero(
 
 export async function ejecutarImportacion(merchantId: number, plan: Plan, db: BaseDeDatos): Promise<ResultadoEjecucion> {
   const filas: FilaEjecutada[] = [];
+  // SCRUM-1941 · UN lote por ejecución, en cada alta: «Deshacer esta importación» borra los de ESTE lote.
+  const lote = randomUUID();
   for (const f of plan.filas) {
     if (f.estado !== 'importar' || !f.cliente) {
       filas.push({ fila: f.fila, estado: f.estado === 'rechazada' ? 'rechazada' : 'ignorada', motivo: f.motivo });
@@ -86,7 +91,7 @@ export async function ejecutarImportacion(merchantId: number, plan: Plan, db: Ba
     // El motor no deja pasar una fila sin llave; si alguna llegara, no se crea a ciegas.
     if (or.length === 0) { filas.push({ fila: f.fila, estado: 'rechazada', motivo: 'sin_llave' }); continue; }
     try {
-      const r = await altaConNumero(db, merchantId, or, { ...f.cliente });
+      const r = await altaConNumero(db, merchantId, or, { ...f.cliente, importLote: lote });
       filas.push(r
         ? { fila: f.fila, estado: 'creada', motivo: null, clienteId: r.id }
         : { fila: f.fila, estado: 'ignorada', motivo: 'ya_existe' });
@@ -104,5 +109,5 @@ export async function ejecutarImportacion(merchantId: number, plan: Plan, db: Ba
   }
   const porMotivo: Record<string, number> = {};
   for (const x of filas) if (x.motivo) porMotivo[x.motivo] = (porMotivo[x.motivo] ?? 0) + 1;
-  return { recuento, porMotivo, filas };
+  return { recuento, porMotivo, filas, lote: recuento.creadas > 0 ? lote : null };
 }
