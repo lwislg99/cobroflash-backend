@@ -50,3 +50,14 @@ A9: comprobación → `tests/scrum1945-fotos-visor-y-quitar.test.mjs`
 ## FALTA
 
 1. Verificación en yaqu.app (+qa/46) tras el despliegue del merge.
+
+## 8-dic · la cola a verde (S3)
+
+- Merge de `origin/main` (50787fcf7), limpio.
+- Rojo REAL de la rama en el CI del 4-dic: **scrum337** (el `attachment.deleteMany` nuevo de
+  `DELETE /admin/partes/:id/fotos/:fotoId` sin contestar) y **scrum419** (el test gateado nuevo sin
+  declarar, 226 vs 225). Curado en el DATO, como piden los dos guards: la pregunta de 337 CONTESTADA
+  (acción manual en borrador, ni prueba vencida ni inactividad) y el gateado declarado con su motivo.
+- El rojo de «meta-guard · parte 3 de 3» no es de la rama: presupuesto del job (scrum757 cortado a los
+  360 s, 14 mutaciones sin juzgar en scrum976 y vigia-atascados).
+- Local tras el arreglo: scrum337 + scrum419 (18/18) · scrum411 + 652d + 683b + los de la rama (70 pass, 2 skip, 0 fail).
