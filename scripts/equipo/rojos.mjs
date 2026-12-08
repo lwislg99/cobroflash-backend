@@ -2,7 +2,8 @@
 // SCRUM-1971 · ROJOS: los PR que llevan más de 2 h en rojo sin que nadie los toque, dichos donde se mira.
 //
 //   node scripts/equipo/rojos.mjs           → una línea `ROJO|…` por PR; NADA si no hay ninguno
-//   node scripts/equipo/rojos.mjs --json    → { codigo, rojos: [...], ciegos: [...] } (lo lee sala.mjs)
+//   node scripts/equipo/rojos.mjs --json    → { codigo, rojos: [...], enCurso: [...], ciegos: [...] } (lo lee sala.mjs --marcador)
+//                                             `enCurso` (SCRUM-1968): los PR con un obligatorio corriendo, `enCursoDe`.
 //   ROJOS_GH='["node","doble.mjs"]'         → otra orden en lugar de `gh` (así lo doblan los tests)
 //
 // POR QUÉ EXISTE (AUDITORIA-EQUIPO-8DIC.md, SCRUM-1969). El 4-dic nacieron rojos 9 de 9 PR nuestros, entre
@@ -99,6 +100,30 @@ export function rojosDe(prs, { obligatorios, ahora, umbralMs = UMBRAL_MS, prefij
   return fuera.sort((a, b) => a.desde - b.desde);
 }
 
+/**
+ * SCRUM-1968 · los PR que ESPERAN AL ROBOT: rama `scrum-*` con algún check OBLIGATORIO cuya última
+ * ejecución sigue corriendo (en cola o en marcha) en la punta. Sale de la MISMA lista que los rojos: no
+ * es otra pregunta a GitHub, ni otra idea de qué es obligatorio. Un PR cuya punta no tiene el check (push
+ * de bot) NO espera a nada: ahí no hay robot trabajando, y no sale.
+ * @returns {{numero:number, rama:string, titulo:string, desde:number, check:string}[]}
+ */
+export function enCursoDe(prs, { obligatorios, prefijo = PREFIJO_RAMA }) {
+  const fuera = [];
+  for (const pr of prs || []) {
+    if (!pr || typeof pr.headRefName !== 'string' || !pr.headRefName.startsWith(prefijo)) continue;
+    const entradas = (Array.isArray(pr.statusCheckRollup) ? pr.statusCheckRollup : []).map(normalizar).filter(Boolean);
+    let primero = null;
+    for (const nombre of obligatorios) {
+      const ultima = entradas.filter((e) => e.nombre === nombre).sort((a, b) => (b.empezado || 0) - (a.empezado || 0))[0];
+      if (!ultima || ultima.estado !== 'EN CURSO') continue;
+      const desde = Number.isFinite(ultima.empezado) ? ultima.empezado : NaN;
+      if (!primero || (Number.isFinite(desde) && !(desde >= primero.desde))) primero = { desde, check: nombre };
+    }
+    if (primero) fuera.push({ numero: pr.number, rama: pr.headRefName, titulo: String(pr.title || ''), ...primero });
+  }
+  return fuera.sort((a, b) => a.numero - b.numero);
+}
+
 /** Un rojo, en la línea de la sala. */
 export function lineaDe(r, ahora) {
   return `ROJO|#${r.numero}|${campo(r.rama, 80)}|en rojo hace ${horas(ahora - r.desde)}|sin push desde el rojo|${campo(r.check, 60)}: ${campo(r.estado, 20)}`;
@@ -126,9 +151,10 @@ export function medir({ orden = ordenPorDefecto(), lanzar = spawnSync, ahora = D
   if (reglas !== undefined && !obligatorios.length) ciegos.push('los checks obligatorios de main: el ruleset no tiene ninguno, no sé qué es un rojo');
   const prs = gh(['pr', 'list', '--repo', repo, '--state', 'open', '--limit', '500', '--json', 'number,headRefName,title,statusCheckRollup'], 'los PR abiertos');
   if (prs !== undefined && !Array.isArray(prs)) ciegos.push('los PR abiertos: gh no devolvió una lista');
-  if (ciegos.length) return { codigo: SALIDA_AVERIA, rojos: [], ciegos, ahora };
+  if (ciegos.length) return { codigo: SALIDA_AVERIA, rojos: [], enCurso: [], ciegos, ahora };
   const rojos = rojosDe(prs, { obligatorios, ahora });
-  return { codigo: rojos.length ? SALIDA_HAY : SALIDA_NINGUNO, rojos, ciegos, ahora };
+  // 1968: lo que espera al robot no cambia la salida (no es un aviso); va en el informe para la sala.
+  return { codigo: rojos.length ? SALIDA_HAY : SALIDA_NINGUNO, rojos, enCurso: enCursoDe(prs, { obligatorios }), ciegos, ahora };
 }
 
 /** El informe de `medir`, en líneas de la sala. */
@@ -147,11 +173,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       try {
         orden = JSON.parse(process.env.ROJOS_GH);
         if (!Array.isArray(orden) || !orden.length || orden.some((x) => typeof x !== 'string')) throw new Error('no es una lista de textos');
-      } catch (e) { inf = { codigo: SALIDA_AVERIA, rojos: [], ciegos: [`ROJOS_GH no se deja leer (${e.message})`], ahora: Date.now() }; }
+      } catch (e) { inf = { codigo: SALIDA_AVERIA, rojos: [], enCurso: [], ciegos: [`ROJOS_GH no se deja leer (${e.message})`], ahora: Date.now() }; }
     }
     if (!inf) inf = medir(orden ? { orden } : {});
   } catch (e) {
-    inf = { codigo: SALIDA_AVERIA, rojos: [], ciegos: [`rojos.mjs reventó: ${e && e.message ? e.message : e}`], ahora: Date.now() };
+    inf = { codigo: SALIDA_AVERIA, rojos: [], enCurso: [], ciegos: [`rojos.mjs reventó: ${e && e.message ? e.message : e}`], ahora: Date.now() };
   }
   if (process.argv.includes('--json')) process.stdout.write(`${JSON.stringify(inf)}\n`);
   else { const l = aLineas(inf); if (l.length) process.stdout.write(`${l.join('\n')}\n`); }
