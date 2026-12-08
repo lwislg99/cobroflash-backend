@@ -64,6 +64,10 @@
       "cuantos": 1,
       "motivo": "SCRUM-1923 (3-dic-2026): `telefonoPorReloj` devuelve `telefonoDePrueba(…)`, una llamada, y el censo no lee su `return`. Que el suelo puede saltar lo demuestran dos cosas del propio fichero: el control ① (con el instante del rojo, la fórmula vieja da 7 cifras) y la mutación 1 de MUTACIONES_QUE_ME_TUMBAN, que vuelve a la fórmula vieja y tumba ese test en el meta-guard. Declarado, NO aceptado: si el censo aprende a leer `telefonoPorReloj`, se retira."
     },
+    "tests/scrum1950-umbral-manda.test.mjs · definicionDeTarea · d.version": {
+      "cuantos": 1,
+      "motivo": "SCRUM-1950 (declarado el 8-dic-2026 al poner la cola a verde): `definicionDeTarea` vive en `src/core/cerebro/` (el test la importa de `dist/`), fuera de la población del censo (scripts/ y tests/): «no encuentro `definicionDeTarea` en la población», la misma clase que `declarabilidadDe` de scrum844b. La condición se cumple con el árbol de la rama: el registro tiene `importador.mapeo_columnas` y su acta v1 vive en docs/cerebro/medidas/. Declarado, NO aceptado: si el censo aprende a mirar en src/, se retira."
+    },
     "tests/scrum297-fuentes-selladas.test.mjs · columnasDelAlbaran · columnas.has": {
       "cuantos": 1,
       "motivo": "Ya estaba sin leer el 28-sep-2026, cuando entró el trinquete (SCRUM-1179-B): no sé leer los `return` de `columnasDelAlbaran`. Declarado, NO aceptado: si el censo aprende a leerlo o el guard se reescribe legible, se retira."

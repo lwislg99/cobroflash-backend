@@ -129,8 +129,8 @@ test('SCRUM-1949 · ③ trinquete: ninguna cifra del banco se mueve sin re-ancla
     ...cambios,
     'BAJA → el motor acierta menos que su ancla: se arregla el MOTOR, no el ancla (regla 41).',
     'SUBE / CAMBIA → si la mejora es real, se re-ancla: las cifras nuevas en tests/fixtures/banco-ia-importador/ancla.json',
-    '  + una línea en su «historial»: «AAAA-MM-DD · SCRUM-NNN · motivo». Y si cambia H4/talCual.puntos0, también',
-    '  `ultimaMedida` del registro en src/core/cerebro/cerebro.ts (lo exige el test ④).',
+    '  + una línea en su «historial»: «AAAA-MM-DD · SCRUM-NNN · motivo». Y si cambia H4/talCual, también',
+    '  `ultimaMedida` del registro, que NO se escribe a mano: scripts/cerebro/medir-tarea.mjs (SCRUM-1950; lo exigen el ④ y scrum1950).',
     ...detalle(['H4a', 'H4b']),
   ].join('\n'));
 });
@@ -138,9 +138,10 @@ test('SCRUM-1949 · ③ trinquete: ninguna cifra del banco se mueve sin re-ancla
 test('SCRUM-1949 · ④ el registro del cerebro dice lo que mide ESTE banco sobre H4, al primer intento', () => {
   const d = REGISTRO_TAREAS[MAPEO];
   const medido = aciertoDelRegistro(banco.res);
-  assert.equal(d.ultimaMedida.acierto, medido, `el registro dice ${d.ultimaMedida.acierto} y el banco mide ${medido} (${JUEGOS_DEL_REGISTRO.join('+')}, talCual, 0 ediciones)`);
+  assert.equal(d.ultimaMedida.acierto, medido, `el registro dice ${d.ultimaMedida.acierto} y el banco mide ${medido} (${JUEGOS_DEL_REGISTRO.join('+')}, talCual, aceptando la cinta)`);
   assert.match(d.banco, /tests\/scrum1949-banco-ia-importador\.test\.mjs/, 'el registro nombra el banco que lo mide');
-  assert.match(d.ultimaMedida.fuente, /^SCRUM-1949 c\.\d+$/);
+  // SCRUM-1950: la medida la escribe scripts/cerebro/medir-tarea.mjs y su fuente es el comentario de la medida.
+  assert.match(d.ultimaMedida.fuente, /^SCRUM-\d+ c\.\d+$/);
   assert.ok(d.ultimaMedida.acierto < d.umbral, 'no pasa su umbral: el modelo solo sugiere');
 });
 
