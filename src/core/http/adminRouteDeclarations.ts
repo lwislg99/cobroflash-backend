@@ -152,6 +152,10 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // SCRUM-1938 · mismo candado que la de arriba (SUS trabajos): ve en el trabajo las fotos de los partes
   // que ya ve en la ficha. Sin importes.
   { method: 'GET',   path: '/admin/jobs/:id/fotos', why: 'Ver las fotos de los partes de SU trabajo, agrupadas por parte (SCRUM-1938)' },
+  // SCRUM-1974 · mismo candado (`findTrabajo`, SUS trabajos): hace la foto desde la pestaña del trabajo
+  // cuando no hay parte en borrador, y quita las que cuelgan del trabajo. Sin importes.
+  { method: 'POST',  path: '/admin/jobs/:id/fotos', why: 'Hacer una foto en SU trabajo cuando no hay parte en borrador (SCRUM-1974)' },
+  { method: 'DELETE', path: '/admin/jobs/:id/fotos/:fotoId', why: 'Quitar una foto que cuelga de SU trabajo (SCRUM-1974)' },
   { method: 'POST',  path: '/admin/jobs/:id/albaranes', why: 'Crear el parte de trabajo en la obra (albarán NO fiscal)' },
 
   // Albaranes — SCRUM-14/47/49: partes de trabajo NO fiscales, el caso de uso del

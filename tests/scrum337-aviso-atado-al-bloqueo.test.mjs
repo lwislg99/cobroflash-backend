@@ -225,6 +225,10 @@ const BORRADOS_DECLARADOS = [
   // foto del parte — acción MANUAL del profesional sobre una foto de SU parte en borrador
   // (`DELETE /admin/partes/:id/fotos/:fotoId`, con el candado del contenido), sin cron ni trial.
   'src/modules/jobs/app/routes/partes.routes.ts::attachment.deleteMany#1',
+  // SCRUM-1974 · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es «Quitar» de una
+  // foto que cuelga del TRABAJO — acción MANUAL del profesional, con confirmación, sobre una foto de SU
+  // trabajo (`DELETE /admin/jobs/:id/fotos/:fotoId`, `findTrabajo`), sin cron ni trial.
+  'src/modules/jobs/app/routes/jobs.routes.ts::attachment.deleteMany#1',
   'src/modules/system/domain/borradoMerchant.ts::botSession.deleteMany#1',
   'src/modules/system/domain/borradoMerchant.ts::merchant.deleteMany#1',
   'src/modules/team/domain/team.service.ts::authSession.deleteMany#1',
