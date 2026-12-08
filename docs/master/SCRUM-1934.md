@@ -50,4 +50,17 @@ Puesto S3, encargo del orquestador (cabecera del 4-dic; firma SCRUM-1656 c.21408
 - `scrum1295` (carriles): la fila nueva de `dos-equipos.md` se escribió sin regenerar `.claude/carriles.json` ni `.claude/rules/carril-s3.md` (`node scripts/carriles.mjs generar`).
 - `scrum622` (censo de redes benignas): `ciego ? CIEGO : rojo ? ROJO : VERDE` deja el verde como lo que queda por defecto, y el censo lo caza. Ahora el verde se afirma (`verde ? VERDE : ciego ? CIEGO : ROJO`), y por defecto queda el rojo. El código que sale es el mismo, y los 26 casos de `scrum1934` + `scrum622` + `scrum1295` pasan en local. El guard no se ha tocado (regla 41).
 
+**VERDE, con los dos rojos revertidos** · commit `d98ec9197` (con `main` mergeado otra vez: `carriles.json` chocaba y se regeneró desde la tabla junta) · run 48113169528:
+
+| job | empieza (UTC) | acaba (UTC) | dura |
+|---|---|---|---|
+| tanda · trozo 2 de 2 | 17:03:39 | 17:10:22 | 6,7 min |
+| tanda · trozo 1 de 2 | 17:05:05 | 17:12:54 | 7,8 min |
+| build + tests (con banco desechable), el agregador | 17:12:56 | 17:13:27 | 0,5 min |
+
+- **En paralelo:** los dos trozos se solapan de 17:05:05 a 17:10:22. El trozo 1 arrancó 1,4 min tarde por la cola de runners, no por un `needs`.
+- **El nombre:** el check obligatorio que publica el agregador es exactamente «build + tests (con banco desechable)», en `success`.
+- **El tiempo:** del arranque del primer trozo al final del agregador van **9,8 min**. El mismo job en `main` tardó 19,6 min (run 48098860398, `01afafa94`), 19,2 (run 47391700506, `9e0257b98`) y 19,2 (run 47388041086, `69327a838`): baja unos 9,5 min. Ahora el suelo del merge lo pone «guards de navegador», como avisaba la lectura de arriba.
+- `scrum1669` (total por fila de albarán) no salió en ninguno de los dos trozos.
+
 Durante el ROJO 2 se desarmó el auto-merge (`gh pr merge --disable-auto`). Así, un agregador que fallara abierto no podía mergear el rojo. El push del revert lo vuelve a armar `pr-automatico`.
