@@ -31,8 +31,12 @@ import { createHash } from 'node:crypto';
 import { PROMPTS } from './prompts';
 import { MEDIDAS } from './medidas.generado';
 
-/** Tareas CERRADAS: nadie pasa un prompt libre. Añadir una es un cambio revisado. */
-export type TareaId = 'importador.mapeo_columnas';
+/**
+ * Tareas CERRADAS: nadie pasa un prompt libre. Añadir una es un cambio revisado.
+ * SCRUM-1987 ① · `gasto.leer_ticket` (decisión del fundador del 8-dic: el ticket se lee con NUESTRO
+ * cerebro). Registrada SIN medida y SIN prompt: la válvula del banco no la deja servir a nadie.
+ */
+export type TareaId = 'importador.mapeo_columnas' | 'gasto.leer_ticket';
 
 /** JSON Schema (el subconjunto que la gramática de un modelo local sabe imponer). */
 export type EsquemaJson = Record<string, unknown>;
@@ -118,8 +122,13 @@ function esObjeto(v: unknown): v is object {
 // idéntico al que grabó las cintas del banco: la primera medida con un adaptador real que use el del
 // motor será una versión nueva.
 
-/** Lo que mide el umbral. Cerrada: una métrica nueva es un cambio revisado del script y de aquí. */
-export type MetricaDeBanco = 'puntos_aceptando_sugerencias';
+/**
+ * Lo que mide el umbral. Cerrada: una métrica nueva es un cambio revisado del script y de aquí.
+ * SCRUM-1987 · `tickets_leidos_sin_editar`: proporción de tickets del banco cuya lectura sale bien
+ * ENTERA al primer intento, sin que la persona toque un campo. El script de medida todavía no la
+ * sabe medir (no hay banco): hasta que la pieza ② lo construya, ninguna medida de esta métrica existe.
+ */
+export type MetricaDeBanco = 'puntos_aceptando_sugerencias' | 'tickets_leidos_sin_editar';
 
 export interface MedidaDeBanco {
   /** Tarea y versión del registro que se midieron. */
@@ -162,6 +171,12 @@ export interface DefinicionTarea {
   metrica: MetricaDeBanco;
   /** Proporción (0-1) que el banco tiene que dar para que la tarea pueda encenderse. */
   umbral: number;
+  /**
+   * SCRUM-1987 · TOPE de tiempo de pared de la tarea (ms). La puerta usa el MENOR entre éste y el
+   * `presupuesto.msMax` de la petición: quien llama puede pedir menos, nunca más. Un tope inválido no
+   * deja llamar al adaptador (`presupuesto_agotado`), igual que un plazo inválido (SCRUM-1951).
+   */
+  msMax: number;
   /** La del script de medida, o `null` si la tarea no se ha medido nunca (y entonces no se sirve). */
   ultimaMedida: MedidaDeBanco | null;
 }
@@ -186,7 +201,29 @@ export const REGISTRO_TAREAS: Readonly<Record<TareaId, DefinicionTarea>> = conge
     // La medida (y su `fuente`, `nota`, `pruebaReal`) la escribe scripts/cerebro/medir-tarea.mjs.
     metrica: 'puntos_aceptando_sugerencias',
     umbral: 0.98,
+    // SCRUM-1987 · El mismo plazo que ya le pide el importador (motor.ts, `sugerenciasDelCerebro`):
+    // ponerlo aquí como tope no cambia nada de lo que hace hoy.
+    msMax: 10_000,
     ultimaMedida: MEDIDAS['importador.mapeo_columnas'] ?? null,
+  },
+  // SCRUM-1987 ① · Leer el ticket de un gasto con NUESTRO cerebro (decisión del fundador, 8-dic).
+  // REGISTRADA, NO SERVIDA: no tiene banco, ni medida, ni prompt en `prompts.ts`, así que la válvula
+  // (`veredictoDelBanco`) dice `sin_medida` con cualquier adaptador que obedezca el umbral, y
+  // `GET /admin/ia/disponible` no la anuncia: el botón «Leer ticket» sigue oculto (SCRUM-1925 P5).
+  // Su id es EXACTAMENTE el que la pantalla espera (`TAREAS_IA_DE_PANTALLA.leerTicketGasto`, api.js).
+  // Lo que falta para que se pueda servir: ② el banco con tickets reales anonimizados (carril J,
+  // SCRUM-1947), su prompt aquí al lado y su acta medida por scripts/cerebro/medir-tarea.mjs; ③ la
+  // primera capa propia; y que el botón deje de llamar a la ruta de Gemini (apagada, SCRUM-1919).
+  'gasto.leer_ticket': {
+    version: '1',
+    banco: 'SIN BANCO todavía: lo construye la pieza ② de SCRUM-1987 (tickets reales anonimizados, con el carril J de SCRUM-1947). Sin banco no hay medida, y sin medida la tarea no se sirve.',
+    metrica: 'tickets_leidos_sin_editar',
+    // El mismo listón que el mapeo (decisión D4 de SCRUM-1950: «se queda en 0,98, NO sin umbral»).
+    // Bajarlo es un cambio revisado, con el banco delante.
+    umbral: 0.98,
+    // El plazo de la casa (el del importador) mientras el banco no mida cuánto tarda de verdad.
+    msMax: 10_000,
+    ultimaMedida: MEDIDAS['gasto.leer_ticket'] ?? null,
   },
 });
 
@@ -428,8 +465,18 @@ function msMaxDe(presupuesto: unknown): number | null {
   return typeof ms === 'number' && Number.isFinite(ms) && ms > 0 && ms <= MS_MAX_TEMPORIZADOR ? ms : null;
 }
 
-async function responderConPlazo(elegido: Adaptador, tarea: TareaId, entrada: unknown, presupuesto: unknown): Promise<Resultado<unknown>> {
-  const msMax = msMaxDe(presupuesto);
+/**
+ * SCRUM-1987 · El plazo que se cumple: el MENOR entre el de la petición y el tope de la tarea en el
+ * registro. Si cualquiera de los dos no es un plazo válido, `null` (y el adaptador ni se llama).
+ */
+function msMaxConTope(presupuesto: unknown, topeDeLaTarea: unknown): number | null {
+  const pedido = msMaxDe(presupuesto);
+  const tope = msMaxDe({ msMax: topeDeLaTarea });
+  return pedido === null || tope === null ? null : Math.min(pedido, tope);
+}
+
+async function responderConPlazo(elegido: Adaptador, tarea: TareaId, entrada: unknown, presupuesto: unknown, topeDeLaTarea: unknown): Promise<Resultado<unknown>> {
+  const msMax = msMaxConTope(presupuesto, topeDeLaTarea);
   if (msMax === null) return fallo('presupuesto_agotado');
   const control = new AbortController();
   const inicio = Date.now();
@@ -453,7 +500,8 @@ async function responderConPlazo(elegido: Adaptador, tarea: TareaId, entrada: un
  *   · una tarea que no está en el REGISTRO recibe `no_disponible` sin llegar al adaptador;
  *   · la `tareaVersion` de una respuesta la pone el registro, no el adaptador;
  *   · `completar` NUNCA lanza: cualquier excepción es `error`;
- *   · SCRUM-1951: el plazo `presupuesto.msMax` se CUMPLE (`responderConPlazo`).
+ *   · SCRUM-1951: el plazo `presupuesto.msMax` se CUMPLE (`responderConPlazo`), y desde SCRUM-1987
+ *     nunca por encima del tope `msMax` que la tarea lleva en el registro.
  * Fuera de este fichero, solo la llama `cerebroDelComercio` (delComercio.ts): lo vigila un censo por
  * AST en tests/scrum1951-puerta-unica-msmax.test.mjs.
  */
@@ -471,7 +519,7 @@ export function crearCerebro(config?: ConfigCerebro | null): Cerebro {
         const tarea: unknown = esObjeto(p) ? p.tarea : undefined;
         const definicion = definicionDeTarea(tarea);
         if (!definicion) return fallo('no_disponible');
-        const r = await responderConPlazo(elegido, tarea as TareaId, p.entrada, p.presupuesto);
+        const r = await responderConPlazo(elegido, tarea as TareaId, p.entrada, p.presupuesto, definicion.msMax);
         if (r.ok) return { ...r, salida: r.salida as S, tareaVersion: definicion.version };
         return r;
       } catch {

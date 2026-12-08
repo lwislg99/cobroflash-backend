@@ -30,7 +30,10 @@ const congelar = <T extends Record<string, object>>(o: T): Readonly<T> => {
   return Object.freeze(o);
 };
 
-export const PROMPTS: Readonly<Record<TareaId, Readonly<PromptDeTarea>>> = congelar({
+// SCRUM-1987 · `Partial`: una tarea REGISTRADA puede no tener prompt todavía (`gasto.leer_ticket`).
+// Sin prompt no hay huella, y sin huella la válvula del banco no la sirve nunca (`huellaDelPrompt` → null).
+// Su prompt nace con su banco (pieza ② de SCRUM-1987), no antes: un prompt sin medir es una corazonada.
+export const PROMPTS: Readonly<Partial<Record<TareaId, Readonly<PromptDeTarea>>>> = congelar({
   // Versión 1 del registro = el prompt de la v3 del laboratorio, que la v4 copió «tal cual» y es el
   // que midió el H4 ciego (v4.mjs congelado, sha256 6bb2367e…; banco-cerebro/hibrido/v4.mjs:80-96).
   'importador.mapeo_columnas': {
