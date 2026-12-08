@@ -81,3 +81,26 @@ importación en staging): «no puedo borrar clientes de forma fácil desde fuera
     `elemento.before(…)`, que el DOM del banco no tiene: la excepción caía en el `catch` y la lista no se
     recargaba. Ahora `insertAdjacentElement('beforebegin', …)`, mismo efecto en el navegador.
 - Local tras el arreglo: los 4 que leen `importadorVistaPrevia` + colisión + 1185 + 411 + 652d + 683b + los de la rama: 96/96.
+
+## 8-dic · los rojos que quedaban (S2, run 48122243053)
+
+- **scrum582** — la barra ofrece TRES acciones en bloque, no dos. El test se AMPLÍA (no se afloja): la lista
+  sigue siendo exacta, ahora `Añadir etiqueta · Quitar etiqueta · Eliminar seleccionados`. El sí de las dos de
+  etiquetar sigue siendo SCRUM-1135 c.17449; la tercera la pidió el fundador el 4-dic («no puedo borrar clientes
+  de forma fácil desde fuera o en bloque por si lo he importado mal») y su texto es R1 de la firma nº52
+  (SCRUM-1656 c.23198; delegación registrada en c.23260). No envía mensajes: la regla 28 no aplica.
+- **scrum698** — `renderCustomersView` 89 → 90: el `button.barra-seleccion-eliminar`, declarado por identidad.
+- **scrum783** — `btnEliminarSeleccion.dataset.accion = "eliminar-seleccion"` caía en el detector de
+  «selección colgada del DOM». Nadie leía ese atributo (los botones hermanos de 1135 no lo llevan): fuera.
+- **scrum352** — el censo de clases de botón no leía `borradoEnBloque.js` (helper local `el` con la clase en
+  variable). Los tres botones del modal se escriben ahora `createElement('button', 'btn …', texto)` con la
+  clase LITERAL, la forma que el censo reconoce; mismo DOM.
+- **guard:lista-trabajos** — «Clientes ha cambiado MÁS de lo declarado». Pieza nueva `PIEZAS_1941`: el botón
+  exacto, una vez, citando c.23198 y c.23260. La pieza de SCRUM-1135 NO se toca (sigue exigiendo su bloque con
+  sus dos botones y nada más dentro).
+- **guard:portal-en-la-ficha** (no estaba en el diagnóstico) — su banco no cargaba `borradoEnBloque.js`, que
+  la lista lee al pintar: la lista lanzaba y no pintaba «Portal». Se carga la dependencia REAL, antes de
+  `customersView.js`, como en `index.html` (mismo arreglo que SCRUM-1905b con el importador).
+- Local: los 6 tests (+ scrum1135*) 64/64; los dos guards de navegador, salida 0.
+- **No es de esta rama:** `meta-guard · parte 3` cae por `scrum1925-ia-disponible` MUDO, y cae igual en el CI
+  de `main` (run 48129430171) y en otras ramas. Avisado al orquestador.

@@ -183,7 +183,7 @@ test('SCRUM-582 · 🔴 la casilla de cabecera EXISTE, y también en la barra (e
     `🔴 las dos casillas no están donde deben (vi: ${padres.join(', ')}).`);
 });
 
-test('SCRUM-582 · ⛔ en bloque SÓLO lo que decidió el fundador: «Añadir etiqueta» y «Quitar etiqueta»', async () => {
+test('SCRUM-582 · ⛔ en bloque SÓLO lo que decidió el fundador: «Añadir etiqueta», «Quitar etiqueta» y «Eliminar seleccionados»', async () => {
   // La forma barata de «rematar» esto era un menú de acciones. El ticket lo prohibía con esas
   // palabras: qué se ofrece en bloque lo decide el fundador. Este test cae el día que alguien
   // añada un botón a la barra «para probar».
@@ -193,6 +193,13 @@ test('SCRUM-582 · ⛔ en bloque SÓLO lo que decidió el fundador: «Añadir et
   // borrar, enviar o cualquier otra acción masiva vuelve a necesitar su sí, una por una, y si manda
   // mensajes pasa antes por la tabla de la regla 28. El caso NO se relaja: sigue cayendo con una
   // tercera acción, y ahora cae también si se pierde una de las dos.
+  //
+  // 🔴 SCRUM-1941 · LA TERCERA, Y SU SÍ. «Eliminar seleccionados» entra porque la pidió el FUNDADOR
+  // (4-dic-2026, tras su primera importación en staging: «no puedo borrar clientes de forma fácil desde
+  // fuera o en bloque por si lo he importado mal»; registro en docs/master/SCRUM-1941.md), con su texto
+  // firmado (SCRUM-1656 c.23198, firma nº52, R1; delegación en c.23260). No manda mensajes: la regla 28
+  // no aplica. La lista se AMPLÍA a tres y sigue siendo EXACTA: una cuarta acción, o perder cualquiera de
+  // las tres, vuelve a tumbar este caso. El sí de c.17449 sigue siendo el de las dos de etiquetar.
   const { r } = await listaMontada();
   const barras = todos(r.contenedor).filter((n) => n.tagName === 'DIV'
     && todos(n).some((h) => h.tagName === 'INPUT'
@@ -200,9 +207,10 @@ test('SCRUM-582 · ⛔ en bloque SÓLO lo que decidió el fundador: «Añadir et
   assert.ok(barras.length >= 1, '🔴 SUELO: no encuentro la barra de selección.');
   const barra = barras[barras.length - 1];
   const botones = todos(barra).filter((n) => n.tagName === 'BUTTON' || n.tagName === 'A');
-  assert.deepEqual(botones.map((b) => b.textContent), ['Añadir etiqueta', 'Quitar etiqueta'],
+  assert.deepEqual(botones.map((b) => b.textContent), ['Añadir etiqueta', 'Quitar etiqueta', 'Eliminar seleccionados'],
     '🔴 LA BARRA DE SELECCIÓN NO OFRECE EXACTAMENTE LO DECIDIDO. Qué se ofrece en bloque lo decide '
-    + 'el FUNDADOR, y decidió estas dos y nada más (SCRUM-1135 comentario 17449). Una acción nueva '
+    + 'el FUNDADOR, y decidió estas tres y nada más (las dos de etiquetar en SCRUM-1135 comentario 17449; '
+    + '«Eliminar seleccionados» en SCRUM-1941, texto firmado en SCRUM-1656 c.23198). Una acción nueva '
     + 'necesita su sí antes de entrar aquí; y si envía mensajes, antes pasa por la tabla anti-spam '
     + 'de la regla 28.');
 });

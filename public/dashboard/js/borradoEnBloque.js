@@ -98,11 +98,15 @@
     modal.appendChild(cuerpo);
 
     var pie = el('div', 'modal-footer');
-    var boton = function (clase, texto, accion) { var b = el('button', clase, texto); b.type = 'button'; b.dataset.accion = accion; return b; };
-    var cancelar = boton('btn btn-secondary', C.cancelar, 'cancelar-borrado-en-bloque');
-    var confirmar = boton('btn btn-danger', C.confirmar, 'confirmar-borrado-en-bloque');
+    // Los botones, en la forma que lee el censo de clases de botón (SCRUM-352): `createElement(tag,
+    // 'clases', texto)` con las clases LITERALES en la llamada. Es `el` con el nombre del helper de las
+    // vistas; local a `abrir`, no pisa el global.
+    var createElement = el;
+    var boton = function (b, accion) { b.type = 'button'; b.dataset.accion = accion; return b; };
+    var cancelar = boton(createElement('button', 'btn btn-secondary', C.cancelar), 'cancelar-borrado-en-bloque');
+    var confirmar = boton(createElement('button', 'btn btn-danger', C.confirmar), 'confirmar-borrado-en-bloque');
     confirmar.disabled = true;
-    var cerrarBtn = boton('btn btn-secondary', C.cerrar, 'cerrar-borrado-en-bloque');
+    var cerrarBtn = boton(createElement('button', 'btn btn-secondary', C.cerrar), 'cerrar-borrado-en-bloque');
     cerrarBtn.hidden = true;
     pie.appendChild(cancelar);
     pie.appendChild(confirmar);

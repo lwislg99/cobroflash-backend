@@ -557,7 +557,6 @@ function renderCustomersView(container) {
   const BB = window.borradoEnBloque;
   const btnEliminarSeleccion = createElement("button", "btn-secondary barra-seleccion-eliminar", BB.TEXTOS_SELECCION.boton);
   btnEliminarSeleccion.type = "button";
-  btnEliminarSeleccion.dataset.accion = "eliminar-seleccion";
   if (puedeEtiquetar) barraSeleccion.appendChild(btnEliminarSeleccion);
   btnEliminarSeleccion.addEventListener("click", () => {
     if (seleccion.length === 0) return;
