@@ -114,3 +114,16 @@ Vecinos corridos (todo `tests/*.test.mjs` que nombra `parteDetailView`, `partes.
   marcadores `{clave}` de la plantilla del PDF). Las cuatro son de MÁQUINA y van declaradas así en
   `tests/_expresiones-de-texto.json`, con su motivo: es el dato que pide el guard, no el guard.
 - Local tras el arreglo: scrum1325/1325b 19/19 · scrum411 + 652d + 683b + 419 + los de la rama (79 pass, 2 skip, 0 fail).
+
+## 8-dic · el último rojo: el trinquete de SCRUM-903 (S4)
+
+- CI de fc58f8d73 (run 48120727534): `build + tests` cae en **«SCRUM-903 · ⛔ TODO generador de PDF filtra
+  sus marcadores»**. `partePdf.service.ts` es un generador de PDF (`new PDFDocument`) que no estaba en la
+  lista ni pasaba por `textoParaDocumento`. Cura sin aflojar el guard (regla 41):
+  ① `partePdf.service.ts` filtra sus rótulos y el «en calidad de» de cada firma con `textoParaDocumento`
+    al entrar, antes de abrir el documento y fuera de todo `try` (el patrón del albarán). Sin textos nuevos.
+  ② El trinquete de 903 pasa de dos a tres generadores, y exige que el del parte filtre.
+  ③ Un caso de conducta nuevo en 903 (calidad con marcador → el PDF no se genera; con una válida sale),
+    con su mutación en `MUTACIONES_QUE_ME_TUMBAN`, medida en rojo a mano antes de restaurar.
+- Local: scrum903 + scrum1952 → 22 tests · 21 pass · 0 fail · 1 saltado (el de rutas, sin `LIBRO_PG_URL`).
+- Fuera de esta rama: `meta-guard · parte 3` cae por **scrum1925 MUDO**, igual en `main` (run 48129430171).

@@ -23,6 +23,7 @@ import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
 import { formatNumeroEs } from '../../../core/utils/utils';
 import { ALBARAN_ROTULOS } from '../domain/albaranFirmante';
 import type { FirmaParaVer, FirmasParaVer } from '../domain/firmasDelParte';
+import { textoParaDocumento } from '../../../core/documentos/sinMarcadorPendiente'; // SCRUM-903
 
 // ═══ LOS RÓTULOS DEL PAPEL ═══════════════════════════════════════════════════════════════════════════
 // Cada uno con SU firma en su línea (regla 39). Los NUEVOS son los cinco de SCRUM-1952, firmados por el
@@ -121,7 +122,26 @@ function rellenar(plantilla: string, datos: Record<string, string>): string {
   return plantilla.replace(/\{(\w+)\}/g, (_, k) => (k in datos ? datos[k] : `{${k}}`));
 }
 
+/**
+ * SCRUM-903 · Lo que este papel imprime de una FUENTE —sus rótulos y el «en calidad de» de cada firma—
+ * pasa por el filtro de marcadores, como en el albarán. Se mira ANTES de abrir el documento y fuera de
+ * todo `try`: el bloque de firma lleva un `catch` para el trazo, y un error tragado ahí sería un parte
+ * firmado sin su firma. Un marcador encontrado aquí no se imprime: el PDF no se genera.
+ * (Una línea de calidad desconocida ya llega a `null` desde `firmasDelParte.ts`; esto es lo que impide
+ * que otra vía la traiga cruda.)
+ */
+function sinMarcadoresEnElPapel(p: PartePdfParams): void {
+  const recorrer = (v: unknown, donde: string): void => {
+    if (typeof v === 'string') textoParaDocumento(v, donde);
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) recorrer(x, `${donde}.${k}`);
+  };
+  recorrer(PARTE_PDF_ROTULOS, 'parte · rótulo');
+  textoParaDocumento(p.firmas?.cliente?.calidad, 'parte · en calidad de (cliente)');
+  textoParaDocumento(p.firmas?.tecnico?.calidad, 'parte · en calidad de (técnico)');
+}
+
 export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
+  sinMarcadoresEnElPapel(p);
   const R = PARTE_PDF_ROTULOS;
   // Tokens de DESIGN.md adaptados a papel (los mismos del PDF del albarán).
   const INK = '#0f1c17';
