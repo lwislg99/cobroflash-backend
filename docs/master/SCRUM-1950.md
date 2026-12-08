@@ -68,3 +68,13 @@ Mutaciones: catálogo → `tests/scrum1950-umbral-manda.test.mjs`
 
 - Las actas guardan cifras, no casos: el banco de la suite sí está en el repo, así que la medida se puede **repetir**; lo que no se puede repetir sin la máquina es grabar cintas nuevas (eso es otro modelo u otro prompt → otra versión).
 - El esquema de salida que arma el motor no es el que grabó las cintas (la 1949 lo midió: las cintas se reproducen con el «falso»). Si un adaptador real usa el esquema del motor, la primera medida con ese adaptador es una versión nueva.
+
+## 8-dic · la cola a verde (S3)
+
+- Merge de `origin/main` (50787fcf7), limpio.
+- Rojo REAL de la rama en el CI del 4-dic: **scrum1295** (la tabla §3 de `dos-equipos.md` ganó filas y
+  `.claude/carriles.json` + `.claude/rules/carril-s1.md` no se regeneraron: `node scripts/carriles.mjs generar`)
+  y **scrum775 / SCRUM-1179-B** (suelo nuevo `definicionDeTarea · d.version` que el censo no sabe leer:
+  la función vive en `src/`, fuera de su población). Declarado en «ciegos» de
+  `scripts/_suelos-sin-leer-declarados.json` con su motivo, como el de `declarabilidadDe` (scrum844b).
+- Local tras el arreglo: scrum1295 + scrum775 + scrum1950 32/32 · scrum411 + 652d + 683b + los de la rama 74/74.
