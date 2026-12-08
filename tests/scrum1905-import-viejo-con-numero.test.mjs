@@ -1,70 +1,54 @@
 // SCRUM-1905 · BUG HEREDADO (regla 37, misma zona): el `POST /admin/customers/import` VIEJO creaba
 // los clientes con `prisma.customer.create` a pelo, ESQUIVANDO la numeración por empresa de
 // SCRUM-1906 (`reservarNumeroDeCliente`): salían con `numero = null` y el censo B no los veía.
+// SCRUM-1905 lo arregló, y este fichero lo medía por el handler real de esa ruta.
 //
-// Se mide por el handler REAL del router: `prisma.$transaction` se sustituye por un banco que lleva
-// el contador del merchant, y `prisma.customer` por un delegado que APUNTA lo que se crea fuera de
-// una transacción. Antes del arreglo, las altas llegaban por ese delegado y sin `numero` (rojo).
+// SCRUM-1955 parte 1 · esa ruta y `/import/preparar` se RETIRARON con el modal viejo: la promesa de
+// hoy es que YA NO EXISTEN, así que ningún alta puede entrar por ellas sin número. Se mide por HTTP
+// contra la app REAL (`dist/app.js`, con `requireAuth` y `requireRole`), con la sesión del
+// PROPIETARIO (rol `admin`): si siguieran montadas, el propietario llegaría a su handler.
+// Mismo patrón que `scrum1250b-pay-unpay-desmontadas.test.mjs`.
+//
+// 🔴 EL POSITIVO SE SIEMBRA: `/admin/customers/no-existe-1955` no ha existido nunca y es la
+// referencia de «no montada»; las dos rutas viejas tienen que contestar EXACTAMENTE lo mismo. Y el
+// CONTROL de que el banco llega a los handlers del mismo router: `/import/analizar` sin fichero
+// contesta su 400 `sin_fichero`, que sólo escribe su handler.
+//
+// La numeración por empresa del importador NUEVO la prueban hoy:
+//   · `tests/scrum1905-importador-motor.test.mjs` «ejecutar: crea con merchantId y número por
+//     empresa; repetir el MISMO plan no duplica» (`ejecutarImportacion`, la función de /import/ejecutar);
+//   · `tests/scrum1022-importa-xlsx-real.test.mjs` «CONTROL POSITIVO: un CSV normal (no .xlsx) sigue
+//     exactamente igual que antes» (por el handler de /import/ejecutar: merchant de la sesión y número 1).
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prisma } from '../dist/core/db/prisma.js';
-import { reqDeSesion } from './_arnes-de-router.mjs';
-import routerModulo from '../dist/modules/system/app/routes/customersAdmin.routes.js';
+import { bancoDePrisma, montarAppReal, sesionesDe } from './_banco-camino-real.mjs';
 
-const router = routerModulo.default ?? routerModulo;
+const MERCHANT = 1955;
+const TECNICO = { id: 19552, name: 'Técnico 1955', role: 'tecnico', active: true, merchantId: MERCHANT };
+const REFERENCIA = '/admin/customers/no-existe-1955';
 
-function banco() {
-  const clientes = [];
-  const fueraDeTransaccion = [];
-  let siguiente = 1;
-  const delegado = (enTx) => ({
-    findFirst: async ({ where }) => clientes.find((c) => c.merchantId === where.merchantId
-      && (where.OR ?? []).some((cond) => Object.entries(cond).every(([k, v]) => (v && typeof v === 'object' && 'equals' in v
-        ? String(c[k] ?? '').toLowerCase() === String(v.equals).toLowerCase() : c[k] === v)))) ?? null,
-    create: async ({ data }) => {
-      if (!enTx) fueraDeTransaccion.push(data);
-      const c = { id: clientes.length + 1, ...data };
-      clientes.push(c);
-      return c;
-    },
+test('SCRUM-1905 · bug heredado: el /import VIEJO ya no existe (SCRUM-1955) — POST /import y /import/preparar dan el 404 de «no montada»', async () => {
+  const ses = sesionesDe(MERCHANT, TECNICO);
+  bancoDePrisma().programar({
+    authSession: ses.tabla,
+    merchant: { findUnique: async () => ses.merchant },
+    teamMember: { findFirst: async () => null },
   });
-  const tx = {
-    $executeRaw: async () => 1,
-    merchant: { update: async () => ({ nextCustomerNumber: ++siguiente }) },
-    customer: delegado(true),
-  };
-  return { clientes, fueraDeTransaccion, delegadoSuelto: delegado(false), $transaction: async (fn) => fn(tx) };
-}
+  const app = await montarAppReal();
+  const token = ses.PROPIETARIO;
 
-async function llamarImport(body) {
-  const capa = router.stack.find((l) => l.route?.path === '/import' && l.route.methods.post);
-  assert.ok(capa, 'no encuentro POST /import');
-  let status = 200;
-  let cuerpo = null;
-  const res = { status(c) { status = c; return res; }, json(b) { cuerpo = b; return res; } };
-  await capa.route.stack[capa.route.stack.length - 1].handle(reqDeSesion({ rol: 'admin', merchantId: 7, body }), res);
-  return { status, cuerpo };
-}
+  const ref = await app.pedir(REFERENCIA, { token, metodo: 'POST', cuerpo: {} });
+  assert.equal(ref.status, 404, `🔴 CIEGO: la referencia sembrada no da 404 (${ref.status}); el banco no distingue «no montada»`);
 
-test('SCRUM-1905 · bug heredado: el /import VIEJO crea los clientes CON su número por empresa (SCRUM-1906)', async () => {
-  const b = banco();
-  const transaccionOriginal = prisma.$transaction;
-  const descriptor = Object.getOwnPropertyDescriptor(prisma, 'customer');
-  prisma.$transaction = b.$transaction;
-  Object.defineProperty(prisma, 'customer', { value: b.delegadoSuelto, configurable: true, writable: true });
-  try {
-    const csv = 'nombre;telefono;email\r\nAna;000000001;\r\nBruno;;bruno@ejemplo.es\r\n';
-    const { status, cuerpo } = await llamarImport({ fichero: Buffer.from(csv, 'utf8').toString('base64'), mapeo: { name: 0, phone: 1, email: 2 } });
-    assert.equal(status, 200, JSON.stringify(cuerpo));
-    assert.equal(cuerpo.creados, 2, `CIEGO: no se creó nada (${JSON.stringify(cuerpo)})`);
-    assert.deepEqual(b.fueraDeTransaccion.map((d) => d.name), [], 'ningún alta por el camino que esquiva la numeración');
-    assert.deepEqual(b.clientes.map((c) => [c.name, c.merchantId, c.numero]), [['Ana', 7, 1], ['Bruno', 7, 2]]);
-    // SCRUM-767: y con su enlace de portal, como el alta real.
-    assert.ok(b.clientes.every((c) => /^[0-9a-f]{32}$/.test(c.portalToken ?? '')), 'todo alta nace con su portalToken');
-  } finally {
-    prisma.$transaction = transaccionOriginal;
-    if (descriptor) Object.defineProperty(prisma, 'customer', descriptor);
-    else delete prisma.customer;
+  const control = await app.pedir('/admin/customers/import/analizar', { token, metodo: 'POST', cuerpo: {} });
+  assert.deepEqual([control.status, control.json?.error], [400, 'sin_fichero'],
+    `🔴 CIEGO: el banco no llega a los handlers de /admin/customers (${control.status} ${control.texto})`);
+
+  for (const ruta of ['/admin/customers/import', '/admin/customers/import/preparar']) {
+    const r = await app.pedir(ruta, { token, metodo: 'POST', cuerpo: { fichero: 'eA==', mapeo: { name: 0 } } });
+    assert.equal(r.status, 404, `🔴 POST ${ruta} contesta ${r.status}: la ruta vieja sigue montada (SCRUM-1955 la retiró)`);
+    assert.equal(r.texto.replace(ruta, REFERENCIA), ref.texto,
+      `🔴 POST ${ruta} da 404 pero no el de «no montada»: lo contesta un handler, no el final de la cadena`);
   }
 });
