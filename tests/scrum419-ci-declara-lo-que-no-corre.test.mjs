@@ -101,6 +101,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // facturar el parte, parcial y recapitulativa). Necesita banco porque EMITE facturas de verdad: cinco filas
   // (dos saltados con su motivo hasta la mitad de J1) y dos controles.
   'scrum1986-parte-y-albaran-no-facturan-dos-veces.test.mjs': 7,
+  // SCRUM-1988: la vista previa de la recapitulativa (`GET /consolidables`) no ofrece el albarán facturado
+  // a medias que `consolidar` rechaza. Necesita banco porque EMITE la parcial y la recapitulativa de verdad:
+  // la fila y su control (el albarán limpio se ofrece y se consolida).
+  'scrum1988-consolidables-no-ofrece-el-parcial.test.mjs': 2,
   // SCRUM-1938: las fotos del parte por la ruta real (subida, idempotencia, tope, texto, candado de firma,
   // histórico del trabajo y tenencia). Necesita banco porque escribe filas en `attachments`; el dominio y
   // la pantalla (los otros 12) corren siempre.
