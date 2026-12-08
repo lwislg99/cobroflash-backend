@@ -1,7 +1,7 @@
 {
-  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 7137a6534a3a). NO se edita a mano: se cambia la tabla y se regenera.",
+  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 a85925873ac1). NO se edita a mano: se cambia la tabla y se regenera.",
   "fuente": "docs/equipo/dos-equipos.md",
-  "sha": "7137a6534a3a",
+  "sha": "a85925873ac1",
   "areas": {
     "S0": "consultoría y auditoría: «¿esto existe hoy?», filtro de las afirmaciones de SU orquestador, dueña de `00-normas-comunes.md`, `dos-equipos.md` y `trampas-del-entorno.md`",
     "S1": "servidor: importes, presupuestos, gastos, mantenimientos, y el servidor de todo lo que no sea de J1-J3",
@@ -592,6 +592,13 @@
       "dueno": "**S4**"
     },
     {
+      "patron": "src/core/cerebro/medidas.generado.ts",
+      "puesto": "S1",
+      "tipo": "puesto",
+      "linea": 222,
+      "dueno": "**S1**"
+    },
+    {
       "patron": "src/modules/system/domain/soporte.ts",
       "puesto": "J3",
       "tipo": "puesto",
@@ -899,6 +906,13 @@
       "tipo": "puesto",
       "linea": 179,
       "dueno": "**S3**"
+    },
+    {
+      "patron": "scripts/cerebro/medir-tarea.mjs",
+      "puesto": "S1",
+      "tipo": "puesto",
+      "linea": 222,
+      "dueno": "**S1**"
     },
     {
       "patron": "scripts/estado-antes-del-go.mjs",
@@ -1405,6 +1419,13 @@
       "dueno": "**J1**"
     },
     {
+      "patron": "docs/cerebro/medidas/**",
+      "puesto": "S1",
+      "tipo": "puesto",
+      "linea": 222,
+      "dueno": "**S1**"
+    },
+    {
       "patron": "src/modules/payments/**",
       "puesto": "J2",
       "tipo": "puesto",
@@ -1605,7 +1626,7 @@
       ],
       "motivo": "A9: el aviso que no se pudo convertir en comprobación va a A10, donde lo leen todas. Cada puesto añade SU línea, en su PR; el resto del fichero es de la S0",
       "ticket": "SCRUM-1294",
-      "linea": 269
+      "linea": 270
     },
     {
       "patron": ".github/workflows/vigia-de-main.yml",
@@ -1614,7 +1635,7 @@
       ],
       "motivo": "el vigía del CI de `main` (al acabar cada CI y diario de red), UN workflow nuevo; ningún otro workflow de S5 se toca. Excepción firmada por el fundador en SCRUM-1393 c.20147",
       "ticket": "SCRUM-1393",
-      "linea": 270
+      "linea": 271
     },
     {
       "patron": "src/core/cron/cron.ts",
@@ -1623,7 +1644,7 @@
       ],
       "motivo": "el `import` de `reintentoSellado.ts` y el bloque «reintento de sellado (cada minuto)», escritos por S1 (dueño) en SCRUM-1507 c.19344 §3, y sólo ese bloque (conformidad c.19344 §4); lo lleva el PR-2 de SCRUM-1404 del equipo de Javier por decisión del fundador (c.20220, opción 1). El resto del fichero sigue siendo de S1",
       "ticket": "SCRUM-1507",
-      "linea": 271
+      "linea": 272
     },
     {
       "patron": "tests/scrum974-firmado-sin-facturar-en-el-lunes.test.mjs",
@@ -1632,7 +1653,7 @@
       ],
       "motivo": "sólo la línea 60, el merchant de prueba con el flag encendido: `...(flags ? { flags } : {})` → `...(flags ? { flags, llevaLibrosPorSii: false } : {})`, sin tocar ninguna aserción, para que M (el SII en cada emisión) no lo deje sin emitir. Excepción firmada por el fundador en SCRUM-1585 c.21397, en el PR de 1585; el resto del fichero sigue siendo de S1",
       "ticket": "SCRUM-1585",
-      "linea": 272
+      "linea": 273
     },
     {
       "patron": "public/register.html",
@@ -1641,7 +1662,7 @@
       ],
       "motivo": "campos provincia + domicilio foral/Canarias del alta con invitación; reasignado por el fundador (SCRUM-1685 c.21436: «hagamos nosotros lo de javier»). Los literales, los ya firmados (SCRUM-1656 c.21408 ④); el resto del fichero sigue siendo de J3",
       "ticket": "SCRUM-1685",
-      "linea": 273
+      "linea": 274
     },
     {
       "patron": "src/core/http/publicAccessDeclarations.ts",
@@ -1650,7 +1671,7 @@
       ],
       "motivo": "sólo DOS líneas: las declaraciones de `GET /auth/js/login.js` y `GET /auth/js/alta.js` (`no-sensitive-resource`), los guiones de `/login.html` y `/register.html` que SCRUM-1647c/d sacan del HTML (CSP paso 2). Con la misma firma, en `tests/scrum1685-formulario-de-alta.test.mjs`, `tests/scrum264-copy-que-llega-al-cliente.test.mjs` y `tests/scrum336-atribucion-sin-almacenamiento.test.mjs` sólo cambia DÓNDE leen el guion, ninguna aserción. Excepción firmada por el fundador en SCRUM-1647 c.21658 («Sí»); el resto del fichero sigue siendo de S1",
       "ticket": "SCRUM-1647",
-      "linea": 274
+      "linea": 275
     },
     {
       "patron": "public/dashboard/js/teamView.js",
@@ -1659,7 +1680,7 @@
       ],
       "motivo": "sólo el clic de «+ Añadir miembro»: consulta `GET /admin/team/plazas` y, con el plan lleno, enseña el mensaje del 409 `user_limit` (el literal ya servido, cero textos nuevos) en vez de abrir el formulario. Reasignado ENTERO al equipo de Luis por el fundador, pantalla incluida (SCRUM-1678 c.21462, camino A de c.21456); el resto del fichero sigue siendo de J3",
       "ticket": "SCRUM-1678",
-      "linea": 275
+      "linea": 276
     },
     {
       "patron": "src/core/http/publicAccessDeclarations.ts",
@@ -1668,7 +1689,7 @@
       ],
       "motivo": "sólo DOS líneas: la declaración de `GET /pay/js/pago.js` (`no-sensitive-resource`), el guion de las páginas de pago que SCRUM-1647 saca del HTML (CSP paso 2), firmada por el fundador en SCRUM-1647 c.21631 («Sí, una línea»); y la de `GET /pay/css/pago.css` (`no-sensitive-resource`), el CSS que SCRUM-1723 saca del HTML (`style-src`), firmada en SCRUM-1723 c.21719 («Sí, y las 5 páginas»); el resto del fichero sigue siendo de S1",
       "ticket": "SCRUM-1647, SCRUM-1723",
-      "linea": 276
+      "linea": 277
     },
     {
       "patron": "scripts/_sin-consumir-declarados.json",
@@ -1677,7 +1698,7 @@
       ],
       "motivo": "sólo la declaración de las piezas de SCRUM-1066h que aún nadie consume (`retenciones.routes.ts::router` y sus 2 exports, `leerHayRetencionAnotadaEnElAño` y `TIPOS_RETENCION_PRACTICADA_VALIDOS`), con motivo «montaje pendiente de S1 en SCRUM-1721»; el guard cuenta por clave, así que son tres objetos con el mismo motivo. Se retira en el PR de S1 que monte la ruta. Excepción firmada por el fundador en SCRUM-1066 c.21716 («Sí, una línea»); el resto del fichero sigue siendo de S0",
       "ticket": "SCRUM-1066",
-      "linea": 277
+      "linea": 278
     },
     {
       "patron": "scripts/_sin-consumir-declarados.json",
@@ -1686,7 +1707,7 @@
       ],
       "motivo": "sólo la declaración de las 10 piezas de SCRUM-1076d que aún nadie consume, todas de `src/modules/fiscal/plazos/` (`plazos.routes.ts::router`, `periodosDe`, `leerCalendario`, `marcarPlazo`, `construirCalendario`, `validarClave`, `TEXTOS_PLAZOS`, `rotuloDeLaFuente`, `rotuloDelPeriodo` y `citas.ts::CITAS_PLAZOS`), con motivo «montaje pendiente de S1: línea de src/app.ts que pide Javier a Luis». Se retira en el PR de S1 que monte la ruta. Excepción firmada por el fundador en SCRUM-1076 c.21899 («Sí, igual que 1066h»), ampliada a 10 piezas por el orquestador J en c.21916; el resto del fichero sigue siendo de S0",
       "ticket": "SCRUM-1076",
-      "linea": 278
+      "linea": 279
     },
     {
       "patron": "public/landing.css",
@@ -1695,7 +1716,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<style>` de `public/index.html` copiado tal cual, más una clase por cada `style=` de la landing (CSP paso 3, `style-src`). Excepción firmada por el fundador en SCRUM-1756 c.22008 («Ok vamos con tus recomendaciones»), con el patrón de `public/login.html` → `/auth.css`",
       "ticket": "SCRUM-1756",
-      "linea": 279
+      "linea": 280
     },
     {
       "patron": "public/precios.css",
@@ -1704,7 +1725,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<style>` de `public/precios.html` copiado tal cual, más una clase por cada `style=` (CSP paso 3). Hoja por página porque sus reglas chocan con las de la landing. Excepción firmada por el fundador en SCRUM-1756 c.22008",
       "ticket": "SCRUM-1756",
-      "linea": 280
+      "linea": 281
     },
     {
       "patron": "public/legal.css",
@@ -1713,7 +1734,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<style>` de `public/privacidad.html` y `public/terminos.html` (es el mismo en las dos), copiado tal cual (CSP paso 3). Excepción firmada por el fundador en SCRUM-1756 c.22008",
       "ticket": "SCRUM-1756",
-      "linea": 281
+      "linea": 282
     },
     {
       "patron": "public/legal-documento.css",
@@ -1722,7 +1743,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<style>` de `legalShell` en `legalPages.routes.ts` (J3) copiado tal cual, enlazado como hoja estática en vez de abrir ruta nueva (CSP paso 3). Hoja aparte porque sus reglas chocan con las de `legal.css`. Excepción firmada por el fundador en SCRUM-1756 c.22008",
       "ticket": "SCRUM-1756",
-      "linea": 282
+      "linea": 283
     },
     {
       "patron": "public/landing.js",
@@ -1731,7 +1752,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<script>` en línea de `public/index.html` copiado tal cual, enlazado con `<script src>` (CSP paso 2, `script-src 'self'`). Excepción firmada por el fundador en SCRUM-1756 c.22082 («Sí firmo»)",
       "ticket": "SCRUM-1756",
-      "linea": 283
+      "linea": 284
     },
     {
       "patron": "public/precios.js",
@@ -1740,7 +1761,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<script>` en línea de `public/precios.html` copiado tal cual, enlazado con `<script src>` (CSP paso 2, `script-src 'self'`). Excepción firmada por el fundador en SCRUM-1756 c.22082 («Sí firmo»)",
       "ticket": "SCRUM-1756",
-      "linea": 284
+      "linea": 285
     },
     {
       "patron": "scripts/guard-pad-de-firma-cabe.mjs",
@@ -1749,7 +1770,7 @@
       ],
       "motivo": "SCRUM-1755: cambiar sólo la regla de medida (hojas del índice + espera de las caras + LETRA en la salida), sin tocar ningún caso ni veredicto",
       "ticket": "SCRUM-1755",
-      "linea": 285
+      "linea": 286
     },
     {
       "patron": "src/modules/jobs/app/routes/albaranes.routes.ts",
@@ -1758,7 +1779,7 @@
       ],
       "motivo": "sólo `POST /:id/facturar-parcial` y `POST /:id/convertir-en-factura`: el `message` de fallo de sellado sale solo con el estado `pendiente_de_sellado` (criterio de `quotesAdmin.routes.ts`), más lo mínimo para leer ese estado (la constante en el `import` y la variable del estado); `veriFactu` no cambia y no hay texto nuevo. Excepción firmada por el fundador en SCRUM-1779 c.22290 («Ok lo hacemos ya ahora y se lo ponemos en un mensaje»); el resto del fichero sigue siendo de S1",
       "ticket": "SCRUM-1779",
-      "linea": 286
+      "linea": 287
     },
     {
       "patron": "public/dashboard/js/jobDetailView.js",
@@ -1767,7 +1788,7 @@
       ],
       "motivo": "sólo el toast tras `facturar-parcial`: «⚠️ Factura emitida, revisa su registro» sale cuando la respuesta trae `message`, no cuando `veriFactu === false`; sin texto nuevo. Excepción firmada por el fundador en SCRUM-1779 c.22290; el resto del fichero sigue siendo de S2",
       "ticket": "SCRUM-1779",
-      "linea": 287
+      "linea": 288
     }
   ]
 }

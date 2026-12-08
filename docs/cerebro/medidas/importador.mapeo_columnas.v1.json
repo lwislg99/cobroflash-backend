@@ -1,0 +1,87 @@
+{
+  "tarea": "importador.mapeo_columnas",
+  "version": "1",
+  "huellaPrompt": "7865dc50c51ebe35ef3793a748a429ad2ab3ed790c30a239fd7d446024dfd0c9",
+  "metrica": "puntos_aceptando_sugerencias",
+  "fecha": "2026-12-04",
+  "fuente": "SCRUM-1950 c.23205",
+  "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 16/176. Sin modelo (0 ediciones) el motor da 8/176 y el modelo no lo puede mover. Con los NIF de relleno corregidos, la cinta da 173/176. No pasa el umbral: el modelo solo sugiere.",
+  "promptVerificadoEn": {
+    "fichero": "v4.mjs",
+    "sha256": "6bb2367e397a5c10173e62424e34f3296c11db99b12d9dde40882b699f925ddd"
+  },
+  "cintas": {
+    "fichero": "tests/fixtures/banco-ia-importador/cintas-qwen.json",
+    "sha256": "13d968a0026644179b92a5c3270e633bc1e8db0a9fa88bc47346348713c79a8a",
+    "modelo": "qwen2.5:7b-instruct"
+  },
+  "variante": "talCual",
+  "banco": [
+    {
+      "ruta": "src/modules/system/domain/importadorClientes/motor.ts",
+      "sha256": "6c3b640aaadd3541d9d90da6c8171021e8de912c7dd14cc4ebb14075d981b60e"
+    },
+    {
+      "ruta": "tests/_banco-ia-importador.mjs",
+      "sha256": "7cfca0cbf9bc83835037b305e2ce45f2dbdb6a55c2459856bb53de87c8776a95"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/cintas-qwen.json",
+      "sha256": "13d968a0026644179b92a5c3270e633bc1e8db0a9fa88bc47346348713c79a8a"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout.mjs",
+      "sha256": "32522324d1a1e8fca75dc9e5d5989f4b9e99e460cc29bc1b579110a62d2e4b2f"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout2.mjs",
+      "sha256": "2916c13735bb368046bfa50cd5fb7430937468a1dfc29b9a14f6ebc2334efc19"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout3a.mjs",
+      "sha256": "d1424dc574b98090c5c86b01659c060ab2871de56356bd4ea3f11b7d432e7677"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout3b.mjs",
+      "sha256": "12483db9e42f6df324f8011477354528cb258cc05be0ff26a878ed747654fa6f"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout4a.mjs",
+      "sha256": "d4fcd42b6b652b76c01096ddf6506ccf7705e4487b744795fee7efc03797c6f0"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout4b.mjs",
+      "sha256": "875414354310ffb3fbcf407f0fba43da8523d5ed923d748e691cbb34cb019e44"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout4b.xlsx",
+      "sha256": "c1042d1c693080cbac547b29d90052ba4b2d5558c26e34e1a1ab4d2b2a043695"
+    }
+  ],
+  "runs": [
+    {
+      "juego": "H4a",
+      "total": 88,
+      "puntos0": 8,
+      "puntosCinta": 8,
+      "puntos1": 78,
+      "sobrantesCinta": 0,
+      "perdidasEnSilencio0": 0
+    },
+    {
+      "juego": "H4b",
+      "total": 88,
+      "puntos0": 0,
+      "puntosCinta": 8,
+      "puntos1": 8,
+      "sobrantesCinta": 0,
+      "perdidasEnSilencio0": 0
+    }
+  ],
+  "pruebaReal": {
+    "fuente": "SCRUM-1879 c.23151",
+    "aciertos": 0,
+    "de": 192,
+    "conUnaEdicion": 192
+  }
+}
