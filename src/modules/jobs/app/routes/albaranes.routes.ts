@@ -398,12 +398,23 @@ router.get('/consolidables', async (req, res) => {
     // SCRUM-1986 · la vista previa descarta lo mismo que `consolidar`: si no, ofrecería un albarán que
     // luego da 409 al emitir.
     const partesFacturados = await partesYaFacturados(prisma, { merchantId: req.merchantId!, parteIds: albaranes.map((a) => a.parteId) });
+    // SCRUM-1988 · y el albarán a medias (SCRUM-170, sin `invoiceId`): la MISMA consulta que
+    // `consolidar`. Sin ella, la vista previa lo ofrecía entero y al emitir daba 409 `facturado_parcial`
+    // (medido en banco, 8-dic-2026).
+    const conParcial = new Set(
+      (await prisma.albaranLineaFacturada.findMany({
+        where: { merchantId: req.merchantId!, albaranId: { in: albaranes.map((a) => a.id) } },
+        select: { albaranId: true },
+        distinct: ['albaranId'],
+      })).map((r) => r.albaranId),
+    );
 
     const candidatos: AlbaranCandidato[] = albaranes.map((a) => ({
       id: a.id, numero: a.numero, fecha: a.fecha, estado: a.estado,
       modoValoracion: a.modoValoracion, invoiceId: a.invoiceId,
       customerId, jobId: a.jobId,
       tipoOperacion: jobById.get(a.jobId)?.tipoOperacion ?? null,
+      facturadoParcial: conParcial.has(a.id),
       parteFacturado: a.parteId != null && partesFacturados.has(a.parteId),
     }));
 
