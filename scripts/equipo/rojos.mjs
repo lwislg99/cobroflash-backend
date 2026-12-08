@@ -37,6 +37,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { checksObligatoriosDeReglas } from '../vigia-atascados.mjs';
 
 export const SALIDA_NINGUNO = 0;
 export const SALIDA_HAY = 1;
@@ -67,17 +68,12 @@ function normalizar(c) {
 
 /**
  * Los checks obligatorios del ruleset de `main`, sacados de `gh api repos/<repo>/rules/branches/main`.
+ * NO se leen aquí: el lector es UNO (`vigia-atascados.mjs`, censo de SCRUM-853), y una copia es
+ * otra lista que puede divergir. Aquí sólo se traduce su `null` («no la pude leer») a `[]`, que
+ * `medir` convierte en AVERIA.
  * @returns {string[]}
  */
-export function obligatoriosDe(reglas) {
-  if (!Array.isArray(reglas)) return [];
-  const nombres = [];
-  for (const r of reglas) {
-    if (!r || r.type !== 'required_status_checks') continue;
-    for (const c of (r.parameters && r.parameters.required_status_checks) || []) if (c && c.context) nombres.push(String(c.context));
-  }
-  return [...new Set(nombres)];
-}
+export const obligatoriosDe = (reglas) => checksObligatoriosDeReglas(reglas) || [];
 
 /**
  * Los PR en rojo de más del umbral. Pura: todo entra por parámetro.

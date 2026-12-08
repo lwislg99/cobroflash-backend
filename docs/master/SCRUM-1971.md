@@ -87,8 +87,17 @@ Control en el mismo instante: **#3587** (`scrum-1959-pagina-consultoria`) estaba
 
 Las mutaciones se corrieron a mano y no se declaran en `MUTACIONES_QUE_ME_TUMBAN`: cada una se paga en el CI de todos (SCRUM-935).
 
+## Primer CI de #3589: ROJO, y su arreglo
+
+«build + tests» cayó a las 17:06:17Z con 2 fallos, los dos míos:
+- `scrum853` · **CENSO: un solo sitio lee la lista de obligatorios** (`scripts/vigia-atascados.mjs`). Mi `rojos.mjs` tenía su propia copia del lector. Ahora importa `checksObligatoriosDeReglas` de ahí, y su `null` («no la pude leer») sigue siendo AVERIA.
+- `scrum1357e` · POR EFECTO de `aparcar.mjs`: corre `sala.mjs` de verdad y, sin `gh` doblado, el CI daba AVERIA. Ahora dobla `gh` con `ROJOS_GH`, igual que `scrum1357d`. Busqué los demás que lanzan `sala.mjs`: no hay más (`scrum1357f` sólo importa `aLineas`).
+
+El `pre-push` no cazaba ninguno de los dos: ni están en su lista ni en `guards:entrada`, y la máquina iba demasiado cargada para la tanda entera. En local, con los cinco ficheros afectados: 65/65.
+
 ## Lo que queda FUERA (y de quién es)
 
 - **Poner `_sala` al día con `main`** cuando esto entre. Mientras no se haga, la banda dice `⛔ ?`, a propósito. Lo hace S5 al ver el merge: `git -C D:/MILLONARIO/cobroFlash/_sala checkout --detach origin/main` tras un `fetch`.
-- **#2881 lleva 43 días en rojo.** Saldrá en la banda hasta que alguien lo cure o lo cierre: es un rojo sin dueño de verdad, no ruido. Es decisión del orquestador.
+- **#2881 lleva 43 días en rojo.** Saldrá en la banda hasta que alguien lo cure o lo cierre: es un rojo sin dueño de verdad, no ruido. Lo decide el orquestador y ya está en su cola. **#3586** es del carril de Javier, y lo ve el orquestador con él. Que salgan en la banda mientras tanto es lo que se busca (orquestador, mensaje del 8-dic).
+- **Poner `_sala` al día** tiene el OK del orquestador (8-dic). Entre `bea841585` y main, `sala.mjs` no ha cambiado de formato: sólo han cambiado `parados.mjs` y `latido.mjs`.
 - La mención a las 2 h en el issue #1241 y la línea en la página «Para ti» del fundador (puntos b y c de la auditoría) no entran en este ticket.
