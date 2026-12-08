@@ -53,6 +53,17 @@ cualquier pestaña, la G1 no se deshace) y el test exige EXACTAMENTE dos, uno en
 su sitio; que los dos abran por la misma puerta lo mide el test de este ticket. Procedencia: pedido del
 fundador del 8-dic + G1 de SCRUM-316.
 
+### Decisión firmada: el guard 917 F.7 mide la línea de gastos donde vive ahora la lista
+
+El obligatorio «guards de navegador» cayó en `scripts/guard-detalle-trabajo-917.mjs` F.7 (10 hallazgos:
+5 casos × 2 anchos): exigía que la línea «Gastos de este trabajo» se ABRIERA con la lista dentro, que es
+justo lo que este ticket cambia. **Opción A firmada por delegación, SCRUM-1656 c.23271**: solo para
+`clave === 'gastos'`, F.7 mide que al pulsar la línea NO se abre (sin cuerpo) y el panel
+`[data-seccion=gastos]` queda a la vista con el número exacto de filas o el vacío firmado, y ningún
+control por debajo de 44 px. La misma promesa, medida donde vive la lista. Las otras líneas no se tocan.
+Descartada la B (una copia de la lista en la línea: dos listas del mismo dato). En local, con la enmienda:
+`node scripts/guard-detalle-trabajo-917.mjs` → salida 0.
+
 ### Defecto de paso, arreglado aquí (mi carril, A13 orden nº1)
 
 La REJILLA de la vista Gastos (`.gasto-fila`, SCRUM-920: cinco columnas, áreas con nombre a ≤900 px) se
