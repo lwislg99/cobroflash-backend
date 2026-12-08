@@ -44,6 +44,60 @@ export const MENSAJES_FOTOS_DEL_PARTE = {
   vacia: 'Falta el contenido de la foto (base64).', // reutiliza el literal del albarán (albaranes.routes.ts)
 } as const;
 
+// ═══ SCRUM-1974 · FOTOS DEL TRABAJO — añadir y quitar desde la pestaña «Fotos» del trabajo ═══════════
+//
+// Literal del fundador (8-dic): «las fotos no se pueden añadir ni eliminar en el trabajo completo». El
+// modelo, MEDIDO: `attachments` es polimórfico (`entityType` texto + `entityId`), así que colgar una foto
+// del TRABAJO es `entityType: 'job'`, sin ALTER. Regla del ticket: la foto va al parte en BORRADOR más
+// reciente del trabajo (la ruta de SCRUM-1938, tal cual); solo si no hay ninguno, al trabajo.
+
+/** El tope de fotos que cuelgan del TRABAJO (las de sus partes tienen el suyo, `FOTOS_MAX_POR_PARTE`). */
+export const FOTOS_MAX_POR_TRABAJO = 20;
+
+export const MENSAJES_FOTOS_DEL_TRABAJO = {
+  // LITERAL (la frase firmada entera); que el número case con el tope lo fija el test de SCRUM-1974.
+  tope: 'Máximo 20 fotos por trabajo.', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23245
+} as const;
+
+export type DestinoDeLaFoto = { tipo: 'parte'; parteId: number; numero: string } | { tipo: 'trabajo' };
+
+/**
+ * A dónde va una foto hecha desde la pestaña del trabajo. `partes` llega en el orden de la pestaña (más
+ * recientes primero) y `editable` es el candado del contenido del parte (`puedeEditarContenido`): el
+ * primero que lo admite es el borrador activo. Sin ninguno → el trabajo.
+ */
+export function destinoDeLaFoto(partes: ReadonlyArray<{ id: number; numero: string; editable: boolean }>): DestinoDeLaFoto {
+  const borrador = partes.find((p) => p.editable === true);
+  return borrador ? { tipo: 'parte', parteId: borrador.id, numero: borrador.numero } : { tipo: 'trabajo' };
+}
+
+export type FotoDelCuerpo =
+  | { ok: true; buffer: Buffer; mime: string; texto: string | null }
+  | { ok: false; status: number; error: string; message?: string };
+
+/**
+ * El cuerpo de una subida de foto, validado con las MISMAS reglas y los mismos textos que la del parte
+ * (`POST /admin/partes/:id/fotos`): mime de la lista, texto opcional con tope, base64 o data-URI, no vacía
+ * y ≤ 5 MB. La del parte no se ha reescrito para usar esto (sus guards leen su cuerpo tal cual); que las
+ * dos digan lo mismo lo comprueba `tests/scrum1974-fotos-del-trabajo.test.mjs`.
+ */
+export function fotoDelCuerpo(body: any): FotoDelCuerpo {
+  const mime = String(body?.mime || '');
+  if (!FOTO_MIME_ALLOWLIST_PARTE.includes(mime)) {
+    return { ok: false, status: 415, error: 'mime_no_permitido', message: MENSAJES_FOTOS_DEL_PARTE.formato };
+  }
+  const texto = textoDeFoto(body?.texto);
+  if (!texto.ok) return { ok: false, status: 400, error: 'texto_no_valido' };
+  const rawB64 = String(body?.data || '').replace(/^data:[^;]+;base64,/, '');
+  if (!rawB64) return { ok: false, status: 400, error: 'foto_vacia', message: MENSAJES_FOTOS_DEL_PARTE.vacia };
+  const buffer = Buffer.from(rawB64, 'base64');
+  if (buffer.length === 0) return { ok: false, status: 400, error: 'foto_vacia' };
+  if (buffer.length > FOTO_MAX_BYTES_PARTE) {
+    return { ok: false, status: 413, error: 'foto_demasiado_grande', message: MENSAJES_FOTOS_DEL_PARTE.demasiadoGrande };
+  }
+  return { ok: true, buffer, mime, texto: texto.valor };
+}
+
 export type TextoDeFoto = { ok: true; valor: string | null } | { ok: false };
 
 /**
@@ -59,12 +113,14 @@ export function textoDeFoto(raw: unknown): TextoDeFoto {
   return { ok: true, valor: t };
 }
 
-export type ParteDeLasFotos = { id: number; numero: string; fecha: Date | string | null };
+/** `editable` (SCRUM-1974): el parte admite quitar fotos (borrador). Si no viene, el grupo no la lleva. */
+export type ParteDeLasFotos = { id: number; numero: string; fecha: Date | string | null; editable?: boolean };
 export type FotoDelParte = { id: number; entityId: number; url: string; mime: string | null; texto: string | null; createdAt: Date | string };
 export type GrupoDeFotos = {
   parteId: number;
   numero: string;
   fecha: Date | string | null;
+  editable?: boolean;
   fotos: Array<{ id: number; url: string; mime: string | null; texto: string | null; createdAt: Date | string }>;
 };
 
@@ -86,7 +142,11 @@ export function agruparFotosPorParte(partes: readonly ParteDeLasFotos[], fotos: 
   const grupos: GrupoDeFotos[] = [];
   for (const p of partes) {
     const suyas = porParte.get(p.id);
-    if (suyas && suyas.length) grupos.push({ parteId: p.id, numero: p.numero, fecha: p.fecha, fotos: suyas });
+    if (suyas && suyas.length) {
+      grupos.push(typeof p.editable === 'boolean'
+        ? { parteId: p.id, numero: p.numero, fecha: p.fecha, editable: p.editable, fotos: suyas }
+        : { parteId: p.id, numero: p.numero, fecha: p.fecha, fotos: suyas });
+    }
   }
   return grupos;
 }

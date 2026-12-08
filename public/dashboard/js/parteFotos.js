@@ -42,6 +42,12 @@
     siguiente: 'Foto siguiente', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23193 (nº51)
     confirmarQuitar: '¿Quitar esta foto del parte?', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23193 (nº51)
   };
+  // ── SCRUM-1974 · las fotos que cuelgan del TRABAJO (pestaña «Fotos» del trabajo). Los DOS nuevos, firmados
+  // por delegación del fundador (SCRUM-1656 c.23245); ficha en `docs/microcopy/2026-12-08-SCRUM-1974-fotos-del-trabajo.md`.
+  var TEXTOS_FOTOS_DEL_TRABAJO = {
+    delTrabajo: 'Del trabajo', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23245
+    confirmarQuitar: '¿Quitar esta foto del trabajo?', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23245
+  };
   /**
    * «Quitar», el literal firmado de los tramos del mismo parte (SCRUM-1939, c.23182): se LEE de allí
    * (`window.PARTE_TEXTOS`, parteDetailView.js), no se copia. La sección editable solo existe dentro de esa
@@ -87,7 +93,11 @@
   // Una miniatura: la foto (SCRUM-1945: un BOTÓN que abre el visor en esta misma pantalla; antes era un
   // enlace que abría el binario en otra pestaña), su fecha y su texto. Editable → el texto es una casilla
   // que se guarda al salir de ella, y debajo «Quitar».
-  function pintarFoto(f, editable) {
+  // SCRUM-1974: `conTexto` separa la casilla de texto de «Quitar». En la pestaña del trabajo se puede quitar
+  // (parte en borrador, o foto del trabajo) pero el texto se sigue editando solo en el parte. Sin él, manda
+  // `editable`, como hasta ahora.
+  function pintarFoto(f, editable, conTexto) {
+    var casilla = conTexto === undefined ? editable : conTexto;
     var texto = typeof f.texto === 'string' ? f.texto : '';
     var fecha = fechaCorta(f.createdAt);
     return (
@@ -95,7 +105,7 @@
       '<button type="button" class="parte-foto-mini" data-parte-foto-ver="' + esc(f.id) + '">' +
       '<img src="' + esc(urlDe(f)) + '" alt="' + esc(texto || fecha) + '" loading="lazy"></button>' +
       '<span class="parte-foto-fecha">' + esc(fecha) + '</span>' +
-      (editable
+      (casilla
         ? '<input type="text" class="parte-foto-texto" data-parte-foto-texto="' + esc(f.id) + '"' +
           ' maxlength="' + TEXTO_FOTO_MAX + '" autocomplete="off"' +
           ' placeholder="' + esc(TEXTOS_FOTOS_DEL_PARTE.queSeVe) + '"' +
@@ -241,10 +251,10 @@
     }
   }
 
-  function pintarGaleria(fotos, editable) {
+  function pintarGaleria(fotos, editable, conTexto) {
     if (!fotos || !fotos.length) return '';
     return '<ul class="parte-fotos-galeria" data-parte-fotos-galeria="1">' +
-      fotos.map(function (f) { return pintarFoto(f, editable); }).join('') + '</ul>';
+      fotos.map(function (f) { return pintarFoto(f, editable, conTexto); }).join('') + '</ul>';
   }
 
   /**
@@ -406,40 +416,140 @@
   }
 
   /**
-   * La pestaña «Fotos» de la ficha del trabajo: un grupo por parte (los más recientes primero) con su
-   * número y su fecha, y sus miniaturas en solo lectura. Vacío → «Aún no hay fotos.». Si la carga falla
-   * no se dice «no hay»: la sección se queda sin lista (el vacío y el fallo no se confunden).
+   * La pestaña «Fotos» de la ficha del trabajo: arriba, si el servidor dice a dónde iría (`destino`),
+   * «📷 Hacer foto»; debajo, las fotos que cuelgan del TRABAJO («Del trabajo») y un grupo por parte (los más
+   * recientes primero) con su número y su fecha. Vacío → «Aún no hay fotos.». Si la carga falla no se dice
+   * «no hay»: la sección se queda sin lista (el vacío y el fallo no se confunden).
+   *
+   * SCRUM-1974 (literal del fundador, 8-dic: «las fotos no se pueden añadir ni eliminar en el trabajo
+   * completo»): ya no es solo un escaparate.
+   *   · «Hacer foto» sube al parte en BORRADOR más reciente (`POST /admin/partes/:id/fotos`, la ruta de
+   *     SCRUM-1938) y, si no hay ninguno, al trabajo (`POST /admin/jobs/:id/fotos`). Lo decide el servidor.
+   *   · «Quitar», con las reglas de siempre: en un parte en borrador, la ruta de SCRUM-1945 (el servidor
+   *     cierra con 409 si entretanto se firmó, y se DICE su frase); en un parte firmado, no se ofrece; las
+   *     del trabajo, por su ruta. Siempre pregunta antes. El texto de cada foto se edita en el parte.
    */
   function trabajoPintarFotos(seccion, jobId, apiRequest) {
     var pedir = apiRequest || window.apiRequest;
     if (!seccion || typeof pedir !== 'function') return Promise.resolve();
-    return Promise.resolve(pedir('/admin/jobs/' + jobId + '/fotos')).then(function (r) {
+    var url = '/admin/jobs/' + jobId + '/fotos';
+    return Promise.resolve(pedir(url)).then(function (r) {
       var grupos = r && Array.isArray(r.grupos) ? r.grupos : null;
       if (!grupos) return;
+      var destino = r && r.destino && (r.destino.tipo === 'parte' || r.destino.tipo === 'trabajo') ? r.destino : null;
       var cuerpo = document.createElement('div');
       cuerpo.className = 'trabajo-fotos';
-      if (!grupos.length) {
-        cuerpo.innerHTML = '<p class="trabajo-fotos-vacio" data-trabajo-fotos-vacio="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.sinFotos) + '</p>';
-      } else {
-        cuerpo.innerHTML = grupos.map(function (g) {
+      cuerpo.innerHTML =
+        (destino
+          ? '<input type="file" data-trabajo-foto-fichero="1" accept="image/*" capture="environment" hidden>' +
+            '<button type="button" class="parte-fotos-hacer" data-trabajo-foto-hacer="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.hacerFoto) + '</button>'
+          : '') +
+        '<p class="parte-fotos-aviso" data-trabajo-fotos-aviso="1" role="alert" hidden></p>' +
+        '<div class="trabajo-fotos-lista" data-trabajo-fotos-lista="1"></div>';
+      seccion.appendChild(cuerpo);
+      var lista = cuerpo.querySelector('[data-trabajo-fotos-lista="1"]');
+      var aviso = cuerpo.querySelector('[data-trabajo-fotos-aviso="1"]');
+      var decir = function (frase) {
+        if (!aviso) return;
+        aviso.textContent = frase || '';
+        aviso.hidden = !frase;
+      };
+
+      var pintarLista = function (res) {
+        var gs = res && Array.isArray(res.grupos) ? res.grupos : null;
+        if (!gs || !lista) return;
+        var delTrabajo = listaDeFotos(res.delTrabajo) || [];
+        var html = '';
+        if (delTrabajo.length) {
+          html += '<div class="trabajo-fotos-grupo" data-trabajo-fotos-trabajo="1">' +
+            '<p class="trabajo-fotos-rotulo">' + esc(TEXTOS_FOTOS_DEL_TRABAJO.delTrabajo) + '</p>' +
+            pintarGaleria(delTrabajo, true, false) + '</div>';
+        }
+        html += gs.map(function (g) {
           var fotos = listaDeFotos(g && g.fotos) || [];
           return '<div class="trabajo-fotos-grupo" data-trabajo-fotos-parte="' + esc(g.parteId) + '">' +
             '<p class="trabajo-fotos-rotulo">' + esc(g.numero) + (g.fecha ? ' · ' + esc(fechaLarga(g.fecha)) : '') + '</p>' +
-            pintarGaleria(fotos, false) + '</div>';
+            pintarGaleria(fotos, g.editable === true, false) + '</div>';
         }).join('');
+        if (!html) html = '<p class="trabajo-fotos-vacio" data-trabajo-fotos-vacio="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.sinFotos) + '</p>';
+        lista.innerHTML = html;
+        // SCRUM-1945 · cada grupo abre el visor con SUS fotos: ‹ › no salta a las de otro parte.
+        // SCRUM-1974 · y cada «Quitar» va a la ruta de SU grupo, con SU pregunta.
+        var nodoTrabajo = lista.querySelector('[data-trabajo-fotos-trabajo="1"]');
+        if (nodoTrabajo) {
+          atarVisor(nodoTrabajo, function () { return delTrabajo; });
+          atarQuitarDelGrupo(nodoTrabajo, TEXTOS_FOTOS_DEL_TRABAJO.confirmarQuitar, function (fotoId) {
+            return '/admin/jobs/' + jobId + '/fotos/' + fotoId;
+          });
+        }
+        gs.forEach(function (g) {
+          var nodo = lista.querySelector('[data-trabajo-fotos-parte="' + esc(g && g.parteId) + '"]');
+          var fotos = listaDeFotos(g && g.fotos) || [];
+          if (!nodo) return;
+          atarVisor(nodo, function () { return fotos; });
+          if (g.editable === true) {
+            atarQuitarDelGrupo(nodo, TEXTOS_VISOR_FOTOS.confirmarQuitar, function (fotoId) {
+              return '/admin/partes/' + g.parteId + '/fotos/' + fotoId;
+            });
+          }
+        });
+      };
+
+      var repintar = async function () { pintarLista(await pedir(url)); };
+
+      // «Quitar»: pregunta, manda el DELETE y repinta la pestaña entera (el histórico lo lee de la tabla).
+      // Si el servidor dice que no (409: el parte se firmó en otro móvil), se dice su frase y la foto se queda.
+      function atarQuitarDelGrupo(nodo, pregunta, rutaDe) {
+        var botones = nodo.querySelectorAll('[data-parte-foto-quitar]');
+        for (var i = 0; i < botones.length; i++) {
+          (function (boton) {
+            boton.addEventListener('click', async function () {
+              if (!window.confirm(pregunta)) return;
+              boton.disabled = true;
+              decir('');
+              try {
+                await pedir(rutaDe(boton.getAttribute('data-parte-foto-quitar')), { method: 'DELETE' });
+                await repintar();
+              } catch (e) {
+                boton.disabled = false;
+                decir(fraseDelError(e));
+              }
+            });
+          }(botones[i]));
+        }
       }
-      seccion.appendChild(cuerpo);
-      // SCRUM-1945 · cada grupo abre el visor con SUS fotos: ‹ › no salta a las de otro parte.
-      grupos.forEach(function (g) {
-        var nodo = cuerpo.querySelector('[data-trabajo-fotos-parte="' + esc(g && g.parteId) + '"]');
-        var fotos = listaDeFotos(g && g.fotos) || [];
-        if (nodo) atarVisor(nodo, function () { return fotos; });
-      });
+
+      var boton = cuerpo.querySelector('[data-trabajo-foto-hacer="1"]');
+      var fichero = cuerpo.querySelector('[data-trabajo-foto-fichero="1"]');
+      if (boton && fichero && destino) {
+        var rutaSubida = destino.tipo === 'parte'
+          ? '/admin/partes/' + Number(destino.parteId) + '/fotos'
+          : '/admin/jobs/' + jobId + '/fotos';
+        boton.addEventListener('click', function () { fichero.click(); });
+        fichero.addEventListener('change', async function () {
+          var file = fichero.files && fichero.files[0];
+          if (!file) return;
+          boton.disabled = true;
+          decir('');
+          try {
+            var data = await dataUriDe(file);
+            await pedir(rutaSubida, { method: 'POST', body: JSON.stringify({ data: data, mime: mimeDe(data, file) }) });
+            await repintar();
+          } catch (e) {
+            decir(fraseDelError(e));
+          } finally {
+            boton.disabled = false;
+            fichero.value = '';
+          }
+        });
+      }
+      pintarLista(r);
     }, function () { /* sin lista: ver arriba */ });
   }
 
   window.TEXTOS_FOTOS_DEL_PARTE = TEXTOS_FOTOS_DEL_PARTE;
   window.TEXTOS_VISOR_FOTOS = TEXTOS_VISOR_FOTOS; // SCRUM-1945
+  window.TEXTOS_FOTOS_DEL_TRABAJO = TEXTOS_FOTOS_DEL_TRABAJO; // SCRUM-1974
   window.abrirVisorDeFotos = abrirVisor; // SCRUM-1945
   window.partePintarFotosHtml = pintarFotosHtml;
   window.parteAtarFotos = atarFotos;

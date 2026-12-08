@@ -4871,6 +4871,9 @@ textarea.parte-linea-desc {
   .foto-visor-pie { padding: 12px 16px 16px; }
 }
 .trabajo-fotos-grupo + .trabajo-fotos-grupo { margin-top: 16px; }
+/* SCRUM-1974 · «📷 Hacer foto» y «Quitar» también en la pestaña del trabajo: el mismo botón del parte,
+   con aire antes de la primera galería. */
+.trabajo-fotos-lista { margin-top: 12px; }
 .trabajo-fotos-rotulo { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
 .trabajo-fotos-vacio { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .parte-horas .parte-ahora { display: inline-flex; align-items: center; gap: 6px; }
