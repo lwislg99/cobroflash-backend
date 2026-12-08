@@ -101,6 +101,32 @@ export async function algunAlbaranDelParteFacturado(
   return enElLibro > 0;
 }
 
+/** Lo mínimo de un cliente de Prisma que necesita `partesYaFacturados`. */
+export interface ClienteDePartes {
+  parteTrabajo: { findMany(args: any): Promise<Array<{ id: number }>> };
+}
+
+/**
+ * SCRUM-1986 · LA OTRA MITAD DE 1914 ④: de los partes de los que salieron estos albaranes, ¿cuáles
+ * están YA facturados (`ParteTrabajo.invoiceId` no nulo; el parte facturado sigue `firmado`, B1)?
+ * Sin esto, el albarán que salió de un parte se facturaba aunque el parte ya lo estuviera: medido en
+ * banco el 8-dic-2026 por `convertir-en-factura`, `facturar-parcial` y `consolidar` (201 y una
+ * segunda factura del mismo trabajo). Siempre por merchant (regla 2). Los `parteId` nulos (albarán
+ * sin parte, o anterior a SCRUM-1914) no preguntan nada: protección solo hacia adelante, como 1914.
+ */
+export async function partesYaFacturados(
+  cliente: ClienteDePartes,
+  args: { merchantId: number; parteIds: ReadonlyArray<number | null | undefined> },
+): Promise<Set<number>> {
+  const ids = [...new Set(args.parteIds.filter((p): p is number => typeof p === 'number'))];
+  if (ids.length === 0) return new Set();
+  const facturados = await cliente.parteTrabajo.findMany({
+    where: { merchantId: args.merchantId, id: { in: ids }, invoiceId: { not: null } },
+    select: { id: true },
+  });
+  return new Set(facturados.map((p) => p.id));
+}
+
 export interface PrecargaDelParte {
   parteId: number;
   numero: string;

@@ -38,6 +38,24 @@ La fila donde la causa NO está (el control) existe y sale verde. Las tres en ro
 - Límite conocido: como en 1914, solo se ve en los albaranes con `parteId`, que se escribe desde SCRUM-1914. Los anteriores no son detectables.
 - El test de este PR es el rojo-primero: el PR del arreglo quita los tres `todo`.
 
+## El arreglo, mitad S1 (rama `scrum-1986b-albaran-mira-su-parte`)
+
+**GO:** SCRUM-1986 c.23258. El orquestador transcribe el literal del fundador, «GO arregladlo ya» (chat, ~18:55, respuesta a la tarjeta 🔴 de su página). El alcance es la propuesta de arriba: (b) arranca ya, y (a) va a J1 por SCRUM-1948.
+
+Antes del arreglo medí también las dos vías que eran lectura: **④ `facturar-parcial` y ⑤ `consolidar` dan 201 y una segunda factura** con el parte ya facturado. Su control (el parte SIN facturar) sale verde.
+
+| qué | dónde |
+|---|---|
+| `partesYaFacturados(cliente, { merchantId, parteIds })` → los ids de esos partes con `invoiceId`, por merchant | `src/modules/jobs/domain/albaranDesdeParte.ts` |
+| `convertir-en-factura` y `facturar-parcial`: `invoiceId != null \|\| suParteFacturado` → el MISMO 409 `albaran_ya_facturado` con el MISMO literal que ya tenía cada una | `albaranes.routes.ts` |
+| `consolidar` y `GET /consolidables`: el candidato lleva `parteFacturado` y cae en `ya_facturado`, motivo y mensaje que ya existían. La vista previa descarta lo mismo, para no ofrecer lo que luego da 409 | `albaranes.routes.ts`, `consolidacionCliente.service.ts` |
+
+**Medido en banco:** ③ ④ ⑤ pasan de rojo (201) a verde (409 y una sola factura). Los dos controles siguen verdes, y ① ② siguen `todo` (mitad J1).
+
+**Límites, dichos:** (1) solo protege los albaranes con `parteId`, como 1914. (2) No cierra la CARRERA de facturar el parte y su albarán en el mismo instante: la comprobación va antes de la transacción. Para eso haría falta un bloqueo común a las dos filas, que es otro diseño.
+
+**Hallazgo que paso (no lo arreglo de paso):** `GET /consolidables` no rellena `facturadoParcial` y `consolidar` sí. La vista previa puede ofrecer un albarán a medias que luego da 409 `facturado_parcial`. Es anterior a este ticket y no está medido.
+
 ## Errores
 
 - En SCRUM-1978, el mismo día, lancé los guards en un worktree recién creado, sin `node_modules`, y salieron 5 rojos falsos. La cicatriz va en aquel PR (#3590). Aquí instalé `node_modules` antes de medir.

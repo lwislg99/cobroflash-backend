@@ -11,7 +11,11 @@
 // `POST /admin/partes/:id/facturar`. Lo único de fixture: enlazar la línea del albarán a la del
 // presupuesto y firmarlo, que en la pantalla hace el profesional y el cliente.
 //
-// Regla 38: SOLO LEE el camino de emisión.
+// ③ ④ ⑤ son la mitad S1, la de los albaranes (GO del fundador, SCRUM-1986 c.23258). Rojos MEDIDOS
+// antes del arreglo, el 8-dic-2026 en banco: los tres daban 201 con una segunda factura. Verdes desde
+// `partesYaFacturados` (`albaranDesdeParte.ts`), en `convertir-en-factura`, `facturar-parcial` y
+// `consolidar`. ① ② son la mitad del PARTE (`facturaDesdeParte.ts`, carril J1) y siguen `todo`
+// hasta que llegue su arreglo.
 import './_staging-db.mjs'; // SCRUM-60: fuerza staging (fail-closed anti-prod)
 import { URL_BANCO } from './_banco-libro.mjs'; // el banco desechable; asigna DATABASE_URL antes de cualquier dist/
 import test, { after } from 'node:test';
@@ -23,11 +27,10 @@ import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 const ENABLED = URL_BANCO !== '';
 // El `skip` va ESCRITO en cada caso, con su texto (lo lee por AST el censo de SCRUM-419/456).
 const SALTO = !ENABLED;
-// 🔴 ROJO MEDIDO el 8-dic-2026 en banco desechable (201 y una segunda factura en los tres). El arreglo
-// MODIFICA el camino de emisión (regla 40: GO del fundador) y uno de los dos sitios es de J1
-// (`facturaDesdeParte.ts`). Hasta entonces corren como `todo`: se ven, no tumban la tanda. El PR del
-// arreglo quita el `todo` y éste es su rojo-primero (como SCRUM-1871 C7 → SCRUM-1883).
-const PENDIENTE = !SALTO && 'SCRUM-1986: doble factura parte↔albarán CONFIRMADA; el arreglo espera el GO del fundador (regla 40)';
+// 🔴 ① ② · ROJO MEDIDO el 8-dic-2026 en banco desechable (201 y una segunda factura). Su arreglo es la
+// mitad del PARTE, de J1 (`facturaDesdeParte.ts`). Hasta entonces corren como `todo`: se ven y no tumban
+// la tanda. El PR de J1 quita el `todo`, y estos dos son su rojo-primero (como SCRUM-1871 C7 → SCRUM-1883).
+const PENDIENTE = !SALTO && 'SCRUM-1986 (a): la mitad del parte, carril J1 (facturaDesdeParte.ts), todavía sin arreglar';
 
 const pedir = (url, { method = 'GET', headers = {}, body } = {}) => new Promise((ok, mal) => {
   const u = new URL(url);
@@ -149,7 +152,7 @@ test('SCRUM-1986 · 🔴 el parte cuyo albarán está en una recapitulativa (`Al
 // El orden inverso: el albarán salió del parte ANTES de facturar el parte (la precarga de SCRUM-1914 solo
 // frena lo que nace DESPUÉS), y luego se convierte el albarán.
 test('SCRUM-1986 · 🔴 el albarán que salió de un parte YA facturado NO se convierte en otra factura',
-  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md', todo: PENDIENTE }, conComercio('QA 1986 inverso', async ({ e, m, cliente, cookie }) => {
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1986 inverso', async ({ e, m, cliente, cookie }) => {
     const { parte, albaranId } = await trabajoConParteYAlbaran(e, m, cliente, cookie);
     const rp = await post(e, `/admin/partes/${parte.id}/facturar`, cookie);
     assert.equal(rp.status, 201, `control: el parte se factura (${rp.status} ${rp.texto.slice(0, 200)})`);
@@ -158,6 +161,56 @@ test('SCRUM-1986 · 🔴 el albarán que salió de un parte YA facturado NO se c
     const facturas = await facturasDe(e, m.id);
     assert.equal(conv.status, 409, `🔴 el albarán del parte facturado se convierte: ${conv.status} ${conv.texto.slice(0, 200)} · facturas ${JSON.stringify(facturas)}`);
     assert.equal(facturas.length, 1, `🔴 el mismo trabajo tiene ${facturas.length} facturas`);
+  }));
+
+// ④ y ⑤ · las otras dos rutas que facturan un albarán: la parcial y la recapitulativa. Las dos piden el
+// albarán VALORADO (precio e IVA en sus líneas); el fixture se lo pone, como haría la pantalla al editarlo.
+const valorar = (e, albaranId, lineas) => e.prisma.albaran.update({
+  where: { id: albaranId },
+  data: { modoValoracion: 'VALORADO', lineas: lineas.map((l) => ({ ...l, precioUnitario: 38, tipoIva: 21 })) },
+});
+async function albaranValoradoDeParte(e, m, cliente, cookie, { facturarElParte }) {
+  const t = await trabajoConParteYAlbaran(e, m, cliente, cookie);
+  const fila = await e.prisma.albaran.findUnique({ where: { id: t.albaranId }, select: { lineas: true } });
+  await valorar(e, t.albaranId, fila.lineas);
+  // La recapitulativa solo agrupa trabajos de operaciones sueltas: la obra única (el valor por defecto)
+  // se descarta antes, con `obra_unica`, y entonces no se mide lo que se quiere medir.
+  await e.prisma.job.update({ where: { id: t.job.id }, data: { tipoOperacion: 'OPERACIONES_SUELTAS' } });
+  if (facturarElParte) {
+    const rp = await post(e, `/admin/partes/${t.parte.id}/facturar`, cookie);
+    assert.equal(rp.status, 201, `control: el parte se factura (${rp.status} ${rp.texto.slice(0, 200)})`);
+  }
+  return t;
+}
+
+test('SCRUM-1986 · 🔴 ④ el albarán de un parte YA facturado NO se factura por la parcial',
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1986 parcial', async ({ e, m, cliente, cookie }) => {
+    const { albaranId } = await albaranValoradoDeParte(e, m, cliente, cookie, { facturarElParte: true });
+    const r = await post(e, `/admin/albaranes/${albaranId}/facturar-parcial`, cookie, { lineas: [{ index: 0, cantidad: 2 }] });
+    const facturas = await facturasDe(e, m.id);
+    assert.equal(r.status, 409, `🔴 la parcial factura el albarán de un parte facturado: ${r.status} ${r.texto.slice(0, 200)}`);
+    assert.equal(r.json?.error, 'albaran_ya_facturado');
+    assert.equal(facturas.length, 1, `🔴 el mismo trabajo tiene ${facturas.length} facturas`);
+  }));
+
+test('SCRUM-1986 · 🔴 ⑤ el albarán de un parte YA facturado NO entra en una recapitulativa',
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1986 consolidar', async ({ e, m, cliente, cookie }) => {
+    const { albaranId } = await albaranValoradoDeParte(e, m, cliente, cookie, { facturarElParte: true });
+    const r = await post(e, '/admin/albaranes/consolidar', cookie, { customerId: cliente.id, albaranIds: [albaranId] });
+    const facturas = await facturasDe(e, m.id);
+    assert.equal(r.status, 409, `🔴 la recapitulativa mete el albarán de un parte facturado: ${r.status} ${r.texto.slice(0, 200)}`);
+    assert.equal(r.json?.error, 'ya_facturado');
+    assert.equal(facturas.length, 1, `🔴 el mismo trabajo tiene ${facturas.length} facturas`);
+  }));
+
+test('SCRUM-1986 · control ④⑤: con el parte SIN facturar, la parcial y la recapitulativa sí facturan su albarán',
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): emite facturas de verdad · receta en docs/RUNBOOKS.md' }, conComercio('QA 1986 control parcial', async ({ e, m, cliente, cookie }) => {
+    const a = await albaranValoradoDeParte(e, m, cliente, cookie, { facturarElParte: false });
+    const rp = await post(e, `/admin/albaranes/${a.albaranId}/facturar-parcial`, cookie, { lineas: [{ index: 0, cantidad: 2 }] });
+    assert.ok(rp.status < 300, `control: la parcial factura (${rp.status} ${rp.texto.slice(0, 300)})`);
+    const b = await albaranValoradoDeParte(e, m, cliente, cookie, { facturarElParte: false });
+    const rc = await post(e, '/admin/albaranes/consolidar', cookie, { customerId: cliente.id, albaranIds: [b.albaranId] });
+    assert.ok(rc.status < 300, `control: la recapitulativa factura (${rc.status} ${rc.texto.slice(0, 300)})`);
   }));
 
 test('SCRUM-1986 · control: el parte con su albarán SIN facturar sí se factura (201)',
