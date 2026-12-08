@@ -83,3 +83,13 @@ verde (66 tests, 0 fallos, en la tanda vecina).
 - Ninguna base: la ruta se fija por AST del fuente y por el dominio puro; no hay test con Postgres de esta pieza. El ② lo
   verifica quien lo aplicó.
 - La hoja en un navegador de verdad (yaqu.app, cuenta +qa/46): pendiente tras el despliegue. El merchant 47 no se toca.
+
+## 8-dic · la cola a verde (S3)
+
+- Merge de `origin/main` (50787fcf7), limpio.
+- Rojo REAL de la rama en el CI del 4-dic, medido en local tras el merge: **scrum411** (2 exports
+  nuevos sin declarar: `MAX_LARGO_PUNTO`, `MAX_PUNTOS_PROPIOS`) y **scrum706** (`scrum683b`: el doble DOM
+  no tiene `querySelectorAll` en los subnodos). Curado en el DATO y el CÓDIGO, no en el guard: la
+  declaración va en `tests/_huerfanos-declarados.mjs` como `PIEZA_INTERNA_EXPORTADA`, y
+  `atarPuntosPropios` se protege como ya hacía con `contenedor.querySelector`.
+- Local tras el arreglo: scrum411 + scrum652d + scrum683b + los dos de SCRUM-1940 → 68/68.

@@ -1277,7 +1277,7 @@
         if (ev && ev.key === 'Enter') { if (ev.preventDefault) ev.preventDefault(); anadir(); }
       });
     }
-    var quitar = seccion.querySelectorAll('[data-parte-punto-quitar]');
+    var quitar = seccion.querySelectorAll ? seccion.querySelectorAll('[data-parte-punto-quitar]') : [];
     for (var q = 0; q < quitar.length; q++) {
       (function (b) {
         b.addEventListener('click', function () {
