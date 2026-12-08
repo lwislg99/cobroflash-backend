@@ -65,3 +65,19 @@ importación en staging): «no puedo borrar clientes de forma fácil desde fuera
 | Multi-tenant estricto (req.merchantId) | `tests/scrum1941-borrado-en-bloque.test.mjs` (trampas de B con el mismo número y la misma cadena de lote) |
 | borrado solo de clientes SIN documentos | «🔴 en bloque NO borra un cliente con factura» |
 | Textos nuevos → firma | firma nº52, `docs/microcopy/2026-12-04-SCRUM-1941-borrado-en-bloque.md` |
+
+## 8-dic · la cola a verde (S3)
+
+- Merge de `origin/main` (50787fcf7) con UN conflicto en `docs/legal/AUDITORIA_CAMINO_EMISION.md`,
+  eslabón 8: las dos ramas movían la cita de `model VfSubmission` (1940 +7, 1941 +9). MEDIDA en el
+  esquema mergeado: `prisma/schema.prisma:2048`; la cita de 1941 va encima de la de 1940. La del
+  eslabón 4 (998-1004) se comprobó contra el esquema mergeado: mismas líneas que main citaba en 989-995.
+- Rojos REALES de la rama:
+  · **dashboard-colision** — `borradoEnBloque.js` en el índice y no en `SCRIPTS_DEL_DASHBOARD`: añadido.
+  · **scrum1185** — las dos rutas de lote sin consumidor VISIBLE: `ofrecerDeshacer` las llamaba con la
+    ruta en una variable («llamada opaca»). Ahora el literal va en cada `apiRequest`.
+  · **scrum411** — `MAX_IDS_EN_BLOQUE` exportado y sin lector fuera de su módulo: deja de exportarse.
+  · **scrum1955** (test nuevo de main) — al acabar la importación con `lote`, `ofrecerDeshacer` usaba
+    `elemento.before(…)`, que el DOM del banco no tiene: la excepción caía en el `catch` y la lista no se
+    recargaba. Ahora `insertAdjacentElement('beforebegin', …)`, mismo efecto en el navegador.
+- Local tras el arreglo: los 4 que leen `importadorVistaPrevia` + colisión + 1185 + 411 + 652d + 683b + los de la rama: 96/96.

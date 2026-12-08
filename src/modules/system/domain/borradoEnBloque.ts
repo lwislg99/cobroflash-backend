@@ -21,7 +21,7 @@ import { prisma } from '../../../core/db/prisma';
 import { BorradoBloqueado, borrarClienteYSusDocumentos, contarLoQueSeBorra, type MotivoDeBloqueo } from '../customerAdmin';
 
 /** El tope de una petición: el mismo que el alta masiva vieja. */
-export const MAX_IDS_EN_BLOQUE = 500;
+const MAX_IDS_EN_BLOQUE = 500;
 
 const LOTE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

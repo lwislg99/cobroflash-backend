@@ -483,14 +483,15 @@
       btn.className = 'btn-secondary csv-boton-14';
       btn.id = 'imp-deshacer';
       btn.textContent = T.boton;
-      paso.querySelector('#imp-fin').before(btn);
-      var url = '/admin/customers/import/lote/' + encodeURIComponent(lote);
+      paso.querySelector('#imp-fin').insertAdjacentElement('beforebegin', btn);
+      // Las dos rutas, ESCRITAS en la llamada: la sonda de SCRUM-1185 sólo conecta una llamada con su
+      // ruta si lleva el literal (con la ruta en una variable sale «llamada opaca»).
       btn.onclick = function () {
         BB.abrir({
           titulo: T.boton,
           textos: T,
-          previa: function () { return apiRequest(url + '/previa'); },
-          ejecutar: function () { return apiRequest(url + '/deshacer', { method: 'POST' }); },
+          previa: function () { return apiRequest('/admin/customers/import/lote/' + encodeURIComponent(lote) + '/previa'); },
+          ejecutar: function () { return apiRequest('/admin/customers/import/lote/' + encodeURIComponent(lote) + '/deshacer', { method: 'POST' }); },
           alTerminar: function (r) {
             var hecho = BB.fraseDelHecho(r, T);
             var p = paso.querySelector('#imp-deshecha');
