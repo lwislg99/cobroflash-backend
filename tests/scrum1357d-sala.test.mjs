@@ -124,7 +124,10 @@ test('POR EFECTO: el guion de verdad, con parados.mjs de verdad y un panel dobla
       fs.writeFileSync(f, `if (process.argv.slice(2).join(' ') !== 'agents --json') process.exit(9);\nprocess.stdout.write(${JSON.stringify(JSON.stringify(panel))});\n`);
       return JSON.stringify([process.execPath, f]);
     };
-    const correr = (orden) => spawnSync(process.execPath, [GUION, '--jobs', jobs], { encoding: 'utf8', env: { ...process.env, PARADOS_CLAUDE: orden } });
+    // SCRUM-1971: sala.mjs también pregunta a `gh` por los PR en rojo. Aquí se dobla: ningún PR abierto.
+    const ghDoble = path.join(tmp, 'gh-doble.mjs');
+    fs.writeFileSync(ghDoble, `const a = process.argv.slice(2);\nif (a[0] === 'api') process.stdout.write(${JSON.stringify(JSON.stringify([{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'build + tests (con banco desechable)' }] } }]))});\nelse if (a[0] === 'pr') process.stdout.write('[]');\nelse process.exit(9);\n`);
+    const correr = (orden) => spawnSync(process.execPath, [GUION, '--jobs', jobs], { encoding: 'utf8', env: { ...process.env, PARADOS_CLAUDE: orden, ROJOS_GH: JSON.stringify([process.execPath, ghDoble]) } });
     const vivas = SEIS.map(([id, name], i) => ({ id, name, kind: 'background', state: 'working', pid: 500 + i, status: 'busy' }));
 
     const bien = correr(doble('seis.mjs', vivas));
