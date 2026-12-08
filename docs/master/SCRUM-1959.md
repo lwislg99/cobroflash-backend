@@ -13,5 +13,6 @@ A9: comprobación → `tests/scrum1866-trinquete-csp-1756g.test.mjs`
   - Google Fonts fuera (SCRUM-1234/1196: la IP del visitante no sale a terceros). Geist no está autoalojada: la página usa la Inter de `/fonts/inter.css` y, para la mono, la del sistema. Si el fundador quiere Geist, se autoaloja en otra pieza.
   - `--faint` pasa de `#6E7076` (4,0:1 sobre el fondo) a `#7E8086` (5,0:1): guard:contraste (WCAG AA).
   - «Migración desde tus Excel» declarada en la lista de SCRUM-985: el importador lee `.xlsx` (SCRUM-1022).
+  - Segunda vuelta del CI: `addEventListener` suelto pasa a `window.addEventListener` (SCRUM-378 no admite globales sin definir), la clase del formulario pasa de `contacto` a `cf-contacto` (la landing usa `contacto` y SCRUM-378 vio la hoja nueva como su dueña) y la marca «firmado por el fundador» del JS lleva su SCRUM-1959 (trinquete SCRUM-921c).
   - Queda tal cual: three.js desde cdnjs. La CSP sigue en `-Report-Only` (no lo bloquea hoy); el día que pase a aplicarse, esta página necesita three.js autoalojado.
 - **Fuera de esta v1 (decisiones del fundador pendientes, lista en SCRUM-1957):** alcance del diagnóstico, respuesta RGPD del FAQ, llms.txt, backend del formulario.

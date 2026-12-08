@@ -17,7 +17,7 @@
         ren.setPixelRatio(Math.min(devicePixelRatio, 2));
         cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
       }
-      tam(); addEventListener('resize', tam);
+      tam(); window.addEventListener('resize', tam);
       var grupo = new THREE.Group(); esc.add(grupo);
       var matSig = new THREE.LineBasicMaterial({ color: 0x46ffa6, transparent: true, opacity: 0.5 });
       var matTen = new THREE.LineBasicMaterial({ color: 0x46ffa6, transparent: true, opacity: 0.14 });
@@ -39,7 +39,7 @@
       grupo.position.x = 2.1;
       cam.position.set(6.2, 4.6, 6.2); cam.lookAt(2.1, 0, 0);
       var mO = 0, nO = 0, mD = 0, nD = 0;
-      addEventListener('pointermove', function (e) {
+      window.addEventListener('pointermove', function (e) {
         mD = (e.clientX / innerWidth - 0.5) * 2; nD = (e.clientY / innerHeight - 0.5) * 2;
       });
       var t0 = 0;
@@ -59,16 +59,16 @@
     } catch (e) { try { c.remove(); } catch (e2) {} }
   })();
 
-  /* hilos del cursor (firmado por el fundador) */
+  /* hilos del cursor (firmado por el fundador, SCRUM-1959) */
   (function hilos() {
     var c2 = document.getElementById('hilos');
     if (!c2 || reduce) { c2 && c2.remove(); return; }
     var x2 = c2.getContext('2d');
     var W2 = 0, H2 = 0, ps = [], mX = -9999, mY = -9999;
     function tam2() { W2 = c2.width = innerWidth; H2 = c2.height = innerHeight; }
-    tam2(); addEventListener('resize', tam2);
+    tam2(); window.addEventListener('resize', tam2);
     for (var i = 0; i < 70; i++) ps.push({ x: Math.random() * 1800, y: Math.random() * 1200, a: Math.random() * 6.28 });
-    addEventListener('pointermove', function (e) { mX = e.clientX; mY = e.clientY; });
+    window.addEventListener('pointermove', function (e) { mX = e.clientX; mY = e.clientY; });
     (function marco2() {
       x2.clearRect(0, 0, W2, H2);
       for (var i = 0; i < ps.length; i++) {
@@ -253,7 +253,7 @@
         ren.render(esc, cam);
         if (!reduce && visto) requestAnimationFrame(marco3);
       }
-      function arranca() { if (visto) return; visto = true; tam(); addEventListener('resize', tam); if (reduce) { marco3(16); } else requestAnimationFrame(marco3); }
+      function arranca() { if (visto) return; visto = true; tam(); window.addEventListener('resize', tam); if (reduce) { marco3(16); } else requestAnimationFrame(marco3); }
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (es, obs) {
           es.forEach(function (e) { if (e.isIntersecting) { arranca(); obs.disconnect(); } });

@@ -100,12 +100,12 @@ h2 { font-size: clamp(28px, 3vw, 40px); line-height: 1.1; letter-spacing: -0.8px
 .lista3 li { padding-block: 13px; border-bottom: 1px solid var(--line); color: var(--mut); }
 .lista3 li b { color: var(--ink); font-weight: 500; }
 
-form.contacto { display: grid; gap: 14px; max-width: 560px; }
-form.contacto label { font: 500 12px/1 var(--fm); letter-spacing: 1.8px; text-transform: uppercase; color: var(--faint); display: grid; gap: 7px; }
-form.contacto input, form.contacto select, form.contacto textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: 16px/1.4 var(--f); padding: 12px 14px; width: 100%; box-sizing: border-box; }
-form.contacto input:focus-visible, form.contacto select:focus-visible, form.contacto textarea:focus-visible { outline: none; border-color: var(--sig); }
-form.contacto .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-@media (max-width: 560px) { form.contacto .fila2 { grid-template-columns: 1fr; } }
+form.cf-contacto { display: grid; gap: 14px; max-width: 560px; }
+form.cf-contacto label { font: 500 12px/1 var(--fm); letter-spacing: 1.8px; text-transform: uppercase; color: var(--faint); display: grid; gap: 7px; }
+form.cf-contacto input, form.cf-contacto select, form.cf-contacto textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: 16px/1.4 var(--f); padding: 12px 14px; width: 100%; box-sizing: border-box; }
+form.cf-contacto input:focus-visible, form.cf-contacto select:focus-visible, form.cf-contacto textarea:focus-visible { outline: none; border-color: var(--sig); }
+form.cf-contacto .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 560px) { form.cf-contacto .fila2 { grid-template-columns: 1fr; } }
 .avi { font: 400 12px var(--fm); color: var(--faint); }
 
 .decisiones { background: var(--panel); border: 1px solid var(--warn); border-radius: 10px; padding: 26px; }
