@@ -385,6 +385,8 @@ export function puedeEditarContenido(estado: EstadoParte): { ok: boolean; motivo
 const CAMPOS_CONTENIDO = [
   'obra', 'referencia', 'entrada', 'salida', 'notas', 'tipo',
   'desplazamientos', 'kilometros', 'tecnicos', 'lineas',
+  // SCRUM-1940 · los «qué hay que hacer» propios del parte: firmado = solo lectura, como el resto.
+  'queHayQueHacerPropio',
 ] as const;
 
 /** Los precios viajan en SU PROPIA clave, no mezclados en `lineas`: así «mixta» no es opinable. */

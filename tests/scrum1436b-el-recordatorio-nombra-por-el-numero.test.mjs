@@ -37,7 +37,12 @@ function documento(numero, extra = {}) {
 
 /** Pulsa «recordar pago» sobre `doc` por la ruta real y devuelve la respuesta y lo que salió. */
 async function recordar(doc, respuestas = {}) {
-  inyectarBase({ 'invoice.findFirst': () => doc, ...respuestas }, [RUTA]);
+  inyectarBase({
+    'invoice.findFirst': () => doc,
+    // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+    'merchant.findUnique': () => ({ country: 'ES', flags: null }),
+    ...respuestas,
+  }, [RUTA]);
   const router = moduloDeDist(RUTA).default;
   assert.ok(router && Array.isArray(router.stack), '🔴 CIEGO: no encuentro el router de facturas');
   const capa = router.stack.find((l) => l.route && l.route.path === '/:id/send-reminder' && l.route.methods.post);

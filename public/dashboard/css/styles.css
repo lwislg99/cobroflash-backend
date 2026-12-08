@@ -5141,6 +5141,68 @@ textarea.parte-linea-desc {
 }
 .parte-tarea .detail-tarea { font-size: 1rem; line-height: 1.5; color: var(--ink); }
 /* ══ fin S4 · SCRUM-1662 (d) ══ */
+/* ══ S4 · SCRUM-1940 · LOS «QUÉ HAY QUE HACER» PROPIOS DEL PARTE ══
+   Bloque hermano de `.parte-tarea`, pegado debajo: si van los dos, se leen como UNA tarjeta (el de
+   arriba pierde las esquinas de abajo y este las de arriba, con una raya fina en medio). Solo tokens
+   de DESIGN.md. El heredado es un párrafo bajo «Del trabajo»; los propios, una lista con viñeta. */
+.parte-tarea-origen {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.parte-tarea-propia {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 16px;
+  margin: 0 0 16px;
+}
+@media (min-width: 560px) {
+  .parte-tarea-propia { padding: 20px; }
+}
+.parte-tarea:has(+ .parte-tarea-propia) {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.parte-tarea + .parte-tarea-propia {
+  border-top: 1px dashed var(--border);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.parte-tarea-puntos { list-style: none; margin: 0 0 8px; padding: 0; }
+.parte-tarea-punto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.parte-tarea-punto-texto { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.parte-tarea-punto-texto::before { content: "•"; color: var(--muted); margin-right: 8px; }
+.parte-tarea-quitar {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--neutral-100);
+  color: var(--ink);
+  font-size: 15px;
+  cursor: pointer;
+}
+.parte-tarea-quitar:hover { background: var(--neutral-200); }
+.parte-tarea-quitar:focus-visible { outline: none; box-shadow: var(--ring); }
+.parte-tarea-anadir { display: flex; gap: 8px; align-items: stretch; }
+.parte-tarea-nueva { flex: 1 1 auto; min-width: 0; min-height: 44px; width: auto; }
+.parte-tarea-anadir-boton { flex: 0 0 auto; min-height: 44px; }
+.parte-tarea-aviso { margin: 8px 0 0; font-size: 14px; color: var(--danger); }
+/* ══ fin S4 · SCRUM-1940 ══ */
 /* ══ S4 · SCRUM-915b · «+ NUEVO PRESUPUESTO» EN EL PARTE FIRMADO ══
    El mismo botón secundario del inventario, con el hueco y el ancho de su vecino «Volver al trabajo»
    (`pintarVolverAlTrabajo`): se leen como dos salidas de la misma familia. Va como clase y no como

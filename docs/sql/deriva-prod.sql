@@ -468,6 +468,7 @@ WITH esperado (tabla, columna) AS (
     ('partes_trabajo','notas'),
     ('partes_trabajo','numero'),
     ('partes_trabajo','obra'),
+    ('partes_trabajo','que_hay_que_hacer_propio'),
     ('partes_trabajo','referencia'),
     ('partes_trabajo','salida'),
     ('partes_trabajo','signature_tecnico_url'),

@@ -988,6 +988,10 @@ function renderCustomersView(container) {
     searchTimer = setTimeout(() => loadCustomers(searchInput.value.trim()), 300);
   });
 
+  // SCRUM-1955 · la vista previa del importador recarga la lista al terminar llamando a
+  // `window.loadCustomers()`; la función vive en este cierre y nunca llegó a `window`.
+  window.loadCustomers = loadCustomers;
+
   // Carga inicial
   loadCustomers();
 }

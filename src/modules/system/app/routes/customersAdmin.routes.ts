@@ -15,15 +15,9 @@ import {
   buscarCoincidencias, formasBuscables, canonEmail, canonNif,
 } from '../../domain/identificadoresDuplicados';
 
-// SCRUM-312 (D1): el CSV se parsea en el SERVIDOR, con las primitivas compartidas. Antes lo
-// hacia el navegador, y eso dejaba dos parseos vivos del mismo formato que ni siquiera eran
-// equivalentes (el del navegador no honraba `""` ni el BOM).
-import { trocearCsv } from '../../../../core/csv/csv';
-import {
-  decodificarCsv, proponerMapeo, importarClientes, csvDeRechazos,
-  pareceXlsx, xlsxATextoCsv, // SCRUM-1022
-  type Codificacion, type CampoCliente,
-} from '../../domain/importarClientes.service';
+// SCRUM-1955: el importador viejo (`/import/preparar` + `/import`) se retiró con su modal; queda el
+// tipo de la codificación, que `/import/analizar` y `/import/ejecutar` aceptan del cuerpo.
+import { type Codificacion } from '../../domain/importarClientes.service';
 // SCRUM-1905 · el importador «de cualquier Excel» (motor + ejecutar) y su cerebro, «ninguno» aquí.
 import { createHash } from 'node:crypto';
 import { leerFichero, analizar, planConMapeo, mapeoValido } from '../../domain/importadorClientes/motor';
@@ -274,109 +268,6 @@ router.get('/:id/portal-url', async (req, res) => {
     if (err.message === 'customer_not_found') return res.status(404).json({ error: 'not_found' });
     console.error('[GET /admin/customers/:id/portal-url]', err);
     return res.status(500).json({ error: 'internal_error' });
-  }
-});
-
-/**
- * POST /admin/customers/import/preparar — PASO 1: leer el fichero y PROPONER.
- *
- * Devuelve la primera fila ya decodificada (para la pantalla «¿Se ven bien los acentos?») y el
- * mapeo propuesto con su confianza (para «Esto es lo que hemos entendido»). NO escribe nada.
- *
- * `codificacion` opcional: cuando el usuario pulsa «No, prueba de otra forma», el navegador la
- * manda y aqui se reintenta con la otra — no se adivina dos veces lo mismo.
- */
-router.post('/import/preparar', requireRole('admin'), async (req, res) => {
-  try {
-    const base64 = String(req.body?.fichero ?? '');
-    if (!base64) return res.status(400).json({ error: 'no_data', message: 'No hemos recibido ningún archivo. Vuelve a elegirlo.' });
-
-    const bytes = Buffer.from(base64, 'base64');
-
-    // SCRUM-1022: se mira la FIRMA del fichero, no la extensión ni un flag del cliente. Un .xlsx
-    // no tiene la ambigüedad de codificación de un CSV, así que se salta `decodificarCsv` entero;
-    // `trocearCsv`/`proponerMapeo` reciben el mismo shape de texto de siempre y no lo notan.
-    let texto: string;
-    let codificacion: Codificacion = 'utf-8';
-    let alternativa: Codificacion = 'windows-1252';
-    let primeraFila: string;
-    if (pareceXlsx(bytes)) {
-      texto = await xlsxATextoCsv(bytes);
-      primeraFila = texto.split(/\r?\n/).find((l) => l.trim() !== '') ?? '';
-    } else {
-      const forzar = req.body?.codificacion as Codificacion | undefined;
-      const d = decodificarCsv(bytes, forzar);
-      ({ texto, codificacion, alternativa, primeraFila } = d);
-    }
-
-    const { cabecera } = trocearCsv(texto);
-    if (cabecera.length === 0) {
-      return res.status(400).json({ error: 'csv_vacio', message: 'El archivo no tiene ninguna fila.' });
-    }
-
-    return res.json({
-      ok: true,
-      codificacion,
-      alternativa,
-      primeraFila,
-      columnas: proponerMapeo(cabecera),
-    });
-  } catch (err) {
-    console.error('[POST /admin/customers/import/preparar]', err);
-    return res.status(500).json({ error: 'internal_error', message: 'No hemos podido leer el archivo.' });
-  }
-});
-
-// POST /admin/customers/import — importación masiva desde CSV (parseo en cliente, batch en servidor)
-router.post('/import', requireRole('admin'), async (req, res) => {
-  try {
-    // PASO 2: el fichero otra vez + la codificacion y el mapeo YA CONFIRMADOS por el usuario.
-    // Aqui no se adivina nada: si falta el mapeo, se dice.
-    const base64 = String(req.body?.fichero ?? '');
-    if (!base64) return res.status(400).json({ error: 'no_data', message: 'No hemos recibido ningún archivo. Vuelve a elegirlo.' });
-
-    const mapeo = (req.body?.mapeo ?? {}) as Partial<Record<CampoCliente, number>>;
-    if (mapeo.name == null) {
-      return res.status(400).json({
-        error: 'sin_columna_nombre',
-        message: 'Dinos cuál es la columna del nombre: sin ella no podemos crear los clientes.',
-      });
-    }
-
-    // SCRUM-1022: mismo criterio que en /import/preparar — la firma decide, no la extensión.
-    const bytes = Buffer.from(base64, 'base64');
-    const texto = pareceXlsx(bytes)
-      ? await xlsxATextoCsv(bytes)
-      : decodificarCsv(bytes, req.body?.codificacion as Codificacion | undefined).texto;
-
-    // Tope de filas, como antes. El limite es del lote, no del formato.
-    const { filas } = trocearCsv(texto);
-    if (filas.length === 0) return res.status(400).json({ error: 'no_data', message: 'El archivo no tiene ninguna fila de datos.' });
-    if (filas.length > 500) return res.status(400).json({ error: 'too_many_rows', max: 500, message: 'Este archivo tiene más de 500 filas. Divídelo en varios y súbelos de uno en uno.' });
-
-    // TENENCIA: el merchant sale de la sesion, JAMAS del cuerpo (regla 2). Un import no puede
-    // meter clientes en el merchant de otro.
-    const r = await importarClientes(req.merchantId as number, texto, mapeo, prisma as unknown as BaseDeDatos);
-
-    return res.json({
-      ok: true,
-      creados: r.creados,
-      omitidos: r.omitidos,
-      // TODAS las rechazadas, sin capar a 10: el ticket lo pide explicito y capar era el
-      // defecto que tenia el importador viejo.
-      rechazos: r.rechazos.map((x) => ({ fila: x.fila, motivo: x.motivo })),
-      // El CSV para «Descargar las filas con errores», ya listo.
-      csvRechazos: r.rechazos.length ? csvDeRechazos(r) : null,
-    });
-  } catch (err: any) {
-    if (err?.message === 'sin_columna_nombre') {
-      return res.status(400).json({
-        error: 'sin_columna_nombre',
-        message: 'Dinos cuál es la columna del nombre: sin ella no podemos crear los clientes.',
-      });
-    }
-    console.error('[POST /admin/customers/import]', err);
-    return res.status(500).json({ error: 'internal_error', message: 'No hemos podido importar el archivo.' });
   }
 });
 

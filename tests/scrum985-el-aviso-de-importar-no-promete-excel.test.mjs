@@ -91,12 +91,14 @@ test('SCRUM-985 · SCRUM-1022c — el selector ofrece exactamente lo que el serv
   // Igualdad de CONJUNTO: ni falta el .xlsx (función invisible) ni sobra un .xls/.ods que no se lee.
   assert.deepEqual(aceptados.sort(), ['.csv', '.txt', '.xlsx']);
 
-  // La condición que hace verdad el `.xlsx`: las DOS rutas de importar miran la firma del fichero.
+  // La condición que hace verdad el `.xlsx`: el lector del servidor mira la firma del fichero.
   // Sin esto, el `accept` volvería a prometer lo que no se lee, que es lo que este fichero impide.
-  const rutas = leer('src/modules/system/app/routes/customersAdmin.routes.ts');
-  const llamadas = rutas.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l) && /\bpareceXlsx\(bytes\)/.test(l));
-  assert.equal(llamadas.length, 2,
-    `🔴 las rutas de importar deberían mirar la firma del .xlsx en /import/preparar y en /import; veo ${llamadas.length}`);
+  // SCRUM-1955: /import/preparar y /import (las dos rutas que la miraban) se retiraron; el fichero
+  // lo lee ahora `leerFichero` del motor, por el que pasan /import/analizar y /import/ejecutar.
+  const motor = leer('src/modules/system/domain/importadorClientes/motor.ts');
+  const llamadas = motor.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l) && /\bpareceXlsx\(bytes\)/.test(l));
+  assert.equal(llamadas.length, 1,
+    `🔴 el lector del importador (importadorClientes/motor.ts) debería mirar la firma del .xlsx; veo ${llamadas.length}`);
 });
 
 test('SCRUM-985 · SCRUM-1022 — el lector de hojas de cálculo es el autorizado', () => {

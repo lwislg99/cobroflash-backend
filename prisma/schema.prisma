@@ -1894,6 +1894,13 @@ model ParteTrabajo {
   // NO entra en el contenido sellado (`contenido_hash`): el canónico no lo lee.
   equipmentId Int? @map("equipment_id")
 
+  // SCRUM-1940 · los «qué hay que hacer» PROPIOS de este parte (array de textos), además del heredado
+  // del trabajo (`Job.queHayQueHacer`, que se LEE en cada GET y no se copia aquí). Los escribe el admin
+  // o el operario mientras el parte es borrador (`permisoDeCampos`: firmado = solo lectura). NO entra en
+  // el contenido sellado ni en el PDF: es ayuda de pantalla, como la tarea del trabajo. ALTER previo:
+  // `docs/sql/scrum-1940-parte-que-hay-que-hacer-propio.sql` (regla 40).
+  queHayQueHacerPropio Json @default("[]") @map("que_hay_que_hacer_propio")
+
   // SCRUM-685b · EL NÚMERO DEL PARTE ES ÚNICO DENTRO DE SU MERCHANT, Y LO DICE LA BASE.
   //
   // 🔴 Esto NO es una redundancia del código: es la única red que hay. `siguienteNumeroParte`

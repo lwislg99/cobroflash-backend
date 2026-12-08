@@ -59,6 +59,8 @@ function banco(dueno) {
       'invoice.update': escribe('invoice.update'),
       'charge.findUnique': () => ({ id: 90, receiptToken: ENLACE }),
       'charge.update': escribe('charge.update'),
+      // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+      'merchant.findUnique': () => ({ country: 'ES', flags: null }),
     },
   };
 }

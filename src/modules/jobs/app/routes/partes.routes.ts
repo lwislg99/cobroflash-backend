@@ -61,6 +61,7 @@ import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia } from '../../domain/parteTramos'; // SCRUM-1939
 import { AVISOS_DEL_DICTADO, sanearDictadoDelParte } from '../../domain/parteDictado';
+import { leerQueHayQueHacerPropio, puntosDelParte } from '../../domain/parteQueHayQueHacer'; // SCRUM-1940
 import { isAiConfigured, suggestLineasDeParte } from '../../../ai/domain/ai.service';
 import { esCaidaTransitoria } from '../../../../integrations/gemini'; // SCRUM-1856b
 import { exigirNombreFirmante, resolverCalidadFirmante } from '../../domain/albaranFirmante';
@@ -179,6 +180,8 @@ function serializeParteParaElTecnico(parte: any) {
     // `precioUnitario` y `tipoIva` se quedan en la fila y NO cruzan el cable.
     lineas: lineasParaElTecnico(Array.isArray(parte.lineas) ? parte.lineas : []),
     notas: parte.notas ?? null,
+    // SCRUM-1940 · los «qué hay que hacer» propios del parte (la tarea del TRABAJO se añade en el GET).
+    queHayQueHacerPropio: puntosDelParte(parte.queHayQueHacerPropio),
     estado: parte.estado,
     firmadoAt: parte.firmadoAt ?? null,
     firmadoPorNombre: parte.firmadoPorNombre ?? null,
@@ -271,6 +274,7 @@ function serializeParteParaLaOficina(parte: any) {
     tecnicos: Array.isArray(parte.tecnicos) ? parte.tecnicos : [],
     lineas: conImporte,
     notas: parte.notas ?? null,
+    queHayQueHacerPropio: puntosDelParte(parte.queHayQueHacerPropio), // SCRUM-1940 (el PATCH del admin responde esta vista)
     estado: parte.estado,
     firmadoAt: parte.firmadoAt ?? null,
     firmadoPorNombre: parte.firmadoPorNombre ?? null,
@@ -663,6 +667,13 @@ router.patch('/:id', async (req: any, res) => {
         return res.status(400).json({ error: 'tecnicos_invalido', message: 'Los técnicos vienen en una lista.' });
       }
       data.tecnicos = req.body.tecnicos.map((t: any) => String(t).trim()).filter(Boolean);
+    }
+    // SCRUM-1940 · los «qué hay que hacer» propios: la lista ENTERA, del admin o del operario. El candado
+    // (firmado = solo lectura) ya lo ha aplicado `permisoDeCampos` arriba.
+    if (req.body?.queHayQueHacerPropio !== undefined) {
+      const puntos = leerQueHayQueHacerPropio(req.body.queHayQueHacerPropio);
+      if (!puntos.ok) return res.status(400).json({ error: puntos.error, message: puntos.message });
+      data.queHayQueHacerPropio = puntos.puntos;
     }
     if (req.body?.lineas !== undefined) {
       const v = validarLineasDelTecnico(req.body.lineas);
