@@ -1,6 +1,7 @@
 # SCRUM-1973 — Versión 1.10 «Lo que vi probando»
 
 Versión: 1.10 (SCRUM-1973)
+Medido contra: a1064dbb7c405e776ee2915faa9a85d2ea4a1107 (origin/main al crear el worktree, merge de #3598)
 
 ## 9-dic-2026 — version-en-curso → 1.10 (orquestador)
 
