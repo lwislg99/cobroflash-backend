@@ -125,14 +125,15 @@ test('SCRUM-1927 · ③ nadie más escribe el marcado ni los textos del distinti
 });
 
 test('SCRUM-1927 · ③ T5, T6 y T7 constan en su ficha aprobada (firma nº46, SCRUM-1656 c.23172)', () => {
-  const ficha = aprobacionesDeMicrocopy().find((a) => a.ruta.replace(/\\/g, '/').endsWith('docs/microcopy/2026-12-04-SCRUM-1927-distintivo-ia.md'));
+  // Por su RUTA EXACTA (SCRUM-1306): «¿consta en alguna ficha?» seguiría diciendo que sí tras otra firma.
+  const ficha = aprobacionesDeMicrocopy().find((a) => a.ruta === 'docs/microcopy/2026-12-04-SCRUM-1927-distintivo-ia.md');
   assert.ok(ficha, '🔴 no encuentro docs/microcopy/2026-12-04-SCRUM-1927-distintivo-ia.md');
   assert.equal(ficha.aprobada, true, `🔴 la ficha no cuenta como aprobada (estado ${ficha.estado})`);
   for (const t of [T5, T6, T7]) assert.ok(ficha.literales.includes(t), `🔴 «${t}» no consta en la ficha`);
 });
 
 test('SCRUM-1927 · las dos frases de la sugerencia, SIN ✦, constan en su ficha (firma nº49, SCRUM-1656 c.23190) y se pintan', () => {
-  const ficha = aprobacionesDeMicrocopy().find((a) => a.ruta.replace(/\\/g, '/').endsWith('docs/microcopy/2026-12-04-SCRUM-1927-sugerencia-sin-glifo.md'));
+  const ficha = aprobacionesDeMicrocopy().find((a) => a.ruta === 'docs/microcopy/2026-12-04-SCRUM-1927-sugerencia-sin-glifo.md');
   assert.ok(ficha, '🔴 no encuentro la ficha de la firma nº49');
   assert.equal(ficha.aprobada, true, `🔴 la ficha no cuenta como aprobada (estado ${ficha.estado})`);
   const fuente = leer('public/dashboard/js/importadorVistaPrevia.js');

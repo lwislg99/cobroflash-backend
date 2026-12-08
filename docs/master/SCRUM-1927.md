@@ -43,3 +43,17 @@ Puesto S2, encargo del orquestador (cabecera del 4-dic; firma SCRUM-1656 c.21408
 
 - La **marca** (T1-T4: «Asistente ✦» del menú y la cabecera de su vista) va con la vista del asistente.
 - «✨ Generar sugerencias» de `aiQuoteAssistant.js` (lienzo §F.1) **no se tocó**: cambiar ✨ por ✦ pide su propia firma.
+
+## 8-dic · la cola a verde (S3)
+
+- Merge de `origin/main` (50787fcf7), limpio. El cliente de Prisma del árbol era anterior al esquema
+  de main (`parteTramo`): regenerado con `./node_modules/.bin/prisma generate` (directorio propio, no
+  compartido según `npm run topologia`).
+- Rojo REAL de la rama en el CI del 4-dic:
+  · **scrum666b** — `.ia-procedencia__texto` se pintaba sin regla. No la lee nadie (ni JS ni tests) y
+    hereda todo del padre: se quita la CLASE y queda el `<span>`, mismo render. No se añade a
+    `CONOCIDAS` (lista de herencia, sólo baja).
+  · **scrum1306** — las dos búsquedas de ficha de `scrum1927-distintivo-ia` iban por
+    `.ruta.replace(…).endsWith(…)`, que el censo cuenta «por ticket». `a.ruta` ya es relativa con `/`:
+    ahora `a.ruta === '<ruta exacta>'`, la forma fuerte que pide el guard.
+- Local tras el arreglo: scrum1306 + 666b + 1927 + 1905b 38/38 · scrum411 + 652d + 683b + los de la rama 74/74.

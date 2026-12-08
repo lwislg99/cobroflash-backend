@@ -34,7 +34,7 @@
     if (origen !== 'ia') return '';
     return '<span class="ia-procedencia" role="img" tabindex="0" aria-label="' + T6_ARIA + '">'
       + '<span class="ia-procedencia__glifo" aria-hidden="true">' + GLIFO + '</span> '
-      + '<span class="ia-procedencia__texto">' + T5_PALABRA + '</span>'
+      + '<span>' + T5_PALABRA + '</span>'
       + '<span class="ia-procedencia__ayuda" aria-hidden="true">' + T7_AYUDA + '</span>'
       + '</span>';
   }
