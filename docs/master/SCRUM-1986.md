@@ -60,3 +60,5 @@ Antes del arreglo medí también las dos vías que eran lectura: **④ `facturar
 
 - En SCRUM-1978, el mismo día, lancé los guards en un worktree recién creado, sin `node_modules`, y salieron 5 rojos falsos. La cicatriz va en aquel PR (#3590). Aquí instalé `node_modules` antes de medir.
 - Para pasar a la rama nueva intenté `git switch -c`, y `guard-dangerous` lo paró: miró el checkout compartido, que es el directorio de arranque. No lo esquivé y abrí un worktree aparte (`C:/yaqu-wt/s1-8dic-1986`).
+
+- CI de #3593 (run 48122228975) en rojo en el obligatorio: `scrum1520d-nada-calla-un-caido` cazó los dos `todo` de ① ②. Un `todo` que cae sale en verde, y eso es lo que prohíbe 1520d (censo por AST de toda la tanda). MI LECTURA de por qué no salió en local: 1520d no estaba entre lo que corrió el antecesor. Cura: ① ② pasan a `skip: (sin banco) || PENDIENTE`, con su motivo; SCRUM-419 sigue declarando 7. El guard no se tocó (regla 41).
