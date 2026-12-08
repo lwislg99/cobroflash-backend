@@ -298,6 +298,27 @@
     // aquí estrena SITIO, no palabra. Sólo con el parte editable. Consta en
     // `docs/microcopy/2026-11-25-SCRUM-1822-candado-explicado.md`.
     editar: 'Editar', // APROBADO por delegación del fundador · SCRUM-1656 comentario 22758
+
+    // ── SCRUM-1939 · EL TIEMPO DEL PARTE («Empezar a trabajar» ⇄ «Parar», y el tiempo a mano) ──────
+    // Los 15 del lienzo §4 de DISEÑO-1939-FICHAJE-PARTE.md, firmados POR HUELLA (sha256 4f575963…) con
+    // UNA corrección del firmante (`tramoFinAntesQueInicio`: «inicio», no «empiece»). Consta en
+    // `docs/microcopy/2026-12-04-SCRUM-1939-tiempo-del-parte.md`. ⛔ Nada de «fichar» en lo que se ve: es
+    // el tiempo DEL PARTE para valorar el trabajo, no un control horario.
+    tramoEmpezar: 'Empezar a trabajar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    tramoSeguir: 'Seguir trabajando', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    tramoParar: 'Parar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    tramoDesde: 'Trabajando desde las {hora}', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    tramoCorriendo: 'corriendo', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    tramosHoy: 'Hoy', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    tramosTotal: 'Total', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    tramoAMano: 'a mano', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    anadirAMano: 'Añadir tiempo a mano', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    aManoRango: 'De una hora a otra', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    aManoRato: 'Un rato', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    aManoAnadir: 'Añadir', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    tramoQuitar: 'Quitar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    pararAntesDeFirmar: 'Para el tiempo antes de firmar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
+    tramoFinAntesQueInicio: 'El fin es antes que el inicio', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182, con la corrección del firmante)
   };
 
   // El vocabulario CERRADO del dominio (`parteTrabajo.ts`). No se inventa aquí ni se amplía:
@@ -693,11 +714,14 @@
    *
    * El aviso sólo sale mientras se puede corregir: en un parte firmado no hay nada que revisar.
    */
-  function pintarDuracion(entrada, salida, editable) {
+  function pintarDuracion(entrada, salida, editable, soloAviso) {
     var a = minutosDelDia(entrada);
     var b = minutosDelDia(salida);
     if (a === null || b === null || a === b) return '';
     if (b > a) {
+      // SCRUM-1939 · con tramos, su Total es la cifra de tiempo: dos cifras compitiendo, nunca. El
+      // aviso de abajo SÍ sigue: unas horas al revés son un error se cuente como se cuente.
+      if (soloAviso) return '';
       return '<div class="parte-duracion">' +
         '<span class="parte-duracion-rotulo">' + esc(TEXTOS.tiempoEnLaObra) + '</span>' +
         '<b>' + esc(enHorasYMinutos(b - a)) + '</b></div>';
@@ -723,19 +747,222 @@
     );
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1939 · EL TIEMPO DEL PARTE: UN botón grande que alterna «Empezar a trabajar» ⇄ «Parar», los
+  // tramos con su total, y el tiempo a mano. Una sección DENTRO de «Horas y desplazamiento», no un
+  // rediseño: entrada/salida (texto libre) siguen debajo, intactas (diseño §2.4).
+  //
+  // 🔴 TODO SALE DEL SERVIDOR (`parte.tiempo`, en el GET del parte): los tramos, sus horas ya en la zona
+  // del merchant, y el `inicio` del que corre. El cronómetro es `ahora − inicio`, NUNCA un contador
+  // local: cerrar la app o quedarse sin batería no pierde nada. Nada de tiempo en localStorage.
+  //
+  // 🔴 «NO PUDE MIRAR» NO ES «NO HAY»: sin `parte.tiempo` (el servidor no pudo leer los tramos) no se
+  // pinta NADA de esto — ni el botón. Pintar «Empezar a trabajar» diría que no hay ninguno corriendo.
+  // ═══════════════════════════════════════════════════════════════════════════════════════
+  var CHIPS_UN_RATO = [30, 60, 120];
+
+  function vistaDelTiempo(parte) {
+    var t = parte && parte.tiempo;
+    if (!t || !Array.isArray(t.tramos) || typeof t.hoy !== 'string') return null;
+    return t;
+  }
+
+  function tramoQueCorre(t) {
+    for (var i = 0; i < t.tramos.length; i++) if (t.tramos[i].corriendo) return t.tramos[i];
+    return null;
+  }
+
+  /** Minutos que lleva corriendo, desde el `inicio` del servidor. */
+  function minutosCorriendo(inicioISO, ahora) {
+    var ms = (ahora || Date.now()) - Date.parse(inicioISO);
+    return Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 60000) : 0;
+  }
+
+  /** El cronómetro del botón: «0:42», «2:05». */
+  function crono(inicioISO, ahora) {
+    var m = minutosCorriendo(inicioISO, ahora);
+    return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+  }
+
+  /**
+   * El rótulo de un día que no es hoy. No es texto nuestro: lo da el idioma del navegador (`Intl`),
+   * como una fecha cualquiera. «Ayer» si fue ayer; si no, el día corto («mié, 3 dic»).
+   */
+  function nombreDelDia(dia, hoy) {
+    try {
+      var d = Date.parse(dia + 'T12:00:00Z');
+      var h = Date.parse(hoy + 'T12:00:00Z');
+      var dias = Math.round((h - d) / 86400000);
+      if (dias === 1 && typeof Intl.RelativeTimeFormat === 'function') {
+        var s = new Intl.RelativeTimeFormat('es', { numeric: 'auto' }).format(-1, 'day');
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+      return new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(d));
+    } catch (_e) {
+      return dia;
+    }
+  }
+
+  function totalVivo(t, ahora) {
+    var abierto = tramoQueCorre(t);
+    return (Number(t.totalCerradosMin) || 0) + (abierto ? minutosCorriendo(abierto.inicio, ahora) : 0);
+  }
+
+  /** El botón grande, y bajo él desde cuándo corre. Sólo en borrador. */
+  function pintarBotonDelTiempo(t) {
+    var abierto = tramoQueCorre(t);
+    if (!abierto) {
+      var hoyHay = t.tramos.some(function (x) { return x.dia === t.hoy; });
+      return '<button type="button" class="parte-tiempo-boton parte-tiempo-empezar" data-tramo-empezar="1">' +
+        esc(hoyHay ? TEXTOS.tramoSeguir : TEXTOS.tramoEmpezar) + '</button>';
+    }
+    // Opción (a) del diseño, el tramo OLVIDADO: si empezó otro día se dice en ámbar, y «Parar» pide la
+    // hora real (el servidor lo exige: `tramo_pide_hora_de_fin`). Nada se cierra solo.
+    var otroDia = abierto.dia !== t.hoy;
+    return (
+      '<button type="button" class="parte-tiempo-boton parte-tiempo-parar" data-tramo-parar="1"' +
+      (otroDia ? ' data-tramo-otro-dia="1"' : '') + '>' +
+      '<span>' + esc(TEXTOS.tramoParar) + '</span>' +
+      '<span class="parte-tiempo-crono" data-tramo-crono="' + esc(abierto.inicio) + '">' + esc(crono(abierto.inicio)) + '</span>' +
+      '</button>' +
+      '<p class="parte-tiempo-desde' + (otroDia ? ' parte-tiempo-olvidado' : '') + '" id="parte-tiempo-desde" data-tramo-desde="1">' +
+      esc(TEXTOS.tramoDesde.replace('{hora}', abierto.inicioHora || '')) +
+      (otroDia ? ' · ' + esc(nombreDelDia(abierto.dia, t.hoy)) : '') + '</p>' +
+      (otroDia
+        ? '<input type="datetime-local" class="parte-tiempo-fin-real" data-tramo-fin="1" required' +
+          ' aria-labelledby="parte-tiempo-desde" min="' + esc(abierto.inicioPared || '') + '">'
+        : '')
+    );
+  }
+
+  /** El editor de un tramo (✎): sus mismas casillas precargadas y «Quitar». Se guarda al cambiar. */
+  function pintarEditorDeTramo(x) {
+    var casillas = '';
+    if (x.corriendo) {
+      casillas = '';   // el que corre no se corrige: se para (o se quita)
+    } else if (x.minutos !== null && x.minutos !== undefined) {
+      casillas = pintarCasillasDeRato('data-tramo-ed-h="' + x.id + '"', 'data-tramo-ed-min="' + x.id + '"', x.minutos);
+    } else {
+      casillas = '<span class="parte-a-mano-rango">' +
+        '<input type="time" data-tramo-ed-de="' + x.id + '" value="' + esc(x.inicioHora || '') + '" aria-label="' + esc(TEXTOS.aManoRango) + '">' +
+        '<span aria-hidden="true">–</span>' +
+        '<input type="time" data-tramo-ed-a="' + x.id + '" value="' + esc(x.finHora || '') + '" aria-label="' + esc(TEXTOS.aManoRango) + '">' +
+        '</span>';
+    }
+    return '<div class="parte-tramo-editor" data-tramo-editor="' + x.id + '" hidden>' + casillas +
+      '<button type="button" class="parte-tramo-quitar" data-tramo-quitar="' + x.id + '">' + esc(TEXTOS.tramoQuitar) + '</button></div>';
+  }
+
+  function pintarCasillasDeRato(atrH, atrMin, minutos) {
+    var h = minutos ? Math.floor(minutos / 60) : '';
+    var m = minutos ? minutos % 60 : '';
+    return '<span class="parte-a-mano-rato">' +
+      '<label class="parte-campo-con-unidad"><input type="number" min="0" max="24" inputmode="numeric" ' + atrH + ' value="' + esc(h) + '">' +
+      '<span class="parte-campo-unidad">h</span></label>' +
+      '<label class="parte-campo-con-unidad"><input type="number" min="0" max="59" step="5" inputmode="numeric" ' + atrMin + ' value="' + esc(m) + '">' +
+      '<span class="parte-campo-unidad">min</span></label></span>';
+  }
+
+  function pintarListaDeTramos(t, editable) {
+    if (!t.tramos.length) return '';
+    var html = '<div class="parte-tramos" data-parte-tramos="1">';
+    var diaActual = null;
+    for (var i = 0; i < t.tramos.length; i++) {
+      var x = t.tramos[i];
+      if (x.dia !== diaActual) {
+        if (diaActual !== null) html += '</ul>';
+        diaActual = x.dia;
+        html += '<h5 class="parte-tramos-dia">' + esc(x.dia === t.hoy ? TEXTOS.tramosHoy : nombreDelDia(x.dia, t.hoy)) + '</h5>' +
+          '<ul class="parte-tramos-lista">';
+      }
+      var esRato = x.minutos !== null && x.minutos !== undefined;
+      var olvidado = x.corriendo && x.dia !== t.hoy;
+      html += '<li class="parte-tramo' + (olvidado ? ' parte-tiempo-olvidado' : '') + '" data-tramo-id="' + x.id + '">' +
+        '<span class="parte-tramo-horas">' +
+        (esRato ? '+ ' + esc(enHorasYMinutos(x.minutos)) : esc(x.inicioHora || '') + ' – ' + esc(x.corriendo ? '…' : (x.finHora || ''))) +
+        (x.origen === 'manual' ? ' <span class="parte-tramo-a-mano">' + esc(TEXTOS.tramoAMano) + '</span>' : '') +
+        '</span>' +
+        '<span class="parte-tramo-duracion">' +
+        (x.corriendo ? esc(TEXTOS.tramoCorriendo) : esRato ? '' : esc(enHorasYMinutos(x.duracionMin || 0))) + '</span>' +
+        (editable
+          ? '<button type="button" class="parte-tramo-editar" data-tramo-editar="' + x.id + '" aria-expanded="false"' +
+            ' aria-label="' + esc(TEXTOS.editar) + '"></button>'
+          : '') +
+        (editable ? pintarEditorDeTramo(x) : '') +
+        '</li>';
+    }
+    html += '</ul>';
+    html += '<p class="parte-tramos-total"><span>' + esc(TEXTOS.tramosTotal) + '</span>' +
+      '<b data-tramos-total="1">' + esc(enHorasYMinutos(totalVivo(t))) + '</b></p>';
+    return html + '</div>';
+  }
+
+  /** «Añadir tiempo a mano», plegado (`<details>`, el patrón de PR-C): secundario, no estorba. */
+  function pintarAMano() {
+    return (
+      '<details class="parte-a-mano" data-tramo-a-mano="1">' +
+      '<summary class="parte-a-mano-cabeza">' + esc(TEXTOS.anadirAMano) + '</summary>' +
+      '<div class="parte-a-mano-cuerpo">' +
+      '<label class="parte-a-mano-modo"><input type="radio" name="parte-a-mano-modo" value="rango" data-a-mano-modo="rango">' +
+      '<span id="parte-a-mano-rango">' + esc(TEXTOS.aManoRango) + '</span></label>' +
+      '<span class="parte-a-mano-rango">' +
+      '<input type="time" data-a-mano-de="1" aria-labelledby="parte-a-mano-rango">' +
+      '<span aria-hidden="true">–</span>' +
+      '<input type="time" data-a-mano-a="1" aria-labelledby="parte-a-mano-rango"></span>' +
+      '<label class="parte-a-mano-modo"><input type="radio" name="parte-a-mano-modo" value="rato" data-a-mano-modo="rato" checked>' +
+      '<span>' + esc(TEXTOS.aManoRato) + '</span></label>' +
+      pintarCasillasDeRato('data-a-mano-h="1"', 'data-a-mano-min="1"', 0) +
+      '<span class="parte-a-mano-chips">' +
+      CHIPS_UN_RATO.map(function (n) {
+        return '<button type="button" class="parte-a-mano-chip" data-a-mano-mas="' + n + '">+' + esc(enHorasYMinutos(n)) + '</button>';
+      }).join('') +
+      '</span>' +
+      '<button type="button" class="parte-a-mano-anadir" data-a-mano-anadir="1">' + esc(TEXTOS.aManoAnadir) + '</button>' +
+      '</div></details>'
+    );
+  }
+
+  /** La sección entera del tiempo (dentro de `pintarHoras`). Sin vista → nada (ver arriba). */
+  function pintarTiempo(parte, editable) {
+    var t = vistaDelTiempo(parte);
+    if (!t) return '';
+    // Firmado y sin tramos: no hay nada que enseñar (ni un hueco vacío).
+    if (!editable && !t.tramos.length) return '';
+    return '<div class="parte-tiempo" data-parte-tiempo="1">' +
+      (editable ? pintarBotonDelTiempo(t) : '') +
+      pintarListaDeTramos(t, editable) +
+      (editable ? pintarAMano() : '') +
+      '<div class="parte-tiempo-aviso" data-tramo-aviso="1" role="status" aria-live="polite"></div>' +
+      '</div>';
+  }
+
+  /** Diseño §2.5: con un tramo corriendo no se firma. La misma vista que pinta el botón lo decide. */
+  function elTiempoImpideFirmar(parte) {
+    var t = vistaDelTiempo(parte);
+    return !!(t && tramoQueCorre(t));
+  }
+
+  /** ¿Hay tramos? Entonces su Total es LA cifra de tiempo y «Tiempo en la obra» calla (diseño §2.4). */
+  function hayTramos(parte) {
+    var t = vistaDelTiempo(parte);
+    return !!(t && t.tramos.length);
+  }
+
   function pintarHoras(parte, editable) {
     // La guía, SOLO si las dos son selector de verdad (condición de la firma, com. 17251).
     var sonSelector = editable && cabeEnSelector(parte.entrada) && cabeEnSelector(parte.salida);
+    var callaLaDuracion = hayTramos(parte);
     return (
       '<section class="parte-horas">' +
       '<h4 class="parte-horas-titulo">' + esc(TEXTOS.horasTitulo) + '</h4>' +
+      pintarTiempo(parte, editable) +
       (sonSelector ? '<p class="parte-horas-guia" data-parte-guia-horas="1">' + esc(TEXTOS.horasGuia) + '</p>' : '') +
       '<div class="parte-horas-par">' +
       campoHora(TEXTOS.entrada, parte.entrada, 'entrada', editable) +
       campoHora(TEXTOS.salida, parte.salida, 'salida', editable) +
       '</div>' +
-      '<div data-parte-duracion="1" aria-live="polite">' +
-      pintarDuracion(parte.entrada, parte.salida, editable) + '</div>' +
+      '<div data-parte-duracion="1" aria-live="polite"' + (callaLaDuracion ? ' data-parte-duracion-callada="1"' : '') + '>' +
+      pintarDuracion(parte.entrada, parte.salida, editable, callaLaDuracion) + '</div>' +
       '<div class="parte-horas-par">' +
       campo(TEXTOS.desplazamiento, parte.desplazamientos, 'desplazamientos', editable, 'number', null, null, TEXTOS.sinApuntar) +
       campo(TEXTOS.kilometros, parte.kilometros, 'kilometros', editable, 'number', TEXTOS.km, null, TEXTOS.sinApuntar) +
@@ -853,6 +1080,10 @@
       (editable ? pintarDictado((leerBorradorDelDictado(parte.id) || {}).texto) : '') +
       pintarBloque('mano_obra', lineas, editable) +
       pintarBloque('materiales', lineas, editable) +
+      // SCRUM-1938 · las FOTOS (antes / después), entre Materiales y las firmas: el orden del papel —lo
+      // que se hizo, la prueba en imágenes y al final las firmas que lo cierran—. La pieza y sus textos
+      // viven en `parteFotos.js`; firmado y sin fotos no pinta nada.
+      (typeof window.partePintarFotosHtml === 'function' ? window.partePintarFotosHtml(parte, editable) : '') +
       // SCRUM-1762d · LA LATERAL DEL ESCRITORIO (patrón de la ficha del trabajo, SCRUM-1768): las firmas
       // y las salidas del parte firmado van juntas en un contenedor que SOLO es contenedor. Por debajo
       // de 1200 px se disuelve (`display: contents`, styles.css) y el parte queda como estaba: mismos
@@ -2179,6 +2410,179 @@
       ? TEXTO_POR_CODIGO_DE_LA_RUTA[codigo] : TEXTOS.noSeGuardoElCambio;
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1939 · EL CABLE DEL TIEMPO. Cada gesto es UNA petición a su ruta (`/admin/partes/:id/tramos…`),
+  // y lo que vuelve (`tiempo`, la vista entera) es lo que se pinta: la pantalla no calcula tramos por su
+  // cuenta. Si falla, se dice junto al botón (el texto general de siempre, o el firmado del fin antes
+  // que el inicio) y lo de la pantalla NO se da por guardado.
+  //
+  // Un 409 «ya corría» / «ya no corría» (otra pestaña, dos toques) no es un error del técnico: trae la
+  // vista de lo que hay, y se repinta en silencio.
+  // ═══════════════════════════════════════════════════════════════════════════════════════
+  var relojDelTiempo = null;
+
+  function avisarDelTiempo(contenedor, texto) {
+    var hueco = contenedor.querySelector && contenedor.querySelector('[data-tramo-aviso]');
+    if (hueco) hueco.textContent = texto || '';
+  }
+
+  function atarElTiempo(contenedor, parte, parteId, pedir) {
+    if (relojDelTiempo) { clearInterval(relojDelTiempo); relojDelTiempo = null; }
+    var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
+    if (!seccion) return;
+    var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
+    var de = function (sel) { return seccion.querySelector(sel); };
+
+    var repintar = function (tiempo) {
+      parte.tiempo = tiempo;
+      var molde = document.createElement('div');
+      molde.innerHTML = pintarTiempo(parte, editable);
+      var nueva = molde.firstChild;
+      if (nueva) seccion.replaceWith(nueva); else seccion.remove();
+      // «Tiempo en la obra» calla en cuanto hay tramos, y vuelve si se quitan todos (diseño §2.4).
+      var hueco = contenedor.querySelector('[data-parte-duracion]');
+      if (hueco) {
+        var callada = hayTramos(parte);
+        if (callada) hueco.setAttribute('data-parte-duracion-callada', '1');
+        else hueco.removeAttribute('data-parte-duracion-callada');
+        var e = contenedor.querySelector('[data-parte-campo="entrada"]');
+        var s = contenedor.querySelector('[data-parte-campo="salida"]');
+        hueco.innerHTML = pintarDuracion(e ? e.value : parte.entrada, s ? s.value : parte.salida, editable, callada);
+      }
+      atarElTiempo(contenedor, parte, parteId, pedir);
+    };
+
+    var ocupado = false;
+    var accion = async function (ruta, metodo, cuerpo) {
+      if (ocupado) return false;   // dos toques seguidos son UN gesto
+      ocupado = true;
+      try {
+        var r = await pedir(ruta, cuerpo === undefined
+          ? { method: metodo }
+          : { method: metodo, body: JSON.stringify(cuerpo) });
+        if (r && r.tiempo) repintar(r.tiempo);
+        return true;
+      } catch (e) {
+        if (e && e.data && e.data.tiempo) repintar(e.data.tiempo);
+        if (e && (e.code === 'tramo_ya_corriendo' || e.code === 'tramo_no_corriendo')) return false;
+        if (e && e.code === 'tramo_pide_hora_de_fin') {
+          var fin = contenedor.querySelector('[data-tramo-fin]');
+          if (fin && fin.focus) fin.focus();
+          return false;
+        }
+        avisarDelTiempo(contenedor, e && e.code === 'tramo_fin_antes_que_inicio'
+          ? TEXTOS.tramoFinAntesQueInicio : TEXTOS.noSeGuardoElCambio);
+        return false;
+      } finally {
+        ocupado = false;
+      }
+    };
+
+    // ── El botón grande ──
+    var empezar = de('[data-tramo-empezar]');
+    if (empezar) empezar.addEventListener('click', function () { accion('/admin/partes/' + parteId + '/tramos/iniciar', 'POST'); });
+    var parar = de('[data-tramo-parar]');
+    if (parar) {
+      parar.addEventListener('click', function () {
+        var fin = de('[data-tramo-fin]');
+        if (!fin) { accion('/admin/partes/' + parteId + '/tramos/parar', 'POST'); return; }
+        // Tramo de otro día: la hora real, o nada (opción (a)). Vacía → se señala la casilla.
+        if (!fin.value) { if (fin.focus) fin.focus(); return; }
+        if (fin.min && fin.value <= fin.min) { avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio); return; }
+        accion('/admin/partes/' + parteId + '/tramos/parar', 'POST', { fin: fin.value });
+      });
+    }
+
+    // ── A mano ──
+    var leerRato = function (casillaH, casillaMin) {
+      var h = casillaH && casillaH.value !== '' ? Number(casillaH.value) : 0;
+      var m = casillaMin && casillaMin.value !== '' ? Number(casillaMin.value) : 0;
+      if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+      return Math.round(h * 60 + m);
+    };
+    var ponerRato = function (casillaH, casillaMin, total) {
+      if (casillaH) casillaH.value = String(Math.floor(total / 60));
+      if (casillaMin) casillaMin.value = String(total % 60);
+    };
+    var chips = seccion.querySelectorAll('[data-a-mano-mas]');
+    for (var c = 0; c < chips.length; c++) {
+      (function (chip) {
+        chip.addEventListener('click', function () {
+          var h = de('[data-a-mano-h]');
+          var m = de('[data-a-mano-min]');
+          ponerRato(h, m, (leerRato(h, m) || 0) + Number(chip.getAttribute('data-a-mano-mas')));
+          var rato = de('[data-a-mano-modo="rato"]');
+          if (rato) rato.checked = true;
+        });
+      }(chips[c]));
+    }
+    var anadir = de('[data-a-mano-anadir]');
+    if (anadir) {
+      anadir.addEventListener('click', function () {
+        var rango = de('[data-a-mano-modo="rango"]');
+        if (rango && rango.checked) {
+          var desde = de('[data-a-mano-de]');
+          var hasta = de('[data-a-mano-a]');
+          if (!desde.value) { desde.focus(); return; }
+          if (!hasta.value) { hasta.focus(); return; }
+          if (hasta.value <= desde.value) { avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio); return; }
+          accion('/admin/partes/' + parteId + '/tramos', 'POST', { de: desde.value, a: hasta.value });
+          return;
+        }
+        var h = de('[data-a-mano-h]');
+        var total = leerRato(h, de('[data-a-mano-min]'));
+        if (!total || total < 1) { if (h && h.focus) h.focus(); return; }
+        accion('/admin/partes/' + parteId + '/tramos', 'POST', { minutos: total });
+      });
+    }
+
+    // ── Corregir (✎) y quitar ──
+    var lapices = seccion.querySelectorAll('[data-tramo-editar]');
+    for (var l = 0; l < lapices.length; l++) {
+      (function (lapiz) {
+        var id = lapiz.getAttribute('data-tramo-editar');
+        var editor = de('[data-tramo-editor="' + id + '"]');
+        if (!editor) return;
+        lapiz.addEventListener('click', function () {
+          editor.hidden = !editor.hidden;
+          lapiz.setAttribute('aria-expanded', editor.hidden ? 'false' : 'true');
+        });
+        var desde = editor.querySelector('[data-tramo-ed-de]');
+        var hasta = editor.querySelector('[data-tramo-ed-a]');
+        var alCambiarHoras = function () {
+          if (!desde.value || !hasta.value) return;
+          if (hasta.value <= desde.value) { avisarDelTiempo(contenedor, TEXTOS.tramoFinAntesQueInicio); return; }
+          accion('/admin/partes/' + parteId + '/tramos/' + id, 'PATCH', { de: desde.value, a: hasta.value });
+        };
+        if (desde && hasta) { desde.addEventListener('change', alCambiarHoras); hasta.addEventListener('change', alCambiarHoras); }
+        var h = editor.querySelector('[data-tramo-ed-h]');
+        var m = editor.querySelector('[data-tramo-ed-min]');
+        var alCambiarRato = function () {
+          var total = leerRato(h, m);
+          if (!total || total < 1) return;
+          accion('/admin/partes/' + parteId + '/tramos/' + id, 'PATCH', { minutos: total });
+        };
+        if (h && m) { h.addEventListener('change', alCambiarRato); m.addEventListener('change', alCambiarRato); }
+        var quitar = editor.querySelector('[data-tramo-quitar]');
+        if (quitar) quitar.addEventListener('click', function () { accion('/admin/partes/' + parteId + '/tramos/' + id, 'DELETE'); });
+      }(lapices[l]));
+    }
+
+    // ── El cronómetro: SIEMPRE desde el `inicio` del servidor ──
+    var t = vistaDelTiempo(parte);
+    if (!t || !tramoQueCorre(t) || typeof setInterval !== 'function') return;
+    var tic = function () {
+      var vivo = contenedor.querySelector('[data-parte-tiempo]');
+      if (vivo !== seccion || seccion.isConnected === false) { clearInterval(relojDelTiempo); relojDelTiempo = null; return; }
+      var cifra = de('[data-tramo-crono]');
+      if (cifra) cifra.textContent = crono(cifra.getAttribute('data-tramo-crono'));
+      var total = de('[data-tramos-total]');
+      if (total) total.textContent = enHorasYMinutos(totalVivo(t));
+    };
+    relojDelTiempo = setInterval(tic, 15000);
+    if (relojDelTiempo && relojDelTiempo.unref) relojDelTiempo.unref();
+  }
+
   // SCRUM-1422 · una sola escucha de la cola viva para esta vista: cada pintado suelta la anterior.
   var dejarDeEscucharLaColaDelParte = null;
 
@@ -2219,6 +2623,9 @@
     atarHacerPresupuesto(contenedor, parte, o);
     atarHacerFactura(contenedor, parte, o); // SCRUM-1780
     atarEditar(contenedor); // SCRUM-1822
+    atarElTiempo(contenedor, parte, parteId, pedir); // SCRUM-1939
+    // SCRUM-1938 · la cámara, la subida y el texto de cada foto (solo en borrador; `parteFotos.js`).
+    if (typeof window.parteAtarFotos === 'function') window.parteAtarFotos(contenedor, parte, { apiRequest: pedir });
     // SCRUM-1697 · «Visita n de m»: el parte ya trae `visitaN`/`visitaM` del servidor (SCRUM-1697 (b));
     // `parteVisita.js` solo los comprueba y los pinta, sin leer el trabajo.
     if (typeof window.partePintarVisita === 'function') window.partePintarVisita(contenedor, parte);
@@ -2324,7 +2731,8 @@
       var e = casillaDe('entrada');
       var s = casillaDe('salida');
       if (!hueco || !e || !s) return;
-      hueco.innerHTML = pintarDuracion(e.value, s.value, true);
+      hueco.innerHTML = pintarDuracion(e.value, s.value, true,
+        !!(hueco.getAttribute && hueco.getAttribute('data-parte-duracion-callada') === '1'));
     };
     ['entrada', 'salida'].forEach(function (nombre) {
       var casilla = casillaDe(nombre);
@@ -3067,6 +3475,10 @@
       var boton = contenedor.querySelector && contenedor.querySelector(par[0]);
       if (!boton || !boton.addEventListener) return;
       boton.addEventListener('click', function () {
+        // 🔴 SCRUM-1939 (diseño §2.5) · CON EL TIEMPO CORRIENDO NO SE FIRMA. Un papel firmado con un
+        // cronómetro en marcha es un dato que sigue creciendo después de cerrado. Primero «Parar» (o
+        // quitar el tramo), luego firmar. Aviso suave, junto al botón, y el pad ni se abre.
+        if (elTiempoImpideFirmar(parte)) { avisar(TEXTOS.pararAntesDeFirmar); return; }
         var firmar = function () {
           firmarParte(parte, Object.assign({}, o, {
             alFirmar: function () { return renderParteDetailView(contenedor, parteId, o); },
@@ -3102,4 +3514,7 @@
   window.PARTE_TEXTOS = TEXTOS;
   window.parteLineasOCeguera = lineasOCeguera;
   window.parteCuerpoDeCampo = cuerpoDeCampo;
+  // SCRUM-1939 · para el banco de pruebas: el cable del tiempo y la regla de no firmar corriendo.
+  window.parteAtarElTiempo = atarElTiempo;
+  window.parteElTiempoImpideFirmar = elTiempoImpideFirmar;
 })();

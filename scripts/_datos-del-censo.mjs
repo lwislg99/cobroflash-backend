@@ -182,6 +182,9 @@ export const CONTRATOS = Object.freeze([
     dato: () => [job(IDS.trabajo, TRABAJO_DE_MUESTRA.titulo, 'en_curso'), job(2, 'Cambio de termo', 'pendiente_agendar')] },
   { ruta: /^\/admin\/jobs\/\d+\/gastos$/, ejemplo: '/admin/jobs/1/gastos', forma: 'objeto', claves: ['gastos'],
     fuente: 'src/modules/jobs/app/routes/jobs.routes.ts', get: '/:id/gastos', dato: () => ({ gastos: [] }) },
+  // SCRUM-1938 · la pestaña «Fotos» del trabajo: un grupo por parte. Vacío = sin fotos («Aún no hay fotos.»).
+  { ruta: /^\/admin\/jobs\/\d+\/fotos$/, ejemplo: '/admin/jobs/1/fotos', forma: 'objeto', claves: ['grupos'],
+    fuente: 'src/modules/jobs/app/routes/jobs.routes.ts', get: '/:id/fotos', dato: () => ({ grupos: [] }) },
   { ruta: /^\/admin\/jobs\/\d+$/, ejemplo: '/admin/jobs/1', forma: 'objeto', compartido: true,
     claves: ['id', 'status', 'scheduledAt', 'assignedUserId', 'notes', 'createdAt', 'titulo', 'tituloPropio', 'direccion',
       'totalAceptado', 'totalCobrado', 'estadoCobro', 'importeReferencia', 'customer', 'operarioId', 'operario', 'asignados',

@@ -232,6 +232,10 @@ porque no la había (SCRUM-774).
   cosas distintas. Solo la segunda invalida una rama.
 - Mergear no es acabar: un ticket no está cerrado hasta que su
   despliegue está verde.
+- 🔴 **Ningún PR se deja en rojo al acabar el turno, y antes de cada
+  push se corre `npm run pre-push`** (SCRUM-1932 c.23177: el 43 % de
+  los PR pasaban por un rojo, 16 de 22 eran trinquetes de la casa, y
+  el rojo que cruza la noche lleva el p95 a 17 h; SCRUM-1933).
 - `git stash` NO se usa para apartar trabajo: su almacén es COMPARTIDO
   entre worktrees y `stash@{0}` puede ser de otra sesión. Ver **A15**.
 - 🔴 **El control del sufijo va en SU PROPIO comando, justo antes del

@@ -1729,6 +1729,18 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // `docs/diseno/bloque-g.md`). N6, firmado en SCRUM-1686 c.21470/c.21471.
   partesSec.innerHTML = '<h3 class="detail-section-title">Partes</h3>';
 
+  // ── SCRUM-1938 · FOTOS — el histórico de fotos del trabajo, agrupado por parte ─────────────────
+  //
+  // Las fotos se hacen en el PARTE (antes / después); aquí se ven todas, un grupo por parte. Es una
+  // sección más con su `<h3>`, así que el mecanismo de pestañas (SCRUM-1768) la convierte en pestaña
+  // sin tocarlo. Va DETRÁS de «Partes»: son las fotos de esos partes. «Fotos» es la palabra firmada
+  // (SCRUM-1656 c.23182, nº48; la del albarán). Contenido y vacío, en `parteFotos.js`.
+  const fotosSec = document.createElement('div');
+  fotosSec.className = 'detail-section';
+  fotosSec.dataset.seccion = 'fotos';
+  fotosSec.innerHTML = '<h3 class="detail-section-title">Fotos</h3>';
+  if (typeof window.trabajoPintarFotos === 'function') window.trabajoPintarFotos(fotosSec, job.id, apiRequest);
+
   // ── SCRUM-370 · GASTOS DE ESTE TRABAJO ──────────────────────────────────────
   //
   // 🔴 EL DEFECTO NO ERA ESTÉTICO: «+ Añadir gasto» se construyó para el TÉCNICO (SCRUM-135, el
@@ -1828,6 +1840,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   if (veNotas) pintarNotasInternas(lineaNotas.cuerpo, job);
   lineaGastos.cuerpo.appendChild(gastosSec);
   body.appendChild(partesSec); // SCRUM-1694: partes, y después albaranes
+  body.appendChild(fotosSec); // SCRUM-1938: las fotos de esos partes
   body.appendChild(docsSec);
   // SCRUM-1662 · la tarea va donde vivía antes (el alta la escribía en las notas), justo delante de
   // ellas; `construirBloqueElTrabajo` se salta la que es `null`.

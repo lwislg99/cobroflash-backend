@@ -4737,6 +4737,68 @@ textarea.parte-linea-desc {
 .parte-firma-caja :is([data-parte-firmar], [data-parte-firmar-tecnico]):focus-visible { outline: none; box-shadow: var(--ring); }
 .parte-dictado [data-dictado-ordenar] { width: 100%; min-height: 48px; }
 .parte-bloque .parte-anadir { margin-top: 12px; padding-left: 14px; }
+
+/* SCRUM-1938 · FOTOS DEL PARTE (y pestaña «Fotos» del trabajo). «📷 Hacer foto» es una acción que no es
+   la principal: el MISMO relleno neutro y ancho completo que «Ordenar» del dictado, ≥48 px de alto.
+   Miniaturas 72×72 (patrón `.historial-foto-mini` / galería del albarán), fecha en Apagado 12 px, texto
+   en 13 px y una línea. Nada de esto va en línea desde JS. */
+.parte-fotos-hacer {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  background: var(--neutral-100);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.parte-fotos-hacer:hover:not(:disabled) { background: var(--neutral-200); }
+.parte-fotos-hacer:focus-visible { outline: none; box-shadow: var(--ring); }
+.parte-fotos-hacer:disabled { opacity: 0.6; cursor: progress; }
+.parte-fotos-aviso { margin: 10px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--red-600); }
+.parte-fotos-galeria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.parte-foto { display: flex; flex-direction: column; gap: 2px; width: 120px; min-width: 0; }
+.parte-foto-mini {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.parte-foto-mini:focus-visible { outline: none; box-shadow: var(--ring); }
+.parte-foto-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.parte-foto-fecha { font-size: 12px; color: var(--muted); }
+.parte-foto-pie {
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.parte-foto-texto {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 16px;              /* 16 evita el zoom automático de iOS al enfocar */
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+}
+.trabajo-fotos-grupo + .trabajo-fotos-grupo { margin-top: 16px; }
+.trabajo-fotos-rotulo { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.trabajo-fotos-vacio { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .parte-horas .parte-ahora { display: inline-flex; align-items: center; gap: 6px; }
 
 /* El dibujo de cada acción (mismo trazo que el texto, `currentColor`). No es texto: no lee nada nuevo. */
@@ -4817,6 +4879,186 @@ textarea.parte-linea-desc {
   font-size: 15px;
   font-weight: 600;
 }
+/* ═══ SCRUM-1939 · EL TIEMPO DEL PARTE (diseño DISEÑO-1939 §2) ═══════════════════════════════════
+   UN botón grande que alterna. «Empezar/Seguir» es el verde primario de la sección (56 px, píldora);
+   «Parar» NO es rojo (parar no destruye nada): blanco con contorno, el cronómetro dentro, en Tinta y
+   cifras tabulares. El tramo OLVIDADO (de otro día) se dice en ámbar Aviso (#b45309, DESIGN.md). */
+.parte-tiempo { margin: 0 0 18px; }
+.parte-tiempo-boton {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: var(--r-full);
+  font-size: 17px;
+  font-weight: 700;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.parte-tiempo-empezar { background: var(--brand); color: #fff; border: 1px solid var(--brand); box-shadow: var(--shadow-btn); }
+.parte-tiempo-empezar:hover:not(:disabled) { background: var(--brand-700); border-color: var(--brand-700); }
+.parte-tiempo-parar { background: var(--surface); color: var(--ink); border: 1px solid var(--border); box-shadow: none; }
+.parte-tiempo-parar:hover:not(:disabled) { background: var(--bg); }
+.parte-tiempo-boton:focus-visible,
+.parte-tramo-editar:focus-visible,
+.parte-tramo-quitar:focus-visible,
+.parte-a-mano-chip:focus-visible,
+.parte-a-mano-anadir:focus-visible,
+.parte-a-mano-cabeza:focus-visible { outline: none; box-shadow: var(--ring); }
+.parte-tiempo-empezar::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 11px solid currentColor;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+}
+.parte-tiempo-crono { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.parte-tiempo-crono::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: var(--r-full);
+  background: var(--brand);
+  animation: parte-tiempo-late 2s ease-in-out infinite;
+}
+@keyframes parte-tiempo-late { 50% { opacity: .35; } }
+.parte-tiempo-desde { margin: 8px 0 0; text-align: center; font-size: 14px; color: var(--body); }
+.parte-tiempo-olvidado,
+.parte-tramo.parte-tiempo-olvidado .parte-tramo-duracion { color: var(--amber-700, #b45309); font-weight: 600; }
+.parte-tiempo-fin-real {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  margin: 8px 0 0;
+  font-size: 16px;
+  border: 1.5px solid var(--amber-700, #b45309);
+  border-radius: var(--r-md);
+}
+.parte-tramos { margin: 16px 0 0; }
+.parte-tramos-dia { margin: 12px 0 4px; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.parte-tramos-dia:first-child { margin-top: 0; }
+.parte-tramos-lista { list-style: none; margin: 0; padding: 0; }
+.parte-tramo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--neutral-200);
+  font-size: 15px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.parte-tramo-horas { flex: 1 1 auto; }
+.parte-tramo-a-mano { font-size: 12.5px; color: var(--muted); }
+.parte-tramo-duracion { color: var(--body); }
+.parte-tramo-editar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+.parte-tramo-editar:hover { background: var(--neutral-100); color: var(--ink); }
+.parte-tramo-editar::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--parte-icono) center / contain no-repeat;
+  mask: var(--parte-icono) center / contain no-repeat;
+}
+.parte-tramo-editar { --parte-icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E"); }
+.parte-tramo-editor { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0 12px; }
+.parte-tramo-quitar,
+.parte-a-mano-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--neutral-100);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.parte-tramo-quitar:hover,
+.parte-a-mano-chip:hover { background: var(--neutral-200); }
+.parte-tramos-total {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1.5px solid var(--ink);
+  font-size: 15px;
+  color: var(--ink);
+}
+.parte-tramos-total b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.parte-tiempo-aviso:empty { display: none; }
+.parte-tiempo-aviso { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--danger-ink); }
+.parte-a-mano { margin: 12px 0 0; }
+.parte-a-mano-cabeza {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: var(--r-md);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  list-style: none;
+}
+.parte-a-mano-cabeza::-webkit-details-marker { display: none; }
+.parte-a-mano-cuerpo { display: grid; gap: 10px; padding: 8px 0 0; }
+.parte-a-mano-modo { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.parte-a-mano-modo input { width: 20px; height: 20px; accent-color: var(--brand); }
+.parte-a-mano-rango,
+.parte-a-mano-rato,
+.parte-a-mano-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.parte-a-mano-rango input,
+.parte-a-mano-rato input,
+.parte-tiempo-fin-real {
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  font-size: 16px;
+  background: var(--surface);
+  border-radius: var(--r-md);
+}
+.parte-a-mano-rango input,
+.parte-a-mano-rato input { border: 1.5px solid var(--input-border); }
+.parte-a-mano-rango input { flex: 1 1 8em; }
+.parte-a-mano-rato input { width: 5.5em; }
+.parte-a-mano-anadir {
+  justify-self: end;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: var(--r-full);
+  background: var(--neutral-100);
+  border: 1px solid transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: none;
+}
+.parte-a-mano-anadir:hover { background: var(--neutral-200); }
+@media (prefers-reduced-motion: reduce) {
+  .parte-tiempo-boton { transition: none; }
+  .parte-tiempo-crono::before { animation: none; }
+}
+
 .parte-datos-del-parte .parte-plegable:last-child { border-bottom: 0; }
 .parte-datos-del-parte .parte-plegable-titulo { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) {

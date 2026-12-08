@@ -106,6 +106,8 @@ const SIN_DECIDIR = Object.freeze({
   'job.notes': 'texto libre del profesional sobre el trabajo y su cliente',
   'job.queHayQueHacer': 'texto libre del jefe al operario sobre la tarea (SCRUM-1662): misma pregunta que job.notes',
   'attachment.fileName': 'el nombre del documento de un CLIENTE (SCRUM-1005b, «boletin-juan-perez.pdf»): con la baja del profesional, ¿se redacta como customer.name o se va la fila entera con sus bytes?',
+  // SCRUM-1938 · columna nueva de texto libre: el pie que el técnico pone a una foto del parte.
+  'attachment.texto': 'el pie de una foto del parte (SCRUM-1938), texto libre del técnico que puede nombrar al cliente o su casa: misma pregunta que job.notes, ¿o se va con la fila y sus bytes?',
   'quote.internalNotes': 'texto libre, y va dentro de un documento que puede estar sellado (regla 29)',
   'expense.notes': 'texto libre; puede nombrar a un proveedor o a una persona',
   'botSession.phone': 'el teléfono del cliente que escribió por WhatsApp, antes de ser cliente',
@@ -337,8 +339,10 @@ test('SCRUM-497 · 🔴 TRINQUETE: noventa datos personales siguen sin anonimiza
     + '  o a `FUERA_DE_ANONIMIZADO` y baja este número a mano, en el mismo commit.\n'
     + '  Si no, el censo ha dejado de verlos y «cero pendientes» significa «no supe mirar».');
 
-  assert.equal(reparto.sinDecidir.length, 98,
-    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 98 (` +
+  assert.equal(reparto.sinDecidir.length, 99,
+    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 99 (` +
+    'SCRUM-1938 sumó, el 4-dic-2026 y sobre 98, `attachment.texto`, el pie de una foto del parte: columna nueva ' +
+    'de texto libre, misma pregunta que `job.notes`, SIN decidir —decide el fundador—; ' +
     'SCRUM-1787l sumó, el 23-nov-2026 y sobre 97, `invoice.docFooterText` en SIN_DECIDIR ' +
     '(EN_DOCUMENTO_SELLABLE, misma clasificación que `quote.docFooterText`); decisión del fundador en SCRUM-1787 c.22360; ' +
     'SCRUM-1787d sumó, el 21-nov-2026 y sobre 92, 5 columnas `invoice.customerBilling*` en SIN_DECIDIR ' +

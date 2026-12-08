@@ -59,11 +59,20 @@ import { visitaDelParte, type VisitaDelParte } from '../../domain/visitaDelParte
 import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-1900 (obra B)
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
+import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia } from '../../domain/parteTramos'; // SCRUM-1939
 import { AVISOS_DEL_DICTADO, sanearDictadoDelParte } from '../../domain/parteDictado';
 import { isAiConfigured, suggestLineasDeParte } from '../../../ai/domain/ai.service';
 import { esCaidaTransitoria } from '../../../../integrations/gemini'; // SCRUM-1856b
 import { exigirNombreFirmante, resolverCalidadFirmante } from '../../domain/albaranFirmante';
 import { facturarParte } from '../../../invoicing/domain/facturaDesdeParte'; // SCRUM-1780c (J1)
+import { fotoYaSubida } from '../../domain/fotoDuplicada'; // SCRUM-1938: la misma idempotencia que el albarán (SCRUM-382)
+import {
+  FOTO_MAX_BYTES_PARTE,
+  FOTO_MIME_ALLOWLIST_PARTE,
+  FOTOS_MAX_POR_PARTE,
+  MENSAJES_FOTOS_DEL_PARTE,
+  textoDeFoto,
+} from '../../domain/fotosDelParte'; // SCRUM-1938
 
 const router = Router();
 
@@ -558,7 +567,25 @@ router.get('/:id', async (req: any, res) => {
       });
       visita = visitaDelParte(found.parte.id, delTrabajo);
     }
-    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer });
+    // SCRUM-1939 · los tramos viajan DENTRO del parte, como `visitaN` y la tarea: la pantalla no
+    // estrena peticiones. Por la misma puerta (`findParte`), con merchant Y parte.
+    // ⚠️ Si no se pueden leer, el parte se abre IGUAL y viaja `tiempo: null` («no pude mirar», que la
+    // pantalla NO pinta como «no hay tramos»: sin la vista no ofrece ni el botón). El parte es el
+    // documento que se firma; un fallo de los tramos no puede dejar al técnico sin él.
+    let tiempo = null;
+    try {
+      tiempo = await tiempoDelParte(req.merchantId, found.parte.id);
+    } catch (e: any) {
+      console.error('[GET /admin/partes/:id] tramos:', e?.message || e);
+    }
+    // SCRUM-1938 · las FOTOS del parte viajan en su propio GET, como la visita: así la ficha del parte
+    // sigue pidiendo UNA cosa al abrirse (contrato de SCRUM-1697 (b)). Mismo `where` que
+    // `GET /:id/fotos`. Si la lectura falla, `null` («no pude mirar»), nunca `[]` («no hay»).
+    const fotos = await fotosDelParte(req.merchantId, found.parte.id).catch((err: any) => {
+      console.error('[GET /admin/partes/:id] fotos:', err?.message || err);
+      return null;
+    });
+    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, fotos, tiempo });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -914,6 +941,383 @@ router.post('/:id/firmar', async (req: any, res) => {
     return res.json(serializeParteParaElTecnico(updated));
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/firmar]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// SCRUM-1938 · LAS FOTOS DEL PARTE (antes / después), con fecha y texto opcional.
+//
+// 🔴 CALCO DEL ALBARÁN (`POST /admin/albaranes/:id/fotos`, MEDIA-1 / SCRUM-382), con `entityType:
+// 'parte'`: mismo almacén, mismos topes (`fotosDelParte.ts`), la misma idempotencia por bytes y el
+// mismo servido (`GET /admin/attachments/:id`). Las tres pasan por `findParte` (SCRUM-992): merchant
+// y «es suyo el trabajo» en los tres ejes, y un parte suelto no es de ningún técnico.
+//
+// El candado es el del CONTENIDO (`puedeEditarContenido`): con la primera firma el parte deja de ser
+// borrador y no admite fotos nuevas ni cambiar sus textos. El servidor lo cierra con un 409; la
+// pantalla solo deja de ofrecerlo.
+//
+// ⚠️ El sellado (`contenidoHash`) NO cubre las fotos: son adjunto, no contenido firmado (como
+// `equipmentId`). Fuera de v1: borrar fotos, fotos tras la firma, fotos en el PDF, fecha EXIF.
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+
+/** Lo que viaja de cada foto: ni los bytes ni el sha. La fecha es la de subida. */
+const SELECT_FOTO_DEL_PARTE = { id: true, url: true, mime: true, texto: true, createdAt: true } as const;
+
+function fotosDelParte(merchantId: number, parteId: number) {
+  return prisma.attachment.findMany({
+    where: { merchantId, entityType: 'parte', entityId: parteId },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: SELECT_FOTO_DEL_PARTE,
+  });
+}
+
+// ── POST /admin/partes/:id/fotos — sube una foto (y su texto, opcional) ──────────────────────
+router.post('/:id/fotos', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) {
+      return res.status(409).json({ error: 'parte_locked', message: MENSAJES_FOTOS_DEL_PARTE.congelado });
+    }
+
+    const mime = String(req.body?.mime || '');
+    if (!FOTO_MIME_ALLOWLIST_PARTE.includes(mime)) {
+      return res.status(415).json({ error: 'mime_no_permitido', message: MENSAJES_FOTOS_DEL_PARTE.formato });
+    }
+    const texto = textoDeFoto(req.body?.texto);
+    if (!texto.ok) return res.status(400).json({ error: 'texto_no_valido' });
+    // data: base64 puro o data-URI (se tolera el prefijo y se recorta), como el albarán.
+    const rawB64 = String(req.body?.data || '').replace(/^data:[^;]+;base64,/, '');
+    if (!rawB64) return res.status(400).json({ error: 'foto_vacia', message: MENSAJES_FOTOS_DEL_PARTE.vacia });
+    const buffer = Buffer.from(rawB64, 'base64');
+    if (buffer.length === 0) return res.status(400).json({ error: 'foto_vacia' });
+    if (buffer.length > FOTO_MAX_BYTES_PARTE) {
+      return res.status(413).json({ error: 'foto_demasiado_grande', message: MENSAJES_FOTOS_DEL_PARTE.demasiadoGrande });
+    }
+
+    // SCRUM-382: las que YA están, con sus bytes, ANTES del tope: una repetida no consume plaza.
+    const yaEstan = await prisma.attachment.findMany({
+      where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
+      select: { id: true, data: true },
+    });
+    // 🔴 IDEMPOTENTE: la misma foto dos veces (el pulgar, el «¿ha subido?» a pleno sol) devuelve la
+    // primera, con 200 y sin texto nuevo. El texto que viniera con la repetida NO pisa el guardado:
+    // para eso está el PATCH.
+    const duplicada = fotoYaSubida(buffer, yaEstan);
+    if (duplicada !== null) {
+      return res.json({ ok: true, already: true, attachmentId: duplicada, url: `/admin/attachments/${duplicada}` });
+    }
+    if (yaEstan.length >= FOTOS_MAX_POR_PARTE) {
+      return res.status(409).json({ error: 'max_fotos', message: MENSAJES_FOTOS_DEL_PARTE.tope });
+    }
+
+    // Patrón MEDIA-1: create + url al endpoint con tenencia.
+    const att = await prisma.attachment.create({
+      data: {
+        merchantId: req.merchantId,
+        entityType: 'parte',
+        entityId: parte.id,
+        kind: 'photo',
+        url: '',
+        data: new Uint8Array(buffer),
+        mime,
+        sizeBytes: buffer.length,
+        texto: texto.valor,
+      },
+      select: { id: true },
+    });
+    await prisma.attachment.update({ where: { id: att.id }, data: { url: `/admin/attachments/${att.id}` } });
+    return res.status(201).json({ ok: true, attachmentId: att.id, url: `/admin/attachments/${att.id}` });
+  } catch (err: any) {
+    console.error('[POST /admin/partes/:id/fotos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── GET /admin/partes/:id/fotos — la galería, cronológica (la de la pantalla tras subir) ──────
+router.get('/:id/fotos', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    return res.json(await fotosDelParte(req.merchantId, found.parte.id));
+  } catch (err: any) {
+    console.error('[GET /admin/partes/:id/fotos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── PATCH /admin/partes/:id/fotos/:fotoId — SOLO el texto, SOLO en borrador ──────────────────
+router.patch('/:id/fotos/:fotoId', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const fotoId = Number(req.params.fotoId);
+    if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });
+    // La foto tiene que ser DE ESTE parte y de este merchant: un id de otro parte da 404, no se edita.
+    const foto = await prisma.attachment.findFirst({
+      where: { id: fotoId, merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
+      select: { id: true },
+    });
+    if (!foto) return res.status(404).json({ error: 'not_found' });
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+    // Solo `texto`: cualquier otra clave se rechaza entera, como el PATCH del parte.
+    const otras = Object.keys(req.body ?? {}).filter((k) => k !== 'texto');
+    if (otras.length) return res.status(400).json({ error: 'campo_no_editable', field: otras[0] });
+    const texto = textoDeFoto(req.body?.texto);
+    if (!texto.ok) return res.status(400).json({ error: 'texto_no_valido' });
+    const hecha = await prisma.attachment.update({
+      where: { id: foto.id },
+      data: { texto: texto.valor },
+      select: SELECT_FOTO_DEL_PARTE,
+    });
+    return res.json(hecha);
+  } catch (err: any) {
+    console.error('[PATCH /admin/partes/:id/fotos/:fotoId]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════
+// SCRUM-1939 · LOS TRAMOS DE TIEMPO DEL PARTE — «Empezar a trabajar» ⇄ «Parar», y lo apuntado a mano
+// ═════════════════════════════════════════════════════════════════════════════════════════
+//
+// 🔴 POR LA MISMA PUERTA QUE LAS DEMÁS: `findParte` (tenencia + «es suyo», SCRUM-992), llamada en CADA
+// handler y no desde un auxiliar (es donde la buscan los censos de SCRUM-992 y SCRUM-849). Un tramo solo
+// se toca a través de un parte que el que pregunta puede abrir, y TODA query de tramos lleva
+// `merchantId` Y `parteId` (regla 2): un `tramoId` de otro parte, aunque sea del mismo merchant, no casa.
+//
+// 🔴 SOLO EN BORRADOR (`puedeEditarContenido`, el mismo candado que el PATCH): un parte firmado no se
+// edita. Y los tramos NO entran en el sello (`contenido_hash`): `paramsDeSello` no los lee.
+//
+// ⚠️ EL RELOJ ES EL DEL SERVIDOR: `inicio`/`fin` del fichaje = `new Date()` aquí, nunca la hora del
+// móvil. La red de «como mucho UN tramo corriendo» es el índice único PARCIAL de la base
+// (`parte_tramos_uno_abierto`): dos «Empezar» a la vez → el segundo revienta (P2002) → 409.
+//
+// Las respuestas llevan CÓDIGOS, no frases: los textos que ve el técnico están firmados y viven en
+// la pantalla (SCRUM-1656 c.23182). Cada respuesta trae la vista entera (`tiempo`), para repintar.
+
+async function zonaDe(merchantId: number): Promise<string> {
+  const m = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true } });
+  return zonaDelMerchant(m);
+}
+
+/** Los tramos del parte, ya en la zona del merchant. Tenencia: merchant Y parte. */
+async function tiempoDelParte(merchantId: number, parteId: number, zona?: string) {
+  const filas = await prisma.parteTramo.findMany({
+    where: { merchantId, parteId },
+    select: { id: true, inicio: true, fin: true, minutos: true, origen: true, createdAt: true },
+  });
+  return vistaDeTramos(filas, zona ?? (await zonaDe(merchantId)), new Date());
+}
+
+function tramoIdDe(req: any): number | null {
+  const id = Number(req.params.tramoId);
+  return cabeEnColumnaInt(id) ? id : null;
+}
+
+// ── POST /admin/partes/:id/tramos/iniciar ────────────────────────────────────────────────
+router.post('/:id/tramos/iniciar', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+    try {
+      await prisma.parteTramo.create({
+        data: {
+          merchantId: req.merchantId,
+          parteId: parte.id,
+          inicio: new Date(),
+          origen: 'fichaje',
+          creadoPor: req.teamMemberId ?? null,
+        },
+      });
+    } catch (e: any) {
+      // El índice parcial: ya había uno corriendo (otra pestaña, o dos toques). No es un fallo del
+      // técnico: la pantalla repinta lo que hay.
+      if (e?.code !== 'P2002') throw e;
+      return res.status(409).json({ error: 'tramo_ya_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id) });
+    }
+    return res.status(201).json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
+  } catch (err: any) {
+    console.error('[POST /admin/partes/:id/tramos/iniciar]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── POST /admin/partes/:id/tramos/parar — { fin?: 'YYYY-MM-DDTHH:MM' } ──────────────────────
+//
+// Sin `fin`, ahora. 🔴 TRAMO OLVIDADO (opción (a) del diseño, nada automático): si el tramo abierto
+// empezó OTRO día, parar a ciegas apuntaría las horas de la noche. Entonces se EXIGE la hora real
+// (`tramo_pide_hora_de_fin`), y la pantalla la pide. No se inventa un fin.
+router.post('/:id/tramos/parar', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+    const zona = await zonaDe(req.merchantId);
+    const ahora = new Date();
+    const abierto = await prisma.parteTramo.findFirst({
+      where: { merchantId: req.merchantId, parteId: parte.id, fin: null, inicio: { not: null } },
+    });
+    if (!abierto) {
+      return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    }
+    let fin = ahora;
+    if (req.body?.fin !== undefined && req.body?.fin !== null && req.body?.fin !== '') {
+      const p = leerPared(req.body.fin);
+      if (!p) return res.status(400).json({ error: 'tramo_hora_invalida' });
+      fin = instanteEnPared(p.dia, p.minutos, zona);
+      // Un minuto de holgura por la diferencia entre el reloj del móvil y el del servidor.
+      if (fin.getTime() > ahora.getTime() + 60_000) return res.status(400).json({ error: 'tramo_fin_en_el_futuro' });
+    } else if (abiertoDeOtroDia(abierto, zona, ahora)) {
+      return res.status(400).json({ error: 'tramo_pide_hora_de_fin', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    }
+    if (fin.getTime() <= (abierto.inicio as Date).getTime()) {
+      return res.status(400).json({ error: 'tramo_fin_antes_que_inicio' });
+    }
+    // Solo si sigue abierto, como se leyó: dos «Parar» a la vez no escriben dos fines.
+    const r = await prisma.parteTramo.updateMany({
+      where: { id: abierto.id, merchantId: req.merchantId, parteId: parte.id, fin: null },
+      data: { fin },
+    });
+    if (r.count === 0) {
+      return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+    }
+    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+  } catch (err: any) {
+    console.error('[POST /admin/partes/:id/tramos/parar]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+/**
+ * Lo que manda la pantalla a mano: `{ de, a }` (HH:MM, «De una hora a otra») o `{ minutos }` («Un
+ * rato»). Nunca las dos cosas: la base tampoco admite un tramo a medias (CHECK `parte_tramos_forma`).
+ * `dia` es el día de las horas, en la zona del merchant.
+ */
+function leerTiempoAMano(body: any, dia: string, zona: string):
+  | { ok: true; data: { inicio: Date; fin: Date } | { minutos: number } }
+  | { ok: false; error: string } {
+  const conHoras = body?.de !== undefined || body?.a !== undefined;
+  const conMinutos = body?.minutos !== undefined;
+  if (conHoras === conMinutos) return { ok: false, error: 'tramo_forma_invalida' };
+  if (conMinutos) {
+    const minutos = leerMinutos(body.minutos);
+    return minutos === null ? { ok: false, error: 'tramo_minutos_invalidos' } : { ok: true, data: { minutos } };
+  }
+  const de = leerHora(body.de);
+  const a = leerHora(body.a);
+  if (de === null || a === null) return { ok: false, error: 'tramo_hora_invalida' };
+  if (a <= de) return { ok: false, error: 'tramo_fin_antes_que_inicio' };
+  return { ok: true, data: { inicio: instanteEnPared(dia, de, zona), fin: instanteEnPared(dia, a, zona) } };
+}
+
+// ── POST /admin/partes/:id/tramos — el tiempo a mano, del día de HOY ─────────────────────────
+router.post('/:id/tramos', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+    const zona = await zonaDe(req.merchantId);
+    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, diaNaturalEn(new Date(), zona), zona);
+    if (!leido.ok) return res.status(400).json({ error: leido.error });
+    await prisma.parteTramo.create({
+      data: {
+        merchantId: req.merchantId,
+        parteId: parte.id,
+        ...leido.data,
+        origen: 'manual',
+        creadoPor: req.teamMemberId ?? null,
+      },
+    });
+    return res.status(201).json({ tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+  } catch (err: any) {
+    console.error('[POST /admin/partes/:id/tramos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── PATCH /admin/partes/:id/tramos/:tramoId — corregir (✎) ───────────────────────────────────
+//
+// Un tramo con horas se corrige con horas, en SU día; uno de «un rato», con minutos. El que corre no
+// se corrige: se para. 🔴 Corregido = APUNTADO: pasa a `origen: 'manual'`, porque sus horas ya no son
+// las que marcó el servidor, y la oficina tiene que ver qué fue fichado y qué apuntado (diseño §2.3).
+router.patch('/:id/tramos/:tramoId', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+    const tramoId = tramoIdDe(req);
+    if (tramoId === null) return res.status(400).json({ error: 'invalid_id' });
+    // SCRUM-860/SCRUM-1939: sólo las columnas que este handler lee (el tramo no sale en la respuesta).
+    const tramo = await prisma.parteTramo.findFirst({
+      where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id },
+      select: { id: true, inicio: true, fin: true, createdAt: true },
+    });
+    if (!tramo) return res.status(404).json({ error: 'not_found' });
+    if (tramo.inicio !== null && tramo.fin === null) return res.status(409).json({ error: 'tramo_corriendo' });
+    const zona = await zonaDe(req.merchantId);
+    const dia = diaNaturalEn(tramo.inicio ?? tramo.createdAt, zona);
+    const leido = leerTiempoAMano({ de: req.body?.de, a: req.body?.a, minutos: req.body?.minutos }, dia, zona);
+    if (!leido.ok) return res.status(400).json({ error: leido.error });
+    // La forma no cambia al corregir: con horas sigue con horas, «un rato» sigue siendo un rato.
+    if (('minutos' in leido.data) !== (tramo.inicio === null)) return res.status(400).json({ error: 'tramo_forma_invalida' });
+    const r = await prisma.parteTramo.updateMany({
+      where: { id: tramo.id, merchantId: req.merchantId, parteId: parte.id },
+      data: { ...leido.data, origen: 'manual' },
+    });
+    if (r.count === 0) return res.status(404).json({ error: 'not_found' });
+    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
+  } catch (err: any) {
+    console.error('[PATCH /admin/partes/:id/tramos/:tramoId]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── DELETE /admin/partes/:id/tramos/:tramoId — «Quitar» (también descartar el que corre) ─────
+router.delete('/:id/tramos/:tramoId', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+    const tramoId = tramoIdDe(req);
+    if (tramoId === null) return res.status(400).json({ error: 'invalid_id' });
+    const r = await prisma.parteTramo.deleteMany({ where: { id: tramoId, merchantId: req.merchantId, parteId: parte.id } });
+    if (r.count === 0) return res.status(404).json({ error: 'not_found' });
+    return res.json({ tiempo: await tiempoDelParte(req.merchantId, parte.id) });
+  } catch (err: any) {
+    console.error('[DELETE /admin/partes/:id/tramos/:tramoId]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });

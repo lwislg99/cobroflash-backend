@@ -112,6 +112,9 @@ const MODELOS_POR_MERCHANT = [
   // customer_id SIN FK ninguna. O sea, del grupo MUDO — `merchant.delete` «tiene exito» y deja
   // los partes huerfanos sin que nadie proteste. Esta lista es su unica red.
   'parteTrabajo',
+  // SCRUM-1939 · `parteTramo` (los tramos de tiempo del parte) es COLUMNA SUELTA como su parte:
+  // merchant_id y parte_id SIN FK. Del grupo MUDO: esta lista es su única red.
+  'parteTramo',
   // SCRUM-1014 · `customerSite` (la agenda de sitios) es del grupo FK-RESTRICT: sin barrerla
   // antes de `customer`, `merchant.delete` fallaría RUIDOSO si el test dejó algún sitio vivo.
   'auditLog', 'whatsAppMessage', 'legalAcceptance', 'customerEvent', 'customerSite', 'attachment',

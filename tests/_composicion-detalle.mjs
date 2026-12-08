@@ -212,6 +212,15 @@ export const ENMIENDAS = Object.freeze({
     fuente: 'docs/master/SCRUM-1694.md',
     enmiendaEnDiseno: true,
   },
+  // SCRUM-1938 (S1): la sección «Fotos», POSTERIOR al §4. Pedido del piloto; diseño opción A decidido en
+  // SCRUM-1938 c.23184; rótulo y vacío firmados en SCRUM-1656 c.23182 (uso nº48). Enmienda ⑧ del diseño.
+  fotos: {
+    motivo: 'Pedido del piloto (SCRUM-1937): las fotos de antes/después de cada parte se ven también en el '
+      + 'trabajo, agrupadas por parte y en solo lectura. Diseño opción A (SCRUM-1938 c.23184); rótulo '
+      + '«Fotos» y vacío «Aún no hay fotos.» firmados en SCRUM-1656 c.23182 (nº48).',
+    fuente: 'docs/master/SCRUM-1938.md',
+    enmiendaEnDiseno: true,
+  },
   // SCRUM-917g: ésta no estaba en la lista porque el escáner de `<h3>` nunca la vio (su título se
   // escribía desde JS, en `jobAsignados.js`). Al leer las líneas de «El trabajo» aparece, y se
   // declara aquí con su decisión en vez de esconderla: es el selector de SCRUM-650, POSTERIOR al §4.

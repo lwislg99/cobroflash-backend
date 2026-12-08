@@ -1,0 +1,124 @@
+46936087332 scrum-1906-numeracion-por-merchant | (sin «test at») | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP ; 
+guards de navegador (fuera de la tanda) / UNKNOWN STEP
+46937113376 scrum-1895b-nota-para-el-operario | tests/scrum704-el-cuerpo-llega.test.mjs | ﻿guards de navegador (fuera de la tanda) / UNKNOWN STEP ; 
+guards de navegador (fuera de la tanda) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP
+46937811401 scrum-1907-nada-se-envia-por-error | tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP
+46938317757 scrum-1897-eliminar-presupuesto | tests/scrum289-censo-origen-factura.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP ; 
+meta-guard · parte 1 de 3 / UNKNOWN STEP ; 
+meta-guard · los guards caen cuando deben / UNKNOWN STEP
+46938582111 scrum-1914-precarga-sin-partes-facturados | (sin «test at») | ﻿meta-guard · parte 1 de 3 / UNKNOWN STEP ; 
+meta-guard · parte 1 de 3 / UNKNOWN STEP ; 
+meta-guard · los guards caen cuando deben / UNKNOWN STEP
+46948706786 scrum-1907b-confirmaciones-de-envio | tests/scrum1157-censo-convenio-microcopy.test.mjs tests/scrum1215g-una-firma-de-grupo-no-cubre-a-quien-llega-despues.test.mjs tests/scrum1215i-las-marcas-de-s2.test.mjs tests/scrum726-quien-firma-la-microcopy.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP
+47056262574 scrum-1885-metaguard-no-se-calla | tests/scrum824-temporales-fuera-del-arbol.test.mjs tests/scrum864c-el-temporal-no-vuelve.test.mjs | ﻿build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+meta-guard · parte 3 de 3 / Cada guard cae con la mutación que declara ; 
+meta-guard · los guards caen cuando deben / Cada guard cae con la mutación que declara
+47060293734 scrum-1897b-pantalla-eliminar | tests/scrum1415-nombres-construidos.test.mjs tests/scrum1897b-pantalla-eliminar-presupuesto.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP
+47066059673 scrum-1895b-nota-para-el-operario | tests/scrum1839-letra-con-tramo.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP ; 
+meta-guard · parte 3 de 3 / UNKNOWN STEP ; 
+meta-guard · los guards caen cuando deben / Cada guard cae con la mutación que declara
+47066371639 scrum-1907b-confirmaciones-de-envio | tests/scrum1405c-tuberia-bloqueante.test.mjs tests/scrum1572-registro-creado-por-dos-ramas.test.mjs | ﻿build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+build + tests (con banco desechable) / Tests (incluidos los de banco desechable)
+47066777435 scrum-1906-numeracion-por-merchant | tests/scrum222-deriva-arranque.test.mjs tests/scrum234-censo-reserva-serie.test.mjs tests/scrum461-censo-no-encoge.test.mjs tests/scrum525d-anclas-que-apuntan.test.mjs tests/scrum733-el-censo-no-se-encoge-en-silencio.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP
+47068680170 scrum-1917-archivar-aceptados | tests/scrum1194d-trinquete-vocabulario-ofrecido.test.mjs tests/scrum709-microcopy-por-fichero.test.mjs tests/scrum726-quien-firma-la-microcopy.test.mjs | ﻿meta-guard · parte 1 de 3 / Cada guard cae con la mutación que declara ; 
+meta-guard · parte 1 de 3 / Cada guard cae con la mutación que declara ; 
+build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+meta-guard · los guards caen cuando deben / Cada guard cae con la mutación que declara
+47072532129 scrum-1900c-front-sin-empezar | tests/scrum1572-registro-creado-por-dos-ramas.test.mjs tests/scrum811c-skill-ui-declarada.test.mjs tests/scrum976-guards-entrada-con-techo.test.mjs | ﻿build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+meta-guard · parte 1 de 3 / Cada guard cae con la mutación que declara ; 
+meta-guard · los guards caen cuando deben / Cada guard cae con la mutación que declara
+47072998807 scrum-1897b-pantalla-eliminar | tests/scrum1415-nombres-construidos.test.mjs tests/scrum1572-registro-creado-por-dos-ramas.test.mjs | ﻿build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+build + tests (con banco desechable) / Tests (incluidos los de banco desechable)
+47081999187 scrum-1906-numeracion-por-merchant | tests/scrum222-deriva-arranque.test.mjs tests/scrum234-censo-reserva-serie.test.mjs tests/scrum461-censo-no-encoge.test.mjs tests/scrum525d-anclas-que-apuntan.test.mjs tests/scrum733-el-censo-no-se-encoge-en-silencio.test.mjs | ﻿guards de navegador (fuera de la tanda) / Run npm ci ; 
+guards de navegador (fuera de la tanda) / Run npm ci ; 
+build + tests (con banco desechable) / Tests (incluidos los de banco desechable)
+47082836675 scrum-1907b-confirmaciones-de-envio | (sin «test at») | ﻿meta-guard · parte 1 de 3 / UNKNOWN STEP ; 
+meta-guard · parte 1 de 3 / UNKNOWN STEP ; 
+meta-guard · los guards caen cuando deben / UNKNOWN STEP
+47084739199 main | tests/scrum58-jobs-n1.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP
+47089529824 scrum-1917b-ofrecer-archivar | tests/scrum837-decisiones-encerradas.test.mjs tests/scrum984-del-presupuesto-al-albaran.test.mjs | ﻿build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+build + tests (con banco desechable) / Tests (incluidos los de banco desechable)
+47098143398 scrum-1917b-ofrecer-archivar | tests/scrum984-del-presupuesto-al-albaran.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP
+47118891305 main | tests/scrum50-bot-albaranes.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP
+47149991349 scrum-1898b-gastos-front | tests/scrum1415-nombres-construidos.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP
+47151958350 scrum-1902-margen-en-vivo | tests/scrum1349-entorno-prestado-solo-baja.test.mjs tests/scrum1415-nombres-construidos.test.mjs tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs tests/scrum808-el-arbol-que-queda-mutado.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP ; 
+meta-guard · parte 3 de 3 / UNKNOWN STEP ; 
+meta-guard · los guards caen cuando deben / UNKNOWN STEP
+47178912186 scrum-1899-p1-parte-a-factura | tests/scrum836-ancla-de-mutacion-viva.test.mjs | ﻿meta-guard · parte 1 de 3 / Cada guard cae con la mutación que declara ; 
+meta-guard · parte 1 de 3 / Cada guard cae con la mutación que declara ; 
+build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+meta-guard · los guards caen cuando deben / Cada guard cae con la mutación que declara
+47179595848 scrum-1923-flakies-1405c-scrum50 | tests/scrum694-los-guards-migrados.test.mjs tests/scrum700-filtros-de-comentario.test.mjs tests/scrum775-suelo-que-no-dispara.test.mjs tests/scrum812-el-rotulo-declara-su-poblacion.test.mjs | ﻿meta-guard · parte 2 de 3 / Cada guard cae con la mutación que declara ; 
+meta-guard · parte 2 de 3 / Cada guard cae con la mutación que declara ; 
+build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+meta-guard · los guards caen cuando deben / Cada guard cae con la mutación que declara
+47180857857 scrum-1905b-vista-previa | tests/scrum1349-entorno-prestado-solo-baja.test.mjs tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs tests/scrum775-suelo-que-no-dispara.test.mjs tests/scrum808-el-arbol-que-queda-mutado.test.mjs | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP ; 
+meta-guard · parte 3 de 3 / UNKNOWN STEP ; 
+guards de navegador (fuera de la tanda) / UNKNOWN STEP
+47286444368 scrum-1923-flakies-1405c-scrum50 | (sin «test at») | ﻿meta-guard · parte 1 de 3 / UNKNOWN STEP ; 
+meta-guard · parte 1 de 3 / UNKNOWN STEP ; 
+meta-guard · los guards caen cuando deben / UNKNOWN STEP
+47286683265 scrum-1905b-vista-previa | (sin «test at») | ﻿guards de navegador (fuera de la tanda) / Guards de navegador ; 
+guards de navegador (fuera de la tanda) / Guards de navegador
+47288495521 main | (sin «test at») | ﻿build + tests (con banco desechable) / UNKNOWN STEP ; 
+build + tests (con banco desechable) / UNKNOWN STEP
+47291019734 main | (sin «test at») | ﻿meta-guard · parte 3 de 3 / UNKNOWN STEP ; 
+meta-guard · parte 3 de 3 / UNKNOWN STEP ; 
+meta-guard · los guards caen cuando deben / UNKNOWN STEP
+47308015374 scrum-1920-agentes-de-la-casa | tests/scrum1920-lista-blanca-agentes.test.mjs | ﻿build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+build + tests (con banco desechable) / Tests (incluidos los de banco desechable) ; 
+meta-guard · parte 2 de 3 / Cada guard cae con la mutación que declara ; 
+meta-guard · los guards caen cuando deben / Cada guard cae con la mutación que declara
+--- ficheros por nº de runs en rojo ---
+4 tests/scrum1415-nombres-construidos.test.mjs
+3 tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs
+3 tests/scrum1572-registro-creado-por-dos-ramas.test.mjs
+2 tests/scrum726-quien-firma-la-microcopy.test.mjs
+2 tests/scrum222-deriva-arranque.test.mjs
+2 tests/scrum234-censo-reserva-serie.test.mjs
+2 tests/scrum461-censo-no-encoge.test.mjs
+2 tests/scrum525d-anclas-que-apuntan.test.mjs
+2 tests/scrum733-el-censo-no-se-encoge-en-silencio.test.mjs
+2 tests/scrum984-del-presupuesto-al-albaran.test.mjs
+2 tests/scrum1349-entorno-prestado-solo-baja.test.mjs
+2 tests/scrum808-el-arbol-que-queda-mutado.test.mjs
+2 tests/scrum775-suelo-que-no-dispara.test.mjs
+1 tests/scrum704-el-cuerpo-llega.test.mjs
+1 tests/scrum289-censo-origen-factura.test.mjs
+1 tests/scrum1157-censo-convenio-microcopy.test.mjs
+1 tests/scrum1215g-una-firma-de-grupo-no-cubre-a-quien-llega-despues.test.mjs
+1 tests/scrum1215i-las-marcas-de-s2.test.mjs
+1 tests/scrum824-temporales-fuera-del-arbol.test.mjs
+1 tests/scrum864c-el-temporal-no-vuelve.test.mjs
+1 tests/scrum1897b-pantalla-eliminar-presupuesto.test.mjs
+1 tests/scrum1839-letra-con-tramo.test.mjs
+1 tests/scrum1405c-tuberia-bloqueante.test.mjs
+1 tests/scrum1194d-trinquete-vocabulario-ofrecido.test.mjs
+1 tests/scrum709-microcopy-por-fichero.test.mjs
+1 tests/scrum811c-skill-ui-declarada.test.mjs
+1 tests/scrum976-guards-entrada-con-techo.test.mjs
+1 tests/scrum58-jobs-n1.test.mjs
+1 tests/scrum837-decisiones-encerradas.test.mjs
+1 tests/scrum50-bot-albaranes.test.mjs
+1 tests/scrum836-ancla-de-mutacion-viva.test.mjs
+1 tests/scrum694-los-guards-migrados.test.mjs
+1 tests/scrum700-filtros-de-comentario.test.mjs
+1 tests/scrum812-el-rotulo-declara-su-poblacion.test.mjs
+1 tests/scrum1920-lista-blanca-agentes.test.mjs
+población: runs= 30
