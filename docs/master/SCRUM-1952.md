@@ -105,3 +105,12 @@ desechable)». Pendiente tras el merge: verlo en yaqu.app con la cuenta +qa.
 Vecinos corridos (todo `tests/*.test.mjs` que nombra `parteDetailView`, `partes.routes`,
 `adminRouteDeclarations` o `/admin/partes`): **102 ficheros · 935 tests · 903 pass · 0 fail · 32 saltados**
 (los gateados por banco). `npm run pre-push`: verde.
+
+## 8-dic · la cola a verde (S3)
+
+- Merge de `origin/main` (50787fcf7), limpio.
+- Rojo REAL de la rama en el CI del 4-dic: **scrum1325b** — cuatro expresiones nuevas con `\w` o letras
+  sin declarar (nombre del PDF en `Content-Disposition`, el data-URL del trazo de la firma dos veces, los
+  marcadores `{clave}` de la plantilla del PDF). Las cuatro son de MÁQUINA y van declaradas así en
+  `tests/_expresiones-de-texto.json`, con su motivo: es el dato que pide el guard, no el guard.
+- Local tras el arreglo: scrum1325/1325b 19/19 · scrum411 + 652d + 683b + 419 + los de la rama (79 pass, 2 skip, 0 fail).
