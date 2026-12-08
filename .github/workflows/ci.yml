@@ -39,9 +39,35 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  test:
-    name: build + tests (con banco desechable)
+  # ═══════════════════════════════════════════════════════════════════════════════════════════
+  # 🔴 SCRUM-1934 · LA TANDA EN TROZOS PARALELOS, Y UN AGREGADOR QUE CONSERVA EL CHECK OBLIGATORIO
+  #
+  # La tanda (12,9 min p50, AUDITORIA-CI del 4-dic) corre en `tanda-trozos`, una matriz de N trozos
+  # que reparte el propio `node --test` (`--test-shard=k/N`: ordena los ficheros y se queda con los
+  # de índice mod N; lo añade `tanda-con-veredicto.mjs` al ver `TANDA_TROZO`). Cada trozo es la
+  # receta de siempre —Postgres desechable, `npm ci`, Prisma, tsc, `npm test`— y sube su TAP, su
+  # log `spec` y su `estado.json` como artefacto `tanda-trozo-<k>`.
+  #
+  # El check obligatorio del ruleset `protect-main` es el NOMBRE «build + tests (con banco
+  # desechable)», y lo sigue publicando el job `test` de más abajo, que ahora AGREGA: junta los N
+  # TAP en uno (UN resumen: el que leen el suelo, la señal de nombres y «por qué cayó») y corre
+  # detrás los mismos pasos que antes iban detrás de la tanda. El ruleset no se toca.
+  #
+  # ⚠️ LOS TROZOS NO SE LLAMAN «build + tests …» A PROPÓSITO: `latido.mjs` y `intermitente-1281.mjs`
+  # buscan el obligatorio con `startsWith('build + tests')`, y un trozo con ese prefijo se leería
+  # como el obligatorio (lo ata `tests/scrum1934-trozos-de-la-tanda.test.mjs`).
+  #
+  # N = 2, y la cuenta del techo está escrita en `scripts/trozos-de-la-tanda.mjs` (TROZOS): 20
+  # runners del plan Free, un PR pasa de 8 jobs a la vez a 9.
+  # ═══════════════════════════════════════════════════════════════════════════════════════════
+  tanda-trozos:
+    name: tanda · trozo ${{ matrix.trozo }} de 2
     runs-on: ubuntu-latest
+    strategy:
+      # Un trozo en rojo no cancela al otro: el agregador necesita los dos para dar el veredicto.
+      fail-fast: false
+      matrix:
+        trozo: [1, 2]
 
     # ⚠️ SCRUM-419 · ESTO NO CONTRADICE EL AVISO DE ARRIBA, Y CONVIENE LEER POR QUÉ.
     #
@@ -176,18 +202,8 @@ jobs:
           # fallar el guardado del siguiente. Si algún día se quiere recuperar la caché, mirar
           # eso primero — o fijarla a `push` a main, donde nada se cancela.
 
-      # SCRUM-1874 · ¿A QUÉ VERSIÓN PERTENECE CADA REGISTRO NUEVO? · INFORMATIVO hasta el 4-dic-2026.
-      # Cuenta los `docs/master/SCRUM-*.md` que el PR CREA y avisa (`::warning` sobre el fichero, que
-      # GitHub enseña en el resumen del PR) de los que no llevan «Versión: <la de
-      # docs/equipo/version-en-curso>» o «Versión: mantenimiento (SCRUM-1859)». Es un PASO y no un job
-      # porque el vigía de `main` lee los jobs informativos de este fichero (SCRUM-1643) y aquí ya están
-      # `fetch-depth: 0` y `origin/main`, sin los que no hay base. Va ANTES de `npm ci`: sólo usa módulos
-      # de node. `continue-on-error` de PASO: mientras sea informativo sale 0 con avisos, y su «no pude
-      # mirar» (2) se ve en el paso sin tumbar el job. A obligatorio = `OBLIGATORIO = true` y quitar
-      # esta línea, en su PR.
-      - name: Versión declarada en los registros nuevos (informativo, SCRUM-1874)
-        continue-on-error: true
-        run: node scripts/equipo/version-declarada.mjs --anotar
+      # SCRUM-1934: «Versión declarada en los registros nuevos» se ha ido al agregador (`test`, más
+      # abajo): es una vez por run, no una por trozo.
 
       # `npm ci` y no `npm install`: instala EXACTAMENTE el lockfile y falla si package.json
       # y package-lock.json han divergido. En un CI eso es lo que se quiere — reproducir, no
@@ -245,7 +261,12 @@ jobs:
           done
 
       - name: Tests (incluidos los de banco desechable)
+        id: tanda
         env:
+          # SCRUM-1934 · el trozo. `tanda-con-veredicto.mjs` lo lee, lo BORRA del entorno (ningún hijo
+          # lo hereda) y añade `--test-shard=k/2` detrás de `--test`. Si no lo puede aplicar sale con 2
+          # y no corre nada: nunca la tanda entera en su lugar.
+          TANDA_TROZO: ${{ matrix.trozo }}/2
           LIBRO_PG_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/yaqu_libro_test
           # SCRUM-871 · `SERIE_PG_URL` ya existía y no la ponía nadie, así que `scrum728` no corría
           # en ningún sitio. Aquí SÍ entra en la tanda: medido, tarda ~17 s dentro de ella.
@@ -290,10 +311,119 @@ jobs:
       # 🔴 Un verde nuevo que se cae uno de cada tantas tandas es peor que el skip que sustituye:
       # entrena a relanzar. Por eso corre AISLADO y después, con su propia base. No se sube ningún
       # timeout (lo prohíbe el guard de SCRUM-728) y no se toca el test.
+      # SCRUM-1934: va en UN trozo (el 1), no en los dos — emite facturas y mide una carrera, y
+      # repetirla no comprueba nada más. Si cae, el trozo 1 sale en rojo y el agregador lo cuenta
+      # (`needs.tanda-trozos.result`), aunque la tanda del trozo haya salido 0.
       - name: Carrera de tramos, aislada (emite facturas y MIDE una carrera)
+        if: matrix.trozo == 1
         env:
           TRAMOS_PG_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/yaqu_tramos_test
         run: node --test --test-force-exit tests/scrum814-carrera-de-tramos-postgres.test.mjs
+
+      # SCRUM-1934 · LO QUE EL TROZO LE DEJA AL AGREGADOR. `estado.json` SÓLO si la tanda del trozo
+      # llegó a un veredicto (success → 0, failure → 1). Cancelada o saltada (cayó `npm ci`, Prisma, el
+      # banco…) NO se escribe, y el agregador ve un trozo «NO LLEGÓ» y sale CIEGO: un trozo que no
+      # corrió no se cuenta como uno que no tuvo fallos. `if: always()` en los dos pasos: el caso que
+      # más importa es el rojo.
+      - name: Estado del trozo (para el agregador)
+        if: always()
+        env:
+          RESULTADO_TANDA: ${{ steps.tanda.outcome }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/trozo"
+          cp "$RUNNER_TEMP/tanda.tap" "$RUNNER_TEMP/trozo/" 2>/dev/null || echo "sin TAP en este trozo"
+          cp "$RUNNER_TEMP/tanda-spec.log" "$RUNNER_TEMP/trozo/" 2>/dev/null || echo "sin log spec en este trozo"
+          case "$RESULTADO_TANDA" in
+            success) CODIGO=0 ;;
+            failure) CODIGO=1 ;;
+            *) echo "la tanda del trozo ${{ matrix.trozo }} no llegó a veredicto («$RESULTADO_TANDA»): sin estado"; exit 0 ;;
+          esac
+          FICHEROS=$(node scripts/trozos-de-la-tanda.mjs --lista ${{ matrix.trozo }}/2 | wc -l)
+          printf '{"trozo":%s,"de":2,"codigo":%s,"ficheros":%s,"inicio":%s}\n' \
+            "${{ matrix.trozo }}" "$CODIGO" "$FICHEROS" "${PUERTA_INICIO:-null}" > "$RUNNER_TEMP/trozo/estado.json"
+          cat "$RUNNER_TEMP/trozo/estado.json"
+
+      - name: Subir el trozo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tanda-trozo-${{ matrix.trozo }}
+          path: ${{ runner.temp }}/trozo/
+          retention-days: 2
+          if-no-files-found: warn
+
+  # ═══════════════════════════════════════════════════════════════════════════════════════════
+  # 🔴 SCRUM-1934 · EL AGREGADOR: ÉSTE ES EL CHECK OBLIGATORIO DE `main`
+  #
+  # Misma clave (`test`) y mismo NOMBRE que el job de siempre: es lo que exige el ruleset, lo que
+  # buscan el vigía de main (`JOB_DE_LA_SENAL`), el latido y el avisador. Y los pasos de después de
+  # la tanda, con los MISMOS nombres y sobre el mismo `$RUNNER_TEMP/tanda.tap`, ahora el JUNTO.
+  #
+  # 🔴 FALLA-CERRADO, en tres sitios:
+  #   · `if: always()` — sin él, un trozo rojo deja este job SALTADO, y un check obligatorio
+  #     `skipped` CUENTA COMO PASADO para el ruleset: el rojo entraría en `main`. Con `always()` corre
+  #     siempre, también si el run se cancela (y entonces sale rojo: le faltan trozos). Cuesta un job
+  #     corto en los runs sustituidos de un PR; es el precio de no tener nunca un obligatorio saltado.
+  #   · `--juntar` sale 2 (CIEGO) si falta un trozo, su estado o su TAP, o si un TAP no se lee como
+  #     el de una tanda; y 1 si alguno salió rojo o si `needs.tanda-trozos.result` no es success
+  #     (cayó un paso de un trozo fuera de la tanda, como la carrera de tramos).
+  #   · La bajada de artefactos es `continue-on-error`: si no baja nada, decide `--juntar`, no ella.
+  # ═══════════════════════════════════════════════════════════════════════════════════════════
+  test:
+    name: build + tests (con banco desechable)
+    needs: tanda-trozos
+    if: always()
+    runs-on: ubuntu-latest
+    # Juntar, la señal de nombres y el suelo: ~1-2 min. 10 acotan un cuelgue; el techo de la TANDA
+    # (25, SCRUM-972) vive ahora en cada trozo.
+    timeout-minutes: 10
+
+    steps:
+      # `fetch-depth: 0` y `origin/main`: los necesita «Versión declarada» (su base es la de la rama).
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Traer `main` (la versión declarada compara contra la base de la rama)
+        run: git fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/main:refs/remotes/origin/main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # SCRUM-1874 · ¿A QUÉ VERSIÓN PERTENECE CADA REGISTRO NUEVO? · INFORMATIVO hasta el 4-dic-2026.
+      # Cuenta los `docs/master/SCRUM-*.md` que el PR CREA y avisa (`::warning` sobre el fichero, que
+      # GitHub enseña en el resumen del PR) de los que no llevan «Versión: <la de
+      # docs/equipo/version-en-curso>» o «Versión: mantenimiento (SCRUM-1859)». Es un PASO y no un job
+      # porque el vigía de `main` lee los jobs informativos de este fichero (SCRUM-1643) y aquí ya están
+      # `fetch-depth: 0` y `origin/main`, sin los que no hay base. Va ANTES de `npm ci`: sólo usa módulos
+      # de node. `continue-on-error` de PASO: mientras sea informativo sale 0 con avisos, y su «no pude
+      # mirar» (2) se ve en el paso sin tumbar el job. A obligatorio = `OBLIGATORIO = true` y quitar
+      # esta línea, en su PR.
+      - name: Versión declarada en los registros nuevos (informativo, SCRUM-1874)
+        continue-on-error: true
+        run: node scripts/equipo/version-declarada.mjs --anotar
+
+      # La señal de nombres lee los `tests/*.test.mjs` con `typescript`: hace falta `npm ci`.
+      - run: npm ci
+
+      - name: Bajar los trozos de la tanda
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tanda-trozo-*
+          path: ${{ runner.temp }}/trozos
+
+      # 🔴 MISMO NOMBRE QUE EL PASO DE LA TANDA, A PROPÓSITO: `intermitente-1281.mjs` clasifica el rojo
+      # del obligatorio por el paso que cayó (`PASO_DE_LA_TANDA`) y por la sección «✖ failing tests:»
+      # de su log. Este paso imprime, en rojo, los logs `spec` de los trozos con UNA sola sección de
+      # fallos (la de todos: con dos, aquel guion leería sólo la última y podría absolver la otra).
+      # Deja `$RUNNER_TEMP/tanda.tap` (el JUNTO, con un resumen) y `tanda-spec.log`, y `PUERTA_INICIO`
+      # (el arranque del primer trozo) para el paso de la duración.
+      - name: Tests (incluidos los de banco desechable)
+        env:
+          RESULTADO_TROZOS: ${{ needs.tanda-trozos.result }}
+        run: node scripts/trozos-de-la-tanda.mjs --juntar "$RUNNER_TEMP/trozos" --tap "$RUNNER_TEMP/tanda.tap" --spec "$RUNNER_TEMP/tanda-spec.log"
 
       # Sólo cuando hay rojo. En verde no imprime nada y no cuesta un segundo.
       #

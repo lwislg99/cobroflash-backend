@@ -1142,6 +1142,9 @@ function openQuickQuoteModal(prefill) {
     dictBtn.className = 'btn-ghost btn-sm';
     dictBtn.textContent = '🎤 Dictar el trabajo';
     addLineBtn.insertAdjacentElement('afterend', dictBtn);
+    // SCRUM-1925 P5 · abre el mismo asistente que el del editor: se pinta SOLO si esa tarea se sirve.
+    if (typeof iaMostrarSoloSiDisponible === 'function') iaMostrarSoloSiDisponible(TAREAS_IA_DE_PANTALLA.sugerirLineasPresupuesto, dictBtn);
+    else dictBtn.hidden = true;
     dictBtn.addEventListener('click', () => {
       openAiSuggestModal((suggested, meta) => {
         if (meta && meta.voiceUsed) qqState.createdVia = 'voice'; // VZ-3

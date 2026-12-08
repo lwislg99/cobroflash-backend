@@ -127,6 +127,10 @@ export const CONTRATOS = Object.freeze([
   // ── negocio, catálogo
   { ruta: /^\/admin\/merchant$/, ejemplo: '/admin/merchant', forma: 'objeto', claves: ['id', 'name'],
     fuente: 'src/app.ts (claves completas SIN medir: getMerchantProfile no se abrió)', get: '/admin/merchant', dato: () => ({ id: 1, name: 'Fontanería Soler' }) },
+  // SCRUM-1925 P5 · qué tareas de IA sirve el cerebro del comercio. El dato es el de PRODUCCIÓN
+  // («ninguno», lista vacía): con él los botones de IA salen ocultos, que es lo que hoy se ve.
+  { ruta: /^\/admin\/ia\/disponible$/, ejemplo: '/admin/ia/disponible', forma: 'objeto', claves: ['adaptador', 'tareas'],
+    fuente: 'src/modules/system/app/routes/iaAdmin.routes.ts', get: '/disponible', dato: () => ({ adaptador: 'ninguno', tareas: [] }) },
   { ruta: /^\/admin\/products\/frequent-concepts$/, ejemplo: '/admin/products/frequent-concepts', forma: 'objeto',
     claves: ['ok', 'items'], elementosDe: { items: ['concepto', 'usos'] }, fuente: 'src/modules/products/app/routes/products.routes.ts', get: '/frequent-concepts',
     dato: () => ({ ok: true, items: [{ concepto: 'Mano de obra', usos: 7 }, { concepto: 'Desplazamiento', usos: 4 }] }) },

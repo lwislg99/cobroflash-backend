@@ -24,6 +24,12 @@
 //      compilador le obliga a tratar los dos casos. Fail-closed por tipo, no por disciplina.
 //   ② LO QUE DEVUELVE ES UNA SUGERENCIA: no es determinista ni con temperatura 0 y semilla (medido
 //      en el banco híbrido). El dominio la comprueba con su propio código antes de enseñarla.
+// Y SCRUM-1950 le añade la TERCERA: ③ EL BANCO MANDA. Una tarea solo se sirve si su última medida
+// (escrita por el script de medida, sellada y atada a la versión y al prompt) llega a su umbral.
+
+import { createHash } from 'node:crypto';
+import { PROMPTS } from './prompts';
+import { MEDIDAS } from './medidas.generado';
 
 /** Tareas CERRADAS: nadie pasa un prompt libre. Añadir una es un cambio revisado. */
 export type TareaId = 'importador.mapeo_columnas';
@@ -99,21 +105,52 @@ function esObjeto(v: unknown): v is object {
 // y lo último que dio. Una tarea que no está aquí recibe `no_disponible` y el adaptador ni se entera:
 // así el registro es también el censo de dónde se usa la IA (contrato §2.1).
 //
-// Lo que este registro NO guarda todavía: el prompt y el esquema. Hoy los arma quien llama (el motor
-// del importador, `sugerenciasDelCerebro`) y el único adaptador con red que los necesitaría
-// (`ollama-local`) no existe en el repo. Cuando exista, entran aquí y un cambio de prompt sube la
-// versión, porque obliga a volver a medir.
+// SCRUM-1950 · El registro ya no es decorativo (AUDITORIA-IA-4DIC §R2):
+//   · `ultimaMedida` NO se escribe aquí: sale de `medidas.generado.ts`, que solo escribe
+//     `scripts/cerebro/medir-tarea.mjs` a partir del fichero de resultados del banco (con su sha256 y
+//     la huella de los ficheros del banco). Va SELLADA: una cifra tocada a mano rompe el sello y la
+//     válvula (`veredictoDelBanco`) la rechaza; y el test de SCRUM-1950 la regenera desde su acta.
+//   · El PROMPT vive en `prompts.ts` y su huella va dentro de la medida: un prompt que cambia deja
+//     la medida sin valor para él, y el script se niega a medir la misma versión con otro prompt.
+//   · `metrica` dice QUÉ mide el umbral. Comparar un umbral con una cifra de OTRA métrica es lo que
+//     produjo la discrepancia 0,98 frente a D4 (resuelta en docs/master/SCRUM-1950.md).
+// El ESQUEMA de salida todavía lo arma quien llama (`sugerenciasDelCerebro`, en el motor) y no es
+// idéntico al que grabó las cintas del banco: la primera medida con un adaptador real que use el del
+// motor será una versión nueva.
+
+/** Lo que mide el umbral. Cerrada: una métrica nueva es un cambio revisado del script y de aquí. */
+export type MetricaDeBanco = 'puntos_aceptando_sugerencias';
 
 export interface MedidaDeBanco {
-  /** Día de la medida (AAAA-MM-DD). */
+  /** Tarea y versión del registro que se midieron. */
+  tarea: string;
+  version: string;
+  /** sha256 de la forma canónica del prompt con el que se midió (`huellaDelPrompt`). */
+  huellaPrompt: string;
+  metrica: string;
+  /** Día de la medida (AAAA-MM-DD), del propio fichero de resultados. */
   fecha: string;
   /** Dónde se puede ir a leer: `SCRUM-<n> c.<comentario>`. */
   fuente: string;
-  /** Proporción acertada (0-1) en el banco, al PRIMER intento, que es el de producción. */
+  /** Proporción acertada (0-1) en el banco, al PRIMER intento, que es el de producción: `aciertos / de`. */
   acierto: number;
+  aciertos: number;
+  de: number;
+  /** Filas que se perdieron sin motivo al primer intento. Con una sola, la tarea no se sirve. */
+  perdidasEnSilencio: number;
+  /** La misma cuenta con UNA edición en la vista previa (informativa: no gobierna). */
+  conUnaEdicion: { aciertos: number; de: number };
   nota: string;
-  /** La prueba con material real, si la hubo. */
+  /** La prueba con material real, si la hubo (declarada, informativa: no gobierna). */
   pruebaReal?: { fuente: string; aciertos: number; de: number; conUnaEdicion: number };
+  /** El fichero de resultados del banco y su sha256. */
+  resultados: { fichero: string; sha256: string; modelo: string };
+  /** sha256 de la lista `sha256  ruta` de los ficheros del banco usados (detalle en el acta). */
+  huellaBanco: string;
+  /** Ruta del acta en el repo, de la que el test regenera esta medida. */
+  acta: string;
+  /** sha256 de la forma canónica de todo lo anterior (`selloDeMedida`). */
+  sello: string;
 }
 
 export interface DefinicionTarea {
@@ -121,9 +158,12 @@ export interface DefinicionTarea {
   version: string;
   /** Qué banco la mide. */
   banco: string;
+  /** Qué mide `umbral`. La medida tiene que ser de esta misma métrica. */
+  metrica: MetricaDeBanco;
   /** Proporción (0-1) que el banco tiene que dar para que la tarea pueda encenderse. */
   umbral: number;
-  ultimaMedida: MedidaDeBanco;
+  /** La del script de medida, o `null` si la tarea no se ha medido nunca (y entonces no se sirve). */
+  ultimaMedida: MedidaDeBanco | null;
 }
 
 function congelarHondo<T>(o: T): T {
@@ -138,18 +178,15 @@ export const REGISTRO_TAREAS: Readonly<Record<TareaId, DefinicionTarea>> = conge
   'importador.mapeo_columnas': {
     version: '1',
     banco: 'tests/scrum1949-banco-ia-importador.test.mjs: holdouts sintéticos H a H4 contra el motor.ts REAL, más las cintas de Qwen con el adaptador «falso» (SCRUM-1949)',
-    // El 98 % es lo que el banco buscaba y no dio (SCRUM-1879 c.23118 y c.23120).
+    // SCRUM-1950 ④ · QUÉ MIDE EL UMBRAL: los puntos del import si la persona ACEPTA las sugerencias
+    // del modelo (la cinta), H4 tal cual, primer intento. Se queda en 0,98; NO «sin umbral» (D4).
+    // Con el motor real (SCRUM-1949) el modelo no puede mover los puntos con 0 ediciones (el plan es
+    // el MISMO con y sin cerebro: 8/176 en los dos), así que un umbral sobre ellos no lo abriría
+    // ningún modelo. Aceptar una sugerencia SÍ cambia lo que se importa: eso es lo que se mide.
+    // La medida (y su `fuente`, `nota`, `pruebaReal`) la escribe scripts/cerebro/medir-tarea.mjs.
+    metrica: 'puntos_aceptando_sugerencias',
     umbral: 0.98,
-    // SCRUM-1949: hasta el 4-dic esta cifra era 0.5, medida sobre una COPIA (v4.mjs, fuera del repo;
-    // SCRUM-1879 c.23167). La de abajo la mide el banco de la suite sobre el motor de main, y el test
-    // exige que coincidan: ya no se copia a mano.
-    ultimaMedida: {
-      fecha: '2026-12-04',
-      fuente: 'SCRUM-1949 c.23196',
-      acierto: 0.045,
-      nota: 'H4 (H4a+H4b) tal cual, motor.ts real, primer intento: 8/176. Los NIF de relleno de los holdouts tienen la letra mal y el motor rechaza la fila (nif_no_valido); con el control recalculado, 88/176 = 0,5. H4b da 0 en las dos: la columna del nombre queda en «ignorar» y la arregla UNA edición. No pasa el umbral: el modelo solo sugiere.',
-      pruebaReal: { fuente: 'SCRUM-1879 c.23151', aciertos: 0, de: 192, conUnaEdicion: 192 },
-    },
+    ultimaMedida: MEDIDAS['importador.mapeo_columnas'] ?? null,
   },
 });
 
@@ -160,14 +197,113 @@ export function definicionDeTarea(tarea: unknown): DefinicionTarea | null {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
+// SCRUM-1950 · LA VÁLVULA: EL BANCO DECIDE SI UNA TAREA SE SIRVE
+//
+// Falla CERRADA: sin medida, con el sello roto, de otra versión, de otro prompt, de otra métrica, con
+// una fila perdida en silencio o por debajo del umbral → la tarea NO se sirve (`no_disponible`), y quien
+// llama sigue por su camino sin IA (en el importador, origen 'codigo'). Nunca lanza.
+
+/** JSON con las claves ordenadas a todos los niveles: la misma entrada da siempre el mismo texto. */
+function canonico(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonico).join(',')}]`;
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonico(o[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v) ?? 'null';
+}
+
+const sha256 = (texto: string): string => createHash('sha256').update(texto, 'utf8').digest('hex');
+
+/** Huella (sha256) del prompt de una tarea, o `null` si la tarea no tiene prompt en `prompts.ts`. */
+export function huellaDelPrompt(tarea: unknown): string | null {
+  if (typeof tarea !== 'string' || !Object.prototype.hasOwnProperty.call(PROMPTS, tarea)) return null;
+  return sha256(canonico(PROMPTS[tarea as TareaId]));
+}
+
+/** El sello de una medida: sha256 de todo lo que lleva MENOS el propio sello. Lo pone el script. */
+export function selloDeMedida(medida: object): string {
+  const { sello: _sello, ...resto } = medida as Record<string, unknown>;
+  return sha256(canonico(resto));
+}
+
+export type MotivoDeNoServir =
+  | 'sin_medida' | 'sello_roto' | 'otra_tarea' | 'otra_version' | 'otro_prompt' | 'otra_metrica'
+  | 'cifras_incoherentes' | 'perdidas_en_silencio' | 'bajo_umbral';
+
+export type VeredictoDelBanco = { sirve: true } | { sirve: false; motivo: MotivoDeNoServir };
+
+/**
+ * ¿Deja el banco servir esta tarea? Pura y sin efectos: recibe la definición y la huella del prompt
+ * actual, para poder probar la válvula con medidas inventadas sin tocar el registro (que está congelado).
+ */
+export function veredictoDelBanco(tarea: unknown, definicion: unknown, huellaPromptActual: unknown): VeredictoDelBanco {
+  const no = (motivo: MotivoDeNoServir): VeredictoDelBanco => ({ sirve: false, motivo });
+  try {
+    if (!esObjeto(definicion)) return no('sin_medida');
+    const m = propia(definicion, 'ultimaMedida');
+    if (!esObjeto(m)) return no('sin_medida');
+    const sello = propia(m, 'sello');
+    if (typeof sello !== 'string' || sello !== selloDeMedida(m)) return no('sello_roto');
+    if (typeof tarea !== 'string' || propia(m, 'tarea') !== tarea) return no('otra_tarea');
+    const version = propia(definicion, 'version');
+    if (typeof version !== 'string' || propia(m, 'version') !== version) return no('otra_version');
+    if (typeof huellaPromptActual !== 'string' || propia(m, 'huellaPrompt') !== huellaPromptActual) return no('otro_prompt');
+    const metrica = propia(definicion, 'metrica');
+    if (typeof metrica !== 'string' || propia(m, 'metrica') !== metrica) return no('otra_metrica');
+    const acierto = propia(m, 'acierto');
+    const aciertos = propia(m, 'aciertos');
+    const de = propia(m, 'de');
+    if (typeof acierto !== 'number' || typeof aciertos !== 'number' || typeof de !== 'number'
+      || !Number.isInteger(aciertos) || !Number.isInteger(de) || de <= 0 || aciertos < 0 || aciertos > de
+      || acierto !== aciertos / de) return no('cifras_incoherentes');
+    if (propia(m, 'perdidasEnSilencio') !== 0) return no('perdidas_en_silencio');
+    const umbral = propia(definicion, 'umbral');
+    // Un umbral que no es una proporción válida no deja pasar nada (nunca «sin umbral»).
+    if (typeof umbral !== 'number' || !(umbral > 0 && umbral <= 1) || !(acierto >= umbral)) return no('bajo_umbral');
+    return { sirve: true };
+  } catch {
+    return no('sin_medida');
+  }
+}
+
+/** La válvula aplicada al REGISTRO y a los PROMPTS del repo. */
+function pasaSuBanco(tarea: TareaId): boolean {
+  return veredictoDelBanco(tarea, definicionDeTarea(tarea), huellaDelPrompt(tarea)).sirve;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────
 // LOS ADAPTADORES. Por dentro solo responden a una tarea YA registrada; el registro, la versión y el
 // «nunca lanza» los pone `crearCerebro` alrededor, igual para todos.
 
 interface Adaptador {
   nombre: string;
-  responder(tarea: TareaId, entrada: unknown): Promise<Resultado<unknown>>;
+  /**
+   * SCRUM-1951 · `senal` se aborta cuando vence `msMax`: el adaptador que tenga algo en marcha (una
+   * petición, un temporizador) lo suelta. Aunque no lo haga, `crearCerebro` ya contestó `tiempo_agotado`.
+   */
+  responder(tarea: TareaId, entrada: unknown, senal: AbortSignal): Promise<Resultado<unknown>>;
   /** SCRUM-1925 · ¿Contestaría ahora a esta tarea (ya registrada)? Sin red y sin efectos. */
   ofrece(tarea: TareaId): boolean;
+  /**
+   * SCRUM-1950 · Solo el «falso» de los tests, que no llama a ningún modelo (contesta su guion), puede
+   * saltarse la válvula del banco. Ausente = la obedece: un adaptador nuevo nace gobernado.
+   */
+  exentoDelUmbral?: true;
+}
+
+/**
+ * SCRUM-1950 · Envuelve al adaptador en la válvula: una tarea que no pasa su banco no se anuncia
+ * (`ofrece` → false) y no le llega (`no_disponible`, sin modelo). Los argumentos de `responder` pasan
+ * tal cual, sean los que sean.
+ */
+function conUmbral(a: Adaptador): Adaptador {
+  if (a.exentoDelUmbral === true) return a;
+  return {
+    nombre: a.nombre,
+    ofrece: (tarea) => pasaSuBanco(tarea) && a.ofrece(tarea),
+    responder: (...args: Parameters<Adaptador['responder']>) => (pasaSuBanco(args[0]) ? a.responder(...args) : Promise.resolve(fallo('no_disponible'))),
+  };
 }
 
 /**
@@ -178,8 +314,21 @@ function adaptadorNinguno(): Adaptador {
   return { nombre: 'ninguno', async responder() { return fallo('no_disponible'); }, ofrece: () => false };
 }
 
-/** Una línea de guion: lo que el modelo «diría», o el fallo que daría. */
-export type LineaDeGuion = { salida: unknown } | { fallo: MotivoFallo };
+/**
+ * Una línea de guion: lo que el modelo «diría», o el fallo que daría. SCRUM-1951 · `ms` (opcional):
+ * cuánto TARDA en decirlo, para probar el plazo (`msMax`) sin red. Un `ms` mal escrito es un `error`.
+ */
+export type LineaDeGuion = ({ salida: unknown } | { fallo: MotivoFallo }) & { ms?: number };
+
+/** Espera `ms` o hasta que `senal` se aborte, lo que llegue antes; nunca deja el temporizador vivo. */
+function esperar(ms: number, senal: AbortSignal): Promise<void> {
+  return new Promise((resolver) => {
+    if (senal.aborted) return resolver();
+    const alAbortar = () => { clearTimeout(temporizador); resolver(); };
+    const temporizador = setTimeout(() => { senal.removeEventListener('abort', alAbortar); resolver(); }, ms);
+    senal.addEventListener('abort', alAbortar, { once: true });
+  });
+}
 /** Por tarea, UNA línea (se repite siempre) o una LISTA (se contesta en orden; agotada → `no_disponible`). */
 export type GuionFalso = Partial<Record<TareaId, LineaDeGuion | readonly LineaDeGuion[]>>;
 
@@ -203,7 +352,7 @@ function adaptadorFalso(guion: object): Adaptador {
       if (!cola) return false;
       return 'lista' in cola ? cola.lista.length > 0 : true;
     },
-    async responder(tarea) {
+    async responder(tarea, _entrada, senal) {
       const cola = colas.get(tarea);
       if (!cola) return fallo('no_disponible');
       let linea: unknown;
@@ -214,6 +363,13 @@ function adaptadorFalso(guion: object): Adaptador {
         linea = cola.repite;
       }
       if (!esObjeto(linea)) return fallo('error', 'falso');
+      if (Object.prototype.hasOwnProperty.call(linea, 'ms')) {
+        const ms = propia(linea, 'ms');
+        if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return fallo('error', 'falso');
+        // Abortado, suelta su temporizador y contesta su línea TARDE, como un modelo que llega fuera de
+        // plazo: el `tiempo_agotado` lo decide la puerta (`responderConPlazo`), nunca el adaptador.
+        await esperar(ms, senal);
+      }
       const tieneSalida = Object.prototype.hasOwnProperty.call(linea, 'salida');
       const motivo = propia(linea, 'fallo');
       if (tieneSalida && motivo === undefined) {
@@ -236,16 +392,59 @@ function adaptadorFalso(guion: object): Adaptador {
  */
 export type ConfigCerebro =
   | { adaptador: 'ninguno' }
-  | { adaptador: 'falso'; guion: GuionFalso };
+  /**
+   * SCRUM-1950 · `comoModelo: true`: el «falso» se porta como un modelo de verdad y OBEDECE la
+   * válvula del banco. Sin él, contesta su guion aunque la tarea no pase su umbral (es un doble de test).
+   */
+  | { adaptador: 'falso'; guion: GuionFalso; comoModelo?: boolean };
 
 function elegir(config: unknown): Adaptador {
   if (!esObjeto(config)) return adaptadorNinguno();
   const adaptador = propia(config, 'adaptador');
   if (adaptador === 'falso') {
     const guion = propia(config, 'guion');
-    if (esObjeto(guion)) return adaptadorFalso(guion);
+    if (esObjeto(guion)) {
+      const falso = adaptadorFalso(guion);
+      if (propia(config, 'comoModelo') !== true) falso.exentoDelUmbral = true;
+      return falso;
+    }
   }
   return adaptadorNinguno();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// SCRUM-1951 · EL PLAZO (`presupuesto.msMax`) LO IMPONE LA PUERTA, NO EL BUEN HACER DE CADA ADAPTADOR
+//
+// Carrera entre el adaptador y un temporizador: si vence el plazo, se aborta la señal que el adaptador
+// recibió y se contesta `tiempo_agotado` (quien llama sigue por su camino sin IA). Un plazo que no es
+// un número válido NO significa «sin límite»: el adaptador ni se llama (`presupuesto_agotado`).
+
+/** El mayor retraso que `setTimeout` respeta (2^31 − 1 ms); por encima, Node lo dispara en el acto. */
+const MS_MAX_TEMPORIZADOR = 2 ** 31 - 1;
+
+function msMaxDe(presupuesto: unknown): number | null {
+  if (!esObjeto(presupuesto)) return null;
+  const ms = propia(presupuesto, 'msMax');
+  return typeof ms === 'number' && Number.isFinite(ms) && ms > 0 && ms <= MS_MAX_TEMPORIZADOR ? ms : null;
+}
+
+async function responderConPlazo(elegido: Adaptador, tarea: TareaId, entrada: unknown, presupuesto: unknown): Promise<Resultado<unknown>> {
+  const msMax = msMaxDe(presupuesto);
+  if (msMax === null) return fallo('presupuesto_agotado');
+  const control = new AbortController();
+  const inicio = Date.now();
+  let temporizador: ReturnType<typeof setTimeout> | undefined;
+  const plazo = new Promise<Resultado<unknown>>((resolver) => {
+    temporizador = setTimeout(() => {
+      control.abort();
+      resolver({ ok: false, motivo: 'tiempo_agotado', modelo: elegido.nombre, coste: { ...SIN_COSTE, msPared: Date.now() - inicio } });
+    }, msMax);
+  });
+  try {
+    return await Promise.race([elegido.responder(tarea, entrada, control.signal), plazo]);
+  } finally {
+    clearTimeout(temporizador);
+  }
 }
 
 /**
@@ -253,12 +452,15 @@ function elegir(config: unknown): Adaptador {
  * nunca al revés. Envuelve al adaptador en las tres reglas que valen para todos:
  *   · una tarea que no está en el REGISTRO recibe `no_disponible` sin llegar al adaptador;
  *   · la `tareaVersion` de una respuesta la pone el registro, no el adaptador;
- *   · `completar` NUNCA lanza: cualquier excepción es `error`.
+ *   · `completar` NUNCA lanza: cualquier excepción es `error`;
+ *   · SCRUM-1951: el plazo `presupuesto.msMax` se CUMPLE (`responderConPlazo`).
+ * Fuera de este fichero, solo la llama `cerebroDelComercio` (delComercio.ts): lo vigila un censo por
+ * AST en tests/scrum1951-puerta-unica-msmax.test.mjs.
  */
 export function crearCerebro(config?: ConfigCerebro | null): Cerebro {
   let elegido: Adaptador;
   try {
-    elegido = elegir(config);
+    elegido = conUmbral(elegir(config));
   } catch {
     elegido = adaptadorNinguno();
   }
@@ -269,7 +471,7 @@ export function crearCerebro(config?: ConfigCerebro | null): Cerebro {
         const tarea: unknown = esObjeto(p) ? p.tarea : undefined;
         const definicion = definicionDeTarea(tarea);
         if (!definicion) return fallo('no_disponible');
-        const r = await elegido.responder(tarea as TareaId, p.entrada);
+        const r = await responderConPlazo(elegido, tarea as TareaId, p.entrada, p.presupuesto);
         if (r.ok) return { ...r, salida: r.salida as S, tareaVersion: definicion.version };
         return r;
       } catch {
