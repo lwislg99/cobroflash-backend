@@ -12,8 +12,15 @@
 //
 // El .xlsx es REAL (ZIP/OOXML válido, abrible por Excel), construido en memoria con `archiver`
 // (dependencia YA presente, `^8.0.0` — la misma que usa el export de portabilidad, ninguna nueva
-// para el test), con `inlineStr` (sin `sharedStrings.xml`). Sin mocks del parseo: los handlers REALES
-// del router, como en `scrum1035-cifras-del-cliente-todos-sus-documentos.test.mjs`.
+// para el test), con `inlineStr` (sin `sharedStrings.xml`).
+//
+// SCRUM-1955 parte 1 · las dos rutas viejas (`/import/preparar`, `/import`) se retiraron con el
+// modal viejo; la importación la sirven `/import/analizar` y `/import/ejecutar` (SCRUM-1905b). Los
+// casos de este fichero NO se retiran (guard 810b: ningún test baja en la parte 1): los de la ruta
+// pasan a las rutas NUEVAS del mismo router con la misma intención —el .xlsx real se lee como
+// tabla, no como basura binaria, y el cliente se crea igual que con un CSV—, y `xlsxATextoCsv` se
+// sigue probando mientras exista (declarada sin llamador hasta SCRUM-1962, la parte 2).
+// Handlers REALES del router con `reqDeSesion` (SCRUM-1344), como `scrum1905-importador-motor`.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,6 +29,7 @@ import { PassThrough } from 'node:stream';
 import { prisma } from '../dist/core/db/prisma.js';
 import routerModulo from '../dist/modules/system/app/routes/customersAdmin.routes.js';
 import { pareceXlsx, xlsxATextoCsv } from '../dist/modules/system/domain/importarClientes.service.js';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const router = routerModulo.default ?? routerModulo;
 const MERCHANT = 1;
@@ -83,7 +91,7 @@ async function construirXlsxReal(filas) {
   return Buffer.concat(chunks);
 }
 
-// ── invocar los handlers reales del router (patrón de scrum1035) ─────────────
+// ── invocar los handlers reales del router (patrón de scrum1905-importador-motor) ─
 
 function handlerDe(path, metodo) {
   const capa = router.stack.find((l) => l.route?.path === path && l.route.methods[metodo]);
@@ -91,28 +99,42 @@ function handlerDe(path, metodo) {
   return capa.route.stack[capa.route.stack.length - 1].handle;
 }
 
-async function llamar(handler, body, merchantId = MERCHANT) {
+async function llamar(path, body, merchantId = MERCHANT) {
   let status = 200;
   let cuerpo = null;
   const res = { status(c) { status = c; return res; }, json(b) { cuerpo = b; return res; } };
-  await handler({ body, merchantId, userRole: 'admin' }, res);
+  await handlerDe(path, 'post')(reqDeSesion({ rol: 'admin', merchantId, body }), res);
   return { status, cuerpo };
 }
 
+// `/import/ejecutar` da de alta con `ejecutarImportacion(merchantId, plan, prisma)`: una transacción
+// por alta, con cerrojo y el número por empresa (SCRUM-1906). Se dobla SOLO `prisma.$transaction`.
 function conClientesDoblados(clientes, fn) {
-  const original = prisma.customer;
   const transaccionOriginal = prisma.$transaction;
-  prisma.customer = {
-    findFirst: async ({ where }) => clientes.find((c) => c.merchantId === where.merchantId
-      && (where.OR ?? []).some((cond) => Object.entries(cond).every(([k, v]) => (v && v.equals ? c[k]?.toLowerCase() === v.equals.toLowerCase() : c[k] === v)))) ?? null,
-    create: async ({ data }) => { const c = { id: clientes.length + 1, ...data }; clientes.push(c); return c; },
-  };
-  // SCRUM-1905 · el alta del /import va por `altaConNumero`: una transacción con cerrojo y el número
-  // por empresa (SCRUM-1906). El doble de la transacción usa el MISMO doble de clientes.
   let siguiente = 1;
-  const tx = { $executeRaw: async () => 1, merchant: { update: async () => ({ nextCustomerNumber: ++siguiente }) }, customer: prisma.customer };
+  const tx = {
+    $executeRaw: async () => 1,
+    merchant: { update: async () => ({ nextCustomerNumber: ++siguiente }) },
+    customer: {
+      findFirst: async ({ where }) => clientes.find((c) => c.merchantId === where.merchantId
+        && (where.OR ?? []).some((cond) => Object.entries(cond).every(([k, v]) => (v && typeof v === 'object' && 'equals' in v
+          ? String(c[k] ?? '').toLowerCase() === String(v.equals).toLowerCase() : c[k] === v)))) ?? null,
+      create: async ({ data }) => { const c = { id: clientes.length + 1, ...data }; clientes.push(c); return { id: c.id }; },
+    },
+  };
   prisma.$transaction = async (f) => f(tx);
-  return fn().finally(() => { prisma.customer = original; prisma.$transaction = transaccionOriginal; });
+  return fn().finally(() => { prisma.$transaction = transaccionOriginal; });
+}
+
+// analizar → ejecutar con el plan que la persona vería, sin tocarlo (huella y mapeo propuestos).
+async function importarPorLasRutasNuevas(bytes, clientes) {
+  const fichero = bytes.toString('base64');
+  const plan = await llamar('/import/analizar', { fichero });
+  assert.equal(plan.status, 200, JSON.stringify(plan.cuerpo));
+  const r = await conClientesDoblados(clientes, () => llamar('/import/ejecutar', {
+    fichero, huella: plan.cuerpo.huella, mapeo: plan.cuerpo.mapeo,
+  }));
+  return { plan: plan.cuerpo, ...r };
 }
 
 // ── control: la firma ────────────────────────────────────────────────────────
@@ -130,52 +152,47 @@ test('SCRUM-1022 · CONTROL: xlsxATextoCsv da el mismo shape que decodificarCsv(
   assert.equal(texto, 'nombre;telefono;email\r\nJosé García;612345678;jose@example.com');
 });
 
-// ── rojo → verde: la ruta real ────────────────────────────────────────────────
+// ── rojo → verde: la ruta real (desde SCRUM-1955, las rutas NUEVAS del mismo router) ──
 
-test('SCRUM-1022 · /import/preparar con un .xlsx real: NO cae en el mensaje engañoso de "falta nombre"', async () => {
+test('SCRUM-1022 · /import/analizar con un .xlsx real: NO cae en el mensaje engañoso de "falta nombre"', async () => {
   const xlsx = await construirXlsxReal([
     ['nombre', 'telefono', 'email'],
     ['José García', '612345678', 'jose@example.com'],
   ]);
-  const { status, cuerpo } = await llamar(handlerDe('/import/preparar', 'post'), { fichero: xlsx.toString('base64') });
-  assert.equal(status, 200);
-  assert.equal(cuerpo.primeraFila, 'nombre;telefono;email', 'la fila que vería el usuario ya no es basura binaria');
-  const porCampo = Object.fromEntries(cuerpo.columnas.map((c) => [c.campo, c.indice]));
-  assert.equal(porCampo.name, 0);
-  assert.equal(porCampo.phone, 1);
-  assert.equal(porCampo.email, 2);
+  const { status, cuerpo } = await llamar('/import/analizar', { fichero: xlsx.toString('base64') });
+  assert.equal(status, 200, JSON.stringify(cuerpo));
+  assert.equal(cuerpo.origen, 'xlsx', 'decide por la FIRMA del fichero');
+  assert.deepEqual(cuerpo.columnas.map((c) => c.cabecera), ['nombre', 'telefono', 'email'],
+    'la cabecera que vería el usuario ya no es basura binaria');
+  assert.deepEqual(cuerpo.columnas.map((c) => c.rol), ['nombre', 'telefono', 'correo']);
+  assert.equal(cuerpo.recuento.importar, 1, JSON.stringify(cuerpo.recuento));
+  assert.equal(cuerpo.recuento.rechazadas, 0, JSON.stringify(cuerpo.filas));
 });
 
-test('SCRUM-1022 · /import con un .xlsx real: crea el cliente (mismo camino que un CSV)', async () => {
+test('SCRUM-1022 · /import/ejecutar con un .xlsx real: crea el cliente (mismo camino que un CSV)', async () => {
   const xlsx = await construirXlsxReal([
     ['nombre', 'telefono', 'email'],
     ['José García', '612345678', 'jose@example.com'],
   ]);
   const clientes = [];
-  const { status, cuerpo } = await conClientesDoblados(clientes, () => llamar(handlerDe('/import', 'post'), {
-    fichero: xlsx.toString('base64'),
-    mapeo: { name: 0, phone: 1, email: 2 },
-  }));
-  assert.equal(status, 200);
-  assert.equal(cuerpo.creados, 1);
-  assert.equal(cuerpo.rechazos.length, 0);
+  const { status, cuerpo } = await importarPorLasRutasNuevas(xlsx, clientes);
+  assert.equal(status, 200, JSON.stringify(cuerpo));
+  assert.equal(cuerpo.recuento.creadas, 1, JSON.stringify(cuerpo));
+  assert.equal(cuerpo.recuento.rechazadas, 0);
   assert.equal(clientes[0].name, 'José García');
   assert.equal(clientes[0].email, 'jose@example.com');
 });
 
 test('SCRUM-1022 · CONTROL POSITIVO: un CSV normal (no .xlsx) sigue exactamente igual que antes', async () => {
   const csv = Buffer.from('nombre;telefono;email\r\nAna López;699112233;ana@example.com\r\n', 'utf8');
-  const { status, cuerpo } = await llamar(handlerDe('/import/preparar', 'post'), { fichero: csv.toString('base64') });
-  assert.equal(status, 200);
-  assert.equal(cuerpo.codificacion, 'utf-8');
-  assert.equal(cuerpo.primeraFila, 'nombre;telefono;email');
-
   const clientes = [];
-  const r = await conClientesDoblados(clientes, () => llamar(handlerDe('/import', 'post'), {
-    fichero: csv.toString('base64'),
-    mapeo: { name: 0, phone: 1, email: 2 },
-  }));
-  assert.equal(r.status, 200);
-  assert.equal(r.cuerpo.creados, 1);
+  const { plan, status, cuerpo } = await importarPorLasRutasNuevas(csv, clientes);
+  assert.equal(plan.origen, 'csv');
+  assert.equal(plan.codificacion, 'utf-8');
+  assert.deepEqual(plan.columnas.map((c) => c.cabecera), ['nombre', 'telefono', 'email']);
+  assert.equal(status, 200, JSON.stringify(cuerpo));
+  assert.equal(cuerpo.recuento.creadas, 1, JSON.stringify(cuerpo));
   assert.equal(clientes[0].name, 'Ana López');
+  // SCRUM-1906 por la RUTA: el alta lleva su número por empresa y su merchant, el de la sesión.
+  assert.deepEqual([clientes[0].merchantId, clientes[0].numero], [MERCHANT, 1]);
 });

@@ -1,0 +1,11 @@
+ms	pass	fail	skip	exit	fichero
+22449	7	2	0	1	tests/scrum1349-entorno-prestado-solo-baja.test.mjs
+27296	16	0	0	0	tests/scrum775-suelo-que-no-dispara.test.mjs
+20682	8	0	0	0	tests/scrum837-decisiones-encerradas.test.mjs
+6984	6	0	0	0	tests/scrum1194d-trinquete-vocabulario-ofrecido.test.mjs
+1441	6	0	0	0	tests/scrum1215i-las-marcas-de-s2.test.mjs
+3863	7	0	0	0	tests/scrum694-los-guards-migrados.test.mjs
+2237	6	0	0	0	tests/scrum812-el-rotulo-declara-su-poblacion.test.mjs
+2337	9	0	0	0	tests/scrum824-temporales-fuera-del-arbol.test.mjs
+1917	4	0	0	0	tests/scrum864c-el-temporal-no-vuelve.test.mjs
+11754	16	1	0	1	tests/scrum836-ancla-de-mutacion-viva.test.mjs

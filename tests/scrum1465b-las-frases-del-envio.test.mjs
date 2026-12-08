@@ -59,7 +59,12 @@ async function enviar({ respuestas = {}, merchantId = MERCHANT, pais = 'ES', met
     merchant: { id: merchantId, name: 'Taller de prueba', legalName: null, country: pais },
     customer: { id: CLIENTE, name: 'Cliente de prueba', phone: TEL, mobile: null },
   };
-  inyectarBase({ 'quote.findUnique': () => quote, ...respuestas }, [RUTA]);
+  inyectarBase({
+    'quote.findUnique': () => quote,
+    // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+    'merchant.findUnique': () => ({ country: 'ES', flags: null }),
+    ...respuestas,
+  }, [RUTA]);
   const fWa = requiere.resolve(WA);
   if (meta !== undefined) {
     const real = requiere(WA);

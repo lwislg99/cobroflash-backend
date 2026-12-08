@@ -24,7 +24,7 @@
 -- ajenas ni valores de enum. Y no reporta columnas de MÁS en la base: que la base vaya por
 -- delante del código es el orden seguro de un cambio aditivo, no un problema.
 --
--- Columnas esperadas: 578. Tablas: 36.
+-- Columnas esperadas: 590. Tablas: 37.
 
 WITH esperado (tabla, columna) AS (
   VALUES
@@ -82,6 +82,7 @@ WITH esperado (tabla, columna) AS (
     ('attachments','mime'),
     ('attachments','sha256'),
     ('attachments','size_bytes'),
+    ('attachments','texto'),
     ('attachments','url'),
     ('audit_log','action'),
     ('audit_log','created_at'),
@@ -433,6 +434,16 @@ WITH esperado (tabla, columna) AS (
     ('merchants','trade'),
     ('merchants','updated_at'),
     ('merchants','whatsapp_phone'),
+    ('parte_tramos','creado_por'),
+    ('parte_tramos','created_at'),
+    ('parte_tramos','fin'),
+    ('parte_tramos','id'),
+    ('parte_tramos','inicio'),
+    ('parte_tramos','merchant_id'),
+    ('parte_tramos','minutos'),
+    ('parte_tramos','origen'),
+    ('parte_tramos','parte_id'),
+    ('parte_tramos','updated_at'),
     ('partes_trabajo','contenido_hash'),
     ('partes_trabajo','contenido_version'),
     ('partes_trabajo','created_at'),
@@ -456,6 +467,7 @@ WITH esperado (tabla, columna) AS (
     ('partes_trabajo','notas'),
     ('partes_trabajo','numero'),
     ('partes_trabajo','obra'),
+    ('partes_trabajo','que_hay_que_hacer_propio'),
     ('partes_trabajo','referencia'),
     ('partes_trabajo','salida'),
     ('partes_trabajo','signature_tecnico_url'),

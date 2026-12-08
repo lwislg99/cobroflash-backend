@@ -1195,6 +1195,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'gastosEnElEditor.js',
   'globalSearch.js',
   'homeView.js',
+  'importadorVistaPrevia.js', // SCRUM-1905b · la vista previa editable del importador de clientes
   // SCRUM-845 · qué se puede hacer con una FACTURA, sacado de dentro de `renderInvoiceDetailView`
   // para que la LISTA pudiera preguntarlo. Es el movimiento de SCRUM-366 por CUARTA vez, y el
   // primero que encontró un instrumento —`censo:decisiones-encerradas`— en vez de una persona.
@@ -1249,6 +1250,9 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'onboardingView.js',
   'paidViaEtiquetas.js',
   'parteDetailView.js',
+  // SCRUM-1938 · fotos del parte y pestaña «Fotos» del trabajo. Sin relación de orden que declarar: sus
+  // consumidores (`parteDetailView.js`, `jobDetailView.js`) la buscan en `window` al PINTAR, no al cargar.
+  'parteFotos.js',
   'parteOficinaView.js',
   'parteVisita.js',
   'patronDetalleAcciones.js',

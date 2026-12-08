@@ -136,6 +136,33 @@ function ctxAlbaranDeFila(alb) {
 }
 
 /**
+ * SCRUM-1899 P4 (opción C, elegida por el fundador; firmada en SCRUM-1656 c.23171, uso nº45) ·
+ * EL CALLEJÓN SE DICE, NO SE CALLA.
+ *
+ * Un albarán `firmado`, SIN_VALORAR y cuyo trabajo no tiene presupuesto se quedaba sin primaria y
+ * sin decir por qué: `sin-valorar-convertible` (arriba) es `false` por `!alb.quote`, y su hermana
+ * `valorado-con-pendiente` también, por el modo. Y no hay otra salida desde el albarán: firmado ya
+ * no admite precios (PATCH → 409 `albaran_locked`). La salida está en la ficha del trabajo, donde
+ * «Poner precios» lleva a la factura.
+ *
+ * Es la negación EXACTA del término del presupuesto de `sin-valorar-convertible`, y por eso vive
+ * aquí, junto a él, y no en la pantalla. Y 🔴 FALLA CERRADO en cada dato: `quote === null` (el
+ * servidor manda `null` cuando el trabajo no tiene presupuesto; AUSENTE —precarga sin red— es no
+ * saber, no saber que falta), `modoValoracion` y `estadoFacturacion` tienen que haber llegado, y
+ * sólo con el modo de emisión que SÍ factura: en modo justificante no se factura por ninguna vía y
+ * mandar a «Poner precios» sería prometer una salida que no existe.
+ */
+function albaranFirmadoSinSalidaDeFactura(alb) {
+  const a = alb || {};
+  return a.estado === 'firmado'
+    && a.modoValoracion === 'SIN_VALORAR'
+    && a.quote === null
+    && typeof a.estadoFacturacion === 'string' && a.estadoFacturacion !== 'facturado'
+    && !!(a.job && a.job.id != null)
+    && facturaFiscalDisponible();
+}
+
+/**
  * La acción primaria de este albarán según el registro de SCRUM-302, o `null` si su estado no
  * tiene siguiente paso.
  *
@@ -158,5 +185,6 @@ if (typeof window !== 'undefined') {
   window.textoDeErrorDeFacturar = textoDeErrorDeFacturar;     // SCRUM-1160 · ficha del presupuesto
   window.errorDeFacturarSinFirmar = errorDeFacturarSinFirmar; // SCRUM-1160 · CTA de la ficha del Trabajo
   window.primariaDeAlbaran = primariaDeAlbaran;
+  window.albaranFirmadoSinSalidaDeFactura = albaranFirmadoSinSalidaDeFactura; // SCRUM-1899 P4 · el detalle del albarán
   window.errorDeEmitirSinLineas = errorDeEmitirSinLineas; // SCRUM-1673 · la ficha del Trabajo (y el detalle, S4)
 }

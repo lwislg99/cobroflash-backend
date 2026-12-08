@@ -1586,7 +1586,7 @@ model AuditLog {
 model Attachment {
   id         Int      @id @default(autoincrement())
   merchantId Int      @map("merchant_id")
-  entityType String   @map("entity_type") // a qué cuelga el adjunto. Lo escriben attachment.service.ts (solicitud), albaranes.routes.ts (albarán) y customerAdmin.ts (cliente, SCRUM-1005b); el de Trabajo (MEDIA-1 c) no está construido.
+  entityType String   @map("entity_type") // a qué cuelga el adjunto. Lo escriben attachment.service.ts (solicitud), albaranes.routes.ts (albarán), customerAdmin.ts (cliente, SCRUM-1005b) y partes.routes.ts (parte, SCRUM-1938); el de Trabajo (MEDIA-1 c) no está construido.
   entityId   Int      @map("entity_id")
   url        String
   kind       String   @default("photo") // photo | audio (audio = F2, no F1) | document (documento del cliente, SCRUM-1005b)
@@ -1595,6 +1595,7 @@ model Attachment {
   fileName   String?  @map("file_name") // SCRUM-1005b: nombre con el que se subió el documento
   sizeBytes  Int?     @map("size_bytes") // SCRUM-1005b: tope por cliente con una suma, sin leer los bytea
   sha256     String? // SCRUM-1005b: subida idempotente sin cargar los bytes
+  texto      String? // SCRUM-1938: pie de foto opcional (fotos del parte). null = foto sin texto. ALTER aditivo aplicado en producción el 4-dic-2026.
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([merchantId, entityType, entityId])
@@ -1884,6 +1885,13 @@ model ParteTrabajo {
   // NO entra en el contenido sellado (`contenido_hash`): el canónico no lo lee.
   equipmentId Int? @map("equipment_id")
 
+  // SCRUM-1940 · los «qué hay que hacer» PROPIOS de este parte (array de textos), además del heredado
+  // del trabajo (`Job.queHayQueHacer`, que se LEE en cada GET y no se copia aquí). Los escribe el admin
+  // o el operario mientras el parte es borrador (`permisoDeCampos`: firmado = solo lectura). NO entra en
+  // el contenido sellado ni en el PDF: es ayuda de pantalla, como la tarea del trabajo. ALTER previo:
+  // `docs/sql/scrum-1940-parte-que-hay-que-hacer-propio.sql` (regla 40).
+  queHayQueHacerPropio Json @default("[]") @map("que_hay_que_hacer_propio")
+
   // SCRUM-685b · EL NÚMERO DEL PARTE ES ÚNICO DENTRO DE SU MERCHANT, Y LO DICE LA BASE.
   //
   // 🔴 Esto NO es una redundancia del código: es la única red que hay. `siguienteNumeroParte`
@@ -1907,6 +1915,37 @@ model ParteTrabajo {
   @@index([merchantId, invoiceId]) // SCRUM-1780c
   @@index([equipmentId])
   @@map("partes_trabajo")
+}
+
+// SCRUM-1939 · LOS TRAMOS DE TIEMPO DEL PARTE («Empezar a trabajar» ⇄ «Parar», y el tiempo a mano).
+// ADITIVA: ni una columna nueva en `partes_trabajo`; `entrada`/`salida` (texto libre) intactas.
+// Sin @relation (SCRUM-192): `merchantId` y `parteId` sueltos, filtrados en TODA query (regla 2).
+// NO entra en el contenido sellado (`contenido_hash`), como `equipmentId`: el canónico no lo lee.
+//
+// ⚠️ LO QUE LA BASE TIENE Y ESTE BLOQUE NO PUEDE DECIR (Prisma no declara CHECK ni índices
+// parciales): los tres CHECK de forma y el índice único PARCIAL `parte_tramos_uno_abierto`
+// («como mucho UN tramo corriendo por parte»). Viven en `docs/sql/scrum-1939-parte-tramos.sql`, que
+// es el DDL aplicado (② antes que ③), y los vigila `tests/scrum1939b-tramos-postgres.test.mjs`.
+// Precedente de índice parcial fuera del esquema: SCRUM-631 (`products_merchant_nombre_activo_key`).
+model ParteTramo {
+  id         Int       @id @default(autoincrement())
+  merchantId Int       @map("merchant_id")
+  parteId    Int       @map("parte_id")
+  /// UTC. NULL solo en el manual «un rato» (solo minutos).
+  inicio     DateTime? @map("inicio") @db.Timestamptz(6)
+  /// NULL = corriendo (solo con inicio).
+  fin        DateTime? @map("fin") @db.Timestamptz(6)
+  /// Manual «un rato»: duración sin horas. Excluyente con inicio/fin.
+  minutos    Int?      @map("minutos")
+  /// 'fichaje' | 'manual'
+  origen     String    @map("origen")
+  /// TeamMember.id de quien lo creó (NULL = el dueño, sesión sin empleado)
+  creadoPor  Int?      @map("creado_por")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([merchantId, parteId], map: "parte_tramos_merchant_parte")
+  @@map("parte_tramos")
 }
 
 // ═════════════════════════════════════════════════════════════════════════════════════════

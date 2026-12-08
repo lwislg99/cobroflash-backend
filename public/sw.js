@@ -133,6 +133,7 @@ const SHELL = [
   '/dashboard/js/customerDetailView.js',
   '/dashboard/js/globalSearch.js',
   '/dashboard/js/csvImport.js',
+  '/dashboard/js/importadorVistaPrevia.js', // S2 · SCRUM-1905b
   '/dashboard/js/tutorial.js',
   '/dashboard/js/almacenLocal.js',
   '/dashboard/js/estadoFirma.js',
@@ -143,6 +144,7 @@ const SHELL = [
   '/dashboard/js/parteDetailView.js',
   '/dashboard/js/parteOficinaView.js',
   '/dashboard/js/parteVisita.js', // SCRUM-1697 · «Visita n de m» de la cabecera del parte
+  '/dashboard/js/parteFotos.js', // SCRUM-1938 · fotos del parte y pestaña Fotos del trabajo
   '/dashboard/js/resistenciaAlmacen.js',
   // SCRUM-918 · lo usa `app.js` justo cuando NO hay red: si hubiera que ir a buscarlo, no estaría.
   '/dashboard/js/arranqueSinCobertura.js',

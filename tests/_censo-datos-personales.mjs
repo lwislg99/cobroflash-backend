@@ -291,6 +291,8 @@ export const NO_PERSONALES = Object.freeze({
   'parteTrabajo.estado': ESTADO,
   'parteTrabajo.firmadoPorCalidad': 'la CALIDAD en que se firma (titular, encargado…): el papel, no el nombre de quien firma',
   'parteTrabajo.contenidoHash': HUELLA,
+  // parteTramo (SCRUM-1939)
+  'parteTramo.origen': 'cómo se apuntó el tramo: «fichaje» o «manual» (CHECK de la tabla), no quién',
   // gatewayEvent
   'gatewayEvent.provider': ESTADO,
   'gatewayEvent.eventId': ID_EXTERNO,

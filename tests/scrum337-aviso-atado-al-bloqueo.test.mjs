@@ -217,6 +217,10 @@ const BORRADOS_DECLARADOS = [
   // «Borrar sitio» de la agenda del cliente — acción MANUAL del profesional sobre una fila suya
   // (`DELETE /admin/customers/:id/sites/:siteId`), sin cron ni trial de por medio.
   'src/modules/system/domain/sitiosDelCliente.ts::customerSite.deleteMany#1',
+  // SCRUM-1939 · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es «Quitar» de un
+  // tramo de tiempo del parte — acción MANUAL del profesional sobre un tramo de SU parte en borrador
+  // (`DELETE /admin/partes/:id/tramos/:tramoId`), sin cron ni trial de por medio.
+  'src/modules/jobs/app/routes/partes.routes.ts::parteTramo.deleteMany#1',
   'src/modules/system/domain/borradoMerchant.ts::botSession.deleteMany#1',
   'src/modules/system/domain/borradoMerchant.ts::merchant.deleteMany#1',
   'src/modules/team/domain/team.service.ts::authSession.deleteMany#1',

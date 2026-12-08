@@ -75,3 +75,32 @@ tampoco salía la factura. Eran tres pantallas sin un enlace entre ellas.
   `function puedeFacturarse`, la tercera hasta su `return … === false`). Ni la declaración ni mi línea se quitan.
 - Medido: `scrum836` 17/17 en verde; aplicando cada mutación re-anclada cae exactamente el test que nombra
   (3/3), y sin mutar `scrum1780` sale 0.
+
+## P4 · el albarán firmado sin precios y sin presupuesto lo DICE (S2, 4-dic-2026)
+
+- Espec: SCRUM-1899 c.23170 (S4: el callejón no daba 409, daba SILENCIO). Decisión del fundador: opción C.
+  Literal y obra firmados por el orquestador por delegación: SCRUM-1656 c.23171 (uso nº45). Carril pantalla:
+  sin servidor, sin emisión.
+- Rama `scrum-1899-p4-albaran-honesto`. Ficheros: `public/dashboard/js/albaranAccion.js` (criterio
+  `albaranFirmadoSinSalidaDeFactura`, junto a `sin-valorar-convertible`, del que es la negación) y
+  `public/dashboard/js/albaranDetailView.js` (la franja `alert info` encima de la barra, con el literal en
+  línea y «Ver trabajo» dentro; ese botón sale del «⋮» en el callejón para no salir dos veces).
+- «Ver trabajo» se REUTILIZA (`ROTULOS_ALBARAN.btnVerTrabajo`, SCRUM-1215 c.17494): no hay rótulo nuevo.
+- Falla cerrado: hace falta `estado === 'firmado'`, `modoValoracion === 'SIN_VALORAR'`, `quote === null`
+  (AUSENTE en la precarga sin red = no saber), `estadoFacturacion` presente y no `facturado`, `job.id`, y
+  `facturaFiscalDisponible()` (en modo justificante no hay salida a la factura por ninguna vía).
+
+| aceptación | evidencia |
+|---|---|
+| la franja dice el literal firmado y lleva «Ver trabajo» | `tests/scrum1899p4-albaran-sin-salida-se-dice.test.mjs` ① |
+| «Ver trabajo» una sola vez y navega a la ficha de SU trabajo | ídem ② (abre el «⋮») |
+| con presupuesto no sale (y sí «Facturar con el presupuesto») | ídem ③ (control positivo) |
+| en modo justificante no sale | ídem ④ |
+| sin el dato (precarga) no sale | ídem ⑤ |
+| en yaqu.app | NO HECHO → tras el merge, con +qa (merchant 46); el merchant 47 no se toca |
+
+- Test nuevo 5/5 contra la ruta de detalle de verdad (`dist`, base doblada). Mutaciones a mano: anular el
+  criterio en `albaranAccion.js` → 2 rojos; quitar el `continue` del «⋮» → 1 rojo.
+- `scrum601` (censo de copy): `aPelo` 168 → 169, re-anclado con su entrada; el literal va EN LÍNEA (con
+  constante subía «no legibles» 42 → 43, medido) — precedente de SCRUM-1780.
+- Tanda de los 47 ficheros que tocan el albarán + censos de firma/copy: 493/493.

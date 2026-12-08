@@ -83,12 +83,20 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1833b (GO c.22828 ①): borrar un equipo es atómico en Postgres de verdad; el doble de la
   // suite no tiene transacción ni FK, así que el caso pide la base desechable de LIBRO_PG_URL.
   'scrum1833b-equipos-postgres.test.mjs': 1,
+  // SCRUM-1939b: los tramos de tiempo del parte. Lo que vigila (el índice único PARCIAL «uno abierto» y
+  // los tres CHECK de `parte_tramos`) solo lo hace cumplir el MOTOR; el doble de la base no los tiene.
+  // Lo que no pide base (dominio, rutas dobladas, vista, cable) corre siempre en scrum1939.
+  'scrum1939b-tramos-postgres.test.mjs': 8,
   // SCRUM-1906: el número de cliente por empresa (dos merchants, un borrado y diez altas simultáneas).
   // Necesita banco porque lo que mide es el contador y el índice único del MOTOR; A y B corren siempre.
   'scrum1906-numero-de-cliente-por-merchant.test.mjs': 1,
   // SCRUM-1914: el albarán no precarga un parte ya facturado y guarda de qué parte salió. Por la ruta real
   // contra el banco (sesión, alta, fila); la decisión pura (①) corre siempre.
   'scrum1914-precarga-sin-partes-facturados.test.mjs': 1,
+  // SCRUM-1938: las fotos del parte por la ruta real (subida, idempotencia, tope, texto, candado de firma,
+  // histórico del trabajo y tenencia). Necesita banco porque escribe filas en `attachments`; el dominio y
+  // la pantalla (los otros 12) corren siempre.
+  'scrum1938-fotos-del-parte.test.mjs': 1,
   // SCRUM-1915 ②: silenciar a un cliente escribe `merchants.flags` con `jsonb_set` en UNA sentencia; que
   // ese SQL sea válido, no pise flags y no pierda silencios concurrentes solo lo dice el MOTOR. La puerta
   // y la ruta (con la base doblada) corren siempre en `scrum1915-boton-de-emergencia.test.mjs`.

@@ -115,6 +115,9 @@ const TABLES = [
   // negocio. Un parte firmado es la prueba de que el trabajo se hizo; que no esté en el dump
   // se descubriria despues de restaurar, que es cuando ya no tiene arreglo.
   'partes_trabajo',
+  // SCRUM-1939: los tramos de tiempo de cada parte (cuándo se empezó y se paró). Sin ellos, un parte
+  // restaurado perdería el tiempo apuntado a pie de obra.
+  'parte_tramos',
   // SCRUM-914: los equipos del cliente (marca, modelo, nº de serie, garantía). Datos del negocio
   // que no se reconstruyen tras restaurar; cuelgan de `merchants` y `customers`, que van antes.
   'equipments',

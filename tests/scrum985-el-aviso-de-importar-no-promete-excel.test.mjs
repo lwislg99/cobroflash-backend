@@ -48,6 +48,11 @@ const EXCEL_PERMITIDO = [
   { fichero: 'public/dashboard/js/customersView.js', fragmento: 'importBtn.title = "Importar clientes desde un fichero CSV o Excel"' },
   // SCRUM-1022c (comentario 17019): el título del modal nombra los dos formatos; el botón, ninguno.
   { fichero: 'public/dashboard/js/csvImport.js', fragmento: "titulo: '⬆ Importar clientes desde CSV o Excel'" },
+  // SCRUM-1905b: la vista previa que sustituye a ese modal pinta LOS MISMOS tres fragmentos firmados, y su
+  // servidor (`/import/analizar`, `leerFichero`) también lee `.xlsx`. Aprobado por el orquestador (r41).
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'o el <strong>.xlsx</strong> de tu Excel' },
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'accept=".csv,.txt,.xlsx"' },
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: "titulo: '⬆ Importar clientes desde CSV o Excel'" },
   // SCRUM-1086 (23-sep-2026): «sin post-its ni Excel» no promete leerlo — dice que no hace falta.
   { fichero: 'public/index.html', fragmento: 'sin post-its ni Excel' },
 ];
@@ -86,12 +91,14 @@ test('SCRUM-985 · SCRUM-1022c — el selector ofrece exactamente lo que el serv
   // Igualdad de CONJUNTO: ni falta el .xlsx (función invisible) ni sobra un .xls/.ods que no se lee.
   assert.deepEqual(aceptados.sort(), ['.csv', '.txt', '.xlsx']);
 
-  // La condición que hace verdad el `.xlsx`: las DOS rutas de importar miran la firma del fichero.
+  // La condición que hace verdad el `.xlsx`: el lector del servidor mira la firma del fichero.
   // Sin esto, el `accept` volvería a prometer lo que no se lee, que es lo que este fichero impide.
-  const rutas = leer('src/modules/system/app/routes/customersAdmin.routes.ts');
-  const llamadas = rutas.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l) && /\bpareceXlsx\(bytes\)/.test(l));
-  assert.equal(llamadas.length, 2,
-    `🔴 las rutas de importar deberían mirar la firma del .xlsx en /import/preparar y en /import; veo ${llamadas.length}`);
+  // SCRUM-1955: /import/preparar y /import (las dos rutas que la miraban) se retiraron; el fichero
+  // lo lee ahora `leerFichero` del motor, por el que pasan /import/analizar y /import/ejecutar.
+  const motor = leer('src/modules/system/domain/importadorClientes/motor.ts');
+  const llamadas = motor.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l) && /\bpareceXlsx\(bytes\)/.test(l));
+  assert.equal(llamadas.length, 1,
+    `🔴 el lector del importador (importadorClientes/motor.ts) debería mirar la firma del .xlsx; veo ${llamadas.length}`);
 });
 
 test('SCRUM-985 · SCRUM-1022 — el lector de hojas de cálculo es el autorizado', () => {
