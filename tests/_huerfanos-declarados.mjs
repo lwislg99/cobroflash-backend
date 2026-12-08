@@ -929,6 +929,15 @@ export const DECLARADOS = [
     motivo: 'Tope del texto de la foto: vivo en `textoDeFoto` y copiado como `TEXTO_FOTO_MAX` en '
       + 'public/dashboard/js/parteFotos.js (maxlength), porque el front no puede importar de src/.',
     exports: ['TEXTO_FOTO_MAX'] },
+  // SCRUM-1940 · los topes de los «qué hay que hacer» propios del parte. Los ejecuta
+  // `leerQueHayQueHacerPropio` en su propio módulo; el test de SCRUM-1940 los lee de aquí para fijar
+  // los dos bordes (el tope entra, el tope + 1 se rechaza) sin escribir el número a mano. El de largo
+  // va además copiado como `maxlength="500"` en public/dashboard/js/parteDetailView.js.
+  { modulo: 'src/modules/jobs/domain/parteQueHayQueHacer.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-08',
+    motivo: 'Topes vivos dentro de `leerQueHayQueHacerPropio`; exportados para que '
+      + 'tests/scrum1940-parte-puntos-propios.test.mjs fije los bordes desde la fuente.',
+    exports: ['MAX_LARGO_PUNTO', 'MAX_PUNTOS_PROPIOS'] },
 ];
 
 /** Los pares `módulo::export` declarados, aplanados. */
