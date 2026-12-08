@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YaQu Consultoría IA</title>
+<link rel="stylesheet" href="/fonts/inter.css">
+<link rel="stylesheet" href="/consultoria/consultoria.css">
+</head>
+<body>
+
+<canvas id="campo" aria-hidden="true"></canvas>
+<canvas id="hilos" aria-hidden="true"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+
+
+<header class="top capa"><div class="wrap">
+  <div class="marca">Ya<i>Qu</i> Consultoría</div>
+  <nav aria-label="Secciones"><a href="#metodo">Método</a><a href="#servicios">Servicios</a><a href="#prueba">Prueba</a><a href="#diagnostico">Diagnóstico</a><a class="mini" href="#contacto">Hablemos</a></nav>
+</div></header>
+
+<div class="hero capa"><div class="wrap">
+  <h1><span class="l">Tu empresa,</span><span class="l">convertida en sistema.</span></h1>
+  <p class="apoyo">Analizamos tus departamentos, automatizamos lo repetitivo y montamos tu IA propia, con examen delante.</p>
+  <div class="ctas"><button class="btn" type="button" data-ir="contacto">Pide tu diagnóstico gratuito</button><a class="lnk" href="#metodo">Ver el método</a></div>
+</div>
+<div class="scrollpista">scroll</div>
+</div>
+
+<section id="problema" class="capa"><div class="wrap sec">
+  <div class="kick">El problema</div>
+  <h2>Cada departamento va por su lado.</h2>
+  <p class="p">Datos repartidos, tareas que se copian dos veces y una IA de la que todos hablan sin decirte qué hacer el lunes. Toca cada zona del plano.</p>
+  <div class="oficina" id="oficina">
+    <canvas id="ofi3d" aria-label="Maqueta 3D de una empresa: dirección, oficina, compras y la furgoneta en la calle; toca cada zona"></canvas>
+    <div class="ofi-etis" id="ofi-etis" role="tablist" aria-label="Departamentos"></div>
+    <div class="lector"><span class="quien" id="lector-dep">—</span><span class="que" id="lector-lec">toca una zona de la maqueta</span></div>
+  </div>
+</div></section>
+
+<section id="metodo" class="capa"><div class="wrap sec">
+  <div class="kick">El método</div>
+  <h2>Cinco fases, cada una con entregable.</h2>
+  <p class="p">No empezamos por la tecnología: empezamos mirando cómo trabaja tu equipo. La IA es la última capa en entrar, nunca la primera.</p>
+  <div class="fases">
+    <div class="fila"><span class="n">01</span><div><h3>Diagnóstico por departamento</h3><p>Un día con cada equipo, midiendo. <b>Te llevas:</b> el mapa de lo que más tiempo os quita.</p></div></div>
+    <div class="fila"><span class="n">02</span><div><h3>La base, ya montada</h3><p>Tus datos migrados sin perder una fila, sobre un sistema probado que se amolda. <b>Te llevas:</b> todo funcionando y el equipo formado.</p></div></div>
+    <div class="fila"><span class="n">03</span><div><h3>Automatizar lo repetitivo</h3><p>Lo que tiene regla clara lo hace el sistema. <b>Te llevas:</b> flujos en marcha, vigilados por pruebas.</p></div></div>
+    <div class="fila"><span class="n">04</span><div><h3>Tu IA propia, con examen</h3><p>Alimentada con tus casos; solo entra si aprueba. <b>Te llevas:</b> el examen y su resultado, tal cual.</p></div></div>
+    <div class="fila"><span class="n">05</span><div><h3>Medición mensual</h3><p>Si una cifra baja, se apaga y se arregla. <b>Te llevas:</b> un informe al mes.</p></div></div>
+  </div>
+</div></section>
+
+<section id="servicios" class="capa"><div class="wrap sec">
+  <div class="kick">Servicios</div>
+  <h2>Lo que montamos.</h2>
+  <p class="p">Una parte ya corre cada día en empresas de servicios. La otra se construye contigo, siempre con su examen delante.</p>
+  <div class="dos">
+    <div class="ya"><h3>Ya construido</h3><ul>
+      <li>Base de trabajo completa<span>clientes, presupuestos, partes, gastos</span></li>
+      <li>Presupuestos firmados por WhatsApp<span>el cliente firma con el dedo</span></li>
+      <li>Partes y albaranes con foto<span>tiempo con un botón, dictado</span></li>
+      <li>Gastos con foto del ticket<span>propone, tú confirmas</span></li>
+      <li>Migración desde tus Excel<span>ni una fila perdida sin porqué</span></li>
+      <li>Cuadros de mando<span>beneficio, cobros, equipo</span></li>
+    </ul></div>
+    <div class="med"><h3>A medida, contigo</h3><ul>
+      <li>Tu IA propia, alimentada con tu empresa<span>examen antes de encender</span></li>
+      <li>Asistente interno con tus datos<span>consulta, no toca</span></li>
+      <li>Lectura de documentos<span>albaranes, pedidos, contratos</span></li>
+      <li>WhatsApp supervisado<span>tu equipo al mando</span></li>
+      <li>Previsión de carga y compras<span>con tu histórico</span></li>
+      <li>Integraciones y formación<span>con vuestros casos</span></li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section id="prueba" class="capa"><div class="wrap sec">
+  <div class="kick">La prueba</div>
+  <h2>Así nos lo exigimos a nosotros.</h2>
+  <p class="p">Construimos nuestro propio sistema con equipos de agentes de IA. Este es el control de calidad que aplicamos, y el que montamos en tu empresa.</p>
+  <div class="cifras">
+    <div class="cifra"><b data-fin="1896">0</b><span>ficheros de pruebas automáticas</span></div>
+    <div class="cifra"><b data-fin="48">0</b><span>vigilantes que impiden repetir un error</span></div>
+    <div class="cifra"><b data-fin="100">0</b><span>% de cambios que pasan la batería antes de producción</span></div>
+  </div>
+  <p class="fuente">cifras medidas sobre nuestro propio código el 4 de diciembre de 2026 · si un examen desmiente un número, el número se retira</p>
+</div></section>
+
+<section id="diagnostico" class="capa"><div class="wrap sec">
+  <div class="kick">Para empezar</div>
+  <h2>Un diagnóstico gratuito, por escrito.</h2>
+  <p class="p">Entendemos cómo trabajáis y te entregamos dónde se va el tiempo y qué haríamos primero. Si no sigues, el documento es tuyo igual.</p>
+  <ul class="lista3">
+    <li><b>El mapa</b> de tareas repetitivas, departamento a departamento.</li>
+    <li><b>Tres propuestas</b> ordenadas por impacto.</li>
+    <li><b>Qué es base y qué es a medida</b>, sin letra pequeña.</li>
+  </ul>
+  <button class="btn" type="button" data-ir="contacto">Quiero mi diagnóstico</button>
+</div></section>
+
+<section id="contacto" class="capa"><div class="wrap sec">
+  <div class="kick">Contacto</div>
+  <h2>Cuéntanos cómo trabaja tu empresa.</h2>
+  <p class="p">Te respondemos en persona, no un robot.</p>
+  <form class="cf-contacto" id="form-contacto">
+    <div class="fila2">
+      <label>Nombre<input id="c-nombre" name="nombre" autocomplete="name"></label>
+      <label>Empresa<input id="c-empresa" name="empresa" autocomplete="organization"></label>
+    </div>
+    <div class="fila2">
+      <label>Teléfono o email<input id="c-contacto" name="contacto"></label>
+      <label>Personas<select id="c-personas" name="personas"><option>1-5</option><option>6-20</option><option>21-50</option><option>Más de 50</option></select></label>
+    </div>
+    <label>¿Qué os quita más tiempo? (opcional)<textarea id="c-texto" name="texto" rows="3"></textarea></label>
+    <div class="ctas"><button class="btn" type="submit">Enviar mi caso</button><span class="avi" id="form-aviso" hidden>Formulario en marcha esta misma semana. Si te corre prisa: entra en yaqu.app y escríbenos desde tu cuenta.</span></div>
+  </form>
+</div></section>
+
+
+<footer class="capa"><div class="wrap"><span>YaQu · Consultoría de IA y automatización para empresas de servicios</span><span>ES · Madrid</span></div></footer>
+
+<script src="/consultoria/consultoria.js"></script>
+
+</body>
+</html>
