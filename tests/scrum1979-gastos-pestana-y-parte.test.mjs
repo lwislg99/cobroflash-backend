@@ -160,7 +160,6 @@ test('SCRUM-1979 · 🔴 la línea «Gastos de este trabajo» de «El trabajo» 
 // Y la fila de la ficha (`job-doc-row gasto-fila`, flexible) la venía pintando la REJILLA de esa vista.
 const fs = await import('node:fs');
 const leer = (r) => fs.readFileSync(path.join(RAIZ, r), 'utf8');
-const sinComentarios = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 test('SCRUM-1979 · la pestaña no usa la barra FIJA de la vista Gastos, y su barra propia no la usa nadie más', () => {
   const ficha = soloCodigo(leer('public/dashboard/js/jobDetailView.js'), 'jobDetailView.js'); // sin comentarios (SCRUM-694)
@@ -170,7 +169,8 @@ test('SCRUM-1979 · la pestaña no usa la barra FIJA de la vista Gastos, y su ba
 });
 
 test('SCRUM-1979 · la fila de gasto de la FICHA es flexible: la rejilla de la vista Gastos no se la come', () => {
-  const css = sinComentarios(leer('public/dashboard/css/styles.css'));
+  // Se lee el CSS tal cual: los dos patrones exigen un selector seguido de `{`, y ningún comentario lo trae.
+  const css = leer('public/dashboard/css/styles.css');
   const regla = /\.job-doc-row\.gasto-fila\s*\{([^}]*)\}/.exec(css);
   assert.ok(regla, '🔴 falta la regla de doble clase que devuelve la fila de la ficha a `flex`');
   assert.match(regla[1], /display:\s*flex/, '🔴 la fila de la ficha no recupera `display: flex`');
