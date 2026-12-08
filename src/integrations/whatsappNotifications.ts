@@ -124,9 +124,11 @@ export async function notifyMerchantAlert(params: {
   if (!to) return { ok: false, via: 'none' };
 
   // 1) Ventana 24 h abierta → botón-enlace (si hay cta) o texto libre.
+  // SCRUM-1953: los tres envíos van al teléfono DEL MERCHANT (`merchantPhone`), no a un cliente
+  // final: la puerta de envíos (OFF / silenciados) no los corta. Se declara en cada uno.
   const windowResult = params.cta
-    ? await sendWhatsAppCtaUrl({ to, merchantId: params.merchantId, bodyText: params.freeText, buttonText: params.cta.text, url: params.cta.url }).catch(() => ({ ok: false as const }))
-    : await sendWhatsAppText({ to, merchantId: params.merchantId, text: params.freeText }).catch(() => ({ ok: false as const }));
+    ? await sendWhatsAppCtaUrl({ to, merchantId: params.merchantId, exentoDeLaPuerta: 'aviso-al-merchant', bodyText: params.freeText, buttonText: params.cta.text, url: params.cta.url }).catch(() => ({ ok: false as const }))
+    : await sendWhatsAppText({ to, merchantId: params.merchantId, exentoDeLaPuerta: 'aviso-al-merchant', text: params.freeText }).catch(() => ({ ok: false as const }));
   if (windowResult.ok) return { ok: true, via: 'text' };
 
   // 2) Ventana cerrada / error → fallback a plantilla.
@@ -134,6 +136,7 @@ export async function notifyMerchantAlert(params: {
     const result = await sendWhatsAppTemplate({
       to,
       merchantId: params.merchantId,
+      exentoDeLaPuerta: 'aviso-al-merchant', // SCRUM-1953: va al merchant
       ...buildMerchantAlert({
         customerName: params.customerName || 'Un cliente',
         action: params.action,

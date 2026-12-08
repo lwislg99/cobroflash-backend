@@ -1,0 +1,11 @@
+﻿ROJO ✔ · tests/scrum1870-generador-panel.test.mjs · return Math.round((cuentaDe(version, ['dentro']) * 100) / total);
+ROJO ✔ · tests/scrum1870-generador-panel.test.mjs · pieza: ['ticket', 'titulo', 'quien', 'estado', 'ref', 'medidoA'],
+ROJO ✔ · tests/scrum1870-generador-panel.test.mjs · if (CLAVE_DE_CIFRA.test(k)) {
+ROJO ✔ · tests/scrum1870-generador-panel.test.mjs · if (PORCENTAJE_EN_TEXTO.test(t)) {
+ROJO ✔ · tests/scrum1870-generador-panel.test.mjs · for (const p of PUBLICO) {
+ROJO ✔ · tests/scrum1943-panel-resumen.test.mjs · const robot = vivas.filter((p) => p.estado === 'robot');
+ROJO ✔ · tests/scrum1943-panel-resumen.test.mjs · const hoy = conFecha.length === 0 ? null
+ROJO ✔ · tests/scrum1943-panel-resumen.test.mjs · : conFecha.filter((p) => claveDia(p.dentroEl) === diaDelPanel);
+ROJO ✔ · tests/scrum1943-panel-resumen.test.mjs · if ('dentroEl' in p && p.estado !== 'dentro')
+ROJO ✔ · tests/scrum1943-panel-resumen.test.mjs · if ((p.estado === 'dentro' || p.estado === 'robot') && !rs.some((r) =>
+todas las mutaciones ponen su test en ROJO

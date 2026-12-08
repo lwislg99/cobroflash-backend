@@ -96,6 +96,10 @@ export const ORDEN_BORRADO_MERCHANT: readonly string[] = [
   // ya NO va en este bloque: va al final, justo antes de `customer` y DESPUÉS de `equipment`, que
   // le apunta sin FK (ver allí).
   'auditLog', 'whatsAppMessage', 'legalAcceptance', 'customerEvent', 'attachment', 'emailMessage',
+  // SCRUM-1939 · `parteTramo` cuelga de su parte por `parte_id` SIN FK (docs/sql/scrum-1939-parte-tramos.sql)
+  // y no le apunta nadie: va ANTES que `parteTrabajo`, para que un fallo a mitad no deje tramos de un
+  // parte que ya no existe.
+  'parteTramo',
   'parteTrabajo',
   // Documentos: albarán antes que factura (el albarán apunta a la factura que lo consolidó).
   // SCRUM-1732 · `invoicePayment` antes que `invoice` y `charge`: cuelga de los dos con FK RESTRICT.

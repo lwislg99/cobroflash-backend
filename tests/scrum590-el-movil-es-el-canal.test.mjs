@@ -110,6 +110,8 @@ async function enviarDeVerdad({ cliente, dadosDeBaja = [] }) {
   const respuestas = {
     'quote.findUnique': () => quote,
     'customer.findMany': () => dadosDeBaja,
+    // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+    'merchant.findUnique': () => ({ country: 'ES', flags: null }),
   };
 
   // El doble se inyecta en la caché de módulos ANTES del primer `require` de `dist/`.

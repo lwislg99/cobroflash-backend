@@ -1,0 +1,8 @@
+BASE {"tests":15,"pass":15,"fail":0,"salida":0,"bytes":3577,"caidos":[]}
+MUT {"cae":"el código de un correo ANTERIOR no vale","tests":15,"pass":14,"fail":1,"salida":1,"bytes":4515,"caidos":["SCRUM-1894 ③ · el código de un correo ANTERIOR no vale; el del último,"],"caeElNombrado":true}
+MUT {"cae":"la segunda vez, 401","tests":15,"pass":12,"fail":3,"salida":1,"bytes":6576,"caidos":["SCRUM-1894 ② · el código bueno abre sesión (cookie) y gasta la fila; l","SCRUM-1894 ③ · el código de un correo ANTERIOR no vale; el del último,","SCRUM-1894 ③ · un código CADUCADO no vale"],"caeElNombrado":false}
+MUT {"cae":"una INVITACIÓN al equipo","tests":15,"pass":14,"fail":1,"salida":1,"bytes":4517,"caidos":["SCRUM-1894 ③ · una INVITACIÓN al equipo (7 días) no es un correo de ac"],"caeElNombrado":true}
+NO-APLICA 0 dist/modules/auth/app/routes/auth.routes.js | if (hitRateLimit(`codigo-por-correo:${email}`, INTENTOS_DE_C
+MUT {"cae":"(5ª, fuera del catálogo) correo sin código","tests":15,"pass":14,"fail":1,"salida":1,"bytes":4159,"caidos":["SCRUM-1894 ① · el correo del enlace lleva T1, el código de SU token y "],"caeElNombrado":false}
+MUT {"cae":"el tope POR CORREO salta","tests":15,"pass":14,"fail":1,"salida":1,"bytes":4532,"caidos":["SCRUM-1894 ⑤ · el tope POR CORREO salta al 6º intento aunque cada uno "],"caeElNombrado":true}
+RESTAURADO {"tests":15,"pass":15,"fail":0,"salida":0,"bytes":3577,"caidos":[]}

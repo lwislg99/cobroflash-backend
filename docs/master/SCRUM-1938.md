@@ -128,3 +128,9 @@ declaró el dato donde el guard lo pide.
 
 Local, sin la tanda entera (máquina corta de memoria): `npm run build` + los 18 ficheros de arriba y todos los
 `tests/*parte*.test.mjs` → 70 ficheros, 567 tests, **0 fallos**, 9 saltados (bancos). El veredicto completo es el del CI.
+
+**Segundo CI** (run 47331836146 sobre `ba20be733`): los dos obligatorios en VERDE; el meta-guard parte 2 salió
+CIEGO en la mutación «candado del POST quitado», porque su `cae` era el caso de RUTAS y el meta-guard corre sin
+banco (sale saltado). Cura en la rama: caso nuevo SIN banco, «el POST de fotos cierra con 409 si el parte ya no es
+borrador», que lee el handler con `soloCodigo` y exige candado → 409 firmado → antes del `create`; la mutación
+apunta a él. Medido en local: base verde, con la mutación aplicada el caso cae, fuente restaurado sin diff.

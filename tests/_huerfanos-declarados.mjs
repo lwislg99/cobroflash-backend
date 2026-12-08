@@ -836,6 +836,10 @@ export const DECLARADOS = [
     cat: 'VOCABULARIO_DEL_MODULO', desde: '2026-08-12',
     motivo: 'Las etiquetas de cabecera del importador de clientes; hoy solo constan en documentos.',
     exports: ['ETIQUETA_CAMPO'] },
+  { modulo: 'src/modules/system/domain/importarClientes.service.ts',
+    cat: 'SUPLANTADO_POR_UNA_COPIA', desde: '2026-12-04',
+    motivo: 'SCRUM-1955 parte 1 (J2): sin llamador desde que se retiraron POST /admin/customers/import y /import/preparar. El profesional SÍ importa clientes: lo sirven `importadorClientes/motor.ts` y `ejecutar.ts` por /import/analizar y /import/ejecutar (SCRUM-1905b). Hasta SCRUM-1962 parte 2, que los borra; hasta entonces sus tests son la única cobertura de casos que el motor nuevo aún no prueba.',
+    exports: ['importarClientes', 'proponerMapeo', 'csvDeRechazos', 'xlsxATextoCsv'] },
   { modulo: 'src/modules/system/domain/puertaClienteReal.ts',
     cat: 'VOCABULARIO_DEL_MODULO', desde: '2026-08-12',
     motivo: 'Constante exportada para ser la única fuente del término; hoy la lee su propio módulo y su test, no otro módulo.',
@@ -925,6 +929,15 @@ export const DECLARADOS = [
     motivo: 'Tope del texto de la foto: vivo en `textoDeFoto` y copiado como `TEXTO_FOTO_MAX` en '
       + 'public/dashboard/js/parteFotos.js (maxlength), porque el front no puede importar de src/.',
     exports: ['TEXTO_FOTO_MAX'] },
+  // SCRUM-1940 · los topes de los «qué hay que hacer» propios del parte. Los ejecuta
+  // `leerQueHayQueHacerPropio` en su propio módulo; el test de SCRUM-1940 los lee de aquí para fijar
+  // los dos bordes (el tope entra, el tope + 1 se rechaza) sin escribir el número a mano. El de largo
+  // va además copiado como `maxlength="500"` en public/dashboard/js/parteDetailView.js.
+  { modulo: 'src/modules/jobs/domain/parteQueHayQueHacer.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-08',
+    motivo: 'Topes vivos dentro de `leerQueHayQueHacerPropio`; exportados para que '
+      + 'tests/scrum1940-parte-puntos-propios.test.mjs fije los bordes desde la fuente.',
+    exports: ['MAX_LARGO_PUNTO', 'MAX_PUNTOS_PROPIOS'] },
 ];
 
 /** Los pares `módulo::export` declarados, aplanados. */

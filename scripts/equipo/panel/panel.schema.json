@@ -83,7 +83,8 @@
             { "type": "null" }
           ]
         },
-        "medidoA": { "description": "Cuándo se midió ESTA fila contra GitHub/Jira. Se pinta en cada fila.", "$ref": "#/$defs/iso" }
+        "medidoA": { "description": "Cuándo se midió ESTA fila contra GitHub/Jira. Se pinta en cada fila.", "$ref": "#/$defs/iso" },
+        "dentroEl": { "description": "OPCIONAL (SCRUM-1943, aditivo). Sólo en una pieza «dentro»: cuándo entró en main (el mergedAt del PR). Con él se calcula «Entró hoy» del resumen; medidoA no sirve, porque es cuándo se MIDIÓ la fila. Si ninguna pieza lo trae, el panel dice que no lo sabe, no 0.", "$ref": "#/$defs/iso" }
       }
     },
     "kpi": {

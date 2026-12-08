@@ -202,6 +202,14 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   { method: 'POST',  path: '/admin/partes/:id/fotos', why: 'Fotos del antes y el después en el parte que él rellena en la obra (SCRUM-1938); solo en borrador' },
   { method: 'GET',   path: '/admin/partes/:id/fotos', why: 'Ver las fotos de su parte (SCRUM-1938)' },
   { method: 'PATCH', path: '/admin/partes/:id/fotos/:fotoId', why: 'Poner o cambiar el texto de una foto de su parte; solo el texto y solo en borrador (SCRUM-1938)' },
+  // SCRUM-1939 · el tiempo del parte: «Empezar a trabajar» ⇄ «Parar» y el tiempo a mano. Trabajo de
+  // campo puro, del que está en la obra. Pasan por `findParte` (sus obras, SCRUM-992), solo en
+  // borrador, y no sirven ni un importe: responden tramos (horas y minutos), nada más.
+  { method: 'POST',   path: '/admin/partes/:id/tramos/iniciar', why: 'Empezar a contar el tiempo del parte en la obra (SCRUM-1939); sin importes' },
+  { method: 'POST',   path: '/admin/partes/:id/tramos/parar', why: 'Parar el tiempo del parte (la comida, el final del día) (SCRUM-1939); sin importes' },
+  { method: 'POST',   path: '/admin/partes/:id/tramos', why: 'Apuntar a mano el tiempo que se olvidó contar (SCRUM-1939); sin importes' },
+  { method: 'PATCH',  path: '/admin/partes/:id/tramos/:tramoId', why: 'Corregir un tramo de tiempo de su parte en borrador (SCRUM-1939); sin importes' },
+  { method: 'DELETE', path: '/admin/partes/:id/tramos/:tramoId', why: 'Quitar un tramo de tiempo de su parte en borrador (SCRUM-1939); sin importes' },
   { method: 'POST',  path: '/admin/albaranes/:id/duplicar', why: 'Duplicar el parte de ayer para el de hoy: el técnico rellena partes en obra, y el duplicado nace en BORRADOR sin firma ni evidencia (SCRUM-302)' },
   { method: 'GET',   path: '/admin/albaranes/:id/pdf', why: 'Enseñar/enviar el parte firmado' },
   { method: 'POST',  path: '/admin/albaranes/:id/fotos', why: 'Fotos del trabajo hecho (MEDIA-1)' },
