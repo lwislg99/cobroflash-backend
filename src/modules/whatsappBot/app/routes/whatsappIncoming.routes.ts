@@ -565,6 +565,7 @@ async function handleIncomingText(from: string, text: string): Promise<void> {
         // excepcion lo paga un tercero que no participa, la excepcion sube a configuracion, no
         // baja a codigo.
         merchantId: quote.merchantId,
+        exentoDeLaPuerta: 'aviso-al-merchant', // SCRUM-1953: va al teléfono del merchant, no a un cliente
         to: mPhone,
         text: `✅ *${customer?.name || 'Cliente'}* aceptó el presupuesto #${(quote as any).quoteNumber ?? quote.id} (${formatMoneyEs(quote.total, quote.currency)}) por WhatsApp.`,
       }).catch(() => {});
@@ -608,6 +609,7 @@ async function handleIncomingText(from: string, text: string): Promise<void> {
         // excepcion lo paga un tercero que no participa, la excepcion sube a configuracion, no
         // baja a codigo.
         merchantId: quote.merchantId,
+        exentoDeLaPuerta: 'aviso-al-merchant', // SCRUM-1953: va al teléfono del merchant, no a un cliente
         to: mPhone,
         text: `❌ *${customer?.name || 'Cliente'}* rechazó el presupuesto #${(quote as any).quoteNumber ?? quote.id} por WhatsApp.`,
       }).catch(() => {});
