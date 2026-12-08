@@ -7213,6 +7213,23 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .imp-sugerencia { min-height:44px;padding:6px 14px;border:1px solid var(--neutral-200);border-radius:var(--r-full);background:var(--surface);color:var(--brand-tint-ink);font-size:12.5px;font-weight:600;cursor:pointer }
 .imp-sugerencia:hover { background:var(--brand-tint) }
 .imp-sugerencia:focus-visible { outline:none;box-shadow:var(--ring) }
+.imp-td-nota .ia-procedencia { margin:6px 0 0 6px }
+.imp-leyenda-ia .ia-procedencia { margin-right:6px }
+
+/* S2 · SCRUM-1927 · EL DISTINTIVO ✦ DE PROCEDENCIA (public/dashboard/js/distintivoIA.js). UN componente;
+   ficha en DESIGN.md «Distintivo ✦ de procedencia». Etiqueta de revisión, no botón: Verde Tinte con su
+   tinta (5,21:1, AA) y filete del mismo tono, más bajo que la sugerencia que acompaña. No habla solo por
+   el color: lleva la palabra «sugerido» y un aria-label firmado. El tooltip (T7) sale con el ratón Y con
+   el foco del teclado, y Escape lo cierra (data-ayuda-cerrada). Solo tokens: ningún color a mano. */
+.ia-procedencia { position:relative;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid var(--brand-tint-ink);border-radius:var(--r-full);background:var(--brand-tint);color:var(--brand-tint-ink);font-size:12px;font-weight:600;line-height:1.4;white-space:nowrap;vertical-align:middle;cursor:help }
+.ia-procedencia:focus-visible { outline:none;box-shadow:var(--ring) }
+.ia-procedencia__glifo { font-size:11px }
+.ia-procedencia__ayuda { position:absolute;left:0;bottom:calc(100% + 6px);z-index:2;width:max-content;max-width:240px;padding:6px 10px;border-radius:var(--r-md);background:var(--ink);color:var(--surface);box-shadow:var(--shadow-md);font-size:12px;font-weight:500;white-space:normal;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s }
+.ia-procedencia:hover .ia-procedencia__ayuda,
+.ia-procedencia:focus-visible .ia-procedencia__ayuda { opacity:1;visibility:visible }
+.ia-procedencia[data-ayuda-cerrada] .ia-procedencia__ayuda { opacity:0;visibility:hidden }
+@media (prefers-reduced-motion: reduce) { .ia-procedencia__ayuda { transition:none } }
+/* fin SCRUM-1927 */
 .imp-muestra { color:var(--body);overflow-wrap:anywhere }
 .imp-sin-nombre { margin:10px 0 0;font-size:13px;font-weight:600;color:var(--danger-ink) }
 .imp-acentos { margin-top:8px }

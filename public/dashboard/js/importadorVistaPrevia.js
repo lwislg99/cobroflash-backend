@@ -83,6 +83,13 @@
       .replace(/"/g, '&quot;');
   }
 
+  /**
+   * SCRUM-1927 · el ✦ de procedencia, del componente compartido (`distintivoIA.js`, cargado ANTES; el
+   * orden se declara en el banco). Sin fallback a propósito: si faltara, la pantalla lo enseña roto.
+   * Devuelve '' con cualquier origen que no sea 'ia'.
+   */
+  function distintivo(origen) { return window.distintivoIA.procedencia(origen); }
+
   /** A, B, … Z, AA, AB… — la letra de la columna, como en la hoja de cálculo. */
   function letraColumna(i) {
     let s = '';
@@ -135,7 +142,9 @@
     // que el plan con el mapeo de la persona ya no trae (su origen pasa a ser «persona»).
     const est = {
       base64: null, codificacion: null, desdeFichero: false,
-      plan: null, huella: null, inicial: [], mapeo: null,
+      // `origenIA`: el `cerebro.origen` de la PRIMERA propuesta ('ia' | 'codigo'). Solo con 'ia' se pinta
+      // el ✦ (SCRUM-1927, candado ④); el plan con el mapeo de la persona siempre trae 'codigo'.
+      plan: null, huella: null, inicial: [], mapeo: null, origenIA: null,
       pedida: 0, pendiente: false, ejecutando: false,
     };
 
@@ -217,6 +226,7 @@
         est.mapeo = { filaCabecera: d.mapeo.filaCabecera, columnas: d.mapeo.columnas.slice() };
         setAlert(null, '');
         if (nueva) {
+          est.origenIA = (d.cerebro && d.cerebro.origen) || null;
           est.inicial = d.columnas.map(function (c) {
             return { rol: c.rol, origen: c.origen, correccion: c.correccion || null, sugerencia: c.sugerencia || null };
           });
@@ -291,7 +301,9 @@
         '<p class="csv-guia">Cambia cualquier columna si no es lo que pone. El recuento se actualiza al momento.</p>',
         '<label class="imp-etiqueta" for="imp-cabecera">Fila de los títulos</label>',
         '<select id="imp-cabecera" class="imp-cabecera csv-campo-select">' + opcionesCab.join('') + '</select>',
-        (haySugerencias ? '<p class="imp-leyenda-ia">✦ Sugerencia automática: no cambia nada hasta que la eliges.</p>' : ''),
+        // SCRUM-1927 · el ✦ lo pone SOLO el componente (firma nº49, SCRUM-1656 c.23190), y solo con origen 'ia'.
+        (haySugerencias && distintivo(est.origenIA)
+          ? '<p class="imp-leyenda-ia">' + distintivo(est.origenIA) + 'Sugerencia automática: no cambia nada hasta que la eliges.</p>' : ''),
         '<div class="imp-tabla-scroll">',
         '<table class="imp-tabla">',
         '<thead><tr>' + titulos.join('') + '</tr><tr>' + selectores.join('') + '</tr><tr>' + notas.join('') + '</tr></thead>',
@@ -349,9 +361,12 @@
         if (ini.origen === 'ninguno' && rolAhora === 'ignorar') {
           partes.push('<p class="imp-nota">No sabemos qué es esta columna. Elige un campo o déjala fuera.</p>');
         }
-        if (ini.sugerencia && ROTULO_ROL[ini.sugerencia.rol] && rolAhora !== ini.sugerencia.rol) {
+        // Sin origen 'ia' detrás no hay sugerencia que enseñar (candado ④ de SCRUM-1927). Elegida o
+        // editada por la persona (`rolAhora` ya es el sugerido), el botón y su ✦ se van.
+        if (ini.sugerencia && ROTULO_ROL[ini.sugerencia.rol] && rolAhora !== ini.sugerencia.rol && distintivo(est.origenIA)) {
           partes.push('<button type="button" class="imp-sugerencia" data-sugerencia-col="' + j + '" data-rol="'
-            + esc(ini.sugerencia.rol) + '">✦ Sugerencia: ' + esc(ROTULO_ROL[ini.sugerencia.rol]) + '</button>');
+            + esc(ini.sugerencia.rol) + '">Sugerencia: ' + esc(ROTULO_ROL[ini.sugerencia.rol]) + '</button>'
+            + distintivo(est.origenIA));
         }
         celda.innerHTML = partes.join('');
         const boton = celda.querySelector('.imp-sugerencia');

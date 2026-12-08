@@ -1236,6 +1236,8 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // `invoiceDetailView.js`, que lo consultan. `documentoAsignados.js` es el selector de
   // quién lleva el documento y va ANTES de los dos detalles que lo montan.
   'documentoAsignados.js',
+  // SCRUM-1927 · el ✦ de procedencia de la IA, UN componente. Va ANTES de su consumidor (abajo).
+  'distintivoIA.js',
   'economiaVisible.js',
   'facturasRecibidasView.js', // SCRUM-1040 (CON-04)
   'jobsCierreTrabajo.js',
@@ -1332,6 +1334,7 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   // editor el panel de gastos. Hoy los leen al RENDERIZAR, no al cargar; se declara igual para que
   // un merge que los reordene no convierta ese «hoy» en una pantalla rota mañana.
   { antes: 'gastosDelTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-1898b: «+ Gasto» y la lista de gastos de la ficha' },
+  { antes: 'distintivoIA.js', despues: 'importadorVistaPrevia.js', motivo: 'SCRUM-1927: el ✦ de las sugerencias de la vista previa' },
   { antes: 'gastosEnElEditor.js', despues: 'quotesView.js', motivo: 'SCRUM-1898b (c): el panel «+ Gastos de este trabajo» del editor' },
   { antes: 'switchTipoArticulo.js', despues: 'productsView.js', motivo: 'SCRUM-609: el switch Producto|Servicio' },
   { antes: 'quoteApartados.js', despues: 'quotesDetailView.js', motivo: 'SCRUM-655: apartados, numeración y descripción' },

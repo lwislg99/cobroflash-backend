@@ -215,6 +215,12 @@ Sistema **estratificado pero suave**: las superficies descansan planas con un bo
 ### Progress / barra de avance
 - Componente compartido (`.progress` > `.progress-fill`) para **% cobrado** de un Trabajo y **% de uso** (plan/cuota). Track: Neutro claro (`--neutral-100`), pastilla (`--r-full`), alto ~8 px. Fill: **Verde Confianza** (`--green-600`) para avance/completo; **ámbar** (`--amber-500`) para estado parcial (o cerca de un límite en barras de uso). El ancho es DATO → único valor inline (`width:X%`); el resto son tokens. Motion sobria `width .2s`, anulada con `prefers-reduced-motion`. Accesible: `role="progressbar"` + `aria-valuenow/min/max`. Acompañar SIEMPRE de la cifra/porcentaje en texto (el color no es el único canal). El % cobrado se empareja con el status pill de cobro (Pagado/Parcial/Pendiente). Helper JS compartido **`progressBar(pct, estado, {cobrado, aceptado, currency})`** (`api.js`, SCRUM-12) que devuelve el bloque (label "Cobrado X de Y · %" + barra); úsalo desde las vistas en vez de duplicar el markup.
 
+### Distintivo ✦ de procedencia
+- Componente compartido (`public/dashboard/js/distintivoIA.js`, SCRUM-1927) que marca lo que **propuso la IA** para que la persona lo revise: `distintivoIA.procedencia(origen)` devuelve el chip **solo** si `origen === 'ia'`; con cualquier otro, nada. Ninguna vista escribe su marcado a mano.
+- Pastilla (`--r-full`) baja, 12px peso 600: fondo Verde Tinte (`--brand-tint`), texto y filete en su tinta (`--brand-tint-ink`, 5,21:1). Nunca relleno de marca: una sugerencia no habla más alto que la decisión de la persona. Foco con el anillo Foco (`--ring`).
+- No depende del color ni del glifo: el ✦ va con `aria-hidden` junto a la palabra visible, y el chip lleva `role="img"` y su `aria-label` firmado. Tooltip en Tinta (`--ink`) sobre Elevado (`--shadow-md`) al pasar el ratón **y** con el foco del teclado; Escape lo cierra; `prefers-reduced-motion` sin transición.
+- Solo en el panel interno: **jamás** en un documento que sale del negocio (PDF, presupuesto del cliente, factura, WhatsApp) ni junto a nada fiscal. Si la persona edita o elige lo sugerido, el chip se va.
+
 ## 6. Do's and Don'ts
 
 ### Do:
