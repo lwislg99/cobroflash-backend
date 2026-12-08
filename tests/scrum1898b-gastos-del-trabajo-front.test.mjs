@@ -74,15 +74,26 @@ const pedidasDeLaLista = (llamadas) => llamadas.filter((l) => /\/admin\/jobs\/7\
 // Nombres LITERALES, uno por rol (SCRUM-1415: la tanda no puede perder un test de nombre construido).
 async function sinPresupuestoTieneGasto(rol) {
   const { cuerpo } = await montar({ rol });
-  assert.equal(botonPorTexto(cuerpo, '+ Gasto').length, 1,
+  // SCRUM-1979 (c.23268): dos, cabecera y pestaña «Gastos»; el reparto lo fija el test de abajo.
+  assert.equal(botonPorTexto(cuerpo, '+ Gasto').length, 2,
     '🔴 la avería sin presupuesto no tiene botón de gasto (jobDetailView lo ataba a job.quote)');
 }
 test('SCRUM-1898b (a) · 🔴 un trabajo SIN presupuesto tiene «+ Gasto» (tecnico)', () => sinPresupuestoTieneGasto('tecnico'));
 test('SCRUM-1898b (a) · 🔴 un trabajo SIN presupuesto tiene «+ Gasto» (admin)', () => sinPresupuestoTieneGasto('admin'));
 
-test('SCRUM-1898b (a) · con presupuesto también hay UN «+ Gasto» (ni cero ni dos)', async () => {
+// SCRUM-1979 · desde la pestaña «Gastos» son DOS «+ Gasto», cada uno en su sitio nombrado: el de la
+// cabecera (SCRUM-316 G1, secundaria: un toque desde cualquier pestaña) y el de [data-seccion=gastos]
+// (pedido del fundador 8-dic, SCRUM-1979). Firmado por el orquestador por delegación, SCRUM-1656
+// c.23268 (opción A). Sigue cazando un TERCERO o uno fuera de su sitio; que los dos abran por la
+// misma puerta (`abrirAltaDeGasto`) lo mide `tests/scrum1979-gastos-pestana-y-parte.test.mjs`.
+test('SCRUM-1898b (a) · con presupuesto también hay «+ Gasto»: EXACTAMENTE dos, cabecera y pestaña «Gastos» (SCRUM-1979, c.23268)', async () => {
   const { cuerpo } = await montar({ rol: 'admin', conPresupuesto: true });
-  assert.equal(botonPorTexto(cuerpo, '+ Gasto').length, 1);
+  const botones = botonPorTexto(cuerpo, '+ Gasto');
+  assert.equal(botones.length, 2, `🔴 se esperaban dos «+ Gasto» (cabecera y pestaña); hay ${botones.length}`);
+  const enLaPestana = (n) => { for (let p = n; p; p = p.parentNode) if (p.dataset && p.dataset.seccion === 'gastos') return true; return false; };
+  assert.equal(botones.filter(enLaPestana).length, 1, '🔴 uno, y solo uno, va dentro de [data-seccion=gastos]');
+  const enCabecera = (n) => { for (let p = n; p; p = p.parentNode) if (String(p.className || '').split(/\s+/).includes('detail-head-acciones')) return true; return false; };
+  assert.equal(botones.filter(enCabecera).length, 1, '🔴 el otro va en la cabecera (SCRUM-316 G1)');
 });
 
 // ═══ (a) EL MODAL CORTO DEL OPERARIO ════════════════════════════════════════════════════════════

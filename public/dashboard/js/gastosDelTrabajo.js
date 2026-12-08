@@ -217,6 +217,46 @@ function abrirGastoCorto(job, alGuardar) {
 }
 
 /**
+ * SCRUM-1979 / SCRUM-1982 · LA PUERTA ÚNICA DEL ALTA DE UN GASTO DE ESTE TRABAJO.
+ *
+ * Hasta aquí la decisión «qué modal» vivía dentro de la ficha (SCRUM-1898b): el JEFE, el suyo completo
+ * (`openExpenseModal`, expensesView.js, con el desglose fiscal); el OPERARIO, el corto. Desde 1979/1982
+ * hay TRES botones «+ Gasto» —cabecera de la ficha, pestaña «Gastos» y el parte— y los tres tienen que
+ * abrir lo mismo: un solo sitio decide, y ninguno puede quedarse con la regla vieja.
+ *
+ * La pregunta es la de la economía (`puedeVerEconomia`, lista BLANCA): un rol que no se reconoce cae
+ * al corto, que enseña menos — el lado seguro. Lo que falte se busca al LLAMAR, no al cargar.
+ *
+ * `job`: `{ id, titulo, quoteId }` (`quoteId` solo lo usa el modal del jefe; sin él, `null`).
+ * `alGuardar`: lo que se hace tras guardar (la ficha vuelve a pedir su lista; el parte, nada).
+ * Devuelve `false` si no hay modal que abrir (quien pinta el botón lo pregunta antes con `hayAltaDeGasto`).
+ */
+function abreElDelJefe() {
+  return typeof window !== 'undefined' && typeof window.puedeVerEconomia === 'function'
+    && !!window.puedeVerEconomia(window.appUserRole);
+}
+
+function hayAltaDeGasto() {
+  return abreElDelJefe() ? typeof openExpenseModal === 'function' : typeof abrirGastoCorto === 'function';
+}
+
+function abrirAltaDeGasto(job, alGuardar) {
+  if (!job || job.id == null || !hayAltaDeGasto()) return false;
+  if (!abreElDelJefe()) {
+    abrirGastoCorto({ id: job.id, titulo: job.titulo }, alGuardar);
+    return true;
+  }
+  openExpenseModal(null, {
+    job: { id: job.id, quoteId: job.quoteId != null ? job.quoteId : null, titulo: job.titulo },
+    onSaved: async () => {
+      if (typeof showToast === 'function') showToast(TEXTOS_GASTO_EXISTENTES.anadido);
+      if (typeof alGuardar === 'function') await alGuardar();
+    },
+  });
+  return true;
+}
+
+/**
  * (b) · ¿QUÉ SE SABE de la valoración de un gasto? Tres respuestas, y la tercera es la que importa:
  *   · `{ quoteId, numeroVisible, importe }` → está en ese presupuesto («✓ en el presupuesto {N}»);
  *   · `null`                                 → el servidor miró y no está («○ sin valorar»);
@@ -293,6 +333,23 @@ function pintarFilasDeGastos(sec, gastos, o) {
       ver.type = 'button';
       ver.className = 'btn-ghost btn-sm gasto-fila__foto';
       ver.textContent = '📷';
+      // SCRUM-1979 · en la pestaña «Gastos», la foto del ticket EN MINIATURA dentro del MISMO botón (la
+      // misma ruta que abre; la sesión va en la cookie, como las fotos del parte). El 📷 sigue siendo el
+      // texto del botón: con la miniatura cargada, el CSS lo aparta a la vista; si no carga —una foto
+      // que la ruta no sabe servir da 415—, se quita la imagen y vuelve a verse. Un hueco roto no dice nada.
+      if (opc.miniatura) {
+        const mini = document.createElement('img');
+        mini.className = 'gasto-fila__miniatura';
+        mini.alt = '';
+        mini.loading = 'lazy';
+        mini.addEventListener('error', () => {
+          mini.remove();
+          ver.classList.remove('gasto-fila__foto--mini');
+        });
+        mini.setAttribute('src', `/admin/expenses/${encodeURIComponent(g.id)}/foto`);
+        ver.classList.add('gasto-fila__foto--mini');
+        ver.insertBefore(mini, ver.firstChild);
+      }
       // «Verla»: el texto que ya lleva el botón de la foto en el alta (`TEXTO_FOTO_VERLA`), aquí
       // como nombre accesible del icono. Sin texto nuevo.
       ver.setAttribute('aria-label', 'Verla');
@@ -333,10 +390,12 @@ function pintarFilasDeGastos(sec, gastos, o) {
 if (typeof window !== 'undefined') {
   window.TEXTOS_GASTOS_DEL_TRABAJO = TEXTOS_GASTOS_DEL_TRABAJO;
   window.abrirGastoCorto = abrirGastoCorto;
+  window.abrirAltaDeGasto = abrirAltaDeGasto; // SCRUM-1979/1982
+  window.hayAltaDeGasto = hayAltaDeGasto; // SCRUM-1979/1982
   window.pintarFilasDeGastos = pintarFilasDeGastos;
   window.estadoDeValoracion = estadoDeValoracion;
   window.importeTecleado = importeTecleado;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { TEXTOS_GASTOS_DEL_TRABAJO, importeTecleado, estadoDeValoracion, sumasDelPie };
+  module.exports = { TEXTOS_GASTOS_DEL_TRABAJO, importeTecleado, estadoDeValoracion, sumasDelPie, abrirAltaDeGasto, hayAltaDeGasto };
 }

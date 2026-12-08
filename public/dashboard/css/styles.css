@@ -3836,6 +3836,32 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 .gasto-fila__autor { color: var(--muted); font-size: 12.5px; }
 .gasto-fila__estado { flex-basis: 100%; font-size: 12.5px; color: var(--muted); }
 .gasto-fila__estado--valorado { color: var(--ok-ink); font-weight: 600; }
+/* SCRUM-1979: en la pestaña «Gastos», la foto del ticket en miniatura dentro del mismo botón de 44 px
+   (la medida de `.parte-foto-mini`, a escala de fila). Si la foto no carga, vuelve el 📷. */
+.gasto-fila__foto--mini {
+  padding: 0; width: 44px; height: 44px; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--neutral-100);
+  cursor: zoom-in;
+  font-size: 0; /* el 📷 sigue siendo el texto del botón; con la miniatura delante no se pinta */
+}
+.gasto-fila__foto--mini:focus-visible { outline: none; box-shadow: var(--ring); }
+/* SCRUM-1979 · DEFECTO DE PASO: la REJILLA de la vista Gastos (`.gasto-fila` de SCRUM-920, más abajo,
+   cinco columnas y áreas con nombre a ≤900 px) se comía también la fila de la ficha, que es un
+   `.job-doc-row` flexible (las reglas de arriba cuentan con `flex-wrap`): concepto en el hueco «1fr»,
+   la fecha en una columna de 200 px, cursor de enlace y fondo al pasar en una fila que no se abre.
+   Doble clase = más específica que la rejilla, a cualquier ancho; la vista Gastos no lleva `job-doc-row`. */
+.job-doc-row.gasto-fila {
+  display: flex; gap: 4px 12px; padding: 14px 0; cursor: default;
+  border-top: 1px solid var(--neutral-100);
+}
+.job-doc-row.gasto-fila:first-child { border-top: none; padding-top: 4px; }
+.job-doc-row.gasto-fila:hover { background: none; }
+/* SCRUM-1979: la barra de la pestaña «Gastos» (su «+ Gasto»), con el ritmo de la de documentos. */
+/* (No `.gastos-barra`: ésa es la barra FIJA de la vista Gastos, SCRUM-920d.) */
+.gastos-trabajo-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.gasto-fila__miniatura { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* SCRUM-1982: «+ Gasto» en el parte, detrás de las fotos y antes de las firmas. */
+.parte-gasto { margin: 12px 0; }
 /* SCRUM-1898b (c): el panel «+ Gastos de este trabajo (N)» del editor. Panel junto a las líneas, no
    otra columna (maqueta §② (c)). Solo lo ve quien ve la economía. */
 .gastos-editor { margin-top: 8px; }
