@@ -10,7 +10,8 @@ import { requireRole } from '../../../../core/http/authMiddleware'; // SCRUM-55 
 import { canalDeWhatsApp } from '../../../../core/contacto/canalDeWhatsApp'; // SCRUM-1171
 import { seesOnlyOwnJobs, seesAllJobs, adminOnlyJobField, adminOnlyAlbaranField } from '../../../../core/http/roleCapabilities'; // SCRUM-147 / SCRUM-164 / SCRUM-1712
 import { lineasSinValorar, puedeEditarContenido, puedeEditarPrecios, type EstadoParte } from '../../domain/parteTrabajo'; // SCRUM-1908
-import { agruparFotosPorParte } from '../../domain/fotosDelParte'; // SCRUM-1938
+import { agruparFotosPorParte, destinoDeLaFoto, fotoDelCuerpo, FOTOS_MAX_POR_TRABAJO, MENSAJES_FOTOS_DEL_TRABAJO } from '../../domain/fotosDelParte'; // SCRUM-1938 · SCRUM-1974
+import { fotoYaSubida } from '../../domain/fotoDuplicada'; // SCRUM-1974: la misma idempotencia que el parte y el albarán
 import { trabajoParaElRol, descripcionDelCalendario } from '../../domain/trabajoParaElRol'; // SCRUM-1662 (c.21555)
 import { albaranParaElRol } from '../../domain/albaranParaElRol'; // SCRUM-1707 (c.21547 Q2)
 import { listExpenses } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
@@ -1070,32 +1071,132 @@ router.get('/:id/gastos', async (req, res) => {
  * con `merchantId`: un parte de otra cuenta con el mismo número de trabajo no se cuela (regla 2).
  * Grupos: partes más recientes primero; dentro, cronológico (`agruparFotosPorParte`).
  */
+// SCRUM-1974 · la puerta de las TRES rutas de fotos del trabajo (leer, subir, quitar): tenencia por
+// `merchantId` y, para el técnico, SUS trabajos — el candado que ya tenía el GET de SCRUM-1938, sacado
+// aquí para que las tres digan lo mismo (tres copias de un candado divergen, y la que se queda atrás da
+// ACCESO). 404 y no 403: el código no dice si el trabajo existe.
+async function findTrabajo(req: any): Promise<{ ok: true; job: { id: number } } | { ok: false; status: number }> {
+  const id = Number(req.params.id);
+  if (!cabeEnColumnaInt(id)) return { ok: false, status: 400 };
+  // SCRUM-860: solo lo que pide el candado; el trabajo no viaja en la respuesta.
+  const job = await prisma.job.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, operarioId: true } });
+  if (!job) return { ok: false, status: 404 };
+  if (seesOnlyOwnJobs(req.userRole) && job.operarioId !== req.teamMemberId) {
+    if (!(await asignadoAlTecnico(req.merchantId!, job.id, req.teamMemberId))) return { ok: false, status: 404 };
+  }
+  return { ok: true, job: { id: job.id } };
+}
+
+/** Lo que viaja de cada foto del TRABAJO: lo mismo que de las del parte, sin bytes ni sha. */
+const SELECT_FOTO_DEL_TRABAJO = { id: true, url: true, mime: true, texto: true, createdAt: true } as const;
+
+function fotosDelTrabajo(merchantId: number, jobId: number) {
+  return prisma.attachment.findMany({
+    where: { merchantId, entityType: 'job', entityId: jobId },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: SELECT_FOTO_DEL_TRABAJO,
+  });
+}
+
 router.get('/:id/fotos', async (req, res) => {
   try {
-    const id = Number(req.params.id);
-    if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
-    // SCRUM-860: solo lo que pide el candado; el trabajo no viaja en la respuesta.
-    const job = await prisma.job.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, operarioId: true } });
-    if (!job) return res.status(404).json({ error: 'not_found' });
-    if (seesOnlyOwnJobs(req.userRole) && job.operarioId !== req.teamMemberId) {
-      if (!(await asignadoAlTecnico(req.merchantId!, job.id, req.teamMemberId))) {
-        return res.status(404).json({ error: 'not_found' });
-      }
-    }
-    const partes = await prisma.parteTrabajo.findMany({
+    const found = await findTrabajo(req);
+    if (!found.ok) return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    const { job } = found;
+    const partes = (await prisma.parteTrabajo.findMany({
       where: { merchantId: req.merchantId, jobId: job.id },
       orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
-      select: { id: true, numero: true, fecha: true },
-    });
-    if (!partes.length) return res.json({ grupos: [] });
+      select: { id: true, numero: true, fecha: true, estado: true },
+    })).map((p) => ({ id: p.id, numero: p.numero, fecha: p.fecha, editable: puedeEditarContenido(p.estado as EstadoParte).ok }));
+    // SCRUM-1974: las que cuelgan del TRABAJO (subidas sin parte en borrador) y a dónde iría la siguiente.
+    const delTrabajo = await fotosDelTrabajo(req.merchantId!, job.id);
+    const destino = destinoDeLaFoto(partes);
+    if (!partes.length) return res.json({ grupos: [], delTrabajo, destino });
     const fotos = await prisma.attachment.findMany({
       where: { merchantId: req.merchantId, entityType: 'parte', entityId: { in: partes.map((p) => p.id) } },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { id: true, entityId: true, url: true, mime: true, texto: true, createdAt: true },
     });
-    return res.json({ grupos: agruparFotosPorParte(partes, fotos) });
+    return res.json({ grupos: agruparFotosPorParte(partes, fotos), delTrabajo, destino });
   } catch (err: any) {
     console.error('[GET /admin/jobs/:id/fotos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+/**
+ * POST /admin/jobs/:id/fotos — SCRUM-1974: sube una foto AL TRABAJO (`entityType: 'job'`).
+ *
+ * La pantalla solo la usa cuando el trabajo no tiene parte en borrador (`destino.tipo === 'trabajo'`); con
+ * borrador, la foto va a `POST /admin/partes/:id/fotos`. Calco de esa ruta: mismas reglas del cuerpo
+ * (`fotoDelCuerpo`), misma idempotencia por bytes (`fotoYaSubida`, una repetida no consume plaza) y el
+ * mismo servido (`GET /admin/attachments/:id`). Un trabajo no se firma: no hay candado de contenido.
+ */
+router.post('/:id/fotos', async (req, res) => {
+  try {
+    const found = await findTrabajo(req);
+    if (!found.ok) return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    const { job } = found;
+    // Los tres campos, nombrados AQUÍ: lo que la ruta lee del cuerpo se ve en la ruta (sonda de SCRUM-1185).
+    const foto = fotoDelCuerpo({ mime: req.body?.mime, data: req.body?.data, texto: req.body?.texto });
+    if (!foto.ok) {
+      return res.status(foto.status).json(foto.message ? { error: foto.error, message: foto.message } : { error: foto.error });
+    }
+    const yaEstan = await prisma.attachment.findMany({
+      where: { merchantId: req.merchantId, entityType: 'job', entityId: job.id },
+      select: { id: true, data: true },
+    });
+    const duplicada = fotoYaSubida(foto.buffer, yaEstan);
+    if (duplicada !== null) {
+      return res.json({ ok: true, already: true, attachmentId: duplicada, url: `/admin/attachments/${duplicada}` });
+    }
+    if (yaEstan.length >= FOTOS_MAX_POR_TRABAJO) {
+      return res.status(409).json({ error: 'max_fotos', message: MENSAJES_FOTOS_DEL_TRABAJO.tope });
+    }
+    const att = await prisma.attachment.create({
+      data: {
+        merchantId: req.merchantId!,
+        entityType: 'job',
+        entityId: job.id,
+        kind: 'photo',
+        url: '',
+        data: new Uint8Array(foto.buffer),
+        mime: foto.mime,
+        sizeBytes: foto.buffer.length,
+        texto: foto.texto,
+      },
+      select: { id: true },
+    });
+    await prisma.attachment.update({ where: { id: att.id }, data: { url: `/admin/attachments/${att.id}` } });
+    return res.status(201).json({ ok: true, attachmentId: att.id, url: `/admin/attachments/${att.id}` });
+  } catch (err: any) {
+    console.error('[POST /admin/jobs/:id/fotos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+/**
+ * DELETE /admin/jobs/:id/fotos/:fotoId — SCRUM-1974: quita una foto que cuelga del TRABAJO.
+ *
+ * Solo las del trabajo (`entityType: 'job'`): la foto de un PARTE se quita por su ruta
+ * (`DELETE /admin/partes/:id/fotos/:fotoId`), que es la que sabe que un parte firmado está congelado
+ * (409). Aquí un id de parte, de otro trabajo o de otro merchant borra 0 filas = 404. Devuelve las que
+ * quedan, para repintar.
+ */
+router.delete('/:id/fotos/:fotoId', async (req, res) => {
+  try {
+    const found = await findTrabajo(req);
+    if (!found.ok) return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    const { job } = found;
+    const fotoId = Number(req.params.fotoId);
+    if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });
+    const r = await prisma.attachment.deleteMany({
+      where: { id: fotoId, merchantId: req.merchantId, entityType: 'job', entityId: job.id },
+    });
+    if (r.count === 0) return res.status(404).json({ error: 'not_found' });
+    return res.json(await fotosDelTrabajo(req.merchantId!, job.id));
+  } catch (err: any) {
+    console.error('[DELETE /admin/jobs/:id/fotos/:fotoId]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });

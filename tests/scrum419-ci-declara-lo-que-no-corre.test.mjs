@@ -104,6 +104,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1945: «Quitar» una foto por la ruta real (candado de firma, tenencia, otro parte = 404). Necesita
   // banco porque borra filas de `attachments`; el visor y el botón (pantalla) corren siempre.
   'scrum1945-fotos-visor-y-quitar.test.mjs': 1,
+  // SCRUM-1974: subir y quitar fotos del TRABAJO por la ruta real (destino, idempotencia, una foto de parte
+  // no se borra por aquí, tenencia). Necesita banco porque escribe y borra filas de `attachments`; el
+  // dominio, la pantalla y el fuente corren siempre.
+  'scrum1974-fotos-del-trabajo.test.mjs': 1,
   // SCRUM-1915 ②: silenciar a un cliente escribe `merchants.flags` con `jsonb_set` en UNA sentencia; que
   // ese SQL sea válido, no pise flags y no pierda silencios concurrentes solo lo dice el MOTOR. La puerta
   // y la ruta (con la base doblada) corren siempre en `scrum1915-boton-de-emergencia.test.mjs`.
