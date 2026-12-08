@@ -40,8 +40,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'public/dashboard/js/parteFotos.js',
-    de: "          if (g.editable === true) {\n            atarQuitarDelGrupo(",
-    a: "          if (true) {\n            atarQuitarDelGrupo(",
+    // Un parte FIRMADO ofrecería «Quitar» en la pestaña del trabajo (el servidor diría 409).
+    de: "            pintarGaleria(fotos, g.editable === true, false) + '</div>';",
+    a: "            pintarGaleria(fotos, true, false) + '</div>';",
     cae: 'PANTALLA · parte en borrador: «Quitar» pregunta y va a la ruta del PARTE; parte firmado: sin «Quitar»',
   },
   {

@@ -60,3 +60,8 @@ completo». La pestaña era un escaparate de las fotos de los partes.
 - Local: 1974 + 1945 + 1938 → 40 tests, 37 pasan, 0 fallan, 3 saltados (los tres de RUTAS, sin
   `LIBRO_PG_URL` en esta máquina).
 - Mutaciones: catálogo → tests/scrum1974-fotos-del-trabajo.test.mjs
+  (3 declaradas; corridas a mano con la BASE sin mutar en verde: las 3 MUEREN. La primera versión de la
+  de pantalla VIVÍA —ataba «Quitar» en un grupo firmado que no pinta el botón, una mutación sin efecto— y
+  se cambió por la que pinta «Quitar» en todo grupo.)
+
+A9: sin fallo que generalice — un tropiezo cazado antes del commit: renombré el parámetro de «Quitar» en `pintarFoto` y rompía el ancla de una mutación del catálogo de SCRUM-1945; lo invertí (`editable` sigue mandando sobre «Quitar», `conTexto` es el nuevo) y el ancla quedó intacta. Lo cubre ya el meta-guard del catálogo, que exige que cada ancla exista
