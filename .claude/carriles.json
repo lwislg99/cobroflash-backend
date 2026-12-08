@@ -1,7 +1,7 @@
 {
-  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 4c9b1fe2fbed). NO se edita a mano: se cambia la tabla y se regenera.",
+  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 a85925873ac1). NO se edita a mano: se cambia la tabla y se regenera.",
   "fuente": "docs/equipo/dos-equipos.md",
-  "sha": "4c9b1fe2fbed",
+  "sha": "a85925873ac1",
   "areas": {
     "S0": "consultoría y auditoría: «¿esto existe hoy?», filtro de las afirmaciones de SU orquestador, dueña de `00-normas-comunes.md`, `dos-equipos.md` y `trampas-del-entorno.md`",
     "S1": "servidor: importes, presupuestos, gastos, mantenimientos, y el servidor de todo lo que no sea de J1-J3",
@@ -969,6 +969,13 @@
       "tipo": "puesto",
       "linea": 184,
       "dueno": "**S2**"
+    },
+    {
+      "patron": "scripts/trozos-de-la-tanda.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": 179,
+      "dueno": "**S3**"
     },
     {
       "patron": "scripts/_senal-de-nombres.mjs",
