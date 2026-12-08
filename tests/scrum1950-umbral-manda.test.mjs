@@ -226,7 +226,16 @@ test('SCRUM-1950 · ③ el acta lleva hashes y SOLO cifras (ni una celda ni un n
 
 // ── ④ el prompt versionado ───────────────────────────────────────────────────────────────────
 test('SCRUM-1950 · ④ cada tarea tiene su prompt en el repo, congelado; cambiarlo obliga a subir la versión', () => {
-  for (const tarea of Object.keys(REGISTRO_TAREAS)) {
+  // SCRUM-1987 · Una tarea puede estar REGISTRADA sin prompt (`gasto.leer_ticket`: su prompt nace con su
+  // banco). Lo que no puede es tener MEDIDA sin prompt, ni servirse sin él: sin huella, la válvula cierra.
+  const sinPrompt = Object.keys(REGISTRO_TAREAS).filter((t) => huellaDelPrompt(t) === null);
+  assert.deepEqual(sinPrompt, ['gasto.leer_ticket'], 'solo la tarea registrada sin banco puede no tener prompt');
+  for (const tarea of sinPrompt) {
+    assert.equal(REGISTRO_TAREAS[tarea].ultimaMedida, null, `${tarea}: una medida sin prompt no se sabe de qué prompt es`);
+    const conMedidaBuena = def(medidaBuena({ tarea, version: REGISTRO_TAREAS[tarea].version }), { version: REGISTRO_TAREAS[tarea].version });
+    assert.equal(veredictoDelBanco(tarea, conMedidaBuena, huellaDelPrompt(tarea)).sirve, false, `${tarea}: sin prompt se serviría`);
+  }
+  for (const tarea of Object.keys(REGISTRO_TAREAS).filter((t) => !sinPrompt.includes(t))) {
     assert.match(huellaDelPrompt(tarea) ?? '', /^[0-9a-f]{64}$/, `${tarea}: sin prompt en src/core/cerebro/prompts.ts`);
     assert.ok(Object.isFrozen(PROMPTS) && Object.isFrozen(PROMPTS[tarea]), `${tarea}: el prompt se puede tocar en caliente`);
   }
