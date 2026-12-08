@@ -71,6 +71,8 @@ const doble = dobleDeLaBase({
   'customerEvent.create': (a) => { banco.eventos.push(a.data); return a.data; },
   'invoice.findUnique': () => ({ ...banco.factura }),
   'invoice.findFirst': () => ({ ...banco.factura }),
+  // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+  'merchant.findUnique': () => ({ country: 'ES', flags: null }),
 });
 
 const fPrisma = rutaDe('dist/core/db/prisma.js');

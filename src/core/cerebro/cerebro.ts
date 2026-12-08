@@ -137,14 +137,17 @@ function congelarHondo<T>(o: T): T {
 export const REGISTRO_TAREAS: Readonly<Record<TareaId, DefinicionTarea>> = congelarHondo({
   'importador.mapeo_columnas': {
     version: '1',
-    banco: 'Banco híbrido del importador (S5, fuera del repo): apéndices H3 ciego, «PRUEBA REAL 3-dic» y H4 ciego',
+    banco: 'tests/scrum1949-banco-ia-importador.test.mjs: holdouts sintéticos H a H4 contra el motor.ts REAL, más las cintas de Qwen con el adaptador «falso» (SCRUM-1949)',
     // El 98 % es lo que el banco buscaba y no dio (SCRUM-1879 c.23118 y c.23120).
     umbral: 0.98,
+    // SCRUM-1949: hasta el 4-dic esta cifra era 0.5, medida sobre una COPIA (v4.mjs, fuera del repo;
+    // SCRUM-1879 c.23167). La de abajo la mide el banco de la suite sobre el motor de main, y el test
+    // exige que coincidan: ya no se copia a mano.
     ultimaMedida: {
-      fecha: '2026-12-03',
-      fuente: 'SCRUM-1879 c.23167',
-      acierto: 0.5,
-      nota: 'H4 ciego, combinada v4 congelada, primer intento: Qwen 50 % = Llama = solo código. Con UNA edición en la vista previa, 97,2 % y ningún cliente perdido. No pasa el umbral: el modelo solo sugiere.',
+      fecha: '2026-12-04',
+      fuente: 'SCRUM-1949 c.23196',
+      acierto: 0.045,
+      nota: 'H4 (H4a+H4b) tal cual, motor.ts real, primer intento: 8/176. Los NIF de relleno de los holdouts tienen la letra mal y el motor rechaza la fila (nif_no_valido); con el control recalculado, 88/176 = 0,5. H4b da 0 en las dos: la columna del nombre queda en «ignorar» y la arregla UNA edición. No pasa el umbral: el modelo solo sugiere.',
       pruebaReal: { fuente: 'SCRUM-1879 c.23151', aciertos: 0, de: 192, conUnaEdicion: 192 },
     },
   },
