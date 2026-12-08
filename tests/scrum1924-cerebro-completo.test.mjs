@@ -198,7 +198,8 @@ test('SCRUM-1924 · ③ tarea fuera del registro → no_disponible, y el adaptad
 });
 
 test('SCRUM-1924 · ③ el registro es CERRADO: exactamente sus tareas, congelado hasta el fondo', () => {
-  assert.deepEqual(Object.keys(REGISTRO_TAREAS), [MAPEO], 'una tarea nueva es un cambio revisado: se añade aquí a propósito');
+  // SCRUM-1987 ① añade `gasto.leer_ticket` (registrada, NO servida: sin medida ni prompt).
+  assert.deepEqual(Object.keys(REGISTRO_TAREAS), [MAPEO, 'gasto.leer_ticket'], 'una tarea nueva es un cambio revisado: se añade aquí a propósito');
   const congelado = (o) => Object.isFrozen(o) && Object.values(o).every((v) => (v && typeof v === 'object' ? congelado(v) : true));
   assert.ok(congelado(REGISTRO_TAREAS), 'nadie puede colar una tarea ni moverle el umbral en caliente');
   assert.throws(() => { 'use strict'; REGISTRO_TAREAS['otra'] = {}; });
@@ -207,12 +208,19 @@ test('SCRUM-1924 · ③ el registro es CERRADO: exactamente sus tareas, congelad
 });
 
 test('SCRUM-1924 · ③ cada tarea lleva {version, banco, umbral, ultimaMedida}; la semilla, su medida real', () => {
+  // SCRUM-1987 · Sin medir hay UNA, y es la que se registró sin banco a propósito. Una medida que
+  // desaparece de otra tarea no se cuela por aquí como «sin medir».
+  const sinMedir = Object.entries(REGISTRO_TAREAS).filter(([, d]) => d.ultimaMedida === null).map(([id]) => id);
+  assert.deepEqual(sinMedir, ['gasto.leer_ticket']);
   for (const [id, d] of Object.entries(REGISTRO_TAREAS)) {
     assert.match(d.version, /^\d+$/, `${id}: version`);
     assert.equal(typeof d.banco, 'string', `${id}: banco`);
     assert.ok(d.banco.length > 0, `${id}: banco`);
     assert.ok(d.umbral > 0 && d.umbral <= 1, `${id}: umbral es una proporción`);
+    assert.ok(Number.isInteger(d.msMax) && d.msMax > 0 && d.msMax <= 60_000, `${id}: msMax es un tope en ms (SCRUM-1987)`);
     const m = d.ultimaMedida;
+    if (m === null) continue; // la de arriba: no tiene cifras que mirar
+
     assert.match(m.fecha, /^\d{4}-\d{2}-\d{2}$/, `${id}: fecha`);
     assert.match(m.fuente, /^SCRUM-\d+ c\.\d+$/, `${id}: la medida se puede ir a leer`);
     assert.ok(m.acierto >= 0 && m.acierto <= 1, `${id}: acierto es una proporción`);

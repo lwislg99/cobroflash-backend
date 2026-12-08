@@ -31,6 +31,7 @@ import {
 import { allocateAlbaranNumber, AlbaranSerieSinAnioError } from '../../domain/albaranNumber.service'; // SCRUM-302: dentro de la tx
 import { siguienteNumeroDeAlbaran } from '../../domain/albaranSerie'; // SCRUM-1184: vista previa del número
 import { datosDuplicado } from '../../domain/albaranDuplicado'; // SCRUM-302: qué viaja al duplicado
+import { partesYaFacturados } from '../../domain/albaranDesdeParte'; // SCRUM-1986: el albarán mira si su parte ya se facturó
 // SCRUM-300 (C5): microcopy y normalización del firmante, en su fuente única.
 import { ERROR_ALBARAN_CAMBIADO, exigirNombreFirmante, normalizarLugarEntrega, resolverCalidadFirmante } from '../../domain/albaranFirmante';
 // SCRUM-361 (H6 · fase 2): dos editores a la vez dejaban de existir el uno para el otro.
@@ -390,16 +391,31 @@ router.get('/consolidables', async (req, res) => {
       where: { merchantId: req.merchantId!, jobId: { in: [...jobById.keys()] } },
       select: {
         id: true, numero: true, fecha: true, estado: true, modoValoracion: true,
-        invoiceId: true, lineas: true, jobId: true,
+        invoiceId: true, lineas: true, jobId: true, parteId: true, // SCRUM-1986
       },
       orderBy: { fecha: 'asc' },
     });
+    // SCRUM-1986 · la vista previa descarta lo mismo que `consolidar`: si no, ofrecería un albarán que
+    // luego da 409 al emitir.
+    const partesFacturados = await partesYaFacturados(prisma, { merchantId: req.merchantId!, parteIds: albaranes.map((a) => a.parteId) });
+    // SCRUM-1988 · y el albarán a medias (SCRUM-170, sin `invoiceId`): la MISMA consulta que
+    // `consolidar`. Sin ella, la vista previa lo ofrecía entero y al emitir daba 409 `facturado_parcial`
+    // (medido en banco, 8-dic-2026).
+    const conParcial = new Set(
+      (await prisma.albaranLineaFacturada.findMany({
+        where: { merchantId: req.merchantId!, albaranId: { in: albaranes.map((a) => a.id) } },
+        select: { albaranId: true },
+        distinct: ['albaranId'],
+      })).map((r) => r.albaranId),
+    );
 
     const candidatos: AlbaranCandidato[] = albaranes.map((a) => ({
       id: a.id, numero: a.numero, fecha: a.fecha, estado: a.estado,
       modoValoracion: a.modoValoracion, invoiceId: a.invoiceId,
       customerId, jobId: a.jobId,
       tipoOperacion: jobById.get(a.jobId)?.tipoOperacion ?? null,
+      facturadoParcial: conParcial.has(a.id),
+      parteFacturado: a.parteId != null && partesFacturados.has(a.parteId),
     }));
 
     // SCRUM-643: la zona del merchant, resuelta en el sitio único (`core/zonaDelMerchant`).
@@ -514,6 +530,8 @@ router.post('/consolidar', requireRole('admin'), async (req, res) => {
         distinct: ['albaranId'],
       })).map((r) => r.albaranId),
     );
+    // SCRUM-1986 · los albaranes cuyo PARTE ya se facturó tampoco entran (mismo motivo, `ya_facturado`).
+    const partesFacturados = await partesYaFacturados(prisma, { merchantId: req.merchantId!, parteIds: albaranes.map((a) => a.parteId) });
 
     const candidatos: AlbaranCandidato[] = albaranes.map((a) => ({
       id: a.id, numero: a.numero, fecha: a.fecha, estado: a.estado,
@@ -522,6 +540,7 @@ router.post('/consolidar', requireRole('admin'), async (req, res) => {
       jobId: a.jobId,
       tipoOperacion: jobById.get(a.jobId)?.tipoOperacion ?? null,
       facturadoParcial: conParcial.has(a.id),
+      parteFacturado: a.parteId != null && partesFacturados.has(a.parteId),
     }));
 
     // SCRUM-643: misma resolución, mismo sitio único.
@@ -1351,7 +1370,10 @@ router.post('/:id/facturar-parcial', requireRole('admin'), async (req, res) => {
     if (albaran.modoValoracion !== 'VALORADO') {
       return res.status(409).json({ error: 'albaran_sin_precios', message: `El parte ${albaran.numero} no lleva precios. Edítalo para añadirlos.` });
     }
-    if (albaran.invoiceId != null) {
+    // SCRUM-1986 · también si el PARTE del que salió ya se facturó: el mismo trabajo, dos facturas.
+    // Mismo código y mismo literal que «ya facturado entero»: para quien factura es el mismo hecho.
+    const suParteFacturado = (await partesYaFacturados(prisma, { merchantId: req.merchantId, parteIds: [albaran.parteId] })).size > 0;
+    if (albaran.invoiceId != null || suParteFacturado) {
       return res.status(409).json({ error: 'albaran_ya_facturado', message: `El parte ${albaran.numero} ya está facturado entero.` });
     }
 
@@ -1551,7 +1573,10 @@ router.post('/:id/convertir-en-factura', requireRole('admin'), async (req, res) 
         message: 'Este parte todavía no está firmado. Solo se factura lo que el cliente ha firmado.',
       });
     }
-    if (albaran.invoiceId != null) {
+    // SCRUM-1986 · también si el PARTE del que salió ya se facturó (por `POST /admin/partes/:id/facturar`):
+    // medido en banco, se emitía una segunda factura del mismo trabajo. Mismo código y mismo literal.
+    const suParteFacturado = (await partesYaFacturados(prisma, { merchantId: req.merchantId, parteIds: [albaran.parteId] })).size > 0;
+    if (albaran.invoiceId != null || suParteFacturado) {
       // SCRUM-895 · APROBADO por el fundador el 17-sep-2026 (comentario 15699). LITERAL.
       return res.status(409).json({ error: 'albaran_ya_facturado', message: 'Este parte ya está facturado entero.' });
     }

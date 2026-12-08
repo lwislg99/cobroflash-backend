@@ -566,7 +566,19 @@ titulo('⑥ las hermanas: TRES idénticas por hash · Albaranes trae LO DECLARAD
         filasDeDatos,
         (todo, td) => (sinHuecos(td) ? '<td>#</td>' : todo)],
     ];
-    const PIEZAS_DECLARADAS = [...PIEZAS_979, ...PIEZAS_1032, ...PIEZAS_1135, ...PIEZAS_1043a, ...PIEZAS_1906];
+    // ── SCRUM-1941 · Clientes: «Eliminar seleccionados», una tercera acción en la barra de selección ──────
+    // Funcionalidad NUEVA pedida por el fundador (borrar clientes en bloque, 4-dic-2026) y su texto FIRMADO:
+    // R1 de la firma nº52 (SCRUM-1656 c.23198), delegación registrada en SCRUM-1656 c.23260. NO toca la
+    // pieza de SCRUM-1135: aquel bloque sigue siendo el campo y SUS dos botones; éste es un botón aparte,
+    // hermano del bloque, UNA vez (admin, que es como pinta este banco), sin `--visible` con cero marcados.
+    // Un atributo de más, otro texto o un segundo botón dejan la pieza sin casar y el guard cae.
+    const PIEZAS_1941 = [
+      ['el botón «Eliminar seleccionados» de la barra de selección',
+        /<button class="btn-secondary barra-seleccion-eliminar" type="button"([^>]*)>Eliminar seleccionados<\/button>/g,
+        1,
+        (todo, boton) => (sinHuecos(boton) ? '' : todo)],
+    ];
+    const PIEZAS_DECLARADAS = [...PIEZAS_979, ...PIEZAS_1032, ...PIEZAS_1135, ...PIEZAS_1043a, ...PIEZAS_1906, ...PIEZAS_1941];
     const cuentas = PIEZAS_DECLARADAS.map(([nombre, re, esperadas]) => [nombre, (cB._html.match(re) || []).length, esperadas]);
     // 🔴 SE DESHACEN LAS MISMAS PIEZAS EN LOS DOS LADOS. Antes sólo se quitaban de HOY y se comparaba con
     // la base «tal cual», y eso valía mientras la base NO trajera lo declarado. Desde que SCRUM-979 está
@@ -582,15 +594,15 @@ titulo('⑥ las hermanas: TRES idénticas por hash · Albaranes trae LO DECLARAD
     if (filasCli < 2 || filasDeDatos < 1) {
       nosupe(`   🔴 NO SUPE MIRAR · Clientes: la base pintó ${filasCli} <tr> y hoy ${filasDeDatos} filas de cliente.`);
     } else if (cuentas.some(([, n, esperadas]) => n !== esperadas)) {
-      mal('   🔴 Clientes NO trae lo declarado por SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a y SCRUM-1906 · '
+      mal('   🔴 Clientes NO trae lo declarado por SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906 y SCRUM-1941 · '
         + cuentas.map(([nombre, n, esperadas]) => `${nombre}: ${n} de ${esperadas}`).join(' · '));
     } else if (cA.sha === cB.sha) {
       // La base ya trae 979 y 1032: entonces lo que se exige es lo de siempre, que no haya cambiado nada.
-      di(`   ✅ Clientes · ${cA.sha} · idéntico a la base (que ya trae SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a y SCRUM-1906)`);
+      di(`   ✅ Clientes · ${cA.sha} · idéntico a la base (que ya trae SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906 y SCRUM-1941)`);
     } else if (shaSin !== shaBaseSin) {
-      mal(`   🔴 Clientes ha cambiado MÁS de lo declarado por SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a y SCRUM-1906 · base sin lo declarado ${shaBaseSin} ≠ hoy sin lo declarado ${shaSin}`);
+      mal(`   🔴 Clientes ha cambiado MÁS de lo declarado por SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906 y SCRUM-1941 · base sin lo declarado ${shaBaseSin} ≠ hoy sin lo declarado ${shaSin}`);
     } else {
-      di(`   ✅ Clientes trae LO DECLARADO (SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a y SCRUM-1906) y nada más · sin esas piezas (${filasDeDatos} celdas de cada fila), idéntico a la base sin ellas ${shaBaseSin}`);
+      di(`   ✅ Clientes trae LO DECLARADO (SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906 y SCRUM-1941) y nada más · sin esas piezas (${filasDeDatos} celdas de cada fila), idéntico a la base sin ellas ${shaBaseSin}`);
     }
 
     // ── SCRUM-1562g · Facturas: su diferencia con la base es EXACTAMENTE la declarada ──────────

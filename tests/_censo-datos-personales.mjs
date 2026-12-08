@@ -185,6 +185,7 @@ export const NO_PERSONALES = Object.freeze({
   'customer.portalToken': SECRETO,
   'customer.tipoDestinatario': ESTADO,
   'customer.billingPeriodicity': CONDICIONES,
+  'customer.importLote': 'id del lote de importación (UUID que genera el sistema, SCRUM-1941): agrupa altas para deshacerlas, no nombra a nadie',
   // charge
   'charge.currency': MONEDA,
   'charge.method': ESTADO,

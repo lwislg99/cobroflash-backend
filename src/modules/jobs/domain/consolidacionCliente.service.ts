@@ -29,6 +29,11 @@ import {
 export interface AlbaranCandidato extends AlbaranConsolidable {
   jobId: number;
   tipoOperacion?: string | null;
+  /**
+   * SCRUM-1986 · el PARTE del que salió este albarán (`Albaran.parteId`) ya está facturado. El trabajo
+   * ya tiene su factura: meterlo en la recapitulativa lo cobraría otra vez (medido en banco, 8-dic-2026).
+   */
+  parteFacturado?: boolean;
 }
 
 export type MotivoDescarte =
@@ -155,7 +160,8 @@ export function seleccionarConsolidablesDeCliente(
     // de otro cliente no debería ni haber llegado (la consulta filtra por cliente), pero si
     // llega se dice eso y no "fuera de rango", que despistaría.
     if (a.customerId !== customerId) { fuera(a, 'otro_cliente'); continue; }
-    if (a.invoiceId != null) { fuera(a, 'ya_facturado'); continue; }
+    // SCRUM-1986 · facturado por su PARTE cuenta igual: mismo motivo, mismo mensaje (sin texto nuevo).
+    if (a.invoiceId != null || a.parteFacturado) { fuera(a, 'ya_facturado'); continue; }
     if (a.facturadoParcial) { fuera(a, 'facturado_parcial'); continue; }
     if (a.tipoOperacion === 'TRABAJO_UNICO') { fuera(a, 'obra_unica'); continue; }
     if (a.estado !== 'firmado') { fuera(a, 'no_firmado'); continue; }
