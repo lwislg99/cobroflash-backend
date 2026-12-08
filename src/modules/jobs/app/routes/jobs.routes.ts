@@ -1137,7 +1137,8 @@ router.post('/:id/fotos', async (req, res) => {
     const found = await findTrabajo(req);
     if (!found.ok) return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
     const { job } = found;
-    const foto = fotoDelCuerpo(req.body);
+    // Los tres campos, nombrados AQUÍ: lo que la ruta lee del cuerpo se ve en la ruta (sonda de SCRUM-1185).
+    const foto = fotoDelCuerpo({ mime: req.body?.mime, data: req.body?.data, texto: req.body?.texto });
     if (!foto.ok) {
       return res.status(foto.status).json(foto.message ? { error: foto.error, message: foto.message } : { error: foto.error });
     }
