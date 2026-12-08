@@ -22,7 +22,7 @@ import { type Codificacion } from '../../domain/importarClientes.service';
 import { createHash } from 'node:crypto';
 import { leerFichero, analizar, planConMapeo, mapeoValido } from '../../domain/importadorClientes/motor';
 import { ejecutarImportacion, type BaseDeDatos } from '../../domain/importadorClientes/ejecutar';
-import { crearCerebro } from '../../../../core/cerebro/cerebro';
+import { cerebroDelComercio } from '../../../../core/cerebro/delComercio'; // SCRUM-1951: la única puerta
 // SCRUM-1941 · borrar en bloque y deshacer una importación (con el criterio de SCRUM-1868).
 import { idsValidos, loteValido, idsDelLote, previaEnBloque, borrarEnBloque } from '../../domain/borradoEnBloque';
 
@@ -298,7 +298,9 @@ router.post('/import/analizar', requireRole('admin'), async (req, res) => {
       return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
     }
     // En producción el cerebro es «ninguno»: el camino sin IA ES el producto (SCRUM-1879 c.23091).
-    const plan = await analizar(tabla, { cerebro: crearCerebro() });
+    // SCRUM-1951: el cerebro DEL COMERCIO, por la misma puerta que `GET /admin/ia/disponible`; así
+    // lo que se anuncia y lo que el importador usa no pueden divergir cuando se firme D3.
+    const plan = await analizar(tabla, { cerebro: cerebroDelComercio(req.merchantId as number) });
     return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
   } catch (err) {
     console.error('[POST /admin/customers/import/analizar]', (err as Error)?.message ?? err);

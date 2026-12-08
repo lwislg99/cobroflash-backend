@@ -38,6 +38,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
 import { reportersComoArgumentos } from './_reporters-de-node-options.mjs';
 import { lectorDeHuellas, redactar, listarArbol, redactarArbol } from './_huella-de-la-caida.mjs';
+import { argsDelTrozo, ficherosDeLaTanda } from './trozos-de-la-tanda.mjs';
 
 const [orden, ...args] = process.argv.slice(2);
 if (!orden) {
@@ -67,7 +68,24 @@ const sinColor = (s) => s.replace(CSI, '');
 // En `NODE_OPTIONS` los hereda cualquier `node --test` que lance un test, y ese hijo TRUNCABA el
 // `tanda.tap` del padre: 94 % de NUL en TODAS las tandas del CI, verdes incluidas (SCRUM-1289).
 // Los argumentos no se heredan. Detalle y por qué van detrás de `--test`: `_reporters-de-node-options.mjs`.
+// 🔴 SCRUM-1934 · EL TROZO SE LEE Y SE BORRA ANTES DE LANZAR NADA: ningún hijo lo hereda. Un test
+// que lance este mismo envoltorio con su propia orden (los de 858b lo hacen) no puede verse recortado
+// por el trozo del CI que lo está corriendo.
+const textoTrozo = process.env.TANDA_TROZO;
+delete process.env.TANDA_TROZO;
 const lanzar = reportersComoArgumentos(orden, args, process.env);
+// Con `TANDA_TROZO=k/N` (la matriz de `ci.yml`) la tanda corre sólo los ficheros de su trozo. Si el
+// trozo no se puede aplicar NO se corre la tanda entera en su lugar: se sale con 2, y el agregador
+// del CI ve un trozo sin estado y sale CIEGO (`scripts/trozos-de-la-tanda.mjs`).
+if (textoTrozo != null && textoTrozo !== '') {
+  const r = argsDelTrozo(lanzar.args, textoTrozo, ficherosDeLaTanda());
+  if (!r.ok) {
+    process.stderr.write(`\n🔴 NO SUPE REPARTIR LA TANDA (SCRUM-1934): ${r.motivo}. No se corre nada.\n`);
+    process.exit(2);
+  }
+  lanzar.args = r.args;
+  process.stderr.write(`tanda · trozo ${r.k}/${r.n} (--test-shard): ${r.ficheros} de ${r.total} ficheros (SCRUM-1934)\n`);
+}
 
 // `node` se resuelve al MISMO binario que corre esto: sin shell no hay PATH de npm que valga.
 const ejecutable = orden === 'node' ? process.execPath : orden;

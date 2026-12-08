@@ -102,7 +102,8 @@ const HEREDADOS_A_MANO = [
  */
 const SIN_FORMA_DE_SESION = {
   'scrum1008-ficha-articulo.test.mjs': 'importa `textoOpcional`, una función pura que el módulo del router exporta; no llama a ninguna ruta',
-  'scrum231b-exports-sin-cache-compartida.test.mjs': 'lee las capas del router de exports (`router.stack`) sólo para LISTAR sus GET; las llama por HTTP contra la app entera (`_banco-camino-real.mjs`) con la cookie de sesión del propietario, no armando un `req`',
+  'scrum1951-puerta-unica-msmax.test.mjs': 'nombra `dist/.../customersAdmin.routes.js` sólo como `fichero` de su mutación declarada (texto que lee el meta-guard); la ruta la llama por HTTP contra la app entera (`montarAppReal` de `_banco-camino-real.mjs`) con la cookie de una sesión de `authSession` doblada, no armando un `req`',
+  'scrum231b-exports-sin-cache-compartida.test.mjs':'lee las capas del router de exports (`router.stack`) sólo para LISTAR sus GET; las llama por HTTP contra la app entera (`_banco-camino-real.mjs`) con la cookie de sesión del propietario, no armando un `req`',
   'scrum365-permisos-tarifario.test.mjs': 'lee las capas del router (qué rutas llevan `requireRole`) y llama al gate con `{ userRole }` y sin comercio',
 };
 

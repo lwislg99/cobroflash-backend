@@ -1807,6 +1807,9 @@ descWrapper.appendChild(descLabel);
   // Escribir aquí otra frase sería microcopy nueva (regla 30).
   if (!esDocumentoSuelto) aiBtn.title = "Describe el trabajo y la IA te sugiere las líneas del presupuesto";
   linesHeader.appendChild(aiBtn);
+  // SCRUM-1925 P5 · se pinta SOLO si su tarea de IA se sirve (`api.js`); si no, oculto. Falla cerrado.
+  if (typeof iaMostrarSoloSiDisponible === "function") iaMostrarSoloSiDisponible(TAREAS_IA_DE_PANTALLA.sugerirLineasPresupuesto, aiBtn);
+  else aiBtn.hidden = true;
 
   const useTemplateBtn = document.createElement("button");
   useTemplateBtn.type = "button";

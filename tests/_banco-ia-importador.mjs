@@ -181,8 +181,13 @@ export async function medirBanco() {
   return { juegos, cintas, res };
 }
 
-/** La proporción del registro: puntos con 0 ediciones sobre H4, tal cual, a 3 decimales. */
+/**
+ * La proporción del registro: puntos ACEPTANDO las sugerencias de la cinta sobre H4, tal cual, exacta.
+ * SCRUM-1950 ④: es la métrica del umbral (`puntos_aceptando_sugerencias`). Hasta entonces eran los
+ * puntos con 0 ediciones, que el modelo no puede mover (el plan es el mismo con y sin cerebro). Sin
+ * redondeo: la válvula exige `acierto === aciertos / de`.
+ */
 export function aciertoDelRegistro(res) {
   const s = (k) => JUEGOS_DEL_REGISTRO.reduce((a, id) => a + res.talCual[id].cifras[k], 0);
-  return Math.round((1000 * s('puntos0')) / s('total')) / 1000;
+  return s('puntosCinta') / s('total');
 }

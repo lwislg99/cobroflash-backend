@@ -46,6 +46,13 @@
 // hoy no mira el código de salida. Por eso este guion no puede reventar en silencio: cualquier fallo se
 // imprime como `AVERIA|…` y sale 2.
 //
+// ROJO (SCRUM-1971): un PR de rama `scrum-*` con un check OBLIGATORIO en rojo hace más de 2 h y sin push
+// después. Lo mide `rojos.mjs` (se LLAMA como proceso, igual que `parados.mjs`) y sale PRIMERO: un puesto
+// vacío se cubre cuando se pueda; un rojo sin dueño no entra nunca en `main` (el 4-dic costó 93 h).
+//   ROJO|#3586|scrum-1954-ficha-silencio|en rojo hace 92.9 h|sin push desde el rojo|build + tests (…): FAILURE
+// Cuenta como aviso (salida 1). Si `rojos.mjs` no pudo mirar, sale su AVERIA (salida 2): «no pude mirar los
+// rojos» no es «no hay rojos». No hay opción para no mirarlos: los tests doblan `gh` con `ROJOS_GH`.
+//
 // SALIDA: 0 = nada que atender (ninguna línea, o sólo APARCADO) · 1 = hay algo que atender · 2 = alguna
 // AVERIA (va también en líneas).
 import path from 'node:path';
@@ -56,6 +63,7 @@ export const SALIDA_NADA = 0;
 export const SALIDA_HAY = 1;
 export const SALIDA_AVERIA = 2;
 const PARADOS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'parados.mjs');
+const ROJOS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'rojos.mjs');
 /** Lo que se espera a `parados.mjs`: él espera hasta 60 s al panel. */
 const TOPE_MS = 120_000;
 const MIN = 60_000;
@@ -75,14 +83,19 @@ const horaDe = (ms) => (Number.isFinite(ms) ? `${new Date(ms).toISOString().slic
 
 /**
  * El informe de `parados.mjs --json` (su `datos`), traducido a las líneas del plugin.
+ * `rojos`: las líneas que dio `rojos.mjs` (ya juzgadas por `correrRojos`); sin él, sólo los puestos.
  * @returns {{codigo: 0|1|2, lineas: string[]}}
  */
-export function aLineas(datos) {
+export function aLineas(datos, rojos = []) {
   if (!datos || typeof datos !== 'object' || !Array.isArray(datos.filas) || !Array.isArray(datos.ciegos)) {
     return averia('parados.mjs devolvió algo que no es su informe');
   }
   const lineas = [];
   for (const c of datos.ciegos) lineas.push(`AVERIA|no pude mirar ${campo(c, 300)}`);
+  const averiasRojas = rojos.filter((l) => l.startsWith('AVERIA|'));
+  lineas.push(...averiasRojas);
+  // 1971: lo que nunca entra en `main` mientras nadie lo toque, delante de todo lo demás.
+  lineas.push(...rojos.filter((l) => l.startsWith('ROJO|')));
   const noValen = datos.marcasQueNoValen || {};
   const vacios = datos.vacios || [];
   // 1357f: muerta con su pregunta dentro. Va antes que los vacíos y se come el VACIO de su puesto.
@@ -108,8 +121,26 @@ export function aLineas(datos) {
   for (const a of datos.aparcados || []) {
     lineas.push(`APARCADO|${campo(a.puesto)}|hasta ${horaDe(a.hasta)}|${a.motivo ? `«${campo(a.motivo)}»` : '(sin motivo)'}|aparcado a las ${horaDe(a.desde)}`);
   }
-  const codigo = datos.ciegos.length ? SALIDA_AVERIA : avisos ? SALIDA_HAY : SALIDA_NADA;
+  const codigo = datos.ciegos.length || averiasRojas.length ? SALIDA_AVERIA : avisos ? SALIDA_HAY : SALIDA_NADA;
   return { codigo, lineas };
+}
+
+/**
+ * Corre `rojos.mjs` y comprueba que lo que dice y su salida cuadran: 0 sin líneas, 1 con líneas `ROJO|`,
+ * 2 con líneas `AVERIA|`. Lo que no cuadra es que NO SÉ si hay rojos, y se devuelve como AVERIA.
+ * @returns {string[]} las líneas para `aLineas`
+ */
+export function correrRojos({ lanzar = spawnSync, env = process.env } = {}) {
+  const r = lanzar(process.execPath, [ROJOS], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: TOPE_MS, windowsHide: true, env });
+  const no = (motivo) => [`AVERIA|no pude mirar los PR en rojo: ${campo(motivo, 240)}`];
+  if (r.error) return no(`no pude correr rojos.mjs (${r.error.code || r.error.message})`);
+  const lineas = String(r.stdout || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const rojas = lineas.filter((l) => l.startsWith('ROJO|')).length;
+  const averias = lineas.filter((l) => l.startsWith('AVERIA|')).length;
+  const extranas = lineas.length - rojas - averias;
+  const cuadra = !extranas && ((r.status === 0 && !lineas.length) || (r.status === 1 && rojas && !averias) || (r.status === 2 && averias));
+  if (!cuadra) return no(`rojos.mjs salió con ${r.status} y ${rojas} rojo(s), ${averias} avería(s), ${extranas} línea(s) que no entiendo: no cuadra${r.stderr && r.stderr.trim() ? ` (${campo(r.stderr, 120)})` : ''}`);
+  return lineas;
 }
 
 /**
@@ -137,7 +168,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const i = process.argv.indexOf('--jobs');
     const k = process.argv.indexOf('--aparcados');
     const r = correrParados({ jobs: i >= 0 ? process.argv[i + 1] : undefined, aparcados: k >= 0 ? process.argv[k + 1] : undefined });
-    fin(r.averia ? averia(r.averia) : aLineas(r.datos));
+    const rojos = correrRojos();
+    if (r.averia) {
+      // Sin puestos, los rojos se siguen diciendo: una avería no se come lo que sí se vio.
+      const a = averia(r.averia);
+      fin({ codigo: SALIDA_AVERIA, lineas: [...a.lineas, ...rojos] });
+    } else fin(aLineas(r.datos, rojos));
   } catch (e) {
     fin(averia(`sala.mjs reventó: ${e && e.message ? e.message : e}`));
   }

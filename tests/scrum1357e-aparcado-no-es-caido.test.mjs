@@ -169,7 +169,10 @@ test('POR EFECTO: aparcar.mjs escribe la marca y sala.mjs de verdad deja de alar
     const panel = path.join(tmp, 'panel.mjs');
     fs.writeFileSync(panel, `if (process.argv.slice(2).join(' ') !== 'agents --json') process.exit(9);\nprocess.stdout.write(${JSON.stringify(JSON.stringify([{ id: 'a0', name: 'sesion-0', kind: 'background', state: 'working', pid: 500, status: 'busy' }]))});\n`);
     const marcas = path.join(tmp, 'aparcados.json');
-    const env = { ...process.env, PARADOS_CLAUDE: JSON.stringify([process.execPath, panel]) };
+    // SCRUM-1971: sala.mjs también pregunta a `gh` por los PR en rojo. Aquí se dobla: ningún PR abierto.
+    const ghDoble = path.join(tmp, 'gh-doble.mjs');
+    fs.writeFileSync(ghDoble, `const a = process.argv.slice(2);\nif (a[0] === 'api') process.stdout.write(${JSON.stringify(JSON.stringify([{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'build + tests (con banco desechable)' }] } }]))});\nelse if (a[0] === 'pr') process.stdout.write('[]');\nelse process.exit(9);\n`);
+    const env = { ...process.env, PARADOS_CLAUDE: JSON.stringify([process.execPath, panel]), ROJOS_GH: JSON.stringify([process.execPath, ghDoble]) };
     const sala = (...extra) => spawnSync(process.execPath, [SALA, '--jobs', jobs, ...extra], { encoding: 'utf8', env });
     const aparcar = (...args) => spawnSync(process.execPath, [APARCAR, '--fichero', marcas, ...args], { encoding: 'utf8' });
 
