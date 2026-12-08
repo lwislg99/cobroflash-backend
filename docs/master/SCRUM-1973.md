@@ -1,7 +1,9 @@
-# SCRUM-1973 — Versión 1.10 «Lo que vi probando»
+# SCRUM-1973 · Versión 1.10 «Lo que vi probando» — version-en-curso puesto al día
+**Medido contra:** `origin/main` = `a1064dbb7c405e776ee2915faa9a85d2ea4a1107` · 2026-12-08T23:25:00Z (reloj local corregido; main en el merge de #3598)
 
 Versión: 1.10 (SCRUM-1973)
-Medido contra: a1064dbb7c405e776ee2915faa9a85d2ea4a1107 (origin/main al crear el worktree, merge de #3598)
+
+A9: sin fallo que generalice — cambio de una línea en un fichero de coordinación; la lección (el puntero de versión se queda atrás y ensucia los contadores) ya quedó dicha por S1 en SCRUM-1978/1988
 
 ## 9-dic-2026 — version-en-curso → 1.10 (orquestador)
 
