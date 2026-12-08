@@ -73,6 +73,10 @@ function dobleDeLaBase() {
       return escenario.dadosDeBaja;
     },
     'whatsAppMessage.create': (args) => { escenario.rastro.push(args.data); return {}; },
+    // SCRUM-1953: los ocho senders preguntan ahora a la puerta de envíos (S1), que lee el merchant y
+    // falla CERRADA sin él (`puerta_no_comprobable`). La base real siempre lo tiene (FK); con el botón
+    // encendido y nadie silenciado, lo que este fichero mide (la baja) no cambia.
+    'merchant.findUnique': () => ({ country: 'ES', flags: null }),
   };
   const modelo = (nombre) => new Proxy({}, {
     get: (_t, metodo) => async (args) => {

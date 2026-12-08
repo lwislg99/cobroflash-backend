@@ -1,0 +1,151 @@
+{
+  "historial": [
+    "2026-12-04 · SCRUM-1949 · primera ancla: el motor.ts REAL de origin/main 94ede414a (antes el banco medía la copia v4.mjs, fuera del repo)"
+  ],
+  "juegos": {
+    "H": {
+      "talCual": {
+        "total": 80,
+        "puntos0": 8,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 69,
+        "sobrantes1": 0,
+        "puntosCinta": 7,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 2
+      },
+      "nifValido": {
+        "total": 80,
+        "puntos0": 78,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 78,
+        "sobrantes1": 0,
+        "puntosCinta": 21,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 2
+      }
+    },
+    "H2": {
+      "talCual": {
+        "total": 88,
+        "puntos0": 39,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 63,
+        "sobrantes1": 0,
+        "puntosCinta": 47,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 3
+      },
+      "nifValido": {
+        "total": 88,
+        "puntos0": 69,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 80,
+        "sobrantes1": 0,
+        "puntosCinta": 87,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 3
+      }
+    },
+    "H3a": {
+      "talCual": {
+        "total": 88,
+        "puntos0": 23,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 72,
+        "sobrantes1": 0,
+        "puntosCinta": 23,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 1
+      },
+      "nifValido": {
+        "total": 88,
+        "puntos0": 87,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 87,
+        "sobrantes1": 0,
+        "puntosCinta": 87,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 1
+      }
+    },
+    "H3b": {
+      "talCual": {
+        "total": 88,
+        "puntos0": 3,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 33,
+        "sobrantes1": 0,
+        "puntosCinta": 46,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 3
+      },
+      "nifValido": {
+        "total": 88,
+        "puntos0": 29,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 48,
+        "sobrantes1": 0,
+        "puntosCinta": 61,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 3
+      }
+    },
+    "H4a": {
+      "talCual": {
+        "total": 88,
+        "puntos0": 8,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 78,
+        "sobrantes1": 0,
+        "puntosCinta": 8,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 2
+      },
+      "nifValido": {
+        "total": 88,
+        "puntos0": 88,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 88,
+        "sobrantes1": 0,
+        "puntosCinta": 88,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 2
+      }
+    },
+    "H4b": {
+      "talCual": {
+        "total": 88,
+        "puntos0": 0,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 8,
+        "sobrantes1": 0,
+        "puntosCinta": 8,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 3
+      },
+      "nifValido": {
+        "total": 88,
+        "puntos0": 0,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0,
+        "puntos1": 87,
+        "sobrantes1": 0,
+        "puntosCinta": 85,
+        "sobrantesCinta": 0,
+        "edicionesCinta": 3
+      }
+    }
+  }
+}

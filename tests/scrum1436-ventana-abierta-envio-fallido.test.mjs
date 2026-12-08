@@ -45,6 +45,9 @@ inyectarBase({
     return estado.ventana === 'abierta' ? { id: 1 } : null;
   },
   'customer.findMany': () => [], // nadie se ha dado de baja (J3)
+  // SCRUM-1953: la puerta de envíos (S1) lee el merchant en las ocho vías de `whatsapp.ts` y falla
+  // cerrada sin él. Botón encendido y nadie silenciado: lo que mide este fichero no cambia.
+  'merchant.findUnique': () => ({ country: 'ES', flags: null }),
   'quote.findUnique': () => ({
     id: 7, merchantId: MERCHANT, customerId: CLIENTE, status: 'sent', quoteNumber: 12,
     total: '150.00', currency: 'EUR', decisionToken: 'tok-1436-de-laboratorio',

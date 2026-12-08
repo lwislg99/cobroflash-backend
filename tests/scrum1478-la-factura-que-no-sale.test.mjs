@@ -53,6 +53,8 @@ const factura = {
   customer: { id: CLIENTE, name: 'Cliente de prueba', phone: '34000000001', mobile: null, email: 'cliente@example.invalid' },
 };
 const COBRO = { 'charge.findUnique': () => ({ id: 90, receiptToken: 'tok-1478-de-laboratorio' }) };
+// SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+const LA_PUERTA = { 'merchant.findUnique': () => ({ country: 'ES', flags: null }) };
 
 /** Llama al handler de la ruta con la consola callada: los casos de fallo escriben en ella a propósito. */
 async function llamar(camino) {
@@ -76,7 +78,7 @@ async function llamar(camino) {
 }
 
 async function recordar(respuestas = {}) {
-  inyectarBase({ 'invoice.findFirst': () => factura, ...COBRO, ...respuestas }, [RUTA]);
+  inyectarBase({ 'invoice.findFirst': () => factura, ...COBRO, ...LA_PUERTA, ...respuestas }, [RUTA]);
   const buzon = [];
   globalThis.__waDryRunOutbox = buzon;
   try {
@@ -150,7 +152,7 @@ test('SCRUM-1478 · recordatorio · con el cliente dado de baja, lee la frase de
 // desaplanarlo cambiaría esa ruta. El motivo real viaja en un campo nuevo, `motivoDelEnvio`, que
 // sólo lee esta ruta. Quien «limpie» el campo viejo rompe `collect-rest`: por eso está el test.
 
-const BASE_REENVIO = { 'invoice.findUnique': () => factura, ...COBRO };
+const BASE_REENVIO = { 'invoice.findUnique': () => factura, ...COBRO, ...LA_PUERTA };
 const DE_BAJA = { 'customer.findMany': () => [{ phone: '34000000001', mobile: null }] };
 const TOPE_NEGOCIO = { 'whatsAppMessage.count': () => 99999 };
 /** Sólo el recuento POR CLIENTE da el tope: el del negocio no, así que el que salta es el otro. */

@@ -53,7 +53,6 @@ const nombres = (clase) => de(clase).map((x) => x.fichero).sort();
  * que se pase al constructor. Uno por línea (dos ramas que tocan nombres distintos no chocan).
  */
 const HEREDADOS_A_MANO = [
-  'scrum1022-importa-xlsx-real.test.mjs',
   'scrum1035-cifras-del-cliente-todos-sus-documentos.test.mjs',
   'scrum1043-quien-me-debe-servidor.test.mjs',
   'scrum1093-bulk-paid-hoy-de-madrugada.test.mjs',
