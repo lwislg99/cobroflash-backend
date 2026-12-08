@@ -117,6 +117,8 @@ async function medir(caso) {
   const filas = [];
   inyectarBase({
     'customer.findMany': () => [], // nadie se ha dado de baja (J3)
+    // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+    'merchant.findUnique': () => ({ country: 'ES', flags: null }),
     'whatsAppMessage.create': (args) => { filas.push(args?.data ?? null); return {}; },
     // La ventana de 24 h del cliente, ABIERTA: sólo la mira el envío por ventana.
     'whatsAppMessage.findFirst': (args) => (args?.where?.type === 'inbound' ? { id: 1 } : null),

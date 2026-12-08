@@ -1,0 +1,33 @@
+-- docs/sql/scrum-1940-parte-que-hay-que-hacer-propio.sql — SCRUM-1940
+--
+-- ⛔ PROPUESTO, SIN APLICAR (4-dic-2026). Lo aplica el colaborador en las TRES bases (dev, staging,
+--    producción) ANTES de mergear el PR que trae la línea de `prisma/schema.prisma` (A5: ② antes que ③).
+--
+-- QUÉ ES. Los «qué hay que hacer» PROPIOS de un parte: una lista de textos que el admin o el operario
+-- añaden en el propio parte, además del heredado del trabajo (`jobs.que_hay_que_hacer`, que el parte
+-- LEE en cada GET y no copia). Pedido del PILOTO-1 (4-dic), SCRUM-1940.
+--
+-- POR QUÉ UNA COLUMNA Y NO UNA TABLA. Son puntos de UN parte, sin identidad fuera de él, sin consultas
+-- cruzadas («qué partes tienen el punto X») y sin integridad que guardar: lo mismo que `tecnicos`
+-- (JSONB, default '[]') en esta misma tabla. Se escriben con el PATCH del parte, como el resto.
+--
+-- NOT NULL DEFAULT '[]': las filas que ya existen (las del merchant 47 incluidas) quedan con lista
+-- vacía y el parte se pinta exactamente igual que hoy. Ni se lee ni se escribe ningún dato existente.
+--
+-- NO entra en el contenido sellado (`contenido_hash`) ni en el PDF: ayuda de pantalla, como la tarea
+-- del trabajo (SCRUM-1662d).
+--
+-- Generado OFFLINE con `node scripts/preview-migracion.mjs --desde <schema.prisma de origin/main
+-- 93794e310>` sobre el esquema de la rama `scrum-1940-tareas-del-parte` (control positivo: 37 tablas;
+-- veredicto: aditiva).
+
+ALTER TABLE "partes_trabajo" ADD COLUMN "que_hay_que_hacer_propio" JSONB NOT NULL DEFAULT '[]';
+
+-- VERIFICACIÓN (A5: dos controles de TIPOS distintos + la base):
+--   SELECT current_database();
+--   SELECT data_type, is_nullable, column_default FROM information_schema.columns
+--    WHERE table_name = 'partes_trabajo' AND column_name = 'que_hay_que_hacer_propio';
+--     → jsonb · NO · '[]'::jsonb
+--   SELECT count(*) FILTER (WHERE que_hay_que_hacer_propio = '[]'::jsonb) AS vacias, count(*) AS todas
+--     FROM partes_trabajo;
+--     → vacias = todas

@@ -185,7 +185,8 @@ test('SCRUM-1477 · 🔴 por ventana: el texto queda SIN RESPUESTA y Meta rechaz
 // ═══ ③ NO LLEGÓ A SALIR ═════════════════════════════════════════════════════════════════════
 
 test('SCRUM-1477 · 🔴 la petición NO llega a salir (el freno de SCRUM-180) → los siete dicen `no_enviado`', async () => {
-  inyectarBase({ 'customer.findMany': () => [] });
+  // SCRUM-1953: la puerta de envíos (S1) lee el merchant en `whatsapp.ts` y falla cerrada sin él.
+  inyectarBase({ 'customer.findMany': () => [], 'merchant.findUnique': () => ({ country: 'ES', flags: null }) });
   const { config } = moduloDeDist('../dist/core/config/env.js');
   const antes = { dry: process.env.WHATSAPP_DRY_RUN, id: config.WHATSAPP_PHONE_NUMBER_ID, token: config.WHATSAPP_ACCESS_TOKEN };
   delete process.env.WHATSAPP_DRY_RUN;

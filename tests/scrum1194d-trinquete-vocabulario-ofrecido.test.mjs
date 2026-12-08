@@ -87,6 +87,8 @@ export const DECLARADOS = [
   { par: 'POST /admin/partes/:id/tramos · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1939): estado interno del parte, leído para el candado' },
   { par: 'PATCH /admin/partes/:id/tramos/:tramoId · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1939): estado interno del parte, leído para el candado' },
   { par: 'DELETE /admin/partes/:id/tramos/:tramoId · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1939): estado interno del parte, leído para el candado' },
+  // SCRUM-1945 · «Quitar» foto: el DELETE no lleva cuerpo; el estado lo LEE del parte guardado para el candado.
+  { par: 'DELETE /admin/partes/:id/fotos/:fotoId · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1945): estado interno del parte, leído para el candado; el DELETE no lleva cuerpo' },
   { par: 'POST /admin/invoices/bulk-paid · TIPOS_DE_COBRO [cobro|liberacion_garantia|anulacion] · src/modules/billing/domain/cobrosDeFactura.ts', veredicto: 'no nombra NINGUNO', faltan: ['cobro', 'liberacion_garantia', 'anulacion'], motivo: 'no es la forma (1732c): tipo interno de la fila de invoice_payments; lo pone el escritor, no viene del cuerpo' },
 ];
 

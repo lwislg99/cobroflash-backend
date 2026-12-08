@@ -217,12 +217,13 @@ test('SCRUM-1924 · ③ cada tarea lleva {version, banco, umbral, ultimaMedida};
     assert.match(m.fuente, /^SCRUM-\d+ c\.\d+$/, `${id}: la medida se puede ir a leer`);
     assert.ok(m.acierto >= 0 && m.acierto <= 1, `${id}: acierto es una proporción`);
   }
-  // La semilla: el mapeo de columnas, medido el 3-dic. Un registro que dijera que ya pasa su
-  // umbral mentiría: el H4 ciego dio 50 % al primer intento, frente al 98 % que se buscaba.
+  // La semilla: el mapeo de columnas. Un registro que dijera que ya pasa su umbral mentiría.
+  // SCRUM-1949 (4-dic): el 0,5 del 3-dic era de la copia v4.mjs; ahora la cifra la mide el banco de
+  // la suite sobre el motor real, y ESE test exige que el registro la diga. Aquí queda la foto.
   const s = REGISTRO_TAREAS[MAPEO];
   assert.equal(s.umbral, 0.98);
   assert.deepEqual({ fecha: s.ultimaMedida.fecha, fuente: s.ultimaMedida.fuente, acierto: s.ultimaMedida.acierto },
-    { fecha: '2026-12-03', fuente: 'SCRUM-1879 c.23167', acierto: 0.5 });
+    { fecha: '2026-12-04', fuente: 'SCRUM-1949 c.23196', acierto: 0.045 });
   assert.ok(s.ultimaMedida.acierto < s.umbral, 'hoy NO pasa su banco: por eso solo sugiere');
   assert.deepEqual(s.ultimaMedida.pruebaReal, { fuente: 'SCRUM-1879 c.23151', aciertos: 0, de: 192, conUnaEdicion: 192 });
 });
