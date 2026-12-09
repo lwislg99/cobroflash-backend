@@ -1320,6 +1320,27 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     enCabecera('btnCerrar', cerrarBtn);
   }
 
+  // ── SCRUM-1980 (Fase 1) · «PRESUPUESTO DEL TRABAJO» ─────────────────────────────────────────
+  // Elegir partes y gastos de ESTE trabajo y abrir el presupuesto en borrador (`presupuestoDelTrabajo.js`).
+  // Solo ADMIN, por lista BLANCA (un rol que no se reconoce no lo ve): precios, lo facturado y el coste
+  // de los gastos son dinero, y la ruta es `requireRole('admin')`. Sin la pieza cargada, no hay botón.
+  // Al «⋯» (registro: `btnPresupuestoDelTrabajo`). Rótulo R2, firmado en SCRUM-1656 c.23278.
+  if (window.appUserRole === 'admin' && typeof window.renderPresupuestoDelTrabajo === 'function') {
+    const presupuestoTrabajoBtn = document.createElement('button');
+    presupuestoTrabajoBtn.type = 'button';
+    presupuestoTrabajoBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    presupuestoTrabajoBtn.setAttribute('data-presupuesto-de-todo-el-trabajo', '1');
+    presupuestoTrabajoBtn.textContent = window.TEXTOS_PRESUPUESTO_DEL_TRABAJO.boton;
+    presupuestoTrabajoBtn.addEventListener('click', () => {
+      window.renderPresupuestoDelTrabajo(container, {
+        id: job.id,
+        customerId: job.customer && job.customer.id != null ? job.customer.id : null,
+        currency: cur,
+      });
+    });
+    enCabecera('btnPresupuestoDelTrabajo', presupuestoTrabajoBtn);
+  }
+
   // ── Datos: cliente, dirección, presupuesto origen (link por quoteNumber) ──
   // ── SCRUM-817 · EL ORDEN LO MANDA LO QUE SE HACE, NO CÓMO ESTÁN GUARDADOS LOS CAMPOS ─────
   //

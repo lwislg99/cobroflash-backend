@@ -3882,6 +3882,24 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 .gastos-editor__valorado { font-size: 12.5px; color: var(--ok-ink); font-weight: 600; }
 .gastos-editor__nota { margin: 0; font-size: 12.5px; color: var(--muted); }
 .gastos-editor__pie { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+/* SCRUM-1980 (Fase 1): «¿Qué entra en el presupuesto?». Las filas son las del panel de arriba
+   (`gastos-editor__fila`…), así el gasto se elige igual aquí que en el editor. Lo propio: la cabecera
+   con su ×, la cabecera de cada lista con «Todos», el motivo de la fila que no se elige (gris, no el
+   verde de «✓ en el presupuesto») y el pie, PEGADO abajo: la lista es larga en el móvil y el total y
+   la primaria tienen que verse mientras se marca. */
+.presupuesto-trabajo { display: flex; flex-direction: column; gap: 12px; }
+.presupuesto-trabajo__cab,
+.presupuesto-trabajo__lista-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.presupuesto-trabajo__cab .detail-section-title { margin: 0; }
+.presupuesto-trabajo__estado,
+.presupuesto-trabajo__vacio { margin: 0; color: var(--muted); font-size: 13px; }
+.presupuesto-trabajo__lista { display: flex; flex-direction: column; gap: 6px; }
+.presupuesto-trabajo__motivo { font-size: 12.5px; color: var(--muted); }
+.presupuesto-trabajo__pie {
+  position: sticky; bottom: 0; align-items: center; justify-content: space-between;
+  padding: 10px 0; border-top: 1px solid var(--border); background: var(--surface);
+}
+.presupuesto-trabajo__total { font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .gasto-pie {
   margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--border);
   font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums;
