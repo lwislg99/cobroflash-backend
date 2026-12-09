@@ -14,7 +14,7 @@ import { agruparFotosPorParte, destinoDeLaFoto, fotoDelCuerpo, FOTOS_MAX_POR_TRA
 import { fotoYaSubida } from '../../domain/fotoDuplicada'; // SCRUM-1974: la misma idempotencia que el parte y el albarán
 import { trabajoParaElRol, descripcionDelCalendario } from '../../domain/trabajoParaElRol'; // SCRUM-1662 (c.21555)
 import { albaranParaElRol } from '../../domain/albaranParaElRol'; // SCRUM-1707 (c.21547 Q2)
-import { listExpenses } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
+import { listExpenses, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
 import { dondeEstanValorados } from '../../../expenses/domain/accesoAlGasto'; // SCRUM-1898b
 import { facturableDelTrabajo } from '../../domain/facturableDelTrabajo'; // SCRUM-1980 (Fase 1)
 import { facturarTrabajo } from '../../../invoicing/domain/facturaDelTrabajo'; // SCRUM-1980 (Fase 2)
@@ -1045,11 +1045,7 @@ router.get('/:id/gastos', async (req, res) => {
     // SCRUM-1898 · el gasto es del TRABAJO: salen los que llevan su `jobId` Y los históricos
     // (`job_id` NULL) por cualquiera de sus presupuestos (el original, `Job.quoteId`, y los
     // adicionales, `Quote.jobId`). Una avería sin presupuesto ya no da `[]` por fuerza.
-    const adicionales = await prisma.quote.findMany({
-      where: { merchantId: req.merchantId, jobId: job.id }, select: { id: true },
-    });
-    const quoteIds = [...new Set([job.quoteId, ...adicionales.map((q) => q.id)]
-      .filter((q): q is number => q != null))];
+    const quoteIds = await quoteIdsDelTrabajo(req.merchantId!, job); // SCRUM-1994b: un sitio con la cuenta del parte
     const gastos = await listExpenses(req.merchantId!, { delTrabajo: { jobId: job.id, quoteIds } });
     // SCRUM-1898b · `valoradoEn` sólo al admin (veta de dinero, como `trabajoParaElRol`).
     if (seesOnlyOwnJobs(req.userRole)) return res.json({ gastos });

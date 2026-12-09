@@ -116,6 +116,67 @@ const CAMPOS_DE_LA_LISTA = {
   updatedAt: true,
 } as const;
 
+/**
+ * SCRUM-1898 · qué gastos son de un trabajo: los que llevan su `jobId` y los históricos (`job_id` NULL)
+ * que llegan por uno de sus presupuestos. UN sitio (SCRUM-1994b): lo usan la lista de la pestaña
+ * «Gastos» y la cuenta que viaja dentro del parte, para que las dos cuenten la MISMA población.
+ */
+function orDeLosGastosDelTrabajo({ jobId, quoteIds }: { jobId: number; quoteIds: number[] }) {
+  return [{ jobId }, ...(quoteIds.length ? [{ quoteId: { in: quoteIds } }] : [])];
+}
+
+/** Lo que trae la lista como mucho (`take` de `listExpenses`): la cuenta del parte no puede pasar de él. */
+const TOPE_DE_LA_LISTA = 200;
+
+/**
+ * SCRUM-1898 · los presupuestos por los que llegan los gastos históricos de un trabajo: el original
+ * (`Job.quoteId`) y los adicionales (`Quote.jobId`), del merchant. Antes vivía dentro de la ruta de la
+ * pestaña; ahora la comparte con la cuenta del parte (SCRUM-1994b).
+ */
+export async function quoteIdsDelTrabajo(
+  merchantId: number,
+  job: { id: number; quoteId: number | null },
+): Promise<number[]> {
+  const adicionales = await prisma.quote.findMany({
+    where: { merchantId, jobId: job.id }, select: { id: true },
+  });
+  return [...new Set([job.quoteId, ...adicionales.map((q) => q.id)]
+    .filter((q): q is number => q != null))];
+}
+
+/**
+ * SCRUM-1994b · LA CUENTA DE GASTOS DEL TRABAJO, para que viaje dentro de `GET /admin/partes/:id` y el
+ * parte enseñe su rastro AL ABRIR sin una segunda petición (contrato de SCRUM-1697).
+ *
+ * La misma población y el mismo tope que la pestaña (`listExpenses`), así que el número que sale al
+ * abrir es el que sale tras guardar (que pide la lista). `importe` solo con `veEconomia` (la veta de
+ * `veEconomiaDelNegocio`; al operario, `null`) y solo si TODAS las filas tienen la misma moneda: un
+ * total que mezcla monedas es un total falso, y como en el front (`resumenDeGastosEnElParte`) entonces
+ * se dice solo la cuenta. Se suma en céntimos.
+ */
+export async function cuentaDeGastosDelTrabajo(
+  merchantId: number,
+  delTrabajo: { jobId: number; quoteIds: number[] },
+  veEconomia: boolean,
+): Promise<{ cuenta: number; importe: number | null; moneda: string | null }> {
+  const filas = await prisma.expense.findMany({
+    where: { merchantId, OR: orDeLosGastosDelTrabajo(delTrabajo) },
+    select: { amount: true, currency: true },
+    orderBy: { date: 'desc' },
+    take: TOPE_DE_LA_LISTA,
+  });
+  const monedas = new Set(filas.map((f) => f.currency || null));
+  const moneda = monedas.size === 1 ? [...monedas][0] : null;
+  if (!veEconomia || !filas.length || monedas.size !== 1) return { cuenta: filas.length, importe: null, moneda };
+  let centimos = 0;
+  for (const f of filas) {
+    const a = Number(f.amount);
+    if (!Number.isFinite(a)) return { cuenta: filas.length, importe: null, moneda };
+    centimos += Math.round(a * 100);
+  }
+  return { cuenta: filas.length, importe: centimos / 100, moneda };
+}
+
 export async function listExpenses(
   merchantId: number,
   opts: {
@@ -130,10 +191,7 @@ export async function listExpenses(
 ) {
   const where: any = { merchantId };
   if (opts.quoteId) where.quoteId = opts.quoteId;
-  if (opts.delTrabajo) {
-    const { jobId, quoteIds } = opts.delTrabajo;
-    where.OR = [{ jobId }, ...(quoteIds.length ? [{ quoteId: { in: quoteIds } }] : [])];
-  }
+  if (opts.delTrabajo) where.OR = orDeLosGastosDelTrabajo(opts.delTrabajo);
   if (opts.category) where.category = opts.category;
   if (opts.month) {
     const [y, m] = opts.month.split('-').map(Number);
@@ -151,7 +209,7 @@ export async function listExpenses(
       provider: { select: { id: true, name: true } },
     },
     orderBy: { date: 'desc' },
-    take: 200,
+    take: TOPE_DE_LA_LISTA,
   });
   return completarFilas(merchantId, items);
 }

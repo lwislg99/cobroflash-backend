@@ -60,11 +60,8 @@ const TEXTOS_GASTOS_EN_EL_PARTE = Object.freeze({
  */
 function resumenDeGastosEnElParte(gastos, veEconomia, monedaPorDefecto) {
   if (!Array.isArray(gastos) || !gastos.length) return '';
-  const contar = typeof resumenDeGastos === 'function' ? resumenDeGastos : (typeof window !== 'undefined' ? window.resumenDeGastos : null);
-  const base = typeof contar === 'function' ? contar(gastos.length) : '';
-  if (!base) return '';
-  const T = TEXTOS_GASTOS_EN_EL_PARTE;
-  const texto = T.enEsteTrabajo(base);
+  const texto = resumenDeLaCuentaDeGastos(gastos.length, null, null);
+  if (!texto) return '';
   if (!veEconomia || typeof fmtMoneyEs !== 'function') return texto;
   const monedas = new Set(gastos.map((g) => (g && g.currency) || monedaPorDefecto || 'EUR'));
   if (monedas.size !== 1) return texto;
@@ -74,7 +71,25 @@ function resumenDeGastosEnElParte(gastos, veEconomia, monedaPorDefecto) {
     if (!Number.isFinite(a)) return texto;
     suma += a;
   }
-  return T.conImporte(texto, fmtMoneyEs(Math.round(suma * 100) / 100, [...monedas][0]));
+  return resumenDeLaCuentaDeGastos(gastos.length, Math.round(suma * 100) / 100, [...monedas][0]);
+}
+
+/**
+ * SCRUM-1994b · el mismo resumen a partir de la CUENTA que trae el propio parte (`gastosDelTrabajo` de
+ * `GET /admin/partes/:id`), para pintarlo AL ABRIR sin pedir la lista. '' si la cuenta no es un entero
+ * ≥ 1. Sin `importe` (el servidor no lo manda a quien no ve la economía) o sin moneda, solo la cuenta.
+ * Los rótulos son los firmados (c.23294): no hay texto nuevo.
+ */
+function resumenDeLaCuentaDeGastos(cuenta, importe, moneda) {
+  if (!Number.isInteger(cuenta) || cuenta < 1) return '';
+  const contar = typeof resumenDeGastos === 'function' ? resumenDeGastos : (typeof window !== 'undefined' ? window.resumenDeGastos : null);
+  const base = typeof contar === 'function' ? contar(cuenta) : '';
+  if (!base) return '';
+  const T = TEXTOS_GASTOS_EN_EL_PARTE;
+  const texto = T.enEsteTrabajo(base);
+  if (importe === null || importe === undefined || typeof importe !== 'number' || !Number.isFinite(importe)
+    || !moneda || typeof fmtMoneyEs !== 'function') return texto;
+  return T.conImporte(texto, fmtMoneyEs(importe, moneda));
 }
 
 // Textos que YA existían (se reutilizan, no se inventan): los del modal del jefe (`expensesView.js`).
@@ -431,6 +446,7 @@ if (typeof window !== 'undefined') {
   window.hayAltaDeGasto = hayAltaDeGasto; // SCRUM-1979/1982
   window.TEXTOS_GASTOS_EN_EL_PARTE = TEXTOS_GASTOS_EN_EL_PARTE; // SCRUM-1994
   window.resumenDeGastosEnElParte = resumenDeGastosEnElParte; // SCRUM-1994
+  window.resumenDeLaCuentaDeGastos = resumenDeLaCuentaDeGastos; // SCRUM-1994b
   window.pintarFilasDeGastos = pintarFilasDeGastos;
   window.estadoDeValoracion = estadoDeValoracion;
   window.importeTecleado = importeTecleado;
