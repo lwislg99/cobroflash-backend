@@ -126,6 +126,11 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // lectura). CREAR, renombrar y borrar una plantilla es configuración y exige admin.
   { method: 'GET',  path: '/admin/templates', why: 'SCRUM-1317: usar una plantilla al montar el presupuesto (S1: quotes crear-ver); sólo lectura, crearlas y borrarlas es de admin' },
   { method: 'PUT',  path: '/admin/quotes/:id/notes', why: 'Notas internas del trabajo' },
+  // SCRUM-1981 · la misma puerta que la ficha (`puedeVerElPresupuesto`: sólo los suyos, 404 en el ajeno).
+  // Sin importes; el aceptado está congelado (409).
+  { method: 'GET',    path: '/admin/quotes/:id/fotos', why: 'Ver las fotos de SU presupuesto (SCRUM-1981)' },
+  { method: 'POST',   path: '/admin/quotes/:id/fotos', why: 'Añadir una foto a SU presupuesto no aceptado (SCRUM-1981)' },
+  { method: 'DELETE', path: '/admin/quotes/:id/fotos/:fotoId', why: 'Quitar una foto de SU presupuesto no aceptado (SCRUM-1981)' },
   { method: 'POST', path: '/admin/quotes/:id/accept', why: 'Registrar la aceptación del cliente delante del cliente' },
   { method: 'POST', path: '/admin/quotes/:id/reject', why: 'Registrar el rechazo; simétrico de accept' },
   { method: 'POST', path: '/admin/quotes/:id/send-whatsapp', why: 'S1: "enviar WA" ✅ explícito' },

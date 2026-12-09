@@ -48,6 +48,11 @@
     delTrabajo: 'Del trabajo', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23245
     confirmarQuitar: '¿Quitar esta foto del trabajo?', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23245
   };
+  // ── SCRUM-1981 · las fotos de un PRESUPUESTO. UNO nuevo (la pregunta de «Quitar»), firmado por el orquestador
+  // por delegación del fundador (SCRUM-1656 c.23308); el resto se reutiliza (título, «Hacer foto», vacío, «Quitar»).
+  var TEXTOS_FOTOS_DEL_DOCUMENTO = {
+    confirmarQuitarPresupuesto: '¿Quitar esta foto del presupuesto?', // APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23308)
+  };
   // ── SCRUM-1995 · la pista del grupo de un parte FIRMADO en la pestaña del trabajo: sin ella, el «Quitar»
   // que falta parecía un fallo (medida de S3, SCRUM-1995 c.23284). UNO nuevo, firmado por delegación del
   // fundador (SCRUM-1656 c.23293); ficha en `docs/microcopy/2026-12-09-SCRUM-1995-pista-foto-firmada.md`.
@@ -435,6 +440,95 @@
    *     cierra con 409 si entretanto se firmó, y se DICE su frase); en un parte firmado, no se ofrece; las
    *     del trabajo, por su ruta. Siempre pregunta antes. El texto de cada foto se edita en el parte.
    */
+  /**
+   * SCRUM-1981 · la sección «Fotos» de un DOCUMENTO (hoy, el presupuesto): `GET {url}` → `{ editable, fotos }`.
+   * Con `editable`, «📷 Hacer foto» (`POST {url}`) y «Quitar» bajo cada foto (`DELETE o.rutaQuitar(fotoId)`, con la
+   * pregunta `o.confirmarQuitar`); sin él, solo la galería, y sin fotos no se pinta nada. El visor, el de
+   * siempre. Si la carga falla no se pinta nada: el vacío y el fallo no se confunden. El candado es del
+   * servidor (409); la pantalla solo deja de ofrecer lo que la contestaría.
+   */
+  function documentoPintarFotos(contenedor, o) {
+    var pedir = (o && o.apiRequest) || window.apiRequest;
+    var url = o && o.url;
+    if (!contenedor || !url || typeof pedir !== 'function' || typeof (o && o.rutaQuitar) !== 'function') return Promise.resolve();
+    return Promise.resolve(pedir(url)).then(function (r) {
+      var fotos = listaDeFotos(r && r.fotos);
+      if (!fotos) return;
+      var editable = !!(r && r.editable === true);
+      if (!editable && !fotos.length) return;
+      var sec = document.createElement('section');
+      sec.className = 'detail-section';
+      sec.setAttribute('data-documento-fotos', '1');
+      sec.innerHTML =
+        '<h3 class="detail-section-title">' + esc(TEXTOS_FOTOS_DEL_PARTE.titulo) + '</h3>' +
+        (editable
+          ? '<input type="file" data-documento-foto-fichero="1" accept="image/*" hidden>' +
+            '<button type="button" class="parte-fotos-hacer" data-documento-foto-hacer="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.hacerFoto) + '</button>'
+          : '') +
+        '<p class="parte-fotos-aviso" data-documento-fotos-aviso="1" role="alert" hidden></p>' +
+        '<div data-documento-fotos-lista="1"></div>';
+      contenedor.appendChild(sec);
+      var lista = sec.querySelector('[data-documento-fotos-lista="1"]');
+      var aviso = sec.querySelector('[data-documento-fotos-aviso="1"]');
+      var actuales = fotos;
+      var decir = function (frase) {
+        if (!aviso) return;
+        aviso.textContent = frase || '';
+        aviso.hidden = !frase;
+      };
+      var pintarLista = function (l) {
+        if (!lista || !l) return;
+        actuales = l;
+        lista.innerHTML = l.length
+          ? pintarGaleria(l, editable, false)
+          : '<p class="trabajo-fotos-vacio" data-documento-fotos-vacio="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.sinFotos) + '</p>';
+        atarVisor(lista, function () { return actuales; });
+        if (!editable) return;
+        var botones = lista.querySelectorAll('[data-parte-foto-quitar]');
+        for (var i = 0; i < botones.length; i++) {
+          (function (boton) {
+            boton.addEventListener('click', async function () {
+              if (!window.confirm(o.confirmarQuitar)) return;
+              boton.disabled = true;
+              decir('');
+              try {
+                // La ruta la escribe ENTERA quien llama (o.rutaQuitar): la sonda de SCRUM-1185 no reconstruye url + id.
+                var quedan = await pedir(o.rutaQuitar(boton.getAttribute('data-parte-foto-quitar')), { method: 'DELETE' });
+                pintarLista(listaDeFotos(quedan && quedan.fotos) || listaDeFotos((await pedir(url)).fotos));
+              } catch (e) {
+                boton.disabled = false;
+                decir(fraseDelError(e));
+              }
+            });
+          }(botones[i]));
+        }
+      };
+      var boton = sec.querySelector('[data-documento-foto-hacer="1"]');
+      var fichero = sec.querySelector('[data-documento-foto-fichero="1"]');
+      if (boton && fichero) {
+        boton.addEventListener('click', function () { fichero.click(); });
+        fichero.addEventListener('change', async function () {
+          var file = fichero.files && fichero.files[0];
+          if (!file) return;
+          boton.disabled = true;
+          decir('');
+          try {
+            var data = await dataUriDe(file);
+            await pedir(url, { method: 'POST', body: JSON.stringify({ data: data, mime: mimeDe(data, file) }) });
+            var r2 = await pedir(url);
+            pintarLista(listaDeFotos(r2 && r2.fotos));
+          } catch (e) {
+            decir(fraseDelError(e));
+          } finally {
+            boton.disabled = false;
+            fichero.value = '';
+          }
+        });
+      }
+      pintarLista(fotos);
+    }, function () { /* sin lista: ver arriba */ });
+  }
+
   function trabajoPintarFotos(seccion, jobId, apiRequest) {
     var pedir = apiRequest || window.apiRequest;
     if (!seccion || typeof pedir !== 'function') return Promise.resolve();
@@ -563,6 +657,8 @@
   window.TEXTOS_VISOR_FOTOS = TEXTOS_VISOR_FOTOS; // SCRUM-1945
   window.TEXTOS_FOTOS_DEL_TRABAJO = TEXTOS_FOTOS_DEL_TRABAJO; // SCRUM-1974
   window.TEXTOS_FOTOS_FIRMADAS = TEXTOS_FOTOS_FIRMADAS; // SCRUM-1995
+  window.TEXTOS_FOTOS_DEL_DOCUMENTO = TEXTOS_FOTOS_DEL_DOCUMENTO; // SCRUM-1981
+  window.documentoPintarFotos = documentoPintarFotos; // SCRUM-1981
   window.abrirVisorDeFotos = abrirVisor; // SCRUM-1945
   window.partePintarFotosHtml = pintarFotosHtml;
   window.parteAtarFotos = atarFotos;

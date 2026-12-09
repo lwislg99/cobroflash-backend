@@ -1,0 +1,125 @@
+// src/modules/quotes/app/routes/fotosDelPresupuesto.routes.ts — SCRUM-1981 (a) · fotos del PRESUPUESTO.
+//
+// Fichero PROPIO y no dentro de `quotesAdmin.routes.ts`: aquel importa la emisión de facturas (facturar
+// desde presupuesto) y estas rutas no tienen nada que ver con ella. Montado en `/admin/quotes` con
+// `mountAdmin` (auth, `req.merchantId` y la red fail-closed de SCRUM-55), junto al de siempre.
+//
+// La puerta es la de la ficha (`puedeVerElPresupuesto`, SCRUM-1403): quien no lo ve recibe 404, igual que
+// si no existiera. Calco de `POST/DELETE /admin/jobs/:id/fotos` (SCRUM-1974).
+import { Router } from 'express';
+import { prisma } from '../../../../core/db/prisma';
+import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna';
+import { quienPideDe } from '../../../../core/documentos/accesoALaFactura';
+import { puedeVerElPresupuesto } from '../../../../core/documentos/accesoAlPresupuesto';
+import { fotoDelCuerpo } from '../../../jobs/domain/fotosDelParte';
+import { fotoYaSubida } from '../../../jobs/domain/fotoDuplicada';
+import {
+  FOTOS_MAX_POR_PRESUPUESTO,
+  MENSAJES_FOTOS_DEL_PRESUPUESTO,
+  presupuestoAdmiteFotos,
+} from '../../domain/fotosDelPresupuesto';
+
+const router = Router();
+
+type Encontrado = { ok: true; quote: { id: number; status: string } } | { ok: false; status: number };
+
+async function findPresupuesto(req: any): Promise<Encontrado> {
+  const id = Number(req.params.id);
+  if (!cabeEnColumnaInt(id)) return { ok: false, status: 400 };
+  if (!(await puedeVerElPresupuesto(quienPideDe(req), id))) return { ok: false, status: 404 };
+  const quote = await prisma.quote.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, status: true } });
+  return quote ? { ok: true, quote } : { ok: false, status: 404 };
+}
+
+function noEncontrado(res: any, status: number) {
+  return res.status(status).json({ error: status === 400 ? 'invalid_id' : 'not_found' });
+}
+
+/** Las fotos del presupuesto, en orden de subida, y si admite cambios. Sin los bytes. */
+async function fotosDelPresupuesto(merchantId: number, quote: { id: number; status: string }) {
+  const fotos = await prisma.attachment.findMany({
+    where: { merchantId, entityType: 'quote', entityId: quote.id },
+    select: { id: true, url: true, mime: true, texto: true, createdAt: true },
+    orderBy: { createdAt: 'asc' },
+  });
+  return { editable: presupuestoAdmiteFotos(quote.status), fotos };
+}
+
+// GET /admin/quotes/:id/fotos
+router.get('/:id/fotos', async (req, res) => {
+  try {
+    const found = await findPresupuesto(req);
+    if (!found.ok) return noEncontrado(res, found.status);
+    return res.json(await fotosDelPresupuesto(req.merchantId!, found.quote));
+  } catch (err: any) {
+    console.error('[GET /admin/quotes/:id/fotos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// POST /admin/quotes/:id/fotos — { mime, data, texto? }
+router.post('/:id/fotos', async (req, res) => {
+  try {
+    const found = await findPresupuesto(req);
+    if (!found.ok) return noEncontrado(res, found.status);
+    const { quote } = found;
+    if (!presupuestoAdmiteFotos(quote.status)) return res.status(409).json({ error: 'presupuesto_congelado' });
+    // Los tres campos, nombrados AQUÍ: lo que la ruta lee del cuerpo se ve en la ruta (sonda de SCRUM-1185).
+    const foto = fotoDelCuerpo({ mime: req.body?.mime, data: req.body?.data, texto: req.body?.texto });
+    if (!foto.ok) {
+      return res.status(foto.status).json(foto.message ? { error: foto.error, message: foto.message } : { error: foto.error });
+    }
+    const yaEstan = await prisma.attachment.findMany({
+      where: { merchantId: req.merchantId, entityType: 'quote', entityId: quote.id },
+      select: { id: true, data: true },
+    });
+    const duplicada = fotoYaSubida(foto.buffer, yaEstan);
+    if (duplicada !== null) {
+      return res.json({ ok: true, already: true, attachmentId: duplicada, url: `/admin/attachments/${duplicada}` });
+    }
+    if (yaEstan.length >= FOTOS_MAX_POR_PRESUPUESTO) {
+      return res.status(409).json({ error: 'max_fotos', message: MENSAJES_FOTOS_DEL_PRESUPUESTO.tope });
+    }
+    const att = await prisma.attachment.create({
+      data: {
+        merchantId: req.merchantId!,
+        entityType: 'quote',
+        entityId: quote.id,
+        kind: 'photo',
+        url: '',
+        data: new Uint8Array(foto.buffer),
+        mime: foto.mime,
+        sizeBytes: foto.buffer.length,
+        texto: foto.texto,
+      },
+      select: { id: true },
+    });
+    await prisma.attachment.update({ where: { id: att.id }, data: { url: `/admin/attachments/${att.id}` } });
+    return res.status(201).json({ ok: true, attachmentId: att.id, url: `/admin/attachments/${att.id}` });
+  } catch (err: any) {
+    console.error('[POST /admin/quotes/:id/fotos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// DELETE /admin/quotes/:id/fotos/:fotoId — devuelve las que quedan, para repintar.
+router.delete('/:id/fotos/:fotoId', async (req, res) => {
+  try {
+    const found = await findPresupuesto(req);
+    if (!found.ok) return noEncontrado(res, found.status);
+    const { quote } = found;
+    if (!presupuestoAdmiteFotos(quote.status)) return res.status(409).json({ error: 'presupuesto_congelado' });
+    const fotoId = Number(req.params.fotoId);
+    if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });
+    const r = await prisma.attachment.deleteMany({
+      where: { id: fotoId, merchantId: req.merchantId, entityType: 'quote', entityId: quote.id },
+    });
+    if (r.count === 0) return res.status(404).json({ error: 'not_found' });
+    return res.json(await fotosDelPresupuesto(req.merchantId!, quote));
+  } catch (err: any) {
+    console.error('[DELETE /admin/quotes/:id/fotos/:fotoId]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+export default router;

@@ -252,6 +252,9 @@ export const CONTRATOS = Object.freeze([
     dato: () => [{ id: IDS.presupuesto, number: 'P-2026-0011', customerName: CLIENTE.name, customerPhone: CLIENTE.phone, createdAt: F,
       currency: 'EUR', totalAmount: '1234.56', status: 'accepted', method: null, chargeId: null, internalNotes: null, tags: null,
       waDelivery: null, archivedAt: null }] },
+  // SCRUM-1981 · la sección «Fotos» del presupuesto. Vacío y editable = «Aún no hay fotos.» con «Hacer foto».
+  { ruta: /^\/admin\/quotes\/\d+\/fotos$/, ejemplo: '/admin/quotes/11/fotos', forma: 'objeto', claves: ['editable', 'fotos'],
+    fuente: 'src/modules/quotes/app/routes/fotosDelPresupuesto.routes.ts', get: '/:id/fotos', dato: () => ({ editable: true, fotos: [] }) },
   { ruta: /^\/admin\/quotes\/\d+$/, ejemplo: '/admin/quotes/11', forma: 'objeto',
     claves: ['id', 'number', 'status', 'total', 'lines', 'revisiones', 'merchant', 'customer', 'charge', 'invoices', 'decision', 'asignados'],
     fuente: 'src/modules/system/app/routes/quotesAdmin.routes.ts', get: '/:id',
