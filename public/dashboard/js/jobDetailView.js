@@ -1345,6 +1345,32 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     enCabecera('btnPresupuestoDelTrabajo', presupuestoTrabajoBtn);
   }
 
+  // ── SCRUM-1980 (Fase 2) · «FACTURA DEL TRABAJO» ────────────────────────────────────────────
+  // La misma pantalla en modo factura. Solo ADMIN y solo con el documento suelto en FACTURA (la misma
+  // veta fail-closed que la factura del parte, nº18 B): sin facturación no se ofrece. Rótulo R1,
+  // firmado en SCRUM-1656 c.23292. Al «⋯» (registro: `btnFacturaDelTrabajo`).
+  if (window.appUserRole === 'admin' && window.appDocumentoSuelto === 'factura'
+      && typeof window.renderPresupuestoDelTrabajo === 'function' && window.TEXTOS_FACTURA_DEL_TRABAJO) {
+    const facturaTrabajoBtn = document.createElement('button');
+    facturaTrabajoBtn.type = 'button';
+    facturaTrabajoBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    facturaTrabajoBtn.setAttribute('data-emision-de-todo-el-trabajo', '1');
+    facturaTrabajoBtn.textContent = window.TEXTOS_FACTURA_DEL_TRABAJO.boton;
+    facturaTrabajoBtn.addEventListener('click', () => {
+      window.renderPresupuestoDelTrabajo(container, {
+        id: job.id,
+        customerId: job.customer && job.customer.id != null ? job.customer.id : null,
+        currency: cur,
+      }, {
+        modo: 'factura',
+        // La ficha habla con la API de Trabajos (SCRUM-366): la pantalla recibe el cargador y el emisor.
+        cargar: () => apiRequest(`/admin/jobs/${job.id}/facturable`),
+        emitir: (cuerpo) => apiRequest(`/admin/jobs/${job.id}/facturar`, { method: 'POST', body: JSON.stringify(cuerpo) }),
+      });
+    });
+    enCabecera('btnFacturaDelTrabajo', facturaTrabajoBtn);
+  }
+
   // ── Datos: cliente, dirección, presupuesto origen (link por quoteNumber) ──
   // ── SCRUM-817 · EL ORDEN LO MANDA LO QUE SE HACE, NO CÓMO ESTÁN GUARDADOS LOS CAMPOS ─────
   //
