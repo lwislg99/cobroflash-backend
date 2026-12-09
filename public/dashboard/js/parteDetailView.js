@@ -1177,8 +1177,11 @@
     var resumen = contenedor.querySelector('[data-parte-gasto-resumen]');
     var opc = o || {};
     var cargarResumen = function () {
-      if (!resumen || typeof pedir !== 'function' || typeof window.resumenDeGastosEnElParte !== 'function') return Promise.resolve();
-      return Promise.resolve(pedir('/admin/jobs/' + parte.jobId + '/gastos')).then(function (r) {
+      if (!resumen || typeof pedir !== 'function' || typeof window.resumenDeGastosEnElParte !== 'function'
+        || typeof window.pedirGastosDelTrabajo !== 'function') return Promise.resolve();
+      // La ruta la sabe la ficha del Trabajo (`pedirGastosDelTrabajo`, jobDetailView.js): el parte no habla
+      // con la API de Trabajos (guard estructural de SCRUM-366).
+      return Promise.resolve().then(function () { return window.pedirGastosDelTrabajo(parte.jobId, pedir); }).then(function (r) {
         var veEconomia = typeof window.puedeVerEconomia === 'function' && !!window.puedeVerEconomia(window.appUserRole);
         var moneda = (window.appLocale && window.appLocale.currency) || 'EUR';
         var texto = window.resumenDeGastosEnElParte(r && r.gastos, veEconomia, moneda);

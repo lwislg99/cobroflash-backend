@@ -4288,6 +4288,9 @@ function openFacturarParcialSheet(alb, ctx) {
 
 window.renderJobDetailView = renderJobDetailView;
 window.abrirTrabajoEnPestana = abrirTrabajoEnPestana; // SCRUM-1994
+// SCRUM-1994 · la lista de gastos de un Trabajo, para el resumen del parte. Vive AQUÍ y no en el parte: la
+// API de Trabajos se habla desde las superficies de Trabajo (guard estructural de SCRUM-366).
+window.pedirGastosDelTrabajo = (jobId, pedir) => (pedir || apiRequest)(`/admin/jobs/${encodeURIComponent(jobId)}/gastos`);
 
 // ── SCRUM-427 · NOTAS INTERNAS en el detalle del Trabajo ──────────────────────────────────────
 //

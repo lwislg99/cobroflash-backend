@@ -34,6 +34,11 @@ añaden y no queda muestra de que se han añadido».
   el código, no el guard. Por eso, al reabrir el parte el resumen no sale hasta el siguiente gasto; para
   enseñarlo al abrir haría falta que `GET /admin/partes/:id` trajera la cuenta (servidor: fuera de este
   ticket, que pide cero cambios de servidor). Propuesto como resto al orquestador.
+- 🔴 **Cura tras el CI (#3605, 2 rojos):** SCRUM-366 (el parte pinta primario y empezó a nombrar
+  `/admin/jobs/` → «superficie de Trabajo sin escalera») y SCRUM-731 (una regla `.clase[hidden]` nueva). Se
+  arregló el código, no los guards: la ruta vive en `jobDetailView.js` (`pedirGastosDelTrabajo`) y el parte
+  la llama sin nombrarla; la regla `[hidden]` se quitó (la global ya lo cubre). Local tras la cura: 366 +
+  731 + 1994 + 1979 + 1938 + 1945 → 58 tests, 56 pasan, 0 fallan, 2 saltados; mutaciones 3/3 mueren.
 - `public/dashboard/js/jobDetailView.js`: `abrirTrabajoEnPestana(jobId, clave)` — pestaña pedida de UN
   SOLO USO (como `altaAlbaran`, SCRUM-606), que manda sobre la recordada solo para ese trabajo.
 - Textos: firmados por delegación (SCRUM-1656 c.23294): «{1 gasto | N gastos} en este trabajo» y, al jefe,
