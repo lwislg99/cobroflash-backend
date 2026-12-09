@@ -16,6 +16,7 @@ import { trabajoParaElRol, descripcionDelCalendario } from '../../domain/trabajo
 import { albaranParaElRol } from '../../domain/albaranParaElRol'; // SCRUM-1707 (c.21547 Q2)
 import { listExpenses } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
 import { dondeEstanValorados } from '../../../expenses/domain/accesoAlGasto'; // SCRUM-1898b
+import { facturableDelTrabajo } from '../../domain/facturableDelTrabajo'; // SCRUM-1980 (Fase 1)
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../domain/accesoAlTrabajo'; // SCRUM-1706: los tres ejes, también en `/:id`
 import { canTransition, estadoCobroFor, importeDeReferencia, JOB_TIPOS_OPERACION } from '../../domain/job.service';
 import { recordAudit, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../../system/audit.service'; // SCRUM-66 · SCRUM-207 · SCRUM-206b
@@ -1055,6 +1056,28 @@ router.get('/:id/gastos', async (req, res) => {
     return res.json({ gastos: gastos.map((g) => ({ ...g, valoradoEn: valorados.get(g.id) ?? null })) });
   } catch (err: any) {
     console.error('[GET /admin/jobs/:id/gastos]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+/**
+ * GET /admin/jobs/:id/facturable — SCRUM-1980 Fase 1: QUÉ PARTES Y GASTOS DE ESTE TRABAJO pueden ir a
+ * un documento («Presupuesto del trabajo»). La regla vive en `facturableDelTrabajo.ts` (§3 del diseño);
+ * aquí solo la puerta: solo admin (precios, lo facturado y el coste de los gastos son dinero, la veta de
+ * `valoradoEn`), tenencia por `merchantId` y 404 al trabajo ajeno. Solo lectura: nada se marca.
+ */
+router.get('/:id/facturable', requireRole('admin'), async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
+    const job = await prisma.job.findFirst({
+      where: { id, merchantId: req.merchantId },
+      select: { id: true, quoteId: true, customerId: true },
+    });
+    if (!job) return res.status(404).json({ error: 'not_found' });
+    return res.json(await facturableDelTrabajo(req.merchantId!, job));
+  } catch (err: any) {
+    console.error('[GET /admin/jobs/:id/facturable]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });

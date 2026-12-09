@@ -1263,6 +1263,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'patronDetalleAcciones.js',
   'plansView.js',
   'prefijosPais.js',
+  'presupuestoDelTrabajo.js', // SCRUM-1980 · «¿Qué entra en el presupuesto?»: elegir partes y gastos del trabajo
   'productsView.js',
   'providersView.js',
   'puertaSerie.js',
@@ -1339,6 +1340,9 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   { antes: 'gastosDelTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-1898b: «+ Gasto» y la lista de gastos de la ficha' },
   { antes: 'distintivoIA.js', despues: 'importadorVistaPrevia.js', motivo: 'SCRUM-1927: el ✦ de las sugerencias de la vista previa' },
   { antes: 'gastosEnElEditor.js', despues: 'quotesView.js', motivo: 'SCRUM-1898b (c): el panel «+ Gastos de este trabajo» del editor' },
+  // SCRUM-1980 · la ficha ofrece «Presupuesto del trabajo» solo si la pantalla está cargada (lo mira al
+  // PINTAR, no al cargar); se declara igual, como los gastos de arriba.
+  { antes: 'presupuestoDelTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-1980: el botón «Presupuesto del trabajo» del «⋯» de la ficha' },
   { antes: 'switchTipoArticulo.js', despues: 'productsView.js', motivo: 'SCRUM-609: el switch Producto|Servicio' },
   { antes: 'quoteApartados.js', despues: 'quotesDetailView.js', motivo: 'SCRUM-655: apartados, numeración y descripción' },
   { antes: 'signaturePad.js', despues: 'parteDetailView.js', motivo: 'SCRUM-652: el parte abre el pad de firma' },

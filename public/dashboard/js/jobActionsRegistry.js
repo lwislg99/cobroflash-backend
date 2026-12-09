@@ -70,6 +70,11 @@ const JOB_ACTION_REGISTRY = [
   { id: 'btnGasto',    destino: 'secundaria' },
   { id: 'btnTerminar', destino: 'secundaria' },
   { id: 'btnCerrar',   destino: 'overflow' },
+  // SCRUM-1980 (Fase 1) · «Presupuesto del trabajo»: elegir partes y gastos y abrir el presupuesto. Actúa
+  // sobre el Trabajo ENTERO (todos sus partes y gastos), así que entra por la regla de arriba. Al «⋯» y no
+  // a secundaria: las DOS de la ley ya están ocupadas (`btnGasto`, `btnTerminar`) y el diseño pedía una
+  // tercera; firmado así por el orquestador (SCRUM-1656 c.23278). Solo admin (lo decide la vista).
+  { id: 'btnPresupuestoDelTrabajo', destino: 'overflow' },
 ];
 
 // LOS BLOQUES DEL RAIL DERECHO — **estructura, no contenido**.

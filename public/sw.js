@@ -86,6 +86,7 @@ const SHELL = [
   '/dashboard/js/rotulosDelDocumento.js',
   '/dashboard/js/gastosDelTrabajo.js', // SCRUM-1898b: alta corta y lista de la ficha
   '/dashboard/js/gastosEnElEditor.js', // SCRUM-1898b (c): panel del editor
+  '/dashboard/js/presupuestoDelTrabajo.js', // SCRUM-1980: elegir partes y gastos del trabajo
   '/dashboard/js/invoicesView.js',
   '/dashboard/js/cobrosView.js', // SCRUM-285 (B4)
   // SCRUM-867: aquí estaba `/dashboard/js/nuevaFacturaModal.js` (SCRUM-289 A0.3). Salió con el
