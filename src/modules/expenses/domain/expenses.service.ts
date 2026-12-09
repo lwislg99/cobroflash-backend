@@ -111,6 +111,7 @@ const CAMPOS_DE_LA_LISTA = {
   retencionPracticadaDeclarada: true,
   teamMemberId: true,
   jobId: true, // SCRUM-1898
+  invoiceId: true, // SCRUM-1980 F2: la factura del trabajo que cobró este gasto (null = sin facturar)
   createdAt: true,
   updatedAt: true,
 } as const;
