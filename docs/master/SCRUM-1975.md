@@ -55,3 +55,33 @@ en el ticket.
 - 🔴 **Cura tras el CI (#3607, 1 rojo):** SCRUM-985 — un comentario mío citaba la palabra «excel» del fundador en `public/`, donde ese guard solo admite su frase declarada. Se reformuló el comentario (la cita literal queda en el ticket). Local: 985 + 1975 + 1905b + 1927 → 36 tests, 36 pasan, 0 fallan.
 
 A9: sin fallo que generalice — escribí el glifo ✦ en dos comentarios del fichero y el guard de SCRUM-1927 (que prohíbe el ✦ a mano en el importador) lo cazó al correr los vecinos antes del commit. Lo cubre ya ese guard
+
+## Tramo 2 (S2, 9-dic-2026) · ④ Cuatro excels raros (holdouts sintéticos) para el banco
+
+**Medido contra:** `origin/main` = `85d6ec5f51a6204474306ced8057cc1bdf504ab4` · 2026-12-09T09:29:38Z (cabecera `Date` de GitHub)
+
+Versión: 1.10 (SCRUM-1973) · rama aparte (`scrum-1975b-holdouts-banco`, apilada sobre la de la pantalla porque el registro es este mismo fichero), por decisión del
+orquestador (SCRUM-1656 c.23296).
+
+### Qué se entrega
+
+Cuatro holdouts en `tests/fixtures/banco-ia-importador/`, con el formato de los existentes (`H_CSV` +
+`H_ESPERADO`, campos `name · mobile · phone · email · taxId · billingAddress · billingPostalCode ·
+billingCity`). **100 % sintéticos:** nombres inventados, `@example.*`, NIF/CIF con su letra de control
+calculada. Nada del PILOTO-1 (repo público).
+
+| fichero | forma rara | filas CSV | esperados |
+| --- | --- | --- | --- |
+| `holdout5a.mjs` | columnas GIRADAS (email primero, nombre al final) + fila sin nombre | 6 | 4 |
+| `holdout5b.mjs` | encabezados en MAYÚSCULAS y abreviados («NOM.», «TLF.», «C.P.», «D.N.I./C.I.F.») + título | 7 | 4 |
+| `holdout5c.mjs` | MEZCLAS: «móvil / fijo» en una celda, CP y ciudad dentro de la dirección, notas, fila de total | 5 | 3 |
+| `holdout5d.mjs` | encabezados en INGLÉS, nombre partido, columnas que sobran, una fila REPETIDA | 5 | 3 |
+
+### Lo que NO hace (y de quién es)
+
+🔴 **NO están registrados** en el instrumento (`tests/_banco-ia-importador.mjs`, sha256 congelados de
+SCRUM-1949): el congelado es del dueño del instrumento, **carril J / SCRUM-1947**. Hasta que lo registre, el
+banco no los mide. Medido: con ellos en la carpeta, `scrum1949` + `scrum1950` → 16 tests, 16 pasan, 0 fallan.
+`H_ESPERADO` es la respuesta CORRECTA que debería dar el importador, no la salida del motor de hoy.
+
+A9: sin fallo que generalice — nada se torció: los ficheros salen de un generador con los NIF calculados, para que ningún esperado dependa de un NIF con letra mal puesta
