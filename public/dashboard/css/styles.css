@@ -3510,6 +3510,93 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
 .albaran-lineas__base { font-size: 14px; color: var(--ink, #0f1c17); font-weight: 700; font-variant-numeric: tabular-nums; }
 .albaran-lineas__total { font-size: 18px; color: var(--ink, #0f1c17); font-weight: 800; font-variant-numeric: tabular-nums; }
 .albaran-lineas__leyenda { font-size: 12px; color: var(--muted); line-height: 1.45; margin-top: 6px; }
+
+/* S2 · SCRUM-1983 · LA FICHA DEL ALBARÁN, A LA ALTURA DEL PARTE. Cero tokens nuevos (DESIGN.md):
+   ① la línea de contexto bajo el número y ② el porqué de «Emitir» bajo la barra, los dos en el tono
+   de las ayudas (Apagado) pero a cuerpo de lectura, que se leen enteros y no son letra pequeña;
+   ③ las líneas en una TARJETA (Superficie, borde 1px, radio lg, sombra Reposo, como `.parte-bloque`),
+   con la tabla de borde a borde y el total separado por su filete, como `.cobro-linea--total`;
+   ④ los datos del trabajo en la tarjeta LATERAL de `.detail-cuerpo--con-rail` (SCRUM-316), con las
+   filas separadas por `--neutral-100` como la lateral del Trabajo (SCRUM-1768).
+   Medido en yaqu.app el 8-dic (AB260001, el pantallazo del fundador): a 390 la columna «Unidad» se
+   salía de la pantalla. La causa es la rejilla: `1fr` deja a la columna crecer hasta el ancho mínimo
+   de su tabla; `minmax(0, 1fr)` la sujeta y la tabla se reparte dentro. */
+/* La hoja deja de ser una tarjeta (como `.detail-page--trabajo`, SCRUM-1768): sus bloques lo son, sobre
+   el lienzo. Con la hoja de tarjeta, lo que no era la cabecera iba pegado a su borde izquierdo, y las
+   tarjetas de dentro chocaban con su borde derecho (medido en el banco de SCRUM-1983 a 1280). */
+.detail-page--albaran {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  width: 100%;
+  max-width: 1280px;
+}
+.detail-page--albaran .detail-head { padding: 4px 0 0; border-bottom: 0; }
+.albaran-contexto { margin: 6px 0 14px; max-width: 75ch; font-size: 14px; line-height: 1.5; color: var(--body); }
+.albaran-porque-emitir { margin: 8px 0 0; max-width: 75ch; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.albaran-cuerpo { margin-top: 20px; gap: 20px; align-items: start; }
+.detail-cuerpo--con-rail.albaran-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); }
+.albaran-cuerpo > * { min-width: 0; }
+.albaran-cuerpo .albaran-lineas {
+  margin: 0;
+  background: var(--surface, #fff);
+  border: 1px solid var(--neutral-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 8px 20px 16px;
+  overflow-x: auto;
+}
+.albaran-cuerpo .albaran-lineas__tabla { margin-top: 0; }
+.albaran-cuerpo .albaran-lineas__tabla th, .albaran-cuerpo .albaran-lineas__tabla td { padding: 10px 6px; }
+.albaran-cuerpo .albaran-lineas__tabla th:first-child, .albaran-cuerpo .albaran-lineas__tabla td:first-child { padding-left: 0; }
+.albaran-cuerpo .albaran-lineas__tabla th:last-child, .albaran-cuerpo .albaran-lineas__tabla td:last-child { padding-right: 0; }
+.albaran-cuerpo .albaran-lineas__tabla thead th { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.albaran-cuerpo .albaran-lineas__tabla tbody tr:nth-child(even) { background: none; }
+.albaran-cuerpo .albaran-lineas__tabla tbody td { border-bottom: 1px solid var(--neutral-100); color: var(--ink, #0f1c17); }
+.albaran-cuerpo .albaran-lineas__tabla tbody tr:last-child td { border-bottom: 0; }
+.albaran-cuerpo .albaran-lineas__vacio { padding: 8px 0 0; }
+.albaran-cuerpo .albaran-lineas__totales { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--neutral-200); }
+.albaran-rail {
+  background: var(--surface, #fff);
+  border: 1px solid var(--neutral-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  font-size: 13px;
+}
+.albaran-rail > * { padding: 14px 20px; border-bottom: 1px solid var(--neutral-100); }
+.albaran-rail > *:last-child { border-bottom: 0; }
+.albaran-rail > .detail-rail-linea--nota { margin-top: 0; }
+@media (max-width: 720px) {
+  .detail-cuerpo--con-rail.albaran-cuerpo { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  /* Las líneas primero: es lo que se firma. `.detail-rail` sube al principio en el móvil (SCRUM-318,
+     la ficha del Trabajo: a quién llamo); aquí no, y conserva su borde de tarjeta. */
+  .albaran-rail { order: 0; border: 1px solid var(--neutral-200); }
+  .albaran-cuerpo .albaran-lineas { padding: 4px 12px 12px; }
+  .albaran-cuerpo .albaran-lineas__tabla th, .albaran-cuerpo .albaran-lineas__tabla td { padding: 9px 3px; }
+  .albaran-cuerpo .albaran-lineas__tabla thead th { white-space: normal; }
+  .albaran-rail > * { padding: 12px 16px; }
+}
+/* Con precios son cinco columnas, y a 390 el concepto se quedaba en 90 px partiendo palabras
+   («Desplazamien-to», banco de SCRUM-1983). Hasta 560 px cada línea es una rejilla de dos renglones:
+   el concepto a todo el ancho y debajo sus cuatro cifras, bajo las cuatro cabeceras de siempre. La
+   cabecera «Concepto» se oculta (el concepto se explica solo); ningún texto nuevo. */
+@media (max-width: 560px) {
+  .albaran-cuerpo .albaran-lineas__tabla--con-importes,
+  .albaran-cuerpo .albaran-lineas__tabla--con-importes thead,
+  .albaran-cuerpo .albaran-lineas__tabla--con-importes tbody { display: block; }
+  .albaran-cuerpo .albaran-lineas__tabla--con-importes tr {
+    display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
+  }
+  .albaran-cuerpo .albaran-lineas__tabla--con-importes thead th:first-child { display: none; }
+  /* Sin hueco entre columnas: el filete de cada renglón corre seguido; el aire va dentro de la celda. */
+  .albaran-cuerpo .albaran-lineas__tabla--con-importes thead th { border-bottom: 1px solid var(--neutral-200); padding-left: 6px; }
+  .albaran-cuerpo .albaran-lineas__tabla--con-importes tbody td.albaran-lineas__concepto { grid-column: 1 / -1; padding: 10px 0 2px; border-bottom: 0; }
+  .albaran-cuerpo .albaran-lineas__tabla--con-importes tbody td:not(.albaran-lineas__concepto) { padding: 2px 0 10px 6px; }
+  .albaran-cuerpo .albaran-lineas__tabla--con-importes tbody tr:last-child td { border-bottom: 0; }
+}
 .job-asignados-alta { min-height: 44px; margin-top: 8px; }
 /* Sin nada que abrir (no se pudo leer el equipo): la línea dice su valor y deja de ser un control. */
 .detail-plega--fija > .detail-plega-cab { cursor: default; }
