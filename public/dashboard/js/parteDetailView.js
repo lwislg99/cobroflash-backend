@@ -1176,19 +1176,29 @@
     if (!boton) return;
     var resumen = contenedor.querySelector('[data-parte-gasto-resumen]');
     var opc = o || {};
+    var veEconomia = function () { return typeof window.puedeVerEconomia === 'function' && !!window.puedeVerEconomia(window.appUserRole); };
+    var monedaDeLaCasa = function () { return (window.appLocale && window.appLocale.currency) || 'EUR'; };
+    var ponerResumen = function (texto) {
+      resumen.textContent = texto;
+      resumen.hidden = !texto;
+    };
     var cargarResumen = function () {
       if (!resumen || typeof pedir !== 'function' || typeof window.resumenDeGastosEnElParte !== 'function'
         || typeof window.pedirGastosDelTrabajo !== 'function') return Promise.resolve();
       // La ruta la sabe la ficha del Trabajo (`pedirGastosDelTrabajo`, jobDetailView.js): el parte no habla
       // con la API de Trabajos (guard estructural de SCRUM-366).
       return Promise.resolve().then(function () { return window.pedirGastosDelTrabajo(parte.jobId, pedir); }).then(function (r) {
-        var veEconomia = typeof window.puedeVerEconomia === 'function' && !!window.puedeVerEconomia(window.appUserRole);
-        var moneda = (window.appLocale && window.appLocale.currency) || 'EUR';
-        var texto = window.resumenDeGastosEnElParte(r && r.gastos, veEconomia, moneda);
-        resumen.textContent = texto;
-        resumen.hidden = !texto;
+        ponerResumen(window.resumenDeGastosEnElParte(r && r.gastos, veEconomia(), monedaDeLaCasa()));
       }, function () { /* la carga falló: el resumen se queda como estaba (no se dice «no hay») */ });
     };
+    // SCRUM-1994b · AL ABRIR, el rastro sale de la cuenta que trae el PROPIO parte (`gastosDelTrabajo` de
+    // `GET /admin/partes/:id`): ni una petición más (contrato de SCRUM-1697). Sin la clave o con `null`
+    // («no pude mirar»), escondido, como antes; nunca «0 gastos». El importe, solo si este rol ve la
+    // economía (el servidor ya no se lo manda al técnico; esto es la segunda llave).
+    var g = parte.gastosDelTrabajo;
+    if (resumen && g && typeof g === 'object' && typeof window.resumenDeLaCuentaDeGastos === 'function') {
+      ponerResumen(window.resumenDeLaCuentaDeGastos(g.cuenta, veEconomia() ? g.importe : null, g.moneda || monedaDeLaCasa()));
+    }
     if (resumen) {
       resumen.addEventListener('click', function () {
         var ir = typeof opc.irATrabajoEnPestana === 'function' ? opc.irATrabajoEnPestana : window.abrirTrabajoEnPestana;
@@ -1199,8 +1209,8 @@
       // El título del trabajo no viaja con el parte: el modal corto lo omite y el del jefe dice «Trabajo».
       window.abrirAltaDeGasto({ id: parte.jobId, titulo: '' }, cargarResumen);
     });
-    // 🔴 NO se pide al ABRIR: el parte abre con UNA petición (contrato de SCRUM-1697, que fijan los tests de
-    // 1938/1945). Enseñarlo al abrir pediría que `GET /admin/partes/:id` trajera la cuenta (servidor).
+    // 🔴 La LISTA no se pide al ABRIR: el parte abre con UNA petición (contrato de SCRUM-1697, que fijan los
+    // tests de 1938/1945). Lo que se enseña al abrir es la cuenta que ya trae el parte (arriba, SCRUM-1994b).
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════════

@@ -29,6 +29,8 @@ import { leerDesplazamientos, leerKilometros } from '../../domain/parteRango'; /
 import { seesAllJobs, seesOnlyOwnJobs, adminOnlyParteField } from '../../../../core/http/roleCapabilities';
 import { esSuyoElTrabajo, SELECT_DUENOS, whereSuyoElTrabajo } from '../../domain/accesoAlTrabajo'; // SCRUM-992
 import { requireRole } from '../../../../core/http/authMiddleware';
+import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica'; // SCRUM-1994b
+import { cuentaDeGastosDelTrabajo, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-1994b
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
@@ -556,11 +558,11 @@ router.get('/:id', async (req: any, res) => {
     // firma el cliente. Sin trabajo, sin tarea o sin acceso, `null`.
     let visita: VisitaDelParte = { visitaN: null, visitaM: null };
     let puedeContar = found.parte.jobId !== null && found.parte.jobId !== undefined;
-    let trabajo: { queHayQueHacer: string | null } | null = null;
+    let trabajo: { id: number; quoteId: number | null; queHayQueHacer: string | null } | null = null;
     if (puedeContar) {
       const delJob = await prisma.job.findFirst({
         where: { id: found.parte.jobId, merchantId: req.merchantId },
-        select: { ...SELECT_DUENOS, queHayQueHacer: true },
+        select: { ...SELECT_DUENOS, id: true, quoteId: true, queHayQueHacer: true },
       });
       if (seesOnlyOwnJobs(req.userRole)) puedeContar = esSuyoElTrabajo(delJob, req.teamMemberId);
       trabajo = delJob;
@@ -573,6 +575,21 @@ router.get('/:id', async (req: any, res) => {
       });
       visita = visitaDelParte(found.parte.id, delTrabajo);
     }
+    // SCRUM-1994b · LA CUENTA DE GASTOS DEL TRABAJO viaja DENTRO del parte, como la visita y la tarea: el
+    // rastro «N gastos en este trabajo» se pinta AL ABRIR sin una segunda petición (contrato de
+    // SCRUM-1697). Por la MISMA puerta que la tarea (`puedeContar`, y el trabajo tiene que ser de este
+    // merchant). La misma población que la pestaña «Gastos» (`cuentaDeGastosDelTrabajo`). El importe, solo
+    // a quien ve la economía del negocio (`veEconomiaDelNegocio`); al técnico, solo la cuenta.
+    // ⚠️ Si no se puede leer, el parte se abre IGUAL con `gastosDelTrabajo: null` («no pude mirar»): la
+    // pantalla no pinta nada, nunca «0 gastos».
+    const gastosDelTrabajo = puedeContar && trabajo
+      ? await quoteIdsDelTrabajo(req.merchantId, trabajo)
+        .then((quoteIds) => cuentaDeGastosDelTrabajo(req.merchantId, { jobId: trabajo!.id, quoteIds }, veEconomiaDelNegocio(req.userRole)))
+        .catch((e: any) => {
+          console.error('[GET /admin/partes/:id] gastos:', e?.message || e);
+          return null;
+        })
+      : null;
     // SCRUM-1939 · los tramos viajan DENTRO del parte, como `visitaN` y la tarea: la pantalla no
     // estrena peticiones. Por la misma puerta (`findParte`), con merchant Y parte.
     // ⚠️ Si no se pueden leer, el parte se abre IGUAL y viaja `tiempo: null` («no pude mirar», que la
@@ -602,7 +619,7 @@ router.get('/:id', async (req: any, res) => {
         console.error('[GET /admin/partes/:id] firmas:', e?.message || e);
         return null;
       });
-    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, fotos, tiempo, firmas });
+    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });

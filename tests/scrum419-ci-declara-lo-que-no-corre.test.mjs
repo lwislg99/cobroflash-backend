@@ -112,6 +112,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1945: «Quitar» una foto por la ruta real (candado de firma, tenencia, otro parte = 404). Necesita
   // banco porque borra filas de `attachments`; el visor y el botón (pantalla) corren siempre.
   'scrum1945-fotos-visor-y-quitar.test.mjs': 1,
+  // SCRUM-1994 (resto, S1): la cuenta de gastos del trabajo dentro de `GET /admin/partes/:id`, por la ruta
+  // real (importe solo al admin, otro trabajo y otro merchant no cuentan, misma cifra que la pestaña).
+  // Necesita banco porque crea gastos, partes y sesiones; la pantalla y el resumen (los otros 3) corren siempre.
+  'scrum1994b-gastos-del-parte-al-abrir.test.mjs': 1,
   // SCRUM-1974: subir y quitar fotos del TRABAJO por la ruta real (destino, idempotencia, una foto de parte
   // no se borra por aquí, tenencia). Necesita banco porque escribe y borra filas de `attachments`; el
   // dominio, la pantalla y el fuente corren siempre.

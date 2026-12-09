@@ -59,3 +59,38 @@ añaden y no queda muestra de que se han añadido».
   (3 declaradas; corridas a mano con la BASE sin mutar en verde: las 3 MUEREN.)
 
 A9: sin fallo que generalice — la primera versión pedía los gastos al abrir el parte y rompía el contrato de una sola petición de SCRUM-1697; lo cazaron los tests de 1938/1945 al correr los vecinos antes del commit, que es justo para lo que están. Lo cubre ya ese contrato (y el test nuevo lo repite para los gastos)
+
+## Tramo 2 (S1, 9-dic-2026) · el rastro AL ABRIR el parte · rama `scrum-1994b-gastos-del-parte-al-abrir`
+
+**Medido contra:** `origin/main` = `7865de86ce1cd803ba8509fb737e5aed50472ae6` · 2026-12-09T12:11:36Z
+
+El resto que dejó el tramo 1 (plan en c.23295/c.23306): el resumen nacía escondido al abrir porque pedir la
+lista rompía el contrato de UNA petición (SCRUM-1697). Ahora la cuenta viaja DENTRO del parte.
+
+- `src/modules/expenses/domain/expenses.service.ts`: `orDeLosGastosDelTrabajo` (el `OR` de SCRUM-1898, que
+  pasa a estar en un solo sitio), `TOPE_DE_LA_LISTA` (el `take: 200` de la lista), `quoteIdsDelTrabajo` (sale de la ruta de
+  la pestaña) y `cuentaDeGastosDelTrabajo(merchantId, delTrabajo, veEconomia)` → `{ cuenta, importe, moneda }`:
+  la misma población y el mismo tope que la pestaña. `importe` solo con `veEconomia` y una sola moneda, sumado en céntimos.
+- `src/modules/jobs/app/routes/partes.routes.ts` (`GET /:id`): `gastosDelTrabajo`, por la MISMA puerta que
+  `queHayQueHacer` (`puedeContar` y el trabajo de `req.merchantId`), con el importe según `veEconomiaDelNegocio(req.userRole)`.
+  Sin trabajo, `null`. Si la lectura falla, `null` y el parte se abre igual.
+- `src/modules/jobs/app/routes/jobs.routes.ts` (`GET /:id/gastos`): usa `quoteIdsDelTrabajo` (el mismo código, ahora en un solo sitio).
+- `public/dashboard/js/gastosDelTrabajo.js`: `resumenDeLaCuentaDeGastos(cuenta, importe, moneda)`, que es la pieza
+  de `resumenDeGastosEnElParte` que pone el texto, separada. Los mismos rótulos firmados (c.23294): **ningún texto nuevo**.
+- `public/dashboard/js/parteDetailView.js` (`atarGastoDelParte`): al abrir pinta la cuenta que trae el parte. El
+  importe solo si `puedeVerEconomia` (segunda llave). Sin clave, con `null` o con 0, queda escondido.
+
+### Tests
+
+- `tests/scrum1994b-gastos-del-parte-al-abrir.test.mjs` (4): al abrir, el jefe ve «2 gastos en este trabajo ·
+  142,10 €» sin pedir la lista. El técnico ve solo la cuenta aunque le llegara importe (control: el jefe sí lo ve).
+  Sin clave, con `null` o con 0, escondido. La cuenta y la lista dicen lo mismo. RUTA contra Postgres: el admin
+  recibe `{2, 142.1, 'EUR'}` y el técnico `{2, null, 'EUR'}`; no cuentan ni el gasto de otro trabajo ni el de
+  otro merchant con el mismo `jobId`; la cifra casa con `GET /admin/jobs/:id/gastos`; un trabajo sin gastos da
+  `{0, null, null}` y un parte sin trabajo, `null`.
+- Local: 19 ficheros vecinos (1994*, 1697, 1938, 1945, 366, 370, 1898*, 1662*, 1952, 1939*) → **172 tests,
+  156 pasan, 0 fallan, 16 saltados** (todos de BD; corren en el check obligatorio con banco desechable).
+- Mutaciones: catálogo → tests/scrum1994b-gastos-del-parte-al-abrir.test.mjs
+  (2 declaradas; base en verde; corridas a mano, las 2 MUEREN, cada una en el test que declara.)
+
+A9: sin fallo que generalice — en el producto no hubo ninguno. El tropiezo del tramo es del ENTORNO: `[IO.File]::ReadAllText` con ruta relativa resuelve contra el directorio del PROCESO (el checkout compartido) y no contra el `Set-Location`. La mutación apuntó allí, no casó y no escribió nada distinto (lo comprobé con `git status`). Se lo paso a la S0 para trampas-del-entorno.md
