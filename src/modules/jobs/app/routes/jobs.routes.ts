@@ -17,6 +17,7 @@ import { albaranParaElRol } from '../../domain/albaranParaElRol'; // SCRUM-1707 
 import { listExpenses } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
 import { dondeEstanValorados } from '../../../expenses/domain/accesoAlGasto'; // SCRUM-1898b
 import { facturableDelTrabajo } from '../../domain/facturableDelTrabajo'; // SCRUM-1980 (Fase 1)
+import { facturarTrabajo } from '../../../invoicing/domain/facturaDelTrabajo'; // SCRUM-1980 (Fase 2)
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../domain/accesoAlTrabajo'; // SCRUM-1706: los tres ejes, también en `/:id`
 import { canTransition, estadoCobroFor, importeDeReferencia, JOB_TIPOS_OPERACION } from '../../domain/job.service';
 import { recordAudit, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../../system/audit.service'; // SCRUM-66 · SCRUM-207 · SCRUM-206b
@@ -1081,6 +1082,14 @@ router.get('/:id/facturable', requireRole('admin'), async (req, res) => {
     return res.status(500).json({ error: 'internal_error' });
   }
 });
+
+/**
+ * POST /admin/jobs/:id/facturar — SCRUM-1980 Fase 2: LA FACTURA DEL TRABAJO con los partes y gastos
+ * elegidos (`{ parteIds, gastos: [{ id, precio, tipoIva }] }`). Emite por el flujo de siempre
+ * (`emitInvoice`, origen `C7-trabajo`) y marca lo facturado en la MISMA transacción: el dominio entero vive
+ * en `invoicing/domain/facturaDelTrabajo.ts`. Solo admin (dinero), como `POST /admin/partes/:id/facturar`.
+ */
+router.post('/:id/facturar', requireRole('admin'), facturarTrabajo);
 
 /**
  * GET /admin/jobs/:id/fotos — SCRUM-1938: EL HISTÓRICO DE FOTOS DEL TRABAJO, agrupado por parte.

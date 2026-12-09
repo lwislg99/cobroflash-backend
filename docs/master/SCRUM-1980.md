@@ -118,3 +118,75 @@ La primera tanda completa salió con 17 rojos, 16 míos y 1 del entorno:
 | ⑤ tenencia `req.merchantId` en todo | `tests/scrum1980-facturable-del-trabajo.test.mjs` ① y ⑦ |
 | ⑥ tests rojo-primero del servidor + censos | este registro (rojo 11/12) · `ADMIN_ONLY_ROUTES` · registro de acciones |
 | verificación en yaqu.app | NO HECHO aún → tras el merge, en la cuenta +qa / merchant 46 (nunca 47) |
+
+---
+
+## APÉNDICE F2 · la FACTURA del trabajo, tramo servidor (S1) · rama `scrum-1980b-factura-del-trabajo`
+
+**Medido contra:** `origin/main` = `85d6ec5f51a6204474306ced8057cc1bdf504ab4` · 2026-12-09T09:23:37Z
+
+A9: comprobación → `scripts/meta-guard-mutaciones.mjs`
+
+Lo que salió mal (A9, contado por mí):
+- **No fue rojo-primero.** La ruta y el dominio se escribieron ANTES que sus tests. Para que no quedara
+  en «pasa porque lo escribí yo», la cobertura se midió por mutación (abajo): cada candado declarado se
+  rompe a mano y se ve caer el test que lo nombra. Eso prueba que los tests muerden; no prueba que el
+  orden fuera el de la norma, que no lo fue.
+- **El nombre de la rama.** La creé como `scrum-1980f2-…`, que `arbol:mio` no reconoce como mía (espera
+  `scrum-1980<letra>-`). La renombré en local a `scrum-1980b-factura-del-trabajo` antes del primer push,
+  tras comprobar en el remoto que no había ninguna `scrum-1980*` viva.
+
+**Fase 1, verificada en yaqu.app** (+qa, merchant 46): Jira SCRUM-1980 c.23289. Desviación encontrada
+allí, y que es otro ticket: «Poner precios» no pone `tipoIva` y el PATCH lo exige en fracción mientras la
+factura lo lee en porcentaje → **SCRUM-1998** (mío, después de F2).
+
+### Autorización
+- D1 y D2: GO del fundador SCRUM-1980 c.23246 / c.23258.
+- ALTER `expenses.invoice_id` + índice en las TRES bases: aplicado por el fundador; botón `alter-f2` =
+  «hecho-las-tres» (09:21Z), verificado y transmitido por el orquestador. DDL de
+  `node scripts/preview-migracion.mjs --desde <schema de origin/main>` (control positivo ✔, aditiva).
+- Origen `C7-trabajo` (camino de emisión): botón `go-c7-trabajo` = «adelante» (09:22Z), mismo canal. Va en
+  un **commit AISLADO** (`d8addc886`) con sus tres recongelados: 523d (huella), 291 (SHA-256 del emisor,
+  la anterior queda escrita) y 347 (orígenes distintos: 5 → 6).
+
+### Obra (servidor)
+- `src/modules/invoicing/domain/facturaDelTrabajo.ts` (NUEVO): gemela de `facturaDesdeParte` (1780c) para N
+  partes + M gastos. Lo elegible lo decide `facturableDelTrabajo`, la misma regla que pinta la pantalla.
+  Portones antes de pedir número (receipt → 409, líneas facturables, IVA emitible). **El candado es el
+  WHERE, en la misma tx que emite**: partes `{estado:'firmado', invoiceId:null}`, gastos `{invoiceId:null}`
+  y 0 albaranes de esos partes (SCRUM-1986). Si alguno cuenta distinto, se lanza y Postgres deshace factura
+  y número → 409 `trabajo_algo_ya_facturado`. `emitInvoice` no se toca: solo se le pasa `origen`.
+- `POST /admin/jobs/:id/facturar` en `jobs.routes.ts`, `requireRole('admin')`; en `ADMIN_ONLY_ROUTES`.
+- `facturableDelTrabajo`: el gasto trae `facturadoEn` y su factura cuenta en «ya facturado del trabajo».
+- `prisma/schema.prisma`: `Expense.invoiceId Int? @map("invoice_id")` + `@@index([merchantId, invoiceId])`.
+
+### Lo que NO lleva esta rama
+**La pantalla** (modo factura de «Presupuesto del trabajo», botón R1 en el «⋯», selector de IVA por
+gasto, «Revisar y emitir» con R19/R21). Rótulos ya firmados (SCRUM-1656 c.23292). Va en rama propia
+detrás de ésta: el orquestador pidió empujar al desbloquear y bajar consumo. Mientras tanto la ruta existe
+y no la llama nadie.
+
+### Pruebas
+- `tests/scrum1980b-factura-del-trabajo.test.mjs` (12): router real + `emitInvoice` real sobre
+  `_banco-emision-con-estado`. Puerta (técnico 403, ajeno 404, id 400), caso feliz (UNA F1, orden de
+  líneas, total 281,60, sin cobro, origen en auditoría, todo marcado), portones, lo no elegible y
+  ⑤ el candado ante lecturas viejas, con su SUELO.
+- `tests/scrum1980-facturable-del-trabajo.test.mjs` ⑤b: gasto facturado sale con su factura y cuenta.
+- Límite dicho en el propio test: el banco no deshace una tx que lanza; la carrera contra Postgres de
+  verdad queda por escribir (pide la columna nueva en el banco desechable).
+- Mutaciones: catálogo → `tests/scrum1980b-factura-del-trabajo.test.mjs` (4) y
+  `tests/scrum1980-facturable-del-trabajo.test.mjs` (+1). Medidas una vez con la
+  base en verde y restauradas: mueren las 5 (la del albarán, sobre su forma compilada, que tsc parte).
+- Censos declarados: 389 (`facturaDelTrabajo.ts`, DOCUMENTO) y 619 (1 estrechamiento: la línea del gasto).
+
+### Aceptación → dónde se ve
+
+| aceptación (D1/D2 de la Fase 2) | dónde se ve |
+|---|---|
+| D1 · una factura del trabajo por el flujo de emisión existente | 1980b ② (origen `C7-trabajo`, `emitInvoice` real) |
+| D2 · `expenses.invoice_id` aditivo bajo A5 | `schema.prisma` · DDL al orquestador · «hecho-las-tres» 09:21Z |
+| candado 1986: parte en albarán → 409 | 1980b ④ (lectura) y ⑤ (dentro de la tx) |
+| no se cobra dos veces (parte o gasto) | 1980b ⑤ · F1 ⑤b |
+| regla 2 | 1980b ① y ④ (gasto ajeno) |
+| pantalla de la factura | NO en esta rama (ver arriba) |
+| verificación en yaqu.app | NO HECHO → tras el merge, solo la ruta, con +qa/46 |

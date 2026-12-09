@@ -42,6 +42,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/facturableDelTrabajo.ts',
     de: "const vivas = facturasDelTrabajo.filter((f) => f.status !== 'annulled');", a: 'const vivas = facturasDelTrabajo;',
     cae: 'SCRUM-1980 · ⑥ el aviso suma lo facturado de TODOS los orígenes y no cuenta las anuladas' },
+  { fichero: 'src/modules/jobs/domain/facturableDelTrabajo.ts',
+    de: 'where: { merchantId, id: { in: idsGasto } },', a: 'where: { merchantId: -1, id: { in: idsGasto } },',
+    cae: 'SCRUM-1980 · ⑤b gasto ya facturado (F2): sale con su factura y cuenta en lo ya facturado' },
 ];
 
 const OTRO = 9999;
@@ -250,6 +253,27 @@ test('SCRUM-1980 · ⑤ gastos del trabajo (los dos caminos) con su coste, «(ti
     [1, 'Tubería cobre 22 mm', 46, false, null],
     [3, 'Grifo monomando', 49.59, false, 61],       // ya en el presupuesto 61
   ]);
+  assert.deepEqual(r.data.gastos.map((x) => x.facturadoEn), [null, null, null], 'ninguno cobrado todavía');
+});
+
+// SCRUM-1980 F2 · el gasto que cobró la factura del trabajo (`Expense.invoiceId`) sale con su factura y
+// cuenta en el aviso. Así la pantalla no lo vuelve a ofrecer ni para la factura ni para el presupuesto.
+test('SCRUM-1980 · ⑤b gasto ya facturado (F2): sale con su factura y cuenta en lo ya facturado', async () => {
+  const llamar = banco({
+    jobs: [{ id: 7 }],
+    gastos: [
+      { id: 1, jobId: 7, concept: 'Tubería', amount: 10, invoiceId: 57, date: new Date('2026-12-03') },
+      { id: 2, jobId: 7, concept: 'Libre', amount: 5, date: new Date('2026-12-04') },
+    ],
+    facturas: [{ id: 57, number: 'F-57', total: 72.6 }],
+  });
+  const r = await llamar('admin', 7);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(r.data.gastos.map((x) => [x.id, x.facturadoEn]), [
+    [1, { tipo: 'factura', id: 57, numero: 'F-57' }],
+    [2, null],
+  ]);
+  assert.deepEqual(r.data.yaFacturadoDelTrabajo, { importe: 72.6, n: 1 });
 });
 
 // ── ⑥ EL AVISO ──────────────────────────────────────────────────────────────────────────────────

@@ -1163,6 +1163,12 @@ model Expense {
   // encontrando por el camino viejo del presupuesto (`GET /admin/jobs/:id/gastos` une los dos).
   jobId Int? @map("job_id")
 
+  // SCRUM-1980 F2 (D2, GO del fundador c.23258) · LA FACTURA QUE COBRÓ ESTE GASTO al cliente. Lo
+  // escribe SOLO la factura del trabajo (`facturaDelTrabajo.ts`), en la MISMA transacción que la
+  // emite y condicionado a `invoiceId: null`: es el candado contra cobrarlo dos veces. Int? sin FK
+  // ni default, como `Albaran.invoiceId` / `ParteTrabajo.invoiceId`. NULL = nadie lo ha facturado.
+  invoiceId Int? @map("invoice_id")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -1175,6 +1181,7 @@ model Expense {
   @@index([merchantId, date])
   @@index([merchantId, teamMemberId])
   @@index([merchantId, jobId])
+  @@index([merchantId, invoiceId])
   @@map("expenses")
 }
 

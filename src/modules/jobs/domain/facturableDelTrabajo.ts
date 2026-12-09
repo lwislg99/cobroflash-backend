@@ -57,6 +57,12 @@ export interface GastoFacturable {
   deTicket: boolean;
   /** Dónde está ya valorado (`dondeEstanValorados`, SCRUM-1898b). `null` = libre para el presupuesto. */
   valoradoEn: unknown;
+  /**
+   * SCRUM-1980 F2 · la factura que ya lo cobró (`Expense.invoiceId`, que escribe SOLO la factura del
+   * trabajo). `null` = nadie lo ha facturado. Un gasto facturado no se elige NI para la factura NI para
+   * el presupuesto: ya está cobrado.
+   */
+  facturadoEn: DocumentoQueLaTiene | null;
 }
 
 export interface FacturableDelTrabajo {
@@ -174,10 +180,24 @@ export async function facturableDelTrabajo(
         select: { invoiceId: true },
       })
     : [];
+  // ── Gastos: los del trabajo por los DOS caminos (SCRUM-1898). Se leen ANTES que las facturas porque
+  //    la factura que cobró un gasto (SCRUM-1980 F2) también es «lo ya facturado del trabajo».
+  const gastosRaw = await listExpenses(merchantId, { delTrabajo: { jobId: job.id, quoteIds } });
+  const idsGasto = gastosRaw.map((g: any) => g.id as number);
+  const facturaDelGasto = new Map<number, number>();
+  if (idsGasto.length) {
+    const marcas = await prisma.expense.findMany({
+      where: { merchantId, id: { in: idsGasto } },
+      select: { id: true, invoiceId: true },
+    });
+    for (const m of marcas) if (m.invoiceId != null) facturaDelGasto.set(m.id, m.invoiceId);
+  }
+
   const idsFactura = [...new Set([
     ...partesRaw.map((p) => p.invoiceId),
     ...albaranesDelTrabajo.map((a) => a.invoiceId),
     ...libro.map((l) => l.invoiceId),
+    ...facturaDelGasto.values(),
   ].filter((i): i is number => i != null))];
   const orFacturas: any[] = [];
   if (idsFactura.length) orFacturas.push({ id: { in: idsFactura } });
@@ -200,17 +220,20 @@ export async function facturableDelTrabajo(
     customerIdDelTrabajo: job.customerId, albaranDelParte, facturas,
   }));
 
-  // ── Gastos: los del trabajo por los DOS caminos (SCRUM-1898), con dónde están valorados ──
-  const gastosRaw = await listExpenses(merchantId, { delTrabajo: { jobId: job.id, quoteIds } });
-  const valorados = await dondeEstanValorados(merchantId, gastosRaw.map((g: any) => g.id));
+  // ── Gastos, con dónde están valorados (1898b) y la factura que los cobró (F2) ──
+  const valorados = await dondeEstanValorados(merchantId, idsGasto);
   const gastos: GastoFacturable[] = gastosRaw
-    .map((g: any) => ({
-      id: g.id,
-      concept: String(g.concept ?? ''),
-      fecha: g.date ?? null,
-      ...costeDelGasto(g),
-      valoradoEn: valorados.get(g.id) ?? null,
-    }))
+    .map((g: any) => {
+      const fid = facturaDelGasto.get(g.id);
+      return {
+        id: g.id,
+        concept: String(g.concept ?? ''),
+        fecha: g.date ?? null,
+        ...costeDelGasto(g),
+        valoradoEn: valorados.get(g.id) ?? null,
+        facturadoEn: fid == null ? null : { tipo: 'factura' as const, id: fid, numero: facturas.get(fid) ?? '' },
+      };
+    })
     .sort((a, b) => new Date(a.fecha ?? 0).getTime() - new Date(b.fecha ?? 0).getTime() || a.id - b.id);
 
   return { partes, gastos, yaFacturadoDelTrabajo };

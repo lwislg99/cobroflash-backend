@@ -218,6 +218,10 @@ const ESTRECHAMIENTOS = Object.freeze({
   // `{concept, qty, price, tax}`. `LineaParte.id`, `bloque` y `datosNoRespaldados` no están en el
   // vocabulario de la factura; no se pierde nada facturable. Decisión del fundador, SCRUM-1780 c.22280.
   'src/modules/invoicing/domain/facturaDesdeParte.ts': 1,
+  // SCRUM-1980 F2 (9-dic-2026) · factura del trabajo: la línea del GASTO se CREA como
+  // `{concept, qty: 1, price, tax}` con el precio al cliente que pone el profesional (no el coste). Las
+  // del parte llegan ya en esa forma de `lineasDelParteParaFactura`. No se pierde nada facturable.
+  'src/modules/invoicing/domain/facturaDelTrabajo.ts': 1,
   'src/modules/invoicing/domain/facturaSuelta.ts': 1,
   'src/modules/invoicing/domain/finalInvoice.service.ts': 2,
   // SCRUM-887 (17-sep-2026) · la línea NEGATIVA del descuento global (caso B). No reconstruye una

@@ -85,8 +85,10 @@ test('SCRUM-347 · SUELO: la unión se deriva del tipo y la constante la refleja
       'un conjunto vacío y pasaría sin comprobar nada.',
   );
   assert.equal(
-    delTipo.length, 5, // 5.º: 'C7-parte', facturaDesdeParte.ts (SCRUM-1780c, GO SCRUM-1780 c.22237)
-    `🔴 el tipo declara ${delTipo.length} orígenes y emitInvoice tiene 5 llamadores medidos`,
+    // 5.º: 'C7-parte', facturaDesdeParte.ts (SCRUM-1780c, GO SCRUM-1780 c.22237)
+    // 6.º: 'C7-trabajo', facturaDelTrabajo.ts (SCRUM-1980 F2: partes y gastos de un trabajo → una factura)
+    delTipo.length, 6,
+    `🔴 el tipo declara ${delTipo.length} orígenes y emitInvoice tiene 6 llamadores medidos`,
   );
   // La constante que consumen los guards NO puede desviarse del tipo. Si una crece y la otra no,
   // el guard mediría una lista que ya no es la de verdad.
@@ -138,8 +140,8 @@ test('SCRUM-347 · SUELO del censo: hay llamadores de `emitInvoice` y todos decl
   const { llamadores, barridos } = llamadoresDeEmitInvoice();
   assert.ok(barridos >= 150, `🔴 ESCÁNER CIEGO: solo ${barridos} ficheros .ts barridos`);
   assert.ok(
-    llamadores.length >= 5, // SCRUM-1780c: facturaDesdeParte.ts es el 5.º
-    `🔴 ESCÁNER CIEGO: el censo ve ${llamadores.length} llamadores de \`emitInvoice\` y hay 5. ` +
+    llamadores.length >= 6, // SCRUM-1780c: facturaDesdeParte.ts es el 5.º · SCRUM-1980 F2: facturaDelTrabajo.ts, el 6.º
+    `🔴 ESCÁNER CIEGO: el censo ve ${llamadores.length} llamadores de \`emitInvoice\` y hay 6. ` +
       '«Ninguno sin origen» y «no supe encontrarlos» son el mismo verde.',
   );
   const sinOrigen = llamadores.filter((l) => !l.origen);
