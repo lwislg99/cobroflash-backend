@@ -30,7 +30,8 @@ const congelar = <T extends Record<string, object>>(o: T): Readonly<T> => {
   return Object.freeze(o);
 };
 
-// SCRUM-1987 · `Partial`: una tarea REGISTRADA puede no tener prompt todavía (`gasto.leer_ticket`).
+// SCRUM-1987 · `Partial`: una tarea REGISTRADA puede no tener prompt todavía (`gasto.leer_ticket` y,
+// desde SCRUM-1996, `parte.ordenar_dictado`).
 // Sin prompt no hay huella, y sin huella la válvula del banco no la sirve nunca (`huellaDelPrompt` → null).
 // Su prompt nace con su banco (pieza ② de SCRUM-1987), no antes: un prompt sin medir es una corazonada.
 export const PROMPTS: Readonly<Partial<Record<TareaId, Readonly<PromptDeTarea>>>> = congelar({

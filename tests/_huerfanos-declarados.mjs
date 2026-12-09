@@ -940,6 +940,18 @@ export const DECLARADOS = [
     motivo: 'Topes vivos dentro de `leerQueHayQueHacerPropio`; exportados para que '
       + 'tests/scrum1940-parte-puntos-propios.test.mjs fije los bordes desde la fuente.',
     exports: ['MAX_LARGO_PUNTO', 'MAX_PUNTOS_PROPIOS'] },
+  // SCRUM-1996 ① · el dictado del parte se ordena con NUESTRO cerebro (`ordenarDictadoConElCerebro`,
+  // tarea `parte.ordenar_dictado`, por `cerebroDelComercio`), y `POST /admin/partes/:id/dictado` deja de
+  // llamar al modelo externo. `suggestLineasDeParte` (Gemini, apagado por SCRUM-1919) se queda sin
+  // llamador: NO se borra de paso porque tests/scrum683b-cableado-dictado.test.mjs ① y
+  // tests/scrum1856a-salto-con-503.test.mjs lo CORREN. Lo retira quien retire el cable de Gemini, en el
+  // mismo commit que esos dos casos.
+  { modulo: 'src/modules/ai/domain/ai.service.ts',
+    cat: 'SUPLANTADO_POR_UNA_COPIA', desde: '2026-12-09',
+    motivo: 'Ordenar el dictado del parte lo hace ahora el cerebro propio (SCRUM-1996: '
+      + 'src/modules/jobs/domain/dictadoConElCerebro.ts, mismo esquema y mismo saneador); ésta es '
+      + 'la versión Gemini, sin llamador desde la ruta, que dos tests todavía corren.',
+    exports: ['suggestLineasDeParte'] },
 ];
 
 /** Los pares `módulo::export` declarados, aplanados. */

@@ -62,10 +62,10 @@ import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-1900 (obra B)
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia } from '../../domain/parteTramos'; // SCRUM-1939
-import { AVISOS_DEL_DICTADO, sanearDictadoDelParte } from '../../domain/parteDictado';
+import { AVISOS_DEL_DICTADO } from '../../domain/parteDictado';
 import { leerQueHayQueHacerPropio, puntosDelParte } from '../../domain/parteQueHayQueHacer'; // SCRUM-1940
-import { isAiConfigured, suggestLineasDeParte } from '../../../ai/domain/ai.service';
-import { esCaidaTransitoria } from '../../../../integrations/gemini'; // SCRUM-1856b
+import { ordenarDictadoConElCerebro } from '../../domain/dictadoConElCerebro'; // SCRUM-1996 ①
+import { cerebroDelComercio } from '../../../../core/cerebro/delComercio'; // SCRUM-1951: la única puerta
 import { exigirNombreFirmante, resolverCalidadFirmante } from '../../domain/albaranFirmante';
 import { facturarParte } from '../../../invoicing/domain/facturaDesdeParte'; // SCRUM-1780c (J1)
 import { fotoYaSubida } from '../../domain/fotoDuplicada'; // SCRUM-1938: la misma idempotencia que el albarán (SCRUM-382)
@@ -1504,26 +1504,20 @@ router.post('/:id/dictado', async (req: any, res) => {
 
     const dictado = String(req.body?.dictado ?? '').trim();
 
-    // 🔴 SIN RED, SIN CLAVE O CON EL MODELO CAÍDO: NO SE BLOQUEA EL PARTE. Se devuelve la propuesta
-    // VACÍA con su motivo y un 200, porque el técnico puede seguir escribiendo a mano — el dictado
-    // del teclado de su móvil funciona sin nosotros y ordenar es un extra que puede faltar. Un 500
-    // aquí le diría «se ha roto» cuando lo único que pasa es que no hay ayuda.
-    if (dictado === '' || !isAiConfigured()) {
-      return res.json({ propuesta: sanearDictadoDelParte(null, dictado), avisos: AVISOS_DEL_DICTADO });
-    }
+    // SCRUM-1996 ① · Se ordena con NUESTRO cerebro (tarea `parte.ordenar_dictado`), pedido por la única
+    // puerta del comercio; ya no con el modelo externo. 🔴 SIN CEREBRO QUE LA SIRVA (hoy: ninguno), CON
+    // EL MODELO CAÍDO O FUERA DE PLAZO: NO SE BLOQUEA EL PARTE. Se devuelve la propuesta VACÍA con su
+    // motivo y un 200, porque el técnico puede seguir escribiendo a mano — el dictado del teclado de su
+    // móvil funciona sin nosotros y ordenar es un extra que puede faltar. `ordenarDictadoConElCerebro`
+    // no lanza, y todo lo que devuelve ha pasado por `sanearDictadoDelParte`.
+    const { propuesta, fallo } = await ordenarDictadoConElCerebro(cerebroDelComercio(req.merchantId), dictado);
 
-    let propuesta;
-    // SCRUM-1856b · Google se cayó (5xx transitorio en TODA la lista de modelos): la propuesta sigue
-    // vacía y con su `motivo` de siempre (lo fija el tramo a), y además se dice APARTE que no contestó,
-    // para que la pantalla no le pida al técnico «escríbelas tú» por algo que se cura reintentando.
-    let noContesto = false;
-    try {
-      propuesta = await suggestLineasDeParte({ dictado });
-    } catch (err: any) {
-      console.error('[POST /admin/partes/:id/dictado] ia:', err?.message || err);
-      propuesta = sanearDictadoDelParte(null, dictado);
-      noContesto = esCaidaTransitoria(err);
-    }
+    // SCRUM-1856b · El cerebro no contestó A TIEMPO (`tiempo_agotado`): la propuesta sigue vacía y con
+    // su `motivo` de siempre, y además se dice APARTE que no contestó, para que la pantalla no le pida
+    // al técnico «escríbelas tú» por algo que se cura reintentando. Cualquier otro fallo (no servida,
+    // esquema inválido, error, presupuesto) NO: reintentar no lo cura. Reapuntado en SCRUM-1996 desde
+    // `esCaidaTransitoria(err)` de Gemini, con GO del orquestador (regla 41).
+    const noContesto = fallo === 'tiempo_agotado';
 
     // Los textos viajan CON la propuesta para que la pantalla no los reteclee: son microcopy
     // aprobada (regla 30) y un texto aprobado que se copia a mano deja de ser el aprobado.

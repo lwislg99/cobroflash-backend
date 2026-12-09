@@ -40,11 +40,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-1856b ③ · sin propuesta en pantalla: con noContesto sale el literal firmado, suave, y NO el «escríbelas tú»',
   },
   {
-    // La ruta deja de mirar qué error fue.
+    // La ruta deja de mirar qué fallo fue. SCRUM-1996: reapuntada de `esCaidaTransitoria(err)` (Gemini)
+    // al `tiempo_agotado` del cerebro propio, con GO del orquestador (regla 41; SCRUM-1656).
     fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
-    de: 'noContesto = esCaidaTransitoria(err);',
-    a: 'noContesto = false;',
-    cae: 'SCRUM-1856b ② · el catch del dictado marca noContesto con esCaidaTransitoria, y sólo ahí',
+    de: "const noContesto = fallo === 'tiempo_agotado';",
+    a: 'const noContesto = false;',
+    cae: 'SCRUM-1856b ② · la ruta del dictado marca noContesto SOLO cuando el cerebro no contestó a tiempo',
   },
   {
     // Cualquier GeminiError cuenta como caída transitoria (un 400 diría «inténtalo en unos segundos»).
@@ -105,13 +106,21 @@ test('SCRUM-1856b ① · con los TRES modelos en 503, lo que lanza geminiComplet
 });
 
 // ─── ② RUTA (lectura del fuente del handler) ───────────────────────────────────────────────────
-test('SCRUM-1856b ② · el catch del dictado marca noContesto con esCaidaTransitoria, y sólo ahí', () => {
+// SCRUM-1996 · REAPUNTADO, NO RELAJADO (GO del orquestador, regla 41; SCRUM-1656): la ruta ya no llama
+// a Gemini sino al cerebro propio, que nunca lanza y devuelve su fallo como VALOR. El equivalente de la
+// «caída transitoria» es `tiempo_agotado`; los demás fallos (no servida, esquema, error, presupuesto) NO
+// se curan reintentando y NO marcan noContesto. Mismo rigor: una sola condición, dentro del handler.
+test('SCRUM-1856b ② · la ruta del dictado marca noContesto SOLO cuando el cerebro no contestó a tiempo', () => {
   const src = fs.readFileSync(path.join(RAIZ, 'src/modules/jobs/app/routes/partes.routes.ts'), 'utf8');
   const ini = src.indexOf("router.post('/:id/dictado'");
   assert.ok(ini > 0, '🔴 SUELO: no encuentro el handler del dictado');
   const fin = src.indexOf('\nrouter.', ini + 10);
   const handler = src.slice(ini, fin > 0 ? fin : undefined);
-  assert.match(handler, /esCaidaTransitoria\(\s*err\s*\)/, '🔴 el catch de la IA no pregunta esCaidaTransitoria(err)');
+  assert.match(handler, /const noContesto = fallo === 'tiempo_agotado';/, '🔴 noContesto no sale SOLO de tiempo_agotado del cerebro');
+  assert.equal(handler.split('noContesto =').length - 1, 1, 'noContesto se asigna en UN sitio');
+  for (const otro of ['no_disponible', 'esquema_invalido', 'presupuesto_agotado', "'error'"]) {
+    assert.equal(handler.includes(otro), false, `🔴 ${otro} no se cura reintentando: no puede marcar noContesto`);
+  }
   assert.match(handler, /noContesto/, '🔴 la respuesta del dictado no lleva noContesto');
   // El motivo NO cambia (lo fija 1856a): la señal es aparte.
   assert.doesNotMatch(handler, /motivo\s*:\s*'ia_/, 'no se inventa un motivo nuevo');
