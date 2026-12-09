@@ -2858,6 +2858,9 @@ owrap) y su columna no baja de
    20 px de caja y 21 de toque a 390, 929 y 1280. Sólo el tamaño y sólo aquí: el `input` global no se
    toca, ni el ancho de columna (la cabecera casa con la línea), ni «Guardar precios» (c.22779). */
 #po-detalle .po-linea > input.po-col-precio { min-height: 44px; }
+/* SCRUM-1998 ③ · el IVA del parte: rótulo y selector en una fila, con el toque de 44 px (AB6). */
+#po-detalle .po-iva { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--ink); }
+#po-detalle .po-iva > select { min-height: 44px; min-width: 88px; }
 /* El `@media` va DETRÁS de las reglas base: con la misma especificidad gana la última (ya mordió:
    el `gap` de la línea pisaba el del móvil y descuadraba 4 px). */
 @media (max-width: 480px) {
@@ -3976,6 +3979,9 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 .gastos-editor__foto { min-width: 44px; min-height: 44px; }
 .gastos-editor__precio { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .gastos-editor__precio input { width: 96px; min-height: 44px; }
+/* SCRUM-1998 (defecto AB6 medido en yaqu.app verificando SCRUM-1980, c.23309): el selector de IVA de cada
+   gasto en la factura del trabajo medía 36×20 a 360, 390, 768 y 1280. */
+.gastos-editor__precio select { min-height: 44px; min-width: 88px; }
 .gastos-editor__aviso { flex-basis: 100%; font-size: 12.5px; color: var(--danger); }
 .gastos-editor__valorado { font-size: 12.5px; color: var(--ok-ink); font-weight: 600; }
 .gastos-editor__nota { margin: 0; font-size: 12.5px; color: var(--muted); }
