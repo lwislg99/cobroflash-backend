@@ -40,6 +40,43 @@ const TEXTOS_GASTOS_DEL_TRABAJO = Object.freeze({
   pieDelJefe: (coste, valorado) => `Coste ${coste} · Valorado ${valorado}`,
 });
 
+// SCRUM-1994 · el RASTRO del gasto en el parte: el resumen junto a «+ Gasto», que lleva a la pestaña
+// «Gastos» del trabajo. «1 gasto» / «N gastos» son los de la línea de la ficha (`resumenDeGastos`,
+// SCRUM-917); lo nuevo es « en este trabajo» (el gasto es del TRABAJO, no del parte) y, al jefe, el
+// importe detrás de « · ». Ficha en `docs/microcopy/2026-12-09-SCRUM-1994-rastro-del-gasto.md`.
+const TEXTOS_GASTOS_EN_EL_PARTE = Object.freeze({
+  enEsteTrabajo: (resumen) => `${resumen} en este trabajo`, // APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23294)
+  conImporte: (texto, importe) => `${texto} · ${importe}`, // APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23294)
+});
+
+/**
+ * SCRUM-1994 · lo que dice el resumen del parte, o '' = no se pinta.
+ *
+ * '' si la lista no llegó (no es un array: «no pude mirar» no es «no hay»), si está vacía (sin gastos no
+ * hay rastro que enseñar) o si falta `resumenDeGastos`. `veEconomia` (lista blanca, `puedeVerEconomia`):
+ * solo entonces el importe — al operario no, como en la pestaña (maqueta §②: no ve el total del coste).
+ * Y el importe solo si TODAS las filas tienen un importe legible y la misma moneda: un total que se salta
+ * filas es un total falso; sin él, el resumen dice lo que sí sabe.
+ */
+function resumenDeGastosEnElParte(gastos, veEconomia, monedaPorDefecto) {
+  if (!Array.isArray(gastos) || !gastos.length) return '';
+  const contar = typeof resumenDeGastos === 'function' ? resumenDeGastos : (typeof window !== 'undefined' ? window.resumenDeGastos : null);
+  const base = typeof contar === 'function' ? contar(gastos.length) : '';
+  if (!base) return '';
+  const T = TEXTOS_GASTOS_EN_EL_PARTE;
+  const texto = T.enEsteTrabajo(base);
+  if (!veEconomia || typeof fmtMoneyEs !== 'function') return texto;
+  const monedas = new Set(gastos.map((g) => (g && g.currency) || monedaPorDefecto || 'EUR'));
+  if (monedas.size !== 1) return texto;
+  let suma = 0;
+  for (const g of gastos) {
+    const a = Number(g && g.amount);
+    if (!Number.isFinite(a)) return texto;
+    suma += a;
+  }
+  return T.conImporte(texto, fmtMoneyEs(Math.round(suma * 100) / 100, [...monedas][0]));
+}
+
 // Textos que YA existían (se reutilizan, no se inventan): los del modal del jefe (`expensesView.js`).
 const TEXTOS_GASTO_EXISTENTES = Object.freeze({
   concepto: 'Concepto *',
@@ -392,6 +429,8 @@ if (typeof window !== 'undefined') {
   window.abrirGastoCorto = abrirGastoCorto;
   window.abrirAltaDeGasto = abrirAltaDeGasto; // SCRUM-1979/1982
   window.hayAltaDeGasto = hayAltaDeGasto; // SCRUM-1979/1982
+  window.TEXTOS_GASTOS_EN_EL_PARTE = TEXTOS_GASTOS_EN_EL_PARTE; // SCRUM-1994
+  window.resumenDeGastosEnElParte = resumenDeGastosEnElParte; // SCRUM-1994
   window.pintarFilasDeGastos = pintarFilasDeGastos;
   window.estadoDeValoracion = estadoDeValoracion;
   window.importeTecleado = importeTecleado;

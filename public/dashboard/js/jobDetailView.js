@@ -61,6 +61,16 @@ function mensajeDeFallo(rotulo, err) {
 // vuelva a ella; `abrirSeccionDeLaFicha` lo usan los huecos de «Lo que falta» antes de llevar a su sección.
 let pestanaDeLaFicha = null;
 let abrirSeccionDeLaFicha = null;
+// SCRUM-1994 · la pestaña que pide OTRA pantalla al llevar a este Trabajo (el resumen de gastos del parte
+// lleva a «Gastos»). De UN SOLO USO, como `altaAlbaran` (SCRUM-606): la consume el primer pintado de la
+// ficha y se borra, sea o no de ese Trabajo; ninguna otra entrada la hereda.
+let pestanaPedidaDeLaFicha = null;
+function abrirTrabajoEnPestana(jobId, clave) {
+  if (jobId == null || jobId === '' || typeof window.renderAppView !== 'function') return false;
+  pestanaPedidaDeLaFicha = { jobId: Number(jobId), pestana: String(clave) };
+  window.renderAppView('jobs-detail', { jobId });
+  return true;
+}
 
 // ⚠️ NOMBRES PROPIOS DENTRO DE ESTA FUNCIÓN (`pst…`), y no `n`, `el`, `destino` o `clave`: el censo de
 // SCRUM-601 propaga «deriva del flag» POR NOMBRE dentro del fichero, y leer el `textContent` de un h3 con
@@ -742,6 +752,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   const recordada = container.querySelector && container.querySelector('.detail-page--trabajo') ? pestanaDeLaFicha : null;
   container.innerHTML = '';
   const id = Number(jobId);
+  // SCRUM-1994 · la pestaña pedida (de un solo uso) manda sobre la recordada, y sólo para ESTE Trabajo.
+  const pedida = pestanaPedidaDeLaFicha && pestanaPedidaDeLaFicha.jobId === id ? pestanaPedidaDeLaFicha : null;
+  pestanaPedidaDeLaFicha = null;
 
   const page = document.createElement('div');
   // S2 · SCRUM-1725 · `detail-page--trabajo` sólo da a la ficha del Trabajo el lenguaje del parte
@@ -3276,7 +3289,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   body.appendChild(bloqueElTrabajo);
   cuerpo.appendChild(lateral);
   cuerpo.classList.add('detail-cuerpo--con-rail');
-  montarPestanasDeLaFicha(body, job.id, h2, recordada);
+  montarPestanasDeLaFicha(body, job.id, h2, pedida || recordada);
 
   // ── SCRUM-606 (ALB-01) · SE LLEGA DESDE EL BUSCADOR DE PRESUPUESTO, CON LA HOJA ABIERTA ────
   //
@@ -4274,6 +4287,7 @@ function openFacturarParcialSheet(alb, ctx) {
 }
 
 window.renderJobDetailView = renderJobDetailView;
+window.abrirTrabajoEnPestana = abrirTrabajoEnPestana; // SCRUM-1994
 
 // ── SCRUM-427 · NOTAS INTERNAS en el detalle del Trabajo ──────────────────────────────────────
 //

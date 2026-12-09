@@ -3948,7 +3948,10 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 .gastos-trabajo-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .gasto-fila__miniatura { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* SCRUM-1982: «+ Gasto» en el parte, detrás de las fotos y antes de las firmas. */
-.parte-gasto { margin: 12px 0; }
+.parte-gasto { margin: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* SCRUM-1994 · el rastro del gasto junto a «+ Gasto»: un enlace a la pestaña «Gastos» del trabajo, en
+   fantasma (no compite con el botón) y con los 44 px de la ficha (`job-toolbar-btn-44`). */
+.parte-gasto-resumen[hidden] { display: none; }
 /* SCRUM-1898b (c): el panel «+ Gastos de este trabajo (N)» del editor. Panel junto a las líneas, no
    otra columna (maqueta §② (c)). Solo lo ve quien ve la economía. */
 .gastos-editor { margin-top: 8px; }

@@ -1154,18 +1154,50 @@
     if (typeof window.hayAltaDeGasto !== 'function' || !window.hayAltaDeGasto()) return '';
     var t = window.TEXTOS_GASTOS_DEL_TRABAJO;
     if (!t || !t.boton) return '';
+    // SCRUM-1994 · y a su lado, el RASTRO: «N gastos en este trabajo» (al jefe, con su importe), que lleva
+    // a la pestaña «Gastos» del trabajo. Nace escondido y vacío: lo rellena `atarGastoDelParte` tras guardar,
+    // cuando la lista LLEGA. Si la carga falla, se queda como estaba (no pude mirar ≠ no hay).
     return '<div class="parte-gasto"><button type="button" class="btn btn-secondary" data-parte-gasto="1">' +
-      esc(t.boton) + '</button></div>';
+      esc(t.boton) + '</button>' +
+      '<button type="button" class="btn-ghost btn-sm job-toolbar-btn-44 parte-gasto-resumen" data-parte-gasto-resumen="1" hidden></button>' +
+      '</div>';
   }
 
-  function atarGastoDelParte(contenedor, parte) {
+  /**
+   * SCRUM-1994 · literal del fundador (9-dic): «los gastos cuando los añades en un parte de trabajo como que
+   * se añaden y no queda muestra de que se han añadido». La confirmación al guardar YA existía (los dos
+   * modales lanzan el toast «✓ Gasto añadido a este trabajo.»); lo que faltaba es lo que QUEDA: tras guardar,
+   * el resumen se pide (`GET /admin/jobs/:id/gastos`, la ruta de la pestaña) y se queda junto al botón.
+   * `o.irATrabajoEnPestana` es la costura del test; en el panel, `abrirTrabajoEnPestana` (jobDetailView.js).
+   */
+  function atarGastoDelParte(contenedor, parte, pedir, o) {
     if (!contenedor.querySelector || !tieneTrabajo(parte)) return;
     var boton = contenedor.querySelector('[data-parte-gasto]');
     if (!boton) return;
+    var resumen = contenedor.querySelector('[data-parte-gasto-resumen]');
+    var opc = o || {};
+    var cargarResumen = function () {
+      if (!resumen || typeof pedir !== 'function' || typeof window.resumenDeGastosEnElParte !== 'function') return Promise.resolve();
+      return Promise.resolve(pedir('/admin/jobs/' + parte.jobId + '/gastos')).then(function (r) {
+        var veEconomia = typeof window.puedeVerEconomia === 'function' && !!window.puedeVerEconomia(window.appUserRole);
+        var moneda = (window.appLocale && window.appLocale.currency) || 'EUR';
+        var texto = window.resumenDeGastosEnElParte(r && r.gastos, veEconomia, moneda);
+        resumen.textContent = texto;
+        resumen.hidden = !texto;
+      }, function () { /* la carga falló: el resumen se queda como estaba (no se dice «no hay») */ });
+    };
+    if (resumen) {
+      resumen.addEventListener('click', function () {
+        var ir = typeof opc.irATrabajoEnPestana === 'function' ? opc.irATrabajoEnPestana : window.abrirTrabajoEnPestana;
+        if (typeof ir === 'function') ir(parte.jobId, 'gastos');
+      });
+    }
     boton.addEventListener('click', function () {
       // El título del trabajo no viaja con el parte: el modal corto lo omite y el del jefe dice «Trabajo».
-      window.abrirAltaDeGasto({ id: parte.jobId, titulo: '' }, null);
+      window.abrirAltaDeGasto({ id: parte.jobId, titulo: '' }, cargarResumen);
     });
+    // 🔴 NO se pide al ABRIR: el parte abre con UNA petición (contrato de SCRUM-1697, que fijan los tests de
+    // 1938/1945). Enseñarlo al abrir pediría que `GET /admin/partes/:id` trajera la cuenta (servidor).
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════════
@@ -2871,7 +2903,7 @@
     atarPuntosPropios(contenedor, parte, parteId, pedir); // SCRUM-1940
     // SCRUM-1938 · la cámara, la subida y el texto de cada foto (solo en borrador; `parteFotos.js`).
     if (typeof window.parteAtarFotos === 'function') window.parteAtarFotos(contenedor, parte, { apiRequest: pedir });
-    atarGastoDelParte(contenedor, parte); // SCRUM-1982
+    atarGastoDelParte(contenedor, parte, pedir, o); // SCRUM-1982 · SCRUM-1994 (el resumen)
     // SCRUM-1697 · «Visita n de m»: el parte ya trae `visitaN`/`visitaM` del servidor (SCRUM-1697 (b));
     // `parteVisita.js` solo los comprueba y los pinta, sin leer el trabajo.
     if (typeof window.partePintarVisita === 'function') window.partePintarVisita(contenedor, parte);
