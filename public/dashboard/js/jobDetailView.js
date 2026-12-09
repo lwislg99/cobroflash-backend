@@ -1768,13 +1768,46 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // igual, sin autores: un adorno no tumba la lista.
   const veEconomiaDeGastos = typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole);
 
+  // ── SCRUM-1979 · «GASTOS», UNA PESTAÑA MÁS (como Fotos) ──────────────────────────────────────
+  //
+  // Literal del fundador (8-dic): «los gastos hay que ir a detalles del trabajo quizás añadir un sitio».
+  // Estaban dentro de «El trabajo», plegados en su línea de gastos. Ahora la sección cuelga de la
+  // columna con su `<h3>` y el mecanismo de pestañas (SCRUM-1768) la hace pestaña sin tocarlo, como a
+  // «Fotos» (SCRUM-1938). La línea de «El trabajo» se queda y LLEVA aquí (`lineaGastos.enlazar`).
+  // Dentro: «+ Gasto» (el mismo modal de siempre, `abrirAltaDeGasto`) y la lista, con la foto del
+  // ticket en miniatura y, al jefe, su pie de totales (nº36). Al operario, sin total: la maqueta de
+  // S4 (§②) dice que no ve el total del coste, y esa regla no la cambia este ticket.
+  // Rótulo «Gastos»: la palabra de la casa (la entrada del menú, `expensesView.js`); sin texto nuevo.
   const gastosSec = document.createElement('div');
   gastosSec.className = 'detail-section';
   gastosSec.dataset.seccion = 'gastos';
-  // SCRUM-917g (F): el rótulo «Gastos de este trabajo» lo dice ahora la línea de «El trabajo»
-  // (`TEXTOS_EL_TRABAJO.rotuloGastos`); esta sección sólo lleva el contenido.
+  gastosSec.innerHTML = '<h3 class="detail-section-title">Gastos</h3>';
+  if (typeof window.hayAltaDeGasto === 'function' && window.hayAltaDeGasto()) {
+    const gastosBarra = document.createElement('div');
+    // NI `job-doc-toolbar` (la barra de DOCUMENTOS, que SCRUM-1768 cuenta) NI `gastos-barra` (la barra
+    // FIJA abajo de la vista Gastos, SCRUM-920d): ésta es la de la pestaña.
+    gastosBarra.className = 'gastos-trabajo-barra';
+    const gastosNuevoBtn = document.createElement('button');
+    gastosNuevoBtn.type = 'button';
+    gastosNuevoBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44'; // secundaria: no roba la pestaña inicial
+    gastosNuevoBtn.dataset.gastoNuevo = '1';
+    gastosNuevoBtn.textContent = window.TEXTOS_GASTOS_DEL_TRABAJO.boton; // firmado nº35 (SCRUM-1656 c.23140)
+    gastosNuevoBtn.addEventListener('click', () => abrirAltaDeGastoDeEsteTrabajo());
+    gastosBarra.appendChild(gastosNuevoBtn);
+    gastosSec.appendChild(gastosBarra);
+  }
+  const gastosLista = document.createElement('div');
+  gastosSec.appendChild(gastosLista);
+  function abrirAltaDeGastoDeEsteTrabajo() {
+    window.abrirAltaDeGasto(
+      { id: job.id, titulo: job.titulo, quoteId: job.quote && job.quote.id != null ? job.quote.id : null },
+      cargarGastosDelTrabajo,
+    );
+  }
+  // SCRUM-917g (F): el rótulo «Gastos de este trabajo» lo dice la línea de «El trabajo»
+  // (`TEXTOS_EL_TRABAJO.rotuloGastos`), que desde SCRUM-1979 lleva a esta pestaña; aquí, el contenido.
   function cargarGastosDelTrabajo() {
-  gastosSec.innerHTML = '';
+  gastosLista.innerHTML = '';
   const equipo = veEconomiaDeGastos
     ? apiRequest('/admin/team').then((m) => (Array.isArray(m) ? m : []), () => [])
     : Promise.resolve([]);
@@ -1788,15 +1821,17 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         const vacio = document.createElement('p');
         vacio.style.cssText = 'margin:4px 0 0;font-size:13px;color:var(--muted)';
         vacio.textContent = 'Todavía no hay gastos en este trabajo.';
-        gastosSec.appendChild(vacio);
+        gastosLista.appendChild(vacio);
         return;
       }
       // SCRUM-1898b (b) · las filas (📷 para todos; autor, valoración y pie solo para el jefe) las pinta
       // `pintarFilasDeGastos` (gastosDelTrabajo.js), la misma pieza para los dos roles.
-      window.pintarFilasDeGastos(gastosSec, gastos, {
+      // SCRUM-1979 · `miniatura`: la foto del ticket se ve en la fila, no solo tras pulsar.
+      window.pintarFilasDeGastos(gastosLista, gastos, {
         cur,
         fechaCorta: albFechaCorta,
         veEconomia: veEconomiaDeGastos,
+        miniatura: true,
         nombres: new Map(miembros.filter((p) => p && p.id != null && p.name).map((p) => [Number(p.id), String(p.name)])),
       });
     })
@@ -1811,7 +1846,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       const err = document.createElement('p');
       err.style.cssText = 'margin:4px 0 0;font-size:13px;color:var(--muted)';
       err.textContent = 'No se pudieron cargar los gastos.';
-      gastosSec.appendChild(err);
+      gastosLista.appendChild(err);
     });
   }
   cargarGastosDelTrabajo();
@@ -1838,9 +1873,18 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // La línea se quita DESPUÉS de componer el bloque, para no tocar el orden de SCRUM-817.
   const veNotas = window.appUserRole === 'admin';
   if (veNotas) pintarNotasInternas(lineaNotas.cuerpo, job);
-  lineaGastos.cuerpo.appendChild(gastosSec);
+  // SCRUM-1979 · la línea de gastos de «El trabajo» ya no pliega la lista: lleva a la pestaña «Gastos».
+  // Sin pestañas (menos de dos secciones), se lleva la vista hasta la sección.
+  lineaGastos.enlazar(() => {
+    if (typeof abrirSeccionDeLaFicha === 'function') abrirSeccionDeLaFicha(gastosSec);
+    if (gastosSec.scrollIntoView) {
+      const quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      gastosSec.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+    }
+  });
   body.appendChild(partesSec); // SCRUM-1694: partes, y después albaranes
   body.appendChild(fotosSec); // SCRUM-1938: las fotos de esos partes
+  body.appendChild(gastosSec); // SCRUM-1979: los gastos del trabajo, su propia pestaña
   body.appendChild(docsSec);
   // SCRUM-1662 · la tarea va donde vivía antes (el alta la escribía en las notas), justo delante de
   // ellas; `construirBloqueElTrabajo` se salta la que es `null`.
@@ -2156,24 +2200,15 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // al corto, que enseña menos — el lado seguro.
   //
   // Tras guardar, la lista de esta ficha se VUELVE A PEDIR: el gasto se ve aquí mismo.
-  const abreElDelJefe = typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole);
-  if (typeof (abreElDelJefe ? openExpenseModal : window.abrirGastoCorto) === 'function') {
+  //
+  // SCRUM-1979/1982 · la regla de los dos modales vive ya en UN sitio (`abrirAltaDeGasto`,
+  // gastosDelTrabajo.js), porque hay tres «+ Gasto» —éste, el de la pestaña «Gastos» y el del parte—
+  // y los tres abren lo mismo.
+  if (typeof window.hayAltaDeGasto === 'function' && window.hayAltaDeGasto()) {
     const gastoBtn = document.createElement('button');
     gastoBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44'; // SCRUM-962 (AB6)
     gastoBtn.textContent = window.TEXTOS_GASTOS_DEL_TRABAJO.boton; // firmado nº35 (SCRUM-1656 c.23140)
-    gastoBtn.addEventListener('click', () => {
-      if (!abreElDelJefe) {
-        window.abrirGastoCorto({ id: job.id, titulo: job.titulo }, cargarGastosDelTrabajo);
-        return;
-      }
-      openExpenseModal(null, {
-        job: { id: job.id, quoteId: job.quote && job.quote.id != null ? job.quote.id : null, titulo: job.titulo },
-        onSaved: async () => {
-          showToast('✓ Gasto añadido a este trabajo.');
-          await cargarGastosDelTrabajo();
-        },
-      });
-    });
+    gastoBtn.addEventListener('click', () => abrirAltaDeGastoDeEsteTrabajo());
     // SCRUM-316 (G1): sube a la cabecera como SECUNDARIA. Un gasto no es un documento — estaba
     // en la barra de DOCUMENTOS por inercia, no por diseño. Si no se crea el botón (falta el modal
     // que tocaría), no hay secundaria y la cabecera se pinta sin ella. (SCRUM-1898b: su guarda ya no

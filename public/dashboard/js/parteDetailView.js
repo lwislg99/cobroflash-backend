@@ -1099,6 +1099,8 @@
       // que se hizo, la prueba en imágenes y al final las firmas que lo cierran—. La pieza y sus textos
       // viven en `parteFotos.js`; firmado y sin fotos no pinta nada.
       (typeof window.partePintarFotosHtml === 'function' ? window.partePintarFotosHtml(parte, editable) : '') +
+      // SCRUM-1982 · «+ Gasto» sin salir del parte, junto a las fotos (lo que se gastó en la obra).
+      pintarGastoDelParte(parte) +
       // SCRUM-1762d · LA LATERAL DEL ESCRITORIO (patrón de la ficha del trabajo, SCRUM-1768): las firmas
       // y las salidas del parte firmado van juntas en un contenedor que SOLO es contenedor. Por debajo
       // de 1200 px se disuelve (`display: contents`, styles.css) y el parte queda como estaba: mismos
@@ -1130,6 +1132,40 @@
   // ═══════════════════════════════════════════════════════════════════════════════════
   function tieneTrabajo(parte) {
     return parte && parte.jobId !== null && parte.jobId !== undefined && parte.jobId !== '';
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1982 · «+ GASTO» DENTRO DEL PARTE.
+  //
+  // Literal del fundador (8-dic): «poder añadir gasto en el parte no solo fuera, al igual que imágenes».
+  // Abre EL MISMO modal que la ficha del trabajo (`abrirAltaDeGasto`, gastosDelTrabajo.js: el corto al
+  // operario, el completo al jefe), ya ligado al trabajo del parte. Cero flujo nuevo, cero texto nuevo:
+  // «+ Gasto» es el firmado nº35 (SCRUM-1656 c.23140).
+  //
+  // 🔴 TAMBIÉN EN EL PARTE FIRMADO, y es a propósito: el gasto NO es contenido del parte. Cuelga del
+  // TRABAJO (`jobId`, decisión del fundador SCRUM-1898 c.23115), no toca ni una línea del parte y la
+  // firma no lo congela; el ticket de la ferretería llega a menudo después de firmar. Lo que el parte
+  // firmado sí congela (líneas, horas, fotos) sigue congelado.
+  //
+  // Sin trabajo no hay a qué colgar el gasto: no se pinta. Sin modal cargado, tampoco.
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  function pintarGastoDelParte(parte) {
+    if (!tieneTrabajo(parte)) return '';
+    if (typeof window.hayAltaDeGasto !== 'function' || !window.hayAltaDeGasto()) return '';
+    var t = window.TEXTOS_GASTOS_DEL_TRABAJO;
+    if (!t || !t.boton) return '';
+    return '<div class="parte-gasto"><button type="button" class="btn btn-secondary" data-parte-gasto="1">' +
+      esc(t.boton) + '</button></div>';
+  }
+
+  function atarGastoDelParte(contenedor, parte) {
+    if (!contenedor.querySelector || !tieneTrabajo(parte)) return;
+    var boton = contenedor.querySelector('[data-parte-gasto]');
+    if (!boton) return;
+    boton.addEventListener('click', function () {
+      // El título del trabajo no viaja con el parte: el modal corto lo omite y el del jefe dice «Trabajo».
+      window.abrirAltaDeGasto({ id: parte.jobId, titulo: '' }, null);
+    });
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════════
@@ -2835,6 +2871,7 @@
     atarPuntosPropios(contenedor, parte, parteId, pedir); // SCRUM-1940
     // SCRUM-1938 · la cámara, la subida y el texto de cada foto (solo en borrador; `parteFotos.js`).
     if (typeof window.parteAtarFotos === 'function') window.parteAtarFotos(contenedor, parte, { apiRequest: pedir });
+    atarGastoDelParte(contenedor, parte); // SCRUM-1982
     // SCRUM-1697 · «Visita n de m»: el parte ya trae `visitaN`/`visitaM` del servidor (SCRUM-1697 (b));
     // `parteVisita.js` solo los comprueba y los pinta, sin leer el trabajo.
     if (typeof window.partePintarVisita === 'function') window.partePintarVisita(contenedor, parte);
