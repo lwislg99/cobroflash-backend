@@ -2338,6 +2338,38 @@
     return t.length === 1 && typeof t[0] === 'string' ? t[0].trim() : '';
   }
 
+  /**
+   * SCRUM-1977 · LO QUE EL CLIENTE CONFIRMA, ENTERO. El pad enseñaba cliente, fecha, obra y líneas; el
+   * sello del parte (`contenidoCanonicoParte`, v:2) cubre ADEMÁS la referencia, el tipo, los técnicos,
+   * las horas, los desplazamientos, los km y las notas, y el PDF los imprime. «No se enseña menos de lo
+   * que se sella» (signaturePad.js): aquí van, en el orden del PDF y con los rótulos que ya pinta esta
+   * pantalla (cero texto nuevo). Lo vacío no se pinta. Sin importes: el parte no tiene ninguno.
+   */
+  function datosDelParteParaFirmar(parte) {
+    var p = parte || {};
+    var tecnicos = Array.isArray(p.tecnicos) ? p.tecnicos.filter(function (t) { return typeof t === 'string' && t.trim(); }) : [];
+    var km = p.kilometros === null || p.kilometros === undefined || p.kilometros === '' ? '' : String(p.kilometros) + ' ' + TEXTOS.km;
+    return [
+      { rotulo: TEXTOS.referencia, valor: p.referencia },
+      { rotulo: TEXTOS.tituloTipo, valor: ETIQUETA_TIPO[p.tipo] || '' },
+      { rotulo: TEXTOS.tecnicos, valor: tecnicos.join(', ') },
+      { rotulo: TEXTOS.entrada, valor: p.entrada },
+      { rotulo: TEXTOS.salida, valor: p.salida },
+      { rotulo: TEXTOS.desplazamiento, valor: p.desplazamientos },
+      { rotulo: TEXTOS.kilometros, valor: km },
+      { rotulo: TEXTOS.notas, valor: p.notas },
+    ].filter(function (d) { return d.valor !== null && d.valor !== undefined && String(d.valor).trim() !== ''; });
+  }
+
+  /** SCRUM-1977 ② · firmado, el siguiente paso es VER el PDF firmado (botón de SCRUM-1952): se lleva el foco allí. */
+  function llevarAlPdfFirmado(contenedor) {
+    var boton = contenedor && contenedor.querySelector ? contenedor.querySelector('[data-parte-pdf]') : null;
+    if (!boton) return false;
+    if (typeof boton.scrollIntoView === 'function') boton.scrollIntoView({ block: 'center' });
+    if (typeof boton.focus === 'function') boton.focus();
+    return true;
+  }
+
   function firmarParte(parte, opciones, quien) {
     var o = opciones || {};
     var cual = FIRMAS[quien || 'cliente'];
@@ -2378,6 +2410,8 @@
         lineas: lineas.map(function (l) {
           return { concepto: l && l.descripcion, cantidad: l && l.unds, unidad: ETIQUETA_BLOQUE[l && l.bloque] };
         }),
+        // SCRUM-1977 · que el cliente VEA el parte antes de firmar: lo demás que imprime su PDF.
+        datos: datosDelParteParaFirmar(parte),
       },
       // SCRUM-1742 · el campo del TÉCNICO nace con su nombre cuando el parte nombra a UNO solo: es
       // quien usa la app y el documento ya lo dice («Técnicos»). Con dos o con ninguno no se sabe
@@ -3729,7 +3763,12 @@
           firmarParte(parte, Object.assign({}, o, {
             alFirmar: function () { return renderParteDetailView(contenedor, parteId, o); },
             avisar: avisar,
-            alCerrarElPad: alCerrarElPad,
+            // SCRUM-1977 ② · cerrado el pad CON la firma, a «Descargar PDF» — después de lo de siempre.
+            alCerrarElPad: function (cierre) {
+              return Promise.resolve(alCerrarElPad(cierre)).then(function () {
+                if (cierre && cierre.confirmada) llevarAlPdfFirmado(contenedor);
+              });
+            },
           }), par[1]);
         };
         // Un parte que no va a abrir el pad (vacío, o sin líneas legibles) no tiene nada que
