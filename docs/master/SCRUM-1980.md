@@ -190,3 +190,57 @@ y no la llama nadie.
 | regla 2 | 1980b ① y ④ (gasto ajeno) |
 | pantalla de la factura | NO en esta rama (ver arriba) |
 | verificación en yaqu.app | NO HECHO → tras el merge, solo la ruta, con +qa/46 |
+
+**Verificado en yaqu.app tras el merge de #3606** (Jira SCRUM-1980 c.23300), por LECTURA y con +qa/46:
+la columna existe en producción y el código está desplegado (`facturable` → `facturadoEn: null`). La
+emisión no se probó en producción: el instrumento de QA solo hace GET.
+
+---
+
+## APÉNDICE F2c · la PANTALLA de la factura del trabajo (S1) · rama `scrum-1980c-factura-del-trabajo-pantalla`
+
+**Medido contra:** `origin/main` = `847cf4c5cfc914ef72ca9a3bf243cc0f09590688` · 2026-12-09T10:28:28Z
+
+**Skill UI:** cargada (yaqu-premium-ui). Una sola pantalla, la de la Fase 1 en un modo más, y un botón en
+el «⋯». Sin clases ni tokens nuevos: las filas, el selector y la confirmación reutilizan `gastos-editor__*`,
+`alert info`/`alert warning`, `alb-confirmar-fila` y `btn-primary`/`btn-ghost` con `job-toolbar-btn-44`
+(objetivos de 44 px). El contenedor de la revisión (`presupuesto-trabajo__revision`) no lleva CSS propio.
+Del AB6 faltan las capturas y la matriz de dispositivos: van con la verificación en yaqu.app.
+
+A9: comprobación → `scripts/meta-guard-mutaciones.mjs`
+
+Lo que salió mal (A9, contado por mí): la skill de UI la cargué DESPUÉS de escribir la pantalla, cuando
+el guard de SCRUM-1340 me pidió declararla. Contrasté lo hecho con sus reglas y con el AB6 (arriba), y no
+hubo que cambiar nada, pero el orden fue el equivocado.
+
+### Obra
+- `presupuestoDelTrabajo.js`, con `o.modo === 'factura'`:
+  - Título R3 y vacío R23f.
+  - Lo FACTURADO, sea parte o gasto, sale sin casilla y con «Facturado en {número}» como enlace a la factura.
+  - Lo valorado en un presupuesto SÍ se elige: un presupuesto no cobra (DISEÑO-1980 §3).
+  - Cada gasto lleva un selector de IVA con los tipos de `tiposDeIva`, preseleccionado el del documento.
+  - «Revisar y emitir» (R18) esconde las listas y muestra las líneas, el pie, R19, «Emitir factura» y «Cancelar».
+  - Emite `o.emitir(cuerpo)`, con el IVA en PORCENTAJE, y lleva a la factura.
+  - Ante un 409 `trabajo_algo_ya_facturado`: R21, «Emitir» apagado, y «Cancelar» vuelve a CARGAR la lista.
+  - En modo presupuesto, el gasto ya facturado tampoco se ofrece.
+- `jobDetailView.js`: botón R1 en el «⋯», solo admin y solo con `appDocumentoSuelto === 'factura'`. La
+  ficha le pasa a la pantalla el cargador y el emisor (SCRUM-366). `jobActionsRegistry.js`: `btnFacturaDelTrabajo` → overflow.
+- `scripts/_sin-consumir-declarados.json`: la ruta pasa de `declaradas` a `retiradas`, porque ya la consume la pantalla.
+- Textos: `docs/microcopy/2026-12-09-SCRUM-1980-factura-del-trabajo.md` (c.23292).
+
+### Pruebas
+- `tests/scrum1980c-factura-del-trabajo-front.test.mjs` (8), en el banco de vistas con la ficha real.
+- Los 9 de la Fase 1 siguen en verde.
+- Mutaciones: catálogo → `tests/scrum1980c-factura-del-trabajo-front.test.mjs` (4). Medidas una vez con la
+  base en verde y restauradas: mueren las 4.
+
+### Aceptación → dónde se ve
+
+| aceptación (pantalla de la Fase 2) | dónde se ve |
+|---|---|
+| botón «Factura del trabajo», solo admin y solo en modo factura | 1980c ① |
+| no se elige lo facturado; lo presupuestado sí; IVA por gasto | 1980c ② y «el IVA elegido… cuenta el pie» |
+| revisar antes de emitir, sin poder tocar; pregunta R19 | 1980c ③ y «Cancelar en la revisión» |
+| lo emitido es exactamente lo elegido, y lleva a la factura | 1980c ③ (cuerpo exacto del POST) |
+| cruce: R21 y volver a cargar | 1980c ④ |
+| verificación en yaqu.app (+qa/46) | NO HECHO → tras el merge. Emitir de verdad en +qa/46 pide el GO del orquestador |

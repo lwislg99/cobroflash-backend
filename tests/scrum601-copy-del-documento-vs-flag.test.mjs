@@ -321,7 +321,20 @@ const censo = censoCopy(RAIZ, cierre.portadores, cierreTipo.portadores);
 // el ancla de antes: control positivo) y sobre la rama (8/12/169); la única fila nueva de ③ es ésa.
 // Re-anclaje autorizado DENTRO del mismo uso nº45 (SCRUM-1656 c.23171): es la consecuencia directa de
 // estrenar el literal firmado (confirmado por el orquestador el 4-dic, por delegación del fundador).
-const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 169 };
+// 169 → 172 · 9-dic-2026 (SCRUM-1980 F2c, S1) · cuáles entraron y por qué no es regresión: los TRES
+// literales firmados de la «Factura del trabajo» (SCRUM-1656 c.23292), en
+// `public/dashboard/js/presupuestoDelTrabajo.js` — R3 «¿Qué entra en la factura?» (clave `titulo`), R23f
+// «Este trabajo no tiene partes firmados ni gastos por facturar.» (clave `vacio`) y R19 «¿Emitir la factura
+// de este trabajo? Una factura emitida no se puede cambiar.» (en línea, como la del parte, para que el
+// censo la LEA). Caen en ③ por lo mismo que los de 1780: el censo no sigue la puerta a otra función, pero
+// SÓLO se pintan si la ficha ofrece el botón R1, que exige `appDocumentoSuelto === 'factura'` ESTRICTO —el
+// mismo veredicto que el 409 `facturacion_no_disponible` de la ruta—: con el flag OFF no los lee nadie.
+// Antes de re-anclar se curó en el código lo que no era texto: el atributo `data-factura-de-todo-el-trabajo`
+// (4.ª fila) pasó a `data-emision-de-todo-el-trabajo`. MEDIDO con `censoCopy` sobre origin/main 847cf4c5c
+// (8/12/169, el ancla de antes: control positivo) y sobre la rama (8/12/172); las tres filas nuevas de ③
+// son ésas. Re-anclaje autorizado por el orquestador por delegación del fundador, SCRUM-1656 c.23301
+// («mismo caso que el registro nº20»).
+const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 172 };
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // 1 · EL INSTRUMENTO VE — controles de respuesta conocida, y también de la VÍA
