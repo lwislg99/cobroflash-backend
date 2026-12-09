@@ -75,6 +75,27 @@
     }
   }
 
+  // SCRUM-1975 · LA JERARQUÍA de la vista previa (literal del fundador, 8-dic: «hacer más bonito y cómodo lo de
+  // importar cuando ya has añadido el excel»): arriba, lo que NO entrará; sobre la tabla, cómo quedan las
+  // columnas. Firmados por delegación del fundador (SCRUM-1656 c.23296); ficha en
+  // `docs/microcopy/2026-12-09-SCRUM-1975-jerarquia-importador.md`. Los motivos de fila son los de `MOTIVO`
+  // (c.23156) con la forma «{motivo}: {n}» del resultado final. El distintivo de «con sugerencia» es el de la leyenda
+  // que va JUSTO debajo (`distintivoIA`, 1927): no se pinta otro, una procedencia se dice una vez.
+  const TEXTOS_JERARQUIA = {
+    columnas: 'Columnas: ', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+    casadas: function (n) { return n === 1 ? '1 casada' : n + ' casadas'; }, // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+    conSugerencia: function (n) { return n + ' con sugerencia'; }, // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+    sinDestino: function (n) { return n + ' sin destino'; }, // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+    noEntrara: 'Lo que no entrará', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+    paraRevisar: function (n) { return n === 1 ? '1 fila para revisar' : n + ' filas para revisar'; }, // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+  };
+
+  /** SCRUM-1975 · el estado de UNA columna: 'sugerencia' (de la IA, pendiente de elegir) · 'sin_destino' · 'casada'. */
+  function estadoDeColumna(ini, rolAhora, conIA) {
+    if (ini && ini.sugerencia && ROTULO_ROL[ini.sugerencia.rol] && rolAhora !== ini.sugerencia.rol && conIA) return 'sugerencia';
+    return rolAhora === 'ignorar' ? 'sin_destino' : 'casada';
+  }
+
   const MAX_FILAS_VISTAS = 200;
   const MAX_OPCIONES_CABECERA = 50;
 
@@ -275,7 +296,7 @@
       const notas = [];
       for (let j = 0; j < ncol; j++) {
         const c = p.columnas[j];
-        titulos.push('<th scope="col" class="imp-th">'
+        titulos.push('<th scope="col" class="imp-th" data-th-col="' + j + '">'
           + '<span class="imp-letra">Columna ' + letraColumna(j) + '</span>'
           + '<span class="imp-cabecera-original">' + (c.cabecera ? esc(c.cabecera) : '(sin título)') + '</span>'
           + '</th>');
@@ -297,10 +318,14 @@
 
       paso.innerHTML = [
         '<div class="imp-recuento" id="imp-recuento" role="status" aria-live="polite"></div>',
+        // SCRUM-1975 ② · lo que no entrará, ARRIBA (antes, solo en la lista fila a fila, al final).
+        '<div class="imp-problemas csv-oculto" id="imp-problemas"></div>',
         '<h4 class="imp-titulo">Así hemos entendido tus columnas</h4>',
         '<p class="csv-guia">Cambia cualquier columna si no es lo que pone. El recuento se actualiza al momento.</p>',
         '<label class="imp-etiqueta" for="imp-cabecera">Fila de los títulos</label>',
         '<select id="imp-cabecera" class="imp-cabecera csv-campo-select">' + opcionesCab.join('') + '</select>',
+        // SCRUM-1975 ① · cómo quedan las columnas, de un vistazo; cada columna lleva además su marca de color.
+        '<p class="imp-columnas-resumen" id="imp-columnas-resumen"></p>',
         // SCRUM-1927 · el ✦ lo pone SOLO el componente (firma nº49, SCRUM-1656 c.23190), y solo con origen 'ia'.
         (haySugerencias && distintivo(est.origenIA)
           ? '<p class="imp-leyenda-ia">' + distintivo(est.origenIA) + 'Sugerencia automática: no cambia nada hasta que la eliges.</p>' : ''),
@@ -378,6 +403,38 @@
           };
         }
       }
+
+      // SCRUM-1975 ① · cada columna, su marca; y la línea que las cuenta (las partes en 0 no salen).
+      const conIA = !!distintivo(est.origenIA);
+      const cuenta = { casada: 0, sugerencia: 0, sin_destino: 0 };
+      for (let j = 0; j < p.ncol; j++) {
+        const e = estadoDeColumna(est.inicial[j], est.mapeo.columnas[j], conIA);
+        cuenta[e]++;
+        const th = paso.querySelector('[data-th-col="' + j + '"]');
+        if (th) th.setAttribute('data-col-estado', e);
+      }
+      const J = TEXTOS_JERARQUIA;
+      const partesCol = [];
+      if (cuenta.casada) partesCol.push(J.casadas(cuenta.casada));
+      if (cuenta.sugerencia) partesCol.push(J.conSugerencia(cuenta.sugerencia));
+      if (cuenta.sin_destino) partesCol.push(J.sinDestino(cuenta.sin_destino));
+      paso.querySelector('#imp-columnas-resumen').textContent = partesCol.length ? J.columnas + partesCol.join(' · ') : '';
+
+      // SCRUM-1975 ② · lo que no entrará (las RECHAZADAS, por motivo) y las que entran con duda, arriba.
+      // Las ignoradas no son un problema (títulos, vacías, la cabecera): ya las cuenta el recuento.
+      const porMotivo = {};
+      let conDuda = 0;
+      p.filas.forEach(function (f) {
+        if (f.estado === 'rechazada') porMotivo[f.motivo] = (porMotivo[f.motivo] || 0) + 1;
+        if (f.estado === 'importar' && (f.dudas || []).map(textoDuda).filter(Boolean).length) conDuda++;
+      });
+      const motivos = Object.keys(porMotivo).map(function (m) {
+        return '<li>' + esc(MOTIVO[m] || m) + ': ' + porMotivo[m] + '</li>';
+      });
+      const problemas = paso.querySelector('#imp-problemas');
+      problemas.innerHTML = (motivos.length ? '<p class="imp-problemas-titulo">' + esc(J.noEntrara) + '</p><ul class="imp-resultado">' + motivos.join('') + '</ul>' : '')
+        + (conDuda ? '<p class="imp-problemas-revisar">' + esc(J.paraRevisar(conDuda)) + '</p>' : '');
+      problemas.classList.toggle('csv-oculto', !motivos.length && !conDuda);
 
       const vistas = p.filas.slice(0, MAX_FILAS_VISTAS);
       paso.querySelector('#imp-filas').innerHTML = vistas.map(pintarFila).join('');
@@ -526,6 +583,6 @@
 
   // Para el test: los roles y los literales, leídos de AQUÍ y no copiados en otro sitio. Van colgados
   // de la propia función, no en otra global que nada del producto consumiría (trinquete SCRUM-1185).
-  abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO };
+  abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA };
   window.abrirImportadorVistaPrevia = abrirImportadorVistaPrevia;
 })();

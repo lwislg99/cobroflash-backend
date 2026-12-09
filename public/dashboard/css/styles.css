@@ -7409,6 +7409,19 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .imp-botonera .btn-primary { flex:1 1 220px }
 .imp-dropzone, .csv-dropzone.imp-arrastrando { border-color:var(--green-500) }
 .imp-resultado { margin:0 0 4px;padding-left:18px;font-size:13px;color:var(--body) }
+/* S2 · SCRUM-1975 · LA JERARQUÍA. Arriba, lo que no entrará: una nota con filete de peligro (no un error que
+   bloquea: se puede importar igual). Sobre la tabla, la línea de columnas; y cada columna, una marca de 3 px
+   arriba: verde casada · verde tinta (el del ✦) con sugerencia · gris punteado sin destino. No habla solo por
+   el color: la línea de columnas lo dice con palabras y el selector de cada columna, con su valor. */
+.imp-problemas { margin:0 0 14px;padding:10px 14px;border:1px solid var(--neutral-200);border-left:3px solid var(--danger-ink);border-radius:var(--r-md);background:var(--surface) }
+.imp-problemas-titulo { margin:0 0 4px;font-size:13px;font-weight:700;color:var(--ink) }
+.imp-problemas-revisar { margin:4px 0 0;font-size:13px;font-weight:600;color:#b45309 }
+.imp-columnas-resumen { margin:0 0 8px;font-size:13px;font-weight:600;color:var(--body);font-variant-numeric:tabular-nums }
+.imp-columnas-resumen:empty { display:none }
+.imp-th[data-col-estado] { border-top:3px solid transparent }
+.imp-th[data-col-estado="casada"] { border-top-color:var(--green-500) }
+.imp-th[data-col-estado="sugerencia"] { border-top-color:var(--brand-tint-ink) }
+.imp-th[data-col-estado="sin_destino"] { border-top-style:dashed;border-top-color:var(--neutral-200) }
 @media (max-width: 600px) {
   .imp-tabla th, .imp-tabla td { min-width:150px }
   .imp-fila-duda { padding-left:0 }
