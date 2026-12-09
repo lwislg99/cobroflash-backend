@@ -1319,6 +1319,11 @@
 - **Arreglo, mitad S1 (los albaranes; GO del fundador, SCRUM-1986 c.23258):** `partesYaFacturados` (`albaranDesdeParte.ts`), por merchant. `convertir-en-factura` y `facturar-parcial` responden 409 `albaran_ya_facturado`, con el literal que ya tenía cada una, cuando el parte del albarán ya está facturado. `consolidar` y su vista previa `GET /consolidables` lo descartan con el motivo `ya_facturado`, que ya existía. No hay texto nuevo. ③ ④ ⑤: rojo (201) → 409; los dos controles, verdes. Límite: solo protege los albaranes con `parteId`, como 1914.
 - **Mitad J1 (el parte), PENDIENTE:** `facturarParteDeMerchant` → 409 `parte_ya_facturado` si `algunAlbaranDelParteFacturado`. Encargada a J1 en SCRUM-1948. ① y ② siguen `todo` en el mismo test, y son su rojo-primero.
 
+### [x] SCRUM-1990 · scrum1939 caía en rojo en cualquier PR cuyo CI corriera entre las 00:00 y las 01:00 de Madrid
+- **Síntoma (dos mediciones independientes en el ticket, c.23273; reproducido el 9-dic-2026 con el reloj a las 00:30 de Madrid):** el test «② TENENCIA» de `tests/scrum1939-tiempo-del-parte.test.mjs` fallaba con `post /:id/tramos/parar contestó 400 tramo_pide_hora_de_fin`. A las 12:00, verde. Además dejaba ciego al meta-guard parte 3 en esa franja: la mutación M1 caía por el día, no por la tenencia.
+- **Causa:** el test sembraba el tramo con `inicio = ahora − 1 h`. Entre las 00:00 y las 01:00 de Madrid es del día anterior, y la ruta (correcta) pide la hora real de fin a un tramo olvidado de otro día. El defecto era del test, no del producto.
+- **Arreglo (solo el test; la ruta no se toca, regla 38):** el inicio se siembra en `max(ahora − 1 h, 00:00 de hoy en Madrid)`, con el dominio que el fichero ya cargaba. Rojo con el test viejo a las 00:30 → verde con el nuevo a las 00:00:00.2, 00:30, 00:59:30, 12:00 y a las 00:30 de verano; M1 vuelve a caer por «sin merchantId». Detalle en `docs/master/SCRUM-1990.md`.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)
