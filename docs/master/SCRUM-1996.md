@@ -4,7 +4,7 @@
 
 Versión: Tu IA (SCRUM-1936)
 
-A9: sin fallo que generalice. Las mutaciones las comprobé con un script aparte (fuera del repo), con restauración byte a byte, como en SCRUM-1987. Es lo que ya existe.
+A9: sin fallo que generalice — las mutaciones las comprobé con un script aparte (fuera del repo), con restauración byte a byte, como en SCRUM-1987; es lo que ya existe.
 
 Puesto S1, encargo del orquestador (9-dic, tarde) sobre la idea del fundador del 9-dic: «al crear el parte de trabajo poder hablar o escribir todo lo que ha hecho malamente y que te lo ordene en líneas». Rama `scrum-1996-dictado-cerebro-propio`. **Solo la pieza ①.** ② (banco), la capa propia y la verificación de S2 van aparte, y el ticket NO se cierra con esto.
 
@@ -35,6 +35,7 @@ El literal firmado de la pantalla no cambia.
 
 - `scrum1924` ③ «el registro es CERRADO»: la lista exacta pasa a `[mapeo, gasto.leer_ticket, parte.ordenar_dictado]`, y las sin medir son exactamente esas dos.
 - `scrum1950` ④: las únicas sin prompt pueden ser esas dos, y para ellas sigue exigido `ultimaMedida === null` y que ni una medida buena las sirva sin prompt.
+- `scripts/_sin-consumir-declarados.json` (trinquete SCRUM-1185): se declaran `suggestLineasDeParte` y `esCaidaTransitoria` (`gemini.ts`), los dos sin consumidor de producción desde este cambio, con carril S1, ticket SCRUM-1996 y el mismo motivo que el punto siguiente.
 - `tests/_huerfanos-declarados.mjs` (trinquete SCRUM-411): `suggestLineasDeParte` se queda sin llamador. Se declara `SUPLANTADO_POR_UNA_COPIA` con fecha y motivo, que es el camino normal del fichero. No se borra de paso porque `scrum683b` ① y `scrum1856a` lo CORREN. Lo retira quien retire el cable de Gemini (SCRUM-1919), en el mismo commit que esos dos casos.
 
 ## Medido
