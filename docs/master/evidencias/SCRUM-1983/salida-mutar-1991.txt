@@ -1,3 +1,0 @@
-﻿base (sin mutar): caídos=0 pasan=7
-sin encadenado: el borrador firma como si estuviera emitido: caídos=4 pasan=3
-el reintento vuelve a emitir: caídos=1 pasan=6

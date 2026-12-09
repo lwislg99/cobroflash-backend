@@ -52,14 +52,15 @@ const conClase = (nodos, c) => nodos.filter((n) => clases(n).includes(c));
 const porDato = (nodos, k) => nodos.filter((n) => n.dataset && n.dataset[k] === '1');
 const css = (n) => String((n.style && n.style.cssText) || '').trim();
 
-for (const estado of ['borrador', 'emitido', 'firmado']) {
-  test(`SCRUM-1983 ① · L1 sale, literal, en «${estado}»`, async () => {
-    const nodos = await pintar(estado);
-    const l1 = porDato(nodos, 'albaranContexto');
-    assert.equal(l1.length, 1, `🔴 la línea de contexto no sale (o sale ${l1.length} veces) en ${estado}`);
-    assert.equal(l1[0]._texto, L1, '🔴 L1 no es, letra por letra, lo firmado en SCRUM-1656 c.23279');
-  });
+async function l1Literal(estado) {
+  const nodos = await pintar(estado);
+  const l1 = porDato(nodos, 'albaranContexto');
+  assert.equal(l1.length, 1, `🔴 la línea de contexto no sale (o sale ${l1.length} veces) en ${estado}`);
+  assert.equal(l1[0]._texto, L1, '🔴 L1 no es, letra por letra, lo firmado en SCRUM-1656 c.23279');
 }
+test('SCRUM-1983 ① · L1 sale, literal, en «borrador»', () => l1Literal('borrador'));
+test('SCRUM-1983 ① · L1 sale, literal, en «emitido»', () => l1Literal('emitido'));
+test('SCRUM-1983 ① · L1 sale, literal, en «firmado»', () => l1Literal('firmado'));
 
 test('SCRUM-1983 ② · en borrador, L2 sale literal y «Emitir» la nombra con `aria-describedby`', async () => {
   const nodos = await pintar('borrador');
@@ -74,12 +75,12 @@ test('SCRUM-1983 ② · en borrador, L2 sale literal y «Emitir» la nombra con 
   assert.ok(nodos.some((n) => n.dataset && n.dataset.accion === 'btnFirmarAqui'), '🔴 L2 nombra «Firmar aquí mismo» y el botón no está');
 });
 
-for (const estado of ['emitido', 'firmado']) {
-  test(`SCRUM-1983 ② · CONTROL: en «${estado}» no hay porqué de «Emitir» (no hay «Emitir»)`, async () => {
-    const nodos = await pintar(estado);
-    assert.equal(porDato(nodos, 'albaranPorqueEmitir').length, 0, `🔴 L2 sale en ${estado}, donde no hay nada que emitir`);
-  });
+async function sinL2(estado) {
+  const nodos = await pintar(estado);
+  assert.equal(porDato(nodos, 'albaranPorqueEmitir').length, 0, `🔴 L2 sale en ${estado}, donde no hay nada que emitir`);
 }
+test('SCRUM-1983 ② · CONTROL: en «emitido» no hay porqué de «Emitir» (no hay «Emitir»)', () => sinL2('emitido'));
+test('SCRUM-1983 ② · CONTROL: en «firmado» no hay porqué de «Emitir» (no hay «Emitir»)', () => sinL2('firmado'));
 
 test('SCRUM-1983 ③④ · líneas y rail en el mismo cuerpo con rail, las líneas primero, sin estilos en línea', async () => {
   const nodos = await pintar('emitido');

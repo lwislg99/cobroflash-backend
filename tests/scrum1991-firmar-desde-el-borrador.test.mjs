@@ -27,6 +27,15 @@ import { montarAlmacen, porQueEstariaCiego } from './_banco-almacen-local.mjs';
 import { pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// Catálogo del meta-guard (SCRUM-1387 / A3, SCRUM-1731). Medido una vez el 9-dic con la BASE en 0 caídos:
+// la primera tumba 4 casos de 7 (orden, sin líneas, /emitir que falla, reintento) y la segunda, 1.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "const desdeBorrador = alb.estado === 'borrador';", a: 'const desdeBorrador = false;',
+    cae: 'al confirmar, /emitir ANTES que /firmar' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: 'if (desdeBorrador && !emitidoEnEstePad) {', a: 'if (desdeBorrador) {',
+    cae: 'reintentar tras un fallo de /firmar NO vuelve a emitir' },
+];
 const ID = 19;
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const TEXTO_SIN_LINEAS = 'No se puede emitir un albarán sin líneas. Añade al menos una línea con lo que se ha hecho.';

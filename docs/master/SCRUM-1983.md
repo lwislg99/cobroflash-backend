@@ -16,13 +16,13 @@ A9: comprobación → `tests/scrum1991-firmar-desde-el-borrador.test.mjs`
 Lo que salió mal (A9, contado por mí): para comprobar que el test de 1991 no era un verde vacío, muté la
 vista con un `.Replace` de PowerShell y el test siguió en verde. **La mutación no se había aplicado** (el
 mismo comando imprimía `mutado=False`, y lo leí después del verde, no antes). Un mutante que no muta da el
-mismo resultado que un test perfecto. Rehecho con `docs/master/evidencias/SCRUM-1983/mutar-1991.mjs`, que
-corre primero la BASE, dice `CIEGO` si no encuentra el texto a mutar y restaura la vista aunque algo lance.
-Antes, un `[regex]::Replace` del mismo PowerShell tampoco había quitado tres líneas («quitadas=0»), y ahí sí
-lo vi a tiempo.
+mismo resultado que un test perfecto. Rehecho con un guion que corría primero la BASE y decía `CIEGO` si no
+encontraba el texto a mutar (base 0 caídos de 7 · sin encadenado 4 · el reintento vuelve a emitir 1). Ese
+guion no se sube: `pre-push` (SCRUM-1387) lo cazó como banco con lista propia, y las dos mutaciones viven
+ahora en el catálogo del meta-guard, exportadas por el test. Antes, un `[regex]::Replace` del mismo
+PowerShell tampoco había quitado tres líneas («quitadas=0»), y ahí sí lo vi a tiempo.
 
-Mutaciones: una vez → `docs/master/evidencias/SCRUM-1983/mutar-1991.mjs` (salida en `salida-mutar-1991.txt`:
-base 0 caídos de 7 · sin encadenado 4 caídos · el reintento vuelve a emitir 1 caído)
+Mutaciones: catálogo → `tests/scrum1991-firmar-desde-el-borrador.test.mjs`
 
 ### Literal del fundador
 
