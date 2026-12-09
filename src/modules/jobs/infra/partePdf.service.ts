@@ -314,47 +314,93 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   }
 
   // ── Las dos firmas: las del papel, «FIRMA CLIENTE» y «FIRMA TÉCNICO» (SCRUM-653) ────────────
-  tituloDeSeccion(R.firmasTitulo);
-  const bloqueDeFirma = (rotulo: string, f: FirmaParaVer | null, falta: string) => {
-    sitio(140);
-    doc.fontSize(10).font('Helvetica-Bold').fillColor(INK).text(rotulo, M, doc.y);
-    doc.moveDown(0.3);
+  // SCRUM-1993 (fundador, 9-dic, con su PDF real: «salen las firmas en lista no horizontales»). Iban una
+  // DEBAJO de otra, y con 2 fotos y el tiempo la del técnico caía SOLA a la página 2 con la huella. Ahora:
+  //   ① DOS COLUMNAS lado a lado, 50/50 (el PDF del presupuesto lleva una sola firma: no hay patrón de
+  //     columnas que calcar). Cada celda, lo que ya llevaba: trazo, «Firmado por», «En calidad de», fecha.
+  //   ② El bloque —título, las dos celdas, la huella y el pie— NO se parte: se MIDE antes de pintar, con la
+  //     misma función que pinta (`celdaDeFirma` con `pintar = false`), y si no cabe salta ENTERO de página.
+  //   ③ La huella SHA-256 y «Generado con YaQu» son el pie de ese bloque: van con él.
+  // Cero rótulos nuevos: los mismos literales de SCRUM-1952, en otro sitio.
+  const HUECO_FIRMAS = 20;
+  const colFirma = (W - HUECO_FIRMAS) / 2;
+  const ALTO_TRAZO = 80;
+  /**
+   * Pinta (o sólo mide, con `pintar = false`) una celda de firma en `x`, empezando en `y`; devuelve su alto.
+   * Las alturas salen de `heightOfString` y el cursor se fija a mano en cada paso, así que medir y pintar
+   * recorren el MISMO camino y no pueden divergir. El rótulo de «Firmado por» / «En calidad de» se mide en
+   * negrita entero: algo más ancho que lo que se pinta, así que la medida nunca se queda corta.
+   */
+  const celdaDeFirma = (x: number, y0: number, rotulo: string, f: FirmaParaVer | null, falta: string, pintar: boolean): number => {
+    let y = y0;
+    const linea = (txt: string, tam: number, fuente: string, color: string) => {
+      doc.fontSize(tam).font(fuente);
+      const alto = doc.heightOfString(txt, { width: colFirma });
+      if (pintar) doc.fillColor(color).text(txt, x, y, { width: colFirma });
+      y += alto;
+    };
+    const rotuloValor = (rot: string, valor: string) => {
+      doc.fontSize(9).font('Helvetica-Bold');
+      const alto = doc.heightOfString(rot + valor, { width: colFirma });
+      if (pintar) {
+        doc.fillColor(INK).text(rot, x, y, { width: colFirma, continued: true })
+          .font('Helvetica').fillColor(BODY).text(valor);
+      }
+      y += alto;
+    };
+    linea(rotulo, 10, 'Helvetica-Bold', INK);
+    y += 4;
     if (!f) {
-      doc.fontSize(10).font('Helvetica').fillColor(MUTED).text(falta, M, doc.y);
-      doc.moveDown(0.8);
-      return;
+      linea(falta, 10, 'Helvetica', MUTED);
+      return y - y0;
     }
     if (f.trazo) {
       // Mismo cuidado que el albarán (SCRUM-1589): con `y` explícito pdfkit no baja el cursor tras la
       // imagen, así que se baja a la caja entera. Un trazo corrupto no tumba el papel: sale sin imagen.
-      const arriba = doc.y;
-      try {
-        doc.image(Buffer.from(f.trazo.replace(/^data:image\/\w+;base64,/, ''), 'base64'), M, arriba, { fit: [200, 80] });
-        doc.y = arriba + 80 + 4;
-      } catch { doc.y = arriba; }
+      if (!pintar) y += ALTO_TRAZO + 4;
+      else {
+        try {
+          doc.image(Buffer.from(f.trazo.replace(/^data:image\/\w+;base64,/, ''), 'base64'), x, y, { fit: [Math.min(200, colFirma), ALTO_TRAZO] });
+          y += ALTO_TRAZO + 4;
+        } catch { /* trazo corrupto: la celda sale sin imagen */ }
+      }
     }
-    if (f.nombre) {
-      doc.fontSize(9).font('Helvetica-Bold').fillColor(INK).text(R.firmadoPor, M, doc.y, { continued: true })
-        .font('Helvetica').fillColor(BODY).text(f.nombre);
-    }
-    if (f.calidad) {
-      doc.fontSize(9).font('Helvetica-Bold').fillColor(INK).text(R.enCalidadDe, M, doc.y, { continued: true })
-        .font('Helvetica').fillColor(BODY).text(f.calidad);
-    }
-    doc.fontSize(8).font('Helvetica').fillColor(MUTED).text(rellenar(R.firmadoEl, { fecha: f.fecha, hora: f.hora }), M, doc.y);
-    doc.moveDown(0.8);
+    if (f.nombre) rotuloValor(R.firmadoPor, f.nombre);
+    if (f.calidad) rotuloValor(R.enCalidadDe, f.calidad);
+    linea(rellenar(R.firmadoEl, { fecha: f.fecha, hora: f.hora }), 8, 'Helvetica', MUTED);
+    return y - y0;
   };
-  bloqueDeFirma(R.firmaCliente, p.firmas.cliente, R.faltaCliente);
-  bloqueDeFirma(R.firmaTecnico, p.firmas.tecnico, R.faltaTecnico);
+  const huella = p.contenidoHash ? rellenar(R.huella, { hash: p.contenidoHash }) : null;
+  const altoCeldas = Math.max(
+    celdaDeFirma(M, 0, R.firmaCliente, p.firmas.cliente, R.faltaCliente, false),
+    celdaDeFirma(M + colFirma + HUECO_FIRMAS, 0, R.firmaTecnico, p.firmas.tecnico, R.faltaTecnico, false),
+  );
+  doc.fontSize(11).font('Helvetica-Bold');
+  const altoTitulo = doc.heightOfString(R.firmasTitulo, { width: W }) + doc.currentLineHeight(true);
+  doc.fontSize(7).font('Helvetica');
+  const altoHuella = huella ? doc.heightOfString(huella, { width: W }) + 10 : 0;
+  doc.fontSize(8).font('Helvetica');
+  const altoPie = doc.currentLineHeight(true) * 2 + 10;
+  // Holgura (16): los `moveDown` del título usan la altura de línea de la fuente que haya en ese momento.
+  const altoBloque = altoTitulo + altoCeldas + altoHuella + altoPie + 16;
+  // Salta entero si no cabe… salvo que ya esté arriba del todo: un bloque que no cabe ni en una página
+  // limpia no ganaría nada con otra en blanco delante.
+  if (doc.y + altoBloque > abajo() && doc.y > doc.page.margins.top) doc.addPage();
 
-  // ── La huella del contenido, tal cual se selló (no se recalcula) ─────────────────────────────
-  if (p.contenidoHash) {
-    sitio(30);
-    doc.fontSize(7).font('Helvetica').fillColor(MUTED).text(rellenar(R.huella, { hash: p.contenidoHash }), M, doc.y, { width: W });
+  tituloDeSeccion(R.firmasTitulo);
+  const yFirmas = doc.y;
+  const altoCli = celdaDeFirma(M, yFirmas, R.firmaCliente, p.firmas.cliente, R.faltaCliente, true);
+  const altoTec = celdaDeFirma(M + colFirma + HUECO_FIRMAS, yFirmas, R.firmaTecnico, p.firmas.tecnico, R.faltaTecnico, true);
+  doc.x = M;
+  doc.y = yFirmas + Math.max(altoCli, altoTec);
+
+  // ── La huella del contenido, tal cual se selló (no se recalcula): pie del bloque de firmas ──────
+  if (huella) {
+    doc.y += 10;
+    doc.fontSize(7).font('Helvetica').fillColor(MUTED).text(huella, M, doc.y, { width: W });
   }
 
   // ── Pie ──────────────────────────────────────────────────────────────────────────────────────
-  sitio(30);
   doc.moveDown(1);
   doc.fontSize(8).font('Helvetica').fillColor(MUTED).text(R.pie, M, doc.y, { width: W, align: 'center' });
 
