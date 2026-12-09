@@ -75,8 +75,8 @@
     }
   }
 
-  // SCRUM-1975 · LA JERARQUÍA de la vista previa (literal del fundador, 8-dic: «hacer más bonito y cómodo lo de
-  // importar cuando ya has añadido el excel»): arriba, lo que NO entrará; sobre la tabla, cómo quedan las
+  // SCRUM-1975 · LA JERARQUÍA de la vista previa (pedido del fundador, 8-dic: más bonita y cómoda una vez
+  // elegido el fichero; la cita literal, en el ticket): arriba, lo que NO entrará; sobre la tabla, cómo quedan las
   // columnas. Firmados por delegación del fundador (SCRUM-1656 c.23296); ficha en
   // `docs/microcopy/2026-12-09-SCRUM-1975-jerarquia-importador.md`. Los motivos de fila son los de `MOTIVO`
   // (c.23156) con la forma «{motivo}: {n}» del resultado final. El distintivo de «con sugerencia» es el de la leyenda

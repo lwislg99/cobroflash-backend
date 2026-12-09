@@ -52,6 +52,8 @@ en el ticket.
 - Mutaciones: catálogo → tests/scrum1975-jerarquia-importador.test.mjs
   (2 declaradas; corridas a mano con la BASE sin mutar en verde: las 2 MUEREN.)
 
+- 🔴 **Cura tras el CI (#3607, 1 rojo):** SCRUM-985 — un comentario mío citaba la palabra «excel» del fundador en `public/`, donde ese guard solo admite su frase declarada. Se reformuló el comentario (la cita literal queda en el ticket). Local: 985 + 1975 + 1905b + 1927 → 36 tests, 36 pasan, 0 fallan.
+
 A9: sin fallo que generalice — escribí el glifo ✦ en dos comentarios del fichero y el guard de SCRUM-1927 (que prohíbe el ✦ a mano en el importador) lo cazó al correr los vecinos antes del commit. Lo cubre ya ese guard
 
 ## Tramo 2 (S2, 9-dic-2026) · ④ Cuatro excels raros (holdouts sintéticos) para el banco
