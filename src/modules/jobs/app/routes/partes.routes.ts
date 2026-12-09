@@ -804,12 +804,23 @@ router.patch('/:id', async (req: any, res) => {
           }
           conPrecio[i].precioUnitario = n;
         }
+        // SCRUM-1998 · el IVA del parte va en PORCENTAJE (0-100): es la unidad que lee la emisión
+        // (`lineasDelParteParaFactura`, `tipoIva / 100`) y la de la vista de oficina (`/ 100`). Hasta
+        // aquí se validaba como FRACCIÓN 0-1, y un 0.21 guardado salía en la factura como «0,21 %».
+        // Un valor ENTRE 0 y 1 (exclusivos) no es un tipo español: es una fracción que se cuela, y se
+        // rechaza con su propio error en vez de guardarse (falla cerrado). 0 sí vale: exento.
         if (p?.tipoIva !== undefined) {
           const n = p.tipoIva === null ? null : Number(p.tipoIva);
-          if (n !== null && (!Number.isFinite(n) || n < 0 || n > 1)) {
+          if (n !== null && (!Number.isFinite(n) || n < 0 || n > 100)) {
             return res.status(400).json({
               error: 'tipo_iva_invalido',
-              message: 'El IVA es una fracción entre 0 y 1.',
+              message: 'El IVA es un porcentaje entre 0 y 100.',
+            });
+          }
+          if (n !== null && n > 0 && n < 1) {
+            return res.status(400).json({
+              error: 'tipo_iva_en_fraccion',
+              message: 'El IVA va en porcentaje (21), no en fracción (0,21).',
             });
           }
           conPrecio[i].tipoIva = n;

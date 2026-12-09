@@ -46,6 +46,38 @@ const PARTE_OFICINA_COLUMNAS = [
   ['po-col-importe', 'Importe'],
 ];
 
+// SCRUM-1998 · rótulo REUTILIZADO, no nuevo: la columna de IVA de la factura (R5 de SCRUM-1656 c.23292),
+// el mismo que lleva el selector de IVA de cada gasto en la factura del trabajo.
+const PARTE_OFICINA_IVA_ROTULO = 'IVA';
+
+/**
+ * SCRUM-1998 · el tipo que el selector trae marcado: el de las líneas si TODAS las que lo tienen coinciden;
+ * si no hay ninguno o no coinciden, el del documento (`TIPOS_ES[0]`). PURO, para la suite.
+ */
+function parteOficinaIvaInicial(lineas, tiposEs) {
+  const vistos = [];
+  (lineas || []).forEach(function (l) {
+    const n = l && l.tipoIva !== null && l.tipoIva !== undefined ? Number(l.tipoIva) : null;
+    if (n !== null && Number.isFinite(n) && vistos.indexOf(n) === -1) vistos.push(n);
+  });
+  return vistos.length === 1 ? vistos[0] : tiposEs[0];
+}
+
+/** SCRUM-1998 · la fila «IVA» con su selector, o `null` si la pieza de los tipos no está cargada. */
+function parteOficinaSelectorIva(lineas, editable) {
+  const tipos = typeof window !== 'undefined' ? window.tiposDeIva : null;
+  if (!tipos || typeof tipos.montar !== 'function' || !Array.isArray(tipos.TIPOS_ES) || !tipos.TIPOS_ES.length) return null;
+  const select = tipos.montar(parteOficinaIvaInicial(lineas, tipos.TIPOS_ES));
+  select.disabled = !editable;
+  select.setAttribute('data-iva-del-parte', '1');
+  const fila = document.createElement('label');
+  fila.className = 'po-iva';
+  const rotulo = document.createElement('span');
+  rotulo.textContent = PARTE_OFICINA_IVA_ROTULO;
+  fila.append(rotulo, select);
+  return { fila: fila, select: select };
+}
+
 /** La pantalla: la lista de lo que falta por valorar, y el parte elegido al lado. */
 async function renderPartesOficinaView(container, opts) {
   container.innerHTML =
@@ -249,6 +281,21 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
   entradas.forEach(function (e) { e.input.addEventListener('input', repintarTotal); });
   repintarTotal();
 
+  // SCRUM-1998 ③ · EL IVA DEL PARTE. Sin él la emisión no sale (409 `parte_sin_precio`) y la pantalla
+  // volvía a ofrecer «Poner precios»: un bucle. Un selector con los tipos de la casa (`tiposDeIva`, SCRUM-611)
+  // y preseleccionado: el que ya tienen las líneas si es uno solo; si no, el del documento, que es el primero
+  // de la lista (`TIPOS_ES[0]`, el mismo criterio del pie de SCRUM-1980). La oficina solo confirma.
+  // Va en PORCENTAJE (21), la unidad que el PATCH acepta desde 1998. Sin la pieza no se pinta (fail-closed):
+  // el guardado sigue sin mandar `tipoIva`, como antes, y el parte sigue «sin valorar».
+  const selectorIva = parteOficinaSelectorIva(parte.lineas, editable);
+  if (selectorIva) {
+    card.appendChild(selectorIva.fila);
+    // El aviso del 10 % (SCRUM-1804), el mismo de la línea del presupuesto: su texto es `COPY_IVA_10`.
+    if (typeof window.tiposDeIva.conectarAvisoIvaAlDiez === 'function') {
+      window.tiposDeIva.conectarAvisoIvaAlDiez(selectorIva.select, null, { trasDe: selectorIva.fila });
+    }
+  }
+
   if (!editable) return;
 
   const guardar = document.createElement('button');
@@ -274,7 +321,9 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
   guardar.onclick = function () {
     const precios = entradas.map(function (e) {
       // SCRUM-889 · con el id: si el técnico quitó esa línea mientras, el precio no cae en la de detrás.
-      return { indice: e.indice, id: e.id, precioUnitario: e.input.value === '' ? null : Number(e.input.value) };
+      const p = { indice: e.indice, id: e.id, precioUnitario: e.input.value === '' ? null : Number(e.input.value) };
+      if (selectorIva) p.tipoIva = Number(selectorIva.select.value); // SCRUM-1998: en porcentaje
+      return p;
     });
     // 🔴 SCRUM-1285 · la tarjeta ENTERA queda congelada mientras vuelve el PATCH: el repintado de
     // abajo pinta lo del servidor, y lo que se tecleara entretanto desaparecería sin aviso.
@@ -298,5 +347,6 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     renderPartesOficinaView: renderPartesOficinaView,
+    parteOficinaIvaInicial: parteOficinaIvaInicial, // SCRUM-1998
   };
 }
