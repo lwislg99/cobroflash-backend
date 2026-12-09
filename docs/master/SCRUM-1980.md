@@ -174,7 +174,8 @@ y no la llama nadie.
 - `tests/scrum1980-facturable-del-trabajo.test.mjs` ⑤b: gasto facturado sale con su factura y cuenta.
 - Límite dicho en el propio test: el banco no deshace una tx que lanza; la carrera contra Postgres de
   verdad queda por escribir (pide la columna nueva en el banco desechable).
-- Mutaciones: catálogo → `MUTACIONES_QUE_ME_TUMBAN` de los dos ficheros (4 + 1). Medidas una vez con la
+- Mutaciones: catálogo → `tests/scrum1980b-factura-del-trabajo.test.mjs` (4) y
+  `tests/scrum1980-facturable-del-trabajo.test.mjs` (+1). Medidas una vez con la
   base en verde y restauradas: mueren las 5 (la del albarán, sobre su forma compilada, que tsc parte).
 - Censos declarados: 389 (`facturaDelTrabajo.ts`, DOCUMENTO) y 619 (1 estrechamiento: la línea del gasto).
 
