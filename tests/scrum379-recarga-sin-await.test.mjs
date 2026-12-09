@@ -220,21 +220,26 @@ const LLAMADAS = (() => {
 // SCRUM-1420 lo sube a OCHO, a mano y con el sí del orquestador ANTES de construir: el cierre del
 // pad de firma (`onClose`) refresca si la cola avisó mientras el pad estaba abierto. Es una
 // llamada que no existía —antes ese aviso se tiraba—, no una que el censo no viera.
-const SITIOS_QUE_REFRESCAN = 8;
+//
+// SCRUM-1991 lo sube a NUEVE, a mano y con la firma del orquestador (SCRUM-1656 c.23281): firmar
+// desde el BORRADOR emite dentro del pad, y si la firma no llega a subir y se cierra el pad, el `onClose`
+// refresca para que la ficha no siga diciendo «borrador» de un albarán ya emitido. Llamada nueva.
+const SITIOS_QUE_REFRESCAN = 9;
 
-test('SCRUM-379 · SUELO: los OCHO sitios siguen ahí', () => {
+test('SCRUM-379 · SUELO: los NUEVE sitios siguen ahí', () => {
   assert.equal(
     LLAMADAS.length, SITIOS_QUE_REFRESCAN,
     `🔴 esperaba ${SITIOS_QUE_REFRESCAN} refrescos y veo ${LLAMADAS.length} `
-    + `(líneas ${LLAMADAS.map((l) => l.linea).join(', ') || 'ninguna'}). Los ocho son: emitir, `
+    + `(líneas ${LLAMADAS.map((l) => l.linea).join(', ') || 'ninguna'}). Los nueve son: emitir, `
     + 'enviar para firmar, firmar aquí, enviar por WhatsApp, subir foto, convertir en factura, '
-    + 'el aviso de la cola de firmas (SCRUM-1374) y el cierre del pad de firma con un aviso '
-    + 'recordado (SCRUM-1420). '
+    + 'el aviso de la cola de firmas (SCRUM-1374), el cierre del pad de firma con un aviso '
+    + 'recordado (SCRUM-1420) y el cierre del pad tras emitir desde el borrador sin firma subida '
+    + '(SCRUM-1991). '
     + 'Si uno se fue, o la acción desapareció o volvió a llamar a la recarga por su cuenta.',
   );
 });
 
-test('SCRUM-379 · los ocho refrescos van con `await`', () => {
+test('SCRUM-379 · los nueve refrescos van con `await`', () => {
   const sinAwait = LLAMADAS.filter((l) => !l.conAwait).map((l) => `línea ${l.linea}`);
   assert.deepEqual(
     sinAwait, [],

@@ -109,7 +109,8 @@ test('SCRUM-707 · ✅ CONTROL POSITIVO: los estados conocidos ofrecen lo mismo 
     'factura|paid': ['btnPdf', 'btnWhatsApp', 'btnTogglePaid', 'btnRectify', 'btnDispute'],
     'factura|annulled': ['btnPdf'], // SCRUM-665e: «Regenerar PDF» retirado (SCRUM-665 c.21182)
     'factura|R1': ['btnPdf'],
-    'albarán|borrador': ['btnEmitir', 'btnPdf', 'btnEditarLineas', 'btnFoto', 'btnVerTrabajo', 'btnDuplicar'],
+    // SCRUM-1991 (botón firmado SCRUM-1656 c.23279; enmienda firmada c.23281): «Firmar aquí mismo» también en borrador (encadena emitir → firmar).
+    'albarán|borrador': ['btnEmitir', 'btnFirmarAqui', 'btnPdf', 'btnEditarLineas', 'btnFoto', 'btnVerTrabajo', 'btnDuplicar'],
     'albarán|emitido': ['btnEnviarFirmar', 'btnFirmarAqui', 'btnPdf', 'btnFoto', 'btnVerTrabajo', 'btnDuplicar'],
     // SCRUM-1215 (c.17494): sin `btnFoto`, que en `firmado` el servidor rechaza siempre (409).
     'albarán|firmado': ['btnPdf', 'btnWhatsApp', 'btnVerTrabajo', 'btnDuplicar'],

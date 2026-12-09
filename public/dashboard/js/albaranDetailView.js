@@ -227,6 +227,22 @@ const ROTULOS_ALBARAN = {
   btnFoto: '📷 Añadir foto', // APROBADO · SCRUM-1215 comentario 18283 (lote 3): en borrador y emitido; en firmado no se ofrece
 };
 
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// SCRUM-1983 · QUÉ ES ESTE PAPEL, Y POR QUÉ «EMITIR»
+//
+// Literal del fundador (8-dic, AB260001): «no entiendo lo de emitir un albarán, por qué lo ponemos
+// ahí». La ficha no decía en ningún sitio qué es un albarán ni qué cambia al emitirlo.
+//
+// Los dos, FIRMADOS por el orquestador por delegación del fundador: SCRUM-1656 comentario 23279.
+// Ficha: `docs/microcopy/2026-12-09-SCRUM-1983-ficha-del-albaran.md`.
+//   · el primero, arriba y en los tres estados: dice QUÉ es el documento;
+//   · el segundo, SÓLO en borrador y atado a «Emitir» por `aria-describedby`: dice qué hace el
+//     botón. No dice «se numera» y es a propósito (misma firma): el número existe desde la creación,
+//     y lo que de verdad pasa al emitir es que se congelan los datos del cliente (SCRUM-841).
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+const TEXTO_QUE_ES_EL_ALBARAN = 'Este albarán recoge lo que se ha entregado o hecho en la obra. Cuando el cliente lo firma, queda constancia de la entrega.'; // APROBADO · SCRUM-1656 comentario 23279 (L1)
+const TEXTO_POR_QUE_EMITIR = 'Al emitirlo se fijan los datos del cliente y queda listo para firmar. Si el cliente está delante, «Firmar aquí mismo» hace las dos cosas de una vez.'; // APROBADO · SCRUM-1656 comentario 23279 (L2)
+
 // SCRUM-905 · la franja mientras convierte. Aprobado por el orquestador por delegación del fundador
 // (SCRUM-905 comentario 15696): reutiliza «Convirtiendo…», que ya está en producción en la IA de líneas.
 const ESTADO_CONVIRTIENDO = 'Convirtiendo…';
@@ -437,7 +453,9 @@ function pintarLineasDelAlbaran(alb, esc) {
     return `<tr>${base}<td class="${num}">${esc(dinero(Number(l.precioUnitario)))}</td>`
       + `<td class="${num} albaran-lineas__importe">${esc(dinero(importe))}</td></tr>`;
   };
-  caja.innerHTML = `<table class="preview-lines-table albaran-lineas__tabla"><thead><tr>${cabecera}</tr></thead>`
+  // SCRUM-1983 · `--con-importes`: con cinco columnas, en el móvil cada línea va en dos renglones
+  // (concepto arriba, cifras debajo); la forma, en `styles.css`. Sin importes caben las tres en uno.
+  caja.innerHTML = `<table class="preview-lines-table albaran-lineas__tabla${conImportes ? ' albaran-lineas__tabla--con-importes' : ''}"><thead><tr>${cabecera}</tr></thead>`
     + `<tbody>${lineas.map(fila).join('')}</tbody></table>`
     // Base y Total, SIN cuota, como el papel; las cifras las da el servidor (`calcAlbaranTotales`).
     + (conImportes
@@ -454,7 +472,9 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   if (dejarDeEscucharLaColaDelAlbaran) { dejarDeEscucharLaColaDelAlbaran(); dejarDeEscucharLaColaDelAlbaran = null; }
   container.innerHTML = '';
   const page = document.createElement('div');
-  page.className = 'detail-page';
+  // SCRUM-1983 · `--albaran`: la hoja deja de ser una tarjeta y sus bloques lo son, sobre el lienzo,
+  // como la ficha del Trabajo (`--trabajo`, SCRUM-1768) y el parte. La forma, en `styles.css`.
+  page.className = 'detail-page detail-page--albaran';
   container.appendChild(page);
 
   // SCRUM-379 · escribe en la ficha QUE ESTÁ EN PANTALLA, no en la del cierre léxico.
@@ -575,6 +595,13 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     `<h2 style="margin:2px 0 0">${esc(alb.numero || '—')}</h2></div>`;
   page.appendChild(head);
 
+  // SCRUM-1983 ① · qué es este documento, en llano, justo debajo de su número.
+  const contexto = document.createElement('p');
+  contexto.className = 'albaran-contexto';
+  contexto.dataset.albaranContexto = '1';
+  contexto.textContent = TEXTO_QUE_ES_EL_ALBARAN;
+  page.appendChild(contexto);
+
   // ── EL ESTADO, Y SUS DOS DERIVADOS ──────────────────────────────────────────────────────
   // El estado del MODELO es uno de tres (borrador|emitido|firmado). Lo demás que se enseña aquí
   // son DERIVADOS y se pintan como tales, no como estados: «enviado para firmar» y el estado de
@@ -671,7 +698,11 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         method: 'POST', body: body ? JSON.stringify(body) : undefined,
       });
     } catch (e) {
-      setStatus('error', e?.data?.message || e.message);
+      // SCRUM-1983 · el 409 `albaran_sin_lineas` llega SIN `message` (#3117) y aquí se pintaba
+      // «API 409…». El texto firmado (SCRUM-1673 c.21707) vive en `albaranAccion.js`, como en la
+      // ficha del Trabajo: el mismo error dice lo mismo en las dos superficies que emiten.
+      const sinLineas = typeof errorDeEmitirSinLineas === 'function' ? errorDeEmitirSinLineas(e?.data) : null;
+      setStatus('error', sinLineas || e?.data?.message || e.message);
       return;
     }
     await refrescar();
@@ -801,6 +832,24 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       // no en silencio. Se pregunta a la cola EN EL CLIC y no al pintar: quien firma sin red y
       // cancela el pad sigue en esta misma pantalla, que se pintó cuando aún no había nada.
       if ((await firmaDeEsteAlbaranEnCola(alb.id)) === true && !window.confirm(TEXTO_YA_HAY_FIRMA_GUARDADA)) return;
+      // ── SCRUM-1991 · DESDE EL BORRADOR, LA FICHA ENCADENA EMITIR → FIRMAR ──────────────────────
+      //
+      // Decisión del fundador por botón (8-dic 17:29Z, DISEÑO-1984 «encadenar»). La Parte L no
+      // cambia: `borrador → firmado` NO existe. Se recorren las dos transiciones que sí existen, y
+      // en este orden: PRIMERO firma el cliente en el pad (sin escribir nada), y SÓLO al confirmar
+      // se emite y se sube la firma. Si se echa atrás, el albarán sigue en borrador, como si nada.
+      //
+      // Sin líneas, `emitir` es un 409 `albaran_sin_lineas` seguro (#3117): se dice ANTES de abrir
+      // el pad, con el texto firmado, para no pedirle al cliente una firma que no va a ninguna parte.
+      const desdeBorrador = alb.estado === 'borrador';
+      if (desdeBorrador && !(Array.isArray(alb.lineas) && alb.lineas.length)
+        && typeof errorDeEmitirSinLineas === 'function') {
+        setStatus('error', errorDeEmitirSinLineas({ error: 'albaran_sin_lineas' }));
+        return;
+      }
+      // Emitir es idempotente en el servidor, pero si ya salió en ESTE pad no se repite: un
+      // reintento de la firma (fallo de red en el segundo paso) sólo reintenta la firma.
+      let emitidoEnEstePad = false;
       window.openSignaturePad({
         title: 'Firma del cliente',
         // SCRUM-1215 · el albarán no pasaba pista y vivía de la del pad por defecto, que era ésta.
@@ -869,6 +918,17 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
           // autoriza a cerrar el pad en silencio — el pro se iría creyendo que subió, que es
           // exactamente el fallo mudo que el bloque H existe para evitar. Sin confirmación del
           // servidor no hay ③, así que se relanza el mensaje aprobado y el trazo sigue en pantalla.
+          // SCRUM-1991 · el primer paso del encadenado. Si falla, el error SUBE (SCRUM-404) y el
+          // trazo sigue en el pad: no se ha escrito nada, el albarán sigue en borrador.
+          if (desdeBorrador && !emitidoEnEstePad) {
+            try {
+              await apiRequest(`/admin/albaranes/${alb.id}/emitir`, { method: 'POST' });
+            } catch (e) {
+              const sinLineas = typeof errorDeEmitirSinLineas === 'function' ? errorDeEmitirSinLineas(e && e.data) : null;
+              throw new Error(sinLineas || mensajeDeFalloAlFirmar(e));
+            }
+            emitidoEnEstePad = true;
+          }
           const cuerpo = Object.assign({ signatureData: dataUri }, declaracion || {});
           let resultado;
           try {
@@ -895,6 +955,12 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         // en `docs/master/SCRUM-1420.md`). Sólo se lee si la cola avisó mientras estaba abierto, y
         // sólo si esta ficha sigue siendo la de pantalla: tras confirmar con éxito ya se repintó.
         onClose: async () => {
+          // SCRUM-1991 · emitido en este pad y la firma no llegó a subir (se cerró tras un fallo): el
+          // albarán ya es `emitido` (estado legítimo, editable y firmable) y la ficha decía borrador.
+          if (emitidoEnEstePad && !subioConElPadAbierto && container.querySelector('.detail-page') === page) {
+            await refrescar();
+            return;
+          }
           if (!subioConElPadAbierto) return;
           subioConElPadAbierto = false;
           if (container.querySelector('.detail-page') !== page) return;
@@ -1043,6 +1109,9 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     // «Descargar PDF» y «Editar líneas» siguen a 30 px. Mismo opt-in de SCRUM-962/1172
     // (`job-toolbar-btn-44`), sin tocar `.btn-sm` global ni `styles.css` (es de S2).
     if (accion.id === 'btnPdf' || accion.id === 'btnEditarLineas') b.classList.add('job-toolbar-btn-44');
+    // SCRUM-1983 · «Firmar aquí mismo» entra en la barra del borrador (1991) y es el botón que se pulsa
+    // con el cliente delante: mismo opt-in de 44 px que sus vecinas (medido a 30,5 sin él, banco 1983).
+    if (accion.id === 'btnFirmarAqui') b.classList.add('job-toolbar-btn-44');
     cubos[destino].push(b);
   }
 
@@ -1099,6 +1168,21 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       : (() => { const d = document.createElement('div'); cubos.overflow.forEach((b) => d.appendChild(b)); return d; })());
   }
 
+  // ── SCRUM-1983 ② · EL PORQUÉ DE «EMITIR», debajo de la barra y atado al botón ──────────────
+  // Sólo en borrador, y sólo si la barra ofrece los DOS botones que el texto nombra: decir que
+  // «Firmar aquí mismo» hace las dos cosas sin ese botón a la vista sería mandar a buscar uno que no
+  // está. Va por `aria-describedby`, así que un lector de pantalla lo oye al llegar a «Emitir».
+  const btnEmitirEnLaBarra = cubos.primaria.find((b) => b.dataset.accion === 'btnEmitir');
+  if (alb.estado === 'borrador' && btnEmitirEnLaBarra && enLaBarra('btnFirmarAqui')) {
+    const porque = document.createElement('p');
+    porque.className = 'albaran-porque-emitir';
+    porque.id = `albaran-porque-emitir-${alb.id}`;
+    porque.dataset.albaranPorqueEmitir = '1';
+    porque.textContent = TEXTO_POR_QUE_EMITIR;
+    btnEmitirEnLaBarra.setAttribute('aria-describedby', porque.id);
+    page.appendChild(porque);
+  }
+
   // ── SCRUM-302 · EL AVISO DEL DUPLICADO, al aterrizar ────────────────────────────────────
   //
   // 🔴 POR QUÉ HACE FALTA: al duplicar un albarán FIRMADO se aterriza en el duplicado, y la única
@@ -1122,25 +1206,25 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // ── SCRUM-1661 · LAS LÍNEAS DEL ALBARÁN, Y SU TOTAL ─────────────────────────────────────
   // Va FUERA del rail, a propósito: el enlace al presupuesto cuelga del rail y unas líneas pegadas a
   // él se leerían como procedencia (`tests/scrum302-presupuesto-y-fotos.test.mjs`).
-  page.appendChild(pintarLineasDelAlbaran(alb, esc));
+  //
+  // SCRUM-1983 ③④ · EL CUERPO, COMO EL PARTE: las líneas en su tarjeta a la izquierda y los datos del
+  // trabajo en una tarjeta lateral a la derecha (`.detail-cuerpo--con-rail`, la rejilla de SCRUM-316
+  // que ya usa la ficha del Trabajo). Hasta hoy el rail colgaba de la página, debajo de las líneas,
+  // en una rejilla a todo el ancho: «una fila perdida». En el móvil va UNA columna, las líneas
+  // primero: es lo que se firma. La forma, en `styles.css` (bloque SCRUM-1983): ni un estilo en línea.
+  const cuerpo = document.createElement('div');
+  cuerpo.className = 'detail-cuerpo detail-cuerpo--con-rail albaran-cuerpo';
+  page.appendChild(cuerpo);
+  cuerpo.appendChild(pintarLineasDelAlbaran(alb, esc));
 
   // ── RAIL DE SOLO LECTURA ────────────────────────────────────────────────────────────────
   const rail = document.createElement('div');
-  rail.className = 'detail-rail';
-  // SCRUM-1206e · EN REJILLA, NO EN UNA COLUMNA. `.detail-rail` está pensada como la columna DERECHA,
-  // de 220–300 px, de `.detail-cuerpo--con-rail` (styles.css, SCRUM-316); esta ficha no tiene cuerpo,
-  // así que se estiraba a todo el ancho con su filete. Medido en yaqu.app el 18-oct-2026 (#46 y #47):
-  // 982 px de rail a 1280 para 243 px de contenido, cinco filas de 78 px una debajo de otra. Con
-  // `auto-fit` de 220 px los datos cortos comparten fila en escritorio y a 390 sale UNA columna, igual
-  // que antes. Sin hueco entre columnas: el borde de cada fila corre seguido. Opción A del
-  // orquestador (18-oct): aquí, en el estilo que ya era de esta ficha, sin tocar `styles.css`.
-  // ⚠️ El `max(…, 25%)` (CUATRO columnas como mucho) no es estética: una fila a todo el ancho mantiene
-  // vivas las columnas vacías de `auto-fit`, y a 1920 los cuatro datos se quedaban en 928 px con el
-  // borde cortado a media tarjeta (medido con este mismo fichero servido en yaqu.app).
-  rail.style.cssText = 'margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(max(220px,25%),1fr));gap:8px 0;font-size:13px;border-left:none';
-  // Las filas de TEXTO (presupuesto, cabecera, observaciones, fotos) ocupan la fila entera: en una
-  // celda de 220 px un texto libre se parte palabra a palabra.
-  const A_TODO_EL_ANCHO = '1 / -1';
+  rail.className = 'detail-rail albaran-rail';
+  // SCRUM-1983 ④ · LA REJILLA DE SCRUM-1206e SE VA, Y SU PORQUÉ TAMBIÉN. 1206e repartía el rail en
+  // `auto-fit` de 220 px porque colgaba de la página SIN cuerpo y se estiraba a todo el ancho (982 px
+  // a 1280 para 243 de contenido). Ahora vive donde `.detail-rail` se diseñó para vivir: la columna
+  // derecha de `.detail-cuerpo--con-rail`. Una fila debajo de otra, en su tarjeta, y el texto libre
+  // (presupuesto, cabecera, observaciones, fotos) ya tiene el ancho entero de la tarjeta sin pedirlo.
   // SCRUM-1206d · UN solo estilo de rótulo para TODO el rail, en versalitas. Hasta el 17-oct
   // convivían dos: estas filas en versalitas y las de abajo (presupuesto, observaciones, fotos)
   // con `.detail-rail-etiqueta`, gris y en minúscula — medido en yaqu.app, albaranes #46 y #48.
@@ -1161,7 +1245,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     // El «parcial» se enseña con su detalle: decir «parcial» sin decir QUÉ queda es la mitad del
     // dato, y es el caso normal en una obra por fases.
     (pendientes.length ? fila('Pendiente de facturar', `${pendientes.length} ${pendientes.length === 1 ? 'línea' : 'líneas'}`) : '');
-  page.appendChild(rail);
+  cuerpo.appendChild(rail);
 
   // ── ① PRESUPUESTO ORIGEN · ENLACE DEL **DOCUMENTO**, EN EL RAIL ─────────────────────────
   //
@@ -1191,7 +1275,6 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     // SCRUM-1206d · `--nota` pone el rótulo ENCIMA del valor, como en las filas de arriba; al lado,
     // en versalitas, se leía como otra cosa. La regla de 44 px del enlace sigue (`.detail-rail-linea a`).
     filaQuote.className = 'detail-rail-linea detail-rail-linea--nota';
-    filaQuote.style.gridColumn = A_TODO_EL_ANCHO;
     const etiquetaQuote = document.createElement('span');
     etiquetaQuote.className = CLASE_ROTULO_RAIL;
     etiquetaQuote.textContent = ROTULOS_RAIL_ALBARAN.presupuesto || TEXTO_ROTULO_SIN_MAPEAR;
@@ -1231,13 +1314,12 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // La fila es la de la nota del cliente en el rail del Trabajo (SCRUM-982): etiqueta encima,
   // los saltos del profesional respetados y una palabra larga partida en 360 px. El RÓTULO no:
   // es el del resto de este rail (SCRUM-1206d, `CLASE_ROTULO_RAIL`). Sin más estilo en línea que su
-  // ancho en la rejilla (SCRUM-1206e) y por `textContent`: el texto lo escribe el profesional.
+  // ancho en la rejilla (SCRUM-1206e; desde SCRUM-1983 ni ése: el rail es una columna) y por `textContent`: el texto lo escribe el profesional.
   // SIN DATO, SIN FILA.
   const filaDeTexto = (etiqueta, valor) => {
     if (valor == null || String(valor).trim() === '') return;
     const filaTexto = document.createElement('div');
     filaTexto.className = 'detail-rail-linea detail-rail-linea--nota';
-    filaTexto.style.gridColumn = A_TODO_EL_ANCHO;
     if (etiqueta) {
       const et = document.createElement('span');
       et.className = CLASE_ROTULO_RAIL;
@@ -1269,7 +1351,6 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     if (!lista.length) return;
     const filaFotos = document.createElement('div');
     filaFotos.className = 'detail-rail-linea detail-rail-linea--nota'; // rótulo encima (SCRUM-1206d)
-    filaFotos.style.gridColumn = A_TODO_EL_ANCHO;
     const etiquetaFotos = document.createElement('span');
     etiquetaFotos.className = CLASE_ROTULO_RAIL;
     etiquetaFotos.textContent = ROTULOS_RAIL_ALBARAN.fotos || TEXTO_ROTULO_SIN_MAPEAR;
