@@ -39,6 +39,7 @@ añaden y no queda muestra de que se han añadido».
   arregló el código, no los guards: la ruta vive en `jobDetailView.js` (`pedirGastosDelTrabajo`) y el parte
   la llama sin nombrarla; la regla `[hidden]` se quitó (la global ya lo cubre). Local tras la cura: 366 +
   731 + 1994 + 1979 + 1938 + 1945 → 58 tests, 56 pasan, 0 fallan, 2 saltados; mutaciones 3/3 mueren.
+- 🔴 **Segunda cura (#3605, 1 rojo):** SCRUM-666b — al quitar la regla `[hidden]`, la clase `.parte-gasto-resumen` se quedó sin ninguna regla («clase desnuda»). Se le dio una de verdad (`font-variant-numeric: tabular-nums`). Local: 666* + 731 + 366 + 1994 → 37 tests, 37 pasan.
 - `public/dashboard/js/jobDetailView.js`: `abrirTrabajoEnPestana(jobId, clave)` — pestaña pedida de UN
   SOLO USO (como `altaAlbaran`, SCRUM-606), que manda sobre la recordada solo para ese trabajo.
 - Textos: firmados por delegación (SCRUM-1656 c.23294): «{1 gasto | N gastos} en este trabajo» y, al jefe,
