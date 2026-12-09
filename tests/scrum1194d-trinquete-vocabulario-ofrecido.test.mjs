@@ -84,6 +84,8 @@ export const DECLARADOS = [
   // (`porEnvoltorio: 1`). El candado sigue leyendo el estado del parte guardado, no del cuerpo.
   // SCRUM-1974 · ENTRA el MIME de la foto del TRABAJO: mismo falso positivo que el del parte y el del albarán.
   { par: 'POST /admin/jobs/:id/fotos · FOTO_MIME_ALLOWLIST_PARTE [image/jpeg|image/png|image/webp] · src/modules/jobs/domain/fotosDelParte.ts', veredicto: 'no nombra NINGUNO', faltan: ['image/jpeg', 'image/png', 'image/webp'], motivo: 'falso positivo (SCRUM-1974): el MIME viene del propio archivo (mimeDe en parteFotos.js), como el del parte y el del albarán' },
+  // SCRUM-1981 · ENTRA el MIME de la foto del PRESUPUESTO: el mismo falso positivo que el del trabajo.
+  { par: 'POST /admin/quotes/:id/fotos · FOTO_MIME_ALLOWLIST_PARTE [image/jpeg|image/png|image/webp] · src/modules/jobs/domain/fotosDelParte.ts', veredicto: 'no nombra NINGUNO', faltan: ['image/jpeg', 'image/png', 'image/webp'], motivo: 'falso positivo (SCRUM-1981): el MIME viene del propio archivo (mimeDe en parteFotos.js), como el del trabajo' },
   { par: 'PATCH /admin/partes/:id/fotos/:fotoId · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (SCRUM-1938): estado interno del parte; el PATCH solo acepta `texto` y el candado lee el estado guardado' },
   // SCRUM-1939 · las cinco de los tramos de tiempo: el estado del parte solo lo LEEN (el candado del borrador,
   // `puedeEditarContenido`); ninguna lo recibe del cuerpo. Mismo caso que el dictado.
