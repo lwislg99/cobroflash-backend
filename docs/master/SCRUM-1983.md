@@ -88,13 +88,22 @@ y `-despues.png` en la misma carpeta; salidas, `salida-antes.jsonl` y `salida-de
 - `tests/scrum1983-ficha-del-albaran-clara.test.mjs` (7): L1 literal en los tres estados · L2 literal sólo en
   borrador, atada a «Emitir» · líneas y rail en el mismo cuerpo, las líneas primero, sin estilos en línea.
 - `tests/scrum1991-firmar-desde-el-borrador.test.mjs` (7, apéndice).
-- Enmiendas a tests que exigían la ficha vieja: ver «Decisión pendiente de firma», abajo.
+- Enmiendas a tests que exigían la ficha vieja: ver «Decisión firmada», abajo.
+- Tanda relacionada (los ficheros que leen `albaranDetailView`, el registro de acciones, `albaran-lineas` o
+  `detail-rail`: 65 ficheros): **578 pass · 0 fail · 0 skip**. `npm run pre-push`: salida 0. La tanda COMPLETA
+  local la paró Claude Code por falta de memoria en la máquina (no un fallo); la corre el check obligatorio.
 
-### Decisión pendiente de firma (propuesta A-style al orquestador, 9-dic)
+### Decisión firmada: cuatro tests que exigían la ficha vieja
 
-Cuatro tests exigían lo viejo (6 fallos de 563 en los 63 ficheros que leen la ficha del albarán):
-`scrum1206e` (la rejilla en línea), `scrum379` (ocho refrescos: el `onClose` de 1991 es el noveno),
-`scrum707` (lo que ofrece `albarán|borrador`) y `scrum786d` («Descargar PDF» en la barra del borrador).
+Cuatro tests exigían lo viejo (6 fallos de 563 en los 63 ficheros que leen la ficha del albarán). Propuesta
+A-style al orquestador; **firmada por delegación, SCRUM-1656 c.23281**, y cada test la cita:
+- `scrum1206e`: reescrito a la forma nueva (el rail es hijo de `.detail-cuerpo--con-rail`, detrás de las
+  líneas, sin estilo en línea ni él ni sus filas), CONSERVANDO su suelo de 9 filas.
+- `scrum379`: el suelo pasa de OCHO a NUEVE refrescos; el nuevo es el `onClose` del pad de 1991. A mano,
+  como 1374 y 1420.
+- `scrum707`: `albarán|borrador` declara `btnFirmarAqui`.
+- `scrum786d`: el suelo del borrador mide «Emitir» + «Editar líneas»; el 44 px de «Descargar PDF» se mide en
+  `emitido`, donde sigue de secundaria. La garantía no se relaja: cambia el estado donde se mide.
 
 | aceptación (literal) | dónde se ve |
 |---|---|

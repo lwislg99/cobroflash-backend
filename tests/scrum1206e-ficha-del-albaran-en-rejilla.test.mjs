@@ -1,18 +1,22 @@
-// tests/scrum1206e-ficha-del-albaran-en-rejilla.test.mjs — SCRUM-1206e
+// tests/scrum1206e-ficha-del-albaran-en-rejilla.test.mjs — SCRUM-1206e, ENMENDADO por SCRUM-1983
 //
 // «Se ve fatal la pantalla de albaranes» (el fundador, 18-oct-2026). Medido en yaqu.app ese día
 // (albaranes #46 y #47, cuenta QA): la ficha es SÓLO el rail, cinco filas de 78 px una debajo de
 // otra, y a 1280 el rail mide 982 px de ancho para un contenido de 243 px como mucho (1622 px a 1920).
 //
 // LA CAUSA: `.detail-rail` está diseñada como la columna DERECHA, de 220–300 px, de
-// `.detail-cuerpo--con-rail` (styles.css, SCRUM-316), con su filete izquierdo. Esta ficha la cuelga
-// de la página sin cuerpo, así que se estira a todo el ancho y conserva el filete.
+// `.detail-cuerpo--con-rail` (styles.css, SCRUM-316), con su filete izquierdo. Esta ficha la colgaba
+// de la página sin cuerpo, así que se estiraba a todo el ancho.
 //
-// EL ARREGLO (opción A del orquestador, 18-oct): el rail se reparte en rejilla `auto-fit` de 220 px
-// (y cuatro columnas como mucho) en SU estilo en línea, sin tocar `styles.css`, y sin filete. Las filas cortas comparten fila en
-// escritorio; las de texto (presupuesto, cabecera, observaciones, fotos) van a todo el ancho. A 390
-// la rejilla da UNA columna y la ficha queda como antes. El CSS no se puede medir aquí (el banco no
-// tiene motor de estilos): se fija lo que la ficha DECLARA, y el ancho real se mide en yaqu.app.
+// 1206e (18-oct) lo remedió repartiendo el rail en una rejilla `auto-fit` con estilo en línea.
+// SCRUM-1983 (9-dic; «además se ve mal», el fundador) arregla LA CAUSA: el rail vive donde se diseñó
+// para vivir, la columna derecha de `.detail-cuerpo--con-rail`, como tarjeta lateral tipo parte, y su
+// forma pasa a `styles.css`. Enmienda firmada por el orquestador por delegación: SCRUM-1656 c.23281.
+//
+// Lo que este fichero sigue fijando: el rail NO cuelga suelto de la página (es la mitad derecha de un
+// cuerpo con rail, detrás de las líneas) y no lleva estilo en línea ni él ni sus filas. Y su SUELO de
+// nueve filas: con menos, lo de arriba podría pasar en vacío. El ancho real se mide en yaqu.app
+// (`docs/master/evidencias/SCRUM-1983/medir-ficha-1983.mjs`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -48,8 +52,7 @@ function red(alb) {
 }
 
 const clases = (n) => (typeof n.className === 'string' ? n.className.split(' ') : []);
-// `cssText` en minúsculas y sin espacios: se compara lo que DICE, no cómo está escrito.
-const css = (n) => String((n.style && n.style.cssText) || '').toLowerCase().replace(/\s+/g, '');
+const css = (n) => String((n.style && n.style.cssText) || '').trim();
 const textoDe = (n) => todos(n).map((x) => x._texto || '').join(' ').replace(/\s+/g, ' ').trim();
 
 async function pintarRail() {
@@ -60,41 +63,27 @@ async function pintarRail() {
   await new Promise((r) => setTimeout(r, 30)); // las fotos llegan en una segunda petición
   const rail = todos(v.contenedor).find((n) => clases(n).includes('detail-rail'));
   assert.ok(rail, '🔴 SUELO: no encuentro el rail (`.detail-rail`) en la ficha');
-  const filas = (rail._hijos || rail.children || []).filter((n) => n.tagName);
-  // SUELO: las ocho filas (4 datos + pendiente + presupuesto + cabecera sin rótulo + observaciones
-  // + fotos = 9 hijos). Con menos, «las de texto van a todo el ancho» podría pasar en vacío.
+  const filas = (rail._hijos || rail.hijos || rail.children || []).filter((n) => n.tagName);
+  // SUELO: las nueve filas (4 datos + pendiente + presupuesto + cabecera sin rótulo + observaciones
+  // + fotos). Con menos, «ninguna fila lleva estilo en línea» podría pasar en vacío.
   assert.equal(filas.length, 9, `🔴 SUELO: el rail pinta ${filas.length} filas y se esperaban 9: ${filas.map(textoDe).join(' | ')}`);
   return { rail, filas };
 }
 
-test('SCRUM-1206e · el rail se reparte en rejilla de 220 px, sin filete', async () => {
+test('SCRUM-1206e/1983 · el rail es la columna derecha de un cuerpo con rail, no una rejilla suelta en la página', async () => {
   const { rail } = await pintarRail();
-  const s = css(rail);
-  assert.match(s, /display:grid/, `🔴 el rail no es una rejilla (cssText: ${s})`);
-  assert.match(s, /grid-template-columns:repeat\(auto-fit,minmax\(max\(220px,25%\),1fr\)\)/,
-    `🔴 sin \`repeat(auto-fit, minmax(max(220px, 25%), 1fr))\` el rail o sigue siendo UNA columna a cualquier ancho, o (sin el 25 %) a 1920 deja los datos en 928 px con el borde cortado (cssText: ${s})`);
-  assert.match(s, /border-left:none/,
-    `🔴 sin cuerpo a la izquierda, el filete de \`.detail-rail\` es una raya que no separa nada (cssText: ${s})`);
-  // Lo que ya estaba y no cambia: el aire de arriba, el hueco entre filas y el cuerpo de letra.
-  assert.match(s, /margin-top:18px/, `🔴 se ha perdido el aire de arriba (cssText: ${s})`);
-  assert.match(s, /font-size:13px/, `🔴 se ha perdido el cuerpo de letra (cssText: ${s})`);
-  assert.match(s, /gap:8px0/, `🔴 el hueco entre filas debe seguir en 8 px, y SIN hueco entre columnas para que el borde de cada fila corra seguido (cssText: ${s})`);
+  const padre = rail._padre;
+  assert.ok(padre && clases(padre).includes('detail-cuerpo--con-rail'),
+    `🔴 el rail cuelga de «${padre && padre.className}» y no de \`.detail-cuerpo--con-rail\`: suelto en la página se estira a todo el ancho, que es el defecto de 1206e`);
+  const hermanos = (padre._hijos || padre.hijos || []).filter((n) => n.tagName);
+  assert.ok(hermanos.indexOf(rail) > hermanos.findIndex((n) => clases(n).includes('albaran-lineas')),
+    '🔴 el rail va antes que las líneas: la columna principal es lo que se firma');
+  assert.equal(css(rail), '', `🔴 el rail lleva estilo en línea («${css(rail)}»): su forma vive en styles.css (SCRUM-1983)`);
 });
 
-test('SCRUM-1206e · las filas de TEXTO van a todo el ancho; las cortas, no', async () => {
+test('SCRUM-1206e/1983 · ninguna fila del rail lleva estilo en línea (ya no hay rejilla que ocupar)', async () => {
   const { filas } = await pintarRail();
-  const nota = (f) => clases(f).includes('detail-rail-linea--nota');
-  const largas = filas.filter(nota);
-  const cortas = filas.filter((f) => !nota(f));
-  // Control: el reparto es el que se espera — 4 que encima no estén vacías y el pendiente.
-  assert.equal(largas.length, 4, `🔴 SUELO: filas de texto ${largas.length}, se esperaban 4 (presupuesto, cabecera, observaciones, fotos)`);
-  assert.equal(cortas.length, 5, `🔴 SUELO: filas cortas ${cortas.length}, se esperaban 5`);
-  for (const f of largas) {
-    assert.equal(f.style && f.style.gridColumn, '1 / -1',
-      `🔴 «${textoDe(f).slice(0, 40)}» es texto libre y en una celda de 220 px se parte palabra a palabra: tiene que ocupar la fila entera`);
-  }
-  for (const f of cortas) {
-    assert.ok(!(f.style && f.style.gridColumn),
-      `🔴 «${textoDe(f).slice(0, 40)}» es un dato corto y debe compartir fila: no lleva \`grid-column\``);
+  for (const f of filas) {
+    assert.equal(css(f), '', `🔴 «${textoDe(f).slice(0, 40)}» lleva estilo en línea («${css(f)}»)`);
   }
 });
