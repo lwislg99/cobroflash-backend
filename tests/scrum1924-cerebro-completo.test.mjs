@@ -199,7 +199,8 @@ test('SCRUM-1924 · ③ tarea fuera del registro → no_disponible, y el adaptad
 
 test('SCRUM-1924 · ③ el registro es CERRADO: exactamente sus tareas, congelado hasta el fondo', () => {
   // SCRUM-1987 ① añade `gasto.leer_ticket` (registrada, NO servida: sin medida ni prompt).
-  assert.deepEqual(Object.keys(REGISTRO_TAREAS), [MAPEO, 'gasto.leer_ticket'], 'una tarea nueva es un cambio revisado: se añade aquí a propósito');
+  // SCRUM-1996 ① añade `parte.ordenar_dictado` (mismo régimen: registrada, NO servida).
+  assert.deepEqual(Object.keys(REGISTRO_TAREAS), [MAPEO, 'gasto.leer_ticket', 'parte.ordenar_dictado'],'una tarea nueva es un cambio revisado: se añade aquí a propósito');
   const congelado = (o) => Object.isFrozen(o) && Object.values(o).every((v) => (v && typeof v === 'object' ? congelado(v) : true));
   assert.ok(congelado(REGISTRO_TAREAS), 'nadie puede colar una tarea ni moverle el umbral en caliente');
   assert.throws(() => { 'use strict'; REGISTRO_TAREAS['otra'] = {}; });
@@ -211,7 +212,8 @@ test('SCRUM-1924 · ③ cada tarea lleva {version, banco, umbral, ultimaMedida};
   // SCRUM-1987 · Sin medir hay UNA, y es la que se registró sin banco a propósito. Una medida que
   // desaparece de otra tarea no se cuela por aquí como «sin medir».
   const sinMedir = Object.entries(REGISTRO_TAREAS).filter(([, d]) => d.ultimaMedida === null).map(([id]) => id);
-  assert.deepEqual(sinMedir, ['gasto.leer_ticket']);
+  // SCRUM-1996: y `parte.ordenar_dictado`, registrada sin banco por el mismo motivo.
+  assert.deepEqual(sinMedir, ['gasto.leer_ticket', 'parte.ordenar_dictado']);
   for (const [id, d] of Object.entries(REGISTRO_TAREAS)) {
     assert.match(d.version, /^\d+$/, `${id}: version`);
     assert.equal(typeof d.banco, 'string', `${id}: banco`);

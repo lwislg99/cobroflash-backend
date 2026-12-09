@@ -35,8 +35,10 @@ import { MEDIDAS } from './medidas.generado';
  * Tareas CERRADAS: nadie pasa un prompt libre. Añadir una es un cambio revisado.
  * SCRUM-1987 ① · `gasto.leer_ticket` (decisión del fundador del 8-dic: el ticket se lee con NUESTRO
  * cerebro). Registrada SIN medida y SIN prompt: la válvula del banco no la deja servir a nadie.
+ * SCRUM-1996 ① · `parte.ordenar_dictado` (idea del fundador del 9-dic: el parte se dicta «malamente» y
+ * NUESTRA IA lo ordena en líneas). Mismo régimen: registrada, sin medida ni prompt, no servida.
  */
-export type TareaId = 'importador.mapeo_columnas' | 'gasto.leer_ticket';
+export type TareaId = 'importador.mapeo_columnas' | 'gasto.leer_ticket' | 'parte.ordenar_dictado';
 
 /** JSON Schema (el subconjunto que la gramática de un modelo local sabe imponer). */
 export type EsquemaJson = Record<string, unknown>;
@@ -127,8 +129,11 @@ function esObjeto(v: unknown): v is object {
  * SCRUM-1987 · `tickets_leidos_sin_editar`: proporción de tickets del banco cuya lectura sale bien
  * ENTERA al primer intento, sin que la persona toque un campo. El script de medida todavía no la
  * sabe medir (no hay banco): hasta que la pieza ② lo construya, ninguna medida de esta métrica existe.
+ * SCRUM-1996 · `dictados_ordenados_sin_editar`: proporción de dictados del banco cuyas líneas propuestas
+ * (ya pasadas por el saneador `sanearDictadoDelParte`) salen bien ENTERAS al primer intento, sin que el
+ * técnico toque una. Igual que la anterior: sin banco (pieza ②, carril J), ninguna medida existe.
  */
-export type MetricaDeBanco = 'puntos_aceptando_sugerencias' | 'tickets_leidos_sin_editar';
+export type MetricaDeBanco = 'puntos_aceptando_sugerencias' | 'tickets_leidos_sin_editar' | 'dictados_ordenados_sin_editar';
 
 export interface MedidaDeBanco {
   /** Tarea y versión del registro que se midieron. */
@@ -224,6 +229,25 @@ export const REGISTRO_TAREAS: Readonly<Record<TareaId, DefinicionTarea>> = conge
     // El plazo de la casa (el del importador) mientras el banco no mida cuánto tarda de verdad.
     msMax: 10_000,
     ultimaMedida: MEDIDAS['gasto.leer_ticket'] ?? null,
+  },
+  // SCRUM-1996 ① · Ordenar en líneas el dictado del parte con NUESTRO cerebro (idea del fundador, 9-dic).
+  // REGISTRADA, NO SERVIDA, igual que `gasto.leer_ticket`: sin banco, ni medida, ni prompt, la válvula
+  // dice `sin_medida` y `GET /admin/ia/disponible` no la anuncia: la tarjeta «Cuéntalo con tu voz» y su
+  // «Ordenar en líneas» siguen ocultos (SCRUM-1925 P5). Su id es EXACTAMENTE el que la pantalla espera
+  // (`TAREAS_IA_DE_PANTALLA.ordenarDictadoParte`, api.js; el ticket decía `parte.ordenar_lineas` y no
+  // era: SCRUM-1996 c.23317). `POST /admin/partes/:id/dictado` ya la pide por la puerta del comercio.
+  // Lo que falta para servirla: ② el banco de 15-20 dictados «malamente» con sus líneas esperadas (carril
+  // J, SCRUM-1947), su prompt aquí al lado y su acta medida por scripts/cerebro/medir-tarea.mjs.
+  'parte.ordenar_dictado': {
+    version: '1',
+    banco: 'SIN BANCO todavía: lo construye la pieza ② de SCRUM-1996 (15-20 dictados «malamente» reales con sus líneas esperadas, con el carril J de SCRUM-1947). Sin banco no hay medida, y sin medida la tarea no se sirve.',
+    metrica: 'dictados_ordenados_sin_editar',
+    // El listón de la casa (D4 de SCRUM-1950: «se queda en 0,98, NO sin umbral»). Bajarlo es un cambio
+    // revisado, con el banco delante.
+    umbral: 0.98,
+    // El plazo de la casa mientras el banco no mida cuánto tarda de verdad.
+    msMax: 10_000,
+    ultimaMedida: MEDIDAS['parte.ordenar_dictado'] ?? null,
   },
 });
 

@@ -229,7 +229,8 @@ test('SCRUM-1950 · ④ cada tarea tiene su prompt en el repo, congelado; cambia
   // SCRUM-1987 · Una tarea puede estar REGISTRADA sin prompt (`gasto.leer_ticket`: su prompt nace con su
   // banco). Lo que no puede es tener MEDIDA sin prompt, ni servirse sin él: sin huella, la válvula cierra.
   const sinPrompt = Object.keys(REGISTRO_TAREAS).filter((t) => huellaDelPrompt(t) === null);
-  assert.deepEqual(sinPrompt, ['gasto.leer_ticket'], 'solo la tarea registrada sin banco puede no tener prompt');
+  // SCRUM-1996: `parte.ordenar_dictado`, registrada sin banco igual que la del ticket.
+  assert.deepEqual(sinPrompt, ['gasto.leer_ticket', 'parte.ordenar_dictado'], 'solo las tareas registradas sin banco pueden no tener prompt');
   for (const tarea of sinPrompt) {
     assert.equal(REGISTRO_TAREAS[tarea].ultimaMedida, null, `${tarea}: una medida sin prompt no se sabe de qué prompt es`);
     const conMedidaBuena = def(medidaBuena({ tarea, version: REGISTRO_TAREAS[tarea].version }), { version: REGISTRO_TAREAS[tarea].version });
