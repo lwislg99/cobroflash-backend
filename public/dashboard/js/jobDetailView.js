@@ -1336,6 +1336,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         id: job.id,
         customerId: job.customer && job.customer.id != null ? job.customer.id : null,
         currency: cur,
+      }, {
+        // La ficha es la superficie que habla con la API de Trabajos (SCRUM-366): la pantalla recibe
+        // el cargador y solo pinta el veredicto.
+        cargar: () => apiRequest(`/admin/jobs/${job.id}/facturable`),
       });
     });
     enCabecera('btnPresupuestoDelTrabajo', presupuestoTrabajoBtn);

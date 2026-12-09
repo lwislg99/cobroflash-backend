@@ -23,6 +23,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "if (window.appUserRole === 'admin' && typeof window.renderPresupuestoDelTrabajo === 'function') {",
     a: "if (typeof window.renderPresupuestoDelTrabajo === 'function') {",
     cae: 'SCRUM-1980 · el botón «Presupuesto del trabajo» está en el «⋯» de la ficha SOLO para el admin' },
+  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js',
+    de: 'const lista = window.tiposDeIva && window.tiposDeIva.TIPOS_ES;',
+    a: 'const lista = [Number(window.appLocale && window.appLocale.defaultVat) * 100];',
+    cae: 'SCRUM-1980 · 🔴 el IVA del gasto es el que le pondrá el EDITOR (no el del país), y sin el selector no se ofrecen gastos' },
 ];
 
 const texto = (n) => String((n && n.textContent) || '').trim();
@@ -59,8 +63,11 @@ const FACTURABLE = () => ({
   yaFacturadoDelTrabajo: { importe: 1200, n: 2 },
 });
 
-async function montar({ rol = 'admin', facturable = FACTURABLE(), rompe = false } = {}) {
+async function montar({ rol = 'admin', facturable = FACTURABLE(), rompe = false, locale = null, sinTiposDeIva = false } = {}) {
   const banco = cargarDashboard(RAIZ);
+  if (locale) banco.ctx.appLocale = locale;
+  // Sin el selector de tipos (`tiposDeIva.js`), el pie no sabe con qué IVA contará el editor un gasto.
+  if (sinTiposDeIva) banco.ctx.tiposDeIva = undefined; // `= undefined`, no `delete` desde fuera del vm
   const job = {
     id: 7, status: 'en_curso', createdAt: '2026-12-01T09:00:00Z', titulo: 'Reforma baño',
     customer: { id: 3, name: 'Sr. Ruiz' }, asignados: [], operario: null, quoteId: null, quote: null,
@@ -196,10 +203,35 @@ test('SCRUM-1980 · 🔴 «Abrir presupuesto» abre el editor de SIEMPRE con el 
     lines: [
       { concept: 'Montaje', qty: 2, price: 40, tax: 0.21 },
       { concept: 'Codo cobre', qty: 4, price: 2.5, tax: 0.1 },
-      { concept: 'Desplazamiento', qty: 1, price: 20, costeUnitario: 15, gastoId: 42, tax: 0.21 },
+      // El gasto, en la forma de 1898b y SIN `tax`: el editor le pone el IVA por defecto del documento.
+      { concept: 'Desplazamiento', qty: 1, price: 20, costeUnitario: 15, gastoId: 42 },
     ],
   });
   assert.equal(llamadas.filter((l) => l.metodo !== 'GET').length, 0, '🔴 la selección escribe en el servidor');
+});
+
+test('SCRUM-1980 · 🔴 el IVA del gasto es el que le pondrá el EDITOR (no el del país), y sin el selector no se ofrecen gastos', async () => {
+  // Un locale que dijera otro tipo (MX, 16 %) NO manda: `defaultVat` va por país y a un canario le daría
+  // el 21 (SCRUM-611/646). La línea viaja sin `tax` y el pie la cuenta con el primero del selector.
+  const mx = await abrirSeleccion({ locale: { currency: 'EUR', vatName: 'IVA', defaultVat: 0.16 } });
+  const fila = porDataset(mx.pantalla, 'gastoElegible', '42')[0];
+  const precio = todos(fila).find((n) => n.dataset && n.dataset.precio === '42');
+  precio.value = '100';
+  precio.disparar('input');
+  const pie = todos(mx.pantalla).find((n) => String(n.className || '').includes('presupuesto-trabajo__total'));
+  assert.equal(texto(pie).replace(/[  ]/g, ' '), 'Base 100,00 € · IVA 21 % 21,00 € · Total 121,00 €',
+    '🔴 el pie cuenta el gasto con un IVA que no es el que le pondrá el editor');
+  porDataset(mx.pantalla, 'abrirPresupuesto', '1')[0].click();
+  const lineaGasto = mx.navs[0].params.template.lines.find((l) => l.gastoId === 42);
+  assert.equal('tax' in lineaGasto, false, '🔴 la línea de gasto fija un IVA: el editor ya no le pone el del documento');
+  // Sin el selector no se adivina: los gastos sin valorar no se pueden elegir.
+  const sin = await abrirSeleccion({ sinTiposDeIva: true });
+  // (El gasto YA valorado se sigue enseñando, sin casilla, con «✓ en el presupuesto»: no es elegible.)
+  const filasGasto = porDataset(sin.pantalla, 'gastoElegible');
+  assert.deepEqual(filasGasto.filter((f) => casillaDe(f)).map((f) => f.dataset.gastoElegible), [],
+    '🔴 ofrece gastos sin saber su IVA');
+  assert.ok(!filasGasto.some((f) => ['41', '42'].includes(f.dataset.gastoElegible)), '🔴 pinta los gastos sin valorar sin saber su IVA');
+  assert.ok(porDataset(sin.pantalla, 'parteElegible', '1').length === 1, 'los partes se siguen ofreciendo');
 });
 
 test('SCRUM-1980 · sin nada que elegir: R23 y sin primaria · sin aviso si no hay nada facturado', async () => {

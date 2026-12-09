@@ -57,7 +57,12 @@ que el diseño repartía entre S1 y S2).
   «Todos» por lista, el gasto con su precio al cliente **vacío** (valorar ≠ copiar el coste, regla de
   1898b), aviso de lo ya facturado y pie que suma. «Abrir presupuesto» abre `quotes-new` con
   `template = {deTrabajo, lines}`: el editor ES el borrador. Las líneas de gasto llevan `gastoId` y
-  `costeUnitario` (forma de 1898b) e IVA explícito del 21 % (el defecto del editor).
+  `costeUnitario` y viajan **sin `tax`**, en la forma exacta de 1898b (`lineaDesdeGasto`): el editor les
+  pone el «IVA por defecto» del documento, como a toda línea que nace sin tipo (cascada de SCRUM-611/660).
+  El pie orientativo las cuenta con ese mismo defecto de un presupuesto nuevo, leído del selector
+  (`tiposDeIva.TIPOS_ES[0]`); si el selector no está, los gastos sin valorar no se ofrecen. ⛔ No se usa
+  `locale.defaultVat`: va por país y a un canario le daría el 21 (SCRUM-611/646). La CARGA la pone la
+  ficha (`cargar`), que es la superficie que habla con la API de Trabajos (SCRUM-366); la pantalla pinta.
 - **Anti-repetición de la Fase 1** (§3): el gasto ya valorado en un presupuesto no se vuelve a ofrecer
   («✓ en el presupuesto {N}»); los partes NO se marcan (un presupuesto no cobra), pero el facturado, el que
   salió a un albarán, el sin firmar, el sin precios y el de otro cliente no se eligen.
@@ -71,11 +76,36 @@ Firmados por el orquestador por delegación, SCRUM-1656 c.23278 (R23 con su enmi
 
 - `tests/scrum1980-facturable-del-trabajo.test.mjs` — 12 casos, con la pila entera de la ruta sobre la base
   doblada. **Rojo primero**: 11 de 12 caían antes de montar la ruta (el 12.º, la declaración, ya estaba).
-- `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs` — 8 casos en el banco de vistas (la ficha real,
+- `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs` — 9 casos en el banco de vistas (la ficha real,
   con el «⋯» recogido al construirlo, patrón de SCRUM-1680).
 - Mutaciones: catálogo → `tests/scrum1980-facturable-del-trabajo.test.mjs` (3) y
-  `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs` (2). Medidas una vez con base sin mutar: las
-  cinco mueren y el árbol vuelve a 12/12 y 8/8.
+  `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs` (3). Medidas con base sin mutar: las seis
+  mueren y el árbol vuelve a 12/12 y 9/9.
+
+### Lo que la tanda completa cazó (y cómo se arregló: el código, nunca el guard)
+
+La primera tanda completa salió con 17 rojos, 16 míos y 1 del entorno:
+
+- **Censos que piden declarar lo nuevo** (se declaró, con motivo): la lista de scripts del índice y su
+  orden (`_banco-vistas.mjs`: SCRUM-662/670/417 y el de colisión), el shell del service worker
+  (`sw.js`, SCRUM-274), el censo de quien deriva IVA (SCRUM-389: `facturableDelTrabajo.ts`, veredicto
+  DOCUMENTO, una llamada por parte), y los huérfanos (SCRUM-411): cinco `export` del dominio que solo
+  usaba el propio módulo dejan de exportarse, y `lineasDelParteParaFactura` SALE de la declaración de
+  huérfanos de `facturaDesdeParte.ts` porque ya tiene lector en `src/`.
+- 🔴 **SCRUM-827 — un tipo de IVA escrito a mano**: yo había puesto `IVA_DE_LA_LINEA_DE_GASTO = 21` en el
+  front. Se quita: la línea de gasto va sin `tax` (el editor decide, como en 1898b) y el pie lee el
+  defecto del selector. Un primer arreglo que leía `locale.defaultVat` se descartó antes de empujar al
+  leer SCRUM-611/646 (por país; el canario). Test nuevo: con un locale de MX la línea sigue sin `tax` y el
+  pie cuenta al 21; sin selector no hay gastos. Su mutación —leer el tipo del locale— muere.
+- **SCRUM-366 — superficie que decide del Trabajo sin la escalera**: la pantalla nueva pintaba una
+  primaria y llamaba a `/admin/jobs/` por su cuenta. Se arregla moviendo la llamada a la ficha, que pasa
+  el cargador: la selección no habla con la API de Trabajos.
+- **SCRUM-601 — un «a pelo» de más (169 → 170)**: no era copy mía. La clave de mi texto se llamaba
+  `aviso`, y el censo hereda el sumidero POR NOMBRE de función: contaba el `aviso: 'Esa factura ya no
+  existe.'` de `DETALLES` en `app.js`. Medido por fichero contra `origin/main` (solo `app.js` cambiaba,
+  2 → 3). La clave pasa a `yaFacturado` y el censo vuelve a 169 sin tocar su número.
+- **SCRUM-351 — del entorno, no de la rama**: 29 `node_modules` colgando en worktrees viejos de otras
+  sesiones bajo el checkout compartido de esta máquina (ENOENT). El CI no los tiene.
 
 ### Aceptación → dónde se ve
 

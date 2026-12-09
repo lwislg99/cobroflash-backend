@@ -34,7 +34,9 @@ const TEXTOS_PRESUPUESTO_DEL_TRABAJO = Object.freeze({
   },
   coste: (importe) => `coste ${importe}`,                                   // R14 (+ «(ticket)», 1898b)
   pie: (base, ivas, total) => ['Base ' + base, ...ivas.map((i) => `IVA ${i.tipo} % ${i.cuota}`), 'Total ' + total].join(' · '), // R15
-  aviso: (importe) => `Este trabajo ya tiene ${importe} facturados.`,       // R16
+  // La clave NO se llama `aviso`: el censo de SCRUM-601 hereda el sumidero POR NOMBRE de función, y
+  // con `aviso` contaba de más el `aviso` de `DETALLES` en `app.js` (medido: 169 → 170).
+  yaFacturado: (importe) => `Este trabajo ya tiene ${importe} facturados.`,       // R16
   abrir: 'Abrir presupuesto',                                               // R17
   vacio: 'Este trabajo no tiene partes firmados ni gastos para el presupuesto.', // R23 (letra de c.23278)
 });
@@ -48,11 +50,20 @@ const TEXTOS_PRESUPUESTO_DEL_TRABAJO_EXISTENTES = Object.freeze({
 });
 
 /**
- * El IVA que lleva la línea de un gasto: el «IVA por defecto (%)» con el que nace el editor
- * (`quotesView.js`, `fieldVatDefault`). Va EXPLÍCITO en la línea (`tax`) para que el pie de esta
- * pantalla y el editor no puedan sumar con tipos distintos; el profesional lo cambia en el editor.
+ * El IVA (fracción) con el que el PIE de esta pantalla cuenta la línea de un gasto.
+ *
+ * La línea del gasto viaja SIN `tax`, en la forma de 1898b (`lineaDesdeGasto`): el editor le pone el
+ * «IVA por defecto» del documento, como a cualquier línea que nace sin tipo (cascada de SCRUM-611/660).
+ * Ese defecto, en un presupuesto nuevo, es el primero del selector: `tiposDeIva.TIPOS_ES[0]`. El pie lo
+ * lee de ahí — la lista vive en un solo sitio (SCRUM-611) y aquí no se escribe ningún tipo (SCRUM-827).
+ * ⛔ NO `locale.defaultVat`: va por PAÍS y a un canario le daría el 21 (SCRUM-611/646).
+ * `null` si el selector no está cargado: entonces los gastos no se ofrecen (no se adivina un tipo).
  */
-const IVA_DE_LA_LINEA_DE_GASTO = 21;
+function tipoDelPieParaLosGastos() {
+  const lista = window.tiposDeIva && window.tiposDeIva.TIPOS_ES;
+  const t = Array.isArray(lista) ? Number(lista[0]) : NaN;
+  return Number.isFinite(t) && t >= 0 && t < 100 ? t / 100 : null;
+}
 
 const r2 = (n) => Math.round(n * 100) / 100;
 
@@ -80,12 +91,11 @@ function desgloseDeLineas(lineas) {
   return { base, ivas, total: r2(base + cuota) };
 }
 
-/** La línea de un gasto valorado: la de 1898b (`lineaDesdeGasto`) con su IVA explícito. */
+/** La línea de un gasto valorado: la de 1898b (`lineaDesdeGasto`), tal cual —sin `tax`: lo pone el editor—. */
 function lineaDelGastoElegido(g, precio) {
-  const base = typeof window.lineaDesdeGasto === 'function'
+  return typeof window.lineaDesdeGasto === 'function'
     ? window.lineaDesdeGasto({ id: g.id, concept: g.concept, baseAmount: g.deTicket ? null : g.coste, amount: g.coste }, precio, {})
     : { concept: g.concept || '', qty: 1, price: precio, gastoId: Number(g.id), ...(g.coste != null ? { costeUnitario: g.coste } : {}) };
-  return { ...base, tax: IVA_DE_LA_LINEA_DE_GASTO / 100 };
 }
 
 /**
@@ -103,14 +113,19 @@ function plantillaDelPresupuestoDelTrabajo(trabajo, partesElegidos, gastosElegid
 const tipoEs = (t) => String(t).replace('.', ',');
 
 /**
- * La pantalla. `trabajo` = { id, customerId, currency }. `o` (costuras del test): { apiRequest, irA }.
+ * La pantalla. `trabajo` = { id, customerId, currency }.
+ * `o.cargar()` → la regla del servidor (`GET …/facturable`). La LLAMADA la pone la ficha del trabajo,
+ * que es la superficie que habla con la API de Trabajos y la que consulta la escalera de la siguiente
+ * acción (SCRUM-366). Esta pantalla no decide nada de un Trabajo: es el formulario de una acción ya
+ * elegida, y su primaria es «Abrir presupuesto», no un paso del Trabajo. Sin `cargar` no hay datos que
+ * pintar (fail-closed). `o.irA` es la costura de la navegación.
  */
 async function renderPresupuestoDelTrabajo(container, trabajo, o) {
   const T = TEXTOS_PRESUPUESTO_DEL_TRABAJO;
   const E = TEXTOS_PRESUPUESTO_DEL_TRABAJO_EXISTENTES;
   const TG = window.TEXTOS_GASTOS_DEL_TRABAJO || {};
   const opc = o || {};
-  const api = opc.apiRequest || window.apiRequest;
+  const taxGasto = tipoDelPieParaLosGastos(); // solo para el pie: la línea viaja sin `tax`
   const irA = opc.irA || ((vista, params) => { if (window.renderAppView) window.renderAppView(vista, params); });
   const cur = trabajo.currency || 'EUR';
   const dinero = (n) => (typeof fmtMoneyEs === 'function' ? fmtMoneyEs(n, cur) : String(n));
@@ -143,7 +158,7 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
 
   let datos;
   try {
-    datos = await api(`/admin/jobs/${encodeURIComponent(trabajo.id)}/facturable`);
+    datos = typeof opc.cargar === 'function' ? await opc.cargar() : null;
   } catch (_) {
     datos = null;
   }
@@ -162,7 +177,7 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
     aviso.className = 'alert warning';
     aviso.setAttribute('role', 'note');
     aviso.dataset.avisoFacturado = '1';
-    aviso.textContent = T.aviso(dinero(ya.importe));
+    aviso.textContent = T.yaFacturado(dinero(ya.importe));
     page.appendChild(aviso);
   }
 
@@ -177,7 +192,7 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
     for (const e of elegiblesGastos) {
       if (!e.casilla.checked) continue;
       const p = typeof window.importeTecleado === 'function' ? window.importeTecleado(e.precio.value) : Number(e.precio.value);
-      if (p >= 0) lineas.push({ qty: 1, price: p, tax: IVA_DE_LA_LINEA_DE_GASTO / 100 });
+      if (p >= 0) lineas.push({ qty: 1, price: p, tax: taxGasto });
     }
     const d = desgloseDeLineas(lineas);
     pieTexto.textContent = T.pie(dinero(d.base), d.ivas.map((i) => ({ tipo: tipoEs(i.tipo), cuota: dinero(i.cuota) })), dinero(d.total));
@@ -271,7 +286,8 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
 
   // ── GASTOS ──
   // El que no trae coste no se ofrece (fail-closed, como el panel del editor de 1898b).
-  const gastosQueSePintan = datos.gastos.filter((g) => g.valoradoEn || g.coste != null);
+  // Y sin el tipo con el que el editor la contará (`taxGasto`), tampoco: el pie no adivina un IVA.
+  const gastosQueSePintan = datos.gastos.filter((g) => g.valoradoEn || (g.coste != null && taxGasto != null));
   if (gastosQueSePintan.length) {
     const { sec, cab: cabG } = lista(T.gastos, 'gastos');
     for (const g of gastosQueSePintan) {

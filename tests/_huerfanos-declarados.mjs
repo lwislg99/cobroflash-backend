@@ -562,7 +562,9 @@ export const DECLARADOS = [
     cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-11-25',
     motivo: 'Lo ejecuta `facturarParte` (el handler montado); el `export` es superficie que hoy solo consume su test de la carrera contra Postgres. '
       + 'Quitarlo es de J1 (carril y camino de emisión), no de S1.',
-    exports: ['facturarParteDeMerchant', 'lineasDelParteParaFactura'] },
+    // SCRUM-1980 (9-dic-2026) · `lineasDelParteParaFactura` sale de aquí: ya tiene lector en `src/`
+    // (`jobs/domain/facturableDelTrabajo.ts`, que la importa sin tocarla para enseñar las líneas del parte).
+    exports: ['facturarParteDeMerchant'] },
   { modulo: 'src/modules/invoicing/domain/facturaDesdeParte.ts',
     cat: 'VOCABULARIO_DEL_MODULO', desde: '2026-11-25',
     motivo: 'Los códigos de error de la factura desde el parte, única fuente del término; hoy los lee su propio módulo y su test.',

@@ -26,7 +26,7 @@ import { calcVatBreakdown } from '../../invoicing/domain/vat.service';
 import { listExpenses } from '../../expenses/domain/expenses.service';
 import { dondeEstanValorados } from '../../expenses/domain/accesoAlGasto';
 
-export const MOTIVOS_NO_SELECCIONABLE = ['sin_firmar', 'facturado', 'en_albaran', 'sin_precio', 'otro_cliente'] as const;
+const MOTIVOS_NO_SELECCIONABLE =['sin_firmar', 'facturado', 'en_albaran', 'sin_precio', 'otro_cliente'] as const;
 export type MotivoNoSeleccionable = (typeof MOTIVOS_NO_SELECCIONABLE)[number];
 
 export interface LineaDeDocumento { concept: string; qty: number; price: number; tax: number }
@@ -74,7 +74,7 @@ function ordenDeBloque(bloque: unknown): number {
 }
 
 /** Las líneas del parte en el orden del documento. Sin precio o IVA en alguna, `null` (no se elige a medias). */
-export function lineasDelParteEnOrden(lineas: unknown): LineaDeDocumento[] | null {
+function lineasDelParteEnOrden(lineas: unknown): LineaDeDocumento[] | null {
   const filas = Array.isArray(lineas) ? lineas : [];
   const ordenadas = filas
     .map((l, i) => ({ l, i }))
@@ -84,7 +84,7 @@ export function lineasDelParteEnOrden(lineas: unknown): LineaDeDocumento[] | nul
 }
 
 /** Base, IVA por tipo y total de unas líneas, con `calcVatBreakdown` (el motor de la factura). */
-export function importesDeLineas(lineas: LineaDeDocumento[]) {
+function importesDeLineas(lineas: LineaDeDocumento[]) {
   const d = calcVatBreakdown(lineas);
   return {
     base: d.base,
@@ -94,7 +94,7 @@ export function importesDeLineas(lineas: LineaDeDocumento[]) {
 }
 
 /** El coste de un gasto: la BASE si la hay; si no, el importe del ticket. Mismo criterio que `costeDelGasto` (gastosEnElEditor.js). */
-export function costeDelGasto(g: { baseAmount?: unknown; amount?: unknown }): { coste: number | null; deTicket: boolean } {
+function costeDelGasto(g: { baseAmount?: unknown; amount?: unknown }): { coste: number | null; deTicket: boolean } {
   const crudo = g.baseAmount;
   const base = crudo === null || crudo === undefined || crudo === '' ? NaN : Number(crudo);
   if (Number.isFinite(base) && base >= 0) return { coste: base, deTicket: false };
@@ -106,7 +106,7 @@ export function costeDelGasto(g: { baseAmount?: unknown; amount?: unknown }): { 
  * LA REGLA de §3, pura. Recibe lo ya leído (todo de ESTE merchant y de ESTE trabajo) y decide.
  * `albaranDelParte`: parteId → el albarán que salió de él. `facturas`: invoiceId → su número.
  */
-export function parteFacturable(
+function parteFacturable(
   p: { id: number; numero: string; fecha: Date | string; estado: string; invoiceId: number | null; customerId: number | null; lineas: unknown },
   ctx: { customerIdDelTrabajo: number | null; albaranDelParte: Map<number, { id: number; numero: string }>; facturas: Map<number, string> },
 ): ParteFacturable {
