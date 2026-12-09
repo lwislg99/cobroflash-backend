@@ -48,6 +48,12 @@
     delTrabajo: 'Del trabajo', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23245
     confirmarQuitar: '¿Quitar esta foto del trabajo?', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23245
   };
+  // ── SCRUM-1995 · la pista del grupo de un parte FIRMADO en la pestaña del trabajo: sin ella, el «Quitar»
+  // que falta parecía un fallo (medida de S3, SCRUM-1995 c.23284). UNO nuevo, firmado por delegación del
+  // fundador (SCRUM-1656 c.23293); ficha en `docs/microcopy/2026-12-09-SCRUM-1995-pista-foto-firmada.md`.
+  var TEXTOS_FOTOS_FIRMADAS = {
+    parteFirmado: 'Parte firmado: sus fotos ya no se pueden quitar.', // APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23293)
+  };
   /**
    * «Quitar», el literal firmado de los tramos del mismo parte (SCRUM-1939, c.23182): se LEE de allí
    * (`window.PARTE_TEXTOS`, parteDetailView.js), no se copia. La sección editable solo existe dentro de esa
@@ -467,8 +473,14 @@
         }
         html += gs.map(function (g) {
           var fotos = listaDeFotos(g && g.fotos) || [];
+          // SCRUM-1995 · parte firmado: no hay «Quitar», y se DICE por qué con el candado del parte. Solo con
+          // `editable === false` explícito: si el servidor no lo dice, no se afirma que esté firmado.
+          var firmado = g.editable === false && fotos.length > 0;
           return '<div class="trabajo-fotos-grupo" data-trabajo-fotos-parte="' + esc(g.parteId) + '">' +
             '<p class="trabajo-fotos-rotulo">' + esc(g.numero) + (g.fecha ? ' · ' + esc(fechaLarga(g.fecha)) : '') + '</p>' +
+            (firmado
+              ? '<p class="trabajo-fotos-candado" data-trabajo-fotos-candado="1">' + esc(TEXTOS_FOTOS_FIRMADAS.parteFirmado) + '</p>'
+              : '') +
             pintarGaleria(fotos, g.editable === true, false) + '</div>';
         }).join('');
         if (!html) html = '<p class="trabajo-fotos-vacio" data-trabajo-fotos-vacio="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.sinFotos) + '</p>';
@@ -550,6 +562,7 @@
   window.TEXTOS_FOTOS_DEL_PARTE = TEXTOS_FOTOS_DEL_PARTE;
   window.TEXTOS_VISOR_FOTOS = TEXTOS_VISOR_FOTOS; // SCRUM-1945
   window.TEXTOS_FOTOS_DEL_TRABAJO = TEXTOS_FOTOS_DEL_TRABAJO; // SCRUM-1974
+  window.TEXTOS_FOTOS_FIRMADAS = TEXTOS_FOTOS_FIRMADAS; // SCRUM-1995
   window.abrirVisorDeFotos = abrirVisor; // SCRUM-1945
   window.partePintarFotosHtml = pintarFotosHtml;
   window.parteAtarFotos = atarFotos;
