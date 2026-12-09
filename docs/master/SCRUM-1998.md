@@ -6,9 +6,13 @@
 (`tiposDeIva.montar`, SCRUM-611), con el aviso del 10 % de SCRUM-1804. Ningún token nuevo (`--ink`).
 Sin estilos inline. Toque de 44 px.
 
-A9: comprobación → `tests/scrum1998-iva-del-parte-en-porcentaje.test.mjs`. Los dos rojos se inyectaron
-en `dist/` y cada uno tumbó SOLO su test: sin la regla de la fracción cae ②; sin el `tipoIva` en
-`lineasSinValorar` cae ④.
+A9: comprobación → `tests/scrum1344-arnes-de-prueba-con-rol.test.mjs`
+
+Lo que salió mal (A9, contado por mí): el banco nuevo armaba el `req` con `userRole` a mano en vez de
+con `reqDeSesion`. Lo cazó en la tanda la comprobación de arriba, que ya existía.
+
+Mutaciones: los dos rojos se inyectaron en `dist/`, y cada uno tumbó SOLO su test. Sin la regla de la
+fracción cae ②. Sin el `tipoIva` en `lineasSinValorar` cae ④.
 
 ## Decisión (la del ticket, orquestador por delegación c.21978)
 
