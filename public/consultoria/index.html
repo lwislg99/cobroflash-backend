@@ -2,29 +2,38 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YaQu Consultoría IA</title>
 <link rel="stylesheet" href="/fonts/inter.css">
 <link rel="stylesheet" href="/consultoria/consultoria.css">
+<link rel="preload" href="/consultoria/escena.glb" as="fetch" type="model/gltf-binary" crossorigin>
 </head>
 <body>
 
-<canvas id="campo" aria-hidden="true"></canvas>
-<canvas id="hilos" aria-hidden="true"></canvas>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+<div id="telon" aria-hidden="true">
+  <span class="esquina e1"></span><span class="esquina e2"></span><span class="esquina e3"></span><span class="esquina e4"></span>
+  <div class="telon-marca">Ya<i>Qu</i> Consultoría</div>
+  <span class="telon-barra"><i id="telon-avance"></i></span>
+</div>
 
+<canvas id="hilos" aria-hidden="true"></canvas>
 
 <header class="top capa"><div class="wrap">
   <div class="marca">Ya<i>Qu</i> Consultoría</div>
   <nav aria-label="Secciones"><a href="#metodo">Método</a><a href="#servicios">Servicios</a><a href="#prueba">Prueba</a><a href="#diagnostico">Diagnóstico</a><a class="mini" href="#contacto">Hablemos</a></nav>
 </div></header>
 
-<div class="hero capa"><div class="wrap">
-  <h1><span class="l">Tu empresa,</span><span class="l">convertida en sistema.</span></h1>
-  <p class="apoyo">Analizamos tus departamentos, automatizamos lo repetitivo y montamos tu IA propia, con examen delante.</p>
-  <div class="ctas"><button class="btn" type="button" data-ir="contacto">Pide tu diagnóstico gratuito</button><a class="lnk" href="#metodo">Ver el método</a></div>
-</div>
-<div class="scrollpista">scroll</div>
+<div class="hero capa" id="hero">
+  <div class="hero-pegado">
+    <canvas id="escena" aria-hidden="true"></canvas>
+    <div class="hero-velo" aria-hidden="true"></div>
+    <div class="wrap hero-txt" id="hero-txt">
+      <h1><span class="l"><span>Tu empresa,</span></span><span class="l"><span>convertida en sistema.</span></span></h1>
+      <p class="apoyo">Analizamos tus departamentos, automatizamos lo repetitivo y montamos tu IA propia, con examen delante.</p>
+      <div class="ctas"><button class="btn" type="button" data-ir="contacto">Pide tu diagnóstico gratuito</button><a class="lnk" href="#metodo">Ver el método</a></div>
+    </div>
+    <div class="scrollpista" id="scrollpista">scroll</div>
+  </div>
 </div>
 
 <section id="problema" class="capa"><div class="wrap sec">
@@ -38,18 +47,25 @@
   </div>
 </div></section>
 
-<section id="metodo" class="capa"><div class="wrap sec">
-  <div class="kick">El método</div>
-  <h2>Cinco fases, cada una con entregable.</h2>
-  <p class="p">No empezamos por la tecnología: empezamos mirando cómo trabaja tu equipo. La IA es la última capa en entrar, nunca la primera.</p>
-  <div class="fases">
-    <div class="fila"><span class="n">01</span><div><h3>Diagnóstico por departamento</h3><p>Un día con cada equipo, midiendo. <b>Te llevas:</b> el mapa de lo que más tiempo os quita.</p></div></div>
-    <div class="fila"><span class="n">02</span><div><h3>La base, ya montada</h3><p>Tus datos migrados sin perder una fila, sobre un sistema probado que se amolda. <b>Te llevas:</b> todo funcionando y el equipo formado.</p></div></div>
-    <div class="fila"><span class="n">03</span><div><h3>Automatizar lo repetitivo</h3><p>Lo que tiene regla clara lo hace el sistema. <b>Te llevas:</b> flujos en marcha, vigilados por pruebas.</p></div></div>
-    <div class="fila"><span class="n">04</span><div><h3>Tu IA propia, con examen</h3><p>Alimentada con tus casos; solo entra si aprueba. <b>Te llevas:</b> el examen y su resultado, tal cual.</p></div></div>
-    <div class="fila"><span class="n">05</span><div><h3>Medición mensual</h3><p>Si una cifra baja, se apaga y se arregla. <b>Te llevas:</b> un informe al mes.</p></div></div>
+<section id="metodo" class="capa">
+  <div class="wrap sec">
+    <div class="kick">El método</div>
+    <h2>Cinco fases, cada una con entregable.</h2>
+    <p class="p">No empezamos por la tecnología: empezamos mirando cómo trabaja tu equipo. La IA es la última capa en entrar, nunca la primera.</p>
   </div>
-</div></section>
+  <div class="pila" id="pila">
+    <div class="pila-pegado">
+      <div class="pila-escenario">
+        <article class="carta"><img src="/consultoria/fases/fase-01.webp" alt="" width="1400" height="980" decoding="async"><span class="carta-velo"></span><div class="carta-txt"><span class="n">01</span><h3>Diagnóstico por departamento</h3><p>Un día con cada equipo, midiendo. <b>Te llevas:</b> el mapa de lo que más tiempo os quita.</p></div></article>
+        <article class="carta"><img src="/consultoria/fases/fase-02.webp" alt="" width="1400" height="980" loading="lazy" decoding="async"><span class="carta-velo"></span><div class="carta-txt"><span class="n">02</span><h3>La base, ya montada</h3><p>Tus datos migrados sin perder una fila, sobre un sistema probado que se amolda. <b>Te llevas:</b> todo funcionando y el equipo formado.</p></div></article>
+        <article class="carta"><img src="/consultoria/fases/fase-03.webp" alt="" width="1400" height="980" loading="lazy" decoding="async"><span class="carta-velo"></span><div class="carta-txt"><span class="n">03</span><h3>Automatizar lo repetitivo</h3><p>Lo que tiene regla clara lo hace el sistema. <b>Te llevas:</b> flujos en marcha, vigilados por pruebas.</p></div></article>
+        <article class="carta"><img src="/consultoria/fases/fase-04.webp" alt="" width="1400" height="980" loading="lazy" decoding="async"><span class="carta-velo"></span><div class="carta-txt"><span class="n">04</span><h3>Tu IA propia, con examen</h3><p>Alimentada con tus casos; solo entra si aprueba. <b>Te llevas:</b> el examen y su resultado, tal cual.</p></div></article>
+        <article class="carta"><img src="/consultoria/fases/fase-05.webp" alt="" width="1400" height="980" loading="lazy" decoding="async"><span class="carta-velo"></span><div class="carta-txt"><span class="n">05</span><h3>Medición mensual</h3><p>Si una cifra baja, se apaga y se arregla. <b>Te llevas:</b> un informe al mes.</p></div></article>
+      </div>
+      <div class="pila-marcas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</section>
 
 <section id="servicios" class="capa"><div class="wrap sec">
   <div class="kick">Servicios</div>
@@ -120,6 +136,14 @@
 
 <footer class="capa"><div class="wrap"><span>YaQu · Consultoría de IA y automatización para empresas de servicios</span><span>ES · Madrid</span></div></footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.147.0/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="/consultoria/consultoria.js"></script>
 
 </body>
