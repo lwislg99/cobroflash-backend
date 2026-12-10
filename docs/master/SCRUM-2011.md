@@ -1,7 +1,7 @@
 # SCRUM-2011 · Deriva de esquema: staging y dev van por detrás de main. Medida y propuesta de ALTER (NO aplicada)
 
 **Medido contra:** `origin/main` = `f4c3a8c07ea57385fc6abfe77007644e6d6cfe16` · 2026-12-10T19:45Z (hora de GitHub)
-A9: sin fallo que generalice. Mi medidor contaba mal las sentencias del diff (salía 0 con el diff lleno). Lo vi al leer el diff, lo corregí y volví a correr las dos bases: los diffs salieron idénticos byte a byte. Es una línea de registro, no la medida.
+A9: sin fallo que generalice — mi medidor contaba mal las sentencias del diff (salía 0 con el diff lleno). Lo vi al leer el diff, lo corregí y volví a correr las dos bases: los diffs salieron idénticos byte a byte. Es una línea de registro, no la medida.
 
 **Decisión del fundador: A, 10-dic 19:53Z, tarjeta decision-2011-indice.**
 - Literal del panel, reenviado por el orquestador: `{"item":"decision-2011-indice","respuesta":"a-y-sube","cuando":"2026-12-10T19:53:26.412Z"}`. El botón decía «La A, y sube el informe».
