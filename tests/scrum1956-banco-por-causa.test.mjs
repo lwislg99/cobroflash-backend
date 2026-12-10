@@ -40,7 +40,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'tests/_banco-ia-importador.mjs',
     de: 'if (!fp && filaDelEsperado(tabla, esp, new Set()) != null)',
     a: 'if (false)',
-    cae: 'SCRUM-1956 · ② fila:su_fila_la_tomo_otro — «propietarios» contiene «rios»',
+    cae: 'SCRUM-1956 · ② fila:su_fila_la_tomo_otro — «Ana Ríos» y «Juan Ríos» casan los dos con la fila «Ríos»',
   },
 ];
 
@@ -135,11 +135,14 @@ test('SCRUM-1956 · ② fila:importada_sin_emparejar — se importa con un nombr
   assert.deepEqual(mide([{ ...ana, name: 'Anabel Fernández' }, luis], m), { 'fila:importada_sin_emparejar': 8 });
 });
 
-test('SCRUM-1956 · ② fila:su_fila_la_tomo_otro — «propietarios» contiene «rios»', async () => {
+// SCRUM-1956d: este caso era «Comunidad de Propietarios» quedándose la fila «Ríos» por SUBCADENA, el
+// defecto del corrector que 1956d arregla (scrum1956d-corrector-exacto). La causa sigue existiendo cuando
+// DOS esperados casan de verdad, por palabras enteras, con la misma fila: «Ana Ríos» va antes y se la queda.
+test('SCRUM-1956 · ② fila:su_fila_la_tomo_otro — «Ana Ríos» y «Juan Ríos» casan los dos con la fila «Ríos»', async () => {
   const m = await plan([ANA, 'Ríos,644556677,rios@example.com,00000000T,Calle Luna 4,33001,Oviedo']);
   const [ana, rios] = clientes(m.plan);
-  const comunidad = { name: 'Comunidad de Propietarios', mobile: null, phone: null, email: null, taxId: null, billingAddress: null, billingPostalCode: null, billingCity: null };
-  const causas = mide([ana, comunidad, rios], m);
+  const anaRios = { name: 'Ana Ríos', mobile: null, phone: null, email: null, taxId: null, billingAddress: null, billingPostalCode: null, billingCity: null };
+  const causas = mide([ana, anaRios, { ...rios, name: 'Juan Ríos' }], m);
   assert.equal(causas['fila:su_fila_la_tomo_otro'], 8, JSON.stringify(causas));
   assert.equal(causas['fila:no_esta_en_el_fichero'], undefined, 'su fila SÍ está en el fichero');
 });

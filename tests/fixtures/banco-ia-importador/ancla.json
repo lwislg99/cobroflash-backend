@@ -1,7 +1,8 @@
 {
   "historial": [
     "2026-12-04 · SCRUM-1949 · primera ancla: el motor.ts REAL de origin/main 94ede414a (antes el banco medía la copia v4.mjs, fuera del repo)",
-    "2026-12-10 · SCRUM-1956 · el NIF que no vale invalida el CAMPO y no la fila; «NOMBRE PARTICULAR» entra al diccionario cerrado. H4 tal cual: 8→155/176 sin tocar nada, 16→153/176 con la cinta"
+    "2026-12-10 · SCRUM-1956 · el NIF que no vale invalida el CAMPO y no la fila; «NOMBRE PARTICULAR» entra al diccionario cerrado. H4 tal cual: 8→155/176 sin tocar nada, 16→153/176 con la cinta",
+    "2026-12-11 · SCRUM-1956d · el CORRECTOR empareja por palabras enteras y seguidas (y lo exacto primero), no por subcadena: «Propietarios» ya no se queda la fila de «Ríos». Solo suben H con la cinta: tal cual 19→25, NIF válido 21→28; las otras 106 cifras, iguales; H4/registro sin cambios (153/176)"
   ],
   "juegos": {
     "H": {
@@ -12,7 +13,7 @@
         "perdidasEnSilencio0": 0,
         "puntos1": 69,
         "sobrantes1": 0,
-        "puntosCinta": 19,
+        "puntosCinta": 25,
         "sobrantesCinta": 0,
         "edicionesCinta": 2
       },
@@ -23,7 +24,7 @@
         "perdidasEnSilencio0": 0,
         "puntos1": 78,
         "sobrantes1": 0,
-        "puntosCinta": 21,
+        "puntosCinta": 28,
         "sobrantesCinta": 0,
         "edicionesCinta": 2
       }
