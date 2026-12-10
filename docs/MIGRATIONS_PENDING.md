@@ -3288,3 +3288,27 @@ fundador antes de empujar»).
 > `651a143476a309308898fe252360d0b3d6a2a2ad`. Entró con la casilla de producción marcada (c.22567) y
 > el volumen confirmado en el mismo comentario. Las casillas de staging y desarrollo se marcan aquí
 > después del merge, citando c.22650 (13:58:42Z), que es anterior al merge.
+
+## SCRUM-2003 · `consultoria_solicitudes` (solicitudes del formulario de /consultoria/) — 10-dic-2026 · 🟡 **STAGING sí; desarrollo y producción NO**
+
+La primera aplicada por una SESIÓN con `scripts/aplicar-sql-aditivo.mjs` (SCRUM-2005, orden del fundador por
+chat; registro y literal en `docs/master/SCRUM-2005.md`). DDL: `docs/sql/scrum-2003-consultoria-solicitudes.sql`
+(sha256 `f6f7362a516393a37718d3b12babeb404b8ca1bd6f71ad4970e1d49ecb4f4410`), un `CREATE TABLE` con su clave
+primaria dentro; sin merchant (es un visitante). El `model` lo dio S1 (`ConsultoriaSolicitud`), y su schema es
+el de `origin/main` `b0cb7aec` más ese bloque, comprobado byte a byte.
+
+- [x] **staging · acela/railway** — S5, 10-dic-2026 ~17:30Z, `aplicar-sql-aditivo.mjs --base staging --go`
+      con el schema de S1. Destino: SCRUM-383 ✅, SCRUM-418 ✅, marcador `YAQU_STAGING` (el turno), host
+      `acela`. Turno tomado y soltado. Estado previo: `falta`. Preview (control positivo 38 tablas): la
+      sentencia está TAL CUAL en el diff `staging → schema`. Una transacción. Después, leído de la base:
+      `information_schema.tables` ✅ + `SELECT <las 7 columnas> … LIMIT 0` ✅ (7 columnas en el catálogo),
+      `current_database() = railway` y el preview de después sin la sentencia. Relanzado con `--go`: «nada
+      que aplicar» (`ya_esta`) y la comprobación en verde otra vez.
+- [ ] **desarrollo · yaqu_dev_javier** — NO aplicada: en la máquina de S5 no hay `DATABASE_URL_DEV`. La
+      corre quien tenga la clave, con la misma orden y `--base dev`.
+- [ ] **producción** — NO aplicada. La decide el fundador en su página: o la pega él, o espera a la fase 2
+      de SCRUM-2005.
+
+⚠️ Deriva de staging vista de paso, **no tocada**: el diff `staging → schema de main` trae 4 sentencias
+ajenas sobre `customers` (`campos_extra` sobrante, `customers_merchant_id_company_id_idx` sobrante, y faltan
+`customers_company_id_idx` y `customers_merchant_id_numero_key`). Detalle en `docs/master/SCRUM-2005.md`.
