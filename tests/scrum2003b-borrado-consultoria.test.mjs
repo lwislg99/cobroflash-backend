@@ -53,8 +53,12 @@ test('SCRUM-2003b · la política de privacidad lleva la viñeta FIRMADA, litera
     + 'llegamos a trabajar juntos, los borramos 12 meses después de nuestra última comunicación. Puedes pedir que los '
     + 'borremos antes escribiendo a hola@yaqu.app.';
   assert.equal(plano.split(FIRMADO).length - 1, 1, '🔴 el párrafo firmado (SCRUM-2003 c.23360) no está, o no está UNA vez, literal');
-  const s2 = html.slice(html.indexOf('<h2>2.'), html.indexOf('<h2>3.'));
-  assert.ok(s2.includes('<strong>Solicitudes de consultoría:</strong>'), 'va como viñeta de la §2, en negrita como sus hermanas');
+  // Etiquetas buscadas con `[^>]*` (SCRUM-553): un atributo nuevo no las deja ciegas.
+  const ini = html.search(/<h2\b[^>]*>\s*2\./);
+  const fin = html.search(/<h2\b[^>]*>\s*3\./);
+  assert.ok(ini >= 0 && fin > ini, '🔴 no encuentro la §2 de la política: lo de abajo no mediría nada');
+  assert.match(html.slice(ini, fin), /<li\b[^>]*>\s*<strong\b[^>]*>Solicitudes de consultoría:<\/strong>/,
+    'va como viñeta de la §2, en negrita como sus hermanas');
   assert.match(html, /Última actualización: 10 de diciembre de 2026/, 'y la fecha de la última actualización se mueve con él');
 });
 
