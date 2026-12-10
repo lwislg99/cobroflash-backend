@@ -1324,6 +1324,11 @@
 - **Causa:** el test sembraba el tramo con `inicio = ahora − 1 h`. Entre las 00:00 y las 01:00 de Madrid es del día anterior, y la ruta (correcta) pide la hora real de fin a un tramo olvidado de otro día. El defecto era del test, no del producto.
 - **Arreglo (solo el test; la ruta no se toca, regla 38):** el inicio se siembra en `max(ahora − 1 h, 00:00 de hoy en Madrid)`, con el dominio que el fichero ya cargaba. Rojo con el test viejo a las 00:30 → verde con el nuevo a las 00:00:00.2, 00:30, 00:59:30, 12:00 y a las 00:30 de verano; M1 vuelve a caer por «sin merchantId». Detalle en `docs/master/SCRUM-1990.md`.
 
+### [ ] SCRUM-2008 (hallazgo) · El candado «asignar técnicos es solo del jefe» no mira `assignedUserIds`
+- **Síntoma (S4 lo ha LEÍDO en el código el 10-dic-2026 sobre `origin/main` b0cb7aecb; NO está probado en producción, porque probarlo exige escribir como técnico):** `adminOnlyJobField` (`src/core/http/roleCapabilities.ts:103-112`) rechaza `assignedUserId`, el escalar, pero no mira `assignedUserIds`, la lista. `PATCH /admin/jobs/:id` acepta las dos formas (`jobs.routes.ts:1349-1368`) y la pantalla manda siempre la lista (`jobsView.js:704`, `:1008`; `jobAsignados.js:202`). Un técnico que ve un trabajo podría reasignarlo por la API sin pasar por el jefe. Desde la pantalla no puede: `GET /admin/team` le da 403 y no le sale el control.
+- **Causa:** la lista blanca de SCRUM-164 se escribió antes de SCRUM-650 (asignar a varios). Ningún test lo cubre: `tests/scrum164-gate-por-campo.test.mjs` solo prueba `{ assignedUserId: 3 }`.
+- **Arreglo (S1, PENDIENTE, sin tocar aquí):** que `adminOnlyJobField` devuelva el campo también con `assignedUserIds`, con rojo-primero en scrum164 y la prueba por ruta como técnico (403). Va ANTES de SCRUM-2008, que abre una puerta propia y estrecha para que el técnico se pase el trabajo (`docs/master/SCRUM-2006.md`).
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)
