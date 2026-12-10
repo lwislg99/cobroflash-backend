@@ -56,9 +56,9 @@ trabajo → `recordAuditOrThrow('trabajo_eliminado')` con la misma `tx` (o const
   tiene FK. Si su INSERT confirma en los milisegundos entre nuestros recuentos y nuestro COMMIT, queda una fila apuntando a
   un trabajo borrado. A diferencia de SCRUM-1897 —donde `invoices.quoteId` SÍ tiene FK y el INSERT espera—, aquí el
   cerrojo solo no basta.
-- **Decisión pendiente (orquestador):** (a) aceptarlo (una ventana de milisegundos, un jefe pulsando «Eliminar» sobre un
-  trabajo vacío mientras otro le crea un documento), o (b) un ticket aparte: que cada creador tome `FOR KEY SHARE` sobre
-  el trabajo en su transacción. (b) toca cinco rutas de otros documentos y no cabía en este PR.
+- **Decisión (orquestador, 10-dic): (a), se acepta** — una ventana de milisegundos, un jefe pulsando «Eliminar» sobre un
+  trabajo vacío mientras otro le crea un documento. La (b) —que cada creador tome `FOR KEY SHARE` sobre el trabajo en su
+  transacción; toca cinco rutas de otros documentos— va en **SCRUM-2013** (registrado en SCRUM-1656 c.23365).
 
 ## Guards que pide
 
@@ -100,3 +100,16 @@ lleva el catálogo, y la que corre el meta-guard.
 - `scrum854` — MÍO: este registro aún no estaba en la rama. ✔ con él.
 - `scrum351` «CONTROL NEGATIVO… sin coste» — cae igual en el árbol de 2003b, que no toca nada de esto: de la máquina.
 - `scrum754b` (`fs.watch` mudo) — no repite al re-correrlo solo: el intermitente conocido.
+
+### Tramo 2 — fusión con main antes de empujar (10-dic, ~20:40Z)
+
+**Medido contra:** `origin/main` = `0451d96b56eaac23ef8468354091366b0daccf12` · 2026-12-10T20:21:29Z (hora de GitHub;
+incluye #3620, #3621, #3622 y #3623). GO del fundador para empujar: panel `go-push-2007` «go», 2026-12-10T20:20:39.926Z.
+
+- Conflicto en `tests/scrum337-aviso-atado-al-bloqueo.test.mjs` (`BORRADOS_DECLARADOS`): 2007 y 2003b (#3623) añadían
+  cada uno sus sitios en el mismo punto. Resuelto conservando LOS DOS, sin tocar el guard. `scrum419` fusionó solo.
+- Re-medido tras la fusión (salidas fuera del árbol): determinista 8/8 · con banco (`LIBRO_PG_URL`, Postgres desechable
+  local) 5/5 · `scrum337` 18/18 (capas ① y ②) · `scrum419` 8/8 · `scrum2003b` 3 ✔ + 1 saltado (su caso con banco, declarado).
+- Mutaciones del catálogo (subagente sonnet, sobre la primera fusión): base 8/8; las 5 aplicadas con 1 ocurrencia, cada
+  una tumba su `cae` (la de «sin comprobación de vacío» tumba además «regla 29…», como en el tramo 1); restauradas con
+  SHA-256 idéntico, `git status -- src tests` vacío y `build` exit 0.
