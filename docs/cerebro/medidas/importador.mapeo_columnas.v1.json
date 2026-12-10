@@ -4,8 +4,8 @@
   "huellaPrompt": "7865dc50c51ebe35ef3793a748a429ad2ab3ed790c30a239fd7d446024dfd0c9",
   "metrica": "puntos_aceptando_sugerencias",
   "fecha": "2026-12-10",
-  "fuente": "SCRUM-1956 c.23376",
-  "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 153/176 (igual que el 10-dic). Re-sellado porque cambia el motor: una cabecera fuera del diccionario se decide por contenido si la mayoria de sus celdas valida y no compite por el campo (SCRUM-1956e); en H4 no mueve ninguna cifra. No pasa el umbral: el modelo solo sugiere.",
+  "fuente": "SCRUM-1956 c.23377",
+  "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 153/176 (igual que el 10-dic). Re-sellado porque cambia el motor: una cabecera fuera del diccionario se decide por contenido si la mayoria de sus celdas valida y no compite por el campo; la direccion reconocida tambien reclama el CP (SCRUM-1956e); en H4 no mueve ninguna cifra. No pasa el umbral: el modelo solo sugiere.",
   "promptVerificadoEn": {
     "fichero": "v4.mjs",
     "sha256": "6bb2367e397a5c10173e62424e34f3296c11db99b12d9dde40882b699f925ddd"
@@ -19,7 +19,7 @@
   "banco": [
     {
       "ruta": "src/modules/system/domain/importadorClientes/motor.ts",
-      "sha256": "e83165639931e4571fd42d63847e7372841a1f30b83a54be70fbb8623bdd4d9b"
+      "sha256": "91ed68ade7b0bef9b1b8f14f642d6f0ca77f01a935a83f8140aba7c433b48e1b"
     },
     {
       "ruta": "tests/_banco-ia-importador.mjs",

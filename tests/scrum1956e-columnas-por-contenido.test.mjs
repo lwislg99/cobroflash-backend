@@ -112,6 +112,15 @@ test('SCRUM-1956e · ④ si dos columnas compiten por el mismo campo, gana la ca
     'Eva Martín;633445566;46001;10022;934000222',
   ]);
   assert.deepEqual(roles(a), ['nombre/diccionario', 'telefono/diccionario', 'cp/diccionario', 'ignorar/ninguno', 'ignorar/ninguno']);
+  // a2) La DIRECCIÓN reconocida también llena el CP cuando lo trae dentro: «Expediente» no se lo quita
+  //     (lo cazó scrum1905 · H3a: 48211 pisaba el 48001 de la dirección).
+  const a2 = await planDe([
+    'Nombre;Teléfono;Dirección;Expediente',
+    'Ana Gómez;612345678;C/ Industria 5, 48001 Bilbao;48211',
+    'Eva Martín;633445566;C/ Mayor 3, 28013 Madrid;48212',
+  ]);
+  assert.deepEqual(roles(a2), ['nombre/diccionario', 'telefono/diccionario', 'direccion/diccionario', 'ignorar/ninguno']);
+  assert.equal(a2.filas.find((f) => f.fila === 2).cliente.billingPostalCode, '48001');
   // b) Dos candidatas por el mismo campo y ninguna reconocida: ninguna.
   const b = await planDe([
     'Nombre;Apellidos;Buzón A;Buzón B',

@@ -354,6 +354,9 @@ function camposQueLlena(rol: Rol, datos: string[], reconocida: boolean): string[
     case 'nif': return ['taxId'];
     case 'cp': return ['billingPostalCode'];
     case 'contacto': return ['email', 'mobile', 'phone'];
+    // La dirección también llena el CP cuando lo trae dentro («C/ Industria 5, 48001 Bilbao»): `extraerCliente`
+    // lo saca de ahí. Por eso una columna de números con forma de CP («Expediente») no le disputa ese campo.
+    case 'direccion': return ['billingAddress', 'billingPostalCode'];
     case 'telefono': {
       if (reconocida) return ['mobile', 'phone'];
       const tels = datos.map(telefonosDe);

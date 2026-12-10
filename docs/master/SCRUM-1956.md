@@ -291,6 +291,7 @@ Sobre los 126 puntos del encargo (NIF válido, 0 ediciones: H3b 58, H5b 32, H2 1
 - **Competencia**, por CAMPO del cliente (`mobile`, `phone`, `email`, `taxId`, `billingPostalCode`): si otra columna llena ese campo, gana la de cabecera reconocida y, si no la hay, ninguna (la candidata se queda en `ignorar`, para la persona). Las columnas que ya estaban decididas no se tocan.
 - MI LECTURA de «el mismo campo»: móvil y fijo son dos campos. Una cabecera RECONOCIDA de teléfono (o de contacto) los reclama los dos, porque el motor reparte cada número en uno u otro sea cual sea la columna. Una columna decidida por contenido reclama lo que dice su contenido: móvil si la mayoría de sus celdas trae un móvil, fijo si la trae de fijo, los dos si no hay mayoría. Así «Mov» (móviles) y «Tlfno.» (fijos) no compiten, y «TELEFONO PORTERO» sigue en `ignorar` en H4b y en el control de 1956b (lo reclama «TELEFONO»/«MOVIL»). Con la lectura «mismo rol», «Mov» y «Tlfno.» se anularían entre sí (H3b subiría mucho menos).
 - Sin listas de abreviaturas: la cabecera no se lee. Nombre, dirección y población abreviados, fuera.
+- **De paso (lo cazó `scrum1905` · H3a, ya arreglado en esta rama):** una DIRECCIÓN reconocida también llena el CP cuando lo trae dentro (`extraerCliente` lo saca de ahí), así que reclama `billingPostalCode`. Sin eso, «EXPEDIENTE» (48211…) pasaba por CP y pisaba el 48001 de la dirección. Caso ④a2 del test. Las 108 cifras no se mueven con este arreglo.
 
 ## Antes → después (banco entero, 108 cifras, motor real de `dist/`)
 
@@ -315,8 +316,8 @@ Desglose (NIF válido · 0): H2 `campo:columna_ignorar` 19 → 8 (solo «Poblac.
 ## Re-anclado (solo subidas; ningún guard bajado)
 
 - `ancla.json`: 12 cifras y la línea `2026-12-11 · SCRUM-1956e · …` en su historial (comprobado: ancla = medida en las 108).
-- Re-sellado con `node scripts/cerebro/medir-tarea.mjs --tarea importador.mapeo_columnas --prompt-en …/banco-cerebro/hibrido/v4.mjs` (sha256 6bb2367e…, el del acta anterior) `--fuente "SCRUM-1956 c.23376"` (mi comentario con esta medida) `--prueba-real "SCRUM-1879 c.23151:0/192:192"` (intacta). El acta conserva 153/176 y la fecha; cambian la fuente, la nota y el sha256 de `motor.ts`. Regenera `src/core/cerebro/medidas.generado.ts`.
-- `scrum1924`: la foto pasa de `c.23375` a `c.23376` (misma fecha, mismo 153/176).
+- Re-sellado con `node scripts/cerebro/medir-tarea.mjs --tarea importador.mapeo_columnas --prompt-en …/banco-cerebro/hibrido/v4.mjs` (sha256 6bb2367e…, el del acta anterior) `--fuente "SCRUM-1956 c.23377"` `--prueba-real "SCRUM-1879 c.23151:0/192:192"` (intacta). c.23376 es mi primera medida (la tabla de arriba); c.23377, la segunda, tras el arreglo de H3a, con las mismas 108 cifras. El acta conserva 153/176 y la fecha; cambian la fuente, la nota y el sha256 de `motor.ts`. Regenera `src/core/cerebro/medidas.generado.ts`.
+- `scrum1924`: la foto pasa de `c.23375` a `c.23377` (misma fecha, mismo 153/176).
 - `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`: el test es ahora un argumento (por defecto, el de 1956b).
 
 ## Rojo primero y mutaciones
@@ -348,3 +349,13 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
 | re-ancla al alza con línea fechada y re-sella con medir-tarea, con un comentario tuyo como fuente | `ancla.json` (historial 2026-12-11); acta con fuente `SCRUM-1956 c.23376` |
 | ④ mutaciones (quitar la mayoría, quitar el control) tienen que morir | `MUTACIONES_QUE_ME_TUMBAN`; corrida arriba, 2/2 |
 | vecinos y `npm run pre-push` | sección de resultado de abajo |
+| (encargo) commit LOCAL listo para empujar | NO HECHO → 2 aserciones de `scrum1905-importador-motor` exigen lo que la cura cambia; decide el orquestador (abajo) |
+
+## 🔴 PARADA: dos aserciones de SCRUM-1905 exigen lo que este encargo cambia
+
+Vecinos (24 ficheros, 207 casos) sobre `aebddaa44`: 204 verdes, 3 rojos, los tres en `tests/scrum1905-importador-motor.test.mjs`. El de H3a era un defecto real de la cura y está arreglado (arriba). Los otros dos NO los toco: piden literalmente el comportamiento que el encargo cambia, y cambiar lo que exige un test no me toca a mí (regla 41). Dejo la pregunta en SCRUM-1956 c.23377:
+
+- «H3b: la cabecera desconocida NO se adivina» exige `ignorar/ninguno` para «Tfno» y «C.Post». Con la cura salen `telefono/contenido` y `cp/contenido`. La cabecera sigue sin leerse: decide el contenido. «E-mial», «Domic.» y «Pob» siguen en `ignorar`.
+- «cerebro: si discrepa en una columna que el código YA decidió…» exige una sugerencia `telefono` en «Tfno». Ahora el código ya la decide teléfono y no queda nada que sugerir.
+
+Propuesta: en el primero, el bucle pasa a `[2, 3, 4]` y se añaden `col[1]` = `telefono/contenido` y `col[5]` = `cp/contenido`. En el segundo, la sugerencia se mira en la columna 3 («Domic.», sin decidir) = `direccion`. **Sin esa decisión, la rama no se empuja:** el CI caería en 1905. `npm run pre-push` sale verde (39 ficheros, «0 hallazgos · 0 ciegos»), pero 1905 no está entre ellos.
