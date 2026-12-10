@@ -379,3 +379,17 @@ S5 propone para la regla 3 (arriba) sigue siendo eso: una propuesta para un jefe
 - Los 5 de árbol entero (SCRUM-1560) más los que leen este fichero o la frase
   (`scrum1294`, `scrum996`, `scrum996d`, `scrum685`): 85/85, ninguno saltado, salida 0.
 - Commit LOCAL, sin empujar: empujar pide un GO nominal del fundador.
+
+## Regla 35, segunda pasada (10-dic, noche): las copias derivadas
+
+El orquestador contestó: la pregunta del mismo PR se queda SIN DECIDIR, la sube él como tarjeta del
+fundador y la regla 3 no se toca. Y pidió cambiar las tres copias en esta rama.
+
+- `docs/equipo/orquestador.md:216`: **HECHO**. Dice «(quién, en la A5)» donde decía «que aplica el
+  colaborador».
+- `CLAUDE.md:85` y `.claude/skills/cerebro-yaqu/SKILL.md:70`: **NO tocados**. Son instrucciones y
+  configuración de las sesiones, y no se editan porque lo pida otra sesión: el cambio tiene que pedirlo
+  el fundador directamente. Siguen diciendo «que aplica el colaborador». La propuesta de texto es la de
+  la tabla de arriba.
+- Después del cambio: `npm run guards:entrada` y `npm run pre-push`, con sus resultados en la entrega
+  al orquestador.
