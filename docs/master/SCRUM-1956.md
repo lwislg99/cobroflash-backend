@@ -162,3 +162,36 @@ La vista previa (`public/dashboard/js/importadorVistaPrevia.js`, `textoDuda`) **
 | ② mejorar la pista de la columna nombre | mismo test, casos ② (y su control de la ley del diccionario) |
 | ③ … que H4/H4b suban y se re-ancle el trinquete con línea fechada (nunca bajar el guard) | caso ③ del mismo test; `ancla.json` (historial 2026-12-10); `docs/cerebro/medidas/importador.mapeo_columnas.v1.json` |
 | (encargo) que la persona vea el NIF descartado | NO HECHO → firma del texto de arriba (fundador u orquestador por delegación), carril S2 para pintarlo |
+
+# SCRUM-1956c · la vista previa dice el NIF descartado (S2, apéndice)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T23:05:04Z (hora de GitHub; 0 commits por detrás).
+
+A9: sin fallo que generalice — scrum514 salió verde con la tilde del texto cambiada en el código: exime las plantillas con `{…}` y deja ese cruce al test de la pantalla. Lo cazó probar el guard en rojo antes de citarlo como prueba; el cruce ficha ↔ pantalla lo hace ahora `scrum1956c` (② ficha = constante, ① constante = DOM).
+
+**Skill UI:** no cargada · una línea de texto firmado en una función que ya existe (`textoDuda`); sin CSS, sin marcado nuevo, sin componente.
+
+10/11-dic-2026 · worktree `C:/yaqu-wt/s2-11dic-1956` · rama `scrum-1956-motor-nif-y-nombre-s2`, partida de la de S1 (`scrum-1956-motor-nif-y-nombre` @abfa93701d780782fbeabe69b6a30fdfd8baef17) · sesión S2. Encargo del orquestador (lo llamó «1956b»; esta sección es «c» porque la «b» ya es de S1). LOCAL, sin empujar. Cierra la fila «NO HECHO» de la tabla de S1 de arriba.
+
+## Lo hecho
+
+- `public/dashboard/js/importadorVistaPrevia.js`, `textoDuda`: una línea detrás de la de `cp_no_valido`, letra intacta:
+  `if (d.motivo === 'nif_no_valido') return 'Revisa: NIF/CIF no válido, se importa sin él (' + (d.valor || '') + ')';`
+- Ficha `docs/microcopy/2026-12-10-SCRUM-1956-duda-nif-importador.md`: **firma del orquestador por delegación del fundador**, SCRUM-1656 c.23373 (no es firma del fundador).
+- `tests/scrum1956c-vista-previa-duda-nif.test.mjs`, 2 casos: ① el CSV pasa por el motor REAL de `dist/` y la pantalla REAL (banco de vistas): la fila 2 se marca `imp-fila--duda` y dice «Revisa: NIF/CIF no válido, se importa sin él (12345678A)», con controles de que el motor es el curado; ② el literal consta en SU ficha y la ficha cuenta como firmada.
+
+## Rojo primero y controles
+
+- Sin la línea: ① ROJO («la fila con el NIF descartado NO se marca para revisar»), con sus controles del motor en verde; ② verde.
+- Con la línea: 2/2. Con «sin él» → «sin el» en el código: ① ROJO (lo dice con el texto pintado). scrum514 con la cita retirada de la ficha: ROJO (lee la ficha); con la tilde cambiada en el código: verde (plantilla exenta, ver A9).
+
+Mutaciones: catálogo → `tests/scrum1956c-vista-previa-duda-nif.test.mjs`
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| una duda nif_no_valido pinta ese texto | `tests/scrum1956c-vista-previa-duda-nif.test.mjs` caso ① |
+| y FALLA si se quita la línea | rojo medido arriba; `MUTACIONES_QUE_ME_TUMBAN` del mismo test |
+| la ficha y el texto aplicado casan | caso ② del mismo test + caso ① (scrum514 no cruza plantillas) |
+| que la persona lo vea en yaqu.app | NO HECHO → tras el GO del fundador y el merge (rama local, sin empujar) |
