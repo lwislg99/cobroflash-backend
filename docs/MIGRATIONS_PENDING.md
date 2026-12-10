@@ -3289,7 +3289,7 @@ fundador antes de empujar»).
 > el volumen confirmado en el mismo comentario. Las casillas de staging y desarrollo se marcan aquí
 > después del merge, citando c.22650 (13:58:42Z), que es anterior al merge.
 
-## SCRUM-2003 · `consultoria_solicitudes` (solicitudes del formulario de /consultoria/) — 10-dic-2026 · 🟡 **STAGING sí; desarrollo y producción NO**
+## SCRUM-2003 · `consultoria_solicitudes` (solicitudes del formulario de /consultoria/) — 10-dic-2026 · ✅ **staging, desarrollo y producción**
 
 La primera aplicada por una SESIÓN con `scripts/aplicar-sql-aditivo.mjs` (SCRUM-2005, orden del fundador por
 chat; registro y literal en `docs/master/SCRUM-2005.md`). DDL: `docs/sql/scrum-2003-consultoria-solicitudes.sql`
@@ -3304,10 +3304,16 @@ el de `origin/main` `b0cb7aec` más ese bloque, comprobado byte a byte.
       `information_schema.tables` ✅ + `SELECT <las 7 columnas> … LIMIT 0` ✅ (7 columnas en el catálogo),
       `current_database() = railway` y el preview de después sin la sentencia. Relanzado con `--go`: «nada
       que aplicar» (`ya_esta`) y la comprobación en verde otra vez.
-- [ ] **desarrollo · yaqu_dev_javier** — NO aplicada: en la máquina de S5 no hay `DATABASE_URL_DEV`. La
-      corre quien tenga la clave, con la misma orden y `--base dev`.
-- [ ] **producción** — NO aplicada. La decide el fundador en su página: o la pega él, o espera a la fase 2
-      de SCRUM-2005.
+- [x] **desarrollo · acela/yaqu_dev_javier** — S5 (relevo), 10-dic-2026 tarde, `aplicar-sql-aditivo.mjs
+      --base dev --go`. Ensayo antes: destino SCRUM-383 ✅ / SCRUM-418 ✅ (`DATABASE_URL_DEV` →
+      `acela…/yaqu_dev_javier`), `current_database() = yaqu_dev_javier`, estado previo `falta`, preview con
+      control positivo (38 tablas) y la sentencia TAL CUAL en el diff. Una transacción. Después, leído de la
+      base: catálogo ✅ + uso ✅ (7 columnas) y preview de después sin la sentencia. Relanzado con `--go`:
+      «nada que aplicar» (`ya_esta`). Schema: `b0cb7aec` + un bloque `ConsultoriaSolicitud` RECONSTRUIDO desde
+      el DDL (la copia de S1 ya no existía); el cotejo lo validó. Deriva ajena en dev vista de paso (11
+      sentencias: dev va por detrás de main), **no tocada**: la base es del carril de Javier; va a SCRUM-2011.
+- [x] **producción** — la pegó el fundador, 10-dic-2026 17:12Z (tarjeta `sql-consultoria-prod` =
+      «pegada-en-prod» en su panel; lo transmite el orquestador, no lo medí yo).
 
 ⚠️ Deriva de staging vista de paso, **no tocada**: el diff `staging → schema de main` trae 4 sentencias
 ajenas sobre `customers` (`campos_extra` sobrante, `customers_merchant_id_company_id_idx` sobrante, y faltan

@@ -234,8 +234,18 @@ try {
     const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'yaqu-2005-')), 'aplicar.sql');
     fs.writeFileSync(tmp, `BEGIN;\n${pendientes.map((p) => `${p.crudo};`).join('\n')}\nCOMMIT;\n`);
     try {
-      const r = ejecutor(['db', 'execute', '--file', tmp, '--schema', schema]);
-      if (!r.ok) throw new Error(`\`prisma db execute\` falló; la transacción NO se confirmó:\n   ${r.error.split('\n').slice(0, 4).join('\n   ')}`);
+      // `spawnSync` a la vista (no a través de `ejecutor`): así el censo de suelos (SCRUM-1179-B)
+      // puede leer qué devuelve y si este `status` puede saltar. La URL va en el ENTORNO del hijo.
+      const bin = rutaCliLocal(RAIZ);
+      if (!bin) throw new Error('no encuentro el CLI local de Prisma');
+      const r = spawnSync(process.execPath, [bin, 'db', 'execute', '--file', tmp, '--schema', schema], {
+        cwd: RAIZ, encoding: 'utf8', env: { ...process.env, DATABASE_URL: url },
+      });
+      if (r.error) throw new Error(`no se pudo lanzar Prisma: ${r.error.message}`);
+      if (r.status !== 0) {
+        throw new Error(`\`prisma db execute\` terminó con código ${r.status}; la transacción NO se confirmó:\n   ` +
+          redactarSecretos(r.stderr || '').split('\n').slice(0, 4).join('\n   '));
+      }
     } finally {
       fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
     }
