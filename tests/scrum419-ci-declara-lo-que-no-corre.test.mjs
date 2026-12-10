@@ -487,6 +487,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1900 (obra B): abrir el primer parte EMPIEZA el trabajo. Banco porque lo que mide es la FILA del Job
   // tras `POST /admin/partes` y el PATCH de estado. Su mitad determinista (FSM y helper) corre siempre.
   'scrum1900b-primer-parte-es-empezar.test.mjs': 1,
+  // SCRUM-2012: el técnico no cambia los asignados con `assignedUserIds`, con la ruta MONTADA. Banco porque lo
+  // que mide son las filas de `job_assignees` y la columna del principal; la mitad de la regla corre siempre.
+  'scrum2012-asignados-solo-admin.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 
