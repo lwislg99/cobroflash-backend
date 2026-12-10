@@ -1,7 +1,8 @@
-# SCRUM-2016 · punto 1 — el cobrado del trabajo no veía las facturas sin presupuesto
+# SCRUM-2016 · punto 1 — el cobrado del trabajo no veía las facturas sin presupuesto (S1) · rama `scrum-2016-cobrado-del-trabajo`
 
-> Rama `scrum-2016-cobrado-del-trabajo`, sobre `scrum-2015-factura-en-la-ficha` (e4b1ea49d), que sale de
-> origin/main `b47621efcb772615fd55ac5e27d91c1cc408e602` (2026-12-10T20:46:48Z). S1, 10-dic-2026.
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T20:46:48Z (hora del commit en GitHub).
+
+> Sobre `scrum-2015-factura-en-la-ficha` (e4b1ea49d), que sale de ese mismo main. S1, 10-dic-2026.
 > Camino de COBRO: se construye y se prueba en local; el push lleva su propio GO del fundador.
 > Los puntos 2 («Te falta por cobrar») y 3 (albarán sin presupuesto) son decisión de producto: no se tocan.
 
@@ -54,6 +55,15 @@ nuevas del cobrado (`invoice.findMany`, `parteTrabajo.findMany`, `expense.findMa
 
 ## Evidencias
 
-(ver el tramo de medición abajo)
+- `tests/scrum2016-cobrado-del-trabajo.test.mjs` (funciones reales de `dist/`, cliente inyectado que EVALÚA
+  cada `where`). **Rojo en la base** (job.service y facturasPorSuDocumento de la rama 2015): 9 de 14 caen;
+  primer fallo `'1.21' !== '31.46'` (la factura del parte no sube el cobrado). Pasan en la base los cinco que
+  afirman lo que NO debe sumar (control, R1, pendiente, regla 2, trabajo vacío): en la base no sumaba nada
+  suelto. Con el arreglo, 14/14.
+- Mutaciones: 10 de 10 mueren, ninguna ciega.
+- Vecinos (341 ficheros por nombre: job, trabajo, cobr, parte, invoice, factura, webhook, psp…): 2721 tests,
+  0 fallos, 43 saltados (sin base desechable).
+- `npm run pre-push`: el primer intento cayó en `scrum267` (este registro no llevaba el ancla
+  `**Medido contra:**`); con el ancla, se repite abajo.
 
 Mutaciones: catálogo → `tests/scrum2016-cobrado-del-trabajo.test.mjs`
