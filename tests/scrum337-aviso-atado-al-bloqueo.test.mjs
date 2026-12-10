@@ -193,6 +193,12 @@ const BORRADOS_DECLARADOS = [
   // SCRUM-1897 · CONTESTADA: no se dispara al vencer la prueba ni por inactividad. Es `eliminarPresupuesto`,
   // la acción MANUAL de un admin (`DELETE /admin/quotes/:id`, `requireRole('admin')`), sin cron.
   'src/modules/quotes/domain/borradoPresupuesto.ts::quote.deleteMany#1',
+  // SCRUM-2007 · CONTESTADA (D3-A del fundador, SCRUM-2006 c.23354): ninguno de los dos se dispara al vencer la
+  // prueba ni por inactividad. Van dentro de `eliminarTrabajoVacio`: la acción MANUAL de un admin
+  // (`DELETE /admin/jobs/:id`, `requireRole('admin')`) sobre UN trabajo sin documentos. #1 son sus fotos (T4:
+  // «con sus fotos»), #2 el trabajo. Sin cron ni trial de por medio: `trialExpired` sigue siendo cierto.
+  'src/modules/jobs/domain/borradoTrabajo.ts::attachment.deleteMany#1',
+  'src/modules/jobs/domain/borradoTrabajo.ts::job.deleteMany#1',
   // SCRUM-1005b · CONTESTADA: ninguno de los dos se dispara al vencer la prueba ni por inactividad.
   // #1 es `borrarDocumento`: el botón «Eliminar» de un documento del cliente, acción MANUAL de un
   // admin (`DELETE /admin/customers/:id/documentos/:docId`, `requireRole('admin')` por c.22192).
