@@ -1,0 +1,252 @@
+# SCRUM-2014 · Factura del trabajo: a la vista en una pestaña, y «Facturar» abre el EDITOR de factura (S4, diseño) · rama `scrum-2014-factura-del-trabajo-a-la-vista`
+
+**Medido contra:** `origin/main` = `0451d96b56eaac23ef8468354091366b0daccf12` · 2026-12-10T20:21:29Z
+
+**Skill UI:** cargada (yaqu-premium-ui). Esta tanda NO toca `public/`: es auditoría y diseño en papel.
+
+A9: sin fallo que generalice — el tropiezo (abajo) es de una maqueta suelta inyectada en el navegador, que no tiene test posible; queda corregido en el propio diseño.
+
+Lo que salió mal (A9, contado por mí): en el encargo de la maqueta P3 mandé poner la tira «Del trabajo…» ENCIMA del
+editor, fuera de su contenedor con scroll. La sonda la encontró en el DOM, pero en el último paso no se ve. Si
+el diseño hubiera salido así, la tira se perdería justo antes de emitir, que es cuando más falta hace. En el
+diseño va DENTRO de la cabecera del editor. Además, la primera versión de este registro iba sin la línea A9, y
+la cazó `scrum1294` en `guards:entrada`.
+
+**Qué es esta rama:** solo este registro. Nada de código. Lo construyen S2 (pantalla) y S1 (camino de
+emisión, con GO aparte), cuando el fundador elija.
+
+### Literal del fundador
+
+Chat del panel, 10-dic 20:24Z, copiado del ticket:
+
+«teine que estar en uan de las pestañas mas a la vsita. tienes que cuando des a facturar eligas lso
+trabajos y tal que queires meter y que te abra lo de creacion de facturas sabes igualq ue ahce con el
+rpesupeusto pero con lso datos del o los partes que hayas elegido no que te emita la factura de una no?»
+
+Pide dos cosas: **(1)** entrar desde una PESTAÑA del trabajo, no desde el «⋯»; **(2)** que «Facturar»
+deje elegir partes y gastos y abra el **editor de creación de factura** con esos datos, como hace el
+presupuesto del trabajo, en vez de emitir directamente.
+
+---
+
+## ① AUDITORÍA · qué hace HOY F2c (#3606 + #3609)
+
+### Por el código (`origin/main` 0451d96b5)
+
+| pieza | dónde | qué hace |
+|---|---|---|
+| entrada | `jobDetailView.js:1365-1385` | botón R1 «Factura del trabajo» en el **«⋯»** de la cabecera (registro `btnFacturaDelTrabajo`). Solo admin y solo con `appDocumentoSuelto === 'factura'` (regla 24). |
+| selección | `presupuestoDelTrabajo.js` (`modo: 'factura'`) | R3 «¿Qué entra en la factura?», partes con casilla o motivo, gastos con precio (vacío) y selector de IVA, pie que suma. Primaria R18 «Revisar y emitir». |
+| revisión | `presupuestoDelTrabajo.js:446-560` | esconde las listas y enseña las líneas, el pie, la pregunta R19 y **«Emitir factura» / «Cancelar»**. Nada se puede tocar. |
+| emisión | `jobDetailView.js:1381` → `POST /admin/jobs/:id/facturar` | cuerpo `{ parteIds, gastos: [{ id, precio, tipoIva }] }`. El servidor (`facturaDelTrabajo.ts`) **reconstruye las líneas de los partes** y emite por `emitInvoice` (origen `C7-trabajo`), marcando partes y gastos en la MISMA transacción (el candado de SCRUM-1986). |
+
+**Respuesta a la pregunta del encargo: HOY NO HAY BORRADOR.** «Revisar y emitir» es una revisión de solo
+lectura cuyo único paso siguiente es emitir. El fundador lo ha leído bien: «te emite la factura de una».
+(La medición en yaqu.app, abajo, lo confirma o lo corrige.)
+
+### El editor de factura que ya existe (el que hay que reutilizar)
+
+- Ruta `invoices-new` → `renderDocumentoSueltoView(c)` = `renderQuotesView(c, null, true)`
+  (`quotesView.js:6524`). Es **el mismo editor del presupuesto** en modo documento suelto: pasos, vista
+  previa en vivo, descripción y descuento por línea, Condiciones (formas de pago y vencimiento) y su paso
+  final «Revisar y emitir» con «Emitir factura».
+- Ya sabe recibir una plantilla: `renderQuotesView(container, template, documentoSuelto)` carga
+  `template.lines` y `template.deTrabajo` (`quotesView.js:36` y `:5617`). Hoy `invoices-new` le pasa
+  `null`; el presupuesto del trabajo le pasa `{ deTrabajo, lines }` por `quotes-new`.
+- Emite por `POST /admin/invoices` (`quotesView.js:6148`), la factura **suelta**: no marca partes ni
+  gastos como facturados.
+- 🔴 **No tiene borrador guardado, a propósito** (`quotesView.js:2402-2412`, SCRUM-600): la ranura de
+  borrador es una por negocio y la del presupuesto; si la factura autoguardara, pisaría el presupuesto a
+  medias. Un F5 en el editor de factura lo vacía. Y una factura guardada en borrador en el servidor sería
+  un **estado nuevo** de la factura (Parte L, cerrada): no se inventa.
+
+### Las pestañas de la ficha (SCRUM-1768)
+
+`montarPestanasDeLaFicha` (`jobDetailView.js:80`) hace pestaña de cada sección con su `<h3>`: Lo que falta
+· Partes · Albaranes · Fotos · Gastos · **Facturas** · El trabajo (las que el rol ve y tienen contenido).
+🔎 **La pestaña «Facturas» solo existe si el trabajo YA tiene facturas** (`jobDetailView.js:3242`,
+`if (restantes.length)`). En un trabajo sin facturar, que es justo cuando se quiere facturar, no hay
+pestaña donde poner el botón.
+
+Precedente exacto para la entrada: la pestaña **Gastos** lleva dentro su barra con «+ Gasto» como
+secundaria (`jobDetailView.js:1849-1862`, `gastos-trabajo-barra`, `btn-secondary btn-sm
+job-toolbar-btn-44`).
+
+### Medido en yaqu.app (+qa, merchant 46)
+
+La sonda es la de SCRUM-2006 con otro guion: cookie de `scripts/qa/sesion-panel.mjs`, `serviceWorkers:'block'` y
+**todo método distinto de GET ABORTADO y contado**. Hubo 1 aborto por ancho, `POST /admin/entorno`, que lanza la
+propia app al arrancar. Ninguno salió de un paso de la sonda, no hubo ningún `pageerror` y no se emitió nada.
+El merchant se verificó con `GET /admin/me` → 46 («PruebaQA»), `appUserRole` admin,
+`appDocumentoSuelto` factura. El guion vive fuera del repo (scratchpad del job); las fotos y `medida.json`
+están en `D:\MILLONARIO\cobroFlash\v1-11-propuesta\fotos-2014\antes\` (14 por ancho).
+
+Trabajo **77** (en curso). Ningún trabajo de la cuenta tiene 2 partes elegibles a la vez; el 77 tiene 1
+(PT-2026-004, 4 líneas, 223,85 €), 5 que no se eligen («Sin precios» ×2, «Sin firmar» ×3), un gasto
+elegible y otro ya «Facturado en F260006».
+
+| paso | 390 | 1280 |
+|---|---|---|
+| tira de pestañas | Lo que falta · Partes · Fotos · Gastos · Albaranes · El trabajo, **sin «Facturas»**; y=960, fuera del primer pantallazo (844) | las mismas; y=277 |
+| «⋯» | y=419; hoja inferior: 1.º «Presupuesto del trabajo», 2.º «Factura del trabajo» | y=213; popover, el mismo orden |
+| llegar a la factura | 2 toques (⋯ + opción) | 2 toques |
+| selección | R3, 8 filas, solo PT-004 y el gasto con casilla; aviso R16; «Revisar y emitir» apagada hasta marcar | igual |
+| revisión | 5 líneas (concepto + importe), pie 235,95 €, R19, «Emitir factura» / «Cancelar». **0 campos** de formulario | igual |
+| «Cancelar» | vuelve a la selección (hash `#jobs-detail/77`) | igual |
+| presupuesto, para comparar | «Abrir presupuesto» → `#quotes-new`, editor de 4 pasos con las 5 líneas y «✓ Guardado automáticamente» | igual |
+| `#invoices-new` en blanco | «Nueva factura», los mismos 4 pasos (último «Revisar y emitir»), **sin** «Guardado automáticamente» | igual |
+
+**Confirmado en producción: «Revisar y emitir» es una revisión de SOLO LECTURA y su único paso siguiente
+es emitir.** No hay borrador. El presupuesto del trabajo, en cambio, abre el editor completo. Esa es
+exactamente la diferencia que señala el fundador.
+
+### 🔴 Hallazgo H1: la factura del trabajo, una vez emitida, no aparece en la ficha del trabajo
+
+El trabajo 77 tiene 72,60 € facturados en F260006 (un gasto facturado por F2), y sin embargo:
+- **No aparece en ningún sitio de la ficha.** Se buscó en el DOM de las 6 pestañas y en el texto entero
+  de la página: cero coincidencias. `GET /admin/jobs/77` trae `invoices: []`.
+- El bloque de dinero dice «Te falta por cobrar 1,21 € · Aceptado 1,21 € · Cobrado 0,00 €» (foto
+  `propuesta/p1-ficha-pestana-facturas-1280.png`, parte derecha, que no está maquetada): no la cuenta.
+- Solo la ve `GET /admin/jobs/77/facturable` (`gastos[].facturadoEn`, `yaFacturadoDelTrabajo`).
+
+**Causa, leída en el código:** la ficha junta las facturas a partir de los PRESUPUESTOS del trabajo
+(`jobs.routes.ts:766-768`, `quotesDelTrabajo → Invoice`), y sin presupuesto devuelve `invoices: []`
+(`:734`). `Invoice` no tiene `jobId` (`schema.prisma:805`). Las facturas que nacen de un parte
+(1780c) o del trabajo (F2, origen `C7-trabajo`) cuelgan de `ParteTrabajo.invoiceId` / `Expense.invoiceId`,
+y esa unión nadie la hace para la ficha. Por eso tampoco hay pestaña «Facturas»: solo se pinta si hay
+alguna (`jobDetailView.js:3242`).
+
+Pesa en este ticket porque la pestaña donde iría la entrada es la de las facturas: si las de partes y del
+trabajo no salen en ella, el profesional emite y al volver a la ficha no ve nada. Registrado en
+`docs/BUGS.md`. El arreglo es de lectura (sin esquema: la unión por `parte.invoiceId` y
+`expense.invoiceId` ya es posible) y lo hace S1, que es el dueño de la ruta y del dinero del rail. No es
+camino de emisión.
+
+---
+
+## ② DISEÑO
+
+Dos piezas que se pueden construir por separado. **La primera no toca la emisión ni pide textos nuevos.**
+
+### Pieza 1 · la entrada, en la pestaña «Facturas» (S2; sin STOP; 0 textos nuevos)
+
+Maqueta: `fotos-2014\propuesta\p1-*`.
+
+- **La pestaña «Facturas» existe siempre** para el admin con `appDocumentoSuelto === 'factura'` (la misma
+  veta fail-closed que hoy lleva R1, regla 24), aunque el trabajo no tenga ninguna factura todavía. Su
+  rótulo es el `<h3>` «Facturas» que ya existe, así que el mecanismo de SCRUM-1768 la hace pestaña sin
+  tocarlo.
+- **Arriba, la barra de la pestaña con «Factura del trabajo»** (R1, ya firmado). Va como secundaria
+  `btn-secondary btn-sm job-toolbar-btn-44`, copiando la barra de «+ Gasto» de la pestaña Gastos
+  (`jobDetailView.js:1849-1862`). No es primaria: la primaria de la ficha la decide su escalera
+  (`JOB_PATRON_LEY`) y una pestaña no compite con ella (una primaria por pantalla, Parte AB).
+- **Debajo, la lista de facturas del trabajo**: las de hoy y, cuando se arregle H1, también las de partes
+  y del trabajo.
+- **Se quita del «⋯»**: un sitio por acción. «Presupuesto del trabajo» se queda donde está; el fundador no
+  lo ha pedido (ver D3).
+- **Sin facturas: solo la barra con el botón, sin texto de vacío.** Un botón que dice lo que hace se
+  explica solo, y una frase nueva pediría firma (canon de SCRUM-823: no se tapa un hueco con un rótulo
+  inventado).
+- Sin facturación (justificante, `no`) o con rol técnico: ni barra ni pestaña vacía. Es lo de hoy.
+- **Lo que gana, medido con honradez:** siguen siendo 2 toques (pestaña + botón, igual que «⋯» + opción).
+  Lo que se gana es que se VE: a 1280 el botón queda a y=393, sin scroll y con su nombre escrito. A 390 la
+  tira de pestañas está por debajo del primer pantallazo (y≈1012), igual que hoy, porque la ficha móvil
+  pone el rail delante. Subir la tira en móvil es otro ticket (afecta a las 7 pestañas, no a esta).
+
+### Pieza 2 · «Facturar» abre el EDITOR de factura (S2 pantalla + S1 emisión, con GO; 3 textos nuevos)
+
+Maquetas: `fotos-2014\propuesta\p2-*` y `p3-*`.
+
+```
+Pestaña Facturas → [Factura del trabajo]
+  → selección de siempre (R3; partes y gastos, motivos, IVA por gasto, pie)
+  → primaria [Abrir factura]                                           ← T1, sustituye a R18 aquí
+  → EDITOR DE FACTURA de siempre (renderQuotesView(c, plantilla, true)), con:
+       · el cliente del trabajo ya elegido (medido: viene puesto)
+       · las líneas de lo elegido, editables (medido: concepto/cantidad/precio son campos; IVA por línea)
+       · encima, una tira «Del trabajo {título} · {n} partes · {m} gastos» + [Cambiar lo elegido]  ← T2, T3
+       · los 4 pasos de siempre: Cliente · Conceptos · Condiciones · Revisar y emitir
+  → [Emitir factura] (el de siempre) → emite por POST /admin/jobs/:id/facturar, NO por /admin/invoices
+  → lleva a la factura emitida (como hoy)
+```
+
+- **Se reutiliza el editor tal cual.** `renderQuotesView` ya acepta `template` con `deTrabajo` y `lines`
+  en modo documento suelto: la maqueta lo montó así, con `window.plantillaDelPresupuestoDelTrabajo`, sin
+  tocar una línea. Lo único nuevo en el editor es la tira de origen y a quién llama «Emitir factura».
+- **El editor se pinta DENTRO de la ficha, sin cambiar el hash** (como la selección, que ya vive en
+  `#jobs-detail/N`), y no navegando a `#invoices-new`. Así un F5 devuelve a la ficha del trabajo y no a
+  una factura SUELTA en blanco. Si fuera a la suelta, el profesional podría reescribirla y emitirla por
+  `/admin/invoices`, y entonces los partes no quedarían marcados y se podrían cobrar dos veces.
+- **El «borrador» es el editor abierto, no un estado guardado.** La factura suelta no tiene autoguardado,
+  a propósito (`quotesView.js:2402`, SCRUM-600: la ranura es la del presupuesto), y una factura «en
+  borrador» guardada en el servidor sería un estado nuevo (Parte L, cerrada: no se inventa). Hasta que
+  se pulsa «Emitir factura» no existe nada; cerrar o recargar lo pierde, como hoy cualquier factura
+  suelta. Si el fundador quiere un borrador que sobreviva, eso es cambio de máster (D4).
+- **«Cambiar lo elegido» (T3)** vuelve a la selección con lo marcado y lo tecleado en el editor se pierde.
+  Ante un 409 `trabajo_algo_ya_facturado` el editor enseña R21 (ya firmado) y ofrece T3, que vuelve a CARGAR
+  la lista.
+- **Sin pregunta extra.** El último paso del editor ya es «Revisar y emitir» («Revisa el documento y, si
+  está bien, emítelo.», medido) con la vista previa de lo que verá el cliente. R19 se retira con la
+  revisión vieja. Así la factura del trabajo se emite igual que la suelta.
+- **Rechazado: emitir por `/admin/invoices` y marcar los partes después.** Fuera de la transacción, el
+  candado de SCRUM-1986 no protege nada: dos facturas por el mismo parte. No se ofrece como opción.
+
+#### 🔴 Qué parte toca el camino de emisión (regla 40) → S1, con GO aparte
+
+| pieza | toca la emisión | quién |
+|---|---|---|
+| pestaña, barra, quitar del «⋯» (Pieza 1) | no | S2 |
+| «Abrir factura» y montar el editor con la plantilla y la tira | no (es pantalla) | S2 |
+| que «Emitir factura» del editor, en modo trabajo, llame a `o.emitir` (la ficha) en vez de `/admin/invoices` | **sí**: decide qué emisor se usa | S2, dentro del mismo GO |
+| `POST /admin/jobs/:id/facturar` acepta las líneas EDITADAS y las condiciones (`payMethods`, `dueDate`), además de `parteIds` y `gastos[].id` | **sí**: hoy reconstruye las líneas de los partes en el servidor (`facturaDelTrabajo.ts:147`) | **S1** |
+
+Para S1, el contrato propuesto: el cuerpo pasa a `{ parteIds, gastoIds, lineas: [{concept, qty, price,
+tax, descripcion?, dto?}], payMethods?, dueDate? }`. Las líneas se validan como las de la factura suelta
+(`validarFacturaSuelta`). **El candado no cambia**: partes `{firmado, invoiceId:null}`, gastos
+`{invoiceId:null}` y 0 albaranes, en la MISMA tx que emite. `emitInvoice` sigue intacto y con origen
+`C7-trabajo`. Regla 29: solo alta. Con la opción B de D1, el servidor exige además que las líneas de
+cada parte lleguen idénticas a las suyas. Recongelados probables, como en F2b: 523d, 291 y 347. Los mide
+S1, no se suponen.
+
+### Decisiones para el fundador
+
+- **D1 · ¿Qué se puede cambiar en el editor?**
+  - **A (recomendada):** todo, como en una factura suelta: precio, cantidad, concepto, IVA, descripción,
+    descuento, quitar y añadir líneas, y las condiciones. Es lo que pide el literal («igual que hace con
+    el presupuesto»). Los partes y gastos elegidos quedan facturados al emitir, aunque se cambie el precio
+    o se quite una línea; la tira dice cuáles son.
+  - **B:** las líneas de los partes van fijas (lo que firmó el cliente no se toca); se puede cambiar lo
+    demás (gastos, líneas añadidas, condiciones). Es más seguro, pero hace falta una línea «bloqueada» en el
+    editor, que es un componente nuevo con su texto, y más obra en S1.
+- **D2 · Orden:** la Pieza 1 primero, que es S2 sola, sin GO de emisión y sin textos nuevos. Arreglar H1
+  justo después (S1, lectura). La Pieza 2 con su GO.
+- **D3 · «Presupuesto del trabajo»:** se queda en el «⋯». Si se quiere simétrico, iría junto a
+  «+ Nuevo presupuesto» del lateral, sin texto nuevo. No lo ha pedido nadie; no se hace sin decirlo.
+- **D4 · Borrador que sobreviva a cerrar:** no entra. Sería un estado nuevo de la factura (Parte L).
+
+### Textos nuevos (SIN firma; nada se construye con ellos antes)
+
+| id | texto propuesto | dónde |
+|---|---|---|
+| T1 | Abrir factura | primaria de la selección en modo factura (el par de R17 «Abrir presupuesto»); sustituye a R18 en esta pantalla |
+| T2 | Del trabajo {título} · {n} partes · {m} gastos | tira encima del editor. Singular «1 parte», «1 gasto»; sin gastos, se omite su tramo |
+| T3 | Cambiar lo elegido | botón de la tira, y salida del aviso R21 en el editor |
+
+Se retiran con la revisión vieja: R18 (en esta pantalla; el mismo texto sigue siendo el título del último
+paso del editor) y R19. Siguen igual: R1, R3, R21, R23f y «Emitir factura».
+
+### Checklist AB6 (del diseño; las capturas de después van con la obra)
+
+- Antes/propuesta: `fotos-2014\antes\` (14 por ancho) y `fotos-2014\propuesta\` (las maquetas llevan la
+  banda «MAQUETA SCRUM-2014 · no es producción»).
+- Objetivos de 44 px: la barra usa `job-toolbar-btn-44` (medido en la maqueta: 44 px).
+- Sin tokens ni clases nuevas: `gastos-trabajo-barra` (o su gemela), `alert info` y `btn-ghost btn-sm`.
+- Pendiente para la obra: la matriz de dispositivos, el estado de error al cargar la plantilla, importes
+  grandes en la tira, y medir que la tira se vea en el último paso. La sonda la vio en el DOM, pero queda
+  por encima del scroll a 1280: en la obra va DENTRO de la cabecera del editor, no encima del layout.
+
+### Lo que NO pude mirar
+
+- Un trabajo con 2 o más partes elegibles a la vez: en la cuenta +qa no hay ninguno.
+- El paso Condiciones del editor por dentro: «Continuar» lo pasó con sus valores por defecto.
+- El comportamiento real de «Cambiar lo elegido»: en la maqueta es un botón sin función.
