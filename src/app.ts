@@ -88,6 +88,7 @@ import customersAdminRouter from './modules/system/app/routes/customersAdmin.rou
 import silencioRouter from './modules/messaging/app/routes/silencio.routes'; // SCRUM-1915 ②
 import quotesAdminRouter from './modules/system/app/routes/quotesAdmin.routes';
 import fotosDelPresupuestoRouter from './modules/quotes/app/routes/fotosDelPresupuesto.routes'; // SCRUM-1981 (a)
+import borrarTrabajoRouter from './modules/jobs/app/routes/borrarTrabajo.routes'; // SCRUM-2007 (1.ª mitad)
 import invoicesAdminRouter from './modules/system/app/routes/invoicesAdmin.routes';
 import cobrosAdminRouter from './modules/billing/app/routes/cobrosAdmin.routes'; // SCRUM-285 (B4)
 import productsAdminRouter from './modules/products/app/routes/products.routes';
@@ -130,6 +131,7 @@ import { getLocaleJson } from './core/i18n/locales';
 import { quoteDecisionLandingRouter } from './modules/system/app/routes/quoteDecisionLanding.routes';
 import customerPortalRouter from './modules/system/app/routes/customerPortal.routes';
 import albaranPublicRouter from './modules/jobs/app/routes/albaranPublic.routes'; // SCRUM-49: firma remota
+import consultoriaPublicRouter from './modules/consultoria/app/routes/consultoriaPublic.routes'; // SCRUM-2003
 import { prisma } from './core/db/prisma';
 
 export const app = express();
@@ -164,6 +166,9 @@ app.use('/cliente', customerPortalRouter);
 // SCRUM-49: firma remota del albarán. Parser propio (la firma es un data-URI ~KB) ANTES del
 // global. Autorizado por el token opaco (no auth). Superficie pública, rate-limit en el POST.
 app.use('/albaran', express.json({ limit: '2mb' }), albaranPublicRouter);
+// SCRUM-2003: el formulario de /consultoria/. Público y sin sesión; lleva su propio límite por IP, su
+// parser de 16 KB y su campo trampa DENTRO del router, por eso va antes del parser global.
+app.use('/public/consultoria', consultoriaPublicRouter);
 
 app.disable('etag');
 
@@ -618,6 +623,8 @@ mountAdmin(app, '/admin/ia',         iaAdminRouter); // S1: SCRUM-1925 — qué 
 mountAdmin(app, '/admin/expenses',   expensesRouter);
 mountAdmin(app, '/admin/bot',        botAdminRouter); // A8.3: handoffs pendientes del bot
 mountAdmin(app, '/admin/jobs',       jobsRouter);    // A13 (JOB-1): trabajos
+// SCRUM-2007 · eliminar un trabajo VACÍO (solo el jefe), en su fichero: fuera del router que emite facturas.
+mountAdmin(app, '/admin/jobs',       borrarTrabajoRouter);
 mountAdmin(app, '/admin/albaranes',  albaranesRouter); // SCRUM-14 (ALBARAN-1): partes de trabajo NO fiscales
 // SCRUM-652 (T3 fase C) · EL PARTE DE TRABAJO, que hasta hoy no tenia llamador.
 // OJO con el comentario de la linea de arriba: llama «partes de trabajo» a los ALBARANES, y desde

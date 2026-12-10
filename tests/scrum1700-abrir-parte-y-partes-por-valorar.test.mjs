@@ -21,7 +21,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos, verTodosLosTrabajos } from './_banco-vistas.mjs';
 import { datosDelCenso } from '../scripts/_datos-del-censo.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -56,6 +56,8 @@ async function montar({ partes = [], creado = { id: 77 } } = {}) {
   banco.ctx.renderAppView = (vista, o) => { navegado.push([vista, o]); };
   const r = await pintarVista(banco, 'renderJobsView');
   assert.equal(r.error, null, `🔴 la lista revienta: ${r.error && r.error.message}`);
+  // SCRUM-2009 · uno de los tres es TERMINADO: desde D1-A no está en «Por hacer», la de entrada.
+  verTodosLosTrabajos(r.contenedor);
   const filas = r.contenedor ? todos(r.contenedor).filter((n) => n.tagName === 'TR' && tiene(n, 'jobs-fila')) : [];
   assert.equal(filas.length, ESTADOS.length, `🔴 CIEGO: pedí ${ESTADOS.length} Trabajos y salen ${filas.length} filas`);
   const porEstado = Object.fromEntries(ESTADOS.map((e) => [e, filas.find((f) => rotulo(f).includes(`T-${e}`))]));

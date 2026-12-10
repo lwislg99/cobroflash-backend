@@ -214,6 +214,13 @@ const SIN_DECIDIR = Object.freeze({
   'emailMessage.error': 'el error que devuelve Resend al enviar: puede citar el correo del destinatario, ¿se redacta con emailMessage.toEmail?',
   'gatewayEvent.lastError': 'el último error de la pasarela de pago: puede citar datos del pagador, ¿se redacta o es diagnóstico?',
   'vfSubmission.lastError': 'el último error de la AEAT: puede citar el NIF o el nombre del obligado o del destinatario; camino fiscal, misma pregunta que vfSubmission.obligadoNif (SCRUM-1264)',
+  // SCRUM-2003 · el formulario de consultoría. Las filas NO llevan merchantId (quien escribe no es cliente de
+  // nadie), así que la baja de un profesional no las alcanza nunca: la pregunta es su PLAZO de conservación
+  // (S0, SCRUM-2003 c.23355: lo fija el fundador, y hoy nada las borra).
+  'consultoriaSolicitud.nombre': 'el nombre de quien pide consultoría, sin merchant: ¿cuánto se guarda si no hay trato, y quién lo borra? (SCRUM-2003 c.23355)',
+  'consultoriaSolicitud.empresa': 'la empresa de quien pide consultoría (puede ser un autónomo con su nombre): misma pregunta que consultoriaSolicitud.nombre',
+  'consultoriaSolicitud.contacto': 'el correo o teléfono de quien pide consultoría: misma pregunta que consultoriaSolicitud.nombre',
+  'consultoriaSolicitud.texto': 'el caso que cuenta, texto libre que puede nombrar a personas: misma pregunta que consultoriaSolicitud.nombre',
 });
 
 // ── 0 · 🔴 SUELO Y AUTOPRUEBA · antes de creerse ningún reparto ─────────────────────────────
@@ -339,8 +346,10 @@ test('SCRUM-497 · 🔴 TRINQUETE: noventa datos personales siguen sin anonimiza
     + '  o a `FUERA_DE_ANONIMIZADO` y baja este número a mano, en el mismo commit.\n'
     + '  Si no, el censo ha dejado de verlos y «cero pendientes» significa «no supe mirar».');
 
-  assert.equal(reparto.sinDecidir.length, 99,
-    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 99 (` +
+  assert.equal(reparto.sinDecidir.length, 103,
+    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 103 (` +
+    'SCRUM-2003 sumó, el 10-dic-2026 y sobre 99, 4 columnas de `consultoriaSolicitud` (nombre, empresa, contacto, texto): ' +
+    'tabla nueva SIN merchantId, la pregunta es su plazo de conservación —decide el fundador, c.23355—; ' +
     'SCRUM-1938 sumó, el 4-dic-2026 y sobre 98, `attachment.texto`, el pie de una foto del parte: columna nueva ' +
     'de texto libre, misma pregunta que `job.notes`, SIN decidir —decide el fundador—; ' +
     'SCRUM-1787l sumó, el 23-nov-2026 y sobre 97, `invoice.docFooterText` en SIN_DECIDIR ' +

@@ -12,6 +12,8 @@ import { barrerSellosAlbaran, resumenDelBarrido } from '../../modules/jobs/domai
 import { resumenDelParte, type Aviso } from '../../modules/messaging/domain/avisoConstancia';
 // SCRUM-1507 · bloque de S1 (c.19344 §3) que lleva el PR-2 de SCRUM-1404, del equipo de Javier (c.20220).
 import { reintentarSelladosPendientes, conclusionDelReintento, resumenDelReintento } from '../../modules/invoicing/domain/reintentoSellado';
+// SCRUM-2003 · el borrado a los 12 meses que promete la política de privacidad (c.23360).
+import { borrarSolicitudesCaducadas } from '../../modules/consultoria/domain/caducidad';
 
 /**
  * 🔴 SCRUM-475 · QUÉ QUEDÓ PROGRAMADO DE VERDAD.
@@ -174,6 +176,17 @@ export function startCronJobs(): ParteDeProgramacion {
       console.error('[cron] 🔴 Error en reintentarSelladosPendientes (la pasada no miró nada):', err?.message);
     }
   }, { noOverlap: true }));
+
+  // SCRUM-2003 · Cada día a las 4:30: las solicitudes de consultoría de más de 12 meses se borran
+  // (política de privacidad firmada, c.23360). Solo se registra CUÁNTAS: sus datos no van al log.
+  programar('borrado de solicitudes de consultoría (diario 4:30)', cron.schedule('30 4 * * *', async () => {
+    try {
+      const { borradas } = await borrarSolicitudesCaducadas();
+      console.log(`[cron] solicitudes de consultoría caducadas borradas: ${borradas}`);
+    } catch (err: any) {
+      console.error('[cron] 🔴 Error en borrarSolicitudesCaducadas (no se borró nada):', err?.message);
+    }
+  }));
 
   // SCRUM-475 · DERIVADA de lo que se montó, no escrita a mano. La línea de antes enumeraba seis
   // jobs sin haber comprobado ninguno: si alguien borraba un `cron.schedule`, seguía afirmándolo.

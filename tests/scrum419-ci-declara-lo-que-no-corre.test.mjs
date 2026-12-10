@@ -127,6 +127,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1897: eliminar un presupuesto (borrado, factura hija, la carrera contra el SET NULL, aceptado, con cobro y las puertas).
   // Necesita banco: crea facturas de verdad y lo que mide es el cerrojo y la FK del MOTOR.
   'scrum1897-eliminar-presupuesto.test.mjs': 6,
+  // SCRUM-2007: eliminar un trabajo VACÍO (borrado con fotos, facturado → 409, parte/gasto → 409, la carrera
+  // contra el parte que nace y las puertas). Necesita banco: crea una factura de verdad y lo que mide es el
+  // cerrojo del MOTOR. La lógica y las mutaciones, en la mitad determinista (corre siempre).
+  'scrum2007-eliminar-trabajo-vacio.test.mjs': 5,
   // SCRUM-1881: la restauración repone las secuencias aunque haya tablas sin `id`. Necesitan banco porque
   // quien lanza (42703) o devuelve null es el MOTOR; el suelo del fichero (la consulta) corre siempre.
   'scrum1881-restore-repone-secuencias.test.mjs': 2,
@@ -487,6 +491,15 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1900 (obra B): abrir el primer parte EMPIEZA el trabajo. Banco porque lo que mide es la FILA del Job
   // tras `POST /admin/partes` y el PATCH de estado. Su mitad determinista (FSM y helper) corre siempre.
   'scrum1900b-primer-parte-es-empezar.test.mjs': 1,
+  // SCRUM-2012: el técnico no cambia los asignados con `assignedUserIds`, con la ruta MONTADA. Banco porque lo
+  // que mide son las filas de `job_assignees` y la columna del principal; la mitad de la regla corre siempre.
+  'scrum2012-asignados-solo-admin.test.mjs': 1,
+  // SCRUM-2003: el formulario de consultoría con la app de verdad deja SU fila en `consultoria_solicitudes`
+  // (y la borra). Banco porque lo que mide es la fila; los 18 casos con entrega espía corren siempre.
+  'scrum2003-formulario-consultoria.test.mjs': 1,
+  // SCRUM-2003b: el borrado a los 12 meses (política firmada, c.23360) contra filas de verdad: cae lo viejo y se
+  // queda lo reciente. Las tres mitades sin base (corte, cron y texto de la política) corren siempre.
+  'scrum2003b-borrado-consultoria.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

@@ -24,7 +24,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos, verTodosLosTrabajos } from './_banco-vistas.mjs';
 import { datosDelCenso } from '../scripts/_datos-del-censo.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -114,6 +114,8 @@ async function lista({ estados, scheduledAt = OTRO_DIA, partes = [] }) {
   banco.ctx.renderAppView = (vista, o) => { navegado.push([vista, o]); };
   const r = await pintarVista(banco, 'renderJobsView');
   assert.equal(r.error, null, `🔴 la lista revienta: ${r.error && r.error.message}`);
+  // SCRUM-2009 · la lista abre en «Por hacer» (D1-A); este test mira también el TERMINADO.
+  verTodosLosTrabajos(r.contenedor);
   const filas = todos(r.contenedor).filter((n) => n.tagName === 'TR' && /\bjobs-fila\b/.test(String(n.className || '')));
   assert.equal(filas.length, estados.length, `🔴 CIEGO: pedí ${estados.length} Trabajos y salen ${filas.length} filas`);
   const porEstado = Object.fromEntries(estados.map((e) => [e, filas.find((f) => pintado(f).includes(`L-${e}`))]));
