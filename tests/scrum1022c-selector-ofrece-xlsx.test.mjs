@@ -7,6 +7,11 @@
 //
 // Que el `accept` ofrezca el `.xlsx` y que el servidor lo lea lo mide `scrum985` (su censo de
 // «Excel» en `public/`); aquí sólo el texto.
+//
+// SCRUM-1962 (10-dic-2026, S3): el paso que se mide es el de la vista previa (`importadorVistaPrevia.js`),
+// la pantalla que abre «Importar» desde SCRUM-1905b. Hasta hoy se medía el del modal viejo (`csvImport.js`),
+// que SCRUM-1955 dejó sin quien lo abra: el párrafo y la zona de arrastrar que ve el profesional no los
+// vigilaba nadie (hallazgo de J2 en SCRUM-1962). Misma exigencia —literal firmado, `constaAprobado`—.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +31,7 @@ const sinEtiquetas = (html) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ')
  */
 export function htmlDelPasoElegir(fuente) {
   const ini = fuente.indexOf('function pintarElegir()');
-  assert.ok(ini >= 0, '🔴 no encuentro `pintarElegir` en csvImport.js');
+  assert.ok(ini >= 0, '🔴 no encuentro `pintarElegir` en la pantalla de importar');
   const fin = fuente.indexOf("].join('')", ini);
   assert.ok(fin > ini, '🔴 no encuentro el final del array de `pintarElegir`');
   const cadenas = [...fuente.slice(ini, fin).matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
@@ -36,12 +41,12 @@ export function htmlDelPasoElegir(fuente) {
 /** Los dos textos del paso: el párrafo de arriba y el de la zona de arrastrar. */
 export function textosDelPaso(html) {
   const parrafo = html.match(/<p\b[^>]*>(.*?)<\/p>/);
-  const zona = html.match(/<div id="csv-dropzone"[^>]*>\s*<div\b[^>]*>(.*?)<\/div>/);
+  const zona = html.match(/<div id="[a-z]+-dropzone"[^>]*>\s*<div\b[^>]*>(.*?)<\/div>/);
   return { parrafo: parrafo && sinEtiquetas(parrafo[1]), zona: zona && sinEtiquetas(zona[1]) };
 }
 
 test('SCRUM-1022c · el modal, el botón y su tooltip pintan los literales FIRMADOS (constaAprobado)', () => {
-  const importar = leer('public/dashboard/js/csvImport.js');
+  const importar = leer('public/dashboard/js/importadorVistaPrevia.js');
   const clientes = leer('public/dashboard/js/customersView.js');
   const { parrafo, zona } = textosDelPaso(htmlDelPasoElegir(importar));
   const tooltip = clientes.match(/importBtn\.title\s*=\s*"([^"]*)"/);
@@ -69,7 +74,7 @@ test('SCRUM-1022c · CONTROL: el extractor ve los textos y quita las etiquetas',
   const fabricado = [
     'function pintarElegir() {', "  paso.innerHTML = [",
     "    '<p style=\"x\">', 'Sube <strong>esto</strong> ', 'y más.', '</p>',",
-    "    '<div id=\"csv-dropzone\" style=\"y\">', '<div style=\"z\">', 'Arrastra <span>aquí</span>', '</div>',",
+    "    '<div id=\"imp-dropzone\" style=\"y\">', '<div style=\"z\">', 'Arrastra <span>aquí</span>', '</div>',",
     "  ].join('');",
   ].join('\n');
   assert.deepEqual(textosDelPaso(htmlDelPasoElegir(fabricado)), { parrafo: 'Sube esto y más.', zona: 'Arrastra aquí' });
