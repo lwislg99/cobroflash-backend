@@ -64,6 +64,6 @@ nuevas del cobrado (`invoice.findMany`, `parteTrabajo.findMany`, `expense.findMa
 - Vecinos (341 ficheros por nombre: job, trabajo, cobr, parte, invoice, factura, webhook, psp…): 2721 tests,
   0 fallos, 43 saltados (sin base desechable).
 - `npm run pre-push`: el primer intento cayó en `scrum267` (este registro no llevaba el ancla
-  `**Medido contra:**`); con el ancla, se repite abajo.
+  `**Medido contra:**`); con el ancla, verde (39 ficheros, salida 0, sobre 6a3ea8793).
 
 Mutaciones: catálogo → `tests/scrum2016-cobrado-del-trabajo.test.mjs`
