@@ -286,3 +286,20 @@ el fichero. Todas cayeron en rojo:
 `docs/sql/despliegue/0001-sql-aplicado.sql` y `README.md` (nuevos) ·
 `tests/scrum2005b-sql-al-desplegar.test.mjs` (nuevo, 15 tests) · fila S5 en `docs/equipo/dos-equipos.md` §3.3 ·
 `.claude/carriles.json` + `.claude/rules/carril-s5.md`, regenerados con `node scripts/carriles.mjs generar`.
+
+## Fase 2 · el rojo del PR #3618 (10-dic, noche)
+
+**Medido contra:** run 48623147300 (cabeza `52356dc6174dc63b60379d546b153fb969f02004`), y el arreglo
+sobre esa cabeza + `git merge origin/main` (13 commits).
+
+Los dos rojos eran de MI test, no del código ni del guard (regla 41):
+
+| guard | qué cayó | arreglo |
+|---|---|---|
+| `scrum237-negacion-respaldada` | `scrum2005b…:207 «DATABASE_URL_STAGING\|DESTINO»` sin respaldo (NINGUNO 1) | sujeto común `salida` verificado por contenido + test HERMANO que sí llega a buscar la llave: cwd en un temporal vacío (sin `.env`, fuera de git), sale 2 en «no hay DATABASE_URL_STAGING» sin conectar |
+| `scrum864c-el-temporal-no-vuelve` | `scrum2005b…:29 mkdtempSync` que no se borra | `temporal()` de `tests/_temporal.mjs` |
+| `scrum976` (guards:entrada salió 1) y `meta-guard · parte 1` | eco de los dos de arriba | — |
+
+Corrido después del arreglo: los tres ficheros 28/28 (NINGUNO 0; con la cabeza vieja el 237 caía en
+local) · `npm run guards:entrada` 17 guards, 187/187, exit 0 · los 5 de árbol entero 38/38 ·
+`npm run pre-push`. Producción no cambia: sólo el test y este registro.

@@ -15,6 +15,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { formaFina } from '../scripts/_filtro-sql-aditivo.mjs';
+import { temporal } from './_temporal.mjs';
 import {
   CLAVE_CERROJO, DIR_DESPLIEGUE, PRIMERO, TABLA_REGISTRO, aplicarEnTransaccion, huella, interruptorEncendido, leerFicheros,
 } from '../scripts/_sql-despliegue.mjs';
@@ -26,7 +27,7 @@ const ADD_COL = 'ALTER TABLE "customers" ADD COLUMN "campos_extra" JSONB;\n';
 const DOS = 'CREATE TABLE "t_dos" ("id" SERIAL NOT NULL, "x" TEXT, CONSTRAINT "t_dos_pkey" PRIMARY KEY ("id"));\nCREATE INDEX "t_dos_x_idx" ON "t_dos"("x");\n';
 
 function dirCon(ficheros) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'yaqu-2005b-'));
+  const d = temporal('yaqu-2005b-');
   for (const [n, sql] of Object.entries(ficheros)) fs.writeFileSync(path.join(d, n), sql);
   return d;
 }
@@ -183,9 +184,9 @@ test('SCRUM-2005b · registrados que ya no están en el directorio: se dicen, no
 });
 
 // ── la cáscara, lanzada de verdad SIN ninguna llave ─────────────────────────────────────────
-function lanzar(argsCli, env) {
+function lanzar(argsCli, env, cwd = RAIZ) {
   const limpio = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^DATABASE_URL|^RAILWAY_|^YAQU_ENV_FILE$|^SQL_AL_DESPLEGAR$/.test(k)));
-  return spawnSync(process.execPath, [SCRIPT, ...argsCli], { cwd: RAIZ, encoding: 'utf8', env: { ...limpio, YAQU_ENV_FILE: path.join(os.tmpdir(), 'no-existe-2005b.env'), ...env } });
+  return spawnSync(process.execPath, [SCRIPT, ...argsCli], { cwd, encoding: 'utf8', env: { ...limpio, YAQU_ENV_FILE: path.join(os.tmpdir(), 'no-existe-2005b.env'), ...env } });
 }
 
 test('SCRUM-2005b · 🔴 APAGADO por defecto: sale 0 sin leer ni conectar, aunque el directorio sea malo', () => {
@@ -201,10 +202,24 @@ test('SCRUM-2005b · 🔴 APAGADO por defecto: sale 0 sin leer ni conectar, aunq
 test('SCRUM-2005b · 🔴 encendido y con un fichero NO aditivo: cae con 1 ANTES de buscar la llave', () => {
   const malo = dirCon({ [PRIMERO]: REGISTRO_SQL, '0002-borra.sql': 'ALTER TABLE "customers" DROP COLUMN "campos_extra";' });
   const r = lanzar(['--base', 'staging', '--dir', malo], { SQL_AL_DESPLEGAR: 'on' });
-  assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.stderr, /NO SE CONECTA/);
-  assert.match(r.stderr, /0002-borra\.sql/);
-  assert.doesNotMatch(r.stdout + r.stderr, /DATABASE_URL_STAGING|DESTINO/, 'ni siquiera buscó la llave');
+  const salida = r.stdout + r.stderr;
+  assert.equal(r.status, 1, salida);
+  assert.match(salida, /NO SE CONECTA/);
+  assert.match(salida, /0002-borra\.sql/);
+  assert.doesNotMatch(salida, /DATABASE_URL_STAGING|DESTINO/, 'ni siquiera buscó la llave');
+});
+
+test('SCRUM-2005b · control del anterior: con ficheros BUENOS sí llega a buscar la llave (y sin llave, 2 sin conectar)', () => {
+  // El hermano de la negación de arriba (SCRUM-237): el mismo token SÍ sale cuando el script pasa
+  // de la fase 1. Se lanza desde un temporal VACÍO —sin `.env` y fuera de git—, así que ningún
+  // candidato de `_cargar-env.mjs` trae llave: muere en «no hay DATABASE_URL_STAGING», sin conectar.
+  const bueno = dirCon({ [PRIMERO]: REGISTRO_SQL });
+  const r = lanzar(['--base', 'staging', '--dir', bueno], { SQL_AL_DESPLEGAR: 'on' }, temporal('yaqu-2005b-cwd-'));
+  const salida = r.stdout + r.stderr;
+  assert.equal(r.status, 2, salida);
+  assert.match(salida, /FICHEROS/);
+  assert.match(salida, /DATABASE_URL_STAGING|DESTINO/);
+  assert.match(r.stderr, /no hay DATABASE_URL_STAGING/);
 });
 
 test('SCRUM-2005b · encendido fuera de Railway y sin --base: 2, no conecta', () => {
