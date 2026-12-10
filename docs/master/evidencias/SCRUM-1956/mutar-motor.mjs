@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { mutacionesDeclaradas } from '../../../../scripts/meta-guard-mutaciones.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const TEST = 'tests/scrum1956b-motor-nif-y-nombre.test.mjs';
+// SCRUM-1956e: el test es argumento (por defecto, el de 1956b): `… mutar-motor.mjs tests/scrum1956e-columnas-por-contenido.test.mjs`
+const TEST = process.argv[2] ?? 'tests/scrum1956b-motor-nif-y-nombre.test.mjs';
 const MUTADO = 'dist/modules/system/domain/importadorClientes/motor.js';
 const CENTINELA = path.join(RAIZ, '.mutar1956b.en-curso');
 

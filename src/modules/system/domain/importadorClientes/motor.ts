@@ -22,7 +22,9 @@
 // 🔴 LO QUE NO SE ADIVINA: una cabecera que no está en el diccionario («Tfno», «Domic.»,
 // «NOMBRE COMUNIDAD») NO se interpreta por parecido. La v4 congelada lo hacía y metió basura (una
 // columna con UNA nota interna acabó siendo `nombre`). Las columnas SIN cabecera solo se deciden
-// por contenido COMPROBABLE: un correo se comprueba con una celda; un nombre, nunca.
+// por contenido COMPROBABLE: un correo se comprueba con una celda; un nombre, nunca. Desde SCRUM-1956e,
+// una cabecera fuera del diccionario tampoco se lee, pero su columna se decide por contenido si la
+// MAYORÍA de sus celdas se comprueba y no compite por el campo con otra (ver `proponerColumnas`).
 //
 // Los motivos son CÓDIGOS estables, no textos de pantalla (los textos los firma el fundador).
 
@@ -335,12 +337,43 @@ function anchoDe(tabla: Tabla): number {
   return tabla.filas.reduce((m, f) => Math.max(m, f.length), 0);
 }
 
+/** SCRUM-1956e · Más de la MITAD de las celdas no vacías valida (estricto: la mitad justa no basta). */
+function validaLaMayoria(datos: string[], rol: Rol): boolean {
+  return datos.length > 0 && proporcion(datos, rol) > 0.5;
+}
+
+/**
+ * SCRUM-1956e · Qué CAMPOS del cliente llena una columna con ese rol. Una cabecera RECONOCIDA de teléfono
+ * (o de contacto) los reclama todos los suyos: el motor reparte cada número en móvil o fijo, sea cual sea
+ * la columna. Una columna decidida por contenido reclama lo que su contenido dice: móvil si la mayoría de
+ * sus celdas trae un móvil, fijo si la trae de fijo; si no hay mayoría de ninguno, los dos.
+ */
+function camposQueLlena(rol: Rol, datos: string[], reconocida: boolean): string[] {
+  switch (rol) {
+    case 'correo': return ['email'];
+    case 'nif': return ['taxId'];
+    case 'cp': return ['billingPostalCode'];
+    case 'contacto': return ['email', 'mobile', 'phone'];
+    case 'telefono': {
+      if (reconocida) return ['mobile', 'phone'];
+      const tels = datos.map(telefonosDe);
+      const moviles = tels.filter((t) => t.some((x) => x.movil)).length * 2 > datos.length;
+      const fijos = tels.filter((t) => t.some((x) => !x.movil)).length * 2 > datos.length;
+      if (moviles && !fijos) return ['mobile'];
+      if (fijos && !moviles) return ['phone'];
+      return ['mobile', 'phone'];
+    }
+    default: return [];
+  }
+}
+
 function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Previa[]): Columna[] {
   const ncol = anchoDe(tabla);
   const cab = filaCabecera != null ? tabla.filas[filaCabecera - 1] ?? [] : [];
-  return Array.from({ length: ncol }, (_, j) => {
+  const datosDe = Array.from({ length: ncol }, (_, j) => celdasDeColumna(tabla, previa, j));
+  const columnas = Array.from({ length: ncol }, (_, j): Columna => {
     const cabecera = (cab[j] ?? '').trim();
-    const datos = celdasDeColumna(tabla, previa, j);
+    const datos = datosDe[j];
     const muestras = datos.slice(0, 5);
     const delDiccionario = cabecera ? rolDeCabecera(cabecera) : null;
 
@@ -362,6 +395,26 @@ function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Pre
     }
     return { indice: j, cabecera, rol: 'ignorar', origen: 'ninguno', muestras };
   });
+
+  // SCRUM-1956e · Una cabecera que NO está en el diccionario («Mov», «E-mial», «C.Post») ya no deja la
+  // columna en `ignorar` a ciegas. La cabecera sigue SIN leerse (ni abreviaturas ni «se parece a»):
+  // decide el CONTENIDO. Si la MAYORÍA de sus celdas no vacías valida con UNO solo de los comprobadores
+  // de arriba (teléfono, correo, NIF, CP), toma ese rol con origen `contenido`. Si con eso compite por un
+  // campo del cliente con otra columna, gana la de cabecera RECONOCIDA y, si no la hay, NINGUNA: se queda
+  // en `ignorar` para que decida la persona. Las columnas que ya estaban decididas no se tocan.
+  const candidatas = columnas.flatMap((c) => {
+    if (c.origen !== 'ninguno' || !c.cabecera) return [];
+    const roles = COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));
+    return roles.length === 1 ? [{ j: c.indice, rol: roles[0], campos: camposQueLlena(roles[0], datosDe[c.indice], false) }] : [];
+  });
+  const cuantas = new Map<string, number>();
+  const cuenta = (campos: string[]) => { for (const campo of campos) cuantas.set(campo, (cuantas.get(campo) ?? 0) + 1); };
+  for (const c of columnas) if (c.rol !== 'ignorar') cuenta(camposQueLlena(c.rol, datosDe[c.indice], c.origen === 'diccionario'));
+  for (const k of candidatas) cuenta(k.campos);
+  for (const k of candidatas) {
+    if (k.campos.every((campo) => cuantas.get(campo) === 1)) columnas[k.j] = { ...columnas[k.j], rol: k.rol, origen: 'contenido' };
+  }
+  return columnas;
 }
 
 // ── Construcción del cliente de UNA fila ───────────────────────────────────────

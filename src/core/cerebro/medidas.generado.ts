@@ -10,7 +10,7 @@ export const MEDIDAS: Readonly<Record<string, MedidaDeBanco | undefined>> = {
     "huellaPrompt": "7865dc50c51ebe35ef3793a748a429ad2ab3ed790c30a239fd7d446024dfd0c9",
     "metrica": "puntos_aceptando_sugerencias",
     "fecha": "2026-12-10",
-    "fuente": "SCRUM-1956 c.23375",
+    "fuente": "SCRUM-1956 c.23376",
     "acierto": 0.8693181818181818,
     "aciertos": 153,
     "de": 176,
@@ -19,13 +19,13 @@ export const MEDIDAS: Readonly<Record<string, MedidaDeBanco | undefined>> = {
       "aciertos": 155,
       "de": 176
     },
-    "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 153/176 (igual que el 10-dic). Re-sellado porque cambia el banco: el corrector empareja por palabras enteras y seguidas y no por subcadena (SCRUM-1956d); en H4 no mueve ninguna cifra. No pasa el umbral: el modelo solo sugiere.",
+    "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 153/176 (igual que el 10-dic). Re-sellado porque cambia el motor: una cabecera fuera del diccionario se decide por contenido si la mayoria de sus celdas valida y no compite por el campo (SCRUM-1956e); en H4 no mueve ninguna cifra. No pasa el umbral: el modelo solo sugiere.",
     "resultados": {
       "fichero": "tests/fixtures/banco-ia-importador/cintas-qwen.json",
       "sha256": "13d968a0026644179b92a5c3270e633bc1e8db0a9fa88bc47346348713c79a8a",
       "modelo": "qwen2.5:7b-instruct"
     },
-    "huellaBanco": "23a7de4e20553403412b54ead80d7ee0256ceeb9fdd8caa0c8e88689671510da",
+    "huellaBanco": "d7128e5b2593e9e01341a6fd87342660898993695ac5f2d029eb8e0fee81297b",
     "acta": "docs/cerebro/medidas/importador.mapeo_columnas.v1.json",
     "pruebaReal": {
       "fuente": "SCRUM-1879 c.23151",
@@ -33,6 +33,6 @@ export const MEDIDAS: Readonly<Record<string, MedidaDeBanco | undefined>> = {
       "de": 192,
       "conUnaEdicion": 192
     },
-    "sello": "8c696fabecfe05c9121b0126d2395def7f7c1cff53438de7e12c498616752188"
+    "sello": "71d6ad1d3b61a8d5dea84de515bac47cbfb81c8278793abd04fae79f28706a42"
   }
 };

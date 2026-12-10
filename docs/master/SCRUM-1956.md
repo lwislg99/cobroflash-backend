@@ -270,3 +270,81 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar.mjs`
 | volver a la subcadena tiene que tumbar el test | `MUTACIONES_QUE_ME_TUMBAN` del mismo test; corrida arriba |
 | vuelve a medir el banco entero; si baja algo, PARA | tabla de arriba: 2 suben, 0 bajan |
 | re-ancla con línea fechada y re-sella con medir-tarea | `ancla.json` (historial 2026-12-11); `docs/cerebro/medidas/importador.mapeo_columnas.v1.json` (fuente c.23375) |
+
+---
+
+# SCRUM-1956e · columnas con cabecera fuera del diccionario, decididas por contenido (S1, apéndice)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T23:47Z (cabecera `Date` de GitHub; 11-dic 00:47 en Madrid) · 0 commits por detrás.
+
+A9: sin fallo que generalice — la primera simulación del techo, sin regla de competencia, BAJABA dos juegos que la cura no buscaba: «EXPEDIENTE» (H3a, números que pasan por CP) y «TELEFONO PORTERO» (H4b). Lo cazó simular la cura sobre los 6 juegos ANTES de tocar el motor, no solo sobre los dos que tenían que subir; la regla «gana la cabecera reconocida» es la que las deja en `ignorar`, y el caso ④a del test lo ata.
+
+11-dic-2026 · worktree `C:/yaqu-wt/s1-11dic-1956e` · rama `scrum-1956e-columnas-por-contenido`, partida de la punta LOCAL de S3 (`scrum-1956d-corrector-exacto` @5fb6651e7e5a5f347379d7839ed888d29cc8a508, la cadena entera de 1956) · sesión S1. Encargo del orquestador (plan aprobado por él; MI LECTURA, sin firma del fundador). LOCAL, sin empujar. Sin esquema, dinero, flags ni red; nada del merchant 47. Datos 100 % sintéticos. H5 solo se ha medido en cifras (ni cabeceras ni contenido); H6 no se ha visto.
+
+## ① El techo, medido antes de tocar el motor
+
+Sobre los 126 puntos del encargo (NIF válido, 0 ediciones: H3b 58, H5b 32, H2 19, H5c 9, H5d 8), **49 son de columnas validables por contenido**: H2 «Tfnos» 11; H3b 38 («Mov», «Tlfno.», «E-mial», «C.Post» y las 3 filas `solo_nombre` cuya única llave estaba en esas columnas). Los otros 77 no lo son y quedan fuera: dirección y población abreviadas (H2 «Poblac.» 8; H3b «Domic.»/«Pob» 20), H5b 32 y H5d 8 (nombre: `sin_nombre`) y H5c 9 (una columna que no valida como nada).
+
+## La cura (`proponerColumnas`, `src/modules/system/domain/importadorClientes/motor.ts`)
+
+- Una columna con cabecera que NO está en el diccionario cerrado (origen `ninguno`) toma teléfono, correo, NIF o CP si la **MAYORÍA estricta** de sus celdas no vacías valida con UNO solo de los comprobadores que ya existían (`COMPROBADORES`). La mitad justa no basta. Origen `contenido`, el que ya existía; sin estado, motivo, duda ni texto nuevos (la vista previa no pinta nota para `contenido` sin corrección).
+- **Competencia**, por CAMPO del cliente (`mobile`, `phone`, `email`, `taxId`, `billingPostalCode`): si otra columna llena ese campo, gana la de cabecera reconocida y, si no la hay, ninguna (la candidata se queda en `ignorar`, para la persona). Las columnas que ya estaban decididas no se tocan.
+- MI LECTURA de «el mismo campo»: móvil y fijo son dos campos. Una cabecera RECONOCIDA de teléfono (o de contacto) los reclama los dos, porque el motor reparte cada número en uno u otro sea cual sea la columna. Una columna decidida por contenido reclama lo que dice su contenido: móvil si la mayoría de sus celdas trae un móvil, fijo si la trae de fijo, los dos si no hay mayoría. Así «Mov» (móviles) y «Tlfno.» (fijos) no compiten, y «TELEFONO PORTERO» sigue en `ignorar` en H4b y en el control de 1956b (lo reclama «TELEFONO»/«MOVIL»). Con la lectura «mismo rol», «Mov» y «Tlfno.» se anularían entre sí (H3b subiría mucho menos).
+- Sin listas de abreviaturas: la cabecera no se lee. Nombre, dirección y población abreviados, fuera.
+
+## Antes → después (banco entero, 108 cifras, motor real de `dist/`)
+
+| cifra | antes | después |
+|---|---:|---:|
+| H2 · tal cual · `puntos0` / `puntos1` | 64 / 75 | **75 / 82** |
+| H2 · NIF válido · `puntos0` / `puntos1` | 69 / 80 | **80 / 87** |
+| H3b · tal cual · `puntos0` / `puntos1` | 3 / 33 | **44 / 54** |
+| H3b · NIF válido · `puntos0` / `puntos1` | 29 / 48 | **59 / 69** |
+| `edicionesCinta` (sentido 0 en el trinquete) | H2 3 · H3b 3 | H2 2 · H3b 4 |
+| las otras 96 | = | = |
+| registro (H4 tal cual, aceptando la cinta) | 153/176 | **153/176** |
+
+Empeoran: **0**. Sobrantes y perdidas en silencio, 0 en todas. Ley ① intacta (mismo plan con y sin la cinta). H5a-d, solo cifras: sin cambios en ninguna variante.
+
+Logrado **41 de los 49** del techo (NIF válido · 0). Los 8 que faltan son «E-mial» (H3b): compite por el correo con «Teléfono», cabecera reconocida a la que el contenido ya corregía a correo (trae un correo). Gana esa, como dice la regla; para que «E-mial» entre haría falta decidir si una columna CORREGIDA cuenta como «reconocida» para el campo nuevo, y eso no es de este encargo.
+
+`edicionesCinta` de H3b 3 → 4: la cinta de Qwen contestó `ignorar` para «Mov» y «C.Post». Ahora que el código las decide, esa respuesta sale como sugerencia que DISCREPA; `puntosCinta` no cambia. En H2 baja de 3 a 2: la sugerencia de «Tfnos» ya no hace falta.
+
+Desglose (NIF válido · 0): H2 `campo:columna_ignorar` 19 → 8 (solo «Poblac.»). H3b `fila:rechazada:solo_nombre` 24 → **0**; `campo:columna_ignorar` 34 → 28 («E-mial» 8 + «Domic.»/«Pob» 20). Tal cual, H3b `solo_nombre` 80 → 8 (la fila que solo tiene el DNI de relleno malo).
+
+## Re-anclado (solo subidas; ningún guard bajado)
+
+- `ancla.json`: 12 cifras y la línea `2026-12-11 · SCRUM-1956e · …` en su historial (comprobado: ancla = medida en las 108).
+- Re-sellado con `node scripts/cerebro/medir-tarea.mjs --tarea importador.mapeo_columnas --prompt-en …/banco-cerebro/hibrido/v4.mjs` (sha256 6bb2367e…, el del acta anterior) `--fuente "SCRUM-1956 c.23376"` (mi comentario con esta medida) `--prueba-real "SCRUM-1879 c.23151:0/192:192"` (intacta). El acta conserva 153/176 y la fecha; cambian la fuente, la nota y el sha256 de `motor.ts`. Regenera `src/core/cerebro/medidas.generado.ts`.
+- `scrum1924`: la foto pasa de `c.23375` a `c.23376` (misma fecha, mismo 153/176).
+- `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`: el test es ahora un argumento (por defecto, el de 1956b).
+
+## Rojo primero y mutaciones
+
+`tests/scrum1956e-columnas-por-contenido.test.mjs`, 6 casos. Contra el `dist/` de la base: **5 rojos** (① ×2, ③ y ④ por sus controles positivos, ⑤) y el control ② en verde, como debe un control. Con la cura: 6/6. Controles: «Observ.» (fuera del diccionario) con UN número entre textos no pasa a teléfono, y «Notas» (del diccionario) con mayoría de teléfonos sigue siendo notas; una columna mixta (2 teléfonos de 4, la mitad justa) se queda en `ignorar`, y con 3 de 4 sí pasa (control positivo); «Expediente» contra «CP» y «Tel. portería» contra «Teléfono» pierden; dos columnas de correo sin cabecera reconocida, ninguna; móviles y fijos en dos columnas no compiten; dos de móviles sí.
+
+Mutaciones: catálogo → `tests/scrum1956e-columnas-por-contenido.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+`node docs/master/evidencias/SCRUM-1956/mutar-motor.mjs tests/scrum1956e-columnas-por-contenido.test.mjs`: BASE verde, **2 de 2 mueren** (quitar la mayoría tumba ②; quitar el control de competencia tumba ④). El de 1956b, re-corrido sobre el motor curado: BASE verde, **3 de 3 mueren**. `dist` restaurado byte a byte.
+
+## Medido
+
+- `npm run build` salida 0 sobre el último cambio de `src/` (incluido `medidas.generado.ts`).
+- Vecinos y `npm run pre-push`: en la sección de resultado de abajo.
+- La tanda completa NO la he corrido (sin turno, A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| ① MIDE PRIMERO … esa cifra es el techo de esta cura | sección ① de arriba (49 de 126); SCRUM-1956 c.23376 |
+| ② TEST EN ROJO y la cura en el MOTOR … SOLO si la MAYORÍA de sus celdas no vacías valida | `tests/scrum1956e-columnas-por-contenido.test.mjs` ①; `proponerColumnas` |
+| un CONTROL con una columna «Notas» con teléfonos dentro que NO pase a teléfono | mismo test, caso ② |
+| otro con una columna mixta que tampoco | mismo test, caso ③ |
+| si dos columnas compiten … gana la cabecera reconocida o, si no hay, ninguna | mismo test, caso ④ |
+| ③ 108 cifras antes y después: NINGUNA puede bajar; registro no baja de 153/176 | tabla de arriba (0 empeoran; 153/176) |
+| columna_ignorar y solo_nombre de esas columnas, hacia 0 | desglose de arriba: a 0 salvo «E-mial» (8, por la regla de competencia) |
+| re-ancla al alza con línea fechada y re-sella con medir-tarea, con un comentario tuyo como fuente | `ancla.json` (historial 2026-12-11); acta con fuente `SCRUM-1956 c.23376` |
+| ④ mutaciones (quitar la mayoría, quitar el control) tienen que morir | `MUTACIONES_QUE_ME_TUMBAN`; corrida arriba, 2/2 |
+| vecinos y `npm run pre-push` | sección de resultado de abajo |
