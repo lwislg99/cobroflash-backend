@@ -109,7 +109,7 @@ export const MODULOS_FISCALES = ['fiscal', 'invoicing'];
  * meter un módulo aquí es afirmar que un robot puede tocarlo sin que lo mire una persona.
  */
 export const MODULOS_NO_FISCALES = [
-  'ai', 'auth', 'billing', 'expenses', 'exports', 'jobs', 'maintenance', 'messaging',
+  'ai', 'auth', 'billing', 'consultoria', 'expenses', 'exports', 'jobs', 'maintenance', 'messaging',
   'metrics', 'payments', 'products', 'providers', 'quoteRequests', 'quotes', 'reports',
   'search', 'system', 'team', 'templates', 'whatsappBot',
 ];
