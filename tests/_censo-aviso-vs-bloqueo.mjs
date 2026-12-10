@@ -254,7 +254,147 @@ export function censarEjecucionDelVencimiento(raizSrc) {
 const SENALES_TIEMPO = /\b(lt|lte|gt|gte)\b/;
 const SENALES_VENCIMIENTO = /plan|trial|planExpiresAt|lastSeen|inactiv/i;
 
-export function censarBorrados(raizSrc) {
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// 🔴 SCRUM-337 (10-dic-2026) · EL ALCANCE DE LA CAPA ① SE AJUSTA A SU PROPÓSITO — no se afloja
+//
+// La capa ① existe para que `trialExpired` («tus datos siguen aquí») no se rompa: protege datos
+// DEL PROFESIONAL. Un borrado por tiempo sobre filas que no son de ningún profesional —p. ej. las
+// solicitudes de consultoría de visitantes, que la política de privacidad firmada promete borrar a
+// los 12 meses (SCRUM-2003 c.23360)— no puede romper esa promesa, y tumbarlo es gritar fuera de
+// su propósito: un guard que grita sin motivo acaba apagado.
+//
+// LA EXCEPCIÓN ES ESTRUCTURAL, NUNCA POR NOMBRE. Se lee `prisma/schema.prisma` y se calcula qué
+// modelos están ALCANZADOS por un profesional:
+//   · las semillas: `Merchant` y todo modelo con un campo `merchantId`;
+//   · y TODO lo que esté unido a una semilla por cualquier relación, en CUALQUIER sentido y a
+//     CUALQUIER distancia. Más estricto que «relación directa»: una línea de presupuesto no lleva
+//     `merchantId` y es del profesional porque cuelga de su presupuesto; y un padre ajeno con un
+//     hijo del profesional puede llevárselo en cascada. Ante la duda, dentro (= rojo).
+// Sólo un borrado con señal de TIEMPO sobre un modelo FUERA de ese alcance deja de contar como
+// purga. Las señales de VENCIMIENTO (`plan`, `trial`, `inactiv`…) siguen en rojo siempre.
+//
+// FAIL-CLOSED, porque «no pude mirar» ≠ «no hay nada»: si el schema no se puede leer, si una
+// línea de un modelo no se entiende, o si el modelo del borrado no se resuelve, NO hay excepción.
+// Y la capa ② no cambia: el sitio nuevo sigue teniendo que declararse en BORRADOS_DECLARADOS.
+
+/** Quita un comentario `//` (también `///`) que no esté dentro de una cadena. */
+function sinComentario(linea) {
+  let enCadena = false;
+  for (let i = 0; i < linea.length; i++) {
+    const c = linea[i];
+    if (c === '\\' && enCadena) { i++; continue; }
+    if (c === '"') enCadena = !enCadena;
+    else if (!enCadena && c === '/' && linea[i + 1] === '/') return linea.slice(0, i);
+  }
+  return linea;
+}
+
+/**
+ * Lee los modelos de un `schema.prisma` LÍNEA A LÍNEA, con su gramática: bloques
+ * `model|enum|type|view|generator|datasource`, y dentro de un modelo sólo campos
+ * (`nombre Tipo[?|[]] atributos…`) o atributos de bloque (`@@…`). Cualquier otra cosa LANZA:
+ * un lector que se salta lo que no entiende daría un alcance incompleto, y eso es un verde falso.
+ */
+export function leerModelosDelSchema(texto) {
+  const modelos = new Map();
+  let bloque = null; // { clase, nombre, campos? }
+  const lineas = texto.split(/\r?\n/);
+  for (let n = 0; n < lineas.length; n++) {
+    const l = sinComentario(lineas[n]).trim();
+    if (!l) continue;
+    if (!bloque) {
+      const abre = /^(model|enum|type|view|generator|datasource)\s+(\w+)\s*\{$/.exec(l);
+      if (!abre) throw new Error(`schema.prisma:${n + 1}: fuera de bloque y no abre ninguno: «${l}»`);
+      bloque = { clase: abre[1], nombre: abre[2], campos: [] };
+      continue;
+    }
+    if (l === '}') {
+      if (bloque.clase === 'model' || bloque.clase === 'view') {
+        if (modelos.has(bloque.nombre)) throw new Error(`schema.prisma: modelo repetido ${bloque.nombre}`);
+        modelos.set(bloque.nombre, bloque.campos);
+      }
+      bloque = null;
+      continue;
+    }
+    if (bloque.clase !== 'model' && bloque.clase !== 'view') continue; // enum/generator/…: no son filas
+    if (l.startsWith('@@')) continue;
+    const campo = /^(\w+)\s+(Unsupported\("[^"]*"\)|\w+)(\[\]|\?)?(?:\s+@.*)?$/.exec(l);
+    if (!campo) throw new Error(`schema.prisma:${n + 1}: línea de ${bloque.nombre} que no se entiende: «${l}»`);
+    bloque.campos.push({ nombre: campo[1], tipo: campo[2] });
+  }
+  if (bloque) throw new Error(`schema.prisma: el bloque ${bloque.nombre} no se cierra`);
+  return modelos;
+}
+
+/**
+ * Qué modelos están al alcance de un profesional, derivado del schema. Devuelve también el
+ * accesor del cliente Prisma de cada modelo (`ConsultoriaSolicitud` → `consultoriaSolicitud`),
+ * que es lo que aparece en el código (`prisma.consultoriaSolicitud.deleteMany`).
+ */
+export function alcanceDelProfesional(textoSchema) {
+  const modelos = leerModelosDelSchema(textoSchema);
+  if (!modelos.has('Merchant')) throw new Error('schema.prisma: no aparece el modelo Merchant');
+
+  const vecinos = new Map([...modelos.keys()].map((m) => [m, new Set()]));
+  const semillas = ['Merchant'];
+  for (const [nombre, campos] of modelos) {
+    if (campos.some((c) => c.nombre === 'merchantId')) semillas.push(nombre);
+    for (const c of campos) {
+      if (c.tipo !== nombre && modelos.has(c.tipo)) {
+        vecinos.get(nombre).add(c.tipo);
+        vecinos.get(c.tipo).add(nombre);
+      }
+    }
+  }
+  const delProfesional = new Set();
+  const cola = [...semillas];
+  while (cola.length) {
+    const m = cola.pop();
+    if (delProfesional.has(m)) continue;
+    delProfesional.add(m);
+    cola.push(...vecinos.get(m));
+  }
+
+  const porAccesor = new Map();
+  for (const nombre of modelos.keys()) {
+    const accesor = nombre.charAt(0).toLowerCase() + nombre.slice(1);
+    // Dos modelos con el mismo accesor no compilarían en Prisma; si pasara, no se resuelve ninguno.
+    porAccesor.set(accesor, porAccesor.has(accesor) ? null : nombre);
+  }
+  return { modelos, delProfesional, porAccesor };
+}
+
+/**
+ * Lee el schema del árbol y calcula el alcance. NUNCA lanza: devuelve `{ ok: false, motivo }`, y
+ * con `ok: false` la excepción de la capa ① no se aplica a nadie (fail-closed). El SUELO ④ del
+ * test exige `ok: true`, así que un schema ilegible también es un rojo por sí mismo.
+ */
+export function leerAlcance(raizArbol) {
+  try {
+    const texto = fs.readFileSync(path.join(raizArbol, 'prisma', 'schema.prisma'), 'utf8');
+    return { ok: true, ...alcanceDelProfesional(texto) };
+  } catch (e) {
+    return { ok: false, motivo: String(e && e.message || e) };
+  }
+}
+
+/**
+ * ¿Este borrado cuenta como purga para la capa ①? Pura, para que el test la ejercite con
+ * fixtures sin montar un árbol. `alcance` es lo que devuelve `leerAlcance`.
+ */
+export function veredictoDeBorrado(filtro, accesor, alcance) {
+  if (SENALES_VENCIMIENTO.test(filtro)) return { sospechoso: true, alcance: 'señal de vencimiento' };
+  if (!SENALES_TIEMPO.test(filtro)) return { sospechoso: false, alcance: null };
+  if (!alcance || !alcance.ok) {
+    return { sospechoso: true, alcance: `schema ilegible (${alcance ? alcance.motivo : 'sin alcance'})` };
+  }
+  const modelo = alcance.porAccesor.get(accesor);
+  if (!modelo) return { sospechoso: true, alcance: `modelo «${accesor}» sin resolver en schema.prisma` };
+  if (alcance.delProfesional.has(modelo)) return { sospechoso: true, alcance: `${modelo}: al alcance del profesional` };
+  return { sospechoso: false, alcance: `${modelo}: fuera del alcance de cualquier profesional (sin merchantId ni relación que llegue a Merchant)` };
+}
+
+export function censarBorrados(raizSrc, alcance = leerAlcance(path.dirname(raizSrc))) {
   const sitios = [];
   for (const abs of ficherosTs(raizSrc)) {
     const rel = path.relative(path.dirname(raizSrc), abs).replace(/\\/g, '/');
@@ -272,6 +412,7 @@ export function censarBorrados(raizSrc) {
         const nth = (vistos.get(clave) ?? 0) + 1;
         vistos.set(clave, nth);
         const args = n.arguments[0] ? n.arguments[0].getText(sf).replace(/\s+/g, ' ') : '';
+        const veredicto = veredictoDeBorrado(args, modelo, alcance);
         sitios.push({
           fichero: rel,
           linea: linea(n),
@@ -279,7 +420,9 @@ export function censarBorrados(raizSrc) {
           metodo,
           // Identidad por ocurrencia, NUNCA por línea (mismo criterio que el censo de montajes).
           id: `${rel}::${clave}#${nth}`,
-          sospechoso: SENALES_TIEMPO.test(args) || SENALES_VENCIMIENTO.test(args),
+          sospechoso: veredicto.sospechoso,
+          // Por qué la capa ① lo trata como lo trata (null = sin señal de tiempo ni de vencimiento).
+          alcance: veredicto.alcance,
           filtro: args.slice(0, 160),
         });
       }
