@@ -1,66 +1,126 @@
 // public/consultoria/consultoria.js — SCRUM-1959: el script de la página de consultorías, fuera del HTML
 // porque la CSP que se va a aplicar es `script-src 'self'` (SCRUM-1637/1866).
-// SCRUM-2002 (v3, fase B): ① intro con un cerebro de luz que se completa (saltable; sin intro con
-// movimiento reducido) · ② un solo fondo de partículas que cambia de forma con el scroll (cerebro →
-// departamentos → campo) · ③ el método como cable · ④ la oficina que se toca · ⑤ la esfera de la IA
-// propia · ⑥ el recibo del diagnóstico. Motor de partículas propio: /consultoria/particulas.js.
+// SCRUM-2002 (v3, fase C): ① intro con el cerebro de luz · ② UNA figura de partículas detrás de toda la
+// página que se convierte en lo de cada sección (cerebro → cable → oficina → esfera → ERP → recibo) y se
+// difumina al pasar el ratón · ③ el método como cable vertical · ④ la oficina con YaQu IA en el centro ·
+// ⑤ el faldón · ⑥ el recibo · ⑦ el cursor de puntitos. Movimiento reducido: cada sección, quieta.
 (function () {
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finoPuntero = matchMedia('(hover: hover) and (pointer: fine)').matches;
   var html = document.documentElement;
   if (/[?&]limpio\b/.test(location.search)) html.classList.add('limpio');
   if (!reduce) document.body.classList.add('anim');
   function acota(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function suave(x) { x = acota(x, 0, 1); return x * x * (3 - 2 * x); }
-  var movil = function () { return innerWidth < 760; };
+  var movil = function () { return innerWidth < 900; };
   var P = window.Particulas;
 
-  /* ── ② el fondo: un lienzo fijo; su forma la decide la sección que está en pantalla ───────── */
+  /* ── el logo: tres variantes dentro de la marca (verde vivo → cian del logo de YaQu); ?logo=1|2|3 ── */
+  var vLogo = +((/[?&]logo=([123])/.exec(location.search) || [])[1] || 1);
+  html.classList.add('logo-v' + vLogo);
+  function logoSvg(v, id) {
+    var g = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>';
+    var mezcla = function (t) { var a = [34, 197, 94], b = [34, 211, 238]; return 'rgb(' + a.map(function (x, k) { return Math.round(x + (b[k] - x) * t); }).join(',') + ')'; };
+    var s = '', k;
+    if (v === 1) { // sello: el disco de la marca con su órbita de puntos
+      for (k = 0; k < 18; k++) { var a = k / 18 * 6.2832 - 1.2; s += '<circle cx="' + (17 + 15.4 * Math.cos(a)).toFixed(2) + '" cy="' + (17 + 15.4 * Math.sin(a)).toFixed(2) + '" r="' + (0.55 + 0.55 * (k / 17)).toFixed(2) + '" fill="#46FFA6" opacity="' + (0.25 + 0.75 * (k / 17)).toFixed(2) + '"/>'; }
+      return '<svg class="logo-m" viewBox="0 0 34 34" aria-hidden="true">' + g + '<circle cx="17" cy="17" r="11.6" fill="url(#' + id + ')"/><text x="17" y="21.1" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="10.5" letter-spacing="-.4" fill="#052e16">YQ</text>' + s + '</svg><span class="logo-w">Ya<i>Qu</i></span>';
+    }
+    if (v === 2) { // la Q hecha de puntos
+      for (k = 0; k < 16; k++) { var b = k / 16 * 6.2832 - 1.57; s += '<circle cx="' + (10 + 8 * Math.cos(b)).toFixed(2) + '" cy="' + (11 + 8 * Math.sin(b)).toFixed(2) + '" r="1.7" fill="' + mezcla(k / 15) + '"/>'; }
+      s += '<circle cx="15.6" cy="16.8" r="1.5" fill="#22d3ee"/><circle cx="18.4" cy="19.6" r="1.25" fill="#22d3ee" opacity=".8"/><circle cx="21" cy="22.2" r="1" fill="#22d3ee" opacity=".55"/>';
+      return '<span class="logo-w">Ya</span><svg class="logo-q" viewBox="0 0 23 23" aria-hidden="true">' + s + '</svg><span class="logo-w"><i>u</i></span>';
+    }
+    // 3 · monograma en matriz de puntos: una Q encendida en una rejilla de 5 × 5
+    var Q = ['01110', '10001', '10101', '10010', '01101'];
+    for (var f = 0; f < 5; f++) for (var c = 0; c < 5; c++) {
+      var on = Q[f][c] === '1';
+      s += '<circle cx="' + (4 + c * 6.5) + '" cy="' + (4 + f * 6.5) + '" r="' + (on ? 2.3 : 1.2) + '" fill="' + (on ? 'url(#' + id + ')' : '#2A2C33') + '"/>';
+    }
+    var g3 = '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="34" y2="34"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>';
+    return '<svg class="logo-m" viewBox="0 0 34 34" aria-hidden="true">' + g3 + s + '</svg><span class="logo-w">Ya<i>Qu</i></span>';
+  }
+  document.querySelectorAll('[data-logo]').forEach(function (el, k) { el.innerHTML = logoSvg(vLogo, 'lg' + k); });
+  document.querySelectorAll('.logo-elige a').forEach(function (a) { if (a.textContent === String(vLogo)) a.setAttribute('aria-current', 'true'); });
+
+  /* ── ② la figura: un lienzo fijo; su forma y su sitio los decide la sección que está en pantalla ─ */
   var fondoCv = document.getElementById('fondo');
   var fondo = null;
   try {
     if (P) fondo = P.motor(fondoCv, {
-      n: movil() ? 6500 : 12000, semilla: 11,
-      estados: [P.formas.cerebro, P.formas.cumulos, P.formas.campo, P.formas.nube],
+      n: movil() ? 7000 : 13000, semilla: 11,
+      estados: [P.formas.cerebro, P.formas.cable, P.formas.oficina, P.formas.esfera, P.formas.erp, P.formas.recibo],
       // el cerebro se completa de atrás hacia delante, con un poco de desorden
       umbral: function (i, x, y, z, rnd) { return acota((z / 1.1 + 1) / 2, 0, 1) * 0.78 + rnd() * 0.2; }
     });
   } catch (e) { fondo = null; }
   if (!fondo) { try { fondoCv.remove(); } catch (e) {} }
 
-  // parámetros de cada estado: [alpha, escala escritorio, escala móvil, centro y, deriva, tamaño, centro x en escritorio]
-  var ESTADOS = [
-    [1.0, 0.95, 0.56, 0.03, 0.012, 1.0, 0],
-    [0.7, 0.62, 0.46, 0.0, 0.02, 1.0, 0.42],
-    [0.32, 0.9, 0.9, 0.0, 0.05, 0.9, 0]
-  ];
-  var anclas = Array.prototype.slice.call(document.querySelectorAll('[data-estado]'));
-  function pesos() {
-    var w = [0, 0, 0, 0], v = innerHeight * 0.5, prev = null;
-    for (var i = 0; i < anclas.length; i++) {
-      var r = anclas[i].getBoundingClientRect(), c = { y: (r.top + r.bottom) / 2, e: +anclas[i].getAttribute('data-estado') };
-      if (c.y >= v) {
-        if (!prev) { w[c.e] = 1; return w; }
-        var f = suave(((v - prev.y) / (c.y - prev.y) - 0.3) / 0.4);
-        w[prev.e] += 1 - f; w[c.e] += f; return w;
-      }
-      prev = c;
-    }
-    w[prev ? prev.e : 2] = 1; return w;
+  // pose de cada sección: forma (e), centro (cx, cy) y escala en escritorio [d] y en móvil [m], brillo (a),
+  // inclinación (rx), giro base (ry), giro continuo (spin) y si está formada (b = 2) o suelta en nube (b = 0)
+  var POSES = {
+    hero:     { e: 0, d: [0, 0.03, 0.95, 1], m: [0, 0.14, 0.6, 0.85], rx: -0.22, ry: 0.6, spin: 0.11, b: 2 },
+    enfoque:  { e: 0, d: [0.55, 0.22, 0.6, 0.8], m: [0.35, 0.42, 0.42, 0.3], rx: -0.22, ry: 0.6, spin: 0.11, b: 2 },
+    metodo:   { e: 1, d: [-0.5, -0.3, 0.48, 1], m: [0.78, 0, 0.5, 0.35], rx: -0.12, ry: 0, spin: 0.32, b: 2 },
+    oficina:  { e: 2, d: [0.34, -0.02, 0.66, 1], m: [0, 0.02, 0.3, 0.9], rx: 0.62, ry: 0.3, spin: 0.035, b: 2 },
+    ia:       { e: 3, d: [-0.48, 0, 0.62, 1], m: [0, 0.32, 0.45, 0.45], rx: -0.25, ry: 0, spin: 0.2, b: 2 },
+    erp:      { e: 4, d: [0.52, 0.02, 0.6, 0.95], m: [0, 0.5, 0.3, 0.35], rx: -0.1, ry: -0.42, spin: 0, b: 2 },
+    nube:     { e: 4, d: [0, 0, 0.9, 0.38], m: [0, 0, 0.9, 0.3], rx: -0.2, ry: 0, spin: 0.03, b: 0 },
+    recibo:   { e: 5, d: [-0.6, -0.62, 0.32, 0.5], m: [0.6, -0.55, 0.3, 0.25], rx: -0.06, ry: 0.3, spin: 0, b: 2 }
+  };
+  var anclas = Array.prototype.slice.call(document.querySelectorAll('[data-pose]'));
+  /** Qué poses pesan ahora: la de la sección que cruza el centro de la pantalla y, cerca de un borde, la vecina. */
+  function mezcla() {
+    var v = innerHeight * 0.5, B = innerHeight * 0.3, n = anclas.length, cur = 0, tops = [];
+    for (var i = 0; i < n; i++) { tops.push(anclas[i].getBoundingClientRect().top); if (tops[i] <= v) cur = i; }
+    var res = [[cur, 1]];
+    if (reduce) return res;
+    var dA = v - tops[cur];
+    if (cur > 0 && dA < B) { var f = suave(0.5 + dA / (2 * B)); res = [[cur, f], [cur - 1, 1 - f]]; }
+    else if (cur < n - 1) { var dN = tops[cur + 1] - v; if (dN < B) { var g = suave(0.5 + dN / (2 * B)); res = [[cur, g], [cur + 1, 1 - g]]; } }
+    return res;
   }
   var raton = { x: 0, y: 0, ax: 0, ay: 0 };
-  addEventListener('pointermove', function (e) { raton.x = e.clientX / innerWidth - 0.5; raton.y = e.clientY / innerHeight - 0.5; }, { passive: true });
+  // la estela del ratón (coordenadas de la figura: -1..1); cada punto se apaga en ~1 s y la figura se rehace
+  var estela = new Float32Array(12), estelaK = 0, ultEstela = { x: 9, y: 9, t: 0 };
+  addEventListener('pointermove', function (e) {
+    raton.x = e.clientX / innerWidth - 0.5; raton.y = e.clientY / innerHeight - 0.5;
+    if (reduce || !finoPuntero) return;
+    var nx = e.clientX / innerWidth * 2 - 1, ny = 1 - e.clientY / innerHeight * 2, ahora = performance.now();
+    if (Math.abs(nx - ultEstela.x) + Math.abs(ny - ultEstela.y) > 0.05 || ahora - ultEstela.t > 140) {
+      estela[estelaK * 3] = nx; estela[estelaK * 3 + 1] = ny; estela[estelaK * 3 + 2] = 1;
+      estelaK = (estelaK + 1) % 4; ultEstela = { x: nx, y: ny, t: ahora };
+    }
+  }, { passive: true });
 
   var intro = { activa: false, t0: 0, dur: 2900, build: 2 };
+  var giro = 0, tPrev = 0, estado = { oficina: 0, sel: -1, lit: 0, litW: 0 };
   function pintaFondo(t) {
     if (!fondo) return;
-    var w = intro.activa ? [1, 0, 0, 0] : pesos(), m = movil(), u = { w: w, t: t / 1000, build: intro.build };
-    var a = 0, esc = 0, cy = 0, der = 0, sz = 0, cx = 0;
-    for (var k = 0; k < 3; k++) { var E = ESTADOS[k]; a += w[k] * E[0]; esc += w[k] * (m ? E[2] : E[1]); cy += w[k] * E[3]; der += w[k] * E[4]; sz += w[k] * E[5]; cx += w[k] * (m ? 0 : E[6]); }
+    var dt = tPrev ? Math.min(0.05, (t - tPrev) / 1000) : 0; tPrev = t;
+    var w = [0, 0, 0, 0, 0, 0], m = movil(), a = 0, esc = 0, cy = 0, cx = 0, rx = 0, ry = 0, spin = 0, b = 0, ofi = 0, met = 0;
+    var mz = intro.activa ? [[0, 1]] : mezcla();
+    // el giro acumulado solo cuenta en las formas que giran; las planas (ERP, recibo) miran siempre de frente
+    var giroM = ((giro % 6.2832) + 9.4248) % 6.2832 - 3.1416;
+    mz.forEach(function (par) {
+      var nombre = intro.activa ? 'hero' : anclas[par[0]].getAttribute('data-pose'), p = POSES[nombre] || POSES.nube, k = par[1], q = m ? p.m : p.d;
+      w[p.e] += k; cx += k * q[0]; cy += k * q[1]; esc += k * q[2]; a += k * q[3]; rx += k * p.rx; ry += k * (p.ry + (p.spin ? giroM : 0)); spin += k * p.spin; b += k * p.b;
+      if (nombre === 'oficina') ofi += k;
+      if (nombre === 'metodo') met += k;
+    });
+    if (!reduce) giro += dt * spin;
     raton.ax += (raton.x - raton.ax) * 0.05; raton.ay += (raton.y - raton.ay) * 0.05;
-    u.alpha = a; u.esc = esc; u.cy = cy; u.cx = cx; u.deriva = reduce ? 0 : der; u.sz = sz;
-    u.rotY = (reduce ? 0.6 : 0.6 + t / 1000 * 0.11) + raton.ax * 0.5;
-    u.rotX = -0.22 + raton.ay * 0.18;
+    for (var k = 0; k < 4; k++) estela[k * 3 + 2] = reduce ? 0 : Math.max(0, estela[k * 3 + 2] - dt * 1.05);
+    var u = {
+      w: w, t: t / 1000, build: intro.activa ? intro.build : b, alpha: a, esc: esc, cy: cy, cx: cx,
+      deriva: reduce ? 0 : 0.012 + 0.02 * (1 - ofi), sz: m ? 1 : 1.05,
+      rotY: ry + (reduce ? 0 : raton.ax * 0.4), rotX: rx + (reduce ? 0 : raton.ay * 0.14),
+      estela: estela, radio: m ? 0.2 : 0.15,
+      sel: estado.sel, selW: ofi, lit: estado.lit, litW: met
+    };
     fondo.pinta(u);
+    estado.oficina = ofi;
+    colocaEtiquetas(ofi);
   }
 
   /* ── ① la intro: negro, el cerebro se completa; se salta con el botón, Escape o a los 4 s ──── */
@@ -72,6 +132,7 @@
     introEl.classList.add('fuera'); introUi.classList.add('fuera');
     document.body.classList.remove('intro-on');
     setTimeout(function () { fondoCv.classList.remove('arriba'); introEl.hidden = true; introUi.hidden = true; }, 900);
+    cuentaCifras();
   }
   if (fondo && !reduce && !location.hash) {
     intro.activa = true; intro.build = 0; intro.t0 = performance.now();
@@ -82,7 +143,7 @@
     setTimeout(cierraIntro, 4200); // salida de emergencia
   }
 
-  /* bucle único de animación (sin movimiento reducido): fondo + intro */
+  /* bucle único de animación (sin movimiento reducido) */
   function marco(t) {
     if (intro.activa) {
       var p = acota((t - intro.t0) / intro.dur, 0, 1);
@@ -94,24 +155,29 @@
     requestAnimationFrame(marco);
   }
   function tamFondo() { if (fondo) { fondo.tam(); if (reduce) pintaFondo(0); } }
-  tamFondo();
-  addEventListener('resize', tamFondo);
-  if (fondo) {
-    if (reduce) {
-      var pendiente = false;
-      addEventListener('scroll', function () { if (pendiente) return; pendiente = true; requestAnimationFrame(function () { pendiente = false; pintaFondo(0); }); }, { passive: true });
-    } else requestAnimationFrame(marco);
-  }
 
   /* ── revelado suave de las secciones (sólo con movimiento) ───────────────────────────────── */
   if (!reduce && 'IntersectionObserver' in window) {
     var ioRev = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('dentro'); ioRev.unobserve(e.target); } });
     }, { rootMargin: '0px 0px -8% 0px' });
-    document.querySelectorAll('.sec > *, .fases > li').forEach(function (el) { el.classList.add('revela'); ioRev.observe(el); });
+    document.querySelectorAll('.sec > *:not(.metodo-cab):not(.cable), .metodo-cab > *, .base-txt > *').forEach(function (el) { el.classList.add('revela'); ioRev.observe(el); });
   }
 
-  /* ── ③ el cable del método: se enciende con el scroll y baja hasta la oficina ─────────────── */
+  /* ── las cifras: cuentan hasta su valor medido al aparecer ─────────────────────────────────── */
+  var cifrasHechas = false;
+  function cuentaCifras() {
+    if (cifrasHechas || reduce) return; cifrasHechas = true;
+    var bs = Array.prototype.slice.call(document.querySelectorAll('.cifras b[data-fin]')), t0 = performance.now();
+    (function paso(t) {
+      var p = acota((t - t0) / 1500, 0, 1), e = 1 - Math.pow(1 - p, 3);
+      bs.forEach(function (b) { b.textContent = String(Math.round(+b.getAttribute('data-fin') * e)); });
+      if (p < 1) requestAnimationFrame(paso);
+    })(t0);
+  }
+  if (!intro.activa) cuentaCifras();
+
+  /* ── ③ el cable del método: vertical, se enciende con el scroll y enciende los nudos de la figura ─ */
   var cable = document.getElementById('cable'), svg = document.getElementById('cable-svg');
   var nodos = Array.prototype.slice.call(document.querySelectorAll('#fases .nodo'));
   var lis = Array.prototype.slice.call(document.querySelectorAll('#fases > li'));
@@ -120,65 +186,57 @@
     var rc = cable.getBoundingClientRect(), W = rc.width, H = rc.height;
     var c = nodos.map(function (n) { var r = n.getBoundingClientRect(); return [r.left + r.width / 2 - rc.left, r.top + r.height / 2 - rc.top]; });
     if (!c.length) return;
-    var u = c[c.length - 1], d, vertical = Math.abs(c[0][0] - u[0]) < 4;
-    if (vertical) {
-      d = 'M' + c[0][0] + ',0 L' + u[0] + ',' + u[1] + ' C' + u[0] + ',' + (u[1] + (H - u[1]) * 0.6) + ' ' + W / 2 + ',' + (u[1] + (H - u[1]) * 0.4) + ' ' + W / 2 + ',' + H;
-      hitos = c.map(function (p) { return p[1]; });
-    } else {
-      // recto por las cinco fases, baja por el margen derecho y vuelve por debajo hasta el centro
-      var m = Math.max(16, (W - 1200) / 4 + 16), r = 36, xr = W - m, yb = H - 8;
-      d = 'M0,' + u[1] + ' L' + (xr - r) + ',' + u[1] + ' Q' + xr + ',' + u[1] + ' ' + xr + ',' + (u[1] + r) +
-          ' L' + xr + ',' + (yb - r) + ' Q' + xr + ',' + yb + ' ' + (xr - r) + ',' + yb + ' L' + W / 2 + ',' + yb + ' L' + W / 2 + ',' + H;
-      hitos = c.map(function (p) { return p[0]; });
-    }
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var d = 'M' + c[0][0] + ',0 L' + c[0][0] + ',' + H;
+    hitos = c.map(function (p) { return p[1]; });
+    svg.setAttribute('viewBox', '0 0 ' + Math.max(1, W) + ' ' + Math.max(1, H));
     if (!base) {
       base = document.createElementNS(NS, 'path'); base.setAttribute('class', 'base');
       luz = document.createElementNS(NS, 'path'); luz.setAttribute('class', 'luz');
       svg.appendChild(base); svg.appendChild(luz);
     }
     base.setAttribute('d', d); luz.setAttribute('d', d);
-    largo = luz.getTotalLength();
+    largo = H;
     luz.style.strokeDasharray = largo + ' ' + largo;
     enciendeCable();
   }
   function enciendeCable() {
     if (!luz) return;
     var r = cable.getBoundingClientRect();
-    var p = reduce ? 1 : acota((innerHeight * 0.62 - r.top) / r.height, 0, 1);
+    var p = reduce ? 1 : acota((innerHeight * 0.6 - r.top) / r.height, 0, 1);
     luz.style.strokeDashoffset = String(largo * (1 - p));
-    var hecho = p * largo;
-    lis.forEach(function (li, i) { li.classList.toggle('on', hitos[i] <= hecho + 1); });
+    var hecho = p * largo, n = 0;
+    lis.forEach(function (li, i) { var on = hitos[i] <= hecho + 1; li.classList.toggle('on', on); if (on) n++; });
+    estado.lit = reduce ? 5 : n;
   }
   if (cable && svg) {
     trazaCable();
     addEventListener('resize', trazaCable);
-    if (!reduce) addEventListener('scroll', enciendeCable, { passive: true });
+    addEventListener('scroll', enciendeCable, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(trazaCable);
   }
 
-  /* ── ④ la oficina: seis departamentos conectados al mismo sistema; se toca ────────────────── */
+  /* ── ④ la oficina: seis departamentos alrededor de YaQu IA; se elige con las pestañas o las etiquetas ─ */
   var DEPS = [
-    { id: 'direccion', nom: 'Dirección', g: [0, 0], antes: 'el margen se conoce a fin de mes · decisiones sin dato · <b>todo depende de una persona</b>', ahora: 'el margen de cada trabajo, al día · decisiones con dato · el sistema no depende de una persona' },
-    { id: 'oficina', nom: 'Oficina', g: [1, 0], antes: 'presupuesto escrito 2 veces · firmas perseguidas por teléfono · <b>horas sin valorar</b>', ahora: 'el presupuesto se escribe una vez · el cliente firma desde su móvil · cada hora queda valorada' },
-    { id: 'administracion', nom: 'Administración', g: [2, 0], antes: 'datos copiados de una hoja a otra · cobros revisados a mano · <b>cierres de mes eternos</b>', nuevoAntes: true, ahora: 'cada dato se escribe una vez · los cobros pendientes, a la vista · el mes se cierra con un informe' },
-    { id: 'comercial', nom: 'Comercial', g: [0, 2], antes: 'consultas perdidas en el móvil · el cliente pregunta dos veces · <b>nadie sabe en qué punto está</b>', nuevoAntes: true, ahora: 'cada consulta, registrada · el cliente sabe en qué punto está · seguimiento sin perseguir a nadie' },
-    { id: 'compras', nom: 'Compras', g: [1, 2], antes: 'tickets perdidos · pedidos por whatsapp · <b>nadie sabe el coste real</b>', ahora: 'cada ticket, con su foto · pedidos con su historial · el coste real de cada trabajo' },
-    { id: 'calle', nom: 'Calle', g: [2, 2], antes: 'partes en papel · fotos en el móvil personal · <b>material apuntado de memoria</b>', ahora: 'partes desde el móvil, con foto · las fotos, guardadas en su trabajo · el material, apuntado en el momento' }
+    { id: 'direccion', nom: 'Dirección', antes: 'el margen se conoce a fin de mes · decisiones sin dato · <b>todo depende de una persona</b>', ahora: 'el margen de cada trabajo, al día · decisiones con dato · el sistema no depende de una persona' },
+    { id: 'oficina', nom: 'Oficina', antes: 'presupuesto escrito 2 veces · firmas perseguidas por teléfono · <b>horas sin valorar</b>', ahora: 'el presupuesto se escribe una vez · el cliente firma desde su móvil · cada hora queda valorada' },
+    { id: 'administracion', nom: 'Administración', antes: 'datos copiados de una hoja a otra · cobros revisados a mano · <b>cierres de mes eternos</b>', nuevoAntes: true, ahora: 'cada dato se escribe una vez · los cobros pendientes, a la vista · el mes se cierra con un informe' },
+    { id: 'comercial', nom: 'Comercial', antes: 'consultas perdidas en el móvil · el cliente pregunta dos veces · <b>nadie sabe en qué punto está</b>', nuevoAntes: true, ahora: 'cada consulta, registrada · el cliente sabe en qué punto está · seguimiento sin perseguir a nadie' },
+    { id: 'compras', nom: 'Compras', antes: 'tickets perdidos · pedidos por whatsapp · <b>nadie sabe el coste real</b>', ahora: 'cada ticket, con su foto · pedidos con su historial · el coste real de cada trabajo' },
+    { id: 'calle', nom: 'Calle', antes: 'partes en papel · fotos en el móvil personal · <b>material apuntado de memoria</b>', ahora: 'partes desde el móvil, con foto · las fotos, guardadas en su trabajo · el material, apuntado en el momento' }
   ];
-  var ofi = document.getElementById('ofi'), depsEl = document.getElementById('ofi-deps');
-  var sel = -1, sobre = -1, botones = [], salas = [], salasEl = document.getElementById('ofi-salas');
+  var depsEl = document.getElementById('ofi-deps'), etqEl = document.getElementById('etiquetas');
+  var botones = [], etiquetas = [], etqIA = null;
   var lectorDep = document.getElementById('ofi-dep'), lectorAntes = document.getElementById('ofi-antes'), lectorAhora = document.getElementById('ofi-ahora');
   function elige(i) {
-    sel = i;
+    estado.sel = i;
     botones.forEach(function (b, k) { b.setAttribute('aria-selected', k === i ? 'true' : 'false'); b.tabIndex = k === i || (i < 0 && k === 0) ? 0 : -1; });
-    salas.forEach(function (et, k) { et.classList.toggle('on', k === i); });
+    etiquetas.forEach(function (et, k) { et.classList.toggle('on', k === i); });
     var dp = DEPS[i];
     lectorDep.textContent = dp.nom;
     lectorAntes.innerHTML = dp.antes;
     lectorAntes.classList.toggle('sf', !!dp.nuevoAntes);
     lectorAhora.textContent = dp.ahora;
-    if (reduce) pintaOfi(0);
+    if (reduce) pintaFondo(0);
   }
   DEPS.forEach(function (dp, i) {
     var b = document.createElement('button');
@@ -188,158 +246,44 @@
     if (dp.nuevoAntes) b.classList.add('sf');
     b.addEventListener('click', function () { elige(i); });
     b.addEventListener('keydown', function (e) {
-      var k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      var k = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
       if (k) { e.preventDefault(); var j = (i + k + DEPS.length) % DEPS.length; botones[j].focus(); elige(j); }
     });
     depsEl.appendChild(b); botones.push(b);
-    var et = document.createElement('span');
-    et.className = 'ofi-sala' + (dp.nuevoAntes ? ' sf' : ''); et.textContent = dp.nom;
-    salasEl.appendChild(et); salas.push(et);
+    // la etiqueta flotante sobre la sala (atajo de ratón; el teclado usa las pestañas)
+    var et = document.createElement('button');
+    et.type = 'button'; et.tabIndex = -1; et.className = 'etq' + (dp.nuevoAntes ? ' sf' : ''); et.textContent = dp.nom;
+    et.addEventListener('click', function () { elige(i); });
+    etqEl.appendChild(et); etiquetas.push(et);
   });
-
-  var ctx = ofi && ofi.getContext('2d'), OW = 0, OH = 0, TW = 0, OX = 0, OY = 0, odpr = 1;
-  function tamOfi() {
-    if (!ctx) return;
-    odpr = Math.min(devicePixelRatio || 1, 2);
-    var r = ofi.getBoundingClientRect(); OW = r.width; OH = r.height;
-    ofi.width = Math.round(OW * odpr); ofi.height = Math.round(OH * odpr);
-    var ancho = OW > 900;
-    TW = Math.min(OW * (ancho ? 0.8 : 0.86) / 3, OH * (ancho ? 0.78 : 0.8) / 1.5 * 0.98);
-    OX = OW * (ancho ? 0.58 : 0.5); OY = OH / 2 - 0.75 * TW + TW * (ancho ? 0.2 : 0.12);
-    // los nombres de cada sala, en HTML encima del plano (el lienzo no lleva texto)
-    salas.forEach(function (et, i) {
-      var p = iso(DEPS[i].g[0] + 0.66, DEPS[i].g[1] + 0.66, 0);
-      et.style.left = (ofi.offsetLeft + p[0]) + 'px'; et.style.top = (ofi.offsetTop + p[1]) + 'px';
+  etqIA = document.createElement('span'); etqIA.className = 'etq etq-ia sf'; etqIA.innerHTML = 'YaQu <i>IA</i>'; etqEl.appendChild(etqIA);
+  var tmp = [0, 0, 0];
+  function colocaEtiquetas(ofi) {
+    if (!fondo || !etqEl) return;
+    var vis = ofi > 0.55, ancho = !movil();
+    etqEl.classList.toggle('vis', vis);
+    etqEl.style.opacity = String(suave((ofi - 0.55) / 0.35));
+    if (!vis) return;
+    etiquetas.forEach(function (et, k) {
+      if (!ancho) { et.style.display = 'none'; return; }
+      et.style.display = '';
+      P.centroDep(k, tmp);
+      var p = fondo.proyecta(tmp[0], tmp[1] + 0.42, tmp[2]);
+      if (p) et.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px) translate(-50%,-50%)';
     });
-    if (reduce) pintaOfi(0);
-  }
-  function iso(x, y, h) { return [OX + (x - y) * TW / 2, OY + (x + y) * TW / 4 - (h || 0) * TW]; }
-  function poli(pts, relleno, trazo) {
-    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-    ctx.closePath();
-    if (relleno) { ctx.fillStyle = relleno; ctx.fill(); }
-    if (trazo) { ctx.strokeStyle = trazo; ctx.stroke(); }
-  }
-  function caja(x, y, w, d, h, z, tapa, lado1, lado2) {
-    var a = iso(x, y, z), b = iso(x + w, y, z), c = iso(x + w, y + d, z), e = iso(x, y + d, z);
-    var a2 = iso(x, y, z + h), b2 = iso(x + w, y, z + h), c2 = iso(x + w, y + d, z + h), e2 = iso(x, y + d, z + h);
-    poli([b, c, c2, b2], lado1); poli([e, c, c2, e2], lado2); poli([a2, b2, c2, e2], tapa);
-  }
-  function pintaOfi(t) {
-    if (!ctx || !OW) return;
-    var s = t / 1000;
-    ctx.setTransform(odpr, 0, 0, odpr, 0, 0);
-    ctx.clearRect(0, 0, OW, OH);
-    ctx.lineWidth = 1;
-    // el suelo común
-    poli([iso(-0.05, -0.05), iso(3.05, -0.05), iso(3.05, 3.05), iso(-0.05, 3.05)], '#0C0F0E', '#1B211E');
-    var nucleo = iso(1.5, 1.5, 0);
-    // los hilos de cada departamento al sistema, con paquetes de datos que viajan
-    DEPS.forEach(function (dp, i) {
-      var c = iso(dp.g[0] + 0.5, dp.g[1] + 0.5, 0.02), on = i === sel || i === sobre;
-      ctx.strokeStyle = on ? 'rgba(70,255,166,.75)' : 'rgba(70,255,166,.22)';
-      ctx.lineWidth = on ? 2 : 1;
-      ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(nucleo[0], nucleo[1]); ctx.stroke();
-      for (var k = 0; k < 3; k++) {
-        var f = (s * 0.32 + k / 3 + i * 0.17) % 1, ida = (i + k) % 2 === 0;
-        var q = ida ? f : 1 - f;
-        var px = c[0] + (nucleo[0] - c[0]) * q, py = c[1] + (nucleo[1] - c[1]) * q;
-        ctx.fillStyle = on ? '#B8FFDC' : 'rgba(70,255,166,.85)';
-        ctx.beginPath(); ctx.arc(px, py, on ? 3 : 2.2, 0, 6.2832); ctx.fill();
-      }
-    });
-    ctx.lineWidth = 1;
-    // las salas, de atrás hacia delante
-    var orden = DEPS.map(function (d, i) { return i; }).sort(function (a, b) { return (DEPS[a].g[0] + DEPS[a].g[1]) - (DEPS[b].g[0] + DEPS[b].g[1]); });
-    orden.forEach(function (i) {
-      var dp = DEPS[i], x = dp.g[0] + 0.07, y = dp.g[1] + 0.07, L = 0.86, on = i === sel, hov = i === sobre;
-      poli([iso(x, y), iso(x + L, y), iso(x + L, y + L), iso(x, y + L)], on ? '#12271D' : (hov ? '#131A17' : '#111315'), on ? '#46FFA6' : (hov ? '#2F6B4E' : '#262A2F'));
-      // dos paredes bajas al fondo
-      poli([iso(x, y), iso(x + L, y), iso(x + L, y, 0.16), iso(x, y, 0.16)], '#16191C', '#262A2F');
-      poli([iso(x, y), iso(x, y + L), iso(x, y + L, 0.16), iso(x, y, 0.16)], '#131518', '#262A2F');
-      var brillo = 0.55 + 0.45 * Math.sin(s * 2.4 + i * 1.3);
-      if (dp.id === 'calle') { // la furgoneta
-        caja(x + 0.18, y + 0.3, 0.5, 0.3, 0.2, 0.02, '#D9DCDA', '#9FA4A2', '#7D8280');
-        caja(x + 0.62, y + 0.32, 0.12, 0.26, 0.14, 0.02, '#C9CDCB', '#8E9391', '#6E7371');
-        ctx.fillStyle = 'rgba(70,255,166,' + (0.4 + 0.5 * brillo).toFixed(2) + ')';
-        var fl = iso(x + 0.74, y + 0.36, 0.08); ctx.fillRect(fl[0] - 2, fl[1] - 2, 4, 4);
-      } else {
-        for (var m = 0; m < 2; m++) { // mesas con pantalla
-          var mx = x + 0.16 + m * 0.38, my = y + 0.42;
-          caja(mx, my, 0.26, 0.16, 0.09, 0, '#2A2E33', '#1D2024', '#17191C');
-          var sc = iso(mx + 0.13, my + 0.03, 0.2);
-          ctx.fillStyle = 'rgba(70,255,166,' + ((on ? 0.55 : 0.25) + 0.4 * brillo * (m ? 1 : 0.7)).toFixed(2) + ')';
-          ctx.fillRect(sc[0] - 7, sc[1] - 5, 14, 9);
-        }
-      }
-      // la persona que trabaja: va y viene por la sala
-      var ph = s * 0.5 + i * 2.1, wx = x + 0.3 + 0.28 * (0.5 + 0.5 * Math.sin(ph)), wy = y + 0.72 + 0.06 * Math.cos(ph * 1.3);
-      var pie = iso(wx, wy, 0), cabeza = iso(wx, wy, 0.17);
-      ctx.strokeStyle = '#8C9196'; ctx.lineWidth = Math.max(2, TW * 0.03); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(pie[0], pie[1]); ctx.lineTo(cabeza[0], cabeza[1] + TW * 0.03); ctx.stroke();
-      ctx.fillStyle = '#E8EAEA'; ctx.beginPath(); ctx.arc(cabeza[0], cabeza[1], Math.max(2.5, TW * 0.028), 0, 6.2832); ctx.fill();
-      ctx.lineWidth = 1;
-    });
-    // el sistema, en el centro: un núcleo que late
-    var lat = 1 + 0.08 * Math.sin(s * 3);
-    var cima = iso(1.5, 1.5, 0.36 + 0.03 * Math.sin(s * 1.5));
-    var hz = ctx.createRadialGradient(cima[0], cima[1], 0, cima[0], cima[1], TW * 0.5 * lat);
-    hz.addColorStop(0, 'rgba(70,255,166,.55)'); hz.addColorStop(1, 'rgba(70,255,166,0)');
-    ctx.fillStyle = hz; ctx.beginPath(); ctx.arc(cima[0], cima[1], TW * 0.5 * lat, 0, 6.2832); ctx.fill();
-    ctx.strokeStyle = 'rgba(70,255,166,.5)'; ctx.beginPath(); ctx.moveTo(nucleo[0], nucleo[1]); ctx.lineTo(cima[0], cima[1]); ctx.stroke();
-    ctx.fillStyle = '#46FFA6'; ctx.beginPath(); ctx.arc(cima[0], cima[1], TW * 0.07, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = '#EFFFF6'; ctx.beginPath(); ctx.arc(cima[0], cima[1], TW * 0.032, 0, 6.2832); ctx.fill();
-    ctx.strokeStyle = 'rgba(70,255,166,.35)';
-    ctx.beginPath(); ctx.ellipse(nucleo[0], nucleo[1], TW * 0.34 * lat, TW * 0.17 * lat, 0, 0, 6.2832); ctx.stroke();
-  }
-  function salaEn(ev) {
-    var r = ofi.getBoundingClientRect(), mx = ev.clientX - r.left - OX, my = ev.clientY - r.top - OY;
-    var gx = (mx / (TW / 2) + my / (TW / 4)) / 2, gy = (my / (TW / 4) - mx / (TW / 2)) / 2;
-    for (var i = 0; i < DEPS.length; i++) if (gx >= DEPS[i].g[0] && gx < DEPS[i].g[0] + 1 && gy >= DEPS[i].g[1] && gy < DEPS[i].g[1] + 1) return i;
-    return -1;
-  }
-  if (ctx) {
-    ofi.addEventListener('click', function (e) { var i = salaEn(e); if (i >= 0) elige(i); });
-    ofi.addEventListener('pointermove', function (e) { var i = salaEn(e); if (i !== sobre) { sobre = i; if (reduce) pintaOfi(0); } });
-    ofi.addEventListener('pointerleave', function () { sobre = -1; if (reduce) pintaOfi(0); });
-    tamOfi();
-    addEventListener('resize', tamOfi);
-    var ofiVisible = false, ofiCorre = false;
-    function bucleOfi(t) { if (!ofiVisible || document.hidden) { ofiCorre = false; return; } pintaOfi(t); requestAnimationFrame(bucleOfi); }
-    if (!reduce && 'IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) {
-        ofiVisible = es[0].isIntersecting;
-        if (ofiVisible && !ofiCorre) { ofiCorre = true; requestAnimationFrame(bucleOfi); }
-      }).observe(ofi);
-    } else pintaOfi(0);
+    var c = fondo.proyecta(0, -0.36, 0);
+    if (c) etqIA.style.transform = 'translate(' + c[0].toFixed(1) + 'px,' + c[1].toFixed(1) + 'px) translate(-50%,-50%)';
   }
 
-  /* ── ⑤ la esfera de la IA propia: se condensa al llegar y gira despacio ──────────────────── */
-  var esCv = document.getElementById('esfera'), esf = null;
-  try {
-    if (P) esf = P.motor(esCv, {
-      n: movil() ? 6000 : 10000, semilla: 23, dprMax: 2,
-      estados: [P.formas.esfera, P.formas.nube, P.formas.nube, P.formas.nube],
-      umbral: function (i, x, y, z, rnd) { return Math.sqrt(x * x + y * y + z * z) * 0.6 + rnd() * 0.35; }
-    });
-  } catch (e) { esf = null; }
-  if (esf) {
-    var esVisible = false, esCorre = false, esT0 = -1;
-    var pintaEsfera = function (t) {
-      var b = reduce ? 2 : (esT0 < 0 ? 0 : 1.12 * (1 - Math.pow(1 - acota((t - esT0) / 2200, 0, 1), 3)));
-      esf.pinta({ w: [1, 0, 0, 0], t: t / 1000, build: b, rotY: reduce ? 0.4 : t / 1000 * 0.22, rotX: -0.25, esc: 0.6, alpha: 1, sz: 1.15, deriva: reduce ? 0 : 0.008 });
-    };
-    var bucleEs = function (t) { if (!esVisible || document.hidden) { esCorre = false; return; } if (esT0 < 0) esT0 = t; pintaEsfera(t); requestAnimationFrame(bucleEs); };
-    var tamEs = function () { esf.tam(); if (reduce) pintaEsfera(0); };
-    tamEs(); addEventListener('resize', tamEs);
-    if (!reduce && 'IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) {
-        esVisible = es[0].isIntersecting;
-        if (esVisible && !esCorre) { esCorre = true; requestAnimationFrame(bucleEs); }
-      }, { threshold: 0.2 }).observe(esCv);
-    }
-  } else if (esCv) { try { esCv.remove(); } catch (e) {} }
+  /* arranque del lienzo (después de definir lo que pinta) */
+  tamFondo();
+  addEventListener('resize', tamFondo);
+  if (fondo) {
+    if (reduce) {
+      var pendiente = false;
+      addEventListener('scroll', function () { if (pendiente) return; pendiente = true; requestAnimationFrame(function () { pendiente = false; pintaFondo(0); }); }, { passive: true });
+    } else requestAnimationFrame(marco);
+  } else if (etqEl) etqEl.remove();
 
   /* ── el faldón: se duplica la cinta para que el bucle no tenga costura ─────────────────────── */
   var cinta = document.getElementById('faldon-cinta');
@@ -353,6 +297,46 @@
     var ioImp = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { imp.classList.add('impreso'); ioImp.disconnect(); } }, { threshold: 0.35 });
     ioImp.observe(imp);
   } else if (imp) imp.classList.add('impreso');
+
+  /* ── ⑦ el cursor: puntitos que nacen a su paso y se unen entre sí (nada en táctil ni con movimiento reducido) ─ */
+  var curCv = document.getElementById('cursor');
+  if (curCv && !reduce && finoPuntero && curCv.getContext) {
+    var cx2 = curCv.getContext('2d'), puntos = [], cdpr = 1, corre = false, px = -1e4, py = -1e4, ultX = -1e4, ultY = -1e4;
+    var tamCur = function () { cdpr = Math.min(devicePixelRatio || 1, 2); curCv.width = Math.round(innerWidth * cdpr); curCv.height = Math.round(innerHeight * cdpr); };
+    tamCur(); addEventListener('resize', tamCur);
+    var dibuja = function (t) {
+      cx2.setTransform(cdpr, 0, 0, cdpr, 0, 0); cx2.clearRect(0, 0, innerWidth, innerHeight);
+      puntos = puntos.filter(function (q) { return t - q.n < q.v; });
+      if (!puntos.length) { corre = false; return; }
+      var i, j, q, r, dx, dy, dd, vi;
+      for (i = 0; i < puntos.length; i++) { q = puntos[i]; q.x += q.vx; q.y += q.vy; q.vx *= 0.985; q.vy *= 0.985; q.a = 1 - (t - q.n) / q.v; }
+      cx2.lineWidth = 1; cx2.lineCap = 'round'; cx2.setLineDash([0.5, 4.5]);
+      for (i = 0; i < puntos.length; i++) {
+        q = puntos[i];
+        for (j = i + 1; j < puntos.length; j++) {
+          r = puntos[j]; dx = q.x - r.x; dy = q.y - r.y; dd = dx * dx + dy * dy;
+          if (dd < 8100) { vi = (1 - Math.sqrt(dd) / 90) * Math.min(q.a, r.a) * 0.75; cx2.strokeStyle = 'rgba(70,255,166,' + vi.toFixed(3) + ')'; cx2.beginPath(); cx2.moveTo(q.x, q.y); cx2.lineTo(r.x, r.y); cx2.stroke(); }
+        }
+        dx = q.x - px; dy = q.y - py; dd = dx * dx + dy * dy;
+        if (dd < 14400) { vi = (1 - Math.sqrt(dd) / 120) * q.a * 0.6; cx2.strokeStyle = 'rgba(70,255,166,' + vi.toFixed(3) + ')'; cx2.beginPath(); cx2.moveTo(q.x, q.y); cx2.lineTo(px, py); cx2.stroke(); }
+      }
+      cx2.setLineDash([]);
+      for (i = 0; i < puntos.length; i++) { q = puntos[i]; cx2.fillStyle = 'rgba(70,255,166,' + (q.a * 0.9).toFixed(3) + ')'; cx2.beginPath(); cx2.arc(q.x, q.y, q.r, 0, 6.2832); cx2.fill(); }
+      requestAnimationFrame(dibuja);
+    };
+    addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      px = e.clientX; py = e.clientY;
+      var dx = px - ultX, dy = py - ultY;
+      if (dx * dx + dy * dy < 196) return;
+      ultX = px; ultY = py;
+      var t = performance.now();
+      puntos.push({ x: px + (Math.random() - 0.5) * 26, y: py + (Math.random() - 0.5) * 26, vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5, n: t, v: 1000 + Math.random() * 800, r: 1.2 + Math.random() * 1.3, a: 1 });
+      if (puntos.length > 44) puntos.shift();
+      if (!corre) { corre = true; requestAnimationFrame(dibuja); }
+    }, { passive: true });
+    document.addEventListener('pointerleave', function () { px = py = -1e4; });
+  } else if (curCv) curCv.remove();
 
   /* los botones que llevan al contacto (antes `onclick=` en línea: CSP script-src 'self') */
   document.querySelectorAll('[data-ir]').forEach(function (b) {

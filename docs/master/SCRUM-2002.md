@@ -72,3 +72,39 @@ A9: sin fallo que generalice — fase de propuesta, todo fuera del repo; lo que 
 - Guards de S3 (rama `scrum-2004-guards-consultoria`) contra este árbol: **pantalla** 0 hallazgos · 0 ciegos (390: 16 objetivos ≥44 px, 164 textos AA; 1440: 20 objetivos ≥36 px, 174 textos AA; sin desborde) · **sin-movimiento** 0 · 0 (0 rAF, 0 mutaciones y 0 animaciones en 1,5 s; 136/138 textos se ven; `#ofi` pintado) · **peso** 0 · 0: **69,4 KB** viajan en total (gzip -9), sin escena 3D aparte que pesar (techos 400/250 KB, c.23341) · **texto** 75 hallazgos = los textos nuevos, que es lo esperado hasta la firma.
 - Banco propio `qa-v3.mjs` (fuera del repo, `D:/MILLONARIO/cobroFlash/consultoria-v3-propuesta/faseB/banco/`): 0 errores de consola a 390 y en reducido; a 1440 solo el 404 de `/favicon.ico`, que es del banco, no de la página. Fotos en `faseB/capturas/`.
 - No corrido aún: la tanda dirigida (`tests-que-cubren`: 890 de 1935). Va antes del push, por tramos.
+
+## Apéndice · v3, fase C (las mejoras del fundador sobre la fase B) · 10-dic-2026
+
+**Skill UI:** cargada (yaqu-premium-ui; la dirección y la paleta oscura de la fase B ya estaban aprobadas; el logo usa el degradado de marca de `public/tokens.css`, `--brand-bright` → `--logo-cyan`)
+
+**Encargo:** el chat del panel del fundador (10-dic, ~19:20Z), transcrito por el orquestador, con sus decisiones para que no se parara (rótulo, cifras solo con medida, logo con variantes, faldón de 8, techos 400/250 KB). Los textos nuevos siguen SIN FIRMAR (clase `sf`). Sin empujar: superficie pública, GO nominal.
+
+### Lo construido (`public/consultoria/`)
+- **Una figura que se convierte en lo de cada sección.** `particulas.js` pasa a seis formas calculadas (cerebro · cable · oficina · esfera · ERP · recibo); la nube de la que nace todo se calcula en el sombreador. Cada sección lleva `data-pose`; cerca del borde entre dos secciones la figura se funde de una a la otra (banda de ±30 % de la pantalla). Las formas planas (ERP, recibo) no heredan el giro acumulado: miran siempre de frente. Con movimiento reducido no hay fundido: cada sección, su figura quieta.
+- **Cerebro**: dos tercios de la corteza son puntos sobre las líneas de surco (un laberinto de trazos), con más tamaño y brillo que el relleno; la cara de atrás se atenúa para que se lea el volumen. Lóbulo temporal, occipital más estrecho, cerebelo laminado, tronco y conexiones por dentro.
+- **El ratón difumina y rehace** (referencia particle-self de la fase A): una estela de 4 puntos que se apaga en ~1 s; las partículas cercanas se apartan, se agrandan y se difuminan, y vuelven a su sitio al apagarse. Solo con ratón fino; nada en táctil ni en reducido.
+- **Cursor de puntitos** en toda la página (`#cursor`, canvas 2D fijo): puntos que nacen al paso del ratón y se unen entre sí y con el puntero con líneas de puntos. Mismo filtro: ratón fino y sin movimiento reducido. Medido con un banco: 15 eventos → 969 píxeles pintados.
+- **Logo, tres variantes** (`?logo=1|2|3`, por defecto 1; selector en la barra de la vista previa): ① sello: el disco con degradado y «YQ» de la marca + órbita de puntos; ② la Q de «YaQu» hecha de puntos con su cola; ③ monograma: una Q encendida en una matriz de 5 × 5 puntos. Las tres con el wordmark «YaQu» y «Consultoría» en mono. Fotos: `faseC/capturas/logo-{1,2,3}.png`.
+- **Rótulo**: «Consultoría de automatización con IA» (decisión del orquestador, SIN FIRMAR).
+- **Cifras**: vuelven las de la v1 (firmadas el 4-dic con su texto), **re-medidas el 10-dic** sobre `origin/main` = `f4c3a8c07ea57385fc6abfe77007644e6d6cfe16` (2026-12-10T19:28:14Z):
+  - **1937** ficheros de pruebas automáticas = `git ls-tree -r --name-only origin/main tests` que acaban en `.test.mjs` (la v1 decía 1896; el 4-dic a las 07:39Z eran 1888).
+  - **42** vigilantes = `scripts/guard-*` de `origin/main` (46) que nombra `package.json` o algún `.github/workflows/*` (42). La v1 decía 48 con una definición que no está escrita en el repo; por eso la cifra va SIN FIRMAR.
+  - **100** % de cambios que pasan la batería = ruleset `protect-main` (id 18770370) leído por la API de GitHub: `enforcement: active`, `bypass_actors: []`, regla `pull_request` y `required_status_checks` = «build + tests (con banco desechable)» + «guards de navegador (fuera de la tanda)».
+  - La cuarta, **«examen de la IA propia»**, queda como hueco «CIFRA PENDIENTE DE FIRMA»: la única medida de la IA propia que hay en el repo es `importador.mapeo_columnas` = 0,045 frente a un umbral de 0,98 (SCRUM-1949 c.23196; `src/core/cerebro/cerebro.ts`), es decir, una tarea que NO aprueba su examen y por eso no se sirve (SCRUM-1950). No es una cifra para anunciar; inventar otra estaría prohibido.
+- **Método**: dos columnas; la cabecera se queda fija a la izquierda con la doble hélice de puntos, cuyos cinco nudos se encienden a la vez que las fases; a la derecha, cada fase en su fila: número, título a 21-26 px, «cómo lo hacemos» a 16-18 px y «Te llevas» en su propia pastilla. Las palabras son las firmadas de la v1 (solo se separa «Te llevas» en su línea).
+- **Oficina, rehecha**: fuera el plano isométrico 2D. La escena se queda fija mientras se recorre (pista de 210vh en escritorio) y la figura forma seis salas de puntos (contorno, suelo en trama, mesas con pantalla y una persona) en anillo alrededor de **YaQu IA**, unidas por hilos con paquetes que viajan. Las etiquetas siguen a la figura con su proyección (`motor.proyecta`); al elegir un departamento (pestañas con flechas, o la etiqueta con el ratón) su sala se enciende y las demás bajan. En móvil, sin fijar: la figura asoma en un hueco entre el texto y las pestañas.
+- **Tu IA propia**: la esfera ahora es la propia figura (con dos órbitas), a la izquierda; fuera el canvas aparte y los anillos de CSS.
+- **Desde el primer día: YaQu ERP**, con enlace a `https://yaqu.app/` (comprobado el 10-dic: 200, «YaQu — Del presupuesto a la firma, sin salir de WhatsApp»), seis tarjetas con icono de línea propio (SVG en el HTML) y «Conoce YaQu ERP». La figura forma un panel de ERP en puntos a la derecha. Sin claims fiscales ni de cobro: los seis puntos son los firmados de la v1.
+- **Faldón**: las 8 de la lista recomendada (Node.js, TypeScript, PostgreSQL, Railway, Cloudflare, GitHub, WhatsApp Business API, Resend), marcadas «lista propuesta».
+- **Madrid → hueco**: «Dónde estamos» y el pie pasan a «PENDIENTE DEL FUNDADOR».
+- **De paso, medido**: `nav a` a 44 px de alto (hallazgo ③ de S3 en SCRUM-2004).
+
+### Medido (10-dic, Edge headless, una sola instancia cada vez)
+- Banco `qa-v3c.mjs` (fuera del repo, `D:/MILLONARIO/cobroFlash/consultoria-v3-propuesta/faseC/banco/`): a 1440, a 390 y a 390 con movimiento reducido, **0 desbordes**; errores de consola: solo el 404 de `/favicon.ico` del propio banco (0 en reducido). En reducido no hay intro y cada sección muestra su figura quieta. Fotos: `faseC/capturas/{r3,final}/`.
+- Guards de S3 contra este árbol: **pantalla** 0 hallazgos · 0 ciegos (antes de arreglarlo daba 7: el enlace «YaQu ERP» a 40 px y el selector 1/2/3 a 29 px) · **peso** 0 · 0: **74,7-74,8 KB** viajan en total (gzip), sin escena 3D aparte (techos 400/250 KB) · **sin-movimiento** 0 · 0 · **texto** 70 hallazgos = los textos nuevos SIN FIRMAR (incluido el `aria-label` «Cifras medidas sobre nuestro propio código»), lo esperado hasta la firma.
+- Parte del trabajo de medir lo hizo un subagente (sonnet), por orden del fundador transmitida por el orquestador (19:40Z): el banco a 390 y en reducido, la revisión de sus fotos y los cuatro guards de S3.
+- **No corrido**: la tanda dirigida (`tests-que-cubren`). Va antes del push, por tramos.
+
+### Antes del push (pendiente, no de esta fase)
+- La barra «Vista previa · SIN FIRMAR» y el selector de logo son de la vista previa: salen cuando el fundador firme los textos y elija logo.
+- SCRUM-2003 ya está en `main` (#3619): el formulario se puede cablear con sus textos firmados en una pieza aparte.
