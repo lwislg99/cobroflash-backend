@@ -289,8 +289,12 @@ el fichero. Todas cayeron en rojo:
 
 ## Fase 2 · el rojo del PR #3618 (10-dic, noche)
 
-**Medido contra:** run 48623147300 (cabeza `52356dc6174dc63b60379d546b153fb969f02004`), y el arreglo
-sobre esa cabeza + `git merge origin/main` (13 commits).
+**Medido contra:** `origin/main` = `85a2403a6f269718aa120fcea3e87924a56ae1ef` · 2026-12-10T20:12:12Z
+A9: comprobación → `tests/scrum237-negacion-respaldada.test.mjs`
+
+El rojo, en el run 48623147300 (cabeza `52356dc6174dc63b60379d546b153fb969f02004`); el arreglo, sobre
+esa cabeza + `git merge origin/main` (13 commits). Fallo mío: escribí una negación sin hermano y un
+temporal sin borrar; los dos guards que existen para eso (237 y 864c) los cazaron en el CI.
 
 Los dos rojos eran de MI test, no del código ni del guard (regla 41):
 
