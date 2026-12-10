@@ -127,3 +127,28 @@ A9: sin fallo que generalice — el relevo llegó tras un reinicio de la máquin
 - **Suite completa** (sin banco): 15.592 tests, 7 ✖ → 5 de esta rama (los de arriba), curados y re-corridos en
   verde; SCRUM-351 (entorno, conocido); SCRUM-754b (`fs.watch` mudo), que cae igual en el árbol de SCRUM-2012
   —donde había pasado en su suite— y no toca nada de esta rama: intermitente de la máquina, lo juzga el CI.
+
+## Tramo 3 — borrado a los 12 meses + viñeta de privacidad (rama `scrum-2003b-borrado-y-privacidad`)
+
+**Medido contra:** `origin/main` = `b0cb7aecb0406dccf0b0b409675b6de5db4ccbf4` + la rama `scrum-2003-formulario-consultoria`
+(`cc2c8a6fc`), de la que nace: el borrado necesita el modelo.
+
+A9: sin fallo que generalice.
+
+- **Firma:** fundador, panel local, item `privacidad-consultoria`, «firmo-12m-auto», 2026-12-10T18:59:37.455Z
+  (c.23360): el párrafo de S0 con «12 meses» y borrado AUTOMÁTICO. Cubre ESTE borrado y ningún otro.
+- `src/modules/consultoria/domain/caducidad.ts` · `borrarSolicitudesCaducadas`: borra las filas con `created_at`
+  ANTERIOR a ahora menos 12 meses; devuelve solo cuántas. Se cuenta desde `created_at` (no hay «última
+  comunicación»): es la fecha más temprana, así que nunca se guarda una fila más de lo prometido.
+- `src/core/cron/cron.ts`: job diario a las 4:30 con la anotación de SCRUM-475; al log, solo el número.
+- `public/privacidad.html`: la viñeta firmada, literal, al final de la §2, y «Última actualización: 10 de
+  diciembre de 2026». En el MISMO PR que el borrado.
+- **Test** `tests/scrum2003b-borrado-consultoria.test.mjs`: rojo primero (el módulo no existía); corte exacto
+  (2026-12-10T12:00Z → `lt` 2025-12-10T12:00Z); el cron lo monta a diario; el párrafo firmado una vez, literal;
+  CONTRA POSTGRES (gateado, declarado en scrum419): de cuatro filas (13 meses, 12 meses y un minuto, 11 meses,
+  hoy) quedan las dos últimas. Sin banco 3 ✔ + 1 saltado con motivo; con banco 4/4 ✔.
+- **Mutaciones** (declaradas en el test): `lt`→`lte` tumba el caso del corte; el cron sin llamar al borrado
+  tumba el del cron.
+- ⚠️ **PREGUNTA para el fundador (c.23360, no se inventa):** «si llegamos a trabajar juntos». Hoy no hay forma
+  de marcar una solicitud con trato en marcha, así que el borrado también se la lleva a los 12 meses. ¿Se marca
+  (columna nueva por A5) o se pasa el caso a cliente antes de ese plazo?
