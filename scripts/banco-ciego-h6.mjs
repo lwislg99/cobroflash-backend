@@ -33,10 +33,13 @@
 // quitan del entorno las variables de claves. Un intento de red deja el run CIEGO.
 //
 // Uso:   node scripts/banco-ciego-h6.mjs [--arbol <ruta>] [--dir <ruta de H6>]
+//        node scripts/banco-ciego-h6.mjs --autoprueba [--arbol <ruta>] [--dir <ruta de H6>]
 // Salida: 0 = medido · 2 = CIEGO (no pudo mirar: lo dice y por qué).
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+//         --autoprueba: 0 si la base sale 0 y los cinco mutantes salen CIEGO por su motivo; 1 si no.
+import { existsSync, readFileSync, readdirSync, statSync, mkdtempSync, mkdirSync, copyFileSync, appendFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
 import net from 'node:net';
@@ -158,7 +161,8 @@ async function main() {
     const tabla = await M.leerFichero(bytes);
     const plan = await M.analizar(tabla, { cerebro: C.crearCerebro() });
     const n0 = B.corrige(esperado, clientesDe(plan));
-    const n1 = mejorConUnaEdicion(tabla, plan.mapeo, esperado, n0);
+    // El único mutante que vive dentro: lo enciende SOLO `--autoprueba`, en un proceso hijo.
+    const n1 = process.env.H6_AUTOPRUEBA_MUTANTE === 'replica' ? n0 : mejorConUnaEdicion(tabla, plan.mapeo, esperado, n0);
     return { total: n0.total, p0: n0.ok, s0: n0.sobrantes, sil0: B.perdidasEnSilencio(tabla, plan), p1: n1.ok, s1: n1.sobrantes };
   };
 
@@ -211,4 +215,47 @@ async function main() {
   console.log('H6 · EXIT=0');
 }
 
-main().catch((e) => ciego(`fallo inesperado (${e?.name ?? 'Error'}).`));
+/**
+ * `--autoprueba`: la BASE sin mutar tiene que salir 0, y cada uno de estos cinco mutantes tiene que
+ * salir CIEGO (2) y por SU motivo. La copia de H6 va a un temporal del sistema (fuera del árbol) y se
+ * borra al acabar. Imprime solo el veredicto de cada caso, nunca la salida de los hijos.
+ */
+async function autoprueba() {
+  const yo = fileURLToPath(import.meta.url);
+  const dir = resolve(arg('--dir') ?? process.env.YAQU_BANCO_H6 ?? DIR_POR_DEFECTO);
+  const conArbol = arg('--arbol') ? ['--arbol', arg('--arbol')] : [];
+  const tmp = mkdtempSync(join(tmpdir(), 'h6-autoprueba-'));
+  const corre = (args, env = {}) => {
+    const r = spawnSync(process.execPath, [yo, ...args], { encoding: 'utf8', env: { ...process.env, ...env, H6_AUTOPRUEBA_MUTANTE: env.H6_AUTOPRUEBA_MUTANTE ?? '' } });
+    return { status: r.status, salida: r.stdout ?? '' };
+  };
+  const casos = [];
+  try {
+    const base = corre(['--dir', dir, ...conArbol]);
+    casos.push({ caso: 'base sin mutar', ok: base.status === 0 && /EXIT=0/.test(base.salida), status: base.status });
+    if (!casos[0].ok) throw new Error('base');
+    const vacio = join(tmp, 'arbol-vacio'); mkdirSync(vacio);
+    const copia = join(tmp, 'h6-copia'); mkdirSync(copia);
+    for (const f of readdirSync(dir).filter((x) => /^holdout6[a-z]\.(mjs|xlsx)$/.test(x))) copyFileSync(join(dir, f), join(copia, f));
+    const mutantes = [
+      ['--dir que no existe', () => corre(['--dir', join(tmp, 'no-existe'), ...conArbol]), /no encuentro el directorio/],
+      ['--arbol sin dist/', () => corre(['--dir', dir, '--arbol', vacio]), /no tiene motor/],
+      ['un byte añadido a un juego', () => { appendFileSync(join(copia, JUEGOS_H6[0].mjs), '//x'); return corre(['--dir', copia, ...conArbol]); }, /huella de H6 no coincide/],
+      ['un juego quitado', () => { rmSync(join(copia, JUEGOS_H6[0].mjs)); return corre(['--dir', copia, ...conArbol]); }, /faltan 1 y sobran 0/],
+      ['réplica mutada (puntos1 = puntos0)', () => corre(['--dir', dir, ...conArbol], { H6_AUTOPRUEBA_MUTANTE: 'replica' }), /la réplica no coincide/],
+    ];
+    for (const [caso, lanza, motivo] of mutantes) {
+      const r = lanza();
+      casos.push({ caso, ok: r.status === 2 && motivo.test(r.salida), status: r.status });
+    }
+  } catch { /* la base no salió 0: lo dice la tabla */ } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  for (const c of casos) console.log(`autoprueba · ${c.ok ? '✔' : '✖'} ${c.caso} → EXIT=${c.status}`);
+  const bien = casos.filter((c) => c.ok).length;
+  console.log(`autoprueba · ${bien}/6 casos como se esperaba (base 0, cinco mutantes en CIEGO por su motivo) · EXIT=${bien === 6 ? 0 : 1}`);
+  process.exit(bien === 6 ? 0 : 1);
+}
+
+if (process.argv.includes('--autoprueba')) autoprueba();
+else main().catch((e) => ciego(`fallo inesperado (${e?.name ?? 'Error'}).`));

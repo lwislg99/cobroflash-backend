@@ -8,7 +8,12 @@
 ## SCRUM-1956f (H6 ciego) · S5, 10-dic-2026 23:49Z (hora de GitHub)
 
 **Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T23:49:25Z
-A9: sin fallo que generalice — no hubo error propio que contar en la tanda.
+A9: comprobación → `tests/scrum1294-a9-leccion-en-a10.test.mjs`
+
+> Lo que salió mal, contado por mí: la primera versión de este registro decía «Mutaciones: una vez»
+> de cinco controles corridos A MANO en copias, sin guion en git. El pre-push lo tumbó (scrum1294:
+> «el guion no está en git: la mutación no se puede repetir»), y con razón: es la regla de A3. El
+> guard no se ha tocado; los cinco controles pasaron a `--autoprueba`, dentro del mismo script.
 
 **Encargo (orquestador, una línea):** construir un examen CIEGO, H6, para la IA del importador de
 contactos, con la forma del banco y formatos que H1–H5 no tienen; guardarlo fuera del repo; meter en
@@ -37,18 +42,22 @@ subida en H1–H5 no se lea como generalización cuando solo es ajuste a exámen
 Antes de medir, el ejecutor exige que la respuesta perfecta saque 328/328 y la vacía 0/328, que los
 NIF sean 40/40 válidos, y que su réplica dé las mismas cifras que `medirJuego` del banco sobre los
 juegos del propio banco (segunda sonda). En los dos árboles salió **6/6**. Y sale CIEGO (código 2,
-«esto NO es un 0») en estos cinco casos, cada uno provocado a propósito y cada uno con su motivo:
+«esto NO es un 0») en estos cinco casos, que el propio script provoca con `--autoprueba` (base sin
+mutar primero; la copia de H6, en un temporal del sistema que se borra al acabar):
 
-| control | salida |
+| caso | salida |
 |---|---|
+| base sin mutar | EXIT=0 |
 | `--dir` que no existe | EXIT=2 · «no encuentro el directorio de H6» |
 | `--arbol` sin `dist/` | EXIT=2 · «el árbol … no tiene motor» |
-| un byte añadido a un juego (en una copia) | EXIT=2 · «la huella de H6 no coincide» |
-| un juego quitado (en la copia) | EXIT=2 · «faltan 1 y sobran 0 ficheros de juego» |
-| réplica mutada (`p1` ← `n0.ok`, en una copia del script) | EXIT=2 · «la réplica no coincide … en 6 de 6 juegos» |
+| un byte añadido a un juego (en la copia) | EXIT=2 · «la huella de H6 no coincide» |
+| un juego quitado (en la copia) | EXIT=2 · «faltan 1 y sobran 0» |
+| réplica mutada (puntos1 = puntos0) | EXIT=2 · «la réplica no coincide» |
 
-Mutaciones: una vez → las cinco de la tabla, a mano y en copias fuera del árbol (no hay guion en git:
-este es un instrumento que se corre a mano, no un guard).
+`node scripts/banco-ciego-h6.mjs --autoprueba` → «6/6 casos como se esperaba» · EXIT=0, con el
+`dist/` de `origin/main`.
+
+Mutaciones: una vez → `scripts/banco-ciego-h6.mjs`
 
 ### La medida (una pasada en cada árbol)
 
