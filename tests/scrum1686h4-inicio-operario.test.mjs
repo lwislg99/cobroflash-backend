@@ -33,7 +33,11 @@ function mediodia(dias) {
   return d.toISOString();
 }
 
-const EN_CURSO = { id: 1, status: 'en_curso', scheduledAt: mediodia(-2), customer: { name: 'Cliente En Curso H4' }, importeReferencia: 500, totalCobrado: 0 };
+// SCRUM-2009 (D2-A, SCRUM-2006 c.23354) · «Para hoy» cuenta SOLO lo que tiene la cita hoy: el en curso
+// de hoy entra; el que se empezó hace días ya no (antes contaba todo en curso: medido, «Para hoy · 3»
+// eran tres en curso de noviembre). Cambio de exigencia por decisión del fundador.
+const EN_CURSO = { id: 1, status: 'en_curso', scheduledAt: mediodia(0), customer: { name: 'Cliente En Curso H4' }, importeReferencia: 500, totalCobrado: 0 };
+const EN_CURSO_VIEJO = { id: 5, status: 'en_curso', scheduledAt: mediodia(-2), customer: { name: 'Cliente En Curso Viejo H4' } };
 const HOY = { id: 2, status: 'agendado', scheduledAt: mediodia(0), customer: { name: 'Cliente Hoy H4' } };
 const MANANA = { id: 3, status: 'agendado', scheduledAt: mediodia(1), customer: { name: 'Cliente Mañana H4' } };
 const TERMINADO = { id: 4, status: 'terminado', scheduledAt: mediodia(-1), customer: { name: 'Cliente Terminado H4' }, importeReferencia: 300, totalCobrado: 0 };
@@ -83,7 +87,7 @@ async function montar(rol, trabajos) {
   return { v, nodos, porId, saludo: texto(saludo), pedidas };
 }
 
-const LISTA = { status: 200, cuerpo: [EN_CURSO, HOY, MANANA, TERMINADO] };
+const LISTA = { status: 200, cuerpo: [EN_CURSO, EN_CURSO_VIEJO, HOY, MANANA, TERMINADO] };
 
 test('SCRUM-1686 H4 ⓪ · CONTROL: el operario pide sus trabajos y el bloque enseña los de hoy sembrados', async () => {
   const { porId, pedidas } = await montar('tecnico', LISTA);
@@ -118,6 +122,8 @@ test('SCRUM-1686 H4 ③ · mismo significado que la lista (c.21551): en curso + 
   assert.match(dos, /(^|\s)2 trabajos/, `🔴 con uno en curso y uno agendado hoy debe decir «2 trabajos»: «${dos}».`);
   assert.match(dos, /Cliente En Curso H4/, `🔴 el trabajo EN CURSO no cuenta como de hoy, y en la lista sí: «${dos}».`);
   assert.ok(!/Cliente Mañana H4|Cliente Terminado H4/.test(dos), `🔴 entra un trabajo que no es de hoy: «${dos}».`);
+  // SCRUM-2009 (D2-A) · el en curso desde hace dos días NO es «para hoy».
+  assert.ok(!/Cliente En Curso Viejo H4/.test(dos), `🔴 un trabajo en curso desde hace días cuenta como de hoy (D2-A lo saca): «${dos}».`);
 
   const uno = texto((await montar('tecnico', { status: 200, cuerpo: [HOY, MANANA] })).porId('home-hoy'));
   assert.match(uno, /(^|\s)1 trabajo(\s|$)/, `🔴 con uno solo debe decir «1 trabajo»: «${uno}».`);
@@ -151,3 +157,21 @@ test('SCRUM-1686 H4 ⑥ · el admin también ve «Para hoy» arriba (SCRUM-1762c
   assert.ok(!/Por cobrar/.test(t), `🔴 la franja del Inicio trae «Por cobrar»: «${t}».`);
   assert.deepEqual(pedidas, ['jobs'], `🔴 el Inicio del admin no pide su lista una vez: ${JSON.stringify(pedidas)}.`);
 });
+
+// Las mutaciones que tumban los casos de arriba (SCRUM-745: las ejecuta `scripts/meta-guard-mutaciones.mjs`).
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // SCRUM-2009 · deshace D2-A: «Para hoy» vuelve a contar todo lo que está en curso.
+    fichero: 'public/dashboard/js/jobsView.js',
+    de: '  const deHoy = vivos.filter((j) => esParaHoy(j, ahora));',
+    a: "  const deHoy = vivos.filter((j) => j.status === 'en_curso' || esParaHoy(j, ahora));",
+    cae: 'SCRUM-1686 H4 ③ · mismo significado que la lista (c.21551): en curso + agendado hoy, con sus literales',
+  },
+  {
+    // La misma, vista desde el admin: con el en curso viejo dentro, la franja dice «3 trabajos».
+    fichero: 'public/dashboard/js/jobsView.js',
+    de: '  const deHoy = vivos.filter((j) => esParaHoy(j, ahora));',
+    a: "  const deHoy = vivos.filter((j) => j.status === 'en_curso' || esParaHoy(j, ahora));",
+    cae: 'SCRUM-1686 H4 ⑥ · el admin también ve «Para hoy» arriba (SCRUM-1762c), con la misma franja y sin «Por cobrar»',
+  },
+];

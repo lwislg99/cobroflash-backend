@@ -79,7 +79,14 @@ process.on('exit', () => { try { srv.close(); } catch { /* ya cerrado */ } });
 // versión de este guard decía «NO SUPE MIRAR · cerrado: sin filas» en ① y, peor, en ③ daba
 // «✅ sin acción principal» — un VERDE por no haber fila, no por no haber botón. Lo cazó su propio
 // suelo. Se pulsa el «Ver N cerrados» del producto antes de mirar, con el mecanismo del producto.
+//
+// SCRUM-2009 · Y ANTES, «TODOS». La lista abre en «Por hacer» (D1-A, SCRUM-2006 c.23354), que no
+// enseña terminados ni cerrados: sin pulsar «Todos», ① se quedaba ciego en el cerrado y ③ volvía a
+// dar el verde por vacío de arriba («sin acción principal» con 49 nodos y CERO filas). Se pulsa la
+// pestaña del producto y luego el «Ver N cerrados», los dos con su mecanismo.
 const DESPLEGAR = `(() => {
+  const todos = document.querySelector('#view-container .data-card-tab[data-tab="all"]');
+  if (todos) todos.click();
   const b = document.querySelector('#view-container .jobs-grupo-abrir button');
   if (b) b.click();
   return !!b;
@@ -338,9 +345,13 @@ for (const [ruta, quienEs, sel] of [
   await page.evaluate(DESPLEGAR);
   const r = await page.evaluate(`(() => {
     const b = document.querySelector('${sel}');
-    return { hay: !!b, rotulo: b ? b.textContent.trim() : null, nodos: document.querySelectorAll('#view-container *').length };
+    return { hay: !!b, rotulo: b ? b.textContent.trim() : null, nodos: document.querySelectorAll('#view-container *').length,
+      filas: document.querySelectorAll('#view-container tr.jobs-fila').length };
   })()`);
   if (r.nodos < 20) nosupe(`   🔴 NO SUPE MIRAR · ${quienEs}: la pantalla no monta (${r.nodos} nodos).`);
+  // SCRUM-2009 · SUELO de la LISTA: sin la fila del cerrado, «no propone nada» es cierto por vacío
+  // (pasó: con la lista abriendo en «Por hacer», 49 nodos y cero filas daban ✅).
+  else if (quienEs === 'LISTA' && r.filas < 1) nosupe(`   🔴 NO SUPE MIRAR · LISTA: ninguna fila de Trabajo a la vista: el cerrado no se ha pintado.`);
   else if (r.hay) mal(`   🔴 ${quienEs}: un Trabajo CERRADO propone «${r.rotulo}». Cerrar es irreversible.`);
   else di(`   ✅ ${quienEs}: sin acción principal (${r.nodos} nodos pintados, o sea la pantalla está ahí)`);
   await page.close();

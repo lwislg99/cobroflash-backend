@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos, verTodosLosTrabajos } from './_banco-vistas.mjs';
 import { modoEmisionVisible } from '../dist/modules/invoicing/domain/modoVisible.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -77,6 +77,8 @@ async function listaDe(me, respuestaCobro = { status: 409, data: { error: 'factu
   const r = await pintarVista(b, 'renderJobsView');
   assert.equal(r.error, null, `🔴 SUELO: la lista no monta: ${r.error && r.error.message}`);
   await respirar();
+  // SCRUM-2009 · el Trabajo es TERMINADO: desde D1-A no está en «Por hacer», la pestaña de entrada.
+  verTodosLosTrabajos(r.contenedor);
   const n = todos(r.contenedor);
   // Control de ceguera: la fila del Trabajo tiene que estar, o «no hay botón» no dice nada.
   assert.ok(n.some((x) => /Marta Gil/.test(texto(x))), '🔴 CIEGO: la fila del Trabajo (su cliente) no se ha pintado');

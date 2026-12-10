@@ -795,6 +795,19 @@ export function nodo(tag, reg) {
 export function todos(n, out = []) { out.push(n); for (const h of n.hijos) todos(h, out); return out; }
 
 /**
+ * SCRUM-2009 · la lista de Trabajos abre en «Por hacer» (D1-A, SCRUM-2006 c.23354): los terminados
+ * y los cerrados ya no están en la primera pintura. Un test que mira la lista ENTERA pulsa «Todos»,
+ * como haría el usuario, y lo hace por aquí para que nadie lo escriba a su manera.
+ * Falla CIEGO si la pestaña no existe o nadie la escucha: sin eso, el test miraría «Por hacer»
+ * creyendo que mira todo.
+ */
+export function verTodosLosTrabajos(contenedor) {
+  const tab = todos(contenedor).find((n) => n.tagName === 'BUTTON' && n.dataset && n.dataset.tab === 'all');
+  if (!tab) throw new Error('🔴 CIEGO: la lista de Trabajos no tiene la pestaña «Todos»');
+  if (!(tab.click() >= 1)) throw new Error('🔴 CIEGO: la pestaña «Todos» no tiene quien la escuche');
+}
+
+/**
  * Los `<script src>` LOCALES de `dashboard/index.html`, EN SU ORDEN, relativos a
  * `public/dashboard` (`js/api.js`) — que es como este banco los abre.
  *
