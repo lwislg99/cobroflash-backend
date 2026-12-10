@@ -30,3 +30,16 @@ A9: aviso → cicatriz S2 «El número verde de 13 px de una tarjeta con imagen 
 - **three.js sigue en CDN** (cdnjs + jsdelivr), como en la v1. Con la CSP en `-Report-Only` no rompe nada hoy; el día que se aplique, la página necesita three.js autoalojado. Autoalojarlo es dependencia nueva → decisión del fundador (propuesta en el informe).
 - **El formulario**: sigue el aviso de la v1. La ruta de servidor la hace S1 (SCRUM-2003); cuando llegue su contrato se cablea aquí, y los mensajes nuevos de enviado/error esperan firma del fundador.
 - **Vigilantes del repo** de esta página: S3, SCRUM-2004.
+
+---
+
+## Apéndice · v3, fase A (auditar y proponer) · 10-dic-2026
+**Medido contra:** `origin/main` = `d7ea7927d0af10289d5bce8bf8d56b5db055d63b` · 2026-12-10T18:30:41Z (reloj de la máquina)
+A9: sin fallo que generalice — fase de propuesta, todo fuera del repo; lo que falló por el camino (tablas que desbordaban a 390 y una foto de página entera que no cargaba las imágenes `lazy`) se cazó con el banco y se corrigió antes de entregar
+
+- **Motivo:** el fundador rechaza la v2 (panel, 10-dic 17:34Z): pide una página «más revolucionaria», un faldón en movimiento, «no metas claude ni ias», dejar claro qué es la IA propia, rehacer el 3D de Blender y conservar las cifras.
+- **Entrega (fuera del repo):** `D:/MILLONARIO/cobroFlash/consultoria-v3-propuesta/index.html`. Lleva las fichas de las 10 referencias de motionsites (efecto, técnica, peso estimado, encaje y veredicto), el catálogo de reactbits pro (≈250 componentes en 6 familias y 12 demos comentadas), las 3 direcciones con maqueta estática (A Constelación · B Hilos · C Taller), la lista del faldón para firmar, 3 maneras de contar «tu IA propia», la técnica y los pesos, y los avisos.
+- **Medido con el banco** (`consultoria-v3-propuesta/banco/foto-maqueta.mjs`; puppeteer-core + Edge, un navegador cada vez): las maquetas A, B y C y el índice dan 0 errores de consola y `scrollWidth` 390 = ancho a 390 (0 desbordes de página). En el índice, 0 imágenes referenciadas que falten en disco: se comprobaron los `src` estáticos y los fotogramas que monta la plantilla.
+- **Sin firmar:** todo texto nuevo va subrayado en naranja en las maquetas (regla 39). Faldón: solo servicios construidos, oficios con «Pensado para» e integraciones del código, sin logos, clientes, proveedores de IA, cobro ni términos fiscales.
+- **Avisos al fundador** (en la página, §8): la frase de la v2 «ya corre cada día en empresas de servicios» está en plural y hoy hay un piloto; la frase «equipos de agentes de IA» choca con «no metas ias»; antes de afirmar «tus datos no salen» o «modelo local», tiene que confirmarlo.
+- **No se ha tocado:** `src/`, la rama de S1 ni ninguna dependencia. La fase B empieza cuando el fundador elija dirección.
