@@ -32,29 +32,29 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 
 /** Lo que este módulo le pide a la base: solo leer partes, gastos y facturas. */
-export type LectorDeFacturas = Pick<PrismaClient, 'parteTrabajo' | 'expense' | 'invoice'>;
+type LectorDeFacturas =Pick<PrismaClient, 'parteTrabajo' | 'expense' | 'invoice'>;
 
 /** Lo mínimo de cada factura para la lista y el dinero (lo que ya pedía `QUOTE_SELECT.Invoice`). */
-export const SELECT_FACTURA_POR_DOCUMENTO = {
+const SELECT_FACTURA_POR_DOCUMENTO = {
   id: true, merchantId: true, status: true, total: true, createdAt: true, rectifiesId: true,
 } as const;
 export type FacturaPorDocumento = Prisma.InvoiceGetPayload<{ select: typeof SELECT_FACTURA_POR_DOCUMENTO }>;
 
 /** Un trabajo y los presupuestos por los que le llegan los gastos históricos (`job_id` NULL, SCRUM-1898). */
-export interface TrabajoALeer { id: number; merchantId: number; quoteIds: number[] }
+interface TrabajoALeer{ id: number; merchantId: number; quoteIds: number[] }
 
 /** Una marca de factura en un documento del trabajo (parte o gasto). */
-export interface MarcaDeFactura { invoiceId: number | null }
+interface MarcaDeFactura{ invoiceId: number | null }
 
 /** Los ids que marcan unos documentos: sin nulos, sin repetir y ascendentes. */
-export function idsMarcados(...listas: MarcaDeFactura[][]): number[] {
+function idsMarcados(...listas: MarcaDeFactura[][]): number[] {
   const ids = new Set<number>();
   for (const l of listas) for (const m of l) if (m.invoiceId != null) ids.add(m.invoiceId);
   return [...ids].sort((a, b) => a - b);
 }
 
 /** Las facturas con esos ids y sus rectificativas, del merchant (regla 2). */
-export function whereFacturasMarcadas(merchantId: number | { in: number[] }, ids: number[]): Prisma.InvoiceWhereInput {
+function whereFacturasMarcadas(merchantId: number | { in: number[] }, ids: number[]): Prisma.InvoiceWhereInput {
   return { merchantId, OR: [{ id: { in: ids } }, { rectifiesId: { in: ids } }] };
 }
 

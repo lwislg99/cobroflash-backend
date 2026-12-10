@@ -17,6 +17,7 @@
 // leer LANZA en vez de devolver algo a ciegas.
 //
 // LAS FILAS, y de dónde llega cada factura al trabajo 77 (merchant M):
+//   500 · presupuesto 203 (`quoteId`) y nada más          ← origen PRESUPUESTO
 //   501 · presupuesto 203 (`quoteId`)                     ← origen PRESUPUESTO
 //   502 · parte 13 Y gasto 40 (la F260006 de 72,60 €)     ← origen TRABAJO (1980), por DOS caminos
 //   504 · gasto 41 y nada más                             ← origen TRABAJO (1980), solo gastos
@@ -41,6 +42,7 @@ const FACTURA = (id, merchantId, extra = {}) => ({
   stageLabel: null, rectifiesId: null, lines: [], ...extra,
 });
 const FACTURAS = [
+  FACTURA(500, MERCHANT, { quoteId: 203, total: '0.50', createdAt: d(1) }),
   FACTURA(501, MERCHANT, { quoteId: 203, total: '1.21', createdAt: d(1) }),
   FACTURA(502, MERCHANT, { number: 'F260006', total: '72.60', createdAt: d(2) }),
   FACTURA(503, MERCHANT, { total: '30.25', createdAt: d(3) }),
@@ -148,46 +150,50 @@ async function lista() {
 const ids = (invoices) => (invoices ?? []).map((i) => i.id);
 
 // SCRUM-1731 · las mutaciones que este fichero afirma: cada una, aplicada SOLA sobre `src/` y con
-// `dist/` reconstruido, tumba el test que nombra `cae`. Quitar un origen tumba el suyo.
-const RUTAS_TS = 'src/modules/jobs/app/routes/jobs.routes.ts';
-const DOMINIO_TS = 'src/modules/jobs/domain/facturasPorSuDocumento.ts';
-const T_PRESUPUESTO = 'SCRUM-2015 · origen PRESUPUESTO: la factura del presupuesto sale en la ficha y en la lista (control de que el banco ve algo)';
-const T_TRABAJO = 'SCRUM-2015 · 🔴 origen TRABAJO (1980): la F260006 sale en la ficha con su número e importe, y la factura de solo gastos también';
-const T_PARTE = 'SCRUM-2015 · 🔴 origen PARTE (1780c): la factura del parte sale en la ficha y en la lista';
-const T_R1 = 'SCRUM-2015 · 🔴 la rectificativa de una factura sin presupuesto viaja con ella (sin ella, la anulada seguiría contando)';
-const T_DOS_CAMINOS = 'SCRUM-2015 · 🔴 una factura que llega por DOS caminos sale UNA vez (502: parte + gasto; 501: presupuesto + parte)';
-const T_REGLA_2 = 'SCRUM-2015 · 🔴 regla 2: ni la factura de otro merchant, ni la que apunta un parte de otro merchant';
-const T_DINERO = 'SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el chip de cobro no afirma nada mientras el cobrado no la vea';
+// `dist/` reconstruido, tumba el test que nombra `cae`. Quitar un origen tumba el suyo. Los cuatro
+// campos van como LITERAL de cadena: el lector de declaraciones (SCRUM-757) no evalúa constantes.
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: RUTAS_TS, cae: T_PRESUPUESTO,
+  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    cae: 'SCRUM-2015 · origen PRESUPUESTO: la factura del presupuesto sale en la ficha y en la lista (control de que el banco ve algo)',
     de: 'juntarFacturas(facturasDePresupuesto, facturasPorDocumento)', a: 'juntarFacturas([], facturasPorDocumento)' },
-  { fichero: DOMINIO_TS, cae: T_PARTE,
+  { fichero: 'src/modules/jobs/domain/facturasPorSuDocumento.ts',
+    cae: 'SCRUM-2015 · 🔴 origen PARTE (1780c): la factura del parte sale en la ficha y en la lista',
     de: 'partes.filter((p) => p.jobId === t.id && p.merchantId === t.merchantId),', a: '[],' },
-  { fichero: DOMINIO_TS, cae: T_TRABAJO,
+  { fichero: 'src/modules/jobs/domain/facturasPorSuDocumento.ts',
+    cae: 'SCRUM-2015 · 🔴 origen TRABAJO (1980): la F260006 sale en la ficha con su número e importe, y la factura de solo gastos también',
     de: 'gastos.filter((g) => g.merchantId === t.merchantId && gastoDelTrabajo(g, t)),', a: '[],' },
-  { fichero: RUTAS_TS, cae: T_TRABAJO, de: '  if (faltan.length) {', a: '  if (false) {' },
-  { fichero: DOMINIO_TS, cae: T_R1,
+  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    cae: 'SCRUM-2015 · 🔴 origen TRABAJO (1980): la F260006 sale en la ficha con su número e importe, y la factura de solo gastos también',
+    de: '  if (faltan.length) {', a: '  if (false) {' },
+  { fichero: 'src/modules/jobs/domain/facturasPorSuDocumento.ts',
+    cae: 'SCRUM-2015 · 🔴 la rectificativa de una factura sin presupuesto viaja con ella (sin ella, la anulada seguiría contando)',
     de: 'OR: [{ id: { in: ids } }, { rectifiesId: { in: ids } }]', a: 'OR: [{ id: { in: ids } }]' },
-  { fichero: DOMINIO_TS, cae: T_DOS_CAMINOS,
+  { fichero: 'src/modules/jobs/domain/facturasPorSuDocumento.ts',
+    cae: 'SCRUM-2015 · 🔴 una factura que llega por DOS caminos sale UNA vez (502: parte + gasto; 501: presupuesto + parte)',
     de: 'if (!vistas.has(f.id)) vistas.set(f.id, f);', a: 'vistas.set(f.id + Math.random(), f);' },
-  { fichero: DOMINIO_TS, cae: T_REGLA_2,
-    de: "where: { merchantId: { in: merchants }, jobId: { in: jobIds }, invoiceId: { not: null } }, // regla 2",
-    a: "where: { jobId: { in: jobIds }, invoiceId: { not: null } }," },
-  { fichero: RUTAS_TS, cae: T_DINERO,
+  { fichero: 'src/modules/jobs/domain/facturasPorSuDocumento.ts',
+    cae: 'SCRUM-2015 · 🔴 regla 2: ni la factura de otro merchant, ni la que apunta un parte de otro merchant',
+    de: 'where: { merchantId: { in: merchants }, jobId: { in: jobIds }, invoiceId: { not: null } }, // regla 2',
+    a: 'where: { jobId: { in: jobIds }, invoiceId: { not: null } },' },
+  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    cae: 'SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el chip de cobro no afirma nada mientras el cobrado no la vea',
     de: 'totalFacturadoDe(facturasDePresupuesto), // SCRUM-2015\n', a: 'totalFacturadoDe(facturasDelTrabajo),\n' },
-  { fichero: RUTAS_TS, cae: T_DINERO,
+  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    cae: 'SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el chip de cobro no afirma nada mientras el cobrado no la vea',
     de: 'totalFacturadoDe(facturasDePresupuesto), // SCRUM-2015: el EJE', a: 'totalFacturadoDe(facturasDelTrabajo), // el EJE' },
-  { fichero: RUTAS_TS, cae: T_DINERO,
+  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    cae: 'SCRUM-2015 · 🔴 trabajo SIN presupuesto con una factura de parte: la ficha y la lista la traen, y el chip de cobro no afirma nada mientras el cobrado no la vea',
     de: 'if (quotesDelTrabajo.length === 0 && base.invoices.length === 0) {', a: 'if (quotesDelTrabajo.length === 0) {' },
 ];
 
 // ═══ ① LOS TRES ORÍGENES, en la ficha y en la lista ═══════════════════════════════════════
 
 test('SCRUM-2015 · origen PRESUPUESTO: la factura del presupuesto sale en la ficha y en la lista (control de que el banco ve algo)', async () => {
+  // La 500: SOLO la ata su presupuesto (la 501 también la marca un parte, y no distinguiría).
   const { data } = await ficha(JOB_77);
-  assert.ok(ids(data.invoices).includes(501), `🔴 la factura del presupuesto no sale en la ficha: ${JSON.stringify(ids(data.invoices))}`);
+  assert.ok(ids(data.invoices).includes(500), `🔴 la factura del presupuesto no sale en la ficha: ${JSON.stringify(ids(data.invoices))}`);
   const { filas } = await lista();
-  assert.ok(ids(filas.get(77).invoices).includes(501), `🔴 …ni en la lista: ${JSON.stringify(ids(filas.get(77).invoices))}`);
+  assert.ok(ids(filas.get(77).invoices).includes(500), `🔴 …ni en la lista: ${JSON.stringify(ids(filas.get(77).invoices))}`);
 });
 
 test('SCRUM-2015 · 🔴 origen TRABAJO (1980): la F260006 sale en la ficha con su número e importe, y la factura de solo gastos también', async () => {
@@ -223,9 +229,9 @@ test('SCRUM-2015 · 🔴 una factura que llega por DOS caminos sale UNA vez (502
   const { data } = await ficha(JOB_77);
   const vistos = ids(data.invoices);
   assert.equal(new Set(vistos).size, vistos.length, `🔴 hay facturas repetidas en la ficha: ${JSON.stringify(vistos)}`);
-  assert.deepEqual(vistos, [501, 502, 503, 504, 507], '🔴 la ficha no trae exactamente las del trabajo, por fecha');
+  assert.deepEqual(vistos, [500, 501, 502, 503, 504, 507], '🔴 la ficha no trae exactamente las del trabajo, por fecha');
   const { filas } = await lista();
-  assert.deepEqual(ids(filas.get(77).invoices), [501, 502, 503, 504, 507], '🔴 la lista no trae exactamente las del trabajo, por fecha');
+  assert.deepEqual(ids(filas.get(77).invoices), [500, 501, 502, 503, 504, 507], '🔴 la lista no trae exactamente las del trabajo, por fecha');
 });
 
 // ═══ ③ REGLA 2 ═════════════════════════════════════════════════════════════════════════════

@@ -841,11 +841,11 @@ async function serializeJobDetail(job: any) {
   // Las FACTURAS sí se juntan todas y se ordenan por fecha: son el dinero, y omitir las del
   // adicional es exactamente lo que este cambio viene a cerrar.
   //
-  // 🔴 SCRUM-2015 · QUÉ facturas son del trabajo NO se decide aquí: lo decidió `serializeJob`
-  // (`base.invoices`, ya juntadas y por fecha), que es donde se calcula el dinero. Aquí solo se trae
-  // la fila ENTERA de cada una: la de presupuesto viene en `detalles`; la que llega por parte o gasto
-  // (1980, 1780c) se pide por id, del merchant. Dos criterios para «las facturas del trabajo» serían
-  // dos pantallas que un día dicen cosas distintas (SCRUM-816).
+  // 🔴 SCRUM-2015 · LAS QUE NO VIENEN DE UN PRESUPUESTO no se buscan otra vez aquí: las decidió
+  // `serializeJob` (`base.invoices`) con `facturasPorSuDocumento`, el mismo criterio que la lista. La
+  // ficha solo trae la fila ENTERA de las que le faltan (las de parte o gasto: 1980, 1780c), por id y
+  // del merchant, y las junta con las de sus presupuestos. Dos criterios para «las facturas del
+  // trabajo» serían dos pantallas que un día dicen cosas distintas (SCRUM-816).
   const filaEntera = new Map<number, FacturaDeLaFicha>();
   for (const q of quotesDelTrabajo) for (const f of porIdDetalle.get(q.id)?.Invoice ?? []) filaEntera.set(f.id, f);
   const faltan = base.invoices.map((i) => i.id).filter((id) => !filaEntera.has(id));
@@ -856,9 +856,7 @@ async function serializeJobDetail(job: any) {
     });
     for (const f of sueltas) filaEntera.set(f.id, f);
   }
-  const facturasDelTrabajo = base.invoices
-    .map((i) => filaEntera.get(i.id))
-    .filter((f): f is FacturaDeLaFicha => f != null);
+  const facturasDelTrabajo = juntarFacturas([...filaEntera.values()]);
 
   // SCRUM-85: payToken (Charge.receiptToken) AÑADIDO para el link público /pay/invoice/:token
   // (IDOR/RGPD — ya no acepta el id numérico). chargeId se CONSERVA: lo sigue usando la

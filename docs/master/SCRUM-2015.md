@@ -36,6 +36,18 @@ Test en rojo antes del arreglo: la ficha del trabajo 77 del banco traía `[501]`
 
 **No cambia:** cómo se emite (ningún emisor tocado, regla 40), el esquema, ninguna factura (regla 29), ningún texto.
 
+**Fuera de mis ficheros (declarado):**
+- `tests/_censo-origen-factura.mjs` (SCRUM-289): clasificadas, leídas a mano, las dos lecturas nuevas —
+  `expense.findMany#1` TRATADO (el `quoteId` solo AÑADE gastos históricos) e `invoice.findMany#1` OPACO (ata por
+  id/`rectifiesId`, no por origen).
+- `tests/scrum1390b-ics-sin-trabajo-ajeno.test.mjs`: su doble de `prisma` imita ahora, VACÍAS, las tres lecturas nuevas
+  de `serializeJob` (partes, gastos, facturas). Sin ellas la consulta caía al cliente real y el `.ics` daba 500 por el
+  doble; ninguna aserción se toca.
+- Primera pasada de vecinos (92 ficheros): 1804, 1808b y 885 cayeron «CIEGO: el detalle no devuelve las facturas»
+  porque la ficha tomaba el conjunto solo de `base.invoices` y sus dobles traen las facturas solo en la consulta de
+  detalle del presupuesto. Se arregló en el CÓDIGO: la ficha junta las de sus presupuestos (su consulta, como antes)
+  con las sueltas que decidió `serializeJob`.
+
 ## La frontera: el chip de cobro NO cuenta estas facturas (todavía)
 
 Leído en el código, no intentado: el **cobrado** del trabajo (`recalcJobCobradoForJob`, `job.service.ts`) solo suma
