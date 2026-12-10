@@ -2,6 +2,10 @@
 
 **Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T23:20:03Z (hora de GitHub; S2, worktree `C:/yaqu-wt/s2-11dic-2017`, rama `scrum-2017-gasto-facturado-en-editor`)
 
+A9: comprobación → `tests/scrum1387-banco-nuevo-va-al-catalogo.test.mjs`
+
+El primer `pre-push` salió ROJO por tres cosas mías: el guion de mutación llevaba su propia lista, el registro no tenía «Medido contra» y el test filtraba comentarios. Las cazaron ese guard, `tests/scrum267-ancla-de-medicion.test.mjs` y `tests/scrum700-filtros-de-comentario.test.mjs`. Se arreglaron en el código, no en los guards.
+
 **Skill UI:** cargada (`yaqu-premium-ui`). Sin CSS nuevo: la fila facturada reutiliza `gastos-editor__fila--valorado` y `gastos-editor__valorado`, las de la fila «✓ en el presupuesto {N}».
 
 ## El defecto
