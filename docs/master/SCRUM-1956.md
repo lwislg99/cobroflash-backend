@@ -143,7 +143,8 @@ BASE verde; **3 de 3 mueren** en su caso: el NIF malo vuelve a tumbar la fila; e
 
 - `npm run build` salida 0 sobre el último cambio de `src/`.
 - 17 ficheros vecinos (importador, cerebro, banco: 1905, 1905b, 1924, 1925, 1927, 1941, 1941b, 1949, 1950, 1951, 1955, 1956, 1956b, 1975, 1987, 1996, 985): **140/140, 0 saltados**.
-- `npm run pre-push`: ver el aviso al orquestador (se corre después de este registro).
+- `npm run pre-push`: 39 ficheros (17 guards:entrada + 22 que tumban), salida 0. La primera pasada cayó en `scrum1294` porque el guion de mutaciones aún no estaba en git; verde tras el commit.
+- La tanda completa NO la he corrido (sin turno, A6.2): la corre el CI sobre el merge.
 
 ## 🔴 Lo que NO está hecho: un texto que firmar (regla 39)
 
