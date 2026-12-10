@@ -185,7 +185,9 @@ function elegirSeparador(t: string): string {
 // Igualdad EXACTA sobre la cabecera normalizada (minúsculas, sin tildes, sin separadores). Nada de
 // «se parece a»: lo que no está aquí lo decide la persona.
 const DICCIONARIO: Record<Exclude<Rol, 'ignorar'>, string[]> = {
-  nombre: ['nombre', 'name', 'cliente', 'razonsocial', 'nombrecompleto', 'nombreyapellidos', 'nombrecliente', 'nombrefiscal'],
+  // SCRUM-1956 · «NOMBRE PARTICULAR» (H4b del banco): forma EXACTA, como las demás. «NOMBRE COMUNIDAD»
+  // sigue fuera a propósito (SCRUM-1905): un prefijo no es un nombre.
+  nombre: ['nombre', 'name', 'cliente', 'razonsocial', 'nombrecompleto', 'nombreyapellidos', 'nombrecliente', 'nombreparticular', 'nombrefiscal'],
   apellidos: ['apellidos', 'apellido', 'surname', 'lastname'],
   telefono: ['telefono', 'telefonos', 'phone', 'tel', 'telefono1', 'telefono2', 'tlf', 'fijo', 'movil', 'mobile', 'celular', 'telefonomovil', 'telefonofijo'],
   correo: ['email', 'correo', 'mail', 'correoelectronico', 'emails'],
@@ -364,7 +366,7 @@ function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Pre
 
 // ── Construcción del cliente de UNA fila ───────────────────────────────────────
 
-type Extraccion = { cliente: ClienteImportable; dudas: Duda[]; nifInvalido: boolean };
+type Extraccion = { cliente: ClienteImportable; dudas: Duda[] };
 
 const RE_DIRECCION_CON_CP = /^(.*?\S)[\s,]+(\d{5})(?:[\s,]+(.+))?$/;
 
@@ -377,7 +379,6 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
   const notas: string[] = [];
   const dudas: Duda[] = [];
   let nif: string | null = null;
-  let nifInvalido = false;
   let direccion: string | null = null;
   let cpDeDireccion: string | null = null;
   let ciudadDeDireccion: string | null = null;
@@ -399,8 +400,10 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
       case 'correo': correos.push(...correosDe(v)); break;
       case 'contacto': correos.push(...correosDe(v)); telefonos(v); break;
       case 'nif': {
+        // SCRUM-1956 · Un NIF que no vale invalida EL CAMPO, no la fila: se descarta y SE DICE, como
+        // el CP raro. Antes tumbaba al cliente entero (con su nombre, su móvil y su correo).
         const n = normalizarNif(v);
-        if (!validarNifEspanol(n).valido) nifInvalido = true;
+        if (!validarNifEspanol(n).valido) dudas.push({ motivo: 'nif_no_valido', columna: j, valor: v });
         else if (nif === null) nif = n;
         else if (nif !== n) dudas.push({ motivo: 'valor_de_mas', columna: j, valor: n });
         break;
@@ -444,7 +447,6 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
       notes: notas.length ? notas.join('\n') : null,
     },
     dudas,
-    nifInvalido,
   };
 }
 
@@ -481,11 +483,10 @@ function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Colu
     const p = previa[i];
     if (p.motivo) return { ...base, estado: 'ignorada', motivo: p.motivo };
 
-    const { cliente, dudas, nifInvalido } = extraerCliente(f, roles);
+    const { cliente, dudas } = extraerCliente(f, roles);
     if (p.antesDeCabecera) dudas.unshift({ motivo: 'antes_de_la_cabecera' });
     const conDudas = { ...base, dudas };
     if (!cliente.name) return { ...conDudas, estado: 'rechazada', motivo: 'sin_nombre' };
-    if (nifInvalido) return { ...conDudas, estado: 'rechazada', motivo: 'nif_no_valido' };
     const claves = clavesDe(cliente);
     if (claves.length === 0) return { ...conDudas, estado: 'rechazada', motivo: 'solo_nombre' };
     if (claves.some((k) => vistas.has(k))) return { ...conDudas, estado: 'ignorada', motivo: 'duplicada_en_el_fichero' };

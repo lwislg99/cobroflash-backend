@@ -88,3 +88,76 @@ Mutaciones: catálogo → `tests/scrum1956-banco-por-causa.test.mjs`
 
 - `scrum1956` 12/12 + `scrum1949` 8/8 (20/20, 0 saltos), sobre `dist` construido en este worktree.
 - Peso: el desglose va dentro de `medirBanco`, que ya corría en `scrum1949`; no añade una pasada del motor.
+
+---
+
+# SCRUM-1956b · la cura del motor (S1, apéndice)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T22:56:07Z (0 commits por detrás).
+
+A9: sin fallo que generalice — el control de «la ley del diccionario sigue en pie» salió ROJO en la base: con una sola cabecera del diccionario el motor no detecta la fila de cabecera y el caso medía otra cosa. Lo cazó correr la base ANTES de curar; el caso lleva ahora su control (`filaCabecera === 1`).
+
+10-dic-2026 · worktree `C:/yaqu-wt/s1-10dic-1956` · rama `scrum-1956-motor-nif-y-nombre`, partida de la de S3 (`scrum-1956-banco-por-causa` @6c4ca0606) · sesión S1. Encargo del orquestador; LOCAL, sin empujar (espera el GO del fundador y una firma de texto, abajo). Sin esquema, sin dinero, sin flags, sin red; nada del merchant 47.
+
+## La cura (`src/modules/system/domain/importadorClientes/motor.ts`)
+
+- **① Un NIF que no vale invalida EL CAMPO, no la fila.** Se descarta y se dice con una duda `{ motivo: 'nif_no_valido', columna, valor }`: lo MISMO que el motor ya hacía con el CP raro (`cp_no_valido`). Ni estado nuevo ni motivo nuevo (el código `nif_no_valido` ya existía, ahora como duda). Un NIF que no vale no es llave de idempotencia; si era la única llave de la fila, la fila sale `solo_nombre`, el motivo que ya existía.
+- **② «NOMBRE PARTICULAR» entra al diccionario cerrado** como forma EXACTA (`nombreparticular`). La ley ① del motor (SCRUM-1905: «nada de se parece a») sigue en pie: «NOMBRE COMUNIDAD», «NOMBRE PARTICULARES» o «TELEFONO PORTERO» siguen en `ignorar` (lo ata un control).
+
+## Antes → después (banco de SCRUM-1949, motor real de `dist/`, 12 medidas)
+
+| juego (/88; H /80) | tal cual · 0 ed | tal cual · cinta | NIF válido · 0 ed | NIF válido · cinta |
+|---|---|---|---|---|
+| H | 8 → 69 | 7 → 19 | 78 = | 21 = |
+| H2 | 39 → 64 | 47 → 82 | 69 = | 87 = |
+| H3a | 23 → 72 | 23 → 72 | 87 = | 87 = |
+| H3b | 3 = | 46 = | 29 = | 61 = |
+| **H4a** | **8 → 78** | **8 → 78** | 88 = | 88 = |
+| **H4b** | **0 → 77** | **8 → 75** | **0 → 87** | 85 = |
+| **H4 → registro** | **8 → 155 /176** | **16 → 153 /176** (0,091 → 0,869) | 88 → 175 /176 | |
+| total /520 | 81 → 363 | | 351 → 438 | |
+
+Ninguna cifra baja. Sobrantes 0 y perdidas en silencio 0 en las 12. `edicionesCinta` de H4b baja de 3 a 2: la sugerencia del nombre ya no hace falta, el código lo decide.
+
+Causas (desglose de S3), tal cual · 0 ed: `fila:rechazada:nif_no_valido` 256 → **0**; `fila:rechazada:sin_nombre` 88 → **0**. Lo que queda: `solo_nombre` 88 (80 → 88: ocho puntos de un cliente cuya única llave era el NIF malo), `campo:columna_nif` 41 (el NIF de relleno malo que el esperado «tal cual» todavía espera y el motor ya no guarda: es lo correcto), `campo:columna_ignorar` 24, `valor_distinto` 3, `sobrante` 1 (H4b; ya salía con 1 edición antes: estaba tapado por el 0).
+
+MI LECTURA: H4b dejó de ser ciego hace días; su subida en ② sale de UNA forma de diccionario y no predice otros ficheros. Los ciegos H5 no se han tocado ni medido. El 8 del corrector (`fila:su_fila_la_tomo_otro`, de S3) sigue donde estaba: no es del motor y no lo he tocado.
+
+## Re-anclado (subidas; ningún guard bajado)
+
+- `tests/fixtures/banco-ia-importador/ancla.json`: 16 cifras nuevas (las de arriba) + línea `2026-12-10 · SCRUM-1956 · …` en su historial.
+- Registro del cerebro: `node scripts/cerebro/medir-tarea.mjs … --fuente "SCRUM-1956 c.23372"` (el comentario con la medida), prompt comprobado en `v4.mjs` (sha256 6bb2367e…, el mismo del acta anterior), `pruebaReal` intacta. Regenera el acta y `medidas.generado.ts`: 153/176 = 0,869, **bajo el umbral 0,98**: el modelo sigue solo sugiriendo.
+- Las fotos de esa medida en `scrum1924` y `scrum1950`: `{2026-12-04, SCRUM-1950 c.23205, 16/176}` → `{2026-12-10, SCRUM-1956 c.23372, 153/176}`; con 1 edición 86 → 155.
+- `scrum1956-banco-por-causa` (de S3): su ejemplo de `fila:rechazada:<motivo>` era el NIF malo, que ya no tumba filas. Pasa a una fila con solo el nombre (`solo_nombre`), y el NIF malo queda como caso propio de `campo:columna_nif`. Sus 4 mutaciones siguen muriendo (re-corrido su `mutar.mjs`).
+
+## Rojo primero y mutaciones
+
+`tests/scrum1956b-motor-nif-y-nombre.test.mjs`, 6 casos. Contra el `dist/` de la base: 5 rojos y el control de la ley del diccionario en verde (como debe un control). Con la cura: 6/6.
+
+Mutaciones: catálogo → `tests/scrum1956b-motor-nif-y-nombre.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+BASE verde; **3 de 3 mueren** en su caso: el NIF malo vuelve a tumbar la fila; el NIF se descarta sin la duda; «nombreparticular» sale del diccionario. 0 ciegas; `dist` restaurado byte a byte.
+
+## Medido
+
+- `npm run build` salida 0 sobre el último cambio de `src/`.
+- 17 ficheros vecinos (importador, cerebro, banco: 1905, 1905b, 1924, 1925, 1927, 1941, 1941b, 1949, 1950, 1951, 1955, 1956, 1956b, 1975, 1987, 1996, 985): **140/140, 0 saltados**.
+- `npm run pre-push`: ver el aviso al orquestador (se corre después de este registro).
+
+## 🔴 Lo que NO está hecho: un texto que firmar (regla 39)
+
+La vista previa (`public/dashboard/js/importadorVistaPrevia.js`, `textoDuda`) **no pinta una duda que no conoce**. Con el motor curado y sin texto, el NIF que no vale se descarta SIN que la persona lo vea. No lo he escrito: es texto que ve el usuario. Literal propuesto, calcado de sus vecinos (`cp_no_valido`, `valor_de_mas`):
+
+    if (d.motivo === 'nif_no_valido') return 'Revisa: NIF/CIF no válido, se importa sin él (' + (d.valor || '') + ')';
+
+**Esta rama no debe empujarse sin ese texto firmado (en la misma rama o antes).** La entrada `nif_no_valido: 'El NIF/CIF no es válido'` del mapa de motivos de FILA queda sin uso (el motor ya no rechaza filas por eso); no la toco.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, SCRUM-1956) | dónde se ve |
+|---|---|
+| ① un NIF inválido invalida el campo, no la fila | `tests/scrum1956b-motor-nif-y-nombre.test.mjs` casos ① |
+| ② mejorar la pista de la columna nombre | mismo test, casos ② (y su control de la ley del diccionario) |
+| ③ … que H4/H4b suban y se re-ancle el trinquete con línea fechada (nunca bajar el guard) | caso ③ del mismo test; `ancla.json` (historial 2026-12-10); `docs/cerebro/medidas/importador.mapeo_columnas.v1.json` |
+| (encargo) que la persona vea el NIF descartado | NO HECHO → firma del texto de arriba (fundador u orquestador por delegación), carril S2 para pintarlo |

@@ -231,10 +231,12 @@ test('SCRUM-1924 · ③ cada tarea lleva {version, banco, umbral, ultimaMedida};
   // SCRUM-1949 (4-dic): el 0,5 del 3-dic era de la copia v4.mjs; ahora la cifra la mide el banco de
   // la suite sobre el motor real, y ESE test exige que el registro la diga. Aquí queda la foto.
   // SCRUM-1950 ④: la métrica pasa a «aceptando las sugerencias» (16/176) y la escribe el script de medida.
+  // SCRUM-1956 (10-dic): el motor deja de tumbar la fila por un NIF que no vale y reconoce «NOMBRE
+  // PARTICULAR»: 16 → 153/176, medido y sellado por el script (c.23372). Sigue bajo el umbral.
   const s = REGISTRO_TAREAS[MAPEO];
   assert.equal(s.umbral, 0.98);
   assert.deepEqual({ fecha: s.ultimaMedida.fecha, fuente: s.ultimaMedida.fuente, acierto: s.ultimaMedida.acierto },
-    { fecha: '2026-12-04', fuente: 'SCRUM-1950 c.23205', acierto: 16 / 176 });
+    { fecha: '2026-12-10', fuente: 'SCRUM-1956 c.23372', acierto: 153 / 176 });
   assert.ok(s.ultimaMedida.acierto < s.umbral, 'hoy NO pasa su banco: por eso solo sugiere');
   assert.deepEqual(s.ultimaMedida.pruebaReal, { fuente: 'SCRUM-1879 c.23151', aciertos: 0, de: 192, conUnaEdicion: 192 });
 });

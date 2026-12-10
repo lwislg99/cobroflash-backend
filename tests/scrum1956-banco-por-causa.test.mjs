@@ -106,10 +106,21 @@ test('SCRUM-1956 · ② control negativo: el esperado que es lo que importa el m
   assert.deepEqual(mide(clientes(m.plan), m), {});
 });
 
-test('SCRUM-1956 · ② fila:rechazada:<motivo> — un NIF con la letra mal tumba la fila', async () => {
+// SCRUM-1956 (S1, la cura del motor): este caso usaba el NIF con la letra mal, que tumbaba la fila. El
+// motor curado ya no rechaza filas por el NIF (invalida el campo), así que la fila rechazada es ahora la
+// que solo trae el nombre, y el NIF malo pasa a ser una causa de CAMPO (caso siguiente).
+test('SCRUM-1956 · ② fila:rechazada:<motivo> — una fila con solo el nombre', async () => {
+  const m = await plan([ANA, LUIS, 'Eva Martín Gil,,,,,,']);
+  const eva = { name: 'Eva Martín Gil', mobile: null, phone: null, email: null, taxId: null, billingAddress: null, billingPostalCode: null, billingCity: null };
+  assert.deepEqual(mide([...clientes(m.plan), eva], m), { 'fila:rechazada:solo_nombre': 8 });
+});
+
+test('SCRUM-1956 · ② campo:columna_nif — el NIF con la letra mal se descarta y la fila entra', async () => {
   const m = await plan([ANA, LUIS, 'Eva Martín Gil,633445566,eva@example.com,12345678A,Calle Sol 3,46001,Valencia']);
+  const [ana, luis] = clientes(m.plan);
   const eva = { name: 'Eva Martín Gil', mobile: '+34633445566', phone: null, email: 'eva@example.com', taxId: '12345678A', billingAddress: 'Calle Sol 3', billingPostalCode: '46001', billingCity: 'Valencia' };
-  assert.deepEqual(mide([...clientes(m.plan), eva], m), { 'fila:rechazada:nif_no_valido': 8 });
+  assert.equal(clientes(m.plan).length, 3, 'CONTROL: la fila de Eva entra');
+  assert.deepEqual(mide([ana, luis, eva], m), { 'campo:columna_nif': 1 });
 });
 
 test('SCRUM-1956 · ② fila:ignorada:<motivo> — la fila repetida', async () => {
