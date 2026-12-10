@@ -187,6 +187,12 @@ A9: sin fallo que generalice — scrum514 salió verde con la tilde del texto ca
 
 Mutaciones: catálogo → `tests/scrum1956c-vista-previa-duda-nif.test.mjs`
 
+## Medido
+
+- 12 ficheros vecinos (1949, 1956, 1956b, 1956c, 1924, 1950, 1955, 1905 ×2, 1905b, 514 ×2): **126/126, 0 saltados**, salida 0.
+- `npm run pre-push` sobre `af87331ec`: 39 ficheros (17 guards:entrada + 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
+- La tanda completa NO la he corrido: la corre el CI sobre el merge.
+
 ## Aceptación → dónde se ve
 
 | aceptación (literal, encargo) | dónde se ve |
