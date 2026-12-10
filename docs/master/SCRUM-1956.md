@@ -258,6 +258,8 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar.mjs`
 ## Medido
 
 - Vecinos (1949, 1956, 1956b, 1956c, 1956d, 1924, 1950): **52/52, 0 saltados**, salida 0, con `dist` reconstruido tras el re-sellado.
+- `npm run pre-push` sobre `9a11a074e6e71ada018f59c7d517a5360616b8f4`: 39 ficheros (17 guards:entrada + 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
+- La tanda completa NO la he corrido: la corre el CI sobre el merge.
 
 ## Aceptación → dónde se ve
 
