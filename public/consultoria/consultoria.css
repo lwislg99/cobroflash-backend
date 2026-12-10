@@ -376,3 +376,13 @@ html.tactil .herr { color: var(--mut); }
 .herramientas.gira .herr { flex: none; width: clamp(124px, 12vw, 170px); box-sizing: border-box; }
 .carrusel.mueve:hover .herramientas.gira { animation-play-state: paused; }
 @keyframes carrusel { to { transform: translateX(-50%); } }
+
+/* ── el formulario conectado (SCRUM-2003): estado, aviso de datos y el campo trampa ── */
+.trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.cf-estado { margin: 0; font: 500 14px/1.5 var(--f); padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line-2); }
+.cf-estado.bien { color: var(--ink); border-color: color-mix(in srgb, var(--sig) 50%, transparent); background: color-mix(in srgb, var(--sig) 8%, transparent); }
+.cf-estado.mal { color: var(--ink); border-color: color-mix(in srgb, var(--warn) 60%, transparent); background: color-mix(in srgb, var(--warn) 7%, transparent); }
+.cf-datos { margin: 0; font-size: 13px; line-height: 1.5; color: var(--mut); }
+.cf-datos a { color: var(--ink); text-underline-offset: 3px; display: inline-block; white-space: nowrap; line-height: 20px; padding-block: 12px; margin-block: -12px; }
+form.cf-contacto [aria-invalid="true"], form.cf-contacto [aria-invalid="true"]:focus-visible { border-color: var(--warn); }
+form.cf-contacto[aria-busy="true"] .btn { opacity: .6; cursor: progress; }

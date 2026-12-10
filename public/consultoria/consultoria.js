@@ -550,9 +550,49 @@
     b.addEventListener('click', function () { location.hash = b.getAttribute('data-ir'); });
   });
 
-  // SCRUM-2003 (S1): cuando su ruta esté en main, aquí va el POST con sus textos firmados. Hasta entonces, el aviso de la v1.
-  document.getElementById('form-contacto').addEventListener('submit', function (e) {
+  /* ── el formulario: POST /public/consultoria (SCRUM-2003). Textos FIRMADOS por el fundador, literales
+     (panel `textos-formulario-consultoria`, «firmo-las-4», 10-dic 17:56:25Z; 2003 c.23348). El 1 y el 2 los
+     manda también la ruta en `message`; si llega, manda el suyo. ── */
+  var FIRMADOS = {
+    invalida: 'Revisa el formulario: falta algún dato o no tiene el formato esperado.',           // 1
+    noEntregada: 'No hemos podido recibir tu caso ahora mismo. Vuelve a intentarlo en unos minutos.', // 2
+    recibido: 'Recibido. Te escribimos o te llamamos al contacto que nos has dejado.'              // 3
+  };
+  var form = document.getElementById('form-contacto'), estadoF = document.getElementById('form-estado'), enviar = document.getElementById('c-enviar');
+  var PERSONAS = ['1-5', '6-20', '21-50', 'Más de 50'];
+  function campoMalo(d) { // las mismas reglas que la ruta; ella decide al final
+    var una = function (s) { return !/[\x00-\x1f\x7f]/.test(s); };
+    if (d.nombre.length < 2 || d.nombre.length > 80 || !una(d.nombre)) return 'nombre';
+    if (d.empresa.length < 2 || d.empresa.length > 120 || !una(d.empresa)) return 'empresa';
+    var cifras = d.contacto.replace(/\D/g, '').length;
+    var esCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contacto), esTel = /^\+?[\d\s().-]+$/.test(d.contacto) && cifras >= 9 && cifras <= 15;
+    if (d.contacto.length < 5 || d.contacto.length > 120 || !(esCorreo || esTel)) return 'contacto';
+    if (PERSONAS.indexOf(d.personas) < 0) return 'personas';
+    if (d.texto && d.texto.length > 2000) return 'texto';
+    return null;
+  }
+  function avisa(txt, tipo, campo) {
+    estadoF.textContent = txt; estadoF.hidden = false; estadoF.className = 'cf-estado ' + tipo;
+    form.querySelectorAll('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); });
+    var el = campo && form.elements[campo];
+    if (el && el.focus) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
+  }
+  if (form) form.addEventListener('submit', function (e) {
     e.preventDefault();
-    document.getElementById('form-aviso').hidden = false;
+    if (enviar.disabled) return;
+    var v = function (n) { return String(form.elements[n].value || '').trim(); };
+    var d = { nombre: v('nombre'), empresa: v('empresa'), contacto: v('contacto'), personas: v('personas'), texto: v('texto') || null, web: String(form.elements.web.value || '') };
+    var malo = campoMalo(d);
+    if (malo) { avisa(FIRMADOS.invalida, 'mal', malo); return; }
+    enviar.disabled = true; form.setAttribute('aria-busy', 'true');
+    fetch('/public/consultoria', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d), credentials: 'omit' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (x.r.ok && x.j.ok) { form.reset(); avisa(FIRMADOS.recibido, 'bien'); return; }
+        var porDefecto = x.r.status === 400 || x.r.status === 413 ? FIRMADOS.invalida : FIRMADOS.noEntregada;
+        avisa(typeof x.j.message === 'string' && x.j.message ? x.j.message : porDefecto, 'mal', x.r.status === 400 ? x.j.campo : null);
+      })
+      .catch(function () { avisa(FIRMADOS.noEntregada, 'mal'); })
+      .then(function () { enviar.disabled = false; form.removeAttribute('aria-busy'); });
   });
 })();

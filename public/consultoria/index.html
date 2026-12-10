@@ -172,18 +172,23 @@
   <div class="kick">Contacto</div>
   <h2>Cuéntanos cómo trabaja tu empresa.</h2>
   <p class="p">Te respondemos en persona, no un robot.</p>
-  <!-- SCRUM-2003 (S1): cuando POST /public/consultoria esté en main, este formulario se cablea con sus 4 textos firmados (2003 c.23348). Hasta entonces, el aviso de la v1. -->
-  <form class="cf-contacto" id="form-contacto">
+  <!-- SCRUM-2003: POST /public/consultoria. Los 4 textos del formulario están FIRMADOS por el fundador (panel
+       `textos-formulario-consultoria`, «firmo-las-4», 10-dic-2026 17:56:25Z; 2003 c.23348): el 1 y el 2 llegan de
+       la ruta en `message`; el 3 y el 4 viven aquí y en consultoria.js. No se cambia una letra sin otra firma. -->
+  <form class="cf-contacto" id="form-contacto" action="/public/consultoria" method="post" novalidate>
     <div class="fila2">
-      <label>Nombre<input id="c-nombre" name="nombre" autocomplete="name"></label>
-      <label>Empresa<input id="c-empresa" name="empresa" autocomplete="organization"></label>
+      <label>Nombre<input id="c-nombre" name="nombre" autocomplete="name" required minlength="2" maxlength="80"></label>
+      <label>Empresa<input id="c-empresa" name="empresa" autocomplete="organization" required minlength="2" maxlength="120"></label>
     </div>
     <div class="fila2">
-      <label>Teléfono o email<input id="c-contacto" name="contacto"></label>
+      <label>Teléfono o email<input id="c-contacto" name="contacto" required minlength="5" maxlength="120"></label>
       <label>Personas<select id="c-personas" name="personas"><option>1-5</option><option>6-20</option><option>21-50</option><option>Más de 50</option></select></label>
     </div>
-    <label>¿Qué os quita más tiempo? (opcional)<textarea id="c-texto" name="texto" rows="3"></textarea></label>
-    <div class="ctas"><button class="btn" type="submit">Enviar mi caso</button><span class="avi" id="form-aviso" hidden>Formulario en marcha esta misma semana. Si te corre prisa: entra en yaqu.app y escríbenos desde tu cuenta.</span></div>
+    <label>¿Qué os quita más tiempo? (opcional)<textarea id="c-texto" name="texto" rows="3" maxlength="2000"></textarea></label>
+    <div class="trampa" aria-hidden="true"><input id="c-web" name="web" tabindex="-1" autocomplete="off"></div>
+    <div class="ctas"><button class="btn" type="submit" id="c-enviar">Enviar mi caso</button></div>
+    <p class="cf-estado" id="form-estado" role="status" aria-live="polite" hidden></p>
+    <p class="cf-datos">Usamos estos datos solo para contestarte sobre tu caso. Más información en la <a href="/privacidad">política de privacidad</a>.</p>
   </form>
 </div></section>
 
