@@ -6,6 +6,7 @@
 // cada llamada, y la puerta del rol se prueba sobre el router compilado. Aquí caen las mutaciones.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const { eliminarTrabajoVacio, COPY_TRABAJO_CON_DOCUMENTOS } = await import('../dist/modules/jobs/domain/borradoTrabajo.js');
 const modRouter = await import('../dist/modules/jobs/app/routes/borrarTrabajo.routes.js');
@@ -160,19 +161,21 @@ function pedirAlRouter(req) {
       end() { ok(this); return this; },
       setHeader() {}, getHeader() {},
     };
-    router({ method: 'DELETE', url: '/7', originalUrl: '/admin/jobs/7', headers: {}, params: {}, ...req }, res,
-      (err) => (err ? mal(err) : ok({ statusCode: 'next', cuerpo: undefined })));
+    router(req, res, (err) => (err ? mal(err) : ok({ statusCode: 'next', cuerpo: undefined })));
   });
 }
 
+// El `req` de sesión lo arma `reqDeSesion` (SCRUM-1344): rol y comercio juntos, como `requireAuth`.
+const ENRUTADO = { method: 'DELETE', url: '/7', originalUrl: '/admin/jobs/7', headers: {}, params: {} };
+
 test('SCRUM-2007 · 🔴 un técnico recibe 403 y no llega a borrar nada', async () => {
-  const r = await pedirAlRouter({ userRole: 'tecnico', merchantId: 3, teamMemberId: 41 });
+  const r = await pedirAlRouter(reqDeSesion({ rol: 'tecnico', merchantId: 3, teamMemberId: 41, ...ENRUTADO }));
   assert.equal(r.statusCode, 403, `🔴 el técnico no recibe 403 (${r.statusCode})`);
   assert.equal(r.cuerpo?.required_role, 'admin');
 });
 
 test('SCRUM-2007 · control: la ruta EXISTE en el router (un 404 de «no hay ruta» no es un 403)', async () => {
-  const r = await pedirAlRouter({ userRole: 'tecnico', merchantId: 3, method: 'GET' });
+  const r = await pedirAlRouter(reqDeSesion({ rol: 'tecnico', merchantId: 3, ...ENRUTADO, method: 'GET' }));
   assert.equal(r.statusCode, 'next', 'un GET no casa: el router pasa al siguiente');
   const capas = router.stack.filter((l) => l.route?.path === '/:id' && l.route.methods?.delete);
   assert.equal(capas.length, 1, 'DELETE /:id montado una vez');
