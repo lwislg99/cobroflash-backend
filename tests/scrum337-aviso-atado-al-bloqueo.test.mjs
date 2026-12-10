@@ -202,6 +202,12 @@ const BORRADOS_DECLARADOS = [
   // «con sus fotos»), #2 el trabajo. Sin cron ni trial de por medio: `trialExpired` sigue siendo cierto.
   'src/modules/jobs/domain/borradoTrabajo.ts::attachment.deleteMany#1',
   'src/modules/jobs/domain/borradoTrabajo.ts::job.deleteMany#1',
+  // SCRUM-2003b · CONTESTADA (firma nominal del fundador «firmo-12m-auto», SCRUM-2003 c.23360; GO «go-y-a»):
+  // SÍ es un borrado POR TIEMPO, pero NO al vencer la prueba ni por inactividad, y NO toca datos del
+  // profesional: borra las solicitudes de CONSULTORÍA (formulario público, modelo SIN merchantId; la capa ①
+  // lo reconoce desde #3620 por su alcance) 12 meses después de `created_at`, que es lo que promete la
+  // política de privacidad. `trialExpired` —«tus datos siguen aquí»— sigue siendo cierto.
+  'src/modules/consultoria/domain/caducidad.ts::consultoriaSolicitud.deleteMany#1',
   // SCRUM-1005b · CONTESTADA: ninguno de los dos se dispara al vencer la prueba ni por inactividad.
   // #1 es `borrarDocumento`: el botón «Eliminar» de un documento del cliente, acción MANUAL de un
   // admin (`DELETE /admin/customers/:id/documentos/:docId`, `requireRole('admin')` por c.22192).

@@ -497,6 +497,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2003: el formulario de consultoría con la app de verdad deja SU fila en `consultoria_solicitudes`
   // (y la borra). Banco porque lo que mide es la fila; los 18 casos con entrega espía corren siempre.
   'scrum2003-formulario-consultoria.test.mjs': 1,
+  // SCRUM-2003b: el borrado a los 12 meses (política firmada, c.23360) contra filas de verdad: cae lo viejo y se
+  // queda lo reciente. Las tres mitades sin base (corte, cron y texto de la política) corren siempre.
+  'scrum2003b-borrado-consultoria.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 
