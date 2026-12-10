@@ -157,3 +157,11 @@ A9: sin fallo que generalice — los rojos de la suite (formato de esta línea, 
 - **Orden de empuje** (mismo localizador): después de #3619 en main (✔) y del PR de S3 que da a SCRUM-337 la
   excepción estructural «modelo sin merchantId» (`scrum-337-alcance-sin-merchant`); esta rama solo FUSIONA
   `origin/main` y re-corre, sin tocar el guard.
+- **Fusión y re-corrida** (medido contra `origin/main` = `85a2403a6f269718aa120fcea3e87924a56ae1ef` · 2026-12-10T20:01:21Z,
+  con #3620 dentro): la capa ① de SCRUM-337 sale VERDE sin tocarla (la excepción de S3 reconoce el modelo sin
+  merchantId). La capa ② pide declarar el sitio nuevo `caducidad.ts::consultoriaSolicitud.deleteMany#1` en
+  `BORRADOS_DECLARADOS`, con la respuesta a su pregunta escrita al lado: borra por tiempo, pero NO al vencer la prueba
+  ni por inactividad, y NO datos del profesional. Declararlo es el uso normal de esa capa, no aflojarla (confirmado por
+  el orquestador al desbloquear). 337 + 2003b (con banco) + 419: 30/30 ✔, 0 saltados. Las dos mutaciones, otra vez:
+  `lt`→`lte` tumba «el corte…» (y además el build: el tipo solo admite `lt`); el cron sin llamar tumba «el cron lo
+  monta…». Las dos restauradas y verificadas con `git status`.
