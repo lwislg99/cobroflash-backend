@@ -106,6 +106,8 @@ lleva el catálogo, y la que corre el meta-guard.
 **Medido contra:** `origin/main` = `0451d96b56eaac23ef8468354091366b0daccf12` · 2026-12-10T20:21:29Z (hora de GitHub;
 incluye #3620, #3621, #3622 y #3623). GO del fundador para empujar: panel `go-push-2007` «go», 2026-12-10T20:20:39.926Z.
 
+A9: sin fallo que generalice — tramo de fusión: un conflicto aditivo en una lista declarada, resuelto conservando las dos entradas.
+
 - Conflicto en `tests/scrum337-aviso-atado-al-bloqueo.test.mjs` (`BORRADOS_DECLARADOS`): 2007 y 2003b (#3623) añadían
   cada uno sus sitios en el mismo punto. Resuelto conservando LOS DOS, sin tocar el guard. `scrum419` fusionó solo.
 - Re-medido tras la fusión (salidas fuera del árbol): determinista 8/8 · con banco (`LIBRO_PG_URL`, Postgres desechable
