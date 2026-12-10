@@ -233,10 +233,12 @@ test('SCRUM-1924 · ③ cada tarea lleva {version, banco, umbral, ultimaMedida};
   // SCRUM-1950 ④: la métrica pasa a «aceptando las sugerencias» (16/176) y la escribe el script de medida.
   // SCRUM-1956 (10-dic): el motor deja de tumbar la fila por un NIF que no vale y reconoce «NOMBRE
   // PARTICULAR»: 16 → 153/176, medido y sellado por el script (c.23372). Sigue bajo el umbral.
+  // SCRUM-1956d (11-dic, S3): re-sellado (c.23375) porque cambió el CORRECTOR del banco (palabras, no
+  // subcadena); en H4 no se mueve nada: 153/176 igual. Cambian solo la fuente y la huella del banco.
   const s = REGISTRO_TAREAS[MAPEO];
   assert.equal(s.umbral, 0.98);
   assert.deepEqual({ fecha: s.ultimaMedida.fecha, fuente: s.ultimaMedida.fuente, acierto: s.ultimaMedida.acierto },
-    { fecha: '2026-12-10', fuente: 'SCRUM-1956 c.23372', acierto: 153 / 176 });
+    { fecha: '2026-12-10', fuente: 'SCRUM-1956 c.23375', acierto: 153 / 176 });
   assert.ok(s.ultimaMedida.acierto < s.umbral, 'hoy NO pasa su banco: por eso solo sugiere');
   assert.deepEqual(s.ultimaMedida.pruebaReal, { fuente: 'SCRUM-1879 c.23151', aciertos: 0, de: 192, conUnaEdicion: 192 });
 });

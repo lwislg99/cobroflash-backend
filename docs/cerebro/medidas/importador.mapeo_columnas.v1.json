@@ -4,8 +4,8 @@
   "huellaPrompt": "7865dc50c51ebe35ef3793a748a429ad2ab3ed790c30a239fd7d446024dfd0c9",
   "metrica": "puntos_aceptando_sugerencias",
   "fecha": "2026-12-10",
-  "fuente": "SCRUM-1956 c.23372",
-  "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 153/176. Sin modelo (0 ediciones) el motor da 155/176. Sube desde 16/176 porque un NIF que no vale ya invalida el campo y no la fila, y «NOMBRE PARTICULAR» entra al diccionario (SCRUM-1956). No pasa el umbral: el modelo solo sugiere.",
+  "fuente": "SCRUM-1956 c.23375",
+  "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 153/176 (igual que el 10-dic). Re-sellado porque cambia el banco: el corrector empareja por palabras enteras y seguidas y no por subcadena (SCRUM-1956d); en H4 no mueve ninguna cifra. No pasa el umbral: el modelo solo sugiere.",
   "promptVerificadoEn": {
     "fichero": "v4.mjs",
     "sha256": "6bb2367e397a5c10173e62424e34f3296c11db99b12d9dde40882b699f925ddd"
@@ -23,7 +23,7 @@
     },
     {
       "ruta": "tests/_banco-ia-importador.mjs",
-      "sha256": "f323dc64114fde1f7b039f2536b00b52f490692492009ff49feedd8e62f7bcd5"
+      "sha256": "ee233f60e64c9d7ea0ae3d3cbd6bd13249275765edc0980dbce7115e5918341b"
     },
     {
       "ruta": "tests/fixtures/banco-ia-importador/cintas-qwen.json",

@@ -201,3 +201,70 @@ Mutaciones: catálogo → `tests/scrum1956c-vista-previa-duda-nif.test.mjs`
 | y FALLA si se quita la línea | rojo medido arriba; `MUTACIONES_QUE_ME_TUMBAN` del mismo test |
 | la ficha y el texto aplicado casan | caso ② del mismo test + caso ① (scrum514 no cruza plantillas) |
 | que la persona lo vea en yaqu.app | NO HECHO → tras el GO del fundador y el merge (rama local, sin empujar) |
+
+---
+
+# SCRUM-1956d · el corrector empareja por palabras, no por subcadena (S3, apéndice)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T23:33Z (cabecera `Date` de GitHub; 11-dic en Madrid) · 0 commits por detrás.
+
+A9: sin fallo que generalice — la primera regla que escribí casaba las palabras en CUALQUIER orden, y eso empareja pares que la subcadena de antes no emparejaba: habría podido subir una cifra aflojando el corrector por otro lado. Lo cazó escribir el caso ⑤ antes de la cura y preguntarle si la regla nueva era un subconjunto de la vieja; ahora lo es (palabras enteras y SEGUIDAS), y el caso ⑤ lo ata.
+
+11-dic-2026 · worktree `C:/yaqu-wt/s3-11dic-1956d` · rama `scrum-1956d-corrector-exacto`, partida de la de S2 (`scrum-1956-motor-nif-y-nombre-s2` @234756101ed31c38ffc2b1ff565a11e334b9922e) · sesión S3. Encargo del orquestador; LOCAL, sin empujar. No toca el motor. Sin esquema, dinero, flags ni red; nada del merchant 47. Datos 100 % sintéticos.
+
+## El defecto (PASO 0, corrido hoy)
+
+`corrige` emparejaba esperado a esperado: nombre igual y, si no, una SUBCADENA del otro. En H con la cinta, la fila de Juan Pablo Ríos llega con el nombre «Ríos», y «Comunidad De Propietarios…», que va antes en el esperado, se la quedaba (`propietarios` contiene `rios`). Medido hoy en `talCual·H·cinta` y `nifValido·H·cinta`. El fallo era del instrumento, no del motor.
+
+## La regla nueva (`empareja`, en `tests/_banco-ia-importador.mjs`; la usan `corrige` y `desglosa`)
+
+1. Nombre IGUAL (normalizado) para TODOS los esperados antes que nada: lo aproximado que va antes en la lista ya no le quita la fila a lo exacto.
+2. Para los que quedan, las palabras de un nombre salen ENTERAS y SEGUIDAS en el otro.
+
+Por qué esta y no el exacto: en los 232 pares del banco (6 juegos × 2 variantes × {0, cinta}), 6 son legítimos y no exactos: «Molina Vidal», «Serra Puig» y «Nuñez Campos» (H con la cinta, en las dos variantes), que llegan solo con los apellidos. El exacto los dejaría ciegos y bajaría el ancla por un defecto del instrumento. La regla elegida es un SUBCONJUNTO de la subcadena (unas palabras seguidas son también una subcadena), así que no empareja nada que antes no emparejara. Censo de pares, viejo contra nuevo: cambian 4, que son los dos de «Propietarios/Ríos» en cada variante.
+
+`desglosa` toma como «ocupadas» todas las filas emparejadas, no solo las de los esperados anteriores. Con dos pasadas, el orden de la lista deja de definir qué fila está ocupada.
+
+## Antes → después (banco entero, 108 cifras, motor real de `dist/`)
+
+El corrector viejo (copia de HEAD) reproduce el ancla en **108/108**. Ese es el control. Con el nuevo cambian **2**, y las dos suben:
+
+| cifra | antes | después |
+|---|---:|---:|
+| H · tal cual · `puntosCinta` | 19 | **25** |
+| H · NIF válido · `puntosCinta` | 21 | **28** |
+| las otras 106 | = | = |
+| registro (H4 tal cual, aceptando la cinta) | 153/176 | 153/176 |
+
+Desglose de H con la cinta: `fila:su_fila_la_tomo_otro` 8 → **0** en cada variante. La comunidad pasa a su causa real, `fila:rechazada:sin_nombre` (40 → 48). Juan Pablo empareja y solo falla su nombre (`valor_distinto`). En los 24 desgloses, `su_fila_la_tomo_otro` = 0.
+
+## Re-anclado (solo subidas; ningún guard bajado)
+
+- `ancla.json`: 2 cifras y la línea `2026-12-11 · SCRUM-1956d · …` en su historial.
+- Re-sellado con `node scripts/cerebro/medir-tarea.mjs --tarea importador.mapeo_columnas --prompt-en …/banco-cerebro/hibrido/v4.mjs` (sha256 6bb2367e…, el del acta anterior) `--fuente "SCRUM-1956 c.23375"` (el comentario con esta medida) `--prueba-real "SCRUM-1879 c.23151:0/192:192"` (intacta). El acta conserva 153/176 y la fecha. Cambian la fuente, la nota, el sha256 del banco y el sello. Así se regenera `src/core/cerebro/medidas.generado.ts`, un fichero GENERADO, no el motor.
+- `scrum1924`: la foto de la medida pasa de `c.23372` a `c.23375` (misma fecha, mismo 153/176).
+- `scrum1956`: su ejemplo de `fila:su_fila_la_tomo_otro` ERA el defecto. Pasa a dos esperados que casan de verdad, por palabras, con la misma fila («Ana Ríos» y «Juan Ríos» con la fila «Ríos»). La causa sigue existiendo y sigue teniendo su rojo.
+- `docs/master/evidencias/SCRUM-1956/mutar.mjs`: el test es ahora un argumento (por defecto, el de 1956).
+
+## Rojo primero y mutaciones
+
+`tests/scrum1956d-corrector-exacto.test.mjs`, 5 casos. Contra el corrector viejo: **4 rojos** (① ese caso, ② los 24 desgloses, ④ lo exacto gana, ⑤ palabras enteras) y el control ③ (los apellidos siguen emparejando) en verde, como debe salir un control. Con la cura: 5/5.
+
+Mutaciones: catálogo → `tests/scrum1956d-corrector-exacto.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar.mjs`
+
+`node docs/master/evidencias/SCRUM-1956/mutar.mjs tests/scrum1956d-corrector-exacto.test.mjs`: BASE verde, **2 de 2 mueren**. Volver a la subcadena tumba ①; quitar la pasada de exactos tumba ④. El de 1956, re-corrido: BASE verde, **4 de 4 mueren**. Árbol restaurado byte a byte (`git status` limpio).
+
+## Medido
+
+- Vecinos (1949, 1956, 1956b, 1956c, 1956d, 1924, 1950): **52/52, 0 saltados**, salida 0, con `dist` reconstruido tras el re-sellado.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| TEST EN ROJO con ese caso | `tests/scrum1956d-corrector-exacto.test.mjs` ① (rojo en la base, medido arriba) |
+| emparejamiento exacto (o la regla más estricta que no deje ciega ninguna fila; justifícala) | `empareja` en `tests/_banco-ia-importador.mjs`; la justificación, arriba; casos ③ y ⑤ |
+| volver a la subcadena tiene que tumbar el test | `MUTACIONES_QUE_ME_TUMBAN` del mismo test; corrida arriba |
+| vuelve a medir el banco entero; si baja algo, PARA | tabla de arriba: 2 suben, 0 bajan |
+| re-ancla con línea fechada y re-sella con medir-tarea | `ancla.json` (historial 2026-12-11); `docs/cerebro/medidas/importador.mapeo_columnas.v1.json` (fuente c.23375) |
