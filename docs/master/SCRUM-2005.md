@@ -307,3 +307,72 @@ Los dos rojos eran de MI test, no del código ni del guard (regla 41):
 Corrido después del arreglo: los tres ficheros 28/28 (NINGUNO 0; con la cabeza vieja el 237 caía en
 local) · `npm run guards:entrada` 17 guards, 187/187, exit 0 · los 5 de árbol entero 38/38 ·
 `npm run pre-push`. Producción no cambia: sólo el test y este registro.
+
+---
+
+# APÉNDICE S0 · la A5 al día con las fases 1 y 2 (10-dic-2026, noche · S0)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T22:31:23Z (reloj local)
+A9: sin fallo que generalice — solo docs: una norma reescrita y este apéndice, sin código ni guard tocado.
+
+Rama `scrum-2005d-norma-a5`. Encargo del orquestador a la S0 (dueña de `00-normas-comunes.md`): poner la
+A5 al día con lo que entró hoy en main por este ticket, sin cambiar el sentido de la regla 3 del máster.
+
+## Qué cambia en la A5
+
+| antes | después |
+|---|---|
+| ② «que aplica el colaborador», en las tres bases | ② por base: **dev** el carril de Javier (las demás se lo piden) · **staging** la sesión que trae el cambio · los dos con `aplicar-sql-aditivo.mjs`, ensayo y después `--go` · **producción** la fase 2 cuando el fundador encienda `SQL_AL_DESPLEGAR=on`; mientras, el fundador a mano |
+| — | dónde va el SQL de la fase 2 (`docs/sql/despliegue/NNNN-nombre.sql`), y que un fichero ya aplicado no se edita |
+| — | qué formas acepta la herramienta, y que enum, `ADD VALUE`, `DROP DEFAULT` e índice parcial siguen siendo de una persona |
+| `current_database()` como control | se mantiene, con su límite medido aquí: en staging y en producción vale `railway` las dos |
+
+**Lo que se mantiene igual:** nunca ③ sin ②, nunca `db push` contra producción, `migrate dev`
+prohibido (ahora también en la A5) y el DDL sale de `prisma migrate diff` (ahora con el
+cómo: `preview-migracion.mjs`, como en CLAUDE.md). Lo no aditivo sigue siendo STOP. El orden
+dev → staging → producción es el de la regla 3.
+
+**En qué me separo de la propuesta de S5 (arriba):** S5 escribía «en dev y staging lo aplica la sesión».
+Dev es `yaqu_dev_javier`, la base del carril de Javier, y la norma de la casa es que otra sesión lo pide
+y no lo aplica. La A5 nueva lo dice así. **Observación (no veredicto):** S5 aplicó el `0001` en dev la
+noche del 10-dic («Lo que queda abierto», arriba), y este registro no dice si se le pidió antes al
+carril de Javier. Lo dejo aquí para el orquestador; no lo he medido más.
+
+## 🔴 Pregunta abierta para el orquestador: ¿el SQL de la fase 2 puede ir en el mismo PR que el ③?
+
+MI LECTURA. Con la fase 2 encendida, el ② de producción ocurre en el Pre-deploy del despliegue que trae
+el fichero, justo antes de que arranque la versión nueva. Si el fichero va en el mismo PR que el esquema
+y el código, el ② y el ③ llegan a producción en el mismo despliegue, con el ② primero. Pero la letra de
+la regla 3 es «nunca ③ sin ②», y al mergear el ③ el ② de producción todavía no se ha aplicado. El
+«paso 10 en llano» de arriba («justo antes de poner la versión nueva») sugiere que S5 lo diseñó para el
+mismo despliegue. La decisión del orquestador sobre el model `SqlAplicado` («en OTRO PR, cuando la tabla
+exista en las TRES bases») va en el sentido contrario.
+
+**La A5 nueva no lo decide.** Dice que está SIN DECIDIR y que, mientras tanto, se hace lo prudente: el
+fichero va antes, en un PR propio. Hoy no tiene efecto, porque el interruptor está apagado. Si se acepta
+lo del mismo PR, hay que anotar en la regla 3 que con la fase 2 «② aplicado» incluye «② en el Pre-deploy
+del mismo despliegue». Eso es un cambio del máster, y no me corresponde.
+
+## Regla 35 · copias derivadas que ahora contradicen la A5 (NO tocadas)
+
+Las tres dicen «② ALTER aditivo en las tres bases, **que aplica el colaborador**». Hay que quitar
+«que aplica el colaborador» y remitir a la A5:
+
+| fichero | dueño | propuesta |
+|---|---|---|
+| `CLAUDE.md:84-86` | el orquestador decide; no se toca sin decírselo antes | «Orden: ① decisión → ② ALTER aditivo en las tres bases (quién y con qué en cada una: A5 de `docs/equipo/00-normas-comunes.md`) → ③ un PR con esquema + código + tests.» Sin más cambios: el resto de la línea ya casa con la A5 |
+| `.claude/skills/cerebro-yaqu/SKILL.md:70-71` | derivado (`.claude/*`, regla 35) | la misma sustitución: «② ALTER aditivo en las TRES bases (quién, en la A5)» |
+| `docs/equipo/orquestador.md:215-216` | ficha del orquestador | la misma sustitución |
+
+`scripts/db-push-prod` (líneas 17 y 57) no dice quién lo aplica, así que no contradice nada. Su eco
+lo vigila `tests/scrum685-push-no-arranca-atrasado.test.mjs`, y la A5 nueva conserva la frase «ALTER
+aditivo en las TRES bases».
+
+**La regla 3 del máster no dice quién aplica el ②**, así que la A5 nueva no la contradice. La nota que
+S5 propone para la regla 3 (arriba) sigue siendo eso: una propuesta para un jefe. La A5 no la necesita.
+
+## Comprobado
+
+- `npm run guards:entrada` y `npm run pre-push` sobre esta rama: ver el informe de entrega al
+  orquestador (los dos se corren después de este apéndice).
+- Commit LOCAL, sin empujar: empujar pide un GO nominal del fundador.
