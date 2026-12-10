@@ -190,7 +190,9 @@ test('SCRUM-2007b · 409 con un documento que la pantalla no sabe nombrar: no pi
   assert.ok(aviso, 'SUELO: el aviso existe');
   const items = todos(aviso).filter((x) => String(x.tagName || '').toUpperCase() === 'LI').map(texto);
   assert.deepEqual(items, ['Partes'], '🔴 se pinta un código del servidor sin texto firmado');
-  assert.ok(!texto(aviso).includes('algo_nuevo'));
+  // Y el aviso entero es T5 + esa lista, nada más: por contenido, no por ausencia.
+  const parrafos = todos(aviso).filter((x) => String(x.tagName || '').toUpperCase() === 'P').map(texto);
+  assert.deepEqual(parrafos, [T5], '🔴 el aviso pinta algo más que T5');
 });
 
 test('SCRUM-2007b · otro fallo (404): lo dice con el texto de siempre de la ficha, sin navegar ni pintar T5', async () => {

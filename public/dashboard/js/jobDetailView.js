@@ -1420,13 +1420,14 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
 
     // 409: el `message` del servidor (T5) y QUÉ documentos tiene. Dentro de la caja de estado de la ficha,
     // en un nodo propio: el siguiente `setStatus` lo borra, como a cualquier otro aviso.
-    const pintarBloqueo = (cuerpoError) => {
+    // El texto pasa por `mensajeParaPersona` (SCRUM-1233): solo la frase que el servidor escribió para una persona.
+    const pintarBloqueo = (textoMotivo, cuerpoError) => {
       setStatus('error', '');
       const aviso = document.createElement('div');
       aviso.className = 'job-eliminar-bloqueo';
       aviso.setAttribute('data-eliminar-trabajo', 'bloqueado');
       const motivo = document.createElement('p');
-      motivo.textContent = cuerpoError.message;
+      motivo.textContent = textoMotivo;
       aviso.appendChild(motivo);
       const lista = document.createElement('ul');
       let nombrados = 0;
@@ -1458,10 +1459,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         // Un DELETE vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
         if (err && err.incierto) { refresh(); return; }
         eliminando = false;
-        const cuerpoError = err && err.data;
-        if (err && err.status === 409 && err.code === 'trabajo_con_documentos'
-            && cuerpoError && typeof cuerpoError.message === 'string' && cuerpoError.message) {
-          pintarBloqueo(cuerpoError);
+        const textoMotivo = mensajeParaPersona(err, '');
+        if (err && err.status === 409 && err.code === 'trabajo_con_documentos' && textoMotivo) {
+          pintarBloqueo(textoMotivo, err.data || {});
           // El motivo ya está dicho (T5): el control se deshabilita, no se esconde (canon de SCRUM-823).
           eliminarTrabajoBtn.disabled = true;
         } else {
@@ -1481,7 +1481,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       jobsModal(T.pregunta, cuerpoModal, (pie, cerrar) => {
         const confirmar = document.createElement('button');
         confirmar.type = 'button';
-        confirmar.className = 'btn-danger btn-sm';
+        confirmar.className = 'btn-danger btn-sm job-toolbar-btn-44'; // SCRUM-962/1172 (AB6): 44 px también en escritorio
         confirmar.setAttribute('data-eliminar-trabajo', 'confirmar');
         confirmar.textContent = T.confirmar;
         confirmar.addEventListener('click', () => { confirmar.disabled = true; borrarTrabajo(cerrar); });
