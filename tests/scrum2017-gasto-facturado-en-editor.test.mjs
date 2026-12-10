@@ -22,12 +22,30 @@ import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Lo que este test caza si alguien lo deshace (A3, SCRUM-1731). */
-export const MUTACIONES_QUE_ME_TUMBAN = Object.freeze([
-  'gastosEnElEditor.js: quitar la comprobación `sinFacturar(g)` de `ofrecibles`',
-  'gastosEnElEditor.js: tratar `invoiceId` ausente como «sin facturar» (fail-open)',
-  'gastosEnElEditor.js: no pintar la fila «Facturado en …» del gasto facturado',
-]);
+/** Lo que este test caza si alguien lo deshace (A3, SCRUM-1731; catálogo del meta-guard). */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // El contador y la casilla vuelven a ofrecer lo facturado.
+    fichero: 'public/dashboard/js/gastosEnElEditor.js',
+    de: 'gastos.filter((g) => sinFacturar(g) && ',
+    a: 'gastos.filter((g) => ',
+    cae: 'presupuesto: el gasto FACTURADO no cuenta en',
+  },
+  {
+    // Fail-open: la fila sin `invoiceId` pasa por «sin facturar».
+    fichero: 'public/dashboard/js/gastosEnElEditor.js',
+    de: "Object.prototype.hasOwnProperty.call(g, 'invoiceId') && g.invoiceId === null;",
+    a: '!g.invoiceId;',
+    cae: 'FAIL-CLOSED: la fila que NO trae `invoiceId` no se ofrece',
+  },
+  {
+    // Sin la fila «Facturado en …», el gasto ni se ve ni dice dónde se cobró.
+    fichero: 'public/dashboard/js/gastosEnElEditor.js',
+    de: '      if (estaFacturado(g)) {',
+    a: '      if (false) {',
+    cae: 'presupuesto: el gasto FACTURADO sale SIN casilla',
+  },
+];
 
 const texto = (n) => String((n && n.textContent) || '').trim();
 const textoDe = (n) => todos(n).map(texto).filter(Boolean).join(' ');
@@ -216,9 +234,10 @@ test('SCRUM-2017 ④ · la lista del trabajo trae `invoiceId`: `CAMPOS_DE_LA_LIS
   assert.ok(ini >= 0, 'CIEGO: no encuentro `CAMPOS_DE_LA_LISTA`');
   const fin = svc.indexOf('} as const;', ini);
   assert.ok(fin > ini, 'CIEGO: no encuentro el cierre de `CAMPOS_DE_LA_LISTA`');
-  const bloque = svc.slice(ini, fin).replace(/\/\/[^\n]*/g, '');
-  assert.ok(/\bconcept:\s*true\b/.test(bloque), 'SUELO: el bloque leído es la proyección (lleva `concept`)');
-  assert.ok(/\binvoiceId:\s*true\b/.test(bloque), '🔴 la lista de gastos ya no proyecta `invoiceId`: el panel queda sin marca (y no ofrece nada)');
+  // Por LÍNEA y anclado al principio: una propiedad comentada (`// invoiceId: true`) no casa.
+  const bloque = svc.slice(ini, fin);
+  assert.ok(/^\s*concept:\s*true\b/m.test(bloque), 'SUELO: el bloque leído es la proyección (lleva `concept`)');
+  assert.ok(/^\s*invoiceId:\s*true\b/m.test(bloque),'🔴 la lista de gastos ya no proyecta `invoiceId`: el panel queda sin marca (y no ofrece nada)');
   const rutas = fs.readFileSync(path.join(RAIZ, 'src/modules/jobs/app/routes/jobs.routes.ts'), 'utf8');
   const r = rutas.indexOf("router.get('/:id/gastos'");
   assert.ok(r >= 0, 'CIEGO: no encuentro `GET /:id/gastos`');

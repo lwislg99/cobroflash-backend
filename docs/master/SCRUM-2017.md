@@ -1,6 +1,6 @@
 # SCRUM-2017 · El panel «+ Gastos de este trabajo» del editor ofrecía un gasto YA FACTURADO
 
-**Medido el 10-dic-2026 23:20Z (hora de GitHub) sobre origin/main b47621efcb772615fd55ac5e27d91c1cc408e602 · S2 · worktree `C:/yaqu-wt/s2-11dic-2017`, rama `scrum-2017-gasto-facturado-en-editor`.**
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T23:20:03Z (hora de GitHub; S2, worktree `C:/yaqu-wt/s2-11dic-2017`, rama `scrum-2017-gasto-facturado-en-editor`)
 
 **Skill UI:** cargada (`yaqu-premium-ui`). Sin CSS nuevo: la fila facturada reutiliza `gastos-editor__fila--valorado` y `gastos-editor__valorado`, las de la fila «✓ en el presupuesto {N}».
 
