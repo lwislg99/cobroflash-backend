@@ -1,7 +1,7 @@
 # SCRUM-2002 · Consultoría v2 al 100%: cortinilla negra, escena 3D a pantalla completa y el método como pila
 **Medido contra:** `origin/main` = `b0cb7aecb0406dccf0b0b409675b6de5db4ccbf4` · 2026-12-10T17:06:15Z
 **Skill UI:** cargada (yaqu-premium-ui + impeccable, registro brand y referencia «animate»)
-A9: aviso → cicatriz S2 «el texto sobre imagen se mide por el PEOR píxel bajo la línea, no por el color medio» — no se pudo comprobar: la sonda vive fuera del repo y el vigilante de esta página es de S3 (SCRUM-2004)
+A9: aviso → cicatriz S2 «El número verde de 13 px de una tarjeta con imagen bajaba a 2,72 sobre un brillo de la escena, con el título y el párrafo en AA: el texto sobre imagen se mide por el PEOR píxel bajo la línea, no por el color medio» — no se pudo comprobar: la sonda vive fuera del repo y el vigilante de esta página es de S3 (SCRUM-2004)
 
 - **Versión:** Consultorías IA 1.9 (ficha SCRUM-1957). Sobre la v1 pública de SCRUM-1959.
 - **Qué pidió el fundador (9-dic, literal):** «toda la pantalla en negro y luego se quita la cortinilla y aparece eso molaba · https://pro.reactbits.dev/docs/components/scroll-stack · usa playwright […] para navegar por ella y copiarle el estilo». Referencia de nivel: annorak.com.
