@@ -141,6 +141,9 @@ const TABLES = [
   // SCRUM-1076d: qué plazos ha marcado el profesional como «llevado a mi asesor». Lo marca él y no
   // se deduce de nada, así que restaurar sin ella lo devolvería todo a «Pendiente».
   'fiscal_plazo_estado',
+  // SCRUM-2003: las solicitudes del formulario de consultoría. Solo viven aquí; sin ella, un restore
+  // perdería los casos que aún no se han contestado.
+  'consultoria_solicitudes',
 ];
 
 async function logicalDump(prisma) {
