@@ -1,5 +1,7 @@
 # SCRUM-1962 · el banco de vistas y la carga de `csvImport.js` (S3)
 
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T22:24:01Z (hora de GitHub).
+
 A9: sin fallo que generalice — una tanda corrió con una inyección cuyo `Edit` no se había aplicado (fichero sin leer en esa vuelta); lo cantó la propia herramienta, se repitió con `git diff --stat` al lado y la cifra buena es la segunda. Es la casilla 8 de A23, que ya lo pide.
 
 10-dic-2026 · medido sobre origin/main `b47621efc` · worktree `C:/yaqu-wt/s3-10dic-1962` · rama `scrum-1962-banco-sin-csvimport` · sesión S3.
@@ -62,7 +64,11 @@ centinela al arrancar, restauración byte a byte):
 | la zona de arrastrar con un texto no firmado | MUERE | VIVE |
 
 Mutaciones: catálogo → `tests/scrum1136-columnas-reconocidas-llegan.test.mjs`
-Mutaciones: una vez → `docs/master/evidencias/SCRUM-1962/mutar.mjs`
+Mutaciones: catálogo → `tests/scrum985-el-aviso-de-importar-no-promete-excel.test.mjs`
+Mutaciones: catálogo → `tests/scrum1022c-selector-ofrece-xlsx.test.mjs`
+
+El guion no lleva lista propia (SCRUM-1387): lee esas tres con `mutacionesDeclaradas` del meta-guard y sólo
+añade la columna «tests de main».
 
 Y la comprobación de que ya no dependen de la carga: con la línea del banco quitada (sólo en el árbol,
 restaurada después), `scrum1136` + `scrum985` + `scrum1022c` + `scrum1905b` + `scrum1955` dan **28/28 verdes**.

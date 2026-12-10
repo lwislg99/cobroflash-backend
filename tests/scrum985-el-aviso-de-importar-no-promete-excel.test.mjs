@@ -87,6 +87,15 @@ test('SCRUM-985 · el tooltip de importar clientes dice exactamente el texto fir
   assert.equal(m[1], TEXTO_FIRMADO);
 });
 
+/** SCRUM-1962 · cada una tumba el caso que nombra; con el test de main (el `accept` del modal viejo), VIVÍA. */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // La pantalla que ve el profesional deja de ofrecer el `.xlsx` que el servidor sí lee.
+    fichero: 'public/dashboard/js/importadorVistaPrevia.js',
+    de: '<input type="file" id="imp-fichero" accept=".csv,.txt,.xlsx" hidden/>',
+    a: '<input type="file" id="imp-fichero" accept=".csv,.txt" hidden/>',
+    cae: 'SCRUM-985 · SCRUM-1022c — el selector ofrece exactamente lo que el servidor lee: .csv, .txt y .xlsx' },
+];
+
 // SCRUM-1962 (10-dic-2026, S3): el selector que se mide es el de la vista previa, la pantalla que abre el
 // botón «Importar» desde SCRUM-1905b. Hasta hoy se medía el del modal viejo (`csvImport.js`), que
 // SCRUM-1955 dejó sin quien lo abra: el `accept` que ve el profesional no lo vigilaba nadie (hallazgo de

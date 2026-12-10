@@ -23,6 +23,15 @@ import { constaAprobado } from './_microcopy-aprobada.mjs';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const leer = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
 
+/** SCRUM-1962 · tumba el caso que nombra; con el test de main (el párrafo del modal viejo), VIVÍA. */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // La zona de arrastrar de la pantalla viva con un texto que nadie firmó.
+    fichero: 'public/dashboard/js/importadorVistaPrevia.js',
+    de: "'📂 Arrastra tu fichero o <span class=\"csv-dropzone-enlace\">haz click para elegirlo</span>',",
+    a: "'📂 Arrastra tu archivo o <span class=\"csv-dropzone-enlace\">haz clic para elegirlo</span>',",
+    cae: 'SCRUM-1022c · el modal, el botón y su tooltip pintan los literales FIRMADOS (constaAprobado)' },
+];
+
 const sinEtiquetas = (html) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 
 /**

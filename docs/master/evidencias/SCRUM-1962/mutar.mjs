@@ -14,34 +14,27 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { mutacionesDeclaradas } from '../../../../scripts/meta-guard-mutaciones.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const PANTALLA = 'public/dashboard/js/importadorVistaPrevia.js';
 const CENTINELA = path.join(RAIZ, '.mutar1962.en-curso');
 const deMain = process.argv.includes('--main');
 
-const MUTACIONES = [
-  { test: 'tests/scrum1136-columnas-reconocidas-llegan.test.mjs',
-    de: 'est.mapeo = { filaCabecera: d.mapeo.filaCabecera, columnas: d.mapeo.columnas.slice() };',
-    a: "est.mapeo = { filaCabecera: d.mapeo.filaCabecera, columnas: d.mapeo.columnas.map(function (r) { return r === 'nif' ? 'ignorar' : r; }) };",
-    cae: 'SCRUM-1136 · 🔴 el NIF y el móvil de un CSV LLEGAN al cliente creado (antes se perdían en silencio)' },
-  { test: 'tests/scrum1136-columnas-reconocidas-llegan.test.mjs',
-    de: "columnas[Number(sel.getAttribute('data-col'))] = sel.value;",
-    a: "columnas[Number(sel.getAttribute('data-col'))] = sel.value === 'notas' ? 'ignorar' : sel.value;",
-    cae: 'SCRUM-1136 · cada rol que el motor reconoce llega a su sitio, también tras releer los desplegables' },
-  { test: 'tests/scrum1136-columnas-reconocidas-llegan.test.mjs',
-    de: "'direccion', 'cp', 'ciudad', 'provincia', 'notas'];",
-    a: "'direccion', 'cp', 'ciudad', 'notas'];",
-    cae: 'SCRUM-1136 · cada desplegable ofrece EXACTAMENTE los roles del motor, con los rótulos firmados' },
-  { test: 'tests/scrum985-el-aviso-de-importar-no-promete-excel.test.mjs',
-    de: "'<input type=\"file\" id=\"imp-fichero\" accept=\".csv,.txt,.xlsx\" hidden/>',",
-    a: "'<input type=\"file\" id=\"imp-fichero\" accept=\".csv,.txt\" hidden/>',",
-    cae: 'SCRUM-985 · SCRUM-1022c — el selector ofrece exactamente lo que el servidor lee: .csv, .txt y .xlsx' },
-  { test: 'tests/scrum1022c-selector-ofrece-xlsx.test.mjs',
-    de: "'📂 Arrastra tu fichero o <span class=\"csv-dropzone-enlace\">haz click para elegirlo</span>',",
-    a: "'📂 Arrastra tu archivo o <span class=\"csv-dropzone-enlace\">haz clic para elegirlo</span>',",
-    cae: 'SCRUM-1022c · el modal, el botón y su tooltip pintan los literales FIRMADOS (constaAprobado)' },
+// Las mutaciones NO viven aquí: son las del catálogo del meta-guard, `MUTACIONES_QUE_ME_TUMBAN` de cada
+// test, leídas con el mismo lector que usa él (`mutacionesDeclaradas`). Lo único que añade este guion es
+// la columna `--main`: correrlas contra los tests de origin/main, que el meta-guard no hace.
+const TESTS = [
+  'tests/scrum1136-columnas-reconocidas-llegan.test.mjs',
+  'tests/scrum985-el-aviso-de-importar-no-promete-excel.test.mjs',
+  'tests/scrum1022c-selector-ofrece-xlsx.test.mjs',
 ];
+const MUTACIONES = TESTS.flatMap((test) =>
+  mutacionesDeclaradas(fs.readFileSync(path.join(RAIZ, test), 'utf8'), path.basename(test)).map((m) => ({ ...m, test })));
+if (MUTACIONES.length < TESTS.length || MUTACIONES.some((m) => m.fichero !== PANTALLA)) {
+  console.error(`CIEGO: leí ${MUTACIONES.length} mutaciones de ${TESTS.length} tests, o alguna no es de ${PANTALLA}`);
+  process.exit(2);
+}
 
 if (fs.existsSync(CENTINELA)) {
   console.error(`CIEGO: existe ${CENTINELA}: una pasada anterior murió a mitad. Revisa \`git diff ${PANTALLA}\` y bórralo a mano.`);
