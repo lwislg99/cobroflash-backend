@@ -6077,6 +6077,101 @@ textarea.parte-linea-desc {
 }
 /* ══ fin S4 · SCRUM-1725j ══ */
 
+/* ══ S4 · SCRUM-2009 · TRABAJOS: «POR HACER», «CITA PASADA» Y LA TARJETA COMPACTA DEL MÓVIL ═══════
+   Decisiones D1-A y D2-A del fundador (SCRUM-2006 c.23354). Medido ANTES con el banco
+   `docs/master/evidencias/SCRUM-2009/banco-lista.mjs` en yaqu.app (cuenta QA): a 390 px la primera
+   tarjeta empezaba en y=624 y medía 210-385 px, así que no se veía NINGÚN trabajo entero sin bajar.
+   Lo que se aprieta, solo en ≤640 px y solo en esta pantalla:
+     ① las dos cifras, lado a lado (en una columna cuando solo hay una: el operario);
+     ② la tarjeta: menos relleno; tarea, tipo y dirección a un renglón cada uno (enteros en `title` y
+        en la ficha); los técnicos como texto con su flecha, sin caja, con el objetivo de 44 px de AB6;
+     ③ las acciones en UN renglón: el paso, «Ver detalle» y el «⋯», sin el segundo renglón que abría
+        la rellena a todo el ancho.
+   Ni un texto, ni un botón, ni un orden del DOM cambian. Tokens de `tokens.css`, ninguno nuevo. */
+.jobs-pantalla { --jobs-por-hacer: 2009; }   /* testigo: el banco comprueba que ESTA hoja es la que pinta */
+
+/* «Cita pasada», junto a la fecha que califica (en cualquier ancho). */
+.table--trabajos .jobs-cita-pasada { margin-left: 8px; vertical-align: middle; }
+
+@media (max-width: 640px) {
+  /* ① Las cifras. */
+  .jobs-pantalla .jobs-cifras { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .jobs-pantalla .jobs-cifra { padding: 10px 12px; }
+  .jobs-pantalla .jobs-cifra-rotulo { font-size: 11px; }
+  .jobs-pantalla .jobs-cifra-valor { font-size: 1.25rem; }
+  .jobs-pantalla .jobs-cifra-pie { font-size: 12px; line-height: 1.35; }
+  .jobs-pantalla .jobs-barra { padding: 10px 12px; }
+  /* «Nuevo trabajo»: su renglón y nada más (la cabecera en columna dejaba 26 px muertos debajo). */
+  .jobs-pantalla .jobs-tarjeta > .jobs-cabecera { padding: 0 0 10px; gap: 0; margin: 0; }
+  .jobs-pantalla .jobs-cabecera .jobs-nuevo { margin: 0; }
+  /* Las pestañas, a los 44 px de AB6 y no más. */
+  .jobs-pantalla .data-card-tab { min-height: 44px; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; }
+
+  /* ② La tarjeta. El estado sube a la columna del importe, debajo de él; la fecha se queda con su
+     renglón, y un trabajo sin fecha no gasta ese renglón (la regla compartida ya oculta el `td`
+     vacío). Tipo y dirección comparten un renglón, como en escritorio. */
+  .table--trabajos tbody > tr.jobs-fila {
+    grid-template-areas:
+      "client  amount"
+      "client  status"
+      "client  date"
+      "actions actions";
+    grid-template-rows: auto auto 1fr auto;
+    gap: 2px 10px; padding: 12px; margin-bottom: 8px;
+  }
+  .table--trabajos tr.jobs-fila td.cell-status { align-self: start; justify-self: end; }
+  /* La fecha, bajo el estado y a la derecha; «Cita pasada», debajo de ella. */
+  .table--trabajos tr.jobs-fila td.cell-date { align-self: start; justify-self: end; text-align: right; white-space: nowrap; }
+  .table--trabajos tr.jobs-fila td.cell-date .jobs-cita-pasada { display: block; width: fit-content; margin: 4px 0 0 auto; }
+  .table--trabajos .jobs-fila-cuerpo { display: grid; grid-template-columns: fit-content(55%) minmax(0, 1fr); }
+  .table--trabajos .jobs-fila-cuerpo > * { grid-column: 1 / -1; min-width: 0; }
+  .table--trabajos .jobs-fila-cuerpo .jobs-fila-cliente { grid-row: 1; }
+  .table--trabajos .jobs-fila-cuerpo .jobs-fila-tarea { grid-row: 2; }
+  .table--trabajos .jobs-fila-cuerpo .jobs-fila-linea { grid-row: 3; }
+  .table--trabajos .jobs-fila-cuerpo .jobs-fila-tipo { grid-row: 4; grid-column: 1; }
+  .table--trabajos .jobs-fila-cuerpo .jobs-fila-direccion { grid-row: 4; grid-column: 2; }
+  /* El punto va DELANTE de la dirección: detrás del tipo lo taparía su propia elipsis. */
+  .table--trabajos .jobs-fila-cuerpo .jobs-fila-tipo ~ .jobs-fila-direccion::before { content: "·"; margin: 0 6px; }
+  .table--trabajos .jobs-fila-cuerpo .jobs-fila-tipo:not(:has(~ .jobs-fila-direccion)) { grid-column: 1 / -1; }
+  .table--trabajos .jobs-fila-cuerpo .jobs-fila-direccion:not(.jobs-fila-tipo ~ .jobs-fila-direccion) { grid-column: 1 / -1; }
+  .table--trabajos .jobs-fila-cuerpo .jobs-fila-tipo,
+  .table--trabajos .jobs-fila-cuerpo .jobs-fila-direccion { display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .table--trabajos .jobs-fila-cliente {
+    font-size: 15px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .table--trabajos .jobs-fila-tarea,
+  .table--trabajos .jobs-fila-tipo,
+  .table--trabajos .jobs-fila-direccion { -webkit-line-clamp: 1; line-clamp: 1; margin-top: 2px; font-size: 13px; line-height: 1.35; }
+  .table--trabajos .jobs-fila-linea { margin-top: 2px; }
+  /* Las piezas del renglón (el trabajo · los técnicos) encogen hasta su elipsis: con el `min-width`
+     automático del flex, «Cámara frigorífica · Miguel Ángel Ferrer, Nadia…» medía 229 px en una
+     celda de 224 (guard:lista-trabajos-917, G.3, a 390 px). */
+  .table--trabajos .jobs-fila-linea > * { min-width: 0; max-width: 100%; }
+  .table--trabajos .jobs-fila-linea > .jobs-fila-trabajo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Los técnicos: texto con su flecha, como en escritorio (bloque 1725j). El objetivo sigue midiendo
+     44 px; el relleno que lo da se compensa con margen negativo para que la tarjeta no engorde. */
+  .table--trabajos .jobs-fila-tecnicos .jobs-tecnicos-resumen {
+    display: inline-block; position: relative; box-sizing: border-box; max-width: 100%;
+    min-height: 44px; margin: -13px 0; padding: 13px 20px 13px 0;
+    border: 0; background: none; color: var(--body);
+    font-size: 13px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
+  }
+  .table--trabajos .jobs-fila-tecnicos .jobs-tecnicos-resumen::after { position: absolute; right: 4px; top: 14px; font-size: 16px; line-height: 16px; }
+  .table--trabajos tr.jobs-fila td.cell-date { margin-top: 2px; font-size: 13px; }
+  .table--trabajos tr.jobs-fila td.cell-status { margin-top: 2px; }
+
+  /* ③ Las acciones, en un renglón, sin la raya de encima: el renglón de botones ya separa. */
+  .table--trabajos tr.jobs-fila td.cell-actions { margin-top: 8px; padding-top: 0; border-top: 0; }
+  .table--trabajos .jobs-celda-acciones { flex-wrap: nowrap; gap: 6px; }
+  .table--trabajos .jobs-celda-acciones > .btn-primary,
+  .table--trabajos .jobs-celda-acciones > .btn-secondary,
+  .table--trabajos .jobs-celda-acciones > .jobs-acciones:first-child { flex: 1 1 auto; min-width: 0; }
+  .table--trabajos .jobs-celda-acciones > .jobs-acciones:first-child:not(:has(> .btn-primary)) { flex: 0 1 auto; }
+  .table--trabajos .jobs-celda-acciones .jobs-acciones { flex-wrap: nowrap; }
+  .table--trabajos .jobs-celda-acciones button { white-space: nowrap; }
+}
+/* ══ fin S4 · SCRUM-2009 ══ */
+
 /* ═══ SCRUM-831 · LA LISTA DE ALBARANES RECUPERA SU RANURA DE ACCIONES ═══════════════════════
    Medido en el censo de las cinco listas (8-sep-2026): era la ÚNICA con `.cell-actions` ocupada
    por un enlace a otra pantalla, y la única con CERO acciones en la fila. El enlace al Trabajo
