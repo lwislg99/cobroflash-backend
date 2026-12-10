@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { mutacionesDeclaradas } from '../../../../scripts/meta-guard-mutaciones.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const TEST = 'tests/scrum1956-banco-por-causa.test.mjs';
+// SCRUM-1956d: el test es argumento (por defecto, el de 1956): `… mutar.mjs tests/scrum1956d-corrector-exacto.test.mjs`
+const TEST = process.argv[2] ?? 'tests/scrum1956-banco-por-causa.test.mjs';
 const MUTADO = 'tests/_banco-ia-importador.mjs';
 const CENTINELA = path.join(RAIZ, '.mutar1956.en-curso');
 
