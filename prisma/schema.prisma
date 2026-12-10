@@ -2114,3 +2114,18 @@ model FiscalPlazoEstado {
   @@unique([merchantId, modelo, ejercicio, periodo])
   @@map("fiscal_plazo_estado")
 }
+
+// SCRUM-2003 · solicitudes del formulario público de yaqu.app/consultoria/ (entrega = LISTA, decisión
+// del fundador del 10-dic). SIN merchantId a propósito: quien escribe todavía no es cliente de nadie.
+// ALTER aplicado en las tres bases antes de este bloque (A5): prod (fundador 17:12Z), staging y dev (S5).
+model ConsultoriaSolicitud {
+  id        Int      @id @default(autoincrement())
+  nombre    String
+  empresa   String
+  contacto  String
+  personas  String
+  texto     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("consultoria_solicitudes")
+}
