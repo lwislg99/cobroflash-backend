@@ -359,3 +359,9 @@ Vecinos (24 ficheros, 207 casos) sobre `aebddaa44`: 204 verdes, 3 rojos, los tre
 - «cerebro: si discrepa en una columna que el código YA decidió…» exige una sugerencia `telefono` en «Tfno». Ahora el código ya la decide teléfono y no queda nada que sugerir.
 
 Propuesta: en el primero, el bucle pasa a `[2, 3, 4]` y se añaden `col[1]` = `telefono/contenido` y `col[5]` = `cp/contenido`. En el segundo, la sugerencia se mira en la columna 3 («Domic.», sin decidir) = `direccion`. **Sin esa decisión, la rama no se empuja:** el CI caería en 1905. `npm run pre-push` sale verde (39 ficheros, «0 hallazgos · 0 ciegos»), pero 1905 no está entre ellos.
+
+## Resultado sobre `f48a05ae3bb5704660190eaf361037c673a77291`
+
+- Vecinos, 24 ficheros (1905 ×2, 1905b, 1924, 1925, 1925b, 1927, 1941, 1941b, 1949, 1950, 1951, 1955, 1956, 1956b, 1956c, 1956d, 1956e, 1975, 1987, 1996, 514 ×2, 985): **205/207, 0 saltados**. Los 2 rojos son los de la parada de arriba, y solo esos.
+- Mutaciones re-corridas sobre el motor final: 1956e **2 de 2 mueren**; 1956b **3 de 3 mueren**. `dist` restaurado.
+- `npm run pre-push`: 39 ficheros (17 guards:entrada, 187/187 · 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
