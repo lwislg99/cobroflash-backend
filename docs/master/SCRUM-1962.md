@@ -2,6 +2,8 @@
 
 **Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T22:24:01Z (hora de GitHub).
 
+**Skill UI:** no cargada · el cambio en `public/` (SCRUM-1962b) sólo QUITA la carga de un guion muerto (`<script>` de `csvImport.js` y su entrada en la caché de `sw.js`); no cambia nada que se pinte.
+
 A9: sin fallo que generalice — una tanda corrió con una inyección cuyo `Edit` no se había aplicado (fichero sin leer en esa vuelta); lo cantó la propia herramienta, se repitió con `git diff --stat` al lado y la cifra buena es la segunda. Es la casilla 8 de A23, que ya lo pide.
 
 10-dic-2026 · medido sobre origin/main `b47621efc` · worktree `C:/yaqu-wt/s3-10dic-1962` · rama `scrum-1962-banco-sin-csvimport` · sesión S3.
@@ -77,8 +79,33 @@ Tras este PR, la retirada de las tres líneas de carga (variante B) deja de tumb
 
 ## Lo que queda, y de quién
 
-- **La línea del banco** (S3) + **`index.html:389` y `sw.js:137`** (S2): un solo commit. Hace falta una fila en
-  `docs/equipo/dos-equipos.md` §3.4 para quien lo haga (S0/orquestador la escribe). Lo decide el orquestador.
+- ~~**La línea del banco** (S3) + **`index.html:389` y `sw.js:137`** (S2): un solo commit.~~ Hecho en SCRUM-1962b, abajo.
 - **J2, parte 2 de SCRUM-1955:** el fichero, sus reglas `.csv-*`, la fila del trinquete 1185, las filas de
   `scrum1756i` y las tres filas `csvImport.js` de `EXCEL_PERMITIDO` en `scrum985` (hoy son ciertas; caen al
-  borrar el fichero, por su suelo).
+  borrar el fichero, por su suelo). Y, al borrarlo, una fila `ficheros-js-de-public` en `RETIRADAS_A_PROPOSITO`
+  de `scripts/_suelo-contra-main.mjs` (`scrum810b`), como la de 1962b para `scripts-del-dashboard`.
+
+## SCRUM-1962b · fuera las tres líneas de carga, en UN commit (10-dic, S3 relevo)
+
+Decisión del orquestador (10-dic ~22:40Z): excepción de carril S3 → S2 SOLO para `public/dashboard/index.html:389`
+(el `<script>` de `csvImport.js`) y `public/sw.js:137` (su entrada en la caché), declarada en
+`docs/equipo/dos-equipos.md` §3.4 (dos filas, «se agota con este commit») y regenerado `.claude/carriles.json`.
+El hook de carril dejó editar las dos líneas con la excepción puesta.
+
+Commit atómico (rama `scrum-1962-banco-sin-csvimport`): las dos líneas de S2 + `'csvImport.js'` de
+`tests/_banco-vistas.mjs` + la fila §3.4 + `carriles.json` + la retirada a propósito de `scripts-del-dashboard`
+(106 → 105) en `scripts/_suelo-contra-main.mjs`, que `scrum810b` exige EN EL MISMO COMMIT. El fichero
+`csvImport.js` NO se borra (J2, SCRUM-1955).
+
+Medido (base = `d80236e5f`, la punta anterior; rama = el commit atómico; `src/` igual en las dos):
+
+| población | base | rama |
+|---|---|---|
+| los 9 directos (`scrum662`, `dashboard-colision`, `scrum1136`, `scrum985`, `scrum1022c`, `scrum1955`, `scrum1905b`, `scrum1185`, `scrum1756i`) | — (4 rojos con sólo la línea del banco, PASO 0 de arriba) | 59/59, 0 saltos |
+| censo ancho: 418 ficheros que nombran `csvImport`, `SCRIPTS_DEL_DASHBOARD`, `scriptsDeLaPagina`, `_banco-vistas`, `sw.js` o `dashboard/index.html` (3.448 casos, un lote, sin ciegos) | 3.437 pass · 0 fail · 11 skip | 3.436 pass · **1 fail** · 11 skip |
+
+Conjuntos por nombre de caso: idénticos salvo UNO — `scrum810b` «CONTROL POSITIVO: ninguna población ha
+encogido» (`scripts-del-dashboard` 106 → 105 sin declarar). Se declaró en `RETIRADAS_A_PROPOSITO` y queda en
+verde (`scrum810b` + `scrum662` + `colision`: 24/24). Los 11 saltos, los mismos a los dos lados (`LIBRO_PG_URL` y
+el `QA_DB_TEST` de SCRUM-1906). Ningún caso desaparece y ninguna población queda vacía: los que recorren la lista
+del panel miden 105 scripts, y el que falta es el retirado.
