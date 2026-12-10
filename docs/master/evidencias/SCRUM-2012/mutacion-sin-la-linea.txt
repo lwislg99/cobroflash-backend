@@ -1,4 +1,4 @@
-﻿✖ SCRUM-2012: la regla reserva al admin la LISTA de asignados, no solo el escalar (1.466ms)
+✖ SCRUM-2012: la regla reserva al admin la LISTA de asignados, no solo el escalar (1.466ms)
 ✖ SCRUM-2012: PATCH /admin/jobs/:id — un técnico no cambia los asignados con assignedUserIds; el jefe sí, por las dos vías (1377.7269ms)
 ℹ tests 2
 ℹ suites 0

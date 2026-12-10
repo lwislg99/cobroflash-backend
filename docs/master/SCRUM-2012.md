@@ -41,5 +41,9 @@ loopback, base `…_test`) con el código de `main`: un técnico asignado manda 
 | Con el arreglo (2012 + scrum120 + scrum164, banco) | ✔ todos |
 | Mutación: quitar la línea nueva | 2/2 ✖ — `200 !== 403` (`evidencias/SCRUM-2012/mutacion-sin-la-linea.txt`) |
 
+**Suite completa** (sin banco): 15.575 tests, 4 ✖ → SCRUM-351 (entorno local, conocido) y tres de esta rama, curados
+y re-corridos en verde: scrum419 ×2 (el gateado nuevo, declarado en `GATEADOS_DECLARADOS`) y SCRUM-533 (las dos
+evidencias se guardaron con CRLF; pasadas a LF).
+
 Las mutaciones quedan declaradas en el test (`MUTACIONES_QUE_ME_TUMBAN` sin base; `MUTACIONES_CON_BASE` con banco).
 Merchant 47 no se toca: todo contra un merchant de fixture en un banco desechable.

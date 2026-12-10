@@ -1,4 +1,4 @@
-﻿✔ SCRUM-120: PATCH /admin/jobs/:id — gate por campo (técnico: operativo ✅, fiscal/dinero ❌ fail-closed) (2128.6413ms)
+✔ SCRUM-120: PATCH /admin/jobs/:id — gate por campo (técnico: operativo ✅, fiscal/dinero ❌ fail-closed) (2128.6413ms)
 ℹ SCRUM-120: técnico operativo ✅ / fiscal+dinero ❌ (403 con field) · fail-closed · admin ✅
 ✖ SCRUM-2012: la regla reserva al admin la LISTA de asignados, no solo el escalar (1.3302ms)
 ✖ SCRUM-2012: PATCH /admin/jobs/:id — un técnico no cambia los asignados con assignedUserIds; el jefe sí, por las dos vías (1968.0338ms)
