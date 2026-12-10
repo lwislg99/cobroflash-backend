@@ -168,3 +168,112 @@ Detrás de «**nunca ③ sin ②**.», sin borrar nada, la nota fechada con su l
   `docs/equipo/dos-equipos.md` §3.3 (la fila S5 de los dos scripts nuevos, como SCRUM-1934 y 1950; la pidió
   `tests/scrum1480f-un-script-nuevo-no-entra-sin-fila.test.mjs` en el pre-push) y `.claude/carriles.json` +
   `.claude/rules/carril-s5.md` regenerados con `node scripts/carriles.mjs generar`, no a mano.
+
+---
+
+# FASE 2 · el SQL aditivo lo aplica Railway al desplegar (10-dic-2026, noche · S5)
+
+El orquestador dio el OK para **construirla**, y luego para hacerlo sin empujar («modo turbo»,
+10-dic noche). Sus condiciones eran cinco, de la (a) a la (e). Más abajo va cada una con lo medido.
+**Activarla en producción no lo cubre ese OK ni el GO de un push.** Es un STOP (regla 3) y lo da
+el fundador, por su nombre, en una tarjeta propia.
+
+## Qué hace
+
+- **Dónde va el SQL:** en `docs/sql/despliegue/NNNN-nombre.sql`. El primero es siempre
+  `0001-sql-aplicado.sql`, el registro.
+- **Quién lo aplica:** `scripts/aplicar-sql-despliegue.mjs`, como Pre-deploy Command de Railway.
+  Ese comando corre antes de que arranque la versión nueva, y por tanto antes de
+  `assertSchemaSinDeriva`. Si sale con un código distinto de 0, Railway no despliega y sigue
+  sirviendo la versión de antes.
+- **La lógica:** vive en `scripts/_sql-despliegue.mjs`, y recibe la transacción por inyección para
+  poder probarla con una base falsa.
+- **El interruptor `SQL_AL_DESPLEGAR`** está APAGADO por defecto. Solo el valor exacto `on` lo
+  enciende. Apagado, el script no lee ni conecta y sale 0.
+- **Antes de conectar:** cada fichero pasa el mismo filtro estricto de la fase 1, y uno que no lo
+  pasa sale con 1 sin haber buscado siquiera la llave. El CI pasa cada fichero por ese mismo filtro.
+- **Todo en una transacción:** primero `SET LOCAL lock_timeout '5s'`, `statement_timeout '60s'` y
+  `pg_advisory_xact_lock(20050002)`, antes de leer nada. Después lee el registro y decide fichero
+  a fichero:
+  - registrado con la misma huella → «registrado», no se lanza;
+  - mismo nombre con otra huella → **PARA**, antes de cualquier DDL;
+  - todos sus objetos ya en el catálogo → «ya_estaba», se registra y no se lanza;
+  - parte de sus objetos sí y parte no → **PARA**. Es más estricto que la fase 1, porque aquí
+    no mira nadie;
+  - ninguno → se aplica, se busca otra vez en el catálogo dentro de la transacción y se registra.
+- **Después de confirmar:** cada objeto se comprueba dos veces, en el catálogo y con una consulta
+  que lo usa.
+- **La huella** se calcula sobre el texto con los finales de línea normalizados a `\n`, para que
+  una copia de Windows y la imagen de Railway den la misma.
+- **Qué base toca:** sin argumentos, solo dentro de Railway (`RAILWAY_PROJECT_ID` o
+  `RAILWAY_ENVIRONMENT_ID`) y con el `DATABASE_URL` del propio servicio. Desde un árbol solo existe
+  `--base staging`, con las comprobaciones de la casa (SCRUM-383/418, el marcador y el turno).
+  `--dir` y `--ensayo` solo van con `--base staging`.
+- **Cliente:** usa `@prisma/client`, sin driver nuevo, y no toca `src/`.
+
+## (b) Ensayo contra STAGING, con turno. Salidas literales resumidas
+
+Los ficheros de ensayo, en un directorio temporal: el `0001` real y uno `9001-…` de prueba.
+
+| # | qué | salida | código |
+|---|---|---|---|
+| R0 | `--ensayo` (dir A) | `registro: 0` · 0001 `aplicado` · 9001 `ya_estaba` · «la transacción se ha DESHECHO» | 0 |
+| R1 | **un pendiente nuevo** + **un «ya_estaba»** (dir A: el `0001` y `ALTER TABLE customers ADD COLUMN campos_extra`, que en staging ya está, SCRUM-2011) | `registro: 0` (prueba de que R0 deshizo) · `+ 0001 aplicado` · `= 9001 ya_estaba` · comprobación catálogo+uso ✅ ✅ | 0 |
+| R2 | relanzado (dir A) | `registro: 2` · los dos `registrado` · aplicados 0 | 0 |
+| R3 | **mismo nombre, otra huella** (dir B: 9001 con un comentario cambiado) | `PARADA: 1 fichero(s) YA APLICADOS han cambiado … registrado 32943a09… · ahora 7054f6c0…` · «no se ha aplicado NADA» | 1 |
+| R4 | **no aditivo** (dir C: `DROP COLUMN`) | `NO SE CONECTA: los ficheros no pasan, antes de conectar con nada` · sin línea de destino | 1 |
+| R5 | dir A otra vez, para comprobar R3 | `registro: 2` · los dos `registrado`: la parada no cambió nada | 0 |
+
+Lo que queda en staging: la tabla `sql_aplicado`, con dos filas, `0001-sql-aplicado.sql` y
+`9001-ensayo-ya-estaba.sql`. La segunda saldrá como «registrado que ya no está en el directorio»
+en cualquier pasada con el directorio real: se dice y no se toca.
+
+## (c) Mutaciones: 18 de 18 mueren
+
+Cada una se aplicó al código, se corrió `tests/scrum2005b-sql-al-desplegar.test.mjs` y se restauró
+el fichero. Todas cayeron en rojo:
+
+- **Transacción:** sin `lock_timeout` · sin `statement_timeout` · sin cerrojo · la huella no se
+  compara · la huella no normaliza CRLF · «a medias» ignorado · mezcla permitida · sin escribir en
+  el registro · lo registrado se relanza · lo «ya_estaba» se lanza.
+- **Lectura de ficheros:** interruptor laxo · filtro saltado · no se exige el 0001 primero ·
+  directorio vacío tomado por «nada que hacer».
+- **Cáscara (CLI):** no mira el interruptor · filtra después del destino · no exige Railway ·
+  acepta `--dir` en Railway.
+
+## 🔴 Lo que queda abierto (no lo decido yo)
+
+- **El model `SqlAplicado` en `prisma/schema.prisma`.** El diseño dice que su CREATE es la primera
+  entrada y que su model va en el esquema. Por la regla 40, el esquema exige el ALTER antes. En
+  staging ya está, por el ensayo. En dev y en producción, no. Producción lo crearía el propio
+  despliegue la primera vez que se encienda. Que el model entre en el mismo PR o en uno posterior
+  es decisión del orquestador. En este PR **no** está, y la app no lo necesita:
+  `assertSchemaSinDeriva` solo mira lo que el código nombra.
+- **Encenderlo en producción:** tarjeta propia del fundador. Más abajo va el paso 10 en llano.
+
+## (e) EL PASO 10, EN LLANO (para el panel del fundador)
+
+> **Qué es.** Hasta hoy, cuando un cambio necesitaba una tabla o una columna nueva en producción, tú
+> pegabas el SQL a mano. Con esto lo hace Railway solo, justo antes de poner la versión nueva, y la
+> llave de la base no sale de Railway.
+>
+> **Qué tienes que hacer (dos cosas, en la pantalla de Railway, servicio de producción):**
+> 1. En *Settings → Deploy → Pre-deploy Command*, escribir: `node scripts/aplicar-sql-despliegue.mjs`
+> 2. En *Variables*, añadir `SQL_AL_DESPLEGAR` con el valor `on`.
+>
+> **Qué pasa si algo va mal.** Si el SQL no es de los permitidos (solo añadir tablas, columnas o
+> índices), o alguien ha cambiado un SQL que ya se aplicó, o la base está a medias, Railway **no
+> despliega**. La versión de antes sigue funcionando y en el log sale el motivo. No se aplica nada a
+> medias: o todo, o nada.
+>
+> **Cómo se apaga.** Quitando la variable `SQL_AL_DESPLEGAR`, o poniéndole cualquier otro valor.
+> Sin ella, el comando no hace nada y el despliegue sigue como hoy.
+>
+> **Lo que no hace nunca.** Borrar, renombrar o cambiar algo que ya existe en la base.
+
+## Ficheros de la fase 2
+
+`scripts/_sql-despliegue.mjs` (nuevo) · `scripts/aplicar-sql-despliegue.mjs` (nuevo) ·
+`docs/sql/despliegue/0001-sql-aplicado.sql` y `README.md` (nuevos) ·
+`tests/scrum2005b-sql-al-desplegar.test.mjs` (nuevo, 15 tests) · fila S5 en `docs/equipo/dos-equipos.md` §3.3 ·
+`.claude/carriles.json` + `.claude/rules/carril-s5.md`, regenerados con `node scripts/carriles.mjs generar`.
