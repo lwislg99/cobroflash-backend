@@ -119,3 +119,11 @@ A9: sin fallo que generalice — el relevo llegó tras un reinicio de la máquin
   motivo; con banco 19/19 ✔ y 0 filas al acabar. **Mutación** (la entrega no ve la tabla) con banco: 3 ✖,
   entre ellos el de Postgres con `503 no_entregada`.
 - Textos 1 y 2 de `textos.ts`: ya eran los literales firmados; cambia solo su cabecera (localizador de la firma).
+- **Lo que una tabla nueva arrastra** (lo cazó la suite): `docs/sql/deriva-prod.sql` regenerado con su generador
+  (SCRUM-222/461); `consultoria_solicitudes` en `TABLES` del backup (SCRUM-241); censo de datos personales
+  (SCRUM-497/1547): `personas` a `NO_PERSONALES` (tramo de lista cerrada) y `nombre`, `empresa`, `contacto` y
+  `texto` a `SIN_DECIDIR` con su pregunta —el plazo de conservación, que decide el fundador (c.23355)—; el
+  trinquete pasa de 99 a 103 con su historia, por el mismo camino que SCRUM-1938.
+- **Suite completa** (sin banco): 15.592 tests, 7 ✖ → 5 de esta rama (los de arriba), curados y re-corridos en
+  verde; SCRUM-351 (entorno, conocido); SCRUM-754b (`fs.watch` mudo), que cae igual en el árbol de SCRUM-2012
+  —donde había pasado en su suite— y no toca nada de esta rama: intermitente de la máquina, lo juzga el CI.
