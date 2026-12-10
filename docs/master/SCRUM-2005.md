@@ -243,12 +243,21 @@ el fichero. Todas cayeron en rojo:
 
 ## 🔴 Lo que queda abierto (no lo decido yo)
 
-- **El model `SqlAplicado` en `prisma/schema.prisma`.** El diseño dice que su CREATE es la primera
-  entrada y que su model va en el esquema. Por la regla 40, el esquema exige el ALTER antes. En
-  staging ya está, por el ensayo. En dev y en producción, no. Producción lo crearía el propio
-  despliegue la primera vez que se encienda. Que el model entre en el mismo PR o en uno posterior
-  es decisión del orquestador. En este PR **no** está, y la app no lo necesita:
-  `assertSchemaSinDeriva` solo mira lo que el código nombra.
+- **El model `SqlAplicado` en `prisma/schema.prisma`. DECIDIDO por el orquestador (10-dic,
+  noche):** va en OTRO PR, cuando la tabla exista en las TRES bases. Este PR sale sin el model, y la
+  app no lo necesita: `assertSchemaSinDeriva` solo mira lo que el código nombra. La tabla está así:
+  - **staging:** ✅, por el ensayo R1 de arriba.
+  - **dev (`acela/yaqu_dev_javier`):** ✅. S5 la aplicó el 10-dic por la noche con la fase 1
+    (`aplicar-sql-aditivo.mjs --base dev --file docs/sql/despliegue/0001-sql-aplicado.sql`), con un
+    schema temporal = el de la rama + el bloque `SqlAplicado` (el mismo DDL del fichero). En el
+    ensayo, el destino pasó 383/418, `current_database() = yaqu_dev_javier`, el estado previo era
+    `falta` y la sentencia salió TAL CUAL en el diff. Con `--go`, catálogo ✅ y uso ✅ (4 columnas),
+    y el preview de después ya no la traía. La segunda pasada dio «nada que aplicar». El diff traía
+    12 sentencias ajenas, no tocadas: las 11 de SCRUM-2011 (c.23356) y un
+    `DROP TABLE consultoria_solicitudes`, porque el schema de main todavía no tiene ese model
+    (SCRUM-2003). En dev, `sql_aplicado` queda VACÍA: la fase 1 no escribe en el registro.
+  - **producción:** la creará el propio pre-deploy la primera vez que el fundador lo encienda.
+    Entonces toca el PR del model.
 - **Encenderlo en producción:** tarjeta propia del fundador. Más abajo va el paso 10 en llano.
 
 ## (e) EL PASO 10, EN LLANO (para el panel del fundador)
