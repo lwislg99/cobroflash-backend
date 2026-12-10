@@ -127,6 +127,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1897: eliminar un presupuesto (borrado, factura hija, la carrera contra el SET NULL, aceptado, con cobro y las puertas).
   // Necesita banco: crea facturas de verdad y lo que mide es el cerrojo y la FK del MOTOR.
   'scrum1897-eliminar-presupuesto.test.mjs': 6,
+  // SCRUM-2007: eliminar un trabajo VACÍO (borrado con fotos, facturado → 409, parte/gasto → 409, la carrera
+  // contra el parte que nace y las puertas). Necesita banco: crea una factura de verdad y lo que mide es el
+  // cerrojo del MOTOR. La lógica y las mutaciones, en la mitad determinista (corre siempre).
+  'scrum2007-eliminar-trabajo-vacio.test.mjs': 5,
   // SCRUM-1881: la restauración repone las secuencias aunque haya tablas sin `id`. Necesitan banco porque
   // quien lanza (42703) o devuelve null es el MOTOR; el suelo del fichero (la consulta) corre siempre.
   'scrum1881-restore-repone-secuencias.test.mjs': 2,
