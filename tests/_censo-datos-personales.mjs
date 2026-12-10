@@ -314,6 +314,8 @@ export const NO_PERSONALES = Object.freeze({
   // scrum497; la clasificación es la de J3 en docs/master/SCRUM-914.md §②.
   'equipment.type': 'la CLASE de aparato (caldera, cuadro eléctrico, alarma): miles iguales, no señala a nadie',
   'equipment.brand': 'el FABRICANTE del aparato (Vaillant, Saunier Duval): dato de catálogo, no de una persona',
+  // consultoriaSolicitud (SCRUM-2003): el tamaño del equipo es un tramo de lista CERRADA (`1-5`, `6-20`…).
+  'consultoriaSolicitud.personas': 'un TRAMO de tamaño de equipo de una lista cerrada («6-20»): miles iguales, no señala a nadie',
 });
 
 /**
