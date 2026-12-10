@@ -10,7 +10,7 @@
 <body>
 <!-- SCRUM-2002 v3 (fases B y C): todo elemento con la clase «sf» lleva texto SIN FIRMAR (regla 39).
      En la vista previa se ve subrayado en naranja; con ?limpio en la URL, sin marcas (solo para fotos).
-     Fase C: ?logo=1|2|3 cambia la variante del logo para que el fundador elija. -->
+     Fase C: logo elegido por S2 por delegación del fundador («dejemos el que creas mejor»): la Q de puntos. -->
 
 <div id="intro" hidden></div>
 <div id="intro-ui" hidden>
@@ -32,7 +32,7 @@
 
 <section class="hero capa" id="hero" data-pose="hero">
   <div class="wrap hero-txt">
-    <h1 class="nombre"><span class="nombre-ya">Ya<i>Qu</i></span><span class="nombre-sub sf">Consultoría de automatización con IA</span></h1>
+    <h1 class="nombre"><span class="nombre-ya">Ya<i id="nombre-qu">Qu</i></span><span class="nombre-sub sf">Consultoría de automatización con IA</span></h1>
     <p class="frase">Tu empresa, convertida en sistema.</p>
     <ul class="cifras" aria-label="Cifras medidas sobre nuestro propio código">
       <li><b class="sf" data-fin="1937">1937</b><span>ficheros de pruebas automáticas</span></li>
@@ -50,7 +50,8 @@
   <div class="kick sf">El enfoque</div>
   <h2 class="sf">Nos sentamos con cada departamento.</h2>
   <p class="p sf">Primero entendemos cómo trabaja cada parte de tu empresa. Después automatizamos lo repetitivo, ordenamos desde cero lo que haga falta y, donde aporta, creamos una IA hecha a medida para vosotros.</p>
-  <ol class="pilares">
+  <div class="riel" id="corredor" aria-hidden="true"><i></i></div>
+  <ol class="pilares" id="pilares">
     <li><span class="n">01</span><h3 class="sf">Cada departamento, en persona</h3><p>Un día con cada equipo, midiendo.</p></li>
     <li><span class="n">02</span><h3>Automatizar lo repetitivo</h3><p>Lo que tiene regla clara lo hace el sistema.</p></li>
     <li><span class="n">03</span><h3 class="sf">Mejorar desde cero</h3><p class="sf">Si un proceso no tiene sentido, no se automatiza: se rediseña.</p></li>
@@ -83,6 +84,7 @@
       <h2 class="sf">Tu oficina, conectada a YaQu IA.</h2>
       <p class="p sf">Cada departamento, unido al mismo sistema. Elige uno para ver cómo trabajaba antes y cómo trabaja ahora.</p>
       <div class="ofi-hueco" aria-hidden="true"></div>
+      <div class="ofi-titulo" aria-hidden="true"><span id="ofi-titulo-t">DIRECCIÓN</span><canvas id="ofi-titulo"></canvas></div>
       <div class="ofi-deps" id="ofi-deps" role="tablist" aria-label="Departamentos"></div>
       <div class="ofi-lector" id="ofi-lector" role="tabpanel" aria-live="polite">
         <div class="ofi-dep" id="ofi-dep">—</div>
@@ -126,8 +128,8 @@
 
 <section class="faldon capa" id="herramientas" aria-labelledby="faldon-t" data-pose="nube">
   <div class="wrap faldon-cab"><div class="kick sf" id="faldon-t">Con qué trabajamos</div><span class="propuesta sf">lista propuesta · pendiente de firma</span></div>
-  <div class="faldon-pista"><ul class="faldon-cinta sf" id="faldon-cinta">
-    <li>Node.js</li><li>TypeScript</li><li>PostgreSQL</li><li>Railway</li><li>Cloudflare</li><li>GitHub</li><li>WhatsApp Business API</li><li>Resend</li>
+  <div class="wrap"><ul class="herramientas sf" id="herramientas-lista">
+    <li class="herr" data-icono="nodedotjs"><span>Node.js</span></li><li class="herr" data-icono="typescript"><span>TypeScript</span></li><li class="herr" data-icono="postgresql"><span>PostgreSQL</span></li><li class="herr" data-icono="railway"><span>Railway</span></li><li class="herr" data-icono="cloudflare"><span>Cloudflare</span></li><li class="herr" data-icono="github"><span>GitHub</span></li><li class="herr" data-icono="whatsapp"><span>WhatsApp Business API</span></li><li class="herr" data-icono="resend"><span>Resend</span></li>
   </ul></div>
 </section>
 
@@ -186,7 +188,7 @@
 
 <footer class="capa"><div class="wrap"><span class="sf">YaQu · Consultoría de automatización con IA para empresas de servicios</span><span class="sf">ubicación · PENDIENTE DEL FUNDADOR</span></div></footer>
 
-<div class="marca-previa"><span class="sf">Vista previa · lo subrayado en naranja está SIN FIRMAR</span><span class="logo-elige">Logo: <a href="?logo=1">1</a><a href="?logo=2">2</a><a href="?logo=3">3</a></span></div>
+<div class="marca-previa"><span class="sf">Vista previa · lo subrayado en naranja está SIN FIRMAR</span></div>
 
 <script src="/consultoria/particulas.js"></script>
 <script src="/consultoria/consultoria.js"></script>
