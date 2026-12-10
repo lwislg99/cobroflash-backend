@@ -43,3 +43,32 @@ A9: sin fallo que generalice — fase de propuesta, todo fuera del repo; lo que 
 - **Sin firmar:** todo texto nuevo va subrayado en naranja en las maquetas (regla 39). Faldón: solo servicios construidos, oficios con «Pensado para» e integraciones del código, sin logos, clientes, proveedores de IA, cobro ni términos fiscales.
 - **Avisos al fundador** (en la página, §8): la frase de la v2 «ya corre cada día en empresas de servicios» está en plural y hoy hay un piloto; la frase «equipos de agentes de IA» choca con «no metas ias»; antes de afirmar «tus datos no salen» o «modelo local», tiene que confirmarlo.
 - **No se ha tocado:** `src/`, la rama de S1 ni ninguna dependencia. La fase B empieza cuando el fundador elija dirección.
+
+## Apéndice · v3, fase B (construir) · 10-dic-2026
+
+**Skill UI:** cargada (yaqu-premium-ui; impeccable no se cargó: la dirección ya venía cerrada y aprobada en la fase A)
+
+**Firma de la dirección:** panel local del fundador, `consultoria-v3-entendido` = `vale-construye`, 2026-12-10T18:46:10.216Z (transcrita en c.23358). Los TEXTOS nuevos siguen SIN FIRMAR (regla 39): en la página llevan la clase `sf` (subrayado naranja en la vista previa; `?limpio` los oculta solo para fotos).
+
+**Rama:** se sigue en `scrum-2002-consultoria-v2` (mismo ticket, mismos ficheros; `origin/main` fusionado dentro, sin rebase). No se empuja: superficie pública, GO nominal.
+
+### Lo construido (`public/consultoria/`)
+- **Sin three.js ni modelos.** Motor de partículas propio en WebGL 1 (`particulas.js`, ~10 KB): las formas se calculan (cerebro, seis cúmulos, campo, nube, esfera). Fuera `escena.glb` (774 KB), las cinco `fases/*.webp` y los ocho `<script>` de cdnjs/jsdelivr: la página ya no pide nada a terceros.
+- ① **Intro**: negro, el cerebro de luz se completa de atrás hacia delante (2,9 s), botón «Saltar» y Escape; salida de emergencia a los 4,2 s. Sin intro con movimiento reducido o si la URL trae ancla.
+- ② **Héroe** tipo Annorak: «YaQu» en grande, «Consultoría de IA y automatización», la frase firmada de la v1 y cuatro cifras: 5 fases · 1 informe al mes · 0 € el diagnóstico · un hueco «CIFRA PENDIENTE DE FIRMA». Ninguna cifra inventada.
+- Un **solo fondo de partículas** fijo que cambia de forma con el scroll: cerebro (héroe) → departamentos (enfoque) → campo tenue (resto).
+- **Enfoque**: cada departamento, automatizar, mejorar desde cero, proyectos con IA a medida.
+- ③ **Método como cable** (SVG que se enciende con el scroll; en escritorio baja por el margen y vuelve hasta el enchufe de la oficina).
+- ④ **Oficina que se toca**: plano isométrico en canvas 2D con seis departamentos conectados a un núcleo, paquetes de datos en movimiento; botones con teclado (flechas) y lector «Antes / Con el sistema». Las cuatro lecturas «antes» de Dirección, Oficina, Compras y Calle son las firmadas de la v1.
+- ⑤ **Tu IA propia**: la esfera de partículas que se condensa al llegar, con dos anillos y tres etiquetas.
+- **Lo que te ponemos desde el primer día** (YaQu ERP, discreto): la lista firmada de la v1.
+- **Faldón de herramientas** en cinta, solo nombres, sin logos ni sellos, marcado «lista propuesta · pendiente de firma». Verificadas en el repo: Node.js, TypeScript, Express, PostgreSQL y Prisma (`package.json`, `prisma/schema.prisma`), Railway (`src/core/storage/dirs.ts`), Cloudflare (`docs/CACHE_POLICY.md`), GitHub Actions (`.github/workflows/`), Stripe y WhatsApp Business API (`src/integrations/`), Resend (`src/integrations/enviarCorreo.ts`), Puppeteer y Playwright (bancos), Blender (escena de la v2) y Jira. Ninguna IA de terceros.
+- **Nosotros**: estructura con huecos «PENDIENTE DEL FUNDADOR»; solo «ES · Madrid», que ya estaba firmado en el pie de la v1. Ningún dato personal.
+- ⑥ **El recibo**: el diagnóstico sale de una impresora térmica al llegar; el contenido es la lista firmada de la v1.
+- **Formulario**: el de la v1, con su aviso. La ruta de SCRUM-2003 no está en `main` (medido: `git grep public/consultoria origin/main -- src` vacío); el hueco queda señalado en el HTML y en el JS.
+- **Se quitan**: «Una parte ya corre cada día en empresas de servicios» y «equipos de agentes de IA» (con ellas, las secciones Servicios y La prueba de la v1; El problema pasa a la oficina).
+
+### Medido (10-dic, Edge headless, una sola instancia cada vez)
+- Guards de S3 (rama `scrum-2004-guards-consultoria`) contra este árbol: **pantalla** 0 hallazgos · 0 ciegos (390: 16 objetivos ≥44 px, 164 textos AA; 1440: 20 objetivos ≥36 px, 174 textos AA; sin desborde) · **sin-movimiento** 0 · 0 (0 rAF, 0 mutaciones y 0 animaciones en 1,5 s; 136/138 textos se ven; `#ofi` pintado) · **peso** 0 · 0: **69,4 KB** viajan en total (gzip -9), sin escena 3D aparte que pesar (techos 400/250 KB, c.23341) · **texto** 75 hallazgos = los textos nuevos, que es lo esperado hasta la firma.
+- Banco propio `qa-v3.mjs` (fuera del repo, `D:/MILLONARIO/cobroFlash/consultoria-v3-propuesta/faseB/banco/`): 0 errores de consola a 390 y en reducido; a 1440 solo el 404 de `/favicon.ico`, que es del banco, no de la página. Fotos en `faseB/capturas/`.
+- No corrido aún: la tanda dirigida (`tests-que-cubren`: 890 de 1935). Va antes del push, por tramos.

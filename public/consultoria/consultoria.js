@@ -1,419 +1,365 @@
 // public/consultoria/consultoria.js — SCRUM-1959: el script de la página de consultorías, fuera del HTML
 // porque la CSP que se va a aplicar es `script-src 'self'` (SCRUM-1637/1866).
-// SCRUM-2002 (v2): ① cortinilla que se levanta al pintar la escena · ② escena GLB a pantalla completa
-// con viaje al hacer scroll · ③ el método como pila (números medidos en reactbits) · el resto, de la v1.
+// SCRUM-2002 (v3, fase B): ① intro con un cerebro de luz que se completa (saltable; sin intro con
+// movimiento reducido) · ② un solo fondo de partículas que cambia de forma con el scroll (cerebro →
+// departamentos → campo) · ③ el método como cable · ④ la oficina que se toca · ⑤ la esfera de la IA
+// propia · ⑥ el recibo del diagnóstico. Motor de partículas propio: /consultoria/particulas.js.
 (function () {
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduce) { try { document.body.classList.add('anim'); } catch (e) {} }
+  var html = document.documentElement;
+  if (/[?&]limpio\b/.test(location.search)) html.classList.add('limpio');
+  if (!reduce) document.body.classList.add('anim');
   function acota(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function suave(x) { x = acota(x, 0, 1); return x * x * (3 - 2 * x); }
+  var movil = function () { return innerWidth < 760; };
+  var P = window.Particulas;
 
-  /* ① la cortinilla: se levanta cuando la escena ha pintado su primer cuadro, o a los 6 s pase lo que pase */
-  var telon = document.getElementById('telon');
-  var telonAvance = document.getElementById('telon-avance');
-  var abierto = false;
-  function abrir() {
-    if (abierto) return; abierto = true;
-    if (telonAvance) telonAvance.style.transform = 'scaleX(1)';
-    telon.classList.add('fuera');
-    document.body.classList.add('abierto');
-    setTimeout(function () { telon.classList.add('ido'); }, reduce ? 350 : 1200);
-  }
-  setTimeout(abrir, 6000);
+  /* ── ② el fondo: un lienzo fijo; su forma la decide la sección que está en pantalla ───────── */
+  var fondoCv = document.getElementById('fondo');
+  var fondo = null;
+  try {
+    if (P) fondo = P.motor(fondoCv, {
+      n: movil() ? 6500 : 12000, semilla: 11,
+      estados: [P.formas.cerebro, P.formas.cumulos, P.formas.campo, P.formas.nube],
+      // el cerebro se completa de atrás hacia delante, con un poco de desorden
+      umbral: function (i, x, y, z, rnd) { return acota((z / 1.1 + 1) / 2, 0, 1) * 0.78 + rnd() * 0.2; }
+    });
+  } catch (e) { fondo = null; }
+  if (!fondo) { try { fondoCv.remove(); } catch (e) {} }
 
-  /* ② la escena del héroe: GLB de Blender con bloom; al bajar, la cámara viaja y se encienden caos → IA → orden */
-  var hero = document.getElementById('hero');
-  var heroTxt = document.getElementById('hero-txt');
-  var pista = document.getElementById('scrollpista');
-  var cvE = document.getElementById('escena');
-  if (!reduce) hero.classList.add('vivo');
-  var heroP = 0;
-  function heroScroll() {
-    if (reduce) return;
-    var r = hero.getBoundingClientRect();
-    var recorrido = Math.max(1, r.height - innerHeight);
-    heroP = acota(-r.top / recorrido, 0, 1);
-    var fuera = acota((heroP - 0.6) / 0.3, 0, 1);
-    heroTxt.style.opacity = String(1 - fuera);
-    heroTxt.style.transform = 'translate3d(0,' + (-heroP * 70).toFixed(1) + 'px,0)';
-    pista.style.opacity = String(acota(1 - heroP * 6, 0, 1));
-  }
-
-  (function escena() {
-    var T = window.THREE;
-    if (!T || !T.GLTFLoader || !T.EffectComposer || !T.RenderPass || !T.UnrealBloomPass) { cvE.remove(); abrir(); return; }
-    try {
-      var R = new T.WebGLRenderer({ canvas: cvE, antialias: true, powerPreference: 'high-performance' });
-      R.outputEncoding = T.sRGBEncoding;
-      R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 0.95;
-      var S = new T.Scene();
-      S.background = new T.Color(0x050608); S.fog = new T.Fog(0x050608, 34, 82);
-      var cam = new T.PerspectiveCamera(32, 1, 0.1, 220);
-      S.add(new T.AmbientLight(0x3a4456, 0.5));
-      var luzK = new T.DirectionalLight(0xbccdf2, 1.15); luzK.position.set(12, 18, -10); S.add(luzK);
-      var luzR = new T.DirectionalLight(0x39f09a, 0.4); luzR.position.set(-12, 9, 8); S.add(luzR);
-      var luzC = new T.DirectionalLight(0xffa868, 0.6); luzC.position.set(-10, 8, 6); S.add(luzC);
-      var composer = new T.EffectComposer(R);
-      composer.addPass(new T.RenderPass(S, cam));
-      var bloom = new T.UnrealBloomPass(new T.Vector2(1, 1), 0.55, 0.45, 0.55);
-      composer.addPass(bloom);
-
-      var FUERZA = { acento: 1.6, hilo: 1.5, caos_hilo: 1.5, caos_nodo: 2.0, orden_rail: 1.5, orden_dato: 1.6, ventana: 0.6, marca: 0.7, grid: 0.5, caos_peana: 0.5, borde: 1.4 };
-      var zonas = { caos: [], ia: [], orden: [] };
-      var nivel = { caos: 1, ia: 1, orden: 1 }, tono = { caos: 1, ia: 1, orden: 1 };
-      function zonaDe(n) {
-        if (n.indexOf('caos') === 0) return 'caos';
-        if (n.indexOf('ia_') === 0) return 'ia';
-        if (n.indexOf('orden') === 0 || n.indexOf('rail_') === 0) return 'orden';
-        return null;
-      }
-
-      var ancho = 1, alto = 1;
-      function medida() {
-        var w = cvE.clientWidth || innerWidth, h = cvE.clientHeight || innerHeight;
-        if (w === ancho && h === alto) return;
-        ancho = w; alto = h;
-        var movil = w < 760;
-        R.setPixelRatio(Math.min(devicePixelRatio || 1, movil ? 1.5 : 1.75));
-        R.setSize(w, h, false); composer.setSize(w, h);
-        cam.aspect = w / h; cam.fov = movil ? 54 : 33;
-        /* la escena se aparta del titular: a la derecha en escritorio, abajo en el móvil */
-        if (movil) cam.setViewOffset(w, h, w * 0.04, -h * 0.27, w, h);
-        else cam.setViewOffset(w, h, -w * 0.23, h * 0.02, w, h);
-        cam.updateProjectionMatrix();
-        pinta();
-      }
-
-      /* giro: solo, despacio; con el ratón, un leve paralaje; arrastrando, a mano */
-      var giro = 0, manual = -1e9, arrastre = null, mX = 0, mY = 0, pX = 0, pY = 0;
-      cvE.addEventListener('pointerdown', function (e) { arrastre = { x: e.clientX, g: giro }; try { cvE.setPointerCapture(e.pointerId); } catch (e2) {} });
-      cvE.addEventListener('pointermove', function (e) {
-        if (arrastre) { giro = arrastre.g + (e.clientX - arrastre.x) * 0.005; manual = performance.now(); if (reduce) pinta(); }
-      });
-      function suelta() { arrastre = null; }
-      cvE.addEventListener('pointerup', suelta); cvE.addEventListener('pointercancel', suelta);
-      window.addEventListener('pointermove', function (e) { mX = (e.clientX / innerWidth - 0.5) * 2; mY = (e.clientY / innerHeight - 0.5) * 2; });
-
-      var mira = new T.Vector3(0, 1.1, 0);
-      function pinta() {
-        var a = giro + 0.79 + heroP * 0.55 + pX * 0.06;
-        var d = 27 - heroP * 6.5;
-        cam.position.set(Math.cos(a) * d, 14.5 - heroP * 4.2 - pY * 0.5, Math.sin(a) * d);
-        cam.lookAt(mira);
-        composer.render();
-      }
-      function enciende(dt) {
-        var activa = reduce ? null : (heroP < 0.14 ? null : heroP < 0.42 ? 'caos' : heroP < 0.7 ? 'ia' : 'orden');
-        var k = Math.min(1, dt * 5);
-        Object.keys(zonas).forEach(function (z) {
-          var on = z === activa;
-          var nObj = on ? 1.9 : (activa ? 0.5 : 1), tObj = activa && !on ? 0.45 : 1;
-          nivel[z] += (nObj - nivel[z]) * k; tono[z] += (tObj - tono[z]) * k;
-          zonas[z].forEach(function (o) {
-            o.material.emissiveIntensity = o.userData.e0 * nivel[z];
-            o.material.color.copy(o.userData.c0).multiplyScalar(tono[z]);
-          });
-        });
-      }
-
-      var visible = true, corriendo = false, t0 = 0, cargada = false;
-      function cuadro(t) {
-        if (!visible || document.hidden || reduce) { corriendo = false; return; }
-        requestAnimationFrame(cuadro);
-        var dt = Math.min(0.05, (t - t0) / 1000 || 0); t0 = t;
-        if (!arrastre && t - manual > 5000) giro += dt * 0.05;
-        pX += (mX - pX) * 0.05; pY += (mY - pY) * 0.05;
-        enciende(dt);
-        pinta();
-      }
-      function arranca() { if (corriendo || reduce || !cargada) return; corriendo = true; t0 = performance.now(); requestAnimationFrame(cuadro); }
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) arranca(); }, { rootMargin: '80px' }).observe(hero);
-      }
-      document.addEventListener('visibilitychange', function () { if (!document.hidden) arranca(); });
-      window.addEventListener('resize', medida);
-
-      new T.GLTFLoader().load('/consultoria/escena.glb', function (g) {
-        S.add(g.scene);
-        g.scene.traverse(function (o) {
-          if (!o.isMesh) return;
-          o.material = o.material.clone();
-          var mn = (o.material.name || '').split('.')[0];
-          if (FUERZA[mn] != null && o.material.emissive) o.material.emissiveIntensity = FUERZA[mn];
-          var z = zonaDe(o.name) || zonaDe((o.parent && o.parent.name) || '');
-          if (z) zonas[z].push(o);
-          o.userData.c0 = o.material.color.clone();
-          o.userData.e0 = o.material.emissiveIntensity || 1;
-        });
-        cargada = true;
-        medida(); pinta();
-        requestAnimationFrame(function () {
-          cvE.classList.add('listo');
-          setTimeout(abrir, reduce ? 0 : 280);
-          arranca();
-        });
-      }, function (ev) {
-        if (telonAvance && ev && ev.lengthComputable && ev.total) telonAvance.style.transform = 'scaleX(' + (0.92 * ev.loaded / ev.total).toFixed(3) + ')';
-      }, function () { cvE.remove(); abrir(); });
-      medida();
-    } catch (e) { try { cvE.remove(); } catch (e2) {} abrir(); }
-  })();
-
-  /* ③ el método como pila. Números medidos en pro.reactbits.dev/docs/components/scroll-stack (10-dic):
-     por cada nivel que una tarjeta queda debajo, escala −0,07, sube 26 px, desenfoque 4 px y brillo −0,28;
-     la que entra sube desde el 126,53 % de su alto; a 3 niveles, se oculta. Un tramo de pantalla por tarjeta. */
-  var pila = document.getElementById('pila');
-  var cartas = Array.prototype.slice.call(pila.querySelectorAll('.carta'));
-  var marcas = Array.prototype.slice.call(pila.querySelectorAll('.pila-marcas i'));
-  var N = cartas.length;
-  if (!reduce) pila.classList.add('viva');
-  function pilaScroll() {
-    if (reduce) return;
-    var r = pila.getBoundingClientRect(), vh = innerHeight;
-    if (r.bottom < -vh || r.top > vh * 2) return;
-    var P = acota(-r.top / vh, 0, N - 1);
-    var e = cartas.map(function (c, k) { return k === 0 ? 1 : acota((P - (k - 1) - 0.08) / 0.84, 0, 1); });
-    var frente = 0;
-    for (var k = 0; k < N; k++) {
-      var c = cartas[k];
-      if (e[k] >= 0.5) frente = k;
-      if (e[k] < 1) {
-        c.style.visibility = 'visible';
-        c.style.transform = 'translate3d(0,' + ((1 - e[k]) * 126.53).toFixed(2) + '%,0)';
-        c.style.filter = 'none';
-        continue;
-      }
-      var d = 0;
-      for (var j = k + 1; j < N; j++) d += e[j];
-      if (d >= 3) { c.style.visibility = 'hidden'; continue; }
-      c.style.visibility = 'visible';
-      c.style.transform = 'translate3d(0,' + (-26 * d).toFixed(2) + 'px,0) scale(' + (1 - 0.07 * d).toFixed(4) + ')';
-      c.style.filter = d > 0.001 ? 'blur(' + (4 * d).toFixed(2) + 'px) brightness(' + (1 - 0.28 * d).toFixed(3) + ')' : 'none';
-    }
-    marcas.forEach(function (m, i) { m.classList.toggle('on', i === frente); });
-  }
-
-  /* un solo bucle de scroll para el héroe y la pila */
-  var pendiente = false;
-  function alScroll() {
-    if (pendiente) return; pendiente = true;
-    requestAnimationFrame(function () { pendiente = false; heroScroll(); pilaScroll(); });
-  }
-  window.addEventListener('scroll', alScroll, { passive: true });
-  window.addEventListener('resize', alScroll);
-  alScroll();
-
-  /* hilos del cursor (firmado por el fundador, SCRUM-1959) */
-  (function hilos() {
-    var c2 = document.getElementById('hilos');
-    if (!c2 || reduce) { c2 && c2.remove(); return; }
-    var x2 = c2.getContext('2d');
-    var W2 = 0, H2 = 0, ps = [], mX = -9999, mY = -9999;
-    function tam2() { W2 = c2.width = innerWidth; H2 = c2.height = innerHeight; }
-    tam2(); window.addEventListener('resize', tam2);
-    for (var i = 0; i < 70; i++) ps.push({ x: Math.random() * 1800, y: Math.random() * 1200, a: Math.random() * 6.28 });
-    window.addEventListener('pointermove', function (e) { mX = e.clientX; mY = e.clientY; });
-    (function marco2() {
-      x2.clearRect(0, 0, W2, H2);
-      for (var i = 0; i < ps.length; i++) {
-        var p = ps[i];
-        p.a += 0.004; p.x += Math.cos(p.a + i) * 0.3; p.y += Math.sin(p.a * 0.9 + i) * 0.26;
-        var dx = p.x % (W2 || 1), dy = p.y % (H2 || 1); if (dx < 0) dx += W2; if (dy < 0) dy += H2;
-        var ddx = dx - mX, ddy = dy - mY, d2 = ddx * ddx + ddy * ddy;
-        var cerca = d2 < 36000;
-        x2.fillStyle = cerca ? 'rgba(70,255,166,0.95)' : 'rgba(70,255,166,0.22)';
-        x2.fillRect(dx, dy, cerca ? 2.5 : 1.4, cerca ? 2.5 : 1.4);
-        if (cerca) {
-          x2.strokeStyle = 'rgba(70,255,166,0.15)';
-          x2.beginPath(); x2.moveTo(dx, dy); x2.lineTo(mX, mY); x2.stroke();
-        }
-      }
-      requestAnimationFrame(marco2);
-    })();
-  })();
-
-  /* una revelación por sección: el marco se traza, y el título y sus filas suben */
-  var secs = document.querySelectorAll('.sec');
-  if ('IntersectionObserver' in window && !reduce) {
-    try {
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } });
-      }, { threshold: 0.2 });
-      secs.forEach(function (el) { io.observe(el); });
-      setTimeout(function () { secs.forEach(function (el) { el.classList.add('vis'); }); }, 9000);
-    } catch (e) { document.body.classList.remove('anim'); }
-  }
-
-  /* cifras count-up 1s (spec D.3.4) */
-  var cifras = document.querySelectorAll('.cifra b');
-  function cuenta(el) {
-    if (el.dataset.ok) return; el.dataset.ok = '1';
-    var fin = Number(el.getAttribute('data-fin'));
-    if (reduce) { el.textContent = fin.toLocaleString('es-ES'); return; }
-    var ini = performance.now();
-    (function paso(t) {
-      var k = Math.min((t - ini) / 1000, 1);
-      el.textContent = Math.round(fin * (1 - Math.pow(1 - k, 3))).toLocaleString('es-ES');
-      if (k < 1) requestAnimationFrame(paso);
-    })(ini);
-  }
-  if ('IntersectionObserver' in window) {
-    var io2 = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { cuenta(e.target); io2.unobserve(e.target); } });
-    }, { threshold: 0.6 });
-    cifras.forEach(function (el) { io2.observe(el); });
-    setTimeout(function () { cifras.forEach(cuenta); }, 15000);
-  } else { cifras.forEach(cuenta); }
-
-  /* la oficina en 3D: maqueta clay con departamentos que se encienden */
-  var DEPS = [
-    { id: 'direccion', nom: 'Dirección', lec: 'el margen se conoce a fin de mes · decisiones sin dato · <b>todo depende de una persona</b>' },
-    { id: 'oficina', nom: 'Oficina', lec: 'presupuesto escrito 2 veces · firmas perseguidas por teléfono · <b>horas sin valorar</b>' },
-    { id: 'compras', nom: 'Compras', lec: 'tickets perdidos · pedidos por whatsapp · <b>nadie sabe el coste real</b>' },
-    { id: 'calle', nom: 'Calle', lec: 'partes en papel · fotos en el móvil personal · <b>material apuntado de memoria</b>' }
+  // parámetros de cada estado: [alpha, escala escritorio, escala móvil, centro y, deriva, tamaño, centro x en escritorio]
+  var ESTADOS = [
+    [1.0, 0.95, 0.56, 0.03, 0.012, 1.0, 0],
+    [0.7, 0.62, 0.46, 0.0, 0.02, 1.0, 0.42],
+    [0.32, 0.9, 0.9, 0.0, 0.05, 0.9, 0]
   ];
-  var lDep = document.getElementById('lector-dep'), lLec = document.getElementById('lector-lec');
-  var etis = document.getElementById('ofi-etis');
-  var ivLec = null, marcaActiva = null;
-  function leeDep(d) {
-    if (marcaActiva) marcaActiva(d.id);
-    Array.prototype.forEach.call(etis.children, function (b) { b.classList.toggle('on', b.dataset.id === d.id); });
-    lDep.textContent = d.nom + ' //';
-    if (ivLec) clearInterval(ivLec);
-    if (reduce) { lLec.innerHTML = d.lec; return; }
-    var texto = d.lec.replace(/<[^>]+>/g, ''); var j = 0;
-    ivLec = setInterval(function () {
-      j += 2;
-      lLec.textContent = texto.slice(0, j) + '▮';
-      if (j >= texto.length) { lLec.innerHTML = d.lec; clearInterval(ivLec); ivLec = null; }
-    }, 11);
+  var anclas = Array.prototype.slice.call(document.querySelectorAll('[data-estado]'));
+  function pesos() {
+    var w = [0, 0, 0, 0], v = innerHeight * 0.5, prev = null;
+    for (var i = 0; i < anclas.length; i++) {
+      var r = anclas[i].getBoundingClientRect(), c = { y: (r.top + r.bottom) / 2, e: +anclas[i].getAttribute('data-estado') };
+      if (c.y >= v) {
+        if (!prev) { w[c.e] = 1; return w; }
+        var f = suave(((v - prev.y) / (c.y - prev.y) - 0.3) / 0.4);
+        w[prev.e] += 1 - f; w[c.e] += f; return w;
+      }
+      prev = c;
+    }
+    w[prev ? prev.e : 2] = 1; return w;
   }
-  DEPS.forEach(function (d) {
+  var raton = { x: 0, y: 0, ax: 0, ay: 0 };
+  addEventListener('pointermove', function (e) { raton.x = e.clientX / innerWidth - 0.5; raton.y = e.clientY / innerHeight - 0.5; }, { passive: true });
+
+  var intro = { activa: false, t0: 0, dur: 2900, build: 2 };
+  function pintaFondo(t) {
+    if (!fondo) return;
+    var w = intro.activa ? [1, 0, 0, 0] : pesos(), m = movil(), u = { w: w, t: t / 1000, build: intro.build };
+    var a = 0, esc = 0, cy = 0, der = 0, sz = 0, cx = 0;
+    for (var k = 0; k < 3; k++) { var E = ESTADOS[k]; a += w[k] * E[0]; esc += w[k] * (m ? E[2] : E[1]); cy += w[k] * E[3]; der += w[k] * E[4]; sz += w[k] * E[5]; cx += w[k] * (m ? 0 : E[6]); }
+    raton.ax += (raton.x - raton.ax) * 0.05; raton.ay += (raton.y - raton.ay) * 0.05;
+    u.alpha = a; u.esc = esc; u.cy = cy; u.cx = cx; u.deriva = reduce ? 0 : der; u.sz = sz;
+    u.rotY = (reduce ? 0.6 : 0.6 + t / 1000 * 0.11) + raton.ax * 0.5;
+    u.rotX = -0.22 + raton.ay * 0.18;
+    fondo.pinta(u);
+  }
+
+  /* ── ① la intro: negro, el cerebro se completa; se salta con el botón, Escape o a los 4 s ──── */
+  var introEl = document.getElementById('intro'), introUi = document.getElementById('intro-ui');
+  var avance = document.getElementById('intro-avance');
+  function cierraIntro() {
+    if (!intro.activa) return;
+    intro.activa = false; intro.build = 2;
+    introEl.classList.add('fuera'); introUi.classList.add('fuera');
+    document.body.classList.remove('intro-on');
+    setTimeout(function () { fondoCv.classList.remove('arriba'); introEl.hidden = true; introUi.hidden = true; }, 900);
+  }
+  if (fondo && !reduce && !location.hash) {
+    intro.activa = true; intro.build = 0; intro.t0 = performance.now();
+    introEl.hidden = false; introUi.hidden = false;
+    fondoCv.classList.add('arriba'); document.body.classList.add('intro-on');
+    document.getElementById('intro-saltar').addEventListener('click', cierraIntro);
+    addEventListener('keydown', function (e) { if (e.key === 'Escape') cierraIntro(); });
+    setTimeout(cierraIntro, 4200); // salida de emergencia
+  }
+
+  /* bucle único de animación (sin movimiento reducido): fondo + intro */
+  function marco(t) {
+    if (intro.activa) {
+      var p = acota((t - intro.t0) / intro.dur, 0, 1);
+      intro.build = 1.16 * (1 - Math.pow(1 - p, 3));
+      avance.style.transform = 'scaleX(' + p.toFixed(3) + ')';
+      if (p >= 1 && !intro.cerrando) { intro.cerrando = true; setTimeout(cierraIntro, 450); }
+    }
+    if (!document.hidden) pintaFondo(t);
+    requestAnimationFrame(marco);
+  }
+  function tamFondo() { if (fondo) { fondo.tam(); if (reduce) pintaFondo(0); } }
+  tamFondo();
+  addEventListener('resize', tamFondo);
+  if (fondo) {
+    if (reduce) {
+      var pendiente = false;
+      addEventListener('scroll', function () { if (pendiente) return; pendiente = true; requestAnimationFrame(function () { pendiente = false; pintaFondo(0); }); }, { passive: true });
+    } else requestAnimationFrame(marco);
+  }
+
+  /* ── revelado suave de las secciones (sólo con movimiento) ───────────────────────────────── */
+  if (!reduce && 'IntersectionObserver' in window) {
+    var ioRev = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('dentro'); ioRev.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.sec > *, .fases > li').forEach(function (el) { el.classList.add('revela'); ioRev.observe(el); });
+  }
+
+  /* ── ③ el cable del método: se enciende con el scroll y baja hasta la oficina ─────────────── */
+  var cable = document.getElementById('cable'), svg = document.getElementById('cable-svg');
+  var nodos = Array.prototype.slice.call(document.querySelectorAll('#fases .nodo'));
+  var lis = Array.prototype.slice.call(document.querySelectorAll('#fases > li'));
+  var NS = 'http://www.w3.org/2000/svg', base, luz, largo = 1, hitos = [];
+  function trazaCable() {
+    var rc = cable.getBoundingClientRect(), W = rc.width, H = rc.height;
+    var c = nodos.map(function (n) { var r = n.getBoundingClientRect(); return [r.left + r.width / 2 - rc.left, r.top + r.height / 2 - rc.top]; });
+    if (!c.length) return;
+    var u = c[c.length - 1], d, vertical = Math.abs(c[0][0] - u[0]) < 4;
+    if (vertical) {
+      d = 'M' + c[0][0] + ',0 L' + u[0] + ',' + u[1] + ' C' + u[0] + ',' + (u[1] + (H - u[1]) * 0.6) + ' ' + W / 2 + ',' + (u[1] + (H - u[1]) * 0.4) + ' ' + W / 2 + ',' + H;
+      hitos = c.map(function (p) { return p[1]; });
+    } else {
+      // recto por las cinco fases, baja por el margen derecho y vuelve por debajo hasta el centro
+      var m = Math.max(16, (W - 1200) / 4 + 16), r = 36, xr = W - m, yb = H - 8;
+      d = 'M0,' + u[1] + ' L' + (xr - r) + ',' + u[1] + ' Q' + xr + ',' + u[1] + ' ' + xr + ',' + (u[1] + r) +
+          ' L' + xr + ',' + (yb - r) + ' Q' + xr + ',' + yb + ' ' + (xr - r) + ',' + yb + ' L' + W / 2 + ',' + yb + ' L' + W / 2 + ',' + H;
+      hitos = c.map(function (p) { return p[0]; });
+    }
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    if (!base) {
+      base = document.createElementNS(NS, 'path'); base.setAttribute('class', 'base');
+      luz = document.createElementNS(NS, 'path'); luz.setAttribute('class', 'luz');
+      svg.appendChild(base); svg.appendChild(luz);
+    }
+    base.setAttribute('d', d); luz.setAttribute('d', d);
+    largo = luz.getTotalLength();
+    luz.style.strokeDasharray = largo + ' ' + largo;
+    enciendeCable();
+  }
+  function enciendeCable() {
+    if (!luz) return;
+    var r = cable.getBoundingClientRect();
+    var p = reduce ? 1 : acota((innerHeight * 0.62 - r.top) / r.height, 0, 1);
+    luz.style.strokeDashoffset = String(largo * (1 - p));
+    var hecho = p * largo;
+    lis.forEach(function (li, i) { li.classList.toggle('on', hitos[i] <= hecho + 1); });
+  }
+  if (cable && svg) {
+    trazaCable();
+    addEventListener('resize', trazaCable);
+    if (!reduce) addEventListener('scroll', enciendeCable, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(trazaCable);
+  }
+
+  /* ── ④ la oficina: seis departamentos conectados al mismo sistema; se toca ────────────────── */
+  var DEPS = [
+    { id: 'direccion', nom: 'Dirección', g: [0, 0], antes: 'el margen se conoce a fin de mes · decisiones sin dato · <b>todo depende de una persona</b>', ahora: 'el margen de cada trabajo, al día · decisiones con dato · el sistema no depende de una persona' },
+    { id: 'oficina', nom: 'Oficina', g: [1, 0], antes: 'presupuesto escrito 2 veces · firmas perseguidas por teléfono · <b>horas sin valorar</b>', ahora: 'el presupuesto se escribe una vez · el cliente firma desde su móvil · cada hora queda valorada' },
+    { id: 'administracion', nom: 'Administración', g: [2, 0], antes: 'datos copiados de una hoja a otra · cobros revisados a mano · <b>cierres de mes eternos</b>', nuevoAntes: true, ahora: 'cada dato se escribe una vez · los cobros pendientes, a la vista · el mes se cierra con un informe' },
+    { id: 'comercial', nom: 'Comercial', g: [0, 2], antes: 'consultas perdidas en el móvil · el cliente pregunta dos veces · <b>nadie sabe en qué punto está</b>', nuevoAntes: true, ahora: 'cada consulta, registrada · el cliente sabe en qué punto está · seguimiento sin perseguir a nadie' },
+    { id: 'compras', nom: 'Compras', g: [1, 2], antes: 'tickets perdidos · pedidos por whatsapp · <b>nadie sabe el coste real</b>', ahora: 'cada ticket, con su foto · pedidos con su historial · el coste real de cada trabajo' },
+    { id: 'calle', nom: 'Calle', g: [2, 2], antes: 'partes en papel · fotos en el móvil personal · <b>material apuntado de memoria</b>', ahora: 'partes desde el móvil, con foto · las fotos, guardadas en su trabajo · el material, apuntado en el momento' }
+  ];
+  var ofi = document.getElementById('ofi'), depsEl = document.getElementById('ofi-deps');
+  var sel = -1, sobre = -1, botones = [], salas = [], salasEl = document.getElementById('ofi-salas');
+  var lectorDep = document.getElementById('ofi-dep'), lectorAntes = document.getElementById('ofi-antes'), lectorAhora = document.getElementById('ofi-ahora');
+  function elige(i) {
+    sel = i;
+    botones.forEach(function (b, k) { b.setAttribute('aria-selected', k === i ? 'true' : 'false'); b.tabIndex = k === i || (i < 0 && k === 0) ? 0 : -1; });
+    salas.forEach(function (et, k) { et.classList.toggle('on', k === i); });
+    var dp = DEPS[i];
+    lectorDep.textContent = dp.nom;
+    lectorAntes.innerHTML = dp.antes;
+    lectorAntes.classList.toggle('sf', !!dp.nuevoAntes);
+    lectorAhora.textContent = dp.ahora;
+    if (reduce) pintaOfi(0);
+  }
+  DEPS.forEach(function (dp, i) {
     var b = document.createElement('button');
-    b.textContent = d.nom; b.dataset.id = d.id; b.type = 'button';
-    b.addEventListener('click', function () { leeDep(d); });
-    etis.appendChild(b);
+    b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', 'false'); b.id = 'dep-' + dp.id;
+    b.setAttribute('aria-controls', 'ofi-lector'); b.tabIndex = i === 0 ? 0 : -1;
+    b.textContent = dp.nom;
+    if (dp.nuevoAntes) b.classList.add('sf');
+    b.addEventListener('click', function () { elige(i); });
+    b.addEventListener('keydown', function (e) {
+      var k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (k) { e.preventDefault(); var j = (i + k + DEPS.length) % DEPS.length; botones[j].focus(); elige(j); }
+    });
+    depsEl.appendChild(b); botones.push(b);
+    var et = document.createElement('span');
+    et.className = 'ofi-sala' + (dp.nuevoAntes ? ' sf' : ''); et.textContent = dp.nom;
+    salasEl.appendChild(et); salas.push(et);
   });
 
-  (function maqueta() {
-    var cv = document.getElementById('ofi3d');
-    if (!window.THREE) { cv.remove(); return; }
-    try {
-      var ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-      ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
-      var esc = new THREE.Scene();
-      var cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-      function tam() {
-        var r = cv.getBoundingClientRect();
-        ren.setSize(r.width, r.height, false);
-        ren.setPixelRatio(Math.min(devicePixelRatio, 2));
-        cam.aspect = r.width / Math.max(r.height, 1); cam.updateProjectionMatrix();
+  var ctx = ofi && ofi.getContext('2d'), OW = 0, OH = 0, TW = 0, OX = 0, OY = 0, odpr = 1;
+  function tamOfi() {
+    if (!ctx) return;
+    odpr = Math.min(devicePixelRatio || 1, 2);
+    var r = ofi.getBoundingClientRect(); OW = r.width; OH = r.height;
+    ofi.width = Math.round(OW * odpr); ofi.height = Math.round(OH * odpr);
+    var ancho = OW > 900;
+    TW = Math.min(OW * (ancho ? 0.8 : 0.86) / 3, OH * (ancho ? 0.78 : 0.8) / 1.5 * 0.98);
+    OX = OW * (ancho ? 0.58 : 0.5); OY = OH / 2 - 0.75 * TW + TW * (ancho ? 0.2 : 0.12);
+    // los nombres de cada sala, en HTML encima del plano (el lienzo no lleva texto)
+    salas.forEach(function (et, i) {
+      var p = iso(DEPS[i].g[0] + 0.66, DEPS[i].g[1] + 0.66, 0);
+      et.style.left = (ofi.offsetLeft + p[0]) + 'px'; et.style.top = (ofi.offsetTop + p[1]) + 'px';
+    });
+    if (reduce) pintaOfi(0);
+  }
+  function iso(x, y, h) { return [OX + (x - y) * TW / 2, OY + (x + y) * TW / 4 - (h || 0) * TW]; }
+  function poli(pts, relleno, trazo) {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    if (relleno) { ctx.fillStyle = relleno; ctx.fill(); }
+    if (trazo) { ctx.strokeStyle = trazo; ctx.stroke(); }
+  }
+  function caja(x, y, w, d, h, z, tapa, lado1, lado2) {
+    var a = iso(x, y, z), b = iso(x + w, y, z), c = iso(x + w, y + d, z), e = iso(x, y + d, z);
+    var a2 = iso(x, y, z + h), b2 = iso(x + w, y, z + h), c2 = iso(x + w, y + d, z + h), e2 = iso(x, y + d, z + h);
+    poli([b, c, c2, b2], lado1); poli([e, c, c2, e2], lado2); poli([a2, b2, c2, e2], tapa);
+  }
+  function pintaOfi(t) {
+    if (!ctx || !OW) return;
+    var s = t / 1000;
+    ctx.setTransform(odpr, 0, 0, odpr, 0, 0);
+    ctx.clearRect(0, 0, OW, OH);
+    ctx.lineWidth = 1;
+    // el suelo común
+    poli([iso(-0.05, -0.05), iso(3.05, -0.05), iso(3.05, 3.05), iso(-0.05, 3.05)], '#0C0F0E', '#1B211E');
+    var nucleo = iso(1.5, 1.5, 0);
+    // los hilos de cada departamento al sistema, con paquetes de datos que viajan
+    DEPS.forEach(function (dp, i) {
+      var c = iso(dp.g[0] + 0.5, dp.g[1] + 0.5, 0.02), on = i === sel || i === sobre;
+      ctx.strokeStyle = on ? 'rgba(70,255,166,.75)' : 'rgba(70,255,166,.22)';
+      ctx.lineWidth = on ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(nucleo[0], nucleo[1]); ctx.stroke();
+      for (var k = 0; k < 3; k++) {
+        var f = (s * 0.32 + k / 3 + i * 0.17) % 1, ida = (i + k) % 2 === 0;
+        var q = ida ? f : 1 - f;
+        var px = c[0] + (nucleo[0] - c[0]) * q, py = c[1] + (nucleo[1] - c[1]) * q;
+        ctx.fillStyle = on ? '#B8FFDC' : 'rgba(70,255,166,.85)';
+        ctx.beginPath(); ctx.arc(px, py, on ? 3 : 2.2, 0, 6.2832); ctx.fill();
       }
-      esc.add(new THREE.HemisphereLight(0xdfe8e3, 0x0a0a0c, 1.15));
-      var sol = new THREE.DirectionalLight(0xffffff, 1.6);
-      sol.position.set(6, 10, 4); sol.castShadow = true;
-      sol.shadow.mapSize.set(1024, 1024); sol.shadow.camera.left = -9; sol.shadow.camera.right = 9;
-      sol.shadow.camera.top = 9; sol.shadow.camera.bottom = -9;
-      esc.add(sol);
-
-      var M = function (c) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0 }); };
-      var mSuelo = M(0x16171c), mMuro = M(0x24262d), mMesa = M(0x3a3d46), mVerde = new THREE.MeshStandardMaterial({ color: 0x46ffa6, roughness: 0.5, emissive: 0x114d30 });
-      var suelo = new THREE.Mesh(new THREE.BoxGeometry(13, 0.3, 9), M(0x101115));
-      suelo.position.y = -0.15; suelo.receiveShadow = true; esc.add(suelo);
-
-      function caja(w, h, d, mat, x, y, z, padre, sombra) {
-        var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-        m.position.set(x, y, z); m.castShadow = sombra !== false; m.receiveShadow = true;
-        (padre || esc).add(m); return m;
-      }
-      var zonas = {};
-      function sala(id, x, z, w, d) {
-        var g = new THREE.Group(); g.position.set(x, 0, z); esc.add(g);
-        var piso = caja(w, 0.12, d, mSuelo.clone(), 0, 0.06, 0, g, false);
-        caja(w, 1.1, 0.14, mMuro, 0, 0.55, -d / 2, g);
-        caja(0.14, 1.1, d, mMuro, -w / 2, 0.55, 0, g);
-        caja(0.14, 1.1, d, mMuro, w / 2, 0.55, 0, g);
-        zonas[id] = { g: g, piso: piso };
-        return g;
-      }
-      var gDir = sala('direccion', -4.4, -1.1, 3.4, 5.6);
-      caja(1.6, 0.34, 0.9, mMesa, 0, 0.47, -0.6, gDir); caja(0.5, 0.5, 0.5, mMesa, 0.1, 0.25, 0.9, gDir);
-      var gOfi = sala('oficina', 0, -1.1, 4.6, 5.6);
-      [[-1.1, -1.2], [1.1, -1.2], [-1.1, 0.9], [1.1, 0.9]].forEach(function (p) {
-        caja(1.3, 0.34, 0.8, mMesa, p[0], 0.47, p[1], gOfi);
-        caja(0.5, 0.08, 0.35, mVerde, p[0], 0.68, p[1] - 0.1, gOfi);
-      });
-      var gCom = sala('compras', 4.4, -1.1, 3.4, 5.6);
-      [-1.4, -0.4, 0.6, 1.6].forEach(function (z) { caja(2.6, 0.5, 0.5, mMesa, 0, 0.4, z, gCom); });
-      var gCal = new THREE.Group(); gCal.position.set(0, 0, 3.4); esc.add(gCal);
-      zonas['calle'] = { g: gCal, piso: caja(13, 0.02, 2.2, M(0x0c0d10), 0, 0.012, 0, gCal, false) };
-      var fur = new THREE.Group(); fur.position.set(-1.6, 0, 0); gCal.add(fur);
-      caja(2.3, 0.85, 1.05, M(0xe8e4dc), 0, 0.75, 0, fur);
-      caja(0.75, 0.62, 1.0, M(0xd9d4ca), 1.45, 0.62, 0, fur);
-      caja(0.78, 0.2, 1.02, mVerde, 0.15, 1.08, 0, fur);
-      [[-0.75, 0], [0.8, 0], [1.55, 0]].forEach(function (p) {
-        var r = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.18, 20), M(0x1a1b20));
-        r.rotation.x = Math.PI / 2; r.position.set(p[0], 0.22, 0.56); r.castShadow = true; fur.add(r);
-      });
-
-      cam.position.set(9.5, 8.2, 10.5); cam.lookAt(0, 0, 0.4);
-      var rayo = new THREE.Raycaster(), punt = new THREE.Vector2();
-      var baseCol = {};
-      Object.keys(zonas).forEach(function (k) { baseCol[k] = zonas[k].piso.material.color.getHex(); });
-      marcaActiva = function (id) {
-        Object.keys(zonas).forEach(function (k) {
-          zonas[k].piso.material.color.setHex(k === id ? 0x1d4d35 : baseCol[k]);
-          zonas[k].piso.material.emissive = new THREE.Color(k === id ? 0x0c2f1e : 0x000000);
-        });
-        if (reduce && visto) marco3(16);
-      };
-      function sondea(e) {
-        var r = cv.getBoundingClientRect();
-        punt.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-        punt.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-        rayo.setFromCamera(punt, cam);
-        var golpes = rayo.intersectObjects(esc.children, true);
-        for (var i = 0; i < golpes.length; i++) {
-          var o = golpes[i].object;
-          while (o) {
-            for (var k in zonas) if (zonas[k].g === o) {
-              var d = DEPS.find(function (x) { return x.id === k; });
-              if (d && lDep.textContent !== d.nom + ' //') leeDep(d);
-              return;
-            }
-            o = o.parent;
-          }
+    });
+    ctx.lineWidth = 1;
+    // las salas, de atrás hacia delante
+    var orden = DEPS.map(function (d, i) { return i; }).sort(function (a, b) { return (DEPS[a].g[0] + DEPS[a].g[1]) - (DEPS[b].g[0] + DEPS[b].g[1]); });
+    orden.forEach(function (i) {
+      var dp = DEPS[i], x = dp.g[0] + 0.07, y = dp.g[1] + 0.07, L = 0.86, on = i === sel, hov = i === sobre;
+      poli([iso(x, y), iso(x + L, y), iso(x + L, y + L), iso(x, y + L)], on ? '#12271D' : (hov ? '#131A17' : '#111315'), on ? '#46FFA6' : (hov ? '#2F6B4E' : '#262A2F'));
+      // dos paredes bajas al fondo
+      poli([iso(x, y), iso(x + L, y), iso(x + L, y, 0.16), iso(x, y, 0.16)], '#16191C', '#262A2F');
+      poli([iso(x, y), iso(x, y + L), iso(x, y + L, 0.16), iso(x, y, 0.16)], '#131518', '#262A2F');
+      var brillo = 0.55 + 0.45 * Math.sin(s * 2.4 + i * 1.3);
+      if (dp.id === 'calle') { // la furgoneta
+        caja(x + 0.18, y + 0.3, 0.5, 0.3, 0.2, 0.02, '#D9DCDA', '#9FA4A2', '#7D8280');
+        caja(x + 0.62, y + 0.32, 0.12, 0.26, 0.14, 0.02, '#C9CDCB', '#8E9391', '#6E7371');
+        ctx.fillStyle = 'rgba(70,255,166,' + (0.4 + 0.5 * brillo).toFixed(2) + ')';
+        var fl = iso(x + 0.74, y + 0.36, 0.08); ctx.fillRect(fl[0] - 2, fl[1] - 2, 4, 4);
+      } else {
+        for (var m = 0; m < 2; m++) { // mesas con pantalla
+          var mx = x + 0.16 + m * 0.38, my = y + 0.42;
+          caja(mx, my, 0.26, 0.16, 0.09, 0, '#2A2E33', '#1D2024', '#17191C');
+          var sc = iso(mx + 0.13, my + 0.03, 0.2);
+          ctx.fillStyle = 'rgba(70,255,166,' + ((on ? 0.55 : 0.25) + 0.4 * brillo * (m ? 1 : 0.7)).toFixed(2) + ')';
+          ctx.fillRect(sc[0] - 7, sc[1] - 5, 14, 9);
         }
       }
-      cv.addEventListener('pointermove', sondea);
-      cv.addEventListener('click', sondea);
+      // la persona que trabaja: va y viene por la sala
+      var ph = s * 0.5 + i * 2.1, wx = x + 0.3 + 0.28 * (0.5 + 0.5 * Math.sin(ph)), wy = y + 0.72 + 0.06 * Math.cos(ph * 1.3);
+      var pie = iso(wx, wy, 0), cabeza = iso(wx, wy, 0.17);
+      ctx.strokeStyle = '#8C9196'; ctx.lineWidth = Math.max(2, TW * 0.03); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pie[0], pie[1]); ctx.lineTo(cabeza[0], cabeza[1] + TW * 0.03); ctx.stroke();
+      ctx.fillStyle = '#E8EAEA'; ctx.beginPath(); ctx.arc(cabeza[0], cabeza[1], Math.max(2.5, TW * 0.028), 0, 6.2832); ctx.fill();
+      ctx.lineWidth = 1;
+    });
+    // el sistema, en el centro: un núcleo que late
+    var lat = 1 + 0.08 * Math.sin(s * 3);
+    var cima = iso(1.5, 1.5, 0.36 + 0.03 * Math.sin(s * 1.5));
+    var hz = ctx.createRadialGradient(cima[0], cima[1], 0, cima[0], cima[1], TW * 0.5 * lat);
+    hz.addColorStop(0, 'rgba(70,255,166,.55)'); hz.addColorStop(1, 'rgba(70,255,166,0)');
+    ctx.fillStyle = hz; ctx.beginPath(); ctx.arc(cima[0], cima[1], TW * 0.5 * lat, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,255,166,.5)'; ctx.beginPath(); ctx.moveTo(nucleo[0], nucleo[1]); ctx.lineTo(cima[0], cima[1]); ctx.stroke();
+    ctx.fillStyle = '#46FFA6'; ctx.beginPath(); ctx.arc(cima[0], cima[1], TW * 0.07, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#EFFFF6'; ctx.beginPath(); ctx.arc(cima[0], cima[1], TW * 0.032, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,255,166,.35)';
+    ctx.beginPath(); ctx.ellipse(nucleo[0], nucleo[1], TW * 0.34 * lat, TW * 0.17 * lat, 0, 0, 6.2832); ctx.stroke();
+  }
+  function salaEn(ev) {
+    var r = ofi.getBoundingClientRect(), mx = ev.clientX - r.left - OX, my = ev.clientY - r.top - OY;
+    var gx = (mx / (TW / 2) + my / (TW / 4)) / 2, gy = (my / (TW / 4) - mx / (TW / 2)) / 2;
+    for (var i = 0; i < DEPS.length; i++) if (gx >= DEPS[i].g[0] && gx < DEPS[i].g[0] + 1 && gy >= DEPS[i].g[1] && gy < DEPS[i].g[1] + 1) return i;
+    return -1;
+  }
+  if (ctx) {
+    ofi.addEventListener('click', function (e) { var i = salaEn(e); if (i >= 0) elige(i); });
+    ofi.addEventListener('pointermove', function (e) { var i = salaEn(e); if (i !== sobre) { sobre = i; if (reduce) pintaOfi(0); } });
+    ofi.addEventListener('pointerleave', function () { sobre = -1; if (reduce) pintaOfi(0); });
+    tamOfi();
+    addEventListener('resize', tamOfi);
+    var ofiVisible = false, ofiCorre = false;
+    function bucleOfi(t) { if (!ofiVisible || document.hidden) { ofiCorre = false; return; } pintaOfi(t); requestAnimationFrame(bucleOfi); }
+    if (!reduce && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        ofiVisible = es[0].isIntersecting;
+        if (ofiVisible && !ofiCorre) { ofiCorre = true; requestAnimationFrame(bucleOfi); }
+      }).observe(ofi);
+    } else pintaOfi(0);
+  }
 
-      var girado = 0, t1 = 0, visto = false, enPantalla = true;
-      function marco3(t) {
-        var dt = Math.min((t - t1) / 1000 || 0, 0.05); t1 = t;
-        if (!reduce) { girado += dt * 0.08; }
-        var rad = 14.2;
-        cam.position.set(Math.sin(0.76 + Math.sin(girado) * 0.18) * rad, 8.2, Math.cos(0.76 + Math.sin(girado) * 0.18) * rad * 0.82);
-        cam.lookAt(0, 0, 0.4);
-        ren.render(esc, cam);
-        if (!reduce && visto && enPantalla) requestAnimationFrame(marco3);
-      }
-      function arranca() { if (visto) return; visto = true; tam(); window.addEventListener('resize', function () { tam(); if (reduce) marco3(16); }); if (reduce) { marco3(16); } else requestAnimationFrame(marco3); }
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (es) {
-          es.forEach(function (e) {
-            var antes = enPantalla; enPantalla = e.isIntersecting;
-            if (e.isIntersecting) { if (!visto) arranca(); else if (!antes && !reduce) requestAnimationFrame(marco3); }
-          });
-        }, { threshold: 0.05 }).observe(cv);
-      } else arranca();
-    } catch (e) { try { cv.remove(); } catch (e2) {} }
-  })();
+  /* ── ⑤ la esfera de la IA propia: se condensa al llegar y gira despacio ──────────────────── */
+  var esCv = document.getElementById('esfera'), esf = null;
+  try {
+    if (P) esf = P.motor(esCv, {
+      n: movil() ? 6000 : 10000, semilla: 23, dprMax: 2,
+      estados: [P.formas.esfera, P.formas.nube, P.formas.nube, P.formas.nube],
+      umbral: function (i, x, y, z, rnd) { return Math.sqrt(x * x + y * y + z * z) * 0.6 + rnd() * 0.35; }
+    });
+  } catch (e) { esf = null; }
+  if (esf) {
+    var esVisible = false, esCorre = false, esT0 = -1;
+    var pintaEsfera = function (t) {
+      var b = reduce ? 2 : (esT0 < 0 ? 0 : 1.12 * (1 - Math.pow(1 - acota((t - esT0) / 2200, 0, 1), 3)));
+      esf.pinta({ w: [1, 0, 0, 0], t: t / 1000, build: b, rotY: reduce ? 0.4 : t / 1000 * 0.22, rotX: -0.25, esc: 0.6, alpha: 1, sz: 1.15, deriva: reduce ? 0 : 0.008 });
+    };
+    var bucleEs = function (t) { if (!esVisible || document.hidden) { esCorre = false; return; } if (esT0 < 0) esT0 = t; pintaEsfera(t); requestAnimationFrame(bucleEs); };
+    var tamEs = function () { esf.tam(); if (reduce) pintaEsfera(0); };
+    tamEs(); addEventListener('resize', tamEs);
+    if (!reduce && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        esVisible = es[0].isIntersecting;
+        if (esVisible && !esCorre) { esCorre = true; requestAnimationFrame(bucleEs); }
+      }, { threshold: 0.2 }).observe(esCv);
+    }
+  } else if (esCv) { try { esCv.remove(); } catch (e) {} }
 
-  /* los dos botones que llevan al contacto (antes `onclick=` en línea: CSP script-src 'self') */
+  /* ── el faldón: se duplica la cinta para que el bucle no tenga costura ─────────────────────── */
+  var cinta = document.getElementById('faldon-cinta');
+  if (cinta && !reduce) {
+    Array.prototype.slice.call(cinta.children).forEach(function (li) { var c = li.cloneNode(true); c.setAttribute('aria-hidden', 'true'); cinta.appendChild(c); });
+  }
+
+  /* ── ⑥ el recibo: la impresora lo saca al llegar ────────────────────────────────────────── */
+  var imp = document.getElementById('impresora');
+  if (imp && !reduce && 'IntersectionObserver' in window) {
+    var ioImp = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { imp.classList.add('impreso'); ioImp.disconnect(); } }, { threshold: 0.35 });
+    ioImp.observe(imp);
+  } else if (imp) imp.classList.add('impreso');
+
+  /* los botones que llevan al contacto (antes `onclick=` en línea: CSP script-src 'self') */
   document.querySelectorAll('[data-ir]').forEach(function (b) {
     b.addEventListener('click', function () { location.hash = b.getAttribute('data-ir'); });
   });
 
+  // SCRUM-2003 (S1): cuando su ruta esté en main, aquí va el POST con sus textos firmados. Hasta entonces, el aviso de la v1.
   document.getElementById('form-contacto').addEventListener('submit', function (e) {
     e.preventDefault();
     document.getElementById('form-aviso').hidden = false;
