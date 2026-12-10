@@ -176,3 +176,69 @@ lo que sirve comprobar el estado DESPUÉS de restaurar.
 * `tests/_censo-aviso-vs-bloqueo.mjs` — los tres censos derivados (AST).
 * `tests/scrum337-aviso-atado-al-bloqueo.test.mjs` — el guard (9 asserts).
 * `docs/master/SCRUM-337.md` — este registro.
+
+---
+
+## Apéndice · 10-dic-2026 · S3 · la capa ① ajusta su ALCANCE a su propósito (no se afloja)
+
+**Medido contra:** `origin/main` = `f4c3a8c07ea57385fc6abfe77007644e6d6cfe16` · 2026-12-10T19:28:14Z
+(rama nacida de `71d3ac1d35e23e1b1f676bcaff533d5445a4f5f2`; main avanzó a mitad y trajo el modelo
+`ConsultoriaSolicitud` (SCRUM-2003): se mergeó y se repitió la medida entera contra la punta nueva).
+
+**El caso.** S1 tiene un borrado FIRMADO por el fundador (SCRUM-2003 c.23360, «firmo-12m-auto»):
+`consultoriaSolicitud.deleteMany({ where: { createdAt: { lt: corte } } })`, 12 meses. La capa ①
+marcaba como purga TODO borrado con `lt/lte/gt/gte`, y lo tumbaba. Pero la capa ① existe para que
+`trialExpired` («tus datos siguen aquí») no se rompa, y esa promesa es sobre datos DEL PROFESIONAL;
+`ConsultoriaSolicitud` son datos de visitantes (sin `merchantId`, sin relaciones).
+
+**Lo que cambia (decisión del orquestador, regla 41: se ajusta el alcance, no se afloja).**
+`tests/_censo-aviso-vs-bloqueo.mjs` lee `prisma/schema.prisma` con su gramática (bloques y campos;
+una línea que no entiende LANZA) y calcula el **alcance del profesional**: `Merchant`, todo modelo
+con `merchantId`, y todo lo unido a ellos por **cualquier relación, en cualquier sentido y a
+cualquier distancia**. Sólo un borrado con señal de TIEMPO sobre un modelo FUERA de ese alcance
+deja de contar como purga. Sin excepción por nombre de modelo ni de fichero.
+
+* **Más estricto que «relación directa», y medido por qué:** en el schema real hay **5 modelos del
+  profesional sin `merchantId`** (`JobAssignee`, `QuoteAssignee`, `InvoiceAssignee`, `Reconciliation`,
+  `Event`), que cuelgan de algo suyo. Con «directa» se habrían escapado. Un padre ajeno con hijos del
+  profesional también queda dentro (borrarlo arrastra en cascada).
+* **Fail-closed:** schema ilegible, línea no entendida, sin `Merchant`, o accesor sin resolver → rojo.
+  SUELO ④ exige además que el schema del árbol se lea (≥20 modelos, ninguno con `merchantId` fuera).
+* **Señales de vencimiento** (`plan`, `trial`, `inactiv`…) siguen en rojo aunque el modelo sea ajeno.
+* **Capa ② sin cambios:** el sitio exento sigue en el censo con su identidad y hay que declararlo.
+
+**Aceptación 2 — ¿existe un modelo con relación a Merchant por OTRO campo?** En el schema real,
+**no**: cero campos de tipo `Merchant` con nombre distinto de `merchant`, y cero modelos con campo
+`Merchant` sin `merchantId`. Se cubre igual con fixture (`Tienda.dueno`), en rojo.
+
+**Antes / después** (proyección del censo a sus campos de siempre: id, fichero, línea, modelo,
+método, sospechoso, filtro):
+
+| árbol | ANTES (guard de main) | DESPUÉS (este guard) |
+| --- | --- | --- |
+| `origin/main` `71d3ac1d3` | 25 sitios · 0 sospechosos | **idéntico byte a byte** |
+| `origin/main` `f4c3a8c07` | 25 sitios · 0 sospechosos | **idéntico byte a byte** |
+| árbol de S1 `2aeface9f` (leído, sin tocar) | 26 · **1** (`caducidad.ts::consultoriaSolicitud.deleteMany#1`) | 26 · 0 — sólo ese sitio cambia |
+
+Con este test sobre una COPIA del árbol de S1: capa ① verde, **capa ② roja** pidiendo declarar
+`src/modules/consultoria/domain/caducidad.ts::consultoriaSolicitud.deleteMany#1` (17/18).
+
+**Mutaciones** (cada una aplicada sobre el fichero commiteado, restaurada con `git checkout` y
+comprobado el árbol limpio después; base sin mutar: 18/18 verde):
+
+| mutación | cae |
+| --- | --- |
+| M1 quitar la semilla `merchantId` | SUELO ④ · CONTROL POSITIVO · INDIRECTO |
+| M2 quitar la comprobación del alcance | CONTROL POSITIVO · OTRO CAMPO · INDIRECTO · punta a punta |
+| M3 romper la lectura del schema (ruta) | SUELO ④ · punta a punta |
+| M4 el lector se salta lo que no entiende | FAIL-CLOSED |
+| M5 modelo sin resolver = exento | FAIL-CLOSED |
+| M6 schema ilegible = exento | FAIL-CLOSED · punta a punta |
+| M7 sólo relación DIRECTA | INDIRECTO |
+
+**Lo que NO cubre (MI LECTURA, para que se decida y no se descubra).** Hoy quedan fuera del alcance
+3 modelos: `ConsultoriaSolicitud`, `GatewayEvent` (deduplicado de webhooks) y `VfFlujoObligado`. Éste
+va **por NIF del obligado**, un VALOR, no una relación: el schema no puede ver ese vínculo. Un borrado
+por tiempo sobre él pasaría la capa ①; lo sigue parando la capa ② (sitio nuevo = declararlo).
+
+A9: sin fallo que generalice — nada se torció en el guard; el único tropiezo fue de premisa ajena y se cazó leyendo: el encargo situaba el guard en `scripts/` y vive en `tests/_censo-aviso-vs-bloqueo.mjs`
