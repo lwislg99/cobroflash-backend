@@ -373,6 +373,9 @@ S5 propone para la regla 3 (arriba) sigue siendo eso: una propuesta para un jefe
 
 ## Comprobado
 
-- `npm run guards:entrada` y `npm run pre-push` sobre esta rama: ver el informe de entrega al
-  orquestador (los dos se corren después de este apéndice).
+- Árbol a 0 de `origin/main`, con build (salida 0) y `prisma generate` hechos en el propio worktree.
+- `npm run guards:entrada`: 17 guards, 187/187, salida 0.
+- `npm run pre-push`: 39 ficheros, salida 0.
+- Los 5 de árbol entero (SCRUM-1560) más los que leen este fichero o la frase
+  (`scrum1294`, `scrum996`, `scrum996d`, `scrum685`): 85/85, ninguno saltado, salida 0.
 - Commit LOCAL, sin empujar: empujar pide un GO nominal del fundador.
