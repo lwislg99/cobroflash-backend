@@ -9,8 +9,11 @@
 // Sin gate, sin base y sin red: la app entera se levanta en un puerto efímero (patrón de SCRUM-100,
 // `node:http` con `agent:false`), y la ENTREGA —qué se hace con una solicitud válida— se inyecta
 // en los MISMOS manejadores de la ruta para el camino feliz. La entrega real (elegida por el
-// fundador el 10-dic: LISTA, tabla `consultoria_solicitudes`) se prueba con un cliente espía; y
-// mientras el modelo no está en el esquema (el ALTER va antes, A5), la de la app FALLA CERRADA.
+// fundador el 10-dic: LISTA, tabla `consultoria_solicitudes`) se prueba con un cliente espía, y la
+// de la app, con el modelo ya en el esquema (ALTER en las tres bases, A5), contra Postgres: ese caso
+// va gateado como scrum120 — `LIBRO_PG_URL` (banco desechable) o `QA_DB_TEST=1` (staging).
+import './_staging-db.mjs'; // SCRUM-60: fuerza la BD de staging cuando QA_DB_TEST=1 (fail-closed anti-prod)
+import { URL_BANCO } from './_banco-libro.mjs'; // SCRUM-1599i: segundo destino (LIBRO_PG_URL), fail-closed
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -74,22 +77,23 @@ async function montar({ entregar, ambito, maxPorIp, maxGlobal } = {}) {
   return { puerto: s.address().port, llamadas, cerrar: () => s.close() };
 }
 
-// ── 1 · la ruta EXISTE en la app, y sin entrega decidida falla CERRADA ─────────────────────
+// ── 1 · la ruta EXISTE en la app, y la entrega de la app es la tabla ───────────────────────
+
+const ENABLED = process.env.QA_DB_TEST === '1' || URL_BANCO !== '';
 
 test('SCRUM-2003 · POST /public/consultoria existe en la app (hoy en main da 404)', async () => {
-  const r = await post(port, '/public/consultoria', VALIDA);
+  // Con un cuerpo vacío: prueba que la ruta está montada sin escribir nada, haya base o no.
+  const r = await post(port, '/public/consultoria', {});
   assert.notEqual(r.status, 404, '🔴 la ruta no está montada en app.ts: el formulario no tiene a dónde llegar.');
+  assert.equal(r.status, 400, r.crudo);
 });
 
-test('SCRUM-2003 · 🔴 sin la tabla en el cliente de Prisma, la app NO dice «recibido»: 503 con su código', async () => {
-  // Hasta que el modelo entre en el esquema (tras el ALTER), contestar 200 sería decirle al visitante
-  // que su caso llegó cuando no se ha guardado en ningún sitio — peor que no tener formulario.
-  // ⚠️ Cuando el modelo entre, este caso deja de valer TAL CUAL: la app intentará escribir en la base.
-  const r = await post(port, '/public/consultoria', VALIDA);
-  assert.equal(r.status, 503, `🔴 esperaba 503 y llegó ${r.status}: ${r.crudo}`);
-  assert.equal(r.json?.ok, false);
-  assert.equal(r.json?.error, 'no_entregada');
-  assert.equal(typeof r.json?.message, 'string', 'superficie pública: el error lleva su texto (SCRUM-275)');
+test('SCRUM-2003 · 🔴 el cliente de Prisma de la app trae el modelo: la entrega por defecto puede escribir', async () => {
+  // Hasta el modelo, `entregarSolicitud` caía en `tabla_no_disponible` y la app contestaba 503 siempre.
+  // Sin base no se puede escribir; lo que se fija aquí es que el cliente generado YA tiene la tabla.
+  const { prisma } = await import('../dist/core/db/prisma.js');
+  assert.equal(typeof prisma.consultoriaSolicitud?.create, 'function',
+    '🔴 el cliente generado no tiene consultoriaSolicitud: falta el model en schema.prisma o el generate');
 });
 
 // ── 2 · el camino feliz entrega EXACTAMENTE lo validado ────────────────────────────────────
@@ -177,6 +181,35 @@ test('SCRUM-2003 · 🔴 si la base falla, entregada false y el error (que puede
   const r = await entregarSolicitud({ ...DATOS }, cliente);
   assert.deepEqual(r, { entregada: false, motivo: 'error_al_guardar' });
   assert.ok(!JSON.stringify(r).includes('Marta'), 'el resultado no arrastra el mensaje de la base');
+});
+
+// ── 2c · CONTRA POSTGRES: la app de verdad deja la fila ────────────────────────────────────
+// Gateado como scrum120. Las filas que esta tanda puede dejar (este caso y el del log, que también
+// pasa por la app) llevan contactos de prueba fijos, y se borran al acabar.
+const CONTACTOS_DE_PRUEBA = ['marta.prueba@example.com', 'marca.q7@example.com', 'banco.s2003@example.com'];
+
+test.after(async () => {
+  if (!ENABLED) return;
+  const { prisma } = await import('../dist/core/db/prisma.js');
+  await prisma.consultoriaSolicitud.deleteMany({ where: { contacto: { in: CONTACTOS_DE_PRUEBA } } });
+  await prisma.$disconnect();
+});
+
+test('SCRUM-2003 · CONTRA POSTGRES: la app guarda UNA fila con los cinco campos y contesta 200', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
+  const { prisma } = await import('../dist/core/db/prisma.js');
+  const marca = `Banco S2003 ${Date.now()}`;
+  const r = await post(port, '/public/consultoria', {
+    nombre: '  Lucía Banco  ', empresa: 'Fontanería Banco SL', contacto: 'banco.s2003@example.com', personas: '6-20', texto: marca,
+  });
+  assert.equal(r.status, 200, `🔴 con la tabla y el modelo, la app debe guardar: ${r.crudo}`);
+  assert.deepEqual(r.json, { ok: true });
+  const filas = await prisma.consultoriaSolicitud.findMany({ where: { texto: marca } });
+  assert.equal(filas.length, 1, 'una solicitud, una fila');
+  const { id, createdAt, ...resto } = filas[0];
+  assert.ok(Number.isInteger(id) && createdAt instanceof Date, 'id y fecha los pone la base');
+  assert.deepEqual(resto, {
+    nombre: 'Lucía Banco', empresa: 'Fontanería Banco SL', contacto: 'banco.s2003@example.com', personas: '6-20', texto: marca,
+  }, 'lo validado y recortado, nada más');
 });
 
 // ── 3 · validación estricta (cada caso comprueba el CAMPO, no solo el 400) ─────────────────

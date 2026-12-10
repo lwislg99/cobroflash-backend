@@ -487,6 +487,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1900 (obra B): abrir el primer parte EMPIEZA el trabajo. Banco porque lo que mide es la FILA del Job
   // tras `POST /admin/partes` y el PATCH de estado. Su mitad determinista (FSM y helper) corre siempre.
   'scrum1900b-primer-parte-es-empezar.test.mjs': 1,
+  // SCRUM-2003: el formulario de consultoría con la app de verdad deja SU fila en `consultoria_solicitudes`
+  // (y la borra). Banco porque lo que mide es la fila; los 18 casos con entrega espía corren siempre.
+  'scrum2003-formulario-consultoria.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

@@ -10,12 +10,11 @@
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // 🔴 POR QUÉ EL CLIENTE SE INYECTA Y LLEVA SU PROPIO TIPO
 //
-// El `ALTER` de la tabla se aplica ANTES de que el modelo entre en `prisma/schema.prisma` (A5,
-// regla 40): ① decisión → ② ALTER en las tres bases → ③ esquema + código en un PR. Mientras el
-// modelo no está en el esquema, el cliente generado no tiene `consultoriaSolicitud`, y esta función
-// FALLA CERRADA: `entregada: false`, la ruta contesta 503 y el visitante no lee «recibido». Es el
-// mismo patrón de `registroDeEnvios` (cliente inyectable con su tipo mínimo), y es lo que deja que
-// el test ejercite la escritura sin base.
+// El `ALTER` de la tabla se aplicó en las tres bases ANTES de que el modelo entrara en
+// `prisma/schema.prisma` (A5, regla 40). Si un cliente sin `consultoriaSolicitud` llegara aquí (un
+// `generate` olvidado), esta función FALLA CERRADA: `entregada: false`, la ruta contesta 503 y el
+// visitante no lee «recibido». Es el mismo patrón de `registroDeEnvios` (cliente inyectable con su
+// tipo mínimo), y es lo que deja que el test ejercite la escritura sin base.
 //
 // 🔴 El error de la base NO se devuelve ni se registra: un error de Prisma puede citar los valores
 // que intentaba escribir, y son datos personales de alguien que todavía no es cliente.

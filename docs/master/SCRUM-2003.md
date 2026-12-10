@@ -26,8 +26,9 @@ ninguna ruta de consultoría.
 | la entrega elegida por el fundador (LISTA): `entregarSolicitud`, una fila en `consultoria_solicitudes`; **sin el modelo en el cliente, falla cerrada** | `src/modules/consultoria/domain/entrega.ts` |
 | la ruta: límite por IP → parser de 16 KB → trampa → validación → tope global → entrega | `src/modules/consultoria/app/routes/consultoriaPublic.routes.ts` |
 | montaje antes del parser global, y declaración pública (SCRUM-98) | `src/app.ts` · `src/core/http/publicAccessDeclarations.ts` |
-| los dos textos de error, **PROPUESTA SIN FIRMA** | `src/modules/consultoria/domain/textos.ts` |
-| 18 casos (los 18 campos malos van en uno), sin gate, sin base y sin red (la escritura, con cliente espía) | `tests/scrum2003-formulario-consultoria.test.mjs` |
+| los dos textos de error, **FIRMADOS** tal cual (c.23348) | `src/modules/consultoria/domain/textos.ts` |
+| 18 casos sin base (los 18 campos malos van en uno; la escritura, con cliente espía) + 1 CONTRA POSTGRES gateado (tramo 2) | `tests/scrum2003-formulario-consultoria.test.mjs` |
+| el modelo `ConsultoriaSolicitud` (tramo 2) | `prisma/schema.prisma` |
 
 ### El contrato (para S2, que lo cablea en `scrum-2002-consultoria-v2`)
 
@@ -86,14 +87,35 @@ test, con un espía de `console.*` y su control positivo.
   );
   ```
 
-  Dev y staging las aplica S5 (SCRUM-2005); producción, el fundador o la fase 2 de S5. **El modelo entra
-  en el esquema cuando S5 confirme** (A7: nada de `schema.prisma` sin ALTER aplicado), en un commit aparte
-  de esta rama, junto con un test contra Postgres. Hasta entonces la ruta contesta 503 en todos los
-  entornos: el caso 2 del test lo fija, y ese caso CAMBIA el día que entre el modelo.
+  Dev y staging las aplica S5 (SCRUM-2005); producción, el fundador o la fase 2 de S5. ✅ Hecho: ver
+  «Tramo 2».
 - **La vista en admin** para leer las solicitudes: otra pieza (orden del orquestador).
+- **El borrado** que haría verdad un plazo de conservación (S0, c.23355): nada borra filas de
+  `consultoria_solicitudes` hoy. Pieza de S1 cuando el fundador fije el plazo y firme el párrafo de privacidad.
 - **El freno** es por proceso (memoria): con más de una instancia de Railway, cada una lleva su cuenta.
-- **Los textos** de error (`textos.ts`), el de «enviado» y la línea de protección de datos: firma NOMINAL
-  del fundador.
+- **Los textos** 3 («enviado») y 4 (protección de datos), firmados en c.23348: los pone S2 en la pantalla.
 - **La pantalla** (④ del ticket): S2, en `scrum-2002-consultoria-v2`. Cuando la conecte, mueve la
   `ruta · POST /public/consultoria` de `declaradas` a `retiradas` en `scripts/_sin-consumir-declarados.json`.
 - **Empujar**: solo con el GO nominal del fundador, junto con la v2.
+
+## Tramo 2 — el modelo, con la tabla ya en las tres bases (S1 relevo, 10-dic)
+
+**Medido contra:** `origin/main` = `b0cb7aecb0406dccf0b0b409675b6de5db4ccbf4` (base de la rama; `d7ea7927d0af10289d5bce8bf8d56b5db055d63b`
+· 2026-12-10T18:12:29Z no toca `prisma/schema.prisma` ni la consultoría).
+
+A9: sin fallo que generalice — el relevo llegó tras un reinicio de la máquina; nada de este tramo salió mal.
+
+- **A5 completo** (orquestador, 10-dic): producción (fundador 17:12:56Z), staging y dev (S5, con segunda pasada
+  «nada que aplicar»). S5 reconstruyó el bloque `model` porque la copia del temporal ya no existía; cotejado:
+  `node scripts/preview-migracion.mjs --desde <schema de la base de la rama>` con el bloque añadido da
+  **exactamente** el `CREATE TABLE` de arriba (✔ aditiva). Mismo DDL que el aplicado.
+- `prisma generate` desde el árbol de la rama (node_modules propio) + `scripts/_prisma-client-guard.mjs` ✔.
+- **Test:** el caso 1 manda un cuerpo vacío (400): prueba que la ruta está montada sin escribir, haya base o
+  no. El caso 2 («sin tabla → 503») se sustituye por «el cliente de la app trae `consultoriaSolicitud`»: el
+  503 de una entrega que falla sigue fijado por los casos de entrega espía. Caso NUEVO contra Postgres
+  (gateado: `LIBRO_PG_URL` o `QA_DB_TEST=1`; declarado en scrum419): la app de verdad contesta 200 y deja UNA
+  fila con lo validado y recortado; las filas con contactos de prueba se borran al acabar.
+- **Medidas** (banco desechable propio, loopback, base `yaqu_s2003_test`): sin banco 18 ✔ + 1 saltado con su
+  motivo; con banco 19/19 ✔ y 0 filas al acabar. **Mutación** (la entrega no ve la tabla) con banco: 3 ✖,
+  entre ellos el de Postgres con `503 no_entregada`.
+- Textos 1 y 2 de `textos.ts`: ya eran los literales firmados; cambia solo su cabecera (localizador de la firma).
