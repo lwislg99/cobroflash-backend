@@ -323,7 +323,9 @@ export function leerModelosDelSchema(texto) {
     bloque.campos.push({ nombre: campo[1], tipo: campo[2] });
   }
   if (bloque) throw new Error(`schema.prisma: el bloque ${bloque.nombre} no se cierra`);
-  return modelos;
+  // Un objeto y no el `Map` suelto: así el censo de suelos (SCRUM-1179-B) puede leer qué fabrica
+  // este productor y comprobar que el suelo de `Merchant`, abajo, lee algo que existe.
+  return { modelos };
 }
 
 /**
@@ -332,8 +334,9 @@ export function leerModelosDelSchema(texto) {
  * que es lo que aparece en el código (`prisma.consultoriaSolicitud.deleteMany`).
  */
 export function alcanceDelProfesional(textoSchema) {
-  const modelos = leerModelosDelSchema(textoSchema);
-  if (!modelos.has('Merchant')) throw new Error('schema.prisma: no aparece el modelo Merchant');
+  const leido = leerModelosDelSchema(textoSchema);
+  if (!leido.modelos.has('Merchant')) throw new Error('schema.prisma: no aparece el modelo Merchant');
+  const { modelos } = leido;
 
   const vecinos = new Map([...modelos.keys()].map((m) => [m, new Set()]));
   const semillas = ['Merchant'];
