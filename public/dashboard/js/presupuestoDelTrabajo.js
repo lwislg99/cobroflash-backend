@@ -45,10 +45,20 @@ const TEXTOS_PRESUPUESTO_DEL_TRABAJO = Object.freeze({
 // Firmados por el orquestador por delegación del fundador, SCRUM-1656 c.23292 (R1, R3, R18, R21, R23f).
 // La pregunta de confirmación (R19) va EN LÍNEA donde se pinta, como la del parte: así el censo de
 // SCRUM-601 la lee. Registro: docs/microcopy/2026-12-09-SCRUM-1980-factura-del-trabajo.md.
+// SCRUM-2014 Pieza 2 · T1-T3, firmados por el fundador al elegir la opción 1 (`decision-2014-facturar`,
+// «opcion-1», eventos.log 2026-12-11T07:02:39.280Z: «firmarlos es elegir esta opción»). R18 y R19 se retiran
+// de esta pantalla con la revisión de solo lectura. Registro: docs/microcopy/2026-12-11-SCRUM-2014-abrir-factura.md.
 const TEXTOS_FACTURA_DEL_TRABAJO = Object.freeze({
   boton: 'Factura del trabajo',                                             // R1
   titulo: '¿Qué entra en la factura?',                                      // R3
-  revisar: 'Revisar y emitir',                                              // R18
+  abrir: 'Abrir factura',                                                   // T1 (sustituye a R18 aquí)
+  // T2: singular «1 parte», «1 gasto»; sin gastos se omite su tramo.
+  delTrabajo: (titulo, n, m) => [
+    ['Del trabajo', String(titulo || '').trim()].filter(Boolean).join(' '),
+    `${n} ${n === 1 ? 'parte' : 'partes'}`,
+    ...(m > 0 ? [`${m} ${m === 1 ? 'gasto' : 'gastos'}`] : []),
+  ].join(' · '),
+  cambiar: 'Cambiar lo elegido',                                            // T3
   seCruzo: 'Algo de lo elegido se ha facturado mientras tanto. Vuelve a cargar la lista.', // R21
   vacio: 'Este trabajo no tiene partes firmados ni gastos por facturar.',   // R23f
 });
@@ -60,7 +70,6 @@ const TEXTOS_PRESUPUESTO_DEL_TRABAJO_EXISTENTES = Object.freeze({
   cargando: 'Cargando trabajo…',                 // jobDetailView.js
   noCarga: 'No pudimos cargar el trabajo.',      // jobDetailView.js
   iva: 'IVA',                                    // la columna de IVA de la factura (invoiceDetailView.js; R5 de c.23292)
-  cancelar: 'Cancelar',                          // la confirmación del parte (parteDetailView.js)
 });
 
 /**
@@ -141,11 +150,13 @@ const tipoEs = (t) => String(t).replace('.', ',');
 //     el IVA SÍ viaja: lo emite el servidor, no un editor que lo ponga después.
 //   · No se elige lo ya FACTURADO (parte o gasto: «Facturado en {número}», con su enlace). Lo valorado en
 //     un presupuesto SÍ se puede facturar: un presupuesto no cobra (§3, la tabla de la anti-repetición).
-//   · La primaria es «Revisar y emitir»: deja ver lo que va a salir, SIN poder tocarlo, con la pregunta de
-//     siempre y «Emitir factura» / «Cancelar». Emitir lo hace `o.emitir(cuerpo)`, que pone la ficha del
-//     trabajo (SCRUM-366, como `cargar`). Sin `o.emitir`, no hay primaria (fail-closed).
-//   · Si algo se ha facturado mientras tanto (409 `trabajo_algo_ya_facturado`), lo dice (R21) y «Cancelar»
-//     vuelve a la lista CARGADA DE NUEVO, que ya no lo ofrece.
+//   · SCRUM-2014 Pieza 2 · la primaria es «Abrir factura» (T1): abre EL EDITOR DE FACTURA DE SIEMPRE
+//     (`renderQuotesView(…, true)`) DENTRO de la ficha, con lo elegido puesto, y ahí se cambia todo (D1-A).
+//     Su «Emitir factura» emite por `o.emitir(cuerpo)` (`POST /admin/jobs/:id/facturar`, que pone la ficha
+//     del trabajo, SCRUM-366), NUNCA por `/admin/invoices`: así los partes y gastos elegidos quedan marcados
+//     en la misma transacción. Sin `o.emitir`, no hay primaria (fail-closed).
+//   · Si algo se ha facturado mientras tanto (409 `trabajo_algo_ya_facturado`), la tira lo dice (R21) y
+//     «Cambiar lo elegido» (T3) vuelve a la lista CARGADA DE NUEVO, que ya no lo ofrece.
 async function renderPresupuestoDelTrabajo(container, trabajo, o) {
   const T = TEXTOS_PRESUPUESTO_DEL_TRABAJO;
   const TF = TEXTOS_FACTURA_DEL_TRABAJO;
@@ -423,9 +434,9 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
   pieTexto.setAttribute('aria-live', 'polite');
   abrir.type = 'button';
   abrir.className = 'btn-primary job-toolbar-btn-44';
-  if (fac) abrir.dataset.revisarFactura = '1';
+  if (fac) abrir.dataset.abrirFactura = '1';
   else abrir.dataset.abrirPresupuesto = '1';
-  abrir.textContent = fac ? TF.revisar : T.abrir;
+  abrir.textContent = fac ? TF.abrir : T.abrir;
   abrir.addEventListener('click', () => {
     const partesElegidos = elegiblesPartes.filter((e) => e.casilla.checked).map((e) => e.parte);
     const gastosElegidos = [];
@@ -437,118 +448,88 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
       gastosElegidos.push({ gasto: e.gasto, precio: p, tipoIva: e.iva ? Number(e.iva.value) : null });
     }
     if (falta || (!partesElegidos.length && !gastosElegidos.length)) return;
-    if (fac) { revisar(partesElegidos, gastosElegidos); return; }
+    if (fac) { abrirEditor(partesElegidos, gastosElegidos); return; }
     irA('quotes-new', { template: plantillaDelPresupuestoDelTrabajo(trabajo, partesElegidos, gastosElegidos) });
   });
   pie.append(pieTexto, abrir);
   page.appendChild(pie);
 
-  // ── FACTURA: «Revisar y emitir» ── lo que va a salir, SIN poder tocarlo, y la pregunta de siempre.
-  // Mientras se revisa, las listas y el pie se esconden (no se puede cambiar lo que se está revisando);
-  // «Cancelar» las devuelve tal cual estaban.
-  function revisar(partesElegidos, gastosElegidos) {
-    const R = window.rotulosDelDocumento;
-    if (!R) return; // sin los rótulos del documento no hay «Emitir factura» que pintar (fail-closed)
-    const avisar = typeof opc.avisar === 'function' ? opc.avisar : (t, tipo) => { if (window.showToast) window.showToast(t, tipo); };
-    const irALaFactura = typeof opc.irALaFactura === 'function' ? opc.irALaFactura : (id) => {
-      if (window.appState) window.appState.invoiceId = id;
-      if (window.renderAppView) window.renderAppView('invoice-detail');
-    };
-    const escondidos = [...page.querySelectorAll('[data-lista], .presupuesto-trabajo__pie')];
-    for (const n of escondidos) n.hidden = true;
-
+  // ── FACTURA: «Abrir factura» (T1) ── el EDITOR DE FACTURA DE SIEMPRE, con lo elegido, DENTRO de la ficha.
+  // · Se pinta en un hueco propio junto a la selección, que se esconde y NO se borra: «Cambiar lo elegido»
+  //   (T3) la devuelve con lo marcado. El hash no cambia: un F5 vuelve a la ficha, nunca a una factura
+  //   SUELTA en blanco (que se emitiría por /admin/invoices sin marcar los partes: cobrar dos veces).
+  // · El editor emite por `deTrabajo.emitir`, que es esto: lo que compone el editor (`cuerpoDelDocumentoSuelto`:
+  //   customerId, lines, payMethods?, dueDate?) + `parteIds` + `gastoIds`, el contrato de S1. El servidor NO
+  //   ata las líneas a los partes (D1-A): lo que queda marcado es lo ELEGIDO, y por eso la tira (T2) cuenta
+  //   `parteIds`/`gastoIds`, nunca las líneas.
+  // · El «borrador» es el editor abierto (D4): no se guarda nada hasta «Emitir factura».
+  // · Errores: solo los códigos del contrato, 0 textos nuevos. El cruce (`trabajo_algo_ya_facturado`) lo
+  //   dice la tira con R21 y deja «Emitir» apagado; cualquier otro lo dice el editor con su aviso de siempre.
+  function abrirEditor(partesElegidos, gastosElegidos) {
+    // Sin el editor o sin los rótulos del documento no hay «Emitir factura» que pintar (fail-closed).
+    if (typeof window.renderQuotesView !== 'function' || !window.rotulosDelDocumento) return;
+    const parteIds = partesElegidos.map((p) => Number(p.id));
+    const gastoIds = gastosElegidos.map((g) => Number(g.gasto.id));
     const lineas = [];
-    for (const p of partesElegidos) for (const l of p.lineas || []) lineas.push(l);
+    for (const p of partesElegidos) for (const l of p.lineas || []) lineas.push({ concept: l.concept, qty: l.qty, price: l.price, tax: l.tax });
     for (const g of gastosElegidos) lineas.push({ concept: g.gasto.concept || '', qty: 1, price: g.precio, tax: g.tipoIva / 100 });
 
-    const caja = document.createElement('div');
-    caja.className = 'presupuesto-trabajo__revision';
-    caja.dataset.revisionFactura = '1';
-    const lista = document.createElement('div');
-    lista.className = 'presupuesto-trabajo__lista';
-    for (const l of lineas) {
-      const fila = document.createElement('div');
-      fila.className = 'gastos-editor__fila';
-      const c = document.createElement('span');
-      c.className = 'gastos-editor__concepto';
-      c.textContent = l.concept || '—';
-      const imp = document.createElement('span');
-      imp.className = 'gastos-editor__coste';
-      imp.textContent = dinero(r2((Number(l.qty) || 0) * (Number(l.price) || 0)));
-      fila.append(c, imp);
-      lista.appendChild(fila);
-    }
-    const d = desgloseDeLineas(lineas);
-    const total = document.createElement('p');
-    total.className = 'presupuesto-trabajo__total';
-    total.textContent = T.pie(dinero(d.base), d.ivas.map((i) => ({ tipo: tipoEs(i.tipo), cuota: dinero(i.cuota) })), dinero(d.total));
+    const zona = document.createElement('div');
+    zona.className = 'presupuesto-trabajo__editor';
+    zona.dataset.editorFacturaDelTrabajo = String(trabajo.id);
+    page.hidden = true;
+    container.appendChild(zona);
 
-    // El patrón de SCRUM-993, el mismo de la factura del parte: `.alert.info` + `.alb-confirmar-fila`.
-    const confirmar = document.createElement('div');
-    confirmar.className = 'alert info';
-    const pregunta = document.createElement('p');
-    // R19 (SCRUM-1656 c.23292), EN LÍNEA y no en una constante: así el censo de SCRUM-601 lo LEE.
-    pregunta.textContent = '¿Emitir la factura de este trabajo? Una factura emitida no se puede cambiar.';
+    // La tira: T2 + T3, y R21 escondido para el cruce. Nace aquí y se cuelga en la cabecera del editor.
+    const caja = document.createElement('div');
+    caja.className = 'alert info presupuesto-trabajo__tira';
+    caja.dataset.tiraDelTrabajo = String(trabajo.id);
+    const fila = document.createElement('div');
+    fila.className = 'alb-confirmar-fila';
+    const tira = document.createElement('span');
+    tira.dataset.tiraTexto = '1';
+    tira.textContent = TF.delTrabajo(trabajo.titulo, parteIds.length, gastoIds.length);
+    const cambiar = document.createElement('button');
+    cambiar.type = 'button';
+    cambiar.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    cambiar.dataset.cambiarLoElegido = '1';
+    cambiar.textContent = TF.cambiar;
+    fila.append(tira, cambiar);
     const cruce = document.createElement('p');
     cruce.className = 'alert warning';
     cruce.setAttribute('role', 'alert');
     cruce.dataset.seCruzo = '1';
     cruce.textContent = TF.seCruzo;
     cruce.hidden = true;
-    const fila = document.createElement('div');
-    fila.className = 'alb-confirmar-fila';
-    const emitir = document.createElement('button');
-    emitir.type = 'button';
-    emitir.className = 'btn btn-primary job-toolbar-btn-44';
-    emitir.dataset.emitirFacturaDelTrabajo = '1';
-    emitir.textContent = R.accionPrimaria();
-    const cancelar = document.createElement('button');
-    cancelar.type = 'button';
-    cancelar.className = 'btn-ghost btn-sm job-toolbar-btn-44';
-    cancelar.dataset.cancelarFacturaDelTrabajo = '1';
-    cancelar.textContent = E.cancelar;
-    fila.append(emitir, cancelar);
-    confirmar.append(pregunta, cruce, fila);
-    caja.append(lista, total, confirmar);
-    page.appendChild(caja);
+    caja.append(fila, cruce);
 
     let seCruzo = false;
-    cancelar.addEventListener('click', () => {
+    cambiar.addEventListener('click', () => {
       // Tras un cruce, la lista que había ya no es verdad: se vuelve a CARGAR (R21 lo pide).
       if (seCruzo) { renderPresupuestoDelTrabajo(container, trabajo, opc); return; }
-      caja.remove();
-      for (const n of escondidos) n.hidden = false;
+      zona.remove();
+      page.hidden = false;
     });
-    let enVuelo = false;
-    emitir.addEventListener('click', async () => {
-      // Un segundo clic no sale mientras el primero vuela: `disabled` solo no basta (medido en 1780).
-      if (enVuelo) return;
-      enVuelo = true;
-      emitir.disabled = true;
-      cancelar.disabled = true;
-      const cuerpo = {
-        parteIds: partesElegidos.map((p) => Number(p.id)),
-        gastos: gastosElegidos.map((g) => ({ id: Number(g.gasto.id), precio: g.precio, tipoIva: g.tipoIva })),
-      };
-      let r;
-      try {
-        r = await opc.emitir(cuerpo);
-      } catch (e) {
-        cancelar.disabled = false;
-        enVuelo = false;
+
+    const emitir = async (cuerpo) => {
+      try { return await opc.emitir({ ...cuerpo, parteIds, gastoIds }); }
+      catch (e) {
         if (e && e.code === 'trabajo_algo_ya_facturado') {
           seCruzo = true;
-          cruce.hidden = false; // «Emitir» se queda apagado: lo elegido ya no vale
-          return;
+          cruce.hidden = false;
+          // El editor no pinta su aviso genérico y deja «Emitir» apagado: lo elegido ya no vale.
+          e.atendidoPorElTrabajo = true;
         }
-        avisar(R.errorAlEmitir(), 'error');
-        emitir.disabled = false;
-        return;
+        throw e;
       }
-      avisar(R.avisoEmitido());
-      const id = r && r.factura && r.factura.id;
-      if (id !== undefined && id !== null) irALaFactura(id);
-    });
+    };
+    window.renderQuotesView(zona, {
+      deTrabajo: { jobId: trabajo.id, customerId: trabajo.customerId != null ? trabajo.customerId : null, emitir },
+      lines: lineas,
+    }, true);
+    const cabecera = zona.querySelector('.quotes-header-block');
+    if (cabecera) cabecera.appendChild(caja);
+    else zona.insertBefore(caja, zona.firstChild);
   }
 
   recalcular();
