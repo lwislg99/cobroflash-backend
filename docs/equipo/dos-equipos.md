@@ -169,6 +169,7 @@ clasificados por carpeta y nombre, y **por contenido** donde el nombre engañaba
 | `docs/equipo/00-normas-comunes.md`, `00-normas-siempre.md`, `dos-equipos.md`, `trampas-del-entorno.md`, `afirmaciones-verificadas.md` | **S0** | el equipo de Javier propone por Jira (§5) |
 | `docs/equipo/version-en-curso` | **S0** | UNA línea, la versión en curso. La lee `scripts/equipo/version-declarada.mjs`, que es de S5 (SCRUM-1874). Fila pedida por S5 en `docs/master/SCRUM-1874.md`, «Huecos de carril» |
 | `docs/equipo/retro.md`, `docs/equipo/propuesta-puestos.md`, `docs/equipo/retros/` | **S0** | la norma de la retro, la investigación de puestos y los resúmenes de cada retro (S0 junta la retro en un solo PR, `retro.md` §4); nacen en SCRUM-2019 (11-dic-2026). Lo que cada puesto cambia en su ficha o su cicatriz sigue siendo suyo |
+| `docs/equipo/nunca-mas.md` | **S0** | lo que no debe volver a pasar, para los dos equipos. Las lecciones las propone un orquestador: el de Luis, a la S0; el de Javier, por Jira (§5). Nace en SCRUM-2039 (11-dic-2026) |
 | `docs/equipo/afirmaciones-verificadas-javier.md` | **J6** | lo crea J6 en su primera tanda |
 | `docs/equipo/orquestador.md` | **orquestador de Luis** | método común. Mientras no haya otro dueño, cada cambio se avisa al otro equipo con un comentario en Jira |
 | `docs/equipo/traspaso.md` / `traspaso-javier.md` | orquestador de Luis / **orquestador de Javier** | el ESTADO va por equipo; el de Javier lo crea su orquestador |
