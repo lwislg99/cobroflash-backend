@@ -3,6 +3,7 @@
 // trigger limpio del segundo tramo (V2: el resto JAMÁS se cobra solo).
 // FSM (Parte L, regla 27 — estados CERRADOS):
 //   pendiente_agendar → agendado(scheduledAt) → en_curso → terminado → cerrado
+//   (+ terminado → en_curso, «Volver a en curso», SCRUM-2010 B2)
 import { prisma } from '../../../core/db/prisma';
 import { Prisma } from '@prisma/client';
 import { facturasPorSuDocumento } from './facturasPorSuDocumento'; // SCRUM-2016
@@ -28,11 +29,20 @@ export type JobTipoOperacion = (typeof JOB_TIPOS_OPERACION)[number];
 // obligatorio». Quien la usa es `empezarTrabajoAlAbrirParte` (abajo). `agendado` deja de ser paso
 // obligado, pero `scheduledAt` NO deja de existir en un `en_curso`: quien llegue sin fecha la recibe
 // en el mismo paso (aquí y en el PATCH de `jobs.routes.ts`), que es lo que el export da por cierto.
+//
+// 🔴 SCRUM-2010 B2 · `terminado → en_curso` EXISTE: «Volver a en curso», MIENTRAS NO ESTÉ CERRADO.
+// GO del fundador: `panel-yaqu/eventos.log`, `go-2010-reabrir`, «go», 2026-12-11T07:16:35.528Z, que
+// firma también el texto. Lo que hace con el cobro lo dijo la tarjeta y es lo que pasa sin más código:
+// «Cobrar el resto» (`collect-rest`) exige `terminado`, así que desaparece mientras está en curso y
+// vuelve al terminarlo; y como cuenta las facturas YA EMITIDAS de cada presupuesto (dentro del cerrojo
+// de serie, SCRUM-814), al volver emite el tramo que queda, nunca otra vez uno pedido o pagado. Reabrir
+// no toca facturas, cobros ni `totalCobrado`. `cerrado` sigue SIN salida: es lo irreversible.
+// Es una acción MANUAL: añadir un presupuesto adicional a un terminado NO lo reabre (SCRUM-195).
 const TRANSITIONS: Record<JobState, JobState[]> = {
   pendiente_agendar: ['agendado', 'en_curso'],
   agendado: ['agendado', 'pendiente_agendar', 'en_curso'],
   en_curso: ['terminado'],
-  terminado: ['cerrado'],
+  terminado: ['cerrado', 'en_curso'],
   cerrado: [],
 };
 

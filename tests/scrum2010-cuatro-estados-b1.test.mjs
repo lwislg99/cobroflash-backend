@@ -156,7 +156,10 @@ test('SCRUM-2010 B1 ④ · lo GUARDADO no cambia: «Agendar» sigue escribiendo 
   assert.match(leerFichero('public/dashboard/js/jobAgendar.js'), /patch\(\{ status: 'agendado', scheduledAt:/,
     '🔴 «Agendar» dejó de escribir `agendado`: el portal y el historial del cliente lo buscan por ese valor');
   const fsm = leerFichero('src/modules/jobs/domain/job.service.ts');
-  assert.match(fsm, /\n\s*terminado: \['cerrado'\],/, '🔴 la FSM cambió: «Volver a en curso» es B2 (S1, con su sí)');
+  // SCRUM-2010 B2 · CAMBIO DE EXIGENCIA DECLARADO (S1): el «sí» llegó (`go-2010-reabrir`, eventos.log,
+  // 2026-12-11T07:16:35.528Z) y B2 añade la arista. Este cable trampa pasa a fijar la FSM CON B2, y nada más:
+  // la tabla entera, par a par, la vigila `scrum2010-volver-a-en-curso-b2` ①.
+  assert.match(fsm, /\n\s*terminado: \['cerrado', 'en_curso'\],/, '🔴 la FSM cambió: con B2 es terminado → cerrado | en_curso, y nada más');
   assert.match(fsm, /export const JOB_STATES = \['pendiente_agendar', 'agendado', 'en_curso', 'terminado', 'cerrado'\]/,
     '🔴 los valores guardados cambiaron: B1 es solo presentación');
 });
