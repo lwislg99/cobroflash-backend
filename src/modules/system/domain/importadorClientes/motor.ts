@@ -376,9 +376,31 @@ function cabeceraAbreviada(filas: string[][]): number | null {
 
 type Previa = { motivo: string | null; antesDeCabecera: boolean };
 
+/** El rol que NOMBRA una celda como título: forma exacta del diccionario o abreviatura MUY CLARA (SCRUM-1956i). */
+const rolQueNombra = (c: string): Rol | null => rolDeCabecera(c) ?? abreviaturaClara(c);
+
+/**
+ * SCRUM-1956l · ¿Es esta fila de ENCIMA de la de títulos otra fila de títulos de las MISMAS columnas («NOM.;TLF.;DOMIC.»
+ * sobre «Nombre;Teléfono;Dirección»)? Antes entraba como un cliente llamado «NOM.». Lo es si TODO esto:
+ *   ① no tiene ningún DATO (teléfono, correo, NIF o CP): una fila con datos es de un cliente;
+ *   ② nombra DOS roles distintos o más (`rolQueNombra`, la misma definición de 1956i/1956j, sin ampliarla);
+ *   ③ y cada uno de esos, en la columna en que la fila de títulos nombra ESE MISMO rol. Una fila de datos con palabras
+ *      que empiezan como un título no las trae justo debajo de su título («Dom.;;Nom.» sobre «Nombre;…;Dirección»).
+ * Sale con el motivo de siempre, `cabecera_repetida`: ni estados ni textos nuevos.
+ */
+function repiteLosTitulos(f: string[], rolesCab: (Rol | null)[]): boolean {
+  if (f.some(esDato)) return false; // ①
+  const roles = new Set(f.map((c, j) => {
+    const rol = rolQueNombra(c);
+    return rol !== null && rol === rolesCab[j] ? rol : null; // ③
+  }).filter((r) => r !== null));
+  return roles.size >= 2; // ②
+}
+
 function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
   const cab = filaCabecera != null ? tabla.filas[filaCabecera - 1] ?? [] : null;
   const firmaCab = cab && !vacia(cab) ? firmaDeCabecera(cab) : null;
+  const rolesCab = (cab ?? []).map(rolQueNombra);
   return tabla.filas.map((f, i) => {
     const n = i + 1;
     if (vacia(f)) return { motivo: 'fila_vacia', antesDeCabecera: false };
@@ -387,6 +409,7 @@ function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
     const llenas = noVacias(f);
     if (RE_TOTALES.test(sinTildes(llenas[0]))) return { motivo: 'fila_de_totales', antesDeCabecera: false };
     const antes = filaCabecera != null && n < filaCabecera;
+    if (antes && repiteLosTitulos(f, rolesCab)) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
     // Un título: antes de la cabecera, UNA celda y nada comprobable en ella.
     if (antes && llenas.length === 1 && !COMPROBABLES.some((r) => COMPROBADORES[r]!(llenas[0]))) {
       return { motivo: 'titulo', antesDeCabecera: true };

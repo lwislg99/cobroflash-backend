@@ -36,9 +36,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-1956j · ① la fila con dos exactas manda: lo de antes no cambia',
   },
   { // sin ③: una fila con un teléfono, o una a media lista, pasa por títulos.
+    // SCRUM-1956l: `repiteLosTitulos` también escribe `if (f.some(esDato))`; el ancla lleva su `break` para ser única (SCRUM-1321).
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
-    de: 'if (f.some(esDato))',
-    a: 'if (false)',
+    de: 'if (f.some(esDato))\n            break;',
+    a: 'if (false)\n            break;',
     cae: 'SCRUM-1956j · ③④ una fila de DATOS con nombres y pueblos que empiezan como un título no es la de títulos',
   },
   { // sin ④: una fila que no rotula ningún dato pasa por títulos.
