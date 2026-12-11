@@ -439,7 +439,10 @@ la tira sigue siendo `.data-card-tabs` (solo cambia su regla acotada a `.jobs-pa
 A9: comprobación → `tests/scrum700-filtros-de-comentario.test.mjs`
 
 (Lo que se me torció, y lo cazó la casa: el test quitaba los comentarios CSS con su propia regex; `pre-push` lo
-paró con el trinquete de SCRUM-700 y pasó a `soloEjecutable`. Y el primer rojo de ② y ③ salió por
+paró con el trinquete de SCRUM-700 y pasó a `soloEjecutable`. Y `soloEjecutable` a secas es un filtro SIN SUELO: lo
+paró `scrum719` (SCRUM-1395 ②, que `pre-push` no corre y sí el CI, como le pasó a 2014c), y quedó en `ejecutableDe`
+con el selector que mira como ancla, más su ficha en `tests/_veredicto-mudez.json` (`npm run censo:mudez --
+--escribir`: VIVO). Y el primer rojo de ② y ③ salió por
 `MODULE_NOT_FOUND` —worktree recién creado, sin `dist`—: se compiló, se repitió y se leyó el motivo de cada rojo
 antes de contarlo.)
 
@@ -521,4 +524,10 @@ producción (`/health` = `d2b773ed1`, el mismo `origin/main`).
 
 - `npm run pre-push` **verde** (39 ficheros: guards:entrada 17 y los que tumban 22, 0 hallazgos, 0 ciegos), y los 5
   de árbol entero que solo corren en el CI (195, 414, 694, 710b, 737): 38/38.
+- Los de declaración que tumbaron el CI de 2014c (`scrum719`, `scrum810`, `scrum810b`) y el censo de textos
+  `scrum601`, con el test: **60/60**.
+- Los 275 tests que barren el árbol (`readdirSync`, `ls-files`, `globSync`…), 7 tandas, 0 ciegas: **2464 tests: 2457
+  pass · 1 fail · 6 skip**. El fallo es `scrum351` (CONTROL NEGATIVO de la topología de `node_modules`): recorre TODOS
+  los worktrees de ESTA máquina y encuentra 30 `node_modules` rotos de otras sesiones. Es del entorno, no de la rama:
+  sale igual en el árbol de SCRUM-2014d (que solo cambia un `click`) y en el CI no hay otros worktrees.
 - **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
