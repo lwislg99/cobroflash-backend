@@ -1,7 +1,7 @@
 {
-  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 ce536ed0f36c). NO se edita a mano: se cambia la tabla y se regenera.",
+  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 de681ae664ba). NO se edita a mano: se cambia la tabla y se regenera.",
   "fuente": "docs/equipo/dos-equipos.md",
-  "sha": "ce536ed0f36c",
+  "sha": "de681ae664ba",
   "areas": {
     "S0": "consultoría y auditoría: «¿esto existe hoy?», filtro de las afirmaciones de SU orquestador, dueña de `00-normas-comunes.md`, `dos-equipos.md` y `trampas-del-entorno.md`",
     "S1": "servidor: importes, presupuestos, gastos, mantenimientos, y el servidor de todo lo que no sea de J1-J3",
@@ -1936,6 +1936,15 @@
       "motivo": "sólo AÑADIR en esta tabla la fila que pide SCRUM-1967: ruta `scripts/_suelo-contra-main.mjs`, quién `todos`, motivo «cada puesto declara SUS retiradas en RETIRADAS_A_PROPOSITO, una línea con ticket, fecha y recuento; el resto del fichero sigue siendo de S3», y regenerar (`node scripts/carriles.mjs generar`). Decisión de Javier en SCRUM-1967 c.23439 («pide a S0 la excepción de carril y lo hace J4»), aceptada por el orquestador de Luis por delegación del fundador (SCRUM-1656 c.21978) el 11-dic-2026. Se agota con ese PR; el resto del fichero sigue siendo de S0",
       "ticket": "SCRUM-1967",
       "linea": 308
+    },
+    {
+      "patron": "scripts/_suelo-contra-main.mjs",
+      "quien": [
+        "*"
+      ],
+      "motivo": "cada puesto declara SUS retiradas en `RETIRADAS_A_PROPOSITO`, una línea con ticket, fecha y recuento; el resto del fichero sigue siendo de S3. Decisión de Javier en SCRUM-1967 c.23439; S0 autorizó esta fila en §3.4 (PR #3654, 11-dic-2026)",
+      "ticket": "SCRUM-1967",
+      "linea": 309
     }
   ]
 }
