@@ -131,7 +131,16 @@ export type AuditAction =
   // `cancelled`. Clave interna, fire-safe (no va en ACCIONES_BLOQUEANTES). La escribe 1532c, no esta línea.
   // La regla 5 se levanta para ESTA acción y ninguna más.
   // APROBADO · SCRUM-1532 comentario 22435
-  | 'cobro_cancelado';
+  | 'cobro_cancelado'
+  // SCRUM-2046 · EL HISTORIAL DEL TRABAJO (petición del PILOTO-1): quién lo asignó, cambió de estado o de
+  // cita, o lo empezó al abrir el primer parte. `meta: { antes, despues }`; `teamMemberId` null = el
+  // propietario. Fire-safe (no van en ACCIONES_BLOQUEANTES). La regla 5 se levanta para ESTAS CUATRO y
+  // ninguna más.
+  // APROBADO · SCRUM-1656 comentario 23479
+  | 'trabajo_asignacion_cambiada'
+  | 'trabajo_estado_cambiado'
+  | 'trabajo_cita_cambiada'
+  | 'trabajo_empezado';
 
 /**
  * Las que EXIGEN constancia: si no se pueden registrar, la acción NO ocurre.

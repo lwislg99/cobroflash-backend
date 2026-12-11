@@ -103,6 +103,7 @@ export interface ClienteDeAsignacion {
   jobAssignee: {
     deleteMany: (args: { where: { jobId: number } }) => Promise<unknown>;
     createMany: (args: { data: Array<{ jobId: number; teamMemberId: number }> }) => Promise<unknown>;
+    findMany: (args: { where: { jobId: number }; select: { teamMemberId: true } }) => Promise<Array<{ teamMemberId: number }>>;
   };
 }
 
@@ -122,6 +123,21 @@ export async function escribirAsignados(
   if (ids.length) {
     await tx.jobAssignee.createMany({ data: ids.map((teamMemberId) => ({ jobId, teamMemberId })) });
   }
+}
+
+/**
+ * SCRUM-2046 · QUIÉN LO TENÍA. Se llama ANTES de `escribirAsignados` y en su misma transacción: esa función
+ * borra la lista, y después ya no hay a quién preguntar. Un trabajo viejo asignado solo por la columna
+ * (`assignedUserId`, sin filas en la tabla) también lo tenía alguien.
+ */
+export async function leerAsignados(
+  tx: ClienteDeAsignacion,
+  jobId: number,
+  principal: number | null,
+): Promise<number[]> {
+  const filas = await tx.jobAssignee.findMany({ where: { jobId }, select: { teamMemberId: true } });
+  if (filas.length) return filas.map((f) => f.teamMemberId);
+  return principal === null ? [] : [principal];
 }
 
 // ═════════════════════════════════════════════════════════════════════════════════════════

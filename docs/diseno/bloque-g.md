@@ -301,6 +301,19 @@ hace en cada PARTE se ven también en la ficha del TRABAJO, agrupadas por parte.
 **La lista enmendada:** LO QUE FALTA · PARTES · FOTOS · ALBARANES · FACTURAS · y «El trabajo» con sus cinco
 líneas. Detalle en `docs/master/SCRUM-1938.md`.
 
+### ⑨ ENMIENDA DE SCRUM-2046 · entra la sección HISTORIAL, delante de «El trabajo»
+
+Pedido del piloto (fundador, panel, 11-dic-2026 18:28Z): «una pestaña de histórico con los movimientos y qué
+cuenta lo ha hecho». Dice quién asignó el trabajo, lo movió de estado o de cita, lo creó o lo empezó, y cuándo.
+
+- **Rótulo «Historial»**, **vacío «Aún no hay cambios apuntados en este trabajo.»** y sus frases: firmados por
+  delegación, SCRUM-1656 c.23479, c.23483, c.23485 y c.23486.
+- **Solo el jefe** (c.23479): a otro rol no se le pinta la sección ni se le pide la ruta.
+- **Va detrás de los documentos y delante de «El trabajo»**, que sigue siendo la última (SCRUM-1768). **Solo lectura.**
+
+**La lista enmendada:** LO QUE FALTA · PARTES · FOTOS · GASTOS · ALBARANES · FACTURAS · HISTORIAL · y «El trabajo»
+con sus cinco líneas. Detalle en `docs/master/SCRUM-2046.md`.
+
 ### ④ La regla del hueco vale para LEER, no para ESCRIBIR
 
 «O está el dato, o no está la sección» (G3/G4/G5) se escribió para bloques de **LECTURA**: una
