@@ -724,3 +724,12 @@ Con la regla, los vecinos dieron 258/267. 2 rojos eran del ancla (el trinquete, 
 | Tests en rojo primero, controles negativos, mutaciones que los tumben | 6 rojos sobre la base; catálogo 8/8 |
 | Vecinos del importador en verde, guards:entrada y npm run pre-push con salida 0 | «Medido» y «Resultado» |
 | Me mandas la punta SIN empujar | mensaje de entrega |
+
+
+## Resultado (árbol final)
+
+- Commits, en orden: `7bff118d2` (motor + test nuevo + ancla) · `b2b1bd086` (1905 y 1956g, PENDIENTE DEL OK) · `06991d97c` (registro y catálogo) · merge de `origin/main` `13994ea77` · `6560c4961` (ancla de medición del registro, SCRUM-267).
+- Vecinos, 30 ficheros: **268/268, 0 saltados, 0 todo**. `tests/scrum262-telefonos-de-prueba.test.mjs`, que el `pre-push` no corre, con 1956i, 1905 y 1956g: 42/42.
+- `npm run guards:entrada`: 187/187, salida 0. El primer pase cayó en SCRUM-267 (mi ancla llevaba texto detrás de la hora); se arregló la línea, no el guard.
+- `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban), salida 0.
+- LOCAL, sin empujar.
