@@ -103,9 +103,13 @@ async function montar({ rol = 'admin', documento = 'factura', facturable = FACTU
   assert.equal(r.error, null, `🔴 SUELO: la ficha no monta (${r.error && r.error.message})`);
   await esperar();
   banco.ctx.renderAppView = (vista, params) => navs.push({ vista, params });
-  const fuera = todos(r.contenedor).filter((n) => attr(n, 'data-emision-de-todo-el-trabajo') === '1');
-  assert.equal(fuera.filter((n) => !enOverflow.includes(n)).length, 0, 'el botón no se pinta suelto fuera del «⋯»');
-  const boton = enOverflow.filter((n) => attr(n, 'data-emision-de-todo-el-trabajo') === '1');
+  // SCRUM-2014 (decision-2014-facturar = opcion-1): el botón salió del «⋯» a la barra de la pestaña
+  // «Facturas». Se busca AHÍ, y en ningún otro sitio (ni en el «⋯» ni suelto).
+  assert.equal(enOverflow.filter((n) => attr(n, 'data-emision-de-todo-el-trabajo') === '1').length, 0, 'ya no está en el «⋯»');
+  const enDom = todos(r.contenedor).filter((n) => attr(n, 'data-emision-de-todo-el-trabajo') === '1');
+  const secFacturas = todos(r.contenedor).filter((n) => n.dataset && n.dataset.seccion === 'facturas');
+  const boton = enDom.filter((n) => secFacturas.some((s) => todos(s).includes(n)));
+  assert.equal(enDom.length, boton.length, 'el botón no se pinta fuera de la pestaña «Facturas»');
   return { banco, r, llamadas, navs, avisos, boton: boton[0] || null };
 }
 
@@ -127,10 +131,12 @@ const elegir = (select, v) => { select.value = String(v); select.disparar('chang
 const marcar = (c) => { c.checked = true; c.disparar('change'); };
 
 test('SCRUM-1980c · ① el botón «Factura del trabajo» está en el «⋯» SOLO para el admin y SOLO en modo factura', async () => {
+  // Nombre conservado (lo citan el catálogo de mutaciones y los registros); desde SCRUM-2014 el sitio es
+  // la pestaña «Facturas», no el «⋯» — lo que no cambia es el SOLO admin y SOLO en modo factura.
   const admin = await montar();
   assert.ok(admin.boton, 'el admin con facturación lo tiene');
   assert.equal(texto(admin.boton), 'Factura del trabajo');
-  assert.equal(admin.banco.ctx.JOB_ACTION_REGISTRY.find((a) => a.id === 'btnFacturaDelTrabajo')?.destino, 'overflow');
+  assert.equal(admin.banco.ctx.JOB_ACTION_REGISTRY.some((a) => a.id === 'btnFacturaDelTrabajo'), false, 'ya no es acción de cabecera (SCRUM-2014)');
   assert.equal((await montar({ documento: 'no' })).boton, null, 'sin facturación (regla 24) no se ofrece');
   assert.equal((await montar({ rol: 'tecnico' })).boton, null, 'el técnico no lo ve');
 });

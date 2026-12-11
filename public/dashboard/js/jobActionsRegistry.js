@@ -75,9 +75,9 @@ const JOB_ACTION_REGISTRY = [
   // a secundaria: las DOS de la ley ya están ocupadas (`btnGasto`, `btnTerminar`) y el diseño pedía una
   // tercera; firmado así por el orquestador (SCRUM-1656 c.23278). Solo admin (lo decide la vista).
   { id: 'btnPresupuestoDelTrabajo', destino: 'overflow' },
-  // SCRUM-1980 (Fase 2) · «Factura del trabajo» (R1, SCRUM-1656 c.23292): la misma pantalla en modo
-  // factura. Al «⋯», junto a su gemela; solo admin y solo en modo factura (lo decide la vista).
-  { id: 'btnFacturaDelTrabajo', destino: 'overflow' },
+  // SCRUM-1980 (Fase 2) puso aquí «Factura del trabajo» (`btnFacturaDelTrabajo`, al «⋯»). SCRUM-2014
+  // (decision-2014-facturar = opcion-1) la saca de la cabecera: vive en la barra de su pestaña «Facturas»,
+  // y una acción de pestaña no es de este registro.
 ];
 
 // LOS BLOQUES DEL RAIL DERECHO — **estructura, no contenido**.
