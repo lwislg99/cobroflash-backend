@@ -339,13 +339,25 @@ function firmaDeCabecera(f: string[]): string {
  * SCRUM-1956n · Una fila con un DATO (teléfono, correo, NIF o CP) no cuenta, como en los otros dos pases: es de un
  * cliente. Con los títulos de otras lenguas hay más palabras exactas, y en un fichero sin títulos una fila de datos
  * con dos («Customer», «Mobile») se tomaba por la de títulos y se ignoraba con su teléfono y su correo.
+ * SCRUM-1956q · Por debajo de DOS filas con datos o más, una celda cuyo texto se REPITE en su columna es un valor, no
+ * un título: no cuenta. En un fichero sin títulos con columnas de tipo y etiqueta de agenda, una fila de cliente SIN
+ * datos («Marta Vidal;;España;Customer;Mobile») se tomaba por la de títulos y los de alrededor entraban con «Customer»
+ * de nombre. Una fila de títulos debajo de clientes (SCRUM-1905, H3a) no repite sus títulos y se sigue encontrando; la
+ * de arriba del todo no se mira así (puede repetirse más abajo, en un salto de página); y dos, no una, para que una
+ * línea de señas del que exporta encima de los títulos no cambie nada.
  */
 function detectarCabecera(filas: string[][]): number | null {
   let mejor: number | null = null;
   let puntos = 1;
+  const veces = new Map<string, number>();
+  filas.forEach((f) => f.forEach((c, j) => { const k = `${j}|${normalizarCabecera(c)}`; veces.set(k, (veces.get(k) ?? 0) + 1); }));
+  const repetida = (c: string, j: number): boolean => (veces.get(`${j}|${normalizarCabecera(c)}`) ?? 0) >= 2;
+  let conDatosEncima = 0;
   filas.forEach((f, i) => {
+    const bajoDatos = conDatosEncima >= 2; // SCRUM-1956q
+    if (f.some(esDato)) conDatosEncima++;
     if (f.some(esDato)) return; // SCRUM-1956n
-    const p = f.filter((c) => rolDeCabecera(c) !== null).length;
+    const p = f.filter((c, j) => rolDeCabecera(c) !== null && !(bajoDatos && repetida(c, j))).length;
     if (p > puntos) { puntos = p; mejor = i + 1; }
   });
   return mejor ?? cabeceraAbreviada(filas) ?? cabeceraQueRotula(filas);
