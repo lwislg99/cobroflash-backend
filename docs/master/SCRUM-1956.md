@@ -1094,6 +1094,61 @@ Con la BASE en verde en todos: 1956m barra **3 de 3 mueren**, 1956m títulos **4
 
 ---
 
+# SCRUM-1956p · un «;» suelto en una celda no manda sobre el separador de verdad (S1, apéndice)
+
+**Medido contra:** `origin/main` = `bdd3c0322d58b9bcf2e48d0419a58fc6ec1c7ce2` · 2026-12-11T17:46Z
+
+A9: sin fallo que generalice — dos míos, cazados antes de entregar: el primer arreglo solo comparaba el `;` con la barra o la coma, y un fichero con tabuladores y un `;` suelto seguía partiéndose por el `;` (lo cazó el propio test); y un control («coma en todas las líneas») empataba en líneas y no medía la mitad: su mutación vivía, y se le añadió una segunda línea de título con coma.
+
+11-dic-2026 · worktree `D:/yaqu-wt/s1-11dic-1956p` · rama `scrum-1956p-barra-con-punto-y-coma`, desde `main` `bc3aa187e` y con `main` `bdd3c0322` traído (no toca el importador). La `p` era la primera libre (la `o` es de S5): `git log --all --grep=SCRUM-1956p` vacío y sin ramas `*1956p*`. Sesión S1 de relevo. Encargo del orquestador (tarea 1). Va aquí, detrás de 1956m (es su hallazgo) y no al final, para que esta rama y la de 1956q no choquen al final del fichero; no se borra nada. LOCAL, sin empujar. Sin esquema, BD, dinero, flags ni red; datos 100 % sintéticos; ni textos ni estados nuevos. H6 no se ha abierto ni pasado.
+
+## El defecto (reproducido con un fichero propio)
+
+Hallazgo de 1956m: «una barra con un `;` suelto en una celda sale en dos columnas (manda el `;`)». `elegirSeparador` devolvía `;` en cuanto había UNO fuera de comillas. «Nombre|Teléfono|Email|Dirección|CP» con una dirección «C/ Mayor 1, bajo; puerta 2» salía en **2 columnas** (5 esperadas). Lo mismo con coma o tabulador de separador.
+
+## La regla (`elegirSeparador`, `motor.ts`)
+
+`;` y tabulador siguen mandando (lo de antes) salvo que estén **sueltos**: en la mitad de las líneas escritas o menos, **y** otro separador (`;`, tabulador, o la barra o la coma elegida como en 1956m) en MÁS líneas que ellos. La línea `if (barras > comas) return '|';` (ancla de 1956m) no cambia.
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956p-barra-con-punto-y-coma-suelto.test.mjs`, 2 casos. Contra `main`: rojo en la línea 54 (2 columnas, no 5). Controles negativos (un `;` de verdad sigue ganando): comas en 5 de 6 líneas frente a `;` en 4 de 6; barras en todas las líneas de datos; cuatro líneas de notas encima (el `;` en 2 de 6, pero ningún otro en más); dos líneas con `;` y coma en las dos; un `;` entre comillas; un tabulador suelto en un fichero de `;`.
+
+Mutaciones: catálogo → `tests/scrum1956p-barra-con-punto-y-coma-suelto.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+Con la BASE en verde: **5 de 5 mueren** (lo de antes para el `;`; lo de antes para el tabulador; sin la mitad; sin el rival; el rival sin el tabulador). 1956m barra **3 de 3** (sus anclas siguen vivas). `meta-guard-mutaciones.mjs --solo-censo`: salida 0.
+
+## Antes → después
+
+Instrumento nuevo, `docs/master/evidencias/SCRUM-1956/comparar-motores.mjs`: los MISMOS ficheros generados por dos árboles, cifra a cifra (puntos y sobrantes con 0 y 1 edición, silencio, el invariante de 1956n y la huella del plan). Base `main` (`motor.js` `c0cf449b…`), después esta rama.
+
+| población | ficheros | plan distinto | puntos0 | puntos1 | sobrantes | invariante (violan) |
+|---|---|---|---|---|---|---|
+| los 1.764 del invariante de 1956n | 1.764 | **0** | = | — | = | 0 → **0** |
+| los mismos con un `;` suelto (coma, barra, tabulador) | 1.323 | 189 | 40.320 → **47.376** | 52.656 → **60.960** | 0 → 0 | 0 → **0** |
+
+Los 189 que cambian son todos los de la disposición con dirección y nota (las demás no llevan `;`). 21 suben el «silencio» del banco en 1: son los del adorno `duplicado`, y la fila es la `duplicada_en_el_fichero` cuyo contacto entra por la otra (lo mismo que H6f en 1956n): antes el fichero salía en una columna y el duplicado ni se miraba. **Banco de SCRUM-1949 + H5** (`banco-por-familia.mjs`): 188 cifras, 0 mejoran, 0 empeoran, 0 cambios de fila de títulos o mapeo. Banco J (SCRUM-1947, traído con `main`): su test en verde.
+
+**Límite, declarado:** un `;` que esté en MÁS de la mitad de las líneas (una nota con `;` en casi todas las filas) sigue mandando.
+
+## Medido
+
+- `npm run build`: salida 0. Vecinos del importador (41 ficheros: los de 1956n + 1956p): **310/310, 0 saltados**. Guards que el `pre-push` no corre (836, 411, 262, 414, 419, 1480f, 195 ×4): **112/112**.
+- La tanda completa NO la he corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| Reprodúcelo con un fichero tuyo, test en rojo | «El defecto»; rojo en la línea 54 |
+| arreglo en elegirSeparador o el lector | `elegirSeparador` |
+| controles negativos (un «;» de verdad sigue ganando) | caso CONTROL; sus mutaciones mueren |
+| que el invariante «ninguna fila desaparece» de 1956n siga en 0 | su test en verde; 0 en 1.764 y en los 1.323 con `;` |
+| Mide como en 1956n: banco, rojo primero, mutaciones y vecinos | «Antes → después», «Rojo primero…», «Medido» |
+
+---
+
 # SCRUM-1956n · los títulos de columna en catalán, euskera, gallego, portugués e inglés se reconocen como forma EXACTA, salvo los ambiguos (S1, apéndice)
 
 **Medido contra:** `origin/main` = `908a9bffb8671d5fa935997f095bb61aaa870cde` · 2026-12-11T16:51Z
