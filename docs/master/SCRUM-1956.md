@@ -349,7 +349,7 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
 | re-ancla al alza con línea fechada y re-sella con medir-tarea, con un comentario tuyo como fuente | `ancla.json` (historial 2026-12-11); acta con fuente `SCRUM-1956 c.23376` |
 | ④ mutaciones (quitar la mayoría, quitar el control) tienen que morir | `MUTACIONES_QUE_ME_TUMBAN`; corrida arriba, 2/2 |
 | vecinos y `npm run pre-push` | sección de resultado de abajo |
-| (encargo) commit LOCAL listo para empujar | NO HECHO → 2 aserciones de `scrum1905-importador-motor` exigen lo que la cura cambia; decide el orquestador (abajo) |
+| (encargo) commit LOCAL listo para empujar | HECHO tras la decisión del orquestador (SCRUM-1656 c.23378): sección «Cierre de la parada» al final |
 
 ## 🔴 PARADA: dos aserciones de SCRUM-1905 exigen lo que este encargo cambia
 
@@ -365,3 +365,22 @@ Propuesta: en el primero, el bucle pasa a `[2, 3, 4]` y se añaden `col[1]` = `t
 - Vecinos, 24 ficheros (1905 ×2, 1905b, 1924, 1925, 1925b, 1927, 1941, 1941b, 1949, 1950, 1951, 1955, 1956, 1956b, 1956c, 1956d, 1956e, 1975, 1987, 1996, 514 ×2, 985): **205/207, 0 saltados**. Los 2 rojos son los de la parada de arriba, y solo esos.
 - Mutaciones re-corridas sobre el motor final: 1956e **2 de 2 mueren**; 1956b **3 de 3 mueren**. `dist` restaurado.
 - `npm run pre-push`: 39 ficheros (17 guards:entrada, 187/187 · 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
+
+## Cierre de la parada (11-dic-2026, S1, sesión de relevo)
+
+**Decisión:** el orquestador APRUEBA reescribir las dos aserciones de la propuesta de arriba (SCRUM-1656 c.23378, por delegación; NO es firma del fundador), con una condición: por cada aserción cambiada, un CONTROL NEGATIVO equivalente. El nombre solo no decide nunca.
+
+**Hecho, en un commit aparte (`23e39a15c`), solo en `tests/scrum1905-importador-motor.test.mjs`:**
+- «H3b: la cabecera desconocida NO se adivina»: el bucle de `ignorar/ninguno` pasa a `[2, 3, 4]` (E-mial, Domic., Pob) y se exigen `Tfno` = `telefono/contenido` y `C.Post` = `cp/contenido`. Control negativo, caso nuevo «H3b CONTROL»: `H3B_SIN_VALIDAR`, la MISMA cabecera y las mismas filas, con «Tfno» y «C.Post» llenas de texto que no valida → las dos siguen `ignorar/ninguno`, y ninguno de los 3 clientes sale con móvil, fijo ni CP.
+- «cerebro: si discrepa…»: «Tfno» ya es `telefono/contenido` y no lleva sugerencia; la sugerencia se mira en «Domic.» (`direccion`, `discrepa: false`). Control negativo en el mismo caso: con el mismo modelo falso sobre `H3B_SIN_VALIDAR`, «Tfno» y «C.Post» siguen en `ignorar` y SIN sugerencia (el contenido desmiente al modelo), con «Domic.» = `direccion` como control positivo de que el modelo sí se consultó.
+
+Mutaciones: catálogo → `tests/scrum1905-importador-motor.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+`node docs/master/evidencias/SCRUM-1956/mutar-motor.mjs tests/scrum1905-importador-motor.test.mjs`: BASE verde, **3 de 3 mueren**. Decidir por el NOMBRE («Tfno» → teléfono, «C.Post» → CP, valide o no) tumba los dos controles negativos, y solo esos dos (el caso positivo de H3b sigue verde con esa mutación: los controles discriminan). Quitar la comprobación de la sugerencia contra el contenido tumba el del cerebro. `dist` restaurado. `meta-guard-mutaciones --solo-censo`: salida 0, sin ciegos.
+
+**Resultado sobre `23e39a15c85c61916f5f44148ae4e92bb9b13c90`:**
+- 1905 (motor): 23/23.
+- Vecinos, los mismos 24 ficheros: **208/208, 0 saltados, 0 todo** (207 de antes + el caso de control nuevo).
+- `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
+- LOCAL, sin empujar. Empujar la cadena 1956 → 1956e sigue esperando el GO nominal del fundador.
