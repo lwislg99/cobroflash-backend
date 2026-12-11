@@ -824,5 +824,5 @@ A 390, el recuento pegajoso tapa a medias la línea guía al desplazarse. Pasa i
 
 ## Antes de entregar
 
-- PREPUSH_PENDIENTE
+- `npm run pre-push` **verde** (39 ficheros: guards:entrada 17 y los que tumban 22, 0 hallazgos, 0 ciegos). Tras la última edición del registro, `scrum1294` + `scrum1956k`: 9/9.
 - **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
