@@ -59,8 +59,10 @@ const sug = (plan, j) => (plan.columnas[j].sugerencia ? `${plan.columnas[j].suge
 
 test('SCRUM-1956g · (i) la pista no contradice una columna decidida por CONTENIDO, «ignorar» incluido', async () => {
   // «Mov» y «C.Post» (fuera del diccionario) los decide el contenido; Qwen dijo «ignorar» (H3b).
+  // SCRUM-1956i: la columna SIN decidir de estos casos se llamaba «Domic.», que desde 1956i se adivina (dirección,
+  // decisión del fundador). Pasa a «Señas», que no es abreviatura de nada: el caso mide lo mismo que medía.
   const a = await analizar(await tablaDe([
-    'Nombre;Email;Mov;C.Post;Domic.',
+    'Nombre;Email;Mov;C.Post;Señas',
     'Ana Gómez;ana@example.com;612345678;28001;C/ Mayor 1',
     'Eva Martín;eva@example.com;633445566;46001;Avda. de la Paz 22',
     'Luis Pardo;luis@example.com;655000111;08001;Plaza Real 3',
@@ -73,7 +75,7 @@ test('SCRUM-1956g · (i) la pista no contradice una columna decidida por CONTENI
   // «Tel. portería» trae teléfonos, pero «Teléfono» (reconocida) ya llena el campo: el contenido la DECIDIÓ en
   // `ignorar` (H4b, «TELEFONO PORTERO»). La pista «teléfono» contradice esa decisión.
   const b = await analizar(await tablaDe([
-    'Nombre;Teléfono;Tel. portería;Domic.',
+    'Nombre;Teléfono;Tel. portería;Señas',
     'Ana Gómez;612345678;934000111;C/ Mayor 1',
     'Eva Martín;633445566;965000022;Avda. de la Paz 22',
   ]), { cerebro: cerebro(['nombre', 'telefono', 'telefono', 'direccion']) });
@@ -109,22 +111,26 @@ test('SCRUM-1956g · (ii) «NOM.», «DOMIC.» y «POBL.» con teléfonos y NIF:
   assert.equal(p.cerebro.ok, true, 'CONTROL: el modelo contestó');
   assert.deepEqual([sug(p, 2), sug(p, 3), sug(p, 4)], [null, null, null]);
 
-  // CONTROL NEGATIVO: las MISMAS cabeceras con nombres, direcciones y pueblos → la pista se conserva. Decide el
-  // contenido, no la cabecera.
-  const conTexto = [
-    'Email;Provincia;NOM.;DOMIC.;POBL.',
+  // CONTROL NEGATIVO: con nombres, direcciones y pueblos dentro, (ii) no tira la pista. Decide el contenido, no la
+  // cabecera. SCRUM-1956i: con las MISMAS cabeceras «NOM.», «DOMIC.», «POBL.» y texto, el código ya las adivina
+  // (decisión del fundador) y el modelo, que dice lo mismo, no tiene nada que sugerir; así que el control de (ii)
+  // se mira con cabeceras que no son abreviatura de nada.
+  const filasDeTexto = [
     'ana@example.com;Madrid;Ana Gómez;C/ Mayor 1;Alcalá',
     'eva@example.com;Almería;Eva Martín;Avda. de la Paz 22;Níjar',
     'luis@example.com;Madrid;Luis Pardo;Plaza Real 3;Getafe',
   ];
-  const q = await analizar(await tablaDe(conTexto), { cerebro: cerebro(sugerido) });
+  const q = await analizar(await tablaDe(['Email;Provincia;Titular;Señas;Lugar', ...filasDeTexto]), { cerebro: cerebro(sugerido) });
+  assert.deepEqual(roles(q).slice(2), ['ignorar/ninguno', 'ignorar/ninguno', 'ignorar/ninguno']);
   assert.deepEqual([sug(q, 2), sug(q, 3), sug(q, 4)], ['nombre', 'direccion', 'ciudad']);
+  const r = await analizar(await tablaDe(['Email;Provincia;NOM.;DOMIC.;POBL.', ...filasDeTexto]), { cerebro: cerebro(sugerido) });
+  assert.deepEqual(roles(r).slice(2), ['nombre/abreviatura', 'direccion/abreviatura', 'ciudad/abreviatura'], 'SCRUM-1956i: con texto, se adivinan');
 });
 
 test('SCRUM-1956g · (dic) sobre una cabecera reconocida se tiran «ignorar» y el rol que reclama un campo ya lleno', async () => {
   // H: Qwen corrió los roles una columna: «Nombre» → ignorar, «Apellidos» → nombre.
   const lineas = [
-    'Nombre;Apellidos;Teléfono;Domic.',
+    'Nombre;Apellidos;Teléfono;Señas', // SCRUM-1956i: «Domic.» se adivina; la columna sin decidir es «Señas»
     'Antonio;Molina Vidal;612345678;C/ Mayor 1',
     'Rosa;Serra Puig;633445566;Avda. de la Paz 22',
   ];
@@ -147,7 +153,7 @@ test('SCRUM-1956g · competencia en CUALQUIER columna: la pista no reclama un ca
   // (ni candidata, ni `decididasEnIgnorar`) y el comprobador de teléfono no desmiente la pista (0,5 no es < 0,5).
   // Solo la competencia la tira: «Teléfono», reconocida, ya llena móvil y fijo.
   const lineas = (cab) => [
-    `Nombre;${cab};Avisos;Domic.;CP`,
+    `Nombre;${cab};Avisos;Señas;CP`, // SCRUM-1956i: «Domic.» se adivina; la columna sin decidir es «Señas»
     'Ana Gómez;612345678;934000111;C/ Mayor 1;28001',
     'Eva Martín;633445566;llamar tarde;Avda. de la Paz 22;46001',
     'Luis Pardo;655000111;965000022;Plaza Real 3;08001',
@@ -158,7 +164,7 @@ test('SCRUM-1956g · competencia en CUALQUIER columna: la pista no reclama un ca
   assert.deepEqual(roles(p), ['nombre/diccionario', 'telefono/diccionario', 'ignorar/ninguno', 'ignorar/ninguno', 'cp/diccionario']);
   assert.equal(sug(p, 2), null, '«teléfono» sobre «Avisos» pisaría el campo de «Teléfono»');
   // CONTROL: la dirección SUGERIDA no le disputa el CP a la columna «CP» reconocida (solo reclama la dirección).
-  assert.equal(sug(p, 3), 'direccion', '«Domic.» = dirección junto a un «CP» reconocido se conserva');
+  assert.equal(sug(p, 3), 'direccion', '«Señas» = dirección junto a un «CP» reconocido se conserva');
   // CONTROL NEGATIVO: sin cabecera reconocida de teléfono (la columna se llama «Otro»), nadie llena ese campo y
   // la MISMA pista sobre la MISMA columna se conserva.
   const q = await analizar(await tablaDe(lineas('Otro')), { cerebro: cerebro(sugerido) });
@@ -183,11 +189,13 @@ test('SCRUM-1956g · banco: aceptar la pista ya no resta (todas y sin discrepa �
   }
   assert.equal(filas.length, JUEGOS.length * VARIANTES.length, 'POBLACIÓN: todos los juegos en las dos variantes');
   assert.equal(filas.length, 12, 'POBLACIÓN: 6 juegos × 2 variantes');
-  // CONTROL NEGATIVO: las pistas CORRECTAS sobre columnas sin decidir se conservan.
+  // CONTROL NEGATIVO: las pistas CORRECTAS sobre columnas sin decidir se conservan. SCRUM-1956i: «Poblac.» (H2) y
+  // «Domic.» (H3b) ya no están sin decidir: el código las adivina (ciudad y dirección), que era lo que decía la
+  // pista. Lo correcto no se pierde: ahora lo pone el código.
   for (const v of VARIANTES) {
     const tiene = (id, cabecera, rol) => res[v][id].detalle.sugerenciasCinta.some((s) => s.cabecera === cabecera && s.sugerido === rol && !s.discrepa);
-    assert.ok(tiene('H2', 'Poblac.', 'ciudad'), `${v}/H2: «Poblac.» = ciudad se ha perdido`);
-    assert.ok(tiene('H3b', 'Domic.', 'direccion'), `${v}/H3b: «Domic.» = dirección se ha perdido`);
+    assert.equal(res[v].H2.detalle.mapeo.columnas[7], 'ciudad', `${v}/H2: «Poblac.» = ciudad se ha perdido`);
+    assert.equal(res[v].H3b.detalle.mapeo.columnas[6], 'direccion', `${v}/H3b: «Domic.» = dirección se ha perdido`);
     assert.ok(tiene('H3b', 'E-mial', 'correo'), `${v}/H3b: «E-mial» = correo se ha perdido`);
   }
 });
