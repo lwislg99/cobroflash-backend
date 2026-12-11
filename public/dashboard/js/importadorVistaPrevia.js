@@ -91,6 +91,11 @@
     paraRevisar: function (n) { return n === 1 ? '1 fila para revisar' : n + ' filas para revisar'; }, // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
   };
 
+  // SCRUM-1956k · LO ADIVINADO SE MARCA PARA REVISARLO. Decisión del fundador (panel, 2026-12-11T06:52:44Z): que las
+  // abreviaturas muy claras se adivinen «pero aun asi te deje modificarlo». El motor las marca con origen
+  // `abreviatura` (SCRUM-1956i); aquí se dice junto al desplegable de esa columna, con el título tal cual llegó.
+  const TEXTO_DEDUCIDA = function (cabecera) { return 'Lo hemos deducido del título «' + cabecera + '». Cámbialo si no es.'; }; // APROBADO por delegación del fundador · SCRUM-1656 comentario 23432
+
   /** SCRUM-1975 · el estado de UNA columna: 'sugerencia' (de la IA, pendiente de elegir) · 'sin_destino' · 'casada'. */
   function estadoDeColumna(ini, rolAhora, conIA) {
     if (ini && ini.sugerencia && ROTULO_ROL[ini.sugerencia.rol] && rolAhora !== ini.sugerencia.rol && conIA) return 'sugerencia';
@@ -168,6 +173,9 @@
       // el ✦ (SCRUM-1927, candado ④); el plan con el mapeo de la persona siempre trae 'codigo'.
       plan: null, huella: null, inicial: [], mapeo: null, origenIA: null,
       pedida: 0, pendiente: false, ejecutando: false,
+      // SCRUM-1956k · las columnas cuyo desplegable la persona ha cambiado a mano (índice → true): su marca de
+      // «lo hemos deducido» ya no sale, aunque vuelva a elegir lo mismo. Se vacía con cada propuesta nueva.
+      tocadas: {},
     };
 
     function setAlert(tipo, msg) {
@@ -249,8 +257,9 @@
         setAlert(null, '');
         if (nueva) {
           est.origenIA = (d.cerebro && d.cerebro.origen) || null;
+          est.tocadas = {};
           est.inicial = d.columnas.map(function (c) {
-            return { rol: c.rol, origen: c.origen, correccion: c.correccion || null, sugerencia: c.sugerencia || null };
+            return { rol: c.rol, origen: c.origen, cabecera: c.cabecera, correccion: c.correccion || null, sugerencia: c.sugerencia || null };
           });
           pintarVista();
         } else {
@@ -351,6 +360,8 @@
       paso.querySelector('#imp-cabecera').value = p.mapeo.filaCabecera == null ? '' : String(p.mapeo.filaCabecera);
       paso.querySelectorAll('.imp-rol').forEach(function (sel) {
         sel.value = p.mapeo.columnas[Number(sel.getAttribute('data-col'))];
+        // SCRUM-1956k · el cambio A MANO (solo la persona dispara `change`) quita la marca de esa columna.
+        sel.addEventListener('change', function () { est.tocadas[sel.getAttribute('data-col')] = true; });
         sel.addEventListener('change', recalcular);
       });
       paso.querySelector('#imp-cabecera').addEventListener('change', recalcular);
@@ -387,6 +398,17 @@
         if (ini.origen === 'ninguno' && rolAhora === 'ignorar') {
           partes.push('<p class="imp-nota">No sabemos qué es esta columna. Elige un campo o déjala fuera.</p>');
         }
+        // SCRUM-1956k · adivinada por abreviatura y sin tocar: se dice, con la forma de las notas de columna (texto,
+        // no solo color) y el desplegable la anuncia. El título viene del fichero: se escapa.
+        let deducida = false;
+        if (ini.origen === 'abreviatura' && ini.cabecera && rolAhora === ini.rol && !est.tocadas[j]) {
+          deducida = true;
+          partes.push('<p class="imp-nota" id="imp-deducida-' + j + '" data-deducida-col="' + j + '">'
+            + esc(TEXTO_DEDUCIDA(ini.cabecera)) + '</p>');
+        }
+        const sel = paso.querySelector('.imp-rol[data-col="' + j + '"]');
+        if (sel) sel.removeAttribute('aria-describedby');
+        if (sel && deducida) sel.setAttribute('aria-describedby', 'imp-deducida-' + j);
         // Sin origen 'ia' detrás no hay sugerencia que enseñar (candado ④ de SCRUM-1927). Elegida o
         // editada por la persona (`rolAhora` ya es el sugerido), el botón y su ✦ se van.
         if (ini.sugerencia && ROTULO_ROL[ini.sugerencia.rol] && rolAhora !== ini.sugerencia.rol && distintivo(est.origenIA)) {
@@ -584,6 +606,6 @@
 
   // Para el test: los roles y los literales, leídos de AQUÍ y no copiados en otro sitio. Van colgados
   // de la propia función, no en otra global que nada del producto consumiría (trinquete SCRUM-1185).
-  abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA };
+  abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA, DEDUCIDA: TEXTO_DEDUCIDA };
   window.abrirImportadorVistaPrevia = abrirImportadorVistaPrevia;
 })();
