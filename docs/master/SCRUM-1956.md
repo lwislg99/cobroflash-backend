@@ -1156,6 +1156,92 @@ Las dos que mejoran son `H5d/talCual` y `H5d/nifValido perdidasEnSilencio0: 1 �
 
 - **C: se queda sin disco.** Cada worktree con su `node_modules` ocupa ~500 MB, y C: tenía ~630 MB libres antes de mi `npm ci`. Se lo dije al orquestador en el momento. Liberarlo lo decide él con el fundador. Mis dos árboles de esta tarea viven en D:.
 - **Conflicto previsible al mergear.** Este apéndice y el de 1956n (todavía sin mergear) se añaden los dos al final de este fichero. El que entre segundo resuelve conservando los dos.
+---
+
+# SCRUM-1956n · los títulos de columna en catalán, euskera, gallego, portugués e inglés se reconocen como forma EXACTA, salvo los ambiguos (S1, apéndice)
+
+**Medido contra:** `origin/main` = `908a9bffb8671d5fa935997f095bb61aaa870cde` · 2026-12-11T16:51Z
+
+A9: sin fallo que generalice — uno mío, cazado por el test: el caso que comprobaba que «NOM.» y «Client.» siguen adivinadas los ponía en el MISMO fichero, y ahí compiten por el nombre (la ⑥ de 1956i) y no se adivina ninguno. Era el fixture, no la regla: cada uno va en su fichero. Y uno de método, que cuento: los dos defectos que arregla esta pieza (el nombre repetido y la fila de datos tomada por títulos) los busqué porque H6a bajó; los encontré con ficheros PROPIOS, y ninguno de los dos mueve H6.
+
+11-dic-2026 · worktree `C:/yaqu-wt/s1-11dic-1956n` · rama `scrum-1956n-titulos-en-otros-idiomas`, nacida de la punta de `origin/scrum-1956l-titulos-encima` `4d9a49b74b2f3ac3b7241b50e37429a06e6912bc` (al empezar, #3651 no estaba en `main`); después entró (`908a9bffb`) y se trajo con `git merge`: el árbol de `main` era idéntico a esa base (`git diff 4d9a49b74 origin/main` vacío), así que ninguna cifra cambia. La `n` era la primera libre: `git log --all --grep=SCRUM-1956n` vacío, sin ramas `*1956n*` y `ls-remote` sin `scrum-1956n*`. Sesión S1 de relevo. Encargo del orquestador. LOCAL, sin empujar. Sin esquema, BD, dinero, flags ni red; nada del merchant 47; datos 100 % sintéticos. Ni textos ni estados nuevos. **El examen H6 NO se ha abierto**, ni su carpeta ni sus fallos: solo `scripts/banco-ciego-h6.mjs`, que imprime cifras por juego.
+
+**Decisión** (SCRUM-1656 c.23441, orquestador por delegación del fundador, ~16:45Z, leída en Jira): SÍ ampliar el diccionario EXACTO con títulos en otras lenguas, con tres condiciones: ① la lista se escribe ANTES, desde el vocabulario general de cada lengua, con fuente y fecha, en un commit que no toque el motor, sin mirar H6; ② H6 queda **GASTADO para idiomas**; ③ la medida ciega de idiomas será el banco del equipo de Javier (SCRUM-1947, holdout-j). Motivo, literal: «los clientes reales en España usan títulos en las lenguas cooficiales y en inglés».
+
+## ① La lista, antes que el motor (`cabecerasOtrosIdiomas.ts`, commit `429496991`)
+
+Commit propio, 1 fichero, 0 líneas del motor. Vocabulario de los 11 campos del importador en ca, eu, gl, pt y en: **120 títulos, 108 formas normalizadas distintas**. Fuente y fecha en su cabecera (de conocimiento general, sin red; dónde se comprueba cada palabra: IEC/Termcat, Euskaltzaindia/Elhuyar, RAG, Priberam). Lo que se escribe igual que en castellano no se repite. No se han leído para escribirla ni H6 ni el laboratorio de 1956m (`lab-h6-formas.mjs`, que imita a H6). Las cuatro palabras de ejemplo del registro de 1956m y de la pregunta («nome», «izena», «first name», «cognoms») están porque son la palabra básica de su lengua; lo digo porque las había leído.
+
+**Fuera de la lista por ambiguas (declaradas en su cabecera):** «estado» y «distrito» (pt: la provincia; en castellano, el estado de un registro y un barrio), «state», «county», «region», «company», «company name», «organization» (en), «NAN» (eu, el DNI: «NaN» es la celda vacía de muchas exportaciones), «sobrenome» (pt-BR, el apellido; en gallego, el apodo), «cell» sola, «direcció» (ca: la gerencia, no las señas) y las cabeceras propias de un programa concreto. **Riesgo que SÍ entra, declarado:** «apelido(s)» (apellido en gallego y pt-PT; apodo en Brasil).
+
+## ② El motor la usa como forma EXACTA (`formasDeOtrosIdiomas`, `motor.ts`, commit `72859819b`)
+
+Una forma de otra lengua entra solo si: ① su forma normalizada no está ya en el diccionario (con otro rol sería ambigua); ② ninguna otra lengua le da otro rol; ③ hoy no se adivina ya como abreviatura (1956i). No alimenta a `abreviaturaClara`: lo que se adivina es lo de antes.
+
+Con la lista de hoy: **103 entran como exactas, 5 caen por ③, 0 por ① y 0 por ②.** Las 5 de ③ (`nom`, `client`, `poblacio`, `municipi`, `domicili`) ya entraban con su rol como abreviatura; como exactas, «NOM.» o «Client.» en castellano (la misma forma normalizada) dejarían de salir adivinadas y perderían la marca de S2 (1956k). ① y ② se prueban con una lista de ensayo (`formasDeOtrosIdiomas(lista)`; export declarado en `tests/_huerfanos-declarados.mjs`, SCRUM-411).
+
+Hallazgo, no arreglado (es de 1956i, de antes): «Direcció» no entra por la lista, pero 1956i ya la adivina como abreviatura de «dirección», con su marca y su desplegable.
+
+## Dos defectos que la lista destapaba, arreglados aquí (regla 37: misma zona, los causa esta pieza, caben)
+
+Corridos con ficheros PROPIOS de formas comunes, antes (1956m) → después (lista sola):
+
+| fichero propio | 1956m | con la lista, sin arreglos | con los arreglos |
+|---|---|---|---|
+| «Name,Given Name,Additional Name,Family Name,…» (agenda exportada) | «Ana Gómez» | **«Ana Gómez Ana Gómez»** | «Ana Gómez» |
+| «Nome;Nome completo;Email» | sin fila de títulos | «Ana Ana Gómez» | «Ana Gómez» |
+| sin títulos: «Ana Gómez;Customer;Mobile;000…;ana@…» | `rechazada` (a la vista) | fila 1 = títulos, **ignorada con su teléfono y su correo** (pérdida en silencio); «Supplier» entra como nombre | sin fila de títulos, como antes |
+
+1. **`nombreSinRepetir`** (en `extraerCliente`): una pieza del nombre (de nombre o de apellidos) sobra si TODAS sus palabras están en otra pieza de NOMBRE más larga, o igual y anterior. Si ninguna contiene a otra («Ana» + «Gómez»; «Talleres Sur» + «Ana Gómez»), se pegan como siempre. Un apellido no se come al nombre.
+2. **`detectarCabecera`, primer pase:** una fila con un DATO (teléfono, correo, NIF o CP) no cuenta como fila de títulos, como ya hacían los pases 2 (1956j ③) y 3 (1956m ②).
+
+## 🔴 PARADA: el ejemplo de 1956m era euskera
+
+`tests/scrum1956m-titulos-que-el-diccionario-no-conoce.test.mjs` usaba «Izena;Telefonoa;Posta elektronikoa;Herria» como ejemplo de títulos que el diccionario NO conoce; con la decisión, los conoce, y 2 de sus 2 casos caían. Mismo caso que `b2b1bd086` de 1956i (SCRUM-1656 c.23428): el test codificaba la regla vieja. Se cambia el ejemplo por «Quién;Llamar a;Escribir a;Dónde» (en ninguna lista), **las aserciones no cambian**, sus 4 mutaciones siguen muriendo, y lo que medía el euskera lo mide ahora el test de 1956n. Va **en un commit aparte**, `2bb95ea61`, para revisarlo o tirarlo solo. **Pide el OK del orquestador**; sin él, el CI cae en 1956m.
+
+## Antes → después
+
+**Banco de SCRUM-1949 + H5** (`banco-por-familia.mjs C:/yaqu-wt/s1-11dic-1956k C:/yaqu-wt/s1-11dic-1956n`; base = la punta de 1956m sin tocar, `motor.js` `360d9c20…`; control positivo: caza 1 de 1): **188 cifras · 2 mejoran · 0 empeoran · 186 iguales**; fila de títulos 20 de 20.
+
+| cifra | antes → después | por qué |
+|---|---|---|
+| H5d/talCual puntos0 | 14 → **24** | «First name» (en) es ahora nombre exacto: la columna 0 pasa de `ignorar` a `nombre` |
+| H5d/nifValido puntos0 | 14 → **24** | la misma columna |
+
+**Laboratorio de 1956m** (`lab-h6-formas.mjs`, ficheros propios; corrido DESPUÉS de escribir la lista, para medir): 7 formas mejoran y 0 empeoran: catalán 41 → **55/56** sin editar; euskera, portugués, euskera con comas y con barra, portugués con barra 0 → **55/56**; inglés de agenda 34 → 37.
+
+**H6 ciego — GASTADO para idiomas** (condición ② de la decisión: la cifra se publica y **no prueba que generalice**). Huella `cf7e5624…` ✔, controles del instrumento en verde en todas las pasadas. Antes = la base (`360d9c20…`); después = esta rama (`c0cf449b…`). Las tres versiones de la rama (lista sola, + nombre, + primer pase) dan **las mismas cifras**: ninguno de los dos arreglos mueve H6.
+
+| juego | puntos0 antes → después | sobrantes0 | silencio0 | puntos1 antes → después |
+|---|---|---|---|---|
+| H6a | 25 → **23** | 0 → **1** | 0 | 36 → **28** |
+| H6b | 0 = | 0 | 0 | 35 → 42 |
+| H6c | 0 → 40 | 0 | 0 | 34 → 46 |
+| H6d | 0 = | 0 | 0 | 42 = |
+| H6e | 49 = | 0 | 0 | 56 = |
+| H6f | 0 → 54 | 0 | 0 → **1** | 40 → 55 |
+| **TOTAL** | **74 → 166/328** | 0 → 1 | 0 → 1 | **243 → 269/328** |
+
+🔴 **H6a baja (−2 sin editar, −8 con una edición, 1 sobrante) y H6f gana 1 pérdida en silencio, y NO sé por qué.** Sin abrir el examen probé lo que se me ocurre que la lista puede romper, con ficheros propios: agenda con el nombre entero y sus partes, «First/Middle/Last Name», dos columnas de nombre, cliente + persona de contacto, títulos partidos en dos filas, un título de listado encima, filas de datos con palabras de la lista en un fichero sin títulos. Dos de esas formas estaban rotas (arregladas arriba); ninguna reproduce lo de H6a ni H6f. Seguir buscando con H6 como señal sería ajustarse al examen. **Decide el orquestador** si la pieza se empuja con eso dicho; lo que lo medirá a ciegas es holdout-j (SCRUM-1947).
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956n-titulos-en-otras-lenguas.test.mjs`, 6 casos. Contra el `motor.js` de la base (con la lista ya compilada, que es el estado del commit ①; cambiado en `dist/` y restaurado con la huella comprobada): **3 rojos** — ① en su aserción (catalán: los roles, línea 76), ② y ③ con `TypeError` porque `formasDeOtrosIdiomas` no existía (como la ③ de 1956i); el CONTROL de «lo que la lista deja fuera» sale verde en la base **a propósito**, y lo tumba la mutación que mete «NAN» en la lista. Los casos del nombre y de la fila de datos se añadieron después: su rojo es su mutación (abajo), con el resto del motor puesto.
+
+Controles: una forma limpia entra; dos lenguas con el MISMO rol entran; «NOM.», «Nom», «Client.», «Població», «Domicili» siguen adivinadas; «Estado», «Distrito», «State», «Company», «Sobrenome» siguen `ignorar`; una fila «NaN;NaN» no es la de títulos; «Ana» + «Gómez» y «Talleres Sur» + «Ana Gómez» se pegan como siempre; dos columnas con el mismo nombre lo dan una vez; un apellido no se come al nombre; con su fila de títulos encima, la lista entra.
+
+Mutaciones: catálogo → `tests/scrum1956n-titulos-en-otras-lenguas.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+`mutar-motor.mjs` admite ahora cualquier `.js` del módulo del importador (la mutación de la lista vive en `cabecerasOtrosIdiomas.js`), y restaura y comprueba byte a byte cada uno. Con la BASE en verde en todos: 1956n **9 de 9 mueren** (sin la lista; sin ③; sin ①; sin ②; sin la regla del nombre; la pieza de apellidos contiene; sin el desempate; el primer pase acepta datos; «NAN» en la lista). 1956j 5/5, 1956i 8/8, 1956l 4/4, 1956m barra 3/3, 1956m títulos 4/4 (con su ejemplo nuevo), 1956b 3/3. `dist` intacto (huella comprobada). `node scripts/meta-guard-mutaciones.mjs --solo-censo`: salida 0.
+
+## Medido
+
+- `npm run build`: salida 0 sobre el último cambio de `src/`.
+- Vecinos del importador (39 ficheros: los que cargan `importadorClientes`, `importarClientes`, `importadorVistaPrevia` o el banco, más 1905, 1924, 1925, 1987, 1996, 514, 521 y todos los 1956*): **305/305, 0 saltados, 0 todo**.
+- Guards que el `pre-push` no corre (836, 411, 262, 414, 419, 1480f, 195 ×4; 10 ficheros): **112/112**.
+- `npm run guards:entrada` y `npm run pre-push`: en «Resultado».
+- La tanda completa NO la he corrido (A6.2): la corre el CI sobre el merge.
 
 ## Aceptación → dónde se ve
 
@@ -1170,3 +1256,52 @@ Las dos que mejoran son `H5d/talCual` y `H5d/nifValido perdidasEnSilencio0: 1 �
 | Rama scrum-1956o-silencio-por-motivo (comprueba que la letra está libre) | cabecera de este apéndice |
 | Registro en docs/master/SCRUM-1956.md como apéndice | este apéndice |
 | La punta SIN empujar, MANDADA con SendMessage a «orquestador» | mensaje de entrega |
+| SCRUM-1956, la siguiente letra libre (compruébala) | `n`; comprobación arriba |
+| Primero la lista (commit 1) | `429496991`, solo `cabecerasOtrosIdiomas.ts` |
+| La lista se escribe ANTES y desde el vocabulario general … NUNCA mirando el examen H6 ni sus fallos. Va al repo con fuente y fecha, en un commit propio que no toque el motor | cabecera de `cabecerasOtrosIdiomas.ts` (fuente, fecha, lo que no es fuente) |
+| Después, el motor la usa como forma EXACTA (commit 2) | `72859819b`, `formasDeOtrosIdiomas` + `rolDeCabecera` |
+| una forma ambigua no entra, y lo declaras | exclusiones de vocabulario (cabecera de la lista); ①②③ del motor: 5 por ③, 0 por ①②; test, casos 2 y 3 |
+| banco por familia antes y después (0 empeoran o se explica cifra a cifra) | 188 cifras, 0 empeoran; H5d +10 explicado |
+| H6 antes y después (marcado como gastado) | tabla de H6, «GASTADO para idiomas»; H6a y H6f: PARADA |
+| rojo primero, mutaciones y vecinos | «Rojo primero…» y «Medido» |
+| En el registro, H6 queda «GASTADO para idiomas» | este apéndice |
+| La punta SIN empujar, con las cifras | mensaje de entrega |
+
+## Resultado (árbol final)
+
+- Commits, en orden: `429496991` (la lista, sin motor) · `72859819b` (motor + test nuevo + export declarado) · `2bb95ea61` (ejemplo de 1956m, PENDIENTE DEL OK) · merge de `origin/main` `908a9bffb` (`f700d03d5`, árbol de `main` = la base) · el registro con `mutar-motor.mjs` · este (resultado).
+- `npm run guards:entrada`: **187/187**, salida 0, al primer pase. Los de árbol entero que nombra (694, 710b, 737) más 1294 y 836: **45/45**.
+- `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban), **salida 0**.
+- LOCAL, sin empujar. El empuje lo hace el orquestador tras revisar el diff.
+
+## Tras la PARADA 2: ninguna fila desaparece (invariante sobre ficheros generados)
+
+**Decisiones del orquestador** (mensaje a S1, 11-dic-2026, tras la entrega): PARADA 1 (`2bb95ea61`) **aceptada**. PARADA 2: no se empuja todavía. Una pérdida en silencio no se acepta, se mida con lo que se mida, y no se busca con H6 como señal: invariante escrito como test, corrido sobre muchos ficheros generados; si se reproduce, rojo + arreglo + control; si no, parar.
+
+**¿Por qué el guard de «silencio 0» no lo cazó?** Hay dos razones, y las dos se han medido:
+1. El guard (`perdidasEnSilencio0 === 0` en `scrum1956b` y `scrum1956e`, y el ancla de `scrum1949`) corre **solo sobre los juegos del banco**. H6 está fuera del repo y no corre en el CI.
+2. `perdidasEnSilencio` (`tests/_banco-ia-importador.mjs`) cuenta **toda** fila IGNORADA con un contacto, también la `duplicada_en_el_fichero`, que sale con su motivo y su texto en la vista previa («Repetida en el archivo», `importadorVistaPrevia.js:50`) y cuyo contacto entra por la fila de la que es copia. Medido en H5d, que trae un duplicado: **1 antes y 1 después**, y ese 1 es la fila duplicada.
+
+**El invariante:** `tests/scrum1956n-ninguna-fila-desaparece.test.mjs`. Sobre cada fichero: ① el plan tiene una fila por cada fila del fichero, cada una con estado, y la ignorada o rechazada con motivo (ninguna fila escrita sale `fila_vacia`); ② una fila con un contacto que sale IGNORADA solo puede serlo por `duplicada_en_el_fichero`, y entonces su contacto está en una fila importada. **Población:** 9 «idiomas» (es, abreviaturas, ca, eu, gl, pt, en, títulos raros y sin títulos) × 4 separadores (`;` `,` `|` tabulador) × 7 disposiciones de columnas (completa, mínima, nombre entero, nombre entero + partes, con huecos, desordenada, con columnas de tipo y etiqueta) × 7 adornos (nada, título, dos títulos, totales, duplicado, fila vacía en medio, una fila con un correo encima) = **1.764 ficheros**.
+
+| motor | ficheros que violan el invariante |
+|---|---|
+| base (1956m, `360d9c20…`) | **0 de 1.764** |
+| esta rama (`c0cf449b…`) | **0 de 1.764** |
+| esta rama SIN la regla del primer pase (la mutación) | **56 de 1.764**: «ignorada por `cabecera` con un contacto dentro», en ficheros sin títulos o con títulos desconocidos y columnas de tipo y etiqueta |
+
+Es decir: el invariante caza el defecto que ya arreglé arriba (control positivo), y con el motor de la rama no encuentra ninguna fila que desaparezca. Controles del detector: un plan fabricado con una fila con contacto ignorada por `cabecera` da ②; una fila de menos, o una rechazada sin motivo, dan ①; una duplicada cuyo contacto no entra por ningún sitio da ②. Y los ficheros con duplicado producen ≥ 100 filas marcadas `duplicada_en_el_fichero`, que son todas sus ignoradas con contacto: ② no se cumple sobre el vacío.
+
+**Lo de H6f, con un fichero propio** (MI LECTURA: el mecanismo encaja con H6f, pero sin abrirlo no lo puedo confirmar). Un fichero portugués de 3 clientes con el primero repetido:
+- con la base, las 4 filas de datos salen `rechazada: sin_nombre` (no hay columna de nombre), y el banco da **silencio 0**: el duplicado ni se llega a mirar;
+- con esta rama, entran 2 y la 4 sale `ignorada: duplicada_en_el_fichero`, y el banco da **silencio 1**, sin que se pierda ningún contacto.
+
+Encaja con lo que se ve de H6f (sin editar pasa de 0 a 54, sobrantes 0, silencio de 0 a 1). Si se quiere certeza sin leer el contenido, se podría desglosar la cifra de silencio por motivo en el ejecutor de H6 (`scripts/banco-ciego-h6.mjs`, de S5), que sigue imprimiendo solo agregados. Eso no lo he tocado.
+
+**H6** no se vuelve a medir: el motor no cambia en este tramo (solo el test), y su `motor.js` es el mismo `c0cf449b…` de la tabla de arriba. **H6a** (−2 y −8, 1 sobrante) sigue sin explicar. El orquestador lo acepta si se dice.
+
+Mutaciones: catálogo → `tests/scrum1956n-ninguna-fila-desaparece.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+Con la BASE en verde: **2 de 2 mueren** (el primer pase vuelve a aceptar datos: 56 ficheros; el duplicado deja de marcarse: cae el control de la rama ②).
+
