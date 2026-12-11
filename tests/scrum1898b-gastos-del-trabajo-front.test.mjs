@@ -115,7 +115,9 @@ test('SCRUM-1898b (a) · 🔴 el operario ve el modal CORTO: título, foto con c
   assert.equal(botonPorTexto(modal, 'Guardar gasto').length, 1, '🔴 falta «Guardar gasto»');
   const camara = doc.getElementById('gasto-corto-foto');
   assert.ok(camara, '🔴 falta el input de la foto');
-  assert.equal(camara.getAttribute('capture'), 'environment', '🔴 la foto no abre la cámara trasera (capture)');
+  // SCRUM-2041 (petición del PILOTO-1, 11-dic-2026): sin `capture`, el móvil deja hacer la foto O
+  // elegirla de la galería. Hasta entonces este test fijaba lo contrario (abrir la cámara trasera).
+  assert.equal(camara.getAttribute('capture'), null, '🔴 lleva capture: en el móvil no deja elegir de la galería');
   assert.ok(doc.getElementById('gasto-corto-concepto') && doc.getElementById('gasto-corto-importe'),
     '🔴 faltan concepto o importe');
   assert.ok(textoDe(modal).includes('Avería calentador'), 'el modal dice de qué trabajo es');

@@ -1097,7 +1097,7 @@ function openExpenseModal(expense, opts) {
       btnLeerTicket.disabled = true;
       btnLeerTicket.textContent = TEXTO_LEYENDO_TICKET;
       try {
-        const imagen = await fotoParaGuardar(file);
+        const imagen = await fotoParaGuardar(file, 'ticket');
         const r = await apiRequest('/admin/expenses/leer-ticket', { method: 'POST', body: JSON.stringify({ imagen }) });
         aplicarLecturaTicket(r.propuesta, r.descartados);
       } catch (err) {
@@ -1172,7 +1172,7 @@ function openExpenseModal(expense, opts) {
       // `PUT` la borre.
       let receiptData;
       if (fileNuevo) {
-        receiptData = await fotoParaGuardar(fileNuevo);
+        receiptData = await fotoParaGuardar(fileNuevo, 'ticket');
       } else if (fotoQuitada) {
         receiptData = null;
       }
@@ -1336,7 +1336,21 @@ function fileToBase64(file) {
 // un ticket (lo que necesita la lectura con IA de SCRUM-912).
 //
 // ✅ Una foto que YA cabía se manda tal cual, como hasta hoy: no se recomprime lo que funcionaba.
-const FOTO_LADO_MAXIMO = 2000;
+// ⚠️ SCRUM-2041 lo cambia para las GRANDES: ver la tabla de abajo.
+//
+// ═══ SCRUM-2041 · QUE PESEN POCO ═══════════════════════════════════════════════════════════════
+// Petición del PILOTO-1 (11-dic-2026): «las fotos ocupan mucho […] que se conviertan en un formato
+// que no ocupe nada». Una foto de 16 MP que CABÍA en la petición (~1 MB) se guardaba tal cual, con
+// sus 4624×3468 px; y todas las que no cabían, a 2000 px. Ahora cada llamada dice PARA QUÉ es la
+// foto y se reduce al lado de su uso, en JPEG a 0,8, aunque quepa:
+//   · `obra` (parte, trabajo, presupuesto, albarán): 1600 px — se mira en un móvil o en el PDF.
+//   · `ticket` (el justificante del gasto): 2000 px, lo de SCRUM-947 — es una PRUEBA, y la lectura
+//     con IA (SCRUM-912) necesita la letra pequeña del ticket. Bajarlo se mide antes.
+// JPEG y no WebP: Safari no codifica WebP en un lienzo y devolvería un PNG (pesa MÁS).
+// No se toca la pequeña (cabe y no pasa del lado), ni se manda una «reducida» que pese más que la
+// original. Lo ya guardado no se recomprime: esto solo mira lo que se sube a partir de hoy.
+const FOTO_LADO_POR_USO = { ticket: 2000, obra: 1600 };
+const FOTO_CALIDAD = 0.8;
 // Caracteres del data-URI. Deja ~0,5 MB para el resto del gasto y la cabecera del JSON.
 const FOTO_TECHO_DATAURI = 1.5 * 1024 * 1024;
 // Texto firmado por el orquestador por delegación (SCRUM-947, 18-sep-2026). Ficha en
@@ -1347,6 +1361,7 @@ const AVISO_FOTO_NO_SE_ABRE = 'No hemos podido abrir esta foto. Prueba con otra 
 // La que cabía se mandaba sin mirarla: un fichero pequeño que no es una imagen viajaba como
 // justificante y la pantalla no decía nada (medido en yaqu.app el 2-oct-2026). Ahora se ABRE
 // siempre; lo que se manda cuando abre sigue siendo el ORIGINAL, sin recomprimir.
+// (SCRUM-2041: el ORIGINAL si es pequeña; si pasa del lado de su uso, se reduce aunque quepa.)
 //
 // ⚠️ LA EXCEPCIÓN, y por qué: una HEIC pequeña en un navegador que no sabe abrir HEIC (Chrome)
 // hoy se guarda bien y el servidor la lee (`lecturaTicket.ts` admite `image/heic`). «No la sé
@@ -1363,32 +1378,31 @@ function esHeifPorSuCabecera(dataUri) {
     return false;
   }
 }
-async function esUnaFotoQueSeAbre(file) {
-  let img;
-  try { img = await abrirFoto(file); } catch { return false; }
-  try {
-    return !!((img.naturalWidth || img.width) && (img.naturalHeight || img.height));
-  } finally {
-    if (typeof img.close === 'function') img.close();
-  }
-}
-
-async function fotoParaGuardar(file) {
+/**
+ * La foto que se SUBE: `uso` es `'obra'` o `'ticket'` (SCRUM-2041; la tabla `FOTO_LADO_POR_USO`).
+ * Devuelve un data-URI que cabe en la petición, o lanza el aviso firmado si no es una foto.
+ */
+async function fotoParaGuardar(file, uso) {
+  const ladoDelUso = FOTO_LADO_POR_USO[uso] || FOTO_LADO_POR_USO.ticket;
   const original = await fileToBase64(file);
-  if (original.length <= FOTO_TECHO_DATAURI) {
-    if (!(await esUnaFotoQueSeAbre(file)) && !esHeifPorSuCabecera(original)) throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE);
-    return original;
-  }
+  const cabe = original.length <= FOTO_TECHO_DATAURI;
 
   let img;
-  try { img = await abrirFoto(file); } catch { throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE); }
-  const ancho = img.naturalWidth || img.width, alto = img.naturalHeight || img.height;
-  if (!ancho || !alto) throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE);
+  try { img = await abrirFoto(file); } catch { img = null; }
+  if (!img) {
+    // SCRUM-1425 · la HEIC pequeña que este navegador no abre pasa como hasta hoy.
+    if (cabe && esHeifPorSuCabecera(original)) return original;
+    throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE);
+  }
 
   // Primero se baja la calidad (0,8 → 0,6) y, si aún no cabe, el tamaño. Tope de intentos: una
   // foto que no cabe ni así se dice, no se manda para que el servidor la rechace.
-  let lado = FOTO_LADO_MAXIMO, calidad = 0.8;
+  let lado = ladoDelUso, calidad = FOTO_CALIDAD;
   try {
+    const ancho = img.naturalWidth || img.width, alto = img.naturalHeight || img.height;
+    if (!ancho || !alto) throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE);
+    // La pequeña no se toca: cabe y no pasa del lado de su uso.
+    if (cabe && Math.max(ancho, alto) <= ladoDelUso) return original;
     for (let intento = 0; intento < 8; intento++) {
       const escala = Math.min(1, lado / Math.max(ancho, alto));
       const lienzo = document.createElement('canvas');
@@ -1400,7 +1414,8 @@ async function fotoParaGuardar(file) {
       ctx.fillRect(0, 0, lienzo.width, lienzo.height);
       ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
       const uri = lienzo.toDataURL('image/jpeg', calidad);
-      if (uri.length <= FOTO_TECHO_DATAURI) return uri;
+      // Una «reducida» que pesa más que la original que ya cabía no se manda: va la original.
+      if (uri.length <= FOTO_TECHO_DATAURI) return (cabe && uri.length >= original.length) ? original : uri;
       if (calidad > 0.65) calidad -= 0.1;
       else lado = Math.round(lado * 0.8);
     }

@@ -18,8 +18,12 @@
 // 🔴 El candado es del SERVIDOR (409 si el parte no es borrador). La pantalla solo deja de ofrecer el
 // botón y el texto en un parte firmado: un botón cuya única respuesta es un error no se pinta.
 //
-// La foto se reduce ANTES de subir con `fotoParaGuardar` (expensesView.js, SCRUM-947): la misma regla
-// de tamaño que el gasto. Sin ella cargada, se manda tal cual y el servidor aplica su tope.
+// La foto se reduce ANTES de subir con `fotoParaGuardar(file, 'obra')` (expensesView.js, SCRUM-947 y
+// SCRUM-2041): lado mayor 1600 px en JPEG a 0,8, la pequeña tal cual. Ya no hay atajo «sin ella, tal
+// cual»: era el camino por el que una foto de 16 MP entraba entera en la base de datos.
+//
+// SCRUM-2041 · los inputs NO llevan `capture` (petición del PILOTO-1, 11-dic-2026: «ademas de sacar
+// fotos con el movil elegirlas de la galeria»): con él, el móvil abría la cámara sin dejar elegir.
 //
 // Sin `style=` en línea: el aspecto vive en styles.css (bloque «SCRUM-1938»).
 (function () {
@@ -280,7 +284,7 @@
       '<section class="parte-bloque" data-parte-fotos="1">' +
       '<h4 class="parte-paso-titulo">' + esc(TEXTOS_FOTOS_DEL_PARTE.titulo) + '</h4>' +
       (editable
-        ? '<input type="file" data-parte-foto-fichero="1" accept="image/*" capture="environment" hidden>' +
+        ? '<input type="file" data-parte-foto-fichero="1" accept="image/*" hidden>' +
           '<button type="button" class="parte-fotos-hacer" data-parte-foto-hacer="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.hacerFoto) + '</button>'
         : '') +
       '<p class="parte-fotos-aviso" data-parte-fotos-aviso="1" role="alert" hidden></p>' +
@@ -295,15 +299,9 @@
     return (e && e.data && typeof e.data.message === 'string') ? e.data.message : '';
   }
 
-  /** data-URI de un fichero: reducido con `fotoParaGuardar` si está, o leído tal cual. */
+  /** data-URI de una foto de obra, reducida con `fotoParaGuardar` (SCRUM-2041: sin atajo «tal cual»). */
   function dataUriDe(file) {
-    if (typeof window.fotoParaGuardar === 'function') return window.fotoParaGuardar(file);
-    return new Promise(function (ok, mal) {
-      var rd = new FileReader();
-      rd.onload = function () { ok(rd.result); };
-      rd.onerror = function () { mal(rd.error); };
-      rd.readAsDataURL(file);
-    });
+    return window.fotoParaGuardar(file, 'obra');
   }
 
   function mimeDe(dataUri, file) {
@@ -541,7 +539,7 @@
       cuerpo.className = 'trabajo-fotos';
       cuerpo.innerHTML =
         (destino
-          ? '<input type="file" data-trabajo-foto-fichero="1" accept="image/*" capture="environment" hidden>' +
+          ? '<input type="file" data-trabajo-foto-fichero="1" accept="image/*" hidden>' +
             '<button type="button" class="parte-fotos-hacer" data-trabajo-foto-hacer="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.hacerFoto) + '</button>'
           : '') +
         '<p class="parte-fotos-aviso" data-trabajo-fotos-aviso="1" role="alert" hidden></p>' +
