@@ -142,13 +142,19 @@ test('SCRUM-1905 · H3b: la cabecera desconocida NO se adivina: queda sin decidi
   comprobarRecuento(plan);
   assert.equal(plan.mapeo.filaCabecera, 3);
   const col = plan.columnas;
-  // E-mial, Domic., Pob: el diccionario no las conoce y su contenido no decide → «ignorar», origen «ninguno».
+  // E-mial: el diccionario no la conoce y su contenido no decide → «ignorar», origen «ninguno».
   // (E-mial trae correos, pero compite por el correo con «Teléfono», reconocida: gana esa — SCRUM-1956e.)
-  for (const j of [2, 3, 4]) {
+  for (const j of [2]) {
     assert.equal(col[j].rol, 'ignorar', `columna ${j} (${col[j].cabecera})`);
     assert.equal(col[j].origen, 'ninguno', `columna ${j} (${col[j].cabecera})`);
     assert.ok(col[j].muestras.length > 0, `columna ${j} sin muestras: la vista previa no podría enseñarla`);
   }
+  // SCRUM-1956i (decisión del fundador, 11-dic-2026: «que las muy claras las adivine, pero que se pueda modificar»):
+  // «Domic.» y «Pob» son abreviaturas MUY CLARAS de un rol de texto → se adivinan, con origen «abreviatura», y la
+  // vista previa las deja cambiar como a cualquier columna. Su control negativo, el caso «H3b CONTROL 1956i» de
+  // abajo: las MISMAS cabeceras con contenido que valida como dato siguen en «ignorar».
+  assert.deepEqual([col[3].cabecera, col[3].rol, col[3].origen], ['Domic.', 'direccion', 'abreviatura']);
+  assert.deepEqual([col[4].cabecera, col[4].rol, col[4].origen], ['Pob', 'ciudad', 'abreviatura']);
   // SCRUM-1956e (aprobado por el orquestador, SCRUM-1656 c.23378): «Tfno» y «C.Post» tampoco se LEEN, pero la
   // MAYORÍA de sus celdas valida (teléfonos, CP) → decide el CONTENIDO. Su control negativo, el caso «H3b CONTROL»
   // de abajo: la MISMA cabecera con contenido que no valida sigue en «ignorar».
@@ -194,10 +200,42 @@ test('SCRUM-1905 · H3b CONTROL: «Tfno» y «C.Post» con contenido que NO vali
   }
 });
 
+// SCRUM-1956i · CONTROL NEGATIVO de las dos aserciones que cambia 1956i en el caso H3b («Domic.» y «Pob» se adivinan):
+// la MISMA cabecera que H3b, con «Domic.» y «Pob» llenas de NIF. El contenido contradice a la abreviatura (la mayoría
+// de sus celdas valida como dato) y gana el contenido: ni dirección ni ciudad. El resto del fichero es el de H3b.
+const H3B_DOMIC_CON_DATOS = [
+  'CLIENTES;;;;;;;;',
+  ';;;;;;;;',
+  H3B_CAB,
+  `Talleres Norte SL;000 00 00 21;info@tallernorte.es;${dni(34567890)};${dni(45678901)};48001;${cif('B', '1234567')};contacto@tallernorte.es;`,
+  `Ana Pérez;000 000 022;ana@ejemplo.es;${dni(56789012)};${dni(67890123)};28013;${dni(12345678)};ana.casa@ejemplo.es;llamar por la tarde`,
+  H3B_CAB,
+  `Carla Ruiz;000 000 023;carla@ejemplo.es;${dni(78901234)};${dni(89012345)};41001;${dni(23456789)};;`,
+  'Total;;;;;;;;',
+].join('\n');
+
+test('SCRUM-1905 · H3b CONTROL 1956i: «Domic.» y «Pob» con contenido que valida como dato NO se adivinan (gana el contenido)', async () => {
+  const plan = await analizar(await csv(H3B_DOMIC_CON_DATOS));
+  comprobarRecuento(plan);
+  assert.equal(plan.mapeo.filaCabecera, 3);
+  const col = plan.columnas;
+  assert.deepEqual([col[3].cabecera, col[4].cabecera], ['Domic.', 'Pob'], 'la misma cabecera que H3b');
+  for (const j of [3, 4]) assert.deepEqual([col[j].rol, col[j].origen], ['ignorar', 'ninguno'], `columna ${j} (${col[j].cabecera})`);
+  const clientes = importables(plan);
+  assert.equal(clientes.length, 3, 'los tres clientes de H3b, para que lo de abajo no sea un «todos» sobre nadie');
+  for (const c of clientes) assert.deepEqual([c.billingAddress, c.billingCity], [null, null], `${c.name}: ni dirección ni ciudad por la abreviatura`);
+});
+
 // SCRUM-1956e · Los controles negativos tienen que CAER si la cura decidiera por el nombre. Se corren con
 // `node docs/master/evidencias/SCRUM-1956/mutar-motor.mjs tests/scrum1905-importador-motor.test.mjs` (y meta:mutaciones).
 // (Los textos van en literal, repetidos: el lector del catálogo es por AST y solo lee literales.)
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // SCRUM-1956i: la abreviatura se adivina aunque el contenido la contradiga.
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'if (!rol || datos.length === 0 || validaComoDato(datos))',
+    a: 'if (!rol || datos.length === 0)',
+    cae: 'SCRUM-1905 · H3b CONTROL 1956i: «Domic.» y «Pob» con contenido que valida como dato NO se adivinan (gana el contenido)',
+  },
   { // la cura ASIGNA por el nombre: «Tfno» → teléfono y «C.Post» → CP, valide o no su contenido.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
     de: 'const roles = COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));',
@@ -369,10 +407,12 @@ test('SCRUM-1905 · cerebro: si discrepa en una columna que el código YA decidi
   assert.deepEqual(h3b.columnas[0].sugerencia, { rol: 'notas', origen: 'modelo', modelo: 'falso-1', discrepa: true });
   assert.equal(h3b.columnas[0].rol, 'nombre', 'la discrepancia no pisa lo que decidió el código');
   // SCRUM-1956e (SCRUM-1656 c.23378): «Tfno» ya la decide el código por CONTENIDO, y el modelo dice lo mismo →
-  // no queda nada que sugerir. La sugerencia sobre una columna SIN decidir se mira en «Domic.».
+  // no queda nada que sugerir. SCRUM-1956i: «Domic.» también la decide ya el código (abreviatura muy clara,
+  // decisión del fundador) y el modelo dice lo mismo; la sugerencia sobre una columna SIN decidir se mira en «E-mial».
   assert.deepEqual([h3b.columnas[1].rol, h3b.columnas[1].origen], ['telefono', 'contenido']);
   assert.equal(h3b.columnas[1].sugerencia, undefined);
-  assert.deepEqual(h3b.columnas[3].sugerencia, { rol: 'direccion', origen: 'modelo', modelo: 'falso-1', discrepa: false });
+  assert.deepEqual([h3b.columnas[3].rol, h3b.columnas[3].origen, h3b.columnas[3].sugerencia], ['direccion', 'abreviatura', undefined]);
+  assert.deepEqual(h3b.columnas[2].sugerencia, { rol: 'correo', origen: 'modelo', modelo: 'falso-1', discrepa: false });
   // CONTROL NEGATIVO: misma cabecera, mismo modelo, «Tfno» y «C.Post» sin nada que valide. Ni el código asigna
   // teléfono/CP ni se SUGIEREN: el contenido desmiente al modelo, y el nombre solo no decide nunca.
   const neg = await analizar(await csv(H3B_SIN_VALIDAR), { cerebro: cerebroFalso(sugerido) });
@@ -380,7 +420,7 @@ test('SCRUM-1905 · cerebro: si discrepa en una columna que el código YA decidi
   assert.deepEqual([neg.columnas[1].rol, neg.columnas[5].rol], ['ignorar', 'ignorar']);
   assert.equal(neg.columnas[1].sugerencia, undefined, 'no se sugiere teléfono por el nombre');
   assert.equal(neg.columnas[5].sugerencia, undefined, 'ni CP');
-  assert.equal(neg.columnas[3].sugerencia?.rol, 'direccion', 'control positivo: el modelo SÍ llega a este fichero');
+  assert.equal(neg.columnas[2].sugerencia?.rol, 'correo', 'control positivo: el modelo SÍ llega a este fichero');
 });
 
 test('SCRUM-1905 · cerebro: «ninguno», un adaptador que revienta y uno que devuelve basura dan el MISMO plan que sin cerebro', async () => {

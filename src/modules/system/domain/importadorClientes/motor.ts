@@ -25,6 +25,10 @@
 // por contenido COMPROBABLE: un correo se comprueba con una celda; un nombre, nunca. Desde SCRUM-1956e,
 // una cabecera fuera del diccionario tampoco se lee, pero su columna se decide por contenido si la
 // MAYORÍA de sus celdas se comprueba y no compite por el campo con otra (ver `proponerColumnas`).
+// Desde SCRUM-1956i (decisión del fundador, 11-dic-2026: «que las muy claras las adivine, pero que se pueda
+// modificar»), una abreviatura MUY CLARA de un rol de TEXTO («NOM.», «Domic.», «Pobl.») sí se adivina, con la
+// regla estrecha de `abreviaturaClara` y origen `abreviatura`. «Tfno» sigue sin leerse (lo decide el contenido) y
+// «NOMBRE COMUNIDAD» también (dos palabras no son una abreviatura).
 //
 // Los motivos son CÓDIGOS estables, no textos de pantalla (los textos los firma el fundador).
 
@@ -52,7 +56,8 @@ export type Tabla = {
 
 export type Mapeo = { filaCabecera: number | null; columnas: Rol[] };
 
-export type OrigenColumna = 'diccionario' | 'contenido' | 'ninguno' | 'persona';
+/** SCRUM-1956i · `abreviatura`: el código la ADIVINÓ por una abreviatura muy clara de la cabecera (`abreviaturaClara`). */
+export type OrigenColumna = 'diccionario' | 'contenido' | 'abreviatura' | 'ninguno' | 'persona';
 
 export type Sugerencia = { rol: Rol; origen: 'modelo'; modelo: string; discrepa: boolean };
 
@@ -185,29 +190,59 @@ function elegirSeparador(t: string): string {
 
 // ── El diccionario CERRADO de cabeceras ────────────────────────────────────────
 // Igualdad EXACTA sobre la cabecera normalizada (minúsculas, sin tildes, sin separadores). Nada de
-// «se parece a»: lo que no está aquí lo decide la persona.
+// «se parece a»: lo que no está aquí lo decide la persona (salvo la abreviatura MUY CLARA de SCRUM-1956i).
+// SCRUM-1956i · Las formas de DOS o más palabras se escriben con su espacio («razon social»): la cabecera se
+// compara sin él (`normalizarCabecera`), así que el diccionario EXACTO no cambia; el espacio solo le dice a
+// `abreviaturaClara` qué formas son de una palabra.
 const DICCIONARIO: Record<Exclude<Rol, 'ignorar'>, string[]> = {
   // SCRUM-1956 · «NOMBRE PARTICULAR» (H4b del banco): forma EXACTA, como las demás. «NOMBRE COMUNIDAD»
   // sigue fuera a propósito (SCRUM-1905): un prefijo no es un nombre.
-  nombre: ['nombre', 'name', 'cliente', 'razonsocial', 'nombrecompleto', 'nombreyapellidos', 'nombrecliente', 'nombreparticular', 'nombrefiscal'],
-  apellidos: ['apellidos', 'apellido', 'surname', 'lastname'],
-  telefono: ['telefono', 'telefonos', 'phone', 'tel', 'telefono1', 'telefono2', 'tlf', 'fijo', 'movil', 'mobile', 'celular', 'telefonomovil', 'telefonofijo'],
-  correo: ['email', 'correo', 'mail', 'correoelectronico', 'emails'],
-  contacto: ['contacto', 'datosdecontacto', 'contact'],
-  nif: ['nif', 'cif', 'dni', 'nie', 'taxid', 'nifcif', 'cifnif', 'dninif', 'nifdni', 'identificacionfiscal'],
-  direccion: ['direccion', 'direccionfiscal', 'domicilio', 'calle', 'address'],
-  cp: ['cp', 'codigopostal', 'codpostal', 'postal', 'postalcode', 'zip'],
+  nombre: ['nombre', 'name', 'cliente', 'razon social', 'nombre completo', 'nombre y apellidos', 'nombre cliente', 'nombre particular', 'nombre fiscal'],
+  apellidos: ['apellidos', 'apellido', 'surname', 'last name'],
+  telefono: ['telefono', 'telefonos', 'phone', 'tel', 'telefono 1', 'telefono 2', 'tlf', 'fijo', 'movil', 'mobile', 'celular', 'telefono movil', 'telefono fijo'],
+  correo: ['email', 'correo', 'mail', 'correo electronico', 'emails'],
+  contacto: ['contacto', 'datos de contacto', 'contact'],
+  nif: ['nif', 'cif', 'dni', 'nie', 'tax id', 'nif cif', 'cif nif', 'dni nif', 'nif dni', 'identificacion fiscal'],
+  direccion: ['direccion', 'direccion fiscal', 'domicilio', 'calle', 'address'],
+  cp: ['cp', 'codigo postal', 'cod postal', 'postal', 'postal code', 'zip'],
   ciudad: ['ciudad', 'localidad', 'poblacion', 'municipio', 'city'],
   provincia: ['provincia', 'province'],
   notas: ['notas', 'notes', 'nota', 'observaciones', 'comentarios', 'obs'],
 };
-const ROL_POR_CABECERA = new Map<string, Rol>(
-  Object.entries(DICCIONARIO).flatMap(([rol, formas]) => formas.map((f) => [f, rol as Rol] as const)),
-);
+/** [forma normalizada, rol, ¿es UNA palabra?] */
+type Forma = readonly [string, Rol, boolean];
+const FORMAS: readonly Forma[] = Object.entries(DICCIONARIO).flatMap(([rol, formas]) =>
+  formas.map((f): Forma => [normalizarCabecera(f), rol as Rol, !f.includes(' ')]));
+const ROL_POR_CABECERA = new Map<string, Rol>(FORMAS.map(([f, rol]) => [f, rol] as const));
 
 function rolDeCabecera(celda: string): Rol | null {
   const n = normalizarCabecera(celda);
   return n ? ROL_POR_CABECERA.get(n) ?? null : null;
+}
+
+/**
+ * SCRUM-1956i · ¿Es la cabecera una abreviatura MUY CLARA de un rol de texto? Decisión del fundador (11-dic-2026,
+ * tarjeta decision-ia-abreviaturas): «que las muy claras las adivine, pero que se pueda modificar». Muy clara es
+ * TODO esto a la vez:
+ *   ① UNA palabra de 3 letras o más, con punto final o sin él («NOM.», «Domic», «Pobl.»);
+ *   ③ todas las formas del diccionario que empiezan así son del MISMO rol (dos roles: ambigua, no se adivina);
+ *   ② y alguna de ellas es de UNA palabra («Razón» solo empieza «razon social»: no);
+ *   ④ el rol es de TEXTO (nombre, apellidos, dirección, ciudad, provincia). Teléfono, correo, NIF y CP los decide
+ *      el contenido (SCRUM-1956e); notas y contacto se lo tragan todo y sus abreviaturas chocan («Com.», «Cont.»).
+ * Lo que mira el CONTENIDO (⑤) y la competencia (⑥) van en `proponerColumnas`. `formas` existe para probar ③ con
+ * un diccionario de ensayo: con el de hoy ningún principio de 3+ letras es de dos roles.
+ */
+export function abreviaturaClara(cabecera: string, formas: readonly Forma[] = FORMAS): Rol | null {
+  const limpia = String(cabecera ?? '').trim();
+  if (!/^\p{L}{3,}\.?$/u.test(limpia)) return null;
+  const n = normalizarCabecera(limpia);
+  if (n.length < 3) return null;
+  const empiezan = formas.filter(([f]) => f.length > n.length && f.startsWith(n));
+  const roles = new Set(empiezan.map(([, rol]) => rol));
+  if (roles.size !== 1) return null;
+  if (!empiezan.some(([, , unaPalabra]) => unaPalabra)) return null;
+  const [rol] = roles;
+  return ROLES_DE_TEXTO.includes(rol) ? rol : null;
 }
 
 // ── Lectores de datos COMPROBABLES ─────────────────────────────────────────────
@@ -435,6 +470,25 @@ function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Pre
     if (k.campos.every((campo) => cuantas.get(campo) === 1)) columnas[k.j] = { ...columnas[k.j], rol: k.rol, origen: 'contenido' };
     else if (k.campos.some((campo) => deReconocida.has(campo))) decididasEnIgnorar.add(k.j);
   }
+
+  // SCRUM-1956i · Lo que sigue sin decidir y tiene una cabecera que es una abreviatura MUY CLARA (`abreviaturaClara`)
+  // toma ese rol con origen `abreviatura`, DESPUÉS del contenido y sin pisarlo:
+  //   ⑤ si la mayoría de sus celdas valida como teléfono, correo, NIF o CP, el contenido la contradice: no se adivina
+  //     (y si el contenido ya la decidió, aquí no llega);
+  //   ⑥ si otra columna ya tiene ese rol, u otra abreviatura lo adivina también, compiten y no se adivina ninguna.
+  // La persona lo puede cambiar en la vista previa como cualquier columna (ley ②), y el modelo puede discrepar.
+  const abreviadas = columnas.flatMap((c) => {
+    if (c.origen !== 'ninguno') return [];
+    const rol = abreviaturaClara(c.cabecera);
+    const datos = datosDe[c.indice];
+    if (!rol || datos.length === 0 || validaComoDato(datos)) return [];
+    return [{ j: c.indice, rol }];
+  });
+  const yaTienen = new Set(columnas.filter((c) => c.rol !== 'ignorar').map((c) => c.rol));
+  const compiten = new Set(abreviadas.map((k) => k.rol).filter((rol, i, todos) => yaTienen.has(rol) || todos.indexOf(rol) !== i));
+  for (const k of abreviadas) {
+    if (!compiten.has(k.rol)) columnas[k.j] = { ...columnas[k.j], rol: k.rol, origen: 'abreviatura' };
+  }
   return { columnas, decididasEnIgnorar };
 }
 
@@ -654,6 +708,9 @@ function laPistaSeTira(j: number, rol: Rol, columnas: Columna[], datosDe: string
   if (ROLES_DE_TEXTO.includes(rol) && validaComoDato(datos)) return true;
   if (col.origen === 'contenido' || decididasEnIgnorar.has(j)) return true;
   if (col.origen === 'diccionario' && rol === 'ignorar') return true;
+  // SCRUM-1956i · Lo ADIVINADO por abreviatura, igual que lo reconocido: «ignorar» se tira (solo quita datos); otro
+  // rol se queda con `discrepa: true`, a la vista, para que la persona vea que el modelo no está de acuerdo.
+  if (col.origen === 'abreviatura' && rol === 'ignorar') return true;
   const ocupados = camposDeReconocidas(columnas, datosDe, j);
   return camposQueLlena(rol, datos, false).some((campo) => ocupados.has(campo));
 }
@@ -661,8 +718,9 @@ function laPistaSeTira(j: number, rol: Rol, columnas: Columna[], datosDe: string
 async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, propuesta: Propuesta, previa: Previa[]): Promise<EstadoCerebro> {
   const { columnas, decididasEnIgnorar } = propuesta;
   const estado: EstadoCerebro = { adaptador: cerebro.adaptador, consultado: false, ok: false, motivo: null, modelo: null, origen: 'codigo', tareaVersion: null };
-  // Solo se pregunta si hay algo SIN decidir: un fichero que el código entiende entero no gasta.
-  if (!columnas.some((c) => c.origen === 'ninguno' && c.muestras.length > 0)) {
+  // Solo se pregunta si hay algo SIN decidir: un fichero que el código entiende entero no gasta. Lo ADIVINADO por
+  // abreviatura cuenta como sin confirmar (SCRUM-1956i): antes eran columnas `ninguno` y se preguntaba igual.
+  if (!columnas.some((c) => (c.origen === 'ninguno' || c.origen === 'abreviatura') && c.muestras.length > 0)) {
     estado.motivo = 'no_hace_falta';
     return estado;
   }
