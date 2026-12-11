@@ -823,3 +823,10 @@ No se muta el `return null` de entrada de `cabeceraAbreviada` («no hay datos qu
 | Test en rojo primero, mutaciones que lo tumben | 3 rojos sobre la base (① verde a propósito, explicado); catálogo 5 de 5 |
 | vecinos del importador en verde, guards:entrada y npm run pre-push salida 0 | «Medido» y «Resultado» |
 | Me mandas la punta SIN empujar, con las cifras | mensaje de entrega |
+
+## Resultado (árbol final)
+
+- Commits, en orden: `9e390cd27` (motor + test nuevo) · merge de `origin/main` `a09c437c9` (`0e1c8037c`) · `ee80cf73d` (registro + `banco-por-familia.mjs`) · este (resultado).
+- `npm run guards:entrada`: **187/187**, salida 0, al primer pase.
+- `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban), **salida 0**.
+- LOCAL, sin empujar. El empuje lo hace el orquestador tras revisar el diff.
