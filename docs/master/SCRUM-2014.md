@@ -666,5 +666,11 @@ producción (`/health` = `d2b773ed1`). Fotos y medidas en `D:/MILLONARIO/cobroFl
 
 ### Antes de entregar
 
-- PREPUSH_PENDIENTE
+- `npm run pre-push` **verde** (39 ficheros: guards:entrada 17 y los que tumban 22, 0 hallazgos, 0 ciegos). Con el
+  test, los de declaración que tumbaron el CI de 2014c (`scrum719`, `scrum810`, `scrum810b`), el censo de textos
+  `scrum601` y los 5 de árbol entero que solo corren en el CI (195, 414, 694, 710b, 737): **97/97**.
+- Los 275 tests que barren el árbol (`readdirSync`, `ls-files`, `globSync`…), 7 tandas, 0 ciegas: **2464 tests: 2457
+  pass · 1 fail · 6 skip**. El fallo es `scrum351` (topología de `node_modules`): recorre todos los worktrees de ESTA
+  máquina y encuentra 30 `node_modules` rotos de otras sesiones. Es del entorno: sale igual en el árbol de
+  SCRUM-2010e, y en el CI no hay otros worktrees.
 - **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
