@@ -158,3 +158,130 @@ añadir; los dos se miran a ojo. Que se abra el ticket lo decide el orquestador:
 - `npm run pre-push`
 - A mano: `tests/scrum836-ancla-de-mutacion-viva.test.mjs`, `tests/scrum411-exports-inalcanzables.test.mjs`,
   `tests/scrum1294-a9-leccion-en-a10.test.mjs`
+
+---
+
+# SCRUM-2039b · apéndice · el guard de los apéndices entrelazados: job y pre-push (S5)
+
+**Medido contra:** `origin/main` = `c01c1d719e2c0f0d2ca31b62bda10abaa9d91011` · 2026-12-11T18:37:27Z
+A9: sin fallo que generalice — dos tropiezos de banco, cazados antes de entregar: una cifra mal sumada en mi test (16 donde S0 midió 18) y un analizador de mutaciones que cortaba los nombres con paréntesis
+
+**Rama:** `scrum-2039b-guard-apendices`, de `origin/main` · worktree `D:/yaqu-wt/s5-2039b` · **Gate:** commit LOCAL;
+el push lo hace el orquestador.
+
+## La orden
+
+Encargo del orquestador a la S5, 11-dic-2026 (tarde): la propuesta de guard de S0 (arriba). ① El job
+`conflicto-de-registro` pasa la comprobación de S0 sobre cada registro que juntó su merge `union`; si no sale bien,
+no empuja y lo dice en el resumen con el fichero y los tramos. ② Si cabe, lo mismo en `npm run pre-push`.
+Prohibido quitar `merge=union` o cambiar cómo se hacen los merges. Durante el trabajo, por `SendMessage`, el
+orquestador levantó esa prohibición SOLO para invertir el orden de los dos argumentos del merge del job, y aceptó
+98 de 130 (abajo). Ninguna decisión del fundador citada.
+
+## PASO 0
+
+`decidir()` del job, con los padres REALES de los merges, antes de tocar nada: `2a61774a6` (1956o) → `EMPUJAR`;
+`6b13c009c` (1956q, S1) → `EMPUJAR`; `ad1c59d51` (1956f) → `NO-EMPUJA` por `FUERA-DE-REGISTRO` (chocaba también en
+`.claude/carriles.json`). El job empujaba registros entrelazados.
+
+## El dato que cambió el encargo: `union` pone primero lo de «ours»
+
+El job hacía `merge-tree <PR> <main>`: «ours» era el PR, y `union` escribe primero las líneas de «ours». Así, aunque
+no se entrelacen, el apéndice del PR queda DELANTE del de main, y la comprobación de S0 («un tramo, al final») no
+pasa casi nunca. Medido con `docs/master/evidencias/SCRUM-2039/tres-variantes.mjs` sobre los **130 merges que empujó
+el job y están en `main`** (1 registro en conflicto por merge). Control: con el orden de entonces, `merge-tree`
+reproduce el árbol real en 130/130.
+
+| variante | pasan (por merge) |
+|---|---|
+| hoy · PR como «ours» · estricta (A) | 1 / 130 |
+| hoy · PR como «ours» · un tramo donde sea, nunca en `-0,0` (B) | 103 / 130 |
+| invertido · main como «ours» · estricta (A), con la excepción de «sin salto final» | **98 / 130** ← la entregada |
+| invertido · main como «ours» · (B) | 112 / 130 |
+
+Sin la excepción de «sin salto final», la invertida estricta da 93. Desglose por registro — hoy: bloque delante 102 ·
+bloque en `-0,0` 9 · entrelazados 15 · sin tramos (resultado = main) 3 · bien 1. Invertido: bien 93 · bien sin salto
+final 5 · bloque delante 14 · entrelazados 15 · sin tramos 3. Fuera de los registros, invertir **no cambia nada**:
+0 de 130 árboles difieren en un fichero que no sea registro, y 0 merges pasan a tener conflicto. Los 32 que no pasan
+vuelven a resolverse a mano, que es lo seguro.
+
+**Los 15 entrelazados**, que siguen entrelazados con el orden invertido, para que se puedan revisar:
+
+| registro | merges |
+|---|---|
+| `docs/master/SCRUM-1787.md` ×6 | `42c067f7b` · `5bcc4e6ca` · `c57b1672f` · `f7350fd16` · `28b934f7d` · `fbf5d2cb9` |
+| `docs/equipo/cicatrices/J1.md` ×3 | `f7c0c791a` · `e5cd20c0a` · `2c1273fc2` |
+| `docs/master/SCRUM-1807.md` | `973604ddc` |
+| `docs/master/SCRUM-1732.md` | `24a3ade8b` |
+| `docs/master/SCRUM-1756.md` | `2b20d4c89` |
+| `docs/master/SCRUM-1647.md` | `2babe8ab8` |
+| `docs/master/SCRUM-1569.md` | `fa1897e48` |
+| `docs/master/SCRUM-964.md` | `18c3e3686` |
+
+Están en `main` desde que se mergearon: este guard solo impide los siguientes. Revisarlos es otra tarea.
+
+## Lo que cambia
+
+| fichero | qué |
+|---|---|
+| `scripts/conflicto-de-registro.mjs` | `apendiceAlFinal()` (la comprobación de S0, con su excepción) · `registrosTraidosDeMain()` (para el pre-push) · en `decidir()`: el merge con main como «ours» y la cerradura 3, que devuelve `NO-EMPUJA` / `APENDICE-MEZCLADO` con fichero, tramos y por qué |
+| `.github/workflows/conflicto-de-registro.yml` | el resumen de `NO SE TOCA` lista cada registro mezclado con sus tramos; la cabecera lo cuenta |
+| `scripts/pre-push.mjs` | paso 3/3: los merges de main que la rama trae y no están en ningún remoto de origin; cada registro que tocaron los dos lados se mira en la PUNTA contra el último main que trae la rama. MAL → ROJO (1) con fichero, tramos y la receta de `nunca-mas.md` entrada 8; no poder mirar → CIEGO (2) |
+| `tests/scrum2039b-apendice-al-final.test.mjs` | NUEVO, 21 tests: juguetes, los merges reales, el job por efecto y el pre-push |
+| `docs/master/evidencias/SCRUM-2039/tres-variantes.mjs` | la medida de las cuatro variantes |
+
+Las tres cerraduras de antes siguen igual. Los tests del job que ya había (839c, 839d, 839e) pasan sin tocar sus
+juguetes: con main como «ours», sus dos apéndices quedan en el orden bueno.
+
+## El falso positivo de «main sin salto final»: se acepta, estrecho
+
+64 de los 1.522 registros de `main` acababan sin salto de línea (11-dic). Sin excepción, ninguno se podría juntar
+solo. Se acepta UN caso: el tramo es `@@ -N +N,M @@`, su `-` es la última línea de main, la siguiente es
+`\ No newline…` y el primer `+` es esa misma línea; el resto, solo sumas. Si la última línea cambia, es MAL (test
+propio y mutación propia). Caso real: `baa127332` → `@@ -386 +386,120 @@`, BIEN. La otra forma que S0 apuntó, main
+que corrige una línea vieja del registro, sigue saliendo MAL: queda a mano.
+
+## Controles
+
+| caso | sale | |
+|---|---|---|
+| `2a61774a6` contra su `^2` (1956o) | MAL · `@@ -1094,0 …` y `@@ -1185,0 …` (N = 1.234), «entrelazado» | test |
+| `acab85622` contra `2a61774a6^2` | BIEN · `@@ -1234,0 +1235,78 @@` | test |
+| `ad1c59d51` contra su `^2` (1956f) | MAL · `@@ -0,0 +1,100 @@` (N = 386), delante de main entero | test |
+| `baa127332` contra `ad1c59d51^2` | BIEN, por la excepción · `@@ -386 +386,120 @@` | test |
+| `6b13c009c` contra su `^2` (1956q) | MAL · `@@ -1234,0 …` y `@@ -1303,0 …` (N = 1.312) | a mano |
+| `ba6fbc70f` contra `6b13c009c^2` | BIEN · `@@ -1312,0 +1313,72 @@` | a mano |
+| `decidir()` con los padres reales de `2a61774a6` y de `6b13c009c`, ya invertido | `NO-EMPUJA` / `APENDICE-MEZCLADO`: comparten líneas y siguen entrelazados | test (el primero) |
+| juguete de S0 en `D:/yaqu-tmp/s5-2039b/juguete`, fuera del repo | merge: MAL, `-4,0` y `-12,0` (N = 18), lo mismo que el comando a mano; rehecho: BIEN, `-18,0 +19,14` | a mano |
+| `npm run pre-push` de verdad, en un worktree desechable con un merge de main entrelazado sin empujar | paso 3 ROJO con fichero y tramo, salida 1; rehecho el registro, paso 3 verde | a mano, worktree y rama borrados |
+
+El paso del pre-push mira lo que NO está en ningún remoto: sobre la rama de 1956q, ya empujada por el orquestador
+mientras medía, dice «0 merges», que es lo cierto.
+
+Rojo primero: el test entró en rojo, 20 de 20, contra el código de antes (commit
+`1e6fe3354fdcf09afb10c56c641e02aedfb51411`). El job empujaba el entrelazado, y el positivo dejaba «PR delante de
+main».
+
+Mutaciones: catálogo → `tests/scrum2039b-apendice-al-final.test.mjs`
+
+Nueve, aplicadas una a una sobre la base sin mutar (21/21), cada una con `git diff --numstat` 1/1 y restaurada con
+`git restore --source=HEAD`: las nueve mueren en el test que declaran, y el árbol queda limpio. La nº 3 (`!== 1` →
+`< 1`) vivía: con dos tramos el primero nunca está en `-N,0`, así que el veredicto no cambiaba; ahora el control
+real exige el diagnóstico «entrelazado», que es lo que lee quien corre el pre-push.
+
+## Pruebas
+
+- `tests/scrum2039b-apendice-al-final.test.mjs` 21/21
+- Vecinos: `tests/scrum839c-la-pasada-se-ejecuta.test.mjs`, `tests/scrum839d-union-solo-en-el-registro.test.mjs`,
+  `tests/scrum839e-solo-pr-armados.test.mjs`, `tests/scrum1933-pre-push.test.mjs`, `tests/scrum1263-gancho-pre-push.test.mjs`
+- A mano: `tests/scrum836-ancla-de-mutacion-viva.test.mjs`, `tests/scrum411-exports-inalcanzables.test.mjs`,
+  `tests/scrum262-telefonos-de-prueba.test.mjs`, `tests/scrum414-url-a-mano.test.mjs`,
+  `tests/scrum419-ci-declara-lo-que-no-corre.test.mjs`: 62/62, 0 saltados
+- `npm run guards:entrada` · `npm run pre-push`
+- Este apéndice, con su propia comprobación: contra el `SCRUM-2039.md` de `main`, un tramo al final
+
+## Lo que NO se hizo
+
+- No se empuja nada (lo hace el orquestador). El ticket no se cierra: es la parte 2 de 2.
+- El orden de los merges que hace cada sesión a mano (`git merge origin/main`) no cambia: el pre-push lo comprueba
+  y, si sale mal, pide rehacerlo.
