@@ -134,7 +134,6 @@ const SHELL = [
   '/dashboard/js/quoteRequestsView.js',
   '/dashboard/js/customerDetailView.js',
   '/dashboard/js/globalSearch.js',
-  '/dashboard/js/csvImport.js',
   '/dashboard/js/distintivoIA.js', // S2 · SCRUM-1927
   '/dashboard/js/importadorVistaPrevia.js', // S2 · SCRUM-1905b
   '/dashboard/js/tutorial.js',

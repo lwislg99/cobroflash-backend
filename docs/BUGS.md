@@ -1329,6 +1329,11 @@
 - **Causa:** la lista blanca de SCRUM-164 se escribió antes de SCRUM-650 (asignar a varios). Ningún test lo cubre: `tests/scrum164-gate-por-campo.test.mjs` solo prueba `{ assignedUserId: 3 }`.
 - **Arreglo (S1, PENDIENTE, sin tocar aquí):** que `adminOnlyJobField` devuelva el campo también con `assignedUserIds`, con rojo-primero en scrum164 y la prueba por ruta como técnico (403). Va ANTES de SCRUM-2008, que abre una puerta propia y estrecha para que el técnico se pase el trabajo (`docs/master/SCRUM-2006.md`).
 
+### [ ] SCRUM-2014 (hallazgo H1) · La factura del trabajo o del parte, una vez emitida, no sale en la ficha del trabajo ni en su dinero
+- **Síntoma (MEDIDO en yaqu.app el 10-dic-2026, +qa/46, trabajo 77, solo GET):** el trabajo tiene 72,60 € facturados en F260006, un gasto facturado por «Factura del trabajo». La ficha no la enseña en ninguna pestaña: cero coincidencias en el DOM y en el texto de la página. `GET /admin/jobs/77` trae `invoices: []`, no hay pestaña «Facturas» y el bloque de dinero dice «Te falta por cobrar 1,21 € · Aceptado 1,21 € · Cobrado 0,00 €». Solo la ve `GET /admin/jobs/77/facturable`.
+- **Causa (leída en el código sobre `origin/main` 0451d96b5):** la ficha junta las facturas a partir de los presupuestos del trabajo (`jobs.routes.ts:766-768`) y sin presupuesto devuelve `invoices: []` (`:734`). `Invoice` no tiene `jobId`. Las facturas de parte (1780c) y del trabajo (1980 F2, `C7-trabajo`) cuelgan de `ParteTrabajo.invoiceId` y `Expense.invoiceId`, y la ficha no las une.
+- **Arreglo (S1, PENDIENTE, sin tocar aquí):** que el detalle del trabajo sume también las facturas cuyos partes o gastos del trabajo apuntan a ellas (lectura, sin esquema, regla 2), sin duplicar las que ya llegan por presupuesto, y que el rail de dinero las cuente. No es camino de emisión. Es la base de la pestaña «Facturas» de SCRUM-2014 (`docs/master/SCRUM-2014.md`).
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)

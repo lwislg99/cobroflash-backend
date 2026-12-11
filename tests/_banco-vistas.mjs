@@ -1181,7 +1181,6 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'clienteVolverALlamar.js', // SCRUM-1056 (CRM-15)
   'colaDeFirmas.js',
   'contacto.js',
-  'csvImport.js',
   // SCRUM-600 (DOC-10) · la única composición del cuerpo de `POST /admin/invoices`. Va ANTES de
   // `quotesView.js` y de `nuevaFacturaModal.js`: son las dos pantallas que la llaman.
   'cuerpoDelDocumentoSuelto.js',
