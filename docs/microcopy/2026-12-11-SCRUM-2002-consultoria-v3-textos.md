@@ -8,6 +8,11 @@ enseñaba la página v3 en la vista previa con los 73 textos de `consultoria-v3-
 marcados en naranja. Lo transcribe aquí la sesión que lo aplica (S7, que hereda la página de S2), por encargo del
 orquestador (SCRUM-1656 c.23400).
 
+**Publicación: aprobada por el fundador el 2026-12-11.** Literal «si publcia la web», en la ventana del
+orquestador, hacia las 14:2xZ (dato del orquestador en el encargo a la S7, no recontado). Esta ficha no espera
+ninguna aprobación más. Lo único que queda para el fundador son los huecos del párrafo siguiente, y están en
+`docs/PENDIENTES_FUNDADOR.md`.
+
 **Lo que NO firma este fichero.** Los seis huecos de la lista (cuarta cifra, «PENDIENTE DEL FUNDADOR» de Nosotros y
 de la ubicación del pie, aviso de vista previa): no son copia sino sitio para la que falta, y viven en `<template>`,
 fuera de la página. «lista propuesta · pendiente de firma» se retiró. Los cinco nombres nuevos del carrusel y los

@@ -162,7 +162,7 @@
     var arrancaQu = function () { if (document.fonts && document.fonts.ready) document.fonts.ready.then(formaQu); else formaQu(); };
     if (finoPuntero) quEl.parentNode.addEventListener('pointermove', function (e) { var r = quCv.getBoundingClientRect(); qu.raton(e.clientX - r.left, e.clientY - r.top); });
     if (finoPuntero) quEl.parentNode.addEventListener('pointerleave', function () { qu.raton(-1e4, -1e4); });
-    addEventListener('resize', formaQu);
+    window.addEventListener('resize', formaQu);
   }
   /* ── ② la figura: un lienzo fijo; su forma y su sitio los decide la sección que está en pantalla ─ */
   var fondoCv = document.getElementById('fondo');
@@ -313,8 +313,8 @@
     var r = fondo.forma(caja);
     forma.nivel = cal.i; forma.hechas++;
     var pP = r.muestra ? r.dentroP / r.muestra : 0, pV = r.luz ? r.visibles / r.luz : 0, pL = r.visibles ? r.dentroL / r.visibles : 0;
-    forma.txt = Math.round(pP * 100) + '% de ' + r.muestra + ' puntos en la caja · NaN ' + r.nan +
-      ' · luz ' + r.luz + ' px, con alfa ' + Math.round(pV * 100) + '%, en la caja ' + Math.round(pL * 100) + '% (nivel ' + (cal.i + 1) + ')';
+    forma.txt = (pP * 100).toFixed(0) + '% de ' + r.muestra + ' puntos en la caja · NaN ' + r.nan +
+      ' · luz ' + r.luz + ' px, con alfa ' + (pV * 100).toFixed(0) + '%, en la caja ' + (pL * 100).toFixed(0) + '% (nivel ' + (cal.i + 1) + ')';
     var mal = r.nan > 0 ? 'posiciones con NaN' : pP < 0.5 ? 'menos de la mitad de los puntos en su caja'
       : r.luz < 50 ? 'sin luz en el lienzo' : pV < 0.5 ? 'luz sin alfa (el navegador la tira)' : pL < 0.5 ? 'la luz cae fuera de la caja del cerebro' : '';
     if (mal) aRespaldo('la forma salió mal: ' + mal + ' (' + forma.txt + ')', false);
@@ -433,8 +433,8 @@
   // alrededor; al irse (o salir de la ventana) su fuerza baja y los puntos vuelven a su sitio
   var estela = new Float32Array(15), estelaK = 0, ultEstela = { x: 9, y: 9, t: 0 }, cursorDentro = 0;
   document.addEventListener('pointerleave', function () { cursorDentro = 0; });
-  addEventListener('blur', function () { cursorDentro = 0; });
-  addEventListener('pointermove', function (e) {
+  window.addEventListener('blur', function () { cursorDentro = 0; });
+  window.addEventListener('pointermove', function (e) {
     raton.x = e.clientX / innerWidth - 0.5; raton.y = e.clientY / innerHeight - 0.5;
     if (reduce || !finoPuntero) return;
     var nx = e.clientX / innerWidth * 2 - 1, ny = 1 - e.clientY / innerHeight * 2, ahora = performance.now();
@@ -584,7 +584,7 @@
     introEl.hidden = false; introUi.hidden = false;
     fondoCv.classList.add('arriba'); document.body.classList.add('intro-on');
     document.getElementById('intro-saltar').addEventListener('click', cierraIntro);
-    addEventListener('keydown', function (e) { if (e.key === 'Escape') cierraIntro(); });
+    window.addEventListener('keydown', function (e) { if (e.key === 'Escape') cierraIntro(); });
     // ronda 5: el cerebro se empieza a construir cuando hay puntos (llega la imagen o, a los 1,6 s, el
     // respaldo); la cuenta de la intro y su salida de emergencia arrancan entonces
     // ronda 10 (el fundador: «se crea muy pronto… tiene que ir completándose poco a poco»): 5,2 s (antes 2,6 s con
@@ -782,8 +782,8 @@
   }
   medidaRiel();
   recorrePilares();
-  addEventListener('scroll', recorrePilares, { passive: true });
-  addEventListener('resize', function () { medidaRiel(); recorrePilares(); });
+  window.addEventListener('scroll', recorrePilares, { passive: true });
+  window.addEventListener('resize', function () { medidaRiel(); recorrePilares(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(medidaRiel);
 
   /* ── ③ el cable del método: vertical, se enciende con el scroll y enciende los nudos de la figura ─ */
@@ -827,8 +827,8 @@
   }
   if (cable && svg) {
     trazaCable();
-    addEventListener('resize', trazaCable);
-    addEventListener('scroll', enciendeCable, { passive: true });
+    window.addEventListener('resize', trazaCable);
+    window.addEventListener('scroll', enciendeCable, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(trazaCable);
   }
 
@@ -848,8 +848,8 @@
     capas.classList.toggle('aprobada', iaP >= 0.999);
   }
   alimentaIA();
-  addEventListener('scroll', alimentaIA, { passive: true });
-  addEventListener('resize', alimentaIA);
+  window.addEventListener('scroll', alimentaIA, { passive: true });
+  window.addEventListener('resize', alimentaIA);
   var flujo = document.getElementById('ia-flujo'), orbeEl = document.querySelector('.orbe');
   if (flujo && orbeEl && capaLis.length && !reduce && 'IntersectionObserver' in window) {
     var fx = flujo.getContext('2d'), gotas = [], fdpr = 1, fW = 0, fH = 0, viva = false, ultG = 0;
@@ -877,7 +877,7 @@
       var v = es[0].isIntersecting;
       if (v && !viva) { viva = true; tamFlujo(); requestAnimationFrame(bucleFlujo); } else if (!v) { viva = false; gotas = []; }
     }).observe(flujo);
-    addEventListener('resize', function () { if (viva) tamFlujo(); });
+    window.addEventListener('resize', function () { if (viva) tamFlujo(); });
   }
 
   /* ── ④ la oficina: seis departamentos alrededor de YaQu IA; se elige con las pestañas o las etiquetas ─ */
@@ -959,7 +959,7 @@
     etqEl.appendChild(et); etiquetas.push(et);
   });
   etqIA = document.createElement('span'); etqIA.className = 'etq etq-ia'; etqIA.innerHTML = 'YaQu <i>IA</i>'; etqEl.appendChild(etqIA);
-  addEventListener('scroll', ofiScroll, { passive: true });
+  window.addEventListener('scroll', ofiScroll, { passive: true });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { elige(Math.max(0, tramoOfi())); }); else elige(0);
   var tmp = [0, 0, 0];
   function colocaEtiquetas(ofi) {
@@ -981,11 +981,11 @@
 
   /* arranque del lienzo (después de definir lo que pinta) */
   tamFondo();
-  addEventListener('resize', tamFondo);
+  window.addEventListener('resize', tamFondo);
   if (fondo) {
     if (reduce) {
       var pendiente = false;
-      addEventListener('scroll', function () { if (pendiente) return; pendiente = true; requestAnimationFrame(function () { pendiente = false; pintaFondo(0); }); }, { passive: true });
+      window.addEventListener('scroll', function () { if (pendiente) return; pendiente = true; requestAnimationFrame(function () { pendiente = false; pintaFondo(0); }); }, { passive: true });
     } else arrancaMarco();
   } else aRespaldo(motivoInicial || 'sin contexto WebGL', false); // ronda 8: el mismo camino que cualquier otro fallo
 
@@ -1021,13 +1021,13 @@
     return alto > innerHeight * 0.5 ? 0.4 : 0;
   }
   if (fondo && !reduce) {
-    addEventListener('click', function (e) {
+    window.addEventListener('click', function (e) {
       if (!sobreFigura(e)) return;
       boom = { t0: performance.now(), x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2, r: radioBoom() };
       if (enQu(e)) { var rq = quCv.getBoundingClientRect(); qu.estalla(e.clientX - rq.left, e.clientY - rq.top); }
       html.classList.remove('sobre-fig');
     });
-    if (finoPuntero) addEventListener('pointermove', function (e) { html.classList.toggle('sobre-fig', sobreFigura(e)); }, { passive: true });
+    if (finoPuntero) window.addEventListener('pointermove', function (e) { html.classList.toggle('sobre-fig', sobreFigura(e)); }, { passive: true });
   }
 
   /* ── con qué trabajamos: carrusel continuo. Pictogramas GENÉRICOS dibujados por nosotros (ningún logo de
@@ -1087,7 +1087,7 @@
   }
   montaCarrusel();
   var tCarrusel = 0;
-  addEventListener('resize', function () { clearTimeout(tCarrusel); tCarrusel = setTimeout(montaCarrusel, 200); });
+  window.addEventListener('resize', function () { clearTimeout(tCarrusel); tCarrusel = setTimeout(montaCarrusel, 200); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(montaCarrusel);
   /* ── ⑥ el recibo: la impresora lo saca al llegar ────────────────────────────────────────── */
   var imp = document.getElementById('impresora');
@@ -1103,7 +1103,7 @@
   if (curCv && !reduce && finoPuntero && curCv.getContext) {
     var cx2 = curCv.getContext('2d'), puntos = [], cdpr = 1, corre = false, px = -1e4, py = -1e4, ultX = -1e4, ultY = -1e4;
     var tamCur = function () { cdpr = Math.min(devicePixelRatio || 1, 2); curCv.width = Math.round(innerWidth * cdpr); curCv.height = Math.round(innerHeight * cdpr); };
-    tamCur(); addEventListener('resize', tamCur);
+    tamCur(); window.addEventListener('resize', tamCur);
     var dibuja = function (t) {
       cx2.setTransform(cdpr, 0, 0, cdpr, 0, 0); cx2.clearRect(0, 0, innerWidth, innerHeight);
       puntos = puntos.filter(function (q) { return t - q.n < q.v; });
@@ -1124,7 +1124,7 @@
       for (i = 0; i < puntos.length; i++) { q = puntos[i]; cx2.fillStyle = 'rgba(70,255,166,' + (q.a * 0.9).toFixed(3) + ')'; cx2.beginPath(); cx2.arc(q.x, q.y, q.r, 0, 6.2832); cx2.fill(); }
       requestAnimationFrame(dibuja);
     };
-    addEventListener('pointermove', function (e) {
+    window.addEventListener('pointermove', function (e) {
       if (e.pointerType && e.pointerType !== 'mouse') return;
       px = e.clientX; py = e.clientY;
       var dx = px - ultX, dy = py - ultY;
