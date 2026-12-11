@@ -6742,7 +6742,6 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
    elemento, main contra rama. Lo ata `tests/scrum1756i-panel-j2-sin-style-en-linea.test.mjs`. */
 .table th.cobros-th-importe { text-align:right }
 .clientes-vacio-cta { margin-top:14px }
-.modal-overlay .modal.csv-modal { max-width:600px }
 .csv-oculto { display:none }
 .csv-guia { font-size:13px;color:var(--neutral-500);margin:0 0 12px }
 .csv-dropzone { border:2px dashed var(--neutral-300);border-radius:10px;padding:18px;text-align:center;cursor:pointer;transition:border-color .15s;margin-bottom:8px }
@@ -6751,24 +6750,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .csv-separador { text-align:center;font-size:12px;color:var(--neutral-400);margin:4px 0 }
 .csv-pegar { width:100%;padding:8px 10px;border:1.5px solid var(--neutral-200);border-radius:8px;font-size:12px;font-family:monospace;resize:vertical }
 .csv-boton-8 { width:100%;margin-top:8px }
-.csv-boton-12 { width:100%;margin-top:12px }
 .csv-boton-14 { width:100%;margin-top:14px }
-.csv-titulo-6 { margin:0 0 6px;font-size:16px;color:var(--neutral-900) }
-.csv-titulo-12 { margin:0 0 12px;font-size:16px;color:var(--neutral-900) }
-.csv-titulo-rechazos { margin:14px 0 6px;font-size:16px;color:var(--neutral-900) }
-.csv-muestra { padding:12px 14px;border:1px solid var(--neutral-200);border-radius:12px;background:var(--neutral-50);font-family:monospace;font-size:13px;color:var(--neutral-900);overflow-wrap:break-word }
-.csv-botonera { display:flex;gap:8px;margin-top:14px }
-.csv-flex1 { flex:1 }
-.csv-columna { padding:8px 0;border-bottom:1px solid var(--neutral-100) }
-.csv-columna-fila { display:flex;align-items:center;gap:10px }
-.csv-columna-nombre { font-family:monospace;font-size:12px;color:var(--neutral-900);min-width:0;flex:1;overflow-wrap:break-word }
-.csv-flecha { color:var(--neutral-400) }
 .csv-campo-select { flex:1;min-height:44px;padding:11px 13px;border:1px solid var(--neutral-200);border-radius:12px;font-size:13px }
-.csv-columna-aviso { font-size:12px;color:var(--neutral-500);margin:6px 0 0 }
-.csv-resumen { font-size:14px;color:var(--neutral-900);margin:0 0 4px }
-.csv-rechazo { padding:6px 0;border-bottom:1px solid var(--neutral-100);font-size:13px;color:var(--neutral-700) }
-.csv-guia-10 { font-size:13px;color:var(--neutral-500);margin:0 0 10px }
-.csv-rechazos-lista { max-height:220px;overflow-y:auto;border:1px solid var(--neutral-200);border-radius:12px;padding:0 12px }
 .c360-vacio { color:var(--neutral-400);padding:24px }
 .c360-identidad { display:flex;align-items:center;gap:14px;flex:1;min-width:0 }
 .c360-avatar { width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--green-500),#22d3ee);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--green-900);flex-shrink:0 }

@@ -151,7 +151,7 @@ clasificados por carpeta y nombre, y **por contenido** donde el nombre engañaba
 | ruta | dueño | nota |
 |---|---|---|
 | `dashboard/js/invoicesView.js`, `invoiceDetailView.js`, `invoiceAccion.js`, `invoiceActionsRegistry.js`, `libroRegistroView.js`, `facturaPreEmision.js`, `semaforoFiscal.js`, `puertaSerie.js` | **J1** | |
-| `dashboard/js/customersView.js`, `customerDetailView.js`, `buscadorDeClientes.js`, `filtroClientes.js`, `csvImport.js`, `switchFormaJuridica.js`, `cobrosView.js`, `paidViaEtiquetas.js`, `selectorMetodoCobro.js`, `formaDePagoPorDefecto.js` | **J2** | `switchFormaJuridica` se comprobó por contenido: es «este CONTACTO es empresa o persona», no un ajuste fiscal. `buscadorDeClientes` lo usa el editor de presupuestos: S2 lo consume, no lo cambia |
+| `dashboard/js/customersView.js`, `customerDetailView.js`, `buscadorDeClientes.js`, `filtroClientes.js`, `switchFormaJuridica.js`, `cobrosView.js`, `paidViaEtiquetas.js`, `selectorMetodoCobro.js`, `formaDePagoPorDefecto.js` | **J2** | `switchFormaJuridica` se comprobó por contenido: es «este CONTACTO es empresa o persona», no un ajuste fiscal. `buscadorDeClientes` lo usa el editor de presupuestos: S2 lo consume, no lo cambia |
 | `dashboard/js/onboardingView.js`, `plansView.js`, `tutorial.js`, `teamView.js` | **J3** | |
 | `dashboard/js/settingsView.js`, `settingsSubmenus.js` | **J3** (contenedor) | cada PESTAÑA va a su área: datos fiscales J1, formas de cobro J2, lo general J3 |
 | `index.html` (landing), `login.html`, `register.html`, `precios.html`, `auth.css`, `js/atribucion.js`, `sitemap.xml`, `robots.txt` | **J3** | |

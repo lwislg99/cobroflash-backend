@@ -69,6 +69,58 @@ Opción A (la recomendada al orquestador, 17:36:15Z): el `<script>` y la línea 
 - Orquestador J (lo dice él en el encargo del tercer commit): el encargo original mandaba «retirar los tests de la ruta vieja» sin mirar que declarar la retirada es de S3.
 - jv-j2gd: el encargo pedía el 404 de `scrum1905-import-viejo-con-numero` «con el arnés con rol del propio fichero» (`reqDeSesion` sobre el router), y lo hice por la app real (`tests/_banco-camino-real.mjs`, sesión del propietario): sacar un handler de `route.stack` no puede ver una ruta que NO está, y el 404 sólo lo da el final de la cadena. Lo digo aquí porque es una desviación del encargo, no un fallo que generalice.
 
+# SCRUM-1955 · El modal viejo del importador, fuera (J2) — parte 2 · 11-dic
+**Medido contra:** `origin/main` = `13994ea77e8b3f1db4c00ea60625aaf39cad21ab` · 2026-12-11T14:42:03Z
+
+Rama `scrum-1955b-modal-viejo-fuera-parte-2`, nacida de `7623df6bd`. La empezó jv-j2gf (commit local `a48cc9a6c40e108755ae3ad894685bf1801dabf5`, que no se reescribe; paró a 209k) y la cierra jv-j2gh, su relevo, con `git merge origin/main` (sin conflictos: los 17 ficheros que trajo main no cruzan con los 11 de la rama). **Sin empujar**: ver «Dependencia por guard de otro equipo».
+
+**Skill UI:** cargada · jv-j2gf abrió `yaqu-premium-ui` a las 14:14:39Z, y el subagente que tocó `public/` arrancó a las 14:17:52Z (leído en su transcript). AB6: ningún píxel cambia — las 17 reglas que salen no las pinta nada (0 de 17 con `git grep -lw` en `public/`; control: `csv-oculto` sale en 2 ficheros) y las 10 vivas quedan intactas.
+
+Mutaciones: catálogo → `tests/scrum1756i-panel-j2-sin-style-en-linea.test.mjs`
+
+A9: aviso → cicatriz J2 «leer cinco tests sin medirse: 121k→192k (jv-j2gf, 11-dic; quinta vez)» — no se pudo comprobar: ningún hook del repositorio lee el contexto a mitad de tanda
+
+## Qué sale
+
+- `public/dashboard/js/csvImport.js` (280 líneas). No lo cargaba nadie desde SCRUM-1962, que quitó el `<script>` de `index.html` y la línea de `sw.js` el 10-dic.
+- 17 reglas `.csv-*` de `public/dashboard/css/styles.css`, dentro del bloque «J2: SCRUM-1756i», que sólo pintaba ese fichero.
+- `xlsxATextoCsv` de `src/modules/system/domain/importarClientes.service.ts`, con `celdaXlsxATexto` y el import de `readSheet`. El CONTROL de `tests/scrum1022-importa-xlsx-real.test.mjs` pasa a medir `leerFichero` del motor. Build con tipos (`tsc -p .`): salida 0, y `dist/…/importarClientes.service.js` ya no lo nombra.
+
+| | reglas |
+|---|---|
+| **salen (17)** | `.modal-overlay .modal.csv-modal` · `.csv-boton-12` · `.csv-titulo-6` · `.csv-titulo-12` · `.csv-titulo-rechazos` · `.csv-muestra` · `.csv-botonera` · `.csv-flex1` · `.csv-columna` · `.csv-columna-fila` · `.csv-columna-nombre` · `.csv-flecha` · `.csv-columna-aviso` · `.csv-resumen` · `.csv-rechazo` · `.csv-guia-10` · `.csv-rechazos-lista` |
+| **se quedan (10)**, las pinta `importadorVistaPrevia.js` (S2) | `.csv-boton-14` · `.csv-boton-8` · `.csv-campo-select` · `.csv-dropzone` · `.csv-dropzone-enlace` · `.csv-dropzone-texto` · `.csv-guia` · `.csv-oculto` · `.csv-pegar` · `.csv-separador` (las 10 aparecen en ese fichero, de 1 a 11 veces cada una) |
+
+## Qué se queda, y por qué
+
+`importarClientes`, `proponerMapeo` y `csvDeRechazos` siguen en el servicio viejo: los usan los 27 `test(` de `tests/scrum312-importador-clientes.test.mjs` (16, 7 y 2 menciones) y los 10 de `tests/scrum884-importador-normaliza-telefono.test.mjs` (3 de `importarClientes`). Que el motor no tiene equivalente lo midió jv-j2gf; yo no lo he vuelto a medir. Retirar un test es de S3 (SCRUM-1967, abierto). El motivo está reescrito en `scripts/_sin-consumir-declarados.json` y `tests/_huerfanos-declarados.mjs`.
+
+## Tests adaptados (ninguno se retira)
+
+`test(` antes → después: scrum1022 5 → 5 · scrum1756i 5 → 5 (hereda `importadorVistaPrevia.js`; su mutación [0] va a ese fichero, verificada por jv-j2gf en una copia, porque el hook de carril no deja editar el fichero de S2) · scrum644 14 → 14 · scrum666b 9 → 9 (fuera `csv-campo`) · scrum985 5 → 5 (fuera las 3 entradas de `csvImport.js`). Además, `scripts/guard-portal-en-la-ficha.mjs` ya no carga `csvImport.js`. `tests-declarados`: 15.646, igual que la base (jv-j2gf, sobre `7623df6bd`).
+
+**scrum644:** la tabla `CENSO_HEREDADO` pasa de 46 a 44 (sale `'csvImport.js': 2`), y el tope baja de 49 a 44. El encargo daba la suma por 49 y mandaba bajarlo; era 46. La holgura de 3 la dejó SCRUM-1828b/c, que llevó settingsView de 3 a 0 sin bajar el tope (está en el comentario del test). Primero el orquestador aprobó dejar el tope en 49. Después corrigió esa decisión (su acuse de la entrega `8b73d7363`, 11-dic): el propio test escribe «El tope es la suma de la tabla, no un número con holgura», y su historial va 57 → 53 → 49. El tope se recalcula a 44, con su línea en ese historial. Antes de dejarlo en 44 lo vi caer con 43: 14 casos, 13 pass y 1 fail, el del tope, que dice «ha subido a 44».
+
+## Dependencia por guard de otro equipo
+
+Hasta que estas dos líneas estén en `main`, la rama no se empuja. El orquestador se las pide a Luis.
+
+1. `scripts/_suelo-contra-main.mjs` (S3), una fila en `RETIRADAS_A_PROPOSITO`: `{ guard: 'ficheros-js-de-public', motivo: 'SCRUM-1955: se retiró csvImport.js, el modal viejo del importador (112 → 111)', fecha: '2026-12-11', antes: 112, ahora: 111 }`. Sin ella, el CONTROL de scrum810b sale rojo.
+2. `docs/equipo/dos-equipos.md:154` (S0): quitar `csvImport.js` de la fila J2. Sin ella salen rojos los 2 casos de scrum1480e, y además `node scripts/carriles.mjs de <ruta>` contesta `NO-PUDE-MIRAR` para CUALQUIER ruta (medido en este árbol con `docs/equipo/cicatrices/J2.md`). Si la rama entrara antes en `main`, la tabla de carriles se quedaría ciega para los dos equipos.
+
+## Errores
+
+- Orquestador J (su encargo a jv-j2gf): la suma del 644, «49», era 46. Y su primera decisión, «el tope no se baja», la corrigió él mismo en el acuse: un número derivado se recalcula.
+- jv-j2gf: la línea `A9:` de arriba (de 121.743 tras Jira a 191.826 al acabar de leer los tests, sin medirse en medio).
+- jv-j2gh: el encargo pedía un `## Parte 2` y uso un `#` con su propia ancla, como la parte 1, porque scrum267 y 1294 parten el registro por el ancla. Es una desviación de forma, no un fallo.
+- jv-j2gk: para el control de abajo intenté reponer la línea 154 vieja con `git show HEAD:… > docs/equipo/dos-equipos.md`; lo paró `.claude/hooks/guard-dangerous.sh` antes de correr nada, y lo hice con dos ediciones.
+
+## Cierre de la parte 2 (jv-j2gk, 11-dic)
+
+Las dos líneas de «Dependencia por guard de otro equipo» van en ESTE PR, con las dos excepciones de S0 en §3.4 de `docs/equipo/dos-equipos.md` (PR #3654, en main desde `ed9392ae4`). Antes, `git merge origin/main` con `origin/main` = `bc3aa187e63552ba924e1fa1c0cf6113d659e7a2` (2026-12-11T17:37:04Z, hora de GitHub), sin conflictos; build con tipos, salida 0.
+
+1. `scripts/_suelo-contra-main.mjs`: una fila al final de `RETIRADAS_A_PROPOSITO`, `ficheros-js-de-public`, **113 → 112**, no 112 → 111. Las cifras las dio scrum810b antes de escribirla («HA PERDIDO CONTRA LA BASE DE FUSIÓN: 113 → 112»), y `git ls-tree` da lo mismo: 113 `.js` bajo `public/` en main y 112 en la rama. Main ganó `public/consultoria/particulas.js` después de que se escribiera la excepción.
+2. `docs/equipo/dos-equipos.md:154`: fuera `csvImport.js` de la fila J2, y `node scripts/carriles.mjs generar` (3 escritos: `.claude/carriles.json` y `.claude/rules/carril-j2.md` y `carril-s2.md`, que sólo pierden esa ruta). Efecto: `node scripts/carriles.mjs de public/dashboard/js/customersView.js` contesta J2, salida 0. Control: con la línea vieja repuesta, `NO-PUDE-MIRAR` («`csvImport.js` → no existe en el repo»), salida 2.
 ## Apéndice S0 · 11-dic-2026 · las dos excepciones de carril de la parte 2
 
 **Medido contra:** `origin/main` = `ea872fcf29577aa62269bca014d3f0599e1d3777` · 2026-12-11T16:36:01Z

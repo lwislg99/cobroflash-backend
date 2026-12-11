@@ -22,7 +22,6 @@ paths:
   - "src/modules/system/customerAdmin.ts"
   - "src/integrations/whatsappPolicy.ts"
   - "public/dashboard/js/cobrosView.js"
-  - "public/dashboard/js/csvImport.js"
   - "src/integrations/mercadopago.ts"
   - "src/integrations/whatsapp.ts"
   - "src/integrations/stripe.ts"
