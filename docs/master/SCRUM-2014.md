@@ -332,3 +332,131 @@ Mutaciones: catálogo → `tests/scrum2014-pestana-facturas.test.mjs`.
   mutación sobre la línea nueva. Las dos vuelven a MORIR.
 - Después: vecinos 179 ficheros → **1515 tests: 1477 pass · 0 fail · 38 skip** (todos `sin QA_DB_TEST=1 ni
   LIBRO_PG_URL`) · mutaciones 2014 + 1980c **8/8 mueren** · 2014 + 319 + 1980c 26/26.
+
+---
+
+## SCRUM-2014 Pieza 2 · SERVIDOR: «Factura del trabajo» emite con lo EDITADO (S1) · rama `scrum-2014-emision-con-lo-editado`
+
+**Medido contra:** `origin/main` = `5b11edba91016a6eb6a75d76a20b49857b3eea90` · 2026-12-11T09:53:17Z
+
+**Skill:** `yaqu-verifactu-sif` cargada, pero **DESPUÉS** de modificar el camino y no antes (ver A9). El
+cambio se ha revisado contra ella: `emitInvoice`, el sellado y la huella no se tocan; solo se da de alta
+(regla 29); no hay XAdES ni ningún texto fiscal.
+
+A9: sin fallo que generalice — cargué la skill obligatoria del camino de emisión después de editar `facturaDelTrabajo.ts` en vez de antes; la norma ya existe (CLAUDE.md, skills locales) y se ha cumplido tarde: se dice aquí.
+
+### El GO, con su localizador
+
+- `D:/MILLONARIO/cobroFlash/panel-yaqu/eventos.log`:
+  `{"item":"go-emision-2014","respuesta":"go",…,"cuando":"2026-12-11T07:16:53.401Z"}`. La tarjeta, según la
+  cita del orquestador: «S1 cambia la emisión de «Factura del trabajo» para que acepte lo que edites, con
+  el mismo candado contra cobrar dos veces, todo de una vez. Y después S4 conecta el editor.» GO para
+  **MODIFICAR** el camino de emisión (regla 40), **solo en este alcance**.
+- D1 = **opción 1** (`decision-2014-facturar`, «opcion-1», 07:02:39.280Z). En el editor se cambia TODO:
+  precio, cantidad, concepto, IVA, descripción, descuento, quitar y añadir líneas, y las condiciones.
+
+### Decisión: el MISMO endpoint, no uno hermano
+
+`POST /admin/jobs/:id/facturar` gana un **modo editado**, y lo que lo activa es que el cuerpo traiga
+`lines`. Sin `lines` funciona el **modo de siempre**, intacto (es el que usa la pantalla de hoy hasta que
+S4 conecte el editor; `scrum1980b` lo sigue fijando, 12/12). Por qué no uno hermano:
+- **El candado vive en UN sitio.** Los dos modos comparten la misma tx, el mismo WHERE (partes
+  `{firmado, invoiceId:null}`, gastos `{invoiceId:null}`, 0 albaranes) y el mismo origen `C7-trabajo`. Con
+  dos rutas habría dos copias del candado, y eso son dos sitios donde pueden divergir.
+- **No hay ruta nueva que declarar.** La puerta (solo admin), la declaración de rutas y el censo ya cubren
+  esta. Con una nueva, cada uno pediría su fila.
+
+### El CONTRATO (para S4)
+
+```
+POST /admin/jobs/:id/facturar          (solo admin; técnico → 403)
+{
+  "parteIds":   [number],              // los partes ELEGIDOS (pueden ir vacíos si hay gastos)
+  "gastoIds":   [number],              // los gastos ELEGIDOS (sin precio: el precio va en su línea)
+  "lines": [                           // LO QUE MANDA EL EDITOR, tal cual lo compone cuerpoDelDocumentoSuelto
+    { "concept": string, "qty": number, "price": number, "tax": number /* FRACCIÓN: 0.21 */,
+      "description"?: string, "dto"?: number /* % */ }
+  ],
+  "payMethods"?: ["card"|"bizum"|"transfer"],   // ausente = las formas activas hoy (como la suelta)
+  "dueDate"?:    ISO-8601 | null,               // ausente = a 30 días · null = sin vencimiento
+  "customerId"?: number                         // opcional; si viene, TIENE que ser el del trabajo
+}
+```
+Es exactamente el cuerpo de `POST /admin/invoices` más `parteIds` y `gastoIds`. S4 puede reutilizar
+`documentoSuelto.cuerpoDelDocumentoSuelto(...)` y añadirle las dos listas.
+
+**Qué hace el servidor:**
+1. Valida las líneas, el vencimiento y las formas de pago con **`validarFacturaSuelta`**, la misma regla
+   que la factura suelta. El descuento se aplica y el precio queda neto, como en la suelta.
+2. Comprueba que los partes y gastos elegidos sean seleccionables **según `facturableDelTrabajo`**, la
+   misma regla que pinta la pantalla.
+3. Emite con **ESAS líneas**. No rehace las del parte.
+4. En la **misma transacción** marca facturados **solo los elegidos**. La marca sigue a la elección, no al
+   texto de las líneas: un parte elegido cuya línea se ha quitado queda facturado, y uno NO elegido cuya
+   línea se ha copiado sigue libre (es lo de D1-A; ver «Para S4» abajo).
+5. Sella fuera de la tx, como siempre.
+
+**Respuestas:**
+
+| código | cuerpo | cuándo |
+|---|---|---|
+| 201 | `{ ok: true, factura: { id, number, total, currency }, veriFactu }` | emitida; partes y gastos elegidos marcados |
+| 400 | `{ error: 'invalid_id' }` | id del trabajo fuera de la columna |
+| 400 | `{ error: 'invalid_body' }` | listas mal formadas o con repetidos; `lines` junto con `gastos` (los dos modos mezclados); `gastoIds` sin `lines` |
+| 400 | `{ error: 'lineas_invalidas' \| 'vencimiento_invalido' \| 'formas_de_pago_invalidas' }` | lo rechaza `validarFacturaSuelta` (sin `message`: el editor ya tiene el suyo) |
+| 403 | — | no es admin |
+| 404 | `{ error: 'not_found' }` | trabajo inexistente o de otro negocio |
+| 409 | `{ error: 'nada_que_facturar' }` | ni partes ni gastos elegidos |
+| 409 | `{ error: 'facturacion_no_disponible' }` | modo `receipt` (regla 24) |
+| 409 | `{ error: 'trabajo_sin_cliente' }` | el trabajo no tiene cliente |
+| 409 | `{ error: 'cliente_distinto_del_trabajo' }` | **nuevo**: `customerId` distinto del del trabajo |
+| 409 | `{ error: 'parte_no_seleccionable', parteId, motivo? }` / `{ error: 'gasto_no_seleccionable', gastoId }` | no es de este trabajo o de este negocio, o la regla no lo deja elegir |
+| 409 | `{ error: 'trabajo_algo_ya_facturado', parteId? \| gastoId? }` | **ya facturado o en un albarán: NO se emite nada**. Sin id: lo pilló el candado dentro de la tx |
+| 409 | `{ error: 'factura_sin_lineas' }` / `{ error: 'tipo_iva_no_emitible' }` | los portones de siempre, antes de pedir número |
+| 409 | `{ error: 'causa_linea_no_emitible' }` | **nuevo en este camino**: una línea con `causa` (ver abajo) |
+
+Errores: solo códigos, **0 textos nuevos** (regla 39). Ante `trabajo_algo_ya_facturado` el editor ya tiene
+R21 y T3 «Cambiar lo elegido» (firmados).
+
+### Lo que NO entra, dicho
+
+- **ISP / `causa` S2: rechazada, con fallo cerrado.** El editor no manda `causa` (`quotesView.js:6125`,
+  `lineasQueCobran`). Admitirla exigiría el portón ISP, que lee `tipoDestinatario`, y eso hace caer el
+  trinquete **SCRUM-615** («quién LEE un campo con carga fiscal»). Lo medí: en la primera versión lo puse
+  y 615 cayó. No he tocado la lista del trinquete (regla 41): he quitado el lector. Si un día se quiere ISP
+  en la factura del trabajo, irá con su propio GO.
+- **SCRUM-2018 no cae sola.** 2018 trata de una LÍNEA con `gastoId` de un gasto ya facturado que llega por
+  el presupuesto o por la factura suelta. Este cambio cierra el doble cobro de los gastos en la factura
+  DEL TRABAJO (por `gastoIds`, con el candado), pero no toca `/admin/invoices` ni los presupuestos. No se
+  amplía: no tiene GO propio.
+- Esquema: ninguno. Facturas emitidas: ninguna se toca (regla 29). `emitInvoice`: intacto.
+
+### Para S4 (conectar el editor)
+
+- En modo trabajo, «Emitir factura» llama a `POST /admin/jobs/:id/facturar` con el cuerpo de arriba, nunca
+  a `/admin/invoices`.
+- **El servidor no ata las líneas a los partes (D1-A).** Si el profesional quita de las líneas todo lo de un
+  parte elegido, el parte queda facturado igualmente. La tira T2 («Del trabajo … · n partes · m gastos»)
+  es la que dice qué queda marcado, así que la cuenta de la tira tiene que ser `parteIds`/`gastoIds`, no
+  las líneas.
+
+### Rojo primero
+
+`tests/scrum2014-factura-del-trabajo-editada.test.mjs` contra `main` (dist compilado de `5b11edba9`):
+**9 de 13 `not ok`**. ① (las dos), ③ ya facturado, ③ candado, ④ las dos y ⑤ las tres de portones caían.
+Pasaban ya 4: ② lo no elegido, ③ el mismo envío dos veces, ③ suelo y ⑤ receipt o nada elegido. Pasaban
+porque el código de hoy ignora `lines` y factura solo `parteIds`, así que las cuatro quedan como regresión.
+
+### Verde, con su población
+
+- `scrum2014` 13/13 + `scrum1980b` 12/12 = **25/25**.
+- Mutaciones (BASE sin mutar en verde, 13/13 y 12/12): las 4 de `scrum2014` y las 4 de `scrum1980b`
+  **MUEREN (8/8)**. `facturaDelTrabajo.ts`, con el mismo SHA-256 antes y después. Catálogo →
+  `tests/scrum2014-factura-del-trabajo-editada.test.mjs`.
+- Vecinos: 142 ficheros (los que nombran `facturaDelTrabajo`, `/facturar`, `jobs.routes`, `C7-trabajo`,
+  `facturaSuelta`, `causaLineaEmitible`, `destinatarioIsp`, `formasDePagoACongelar`, 1980 o 2014) →
+  **1243 tests: 1196 pass · 0 fail · 47 skip**. Los 47 saltos son de banco o de variable de entorno
+  (`QA_DB_TEST`, `LIBRO_PG_URL`, `SERIE_PG_URL`, `TRAMOS_PG_URL`, `BOT_SUITE_TEST`), y uno «NO MEDIDO» de
+  J3f que solo mide en Linux.
+- Medido aquí y no en yaqu.app: la rama no está empujada. La verificación en producción (+qa/46) toca
+  cuando S4 conecte el editor. 🔴 Ojo: hoy NADIE EMITE en +qa/46 (SCRUM-2035).
