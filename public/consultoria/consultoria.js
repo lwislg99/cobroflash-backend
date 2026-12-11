@@ -87,11 +87,13 @@
     var tn = el.firstChild, rc = cv.getBoundingClientRect(), xs = [], cs = getComputedStyle(el);
     var fuente = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
     for (var i = 0; i < tn.length; i++) { var rg = document.createRange(); rg.setStart(tn, i); rg.setEnd(tn, i + 1); xs.push(rg.getBoundingClientRect().left - rc.left); }
+    // si el CSS lo pone en mayúsculas, el lienzo dibuja lo que se VE (el DOM guarda el texto como está escrito)
+    var tx = cs.textTransform === 'uppercase' ? tn.data.toUpperCase() : tn.data;
     var c = document.createElement('canvas').getContext('2d'); c.font = fuente;
-    var m = c.measureText(tn.data), asc = m.fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.97, des = m.fontBoundingBoxDescent || parseFloat(cs.fontSize) * 0.24;
+    var m = c.measureText(tx), asc = m.fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.97, des = m.fontBoundingBoxDescent || parseFloat(cs.fontSize) * 0.24;
     var re = el.getBoundingClientRect(), lh = re.height;
     var base = re.top - rc.top + (lh - (asc + des)) / 2 + asc;
-    return { texto: tn.data, fuente: fuente, xs: xs, base: base };
+    return { texto: tx, fuente: fuente, xs: xs, base: base };
   }
   var VERDE = function (f, a) { return 'rgba(' + Math.round(70 - 36 * f) + ',' + Math.round(255 - 44 * f) + ',' + Math.round(166 + 72 * f) + ',' + a.toFixed(3) + ')'; };
 
@@ -461,7 +463,7 @@
     lectorAntes.innerHTML = dp.antes;
     lectorAhora.textContent = dp.ahora;
     // el rótulo de la oficina se rehace con puntos: el nombre del departamento que toca
-    if (titOfi && titOfiT) { titOfiT.textContent = dp.nom.toUpperCase(); var g = geometria(titOfiT, titOfi); tituloOfi.forma(g.texto, g.fuente, g.xs, g.base); }
+    if (titOfi && titOfiT) { titOfiT.textContent = dp.nom; var g = geometria(titOfiT, titOfi); tituloOfi.forma(g.texto, g.fuente, g.xs, g.base); }
     if (icoOfi) icoOfi.forma(DEP_ICO[i]);
     if (reduce) pintaFondo(0);
   }

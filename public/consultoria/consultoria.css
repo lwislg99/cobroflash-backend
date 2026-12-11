@@ -255,6 +255,7 @@ body.anim .impresora.impreso .recibo { transform: none; }
 .recibo .lista3 li { padding: 9px 0; border-bottom: 1px dashed #C4C7C2; color: #2C2F33; font-size: 13px; }
 .recibo .lista3 li b { color: #0B0C0D; font-weight: 700; }
 .r-total { display: flex; justify-content: space-between; margin-top: 14px; font-size: 15px; }
+.r-total b:first-child { text-transform: uppercase; } /* «Coste» se pinta COSTE, como el resto de rótulos de la página */
 .diag .p { margin-bottom: 32px; }
 @media (max-width: 900px) { .diag { grid-template-columns: 1fr; } }
 
@@ -300,7 +301,7 @@ html.qu-puntos #nombre-qu { color: transparent; }
 
 /* la oficina: el rótulo del departamento, hecho de puntos */
 .ofi-titulo { position: relative; height: 56px; margin-top: 24px; }
-#ofi-titulo-t { display: inline-block; font: 800 40px/56px var(--f); letter-spacing: 0.02em; color: transparent; white-space: nowrap; }
+#ofi-titulo-t { display: inline-block; font: 800 40px/56px var(--f); letter-spacing: 0.02em; color: transparent; white-space: nowrap; text-transform: uppercase; }
 #ofi-titulo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .ofi-titulo + .ofi-deps { margin-top: 14px; }
 @media (max-width: 899px) { .ofi-titulo { height: 44px; margin-top: 0; } #ofi-titulo-t { font-size: 30px; line-height: 44px; } }
