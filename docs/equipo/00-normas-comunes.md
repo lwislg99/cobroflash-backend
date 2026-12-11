@@ -264,13 +264,48 @@ porque no la había (SCRUM-774).
 
 ## A5 · El orden del esquema
 
-① decisión → ② ALTER aditivo en las TRES bases (dev, staging,
-producción), que aplica el colaborador → ③ un solo PR con esquema +
-código + tests. NUNCA ③ sin ②. Nunca `db push` contra producción. El
-DDL sale de `prisma migrate diff` y de ningún otro sitio.
+① decisión → ② ALTER aditivo en las TRES bases (dev → staging →
+producción) → ③ un solo PR con esquema + código + tests. NUNCA ③ sin
+②. Nunca `db push` contra producción. Nunca `migrate dev`. El DDL sale
+de `prisma migrate diff` (por `node scripts/preview-migracion.mjs`,
+nunca con `npx` a pelo) y de ningún otro sitio. Un cambio NO aditivo
+(borrar, renombrar, cambiar un tipo) es STOP: no lo aplica nadie sin
+el fundador.
+
+**Quién hace el ② en cada base** (SCRUM-2005, orden del fundador del
+10-dic):
+
+- **dev (`yaqu_dev_javier`) es del carril de Javier.** Lo aplica su
+  carril; otra sesión que la necesite al día se lo PIDE, no la aplica.
+  Con la herramienta de la fase 1:
+  `node scripts/aplicar-sql-aditivo.mjs --base dev --file <x.sql> --schema <schema.prisma de la rama>`.
+- **staging:** la sesión que trae el cambio, con la misma orden y
+  `--base staging`. La herramienta toma y suelta el turno.
+- En las dos, **primero el ensayo** (la orden sin `--go`) y, si
+  cuadra, **después la misma orden con `--go`**. La herramienta solo
+  acepta `ADD COLUMN`, `CREATE [UNIQUE] INDEX` y `CREATE TABLE`, con su
+  gramática cerrada, y solo lo que el `schema.prisma` de la rama pide
+  tal cual. Un enum, un `ADD VALUE`, un `DROP DEFAULT` o un índice
+  parcial lo sigue aplicando una persona, no la herramienta.
+- **producción:** la fase 2. El SQL va en
+  `docs/sql/despliegue/NNNN-nombre.sql` y lo aplica
+  `scripts/aplicar-sql-despliegue.mjs` como Pre-deploy de Railway, solo
+  con el interruptor `SQL_AL_DESPLEGAR=on`. **El interruptor está
+  APAGADO hasta que lo encienda el fundador** (tarjeta pendiente), y
+  apagado no hace nada. Mientras tanto, el ② de producción lo aplica
+  **el fundador a mano**. Un fichero de `docs/sql/despliegue/` ya
+  aplicado no se edita: lo nuevo va en un fichero nuevo. Si el fichero
+  puede ir en el mismo PR que el ③ está SIN DECIDIR (SCRUM-2005,
+  apéndice S0); hasta que se decida, va antes y en un PR propio,
+  porque ③ nunca va sin ②.
+
 Verificar un ALTER exige DOS controles de tipos DISTINTOS más
 `current_database()`: dos del mismo tipo no distinguen «la columna
-existe» de «me está contestando otra tabla».
+existe» de «me está contestando otra tabla». La herramienta de la
+fase 1 hace los dos (catálogo y una consulta que usa el objeto). Pero
+staging y producción se llaman las dos `railway`: `current_database()`
+solo separa dev de las otras dos. Staging de producción lo separan el
+host y el marcador `YAQU_STAGING`.
 
 ## A6 · Antes de decir que está
 

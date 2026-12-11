@@ -91,7 +91,12 @@ function prismaFalso({ quotes = [], jobs = [], invoices = [] } = {}) {
           .reduce((a, i) => a + Number(i.total), 0);
         return { _sum: { total: suma } };
       },
+      // SCRUM-2016 · el cobrado lee ahora también las facturas que llegan por parte o gasto. Este
+      // mundo no tiene ninguna: las tres lecturas nuevas, VACÍAS. Ninguna aserción cambia.
+      async findMany() { return []; },
     },
+    parteTrabajo: { async findMany() { return []; } },
+    expense: { async findMany() { return []; } },
   };
   return cl;
 }
