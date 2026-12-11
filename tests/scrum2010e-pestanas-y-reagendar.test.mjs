@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { soloEjecutable } from './_guard-texto.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -43,7 +44,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 // ── ① LA HOJA ──────────────────────────────────────────────────────────────────────────────────────
 /** Todas las declaraciones de las reglas cuyo selector es EXACTAMENTE `sel` (también dentro de un @media). */
 function declaracionesDe(css, sel) {
-  const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  // El sitio único para quitar comentarios (SCRUM-700). En CSS, ni `//` ni `#` comentan (SCRUM-1851).
+  const sinComentarios = soloEjecutable(css, { almohadillaEsComentario: false, barraDobleEsComentario: false });
   const out = [];
   const re = /([^{};]+)\{([^{}]*)\}/g;
   let m;
