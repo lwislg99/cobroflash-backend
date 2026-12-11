@@ -150,3 +150,62 @@ Pensadas para el dueño de una empresa de oficios, que mira la lista por la mañ
 | «2-3 opciones como mucho, con tu recomendación, en llano» y qué cambia en el máster | ②: A, **B recomendada**, C |
 | no se cambia ningún estado ni transición en el código | `git diff --stat` de la rama: solo `docs/master/` |
 | construir la opción elegida | **NO HECHO**: espera la firma del fundador (E1) y el texto de la Parte L de S0 |
+
+---
+
+## SCRUM-2010b · B1 CONSTRUIDO (solo presentación) y propuesta de cambio de máster
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-11T07:18:43Z
+
+**Skill UI:** cargada (yaqu-premium-ui). 0 tokens y 0 clases nuevas: Cerrado usa `status-pill-accepted`, una de
+las cuatro píldoras de DESIGN.md; «Sin fecha» usa `jobs-fecha-dia`, la del día de la celda.
+
+A9: sin fallo que generalice — tramo de obra pequeño y en verde a la primera, salvo un caso de mi propio test mal planteado antes de existir el código (ninguno en el código).
+
+### Decisiones, con su localizador
+
+- **E1 = B**, del fundador: `panel-yaqu/eventos.log`,
+  `{"item":"decision-2010-estados","respuesta":"b","texto":null,"fotos":[],"cuando":"2026-12-11T07:03:38.048Z"}`.
+- **Plan B1 aprobado** por el orquestador (SendMessage, 11-dic ~07:20Z, «MI LECTURA, por delegación»): solo
+  presentación, sin UPDATE ni ALTER, se sigue escribiendo `agendado`; sin nada de reabrir.
+- **«Sin fecha»**: firma del ORQUESTADOR por delegación, SCRUM-1656 c.23380 → `docs/microcopy/2026-12-11-SCRUM-2010-sin-fecha.md`.
+- **B2 (reabrir `terminado → en_curso`)**: el fundador dio `go-2010-reabrir` = «go» (07:16:35Z, según el
+  orquestador) y con él firma «Volver a en curso». Lo hace **S1** en el servidor. El orquestador me ofreció
+  dejar preparado el sitio en el «⋯» de la ficha sin activarlo: **no lo he hecho**. Un botón que no se puede
+  usar no se deshabilita, se quita (canon de S4, SCRUM-823), y código apagado a la espera es una rama que
+  vive en `main`. Entra entero, con su test, cuando la transición exista.
+
+### Qué cambia (B1)
+
+| fichero | cambio |
+|---|---|
+| `public/dashboard/js/api.js` | `jobStatusMeta`: `pendiente_agendar` y `agendado` → «Por hacer» (gris, draft); `cerrado` → `status-pill-accepted` (deja el gris del principio). Un estado que no se conoce sigue cayendo en «Por hacer» (fail-closed de SCRUM-748). |
+| `public/dashboard/js/jobsView.js` | tira = «Por hacer» (suma, como en 2009) · En curso · Terminado · Cerrado · Todos (`JOBS_PESTANAS_DE_ESTADO`). Celda de fecha: si el trabajo está «Por hacer» (`JOBS_ESTADO_POR_HACER`) y no tiene cita → «Sin fecha». «Cita pasada» sigue igual. |
+| la ficha y la del cliente | sin tocar: leen `jobStatusMeta`, así que dicen «Por hacer» solas. |
+| `tests/scrum2010-cuatro-estados-b1.test.mjs` | nuevo (① tira, ① control negativo, ② píldoras, ③ fecha como dato, ④ lo guardado no cambia), con 4 mutaciones. |
+| `tests/scrum2009-trabajos-por-hacer.test.mjs` | **cambio de exigencia DECLARADO** (mío): la tira de ①, y en ③ el vencido se busca en «Por hacer» (ya no hay pestaña «Agendado»). |
+| `tests/scrum1725-lista-operario-sin-cobro.test.mjs` | **cambio de exigencia DECLARADO** (de S2): `PESTANAS` nuevas; el control negativo «pestaña a cero» de ② se MUDA entero a 2010 ① (esta población ya no tiene ninguna a cero). El cruce vacío estado × cobro de ③ sigue aquí. |
+
+Lo que NO cambia, y lo sujeta ④: `JOB_STATES`, `TRANSITIONS` (`terminado: ['cerrado']`) y «Agendar» escribiendo
+`agendado` (el portal, `customerPortal.routes.ts:188`, y el historial, `historialDelCliente.ts:80`, lo buscan).
+
+Un punto para quien mire después: la PESTAÑA «Por hacer» (2009, D1-A) suma también lo que está en curso, y la
+PÍLDORA «Por hacer» es solo lo que no ha empezado. Se ha dejado así a propósito: la puerta de la lista la firmó el
+fundador para ver todo lo pendiente de trabajo. Si se quiere que la pestaña sea solo el estado, es una decisión aparte.
+
+### Rojo primero
+
+`tests/scrum2010-cuatro-estados-b1.test.mjs` sobre el código de main: **4 de 5 `not ok`** (①, ① control, ②, ③). ④
+pasaba ya, porque es el candado de «no se toca lo guardado». Después: 2010 5/5 · 2009 · 1725 en verde (16/16).
+
+Mutaciones: catálogo → `tests/scrum2010-cuatro-estados-b1.test.mjs`.
+
+### Propuesta de cambio de máster (Parte L, `docs/YAQU_MASTER.md:412`). La redacta S0; aquí NO se toca el máster
+
+> **Job (lo que se ve):** Por hacer → En curso → Terminado → Cerrado. Lo que se guarda no cambia:
+> `pendiente_agendar` y `agendado` son los dos «Por hacer», y `agendado` solo dice que tiene fecha. La FECHA no
+> es un estado: es un dato (`sin_fecha | hoy | proxima | cita_pasada`) que se calcula y no se guarda (mismo
+> patrón que el cobro del albarán, línea 414). `pendiente → en_curso` al abrir el primer parte, sin paso Empezar.
+> **[PENDIENTE DE B2]** `terminado → en_curso` (reabrir, hasta que se cierra; «Volver a en curso»).
+
+La última línea NO describe `main` hasta que S1 construya B2: va marcada para que nadie la lea como hecha.
