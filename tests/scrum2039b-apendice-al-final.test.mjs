@@ -35,6 +35,7 @@ import { temporal, borrarTemporal } from './_temporal.mjs';
 // Por espacio de nombres: contra el código de antes, cada test cae por su aserción y no el fichero
 // entero por un import que no existe.
 import * as registro from '../scripts/conflicto-de-registro.mjs';
+import * as prePush from '../scripts/pre-push.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = path.join(RAIZ, 'scripts', 'conflicto-de-registro.mjs');
@@ -92,6 +93,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "['rev-list', '--merges', '--topo-order', cabeza, '--not', ...excluir]",
     a: "['rev-list', '--merges', '--topo-order', cabeza, '--not', cabeza]",
     cae: '🔴 ③ PRE-PUSH: la rama trae main con el registro entrelazado → MAL, con el fichero',
+  },
+  {
+    // El pre-push ve el registro mal juntado y aun así sale en verde.
+    fichero: 'scripts/pre-push.mjs',
+    de: "lineas.push('     a correr esto. Cómo, con el guion: docs/equipo/nunca-mas.md, entrada 8.');\n    return { codigo: SALIDA_HALLAZGO, lineas };",
+    a: "lineas.push('     a correr esto. Cómo, con el guion: docs/equipo/nunca-mas.md, entrada 8.');\n    return { codigo: SALIDA_VERDE, lineas };",
+    cae: '🔴 ③ PRE-PUSH, el veredicto: MAL es ROJO (1) y dice fichero y tramos; no pude mirar es CIEGO (2)',
   },
   {
     // El resumen del job ya no dice cuál ni dónde.
@@ -438,6 +446,22 @@ test('🔴 ③ PRE-PUSH REAL: 2a61774a6 sin empujar → MAL; acab85622 encima �
   assert.deepEqual(mal.ficheros.map((f) => f.fichero), [R1956]);
   const bien = registrosTraidosDeMain(gitCasa, { cabeza: 'acab85622', main: '2a61774a6^2', excluir });
   assert.equal(bien.estado, 'BIEN', JSON.stringify(bien));
+});
+
+test('🔴 ③ PRE-PUSH, el veredicto: MAL es ROJO (1) y dice fichero y tramos; no pude mirar es CIEGO (2)', () => {
+  const mal = prePush.veredictoDeRegistros({
+    estado: 'MAL', merges: ['m'], ficheros: [{ fichero: F, estado: 'MAL', tramos: ['@@ -4,0 +5,2 @@', '@@ -9,0 +12,1 @@'], porque: 'x' }],
+  });
+  assert.equal(mal.codigo, 1);
+  assert.ok(mal.lineas.join('\n').includes(F));
+  assert.match(mal.lineas.join('\n'), /@@ -4,0 \+5,2 @@ · @@ -9,0/);
+  assert.match(mal.lineas.join('\n'), /nunca-mas\.md, entrada 8/);
+  assert.equal(prePush.veredictoDeRegistros({ estado: 'NO-PUDE-MIRAR', motivo: 'm', merges: [], ficheros: [] }).codigo, 2);
+  assert.equal(prePush.veredictoDeRegistros(undefined).codigo, 2);
+  const nada = prePush.veredictoDeRegistros({ estado: 'NADA', merges: [], ficheros: [] });
+  assert.equal(nada.codigo, 0);
+  assert.match(nada.lineas.join('\n'), /merges de main sin empujar: 0 · registros tocados por los dos lados: 0/);
+  assert.equal(prePush.veredictoDeRegistros({ estado: 'BIEN', merges: ['m'], ficheros: [{ fichero: F, estado: 'BIEN', tramos: ['@@ -4,0 +5,2 @@'] }] }).codigo, 0);
 });
 
 test('🔴 ③ SUELO: una referencia que no existe → «no pude mirar», nunca NADA', () => {
