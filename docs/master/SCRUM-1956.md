@@ -753,7 +753,7 @@ Ese es el `main` que trae la rama. La rama nace de la PUNTA de `origin/scrum-195
 
 **Skill UI:** cargada (yaqu-premium-ui) antes de tocar `public/`. 0 CSS nuevo, 0 tokens nuevos, 0 `style=`: la marca usa la forma de las notas de columna que ya existen (`.imp-nota`).
 
-A9: aviso → `docs/equipo/00-normas-comunes.md` — la misma trampa que apuntó S1 en 1956i: un `[IO.File]::ReadAllText/WriteAllText` con ruta RELATIVA resolvió contra el directorio del proceso (el checkout compartido). La lectura falló y la escritura siguiente, con el contenido nulo, dejó un fichero de 0 bytes en `D:/…/cobroflash-backend/tests/`. Lo vi al repasar mis comandos (0 bytes, sin historia en git, la hora de mi comando) y lo quité. Ya está escrita en las normas; lo que añade este caso es que, si la lectura falla, la escritura de después vacía igual.
+A9: sin fallo que generalice — la misma trampa que apuntó S1 en 1956i, ya escrita en `docs/equipo/00-normas-comunes.md`: un `[IO.File]::ReadAllText/WriteAllText` con ruta RELATIVA resolvió contra el directorio del proceso (el checkout compartido). La lectura falló y la escritura siguiente, con el contenido nulo, dejó un fichero de 0 bytes en `D:/…/cobroflash-backend/tests/`. Lo vi al repasar mis comandos (0 bytes, sin historia en git, la hora de mi comando) y lo quité. Lo que añade este caso es que, si la lectura falla, la escritura de después vacía igual.
 
 ## El encargo, con su localizador
 
@@ -789,7 +789,11 @@ Mutaciones: catálogo → `tests/scrum1956k-marca-adivinado.test.mjs`.
 
 - `scrum1956k` 5/5. **Mutaciones 6/6 MUEREN** (BASE 5/5; cada una aplicada una vez, con solo su `cae`, y los bytes restaurados y comprobados): no sale nunca · sale también en lo reconocido · tocar no la quita · volver a lo mismo la trae · el desplegable no la anuncia · el título sin escapar.
 - Un límite del banco, dicho aquí: el mini-DOM de `_banco-vistas` no decodifica entidades en `textContent`. ④ mide que la marca no tiene hijos de marcado y que el texto llega escapado. Que en pantalla sale TAL CUAL se mide en el navegador (abajo).
-- Vecinos: VECINOS_PENDIENTE
+- Vecinos del importador: 67 ficheros (los que nombran `importadorVistaPrevia`, `importadorClientes`, `imp-rol`, `imp-nota`, `abrirImportador` o leen `_microcopy-aprobada`), 2 tandas, 0 ciegas → **601 tests: 600 pass · 0 fail · 1 skip**. La primera pasada cazó `scrum709`: la ficha se llamaba `…SCRUM-1956k-…`, y se renombró.
+- Los 275 que barren el árbol, 7 tandas, 0 ciegas → 2456 pass · 2 fail · 6 skip:
+  - `scrum1294` (A9): la primera línea A9 de este apéndice no tenía ninguno de los cuatro formatos. Corregida.
+  - `scrum351` (topología de `node_modules`): recorre todos los worktrees de ESTA máquina y encuentra los `node_modules` rotos de otras sesiones. Es del entorno y en el CI no pasa; sale igual en SCRUM-2010e y 2014d.
+- A mano, los que `pre-push` no corre: `scrum836`, `411`, `378`, `719`, `810`, `810b` y `601` → **106/106**. Los de respaldo de firma `scrum921c` y `812` → **22/22**.
 
 ## Verificación en navegador (local; NO se escribe nada)
 
