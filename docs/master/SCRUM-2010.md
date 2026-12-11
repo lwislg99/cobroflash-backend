@@ -316,8 +316,8 @@ el código, con el botón (S2/S4). Este tramo no pinta ningún texto.
 - **Quién puede reabrir: quien puede marcar terminado.** El técnico, en su trabajo, puede hoy pasar `en_curso →
   terminado` (`status` no es campo solo de admin, salvo `cerrado`), y he dejado que también pueda deshacerlo. No
   mueve dinero: solo esconde «Cobrar el resto», que de todos modos es solo de admin, hasta que se vuelve a
-  terminar. Si se quiere solo para admin, es añadir `status:'en_curso'` desde `terminado` a `adminOnlyJobField`,
-  y no lo he hecho sin que se decida.
+  terminar. Si se quiere solo para admin, hace falta una puerta en el PATCH que mire el estado de ORIGEN
+  (`adminOnlyJobField` solo ve el cuerpo, `roleCapabilities.ts:105`). No la he puesto sin que se decida.
 
 ### CONTRATO (para S2/S4, botón «Volver a en curso» en el «⋯» de la ficha)
 
