@@ -1,5 +1,7 @@
 # SCRUM-2022 · Seguridad en el CI de un repo público: dependencias y secretos
 
+**Medido contra:** `origin/main` = `5dc2e40da4f4488bd493c252b76bd536860657f4` · 2026-12-11T09:15:42Z
+
 **11-dic-2026, ~09:30Z · S5 · `origin/main` = `d2de7ed45` · rama `scrum-2022-auditoria-dependencias` (LOCAL, sin empujar por orden del encargo).**
 
 Hallazgo (d) de S0 en SCRUM-2019: «no hay Dependabot, ni `npm audit`, ni escaneo de secretos en el CI».

@@ -107,13 +107,20 @@ export function npmAudit(dir) {
   return r.stdout;
 }
 
-/** Copia package.json y package-lock.json de una ref de git a una carpeta temporal FUERA del árbol. */
-function lockDeRef(ref, raiz) {
+/**
+ * Audita el lockfile de un commit: copia package.json y package-lock.json a una carpeta temporal
+ * FUERA del árbol (SCRUM-864: un temporal dentro del repo es un rojo intermitente), y la borra aquí mismo.
+ */
+function auditarCommit(sha, raiz) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'auditoria-base-'));
-  for (const f of ['package.json', 'package-lock.json']) {
-    fs.writeFileSync(path.join(dir, f), execFileSync('git', ['show', `${ref}:${f}`], { cwd: raiz, maxBuffer: 64 << 20 }));
+  try {
+    for (const f of ['package.json', 'package-lock.json']) {
+      fs.writeFileSync(path.join(dir, f), execFileSync('git', ['show', `${sha}:${f}`], { cwd: raiz, maxBuffer: 64 << 20 }));
+    }
+    return leerInforme(npmAudit(dir));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
-  return dir;
 }
 
 const fila = (a) => `| ${a.severidad} | \`${a.paquete}\`${a.directa ? ' (directa)' : ''} | ${a.id} | ${a.titulo.replace(/\|/g, '\\|').slice(0, 120)} |`;
@@ -202,12 +209,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const refBase = i >= 0 ? args[i + 1] : null;
   if (!refBase) { console.error('uso: node scripts/auditoria-dependencias.mjs --base <ref> | --autoprueba'); process.exit(2); }
   const raiz = process.cwd();
-  let base, dir = null;
-  try { dir = lockDeRef(refBase, raiz); base = leerInforme(npmAudit(dir)); }
-  catch (e) { base = { ciego: true, motivo: `no pude leer el lockfile de ${refBase}: ${String(e.message).split('\n')[0]}` }; }
-  finally { if (dir) fs.rmSync(dir, { recursive: true, force: true }); }
+  // La referencia se resuelve UNA vez a un sha congelado (SCRUM-753/723), y ese sha sale en el informe.
+  let base, sha = null;
+  try {
+    sha = execFileSync('git', ['rev-parse', '--verify', `${refBase}^{commit}`], { cwd: raiz, encoding: 'utf8' }).trim();
+    base = auditarCommit(sha, raiz);
+  } catch (e) { base = { ciego: true, motivo: `no pude leer el lockfile de ${refBase}: ${String(e.message).split('\n')[0]}` }; }
   const arbol = leerInforme(npmAudit(raiz));
-  const { codigo, md } = veredicto(base, arbol, refBase);
+  const { codigo, md } = veredicto(base, arbol, sha ? `${refBase} = ${sha.slice(0, 12)}` : refBase);
   escribirResumen(md);
   if (codigo === 1) console.log('::error title=Dependencia vulnerable nueva::Este cambio trae un aviso de seguridad que main no tiene (ver el resumen del job).');
   if (codigo === 2) console.log('::error title=Auditoría ciega::No se pudo auditar: esto NO es «sin vulnerabilidades».');
