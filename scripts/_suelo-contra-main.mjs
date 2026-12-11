@@ -102,6 +102,10 @@ export const RETIRADAS_A_PROPOSITO = [
   // (GO c.21753). Queda la otra mitad del trinquete. Declarado aquí por decisión del jefe J en SCRUM-1129 c.21827.
   { guard: 'scrum1240b-clave-regimen-defecto-declarado.test.mjs', motivo: 'SCRUM-1129e: se retira DEFECTO_CONOCIDO al cablear la clave 07 (c.21173, GO c.21753, decisión c.21827) (3 → 1)', fecha: '2026-11-13', antes: 3, ahora: 1 },
   { guard: 'scrum586-forma-de-pago-por-cliente.test.mjs', motivo: 'SCRUM-665e: ⑧ anclada a regenerate-pdf, ruta retirada (9 → 8)', fecha: '2026-11-23', antes: 9, ahora: 8 },
+  // SCRUM-1962 · `csvImport.js` (el modal viejo de importar, sin quien lo abra desde SCRUM-1955) sale a la vez del
+  // índice, del SHELL del sw y del banco de vistas, como en SCRUM-867. El FICHERO sigue (lo borra J2 en SCRUM-1955):
+  // `ficheros-js-de-public` no baja aquí, y bajará en aquel PR, con su propia fila.
+  { guard: 'scripts-del-dashboard', motivo: 'SCRUM-1962: se retira la carga de `csvImport.js` (modal viejo, SCRUM-1955) del índice, del SHELL del sw y del banco, en el mismo commit (106 → 105)', fecha: '2026-12-10', antes: 106, ahora: 105 },
 ];
 
 // ══════════════════════════════════════════════════════════════════════════════════════════

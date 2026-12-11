@@ -275,6 +275,8 @@ export const CENSO = {
   // nació de ningún presupuesto, así que quedar fuera no es un hueco: es la definición de la
   // población. El tercero, en `quotesAdmin.routes.ts`, lo declara su propia entrada.
   'src/modules/jobs/app/routes/jobs.routes.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'tramos ya emitidos DE ESTE presupuesto al «cobrar el resto» (SCRUM-814)' },
+  'src/modules/jobs/domain/facturasPorSuDocumento.ts::expense.findMany#1': { veredicto: 'TRATADO', nota: 'SCRUM-2015: gastos FACTURADOS del trabajo, por su jobId O por sus presupuestos (los históricos sin job_id, SCRUM-1898). El quoteId solo AÑADE población (OR); un gasto con su jobId entra sin presupuesto' },
+  'src/modules/jobs/domain/facturasPorSuDocumento.ts::invoice.findMany#1': { veredicto: 'OPACO', nota: 'SCRUM-2015: where de whereFacturasMarcadas(): merchantId + id/rectifiesId de las marcas de parte y gasto. NO ata al origen: trae justo las facturas SIN presupuesto del trabajo (1980, 1780c)' },
   'src/modules/quotes/app/routes/quotes.routes.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'tramos ya emitidos DE ESTE presupuesto al aceptarlo el cliente (SCRUM-814)' },
   // SCRUM-1897 · eliminar un presupuesto (`DELETE /admin/quotes/:id`). Los dos atan al origen porque la pregunta
   // ES el origen: lo que cuelga de ESTE presupuesto. Una factura o un gasto sueltos no cuelgan de ninguno, así
