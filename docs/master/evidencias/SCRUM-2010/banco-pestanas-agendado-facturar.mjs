@@ -40,6 +40,7 @@ const PASADAS = [
 
 const medida = { modo: ARBOL ? 'despues' : 'antes', arbol: ARBOL, cuando: new Date().toISOString(), pasadas: {} };
 let abortadas = 0;
+const cualesAbortadas = new Set();
 let servidas = 0;
 const browser = await chromium.launch({ ignoreDefaultArgs: ['--force-color-profile=srgb'] });
 try {
@@ -52,7 +53,7 @@ try {
     const page = await ctx.newPage();
     await page.route('**/*', async (route) => {
       const req = route.request();
-      if (req.method() !== 'GET') { abortadas++; return route.abort(); }
+      if (req.method() !== 'GET') { abortadas++; cualesAbortadas.add(`${req.method()} ${new URL(req.url()).pathname}`); return route.abort(); }
       const u = new URL(req.url());
       if (ARBOL && u.hostname === 'yaqu.app' && /^\/dashboard\/(js|css)\/[\w.-]+\.(js|css)$/.test(u.pathname)) {
         const f = path.join(ARBOL, 'public', u.pathname);
@@ -118,6 +119,9 @@ try {
         .map((b) => { const q = b.getBoundingClientRect(); return { t: (b.textContent || '').trim(), w: Math.round(q.width), h: Math.round(q.height) }; }));
       return menu;
     };
+    // Cada paso arranca de una carga LIMPIA: un `goto` que solo cambia el `#hash` no recarga, y el «⋯» o el modal
+    // del paso anterior se quedaban abiertos encima de la foto siguiente (medido: la primera pasada lo hizo).
+    await page.goto('about:blank');
     await page.goto(`https://yaqu.app/dashboard/#jobs-detail/${AGENDADO}`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.detail-head-acciones', { timeout: 20000 });
     await page.waitForTimeout(1000);
@@ -142,6 +146,7 @@ try {
     }
 
     // ── ③ «FACTURAR EL TRABAJO» DE «LO QUE FALTA» ─────────────────────────────────────────────────
+    await page.goto('about:blank');
     await page.goto(`https://yaqu.app/dashboard/#jobs-detail/${SIN_FACTURAR}`, { waitUntil: 'networkidle' });
     await page.waitForSelector('.detail-head-acciones', { timeout: 20000 });
     await page.waitForTimeout(1000);
@@ -171,6 +176,7 @@ try {
   await browser.close();
 }
 medida.abortadas = abortadas;
+medida.cualesAbortadas = [...cualesAbortadas];
 medida.servidas = servidas;
 fs.writeFileSync(path.join(OUT, `medida-${medida.modo}.json`), JSON.stringify(medida, null, 2));
-console.log(JSON.stringify({ modo: medida.modo, abortadas, servidas }));
+console.log(JSON.stringify({ modo: medida.modo, abortadas, cualesAbortadas: medida.cualesAbortadas, servidas }));
