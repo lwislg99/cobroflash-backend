@@ -425,3 +425,92 @@ cuenta +qa (merchant 46), trabajo 96 (Terminado), a **390 y 1280**. Todo lo que 
 - `npm run pre-push` **verde** (39 ficheros: guards:entrada 17 ficheros y los que tumban 170/170, 0 hallazgos,
   0 ciegos).
 - **Sin empujar**: el push espera el sí nominal del fundador, que pide el orquestador.
+
+---
+
+## SCRUM-2010e · restos de PANTALLA: la tira de pestañas a 390 y «Reagendar» en la ficha (S2) · rama `scrum-2010e-pestanas-y-agendado`
+
+**Medido contra:** `origin/main` = `d2b773ed181cab202895b77acb140d81c2f0bbdc` · 2026-12-11T14:32:21Z
+
+**Skill UI:** cargada (yaqu-premium-ui), ANTES de tocar `public/`. 0 tokens nuevos, 0 `style=`, 0 componentes nuevos:
+la tira sigue siendo `.data-card-tabs` (solo cambia su regla acotada a `.jobs-pantalla`) y el botón es
+`btn-ghost btn-sm job-toolbar-btn-44`, como sus vecinos del «⋯».
+
+A9: sin fallo que generalice — el primer rojo de ② y ③ salió por `MODULE_NOT_FOUND` (worktree recién creado, sin `dist`: trampa ya conocida); se compiló, se repitió y se leyó el motivo de cada rojo antes de contarlo.
+
+### El encargo, con su localizador
+
+- Encargo del orquestador a S2, 11-dic («restos de pantalla de Trabajos»), tareas 1 y 2.
+- Tarea 1 · **c.23401** (S6) y **c.23402**: a 390 la tira de pestañas de la lista medía 561 px para 364; «Cerrado»
+  asomaba 18 px y «Todos» nada, sin otra señal de que había más. Que quepan o se desplacen bien, sin desbordar la
+  página, a 44 px.
+- Tarea 2 · **c.23371** (defecto 5 de la auditoría de arriba): la ficha de un trabajo «Agendado» no tiene ninguna
+  acción, y «Reagendar» solo está en el «⋯» de la lista. Arreglarlo con textos y estados que YA existen.
+
+### Qué cambia
+
+| fichero | cambio |
+|---|---|
+| `public/dashboard/css/styles.css` | `.jobs-pantalla .data-card-tabs`: `overflow-x: auto` (+ ocultar la barra) → `flex-wrap: wrap; overflow: hidden`. Si las pestañas no caben, bajan ENTERAS a un segundo renglón; cada una conserva `white-space: nowrap`, `flex-shrink: 0` y sus 44 px. Donde caben (1280) no cambia nada. El párrafo viejo que explicaba el desplazamiento se marca como historia. |
+| `public/dashboard/js/jobsView.js` | solo el comentario de `JOBS_PESTANAS_DE_ESTADO`, que decía que a 390 «Terminado» y «Cerrado» cabían (no cabían: lo midió S6). |
+| `public/dashboard/js/jobDetailView.js` | con `job.status === 'agendado'`, botón «Reagendar» (`data-reagendar`) → `abrirAgendarTrabajo(job, patchTrabajo)`: el MISMO modal y la misma petición que el «⋯» de la lista (`PATCH /admin/jobs/:id {status:'agendado', scheduledAt}`), y el mismo ayudante de la ficha (relee al acertar; el fallo sale por `mensajeDeFallo`). Sin puerta de rol, como en la lista. |
+| `public/dashboard/js/jobActionsRegistry.js` | `{ id: 'btnReagendar', destino: 'overflow' }`. Al «⋯», como en la lista: las dos secundarias de la ley son `btnGasto` y `btnTerminar`. |
+| `tests/scrum2010e-pestanas-y-reagendar.test.mjs` | nuevo: ①-③, catálogo de 4 mutaciones. |
+| `docs/master/evidencias/SCRUM-2010/banco-pestanas-agendado-facturar.mjs` | banco de navegador (yaqu.app +qa/46, solo GET; todo lo demás se aborta). Mide también el destino de «Facturar el trabajo», que es SCRUM-2014d. |
+
+**Textos nuevos: 0.** «Reagendar» es el literal del «⋯» de la lista desde SCRUM-727b, y el modal que abre ya se
+titulaba así (`jobAgendar.js`); aquí cambia de sitio, no se estrena. Precedente de mover estos dos rótulos de sitio:
+SCRUM-816 («la misma palabra cambiando de sitio», aprobado por el fundador el 7-sep-2026). **Estados nuevos: 0.**
+Lo que la ficha de un agendado ya ofrecía y se conserva: «Abrir parte» relleno en la pestaña Partes (medido abajo).
+
+### Rojo primero
+
+`tests/scrum2010e-pestanas-y-reagendar.test.mjs` sobre los cuatro ficheros de `origin/main` (con `dist` compilado):
+**0 de 3**, por la razón correcta: ① «la tira no se parte», ② «la ficha de un trabajo agendado no ofrece
+«Reagendar»», ③ (no hay botón que pulsar).
+
+Mutaciones: catálogo → `tests/scrum2010e-pestanas-y-reagendar.test.mjs`.
+
+### Verde, con su población
+
+- `scrum2010e` 3/3.
+- Mutaciones (BASE sin mutar 3/3; runner que aplica cada una, corre SOLO el test que la declara y restaura los
+  BYTES comprobándolo con `Buffer.compare`): **4/4 MUEREN** (la tira vuelve a desplazar · ofrecerlo en todo
+  estado no cerrado · llevarlo a secundaria · el botón no abre nada).
+- Vecinos: 508 ficheros (los que nombran `jobDetailView`, `jobActionsRegistry`, `JOB_ACTION_REGISTRY`, `jobsView`,
+  `styles.css` o montan `_banco-vistas`), 13 tandas de 40, 0 ciegas → **4132 tests: 4120 pass · 0 fail · 12 skip**.
+  Los 12 saltos son de banco (10 `LIBRO_PG_URL`; 2 `QA_DB_TEST` o `LIBRO_PG_URL`), leídos en el TAP.
+
+### Verificación en navegador (local; NO se escribe nada)
+
+`node docs/master/evidencias/SCRUM-2010/banco-pestanas-agendado-facturar.mjs <salida> 86 112 [--arbol <rama>]`:
+yaqu.app, cuenta +qa (merchant 46), lista de Trabajos y ficha del trabajo 86 (Agendado, cita pasada del 18-nov), a
+**390 y 1280**. Chrome sin `--force-color-profile=srgb` (nunca-mas §5). Todo lo que no es GET se ABORTA (2 en cada
+modo, ninguna del producto: ninguna acción se confirma). «Reagendar» se pulsa para ABRIR el modal y no se confirma.
+Fotos y medidas en `D:/MILLONARIO/cobroFlash/qa-capturas/2010e/{antes,despues}/` (fuera del repo). El «antes» es
+producción (`/health` = `d2b773ed1`, el mismo `origin/main`).
+
+| | 390 antes | 390 después | 1280 antes = después |
+|---|---|---|---|
+| la tira | 364 px visibles, 561 de contenido: **desplaza** | 364×92, dos renglones, **no desplaza** | 982×52, un renglón |
+| pestañas enteras a la vista | 3 de 5 (Cerrado y Todos fuera) | **5 de 5** | 5 de 5 |
+| alto de cada pestaña | 44 | 44 | 52 |
+| desborde de la página | no | no | no |
+| ficha del 86: cabecera | «+ Gasto» · «⋯» | igual | igual |
+| ficha del 86: el «⋯» | Presupuesto del trabajo · Eliminar trabajo | **Reagendar** (374×51) · Presupuesto del trabajo · Eliminar trabajo | después: **Reagendar** (185×44) · … |
+| «Reagendar» → modal | — | «Reagendar», con la cita guardada (18/11/2026 18:30) | igual |
+| errores de página | 0 | 0 | 0 |
+
+### Lo que NO entra
+
+- **c.23402 ②**: «Todos» ≠ la suma de las cuatro pestañas porque «Por hacer» incluye En curso. Es una decisión del
+  fundador (y, si va texto, firma): no se toca.
+- Subir «Reagendar» a la cabecera como secundaria o primaria: cambiaría la ley de la escalera (`jobNextAction`, guard
+  de SCRUM-823 en las dos pantallas). Para un agendado, el paso del día sigue siendo «Abrir parte».
+- En yaqu.app, tras el merge: solo GET. Confirmar un «Reagendar» en +qa/46 cambiaría la cita de un trabajo de QA; no
+  se hace sin que el orquestador lo diga.
+
+### Antes de entregar
+
+- PREPUSH_PENDIENTE
+- **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
