@@ -102,6 +102,9 @@ Versión: 1.11 (piloto)
 A9: sin fallo que generalice — dos rojos propios antes del primer commit: puse la pestaña la última y SCRUM-1768b exige
 que cierre «El trabajo» (se movió la pestaña, no el test); y un caso de mi test pasaba `undefined`, que cae en el valor
 por defecto «admin».
+Y dos que cazó el CI con la rama ya empujada: un script nuevo del panel va también en `SHELL` de `public/sw.js` (SCRUM-274)
+y una ruta nueva que pide una vista necesita su contrato en `scripts/_datos-del-censo.mjs` (SCRUM-1560). Ninguno de los dos
+tests estaba en mi lista de vecinos; la tanda entera, que el sistema paró por memoria, los habría cazado.
 
 Mutaciones: catálogo → `tests/scrum2046c-pestana-historial.test.mjs`
 
