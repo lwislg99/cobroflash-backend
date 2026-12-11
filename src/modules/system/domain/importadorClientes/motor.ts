@@ -181,10 +181,18 @@ function trocearTexto(texto: string): string[][] {
   return filas;
 }
 
+/**
+ * El separador, mirado FUERA de comillas. `;` y tabulador, primero (lo de antes, que manda). SCRUM-1956m: si no hay
+ * ninguno, la barra («|») cuando hay MÁS barras que comas; si no, la coma, como hasta hoy. Antes un fichero con «|»
+ * salía en UNA columna y ninguna edición de la vista previa lo partía.
+ */
 function elegirSeparador(t: string): string {
   const fuera = t.replace(/"[^"]*"/g, '');
   if (fuera.includes(';')) return ';';
   if (fuera.includes('\t')) return '\t';
+  const barras = fuera.split('|').length - 1;
+  const comas = fuera.split(',').length - 1;
+  if (barras > comas) return '|';
   return ',';
 }
 
