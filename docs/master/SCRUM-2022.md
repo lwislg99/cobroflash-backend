@@ -2,6 +2,12 @@
 
 **Medido contra:** `origin/main` = `5dc2e40da4f4488bd493c252b76bd536860657f4` · 2026-12-11T09:15:42Z
 
+A9: comprobación → `scripts/auditoria-dependencias.mjs`
+
+(El fallo: la primera versión daba un «no pude mirar» con el motivo VACÍO, porque supuse la forma del error de npm en vez
+de medirla; el motivo viene en `message`, fuera de `error`. Lo fija el caso «registro caído (forma real)» de su
+`--autoprueba`, que corre en el workflow antes de cada auditoría.)
+
 **11-dic-2026, ~09:30Z · S5 · `origin/main` = `d2de7ed45` · rama `scrum-2022-auditoria-dependencias` (LOCAL, sin empujar por orden del encargo).**
 
 Hallazgo (d) de S0 en SCRUM-2019: «no hay Dependabot, ni `npm audit`, ni escaneo de secretos en el CI».
