@@ -1,5 +1,9 @@
 // public/consultoria/particulas.js — SCRUM-2002 (v3): motor de partículas propio en WebGL 1.
 // Sin three.js: la forma de cada escena se CALCULA aquí (techos de peso de SCRUM-2004 c.23341).
+// Ronda 7 (S7, 11-dic; el fundador, tarjeta mira-cerebro-r6: «la forma… hecha como estaba antes… en verde con
+// puntitos… un modelo 3d»): el cerebro en reposo es SOLO puntos, sacados de ref-obj4 con volumen (cúpulas por
+// parte, relieve por la luz y capa trasera tenue), en tres tonos, con resplandor y un cursor que lo deshace.
+// La imagen queda solo como respaldo: sin WebGL y con movimiento reducido.
 // Ronda 6 (S7, 11-dic; el fundador, tarjeta mira-cerebro-r5: «que quede más real»): el cerebro del principio
 // es SU imagen (ref-obj4, suya: sin licencia de terceros), recortada y fundida con el negro. En reposo se ve
 // tal cual —con respiración de brillo y chispas que cruzan los surcos—, y sus partículas salen de los
@@ -21,7 +25,8 @@
     'attribute vec4 aR; attribute vec4 aG;',
     'uniform float uW[6]; uniform float uT; uniform vec2 uRot; uniform float uAsp; uniform float uEsc;',
     'uniform vec2 uCen; uniform float uBuild; uniform float uAlpha; uniform float uPx; uniform float uSz; uniform float uDeriva;',
-    'uniform vec3 uM[4]; uniform float uMR; uniform vec2 uSel; uniform vec2 uLit;',
+    // ronda 7: uM[4] = el cursor vivo (mientras está, aparta los puntos del cerebro; al irse, vuelven)
+    'uniform vec3 uM[5]; uniform float uMR; uniform vec2 uSel; uniform vec2 uLit;',
     // ronda 4: uCapa = cuánto pesa la IA propia (se construye por capas, con su propio umbral);
     // uOk = examen aprobado (anillos y borde encendidos); uBoom = explosión (x, y, fase 0..1, activa)
     'uniform float uCapa; uniform float uOk; uniform vec4 uBoom;',
@@ -29,7 +34,7 @@
     // uPulso = fuerza de las chispas (0 con movimiento reducido); uDen: con menos puntos (móvil) cada uno
     // brilla algo más
     'uniform float uImg; uniform float uPulso; uniform float uDen;',
-    'varying float vA; varying float vB; varying float vC; varying float vS; varying float vK;',
+    'varying float vA; varying float vB; varying float vC; varying float vS; varying float vK; varying vec3 vCo;',
     'vec3 gira(vec3 p, float cy, float sy, float cx, float sx) { p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy); return vec3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx); }',
     'void main() {',
     // aG = grupo + 0,9 × umbral de capa: decenas = nudo del cable, unidades = departamento, decimales = capa
@@ -51,6 +56,8 @@
     '  float bw = uW[0] + uW[3];',
     // ronda 6: los puntos de la imagen (aG.y = 2 + luz del píxel; aG.z = blancura); img = cuánto pesan ahora
     '  float esI = step(1.5, aG.y), img = esI * uW[0], lum = clamp(aG.y - 2.0, 0.0, 1.0);',
+    // ronda 7: aG.w = 1 en la capa trasera (la cara de atrás del sólido, tenue); pz = profundidad ya girada
+    '  float atras = aG.w, pz = p.z;',
     // el borde que brilla en el cerebro CALCULADO (respaldo, oficina e IA propia): normal de un elipsoide
     '  vec3 nn = gira(normalize((aP0 * uW[0] + aP3 * uW[3]) / vec3(0.75, 0.66, 1.0) + vec3(0.0, 0.0001, 0.0)), cy, sy, cx, sx);',
     '  float rim = bw * (1.0 - esI) * pow(1.0 - abs(nn.z), 3.0);',
@@ -61,12 +68,13 @@
     '  float da = aP0.x * 0.36 + 0.5 - fract(uT * 0.085), db = aP0.y * 0.42 + 0.5 - fract(uT * 0.065 + 0.5);',
     '  float chispa = uPulso * img * step(0.6, lum) * step(0.6, fract(aR.y * 23.0)) * (exp(-da * da / 0.0008) + exp(-db * db / 0.0008));',
     '  float z = 4.2 - p.z;',
-    '  if (z < 0.4) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; vB = 0.0; vC = 0.0; vS = 0.0; vK = 0.0; return; }',
+    '  if (z < 0.4) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; vB = 0.0; vC = 0.0; vS = 0.0; vK = 0.0; vCo = vec3(0.0); return; }',
     '  vec2 s = p.xy * (3.0 / z) * uEsc;',
     '  vec2 sc = vec2(s.x + uCen.x * uAsp, s.y + uCen.y);',
-    // la estela del ratón: aparta, difumina y agranda; cuando se apaga, cada punto vuelve
+    // la estela del ratón: aparta, difumina y agranda; cuando se apaga, cada punto vuelve.
+    // Ronda 7: la quinta entrada es el cursor mismo: el cerebro se deshace a su alrededor mientras está
     '  float dis = 0.0; vec2 em = vec2(0.0);',
-    '  for (int k = 0; k < 4; k++) {',
+    '  for (int k = 0; k < 5; k++) {',
     '    vec2 dv = sc - vec2(uM[k].x * uAsp, uM[k].y);',
     '    float fm = uM[k].z * exp(-dot(dv, dv) / (uMR * uMR));',
     '    dis += fm; em += dv / (length(dv) + 0.03) * fm;',
@@ -100,28 +108,42 @@
     '  float brillo = 1.0 + 1.2 * sel + 0.5 * nucleo + 1.2 * luz - 0.5 * apaga - 0.6 * sombra + rim * (0.8 + 0.8 * uOk) + 1.3 * anillo;',
     '  float tamA = max(1.6, aR.x * uPx * uSz * (4.6 / z) * (1.0 + 1.6 * dis + 0.35 * sel + 0.4 * luz) * (1.0 + 3.2 * mon));',
     // ronda 6, los puntos de la imagen: finos (1-2 px CSS), mayores cuanta más luz tenía su píxel; la chispa, ~3 px
-    '  float tamI = uPx * (0.9 + 1.0 * lum + 2.0 * chispa) * clamp(uEsc * 1.1, 0.6, 1.2) * (1.0 + 1.6 * dis) * (1.0 + 3.2 * mon);',
+    // ronda 7: sin la imagen debajo, el cuerpo de cada circunvolución lo rellenan puntos más gordos y tenues
+    // (2,3 px); las crestas, finos y vivos (1,2 px)
+    '  float tamI = uPx * (mix(2.3, 1.2, smoothstep(0.22, 0.55, lum)) + 1.4 * chispa) * (1.0 - 0.3 * atras) * clamp(uEsc * 1.1, 0.6, 1.2) * (1.0 + 1.6 * dis) * (1.0 + 3.2 * mon);',
     '  gl_PointSize = max(1.0, mix(tamA, tamI, img));',
     '  vA = min(1.0, uAlpha * (0.55 + 0.9 * aR.w) * tw * hondo * cara * (0.15 + 0.85 * r) * brillo * (1.0 - 0.72 * dis));',
-    // los de la imagen brillan según su píxel y se apagan mientras la imagen se ve (uImg); la chispa, encima
-    '  float aI = uAlpha * (0.2 + 0.9 * lum) * (0.15 + 0.85 * r) * (1.0 - 0.6 * dis) * uDen;',
-    '  vA = mix(vA, min(1.0, aI * (1.0 - uImg) + 1.3 * chispa * uAlpha), img);',
+    // los de la imagen brillan según su píxel y se apagan mientras la imagen se ve (uImg, solo ya con movimiento
+    // reducido); la chispa, encima. Ronda 7: la capa trasera, a un tercio, y lo que el giro aleja, más apagado
+    // (la luz de ref-obj4 vive casi toda entre 0,1 y 0,35: se estira, para que el cuerpo de cada circunvolución
+    // se lea y los surcos, a oscuras, la separen)
+    '  float gl2 = smoothstep(0.05, 0.6, lum);',
+    '  float aI = uAlpha * (0.5 + 2.2 * gl2 * gl2) * (0.15 + 0.85 * r) * (1.0 - 0.6 * dis) * uDen * (1.0 - 0.66 * atras) * (0.5 + 0.5 * smoothstep(-0.85, 0.75, pz));',
+    '  vA = mix(vA, min(1.0, aI * (1.0 - uImg) + 0.8 * chispa * uAlpha), img);',
     '  vA = mix(vA, 0.9, mon);',
-    '  vB = mix(max(step(0.965, aR.w), max(sel * 0.55, max(luz * 0.45, max(nucleo * 0.35, max(rim * 0.5, anillo * 0.6))))), max(aG.z, chispa), img);',
+    '  vB = mix(max(step(0.965, aR.w), max(sel * 0.55, max(luz * 0.45, max(nucleo * 0.35, max(rim * 0.5, anillo * 0.6))))), chispa, img);',
+    // ronda 7, el color de ref-obj4 por la luz del píxel: sombra #10392F → cuerpo #47E6AA → crestas #82FFD1
+    // (las crestas también donde el píxel era blanquecino)
+    '  vCo = mix(vec3(0.063, 0.224, 0.184), vec3(0.278, 0.902, 0.667), smoothstep(0.07, 0.3, lum));',
+    '  vCo = mix(vCo, vec3(0.51, 1.0, 0.82), max(smoothstep(0.42, 0.8, lum), aG.z * step(0.4, lum)));',
     '}'
   ].join('\n');
   var FS = [
     'precision mediump float;',
     'uniform vec3 uC; uniform vec3 uC2; uniform vec3 uAcc;',
-    'varying float vA; varying float vB; varying float vC; varying float vS; varying float vK;',
+    'varying float vA; varying float vB; varying float vC; varying float vS; varying float vK; varying vec3 vCo;',
     'void main() {',
     '  vec2 q = gl_PointCoord - vec2(0.5);',
     // en los puntos de la imagen, núcleo nítido + halo tenue (el brillo de la imagen, hecho puntos)
     '  float rq = length(q);',
-    '  float a = mix(1.0 - smoothstep(0.12, 0.5, rq), (1.0 - smoothstep(0.04, 0.2, rq)) + 0.3 * (1.0 - smoothstep(0.08, 0.5, rq)), vK) * vA;',
+    // ronda 7: el núcleo, de radio 0,3 (era 0,2): en un punto de 1-2 px el centro del píxel cae a ~0,3 del
+    // centro del punto y con el núcleo de antes apenas pintaba (con la imagen debajo no se notaba)
+    '  float a = mix(1.0 - smoothstep(0.12, 0.5, rq), (1.0 - smoothstep(0.1, 0.36, rq)) + 0.25 * (1.0 - smoothstep(0.2, 0.5, rq)), vK) * vA;',
     // el realce: blanco verdoso en las demás formas; en los de la imagen, del verde al acento (#82FFD1) según
     // la blancura de su píxel
     '  vec3 c = mix(uC, mix(vec3(0.92, 1.0, 0.96), uAcc, vK), vB * mix(0.8, 1.0, vK));',
+    // ronda 7: los de la imagen llevan su tono (sombra, cuerpo o cresta); la chispa los blanquea
+    '  c = mix(c, mix(vCo, vec3(0.85, 1.0, 0.94), vB * 0.6), vK);',
     // la moneda: disco con canto, que gira (se estrecha) y deja un destello
     '  if (vC > 0.01) {',
     '    vec2 m = vec2(q.x / max(0.16, abs(cos(vS))), q.y); float d = length(m);',
@@ -154,6 +176,43 @@
     'void main() {',
     '  vec3 c = min(texture2D(uTx, vU).rgb * uGan, vec3(1.0)) * uA;',
     '  gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));',
+    '}'
+  ].join('\n');
+
+  /* ── ronda 7: resplandor (bloom), recuperado del trabajo anulado de la ronda 6 ──────────────────
+   * La escena se pinta en una textura; de ella sale lo brillante a ¼ de resolución, se desenfoca en dos
+   * pasadas (horizontal y vertical: desenfoque separable de 9 muestras), se repite a ⅛ para un halo ancho,
+   * y se compone encima de la escena. Sin librerías: WebGL 1, texturas RGBA de 8 bits. */
+  var QV = 'attribute vec2 aQ; varying vec2 vU; void main() { vU = aQ * 0.5 + 0.5; gl_Position = vec4(aQ, 0.0, 1.0); }';
+  // lo brillante: media de 4 muestras (reduce de golpe) y umbral suave sobre el máximo del color
+  var QBR = [
+    'precision mediump float; varying vec2 vU; uniform sampler2D uTx; uniform vec2 uPaso; uniform float uUm;',
+    'void main() {',
+    '  vec4 c = 0.25 * (texture2D(uTx, vU + uPaso * vec2(-1.0, -1.0)) + texture2D(uTx, vU + uPaso * vec2(1.0, -1.0)) + texture2D(uTx, vU + uPaso * vec2(-1.0, 1.0)) + texture2D(uTx, vU + uPaso * vec2(1.0, 1.0)));',
+    '  float l = max(c.r, max(c.g, c.b));',
+    '  gl_FragColor = c * smoothstep(uUm, uUm + 0.25, l);',
+    '}'
+  ].join('\n');
+  // desenfoque gaussiano de 9 muestras en la dirección uPaso (horizontal o vertical)
+  var QBL = [
+    'precision mediump float; varying vec2 vU; uniform sampler2D uTx; uniform vec2 uPaso;',
+    'void main() {',
+    '  vec4 c = texture2D(uTx, vU) * 0.2270270;',
+    '  c += (texture2D(uTx, vU + uPaso) + texture2D(uTx, vU - uPaso)) * 0.1945946;',
+    '  c += (texture2D(uTx, vU + 2.0 * uPaso) + texture2D(uTx, vU - 2.0 * uPaso)) * 0.1216216;',
+    '  c += (texture2D(uTx, vU + 3.0 * uPaso) + texture2D(uTx, vU - 3.0 * uPaso)) * 0.0540541;',
+    '  c += (texture2D(uTx, vU + 4.0 * uPaso) + texture2D(uTx, vU - 4.0 * uPaso)) * 0.0162162;',
+    '  gl_FragColor = c;',
+    '}'
+  ].join('\n');
+  // composición: escena + resplandor cercano + resplandor ancho. El alfa se queda el de la escena (los puntos
+  // dejan 0 = luz que se suma a la página), como sin bloom
+  var QCO = [
+    'precision mediump float; varying vec2 vU; uniform sampler2D uTx; uniform sampler2D uB1; uniform sampler2D uB2; uniform vec2 uFz;',
+    'void main() {',
+    '  vec4 s = texture2D(uTx, vU);',
+    '  vec3 b = texture2D(uB1, vU).rgb * uFz.x + texture2D(uB2, vU).rgb * uFz.y;',
+    '  gl_FragColor = vec4(min(s.rgb + b, vec3(1.0)), s.a);',
     '}'
   ].join('\n');
 
@@ -213,6 +272,82 @@
     function reata() {
       ATA.forEach(function (a) { gl.bindBuffer(gl.ARRAY_BUFFER, a.b); gl.vertexAttribPointer(a.l, a.tam, gl.FLOAT, false, 0, 0); });
     }
+
+    /* ronda 7: el bloom. Si algo falla (un móvil sin texturas de ese tamaño, un programa que no enlaza), se
+       queda sin él y se pinta directo al lienzo, como en la ronda 6. */
+    var BL = null;
+    try {
+      var progQ = function (fs) {
+        var q = gl.createProgram();
+        gl.attachShader(q, sombreador(gl, gl.VERTEX_SHADER, QV)); gl.attachShader(q, sombreador(gl, gl.FRAGMENT_SHADER, fs));
+        gl.bindAttribLocation(q, 0, 'aQ'); gl.linkProgram(q);
+        if (!gl.getProgramParameter(q, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(q));
+        var u = {}; ['uTx', 'uPaso', 'uUm', 'uB1', 'uB2', 'uFz'].forEach(function (nm) { u[nm] = gl.getUniformLocation(q, nm); });
+        return { p: q, u: u };
+      };
+      var tri = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tri);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); // un triángulo que cubre la pantalla
+      BL = { br: progQ(QBR), bl: progQ(QBL), co: progQ(QCO), tri: tri, w: 0, h: 0, f: [] };
+    } catch (e) { BL = null; }
+    gl.useProgram(pr);
+    function destino(w, h) {
+      var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      var f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      var ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!ok) throw new Error('bloom: framebuffer');
+      return { t: t, f: f, w: w, h: h };
+    }
+    /** Rehace los destinos del bloom al tamaño del lienzo: escena entera, ¼ y ⅛ (dos de cada, ida y vuelta). */
+    function medidaBloom(w, h) {
+      if (!BL || (BL.w === w && BL.h === h)) return;
+      BL.f.forEach(function (d) { gl.deleteTexture(d.t); gl.deleteFramebuffer(d.f); });
+      try {
+        var w4 = Math.max(1, Math.round(w / 4)), h4 = Math.max(1, Math.round(h / 4)), w8 = Math.max(1, Math.round(w / 8)), h8 = Math.max(1, Math.round(h / 8));
+        BL.f = [destino(w, h), destino(w4, h4), destino(w4, h4), destino(w8, h8), destino(w8, h8)];
+        BL.w = w; BL.h = h;
+      } catch (e) { BL = null; }
+    }
+    function pasada(P, d) { // pinta el triángulo de pantalla con el programa P en el destino d
+      gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, d.f); gl.viewport(0, 0, d.w, d.h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function tex(unidad, d) { gl.activeTexture(gl.TEXTURE0 + unidad); gl.bindTexture(gl.TEXTURE_2D, d.t); }
+    function bloom(fz) {
+      var F = BL.f, S = F[0], A4 = F[1], B4 = F[2], A8 = F[3], B8 = F[4];
+      gl.disable(gl.BLEND);
+      gl.bindBuffer(gl.ARRAY_BUFFER, BL.tri); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      // lo brillante, a ¼
+      gl.useProgram(BL.br.p); tex(0, S); gl.uniform1i(BL.br.u.uTx, 0);
+      gl.uniform2f(BL.br.u.uPaso, 1 / S.w, 1 / S.h); gl.uniform1f(BL.br.u.uUm, 0.03);
+      pasada(BL.br, A4);
+      // desenfoque a ¼ (horizontal → vertical), con paso de 1,5 texels: un halo de ~25 px de pantalla
+      gl.useProgram(BL.bl.p); gl.uniform1i(BL.bl.u.uTx, 0);
+      tex(0, A4); gl.uniform2f(BL.bl.u.uPaso, 1.5 / A4.w, 0); pasada(BL.bl, B4);
+      tex(0, B4); gl.uniform2f(BL.bl.u.uPaso, 0, 1.5 / A4.h); pasada(BL.bl, A4);
+      // a ⅛, desde el ¼ ya desenfocado: el halo ancho
+      gl.useProgram(BL.br.p); tex(0, A4); gl.uniform2f(BL.br.u.uPaso, 0.5 / A4.w, 0.5 / A4.h); gl.uniform1f(BL.br.u.uUm, 0.0);
+      pasada(BL.br, A8);
+      gl.useProgram(BL.bl.p);
+      tex(0, A8); gl.uniform2f(BL.bl.u.uPaso, 1.5 / A8.w, 0); pasada(BL.bl, B8);
+      tex(0, B8); gl.uniform2f(BL.bl.u.uPaso, 0, 1.5 / A8.h); pasada(BL.bl, A8);
+      // composición en el lienzo
+      gl.useProgram(BL.co.p);
+      tex(0, S); tex(1, A4); tex(2, A8);
+      gl.uniform1i(BL.co.u.uTx, 0); gl.uniform1i(BL.co.u.uB1, 1); gl.uniform1i(BL.co.u.uB2, 2);
+      // los puntos miden 1-3 px: al reducir a ¼ su luz se reparte en 16 píxeles, de ahí la ganancia
+      gl.uniform2f(BL.co.u.uFz, fz * 3.2, fz * 4.5);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, ancho, alto);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.activeTexture(gl.TEXTURE0);
+      // de vuelta al estado de los puntos
+      gl.useProgram(pr); reata(); gl.enable(gl.BLEND);
+    }
     /** Calcula las seis formas para `cuantas` partículas. Va aparte porque la página espera a la imagen del
      *  cerebro (o a su respaldo) antes de llamarla; mientras, el motor pinta cero puntos. */
     function genera(cuantas) {
@@ -253,7 +388,7 @@
     // alfa del lienzo: se acumula, para que la página lo componga bien
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
     gl.disable(gl.DEPTH_TEST);
-    var dpr = 1, ancho = 1, alto = 1, cssW = 1, cssH = 1, ultimo = null, M0 = new Float32Array(12);
+    var dpr = 1, ancho = 1, alto = 1, cssW = 1, cssH = 1, ultimo = null, M0 = new Float32Array(15);
 
     return {
       genera: genera,
@@ -275,10 +410,14 @@
         var r = cv.getBoundingClientRect(); cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
         ancho = Math.max(1, Math.round(cssW * dpr)); alto = Math.max(1, Math.round(cssH * dpr));
         if (cv.width !== ancho || cv.height !== alto) { cv.width = ancho; cv.height = alto; }
+        medidaBloom(ancho, alto);
         gl.viewport(0, 0, ancho, alto);
       },
       pinta: function (u) {
         ultimo = u;
+        // ronda 7: con bloom, la escena se pinta en su textura y se compone al final; sin él, directo al lienzo
+        var fz = BL && BL.f.length && n ? (u.bloom || 0) : 0;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fz > 0 ? BL.f[0].f : null); gl.viewport(0, 0, ancho, alto);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         if (!n) return;
         // ronda 6: primero la imagen (en reposo, el cerebro ES la imagen), después los puntos encima
@@ -312,11 +451,14 @@
         gl.uniform1f(U.uOk, u.ok || 0);
         var bm = u.boom; gl.uniform4f(U.uBoom, bm ? bm[0] : 0, bm ? bm[1] : 0, bm ? bm[2] : 0, bm ? 1 : 0);
         gl.uniform1f(U.uPulso, u.pulso || 0);
-        gl.uniform1f(U.uDen, Math.min(1.8, Math.sqrt(45000 / n)));
+        gl.uniform1f(U.uDen, Math.min(1.8, Math.sqrt(70000 / n))); // ronda 7: referencia 70.000 (antes 45.000)
         // cuánto tapa la imagen a sus puntos: lo que se ve de ella, sin el brillo de la pose
         gl.uniform1f(U.uImg, IM && IM.tex ? Math.min(1, u.img || 0) : 0);
         gl.drawArrays(gl.POINTS, 0, n);
+        if (fz > 0) bloom(fz);
       },
+      /** Ronda 7: si el bloom está en marcha (para el registro y el banco). */
+      conBloom: function () { return !!(BL && BL.f.length); },
       /** Dónde cae en pantalla (px CSS) un punto [x,y,z] de la escena con los últimos uniformes; null si no hay. */
       proyecta: function (x, y, z) {
         var u = ultimo; if (!u) return null;
@@ -368,30 +510,61 @@
     var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     var g = cv.getContext('2d'); g.drawImage(el, 0, 0, w, h);
     var d = g.getImageData(0, 0, w, h).data, peso = new Float32Array(w * h), suma = 0, i, x, y;
+    // ronda 7: densidad ponderada por brillo (luz^1,5): los surcos encendidos se llenan de puntos
+    // y el cuerpo, más oscuro, queda en trama más suelta, como en ref-obj4; lo casi negro (los fondos de los
+    // surcos), vacío. Los anillos de la base son líneas finas y tenues: pesan ×2,5 para que se lean
     for (i = 0; i < w * h; i++) {
       var l = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) / 255;
-      peso[i] = l < 0.07 ? 0 : Math.pow(l, 1.3); suma += peso[i];
+      peso[i] = l < 0.09 ? 0 : Math.pow(l, 1.5) * (i / w > 0.84 * h ? 2.5 : 1); suma += peso[i];
     }
     if (suma <= 0) throw new Error('imagen: sin luz');
-    var SH = IMG_ALTO, SW = SH * W / H, rnd = azar(5), k = 0.97 * cuantas / suma;
-    var P = new Float32Array(cuantas * 3), L = new Float32Array(cuantas), B = new Float32Array(cuantas), n = 0;
+    // ronda 7: el 80 % es la cara de delante; el resto, la de atrás (solo donde hay sólido: corteza y cerebelo)
+    var SH = IMG_ALTO, SW = SH * W / H, rnd = azar(5), k = 0.97 * 0.8 * cuantas / suma;
+    var P = new Float32Array(cuantas * 3), L = new Float32Array(cuantas), B = new Float32Array(cuantas), A = new Float32Array(cuantas), n = 0;
+    var hz = [0, 0];
+    function pon(px, py, Z, lu, bl, atras) {
+      var cz = (4.2 - Z) / 4.2; // sin giro, proyecta justo encima de su píxel
+      P[n * 3] = (px - 0.5) * SW * cz; P[n * 3 + 1] = (0.5 - py) * SH * cz; P[n * 3 + 2] = Z;
+      L[n] = lu; B[n] = bl; A[n] = atras; n++;
+    }
     for (y = 0; y < h && n < cuantas; y++) for (x = 0; x < w && n < cuantas; x++) {
       i = y * w + x; var q = k * peso[i], c = Math.floor(q) + (rnd() < q - Math.floor(q) ? 1 : 0);
       if (!c) continue;
       var r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), lu = mx / 255;
+      var bl = mx > 0 ? Math.min(1, Math.max(0, (mn / mx - 0.3) / 0.6)) : 0;
       for (; c > 0 && n < cuantas; c--) {
         var px = (x + rnd()) / w, py = (y + rnd()) / h;
-        // cúpula sobre la silueta (el cerebro ocupa ~±0,45 del ancho y ~±0,42 del alto, centrado algo arriba)
-        var ex = (px - 0.5) / 0.46, ey = (py - 0.45) / 0.43, cu = 1 - ex * ex - ey * ey;
-        var Z = 0.42 * Math.sqrt(cu > 0 ? cu : 0) + 0.16 * (lu - 0.4);
-        var cz = (4.2 - Z) / 4.2; // sin giro, proyecta justo encima de su píxel
-        P[n * 3] = (px - 0.5) * SW * cz; P[n * 3 + 1] = (0.5 - py) * SH * cz; P[n * 3 + 2] = Z;
-        L[n] = lu; B[n] = mx > 0 ? Math.min(1, Math.max(0, (mn / mx - 0.3) / 0.6)) : 0;
-        n++;
+        hondura(px, py, SW, rnd, hz);
+        // la cara de delante: la cúpula más el relieve por la luz (lo encendido, algo más cerca)
+        pon(px, py, hz[0] + (hz[1] ? 0.12 * (lu - 0.4) : 0), lu, bl, 0);
+        // y su reflejo detrás, uno de cada tres, más tenue: al girar se lee un sólido y no una lámina
+        if (hz[1] && n < cuantas && rnd() < 0.33) pon(px, py, -0.9 * hz[0] - 0.04, lu, bl, 1);
       }
     }
     if (n % 7919 === 0) n--; // deImagen recorre los puntos con paso 7919: n no puede ser múltiplo suyo
-    return { n: n, P: P, L: L, B: B, med: [SW / 2, SH / 2] };
+    return { n: n, P: P, L: L, B: B, A: A, med: [SW / 2, SH / 2] };
+  }
+  /** Ronda 7: la profundidad de un píxel de ref-obj4 (recorte de 1120×860; px, py en 0..1). Cada parte de la
+   *  figura es un sólido sencillo medido sobre la imagen: la corteza y el cerebelo, cúpulas (elipsoides) sobre
+   *  su silueta; el tronco, un cilindro inclinado; la base, un disco horizontal visto algo desde arriba (lo de
+   *  abajo en la imagen, delante). Lo demás (las estelas del fondo), una capa fina. out = [Z, ¿sólido?]. */
+  function hondura(px, py, SW, rnd, out) {
+    var z = -1e9, solido = 0;
+    var ex = (px - 0.49) / 0.43, ey = (py - 0.355) / 0.315, c1 = 1 - ex * ex - ey * ey; // corteza
+    if (c1 > 0) { z = 0.85 * Math.pow(c1, 0.45); solido = 1; }
+    var bx = (px - 0.705) / 0.135, by = (py - 0.665) / 0.1, c2 = 1 - bx * bx - by * by; // cerebelo
+    if (c2 > 0) { z = Math.max(z, 0.45 * Math.sqrt(c2) - 0.1); solido = 1; }
+    if (!solido && py > 0.58 && py < 0.885) { // tronco: baja inclinado de (0,55, 0,6) a (0,61, 0,88)
+      var tx = (px - (0.55 + (py - 0.6) / 0.28 * 0.06)) / 0.04;
+      if (tx * tx < 1) z = 0.04 * SW * Math.sqrt(1 - tx * tx);
+    }
+    if (z < -1e8 && py > 0.835) { // la base: v = posición en el disco, delante-detrás
+      var v = (py - 0.893) / 0.055; v = v < -1.2 ? -1.2 : (v > 1.2 ? 1.2 : v);
+      z = v * 0.3 * SW * 0.98;
+    }
+    if (z < -1e8) z = (rnd() - 0.5) * 0.3;
+    out[0] = z; out[1] = solido;
+    return out;
   }
   /** Carga la imagen del cerebro y saca de ella `cuantas` partículas. Promesa: { n, el, med } si queda lista;
    *  false si algo falla — la página sigue entonces con el cerebro calculado. */
@@ -411,7 +584,7 @@
   function deImagen(i, rnd, o) {
     var M = IMG, j = (i * 7919) % M.n;
     o[0] = M.P[j * 3]; o[1] = M.P[j * 3 + 1]; o[2] = M.P[j * 3 + 2];
-    o[3] = 1; o[5] = 2 + M.L[j]; o[6] = M.B[j]; o[7] = 0;
+    o[3] = 1; o[5] = 2 + M.L[j]; o[6] = M.B[j]; o[7] = M.A[j]; // ronda 7: o[7] = 1 en la capa trasera
     return o;
   }
   /** Cerebro con su base de anillos (la figura del principio). */

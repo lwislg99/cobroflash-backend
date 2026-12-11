@@ -196,7 +196,8 @@
   }
   if (fondo) {
     requestAnimationFrame(function () {
-      setTimeout(function () { P.cargaImagen(IMG_URL, movil() ? 20000 : 45000).then(arrancaFondo); }, 0);
+      // ronda 7: el cerebro es SOLO puntos (con volumen): 75.000 en escritorio, 28.000 en móvil
+      setTimeout(function () { P.cargaImagen(IMG_URL, movil() ? 28000 : 75000).then(arrancaFondo); }, 0);
     });
     setTimeout(function () { arrancaFondo(false); }, 1600);
   }
@@ -232,11 +233,16 @@
   }
   var raton = { x: 0, y: 0, ax: 0, ay: 0 };
   // la estela del ratón (coordenadas de la figura: -1..1); cada punto se apaga en ~1 s y la figura se rehace
-  var estela = new Float32Array(12), estelaK = 0, ultEstela = { x: 9, y: 9, t: 0 };
+  // ronda 7: la quinta entrada (12-14) es el cursor vivo: mientras está encima, el cerebro se deshace a su
+  // alrededor; al irse (o salir de la ventana) su fuerza baja y los puntos vuelven a su sitio
+  var estela = new Float32Array(15), estelaK = 0, ultEstela = { x: 9, y: 9, t: 0 }, cursorDentro = 0;
+  document.addEventListener('pointerleave', function () { cursorDentro = 0; });
+  addEventListener('blur', function () { cursorDentro = 0; });
   addEventListener('pointermove', function (e) {
     raton.x = e.clientX / innerWidth - 0.5; raton.y = e.clientY / innerHeight - 0.5;
     if (reduce || !finoPuntero) return;
     var nx = e.clientX / innerWidth * 2 - 1, ny = 1 - e.clientY / innerHeight * 2, ahora = performance.now();
+    estela[12] = nx; estela[13] = ny; cursorDentro = 1;
     if (Math.abs(nx - ultEstela.x) + Math.abs(ny - ultEstela.y) > 0.05 || ahora - ultEstela.t > 140) {
       estela[estelaK * 3] = nx; estela[estelaK * 3 + 1] = ny; estela[estelaK * 3 + 2] = 1;
       estelaK = (estelaK + 1) % 4; ultEstela = { x: nx, y: ny, t: ahora };
@@ -270,10 +276,11 @@
       // la oscilación pasa por el perfil puro hacia los 3 s (el final de la intro)
       var osc = reduce || !p.osc ? 0 : p.osc * Math.sin((t / 1000 - 3) * 6.2832 / 13);
       var flo = reduce || !p.flota ? 0 : 0.015 * q[2] * Math.sin(t / 1000 * 6.2832 / 9);
-      // ronda 6: con la imagen, el cerebro mira de frente (es una foto: girarlo la deformaría) y la oscilación
-      // pasa a ser una deriva lateral suave, la misma para la imagen y sus puntos
-      var deFrente = imgLista && p.e === 0, rxP = deFrente ? 0 : p.rx, ryP = deFrente ? 0 : p.ry + osc;
-      if (deFrente) cx += k * osc * 0.16 * q[2];
+      // ronda 7: el cerebro de puntos sale de la imagen mirándola de frente, y GIRA de verdad: ±12° en 12 s
+      // (el fundador, tarjeta mira-cerebro-r6: «un modelo 3d como antes»), con un cabeceo de ±2,5° en 16 s
+      var deFrente = imgLista && p.e === 0;
+      var oscI = reduce ? 0 : 0.21 * Math.sin((t / 1000 - 3) * 6.2832 / 12), cab = reduce ? 0 : 0.045 * Math.sin(t / 1000 * 6.2832 / 16);
+      var rxP = deFrente ? cab : p.rx, ryP = deFrente ? oscI : p.ry + osc;
       w[p.e] += k; cx += k * q[0]; cy += k * (q[1] + flo); esc += k * q[2] * (0.6 + 0.4 * crece); a += k * q[3] * (0.6 + 0.4 * crece); rx += k * rxP; ry += k * (ryP + (p.spin ? giroM : 0)); spin += k * p.spin;
       b += k * (nombre === 'ia' ? 0.2 + 0.96 * crece : p.b);
       if (nombre === 'oficina') ofi += k;
@@ -307,21 +314,27 @@
     // al cerrarse la intro el lienzo sigue 0,9 s por ENCIMA de la página: la imagen taparía el título, así que
     // cede a sus puntos (más sueltos) y vuelve cuando el lienzo ya está detrás
     if (intro.sale && t - intro.sale < 1500) verImg *= t - intro.sale < 900 ? 1 - suave((t - intro.sale) / 300) : suave((t - intro.sale - 900) / 600);
+    // ronda 7 (el fundador: «no esto que se nota una imagen plana»): en reposo la imagen YA NO SE VE; solo
+    // con movimiento reducido (cerebro quieto) sigue siendo la figura, como respaldo
+    if (!reduce) verImg = 0;
     if (!reduce) giro += dt * spin;
     raton.ax += (raton.x - raton.ax) * 0.05; raton.ay += (raton.y - raton.ay) * 0.05;
     for (var k = 0; k < 4; k++) estela[k * 3 + 2] = reduce ? 0 : Math.max(0, estela[k * 3 + 2] - dt * 1.05);
+    // el cursor vivo pesa solo sobre el cerebro (las demás formas siguen con la estela) y entra/sale en ~0,25 s
+    estela[14] += ((reduce || !finoPuntero ? 0 : cursorDentro * w[0]) - estela[14]) * Math.min(1, dt * 6);
     var u = {
       w: w, t: t / 1000, build: intro.activa ? intro.build : b, alpha: a, esc: esc, cy: cy, cx: cx,
       deriva: reduce ? 0 : 0.012 + 0.02 * (1 - ofi), sz: m ? 1 : 1.05,
-      // el ratón gira la figura; a la imagen, que no se gira, la desplaza un poco (parallax)
-      rotY: ry + giroB + (reduce ? 0 : raton.ax * 0.4 * (1 - kI)), rotX: rx + (reduce ? 0 : raton.ay * 0.14 * (1 - kI)),
+      // el ratón gira la figura; ronda 7: también el cerebro de puntos, algo menos (±4°), que ya gira solo
+      rotY: ry + giroB + (reduce ? 0 : raton.ax * (0.4 - 0.25 * kI)), rotX: rx + (reduce ? 0 : raton.ay * (0.14 - 0.06 * kI)),
       estela: estela, radio: m ? 0.2 : 0.15,
       sel: estado.sel, selW: ofi, lit: estado.lit, litW: met,
       capa: capa, ok: okIA, boom: bm, pulso: reduce ? 0 : 1,
       // ronda 6: cuánto se ve la imagen, y su respiración de brillo (±8 % en 5 s; quieta sin movimiento)
-      img: verImg, respira: reduce ? 1 : 1 + 0.08 * Math.sin(t / 1000 * 6.2832 / 5)
+      img: verImg, respira: reduce ? 1 : 1 + 0.08 * Math.sin(t / 1000 * 6.2832 / 5),
+      // ronda 7: el resplandor (0,3-0,7 del brief): fuerte en la intro, suave detrás del título; quieto, sin él
+      bloom: reduce ? 0 : 0.35 + 0.3 * fI
     };
-    if (kI > 0 && !reduce) { u.cx += raton.ax * 0.04 * kI; u.cy -= raton.ay * 0.03 * kI; }
     fondo.pinta(u); ultU = u;
     estado.oficina = ofi;
     colocaEtiquetas(ofi);

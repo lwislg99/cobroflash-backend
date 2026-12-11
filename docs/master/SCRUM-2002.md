@@ -303,3 +303,46 @@ A9: sin fallo que generalice — fase de propuesta, todo fuera del repo; lo que 
 - `lado-a-lado-ref-obj4-*` en los mismos 5 tamaños.
 - `reducido-hero-1440x900.png` y `sin-webgl-hero-1440x900.png`.
 - **MI LECTURA del lado a lado:** en reposo es la misma imagen. La diferencia es el encuadre: le faltan las estelas de la esquina de la referencia, que quedan fuera del recorte.
+
+## Ronda 7 — el cerebro vuelve a ser de puntos, con la forma de ref-obj4 (S7, 11-dic-2026)
+
+**Encargo:** orquestador, sesion-7, ronda 7, con la cita del fundador (`eventos.log`, tarjeta `mira-cerebro-r6`, 2026-12-11T10:15:35Z): «me gusta pero no, quiero la forma pero hecha como estaba antes sabes en verde con puntitos que se deshaga al pasar el ratón […] no esto que se nota una imagen plana no un modelo 3d como antes».
+
+**Qué cambia** (`particulas.js` y `consultoria.js`; ningún texto, ninguna dependencia, ningún `.bin`):
+- **Reposo = solo puntos.** La imagen ya no se pinta con movimiento. Sigue siendo la fuente de los puntos y el respaldo sin WebGL y con movimiento reducido (en los dos casos se ve como en la ronda 6).
+- **Volumen.** Cada parte de ref-obj4 es un sólido sencillo medido sobre el recorte de 1120×860:
+  - corteza y cerebelo: cúpulas sobre su silueta;
+  - tronco: un cilindro inclinado;
+  - base: un disco horizontal (lo de abajo en la imagen va delante).
+  
+  Encima, un relieve por la luz, y uno de cada tres puntos de corteza y cerebelo tiene su reflejo en la cara de atrás, al 34 % de brillo. Sin giro, cada punto sigue cayendo sobre su píxel.
+- **Densidad y color.** La densidad va con luz^1,5 y los anillos pesan ×2,5. El tono sale de la luz del píxel: #10392F en sombra, #47E6AA en cuerpo, #82FFD1 en crestas. Los puntos del cuerpo son más gordos (2,3 px) y tenues; los de las crestas, finos (1,2 px) y vivos.
+- **Cantidad:** 75.000 puntos en escritorio y 28.000 en móvil.
+- **Giro:** ±12° en 12 s, con un cabeceo de ±2,5° en 16 s; el ratón añade hasta ±4°. Con movimiento reducido, quieto y de frente.
+- **Bloom:** recuperado del stash anulado de la ronda 6 (sin la malla y sin la profundidad), a 0,35 en reposo y 0,65 en la intro. Sin bloom con movimiento reducido.
+- **Ratón:** el cursor es una quinta entrada de la estela. Mientras está encima, el cerebro se abre a su alrededor; al irse, los puntos vuelven en unos 0,25 s. La estela de siempre sigue igual. Clic y toque en táctil: la explosión de la ronda 5 (un tercio, 1,7 s).
+- **Defecto de paso, corregido en el momento:** el núcleo de los puntos de la imagen medía 0,2 de radio. En un punto de 1-2 px apenas pintaba, y no se notaba porque la imagen iba debajo. Ahora mide 0,36.
+
+**Medido** (11-dic, un navegador, Playwright, DPR 1 y la GPU de esta máquina: cota optimista):
+- **fps:** 60 en el hero a 1920×1080 y 62 durante la explosión. A 390×844, 61, y 60 con la CPU ×4.
+- **Guards de S3** (`C:/yaqu-wt/s3-10dic-2004`, con `CONSULTORIA_PUBLIC` = este árbol):
+  - **peso 0 · 0:** a 1440 viajan 253,3 KB (imagen 153,9 · js 36,5 · fuente 47,1 · css 10,5 · html 5,3), +3,7 KB sobre la ronda 6.
+  - **pantalla 0 · 0** y **sin-movimiento 0 · 0**.
+  - **texto 67**, IGUAL que la punta 9597bf946 medida con el mismo guard. La salida es idéntica salvo la ruta medida, así que esta ronda no añade ningún texto. El 0 de la ronda 6 no se reproduce hoy: el guard lee las fichas de firma del árbol de S3, no de esta rama. Es de S3 mirarlo; el guard no se toca (regla 41).
+- **Tests:** 24 ficheros (consultoría, ficheros públicos, microcopy, `scrum480`, `scrum1866`, `scrum1956c` y `scrum985`) dan 166/168 y 0 fallos. Los 2 saltados son de Postgres con turno.
+- **Consola:** sin errores con movimiento reducido ni sin WebGL. Con movimiento, solo el 404 del favicon del banco.
+- **Movimiento reducido:** dos fotos tomadas con 1,5 s de diferencia salen idénticas. **Sin WebGL:** la imagen fija (`.cerebro-fijo`).
+
+**Capturas** en `consultoria-v3-propuesta/ronda7-puntos/capturas/`:
+- `lado-a-lado-ref-obj4-1920x1080.png` y `-390x844.png`;
+- `volumen-giro-1920x1080.png` (−12° · 0° · +12°);
+- `raton-fuera-vs-encima.png` y `clic-1920x1080.png`;
+- `intro-*`, `hero-*` y `giro-*` a los dos tamaños;
+- `reducido-hero-1440x900.png` y `sin-webgl-hero-1440x900.png`.
+
+**MI LECTURA del lado a lado:**
+- La forma es la de ref-obj4: lóbulos, cisura, cerebelo, tronco y base de anillos.
+- Al girar se lee un sólido.
+- Queda por debajo de la referencia en brillo y en nitidez: las crestas se ven como franjas de puntos, no como líneas finas encendidas.
+- Las láminas en abanico del cerebelo apenas se leen.
+- El destello del frente de chispas a veces se ve como una mancha blanca.
