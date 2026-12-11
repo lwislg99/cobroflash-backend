@@ -733,3 +733,93 @@ Con la regla, los vecinos dieron 258/267. 2 rojos eran del ancla (el trinquete, 
 - `npm run guards:entrada`: 187/187, salida 0. El primer pase cayó en SCRUM-267 (mi ancla llevaba texto detrás de la hora); se arregló la línea, no el guard.
 - `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban), salida 0.
 - LOCAL, sin empujar.
+
+---
+
+# SCRUM-1956j · la fila de títulos se encuentra aunque venga abreviada, y una fila de datos no pasa por ella (S1, apéndice)
+
+**Medido contra:** `origin/main` = `a09c437c953b039acfa423469e66931c185f393c` · 2026-12-11T15:25Z
+
+A9: sin fallo que generalice — dos fallos míos, cazados por el instrumento: (1) escribí los `de` de dos mutaciones con la forma del fuente (`if (…) break;` en una línea) y `tsc` la parte en dos; `mutar-motor.mjs` las dio CIEGO («el «de» sale 0 veces») y no como vivas o muertas. Se anclaron al `if (…)` solo y se repitió: 5 de 5 mueren. (2) El caso ① llevaba una aserción (`importar === 3`) que habría fijado una conducta de antes que no es de esta pieza (abajo, «Hallazgos»). La cazó el rojo contra la base, que cayó en esa línea y no en la de la fila; se quitó y se repitió el rojo.
+
+11-dic-2026 · worktree `C:/yaqu-wt/s1-11dic-1956j` · rama `scrum-1956j-cabecera-abreviada`, nacida de la punta de 1956i `738b0d5a30665eebd153d0dc4fb7cd613296105f` (1956i aún no está en `main`), con `origin/main` traído con `git merge` (26 commits; el único de esta zona, `scrum985`, en verde). La `j` era la primera libre: `git log --all --grep=SCRUM-1956j` vacío y `ls-remote` sin `scrum-1956j*`. Sesión S1 de relevo. Encargo del orquestador. LOCAL, sin empujar. Sin esquema, BD, dinero, flags ni red; nada del merchant 47; datos 100 % sintéticos. Ni textos ni estados nuevos.
+
+**Decisión del fundador** (la de 1956i: panel, tarjeta `decision-ia-abreviaturas`, 2026-12-11T06:52:44Z, literal): «peus dria que las muy clara las adivine pero aun asi te deje modificarlo pro si se equivoca».
+
+## PASO 0 (corrido hoy, sobre la punta de 1956i)
+
+`analizar` sobre «NOM.;TLF.;DOMIC.;POBL.» + 2 clientes: sin fila de títulos, las 4 columnas `ignorar/ninguno`, **0 importados y 3 rechazados** (la fila de títulos cuenta como un cliente). Con «Nombre;Teléfono;DOMIC.;POBL.» (dos exactas) sí la encuentra y adivina las dos abreviaturas. El defecto existe: es el hallazgo de 1956i.
+
+## La regla (`detectarCabecera` y `cabeceraAbreviada`, `motor.ts`)
+
+1. **Lo de antes manda.** Primero, la fila con más cabeceras EXACTAS (mínimo dos), sin tocar. Si la hay, no se mira nada más. El segundo pase solo corre cuando hoy no se encontraba fila de títulos.
+2. Si no la hay, una fila es la de títulos si nombra **dos roles distintos o más**, contando las exactas y las abreviaturas MUY CLARAS de 1956i (`abreviaturaClara`, la misma función y la misma definición, sin ampliarla). Dos celdas del mismo rol («Pob», «Pobl.») cuentan uno.
+3. **Ni ella ni ninguna fila de encima tiene un DATO** (teléfono, correo, NIF o CP, con los comprobadores de siempre). Una fila con datos es de un cliente, y los títulos van antes que los datos: una fila sin datos a media lista no pasa.
+4. **Rotula datos:** alguna celda suya escrita tiene debajo, por mayoría estricta, datos (`validaComoDato`, el de 1956g). Sin eso, una fila de palabras sueltas («Dom;Local;Pro») en una lista sin datos no se distingue de unos títulos. Una lista sin ningún dato comprobable no tiene fila de títulos abreviada.
+
+Entre las que cumplen, la que nombra más roles; a igualdad, la primera. El motivo de la fila es el de siempre (`cabecera`): ni estados ni textos nuevos.
+
+## Antes → después
+
+**Banco de SCRUM-1949 + H5** (`node docs/master/evidencias/SCRUM-1956/banco-por-familia.mjs <base> <después>`; base = el `dist/` de la punta de 1956i, `motor.js` `9e6e4158…`; después = esta rama, `aaf7b067…`; control positivo dentro: una cifra bajada sale «empeora 1»):
+
+| población | cifras | mejoran | empeoran | iguales | fila de títulos o mapeo distintos |
+|---|---|---|---|---|---|
+| 20 juegos × variante (H…H4b ×2 con cinta, H5a…H5d ×2 sin cinta) | 188 | 0 | **0** | 188 | 0 |
+
+**No se mueve por construcción, y se dice:** los 20 juegos × variante ya encuentran su fila de títulos con dos exactas (20 de 20), así que el segundo pase no llega a correr en ninguno. El banco prueba que lo de antes no cambia. No prueba la regla nueva: eso lo prueban el test y H6.
+
+**H6 ciego** (`node scripts/banco-ciego-h6.mjs --arbol …`, huella `cf7e5624…` ✔, controles del instrumento en verde en las tres pasadas: respuesta perfecta 328/328, vacía 0/328, NIF 40/40, réplica 6/6; el examen no lo he abierto):
+
+| juego | puntos0 antes → después | puntos1 antes → después |
+|---|---|---|
+| H6a | 25 = | 36 = |
+| H6b | 0 = | 0 → **35** |
+| H6c | 0 = | 0 = |
+| H6d | 0 = | 42 = |
+| H6e | 49 = | 56 = |
+| H6f | 0 = | 40 = |
+| **TOTAL** | **74/328 =** | **174 → 209/328** |
+
+Sobrantes 0 y silencio 0, antes y después, con 0 y con 1 edición. Base: la punta de 1956i (`motor.js` `9e6e4158…`); después: `aaf7b067…`, la misma cifra antes y después del merge de `main`.
+
+**MI LECTURA, sin haber mirado el examen:** en H6b la fila de títulos ahora se encuentra: con una sola edición pasa de 0 a 35/56. Con 0 ediciones sigue en 0, así que a ese juego le falta otra cosa que esta pieza no toca (una columna que hay que poner a mano). En H6c, H6d y H6f los 0 puntos sin editar no vienen de esto. La subida es la primera del ciego en esta cadena (1956i no movió ninguna cifra), pero es de `puntos1`, no de `puntos0`: lo que mejora es lo que la persona arregla con una edición, no lo que entra sin tocar nada.
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956j-cabecera-abreviada.test.mjs`, 4 casos. Contra el `motor.js` de la base (cambiado en `dist/` y restaurado, con la huella comprobada antes y después): **3 rojos**, cada uno en su control positivo (la fila 1 son los títulos; el CONTROL de que «Calle;Local;Sur;Zona» sí hace de títulos; «Pob;Domic.;Zona» sí). El caso ① («la fila con dos exactas manda») sale verde en la base **a propósito**: vigila que lo de antes no cambie, y lo tumba la mutación que pone el segundo pase delante.
+
+Controles negativos (filas de DATOS con palabras que la regla adivinaría en un título: «Calle», un apellido y forma exacta de dirección; «Local», «Dom», «Sur», «Pro», «Mun»): una fila con un teléfono no es de títulos; una fila «Dom;Calle;Mun;sin teléfono» a media lista, con un cliente con teléfono encima, tampoco; una lista sin datos comprobables («Dom;Local;Pro»), tampoco; y la primera fila con el teléfono en blanco no rotula la columna de teléfonos de debajo. Dos celdas del mismo rol no hacen dos roles.
+
+Mutaciones: catálogo → `tests/scrum1956j-cabecera-abreviada.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+`node docs/master/evidencias/SCRUM-1956/mutar-motor.mjs tests/scrum1956j-cabecera-abreviada.test.mjs`, con la BASE en verde: **5 de 5 mueren** (sin segundo pase; segundo pase delante del primero; sin ③; sin ④; celdas en vez de roles distintos). `dist` restaurado. `node scripts/meta-guard-mutaciones.mjs --solo-censo`: salida 0.
+
+No se muta el `return null` de entrada de `cabeceraAbreviada` («no hay datos que rotular»): da lo mismo que ④ y está para no recorrer una lista sin datos en vano. Quitarlo no cambia ninguna respuesta.
+
+## Hallazgos (MI LECTURA; no arreglados aquí)
+
+- **Una fila de títulos abreviada ENCIMA de la fila de títulos exacta entra como un cliente.** Con «NOM.;TLF.;DOMIC.» en la fila 1 y «Nombre;Teléfono;Dirección» en la 2, el motor de antes (y este) toma la 2 y la fila 1 sale `importar` con nombre «NOM.». Es de antes (la base lo hace igual), es raro (dos filas de títulos) y no es de esta pieza. Lo cubre la vista previa, donde se puede excluir la fila. Si se quiere arreglar: tratar las filas de encima de la de títulos que nombren dos roles sin datos como las demás filas de encima (`antesDeCabecera`). Se mide antes de tocar.
+- **H6c, H6d y H6f siguen a 0 sin editar.** No sé por qué sin abrir el examen, y no lo abro. Lo que sí se puede decir sin mirarlo: no es la fila de títulos abreviada.
+
+## Medido
+
+- `npm run build`: salida 0 (antes y después del merge de `main`).
+- Vecinos del importador (31 ficheros: los 30 de 1956i + 1956j): base 268/268; final **272/272, 0 saltados, 0 todo**, antes y después del merge de `main`.
+- Guards que el `pre-push` no corre (262, 1480f, 195 ×4, 414, 419): **70/70**.
+- `npm run guards:entrada` y `npm run pre-push`: en «Resultado», al final.
+- La tanda completa NO la he corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| letra libre tras la i; compruébalo con git log --grep y ls-remote | `j`; rama `scrum-1956j-cabecera-abreviada` |
+| Haz que la detección de la fila de títulos cuente también las abreviaturas MUY CLARAS de 1956i (misma definición estrecha, sin ampliarla) | `cabeceraAbreviada` llama a `abreviaturaClara` sin tocarla; test, caso «NOM.;TLF.;DOMIC.;POBL.» |
+| sin que una fila de DATOS pase por fila de títulos (control negativo: filas con nombres/pueblos reales que casualmente empiezan como una cabecera) | test, caso ③④ (cinco filas de datos y su CONTROL positivo) y caso ② |
+| Trabaja ENCIMA de la rama scrum-1956i-abreviaturas … rama nueva desde su punta | nace de `738b0d5a30665eebd153d0dc4fb7cd613296105f` |
+| Mide como 1956i: banco antes/después por familia, 0 empeoran o se explican cifra a cifra, y el H6 ciego | «Antes → después»: 188 cifras, 0 empeoran; H6 74 = y 174 → 209 |
+| Test en rojo primero, mutaciones que lo tumben | 3 rojos sobre la base (① verde a propósito, explicado); catálogo 5 de 5 |
+| vecinos del importador en verde, guards:entrada y npm run pre-push salida 0 | «Medido» y «Resultado» |
+| Me mandas la punta SIN empujar, con las cifras | mensaje de entrega |
