@@ -136,6 +136,12 @@ export const ADMIN_ONLY_ROUTES: ReadonlyArray<{ method: string; path: string; bo
   // La factura del resto + payment_request. ERA EL OBJETIVO ORIGINAL DE SCRUM-54,
   // que se cerró sobre consolidar-albaranes y dejó esta abierta: aquí su evidencia.
   { method: 'POST', path: '/admin/jobs/999999/collect-rest' },
+  // SCRUM-1980 (Fase 1): qué partes y gastos del trabajo pueden ir a un documento, CON SUS PRECIOS,
+  // lo ya facturado y el coste de cada gasto. Lectura de dinero (la veta de `valoradoEn`, 1898b).
+  { method: 'GET', path: '/admin/jobs/999999/facturable' },
+  // SCRUM-1980 (Fase 2): la factura del trabajo. Emite factura y sella igual que la del parte
+  // (`/admin/partes/:id/facturar`), así que su 403 se ejerce igual.
+  { method: 'POST', path: '/admin/jobs/999999/facturar', body: { parteIds: [999999], gastos: [] } },
   // Informes del negocio: /vat es "datos fiscales" ❌ explícito en S1; /pl y /x2 son
   // ingresos, beneficio y cobros. Gate en el MONTAJE de /admin/reports.
   { method: 'GET', path: '/admin/reports/vat' },

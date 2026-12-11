@@ -78,7 +78,14 @@ export const DECLARADOS = [
   { par: 'POST /admin/partes/:id/firmar · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1194d): estado interno del parte; liga por el salto de import a parteTrabajo.ts, no por el cuerpo' },
   { par: 'POST /admin/partes/:id/dictado · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1194): estado interno del parte' },
   { par: 'POST /admin/partes/:id/fotos · FOTO_MIME_ALLOWLIST_PARTE [image/jpeg|image/png|image/webp] · src/modules/jobs/domain/fotosDelParte.ts', veredicto: 'no nombra NINGUNO', faltan: ['image/jpeg', 'image/png', 'image/webp'], motivo: 'falso positivo (SCRUM-1938): el MIME viene del propio archivo (mimeDe en parteFotos.js), como el del albarán' },
-  { par: 'POST /admin/partes/:id/fotos · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (SCRUM-1938): estado interno del parte; el candado lo lee del parte guardado, no del cuerpo' },
+  // SCRUM-1974 · SALE `POST /admin/partes/:id/fotos · ESTADOS_PARTE` (era «no es la forma», SCRUM-1938). No se
+  // arregló nada: la pestaña del trabajo (`trabajoPintarFotos`) también sube por esa ruta, su envoltorio
+  // `jobDetailView.js` nombra los tres estados por otras razones y el par sale «ofrece todo» SÓLO POR ENVOLTORIO
+  // (`porEnvoltorio: 1`). El candado sigue leyendo el estado del parte guardado, no del cuerpo.
+  // SCRUM-1974 · ENTRA el MIME de la foto del TRABAJO: mismo falso positivo que el del parte y el del albarán.
+  { par: 'POST /admin/jobs/:id/fotos · FOTO_MIME_ALLOWLIST_PARTE [image/jpeg|image/png|image/webp] · src/modules/jobs/domain/fotosDelParte.ts', veredicto: 'no nombra NINGUNO', faltan: ['image/jpeg', 'image/png', 'image/webp'], motivo: 'falso positivo (SCRUM-1974): el MIME viene del propio archivo (mimeDe en parteFotos.js), como el del parte y el del albarán' },
+  // SCRUM-1981 · ENTRA el MIME de la foto del PRESUPUESTO: el mismo falso positivo que el del trabajo.
+  { par: 'POST /admin/quotes/:id/fotos · FOTO_MIME_ALLOWLIST_PARTE [image/jpeg|image/png|image/webp] · src/modules/jobs/domain/fotosDelParte.ts', veredicto: 'no nombra NINGUNO', faltan: ['image/jpeg', 'image/png', 'image/webp'], motivo: 'falso positivo (SCRUM-1981): el MIME viene del propio archivo (mimeDe en parteFotos.js), como el del trabajo' },
   { par: 'PATCH /admin/partes/:id/fotos/:fotoId · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (SCRUM-1938): estado interno del parte; el PATCH solo acepta `texto` y el candado lee el estado guardado' },
   // SCRUM-1939 · las cinco de los tramos de tiempo: el estado del parte solo lo LEEN (el candado del borrador,
   // `puedeEditarContenido`); ninguna lo recibe del cuerpo. Mismo caso que el dictado.
@@ -87,6 +94,8 @@ export const DECLARADOS = [
   { par: 'POST /admin/partes/:id/tramos · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1939): estado interno del parte, leído para el candado' },
   { par: 'PATCH /admin/partes/:id/tramos/:tramoId · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1939): estado interno del parte, leído para el candado' },
   { par: 'DELETE /admin/partes/:id/tramos/:tramoId · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1939): estado interno del parte, leído para el candado' },
+  // SCRUM-1945 · «Quitar» foto: el DELETE no lleva cuerpo; el estado lo LEE del parte guardado para el candado.
+  { par: 'DELETE /admin/partes/:id/fotos/:fotoId · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1945): estado interno del parte, leído para el candado; el DELETE no lleva cuerpo' },
   { par: 'POST /admin/invoices/bulk-paid · TIPOS_DE_COBRO [cobro|liberacion_garantia|anulacion] · src/modules/billing/domain/cobrosDeFactura.ts', veredicto: 'no nombra NINGUNO', faltan: ['cobro', 'liberacion_garantia', 'anulacion'], motivo: 'no es la forma (1732c): tipo interno de la fila de invoice_payments; lo pone el escritor, no viene del cuerpo' },
 ];
 

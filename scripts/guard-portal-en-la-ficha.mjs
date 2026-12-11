@@ -80,6 +80,9 @@ function pagina(caso) {
   // la LISTA engancha `abrirImportadorVistaPrevia` AL PINTAR, así que esa dependencia real entra
   // aquí como las demás. Sin ella `renderCustomersView` lanzaba «is not defined», la lista no
   // pintaba ninguna fila y este guard salía CIEGO (run 47286683265). No se dobla: se carga de verdad.
+  // SCRUM-1941 (S2, 8-dic): lo mismo con `borradoEnBloque.js` — la barra de selección lee
+  // `window.borradoEnBloque.TEXTOS_SELECCION` AL PINTAR (index.html la carga antes de
+  // customersView.js). Sin ella la lista lanzaba y no pintaba «Portal» (run 48122243053).
   return `<!doctype html><meta charset="utf-8">
 <div class="layout"><div class="main">
   <div id="ficha"></div>
@@ -91,6 +94,7 @@ function pagina(caso) {
 <script>${leer('filtroClientes.js')}</script>
 <script>${leer('etiquetasDelDocumento.js')}</script>
 <script>${leer('customerDetailView.js')}</script>
+<script>${leer('borradoEnBloque.js')}</script>
 <script>${leer('customersView.js')}</script>
 <script>
   // EL UNICO DOBLE, y va DESPUES de los reales para pisar al de api.js: es el punto por el que

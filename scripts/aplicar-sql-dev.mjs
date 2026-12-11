@@ -23,7 +23,8 @@
 //
 // ⚠️ ACOTADO A DEV A PROPÓSITO, y no es una limitación pendiente de quitar: sólo acepta
 // `DATABASE_URL_DEV`. Una herramienta genérica de «aplica este SQL a la base que le digas» es la
-// que un día se apunta a producción. Producción y staging las aplica el fundador a mano.
+// que un día se apunta a producción. Producción la aplica el fundador a mano; staging (y dev con el
+// filtro estricto) va por `aplicar-sql-aditivo.mjs` desde SCRUM-2005.
 //
 // USO:
 //   node scripts/aplicar-sql-dev.mjs --file docs/sql/x.sql          → ENSEÑA y no toca nada

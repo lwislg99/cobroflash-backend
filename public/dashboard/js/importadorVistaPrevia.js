@@ -59,6 +59,7 @@
     if (d.motivo === 'antes_de_la_cabecera') return 'Revisa: está encima de la fila de los títulos';
     if (d.motivo === 'valor_de_mas') return 'Revisa: trae un dato de más (' + (d.valor || '') + ')';
     if (d.motivo === 'cp_no_valido') return 'Revisa: código postal raro (' + (d.valor || '') + ')';
+    if (d.motivo === 'nif_no_valido') return 'Revisa: NIF/CIF no válido, se importa sin él (' + (d.valor || '') + ')';
     return null; // un código que esta pantalla no conoce no se pinta como texto inventado
   }
 
@@ -75,6 +76,27 @@
     }
   }
 
+  // SCRUM-1975 · LA JERARQUÍA de la vista previa (pedido del fundador, 8-dic: más bonita y cómoda una vez
+  // elegido el fichero; la cita literal, en el ticket): arriba, lo que NO entrará; sobre la tabla, cómo quedan las
+  // columnas. Firmados por delegación del fundador (SCRUM-1656 c.23296); ficha en
+  // `docs/microcopy/2026-12-09-SCRUM-1975-jerarquia-importador.md`. Los motivos de fila son los de `MOTIVO`
+  // (c.23156) con la forma «{motivo}: {n}» del resultado final. El distintivo de «con sugerencia» es el de la leyenda
+  // que va JUSTO debajo (`distintivoIA`, 1927): no se pinta otro, una procedencia se dice una vez.
+  const TEXTOS_JERARQUIA = {
+    columnas: 'Columnas: ', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+    casadas: function (n) { return n === 1 ? '1 casada' : n + ' casadas'; }, // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+    conSugerencia: function (n) { return n + ' con sugerencia'; }, // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+    sinDestino: function (n) { return n + ' sin destino'; }, // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+    noEntrara: 'Lo que no entrará', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+    paraRevisar: function (n) { return n === 1 ? '1 fila para revisar' : n + ' filas para revisar'; }, // APROBADO por delegación del fundador · SCRUM-1656 comentario 23296
+  };
+
+  /** SCRUM-1975 · el estado de UNA columna: 'sugerencia' (de la IA, pendiente de elegir) · 'sin_destino' · 'casada'. */
+  function estadoDeColumna(ini, rolAhora, conIA) {
+    if (ini && ini.sugerencia && ROTULO_ROL[ini.sugerencia.rol] && rolAhora !== ini.sugerencia.rol && conIA) return 'sugerencia';
+    return rolAhora === 'ignorar' ? 'sin_destino' : 'casada';
+  }
+
   const MAX_FILAS_VISTAS = 200;
   const MAX_OPCIONES_CABECERA = 50;
 
@@ -82,6 +104,13 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
+
+  /**
+   * SCRUM-1927 · el ✦ de procedencia, del componente compartido (`distintivoIA.js`, cargado ANTES; el
+   * orden se declara en el banco). Sin fallback a propósito: si faltara, la pantalla lo enseña roto.
+   * Devuelve '' con cualquier origen que no sea 'ia'.
+   */
+  function distintivo(origen) { return window.distintivoIA.procedencia(origen); }
 
   /** A, B, … Z, AA, AB… — la letra de la columna, como en la hoja de cálculo. */
   function letraColumna(i) {
@@ -135,7 +164,9 @@
     // que el plan con el mapeo de la persona ya no trae (su origen pasa a ser «persona»).
     const est = {
       base64: null, codificacion: null, desdeFichero: false,
-      plan: null, huella: null, inicial: [], mapeo: null,
+      // `origenIA`: el `cerebro.origen` de la PRIMERA propuesta ('ia' | 'codigo'). Solo con 'ia' se pinta
+      // el ✦ (SCRUM-1927, candado ④); el plan con el mapeo de la persona siempre trae 'codigo'.
+      plan: null, huella: null, inicial: [], mapeo: null, origenIA: null,
       pedida: 0, pendiente: false, ejecutando: false,
     };
 
@@ -217,6 +248,7 @@
         est.mapeo = { filaCabecera: d.mapeo.filaCabecera, columnas: d.mapeo.columnas.slice() };
         setAlert(null, '');
         if (nueva) {
+          est.origenIA = (d.cerebro && d.cerebro.origen) || null;
           est.inicial = d.columnas.map(function (c) {
             return { rol: c.rol, origen: c.origen, correccion: c.correccion || null, sugerencia: c.sugerencia || null };
           });
@@ -265,7 +297,7 @@
       const notas = [];
       for (let j = 0; j < ncol; j++) {
         const c = p.columnas[j];
-        titulos.push('<th scope="col" class="imp-th">'
+        titulos.push('<th scope="col" class="imp-th" data-th-col="' + j + '">'
           + '<span class="imp-letra">Columna ' + letraColumna(j) + '</span>'
           + '<span class="imp-cabecera-original">' + (c.cabecera ? esc(c.cabecera) : '(sin título)') + '</span>'
           + '</th>');
@@ -287,11 +319,17 @@
 
       paso.innerHTML = [
         '<div class="imp-recuento" id="imp-recuento" role="status" aria-live="polite"></div>',
+        // SCRUM-1975 ② · lo que no entrará, ARRIBA (antes, solo en la lista fila a fila, al final).
+        '<div class="imp-problemas csv-oculto" id="imp-problemas"></div>',
         '<h4 class="imp-titulo">Así hemos entendido tus columnas</h4>',
         '<p class="csv-guia">Cambia cualquier columna si no es lo que pone. El recuento se actualiza al momento.</p>',
         '<label class="imp-etiqueta" for="imp-cabecera">Fila de los títulos</label>',
         '<select id="imp-cabecera" class="imp-cabecera csv-campo-select">' + opcionesCab.join('') + '</select>',
-        (haySugerencias ? '<p class="imp-leyenda-ia">✦ Sugerencia automática: no cambia nada hasta que la eliges.</p>' : ''),
+        // SCRUM-1975 ① · cómo quedan las columnas, de un vistazo; cada columna lleva además su marca de color.
+        '<p class="imp-columnas-resumen" id="imp-columnas-resumen"></p>',
+        // SCRUM-1927 · el ✦ lo pone SOLO el componente (firma nº49, SCRUM-1656 c.23190), y solo con origen 'ia'.
+        (haySugerencias && distintivo(est.origenIA)
+          ? '<p class="imp-leyenda-ia">' + distintivo(est.origenIA) + 'Sugerencia automática: no cambia nada hasta que la eliges.</p>' : ''),
         '<div class="imp-tabla-scroll">',
         '<table class="imp-tabla">',
         '<thead><tr>' + titulos.join('') + '</tr><tr>' + selectores.join('') + '</tr><tr>' + notas.join('') + '</tr></thead>',
@@ -349,9 +387,12 @@
         if (ini.origen === 'ninguno' && rolAhora === 'ignorar') {
           partes.push('<p class="imp-nota">No sabemos qué es esta columna. Elige un campo o déjala fuera.</p>');
         }
-        if (ini.sugerencia && ROTULO_ROL[ini.sugerencia.rol] && rolAhora !== ini.sugerencia.rol) {
+        // Sin origen 'ia' detrás no hay sugerencia que enseñar (candado ④ de SCRUM-1927). Elegida o
+        // editada por la persona (`rolAhora` ya es el sugerido), el botón y su ✦ se van.
+        if (ini.sugerencia && ROTULO_ROL[ini.sugerencia.rol] && rolAhora !== ini.sugerencia.rol && distintivo(est.origenIA)) {
           partes.push('<button type="button" class="imp-sugerencia" data-sugerencia-col="' + j + '" data-rol="'
-            + esc(ini.sugerencia.rol) + '">✦ Sugerencia: ' + esc(ROTULO_ROL[ini.sugerencia.rol]) + '</button>');
+            + esc(ini.sugerencia.rol) + '">Sugerencia: ' + esc(ROTULO_ROL[ini.sugerencia.rol]) + '</button>'
+            + distintivo(est.origenIA));
         }
         celda.innerHTML = partes.join('');
         const boton = celda.querySelector('.imp-sugerencia');
@@ -363,6 +404,38 @@
           };
         }
       }
+
+      // SCRUM-1975 ① · cada columna, su marca; y la línea que las cuenta (las partes en 0 no salen).
+      const conIA = !!distintivo(est.origenIA);
+      const cuenta = { casada: 0, sugerencia: 0, sin_destino: 0 };
+      for (let j = 0; j < p.ncol; j++) {
+        const e = estadoDeColumna(est.inicial[j], est.mapeo.columnas[j], conIA);
+        cuenta[e]++;
+        const th = paso.querySelector('[data-th-col="' + j + '"]');
+        if (th) th.setAttribute('data-col-estado', e);
+      }
+      const J = TEXTOS_JERARQUIA;
+      const partesCol = [];
+      if (cuenta.casada) partesCol.push(J.casadas(cuenta.casada));
+      if (cuenta.sugerencia) partesCol.push(J.conSugerencia(cuenta.sugerencia));
+      if (cuenta.sin_destino) partesCol.push(J.sinDestino(cuenta.sin_destino));
+      paso.querySelector('#imp-columnas-resumen').textContent = partesCol.length ? J.columnas + partesCol.join(' · ') : '';
+
+      // SCRUM-1975 ② · lo que no entrará (las RECHAZADAS, por motivo) y las que entran con duda, arriba.
+      // Las ignoradas no son un problema (títulos, vacías, la cabecera): ya las cuenta el recuento.
+      const porMotivo = {};
+      let conDuda = 0;
+      p.filas.forEach(function (f) {
+        if (f.estado === 'rechazada') porMotivo[f.motivo] = (porMotivo[f.motivo] || 0) + 1;
+        if (f.estado === 'importar' && (f.dudas || []).map(textoDuda).filter(Boolean).length) conDuda++;
+      });
+      const motivos = Object.keys(porMotivo).map(function (m) {
+        return '<li>' + esc(MOTIVO[m] || m) + ': ' + porMotivo[m] + '</li>';
+      });
+      const problemas = paso.querySelector('#imp-problemas');
+      problemas.innerHTML = (motivos.length ? '<p class="imp-problemas-titulo">' + esc(J.noEntrara) + '</p><ul class="imp-resultado">' + motivos.join('') + '</ul>' : '')
+        + (conDuda ? '<p class="imp-problemas-revisar">' + esc(J.paraRevisar(conDuda)) + '</p>' : '');
+      problemas.classList.toggle('csv-oculto', !motivos.length && !conDuda);
 
       const vistas = p.filas.slice(0, MAX_FILAS_VISTAS);
       paso.querySelector('#imp-filas').innerHTML = vistas.map(pintarFila).join('');
@@ -463,9 +536,47 @@
         '<h4 class="imp-titulo">Importación terminada</h4>',
         '<p class="imp-recuento" id="imp-recuento-final" role="status">' + esc(textoRecuentoFinal(d.recuento)) + '</p>',
         (motivos ? '<ul class="imp-resultado">' + motivos + '</ul>' : ''),
+        '<p class="imp-recuento csv-oculto" id="imp-deshecha" role="status"></p>',
         '<button class="btn-primary csv-boton-14" id="imp-fin">Cerrar</button>',
       ].join('');
       paso.querySelector('#imp-fin').onclick = cerrar;
+      ofrecerDeshacer(d);
+    }
+
+    // ── SCRUM-1941 · «Deshacer esta importación». Sólo si esta ejecución creó alguno (el servidor
+    // devuelve su `lote`). El modal (borradoEnBloque.js) dice cuántos se eliminan y cuáles se quedan
+    // porque ya se han usado; el criterio es el del servidor.
+    function ofrecerDeshacer(d) {
+      var lote = d && typeof d.lote === 'string' ? d.lote : null;
+      var BB = window.borradoEnBloque;
+      if (!lote || !BB || window.appUserRole !== 'admin') return;
+      var T = BB.TEXTOS_IMPORTACION;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-secondary csv-boton-14';
+      btn.id = 'imp-deshacer';
+      btn.textContent = T.boton;
+      paso.querySelector('#imp-fin').insertAdjacentElement('beforebegin', btn);
+      // Las dos rutas, ESCRITAS en la llamada: la sonda de SCRUM-1185 sólo conecta una llamada con su
+      // ruta si lleva el literal (con la ruta en una variable sale «llamada opaca»).
+      btn.onclick = function () {
+        BB.abrir({
+          titulo: T.boton,
+          textos: T,
+          previa: function () { return apiRequest('/admin/customers/import/lote/' + encodeURIComponent(lote) + '/previa'); },
+          ejecutar: function () { return apiRequest('/admin/customers/import/lote/' + encodeURIComponent(lote) + '/deshacer', { method: 'POST' }); },
+          alTerminar: function (r) {
+            var hecho = BB.fraseDelHecho(r, T);
+            var p = paso.querySelector('#imp-deshecha');
+            p.textContent = hecho || T.ninguno;
+            p.classList.remove('csv-oculto');
+            // Lo eliminado ya no se puede volver a deshacer: el botón se va.
+            if (hecho) btn.remove();
+            if (typeof window.loadCustomers === 'function') window.loadCustomers();
+          },
+          alFallar: function () { if (typeof window.loadCustomers === 'function') window.loadCustomers(); },
+        });
+      };
     }
 
     pintarElegir();
@@ -473,6 +584,6 @@
 
   // Para el test: los roles y los literales, leídos de AQUÍ y no copiados en otro sitio. Van colgados
   // de la propia función, no en otra global que nada del producto consumiría (trinquete SCRUM-1185).
-  abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO };
+  abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA };
   window.abrirImportadorVistaPrevia = abrirImportadorVistaPrevia;
 })();

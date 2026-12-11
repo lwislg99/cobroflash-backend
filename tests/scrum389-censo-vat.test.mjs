@@ -104,6 +104,12 @@ const CENSO = {
   'src/modules/invoicing/infra/pdf/pdf.service.ts': { veredicto: 'DOCUMENTO', nota: 'el bloque de totales de UNA factura F1: imprime el desglose de su registro y su total guardado (SCRUM-624e)' },
   // SCRUM-1780c · la factura desde el parte firmado (GO del fundador, SCRUM-1780 c.22237).
   'src/modules/invoicing/domain/facturaDesdeParte.ts': { veredicto: 'DOCUMENTO', nota: 'el total de UNA factura desde las líneas de UN parte, del mismo desglose que se guarda (SCRUM-1780c)' },
+  // SCRUM-1980 F2 · la factura del trabajo (GO del fundador, SCRUM-1980 c.23246): gemela de la de arriba.
+  'src/modules/invoicing/domain/facturaDelTrabajo.ts': { veredicto: 'DOCUMENTO', nota: 'el total de UNA factura desde las líneas de los partes y gastos elegidos de un trabajo, del mismo desglose que se guarda (SCRUM-1980 F2)' },
+  // SCRUM-1980 · llamador NUEVO y del tipo bueno: el importe de CADA parte del trabajo, una llamada por
+  // parte, sobre las MISMAS líneas que la factura del parte emitiría (`lineasDelParteParaFactura`). No
+  // agrega un periodo ni guarda nada: es el importe orientativo que se enseña antes de elegir.
+  'src/modules/jobs/domain/facturableDelTrabajo.ts': { veredicto: 'DOCUMENTO', nota: 'el desglose de UN parte (una llamada por parte) para la selección del «Presupuesto del trabajo»; solo lectura (SCRUM-1980)' },
 };
 
 test('SCRUM-389 · SUELO: el extractor ENCUENTRA llamadores', () => {

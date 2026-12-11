@@ -263,6 +263,21 @@
       cab.innerHTML = trozos.join(' · ');
       if (trozos.length) resumen.appendChild(cab);
 
+      // SCRUM-1977 · `alb.datos` = [{ rotulo, valor }]: el resto de lo que el documento lleva (en el
+      // parte, REF, tipo, técnicos, horas, desplazamientos, km, notas — lo que su PDF imprime y su
+      // sello cubre). Rótulos y valores los trae quien abre el pad: aquí no se escribe texto. Sin
+      // `datos` (el albarán) no se pinta nada y el pad es el de siempre.
+      const datos = Array.isArray(alb.datos)
+        ? alb.datos.filter((d) => d && d.rotulo && d.valor !== null && d.valor !== undefined && String(d.valor) !== '')
+        : [];
+      if (datos.length) {
+        const dl = document.createElement('dl');
+        dl.className = 'firma-albaran-datos';
+        dl.setAttribute('data-firma-datos', '1');
+        dl.innerHTML = datos.map((d) => `<dt>${esc(d.rotulo)}</dt><dd>${esc(d.valor)}</dd>`).join('');
+        resumen.appendChild(dl);
+      }
+
       const tabla = document.createElement('table');
       tabla.style.cssText = 'width:100%;border-collapse:collapse;font-size:14px';
       const filas = Array.isArray(alb.lineas) ? alb.lineas : [];

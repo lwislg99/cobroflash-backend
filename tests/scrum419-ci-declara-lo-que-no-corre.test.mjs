@@ -87,16 +87,39 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // los tres CHECK de `parte_tramos`) solo lo hace cumplir el MOTOR; el doble de la base no los tiene.
   // Lo que no pide base (dominio, rutas dobladas, vista, cable) corre siempre en scrum1939.
   'scrum1939b-tramos-postgres.test.mjs': 8,
+  // SCRUM-1952: el PDF del parte y las firmas del detalle por la ruta REAL (sesión de técnico y de admin,
+  // tenencia, 409 en borrador, listado sin trazos). Lo que no pide base (dominio, PDF, pantalla, estructura
+  // de la ruta) corre siempre en el mismo fichero.
+  'scrum1952-firma-y-pdf-del-parte.test.mjs': 1,
   // SCRUM-1906: el número de cliente por empresa (dos merchants, un borrado y diez altas simultáneas).
   // Necesita banco porque lo que mide es el contador y el índice único del MOTOR; A y B corren siempre.
   'scrum1906-numero-de-cliente-por-merchant.test.mjs': 1,
   // SCRUM-1914: el albarán no precarga un parte ya facturado y guarda de qué parte salió. Por la ruta real
   // contra el banco (sesión, alta, fila); la decisión pura (①) corre siempre.
   'scrum1914-precarga-sin-partes-facturados.test.mjs': 1,
+  // SCRUM-1986: la doble factura parte ↔ albarán, por las rutas reales (alta del albarán, convertir-en-factura,
+  // facturar el parte, parcial y recapitulativa). Necesita banco porque EMITE facturas de verdad: cinco filas
+  // (dos saltados con su motivo hasta la mitad de J1) y dos controles.
+  'scrum1986-parte-y-albaran-no-facturan-dos-veces.test.mjs': 7,
+  // SCRUM-1988: la vista previa de la recapitulativa (`GET /consolidables`) no ofrece el albarán facturado
+  // a medias que `consolidar` rechaza. Necesita banco porque EMITE la parcial y la recapitulativa de verdad:
+  // la fila y su control (el albarán limpio se ofrece y se consolida).
+  'scrum1988-consolidables-no-ofrece-el-parcial.test.mjs': 2,
   // SCRUM-1938: las fotos del parte por la ruta real (subida, idempotencia, tope, texto, candado de firma,
   // histórico del trabajo y tenencia). Necesita banco porque escribe filas en `attachments`; el dominio y
   // la pantalla (los otros 12) corren siempre.
   'scrum1938-fotos-del-parte.test.mjs': 1,
+  // SCRUM-1945: «Quitar» una foto por la ruta real (candado de firma, tenencia, otro parte = 404). Necesita
+  // banco porque borra filas de `attachments`; el visor y el botón (pantalla) corren siempre.
+  'scrum1945-fotos-visor-y-quitar.test.mjs': 1,
+  // SCRUM-1994 (resto, S1): la cuenta de gastos del trabajo dentro de `GET /admin/partes/:id`, por la ruta
+  // real (importe solo al admin, otro trabajo y otro merchant no cuentan, misma cifra que la pestaña).
+  // Necesita banco porque crea gastos, partes y sesiones; la pantalla y el resumen (los otros 3) corren siempre.
+  'scrum1994b-gastos-del-parte-al-abrir.test.mjs': 1,
+  // SCRUM-1974: subir y quitar fotos del TRABAJO por la ruta real (destino, idempotencia, una foto de parte
+  // no se borra por aquí, tenencia). Necesita banco porque escribe y borra filas de `attachments`; el
+  // dominio, la pantalla y el fuente corren siempre.
+  'scrum1974-fotos-del-trabajo.test.mjs': 1,
   // SCRUM-1915 ②: silenciar a un cliente escribe `merchants.flags` con `jsonb_set` en UNA sentencia; que
   // ese SQL sea válido, no pise flags y no pierda silencios concurrentes solo lo dice el MOTOR. La puerta
   // y la ruta (con la base doblada) corren siempre en `scrum1915-boton-de-emergencia.test.mjs`.
@@ -104,6 +127,14 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1897: eliminar un presupuesto (borrado, factura hija, la carrera contra el SET NULL, aceptado, con cobro y las puertas).
   // Necesita banco: crea facturas de verdad y lo que mide es el cerrojo y la FK del MOTOR.
   'scrum1897-eliminar-presupuesto.test.mjs': 6,
+  // SCRUM-2007: eliminar un trabajo VACÍO (borrado con fotos, facturado → 409, parte/gasto → 409, la carrera
+  // contra el parte que nace y las puertas). Necesita banco: crea una factura de verdad y lo que mide es el
+  // cerrojo del MOTOR. La lógica y las mutaciones, en la mitad determinista (corre siempre).
+  'scrum2007-eliminar-trabajo-vacio.test.mjs': 5,
+  // SCRUM-2010 B2: «Volver a en curso». La ruta (PATCH con la cita intacta, cerrado → 409, ajeno → 404) y el
+  // dinero (con un tramo pedido y pagado, reabrir no mueve nada y «Cobrar el resto» vuelve sin repetir tramo).
+  // Necesita banco: emite facturas de verdad por `collect-rest`. La FSM, en la mitad sin banco (corre siempre).
+  'scrum2010-volver-a-en-curso-b2.test.mjs': 2,
   // SCRUM-1881: la restauración repone las secuencias aunque haya tablas sin `id`. Necesitan banco porque
   // quien lanza (42703) o devuelve null es el MOTOR; el suelo del fichero (la consulta) corre siempre.
   'scrum1881-restore-repone-secuencias.test.mjs': 2,
@@ -464,6 +495,15 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1900 (obra B): abrir el primer parte EMPIEZA el trabajo. Banco porque lo que mide es la FILA del Job
   // tras `POST /admin/partes` y el PATCH de estado. Su mitad determinista (FSM y helper) corre siempre.
   'scrum1900b-primer-parte-es-empezar.test.mjs': 1,
+  // SCRUM-2012: el técnico no cambia los asignados con `assignedUserIds`, con la ruta MONTADA. Banco porque lo
+  // que mide son las filas de `job_assignees` y la columna del principal; la mitad de la regla corre siempre.
+  'scrum2012-asignados-solo-admin.test.mjs': 1,
+  // SCRUM-2003: el formulario de consultoría con la app de verdad deja SU fila en `consultoria_solicitudes`
+  // (y la borra). Banco porque lo que mide es la fila; los 18 casos con entrega espía corren siempre.
+  'scrum2003-formulario-consultoria.test.mjs': 1,
+  // SCRUM-2003b: el borrado a los 12 meses (política firmada, c.23360) contra filas de verdad: cae lo viejo y se
+  // queda lo reciente. Las tres mitades sin base (corte, cron y texto de la política) corren siempre.
+  'scrum2003b-borrado-consultoria.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

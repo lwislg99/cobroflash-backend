@@ -29,6 +29,8 @@ import { leerDesplazamientos, leerKilometros } from '../../domain/parteRango'; /
 import { seesAllJobs, seesOnlyOwnJobs, adminOnlyParteField } from '../../../../core/http/roleCapabilities';
 import { esSuyoElTrabajo, SELECT_DUENOS, whereSuyoElTrabajo } from '../../domain/accesoAlTrabajo'; // SCRUM-992
 import { requireRole } from '../../../../core/http/authMiddleware';
+import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica'; // SCRUM-1994b
+import { cuentaDeGastosDelTrabajo, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-1994b
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
@@ -60,9 +62,10 @@ import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-1900 (obra B)
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia } from '../../domain/parteTramos'; // SCRUM-1939
-import { AVISOS_DEL_DICTADO, sanearDictadoDelParte } from '../../domain/parteDictado';
-import { isAiConfigured, suggestLineasDeParte } from '../../../ai/domain/ai.service';
-import { esCaidaTransitoria } from '../../../../integrations/gemini'; // SCRUM-1856b
+import { AVISOS_DEL_DICTADO } from '../../domain/parteDictado';
+import { leerQueHayQueHacerPropio, puntosDelParte } from '../../domain/parteQueHayQueHacer'; // SCRUM-1940
+import { ordenarDictadoConElCerebro } from '../../domain/dictadoConElCerebro'; // SCRUM-1996 ①
+import { cerebroDelComercio } from '../../../../core/cerebro/delComercio'; // SCRUM-1951: la única puerta
 import { exigirNombreFirmante, resolverCalidadFirmante } from '../../domain/albaranFirmante';
 import { facturarParte } from '../../../invoicing/domain/facturaDesdeParte'; // SCRUM-1780c (J1)
 import { fotoYaSubida } from '../../domain/fotoDuplicada'; // SCRUM-1938: la misma idempotencia que el albarán (SCRUM-382)
@@ -73,6 +76,8 @@ import {
   MENSAJES_FOTOS_DEL_PARTE,
   textoDeFoto,
 } from '../../domain/fotosDelParte'; // SCRUM-1938
+import { firmasParaVer } from '../../domain/firmasDelParte'; // SCRUM-1952
+import { generatePartePdf } from '../../infra/partePdf.service'; // SCRUM-1952
 
 const router = Router();
 
@@ -179,6 +184,8 @@ function serializeParteParaElTecnico(parte: any) {
     // `precioUnitario` y `tipoIva` se quedan en la fila y NO cruzan el cable.
     lineas: lineasParaElTecnico(Array.isArray(parte.lineas) ? parte.lineas : []),
     notas: parte.notas ?? null,
+    // SCRUM-1940 · los «qué hay que hacer» propios del parte (la tarea del TRABAJO se añade en el GET).
+    queHayQueHacerPropio: puntosDelParte(parte.queHayQueHacerPropio),
     estado: parte.estado,
     firmadoAt: parte.firmadoAt ?? null,
     firmadoPorNombre: parte.firmadoPorNombre ?? null,
@@ -271,6 +278,7 @@ function serializeParteParaLaOficina(parte: any) {
     tecnicos: Array.isArray(parte.tecnicos) ? parte.tecnicos : [],
     lineas: conImporte,
     notas: parte.notas ?? null,
+    queHayQueHacerPropio: puntosDelParte(parte.queHayQueHacerPropio), // SCRUM-1940 (el PATCH del admin responde esta vista)
     estado: parte.estado,
     firmadoAt: parte.firmadoAt ?? null,
     firmadoPorNombre: parte.firmadoPorNombre ?? null,
@@ -550,11 +558,11 @@ router.get('/:id', async (req: any, res) => {
     // firma el cliente. Sin trabajo, sin tarea o sin acceso, `null`.
     let visita: VisitaDelParte = { visitaN: null, visitaM: null };
     let puedeContar = found.parte.jobId !== null && found.parte.jobId !== undefined;
-    let trabajo: { queHayQueHacer: string | null } | null = null;
+    let trabajo: { id: number; quoteId: number | null; queHayQueHacer: string | null } | null = null;
     if (puedeContar) {
       const delJob = await prisma.job.findFirst({
         where: { id: found.parte.jobId, merchantId: req.merchantId },
-        select: { ...SELECT_DUENOS, queHayQueHacer: true },
+        select: { ...SELECT_DUENOS, id: true, quoteId: true, queHayQueHacer: true },
       });
       if (seesOnlyOwnJobs(req.userRole)) puedeContar = esSuyoElTrabajo(delJob, req.teamMemberId);
       trabajo = delJob;
@@ -567,6 +575,21 @@ router.get('/:id', async (req: any, res) => {
       });
       visita = visitaDelParte(found.parte.id, delTrabajo);
     }
+    // SCRUM-1994b · LA CUENTA DE GASTOS DEL TRABAJO viaja DENTRO del parte, como la visita y la tarea: el
+    // rastro «N gastos en este trabajo» se pinta AL ABRIR sin una segunda petición (contrato de
+    // SCRUM-1697). Por la MISMA puerta que la tarea (`puedeContar`, y el trabajo tiene que ser de este
+    // merchant). La misma población que la pestaña «Gastos» (`cuentaDeGastosDelTrabajo`). El importe, solo
+    // a quien ve la economía del negocio (`veEconomiaDelNegocio`); al técnico, solo la cuenta.
+    // ⚠️ Si no se puede leer, el parte se abre IGUAL con `gastosDelTrabajo: null` («no pude mirar»): la
+    // pantalla no pinta nada, nunca «0 gastos».
+    const gastosDelTrabajo = puedeContar && trabajo
+      ? await quoteIdsDelTrabajo(req.merchantId, trabajo)
+        .then((quoteIds) => cuentaDeGastosDelTrabajo(req.merchantId, { jobId: trabajo!.id, quoteIds }, veEconomiaDelNegocio(req.userRole)))
+        .catch((e: any) => {
+          console.error('[GET /admin/partes/:id] gastos:', e?.message || e);
+          return null;
+        })
+      : null;
     // SCRUM-1939 · los tramos viajan DENTRO del parte, como `visitaN` y la tarea: la pantalla no
     // estrena peticiones. Por la misma puerta (`findParte`), con merchant Y parte.
     // ⚠️ Si no se pueden leer, el parte se abre IGUAL y viaja `tiempo: null` («no pude mirar», que la
@@ -585,9 +608,91 @@ router.get('/:id', async (req: any, res) => {
       console.error('[GET /admin/partes/:id] fotos:', err?.message || err);
       return null;
     });
-    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, fotos, tiempo });
+    // SCRUM-1952 · LAS FIRMAS, PARA VERLAS: trazo, quién, en calidad de qué y cuándo (en la zona del
+    // negocio). SÓLO aquí, en el DETALLE: `serializeParteParaElTecnico` sigue sin trazos, que es lo que
+    // sirven el listado y las escrituras (un data-URI por firma engordaría cada fila de la lista).
+    // ⚠️ Sin la zona del negocio NO se adivina una (la hora saldría corrida): `firmas: null` («no pude
+    // mirar»), y la ficha pinta lo de siempre, «Firmado por…». El parte se abre igual, como con los tramos.
+    const firmas = await zonaDe(req.merchantId)
+      .then((zona) => firmasParaVer(found.parte, zona))
+      .catch((e: any) => {
+        console.error('[GET /admin/partes/:id] firmas:', e?.message || e);
+        return null;
+      });
+    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── GET /admin/partes/:id/pdf — SCRUM-1952 · el parte FIRMADO, en PDF ──────────────────────────
+//
+// Por la misma puerta que el detalle (`findParte`: merchant y, para el técnico, sus obras). Sólo LEE.
+// 🔴 En BORRADOR no hay PDF (409): un papel de un parte a medio rellenar se parecería al firmado, y el
+// parte sólo es un documento cuando alguien lo ha firmado (la primera firma lo pasa a `firmado`).
+// Sin precios: las líneas son las del técnico (`lineasParaElTecnico`), como en la pantalla.
+router.get('/:id/pdf', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    if (found.parte.estado === 'borrador') return res.status(409).json({ error: 'parte_sin_firmar' });
+    const parte = found.parte;
+    const merchant = await prisma.merchant.findUnique({
+      where: { id: req.merchantId },
+      select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true },
+    });
+    const zona = zonaDelMerchant(merchant);
+    const cliente = parte.customerId === null || parte.customerId === undefined
+      ? null
+      : await prisma.customer.findFirst({ where: { id: parte.customerId, merchantId: req.merchantId }, select: { taxId: true } });
+    // Las fotos, CON sus bytes (el GET del detalle no los manda): mismo `where` que `fotosDelParte`.
+    const fotos = await prisma.attachment.findMany({
+      where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { data: true, mime: true, texto: true, createdAt: true },
+    });
+    let tiempo = null;
+    try {
+      tiempo = await tiempoDelParte(req.merchantId, parte.id, zona);
+    } catch (e: any) {
+      console.error('[GET /admin/partes/:id/pdf] tramos:', e?.message || e);
+    }
+    const buf = await generatePartePdf({
+      numero: parte.numero,
+      fecha: parte.fecha,
+      zona,
+      emisor: {
+        nombre: merchant?.legalName || merchant?.name || null,
+        nif: merchant?.taxId ?? null,
+        direccion: merchant?.address ?? null,
+        telefono: merchant?.whatsappPhone ?? null,
+        logoUrl: merchant?.logoUrl ?? null,
+      },
+      cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
+      obra: parte.obra ?? null,
+      referencia: parte.referencia ?? null,
+      tipo: parte.tipo ?? null,
+      tecnicos: Array.isArray(parte.tecnicos) ? parte.tecnicos.map((t: unknown) => String(t)) : [],
+      entrada: parte.entrada ?? null,
+      salida: parte.salida ?? null,
+      desplazamientos: parte.desplazamientos ?? null,
+      kilometros: parte.kilometros === null || parte.kilometros === undefined ? null : Number(parte.kilometros),
+      lineas: lineasParaElTecnico(Array.isArray(parte.lineas) ? parte.lineas : []),
+      notas: parte.notas ?? null,
+      tiempo,
+      fotos,
+      firmas: firmasParaVer(parte, zona),
+      contenidoHash: parte.contenidoHash ?? null,
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${String(parte.numero).replace(/[^\w.-]/g, '_')}.pdf"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.send(buf);
+  } catch (err: any) {
+    console.error('[GET /admin/partes/:id/pdf]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });
@@ -664,6 +769,13 @@ router.patch('/:id', async (req: any, res) => {
       }
       data.tecnicos = req.body.tecnicos.map((t: any) => String(t).trim()).filter(Boolean);
     }
+    // SCRUM-1940 · los «qué hay que hacer» propios: la lista ENTERA, del admin o del operario. El candado
+    // (firmado = solo lectura) ya lo ha aplicado `permisoDeCampos` arriba.
+    if (req.body?.queHayQueHacerPropio !== undefined) {
+      const puntos = leerQueHayQueHacerPropio(req.body.queHayQueHacerPropio);
+      if (!puntos.ok) return res.status(400).json({ error: puntos.error, message: puntos.message });
+      data.queHayQueHacerPropio = puntos.puntos;
+    }
     if (req.body?.lineas !== undefined) {
       const v = validarLineasDelTecnico(req.body.lineas);
       if (!v.ok) return res.status(400).json({ error: 'lineas_invalidas', message: v.message });
@@ -709,12 +821,23 @@ router.patch('/:id', async (req: any, res) => {
           }
           conPrecio[i].precioUnitario = n;
         }
+        // SCRUM-1998 · el IVA del parte va en PORCENTAJE (0-100): es la unidad que lee la emisión
+        // (`lineasDelParteParaFactura`, `tipoIva / 100`) y la de la vista de oficina (`/ 100`). Hasta
+        // aquí se validaba como FRACCIÓN 0-1, y un 0.21 guardado salía en la factura como «0,21 %».
+        // Un valor ENTRE 0 y 1 (exclusivos) no es un tipo español: es una fracción que se cuela, y se
+        // rechaza con su propio error en vez de guardarse (falla cerrado). 0 sí vale: exento.
         if (p?.tipoIva !== undefined) {
           const n = p.tipoIva === null ? null : Number(p.tipoIva);
-          if (n !== null && (!Number.isFinite(n) || n < 0 || n > 1)) {
+          if (n !== null && (!Number.isFinite(n) || n < 0 || n > 100)) {
             return res.status(400).json({
               error: 'tipo_iva_invalido',
-              message: 'El IVA es una fracción entre 0 y 1.',
+              message: 'El IVA es un porcentaje entre 0 y 100.',
+            });
+          }
+          if (n !== null && n > 0 && n < 1) {
+            return res.status(400).json({
+              error: 'tipo_iva_en_fraccion',
+              message: 'El IVA va en porcentaje (21), no en fracción (0,21).',
             });
           }
           conPrecio[i].tipoIva = n;
@@ -959,6 +1082,7 @@ router.post('/:id/firmar', async (req: any, res) => {
 //
 // ⚠️ El sellado (`contenidoHash`) NO cubre las fotos: son adjunto, no contenido firmado (como
 // `equipmentId`). Fuera de v1: borrar fotos, fotos tras la firma, fotos en el PDF, fecha EXIF.
+// SCRUM-1945 (v2, pedida por el fundador): borrar SÍ, solo en borrador — `DELETE …/fotos/:fotoId`.
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
 /** Lo que viaja de cada foto: ni los bytes ni el sha. La fecha es la de subida. */
@@ -1084,6 +1208,36 @@ router.patch('/:id/fotos/:fotoId', async (req: any, res) => {
     return res.json(hecha);
   } catch (err: any) {
     console.error('[PATCH /admin/partes/:id/fotos/:fotoId]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── DELETE /admin/partes/:id/fotos/:fotoId — SCRUM-1945 · «Quitar» una foto, SOLO en borrador ──────
+//
+// Medido antes de escribirlo: el albarán NO tiene DELETE de adjunto (el único de la casa es el de los
+// documentos del cliente, de admin), así que es endpoint NUEVO y aditivo, calcado del DELETE de tramos:
+// `findParte` (merchant + «es suyo», SCRUM-992) → candado del contenido (409 con el motivo de siempre,
+// la foto NO se borra) → `deleteMany` atado a merchant + `entityType: 'parte'` + ESTE parte (un id de
+// otro parte o de otro merchant borra 0 filas = 404). Devuelve la galería que queda, para repintar.
+// El histórico del trabajo (`GET /admin/jobs/:id/fotos`) lee la misma tabla: el borrado se refleja solo.
+router.delete('/:id/fotos/:fotoId', async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) {
+      return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    }
+    const { parte } = found;
+    const candado = puedeEditarContenido(parte.estado as EstadoParte);
+    if (!candado.ok) return res.status(409).json({ error: 'parte_locked', message: candado.motivo });
+    const fotoId = Number(req.params.fotoId);
+    if (!cabeEnColumnaInt(fotoId)) return res.status(400).json({ error: 'invalid_id' });
+    const r = await prisma.attachment.deleteMany({
+      where: { id: fotoId, merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
+    });
+    if (r.count === 0) return res.status(404).json({ error: 'not_found' });
+    return res.json(await fotosDelParte(req.merchantId, parte.id));
+  } catch (err: any) {
+    console.error('[DELETE /admin/partes/:id/fotos/:fotoId]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });
@@ -1350,26 +1504,20 @@ router.post('/:id/dictado', async (req: any, res) => {
 
     const dictado = String(req.body?.dictado ?? '').trim();
 
-    // 🔴 SIN RED, SIN CLAVE O CON EL MODELO CAÍDO: NO SE BLOQUEA EL PARTE. Se devuelve la propuesta
-    // VACÍA con su motivo y un 200, porque el técnico puede seguir escribiendo a mano — el dictado
-    // del teclado de su móvil funciona sin nosotros y ordenar es un extra que puede faltar. Un 500
-    // aquí le diría «se ha roto» cuando lo único que pasa es que no hay ayuda.
-    if (dictado === '' || !isAiConfigured()) {
-      return res.json({ propuesta: sanearDictadoDelParte(null, dictado), avisos: AVISOS_DEL_DICTADO });
-    }
+    // SCRUM-1996 ① · Se ordena con NUESTRO cerebro (tarea `parte.ordenar_dictado`), pedido por la única
+    // puerta del comercio; ya no con el modelo externo. 🔴 SIN CEREBRO QUE LA SIRVA (hoy: ninguno), CON
+    // EL MODELO CAÍDO O FUERA DE PLAZO: NO SE BLOQUEA EL PARTE. Se devuelve la propuesta VACÍA con su
+    // motivo y un 200, porque el técnico puede seguir escribiendo a mano — el dictado del teclado de su
+    // móvil funciona sin nosotros y ordenar es un extra que puede faltar. `ordenarDictadoConElCerebro`
+    // no lanza, y todo lo que devuelve ha pasado por `sanearDictadoDelParte`.
+    const { propuesta, fallo } = await ordenarDictadoConElCerebro(cerebroDelComercio(req.merchantId), dictado);
 
-    let propuesta;
-    // SCRUM-1856b · Google se cayó (5xx transitorio en TODA la lista de modelos): la propuesta sigue
-    // vacía y con su `motivo` de siempre (lo fija el tramo a), y además se dice APARTE que no contestó,
-    // para que la pantalla no le pida al técnico «escríbelas tú» por algo que se cura reintentando.
-    let noContesto = false;
-    try {
-      propuesta = await suggestLineasDeParte({ dictado });
-    } catch (err: any) {
-      console.error('[POST /admin/partes/:id/dictado] ia:', err?.message || err);
-      propuesta = sanearDictadoDelParte(null, dictado);
-      noContesto = esCaidaTransitoria(err);
-    }
+    // SCRUM-1856b · El cerebro no contestó A TIEMPO (`tiempo_agotado`): la propuesta sigue vacía y con
+    // su `motivo` de siempre, y además se dice APARTE que no contestó, para que la pantalla no le pida
+    // al técnico «escríbelas tú» por algo que se cura reintentando. Cualquier otro fallo (no servida,
+    // esquema inválido, error, presupuesto) NO: reintentar no lo cura. Reapuntado en SCRUM-1996 desde
+    // `esCaidaTransitoria(err)` de Gemini, con GO del orquestador (regla 41).
+    const noContesto = fallo === 'tiempo_agotado';
 
     // Los textos viajan CON la propuesta para que la pantalla no los reteclee: son microcopy
     // aprobada (regla 30) y un texto aprobado que se copia a mano deja de ser el aprobado.

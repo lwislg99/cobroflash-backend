@@ -200,6 +200,15 @@
     firmarAquiTecnico: 'Firma aquí, técnico', // APROBADO por el fundador el 12-nov-2026 (SCRUM-1722 comentario 21708)
     yaFirmoElCliente: 'Firmado por el cliente', // APROBADO por el fundador el 4-sep-2026 (SCRUM-653)
     yaFirmoElTecnico: 'Firmado por el técnico', // APROBADO por el fundador el 4-sep-2026 (SCRUM-653)
+    // ── SCRUM-1952 · LA FIRMA SE VE: el trazo, en calidad de qué y cuándo, bajo «Firmado por…» ────────
+    // Consta en `docs/microcopy/2026-12-04-SCRUM-1952-firma-y-pdf-del-parte.md`. El PDF lleva el mismo.
+    firmadoElALas: 'Firmado el {fecha} a las {hora}', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23199, uso nº53 · R1)
+    // El rótulo del bloque de firma del PDF del albarán (`ALBARAN_ROTULOS.pdfEnCalidadDe`, asesor 5-ago-2026):
+    // aquí estrena sitio, no palabra. Con su espacio final: el dato va detrás.
+    enCalidadDe: 'En calidad de: ', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23199, uso nº53 · reuso)
+    // La palabra del albarán y del presupuesto para lo mismo (`albaranDetailView.js`, `quoteActionsRegistry.js`):
+    // aquí estrena sitio, no palabra. Sólo con el parte firmado: en borrador el servidor da 409.
+    descargarPdf: 'Descargar PDF', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23199, uso nº53 · reuso)
     // 🔴 DOS CLAVES Y NO UNA. «Falta una firma para cerrar el parte» **no decía cuál**, y el
     // técnico está de pie en un cuarto técnico con el móvil en la mano: un aviso que no nombra lo
     // que falta le obliga a adivinar. El control negativo de SCRUM-653 exige que se diga cuál.
@@ -290,6 +299,10 @@
     // Consta en `docs/microcopy/2026-11-11-SCRUM-1662-que-hay-que-hacer-en-el-parte.md`.
     // APROBADO por el fundador · SCRUM-1662 comentario 21548 (rótulo) y comentario 21956 (vale dentro del parte)
     queHayQueHacer: 'Qué hay que hacer',
+    // SCRUM-1940 · la marca pequeña sobre la tarea HEREDADA del trabajo, para distinguirla de los puntos
+    // propios del parte (que van debajo, en lista, sin marca). Consta en
+    // `docs/microcopy/2026-12-04-SCRUM-1940-del-trabajo.md`.
+    delTrabajo: 'Del trabajo', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23192, firma nº50)
     // FIRMADO: N4 de la tanda N1-N13 de SCRUM-1686 (c.21471) · cabecera del parte, con varios en el
     // trabajo. Cómo se cuenta: M2 del máster (073c67ade). SCRUM-1697.
     visitaDeLas: 'Visita {n} de {m}',
@@ -1066,6 +1079,8 @@
       pintarCandado(parte, editable) + pintarEditar(editable) + '</header>' +
       // SCRUM-1662 (d) · la tarea del trabajo, lo primero que se lee. Sin tarea no pinta nada.
       pintarQueHayQueHacer(parte) +
+      // SCRUM-1940 · y justo debajo, los puntos PROPIOS de este parte (y, en borrador, dónde añadirlos).
+      pintarPuntosPropios(parte, editable) +
       // 🔴 SCRUM-1693 · FIRMADO = EL ORDEN DE UN PAPEL: los datos del documento arriba y las
       // firmas que lo cierran al final. El BORRADOR no cambia (SCRUM-1175 PR-C: allí manda lo que
       // se apunta, y los datos van plegados al final). Lo fija `tests/scrum1693-…`.
@@ -1084,6 +1099,8 @@
       // que se hizo, la prueba en imágenes y al final las firmas que lo cierran—. La pieza y sus textos
       // viven en `parteFotos.js`; firmado y sin fotos no pinta nada.
       (typeof window.partePintarFotosHtml === 'function' ? window.partePintarFotosHtml(parte, editable) : '') +
+      // SCRUM-1982 · «+ Gasto» sin salir del parte, junto a las fotos (lo que se gastó en la obra).
+      pintarGastoDelParte(parte) +
       // SCRUM-1762d · LA LATERAL DEL ESCRITORIO (patrón de la ficha del trabajo, SCRUM-1768): las firmas
       // y las salidas del parte firmado van juntas en un contenedor que SOLO es contenedor. Por debajo
       // de 1200 px se disuelve (`display: contents`, styles.css) y el parte queda como estaba: mismos
@@ -1091,6 +1108,7 @@
       '<div class="parte-lateral" data-parte-lateral="1">' +
       pintarLasDosFirmas(parte) +
       pintarVolverAlTrabajo(parte, editable) +
+      pintarDescargarPdf(parte, editable) +
       // SCRUM-915b · del parte firmado, al presupuesto con sus líneas. Sólo `firmado` y con trabajo.
       pintarHacerPresupuesto(parte) +
       '</div>' +
@@ -1117,6 +1135,85 @@
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1982 · «+ GASTO» DENTRO DEL PARTE.
+  //
+  // Literal del fundador (8-dic): «poder añadir gasto en el parte no solo fuera, al igual que imágenes».
+  // Abre EL MISMO modal que la ficha del trabajo (`abrirAltaDeGasto`, gastosDelTrabajo.js: el corto al
+  // operario, el completo al jefe), ya ligado al trabajo del parte. Cero flujo nuevo, cero texto nuevo:
+  // «+ Gasto» es el firmado nº35 (SCRUM-1656 c.23140).
+  //
+  // 🔴 TAMBIÉN EN EL PARTE FIRMADO, y es a propósito: el gasto NO es contenido del parte. Cuelga del
+  // TRABAJO (`jobId`, decisión del fundador SCRUM-1898 c.23115), no toca ni una línea del parte y la
+  // firma no lo congela; el ticket de la ferretería llega a menudo después de firmar. Lo que el parte
+  // firmado sí congela (líneas, horas, fotos) sigue congelado.
+  //
+  // Sin trabajo no hay a qué colgar el gasto: no se pinta. Sin modal cargado, tampoco.
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  function pintarGastoDelParte(parte) {
+    if (!tieneTrabajo(parte)) return '';
+    if (typeof window.hayAltaDeGasto !== 'function' || !window.hayAltaDeGasto()) return '';
+    var t = window.TEXTOS_GASTOS_DEL_TRABAJO;
+    if (!t || !t.boton) return '';
+    // SCRUM-1994 · y a su lado, el RASTRO: «N gastos en este trabajo» (al jefe, con su importe), que lleva
+    // a la pestaña «Gastos» del trabajo. Nace escondido y vacío: lo rellena `atarGastoDelParte` tras guardar,
+    // cuando la lista LLEGA. Si la carga falla, se queda como estaba (no pude mirar ≠ no hay).
+    return '<div class="parte-gasto"><button type="button" class="btn btn-secondary" data-parte-gasto="1">' +
+      esc(t.boton) + '</button>' +
+      '<button type="button" class="btn-ghost btn-sm job-toolbar-btn-44 parte-gasto-resumen" data-parte-gasto-resumen="1" hidden></button>' +
+      '</div>';
+  }
+
+  /**
+   * SCRUM-1994 · literal del fundador (9-dic): «los gastos cuando los añades en un parte de trabajo como que
+   * se añaden y no queda muestra de que se han añadido». La confirmación al guardar YA existía (los dos
+   * modales lanzan el toast «✓ Gasto añadido a este trabajo.»); lo que faltaba es lo que QUEDA: tras guardar,
+   * el resumen se pide (`GET /admin/jobs/:id/gastos`, la ruta de la pestaña) y se queda junto al botón.
+   * `o.irATrabajoEnPestana` es la costura del test; en el panel, `abrirTrabajoEnPestana` (jobDetailView.js).
+   */
+  function atarGastoDelParte(contenedor, parte, pedir, o) {
+    if (!contenedor.querySelector || !tieneTrabajo(parte)) return;
+    var boton = contenedor.querySelector('[data-parte-gasto]');
+    if (!boton) return;
+    var resumen = contenedor.querySelector('[data-parte-gasto-resumen]');
+    var opc = o || {};
+    var veEconomia = function () { return typeof window.puedeVerEconomia === 'function' && !!window.puedeVerEconomia(window.appUserRole); };
+    var monedaDeLaCasa = function () { return (window.appLocale && window.appLocale.currency) || 'EUR'; };
+    var ponerResumen = function (texto) {
+      resumen.textContent = texto;
+      resumen.hidden = !texto;
+    };
+    var cargarResumen = function () {
+      if (!resumen || typeof pedir !== 'function' || typeof window.resumenDeGastosEnElParte !== 'function'
+        || typeof window.pedirGastosDelTrabajo !== 'function') return Promise.resolve();
+      // La ruta la sabe la ficha del Trabajo (`pedirGastosDelTrabajo`, jobDetailView.js): el parte no habla
+      // con la API de Trabajos (guard estructural de SCRUM-366).
+      return Promise.resolve().then(function () { return window.pedirGastosDelTrabajo(parte.jobId, pedir); }).then(function (r) {
+        ponerResumen(window.resumenDeGastosEnElParte(r && r.gastos, veEconomia(), monedaDeLaCasa()));
+      }, function () { /* la carga falló: el resumen se queda como estaba (no se dice «no hay») */ });
+    };
+    // SCRUM-1994b · AL ABRIR, el rastro sale de la cuenta que trae el PROPIO parte (`gastosDelTrabajo` de
+    // `GET /admin/partes/:id`): ni una petición más (contrato de SCRUM-1697). Sin la clave o con `null`
+    // («no pude mirar»), escondido, como antes; nunca «0 gastos». El importe, solo si este rol ve la
+    // economía (el servidor ya no se lo manda al técnico; esto es la segunda llave).
+    var g = parte.gastosDelTrabajo;
+    if (resumen && g && typeof g === 'object' && typeof window.resumenDeLaCuentaDeGastos === 'function') {
+      ponerResumen(window.resumenDeLaCuentaDeGastos(g.cuenta, veEconomia() ? g.importe : null, g.moneda || monedaDeLaCasa()));
+    }
+    if (resumen) {
+      resumen.addEventListener('click', function () {
+        var ir = typeof opc.irATrabajoEnPestana === 'function' ? opc.irATrabajoEnPestana : window.abrirTrabajoEnPestana;
+        if (typeof ir === 'function') ir(parte.jobId, 'gastos');
+      });
+    }
+    boton.addEventListener('click', function () {
+      // El título del trabajo no viaja con el parte: el modal corto lo omite y el del jefe dice «Trabajo».
+      window.abrirAltaDeGasto({ id: parte.jobId, titulo: '' }, cargarResumen);
+    });
+    // 🔴 La LISTA no se pide al ABRIR: el parte abre con UNA petición (contrato de SCRUM-1697, que fijan los
+    // tests de 1938/1945). Lo que se enseña al abrir es la cuenta que ya trae el parte (arriba, SCRUM-1994b).
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════════════
   // SCRUM-1662 (d) · «QUÉ HAY QUE HACER», EN LA HOJA DEL PARTE.
   //
   // El operario abre el parte en la obra: lo primero que necesita es lo que el jefe le encargó, sin
@@ -1138,8 +1235,149 @@
     if (!tarea) return '';
     return '<section class="parte-tarea" data-parte-tarea="1">' +
       '<h4 class="parte-tarea-titulo">' + esc(TEXTOS.queHayQueHacer) + '</h4>' +
+      // SCRUM-1940 · «Del trabajo»: de dónde viene este párrafo, frente a los puntos propios del parte.
+      '<p class="parte-tarea-origen">' + esc(TEXTOS.delTrabajo) + '</p>' +
       // `.detail-tarea` es el párrafo de la ficha del trabajo: conserva los saltos del jefe.
       '<p class="detail-tarea">' + esc(tarea) + '</p></section>';
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1940 · LOS «QUÉ HAY QUE HACER» PROPIOS DE ESTE PARTE.
+  //
+  // Pedido del PILOTO-1 (4-dic): además de la tarea heredada del trabajo (arriba, de solo lectura, con
+  // «Del trabajo»), el admin o el operario apuntan puntos que son SOLO de este parte. Van en un bloque
+  // HERMANO, pegado debajo (en la hoja se leen como una sola tarjeta), y no dentro del heredado: ése es
+  // de solo lectura (SCRUM-1662d ④) y se queda así.
+  //
+  //   · Se distinguen por la FORMA, sin rótulo nuevo: el heredado es un párrafo bajo «Del trabajo»; los
+  //     propios, una lista.
+  //   · BORRADOR: cada punto con «Quitar», y una casilla con «Añadir». FIRMADO: la lista, sin nada que
+  //     pulsar (el servidor además lo cierra: `permisoDeCampos`, 409 `parte_locked`). Firmado y sin
+  //     puntos, nada.
+  //   · El rótulo «Qué hay que hacer» sale aquí SOLO si arriba no salió (trabajo sin tarea) y hay puntos
+  //     que rotular: una vez por hoja, y nunca sobre nada (SCRUM-1662d ③). Sin tarea ni puntos, en
+  //     borrador queda la casilla sola, con el rótulo como pista dentro.
+  //   · Reusa textos firmados, sin estrenar ninguno: «Añadir» y «Quitar» (SCRUM-1939, c.23182) y
+  //     `noSeGuardoElCambio` (c.18288) cuando el guardado falla.
+  //   · No entra en lo que se firma ni en el PDF, como la tarea del trabajo.
+  //
+  // Lo fija `tests/scrum1940-parte-puntos-propios-vista.test.mjs`.
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  function puntosPropiosDe(parte) {
+    var v = parte && parte.queHayQueHacerPropio;
+    if (!Array.isArray(v)) return [];
+    return v.filter(function (p) { return typeof p === 'string' && p.trim() !== ''; })
+      .map(function (p) { return p.trim(); });
+  }
+
+  function hayTareaDelTrabajo(parte) {
+    return typeof parte.queHayQueHacer === 'string' && parte.queHayQueHacer.trim() !== '';
+  }
+
+  function pintarPuntosPropios(parte, editable) {
+    var puntos = puntosPropiosDe(parte);
+    if (!puntos.length && !editable) return '';
+    var html = '<section class="parte-tarea-propia" data-parte-tarea-propia="1">';
+    if (!hayTareaDelTrabajo(parte) && puntos.length) {
+      html += '<h4 class="parte-tarea-titulo">' + esc(TEXTOS.queHayQueHacer) + '</h4>';
+    }
+    if (puntos.length) {
+      html += '<ul class="parte-tarea-puntos">';
+      for (var i = 0; i < puntos.length; i++) {
+        html += '<li class="parte-tarea-punto"><span class="parte-tarea-punto-texto">' + esc(puntos[i]) + '</span>' +
+          (editable
+            ? '<button type="button" class="parte-tarea-quitar" data-parte-punto-quitar="' + i + '">' + esc(TEXTOS.tramoQuitar) + '</button>'
+            : '') +
+          '</li>';
+      }
+      html += '</ul>';
+    }
+    if (editable) {
+      html += '<div class="parte-tarea-anadir">' +
+        '<input type="text" class="detail-tarea-campo parte-tarea-nueva" data-parte-punto-nuevo="1" maxlength="500"' +
+        ' placeholder="' + esc(TEXTOS.queHayQueHacer) + '" aria-label="' + esc(TEXTOS.queHayQueHacer) + '">' +
+        '<button type="button" class="btn btn-secondary parte-tarea-anadir-boton" data-parte-punto-anadir="1">' +
+        esc(TEXTOS.aManoAnadir) + '</button></div>';
+    }
+    return html + '</section>';
+  }
+
+  /**
+   * El cable de los puntos propios: «Añadir» (o Intro en la casilla) y «Quitar». El PATCH reemplaza la
+   * lista ENTERA (`queHayQueHacerPropio`). Si falla, el bloque se repinta con lo que había y se dice con
+   * `noSeGuardoElCambio`; lo tecleado se queda en la casilla para no perderlo.
+   */
+  function atarPuntosPropios(contenedor, parte, parteId, pedir) {
+    var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tarea-propia]');
+    if (!seccion) return;
+    var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
+    if (!editable) return;
+
+    var repintar = function (aviso, tecleado) {
+      var molde = document.createElement('div');
+      molde.innerHTML = pintarPuntosPropios(parte, editable);
+      var nueva = molde.firstChild;
+      if (!nueva) return;
+      seccion.replaceWith(nueva);
+      if (aviso) {
+        var p = document.createElement('p');
+        p.className = 'parte-tarea-aviso';
+        p.setAttribute('role', 'alert');
+        p.setAttribute('data-parte-punto-aviso', '1');
+        p.textContent = aviso;
+        nueva.appendChild(p);
+      }
+      atarPuntosPropios(contenedor, parte, parteId, pedir);
+      var casilla = nueva.querySelector('[data-parte-punto-nuevo]');
+      if (casilla && tecleado) casilla.value = tecleado;
+    };
+
+    var ocupado = false;
+    // Nombre ÚNICO a propósito: el censo de vocabulario (SCRUM-1194d) sigue un salto por el nombre de la
+    // función que envuelve la llamada, y un `guardar` a secas metía como llamadoras a todas las pantallas
+    // que tienen otro `guardar`.
+    var guardarPuntosPropios = async function (lista, tecleado) {
+      if (ocupado) return;   // dos toques seguidos son UN gesto
+      ocupado = true;
+      try {
+        var r = await pedir('/admin/partes/' + parteId, {
+          method: 'PATCH',
+          body: JSON.stringify({ queHayQueHacerPropio: lista }),
+        });
+        parte.queHayQueHacerPropio = r && Array.isArray(r.queHayQueHacerPropio) ? r.queHayQueHacerPropio : lista;
+        ocupado = false;
+        repintar(null, '');
+        var casilla = contenedor.querySelector('[data-parte-punto-nuevo]');
+        if (casilla && casilla.focus) casilla.focus();
+      } catch (e) {
+        ocupado = false;
+        repintar(TEXTOS.noSeGuardoElCambio, tecleado);
+      }
+    };
+
+    var casilla = seccion.querySelector('[data-parte-punto-nuevo]');
+    var anadir = function () {
+      var texto = casilla && typeof casilla.value === 'string' ? casilla.value.trim() : '';
+      if (!texto) { if (casilla && casilla.focus) casilla.focus(); return; }
+      guardarPuntosPropios(puntosPropiosDe(parte).concat([texto]), texto);
+    };
+    var boton = seccion.querySelector('[data-parte-punto-anadir]');
+    if (boton) boton.addEventListener('click', anadir);
+    if (casilla) {
+      casilla.addEventListener('keydown', function (ev) {
+        if (ev && ev.key === 'Enter') { if (ev.preventDefault) ev.preventDefault(); anadir(); }
+      });
+    }
+    var quitar = seccion.querySelectorAll ? seccion.querySelectorAll('[data-parte-punto-quitar]') : [];
+    for (var q = 0; q < quitar.length; q++) {
+      (function (b) {
+        b.addEventListener('click', function () {
+          var i = Number(b.getAttribute('data-parte-punto-quitar'));
+          var lista = puntosPropiosDe(parte).filter(function (_, j) { return j !== i; });
+          guardarPuntosPropios(lista, '');
+        });
+      }(quitar[q]));
+    }
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════════
@@ -2009,6 +2247,53 @@
         esc(TEXTOS.conLaPrimeraFirmaQuedaFijo) + '</p>';
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1952 · LA FIRMA, VISTA. Pedido del fundador (4-dic-2026): «que en el parte se vea la firma».
+  //
+  // Lo que se pinta viene RESUELTO del servidor (`firmas`, `GET /admin/partes/:id`, `firmasParaVer`):
+  // el trazo SÓLO si es una imagen PNG/JPEG en base64 (si no, `null`), la calidad ya con su etiqueta, y
+  // la fecha y la hora en la zona del negocio. Aquí no se decide nada de eso; sólo se compone.
+  //   · Sin trazo (los partes firmados antes de SCRUM-653 lo tiraban) NO se pinta imagen: ni un hueco.
+  //   · Sin `firmas` (un servidor viejo, o la respuesta de una escritura) no se pinta nada más que lo
+  //     de siempre: «Firmado por…».
+  // Lo fija `tests/scrum1952-firma-y-pdf-del-parte.test.mjs`.
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  function pintarLaFirmaHecha(vista, alt) {
+    if (!vista || typeof vista !== 'object') return '';
+    var trazo = typeof vista.trazo === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(vista.trazo)
+      ? vista.trazo : '';
+    var html = '<div class="parte-firma-vista" data-parte-firma-vista="1">';
+    if (trazo) {
+      html += '<img class="parte-firma-trazo" data-parte-firma-trazo="1" src="' + esc(trazo) + '" alt="' + esc(alt) + '">';
+    }
+    if (typeof vista.calidad === 'string' && vista.calidad) {
+      html += '<p class="parte-firma-dato">' + esc(TEXTOS.enCalidadDe + vista.calidad) + '</p>';
+    }
+    if (typeof vista.fecha === 'string' && vista.fecha && typeof vista.hora === 'string' && vista.hora) {
+      html += '<p class="parte-firma-dato">' +
+        esc(TEXTOS.firmadoElALas.replace('{fecha}', vista.fecha).replace('{hora}', vista.hora)) + '</p>';
+    }
+    return html + '</div>';
+  }
+
+  // SCRUM-1952 · «Descargar PDF», con el parte FIRMADO (no editable): en borrador el servidor da 409.
+  // Secundario: la acción principal de un parte firmado es la firma que falte o volver al trabajo.
+  function pintarDescargarPdf(parte, editable) {
+    if (editable || !parte || parte.id === null || parte.id === undefined) return '';
+    return '<div class="parte-salida-pdf" data-parte-salida-pdf="1">' +
+      '<button type="button" class="btn btn-secondary" data-parte-pdf="1">' + esc(TEXTOS.descargarPdf) + '</button></div>';
+  }
+
+  /** Abre el PDF en otra pestaña, como el del albarán (`albaranDetailView.js`, `btnPdf`). */
+  function atarDescargarPdf(contenedor, parte) {
+    if (!contenedor.querySelector) return;
+    var boton = contenedor.querySelector('[data-parte-pdf]');
+    if (!boton) return;
+    boton.addEventListener('click', function () {
+      window.open('/admin/partes/' + encodeURIComponent(parte.id) + '/pdf', '_blank');
+    });
+  }
+
   function pintarLasDosFirmas(parte) {
     // 🔴 SCRUM-1676 · UN PARTE VACÍO NO TIENE LA FIRMA COMO ACCIÓN PRINCIPAL. «Vacío» es la MISMA
     // pregunta que hace el servidor (`puedeFirmarse` en `parteTrabajo.ts`: cero líneas), no otra: con
@@ -2017,11 +2302,14 @@
     // El botón SIGUE ahí y con su mismo camino (SCRUM-890 ya no abre el pad y dice por qué): solo
     // pierde el verde, que es lo que se pulsa sin leer (canon de SCRUM-823).
     var enEspera = !Array.isArray(parte.lineas) || parte.lineas.length === 0;
-    var recuadro = function (firmado, marca, rotulo, hecho, quien) {
+    var firmas = parte.firmas || {};
+    var recuadro = function (firmado, marca, rotulo, hecho, quien, vista, alt) {
       return firmado
         // SCRUM-1722 · sin `style=`: el botón es la ZONA de firmar y lo firmado una constancia (styles.css).
         ? '<p class="parte-firma-hecha" data-parte-' + marca + '-hecha="1">' +
-          esc(hecho) + (quien ? ' ' + esc(quien) : '') + '</p>'
+          esc(hecho) + (quien ? ' ' + esc(quien) : '') + '</p>' +
+          // SCRUM-1952 · y debajo, la FIRMA: el trazo, en calidad de qué y cuándo.
+          pintarLaFirmaHecha(vista, alt)
         // (sin `class`: la zona se pinta por `data-*`, y SCRUM-902 usa este botón como su positivo).
         : '<button type="button" data-parte-' + marca + '="1"' +
           (enEspera ? ' data-parte-firma-en-espera="1"' : '') + '>' +
@@ -2038,7 +2326,7 @@
       // SCRUM-1676 · con el parte vacío, en su sitio, el que dice además qué va antes de firmar.
       (!parte.firmoElCliente && !parte.firmoElTecnico ? pistaDeLasFirmas(enEspera) : '') +
       '<div class="parte-firma-caja" data-parte-caja-firma="cliente">' +
-      recuadro(parte.firmoElCliente, 'firmar', TEXTOS.firmar, TEXTOS.yaFirmoElCliente, parte.firmadoPorNombre) +
+      recuadro(parte.firmoElCliente, 'firmar', TEXTOS.firmar, TEXTOS.yaFirmoElCliente, parte.firmadoPorNombre, firmas.cliente, TEXTOS.tituloFirma) +
       // 🔴 EL AVISO NOMBRA LA QUE FALTA, y si faltan las dos se dicen las dos: fundir ambas en
       // «falta una firma» era exactamente el defecto — el técnico tendría que adivinar cuál.
       (!parte.firmoElCliente
@@ -2047,7 +2335,7 @@
         : '') +
       '</div>' +
       '<div class="parte-firma-caja" data-parte-caja-firma="tecnico">' +
-      recuadro(parte.firmoElTecnico, 'firmar-tecnico', TEXTOS.firmarAquiTecnico, TEXTOS.yaFirmoElTecnico, parte.firmadoTecnicoNombre) +
+      recuadro(parte.firmoElTecnico, 'firmar-tecnico', TEXTOS.firmarAquiTecnico, TEXTOS.yaFirmoElTecnico, parte.firmadoTecnicoNombre, firmas.tecnico, TEXTOS.firmarTecnico) +
       (!parte.firmoElTecnico
         ? '<p class="parte-firma-falta" data-parte-falta-firma="tecnico">' +
           esc(TEXTOS.faltaLaFirmaDelTecnico) + '</p>'
@@ -2095,6 +2383,38 @@
     return t.length === 1 && typeof t[0] === 'string' ? t[0].trim() : '';
   }
 
+  /**
+   * SCRUM-1977 · LO QUE EL CLIENTE CONFIRMA, ENTERO. El pad enseñaba cliente, fecha, obra y líneas; el
+   * sello del parte (`contenidoCanonicoParte`, v:2) cubre ADEMÁS la referencia, el tipo, los técnicos,
+   * las horas, los desplazamientos, los km y las notas, y el PDF los imprime. «No se enseña menos de lo
+   * que se sella» (signaturePad.js): aquí van, en el orden del PDF y con los rótulos que ya pinta esta
+   * pantalla (cero texto nuevo). Lo vacío no se pinta. Sin importes: el parte no tiene ninguno.
+   */
+  function datosDelParteParaFirmar(parte) {
+    var p = parte || {};
+    var tecnicos = Array.isArray(p.tecnicos) ? p.tecnicos.filter(function (t) { return typeof t === 'string' && t.trim(); }) : [];
+    var km = p.kilometros === null || p.kilometros === undefined || p.kilometros === '' ? '' : String(p.kilometros) + ' ' + TEXTOS.km;
+    return [
+      { rotulo: TEXTOS.referencia, valor: p.referencia },
+      { rotulo: TEXTOS.tituloTipo, valor: ETIQUETA_TIPO[p.tipo] || '' },
+      { rotulo: TEXTOS.tecnicos, valor: tecnicos.join(', ') },
+      { rotulo: TEXTOS.entrada, valor: p.entrada },
+      { rotulo: TEXTOS.salida, valor: p.salida },
+      { rotulo: TEXTOS.desplazamiento, valor: p.desplazamientos },
+      { rotulo: TEXTOS.kilometros, valor: km },
+      { rotulo: TEXTOS.notas, valor: p.notas },
+    ].filter(function (d) { return d.valor !== null && d.valor !== undefined && String(d.valor).trim() !== ''; });
+  }
+
+  /** SCRUM-1977 ② · firmado, el siguiente paso es VER el PDF firmado (botón de SCRUM-1952): se lleva el foco allí. */
+  function llevarAlPdfFirmado(contenedor) {
+    var boton = contenedor && contenedor.querySelector ? contenedor.querySelector('[data-parte-pdf]') : null;
+    if (!boton) return false;
+    if (typeof boton.scrollIntoView === 'function') boton.scrollIntoView({ block: 'center' });
+    if (typeof boton.focus === 'function') boton.focus();
+    return true;
+  }
+
   function firmarParte(parte, opciones, quien) {
     var o = opciones || {};
     var cual = FIRMAS[quien || 'cliente'];
@@ -2135,6 +2455,8 @@
         lineas: lineas.map(function (l) {
           return { concepto: l && l.descripcion, cantidad: l && l.unds, unidad: ETIQUETA_BLOQUE[l && l.bloque] };
         }),
+        // SCRUM-1977 · que el cliente VEA el parte antes de firmar: lo demás que imprime su PDF.
+        datos: datosDelParteParaFirmar(parte),
       },
       // SCRUM-1742 · el campo del TÉCNICO nace con su nombre cuando el parte nombra a UNO solo: es
       // quien usa la app y el documento ya lo dice («Técnicos»). Con dos o con ninguno no se sabe
@@ -2621,11 +2943,14 @@
     }
     atarSalidasAlTrabajo(contenedor, parte, o);
     atarHacerPresupuesto(contenedor, parte, o);
+    atarDescargarPdf(contenedor, parte); // SCRUM-1952
     atarHacerFactura(contenedor, parte, o); // SCRUM-1780
     atarEditar(contenedor); // SCRUM-1822
     atarElTiempo(contenedor, parte, parteId, pedir); // SCRUM-1939
+    atarPuntosPropios(contenedor, parte, parteId, pedir); // SCRUM-1940
     // SCRUM-1938 · la cámara, la subida y el texto de cada foto (solo en borrador; `parteFotos.js`).
     if (typeof window.parteAtarFotos === 'function') window.parteAtarFotos(contenedor, parte, { apiRequest: pedir });
+    atarGastoDelParte(contenedor, parte, pedir, o); // SCRUM-1982 · SCRUM-1994 (el resumen)
     // SCRUM-1697 · «Visita n de m»: el parte ya trae `visitaN`/`visitaM` del servidor (SCRUM-1697 (b));
     // `parteVisita.js` solo los comprueba y los pinta, sin leer el trabajo.
     if (typeof window.partePintarVisita === 'function') window.partePintarVisita(contenedor, parte);
@@ -3314,13 +3639,26 @@
     // SCRUM-1675 · la propuesta que quedó sin añadir vuelve a su hueco, con lo corregido, y atada.
     var huecoDeLaPropuesta = contenedor.querySelector && contenedor.querySelector('[data-dictado-propuesta]');
     var borradorDelDictado = huecoDeLaPropuesta ? leerBorradorDelDictado(parteId) : null;
+    var hayPropuestaRecuperada = false;
     if (borradorDelDictado && borradorDelDictado.respuesta &&
         pintarPropuesta(huecoDeLaPropuesta, borradorDelDictado.respuesta)) {
       aplicarFotoDeLaPropuesta(huecoDeLaPropuesta, borradorDelDictado.correcciones);
       atarLaPropuesta();
+      hayPropuestaRecuperada = true;
     }
 
     var botonDictado = contenedor.querySelector && contenedor.querySelector('[data-dictado-ordenar]');
+
+    // SCRUM-1925 P5 · «Ordenar en líneas» se enseña SOLO si su tarea de IA se sirve. Sin él, la
+    // tarjeta entera promete lo que ya no hace («Luego lo ordenamos») y lo escrito no va a ningún
+    // sitio: se cierra el hueco, no se inventa un rótulo. Si quedó una propuesta recuperada sin
+    // añadir (SCRUM-1675), la tarjeta se queda —es trabajo del técnico— y solo se apagan el botón y
+    // la pista que lo anuncia. Falla cerrado: sin respuesta, oculto.
+    var tarjetaDictado = contenedor.querySelector && contenedor.querySelector('[data-parte-dictado]');
+    var pistaDictado = tarjetaDictado && tarjetaDictado.querySelector ? tarjetaDictado.querySelector('.parte-pista') : null;
+    var ordenarSinIA = hayPropuestaRecuperada ? [botonDictado, pistaDictado] : [tarjetaDictado];
+    if (typeof iaMostrarSoloSiDisponible === 'function') iaMostrarSoloSiDisponible(TAREAS_IA_DE_PANTALLA.ordenarDictadoParte, ordenarSinIA);
+    else ordenarSinIA.forEach(function (el) { if (el) el.hidden = true; });
     if (botonDictado && botonDictado.addEventListener) {
       botonDictado.addEventListener('click', async function () {
         // Se desactiva mientras viaja: dos pulsaciones seguidas son dos llamadas al modelo, y la
@@ -3470,7 +3808,12 @@
           firmarParte(parte, Object.assign({}, o, {
             alFirmar: function () { return renderParteDetailView(contenedor, parteId, o); },
             avisar: avisar,
-            alCerrarElPad: alCerrarElPad,
+            // SCRUM-1977 ② · cerrado el pad CON la firma, a «Descargar PDF» — después de lo de siempre.
+            alCerrarElPad: function (cierre) {
+              return Promise.resolve(alCerrarElPad(cierre)).then(function () {
+                if (cierre && cierre.confirmada) llevarAlPdfFirmado(contenedor);
+              });
+            },
           }), par[1]);
         };
         // Un parte que no va a abrir el pad (vacío, o sin líneas legibles) no tiene nada que
@@ -3504,4 +3847,6 @@
   // SCRUM-1939 · para el banco de pruebas: el cable del tiempo y la regla de no firmar corriendo.
   window.parteAtarElTiempo = atarElTiempo;
   window.parteElTiempoImpideFirmar = elTiempoImpideFirmar;
+  // SCRUM-1940 · para el banco de pruebas: el cable de los puntos propios del parte.
+  window.parteAtarPuntosPropios = atarPuntosPropios;
 })();

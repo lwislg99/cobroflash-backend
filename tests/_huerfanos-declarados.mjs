@@ -562,7 +562,9 @@ export const DECLARADOS = [
     cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-11-25',
     motivo: 'Lo ejecuta `facturarParte` (el handler montado); el `export` es superficie que hoy solo consume su test de la carrera contra Postgres. '
       + 'Quitarlo es de J1 (carril y camino de emisión), no de S1.',
-    exports: ['facturarParteDeMerchant', 'lineasDelParteParaFactura'] },
+    // SCRUM-1980 (9-dic-2026) · `lineasDelParteParaFactura` sale de aquí: ya tiene lector en `src/`
+    // (`jobs/domain/facturableDelTrabajo.ts`, que la importa sin tocarla para enseñar las líneas del parte).
+    exports: ['facturarParteDeMerchant'] },
   { modulo: 'src/modules/invoicing/domain/facturaDesdeParte.ts',
     cat: 'VOCABULARIO_DEL_MODULO', desde: '2026-11-25',
     motivo: 'Los códigos de error de la factura desde el parte, única fuente del término; hoy los lee su propio módulo y su test.',
@@ -929,6 +931,27 @@ export const DECLARADOS = [
     motivo: 'Tope del texto de la foto: vivo en `textoDeFoto` y copiado como `TEXTO_FOTO_MAX` en '
       + 'public/dashboard/js/parteFotos.js (maxlength), porque el front no puede importar de src/.',
     exports: ['TEXTO_FOTO_MAX'] },
+  // SCRUM-1940 · los topes de los «qué hay que hacer» propios del parte. Los ejecuta
+  // `leerQueHayQueHacerPropio` en su propio módulo; el test de SCRUM-1940 los lee de aquí para fijar
+  // los dos bordes (el tope entra, el tope + 1 se rechaza) sin escribir el número a mano. El de largo
+  // va además copiado como `maxlength="500"` en public/dashboard/js/parteDetailView.js.
+  { modulo: 'src/modules/jobs/domain/parteQueHayQueHacer.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-08',
+    motivo: 'Topes vivos dentro de `leerQueHayQueHacerPropio`; exportados para que '
+      + 'tests/scrum1940-parte-puntos-propios.test.mjs fije los bordes desde la fuente.',
+    exports: ['MAX_LARGO_PUNTO', 'MAX_PUNTOS_PROPIOS'] },
+  // SCRUM-1996 ① · el dictado del parte se ordena con NUESTRO cerebro (`ordenarDictadoConElCerebro`,
+  // tarea `parte.ordenar_dictado`, por `cerebroDelComercio`), y `POST /admin/partes/:id/dictado` deja de
+  // llamar al modelo externo. `suggestLineasDeParte` (Gemini, apagado por SCRUM-1919) se queda sin
+  // llamador: NO se borra de paso porque tests/scrum683b-cableado-dictado.test.mjs ① y
+  // tests/scrum1856a-salto-con-503.test.mjs lo CORREN. Lo retira quien retire el cable de Gemini, en el
+  // mismo commit que esos dos casos.
+  { modulo: 'src/modules/ai/domain/ai.service.ts',
+    cat: 'SUPLANTADO_POR_UNA_COPIA', desde: '2026-12-09',
+    motivo: 'Ordenar el dictado del parte lo hace ahora el cerebro propio (SCRUM-1996: '
+      + 'src/modules/jobs/domain/dictadoConElCerebro.ts, mismo esquema y mismo saneador); ésta es '
+      + 'la versión Gemini, sin llamador desde la ruta, que dos tests todavía corren.',
+    exports: ['suggestLineasDeParte'] },
 ];
 
 /** Los pares `módulo::export` declarados, aplanados. */

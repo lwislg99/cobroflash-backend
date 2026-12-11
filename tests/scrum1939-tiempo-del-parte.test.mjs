@@ -165,7 +165,13 @@ test('SCRUM-1939 ② 🔴 TENENCIA: toda consulta de tramos lleva merchant Y par
   let vistas = 0;
   for (const [metodo, ruta, op] of GESTOS) {
     reiniciar();
-    banco.tramos = [{ id: 5, merchantId: MERCHANT, parteId: 1939, inicio: new Date(Date.now() - 3_600_000), fin: new Date(Date.now() - 1_800_000), minutos: null, origen: 'fichaje', createdAt: new Date() }];
+    // SCRUM-1990: el tramo se siembra DENTRO del día de Madrid. Con `ahora − 1 h` a secas, entre las
+    // 00:00 y las 01:00 de Madrid el inicio caía AYER y «Parar» pedía —con razón— la hora de fin
+    // (`tramo_pide_hora_de_fin`): rojo en cualquier PR de esa franja. La ruta no se toca (regla 38).
+    const ahora = Date.now();
+    const hoyAMedianoche = D.instanteEnPared(D.vistaDeTramos([], 'Europe/Madrid', new Date(ahora)).hoy, 0, 'Europe/Madrid').getTime();
+    const inicio = Math.max(ahora - 3_600_000, hoyAMedianoche);
+    banco.tramos = [{ id: 5, merchantId: MERCHANT, parteId: 1939, inicio: new Date(inicio), fin: new Date((inicio + ahora) / 2), minutos: null, origen: 'fichaje', createdAt: new Date() }];
     if (ruta.endsWith('/parar')) banco.tramos[0].fin = null;
     const r = await pedir(metodo, ruta, op);
     assert.ok(r.status < 400, `🔴 ${metodo} ${ruta} contestó ${r.status} ${JSON.stringify(r.data)}`);

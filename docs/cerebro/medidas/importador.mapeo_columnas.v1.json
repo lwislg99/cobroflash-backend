@@ -1,0 +1,103 @@
+{
+  "tarea": "importador.mapeo_columnas",
+  "version": "1",
+  "huellaPrompt": "7865dc50c51ebe35ef3793a748a429ad2ab3ed790c30a239fd7d446024dfd0c9",
+  "metrica": "puntos_aceptando_sugerencias",
+  "fecha": "2026-12-11",
+  "fuente": "SCRUM-1956 c.23379",
+  "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 155/176 (antes 153). Re-sellado porque cambia el motor: la pista del modelo se tira si contradice una columna decidida por contenido (ignorar incluido), si pone un rol de texto sobre celdas que validan como telefono/correo/NIF/CP, si es ignorar sobre una cabecera reconocida o si reclama un campo que ya llena otra cabecera reconocida (SCRUM-1956g); en H4b deja de pisar el fijo de TELEFONO (75->77). No pasa el umbral: el modelo solo sugiere.",
+  "promptVerificadoEn": {
+    "fichero": "v4.mjs",
+    "sha256": "6bb2367e397a5c10173e62424e34f3296c11db99b12d9dde40882b699f925ddd"
+  },
+  "cintas": {
+    "fichero": "tests/fixtures/banco-ia-importador/cintas-qwen.json",
+    "sha256": "13d968a0026644179b92a5c3270e633bc1e8db0a9fa88bc47346348713c79a8a",
+    "modelo": "qwen2.5:7b-instruct"
+  },
+  "variante": "talCual",
+  "banco": [
+    {
+      "ruta": "src/modules/system/domain/importadorClientes/motor.ts",
+      "sha256": "274b1455730cfe41d774af34cbb0994f25773879839af381b3aa9f036848abf2"
+    },
+    {
+      "ruta": "tests/_banco-ia-importador.mjs",
+      "sha256": "9a5a4e483c196d780fa867afb7bac6ed86c049d0fe572da13c9dc8d77b634ee9"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/cintas-qwen.json",
+      "sha256": "13d968a0026644179b92a5c3270e633bc1e8db0a9fa88bc47346348713c79a8a"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout.mjs",
+      "sha256": "32522324d1a1e8fca75dc9e5d5989f4b9e99e460cc29bc1b579110a62d2e4b2f"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout2.mjs",
+      "sha256": "2916c13735bb368046bfa50cd5fb7430937468a1dfc29b9a14f6ebc2334efc19"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout3a.mjs",
+      "sha256": "d1424dc574b98090c5c86b01659c060ab2871de56356bd4ea3f11b7d432e7677"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout3b.mjs",
+      "sha256": "12483db9e42f6df324f8011477354528cb258cc05be0ff26a878ed747654fa6f"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout4a.mjs",
+      "sha256": "d4fcd42b6b652b76c01096ddf6506ccf7705e4487b744795fee7efc03797c6f0"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout4b.mjs",
+      "sha256": "875414354310ffb3fbcf407f0fba43da8523d5ed923d748e691cbb34cb019e44"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout4b.xlsx",
+      "sha256": "c1042d1c693080cbac547b29d90052ba4b2d5558c26e34e1a1ab4d2b2a043695"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout5a.mjs",
+      "sha256": "c6199e6f10c7e96cb230cdb02e38eeed77666a9fe595e7d3cdc82490afc691c4"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout5b.mjs",
+      "sha256": "059ac958697db2bd16c5377dbb9caac111ef3dd2fadd65af4330f234143eb0b2"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout5c.mjs",
+      "sha256": "f79aa215c644b3e5ce7b3006474d0d940b5d4616ea93fbcfd44e050285bb1f52"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout5d.mjs",
+      "sha256": "ed67730e1bac9be85c1c068faff1b0b717861142d7c881a31ab82e02016a4318"
+    }
+  ],
+  "runs": [
+    {
+      "juego": "H4a",
+      "total": 88,
+      "puntos0": 78,
+      "puntosCinta": 78,
+      "puntos1": 78,
+      "sobrantesCinta": 0,
+      "perdidasEnSilencio0": 0
+    },
+    {
+      "juego": "H4b",
+      "total": 88,
+      "puntos0": 77,
+      "puntosCinta": 77,
+      "puntos1": 77,
+      "sobrantesCinta": 0,
+      "perdidasEnSilencio0": 0
+    }
+  ],
+  "pruebaReal": {
+    "fuente": "SCRUM-1879 c.23151",
+    "aciertos": 0,
+    "de": 192,
+    "conUnaEdicion": 192
+  }
+}

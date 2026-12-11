@@ -385,6 +385,8 @@ export function puedeEditarContenido(estado: EstadoParte): { ok: boolean; motivo
 const CAMPOS_CONTENIDO = [
   'obra', 'referencia', 'entrada', 'salida', 'notas', 'tipo',
   'desplazamientos', 'kilometros', 'tecnicos', 'lineas',
+  // SCRUM-1940 · los «qué hay que hacer» propios del parte: firmado = solo lectura, como el resto.
+  'queHayQueHacerPropio',
 ] as const;
 
 /** Los precios viajan en SU PROPIA clave, no mezclados en `lineas`: así «mixta» no es opinable. */
@@ -423,9 +425,14 @@ export function permisoDeCampos(
  * SCRUM-1780i · «sin valorar» es POR LÍNEA: basta una sin precio. Una sola regla para la oficina, la lista
  * de partes y —desde SCRUM-1908— la lista de partes de la ficha del trabajo (`GET /admin/jobs/:id`).
  * Vivía en `partes.routes.ts`; baja aquí para que las dos rutas lean la MISMA función.
+ *
+ * SCRUM-1998 · una línea con precio y SIN tipo de IVA tampoco está valorada: la emisión
+ * (`lineasDelParteParaFactura`) exige los dos y sin el IVA responde 409 `parte_sin_precio`. Sin esto, la
+ * ficha ofrecía «+ Nueva factura» camino de ese 409 y la lista de oficina daba el parte por valorado.
  */
 export function lineasSinValorar(lineas: readonly any[]): boolean {
-  return lineas.some((l) => l?.precioUnitario === null || l?.precioUnitario === undefined);
+  const falta = (v: unknown) => v === null || v === undefined;
+  return lineas.some((l) => falta(l?.precioUnitario) || falta(l?.tipoIva));
 }
 
 // SCRUM-1780i · desde SCRUM-1780c (B1, c.22252) facturar un parte escribe `invoiceId` y ya NO pone el

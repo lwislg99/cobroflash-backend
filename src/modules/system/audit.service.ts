@@ -56,6 +56,10 @@ export type AuditAction =
   // directo no dejaba ninguna, y **un registro de auditoria con un agujero es peor que no
   // tenerlo**, porque quien lo lee lo cree completo.
   | 'trabajo_creado'
+  // SCRUM-2007 (D3-A, SCRUM-2006 c.23354; rastro del diseño de S4, SCRUM-2007 c.23350): un trabajo
+  // VACÍO eliminado por el jefe. Se escribe DENTRO de la transacción del borrado (`recordAuditOrThrow`
+  // con la `tx`): el trabajo desaparece, y esta fila es lo único que dice que existió.
+  | 'trabajo_eliminado'
   // SCRUM-25 (S2/S4): el merchant se descarga sus datos (CSV o paquete completo).
   // Queda traza de QUÉ fichero y con qué rango: es material que sale de la plataforma
   // con datos personales de los clientes finales.

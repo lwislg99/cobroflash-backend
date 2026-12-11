@@ -365,8 +365,15 @@ const EMISOR = 'src/modules/invoicing/domain/invoiceNumber.service.ts';
 // (factura desde el parte firmado), más el comentario de la lista («Los cuatro» → «Todos»).
 // `allocateInvoiceNumber`, su `pg_advisory_xact_lock`, los contadores y la serie NO SE TOCAN.
 //
-//   nuevo:    8c507415731900d0e774d850d0c023b31d26b6892ab51ba268681ba41ac031e8   (SCRUM-1780c)
-const EMISOR_SHA256 = '8c507415731900d0e774d850d0c023b31d26b6892ab51ba268681ba41ac031e8';
+//   anterior: 8c507415731900d0e774d850d0c023b31d26b6892ab51ba268681ba41ac031e8   (SCRUM-1780c)
+//
+// ── SCRUM-1980 F2 · 9-dic-2026 · mismo patrón que 1780c: un valor nuevo, `'C7-trabajo'`, en `OrigenC7`
+// y en `ORIGENES_C7` (partes firmados y gastos de UN trabajo → UNA factura). GO del fundador pedido por el
+// orquestador junto al ALTER de `expenses.invoice_id`, con este commit AISLADO como diff delante; el PR no
+// se mergea sin él. `allocateInvoiceNumber`, su `pg_advisory_xact_lock`, los contadores y la serie NO SE TOCAN.
+//
+//   nuevo:    4eaab9dd46b8710f107774f013691e4d2744b6a978a3d156377442e316004e92   (SCRUM-1980 F2)
+const EMISOR_SHA256 = '4eaab9dd46b8710f107774f013691e4d2744b6a978a3d156377442e316004e92';
 
 test('SCRUM-291 · el camino de emisión sigue INTACTO (regla 38)', () => {
   // El fundador puso el límite y esto lo COMPRUEBA en vez de prometerlo. Si algún día hace falta

@@ -135,7 +135,7 @@ function resumenDeGastos(n) {
  *
  * @param doc  `document` (o el de juguete del test)
  * @param o    { clave, rotulo, valor }
- * @returns    { elemento, cuerpo, poner(texto), cerrar(), sinCuerpo() }
+ * @returns    { elemento, cuerpo, poner(texto), cerrar(), sinCuerpo(), enlazar(alPulsar) }
  */
 function construirLineaPlegable(doc, o) {
   const op = o || {};
@@ -180,6 +180,18 @@ function construirLineaPlegable(doc, o) {
       det.classList.add('detail-plega--fija');
       cab.tabIndex = -1;
       cab.addEventListener('click', function (e) { e.preventDefault(); });
+      cuerpo.remove();
+    },
+    /**
+     * SCRUM-1979 · la línea deja de PLEGAR y pasa a LLEVAR: lo que había dentro vive ahora en su
+     * pestaña, y la línea es el camino hasta ella. Sigue siendo un control (`summary`: foco, Intro y
+     * Espacio nativos), pero no se abre: al pulsarla llama a `alPulsar`. Sin cuerpo que abrir.
+     */
+    enlazar: function (alPulsar) {
+      cab.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (typeof alPulsar === 'function') alPulsar();
+      });
       cuerpo.remove();
     },
   };

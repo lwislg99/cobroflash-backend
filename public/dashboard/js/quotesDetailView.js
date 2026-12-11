@@ -1423,6 +1423,20 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     });
   }
 
+  // ── Sección: FOTOS (SCRUM-1981) ─────────────────────────────
+  // Su hueco va aquí, y se llena cuando llegan (`documentoPintarFotos`, parteFotos.js): sin fotos y con el
+  // presupuesto aceptado (congelado) se queda vacío y no se ve. No entran en el PDF ni en lo que ve el cliente.
+  if (typeof window.documentoPintarFotos === 'function' && window.TEXTOS_FOTOS_DEL_DOCUMENTO) {
+    const fotosHueco = document.createElement('div');
+    fotosHueco.setAttribute('data-quote-fotos', '1');
+    page.appendChild(fotosHueco);
+    window.documentoPintarFotos(fotosHueco, {
+      url: `/admin/quotes/${encodeURIComponent(quote.id)}/fotos`,
+      rutaQuitar: (fotoId) => `/admin/quotes/${encodeURIComponent(quote.id)}/fotos/${encodeURIComponent(fotoId)}`,
+      confirmarQuitar: window.TEXTOS_FOTOS_DEL_DOCUMENTO.confirmarQuitarPresupuesto,
+    });
+  }
+
   // ── Sección: NOTAS INTERNAS ─────────────────────────────────
   const notesSec = document.createElement('div');
   notesSec.className = 'detail-section';

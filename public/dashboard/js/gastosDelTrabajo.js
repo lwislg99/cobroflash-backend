@@ -40,6 +40,58 @@ const TEXTOS_GASTOS_DEL_TRABAJO = Object.freeze({
   pieDelJefe: (coste, valorado) => `Coste ${coste} · Valorado ${valorado}`,
 });
 
+// SCRUM-1994 · el RASTRO del gasto en el parte: el resumen junto a «+ Gasto», que lleva a la pestaña
+// «Gastos» del trabajo. «1 gasto» / «N gastos» son los de la línea de la ficha (`resumenDeGastos`,
+// SCRUM-917); lo nuevo es « en este trabajo» (el gasto es del TRABAJO, no del parte) y, al jefe, el
+// importe detrás de « · ». Ficha en `docs/microcopy/2026-12-09-SCRUM-1994-rastro-del-gasto.md`.
+const TEXTOS_GASTOS_EN_EL_PARTE = Object.freeze({
+  enEsteTrabajo: (resumen) => `${resumen} en este trabajo`, // APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23294)
+  conImporte: (texto, importe) => `${texto} · ${importe}`, // APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23294)
+});
+
+/**
+ * SCRUM-1994 · lo que dice el resumen del parte, o '' = no se pinta.
+ *
+ * '' si la lista no llegó (no es un array: «no pude mirar» no es «no hay»), si está vacía (sin gastos no
+ * hay rastro que enseñar) o si falta `resumenDeGastos`. `veEconomia` (lista blanca, `puedeVerEconomia`):
+ * solo entonces el importe — al operario no, como en la pestaña (maqueta §②: no ve el total del coste).
+ * Y el importe solo si TODAS las filas tienen un importe legible y la misma moneda: un total que se salta
+ * filas es un total falso; sin él, el resumen dice lo que sí sabe.
+ */
+function resumenDeGastosEnElParte(gastos, veEconomia, monedaPorDefecto) {
+  if (!Array.isArray(gastos) || !gastos.length) return '';
+  const texto = resumenDeLaCuentaDeGastos(gastos.length, null, null);
+  if (!texto) return '';
+  if (!veEconomia || typeof fmtMoneyEs !== 'function') return texto;
+  const monedas = new Set(gastos.map((g) => (g && g.currency) || monedaPorDefecto || 'EUR'));
+  if (monedas.size !== 1) return texto;
+  let suma = 0;
+  for (const g of gastos) {
+    const a = Number(g && g.amount);
+    if (!Number.isFinite(a)) return texto;
+    suma += a;
+  }
+  return resumenDeLaCuentaDeGastos(gastos.length, Math.round(suma * 100) / 100, [...monedas][0]);
+}
+
+/**
+ * SCRUM-1994b · el mismo resumen a partir de la CUENTA que trae el propio parte (`gastosDelTrabajo` de
+ * `GET /admin/partes/:id`), para pintarlo AL ABRIR sin pedir la lista. '' si la cuenta no es un entero
+ * ≥ 1. Sin `importe` (el servidor no lo manda a quien no ve la economía) o sin moneda, solo la cuenta.
+ * Los rótulos son los firmados (c.23294): no hay texto nuevo.
+ */
+function resumenDeLaCuentaDeGastos(cuenta, importe, moneda) {
+  if (!Number.isInteger(cuenta) || cuenta < 1) return '';
+  const contar = typeof resumenDeGastos === 'function' ? resumenDeGastos : (typeof window !== 'undefined' ? window.resumenDeGastos : null);
+  const base = typeof contar === 'function' ? contar(cuenta) : '';
+  if (!base) return '';
+  const T = TEXTOS_GASTOS_EN_EL_PARTE;
+  const texto = T.enEsteTrabajo(base);
+  if (importe === null || importe === undefined || typeof importe !== 'number' || !Number.isFinite(importe)
+    || !moneda || typeof fmtMoneyEs !== 'function') return texto;
+  return T.conImporte(texto, fmtMoneyEs(importe, moneda));
+}
+
 // Textos que YA existían (se reutilizan, no se inventan): los del modal del jefe (`expensesView.js`).
 const TEXTOS_GASTO_EXISTENTES = Object.freeze({
   concepto: 'Concepto *',
@@ -217,6 +269,46 @@ function abrirGastoCorto(job, alGuardar) {
 }
 
 /**
+ * SCRUM-1979 / SCRUM-1982 · LA PUERTA ÚNICA DEL ALTA DE UN GASTO DE ESTE TRABAJO.
+ *
+ * Hasta aquí la decisión «qué modal» vivía dentro de la ficha (SCRUM-1898b): el JEFE, el suyo completo
+ * (`openExpenseModal`, expensesView.js, con el desglose fiscal); el OPERARIO, el corto. Desde 1979/1982
+ * hay TRES botones «+ Gasto» —cabecera de la ficha, pestaña «Gastos» y el parte— y los tres tienen que
+ * abrir lo mismo: un solo sitio decide, y ninguno puede quedarse con la regla vieja.
+ *
+ * La pregunta es la de la economía (`puedeVerEconomia`, lista BLANCA): un rol que no se reconoce cae
+ * al corto, que enseña menos — el lado seguro. Lo que falte se busca al LLAMAR, no al cargar.
+ *
+ * `job`: `{ id, titulo, quoteId }` (`quoteId` solo lo usa el modal del jefe; sin él, `null`).
+ * `alGuardar`: lo que se hace tras guardar (la ficha vuelve a pedir su lista; el parte, nada).
+ * Devuelve `false` si no hay modal que abrir (quien pinta el botón lo pregunta antes con `hayAltaDeGasto`).
+ */
+function abreElDelJefe() {
+  return typeof window !== 'undefined' && typeof window.puedeVerEconomia === 'function'
+    && !!window.puedeVerEconomia(window.appUserRole);
+}
+
+function hayAltaDeGasto() {
+  return abreElDelJefe() ? typeof openExpenseModal === 'function' : typeof abrirGastoCorto === 'function';
+}
+
+function abrirAltaDeGasto(job, alGuardar) {
+  if (!job || job.id == null || !hayAltaDeGasto()) return false;
+  if (!abreElDelJefe()) {
+    abrirGastoCorto({ id: job.id, titulo: job.titulo }, alGuardar);
+    return true;
+  }
+  openExpenseModal(null, {
+    job: { id: job.id, quoteId: job.quoteId != null ? job.quoteId : null, titulo: job.titulo },
+    onSaved: async () => {
+      if (typeof showToast === 'function') showToast(TEXTOS_GASTO_EXISTENTES.anadido);
+      if (typeof alGuardar === 'function') await alGuardar();
+    },
+  });
+  return true;
+}
+
+/**
  * (b) · ¿QUÉ SE SABE de la valoración de un gasto? Tres respuestas, y la tercera es la que importa:
  *   · `{ quoteId, numeroVisible, importe }` → está en ese presupuesto («✓ en el presupuesto {N}»);
  *   · `null`                                 → el servidor miró y no está («○ sin valorar»);
@@ -293,6 +385,23 @@ function pintarFilasDeGastos(sec, gastos, o) {
       ver.type = 'button';
       ver.className = 'btn-ghost btn-sm gasto-fila__foto';
       ver.textContent = '📷';
+      // SCRUM-1979 · en la pestaña «Gastos», la foto del ticket EN MINIATURA dentro del MISMO botón (la
+      // misma ruta que abre; la sesión va en la cookie, como las fotos del parte). El 📷 sigue siendo el
+      // texto del botón: con la miniatura cargada, el CSS lo aparta a la vista; si no carga —una foto
+      // que la ruta no sabe servir da 415—, se quita la imagen y vuelve a verse. Un hueco roto no dice nada.
+      if (opc.miniatura) {
+        const mini = document.createElement('img');
+        mini.className = 'gasto-fila__miniatura';
+        mini.alt = '';
+        mini.loading = 'lazy';
+        mini.addEventListener('error', () => {
+          mini.remove();
+          ver.classList.remove('gasto-fila__foto--mini');
+        });
+        mini.setAttribute('src', `/admin/expenses/${encodeURIComponent(g.id)}/foto`);
+        ver.classList.add('gasto-fila__foto--mini');
+        ver.insertBefore(mini, ver.firstChild);
+      }
       // «Verla»: el texto que ya lleva el botón de la foto en el alta (`TEXTO_FOTO_VERLA`), aquí
       // como nombre accesible del icono. Sin texto nuevo.
       ver.setAttribute('aria-label', 'Verla');
@@ -333,10 +442,15 @@ function pintarFilasDeGastos(sec, gastos, o) {
 if (typeof window !== 'undefined') {
   window.TEXTOS_GASTOS_DEL_TRABAJO = TEXTOS_GASTOS_DEL_TRABAJO;
   window.abrirGastoCorto = abrirGastoCorto;
+  window.abrirAltaDeGasto = abrirAltaDeGasto; // SCRUM-1979/1982
+  window.hayAltaDeGasto = hayAltaDeGasto; // SCRUM-1979/1982
+  window.TEXTOS_GASTOS_EN_EL_PARTE = TEXTOS_GASTOS_EN_EL_PARTE; // SCRUM-1994
+  window.resumenDeGastosEnElParte = resumenDeGastosEnElParte; // SCRUM-1994
+  window.resumenDeLaCuentaDeGastos = resumenDeLaCuentaDeGastos; // SCRUM-1994b
   window.pintarFilasDeGastos = pintarFilasDeGastos;
   window.estadoDeValoracion = estadoDeValoracion;
   window.importeTecleado = importeTecleado;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { TEXTOS_GASTOS_DEL_TRABAJO, importeTecleado, estadoDeValoracion, sumasDelPie };
+  module.exports = { TEXTOS_GASTOS_DEL_TRABAJO, importeTecleado, estadoDeValoracion, sumasDelPie, abrirAltaDeGasto, hayAltaDeGasto };
 }

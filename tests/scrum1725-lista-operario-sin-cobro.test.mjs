@@ -16,7 +16,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos, verTodosLosTrabajos } from './_banco-vistas.mjs';
 import { datosDelCenso } from '../scripts/_datos-del-censo.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,6 +46,8 @@ async function montar(rol) {
   banco.ctx.renderAppView = () => {};
   const r = await pintarVista(banco, 'renderJobsView');
   assert.equal(r.error, null, `🔴 la lista revienta con rol ${rol}: ${r.error && r.error.message}`);
+  // SCRUM-2009 · uno de los dos es TERMINADO: desde D1-A no está en «Por hacer», la de entrada.
+  verTodosLosTrabajos(r.contenedor);
   const nodos = todos(r.contenedor);
   const filas = nodos.filter((n) => n.tagName === 'TR' && tiene(n, 'jobs-fila'));
   assert.equal(filas.length, 2, `🔴 CIEGO (${rol}): pedí 2 Trabajos y salen ${filas.length} filas`);
@@ -194,14 +196,18 @@ async function montarFiltros(rol) {
   return { leer, pulsarPestana, elegirCobro };
 }
 
-const PESTANAS = ['Todos 4', 'Sin agendar 0', 'Agendado 1', 'En curso 1', 'Terminado 1', 'Cerrado 1'];
+// SCRUM-2009 (D1-A, SCRUM-2006 c.23354) · «Por hacer» (T1) delante y pulsada al entrar; «Todos» pasa al
+// final. Cambio de exigencia por DECISIÓN del fundador: las seis de c.22098 siguen, con su cuenta.
+// SCRUM-2010 B1 (decision-2010-estados = «b», eventos.log 2026-12-11T07:03:38.048Z): cambio de exigencia
+// DECLARADO. «Sin agendar» y «Agendado» se ven «Por hacer» y dejan de ser pestañas sueltas.
+const PESTANAS = ['Por hacer 2', 'En curso 1', 'Terminado 1', 'Cerrado 1', 'Todos 4'];
 
-test('SCRUM-1725i ① · pestañas de ESTADO con contador para los tres roles: «Todos» + las cinco de la ficha', async () => {
+test('SCRUM-1725i ① · pestañas de ESTADO con contador para los tres roles: «Por hacer» + las cinco de la ficha + «Todos»', async () => {
   const roles = ['admin', 'tecnico', 'contable'];
   for (const rol of roles) {
     const v = (await montarFiltros(rol)).leer();
-    assert.deepEqual(v.pestanas, PESTANAS, `🔴 (${rol}) las pestañas de estado no son las firmadas (c.22098), o no cuentan bien`);
-    assert.deepEqual(v.pulsadas, ['Todos 4'], `🔴 (${rol}) al entrar tiene que estar pulsada «Todos», y solo ella`);
+    assert.deepEqual(v.pestanas, PESTANAS, `🔴 (${rol}) las pestañas de estado no son las firmadas (c.22098 + SCRUM-2006 c.23354), o no cuentan bien`);
+    assert.deepEqual(v.pulsadas, ['Por hacer 2'], `🔴 (${rol}) al entrar tiene que estar pulsada «Por hacer» (D1-A), y solo ella`);
   }
 });
 
@@ -210,9 +216,14 @@ test('SCRUM-1725i ② · cada pestaña enseña SU estado; «Cerrado» enseña lo
   for (const rol of roles) {
     const v = await montarFiltros(rol);
     const alEntrar = v.leer();
+    // SCRUM-2009 · al entrar, «Por hacer»: lo que pide trabajo, sin terminado ni cerrado (ni plegado).
+    assert.deepEqual(alEntrar.trabajos, ['agendado', 'en_curso'], `🔴 (${rol}) «Por hacer» no enseña justo el agendado y el en curso`);
+    assert.deepEqual(alEntrar.plegados, [], `🔴 (${rol}) en «Por hacer» asoma «Ver N cerrados»`);
+    v.pulsarPestana('Todos');
+    const enTodos = v.leer();
     // Bajo «Todos», lo de siempre: los tres vivos a la vista y el cerrado detrás de su botón (P2).
-    assert.deepEqual(alEntrar.trabajos, ['agendado', 'en_curso', 'terminado'], `🔴 (${rol}) bajo «Todos» no están los tres trabajos sin cerrar`);
-    assert.deepEqual(alEntrar.plegados, ['Ver 1 cerrado'], `🔴 (${rol}) bajo «Todos» el cerrado ya no va plegado tras «Ver 1 cerrado»`);
+    assert.deepEqual(enTodos.trabajos, ['agendado', 'en_curso', 'terminado'], `🔴 (${rol}) bajo «Todos» no están los tres trabajos sin cerrar`);
+    assert.deepEqual(enTodos.plegados, ['Ver 1 cerrado'], `🔴 (${rol}) bajo «Todos» el cerrado ya no va plegado tras «Ver 1 cerrado»`);
 
     v.pulsarPestana('Cerrado');
     let ahora = v.leer();
@@ -226,15 +237,15 @@ test('SCRUM-1725i ② · cada pestaña enseña SU estado; «Cerrado» enseña lo
     assert.deepEqual(ahora.trabajos, ['en_curso'], `🔴 (${rol}) la pestaña «En curso» no enseña solo lo que está en curso`);
     assert.deepEqual(ahora.plegados, [], `🔴 (${rol}) «Ver N cerrados» asoma en una pestaña que no tiene cerrados`);
 
-    // CONTROL NEGATIVO: una pestaña sin trabajos enseña VACÍO y lo dice; las pestañas siguen ahí.
-    v.pulsarPestana('Sin agendar');
-    ahora = v.leer();
-    assert.deepEqual(ahora.trabajos, [], `🔴 (${rol}) «Sin agendar» (0) enseña filas: un filtro que no encuentra nada no puede enseñar la lista`);
-    assert.deepEqual(ahora.vacio, ['No hay trabajos con ese filtro.'], `🔴 (${rol}) la pestaña vacía no lo dice`);
-    assert.deepEqual(ahora.pestanas, PESTANAS, `🔴 (${rol}) con la lista vacía desaparecen las pestañas: no habría forma de volver`);
+    // CONTROL NEGATIVO («una pestaña sin trabajos enseña VACÍO, lo dice, y la tira sigue»): vivía aquí
+    // sobre «Sin agendar 0». Con la tira de SCRUM-2010 B1 esta población no tiene ninguna pestaña a cero,
+    // así que el control se MUDA, entero, a `tests/scrum2010-cuatro-estados-b1.test.mjs` (① CONTROL
+    // NEGATIVO, sobre «Cerrado 0»). El cruce vacío estado × cobro sigue aquí, en ③.
 
     v.pulsarPestana('Todos');
-    assert.deepEqual(v.leer(), alEntrar, `🔴 (${rol}) al volver a «Todos» la lista no es la de entrada`);
+    assert.deepEqual(v.leer(), enTodos, `🔴 (${rol}) al volver a «Todos» la lista no es la de antes`);
+    v.pulsarPestana('Por hacer');
+    assert.deepEqual(v.leer(), alEntrar, `🔴 (${rol}) al volver a «Por hacer» la lista no es la de entrada`);
   }
 });
 
@@ -264,6 +275,13 @@ test('SCRUM-1725i ③ · el COBRO es un desplegable («Cobro: todos»), sin píl
 // Las mutaciones que tumban los casos de arriba (SCRUM-745: las ejecuta `scripts/meta-guard-mutaciones.mjs`).
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
+    // SCRUM-2009 · deshace D1-A: la lista vuelve a abrir en «Todos».
+    fichero: 'public/dashboard/js/jobsView.js',
+    de: "let jobsEstadoFilter = 'por_hacer';",
+    a: "let jobsEstadoFilter = 'all';",
+    cae: 'SCRUM-1725i ① · pestañas de ESTADO con contador para los tres roles: «Por hacer» + las cinco de la ficha + «Todos»',
+  },
+  {
     // Vuelve una cabecera de grupo al cuerpo de la tabla.
     fichero: 'public/dashboard/js/jobsView.js',
     de: '  vivos.forEach((j) => tbody.appendChild(jobRow(j, container, equipo)));',
@@ -273,8 +291,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // El orden deja de ser el de la cola: los terminados pasan delante de lo que está en curso.
     fichero: 'public/dashboard/js/jobsView.js',
-    de: "  const SECUENCIA = ['en_curso', 'hoy', 'semana', 'sin', 'adelante', 'terminado'];",
-    a: "  const SECUENCIA = ['terminado', 'en_curso', 'hoy', 'semana', 'sin', 'adelante'];",
+    // SCRUM-2009 · la secuencia ganó «vencida» delante (D2-A); la mutación es la misma: terminado primero.
+    de: "  const SECUENCIA = ['vencida', 'en_curso', 'hoy', 'semana', 'sin', 'adelante', 'terminado'];",
+    a: "  const SECUENCIA = ['terminado', 'vencida', 'en_curso', 'hoy', 'semana', 'sin', 'adelante'];",
     cae: 'SCRUM-1725g · la lista es PLANA para los tres roles: sin cabeceras de grupo, en el orden de la cola y con el estado en cada fila',
   },
   {
@@ -297,15 +316,19 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Las pestañas dejan de CONTAR su estado: todas dicen el total de la lista.
     fichero: 'public/dashboard/js/jobsView.js',
-    de: '      .concat(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))',
-    a: '      .concat(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, jobStatusMeta(estado).label, jobs.length]))',
-    cae: 'SCRUM-1725i ① · pestañas de ESTADO con contador para los tres roles: «Todos» + las cinco de la ficha',
+    // SCRUM-2010 B1 · RE-ANCLADA (OK del orquestador, 11-dic): la tira se pinta ahora desde
+    // JOBS_PESTANAS_DE_ESTADO (En curso · Terminado · Cerrado). La mutación es la misma: la cuenta de cada
+    // pestaña pasa a ser el total.
+    de: '      .concat(JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))',
+    a: '      .concat(JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, jobs.length]))',
+    cae: 'SCRUM-1725i ① · pestañas de ESTADO con contador para los tres roles: «Por hacer» + las cinco de la ficha + «Todos»',
   },
   {
     // La pestaña se marca pero NO filtra: cualquiera de las cinco enseña la lista entera.
     fichero: 'public/dashboard/js/jobsView.js',
-    de: "    const deEsaPestana = jobsEstadoFilter === 'all' ? jobs : jobs.filter((j) => pestanaDeTrabajo(j) === jobsEstadoFilter);",
-    a: "    const deEsaPestana = jobsEstadoFilter === 'all' ? jobs : jobs.filter((j) => true);",
+    // SCRUM-2009 · la expresión ganó la rama de «Por hacer»; se muta la de la pestaña de UN estado.
+    de: '        : jobs.filter((j) => pestanaDeTrabajo(j) === jobsEstadoFilter);',
+    a: '        : jobs.filter((j) => true);',
     cae: 'SCRUM-1725i ② · cada pestaña enseña SU estado; «Cerrado» enseña los cerrados directos y «Todos» los sigue plegando',
   },
   {

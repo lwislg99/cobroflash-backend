@@ -126,6 +126,11 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // lectura). CREAR, renombrar y borrar una plantilla es configuración y exige admin.
   { method: 'GET',  path: '/admin/templates', why: 'SCRUM-1317: usar una plantilla al montar el presupuesto (S1: quotes crear-ver); sólo lectura, crearlas y borrarlas es de admin' },
   { method: 'PUT',  path: '/admin/quotes/:id/notes', why: 'Notas internas del trabajo' },
+  // SCRUM-1981 · la misma puerta que la ficha (`puedeVerElPresupuesto`: sólo los suyos, 404 en el ajeno).
+  // Sin importes; el aceptado está congelado (409).
+  { method: 'GET',    path: '/admin/quotes/:id/fotos', why: 'Ver las fotos de SU presupuesto (SCRUM-1981)' },
+  { method: 'POST',   path: '/admin/quotes/:id/fotos', why: 'Añadir una foto a SU presupuesto no aceptado (SCRUM-1981)' },
+  { method: 'DELETE', path: '/admin/quotes/:id/fotos/:fotoId', why: 'Quitar una foto de SU presupuesto no aceptado (SCRUM-1981)' },
   { method: 'POST', path: '/admin/quotes/:id/accept', why: 'Registrar la aceptación del cliente delante del cliente' },
   { method: 'POST', path: '/admin/quotes/:id/reject', why: 'Registrar el rechazo; simétrico de accept' },
   { method: 'POST', path: '/admin/quotes/:id/send-whatsapp', why: 'S1: "enviar WA" ✅ explícito' },
@@ -152,6 +157,10 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // SCRUM-1938 · mismo candado que la de arriba (SUS trabajos): ve en el trabajo las fotos de los partes
   // que ya ve en la ficha. Sin importes.
   { method: 'GET',   path: '/admin/jobs/:id/fotos', why: 'Ver las fotos de los partes de SU trabajo, agrupadas por parte (SCRUM-1938)' },
+  // SCRUM-1974 · mismo candado (`findTrabajo`, SUS trabajos): hace la foto desde la pestaña del trabajo
+  // cuando no hay parte en borrador, y quita las que cuelgan del trabajo. Sin importes.
+  { method: 'POST',  path: '/admin/jobs/:id/fotos', why: 'Hacer una foto en SU trabajo cuando no hay parte en borrador (SCRUM-1974)' },
+  { method: 'DELETE', path: '/admin/jobs/:id/fotos/:fotoId', why: 'Quitar una foto que cuelga de SU trabajo (SCRUM-1974)' },
   { method: 'POST',  path: '/admin/jobs/:id/albaranes', why: 'Crear el parte de trabajo en la obra (albarán NO fiscal)' },
 
   // Albaranes — SCRUM-14/47/49: partes de trabajo NO fiscales, el caso de uso del
@@ -201,7 +210,14 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // ninguna lleva importes. El texto solo se toca en borrador, como el resto del contenido.
   { method: 'POST',  path: '/admin/partes/:id/fotos', why: 'Fotos del antes y el después en el parte que él rellena en la obra (SCRUM-1938); solo en borrador' },
   { method: 'GET',   path: '/admin/partes/:id/fotos', why: 'Ver las fotos de su parte (SCRUM-1938)' },
+  // SCRUM-1952 · el parte FIRMADO en PDF, como `/admin/albaranes/:id/pdf` más abajo: enseñarlo o
+  // mandarlo desde la obra. Pasa por `findParte` (sus obras, tres ejes), 409 en borrador y sin importes
+  // (las líneas son las del técnico). Sólo lee.
+  { method: 'GET',   path: '/admin/partes/:id/pdf', why: 'Ver/descargar en PDF el parte firmado de su obra, sin importes (SCRUM-1952)' },
   { method: 'PATCH', path: '/admin/partes/:id/fotos/:fotoId', why: 'Poner o cambiar el texto de una foto de su parte; solo el texto y solo en borrador (SCRUM-1938)' },
+  // SCRUM-1945 · quitar una foto de SU parte: el mismo candado (solo en borrador, 409 si está firmado) y la
+  // misma puerta (`findParte`). Es su trabajo de campo, como hacerla.
+  { method: 'DELETE', path: '/admin/partes/:id/fotos/:fotoId', why: 'Quitar una foto de su parte; solo en borrador (SCRUM-1945)' },
   // SCRUM-1939 · el tiempo del parte: «Empezar a trabajar» ⇄ «Parar» y el tiempo a mano. Trabajo de
   // campo puro, del que está en la obra. Pasan por `findParte` (sus obras, SCRUM-992), solo en
   // borrador, y no sirven ni un importe: responden tramos (horas y minutos), nada más.
@@ -457,7 +473,7 @@ export const FIELD_LEVEL_ROLE_GATES: ReadonlyArray<{ method: string; path: strin
   {
     method: 'PATCH',
     path: '/admin/jobs/:id',
-    campos: ['tipoOperacion', 'assignedUserId', "status:'cerrado'", 'notes'],
+    campos: ['tipoOperacion', 'assignedUserId', 'assignedUserIds', "status:'cerrado'", 'notes'],
     why: 'SCRUM-120: la ruta NO es admin-only (status/scheduledAt son del operario); lo reservado al admin son los campos que tocan facturación o dinero, y las notas internas, que son solo del jefe (SCRUM-1662 c.21555). Regla en roleCapabilities.adminOnlyJobField.',
   },
   {

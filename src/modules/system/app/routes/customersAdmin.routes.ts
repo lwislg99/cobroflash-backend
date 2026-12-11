@@ -22,7 +22,9 @@ import { type Codificacion } from '../../domain/importarClientes.service';
 import { createHash } from 'node:crypto';
 import { leerFichero, analizar, planConMapeo, mapeoValido } from '../../domain/importadorClientes/motor';
 import { ejecutarImportacion, type BaseDeDatos } from '../../domain/importadorClientes/ejecutar';
-import { crearCerebro } from '../../../../core/cerebro/cerebro';
+import { cerebroDelComercio } from '../../../../core/cerebro/delComercio'; // SCRUM-1951: la única puerta
+// SCRUM-1941 · borrar en bloque y deshacer una importación (con el criterio de SCRUM-1868).
+import { idsValidos, loteValido, idsDelLote, previaEnBloque, borrarEnBloque } from '../../domain/borradoEnBloque';
 
 import { seesOnlyOwnJobs } from '../../../../core/http/roleCapabilities'; // SCRUM-979
 // SCRUM-1403 · las dos puertas de «autor o asignado», para la pestaña de documentos de la ficha.
@@ -296,7 +298,9 @@ router.post('/import/analizar', requireRole('admin'), async (req, res) => {
       return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
     }
     // En producción el cerebro es «ninguno»: el camino sin IA ES el producto (SCRUM-1879 c.23091).
-    const plan = await analizar(tabla, { cerebro: crearCerebro() });
+    // SCRUM-1951: el cerebro DEL COMERCIO, por la misma puerta que `GET /admin/ia/disponible`; así
+    // lo que se anuncia y lo que el importador usa no pueden divergir cuando se firme D3.
+    const plan = await analizar(tabla, { cerebro: cerebroDelComercio(req.merchantId as number) });
     return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
   } catch (err) {
     console.error('[POST /admin/customers/import/analizar]', (err as Error)?.message ?? err);
@@ -324,6 +328,57 @@ router.post('/import/ejecutar', requireRole('admin'), async (req, res) => {
     return res.json({ ok: true, ...r });
   } catch (err) {
     console.error('[POST /admin/customers/import/ejecutar]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── SCRUM-1941 · BORRAR EN BLOQUE y DESHACER UNA IMPORTACIÓN ────────────────────────────────────
+// Las cuatro, `requireRole('admin')` como el borrado de uno (SCRUM-55 D2). La previa NO escribe; el
+// borrado recorre la lista con `borrarEnBloque` (una transacción por cliente) y dice qué pasó con
+// cada uno. Un cliente en uso (SCRUM-1868: facturas, presupuestos, trabajos, partes, mantenimientos)
+// se queda. El comercio sale de la SESIÓN (regla 2); el servidor contesta códigos (regla 39).
+router.post('/borrado-en-bloque/previa', requireRole('admin'), async (req, res) => {
+  try {
+    const ids = idsValidos(req.body?.ids);
+    if (!ids) return res.status(400).json({ error: 'ids_no_validos' });
+    return res.json(await previaEnBloque(req.merchantId as number, ids));
+  } catch (err) {
+    console.error('[POST /admin/customers/borrado-en-bloque/previa]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+router.post('/borrado-en-bloque', requireRole('admin'), async (req, res) => {
+  try {
+    const ids = idsValidos(req.body?.ids);
+    if (!ids) return res.status(400).json({ error: 'ids_no_validos' });
+    return res.json(await borrarEnBloque(req.merchantId as number, ids));
+  } catch (err) {
+    console.error('[POST /admin/customers/borrado-en-bloque]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+router.get('/import/lote/:lote/previa', requireRole('admin'), async (req, res) => {
+  try {
+    if (!loteValido(req.params.lote)) return res.status(400).json({ error: 'lote_no_valido' });
+    const ids = await idsDelLote(req.merchantId as number, req.params.lote);
+    if (ids.length === 0) return res.status(404).json({ error: 'not_found' });
+    return res.json(await previaEnBloque(req.merchantId as number, ids));
+  } catch (err) {
+    console.error('[GET /admin/customers/import/lote/:lote/previa]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+router.post('/import/lote/:lote/deshacer', requireRole('admin'), async (req, res) => {
+  try {
+    if (!loteValido(req.params.lote)) return res.status(400).json({ error: 'lote_no_valido' });
+    const ids = await idsDelLote(req.merchantId as number, req.params.lote);
+    if (ids.length === 0) return res.status(404).json({ error: 'not_found' });
+    return res.json(await borrarEnBloque(req.merchantId as number, ids));
+  } catch (err) {
+    console.error('[POST /admin/customers/import/lote/:lote/deshacer]', (err as Error)?.message ?? err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });

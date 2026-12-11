@@ -321,7 +321,28 @@ const censo = censoCopy(RAIZ, cierre.portadores, cierreTipo.portadores);
 // el ancla de antes: control positivo) y sobre la rama (8/12/169); la única fila nueva de ③ es ésa.
 // Re-anclaje autorizado DENTRO del mismo uso nº45 (SCRUM-1656 c.23171): es la consecuencia directa de
 // estrenar el literal firmado (confirmado por el orquestador el 4-dic, por delegación del fundador).
-const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 169 };
+// 169 → 172 · 9-dic-2026 (SCRUM-1980 F2c, S1) · cuáles entraron y por qué no es regresión: los TRES
+// literales firmados de la «Factura del trabajo» (SCRUM-1656 c.23292), en
+// `public/dashboard/js/presupuestoDelTrabajo.js` — R3 «¿Qué entra en la factura?» (clave `titulo`), R23f
+// «Este trabajo no tiene partes firmados ni gastos por facturar.» (clave `vacio`) y R19 «¿Emitir la factura
+// de este trabajo? Una factura emitida no se puede cambiar.» (en línea, como la del parte, para que el
+// censo la LEA). Caen en ③ por lo mismo que los de 1780: el censo no sigue la puerta a otra función, pero
+// SÓLO se pintan si la ficha ofrece el botón R1, que exige `appDocumentoSuelto === 'factura'` ESTRICTO —el
+// mismo veredicto que el 409 `facturacion_no_disponible` de la ruta—: con el flag OFF no los lee nadie.
+// Antes de re-anclar se curó en el código lo que no era texto: el atributo `data-factura-de-todo-el-trabajo`
+// (4.ª fila) pasó a `data-emision-de-todo-el-trabajo`. MEDIDO con `censoCopy` sobre origin/main 847cf4c5c
+// (8/12/169, el ancla de antes: control positivo) y sobre la rama (8/12/172); las tres filas nuevas de ③
+// son ésas. Re-anclaje autorizado por el orquestador por delegación del fundador, SCRUM-1656 c.23301
+// («mismo caso que el registro nº20»).
+// 172 → 171 · 11-dic-2026 (SCRUM-2014 Pieza 2, S4) · cuál salió y por qué no es regresión: R19 «¿Emitir la
+// factura de este trabajo? Una factura emitida no se puede cambiar.» (`presupuestoDelTrabajo.js`), la pregunta
+// de la revisión de solo lectura. El diseño que eligió el fundador (`decision-2014-facturar` = opcion-1,
+// SCRUM-2014 c.23410) retira esa revisión: «Abrir factura» abre el editor de factura, que se emite desde su
+// último paso como la suelta. No pasa nada de «flag» a «a pelo» ni al revés, y NO ENTRA ninguna fila (T1-T3 no
+// caen en ③). MEDIDO por CONJUNTOS con `censoCopy` sobre origin/main b2703a7ec (8/12/172, el ancla de antes:
+// control positivo) y sobre la rama (8/12/171): sale esa fila y solo esa. Re-anclaje PEDIDO al orquestador en la
+// entrega de S4 (como los de arriba); la rama no se empuja sin su sí.
+const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 171 };
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // 1 · EL INSTRUMENTO VE — controles de respuesta conocida, y también de la VÍA

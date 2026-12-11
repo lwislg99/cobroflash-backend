@@ -52,8 +52,11 @@ const ESPERADO = {
   porCobrar: Math.round(VIVOS.reduce((a, j) => a + (faltaDe(j) || 0), 0) * 100) / 100,
   conFalta: VIVOS.filter((j) => faltaDe(j) > 0).length,
   sinImporte: VIVOS.filter((j) => j.importeReferencia == null).length,
-  // «Para hoy» = lo que está en marcha + lo agendado para hoy (prototipo, `deHoy`).
-  paraHoy: [1, 2],
+  // SCRUM-2009 · CAMBIA DE EXIGENCIA (D2-A, firmada por el fundador en SCRUM-2006 c.23354). Era [1, 2]:
+  // «lo que está en marcha + lo agendado para hoy». Ahora «Para hoy» es SOLO lo que tiene la cita hoy;
+  // Ana Cuadro (1) está en curso desde AYER y deja de contar. Se exige además que NO salga (A.2).
+  paraHoy: [2],
+  noParaHoy: [1, 3],
   // Qué ofrece el «⋯» por estado: las seis entradas de hoy, sin perder una (inventario C.2).
   menu: {
     // SCRUM-1725j · CAMBIA DE EXIGENCIA (autorizado con nombre por el orquestador el 20-nov-2026, por
@@ -132,6 +135,25 @@ async function pulsar(el) {
   await el.click();
 }
 
+// SCRUM-2009 · LA LISTA ABRE EN «POR HACER» (D1-A, firmada por el fundador en SCRUM-2006 c.23354):
+// sin agendar + agendado + en curso. Lo que este guard mide sobre la lista ENTERA (terminados con su
+// cobro, el «⋯» de cada estado, el orden de los seis tramos) se mide tras pulsar «Todos» con el ratón,
+// con el control del producto — como lo haría una persona. Lo que se ve AL ENTRAR lo miden ⓪ y A.4.
+const PESTANA_TODOS = '#jobs-filter .data-card-tab[data-tab="all"]';
+const PESTANAS_POR_HACER = ['pendiente_agendar', 'agendado', 'en_curso'];
+async function verTodos(page) {
+  const b = await page.$(PESTANA_TODOS);
+  if (!b) { nosupe('no encontré la pestaña «Todos» para ver la lista entera: lo de abajo sería cierto por vacío'); return false; }
+  await pulsar(b);
+  await espera(120);
+  return true;
+}
+async function abrirLista(ruta, ancho, alto) {
+  const r = await abrirVista(browser, puerto, ruta, ancho, alto);
+  await verTodos(r.page);
+  return r;
+}
+
 // ═══ ⓪ SUELO ════════════════════════════════════════════════════════════════════════════════
 titulo('⓪ SUELO · ¿hay pantalla, con sus filas, sus grupos y sus controles?');
 {
@@ -141,9 +163,18 @@ titulo('⓪ SUELO · ¿hay pantalla, con sus filas, sus grupos y sus controles?'
     cerradosPlegados: !!document.querySelector('tr.jobs-grupo-abrir button'),
   }), SEL_FILA);
   if (errores.length) nosupe('la vista dejó errores en consola: ' + errores.join(' | '));
-  // El grupo de Cerrados llega plegado (SCRUM-428): 11 filas a la vista y 1 detrás de su botón.
-  if (r.filas !== TRABAJOS.length - 1) nosupe(`${r.filas} filas pintadas y esperaba ${TRABAJOS.length - 1} (los cerrados, plegados). Sin las filas, todo lo de abajo sería cierto por vacío.`);
-  else di(`   filas pintadas: ${r.filas} de ${TRABAJOS.length} (1 cerrado detrás de su botón: ${r.cerradosPlegados ? 'sí' : 'NO'})`);
+  // SCRUM-2009 · al entrar, «Por hacer»: sólo los sin terminar, y nada plegado (D1-A).
+  const porHacer = TRABAJOS.filter((j) => PESTANAS_POR_HACER.includes(j.status)).length;
+  if (r.filas !== porHacer || r.cerradosPlegados) mal(`⓪ al entrar ${r.filas} filas (esperaba ${porHacer}, las de «Por hacer») · «Ver N cerrados» a la vista: ${r.cerradosPlegados}`);
+  else di(`   al entrar («Por hacer»): ${r.filas} de ${TRABAJOS.length} filas, sin terminados ni cerrados`);
+  await verTodos(page);
+  const t = await page.evaluate((sel) => ({
+    filas: document.querySelectorAll(sel).length,
+    cerradosPlegados: !!document.querySelector('tr.jobs-grupo-abrir button'),
+  }), SEL_FILA);
+  // Bajo «Todos», el grupo de Cerrados llega plegado (SCRUM-428): 11 filas a la vista y 1 detrás de su botón.
+  if (t.filas !== TRABAJOS.length - 1) nosupe(`${t.filas} filas pintadas en «Todos» y esperaba ${TRABAJOS.length - 1} (los cerrados, plegados). Sin las filas, todo lo de abajo sería cierto por vacío.`);
+  else di(`   en «Todos»: ${t.filas} de ${TRABAJOS.length} (1 cerrado detrás de su botón: ${t.cerradosPlegados ? 'sí' : 'NO'})`);
   await page.close();
 }
 
@@ -196,10 +227,17 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
   if (arriba.pildorasDeCobro === 0) bien('A.2 el cobro va en el desplegable: ninguna píldora suelta en la barra');
   else mal(`A.2 siguen ${arriba.pildorasDeCobro} píldoras de filtro sueltas en la barra (c.22098: el cobro va en el desplegable)`);
 
-  // A.4 (SCRUM-1725i) · las pestañas de ESTADO: «Todos» + las cinco de la ficha, con su cuenta.
-  const ESTADOS_DE_LA_FICHA = [['pendiente_agendar', 'Sin agendar'], ['agendado', 'Agendado'], ['en_curso', 'En curso'], ['terminado', 'Terminado'], ['cerrado', 'Cerrado']];
-  const pestanasEsperadas = [{ rotulo: 'Todos', n: String(TRABAJOS.length), pulsada: 'true' }]
-    .concat(ESTADOS_DE_LA_FICHA.map(([estado, rotulo]) => ({ rotulo, n: String(TRABAJOS.filter((j) => j.status === estado).length), pulsada: 'false' })));
+  // A.4 (SCRUM-1725i) · las pestañas de ESTADO, con su cuenta.
+  // SCRUM-2009 · CAMBIA DE EXIGENCIA (D1-A y T1, SCRUM-2006 c.23354). Era «Todos» (pulsada) + las cinco
+  // de la ficha. Ahora: «Por hacer» (pulsada al entrar) + las cinco de la ficha + «Todos» al final.
+  // SCRUM-2010 B1 · CAMBIA DE EXIGENCIA OTRA VEZ (decision-2010-estados = «b» del fundador, eventos.log
+  // 2026-12-11T07:03:38.048Z; OK del orquestador al cambio, encargo del 11-dic). La tira es EXACTAMENTE
+  // Por hacer · En curso · Terminado · Cerrado · Todos: «Sin agendar» y «Agendado» se ven «Por hacer» y
+  // ya no tienen pestaña suelta. Igual de estricta: rótulos, orden, cuentas y pulsada, por igualdad exacta.
+  const ESTADOS_DE_LA_FICHA = [['en_curso', 'En curso'], ['terminado', 'Terminado'], ['cerrado', 'Cerrado']];
+  const pestanasEsperadas = [{ rotulo: 'Por hacer', n: String(TRABAJOS.filter((j) => PESTANAS_POR_HACER.includes(j.status)).length), pulsada: 'true' }]
+    .concat(ESTADOS_DE_LA_FICHA.map(([estado, rotulo]) => ({ rotulo, n: String(TRABAJOS.filter((j) => j.status === estado).length), pulsada: 'false' })))
+    .concat([{ rotulo: 'Todos', n: String(TRABAJOS.length), pulsada: 'false' }]);
   if (JSON.stringify(arriba.pestanas) === JSON.stringify(pestanasEsperadas)) bien(`A.4 pestañas de estado, en cuentas: ${arriba.pestanas.map((p) => `${p.rotulo} ${p.n}`).join(' · ')}`);
   else mal(`A.4 pestañas de estado: ${JSON.stringify(arriba.pestanas)} ≠ ${JSON.stringify(pestanasEsperadas)}`);
 
@@ -208,8 +246,9 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
   const cobrar = arriba.cifras.find((c) => c.rotulo === 'Por cobrar');
   const valorEsperado = await fmt(ESPERADO.porCobrar);
   if (!hoy) mal('A.2 no hay cifra «Para hoy»');
-  else if (hoy.valor !== `${ESPERADO.paraHoy.length} trabajos` || !hoy.antesDeLaLista) mal(`A.2 «Para hoy» dice «${hoy.valor}» (esperaba «${ESPERADO.paraHoy.length} trabajos») · antes de la lista: ${hoy.antesDeLaLista}`);
+  else if (hoy.valor !== `${ESPERADO.paraHoy.length} ${ESPERADO.paraHoy.length === 1 ? 'trabajo' : 'trabajos'}` || !hoy.antesDeLaLista) mal(`A.2 «Para hoy» dice «${hoy.valor}» (esperaba ${ESPERADO.paraHoy.length}) · antes de la lista: ${hoy.antesDeLaLista}`);
   else if (!ESPERADO.paraHoy.every((id) => (hoy.pie || '').includes(POR_ID.get(id).customer.name))) mal(`A.2 el pie de «Para hoy» no nombra a los de hoy: «${hoy.pie}»`);
+  else if (ESPERADO.noParaHoy.some((id) => (hoy.pie || '').includes(POR_ID.get(id).customer.name))) mal(`A.2 «Para hoy» nombra a quien no tiene la cita hoy (D2-A): «${hoy.pie}»`);
   else bien(`A.2 «Para hoy · ${hoy.valor}» · ${hoy.pie}`);
   const pieEsperado = `en ${ESPERADO.conFalta} trabajos sin cerrar · ${ESPERADO.sinImporte} sin importe de referencia, no entran`;
   if (!cobrar) mal('A.2 🔴 no hay cifra «Por cobrar»: la pantalla sigue sin decir en euros cuánto falta');
@@ -221,6 +260,9 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
   // A.3 · filtro por técnico: con equipo, se conserva
   if (arriba.tecnico) bien('A.3 filtro por técnico presente con equipo');
   else mal('A.3 falta el filtro por técnico con equipo dado de alta');
+
+  // SCRUM-2009 · desde aquí, la lista entera: lo de abajo cuenta sobre todos los Trabajos.
+  await verTodos(page);
 
   // A.2 · y el filtro FILTRA: se pulsa y se mira qué filas quedan.
   // SCRUM-1725i · antes se PULSABA la píldora «Pendiente»; ahora se ELIGE en el desplegable, como lo
@@ -279,6 +321,21 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
     const enTodos = await loQueSeVe();
     if (enTodos.pildoras.length === TRABAJOS.length - cerradosEsperados && enTodos.plegados && enTodos.pulsadas.join() === 'Todos') bien(`A.4 «Todos» vuelve a las ${enTodos.pildoras.length} filas sin cerrar, con los cerrados plegados`);
     else mal(`A.4 «Todos»: ${JSON.stringify({ filas: enTodos.pildoras.length, plegados: enTodos.plegados, pulsadas: enTodos.pulsadas })} (esperaba ${TRABAJOS.length - cerradosEsperados} filas y los cerrados plegados)`);
+    // SCRUM-2009 · y «Por hacer» vuelve a los sin terminar, con sus píldoras de estado.
+    const bPorHacer = (await pestana('Por hacer')).asElement();
+    if (!bPorHacer) mal('A.4 no hay pestaña «Por hacer» (T1)');
+    else {
+      await pulsar(bPorHacer);
+      await espera(120);
+      const enPorHacer = await loQueSeVe();
+      // SCRUM-2010 B1 · las etiquetas, LITERALES y no leídas del producto: leídas de jobStatusMeta, el guard
+      // aceptaba cualquier rótulo que el código dijera. Ahora el estado sin empezar SOLO puede decir «Por hacer».
+      const etiquetas = ['Por hacer', 'En curso'];
+      const n = TRABAJOS.filter((j) => PESTANAS_POR_HACER.includes(j.status)).length;
+      if (enPorHacer.pildoras.length === n && enPorHacer.pildoras.every((p) => etiquetas.includes(p)) && !enPorHacer.plegados && enPorHacer.pulsadas.join() === 'Por hacer') bien(`A.4 «Por hacer» enseña sus ${n}: ${[...new Set(enPorHacer.pildoras)].join(' · ')}`);
+      else mal(`A.4 pestaña «Por hacer»: ${JSON.stringify(enPorHacer)} (esperaba ${n} filas de ${etiquetas.join(' / ')})`);
+      await verTodos(page);
+    }
   }
 
   // A.1 · y el botón de arriba HACE lo suyo. («Partes por valorar» ya no está aquí: SCRUM-1700.)
@@ -306,7 +363,7 @@ for (const [ruta, motivo] of [['/t-200', 'la lista llega truncada (200 filas)'],
 // ═══ B · LAS COLUMNAS ═══════════════════════════════════════════════════════════════════════
 titulo('B · columnas (B.1) · técnico en la línea del cliente (B.2) · una píldora por fila (B.3) · la cifra grande es lo que falta (B.4-B.6)');
 {
-  const { page } = await abrirVista(browser, puerto, '/t', 1280);
+  const { page } = await abrirLista('/t', 1280);
   const fmt = (n) => page.evaluate((x) => window.fmtMoneyEs(x, 'EUR'), n);
   const th = await page.evaluate(() => [...document.querySelectorAll('#view-container table thead th')].map((x) => x.textContent.trim()));
   // SCRUM-1725g · entra «Estado» (firmado, SCRUM-1725 c.22076; cambio de exigencia autorizado en
@@ -354,11 +411,21 @@ titulo('B · columnas (B.1) · técnico en la línea del cliente (B.2) · una p�
   if (!celdas.length) nosupe('B.3 el banco no pinta ninguna fila: no se puede contar píldoras.');
   else if (sinUna.length) mal(`B.3 ${sinUna.length} de ${celdas.length} filas no llevan exactamente UNA píldora: ${sinUna.map((c) => `${c.cliente} ×${c.pildoras}`).join(' · ')}`);
   else bien(`B.3 exactamente una píldora por fila en ${celdas.length} de ${celdas.length} filas`);
-  if (!f4 || f4.fecha !== '') mal(`B.3 un Trabajo sin fecha enseña «${f4 && f4.fecha}» en Fecha (esperaba nada)`);
-  else bien('B.3 sin fecha, la celda Fecha está vacía');
+  // SCRUM-2010 B1 · CAMBIA DE EXIGENCIA (decision-2010-estados = «b», 2026-12-11T07:03:38.048Z; «Sin fecha»
+  // firmado por el orquestador por delegación, SCRUM-1656 c.23380; OK del orquestador al cambio). Era «la celda
+  // vacía»; desde que la píldora dice «Por hacer» con y sin fecha, la celda vacía ya no distingue nada: un
+  // «Por hacer» sin fecha DICE «Sin fecha». Más estricta que antes: TODOS los sin fecha del fixture (4, 5 y 6,
+  // no solo el 4), texto EXACTO, y ningún trabajo con fecha puede decir «Sin fecha».
+  const sinFechaIds = TRABAJOS.filter((j) => !j.scheduledAt && PESTANAS_POR_HACER.includes(j.status)).map((j) => j.id);
+  const malSinFecha = sinFechaIds.map(deCliente).filter((c) => !c || c.fecha !== 'Sin fecha');
+  if (!sinFechaIds.length) nosupe('B.3 el fixture no trae ningún «Por hacer» sin fecha: no se puede medir «Sin fecha».');
+  else if (malSinFecha.length) mal(`B.3 un Trabajo sin fecha no dice «Sin fecha» en Fecha: ${sinFechaIds.map((id) => `${id}=«${(deCliente(id) || {}).fecha}»`).join(' · ')}`);
+  else bien(`B.3 sin fecha, la celda Fecha dice «Sin fecha» en los ${sinFechaIds.length} (${sinFechaIds.join(', ')})`);
   const f3 = deCliente(3);
-  if (!f3 || !f3.fecha) mal('B.3 un Trabajo con fecha no la enseña');
-  else bien(`B.3 con fecha, la enseña: «${f3.fecha}»`);
+  const conFechaQueDiceSinFecha = celdas.filter((c) => /Sin fecha/.test(c.fecha || '') && !sinFechaIds.some((id) => POR_ID.get(id).customer.name === c.cliente));
+  if (!f3 || !f3.fecha || /Sin fecha/.test(f3.fecha)) mal(`B.3 un Trabajo con fecha no la enseña: «${f3 && f3.fecha}»`);
+  else if (conFechaQueDiceSinFecha.length) mal(`B.3 dicen «Sin fecha» trabajos que SÍ tienen fecha: ${conFechaQueDiceSinFecha.map((c) => c.cliente).join(' · ')}`);
+  else bien(`B.3 con fecha, la enseña: «${f3.fecha}», y ninguno con fecha dice «Sin fecha»`);
 
   // B.4 · la cifra grande es LO QUE FALTA, y debajo «de total»
   for (const id of [1, 3, 8]) {
@@ -405,7 +472,7 @@ titulo('B · columnas (B.1) · técnico en la línea del cliente (B.2) · una p�
 }
 {
   // B.2 · SIN equipo: la línea no dice «Sin asignar» nunca; los nombres que CONSTAN se dicen.
-  const { page } = await abrirVista(browser, puerto, '/t-sin-equipo', 1280);
+  const { page } = await abrirLista('/t-sin-equipo', 1280);
   const r = await page.evaluate((sel) => [...document.querySelectorAll(sel)].map((tr) => ({
     texto: tr.textContent,
     desplegable: !!tr.querySelector('details.jobs-tecnicos-menu'),
@@ -427,7 +494,7 @@ titulo('B · columnas (B.1) · técnico en la línea del cliente (B.2) · una p�
 // ═══ C · LAS ACCIONES, PULSADAS ═════════════════════════════════════════════════════════════
 titulo('C · nunca dos primarias en la misma fila (C.1, SCRUM-1700) · el «⋯» entero (C.2) · la fila navega (C.3) · grupos (C.4-C.5) · sin cobro en modo justificante (C.6)');
 {
-  const { page } = await abrirVista(browser, puerto, '/t', 1280);
+  const { page } = await abrirLista('/t', 1280);
   // SCRUM-1700 · RE-ANCLADO a la regla FIRMADA por el fundador (SCRUM-1700 c.21526, opción (b) «N1»):
   // «cada fila con su primaria y nunca dos verdes en la MISMA fila». El anclaje viejo (917c: UNA sola
   // primaria en TODA la lista, la del dinero) se midió en ROJO contra el código de 1700:
@@ -507,7 +574,7 @@ titulo('C · nunca dos primarias en la misma fila (C.1, SCRUM-1700) · el «⋯�
 }
 {
   // C.2 · el «⋯»: las mismas entradas por estado, y cada una HACE lo suyo al pulsarla.
-  const { page } = await abrirVista(browser, puerto, '/t', 1280);
+  const { page } = await abrirLista('/t', 1280);
   for (const [id, esperadas] of Object.entries(ESPERADO.menu)) {
     const tr = await filaDe(page, Number(id));
     const disparador = tr && (await tr.$('.overflow-trigger'));
@@ -557,7 +624,7 @@ titulo('C · nunca dos primarias en la misma fila (C.1, SCRUM-1700) · el «⋯�
 }
 {
   // C.3 · la fila entera abre el Trabajo; no escribe
-  const { page } = await abrirVista(browser, puerto, '/t', 1280);
+  const { page } = await abrirLista('/t', 1280);
   const tr = await filaDe(page, 4);
   const celda = tr && (await tr.$('td.cell-amount'));
   const antes = await estado(page);
@@ -642,7 +709,7 @@ titulo('C · nunca dos primarias en la misma fila (C.1, SCRUM-1700) · el «⋯�
   // C.6 · SCRUM-1205b · EN MODO JUSTIFICANTE NO SE OFRECE COBRAR EL RESTO, NI COMO PRIMARIA NI COMO
   // SIGUIENTE PASO: `collect-rest` emite una factura y ahí corta con 409. Los MISMOS Trabajos que
   // `/t`, donde C.1 exige el botón: lo único que cambia entre las dos páginas es el modo.
-  const { page, errores } = await abrirVista(browser, puerto, '/t-justificante', 1280);
+  const { page, errores } = await abrirLista('/t-justificante', 1280);
   const r = await page.evaluate((sel) => ({
     filas: document.querySelectorAll(sel).length,
     cobros: [...document.querySelectorAll(sel + ' button, ' + sel + ' a')].map((b) => b.textContent.trim()).filter((t) => /Cobrar/.test(t)),
@@ -661,7 +728,7 @@ titulo('C · nunca dos primarias en la misma fila (C.1, SCRUM-1700) · el «⋯�
 // ═══ G · TAMAÑOS Y ANCHO ════════════════════════════════════════════════════════════════════
 titulo('G · todo control a ≥ 44 px (G.2) y sin scroll horizontal, a 1280 y a 390');
 for (const [ancho, alto] of [[1280, 900], [390, 844]]) {
-  const { page } = await abrirVista(browser, puerto, '/t', ancho, alto);
+  const { page } = await abrirLista('/t', ancho, alto);
   const m = await page.evaluate(() => {
     const p = document.querySelector('.jobs-pantalla');
     if (!p) return null;

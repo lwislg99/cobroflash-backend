@@ -8,6 +8,7 @@ paths:
   - "scripts/_sin-fila-declarados.json"
   - "docs/equipo/00-normas-comunes.md"
   - "docs/equipo/00-normas-siempre.md"
+  - "docs/equipo/propuesta-puestos.md"
   - "scripts/_censo-sin-consumir.mjs"
   - "scripts/auditoria-cierres.mjs"
   - "scripts/espera-del-equipo.mjs"
@@ -15,7 +16,9 @@ paths:
   - "docs/equipo/version-en-curso"
   - "docs/equipo/dos-equipos.md"
   - "scripts/_carriles.mjs"
+  - "docs/equipo/retro.md"
   - "scripts/carriles.mjs"
+  - "docs/equipo/retros/**"
 ---
 # Carril S0 — GENERADO por `scripts/carriles.mjs` desde `docs/equipo/dos-equipos.md` §3. No se edita a mano.
 

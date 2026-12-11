@@ -141,7 +141,11 @@ function censo() {
 // gasto en la ficha (`importe` y `cuando`) pasan a clases `.gasto-fila__*` al mudarse la fila a
 // `gastosDelTrabajo.js`. Lo dijo el propio guard («HAN BAJADO … 320 frente al techo 322») sobre el
 // árbol con la rama de S1 (51c66b94d) fusionada. No restado de memoria.
-const TECHO = 320;
+// 320 → 319 · 9-dic-2026 (SCRUM-1983). El rail de la ficha del albarán deja su rejilla en línea
+// (`rail.style.cssText` y los `gridColumn` de sus filas de texto) y pasa a `.albaran-rail` en
+// styles.css. Lo dijo el propio guard en el CI del PR #3601 («HAN BAJADO … 319 frente al techo 320»),
+// sobre el árbol fusionado con `origin/main`. No restado de memoria.
+const TECHO = 319;
 
 test('SCRUM-713c · SUELO: el contador VE lo que tiene que ver, y NO se caza a sí mismo', () => {
   // 🔴 El suelo que no caduca: se prueba contra cadenas fabricadas aquí, así que sigue probando

@@ -50,6 +50,7 @@
     {"fichero":"src/modules/jobs/app/routes/jobs.routes.ts","fuente":"/\\.\\d{3}Z$/","clase":"maquina","motivo":"el final de una fecha ISO (`.000Z`)"},
     {"fichero":"src/modules/jobs/app/routes/partes.routes.ts","fuente":"/^data:image\\/(png|jpeg);base64,/","veces":2,"clase":"maquina","motivo":"la cabecera de una data-URL"},
     {"fichero":"src/modules/jobs/app/routes/partes.routes.ts","fuente":"/^data:[^;]+;base64,/","clase":"maquina","motivo":"la cabecera de una data-URL (fotos del parte, SCRUM-1938; la misma que la del albarán)"},
+    {"fichero":"src/modules/jobs/domain/fotosDelParte.ts","fuente":"/^data:[^;]+;base64,/","clase":"maquina","motivo":"la cabecera de una data-URL (fotos del trabajo, SCRUM-1974; la misma que la del parte y la del albarán)"},
     {"fichero":"src/modules/jobs/domain/consolidacionCliente.service.ts","fuente":"/^ALB-(\\d{4})-(\\d+)$/","clase":"maquina","motivo":"el número de un albarán (`ALB-año-secuencia`)"},
     {"fichero":"src/modules/jobs/domain/parteTramos.ts","fuente":"/^(\\d{4}-\\d{2}-\\d{2})T([01]\\d|2[0-3]):([0-5]\\d)$/","clase":"maquina","motivo":"la hora de pared de un `<input type=datetime-local>` (`YYYY-MM-DDTHH:MM`): la escribe el navegador, no una persona"},
     {"fichero":"src/modules/jobs/domain/parteDictado.ts","fuente":"new RegExp( `(?<![\\\\d.,])${String(n).replace('.', '[.,]').replace(/[.*+?^${}()|[\\\\]\\\\\\\\]/g, (m) => (m === '[.,]' ? m : `\\\\${m}`))}(?![\\\\d.,])`, )","clase":"persona","motivo":"se busca en el dictado del parte, que es lo que ha dicho o escrito el profesional"},
@@ -71,6 +72,7 @@
     {"fichero":"src/modules/system/app/routes/quoteDecisionLanding.routes.ts","fuente":"/(desplaz|viaje|\\bkm\\b|transporte|dieta)/","clase":"persona","motivo":"el icono de la línea se elige por el concepto, que escribe el profesional"},
     {"fichero":"src/modules/system/app/routes/quoteDecisionLanding.routes.ts","fuente":"/(revisi|diagn|inspec|presupuesto|estudio)/","clase":"persona","motivo":"el icono de la línea se elige por el concepto, que escribe el profesional"},
     {"fichero":"src/modules/system/app/routes/quoteDecisionLanding.routes.ts","fuente":"/^IVA (\\d+(?:,\\d+)?)%:$/","clase":"maquina","motivo":"la etiqueta que arma nuestro propio pie de presupuesto (SCRUM-1636c: el tipo ya llega con coma, «IVA 7,5%:»)"},
+    {"fichero":"src/modules/system/domain/borradoEnBloque.ts","fuente":"/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/","clase":"maquina","motivo":"el id de un lote de importación (UUID que genera el sistema, SCRUM-1941), no texto de una persona"},
     {"fichero":"src/modules/system/domain/importarClientes.service.ts","fuente":"/[^a-z0-9]/g","clase":"persona","motivo":"la cabecera de una columna del CSV que sube el profesional"},
     {"fichero":"src/modules/system/domain/importarClientes.service.ts","fuente":"/^[A-Za-z]{2}$/","clase":"maquina","motivo":"código ISO de país de 2 letras: un formato, y lo que no lo cumple se rechaza diciéndolo"},
     {"fichero":"src/modules/system/domain/publicProfile.service.ts","fuente":"/^#[0-9a-fA-F]{6}$/","clase":"maquina","motivo":"color hexadecimal de la marca"},
@@ -89,6 +91,10 @@
     {"fichero":"src/modules/whatsappBot/domain/botFlow.service.ts","fuente":"/^(hola|buenas|buenos dias|buenas tardes|buenas noches|menu|opciones|hey|hi|hello|empezar|inicio)[\\s!.👋🙂🙋]*$/iu","clase":"persona","motivo":"lo que escribe el cliente por WhatsApp fuera de flujo: un saludo pide el menú"},
     {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}/g","clase":"maquina","motivo":"una dirección de correo dentro de una celda del Excel importado: formato de máquina, no lenguaje (SCRUM-1905)"},
     {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/(?:\\+|\\b00)?\\d[\\d \\t.()-]{6,}\\d/g","clase":"maquina","motivo":"un número de teléfono dentro de una celda del Excel importado: dígitos y separadores (SCRUM-1905)"},
-    {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/^\\s*(total|totales|suma|suma total)\\s*:?\\s*$/i","clase":"persona","motivo":"la primera celda de una fila del Excel importado, que escribió el profesional: una fila de totales se ignora (SCRUM-1905)"}
+    {"fichero":"src/modules/system/domain/importadorClientes/motor.ts","fuente":"/^\\s*(total|totales|suma|suma total)\\s*:?\\s*$/i","clase":"persona","motivo":"la primera celda de una fila del Excel importado, que escribió el profesional: una fila de totales se ignora (SCRUM-1905)"},
+    {"fichero":"src/modules/jobs/app/routes/partes.routes.ts","fuente":"/[^\\w.-]/g","clase":"maquina","motivo":"el nombre del fichero del PDF del parte en la cabecera Content-Disposition: se sanea, no se lee (SCRUM-1952)"},
+    {"fichero":"src/modules/jobs/domain/firmasDelParte.ts","fuente":"/^data:image\\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/","clase":"maquina","motivo":"el trazo de la firma como data-URL base64: formato de máquina, no lenguaje (SCRUM-1952)"},
+    {"fichero":"src/modules/jobs/infra/partePdf.service.ts","fuente":"/\\{(\\w+)\\}/g","clase":"maquina","motivo":"los marcadores `{clave}` de nuestras propias plantillas de texto del PDF (SCRUM-1952)"},
+    {"fichero":"src/modules/jobs/infra/partePdf.service.ts","fuente":"/^data:image\\/\\w+;base64,/","clase":"maquina","motivo":"la cabecera data-URL del trazo de la firma, que se quita antes de decodificar el base64 (SCRUM-1952)"}
   ]
 }

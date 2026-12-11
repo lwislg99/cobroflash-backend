@@ -24,7 +24,7 @@
 -- ajenas ni valores de enum. Y no reporta columnas de MÁS en la base: que la base vaya por
 -- delante del código es el orden seguro de un cambio aditivo, no un problema.
 --
--- Columnas esperadas: 589. Tablas: 37.
+-- Columnas esperadas: 599. Tablas: 38.
 
 WITH esperado (tabla, columna) AS (
   VALUES
@@ -130,6 +130,13 @@ WITH esperado (tabla, columna) AS (
     ('charges','status'),
     ('charges','updated_at'),
     ('charges','vencimiento'),
+    ('consultoria_solicitudes','contacto'),
+    ('consultoria_solicitudes','created_at'),
+    ('consultoria_solicitudes','empresa'),
+    ('consultoria_solicitudes','id'),
+    ('consultoria_solicitudes','nombre'),
+    ('consultoria_solicitudes','personas'),
+    ('consultoria_solicitudes','texto'),
     ('customer_events','created_at'),
     ('customer_events','customer_id'),
     ('customer_events','detail'),
@@ -165,6 +172,7 @@ WITH esperado (tabla, columna) AS (
     ('customers','dto_por_defecto'),
     ('customers','email'),
     ('customers','id'),
+    ('customers','import_lote'),
     ('customers','internal_ref'),
     ('customers','legal_name'),
     ('customers','merchant_id'),
@@ -219,6 +227,7 @@ WITH esperado (tabla, columna) AS (
     ('expenses','currency'),
     ('expenses','date'),
     ('expenses','id'),
+    ('expenses','invoice_id'),
     ('expenses','job_id'),
     ('expenses','merchant_id'),
     ('expenses','notes'),
@@ -467,6 +476,7 @@ WITH esperado (tabla, columna) AS (
     ('partes_trabajo','notas'),
     ('partes_trabajo','numero'),
     ('partes_trabajo','obra'),
+    ('partes_trabajo','que_hay_que_hacer_propio'),
     ('partes_trabajo','referencia'),
     ('partes_trabajo','salida'),
     ('partes_trabajo','signature_tecnico_url'),

@@ -50,8 +50,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import os from 'node:os';
+
 import {
   censarAvisos, censarEjecucionDelVencimiento, censarBorrados,
+  leerAlcance, alcanceDelProfesional, veredictoDeBorrado,
   FICHERO_AVISOS, EVALUADOR_DIARIO, GATE_DEL_VENCIMIENTO,
 } from './_censo-aviso-vs-bloqueo.mjs';
 
@@ -193,6 +196,18 @@ const BORRADOS_DECLARADOS = [
   // SCRUM-1897 · CONTESTADA: no se dispara al vencer la prueba ni por inactividad. Es `eliminarPresupuesto`,
   // la acción MANUAL de un admin (`DELETE /admin/quotes/:id`, `requireRole('admin')`), sin cron.
   'src/modules/quotes/domain/borradoPresupuesto.ts::quote.deleteMany#1',
+  // SCRUM-2007 · CONTESTADA (D3-A del fundador, SCRUM-2006 c.23354): ninguno de los dos se dispara al vencer la
+  // prueba ni por inactividad. Van dentro de `eliminarTrabajoVacio`: la acción MANUAL de un admin
+  // (`DELETE /admin/jobs/:id`, `requireRole('admin')`) sobre UN trabajo sin documentos. #1 son sus fotos (T4:
+  // «con sus fotos»), #2 el trabajo. Sin cron ni trial de por medio: `trialExpired` sigue siendo cierto.
+  'src/modules/jobs/domain/borradoTrabajo.ts::attachment.deleteMany#1',
+  'src/modules/jobs/domain/borradoTrabajo.ts::job.deleteMany#1',
+  // SCRUM-2003b · CONTESTADA (firma nominal del fundador «firmo-12m-auto», SCRUM-2003 c.23360; GO «go-y-a»):
+  // SÍ es un borrado POR TIEMPO, pero NO al vencer la prueba ni por inactividad, y NO toca datos del
+  // profesional: borra las solicitudes de CONSULTORÍA (formulario público, modelo SIN merchantId; la capa ①
+  // lo reconoce desde #3620 por su alcance) 12 meses después de `created_at`, que es lo que promete la
+  // política de privacidad. `trialExpired` —«tus datos siguen aquí»— sigue siendo cierto.
+  'src/modules/consultoria/domain/caducidad.ts::consultoriaSolicitud.deleteMany#1',
   // SCRUM-1005b · CONTESTADA: ninguno de los dos se dispara al vencer la prueba ni por inactividad.
   // #1 es `borrarDocumento`: el botón «Eliminar» de un documento del cliente, acción MANUAL de un
   // admin (`DELETE /admin/customers/:id/documentos/:docId`, `requireRole('admin')` por c.22192).
@@ -221,6 +236,18 @@ const BORRADOS_DECLARADOS = [
   // tramo de tiempo del parte — acción MANUAL del profesional sobre un tramo de SU parte en borrador
   // (`DELETE /admin/partes/:id/tramos/:tramoId`), sin cron ni trial de por medio.
   'src/modules/jobs/app/routes/partes.routes.ts::parteTramo.deleteMany#1',
+  // SCRUM-1945 · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es «Quitar» de una
+  // foto del parte — acción MANUAL del profesional sobre una foto de SU parte en borrador
+  // (`DELETE /admin/partes/:id/fotos/:fotoId`, con el candado del contenido), sin cron ni trial.
+  'src/modules/jobs/app/routes/partes.routes.ts::attachment.deleteMany#1',
+  // SCRUM-1974 · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es «Quitar» de una
+  // foto que cuelga del TRABAJO — acción MANUAL del profesional, con confirmación, sobre una foto de SU
+  // trabajo (`DELETE /admin/jobs/:id/fotos/:fotoId`, `findTrabajo`), sin cron ni trial.
+  'src/modules/jobs/app/routes/jobs.routes.ts::attachment.deleteMany#1',
+  // SCRUM-1981 · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es «Quitar» de una foto
+  // del PRESUPUESTO — acción MANUAL, con confirmación, sobre uno que quien pide VE (`puedeVerElPresupuesto`)
+  // y que no está aceptado (`DELETE /admin/quotes/:id/fotos/:fotoId`), sin cron ni trial.
+  'src/modules/quotes/app/routes/fotosDelPresupuesto.routes.ts::attachment.deleteMany#1',
   'src/modules/system/domain/borradoMerchant.ts::botSession.deleteMany#1',
   'src/modules/system/domain/borradoMerchant.ts::merchant.deleteMany#1',
   'src/modules/team/domain/team.service.ts::authSession.deleteMany#1',
@@ -478,4 +505,146 @@ test('SCRUM-337 · capa ② no aparece ni desaparece ningún sitio de borrado si
     '  Si la respuesta es no, actualiza BORRADOS_DECLARADOS en el mismo commit.\n\n' +
     '  ⚠️ Y que quede dicho: se puede actualizar esta lista y contestar mal. Entonces será UNA\n' +
     '  MENTIRA EN UN DIFF, NO UN SILENCIO — que es el estándar de la casa, no una excusa.');
+});
+
+// ── 🔴 EL ALCANCE DE LA CAPA ① (10-dic-2026): datos DEL PROFESIONAL, leídos del schema ─────────
+//
+// La capa ① protege `trialExpired`, que habla de los datos del profesional. Un borrado por tiempo
+// sobre filas que no pueden ser de ningún profesional queda fuera de su propósito. Excepción
+// ESTRUCTURAL (schema, no nombres) y FAIL-CLOSED; el detalle, en el derivador. La capa ② no cambia.
+
+const alcanceDelArbol = leerAlcance(RAIZ);
+const MINIMO_MODELOS = 20;
+
+test('SCRUM-337 · SUELO ④ el alcance del profesional se lee del schema del árbol', () => {
+  assert.equal(alcanceDelArbol.ok, true,
+    `🔴 no se ha podido leer prisma/schema.prisma: ${alcanceDelArbol.motivo}. Sin schema la capa ① ` +
+    'no exime a nadie (fail-closed), pero un lector roto tampoco puede pasar en verde: arregla el ' +
+    'lector o el schema — no lo desactives.');
+  assert.ok(alcanceDelArbol.modelos.size >= MINIMO_MODELOS,
+    `🔴 el lector ve ${alcanceDelArbol.modelos.size} modelos y debería ver al menos ${MINIMO_MODELOS}.`);
+  // Ningún modelo con `merchantId` puede quedar fuera: si pasa, el cálculo del alcance está roto.
+  const conIdFuera = [...alcanceDelArbol.modelos]
+    .filter(([m, campos]) => campos.some((c) => c.nombre === 'merchantId') && !alcanceDelArbol.delProfesional.has(m))
+    .map(([m]) => m);
+  assert.deepEqual(conIdFuera, [], '🔴 modelos con merchantId FUERA del alcance del profesional: ' + conIdFuera.join(', '));
+});
+
+// Un schema de juguete con las cinco formas que importan. Escrito aquí y no leído del árbol: el
+// control positivo no puede depender de que el schema real siga teniendo cada forma.
+const SCHEMA_FIXTURE = `
+generator client {
+  provider = "prisma-client-js" // un comentario con "comillas"
+}
+model Merchant {
+  id     Int     @id
+  quotes Quote[]
+  tiendas Tienda[] @relation("dueno")
+}
+/// del profesional por merchantId
+model Quote {
+  id         Int         @id
+  merchantId Int         @map("merchant_id")
+  merchant   Merchant    @relation(fields: [merchantId], references: [id])
+  lineas     QuoteLine[]
+}
+/// del profesional SIN merchantId: cuelga de su presupuesto
+model QuoteLine {
+  id      Int   @id
+  quoteId Int
+  quote   Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+}
+/// del profesional por OTRO campo de relación (sin merchantId)
+model Tienda {
+  id      Int      @id
+  duenoId Int
+  dueno   Merchant @relation("dueno", fields: [duenoId], references: [id])
+}
+/// ajeno, pero PADRE de algo del profesional: borrarlo arrastra en cascada
+model Lote {
+  id      Int         @id
+  marcas  MarcaLote[]
+}
+model MarcaLote {
+  id         Int  @id
+  merchantId Int
+  loteId     Int
+  lote       Lote @relation(fields: [loteId], references: [id], onDelete: Cascade)
+}
+/// datos de visitantes: ni merchantId ni relación que llegue a Merchant
+model SolicitudVisitante {
+  id        Int      @id
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("solicitudes_visitante")
+}
+enum Estado {
+  a
+  b
+}
+`;
+const alcanceFixture = { ok: true, ...alcanceDelProfesional(SCHEMA_FIXTURE) };
+const PORTIEMPO = '{ where: { createdAt: { lt: corte } } }';
+
+test('SCRUM-337 · capa ① un borrado por tiempo sobre datos de VISITANTES no es una purga del profesional', () => {
+  assert.deepEqual(veredictoDeBorrado(PORTIEMPO, 'solicitudVisitante', alcanceFixture).sospechoso, false);
+});
+
+test('SCRUM-337 · 🔴 CONTROL POSITIVO: el MISMO filtro sobre un modelo con merchantId sigue en ROJO', () => {
+  const v = veredictoDeBorrado(PORTIEMPO, 'quote', alcanceFixture);
+  assert.equal(v.sospechoso, true, '🔴 la capa ① ya no caza una purga por tiempo de datos del profesional: ' + v.alcance);
+  // Un modelo con merchantId y SIN relación declarada también es del profesional.
+  assert.equal(veredictoDeBorrado(PORTIEMPO, 'marcaLote', alcanceFixture).sospechoso, true);
+});
+
+test('SCRUM-337 · 🔴 relación a Merchant por OTRO campo, sin merchantId: ROJO', () => {
+  const v = veredictoDeBorrado(PORTIEMPO, 'tienda', alcanceFixture);
+  assert.equal(v.sospechoso, true, '🔴 un modelo colgado de Merchant por `dueno` se escapa: ' + v.alcance);
+});
+
+test('SCRUM-337 · 🔴 alcance INDIRECTO: hijo sin merchantId y padre ajeno con hijos del profesional: ROJO', () => {
+  assert.equal(veredictoDeBorrado(PORTIEMPO, 'quoteLine', alcanceFixture).sospechoso, true,
+    '🔴 una línea de presupuesto no lleva merchantId y es del profesional');
+  assert.equal(veredictoDeBorrado(PORTIEMPO, 'lote', alcanceFixture).sospechoso, true,
+    '🔴 borrar un Lote arrastra en cascada filas con merchantId');
+});
+
+test('SCRUM-337 · 🔴 FAIL-CLOSED: modelo sin resolver o schema ilegible → ROJO', () => {
+  assert.equal(veredictoDeBorrado(PORTIEMPO, 'noExiste', alcanceFixture).sospechoso, true);
+  assert.equal(veredictoDeBorrado(PORTIEMPO, 'solicitudVisitante', { ok: false, motivo: 'x' }).sospechoso, true);
+  assert.equal(veredictoDeBorrado(PORTIEMPO, 'solicitudVisitante', undefined).sospechoso, true);
+  assert.equal(leerAlcance(path.join(os.tmpdir(), 'no-existe-yaqu-337')).ok, false);
+  // Una línea que el lector no entiende NO se salta: lanza, y con eso no hay excepción para nadie.
+  assert.throws(() => alcanceDelProfesional(SCHEMA_FIXTURE.replace('createdAt DateTime', 'createdAt DateTime = 1 ¿?')));
+  assert.throws(() => alcanceDelProfesional(SCHEMA_FIXTURE.replace(/model Merchant[^}]*\}/, '')), /Merchant/);
+  assert.throws(() => alcanceDelProfesional(SCHEMA_FIXTURE.slice(0, SCHEMA_FIXTURE.lastIndexOf('}'))), /no se cierra/);
+});
+
+test('SCRUM-337 · las señales de VENCIMIENTO siguen en rojo aunque el modelo sea ajeno', () => {
+  assert.equal(veredictoDeBorrado('{ where: { trialEndsAt: { lt: corte } } }', 'solicitudVisitante', alcanceFixture).sospechoso, true);
+  assert.equal(veredictoDeBorrado('{ where: { inactivo: true } }', 'solicitudVisitante', alcanceFixture).sospechoso, true);
+});
+
+test('SCRUM-337 · de punta a punta: censarBorrados lee el schema del árbol, exime en ① y la ② lo sigue viendo', () => {
+  // Árbol desechable FUERA del repo (un temporal dentro del árbol es el rojo intermitente de SCRUM-824).
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'yaqu-337-'));
+  try {
+    fs.mkdirSync(path.join(raiz, 'prisma'));
+    fs.mkdirSync(path.join(raiz, 'src'));
+    fs.writeFileSync(path.join(raiz, 'prisma', 'schema.prisma'), SCHEMA_FIXTURE);
+    fs.writeFileSync(path.join(raiz, 'src', 'caducidad.ts'),
+      `export async function a(p: any, corte: Date) {\n` +
+      `  await p.solicitudVisitante.deleteMany(${PORTIEMPO});\n` +
+      `  await p.quote.deleteMany(${PORTIEMPO});\n}\n`);
+    const sitios = censarBorrados(path.join(raiz, 'src'));
+    const porModelo = Object.fromEntries(sitios.map((s) => [s.modelo, s.sospechoso]));
+    assert.deepEqual(porModelo, { quote: true, solicitudVisitante: false });
+    // La capa ② no se toca: el sitio exento sigue en el censo, con su identidad, para declararse.
+    assert.ok(sitios.some((s) => s.id === 'src/caducidad.ts::solicitudVisitante.deleteMany#1'));
+
+    // Sin schema en el árbol: fail-closed, los dos en rojo.
+    fs.rmSync(path.join(raiz, 'prisma'), { recursive: true });
+    assert.ok(censarBorrados(path.join(raiz, 'src')).every((s) => s.sospechoso));
+  } finally {
+    fs.rmSync(raiz, { recursive: true, force: true });
+  }
 });

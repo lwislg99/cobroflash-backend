@@ -256,6 +256,65 @@ async function apiRequest(path, options = {}) {
   return resultado;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// SCRUM-1925 P5 · UN BOTÓN DE IA SE PINTA SOLO SI SU TAREA SE SIRVE.
+//
+// Con Gemini apagado (SCRUM-1919) cinco botones de IA seguían pintados y contestaban «sin IA» al
+// pulsarlos: botones muertos. El servidor dice qué tareas sirve el cerebro DE ESTE comercio en
+// `GET /admin/ia/disponible` → `{ adaptador, tareas: [{ tarea, tareaVersion }] }` (SCRUM-1925 P4);
+// en producción `tareas: []`.
+//
+// Falla CERRADO: el botón nace oculto y solo se enseña si la respuesta llega y nombra su tarea. Sin
+// red, 5xx o una forma rara → oculto. Un botón que no hará nada es peor que no verlo. Ocultar no es
+// escribir: aquí no hay texto nuevo.
+//
+// Las tareas de abajo NO están hoy en el registro del servidor (`REGISTRO_TAREAS`, que solo tiene
+// `importador.mapeo_columnas`): por eso los cinco botones salen ocultos. Darles tarea es un cambio
+// revisado del registro; cuando llegue, su id tiene que ser EXACTAMENTE el de aquí, o cambiarse aquí.
+const TAREAS_IA_DE_PANTALLA = Object.freeze({
+  sugerirLineasPresupuesto: 'presupuesto.sugerir_lineas', // «✨ Sugerir con IA» y «🎤 Dictar el trabajo»
+  leerTicketGasto: 'gasto.leer_ticket',                   // «Leer ticket»
+  ordenarDictadoParte: 'parte.ordenar_dictado',           // «Ordenar en líneas»
+  lineasDictadasAlbaran: 'albaran.sugerir_lineas',        // «🎤 Dictar el parte»
+});
+
+// Una petición por carga de página: la lista solo cambia con un despliegue. Un fallo NO se guarda,
+// para que la siguiente pantalla vuelva a preguntar en vez de quedarse ciega hasta recargar.
+let _iaTareasPendiente = null;
+function iaTareasDisponibles() {
+  if (_iaTareasPendiente) return _iaTareasPendiente;
+  const pedida = (async () => {
+    try {
+      const d = await apiRequest('/admin/ia/disponible');
+      if (!d || !Array.isArray(d.tareas)) return null;
+      return new Set(d.tareas.map((t) => (t && typeof t.tarea === 'string' ? t.tarea : null)).filter(Boolean));
+    } catch (_) {
+      return null;
+    }
+  })();
+  const promesa = pedida.then((tareas) => {
+    if (!tareas) { _iaTareasPendiente = null; return new Set(); }
+    return tareas;
+  });
+  _iaTareasPendiente = promesa;
+  return promesa;
+}
+
+/**
+ * Oculta YA `elementos` y los enseña solo si `tarea` se sirve. Devuelve si se enseñaron.
+ * Usa el atributo `hidden` (regla global `[hidden]` de styles.css, SCRUM-731), que gana a cualquier
+ * `style.display` que la pantalla ponga después, así que no pisa la lógica propia de cada botón.
+ */
+function iaMostrarSoloSiDisponible(tarea, elementos) {
+  const lista = (Array.isArray(elementos) ? elementos : [elementos]).filter(Boolean);
+  lista.forEach((el) => { el.hidden = true; });
+  return iaTareasDisponibles().then((tareas) => {
+    const hay = typeof tarea === 'string' && tareas.has(tarea);
+    if (hay) lista.forEach((el) => { el.hidden = false; });
+    return hay;
+  }, () => false);
+}
+
 async function _pedir(url, finalOptions) {
   // SCRUM-404 · UN FALLO DE RED Y UN RECHAZO DEL SERVIDOR PIDEN COSAS DISTINTAS AL PROFESIONAL:
   // esperar a tener cobertura, o llamar por teléfono. Sin envolver el `fetch` los dos llegaban
@@ -1264,13 +1323,20 @@ window.quoteStatusMeta = quoteStatusMeta;
 // disponibilidad de cobro (verde=terminado→cobrar · ámbar=en curso · neutro=aún no / cerrado);
 // la ETIQUETA distingue el estado exacto (el color no es el único canal, DESIGN.md). Sin azul:
 // el sistema canónico solo tiene accepted/pending/draft/rejected.
+//
+// SCRUM-2010 B1 (decision-2010-estados = «b», eventos.log 2026-12-11T07:03:38.048Z) · SE VEN CUATRO:
+// Por hacer → En curso → Terminado → Cerrado. `pendiente_agendar` y `agendado` siguen GUARDÁNDOSE igual
+// (el portal y el historial del cliente buscan `agendado`), pero los dos se ven «Por hacer» (T1 de SCRUM-2006
+// c.23354): tener fecha es un DATO, y la fila lo dice en su celda de fecha. Y Cerrado deja el gris del
+// principio por el verde del final (la clase de Terminado): el final ya no se confunde con un trabajo sin
+// empezar, y la etiqueta sigue distinguiendo los dos finales (el color no es el único canal).
 function jobStatusMeta(status) {
   const M = {
-    pendiente_agendar: { label: 'Sin agendar', pillClass: 'status-pill-draft' },
-    agendado:          { label: 'Agendado',    pillClass: 'status-pill-draft' },
+    pendiente_agendar: { label: 'Por hacer',   pillClass: 'status-pill-draft' },
+    agendado:          { label: 'Por hacer',   pillClass: 'status-pill-draft' },
     en_curso:          { label: 'En curso',    pillClass: 'status-pill-pending' },
     terminado:         { label: 'Terminado',   pillClass: 'status-pill-accepted' },
-    cerrado:           { label: 'Cerrado',     pillClass: 'status-pill-draft' },
+    cerrado:           { label: 'Cerrado',     pillClass: 'status-pill-accepted' },
   };
   return M[status] || M.pendiente_agendar;
 }

@@ -795,6 +795,19 @@ export function nodo(tag, reg) {
 export function todos(n, out = []) { out.push(n); for (const h of n.hijos) todos(h, out); return out; }
 
 /**
+ * SCRUM-2009 · la lista de Trabajos abre en «Por hacer» (D1-A, SCRUM-2006 c.23354): los terminados
+ * y los cerrados ya no están en la primera pintura. Un test que mira la lista ENTERA pulsa «Todos»,
+ * como haría el usuario, y lo hace por aquí para que nadie lo escriba a su manera.
+ * Falla CIEGO si la pestaña no existe o nadie la escucha: sin eso, el test miraría «Por hacer»
+ * creyendo que mira todo.
+ */
+export function verTodosLosTrabajos(contenedor) {
+  const tab = todos(contenedor).find((n) => n.tagName === 'BUTTON' && n.dataset && n.dataset.tab === 'all');
+  if (!tab) throw new Error('🔴 CIEGO: la lista de Trabajos no tiene la pestaña «Todos»');
+  if (!(tab.click() >= 1)) throw new Error('🔴 CIEGO: la pestaña «Todos» no tiene quien la escuche');
+}
+
+/**
  * Los `<script src>` LOCALES de `dashboard/index.html`, EN SU ORDEN, relativos a
  * `public/dashboard` (`js/api.js`) — que es como este banco los abre.
  *
@@ -1157,6 +1170,9 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // SCRUM-885 · la regla del aviso «el documento del cobro no ha salido», compartida por el
   // detalle de la factura y el del trabajo. La llaman al confirmar y al pintar, no al cargarse.
   'avisoDocumentoSinEnviar.js',
+  // SCRUM-1941 · el modal de «Eliminar seleccionados» (Clientes) y de «Deshacer esta importación».
+  // Va ANTES de `customersView.js`, que lee sus textos al pintar la barra de selección.
+  'borradoEnBloque.js',
   // SCRUM-713 · la regla con la que el presupuesto filtra sus clientes al teclear, y los tres
   // textos que enseña al hacerlo. Va ANTES de `quotesView.js`, que la llama al MONTAR el selector
   // —no sólo al buscar—, así que cargarla después dejaría la pantalla sin selector de cliente.
@@ -1165,7 +1181,6 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'clienteVolverALlamar.js', // SCRUM-1056 (CRM-15)
   'colaDeFirmas.js',
   'contacto.js',
-  'csvImport.js',
   // SCRUM-600 (DOC-10) · la única composición del cuerpo de `POST /admin/invoices`. Va ANTES de
   // `quotesView.js` y de `nuevaFacturaModal.js`: son las dos pantallas que la llaman.
   'cuerpoDelDocumentoSuelto.js',
@@ -1236,6 +1251,8 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // `invoiceDetailView.js`, que lo consultan. `documentoAsignados.js` es el selector de
   // quién lleva el documento y va ANTES de los dos detalles que lo montan.
   'documentoAsignados.js',
+  // SCRUM-1927 · el ✦ de procedencia de la IA, UN componente. Va ANTES de su consumidor (abajo).
+  'distintivoIA.js',
   'economiaVisible.js',
   'facturasRecibidasView.js', // SCRUM-1040 (CON-04)
   'jobsCierreTrabajo.js',
@@ -1258,6 +1275,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'patronDetalleAcciones.js',
   'plansView.js',
   'prefijosPais.js',
+  'presupuestoDelTrabajo.js', // SCRUM-1980 · «¿Qué entra en el presupuesto?»: elegir partes y gastos del trabajo
   'productsView.js',
   'providersView.js',
   'puertaSerie.js',
@@ -1332,7 +1350,11 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   // editor el panel de gastos. Hoy los leen al RENDERIZAR, no al cargar; se declara igual para que
   // un merge que los reordene no convierta ese «hoy» en una pantalla rota mañana.
   { antes: 'gastosDelTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-1898b: «+ Gasto» y la lista de gastos de la ficha' },
+  { antes: 'distintivoIA.js', despues: 'importadorVistaPrevia.js', motivo: 'SCRUM-1927: el ✦ de las sugerencias de la vista previa' },
   { antes: 'gastosEnElEditor.js', despues: 'quotesView.js', motivo: 'SCRUM-1898b (c): el panel «+ Gastos de este trabajo» del editor' },
+  // SCRUM-1980 · la ficha ofrece «Presupuesto del trabajo» solo si la pantalla está cargada (lo mira al
+  // PINTAR, no al cargar); se declara igual, como los gastos de arriba.
+  { antes: 'presupuestoDelTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-1980: el botón «Presupuesto del trabajo» del «⋯» de la ficha' },
   { antes: 'switchTipoArticulo.js', despues: 'productsView.js', motivo: 'SCRUM-609: el switch Producto|Servicio' },
   { antes: 'quoteApartados.js', despues: 'quotesDetailView.js', motivo: 'SCRUM-655: apartados, numeración y descripción' },
   { antes: 'signaturePad.js', despues: 'parteDetailView.js', motivo: 'SCRUM-652: el parte abre el pad de firma' },

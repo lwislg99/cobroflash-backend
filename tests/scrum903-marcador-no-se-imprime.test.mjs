@@ -194,7 +194,37 @@ test('SCRUM-903 · ✅ las seis etiquetas están escritas: ninguna devuelve marc
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
-// EL TRINQUETE: los dos generadores, y que nadie añada un tercero sin filtro
+// ③ EL PARTE DE TRABAJO (SCRUM-1952) — el tercer generador, que este trinquete cazó al nacer
+// ═════════════════════════════════════════════════════════════════════════════════════════
+
+const parteBase = (calidad) => ({
+  numero: 'PT-QA-903', fecha: new Date('2026-12-04T09:00:00.000Z'), zona: 'Europe/Madrid',
+  emisor: { nombre: 'QA Fontanería', nif: null, direccion: null, telefono: null, logoUrl: null },
+  cliente: { nombre: 'Cliente QA', nif: null },
+  obra: null, referencia: null, tipo: null, tecnicos: [], entrada: null, salida: null,
+  desplazamientos: null, kilometros: null, lineas: [], notas: null, tiempo: null, fotos: [],
+  firmas: {
+    cliente: { trazo: null, nombre: 'Ana Ruiz', calidad, fecha: '4 de diciembre de 2026', hora: '10:32', at: '2026-12-04T09:32:00.000Z' },
+    tecnico: null,
+  },
+  contenidoHash: null,
+});
+
+test('SCRUM-903 · 🔴 parte con un «en calidad de» que lleva marcador: el PDF no se genera', async () => {
+  // `firmasDelParte.ts` ya calla una calidad desconocida (la deja en `null`); esto es lo que impide
+  // que otra vía la traiga cruda hasta el papel.
+  const { generatePartePdf } = await import('../dist/modules/jobs/infra/partePdf.service.js');
+  await assert.rejects(() => generatePartePdf(parteBase(MARCADOR)), /microcopy_sin_firmar/,
+    '🔴 el parte se ha generado con «[PENDIENTE microcopy oficial]» en la línea «En calidad de»');
+  // La otra mitad: con una calidad escrita sale, y la imprime sin marcador.
+  const buf = await generatePartePdf(parteBase('El propio cliente'));
+  assert.ok(Buffer.isBuffer(buf) && buf.subarray(0, 5).toString() === '%PDF-',
+    '🔴 el mismo parte con una calidad válida tampoco se genera: el rojo de arriba no prueba nada');
+  assert.ok(!buf.toString('latin1').includes('PENDIENTE microcopy'), '🔴 hay un marcador impreso en el parte');
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════
+// EL TRINQUETE: los tres generadores, y que nadie añada un cuarto sin filtro
 // ═════════════════════════════════════════════════════════════════════════════════════════
 
 test('SCRUM-903 · ⛔ TODO generador de PDF filtra sus marcadores', () => {
@@ -202,8 +232,9 @@ test('SCRUM-903 · ⛔ TODO generador de PDF filtra sus marcadores', () => {
   const generadores = [
     'src/modules/invoicing/infra/pdf/pdf.service.ts',
     'src/modules/jobs/infra/albaranPdf.service.ts',
+    'src/modules/jobs/infra/partePdf.service.ts', // SCRUM-1952 · el parte de trabajo firmado
   ];
-  // Si aparece un tercer generador, esta lista deja de describir el árbol y hay que mirarlo.
+  // Si aparece un generador más, esta lista deja de describir el árbol y hay que mirarlo.
   const todos = [];
   const recorrer = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -227,6 +258,11 @@ test('SCRUM-903 · ⛔ TODO generador de PDF filtra sus marcadores', () => {
   assert.ok(!/doc\.text\(\s*textoParaDocumento\(String\(etiquetaCalidad/.test(albaran),
     '🔴 la etiqueta se ha vuelto a resolver DENTRO del `try` del bloque de firma: su `catch` vacío '
     + 'se tragaría el error y saldría un albarán firmado SIN su firma');
+
+  // El del PARTE filtra también (SCRUM-1952), y lo hace al entrar, antes de abrir el documento.
+  const parte = fs.readFileSync(path.join(RAIZ, 'src/modules/jobs/infra/partePdf.service.ts'), 'utf8');
+  assert.ok(/textoParaDocumento/.test(parte),
+    '🔴 el generador del parte no filtra: sus rótulos o «En calidad de» podrían imprimir un marcador');
 
   // Y el registro de SCRUM-667 sigue siendo quien decide lo que SÍ puede llegar al papel: si
   // alguien lo vacía o lo amplía, que sea mirándolo, no por efecto colateral de otro ticket.
@@ -260,5 +296,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: '    "_vacia_desde": "SCRUM-1771 c.22164",\n    "constantes": {}',
     a: '    "constantes": {\n      "MARCADOR_MICROCOPY_DESGLOSE": "factura con MÁS DE UN tipo de IVA — el rótulo de la columna de bases"\n    }',
     cae: 'SCRUM-903 · ⛔ TODO generador de PDF filtra sus marcadores',
+  },
+  {
+    // SCRUM-1952 · el parte deja de pasar por el filtro: la calidad con marcador llegaría al papel.
+    fichero: 'src/modules/jobs/infra/partePdf.service.ts',
+    de: '  sinMarcadoresEnElPapel(p);\n',
+    a: '',
+    cae: 'SCRUM-903 · 🔴 parte con un «en calidad de» que lleva marcador: el PDF no se genera',
   },
 ];

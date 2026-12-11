@@ -603,6 +603,19 @@ for (const ancho of ANCHOS) {
           filasGasto: cuerpo ? cuerpo.querySelectorAll('.job-doc-row[data-gasto]').length : 0,
           pequenos: controles.filter((e) => { const r = objetivo(e).getBoundingClientRect(); return r.width < 44 || r.height < 44; })
             .map((e) => { const r = objetivo(e).getBoundingClientRect(); return `${e.tagName.toLowerCase()}«${norm(e.textContent || e.getAttribute('aria-label') || e.id).slice(0, 24)}» ${r.width.toFixed(0)}×${r.height.toFixed(0)}`; }),
+          // SCRUM-1979 · la lista de gastos vive en su PESTAÑA; la línea lleva a ella. Se mide el panel.
+          panelGastos: (() => {
+            const p = c.querySelector('[data-seccion="gastos"]');
+            if (!p) return null;
+            const ctl = [...p.querySelectorAll('button, a, input, select, textarea')].filter(visible);
+            return {
+              visible: !p.hidden && visible(p),
+              filas: p.querySelectorAll('.job-doc-row[data-gasto]').length,
+              texto: norm(p.innerText),
+              pequenos: ctl.filter((e) => { const r = e.getBoundingClientRect(); return r.width < 44 || r.height < 44; })
+                .map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName.toLowerCase()}«${norm(e.textContent || e.getAttribute('aria-label') || e.id).slice(0, 24)}» ${r.width.toFixed(0)}×${r.height.toFixed(0)}`; }),
+            };
+          })(),
         };
       }, clave);
       const fallos = [];
@@ -611,6 +624,24 @@ for (const ancho of ANCHOS) {
         if (!f.fija) fallos.push('debería ser fija (sin galón ni foco)');
         if (a.ahora) fallos.push('se ha abierto al pulsarla');
         if (a.hayCuerpo) fallos.push('conserva un cuerpo vacío');
+      } else if (clave === 'gastos') {
+        // SCRUM-1979 · ENMIENDA de F.7 para la línea de gastos, firmada por el orquestador por delegación
+        // del fundador en SCRUM-1656 c.23271 (opción A; la B —una copia de la lista en la línea— descartada:
+        // dos listas del mismo dato, nunca). Solo `gastos`; las otras líneas, intactas.
+        // La lista dejó la línea y vive en la pestaña «Gastos»; la línea se queda y LLEVA allí. La promesa
+        // medida es la misma —al pulsar la línea se ven los gastos, con su número exacto o su vacío
+        // firmado, y ningún control por debajo de 44 px—, medida donde vive ahora: el panel.
+        const d = caso.dentro.gastos;
+        const p = a.panelGastos;
+        if (a.ahora) fallos.push('la línea se abre: ya no pliega nada, lleva a la pestaña');
+        if (a.hayCuerpo) fallos.push('la línea conserva un cuerpo');
+        if (!p) fallos.push('no hay panel [data-seccion=gastos]');
+        else {
+          if (!p.visible) fallos.push('al pulsar la línea, la pestaña «Gastos» no queda a la vista');
+          if (p.filas !== d.filas) fallos.push(`${p.filas} gastos pintados en la pestaña, esperaba ${d.filas}`);
+          if (d.vacio && !p.texto.includes(d.vacio)) fallos.push(`falta «${d.vacio}» en la pestaña`);
+          if (p.pequenos.length) fallos.push(`controles por debajo de 44 px en la pestaña: ${p.pequenos.join(' · ')}`);
+        }
       } else {
         if (!a.ahora) fallos.push('no se abre al pulsarla');
         if (a.pequenos.length) fallos.push(`controles por debajo de 44 px al abrir: ${a.pequenos.join(' · ')}`);
@@ -641,13 +672,8 @@ for (const ancho of ANCHOS) {
           if (a.marcadores['job-notas-internas'] !== T_MARCADOR_NOTAS) fallos.push(`marcador de notas «${a.marcadores['job-notas-internas']}»`);
           if (a.etiquetadoPor['job-notas-internas'] !== 'job-plega-rotulo-notas') fallos.push('el campo de notas no se nombra con el rótulo de su línea');
         }
-        if (clave === 'gastos') {
-          const d = caso.dentro.gastos;
-          if (a.filasGasto !== d.filas) fallos.push(`${a.filasGasto} gastos pintados, esperaba ${d.filas}`);
-          if (d.vacio && !a.texto.includes(d.vacio)) fallos.push(`falta «${d.vacio}»`);
-        }
       }
-      if (!fallos.length) bien(`F.7 ${q} al pulsar «${rotulo}»: ${caso.dentro.quien && clave === 'quien' && caso.dentro.quien.fija ? 'no se abre (no hay nada que abrir)' : 'se abre y lo de dentro es lo esperado'}`);
+      if (!fallos.length) bien(`F.7 ${q} al pulsar «${rotulo}»: ${caso.dentro.quien && clave === 'quien' && caso.dentro.quien.fija ? 'no se abre (no hay nada que abrir)' : clave === 'gastos' ? 'lleva a la pestaña «Gastos» y lo de dentro es lo esperado' : 'se abre y lo de dentro es lo esperado'}`);
       else mal(`F.7 ${q} al pulsar «${rotulo}»: ${fallos.join(' · ')}`);
     }
 

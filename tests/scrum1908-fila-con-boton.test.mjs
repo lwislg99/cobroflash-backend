@@ -33,7 +33,9 @@ const JOB = {
 };
 
 // Filas de `partes_trabajo` tal y como las guarda la base (las líneas, con o sin `precioUnitario`).
-const VALORADA = [{ bloque: 'mano_obra', unds: 2, descripcion: 'Cambio de grifo', precioUnitario: 40 }];
+// SCRUM-1998 ④ · «valorada» es con precio Y con IVA (en porcentaje): sin `tipoIva` la emisión da 409
+// `parte_sin_precio`, y desde 1998 `lineasSinValorar` lo cuenta como lo que es. Lo que este test vigila no cambia.
+const VALORADA = [{ bloque: 'mano_obra', unds: 2, descripcion: 'Cambio de grifo', precioUnitario: 40, tipoIva: 21 }];
 const SIN_PRECIO = [{ bloque: 'mano_obra', unds: 1, descripcion: 'Revisión', precioUnitario: null }];
 const fila = (id, { invoiceId = null, lineas = VALORADA, estado = 'firmado' } = {}) => ({
   id, merchantId: MERCHANT, jobId: JOB_ID, numero: `PT-2026-0${id}`, fecha: new Date('2026-12-02T09:00:00Z'),

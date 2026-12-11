@@ -9,6 +9,7 @@ paths:
   - "scripts/_censo-gemelo-crudo.mjs"
   - "scripts/censo-accion-del-80.mjs"
   - "scripts/censo-clics-del-80.mjs"
+  - "scripts/trozos-de-la-tanda.mjs"
   - "scripts/_tanda-por-tramos.mjs"
   - "scripts/_tests-que-cubren.mjs"
   - "scripts/suelo-de-la-tanda.mjs"

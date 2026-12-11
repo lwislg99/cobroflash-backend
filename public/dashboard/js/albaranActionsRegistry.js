@@ -59,8 +59,16 @@ const ALBARAN_ACTION_REGISTRY = [
     cuando: 'sin-valorar-convertible' },
 
   // Secundarias: como mucho dos por estado (regla 2).
-  { id: 'btnFirmarAqui',    destinos: { borrador: 'oculta',     emitido: 'secundaria', firmado: 'oculta' } },
-  { id: 'btnPdf',           destinos: { borrador: 'secundaria', emitido: 'secundaria', firmado: 'secundaria' } },
+  //
+  // SCRUM-1991 · «FIRMAR AQUÍ MISMO» TAMBIÉN EN BORRADOR (decisión del fundador por botón, 8-dic
+  // 17:29Z, sobre DISEÑO-1984). La Parte L NO cambia: borrador→firmado no existe y no se inventa. La
+  // ficha ENCADENA las dos transiciones que ya existen (emitir → firmar) y lo hace en ese orden solo
+  // DESPUÉS de que el cliente haya firmado en el pad: si se echa atrás, el albarán sigue en borrador
+  // (`albaranDetailView.js`, `btnFirmarAqui`). «Emitir» se queda de primaria (SCRUM-1983 explica su
+  // porqué), así que la firma entra de secundaria y, con el tope de dos, «Descargar PDF» del BORRADOR
+  // pasa al «⋮»: el papel que se entrega es el emitido o el firmado, y en esos dos sigue a la vista.
+  { id: 'btnFirmarAqui',    destinos: { borrador: 'secundaria', emitido: 'secundaria', firmado: 'oculta' } },
+  { id: 'btnPdf',           destinos: { borrador: 'overflow',   emitido: 'secundaria', firmado: 'secundaria' } },
   { id: 'btnWhatsApp',      destinos: { borrador: 'oculta',     emitido: 'oculta',     firmado: 'secundaria' },
     requiere: 'cliente-con-whatsapp' },
   { id: 'btnEditarLineas',  destinos: { borrador: 'secundaria', emitido: 'oculta',     firmado: 'oculta' } },

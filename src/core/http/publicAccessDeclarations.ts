@@ -53,6 +53,7 @@ export const PUBLIC_PREFIXES = [
   '/webhooks/mp', '/webhooks/whatsapp', '/legal', '/p', '/dev',
   '/avisos', // SCRUM-1646 · las hojas de los avisos públicos (publicNotFound.ts), sueltas en app.ts
   '/webhooks/resend', // SCRUM-475 (fase 2B): entregas y rebotes del correo
+  '/public/consultoria', // SCRUM-2003: el formulario de yaqu.app/consultoria/
 ] as const;
 
 // Guard A (este archivo) SÍ excluye /dev de la exigencia de declarar categoría de
@@ -104,6 +105,13 @@ export const PUBLIC_ACCESS_DECLARED: ReadonlyArray<PublicAccessDeclaration> = [
     path: '/webhooks/whatsapp',
     kind: 'no-sensitive-resource',
     reason: 'handshake de configuración con Meta (compara verify_token), no el POST de mensajes — no expone datos',
+  },
+
+  {
+    method: 'POST',
+    path: '/public/consultoria',
+    kind: 'no-sensitive-resource',
+    reason: 'SCRUM-2003: formulario de contacto de la consultoría. Solo RECIBE (no lee ningún recurso ni tiene :id); límite por IP y global, tope de 16 KB, campo trampa y lista cerrada de campos',
   },
 
   // ── /auth ──

@@ -52,6 +52,7 @@ const SHELL = [
   '/dashboard/js/plansView.js',
   '/dashboard/js/nifEspanol.js', // SCRUM-575
   '/dashboard/js/prefijosPais.js', // SCRUM-578
+  '/dashboard/js/borradoEnBloque.js', // SCRUM-1941: customersView.js lee sus textos al pintar
   '/dashboard/js/customersView.js',
   '/dashboard/js/quotesTabs.js', // SCRUM-432
   '/dashboard/js/atajoNuevo.js',
@@ -85,6 +86,7 @@ const SHELL = [
   '/dashboard/js/rotulosDelDocumento.js',
   '/dashboard/js/gastosDelTrabajo.js', // SCRUM-1898b: alta corta y lista de la ficha
   '/dashboard/js/gastosEnElEditor.js', // SCRUM-1898b (c): panel del editor
+  '/dashboard/js/presupuestoDelTrabajo.js', // SCRUM-1980: elegir partes y gastos del trabajo
   '/dashboard/js/invoicesView.js',
   '/dashboard/js/cobrosView.js', // SCRUM-285 (B4)
   // SCRUM-867: aquí estaba `/dashboard/js/nuevaFacturaModal.js` (SCRUM-289 A0.3). Salió con el
@@ -132,7 +134,7 @@ const SHELL = [
   '/dashboard/js/quoteRequestsView.js',
   '/dashboard/js/customerDetailView.js',
   '/dashboard/js/globalSearch.js',
-  '/dashboard/js/csvImport.js',
+  '/dashboard/js/distintivoIA.js', // S2 · SCRUM-1927
   '/dashboard/js/importadorVistaPrevia.js', // S2 · SCRUM-1905b
   '/dashboard/js/tutorial.js',
   '/dashboard/js/almacenLocal.js',

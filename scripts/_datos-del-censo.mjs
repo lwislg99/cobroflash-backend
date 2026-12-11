@@ -118,6 +118,12 @@ export const CONTRATOS = Object.freeze([
     fuente: 'src/modules/system/app/routes/customersAdmin.routes.ts', get: '/:id/documentos',
     dato: () => ({ documentos: [{ id: 61, fileName: 'contrato.pdf', mime: 'application/pdf', sizeBytes: 245760, createdAt: F }],
       limites: { porFichero: 10 * 1024 * 1024, porCliente: 100 * 1024 * 1024 } }) },
+  // J2: SCRUM-1954 · la ficha del cliente lee el silencio al montar (rutas de SCRUM-1915 ②). Contrato propuesto
+  // por J2 en SCRUM-1965, lo añade S3 (precedente SCRUM-1005d). 200 → `{ silenciado, desde }`, con `desde`
+  // null sin silencio (`estadoDeSilencio`, src/core/envios/silencio.ts); el 404 y el 503 no se sirven aquí.
+  { ruta: /^\/admin\/customers\/\d+\/silencio$/, ejemplo: '/admin/customers/1/silencio', forma: 'objeto',
+    claves: ['silenciado', 'desde'], fuente: 'src/modules/messaging/app/routes/silencio.routes.ts', get: '/:id/silencio',
+    dato: () => ({ silenciado: false, desde: null }) },
   { ruta: /^\/admin\/customers$/, ejemplo: '/admin/customers', forma: 'array', compartido: true,
     elemento: ['id', 'merchantId', 'name', 'phone', 'mobile', 'email', 'notes', 'legalName', 'taxId', 'waOptOut', 'createdAt',
       'updatedAt', 'contactKind', 'companyId', 'tipoDestinatario', 'billingPeriodicity', 'recargoEquivalencia', 'dtoPorDefecto',
@@ -127,6 +133,10 @@ export const CONTRATOS = Object.freeze([
   // ── negocio, catálogo
   { ruta: /^\/admin\/merchant$/, ejemplo: '/admin/merchant', forma: 'objeto', claves: ['id', 'name'],
     fuente: 'src/app.ts (claves completas SIN medir: getMerchantProfile no se abrió)', get: '/admin/merchant', dato: () => ({ id: 1, name: 'Fontanería Soler' }) },
+  // SCRUM-1925 P5 · qué tareas de IA sirve el cerebro del comercio. El dato es el de PRODUCCIÓN
+  // («ninguno», lista vacía): con él los botones de IA salen ocultos, que es lo que hoy se ve.
+  { ruta: /^\/admin\/ia\/disponible$/, ejemplo: '/admin/ia/disponible', forma: 'objeto', claves: ['adaptador', 'tareas'],
+    fuente: 'src/modules/system/app/routes/iaAdmin.routes.ts', get: '/disponible', dato: () => ({ adaptador: 'ninguno', tareas: [] }) },
   { ruta: /^\/admin\/products\/frequent-concepts$/, ejemplo: '/admin/products/frequent-concepts', forma: 'objeto',
     claves: ['ok', 'items'], elementosDe: { items: ['concepto', 'usos'] }, fuente: 'src/modules/products/app/routes/products.routes.ts', get: '/frequent-concepts',
     dato: () => ({ ok: true, items: [{ concepto: 'Mano de obra', usos: 7 }, { concepto: 'Desplazamiento', usos: 4 }] }) },
@@ -248,6 +258,9 @@ export const CONTRATOS = Object.freeze([
     dato: () => [{ id: IDS.presupuesto, number: 'P-2026-0011', customerName: CLIENTE.name, customerPhone: CLIENTE.phone, createdAt: F,
       currency: 'EUR', totalAmount: '1234.56', status: 'accepted', method: null, chargeId: null, internalNotes: null, tags: null,
       waDelivery: null, archivedAt: null }] },
+  // SCRUM-1981 · la sección «Fotos» del presupuesto. Vacío y editable = «Aún no hay fotos.» con «Hacer foto».
+  { ruta: /^\/admin\/quotes\/\d+\/fotos$/, ejemplo: '/admin/quotes/11/fotos', forma: 'objeto', claves: ['editable', 'fotos'],
+    fuente: 'src/modules/quotes/app/routes/fotosDelPresupuesto.routes.ts', get: '/:id/fotos', dato: () => ({ editable: true, fotos: [] }) },
   { ruta: /^\/admin\/quotes\/\d+$/, ejemplo: '/admin/quotes/11', forma: 'objeto',
     claves: ['id', 'number', 'status', 'total', 'lines', 'revisiones', 'merchant', 'customer', 'charge', 'invoices', 'decision', 'asignados'],
     fuente: 'src/modules/system/app/routes/quotesAdmin.routes.ts', get: '/:id',

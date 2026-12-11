@@ -74,6 +74,8 @@ export function isFieldMember(role: string | null | undefined): boolean {
  * DINERO, y uno que es PRIVADO del jefe:
  *   · `tipoOperacion`   — bandera fiscal (recapitulativa mensual vs. facturar al concluir)
  *   · `assignedUserId`  — reparto del equipo (S1)
+ *   · `assignedUserIds` — el MISMO reparto en forma de lista (SCRUM-650); sin él, el anterior se
+ *     saltaba mandando la lista (SCRUM-2012)
  *   · `status: 'cerrado'` — única transición IRREVERSIBLE de la FSM, y mata la vía de "Cobrar el resto"
  *   · `notes`           — «Notas internas · Solo tú las ves». SCRUM-120 (23-jul) se las daba al
  *     operario; el rótulo llegó después (SCRUM-427/917g) y la regla no se revisó. La cambia la firma
@@ -91,7 +93,7 @@ export function isFieldMember(role: string | null | undefined): boolean {
  * SCRUM-120 construyó. La regla es por campo; lo que había que arreglar es que fuera visible y
  * comprobable, no convertirla en otra cosa.
  */
-export const ADMIN_ONLY_JOB_FIELDS = ['tipoOperacion', 'assignedUserId', "status:'cerrado'", 'notes'] as const;
+export const ADMIN_ONLY_JOB_FIELDS = ['tipoOperacion', 'assignedUserId', 'assignedUserIds', "status:'cerrado'", 'notes'] as const;
 
 /**
  * Devuelve el PRIMER campo reservado al admin que trae el cuerpo, o null si no hay ninguno.
@@ -104,6 +106,10 @@ export function adminOnlyJobField(body: any): string | null {
   if (!body || typeof body !== 'object') return null;
   if (body.tipoOperacion !== undefined) return 'tipoOperacion';
   if (body.assignedUserId !== undefined) return 'assignedUserId';
+  // SCRUM-2012 · la LISTA también (SCRUM-650 la aceptó en el PATCH y es la que manda la pantalla).
+  // Hasta que SCRUM-2008 dé al técnico asignado su ruta propia para pasárselo a otro, las dos
+  // formas de cambiar los asignados son del admin.
+  if (body.assignedUserIds !== undefined) return 'assignedUserIds';
   if (body.status !== undefined && String(body.status) === 'cerrado') return "status:'cerrado'";
   // SCRUM-1662 (c.21555) · el último a propósito: con un campo de dinero mezclado, el 403 sigue
   // nombrando ése, que es el que más importa ver.

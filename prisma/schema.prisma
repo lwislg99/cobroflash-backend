@@ -482,8 +482,17 @@ model Customer {
   callbackNote         String?   @map("callback_note")
   payMethodsPorDefecto Json?     @map("pay_methods_por_defecto")
 
+  // SCRUM-1941 · EL LOTE DE IMPORTACIÓN que dio de alta a este cliente (un UUID por ejecución del
+  // importador). NULL = no entró por un importador, o entró antes de esta columna. Sirve para una
+  // sola cosa: «Deshacer esta importación» borra los clientes de ESE lote que sigan sin uso (el
+  // criterio de `contarLoQueSeBorra`). Nullable, sin `@default` y sin clave ajena: un dato de
+  // procedencia, no una relación.
+  importLote String? @map("import_lote")
+
   // SCRUM-1906 · la red: dos clientes del mismo merchant no comparten número (los NULL no chocan).
   @@unique([merchantId, numero])
+  // SCRUM-1941 · «los clientes de este lote, de este comercio»: la consulta de deshacer.
+  @@index([merchantId, importLote])
   @@index([merchantId, callbackOn])
   @@index([merchantId])
   // Se busca «las personas de esta empresa»; sin índice sería un recorrido de toda la tabla.
@@ -1154,6 +1163,12 @@ model Expense {
   // encontrando por el camino viejo del presupuesto (`GET /admin/jobs/:id/gastos` une los dos).
   jobId Int? @map("job_id")
 
+  // SCRUM-1980 F2 (D2, GO del fundador c.23258) · LA FACTURA QUE COBRÓ ESTE GASTO al cliente. Lo
+  // escribe SOLO la factura del trabajo (`facturaDelTrabajo.ts`), en la MISMA transacción que la
+  // emite y condicionado a `invoiceId: null`: es el candado contra cobrarlo dos veces. Int? sin FK
+  // ni default, como `Albaran.invoiceId` / `ParteTrabajo.invoiceId`. NULL = nadie lo ha facturado.
+  invoiceId Int? @map("invoice_id")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -1166,6 +1181,7 @@ model Expense {
   @@index([merchantId, date])
   @@index([merchantId, teamMemberId])
   @@index([merchantId, jobId])
+  @@index([merchantId, invoiceId])
   @@map("expenses")
 }
 
@@ -1885,6 +1901,13 @@ model ParteTrabajo {
   // NO entra en el contenido sellado (`contenido_hash`): el canónico no lo lee.
   equipmentId Int? @map("equipment_id")
 
+  // SCRUM-1940 · los «qué hay que hacer» PROPIOS de este parte (array de textos), además del heredado
+  // del trabajo (`Job.queHayQueHacer`, que se LEE en cada GET y no se copia aquí). Los escribe el admin
+  // o el operario mientras el parte es borrador (`permisoDeCampos`: firmado = solo lectura). NO entra en
+  // el contenido sellado ni en el PDF: es ayuda de pantalla, como la tarea del trabajo. ALTER previo:
+  // `docs/sql/scrum-1940-parte-que-hay-que-hacer-propio.sql` (regla 40).
+  queHayQueHacerPropio Json @default("[]") @map("que_hay_que_hacer_propio")
+
   // SCRUM-685b · EL NÚMERO DEL PARTE ES ÚNICO DENTRO DE SU MERCHANT, Y LO DICE LA BASE.
   //
   // 🔴 Esto NO es una redundancia del código: es la única red que hay. `siguienteNumeroParte`
@@ -2090,4 +2113,19 @@ model FiscalPlazoEstado {
 
   @@unique([merchantId, modelo, ejercicio, periodo])
   @@map("fiscal_plazo_estado")
+}
+
+// SCRUM-2003 · solicitudes del formulario público de yaqu.app/consultoria/ (entrega = LISTA, decisión
+// del fundador del 10-dic). SIN merchantId a propósito: quien escribe todavía no es cliente de nadie.
+// ALTER aplicado en las tres bases antes de este bloque (A5): prod (fundador 17:12Z), staging y dev (S5).
+model ConsultoriaSolicitud {
+  id        Int      @id @default(autoincrement())
+  nombre    String
+  empresa   String
+  contacto  String
+  personas  String
+  texto     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("consultoria_solicitudes")
 }

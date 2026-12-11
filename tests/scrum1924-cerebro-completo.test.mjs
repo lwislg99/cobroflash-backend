@@ -198,7 +198,9 @@ test('SCRUM-1924 · ③ tarea fuera del registro → no_disponible, y el adaptad
 });
 
 test('SCRUM-1924 · ③ el registro es CERRADO: exactamente sus tareas, congelado hasta el fondo', () => {
-  assert.deepEqual(Object.keys(REGISTRO_TAREAS), [MAPEO], 'una tarea nueva es un cambio revisado: se añade aquí a propósito');
+  // SCRUM-1987 ① añade `gasto.leer_ticket` (registrada, NO servida: sin medida ni prompt).
+  // SCRUM-1996 ① añade `parte.ordenar_dictado` (mismo régimen: registrada, NO servida).
+  assert.deepEqual(Object.keys(REGISTRO_TAREAS), [MAPEO, 'gasto.leer_ticket', 'parte.ordenar_dictado'],'una tarea nueva es un cambio revisado: se añade aquí a propósito');
   const congelado = (o) => Object.isFrozen(o) && Object.values(o).every((v) => (v && typeof v === 'object' ? congelado(v) : true));
   assert.ok(congelado(REGISTRO_TAREAS), 'nadie puede colar una tarea ni moverle el umbral en caliente');
   assert.throws(() => { 'use strict'; REGISTRO_TAREAS['otra'] = {}; });
@@ -207,12 +209,20 @@ test('SCRUM-1924 · ③ el registro es CERRADO: exactamente sus tareas, congelad
 });
 
 test('SCRUM-1924 · ③ cada tarea lleva {version, banco, umbral, ultimaMedida}; la semilla, su medida real', () => {
+  // SCRUM-1987 · Sin medir hay UNA, y es la que se registró sin banco a propósito. Una medida que
+  // desaparece de otra tarea no se cuela por aquí como «sin medir».
+  const sinMedir = Object.entries(REGISTRO_TAREAS).filter(([, d]) => d.ultimaMedida === null).map(([id]) => id);
+  // SCRUM-1996: y `parte.ordenar_dictado`, registrada sin banco por el mismo motivo.
+  assert.deepEqual(sinMedir, ['gasto.leer_ticket', 'parte.ordenar_dictado']);
   for (const [id, d] of Object.entries(REGISTRO_TAREAS)) {
     assert.match(d.version, /^\d+$/, `${id}: version`);
     assert.equal(typeof d.banco, 'string', `${id}: banco`);
     assert.ok(d.banco.length > 0, `${id}: banco`);
     assert.ok(d.umbral > 0 && d.umbral <= 1, `${id}: umbral es una proporción`);
+    assert.ok(Number.isInteger(d.msMax) && d.msMax > 0 && d.msMax <= 60_000, `${id}: msMax es un tope en ms (SCRUM-1987)`);
     const m = d.ultimaMedida;
+    if (m === null) continue; // la de arriba: no tiene cifras que mirar
+
     assert.match(m.fecha, /^\d{4}-\d{2}-\d{2}$/, `${id}: fecha`);
     assert.match(m.fuente, /^SCRUM-\d+ c\.\d+$/, `${id}: la medida se puede ir a leer`);
     assert.ok(m.acierto >= 0 && m.acierto <= 1, `${id}: acierto es una proporción`);
@@ -220,10 +230,19 @@ test('SCRUM-1924 · ③ cada tarea lleva {version, banco, umbral, ultimaMedida};
   // La semilla: el mapeo de columnas. Un registro que dijera que ya pasa su umbral mentiría.
   // SCRUM-1949 (4-dic): el 0,5 del 3-dic era de la copia v4.mjs; ahora la cifra la mide el banco de
   // la suite sobre el motor real, y ESE test exige que el registro la diga. Aquí queda la foto.
+  // SCRUM-1950 ④: la métrica pasa a «aceptando las sugerencias» (16/176) y la escribe el script de medida.
+  // SCRUM-1956 (10-dic): el motor deja de tumbar la fila por un NIF que no vale y reconoce «NOMBRE
+  // PARTICULAR»: 16 → 153/176, medido y sellado por el script (c.23372). Sigue bajo el umbral.
+  // SCRUM-1956d (11-dic, S3): re-sellado (c.23375) porque cambió el CORRECTOR del banco (palabras, no
+  // subcadena); en H4 no se mueve nada: 153/176 igual. Cambian solo la fuente y la huella del banco.
+  // SCRUM-1956e (11-dic, S1): re-sellado (c.23377) porque cambió el MOTOR (cabecera fuera del diccionario
+  // decidida por contenido); en H4 no se mueve nada: 153/176 igual. Cambian la fuente y la huella de motor.ts.
+  // SCRUM-1956g (11-dic, S1): re-sellado (c.23379) porque cambió el MOTOR (la pista del modelo no discute lo que
+  // el código ya decidió); en H4b deja de pisar el fijo de «TELEFONO»: 153 → 155/176. Sigue bajo el umbral.
   const s = REGISTRO_TAREAS[MAPEO];
   assert.equal(s.umbral, 0.98);
   assert.deepEqual({ fecha: s.ultimaMedida.fecha, fuente: s.ultimaMedida.fuente, acierto: s.ultimaMedida.acierto },
-    { fecha: '2026-12-04', fuente: 'SCRUM-1949 c.23196', acierto: 0.045 });
+    { fecha: '2026-12-11', fuente: 'SCRUM-1956 c.23379', acierto: 155 / 176 });
   assert.ok(s.ultimaMedida.acierto < s.umbral, 'hoy NO pasa su banco: por eso solo sugiere');
   assert.deepEqual(s.ultimaMedida.pruebaReal, { fuente: 'SCRUM-1879 c.23151', aciertos: 0, de: 192, conUnaEdicion: 192 });
 });

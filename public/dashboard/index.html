@@ -274,6 +274,7 @@
   <script src="./js/plansView.js"></script>
   <script src="./js/nifEspanol.js"></script> <!-- SCRUM-575: NIF/CIF/NIE, copia declarada con trinquete -->
   <script src="./js/prefijosPais.js"></script> <!-- SCRUM-578: prefijos de pais, 222, sin librerias -->
+  <script src="./js/borradoEnBloque.js"></script> <!-- SCRUM-1941: el modal de «Eliminar seleccionados» (Clientes) y de «Deshacer esta importación» (importador); va ANTES de customersView.js, que lee sus textos al pintar la barra -->
   <script src="./js/customersView.js"></script>
   <!-- SCRUM-432 (B1 · incremento 3): las pestañas `Historial · Plantillas`. Antes de las dos
        vistas que la usan. -->
@@ -309,6 +310,7 @@
   <script src="./js/rotulosDelDocumento.js"></script>
   <script src="./js/gastosDelTrabajo.js"></script> <!-- SCRUM-1898b: los gastos del trabajo en la ficha (alta corta del operario, lista); va ANTES de quotesView.js y jobDetailView.js, que lo consumen -->
   <script src="./js/gastosEnElEditor.js"></script> <!-- SCRUM-1898b (c): el panel «+ Gastos de este trabajo» del editor; va ANTES de quotesView.js -->
+  <script src="./js/presupuestoDelTrabajo.js"></script> <!-- SCRUM-1980 (Fase 1): «¿Qué entra en el presupuesto?», elegir partes y gastos del trabajo; antes de jobDetailView.js, que ofrece su botón si está cargada -->
   <script src="./js/quotesView.js"></script>
   <script src="./js/quotesDetailView.js"></script>
   <script src="./js/switchTipoArticulo.js"></script> <!-- SCRUM-609 (CAT-01): el switch Producto/Servicio, una pieza para los dos formularios -->
@@ -384,7 +386,7 @@
   <script src="./js/quoteRequestsView.js"></script>
   <script src="./js/customerDetailView.js"></script>
   <script src="./js/globalSearch.js"></script>
-  <script src="./js/csvImport.js"></script>
+  <script src="./js/distintivoIA.js"></script> <!-- S2 · SCRUM-1927: el ✦ de procedencia de la IA, UN componente; va ANTES de importadorVistaPrevia.js, que lo pinta -->
   <script src="./js/importadorVistaPrevia.js"></script> <!-- S2 · SCRUM-1905b: la vista previa editable del importador; la abre el botón «Importar» de Clientes -->
   <script src="./js/tutorial.js"></script>
   <!-- SCRUM-455 · antes que `app.js`: su `logout()` purga a través de este fichero. -->

@@ -85,6 +85,11 @@ const ANCLAS = [PRODUCTOR, 'src/modules/fiscal/verifactu/registro.builder.ts', S
  * c.22237); no cambia cómo se crea ni se remite un registro. Decisión del orquestador J en
  * SCRUM-1780 c.22249, sin subir la versión, y GO del fundador con el diff delante en SCRUM-1780
  * c.22280; pegado lo que imprimió el mensaje de error sobre el árbol fusionado con el main de 1779d.
+ * Y `invoiceNumber.service.ts` otra vez (SCRUM-1980 F2 por SCRUM-1585 c.21290): un valor nuevo,
+ * `'C7-trabajo'` (partes firmados y gastos de un trabajo → una factura), con el mismo patrón. No cambia
+ * cómo se crea ni se remite un registro. Va en un commit AISLADO para el GO del fundador con el diff
+ * delante, pedido por el orquestador junto al ALTER de `expenses.invoice_id`; huella pegada de lo que
+ * imprimió el mensaje de error (9-dic-2026).
  */
 const VERSION_CONGELADA = '1.0.0';
 const HUELLAS_CONGELADAS = Object.freeze({
@@ -98,7 +103,7 @@ const HUELLAS_CONGELADAS = Object.freeze({
   'src/modules/invoicing/domain/emisorCongelado.ts': 'f82c1d146a9e5c15',
   'src/modules/invoicing/domain/emission.service.ts': 'fb326e3f1fb6f79f',
   'src/modules/invoicing/domain/encolarRemision.ts': '9250c4d15ce607c2',
-  'src/modules/invoicing/domain/invoiceNumber.service.ts': '703674abecd33799', // recongelada: SCRUM-1780 c.22237 por SCRUM-1585 c.21290 (origen 'C7-parte'; orquestador J c.22249; GO del fundador con el diff delante, SCRUM-1780 c.22280)
+  'src/modules/invoicing/domain/invoiceNumber.service.ts': '0e2da9b2b42c04e2', // recongelada: SCRUM-1980 F2 por SCRUM-1585 c.21290 (origen 'C7-trabajo', mismo patrón que 'C7-parte' de SCRUM-1780 c.22280; commit aislado para el GO del fundador con el diff delante; el PR no se mergea sin ese GO)
   'src/modules/invoicing/domain/selladoEstado.ts': 'd7419e27e7450aa1', // recongelada al juntar SCRUM-665e (congelar el PDF al emitir) con el 1779d de main: GO SCRUM-665 c.21182, orden de recongelar c.21584 ③, entrada c.21943, por SCRUM-1585 c.21290; pegado lo que imprimió el mensaje de error sobre el árbol fusionado (23-nov-2026)
   'src/modules/invoicing/domain/tipoDocumento.ts': '09a9e00aeb1068de',
   'src/modules/invoicing/domain/vat.service.ts': '91d10ea9159cdc0c',

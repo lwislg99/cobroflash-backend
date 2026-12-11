@@ -15,10 +15,22 @@
 let jobsCobroFilter = 'all';
 // SCRUM-1725i: y el de ESTADO (las pestañas), por el mismo motivo: empezar un trabajo desde la
 // pestaña «Agendado» recarga la vista, y no puede devolver a «Todos» a quien estaba acotando.
-let jobsEstadoFilter = 'all';
+// SCRUM-2009 (D1-A, SCRUM-2006 c.23354) · la pestaña de entrada es «Por hacer», no «Todos»: el
+// piloto abría Trabajos y veía «un chorro» de terminados mezclados con lo pendiente.
+let jobsEstadoFilter = 'por_hacer';
 // Los cinco estados del Trabajo, en el orden de su vida. Aquí van solo las CLAVES: la etiqueta de
 // cada pestaña sale de `jobStatusMeta` (api.js), la única copia, que es también la de la píldora.
 const JOBS_ESTADOS_DE_LA_LISTA = ['pendiente_agendar', 'agendado', 'en_curso', 'terminado', 'cerrado'];
+// SCRUM-2009 (D1-A) · lo que cae en «Por hacer»: los tres estados que aún piden trabajo. Son
+// pestañas de estado, no un estado nuevo (Parte L intacta): la pestaña los SUMA, no los inventa.
+// «Terminado» y «Cerrado» siguen en la suya, y «Todos» pasa al final de la tira.
+const JOBS_POR_HACER = ['pendiente_agendar', 'agendado', 'en_curso'];
+// SCRUM-2010 B1 · el ESTADO «Por hacer» (lo que aún no ha empezado): los dos valores guardados que se ven
+// así. No confundir con la PESTAÑA «Por hacer» de arriba (2009), que suma también lo que está en curso.
+const JOBS_ESTADO_POR_HACER = ['pendiente_agendar', 'agendado'];
+// SCRUM-2010 B1 · las pestañas de UN estado, detrás de «Por hacer»: el estado «Por hacer» ya no tiene
+// pestaña suelta (la suya es la de delante), y a 390 «Terminado» y «Cerrado» vuelven a caber.
+const JOBS_PESTANAS_DE_ESTADO = ['en_curso', 'terminado', 'cerrado'];
 // SCRUM-727b: y el de técnico, por el mismo motivo — asignar recarga la lista, y perder el
 // filtro justo después de asignar sería devolverle al jefe las 19 filas que acababa de acotar.
 let jobsTecnicoFilter = 'all';
@@ -175,12 +187,16 @@ async function renderJobsView(container) {
     for (const j of jobs) if (counts[j.estadoCobro] != null) counts[j.estadoCobro]++;
     const porEstado = new Map(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, 0]));
     for (const j of jobs) porEstado.set(pestanaDeTrabajo(j), porEstado.get(pestanaDeTrabajo(j)) + 1);
-    if (jobsEstadoFilter !== 'all' && !porEstado.has(jobsEstadoFilter)) jobsEstadoFilter = 'all';
+    if (jobsEstadoFilter !== 'all' && jobsEstadoFilter !== 'por_hacer' && !JOBS_PESTANAS_DE_ESTADO.includes(jobsEstadoFilter)) jobsEstadoFilter = 'por_hacer';
+    const porHacer = JOBS_POR_HACER.reduce((n, estado) => n + porEstado.get(estado), 0);
 
     filterBar.innerHTML = '';
 
     // ── Eje 1 · el ESTADO, en pestañas ────────────────────────────────────────────────────────
-    // «Todos» es el literal de las listas hermanas; las otras cinco, las etiquetas de la ficha.
+    // «Todos» es el literal de las listas hermanas; las de un estado, las etiquetas de la ficha
+    // (SCRUM-2010 B1: tres, En curso · Terminado · Cerrado; el estado «Por hacer» va en la de delante).
+    // SCRUM-2009 · y delante de todas, «Por hacer» (T1, firmado por el fundador en SCRUM-2006
+    // c.23354, D6). «Todos» se va al final: sigue ahí, pero ya no es la puerta.
     const pestanas = document.createElement('div');
     pestanas.className = 'data-card-tabs';
     filterBar.appendChild(pestanas);
@@ -193,8 +209,9 @@ async function renderJobsView(container) {
         if (activa) pestanaALaVista(pestanas, b);
       }
     };
-    const botones = [['all', 'Todos', jobs.length]]
-      .concat(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))
+    const botones = [['por_hacer', 'Por hacer', porHacer]]
+      .concat(JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))
+      .concat([['all', 'Todos', jobs.length]])
       .map(([clave, rotulo, cuantos]) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -327,7 +344,9 @@ async function renderJobsView(container) {
     pintarFilas();
   };
   const pintarFilas = () => {
-    const deEsaPestana = jobsEstadoFilter === 'all' ? jobs : jobs.filter((j) => pestanaDeTrabajo(j) === jobsEstadoFilter);
+    const deEsaPestana = jobsEstadoFilter === 'all' ? jobs
+      : jobsEstadoFilter === 'por_hacer' ? jobs.filter((j) => JOBS_POR_HACER.includes(pestanaDeTrabajo(j)))
+        : jobs.filter((j) => pestanaDeTrabajo(j) === jobsEstadoFilter);
     const porCobro = jobsCobroFilter === 'all' ? deEsaPestana : deEsaPestana.filter((j) => j.estadoCobro === jobsCobroFilter);
     const shown = porCobro.filter((j) => pasaFiltroTecnico(j, jobsTecnicoFilter));
     // P2 de c.22098: bajo «Todos» los cerrados siguen plegados; la pestaña «Cerrado» los enseña.
@@ -397,10 +416,42 @@ function grupoDeTrabajo(j, ahora) {
   if (j.status === 'cerrado') return 'cerrado';
   const d = j.scheduledAt ? new Date(j.scheduledAt) : null;
   const t = d ? d.getTime() : null;
+  // SCRUM-2009 (D2-A) · un agendado cuya cita era de un día ANTERIOR a hoy: «Cita pasada», y arriba
+  // del todo. Antes caía en «semana» (t <= ahora + 7 días también es verdad hacia atrás) y se
+  // mezclaba con las citas que vienen, sin nada que lo dijera.
+  if (j.status === 'agendado' && citaPasada(j, ahora)) return 'vencida';
   if (j.status === 'agendado' && d && mismoDiaLocal(d, ahora)) return 'hoy';
   if (j.status === 'agendado' && t !== null && t <= ahora.getTime() + 7 * 86400000) return 'semana';
   if (j.status === 'pendiente_agendar') return 'sin';
   return 'adelante';
+}
+
+/**
+ * SCRUM-2009 (D2-A, SCRUM-2006 c.23354) · ¿la cita de este agendado ya pasó?
+ *
+ * Por DÍA y en la hora LOCAL de quien mira, como «hoy» (`mismoDiaLocal`): una cita de esta mañana
+ * a las 9 sigue siendo de hoy a las 18, no «pasada». Solo el `agendado`: es una MARCA sobre ese
+ * estado, no un estado nuevo (Parte L intacta). Un trabajo en curso o terminado ya no espera cita.
+ */
+function citaPasada(j, ahora) {
+  if (!j || j.status !== 'agendado' || !j.scheduledAt) return false;
+  const d = new Date(j.scheduledAt);
+  if (Number.isNaN(d.getTime())) return false;
+  const inicioDeHoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  return d.getTime() < inicioDeHoy.getTime();
+}
+
+/**
+ * SCRUM-2009 (D2-A) · ¿cuenta en la cifra «Para hoy»? Solo lo que tiene la cita HOY: agendado o ya
+ * en curso. Medido en la auditoría (SCRUM-2006): «Para hoy · 3 trabajos» eran tres en curso desde
+ * el 11, el 16 y el 23 de noviembre. Un trabajo empezado hace semanas no es «para hoy».
+ * Es la MISMA cifra que pinta el Inicio (`homeView.js` llama a `pintarCifrasDeLaLista`): una sola
+ * definición de hoy para las dos pantallas.
+ */
+function esParaHoy(j, ahora) {
+  if (!j || (j.status !== 'agendado' && j.status !== 'en_curso') || !j.scheduledAt) return false;
+  const d = new Date(j.scheduledAt);
+  return !Number.isNaN(d.getTime()) && mismoDiaLocal(d, ahora);
 }
 
 // El `take` de `GET /admin/jobs` (jobs.routes.ts). Con la lista llena NO se sabe si hay más.
@@ -421,10 +472,7 @@ const JOBS_TOPE_DE_LA_LISTA = 200;
 function resumenDeLaLista(jobs, ahora) {
   const lista = Array.isArray(jobs) ? jobs : [];
   const vivos = lista.filter((j) => j && j.status !== 'cerrado');
-  const deHoy = vivos.filter((j) => {
-    const g = grupoDeTrabajo(j, ahora);
-    return g === 'en_curso' || g === 'hoy';
-  });
+  const deHoy = vivos.filter((j) => esParaHoy(j, ahora));
   let importe = 0;
   let conFalta = 0;
   let sinImporte = 0;
@@ -807,7 +855,8 @@ function renderJobRows(list, jobs, container, todos, equipo, cerradosALaVista = 
   //     ella `guard:escalera-por-estado` y `censo:clics-del-80`.
   //   · El ESTADO ya no lo dice un rótulo: lo dice cada fila, con la píldora de la ficha (`jobRow`).
   const ahora = new Date();
-  const SECUENCIA = ['en_curso', 'hoy', 'semana', 'sin', 'adelante', 'terminado'];
+  // SCRUM-2009 (D2-A) · las citas pasadas, lo primero: son lo que se ha quedado sin hacer.
+  const SECUENCIA = ['vencida', 'en_curso', 'hoy', 'semana', 'sin', 'adelante', 'terminado'];
   const porTramo = new Map([...SECUENCIA, 'cerrado'].map((clave) => [clave, []]));
   for (const j of jobs) porTramo.get(grupoDeTrabajo(j, ahora)).push(j);
   const vivos = SECUENCIA.flatMap((clave) => porTramo.get(clave));
@@ -1248,6 +1297,26 @@ function jobRow(j, container, equipo) {
       hora.textContent = fecha.slice(corte);
       tdFecha.appendChild(hora);
     }
+    // SCRUM-2009 (D2-A) · «Cita pasada» (T2, firmado en SCRUM-2006 c.23354), junto a la fecha que
+    // califica y en rojo suave (`status-pill-rejected`, la píldora de la casa para «mal»). Va en la
+    // celda de la FECHA y no en la del estado: el estado sigue diciendo «Agendado», que es verdad;
+    // lo que ya no vale es la fecha.
+    // (SCRUM-2010 B1: la píldora ya dice «Por hacer»; la fecha, y su «Cita pasada», es el DATO.)
+    if (citaPasada(j, new Date())) {
+      const vencida = document.createElement('span');
+      vencida.className = 'status-pill status-pill-rejected jobs-cita-pasada';
+      vencida.textContent = 'Cita pasada';
+      tdFecha.appendChild(vencida);
+    }
+  } else if (JOBS_ESTADO_POR_HACER.includes(j.status)) {
+    // SCRUM-2010 B1 · LA FECHA ES UN DATO: un «Por hacer» sin fecha lo DICE, porque la píldora ya no
+    // distingue «Sin agendar» de «Agendado». «Sin fecha» la firmó el orquestador por delegación
+    // (SCRUM-1656, 11-dic-2026); no es firma del fundador. Solo en «Por hacer»: lo empezado ya tiene
+    // fecha (la del alta, SCRUM-1900b), y repetir un rótulo en cada fila es lo que retiró 917c.
+    const sinFecha = document.createElement('span');
+    sinFecha.className = 'jobs-fecha-dia';
+    sinFecha.textContent = 'Sin fecha';
+    tdFecha.appendChild(sinFecha);
   }
   tr.appendChild(tdFecha);
 

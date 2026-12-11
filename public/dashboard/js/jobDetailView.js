@@ -49,6 +49,26 @@ function mensajeDeFallo(rotulo, err) {
   return detalle ? rotulo + ': ' + detalle : rotulo;
 }
 
+// ── SCRUM-2007b · ELIMINAR UN TRABAJO VACÍO (la pantalla; el servidor es #3624) ─────────────────────
+// T3 y T4: LITERALES firmados por el fundador (SCRUM-2006 c.23354, D6 «tal cual»; panel `decisiones-1-11`,
+// respuesta `todo-a`, 2026-12-10T18:06:21.009Z). T5 no vive aquí: lo manda el servidor en el 409 y se pinta
+// su `message` (contrato en docs/master/SCRUM-2007.md). «Cancelar» lo pone `jobsModal`, como en todos sus modales.
+const TEXTOS_ELIMINAR_TRABAJO = Object.freeze({
+  boton: 'Eliminar trabajo',                                             // T3
+  pregunta: '¿Eliminar este trabajo?',                                   // T4
+  explicacion: 'Se borra para siempre, con sus fotos. No se puede deshacer.', // T4
+  confirmar: 'Eliminar',                                                 // T4
+  // Qué documentos tiene, en el orden del contrato (`documentos` del 409). NO son textos nuevos: son los
+  // nombres que ya pinta el producto (ver el registro). Un código que no esté aquí NO se pinta crudo.
+  DOCUMENTOS: Object.freeze({
+    presupuesto: 'Presupuestos', // borrado de cliente, SCRUM-1868 (`MOTIVOS.tiene_presupuestos`)
+    parte: 'Partes',             // título de su sección en esta ficha
+    albaran: 'Albaranes',        // título de su sección en esta ficha
+    gasto: 'Gastos',             // título de su sección en esta ficha
+    cobro: 'Cobros',             // nombre de la pantalla de Cobros (`COBROS_COPY.titulo`)
+  }),
+});
+
 // ── S2 · SCRUM-1768 (vuelta 2, c.22113) · LA FICHA DEL TRABAJO, POR PESTAÑAS ─────────────────────────
 //
 // Las pestañas SON las secciones que ya existen (Lo que falta · Partes · Albaranes · Facturas · El trabajo):
@@ -61,6 +81,16 @@ function mensajeDeFallo(rotulo, err) {
 // vuelva a ella; `abrirSeccionDeLaFicha` lo usan los huecos de «Lo que falta» antes de llevar a su sección.
 let pestanaDeLaFicha = null;
 let abrirSeccionDeLaFicha = null;
+// SCRUM-1994 · la pestaña que pide OTRA pantalla al llevar a este Trabajo (el resumen de gastos del parte
+// lleva a «Gastos»). De UN SOLO USO, como `altaAlbaran` (SCRUM-606): la consume el primer pintado de la
+// ficha y se borra, sea o no de ese Trabajo; ninguna otra entrada la hereda.
+let pestanaPedidaDeLaFicha = null;
+function abrirTrabajoEnPestana(jobId, clave) {
+  if (jobId == null || jobId === '' || typeof window.renderAppView !== 'function') return false;
+  pestanaPedidaDeLaFicha = { jobId: Number(jobId), pestana: String(clave) };
+  window.renderAppView('jobs-detail', { jobId });
+  return true;
+}
 
 // ⚠️ NOMBRES PROPIOS DENTRO DE ESTA FUNCIÓN (`pst…`), y no `n`, `el`, `destino` o `clave`: el censo de
 // SCRUM-601 propaga «deriva del flag» POR NOMBRE dentro del fichero, y leer el `textContent` de un h3 con
@@ -742,6 +772,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   const recordada = container.querySelector && container.querySelector('.detail-page--trabajo') ? pestanaDeLaFicha : null;
   container.innerHTML = '';
   const id = Number(jobId);
+  // SCRUM-1994 · la pestaña pedida (de un solo uso) manda sobre la recordada, y sólo para ESTE Trabajo.
+  const pedida = pestanaPedidaDeLaFicha && pestanaPedidaDeLaFicha.jobId === id ? pestanaPedidaDeLaFicha : null;
+  pestanaPedidaDeLaFicha = null;
 
   const page = document.createElement('div');
   // S2 · SCRUM-1725 · `detail-page--trabajo` sólo da a la ficha del Trabajo el lenguaje del parte
@@ -1287,6 +1320,22 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     terminarBtn.addEventListener('click', () => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado'));
     enCabecera('btnTerminar', terminarBtn);
   }
+  // ── SCRUM-2010 B2 · «VOLVER A EN CURSO» ─────────────────────────────────────────────────────────
+  // El servidor deja `terminado → en_curso` (#3639; contrato en docs/master/SCRUM-2010.md, B2), nunca desde
+  // `cerrado`. Texto firmado por el fundador (go-2010-reabrir, 2026-12-11T07:16:35.528Z; SCRUM-2010 c.23383).
+  // Al «⋯» (registro: `btnVolverAEnCurso`): deshace un paso, no es la acción del día a día. Sin puerta de rol,
+  // como «Marcar terminado»: quien puede terminar puede deshacerlo (MI LECTURA de S1 en el contrato). Sin
+  // aviso al acertar (sería un texto nuevo): la ficha se relee y la escalera vuelve a la de un trabajo en
+  // curso. El 409 `invalid_transition` sale por `patchTrabajo`, como cualquier otro fallo de esta ficha.
+  if (job.status === 'terminado') { // SCRUM-2010 B2 · solo terminado (nunca cerrado)
+    const volverAEnCursoBtn = document.createElement('button');
+    volverAEnCursoBtn.type = 'button';
+    volverAEnCursoBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    volverAEnCursoBtn.setAttribute('data-volver-a-en-curso', '1');
+    volverAEnCursoBtn.textContent = 'Volver a en curso';
+    volverAEnCursoBtn.addEventListener('click', () => patchTrabajo({ status: 'en_curso' }));
+    enCabecera('btnVolverAEnCurso', volverAEnCursoBtn);
+  }
   if (typeof puedeCerrarTrabajo === 'function' && puedeCerrarTrabajo(job)
       && typeof jobCierreSection === 'function' && typeof jobsModal === 'function') {
     const cerrarBtn = document.createElement('button');
@@ -1318,6 +1367,150 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       cerrarModal = jobsModal('Cerrar trabajo', cuerpoModal, () => {});
     });
     enCabecera('btnCerrar', cerrarBtn);
+  }
+
+  // ── SCRUM-1980 (Fase 1) · «PRESUPUESTO DEL TRABAJO» ─────────────────────────────────────────
+  // Elegir partes y gastos de ESTE trabajo y abrir el presupuesto en borrador (`presupuestoDelTrabajo.js`).
+  // Solo ADMIN, por lista BLANCA (un rol que no se reconoce no lo ve): precios, lo facturado y el coste
+  // de los gastos son dinero, y la ruta es `requireRole('admin')`. Sin la pieza cargada, no hay botón.
+  // Al «⋯» (registro: `btnPresupuestoDelTrabajo`). Rótulo R2, firmado en SCRUM-1656 c.23278.
+  if (window.appUserRole === 'admin' && typeof window.renderPresupuestoDelTrabajo === 'function') {
+    const presupuestoTrabajoBtn = document.createElement('button');
+    presupuestoTrabajoBtn.type = 'button';
+    presupuestoTrabajoBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    presupuestoTrabajoBtn.setAttribute('data-presupuesto-de-todo-el-trabajo', '1');
+    presupuestoTrabajoBtn.textContent = window.TEXTOS_PRESUPUESTO_DEL_TRABAJO.boton;
+    presupuestoTrabajoBtn.addEventListener('click', () => {
+      window.renderPresupuestoDelTrabajo(container, {
+        id: job.id,
+        customerId: job.customer && job.customer.id != null ? job.customer.id : null,
+        currency: cur,
+      }, {
+        // La ficha es la superficie que habla con la API de Trabajos (SCRUM-366): la pantalla recibe
+        // el cargador y solo pinta el veredicto.
+        cargar: () => apiRequest(`/admin/jobs/${job.id}/facturable`),
+      });
+    });
+    enCabecera('btnPresupuestoDelTrabajo', presupuestoTrabajoBtn);
+  }
+
+  // ── SCRUM-1980 (Fase 2) · «FACTURA DEL TRABAJO» ────────────────────────────────────────────
+  // La misma pantalla en modo factura. Solo ADMIN y solo con el documento suelto en FACTURA (la misma
+  // veta fail-closed que la factura del parte, nº18 B): sin facturación no se ofrece. Rótulo R1,
+  // firmado en SCRUM-1656 c.23292.
+  // SCRUM-2014 (Pieza 1, decision-2014-facturar = opcion-1): ya NO va al «⋯». Vive en la barra de su
+  // pestaña «Facturas» (abajo, junto a la lista de facturas), como «+ Gasto» en la de Gastos: un sitio por
+  // acción y a la vista. Por eso es SECUNDARIA (una pestaña no compite con la primaria de la escalera) y
+  // por eso ya no está en `JOB_ACTION_REGISTRY`, que es solo de la cabecera.
+  let facturaTrabajoBtn = null;
+  if (window.appUserRole === 'admin' && window.appDocumentoSuelto === 'factura'
+      && typeof window.renderPresupuestoDelTrabajo === 'function' && window.TEXTOS_FACTURA_DEL_TRABAJO) {
+    facturaTrabajoBtn = document.createElement('button');
+    facturaTrabajoBtn.type = 'button';
+    facturaTrabajoBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44';
+    facturaTrabajoBtn.setAttribute('data-emision-de-todo-el-trabajo', '1');
+    facturaTrabajoBtn.textContent = window.TEXTOS_FACTURA_DEL_TRABAJO.boton;
+    facturaTrabajoBtn.addEventListener('click', () => {
+      window.renderPresupuestoDelTrabajo(container, {
+        id: job.id,
+        customerId: job.customer && job.customer.id != null ? job.customer.id : null,
+        currency: cur,
+        titulo: job.titulo, // SCRUM-2014 Pieza 2 · para la tira T2 del editor
+      }, {
+        modo: 'factura',
+        // La ficha habla con la API de Trabajos (SCRUM-366): la pantalla recibe el cargador y el emisor.
+        cargar: () => apiRequest(`/admin/jobs/${job.id}/facturable`),
+        emitir: (cuerpo) => apiRequest(`/admin/jobs/${job.id}/facturar`, { method: 'POST', body: JSON.stringify(cuerpo) }),
+      });
+    });
+  }
+
+  // ── SCRUM-2007b · «ELIMINAR TRABAJO» (T3) ───────────────────────────────────────────────────────
+  // `DELETE /admin/jobs/:id` (#3624) borra un trabajo VACÍO con sus fotos; uno con documentos contesta 409.
+  // Solo ADMIN, por lista BLANCA: la ruta es `requireRole('admin')` y al técnico le da 403 aunque el trabajo
+  // sea suyo. Se ofrece en TODO trabajo del admin: quién está vacío lo decide el SERVIDOR (una decisión de
+  // producto no vive en una vista), y el 409 lo dice con T5 y la lista. Al «⋯» (registro:
+  // `btnEliminarTrabajo`): irreversible, nunca primaria. Pulsarlo NO borra: abre la confirmación con T4.
+  if (window.appUserRole === 'admin' && typeof jobsModal === 'function') { // SCRUM-2007b · solo el jefe
+    const T = TEXTOS_ELIMINAR_TRABAJO;
+    const eliminarTrabajoBtn = document.createElement('button');
+    eliminarTrabajoBtn.type = 'button';
+    eliminarTrabajoBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    eliminarTrabajoBtn.setAttribute('data-eliminar-trabajo', 'abrir');
+    eliminarTrabajoBtn.textContent = T.boton;
+
+    // 409: el `message` del servidor (T5) y QUÉ documentos tiene. Dentro de la caja de estado de la ficha,
+    // en un nodo propio: el siguiente `setStatus` lo borra, como a cualquier otro aviso.
+    // El texto pasa por `mensajeParaPersona` (SCRUM-1233): solo la frase que el servidor escribió para una persona.
+    const pintarBloqueo = (textoMotivo, cuerpoError) => {
+      setStatus('error', '');
+      const aviso = document.createElement('div');
+      aviso.className = 'job-eliminar-bloqueo';
+      aviso.setAttribute('data-eliminar-trabajo', 'bloqueado');
+      const motivo = document.createElement('p');
+      motivo.textContent = textoMotivo;
+      aviso.appendChild(motivo);
+      const lista = document.createElement('ul');
+      let nombrados = 0;
+      (Array.isArray(cuerpoError.documentos) ? cuerpoError.documentos : []).forEach((codigo) => {
+        const nombre = Object.prototype.hasOwnProperty.call(T.DOCUMENTOS, codigo) ? T.DOCUMENTOS[codigo] : null;
+        if (!nombre) return; // un código sin nombre firmado no se pinta crudo
+        const li = document.createElement('li');
+        li.textContent = nombre;
+        lista.appendChild(li);
+        nombrados += 1;
+      });
+      if (nombrados) aviso.appendChild(lista);
+      statusBox.appendChild(aviso);
+      if (typeof statusBox.scrollIntoView === 'function') statusBox.scrollIntoView({ block: 'nearest' });
+    };
+
+    // `disabled` solo no basta (SCRUM-1780: un `click()` lo atraviesa): bandera de vuelo.
+    let eliminando = false;
+    const borrarTrabajo = async (cerrarConfirmacion) => {
+      if (eliminando) return;
+      eliminando = true;
+      try {
+        await apiRequest(`/admin/jobs/${job.id}`, { method: 'DELETE' });
+        cerrarConfirmacion();
+        // 204: a la lista de Trabajos, que se relee del servidor y ya no lo trae.
+        if (window.renderAppView) window.renderAppView('jobs');
+      } catch (err) {
+        cerrarConfirmacion();
+        // Un DELETE vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
+        if (err && err.incierto) { refresh(); return; }
+        eliminando = false;
+        const textoMotivo = mensajeParaPersona(err, '');
+        if (err && err.status === 409 && err.code === 'trabajo_con_documentos' && textoMotivo) {
+          pintarBloqueo(textoMotivo, err.data || {});
+          // El motivo ya está dicho (T5): el control se deshabilita, no se esconde (canon de SCRUM-823).
+          eliminarTrabajoBtn.disabled = true;
+        } else {
+          setStatus('error', mensajeDeFallo('No se pudo completar la acción', err));
+        }
+      }
+    };
+
+    const abrirConfirmarEliminar = () => {
+      setStatus('', '');
+      const cuerpoModal = document.createElement('div');
+      cuerpoModal.className = 'jobs-modal-cuerpo';
+      const explicacion = document.createElement('p');
+      explicacion.className = 'job-eliminar-explicacion';
+      explicacion.textContent = T.explicacion;
+      cuerpoModal.appendChild(explicacion);
+      jobsModal(T.pregunta, cuerpoModal, (pie, cerrar) => {
+        const confirmar = document.createElement('button');
+        confirmar.type = 'button';
+        confirmar.className = 'btn-danger btn-sm job-toolbar-btn-44'; // SCRUM-962/1172 (AB6): 44 px también en escritorio
+        confirmar.setAttribute('data-eliminar-trabajo', 'confirmar');
+        confirmar.textContent = T.confirmar;
+        confirmar.addEventListener('click', () => { confirmar.disabled = true; borrarTrabajo(cerrar); });
+        pie.appendChild(confirmar);
+      });
+    };
+    eliminarTrabajoBtn.addEventListener('click', () => abrirConfirmarEliminar());
+    enCabecera('btnEliminarTrabajo', eliminarTrabajoBtn);
   }
 
   // ── Datos: cliente, dirección, presupuesto origen (link por quoteNumber) ──
@@ -1768,13 +1961,46 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // igual, sin autores: un adorno no tumba la lista.
   const veEconomiaDeGastos = typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole);
 
+  // ── SCRUM-1979 · «GASTOS», UNA PESTAÑA MÁS (como Fotos) ──────────────────────────────────────
+  //
+  // Literal del fundador (8-dic): «los gastos hay que ir a detalles del trabajo quizás añadir un sitio».
+  // Estaban dentro de «El trabajo», plegados en su línea de gastos. Ahora la sección cuelga de la
+  // columna con su `<h3>` y el mecanismo de pestañas (SCRUM-1768) la hace pestaña sin tocarlo, como a
+  // «Fotos» (SCRUM-1938). La línea de «El trabajo» se queda y LLEVA aquí (`lineaGastos.enlazar`).
+  // Dentro: «+ Gasto» (el mismo modal de siempre, `abrirAltaDeGasto`) y la lista, con la foto del
+  // ticket en miniatura y, al jefe, su pie de totales (nº36). Al operario, sin total: la maqueta de
+  // S4 (§②) dice que no ve el total del coste, y esa regla no la cambia este ticket.
+  // Rótulo «Gastos»: la palabra de la casa (la entrada del menú, `expensesView.js`); sin texto nuevo.
   const gastosSec = document.createElement('div');
   gastosSec.className = 'detail-section';
   gastosSec.dataset.seccion = 'gastos';
-  // SCRUM-917g (F): el rótulo «Gastos de este trabajo» lo dice ahora la línea de «El trabajo»
-  // (`TEXTOS_EL_TRABAJO.rotuloGastos`); esta sección sólo lleva el contenido.
+  gastosSec.innerHTML = '<h3 class="detail-section-title">Gastos</h3>';
+  if (typeof window.hayAltaDeGasto === 'function' && window.hayAltaDeGasto()) {
+    const gastosBarra = document.createElement('div');
+    // NI `job-doc-toolbar` (la barra de DOCUMENTOS, que SCRUM-1768 cuenta) NI `gastos-barra` (la barra
+    // FIJA abajo de la vista Gastos, SCRUM-920d): ésta es la de la pestaña.
+    gastosBarra.className = 'gastos-trabajo-barra';
+    const gastosNuevoBtn = document.createElement('button');
+    gastosNuevoBtn.type = 'button';
+    gastosNuevoBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44'; // secundaria: no roba la pestaña inicial
+    gastosNuevoBtn.dataset.gastoNuevo = '1';
+    gastosNuevoBtn.textContent = window.TEXTOS_GASTOS_DEL_TRABAJO.boton; // firmado nº35 (SCRUM-1656 c.23140)
+    gastosNuevoBtn.addEventListener('click', () => abrirAltaDeGastoDeEsteTrabajo());
+    gastosBarra.appendChild(gastosNuevoBtn);
+    gastosSec.appendChild(gastosBarra);
+  }
+  const gastosLista = document.createElement('div');
+  gastosSec.appendChild(gastosLista);
+  function abrirAltaDeGastoDeEsteTrabajo() {
+    window.abrirAltaDeGasto(
+      { id: job.id, titulo: job.titulo, quoteId: job.quote && job.quote.id != null ? job.quote.id : null },
+      cargarGastosDelTrabajo,
+    );
+  }
+  // SCRUM-917g (F): el rótulo «Gastos de este trabajo» lo dice la línea de «El trabajo»
+  // (`TEXTOS_EL_TRABAJO.rotuloGastos`), que desde SCRUM-1979 lleva a esta pestaña; aquí, el contenido.
   function cargarGastosDelTrabajo() {
-  gastosSec.innerHTML = '';
+  gastosLista.innerHTML = '';
   const equipo = veEconomiaDeGastos
     ? apiRequest('/admin/team').then((m) => (Array.isArray(m) ? m : []), () => [])
     : Promise.resolve([]);
@@ -1788,15 +2014,17 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         const vacio = document.createElement('p');
         vacio.style.cssText = 'margin:4px 0 0;font-size:13px;color:var(--muted)';
         vacio.textContent = 'Todavía no hay gastos en este trabajo.';
-        gastosSec.appendChild(vacio);
+        gastosLista.appendChild(vacio);
         return;
       }
       // SCRUM-1898b (b) · las filas (📷 para todos; autor, valoración y pie solo para el jefe) las pinta
       // `pintarFilasDeGastos` (gastosDelTrabajo.js), la misma pieza para los dos roles.
-      window.pintarFilasDeGastos(gastosSec, gastos, {
+      // SCRUM-1979 · `miniatura`: la foto del ticket se ve en la fila, no solo tras pulsar.
+      window.pintarFilasDeGastos(gastosLista, gastos, {
         cur,
         fechaCorta: albFechaCorta,
         veEconomia: veEconomiaDeGastos,
+        miniatura: true,
         nombres: new Map(miembros.filter((p) => p && p.id != null && p.name).map((p) => [Number(p.id), String(p.name)])),
       });
     })
@@ -1811,7 +2039,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       const err = document.createElement('p');
       err.style.cssText = 'margin:4px 0 0;font-size:13px;color:var(--muted)';
       err.textContent = 'No se pudieron cargar los gastos.';
-      gastosSec.appendChild(err);
+      gastosLista.appendChild(err);
     });
   }
   cargarGastosDelTrabajo();
@@ -1838,9 +2066,18 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // La línea se quita DESPUÉS de componer el bloque, para no tocar el orden de SCRUM-817.
   const veNotas = window.appUserRole === 'admin';
   if (veNotas) pintarNotasInternas(lineaNotas.cuerpo, job);
-  lineaGastos.cuerpo.appendChild(gastosSec);
+  // SCRUM-1979 · la línea de gastos de «El trabajo» ya no pliega la lista: lleva a la pestaña «Gastos».
+  // Sin pestañas (menos de dos secciones), se lleva la vista hasta la sección.
+  lineaGastos.enlazar(() => {
+    if (typeof abrirSeccionDeLaFicha === 'function') abrirSeccionDeLaFicha(gastosSec);
+    if (gastosSec.scrollIntoView) {
+      const quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      gastosSec.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+    }
+  });
   body.appendChild(partesSec); // SCRUM-1694: partes, y después albaranes
   body.appendChild(fotosSec); // SCRUM-1938: las fotos de esos partes
+  body.appendChild(gastosSec); // SCRUM-1979: los gastos del trabajo, su propia pestaña
   body.appendChild(docsSec);
   // SCRUM-1662 · la tarea va donde vivía antes (el alta la escribía en las notas), justo delante de
   // ellas; `construirBloqueElTrabajo` se salta la que es `null`.
@@ -2156,24 +2393,15 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // al corto, que enseña menos — el lado seguro.
   //
   // Tras guardar, la lista de esta ficha se VUELVE A PEDIR: el gasto se ve aquí mismo.
-  const abreElDelJefe = typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole);
-  if (typeof (abreElDelJefe ? openExpenseModal : window.abrirGastoCorto) === 'function') {
+  //
+  // SCRUM-1979/1982 · la regla de los dos modales vive ya en UN sitio (`abrirAltaDeGasto`,
+  // gastosDelTrabajo.js), porque hay tres «+ Gasto» —éste, el de la pestaña «Gastos» y el del parte—
+  // y los tres abren lo mismo.
+  if (typeof window.hayAltaDeGasto === 'function' && window.hayAltaDeGasto()) {
     const gastoBtn = document.createElement('button');
     gastoBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44'; // SCRUM-962 (AB6)
     gastoBtn.textContent = window.TEXTOS_GASTOS_DEL_TRABAJO.boton; // firmado nº35 (SCRUM-1656 c.23140)
-    gastoBtn.addEventListener('click', () => {
-      if (!abreElDelJefe) {
-        window.abrirGastoCorto({ id: job.id, titulo: job.titulo }, cargarGastosDelTrabajo);
-        return;
-      }
-      openExpenseModal(null, {
-        job: { id: job.id, quoteId: job.quote && job.quote.id != null ? job.quote.id : null, titulo: job.titulo },
-        onSaved: async () => {
-          showToast('✓ Gasto añadido a este trabajo.');
-          await cargarGastosDelTrabajo();
-        },
-      });
-    });
+    gastoBtn.addEventListener('click', () => abrirAltaDeGastoDeEsteTrabajo());
     // SCRUM-316 (G1): sube a la cabecera como SECUNDARIA. Un gasto no es un documento — estaba
     // en la barra de DOCUMENTOS por inercia, no por diseño. Si no se crea el botón (falta el modal
     // que tocaría), no hay secundaria y la cabecera se pinta sin ella. (SCRUM-1898b: su guarda ya no
@@ -3139,13 +3367,17 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // ⚠️ LA RECTIFICATIVA CUELGA DE SU ORIGINAL, nunca suelta. Como fila más de una lista ordenada
   // por fecha es legalmente ilegible: no dice a qué factura corrige. Aquí va anidada dentro de la
   // fila de su factura, así que leerlas juntas es la única forma de leerlas.
+  //
+  // SCRUM-2014 (Pieza 1) · LA SECCIÓN EXISTE TAMBIÉN SIN FACTURAS si hay «Factura del trabajo» que
+  // ofrecer (admin y documento suelto en factura, la veta de arriba): antes solo nacía con alguna, y un
+  // trabajo sin facturar —justo el que se quiere facturar— no tenía pestaña donde ofrecerlo. Sin
+  // facturas, solo la barra con el botón y SIN texto de vacío: el botón dice lo que hace (canon de
+  // SCRUM-823: no se tapa un hueco con un rótulo sin firmar).
+  // (SCRUM-319 sigue en pie: la LISTA solo se monta si queda algo; la sección, solo si hay lista o botón.)
   const restantes = reparto.facturas.concat(reparto.desconocidos);
+  let lista = null;
   if (restantes.length) {
-    const factSec = document.createElement('div');
-    factSec.className = 'detail-section';
-    factSec.dataset.seccion = 'facturas'; // SCRUM-320: destino del hueco «sin cobrar»
-    factSec.innerHTML = '<h3 class="detail-section-title">Facturas</h3>';
-    const lista = document.createElement('div');
+    lista = document.createElement('div');
     lista.className = 'job-doc-list';
     restantes.forEach((d) => {
       lista.appendChild(d.el);
@@ -3157,7 +3389,21 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       suyas.forEach((r) => nido.appendChild(r.el));
       lista.appendChild(nido);
     });
-    factSec.appendChild(lista);
+  }
+  if (lista || facturaTrabajoBtn) {
+    const factSec = document.createElement('div');
+    factSec.className = 'detail-section';
+    factSec.dataset.seccion = 'facturas'; // SCRUM-320: destino del hueco «sin cobrar»
+    factSec.innerHTML = '<h3 class="detail-section-title">Facturas</h3>';
+    if (facturaTrabajoBtn) {
+      // La barra de la pestaña, gemela de `gastos-trabajo-barra` (misma regla CSS): arriba, debajo del h3.
+      const facturasBarra = document.createElement('div');
+      facturasBarra.className = 'facturas-trabajo-barra';
+      facturasBarra.appendChild(facturaTrabajoBtn);
+      factSec.appendChild(facturasBarra);
+    }
+    // Sin facturas, sin lista vacía (y sin texto de vacío): solo la barra.
+    if (lista) factSec.appendChild(lista);
     body.appendChild(factSec);
   }
 
@@ -3216,7 +3462,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   body.appendChild(bloqueElTrabajo);
   cuerpo.appendChild(lateral);
   cuerpo.classList.add('detail-cuerpo--con-rail');
-  montarPestanasDeLaFicha(body, job.id, h2, recordada);
+  montarPestanasDeLaFicha(body, job.id, h2, pedida || recordada);
 
   // ── SCRUM-606 (ALB-01) · SE LLEGA DESDE EL BUSCADOR DE PRESUPUESTO, CON LA HOJA ABIERTA ────
   //
@@ -3507,6 +3753,9 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
     btnDictar.textContent = '🎤 Dictar el parte';
     btnDictar.addEventListener('click', () => abrirHojaDictado());
     box.appendChild(btnDictar);
+    // SCRUM-1925 P5 · tercera puerta, además del flag y del navegador: que su tarea de IA se sirva.
+    if (typeof iaMostrarSoloSiDisponible === 'function') iaMostrarSoloSiDisponible(TAREAS_IA_DE_PANTALLA.lineasDictadasAlbaran, btnDictar);
+    else btnDictar.hidden = true;
 
     function abrirHojaDictado() {
       const overlay = document.createElement('div');
@@ -4211,6 +4460,10 @@ function openFacturarParcialSheet(alb, ctx) {
 }
 
 window.renderJobDetailView = renderJobDetailView;
+window.abrirTrabajoEnPestana = abrirTrabajoEnPestana; // SCRUM-1994
+// SCRUM-1994 · la lista de gastos de un Trabajo, para el resumen del parte. Vive AQUÍ y no en el parte: la
+// API de Trabajos se habla desde las superficies de Trabajo (guard estructural de SCRUM-366).
+window.pedirGastosDelTrabajo = (jobId, pedir) => (pedir || apiRequest)(`/admin/jobs/${encodeURIComponent(jobId)}/gastos`);
 
 // ── SCRUM-427 · NOTAS INTERNAS en el detalle del Trabajo ──────────────────────────────────────
 //
