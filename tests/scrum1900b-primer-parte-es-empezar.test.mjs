@@ -79,7 +79,11 @@ test('SCRUM-1900 · 🔴 la FSM tiene pendiente_agendar → en_curso, explícita
   assert.equal(canTransition('pendiente_agendar', 'en_curso'), true, '🔴 pendiente_agendar → en_curso (fila L nº25)');
   assert.equal(canTransition('agendado', 'en_curso'), true, 'agendado → en_curso sigue');
   assert.equal(canTransition('en_curso', 'agendado'), false, 'en_curso no vuelve atrás');
-  assert.equal(canTransition('terminado', 'en_curso'), false, 'terminado no vuelve atrás');
+  // SCRUM-2010 B2 · CAMBIO DE EXIGENCIA DECLARADO: desde el GO del fundador (`go-2010-reabrir`, eventos.log,
+  // 2026-12-11T07:16:35.528Z) `terminado` SÍ vuelve a `en_curso` («Volver a en curso»). Lo fija entero
+  // `scrum2010-volver-a-en-curso-b2` ①. Lo que sigue sin vuelta atrás es `cerrado`.
+  assert.equal(canTransition('terminado', 'en_curso'), true, 'terminado vuelve a en curso (SCRUM-2010 B2)');
+  assert.equal(canTransition('cerrado', 'en_curso'), false, 'cerrado no vuelve atrás');
 });
 
 test('SCRUM-1900 · 🔴 empezarTrabajoAlAbrirParte: condicional, por merchant, y la fecha solo si falta', async () => {

@@ -264,3 +264,87 @@ vigila los contadores.
 > **[PENDIENTE DE B2]** `terminado → en_curso` (reabrir, hasta que se cierra; «Volver a en curso»).
 
 La última línea NO describe `main` hasta que S1 construya B2: va marcada para que nadie la lea como hecha.
+
+---
+
+## SCRUM-2010 B2 · SERVIDOR: «Volver a en curso» (`terminado → en_curso`) (S1) · rama `scrum-2010-volver-a-en-curso`
+
+**Medido contra:** `origin/main` = `5b11edba91016a6eb6a75d76a20b49857b3eea90` · 2026-12-11T10:06:43Z
+
+A9: sin fallo que generalice — no pude montar el banco Postgres local (el clasificador de permisos de mi sesión lo denegó) y no lo he rodeado: la mitad con base queda para el check obligatorio del CI, y se dice abajo.
+
+### El GO, con su localizador
+
+`D:/MILLONARIO/cobroFlash/panel-yaqu/eventos.log`:
+`{"item":"go-2010-reabrir","respuesta":"go",…,"cuando":"2026-12-11T07:16:35.528Z"}`. La tarjeta, según la cita del
+orquestador: «Falta una pieza: poder «Volver a en curso» un trabajo terminado (mientras no esté cerrado), con la
+opción en el «⋯» de la ficha. Afecta al cobro: mientras el trabajo vuelve a estar en curso, desaparece «Cobrar el
+resto», y vuelve cuando lo marcas otra vez terminado. Por eso te pido el sí aparte. Si dices que sí, también firmas
+el texto «Volver a en curso».» → **«Volver a en curso» queda FIRMADO.** Entra en `docs/microcopy/` cuando entre en
+el código, con el botón (S2/S4). Este tramo no pinta ningún texto.
+
+### Qué cambia
+
+| fichero | cambio |
+|---|---|
+| `src/modules/jobs/domain/job.service.ts` | `TRANSITIONS.terminado = ['cerrado', 'en_curso']`. `cerrado` sigue en `[]`. Ninguna otra arista cambia. |
+| `src/modules/quotes/app/routes/quotes.routes.ts` | solo un comentario: lo que SCRUM-195 decidió que no se hace es reabrir AUTOMÁTICAMENTE al colgar un adicional. Eso sigue igual; la reapertura manual existe desde B2. |
+| `tests/scrum2010-volver-a-en-curso-b2.test.mjs` | nuevo: ① la FSM (sin base, par a par); ② la ruta y ③ el dinero (con base desechable). 2 mutaciones. |
+| `tests/scrum2010-cuatro-estados-b1.test.mjs` | **cambio de exigencia DECLARADO**: el cable trampa de B1 ④ («la FSM cambió: "Volver a en curso" es B2 (S1, con su sí)») pasa a fijar la FSM con B2. |
+| `tests/scrum1900b-primer-parte-es-empezar.test.mjs` | **cambio de exigencia DECLARADO**: «terminado no vuelve atrás» pasa a ser «terminado vuelve a en curso; cerrado no vuelve atrás». |
+| `tests/scrum195-loop-adicional.test.mjs` | solo un comentario, la misma precisión que en `quotes.routes.ts`. |
+| `tests/scrum419-ci-declara-lo-que-no-corre.test.mjs` | el inventario de gateados declara `scrum2010-volver-a-en-curso-b2.test.mjs: 2`, con su motivo. |
+
+### El dinero, medido en el código (lo que pedía el encargo: «si había un cobro ya pedido o pagado, ¿qué pasa?»)
+
+- **Solo el PATCH escribe `Job.status`** (`jobs.routes.ts`, y `empezarTrabajoAlAbrirParte`, que solo sale de los
+  estados de «Por hacer»). Ningún webhook, cron ni cobro lee ni escribe el estado del trabajo. Lo único que el pago
+  escribe en el trabajo es `totalCobrado`, y eso es independiente del estado. Buscado `job.update(` / `updateMany(`
+  en todo `src/`.
+- **Un cobro ya pedido** (factura del tramo emitida, cobro pendiente): reabrir no toca la factura ni el cobro. El
+  enlace de pago sigue vivo y el cliente puede pagarlo con el trabajo en curso.
+- **Un cobro ya pagado**: igual, nada se mueve.
+- **«Cobrar el resto»** (`POST /:id/collect-rest`) exige `terminado` y responde 409 `job_not_finished` en curso.
+  La pantalla lo esconde sola, porque `jobNextAction` y `jobsView` ya lo condicionan a `terminado`. Al volver a
+  terminar, el tramo se elige por las facturas YA EMITIDAS de cada presupuesto, contadas dentro del cerrojo de
+  serie (SCRUM-814). Por eso emite el tramo que queda y nunca repite uno pedido o pagado; con el plan agotado da
+  409 `nothing_pending`.
+- **Conclusión: no hay ningún caso de dinero dudoso, así que no he parado.** ③ lo fija contra Postgres en el CI.
+
+### MI LECTURA, para que el orquestador la confirme o la corrija
+
+- **Quién puede reabrir: quien puede marcar terminado.** El técnico, en su trabajo, puede hoy pasar `en_curso →
+  terminado` (`status` no es campo solo de admin, salvo `cerrado`), y he dejado que también pueda deshacerlo. No
+  mueve dinero: solo esconde «Cobrar el resto», que de todos modos es solo de admin, hasta que se vuelve a
+  terminar. Si se quiere solo para admin, es añadir `status:'en_curso'` desde `terminado` a `adminOnlyJobField`,
+  y no lo he hecho sin que se decida.
+
+### CONTRATO (para S2/S4, botón «Volver a en curso» en el «⋯» de la ficha)
+
+```
+PATCH /admin/jobs/:id      { "status": "en_curso" }
+  desde terminado → 200, el trabajo serializado (status 'en_curso'; la cita scheduledAt NO cambia)
+  desde cerrado   → 409 { error: 'invalid_transition', from: 'cerrado', to: 'en_curso' }
+  ajeno/no existe → 404 { error: 'not_found' }
+```
+El botón solo debe salir con `status === 'terminado'` (nunca con `cerrado`). Volver a terminar es el `PATCH
+{ status: 'terminado' }` de siempre. Tras el 200, la escalera de la ficha vuelve a la de un trabajo en curso.
+
+### Rojo primero
+
+`tests/scrum2010-volver-a-en-curso-b2.test.mjs` contra `main` (dist compilado de `5b11edba9`): **① `not ok`**, y ②③
+saltan sin `LIBRO_PG_URL`. 🔴 **② y ③ NO están medidos aquí, ni en rojo ni en verde**: necesitan Postgres, y montar el
+banco local me lo denegó el clasificador de permisos de esta sesión. Leído en el código, contra main los dos
+caerían en su primer PATCH (`terminado → en_curso` = 409). Los corre el check obligatorio del CI («build + tests
+(con banco desechable)»): su resultado se mira en el PR antes de dar nada por cerrado.
+
+### Verde, con su población
+
+- `scrum2010-b2` ① 1/1 (② y ③ saltan con motivo) · `scrum2010-b1` 5/5 · `scrum1900b` 4/4.
+- Mutaciones (BASE verde 3/3, 5/5 y 4/4): las 2 de B2, las 4 de B1 y las 3 de 1900b **MUEREN (9/9)**. `job.service.ts`
+  queda con el mismo SHA-256 antes y después.
+- Vecinos: 319 ficheros (los que nombran `job.service`, `canTransition`, `jobs.routes`, `'terminado'`, `en_curso`,
+  `collect-rest`, `quotes.routes`, Parte L, 2010, 1900 o scrum195) → **2720 tests: 2632 pass · 0 fail · 88 skip**.
+  Los 88 saltos son todos de banco (`QA_DB_TEST`, `LIBRO_PG_URL`, `SERIE_PG_URL`, `TRAMOS_PG_URL`).
+- La propuesta de Parte L de arriba (S4) lleva «[PENDIENTE DE B2]»: cuando esta rama esté en `main`, esa línea ya
+  describe `main`. La redacción del máster es de S0; aquí no se toca.
