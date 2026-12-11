@@ -490,8 +490,10 @@ Mutaciones: catálogo → `tests/scrum2010e-pestanas-y-reagendar.test.mjs`.
 
 `node docs/master/evidencias/SCRUM-2010/banco-pestanas-agendado-facturar.mjs <salida> 86 112 [--arbol <rama>]`:
 yaqu.app, cuenta +qa (merchant 46), lista de Trabajos y ficha del trabajo 86 (Agendado, cita pasada del 18-nov), a
-**390 y 1280**. Chrome sin `--force-color-profile=srgb` (nunca-mas §5). Todo lo que no es GET se ABORTA (2 en cada
-modo, ninguna del producto: ninguna acción se confirma). «Reagendar» se pulsa para ABRIR el modal y no se confirma.
+**390 y 1280**. Chrome sin `--force-color-profile=srgb` (nunca-mas §5). Cada paso arranca de una carga limpia (la
+primera pasada dejaba el «⋯» del paso anterior abierto en la foto siguiente: era del banco, no del producto). Todo lo
+que no es GET se ABORTA y se apunta: en cada modo, 6 veces `POST /admin/entorno` (lo que la página manda al cargar),
+ninguna de un botón. «Reagendar» se pulsa para ABRIR el modal y no se confirma.
 Fotos y medidas en `D:/MILLONARIO/cobroFlash/qa-capturas/2010e/{antes,despues}/` (fuera del repo). El «antes» es
 producción (`/health` = `d2b773ed1`, el mismo `origin/main`).
 
