@@ -6,6 +6,8 @@ A9: comprobación → `tests/scrum2019-puestos-s6-s7.test.mjs`
 **Fecha:** 11-dic-2026 · **Carril:** S0 (normas, carriles y consultoría) · **Gate:** commit LOCAL; el push lleva GO
 nominal del fundador (encargo del orquestador)
 
+**Skill UI:** no cargada · no se toca ninguna pantalla ni estilo: `public/consultoria/` sólo se nombra para darle dueño en la tabla de carriles
+
 ## La orden, con su localizador
 
 Decisión del fundador, eventos.log, tarjeta `decision-puestos`, 2026-12-11T07:32:10.730Z, literal con sus erratas:
