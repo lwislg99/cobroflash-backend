@@ -142,12 +142,18 @@ test('SCRUM-1905 · H3b: la cabecera desconocida NO se adivina: queda sin decidi
   comprobarRecuento(plan);
   assert.equal(plan.mapeo.filaCabecera, 3);
   const col = plan.columnas;
-  // Tfno, E-mial, Domic., Pob, C.Post: el diccionario no las conoce → «ignorar», origen «ninguno».
-  for (const j of [1, 2, 3, 4, 5]) {
+  // E-mial, Domic., Pob: el diccionario no las conoce y su contenido no decide → «ignorar», origen «ninguno».
+  // (E-mial trae correos, pero compite por el correo con «Teléfono», reconocida: gana esa — SCRUM-1956e.)
+  for (const j of [2, 3, 4]) {
     assert.equal(col[j].rol, 'ignorar', `columna ${j} (${col[j].cabecera})`);
     assert.equal(col[j].origen, 'ninguno', `columna ${j} (${col[j].cabecera})`);
     assert.ok(col[j].muestras.length > 0, `columna ${j} sin muestras: la vista previa no podría enseñarla`);
   }
+  // SCRUM-1956e (aprobado por el orquestador, SCRUM-1656 c.23378): «Tfno» y «C.Post» tampoco se LEEN, pero la
+  // MAYORÍA de sus celdas valida (teléfonos, CP) → decide el CONTENIDO. Su control negativo, el caso «H3b CONTROL»
+  // de abajo: la MISMA cabecera con contenido que no valida sigue en «ignorar».
+  assert.deepEqual([col[1].cabecera, col[1].rol, col[1].origen], ['Tfno', 'telefono', 'contenido']);
+  assert.deepEqual([col[5].cabecera, col[5].rol, col[5].origen], ['C.Post', 'cp', 'contenido']);
   // «Teléfono» trae correos: la comprobación del código lo corrige a correo y lo DICE.
   assert.equal(col[7].rol, 'correo');
   assert.deepEqual({ de: col[7].correccion?.de, motivo: col[7].correccion?.motivo }, { de: 'telefono', motivo: 'contenido_no_casa' });
@@ -155,6 +161,62 @@ test('SCRUM-1905 · H3b: la cabecera desconocida NO se adivina: queda sin decidi
   assert.equal(col[8].rol, 'ignorar');
   assert.deepEqual(plan.recuento, { entrada: 8, importar: 3, rechazadas: 0, ignoradas: 5 });
 });
+
+// SCRUM-1956e · CONTROL NEGATIVO (condición de SCRUM-1656 c.23378): la MISMA cabecera que H3b, con «Tfno» y
+// «C.Post» llenas de texto que no valida como nada. Si sale teléfono o CP, lo ha decidido el NOMBRE, y el nombre
+// solo no decide nunca. El resto del fichero es el de H3b, fila por fila.
+const H3B_SIN_VALIDAR = [
+  'CLIENTES;;;;;;;;',
+  ';;;;;;;;',
+  H3B_CAB,
+  `Talleres Norte SL;ver ficha;info@tallernorte.es;C/ Industria 5;Bilbao;pendiente;${cif('B', '1234567')};contacto@tallernorte.es;`,
+  `Ana Pérez;llamar a la oficina;ana@ejemplo.es;C/ Mayor 3;Madrid;s/n;${dni(12345678)};ana.casa@ejemplo.es;llamar por la tarde`,
+  H3B_CAB,
+  `Carla Ruiz;no tiene;carla@ejemplo.es;Plaza Nueva 1;Sevilla;por confirmar;${dni(23456789)};;`,
+  'Total;;;;;;;;',
+].join('\n');
+
+test('SCRUM-1905 · H3b CONTROL: «Tfno» y «C.Post» con contenido que NO valida siguen sin decidir (el nombre solo no decide)', async () => {
+  const plan = await analizar(await csv(H3B_SIN_VALIDAR));
+  comprobarRecuento(plan);
+  assert.equal(plan.mapeo.filaCabecera, 3);
+  const col = plan.columnas;
+  for (const j of [1, 5]) {
+    assert.equal(col[j].rol, 'ignorar', `columna ${j} (${col[j].cabecera})`);
+    assert.equal(col[j].origen, 'ninguno', `columna ${j} (${col[j].cabecera})`);
+    assert.ok(col[j].muestras.length > 0, `columna ${j} sin muestras: no habría nada que validar`);
+  }
+  assert.deepEqual([col[1].cabecera, col[5].cabecera], ['Tfno', 'C.Post'], 'la misma cabecera que H3b');
+  const clientes = importables(plan);
+  assert.equal(clientes.length, 3, 'los tres clientes de H3b, para que lo de abajo no sea un «todos» sobre nadie');
+  for (const c of clientes) {
+    assert.deepEqual([c.mobile, c.phone, c.billingPostalCode], [null, null, null], `${c.name}: ni teléfono ni CP por el nombre`);
+  }
+});
+
+// SCRUM-1956e · Los controles negativos tienen que CAER si la cura decidiera por el nombre. Se corren con
+// `node docs/master/evidencias/SCRUM-1956/mutar-motor.mjs tests/scrum1905-importador-motor.test.mjs` (y meta:mutaciones).
+// (Los textos van en literal, repetidos: el lector del catálogo es por AST y solo lee literales.)
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // la cura ASIGNA por el nombre: «Tfno» → teléfono y «C.Post» → CP, valide o no su contenido.
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'const roles = COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));',
+    a: "const roles = /^tf|post/i.test(c.cabecera) ? [/^tf/i.test(c.cabecera) ? 'telefono' : 'cp'] : COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));",
+    cae: 'SCRUM-1905 · H3b CONTROL: «Tfno» y «C.Post» con contenido que NO valida siguen sin decidir (el nombre solo no decide)',
+  },
+  { // la misma, vista desde el cerebro: el control negativo del caso de la discrepancia también tiene que caer.
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'const roles = COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));',
+    a: "const roles = /^tf|post/i.test(c.cabecera) ? [/^tf/i.test(c.cabecera) ? 'telefono' : 'cp'] : COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));",
+    cae: 'SCRUM-1905 · cerebro: si discrepa en una columna que el código YA decidió, se marca para preguntar',
+  },
+  { // la sugerencia del modelo ya no se COMPRUEBA contra el contenido: «Tfno» llega como teléfono por lo que se llama.
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'if (COMPROBADORES[rol] && proporcion(datos, rol) < 0.5)',
+    a: 'if (false)',
+    cae: 'SCRUM-1905 · cerebro: si discrepa en una columna que el código YA decidió, se marca para preguntar',
+  },
+];
 
 test('SCRUM-1905 · H3b: con las columnas REASIGNADAS en la vista previa, los clientes salen completos', async () => {
   const tabla = await csv(H3B);
@@ -301,11 +363,24 @@ test('SCRUM-1905 · cerebro: si discrepa en una columna que el código YA decidi
   const plan = await analizar(await csv(H2), { cerebro: cerebroFalso(['nombre', 'apellidos', 'contacto', 'direccion', 'provincia', 'nif']) });
   // H2 no necesita ayuda (todas las columnas decididas): el modelo NI SE CONSULTA.
   assert.equal(plan.cerebro.consultado, false);
-  const h3b = await analizar(await csv(H3B), { cerebro: cerebroFalso(['notas', 'telefono', 'correo', 'direccion', 'ciudad', 'cp', 'nif', 'correo', 'ignorar']) });
+  const sugerido = ['notas', 'telefono', 'correo', 'direccion', 'ciudad', 'cp', 'nif', 'correo', 'ignorar'];
+  const h3b = await analizar(await csv(H3B), { cerebro: cerebroFalso(sugerido) });
   assert.equal(h3b.cerebro.consultado, true);
   assert.deepEqual(h3b.columnas[0].sugerencia, { rol: 'notas', origen: 'modelo', modelo: 'falso-1', discrepa: true });
   assert.equal(h3b.columnas[0].rol, 'nombre', 'la discrepancia no pisa lo que decidió el código');
-  assert.equal(h3b.columnas[1].sugerencia?.rol, 'telefono');
+  // SCRUM-1956e (SCRUM-1656 c.23378): «Tfno» ya la decide el código por CONTENIDO, y el modelo dice lo mismo →
+  // no queda nada que sugerir. La sugerencia sobre una columna SIN decidir se mira en «Domic.».
+  assert.deepEqual([h3b.columnas[1].rol, h3b.columnas[1].origen], ['telefono', 'contenido']);
+  assert.equal(h3b.columnas[1].sugerencia, undefined);
+  assert.deepEqual(h3b.columnas[3].sugerencia, { rol: 'direccion', origen: 'modelo', modelo: 'falso-1', discrepa: false });
+  // CONTROL NEGATIVO: misma cabecera, mismo modelo, «Tfno» y «C.Post» sin nada que valide. Ni el código asigna
+  // teléfono/CP ni se SUGIEREN: el contenido desmiente al modelo, y el nombre solo no decide nunca.
+  const neg = await analizar(await csv(H3B_SIN_VALIDAR), { cerebro: cerebroFalso(sugerido) });
+  assert.equal(neg.cerebro.consultado, true);
+  assert.deepEqual([neg.columnas[1].rol, neg.columnas[5].rol], ['ignorar', 'ignorar']);
+  assert.equal(neg.columnas[1].sugerencia, undefined, 'no se sugiere teléfono por el nombre');
+  assert.equal(neg.columnas[5].sugerencia, undefined, 'ni CP');
+  assert.equal(neg.columnas[3].sugerencia?.rol, 'direccion', 'control positivo: el modelo SÍ llega a este fichero');
 });
 
 test('SCRUM-1905 · cerebro: «ninguno», un adaptador que revienta y uno que devuelve basura dan el MISMO plan que sin cerebro', async () => {

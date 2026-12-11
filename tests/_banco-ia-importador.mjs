@@ -56,18 +56,53 @@ const ntel = (s) => { if (s == null) return null; const r = String(s).replace(/\
 const nmail = (s) => { if (s == null) return null; const r = String(s).trim().toLowerCase(); return r || null; };
 const CMP = { name: nstr, mobile: ntel, phone: ntel, email: nmail, taxId: nstr, billingAddress: nstr, billingPostalCode: nstr, billingCity: nstr };
 
+// ── SCRUM-1956d (S3) · CON QUÉ FILA SE EMPAREJA CADA ESPERADO ──
+// Hasta el 11-dic-2026 era «nombre igual y, si no, una SUBCADENA del otro», esperado a esperado: así
+// «Comunidad De Propietarios…» (antes en la lista) se quedaba la fila «Ríos» de Juan Pablo Ríos, porque
+// `propietarios` contiene `rios` (8 puntos de H con la cinta; SCRUM-1956). Ahora, en dos pasadas:
+//   ① nombre IGUAL, para todos los esperados antes que nada (lo exacto no se lo quita lo aproximado);
+//   ② para los que quedan, las PALABRAS de un nombre salen enteras y SEGUIDAS en el otro («Molina Vidal»
+//      dentro de «Antonio Molina Vidal»). Es un subconjunto de la subcadena de antes: no empareja nada
+//      que antes no emparejara. El exacto a secas no vale: deja ciegos los nombres que llegan solo con
+//      los apellidos (6 pares del banco). Lo atan los casos de `scrum1956d-corrector-exacto`.
+const palabras = (s) => (s == null ? [] : sinTildes(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+/** ¿Las palabras `a` salen enteras y seguidas dentro de `b`? */
+function contenidas(a, b) {
+  if (a.length === 0 || a.length > b.length) return false;
+  for (let i = 0; i + a.length <= b.length; i++) if (a.every((p, k) => b[i + k] === p)) return true;
+  return false;
+}
+function casanPorPalabras(a, b) {
+  return contenidas(a, b) || contenidas(b, a);
+}
+/** Para cada esperado, el índice de su fila en `nombres` (o -1). Una fila no se da dos veces. */
+export function empareja(esperado, nombres) {
+  const usadas = new Set(); const fila = esperado.map(() => -1);
+  const exactos = true;
+  if (exactos) esperado.forEach((esp, e) => {
+    const k = nstr(esp.name); if (!k) return;
+    const i = nombres.findIndex((n, j) => !usadas.has(j) && nstr(n) === k);
+    if (i >= 0) { usadas.add(i); fila[e] = i; }
+  });
+  esperado.forEach((esp, e) => {
+    if (fila[e] >= 0) return;
+    const k = nstr(esp.name), a = palabras(esp.name);
+    const i = nombres.findIndex((n, j) => !usadas.has(j) && nstr(n) && (nstr(n) === k || casanPorPalabras(a, palabras(n))));
+    if (i >= 0) { usadas.add(i); fila[e] = i; }
+  });
+  return fila;
+}
+
 export function corrige(esperado, clientes) {
   const filas = Array.isArray(clientes) ? clientes : [];
-  const usadas = new Set(); let ok = 0; const fallos = [];
-  for (const esp of esperado) {
-    const k = nstr(esp.name);
-    let i = filas.findIndex((f, j) => !usadas.has(j) && nstr(f?.name) === k);
-    if (i < 0) i = filas.findIndex((f, j) => !usadas.has(j) && nstr(f?.name) && (nstr(f.name).includes(k) || k.includes(nstr(f.name))));
-    if (i < 0) { fallos.push(`${esp.name}: FILA AUSENTE`); continue; }
-    usadas.add(i);
+  const pareja = empareja(esperado, filas.map((f) => f?.name));
+  let ok = 0; const fallos = [];
+  esperado.forEach((esp, e) => {
+    const i = pareja[e];
+    if (i < 0) { fallos.push(`${esp.name}: FILA AUSENTE`); return; }
     for (const c of CAMPOS) { const a = CMP[c](filas[i][c]), b = CMP[c](esp[c]); if (a === b) ok++; else fallos.push(`${esp.name}.${c}: «${filas[i][c]}» ≠ «${esp[c]}»`); }
-  }
-  const sobrantes = filas.length - usadas.size;
+  });
+  const sobrantes = filas.length - pareja.filter((i) => i >= 0).length;
   return { ok, total: esperado.length * CAMPOS.length, sobrantes, fallos };
 }
 
@@ -117,6 +152,93 @@ export function perdidasEnSilencio(tabla, plan) {
 }
 const objetivo = (n) => n.ok - 8 * n.sobrantes;
 
+// ── SCRUM-1956 (S3) · EL DESGLOSE POR CAUSA de los puntos que pierde el importador ──
+//
+// `corrige` dice CUÁNTOS puntos se pierden; esto dice POR QUÉ, con una causa por punto perdido, de
+// modo que la suma de las causas es EXACTAMENTE `total − ok` (lo exige scrum1956). Empareja con el
+// mismo `empareja` que `corrige` y además sabe de qué fila del plan salió cada cliente,
+// para mirar la fila CRUDA del fichero y el rol de cada columna.
+//
+// Las causas (claves estables; las de fila valen los 8 puntos del cliente, las de campo, 1):
+//   fila:<estado>:<motivo>          la fila está en el fichero y el motor NO la importa (su motivo)
+//   fila:importada_sin_emparejar     la fila se importa pero con un nombre que no casa con el esperado
+//   fila:su_fila_la_tomo_otro        su fila se importó, pero el corrector se la dio a OTRO esperado
+//                                    (dos esperados casan con la misma fila: «Ana Ríos» y «Juan Ríos»
+//                                    con la fila «Ríos»; hasta SCRUM-1956d también por subcadena)
+//   fila:no_esta_en_el_fichero       ninguna fila del fichero trae el nombre ni un dato del cliente
+//   campo:columna_<rol>              el dato está en la fila, en una columna con ese rol, y el campo sale vacío
+//   campo:no_esta_en_la_fila         el campo sale vacío y el dato no aparece en la fila
+//   campo:en_otro_campo              el campo trae el valor que se esperaba en OTRO campo del cliente
+//   campo:valor_distinto             el campo trae un valor, y no es el esperado ni el de otro campo
+//   campo:sobrante                   el campo trae un valor donde se esperaba vacío
+// Son exhaustivas por construcción: cada punto perdido cae en una y sólo una.
+const digitos = (s) => String(s ?? '').replace(/\D/g, '');
+/** ¿La celda trae el valor esperado de `campo`? (contiene, no igual: una celda puede llevar más cosas) */
+function celdaTrae(celda, campo, valor) {
+  if (valor == null || celda == null || celda === '') return false;
+  if (campo === 'mobile' || campo === 'phone') {
+    const d = digitos(valor).replace(/^34(?=\d{9}$)/, '');
+    return d.length >= 6 && digitos(celda).includes(d);
+  }
+  if (campo === 'email') return String(celda).toLowerCase().includes(String(valor).trim().toLowerCase());
+  const v = nstr(valor), c = nstr(celda);
+  return !!v && !!c && c.includes(v);
+}
+/** La fila cruda (índice 1-based del fichero) que lleva al cliente esperado, o null. Salta las que
+ *  ya dieron un cliente emparejado (`ocupadas`): si no, un duplicado se leería como la primera. */
+function filaDelEsperado(tabla, esp, ocupadas) {
+  const libre = (i) => !ocupadas.has(i + 1);
+  const k = nstr(esp.name);
+  const i = tabla.filas.findIndex((f, n) => libre(n) && k && nstr(f.join('')) && nstr(f.join('')).includes(k));
+  if (i >= 0) return i + 1;
+  for (const c of ['email', 'taxId', 'mobile', 'phone']) {
+    if (esp[c] == null) continue;
+    const j = tabla.filas.findIndex((f, n) => libre(n) && f.some((celda) => celdaTrae(celda, c, esp[c])));
+    if (j >= 0) return j + 1;
+  }
+  return null;
+}
+/**
+ * Desglosa por causa los puntos que pierde `plan` contra `esperado`. Devuelve `{ ok, total, perdidos,
+ * causas }`, con `ok`/`total` calculados igual que `corrige` y `perdidos === Σ causas === total − ok`.
+ */
+export function desglosa(esperado, tabla, plan) {
+  const importadas = plan.filas.filter((f) => f.estado === 'importar');
+  let ok = 0; const causas = {};
+  const suma = (clave, n) => { causas[clave] = (causas[clave] ?? 0) + n; };
+  // El MISMO emparejamiento que `corrige` (SCRUM-1956d): si no, el `ok` de los dos no cuadraría.
+  const pareja = empareja(esperado, importadas.map((f) => f.cliente?.name));
+  // Las filas que ya dieron un cliente emparejado, TODAS (también las que empareja un esperado posterior).
+  const ocupadas = new Set(pareja.filter((i) => i >= 0).map((i) => importadas[i].fila));
+  for (const [e, esp] of esperado.entries()) {
+    const i = pareja[e];
+    if (i < 0) {
+      const n = filaDelEsperado(tabla, esp, ocupadas);
+      const fp = n == null ? null : plan.filas.find((f) => f.fila === n);
+      if (!fp && filaDelEsperado(tabla, esp, new Set()) != null) suma('fila:su_fila_la_tomo_otro', CAMPOS.length);
+      else if (!fp) suma('fila:no_esta_en_el_fichero', CAMPOS.length);
+      else if (fp.estado === 'importar') suma('fila:importada_sin_emparejar', CAMPOS.length);
+      else suma(`fila:${fp.estado}:${fp.motivo}`, CAMPOS.length);
+      continue;
+    }
+    const fp = importadas[i], cli = fp.cliente, cruda = tabla.filas[fp.fila - 1] ?? [];
+    for (const c of CAMPOS) {
+      const a = CMP[c](cli[c]), b = CMP[c](esp[c]);
+      if (a === b) { ok++; continue; }
+      if (b == null) { suma('campo:sobrante', 1); continue; }
+      if (a == null) {
+        const j = cruda.findIndex((celda) => celdaTrae(celda, c, esp[c]));
+        suma(j < 0 ? 'campo:no_esta_en_la_fila' : `campo:columna_${plan.mapeo.columnas[j] ?? 'fuera_de_la_tabla'}`, 1);
+        continue;
+      }
+      const deOtro = CAMPOS.some((o) => o !== c && esp[o] != null && CMP[o](esp[o]) === CMP[o](cli[c]));
+      suma(deOtro ? 'campo:en_otro_campo' : 'campo:valor_distinto', 1);
+    }
+  }
+  const total = esperado.length * CAMPOS.length;
+  return { ok, total, perdidos: Object.values(causas).reduce((s, n) => s + n, 0), causas };
+}
+
 /** La mejor nota alcanzable con UNA edición de la vista previa (oráculo exhaustivo, como `h4.mjs`). */
 function mejorConUnaEdicion(tabla, m0, esperado, n0) {
   let mejor = { n: n0, edicion: null };
@@ -152,7 +274,8 @@ export async function medirJuego(juego, variante, cinta) {
   const conCinta = await analizar(tabla, { cerebro: crearCerebro({ adaptador: 'falso', guion: { 'importador.mapeo_columnas': { salida: { filaCabecera: cinta.filaCabeceraV4, columnas: columnasCinta } } } }) });
   const aceptadas = conCinta.columnas.filter((c) => c.sugerencia);
   const mapeoCinta = { ...conCinta.mapeo, columnas: conCinta.columnas.map((c) => c.sugerencia?.rol ?? c.rol) };
-  const nCinta = mapeoValido(tabla, mapeoCinta) ? corrige(esperado, clientesDe(planConMapeo(tabla, mapeoCinta))) : { ok: 0, total: n0.total, sobrantes: 0, fallos: ['mapeo con la cinta: no válido'] };
+  const planCinta = mapeoValido(tabla, mapeoCinta) ? planConMapeo(tabla, mapeoCinta) : null;
+  const nCinta = planCinta ? corrige(esperado, clientesDe(planCinta)) : { ok: 0, total: n0.total, sobrantes: 0, fallos: ['mapeo con la cinta: no válido'] };
   return {
     cifras: {
       total: n0.total,
@@ -163,6 +286,10 @@ export async function medirJuego(juego, variante, cinta) {
     detalle: {
       ncol: plan.ncol, ncolCinta: cinta.columnas.length, mapeo: plan.mapeo, edicion1: uno.edicion,
       cerebroCinta: conCinta.cerebro, fallos0: n0.fallos, recuento: plan.recuento,
+      // SCRUM-1956: el POR QUÉ de los puntos perdidos, sin 1 edición y aceptando la cinta. No se ancla
+      // (va en `detalle`, no en `cifras`): lo que se ancla son los puntos; esto los explica.
+      causas0: desglosa(esperado, tabla, plan),
+      causasCinta: planCinta ? desglosa(esperado, tabla, planCinta) : { ok: 0, total: n0.total, perdidos: n0.total, causas: { 'cinta:mapeo_no_valido': n0.total } },
       // Ley ① del motor: con cerebro o sin él, el MAPEO y las FILAS son los mismos.
       mismoPlanConCinta: JSON.stringify({ m: conCinta.mapeo, f: conCinta.filas }) === JSON.stringify({ m: plan.mapeo, f: plan.filas }),
     },

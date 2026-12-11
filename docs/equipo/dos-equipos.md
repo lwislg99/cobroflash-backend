@@ -57,6 +57,14 @@ La tabla con carril, ficheros y lo que no se le manda está en `orquestador.md` 
 | **S3** | bancos, sondas e instrumentos de medida | hoy en pausa; su carril se queda con ella |
 | **S4** | producto: microcopy firmada, parte, albarán, lista de Trabajos, **prototipos** | — |
 | **S5** | automatización y eficiencia: CI, vigías, relevo de sesiones, gasto de tokens | — |
+| **S6** · cliente de pruebas | usa YaQu cada día como una empresa inventada, SOLO en la cuenta +qa (merchant 46): presupuestos, partes, trabajos y facturas; cada fallo o confusión es un ticket con pasos, lo esperado y lo visto. No arregla nada | nace el 11-dic-2026 (SCRUM-2019) |
+| **S7** · diseño y marca | la página de consultoría, el layout de marca de los correos y, cuando los jefes lo decidan, la landing (§7.6). `DESIGN.md` manda; publicar exige GO nominal y todo texto visible, firma (regla 39) | nace el 11-dic-2026 (SCRUM-2019); S2 se queda con `public/dashboard/**` |
+
+**S6 y S7 nacen el 11-dic-2026** por decisión del fundador (eventos.log, tarjeta `decision-puestos`,
+2026-12-11T07:32:10.730Z: «si esos 3 puntos que me propones hazlos»), sobre la propuesta del orquestador
+(S6 cliente de pruebas, S7 diseño y marca, retro de los viernes). Fichas: `sesion-6.md` y `sesion-7.md`. La
+retro, en `retro.md`. Para lanzarlas hace falta además que el fundador añada `sesion-6` y `sesion-7` a la
+lista blanca de la instalación del lanzador (SCRUM-1549 §5): esa carpeta no la toca ninguna sesión.
 
 ### 2.2 · Equipo de Javier (aprobado por el fundador el 18-sep-2026 ~12:30Z)
 
@@ -134,6 +142,7 @@ clasificados por carpeta y nombre, y **por contenido** donde el nombre engañaba
 | `src/core/documentos/**` | **S1** | los usan presupuesto y factura |
 | `src/core/flags.ts` | **S1** | Parte P cerrada: **un flag nuevo es un cambio de máster, y lo decide un jefe** |
 | `src/modules/reports/**` | **S1** | |
+| `messaging/domain/emailLayout.ts` (el layout de marca compartido de TODOS los correos: colores, tarjeta, botón, pie) | **S7** | pasa de S1 (estaba sólo por la fila general) a S7 el 11-dic-2026: es la «plantilla de correo» del puesto de diseño y marca (SCRUM-2019; decisión del fundador en la tarjeta `decision-puestos`, y el reparto fino lo dio el orquestador de Luis ese día). Sólo este fichero: `email.service.ts`, que monta cada correo y lleva sus textos, sigue en S1. Lo importan `email.service.ts` (S1) y `auth.service.ts` (J3): S7 cambia el aspecto, y un cambio de su FIRMA (lo que reciben) se pacta con los dos |
 | todo lo demás de `src/` (quotes, jobs, expenses, maintenance, products, providers, metrics, search, team, templates, quoteRequests, ai, el resto de messaging y system, `core/`, `claude`, `gemini`, `mailer`) | **S1** | |
 | `prisma/schema.prisma` | **nadie** | A5 igual para los dos equipos: decisión → ALTER aditivo en las TRES bases, **que aplica Javier también para el equipo de Luis** → un PR. El sí lo da cualquier jefe. En un ticket que espera un ALTER, **esa parte es de Javier como jefe**, no de un puesto |
 
@@ -150,6 +159,7 @@ clasificados por carpeta y nombre, y **por contenido** donde el nombre engañaba
 | `dashboard/js/jobsView.js`, `parteDetailView.js`, `albaranDetailView.js` | **S4** | |
 | `dashboard/css/styles.css`, `dashboard/js/app.js`, `dashboard/js/api.js`, `dashboard/index.html`, `sw.js`, `tokens.css` | **S2** (contenedor) | toda vista nueva toca los cinco primeros: el otro equipo añade SU bloque marcado |
 | `dashboard/js/quoteRevisiones.js` | **S2** | fila propia para que no haya que deducirlo de la fila general: el 7-oct-2026 un puesto tuvo que preguntarlo. Confirma al dueño que ya tenía. Decisión del orquestador de Luis, 9-oct-2026 (SCRUM-1480). Los otros 64 ficheros del panel que sólo cubre la fila de abajo siguen igual, y el dueño de cualquiera se pregunta con el comando de carriles, no se deduce |
+| `consultoria/` (la página pública de consultorías, `/consultoria`) | **S7** | pasa de S2 (estaba sólo por la fila general) a S7 el 11-dic-2026 (SCRUM-2019). Es superficie pública: publicar un cambio exige GO nominal de un jefe, y todo texto visible, firma (regla 39) |
 | `dashboard/js/homeView.js` y todo lo demás de `public/` | **S2** | |
 
 ### 3.3 · Repositorio, documentos y automatización
@@ -158,6 +168,7 @@ clasificados por carpeta y nombre, y **por contenido** donde el nombre engañaba
 |---|---|---|
 | `docs/equipo/00-normas-comunes.md`, `00-normas-siempre.md`, `dos-equipos.md`, `trampas-del-entorno.md`, `afirmaciones-verificadas.md` | **S0** | el equipo de Javier propone por Jira (§5) |
 | `docs/equipo/version-en-curso` | **S0** | UNA línea, la versión en curso. La lee `scripts/equipo/version-declarada.mjs`, que es de S5 (SCRUM-1874). Fila pedida por S5 en `docs/master/SCRUM-1874.md`, «Huecos de carril» |
+| `docs/equipo/retro.md`, `docs/equipo/propuesta-puestos.md`, `docs/equipo/retros/` | **S0** | la norma de la retro, la investigación de puestos y los resúmenes de cada retro (S0 junta la retro en un solo PR, `retro.md` §4); nacen en SCRUM-2019 (11-dic-2026). Lo que cada puesto cambia en su ficha o su cicatriz sigue siendo suyo |
 | `docs/equipo/afirmaciones-verificadas-javier.md` | **J6** | lo crea J6 en su primera tanda |
 | `docs/equipo/orquestador.md` | **orquestador de Luis** | método común. Mientras no haya otro dueño, cada cambio se avisa al otro equipo con un comentario en Jira |
 | `docs/equipo/traspaso.md` / `traspaso-javier.md` | orquestador de Luis / **orquestador de Javier** | el ESTADO va por equipo; el de Javier lo crea su orquestador |
@@ -288,14 +299,16 @@ obligatorio sale rojo (`tests/scrum1295-carriles.test.mjs`). «quién» es `todo
 | `scripts/guard-pad-de-firma-cabe.mjs` | S3 | SCRUM-1755: cambiar sólo la regla de medida (hojas del índice + espera de las caras + LETRA en la salida), sin tocar ningún caso ni veredicto | SCRUM-1755 |
 | `src/modules/jobs/app/routes/albaranes.routes.ts` | J1 | sólo `POST /:id/facturar-parcial` y `POST /:id/convertir-en-factura`: el `message` de fallo de sellado sale solo con el estado `pendiente_de_sellado` (criterio de `quotesAdmin.routes.ts`), más lo mínimo para leer ese estado (la constante en el `import` y la variable del estado); `veriFactu` no cambia y no hay texto nuevo. Excepción firmada por el fundador en SCRUM-1779 c.22290 («Ok lo hacemos ya ahora y se lo ponemos en un mensaje»); el resto del fichero sigue siendo de S1 | SCRUM-1779 |
 | `public/dashboard/js/jobDetailView.js` | J1 | sólo el toast tras `facturar-parcial`: «⚠️ Factura emitida, revisa su registro» sale cuando la respuesta trae `message`, no cuando `veriFactu === false`; sin texto nuevo. Excepción firmada por el fundador en SCRUM-1779 c.22290; el resto del fichero sigue siendo de S2 | SCRUM-1779 |
+| `public/dashboard/index.html` | S3 | sólo QUITAR una línea: el `<script src="./js/csvImport.js">`, la carga del modal viejo de importar que SCRUM-1955 retiró (sin quien lo abra). Va en el MISMO commit que la línea `'csvImport.js'` de `tests/_banco-vistas.mjs` y la entrada de `public/sw.js`: `scrum662` exige que banco e índice cambien juntos. Concedida por el orquestador el 10-dic-2026 ~22:40Z; se agota con ese commit. El fichero `csvImport.js` no se borra aquí (es de J2, SCRUM-1955); el resto de `index.html` sigue siendo de S2 | SCRUM-1962 |
+| `public/sw.js` | S3 | sólo QUITAR una línea: `'/dashboard/js/csvImport.js'` de la caché, por el mismo motivo y en el mismo commit que la fila anterior. Concedida por el orquestador el 10-dic-2026 ~22:40Z; se agota con ese commit; el resto del fichero sigue siendo de S2 | SCRUM-1962 |
 
 ## 4 · Jira: las etiquetas y el ciclo del ticket
 
 El ciclo entero (abrir, coger, soltar, cerrar, limpiar) es **A13 de `00-normas-comunes.md`**, y vale igual
 para los dos equipos. Aquí solo va lo que es propio de dos equipos:
 
-- **Dos etiquetas en todo ticket:** equipo (`equipo-luis` / `equipo-javier`) y área (`area-s0` … `area-s5`,
-  `area-j1` … `area-j6`, según §3). Medido el 18-sep en Jira: **0 tickets** llevan ninguna de las 14; la
+- **Dos etiquetas en todo ticket:** equipo (`equipo-luis` / `equipo-javier`) y área (`area-s0` … `area-s7`,
+  `area-j1` … `area-j6`, según §3; `area-s6` y `area-s7` desde el 11-dic-2026, SCRUM-2019). Medido el 18-sep en Jira: **0 tickets** llevan ninguna de las 14; la
   misma consulta con `sesion-J1` devuelve 10, así que la consulta ve etiquetas.
 - La etiqueta de equipo es la del **dueño del área**, no la del equipo que tuvo la idea.
 - **Asignado al JEFE del equipo que lo trabaja** (Luis o Javier): las sesiones no tienen cuenta de Jira.
@@ -401,6 +414,15 @@ efecto y se le cuenta al jefe en plano.
      dos jefes (SCRUM-1648 c.22964 y SCRUM-1835 c.23049). Tiene fila en §3.3 (SCRUM-1648c). **Sigue abierta
      la otra mitad:** `.claude/settings.json` sigue siendo «de un jefe», y un PR que lo toca se sigue armando
      solo. Lo de arriba se queda como estaba, de historia.
+6. **¿La landing pasa a S7?** (SCRUM-2019, 11-dic-2026). La propuesta que aprobó el fundador daba a S7 «la
+   consultoría, la landing, el panel y los correos». Pero la landing (`index.html`, `precios.html`,
+   `landing.css`, `landing.js`, `precios.css`, `precios.js`, `login.html`, `register.html`…) es de **J3**, del
+   equipo de Javier (§3.2), y J3 la tocó por última vez el 24-nov-2026 (`cb97551fe`, SCRUM-1641). Cambiar de
+   dueño un fichero del otro equipo no lo decide un orquestador ni la S0 (§1, «una decisión escrita solo la
+   cambia quien la tomó»; §5.1). **Mientras tanto la landing sigue en J3**, y S7 nace con `public/consultoria/**`
+   y el layout de los correos. La pregunta va a los dos jefes, Javier por Jira (§5): **¿la landing pasa entera a
+   S7, se queda en J3, o S7 diseña y J3 construye?** «El panel» tampoco pasa: `public/dashboard/**` sigue en S2
+   (encargo del orquestador de Luis, 11-dic).
 
 **Comprobado contra casos reales:** el censo de los 80 tickets abiertos del orquestador (18-sep ~11:58Z, sobre
 `e76580b1`) casa cada ticket con un área de esta tabla. Salieron cuatro huecos: infraestructura (→ S5) y el

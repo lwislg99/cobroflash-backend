@@ -198,7 +198,9 @@ async function montarFiltros(rol) {
 
 // SCRUM-2009 (D1-A, SCRUM-2006 c.23354) · «Por hacer» (T1) delante y pulsada al entrar; «Todos» pasa al
 // final. Cambio de exigencia por DECISIÓN del fundador: las seis de c.22098 siguen, con su cuenta.
-const PESTANAS = ['Por hacer 2', 'Sin agendar 0', 'Agendado 1', 'En curso 1', 'Terminado 1', 'Cerrado 1', 'Todos 4'];
+// SCRUM-2010 B1 (decision-2010-estados = «b», eventos.log 2026-12-11T07:03:38.048Z): cambio de exigencia
+// DECLARADO. «Sin agendar» y «Agendado» se ven «Por hacer» y dejan de ser pestañas sueltas.
+const PESTANAS = ['Por hacer 2', 'En curso 1', 'Terminado 1', 'Cerrado 1', 'Todos 4'];
 
 test('SCRUM-1725i ① · pestañas de ESTADO con contador para los tres roles: «Por hacer» + las cinco de la ficha + «Todos»', async () => {
   const roles = ['admin', 'tecnico', 'contable'];
@@ -235,12 +237,10 @@ test('SCRUM-1725i ② · cada pestaña enseña SU estado; «Cerrado» enseña lo
     assert.deepEqual(ahora.trabajos, ['en_curso'], `🔴 (${rol}) la pestaña «En curso» no enseña solo lo que está en curso`);
     assert.deepEqual(ahora.plegados, [], `🔴 (${rol}) «Ver N cerrados» asoma en una pestaña que no tiene cerrados`);
 
-    // CONTROL NEGATIVO: una pestaña sin trabajos enseña VACÍO y lo dice; las pestañas siguen ahí.
-    v.pulsarPestana('Sin agendar');
-    ahora = v.leer();
-    assert.deepEqual(ahora.trabajos, [], `🔴 (${rol}) «Sin agendar» (0) enseña filas: un filtro que no encuentra nada no puede enseñar la lista`);
-    assert.deepEqual(ahora.vacio, ['No hay trabajos con ese filtro.'], `🔴 (${rol}) la pestaña vacía no lo dice`);
-    assert.deepEqual(ahora.pestanas, PESTANAS, `🔴 (${rol}) con la lista vacía desaparecen las pestañas: no habría forma de volver`);
+    // CONTROL NEGATIVO («una pestaña sin trabajos enseña VACÍO, lo dice, y la tira sigue»): vivía aquí
+    // sobre «Sin agendar 0». Con la tira de SCRUM-2010 B1 esta población no tiene ninguna pestaña a cero,
+    // así que el control se MUDA, entero, a `tests/scrum2010-cuatro-estados-b1.test.mjs` (① CONTROL
+    // NEGATIVO, sobre «Cerrado 0»). El cruce vacío estado × cobro sigue aquí, en ③.
 
     v.pulsarPestana('Todos');
     assert.deepEqual(v.leer(), enTodos, `🔴 (${rol}) al volver a «Todos» la lista no es la de antes`);
@@ -316,8 +316,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Las pestañas dejan de CONTAR su estado: todas dicen el total de la lista.
     fichero: 'public/dashboard/js/jobsView.js',
-    de: '      .concat(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))',
-    a: '      .concat(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, jobStatusMeta(estado).label, jobs.length]))',
+    // SCRUM-2010 B1 · RE-ANCLADA (OK del orquestador, 11-dic): la tira se pinta ahora desde
+    // JOBS_PESTANAS_DE_ESTADO (En curso · Terminado · Cerrado). La mutación es la misma: la cuenta de cada
+    // pestaña pasa a ser el total.
+    de: '      .concat(JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))',
+    a: '      .concat(JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, jobs.length]))',
     cae: 'SCRUM-1725i ① · pestañas de ESTADO con contador para los tres roles: «Por hacer» + las cinco de la ficha + «Todos»',
   },
   {
