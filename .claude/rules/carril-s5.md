@@ -7,6 +7,7 @@ paths:
   - "scripts/_trinquete-de-zona-hijo.mjs"
   - "scripts/vigilante-de-despliegue.mjs"
   - "scripts/aplicar-sql-despliegue.mjs"
+  - "scripts/auditoria-dependencias.mjs"
   - "scripts/vigia-despliegue-aviso.mjs"
   - "scripts/censo-guards-gateados.mjs"
   - "scripts/conflicto-de-registro.mjs"

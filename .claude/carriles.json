@@ -1,7 +1,7 @@
 {
-  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 9aa856bc7efd). NO se edita a mano: se cambia la tabla y se regenera.",
+  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 6c9b9cd217d9). NO se edita a mano: se cambia la tabla y se regenera.",
   "fuente": "docs/equipo/dos-equipos.md",
-  "sha": "9aa856bc7efd",
+  "sha": "6c9b9cd217d9",
   "areas": {
     "S0": "consultoría y auditoría: «¿esto existe hoy?», filtro de las afirmaciones de SU orquestador, dueña de `00-normas-comunes.md`, `dos-equipos.md` y `trampas-del-entorno.md`",
     "S1": "servidor: importes, presupuestos, gastos, mantenimientos, y el servidor de todo lo que no sea de J1-J3",
@@ -719,6 +719,13 @@
       "puesto": "S5",
       "tipo": "puesto",
       "linea": 213,
+      "dueno": "**S5**"
+    },
+    {
+      "patron": "scripts/auditoria-dependencias.mjs",
+      "puesto": "S5",
+      "tipo": "puesto",
+      "linea": 189,
       "dueno": "**S5**"
     },
     {
