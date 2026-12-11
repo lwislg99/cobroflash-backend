@@ -270,7 +270,11 @@ function banco() {
 const foto = (w, h, chars) => ({ name: 'IMG.jpg', type: 'image/jpeg', size: chars, _w: w, _h: h, _dataUrl: 'data:image/jpeg;base64,/9j/' + 'A'.repeat(chars) });
 
 test('SCRUM-2041 · 🔴 una foto de 16 MP que CABÍA se mandaba tal cual: ahora se reduce a 1600 px (obra) y 2000 px (ticket)', async () => {
-  for (const [uso, lado] of [['obra', 1600], ['ticket', 2000]]) {
+  const casos = [
+    ['obra', 1600],
+    ['ticket', 2000],
+  ];
+  for (const [uso, lado] of casos) {
     const { ctx, lienzos } = banco();
     const f = foto(4624, 3468, 600000); // ~600 KB de data-URI: por debajo del techo de 1,5 MB
     const r = await ctx.fotoParaGuardar(f, uso);
@@ -293,6 +297,15 @@ test('SCRUM-2041 · ✅ la foto pequeña NO se toca (cabe y no pasa del lado de 
   const f = foto(1200, 900, 300000);
   assert.equal(await ctx.fotoParaGuardar(f, 'obra'), f._dataUrl);
   assert.equal(lienzos.length, 0, '🔴 se ha recomprimido una foto que ya era pequeña');
+});
+
+test('SCRUM-2041 · 🔴 un uso que la tabla no conoce NO se convierte en otro: no se sube, con el aviso firmado (SCRUM-748)', async () => {
+  for (const uso of [undefined, '', 'foto', 'toString']) {
+    const { ctx, lienzos } = banco();
+    await assert.rejects(ctx.fotoParaGuardar(foto(4624, 3468, 600000), uso), (e) => typeof e.textoAprobado === 'string' && e.textoAprobado.length > 0,
+      `🔴 uso ${JSON.stringify(uso)}: se subió igual`);
+    assert.equal(lienzos.length, 0);
+  }
 });
 
 test('SCRUM-2041 · ✅ si reducirla no la hace más ligera, se queda la original', async () => {

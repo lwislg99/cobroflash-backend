@@ -69,6 +69,24 @@ El instrumento declara su población y lleva controles positivos: 100+ ficheros 
 imagen comparados como CONJUNTO, el `capture` escrito en HTML del jefe visto, y tres fuentes sintéticas (capture en
 HTML, capture a mano, `readAsDataURL` en una función) que tiene que ver.
 
+### Verde, con su población
+
+- `scrum2041` + vecinos (`scrum1938`, `1974`, `1981`, `1898b`, `1425`, `1038`, `1155`, `710b`, `748`): **129 tests ·
+  127 pass · 0 fail · 2 skip** (gateados por base de datos).
+- A mano, los que el pre-push no corre: `scrum836`, `411`, `262`, `414`, `419`, `1480f`, los cuatro `195`, `700`,
+  `719`, `810`, `601`, `709`, `1294` → **16 ficheros, 177 tests · 177 pass · 0 fail · 0 skip**.
+- **Tanda entera, primera pasada** (tras traer `main` = `78dee59b8`; build 0): **15.843 tests · 15.586 pass · 3 fail ·
+  254 skip.** Los tres, uno a uno:
+  - `scrum351` (topología de `node_modules`): 30 árboles DE OTRAS SESIONES con `node_modules` que no se resuelve
+    (`C:/yaqu-wt/s5-11dic-h6-punta`, `.claude/worktrees/*`). Es la máquina, no la rama (trampa conocida de S2).
+  - `scrum710b` (líneas base que comparten línea): era MI test, con `[['obra', 1600], ['ticket', 2000]]` en una línea.
+    Arreglado el test: un par por línea.
+  - `scrum748` (nadie convierte un desconocido en un estado concreto): era MI código,
+    `FOTO_LADO_POR_USO[uso] || FOTO_LADO_POR_USO.ticket`. Arreglado el CÓDIGO, no el guard: un uso desconocido no se
+    sube, con el aviso ya firmado; `scrum2041` lo fija con cuatro usos falsos (`undefined`, `''`, `'foto'`,
+    `'toString'`).
+- **Tanda entera, segunda pasada** (posterior al arreglo): ver «Tanda final» al pie.
+
 ### Los KB, antes y después (Chrome, con la función de verdad)
 
 Seis fotos reales de móvil (Samsung SM-A528B 16 MP, Samsung SM-A600FN 10 MP, iPhone 6 8 MP), copiadas a un

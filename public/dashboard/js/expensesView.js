@@ -1383,7 +1383,10 @@ function esHeifPorSuCabecera(dataUri) {
  * Devuelve un data-URI que cabe en la petición, o lanza el aviso firmado si no es una foto.
  */
 async function fotoParaGuardar(file, uso) {
-  const ladoDelUso = FOTO_LADO_POR_USO[uso] || FOTO_LADO_POR_USO.ticket;
+  // Un uso que la tabla no conoce NO se convierte en otro (SCRUM-748): no se sube, con el aviso de
+  // siempre. Lo vigila también `scrum2041`: toda llamada nombra un uso de la tabla.
+  const ladoDelUso = Object.prototype.hasOwnProperty.call(FOTO_LADO_POR_USO, uso) ? FOTO_LADO_POR_USO[uso] : null;
+  if (!ladoDelUso) throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE);
   const original = await fileToBase64(file);
   const cabe = original.length <= FOTO_TECHO_DATAURI;
 
