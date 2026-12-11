@@ -1194,3 +1194,10 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
 | En el registro, H6 queda «GASTADO para idiomas» | este apéndice |
 | La punta SIN empujar, con las cifras | mensaje de entrega |
 
+## Resultado (árbol final)
+
+- Commits, en orden: `429496991` (la lista, sin motor) · `72859819b` (motor + test nuevo + export declarado) · `2bb95ea61` (ejemplo de 1956m, PENDIENTE DEL OK) · merge de `origin/main` `908a9bffb` (`f700d03d5`, árbol de `main` = la base) · el registro con `mutar-motor.mjs` · este (resultado).
+- `npm run guards:entrada`: **187/187**, salida 0, al primer pase. Los de árbol entero que nombra (694, 710b, 737) más 1294 y 836: **45/45**.
+- `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban), **salida 0**.
+- LOCAL, sin empujar. El empuje lo hace el orquestador tras revisar el diff.
+
