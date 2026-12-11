@@ -1,4 +1,4 @@
-// SCRUM-2041 · banco de navegador: fotos, galería y peso, en yaqu.app con la cuenta QA.
+// SCRUM-2045 · banco de navegador: fotos, galería y peso, en yaqu.app con la cuenta QA.
 //
 // Abre yaqu.app con la cuenta QA (merchant 46; NUNCA la 47). La cookie sale de
 // `C:/Users/Admin/.yaqu-qa-sesion.txt` (la deja `node scripts/qa/sesion-panel.mjs login …`, fuera del
@@ -100,7 +100,7 @@ try {
       const img = x.getImageData(0, 0, 4624, 3468), d = img.data; let s = 11;
       for (let i = 0; i < d.length; i += 4) { s = (s * 16807) % 2147483647; const n = (s / 2147483647 - 0.5) * 40; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
       x.putImageData(img, 0, 0);
-      x.fillStyle = '#333'; x.font = 'bold 260px sans-serif'; x.fillText('SCRUM-2041 · QA', 300, 1800);
+      x.fillStyle = '#333'; x.font = 'bold 260px sans-serif'; x.fillText('SCRUM-2045 · QA', 300, 1800);
       const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92));
       const buf = new Uint8Array(await blob.arrayBuffer()); let bin = '';
       for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));

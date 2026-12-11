@@ -1,4 +1,4 @@
-// SCRUM-2041 · FOTOS: ELEGIRLAS DE LA GALERÍA Y QUE PESEN POCO.
+// SCRUM-2045 · FOTOS: ELEGIRLAS DE LA GALERÍA Y QUE PESEN POCO.
 //
 // Petición del PILOTO-1 que trajo el fundador (panel, 11-dic-2026 18:28Z), literal: «1 ademas de
 // sacar fotos con el movil elegirlas de la galeria […] 3 las fotos ocupan mucho apra nuestra base de
@@ -21,7 +21,7 @@
 // cual (4624×3468, sin tocar); ahora se reduce al lado de su uso. La pequeña no se toca.
 //
 // Lo que NO mide: un móvil de verdad (qué menú abre cada sistema sin `capture`), ni los KB reales
-// de una foto real — eso está medido en el navegador y apuntado en docs/master/SCRUM-2041.md.
+// de una foto real — eso está medido en el navegador y apuntado en docs/master/SCRUM-2045.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -170,7 +170,7 @@ const clave = (i) => `${i.fichero} · ${i.clave}`;
 
 // ── Los controles del instrumento (A3: un cero no es «limpio») ───────────────────────────────
 
-test('SCRUM-2041 · suelo: el censo declara su POBLACIÓN y ve lo que sabemos que está', () => {
+test('SCRUM-2045 · suelo: el censo declara su POBLACIÓN y ve lo que sabemos que está', () => {
   assert.ok(FICHEROS.length >= 100, `🔴 SUELO: solo ${FICHEROS.length} ficheros en public/dashboard/js`);
   assert.ok(INPUTS.length >= 9, `🔴 SUELO: solo ${INPUTS.length} inputs de imagen vistos`);
   // Control positivo de las DOS formas de capture: en HTML (el del jefe, que se queda) y a mano.
@@ -185,7 +185,7 @@ test('SCRUM-2041 · suelo: el censo declara su POBLACIÓN y ve lo que sabemos qu
   assert.ok(LLAMADAS.length >= 5, `🔴 SUELO: solo ${LLAMADAS.length} llamadas a fotoParaGuardar vistas`);
 });
 
-test('SCRUM-2041 · el censo de inputs de imagen es el CONJUNTO conocido (uno nuevo pide su regla aquí)', () => {
+test('SCRUM-2045 · el censo de inputs de imagen es el CONJUNTO conocido (uno nuevo pide su regla aquí)', () => {
   const vistos = [...new Set(INPUTS.map(clave))].sort();
   assert.deepEqual(vistos, Object.keys(REGLAS).sort(),
     '🔴 un input de imagen nuevo (o uno que ya no está): escribe en REGLAS si deja elegir de la galería y si se reduce');
@@ -193,13 +193,13 @@ test('SCRUM-2041 · el censo de inputs de imagen es el CONJUNTO conocido (uno nu
 
 // ── 1 · GALERÍA ──────────────────────────────────────────────────────────────────────────────
 
-test('SCRUM-2041 · 🔴 «hay capture»: ningún input de imagen abre SOLO la cámara (salvo el del jefe, con su gemelo)', () => {
+test('SCRUM-2045 · 🔴 «hay capture»: ningún input de imagen abre SOLO la cámara (salvo el del jefe, con su gemelo)', () => {
   const conCapture = INPUTS.filter((i) => i.capture).map(clave).filter((k) => k !== CAMARA_A_PROPOSITO);
   assert.deepEqual(conCapture, [],
     '🔴 hay capture: en el móvil abre la cámara directamente y no deja elegir de la galería (petición del PILOTO-1, 11-dic-2026)');
 });
 
-test('SCRUM-2041 · la excepción del jefe solo vale con su gemelo «Elegir foto» en la MISMA plantilla y sin capture', () => {
+test('SCRUM-2045 · la excepción del jefe solo vale con su gemelo «Elegir foto» en la MISMA plantilla y sin capture', () => {
   const camara = INPUTS.find((i) => clave(i) === CAMARA_A_PROPOSITO);
   const gemelo = INPUTS.find((i) => clave(i) === SU_GEMELO);
   assert.ok(camara && gemelo, '🔴 falta uno de los dos inputs del alta de gastos');
@@ -209,7 +209,7 @@ test('SCRUM-2041 · la excepción del jefe solo vale con su gemelo «Elegir foto
 
 // ── 2 · QUE PESEN POCO ───────────────────────────────────────────────────────────────────────
 
-test('SCRUM-2041 · 🔴 «sube sin reducir»: ningún fichero elegido se lee a data-URI fuera de los tres sitios con motivo', () => {
+test('SCRUM-2045 · 🔴 «sube sin reducir»: ningún fichero elegido se lee a data-URI fuera de los tres sitios con motivo', () => {
   const permitidas = [
     'expensesView.js · fileToBase64', // la entrada de `fotoParaGuardar`, que decide si reduce
     'expensesView.js · mostrarFotoElegida', // la vista previa del alta de gastos: no se manda
@@ -219,7 +219,7 @@ test('SCRUM-2041 · 🔴 «sube sin reducir»: ningún fichero elegido se lee a 
   assert.deepEqual(sobran, [], '🔴 sube sin reducir: este fichero se lee tal cual y se manda (pásalo por fotoParaGuardar)');
 });
 
-test('SCRUM-2041 · 🔴 cada llamada a fotoParaGuardar dice PARA QUÉ es la foto, y es el uso que toca', () => {
+test('SCRUM-2045 · 🔴 cada llamada a fotoParaGuardar dice PARA QUÉ es la foto, y es el uso que toca', () => {
   const sinDefinicion = LLAMADAS.slice().sort();
   assert.deepEqual(sinDefinicion, [
     'albaranDetailView.js · obra',
@@ -230,7 +230,7 @@ test('SCRUM-2041 · 🔴 cada llamada a fotoParaGuardar dice PARA QUÉ es la fot
   ]);
 });
 
-test('SCRUM-2041 · la tabla de lados: obra ~1600 px (el encargo) y ticket 2000 px (SCRUM-947: letra legible)', () => {
+test('SCRUM-2045 · la tabla de lados: obra ~1600 px (el encargo) y ticket 2000 px (SCRUM-947: letra legible)', () => {
   const t = tablaDeLados();
   assert.ok(t, '🔴 no encuentro `FOTO_LADO_POR_USO` en expensesView.js');
   assert.deepEqual(Object.keys(t).sort(), ['obra', 'ticket']);
@@ -269,7 +269,7 @@ function banco() {
 }
 const foto = (w, h, chars) => ({ name: 'IMG.jpg', type: 'image/jpeg', size: chars, _w: w, _h: h, _dataUrl: 'data:image/jpeg;base64,/9j/' + 'A'.repeat(chars) });
 
-test('SCRUM-2041 · 🔴 una foto de 16 MP que CABÍA se mandaba tal cual: ahora se reduce a 1600 px (obra) y 2000 px (ticket)', async () => {
+test('SCRUM-2045 · 🔴 una foto de 16 MP que CABÍA se mandaba tal cual: ahora se reduce a 1600 px (obra) y 2000 px (ticket)', async () => {
   const casos = [
     ['obra', 1600],
     ['ticket', 2000],
@@ -286,20 +286,20 @@ test('SCRUM-2041 · 🔴 una foto de 16 MP que CABÍA se mandaba tal cual: ahora
   }
 });
 
-test('SCRUM-2041 · 🔴 la que NO cabía se reduce al lado de SU uso (antes, todas a 2000)', async () => {
+test('SCRUM-2045 · 🔴 la que NO cabía se reduce al lado de SU uso (antes, todas a 2000)', async () => {
   const { ctx, lienzos } = banco();
   await ctx.fotoParaGuardar(foto(4624, 3468, 2 * 1024 * 1024), 'obra');
   assert.deepEqual([lienzos[0].w, lienzos[0].h], [1600, 1200]);
 });
 
-test('SCRUM-2041 · ✅ la foto pequeña NO se toca (cabe y no pasa del lado de su uso)', async () => {
+test('SCRUM-2045 · ✅ la foto pequeña NO se toca (cabe y no pasa del lado de su uso)', async () => {
   const { ctx, lienzos } = banco();
   const f = foto(1200, 900, 300000);
   assert.equal(await ctx.fotoParaGuardar(f, 'obra'), f._dataUrl);
   assert.equal(lienzos.length, 0, '🔴 se ha recomprimido una foto que ya era pequeña');
 });
 
-test('SCRUM-2041 · 🔴 un uso que la tabla no conoce NO se convierte en otro: no se sube, con el aviso firmado (SCRUM-748)', async () => {
+test('SCRUM-2045 · 🔴 un uso que la tabla no conoce NO se convierte en otro: no se sube, con el aviso firmado (SCRUM-748)', async () => {
   for (const uso of [undefined, '', 'foto', 'toString']) {
     const { ctx, lienzos } = banco();
     await assert.rejects(ctx.fotoParaGuardar(foto(4624, 3468, 600000), uso), (e) => typeof e.textoAprobado === 'string' && e.textoAprobado.length > 0,
@@ -308,7 +308,7 @@ test('SCRUM-2041 · 🔴 un uso que la tabla no conoce NO se convierte en otro: 
   }
 });
 
-test('SCRUM-2041 · ✅ si reducirla no la hace más ligera, se queda la original', async () => {
+test('SCRUM-2045 · ✅ si reducirla no la hace más ligera, se queda la original', async () => {
   const { ctx } = banco();
   const f = foto(1700, 1000, 50000); // ya muy comprimida: el lienzo daría ~75 000
   assert.equal(await ctx.fotoParaGuardar(f, 'obra'), f._dataUrl, '🔴 se ha mandado una «reducida» que pesa MÁS');

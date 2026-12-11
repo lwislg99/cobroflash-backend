@@ -19,10 +19,10 @@
 // botón y el texto en un parte firmado: un botón cuya única respuesta es un error no se pinta.
 //
 // La foto se reduce ANTES de subir con `fotoParaGuardar(file, 'obra')` (expensesView.js, SCRUM-947 y
-// SCRUM-2041): lado mayor 1600 px en JPEG a 0,8, la pequeña tal cual. Ya no hay atajo «sin ella, tal
+// SCRUM-2045): lado mayor 1600 px en JPEG a 0,8, la pequeña tal cual. Ya no hay atajo «sin ella, tal
 // cual»: era el camino por el que una foto de 16 MP entraba entera en la base de datos.
 //
-// SCRUM-2041 · los inputs NO llevan `capture` (petición del PILOTO-1, 11-dic-2026: «ademas de sacar
+// SCRUM-2045 · los inputs NO llevan `capture` (petición del PILOTO-1, 11-dic-2026: «ademas de sacar
 // fotos con el movil elegirlas de la galeria»): con él, el móvil abría la cámara sin dejar elegir.
 //
 // Sin `style=` en línea: el aspecto vive en styles.css (bloque «SCRUM-1938»).
@@ -299,7 +299,7 @@
     return (e && e.data && typeof e.data.message === 'string') ? e.data.message : '';
   }
 
-  /** data-URI de una foto de obra, reducida con `fotoParaGuardar` (SCRUM-2041: sin atajo «tal cual»). */
+  /** data-URI de una foto de obra, reducida con `fotoParaGuardar` (SCRUM-2045: sin atajo «tal cual»). */
   function dataUriDe(file) {
     return window.fotoParaGuardar(file, 'obra');
   }

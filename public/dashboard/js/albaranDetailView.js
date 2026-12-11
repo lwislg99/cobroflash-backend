@@ -994,7 +994,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       input.accept = 'image/jpeg,image/png,image/webp';
       input.style.display = 'none';
       page.appendChild(input);
-      // SCRUM-2041 · la foto se REDUCE antes de subir (`fotoParaGuardar(file, 'obra')`, expensesView.js:
+      // SCRUM-2045 · la foto se REDUCE antes de subir (`fotoParaGuardar(file, 'obra')`, expensesView.js:
       // 1600 px en JPEG a 0,8, la pequeña tal cual). Antes se leía y se mandaba entera: hasta 5 MB por
       // foto en la base de datos. El tope de 5 MB de antes de leer se queda (motivo de arriba).
       input.addEventListener('change', async () => {

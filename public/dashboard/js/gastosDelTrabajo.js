@@ -164,7 +164,7 @@ function abrirGastoCorto(job, alGuardar) {
   if (deQue.textContent) cuerpo.appendChild(deQue);
 
   // ── LA FOTO. Opcional: sin ticket se teclea y se guarda igual.
-  // SCRUM-2041 (petición del PILOTO-1, 11-dic-2026: «ademas de sacar fotos con el movil elegirlas de
+  // SCRUM-2045 (petición del PILOTO-1, 11-dic-2026: «ademas de sacar fotos con el movil elegirlas de
   // la galeria») · SIN `capture`: con él, el móvil abría la cámara directamente; sin él, Android e
   // iOS ofrecen hacer la foto O cogerla de la galería. Este modal tiene un solo botón, no dos como
   // el del jefe (que conserva su «Hacer foto» con cámara al lado de «Elegir foto»).

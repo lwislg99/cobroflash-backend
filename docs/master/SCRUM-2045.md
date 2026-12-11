@@ -1,6 +1,9 @@
-# SCRUM-2041 · FOTOS: elegirlas de la galería y que pesen poco
+# SCRUM-2045 · FOTOS: elegirlas de la galería y que pesen poco
 
-## SCRUM-2041 · Galería en todas las subidas de fotos y reducción antes de subir (S2) · rama `scrum-2041-fotos-galeria-y-peso`
+> **Nació como SCRUM-2041 por error:** el número estaba libre en git, pero en Jira ya era del equipo de Javier.
+> Renumerado a SCRUM-2045 el 11-dic-2026. La rama y sus primeros commits conservan el 2041.
+
+## SCRUM-2045 · Galería en todas las subidas de fotos y reducción antes de subir (S2) · rama `scrum-2041-fotos-galeria-y-peso`
 
 **Medido contra:** `origin/main` = `c01c1d719e2c0f0d2ca31b62bda10abaa9d91011` · 2026-12-11T18:47:09Z (hora de GitHub)
 
@@ -36,9 +39,9 @@ A9: sin fallo que generalice — la primera pasada del banco de navegador murió
 | `public/dashboard/js/parteFotos.js` | sin `capture` en el parte y en la pestaña del trabajo; `dataUriDe` → `fotoParaGuardar(file, 'obra')`, sin el atajo «si no está, tal cual». |
 | `public/dashboard/js/gastosDelTrabajo.js` | sin `capture` en el gasto corto del operario; `fotoParaGuardar(f, 'ticket')`. |
 | `public/dashboard/js/albaranDetailView.js` | la foto pasa por `fotoParaGuardar(file, 'obra')` (antes: `FileReader` y tal cual); el `mime` sale del data-URI. El tope de 5 MB de antes de leer se queda; si no se puede preparar, «No se pudo subir la foto.» (texto que ya existía). |
-| `tests/scrum2041-fotos-galeria-y-peso.test.mjs` | nuevo: AST (TypeScript) + banco. |
+| `tests/scrum2045-fotos-galeria-y-peso.test.mjs` | nuevo: AST (TypeScript) + banco. |
 | `tests/scrum1938-fotos-del-parte.test.mjs`, `tests/scrum1898b-gastos-del-trabajo-front.test.mjs` | fijaban `capture="environment"` (la decisión de entonces); ahora fijan su AUSENCIA, citando la petición del piloto. No es relajar un guard: la aceptación cambió por orden del fundador. |
-| `docs/master/evidencias/SCRUM-2041/banco-fotos-galeria-y-peso.mjs` | banco de navegador (antes/después) en yaqu.app +qa. |
+| `docs/master/evidencias/SCRUM-2045/banco-fotos-galeria-y-peso.mjs` | banco de navegador (antes/después) en yaqu.app +qa. |
 
 **Textos nuevos: 0. Estados nuevos: 0.** Servidor, esquema, `Attachment` y camino de emisión: 0 líneas. Lo ya guardado
 no se toca: la reducción solo actúa en el navegador, en las subidas nuevas.
@@ -57,7 +60,7 @@ no se toca: la reducción solo actúa en el navegador, en las subidas nuevas.
 
 ### Rojo primero
 
-`tests/scrum2041-fotos-galeria-y-peso.test.mjs` sobre `origin/main`: **rojo** por las razones correctas — «hay capture»
+`tests/scrum2045-fotos-galeria-y-peso.test.mjs` sobre `origin/main`: **rojo** por las razones correctas — «hay capture»
 (`gastosDelTrabajo.js · foto`, `parteFotos.js · data-parte-foto-fichero`, `parteFotos.js · data-trabajo-foto-fichero`),
 «sube sin reducir» (`albaranDetailView.js · renderAlbaranDetailView`, `parteFotos.js · dataUriDe`), las llamadas sin
 uso, sin tabla de lados. Los cuatro del banco necesitaban `dist/`; con él, y con el `expensesView.js` de `origin/main`
@@ -71,7 +74,7 @@ HTML, capture a mano, `readAsDataURL` en una función) que tiene que ver.
 
 ### Verde, con su población
 
-- `scrum2041` + vecinos (`scrum1938`, `1974`, `1981`, `1898b`, `1425`, `1038`, `1155`, `710b`, `748`): **129 tests ·
+- `scrum2045` + vecinos (`scrum1938`, `1974`, `1981`, `1898b`, `1425`, `1038`, `1155`, `710b`, `748`): **129 tests ·
   127 pass · 0 fail · 2 skip** (gateados por base de datos).
 - A mano, los que el pre-push no corre: `scrum836`, `411`, `262`, `414`, `419`, `1480f`, los cuatro `195`, `700`,
   `719`, `810`, `601`, `709`, `1294` → **16 ficheros, 177 tests · 177 pass · 0 fail · 0 skip**.
@@ -83,7 +86,7 @@ HTML, capture a mano, `readAsDataURL` en una función) que tiene que ver.
     Arreglado el test: un par por línea.
   - `scrum748` (nadie convierte un desconocido en un estado concreto): era MI código,
     `FOTO_LADO_POR_USO[uso] || FOTO_LADO_POR_USO.ticket`. Arreglado el CÓDIGO, no el guard: un uso desconocido no se
-    sube, con el aviso ya firmado; `scrum2041` lo fija con cuatro usos falsos (`undefined`, `''`, `'foto'`,
+    sube, con el aviso ya firmado; `scrum2045` lo fija con cuatro usos falsos (`undefined`, `''`, `'foto'`,
     `'toString'`).
 - **Tanda entera, segunda pasada** (posterior al arreglo): ver «Tanda final» al pie.
 
@@ -127,7 +130,7 @@ resolución completa):
 
 ### Verificación en navegador (yaqu.app, cuenta +qa, merchant 46; NUNCA la 47)
 
-`docs/master/evidencias/SCRUM-2041/banco-fotos-galeria-y-peso.mjs <salida> 24 81 [--arbol <rama>]`: parte
+`docs/master/evidencias/SCRUM-2045/banco-fotos-galeria-y-peso.mjs <salida> 24 81 [--arbol <rama>]`: parte
 PT-2026-016 (id 24, borrador) y trabajo 81, a **390 y 1280**, Chrome sin `--force-color-profile=srgb`. Solo escribe
 `POST /admin/partes/24/fotos` y su `DELETE`; todo lo demás se aborta (salió 1: `POST /admin/entorno` al cargar). La foto
 es de 16 MP generada en el propio navegador (grano, sin nada privado). Producción en `/health` = `c01c1d719`.
@@ -162,11 +165,11 @@ yaqu.app (`test-login` solo abre merchants: queda cubierto por el banco de `scru
 
 | aceptación (literal) | dónde se ve |
 |---|---|
-| GALERÍA: en cada sitio donde se sube una foto, el móvil deja elegir entre hacer la foto y cogerla de la galería | `tests/scrum2041-fotos-galeria-y-peso.test.mjs` («hay capture» + el censo de 9 inputs) · yaqu.app +qa, parte 24 y trabajo 81: input sin `capture` (tabla de arriba) |
-| Recibos de gastos incluidos | gasto corto del operario sin `capture` (`scrum1898b` + `scrum2041`); el del jefe ya tenía «Elegir foto» |
-| QUE PESEN POCO: lado mayor ~1600 px, JPEG ~0,8, canvas y toBlob, sin dependencias nuevas | `FOTO_LADO_POR_USO` + `scrum2041` (tabla y banco); 0 dependencias (canvas `toDataURL`, el de SCRUM-947) |
+| GALERÍA: en cada sitio donde se sube una foto, el móvil deja elegir entre hacer la foto y cogerla de la galería | `tests/scrum2045-fotos-galeria-y-peso.test.mjs` («hay capture» + el censo de 9 inputs) · yaqu.app +qa, parte 24 y trabajo 81: input sin `capture` (tabla de arriba) |
+| Recibos de gastos incluidos | gasto corto del operario sin `capture` (`scrum1898b` + `scrum2045`); el del jefe ya tenía «Elegir foto» |
+| QUE PESEN POCO: lado mayor ~1600 px, JPEG ~0,8, canvas y toBlob, sin dependencias nuevas | `FOTO_LADO_POR_USO` + `scrum2045` (tabla y banco); 0 dependencias (canvas `toDataURL`, el de SCRUM-947) |
 | Mide antes y después con fotos reales de 12 MP o más, en KB | tablas de este registro |
-| No se toca la foto si ya es pequeña | `scrum2041` «la foto pequeña NO se toca» · tabla: 900×1200 → 87 KB tal cual |
+| No se toca la foto si ya es pequeña | `scrum2045` «la foto pequeña NO se toca» · tabla: 900×1200 → 87 KB tal cual |
 | Lo ya guardado NO se recomprime | 0 líneas de servidor y de esquema (`git diff --stat`) |
 | Pruebas: ¿reducir quita legibilidad? medido | «Legibilidad de lo que es prueba» (ticket a 2000, 22,5 px la mayúscula de 2 mm) |
 | El logo de Ajustes no se toca | `settingsView.js` sin cambios; el test lo nombra como excepción |

@@ -164,7 +164,7 @@ test('SCRUM-1938 · BORRADOR: la sección «Fotos» va entre Materiales y las fi
   assert.equal(textoDe(conAttr(sec, 'data-parte-foto-hacer', '1')[0]), '📷 Hacer foto');
   const fichero = conAttr(sec, 'data-parte-foto-fichero', '1')[0];
   assert.ok(fichero, 'falta el input de cámara');
-  // SCRUM-2041 (petición del PILOTO-1, 11-dic-2026): sin `capture`, el móvil deja hacer la foto O
+  // SCRUM-2045 (petición del PILOTO-1, 11-dic-2026): sin `capture`, el móvil deja hacer la foto O
   // elegirla de la galería. Hasta entonces este test fijaba lo contrario (abrir la cámara trasera).
   assert.equal(attr(fichero, 'capture'), null, '🔴 lleva capture: en el móvil no deja elegir de la galería');
   assert.deepEqual(conAttr(sec, 'data-parte-foto').map((n) => attr(n, 'data-parte-foto')), ['501', '502'], 'cronológico, como llegan');

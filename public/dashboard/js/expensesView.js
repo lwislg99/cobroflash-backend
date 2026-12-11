@@ -1336,9 +1336,9 @@ function fileToBase64(file) {
 // un ticket (lo que necesita la lectura con IA de SCRUM-912).
 //
 // ✅ Una foto que YA cabía se manda tal cual, como hasta hoy: no se recomprime lo que funcionaba.
-// ⚠️ SCRUM-2041 lo cambia para las GRANDES: ver la tabla de abajo.
+// ⚠️ SCRUM-2045 lo cambia para las GRANDES: ver la tabla de abajo.
 //
-// ═══ SCRUM-2041 · QUE PESEN POCO ═══════════════════════════════════════════════════════════════
+// ═══ SCRUM-2045 · QUE PESEN POCO ═══════════════════════════════════════════════════════════════
 // Petición del PILOTO-1 (11-dic-2026): «las fotos ocupan mucho […] que se conviertan en un formato
 // que no ocupe nada». Una foto de 16 MP que CABÍA en la petición (~1 MB) se guardaba tal cual, con
 // sus 4624×3468 px; y todas las que no cabían, a 2000 px. Ahora cada llamada dice PARA QUÉ es la
@@ -1361,7 +1361,7 @@ const AVISO_FOTO_NO_SE_ABRE = 'No hemos podido abrir esta foto. Prueba con otra 
 // La que cabía se mandaba sin mirarla: un fichero pequeño que no es una imagen viajaba como
 // justificante y la pantalla no decía nada (medido en yaqu.app el 2-oct-2026). Ahora se ABRE
 // siempre; lo que se manda cuando abre sigue siendo el ORIGINAL, sin recomprimir.
-// (SCRUM-2041: el ORIGINAL si es pequeña; si pasa del lado de su uso, se reduce aunque quepa.)
+// (SCRUM-2045: el ORIGINAL si es pequeña; si pasa del lado de su uso, se reduce aunque quepa.)
 //
 // ⚠️ LA EXCEPCIÓN, y por qué: una HEIC pequeña en un navegador que no sabe abrir HEIC (Chrome)
 // hoy se guarda bien y el servidor la lee (`lecturaTicket.ts` admite `image/heic`). «No la sé
@@ -1379,12 +1379,12 @@ function esHeifPorSuCabecera(dataUri) {
   }
 }
 /**
- * La foto que se SUBE: `uso` es `'obra'` o `'ticket'` (SCRUM-2041; la tabla `FOTO_LADO_POR_USO`).
+ * La foto que se SUBE: `uso` es `'obra'` o `'ticket'` (SCRUM-2045; la tabla `FOTO_LADO_POR_USO`).
  * Devuelve un data-URI que cabe en la petición, o lanza el aviso firmado si no es una foto.
  */
 async function fotoParaGuardar(file, uso) {
   // Un uso que la tabla no conoce NO se convierte en otro (SCRUM-748): no se sube, con el aviso de
-  // siempre. Lo vigila también `scrum2041`: toda llamada nombra un uso de la tabla.
+  // siempre. Lo vigila también `scrum2045`: toda llamada nombra un uso de la tabla.
   const ladoDelUso = Object.prototype.hasOwnProperty.call(FOTO_LADO_POR_USO, uso) ? FOTO_LADO_POR_USO[uso] : null;
   if (!ladoDelUso) throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE);
   const original = await fileToBase64(file);
