@@ -1,0 +1,107 @@
+# SCRUM-2022 · Seguridad en el CI de un repo público: dependencias y secretos
+
+**11-dic-2026, ~09:30Z · S5 · `origin/main` = `d2de7ed45` · rama `scrum-2022-auditoria-dependencias` (LOCAL, sin empujar por orden del encargo).**
+
+Hallazgo (d) de S0 en SCRUM-2019: «no hay Dependabot, ni `npm audit`, ni escaneo de secretos en el CI».
+Medido aquí: **dos de las tres partes son ciertas y una no.**
+
+## Paso 1 · Qué está activo en GitHub (medido con `gh api`, solo lectura)
+
+| ajuste | estado medido | cómo |
+|---|---|---|
+| visibilidad | `public` | `GET repos/…` |
+| alertas de Dependabot | **apagadas** | `GET …/vulnerability-alerts` → 404; `…/dependabot/alerts` → 403 «disabled for this repository» |
+| Dependabot security updates (PR automáticos) | **apagadas** | `security_and_analysis.dependabot_security_updates = disabled`; `…/automated-security-fixes` → `enabled:false` |
+| `.github/dependabot.yml` | **no existe** | `git cat-file -e origin/main:.github/dependabot.yml` |
+| secret scanning (alertas para el dueño) | **apagado** | `secret_scanning = disabled`; `…/secret-scanning/alerts` → 404 «disabled» |
+| push protection (del repositorio) | **apagado** | `secret_scanning_push_protection = disabled` |
+| patrones genéricos / validez | apagados | `secret_scanning_non_provider_patterns`, `…_validity_checks = disabled` |
+| code scanning | sin análisis | `…/code-scanning/alerts` → 404 «no analysis found» |
+| informe privado de vulnerabilidades | apagado | `…/private-vulnerability-reporting` → `enabled:false` |
+| checks obligatorios (`protect-main`) | «build + tests (con banco desechable)», «guards de navegador (fuera de la tanda)» | `GET …/rulesets/18770370` |
+
+⚠️ **NO PUDE MIRAR:** la *push protection para usuarios* (de cuenta, no de repo). GitHub dice que «is enabled by default» y que
+«stops you from pushing secrets to public repositories». Pero no se lee desde la API del repositorio y no está medida aquí.
+
+## Lo que S0 no vio: el escaneo de secretos SÍ está en el CI, y es obligatorio
+
+`tests/scrum835-credenciales-en-el-historial.test.mjs` (SCRUM-835) barre **todos los blobs alcanzables del historial**: 17 formas
+de proveedor y la cadena de conexión, con un suelo de ≥ 5.000 blobs. Corre en la tanda, que decide el check obligatorio, y con
+`fetch-depth: 0`. Medido por efecto en el último CI verde de `main`, el run **48737339952** sobre `006b733a`:
+
+    ✔ SCRUM-835 · 🔴 NO HAY NINGUNA CREDENCIAL EN EL HISTORIAL
+    · blobs 29686 · leídos 29686 · binarios 1467 · saltados por tamaño (>2097152 B) 0
+
+Por eso **no se añade otro escáner de secretos al CI**: sería el mismo trabajo dos veces. El hueco de verdad es otro, y el CI no
+lo puede cerrar: **el CI ve el secreto DESPUÉS del push**, y en un repo público la rama de un PR ya es pública. Lo que lo corta
+antes es la **push protection de GitHub**, que es nativa y no de terceros. Va en el GO de abajo.
+
+## Paso 2 · Check informativo de `npm audit` (este commit)
+
+`scripts/auditoria-dependencias.mjs` + `.github/workflows/auditoria-dependencias.yml`. Sin terceros (regla 36): `npm audit`
+viene con npm, y `checkout`/`setup-node` son los que ya usa el CI. Permisos `contents: read`, sin secretos, y
+`--package-lock-only`, que no instala nada ni corre scripts de paquetes.
+
+**Es un trinquete contra `main`, no un «cero vulnerabilidades»:**
+
+| sale | cuándo |
+|---|---|
+| 0 ✅ | ningún aviso (paquete + GHSA) que `main` no tenga. La deuda existente se lista en el resumen y no tiñe el PR |
+| 1 🔴 | el árbol trae un aviso que `main` no tiene: es culpa del cambio y se arregla en su PR |
+| 2 🔴 | no pudo mirar: npm caído, JSON ilegible, informe v1 o población por debajo del suelo (100 dependencias de producción; `main` tiene 231) |
+
+Por qué no es «rojo si hay alguna»: `main` ya tiene 18, y un check rojo en todos los PR por algo que ningún PR ha hecho es
+un bloqueo de hecho que enseña a desconfiar de los rojos (la lección de `zona-roja.yml`, SCRUM-168).
+
+### Visto en rojo (A23), sobre el commit `d2ccb36f5` y con `git status` limpio tras cada restauración
+
+| caso | inyección | salida |
+|---|---|---|
+| verde real | ninguna | `exit 0` · 231 dependencias · deuda 1 crítica/12 altas/5 moderadas · 5 s |
+| 🔴 dependencia vulnerable nueva (REAL) | `npm install lodash@4.17.15 --package-lock-only --ignore-scripts` (numstat: package.json +1, package-lock.json +8/−1) | `exit 1`, nombra 5 GHSA de lodash (GHSA-35JH-R3H4-6JHM, GHSA-P6MC-M468-83GW…) |
+| 🔴 no pude mirar (REAL) | `npm_config_registry=http://127.0.0.1:9/` | `exit 2`, «connect ECONNREFUSED» en la base y en el árbol |
+| autoprueba (en el workflow, antes del real) | informes fabricados | verde con la misma deuda, rojo con aviso nuevo, 7 formas de ciego que salen 2 |
+| mutante «el comparador no ve nuevos» | `filter(() => false)` | la autoprueba cae ✔ |
+| mutante «sin suelo» | `if (false)` | la autoprueba cae ✔ |
+| mutante «el error de npm no es ciego» | `if (false) return {ciego…}` | **sobrevive**, y no es un agujero: la forma real del error de npm no trae `auditReportVersion`, así que lo caza la comprobación siguiente («formato desconocido») y sale ciego igual. Es defensa en profundidad |
+
+La forma real del error de npm con el registro caído es `{ message: "request to … failed, reason: …", error: { summary: "", detail: "" } }`.
+El motivo viene FUERA de `error`. La primera versión enseñaba un motivo vacío. Corregido, y fijado en la autoprueba.
+
+Tests que leen `.github/workflows`: 50 ficheros, mismos 17 fallos antes y después, comparados por nombre. En este árbol los 17
+caían por falta de `node_modules`. Con `node_modules` enlazado quedan 2, que importan `dist/` (producto compilado) y no llegan a
+leer ningún workflow. El CI los corre con su `build`.
+
+## Deuda medida (para un ticket APARTE, no es de este carril)
+
+`npm audit --omit=dev` sobre el lockfile de `main` el 11-dic-2026: **18 paquetes de producción vulnerables** (1 crítico, 12 altos,
+5 moderados; 78 avisos distintos). Con las de desarrollo, 44. Los que más pesan:
+
+- **`proxy-addr` < 2.0.8 — CRÍTICO** (GHSA-jqcg-44mw-7w3h, suplantación de IP vía subred IPv4 mapeada en IPv6). Viene de
+  `express`. Importa si la app usa `trust proxy`, que es lo habitual detrás de Railway. **No medido aquí si lo usa.**
+- `axios` (directa, SSRF por NO_PROXY), `nodemailer` (directa, inyección SMTP/CRLF; el arreglo es versión MAYOR 10.x),
+  `zod` (directa, agotamiento de memoria), `body-parser` y `path-to-regexp` (DoS), `form-data` (CRLF), `prisma` (vía
+  `@prisma/config`; el arreglo es versión MAYOR 7.x).
+
+Actualizar dependencias toca el producto en ejecución: es otro ticket y otro carril.
+
+## Para el fundador (ajustes del repo = exterior, GO en tarjeta)
+
+1. **Secret scanning + push protection del repositorio.** Corta el secreto ANTES de que se publique. Es lo único que cubre lo
+   que el CI no puede. Fuente: docs.github.com «About secret scanning»: *«Public repositories: Secret scanning runs
+   automatically for free.»* La push protection de repositorio «requires GitHub Secret Protection to be enabled», y la página
+   **no dice** si eso es gratis en un repo público. Se comprueba al encenderlo: si pide pagar, no se enciende.
+2. **Alertas de Dependabot** (solo avisos, sin PR). La página de GitHub no dice expresamente si son gratis en un repo público.
+   Mismo criterio que en el punto 1.
+3. **NO todavía:** Dependabot security updates (abre PR solos) ni `dependabot.yml`. Con 18 paquetes pendientes abriría una
+   ráfaga de PR, y aquí los PR se auto-mergean con el check obligatorio en verde. Antes, la decisión sobre la deuda.
+4. Paso 3 del ticket: si `auditoria-dependencias` sale limpio una semana, añadirlo a `protect-main` (también es ajuste del repo).
+
+Terceros considerados y **no instalados** (regla 36): un escáner de secretos de terceros en el CI (gitleaks o trufflehog).
+**No se propone**, porque el barrido de SCRUM-835 ya cubre ese hueco y la push protection nativa cubre el que queda.
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| 1. Medir qué está activo en los ajustes de GitHub (con `gh api`, solo lectura) | este fichero, tabla del paso 1 |
+| 2. Proponer UN check informativo primero: `npm audit --omit=dev` y un escaneo de secretos sobre el diff | `.github/workflows/auditoria-dependencias.yml` · `scripts/auditoria-dependencias.mjs`. El escaneo de secretos ya existe en la tanda obligatoria (SCRUM-835, run 48737339952): no se duplica |
+| 3. Si los checks salen limpios durante una semana, se proponen como obligatorios | NO HECHO → requiere empujar y una semana de runs; después, GO del fundador para el ruleset |

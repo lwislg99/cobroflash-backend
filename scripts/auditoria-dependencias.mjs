@@ -68,7 +68,9 @@ export function leerInforme(texto) {
   let j;
   try { j = JSON.parse(String(texto ?? '')); } catch { return { ciego: true, motivo: 'la salida de npm audit no es JSON' }; }
   if (!j || typeof j !== 'object') return { ciego: true, motivo: 'la salida de npm audit está vacía' };
-  if (j.error) return { ciego: true, motivo: `npm audit dio error: ${j.error.code ?? ''} ${String(j.error.summary ?? '').slice(0, 160)}`.trim() };
+  // Medido el 11-dic-2026 con el registro caído: `{ message: "request to … failed, reason: …",
+  // error: { summary: "", detail: "" } }` — el motivo viene FUERA de `error`, y `error` va vacío.
+  if (j.error) return { ciego: true, motivo: `npm audit dio error: ${[j.error.code, j.error.summary, j.message].filter(Boolean).join(' · ').slice(0, 200) || JSON.stringify(j.error).slice(0, 200)}` };
   if (j.auditReportVersion !== 2) return { ciego: true, motivo: `informe de npm audit en formato desconocido (auditReportVersion=${j.auditReportVersion})` };
   const deps = j.metadata?.dependencies;
   const poblacion = Number(deps?.prod);
@@ -176,6 +178,7 @@ export function autoprueba() {
   // ⛔ ciego, en todas sus formas: nunca verde
   for (const [nombre, texto] of [
     ['vacío', ''], ['no-JSON', 'npm ERR! network'], ['error de npm', JSON.stringify({ error: { code: 'ENOTFOUND', summary: 'registry' } })],
+    ['registro caído (forma real)', JSON.stringify({ message: 'request to http://127.0.0.1:9/ failed, reason: connect ECONNREFUSED', error: { summary: '', detail: '' } })],
     ['formato v1', JSON.stringify({ auditReportVersion: 1, advisories: {} })], ['sin metadata', JSON.stringify({ auditReportVersion: 2, vulnerabilities: {} })],
     ['población corta', informe({ prod: 3 })],
   ]) {
@@ -192,7 +195,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (args.includes('--autoprueba')) {
     const fallos = autoprueba();
     if (fallos.length) { for (const f of fallos) console.error('✗ ' + f); process.exit(1); }
-    console.log('✔ autoprueba: verde con la misma deuda · rojo con un aviso nuevo · ciego (6 formas) sale 2');
+    console.log('✔ autoprueba: verde con la misma deuda · rojo con un aviso nuevo · ciego (7 formas) sale 2');
     process.exit(0);
   }
   const i = args.indexOf('--base');
