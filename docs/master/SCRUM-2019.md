@@ -34,7 +34,7 @@ del lanzador vive en la carpeta instalada, que sólo toca el fundador (SCRUM-154
 | `.claude/carriles.json`, `.claude/rules/carril-*.md` | REGENERADOS con `node scripts/carriles.mjs generar` (nace `carril-s7.md`; S6 no tiene ficheros propios y no tiene regla) |
 | `docs/equipo/retro.md` | la norma de la retro |
 | `docs/equipo/00-normas-comunes.md` | UNA línea en A11 que remite a `retro.md`, marcada **SIN FIRMAR** |
-| `docs/equipo/propuesta-puestos.md` | la investigación, con la tabla y las cinco líneas para el fundador |
+| `docs/equipo/propuesta-puestos.md` | la investigación, con la tabla y las cinco líneas para el fundador; con los dos añadidos del fundador que pasó el orquestador: el puesto de IA (07:34:37Z) y el de ciberseguridad (07:49:07Z, §3bis) |
 | `tests/scrum2019-puestos-s6-s7.test.mjs` | los nombres de S6/S7, que no quede ningún `[0-5]` de puesto en `_carriles.mjs`, las fichas y la cerradura como proceso |
 
 ## Tres decisiones del reparto (orquestador de Luis, 11-dic, por delegación; MI LECTURA medida antes)
