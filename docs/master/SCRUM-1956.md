@@ -1087,4 +1087,8 @@ Con la BASE en verde en todos: 1956m barra **3 de 3 mueren**, 1956m títulos **4
 
 ## Resultado (árbol final)
 
-- Commits, en orden: `4d60922b4` (pieza 1) · `abacf8df5` (pieza 2 + reanclaje de 1956j) · `e89073fd6` (pieza 3, laboratorio, reanclaje de 1956b) · merge de `origin/scrum-1956l-titulos-encima` (`a136b9988`) en `54dab23fa` · `<registro>` · este (resultado).
+- Commits, en orden: `4d60922b4` (pieza 1) · `abacf8df5` (pieza 2 + reanclaje de 1956j) · `e89073fd6` (pieza 3, laboratorio, reanclaje de 1956b) · merge de `origin/scrum-1956l-titulos-encima` (`a136b9988`) en `54dab23fa` · `e48ada008` (registro) · este (resultado).
+- `npm run guards:entrada`: **187/187**, salida 0, al primer pase.
+- `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban), **salida 0**. `tests/scrum1956k-marca-adivinado.test.mjs` (de S2, traído con el merge), en verde sobre este árbol.
+- LOCAL, sin empujar. El empuje lo hace el orquestador tras revisar el diff.
+
