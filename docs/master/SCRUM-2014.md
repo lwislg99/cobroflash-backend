@@ -674,3 +674,85 @@ producción (`/health` = `d2b773ed1`). Fotos y medidas en `D:/MILLONARIO/cobroFl
   máquina y encuentra 30 `node_modules` rotos de otras sesiones. Es del entorno: sale igual en el árbol de
   SCRUM-2010e, y en el CI no hay otros worktrees.
 - **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
+
+---
+
+## SCRUM-2014e · El estado vacío de la pestaña «Facturas» de un trabajo: «Aún no hay facturas.» (S2) · rama `scrum-2014e-facturas-vacia`
+
+**Medido contra:** `origin/main` = `908a9bffb8671d5fa935997f095bb61aaa870cde` · 2026-12-11T16:49:27Z
+
+**Skill UI:** cargada (yaqu-premium-ui), ANTES de tocar `public/`. 0 CSS, 0 tokens, 0 `style=` nuevos, 0 componentes:
+reutiliza `parrafoVacioDeSeccion`, el mismo párrafo del vacío de Partes y Albaranes.
+
+A9: aviso → cicatriz S2 «Un instrumento que muta el árbol no se lanza para ver su ayuda: `meta-guard-mutaciones.mjs --help` arrancó el censo entero y le corté la salida a medias» — no se pudo comprobar: ningún guard ve qué lanzo ni con qué banderas; el árbol quedó limpio (`git status` y `git diff` con solo mis cambios), pero por suerte.
+
+### El encargo, con su localizador
+
+- Encargo del orquestador a S2, 11-dic (tarde): **SCRUM-2014 c.23394 ③** (S6). La pestaña «Facturas» de un trabajo sin
+  facturas enseñaba el botón «Factura del trabajo» y nada más; «Partes» y «Albaranes» sí dicen su vacío.
+- Paso 1 (medir y proponer, sin construir): yaqu.app, +qa/46, trabajo 112, solo GET, a 390 y 1280 → propuesta
+  «Aún no hay facturas.», bajo la barra del botón.
+- **Firma:** el orquestador, por delegación del fundador: **SCRUM-1656 comentario 23448** (leído en Jira antes de
+  tocar nada). Ficha: `docs/microcopy/2026-12-11-SCRUM-2014-facturas-vacia.md`.
+- Fuera y NO tocado: c.23394 ② (lo aceptado del presupuesto en la factura del trabajo: camino de emisión, GO del
+  fundador). El texto, a propósito, no dice dónde se factura lo aceptado.
+
+### Qué cambia
+
+| fichero | cambio |
+|---|---|
+| `public/dashboard/js/jobDetailView.js` | `ROTULOS_PARTES.vacioFacturas` con su marca `// APROBADO por el orquestador por delegación del fundador … (SCRUM-1656 comentario 23448)`; en la sección Facturas, `else factSec.appendChild(parrafoVacioDeSeccion(…))` cuando no hay lista. El vacío NO crea la sección (SCRUM-319: solo con lista o botón). El comentario que explicaba la ausencia del vacío («SIN texto de vacío … sin firmar») se sustituye por el porqué de ahora. |
+| `tests/scrum2014e-facturas-vacia.test.mjs` | nuevo: ① ② ③, catálogo de 4 mutaciones. |
+| `docs/microcopy/2026-12-11-SCRUM-2014-facturas-vacia.md` | ficha nueva, cita c.23448. |
+| `docs/master/evidencias/SCRUM-2014/banco-facturas-vacia.mjs` | banco de navegador (antes/después). |
+| `docs/equipo/cicatrices/S2.md` | la cicatriz de la A9. |
+
+**Textos nuevos: 1 (firmado). Estados nuevos: 0.** Servidor, esquema y camino de emisión: 0 líneas.
+
+### Rojo primero
+
+`tests/scrum2014e-facturas-vacia.test.mjs` con el `jobDetailView.js` de `origin/main`: ① **rojo** por la razón
+correcta («la pestaña Facturas vacía no dice «Aún no hay facturas.»»); ② y ③ verdes, a propósito: son la red de lo
+que NO debe cambiar (con una factura no sale el vacío; sin facturas ni botón no hay sección). El banco lleva control
+positivo: antes de juzgar, exige ver el vacío hermano «Aún no hay albaranes.».
+
+Mutaciones: catálogo → `tests/scrum2014e-facturas-vacia.test.mjs`.
+
+### Verde, con su población
+
+- `scrum2014e` 3/3.
+- Mutaciones (BASE sin mutar 3/3; guion que aplica cada una, corre SOLO este test, exige que caiga el caso NOMBRADO y
+  restaura los BYTES con `Buffer.compare`): **4/4 MUEREN** (sin el `else` · otro literal · el vacío también con
+  lista · la sección sin condición).
+- Vecinos + los de a mano, en una tanda: 116 ficheros (los 110 `tests/*.test.mjs` que nombran `jobDetailView` y los
+  seis que el pre-push no corre: `scrum836`, `scrum411`, `scrum378`, `scrum719`, `scrum810`, `scrum810b`) → **1055
+  tests: 1052 pass · 0 fail · 3 skip**. Los saltos: `scrum22` (gateado por `QA_DB_TEST`/`LIBRO_PG_URL`, de banco) y
+  dos de `scrum759`/`scrum810b` («no pude materializar la base de fusión»: el `git archive` de la base no cuajó bajo
+  la carga de la tanda). Esos dos ficheros, solos: **21/21, 0 skip**.
+- El censo de convenio de microcopy (SCRUM-1157, lo corre `scrum1215i`): la hoja nueva sale `APROBADO` por la marca
+  de SU línea; «fuera» 0 sobre 531 hojas. (Con una marca en minúsculas salía `SIN_COMENTARIO` y tumbaba `scrum1215i`:
+  lo cazó la tanda de vecinos, y se corrigió la marca, no el censo.)
+
+### Verificación en navegador (NO se escribe nada)
+
+`docs/master/evidencias/SCRUM-2014/banco-facturas-vacia.mjs <salida> 112 [--arbol <rama>]`: yaqu.app, cuenta +qa
+(merchant 46), trabajo 112 (presupuesto #18 aceptado, sin facturas), a **390 y 1280**, Chrome sin
+`--force-color-profile=srgb`. Todo lo que no es GET se ABORTA y se cuenta: 2 × `POST /admin/entorno` al cargar, en
+cada pasada; ningún botón pulsado salvo la pestaña «Facturas» (filtra en el cliente). El «antes» es producción
+(`/health` = `908a9bffb`); el «después» sirve los 212 `public/dashboard/{js,css}` de la rama. Fotos y medidas en
+`D:/MILLONARIO/cobroFlash/qa-capturas/2014e/{antes,despues}/` (fuera del repo).
+
+| | 390 | 1280 |
+|---|---|---|
+| antes: pestaña Facturas | «Factura del trabajo» y nada más (0 párrafos) | igual |
+| después: pestaña Facturas | «Factura del trabajo» y debajo **«Aún no hay facturas.»** (13 px, `rgb(106, 116, 110)`, el mismo gris del vacío de Albaranes) | igual |
+| desborde de la página · errores de página | no · 0 | no · 0 |
+
+### Antes de entregar
+
+- `npm run pre-push` sobre el commit de la feature (`2fa4823d6`): **verde**, 39 ficheros (guards:entrada 17 y los que
+  tumban 22), 170 tests, 0 hallazgos, 0 ciegos. La primera pasada de `guards:entrada` cayó en `scrum1294`: la frase
+  de un aviso de cicatriz es el tramo ENTERO antes del «→», y yo citaba solo un trozo; se citó entero.
+- Los seis que el pre-push no corre (836, 411, 378, 719, 810, 810b) van en la tanda de vecinos de arriba.
+- Los 5 de árbol entero que solo corren en el CI (195, 414, 694, 710b, 737), a mano: **38/38, 0 skip**.
+- **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.

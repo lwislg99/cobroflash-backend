@@ -23,8 +23,9 @@ import { medirBanco } from './_banco-ia-importador.mjs';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // ① deshecho: el NIF malo vuelve a tumbar la fila entera.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
-    de: "if (!cliente.name)",
-    a: "if (cliente.taxId === null && dudas.some((d) => d.motivo === 'nif_no_valido')) return { ...conDudas, estado: 'rechazada', motivo: 'nif_no_valido' };\n    if (!cliente.name)",
+    // SCRUM-1956m cambió la comprobación del nombre (sin letras ni cifras no es nombre): se ancla a la línea nueva.
+    de: "if (!/[\\p{L}\\p{N}]/u.test(cliente.name))",
+    a: "if (cliente.taxId === null && dudas.some((d) => d.motivo === 'nif_no_valido')) return { ...conDudas, estado: 'rechazada', motivo: 'nif_no_valido' };\n    if (!/[\\p{L}\\p{N}]/u.test(cliente.name))",
     cae: 'SCRUM-1956 · ① un NIF con la letra mal invalida EL CAMPO: la fila entra con su nombre y sus datos, sin NIF y con la duda',
   },
   { // ① a medias: el NIF malo se descarta, pero sin decirlo (sin la duda).
