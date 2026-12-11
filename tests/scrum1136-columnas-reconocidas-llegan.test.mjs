@@ -14,7 +14,7 @@
 // pasaba por el modal viejo (`csvImport.js`), /import/preparar, /import y `importarClientes`. SCRUM-1955
 // retiró las dos rutas y el modal se queda sin quien lo abra (`openImportCsvModal` no tiene llamador):
 // el test medía un camino que ya no usa nadie, y caía en cuanto el banco dejaba de cargar el modal
-// (medido: 3 de 5 casos rojos al quitar la carga). Ahora mide el camino que usa el profesional, con la
+// (medido el 10-dic-2026: 3 de 5 casos rojos al quitar la carga). Ahora mide el camino que usa el profesional, con la
 // misma vara: cada campo que el motor reconoce LLEGA al cliente creado. La población deja de ser
 // `CAMPOS_CLIENTE` (el servicio viejo) y pasa a ser `ROLES` del motor. El registro del 28-sep no se
 // borra: docs/master/SCRUM-1136.md, y el cambio en docs/master/SCRUM-1962.md.
