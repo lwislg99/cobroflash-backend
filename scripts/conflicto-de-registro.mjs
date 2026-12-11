@@ -43,6 +43,18 @@
 // arreglarle el conflicto es empujarlo hacia `main`. Así que se mira ANTES que nada, con el dato
 // de la lista que el workflow lee al empezar la pasada: armado → se sigue; sin armar → no se
 // toca; y si el dato falta o tiene una forma que no se conoce → «no pude mirar».
+//
+// ── 🔴 LA CERRADURA 3: SIN CONFLICTO NO ES BIEN JUNTADO (SCRUM-2039, parte 2) ────────────────
+// `union` junta dos apéndices sin marcas y, si comparten líneas («## Medido», la cabecera de una
+// tabla…), los ENTRELAZA. Pasó con 1956o (`2a61774a6`) y 1956q (`6b13c009c`): con sus padres
+// reales, este fichero devolvía EMPUJAR (medido el 11-dic-2026). Ahora, después del merge y antes
+// del commit, cada registro en conflicto tiene que ser «main entero + el apéndice del PR detrás»:
+// la comprobación de S0, `apendiceAlFinal()`. Si no lo es, no se empuja y el job dice cuál y dónde.
+// Y el merge se hace con MAIN como «ours» (decisión del orquestador, 11-dic): union pone primero
+// las líneas de «ours», y con el PR delante el apéndice quedaba ANTES del de main. Medido sobre los
+// 130 merges que había empujado el job: con el PR delante pasan la comprobación 1; con main
+// delante, 98 (el detalle, en `docs/master/SCRUM-2039.md`). Fuera de los registros, invertir no
+// cambia ningún árbol (0 de 130). El merge sigue siendo hijo de la cabeza del PR.
 // ═════════════════════════════════════════════════════════════════════════════════════════
 import fs from 'node:fs';
 import path from 'node:path';
@@ -124,6 +136,130 @@ export function mezclar(git, { cabeza, main, fuente }) {
   return { estado: 'CONFLICTO', arbol, ficheros };
 }
 
+/** Las líneas de un texto como las cuenta `grep -c ''`: una última sin salto también cuenta. */
+export function contarLineas(texto) {
+  const t = String(texto || '');
+  return (t.match(/\n/g) || []).length + (t && !t.endsWith('\n') ? 1 : 0);
+}
+
+/**
+ * SCRUM-2039 · ¿es el registro `fichero` de `resultado` «main entero + algo DETRÁS»?
+ *
+ * La comprobación de S0 (`docs/equipo/nunca-mas.md`, entrada 8): `git diff -U0 <main> <resultado>`
+ * da UN solo tramo y empieza por `@@ -N,0`, con N = las líneas del registro en main. `resultado`
+ * puede ser un commit o un árbol.
+ *
+ * Diff fijado a mano para que la configuración de nadie mueva los tramos: sin color, sin diff ni
+ * textconv externos, `myers` y SIN la heurística de sangría (con ella, git puede subir un bloque
+ * añadido por encima de una línea igual a su última y partirlo de su sitio).
+ *
+ * EXCEPCIÓN, una y medida: si main acaba SIN salto de línea, un apéndice detrás obliga a ponérselo,
+ * y el tramo es `@@ -N +N,M @@` (el `-` es la última línea de main, el primer `+` la misma). Caso
+ * real: `baa127332`. Pasa SOLO si esa línea no cambia. 64 de los 1.522 registros de `main` acababan
+ * así el 11-dic-2026: sin la excepción, ninguno se podría juntar solo.
+ *
+ * @returns {{estado:'BIEN', tramos:string[], n:number, porque?:string}
+ *          |{estado:'MAL', tramos:string[], n:number, porque:string}
+ *          |{estado:'NO-PUDE-MIRAR', motivo:string}}
+ */
+export function apendiceAlFinal(git, { main, resultado, fichero }) {
+  const enMain = git(['cat-file', 'blob', `${main}:${fichero}`]);
+  if (enMain.status !== 0) {
+    return { estado: 'NO-PUDE-MIRAR', motivo: `no pude leer ${fichero} en ${main}: ${enMain.stderr.trim()}` };
+  }
+  const n = contarLineas(enMain.stdout);
+  const d = git(['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--diff-algorithm=myers',
+    '--no-indent-heuristic', '-U0', main, resultado, '--', fichero]);
+  if (d.status !== 0) {
+    return { estado: 'NO-PUDE-MIRAR', motivo: `git diff salió con ${d.status}: ${d.stderr.trim()}` };
+  }
+  const lineas = d.stdout.split('\n');
+  const donde = lineas.findIndex((l) => l.startsWith('@@ '));
+  const tramos = lineas.filter((l) => l.startsWith('@@ ')).map((l) => (l.match(/^@@ [^@]* @@/) || [l])[0]);
+  if (tramos.length !== 1) {
+    const porque = tramos.length
+      ? `${tramos.length} tramos contra main: el apéndice no está entero al final (entrelazado)`
+      : 'ningún tramo contra main: el resultado no añade nada (el apéndice se perdió)';
+    return { estado: 'MAL', tramos, n, porque };
+  }
+  const m = tramos[0].match(/^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@$/);
+  if (!m) return { estado: 'NO-PUDE-MIRAR', motivo: `cabecera de tramo que no sé leer: ${tramos[0]}` };
+  const ini = Number(m[1]);
+  const cnt = m[2] === undefined ? 1 : Number(m[2]);
+  if (ini === n && cnt === 0) return { estado: 'BIEN', tramos, n };
+
+  const sinSalto = enMain.stdout !== '' && !enMain.stdout.endsWith('\n');
+  const ultima = enMain.stdout.slice(enMain.stdout.lastIndexOf('\n') + 1);
+  const cuerpo = lineas.slice(donde + 1);
+  if (sinSalto && ini === n && cnt === 1
+      && cuerpo[0] === '-' + ultima && (cuerpo[1] || '').startsWith('\\') && cuerpo[2] === '+' + ultima
+      && cuerpo.slice(3).every((l) => l === '' || l.startsWith('+') || l.startsWith('\\'))) {
+    return { estado: 'BIEN', tramos, n, porque: 'main acababa sin salto de línea: se le puso y el apéndice va detrás' };
+  }
+  return {
+    estado: 'MAL', tramos, n,
+    porque: ini === 0 && n > 0 ? 'un tramo, pero DELANTE de main entero (@@ -0,0)' : `un tramo, pero no al final (main tiene ${n} líneas)`,
+  };
+}
+
+/**
+ * SCRUM-2039 · para `npm run pre-push`: los merges de main que la rama trae y aún no ha empujado.
+ *
+ * Merges = los de `cabeza` que no están en `excluir` (por defecto, en ningún remoto de origin) y
+ * cuyo segundo padre ya está en `main`. Registros = los que tocaron los dos lados de alguno de
+ * ellos (los únicos que `union` pudo juntar). Y cada uno se mira en la PUNTA contra el último main
+ * que la rama trae (`merge-base cabeza main`): así un registro rehecho después del merge cuenta
+ * como rehecho, que es lo que pide la entrada 8 de `nunca-mas.md`.
+ *
+ * @returns {{estado:'NADA'|'BIEN'|'MAL', merges:string[], referencia?:string,
+ *            ficheros:{fichero:string, estado:string, tramos?:string[], porque?:string, motivo?:string}[]}
+ *          |{estado:'NO-PUDE-MIRAR', motivo:string, merges:string[], ficheros:[]}}
+ */
+export function registrosTraidosDeMain(git, { cabeza: refCabeza = 'HEAD', main: refMain = 'origin/main', excluir = ['--remotes=origin'] } = {}) {
+  const ciego = (motivo) => ({ estado: 'NO-PUDE-MIRAR', motivo, merges: [], ficheros: [] });
+  const sha = (ref) => {
+    const r = git(['rev-parse', '--verify', '--quiet', ref + '^{commit}']);
+    return r.status === 0 && OID.test(r.stdout.trim()) ? r.stdout.trim() : null;
+  };
+  const cabeza = sha(refCabeza);
+  const main = sha(refMain);
+  if (!cabeza || !main) return ciego(`no pude resolver ${cabeza ? refMain : refCabeza}`);
+
+  const rl = git(['rev-list', '--merges', '--topo-order', cabeza, '--not', ...excluir]);
+  if (rl.status !== 0) return ciego(`rev-list salió con ${rl.status}: ${rl.stderr.trim()}`);
+  const merges = [];
+  const ficheros = new Set();
+  for (const m of rl.stdout.split('\n').filter(Boolean)) {
+    const p1 = sha(m + '^1');
+    const p2 = sha(m + '^2');
+    if (!p1 || !p2) return ciego(`no pude leer los padres de ${m}`);
+    const deMain = git(['merge-base', '--is-ancestor', p2, main]);
+    if (deMain.status === 1) continue;
+    if (deMain.status !== 0) return ciego(`merge-base --is-ancestor salió con ${deMain.status}`);
+    const base = git(['merge-base', p1, p2]);
+    if (base.status !== 0 || !OID.test(base.stdout.trim())) return ciego(`${m}: sus padres no tienen base común`);
+    const tocados = (p) => {
+      const r = git(['diff', '--no-renames', '--name-only', '-z', base.stdout.trim(), p]);
+      return r.status === 0 ? r.stdout.split('\0').filter((f) => RUTA_DE_REGISTRO.test(f)) : null;
+    };
+    const a = tocados(p1);
+    const b = tocados(p2);
+    if (!a || !b) return ciego(`${m}: no pude listar lo que tocó cada lado`);
+    merges.push(m);
+    for (const f of a) if (b.includes(f)) ficheros.add(f);
+  }
+  if (!merges.length) return { estado: 'NADA', merges, ficheros: [] };
+
+  const ref = git(['merge-base', cabeza, main]);
+  const referencia = ref.stdout.trim();
+  if (ref.status !== 0 || !OID.test(referencia)) return ciego('no pude calcular el último main que trae la rama');
+  const vistos = [...ficheros].sort().map((fichero) => ({ fichero, ...apendiceAlFinal(git, { main: referencia, resultado: cabeza, fichero }) }));
+  if (vistos.some((v) => v.estado === 'NO-PUDE-MIRAR')) {
+    return { estado: 'NO-PUDE-MIRAR', motivo: vistos.filter((v) => v.motivo).map((v) => v.motivo).join(' · '), merges, ficheros: vistos };
+  }
+  return { estado: vistos.some((v) => v.estado === 'MAL') ? 'MAL' : 'BIEN', merges, referencia, ficheros: vistos };
+}
+
 /**
  * LA DECISIÓN. No escribe nada en ninguna rama: como mucho crea un commit suelto, que el
  * workflow empuja solo si `accion === 'EMPUJAR'`.
@@ -167,10 +303,23 @@ export function decidir(git, { pr, cabeza, main, mensaje }) {
   }
 
   // ── CERRADURA 2 · el merge, con los atributos de `main` ──
-  const resuelto = mezclar(git, { cabeza, main, fuente: main });
+  // 🔴 MAIN como «ours» (SCRUM-2039): union escribe primero lo de «ours», y así el apéndice del PR
+  // queda DETRÁS del de main. Solo cambia el orden de los dos argumentos; los padres del commit, no.
+  const resuelto = mezclar(git, { cabeza: main, main: cabeza, fuente: main });
   if (resuelto.estado === 'NO-PUDE-MIRAR') return { accion: 'NO-PUDE-MIRAR', motivo: resuelto.motivo };
   if (resuelto.estado === 'CONFLICTO') {
     return { accion: 'NO-EMPUJA', causa: 'UNION-NO-RESUELVE', ficheros: visto.ficheros, quedan: resuelto.ficheros };
+  }
+
+  // ── CERRADURA 3 · cada registro que juntó union, «main entero + lo del PR detrás» (SCRUM-2039) ──
+  const mezclados = [];
+  for (const fichero of visto.ficheros) {
+    const v = apendiceAlFinal(git, { main, resultado: resuelto.arbol, fichero });
+    if (v.estado === 'NO-PUDE-MIRAR') return { accion: 'NO-PUDE-MIRAR', motivo: `${fichero}: ${v.motivo}` };
+    if (v.estado !== 'BIEN') mezclados.push({ fichero, tramos: v.tramos, porque: v.porque });
+  }
+  if (mezclados.length) {
+    return { accion: 'NO-EMPUJA', causa: 'APENDICE-MEZCLADO', ficheros: visto.ficheros, mezclados };
   }
 
   const commit = git(['commit-tree', resuelto.arbol, '-p', cabeza, '-p', main, '-m', mensaje]);

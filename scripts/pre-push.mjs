@@ -26,6 +26,13 @@
 // el check obligatorio. Adelanta el rojo; no añade protección. Su verde NO dice que el CI pase: la tanda
 // completa corre ~1.000 ficheros más, con `dist` y con base.
 //
+// 3/3 · SCRUM-2039, Y ÉSTE SÍ ES UNA RED MÁS: los registros que la rama juntó al traer main. El CI no
+// lo puede ver (mira el merge con main, no cómo quedó tu registro), y `union` los junta sin conflicto
+// y a veces ENTRELAZADOS (`docs/equipo/nunca-mas.md`, entrada 8). Sobre los merges de main que la
+// rama trae y no están en ningún remoto de origin; cada registro que tocaron los dos lados tiene que
+// ser, en la punta, «main entero + lo tuyo detrás». La comprobación es la del job
+// (`apendiceAlFinal` de `scripts/conflicto-de-registro.mjs`), la misma función.
+//
 // SALIDAS (las de `_hallazgos-y-ciegos.mjs`): 0 = todo en verde · 1 = algún guard cayó (HALLAZGO; manda
 // aunque otro paso saliera ciego) · 2 = no terminé de medir (CIEGO: no es un verde).
 import fs from 'node:fs';
@@ -35,6 +42,7 @@ import { spawnSync } from 'node:child_process';
 
 import { veredictoDe, SALIDA_VERDE, SALIDA_HALLAZGO, SALIDA_NO_SUPE_MEDIR } from './_hallazgos-y-ciegos.mjs';
 import { GUARDS as GUARDS_DE_ENTRADA, cuentasDeLaPasada, recuentoDeTests } from './guards-entrada.mjs';
+import { registrosTraidosDeMain, gitReal } from './conflicto-de-registro.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -176,8 +184,38 @@ export function veredictoConjunto(codigos) {
   return SALIDA_VERDE;
 }
 
+/**
+ * 3/3 · SCRUM-2039. `ver` es lo que devuelve `registrosTraidosDeMain`; separado para probarlo sin git.
+ * NADA y BIEN → verde · MAL → hallazgo, con fichero, tramos y cómo se rehace · no pude mirar → CIEGO.
+ */
+export function veredictoDeRegistros(ver) {
+  const lineas = [];
+  if (!ver || ver.estado === 'NO-PUDE-MIRAR') {
+    lineas.push(`⬜ CIEGO — no pude mirar los registros que trajo main: ${ver ? ver.motivo : 'sin respuesta'}`);
+    return { codigo: SALIDA_NO_SUPE_MEDIR, lineas };
+  }
+  lineas.push(`  merges de main sin empujar: ${ver.merges.length} · registros tocados por los dos lados: ${ver.ficheros.length}`);
+  for (const f of ver.ficheros) {
+    lineas.push(`  ${f.estado === 'BIEN' ? '✓' : '🔴'} ${f.fichero} · ${(f.tramos || []).join(' · ') || 'sin tramos'}${f.porque ? ` — ${f.porque}` : ''}`);
+  }
+  if (ver.estado === 'MAL') {
+    lineas.push('  🔴 Registro mal juntado: rehazlo como «main entero + tu apéndice detrás», en un commit nuevo, y vuelve');
+    lineas.push('     a correr esto. Cómo, con el guion: docs/equipo/nunca-mas.md, entrada 8.');
+    return { codigo: SALIDA_HALLAZGO, lineas };
+  }
+  return { codigo: SALIDA_VERDE, lineas };
+}
+
+function paso3() {
+  console.log('\n══ 3/3 · registros que la rama juntó al traer main (SCRUM-2039) ════════════════════');
+  const t0 = Date.now();
+  const v = veredictoDeRegistros(registrosTraidosDeMain(gitReal(RAIZ)));
+  for (const l of v.lineas) console.log(l);
+  return { codigo: v.codigo, ms: Date.now() - t0, caidos: [] };
+}
+
 function paso1() {
-  console.log('══ 1/2 · guards:entrada ═══════════════════════════════════════════════════════════');
+  console.log('══ 1/3 · guards:entrada ═══════════════════════════════════════════════════════════');
   const t0 = Date.now();
   const r = spawnSync(process.execPath, [path.join('scripts', 'guards-entrada.mjs')], { cwd: RAIZ, stdio: 'inherit', env: entornoLimpio() });
   const ms = Date.now() - t0;
@@ -189,7 +227,7 @@ function paso1() {
 function paso2(techo) {
   const lista = extraSinRepetir();
   const ficheros = lista.map((g) => g.fichero);
-  console.log(`\n══ 2/2 · los que tumbaron PR en CI y no están en guards:entrada (${lista.length}) ══════════════`);
+  console.log(`\n══ 2/3 · los que tumbaron PR en CI y no están en guards:entrada (${lista.length}) ══════════════`);
   for (const g of lista) console.log(`  · ${path.basename(g.fichero)} — cayó en ${g.cayo} run(s): ${g.porque}`);
   const faltan = ficheros.filter((f) => !fs.existsSync(path.join(RAIZ, f)));
   if (faltan.length) {
@@ -229,13 +267,15 @@ function main() {
   avisoDePoblacion();
   const p1 = paso1();
   const p2 = paso2(techo);
+  const p3 = paso3();
   const total = Date.now() - t0;
-  const codigo = veredictoConjunto([p1.codigo, p2.codigo]);
+  const codigo = veredictoConjunto([p1.codigo, p2.codigo, p3.codigo]);
   const nombre = { [SALIDA_VERDE]: 'verde', [SALIDA_HALLAZGO]: 'ROJO', [SALIDA_NO_SUPE_MEDIR]: 'CIEGO' };
 
   console.log('\n══ pre-push · resumen ══════════════════════════════════════════════════════════════');
   console.log(`  1 · guards:entrada (${GUARDS_DE_ENTRADA.length} ficheros) … ${nombre[p1.codigo]} · ${(p1.ms / 1000).toFixed(1)} s`);
   console.log(`  2 · los que tumban (${extraSinRepetir().length} ficheros) … ${nombre[p2.codigo]} · ${(p2.ms / 1000).toFixed(1)} s`);
+  console.log(`  3 · registros traídos de main … ${nombre[p3.codigo]} · ${(p3.ms / 1000).toFixed(1)} s`);
   if (p2.caidos.length) {
     console.log('\n  🔴 Cayeron en el paso 2. Lo que hay que declarar o tocar lo dice SU mensaje, arriba; aquí, dónde:');
     for (const c of p2.caidos) {
@@ -246,6 +286,7 @@ function main() {
     }
   }
   if (p1.codigo === SALIDA_HALLAZGO) console.log('\n  🔴 Cayó guards:entrada: su detalle está arriba, en el paso 1.');
+  if (p3.codigo === SALIDA_HALLAZGO) console.log('\n  🔴 Un registro quedó mal juntado al traer main: su detalle está arriba, en el paso 3.');
   if (codigo === SALIDA_VERDE) {
     console.log('\n  ✓ Verde en lo que este comando mira, y sólo eso: el CI corre la tanda entera, con dist y con base.');
   }
