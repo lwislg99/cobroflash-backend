@@ -245,6 +245,16 @@ vigila los contadores.
   1918/1935, 0 fail) usaba otra selección, y no la he cotejado fichero a fichero con esta.
 - `guards:entrada` y `pre-push`: en el commit que completa el wip (abajo).
 
+### Antes del push (11-dic, GO `go-push-2010b1`, eventos.log 2026-12-11T07:46:02.795Z)
+
+- Merge de `origin/main` `6eccea2fe` (entran 2014 #3629, 2015, 2016, 1962 y 2005): **sin conflictos**.
+- Vecinos **605 ficheros** (los de arriba, más la ficha, `job.service`, 2014/2015/2016 y `_banco-vistas`):
+  **4936 tests, 4889 pass · 0 fail · 47 skip**, todos de BD.
+- Mutaciones 1725 + 2009 + 2010 + 2014: **21 de 21 MUEREN**.
+- `guard:lista-trabajos-917` **57/57**. Control negativo contra `api.js` y `jobsView.js` de `origin/main` (= antes de
+  B1): **3/57 en rojo** (A.4 tira, A.4 píldoras, B.3 «Sin fecha»). `guard:lista-trabajos`, `guard-escalera-por-estado`
+  y `guard-detalle-trabajo-917` (260/260) en verde.
+
 ### Propuesta de cambio de máster (Parte L, `docs/YAQU_MASTER.md:412`). La redacta S0; aquí NO se toca el máster
 
 > **Job (lo que se ve):** Por hacer → En curso → Terminado → Cerrado. Lo que se guarda no cambia:
