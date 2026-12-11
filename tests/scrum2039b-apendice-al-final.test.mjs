@@ -33,13 +33,14 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { temporal, borrarTemporal } from './_temporal.mjs';
 // Por espacio de nombres: contra el código de antes, cada test cae por su aserción y no el fichero
-// entero por un import que no existe.
+// entero por un import que no existe. `decidir` y `gitReal` ya existían antes: van por su nombre, para
+// que el censo de suelos (SCRUM-1179-B, tests/scrum775) sepa de qué `decidir` son los guards de aquí.
+import { decidir, gitReal } from '../scripts/conflicto-de-registro.mjs';
 import * as registro from '../scripts/conflicto-de-registro.mjs';
 import * as prePush from '../scripts/pre-push.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = path.join(RAIZ, 'scripts', 'conflicto-de-registro.mjs');
-const { decidir, gitReal } = registro;
 const apendiceAlFinal = (...a) => registro.apendiceAlFinal(...a);
 const registrosTraidosDeMain = (...a) => registro.registrosTraidosDeMain(...a);
 
@@ -86,6 +87,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "&& cuerpo[0] === '-' + ultima && (cuerpo[1] || '').startsWith('\\\\') && cuerpo[2] === '+' + ultima",
     a: '',
     cae: '🔴 ① sin salto final, pero la última línea de main CAMBIA → MAL',
+  },
+  {
+    // La última línea sin salto no se cuenta: N sale uno corto en 64 registros de main.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: "(t && !t.endsWith('\\n') ? 1 : 0)",
+    a: '0',
+    cae: '🔴 ① contarLineas: cuenta como `grep -c` con un vacío, con salto final y sin él',
   },
   {
     // El pre-push deja de mirar los merges sin empujar.
@@ -175,6 +183,14 @@ const ARMADO = { number: 1, autoMergeRequest: { enabledAt: '2026-12-11T00:00:00Z
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // ① LA COMPROBACIÓN
 // ═════════════════════════════════════════════════════════════════════════════════════════
+
+// El N de la comprobación, con respuestas que se saben de antemano (SCRUM-846c).
+test('🔴 ① contarLineas: cuenta como `grep -c` con un vacío, con salto final y sin él', () => {
+  assert.equal(registro.contarLineas('a\nb\n'), 2);
+  assert.equal(registro.contarLineas('a\nb'), 2, '🔴 la última línea sin salto también cuenta');
+  assert.equal(registro.contarLineas('\n\n'), 2, '🔴 una línea en blanco es una línea');
+  assert.equal(registro.contarLineas(''), 0, '🔴 un texto vacío no tiene ninguna línea');
+});
 
 test('① juguete: main + apéndice detrás → BIEN, un tramo en -N,0', () => {
   versiones([BASE + AP_N, BASE + AP_N + AP_O], (git, [m, r]) => {

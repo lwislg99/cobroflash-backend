@@ -290,3 +290,17 @@ real exige el diagnóstico «entrelazado», que es lo que lee quien corre el pre
 - No se empuja nada (lo hace el orquestador). El ticket no se cierra: es la parte 2 de 2.
 - El orden de los merges que hace cada sesión a mano (`git merge origin/main`) no cambia: el pre-push lo comprueba
   y, si sale mal, pide rehacerlo.
+
+## Dos rojos del CI en el PR #3666 (run 48851664810), y su arreglo (S5, 2026-12-11T19:28:04Z)
+
+Los dos, reproducidos en local sobre `5cb1b1ead2607303091bbd1532ca6602e7a17b1c` antes de tocar nada. No se toca
+ningún guard ni ninguna declaración, y el job y el pre-push no cambian.
+
+| guard | qué decía | qué se cambia |
+|---|---|---|
+| SCRUM-1179-B · `tests/scrum775-suelo-que-no-dispara.test.mjs` (el censo de SUELOS, no el de escritores opacos) | «NUEVO suelo que el censo NO SABE LEER: `tests/scrum2039b-…` · decidir · v.accion (1 vistos, 0 declarados)»: hay 7 ficheros con una `decidir`, y mi test la sacaba del espacio de nombres | el test importa `decidir` y `gitReal` por su nombre; el censo ya lee ese suelo y no hace falta declararlo |
+| SCRUM-846c · `tests/scrum846c-trinquete-instrumentos-con-caso.test.mjs` | «HAY 1 INSTRUMENTO(S) DE MEDICIÓN SIN UN CASO CONOCIDO DELANTE: `scripts/conflicto-de-registro.mjs` :: contarLineas» | test nuevo con cuatro respuestas sabidas (con salto final, sin él, líneas en blanco y vacío) y su mutación en el catálogo: sin la cuenta de la última línea, ese test cae |
+
+El test pasa de 21 a 22 casos y el catálogo, de nueve a diez mutaciones; la décima, aplicada y restaurada por
+bytes: cae. Ninguno de los dos guards está en `npm run pre-push`, y por eso su verde no los avisó: meterlos ahí es
+otra tarea y la decide el orquestador.
