@@ -1,6 +1,8 @@
 # SCRUM-1965 · S3 · contrato de `GET /admin/customers/:n/silencio` en el censo táctil
 
-**Medido contra:** `origin/main` = `b2703a7ecd341692fab951de8a15dd98e1adb159` · 2026-12-11 12:16Z (cabecera `Date` de GitHub) · puesto S3, rama `scrum-1965-contrato-silencio-censo`, worktree `C:/yaqu-wt/s3-11dic-1965`, por encargo del orquestador de Luis (petición de J por «Entre CEOs», 12:04Z). Rama de #3586 (J2, SCRUM-1954): `scrum-1954-ficha-silencio` @ `7cae08c17c474fae30d51c7af82213f9f1be11c1`, leída, no tocada.
+**Medido contra:** `origin/main` = `b2703a7ecd341692fab951de8a15dd98e1adb159` · 2026-12-11T12:18:26Z
+
+Puesto S3, rama `scrum-1965-contrato-silencio-censo`, worktree `C:/yaqu-wt/s3-11dic-1965`, por encargo del orquestador de Luis (petición de J por «Entre CEOs», 12:04Z). Rama de #3586 (J2, SCRUM-1954): `scrum-1954-ficha-silencio` @ `7cae08c17c474fae30d51c7af82213f9f1be11c1`, leída, no tocada.
 
 **Carril:** `scripts/_datos-del-censo.mjs` es de S3 (`docs/equipo/dos-equipos.md` §3, su fila propia; `git log` del fichero: SCRUM-1560 y SCRUM-1005d, los dos de S3). El test `tests/scrum1560-…` también (SCRUM-1560, `area-s3`).
 
@@ -27,4 +29,4 @@ El merge de `7cae08c17` sobre main da **un conflicto** en `scripts/_sin-consumir
 
 **Lo que esto NO mide:** el verde del obligatorio de #3586. Lo mide su CI cuando J2 traiga main a su rama: tiene el conflicto de arriba y su otro rojo (`scrum451`), que es de J2. Tampoco mide el POST ni el DELETE, que van detrás de un clic y el banco no los pide al montar. Y con `silenciado: false` el banco no pinta la píldora «Silenciado»: mide la ficha de un cliente sin silenciar.
 
-A9: aviso → cicatriz S3 «Inyecté las dos mutaciones de SCRUM-1965 antes de commitear el arreglo (A23 casilla 9)» — no se pudo comprobar: es el orden en que tecleo, y ningún guard sabe si había un commit antes de inyectar.
+A9: aviso → cicatriz S3 «Inyecté las dos mutaciones de SCRUM-1965 antes de commitear el arreglo (A23 casilla 9); no se perdió nada porque mi guion restauraba desde los bytes leídos y lo miré con `git status`, y las repetí sobre el commit.» — no se pudo comprobar: es el orden en que tecleo, y ningún guard sabe si había un commit antes de inyectar.
