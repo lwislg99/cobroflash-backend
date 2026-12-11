@@ -343,7 +343,33 @@ function detectarCabecera(filas: string[][]): number | null {
     const p = f.filter((c) => rolDeCabecera(c) !== null).length;
     if (p > puntos) { puntos = p; mejor = i + 1; }
   });
-  return mejor ?? cabeceraAbreviada(filas);
+  return mejor ?? cabeceraAbreviada(filas) ?? cabeceraQueRotula(filas);
+}
+
+/**
+ * SCRUM-1956m · La fila de títulos aunque el diccionario no conozca NINGUNO («Izena;Telefonoa;Posta elektronikoa»).
+ * Solo corre si no la encontró lo de antes. Antes esa fila se quedaba como una fila de DATOS, estropeaba el «todo el
+ * contenido a favor» de las columnas sin título y no se decidía ninguna. Es la fila de títulos si TODO esto:
+ *   ① es la PRIMERA fila con dos celdas escritas o más (las de una, como el título del listado, se saltan);
+ *   ② ni ella ni ninguna de encima tiene un DATO: si lo hay, el fichero empieza por clientes y no hay fila de títulos;
+ *   ③ debajo hay DOS columnas de datos o más (`validaComoDato`, por mayoría estricta);
+ *   ④ y tiene algo escrito encima de TODAS ellas.
+ * No LEE los títulos: dice dónde están. Las columnas las decide el contenido (SCRUM-1956e) y el nombre, la persona.
+ */
+function cabeceraQueRotula(filas: string[][]): number | null {
+  const ancho = filas.reduce((m, f) => Math.max(m, f.length), 0);
+  for (let i = 0; i < filas.length; i++) {
+    const f = filas[i];
+    if (f.some(esDato))
+      return null; // ②
+    if (noVacias(f).length < 2) continue; // ①
+    const debajo = filas.slice(i + 1);
+    const deDatos = Array.from({ length: ancho }, (_, j) => j)
+      .filter((j) => validaComoDato(debajo.map((g) => (g[j] ?? '').trim()).filter((d) => d !== '')));
+    if (deDatos.length < 2 || !deDatos.every((j) => (f[j] ?? '').trim() !== '')) return null; // ③ ④
+    return i + 1;
+  }
+  return null;
 }
 
 /** ¿Es la celda un DATO comprobable (teléfono, correo, NIF o CP)? */

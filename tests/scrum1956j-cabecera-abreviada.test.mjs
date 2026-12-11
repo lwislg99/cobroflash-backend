@@ -23,16 +23,17 @@ import { leerFichero, analizar } from '../dist/modules/system/domain/importadorC
 import { crearCerebro } from '../dist/core/cerebro/cerebro.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  // SCRUM-1956m añade un tercer pase detrás (`?? cabeceraQueRotula(filas)`): las dos anclan en lo que queda delante.
   { // sin ②: no hay segundo pase (lo de antes).
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
-    de: 'return mejor ?? cabeceraAbreviada(filas);',
-    a: 'return mejor;',
+    de: 'return mejor ?? cabeceraAbreviada(filas) ??',
+    a: 'return mejor ??',
     cae: 'SCRUM-1956j · «NOM.;TLF.;DOMIC.;POBL.» es la fila de títulos, y entran los clientes',
   },
   { // ② antes que ①: lo abreviado le gana a la fila con dos exactas.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
-    de: 'return mejor ?? cabeceraAbreviada(filas);',
-    a: 'return cabeceraAbreviada(filas) ?? mejor;',
+    de: 'return mejor ?? cabeceraAbreviada(filas) ??',
+    a: 'return cabeceraAbreviada(filas) ?? mejor ??',
     cae: 'SCRUM-1956j · ① la fila con dos exactas manda: lo de antes no cambia',
   },
   { // sin ③: una fila con un teléfono, o una a media lista, pasa por títulos.
