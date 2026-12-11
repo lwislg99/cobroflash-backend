@@ -6,8 +6,9 @@
 //
 // Dos preguntas, y las dos se hacen sobre el árbol REAL, no sobre una copia de la frase:
 //   1. ¿Qué promete el aviso? → el `title` del botón de `customersView.js`.
-//   2. ¿Qué lee el importador? → el `accept` del `<input type="file">` de `csvImport.js`, y la
-//      ausencia de un lector de hojas de cálculo entre las dependencias.
+//   2. ¿Qué lee el importador? → el `accept` del `<input type="file">` de la vista previa
+//      (`importadorVistaPrevia.js`; hasta SCRUM-1962, el de `csvImport.js`), y el lector de hojas
+//      de cálculo entre las dependencias.
 //
 // Y un censo: la palabra «Excel» / «xlsx» en `public/` solo puede aparecer en UN sitio, la frase de
 // `csvImport.js` que dice de dónde sale el `.csv` («que exporta tu Excel») — ahí Excel es el programa
@@ -86,10 +87,25 @@ test('SCRUM-985 · el tooltip de importar clientes dice exactamente el texto fir
   assert.equal(m[1], TEXTO_FIRMADO);
 });
 
+/** SCRUM-1962 · cada una tumba el caso que nombra; con el test de main (el `accept` del modal viejo), VIVÍA. */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // La pantalla que ve el profesional deja de ofrecer el `.xlsx` que el servidor sí lee.
+    fichero: 'public/dashboard/js/importadorVistaPrevia.js',
+    de: '<input type="file" id="imp-fichero" accept=".csv,.txt,.xlsx" hidden/>',
+    a: '<input type="file" id="imp-fichero" accept=".csv,.txt" hidden/>',
+    cae: 'SCRUM-985 · SCRUM-1022c — el selector ofrece exactamente lo que el servidor lee: .csv, .txt y .xlsx' },
+];
+
+// SCRUM-1962 (10-dic-2026, S3): el selector que se mide es el de la vista previa, la pantalla que abre el
+// botón «Importar» desde SCRUM-1905b. Hasta hoy se medía el del modal viejo (`csvImport.js`), que
+// SCRUM-1955 dejó sin quien lo abra: el `accept` que ve el profesional no lo vigilaba nadie (hallazgo de
+// J2 en SCRUM-1962). Misma pregunta, misma igualdad de conjunto; cambia el fichero.
+const SELECTOR_DE_IMPORTAR = 'public/dashboard/js/importadorVistaPrevia.js';
+
 test('SCRUM-985 · SCRUM-1022c — el selector ofrece exactamente lo que el servidor lee: .csv, .txt y .xlsx', () => {
-  const src = leer('public/dashboard/js/csvImport.js');
+  const src = leer(SELECTOR_DE_IMPORTAR);
   const m = src.match(/type="file"[^>]*\baccept="([^"]*)"/);
-  assert.ok(m, '🔴 no encuentro el `accept` del `<input type="file">` de csvImport.js');
+  assert.ok(m, `🔴 no encuentro el \`accept\` del \`<input type="file">\` de ${SELECTOR_DE_IMPORTAR}`);
   const aceptados = m[1].split(',').map((s) => s.trim()).filter(Boolean);
   // Igualdad de CONJUNTO: ni falta el .xlsx (función invisible) ni sobra un .xls/.ods que no se lee.
   assert.deepEqual(aceptados.sort(), ['.csv', '.txt', '.xlsx']);
