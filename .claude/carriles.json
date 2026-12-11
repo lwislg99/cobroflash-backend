@@ -1,7 +1,7 @@
 {
-  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 3ea4c6a74543). NO se edita a mano: se cambia la tabla y se regenera.",
+  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 ef56de65bef8). NO se edita a mano: se cambia la tabla y se regenera.",
   "fuente": "docs/equipo/dos-equipos.md",
-  "sha": "3ea4c6a74543",
+  "sha": "ef56de65bef8",
   "areas": {
     "S0": "consultoría y auditoría: «¿esto existe hoy?», filtro de las afirmaciones de SU orquestador, dueña de `00-normas-comunes.md`, `dos-equipos.md` y `trampas-del-entorno.md`",
     "S1": "servidor: importes, presupuestos, gastos, mantenimientos, y el servidor de todo lo que no sea de J1-J3",
@@ -1831,6 +1831,24 @@
       "motivo": "sólo el toast tras `facturar-parcial`: «⚠️ Factura emitida, revisa su registro» sale cuando la respuesta trae `message`, no cuando `veriFactu === false`; sin texto nuevo. Excepción firmada por el fundador en SCRUM-1779 c.22290; el resto del fichero sigue siendo de S2",
       "ticket": "SCRUM-1779",
       "linea": 291
+    },
+    {
+      "patron": "public/dashboard/index.html",
+      "quien": [
+        "S3"
+      ],
+      "motivo": "sólo QUITAR una línea: el `<script src=\"./js/csvImport.js\">`, la carga del modal viejo de importar que SCRUM-1955 retiró (sin quien lo abra). Va en el MISMO commit que la línea `'csvImport.js'` de `tests/_banco-vistas.mjs` y la entrada de `public/sw.js`: `scrum662` exige que banco e índice cambien juntos. Concedida por el orquestador el 10-dic-2026 ~22:40Z; se agota con ese commit. El fichero `csvImport.js` no se borra aquí (es de J2, SCRUM-1955); el resto de `index.html` sigue siendo de S2",
+      "ticket": "SCRUM-1962",
+      "linea": 292
+    },
+    {
+      "patron": "public/sw.js",
+      "quien": [
+        "S3"
+      ],
+      "motivo": "sólo QUITAR una línea: `'/dashboard/js/csvImport.js'` de la caché, por el mismo motivo y en el mismo commit que la fila anterior. Concedida por el orquestador el 10-dic-2026 ~22:40Z; se agota con ese commit; el resto del fichero sigue siendo de S2",
+      "ticket": "SCRUM-1962",
+      "linea": 293
     }
   ]
 }
