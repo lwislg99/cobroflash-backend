@@ -33,10 +33,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: 'void 0',
     cae: 'SCRUM-1956 · ① un NIF con la letra mal invalida EL CAMPO: la fila entra con su nombre y sus datos, sin NIF y con la duda',
   },
-  { // ② deshecho: «NOMBRE PARTICULAR» vuelve a caer en `ignorar`.
+  { // ② deshecho: «NOMBRE PARTICULAR» vuelve a caer en `ignorar`. Ancla: el literal de la forma en el diccionario,
+    // sin coma ni vecino (SCRUM-1956i lo reescribió con su espacio y la normaliza al cargar; el orden de la lista
+    // no la caduca). Solo caduca si la forma deja de estar, que es lo que esta mutación vigila.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
-    de: "'nombreparticular', ",
-    a: '',
+    de: "'nombre particular'",
+    a: "'nombre particular (mutada)'",
     cae: 'SCRUM-1956 · ② la cabecera «NOMBRE PARTICULAR» es la columna del nombre (forma exacta del diccionario)',
   },
 ];
