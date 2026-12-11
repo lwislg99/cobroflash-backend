@@ -128,10 +128,11 @@ const CONFIRM_BUTTONS = [
 ];
 
 /** Menú oficial K1 (lista) — copy v2 aprobado por el fundador (5-jul-2026). */
-async function sendMenu(from: string, merchantId: number, businessName: string) { // `from`, no `to`: el menú SIEMPRE contesta a quien escribió, y por eso puede declararse respuesta
+async function sendMenu(from: string, merchantId: number, businessName: string, customerId: number | null) { // `from`, no `to`: el menú SIEMPRE contesta a quien escribió, y por eso puede declararse respuesta
   await sendWhatsAppList({
     to: from,
     merchantId, exentoDeLaBaja: 'respuesta-a-entrante',
+    log: { customerId }, // SCRUM-1960: sin él, la puerta no ve el silencio de este cliente
     bodyText: `Hola 👋 Soy el asistente de ${businessName}. Dime qué necesitas:`,
     buttonText: 'Ver opciones',
     rows: [
@@ -155,7 +156,10 @@ export async function handleUnsupportedMedia(from: string): Promise<void> {
     const session = await getSession(phone);
     if (session?.state === 'handoff') return; // mudo 24h también para media
 
+    // SCRUM-1960: con el negocio de la sesión, la ficha de quien escribe, para que la puerta le aplique su silencio.
+    const clienteDelMensaje = session?.merchantId ? await clienteEnElNegocio(session.merchantId, phone) : null;
     await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId: session?.merchantId ?? undefined,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
       to: from,
@@ -170,7 +174,7 @@ export async function handleUnsupportedMedia(from: string): Promise<void> {
         where: { id: session.merchantId },
         select: { id: true, name: true, legalName: true },
       });
-      if (merchant) await sendMenu(from, merchant.id, merchantDisplayName(merchant));
+      if (merchant) await sendMenu(from, merchant.id, merchantDisplayName(merchant), clienteDelMensaje);
     }
   } catch (err: any) {
     console.error('[bot] handleUnsupportedMedia:', err?.message || err);
@@ -206,7 +210,7 @@ export async function handleIncomingPhoto(from: string, mediaId: string): Promis
         ...(session?.merchantId ? { merchantId: session.merchantId } : {}),
       },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, merchantId: true },
+      select: { id: true, merchantId: true, customerId: true }, // SCRUM-1960: customerId, para la puerta
     });
     if (!request) { await handleUnsupportedMedia(from); return; }
 
@@ -226,6 +230,7 @@ export async function handleIncomingPhoto(from: string, mediaId: string): Promis
     });
     const businessName = merchant ? merchantDisplayName(merchant) : 'tu profesional';
     await sendWhatsAppText({
+      log: { customerId: request.customerId }, // SCRUM-1960
       merchantId: request.merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
       to: from,
@@ -235,6 +240,19 @@ export async function handleIncomingPhoto(from: string, mediaId: string): Promis
     console.error('[bot] handleIncomingPhoto:', err?.message || err);
     try { await handleUnsupportedMedia(from); } catch { /* best-effort */ }
   }
+}
+
+/**
+ * SCRUM-1960: la ficha de quien escribe EN ESTE negocio (teléfono con y sin '+', como el resto del
+ * bot). La usan la entrada por QR, para no duplicar la ficha, y los envíos sin cliente a mano, para
+ * que la puerta de envíos de S1 aplique su silencio (`cliente_silenciado` exige customerId).
+ */
+async function clienteEnElNegocio(merchantId: number, phone: string): Promise<number | null> {
+  const ficha = await prisma.customer.findFirst({
+    where: { merchantId, phone: { in: [phone, `+${phone}`] } },
+    select: { id: true },
+  });
+  return ficha?.id ?? null;
 }
 
 /** Extrae el slug del merchant del texto del QR (URL /p/<slug> o "ref:<slug>"). */
@@ -261,19 +279,19 @@ async function handleQrEntry(from: string, phone: string, slug: string, session:
     return false; // solo negocios con su perfil público encendido
   }
   // Crear/asociar el cliente en ESTE merchant (sin duplicar por teléfono).
-  const existing = await prisma.customer.findFirst({
-    where: { merchantId: merchant.id, phone: { in: [phone, `+${phone}`] } },
-    select: { id: true },
-  });
-  if (!existing) {
+  let clienteDelMensaje = await clienteEnElNegocio(merchant.id, phone);
+  if (clienteDelMensaje == null) {
     // SCRUM-1906 · el número por empresa se reserva en la MISMA transacción que crea la fila.
-    await prisma.$transaction(async (tx) => tx.customer.create({
+    // SCRUM-1960 · su id, para la puerta de envíos (una ficha recién creada no puede estar silenciada,
+    // pero su fila de envío queda atribuida a ella).
+    clienteDelMensaje = (await prisma.$transaction(async (tx) => tx.customer.create({
       data: { merchantId: merchant.id, numero: await reservarNumeroDeCliente(tx, merchant.id), phone, name: 'Cliente nuevo' },
-    }));
+    }))).id;
   }
   const businessName = merchantDisplayName(merchant);
   await setSession(phone, { merchantId: merchant.id, state: 'asking_description', data: { lastAction: 'request', via: 'qr' } }, session);
   await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId: merchant?.id,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
     to: from,
@@ -379,6 +397,10 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
   if (!merchant) return false;
   const businessName = merchantDisplayName(merchant);
   const customer = customers.find((c) => c.merchantId === merchantId) || customers[0];
+  // SCRUM-1960: el cliente de ESTE negocio, para que la puerta de envíos (S1) le aplique su silencio
+  // (`cliente_silenciado` exige customerId). Si el `|| customers[0]` de arriba cayó en la ficha de
+  // OTRO negocio, no se pasa: sería un cliente ajeno y su fila quedaría en el negocio equivocado.
+  const clienteDelMensaje = customer.merchantId === merchantId ? customer.id : null;
 
   // ── Flujo "pedir presupuesto": describir → zona → CONFIRMAR (A18, K1) ───
   // Cancelar en cualquier paso vuelve al menú sin crear nada.
@@ -387,9 +409,10 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
     || session?.state === 'confirming_request';
   if (inIntake && text && isCancel(text)) {
     await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', to: from, text: 'Sin problema, lo dejamos 👍' });
-    await sendMenu(from, merchantId, businessName);
+    await sendMenu(from, merchantId, businessName, clienteDelMensaje);
     await setSession(phone, { merchantId, state: 'menu', data: { offMenuCount: 0 } }, session);
     return true;
   }
@@ -398,6 +421,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
   if (session?.state === 'asking_description' && text) {
     if (!isValidDescription(text)) {
       await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
         to: from,
@@ -413,12 +437,14 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
     // A23: ofrecer compartir ubicación (botón) o escribir la zona. Si el interactivo
     // falla por lo que sea, cae a texto para no dejar al cliente sin pregunta.
     const locReq = await sendWhatsAppLocationRequest({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       to: from,
       merchantId, exentoDeLaBaja: 'respuesta-a-entrante',
       bodyText: '📍 ¿En qué zona está el trabajo? Comparte tu ubicación con el botón, o escribe el barrio o municipio (si no aplica, escribe "a domicilio").',
     });
     if (!locReq.ok) {
       await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
         to: from,
@@ -432,6 +458,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
   if (session?.state === 'asking_zone' && text) {
     if (!isValidZone(text)) {
       await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
         to: from,
@@ -447,6 +474,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
       data: { ...(session.data || {}), description, zone, lastListId: undefined, lastListAt: undefined },
     }, session);
     await sendWhatsAppButtons({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       to: from,
       merchantId, exentoDeLaBaja: 'respuesta-a-entrante',
       bodyText: `📋 Voy a enviar esto a ${businessName}:\n\n• Necesito: "${description}"\n• Zona: ${zone}\n\n¿Lo envío?`,
@@ -470,6 +498,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
         data: { ...(session.data || {}), description: undefined, zone: undefined, lastAction: 'request' },
       }, session);
       await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', to: from, text: '✏️ Vale, empezamos de nuevo. Cuéntame qué necesitas.' });
       return true;
@@ -509,6 +538,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
       }).catch((e) => console.error('[bot] aviso solicitud:', e?.message || e));
 
       await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
         to: from,
@@ -521,6 +551,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
 
     // Ni enviar ni reescribir ni cancelar → recordar los botones (sin crear nada).
     await sendWhatsAppButtons({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       to: from,
       merchantId, exentoDeLaBaja: 'respuesta-a-entrante',
       bodyText: 'Cuando quieras, elige una opción para tu solicitud 👇',
@@ -539,15 +570,17 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
     });
     if (!quotes.length) {
       await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
         to: from,
         text: `No tienes presupuestos pendientes con ${businessName}. Si necesitas uno nuevo, toca "🛠 Pedir presupuesto" en el menú 👇`,
       });
-      await sendMenu(from, merchantId, businessName);
+      await sendMenu(from, merchantId, businessName, clienteDelMensaje);
     } else {
       // A23: un botón-enlace "Ver y firmar" por presupuesto (sin URL cruda). Dinero es-ES.
       await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
         to: from,
@@ -560,6 +593,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
         // de la misma fuga (SCRUM-72/74/85/87/90).
         const decisionToken = await ensureQuoteDecisionToken(q.id, prisma);
         await sendWhatsAppCtaUrl({
+          log: { customerId: clienteDelMensaje }, // SCRUM-1960
           to: from,
           merchantId, exentoDeLaBaja: 'respuesta-a-entrante',
           bodyText: `📄 *Presupuesto #${q.quoteNumber ?? q.id}*\nTotal: *${formatMoneyEs(q.total, q.currency)}*`,
@@ -582,12 +616,14 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
     if (!charges.length) {
       // A8.1: tras "estás al día", el menú — que la conversación nunca muera
       await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', to: from, text: `🎉 ¡Estás al día! No tienes ningún pago pendiente con ${businessName}.` });
-      await sendMenu(from, merchantId, businessName);
+      await sendMenu(from, merchantId, businessName, clienteDelMensaje);
     } else {
       // A23: un botón-enlace "Pagar [importe]" por cobro (pago seguro y cifrado en la página).
       await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
         to: from,
@@ -600,6 +636,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
         // SCRUM-85: token OPACO del cobro — NUNCA el chargeId en la URL pública.
         const payToken = await ensureChargeReceiptToken(c.id, prisma);
         await sendWhatsAppCtaUrl({
+          log: { customerId: clienteDelMensaje }, // SCRUM-1960
           to: from,
           merchantId, exentoDeLaBaja: 'respuesta-a-entrante',
           bodyText: `💳 *${amount}*${c.concept ? `\n${c.concept}` : ''}`,
@@ -616,6 +653,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
     await setSession(phone, { merchantId, state: 'asking_description', data: { lastAction: 'request', lastListId: listId, lastListAt: Date.now() } }, session);
     // Copy v2 (fundador 5-jul): sin invitar al audio hasta MEDIA-1, con ejemplo
     await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
       to: from,
@@ -650,6 +688,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
         `Escríbele desde tu número personal — el asistente queda en silencio 24 h.`,
     }).catch((e) => console.error('[bot] handoff aviso:', e?.message || e));
     await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
       to: from,
@@ -671,9 +710,10 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
   // respuesta idempotente digna: menú fresco, sin contar como texto libre.
   if (listId) {
     await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', to: from, text: 'Ese menú ya caducó — te dejo el de ahora 👇' });
-    await sendMenu(from, merchantId, businessName);
+    await sendMenu(from, merchantId, businessName, clienteDelMensaje);
     await setSession(phone, {
       merchantId,
       state: 'menu',
@@ -686,7 +726,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
   // flujo" (los clientes dicen "hola" siempre; sin esto, dos holas seguidos
   // disparaban el handoff K1 y el bot enmudecía 24h). Resetea el contador.
   if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|menu|opciones|hey|hi|hello|empezar|inicio)[\s!.👋🙂🙋]*$/iu.test(sinTildes(text))) {
-    await sendMenu(from, merchantId, businessName);
+    await sendMenu(from, merchantId, businessName, clienteDelMensaje);
     await setSession(phone, { merchantId, state: 'menu', data: { offMenuCount: 0 } }, session);
     return true;
   }
@@ -705,6 +745,7 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
       freeText: `💬 *${customer.name || 'Un cliente'}* (+${phone}) te ha escrito: "${text.slice(0, 300)}".\nRespóndele desde tu número personal — el asistente queda en silencio 24 h.`,
     }).catch((e) => console.error('[bot] handoff 2ª vez:', e?.message || e));
     await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
       to: from,
@@ -723,12 +764,13 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
 
   // 1ª vez: explicar con honestidad qué sabe hacer (sin precios/plazos, K1)
   await sendWhatsAppText({
+      log: { customerId: clienteDelMensaje }, // SCRUM-1960
       merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
     to: from,
     text: `🙈 Eso no lo sé responder — soy un asistente sencillo (los precios y los plazos te los da ${businessName}). Esto sí puedo hacerlo:`,
   });
-  await sendMenu(from, merchantId, businessName);
+  await sendMenu(from, merchantId, businessName, clienteDelMensaje);
   await setSession(phone, { merchantId, state: 'menu', data: { offMenuCount: offMenuCount + 1 } }, session);
   return true;
 }
