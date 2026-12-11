@@ -186,13 +186,21 @@ function trocearTexto(texto: string): string[][] {
  * El separador, mirado FUERA de comillas. `;` y tabulador, primero (lo de antes, que manda). SCRUM-1956m: si no hay
  * ninguno, la barra («|») cuando hay MÁS barras que comas; si no, la coma, como hasta hoy. Antes un fichero con «|»
  * salía en UNA columna y ninguna edición de la vista previa lo partía.
+ * SCRUM-1956p · `;` y tabulador mandan salvo que estén SUELTOS: en la mitad de las líneas escritas o menos, y otro
+ * separador (el otro de los dos, o la barra o la coma elegida como arriba) en MÁS líneas que ellos. Antes una barra (o una coma) con un
+ * `;` en una celda («bajo; puerta 2») se partía por el `;`. Un `;` de verdad está en (casi) todas las líneas.
  */
 function elegirSeparador(t: string): string {
   const fuera = t.replace(/"[^"]*"/g, '');
-  if (fuera.includes(';')) return ';';
-  if (fuera.includes('\t')) return '\t';
   const barras = fuera.split('|').length - 1;
   const comas = fuera.split(',').length - 1;
+  const otro = barras > comas ? '|' : ',';
+  const lineas = fuera.split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
+  const enLineas = (s: string): number => lineas.filter((l) => l.includes(s)).length;
+  const masLineas = Math.max(...[';', '\t', otro].map(enLineas));
+  const suelto = (s: string): boolean => enLineas(s) * 2 <= lineas.length && masLineas > enLineas(s);
+  if (fuera.includes(';') && !suelto(';')) return ';';
+  if (fuera.includes('\t') && !suelto('\t')) return '\t';
   if (barras > comas) return '|';
   return ',';
 }
