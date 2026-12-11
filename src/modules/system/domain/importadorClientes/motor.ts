@@ -324,7 +324,10 @@ function firmaDeCabecera(f: string[]): string {
   return f.map((c) => normalizarCabecera(c)).join('|').replace(/\|+$/, '');
 }
 
-/** La fila con más cabeceras del diccionario (mínimo dos); a igualdad, la primera. */
+/**
+ * La fila con más cabeceras del diccionario (mínimo dos); a igualdad, la primera. Si no la hay, la fila de títulos
+ * ABREVIADA de SCRUM-1956j (`cabeceraAbreviada`). Lo de antes manda: si hay una fila con dos exactas, no se mira más.
+ */
 function detectarCabecera(filas: string[][]): number | null {
   let mejor: number | null = null;
   let puntos = 1;
@@ -332,6 +335,42 @@ function detectarCabecera(filas: string[][]): number | null {
     const p = f.filter((c) => rolDeCabecera(c) !== null).length;
     if (p > puntos) { puntos = p; mejor = i + 1; }
   });
+  return mejor ?? cabeceraAbreviada(filas);
+}
+
+/** ¿Es la celda un DATO comprobable (teléfono, correo, NIF o CP)? */
+function esDato(celda: string): boolean {
+  const c = celda.trim();
+  return c !== '' && COMPROBABLES.some((r) => COMPROBADORES[r]!(c));
+}
+
+/**
+ * SCRUM-1956j · La fila de títulos aunque venga abreviada («NOM.;TLF.;DOMIC.;POBL.» solo tiene una exacta). Solo
+ * corre si `detectarCabecera` no encontró dos exactas. Una fila es la de títulos si TODO esto:
+ *   ② nombra DOS roles distintos o más, contando las exactas y las abreviaturas MUY CLARAS de 1956i (`abreviaturaClara`,
+ *      la misma definición, sin ampliarla);
+ *   ③ ni ella ni ninguna fila de encima tiene un DATO: una fila con datos es de un cliente, y los títulos van antes
+ *      que los datos (una fila sin datos a media lista no pasa);
+ *   ④ ROTULA datos: alguna celda suya escrita tiene debajo, por mayoría, datos (`validaComoDato`). Sin eso, una fila
+ *      de palabras sueltas («Dom;Local;Pro») en una lista sin datos no se distingue de unos títulos.
+ * Entre las que cumplen, la que nombra más roles; a igualdad, la primera.
+ */
+function cabeceraAbreviada(filas: string[][]): number | null {
+  if (!filas.some((f) => f.some(esDato))) return null; // ④ no hay datos que rotular (y así no se recorre en vano)
+  let mejor: number | null = null;
+  let puntos = 1;
+  for (let i = 0; i < filas.length; i++) {
+    const f = filas[i];
+    if (f.some(esDato)) break;
+    const roles = new Set(f.map((c) => rolDeCabecera(c) ?? abreviaturaClara(c)).filter((r) => r !== null));
+    const p = roles.size;
+    if (p <= puntos) continue;
+    const rotulaDatos = f.some((c, j) => c.trim() !== ''
+      && validaComoDato(filas.slice(i + 1).map((g) => (g[j] ?? '').trim()).filter((d) => d !== '')));
+    if (!rotulaDatos) continue;
+    puntos = p;
+    mejor = i + 1;
+  }
   return mejor;
 }
 
