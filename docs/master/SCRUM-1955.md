@@ -99,7 +99,7 @@ A9: aviso → cicatriz J2 «leer cinco tests sin medirse: 121k→192k (jv-j2gf, 
 
 `test(` antes → después: scrum1022 5 → 5 · scrum1756i 5 → 5 (hereda `importadorVistaPrevia.js`; su mutación [0] va a ese fichero, verificada por jv-j2gf en una copia, porque el hook de carril no deja editar el fichero de S2) · scrum644 14 → 14 · scrum666b 9 → 9 (fuera `csv-campo`) · scrum985 5 → 5 (fuera las 3 entradas de `csvImport.js`). Además, `scripts/guard-portal-en-la-ficha.mjs` ya no carga `csvImport.js`. `tests-declarados`: 15.646, igual que la base (jv-j2gf, sobre `7623df6bd`).
 
-**scrum644:** la tabla `CENSO_HEREDADO` pasa de 46 a 44 (sale `'csvImport.js': 2`), y el tope sigue en 49. El encargo daba la suma por 49 y mandaba bajarlo; era 46. La holgura de 3 la dejó SCRUM-1828b/c, que llevó settingsView de 3 a 0 sin bajar el tope (está en el comentario del test). El orquestador aprobó no bajarlo. Lo dejo dicho porque el mismo test escribe «El tope es la suma de la tabla, no un número con holgura»: con 44, bajarlo es decisión suya.
+**scrum644:** la tabla `CENSO_HEREDADO` pasa de 46 a 44 (sale `'csvImport.js': 2`), y el tope baja de 49 a 44. El encargo daba la suma por 49 y mandaba bajarlo; era 46. La holgura de 3 la dejó SCRUM-1828b/c, que llevó settingsView de 3 a 0 sin bajar el tope (está en el comentario del test). Primero el orquestador aprobó dejar el tope en 49. Después corrigió esa decisión (su acuse de la entrega `8b73d7363`, 11-dic): el propio test escribe «El tope es la suma de la tabla, no un número con holgura», y su historial va 57 → 53 → 49. El tope se recalcula a 44, con su línea en ese historial. Antes de dejarlo en 44 lo vi caer con 43: 14 casos, 13 pass y 1 fail, el del tope, que dice «ha subido a 44».
 
 ## Dependencia por guard de otro equipo
 
@@ -110,6 +110,6 @@ Hasta que estas dos líneas estén en `main`, la rama no se empuja. El orquestad
 
 ## Errores
 
-- Orquestador J (su encargo a jv-j2gf): la suma del 644, «49», era 46.
+- Orquestador J (su encargo a jv-j2gf): la suma del 644, «49», era 46. Y su primera decisión, «el tope no se baja», la corrigió él mismo en el acuse: un número derivado se recalcula.
 - jv-j2gf: la línea `A9:` de arriba (de 121.743 tras Jira a 191.826 al acabar de leer los tests, sin medirse en medio).
 - jv-j2gh: el encargo pedía un `## Parte 2` y uso un `#` con su propia ancla, como la parte 1, porque scrum267 y 1294 parten el registro por el ancla. Es una desviación de forma, no un fallo.
