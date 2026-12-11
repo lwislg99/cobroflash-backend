@@ -841,3 +841,79 @@ No se muta el `return null` de entrada de `cabeceraAbreviada` («no hay datos qu
 - `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban), **salida 0**.
 - Después, a petición del orquestador, se trajo la punta de 1956i con los arreglos de SCRUM-836 y SCRUM-411 (`4e11fdd9e`, merge `be0baabe2`). La nota de 1956i, «Al empujar (CI de #3646)», se colocó en su sitio, antes de este apéndice: la parte 1956i de este registro es, byte a byte, el fichero de la rama 1956i. `cabeceraAbreviada` no se exporta, así que no cambia el censo de SCRUM-411.
 - LOCAL, sin empujar. El empuje lo hace el orquestador tras revisar el diff.
+
+---
+
+# SCRUM-1956l · una fila de títulos ENCIMA de la fila de títulos no entra como un cliente (S1, apéndice)
+
+**Medido contra:** `origin/main` = `e22a724cd0d138a271610d87d9c3a5cb10e87561` · 2026-12-11T16:14Z
+
+A9: sin fallo que generalice — mi `if (f.some(esDato))` nuevo repetía, más abajo en `motor.js`, el ancla de la mutación ③ de 1956j, y `scrum836` (SCRUM-1321) salió en rojo: «el ancla casa 2 veces». Lo cacé porque corrí a mano los guards que el `pre-push` no corre, como dice el encargo. Se arregló como manda el guard: el ancla de 1956j se alarga con su `break` (`'if (f.some(esDato))\n            break;'`), y su mutación sigue muriendo. El guard no se ha tocado y mi línea tampoco.
+
+11-dic-2026 · worktree `C:/yaqu-wt/s1-11dic-1956k` (la carpeta se llama `k` porque se creó antes de comprobar la letra; la rama, no) · rama `scrum-1956l-titulos-encima`, nacida de la punta de 1956j `e93762fe22813dafd695d0e519964d7612adbc71` (1956j aún no está en `main`), con `origin/main` traído con `git merge` (13 commits, ninguno de esta zona). La `k` ya estaba cogida (`scrum-1956k-marca-adivinado`, de S2, con commits `SCRUM-1956k`); la `l` era la primera libre: `git log --all --grep=SCRUM-1956l` vacío, sin ramas `*scrum-1956l*` y `ls-remote` sin `scrum-1956l*`. Sesión S1 de relevo. Encargo del orquestador. LOCAL, sin empujar. Sin esquema, BD, dinero, flags ni red; nada del merchant 47; datos 100 % sintéticos. Ni textos ni estados nuevos.
+
+## PASO 0 (corrido hoy, sobre la punta de 1956j, `motor.js` `aaf7b067…`)
+
+«NOM.;TLF.;DOMIC.» en la fila 1, «Nombre;Teléfono;Dirección» en la 2 y dos clientes: fila de títulos = 2, y la fila 1 sale **`importar` con nombre «NOM.»** y la duda `antes_de_la_cabecera` (la clave nombre + dirección, «DOMIC.», le basta). El hallazgo de 1956j existe.
+
+## La regla (`repiteLosTitulos`, en `clasificarPrevia`, `motor.ts`)
+
+Una fila de ENCIMA de la fila de títulos es otra fila de títulos de las MISMAS columnas si TODO esto:
+
+1. no tiene ningún DATO (teléfono, correo, NIF o CP: `esDato`, el de 1956j). Una fila con datos es de un cliente;
+2. nombra **dos roles distintos o más**, con forma exacta del diccionario o abreviatura MUY CLARA de 1956i (`rolQueNombra` = `rolDeCabecera ?? abreviaturaClara`, la misma definición, sin ampliarla);
+3. y cada uno de esos roles está en la columna en que **la fila de títulos nombra ese mismo rol**. Una fila de datos con palabras que empiezan como un título no las trae justo debajo de su título.
+
+Si lo es, sale `ignorada` con el motivo de siempre, `cabecera_repetida` («Repite la fila de los títulos», ya firmado en `importadorVistaPrevia.js`). Ni estados ni textos nuevos. Vale igual con el mapeo de la persona (`planConMapeo` usa la misma `clasificarPrevia`).
+
+Por qué ③ y no solo ①②: sin ③, «Calle;;Sur» (un apellido y una zona) encima de «Nombre;Teléfono;Dirección» nombra dos roles sin datos, y un cliente de verdad se iría a «ignorada». Con ③, «Calle» (dirección) está bajo «Nombre» y no cuenta.
+
+## Antes → después
+
+**Banco de SCRUM-1949 + H5** (`node docs/master/evidencias/SCRUM-1956/banco-por-familia.mjs C:/yaqu-wt/s1-11dic-1956j C:/yaqu-wt/s1-11dic-1956k`; base = el árbol de 1956j sin tocar, `motor.js` `aaf7b067…`; después = esta rama, `8249aa1d…`; control positivo dentro: caza 1 de 1):
+
+| población | cifras | mejoran | empeoran | iguales | fila de títulos o mapeo distintos |
+|---|---|---|---|---|---|
+| 20 juegos × variante (H…H4b ×2 con cinta, H5a…H5d ×2 sin cinta) | 188 | 0 | **0** | 188 | 0 |
+
+**No se mueve, y se dice por qué:** ningún juego del banco tiene una fila de títulos encima de la suya. El banco prueba que lo de antes no cambia; la regla la prueba el test.
+
+**H6 ciego** (`node scripts/banco-ciego-h6.mjs --arbol …`, huella `cf7e5624…` ✔, controles del instrumento en verde en las dos pasadas; el examen no lo he abierto): base y después dan **74/328 y 209/328**, juego a juego iguales (H6a 25/36, H6b 0/35, H6c 0/0, H6d 0/42, H6e 49/56, H6f 0/40). Sobrantes 0 y silencio 0 en las dos.
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956l-titulos-encima-de-los-titulos.test.mjs`, 2 casos. Contra el `dist/` de la base: **el caso de la regla cae en rojo**, en su aserción objetivo («la fila 1 repite los títulos», línea 62). El caso CONTROL sale verde en la base **a propósito**: vigila que las filas de datos de encima sigan entrando, y lo tumban las mutaciones ①②③. Con la regla: 2/2.
+
+Controles negativos (filas de encima que siguen siendo clientes, con su duda de siempre): con un teléfono («Nom.;000550109;Domic.»); las mismas palabras cada una bajo el título de OTRO rol («Dom.;;Nom.»); «Calle;;Sur»; un solo título en su columna («Nom.;;C/ del Sol 4»); y un cliente de verdad.
+
+Mutaciones: catálogo → `tests/scrum1956l-titulos-encima-de-los-titulos.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+`node docs/master/evidencias/SCRUM-1956/mutar-motor.mjs <test>`, con la BASE en verde: 1956l **4 de 4 mueren** (sin la regla; sin ①; sin ③; ② con un rol). 1956j, con su ancla ③ alargada, **5 de 5**. `node scripts/meta-guard-mutaciones.mjs --solo-censo`: salida 0.
+
+## Hallazgos (MI LECTURA; no arreglados aquí)
+
+- **La misma fila DEBAJO de la de títulos sigue entrando como un cliente.** Con «Cliente;Tel;Domicilio» en la 1 y «Nombre;Teléfono;Dirección» en la 2 (tres exactas cada una), gana la 1 (a igualdad, la primera) y la 2 **entra** como un cliente llamado «Nombre» con dirección «Dirección» (corrido sobre esta rama). Solo `cabecera_repetida` por firma IGUAL la para. Es de antes y no es «encima», que es lo que pedía el encargo. Si se quiere: la misma `repiteLosTitulos` sin la condición `antes`, medida con su control de filas de datos a media lista.
+
+## Medido
+
+- `npm run build`: salida 0.
+- Vecinos del importador (32 ficheros: los 31 de 1956j + 1956l): **274/274, 0 saltados, 0 todo**.
+- Guards que el `pre-push` no corre (262, 1480f, 195 ×4, 414, 419, 836, 411; 10 ficheros): **112/112** tras alargar el ancla (el primer pase, 111/112: el 836 de arriba).
+- `npm run guards:entrada` y `npm run pre-push`: en «Resultado», al final.
+- La tanda completa NO la he corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| Si una fila «NOM.;TLF.;DOMIC.» está ENCIMA de una fila de títulos exacta, entra como cliente con nombre «NOM.». Reprodúcelo con un test en rojo. | PASO 0; `tests/scrum1956l-titulos-encima-de-los-titulos.test.mjs`, rojo en la base (línea 62) |
+| Arréglalo en el motor | `repiteLosTitulos` en `clasificarPrevia`, `motor.ts` |
+| sin que una fila de datos de verdad se pierda (control negativo) | caso «CONTROL: las filas de DATOS de encima siguen entrando» (5 filas); lo tumban 3 mutaciones |
+| Letra libre siguiente (compruébalo) | `l` (la `k` es de S2); comprobación arriba |
+| banco antes/después por familia, 0 empeoran; H6 antes/después; rojo primero; mutaciones; vecinos | «Antes → después», «Rojo primero…», «Medido» |
+| Una punta por tarea, SIN empujar, con sus cifras | mensaje de entrega |
+
+## Resultado (árbol final)
+
+- Commits, en orden: `ef8d7addb` (motor + test nuevo + ancla de 1956j) · merge de `origin/main` `e22a724cd` (`df26c3994`) · este (registro).
