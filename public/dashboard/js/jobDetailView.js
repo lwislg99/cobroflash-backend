@@ -1320,6 +1320,22 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     terminarBtn.addEventListener('click', () => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado'));
     enCabecera('btnTerminar', terminarBtn);
   }
+  // ── SCRUM-2010 B2 · «VOLVER A EN CURSO» ─────────────────────────────────────────────────────────
+  // El servidor deja `terminado → en_curso` (#3639; contrato en docs/master/SCRUM-2010.md, B2), nunca desde
+  // `cerrado`. Texto firmado por el fundador (go-2010-reabrir, 2026-12-11T07:16:35.528Z; SCRUM-2010 c.23383).
+  // Al «⋯» (registro: `btnVolverAEnCurso`): deshace un paso, no es la acción del día a día. Sin puerta de rol,
+  // como «Marcar terminado»: quien puede terminar puede deshacerlo (MI LECTURA de S1 en el contrato). Sin
+  // aviso al acertar (sería un texto nuevo): la ficha se relee y la escalera vuelve a la de un trabajo en
+  // curso. El 409 `invalid_transition` sale por `patchTrabajo`, como cualquier otro fallo de esta ficha.
+  if (job.status === 'terminado') { // SCRUM-2010 B2 · solo terminado (nunca cerrado)
+    const volverAEnCursoBtn = document.createElement('button');
+    volverAEnCursoBtn.type = 'button';
+    volverAEnCursoBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    volverAEnCursoBtn.setAttribute('data-volver-a-en-curso', '1');
+    volverAEnCursoBtn.textContent = 'Volver a en curso';
+    volverAEnCursoBtn.addEventListener('click', () => patchTrabajo({ status: 'en_curso' }));
+    enCabecera('btnVolverAEnCurso', volverAEnCursoBtn);
+  }
   if (typeof puedeCerrarTrabajo === 'function' && puedeCerrarTrabajo(job)
       && typeof jobCierreSection === 'function' && typeof jobsModal === 'function') {
     const cerrarBtn = document.createElement('button');

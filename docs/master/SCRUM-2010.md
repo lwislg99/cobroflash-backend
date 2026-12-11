@@ -348,3 +348,80 @@ caerían en su primer PATCH (`terminado → en_curso` = 409). Los corre el check
   Los 88 saltos son todos de banco (`QA_DB_TEST`, `LIBRO_PG_URL`, `SERIE_PG_URL`, `TRAMOS_PG_URL`).
 - La propuesta de Parte L de arriba (S4) lleva «[PENDIENTE DE B2]»: cuando esta rama esté en `main`, esa línea ya
   describe `main`. La redacción del máster es de S0; aquí no se toca.
+
+---
+
+## SCRUM-2010d · B2 · PANTALLA: «Volver a en curso» en el «⋯» de la ficha (S4) · rama `scrum-2010b2-volver-a-en-curso-pantalla`
+
+**Medido contra:** `origin/main` = `b2703a7ecd341692fab951de8a15dd98e1adb159` · 2026-12-11T12:30:13Z
+
+**Skill UI:** cargada (yaqu-premium-ui), ANTES de tocar `public/`. 0 tokens, 0 `style=`, 0 CSS nuevo: el botón es
+`btn-ghost btn-sm job-toolbar-btn-44`, como «Cerrar trabajo» y «Eliminar trabajo» en el mismo «⋯».
+
+A9: sin fallo que generalice — en esta pieza no se me torció nada que haya medido; la única lección del día (una aserción de ausencia sin control positivo) es de la Pieza 2 de 2014 y va en su registro.
+
+### El encargo y la firma, con su localizador
+
+- Encargo del orquestador a S4, 11-dic: botón «Volver a en curso» en el «⋯» del trabajo, solo con
+  `status==='terminado'`; `PATCH /admin/jobs/:id {status:'en_curso'}`; el 409 `invalid_transition` se muestra como
+  los demás errores. Contrato: la sección «CONTRATO» de B2, arriba (#3639 `b2703a7ec`).
+- Texto firmado por el fundador: `go-2010-reabrir` = «go» (`eventos.log`, 2026-12-11T07:16:35.528Z), transcrito en
+  **SCRUM-2010 c.23383**. Registro: `docs/microcopy/2026-12-11-SCRUM-2010-volver-a-en-curso.md`.
+
+### Qué cambia
+
+| fichero | cambio |
+|---|---|
+| `public/dashboard/js/jobDetailView.js` | con `job.status === 'terminado'` (nunca cerrado), botón «Volver a en curso» (`data-volver-a-en-curso`) → `patchTrabajo({status:'en_curso'})`, el mismo ayudante de «Marcar terminado»: relee la ficha al acertar (sin aviso: sería un texto nuevo) y el fallo sale por `mensajeDeFallo` en la caja de estado. Sin puerta de rol, como «Marcar terminado» (la LECTURA de S1 en el contrato). |
+| `public/dashboard/js/jobActionsRegistry.js` | `{ id: 'btnVolverAEnCurso', destino: 'overflow' }`. |
+| `tests/scrum2010d-volver-a-en-curso-front.test.mjs` | nuevo: ①-③, catálogo de 3 mutaciones. |
+| `docs/master/evidencias/SCRUM-2010/banco-volver-a-en-curso.mjs` | banco de navegador (yaqu.app +qa/46, solo GET; el PATCH se contesta en la máquina). |
+
+Textos nuevos: **0** aparte del firmado. El censo de SCRUM-601 no cambia (medido por conjuntos contra
+`origin/main`: 8/12/172 en los dos, 0 filas entran o salen).
+
+### Rojo primero
+
+`tests/scrum2010d-volver-a-en-curso-front.test.mjs` sobre `main` (dist compilado de `b2703a7ec`): **3 de 3 `not
+ok`**, por la razón correcta (un trabajo terminado no ofrece el botón).
+
+Mutaciones: catálogo → `tests/scrum2010d-volver-a-en-curso-front.test.mjs`.
+
+### Verde, con su población
+
+- `scrum2010d` 3/3 · `scrum2007b` 6/6 (el «⋯» vecino).
+- Mutaciones (BASE sin mutar 3/3; runner que restaura los BYTES y lo comprueba): **3/3 MUEREN** (ofrecerlo
+  también en cerrado · llevarlo a secundaria · mandar `terminado` en vez de `en_curso`).
+- Vecinos: 247 ficheros (los que nombran `jobDetailView`, `jobActionsRegistry`, `JOB_ACTION_REGISTRY`,
+  `renderJobDetailView`, 2010, `overflowMenu`, `en_curso`, `_microcopy`, SCRUM-601 o leen todo
+  `public/dashboard/js`), 9 lotes, 0 ciegos → **2042 tests: 2005 pass · 0 fail · 37 skip**. Los 37 saltos son
+  todos de banco (23 `QA_DB_TEST`, 13 `LIBRO_PG_URL`, 1 `SERIE_PG_URL`).
+
+### Verificación en navegador (local; NO se cambia ningún estado)
+
+`node docs/master/evidencias/SCRUM-2010/banco-volver-a-en-curso.mjs <salida> 96 [--arbol <rama>]`: yaqu.app,
+cuenta +qa (merchant 46), trabajo 96 (Terminado), a **390 y 1280**. Todo lo que no es GET se ABORTA;
+`PATCH /admin/jobs/96` se CONTESTA en el navegador. Fotos y medidas en
+`D:/MILLONARIO/cobroFlash/qa-capturas/2010-b2/` (fuera del repo).
+
+| | 390 | 1280 |
+|---|---|---|
+| antes: el «⋯» | Cerrar trabajo · Presupuesto del trabajo · Eliminar trabajo | igual (185×44) |
+| después: el «⋯» | **Volver a en curso** (374×51) · Cerrar trabajo · Presupuesto del trabajo · Eliminar trabajo | igual (185×44) |
+| cuerpo enviado | `{"status":"en_curso"}` | igual |
+| 200 simulado | la ficha se relee | igual |
+| 409 `invalid_transition` simulado | caja de estado: «No se pudo completar la acción» | igual |
+| desborde horizontal · errores de página | no · 0 | no · 0 |
+
+### Lo que NO entra
+
+- Las dos notas de S6 sobre la tira de pestañas a 390 y «Todos» (c.23401/c.23402, «entran en B2») **no son de este
+  encargo**, que es solo el botón: quedan para quien reparta.
+- En yaqu.app, tras el merge: solo GET y pantallas. Pulsarlo en +qa/46 cambiaría el estado de un trabajo de QA;
+  no se hace sin que el orquestador lo diga.
+
+### Antes de entregar
+
+- `npm run pre-push` **verde** (39 ficheros: guards:entrada 17 ficheros y los que tumban 170/170, 0 hallazgos,
+  0 ciegos).
+- **Sin empujar**: el push espera el sí nominal del fundador, que pide el orquestador.
