@@ -4,6 +4,9 @@
 // página que se convierte en lo de cada sección (cerebro → cable → oficina → esfera → ERP → recibo) y se
 // difumina al pasar el ratón · ③ el método como cable vertical · ④ la oficina con YaQu IA en el centro ·
 // ⑤ el faldón · ⑥ el recibo · ⑦ el cursor de puntitos. Movimiento reducido: cada sección, quieta.
+// Ronda 4 (S7, 11-dic; firma del fundador en la tarjeta consultoria-v3-firma, 07:16:08Z): cifras que cuentan
+// en holograma, recibo holográfico visible, IA propia por capas, pictograma de la oficina, carrusel sin
+// huecos y explosión en monedas al tocar la figura (nada de esto con movimiento reducido).
 (function () {
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finoPuntero = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -88,6 +91,46 @@
   }
   var VERDE = function (f, a) { return 'rgba(' + Math.round(70 - 36 * f) + ',' + Math.round(255 - 44 * f) + ',' + Math.round(166 + 72 * f) + ',' + a.toFixed(3) + ')'; };
 
+  /* ── pictograma de puntos: un trazo SVG (24×24) muestreado en rejilla; cada muestra vuela a su sitio.
+     Lo usan el carrusel de herramientas y, en la ronda 4, la tarjeta de la oficina. ── */
+  var cachePicto = {};
+  function muestraPicto(d) {
+    if (cachePicto[d]) return cachePicto[d];
+    var o = document.createElement('canvas'); o.width = o.height = 96;
+    var oc = o.getContext('2d'); oc.scale(4, 4); oc.lineWidth = 1.9; oc.lineCap = oc.lineJoin = 'round'; oc.strokeStyle = '#000'; oc.stroke(new Path2D(d));
+    var dat = oc.getImageData(0, 0, 96, 96).data, pts = [];
+    for (var y = 1.5; y < 96; y += 3) for (var x = 1.5; x < 96; x += 3) if (dat[(Math.floor(y) * 96 + Math.floor(x)) * 4 + 3] > 100) pts.push([x / 96, y / 96]);
+    return (cachePicto[d] = pts);
+  }
+  function pictoDePuntos(cv, S, dpr) {
+    var cx = cv.getContext('2d'), pts = [], t0 = 0, vivo = false;
+    function pinta(t) {
+      var k = acota((t - t0) / 800, 0, 1.3);
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, S, S);
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i], q = acota((k - p.dl) / 0.75, 0, 1), e = 1 - Math.pow(1 - q, 3);
+        p.x = p.sx + (p.tx - p.sx) * e; p.y = p.sy + (p.ty - p.sy) * e;
+        cx.fillStyle = VERDE(p.tx / S, 0.3 + 0.7 * e);
+        cx.beginPath(); cx.arc(p.x, p.y, (0.7 + 0.35 * e) * S / 52, 0, 6.2832); cx.fill();
+      }
+      return k < 1.3;
+    }
+    return {
+      /** forma(d, inmediato, desdeNube): sin `desdeNube`, los puntos salen de donde estaba el anterior */
+      forma: function (d, inmediato, desdeNube) {
+        if (!window.Path2D) return;
+        var dest = muestraPicto(d), viejos = desdeNube ? [] : pts;
+        pts = dest.map(function (q, i) {
+          var v = viejos.length ? viejos[i % viejos.length] : null;
+          return { tx: q[0] * S, ty: q[1] * S, sx: v ? v.x : S / 2 + (Math.random() - 0.5) * S * 1.6, sy: v ? v.y : S / 2 + (Math.random() - 0.5) * S * 1.6, dl: Math.random() * 0.3, x: 0, y: 0 };
+        });
+        t0 = inmediato || reduce ? -1e9 : performance.now();
+        if (t0 < 0) { pinta(0); return; }
+        if (!vivo) { vivo = true; requestAnimationFrame(function bucle(t) { if (pinta(t)) requestAnimationFrame(bucle); else vivo = false; }); }
+      }
+    };
+  }
+
   // el «Qu» del título grande, de puntos
   var quEl = document.getElementById('nombre-qu'), quCv = null, qu = null;
   if (quEl && quEl.firstChild) {
@@ -106,8 +149,8 @@
   var fondo = null;
   try {
     if (P) fondo = P.motor(fondoCv, {
-      n: movil() ? 7000 : 13000, semilla: 11,
-      estados: [P.formas.cerebro, P.formas.cable, P.formas.oficina, P.formas.esfera, P.formas.erp, P.formas.recibo],
+      n: movil() ? 7000 : 16000, semilla: 11, // ronda 4: más densa en escritorio, para que se lean las circunvoluciones; en móvil, igual que la 3 (coste de arranque)
+      estados: [P.formas.cerebro, P.formas.cable, P.formas.oficina, P.formas.ia, P.formas.erp, P.formas.recibo],
       // el cerebro se completa de atrás hacia delante, con un poco de desorden
       umbral: function (i, x, y, z, rnd) { return acota((z / 1.1 + 1) / 2, 0, 1) * 0.78 + rnd() * 0.2; }
     });
@@ -117,14 +160,16 @@
   // pose de cada sección: forma (e), centro (cx, cy) y escala en escritorio [d] y en móvil [m], brillo (a),
   // inclinación (rx), giro base (ry), giro continuo (spin) y si está formada (b = 2) o suelta en nube (b = 0)
   var POSES = {
-    hero:     { e: 0, d: [0, 0.03, 0.95, 1], m: [0, 0.14, 0.6, 0.85], rx: -0.22, ry: 0.6, spin: 0.11, b: 2 },
-    enfoque:  { e: 0, d: [0.55, 0.22, 0.6, 0.8], m: [0.35, 0.42, 0.42, 0.3], rx: -0.22, ry: 0.6, spin: 0.11, b: 2 },
+    // ronda 4: la cámara, un poco por encima (rx > 0), para que la base de anillos se vea abierta (F2)
+    hero:     { e: 0, d: [0, 0.08, 0.95, 1], m: [0, 0.17, 0.6, 0.85], rx: 0.2, ry: 0.6, spin: 0.11, b: 2 },
+    enfoque:  { e: 0, d: [0.55, 0.25, 0.6, 0.8], m: [0.35, 0.44, 0.42, 0.3], rx: 0.2, ry: 0.6, spin: 0.11, b: 2 },
     metodo:   { e: 1, d: [-0.5, -0.53, 0.38, 1], m: [0.78, 0, 0.5, 0.35], rx: -0.12, ry: 0, spin: 0.32, b: 2 },
-    oficina:  { e: 2, d: [0.34, -0.02, 0.66, 1], m: [0, 0.02, 0.3, 0.9], rx: 0.62, ry: 0.3, spin: 0.035, b: 2 },
-    ia:       { e: 3, d: [-0.48, 0, 0.62, 1], m: [0, 0.32, 0.45, 0.45], rx: -0.25, ry: 0, spin: 0.2, b: 2 },
+    oficina:  { e: 2, d: [0.34, -0.02, 0.66, 1.18], m: [0, 0.02, 0.3, 1.05], rx: 0.62, ry: 0.3, spin: 0.035, b: 2 },
+    // ronda 4: la IA propia es un cerebro de perfil que se construye por capas (P.IA_RY lo pone de perfil)
+    ia:       { e: 3, d: [-0.5, 0.04, 0.56, 1.05], m: [0, 0.34, 0.36, 0.6], rx: 0.16, ry: P ? P.IA_RY : 1.25, spin: 0, b: 2 },
     erp:      { e: 4, d: [0.52, 0.02, 0.6, 0.95], m: [0, 0.5, 0.3, 0.35], rx: -0.1, ry: -0.42, spin: 0, b: 2 },
     nube:     { e: 4, d: [0, 0, 0.9, 0.38], m: [0, 0, 0.9, 0.3], rx: -0.2, ry: 0, spin: 0.03, b: 0 },
-    recibo:   { e: 5, d: [0.08, 0.3, 0.34, 0.55], m: [0.6, 0.62, 0.26, 0.22], rx: -0.06, ry: 0.3, spin: 0, b: 2 }
+    recibo:   { e: 5, d: [0.08, 0.3, 0.34, 0.85], m: [0.6, 0.62, 0.26, 0.85], rx: -0.06, ry: 0.5, spin: 0, b: 2 }
   };
   var anclas = Array.prototype.slice.call(document.querySelectorAll('[data-pose]'));
   /** Qué poses pesan ahora: la de la sección que cruza el centro de la pantalla y, cerca de un borde, la vecina. */
@@ -151,19 +196,23 @@
     }
   }, { passive: true });
 
-  // el recibo de puntos se coloca justo donde está el papel: la impresora lo tapa al sacarlo (uno solo, no dos)
+  // ronda 4 (punto 1, diagnosticado): en la ronda 3 el recibo de puntos iba EXACTAMENTE debajo del papel y el
+  // papel lo tapaba entero. Ahora es su copia holográfica: sale de detrás, desplazada y girada, y se ve.
   function poseRecibo(q) {
     var el = document.getElementById('impresora'), r = el && el.getBoundingClientRect();
     if (!r || !r.height) return q;
-    var alto = r.height - 18, fx = (r.left + r.width / 2) / innerWidth, fy = (r.top + 18 + alto / 2) / innerHeight;
-    return [2 * fx - 1, 1 - 2 * fy, 0.8 * alto / (0.752 * innerHeight), q[3]];
+    // escritorio: asoma por la izquierda del papel; móvil (el papel ocupa casi todo el ancho): detrás, más
+    // grande, y lo enmarca por los cuatro lados
+    var ancho = innerWidth >= 900, alto = r.height - 18;
+    var x = r.left + r.width * (ancho ? 0.02 : 0.5), y = r.top + 18 + alto * (ancho ? 0.44 : 0.5);
+    return [2 * x / innerWidth - 1, 1 - 2 * y / innerHeight, (ancho ? 0.86 : 1.32) * alto / (0.752 * innerHeight), q[3]];
   }
   var intro = { activa: false, t0: 0, dur: 2900, build: 2 };
-  var giro = 0, tPrev = 0, iaP = 1, estado = { oficina: 0, sel: -1, lit: 0, litW: 0 };
+  var giro = 0, tPrev = 0, iaP = 1, okIA = 0, ultU = null, boom = null, estado = { oficina: 0, sel: -1, lit: 0, litW: 0 };
   function pintaFondo(t) {
     if (!fondo) return;
     var dt = tPrev ? Math.min(0.05, (t - tPrev) / 1000) : 0; tPrev = t;
-    var w = [0, 0, 0, 0, 0, 0], m = movil(), a = 0, esc = 0, cy = 0, cx = 0, rx = 0, ry = 0, spin = 0, b = 0, ofi = 0, met = 0;
+    var w = [0, 0, 0, 0, 0, 0], m = movil(), a = 0, esc = 0, cy = 0, cx = 0, rx = 0, ry = 0, spin = 0, b = 0, ofi = 0, met = 0, capa = 0;
     var mz = intro.activa ? [[0, 1]] : mezcla();
     // el giro acumulado solo cuenta en las formas que giran; las planas (ERP, recibo) miran siempre de frente
     var giroM = ((giro % 6.2832) + 9.4248) % 6.2832 - 3.1416;
@@ -175,7 +224,11 @@
       b += k * (nombre === 'ia' ? 0.2 + 0.96 * crece : p.b);
       if (nombre === 'oficina') ofi += k;
       if (nombre === 'metodo') met += k;
+      if (nombre === 'ia') capa += k;
     });
+    okIA += ((iaP >= 0.999 ? 1 : 0) - okIA) * (reduce ? 1 : Math.min(1, dt * 3));
+    var bm = null;
+    if (boom) { var pb = (t - boom.t0) / 2800; if (pb >= 1 || reduce) boom = null; else bm = [boom.x, boom.y, pb]; }
     if (!reduce) giro += dt * spin;
     raton.ax += (raton.x - raton.ax) * 0.05; raton.ay += (raton.y - raton.ay) * 0.05;
     for (var k = 0; k < 4; k++) estela[k * 3 + 2] = reduce ? 0 : Math.max(0, estela[k * 3 + 2] - dt * 1.05);
@@ -184,9 +237,10 @@
       deriva: reduce ? 0 : 0.012 + 0.02 * (1 - ofi), sz: m ? 1 : 1.05,
       rotY: ry + (reduce ? 0 : raton.ax * 0.4), rotX: rx + (reduce ? 0 : raton.ay * 0.14),
       estela: estela, radio: m ? 0.2 : 0.15,
-      sel: estado.sel, selW: ofi, lit: estado.lit, litW: met
+      sel: estado.sel, selW: ofi, lit: estado.lit, litW: met,
+      capa: capa, ok: okIA, boom: bm
     };
-    fondo.pinta(u);
+    fondo.pinta(u); ultU = u;
     estado.oficina = ofi;
     colocaEtiquetas(ofi);
   }
@@ -233,15 +287,26 @@
     document.querySelectorAll('.sec > *:not(.metodo-cab):not(.cable), .metodo-cab > *, .base-txt > *').forEach(function (el) { el.classList.add('revela'); ioRev.observe(el); });
   }
 
-  /* ── las cifras: cuentan hasta su valor medido al aparecer ─────────────────────────────────── */
+  /* ── las cifras: cuentan hasta su valor medido al aparecer, como un holograma que se enfoca (ronda 4,
+     punto 2): suben de 0 a su valor con brillo, desdoble de color y barrido, y al llegar se asientan en
+     blanco. Solo animación: el valor final es el que ya está en el HTML (data-fin). ──────────────────── */
   var cifrasHechas = false;
   function cuentaCifras() {
     if (cifrasHechas || reduce) return; cifrasHechas = true;
-    var bs = Array.prototype.slice.call(document.querySelectorAll('.cifras b[data-fin]')), t0 = performance.now();
+    var bs = Array.prototype.slice.call(document.querySelectorAll('.cifras b[data-fin]')), t0 = performance.now(), DUR = 1900, RETRASO = 160;
+    bs.forEach(function (b, k) {
+      b.style.minWidth = b.getAttribute('data-fin').length * 0.62 + 'em'; // las cifras son tabulares: el ancho no baila
+      b.style.animationDelay = (k * RETRASO) + 'ms';
+      b.textContent = '0'; b.classList.add('holo');
+    });
     (function paso(t) {
-      var p = acota((t - t0) / 1500, 0, 1), e = 1 - Math.pow(1 - p, 3);
-      bs.forEach(function (b) { b.textContent = String(Math.round(+b.getAttribute('data-fin') * e)); });
-      if (p < 1) requestAnimationFrame(paso);
+      var sigue = false;
+      bs.forEach(function (b, k) {
+        var p = acota((t - t0 - k * RETRASO) / DUR, 0, 1), e = 1 - Math.pow(1 - p, 4);
+        b.textContent = String(Math.round(+b.getAttribute('data-fin') * e));
+        if (p < 1) sigue = true; else if (b.classList.contains('holo')) { b.classList.remove('holo'); b.style.animationDelay = ''; }
+      });
+      if (sigue) requestAnimationFrame(paso);
     })(t0);
   }
   if (!intro.activa) { cuentaCifras(); if (arrancaQu) arrancaQu(); }
@@ -367,6 +432,22 @@
   var depsEl = document.getElementById('ofi-deps'), etqEl = document.getElementById('etiquetas');
   var botones = [], etiquetas = [], etqIA = null;
   var lectorDep = document.getElementById('ofi-dep'), lectorAntes = document.getElementById('ofi-antes'), lectorAhora = document.getElementById('ofi-ahora');
+  // ronda 4 (punto 4, F4): junto al cuadrado del departamento, su pictograma en holográfico (puntos, sin texto)
+  var DEP_ICO = [
+    'M4 18h16M5 18L3.5 8l5 4L12 5l3.5 7 5-4L19 18',                                   // dirección: corona
+    'M3 5h18v10H3zM8 19h8M12 15v4',                                                  // oficina: puesto con pantalla
+    'M8.5 3.5h7v3h-7zM7 5H5v16h14V5h-2M8.5 12.5l2.3 2.3 4.7-4.7',                     // administración: carpeta revisada
+    'M4 20h16M7 16v-4M12 16V8M17 16V5',                                              // comercial: barras que suben
+    'M2.5 4h2.6l2.2 11h11l2.2-8H6.2M7.6 19.5a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0M15.6 19.5a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0', // compras: carro
+    'M2 6.5h11v9.5H2zM13 9.5h4.6l3.4 3.6V16h-8M4.4 18.5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M15.4 18.5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0' // calle: furgoneta
+  ];
+  var icoOfi = null, lectorEl = document.getElementById('ofi-lector');
+  if (lectorEl && window.Path2D) {
+    var icoCv = document.createElement('canvas'), icoS = 60, icoDpr = Math.min(devicePixelRatio || 1, 2);
+    icoCv.className = 'ofi-ico'; icoCv.setAttribute('aria-hidden', 'true'); icoCv.width = icoCv.height = icoS * icoDpr;
+    lectorEl.appendChild(icoCv);
+    icoOfi = pictoDePuntos(icoCv, icoS, icoDpr);
+  }
   function elige(i) {
     estado.sel = i;
     botones.forEach(function (b, k) { b.setAttribute('aria-selected', k === i ? 'true' : 'false'); b.tabIndex = k === i || (i < 0 && k === 0) ? 0 : -1; });
@@ -378,6 +459,7 @@
     lectorAhora.textContent = dp.ahora;
     // el rótulo de la oficina se rehace con puntos: el nombre del departamento que toca
     if (titOfi && titOfiT) { titOfiT.textContent = dp.nom.toUpperCase(); var g = geometria(titOfiT, titOfi); tituloOfi.forma(g.texto, g.fuente, g.xs, g.base); }
+    if (icoOfi) icoOfi.forma(DEP_ICO[i]);
     if (reduce) pintaFondo(0);
   }
   var titOfi = document.getElementById('ofi-titulo'), titOfiT = document.getElementById('ofi-titulo-t');
@@ -449,10 +531,38 @@
     } else requestAnimationFrame(marco);
   } else if (etqEl) etqEl.remove();
 
+  /* ── ronda 4 (punto 7): clic en la figura → estalla en monedas de luz por la página y se rehace.
+     Solo sobre la figura formada y fuera de textos y mandos; nada con movimiento reducido. ── */
+  var RADIO = [1.05, 0.75, 1.6, 1.25, 1.45, 0.9]; // tamaño de cada forma, en unidades de la escena
+  var NO_FIGURA = 'a, button, input, select, textarea, label, form, header, h1, h2, h3, p, li, .recibo, .impresora, .etq, .ofi-lector, .marca-previa';
+  function sobreFigura(e) {
+    if (!fondo || !ultU || boom || ultU.build < 0.5 || ultU.alpha < 0.4) return false; // en nube (build 0) no hay figura que tocar
+    if (e.target && e.target.closest && e.target.closest(NO_FIGURA)) return false;
+    var c = fondo.proyecta(0, 0, 0); if (!c) return false;
+    var rad = 0; for (var k = 0; k < 6; k++) rad += ultU.w[k] * RADIO[k];
+    var R = rad * ultU.esc * innerHeight * 0.36, dx = e.clientX - c[0], dy = e.clientY - c[1];
+    return dx * dx + dy * dy < R * R;
+  }
+  if (fondo && !reduce) {
+    addEventListener('click', function (e) {
+      if (!sobreFigura(e)) return;
+      boom = { t0: performance.now(), x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2 };
+      html.classList.remove('sobre-fig');
+    });
+    if (finoPuntero) addEventListener('pointermove', function (e) { html.classList.toggle('sobre-fig', sobreFigura(e)); }, { passive: true });
+  }
+
   /* ── con qué trabajamos: carrusel continuo. Pictogramas GENÉRICOS dibujados por nosotros (ningún logo de
      marca; decisión del orquestador, 10-dic) con el nombre de la herramienta escrito; al pasar el ratón el
      pictograma se forma con puntos. Sin movimiento: rejilla quieta. ── */
+  // ronda 4: + Visual Studio Code, Prisma, Express, Playwright y Jira (de dónde sale cada una: registro
+  // SCRUM-2002, ronda 4). Siguen siendo pictogramas genéricos: ninguno imita el logo de su marca.
   var PICTOS = {
+    vscode: 'M3 5h18v14H3zM3 9h18M8 12.5l-2.2 2.2L8 16.9M11 16.9h5',              // editor de código
+    prisma: 'M4 5h16v14H4zM4 10h16M10 10v9M15 10v9',                               // esquema de datos
+    express: 'M4 7h6M4 17h6M4 12h11M12 8.5l3.5 3.5-3.5 3.5M18 6v12',               // rutas del servidor
+    playwright: 'M3 5h18v14H3zM3 9h18M8.5 14.2l2.2 2.2 4.8-4.8',                   // navegador que se prueba
+    jira: 'M4 4h5v16H4zM10.5 4h5v10h-5zM17 4h3v7h-3z',                             // tablero de tareas
     nodedotjs: 'M4 4h16v6H4zM4 14h16v6H4zM7.5 7h3M7.5 17h3',                       // servidor
     typescript: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16',                         // código
     postgresql: 'M4 6c0-1.66 3.58-3 8-3s8 1.34 8 3-3.58 3-8 3-8-1.34-8-3zM4 6v12c0 1.66 3.58 3 8 3s8-1.34 8-3V6M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3', // base de datos
@@ -464,38 +574,43 @@
   };
   if (!finoPuntero) html.classList.add('tactil');
   var listaH = document.getElementById('herramientas-lista');
-  if (listaH && !reduce) { // segunda tanda para que el bucle no tenga costura; oculta a lectores de pantalla
-    Array.prototype.slice.call(listaH.children).forEach(function (li) { var cl = li.cloneNode(true); cl.setAttribute('aria-hidden', 'true'); listaH.appendChild(cl); });
-    listaH.classList.add('gira'); listaH.parentNode.classList.add('mueve');
-  }  document.querySelectorAll('.herr[data-icono]').forEach(function (li) {
+  var originalesH = listaH ? Array.prototype.slice.call(listaH.children) : [];
+  originalesH.forEach(pictoHerramienta);
+  /** Un pictograma de herramienta: se dibuja en puntos y, al pasar el ratón, se forma. */
+  function pictoHerramienta(li) {
     var d = PICTOS[li.getAttribute('data-icono')];
     if (!d || !window.Path2D) return;
     var S = 52, dpr = Math.min(devicePixelRatio || 1, 2), cv = document.createElement('canvas');
     cv.className = 'herr-cv'; cv.setAttribute('aria-hidden', 'true'); cv.width = S * dpr; cv.height = S * dpr;
     li.insertBefore(cv, li.firstChild);
-    var o = document.createElement('canvas'); o.width = o.height = 96;
-    var oc = o.getContext('2d'); oc.scale(4, 4); oc.lineWidth = 1.9; oc.lineCap = oc.lineJoin = 'round'; oc.strokeStyle = '#000'; oc.stroke(new Path2D(d));
-    var dat = oc.getImageData(0, 0, 96, 96).data, pts = [];
-    for (var y = 1.5; y < 96; y += 3) for (var x = 1.5; x < 96; x += 3) {
-      if (dat[(Math.floor(y) * 96 + Math.floor(x)) * 4 + 3] > 100) pts.push({ tx: x / 96 * S, ty: y / 96 * S, sx: S / 2 + (Math.random() - 0.5) * S * 1.6, sy: S / 2 + (Math.random() - 0.5) * S * 1.6, dl: Math.random() * 0.3 });
-    }
-    var cx = cv.getContext('2d'), t0 = -1;
-    function pinta(t) {
-      var k = t0 < 0 ? 1 : acota((t - t0) / 800, 0, 1.3);
-      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, S, S);
-      for (var i = 0; i < pts.length; i++) {
-        var p = pts[i], q = acota((k - p.dl) / 0.75, 0, 1), e = 1 - Math.pow(1 - q, 3);
-        cx.fillStyle = VERDE(p.tx / S, 0.3 + 0.7 * e);
-        cx.beginPath(); cx.arc(p.sx + (p.tx - p.sx) * e, p.sy + (p.ty - p.sy) * e, 0.7 + 0.35 * e, 0, 6.2832); cx.fill();
-      }
-      return k < 1.3;
-    }
-    pinta(0);
-    if (!reduce && finoPuntero) li.addEventListener('pointerenter', function () {
-      t0 = performance.now();
-      requestAnimationFrame(function bucle(t) { if (pinta(t)) requestAnimationFrame(bucle); });
+    var dib = pictoDePuntos(cv, S, dpr);
+    dib.forma(d, true);
+    if (!reduce && finoPuntero) li.addEventListener('pointerenter', function () { dib.forma(d, false, true); });
+  }
+  /* el bucle: tantas copias como hagan falta para cubrir el ancho, y se desplaza exactamente UNA tanda;
+     así no se queda nunca vacío, sea cual sea la pantalla (en la ronda 3 eran 2 tandas fijas: a 1920 px
+     quedaba hueco el 39 % del tiempo, hasta 538 px). Las copias, ocultas a los lectores de pantalla. */
+  function montaCarrusel() {
+    if (!listaH || reduce || !originalesH.length) return;
+    Array.prototype.slice.call(listaH.querySelectorAll('[data-copia]')).forEach(function (el) { el.remove(); });
+    listaH.classList.add('gira'); listaH.parentNode.classList.add('mueve');
+    var tanda = 0;
+    originalesH.forEach(function (li) { tanda += li.getBoundingClientRect().width; });
+    if (tanda < 1) return;
+    var copias = Math.max(1, Math.ceil(listaH.parentNode.getBoundingClientRect().width / tanda));
+    for (var c = 0; c < copias; c++) originalesH.forEach(function (li) {
+      var cl = li.cloneNode(true); cl.setAttribute('aria-hidden', 'true'); cl.setAttribute('data-copia', '');
+      var viejo = cl.querySelector('.herr-cv'); if (viejo) viejo.remove();
+      listaH.appendChild(cl); pictoHerramienta(cl);
     });
-  });
+    listaH.style.setProperty('--tanda', tanda.toFixed(1) + 'px');
+    listaH.style.animationDuration = (tanda / 40).toFixed(1) + 's'; // ~40 px/s en cualquier ancho
+    listaH.style.animationName = 'none'; void listaH.offsetWidth; listaH.style.animationName = '';
+  }
+  montaCarrusel();
+  var tCarrusel = 0;
+  addEventListener('resize', function () { clearTimeout(tCarrusel); tCarrusel = setTimeout(montaCarrusel, 200); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(montaCarrusel);
   /* ── ⑥ el recibo: la impresora lo saca al llegar ────────────────────────────────────────── */
   var imp = document.getElementById('impresora');
   if (imp && !reduce && 'IntersectionObserver' in window) {

@@ -317,7 +317,7 @@ html.qu-puntos #nombre-qu { color: transparent; }
   background: radial-gradient(circle, color-mix(in srgb, var(--sig) 28%, transparent) 0.8px, transparent 1.1px) 0 0 / 5px 5px; border: 1px dotted color-mix(in srgb, var(--sig) 50%, transparent); }
 
 /* con qué trabajamos: icono difuminado que se forma con puntos al pasar el ratón */
-.herramientas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.herramientas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
 .herr { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 6px; text-align: center; font: 500 13px/1.3 var(--f); color: var(--faint); transition: color .4s; text-decoration: none; }
 .herr span { text-decoration: inherit; }
 .herr-cv { width: 52px; height: 52px; filter: blur(1.6px) saturate(.4); opacity: .4; transition: filter .5s var(--quint), opacity .5s var(--quint); }
@@ -325,7 +325,7 @@ html.qu-puntos #nombre-qu { color: transparent; }
 .herr:hover .herr-cv { filter: none; opacity: 1; }
 html.tactil .herr-cv { filter: none; opacity: .8; }
 html.tactil .herr { color: var(--mut); }
-@media (max-width: 760px) { .herramientas { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 4px; } .herr { font-size: 12px; } }
+@media (max-width: 760px) { .herramientas { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 4px; } .herr { font-size: 12px; } }
 
 /* ── fase C · 3.ª vuelta del fundador (10-dic) ── */
 /* ③ todo lo que se llena, se carga en puntos: la barra de la intro, el cable del método y los pasos de la IA */
@@ -375,7 +375,7 @@ html.tactil .herr { color: var(--mut); }
 .herramientas.gira { display: flex; width: max-content; gap: 0; animation: carrusel 36s linear infinite; }
 .herramientas.gira .herr { flex: none; width: clamp(124px, 12vw, 170px); box-sizing: border-box; }
 .carrusel.mueve:hover .herramientas.gira { animation-play-state: paused; }
-@keyframes carrusel { to { transform: translateX(-50%); } }
+@keyframes carrusel { to { transform: translateX(calc(-1 * var(--tanda, 50%))); } }
 
 /* ── el formulario conectado (SCRUM-2003): estado, aviso de datos y el campo trampa ── */
 .trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
@@ -386,3 +386,22 @@ html.tactil .herr { color: var(--mut); }
 .cf-datos a { color: var(--ink); text-underline-offset: 3px; display: inline-block; white-space: nowrap; line-height: 20px; padding-block: 12px; margin-block: -12px; }
 form.cf-contacto [aria-invalid="true"], form.cf-contacto [aria-invalid="true"]:focus-visible { border-color: var(--warn); }
 form.cf-contacto[aria-busy="true"] .btn { opacity: .6; cursor: progress; }
+/* ── ronda 4 (11-dic, S7) ── */
+/* ② las cifras: un holograma que se enfoca mientras cuenta (sube, desdobla el color, barre) y se asienta en blanco */
+.cifras b { position: relative; display: inline-block; transition: color .7s var(--quint), text-shadow .7s var(--quint); }
+.cifras b.holo { color: var(--sig); text-shadow: -2px 0 rgba(34, 211, 238, .55), 2px 0 rgba(70, 255, 166, .4), 0 0 22px rgba(70, 255, 166, .55); animation: holo-entra 1.9s var(--expo) both, holo-parpadeo .11s steps(2, end) 7 both; }
+.cifras b.holo::before { content: ""; position: absolute; inset: -2px -6%; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 2px, color-mix(in srgb, var(--bg) 55%, transparent) 2px 3px); }
+.cifras b.holo::after { content: ""; position: absolute; left: -10%; right: -10%; height: 2px; border-radius: 2px; background: var(--sig); box-shadow: 0 0 12px var(--sig); animation: holo-barre 1.9s var(--quint) both; animation-delay: inherit; }
+@keyframes holo-entra { from { opacity: 0; transform: translateY(16px) scaleY(.55); filter: blur(7px); } 45% { opacity: 1; filter: blur(0); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes holo-parpadeo { 50% { opacity: .5; } }
+@keyframes holo-barre { from { top: 105%; opacity: 0; } 12% { opacity: .9; } 80% { opacity: .6; } to { top: -4%; opacity: 0; } }
+
+/* ④ la oficina: el pictograma holográfico del departamento, junto a su cuadrado */
+.ofi-lector { position: relative; }
+.ofi-ico { position: absolute; right: 14px; top: 10px; width: 60px; height: 60px; pointer-events: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sig) 55%, transparent)); }
+.ofi-dep, .ofi-fila { padding-right: 64px; }
+.ofi-fila.ahora { padding-right: 0; }
+@media (max-width: 899px) { .ofi-ico { width: 48px; height: 48px; right: 10px; top: 8px; } .ofi-dep, .ofi-fila { padding-right: 52px; } }
+
+/* ⑦ la figura se puede tocar: el puntero lo avisa */
+html.sobre-fig, html.sobre-fig body { cursor: pointer; }

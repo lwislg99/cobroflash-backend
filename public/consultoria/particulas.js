@@ -1,7 +1,9 @@
 // public/consultoria/particulas.js — SCRUM-2002 (v3): motor de partículas propio en WebGL 1.
 // Sin three.js ni modelos que descargar: la forma de cada escena se CALCULA aquí, así el peso de la
 // escena es este fichero y nada más (techos de SCRUM-2004 c.23341).
-// Fase C: seis formas (cerebro · cable · oficina · esfera · ERP · recibo) mezcladas por pesos que manda
+// Ronda 4 (S7, 11-dic): la esfera pasa a «IA propia» (cerebro por capas con tres pictogramas), el cerebro
+// gana base de anillos, cerebelo en abanico y borde que brilla, y el clic hace estallar la figura en monedas.
+// Fase C: seis formas (cerebro · cable · oficina · IA propia · ERP · recibo) mezcladas por pesos que manda
 // la página según el scroll; la «nube» de la que nace todo se calcula en el sombreador. El ratón deja
 // una estela: las partículas cercanas se apartan y se difuminan, y al apagarse la estela vuelven a su
 // sitio (referencia de la fase A: particle-self). Cada partícula lleva un grupo (departamento de la
@@ -14,24 +16,35 @@
     'uniform float uW[6]; uniform float uT; uniform vec2 uRot; uniform float uAsp; uniform float uEsc;',
     'uniform vec2 uCen; uniform float uBuild; uniform float uAlpha; uniform float uPx; uniform float uSz; uniform float uDeriva;',
     'uniform vec3 uM[4]; uniform float uMR; uniform vec2 uSel; uniform vec2 uLit;',
-    'varying float vA; varying float vB;',
+    // ronda 4: uCapa = cuánto pesa la IA propia (se construye por capas, con su propio umbral);
+    // uOk = examen aprobado (anillos y borde encendidos); uBoom = explosión (x, y, fase 0..1, activa)
+    'uniform float uCapa; uniform float uOk; uniform vec4 uBoom;',
+    'varying float vA; varying float vB; varying float vC; varying float vS;',
+    'vec3 gira(vec3 p, float cy, float sy, float cx, float sx) { p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy); return vec3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx); }',
     'void main() {',
-    '  float kn = floor(aG / 10.0 + 0.01); float og = aG - kn * 10.0;',
+    // aG = grupo + 0,9 × umbral de capa: decenas = nudo del cable, unidades = departamento, decimales = capa
+    '  float kn = floor(aG / 10.0 + 0.01); float og = floor(aG - kn * 10.0 + 0.01); float t2 = fract(aG) / 0.9;',
     // los hilos de la oficina: paquetes que viajan del núcleo a cada departamento
     '  vec3 q2 = aP2;',
     '  if (og > 6.5) { float u = clamp(length(q2.xz) / 1.25, 0.001, 1.0); q2 = q2 / u * (0.08 + 0.92 * fract(u + uT * 0.11)); }',
     '  vec3 p = aP0 * uW[0] + aP1 * uW[1] + q2 * uW[2] + aP3 * uW[3] + aP4 * uW[4] + aP5 * uW[5];',
     '  float a1 = aR.y * 43.98, b1 = (fract(aR.y * 7.31) - 0.5) * 3.1, rq = 3.0 + 5.0 * fract(aR.y * 13.7 + aR.w);',
     '  vec3 nube = vec3(cos(b1) * cos(a1) * rq, sin(b1) * rq * 0.7, cos(b1) * sin(a1) * rq * 0.5 - 1.0);',
-    '  float r = smoothstep(aR.z, aR.z + 0.14, uBuild);',
+    '  float um = mix(aR.z, t2, uCapa);',
+    '  float r = smoothstep(um, um + 0.14, uBuild);',
     '  p = mix(nube, p, r);',
     '  float f = aR.y * 6.2831;',
-    '  p += uDeriva * vec3(sin(uT * 0.53 + f), cos(uT * 0.41 + f * 1.7), sin(uT * 0.37 + f * 2.3));',
+    // en el cerebro la deriva casi se apaga: 6 px de vaivén borraban surcos de 2 px
+    '  p += uDeriva * (1.0 - 0.85 * (uW[0] + uW[3])) * vec3(sin(uT * 0.53 + f), cos(uT * 0.41 + f * 1.7), sin(uT * 0.37 + f * 2.3));',
     '  float cy = cos(uRot.x), sy = sin(uRot.x), cx = cos(uRot.y), sx = sin(uRot.y);',
-    '  p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);',
-    '  p = vec3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx);',
+    '  p = gira(p, cy, sy, cx, sx);',
+    // el borde que brilla: la normal aproximada del cerebro, girada igual; de canto, más luz
+    '  vec3 nn = gira(normalize((aP0 * uW[0] + aP3 * uW[3]) / vec3(0.75, 0.66, 1.0) + vec3(0.0, 0.0001, 0.0)), cy, sy, cx, sx);',
+    '  float rim = (uW[0] + uW[3]) * pow(1.0 - abs(nn.z), 3.0);',
+    // la cara de atrás, apagada: si no, se suma a la de delante y los pliegues se emborronan
+    '  float cara = mix(1.0, 0.22 + 0.78 * smoothstep(-0.45, 0.35, nn.z), uW[0] + uW[3]);',
     '  float z = 4.2 - p.z;',
-    '  if (z < 0.4) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; vB = 0.0; return; }',
+    '  if (z < 0.4) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; vB = 0.0; vC = 0.0; vS = 0.0; return; }',
     '  vec2 s = p.xy * (3.0 / z) * uEsc;',
     '  vec2 sc = vec2(s.x + uCen.x * uAsp, s.y + uCen.y);',
     // la estela del ratón: aparta, difumina y agranda; cuando se apaga, cada punto vuelve
@@ -43,6 +56,18 @@
     '  }',
     '  dis = min(dis, 1.0);',
     '  sc += em * 0.13 + vec2(sin(aR.y * 91.0 + uT * 2.3), cos(aR.y * 57.0 + uT * 1.9)) * dis * 0.05;',
+    // la explosión: salen disparadas desde el clic, una de cada cinco como moneda que gira; caen y vuelven
+    '  float mon = 0.0; vS = 0.0;',
+    '  if (uBoom.w > 0.5) {',
+    '    float pp = clamp((uBoom.z - 0.12 * fract(aR.y * 29.0)) / 0.88, 0.0, 1.0);',
+    '    float kb = pp < 0.26 ? 1.0 - pow(1.0 - pp / 0.26, 3.0) : 1.0 - smoothstep(0.0, 1.0, (pp - 0.26) / 0.74);',
+    '    vec2 dv = sc - vec2(uBoom.x * uAsp, uBoom.y); float an = aR.y * 131.9;',
+    '    vec2 dir = normalize(dv / (length(dv) + 0.05) * 1.1 + vec2(cos(an), sin(an)) * 0.95 + vec2(0.0, 0.4));',
+    '    sc += dir * (0.45 + 1.9 * fract(aR.y * 17.31 + aR.w)) * kb * 1.15 - vec2(0.0, 1.1 * pp * pp * kb);',
+    '    mon = kb * step(0.8, fract(aR.y * 11.3));',
+    '    vS = uT * (3.0 + 5.0 * fract(aR.y * 7.7)) + aR.y * 20.0;',
+    '  }',
+    '  vC = mon;',
     '  gl_Position = vec4(sc.x / uAsp, sc.y, 0.0, 1.0);',
     '  float sel = uSel.y * step(og, 5.5) * step(abs(og - uSel.x), 0.5);',
     '  float apaga = uSel.y * step(-0.5, uSel.x) * step(og, 5.5) * (1.0 - step(abs(og - uSel.x), 0.5));',
@@ -52,19 +77,30 @@
     '  float sombra = uLit.y * nudo * (1.0 - step(kn, uLit.x + 0.01));',
     '  float tw = 0.62 + 0.38 * sin(uT * 2.1 + aR.y * 41.0);',
     '  float hondo = clamp(1.0 - (z - 3.8) * 0.45, 0.25, 1.0);',
-    '  float brillo = 1.0 + 1.2 * sel + 0.5 * nucleo + 1.2 * luz - 0.5 * apaga - 0.6 * sombra;',
-    '  gl_PointSize = max(1.6, aR.x * uPx * uSz * (4.6 / z) * (1.0 + 1.6 * dis + 0.35 * sel + 0.4 * luz));',
-    '  vA = min(1.0, uAlpha * (0.55 + 0.9 * aR.w) * tw * hondo * (0.15 + 0.85 * r) * brillo * (1.0 - 0.72 * dis));',
-    '  vB = max(step(0.965, aR.w), max(sel * 0.55, max(luz * 0.45, nucleo * 0.35)));',
+    '  float anillo = uOk * uCapa * step(t2, 0.08);',
+    '  float brillo = 1.0 + 1.2 * sel + 0.5 * nucleo + 1.2 * luz - 0.5 * apaga - 0.6 * sombra + rim * (0.8 + 0.8 * uOk) + 1.3 * anillo;',
+    '  gl_PointSize = max(1.6, aR.x * uPx * uSz * (4.6 / z) * (1.0 + 1.6 * dis + 0.35 * sel + 0.4 * luz) * (1.0 + 3.2 * mon));',
+    '  vA = min(1.0, uAlpha * (0.55 + 0.9 * aR.w) * tw * hondo * cara * (0.15 + 0.85 * r) * brillo * (1.0 - 0.72 * dis));',
+    '  vA = mix(vA, 0.9, mon);',
+    '  vB = max(step(0.965, aR.w), max(sel * 0.55, max(luz * 0.45, max(nucleo * 0.35, max(rim * 0.5, anillo * 0.6)))));',
     '}'
   ].join('\n');
   var FS = [
     'precision mediump float;',
-    'uniform vec3 uC; varying float vA; varying float vB;',
+    'uniform vec3 uC; uniform vec3 uC2; varying float vA; varying float vB; varying float vC; varying float vS;',
     'void main() {',
-    '  float d = length(gl_PointCoord - vec2(0.5));',
-    '  float a = (1.0 - smoothstep(0.12, 0.5, d)) * vA;',
+    '  vec2 q = gl_PointCoord - vec2(0.5);',
+    '  float a = (1.0 - smoothstep(0.12, 0.5, length(q))) * vA;',
     '  vec3 c = mix(uC, vec3(0.92, 1.0, 0.96), vB * 0.8);',
+    // la moneda: disco con canto, que gira (se estrecha) y deja un destello
+    '  if (vC > 0.01) {',
+    '    vec2 m = vec2(q.x / max(0.16, abs(cos(vS))), q.y); float d = length(m);',
+    '    float disco = 1.0 - smoothstep(0.4, 0.47, d), canto = smoothstep(0.29, 0.35, d) * disco;',
+    '    float destello = (1.0 - smoothstep(0.0, 0.12, abs(m.x + 0.6 * m.y - 0.12 * sin(vS)))) * disco;',
+    '    vec3 cm = mix(uC2 * 0.5, uC2, canto) + vec3(0.55) * destello;',
+    '    float am = disco * (0.6 + 0.4 * canto) * vA;',
+    '    a = mix(a, am, vC); c = mix(c, cm, vC);',
+    '  }',
     '  gl_FragColor = vec4(c * a, a);',
     '}'
   ].join('\n');
@@ -101,17 +137,22 @@
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
     gl.useProgram(pr);
 
-    var n = op.n, rnd = azar(op.semilla), o = [0, 0, 0, 1], k, i, peso0;
+    var n = op.n, rnd = azar(op.semilla), o = [0, 0, 0, 1, -1], k, i, peso0, capa;
     var P = []; for (k = 0; k < N; k++) P.push(new Float32Array(n * 3));
     var R = new Float32Array(n * 4), G = new Float32Array(n);
     for (i = 0; i < n; i++) {
-      for (k = 0; k < N; k++) { o[3] = 1; op.estados[k](i, rnd, o); P[k][i * 3] = o[0]; P[k][i * 3 + 1] = o[1]; P[k][i * 3 + 2] = o[2]; if (k === 0) peso0 = o[3]; }
+      capa = 0;
+      for (k = 0; k < N; k++) {
+        o[3] = 1; o[4] = -1; op.estados[k](i, rnd, o); P[k][i * 3] = o[0]; P[k][i * 3 + 1] = o[1]; P[k][i * 3 + 2] = o[2];
+        if (k === 0) peso0 = o[3];
+        if (o[4] >= 0) capa = Math.min(1, o[4]); // una forma puede declarar su orden de construcción por capas (la IA propia)
+      }
       // la primera forma puede pedir más o menos protagonismo por punto (o[3]): los surcos del cerebro, más
       R[i * 4] = (0.7 + 1.5 * rnd() * rnd()) * (0.55 + 0.45 * peso0);
       R[i * 4 + 1] = rnd();
       R[i * 4 + 2] = op.umbral ? op.umbral(i, P[0][i * 3], P[0][i * 3 + 1], P[0][i * 3 + 2], rnd) : 0;
       R[i * 4 + 3] = Math.min(1, rnd() * (0.35 + 0.65 * peso0));
-      G[i] = grupo(i);
+      G[i] = grupo(i) + 0.9 * capa;
     }
     function atributo(nombre, datos, tam) {
       var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, datos, gl.STATIC_DRAW);
@@ -121,9 +162,11 @@
     for (k = 0; k < N; k++) atributo('aP' + k, P[k], 3);
     atributo('aR', R, 4); atributo('aG', G, 1);
     var U = {};
-    ['uW', 'uT', 'uRot', 'uAsp', 'uEsc', 'uCen', 'uBuild', 'uAlpha', 'uPx', 'uSz', 'uDeriva', 'uC', 'uM', 'uMR', 'uSel', 'uLit'].forEach(function (u) { U[u] = gl.getUniformLocation(pr, u); });
+    ['uW', 'uT', 'uRot', 'uAsp', 'uEsc', 'uCen', 'uBuild', 'uAlpha', 'uPx', 'uSz', 'uDeriva', 'uC', 'uC2', 'uM', 'uMR', 'uSel', 'uLit', 'uCapa', 'uOk', 'uBoom'].forEach(function (u) { U[u] = gl.getUniformLocation(pr, u); });
     var col = op.color || [0.275, 1.0, 0.65];
     gl.uniform3f(U.uC, col[0], col[1], col[2]);
+    // las monedas: Verde Vivo de DESIGN.md (#22c55e, «momentos de celebración»)
+    gl.uniform3f(U.uC2, 0.133, 0.773, 0.369);
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
@@ -155,6 +198,9 @@
         gl.uniform1f(U.uMR, u.radio || 0.16);
         gl.uniform2f(U.uSel, u.sel == null ? -1 : u.sel, u.selW || 0);
         gl.uniform2f(U.uLit, u.lit || 0, u.litW || 0);
+        gl.uniform1f(U.uCapa, u.capa || 0);
+        gl.uniform1f(U.uOk, u.ok || 0);
+        var bm = u.boom; gl.uniform4f(U.uBoom, bm ? bm[0] : 0, bm ? bm[1] : 0, bm ? bm[2] : 0, bm ? 1 : 0);
         gl.drawArrays(gl.POINTS, 0, n);
       },
       /** Dónde cae en pantalla (px CSS) un punto [x,y,z] de la escena con los últimos uniformes; null si no hay. */
@@ -177,24 +223,47 @@
 
   /** Circunvoluciones: un patrón de pliegues sobre la dirección d. */
   function pliegue(x, y, z) {
-    return Math.sin(10.5 * x + 3.2 * Math.sin(5.7 * z + 1.3)) * Math.cos(9.3 * y + 2.7 * Math.sin(6.1 * z + 2.1 * x))
-         + 0.45 * Math.sin(15.1 * z + 4.3 * y + 2 * Math.sin(8 * x));
+    // ronda 4: frecuencias más bajas — circunvoluciones grandes y legibles, como en F2/F3 (antes eran rizos)
+    return Math.sin(8.6 * x + 2.9 * Math.sin(5 * z + 1.3)) * Math.cos(7.9 * y + 2.4 * Math.sin(5.3 * z + 1.9 * x))
+         + 0.42 * Math.sin(12.2 * z + 3.7 * y + 1.8 * Math.sin(6.8 * x));
   }
 
   /** Cerebro: dos hemisferios con pliegues marcados por densidad, lóbulo temporal, cerebelo, tronco y
    *  algunas conexiones por dentro. +z = frente. */
+  /** Base holográfica: tres anillos concéntricos y un velo de puntos en el suelo (referencias F2/F4). */
+  function anillos(rnd, o, x0, y0, z0, s) {
+    var k = rnd(), rr = k < 0.34 ? 0.64 : (k < 0.62 ? 0.46 : (k < 0.82 ? 0.28 : 0.08 + 0.62 * Math.sqrt(rnd())));
+    var an = rnd() * 6.2831853;
+    o[0] = x0 + Math.cos(an) * rr * s; o[1] = y0 + rnd.gauss() * 0.004; o[2] = z0 + Math.sin(an) * rr * s;
+    o[3] = 0.6;
+    return o;
+  }
+  /** Cerebro con su base de anillos (la figura del principio). */
   function cerebro(i, rnd, o) {
+    if (rnd() < 0.06) return anillos(rnd, o, 0, -1.02, -0.2, 1);
+    return cerebroCuerpo(i, rnd, o);
+  }
+  /** El cuerpo: corteza con circunvoluciones y cisura lateral, cerebelo con láminas en abanico,
+   *  tronco que baja hasta la base y conexiones por dentro. +z = frente. */
+  function cerebroCuerpo(i, rnd, o) {
     var t = rnd();
-    if (t < 0.085) { // cerebelo, con sus láminas horizontales
-      rnd.dir(d);
-      var lam = 1 + 0.07 * Math.sin(d[1] * 28);
-      o[0] = d[0] * 0.52 * lam; o[1] = -0.46 + d[1] * 0.24 * lam; o[2] = -0.7 + d[2] * 0.3 * lam;
+    if (t < 0.1) { // cerebelo: las láminas salen en abanico desde delante-abajo (F2), dibujadas con puntos
+      var lamina = rnd() < 0.68;
+      for (var j = 0; j < 60; j++) {
+        rnd.dir(d);
+        var fr = Math.atan2(d[1] + 0.85, 0.9 - d[2]) * 7.5 / Math.PI; fr -= Math.floor(fr);
+        if (!lamina || Math.abs(fr - 0.5) > 0.4) break;
+      }
+      var hund = lamina ? 1 : 0.97 + 0.03 * rnd();
+      o[0] = d[0] * 0.5 * hund; o[1] = -0.5 + d[1] * 0.27 * hund; o[2] = -0.62 + d[2] * 0.36 * hund;
       if (o[1] > -0.3) o[1] = -0.3 - (o[1] + 0.3) * 0.3;
+      o[3] = lamina ? 1.4 : 0.6;
       return o;
     }
-    if (t < 0.1) { // tronco
-      var a = rnd() * 6.2831853, h = rnd();
-      o[0] = Math.cos(a) * 0.09; o[2] = -0.26 + Math.sin(a) * 0.09 - h * 0.12; o[1] = -0.34 - h * 0.4;
+    if (t < 0.13) { // tronco: se estrecha y baja hasta la base
+      var a = rnd() * 6.2831853, h = Math.pow(rnd(), 0.8), rt = 0.1 - 0.045 * h;
+      o[0] = Math.cos(a) * rt; o[2] = -0.26 + Math.sin(a) * rt - 0.1 * h + 0.06 * h * h; o[1] = -0.32 - h * 0.68;
+      o[3] = 1.1;
       return o;
     }
     if (t < 0.15) { // conexiones: tramos rectos entre dos puntos del interior
@@ -203,17 +272,24 @@
       o[0] = (d[0] * q1 * (1 - u) + e[0] * q2 * u) * 0.7; o[1] = (d[1] * q1 * (1 - u) + e[1] * q2 * u) * 0.55 + 0.08; o[2] = d[2] * q1 * (1 - u) + e[2] * q2 * u;
       return o;
     }
-    var lado = (i & 1) ? 1 : -1, g = 0, surco = rnd() < 0.74;
+    var lado = (i & 1) ? 1 : -1, g = 0, surco = rnd() < 0.7;
     o[3] = surco ? 1.5 : 0.4;
     // los pliegues se DIBUJAN: dos tercios de la corteza son puntos sobre las líneas de surco (g ≈ 0),
     // un laberinto de trazos de puntitos; el resto rellena la superficie, más suelto
-    for (var k = 0; k < 40; k++) {
-      rnd.dir(d);
+    // 90 intentos: con 40, uno de cada cuatro puntos «de surco» no encontraba su línea y quedaba suelto (ruido)
+    // y el punto se lleva a SU hemisferio ANTES de medir el pliegue: en la ronda 3 se reflejaba después, y
+    // cada hemisferio mezclaba su patrón con el reflejado del otro — dos laberintos cruzados = ruido
+    for (var k = 0; k < 90; k++) {
+      rnd.dir(d); d[0] = Math.abs(d[0]) * lado;
       g = pliegue(d[0], d[1], d[2]);
-      if (!surco || Math.abs(g) < 0.075) break;
+      if (!surco || Math.abs(g) < 0.07) break;
     }
-    d[0] = Math.abs(d[0]) * lado;
     var rr = (surco ? 0.985 : 1 + 0.03 * Math.abs(g)) * (1 - Math.abs(rnd.gauss()) * (surco ? 0.006 : 0.02));
+    // la cisura lateral (Silvio): sube de delante-abajo hacia atrás por los costados; hundida y con luz
+    var silvio = Math.abs(d[1] - (-0.1 - 0.3 * d[2]));
+    if (Math.abs(d[0]) > 0.42 && d[2] > -0.45 && d[2] < 0.6) {
+      if (silvio < 0.035) { rr *= 0.94; o[3] = 1.7; } else if (silvio < 0.07 && !surco) rr *= 1.02;
+    }
     var ax = 0.7, ay = 0.62, az = 1.0;
     if (d[2] < -0.45) ax *= 1 - (-0.45 - d[2]) * 0.35;          // el occipital, más estrecho
     if (d[2] > 0.2) ay *= 1 + (d[2] - 0.2) * 0.12;               // el frontal, un poco más alto
@@ -253,9 +329,10 @@
   function centroDep(k, o) { var a = k / 6 * 6.2831853 + Math.PI / 6; o[0] = OFI_R * Math.cos(a); o[1] = OFI_Y; o[2] = OFI_R * Math.sin(a); return o; }
   function oficina(i, rnd, o) {
     var g = i % 8, t = rnd();
-    if (g === 6) { // YaQu IA: esfera y un anillo
-      if (t < 0.72) { rnd.dir(d); var q = rnd() < 0.75 ? 0.26 : 0.26 * Math.cbrt(rnd()); o[0] = d[0] * q; o[1] = 0.05 + d[1] * q; o[2] = d[2] * q; return o; }
-      var an = rnd() * 6.2831853; o[0] = Math.cos(an) * 0.44; o[1] = 0.05 + rnd.gauss() * 0.008; o[2] = Math.sin(an) * 0.44; return o;
+    if (g === 6) { // YaQu IA: un cerebro sobre su base de anillos (F4)
+      if (t < 0.22) return anillos(rnd, o, 0, OFI_Y + 0.02, 0, 0.62);
+      cerebroCuerpo(i, rnd, o); o[0] *= 0.36; o[1] = 0.1 + o[1] * 0.36; o[2] *= 0.36;
+      return o;
     }
     if (g === 7) { // hilos: paquetes repartidos en tramos (el sombreador los hace viajar)
       centroDep(Math.floor(rnd() * 6), e);
@@ -266,12 +343,14 @@
     }
     centroDep(g, e);
     var a = g / 6 * 6.2831853 + Math.PI / 6, cr = Math.cos(a), sr = Math.sin(a), L = 0.31, lu, lv, ly = 0;
-    if (t < 0.38) { // el contorno de la sala
-      var s = rnd() * 4, f = s % 1, lado = Math.floor(s);
+    if (t < 0.44) { // la sala como caja de cristal: contorno del suelo, del techo y las cuatro aristas (F4)
+      var s = rnd() * 4, f = s % 1, lado = Math.floor(s), cual = rnd();
       lu = lado === 0 ? -L + 2 * L * f : (lado === 1 ? L : (lado === 2 ? L - 2 * L * f : -L));
       lv = lado === 0 ? -L : (lado === 1 ? -L + 2 * L * f : (lado === 2 ? L : L - 2 * L * f));
       lu = trama(lu, 0.03); lv = trama(lv, 0.03);
-    } else if (t < 0.56) { // el suelo, en trama
+      if (cual > 0.84) { lu = (lado & 1) ? L : -L; lv = (lado & 2) ? L : -L; ly = trama(rnd() * 0.27, 0.03); }
+      else if (cual > 0.62) ly = 0.27;
+    } else if (t < 0.58) { // el suelo, en trama
       lu = trama((rnd() * 2 - 1) * L * 0.92, 0.062); lv = trama((rnd() * 2 - 1) * L * 0.92, 0.062);
     } else if (t < 0.86) { // dos mesas con su pantalla
       var m = rnd() < 0.5 ? -1 : 1, w = rnd();
@@ -287,18 +366,38 @@
     return o;
   }
 
-  /** Esfera llena (la IA propia), más densa en el centro, con dos órbitas. */
-  function esfera(i, rnd, o) {
-    var t = rnd();
-    if (t < 0.18) {
-      var an = rnd() * 6.2831853, rr = t < 0.1 ? 1.32 : 1.12, inc = t < 0.1 ? 0.32 : -0.5;
-      var x = Math.cos(an) * rr, z = Math.sin(an) * rr;
-      o[0] = x; o[1] = z * Math.sin(inc) + rnd.gauss() * 0.006; o[2] = z * Math.cos(inc);
-      return o;
+  /** Tu IA propia (ronda 4, decisión de S7): un cerebro que se construye POR CAPAS al ritmo de las tres
+   *  tarjetas — base y tronco (tus datos), corteza de abajo arriba (tus reglas), cierre y anillos encendidos
+   *  (su examen) — con tres pictogramas de puntos SIN texto que aparecen cuando su capa se completa.
+   *  o[4] = orden de construcción (0..1). Se mira de perfil: IA_RY es el giro con que la pinta la página. */
+  var IA_RY = 1.25, IA_C = Math.cos(IA_RY), IA_S = Math.sin(IA_RY);
+  var IA_ICO = [[-1.3, 0.58, 0.34], [1.32, 0.66, 0.64], [1.26, -0.5, 0.93]]; // [x, y] en pantalla, capa
+  function acota01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+  function iaPropia(i, rnd, o) {
+    var t = rnd(), u, v;
+    if (t < 0.07) { anillos(rnd, o, 0, -1.02, -0.2, 1.05); o[4] = 0.06 * rnd(); return o; }
+    if (t < 0.88) { cerebroCuerpo(i, rnd, o); o[4] = 0.1 + 0.8 * acota01((o[1] + 1) / 1.75) + rnd.gauss() * 0.015; return o; }
+    var k = Math.min(2, Math.floor((t - 0.88) / 0.04)), s = rnd(), W = 0.21, H = 0.18, a = rnd() * 6.2831853;
+    if (s < 0.42) { // la tarjeta: un marco
+      var per = rnd() * (4 * W + 4 * H);
+      if (per < 2 * W) { u = -W + per; v = H; } else if (per < 2 * W + 2 * H) { u = W; v = H - (per - 2 * W); }
+      else if (per < 4 * W + 2 * H) { u = W - (per - 2 * W - 2 * H); v = -H; } else { u = -W; v = -H + (per - 4 * W - 2 * H); }
+    } else if (k === 0) { // tus datos: un cilindro de base de datos
+      var c = rnd();
+      if (c < 0.3) { u = Math.cos(a) * 0.085; v = 0.065 + Math.sin(a) * 0.025; }
+      else if (c < 0.6) { u = Math.cos(a / 2) * 0.085; v = (c < 0.45 ? 0 : -0.065) - Math.abs(Math.sin(a / 2)) * 0.025; }
+      else { u = c < 0.8 ? -0.085 : 0.085; v = -0.065 + rnd() * 0.13; }
+    } else if (k === 1) { // tus reglas: tres reguladores
+      var f = Math.floor(rnd() * 3), pos = [-0.04, 0.05, -0.01][f];
+      if (rnd() < 0.62) { u = -0.095 + rnd() * 0.19; v = 0.065 - f * 0.065; } else { u = pos + Math.cos(a) * 0.02; v = 0.065 - f * 0.065 + Math.sin(a) * 0.02; }
+    } else { // su examen: un círculo con su visto bueno
+      if (rnd() < 0.55) { u = Math.cos(a) * 0.09; v = Math.sin(a) * 0.09; }
+      else { var w = rnd(); if (w < 0.35) { u = -0.045 + w / 0.35 * 0.03; v = -w / 0.35 * 0.035; } else { var w2 = (w - 0.35) / 0.65; u = -0.015 + w2 * 0.065; v = -0.035 + w2 * 0.077; } }
     }
-    rnd.dir(d);
-    var q = rnd() < 0.7 ? Math.pow(rnd(), 0.22) : Math.cbrt(rnd());
-    o[0] = d[0] * q * 0.85; o[1] = d[1] * q * 0.82; o[2] = d[2] * q * 0.85;
+    var p = IA_ICO[k], x = p[0] + u, y = p[1] + v;
+    // en el plano de la pantalla para el giro IA_RY: el vector «derecha» del mundo es (cos, 0, sin)
+    o[0] = x * IA_C; o[1] = y; o[2] = x * IA_S; o[3] = 1;
+    o[4] = p[2] + rnd() * 0.02;
     return o;
   }
 
@@ -351,7 +450,7 @@
 
   window.Particulas = {
     motor: motor,
-    formas: { cerebro: cerebro, cable: cable, oficina: oficina, esfera: esfera, erp: erp, recibo: recibo },
-    centroDep: centroDep
+    formas: { cerebro: cerebro, cable: cable, oficina: oficina, ia: iaPropia, erp: erp, recibo: recibo },
+    centroDep: centroDep, IA_RY: IA_RY
   };
 })();
