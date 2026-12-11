@@ -714,6 +714,7 @@ function ultimoParteFirmado(partes) {
 const ROTULOS_PARTES = {
   vacio: 'Aún no hay partes.', // N7 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
   vacioAlbaranes: 'Aún no hay albaranes.', // N7 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
+  vacioFacturas: 'Aún no hay facturas.', // APROBADO por el orquestador por delegación del fundador el 11-dic-2026 (SCRUM-1656 comentario 23448) · SCRUM-2014e, gemelo de N7
   // SCRUM-1900c · el botón de la ficha lleva ahora el rótulo de la lista (N1); sale «+ Nuevo parte» (N9).
   abrir: 'Abrir parte', // N1 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471); a la ficha por SCRUM-1900 c.23098
 };
@@ -3400,10 +3401,12 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   //
   // SCRUM-2014 (Pieza 1) · LA SECCIÓN EXISTE TAMBIÉN SIN FACTURAS si hay «Factura del trabajo» que
   // ofrecer (admin y documento suelto en factura, la veta de arriba): antes solo nacía con alguna, y un
-  // trabajo sin facturar —justo el que se quiere facturar— no tenía pestaña donde ofrecerlo. Sin
-  // facturas, solo la barra con el botón y SIN texto de vacío: el botón dice lo que hace (canon de
-  // SCRUM-823: no se tapa un hueco con un rótulo sin firmar).
-  // (SCRUM-319 sigue en pie: la LISTA solo se monta si queda algo; la sección, solo si hay lista o botón.)
+  // trabajo sin facturar —justo el que se quiere facturar— no tenía pestaña donde ofrecerlo.
+  // SCRUM-2014e (c.23394 ③) · sin facturas, la barra con el botón y DEBAJO el vacío «Aún no hay
+  // facturas.», gemelo de los de Partes y Albaranes. Faltaba a propósito hasta tener el texto firmado
+  // (canon de SCRUM-823: no se tapa un hueco con un rótulo sin firmar); firma en SCRUM-1656 c.23448.
+  // (SCRUM-319 sigue en pie: la LISTA solo se monta si queda algo; la sección, solo si hay lista o botón:
+  // el vacío NO crea la sección.)
   const restantes = reparto.facturas.concat(reparto.desconocidos);
   let lista = null;
   if (restantes.length) {
@@ -3432,8 +3435,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       facturasBarra.appendChild(facturaTrabajoBtn);
       factSec.appendChild(facturasBarra);
     }
-    // Sin facturas, sin lista vacía (y sin texto de vacío): solo la barra.
+    // Sin facturas, sin lista vacía: la barra y su vacío (SCRUM-2014e).
     if (lista) factSec.appendChild(lista);
+    else factSec.appendChild(parrafoVacioDeSeccion(ROTULOS_PARTES.vacioFacturas));
     body.appendChild(factSec);
   }
 
