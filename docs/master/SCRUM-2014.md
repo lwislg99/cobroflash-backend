@@ -584,3 +584,84 @@ Fotos y `medida-{antes,despues}.json` en `D:/MILLONARIO/cobroFlash/qa-capturas/2
 - `scrum810` (suelo contra la base de fusión): `scrum1980c` baja de 4 a 2 declaraciones. Es la mudanza declarada de
   arriba, así que se apunta en `RETIRADAS_A_PROPOSITO` (`scripts/_suelo-contra-main.mjs`) con su motivo.
 - Después: 719 + 810 + 810b + 601 + 2014c + 1980c **67/67**. Ni el código ni los tests de la pieza cambian.
+
+---
+
+## SCRUM-2014d · «Facturar el trabajo» de «Lo que falta» abre la FACTURA DEL TRABAJO, no Albaranes (S2) · rama `scrum-2014d-facturar-el-trabajo-a-la-factura`
+
+**Medido contra:** `origin/main` = `13994ea77e8b3f1db4c00ea60625aaf39cad21ab` · 2026-12-11T14:56:02Z
+
+**Skill UI:** cargada (yaqu-premium-ui), ANTES de tocar `public/`. 0 CSS, 0 tokens, 0 `style=`, 0 componentes: es un
+cambio de destino de un botón que ya existe.
+
+A9: sin fallo que generalice — en esta pieza no se me torció nada medido; lo de esta tanda (un filtro de comentarios propio, el banco con el «⋯» del paso anterior abierto) está en el registro de SCRUM-2010e.
+
+### El encargo, con su localizador
+
+- Encargo del orquestador a S2, 11-dic («restos de pantalla de Trabajos»), tarea 3: **SCRUM-2014 c.23394 ①** (S6).
+  En «Lo que falta», bajo «1.556,06 € aceptados y sin facturar», «Facturar el trabajo» llevaba a la pestaña
+  «Albaranes» («Aún no hay albaranes.»). Tiene que llevar a la factura del trabajo (la selección con «Abrir factura»
+  de 2014c). **SOLO navegación de pantalla**; si exigía tocar el servidor o el camino de emisión, parar (regla 40).
+- Fuera de este encargo y NO tocado: c.23394 ② (el panel no ofrece lo aceptado del presupuesto: camino de emisión,
+  decisión y GO aparte) y ③ (la pestaña «Facturas» vacía sin estado vacío: necesita texto firmado).
+
+### Por qué basta con navegar (regla 40)
+
+El comentario del código explicaba el destino viejo: sin ninguna factura, la sección «Facturas» no se pintaba. Desde
+SCRUM-2014b (Pieza 1) la pestaña existe también sin facturas cuando ofrece «Factura del trabajo». Así que el hueco
+abre esa pestaña y **pulsa su botón**, buscado por su gancho (`data-emision-de-todo-el-trabajo`). No cambia el botón,
+ni su veta (solo admin, solo con `appDocumentoSuelto === 'factura'`), ni `renderPresupuestoDelTrabajo`, ni el emisor
+(`POST /admin/jobs/:id/facturar`), ni el servidor. Emitir sigue siendo «Emitir factura» del editor, dos pasos más allá.
+
+### Qué cambia
+
+| fichero | cambio |
+|---|---|
+| `public/dashboard/js/jobDetailView.js` | en el `click` de los huecos de «Lo que falta»: con `accion === 'facturar-el-trabajo'` y el botón «Factura del trabajo» presente, `abrirSeccionDeLaFicha(Facturas)` + `click()` de ese botón. Sin ese botón (técnico, o sin facturación), el destino de antes: Albaranes. El comentario viejo («va a ALBARANES porque Facturas no está pintada») se sustituye por el porqué de ahora. |
+| `tests/scrum2014d-facturar-el-trabajo-a-la-factura.test.mjs` | nuevo: ① y ②, catálogo de 4 mutaciones. |
+
+**Textos nuevos: 0. Estados nuevos: 0.** Servidor y camino de emisión: 0 líneas.
+
+### Rojo primero
+
+`tests/scrum2014d-facturar-el-trabajo-a-la-factura.test.mjs` con el `jobDetailView.js` de `origin/main` (dist compilado):
+① **rojo** por la razón correcta («"Facturar el trabajo" no abre la factura del trabajo»); ② verde, a propósito: es la
+red de lo que NO debe cambiar (sin facturación, sigue llevando a Albaranes).
+
+Mutaciones: catálogo → `tests/scrum2014d-facturar-el-trabajo-a-la-factura.test.mjs`.
+
+### Verde, con su población
+
+- `scrum2014d` 2/2.
+- Mutaciones (BASE sin mutar 2/2; runner que aplica cada una, corre SOLO el test que la declara y restaura los BYTES
+  comprobándolo con `Buffer.compare`): **4/4 MUEREN** (la rama no se toma · no se pulsa el botón · no se abre la
+  pestaña Facturas · sin botón, no cae a Albaranes).
+- Vecinos: VECINOS_PENDIENTE
+
+### Verificación en navegador (local; NO se escribe nada)
+
+Banco de SCRUM-2010e, `docs/master/evidencias/SCRUM-2010/banco-pestanas-agendado-facturar.mjs <salida> 86 112
+[--arbol <rama>]` (vive en la rama `scrum-2010e-pestanas-y-agendado`): yaqu.app, cuenta +qa (merchant 46), trabajo 112
+(el del caso de S6: presupuesto #18 aceptado, 1.556,06 €, ninguna factura), a **390 y 1280**. Chrome sin
+`--force-color-profile=srgb`. Todo lo que no es GET se ABORTA y se apunta: 6 veces `POST /admin/entorno` al cargar,
+ninguna de un botón. Se pulsa «Facturar el trabajo» (navega) y NADA más: ni «Abrir factura» ni «Emitir». El «antes» es
+producción (`/health` = `d2b773ed1`). Fotos y medidas en `D:/MILLONARIO/cobroFlash/qa-capturas/2010e/antes/` y
+`D:/MILLONARIO/cobroFlash/qa-capturas/2014d/despues/` (fuera del repo).
+
+| | 390 | 1280 |
+|---|---|---|
+| antes: tras «Facturar el trabajo» | pestaña **Albaranes**, «Aún no hay albaranes.» | igual |
+| después: tras «Facturar el trabajo» | **«¿Qué entra en la factura?»** con «Abrir factura» | igual |
+| desborde de la página · errores de página | no · 0 | no · 0 |
+
+### Lo que NO entra
+
+- c.23394 ②: el panel sigue sin ofrecer lo ACEPTADO del presupuesto (en el 112 solo salen el parte sin firmar y el
+  gasto, «Base 0,00 €»). Es qué se puede facturar desde el trabajo: camino de emisión → S1 + diseño S4, con GO.
+- c.23394 ③: la pestaña «Facturas» vacía sin estado vacío → texto firmado primero.
+- En yaqu.app, tras el merge: solo GET. +qa/46 está en modo fiscal (SCRUM-2035): nadie emite ahí.
+
+### Antes de entregar
+
+- PREPUSH_PENDIENTE
+- **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
