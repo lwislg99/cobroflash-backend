@@ -1,5 +1,8 @@
 // public/consultoria/particulas.js — SCRUM-2002 (v3): motor de partículas propio en WebGL 1.
 // Sin three.js: la forma de cada escena se CALCULA aquí (techos de peso de SCRUM-2004 c.23341).
+// Ronda 8 (S7, 11-dic; el fundador: «¿le va a pasar a la gente? ¿no habría que hacerlo menos pesado?»): el motor
+// pinta un PREFIJO de los puntos calculados (la página decide cuántos según los fps), el bloom se prepara solo si
+// se pide y se suelta al apagarlo, cada fallo lleva su motivo y hay sondas para el diagnóstico (?diag).
 // Ronda 7 (S7, 11-dic; el fundador, tarjeta mira-cerebro-r6: «la forma… hecha como estaba antes… en verde con
 // puntitos… un modelo 3d»): el cerebro en reposo es SOLO puntos, sacados de ref-obj4 con volumen (cúpulas por
 // parte, relieve por la luz y capa trasera tenue), en tres tonos, con resplandor y un cursor que lo deshace.
@@ -225,10 +228,15 @@
     return r;
   }
 
+  // ronda 8: cada fallo lleva su motivo, que la página enseña con ?diag (antes salía el registro del driver a secas)
   function sombreador(gl, tipo, src) {
     var s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('sombreador que no compila: ' + (gl.getShaderInfoLog(s) || 'sin registro'));
     return s;
+  }
+  function enlaza(gl, p) {
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('programa que no enlaza: ' + (gl.getProgramInfoLog(p) || 'sin registro'));
   }
 
   /** Grupo de la partícula i: departamento de la oficina (0-5), núcleo (6), hilo (7); nudo del cable (1-5) en las decenas. */
@@ -239,13 +247,15 @@
    * Cada `f(i, rnd, o)` escribe en `o` la posición [x,y,z] de la partícula i en ese estado.
    */
   function motor(cv, op) {
+    // ronda 8: si el lienzo ya tiene contexto (se restauró tras perderse), getContext devuelve ESE mismo: la
+    // página nunca tiene más de uno
     var gl = cv.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
-    if (!gl || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 8) return null;
+    if (!gl) throw new Error('sin contexto WebGL (getContext devolvió null)');
+    if (gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 8) throw new Error('la GPU da menos de 8 atributos de vértice');
     var pr = gl.createProgram();
     gl.attachShader(pr, sombreador(gl, gl.VERTEX_SHADER, VS));
     gl.attachShader(pr, sombreador(gl, gl.FRAGMENT_SHADER, FS));
-    gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    enlaza(gl, pr);
     gl.useProgram(pr);
 
     var n = 0, o = [0, 0, 0, 1, -1, 0, 0, 0], k;
@@ -262,8 +272,7 @@
     try {
       var pi = gl.createProgram();
       gl.attachShader(pi, sombreador(gl, gl.VERTEX_SHADER, IV)); gl.attachShader(pi, sombreador(gl, gl.FRAGMENT_SHADER, IF));
-      gl.bindAttribLocation(pi, 0, 'aQ'); gl.linkProgram(pi);
-      if (!gl.getProgramParameter(pi, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pi));
+      gl.bindAttribLocation(pi, 0, 'aQ'); enlaza(gl, pi);
       IM = { p: pi, u: {}, tex: null, med: [1, 1], q: gl.createBuffer() };
       ['uMed', 'uEsc', 'uCen', 'uAsp', 'uTx', 'uA', 'uGan'].forEach(function (nm) { IM.u[nm] = gl.getUniformLocation(pi, nm); });
       gl.bindBuffer(gl.ARRAY_BUFFER, IM.q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -274,22 +283,30 @@
     }
 
     /* ronda 7: el bloom. Si algo falla (un móvil sin texturas de ese tamaño, un programa que no enlaza), se
-       queda sin él y se pinta directo al lienzo, como en la ronda 6. */
-    var BL = null;
-    try {
-      var progQ = function (fs) {
-        var q = gl.createProgram();
-        gl.attachShader(q, sombreador(gl, gl.VERTEX_SHADER, QV)); gl.attachShader(q, sombreador(gl, gl.FRAGMENT_SHADER, fs));
-        gl.bindAttribLocation(q, 0, 'aQ'); gl.linkProgram(q);
-        if (!gl.getProgramParameter(q, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(q));
-        var u = {}; ['uTx', 'uPaso', 'uUm', 'uB1', 'uB2', 'uFz'].forEach(function (nm) { u[nm] = gl.getUniformLocation(q, nm); });
-        return { p: q, u: u };
-      };
-      var tri = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tri);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); // un triángulo que cubre la pantalla
-      BL = { br: progQ(QBR), bl: progQ(QBL), co: progQ(QCO), tri: tri, w: 0, h: 0, f: [] };
-    } catch (e) { BL = null; }
-    gl.useProgram(pr);
+       queda sin él y se pinta directo al lienzo, como en la ronda 6.
+       Ronda 8 (cerebro ligero): se prepara SOLO cuando la página lo pide (la calidad adaptativa lo enciende si
+       la máquina va sobrada) y sus texturas se sueltan al apagarlo. BL: undefined = sin preparar; null = no hay. */
+    var BL, BLerr = '';
+    function preparaBloom() {
+      try {
+        var progQ = function (fs) {
+          var q = gl.createProgram();
+          gl.attachShader(q, sombreador(gl, gl.VERTEX_SHADER, QV)); gl.attachShader(q, sombreador(gl, gl.FRAGMENT_SHADER, fs));
+          gl.bindAttribLocation(q, 0, 'aQ'); enlaza(gl, q);
+          var u = {}; ['uTx', 'uPaso', 'uUm', 'uB1', 'uB2', 'uFz'].forEach(function (nm) { u[nm] = gl.getUniformLocation(q, nm); });
+          return { p: q, u: u };
+        };
+        var tri = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tri);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); // un triángulo que cubre la pantalla
+        BL = { br: progQ(QBR), bl: progQ(QBL), co: progQ(QCO), tri: tri, w: 0, h: 0, f: [] };
+      } catch (e) { BL = null; BLerr = 'bloom: ' + String(e && e.message || e).slice(0, 140); }
+      gl.useProgram(pr); reata();
+    }
+    function sueltaBloom() {
+      if (!BL || !BL.f.length) return;
+      BL.f.forEach(function (d) { gl.deleteTexture(d.t); gl.deleteFramebuffer(d.f); });
+      BL.f = []; BL.w = 0; BL.h = 0;
+    }
     function destino(w, h) {
       var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -310,7 +327,7 @@
         var w4 = Math.max(1, Math.round(w / 4)), h4 = Math.max(1, Math.round(h / 4)), w8 = Math.max(1, Math.round(w / 8)), h8 = Math.max(1, Math.round(h / 8));
         BL.f = [destino(w, h), destino(w4, h4), destino(w4, h4), destino(w8, h8), destino(w8, h8)];
         BL.w = w; BL.h = h;
-      } catch (e) { BL = null; }
+      } catch (e) { BL = null; BLerr = String(e && e.message || e).slice(0, 140); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
     }
     function pasada(P, d) { // pinta el triángulo de pantalla con el programa P en el destino d
       gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, d.f); gl.viewport(0, 0, d.w, d.h);
@@ -389,10 +406,39 @@
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
     gl.disable(gl.DEPTH_TEST);
     var dpr = 1, ancho = 1, alto = 1, cssW = 1, cssH = 1, ultimo = null, M0 = new Float32Array(15);
+    // ronda 8: cuántos de los `n` calculados se pintan (la calidad adaptativa lo mueve). Las formas se calculan
+    // una vez para el tope y se pinta un prefijo: los puntos de la imagen van repartidos (paso 7919), así que
+    // cualquier prefijo es una muestra pareja y al subir de nivel solo se AÑADEN puntos, sin saltos
+    var nDib = Infinity, lux = null;
 
     return {
       genera: genera,
       cuantas: function () { return n; },
+      /** Ronda 8: cuántos puntos se pintan (como mucho los calculados). */
+      puntos: function (k) { nDib = Math.max(0, Math.floor(k)); },
+      dibujados: function () { return Math.min(n, nDib); },
+      sueltaBloom: sueltaBloom,
+      /** Ronda 8, para el diagnóstico: la GPU que pinta (sin máscara si el navegador lo deja). */
+      renderer: function () {
+        try {
+          var ex = gl.getExtension('WEBGL_debug_renderer_info');
+          return String(ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+        } catch (e) { return '?'; }
+      },
+      perdido: function () { return gl.isContextLost(); },
+      bloomFallo: function () { return BLerr; },
+      /** Ronda 8: ¿el último fotograma dejó luz en el lienzo? Se lee justo después de pintar (antes de que el
+       *  navegador lo componga). Es caro (lee el lienzo entero): la página lo usa solo hasta la primera vez que
+       *  da sí. */
+      hayLuz: function () {
+        if (gl.isContextLost()) return false;
+        var tam = ancho * alto * 4;
+        if (!lux || lux.length !== tam) lux = new Uint8Array(tam);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(0, 0, ancho, alto, gl.RGBA, gl.UNSIGNED_BYTE, lux);
+        for (var i = 0; i < tam; i += 4) if (lux[i] | lux[i + 1] | lux[i + 2]) { lux = null; return true; }
+        return false;
+      },
       /** Ronda 6: sube la imagen del cerebro como textura; med = su semiancho y semialto en la escena. */
       imagen: function (el, med) {
         if (!IM) return false;
@@ -410,13 +456,17 @@
         var r = cv.getBoundingClientRect(); cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
         ancho = Math.max(1, Math.round(cssW * dpr)); alto = Math.max(1, Math.round(cssH * dpr));
         if (cv.width !== ancho || cv.height !== alto) { cv.width = ancho; cv.height = alto; }
-        medidaBloom(ancho, alto);
+        if (BL && BL.f.length) medidaBloom(ancho, alto);
         gl.viewport(0, 0, ancho, alto);
       },
       pinta: function (u) {
         ultimo = u;
         // ronda 7: con bloom, la escena se pinta en su textura y se compone al final; sin él, directo al lienzo
-        var fz = BL && BL.f.length && n ? (u.bloom || 0) : 0;
+        // ronda 8: el bloom se prepara la primera vez que se pide (y si no se puede, se sigue sin él)
+        var quiere = n && u.bloom > 0 ? u.bloom : 0;
+        if (quiere) { if (BL === undefined) preparaBloom(); if (BL) medidaBloom(ancho, alto); }
+        var fz = quiere && BL && BL.f.length ? quiere : 0;
+        var nd = Math.min(n, nDib);
         gl.bindFramebuffer(gl.FRAMEBUFFER, fz > 0 ? BL.f[0].f : null); gl.viewport(0, 0, ancho, alto);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         if (!n) return;
@@ -451,10 +501,11 @@
         gl.uniform1f(U.uOk, u.ok || 0);
         var bm = u.boom; gl.uniform4f(U.uBoom, bm ? bm[0] : 0, bm ? bm[1] : 0, bm ? bm[2] : 0, bm ? 1 : 0);
         gl.uniform1f(U.uPulso, u.pulso || 0);
-        gl.uniform1f(U.uDen, Math.min(1.8, Math.sqrt(70000 / n))); // ronda 7: referencia 70.000 (antes 45.000)
+        // ronda 7: referencia 70.000 (antes 45.000); ronda 8: con los que se PINTAN, no con los calculados
+        gl.uniform1f(U.uDen, Math.min(1.8, Math.sqrt(70000 / Math.max(1, nd))));
         // cuánto tapa la imagen a sus puntos: lo que se ve de ella, sin el brillo de la pose
         gl.uniform1f(U.uImg, IM && IM.tex ? Math.min(1, u.img || 0) : 0);
-        gl.drawArrays(gl.POINTS, 0, n);
+        if (nd > 0) gl.drawArrays(gl.POINTS, 0, nd);
         if (fz > 0) bloom(fz);
       },
       /** Ronda 7: si el bloom está en marcha (para el registro y el banco). */

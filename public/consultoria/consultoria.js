@@ -155,33 +155,82 @@
   /* ── ② la figura: un lienzo fijo; su forma y su sitio los decide la sección que está en pantalla ─ */
   var fondoCv = document.getElementById('fondo');
   var fondo = null;
-  try {
+  /* ── ronda 8 (cerebro ligero; el fundador, 11-dic 11:40Z: «¿le va a pasar a la gente? ¿no habría que hacerlo
+     menos pesado?»; «hazlo» en la tarjeta cerebro-ligero, 11:42Z). En su Chrome (RTX 2060) no se pintaba
+     ningún holograma: la carga de la ronda 7 (75.000 puntos con bloom desde el primer fotograma) se quedaba en
+     negro en vez de caer a la imagen. Ahora:
+     · CALIDAD ADAPTATIVA: arranca en 25.000 puntos sin bloom; cada 2 s mira los fps y sube un escalón (40.000,
+       60.000, bloom) solo si va sobrado, o baja uno si cae de 50 (y ya no vuelve a subir de ahí). Móvil: 20.000
+       como tope y sin bloom. Un solo contexto WebGL en toda la página (el de #fondo).
+     · RED DE SEGURIDAD: sin contexto, sombreador que no compila o programa que no enlaza, contexto perdido (se
+       intenta restaurar), primer fotograma que no deja luz en 3 s o excepción en el bucle → el cerebro pasa a
+       su imagen fija y los demás hologramas a su estado estático (el mismo que sin WebGL). Nunca negro.
+     · DIAGNÓSTICO: con ?diag en la URL, una caja con el estado del contexto, la GPU, los puntos, los fps y el
+       motivo del respaldo. ── */
+  var MOVIL0 = movil();
+  var NIVELES = MOVIL0 ? [{ n: 12000, b: 0 }, { n: 20000, b: 0 }]
+    : [{ n: 15000, b: 0 }, { n: 25000, b: 0 }, { n: 40000, b: 0 }, { n: 60000, b: 0 }, { n: 60000, b: 1 }];
+  var NIVEL0 = 1, TOPE = NIVELES[NIVELES.length - 1].n;
+  var cal = { i: NIVEL0, techo: NIVELES.length - 1, nVis: NIVELES[NIVEL0].n, bVis: 0, t0: 0, prev: 0, frames: 0, lentos: 0, fps: 0, espera: 0 };
+  var respaldo = { activo: false, motivo: '', historia: [] }, ctxEstado = 'sin crear', gpu = '', restauros = 0;
+  var conDiag = /[?&]diag\b/.test(location.search);
+  fondoCv.addEventListener('webglcontextcreationerror', function (e) { ctxEstado = 'no se pudo crear' + (e && e.statusMessage ? ' (' + e.statusMessage + ')' : ''); });
+  function creaMotor() {
     // ronda 5: el motor nace SIN puntos; las formas se calculan cuando llega la imagen del cerebro (o su
     // respaldo), en `arrancaFondo`, más abajo. dprMax: 2 en escritorio, 1,5 en móvil (brief del 11-dic)
-    if (P) fondo = P.motor(fondoCv, {
-      semilla: 11, dprMax: movil() ? 1.5 : 2,
+    var m = P.motor(fondoCv, {
+      semilla: 11, dprMax: MOVIL0 ? 1.5 : 2,
       estados: [P.formas.cerebro, P.formas.cable, P.formas.oficina, P.formas.ia, P.formas.erp, P.formas.recibo],
       // el cerebro se completa de atrás hacia delante, con un poco de desorden
       umbral: function (i, x, y, z, rnd) { return acota((z / 1.1 + 1) / 2, 0, 1) * 0.78 + rnd() * 0.2; }
     });
-  } catch (e) { fondo = null; }
+    m.puntos(cal.nVis);
+    gpu = m.renderer(); ctxEstado = 'ok';
+    return m;
+  }
+  var motivoInicial = '';
+  try { if (P) fondo = creaMotor(); else motivoInicial = 'sin el motor de partículas'; }
+  catch (e) {
+    fondo = null; motivoInicial = String(e && e.message || e).slice(0, 160);
+    if (ctxEstado === 'sin crear') ctxEstado = /^sin contexto/.test(motivoInicial) ? 'sin WebGL' : 'creado, pero el motor no arrancó';
+  }
   /* ronda 6: el cerebro es la imagen del fundador (ref-obj4). Sin WebGL, la imagen queda quieta en el hero:
      es el respaldo estático, decorativo (alt vacío: no añade texto) */
-  var IMG_URL = movil() ? 'cerebro-640.webp' : 'cerebro-1120.webp';
-  if (!fondo) {
-    try { fondoCv.remove(); } catch (e) {}
-    var heroEl = document.getElementById('hero');
-    if (heroEl) {
-      var fija = new Image(); fija.src = IMG_URL; fija.alt = ''; fija.className = 'cerebro-fijo';
-      fija.setAttribute('aria-hidden', 'true'); fija.decoding = 'async';
-      heroEl.insertBefore(fija, heroEl.firstChild); heroEl.classList.add('sin-lienzo');
-    }
+  var IMG_URL = MOVIL0 ? 'cerebro-640.webp' : 'cerebro-1120.webp';
+  var heroEl = document.getElementById('hero'), fija = null, etqEl = document.getElementById('etiquetas');
+  function ponFija() {
+    if (!heroEl || fija) return;
+    fija = new Image(); fija.src = IMG_URL; fija.alt = ''; fija.className = 'cerebro-fijo';
+    fija.setAttribute('aria-hidden', 'true'); fija.decoding = 'async';
+    heroEl.insertBefore(fija, heroEl.firstChild); heroEl.classList.add('sin-lienzo');
   }
-  /** Ronda 6: la imagen llega DESPUÉS del primer pintado, y de ella salen las partículas (20.000 en móvil;
-   *  45.000 en escritorio). Si tarda más de 1,6 s, la figura arranca con el cerebro calculado de la ronda 4
-   *  y, si la imagen llega después, cambia a ella sin cortar. */
-  var fondoListo = false, alArrancar = [], imgLista = null;
+  /** Ronda 8: la red de seguridad. El lienzo se aparta (se quita si no hay vuelta; se oculta si el contexto se
+   *  puede restaurar), el cerebro pasa a su imagen fija, las etiquetas de la oficina se esconden y, si la
+   *  intro estaba en marcha, se cierra: su negro no se queda nunca solo. */
+  function aRespaldo(motivo, puedeVolver) {
+    respaldo.historia.push(motivo);
+    if (respaldo.activo) return;
+    respaldo.activo = true; respaldo.motivo = motivo; fondo = null; boom = null;
+    if (puedeVolver) { fondoCv.hidden = true; if (etqEl) etqEl.hidden = true; }
+    else { try { fondoCv.remove(); } catch (e) {} if (etqEl) { etqEl.remove(); etqEl = null; } } // como sin WebGL desde la ronda 6
+    html.classList.remove('sobre-fig');
+    ponFija();
+    if (intro.activa) cierraIntro();
+    pintaDiag();
+  }
+  function delRespaldo() {
+    respaldo.activo = false; respaldo.motivo = '';
+    fondoCv.hidden = false; if (etqEl) etqEl.hidden = false;
+    if (fija) { fija.remove(); fija = null; }
+    if (heroEl) heroEl.classList.remove('sin-lienzo');
+  }
+  /** Ronda 6: la imagen llega DESPUÉS del primer pintado, y de ella salen las partículas. Si tarda más de
+   *  1,6 s, la figura arranca con el cerebro calculado de la ronda 4 y, si la imagen llega después, cambia a
+   *  ella sin cortar. Ronda 8: se calculan para el TOPE del nivel (60.000 en escritorio, 20.000 en móvil) y
+   *  se pintan los del nivel en curso. */
+  var fondoListo = false, alArrancar = [], imgLista = null, ultRes = null;
   function ponImagen(res) {
+    ultRes = res;
     try { fondo.genera(res.n); imgLista = fondo.imagen(res.el, res.med) ? res : null; } catch (e) { imgLista = null; }
   }
   function arrancaFondo(res) {
@@ -191,16 +240,113 @@
       return;
     }
     fondoListo = true;
-    try { if (res) ponImagen(res); else fondo.genera(movil() ? 7000 : 16000); } catch (e) { fondo = null; try { fondoCv.remove(); } catch (e2) {} }
+    try { if (res) ponImagen(res); else fondo.genera(MOVIL0 ? 7000 : 16000); }
+    catch (e) { aRespaldo('no se pudieron calcular las formas: ' + String(e && e.message || e).slice(0, 120)); return; }
+    armaVigia();
     alArrancar.forEach(function (f) { f(); });
   }
   if (fondo) {
     requestAnimationFrame(function () {
-      // ronda 7: el cerebro es SOLO puntos (con volumen): 75.000 en escritorio, 28.000 en móvil
-      setTimeout(function () { P.cargaImagen(IMG_URL, movil() ? 28000 : 75000).then(arrancaFondo); }, 0);
+      setTimeout(function () { P.cargaImagen(IMG_URL, TOPE).then(arrancaFondo); }, 0);
     });
     setTimeout(function () { arrancaFondo(false); }, 1600);
   }
+
+  /* el vigía del primer fotograma: desde que hay puntos, en 3 s de pestaña visible tiene que haber un
+     fotograma que deje luz en el lienzo (se lee el lienzo como mucho cada 250 ms, solo hasta el primer sí) */
+  var vigia = { ok: false, desde: 0, ultPrueba: -1e9, tm: 0 };
+  function armaVigia() {
+    vigia.ok = false; vigia.desde = performance.now(); vigia.ultPrueba = -1e9;
+    clearTimeout(vigia.tm); vigia.tm = setTimeout(revisaVigia, 3050);
+  }
+  function revisaVigia() {
+    if (vigia.ok || !fondo || respaldo.activo || document.hidden) return; // oculta: se re-arma al volver
+    var falta = 3000 - (performance.now() - vigia.desde);
+    if (falta > 0) { vigia.tm = setTimeout(revisaVigia, falta + 50); return; }
+    aRespaldo('el primer fotograma no llegó en 3 s', false);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && fondo && fondoListo && !vigia.ok) armaVigia(); });
+  function pruebaLuz() {
+    if (vigia.ok || !fondoListo) return;
+    var ahora = performance.now();
+    if (ahora - vigia.ultPrueba < 250) return;
+    vigia.ultPrueba = ahora;
+    if (fondo.hayLuz()) { vigia.ok = true; clearTimeout(vigia.tm); }
+  }
+
+  /* contexto perdido: se aparta el lienzo y se intenta restaurar (como mucho 2 veces), un escalón por debajo
+     del que se perdió y sin volver a subir de ahí */
+  fondoCv.addEventListener('webglcontextlost', function (e) {
+    e.preventDefault(); // sin esto el navegador no lo devuelve nunca
+    ctxEstado = 'perdido';
+    cal.techo = Math.max(0, cal.i - 1);
+    aRespaldo('contexto WebGL perdido', true);
+  }, false);
+  fondoCv.addEventListener('webglcontextrestored', function () {
+    ctxEstado = 'restaurado';
+    if (++restauros > 2) { aRespaldo('contexto restaurado, pero ya se perdió 3 veces: se queda la imagen', true); return; }
+    try {
+      var m = creaMotor(); ctxEstado = 'restaurado (' + restauros + ')';
+      fondo = m; fondo.tam();
+      if (ultRes) ponImagen(ultRes); else fondo.genera(MOVIL0 ? 7000 : 16000);
+      ponNivel(Math.min(NIVEL0, cal.techo), performance.now()); cal.nVis = NIVELES[cal.i].n; cal.bVis = 0; fondo.puntos(cal.nVis);
+      delRespaldo();
+      armaVigia();
+      if (reduce) pintaFondo(0); else arrancaMarco();
+    } catch (err) { fondo = null; respaldo.activo = false; aRespaldo('no se pudo restaurar: ' + String(err && err.message || err).slice(0, 120), false); }
+    pintaDiag();
+  }, false);
+
+  /** Calidad: pasa al nivel i y empieza otra ventana de medida tras la rampa (0,7 s). */
+  function ponNivel(i, t) {
+    cal.i = acota(i, 0, NIVELES.length - 1);
+    cal.t0 = 0; cal.espera = t + 700;
+  }
+  function mideCalidad(t) {
+    if (!fondo || !fondoListo || reduce) return;
+    if (document.hidden || t < cal.espera) { cal.t0 = 0; return; }
+    if (!cal.t0) { cal.t0 = cal.prev = t; cal.frames = 0; cal.lentos = 0; return; }
+    var dt = t - cal.prev; cal.prev = t;
+    if (dt > 250) { cal.t0 = cal.prev = t; cal.frames = 0; cal.lentos = 0; return; } // pestaña dormida o tarea larga: otra ventana
+    cal.frames++; if (dt > 25) cal.lentos++;
+    if (t - cal.t0 < 2000) return;
+    cal.fps = cal.frames * 1000 / (t - cal.t0);
+    if (cal.fps < 50 && cal.i > 0) { cal.techo = cal.i - 1; ponNivel(cal.i - 1, t); }
+    else if (cal.fps >= 57 && cal.lentos <= 2 && cal.i < cal.techo) ponNivel(cal.i + 1, t);
+    else { cal.t0 = cal.prev = t; cal.frames = 0; cal.lentos = 0; }
+  }
+  /** Lo que se pinta va hacia el nivel en curso en ~0,5 s (al subir, los puntos nuevos entran; el bloom, igual). */
+  function rampaCalidad(dt) {
+    var nv = NIVELES[cal.i], k = reduce ? 1 : Math.min(1, dt * 5);
+    cal.nVis += (nv.n - cal.nVis) * k; if (Math.abs(nv.n - cal.nVis) < 50) cal.nVis = nv.n;
+    cal.bVis += (nv.b - cal.bVis) * k; if (cal.bVis < 0.01) cal.bVis = 0;
+    fondo.puntos(cal.nVis);
+    if (!nv.b && !cal.bVis) fondo.sueltaBloom();
+  }
+
+  /* la caja de diagnóstico (?diag): para que el fundador mande una foto y se sepa qué le pasa */
+  var diagEl = null, diagTm = 0;
+  function pintaDiag() {
+    if (!conDiag) return;
+    if (!diagEl) {
+      diagEl = document.createElement('pre'); diagEl.id = 'diag'; diagEl.setAttribute('aria-hidden', 'true');
+      diagEl.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;margin:0;max-width:calc(100vw - 16px);padding:8px 10px;border-radius:6px;background:rgba(0,0,0,.82);color:#b8f5d8;font:11px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;pointer-events:none';
+      document.body.appendChild(diagEl);
+    }
+    var nv = NIVELES[cal.i], nd = fondo ? fondo.dibujados() : 0, ng = fondo ? fondo.cuantas() : 0;
+    var vivo = fondo && fondo.perdido() ? 'perdido' : ctxEstado;
+    diagEl.textContent = [
+      'contexto: ' + vivo,
+      'renderer: ' + (gpu || '—'),
+      'puntos: ' + nd + ' de ' + ng + ' calculados · nivel ' + (cal.i + 1) + '/' + NIVELES.length + ' (techo ' + (cal.techo + 1) + ')',
+      'bloom: ' + (nv.b ? (fondo && fondo.conBloom() ? 'sí' : (fondo && fondo.bloomFallo() ? 'falló: ' + fondo.bloomFallo() : 'entrando')) : 'no'),
+      'fps: ' + (respaldo.activo ? '— (sin lienzo)' : reduce ? 'quieto (movimiento reducido)' : (cal.fps ? cal.fps.toFixed(1) : 'midiendo…')),
+      'primer fotograma: ' + (vigia.ok ? 'con luz' : (fondoListo ? 'esperando' : 'sin puntos aún')),
+      'lienzo: ' + innerWidth + '×' + innerHeight + ' · dpr ' + (devicePixelRatio || 1),
+      'respaldo: ' + (respaldo.activo ? respaldo.motivo : (respaldo.historia.length ? 'no (antes: ' + respaldo.historia.join(' · ') + ')' : 'no'))
+    ].join('\n');
+  }
+  if (conDiag) diagTm = setInterval(pintaDiag, 500);
 
   // pose de cada sección: forma (e), centro (cx, cy) y escala en escritorio [d] y en móvil [m], brillo (a),
   // inclinación (rx), giro base (ry), giro continuo (spin) y si está formada (b = 2) o suelta en nube (b = 0)
@@ -262,9 +408,14 @@
   }
   var intro = { activa: false, t0: 0, dur: 2900, build: 2 };
   var giro = 0, tPrev = 0, iaP = 1, okIA = 0, ultU = null, boom = null, estado = { oficina: 0, sel: -1, lit: 0, litW: 0 };
+  /** Ronda 8: una excepción en el bucle ya no deja el lienzo en negro: el cerebro pasa a su imagen. */
   function pintaFondo(t) {
     if (!fondo) return;
+    try { pintaFondoYa(t); } catch (e) { aRespaldo('excepción en el bucle: ' + String(e && e.message || e).slice(0, 140), false); }
+  }
+  function pintaFondoYa(t) {
     var dt = tPrev ? Math.min(0.05, (t - tPrev) / 1000) : 0; tPrev = t;
+    rampaCalidad(dt);
     var w = [0, 0, 0, 0, 0, 0], m = movil(), a = 0, esc = 0, cy = 0, cx = 0, rx = 0, ry = 0, spin = 0, b = 0, ofi = 0, met = 0, capa = 0;
     var mz = intro.activa ? [[0, 1]] : mezcla();
     // el giro acumulado solo cuenta en las formas que giran; las planas (ERP, recibo) miran siempre de frente
@@ -333,9 +484,11 @@
       // ronda 6: cuánto se ve la imagen, y su respiración de brillo (±8 % en 5 s; quieta sin movimiento)
       img: verImg, respira: reduce ? 1 : 1 + 0.08 * Math.sin(t / 1000 * 6.2832 / 5),
       // ronda 7: el resplandor (0,3-0,7 del brief): fuerte en la intro, suave detrás del título; quieto, sin él
-      bloom: reduce ? 0 : 0.35 + 0.3 * fI
+      // ronda 8: y solo si la calidad adaptativa lo ha encendido (cal.bVis entra y sale en ~0,5 s)
+      bloom: reduce ? 0 : (0.35 + 0.3 * fI) * cal.bVis
     };
     fondo.pinta(u); ultU = u;
+    pruebaLuz();
     estado.oficina = ofi;
     colocaEtiquetas(ofi);
   }
@@ -365,15 +518,19 @@
   }
   alArrancar.push(function () { if (reduce) pintaFondo(0); });
 
-  /* bucle único de animación (sin movimiento reducido) */
+  /* bucle único de animación (sin movimiento reducido). Ronda 8: mide la calidad y, sin lienzo (respaldo), se
+     para; si el contexto vuelve, `arrancaMarco` lo pone otra vez en marcha */
+  var marcoVivo = false;
+  function arrancaMarco() { if (!marcoVivo && !reduce) { marcoVivo = true; requestAnimationFrame(marco); } }
   function marco(t) {
+    if (!fondo && !intro.activa) { marcoVivo = false; return; }
     if (intro.activa) {
       var p = fondoListo ? acota((t - intro.t0) / intro.dur, 0, 1) : 0;
       intro.build = 1.16 * (1 - Math.pow(1 - p, 3));
       avance.style.width = (p * 100).toFixed(2) + '%';
       if (p >= 1 && !intro.cerrando) { intro.cerrando = true; setTimeout(cierraIntro, 450); }
     }
-    if (!document.hidden) pintaFondo(t);
+    if (!document.hidden) { pintaFondo(t); mideCalidad(t); }
     requestAnimationFrame(marco);
   }
   function tamFondo() { if (fondo) { fondo.tam(); if (reduce) pintaFondo(0); } }
@@ -528,7 +685,7 @@
     { id: 'compras', nom: 'Compras', antes: 'tickets perdidos · pedidos por whatsapp · <b>nadie sabe el coste real</b>', ahora: 'cada ticket, con su foto · pedidos con su historial · el coste real de cada trabajo' },
     { id: 'calle', nom: 'Calle', antes: 'partes en papel · fotos en el móvil personal · <b>material apuntado de memoria</b>', ahora: 'partes desde el móvil, con foto · las fotos, guardadas en su trabajo · el material, apuntado en el momento' }
   ];
-  var depsEl = document.getElementById('ofi-deps'), etqEl = document.getElementById('etiquetas');
+  var depsEl = document.getElementById('ofi-deps'); // etqEl (las etiquetas), arriba: la red de seguridad las esconde
   var botones = [], etiquetas = [], etqIA = null;
   var lectorDep = document.getElementById('ofi-dep'), lectorAntes = document.getElementById('ofi-antes'), lectorAhora = document.getElementById('ofi-ahora');
   // ronda 4 (punto 4, F4): junto al cuadrado del departamento, su pictograma en holográfico (puntos, sin texto)
@@ -625,8 +782,8 @@
     if (reduce) {
       var pendiente = false;
       addEventListener('scroll', function () { if (pendiente) return; pendiente = true; requestAnimationFrame(function () { pendiente = false; pintaFondo(0); }); }, { passive: true });
-    } else requestAnimationFrame(marco);
-  } else if (etqEl) etqEl.remove();
+    } else arrancaMarco();
+  } else aRespaldo(motivoInicial || 'sin contexto WebGL', false); // ronda 8: el mismo camino que cualquier otro fallo
 
   /* ── ronda 4 (punto 7): clic en la figura → estalla en monedas de luz por la página y se rehace.
      Solo sobre la figura formada y fuera de textos y mandos; nada con movimiento reducido. ── */

@@ -346,3 +346,51 @@ A9: sin fallo que generalice — fase de propuesta, todo fuera del repo; lo que 
 - Queda por debajo de la referencia en brillo y en nitidez: las crestas se ven como franjas de puntos, no como líneas finas encendidas.
 - Las láminas en abanico del cerebelo apenas se leen.
 - El destello del frente de chispas a veces se ve como una mancha blanca.
+
+## Ronda 8 — cerebro ligero, con red de seguridad (S7, 11-dic-2026)
+
+**Encargo:** orquestador, sesion-7, ronda 8. El fundador, 2026-12-11T11:40:10Z: «¿le va a pasar a la gente? ¿no habría que hacerlo menos pesado?»; botón «hazlo» en la tarjeta `cerebro-ligero` a las 11:42:02Z.
+
+**Lo que pasaba** (medido por el orquestador): en el Chrome del fundador (Chrome 158, Windows 10, RTX 2060) no se pintaba ningún holograma de la página, solo los anillos muy tenues. En headless, con el mismo `chrome.exe`, sí pintaba. MI LECTURA, sin verificar: la carga de la ronda 7 (75.000 puntos con bloom desde el primer fotograma) tumbaba el contexto o el proceso de GPU, y la página se quedaba en negro porque nada vigilaba esa caída.
+
+**Qué cambia** (`particulas.js` y `consultoria.js`; ningún texto visible, ninguna dependencia):
+- **Calidad adaptativa.**
+  - Arranca en 25.000 puntos y sin bloom.
+  - Cada 2 s mide los fps. Sube un escalón (40.000 → 60.000 → bloom) solo si va sobrado: ≥ 57 fps y como mucho 2 fotogramas de más de 25 ms. Baja uno si cae de 50, y desde ahí ya no vuelve a subir. El suelo es 15.000.
+  - Móvil (< 900 px al cargar): 20.000 como tope, 12.000 de suelo y nunca bloom.
+  - Las formas se calculan una vez para el tope y se pinta un prefijo. Los puntos de la imagen van repartidos (paso 7919), así que subir de escalón solo AÑADE puntos, en una rampa de ~0,5 s; el bloom entra y sale igual.
+  - El bloom se prepara la primera vez que se pide, y sus texturas se sueltan al apagarlo.
+  - Un solo contexto WebGL en toda la página, el de `#fondo`; tras restaurarse, sigue siendo el mismo.
+- **Red de seguridad.** El cerebro pasa a su imagen fija (`cerebro-1120.webp` / `cerebro-640.webp`) y los demás hologramas a su estado estático (el mismo de sin WebGL: sin lienzo y sin etiquetas de la oficina). Si la intro estaba en marcha, se cierra. Pasa en estos casos:
+  - `getContext` devuelve null;
+  - un sombreador no compila o un programa no enlaza;
+  - `webglcontextlost`: se intenta restaurar en `webglcontextrestored`, como mucho 2 veces, un escalón por debajo del que se perdió;
+  - en 3 s de pestaña visible desde que hay puntos no llega un fotograma que deje luz (se lee el lienzo, como mucho cada 250 ms y solo hasta el primer sí);
+  - una excepción en el bucle.
+- **Diagnóstico con `?diag`:** una caja abajo a la izquierda con el contexto (ok, perdido, restaurado, sin WebGL), el renderer (`WEBGL_debug_renderer_info` si existe), los puntos pintados y calculados con su nivel y su techo, el bloom, los fps, el primer fotograma, el tamaño del lienzo y el motivo del respaldo. Sin `?diag` no existe, así que no añade texto a la página.
+- **Defecto de paso, corregido en el momento:** el commit de la ronda 7 dejó un CRLF al final de este registro; lo cazó `scrum480`. Ahora va en LF.
+
+**Medido** (11-dic, un navegador, Playwright en esta máquina: ANGLE D3D11 con la RTX 2060, DPR 1):
+- **fps:** 60 a 1920×1080 (sube hasta 58.498 puntos con bloom) y 60 con la CPU ×4. A 390×844, 60 con 19.583 puntos y sin bloom, y 60 con la CPU ×4.
+- **Bajada forzada** (cada pintado de puntos frenado 22 ms desde los 4 s): 40.000 → 25.000 → 15.000 y se queda ahí (techo 1). Ni sube ni cae a la imagen.
+- **Cada fallo, forzado** (fotos con `?diag`):
+  - `getContext` null;
+  - `COMPILE_STATUS` falso;
+  - `LINK_STATUS` falso;
+  - `drawArrays` vacío (primer fotograma, a 1920 y a 390);
+  - `WEBGL_lose_context` en reposo y en la intro;
+  - `uniform1fv` que lanza.
+  
+  En todos aparece la imagen, sin intro encima y con 0 errores de página. Tras `restoreContext()` vuelven los puntos: 40.000 si se perdió en el nivel 4 y 15.000 si se perdió en la intro. Contextos WebGL contados: 1 en todos los casos.
+- **Guards de S3** (`C:/yaqu-wt/s3-10dic-2004`, con `CONSULTORIA_PUBLIC` = este árbol):
+  - **peso 0 · 0:** a 1440 viajan 258,2 KB y a 390, 153,5 KB. El js pesa 41,4 KB, +4,9 KB sobre la ronda 7.
+  - **pantalla 0 · 0** y **sin-movimiento 0 · 0**.
+  - **texto 67**, la misma cifra que la ronda 7.
+- **Tests:** 33 ficheros (consultoría, ficheros públicos, microcopy, `scrum480`, `scrum514`, `scrum709`, `scrum1215i`, `scrum1866`, `scrum1956c`, `scrum985`, `scrum337`, `scrum2019`): 241 pruebas, 239 en verde y 0 fallos. Los 2 saltados son de Postgres con turno. Antes de corregir el CRLF: 1 fallo, el de `scrum480`.
+
+**Capturas** en `consultoria-v3-propuesta/ronda8-ligero/capturas/`:
+- `respaldo-*`: un fallo por foto;
+- `restaurado-tras-*`;
+- `normal-*` a 1920 y a 390, con y sin CPU ×4.
+
+**Para el fundador:** `http://127.0.0.1:4778/consultoria/?diag`. Si sigue en negro con la caja diciendo «contexto: ok» y fps, el fallo no está en la carga; MI LECTURA, sin verificar: estaría en cómo compone su Chrome un lienzo que suma luz con alfa 0. Eso es otra ronda.
