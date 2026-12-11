@@ -916,4 +916,7 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
 
 ## Resultado (árbol final)
 
-- Commits, en orden: `ef8d7addb` (motor + test nuevo + ancla de 1956j) · merge de `origin/main` `e22a724cd` (`df26c3994`) · este (registro).
+- Commits, en orden: `ef8d7addb` (motor + test nuevo + ancla de 1956j) · merge de `origin/main` `e22a724cd` (`df26c3994`) · `847ea959f` (registro) · este (resultado).
+- `npm run guards:entrada`: **187/187**, salida 0, al primer pase.
+- `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban), «0 hallazgos · 0 ciegos», **salida 0**.
+- LOCAL, sin empujar. El empuje lo hace el orquestador tras revisar el diff.
