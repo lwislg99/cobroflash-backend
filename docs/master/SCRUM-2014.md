@@ -574,3 +574,13 @@ Fotos y `medida-{antes,despues}.json` en `D:/MILLONARIO/cobroFlash/qa-capturas/2
 - `npm run guards:entrada` **187/187** · `npm run pre-push` **verde** (39 ficheros: guards 187/187 y los que
   tumban 170/170, 0 hallazgos, 0 ciegos).
 - **Sin empujar**: el push espera el sí nominal del fundador, que pide el orquestador.
+- Re-anclaje de `scrum601` **firmado** por el orquestador por delegación del fundador: SCRUM-1656 **c.23411**.
+  Cambio de exigencia de `scrum1980c` aceptado. Empujado con el GO del fundador (#3640).
+
+### El CI de #3640 (punta `b63f10f2c`): dos rojos de declaración que `pre-push` no mira
+
+- `scrum719` (`censo:mudez`): el veredicto guardado no cubría `scrum601`, que cambió. Se regenera con
+  `npm run censo:mudez -- --escribir` (1 ficha medida ahora: VIVO) y se commitea `tests/_veredicto-mudez.json`.
+- `scrum810` (suelo contra la base de fusión): `scrum1980c` baja de 4 a 2 declaraciones. Es la mudanza declarada de
+  arriba, así que se apunta en `RETIRADAS_A_PROPOSITO` (`scripts/_suelo-contra-main.mjs`) con su motivo.
+- Después: 719 + 810 + 810b + 601 + 2014c + 1980c **67/67**. Ni el código ni los tests de la pieza cambian.
