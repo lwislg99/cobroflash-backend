@@ -229,6 +229,8 @@ Están en `main` desde que se mergearon: este guard solo impide los siguientes. 
 | `scripts/pre-push.mjs` | paso 3/3: los merges de main que la rama trae y no están en ningún remoto de origin; cada registro que tocaron los dos lados se mira en la PUNTA contra el último main que trae la rama. MAL → ROJO (1) con fichero, tramos y la receta de `nunca-mas.md` entrada 8; no poder mirar → CIEGO (2) |
 | `tests/scrum2039b-apendice-al-final.test.mjs` | NUEVO, 21 tests: juguetes, los merges reales, el job por efecto y el pre-push |
 | `docs/master/evidencias/SCRUM-2039/tres-variantes.mjs` | la medida de las cuatro variantes |
+| `tests/scrum723-guard-contra-su-base.test.mjs` | declarados, con su motivo: mi test en `[rev-parse]` (repos sintéticos, como 839d/839e) y, en las indirectas, `conflicto-de-registro.mjs`, `pre-push.mjs` y el test, por el `main = 'origin/main'` por defecto del paso 3 (contra la punta solo pregunta `--is-ancestor`; el registro se compara con `merge-base`). Los cazó el propio pre-push |
+| `scripts/_escritores-opacos-declarados.json` | mi test, declarado: escribe en repos de juguete del temporal (lo cazó `tests/scrum808`, SCRUM-1179-B) |
 
 Las tres cerraduras de antes siguen igual. Los tests del job que ya había (839c, 839d, 839e) pasan sin tocar sus
 juguetes: con main como «ours», sus dos apéndices quedan en el orden bueno.
@@ -277,7 +279,10 @@ real exige el diagnóstico «entrelazado», que es lo que lee quien corre el pre
 - A mano: `tests/scrum836-ancla-de-mutacion-viva.test.mjs`, `tests/scrum411-exports-inalcanzables.test.mjs`,
   `tests/scrum262-telefonos-de-prueba.test.mjs`, `tests/scrum414-url-a-mano.test.mjs`,
   `tests/scrum419-ci-declara-lo-que-no-corre.test.mjs`: 62/62, 0 saltados
-- `npm run guards:entrada` · `npm run pre-push`
+- `npm run pre-push`: paso 1 (`guards:entrada`) verde · paso 3 verde · paso 2 ROJO SOLO en `tests/scrum461` y
+  `tests/scrum733`, con `MODULE_NOT_FOUND` de `.prisma/client`: este worktree es nuevo y no tiene el cliente de
+  Prisma generado (no lo generé: bajaría motores, y no toco nada de esquema). No es de esta rama; lo dirá el CI
+- `tests/scrum723-guard-contra-su-base.test.mjs`, `tests/scrum808-el-arbol-que-queda-mutado.test.mjs`: verdes
 - Este apéndice, con su propia comprobación: contra el `SCRUM-2039.md` de `main`, un tramo al final
 
 ## Lo que NO se hizo
