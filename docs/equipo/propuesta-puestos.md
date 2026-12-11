@@ -107,6 +107,54 @@ propio hecho desde cero.
   servir una tarea si no llega, un trinquete que no deja bajar la nota en silencio, y un examen ciego que no ve
   quien afina.
 
+## 3bis · Ciberseguridad
+
+**La pregunta del fundador** (eventos.log, 2026-12-11T07:49:07.643Z): «¿molaría un puesto de ciberseguridad, no?
+Dímelo». Hay tres salidas: que **J6** («Calidad y seguridad», equipo de Javier) sirva a los dos equipos, un
+**S8 de seguridad** propio, o una **auditoría de seguridad dentro de la retro**.
+
+**Lo que hay, medido el 11-dic-2026:**
+
+- **En Jira, la etiqueta `seguridad`** lleva 37 tickets. Abiertos, 3: SCRUM-1775 (adjuntos servidos sin
+  `Content-Disposition` ni `nosniff`, S1), SCRUM-1756 (restos de CSS en línea antes de aplicar la CSP, J1-J3) y
+  SCRUM-1210 (el `test-login` de producción, decisión del fundador). Con «CSP» en el título hay además dos En
+  curso de S1 (SCRUM-1637 y 1646). La mayoría de los 37 se cerraron en julio, y salieron de DOS auditorías
+  sistemáticas: SCRUM-55 (las 124 rutas `/admin`) y SCRUM-88 (la superficie pública). **Desde entonces no ha
+  habido otra**: lo de noviembre (SCRUM-1775) se encontró de paso, en otro trabajo.
+- **J6** tiene 3 abiertos y 24 resueltos en 30 días (§1): es el puesto con más hueco de los que construyen guards.
+- **En el repo** hay guards de frontera, roles y acceso público: 19 ficheros de `tests/` llevan «tenancy»,
+  «xss», «publicAccess», «frontera», «acceso», «rol» o «csp» en el nombre. Y el fallo del proveedor ajeno que
+  encontró la S0 el 2-dic ya está arreglado en `main` (SCRUM-1892, `4a1f5f89f`).
+
+**Lo que hoy NO tiene dueño en seguridad (medido en el árbol, `5d81945ad`):**
+
+1. **Las dependencias.** No hay `.github/dependabot.yml`, y ni `npm audit` ni ningún escáner aparece en
+   `.github/`, `scripts/` ni `package.json` (`git grep` de `npm audit|gitleaks|trufflehog|secret.?scan|codeql|osv-scanner|snyk`: cero).
+2. **Los secretos en un repositorio PÚBLICO.** Ningún paso del CI busca secretos en lo que se empuja. Lo que
+   GitHub tenga activado en los ajustes del repo (escaneo de secretos, alertas de Dependabot) **no se ve desde el
+   árbol: no pude mirarlo**, y no es lo mismo que «no está».
+3. **La auditoría periódica.** Nadie tiene encargada una pasada sistemática como la de julio. En el equipo de
+   Luis ningún puesto lleva «seguridad» en su área (`dos-equipos.md` §2.1); en el de Javier, J6 sí.
+
+**Recomendación: no a un S8 ahora; sí a que J6 cuide la seguridad de los dos equipos, más una auditoría
+mensual.** Por qué:
+
+- **La cola es pequeña** (3 abiertos con `seguridad`, más 2 de CSP en curso) y lo que falta no es un trabajo
+  diario, sino tres huecos que se cierran una vez y una pasada periódica. Un puesto fijo para eso estaría casi
+  siempre esperando, y un puesto más son más canales que coordinar (fuente 4).
+- **J6 ya existe, ya sabe y tiene hueco.** Que sirva a los dos equipos lo deciden **los dos jefes**: es un
+  puesto del equipo de Javier (`dos-equipos.md` §1). Se le pide por Jira (§5).
+- **La retro no es el sitio de la auditoría.** La retro mira cómo trabajamos, no el producto, y meter ahí una
+  revisión de seguridad la convierte en un trámite de viernes. Mejor una **auditoría mensual de superficie**
+  (rutas públicas, tokens, adjuntos, exportes, registros), como la SCRUM-88, a cargo de J6 si los jefes dicen sí
+  y, si no, de la S0, que no construye y no se audita a sí misma.
+- **Los dos primeros huecos tienen dueño natural ya:** S5, que es dueña del CI (`.github/workflows/**`). Revisar
+  dependencias y buscar secretos en cada push son pasos de CI. Qué hacer cuando salte una alerta (actualizar o
+  aceptar) lo decide el dueño del fichero afectado.
+- **Cuándo cambiaría:** con clientes de pago y datos de muchos negocios, o si la auditoría mensual encuentra
+  algo grave dos meses seguidos. Ahí un puesto propio sí se justificaría. El PILOTO-1 ya tiene datos reales
+  desde el 2-dic: es una razón para NO dejar pasar el hueco 2, no para un puesto entero.
+
 ## 4 · La tabla
 
 | puesto | qué hace | qué cola nuestra resuelve | coste y riesgo | recomendación |
@@ -119,6 +167,7 @@ propio hecho desde cero.
 | Partir S2: móvil frente a escritorio | las pantallas a 390 px aparte | 8 abiertos con «móvil» o «390» en todo el proyecto | móvil y escritorio son LOS MISMOS ficheros: dos dueños se pisarían (Conway) | **no**: una lista de comprobación a 390 px para todo el que toque pantallas |
 | Triaje de la cola sin dueño | leer los 70 abiertos sin área y darles una | los 70 | no es un puesto: es una tarea de un día | **ahora**, como encargo (S0 o el orquestador), no como puesto |
 | Fusionar S3 con S5 | bancos e instrumentos junto con automatización | S3: 10 abiertos, 1 en curso, 9 resueltos en 30 d | ahorra una sesión; los dos comparten instrumentos y CI. Pero S3 NO está parada: resuelve | **luego**: sólo si S3 baja de forma sostenida |
+| Ciberseguridad (S8 propio) | dependencias, secretos, auditoría de superficie, revisión de lo que toca datos | 3 abiertos con `seguridad` y 2 de CSP en curso; y tres huecos sin dueño (§3bis) | un puesto casi siempre a la espera; J6 ya existe y tiene hueco | **no** como puesto: **J6 para los dos equipos** (lo deciden los dos jefes), auditoría **mensual**, y los huecos 1 y 2 a S5 (CI) **ahora** |
 | Soporte y atención al cliente | recibir y ordenar lo que preguntan los clientes | **sin medir**: no hay clientes de pago todavía | sin volumen no hay trabajo | **no**, hasta tener clientes de pago |
 | Documentación | guías y documentos | sin medir | las fichas y el máster ya los llevan S0 y cada puesto | **no** |
 | Gestor de versiones | cortes de versión y merges | sin medir | el merge ya es automático (`pr-automatico.yml`): duplicaría a S5 | **no** |
@@ -131,6 +180,7 @@ propio hecho desde cero.
 2. Sí a un puesto de IA, pero como tercero: que arranque cuando S6 y S7 hayan pasado su primera retro.
 3. La IA será sólida por los exámenes, no por tener un modelo propio: y quien pone el examen no puede ser
    quien la entrena (hoy lo ponen S5 y Javier, y así debe seguir).
-4. No partas todavía S1 ni S2: S1 es la cola más grande, pero no sabemos aún cuánto es dinero; medimos
-   primero.
-5. Hay 70 tareas sin dueño: eso se arregla repartiéndolas en un día, no con otro puesto.
+4. No partas todavía S1 ni S2: primero medimos cuánto de S1 es dinero. Y las 70 tareas sin dueño se reparten
+   en un día, no con otro puesto.
+5. Ciberseguridad: sí importa, pero no hace falta un puesto nuevo. Que J6 la lleve para los dos equipos, con una
+   revisión al mes, y que el CI vigile ya las dependencias y los secretos, que hoy no los vigila nadie.
