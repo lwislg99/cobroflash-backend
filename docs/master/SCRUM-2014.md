@@ -750,5 +750,9 @@ cada pasada; ningún botón pulsado salvo la pestaña «Facturas» (filtra en el
 
 ### Antes de entregar
 
-- PREPUSH_PENDIENTE
+- `npm run pre-push` sobre el commit de la feature (`2fa4823d6`): **verde**, 39 ficheros (guards:entrada 17 y los que
+  tumban 22), 170 tests, 0 hallazgos, 0 ciegos. La primera pasada de `guards:entrada` cayó en `scrum1294`: la frase
+  de un aviso de cicatriz es el tramo ENTERO antes del «→», y yo citaba solo un trozo; se citó entero.
+- Los seis que el pre-push no corre (836, 411, 378, 719, 810, 810b) van en la tanda de vecinos de arriba.
+- Los 5 de árbol entero que solo corren en el CI (195, 414, 694, 710b, 737), a mano: **38/38, 0 skip**.
 - **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
