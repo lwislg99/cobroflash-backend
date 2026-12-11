@@ -1437,3 +1437,77 @@ Contra el motor de antes de 1956n, la rama da sobrantes0 30 → 29: lo que subí
 | Si lo encuentras: rojo, arreglo y control negativo | mecanismo 1: «La regla», «Rojo primero…» |
 | Si … no aparece, PARA y entrega el diagnóstico | mecanismos 2 y 3: diagnóstico, sin arreglar |
 
+---
+
+# SCRUM-1956r · unos títulos partidos en dos filas se leen como UNO cuando su unión da un título conocido (S1, apéndice)
+
+**Medido contra:** `origin/main` = `5f2f72e0d403b14dd98880758a76c363313ad4a9` · 2026-12-11T18:13Z
+
+A9: sin fallo que generalice. Hubo dos fallos míos, y los cazaron el diccionario y los vecinos antes de entregar:
+- Mi diagnóstico de 1956q decía «en castellano pasa igual con “Dirección / electrónica”», y no es así: «Dirección electrónica» NO está en el diccionario, así que unir esa pareja no da ningún título. El test usa en castellano «Correo / electrónico». La lista no se toca.
+- Mi primera regla unía también la fila separadora `|---|` de una tabla markdown, porque «Nombre ---» se normaliza a «nombre». Cayó el test de 1956m, y ahora un trozo de título tiene que llevar alguna letra o cifra.
+
+11-dic-2026 · worktree `D:/yaqu-wt/s1-11dic-1956r` · rama `scrum-1956r-titulos-partidos`, nacida de `origin/scrum-1956q-titulos-bajo-los-clientes` (`ba6fbc70f`): toca el mismo `detectarCabecera`. Después traje `main` (`5f2f72e0d`, con 1956p dentro); 1956q todavía no está en `main`. La `r` estaba libre: `git log --all --grep=SCRUM-1956r` vacío, sin ramas `*1956r*` ni en `ls-remote`. Sesión S1. Encargo del orquestador, **decisión SCRUM-1656 c.23457** (por delegación): «dos filas de títulos seguidas se leen como UN título cuando su unión da un título conocido». LOCAL, sin empujar. Sin esquema, BD, dinero, flags ni red; datos 100 % sintéticos; ni textos ni estados nuevos (la segunda fila sale con el motivo de siempre, `cabecera`). **H6 no se ha abierto ni pasado.** La fila de grupo (③ de 1956q) está aparcada y no se ha tocado.
+
+## La regla (`motor.ts`)
+
+- **`continuaLosTitulos`:** la fila n+1 continúa la n si MÁS DE LA MITAD de sus celdas escritas, unidas a la de encima, dan un título del diccionario EXACTO (`rolDeCabecera`, sin ampliarlo). La celda tiene que llevar alguna letra o cifra y caer debajo de un título escrito.
+- **`titulosDe`:** devuelve los títulos de la fila, con los de debajo pegados detrás cuando la continúan. Lo usan `proponerColumnas`, `planConMapeo` (la vista previa los vuelve a calcular desde la tabla) y los roles de `clasificarPrevia`.
+- **`clasificarPrevia`:** la fila que continúa sale `ignorada: cabecera`.
+- **`filaDeTitulos`:** es un envoltorio de `detectarCabecera`. Si la fila elegida es la SEGUNDA mitad, la fila de títulos pasa a ser la de encima. `detectarCabecera` no cambia, porque su `return` es ancla de 1956j y 1956m.
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956r-titulos-partidos.test.mjs`, 3 casos. Contra la base (1956q) cae en dos sitios:
+- en la línea 67, «Adreça / electrònica» sale `direccion` en vez de `correo`;
+- en la línea 87, con «Nombre y / apellidos», se elegía la fila 2 y la columna 0 salía `apellidos`.
+
+Controles negativos:
+- títulos de una sola fila;
+- un cliente sin teléfono con «móvil» debajo de «Teléfono» (une una celda de dos: sigue siendo un cliente);
+- títulos abreviados encima de los títulos (1956l, `cabecera_repetida`);
+- la separadora `|---|` (1956m, `rechazada: sin_nombre`);
+- una fila de grupo encima de los títulos.
+
+Mutaciones: catálogo → `tests/scrum1956r-titulos-partidos.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+Con la BASE en verde mueren **6 de 6**: sin la regla; con una celda basta; unidas al revés; se queda la de debajo; la de debajo no se marca; sin la letra. En los vecinos, sobre el árbol final:
+- 1956q 4/4, 1956p 5/5 y 1956m barra 3/3;
+- antes del merge de `main`: 1956n invariante 2/2, 1956n lenguas 9/9, 1956j 5/5, 1956m títulos 4/4, 1956l 4/4, 1956b 3/3 y 1956i 8/8.
+
+`meta-guard-mutaciones.mjs --solo-censo`: salida 0.
+
+## Antes → después
+
+Con `comparar-motores.mjs`, base 1956q (`52676441…`) y después esta rama (antes de traer `main`: `974a36ad…`):
+
+| población | ficheros | plan distinto | empeoran | puntos0 | puntos1 | sobrantes0 | sobrantes1 | invariante (violan) |
+|---|---|---|---|---|---|---|---|---|
+| los 1.764 del invariante de 1956n | 1.764 | **0** | 0 | = | = | = | = | 0 → **0** |
+| «q» (semilla 1) | 2.000 | 249 | **0** | 70.392 → **72.702** | 88.521 → **88.893** | 29 → **8** | 31 → **1** | 23 → 23 |
+
+**Los 37 ficheros partidos que empeoraban con 1956n** (frente al motor de antes de 1956n, `360d9c20…`): se arreglan **35**, no sale ninguno nuevo y quedan **2**. En esos dos, la otra mitad se une con un título que NO está en el diccionario: «ADDRESS / 2» y «Company / Name», que es ambigua y se dejó fuera de la lista a propósito. Así solo se une una celda de dos, y no hay mayoría estricta. Rebajar a «la mitad basta» haría que «Marta Vidal;móvil» debajo de «Nombre;Teléfono» se tomara por títulos: es el control. Frente al motor de antes de 1956n quedan 5 ficheros peores en toda la población: estos 2, la fila de grupo (③, aparcada) y los 2 de dos columnas de nombre de mi generador (1956q, punto 4).
+
+Las violaciones del invariante (23) son las de 1956q: duplicados cuyo único dato es un NIF, que el detector no mira. **Banco de SCRUM-1949 + H5:** 188 cifras, 0 mejoran, 0 empeoran, y 20 de 20 juegos con su fila de títulos, antes y después de traer `main`.
+
+## Medido
+
+- `npm run build`: salida 0.
+- Vecinos del importador (45 ficheros: los de 1956n más 1956o, 1956p, 1956q, 1956r y el banco J), sobre el árbol con `main`: **327/327, 0 saltados**.
+- Guards que el `pre-push` no corre (836, 411, 262, 414, 419, 1480f, 195 ×4) y de árbol entero (694, 710b, 737, 1294): **140/140**.
+- `npm run guards:entrada` y `npm run pre-push`: en el mensaje de entrega.
+- La tanda completa NO la he corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| dos filas de títulos seguidas se leen como UN solo título cuando su unión da un título conocido | «La regla» |
+| La lista de títulos NO se toca para esquivarlo | la lista no cambia; «Dirección electrónica» se queda como estaba (A9) |
+| Rojo primero, mutaciones, vecinos y A MANO 836/411/262/414/419/1480f/195 | «Rojo primero…», «Medido» |
+| los 1.764 del invariante, mismo plan o mejor, invariante 0 | primera fila de la tabla |
+| los 37 ficheros partidos de tus 2.000: cuántos se arreglan | 35 de 37; los 2 que quedan, explicados |
+| banco: ninguna cifra empeora | 188 iguales |
+| ③ queda aparcado: no lo toques | no se ha tocado |
+
