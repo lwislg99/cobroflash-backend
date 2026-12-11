@@ -25,6 +25,9 @@ const CASOS = [
   { id: 'J1', fichero: 'holdout-j1.mjs' },
   { id: 'J2', fichero: 'holdout-j2.mjs' },
   { id: 'J3', fichero: 'holdout-j3.mjs' },
+  { id: 'J4', fichero: 'holdout-j4.mjs' },
+  { id: 'J5', fichero: 'holdout-j5.mjs' },
+  { id: 'J6', fichero: 'holdout-j6.mjs' },
 ];
 const CINTA_VACIA = { columnas: [] };
 const ANCLADAS = ['puntos0', 'total', 'sobrantes0', 'perdidasEnSilencio0'];
