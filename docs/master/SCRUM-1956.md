@@ -830,3 +830,12 @@ No se muta el `return null` de entrada de `cabeceraAbreviada` («no hay datos qu
 - `npm run guards:entrada`: **187/187**, salida 0, al primer pase.
 - `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban), **salida 0**.
 - LOCAL, sin empujar. El empuje lo hace el orquestador tras revisar el diff.
+## Al empujar (CI de #3646, 11-dic-2026, S1 de relevo): SCRUM-836 y SCRUM-411
+
+- **Qué cayó.** El CI del PR #3646 salió rojo en dos guards que el `pre-push` no corre (dato del orquestador; reproducido aquí en local con los dos en rojo):
+  - `tests/scrum836-ancla-de-mutacion-viva.test.mjs`: la mutación ② de `scrum1956b-motor-nif-y-nombre.test.mjs` anclaba en `'nombreparticular', `, y 1956i reescribió esa forma con su espacio (`'nombre particular'`). El ancla ya no estaba en `dist/`.
+  - `tests/scrum411-exports-inalcanzables.test.mjs`: `abreviaturaClara` es un export nuevo que nadie de fuera del módulo llama.
+- **Qué se hizo.** Se arregló el código y los dos guards quedaron intactos.
+  - **836:** la mutación ancla ahora en el literal de la forma, `'nombre particular'`, sin coma ni vecino: el orden de la lista ya no la caduca, y caduca si la forma desaparece, que es lo que vigila. Se muta a otra forma (`'nombre particular (mutada)'`), no se borra. `mutar-motor.mjs` sobre 1956b: **3 de 3 mueren**; ② con 2 rojos.
+  - **411:** declarado en `tests/_huerfanos-declarados.mjs` como `PIEZA_INTERNA_EXPORTADA`, en un grupo propio. No se quitó el export porque no hay otra forma de probar la regla ③ («un principio de DOS roles no se adivina»). Con el diccionario de hoy, 0 de 251 principios son de dos roles: la API pública no llega a ③, y solo `abreviaturaClara` con su parámetro `formas` la prueba. Quitar el export borraría la única comprobación de ③. La ejecuta `proponerColumnas` en cada `analizar`, que es la definición de la categoría.
+- **Lección (no es nueva):** antes de empujar, a mano, los guards que el `pre-push` no corre. A la lista de siempre (262, 1480f, 195, 414) se le suman 836 y 411.

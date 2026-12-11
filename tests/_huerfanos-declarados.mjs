@@ -923,6 +923,16 @@ export const DECLARADOS = [
       + 'que tests/scrum1905-importador-motor.test.mjs fije la garantía de recuento, los roles y '
       + 'el reparto móvil/fijo sin pasar por la ruta.',
     exports: ['comprobarRecuento', 'ROLES', 'telefonosDe'] },
+  // SCRUM-1956i · `abreviaturaClara` (la abreviatura MUY CLARA de una cabecera). La ejecuta `proponerColumnas`
+  // en cada `analizar`. Se exporta por su parámetro `formas`: la regla ③ («un principio de DOS roles no se
+  // adivina») no se puede alcanzar por la API pública, porque con el diccionario de hoy 0 de 251 principios
+  // son de dos roles. Quitar el export dejaría sin comprobar la regla ③.
+  { modulo: 'src/modules/system/domain/importadorClientes/motor.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-11',
+    motivo: 'Viva dentro del motor (`proponerColumnas` la ejecuta en cada `analizar`); exportada para que '
+      + 'tests/scrum1956i-abreviaturas-claras.test.mjs pruebe la regla ③ (ambigua) con un diccionario de '
+      + 'ensayo, que la API pública no alcanza: hoy ningún principio del diccionario es de dos roles.',
+    exports: ['abreviaturaClara'] },
   // SCRUM-1938 · el tope del pie de foto. Lo ejecuta `textoDeFoto` en su propio módulo; la pantalla
   // (vanilla) lleva su copia como `maxlength` en `public/dashboard/js/parteFotos.js`, y el test de
   // SCRUM-1938 fija el tope desde aquí.
