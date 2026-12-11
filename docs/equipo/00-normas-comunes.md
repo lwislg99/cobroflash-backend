@@ -31,6 +31,9 @@ docs/equipo/orquestador.md.
 
 ## A1 · Cada tanda, antes de nada
 
+🔴 **LECTURA OBLIGATORIA, los dos equipos: `docs/equipo/nunca-mas.md`** — lo que no debe volver a
+pasar (SCRUM-2039).
+
     git fetch origin && git rev-list --count HEAD..origin/main
     node scripts/_prisma-client-guard.mjs
 
