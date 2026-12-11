@@ -78,6 +78,14 @@ const JOB_ACTION_REGISTRY = [
   // SCRUM-1980 (Fase 2) puso aquí «Factura del trabajo» (`btnFacturaDelTrabajo`, al «⋯»). SCRUM-2014
   // (decision-2014-facturar = opcion-1) la saca de la cabecera: vive en la barra de su pestaña «Facturas»,
   // y una acción de pestaña no es de este registro.
+  // SCRUM-2007b · «Eliminar trabajo» (T3, SCRUM-2006 c.23354): borra el trabajo VACÍO entero
+  // (`DELETE /admin/jobs/:id`). Al «⋯»: es irreversible, y un acto irreversible no es nunca la acción
+  // principal (canon de SCRUM-823). Solo admin (lo decide la vista; la ruta es `requireRole('admin')`).
+  { id: 'btnEliminarTrabajo', destino: 'overflow' },
+  // SCRUM-2010 B2 · «Volver a en curso» (firmado por el fundador, go-2010-reabrir; SCRUM-2010 c.23383): deshace
+  // «Marcar terminado» (`terminado → en_curso`, nunca desde cerrado). Al «⋯»: las dos secundarias de la ley
+  // están ocupadas y deshacer un paso no es la acción del día a día. Solo con el trabajo terminado.
+  { id: 'btnVolverAEnCurso', destino: 'overflow' },
 ];
 
 // LOS BLOQUES DEL RAIL DERECHO — **estructura, no contenido**.

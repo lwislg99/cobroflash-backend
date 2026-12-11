@@ -49,6 +49,26 @@ function mensajeDeFallo(rotulo, err) {
   return detalle ? rotulo + ': ' + detalle : rotulo;
 }
 
+// ── SCRUM-2007b · ELIMINAR UN TRABAJO VACÍO (la pantalla; el servidor es #3624) ─────────────────────
+// T3 y T4: LITERALES firmados por el fundador (SCRUM-2006 c.23354, D6 «tal cual»; panel `decisiones-1-11`,
+// respuesta `todo-a`, 2026-12-10T18:06:21.009Z). T5 no vive aquí: lo manda el servidor en el 409 y se pinta
+// su `message` (contrato en docs/master/SCRUM-2007.md). «Cancelar» lo pone `jobsModal`, como en todos sus modales.
+const TEXTOS_ELIMINAR_TRABAJO = Object.freeze({
+  boton: 'Eliminar trabajo',                                             // T3
+  pregunta: '¿Eliminar este trabajo?',                                   // T4
+  explicacion: 'Se borra para siempre, con sus fotos. No se puede deshacer.', // T4
+  confirmar: 'Eliminar',                                                 // T4
+  // Qué documentos tiene, en el orden del contrato (`documentos` del 409). NO son textos nuevos: son los
+  // nombres que ya pinta el producto (ver el registro). Un código que no esté aquí NO se pinta crudo.
+  DOCUMENTOS: Object.freeze({
+    presupuesto: 'Presupuestos', // borrado de cliente, SCRUM-1868 (`MOTIVOS.tiene_presupuestos`)
+    parte: 'Partes',             // título de su sección en esta ficha
+    albaran: 'Albaranes',        // título de su sección en esta ficha
+    gasto: 'Gastos',             // título de su sección en esta ficha
+    cobro: 'Cobros',             // nombre de la pantalla de Cobros (`COBROS_COPY.titulo`)
+  }),
+});
+
 // ── S2 · SCRUM-1768 (vuelta 2, c.22113) · LA FICHA DEL TRABAJO, POR PESTAÑAS ─────────────────────────
 //
 // Las pestañas SON las secciones que ya existen (Lo que falta · Partes · Albaranes · Facturas · El trabajo):
@@ -1300,6 +1320,22 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     terminarBtn.addEventListener('click', () => patchTrabajo({ status: 'terminado' }, '✅ Trabajo terminado'));
     enCabecera('btnTerminar', terminarBtn);
   }
+  // ── SCRUM-2010 B2 · «VOLVER A EN CURSO» ─────────────────────────────────────────────────────────
+  // El servidor deja `terminado → en_curso` (#3639; contrato en docs/master/SCRUM-2010.md, B2), nunca desde
+  // `cerrado`. Texto firmado por el fundador (go-2010-reabrir, 2026-12-11T07:16:35.528Z; SCRUM-2010 c.23383).
+  // Al «⋯» (registro: `btnVolverAEnCurso`): deshace un paso, no es la acción del día a día. Sin puerta de rol,
+  // como «Marcar terminado»: quien puede terminar puede deshacerlo (MI LECTURA de S1 en el contrato). Sin
+  // aviso al acertar (sería un texto nuevo): la ficha se relee y la escalera vuelve a la de un trabajo en
+  // curso. El 409 `invalid_transition` sale por `patchTrabajo`, como cualquier otro fallo de esta ficha.
+  if (job.status === 'terminado') { // SCRUM-2010 B2 · solo terminado (nunca cerrado)
+    const volverAEnCursoBtn = document.createElement('button');
+    volverAEnCursoBtn.type = 'button';
+    volverAEnCursoBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    volverAEnCursoBtn.setAttribute('data-volver-a-en-curso', '1');
+    volverAEnCursoBtn.textContent = 'Volver a en curso';
+    volverAEnCursoBtn.addEventListener('click', () => patchTrabajo({ status: 'en_curso' }));
+    enCabecera('btnVolverAEnCurso', volverAEnCursoBtn);
+  }
   if (typeof puedeCerrarTrabajo === 'function' && puedeCerrarTrabajo(job)
       && typeof jobCierreSection === 'function' && typeof jobsModal === 'function') {
     const cerrarBtn = document.createElement('button');
@@ -1379,6 +1415,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         id: job.id,
         customerId: job.customer && job.customer.id != null ? job.customer.id : null,
         currency: cur,
+        titulo: job.titulo, // SCRUM-2014 Pieza 2 · para la tira T2 del editor
       }, {
         modo: 'factura',
         // La ficha habla con la API de Trabajos (SCRUM-366): la pantalla recibe el cargador y el emisor.
@@ -1386,6 +1423,94 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         emitir: (cuerpo) => apiRequest(`/admin/jobs/${job.id}/facturar`, { method: 'POST', body: JSON.stringify(cuerpo) }),
       });
     });
+  }
+
+  // ── SCRUM-2007b · «ELIMINAR TRABAJO» (T3) ───────────────────────────────────────────────────────
+  // `DELETE /admin/jobs/:id` (#3624) borra un trabajo VACÍO con sus fotos; uno con documentos contesta 409.
+  // Solo ADMIN, por lista BLANCA: la ruta es `requireRole('admin')` y al técnico le da 403 aunque el trabajo
+  // sea suyo. Se ofrece en TODO trabajo del admin: quién está vacío lo decide el SERVIDOR (una decisión de
+  // producto no vive en una vista), y el 409 lo dice con T5 y la lista. Al «⋯» (registro:
+  // `btnEliminarTrabajo`): irreversible, nunca primaria. Pulsarlo NO borra: abre la confirmación con T4.
+  if (window.appUserRole === 'admin' && typeof jobsModal === 'function') { // SCRUM-2007b · solo el jefe
+    const T = TEXTOS_ELIMINAR_TRABAJO;
+    const eliminarTrabajoBtn = document.createElement('button');
+    eliminarTrabajoBtn.type = 'button';
+    eliminarTrabajoBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    eliminarTrabajoBtn.setAttribute('data-eliminar-trabajo', 'abrir');
+    eliminarTrabajoBtn.textContent = T.boton;
+
+    // 409: el `message` del servidor (T5) y QUÉ documentos tiene. Dentro de la caja de estado de la ficha,
+    // en un nodo propio: el siguiente `setStatus` lo borra, como a cualquier otro aviso.
+    // El texto pasa por `mensajeParaPersona` (SCRUM-1233): solo la frase que el servidor escribió para una persona.
+    const pintarBloqueo = (textoMotivo, cuerpoError) => {
+      setStatus('error', '');
+      const aviso = document.createElement('div');
+      aviso.className = 'job-eliminar-bloqueo';
+      aviso.setAttribute('data-eliminar-trabajo', 'bloqueado');
+      const motivo = document.createElement('p');
+      motivo.textContent = textoMotivo;
+      aviso.appendChild(motivo);
+      const lista = document.createElement('ul');
+      let nombrados = 0;
+      (Array.isArray(cuerpoError.documentos) ? cuerpoError.documentos : []).forEach((codigo) => {
+        const nombre = Object.prototype.hasOwnProperty.call(T.DOCUMENTOS, codigo) ? T.DOCUMENTOS[codigo] : null;
+        if (!nombre) return; // un código sin nombre firmado no se pinta crudo
+        const li = document.createElement('li');
+        li.textContent = nombre;
+        lista.appendChild(li);
+        nombrados += 1;
+      });
+      if (nombrados) aviso.appendChild(lista);
+      statusBox.appendChild(aviso);
+      if (typeof statusBox.scrollIntoView === 'function') statusBox.scrollIntoView({ block: 'nearest' });
+    };
+
+    // `disabled` solo no basta (SCRUM-1780: un `click()` lo atraviesa): bandera de vuelo.
+    let eliminando = false;
+    const borrarTrabajo = async (cerrarConfirmacion) => {
+      if (eliminando) return;
+      eliminando = true;
+      try {
+        await apiRequest(`/admin/jobs/${job.id}`, { method: 'DELETE' });
+        cerrarConfirmacion();
+        // 204: a la lista de Trabajos, que se relee del servidor y ya no lo trae.
+        if (window.renderAppView) window.renderAppView('jobs');
+      } catch (err) {
+        cerrarConfirmacion();
+        // Un DELETE vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
+        if (err && err.incierto) { refresh(); return; }
+        eliminando = false;
+        const textoMotivo = mensajeParaPersona(err, '');
+        if (err && err.status === 409 && err.code === 'trabajo_con_documentos' && textoMotivo) {
+          pintarBloqueo(textoMotivo, err.data || {});
+          // El motivo ya está dicho (T5): el control se deshabilita, no se esconde (canon de SCRUM-823).
+          eliminarTrabajoBtn.disabled = true;
+        } else {
+          setStatus('error', mensajeDeFallo('No se pudo completar la acción', err));
+        }
+      }
+    };
+
+    const abrirConfirmarEliminar = () => {
+      setStatus('', '');
+      const cuerpoModal = document.createElement('div');
+      cuerpoModal.className = 'jobs-modal-cuerpo';
+      const explicacion = document.createElement('p');
+      explicacion.className = 'job-eliminar-explicacion';
+      explicacion.textContent = T.explicacion;
+      cuerpoModal.appendChild(explicacion);
+      jobsModal(T.pregunta, cuerpoModal, (pie, cerrar) => {
+        const confirmar = document.createElement('button');
+        confirmar.type = 'button';
+        confirmar.className = 'btn-danger btn-sm job-toolbar-btn-44'; // SCRUM-962/1172 (AB6): 44 px también en escritorio
+        confirmar.setAttribute('data-eliminar-trabajo', 'confirmar');
+        confirmar.textContent = T.confirmar;
+        confirmar.addEventListener('click', () => { confirmar.disabled = true; borrarTrabajo(cerrar); });
+        pie.appendChild(confirmar);
+      });
+    };
+    eliminarTrabajoBtn.addEventListener('click', () => abrirConfirmarEliminar());
+    enCabecera('btnEliminarTrabajo', eliminarTrabajoBtn);
   }
 
   // ── Datos: cliente, dirección, presupuesto origen (link por quoteNumber) ──

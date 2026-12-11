@@ -41,6 +41,9 @@ creíbles de árboles que ya no existían.
 
   Un banco viejo no da error: da un número que parece bueno.
 
+🔴 **LECTURA OBLIGATORIA, los dos equipos: `docs/equipo/nunca-mas.md`** — lo que no debe volver a
+pasar (SCRUM-2039).
+
 🔴 **El cliente de Prisma se MIRA cada tanda; regenerarlo NO es de
 cada tanda.** El cliente se comparte entre worktrees y se desfasa: da
 errores de «columna que no existe» sobre columnas que sí están en el

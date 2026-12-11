@@ -15,6 +15,7 @@ paths:
   - "scripts/traspaso-derivado.mjs"
   - "docs/equipo/version-en-curso"
   - "docs/equipo/dos-equipos.md"
+  - "docs/equipo/nunca-mas.md"
   - "scripts/_carriles.mjs"
   - "docs/equipo/retro.md"
   - "scripts/carriles.mjs"

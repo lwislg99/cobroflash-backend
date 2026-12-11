@@ -106,6 +106,10 @@ export const RETIRADAS_A_PROPOSITO = [
   // índice, del SHELL del sw y del banco de vistas, como en SCRUM-867. El FICHERO sigue (lo borra J2 en SCRUM-1955):
   // `ficheros-js-de-public` no baja aquí, y bajará en aquel PR, con su propia fila.
   { guard: 'scripts-del-dashboard', motivo: 'SCRUM-1962: se retira la carga de `csvImport.js` (modal viejo, SCRUM-1955) del índice, del SHELL del sw y del banco, en el mismo commit (106 → 105)', fecha: '2026-12-10', antes: 106, ahora: 105 },
+  // SCRUM-2014c · la revisión de solo lectura de la factura del trabajo se retira (diseño firmado, c.23410) y sus
+  // casos se MUDAN a scrum2014c: la mutación de ④ (cruce) igual, y la de ③ (cuerpo viejo, que ya no existe) se
+  // sustituye por la de `gastoIds`. Cambio de exigencia aceptado por el orquestador (11-dic). 2014c declara 5.
+  { guard: 'scrum1980c-factura-del-trabajo-front.test.mjs', motivo: 'SCRUM-2014c: ③ y ④ se mudan a scrum2014c con la revisión de solo lectura retirada (4 → 2; 2014c nace con 5)', fecha: '2026-12-11', antes: 4, ahora: 2 },
 ];
 
 // ══════════════════════════════════════════════════════════════════════════════════════════

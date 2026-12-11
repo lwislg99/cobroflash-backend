@@ -178,11 +178,11 @@ router.post('/create', async (req, res) => {
         select: { id: true, status: true },
       });
       if (!jobDestino) return res.status(404).json({ error: 'job_not_found' });
-      // ⚠️ NO se comprueba el `status` del Trabajo, y es deliberado: la transición
-      // `terminado → en_curso` quedó DECIDIDA como que NO se añade — un Trabajo terminado con
-      // un adicional pendiente se queda en `terminado`, y su CTA sigue siendo «Cobrar», que es
-      // verdad porque queda dinero. Filtrar por estado aquí sería inventar esa regla por la
-      // puerta de atrás.
+      // ⚠️ NO se comprueba el `status` del Trabajo, y es deliberado: colgar un adicional NO
+      // reabre el Trabajo — un Trabajo terminado con un adicional pendiente se queda en
+      // `terminado`, y su CTA sigue siendo «Cobrar», que es verdad porque queda dinero. Filtrar
+      // por estado aquí sería inventar esa regla por la puerta de atrás. (SCRUM-2010 B2: desde el
+      // 11-dic `terminado → en_curso` existe, pero solo como acción MANUAL, «Volver a en curso».)
       jobIdDelAdicional = jobDestino.id;
     }
 

@@ -11,7 +11,8 @@
 //     el copy APROBADO en vez de un error mudo.
 //
 // NO ENTRA, y no por falta de tiempo:
-//   · `terminado → en_curso` — DECIDIDO que no se añade. Un Trabajo terminado con un adicional
+//   · `terminado → en_curso` AUTOMÁTICO al colgar un adicional — DECIDIDO que no (desde SCRUM-2010 B2
+//     existe, pero solo como acción manual, «Volver a en curso»). Un Trabajo terminado con un adicional
 //     pendiente se queda en `terminado` y su CTA sigue siendo «Cobrar», que es verdad porque
 //     queda dinero. El motivo lo dio la medición: `jobNextAction` (`jobDetailView.js:51`)
 //     exige `status === 'terminado'` para el CTA de cobrar, así que reabrir el Trabajo QUITABA

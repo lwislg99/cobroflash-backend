@@ -237,10 +237,12 @@ test('SCRUM-1924 · ③ cada tarea lleva {version, banco, umbral, ultimaMedida};
   // subcadena); en H4 no se mueve nada: 153/176 igual. Cambian solo la fuente y la huella del banco.
   // SCRUM-1956e (11-dic, S1): re-sellado (c.23377) porque cambió el MOTOR (cabecera fuera del diccionario
   // decidida por contenido); en H4 no se mueve nada: 153/176 igual. Cambian la fuente y la huella de motor.ts.
+  // SCRUM-1956g (11-dic, S1): re-sellado (c.23379) porque cambió el MOTOR (la pista del modelo no discute lo que
+  // el código ya decidió); en H4b deja de pisar el fijo de «TELEFONO»: 153 → 155/176. Sigue bajo el umbral.
   const s = REGISTRO_TAREAS[MAPEO];
   assert.equal(s.umbral, 0.98);
   assert.deepEqual({ fecha: s.ultimaMedida.fecha, fuente: s.ultimaMedida.fuente, acierto: s.ultimaMedida.acierto },
-    { fecha: '2026-12-10', fuente: 'SCRUM-1956 c.23377', acierto: 153 / 176 });
+    { fecha: '2026-12-11', fuente: 'SCRUM-1956 c.23379', acierto: 155 / 176 });
   assert.ok(s.ultimaMedida.acierto < s.umbral, 'hoy NO pasa su banco: por eso solo sugiere');
   assert.deepEqual(s.ultimaMedida.pruebaReal, { fuente: 'SCRUM-1879 c.23151', aciertos: 0, de: 192, conUnaEdicion: 192 });
 });
