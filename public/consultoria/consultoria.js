@@ -673,9 +673,9 @@
      (panel `textos-formulario-consultoria`, «firmo-las-4», 10-dic 17:56:25Z; 2003 c.23348). El 1 y el 2 los
      manda también la ruta en `message`; si llega, manda el suyo. ── */
   var FIRMADOS = {
-    invalida: 'Revisa el formulario: falta algún dato o no tiene el formato esperado.',           // 1
-    noEntregada: 'No hemos podido recibir tu caso ahora mismo. Vuelve a intentarlo en unos minutos.', // 2
-    recibido: 'Recibido. Te escribimos o te llamamos al contacto que nos has dejado.'              // 3
+    invalida: 'Revisa el formulario: falta algún dato o no tiene el formato esperado.',           // 1 · APROBADO por el fundador el 10-dic-2026 (SCRUM-2003 comentario 23348)
+    noEntregada: 'No hemos podido recibir tu caso ahora mismo. Vuelve a intentarlo en unos minutos.', // 2 · APROBADO por el fundador el 10-dic-2026 (SCRUM-2003 comentario 23348)
+    recibido: 'Recibido. Te escribimos o te llamamos al contacto que nos has dejado.'              // 3 · APROBADO por el fundador el 10-dic-2026 (SCRUM-2003 comentario 23348)
   };
   var form = document.getElementById('form-contacto'), estadoF = document.getElementById('form-estado'), enviar = document.getElementById('c-enviar');
   var PERSONAS = ['1-5', '6-20', '21-50', 'Más de 50'];
