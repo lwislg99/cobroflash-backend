@@ -1,0 +1,62 @@
+# .github/workflows/auditoria-dependencias.yml — SCRUM-2022
+#
+# ¿TRAE ESTE CAMBIO UNA DEPENDENCIA DE PRODUCCIÓN VULNERABLE QUE `main` NO TENÍA?
+#
+# INFORMATIVO: este check NO está en el ruleset `protect-main` y no bloquea el merge. Si sale
+# limpio una semana, se propone como obligatorio (SCRUM-2022, paso 3). Quitarle el «informativo»
+# es añadirlo al ruleset, y eso es un ajuste del repo: GO del fundador.
+#
+# Cuándo sale ROJO, y por qué no lo hace siempre:
+#   · 1 → el árbol trae un aviso (paquete + GHSA) que `main` no tiene. Es culpa del cambio y se
+#         arregla en el propio PR.
+#   · 2 → no pudo mirar (npm no respondió, JSON ilegible, población por debajo del suelo). «No
+#         pude mirar» no se lee como verde, jamás.
+#   La deuda que YA está en `main` (18 paquetes el 11-dic-2026, 1 crítico) se lista en el resumen
+#   pero NO pone rojo: un rojo en todos los PR por algo que ningún PR ha hecho es un gate de
+#   facto que enseña a desconfiar de los rojos (la lección de `zona-roja.yml`, SCRUM-168).
+#
+# Sin terceros (regla 36): `npm audit` viene con npm, y las dos actions son las que el CI ya usa.
+# Sin secretos y con permiso de solo lectura: `--package-lock-only` no instala nada ni corre
+# scripts de paquetes, así que es seguro también en PR de forks.
+#
+# Los secretos NO los mira esto: los mira SCRUM-835, en la tanda obligatoria, sobre el historial.
+name: Auditoría de dependencias
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditoria-dependencias-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  auditar:
+    name: dependencias · ¿aviso de seguridad nuevo respecto a main? (informativo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      # La base contra la que se compara. En un `pull_request` el checkout no crea
+      # `refs/remotes/origin/main` (la misma receta que los jobs de `ci.yml`). En un `push` a
+      # `main` la base es el propio árbol: no habrá nuevos, y el resumen dice la deuda del día.
+      - name: Traer `main` (la base)
+        run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # Antes de creerle un verde, el comparador se ve en ROJO y en CIEGO con informes fabricados.
+      - name: Autoprueba del comparador
+        run: node scripts/auditoria-dependencias.mjs --autoprueba
+
+      - name: npm audit --omit=dev, este árbol contra main
+        run: node scripts/auditoria-dependencias.mjs --base origin/main
