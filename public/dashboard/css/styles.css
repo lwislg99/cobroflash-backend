@@ -5902,7 +5902,8 @@ textarea.parte-linea-desc {
 }
 .jobs-pantalla .jobs-filtros:empty { display: none; }
 
-/* Las pestañas no se parten ni se encogen: si no caben, la tira desplaza (a 390 px, seis no caben)
+/* (SCRUM-2010e: lo que sigue de este párrafo es HISTORIA; desde 2010e la tira se parte, ver abajo.)
+   Las pestañas no se parten ni se encogen: si no caben, la tira desplaza (a 390 px, seis no caben)
    y la que asoma cortada al borde es la pista de que hay más. Es lo que Albaranes hace en móvil
    (SCRUM-1659), aquí a cualquier ancho porque esta tira lleva seis. `overflow-y: hidden`: al
    desplazar en X el eje Y pasa a `auto`, y el `margin-bottom: -1px` del subrayado dejaría 1 px de
@@ -5911,11 +5912,15 @@ textarea.parte-linea-desc {
    activa monta 1 px sobre él (`margin-bottom: -1px`), y una tira que recorta se lo comería,
    dejándolo en 1 px. La raya pasa a ser una sombra interior y la pestaña se queda dentro: el verde
    pinta encima, los mismos 2 px sobre la misma raya que en Albaranes. */
+/* SCRUM-2010e · y YA NO DESPLAZA: SE PARTE. Medido por S6 en yaqu.app (SCRUM-2010 c.23401) y repetido por S2:
+   a 390 la tira de cinco medía 561 px para 364 visibles; de «Cerrado» asomaban 18 px y «Todos» no se veía, sin
+   ninguna otra señal de que había más. La pista del borde cortado no bastaba. Ahora, si no caben, las pestañas
+   bajan a un segundo renglón: todas enteras a la vista, cada una a sus 44 px, y la página sin desbordar. Donde
+   caben (1280) no cambia nada. La raya de abajo sigue siendo la sombra interior, bajo el último renglón. */
 .jobs-pantalla .data-card-tabs {
-  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  flex-wrap: wrap; overflow: hidden;
   border-bottom: 0; box-shadow: inset 0 -1px 0 var(--neutral-100);
 }
-.jobs-pantalla .data-card-tabs::-webkit-scrollbar { display: none; }
 .jobs-pantalla .data-card-tab { flex-shrink: 0; margin-bottom: 0; white-space: nowrap; }
 /* El anillo de foco, hacia DENTRO: el de la casa va por fuera y esta tira lo recortaría por arriba. */
 .jobs-pantalla .data-card-tab:focus-visible { box-shadow: inset var(--ring); }

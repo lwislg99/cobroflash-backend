@@ -86,6 +86,9 @@ const JOB_ACTION_REGISTRY = [
   // «Marcar terminado» (`terminado → en_curso`, nunca desde cerrado). Al «⋯»: las dos secundarias de la ley
   // están ocupadas y deshacer un paso no es la acción del día a día. Solo con el trabajo terminado.
   { id: 'btnVolverAEnCurso', destino: 'overflow' },
+  // SCRUM-2010e · «Reagendar» (literal del «⋯» de la lista desde SCRUM-727b): mueve la cita de un trabajo
+  // AGENDADO. Al «⋯», como en la lista: es una corrección, no el paso del día (ese es «Abrir parte»).
+  { id: 'btnReagendar', destino: 'overflow' },
 ];
 
 // LOS BLOQUES DEL RAIL DERECHO — **estructura, no contenido**.

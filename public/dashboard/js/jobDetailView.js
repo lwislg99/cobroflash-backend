@@ -1351,6 +1351,21 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     volverAEnCursoBtn.addEventListener('click', () => patchTrabajo({ status: 'en_curso' }));
     enCabecera('btnVolverAEnCurso', volverAEnCursoBtn);
   }
+  // ── SCRUM-2010e · «REAGENDAR», TAMBIÉN DESDE LA FICHA (c.23371, defecto 5 del registro de SCRUM-2010) ──────────
+  // Un trabajo `agendado` no tenía en la ficha ninguna forma de mover su cita: «Reagendar» solo vivía en el «⋯»
+  // de la fila de la LISTA. Con la cita pasada (la marca «Cita pasada» de 2009) es justo lo que hace falta.
+  // Mismo literal, mismo modal y misma petición que la lista (`abrirAgendarTrabajo`, jobAgendar.js, que ya monta
+  // esta ficha para «Agendar»): la palabra cambia de sitio, no se estrena (precedente: SCRUM-816, aprobado por el
+  // fundador el 7-sep-2026). Al «⋯» (registro: `btnReagendar`), como en la lista; sin puerta de rol, como allí.
+  if (job.status === 'agendado' && typeof abrirAgendarTrabajo === 'function') { // SCRUM-2010e · solo agendado
+    const reagendarBtn = document.createElement('button');
+    reagendarBtn.type = 'button';
+    reagendarBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    reagendarBtn.setAttribute('data-reagendar', '1');
+    reagendarBtn.textContent = 'Reagendar';
+    reagendarBtn.addEventListener('click', () => abrirAgendarTrabajo(job, patchTrabajo));
+    enCabecera('btnReagendar', reagendarBtn);
+  }
   if (typeof puedeCerrarTrabajo === 'function' && puedeCerrarTrabajo(job)
       && typeof jobCierreSection === 'function' && typeof jobsModal === 'function') {
     const cerrarBtn = document.createElement('button');
