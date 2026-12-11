@@ -21,7 +21,8 @@ import { aprobacionesDeMicrocopy } from './_microcopy-aprobada.mjs';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 const VISTA = 'public/dashboard/js/importadorVistaPrevia.js';
-const FICHA = 'docs/microcopy/2026-12-11-SCRUM-1956k-marca-adivinado.md';
+// El nombre sigue la convención de SCRUM-709 (`SCRUM-<número>-<ranura>`, sin letra), como la de 1956c.
+const FICHA = 'docs/microcopy/2026-12-11-SCRUM-1956-marca-adivinado.md';
 const FIRMADO = 'Lo hemos deducido del título «{cabecera}». Cámbialo si no es.';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
