@@ -97,6 +97,12 @@ nav a:focus-visible, .lnk:focus-visible { outline: 2px solid var(--sig); outline
 html.limpio .cifras li.pendiente { display: none; }
 .cifras { margin-bottom: 14px; }
 @media (max-width: 560px) { .cifras li { width: 50%; box-sizing: border-box; min-width: 0; } .cifras li:nth-child(odd) { border-left: 0; } }
+/* con TRES cifras (la cuarta espera en su <template>), en móvil van en una fila: 2+1 dejaba la tercera sola */
+@media (max-width: 560px) {
+  .cifras li:first-of-type:nth-last-of-type(3), .cifras li:first-of-type:nth-last-of-type(3) ~ li { width: 33.333%; padding-inline: 6px; }
+  .cifras li:first-of-type:nth-last-of-type(3) ~ li { border-left: 1px solid var(--line-2); }
+  .cifras li:first-of-type:nth-last-of-type(3) span, .cifras li:first-of-type:nth-last-of-type(3) ~ li span { letter-spacing: .6px; }
+}
 .cifras b { font-variant-numeric: tabular-nums; }
 .fuente { font: 400 11.5px/1.5 var(--fm); color: var(--faint); margin: 0 0 clamp(28px, 3.6vw, 42px); max-width: 60ch; }
 .ctas { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; justify-content: center; }

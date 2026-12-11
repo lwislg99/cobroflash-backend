@@ -12,6 +12,10 @@
   var finoPuntero = matchMedia('(hover: hover) and (pointer: fine)').matches;
   var html = document.documentElement;
   if (/[?&]limpio\b/.test(location.search)) html.classList.add('limpio');
+  // el aviso de vista previa, solo si queda texto SIN FIRMAR a la vista (los huecos viven en <template>, que
+  // querySelector no recorre): con todo firmado, la página no lo enseña
+  var tplPrevia = document.getElementById('marca-previa');
+  if (tplPrevia && tplPrevia.content && document.querySelector('.sf')) document.body.appendChild(tplPrevia.content.cloneNode(true));
   if (!reduce) document.body.classList.add('anim');
   function acota(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function suave(x) { x = acota(x, 0, 1); return x * x * (3 - 2 * x); }

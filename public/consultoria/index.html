@@ -12,7 +12,11 @@
      En la vista previa se ve subrayado en naranja; con ?limpio en la URL, sin marcas (solo para fotos).
      11-dic: los textos están FIRMADOS (fundador, tarjeta consultoria-v3-firma, 07:16:08Z; los 5 nombres nuevos
      del carrusel, el orquestador por delegación, SCRUM-1656 c.23399). Solo llevan «sf» los HUECOS que aún
-     esperan contenido del fundador (cuarta cifra, Nosotros, ubicación) y el aviso de vista previa. -->
+     esperan contenido del fundador (cuarta cifra, Nosotros, ubicación) y el aviso de vista previa.
+     Esos huecos viven dentro de <template data-hueco="…"> (decisión del orquestador por delegación, SCRUM-1656
+     c.23400): el navegador no los pinta ni los lee, y el marcado sigue listo. PARA QUE VUELVAN: cuando el fundador
+     escriba su texto, se cambia el texto, se quita «sf» y se saca el contenido de su <template> (son cuatro: la
+     cuarta cifra, el enlace «Nosotros» del menú, la sección Nosotros y la ubicación del pie). -->
 <!--
      Fase C: logo elegido por S2 por delegación del fundador («dejemos el que creas mejor»): la Q de puntos. -->
 
@@ -31,7 +35,7 @@
 
 <header class="top capa"><div class="wrap">
   <a class="marca" href="#hero" aria-label="YaQu Consultoría"><span class="logo" data-logo>Ya<i>Qu</i></span><span class="marca-t">Consultoría</span></a>
-  <nav aria-label="Secciones"><a  href="#enfoque">Enfoque</a><a href="#metodo">Método</a><a  href="#ia">Tu IA propia</a><a  href="#nosotros">Nosotros</a><a class="mini" href="#contacto">Hablemos</a></nav>
+  <nav aria-label="Secciones"><a href="#enfoque">Enfoque</a><a href="#metodo">Método</a><a href="#ia">Tu IA propia</a><template data-hueco="nosotros"><a href="#nosotros">Nosotros</a></template><a class="mini" href="#contacto">Hablemos</a></nav>
 </div></header>
 
 <section class="hero capa" id="hero" data-pose="hero">
@@ -39,10 +43,10 @@
     <h1 class="nombre"><span class="nombre-ya">Ya<i id="nombre-qu">Qu</i></span><span class="nombre-sub">Consultoría de automatización con IA</span></h1>
     <p class="frase">Tu empresa, convertida en sistema.</p>
     <ul class="cifras" aria-label="Cifras medidas sobre nuestro propio código">
-      <li><b  data-fin="1937">1937</b><span>ficheros de pruebas automáticas</span></li>
-      <li><b  data-fin="42">42</b><span>vigilantes que impiden repetir un error</span></li>
+      <li><b data-fin="1937">1937</b><span>ficheros de pruebas automáticas</span></li>
+      <li><b data-fin="42">42</b><span>vigilantes que impiden repetir un error</span></li>
       <li><b data-fin="100">100</b><span>% de cambios que pasan la batería antes de producción</span></li>
-      <li class="pendiente"><b class="sf">—</b><span class="sf">examen de la IA propia · CIFRA PENDIENTE DE FIRMA</span></li>
+      <template data-hueco="cifra"><li class="pendiente"><b class="sf">—</b><span class="sf">examen de la IA propia · CIFRA PENDIENTE DE FIRMA</span></li></template>
     </ul>
     <p class="fuente">cifras medidas sobre nuestro propio código el <span>10 de diciembre de 2026</span> · si un examen desmiente un número, el número se retira</p>
     <div class="ctas"><button class="btn" type="button" data-ir="contacto">Pide tu diagnóstico gratuito</button><a class="lnk" href="#metodo">Ver el método</a></div>
@@ -138,6 +142,7 @@
   </ul></div>
 </section>
 
+<template data-hueco="nosotros">
 <section id="nosotros" class="capa" data-pose="nube"><div class="wrap sec">
   <div class="kick">Nosotros</div>
   <h2 class="pendiente-h sf">PENDIENTE DEL FUNDADOR · quiénes somos, en una frase</h2>
@@ -148,6 +153,7 @@
     <div class="hueco"><h3>Dónde estamos</h3><p class="sf">PENDIENTE DEL FUNDADOR</p></div>
   </div>
 </div></section>
+</template>
 
 <section id="diagnostico" class="capa" data-pose="recibo"><div class="wrap sec diag">
   <div>
@@ -196,9 +202,10 @@
   </form>
 </div></section>
 
-<footer class="capa"><div class="wrap"><span>YaQu · Consultoría de automatización con IA para empresas de servicios</span><span class="sf">ubicación · PENDIENTE DEL FUNDADOR</span></div></footer>
+<footer class="capa"><div class="wrap"><span>YaQu · Consultoría de automatización con IA para empresas de servicios</span><template data-hueco="ubicacion"><span class="sf">ubicación · PENDIENTE DEL FUNDADOR</span></template></div></footer>
 
-<div class="marca-previa"><span class="sf">Vista previa · lo subrayado en naranja está SIN FIRMAR</span></div>
+<!-- el aviso de vista previa sale SOLO si queda algún texto con «sf» a la vista (consultoria.js) -->
+<template id="marca-previa"><div class="marca-previa"><span class="sf">Vista previa · lo subrayado en naranja está SIN FIRMAR</span></div></template>
 
 <script src="/consultoria/particulas.js"></script>
 <script src="/consultoria/consultoria.js"></script>
