@@ -82,7 +82,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // La excepción demasiado ancha: cualquier sustitución de la última línea pasa.
     fichero: 'scripts/conflicto-de-registro.mjs',
-    de: "&& cuerpo[0] === '-' + ultima && cuerpo[1].startsWith('\\\\') && cuerpo[2] === '+' + ultima",
+    de: "&& cuerpo[0] === '-' + ultima && (cuerpo[1] || '').startsWith('\\\\') && cuerpo[2] === '+' + ultima",
     a: '',
     cae: '🔴 ① sin salto final, pero la última línea de main CAMBIA → MAL',
   },
@@ -172,8 +172,9 @@ test('① juguete: main + apéndice detrás → BIEN, un tramo en -N,0', () => {
   versiones([BASE + AP_N, BASE + AP_N + AP_O], (git, [m, r]) => {
     const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F });
     assert.equal(v.estado, 'BIEN', JSON.stringify(v));
-    assert.deepEqual(v.tramos, ['@@ -16,0 +17,14 @@']);
-    assert.equal(v.n, 16);
+    // Las cifras del juguete de S0 (SCRUM-2039.md): N = 18, y el apéndice O son 14 líneas.
+    assert.deepEqual(v.tramos, ['@@ -18,0 +19,14 @@']);
+    assert.equal(v.n, 18);
   });
 });
 
