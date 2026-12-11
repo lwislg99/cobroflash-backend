@@ -25,6 +25,20 @@ function costeDelGasto(g) {
 }
 
 /**
+ * SCRUM-2017 · ¿ESTÁ FACTURADO? `invoiceId` es la marca que pone la factura del trabajo (SCRUM-1980 F2)
+ * y la lista del trabajo la trae en cada fila. Tres respuestas, como `estadoDeValoracion`:
+ *   · número → facturado (`estaFacturado`): se enseña dónde, sin casilla;
+ *   · `null` → el servidor miró y no lo está (`sinFacturar`): se puede ofrecer;
+ *   · ausente → NO SE SABE: ni una cosa ni la otra, y no se ofrece (fail-closed).
+ */
+function sinFacturar(g) {
+  return !!g && Object.prototype.hasOwnProperty.call(g, 'invoiceId') && g.invoiceId === null;
+}
+function estaFacturado(g) {
+  return !!g && g.invoiceId !== null && g.invoiceId !== undefined;
+}
+
+/**
  * (c) · LA LÍNEA que sale de valorar un gasto, con el PRECIO que puso el profesional.
  *
  * 🔴 VALORAR ≠ COPIAR EL COSTE. El precio llega de fuera y nunca se rellena con el coste: si se
@@ -56,6 +70,12 @@ function lineaDesdeGasto(g, precio, o) {
  * se enseña con su «✓ en el presupuesto {N}» y no se ofrece. El que no trae el dato no aparece: no
  * se ofrece valorar lo que quizá ya está cobrado (fail-closed). Si la lista no carga, no hay botón.
  *
+ * SCRUM-2017 · y el ya FACTURADO tampoco. La marca es `invoiceId` (SCRUM-1980 F2), que la lista del
+ * trabajo ya trae en cada fila: no nulo → se enseña con «Facturado en {número}» (el R8 de 1980) y SIN
+ * casilla; ausente → no se sabe, y no se ofrece (fail-closed). El número sale de `/facturable`, que se
+ * pide solo si hay algo facturado; si esa petición falla, la fila sigue bloqueada (falta el número, no
+ * el candado). Antes solo se miraba `valoradoEn`, y un gasto ya cobrado volvía a entrar por el editor.
+ *
  * `o`: { jobId, documentoSuelto, enElDocumento() → Set de gastoId ya en las líneas,
  *        anadirLinea(inicial), despues() }.
  */
@@ -82,9 +102,11 @@ function montarGastosDelTrabajoEnEditor(contenedor, o) {
   const yaEnElDocumento = () => {
     try { return opc.enElDocumento ? opc.enElDocumento() : new Set(); } catch (_) { return new Set(); }
   };
+  // SCRUM-2017 · el número de la factura que cobró cada gasto (gastoId → «F260006»), de `/facturable`.
+  let numeroDeFactura = new Map();
   const ofrecibles = () => {
     const dentro = yaEnElDocumento();
-    return gastos.filter((g) => window.estadoDeValoracion(g) === 'sin_valorar' && !dentro.has(Number(g.id)) && costeDelGasto(g));
+    return gastos.filter((g) => sinFacturar(g) && window.estadoDeValoracion(g) === 'sin_valorar' && !dentro.has(Number(g.id)) && costeDelGasto(g));
   };
   const actualizarBoton = () => {
     const n = ofrecibles().length;
@@ -110,6 +132,28 @@ function montarGastosDelTrabajoEnEditor(contenedor, o) {
     };
 
     for (const g of gastos) {
+      if (estaFacturado(g)) {
+        // SCRUM-2017 · como en «Presupuesto del trabajo» (1980): el texto R8 y sin casilla. Sin enlace:
+        // salir del editor a la factura dejaría el documento a medias.
+        const R8 = window.TEXTOS_PRESUPUESTO_DEL_TRABAJO && window.TEXTOS_PRESUPUESTO_DEL_TRABAJO.motivo
+          && window.TEXTOS_PRESUPUESTO_DEL_TRABAJO.motivo.facturado;
+        const fila = document.createElement('div');
+        fila.className = 'gastos-editor__fila gastos-editor__fila--valorado';
+        fila.dataset.gastoPanel = String(g.id);
+        fila.dataset.motivo = 'facturado';
+        const c = document.createElement('span');
+        c.className = 'gastos-editor__concepto';
+        c.textContent = g.concept || '—';
+        fila.appendChild(c);
+        if (typeof R8 === 'function') {
+          const v = document.createElement('span');
+          v.className = 'gastos-editor__valorado';
+          v.textContent = R8(numeroDeFactura.get(Number(g.id)) || '');
+          fila.appendChild(v);
+        }
+        panel.appendChild(fila);
+        continue;
+      }
       const estado = window.estadoDeValoracion(g);
       if (estado === 'valorado') {
         const fila = document.createElement('div');
@@ -221,7 +265,22 @@ function montarGastosDelTrabajoEnEditor(contenedor, o) {
   boton.addEventListener('click', () => { if (panel.hidden) abrir(); else cerrar(); });
 
   const pedida = apiRequest(`/admin/jobs/${encodeURIComponent(opc.jobId)}/gastos`)
-    .then((r) => { gastos = (r && Array.isArray(r.gastos)) ? r.gastos : []; actualizarBoton(); })
+    .then((r) => {
+      gastos = (r && Array.isArray(r.gastos)) ? r.gastos : [];
+      if (!gastos.some(estaFacturado)) return undefined;
+      // SCRUM-2017 · el NÚMERO de la factura, solo para decirlo. El candado ya está puesto con `invoiceId`:
+      // si esto falla, el gasto sigue sin casilla y la fila sale sin número.
+      return apiRequest(`/admin/jobs/${encodeURIComponent(opc.jobId)}/facturable`)
+        .then((f) => {
+          const m = new Map();
+          for (const x of (f && Array.isArray(f.gastos)) ? f.gastos : []) {
+            if (x && x.facturadoEn && x.facturadoEn.numero) m.set(Number(x.id), String(x.facturadoEn.numero));
+          }
+          numeroDeFactura = m;
+        })
+        .catch(() => {});
+    })
+    .then(() => { actualizarBoton(); })
     // Sin la lista no hay nada que ofrecer: ni botón ni error. El editor sigue igual que antes de
     // este ticket, que es exactamente lo que el profesional tenía.
     .catch(() => { gastos = []; boton.hidden = true; });

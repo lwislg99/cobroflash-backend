@@ -32,11 +32,13 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 
 /** Lo que este módulo le pide a la base: solo leer partes, gastos y facturas. */
-type LectorDeFacturas =Pick<PrismaClient, 'parteTrabajo' | 'expense' | 'invoice'>;
+type LectorDeFacturas = Pick<PrismaClient, 'parteTrabajo' | 'expense' | 'invoice'>;
 
-/** Lo mínimo de cada factura para la lista y el dinero (lo que ya pedía `QUOTE_SELECT.Invoice`). */
+/** Lo mínimo de cada factura para la lista y el dinero (lo que ya pedía `QUOTE_SELECT.Invoice`).
+ * `quoteId` (SCRUM-2016): el cobrado del trabajo ya suma las de sus presupuestos; con él se salta la
+ * que llega también por un parte o un gasto, para no contarla dos veces. */
 const SELECT_FACTURA_POR_DOCUMENTO = {
-  id: true, merchantId: true, status: true, total: true, createdAt: true, rectifiesId: true,
+  id: true, merchantId: true, status: true, total: true, createdAt: true, rectifiesId: true, quoteId: true,
 } as const;
 export type FacturaPorDocumento = Prisma.InvoiceGetPayload<{ select: typeof SELECT_FACTURA_POR_DOCUMENTO }>;
 
