@@ -30,6 +30,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: "if (barras > 0)\n        return '|';",
     cae: 'SCRUM-1956m · CONTROL: lo de antes no cambia (punto y coma, tabulador, coma con barras dentro)',
   },
+  { // un «nombre» sin letras ni cifras («--- ---») vuelve a valer como nombre.
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'if (!/[\\p{L}\\p{N}]/u.test(cliente.name))', a: 'if (!cliente.name)',
+    cae: 'SCRUM-1956m · un fichero con «|» se lee por columnas, y entran los clientes',
+  },
 ];
 
 const leer = (lineas) => leerFichero(Buffer.from(lineas.join('\n'), 'utf8'));
@@ -50,6 +55,18 @@ test('SCRUM-1956m · un fichero con «|» se lee por columnas, y entran los clie
   const [ana] = importados(p);
   assert.deepEqual([ana.name, ana.email, ana.billingAddress, ana.billingPostalCode],
     ['Ana Gómez', 'ana@example.com', 'C/ Mayor 1, bajo', '28001'], 'la coma de una dirección no parte la celda');
+
+  // Tabla copiada de un documento («| … |» con la fila separadora «|---|---|»): la separadora no es un cliente. Su
+  // «nombre» no tiene ni una letra ni una cifra, así que sale `rechazada` con el motivo de siempre, `sin_nombre`
+  // (antes de esta pieza no se veía: el fichero entero salía en una columna).
+  const md = await plan([
+    '| Nombre | Teléfono | Dirección |',
+    '|---|---|---|',
+    '| Ana Gómez | 000550101 | C/ Mayor 1 |',
+    '| Eva Martín | 000550102 | Avda. de la Paz 22 |',
+  ]);
+  assert.deepEqual(importados(md).map((c) => c.name), ['Ana Gómez', 'Eva Martín'], 'la fila «|---|» no entra');
+  assert.deepEqual([md.filas[1].estado, md.filas[1].motivo], ['rechazada', 'sin_nombre']);
 
   // Con comillas y una barra DENTRO de una celda entre comillas: la de dentro no cuenta.
   const t = await leer(['"Nombre"|"Notas"', '"Ana Gómez"|"llamar a|b"']);

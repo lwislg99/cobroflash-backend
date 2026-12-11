@@ -717,7 +717,8 @@ function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Colu
     const { cliente, dudas } = extraerCliente(f, roles);
     if (p.antesDeCabecera) dudas.unshift({ motivo: 'antes_de_la_cabecera' });
     const conDudas = { ...base, dudas };
-    if (!cliente.name) return { ...conDudas, estado: 'rechazada', motivo: 'sin_nombre' };
+    // SCRUM-1956m · Un «nombre» sin ninguna letra ni cifra («---», la fila separadora de una tabla con «|») no es un nombre.
+    if (!/[\p{L}\p{N}]/u.test(cliente.name)) return { ...conDudas, estado: 'rechazada', motivo: 'sin_nombre' };
     const claves = clavesDe(cliente);
     if (claves.length === 0) return { ...conDudas, estado: 'rechazada', motivo: 'solo_nombre' };
     if (claves.some((k) => vistas.has(k))) return { ...conDudas, estado: 'ignorada', motivo: 'duplicada_en_el_fichero' };
