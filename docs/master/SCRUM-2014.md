@@ -250,3 +250,71 @@ paso del editor) y R19. Siguen igual: R1, R3, R21, R23f y «Emitir factura».
 - Un trabajo con 2 o más partes elegibles a la vez: en la cuenta +qa no hay ninguno.
 - El paso Condiciones del editor por dentro: «Continuar» lo pasó con sus valores por defecto.
 - El comportamiento real de «Cambiar lo elegido»: en la maqueta es un botón sin función.
+
+---
+
+## SCRUM-2014b · Pieza 1 CONSTRUIDA: la pestaña «Facturas» con «Factura del trabajo» (S4)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-11T07:12:12Z
+
+**Skill UI:** cargada (yaqu-premium-ui). Se cargó DESPUÉS de editar `public/` y no antes (ver A9). Se ha
+revisado el cambio contra ella: 0 tokens nuevos, 0 `style=`, una regla CSS existente compartida con su gemela.
+
+A9: sin fallo que generalice — cargué la skill UI después de editar public/ en vez de antes; la norma ya existe (sesion-4.md, SCRUM-811) y 811c la exige en el registro, así que no sale lección nueva: se ha cumplido tarde y se dice aquí.
+
+### La decisión, con su localizador
+
+- `D:/MILLONARIO/cobroFlash/panel-yaqu/eventos.log`:
+  `{"item":"decision-2014-facturar","respuesta":"opcion-1","texto":null,"fotos":[],"cuando":"2026-12-11T07:02:39.280Z"}`.
+- La tarjeta (`tarjetas.json`, `decision-2014-facturar`) decía: «Hay 3 textos nuevos sin firmar («Abrir
+  factura», «Del trabajo … · n partes · m gastos», «Cambiar lo elegido»): firmarlos es elegir esta opción.
+  Cambiar cómo se emite necesita tu sí aparte; lo construye S1». Por eso: **T1-T3 quedan FIRMADOS por el
+  fundador** con esa línea (lo confirma el orquestador por SendMessage, 11-dic ~07:10Z). Esta pieza no los
+  usa: se registran en `docs/microcopy/` cuando entren en el código, con la Pieza 2.
+- **El sí para cambiar la emisión NO está.** La Pieza 2 (editor con lo elegido) necesita que
+  `POST /admin/jobs/:id/facturar` acepte las líneas editadas y las condiciones: hoy `leerCuerpo`
+  (`facturaDelTrabajo.ts`) solo lee `{parteIds, gastos:[{id,precio,tipoIva}]}` y rehace las líneas de los
+  partes. Emitir por `POST /admin/invoices` (factura suelta) no marca partes ni gastos: doble cobro. Regla 40
+  → STOP, avisado al orquestador (11-dic 07:06Z); él sube la tarjeta. Si llega el sí: S1 el contrato, y luego S4
+  el editor. **No se ha construido nada de la Pieza 2.**
+
+### Qué cambia (Pieza 1)
+
+| fichero | cambio |
+|---|---|
+| `public/dashboard/js/jobDetailView.js` | `facturaTrabajoBtn` se crea con la MISMA veta (admin + `appDocumentoSuelto === 'factura'` + pantalla cargada), pasa a `btn-secondary`, y ya no va a `enCabecera`. La sección «Facturas» nace con `restantes.length || facturaTrabajoBtn`: barra `facturas-trabajo-barra` justo debajo del h3, y la lista solo si hay facturas. Sin texto de vacío. |
+| `public/dashboard/js/jobActionsRegistry.js` | fuera `btnFacturaDelTrabajo`: ya no es acción de cabecera. |
+| `public/dashboard/css/styles.css` | `.facturas-trabajo-barra` comparte la regla de `.gastos-trabajo-barra` (sin valores nuevos). |
+| `tests/scrum2014-pestana-facturas.test.mjs` | nuevo: ①-⑥, con catálogo de 4 mutaciones. |
+| `tests/scrum1980c-factura-del-trabajo-front.test.mjs` | **cambio de exigencia DECLARADO**: `montar` busca el botón en la pestaña «Facturas» (y exige que NO esté en el «⋯»), y ① exige que el registro ya NO lo declare. Lo demás de 1980c (selección, revisión, emisión, cruce 409, R23f) no se toca y sigue verde: la emisión es la de siempre. Su 1.ª mutación sigue aplicando (la veta conserva su texto). |
+
+Textos: **0 nuevos**. R1 «Factura del trabajo» (SCRUM-1656 c.23292) y el h3 «Facturas», que ya existían.
+Anti doble cobro: sin cambios, porque la selección y la emisión son las de 1980 (lo facturado no se elige, ②
+de 1980c en verde).
+
+### Rojo primero
+
+`tests/scrum2014-pestana-facturas.test.mjs` sobre el código de main (con dist compilado): **4 de 5 `not ok`**
+(①②, ③, ⑤, ⑥). ④ pasaba ya, porque es la veta de siempre (sin facturación o técnico, nada) y queda como
+regresión. Después: 13/13 (2014 + 1980c).
+
+Mutaciones: catálogo → `tests/scrum2014-pestana-facturas.test.mjs`.
+
+### Verde, con su población
+
+- Mutaciones (BASE sin mutar en verde: 5/5 y 8/8): las 4 de `scrum2014` y la 1.ª de `scrum1980c` **MUEREN**
+  (5/5). `jobDetailView.js` queda con el mismo SHA-256 antes y después.
+- Vecinos: 74 ficheros (los que leen `JOB_ACTION_REGISTRY`, la ficha `renderJobDetailView`, la sección
+  `facturas`, `data-emision-de-todo-el-trabajo` o `gastos-trabajo-barra`, más 1980 ×4, 1998, 1898b, 1768 ×2,
+  1979 y 601) → **671 tests: 668 pass · 0 fail · 3 skip**. Los 3 saltos son `sin LIBRO_PG_URL (banco
+  desechable)` (1938, 1945, fotos del trabajo), ajenos a esta pieza. 2017 no tiene test en `main`.
+- `npm run guards:entrada` 187/187 · `npm run pre-push` 187/187 + 170/170.
+
+### Entrega
+
+| aceptación (literal del encargo) | dónde se ve |
+|---|---|
+| «La pestaña "Facturas", como diga tu diseño» (Pieza 1: siempre visible para admin con facturación, R1 dentro, fuera del «⋯») | `tests/scrum2014-pestana-facturas.test.mjs` ①-⑥ · en yaqu.app tras el merge: ficha del trabajo 77 (+qa/46), pestaña «Facturas» |
+| «"Factura del trabajo" abre el EDITOR de factura de siempre, relleno con lo elegido, y NO emite de una» | **NO HECHO** → STOP regla 40: espera el sí del fundador para cambiar `/facturar` (S1) y después el editor (S4). Tarjeta del orquestador |
+| «Anti doble cobro: lo facturado no se puede elegir» | sin cambios: `tests/scrum1980c-factura-del-trabajo-front.test.mjs` ② |
+| capturas antes/después (AB6) | antes: `D:\MILLONARIO\cobroFlash\v1-11-propuesta\fotos-2014\antes\` · **después: NO HECHO**, se hacen en yaqu.app tras el merge (la rama no está empujada) |
