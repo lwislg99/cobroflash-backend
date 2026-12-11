@@ -115,3 +115,70 @@ A9: sin fallo que generalice — tramo de fusión: un conflicto aditivo en una l
 - Mutaciones del catálogo (subagente sonnet, sobre la primera fusión): base 8/8; las 5 aplicadas con 1 ocurrencia, cada
   una tumba su `cae` (la de «sin comprobación de vacío» tumba además «regla 29…», como en el tramo 1); restauradas con
   SHA-256 idéntico, `git status -- src tests` vacío y `build` exit 0.
+
+## SCRUM-2007b · la PANTALLA: «Eliminar trabajo» en la ficha (S4) · rama `scrum-2007b-boton-borrar`
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T22:12:15Z (hora de GitHub; ya incluye #3624, el servidor de arriba).
+
+A9: aviso → cicatriz S4 «Cambié una palabra de mi test con `(Get-Content -Raw).Replace(…) | Set-Content -Encoding utf8` y lo dejé en mojibake con BOM: PowerShell 5.1 lee sin `-Encoding` en ANSI.» — no se pudo comprobar: el fallo vive en una orden de shell, antes de que exista nada que un test lea; lo cazó el propio test nuevo (todas sus comparaciones de texto en rojo) y se reescribió con Edit/Write.
+
+**Skill UI:** cargada · `yaqu-premium-ui`: una pantalla (la ficha del trabajo), un modal y un aviso que ya existían (`jobsModal`, `.alert.error` de la ficha), `.btn-danger` del inventario, controles a 44 px (AB6), sin `style=` en línea, tres reglas de CSS nuevas y ningún token nuevo.
+
+Mutaciones: catálogo → `tests/scrum2007b-eliminar-trabajo-front.test.mjs`
+
+### Qué hace
+
+- `jobActionsRegistry.js` gana `btnEliminarTrabajo` → **overflow** (el «⋯»): es irreversible, y un acto irreversible no es nunca la acción principal (canon de SCRUM-823).
+- `jobDetailView.js`: el botón **T3** solo si `appUserRole === 'admin'`, por lista BLANCA (el técnico no lo ve, aunque el trabajo sea suyo; un rol desconocido tampoco). Se ofrece en todo trabajo del jefe: quién está vacío lo decide el SERVIDOR y lo dice el 409.
+- Pulsarlo NO borra: abre `jobsModal` con **T4** (pregunta de título, explicación en el cuerpo, «Eliminar» en `.btn-danger`). «Cancelar» lo pone el propio `jobsModal`, como en todos sus modales. Bandera de vuelo: el doble toque manda UN DELETE.
+- **204** → `renderAppView('jobs')`: la lista se relee del servidor y el trabajo ya no está.
+- **409 `trabajo_con_documentos`** → el `message` del servidor (**T5**, pasado por `mensajeParaPersona`, SCRUM-1233) y la lista de documentos, dentro de la caja de estado de la ficha; el botón queda **deshabilitado** (el motivo está dicho: canon de 823, deshabilitar y decirlo). Un código de documento sin nombre no se pinta crudo.
+- Otro fallo (404, 403, red) → «No se pudo completar la acción», el texto que ya usa la ficha (`mensajeDeFallo`). Un DELETE vencido (`incierto`) relee la ficha.
+
+### Textos
+
+T3, T4 y T5 son los LITERALES de SCRUM-2006 c.23354 (decisión del fundador, panel `decisiones-1-11`, respuesta `todo-a`, 2026-12-10T18:06:21.009Z), copiados tal cual. T5 lo manda el servidor; la pantalla no lo repite.
+
+⚠️ **Para el orquestador, a confirmar antes del GO:** la lista del 409 necesita nombrar los documentos, y T1-T9 no los
+nombran. No he inventado ninguno: reuso, byte a byte, nombres que el producto ya pinta. Si no vale, la alternativa es
+quitar la lista y dejar solo T5 (una línea de código y su test).
+
+| código del 409 | se pinta | de dónde sale |
+|---|---|---|
+| `presupuesto` | Presupuestos | `customerDetailView.js`, `MOTIVOS.tiene_presupuestos` (borrado de cliente, SCRUM-1868, aprobado por el fundador) |
+| `parte` | Partes | título de su sección en esta misma ficha (`jobDetailView.js`) y R5 de SCRUM-1656 c.23278 |
+| `albaran` | Albaranes | título de su sección en esta misma ficha; `albaranesView.js` «APROBADO 5-ago-2026» |
+| `gasto` | Gastos | título de su sección en esta misma ficha y R5 de SCRUM-1656 c.23278 |
+| `cobro` | Cobros | nombre de la pantalla de Cobros (`COBROS_COPY.titulo`); **firma no localizada**, solo uso |
+
+### Aceptación → dónde se ve
+
+| aceptación (literal del encargo) | dónde se ve |
+|---|---|
+| El botón se ve solo si el usuario es admin (el dueño). El técnico no lo ve. | `tests/scrum2007b-eliminar-trabajo-front.test.mjs` ① · banco: `control.rol` admin y «⋯» con T3 |
+| Pide confirmación con T4. | test ② «pulsar … NO borra» · banco: modal «¿Eliminar este trabajo?», «Cancelar» no manda nada (6/6) |
+| Con 204 → vuelve a la lista de Trabajos con el trabajo ya fuera. | test ② «con 204…» · banco: tras el 204, título «Trabajos», en la lista. Que el trabajo ya no esté lo prueba el servidor (tests de arriba); en el banco el DELETE es simulado y no se borra nada |
+| Con 409 → enseña el message (T5) y qué documentos tiene, sin borrar nada. | test ② «con 409…» y «409 con un documento que…» · banco: aviso con T5 y [Presupuestos, Partes] |
+| Una pantalla, sin rediseño. 0 desbordes a 390/1280 y en modo reducido, y 0 errores. | banco (abajo) |
+| Test en rojo primero y mutaciones. | abajo |
+| En yaqu.app | NO HECHO → no está publicado; se ve tras el merge (GO del fundador), r42 en yaqu.app con +qa/46 |
+
+### Medido (10-dic, ~22:00-22:40Z)
+
+- **Rojo primero:** el test se escribió antes que el código: 6/6 en rojo, todos por «el admin no tiene “Eliminar trabajo”» (la ficha monta; el botón no existe). Después, 6/6 en verde.
+- **Mutaciones** (guion aparte, base 6/6 sin mutar primero; cada una con 1 ocurrencia, restaurada con SHA-256 idéntico): M1 el botón sin la condición de admin → cae ① · M2 el botón borra sin confirmar → caen ② y los tres del DELETE · M3 el registro lo pone de secundaria → caen los 6. **3/3.**
+- **Tanda** (subagente sonnet; población = `git grep -l` de los tests que nombran `jobDetailView`, `renderJobDetailView`, `JOB_ACTION_REGISTRY` o `jobActionsRegistry`: **146 ficheros**, 6 tramos, TAP fuera del árbol): 1.297 tests · 1.291 ✔ · 2 ✖ · 4 saltados (los cuatro declaran su motivo: `LIBRO_PG_URL` / `QA_DB_TEST`). Los 2 ✖ eran MÍOS y repetían: `scrum1172` (el «Eliminar» del modal sin el opt-in de 44 px) y `scrum1233` (pintaba `.message` sin `mensajeParaPersona`). Arreglados en el CÓDIGO; los dos ficheros, más el mío y `scrum237`, re-corridos: 30/30.
+- **`guards:entrada`** (primera pasada): 2 rojos míos: `scrum237` (una negación de mi test sin respaldo → cambiada por una aserción por contenido: el aviso es T5 y nada más) y `scrum811c` (faltaba este registro). Segunda pasada, con el registro comiteado: **17/17 en verde (187 tests)**. Los 5 de árbol entero más `scrum1294` (A9) y `scrum854`: exit 0.
+- **`npm run pre-push`**: paso 1 verde; paso 2 ROJO en `scrum461` y `scrum733` (censo de deriva del esquema). **No es de esta rama:** `scripts/generar-sql-deriva.mjs` lee el DMMF del `@prisma/client` COMPARTIDO (este árbol cuelga del compartido por junction), y ese cliente va por detrás de `main`: le falta `ConsultoriaSolicitud` (SCRUM-2003, hoy), lo mismo que dijo `_prisma-client-guard.mjs` al arrancar. Este diff no toca `prisma/`, `docs/sql/` ni `scripts/` (`git diff --stat origin/main HEAD`: 7 ficheros, todos de arriba). No se regenera desde aquí (A1: cuelga del compartido); se le pasa al orquestador. El CI genera su propio cliente.
+- **Banco de la ficha** — `docs/master/evidencias/SCRUM-2007b/banco-ficha.mjs`: yaqu.app, cuenta QA (merchant 46; la 47 no se ha abierto), ficha de la primera fila, SOLO GET. El «antes» es lo publicado; el «después» sirve `jobDetailView.js`, `jobActionsRegistry.js` y `styles.css` del árbol. **En producción no se ha borrado nada:** el `DELETE /admin/jobs/:id` se contesta DENTRO del navegador (6 simulados: 409 y 204 por pasada) y todo otro no-GET se aborta. Fotos y `medida.json` fuera de git (llevan nombres de la cuenta QA): `D:\MILLONARIO\cobroFlash\v1-11-propuesta\fotos-2007\{antes,despues}\`.
+
+| pasada | antes: «⋯» | después: «⋯» | desbordes (página, «⋯», modal, aviso) | errores de página | modal (botones) |
+|---|---|---|---|---|---|
+| 390 | Presupuesto del trabajo · Factura del trabajo | … + **Eliminar trabajo** | 0 | 0 | Cancelar 80×44 · Eliminar 74×44 |
+| 1280 | ídem | ídem | 0 | 0 | Cancelar 80×44 · Eliminar 74×44 |
+| 390, movimiento reducido | ídem | ídem | 0 | 0 | Cancelar 80×44 · Eliminar 74×44 |
+
+En la consola, en el antes y en el después, sale un `ERR_FAILED`: es el no-GET que el banco aborta. En el escenario 409 sale
+además el propio 409 simulado. Ningún `pageerror`.
+Límite: el banco no ve el botón deshabilitado después del 409 (`botonTrasEl409: null`), porque el «⋯» cerrado no tiene sus
+opciones en el DOM. Eso lo prueba el test (`disabled === true`).
