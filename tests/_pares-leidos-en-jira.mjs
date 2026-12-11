@@ -78,6 +78,10 @@ const POR_1502X = 'orquestador J, con OK del fundador · SCRUM-1502x';
 // comentarios (total == recibidos): los 19 existen y son de su ticket. Lo que dice cada uno, quién lo
 // firma y lo que NO se leyó, en el tramo 1502y del registro.
 const POR_1502Y = 'jv-j6gp · SCRUM-1502y';
+// SCRUM-2002 · el par (2003, c.23348) lo leyó la S7 el 11-dic-2026 en Jira, con el ticket entero (5 de 5
+// comentarios): existe, es de SCRUM-2003, y transcribe la firma nominal del fundador de los textos 1-3 que
+// cita `public/consultoria/consultoria.js` (FIRMADOS). Registro: apéndice «pre-publicación» de docs/master/SCRUM-2002.md.
+const POR_2002 = 'S7 · SCRUM-2002 (pre-publicación)';
 
 export const PARES_LEIDOS = Object.freeze([
   { ticket: 299, comentario: 12188, leido: '2026-10-24', por: POR_1511G },
@@ -136,4 +140,5 @@ export const PARES_LEIDOS = Object.freeze([
   { ticket: 1868, comentario: 22850, leido: '2026-11-28', por: POR_1502Y },
   { ticket: 1868, comentario: 22867, leido: '2026-11-28', por: POR_1502Y },
   { ticket: 1868, comentario: 22916, leido: '2026-11-28', por: POR_1502Y },
+  { ticket: 2003, comentario: 23348, leido: '2026-12-11', por: POR_2002 },
 ].map(Object.freeze));

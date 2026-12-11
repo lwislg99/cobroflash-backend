@@ -2,125 +2,212 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YaQu Consultoría IA</title>
 <link rel="stylesheet" href="/fonts/inter.css">
 <link rel="stylesheet" href="/consultoria/consultoria.css">
 </head>
 <body>
+<!-- SCRUM-2002 v3 (fases B y C): todo elemento con la clase «sf» lleva texto SIN FIRMAR (regla 39).
+     En la vista previa se ve subrayado en naranja; con ?limpio en la URL, sin marcas (solo para fotos).
+     11-dic: los textos están FIRMADOS (fundador, tarjeta consultoria-v3-firma, 07:16:08Z; los 5 nombres nuevos
+     del carrusel, el orquestador por delegación, SCRUM-1656 c.23399). Solo llevan «sf» los HUECOS que aún
+     esperan contenido del fundador (cuarta cifra, Nosotros, ubicación) y el aviso de vista previa.
+     Esos huecos viven dentro de <template data-hueco="…"> (decisión del orquestador por delegación, SCRUM-1656
+     c.23400): el navegador no los pinta ni los lee, y el marcado sigue listo. PARA QUE VUELVAN: cuando el fundador
+     escriba su texto, se cambia el texto, se quita «sf» y se saca el contenido de su <template> (son cuatro: la
+     cuarta cifra, el enlace «Nosotros» del menú, la sección Nosotros y la ubicación del pie). -->
+<!--
+     Fase C: logo elegido por S2 por delegación del fundador («dejemos el que creas mejor»): la Q de puntos. -->
 
-<canvas id="campo" aria-hidden="true"></canvas>
-<canvas id="hilos" aria-hidden="true"></canvas>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+<div id="intro" hidden></div>
+<div id="intro-ui" hidden>
+  <div class="intro-pie" aria-hidden="true">
+    <span class="intro-marca" data-logo>Ya<i>Qu</i></span>
+    <span class="intro-barra"><i id="intro-avance"></i></span>
+  </div>
+  <button class="intro-saltar" id="intro-saltar" type="button">Saltar</button>
+</div>
 
+<canvas id="fondo" aria-hidden="true"></canvas>
+<div id="etiquetas" aria-hidden="true"></div>
+<canvas id="cursor" aria-hidden="true"></canvas>
 
 <header class="top capa"><div class="wrap">
-  <div class="marca">Ya<i>Qu</i> Consultoría</div>
-  <nav aria-label="Secciones"><a href="#metodo">Método</a><a href="#servicios">Servicios</a><a href="#prueba">Prueba</a><a href="#diagnostico">Diagnóstico</a><a class="mini" href="#contacto">Hablemos</a></nav>
+  <a class="marca" href="#hero" aria-label="YaQu Consultoría"><span class="logo" data-logo>Ya<i>Qu</i></span><span class="marca-t">Consultoría</span></a>
+  <nav aria-label="Secciones"><a href="#enfoque">Enfoque</a><a href="#metodo">Método</a><a href="#ia">Tu IA propia</a><template data-hueco="nosotros"><a href="#nosotros">Nosotros</a></template><a class="mini" href="#contacto">Hablemos</a></nav>
 </div></header>
 
-<div class="hero capa"><div class="wrap">
-  <h1><span class="l">Tu empresa,</span><span class="l">convertida en sistema.</span></h1>
-  <p class="apoyo">Analizamos tus departamentos, automatizamos lo repetitivo y montamos tu IA propia, con examen delante.</p>
-  <div class="ctas"><button class="btn" type="button" data-ir="contacto">Pide tu diagnóstico gratuito</button><a class="lnk" href="#metodo">Ver el método</a></div>
-</div>
-<div class="scrollpista">scroll</div>
-</div>
+<section class="hero capa" id="hero" data-pose="hero">
+  <div class="wrap hero-txt">
+    <h1 class="nombre"><span class="nombre-ya">Ya<i id="nombre-qu">Qu</i></span><span class="nombre-sub">Consultoría de automatización con IA</span></h1>
+    <p class="frase">Tu empresa, convertida en sistema.</p>
+    <ul class="cifras" aria-label="Cifras medidas sobre nuestro propio código">
+      <li><b data-fin="1937">1937</b><span>ficheros de pruebas automáticas</span></li>
+      <li><b data-fin="42">42</b><span>vigilantes que impiden repetir un error</span></li>
+      <li><b data-fin="100">100</b><span>% de cambios que pasan la batería antes de producción</span></li>
+      <template data-hueco="cifra"><li class="pendiente"><b class="sf">—</b><span class="sf">examen de la IA propia · CIFRA PENDIENTE DE FIRMA</span></li></template>
+    </ul>
+    <p class="fuente">cifras medidas sobre nuestro propio código el <span>10 de diciembre de 2026</span> · si un examen desmiente un número, el número se retira</p>
+    <div class="ctas"><button class="btn" type="button" data-ir="contacto">Pide tu diagnóstico gratuito</button><a class="lnk" href="#metodo">Ver el método</a></div>
+  </div>
+  <div class="scrollpista" aria-hidden="true"><i></i></div>
+</section>
 
-<section id="problema" class="capa"><div class="wrap sec">
-  <div class="kick">El problema</div>
-  <h2>Cada departamento va por su lado.</h2>
-  <p class="p">Datos repartidos, tareas que se copian dos veces y una IA de la que todos hablan sin decirte qué hacer el lunes. Toca cada zona del plano.</p>
-  <div class="oficina" id="oficina">
-    <canvas id="ofi3d" aria-label="Maqueta 3D de una empresa: dirección, oficina, compras y la furgoneta en la calle; toca cada zona"></canvas>
-    <div class="ofi-etis" id="ofi-etis" role="tablist" aria-label="Departamentos"></div>
-    <div class="lector"><span class="quien" id="lector-dep">—</span><span class="que" id="lector-lec">toca una zona de la maqueta</span></div>
+<section id="enfoque" class="capa" data-pose="enfoque"><div class="wrap sec">
+  <div class="kick">El enfoque</div>
+  <h2>Nos sentamos con cada departamento.</h2>
+  <p class="p">Primero entendemos cómo trabaja cada parte de tu empresa. Después automatizamos lo repetitivo, ordenamos desde cero lo que haga falta y, donde aporta, creamos una IA hecha a medida para vosotros.</p>
+  <div class="riel" id="corredor" aria-hidden="true"><i></i></div>
+  <ol class="pilares" id="pilares">
+    <li><span class="n">01</span><h3>Cada departamento, en persona</h3><p>Un día con cada equipo, midiendo.</p></li>
+    <li><span class="n">02</span><h3>Automatizar lo repetitivo</h3><p>Lo que tiene regla clara lo hace el sistema.</p></li>
+    <li><span class="n">03</span><h3>Mejorar desde cero</h3><p>Si un proceso no tiene sentido, no se automatiza: se rediseña.</p></li>
+    <li><span class="n">04</span><h3>Proyectos con IA a medida</h3><p>Una IA creada para un problema concreto de tu empresa, con su examen delante.</p></li>
+  </ol>
+</div></section>
+
+<section id="metodo" class="capa" data-pose="metodo"><div class="met-pista"><div class="met-escena"><div class="wrap sec metodo">
+  <div class="metodo-cab">
+    <div class="kick">El método</div>
+    <h2><span class="fino">Cinco fases,</span> <span>un solo cable.</span></h2>
+    <p class="p">No empezamos por la tecnología: empezamos mirando cómo trabaja tu equipo. La IA es la última capa en entrar, nunca la primera.</p>
+  </div>
+  <div class="cable" id="cable">
+    <svg class="cable-svg" id="cable-svg" aria-hidden="true" preserveAspectRatio="none"></svg>
+    <ol class="fases" id="fases">
+      <li><span class="nodo" aria-hidden="true"></span><span class="n">01</span><h3>Diagnóstico por departamento</h3><p>Un día con cada equipo, midiendo.</p><p class="llevas"><b>Te llevas:</b> el mapa de lo que más tiempo os quita.</p></li>
+      <li><span class="nodo" aria-hidden="true"></span><span class="n">02</span><h3>La base, ya montada</h3><p>Tus datos migrados sin perder una fila, sobre un sistema probado que se amolda.</p><p class="llevas"><b>Te llevas:</b> todo funcionando y el equipo formado.</p></li>
+      <li><span class="nodo" aria-hidden="true"></span><span class="n">03</span><h3>Automatizar lo repetitivo</h3><p>Lo que tiene regla clara lo hace el sistema.</p><p class="llevas"><b>Te llevas:</b> flujos en marcha, vigilados por pruebas.</p></li>
+      <li><span class="nodo" aria-hidden="true"></span><span class="n">04</span><h3>Tu IA propia, con examen</h3><p>Alimentada con tus casos; solo entra si aprueba.</p><p class="llevas"><b>Te llevas:</b> el examen y su resultado, tal cual.</p></li>
+      <li><span class="nodo" aria-hidden="true"></span><span class="n">05</span><h3>Medición mensual</h3><p>Si una cifra baja, se apaga y se arregla.</p><p class="llevas"><b>Te llevas:</b> un informe al mes.</p></li>
+    </ol>
+  </div>
+</div></div></div></section>
+
+<section id="oficina-sec" class="capa" data-pose="oficina">
+  <div class="ofi-pista"><div class="ofi-escena"><div class="wrap ofi-wrap">
+    <div class="ofi-col">
+      <div class="kick">Al final del cable</div>
+      <h2>Tu oficina, conectada a YaQu IA.</h2>
+      <p class="p">Cada departamento, unido al mismo sistema. Elige uno para ver cómo trabajaba antes y cómo trabaja ahora.</p>
+      <div class="ofi-hueco" aria-hidden="true"></div>
+      <div class="ofi-titulo" aria-hidden="true"><span id="ofi-titulo-t">Dirección</span><canvas id="ofi-titulo"></canvas></div>
+      <div class="ofi-deps" id="ofi-deps" role="tablist" aria-label="Departamentos"></div>
+      <div class="ofi-lector" id="ofi-lector" role="tabpanel" aria-live="polite">
+        <div class="ofi-dep" id="ofi-dep">—</div>
+        <div class="ofi-fila"><span class="ofi-et">Antes</span><span class="ofi-antes" id="ofi-antes">elige un departamento</span></div>
+        <div class="ofi-fila ahora"><span class="ofi-et">Con el sistema</span><span class="ofi-ahora" id="ofi-ahora">—</span></div>
+      </div>
+    </div>
+  </div></div></div>
+</section>
+
+<section id="ia" class="capa" data-pose="ia"><div class="ia-pista"><div class="ia-escena"><div class="wrap sec ia">
+  <canvas class="ia-flujo" id="ia-flujo" aria-hidden="true"></canvas>
+  <div class="orbe"><p class="orbe-pie">Cada caso que le das la hace más grande. Se enciende solo si aprueba su examen.</p></div>
+  <div>
+    <div class="kick">Tu IA propia</div>
+    <h2>No es un chat de moda. Es tu empresa, aprendida.</h2>
+    <p class="p">Se alimenta de cómo trabajáis vosotros, sigue vuestras reglas y no entra en marcha hasta aprobar su examen.</p>
+    <ol class="capas" id="capas">
+      <li><span class="n">01</span><div><b>Tus datos</b><span>Presupuestos, partes y gastos de tu propia empresa.</span></div><i class="carga" aria-hidden="true"></i></li>
+      <li><span class="n">02</span><div><b>Tus reglas</b><span>Lo que tu equipo ya hace bien, escrito para que el sistema lo repita.</span></div><i class="carga" aria-hidden="true"></i></li>
+      <li><span class="n">03</span><div><b>Su examen</b><span>Casos reales delante. Si no aprueba, no se enciende.</span></div><i class="carga" aria-hidden="true"></i></li>
+    </ol>
+  </div>
+</div></div></div></section>
+
+<section id="base" class="capa" data-pose="erp"><div class="wrap sec base">
+  <div class="base-txt">
+    <div class="kick">Desde el primer día</div>
+    <h2>Lo que te ponemos desde el primer día: <a class="erp-nombre" href="https://yaqu.app/">YaQu ERP</a>.</h2>
+    <p class="p">La base sobre la que construimos todo lo demás: funciona desde el primer día y se amolda a tu empresa.</p>
+    <ul class="base-lista">
+      <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 9v11"/></svg><div>Base de trabajo completa<span>clientes, presupuestos, partes, gastos</span></div></li>
+      <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18.5V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H8z"/><path d="M8.5 10.5l2.2 2.2 4.6-4.6"/></svg><div>Presupuestos firmados por WhatsApp<span>el cliente firma con el dedo</span></div></li>
+      <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8L10 4h4l1.7 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/></svg><div>Partes y albaranes con foto<span>tiempo con un botón, dictado</span></div></li>
+      <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><div>Gastos con foto del ticket<span>propone, tú confirmas</span></div></li>
+      <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="11" height="14" rx="2"/><path d="M3 9h11M3 13.5h11M8.5 4v14"/><path d="M16 12h5m-2-2.5L21.5 12 19 14.5"/></svg><div>Migración desde tus Excel<span>ni una fila perdida sin porqué</span></div></li>
+      <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-6"/></svg><div>Cuadros de mando<span>beneficio, cobros, equipo</span></div></li>
+    </ul>
+    <a class="lnk" href="https://yaqu.app/">Conoce YaQu ERP</a>
   </div>
 </div></section>
 
-<section id="metodo" class="capa"><div class="wrap sec">
-  <div class="kick">El método</div>
-  <h2>Cinco fases, cada una con entregable.</h2>
-  <p class="p">No empezamos por la tecnología: empezamos mirando cómo trabaja tu equipo. La IA es la última capa en entrar, nunca la primera.</p>
-  <div class="fases">
-    <div class="fila"><span class="n">01</span><div><h3>Diagnóstico por departamento</h3><p>Un día con cada equipo, midiendo. <b>Te llevas:</b> el mapa de lo que más tiempo os quita.</p></div></div>
-    <div class="fila"><span class="n">02</span><div><h3>La base, ya montada</h3><p>Tus datos migrados sin perder una fila, sobre un sistema probado que se amolda. <b>Te llevas:</b> todo funcionando y el equipo formado.</p></div></div>
-    <div class="fila"><span class="n">03</span><div><h3>Automatizar lo repetitivo</h3><p>Lo que tiene regla clara lo hace el sistema. <b>Te llevas:</b> flujos en marcha, vigilados por pruebas.</p></div></div>
-    <div class="fila"><span class="n">04</span><div><h3>Tu IA propia, con examen</h3><p>Alimentada con tus casos; solo entra si aprueba. <b>Te llevas:</b> el examen y su resultado, tal cual.</p></div></div>
-    <div class="fila"><span class="n">05</span><div><h3>Medición mensual</h3><p>Si una cifra baja, se apaga y se arregla. <b>Te llevas:</b> un informe al mes.</p></div></div>
+<section class="faldon capa" id="herramientas" aria-labelledby="faldon-t" data-pose="nube">
+  <div class="wrap faldon-cab"><div class="kick" id="faldon-t">Con qué trabajamos</div></div>
+  <div class="carrusel"><ul class="herramientas" id="herramientas-lista">
+    <li class="herr" data-icono="nodedotjs"><span>Node</span></li><li class="herr" data-icono="typescript"><span>TypeScript</span></li><li class="herr" data-icono="postgresql"><span>PostgreSQL</span></li><li class="herr" data-icono="railway"><span>Railway</span></li><li class="herr" data-icono="cloudflare"><span>Cloudflare</span></li><li class="herr" data-icono="github"><span>GitHub</span></li><li class="herr" data-icono="whatsapp"><span>WhatsApp Business API</span></li><li class="herr" data-icono="resend"><span>Resend</span></li><li class="herr" data-icono="vscode"><span>Visual Studio Code</span></li><li class="herr" data-icono="prisma"><span>Prisma</span></li><li class="herr" data-icono="express"><span>Express</span></li><li class="herr" data-icono="playwright"><span>Playwright</span></li><li class="herr" data-icono="jira"><span>Jira</span></li>
+  </ul></div>
+</section>
+
+<template data-hueco="nosotros">
+<section id="nosotros" class="capa" data-pose="nube"><div class="wrap sec">
+  <div class="kick">Nosotros</div>
+  <h2 class="pendiente-h sf">PENDIENTE DEL FUNDADOR · quiénes somos, en una frase</h2>
+  <div class="nos">
+    <div class="hueco"><h3>Quién está detrás</h3><p class="sf">PENDIENTE DEL FUNDADOR</p></div>
+    <div class="hueco"><h3>Por qué lo hacemos</h3><p class="sf">PENDIENTE DEL FUNDADOR</p></div>
+    <div class="hueco"><h3>Cómo trabajamos contigo</h3><p class="sf">PENDIENTE DEL FUNDADOR</p></div>
+    <div class="hueco"><h3>Dónde estamos</h3><p class="sf">PENDIENTE DEL FUNDADOR</p></div>
+  </div>
+</div></section>
+</template>
+
+<section id="diagnostico" class="capa" data-pose="recibo"><div class="wrap sec diag">
+  <div>
+    <div class="kick">Para empezar</div>
+    <h2>Un diagnóstico gratuito, por escrito.</h2>
+    <p class="p">Entendemos cómo trabajáis y te entregamos dónde se va el tiempo y qué haríamos primero. Si no sigues, el documento es tuyo igual.</p>
+    <button class="btn" type="button" data-ir="contacto">Quiero mi diagnóstico</button>
+  </div>
+  <div class="impresora" id="impresora">
+    <span class="ranura" aria-hidden="true"></span>
+    <div class="recibo" id="recibo">
+      <div class="r-cab">DIAGNÓSTICO</div>
+      <div class="r-sub">tu empresa · por escrito</div>
+      <ul class="lista3">
+        <li><b>El mapa</b> de tareas repetitivas, departamento a departamento.</li>
+        <li><b>Tres propuestas</b> ordenadas por impacto.</li>
+        <li><b>Qué es base y qué es a medida</b>, sin letra pequeña.</li>
+      </ul>
+      <div class="r-total"><b>Coste</b><b>0 €</b></div>
+      <span class="r-corte" aria-hidden="true"></span>
+    </div>
   </div>
 </div></section>
 
-<section id="servicios" class="capa"><div class="wrap sec">
-  <div class="kick">Servicios</div>
-  <h2>Lo que montamos.</h2>
-  <p class="p">Una parte ya corre cada día en empresas de servicios. La otra se construye contigo, siempre con su examen delante.</p>
-  <div class="dos">
-    <div class="ya"><h3>Ya construido</h3><ul>
-      <li>Base de trabajo completa<span>clientes, presupuestos, partes, gastos</span></li>
-      <li>Presupuestos firmados por WhatsApp<span>el cliente firma con el dedo</span></li>
-      <li>Partes y albaranes con foto<span>tiempo con un botón, dictado</span></li>
-      <li>Gastos con foto del ticket<span>propone, tú confirmas</span></li>
-      <li>Migración desde tus Excel<span>ni una fila perdida sin porqué</span></li>
-      <li>Cuadros de mando<span>beneficio, cobros, equipo</span></li>
-    </ul></div>
-    <div class="med"><h3>A medida, contigo</h3><ul>
-      <li>Tu IA propia, alimentada con tu empresa<span>examen antes de encender</span></li>
-      <li>Asistente interno con tus datos<span>consulta, no toca</span></li>
-      <li>Lectura de documentos<span>albaranes, pedidos, contratos</span></li>
-      <li>WhatsApp supervisado<span>tu equipo al mando</span></li>
-      <li>Previsión de carga y compras<span>con tu histórico</span></li>
-      <li>Integraciones y formación<span>con vuestros casos</span></li>
-    </ul></div>
-  </div>
-</div></section>
-
-<section id="prueba" class="capa"><div class="wrap sec">
-  <div class="kick">La prueba</div>
-  <h2>Así nos lo exigimos a nosotros.</h2>
-  <p class="p">Construimos nuestro propio sistema con equipos de agentes de IA. Este es el control de calidad que aplicamos, y el que montamos en tu empresa.</p>
-  <div class="cifras">
-    <div class="cifra"><b data-fin="1896">0</b><span>ficheros de pruebas automáticas</span></div>
-    <div class="cifra"><b data-fin="48">0</b><span>vigilantes que impiden repetir un error</span></div>
-    <div class="cifra"><b data-fin="100">0</b><span>% de cambios que pasan la batería antes de producción</span></div>
-  </div>
-  <p class="fuente">cifras medidas sobre nuestro propio código el 4 de diciembre de 2026 · si un examen desmiente un número, el número se retira</p>
-</div></section>
-
-<section id="diagnostico" class="capa"><div class="wrap sec">
-  <div class="kick">Para empezar</div>
-  <h2>Un diagnóstico gratuito, por escrito.</h2>
-  <p class="p">Entendemos cómo trabajáis y te entregamos dónde se va el tiempo y qué haríamos primero. Si no sigues, el documento es tuyo igual.</p>
-  <ul class="lista3">
-    <li><b>El mapa</b> de tareas repetitivas, departamento a departamento.</li>
-    <li><b>Tres propuestas</b> ordenadas por impacto.</li>
-    <li><b>Qué es base y qué es a medida</b>, sin letra pequeña.</li>
-  </ul>
-  <button class="btn" type="button" data-ir="contacto">Quiero mi diagnóstico</button>
-</div></section>
-
-<section id="contacto" class="capa"><div class="wrap sec">
+<section id="contacto" class="capa" data-pose="nube"><div class="wrap sec">
   <div class="kick">Contacto</div>
   <h2>Cuéntanos cómo trabaja tu empresa.</h2>
   <p class="p">Te respondemos en persona, no un robot.</p>
-  <form class="cf-contacto" id="form-contacto">
+  <!-- SCRUM-2003: POST /public/consultoria. Los 4 textos del formulario están FIRMADOS por el fundador (panel
+       `textos-formulario-consultoria`, «firmo-las-4», 10-dic-2026 17:56:25Z; 2003 c.23348): el 1 y el 2 llegan de
+       la ruta en `message`; el 3 y el 4 viven aquí y en consultoria.js. No se cambia una letra sin otra firma. -->
+  <form class="cf-contacto" id="form-contacto" action="/public/consultoria" method="post" novalidate>
     <div class="fila2">
-      <label>Nombre<input id="c-nombre" name="nombre" autocomplete="name"></label>
-      <label>Empresa<input id="c-empresa" name="empresa" autocomplete="organization"></label>
+      <label>Nombre<input id="c-nombre" name="nombre" autocomplete="name" required minlength="2" maxlength="80"></label>
+      <label>Empresa<input id="c-empresa" name="empresa" autocomplete="organization" required minlength="2" maxlength="120"></label>
     </div>
     <div class="fila2">
-      <label>Teléfono o email<input id="c-contacto" name="contacto"></label>
+      <label>Teléfono o email<input id="c-contacto" name="contacto" required minlength="5" maxlength="120"></label>
       <label>Personas<select id="c-personas" name="personas"><option>1-5</option><option>6-20</option><option>21-50</option><option>Más de 50</option></select></label>
     </div>
-    <label>¿Qué os quita más tiempo? (opcional)<textarea id="c-texto" name="texto" rows="3"></textarea></label>
-    <div class="ctas"><button class="btn" type="submit">Enviar mi caso</button><span class="avi" id="form-aviso" hidden>Formulario en marcha esta misma semana. Si te corre prisa: entra en yaqu.app y escríbenos desde tu cuenta.</span></div>
+    <label>¿Qué os quita más tiempo? (opcional)<textarea id="c-texto" name="texto" rows="3" maxlength="2000"></textarea></label>
+    <div class="trampa" aria-hidden="true"><input id="c-web" name="web" tabindex="-1" autocomplete="off"></div>
+    <div class="ctas"><button class="btn" type="submit" id="c-enviar">Enviar mi caso</button></div>
+    <p class="cf-estado" id="form-estado" role="status" aria-live="polite" hidden></p>
+    <p class="cf-datos">Usamos estos datos solo para contestarte sobre tu caso. Más información en la <a href="/privacidad">política de privacidad</a>.</p>
   </form>
 </div></section>
 
+<footer class="capa"><div class="wrap"><span>YaQu · Consultoría de automatización con IA para empresas de servicios</span><template data-hueco="ubicacion"><span class="sf">ubicación · PENDIENTE DEL FUNDADOR</span></template></div></footer>
 
-<footer class="capa"><div class="wrap"><span>YaQu · Consultoría de IA y automatización para empresas de servicios</span><span>ES · Madrid</span></div></footer>
+<!-- el aviso de vista previa sale SOLO si queda algún texto con «sf» a la vista (consultoria.js) -->
+<template id="marca-previa"><div class="marca-previa"><span class="sf">Vista previa · lo subrayado en naranja está SIN FIRMAR</span></div></template>
 
+<script src="/consultoria/particulas.js"></script>
 <script src="/consultoria/consultoria.js"></script>
-
 </body>
 </html>
