@@ -743,3 +743,82 @@ Con la regla, los vecinos dieron 258/267. 2 rojos eran del ancla (el trinquete, 
   - **836:** la mutación ancla ahora en el literal de la forma, `'nombre particular'`, sin coma ni vecino: el orden de la lista ya no la caduca, y caduca si la forma desaparece, que es lo que vigila. Se muta a otra forma (`'nombre particular (mutada)'`), no se borra. `mutar-motor.mjs` sobre 1956b: **3 de 3 mueren**; ② con 2 rojos.
   - **411:** declarado en `tests/_huerfanos-declarados.mjs` como `PIEZA_INTERNA_EXPORTADA`, en un grupo propio. No se quitó el export porque no hay otra forma de probar la regla ③ («un principio de DOS roles no se adivina»). Con el diccionario de hoy, 0 de 251 principios son de dos roles: la API pública no llega a ③, y solo `abreviaturaClara` con su parámetro `formas` la prueba. Quitar el export borraría la única comprobación de ③. La ejecuta `proponerColumnas` en cada `analizar`, que es la definición de la categoría.
 - **Lección (no es nueva):** antes de empujar, a mano, los guards que el `pre-push` no corre. A la lista de siempre (262, 1480f, 195, 414) se le suman 836 y 411.
+---
+
+# SCRUM-1956k · la vista previa marca la columna ADIVINADA por abreviatura, junto a su desplegable (S2, apéndice)
+
+**Medido contra:** `origin/main` = `13994ea77e8b3f1db4c00ea60625aaf39cad21ab` · 2026-12-11T16:01:19Z
+
+Ese es el `main` que trae la rama. La rama nace de la PUNTA de `origin/scrum-1956i-abreviaturas` (`4e11fdd9e`, PR #3646, aún en CI y sin mergear al empezar), porque el origen `abreviatura` lo crea 1956i. Rama: `scrum-1956k-marca-adivinado`; la k estaba libre (la j es de S1, `scrum-1956j-cabecera-abreviada`).
+
+**Skill UI:** cargada (yaqu-premium-ui) antes de tocar `public/`. 0 CSS nuevo, 0 tokens nuevos, 0 `style=`: la marca usa la forma de las notas de columna que ya existen (`.imp-nota`).
+
+A9: aviso → `docs/equipo/00-normas-comunes.md` — la misma trampa que apuntó S1 en 1956i: un `[IO.File]::ReadAllText/WriteAllText` con ruta RELATIVA resolvió contra el directorio del proceso (el checkout compartido). La lectura falló y la escritura siguiente, con el contenido nulo, dejó un fichero de 0 bytes en `D:/…/cobroflash-backend/tests/`. Lo vi al repasar mis comandos (0 bytes, sin historia en git, la hora de mi comando) y lo quité. Ya está escrita en las normas; lo que añade este caso es que, si la lectura falla, la escritura de después vacía igual.
+
+## El encargo, con su localizador
+
+- Encargo del orquestador a S2, 11-dic, «IA propia 1.6, pantalla del importador».
+- Decisión del fundador (panel, 2026-12-11T06:52:44Z), literal: «peus dria que las muy clara las adivine pero aun asi te deje modificarlo pro si se equivoca».
+- Es la PARADA que dejó S1 en el apéndice de 1956i («cuando el modelo está de acuerdo o no se le consulta, una columna adivinada se ve en pantalla igual que una reconocida»).
+- Texto: «Lo hemos deducido del título «{cabecera}». Cámbialo si no es.», firmado por el orquestador por delegación del fundador en **SCRUM-1656 c.23432**. El número me lo dio el orquestador por mensaje; el comentario no lo he abierto yo. `scrum921c` y `scrum812` (respaldo de firma, pares leídos de 1511h) pasan sin pedir fila, igual que la firma de 1975 (c.23296), que tampoco la tiene.
+- Ficha: `docs/microcopy/2026-12-11-SCRUM-1956-marca-adivinado.md`. Sin la k en el nombre: lo exige `scrum709` (`SCRUM-<número>-<ranura>`), igual que la de 1956c.
+
+## Qué cambia (`public/dashboard/js/importadorVistaPrevia.js`; servidor y motor: 0 líneas)
+
+| dónde | cambio |
+|---|---|
+| `TEXTO_DEDUCIDA` | el literal firmado, con su firma en la línea, expuesto en `abrirImportadorVistaPrevia.textos.DEDUCIDA` para el test |
+| `est.inicial` | guarda también `cabecera`. El `origen` ya viajaba: `d.columnas[j].origen` de la PRIMERA propuesta, como `ninguno`. No hizo falta tocar el servidor. |
+| `est.tocadas` | las columnas cuyo desplegable cambió la persona. Se marca en el `change` del `<select>`, que solo dispara la persona; se vacía con cada propuesta nueva. |
+| `actualizar()` | con origen `abreviatura`, rol igual al adivinado y columna sin tocar: `<p class="imp-nota" id="imp-deducida-{j}" data-deducida-col="{j}">`, con el título ESCAPADO, en la celda de notas justo debajo del desplegable. El desplegable lleva `aria-describedby` hacia ella, y se le quita cuando se va. |
+
+- **Forma:** la de «Ponía X, pero trae Y» y «No sabemos qué es esta columna»: 12 px, `--neutral-500`. Es discreta, y la dice el texto, no el color.
+- **Lo que hace al cambiar:** al cambiar el desplegable a mano, la marca se va y no vuelve aunque se elija otra vez lo mismo: elegirlo ya es decidirlo. Aceptar la «Sugerencia ✦» también cambia el rol, así que la marca se va igual.
+
+## Rojo primero
+
+`tests/scrum1956k-marca-adivinado.test.mjs` contra la base (`4e11fdd9e`, motor real de `dist/`): **4/5 en rojo, por la razón correcta**:
+- ① «el texto no está expuesto».
+- ② «la columna 1 («NOM.») no lleva la marca». Los CONTROL del motor pasan: adivina las columnas 1, 2 y 3.
+- ③ y ④ caen en su CONTROL de «empieza marcada».
+- ⑤ (sin nada adivinado, no hay marca) es la red y pasa en la base a propósito.
+
+Mutaciones: catálogo → `tests/scrum1956k-marca-adivinado.test.mjs`.
+
+## Verde, con su población
+
+- `scrum1956k` 5/5. **Mutaciones 6/6 MUEREN** (BASE 5/5; cada una aplicada una vez, con solo su `cae`, y los bytes restaurados y comprobados): no sale nunca · sale también en lo reconocido · tocar no la quita · volver a lo mismo la trae · el desplegable no la anuncia · el título sin escapar.
+- Un límite del banco, dicho aquí: el mini-DOM de `_banco-vistas` no decodifica entidades en `textContent`. ④ mide que la marca no tiene hijos de marcado y que el texto llega escapado. Que en pantalla sale TAL CUAL se mide en el navegador (abajo).
+- Vecinos: VECINOS_PENDIENTE
+
+## Verificación en navegador (local; NO se escribe nada)
+
+`docs/master/evidencias/SCRUM-1956/banco-marca-adivinado.mjs <salida> --motor <árbol> [--arbol <árbol>]`. Corre en yaqu.app con la cuenta +qa (merchant 46), a **390 y 1280**, con Chrome sin `--force-color-profile=srgb`. CSV SINTÉTICO: `Email;NOM.;Domic.;Pobl.;Notas`.
+- 🔴 `POST /admin/customers/import/analizar` **no sale**: se contesta en local con el motor de `dist/` de esta rama, sin cerebro (no se llama a ningún modelo).
+- Lo demás que no es GET se aborta y se apunta: 2 veces `POST /admin/entorno` al cargar en cada modo. No se pulsa «Importar».
+- «Antes» = el front de producción (`46a2b4aa9`) con el mismo motor. «Después» = el front de esta rama.
+- Fotos y `medida-*.json` en `D:/MILLONARIO/cobroFlash/qa-capturas/1956k/{antes,despues}/` (fuera del repo).
+
+| | antes (390 y 1280) | después 390 | después 1280 |
+|---|---|---|---|
+| marcas | 0 | **3**: «NOM.», «Domic.», «Pobl.»; ninguna en «Email» ni en «Notas» | ídem |
+| junto a su desplegable · `aria-describedby` | — | debajo del suyo · apunta a su marca | ídem |
+| letra · contraste | — | 12 px · **4,77:1** (AA) | 12 px · 4,77:1 |
+| ancho de la marca | — | 130 px (se parte en 3 líneas, dentro de su columna) | 150 px |
+| tras cambiar «Pobl.» a Provincia | — | su marca se va; «NOM.» y «Domic.» la conservan | ídem |
+| título con `<b>x</b>` | — | sale «…«Domic<b>x</b>»…» como TEXTO (0 hijos) | ídem |
+| desborde de la página · errores | no · 0 | no · 0 | no · 0 |
+
+A 390, el recuento pegajoso tapa a medias la línea guía al desplazarse. Pasa igual en el «antes»: es la ley ③ («siempre a la vista»), no esta pieza.
+
+## Lo que NO entra
+
+- Ni motor ni servidor: el origen ya viajaba.
+- Ni CSS ni tokens: la forma es la de las notas que ya existen.
+- Con la fila de títulos cambiada a mano, la marca sigue diciendo el título de la PRIMERA propuesta (de donde salió lo adivinado) mientras no se toque esa columna. MI LECTURA: es lo correcto; dice de dónde se dedujo, no lo que pone ahora.
+- `docs/master/SCRUM-1956.md` también lo toca 1956j (S1), con su propio apéndice. Si las dos entran, la segunda resuelve el choque en este fichero añadiendo los dos apéndices.
+
+## Antes de entregar
+
+- PREPUSH_PENDIENTE
+- **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
