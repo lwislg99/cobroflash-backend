@@ -293,16 +293,39 @@ footer .wrap { padding-block: 34px; color: var(--faint); font: 400 12px var(--fm
 /* el «Qu» del título, de puntos (el texto sigue ahí, transparente, para lectores y para medir) */
 .nombre-ya { position: relative; }
 html.qu-puntos #nombre-qu { color: transparent; }
-.nombre-qu-cv { position: absolute; left: -4%; top: -14%; width: 108%; height: 132%; pointer-events: none; }
+/* ronda 10: el lienzo de la «Qu», más grande que las letras, para que al estallar sus puntos no se corten */
+.nombre-qu-cv { position: absolute; left: -24%; top: -48%; width: 148%; height: 196%; pointer-events: none; }
 
 /* el enfoque como guía de lectura: raíl de puntos, un punto que lo recorre y cada pilar se enciende */
 .riel { position: relative; height: 10px; margin-top: 6px; background: radial-gradient(circle, var(--line-2) 1.3px, transparent 1.8px) 0 50% / 10px 10px repeat-x; }
 .riel i { position: absolute; left: 0; top: 0; height: 10px; width: calc(var(--p, 0) * 100%); background: radial-gradient(circle, var(--sig) 1.4px, transparent 1.9px) 0 50% / 10px 10px repeat-x; }
 .riel i::after { content: ""; position: absolute; right: -6px; top: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--sig); box-shadow: 0 0 0 5px color-mix(in srgb, var(--sig) 18%, transparent), 0 0 18px var(--sig); }
-.pilares.guia li { transition: opacity .6s var(--quint), transform .6s var(--quint); }
-.pilares.guia li:not(.lit) { opacity: .32; transform: translateY(6px); }
-.pilares.guia li .n { color: var(--faint); transition: color .4s; }
-.pilares.guia li.lit .n { color: var(--sig); }
+/* ronda 10: con movimiento, el raíl lo pinta un lienzo (puntos que respiran, ola tras la cabeza, nudos por pilar);
+   el raíl de CSS queda para el movimiento reducido. Mismo alto: nada se mueve en la página */
+.riel.con-lienzo { background: none; }
+.riel.con-lienzo i { display: none; }
+.riel-cv { position: absolute; left: -12px; top: -15px; width: calc(100% + 24px); height: 40px; pointer-events: none; }
+.pilares.guia li { position: relative; }
+.pilares.guia li > h3, .pilares.guia li > p { transition: opacity .8s var(--quint), transform .8s var(--quint), filter .8s var(--quint); }
+.pilares.guia li.lit > h3 { transition-delay: .12s; }
+.pilares.guia li.lit > p { transition-delay: .26s; }
+.pilares.guia li:not(.lit) > h3, .pilares.guia li:not(.lit) > p { opacity: .26; transform: translateY(10px); filter: blur(1.5px); }
+.pilares.guia li .n { color: var(--faint); transition: color .4s, text-shadow .6s; }
+.pilares.guia li.lit .n { color: var(--sig); text-shadow: 0 0 14px color-mix(in srgb, var(--sig) 60%, transparent); }
+/* el hilo de puntos que baja del nudo del raíl hasta el número del pilar */
+.riel.con-lienzo + .pilares.guia li::before { content: ""; position: absolute; left: -1px; top: 2px; width: 3px; height: 20px; background: radial-gradient(circle, var(--sig) 1.1px, transparent 1.5px) 50% 0 / 3px 5px repeat-y; transform: scaleY(0); transform-origin: top; transition: transform .6s var(--quint); }
+.riel.con-lienzo + .pilares.guia li.lit::before { transform: scaleY(1); }
+@media (max-width: 560px) { .riel.con-lienzo + .pilares.guia li::before { display: none; } }
+
+/* ronda 10: las cifras, dibujadas en puntos mientras cuentan (consultoria.js); la cifra real, transparente debajo */
+.cifras li { position: relative; }
+.cifra-cv { position: absolute; pointer-events: none; }
+.cifras b.holo.en-puntos { color: transparent; text-shadow: none; animation: none; }
+.cifras b.holo.en-puntos::before { display: none; }
+.cifras b.holo.en-puntos::after { animation-duration: 4.2s; }
+
+/* ronda 10: el papel del diagnóstico, al principio de su columna, para que su copia holográfica quepa a su derecha */
+@media (min-width: 900px) { .impresora { justify-self: start; } }
 
 /* la oficina: el rótulo del departamento, hecho de puntos */
 .ofi-titulo { position: relative; height: 56px; margin-top: 24px; }

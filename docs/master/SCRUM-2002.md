@@ -435,3 +435,33 @@ A9: sin fallo que generalice — fase de propuesta, todo fuera del repo; lo que 
 - **Tests:** los mismos 33 ficheros de la ronda 8: 241 pruebas, 239 en verde y 0 fallos. Los 2 saltados son los de Postgres con turno (`# SKIP` leído en el TAP). No se corrió el `npm test` entero.
 
 **Para el fundador:** recargar `http://127.0.0.1:4778/consultoria/?diag` (Ctrl+F5). Debe verse el cerebro y la caja debe traer la línea `forma:`.
+
+## Ronda 10 — las ocho mejoras del fundador (S7, 11-dic-2026)
+
+**Encargo:** orquestador, sesion-7, ronda 10, sobre 9715a03f4. Lista literal del fundador y sus 5 fotos en `panel-yaqu/fotos/` (foto-mxizui19 … foto-mxizx5ts). Todo se mide con el banco de perfil REAL: Chrome con ventana, GPU real y SIN `--force-color-profile=srgb`, a nivel 5/5 con bloom (58.498 puntos), que es lo que tiene él. Banco: `consultoria-v3-propuesta/ronda10/banco.mjs`. Capturas: `ronda10/capturas/antes/` y `ronda10/capturas/despues/`, con el mismo encuadre.
+
+**Por qué salían quemadas las secciones (medido):** no fue el arreglo de alfa de la ronda 9. Las formas de método, oficina, IA y recibo se pensaron para unos 16.000 puntos, y a nivel 5 se pintan 58.498 con bloom. En luz aditiva eso es 3,6 veces más luz en el mismo sitio. En el recibo, además, las 8 filas medían una celda de trama de alto y apilaban unos 175 puntos por celda.
+
+**Qué cambia** (solo `public/consultoria/`: `particulas.js`, `consultoria.js` y `consultoria.css`; ningún texto visible, ninguna dependencia, ningún binario):
+1. **La intro crece poco a poco.** Dura 5,2 s en vez de unos 3,5. El umbral de aparición va de abajo arriba (tronco → lóbulos), con una curva más lenta, y cada punto destella al llegar (`uLlega`, solo durante la intro). ANTES estaba casi entero a 1–1,5 s. DESPUÉS a 2,5 s hay un tercio, a 3,5 s la silueta y a 4,5 s el cerebro entero.
+2. **Las cifras suben despacio y en puntos.** Tardan 4,2 s, con curva `1-(1-p)^3` y 0,28 s de retraso. ANTES llegaban a su valor en ~1,5 s. DESPUÉS: t=1 s 1245·22·40 · t=2 s 1734·35·78 · t=3 s 1911·41·95 · t=4 s 1937·42·100. Mientras cuentan se dibujan como matriz de puntos en un lienzo `.cifra-cv` (el mismo lenguaje que los puntos del cerebro): filas que laten y un temblor que se asienta. Al llegar vuelve el número de texto y los puntos se apagan en 0,7 s. El valor final es `data-fin`, sin cambio.
+3. **El cerebro principal estalla con un clic, también encima del nombre.** El clic pasa por el hueco del título y por la «Qu». **MI LECTURA de «solo la QU»:** de las letras, solo estalla la «Qu» de puntos, junto con el cerebro; «Ya», el subtítulo, las cifras y los botones no. **«Si el modelo es muy grande»:** si la figura ocupa más de media pantalla de alto, solo estalla la zona del clic (peso `exp(-d²/R²)`, R = 0,4). Si no, estalla el modelo entero, como antes.
+4. **El riel del enfoque.** Era un `--p` de CSS que iba de 0 a 1 en 420 px de scroll. Ahora es un lienzo `.riel-cv`:
+   - el objetivo se reparte en el 62 % de la pantalla, y lo dibujado avanza como mucho un 28 % del riel por segundo;
+   - los puntos sin encender respiran, la cabeza lleva halo y una estela, y cada nodo enciende un anillo al llegar;
+   - los pilares entran escalonados (número → título → texto, con desenfoque que se aclara) y un conector de puntos baja del nodo;
+   - con movimiento reducido se queda el camino CSS de antes.
+5. **Menos saturación** en método, oficina, IA y recibo: lo no-imagen se multiplica por `otra = min(1, (16000/dibujados)^0,8)` (9.000 en móvil), y el bloom de las secciones baja a un 25 % del del hero.
+6. **El centro de la oficina usa el cerebro NUEVO de puntos** (el de la imagen, escala 0,46, mirando siempre a cámara con su propio giro suave).
+7. **La IA propia usa el cerebro NUEVO** para el 88 % de sus puntos (escala 0,82), con la misma orientación a cámara; el 12 % restante son los pictogramas.
+8. **El recibo holográfico** deja de esconderse detrás del papel. A ≥ 900 px va a la derecha del papel, entero, si cabe; si no, se queda donde estaba. Va más tenue: filas de 2 celdas de alto con temblor dentro de la celda, y alfa 0,5 en vez de 0,85.
+
+**Medido** (11-dic, 1920×905, DPR 1, RTX 2060 ANGLE D3D11, perfil de color real):
+- Nivel 5/5 con bloom a 60 fps en el hero y en todas las secciones. **1 contexto WebGL** en escritorio y en móvil.
+- Móvil a 390 (DPR 2): nivel 2/2, 60 fps, `scrollWidth` 390 (sin desborde).
+- Movimiento reducido: dos fotos con 1,5 s de diferencia, idénticas. Las cifras, en su valor final (1937 · 42 · 100).
+- Luz en la sección, % de píxeles por encima de 250 en el recorte central (es la métrica del banco; la de rondas anteriores medía siempre lo alto del documento y se corrigió): método 0,82 %, oficina 0,04 %, IA 0,12 %. En el diagnóstico la métrica incluye el papel blanco y no sirve; se juzga por la captura.
+- **Guards de S3** (`C:/yaqu-wt/s3-10dic-2004`, con `CONSULTORIA_PUBLIC` = este árbol): peso 0 · 0 (el js viaja con 49,7 KB, +6,2 KB sobre la ronda 9; techo 400 KB) · pantalla 0 · 0 · sin-movimiento 0 · 0 · **texto 67**, la misma cifra que las rondas 8 y 9 (ningún texto visible cambia).
+- **Tests:** 34 ficheros (consultoría, `public*`, microcopy, `scrum480`, `scrum514`, `scrum709`, `scrum1215i`, `scrum1866`, `scrum1956c`, `scrum985`, `scrum337`, `scrum2019`): 244 pruebas, 242 en verde y 0 fallos. Los 2 saltados son los de Postgres de SCRUM-2003 (`# SKIP` leído en el TAP). La lista de la ronda 9 era de 33 y no se pudo reconstruir exacta; esta la contiene con un fichero más o menos. No se corrió el `npm test` entero.
+- Lo que no se ha medido: el Chrome del fundador en su monitor. Se mide en la misma máquina sin la bandera sRGB, que es lo más cercano.
+- **Pendiente visto en el banco:** en móvil, el cerebro de la IA propia se ve pequeño en el encuadre medido. Puede ser que la foto pille la transición. No lo pidió el fundador, así que no se tocó.

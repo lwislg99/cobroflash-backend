@@ -37,8 +37,16 @@
     // uPulso = fuerza de las chispas (0 con movimiento reducido); uDen: con menos puntos (móvil) cada uno
     // brilla algo más
     'uniform float uImg; uniform float uPulso; uniform float uDen;',
+    // ronda 10: uOtra = brillo de las formas que NO son el cerebro de puntos, compensado por cuántos puntos se pintan
+    // (se diseñaron con 16.000 y la calidad adaptativa sube a 60.000: salían 3,7 veces más encendidas);
+    // uAlphaI = brillo del cerebro de puntos (también cuando va dentro de la oficina o de la IA propia);
+    // uRB = su giro propio (lo pinta siempre de cara, como el del principio); uBoomR = radio de la explosión
+    // (0 = toda la figura); uLlega = destello de los puntos que llegan a su sitio (la intro)
+    'uniform float uOtra; uniform float uAlphaI; uniform vec2 uRB; uniform float uBoomR; uniform float uLlega;',
     'varying float vA; varying float vB; varying float vC; varying float vS; varying float vK; varying vec3 vCo;',
     'vec3 gira(vec3 p, float cy, float sy, float cx, float sx) { p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy); return vec3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx); }',
+    // ronda 10: el giro inverso de `gira` (primero deshace el cabeceo y después la guiñada)
+    'vec3 desgira(vec3 p, float cy, float sy, float cx, float sx) { p = vec3(p.x, p.y * cx + p.z * sx, -p.y * sx + p.z * cx); return vec3(p.x * cy - p.z * sy, p.y, p.x * sy + p.z * cy); }',
     'void main() {',
     // aG = grupo + 0,9 × umbral de capa: decenas = nudo del cable, unidades = departamento, decimales = capa
     '  float kn = floor(aG.x / 10.0 + 0.01); float og = floor(aG.x - kn * 10.0 + 0.01); float t2 = fract(aG.x) / 0.9;',
@@ -46,6 +54,13 @@
     '  vec3 q2 = aP2;',
     '  if (og > 6.5) { float u = clamp(length(q2.xz) / 1.25, 0.001, 1.0); q2 = q2 / u * (0.08 + 0.92 * fract(u + uT * 0.11)); }',
     '  vec3 p = aP0 * uW[0] + aP1 * uW[1] + q2 * uW[2] + aP3 * uW[3] + aP4 * uW[4] + aP5 * uW[5];',
+    // ronda 10 (el fundador: «el cerebro que está en el medio es el antiguo, no el nuevo»): el centro de la oficina
+    // (grupo 6) y el cerebro de la IA propia (aG.w ≥ 2) son el cerebro de puntos. Se pintan de cara con su propio
+    // giro (uRB): se deshace el giro de la escena para su parte, así no se ve de canto ni desde arriba
+    '  float esI = step(1.5, aG.y);',
+    '  float bbO = esI * step(abs(og - 6.0), 0.5) * uW[2], bbA = esI * step(1.5, aG.w) * uW[3];',
+    '  float cy = cos(uRot.x), sy = sin(uRot.x), cx = cos(uRot.y), sx = sin(uRot.y);',
+    '  if (bbO + bbA > 0.0005) { vec3 pb = q2 * bbO + aP3 * bbA; p += desgira(gira(pb, cos(uRB.x), sin(uRB.x), cos(uRB.y), sin(uRB.y)), cy, sy, cx, sx) - pb; }',
     '  float a1 = aR.y * 43.98, b1 = (fract(aR.y * 7.31) - 0.5) * 3.1, rq = 3.0 + 5.0 * fract(aR.y * 13.7 + aR.w);',
     '  vec3 nube = vec3(cos(b1) * cos(a1) * rq, sin(b1) * rq * 0.7, cos(b1) * sin(a1) * rq * 0.5 - 1.0);',
     '  float um = mix(aR.z, t2, uCapa);',
@@ -54,13 +69,16 @@
     '  float f = aR.y * 6.2831;',
     // en el cerebro la deriva casi se apaga: 6 px de vaivén borraban surcos de 2 px
     '  p += uDeriva * (1.0 - 0.85 * (uW[0] + uW[3])) * vec3(sin(uT * 0.53 + f), cos(uT * 0.41 + f * 1.7), sin(uT * 0.37 + f * 2.3));',
-    '  float cy = cos(uRot.x), sy = sin(uRot.x), cx = cos(uRot.y), sx = sin(uRot.y);',
     '  p = gira(p, cy, sy, cx, sx);',
     '  float bw = uW[0] + uW[3];',
     // ronda 6: los puntos de la imagen (aG.y = 2 + luz del píxel; aG.z = blancura); img = cuánto pesan ahora
-    '  float esI = step(1.5, aG.y), img = esI * uW[0], lum = clamp(aG.y - 2.0, 0.0, 1.0);',
-    // ronda 7: aG.w = 1 en la capa trasera (la cara de atrás del sólido, tenue); pz = profundidad ya girada
-    '  float atras = aG.w, pz = p.z;',
+    // (ronda 10: también dentro de la oficina y de la IA propia)
+    '  float img = esI * uW[0] + bbO + bbA, lum = clamp(aG.y - 2.0, 0.0, 1.0);',
+    // ronda 7: aG.w = 1 en la capa trasera (la cara de atrás del sólido, tenue); pz = profundidad ya girada.
+    // Ronda 10: aG.w lleva +2 en los puntos del cerebro de la IA propia
+    '  float atras = aG.w - 2.0 * step(1.5, aG.w), pz = p.z;',
+    // ronda 10: los que están llegando a su sitio (r a medias) destellan; solo en la intro
+    '  float vuela = r * (1.0 - r) * 4.0 * uLlega;',
     // el borde que brilla en el cerebro CALCULADO (respaldo, oficina e IA propia): normal de un elipsoide
     '  vec3 nn = gira(normalize((aP0 * uW[0] + aP3 * uW[3]) / vec3(0.75, 0.66, 1.0) + vec3(0.0, 0.0001, 0.0)), cy, sy, cx, sx);',
     '  float rim = bw * (1.0 - esI) * pow(1.0 - abs(nn.z), 3.0);',
@@ -91,6 +109,9 @@
     '    float pp = clamp((uBoom.z - 0.1 * fract(aR.y * 29.0)) / 0.9, 0.0, 1.0);',
     '    float kb = pp < 0.22 ? 1.0 - pow(1.0 - pp / 0.22, 3.0) : 1.0 - smoothstep(0.0, 1.0, (pp - 0.22) / 0.78);',
     '    vec2 dv = sc - vec2(uBoom.x * uAsp, uBoom.y); float an = aR.y * 131.9;',
+    // ronda 10 (el fundador: «que explote solo la zona que has dado si el modelo es muy grande»): con radio,
+    // solo se abre lo que rodea al clic; sin él (figura pequeña), toda
+    '    if (uBoomR > 0.0) kb *= exp(-dot(dv, dv) / (uBoomR * uBoomR));',
     '    vec2 dir = normalize(dv / (length(dv) + 0.05) * 1.1 + vec2(cos(an), sin(an)) * 0.95 + vec2(0.0, 0.3));',
     '    sc += dir * (0.1 + 0.42 * fract(aR.y * 17.31 + aR.w)) * kb - vec2(0.0, 0.22 * pp * pp * kb);',
     '    mon = kb * step(0.9, fract(aR.y * 11.3));',
@@ -114,21 +135,27 @@
     // ronda 7: sin la imagen debajo, el cuerpo de cada circunvolución lo rellenan puntos más gordos y tenues
     // (2,3 px); las crestas, finos y vivos (1,2 px)
     '  float tamI = uPx * (mix(2.3, 1.2, smoothstep(0.22, 0.55, lum)) + 1.4 * chispa) * (1.0 - 0.3 * atras) * clamp(uEsc * 1.1, 0.6, 1.2) * (1.0 + 1.6 * dis) * (1.0 + 3.2 * mon);',
-    '  gl_PointSize = max(1.0, mix(tamA, tamI, img));',
+    '  gl_PointSize = max(1.0, mix(tamA, tamI, img) * (1.0 + 0.7 * vuela));',
     '  vA = min(1.0, uAlpha * (0.55 + 0.9 * aR.w) * tw * hondo * cara * (0.15 + 0.85 * r) * brillo * (1.0 - 0.72 * dis));',
     // los de la imagen brillan según su píxel y se apagan mientras la imagen se ve (uImg, solo ya con movimiento
     // reducido); la chispa, encima. Ronda 7: la capa trasera, a un tercio, y lo que el giro aleja, más apagado
     // (la luz de ref-obj4 vive casi toda entre 0,1 y 0,35: se estira, para que el cuerpo de cada circunvolución
     // se lea y los surcos, a oscuras, la separen)
     '  float gl2 = smoothstep(0.05, 0.6, lum);',
-    '  float aI = uAlpha * (0.5 + 2.2 * gl2 * gl2) * (0.15 + 0.85 * r) * (1.0 - 0.6 * dis) * uDen * (1.0 - 0.66 * atras) * (0.5 + 0.5 * smoothstep(-0.85, 0.75, pz));',
-    '  vA = mix(vA, min(1.0, aI * (1.0 - uImg) + 0.8 * chispa * uAlpha), img);',
+    // ronda 10: con su propio brillo (uAlphaI) y, en la IA propia aprobada, la base encendida
+    '  float aI = uAlphaI * (0.5 + 2.2 * gl2 * gl2) * (0.15 + 0.85 * r) * (1.0 - 0.6 * dis) * uDen * (1.0 - 0.66 * atras) * (0.5 + 0.5 * smoothstep(-0.85, 0.75, pz)) * (1.0 + anillo);',
+    // ronda 10: las demás formas, compensadas por densidad (uOtra)
+    '  vA = mix(vA * uOtra, min(1.0, aI * (1.0 - uImg) + 0.8 * chispa * uAlphaI), img);',
+    '  vA = min(1.0, vA * (1.0 + 1.4 * vuela));',
     '  vA = mix(vA, 0.9, mon);',
     '  vB = mix(max(step(0.965, aR.w), max(sel * 0.55, max(luz * 0.45, max(nucleo * 0.35, max(rim * 0.5, anillo * 0.6))))), chispa, img);',
+    '  vB = max(vB, 0.75 * vuela);',
     // ronda 7, el color de ref-obj4 por la luz del píxel: sombra #10392F → cuerpo #47E6AA → crestas #82FFD1
     // (las crestas también donde el píxel era blanquecino)
     '  vCo = mix(vec3(0.063, 0.224, 0.184), vec3(0.278, 0.902, 0.667), smoothstep(0.07, 0.3, lum));',
     '  vCo = mix(vCo, vec3(0.51, 1.0, 0.82), max(smoothstep(0.42, 0.8, lum), aG.z * step(0.4, lum)));',
+    // ronda 10: el que llega, blanquecino (el realce del fragmento lo mezcla con vB)
+    '  vCo = mix(vCo, vec3(0.85, 1.0, 0.94), 0.6 * vuela);',
     '}'
   ].join('\n');
   var FS = [
@@ -263,7 +290,7 @@
     enlaza(gl, pr);
     gl.useProgram(pr);
 
-    var n = 0, o = [0, 0, 0, 1, -1, 0, 0, 0], k;
+    var n = 0, o = [0, 0, 0, 1, -1, 0, 0, 0, 0], k; // ronda 10: o[8] = 1 si el punto de la IA propia es su cerebro de puntos
     var ATA = []; // ronda 6: los atributos de los puntos, para volver a atarlos tras pintar la imagen
     function atributo(nombre, datos, tam) {
       var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, datos, gl.STATIC_DRAW);
@@ -379,9 +406,10 @@
       for (i = 0; i < cuantas; i++) {
         capa = 0;
         for (k = 0; k < N; k++) {
-          o[3] = 1; o[4] = -1; o[5] = 0; o[6] = 0; o[7] = 0; op.estados[k](i, rnd, o); P[k][i * 3] = o[0]; P[k][i * 3 + 1] = o[1]; P[k][i * 3 + 2] = o[2];
+          o[3] = 1; o[4] = -1; o[5] = 0; o[6] = 0; o[7] = 0; o[8] = 0; op.estados[k](i, rnd, o); P[k][i * 3] = o[0]; P[k][i * 3 + 1] = o[1]; P[k][i * 3 + 2] = o[2];
           // la primera forma (el cerebro) da la luz y la blancura de su píxel, si sale de la imagen (o[5..7])
           if (k === 0) { peso0 = o[3]; G[i * 4 + 1] = o[5]; G[i * 4 + 2] = o[6]; G[i * 4 + 3] = o[7]; }
+          if (k === 3 && o[8]) G[i * 4 + 3] += 2; // ronda 10: cerebro de puntos de la IA propia
           if (o[4] >= 0) capa = Math.min(1, o[4]); // una forma puede declarar su orden de construcción por capas (la IA propia)
         }
         // la primera forma puede pedir más o menos protagonismo por punto (o[3]): los surcos del cerebro, más
@@ -407,7 +435,7 @@
     if (op.n) genera(op.n);
     var U = {};
     ['uW', 'uT', 'uRot', 'uAsp', 'uEsc', 'uCen', 'uBuild', 'uAlpha', 'uPx', 'uSz', 'uDeriva', 'uC', 'uC2', 'uM', 'uMR', 'uSel', 'uLit', 'uCapa', 'uOk', 'uBoom',
-      'uImg', 'uPulso', 'uAcc', 'uDen'].forEach(function (u) { U[u] = gl.getUniformLocation(pr, u); });
+      'uImg', 'uPulso', 'uAcc', 'uDen', 'uOtra', 'uAlphaI', 'uRB', 'uBoomR', 'uLlega'].forEach(function (u) { U[u] = gl.getUniformLocation(pr, u); });
     // ronda 5: los colores del brief del fundador (11-dic): verde #47E6AA y acento #82FFD1
     var col = op.color || [0.278, 0.902, 0.667];
     gl.uniform3f(U.uC, col[0], col[1], col[2]);
@@ -546,6 +574,12 @@
         gl.uniform1f(U.uCapa, u.capa || 0);
         gl.uniform1f(U.uOk, u.ok || 0);
         var bm = u.boom; gl.uniform4f(U.uBoom, bm ? bm[0] : 0, bm ? bm[1] : 0, bm ? bm[2] : 0, bm ? 1 : 0);
+        // ronda 10: brillo de las demás formas, brillo y giro del cerebro de puntos, radio de la explosión, destello
+        gl.uniform1f(U.uOtra, u.otra == null ? 1 : u.otra);
+        gl.uniform1f(U.uAlphaI, u.alphaI == null ? (u.alpha == null ? 1 : u.alpha) : u.alphaI);
+        gl.uniform2f(U.uRB, u.rb ? u.rb[0] : 0, u.rb ? u.rb[1] : 0);
+        gl.uniform1f(U.uBoomR, bm && bm[3] ? bm[3] : 0);
+        gl.uniform1f(U.uLlega, u.llega || 0);
         gl.uniform1f(U.uPulso, u.pulso || 0);
         // ronda 7: referencia 70.000 (antes 45.000); ronda 8: con los que se PINTAN, no con los calculados
         gl.uniform1f(U.uDen, Math.min(1.8, Math.sqrt(70000 / Math.max(1, nd))));
@@ -617,12 +651,12 @@
     if (suma <= 0) throw new Error('imagen: sin luz');
     // ronda 7: el 80 % es la cara de delante; el resto, la de atrás (solo donde hay sólido: corteza y cerebelo)
     var SH = IMG_ALTO, SW = SH * W / H, rnd = azar(5), k = 0.97 * 0.8 * cuantas / suma;
-    var P = new Float32Array(cuantas * 3), L = new Float32Array(cuantas), B = new Float32Array(cuantas), A = new Float32Array(cuantas), n = 0;
+    var P = new Float32Array(cuantas * 3), L = new Float32Array(cuantas), B = new Float32Array(cuantas), A = new Float32Array(cuantas), Y = new Float32Array(cuantas), n = 0;
     var hz = [0, 0];
     function pon(px, py, Z, lu, bl, atras) {
       var cz = (4.2 - Z) / 4.2; // sin giro, proyecta justo encima de su píxel
       P[n * 3] = (px - 0.5) * SW * cz; P[n * 3 + 1] = (0.5 - py) * SH * cz; P[n * 3 + 2] = Z;
-      L[n] = lu; B[n] = bl; A[n] = atras; n++;
+      L[n] = lu; B[n] = bl; A[n] = atras; Y[n] = py; n++; // ronda 10: Y = altura en la imagen (la IA propia se construye de abajo arriba)
     }
     for (y = 0; y < h && n < cuantas; y++) for (x = 0; x < w && n < cuantas; x++) {
       i = y * w + x; var q = k * peso[i], c = Math.floor(q) + (rnd() < q - Math.floor(q) ? 1 : 0);
@@ -639,7 +673,7 @@
       }
     }
     if (n % 7919 === 0) n--; // deImagen recorre los puntos con paso 7919: n no puede ser múltiplo suyo
-    return { n: n, P: P, L: L, B: B, A: A, med: [SW / 2, SH / 2] };
+    return { n: n, P: P, L: L, B: B, A: A, Y: Y, med: [SW / 2, SH / 2] };
   }
   /** Ronda 7: la profundidad de un píxel de ref-obj4 (recorte de 1120×860; px, py en 0..1). Cada parte de la
    *  figura es un sólido sencillo medido sobre la imagen: la corteza y el cerebelo, cúpulas (elipsoides) sobre
@@ -771,11 +805,14 @@
   }
 
   /** La oficina: seis departamentos en anillo alrededor de YaQu IA, unidos por hilos. */
-  var OFI_R = 1.25, OFI_Y = -0.3;
+  var OFI_R = 1.25, OFI_Y = -0.3, OFI_CER = 0.46; // ronda 10: escala del cerebro de puntos en el centro
   function centroDep(k, o) { var a = k / 6 * 6.2831853 + Math.PI / 6; o[0] = OFI_R * Math.cos(a); o[1] = OFI_Y; o[2] = OFI_R * Math.sin(a); return o; }
   function oficina(i, rnd, o) {
     var g = i % 8, t = rnd();
     if (g === 6) { // YaQu IA: un cerebro sobre su base de anillos (F4)
+      // ronda 10: el cerebro de puntos (la imagen trae su base de anillos), pequeño y apoyado en el suelo de la
+      // oficina. El sombreador lo pinta de cara (sin el giro de la oficina)
+      if (IMG) { deImagen(i, rnd, o); o[0] *= OFI_CER; o[1] = o[1] * OFI_CER + OFI_Y + 0.02 + 0.99 * OFI_CER; o[2] *= OFI_CER; return o; }
       if (t < 0.22) return anillos(rnd, o, 0, OFI_Y + 0.02, 0, 0.62);
       cerebroCuerpo(i, rnd, o); o[0] *= 0.36; o[1] = 0.1 + o[1] * 0.36; o[2] *= 0.36;
       return o;
@@ -819,8 +856,21 @@
   var IA_RY = 1.25, IA_C = Math.cos(IA_RY), IA_S = Math.sin(IA_RY);
   var IA_ICO = [[-1.3, 0.58, 0.34], [1.32, 0.66, 0.64], [1.26, -0.5, 0.93]]; // [x, y] en pantalla, capa
   function acota01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+  var IA_CER = 0.82, IA_DY = -0.2; // ronda 10: escala y altura del cerebro de puntos de la IA propia
   function iaPropia(i, rnd, o) {
     var t = rnd(), u, v;
+    // ronda 10 (el fundador: «sigue el cerebro antiguo»): con la imagen, el 88 % es el cerebro de puntos, de cara
+    // (el sombreador deshace el perfil de la escena para él). Se construye de abajo arriba: base de anillos,
+    // tronco, corteza; o[8] lo marca para el sombreador
+    if (IMG && t < 0.88) {
+      deImagen(i, rnd, o);
+      var py = IMG.Y[(i * 7919) % IMG.n];
+      o[0] *= IA_CER; o[1] = o[1] * IA_CER + IA_DY; o[2] *= IA_CER;
+      o[4] = py > 0.835 ? 0.06 * rnd() : 0.1 + 0.8 * acota01((0.835 - py) / 0.795) + rnd.gauss() * 0.015;
+      o[8] = 1;
+      return o;
+    }
+    // el resto (t ≥ 0,88), los tres pictogramas; la base de anillos ya la trae la imagen
     if (t < 0.07) { anillos(rnd, o, 0, Y_BASE, -0.2, 1.05); o[4] = 0.06 * rnd(); return o; }
     if (t < 0.88) { cerebroCuerpo(i, rnd, o); o[4] = 0.1 + 0.8 * acota01((o[1] + 1) / 1.75) + rnd.gauss() * 0.015; return o; }
     var k = Math.min(2, Math.floor((t - 0.88) / 0.04)), s = rnd(), W = 0.21, H = 0.18, a = rnd() * 6.2831853;
@@ -887,10 +937,12 @@
     } else if (t < 0.36) { x = -0.26 + rnd() * 0.52; y = 0.74 + rnd() * 0.07; }
     else if (t < 0.84) {
       var f = Math.floor(rnd() * 8), largo = 0.5 + 0.45 * ((f * 0.618) % 1);
-      x = -0.43 + rnd() * 0.86 * largo; y = 0.5 - f * 0.15;
+      x = -0.43 + rnd() * 0.86 * largo; y = 0.5 - f * 0.15 - (rnd() < 0.5 ? 0 : P);
       if (f % 3 === 2) y += 0.03;
     } else { var izq = rnd() < 0.5; x = izq ? -0.43 + rnd() * 0.3 : 0.2 + rnd() * 0.23; y = -0.74 + rnd() * 0.06; }
-    o[0] = trama(x, P); o[1] = trama(y, P); o[2] = rnd.gauss() * 0.01;
+    // ronda 10: las filas tenían 1 celda de alto y con 58k puntos apilaban ~175 por celda (quemado
+    // aunque bajara el alfa); ahora 2 celdas de alto y un temblor dentro de la celda
+    o[0] = trama(x, P) + (rnd() - 0.5) * P * 0.4; o[1] = trama(y, P) + (rnd() - 0.5) * P * 0.4; o[2] = rnd.gauss() * 0.01;
     return o;
   }
 
