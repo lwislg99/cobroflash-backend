@@ -18,8 +18,8 @@
 // modal viejo; la importación la sirven `/import/analizar` y `/import/ejecutar` (SCRUM-1905b). Los
 // casos de este fichero NO se retiran (guard 810b: ningún test baja en la parte 1): los de la ruta
 // pasan a las rutas NUEVAS del mismo router con la misma intención —el .xlsx real se lee como
-// tabla, no como basura binaria, y el cliente se crea igual que con un CSV—, y `xlsxATextoCsv` se
-// sigue probando mientras exista (declarada sin llamador hasta SCRUM-1962, la parte 2).
+// tabla, no como basura binaria, y el cliente se crea igual que con un CSV—. `xlsxATextoCsv` lo
+// borró la parte 2 (11-dic-2026), y su control pasó a `leerFichero` del motor.
 // Handlers REALES del router con `reqDeSesion` (SCRUM-1344), como `scrum1905-importador-motor`.
 
 import test from 'node:test';
@@ -28,7 +28,8 @@ import { ZipArchive } from 'archiver';
 import { PassThrough } from 'node:stream';
 import { prisma } from '../dist/core/db/prisma.js';
 import routerModulo from '../dist/modules/system/app/routes/customersAdmin.routes.js';
-import { pareceXlsx, xlsxATextoCsv } from '../dist/modules/system/domain/importarClientes.service.js';
+import { pareceXlsx } from '../dist/modules/system/domain/importarClientes.service.js';
+import { leerFichero } from '../dist/modules/system/domain/importadorClientes/motor.js';
 import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const router = routerModulo.default ?? routerModulo;
@@ -146,10 +147,14 @@ test('SCRUM-1022 · CONTROL: pareceXlsx distingue el ZIP de un CSV normal', asyn
   assert.equal(pareceXlsx(Buffer.from([])), false, 'un buffer vacío no debe reventar la comprobación');
 });
 
-test('SCRUM-1022 · CONTROL: xlsxATextoCsv da el mismo shape que decodificarCsv().texto', async () => {
+test('SCRUM-1022 · CONTROL: leerFichero da la misma tabla de un .xlsx que de su CSV', async () => {
   const xlsx = await construirXlsxReal([['nombre', 'telefono', 'email'], ['José García', '612345678', 'jose@example.com']]);
-  const texto = await xlsxATextoCsv(xlsx);
-  assert.equal(texto, 'nombre;telefono;email\r\nJosé García;612345678;jose@example.com');
+  const deXlsx = await leerFichero(xlsx);
+  const deCsv = await leerFichero(Buffer.from('nombre;telefono;email\r\nJosé García;612345678;jose@example.com', 'utf8'));
+  assert.equal(deXlsx.origen, 'xlsx', 'decide por la FIRMA del fichero');
+  assert.equal(deCsv.origen, 'csv');
+  assert.deepEqual(deXlsx.filas, deCsv.filas);
+  assert.deepEqual(deXlsx.filas, [['nombre', 'telefono', 'email'], ['José García', '612345678', 'jose@example.com']]);
 });
 
 // ── rojo → verde: la ruta real (desde SCRUM-1955, las rutas NUEVAS del mismo router) ──

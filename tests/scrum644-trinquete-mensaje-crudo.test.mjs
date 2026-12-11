@@ -64,7 +64,7 @@ const CENSO_HEREDADO = Object.freeze({
   'albaranDetailView.js': 9,
   'api.js': 1,
   'app.js': 1,
-  'csvImport.js': 2,
+  // csvImport.js: 2 → 0 (SCRUM-1955 parte 2, 11-dic-2026): el fichero se borra con sus 2 sitios. Sale de la tabla.
   'customersView.js': 3,
   'expensesView.js': 1,
   'exportView.js': 1,
