@@ -184,7 +184,8 @@ A9: sin fallo que generalice — tramo de obra pequeño y en verde a la primera,
 | la ficha y la del cliente | sin tocar: leen `jobStatusMeta`, así que dicen «Por hacer» solas. |
 | `tests/scrum2010-cuatro-estados-b1.test.mjs` | nuevo (① tira, ① control negativo, ② píldoras, ③ fecha como dato, ④ lo guardado no cambia), con 4 mutaciones. |
 | `tests/scrum2009-trabajos-por-hacer.test.mjs` | **cambio de exigencia DECLARADO** (mío): la tira de ①, y en ③ el vencido se busca en «Por hacer» (ya no hay pestaña «Agendado»). |
-| `tests/scrum1725-lista-operario-sin-cobro.test.mjs` | **cambio de exigencia DECLARADO** (de S2): `PESTANAS` nuevas; el control negativo «pestaña a cero» de ② se MUDA entero a 2010 ① (esta población ya no tiene ninguna a cero). El cruce vacío estado × cobro de ③ sigue aquí. |
+| `tests/scrum1725-lista-operario-sin-cobro.test.mjs` | **cambio de exigencia DECLARADO** (de S2): `PESTANAS` nuevas; el control negativo «pestaña a cero» de ② se MUDA entero a 2010 ① (esta población ya no tiene ninguna a cero). El cruce vacío estado × cobro de ③ sigue aquí. Mutación nº5 (los contadores) **re-anclada** a la línea nueva de la tira, con OK del orquestador (abajo). |
+| `scripts/guard-lista-trabajos-917.mjs` | **cambio de exigencia DECLARADO, con OK del orquestador ANTES** (abajo): A.4 = la tira de 5; B.3 = «Sin fecha». Igual de estricto o más, nunca más laxo. |
 
 Lo que NO cambia, y lo sujeta ④: `JOB_STATES`, `TRANSITIONS` (`terminado: ['cerrado']`) y «Agendar» escribiendo
 `agendado` (el portal, `customerPortal.routes.ts:188`, y el historial, `historialDelCliente.ts:80`, lo buscan).
@@ -199,6 +200,50 @@ fundador para ver todo lo pendiente de trabajo. Si se quiere que la pestaña sea
 pasaba ya, porque es el candado de «no se toca lo guardado». Después: 2010 5/5 · 2009 · 1725 en verde (16/16).
 
 Mutaciones: catálogo → `tests/scrum2010-cuatro-estados-b1.test.mjs`.
+
+### `guard:lista-trabajos-917`: el guard se cambia a la especificación nueva, no se baja (regla 41)
+
+**Autorización:** OK del orquestador en el encargo del relevo del 11-dic («MI LECTURA, por delegación»). La
+decisión de fondo es del fundador: `decision-2010-estados` = «b», `panel-yaqu/eventos.log`, 2026-12-11T07:03:38.048Z.
+«Sin fecha» lo firmó el orquestador por delegación (SCRUM-1656 c.23380). Le puso tres condiciones: ① igual de
+estricto o más, ② rojo contra el código viejo y ③ declararlo aquí.
+
+| comprobación | antes (2009) | ahora (2010 B1) | ¿más laxo? |
+|---|---|---|---|
+| A.4 tira | igualdad exacta con Por hacer · **Sin agendar · Agendado** · En curso · Terminado · Cerrado · Todos, con cuentas y pulsada | igualdad exacta con **Por hacer · En curso · Terminado · Cerrado · Todos**, con cuentas y pulsada | no: misma igualdad exacta |
+| A.4 «Por hacer» pulsada | las píldoras valen si están entre las etiquetas **que devuelve el producto** (`jobStatusMeta`) | las píldoras valen solo si son las **literales** «Por hacer» / «En curso» | **más estricto**: antes aceptaba cualquier rótulo que dijera el código |
+| B.3 sin fecha | el trabajo 4 tiene la celda **vacía** | los **tres** «Por hacer» sin fecha del fixture (4, 5 y 6) dicen **exactamente** «Sin fecha» | **más estricto**: de un trabajo a tres, y texto exacto |
+| B.3 con fecha | el 3 enseña algo en Fecha | el 3 enseña su fecha sin «Sin fecha», y **ninguna** fila con fecha dice «Sin fecha» | **más estricto**: comprobación nueva |
+
+**Rojo → verde, con control negativo:**
+- Código nuevo (rama, 999d4c9cd): **57 de 57**, salida 0.
+- **Control negativo:** el guard nuevo contra el front de antes de B1 (`api.js` y `jobsView.js` de `0169e7cff`, puestos
+  en su sitio y restaurados después): **3 de 57 en rojo**, salida 1. Cae A.4, la tira (sale la de 7). Cae A.4 en
+  «Por hacer», porque las píldoras dicen «Agendado» y «Sin agendar». Y cae B.3, con `4=«» · 5=«» · 6=«»`.
+- **Mutación de la comprobación nueva** (escribir «Sin fecha» también en las filas con fecha): **1 de 57 en rojo**
+  (B.3 «dom, 13 dic, 08:00 Sin fecha»), y el fichero queda restaurado. Con la versión de 2009 esta mutación pasaba, según el código (no lo he corrido): solo pedía que el 3 enseñara algo.
+- Los otros guards de Trabajos, sin tocar y en verde: `guard:lista-trabajos` (816) salida 0, `guard-escalera-por-estado`
+  salida 0 y `guard-detalle-trabajo-917` 260/260.
+
+### Mutación nº5 de scrum1725, re-anclada
+
+Su `de` estaba en la línea de la tira que reescribe B1 (`JOBS_ESTADOS_DE_LA_LISTA.map(...)`), así que no aplicaba.
+Ahora vive en `JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)])`
+y hace lo mismo: la cuenta de cada pestaña pasa a ser el total. **MUERE** en «SCRUM-1725i ① · pestañas de ESTADO con
+contador», y lo que falla son los contadores (`'En curso 4'` ≠ `'En curso 1'`, `'Terminado 4'` ≠ `'Terminado 1'`). Sí
+vigila los contadores.
+
+### Cifras (11-dic, rama `scrum-2010-estados-del-trabajo` sobre `b47621efc`)
+
+- 2010 + 2009 + 1725: **16/16**.
+- Mutaciones de los tres catálogos (1725 ×10, 2009 ×3, 2010 ×4), cada una aplicada en su sitio y restaurada:
+  **17 de 17 MUEREN**, sin ningún NO APLICA.
+- Vecinos: **322 ficheros**. Son los que nombran `jobsView`, `jobStatusMeta`, `JOBS_`, `status-pill`, `api.js`,
+  «Sin agendar», «Agendado», la ficha, `JOB_ACTION_REGISTRY`, `jobs.routes`, el portal o el historial del cliente.
+  Resultado: **2779 tests, 2744 pass · 0 fail · 35 skip**. Los 35 saltos son todos de banco de datos
+  (`QA_DB_TEST`, `LIBRO_PG_URL`, `SERIE_PG_URL`, `TRAMOS_PG_URL`). La medida anterior del subagente (220 ficheros,
+  1918/1935, 0 fail) usaba otra selección, y no la he cotejado fichero a fichero con esta.
+- `guards:entrada` y `pre-push`: en el commit que completa el wip (abajo).
 
 ### Propuesta de cambio de máster (Parte L, `docs/YAQU_MASTER.md:412`). La redacta S0; aquí NO se toca el máster
 

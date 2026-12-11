@@ -316,8 +316,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Las pestañas dejan de CONTAR su estado: todas dicen el total de la lista.
     fichero: 'public/dashboard/js/jobsView.js',
-    de: '      .concat(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))',
-    a: '      .concat(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, jobStatusMeta(estado).label, jobs.length]))',
+    // SCRUM-2010 B1 · RE-ANCLADA (OK del orquestador, 11-dic): la tira se pinta ahora desde
+    // JOBS_PESTANAS_DE_ESTADO (En curso · Terminado · Cerrado). La mutación es la misma: la cuenta de cada
+    // pestaña pasa a ser el total.
+    de: '      .concat(JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))',
+    a: '      .concat(JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, jobs.length]))',
     cae: 'SCRUM-1725i ① · pestañas de ESTADO con contador para los tres roles: «Por hacer» + las cinco de la ficha + «Todos»',
   },
   {
