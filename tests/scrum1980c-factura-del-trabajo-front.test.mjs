@@ -8,9 +8,12 @@
 //   ① el botón R1: solo admin, solo con el documento suelto en factura, y en el «⋯».
 //   ② la selección en factura: lo FACTURADO (parte o gasto) sin casilla y con su enlace; lo valorado en un
 //     presupuesto SÍ se elige (un presupuesto no cobra); cada gasto con su IVA, el de la casa preseleccionado.
-//   ③ «Revisar y emitir»: no emite; enseña lo que va a salir y pregunta (R19). «Emitir factura» manda
-//     EXACTAMENTE lo elegido, con precio e IVA en porcentaje, y lleva a la factura.
-//   ④ el cruce (409 `trabajo_algo_ya_facturado`): R21, «Emitir» apagado, y «Cancelar» vuelve a CARGAR.
+//   ③ y ④ · SE MUDARON A `tests/scrum2014c-editor-factura-del-trabajo.test.mjs` (SCRUM-2014 Pieza 2, cambio
+//     de exigencia DECLARADO en docs/master/SCRUM-2014.md, «Pieza 2 · PANTALLA»). La revisión de solo
+//     lectura («Revisar y emitir» R18, la pregunta R19, «Cancelar») ya no existe: la primaria es «Abrir
+//     factura» (T1) y abre el editor de factura. Allí se exige lo mismo y más: que no emita al abrir, que
+//     «Emitir factura» mande lo EDITADO con lo elegido a /facturar y lleve a la factura, el cruce con R21,
+//     «Emitir» apagado y recarga de la lista (ahora por T3), y el error genérico con reintento.
 //   ⑤ sin nada que facturar: R23f y sin primaria.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,14 +29,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "if (window.appUserRole === 'admin' && window.appDocumentoSuelto === 'factura'",
     a: "if (window.appUserRole === 'admin'",
     cae: 'SCRUM-1980c · ① el botón «Factura del trabajo» está en el «⋯» SOLO para el admin y SOLO en modo factura' },
-  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js',
-    de: "gastos: gastosElegidos.map((g) => ({ id: Number(g.gasto.id), precio: g.precio, tipoIva: g.tipoIva })),",
-    a: "gastos: gastosElegidos.map((g) => ({ id: Number(g.gasto.id), precio: g.precio, tipoIva: g.tipoIva / 100 })),",
-    cae: 'SCRUM-1980c · ③ «Revisar y emitir» no emite: enseña lo que sale y pregunta; «Emitir factura» manda lo elegido y lleva a la factura' },
-  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js',
-    de: 'if (seCruzo) { renderPresupuestoDelTrabajo(container, trabajo, opc); return; }',
-    a: 'if (false) { renderPresupuestoDelTrabajo(container, trabajo, opc); return; }',
-    cae: 'SCRUM-1980c · ④ si algo se facturó mientras tanto: R21, «Emitir» apagado y «Cancelar» vuelve a cargar la lista' },
+  // SCRUM-2014 Pieza 2 · las mutaciones de ③ y ④ se mudaron con sus casos a scrum2014c (la de ④, igual;
+  // la de ③ apuntaba al cuerpo de la revisión vieja, que ya no existe: allí la sustituye la de `gastoIds`).
   { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js',
     de: 'const bloqueadoPorPresupuesto = (g) => !fac && g.valoradoEn;',
     a: 'const bloqueadoPorPresupuesto = (g) => g.valoradoEn;',
@@ -47,7 +44,6 @@ const attr = (n, a) => (n && typeof n.getAttribute === 'function' ? n.getAttribu
 const porDataset = (raiz, k, v) => todos(raiz).filter((n) => n.dataset && n.dataset[k] !== undefined && (v === undefined || n.dataset[k] === v));
 const botones = (raiz, t) => todos(raiz).filter((n) => n.tagName && /^button$/i.test(n.tagName) && texto(n) === t);
 const casillaDe = (fila) => todos(fila).find((n) => n.tagName && /^input$/i.test(n.tagName) && n.type === 'checkbox');
-const visible = (n) => { for (let x = n; x; x = x.parentNode) if (x.hidden) return false; return true; };
 
 const L = (concept, qty, price, tax) => ({ concept, qty, price, tax });
 const FACTURABLE = () => ({
@@ -128,7 +124,6 @@ const ivaDe = (p, id) => porDataset(p, 'ivaDelGasto', String(id))[0];
 const precioDe = (p, id) => porDataset(p, 'precio', String(id))[0];
 const teclear = (input, v) => { input.value = v; input.disparar('input'); };
 const elegir = (select, v) => { select.value = String(v); select.disparar('change'); };
-const marcar = (c) => { c.checked = true; c.disparar('change'); };
 
 test('SCRUM-1980c · ① el botón «Factura del trabajo» está en el «⋯» SOLO para el admin y SOLO en modo factura', async () => {
   // Nombre conservado (lo citan el catálogo de mutaciones y los registros); desde SCRUM-2014 el sitio es
@@ -154,7 +149,9 @@ test('SCRUM-1980c · ② en factura: lo facturado sin casilla y con su enlace; l
   assert.ok(casillaDe(filaGasto(pantalla, 43)), 'valorado en un presupuesto: en la factura SÍ se elige');
   for (const id of [41, 43]) assert.equal(ivaDe(pantalla, id)?.value, '21', `gasto ${id}: el IVA de la casa, preseleccionado`);
   assert.equal(ivaDe(pantalla, 44), undefined, 'lo facturado no lleva selector');
-  assert.equal(botones(pantalla, 'Revisar y emitir').length, 1, 'R18');
+  // SCRUM-2014 Pieza 2 · la primaria es T1 «Abrir factura», que sustituye a R18 en esta pantalla.
+  assert.equal(botones(pantalla, 'Abrir factura').length, 1, 'T1');
+  assert.equal(botones(pantalla, 'Revisar y emitir').length, 0, 'R18 se retira de esta pantalla');
   assert.equal(botones(pantalla, 'Abrir presupuesto').length, 0);
 });
 
@@ -167,76 +164,7 @@ test('SCRUM-1980c · el IVA elegido para un gasto es el que cuenta el pie', asyn
   assert.equal(pie, 'Base 60,00 € · IVA 10 % 6,00 € · Total 66,00 €');
 });
 
-test('SCRUM-1980c · ③ «Revisar y emitir» no emite: enseña lo que sale y pregunta; «Emitir factura» manda lo elegido y lleva a la factura', async () => {
-  const { pantalla, llamadas, banco, navs } = await abrir();
-  marcar(casillaDe(porDataset(pantalla, 'parteElegible', '1')[0]));
-  teclear(precioDe(pantalla, 41), '60');
-  elegir(ivaDe(pantalla, 41), 10);
-  botones(pantalla, 'Revisar y emitir')[0].click();
-  await esperar();
-  assert.equal(llamadas.filter((l) => l.metodo === 'POST').length, 0, 'revisar NO emite');
-  const rev = porDataset(pantalla, 'revisionFactura', '1')[0];
-  assert.ok(rev, 'la revisión se pinta');
-  assert.ok(textoDe(rev).includes('¿Emitir la factura de este trabajo? Una factura emitida no se puede cambiar.'), 'R19');
-  assert.ok(textoDe(rev).includes('Montaje') && textoDe(rev).includes('Tubería cobre 22 mm'), 'lo que va a salir');
-  assert.ok(!porDataset(pantalla, 'lista').some(visible), 'mientras se revisa, las listas no se pueden tocar');
-  porDataset(rev, 'emitirFacturaDelTrabajo')[0].click();
-  await esperar();
-  const posts = llamadas.filter((l) => l.metodo === 'POST');
-  assert.equal(posts.length, 1);
-  assert.equal(posts[0].u, '/admin/jobs/7/facturar');
-  assert.deepEqual(posts[0].cuerpo, { parteIds: [1], gastos: [{ id: 41, precio: 60, tipoIva: 10 }] }, 'IVA en PORCENTAJE, como lo lee la ruta');
-  assert.equal(banco.ctx.appState.invoiceId, 900);
-  assert.equal(navs.at(-1).vista, 'invoice-detail');
-});
-
-test('SCRUM-1980c · «Cancelar» en la revisión vuelve a la selección sin emitir', async () => {
-  const { pantalla, llamadas } = await abrir();
-  marcar(casillaDe(porDataset(pantalla, 'parteElegible', '1')[0]));
-  botones(pantalla, 'Revisar y emitir')[0].click();
-  await esperar();
-  const rev = porDataset(pantalla, 'revisionFactura', '1')[0];
-  porDataset(rev, 'cancelarFacturaDelTrabajo')[0].click();
-  assert.equal(porDataset(pantalla, 'revisionFactura').length, 0);
-  assert.ok(porDataset(pantalla, 'lista').every(visible), 'las listas vuelven');
-  assert.ok(casillaDe(porDataset(pantalla, 'parteElegible', '1')[0]).checked, 'con lo elegido intacto');
-  assert.equal(llamadas.filter((l) => l.metodo === 'POST').length, 0);
-});
-
-test('SCRUM-1980c · ④ si algo se facturó mientras tanto: R21, «Emitir» apagado y «Cancelar» vuelve a cargar la lista', async () => {
-  const m = await abrir({ alEmitir: () => { const e = new Error('API 409'); e.status = 409; e.code = 'trabajo_algo_ya_facturado'; throw e; } });
-  marcar(casillaDe(porDataset(m.pantalla, 'parteElegible', '1')[0]));
-  botones(m.pantalla, 'Revisar y emitir')[0].click();
-  await esperar();
-  const rev = porDataset(m.pantalla, 'revisionFactura', '1')[0];
-  porDataset(rev, 'emitirFacturaDelTrabajo')[0].click();
-  await esperar();
-  const cruce = porDataset(rev, 'seCruzo')[0];
-  assert.ok(visible(cruce), 'R21 a la vista');
-  assert.equal(texto(cruce), 'Algo de lo elegido se ha facturado mientras tanto. Vuelve a cargar la lista.');
-  assert.equal(porDataset(rev, 'emitirFacturaDelTrabajo')[0].disabled, true, 'lo elegido ya no vale: no se reintenta');
-  assert.equal(m.avisos.length, 0, 'no es el error genérico');
-  const cargas = () => m.llamadas.filter((l) => /facturable$/.test(l.u)).length;
-  const antes = cargas();
-  porDataset(rev, 'cancelarFacturaDelTrabajo')[0].click();
-  await esperar();
-  assert.equal(cargas(), antes + 1, '«Cancelar» vuelve a CARGAR la lista');
-  assert.ok(porDataset(m.r.contenedor, 'facturaDelTrabajo', '7')[0], 'y sigue en la factura del trabajo');
-});
-
-test('SCRUM-1980c · un error que no es el cruce: el aviso de siempre y se puede reintentar', async () => {
-  const m = await abrir({ alEmitir: () => { throw new Error('500'); } });
-  marcar(casillaDe(porDataset(m.pantalla, 'parteElegible', '1')[0]));
-  botones(m.pantalla, 'Revisar y emitir')[0].click();
-  await esperar();
-  const rev = porDataset(m.pantalla, 'revisionFactura', '1')[0];
-  porDataset(rev, 'emitirFacturaDelTrabajo')[0].click();
-  await esperar();
-  assert.equal(m.avisos.at(-1)?.tipo, 'error');
-  assert.equal(m.avisos.at(-1)?.t, m.banco.ctx.rotulosDelDocumento.errorAlEmitir());
-  assert.equal(porDataset(rev, 'emitirFacturaDelTrabajo')[0].disabled, false);
-  assert.equal(visible(porDataset(rev, 'seCruzo')[0]), false);
-});
+// ③ y ④ (y «Cancelar» y el error genérico) viven en scrum2014c-editor-factura-del-trabajo.test.mjs desde SCRUM-2014 Pieza 2.
 
 test('SCRUM-1980c · ⑤ sin nada que facturar: R23f y sin primaria', async () => {
   const f = FACTURABLE();
@@ -244,5 +172,6 @@ test('SCRUM-1980c · ⑤ sin nada que facturar: R23f y sin primaria', async () =
   f.gastos = f.gastos.filter((g) => g.facturadoEn);
   const { pantalla } = await abrir({ facturable: f });
   assert.ok(textoDe(pantalla).includes('Este trabajo no tiene partes firmados ni gastos por facturar.'), 'R23f');
-  assert.equal(botones(pantalla, 'Revisar y emitir').length, 0);
+  // SCRUM-2014 Pieza 2 · la primaria ahora es T1; contar R18 aquí daría 0 siempre (tautología).
+  assert.equal(botones(pantalla, 'Abrir factura').length, 0);
 });

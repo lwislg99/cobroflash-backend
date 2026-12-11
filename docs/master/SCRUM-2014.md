@@ -460,3 +460,127 @@ porque el código de hoy ignora `lines` y factura solo `parteIds`, así que las 
   J3f que solo mide en Linux.
 - Medido aquí y no en yaqu.app: la rama no está empujada. La verificación en producción (+qa/46) toca
   cuando S4 conecte el editor. 🔴 Ojo: hoy NADIE EMITE en +qa/46 (SCRUM-2035).
+
+---
+
+## SCRUM-2014c · Pieza 2 · PANTALLA: «Abrir factura» abre el editor y emite lo EDITADO por `/facturar` (S4) · rama `scrum-2014-pieza2-editor-emite`
+
+**Medido contra:** `origin/main` = `b2703a7ecd341692fab951de8a15dd98e1adb159` · 2026-12-11T12:30:13Z
+
+**Skill UI:** cargada (yaqu-premium-ui), ANTES de tocar `public/`. 0 tokens nuevos, 0 `style=`, 0 reglas CSS nuevas:
+la tira usa `alert info` + `alb-confirmar-fila` y su botón `btn-ghost btn-sm job-toolbar-btn-44` (44 px, medido).
+
+A9: sin fallo que generalice — escribí la aserción «sin panel "+ Gastos de este trabajo"» contra un marcador que el panel no usa (`gastosDelTrabajo` en vez de `data-panel="gastos-del-trabajo"`); la cazó su mutante, que VIVÍA. Arreglado con el marcador real y su control positivo (sin `emitir`, el panel sí se monta). La norma ya existe (A3: un cero no es «está limpio», todo barrido lleva control positivo).
+
+### El encargo y las decisiones, con su localizador
+
+- Encargo del orquestador a S4, 11-dic (MODO NORMAL desde 12:08:41Z): conectar en pantalla la Pieza 2 con el
+  contrato de arriba («Pieza 2 · SERVIDOR», #3638 `ca615a9e6`). Solo pantalla: el camino de emisión del
+  servidor no se toca (regla 40), nada de esquema, ni textos ni estados nuevos.
+- D1 = opción 1 y **T1-T3 firmados por el fundador**: `decision-2014-facturar` = «opcion-1»
+  (`eventos.log`, 2026-12-11T07:02:39.280Z), transcrito en **SCRUM-2014 c.23410**; registro
+  `docs/microcopy/2026-12-11-SCRUM-2014-abrir-factura.md`.
+- Que «Emitir factura» del editor, en modo trabajo, emita por `/facturar` es «sí: decide qué emisor se usa» en la
+  tabla de arriba, dentro del GO `go-emision-2014` (07:16:53.401Z, SCRUM-2014 c.23382).
+
+### Qué cambia
+
+| fichero | cambio |
+|---|---|
+| `public/dashboard/js/presupuestoDelTrabajo.js` | En modo factura la primaria es **T1 «Abrir factura»** (fuera R18 de esta pantalla). `abrirEditor` sustituye a `revisar`: esconde la selección (no la borra), monta `renderQuotesView(zona, {deTrabajo:{jobId, customerId, emitir}, lines}, true)` DENTRO de la ficha (el hash no cambia) con las líneas de los partes y gastos elegidos (IVA del gasto en fracción), y cuelga en la cabecera del editor la tira **T2** + **T3**, con **R21** escondido. `emitir(cuerpo)` = `opc.emitir({...cuerpo, parteIds, gastoIds})`. Ante 409 `trabajo_algo_ya_facturado`: R21 visible y marca el error como atendido. T3 sin cruce vuelve a la selección con lo marcado; tras el cruce, la recarga. Fuera R19 y la revisión de solo lectura. `TEXTOS_FACTURA_DEL_TRABAJO`: `abrir`, `delTrabajo`, `cambiar` (fuera `revisar`); fuera `cancelar` de los reutilizados (ya no se usa). |
+| `public/dashboard/js/quotesView.js` | `emitirDelTrabajo` = `template.deTrabajo.emitir` **solo en documento suelto**. Con él: el alta usa esa función en vez de `POST /admin/invoices` (mismo cuerpo de `cuerpoDelDocumentoSuelto`, misma respuesta, mismo destino: la ficha de la factura); no monta el panel «+ Gastos de este trabajo» (el servidor marca lo ELEGIDO, no lo que llega en las líneas: un gasto metido por ahí saldría cobrado y seguiría libre); y un error atendido por el trabajo no pinta el aviso genérico y deja «Emitir» apagado. El presupuesto y la factura suelta no cambian. |
+| `public/dashboard/js/jobDetailView.js` | pasa `titulo: job.titulo` a la pantalla (para T2). |
+| `tests/scrum2014c-editor-factura-del-trabajo.test.mjs` | nuevo: ①-⑥, catálogo de 5 mutaciones. |
+| `tests/scrum1980c-factura-del-trabajo-front.test.mjs` | **cambio de exigencia DECLARADO** (abajo). |
+| `tests/scrum601-copy-del-documento-vs-flag.test.mjs` | **re-anclaje 172 → 171 DECLARADO** (abajo); pide el sí del orquestador. |
+| `docs/master/evidencias/SCRUM-2014/banco-editor.mjs` | banco de navegador (yaqu.app +qa/46, solo GET; `/facturar` contestado en la máquina). |
+
+**Errores, solo con los códigos del contrato y 0 textos nuevos:** `trabajo_algo_ya_facturado` → R21 (firmado) +
+T3; cualquier otro (400 `lineas_invalidas`…, 409 `cliente_distinto_del_trabajo`, `nada_que_facturar`, 5xx…) → el
+aviso de siempre del editor (`mensajeDelServidor(e) || rotulosDelDocumento.errorAlEmitir()`) y se puede reintentar.
+
+### Cambios de exigencia, declarados
+
+- **`scrum1980c`**: sus casos ③ («Revisar y emitir» no emite / R19 / cuerpo `{parteIds, gastos}`), «Cancelar»,
+  ④ (cruce) y el del error genérico probaban la revisión de solo lectura, que el diseño firmado retira. **Se
+  mudan a `scrum2014c`** con la misma exigencia o más: abrir no emite (①), «Emitir factura» manda lo EDITADO con
+  `parteIds`/`gastoIds` a `/facturar` y lleva a la factura (②), cruce con R21 + «Emitir» apagado + recarga, ahora
+  por T3 (④), error genérico y reintento (⑤), volver sin emitir con lo marcado (⑥). En ② de 1980c, «Revisar y
+  emitir» ×1 pasa a «Abrir factura» ×1 y «Revisar y emitir» ×0; en ⑤, el recuento de la primaria cuenta T1. Sus
+  mutaciones de ③ (anclada al cuerpo viejo, que ya no existe) y ④ se van con sus casos: en 2014c, la de ④ igual
+  y la de ③ sustituida por la de `gastoIds`.
+- **`scrum601`** (censo de copy vs flag): ③ «a pelo» 172 → 171. **MEDIDO por CONJUNTOS** con `censoCopy` sobre
+  `origin/main` `b2703a7ec` (8/12/172, el ancla de antes: control positivo) y sobre la rama (8/12/171): **sale una
+  fila y solo una, R19** (`presupuestoDelTrabajo.js`), y **no entra ninguna**. Nada pasa de «flag» a «a pelo».
+  Mismo caso que los re-anclajes de su historial (1780, 1899, 1980): **pedido al orquestador en la entrega**.
+
+### Rojo primero
+
+`tests/scrum2014c-editor-factura-del-trabajo.test.mjs` sobre el código de `main` (dist compilado de `b2703a7ec`):
+**6 de 6 `not ok`**, todos por la razón correcta (la ficha monta; falta T1 «Abrir factura» / R18 sigue ahí).
+
+Mutaciones: catálogo → `tests/scrum2014c-editor-factura-del-trabajo.test.mjs`.
+
+### Verde, con su población
+
+- `scrum2014c` 6/6 · `scrum1980c` 4/4 · `scrum1980` (presupuesto del trabajo) 9/9 = **19/19**.
+- Mutaciones (BASE sin mutar en verde: 6/6 y 4/4; runner que restaura los BYTES y lo comprueba): las 5 de
+  `scrum2014c` y las 2 de `scrum1980c` **MUEREN (7/7)**. En la primera pasada la del panel de gastos VIVÍA (A9).
+- Vecinos: 316 ficheros (los que nombran `quotesView`, `presupuestoDelTrabajo`, `jobDetailView`,
+  `renderQuotesView`, `renderJobDetailView`, `cuerpoDelDocumentoSuelto`, `/facturar`, 1980, 2014, SCRUM-601,
+  `_microcopy` o leen todo `public/dashboard/js`), 11 lotes, 0 ciegos → **2810 tests: 2787 pass · 2 fail · 21
+  skip** ANTES de este registro y del re-anclaje: los 2 fallos eran `scrum601` (el re-anclaje de arriba) y
+  `scrum1340` (este registro no existía). La cifra de después, en «Antes de entregar».
+
+### Verificación en navegador (local; NO se emite nada)
+
+`node docs/master/evidencias/SCRUM-2014/banco-editor.mjs <salida> 77 [--arbol <rama>]`: yaqu.app, cuenta +qa
+(merchant 46), trabajo 77, a **390 y 1280**. Solo GET: todo lo demás se ABORTA, y `POST /admin/jobs/77/facturar`
+se CONTESTA en el navegador (la petición no sale de la máquina). Las piezas de la rama se sirven desde el árbol.
+Fotos y `medida-{antes,despues}.json` en `D:/MILLONARIO/cobroFlash/qa-capturas/2014-p2/` (fuera del repo).
+
+| | 390 | 1280 |
+|---|---|---|
+| antes: primaria de la selección | «Revisar y emitir» 173×44 | igual |
+| después: primaria | «Abrir factura» 148×44 | igual |
+| el editor se monta en la ficha, mismo hash, selección escondida | sí | sí |
+| tira (en la cabecera del editor) | «Del trabajo Cliente de pruebas QA · 1 parte», T3 137×44, sin desborde | igual |
+| cliente preseleccionado · líneas del parte 12 · sin panel de gastos | 83 · 4 · sí | igual |
+| cuerpo enviado tras subir un precio de 25 a 26 | `{customerId:83, lines:[{…"price":26…}, …], payMethods:["card","bizum"], dueDate, parteIds:[12], gastoIds:[]}` | igual |
+| 201 simulado | va a `#invoice-detail/225` (una factura ya existente; solo GET) | igual |
+| 409 `trabajo_algo_ya_facturado` | R21 visible, «Emitir» apagado, sin aviso genérico; T3 recarga la lista | igual |
+| 409 `cliente_distinto_del_trabajo` | «No hemos podido emitir la factura. Inténtalo otra vez.», «Emitir» activo; T3 vuelve con lo marcado | igual |
+| desborde horizontal de la página | no | no |
+| errores de página | 0 (en consola, solo la baliza POST abortada y el 409 simulado) | igual |
+
+### Lo que NO entra, o queda abierto
+
+- **Cliente cambiado en el editor**: el servidor contesta 409 `cliente_distinto_del_trabajo` y la pantalla da el
+  aviso genérico, sin decir por qué. Decirlo pediría un texto nuevo (o bloquear el selector de cliente, que es
+  tocar el editor común): **no se hace sin firma**. Propuesto al orquestador.
+- **Trabajo sin título**: T2 sale «Del trabajo · 1 parte» (se omite el hueco del título). **0 partes** (solo
+  gastos): «Del trabajo X · 0 partes · 1 gasto», literal de la plantilla firmada (solo se firmó omitir el tramo de
+  gastos). Los dos, a confirmar por el orquestador.
+- A 1280 el texto de la tira queda un poco más alto que el centro del botón T3 (`alb-confirmar-fila` no centra en
+  vertical). Sin CSS nuevo; queda anotado.
+- La verificación en yaqu.app tras el merge será **solo GET y pantallas, sin pulsar «Emitir»** (+qa/46 en modo
+  fiscal, SCRUM-2035). La emisión real la prueban el banco de tests y el CI.
+
+### Antes de entregar
+
+- Después de los vecinos solo cambiaron el ancla de `scrum601`, el control positivo de `scrum2014c` ① y este
+  registro. Se re-corrieron los que caían, con este registro escrito: `scrum601` + `scrum1340` + `scrum811c` **32/32**.
+  El resto de la población de vecinos no lee ninguno de esos tres ficheros de test.
+- `npm run guards:entrada` **187/187** · `npm run pre-push` **verde** (39 ficheros: guards 187/187 y los que
+  tumban 170/170, 0 hallazgos, 0 ciegos).
+- **Sin empujar**: el push espera el sí nominal del fundador, que pide el orquestador.
+- Re-anclaje de `scrum601` **firmado** por el orquestador por delegación del fundador: SCRUM-1656 **c.23411**.
+  Cambio de exigencia de `scrum1980c` aceptado. Empujado con el GO del fundador (#3640).
+
+### El CI de #3640 (punta `b63f10f2c`): dos rojos de declaración que `pre-push` no mira
+
+- `scrum719` (`censo:mudez`): el veredicto guardado no cubría `scrum601`, que cambió. Se regenera con
+  `npm run censo:mudez -- --escribir` (1 ficha medida ahora: VIVO) y se commitea `tests/_veredicto-mudez.json`.
+- `scrum810` (suelo contra la base de fusión): `scrum1980c` baja de 4 a 2 declaraciones. Es la mudanza declarada de
+  arriba, así que se apunta en `RETIRADAS_A_PROPOSITO` (`scripts/_suelo-contra-main.mjs`) con su motivo.
+- Después: 719 + 810 + 810b + 601 + 2014c + 1980c **67/67**. Ni el código ni los tests de la pieza cambian.

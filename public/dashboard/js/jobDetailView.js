@@ -1415,6 +1415,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         id: job.id,
         customerId: job.customer && job.customer.id != null ? job.customer.id : null,
         currency: cur,
+        titulo: job.titulo, // SCRUM-2014 Pieza 2 · para la tira T2 del editor
       }, {
         modo: 'factura',
         // La ficha habla con la API de Trabajos (SCRUM-366): la pantalla recibe el cargador y el emisor.
