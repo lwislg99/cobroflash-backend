@@ -274,6 +274,38 @@
     if (fondo.hayLuz()) { vigia.ok = true; clearTimeout(vigia.tm); }
   }
 
+  /* ronda 9: la sonda de FORMA. El 11-dic el Chrome del fundador pintaba a 60 fps, con «primer fotograma con
+     luz», y en pantalla no había cerebro (medido: los puntos dejaban alfa 0 y, con el perfil de color del
+     monitor, el navegador tiraba esa luz). Ver la luz no basta: hay que ver que tiene alfa y que cae donde va
+     el cerebro. Se mide con el cerebro solo en pantalla (hero, sin intro ni explosión), una vez por nivel de
+     calidad ya asentado; si sale mal, el cerebro pasa a su imagen, como cualquier otro fallo de la ronda 8. */
+  var forma = { nivel: -1, txt: 'sin medir aún', hechas: 0 };
+  function cajaCerebro() {
+    // la figura en la escena: la imagen (su semiancho y semialto) o el cerebro calculado con su base de anillos
+    var mx = imgLista ? imgLista.med[0] : 1.0, y0 = imgLista ? -imgLista.med[1] : -1.15, y1 = imgLista ? imgLista.med[1] : 0.85;
+    var x0 = 1e9, x1 = -1e9, ya = 1e9, yb = -1e9;
+    [-mx, mx].forEach(function (x) { [y0, y1].forEach(function (y) { [-1.1, 1.1].forEach(function (z) {
+      var q = fondo.proyecta(x, y, z); if (!q) return;
+      x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); ya = Math.min(ya, q[1]); yb = Math.max(yb, q[1]);
+    }); }); });
+    if (!(x1 > x0 && yb > ya)) return null;
+    var hx = (x1 - x0) * 0.12, hy = (yb - ya) * 0.12; // margen: la estela del ratón y el halo apartan algo
+    return [Math.max(0, x0 - hx), Math.max(0, ya - hy), Math.min(innerWidth, x1 + hx), Math.min(innerHeight, yb + hy)];
+  }
+  function pruebaForma(t, u) {
+    if (!vigia.ok || reduce || intro.activa || boom || forma.hechas >= 8 || forma.nivel === cal.i) return;
+    if (u.w[0] < 0.999 || (intro.sale && t - intro.sale < 1600) || t < cal.espera + 600) return;
+    var caja = cajaCerebro(); if (!caja) return;
+    var r = fondo.forma(caja);
+    forma.nivel = cal.i; forma.hechas++;
+    var pP = r.muestra ? r.dentroP / r.muestra : 0, pV = r.luz ? r.visibles / r.luz : 0, pL = r.visibles ? r.dentroL / r.visibles : 0;
+    forma.txt = Math.round(pP * 100) + '% de ' + r.muestra + ' puntos en la caja · NaN ' + r.nan +
+      ' · luz ' + r.luz + ' px, con alfa ' + Math.round(pV * 100) + '%, en la caja ' + Math.round(pL * 100) + '% (nivel ' + (cal.i + 1) + ')';
+    var mal = r.nan > 0 ? 'posiciones con NaN' : pP < 0.5 ? 'menos de la mitad de los puntos en su caja'
+      : r.luz < 50 ? 'sin luz en el lienzo' : pV < 0.5 ? 'luz sin alfa (el navegador la tira)' : pL < 0.5 ? 'la luz cae fuera de la caja del cerebro' : '';
+    if (mal) aRespaldo('la forma salió mal: ' + mal + ' (' + forma.txt + ')', false);
+  }
+
   /* contexto perdido: se aparta el lienzo y se intenta restaurar (como mucho 2 veces), un escalón por debajo
      del que se perdió y sin volver a subir de ahí */
   fondoCv.addEventListener('webglcontextlost', function (e) {
@@ -342,6 +374,7 @@
       'bloom: ' + (nv.b ? (fondo && fondo.conBloom() ? 'sí' : (fondo && fondo.bloomFallo() ? 'falló: ' + fondo.bloomFallo() : 'entrando')) : 'no'),
       'fps: ' + (respaldo.activo ? '— (sin lienzo)' : reduce ? 'quieto (movimiento reducido)' : (cal.fps ? cal.fps.toFixed(1) : 'midiendo…')),
       'primer fotograma: ' + (vigia.ok ? 'con luz' : (fondoListo ? 'esperando' : 'sin puntos aún')),
+      'forma: ' + (forma ? forma.txt : 'sin medir aún'),
       'lienzo: ' + innerWidth + '×' + innerHeight + ' · dpr ' + (devicePixelRatio || 1),
       'respaldo: ' + (respaldo.activo ? respaldo.motivo : (respaldo.historia.length ? 'no (antes: ' + respaldo.historia.join(' · ') + ')' : 'no'))
     ].join('\n');
@@ -489,6 +522,8 @@
     };
     fondo.pinta(u); ultU = u;
     pruebaLuz();
+    pruebaForma(t, u);
+    if (!fondo) return; // la sonda lo mandó a la imagen
     estado.oficina = ofi;
     colocaEtiquetas(ofi);
   }

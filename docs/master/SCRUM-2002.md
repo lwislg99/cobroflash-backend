@@ -394,3 +394,44 @@ A9: sin fallo que generalice — fase de propuesta, todo fuera del repo; lo que 
 - `normal-*` a 1920 y a 390, con y sin CPU ×4.
 
 **Para el fundador:** `http://127.0.0.1:4778/consultoria/?diag`. Si sigue en negro con la caja diciendo «contexto: ok» y fps, el fallo no está en la carga; MI LECTURA, sin verificar: estaría en cómo compone su Chrome un lienzo que suma luz con alfa 0. Eso es otra ronda.
+
+## Ronda 9 — el cerebro no se veía en el Chrome real del fundador (S7, 11-dic-2026)
+
+**Encargo:** orquestador, sesion-7, ronda 9. Foto del fundador (`consultoria-v3-propuesta/ronda8-ligero/capturas/FUNDADOR-chrome-real-negro.png`): su caja `?diag` dice contexto ok · RTX 2060 · 58.498 de 58.498 · nivel 5/5 · bloom sí · 60 fps · primer fotograma con luz · respaldo no. Pero en pantalla no hay cerebro, solo una estela de puntos en diagonal desde la esquina superior izquierda.
+
+**Qué era (medido, no deducido):**
+- **La estela de la foto no es el cerebro.** Es el lienzo del cursor (`#cursor`, sección ⑦ de `consultoria.js`): puntitos unidos por líneas de puntos, que dejó el ratón al entrar por arriba a la izquierda. El lienzo WebGL no enseñaba NADA.
+- **La causa:** el sombreador de los puntos escribía `vec4(c * a, 0.0)`, es decir, luz con alfa 0. En un lienzo con alfa premultiplicado eso es un píxel inválido (rgb > alfa).
+  - Puppeteer y Playwright lanzan Chrome con `--force-color-profile=srgb`. Con esa bandera el compositor suma esa luz y se ve, que es lo que veían todos los bancos hasta hoy.
+  - El Chrome normal del fundador usa el perfil de color de su monitor. Al convertir el lienzo, el compositor TIRA la luz con alfa 0.
+  - El vigía de la ronda 8 miraba solo el rgb con `readPixels`, así que decía «con luz».
+- **Reproducido** en esta máquina (la misma del fundador) con Chrome CON VENTANA, GPU real (ANGLE D3D11, RTX 2060), quitando solo esa bandera (`ignoreDefaultArgs: ['--force-color-profile=srgb']`). Con el código de c5b8fbb33 no hay cerebro, ni a nivel 2 ni a nivel 3, y la caja dice contexto ok, 60 fps, con luz y respaldo no. Es el cuadro de su foto.
+- Con la bandera puesta, el mismo código se ve bien hasta el nivel 5 con bloom. Probado también: 60 s en ventana real y subida natural de nivel. Las sospechas (a)-(e) del encargo no hacen falta: no cambian nada con la bandera y no arreglan nada sin ella.
+
+**Qué cambia** (`particulas.js` y `consultoria.js`; ningún texto visible, ninguna dependencia):
+- **El arreglo:**
+  - Los puntos escriben alfa = su canal más brillante (`max(c.r, c.g, c.b) * a`), que es premultiplicado válido.
+  - Su mezcla de color pasa a ser aditiva explícita, `blendFuncSeparate(ONE, ONE, ONE, ONE)`. Antes ya era aditiva, pero solo porque el alfa era 0. El color que queda en el lienzo es el mismo de antes.
+  - La imagen (solo con movimiento reducido) cambia a su mezcla «encima» y vuelve.
+  - La composición del bloom deja alfa ≥ cada canal.
+- **El vigía del primer fotograma** solo cuenta la luz CON alfa. Si alguien vuelve a escribir alfa 0, la página cae a la imagen a los 3 s.
+- **La sonda de forma** (`fondo.forma(caja)` y `pruebaForma` en la página):
+  - Cuándo mide: con el cerebro solo en pantalla (hero, sin intro, sin explosión), una vez por nivel de calidad ya asentado, como mucho 8 veces.
+  - Qué mide en la CPU: ~2.000 puntos del cerebro proyectados con los últimos uniformes. Cuenta los NaN y cuántos caen en la caja esperada, que es la figura proyectada con un 12 % de margen.
+  - Qué mide en la GPU: el fotograma leído en rejilla de 2 px. Cuenta los píxeles con luz, cuántos tienen alfa válido y cuántos de esos caen en la caja.
+  - Cae a la imagen si hay algún NaN, si quedan menos del 50 % de los puntos en la caja, si hay menos de 50 px de luz, si menos del 50 % de la luz tiene alfa o si menos del 50 % de la luz cae en la caja.
+  - En `?diag` sale como una línea nueva, `forma:`.
+  - Límite: la página no puede leer lo que enseña el compositor. La sonda vigila lo que la página escribe (alfa, sitio y NaN), que es lo que causó este fallo.
+
+**Medido** (11-dic, Chrome 1920×905 con ventana, GPU real, DPR 1; capturas en `consultoria-v3-propuesta/ronda9-alfa/capturas/`; banco en `ronda9-alfa/repro-ronda9.mjs`):
+- **ANTES**, con perfil real y c5b8fbb33: `ANTES-perfil-real-c5b8fbb33-nivel2.png` y `…-nivel3.png`. Sin cerebro; la caja, todo en verde.
+- **DESPUÉS**, con perfil real: `DESPUES-perfil-real-nivel3.png` y `DESPUES-perfil-real-nivel5-bloom.png`. Cerebro visible. Forma: 100 % de 2.018 puntos en la caja · NaN 0 · 49.761 px de luz, con alfa el 100 %, en la caja el 100 % (nivel 5).
+- **Sin cambio de aspecto con sRGB forzado:** `antes-srgb-forzado-c5b8fbb33-nivel5.png` frente a `despues-srgb-forzado-nivel5.png`.
+- **La red, con cada fallo inyectado** (interceptando el js servido; sin tocar ficheros): cae a la imagen en los tres casos, con 0 errores de página. Capturas `respaldo-inyectado-*`.
+  - alfa 0 de nuevo → «el primer fotograma no llegó en 3 s»;
+  - luz desplazada a la esquina superior izquierda en el sombreador → «la forma salió mal: la luz cae fuera de la caja del cerebro (… en la caja 0 %)»;
+  - 1 de cada 50 posiciones en NaN → «la forma salió mal: posiciones con NaN (NaN 40)».
+- **Guards de S3** (`C:/yaqu-wt/s3-10dic-2004`, con `CONSULTORIA_PUBLIC` = este árbol): peso 0 · 0 (el js viaja con 43,5 KB, +2,1 KB) · pantalla 0 · 0 · sin-movimiento 0 · 0 · **texto 67**, la misma cifra que la ronda 8.
+- **Tests:** los mismos 33 ficheros de la ronda 8: 241 pruebas, 239 en verde y 0 fallos. Los 2 saltados son los de Postgres con turno (`# SKIP` leído en el TAP). No se corrió el `npm test` entero.
+
+**Para el fundador:** recargar `http://127.0.0.1:4778/consultoria/?diag` (Ctrl+F5). Debe verse el cerebro y la caja debe traer la línea `forma:`.

@@ -156,8 +156,11 @@
     '    float am = disco * (0.6 + 0.4 * canto) * vA;',
     '    a = mix(a, am, vC); c = mix(c, cm, vC);',
     '  }',
-    // mezcla aditiva: luz que se suma (alfa 0); la imagen, que va debajo, pone su propio alfa
-    '  gl_FragColor = vec4(c * a, 0.0);',
+    // mezcla aditiva: luz que se suma; la imagen, que va debajo, pone su propio alfa.
+    // Ronda 9 (medido en el Chrome real del fundador): con alfa 0 el color era «luz» premultiplicada INVÁLIDA
+    // (rgb > alfa). Con el perfil sRGB forzado el compositor la sumaba; con el perfil de color del monitor la
+    // convierte y la TIRA: lienzo vacío con todo en verde. Ahora el alfa es el canal más brillante (válida)
+    '  gl_FragColor = vec4(c * a, max(c.r, max(c.g, c.b)) * a);',
     '}'
   ].join('\n');
 
@@ -208,14 +211,16 @@
     '  gl_FragColor = c;',
     '}'
   ].join('\n');
-  // composición: escena + resplandor cercano + resplandor ancho. El alfa se queda el de la escena (los puntos
-  // dejan 0 = luz que se suma a la página), como sin bloom
+  // composición: escena + resplandor cercano + resplandor ancho. Ronda 9: el alfa, el de la escena o el del halo
+  // si es mayor (antes los puntos dejaban 0, y eso el compositor podía tirarlo: ver FS)
   var QCO = [
     'precision mediump float; varying vec2 vU; uniform sampler2D uTx; uniform sampler2D uB1; uniform sampler2D uB2; uniform vec2 uFz;',
     'void main() {',
     '  vec4 s = texture2D(uTx, vU);',
     '  vec3 b = texture2D(uB1, vU).rgb * uFz.x + texture2D(uB2, vU).rgb * uFz.y;',
-    '  gl_FragColor = vec4(min(s.rgb + b, vec3(1.0)), s.a);',
+    // ronda 9: alfa ≥ cada canal (premultiplicado válido), también donde solo llega el halo
+    '  vec3 r = min(s.rgb + b, vec3(1.0));',
+    '  gl_FragColor = vec4(r, max(s.a, max(r.r, max(r.g, r.b))));',
     '}'
   ].join('\n');
 
@@ -388,7 +393,16 @@
       }
       for (k = 0; k < N; k++) atributo('aP' + k, P[k], 3);
       atributo('aR', R, 4); atributo('aG', G, 4);
-      n = cuantas;
+      n = cuantas; P0 = P[0]; // ronda 9: la primera forma (el cerebro), para la sonda de forma
+    }
+    var P0 = null;
+    /** Ronda 9: lee el último fotograma del lienzo (RGBA, de abajo arriba). Solo vale justo después de pintar. */
+    function lee() {
+      var tam = ancho * alto * 4;
+      if (!lux || lux.length !== tam) lux = new Uint8Array(tam);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.readPixels(0, 0, ancho, alto, gl.RGBA, gl.UNSIGNED_BYTE, lux);
+      return lux;
     }
     if (op.n) genera(op.n);
     var U = {};
@@ -401,9 +415,11 @@
     // las monedas: Verde Vivo de DESIGN.md (#22c55e, «momentos de celebración»)
     gl.uniform3f(U.uC2, 0.133, 0.773, 0.369);
     gl.enable(gl.BLEND);
-    // color: «encima» con el alfa que dé el sombreador (la imagen pone el suyo; los puntos, 0 = suma de luz);
-    // alfa del lienzo: se acumula, para que la página lo componga bien
-    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
+    // color: los puntos SUMAN luz; la imagen va «encima» con su alfa. Alfa del lienzo: se acumula, para que la
+    // página lo componga bien. Ronda 9: los puntos ya escriben alfa (ver FS), así que su mezcla de color pasa a
+    // ser aditiva explícita (antes lo era porque su alfa era 0); la imagen cambia a la suya y vuelve
+    var MEZCLA_PUNTOS = function () { gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE); };
+    MEZCLA_PUNTOS();
     gl.disable(gl.DEPTH_TEST);
     var dpr = 1, ancho = 1, alto = 1, cssW = 1, cssH = 1, ultimo = null, M0 = new Float32Array(15);
     // ronda 8: cuántos de los `n` calculados se pintan (la calidad adaptativa lo mueve). Las formas se calculan
@@ -432,12 +448,40 @@
        *  da sí. */
       hayLuz: function () {
         if (gl.isContextLost()) return false;
-        var tam = ancho * alto * 4;
-        if (!lux || lux.length !== tam) lux = new Uint8Array(tam);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        gl.readPixels(0, 0, ancho, alto, gl.RGBA, gl.UNSIGNED_BYTE, lux);
-        for (var i = 0; i < tam; i += 4) if (lux[i] | lux[i + 1] | lux[i + 2]) { lux = null; return true; }
+        var px = lee(), tam = px.length;
+        // ronda 9: solo cuenta la luz con alfa (la de alfa 0 es la que el Chrome del fundador no enseñaba)
+        for (var i = 0; i < tam; i += 4) if ((px[i] | px[i + 1] | px[i + 2]) && px[i + 3]) { lux = null; return true; }
+        lux = null;
         return false;
+      },
+      /** Ronda 9, la sonda de FORMA. caja = [x0, y0, x1, y1] en px CSS: dónde debe caer el cerebro. Mide dos
+       *  cosas: (1) una muestra de ~2000 puntos del cerebro proyectados en la CPU con los últimos uniformes
+       *  (cuántos NaN y cuántos caen en la caja); (2) el último fotograma leído de la GPU, en rejilla de 2 px:
+       *  píxeles con luz, cuántos con alfa válido (≥ su canal más brillante, ±2 por redondeo) y cuántos de esos
+       *  caen en la caja. Cara (lee el lienzo entero): la página la llama pocas veces. */
+      forma: function (caja) {
+        var r = { muestra: 0, nan: 0, dentroP: 0, luz: 0, visibles: 0, dentroL: 0 };
+        if (gl.isContextLost() || !P0 || !n) return r;
+        var paso = Math.max(1, Math.floor(n / 2000)), i, q;
+        for (i = 0; i < n; i += paso) {
+          r.muestra++;
+          var x = P0[i * 3], y = P0[i * 3 + 1], z = P0[i * 3 + 2];
+          q = (x === x && y === y && z === z) ? this.proyecta(x, y, z) : null;
+          if (!q || q[0] !== q[0] || q[1] !== q[1]) { r.nan++; continue; }
+          if (q[0] >= caja[0] && q[0] <= caja[2] && q[1] >= caja[1] && q[1] <= caja[3]) r.dentroP++;
+        }
+        var px = lee(), fx, fy, k, m;
+        for (fy = 0; fy < alto; fy += 2) for (fx = 0; fx < ancho; fx += 2) {
+          k = (fy * ancho + fx) * 4; m = Math.max(px[k], px[k + 1], px[k + 2]);
+          if (m < 8) continue; // lo casi negro no cuenta (el velo de la nube, el halo lejano)
+          r.luz++;
+          if (px[k + 3] + 2 < m) continue;
+          r.visibles++;
+          var cxp = fx / dpr, cyp = (alto - 1 - fy) / dpr; // readPixels empieza por abajo
+          if (cxp >= caja[0] && cxp <= caja[2] && cyp >= caja[1] && cyp <= caja[3]) r.dentroL++;
+        }
+        lux = null;
+        return r;
       },
       /** Ronda 6: sube la imagen del cerebro como textura; med = su semiancho y semialto en la escena. */
       imagen: function (el, med) {
@@ -479,7 +523,9 @@
           gl.uniform1i(IM.u.uTx, 0); gl.uniform2f(IM.u.uMed, IM.med[0], IM.med[1]);
           gl.uniform1f(IM.u.uEsc, u.esc || 1); gl.uniform2f(IM.u.uCen, u.cx || 0, u.cy || 0); gl.uniform1f(IM.u.uAsp, ancho / alto);
           gl.uniform1f(IM.u.uA, ia); gl.uniform1f(IM.u.uGan, u.respira || 1);
+          gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          MEZCLA_PUNTOS();
           gl.useProgram(pr); reata();
         }
         gl.uniform1fv(U.uW, u.w);
