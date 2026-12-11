@@ -111,7 +111,9 @@ async function estaValorado(merchantId: number, gastoId: number): Promise<boolea
 }
 
 /** El id de gasto que lleva una línea: número entero, o su texto en dígitos. Lo demás no cuenta. */
-function gastoIdDeLaLinea(linea: unknown): number | null {
+// SCRUM-2014f · exportada (sin cambiar nada más): la factura del trabajo lee con ELLA qué gastos valora el
+// presupuesto que factura, para que «valorado en» y «cobrado con» se lean con la misma regla.
+export function gastoIdDeLaLinea(linea: unknown): number | null {
   const v = (linea as { gastoId?: unknown } | null)?.gastoId;
   if (typeof v === 'number' && Number.isInteger(v)) return v;
   if (typeof v === 'string' && /^\d+$/.test(v)) return Number(v);
