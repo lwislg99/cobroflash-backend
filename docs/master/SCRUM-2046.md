@@ -89,3 +89,59 @@ Cero textos de pantalla.
   `TZ=UTC`, como corre el CI.
 - **Mutaciones:** 8 de 8 mueren, cada una en el caso que declara; las 3 de `scrum1900b` también siguen muriendo.
 - **No visto en yaqu.app:** no hay pantalla hasta la parte c, y la rama se entrega sin empujar.
+
+## SCRUM-2046 c · S2 · la pantalla: la pestaña «Historial» de la ficha · rama `scrum-2046-historial-del-trabajo`
+
+**Medido contra:** `origin/main` = `7111eff2ef5ead0aad12bf5c5e186c63109fbfb6`, sobre la rama de S1 (`b44fc4807`) · 2026-12-11T20:08:28Z
+
+Versión: 1.11 (piloto)
+
+**Skill UI:** cargada (yaqu-premium-ui), ANTES de tocar `public/`. Tokens que ya existían (`--ink`, `--muted`,
+`--neutral-100`), 0 `style=` nuevos. Reutiliza la tira de pestañas (SCRUM-1768) y el párrafo vacío de sección.
+
+A9: sin fallo que generalice — dos rojos propios antes del primer commit: puse la pestaña la última y SCRUM-1768b exige
+que cierre «El trabajo» (se movió la pestaña, no el test); y un caso de mi test pasaba `undefined`, que cae en el valor
+por defecto «admin».
+
+Mutaciones: catálogo → `tests/scrum2046c-pestana-historial.test.mjs`
+
+**Firma de los textos:** SCRUM-1656 c.23479, c.23483, c.23485 y c.23486 (delegación). Ficha:
+`docs/microcopy/2026-12-11-SCRUM-2046-historial-del-trabajo.md`.
+
+### Lo que hace
+
+- Pestaña «Historial», detrás de los documentos y delante de «El trabajo». Solo el jefe, por lista blanca: a otro rol ni
+  se le pinta ni se le pide la ruta.
+- Una fila por movimiento, en el orden que manda el servidor, con su frase firmada y la fecha y hora en el formato que ya
+  usa la ficha (`docDate`).
+- El vacío y el fallo se dicen distinto. Una respuesta sin lista es un fallo, no «no hay cambios».
+
+### Medido, y que cambió la construcción
+
+1. `pendiente_agendar` y `agendado` se leen los dos «Por hacer» (SCRUM-2010): agendar habría escrito «cambió el estado de
+   Por hacer a Por hacer». Esa fila no se pinta; la cita tiene la suya (firmado, c.23486).
+2. `jobStatusMeta` contesta «Por hacer» a una clave que no conoce. Aquí sería contar algo que no pasó: se pregunta antes a
+   `JOBS_ESTADOS_DE_LA_LISTA`, y lo desconocido no se pinta.
+
+### Lo que NO hace
+
+- **Gastos y horas no salen** en el historial, aunque la ruta los manda: no tienen frase firmada. Se ven en «Gastos» y en
+  su parte.
+- `operario_asignado` y `tipo_operacion_elegido` no salen (c.23485). Un trabajo nacido de un presupuesto aceptado no
+  tiene, por tanto, línea de creación.
+
+### Comprobación
+
+| aceptación | dónde se ve |
+|---|---|
+| un historial en la ficha, del más nuevo al más viejo, con fecha y hora | `tests/scrum2046c-pestana-historial.test.mjs` |
+| qué cambió y quién, con sus textos firmados | el mismo, caso «letra a letra» |
+| solo el jefe | el mismo, caso «solo el jefe» |
+| 390 y 1280 | `docs/master/evidencias/SCRUM-2046/banco-pestana-historial.mjs` |
+| visto en yaqu.app con la ruta real, reasignando un trabajo de prueba de +qa | NO HECHO → S2, tras el despliegue (`--real`) |
+
+- **Rojo primero:** sin la pestaña, 12 de los 13 casos caen; el que pasa es «solo el jefe», que sin pestaña ya es verdad.
+- **Navegador** (trabajo 81 de +qa, dashboard de esta rama, **la respuesta de la ruta DOBLADA**): lleno, vacío y fallo a 390
+  y a 1280, 6 de 6 sin desplazamiento horizontal, pestaña de 44 px y sin errores de página. Ninguna escritura: la única que
+  intentó la página (`POST /admin/entorno`) se abortó. Capturas en `D:/MILLONARIO/cobroFlash/qa-capturas/2046/`.
+- A 1280 la tira pasa a dos filas («El trabajo» baja a la segunda): es lo que su CSS decidió antes que esconder pestañas.
