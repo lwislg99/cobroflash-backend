@@ -1201,3 +1201,34 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
 - `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban), **salida 0**.
 - LOCAL, sin empujar. El empuje lo hace el orquestador tras revisar el diff.
 
+## Tras la PARADA 2: ninguna fila desaparece (invariante sobre ficheros generados)
+
+**Decisiones del orquestador** (mensaje a S1, 11-dic-2026, tras la entrega): PARADA 1 (`2bb95ea61`) **aceptada**. PARADA 2: no se empuja todavía. Una pérdida en silencio no se acepta, se mida con lo que se mida, y no se busca con H6 como señal: invariante escrito como test, corrido sobre muchos ficheros generados; si se reproduce, rojo + arreglo + control; si no, parar.
+
+**¿Por qué el guard de «silencio 0» no lo cazó?** Hay dos razones, y las dos se han medido:
+1. El guard (`perdidasEnSilencio0 === 0` en `scrum1956b` y `scrum1956e`, y el ancla de `scrum1949`) corre **solo sobre los juegos del banco**. H6 está fuera del repo y no corre en el CI.
+2. `perdidasEnSilencio` (`tests/_banco-ia-importador.mjs`) cuenta **toda** fila IGNORADA con un contacto, también la `duplicada_en_el_fichero`, que sale con su motivo y su texto en la vista previa («Repetida en el archivo», `importadorVistaPrevia.js:50`) y cuyo contacto entra por la fila de la que es copia. Medido en H5d, que trae un duplicado: **1 antes y 1 después**, y ese 1 es la fila duplicada.
+
+**El invariante:** `tests/scrum1956n-ninguna-fila-desaparece.test.mjs`. Sobre cada fichero: ① el plan tiene una fila por cada fila del fichero, cada una con estado, y la ignorada o rechazada con motivo (ninguna fila escrita sale `fila_vacia`); ② una fila con un contacto que sale IGNORADA solo puede serlo por `duplicada_en_el_fichero`, y entonces su contacto está en una fila importada. **Población:** 9 «idiomas» (es, abreviaturas, ca, eu, gl, pt, en, títulos raros y sin títulos) × 4 separadores (`;` `,` `|` tabulador) × 7 disposiciones de columnas (completa, mínima, nombre entero, nombre entero + partes, con huecos, desordenada, con columnas de tipo y etiqueta) × 7 adornos (nada, título, dos títulos, totales, duplicado, fila vacía en medio, una fila con un correo encima) = **1.764 ficheros**.
+
+| motor | ficheros que violan el invariante |
+|---|---|
+| base (1956m, `360d9c20…`) | **0 de 1.764** |
+| esta rama (`c0cf449b…`) | **0 de 1.764** |
+| esta rama SIN la regla del primer pase (la mutación) | **56 de 1.764**: «ignorada por `cabecera` con un contacto dentro», en ficheros sin títulos o con títulos desconocidos y columnas de tipo y etiqueta |
+
+Es decir: el invariante caza el defecto que ya arreglé arriba (control positivo), y con el motor de la rama no encuentra ninguna fila que desaparezca. Controles del detector: un plan fabricado con una fila con contacto ignorada por `cabecera` da ②; una fila de menos, o una rechazada sin motivo, dan ①; una duplicada cuyo contacto no entra por ningún sitio da ②. Y los ficheros con duplicado producen ≥ 100 filas marcadas `duplicada_en_el_fichero`, que son todas sus ignoradas con contacto: ② no se cumple sobre el vacío.
+
+**Lo de H6f, con un fichero propio** (MI LECTURA: el mecanismo encaja con H6f, pero sin abrirlo no lo puedo confirmar). Un fichero portugués de 3 clientes con el primero repetido:
+- con la base, las 4 filas de datos salen `rechazada: sin_nombre` (no hay columna de nombre), y el banco da **silencio 0**: el duplicado ni se llega a mirar;
+- con esta rama, entran 2 y la 4 sale `ignorada: duplicada_en_el_fichero`, y el banco da **silencio 1**, sin que se pierda ningún contacto.
+
+Encaja con lo que se ve de H6f (sin editar pasa de 0 a 54, sobrantes 0, silencio de 0 a 1). Si se quiere certeza sin leer el contenido, se podría desglosar la cifra de silencio por motivo en el ejecutor de H6 (`scripts/banco-ciego-h6.mjs`, de S5), que sigue imprimiendo solo agregados. Eso no lo he tocado.
+
+**H6** no se vuelve a medir: el motor no cambia en este tramo (solo el test), y su `motor.js` es el mismo `c0cf449b…` de la tabla de arriba. **H6a** (−2 y −8, 1 sobrante) sigue sin explicar. El orquestador lo acepta si se dice.
+
+Mutaciones: catálogo → `tests/scrum1956n-ninguna-fila-desaparece.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+Con la BASE en verde: **2 de 2 mueren** (el primer pase vuelve a aceptar datos: 56 ficheros; el duplicado deja de marcarse: cae el control de la rama ②).
+
