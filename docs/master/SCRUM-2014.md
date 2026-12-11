@@ -318,3 +318,17 @@ Mutaciones: catálogo → `tests/scrum2014-pestana-facturas.test.mjs`.
 | «"Factura del trabajo" abre el EDITOR de factura de siempre, relleno con lo elegido, y NO emite de una» | **NO HECHO** → STOP regla 40: espera el sí del fundador para cambiar `/facturar` (S1) y después el editor (S4). Tarjeta del orquestador |
 | «Anti doble cobro: lo facturado no se puede elegir» | sin cambios: `tests/scrum1980c-factura-del-trabajo-front.test.mjs` ② |
 | capturas antes/después (AB6) | antes: `D:\MILLONARIO\cobroFlash\v1-11-propuesta\fotos-2014\antes\` · **después: NO HECHO**, se hacen en yaqu.app tras el merge (la rama no está empujada) |
+
+### Antes del push (11-dic) · merge de `origin/main` y un rojo MÍO que los vecinos de arriba no cazaron
+
+- Merge de `origin/main` `5d81945ad` (entra SCRUM-2015, solo servidor y tests): **sin conflictos**.
+- Vecinos ampliados a 179 ficheros (los que nombran `jobDetailView`, `JOB_ACTION_REGISTRY`, `jobs.routes`,
+  `facturasPorSuDocumento`, 2015 o 1980): cayó **SCRUM-319 «ninguna sección se pinta vacía»**. Era de esta
+  pieza, no de main: su comprobación casa en `701aba649~1` y no en `701aba649`. Yo había escrito
+  `if (restantes.length || facturaTrabajoBtn)`, y 319 exige que la sección de lo que queda compruebe que queda
+  algo. **Se arregla el código, no el test (regla 41):** la LISTA se monta solo si quedan facturas y la sección
+  solo si hay lista o botón. Lo que se ve es idéntico.
+- Dos mutaciones de mi catálogo vivían en las líneas reestructuradas (①② y ⑤): **re-ancladas**, la misma
+  mutación sobre la línea nueva. Las dos vuelven a MORIR.
+- Después: vecinos 179 ficheros → **1515 tests: 1477 pass · 0 fail · 38 skip** (todos `sin QA_DB_TEST=1 ni
+  LIBRO_PG_URL`) · mutaciones 2014 + 1980c **8/8 mueren** · 2014 + 319 + 1980c 26/26.

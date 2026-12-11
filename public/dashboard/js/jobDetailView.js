@@ -3248,20 +3248,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // trabajo sin facturar —justo el que se quiere facturar— no tenía pestaña donde ofrecerlo. Sin
   // facturas, solo la barra con el botón y SIN texto de vacío: el botón dice lo que hace (canon de
   // SCRUM-823: no se tapa un hueco con un rótulo sin firmar).
+  // (SCRUM-319 sigue en pie: la LISTA solo se monta si queda algo; la sección, solo si hay lista o botón.)
   const restantes = reparto.facturas.concat(reparto.desconocidos);
-  if (restantes.length || facturaTrabajoBtn) {
-    const factSec = document.createElement('div');
-    factSec.className = 'detail-section';
-    factSec.dataset.seccion = 'facturas'; // SCRUM-320: destino del hueco «sin cobrar»
-    factSec.innerHTML = '<h3 class="detail-section-title">Facturas</h3>';
-    if (facturaTrabajoBtn) {
-      // La barra de la pestaña, gemela de `gastos-trabajo-barra` (misma regla CSS): arriba, debajo del h3.
-      const facturasBarra = document.createElement('div');
-      facturasBarra.className = 'facturas-trabajo-barra';
-      facturasBarra.appendChild(facturaTrabajoBtn);
-      factSec.appendChild(facturasBarra);
-    }
-    const lista = document.createElement('div');
+  let lista = null;
+  if (restantes.length) {
+    lista = document.createElement('div');
     lista.className = 'job-doc-list';
     restantes.forEach((d) => {
       lista.appendChild(d.el);
@@ -3273,8 +3264,21 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       suyas.forEach((r) => nido.appendChild(r.el));
       lista.appendChild(nido);
     });
+  }
+  if (lista || facturaTrabajoBtn) {
+    const factSec = document.createElement('div');
+    factSec.className = 'detail-section';
+    factSec.dataset.seccion = 'facturas'; // SCRUM-320: destino del hueco «sin cobrar»
+    factSec.innerHTML = '<h3 class="detail-section-title">Facturas</h3>';
+    if (facturaTrabajoBtn) {
+      // La barra de la pestaña, gemela de `gastos-trabajo-barra` (misma regla CSS): arriba, debajo del h3.
+      const facturasBarra = document.createElement('div');
+      facturasBarra.className = 'facturas-trabajo-barra';
+      facturasBarra.appendChild(facturaTrabajoBtn);
+      factSec.appendChild(facturasBarra);
+    }
     // Sin facturas, sin lista vacía (y sin texto de vacío): solo la barra.
-    if (restantes.length) factSec.appendChild(lista);
+    if (lista) factSec.appendChild(lista);
     body.appendChild(factSec);
   }
 

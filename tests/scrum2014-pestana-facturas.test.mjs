@@ -24,8 +24,10 @@ const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** Lo que este test tiene que tumbar (SCRUM-1387). */
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/jobDetailView.js',
-    de: 'if (restantes.length || facturaTrabajoBtn) {',
-    a: 'if (restantes.length) {',
+    // Re-anclada al reestructurar para SCRUM-319 (la lista solo se monta si queda algo): misma mutación,
+    // la sección vuelve a nacer SOLO con facturas.
+    de: '  if (lista || facturaTrabajoBtn) {',
+    a: '  if (lista) {',
     cae: 'SCRUM-2014 · ① ② la pestaña «Facturas» existe sin facturas, con «Factura del trabajo» dentro como secundaria' },
   { fichero: 'public/dashboard/js/jobDetailView.js',
     de: "facturaTrabajoBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44';",
@@ -36,8 +38,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '    factSec.appendChild(facturasBarra); enCabecera(\'btnPresupuestoDelTrabajo\', facturaTrabajoBtn.cloneNode(true));',
     cae: 'SCRUM-2014 · ③ el botón ya no está en el «⋯» ni en la cabecera' },
   { fichero: 'public/dashboard/js/jobDetailView.js',
-    de: '  if (restantes.length) factSec.appendChild(lista);',
-    a: '  factSec.appendChild(lista); if (restantes.length) factSec.insertBefore(lista, factSec.children[1] || null);',
+    // Re-anclada con la de arriba (SCRUM-319): la lista vuelve a ir ENCIMA de la barra.
+    de: '    if (lista) factSec.appendChild(lista);',
+    a: '    if (lista) factSec.insertBefore(lista, factSec.children[1] || null);',
     cae: 'SCRUM-2014 · ⑤ con facturas: UNA sección, la barra arriba y la lista debajo' },
 ];
 
