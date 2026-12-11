@@ -933,6 +933,16 @@ export const DECLARADOS = [
       + 'tests/scrum1956i-abreviaturas-claras.test.mjs pruebe la regla ③ (ambigua) con un diccionario de '
       + 'ensayo, que la API pública no alcanza: hoy ningún principio del diccionario es de dos roles.',
     exports: ['abreviaturaClara'] },
+  // SCRUM-1956n · `formasDeOtrosIdiomas` (los títulos en otras lenguas que entran como forma EXACTA). Se ejecuta al
+  // cargar el motor y da el mapa que usa `rolDeCabecera` en cada `analizar`. Se exporta por su parámetro `lista`:
+  // las reglas ① (ya está en el diccionario con otro rol) y ② (dos lenguas, dos roles) no tiran ninguna forma de la
+  // lista de hoy, así que la API pública no las alcanza. Quitar el export dejaría sin comprobar ① y ②.
+  { modulo: 'src/modules/system/domain/importadorClientes/motor.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-11',
+    motivo: 'Viva dentro del motor (da el mapa de `rolDeCabecera`, que corre en cada `analizar`); exportada para '
+      + 'que tests/scrum1956n-titulos-en-otras-lenguas.test.mjs pruebe ① y ② con una lista de ensayo, que la API '
+      + 'pública no alcanza: con la lista de hoy ninguna forma cae por ellas.',
+    exports: ['formasDeOtrosIdiomas'] },
   // SCRUM-1938 · el tope del pie de foto. Lo ejecuta `textoDeFoto` en su propio módulo; la pantalla
   // (vanilla) lleva su copia como `maxlength` en `public/dashboard/js/parteFotos.js`, y el test de
   // SCRUM-1938 fija el tope desde aquí.

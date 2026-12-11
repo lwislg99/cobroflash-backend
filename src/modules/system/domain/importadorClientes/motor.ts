@@ -37,6 +37,7 @@ import { decodificarCsv, pareceXlsx, normalizarCabecera, type Codificacion } fro
 import { validarNifEspanol, normalizarNif } from '../../../../core/validation/nifEspanol';
 import { completarSinLanzar, type Cerebro } from '../../../../core/cerebro/cerebro';
 import { sinTildes } from '../../../../core/texto/sinTildes';
+import { CABECERAS_EN_OTROS_IDIOMAS } from './cabecerasOtrosIdiomas';
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 
@@ -225,7 +226,7 @@ const ROL_POR_CABECERA = new Map<string, Rol>(FORMAS.map(([f, rol]) => [f, rol] 
 
 function rolDeCabecera(celda: string): Rol | null {
   const n = normalizarCabecera(celda);
-  return n ? ROL_POR_CABECERA.get(n) ?? null : null;
+  return n ? ROL_POR_CABECERA.get(n) ?? ROL_EN_OTRO_IDIOMA.get(n) ?? null : null;
 }
 
 /**
@@ -335,11 +336,15 @@ function firmaDeCabecera(f: string[]): string {
 /**
  * La fila con más cabeceras del diccionario (mínimo dos); a igualdad, la primera. Si no la hay, la fila de títulos
  * ABREVIADA de SCRUM-1956j (`cabeceraAbreviada`). Lo de antes manda: si hay una fila con dos exactas, no se mira más.
+ * SCRUM-1956n · Una fila con un DATO (teléfono, correo, NIF o CP) no cuenta, como en los otros dos pases: es de un
+ * cliente. Con los títulos de otras lenguas hay más palabras exactas, y en un fichero sin títulos una fila de datos
+ * con dos («Customer», «Mobile») se tomaba por la de títulos y se ignoraba con su teléfono y su correo.
  */
 function detectarCabecera(filas: string[][]): number | null {
   let mejor: number | null = null;
   let puntos = 1;
   filas.forEach((f, i) => {
+    if (f.some(esDato)) return; // SCRUM-1956n
     const p = f.filter((c) => rolDeCabecera(c) !== null).length;
     if (p > puntos) { puntos = p; mejor = i + 1; }
   });
@@ -601,6 +606,20 @@ type Extraccion = { cliente: ClienteImportable; dudas: Duda[] };
 
 const RE_DIRECCION_CON_CP = /^(.*?\S)[\s,]+(\d{5})(?:[\s,]+(.+))?$/;
 
+/**
+ * SCRUM-1956n · El nombre, sin repetir lo que ya trae otra columna de NOMBRE. Una agenda exportada trae a la vez el
+ * nombre entero y sus partes («Name», «Given Name», «Family Name»; «Nome» y «Nome completo»), y pegarlas todas daba
+ * «Ana Gómez Ana Gómez». Una pieza (de nombre o de apellidos) sobra si TODAS sus palabras están en otra pieza de
+ * NOMBRE más larga, o igual y anterior. Si ninguna contiene a otra («Ana» + «Gómez»), se pegan como siempre.
+ */
+function nombreSinRepetir(nombres: string[], apellidos: string[]): string {
+  const piezas = [...nombres, ...apellidos];
+  const palabras = piezas.map((p) => sinTildes(p).toLowerCase().split(/\s+/).filter(Boolean));
+  const sobra = (i: number) => palabras.some((q, k) => k !== i && k < nombres.length
+    && palabras[i]!.every((w) => q.includes(w)) && (q.length > palabras[i]!.length || k < i));
+  return piezas.filter((_, i) => !sobra(i)).join(' ').replace(/\s+/g, ' ').trim();
+}
+
 function extraerCliente(f: string[], roles: Rol[]): Extraccion {
   const nombres: string[] = [];
   const apellidos: string[] = [];
@@ -668,7 +687,7 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
 
   return {
     cliente: {
-      name: [...nombres, ...apellidos].join(' ').replace(/\s+/g, ' ').trim(),
+      name: nombreSinRepetir(nombres, apellidos),
       mobile, phone, email,
       taxId: nif,
       billingAddress: direccion,
@@ -779,6 +798,42 @@ function salidaValida(s: unknown): s is SalidaMapeo {
 /** SCRUM-1956g · Los roles de TEXTO libre de la ficha: no se comprueban, y un teléfono, un correo, un NIF o un CP no
  * son ninguno de ellos. «notas» y «contacto» quedan fuera: pueden llevar teléfonos y correos dentro. */
 const ROLES_DE_TEXTO: readonly Rol[] = ['nombre', 'apellidos', 'direccion', 'ciudad', 'provincia'];
+
+// ── Los títulos en otras lenguas (SCRUM-1956n) ─────────────────────────────────
+// Decisión SCRUM-1656 c.23441: la lista (`cabecerasOtrosIdiomas.ts`, escrita antes y en su propio commit) entra como
+// forma EXACTA, igual que el diccionario de arriba. Va aquí, y no junto a él, porque ③ llama a `abreviaturaClara`, que
+// necesita `ROLES_DE_TEXTO` ya escrito. Una forma de otra lengua entra SOLO si no es ambigua:
+//   ① su forma normalizada no está ya en el diccionario. Con el mismo rol no añade nada; con OTRO rol es ambigua;
+//   ② ninguna otra lengua le da otro rol;
+//   ③ hoy no se adivina ya como abreviatura (SCRUM-1956i). Con otro rol sería ambigua. Con el mismo («nom», «client»,
+//      «població», «municipi», «domicili») ya entra con su rol: como exacta, además, «NOM.» o «Client.» en castellano
+//      (la misma forma normalizada) dejarían de salir como adivinadas y perderían su marca en la vista previa.
+// No alimentan a `abreviaturaClara`: lo que se adivina por abreviatura es exactamente lo de antes.
+// `lista` existe para probar ① y ② con una lista de ensayo: con la de hoy, ninguna forma cae por ellas.
+type ListaDeOtrosIdiomas = Readonly<Record<string, Readonly<Partial<Record<Exclude<Rol, 'ignorar'>, readonly string[]>>>>>;
+export function formasDeOtrosIdiomas(lista: ListaDeOtrosIdiomas = CABECERAS_EN_OTROS_IDIOMAS): Map<string, Rol> {
+  const propias = new Set(FORMAS.map(([f]) => f));
+  const roles = new Map<string, Set<Rol>>();
+  const yaAdivinadas = new Set<string>();
+  for (const campos of Object.values(lista)) {
+    for (const [rol, titulos] of Object.entries(campos)) {
+      for (const t of titulos ?? []) {
+        const n = normalizarCabecera(t);
+        if (!n) continue;
+        if (!roles.has(n)) roles.set(n, new Set());
+        roles.get(n)!.add(rol as Rol);
+        if (abreviaturaClara(t) !== null) yaAdivinadas.add(n);
+      }
+    }
+  }
+  const salen = new Map<string, Rol>();
+  for (const [n, r] of roles) {
+    if (propias.has(n) || r.size !== 1 || yaAdivinadas.has(n)) continue;
+    salen.set(n, [...r][0]!);
+  }
+  return salen;
+}
+const ROL_EN_OTRO_IDIOMA: ReadonlyMap<string, Rol> = formasDeOtrosIdiomas();
 
 /** SCRUM-1956g · Más de la mitad de las celdas no vacías valida con ALGUNO de los comprobadores. */
 function validaComoDato(datos: string[]): boolean {

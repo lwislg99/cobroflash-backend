@@ -57,8 +57,13 @@ const DATOS = [
   'Luis Pardo;000550103;luis@example.com;Getafe',
 ];
 
+// SCRUM-1956n: hasta la decisión SCRUM-1656 c.23441 el ejemplo de «títulos que el diccionario no conoce» era euskera
+// («Izena;Telefonoa;Posta elektronikoa;Herria»), y desde entonces el diccionario los conoce (lo mide
+// tests/scrum1956n-titulos-en-otras-lenguas.test.mjs). Aquí van títulos que no están en ninguna lista: se mide lo mismo.
+const DESCONOCIDOS = ['Quién', 'Llamar a', 'Escribir a', 'Dónde'];
+
 test('SCRUM-1956m · unos títulos que el diccionario no conoce son la fila de títulos si rotulan los datos', async () => {
-  const tabla = await leer(['Bezeroak', 'Izena;Telefonoa;Posta elektronikoa;Herria', ...DATOS]);
+  const tabla = await leer(['Bezeroak', DESCONOCIDOS.join(';'), ...DATOS]);
   const p = await plan(tabla);
   assert.equal(p.mapeo.filaCabecera, 2, 'la fila 2 son los títulos (la 1, de una celda, es el título del listado)');
   assert.deepEqual(roles(p), ['ignorar/ninguno', 'telefono/contenido', 'correo/contenido', 'ignorar/ninguno'],
@@ -75,7 +80,7 @@ test('SCRUM-1956m · unos títulos que el diccionario no conoce son la fila de t
   ]);
 
   // Con barras (la pieza 1 de 1956m), igual.
-  const b = await plan(await leer(['Izena|Telefonoa|Posta elektronikoa|Herria', ...DATOS.map((l) => l.replaceAll(';', '|'))]));
+  const b = await plan(await leer([DESCONOCIDOS.join('|'), ...DATOS.map((l) => l.replaceAll(';', '|'))]));
   assert.equal(b.mapeo.filaCabecera, 1);
   assert.deepEqual(roles(b).slice(1, 3), ['telefono/contenido', 'correo/contenido']);
 });
@@ -91,5 +96,5 @@ test('SCRUM-1956m · CONTROL: sin títulos, con un solo dato rotulado o con un h
   // ④ el primer cliente no tiene teléfono (hueco encima de la columna de teléfonos): no rotula todas.
   await sinFila(['Rosa Vidal;;sin correo;Toledo', ...DATOS], '④ un hueco encima de una columna de datos');
   // Sin datos comprobables en ninguna parte: nada que rotular.
-  await sinFila(['Izena;Herria', 'Ana Gómez;Alcalá', 'Eva Martín;Níjar'], 'sin datos');
+  await sinFila(['Quién;Dónde', 'Ana Gómez;Alcalá', 'Eva Martín;Níjar'], 'sin datos');
 });
