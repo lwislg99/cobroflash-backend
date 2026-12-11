@@ -98,3 +98,88 @@ fichero en `finally`; `git status` después: solo mis cuatro ficheros.
 **Obligatorio del primer push (#3586, run 47385213154):** 2 rojos de 15.267 — scrum451:290 (`method` dinámico, arreglado en el segundo commit: literal en cada llamada) y scrum1560:267 (ruta sin contrato en el banco; instrumento de S3 → SCRUM-1965; el PR queda en rojo por ese único motivo hasta que entre en main). El segundo commit (jv-j2gc) mergea `origin/main` = `69327a83897ba07adef8f8687d12dd6c0459ea43` y reescribe la mutación 4 del catálogo de su test a `pintar(!silenciado)`, porque `metodo` deja de existir; las 4 mutaciones, corridas una vez a mano, tumban su caso. Cambio sin nada visual (mismos textos, mismo botón): `yaqu-premium-ui` no se volvió a cargar. Los guards de navegador salieron verdes en ese obligatorio (job 145223624514, dato del orquestador, no leído por mí).
 
 **Remate 11-dic (jv-j2ge, relevo de jv-j2gc):** SCRUM-1965 entró en main (#3642, `8d406a10e`, 13:21Z); fusión de `origin/main` = `8d406a10e90da83640fa4faaf4e8686876e3f51a` en la rama con un solo conflicto (`scripts/_sin-consumir-declarados.json`), resuelto con la versión de main menos las tres filas del silencio: `git diff origin/main` de ese fichero da 3 líneas quitadas y 0 añadidas, y el JSON parsea. Contra main, la fusión solo trae los 6 ficheros de la rama. Build con tipos (`tsc -p .`): salida 0. Tests: lista dirigida (1560, 451*, 1954*, 1915*, 1185*; 6 ficheros) 72 casos · 71 pass · 0 fail · 1 skip (SCRUM-1915 ②, gateado por `QA_DB_TEST`); el caso que caía en CI («en el banco: ninguna vista pide una ruta sin contrato…») corre y pasa. Guards de suite (1294, 267, 854, 237, 976, 700 sin filtro, 824*, 419, 1839, 525d; 12 ficheros) 86 casos · 86 pass · 0 fail · 0 skip. `guards:entrada`: 17 guards, 187 tests, salida 0. Los 5 de árbol entero que pide su salida (195, 414, 694, 710b, 737): 38 · 38 pass · 0 skip. Suite entera: no corrida (el encargo la excluye). Cliente de Prisma: no regenerado por mí (`node_modules` es una junction al compartido); `_prisma-client-guard.mjs` dice que coincide con el esquema.
+
+# SCRUM-1954b · recorrido en staging de la ficha con el silencio
+**Medido contra:** `origin/main` = `d2b773ed181cab202895b77acb140d81c2f0bbdc` · 2026-12-11T14:18:56Z
+
+A9: comprobación → `docs/master/evidencias/SCRUM-1954/staging-recorrido.mjs`
+
+(La 1.ª pasada esperó el POST con `page.waitForResponse` de puppeteer, que no lo vio aunque la cabecera repintó; la limpieza
+decidió con el GET de ANTES del clic y el borrado se llevó al cliente 3967 silenciado. Desde la 2.ª, el guion prueba cada cambio
+por el DOM y por un GET por fetch, quita el silencio sin mirar el estado viejo y se niega a borrar un cliente cuyo GET no diga
+`silenciado: false`.)
+
+Puesto J2 (jv-j2gg), rama `scrum-1954b-capturas-staging`, árbol nacido de `7623df6bd` (merge de #3586). Encargo del
+orquestador `cobroflash-backend-74`. Solo se MIRA un despliegue: ni `src/` ni `public/` ni `tests/`.
+
+## Qué servía staging
+- 14:12:33Z (Date de GitHub): staging y yaqu.app servían `/version` = `7623df6bd7ee536d8ff2c47372f24da1609a10ba`; `/health` 200.
+- A las 14:15:47Z, al lanzar la 1.ª pasada, staging ya servía `d2b773ed181cab202895b77acb140d81c2f0bbdc` (#3643, SCRUM-2039).
+  `git diff --stat 7623df6bd d2b773ed1 -- public/ src/` sale VACÍO: la ficha y las rutas del silencio son las de #3586.
+  Las dos pasadas corrieron sobre `d2b773ed1`, y la salida lo dice al principio y al final.
+
+## Lo medido (2.ª pasada, 14:18:01Z–14:18:09Z, cliente nuevo id 3968, `window.appUserRole` = `admin`)
+Instrumento: `docs/master/evidencias/SCRUM-1954/staging-recorrido.mjs` (patrón de SCRUM-1833: `POST /auth/test-login` con el
+secreto del `.env` leído por código —longitud 64, el valor no se imprime—, `puppeteer-core` con `lanzarNavegador`,
+`headless: 'new'`). Salida de las dos pasadas: `docs/master/evidencias/SCRUM-1954/staging-recorrido.txt`.
+
+| estado | capturas 390 · 1280 | insignia | botón | GET `/silencio` por fetch |
+|---|---|---|---|---|
+| (a) sin silencio | `staging-sin-silencio-390.png` · `staging-sin-silencio-1280.png` | no está | «Silenciar envíos» | 200 `{"silenciado":false,"desde":null}` |
+| (b) silenciado | `staging-silenciado-390.png` · `staging-silenciado-1280.png` | «Silenciado: no se le envía nada» (`badge badge-amber`) | «Quitar silencio» | 200 `{"silenciado":true,"desde":"2026-12-11T14:18:06.195Z"}` |
+| (c) quitado | `staging-quitado-390.png` · `staging-quitado-1280.png` | no está | «Silenciar envíos» | 200 `{"silenciado":false,"desde":null}` |
+
+- **Literales:** 3 de 3 EXACTOS (`textContent ===`, no subcadena), copiados de la descripción de SCRUM-1954 en Jira (firma
+  SCRUM-1656 c.23150, uso nº38) y cotejados con `docs/microcopy/2026-12-03-SCRUM-1915-silenciar-cliente.md`. Cotejo entero:
+  30 de 30 filas (insignia, botón, insignia en el texto de la cabecera y UN solo botón de silencio en las 6 capturas;
+  `silenciado` y `desde` del GET en los 3 estados).
+- **Fila de acciones (1280), en orden:** «✎ Editar» · el botón del silencio · «🔗 Portal» · «📇 Guardar en mis contactos» ·
+  «Fusionar con otro cliente» · «+ Nuevo presupuesto».
+- **Limpieza:** el cliente 3968 se borró por la UI («Eliminar cliente» → modal → «Eliminar»), con el GET diciendo antes
+  `silenciado: false`. Después, `GET /admin/customers/3968` → 404 y `…/silencio` → 404.
+
+## AB6, medido en las 6 capturas
+- Desbordamiento: `scrollWidth` = `clientWidth` en todas (390/390 y 1280/1280).
+- Objetivos táctiles en la cabecera de la ficha (la zona del silencio): 6 interactivos visibles, **0 por debajo de 44 px**. El
+  botón del silencio mide 121×44 («Silenciar envíos») y 113×44 («Quitar silencio») en los dos anchos.
+- Nodos de la cabecera que se salen por la derecha: 0.
+- Contraste leído del DOM: insignia `rgb(146, 64, 14)` (#92400e) sobre `rgb(255, 251, 235)` (#fffbeb), **6,84:1** (11,5 px,
+  peso 600; AA pide 4,5:1), caja 194×24 no interactiva. Botón: `rgb(15, 28, 23)` sobre blanco, 17,52:1.
+- Cotejo con `DESIGN.md`: el Aviso es #b45309 (`DESIGN.md:17`, `DESIGN.md:123`) y «Pendiente de aprobación» va sobre #fff7ed
+  (`DESIGN.md:205`). La insignia usa `.badge-amber` (`public/dashboard/css/styles.css:676`), una clase que ya existía: #92400e,
+  más oscuro que el token, sobre `--amber-50` #fffbeb. No es de 1954, que la reutiliza sin CSS nuevo; queda anotado, sin ticket.
+- Ninguna animación en curso en cada captura (`document.getAnimations()`). Cerradura: 0 peticiones a `send-*`, `resend-*`,
+  `confirm-bizum` o `/auth/logout`; 0 respuestas >= 400; 0 errores de consola; 0 avisos `[SCRUM-1954]` de «no comprobable».
+
+## Lo NO medido
+- **(d) «no comprobable»** (503 `silencio_no_comprobable`): no provocado; exige romper la lista de silenciados del comercio 2.
+  Lo cubre el banco de vistas (`tests/scrum1954-la-ficha-pinta-el-silencio.test.mjs`), no esta pasada.
+- **Rol no admin** (sin botón): no medido; la cuenta QA es `admin` y no hay otra.
+- **Por qué puppeteer no vio el POST ni el DELETE:** el evento `response` de la página solo registró el GET inicial de
+  `/silencio`, también en la 2.ª pasada, con la cabecera repintada. SIN MEDIR.
+- yaqu.app: solo `GET /version` sin cookie; la ficha no se abrió en producción.
+
+## Mi error, y lo que dejó en staging
+La 1.ª pasada (14:15:47Z, cliente id 3967) esperó el POST con `page.waitForResponse`, que no lo vio, con la cabecera ya
+repintada con la insignia y «Quitar silencio» (`pasada1-fallo-silenciar.png`), y cortó a los 15 s. La limpieza decidió con el GET
+de ANTES del clic y no quitó el silencio. El borrado por la UI sí se hizo, y su espera tampoco lo vio
+(`pasada1-fallo-borrar-cliente.png`). Medido después por fetch (14:17:21Z): `GET /admin/customers/3967` → 404 y `…/silencio` → 404.
+**Resto probable, SIN MEDIR:** el id 3967 se queda en `merchants.flags.CLIENTES_SILENCIADOS` del comercio 2 de staging. Ninguna
+ruta lee esa lista y `DELETE …/silencio` da 404 a un cliente borrado. Leído en el código, no medido en la base: las referencias a
+`CLIENTES_SILENCIADOS`/`CLAVE_DE_SILENCIADOS`/`quitarSilencio` en `src/` son solo cuatro (`src/core/envios/puertaDeEnvio.ts`,
+`src/core/envios/silencio.ts`, `src/core/flags.ts`, `src/modules/messaging/app/routes/silencio.routes.ts`). Ninguna es el borrado
+de clientes, así que **borrar un cliente silenciado deja su id en la lista**, igual que la fusión (`src/core/envios/silencio.ts:14`,
+coste firmado). Va al orquestador como hallazgo (él abre el ticket; por su orden de las 14:20Z, la base NO se mide ni se toca):
+**Hallazgo: borrar un cliente no limpia su silencio: id 3967, comercio 2, staging, 11-dic.**
+Medir sobre `d2b773ed1` y no sobre `7623df6bd` lo aceptó el orquestador en ese mismo mensaje, porque entre los dos solo hay
+documentos (el diff de `public/` y `src/` sale vacío, arriba).
+
+## Guards y entrega
+- Guards del encargo (1294, 267, 854, 237, 976, 700, 824 + 824b ×2, 419, 1839; 11 ficheros): 78 casos · 78 pass · 0 fail ·
+  0 skip. Un rojo propio antes: la línea `A9:` llevaba texto detrás de la ruta y tumbó `scrum1294` y `scrum976` (2 de 78);
+  ahora la ruta va sola y la explicación entre paréntesis.
+- `guards:entrada`: 17 guards, salida 0. `pre-push`: 39 ficheros, salida 0. `censo:mudez` no cambia (ningún test nuevo).
+- NO corridos: la suite entera (solo cambian documentos y evidencias; sin contexto para ella) y los 5 de árbol entero de SCRUM-1560.
+- Secreto y cookie: en `staging-recorrido.txt`, `grep -c` del nombre de la cookie da 0 y el de los 8 primeros caracteres del
+  secreto da 0 en los 11 ficheros de la carpeta (control positivo: 1 en `.env`). El `.mjs` nombra la cookie una vez: es su
+  nombre en el código, no su valor.
