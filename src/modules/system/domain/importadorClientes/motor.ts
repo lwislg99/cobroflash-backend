@@ -186,13 +186,21 @@ function trocearTexto(texto: string): string[][] {
  * El separador, mirado FUERA de comillas. `;` y tabulador, primero (lo de antes, que manda). SCRUM-1956m: si no hay
  * ninguno, la barra («|») cuando hay MÁS barras que comas; si no, la coma, como hasta hoy. Antes un fichero con «|»
  * salía en UNA columna y ninguna edición de la vista previa lo partía.
+ * SCRUM-1956p · `;` y tabulador mandan salvo que estén SUELTOS: en la mitad de las líneas escritas o menos, y otro
+ * separador (el otro de los dos, o la barra o la coma elegida como arriba) en MÁS líneas que ellos. Antes una barra (o una coma) con un
+ * `;` en una celda («bajo; puerta 2») se partía por el `;`. Un `;` de verdad está en (casi) todas las líneas.
  */
 function elegirSeparador(t: string): string {
   const fuera = t.replace(/"[^"]*"/g, '');
-  if (fuera.includes(';')) return ';';
-  if (fuera.includes('\t')) return '\t';
   const barras = fuera.split('|').length - 1;
   const comas = fuera.split(',').length - 1;
+  const otro = barras > comas ? '|' : ',';
+  const lineas = fuera.split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
+  const enLineas = (s: string): number => lineas.filter((l) => l.includes(s)).length;
+  const masLineas = Math.max(...[';', '\t', otro].map(enLineas));
+  const suelto = (s: string): boolean => enLineas(s) * 2 <= lineas.length && masLineas > enLineas(s);
+  if (fuera.includes(';') && !suelto(';')) return ';';
+  if (fuera.includes('\t') && !suelto('\t')) return '\t';
   if (barras > comas) return '|';
   return ',';
 }
@@ -339,13 +347,25 @@ function firmaDeCabecera(f: string[]): string {
  * SCRUM-1956n · Una fila con un DATO (teléfono, correo, NIF o CP) no cuenta, como en los otros dos pases: es de un
  * cliente. Con los títulos de otras lenguas hay más palabras exactas, y en un fichero sin títulos una fila de datos
  * con dos («Customer», «Mobile») se tomaba por la de títulos y se ignoraba con su teléfono y su correo.
+ * SCRUM-1956q · Por debajo de DOS filas con datos o más, una celda cuyo texto se REPITE en su columna es un valor, no
+ * un título: no cuenta. En un fichero sin títulos con columnas de tipo y etiqueta de agenda, una fila de cliente SIN
+ * datos («Marta Vidal;;España;Customer;Mobile») se tomaba por la de títulos y los de alrededor entraban con «Customer»
+ * de nombre. Una fila de títulos debajo de clientes (SCRUM-1905, H3a) no repite sus títulos y se sigue encontrando; la
+ * de arriba del todo no se mira así (puede repetirse más abajo, en un salto de página); y dos, no una, para que una
+ * línea de señas del que exporta encima de los títulos no cambie nada.
  */
 function detectarCabecera(filas: string[][]): number | null {
   let mejor: number | null = null;
   let puntos = 1;
+  const veces = new Map<string, number>();
+  filas.forEach((f) => f.forEach((c, j) => { const k = `${j}|${normalizarCabecera(c)}`; veces.set(k, (veces.get(k) ?? 0) + 1); }));
+  const repetida = (c: string, j: number): boolean => (veces.get(`${j}|${normalizarCabecera(c)}`) ?? 0) >= 2;
+  let conDatosEncima = 0;
   filas.forEach((f, i) => {
+    const bajoDatos = conDatosEncima >= 2; // SCRUM-1956q
+    if (f.some(esDato)) conDatosEncima++;
     if (f.some(esDato)) return; // SCRUM-1956n
-    const p = f.filter((c) => rolDeCabecera(c) !== null).length;
+    const p = f.filter((c, j) => rolDeCabecera(c) !== null && !(bajoDatos && repetida(c, j))).length;
     if (p > puntos) { puntos = p; mejor = i + 1; }
   });
   return mejor ?? cabeceraAbreviada(filas) ?? cabeceraQueRotula(filas);
