@@ -1232,3 +1232,74 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
 
 Con la BASE en verde: **2 de 2 mueren** (el primer pase vuelve a aceptar datos: 56 ficheros; el duplicado deja de marcarse: cae el control de la rama ②).
 
+---
+
+# SCRUM-1956q · por debajo de dos filas con datos, un título que se repite en su columna es un valor (S1, apéndice)
+
+**Medido contra:** `origin/main` = `bdd3c0322d58b9bcf2e48d0419a58fc6ec1c7ce2` · 2026-12-11T17:46Z
+
+A9: sin fallo que generalice — uno mío, cazado por el banco antes de entregar: mi primera regla («ninguna fila con dos clientes encima es la de títulos», como los pases 2 y 3) tumbaba H3a (fila de títulos en la 6, con clientes encima: SCRUM-1905 lo admite y los marca como duda): 10 cifras del banco y 5 vecinos en rojo. La cambié por la de abajo, más estrecha. El banco no lo tapé: lo corrí y lo leí.
+
+11-dic-2026 · worktree `D:/yaqu-wt/s1-11dic-1956q` · rama `scrum-1956q-titulos-bajo-los-clientes`, desde `main` (`bc3aa187e`, y `bdd3c0322` traído, que no toca el importador). La `q` era libre: `git log --all --grep=SCRUM-1956q` vacío y sin ramas `*1956q*`. Sesión S1 de relevo. Encargo del orquestador (tarea 2). LOCAL, sin empujar. Sin esquema, BD, dinero, flags ni red; datos 100 % sintéticos; ni textos ni estados nuevos. **H6 no se ha abierto ni pasado** (GASTADO para idiomas).
+
+## La búsqueda, sin H6
+
+`docs/master/evidencias/SCRUM-1956/comparar-motores.mjs`, población «q»: 2.000 ficheros al azar (semilla 1) con los títulos de `cabecerasOtrosIdiomas.ts` **mezclados** con castellano (por columna, con probabilidad de castellano 0, 0,3, 0,5 u 0,8), títulos fuera de la lista (Company, State, Last Name, Group Membership…), columnas de agenda (tipo «Customer/Supplier», etiqueta «Mobile/Home», empresa, cargo…), los 4 separadores, los 7 adornos del invariante y cuatro formas de título (una fila, fila de grupo encima, partida en dos filas, sin títulos). El esperado sale de los VALORES generados. Los MISMOS ficheros por el motor de antes de 1956n (`360d9c20…`: el árbol de 1956m, cuyo importador es idéntico al de `ed9392ae4`, el `main` anterior a #3655) y por el de `main` (`c0cf449b…`):
+
+| | antes de 1956n | main |
+|---|---|---|
+| puntos0 | 34.934 | 70.392 |
+| puntos1 | 71.872 | 88.507 |
+| sobrantes0 | 30 | **43** |
+| ficheros que empeoran en puntos o sobrantes | — | 43 |
+
+## Lo que empeora, por mecanismo (MI LECTURA)
+
+1. **Sin títulos, una fila de cliente SIN datos se toma por la de títulos** (3 ficheros, los únicos de la forma «sin títulos» que empeoran; 14 de los 43 sobrantes). Columnas de agenda: «Marta Vidal;;;;España;;Customer;Mobile». «Customer» es exacta desde 1956n (y «Mobile» ya lo era), y la fila no tiene ningún DATO, así que la regla de 1956n no la para. Las filas de alrededor entran con «Customer» de nombre (5 sobrantes) y la edición que más da vale menos (35 → 30). Antes de 1956n: sin fila de títulos y las seis `rechazada: sin_nombre`, a la vista. **Arreglado aquí.**
+2. **Títulos partidos en dos filas** (37 ficheros): la primera mitad de un título de otra lengua es, sola, la forma exacta de OTRO campo: «Enderezo / electrónico» y «Adreça / electrònica» (correo) dan «Enderezo», «Adreça» (dirección), y la segunda mitad («Electrònica», «Completo») entra como un cliente (sobrante). En castellano pasa igual con «Dirección / electrónica»: no es nuevo, la lista lo hace más probable. Arreglarlo es leer los títulos partidos como UNO (pieza nueva) o tocar la lista: **no lo hago; lo decide el orquestador.** En esos 37, en total: puntos0 iguales, puntos1 suben (1.552 → 1.717), sobrantes0 5 → 14.
+3. **Fila de grupo encima de los títulos** (1 fichero): «Contact;Kontaktua» tiene dos exactas y gana a unos títulos abreviados. En castellano («Contacto;Dirección» encima) también. No lo hago.
+4. Dos ficheros con DOS columnas de nombre («izena» con «Ana» y «client» con «Ana Gómez Ruiz») son de mi generador, no del motor: los dos títulos son nombre en la lista. No es un fallo.
+
+Lo demás que «empeora» (87 ficheros) es solo el silencio del banco en los del adorno `duplicado`: la fila `duplicada_en_el_fichero`, cuyo contacto entra por la otra (el mecanismo de H6f en 1956n). Y el invariante de 1956n da violaciones «duplicada de nada» en esta población (14 antes de 1956n, 24 en main, 23 con esta rama): son duplicados cuyo único dato es un NIF, y el detector solo mira correo y teléfono (`contactosCrudos`); su original entra con el NIF. Límite del detector, no una pérdida; no lo toco (es el test de 1956n).
+
+**¿Es esto lo de H6a?** El mecanismo 1 encaja con lo que se ve (sobrante +1, la edición vale menos), y el 2 también (H6 tiene «cabecera partida en dos filas», según el registro de 1956f). Sin abrir H6 no puedo decir cuál, ni si es otro. No lo vuelvo a pasar: está GASTADO.
+
+## La regla (`detectarCabecera`, pase 1, `motor.ts`)
+
+Por debajo de DOS filas con datos o más, una celda cuyo texto (normalizado) se **repite en su columna** es un valor, no un título, y no cuenta. La fila de títulos de verdad no repite sus títulos. Lo que no cambia: la fila de arriba del todo (puede repetirse más abajo, en un salto de página); una fila de títulos con clientes encima (SCRUM-1905, H3a); y una línea de señas del que exporta encima (por eso dos y no una). La línea `if (f.some(esDato)) return; // SCRUM-1956n` (ancla de 1956n) no cambia.
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956q-titulos-bajo-los-clientes.test.mjs`, 2 casos. Contra `main`: rojo en la línea 61 (fila de títulos = 4, la de Marta Vidal). Con el motor de antes de 1956n el mismo fichero da `null` y, con la edición, lo mismo que esta rama. Controles negativos: títulos arriba; repetidos en un salto de página; lo mismo con una línea de señas encima; clientes ENCIMA de la fila de títulos; títulos en catalán con un título del listado encima.
+
+Mutaciones: catálogo → `tests/scrum1956q-titulos-bajo-los-clientes.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+Con la BASE en verde: **4 de 4 mueren** (sin la regla; sin mirar la repetición; con una fila basta; siempre). Vecinos: 1956n invariante 2/2, 1956n lenguas 9/9, 1956j 5/5, 1956m títulos 4/4, 1956l 4/4. `meta-guard-mutaciones.mjs --solo-censo`: salida 0.
+
+## Antes → después
+
+Base `main` (`c0cf449b…`), después esta rama (`52676441…`):
+
+| población | ficheros | plan distinto | empeoran | sobrantes0 | invariante (violan) |
+|---|---|---|---|---|---|
+| los 1.764 del invariante de 1956n | 1.764 | **0** | 0 | = | 0 → **0** |
+| «q» (semilla 1) | 2.000 | 3 | **0** | 43 → **29** | 24 → 23 |
+
+Contra el motor de antes de 1956n, la rama da sobrantes0 30 → 29: lo que subía por el mecanismo 1 ha vuelto. **Banco de SCRUM-1949 + H5**: 188 cifras, 0 mejoran, 0 empeoran, 20 de 20 con su fila de títulos. Banco J (SCRUM-1947): su test en verde.
+
+## Medido
+
+- `npm run build`: salida 0. Vecinos del importador (41 ficheros: los de 1956n + 1956q): **310/310, 0 saltados**. Guards que el `pre-push` no corre (836, 411, 262, 414, 419, 1480f, 195 ×4): **112/112**.
+- La tanda completa NO la he corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| H6 está GASTADO para idiomas y NO se abre | no se ha abierto ni pasado |
+| genera ficheros con las formas nuevas de cabecerasOtrosIdiomas.ts mezcladas con castellano | población «q», «La búsqueda» |
+| busca un caso que empeore respecto a main~antes-de-1956n (compara los dos motores sobre los mismos ficheros generados) | primera tabla; «Lo que empeora» |
+| Si lo encuentras: rojo, arreglo y control negativo | mecanismo 1: «La regla», «Rojo primero…» |
+| Si … no aparece, PARA y entrega el diagnóstico | mecanismos 2 y 3: diagnóstico, sin arreglar |
+
