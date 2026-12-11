@@ -184,6 +184,12 @@ A9: sin fallo que generalice — fase de propuesta, todo fuera del repo; lo que 
 - **De paso, medido y NO mío:** con este árbol fallan `scrum985` (declara el fragmento `<li>Migración desde tus Excel<span>` de la v1; la v3 de S2 ya no lo tenía en `c4217534f`, y fallará al fusionarse si nadie lo re-declara), `scrum1215i` y `scrum1956c` (no tocan la consultoría; 1956c pasa por `dist/`, que en este árbol es del 10-dic, anterior a la fusión de `main` — MI LECTURA, sin probar). Los tres fallan igual sin mis fichas.
 - Pantalla 0 · 0 · sin-movimiento 0 · 0 tras estos cambios.
 
+**Tres arreglos más, cada uno en su commit (11-dic; decisiones del orquestador):**
+- **«Node.js» → «Node»** (firma delegada, SCRUM-1656 c.23404, en la ficha del carrusel). Citar «Node.js» chocaba con el control negativo de `scrum514`, que no se toca. Con esto, **guard de texto de la consultoría: 0 hallazgos**.
+- **`scrum1215i`**: el censo daba como «nuevas» las tres líneas de `FIRMADOS`, porque S2 las metió sin marca en `c4217534f`. Ahora cada una cita «APROBADO por el fundador el 10-dic-2026 (SCRUM-2003 comentario 23348)».
+- **`scrum985`, DECLARADO aquí con el OK del orquestador (11-dic):** su lista fijaba el fragmento `<li>Migración desde tus Excel<span>` de la v1 (5c3acbfd6, SCRUM-1959). En la v3 la frase es idéntica, pero va dentro de un `<div>` tras un icono, así que el fragmento pasa a `<div>Migración desde tus Excel<span>`, conservando el comentario de SCRUM-1959. **Por qué no es bajar un guard (regla 41):** el test sigue exigiendo la misma frase literal en el mismo fichero y no admite más casos que antes; solo sigue a la etiqueta que la envuelve. Si alguien cambia la frase o la quita, sigue en rojo.
+- `dist/` recompilado en este árbol: `scrum1956c` pasa. Era el `dist/` del 10-dic, como se leyó.
+
 **Guard de texto de S3 tras quitar la marca: 82** (los 83 menos «lista propuesta»). No baja más porque el guard no lee la clase: solo da por firmado lo que esté en una ficha de `docs/microcopy/` con ranura `consultoria…` (`tests/_microcopy-aprobada.mjs`). Falta esa ficha: una con «Aprobado por el fundador» para los 66 y otra con la firma delegada en la misma línea que «SCRUM-1656 comentario 23399» para los 5. No la escribo sin encargo: es un registro de aprobación a nombre de otro. Pantalla: 0 · 0.
 
 **Medido (11-dic, un solo navegador):**
