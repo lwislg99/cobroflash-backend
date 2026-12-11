@@ -448,14 +448,57 @@ function repiteLosTitulos(f: string[], rolesCab: (Rol | null)[]): boolean {
   return roles.size >= 2; // ②
 }
 
+// ── SCRUM-1956r · Títulos partidos en dos filas ────────────────────────────────
+// Decisión del orquestador (SCRUM-1656 c.23457): dos filas de títulos seguidas se leen como UN título cuando su unión
+// da un título conocido («Dirección / electrónica», «Adreça / electrònica», «Enderezo / electrónico»). Antes la primera
+// mitad sola era la forma exacta de OTRO campo (dirección, no correo) y la segunda fila entraba como un cliente.
+
+/**
+ * ¿Continúa la fila `n + 1` los títulos de la fila `n` (1-based)? Sí si MÁS DE LA MITAD de sus celdas escritas, unidas
+ * a la de encima, dan un título del diccionario EXACTO (`rolDeCabecera`, sin ampliarlo). Una fila de cliente con
+ * «móvil» debajo de «Teléfono» une una celda de varias, y no pasa.
+ */
+function continuaLosTitulos(filas: string[][], n: number): boolean {
+  const arriba = filas[n - 1];
+  const abajo = filas[n];
+  if (!arriba || !abajo) return false;
+  const escritas = abajo.map((_, j) => j).filter((j) => (abajo[j] ?? '').trim() !== '');
+  if (escritas.length === 0) return false;
+  // Un trozo de título lleva alguna letra o cifra: «---» (la separadora de una tabla con «|») no une nada, aunque
+  // «Nombre ---» se normalice a «nombre».
+  const unidas = escritas.filter((j) => (arriba[j] ?? '').trim() !== '' && /[\p{L}\p{N}]/u.test(abajo[j])
+    && rolDeCabecera(`${arriba[j].trim()} ${abajo[j].trim()}`) !== null);
+  return unidas.length * 2 > escritas.length;
+}
+
+/** Los títulos de la fila `n`, con los de la fila de debajo pegados detrás cuando la continúa. */
+function titulosDe(filas: string[][], n: number | null): string[] {
+  if (n == null) return [];
+  const arriba = filas[n - 1] ?? [];
+  if (!continuaLosTitulos(filas, n)) return arriba;
+  const abajo = filas[n];
+  return Array.from({ length: Math.max(arriba.length, abajo.length) },
+    (_, j) => `${(arriba[j] ?? '').trim()} ${(abajo[j] ?? '').trim()}`.trim());
+}
+
+/** La fila de títulos (`detectarCabecera`); si la elegida es la SEGUNDA mitad de unos títulos partidos, la primera. */
+function filaDeTitulos(filas: string[][]): number | null {
+  const n = detectarCabecera(filas);
+  return n != null && n >= 2 && continuaLosTitulos(filas, n - 1) ? n - 1 : n;
+}
+
 function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
   const cab = filaCabecera != null ? tabla.filas[filaCabecera - 1] ?? [] : null;
   const firmaCab = cab && !vacia(cab) ? firmaDeCabecera(cab) : null;
-  const rolesCab = (cab ?? []).map(rolQueNombra);
+  const rolesCab = titulosDe(tabla.filas, filaCabecera).map(rolQueNombra); // SCRUM-1956r: con los títulos unidos
   return tabla.filas.map((f, i) => {
     const n = i + 1;
     if (vacia(f)) return { motivo: 'fila_vacia', antesDeCabecera: false };
     if (n === filaCabecera) return { motivo: 'cabecera', antesDeCabecera: false };
+    // SCRUM-1956r · La segunda mitad de unos títulos partidos es la misma fila de títulos.
+    if (filaCabecera != null && n === filaCabecera + 1 && continuaLosTitulos(tabla.filas, filaCabecera)) {
+      return { motivo: 'cabecera', antesDeCabecera: false };
+    }
     if (firmaCab !== null && firmaDeCabecera(f) === firmaCab) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
     const llenas = noVacias(f);
     if (RE_TOTALES.test(sinTildes(llenas[0]))) return { motivo: 'fila_de_totales', antesDeCabecera: false };
@@ -535,7 +578,7 @@ type Propuesta = { columnas: Columna[]; decididasEnIgnorar: Set<number> };
 
 function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Previa[]): Propuesta {
   const ncol = anchoDe(tabla);
-  const cab = filaCabecera != null ? tabla.filas[filaCabecera - 1] ?? [] : [];
+  const cab = titulosDe(tabla.filas, filaCabecera); // SCRUM-1956r
   const datosDe = Array.from({ length: ncol }, (_, j) => celdasDeColumna(tabla, previa, j));
   const columnas = Array.from({ length: ncol }, (_, j): Columna => {
     const cabecera = (cab[j] ?? '').trim();
@@ -931,7 +974,7 @@ async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, propuesta: 
  * se creaba aquí un «ninguno» de reserva, y era una segunda puerta que D3 no habría encendido.
  */
 export async function analizar(tabla: Tabla, opciones: { cerebro: Cerebro }): Promise<Plan> {
-  const filaCabecera = detectarCabecera(tabla.filas);
+  const filaCabecera = filaDeTitulos(tabla.filas); // SCRUM-1956r
   const previa = clasificarPrevia(tabla, filaCabecera);
   const propuesta = proponerColumnas(tabla, filaCabecera, previa);
   const { columnas } = propuesta;
@@ -945,7 +988,7 @@ export async function analizar(tabla: Tabla, opciones: { cerebro: Cerebro }): Pr
 /** ② El plan con el mapeo que mandó la PERSONA en la vista previa (y las filas que excluyó). */
 export function planConMapeo(tabla: Tabla, mapeo: Mapeo, excluidas: number[] = []): Plan {
   const previa = clasificarPrevia(tabla, mapeo.filaCabecera);
-  const cab = mapeo.filaCabecera != null ? tabla.filas[mapeo.filaCabecera - 1] ?? [] : [];
+  const cab = titulosDe(tabla.filas, mapeo.filaCabecera); // SCRUM-1956r
   const columnas: Columna[] = mapeo.columnas.map((rol, j) => ({
     indice: j,
     cabecera: (cab[j] ?? '').trim(),
