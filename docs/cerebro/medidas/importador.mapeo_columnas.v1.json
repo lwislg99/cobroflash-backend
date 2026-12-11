@@ -3,9 +3,9 @@
   "version": "1",
   "huellaPrompt": "7865dc50c51ebe35ef3793a748a429ad2ab3ed790c30a239fd7d446024dfd0c9",
   "metrica": "puntos_aceptando_sugerencias",
-  "fecha": "2026-12-10",
-  "fuente": "SCRUM-1956 c.23377",
-  "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 153/176 (igual que el 10-dic). Re-sellado porque cambia el motor: una cabecera fuera del diccionario se decide por contenido si la mayoria de sus celdas valida y no compite por el campo; la direccion reconocida tambien reclama el CP (SCRUM-1956e); en H4 no mueve ninguna cifra. No pasa el umbral: el modelo solo sugiere.",
+  "fecha": "2026-12-11",
+  "fuente": "SCRUM-1956 c.23379",
+  "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 155/176 (antes 153). Re-sellado porque cambia el motor: la pista del modelo se tira si contradice una columna decidida por contenido (ignorar incluido), si pone un rol de texto sobre celdas que validan como telefono/correo/NIF/CP, si es ignorar sobre una cabecera reconocida o si reclama un campo que ya llena otra cabecera reconocida (SCRUM-1956g); en H4b deja de pisar el fijo de TELEFONO (75->77). No pasa el umbral: el modelo solo sugiere.",
   "promptVerificadoEn": {
     "fichero": "v4.mjs",
     "sha256": "6bb2367e397a5c10173e62424e34f3296c11db99b12d9dde40882b699f925ddd"
@@ -19,11 +19,11 @@
   "banco": [
     {
       "ruta": "src/modules/system/domain/importadorClientes/motor.ts",
-      "sha256": "91ed68ade7b0bef9b1b8f14f642d6f0ca77f01a935a83f8140aba7c433b48e1b"
+      "sha256": "274b1455730cfe41d774af34cbb0994f25773879839af381b3aa9f036848abf2"
     },
     {
       "ruta": "tests/_banco-ia-importador.mjs",
-      "sha256": "ee233f60e64c9d7ea0ae3d3cbd6bd13249275765edc0980dbce7115e5918341b"
+      "sha256": "9a5a4e483c196d780fa867afb7bac6ed86c049d0fe572da13c9dc8d77b634ee9"
     },
     {
       "ruta": "tests/fixtures/banco-ia-importador/cintas-qwen.json",
@@ -88,7 +88,7 @@
       "juego": "H4b",
       "total": 88,
       "puntos0": 77,
-      "puntosCinta": 75,
+      "puntosCinta": 77,
       "puntos1": 77,
       "sobrantesCinta": 0,
       "perdidasEnSilencio0": 0
