@@ -50,12 +50,13 @@ const CABECERA = 'Nombre,Móvil,Email,NIF,Dirección,CP,Ciudad';
 
 test('SCRUM-1956 · ① un NIF con la letra mal invalida EL CAMPO: la fila entra con su nombre y sus datos, sin NIF y con la duda', async () => {
   // 12345678A: la letra buena de 12345678 es la Z.
-  const plan = await planDe([CABECERA, 'Eva Martín Gil,633445566,eva@example.com,12345678A,Calle Sol 3,46001,Valencia']);
+  // SCRUM-262: el teléfono va en el rango imposible (`0…`, el motor lo cuenta como fijo).
+  const plan = await planDe([CABECERA, 'Eva Martín Gil,000445566,eva@example.com,12345678A,Calle Sol 3,46001,Valencia']);
   const f = plan.filas.find((x) => x.fila === 2);
   assert.equal(f.estado, 'importar', `la fila se rechazaba entera: ${f.estado}/${f.motivo}`);
   assert.equal(f.motivo, null);
   assert.deepEqual(f.cliente, {
-    name: 'Eva Martín Gil', mobile: '34633445566', phone: null, email: 'eva@example.com', taxId: null,
+    name: 'Eva Martín Gil', mobile: null, phone: '34000445566', email: 'eva@example.com', taxId: null,
     billingAddress: 'Calle Sol 3', billingPostalCode: '46001', billingCity: 'Valencia', billingProvince: null, notes: null,
   });
   assert.deepEqual(f.dudas, [{ motivo: 'nif_no_valido', columna: 3, valor: '12345678A' }], 'el NIF descartado se DICE, como el CP raro');

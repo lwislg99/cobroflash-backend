@@ -1323,13 +1323,20 @@ window.quoteStatusMeta = quoteStatusMeta;
 // disponibilidad de cobro (verde=terminado→cobrar · ámbar=en curso · neutro=aún no / cerrado);
 // la ETIQUETA distingue el estado exacto (el color no es el único canal, DESIGN.md). Sin azul:
 // el sistema canónico solo tiene accepted/pending/draft/rejected.
+//
+// SCRUM-2010 B1 (decision-2010-estados = «b», eventos.log 2026-12-11T07:03:38.048Z) · SE VEN CUATRO:
+// Por hacer → En curso → Terminado → Cerrado. `pendiente_agendar` y `agendado` siguen GUARDÁNDOSE igual
+// (el portal y el historial del cliente buscan `agendado`), pero los dos se ven «Por hacer» (T1 de SCRUM-2006
+// c.23354): tener fecha es un DATO, y la fila lo dice en su celda de fecha. Y Cerrado deja el gris del
+// principio por el verde del final (la clase de Terminado): el final ya no se confunde con un trabajo sin
+// empezar, y la etiqueta sigue distinguiendo los dos finales (el color no es el único canal).
 function jobStatusMeta(status) {
   const M = {
-    pendiente_agendar: { label: 'Sin agendar', pillClass: 'status-pill-draft' },
-    agendado:          { label: 'Agendado',    pillClass: 'status-pill-draft' },
+    pendiente_agendar: { label: 'Por hacer',   pillClass: 'status-pill-draft' },
+    agendado:          { label: 'Por hacer',   pillClass: 'status-pill-draft' },
     en_curso:          { label: 'En curso',    pillClass: 'status-pill-pending' },
     terminado:         { label: 'Terminado',   pillClass: 'status-pill-accepted' },
-    cerrado:           { label: 'Cerrado',     pillClass: 'status-pill-draft' },
+    cerrado:           { label: 'Cerrado',     pillClass: 'status-pill-accepted' },
   };
   return M[status] || M.pendiente_agendar;
 }

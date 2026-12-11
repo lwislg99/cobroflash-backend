@@ -195,8 +195,10 @@ test('SCRUM-1898b (a) · 🔴 el jefe abre su modal COMPLETO y el alta lleva `jo
 //   · SOLO EL JEFE ve: quién lo apuntó, «○ sin valorar / ✓ en el presupuesto {N}» y el pie firmado
 //     «Coste {X} · Valorado {Y}» (nº36). El estado sale de `valoradoEn` (servidor, #3556), y se lee
 //     FAIL-CLOSED: si la fila no lo trae, ni ○ ni ✓ ni pie (no se afirma lo que no se ha mirado).
+// SCRUM-2017 · `invoiceId: null`: la fila de `GET /admin/jobs/:id/gastos` lo trae desde SCRUM-1980 F2
+// (`CAMPOS_DE_LA_LISTA`), y el panel del editor no ofrece una fila sin él (fail-closed).
 const G = (extra) => Object.assign({ currency: 'EUR', date: '2026-12-02T10:00:00Z', tieneFoto: false,
-  jobId: 7, quoteId: null, teamMemberId: null }, extra);
+  jobId: 7, quoteId: null, teamMemberId: null, invoiceId: null }, extra);
 const filasDe = (r) => todos(r.contenedor).filter((n) => n.dataset && n.dataset.gasto);
 const filaDel = (r, id) => filasDe(r).find((f) => f.dataset.gasto === String(id));
 const valorados = () => [
