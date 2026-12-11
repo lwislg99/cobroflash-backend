@@ -438,6 +438,8 @@ actualiza su línea de trampa recurrente. Cuando una frase nace de una
 medición, entra en A10. NO se añade una norma por cada susto: una
 norma que no ha costado nada dos veces es una norma que nadie lee.
 
+Firmada por el orquestador por delegación (SCRUM-1656 c.23389, 11-dic-2026; SCRUM-2019): cada viernes, y cuando la pida el fundador, hay retro: qué salió mal, quién lo audita, qué junta la S0 y qué sube al fundador están en `docs/equipo/retro.md`.
+
 ## A12 · Antes de cambiar una POBLACIÓN, se censa quién mide sobre ella
 
 Ramas, ficheros, tablas, filas. Antes de barrer, borrar o renombrar en masa, se
