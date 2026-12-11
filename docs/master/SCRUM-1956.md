@@ -610,7 +610,9 @@ Decisión de S1, **revisada por el orquestador** (11-dic, por mensaje; MI LECTUR
 
 # SCRUM-1956i · las abreviaturas MUY CLARAS de un rol de texto se adivinan, y se pueden cambiar (S1, apéndice)
 
-**Medido contra:** `origin/main` = `d2b773ed181cab202895b77acb140d81c2f0bbdc` · registro escrito a las 2026-12-11T14:41Z (cabecera `Date` de GitHub). Durante la medida `main` avanzó a `13994ea77e8b3f1db4c00ea60625aaf39cad21ab` (solo `docs/master/SCRUM-1954*`, fuera de esta zona); se trae con `git merge origin/main` al final.
+**Medido contra:** `origin/main` = `d2b773ed181cab202895b77acb140d81c2f0bbdc` · 2026-12-11T14:41Z (cabecera `Date` de GitHub, al escribir el registro)
+
+Durante la medida `main` avanzó a `13994ea77e8b3f1db4c00ea60625aaf39cad21ab` (solo `docs/master/SCRUM-1954*`, fuera de esta zona); se trajo con `git merge origin/main`.
 
 A9: sin fallo que generalice — dos fallos míos, ninguno nuevo: (1) un `[IO.File]::ReadAllText/WriteAllText` con ruta RELATIVA resolvió contra el directorio del proceso y dejó un fichero vacío en el checkout compartido; lo vi en el acto (0 bytes, creado por mí) y lo quité. La trampa ya está escrita en `docs/equipo/00-normas-comunes.md` («`[IO.File]::ReadAllText('ruta/relativa')` resuelve contra el directorio del PROCESO»). (2) Dos fixtures del test nuevo no tenían dos cabeceras del diccionario, y el motor no encontraba la fila de títulos: el primer rojo caía por eso y no por la regla. Lo cazó leer en qué línea caía cada rojo; se corrigió el fixture y se repitió el rojo contra la base.
 
