@@ -3,9 +3,9 @@
   "version": "1",
   "huellaPrompt": "7865dc50c51ebe35ef3793a748a429ad2ab3ed790c30a239fd7d446024dfd0c9",
   "metrica": "puntos_aceptando_sugerencias",
-  "fecha": "2026-12-04",
-  "fuente": "SCRUM-1950 c.23205",
-  "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 16/176. Sin modelo (0 ediciones) el motor da 8/176 y el modelo no lo puede mover. Con los NIF de relleno corregidos, la cinta da 173/176. No pasa el umbral: el modelo solo sugiere.",
+  "fecha": "2026-12-11",
+  "fuente": "SCRUM-1956 c.23379",
+  "nota": "H4 (H4a+H4b) tal cual, motor.ts real, primer intento, aceptando las sugerencias de la cinta de Qwen: 155/176 (antes 153). Re-sellado porque cambia el motor: la pista del modelo se tira si contradice una columna decidida por contenido (ignorar incluido), si pone un rol de texto sobre celdas que validan como telefono/correo/NIF/CP, si es ignorar sobre una cabecera reconocida o si reclama un campo que ya llena otra cabecera reconocida (SCRUM-1956g); en H4b deja de pisar el fijo de TELEFONO (75->77). No pasa el umbral: el modelo solo sugiere.",
   "promptVerificadoEn": {
     "fichero": "v4.mjs",
     "sha256": "6bb2367e397a5c10173e62424e34f3296c11db99b12d9dde40882b699f925ddd"
@@ -19,11 +19,11 @@
   "banco": [
     {
       "ruta": "src/modules/system/domain/importadorClientes/motor.ts",
-      "sha256": "6c3b640aaadd3541d9d90da6c8171021e8de912c7dd14cc4ebb14075d981b60e"
+      "sha256": "274b1455730cfe41d774af34cbb0994f25773879839af381b3aa9f036848abf2"
     },
     {
       "ruta": "tests/_banco-ia-importador.mjs",
-      "sha256": "7cfca0cbf9bc83835037b305e2ce45f2dbdb6a55c2459856bb53de87c8776a95"
+      "sha256": "9a5a4e483c196d780fa867afb7bac6ed86c049d0fe572da13c9dc8d77b634ee9"
     },
     {
       "ruta": "tests/fixtures/banco-ia-importador/cintas-qwen.json",
@@ -56,14 +56,30 @@
     {
       "ruta": "tests/fixtures/banco-ia-importador/holdout4b.xlsx",
       "sha256": "c1042d1c693080cbac547b29d90052ba4b2d5558c26e34e1a1ab4d2b2a043695"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout5a.mjs",
+      "sha256": "c6199e6f10c7e96cb230cdb02e38eeed77666a9fe595e7d3cdc82490afc691c4"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout5b.mjs",
+      "sha256": "059ac958697db2bd16c5377dbb9caac111ef3dd2fadd65af4330f234143eb0b2"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout5c.mjs",
+      "sha256": "f79aa215c644b3e5ce7b3006474d0d940b5d4616ea93fbcfd44e050285bb1f52"
+    },
+    {
+      "ruta": "tests/fixtures/banco-ia-importador/holdout5d.mjs",
+      "sha256": "ed67730e1bac9be85c1c068faff1b0b717861142d7c881a31ab82e02016a4318"
     }
   ],
   "runs": [
     {
       "juego": "H4a",
       "total": 88,
-      "puntos0": 8,
-      "puntosCinta": 8,
+      "puntos0": 78,
+      "puntosCinta": 78,
       "puntos1": 78,
       "sobrantesCinta": 0,
       "perdidasEnSilencio0": 0
@@ -71,9 +87,9 @@
     {
       "juego": "H4b",
       "total": 88,
-      "puntos0": 0,
-      "puntosCinta": 8,
-      "puntos1": 8,
+      "puntos0": 77,
+      "puntosCinta": 77,
+      "puntos1": 77,
       "sobrantesCinta": 0,
       "perdidasEnSilencio0": 0
     }

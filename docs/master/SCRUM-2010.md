@@ -1,0 +1,266 @@
+# SCRUM-2010 · 1.11 ④ · Los estados del trabajo: qué confunde y propuesta de cambio de máster (S4)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T22:24:51Z
+
+Lleva SCRUM-2009 (PR #3621). S4, sesión fresca.
+
+Versión: 1.11 Pedidos del piloto 3 (ficha SCRUM-2006)
+
+**Skill UI:** no cargada · fase de PROPUESTA: no se toca `public/` ni `src/`. Lo único nuevo en git es este registro y la sonda de lectura `docs/master/evidencias/SCRUM-2010/sonda-estados.mjs`.
+
+A9: sin fallo que generalice — auditoría y propuesta, sólo docs y una sonda de lectura.
+
+**Pedido (literal del fundador, SCRUM-2010 c.23345):** «que hay que mejroarlos se ven muy confusos y mola mejro filtrados peus cuando esta agentdado en proceso y finalizado y tal sabes no se eso es simplemente para auditar a ver si haciendo una bateria tu con playrigth ves que algo falla o que es conguso peus merjoarlo». La petición del piloto, en SCRUM-2006, era: «revisar eso de los estados agendados y tal».
+
+**No se cambia ningún estado ni ninguna transición.** Los estados están CERRADOS (Parte L, regla 5). Todo lo de abajo es una PROPUESTA de cambio de máster y la firma el fundador. Hasta entonces no se construye nada.
+
+**Lo que ya se hizo antes, y no se repite aquí:** SCRUM-2006 auditó los estados el 10-dic por la tarde (c.23353) y concluyó «no hace falta cambio de máster: confunde cómo se enseñan». De ahí salió SCRUM-2009, ya en `main`: Trabajos abre en «Por hacer», marca la «Cita pasada» y deja «Para hoy» solo con lo de hoy. Esta pasada mira qué queda confuso DESPUÉS de 2009 y si alguna confusión no tiene arreglo sin tocar la Parte L.
+
+---
+
+## ① Auditoría (solo lectura)
+
+### Los estados que hay hoy (Parte L, `docs/YAQU_MASTER.md:412`, = `src/modules/jobs/domain/job.service.ts:9`, `:29-35`)
+
+| estado (código) | cómo se ve | cómo se llega | quién | se puede volver atrás |
+|---|---|---|---|---|
+| `pendiente_agendar` | «Sin agendar» | al dar de alta el trabajo, o al aceptarse un presupuesto | — | — |
+| `agendado` | «Agendado» | «Agendar»: poner fecha (`jobAgendar.js:128`) | técnico y jefe | la FSM deja volver a `pendiente_agendar`, pero **ninguna pantalla lo ofrece** (en `public/` no hay quien escriba `pendiente_agendar`) |
+| `en_curso` | «En curso» | **sola**, al abrir el primer parte (`job.service.ts:42`, `empezarTrabajoAlAbrirParte`). No hay botón «Empezar» (SCRUM-1900) | quien abre el parte | **no**: `en_curso: ['terminado']` |
+| `terminado` | «Terminado» | «Marcar terminado» (ficha `jobDetailView.js:1293-1302`; «⋯» de la lista `jobsView.js:1488`) | técnico y jefe | **no**: `terminado: ['cerrado']`. Un toque por error no tiene vuelta |
+| `cerrado` | «Cerrado» | «Cerrar trabajo» con su modal (`jobsCierreTrabajo.js:94`, solo desde `terminado`) | **solo el jefe** (`status:'cerrado'` es campo de admin, `jobs.routes.ts:1249-1265`) | **no**, es irreversible a propósito (SCRUM-344) |
+
+Píldoras (`public/dashboard/js/api.js:1326-1335`): «Sin agendar», «Agendado» y «Cerrado» llevan **la misma clase**, `status-pill-draft`. «En curso» lleva `status-pill-pending` y «Terminado», `status-pill-accepted`.
+
+Al lado del estado, la lista y la ficha enseñan **otros dos ejes** que no son estados: el del cobro («Te falta por cobrar» / «Cobrado», solo al jefe) y el de los papeles (albaranes emitidos o firmados).
+
+### Cómo se ve hoy en yaqu.app (cuenta QA, merchant 46, a 390 y 1280)
+
+Pasada: 2026-12-10T22:24:51Z, con la sonda `docs/master/evidencias/SCRUM-2010/sonda-estados.mjs`. Solo GET: aborta lo demás, y abortó 2 peticiones. Bloquea los service workers y usa la cookie QA de `scripts/qa/sesion-panel.mjs`. Salida: `D:\MILLONARIO\cobroFlash\v1-11-propuesta\fotos-2010\` (42 PNG y `medida.json`, fuera de git). La sonda la escribió un subagente (sonnet) y la he leído entera antes de comitearla. Carga `playwright-core` desde una ruta de la caché de npx de esta máquina (línea 7), así que en otra máquina hay que cambiar esa línea.
+
+**Población:** 18 trabajos. Sin agendar 8 · Agendado 2 · En curso 3 · Terminado 3 · Cerrado 2.
+
+**La tira de pestañas** es igual en los dos anchos: Por hacer 13 (activa al abrir) · Sin agendar 8 · Agendado 2 · En curso 3 · Terminado 3 · Cerrado 2 · Todos 18. **A 390 solo se ven las tres primeras**: la tira mide 807 px de ancho y caben 364. «En curso», «Terminado», «Cerrado» y «Todos» quedan fuera por la derecha, sin ninguna señal de que haya más. A 1280 caben todas.
+
+**Por estado.** La ficha medida es la primera fila de cada pestaña; la fila no lleva id (`medida.json`, `como`). Los colores son iguales en los dos anchos.
+
+| estado | píldora (fondo / texto) | fila de la lista: botones · «⋯» | ficha: acción principal · «⋯» | foto |
+|---|---|---|---|---|
+| Sin agendar | gris `draft` · rgb(241,242,238) / rgb(75,85,79) | Abrir parte · Ver detalle · ⋯ = Agendar / Técnicos | **Agendar** · Presupuesto del trabajo / Factura del trabajo | `390-ficha-pendiente_agendar.png` |
+| Agendado | **el mismo gris** | Abrir parte · Ver detalle · ⋯ = Técnicos / Reagendar / Añadir a mi calendario | **ninguna** · Presupuesto / Factura (no hay «Reagendar» en la ficha) | `390-ficha-agendado.png`, `-menu` |
+| En curso | ámbar `pending` · rgb(255,251,235) / rgb(146,64,14) | Abrir parte · Ver detalle · ⋯ = albarán / Técnicos / Marcar terminado | **+ Nuevo albarán**, y Marcar terminado al lado · Presupuesto / Factura | `390-ficha-en_curso.png` |
+| Terminado | verde `accepted` · rgb(220,252,231) / rgb(21,128,61) | (en `medida.json`) | **Enviar para firmar** · Cerrar trabajo / Presupuesto / Factura. **Nada para volver atrás** | `390-ficha-terminado.png`, `-menu` |
+| Cerrado | **el mismo gris** que Sin agendar | (en `medida.json`) | ninguna · Presupuesto / Factura | `390-ficha-cerrado.png` |
+
+Errores: 1 de consola por ancho (`net::ERR_FAILED`). Casi seguro es una de las 2 peticiones que abortó la sonda; la URL no se ha medido. Ningún error de página.
+
+### Qué confunde, medido (después de SCRUM-2009)
+
+1. **El estado y la marca se contradicen en la misma fila.** En «Por hacer», a 390, los dos agendados dicen «AGENDADO» y debajo «CITA PASADA» (`390-pestana-por_hacer.png`). 2009 añadió la marca, pero el estado sigue diciendo que está agendado. **No tiene arreglo en la pantalla mientras la fecha sea un estado guardado**: el estado se puso un día y nadie lo cambia cuando la fecha pasa. Es lo que separa a YaQu de los tres competidores.
+2. **El principio y el final se pintan igual.** «Sin agendar», «Agendado» y «Cerrado» comparten píldora gris (`api.js:1328-1332`, medido: rgb(241,242,238) / rgb(75,85,79)). Un trabajo acabado y uno sin empezar solo se distinguen leyendo la palabra.
+3. **En el móvil, lo terminado no se ve.** Las dos pestañas de la fecha («Sin agendar» y «Agendado», que ya están dentro de «Por hacer») ocupan el sitio y empujan «En curso», «Terminado» y «Cerrado» fuera de la pantalla.
+4. **«Marcar terminado» no tiene vuelta.** Lo pulsa el técnico desde la fila o desde la ficha, y la FSM solo deja ir a `cerrado` (`job.service.ts:33`). Si el cliente llama porque falta algo, el trabajo no puede volver a «En curso». La competencia sí deja: Jobber tiene «Reopen Job» y en ServiceM8 «Unsuccessful» vuelve atrás.
+5. **«Agendado» no tiene salida en la ficha.** No hay acción principal, y «Reagendar» solo está en el «⋯» de la fila de la lista. Es el canon de SCRUM-831: una decisión de producto viviendo en una vista. Defecto de PANTALLA y no de estados; se arregla con cualquiera de las tres opciones, o antes, en el carril de S2.
+6. Ya conocido y fuera de este ticket: la fila propone «Abrir parte» en los tres estados de «Por hacer», y la ficha propone otra cosa (Agendar, nada, o + Nuevo albarán). Lo midió SCRUM-2006 (punto 3), y la coherencia entre fila y ficha quedó fuera de 2009.
+
+**Conclusión, distinta de la de SCRUM-2006:** 2009 arregló lo que se podía arreglar enseñando mejor. Lo que queda (1 y 4) viene de la FSM: la fecha guardada como estado y el final que no se deshace. Eso solo se cambia en la Parte L. El 2 y el 3 sí se arreglan sin tocarla.
+
+### La competencia (benchmark de SCRUM-1686, c.21407, refrescado hoy con sus centros de ayuda)
+
+| | Jobber | ServiceM8 | Tradify | YaQu hoy |
+|---|---|---|---|---|
+| estados guardados | la lista enseña Active, Upcoming, Today, **Late**, **Unscheduled**, Action Required, Requires Invoicing, Archived. Las de fecha salen de la fecha de la visita (*deducido*) | **4 fijos**: Quote, Work Order, Completed, Unsuccessful | 8 por defecto: Unassigned, Assigned, **Scheduled**, In Progress, que se ponen **solos**, y Complete, Cancelled, To Invoice y On Hold, que se ponen a mano. Admite estados propios | 5 fijos |
+| ¿«tener fecha» es un estado? | **no**: es una vista calculada («Late… the scheduled visit date has passed») | **no**: la agenda va aparte, en la pizarra y en «Queues» | sí, pero **automático** al reservar la cita | **sí**, guardado. Y sigue diciendo «Agendado» aunque la cita fuera hace tres semanas (2009 lo tapa con «Cita pasada») |
+| terminar y cerrar | dos pasos; el cierre es manual; **«Reopen Job»** | «Completed» = hecho y listo para facturar; Unsuccessful se puede devolver; lo pagado **se archiva solo a las 2 semanas** | Complete y Cancelled son manuales y salen de «Active Jobs» | dos pasos; terminar no se deshace; cerrar es manual, solo del jefe e irreversible |
+| el cobro | vista «Requires Invoicing» | **eje aparte** (Awaiting Approval / Awaiting Payment / Paid) | estado «To Invoice» | eje aparte («Te falta por cobrar») |
+
+Fuentes: help.getjobber.com (`jobs-list-page-and-key-metrics`, `job-basics`) · support.servicem8.com (`what-does-job-status-mean`, `use-queues-track-status-jobs`) · help.tradifyhq.com (`Understanding-Job-Statuses-in-Tradify`, devolvió 403 al leerlo; Tradify sale de los resúmenes del buscador y es la fila **menos fiable**). ServiceM8 se vio también por dentro el 2-oct (`docs/competencia/pasos-verifacturamos-vs-yaqu.md` §8).
+
+**Lo que dicen los tres juntos:** ninguno obliga a nadie a poner a mano un estado que solo dice «tiene fecha». La fecha se enseña como dato: hoy, próxima, retrasada o sin fecha. Y Jobber y ServiceM8 dejan deshacer el final.
+
+---
+
+## ② Propuesta: tres opciones, en llano
+
+Pensadas para el dueño de una empresa de oficios, que mira la lista por la mañana y se pregunta tres cosas: qué tengo pendiente, qué está en marcha y qué está acabado.
+
+### Opción A · Dejar los cinco estados y terminar de enseñarlos bien (sin cambio de máster)
+
+**Qué cambia para el usuario:**
+- Cada estado tiene su color. Hoy «Cerrado» se pinta igual que «Sin agendar».
+- En «Por hacer», en vez de la píldora «Sin agendar» o «Agendado», la fila enseña la fecha: «Sin fecha», «hoy», «mié 18 nov» o «Cita pasada».
+- En la pestaña «Terminado», un botón para cerrar de una vez los que ya están cobrados. Es el mismo paso de hoy, en bloque y solo para el jefe.
+- En el móvil, la tira deja de enseñar «Sin agendar» y «Agendado» como pestañas sueltas, porque ya caen en «Por hacer». Así «En curso» y «Terminado» entran en la pantalla.
+
+**Qué cambia en el máster:** nada en la Parte L. Hacen falta textos nuevos con firma (regla 39): «Sin fecha» y el del cierre en bloque.
+
+**Lo que NO arregla:** un «Marcar terminado» pulsado por error sigue sin vuelta, y «Agendado» sigue siendo un estado que se pone a mano y miente en cuanto pasa la fecha.
+
+### Opción B · Cuatro estados y poder deshacer «terminado» (RECOMENDADA, cambio de máster)
+
+**Qué cambia para el usuario:**
+- Un trabajo está **Por hacer → En curso → Terminado → Cerrado**. «Sin agendar» y «Agendado» dejan de ser dos estados: los dos son «Por hacer», y la fecha se enseña como dato, igual que en la opción A («Sin fecha», «hoy», la fecha o «Cita pasada»). Poner o quitar fecha ya no cambia el estado.
+- **«Volver a en curso»** en un trabajo terminado que aún no está cerrado. Así un toque por error, o un cliente que llama porque falta algo, se arregla sin rehacer el trabajo.
+- «Cerrar» sigue igual: solo el jefe, con su aviso, irreversible.
+- Lo de A se queda: un color por estado y el cierre en bloque de los cobrados.
+
+**Qué cambia en el máster (Parte L, línea 412, propuesta de texto):**
+> **Job:** `pendiente → en_curso → terminado → cerrado` · `terminado → en_curso` (reabrir, mientras no esté cerrado). La FECHA no es un estado: `scheduledAt` es un dato del trabajo, y su vocabulario DERIVADO `sin_fecha | hoy | proxima | cita_pasada` se calcula y no se guarda (mismo patrón que el cobro del albarán, línea 414). `pendiente → en_curso` al abrir el primer parte; sin paso Empezar.
+
+**Cómo se construiría (para el máster, no para hoy):**
+- **Sin tocar datos de nadie.** `pendiente` puede seguir guardándose con su valor de hoy, `pendiente_agendar`, y la pantalla lo llama «Por hacer» (T1, ya firmado). Los trabajos que hoy están `agendado` se leen como «Por hacer» y nadie vuelve a escribir ese valor. Así no hay que hacer ni un `UPDATE` sobre los trabajos del piloto (merchant 47) ni ALTER del esquema: la columna es texto y no cambia.
+- Superficie leída en el repo: `agendado` sale 25 veces en 8 ficheros de `src/` y `public/`, y `agendado|pendiente_agendar`, 187 veces en 43 ficheros de `tests/`. Servidor: S1 (FSM, reabrir, lectura del valor heredado). Pantalla: S2/S4.
+- Leído en el código, no medido: reabrir quita a ese trabajo el «Cobrar el resto», que solo sale en `terminado` (`jobs.routes.ts:1715`). No mueve dinero, pero toca el camino del cobro: **S1 lo revisa con GO propio** (STOP AA1.4).
+- Textos nuevos con firma: «Sin fecha» y «Volver a en curso». «Por hacer» y «Cita pasada» ya están firmados (SCRUM-2006 c.23354).
+
+**Por qué la recomiendo:** es la única de las tres que quita las dos confusiones que la pantalla no puede tapar: el estado que miente cuando pasa la fecha y el final que no se deshace. Y lo hace igual que la competencia (fecha calculada como Jobber; reabrir como Jobber y ServiceM8), sin tocar datos ni esquema.
+
+### Opción C · B y, además, que «Cerrado» se ponga solo (cambio de máster mayor) — NO recomendada
+
+**Qué cambia para el usuario:** cuando un trabajo terminado tiene todo cobrado y los albaranes firmados, se cierra solo, o pasados unos días, como el archivado de ServiceM8. Nadie tiene que acordarse de cerrar.
+
+**Qué cambia en el máster:** la línea 412 ya dice «`cerrado` = todo cobrado o decisión del pro»; habría que fijar la regla automática y su plazo.
+
+**Por qué no:** (1) cerrar es irreversible, y hacerlo sin que nadie lo pulse choca con el canon de S4 («un acto irreversible no es nunca la acción principal»). (2) En España, con `INVOICING_ES_ENABLED` en OFF, YaQu no cobra (regla 24), así que «todo cobrado» depende de que alguien lo apunte. Un trabajo sin presupuesto tiene 0 € pendientes y se cerraría nada más terminar. El cierre en bloque de A y B da casi lo mismo sin ese riesgo.
+
+### Resumen para decidir
+
+| | A | **B (recomendada)** | C |
+|---|---|---|---|
+| estados | 5, como hoy | **4**: Por hacer · En curso · Terminado · Cerrado | 4 |
+| la fecha | se enseña como dato | dato; ya no es estado | dato |
+| deshacer «terminado» | no | **sí** (hasta cerrar) | sí |
+| cerrar | a mano, y en bloque los cobrados | a mano, y en bloque los cobrados | solo |
+| cambio de máster | no (solo textos) | **sí, línea 412** | sí, mayor |
+| datos o esquema | no | **no** | no |
+| textos nuevos con firma | 2 | 2 | 2 y la regla |
+
+**Decisión que se pide al fundador:** E1 = A, B o C. Con B, firmar también el texto de la línea 412 de arriba y los dos textos nuevos. La Parte L la redacta S0 (SCRUM-2010, «Dueño del texto de la Parte L: S0»): este texto es el borrador que se le pasa.
+
+---
+
+## ③ Entrega
+
+| aceptación (literal del ticket y del encargo) | dónde se ve |
+|---|---|
+| «Censo medido: qué estados existen hoy en el código y en la UI, cómo se pasa de uno a otro y cuántos trabajos hay en cada uno en +qa/46» | este fichero, ① (tabla de estados y población) · `docs/master/evidencias/SCRUM-2010/sonda-estados.mjs` |
+| «qué confunde al usuario real» (con el literal del fundador, c.23345) | ①, «Qué confunde, medido», con fotos en `D:\MILLONARIO\cobroFlash\v1-11-propuesta\fotos-2010\` (fuera de git) |
+| recorrido en yaqu.app a 390 y 1280, fotografiado | la misma carpeta: 42 PNG y `medida.json` |
+| comparación con Jobber, ServiceM8 y Tradify | ①, «La competencia» |
+| «2-3 opciones como mucho, con tu recomendación, en llano» y qué cambia en el máster | ②: A, **B recomendada**, C |
+| no se cambia ningún estado ni transición en el código | `git diff --stat` de la rama: solo `docs/master/` |
+| construir la opción elegida | **NO HECHO**: espera la firma del fundador (E1) y el texto de la Parte L de S0 |
+
+---
+
+## SCRUM-2010b · B1 CONSTRUIDO (solo presentación) y propuesta de cambio de máster
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-11T07:18:43Z
+
+**Skill UI:** cargada (yaqu-premium-ui). 0 tokens y 0 clases nuevas: Cerrado usa `status-pill-accepted`, una de
+las cuatro píldoras de DESIGN.md; «Sin fecha» usa `jobs-fecha-dia`, la del día de la celda.
+
+A9: sin fallo que generalice — tramo de obra pequeño y en verde a la primera, salvo un caso de mi propio test mal planteado antes de existir el código (ninguno en el código).
+
+### Decisiones, con su localizador
+
+- **E1 = B**, del fundador: `panel-yaqu/eventos.log`,
+  `{"item":"decision-2010-estados","respuesta":"b","texto":null,"fotos":[],"cuando":"2026-12-11T07:03:38.048Z"}`.
+- **Plan B1 aprobado** por el orquestador (SendMessage, 11-dic ~07:20Z, «MI LECTURA, por delegación»): solo
+  presentación, sin UPDATE ni ALTER, se sigue escribiendo `agendado`; sin nada de reabrir.
+- **«Sin fecha»**: firma del ORQUESTADOR por delegación, SCRUM-1656 c.23380 → `docs/microcopy/2026-12-11-SCRUM-2010-sin-fecha.md`.
+- **B2 (reabrir `terminado → en_curso`)**: el fundador dio `go-2010-reabrir` = «go» (07:16:35Z, según el
+  orquestador) y con él firma «Volver a en curso». Lo hace **S1** en el servidor. El orquestador me ofreció
+  dejar preparado el sitio en el «⋯» de la ficha sin activarlo: **no lo he hecho**. Un botón que no se puede
+  usar no se deshabilita, se quita (canon de S4, SCRUM-823), y código apagado a la espera es una rama que
+  vive en `main`. Entra entero, con su test, cuando la transición exista.
+
+### Qué cambia (B1)
+
+| fichero | cambio |
+|---|---|
+| `public/dashboard/js/api.js` | `jobStatusMeta`: `pendiente_agendar` y `agendado` → «Por hacer» (gris, draft); `cerrado` → `status-pill-accepted` (deja el gris del principio). Un estado que no se conoce sigue cayendo en «Por hacer» (fail-closed de SCRUM-748). |
+| `public/dashboard/js/jobsView.js` | tira = «Por hacer» (suma, como en 2009) · En curso · Terminado · Cerrado · Todos (`JOBS_PESTANAS_DE_ESTADO`). Celda de fecha: si el trabajo está «Por hacer» (`JOBS_ESTADO_POR_HACER`) y no tiene cita → «Sin fecha». «Cita pasada» sigue igual. |
+| la ficha y la del cliente | sin tocar: leen `jobStatusMeta`, así que dicen «Por hacer» solas. |
+| `tests/scrum2010-cuatro-estados-b1.test.mjs` | nuevo (① tira, ① control negativo, ② píldoras, ③ fecha como dato, ④ lo guardado no cambia), con 4 mutaciones. |
+| `tests/scrum2009-trabajos-por-hacer.test.mjs` | **cambio de exigencia DECLARADO** (mío): la tira de ①, y en ③ el vencido se busca en «Por hacer» (ya no hay pestaña «Agendado»). |
+| `tests/scrum1725-lista-operario-sin-cobro.test.mjs` | **cambio de exigencia DECLARADO** (de S2): `PESTANAS` nuevas; el control negativo «pestaña a cero» de ② se MUDA entero a 2010 ① (esta población ya no tiene ninguna a cero). El cruce vacío estado × cobro de ③ sigue aquí. Mutación nº5 (los contadores) **re-anclada** a la línea nueva de la tira, con OK del orquestador (abajo). |
+| `scripts/guard-lista-trabajos-917.mjs` | **cambio de exigencia DECLARADO, con OK del orquestador ANTES** (abajo): A.4 = la tira de 5; B.3 = «Sin fecha». Igual de estricto o más, nunca más laxo. |
+
+Lo que NO cambia, y lo sujeta ④: `JOB_STATES`, `TRANSITIONS` (`terminado: ['cerrado']`) y «Agendar» escribiendo
+`agendado` (el portal, `customerPortal.routes.ts:188`, y el historial, `historialDelCliente.ts:80`, lo buscan).
+
+Un punto para quien mire después: la PESTAÑA «Por hacer» (2009, D1-A) suma también lo que está en curso, y la
+PÍLDORA «Por hacer» es solo lo que no ha empezado. Se ha dejado así a propósito: la puerta de la lista la firmó el
+fundador para ver todo lo pendiente de trabajo. Si se quiere que la pestaña sea solo el estado, es una decisión aparte.
+
+### Rojo primero
+
+`tests/scrum2010-cuatro-estados-b1.test.mjs` sobre el código de main: **4 de 5 `not ok`** (①, ① control, ②, ③). ④
+pasaba ya, porque es el candado de «no se toca lo guardado». Después: 2010 5/5 · 2009 · 1725 en verde (16/16).
+
+Mutaciones: catálogo → `tests/scrum2010-cuatro-estados-b1.test.mjs`.
+
+### `guard:lista-trabajos-917`: el guard se cambia a la especificación nueva, no se baja (regla 41)
+
+**Autorización:** OK del orquestador en el encargo del relevo del 11-dic («MI LECTURA, por delegación»). La
+decisión de fondo es del fundador: `decision-2010-estados` = «b», `panel-yaqu/eventos.log`, 2026-12-11T07:03:38.048Z.
+«Sin fecha» lo firmó el orquestador por delegación (SCRUM-1656 c.23380). Le puso tres condiciones: ① igual de
+estricto o más, ② rojo contra el código viejo y ③ declararlo aquí.
+
+| comprobación | antes (2009) | ahora (2010 B1) | ¿más laxo? |
+|---|---|---|---|
+| A.4 tira | igualdad exacta con Por hacer · **Sin agendar · Agendado** · En curso · Terminado · Cerrado · Todos, con cuentas y pulsada | igualdad exacta con **Por hacer · En curso · Terminado · Cerrado · Todos**, con cuentas y pulsada | no: misma igualdad exacta |
+| A.4 «Por hacer» pulsada | las píldoras valen si están entre las etiquetas **que devuelve el producto** (`jobStatusMeta`) | las píldoras valen solo si son las **literales** «Por hacer» / «En curso» | **más estricto**: antes aceptaba cualquier rótulo que dijera el código |
+| B.3 sin fecha | el trabajo 4 tiene la celda **vacía** | los **tres** «Por hacer» sin fecha del fixture (4, 5 y 6) dicen **exactamente** «Sin fecha» | **más estricto**: de un trabajo a tres, y texto exacto |
+| B.3 con fecha | el 3 enseña algo en Fecha | el 3 enseña su fecha sin «Sin fecha», y **ninguna** fila con fecha dice «Sin fecha» | **más estricto**: comprobación nueva |
+
+**Rojo → verde, con control negativo:**
+- Código nuevo (rama, 999d4c9cd): **57 de 57**, salida 0.
+- **Control negativo:** el guard nuevo contra el front de antes de B1 (`api.js` y `jobsView.js` de `0169e7cff`, puestos
+  en su sitio y restaurados después): **3 de 57 en rojo**, salida 1. Cae A.4, la tira (sale la de 7). Cae A.4 en
+  «Por hacer», porque las píldoras dicen «Agendado» y «Sin agendar». Y cae B.3, con `4=«» · 5=«» · 6=«»`.
+- **Mutación de la comprobación nueva** (escribir «Sin fecha» también en las filas con fecha): **1 de 57 en rojo**
+  (B.3 «dom, 13 dic, 08:00 Sin fecha»), y el fichero queda restaurado. Con la versión de 2009 esta mutación pasaba, según el código (no lo he corrido): solo pedía que el 3 enseñara algo.
+- Los otros guards de Trabajos, sin tocar y en verde: `guard:lista-trabajos` (816) salida 0, `guard-escalera-por-estado`
+  salida 0 y `guard-detalle-trabajo-917` 260/260.
+
+### Mutación nº5 de scrum1725, re-anclada
+
+Su `de` estaba en la línea de la tira que reescribe B1 (`JOBS_ESTADOS_DE_LA_LISTA.map(...)`), así que no aplicaba.
+Ahora vive en `JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)])`
+y hace lo mismo: la cuenta de cada pestaña pasa a ser el total. **MUERE** en «SCRUM-1725i ① · pestañas de ESTADO con
+contador», y lo que falla son los contadores (`'En curso 4'` ≠ `'En curso 1'`, `'Terminado 4'` ≠ `'Terminado 1'`). Sí
+vigila los contadores.
+
+### Cifras (11-dic, rama `scrum-2010-estados-del-trabajo` sobre `b47621efc`)
+
+- 2010 + 2009 + 1725: **16/16**.
+- Mutaciones de los tres catálogos (1725 ×10, 2009 ×3, 2010 ×4), cada una aplicada en su sitio y restaurada:
+  **17 de 17 MUEREN**, sin ningún NO APLICA.
+- Vecinos: **322 ficheros**. Son los que nombran `jobsView`, `jobStatusMeta`, `JOBS_`, `status-pill`, `api.js`,
+  «Sin agendar», «Agendado», la ficha, `JOB_ACTION_REGISTRY`, `jobs.routes`, el portal o el historial del cliente.
+  Resultado: **2779 tests, 2744 pass · 0 fail · 35 skip**. Los 35 saltos son todos de banco de datos
+  (`QA_DB_TEST`, `LIBRO_PG_URL`, `SERIE_PG_URL`, `TRAMOS_PG_URL`). La medida anterior del subagente (220 ficheros,
+  1918/1935, 0 fail) usaba otra selección, y no la he cotejado fichero a fichero con esta.
+- `guards:entrada` y `pre-push`: en el commit que completa el wip (abajo).
+
+### Antes del push (11-dic, GO `go-push-2010b1`, eventos.log 2026-12-11T07:46:02.795Z)
+
+- Merge de `origin/main` `6eccea2fe` (entran 2014 #3629, 2015, 2016, 1962 y 2005): **sin conflictos**.
+- Vecinos **605 ficheros** (los de arriba, más la ficha, `job.service`, 2014/2015/2016 y `_banco-vistas`):
+  **4936 tests, 4889 pass · 0 fail · 47 skip**, todos de BD.
+- Mutaciones 1725 + 2009 + 2010 + 2014: **21 de 21 MUEREN**.
+- `guard:lista-trabajos-917` **57/57**. Control negativo contra `api.js` y `jobsView.js` de `origin/main` (= antes de
+  B1): **3/57 en rojo** (A.4 tira, A.4 píldoras, B.3 «Sin fecha»). `guard:lista-trabajos`, `guard-escalera-por-estado`
+  y `guard-detalle-trabajo-917` (260/260) en verde.
+
+### Propuesta de cambio de máster (Parte L, `docs/YAQU_MASTER.md:412`). La redacta S0; aquí NO se toca el máster
+
+> **Job (lo que se ve):** Por hacer → En curso → Terminado → Cerrado. Lo que se guarda no cambia:
+> `pendiente_agendar` y `agendado` son los dos «Por hacer», y `agendado` solo dice que tiene fecha. La FECHA no
+> es un estado: es un dato (`sin_fecha | hoy | proxima | cita_pasada`) que se calcula y no se guarda (mismo
+> patrón que el cobro del albarán, línea 414). `pendiente → en_curso` al abrir el primer parte, sin paso Empezar.
+> **[PENDIENTE DE B2]** `terminado → en_curso` (reabrir, hasta que se cierra; «Volver a en curso»).
+
+La última línea NO describe `main` hasta que S1 construya B2: va marcada para que nadie la lea como hecha.

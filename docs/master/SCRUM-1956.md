@@ -1,0 +1,607 @@
+# SCRUM-1956 · el banco del importador, desglosado POR CAUSA (S3, instrumento)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T22:37:22Z (hora de GitHub).
+
+A9: sin fallo que generalice — un arreglo mío del clasificador (saltar filas ya emparejadas) pasó un caso de `importada_sin_emparejar` a `no_esta_en_el_fichero`, que era FALSO (su fila sí está); lo cazó abrir ese cliente concreto antes de fiarme del cuadre, que seguía cuadrando. Es el «un caso conocido encima de la mesa» de la ficha de S3; el caso quedó como test (`fila:su_fila_la_tomo_otro`).
+
+10-dic-2026 · worktree `C:/yaqu-wt/s3-10dic-1956` · rama `scrum-1956-banco-por-causa` · sesión S3.
+
+SCRUM-1956 es de S1 (curar el motor: ① un NIF inválido invalida el campo, no la fila; ② la pista de la
+columna del nombre). Esta entrada es SÓLO el instrumento que lo mide, encargado por el orquestador el
+10-dic (plan de la S3 anterior, aprobado tal cual): datos sintéticos, motor real de `dist/`, sin Gemini
+ni red, sin dinero, sin flags, nada del merchant 47. No toca `src/` ni el ancla de SCRUM-1949.
+
+## Qué hay
+
+- `tests/_banco-ia-importador.mjs` (S3) · `desglosa(esperado, tabla, plan)`: reparte cada punto perdido en
+  UNA causa. Empareja como `corrige` y además sabe de qué fila del plan salió cada cliente, para mirar la
+  fila cruda y el rol de cada columna. `medirJuego` lo deja en `detalle.causas0` y `detalle.causasCinta`
+  (no en `cifras`: lo anclado siguen siendo los puntos).
+- `tests/scrum1956-banco-por-causa.test.mjs` · ① el cuadre sobre la población entera; ② un caso por causa.
+
+Causas (las de fila valen los 8 puntos del cliente; las de campo, 1):
+
+| causa | qué quiere decir |
+|---|---|
+| `fila:<estado>:<motivo>` | la fila está y el motor no la importa (`rechazada:nif_no_valido`, `rechazada:sin_nombre`, `rechazada:solo_nombre`, `ignorada:duplicada_en_el_fichero`…) |
+| `fila:importada_sin_emparejar` | la fila se importa con un nombre que no casa con el esperado |
+| `fila:su_fila_la_tomo_otro` | su fila se importó, pero el corrector se la dio a OTRO esperado |
+| `fila:no_esta_en_el_fichero` | ninguna fila trae el nombre ni un dato del cliente |
+| `campo:columna_<rol>` | el dato está en la fila, en una columna con ese rol, y el campo sale vacío |
+| `campo:no_esta_en_la_fila` | el campo sale vacío y el dato no está en la fila |
+| `campo:en_otro_campo` | el campo trae el valor esperado en otro campo |
+| `campo:valor_distinto` | el campo trae otro valor |
+| `campo:sobrante` | el campo trae valor donde se esperaba vacío |
+
+## La tabla: causa → puntos
+
+Población: 6 holdouts (H, H2, H3a, H3b, H4a, H4b) × 2 variantes × 2 medidas = **24 desgloses**, 520 puntos
+posibles por variante y medida. «0» = lo que propone el motor sin que nadie toque nada; «cinta» = aceptando
+las sugerencias grabadas de Qwen. En los 24, Σ causas = total − ok, y `ok` es el del corrector y el del ancla
+(lo exige ①).
+
+| causa | talCual · 0 | talCual · cinta | nifValido · 0 | nifValido · cinta |
+|---|---:|---:|---:|---:|
+| `fila:rechazada:nif_no_valido` | 256 | 288 | 0 | 0 |
+| `fila:rechazada:sin_nombre` | 88 | 48 | 88 | 40 |
+| `fila:rechazada:solo_nombre` | 80 | 8 | 24 | 0 |
+| `campo:columna_ignorar` | 14 | 32 | 53 | 25 |
+| `campo:valor_distinto` | 1 | 3 | 3 | 9 |
+| `campo:no_esta_en_la_fila` | 0 | 1 | 1 | 4 |
+| `campo:columna_notas` | 0 | 1 | 0 | 1 |
+| `fila:su_fila_la_tomo_otro` | 0 | 0 | 0 | 8 |
+| `campo:sobrante` | 0 | 0 | 0 | 4 |
+| **perdidos (= 520 − ok)** | **439** | **381** | **169** | **91** |
+| ok (ancla de 1949) | 81 | 139 | 351 | 429 |
+
+Lo que dice, para S1 (MI LECTURA, sobre estos números):
+
+- **H4 aceptando la cinta, la cifra del registro (16/176):** los 160 puntos perdidos son `fila:rechazada:nif_no_valido`
+  (80 en H4a, 80 en H4b). Toda la pérdida es la causa ① de SCRUM-1956.
+- **El NIF con la letra mal** es la mayor causa del banco: 256 de 439 sin tocar nada; 288 de 381 con la cinta.
+- **La columna del nombre** (②): `sin_nombre` son 88 puntos en H4b sin cinta (los 88 de H4b), en las dos
+  variantes; con la cinta bajan a 48/40, todos de H.
+- **Columnas en «ignorar»** con datos dentro: de 14 a 53 puntos según variante y medida; con los NIF bien
+  calculados es la segunda causa (53 de 169).
+- **8 puntos son del CORRECTOR, no del motor** (`nifValido · cinta`, juego H): empareja por subcadena y
+  «Comunidad de Propie*tarios*» se queda la fila de «Ríos» (`propietarios` contiene `rios`), así que Juan
+  Pablo Ríos sale como ausente teniendo su fila importada. Es un defecto del instrumento de SCRUM-1949
+  (S3); no lo arreglo aquí porque movería las cifras ancladas y el registro del cerebro (re-anclar es otra
+  tanda, con su línea fechada). Lo dejo nombrado con su propia causa para que nadie lo cuente como fallo
+  del motor.
+
+## Un rojo por causa
+
+`tests/scrum1956-banco-por-causa.test.mjs` ②: un fichero sintético por causa, por el motor real, con el
+desglose exacto que tiene que salir (`deepEqual` sobre las causas, no un «contiene»), más un control
+negativo (el esperado que el motor importa no pierde nada). Nueve casos: `fila:rechazada:<motivo>`,
+`fila:ignorada:<motivo>`, `fila:importada_sin_emparejar`, `fila:su_fila_la_tomo_otro`,
+`fila:no_esta_en_el_fichero`, `campo:columna_<rol>`, `campo:no_esta_en_la_fila`, `campo:en_otro_campo`,
+`campo:valor_distinto`, `campo:sobrante` (el de `<estado>:<motivo>` va con un caso de cada estado).
+
+Mutaciones sobre el clasificador (`node docs/master/evidencias/SCRUM-1956/mutar.mjs`: BASE verde antes de
+mutar, centinela al arrancar, restauración byte a byte): **4 de 4 mueren** en el caso que declaran.
+
+Mutaciones: catálogo → `tests/scrum1956-banco-por-causa.test.mjs`
+
+## Medido
+
+- `scrum1956` 12/12 + `scrum1949` 8/8 (20/20, 0 saltos), sobre `dist` construido en este worktree.
+- Peso: el desglose va dentro de `medirBanco`, que ya corría en `scrum1949`; no añade una pasada del motor.
+
+---
+
+# SCRUM-1956b · la cura del motor (S1, apéndice)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T22:56:07Z (0 commits por detrás).
+
+A9: sin fallo que generalice — el control de «la ley del diccionario sigue en pie» salió ROJO en la base: con una sola cabecera del diccionario el motor no detecta la fila de cabecera y el caso medía otra cosa. Lo cazó correr la base ANTES de curar; el caso lleva ahora su control (`filaCabecera === 1`).
+
+10-dic-2026 · worktree `C:/yaqu-wt/s1-10dic-1956` · rama `scrum-1956-motor-nif-y-nombre`, partida de la de S3 (`scrum-1956-banco-por-causa` @6c4ca0606) · sesión S1. Encargo del orquestador; LOCAL, sin empujar (espera el GO del fundador y una firma de texto, abajo). Sin esquema, sin dinero, sin flags, sin red; nada del merchant 47.
+
+## La cura (`src/modules/system/domain/importadorClientes/motor.ts`)
+
+- **① Un NIF que no vale invalida EL CAMPO, no la fila.** Se descarta y se dice con una duda `{ motivo: 'nif_no_valido', columna, valor }`: lo MISMO que el motor ya hacía con el CP raro (`cp_no_valido`). Ni estado nuevo ni motivo nuevo (el código `nif_no_valido` ya existía, ahora como duda). Un NIF que no vale no es llave de idempotencia; si era la única llave de la fila, la fila sale `solo_nombre`, el motivo que ya existía.
+- **② «NOMBRE PARTICULAR» entra al diccionario cerrado** como forma EXACTA (`nombreparticular`). La ley ① del motor (SCRUM-1905: «nada de se parece a») sigue en pie: «NOMBRE COMUNIDAD», «NOMBRE PARTICULARES» o «TELEFONO PORTERO» siguen en `ignorar` (lo ata un control).
+
+## Antes → después (banco de SCRUM-1949, motor real de `dist/`, 12 medidas)
+
+| juego (/88; H /80) | tal cual · 0 ed | tal cual · cinta | NIF válido · 0 ed | NIF válido · cinta |
+|---|---|---|---|---|
+| H | 8 → 69 | 7 → 19 | 78 = | 21 = |
+| H2 | 39 → 64 | 47 → 82 | 69 = | 87 = |
+| H3a | 23 → 72 | 23 → 72 | 87 = | 87 = |
+| H3b | 3 = | 46 = | 29 = | 61 = |
+| **H4a** | **8 → 78** | **8 → 78** | 88 = | 88 = |
+| **H4b** | **0 → 77** | **8 → 75** | **0 → 87** | 85 = |
+| **H4 → registro** | **8 → 155 /176** | **16 → 153 /176** (0,091 → 0,869) | 88 → 175 /176 | |
+| total /520 | 81 → 363 | | 351 → 438 | |
+
+Ninguna cifra baja. Sobrantes 0 y perdidas en silencio 0 en las 12. `edicionesCinta` de H4b baja de 3 a 2: la sugerencia del nombre ya no hace falta, el código lo decide.
+
+Causas (desglose de S3), tal cual · 0 ed: `fila:rechazada:nif_no_valido` 256 → **0**; `fila:rechazada:sin_nombre` 88 → **0**. Lo que queda: `solo_nombre` 88 (80 → 88: ocho puntos de un cliente cuya única llave era el NIF malo), `campo:columna_nif` 41 (el NIF de relleno malo que el esperado «tal cual» todavía espera y el motor ya no guarda: es lo correcto), `campo:columna_ignorar` 24, `valor_distinto` 3, `sobrante` 1 (H4b; ya salía con 1 edición antes: estaba tapado por el 0).
+
+MI LECTURA: H4b dejó de ser ciego hace días; su subida en ② sale de UNA forma de diccionario y no predice otros ficheros. Los ciegos H5 no se han tocado ni medido. El 8 del corrector (`fila:su_fila_la_tomo_otro`, de S3) sigue donde estaba: no es del motor y no lo he tocado.
+
+## Re-anclado (subidas; ningún guard bajado)
+
+- `tests/fixtures/banco-ia-importador/ancla.json`: 16 cifras nuevas (las de arriba) + línea `2026-12-10 · SCRUM-1956 · …` en su historial.
+- Registro del cerebro: `node scripts/cerebro/medir-tarea.mjs … --fuente "SCRUM-1956 c.23372"` (el comentario con la medida), prompt comprobado en `v4.mjs` (sha256 6bb2367e…, el mismo del acta anterior), `pruebaReal` intacta. Regenera el acta y `medidas.generado.ts`: 153/176 = 0,869, **bajo el umbral 0,98**: el modelo sigue solo sugiriendo.
+- Las fotos de esa medida en `scrum1924` y `scrum1950`: `{2026-12-04, SCRUM-1950 c.23205, 16/176}` → `{2026-12-10, SCRUM-1956 c.23372, 153/176}`; con 1 edición 86 → 155.
+- `scrum1956-banco-por-causa` (de S3): su ejemplo de `fila:rechazada:<motivo>` era el NIF malo, que ya no tumba filas. Pasa a una fila con solo el nombre (`solo_nombre`), y el NIF malo queda como caso propio de `campo:columna_nif`. Sus 4 mutaciones siguen muriendo (re-corrido su `mutar.mjs`).
+
+## Rojo primero y mutaciones
+
+`tests/scrum1956b-motor-nif-y-nombre.test.mjs`, 6 casos. Contra el `dist/` de la base: 5 rojos y el control de la ley del diccionario en verde (como debe un control). Con la cura: 6/6.
+
+Mutaciones: catálogo → `tests/scrum1956b-motor-nif-y-nombre.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+BASE verde; **3 de 3 mueren** en su caso: el NIF malo vuelve a tumbar la fila; el NIF se descarta sin la duda; «nombreparticular» sale del diccionario. 0 ciegas; `dist` restaurado byte a byte.
+
+## Medido
+
+- `npm run build` salida 0 sobre el último cambio de `src/`.
+- 17 ficheros vecinos (importador, cerebro, banco: 1905, 1905b, 1924, 1925, 1927, 1941, 1941b, 1949, 1950, 1951, 1955, 1956, 1956b, 1975, 1987, 1996, 985): **140/140, 0 saltados**.
+- `npm run pre-push`: 39 ficheros (17 guards:entrada + 22 que tumban), salida 0. La primera pasada cayó en `scrum1294` porque el guion de mutaciones aún no estaba en git; verde tras el commit.
+- La tanda completa NO la he corrido (sin turno, A6.2): la corre el CI sobre el merge.
+
+## 🔴 Lo que NO está hecho: un texto que firmar (regla 39)
+
+La vista previa (`public/dashboard/js/importadorVistaPrevia.js`, `textoDuda`) **no pinta una duda que no conoce**. Con el motor curado y sin texto, el NIF que no vale se descarta SIN que la persona lo vea. No lo he escrito: es texto que ve el usuario. Literal propuesto, calcado de sus vecinos (`cp_no_valido`, `valor_de_mas`):
+
+    if (d.motivo === 'nif_no_valido') return 'Revisa: NIF/CIF no válido, se importa sin él (' + (d.valor || '') + ')';
+
+**Esta rama no debe empujarse sin ese texto firmado (en la misma rama o antes).** La entrada `nif_no_valido: 'El NIF/CIF no es válido'` del mapa de motivos de FILA queda sin uso (el motor ya no rechaza filas por eso); no la toco.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, SCRUM-1956) | dónde se ve |
+|---|---|
+| ① un NIF inválido invalida el campo, no la fila | `tests/scrum1956b-motor-nif-y-nombre.test.mjs` casos ① |
+| ② mejorar la pista de la columna nombre | mismo test, casos ② (y su control de la ley del diccionario) |
+| ③ … que H4/H4b suban y se re-ancle el trinquete con línea fechada (nunca bajar el guard) | caso ③ del mismo test; `ancla.json` (historial 2026-12-10); `docs/cerebro/medidas/importador.mapeo_columnas.v1.json` |
+| (encargo) que la persona vea el NIF descartado | NO HECHO → firma del texto de arriba (fundador u orquestador por delegación), carril S2 para pintarlo |
+
+# SCRUM-1956c · la vista previa dice el NIF descartado (S2, apéndice)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T23:05:04Z (hora de GitHub; 0 commits por detrás).
+
+A9: sin fallo que generalice — scrum514 salió verde con la tilde del texto cambiada en el código: exime las plantillas con `{…}` y deja ese cruce al test de la pantalla. Lo cazó probar el guard en rojo antes de citarlo como prueba; el cruce ficha ↔ pantalla lo hace ahora `scrum1956c` (② ficha = constante, ① constante = DOM).
+
+**Skill UI:** no cargada · una línea de texto firmado en una función que ya existe (`textoDuda`); sin CSS, sin marcado nuevo, sin componente.
+
+10/11-dic-2026 · worktree `C:/yaqu-wt/s2-11dic-1956` · rama `scrum-1956-motor-nif-y-nombre-s2`, partida de la de S1 (`scrum-1956-motor-nif-y-nombre` @abfa93701d780782fbeabe69b6a30fdfd8baef17) · sesión S2. Encargo del orquestador (lo llamó «1956b»; esta sección es «c» porque la «b» ya es de S1). LOCAL, sin empujar. Cierra la fila «NO HECHO» de la tabla de S1 de arriba.
+
+## Lo hecho
+
+- `public/dashboard/js/importadorVistaPrevia.js`, `textoDuda`: una línea detrás de la de `cp_no_valido`, letra intacta:
+  `if (d.motivo === 'nif_no_valido') return 'Revisa: NIF/CIF no válido, se importa sin él (' + (d.valor || '') + ')';`
+- Ficha `docs/microcopy/2026-12-10-SCRUM-1956-duda-nif-importador.md`: **firma del orquestador por delegación del fundador**, SCRUM-1656 c.23373 (no es firma del fundador).
+- `tests/scrum1956c-vista-previa-duda-nif.test.mjs`, 2 casos: ① el CSV pasa por el motor REAL de `dist/` y la pantalla REAL (banco de vistas): la fila 2 se marca `imp-fila--duda` y dice «Revisa: NIF/CIF no válido, se importa sin él (12345678A)», con controles de que el motor es el curado; ② el literal consta en SU ficha y la ficha cuenta como firmada.
+
+## Rojo primero y controles
+
+- Sin la línea: ① ROJO («la fila con el NIF descartado NO se marca para revisar»), con sus controles del motor en verde; ② verde.
+- Con la línea: 2/2. Con «sin él» → «sin el» en el código: ① ROJO (lo dice con el texto pintado). scrum514 con la cita retirada de la ficha: ROJO (lee la ficha); con la tilde cambiada en el código: verde (plantilla exenta, ver A9).
+
+Mutaciones: catálogo → `tests/scrum1956c-vista-previa-duda-nif.test.mjs`
+
+## Medido
+
+- 12 ficheros vecinos (1949, 1956, 1956b, 1956c, 1924, 1950, 1955, 1905 ×2, 1905b, 514 ×2): **126/126, 0 saltados**, salida 0.
+- `npm run pre-push` sobre `af87331ec`: 39 ficheros (17 guards:entrada + 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
+- La tanda completa NO la he corrido: la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| una duda nif_no_valido pinta ese texto | `tests/scrum1956c-vista-previa-duda-nif.test.mjs` caso ① |
+| y FALLA si se quita la línea | rojo medido arriba; `MUTACIONES_QUE_ME_TUMBAN` del mismo test |
+| la ficha y el texto aplicado casan | caso ② del mismo test + caso ① (scrum514 no cruza plantillas) |
+| que la persona lo vea en yaqu.app | NO HECHO → tras el GO del fundador y el merge (rama local, sin empujar) |
+
+---
+
+# SCRUM-1956d · el corrector empareja por palabras, no por subcadena (S3, apéndice)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T23:33Z (cabecera `Date` de GitHub; 11-dic en Madrid) · 0 commits por detrás.
+
+A9: sin fallo que generalice — la primera regla que escribí casaba las palabras en CUALQUIER orden, y eso empareja pares que la subcadena de antes no emparejaba: habría podido subir una cifra aflojando el corrector por otro lado. Lo cazó escribir el caso ⑤ antes de la cura y preguntarle si la regla nueva era un subconjunto de la vieja; ahora lo es (palabras enteras y SEGUIDAS), y el caso ⑤ lo ata.
+
+11-dic-2026 · worktree `C:/yaqu-wt/s3-11dic-1956d` · rama `scrum-1956d-corrector-exacto`, partida de la de S2 (`scrum-1956-motor-nif-y-nombre-s2` @234756101ed31c38ffc2b1ff565a11e334b9922e) · sesión S3. Encargo del orquestador; LOCAL, sin empujar. No toca el motor. Sin esquema, dinero, flags ni red; nada del merchant 47. Datos 100 % sintéticos.
+
+## El defecto (PASO 0, corrido hoy)
+
+`corrige` emparejaba esperado a esperado: nombre igual y, si no, una SUBCADENA del otro. En H con la cinta, la fila de Juan Pablo Ríos llega con el nombre «Ríos», y «Comunidad De Propietarios…», que va antes en el esperado, se la quedaba (`propietarios` contiene `rios`). Medido hoy en `talCual·H·cinta` y `nifValido·H·cinta`. El fallo era del instrumento, no del motor.
+
+## La regla nueva (`empareja`, en `tests/_banco-ia-importador.mjs`; la usan `corrige` y `desglosa`)
+
+1. Nombre IGUAL (normalizado) para TODOS los esperados antes que nada: lo aproximado que va antes en la lista ya no le quita la fila a lo exacto.
+2. Para los que quedan, las palabras de un nombre salen ENTERAS y SEGUIDAS en el otro.
+
+Por qué esta y no el exacto: en los 232 pares del banco (6 juegos × 2 variantes × {0, cinta}), 6 son legítimos y no exactos: «Molina Vidal», «Serra Puig» y «Nuñez Campos» (H con la cinta, en las dos variantes), que llegan solo con los apellidos. El exacto los dejaría ciegos y bajaría el ancla por un defecto del instrumento. La regla elegida es un SUBCONJUNTO de la subcadena (unas palabras seguidas son también una subcadena), así que no empareja nada que antes no emparejara. Censo de pares, viejo contra nuevo: cambian 4, que son los dos de «Propietarios/Ríos» en cada variante.
+
+`desglosa` toma como «ocupadas» todas las filas emparejadas, no solo las de los esperados anteriores. Con dos pasadas, el orden de la lista deja de definir qué fila está ocupada.
+
+## Antes → después (banco entero, 108 cifras, motor real de `dist/`)
+
+El corrector viejo (copia de HEAD) reproduce el ancla en **108/108**. Ese es el control. Con el nuevo cambian **2**, y las dos suben:
+
+| cifra | antes | después |
+|---|---:|---:|
+| H · tal cual · `puntosCinta` | 19 | **25** |
+| H · NIF válido · `puntosCinta` | 21 | **28** |
+| las otras 106 | = | = |
+| registro (H4 tal cual, aceptando la cinta) | 153/176 | 153/176 |
+
+Desglose de H con la cinta: `fila:su_fila_la_tomo_otro` 8 → **0** en cada variante. La comunidad pasa a su causa real, `fila:rechazada:sin_nombre` (40 → 48). Juan Pablo empareja y solo falla su nombre (`valor_distinto`). En los 24 desgloses, `su_fila_la_tomo_otro` = 0.
+
+## Re-anclado (solo subidas; ningún guard bajado)
+
+- `ancla.json`: 2 cifras y la línea `2026-12-11 · SCRUM-1956d · …` en su historial.
+- Re-sellado con `node scripts/cerebro/medir-tarea.mjs --tarea importador.mapeo_columnas --prompt-en …/banco-cerebro/hibrido/v4.mjs` (sha256 6bb2367e…, el del acta anterior) `--fuente "SCRUM-1956 c.23375"` (el comentario con esta medida) `--prueba-real "SCRUM-1879 c.23151:0/192:192"` (intacta). El acta conserva 153/176 y la fecha. Cambian la fuente, la nota, el sha256 del banco y el sello. Así se regenera `src/core/cerebro/medidas.generado.ts`, un fichero GENERADO, no el motor.
+- `scrum1924`: la foto de la medida pasa de `c.23372` a `c.23375` (misma fecha, mismo 153/176).
+- `scrum1956`: su ejemplo de `fila:su_fila_la_tomo_otro` ERA el defecto. Pasa a dos esperados que casan de verdad, por palabras, con la misma fila («Ana Ríos» y «Juan Ríos» con la fila «Ríos»). La causa sigue existiendo y sigue teniendo su rojo.
+- `docs/master/evidencias/SCRUM-1956/mutar.mjs`: el test es ahora un argumento (por defecto, el de 1956).
+
+## Rojo primero y mutaciones
+
+`tests/scrum1956d-corrector-exacto.test.mjs`, 5 casos. Contra el corrector viejo: **4 rojos** (① ese caso, ② los 24 desgloses, ④ lo exacto gana, ⑤ palabras enteras) y el control ③ (los apellidos siguen emparejando) en verde, como debe salir un control. Con la cura: 5/5.
+
+Mutaciones: catálogo → `tests/scrum1956d-corrector-exacto.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar.mjs`
+
+`node docs/master/evidencias/SCRUM-1956/mutar.mjs tests/scrum1956d-corrector-exacto.test.mjs`: BASE verde, **2 de 2 mueren**. Volver a la subcadena tumba ①; quitar la pasada de exactos tumba ④. El de 1956, re-corrido: BASE verde, **4 de 4 mueren**. Árbol restaurado byte a byte (`git status` limpio).
+
+## Medido
+
+- Vecinos (1949, 1956, 1956b, 1956c, 1956d, 1924, 1950): **52/52, 0 saltados**, salida 0, con `dist` reconstruido tras el re-sellado.
+- `npm run pre-push` sobre `9a11a074e6e71ada018f59c7d517a5360616b8f4`: 39 ficheros (17 guards:entrada + 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
+- La tanda completa NO la he corrido: la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| TEST EN ROJO con ese caso | `tests/scrum1956d-corrector-exacto.test.mjs` ① (rojo en la base, medido arriba) |
+| emparejamiento exacto (o la regla más estricta que no deje ciega ninguna fila; justifícala) | `empareja` en `tests/_banco-ia-importador.mjs`; la justificación, arriba; casos ③ y ⑤ |
+| volver a la subcadena tiene que tumbar el test | `MUTACIONES_QUE_ME_TUMBAN` del mismo test; corrida arriba |
+| vuelve a medir el banco entero; si baja algo, PARA | tabla de arriba: 2 suben, 0 bajan |
+| re-ancla con línea fechada y re-sella con medir-tarea | `ancla.json` (historial 2026-12-11); `docs/cerebro/medidas/importador.mapeo_columnas.v1.json` (fuente c.23375) |
+
+---
+
+# SCRUM-1956e · columnas con cabecera fuera del diccionario, decididas por contenido (S1, apéndice)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T23:47Z (cabecera `Date` de GitHub; 11-dic 00:47 en Madrid) · 0 commits por detrás.
+
+A9: sin fallo que generalice — la primera simulación del techo, sin regla de competencia, BAJABA dos juegos que la cura no buscaba: «EXPEDIENTE» (H3a, números que pasan por CP) y «TELEFONO PORTERO» (H4b). Lo cazó simular la cura sobre los 6 juegos ANTES de tocar el motor, no solo sobre los dos que tenían que subir; la regla «gana la cabecera reconocida» es la que las deja en `ignorar`, y el caso ④a del test lo ata.
+
+11-dic-2026 · worktree `C:/yaqu-wt/s1-11dic-1956e` · rama `scrum-1956e-columnas-por-contenido`, partida de la punta LOCAL de S3 (`scrum-1956d-corrector-exacto` @5fb6651e7e5a5f347379d7839ed888d29cc8a508, la cadena entera de 1956) · sesión S1. Encargo del orquestador (plan aprobado por él; MI LECTURA, sin firma del fundador). LOCAL, sin empujar. Sin esquema, dinero, flags ni red; nada del merchant 47. Datos 100 % sintéticos. H5 solo se ha medido en cifras (ni cabeceras ni contenido); H6 no se ha visto.
+
+## ① El techo, medido antes de tocar el motor
+
+Sobre los 126 puntos del encargo (NIF válido, 0 ediciones: H3b 58, H5b 32, H2 19, H5c 9, H5d 8), **49 son de columnas validables por contenido**: H2 «Tfnos» 11; H3b 38 («Mov», «Tlfno.», «E-mial», «C.Post» y las 3 filas `solo_nombre` cuya única llave estaba en esas columnas). Los otros 77 no lo son y quedan fuera: dirección y población abreviadas (H2 «Poblac.» 8; H3b «Domic.»/«Pob» 20), H5b 32 y H5d 8 (nombre: `sin_nombre`) y H5c 9 (una columna que no valida como nada).
+
+## La cura (`proponerColumnas`, `src/modules/system/domain/importadorClientes/motor.ts`)
+
+- Una columna con cabecera que NO está en el diccionario cerrado (origen `ninguno`) toma teléfono, correo, NIF o CP si la **MAYORÍA estricta** de sus celdas no vacías valida con UNO solo de los comprobadores que ya existían (`COMPROBADORES`). La mitad justa no basta. Origen `contenido`, el que ya existía; sin estado, motivo, duda ni texto nuevos (la vista previa no pinta nota para `contenido` sin corrección).
+- **Competencia**, por CAMPO del cliente (`mobile`, `phone`, `email`, `taxId`, `billingPostalCode`): si otra columna llena ese campo, gana la de cabecera reconocida y, si no la hay, ninguna (la candidata se queda en `ignorar`, para la persona). Las columnas que ya estaban decididas no se tocan.
+- MI LECTURA de «el mismo campo»: móvil y fijo son dos campos. Una cabecera RECONOCIDA de teléfono (o de contacto) los reclama los dos, porque el motor reparte cada número en uno u otro sea cual sea la columna. Una columna decidida por contenido reclama lo que dice su contenido: móvil si la mayoría de sus celdas trae un móvil, fijo si la trae de fijo, los dos si no hay mayoría. Así «Mov» (móviles) y «Tlfno.» (fijos) no compiten, y «TELEFONO PORTERO» sigue en `ignorar` en H4b y en el control de 1956b (lo reclama «TELEFONO»/«MOVIL»). Con la lectura «mismo rol», «Mov» y «Tlfno.» se anularían entre sí (H3b subiría mucho menos).
+- Sin listas de abreviaturas: la cabecera no se lee. Nombre, dirección y población abreviados, fuera.
+- **De paso (lo cazó `scrum1905` · H3a, ya arreglado en esta rama):** una DIRECCIÓN reconocida también llena el CP cuando lo trae dentro (`extraerCliente` lo saca de ahí), así que reclama `billingPostalCode`. Sin eso, «EXPEDIENTE» (48211…) pasaba por CP y pisaba el 48001 de la dirección. Caso ④a2 del test. Las 108 cifras no se mueven con este arreglo.
+
+## Antes → después (banco entero, 108 cifras, motor real de `dist/`)
+
+| cifra | antes | después |
+|---|---:|---:|
+| H2 · tal cual · `puntos0` / `puntos1` | 64 / 75 | **75 / 82** |
+| H2 · NIF válido · `puntos0` / `puntos1` | 69 / 80 | **80 / 87** |
+| H3b · tal cual · `puntos0` / `puntos1` | 3 / 33 | **44 / 54** |
+| H3b · NIF válido · `puntos0` / `puntos1` | 29 / 48 | **59 / 69** |
+| `edicionesCinta` (sentido 0 en el trinquete) | H2 3 · H3b 3 | H2 2 · H3b 4 |
+| las otras 96 | = | = |
+| registro (H4 tal cual, aceptando la cinta) | 153/176 | **153/176** |
+
+Empeoran: **0**. Sobrantes y perdidas en silencio, 0 en todas. Ley ① intacta (mismo plan con y sin la cinta). H5a-d, solo cifras: sin cambios en ninguna variante.
+
+Logrado **41 de los 49** del techo (NIF válido · 0). Los 8 que faltan son «E-mial» (H3b): compite por el correo con «Teléfono», cabecera reconocida a la que el contenido ya corregía a correo (trae un correo). Gana esa, como dice la regla; para que «E-mial» entre haría falta decidir si una columna CORREGIDA cuenta como «reconocida» para el campo nuevo, y eso no es de este encargo.
+
+`edicionesCinta` de H3b 3 → 4: la cinta de Qwen contestó `ignorar` para «Mov» y «C.Post». Ahora que el código las decide, esa respuesta sale como sugerencia que DISCREPA; `puntosCinta` no cambia. En H2 baja de 3 a 2: la sugerencia de «Tfnos» ya no hace falta.
+
+Desglose (NIF válido · 0): H2 `campo:columna_ignorar` 19 → 8 (solo «Poblac.»). H3b `fila:rechazada:solo_nombre` 24 → **0**; `campo:columna_ignorar` 34 → 28 («E-mial» 8 + «Domic.»/«Pob» 20). Tal cual, H3b `solo_nombre` 80 → 8 (la fila que solo tiene el DNI de relleno malo).
+
+## Re-anclado (solo subidas; ningún guard bajado)
+
+- `ancla.json`: 12 cifras y la línea `2026-12-11 · SCRUM-1956e · …` en su historial (comprobado: ancla = medida en las 108).
+- Re-sellado con `node scripts/cerebro/medir-tarea.mjs --tarea importador.mapeo_columnas --prompt-en …/banco-cerebro/hibrido/v4.mjs` (sha256 6bb2367e…, el del acta anterior) `--fuente "SCRUM-1956 c.23377"` `--prueba-real "SCRUM-1879 c.23151:0/192:192"` (intacta). c.23376 es mi primera medida (la tabla de arriba); c.23377, la segunda, tras el arreglo de H3a, con las mismas 108 cifras. El acta conserva 153/176 y la fecha; cambian la fuente, la nota y el sha256 de `motor.ts`. Regenera `src/core/cerebro/medidas.generado.ts`.
+- `scrum1924`: la foto pasa de `c.23375` a `c.23377` (misma fecha, mismo 153/176).
+- `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`: el test es ahora un argumento (por defecto, el de 1956b).
+
+## Rojo primero y mutaciones
+
+`tests/scrum1956e-columnas-por-contenido.test.mjs`, 6 casos. Contra el `dist/` de la base: **5 rojos** (① ×2, ③ y ④ por sus controles positivos, ⑤) y el control ② en verde, como debe un control. Con la cura: 6/6. Controles: «Observ.» (fuera del diccionario) con UN número entre textos no pasa a teléfono, y «Notas» (del diccionario) con mayoría de teléfonos sigue siendo notas; una columna mixta (2 teléfonos de 4, la mitad justa) se queda en `ignorar`, y con 3 de 4 sí pasa (control positivo); «Expediente» contra «CP» y «Tel. portería» contra «Teléfono» pierden; dos columnas de correo sin cabecera reconocida, ninguna; móviles y fijos en dos columnas no compiten; dos de móviles sí.
+
+Mutaciones: catálogo → `tests/scrum1956e-columnas-por-contenido.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+`node docs/master/evidencias/SCRUM-1956/mutar-motor.mjs tests/scrum1956e-columnas-por-contenido.test.mjs`: BASE verde, **2 de 2 mueren** (quitar la mayoría tumba ②; quitar el control de competencia tumba ④). El de 1956b, re-corrido sobre el motor curado: BASE verde, **3 de 3 mueren**. `dist` restaurado byte a byte.
+
+## Medido
+
+- `npm run build` salida 0 sobre el último cambio de `src/` (incluido `medidas.generado.ts`).
+- Vecinos y `npm run pre-push`: en la sección de resultado de abajo.
+- La tanda completa NO la he corrido (sin turno, A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| ① MIDE PRIMERO … esa cifra es el techo de esta cura | sección ① de arriba (49 de 126); SCRUM-1956 c.23376 |
+| ② TEST EN ROJO y la cura en el MOTOR … SOLO si la MAYORÍA de sus celdas no vacías valida | `tests/scrum1956e-columnas-por-contenido.test.mjs` ①; `proponerColumnas` |
+| un CONTROL con una columna «Notas» con teléfonos dentro que NO pase a teléfono | mismo test, caso ② |
+| otro con una columna mixta que tampoco | mismo test, caso ③ |
+| si dos columnas compiten … gana la cabecera reconocida o, si no hay, ninguna | mismo test, caso ④ |
+| ③ 108 cifras antes y después: NINGUNA puede bajar; registro no baja de 153/176 | tabla de arriba (0 empeoran; 153/176) |
+| columna_ignorar y solo_nombre de esas columnas, hacia 0 | desglose de arriba: a 0 salvo «E-mial» (8, por la regla de competencia) |
+| re-ancla al alza con línea fechada y re-sella con medir-tarea, con un comentario tuyo como fuente | `ancla.json` (historial 2026-12-11); acta con fuente `SCRUM-1956 c.23376` |
+| ④ mutaciones (quitar la mayoría, quitar el control) tienen que morir | `MUTACIONES_QUE_ME_TUMBAN`; corrida arriba, 2/2 |
+| vecinos y `npm run pre-push` | sección de resultado de abajo |
+| (encargo) commit LOCAL listo para empujar | HECHO tras la decisión del orquestador (SCRUM-1656 c.23378): sección «Cierre de la parada» al final |
+
+## 🔴 PARADA: dos aserciones de SCRUM-1905 exigen lo que este encargo cambia
+
+Vecinos (24 ficheros, 207 casos) sobre `aebddaa44`: 204 verdes, 3 rojos, los tres en `tests/scrum1905-importador-motor.test.mjs`. El de H3a era un defecto real de la cura y está arreglado (arriba). Los otros dos NO los toco: piden literalmente el comportamiento que el encargo cambia, y cambiar lo que exige un test no me toca a mí (regla 41). Dejo la pregunta en SCRUM-1956 c.23377:
+
+- «H3b: la cabecera desconocida NO se adivina» exige `ignorar/ninguno` para «Tfno» y «C.Post». Con la cura salen `telefono/contenido` y `cp/contenido`. La cabecera sigue sin leerse: decide el contenido. «E-mial», «Domic.» y «Pob» siguen en `ignorar`.
+- «cerebro: si discrepa en una columna que el código YA decidió…» exige una sugerencia `telefono` en «Tfno». Ahora el código ya la decide teléfono y no queda nada que sugerir.
+
+Propuesta: en el primero, el bucle pasa a `[2, 3, 4]` y se añaden `col[1]` = `telefono/contenido` y `col[5]` = `cp/contenido`. En el segundo, la sugerencia se mira en la columna 3 («Domic.», sin decidir) = `direccion`. **Sin esa decisión, la rama no se empuja:** el CI caería en 1905. `npm run pre-push` sale verde (39 ficheros, «0 hallazgos · 0 ciegos»), pero 1905 no está entre ellos.
+
+## Resultado sobre `f48a05ae3bb5704660190eaf361037c673a77291`
+
+- Vecinos, 24 ficheros (1905 ×2, 1905b, 1924, 1925, 1925b, 1927, 1941, 1941b, 1949, 1950, 1951, 1955, 1956, 1956b, 1956c, 1956d, 1956e, 1975, 1987, 1996, 514 ×2, 985): **205/207, 0 saltados**. Los 2 rojos son los de la parada de arriba, y solo esos.
+- Mutaciones re-corridas sobre el motor final: 1956e **2 de 2 mueren**; 1956b **3 de 3 mueren**. `dist` restaurado.
+- `npm run pre-push`: 39 ficheros (17 guards:entrada, 187/187 · 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
+
+## Cierre de la parada (11-dic-2026, S1, sesión de relevo)
+
+**Decisión:** el orquestador APRUEBA reescribir las dos aserciones de la propuesta de arriba (SCRUM-1656 c.23378, por delegación; NO es firma del fundador), con una condición: por cada aserción cambiada, un CONTROL NEGATIVO equivalente. El nombre solo no decide nunca.
+
+**Hecho, en un commit aparte (`23e39a15c`), solo en `tests/scrum1905-importador-motor.test.mjs`:**
+- «H3b: la cabecera desconocida NO se adivina»: el bucle de `ignorar/ninguno` pasa a `[2, 3, 4]` (E-mial, Domic., Pob) y se exigen `Tfno` = `telefono/contenido` y `C.Post` = `cp/contenido`. Control negativo, caso nuevo «H3b CONTROL»: `H3B_SIN_VALIDAR`, la MISMA cabecera y las mismas filas, con «Tfno» y «C.Post» llenas de texto que no valida → las dos siguen `ignorar/ninguno`, y ninguno de los 3 clientes sale con móvil, fijo ni CP.
+- «cerebro: si discrepa…»: «Tfno» ya es `telefono/contenido` y no lleva sugerencia; la sugerencia se mira en «Domic.» (`direccion`, `discrepa: false`). Control negativo en el mismo caso: con el mismo modelo falso sobre `H3B_SIN_VALIDAR`, «Tfno» y «C.Post» siguen en `ignorar` y SIN sugerencia (el contenido desmiente al modelo), con «Domic.» = `direccion` como control positivo de que el modelo sí se consultó.
+
+Mutaciones: catálogo → `tests/scrum1905-importador-motor.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+`node docs/master/evidencias/SCRUM-1956/mutar-motor.mjs tests/scrum1905-importador-motor.test.mjs`: BASE verde, **3 de 3 mueren**. Decidir por el NOMBRE («Tfno» → teléfono, «C.Post» → CP, valide o no) tumba los dos controles negativos, y solo esos dos (el caso positivo de H3b sigue verde con esa mutación: los controles discriminan). Quitar la comprobación de la sugerencia contra el contenido tumba el del cerebro. `dist` restaurado. `meta-guard-mutaciones --solo-censo`: salida 0, sin ciegos.
+
+**Resultado sobre `23e39a15c85c61916f5f44148ae4e92bb9b13c90`:**
+- 1905 (motor): 23/23.
+- Vecinos, los mismos 24 ficheros: **208/208, 0 saltados, 0 todo** (207 de antes + el caso de control nuevo).
+- `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
+- LOCAL, sin empujar. Empujar la cadena 1956 → 1956e sigue esperando el GO nominal del fundador.
+
+## SCRUM-1956f (H6 ciego) · S5, 10-dic-2026 23:49Z (hora de GitHub)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-10T23:49:25Z
+A9: comprobación → `tests/scrum1294-a9-leccion-en-a10.test.mjs`
+
+> Lo que salió mal, contado por mí: la primera versión de este registro decía «Mutaciones: una vez»
+> de cinco controles corridos A MANO en copias, sin guion en git. El pre-push lo tumbó (scrum1294:
+> «el guion no está en git: la mutación no se puede repetir»), y con razón: es la regla de A3. El
+> guard no se ha tocado; los cinco controles pasaron a `--autoprueba`, dentro del mismo script.
+
+**Encargo (orquestador, una línea):** construir un examen CIEGO, H6, para la IA del importador de
+contactos, con la forma del banco y formatos que H1–H5 no tienen; guardarlo fuera del repo; meter en
+el repo solo un ejecutor que imprima cifras agregadas y la huella; pasarlo una vez contra `origin/main`
+y una vez contra la punta local de S3 `5fb6651e7e5a5f347379d7839ed888d29cc8a508`. Para qué: que una
+subida en H1–H5 no se lea como generalización cuando solo es ajuste a exámenes ya vistos.
+
+### Qué hay y dónde
+
+- **El examen, FUERA del repo:** `D:/MILLONARIO/cobroFlash/banco-ciego-h6/` (6 juegos, 41 clientes,
+  328 puntos; `LEEME.md` dentro). Datos inventados del todo: nombres ficticios, `@ejemplo.test`,
+  teléfonos ficticios, NIF/NIE/CIF con el control calculado (40/40 válidos para `nifEsValido`). Nada
+  del PILOTO-1 ni de nadie real. No se ha enseñado a S1, S3 ni al orquestador, ni a ninguna IA externa.
+- **Lo que tiene que H1–H5 no tienen** (dicho en general; el detalle es el examen): cabeceras en otros
+  idiomas (inglés de agenda de correo, catalán, euskera, portugués), separadores que el banco no usa
+  (coma con comillas, barra vertical), una cabecera partida en dos filas, un fichero sin cabecera en
+  ningún sitio, celdas numéricas en un XLSX y filas basura de otros tipos.
+- **El ejecutor, en el repo:** `scripts/banco-ciego-h6.mjs` (fila S5 en `docs/equipo/dos-equipos.md`
+  §3.3). Usa el motor COMPILADO (`dist/`) y el corrector del banco (`tests/_banco-ia-importador.mjs`)
+  del árbol que se le pase con `--arbol`. Imprime solo cifras por juego y la huella del conjunto.
+  Corta la red antes de cargar el motor.
+- **La huella congelada del conjunto:** `cf7e56247804a4b8bbebff442b357125daa7df209d627fceef97d4f4acfeba1f`.
+
+### Controles del instrumento (corridos, no leídos)
+
+Antes de medir, el ejecutor exige que la respuesta perfecta saque 328/328 y la vacía 0/328, que los
+NIF sean 40/40 válidos, y que su réplica dé las mismas cifras que `medirJuego` del banco sobre los
+juegos del propio banco (segunda sonda). En los dos árboles salió **6/6**. Y sale CIEGO (código 2,
+«esto NO es un 0») en estos cinco casos, que el propio script provoca con `--autoprueba` (base sin
+mutar primero; la copia de H6, en un temporal del sistema que se borra al acabar):
+
+| caso | salida |
+|---|---|
+| base sin mutar | EXIT=0 |
+| `--dir` que no existe | EXIT=2 · «no encuentro el directorio de H6» |
+| `--arbol` sin `dist/` | EXIT=2 · «el árbol … no tiene motor» |
+| un byte añadido a un juego (en la copia) | EXIT=2 · «la huella de H6 no coincide» |
+| un juego quitado (en la copia) | EXIT=2 · «faltan 1 y sobran 0» |
+| réplica mutada (puntos1 = puntos0) | EXIT=2 · «la réplica no coincide» |
+
+`node scripts/banco-ciego-h6.mjs --autoprueba` → «6/6 casos como se esperaba» · EXIT=0, con el
+`dist/` de `origin/main`.
+
+Mutaciones: una vez → `scripts/banco-ciego-h6.mjs`
+
+### La medida (una pasada en cada árbol)
+
+`dist/` compilado en cada árbol con `tsc` (EXIT=0 y 0 `error TS` en los dos). La punta, en un árbol
+APARTE (`C:/yaqu-wt/s5-11dic-h6-punta`, desligado en `5fb6651e7`), sin tocar el de S3.
+
+| juego | clientes | `origin/main` b47621efc · puntos0 | puntos1 (1 edición) | punta 5fb6651e7 · puntos0 | puntos1 (1 edición) |
+|---|---|---|---|---|---|
+| H6a | 7 | 0/56 | 0/56 | 0/56 | 0/56 |
+| H6b | 7 | 0/56 | 0/56 | 0/56 | 0/56 |
+| H6c | 6 | 0/48 | 0/48 | 0/48 | 0/48 |
+| H6d | 7 | 0/56 | 42/56 | 0/56 | 42/56 |
+| H6e | 7 | 40/56 | 47/56 | 40/56 | 47/56 |
+| H6f | 7 | 0/56 | 26/56 | 0/56 | 26/56 |
+| **TOTAL** | **41** | **40/328 (12,2 %)** | **115/328 (35,1 %)** | **40/328 (12,2 %)** | **115/328 (35,1 %)** |
+
+En los dos árboles: sobrantes 0 y 0, pérdidas en silencio 0, intentos de red 0, 41 de 41 clientes
+medidos y 0 juegos con error. `motor.js` distinto en cada árbol (sha256 `961200aa…450d` en main,
+`b307ef90…e7b3` en la punta) y el mismo resultado.
+
+**Lectura (MI LECTURA, no un diagnóstico del motor, que no he leído):** el cambio de la punta no mueve
+H6 ni un punto. Con 0 ediciones, el motor solo saca puntos en uno de los seis formatos nuevos. Los
+ceros sin sobrantes y sin pérdidas en silencio dicen que en esos juegos no se importa ninguna fila y
+que tampoco se enseña ninguna como perdida con datos de contacto. Por qué, no lo sé: para saberlo
+habría que mirar el motor o enseñar el examen, y ninguna de las dos cosas le toca a este puesto.
+
+### Cómo se vuelve a pasar
+
+    node scripts/banco-ciego-h6.mjs --arbol <árbol con dist/ compilado>
+
+Lo pasa quien NO toca el motor. Si una subida de H1–H5 no se ve aquí, es ajuste a lo visto.
+
+### Aceptación → dónde se ve
+
+| aceptación (del encargo) | dónde se ve |
+|---|---|
+| H6 con 4–6 ficheros, datos inventados y la forma del banco | `D:/MILLONARIO/cobroFlash/banco-ciego-h6/` (fuera del repo a propósito; `LEEME.md`) |
+| en el repo, solo el ejecutor con cifras agregadas y la huella | `scripts/banco-ciego-h6.mjs` |
+| falla CERRADO si no encuentra lo que necesita | la tabla de controles de arriba (cinco casos, EXIT=2) |
+| una pasada contra `origin/main` y otra contra `5fb6651e7` | la tabla de la medida de arriba |
+
+### Re-medida tras 1956e en main (ad1c59d51, 11-dic-2026) · medido por S2
+
+**Medido contra:** el merge `ad1c59d517c820a74ed29e4e7585010ae528d565` de esta rama, que trae `origin/main` =
+`d2de7ed450154d5cc8dbc37592e16337cffc7585` con SCRUM-1956e (#3631) dentro · 11-dic-2026.
+`node scripts/banco-ciego-h6.mjs` con sus argumentos por defecto, `dist/` compilado en ese árbol (`npm run build`, EXIT=0).
+`motor.js` sha256 `32b31dd9ef80fffb920538adbd5cf21bb9340ead2204c25300b94c46a896889d`; huella de H6 «✔ coincide con la congelada».
+Control del instrumento: respuesta perfecta 328/328, respuesta vacía 0/328, réplica igual a `medirJuego` en 6/6.
+
+| juego | clientes | puntos0 | puntos1 (1 edición) |
+|---|---|---|---|
+| H6a | 7 | 25/56 | 36/56 |
+| H6b | 7 | 0/56 | 0/56 |
+| H6c | 6 | 0/48 | 0/48 |
+| H6d | 7 | 0/56 | 42/56 |
+| H6e | 7 | 49/56 | 56/56 |
+| H6f | 7 | 0/56 | 40/56 |
+| **TOTAL** | **41** | **74/328 (22,6 %)** | **174/328 (53,0 %)** |
+
+Sobrantes 0, pérdidas en silencio 0, intentos de red 0, 41 de 41 clientes medidos, 0 juegos con error.
+
+La tabla de arriba sigue siendo verdad para sus dos árboles (`b47621efc` y `5fb6651e7`). Lo que ya no describe
+`main` desde el 11-dic-2026 es su lectura («el cambio de la punta no mueve H6 ni un punto»): con 1956e
+dentro, H6 pasa de 40/328 a 74/328 sin editar y de 115/328 a 174/328 con una edición. Suben H6a, H6e y H6f;
+H6b, H6c y H6d no se mueven.
+---
+
+# SCRUM-1956g · la pista del modelo no discute lo que el código ya decidió (S1, apéndice)
+
+**Medido contra:** `origin/main` = `b47621efcb772615fd55ac5e27d91c1cc408e602` · 2026-12-11T00:17Z (cabecera `Date` de GitHub) · 0 commits por detrás.
+
+A9: sin fallo que generalice — el control negativo de (ii) salió rojo con la regla puesta: «NOM.» con nombres junto a una columna «Nombre» reconocida perdía su pista por la COMPETENCIA, no por (ii). Era la regla funcionando; el fixture no aislaba lo que decía medir. Se cambió el fixture (sin «Nombre» reconocida), no la regla.
+
+11-dic-2026 · worktree `C:/yaqu-wt/s1-11dic-1956g` · rama `scrum-1956g-pista-que-contradice`, partida de la punta LOCAL `725425ca6ac7fa0098e509d4e9cccaac7a615ecf` (cadena 1956 → 1956e) · sesión S1. Plan de S3 aprobado por el orquestador; las dos decisiones de abajo son suyas, por delegación (MI LECTURA: ninguna es firma del fundador). LOCAL, sin empujar. Sin esquema, dinero, flags ni red; nada del merchant 47; datos 100 % sintéticos. Ni el prompt del modelo, ni H5/H6, ni las cintas de S3.
+
+## El defecto (PASO 0, corrido hoy, el de S3)
+
+Con la cinta de Qwen, aceptar la pista RESTABA: NIF válido, H 78 → 28 («Nombre» → ignorar y «Apellidos» → nombre, los roles corridos una columna); H3b 59 → 61 aceptando todas y 77 sin las que discrepan («ignorar» sobre «Mov» y «C.Post», decididas por contenido); H4b 87 → 85 incluso sin discrepa («teléfono» sobre «TELEFONO PORTERO», que pisaba el fijo de «TELEFONO»).
+
+## Decisiones del orquestador sobre esta rama
+
+- **B, no A** (respuesta a mi pregunta; 11-dic): en una columna decidida por el DICCIONARIO solo se tiran «ignorar» y el rol que reclama un campo que ya llena otra cabecera reconocida. El resto se queda con `discrepa: true` («se marca para preguntar», diseño de SCRUM-1905): `tests/scrum1905-importador-motor.test.mjs:369` NO se toca.
+- **La competencia, en CUALQUIER columna** (añadido de S3, 1956h): una pista que reclama un campo que ya llena otra cabecera reconocida se tira, sea cual sea la columna. Es la de 1956e: gana la cabecera reconocida.
+
+## La regla (`laPistaSeTira`, `src/modules/system/domain/importadorClientes/motor.ts`)
+
+Se tira la pista si:
+1. es un rol comprobable que el contenido desmiente (ya existía, SCRUM-1905);
+2. **(ii)** es un rol de TEXTO (nombre, apellidos, dirección, ciudad, provincia) y la mayoría estricta de las celdas valida con ALGUNO de los comprobadores (teléfono, correo, NIF, CP). «notas» y «contacto» fuera: llevan teléfonos y correos;
+3. **(i)** la columna la decidió el CONTENIDO: origen `contenido`, o la que el contenido dejó en `ignorar` porque una cabecera reconocida ya llena su campo (`decididasEnIgnorar`, que calcula `proponerColumnas`). Las que perdieron sin reconocida delante («ninguna gana») NO cuentan: son de la persona, y ahí la pista ayuda («E-mial»);
+4. es «ignorar» sobre una cabecera reconocida;
+5. reclama un campo que ya llena OTRA columna de cabecera reconocida (`camposQueLlena`, que ahora también da `name` para nombre/apellidos, `billingCity` y `billingProvince`; en la competencia de 1956e no cambian nada, porque una candidata por contenido solo reclama correo, teléfonos, NIF o CP).
+
+MI LECTURA: una dirección SUGERIDA reclama solo la dirección, no el CP (la reconocida sigue reclamando los dos). Si no, «Domic.» = dirección se tiraría al lado de una columna «CP» reconocida. Lo ata el caso «competencia» del test.
+
+Sin listas de cabeceras, sin «se parece a», sin cambiar la ley ①: el plan con y sin cerebro sigue siendo el mismo (`mismoPlanConCinta` en las 12 medidas).
+
+## Antes → después (banco entero, motor real de `dist/`, métrica DOBLE)
+
+0 ed / 1 ed / cinta (todas) / cinta (sin `discrepa`):
+
+| juego | tal cual antes | tal cual después | NIF válido antes | NIF válido después |
+|---|---|---|---|---|
+| H | 69 / 69 / 25 / 69 | **69 / 69 / 69 / 69** | 78 / 78 / 28 / 78 | **78 / 78 / 78 / 78** |
+| H2 | 75 / 82 / 82 / 82 | = | 80 / 87 / 87 / 87 | = |
+| H3a | 72 / 77 / 72 / 72 | = | 87 / 87 / 87 / 87 | = |
+| H3b | 44 / 54 / 46 / 62 | **44 / 54 / 62 / 62** | 59 / 69 / 61 / 77 | **59 / 69 / 77 / 77** |
+| H4a | 78 / 78 / 78 / 78 | = | 88 / 88 / 88 / 88 | = |
+| H4b | 77 / 77 / 75 / 75 | **77 / 77 / 77 / 77** | 87 / 87 / 85 / 85 | **87 / 87 / 87 / 87** |
+
+Las cifras de 0 y 1 edición: **ninguna cambia**. Aceptando la pista ya no se pierde nada respecto de 0 ediciones en ninguno de los 12 (control (a) de S3). Sobrantes 0. Las pistas que quedan: «Poblac.» = ciudad (H2), «FECHA» = notas (H3a), «E-mial» = correo y «Domic.» = dirección (H3b); ninguna con `discrepa`. Las que se van además de las del defecto: «Comercial», «TECNICO ASIGNADO» y «HORARIO PREFERIDO» = contacto (reclaman correo/teléfono ya llenos); no movían ningún punto.
+
+H5 (cintas nuevas de S3, rama 1956h): NO medido aquí; no he copiado sus ficheros.
+
+## Re-anclado (solo subidas; ningún guard bajado)
+
+- `ancla.json`: 108 cifras, cambian 16 (6 `puntosCinta` suben; 10 `edicionesCinta`, sentido 0), **0 empeoran**; línea `2026-12-11 · SCRUM-1956g · …` en el historial.
+- Registro (H4 tal cual, aceptando la cinta): **153 → 155/176**. Re-sellado con `node scripts/cerebro/medir-tarea.mjs --tarea importador.mapeo_columnas --prompt-en …/banco-cerebro/hibrido/v4.mjs --fuente "SCRUM-1956 c.23379" --prueba-real "SCRUM-1879 c.23151:0/192:192"`. c.23379 = mi texto, pegado por el orquestador (esta sesión no tiene Rovo). Regenera `src/core/cerebro/medidas.generado.ts`.
+- Las dos fotos del registro: `scrum1924` (fecha 2026-12-11, c.23379, 155/176) y `scrum1950` (155/176).
+- Instrumento: `tests/_banco-ia-importador.mjs` añade a `detalle` (no se ancla) `puntosCintaSinDiscrepa` y `sugerenciasCinta`.
+
+## Rojo primero y mutaciones
+
+`tests/scrum1956g-pista-que-contradice.test.mjs`, 5 casos. Contra el `dist/` de la base: **5 rojos**, cada uno en su aserción objetivo (los controles de delante, en verde). El fixture de (ii) se cambió DESPUÉS de esa corrida (lo del A9 de arriba) y no se ha re-corrido contra la base; que mide (ii) lo prueba la mutación que la quita. Con la regla: 5/5. Controles: la pista sobre una columna SIN decidir se conserva («Domic.» = dirección); dos columnas de correo que pierden entre sí conservan la suya; las mismas cabeceras «NOM.»/«DOMIC.»/«POBL.» con texto conservan nombre/dirección/ciudad; «Nombre» → notas sigue con `discrepa: true`; sin cabecera reconocida de teléfono, la pista «teléfono» sobre «Avisos» se queda; en el banco, «Poblac.» = ciudad (H2), «Domic.» y «E-mial» (H3b) se conservan en las dos variantes.
+
+Mutaciones: catálogo → `tests/scrum1956g-pista-que-contradice.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+`node docs/master/evidencias/SCRUM-1956/mutar-motor.mjs tests/scrum1956g-pista-que-contradice.test.mjs`: BASE verde, **4 de 4 mueren**. Quitar (ii) tumba SOLO el caso del fixture «NOM.»/«DOMIC.»/«POBL.» (control (c) de S3). Quitar (i), «ignorar» sobre reconocida o la competencia tumba cada una lo suyo.
+
+## Medido
+
+- `npm run build` salida 0 sobre el último cambio de `src/` (incluido `medidas.generado.ts`).
+- Vecinos y `npm run pre-push`: sección de resultado de abajo.
+- La tanda completa NO la he corrido (sin turno, A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| ① TEST EN ROJO y una REGLA en el motor (no una lista) | `tests/scrum1956g-pista-que-contradice.test.mjs` (5 rojos sobre la base); `laPistaSeTira` en `motor.ts` |
+| (i) contradice una columna decidida por CONTENIDO, «ignorar» incluido | mismo test, caso (i) |
+| (ii) rol no validable sobre celdas que validan como teléfono, correo, NIF o CP | mismo test, caso (ii) |
+| el caso del DICCIONARIO (H), con la misma regla | caso (dic); alcance B del orquestador (solo «ignorar» y campo ya lleno) |
+| ② (a) aceptando ≥ 0 ediciones en cada juego y variante | caso «banco», 12 de 12; tabla de arriba |
+| (b) fixture «NOM.», «DOMIC.», «POBL.» con teléfonos y NIF | caso (ii) |
+| (c) una mutación que quite la regla tumba (b) | `MUTACIONES_QUE_ME_TUMBAN`, 2ª entrada; corrida arriba |
+| control negativo: sugerencia CORRECTA sobre columna no decidida se CONSERVA | caso «banco» («Poblac.» = ciudad en H2) y los controles de cada caso |
+| ③ métrica DOBLE; ninguna cifra de 0 y 1 edición baja | tabla de arriba (`puntosCintaSinDiscrepa` en el banco); 0 bajan |
+| re-ancla con línea fechada y re-sella con medir-tarea, comentario como fuente | `ancla.json` (2026-12-11 · SCRUM-1956g); acta con fuente `SCRUM-1956 c.23379` |
+| ④ vecinos y `npm run pre-push`; apéndice; commit LOCAL sin empujar | sección de resultado de abajo; este apéndice |
+| ⑤ aviso al orquestador con la punta y la tabla | mensaje al orquestador tras el commit |
+
+## Resultado (árbol final, con el re-sellado y el build)
+
+- Vecinos, 25 ficheros (los 24 de 1956e + 1956g): **213/213, 0 saltados, 0 todo**. 1905:369 intacta y verde.
+- Mutaciones: 1956g **4 de 4 mueren**; 1956e **2 de 2**; 1905 **3 de 3**. BASE verde en las tres; `dist` restaurado.
+- `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
+- LOCAL, sin empujar: va encima de la cadena 1956 → 1956e, que espera el GO nominal del fundador.
+
+## Al empujar la cadena (11-dic-2026, S1): los teléfonos de prueba y SCRUM-262
+
+Decisión de S1, **revisada por el orquestador** (11-dic, por mensaje; MI LECTURA: no es firma del fundador).
+
+- **Qué cayó.** El PR #3631 (1956e) salió rojo en el CI por `tests/scrum262-telefonos-de-prueba.test.mjs`. Había cinco teléfonos de rango real escritos en campos de teléfono, en tests de la cadena: `scrum1956-banco-por-causa` :121 y :167, `scrum1956b-motor-nif-y-nombre` :58 y `scrum1956e-columnas-por-contenido` :54 (dos). El `pre-push` no corre ese guard, y por eso salió verde en local.
+- **Qué se hizo** (commit `a9fc8c69dd641351d79e037bc94e414d46cf4aab`). Se cambiaron los DATOS y el guard quedó intacto. Eva y el fijo «que no está en la fila» pasan al rango imposible (`34 0…`), que el motor cuenta como fijo: ninguno de esos casos prueba móvil frente a fijo. En 1956e ①, el fijo pasa a `000550101`. El móvil NO puede pasar al rango imposible: el caso prueba que la columna de móviles llega a `mobile` por su contenido, y el motor solo llama móvil a un 6/7 (`normalizarTelefono`, motor.ts). Ese móvil se comprueba como cadena de formato (`assert.equal(mobile, …)`), igual que `tests/scrum1136-columnas-reconocidas-llegan.test.mjs`. Es el recorte que el propio guard declara («NO vigila los números usados como CADENA para probar formato»).
+- **Medido.** Los 4 ficheros (262 incluido): 32/32. Vecinos, 26 ficheros: 252/252, 0 saltados. `npm run pre-push`: salida 0. #3631 entró en `main` como `d2de7ed450154d5cc8dbc37592e16337cffc7585`.

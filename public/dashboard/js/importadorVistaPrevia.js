@@ -59,6 +59,7 @@
     if (d.motivo === 'antes_de_la_cabecera') return 'Revisa: está encima de la fila de los títulos';
     if (d.motivo === 'valor_de_mas') return 'Revisa: trae un dato de más (' + (d.valor || '') + ')';
     if (d.motivo === 'cp_no_valido') return 'Revisa: código postal raro (' + (d.valor || '') + ')';
+    if (d.motivo === 'nif_no_valido') return 'Revisa: NIF/CIF no válido, se importa sin él (' + (d.valor || '') + ')';
     return null; // un código que esta pantalla no conoce no se pinta como texto inventado
   }
 

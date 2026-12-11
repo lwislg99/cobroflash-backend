@@ -22,7 +22,9 @@
 // 🔴 LO QUE NO SE ADIVINA: una cabecera que no está en el diccionario («Tfno», «Domic.»,
 // «NOMBRE COMUNIDAD») NO se interpreta por parecido. La v4 congelada lo hacía y metió basura (una
 // columna con UNA nota interna acabó siendo `nombre`). Las columnas SIN cabecera solo se deciden
-// por contenido COMPROBABLE: un correo se comprueba con una celda; un nombre, nunca.
+// por contenido COMPROBABLE: un correo se comprueba con una celda; un nombre, nunca. Desde SCRUM-1956e,
+// una cabecera fuera del diccionario tampoco se lee, pero su columna se decide por contenido si la
+// MAYORÍA de sus celdas se comprueba y no compite por el campo con otra (ver `proponerColumnas`).
 //
 // Los motivos son CÓDIGOS estables, no textos de pantalla (los textos los firma el fundador).
 
@@ -185,7 +187,9 @@ function elegirSeparador(t: string): string {
 // Igualdad EXACTA sobre la cabecera normalizada (minúsculas, sin tildes, sin separadores). Nada de
 // «se parece a»: lo que no está aquí lo decide la persona.
 const DICCIONARIO: Record<Exclude<Rol, 'ignorar'>, string[]> = {
-  nombre: ['nombre', 'name', 'cliente', 'razonsocial', 'nombrecompleto', 'nombreyapellidos', 'nombrecliente', 'nombrefiscal'],
+  // SCRUM-1956 · «NOMBRE PARTICULAR» (H4b del banco): forma EXACTA, como las demás. «NOMBRE COMUNIDAD»
+  // sigue fuera a propósito (SCRUM-1905): un prefijo no es un nombre.
+  nombre: ['nombre', 'name', 'cliente', 'razonsocial', 'nombrecompleto', 'nombreyapellidos', 'nombrecliente', 'nombreparticular', 'nombrefiscal'],
   apellidos: ['apellidos', 'apellido', 'surname', 'lastname'],
   telefono: ['telefono', 'telefonos', 'phone', 'tel', 'telefono1', 'telefono2', 'tlf', 'fijo', 'movil', 'mobile', 'celular', 'telefonomovil', 'telefonofijo'],
   correo: ['email', 'correo', 'mail', 'correoelectronico', 'emails'],
@@ -333,12 +337,61 @@ function anchoDe(tabla: Tabla): number {
   return tabla.filas.reduce((m, f) => Math.max(m, f.length), 0);
 }
 
-function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Previa[]): Columna[] {
+/** SCRUM-1956e · Más de la MITAD de las celdas no vacías valida (estricto: la mitad justa no basta). */
+function validaLaMayoria(datos: string[], rol: Rol): boolean {
+  return datos.length > 0 && proporcion(datos, rol) > 0.5;
+}
+
+/**
+ * SCRUM-1956e · Qué CAMPOS del cliente llena una columna con ese rol. Una cabecera RECONOCIDA de teléfono
+ * (o de contacto) los reclama todos los suyos: el motor reparte cada número en móvil o fijo, sea cual sea
+ * la columna. Una columna decidida por contenido reclama lo que su contenido dice: móvil si la mayoría de
+ * sus celdas trae un móvil, fijo si la trae de fijo; si no hay mayoría de ninguno, los dos.
+ */
+function camposQueLlena(rol: Rol, datos: string[], reconocida: boolean): string[] {
+  switch (rol) {
+    case 'correo': return ['email'];
+    case 'nif': return ['taxId'];
+    case 'cp': return ['billingPostalCode'];
+    case 'contacto': return ['email', 'mobile', 'phone'];
+    // La dirección también llena el CP cuando lo trae dentro («C/ Industria 5, 48001 Bilbao»): `extraerCliente`
+    // lo saca de ahí. Por eso una columna de números con forma de CP («Expediente») no le disputa ese campo.
+    // Solo la RECONOCIDA: una dirección que sugiere el modelo no le disputa el CP a una columna «CP» (SCRUM-1956g).
+    case 'direccion': return reconocida ? ['billingAddress', 'billingPostalCode'] : ['billingAddress'];
+    // SCRUM-1956g · Los campos de TEXTO, para la pista del modelo (`laPistaSeTira`). En la competencia de arriba no
+    // cambian nada: una candidata por contenido solo reclama correo, teléfonos, NIF o CP. El nombre se compone de
+    // «nombre» y «apellidos», así que los dos llenan `name`. «notas» no reclama nada: varias columnas se suman.
+    case 'nombre': case 'apellidos': return ['name'];
+    case 'ciudad': return ['billingCity'];
+    case 'provincia': return ['billingProvince'];
+    case 'telefono': {
+      if (reconocida) return ['mobile', 'phone'];
+      const tels = datos.map(telefonosDe);
+      const moviles = tels.filter((t) => t.some((x) => x.movil)).length * 2 > datos.length;
+      const fijos = tels.filter((t) => t.some((x) => !x.movil)).length * 2 > datos.length;
+      if (moviles && !fijos) return ['mobile'];
+      if (fijos && !moviles) return ['phone'];
+      return ['mobile', 'phone'];
+    }
+    default: return [];
+  }
+}
+
+/**
+ * `decididasEnIgnorar` (SCRUM-1956g): las columnas que el CONTENIDO validaba pero se quedaron en `ignorar` porque
+ * una columna de cabecera RECONOCIDA ya llena ese campo («gana la cabecera reconocida»). Eso también es una
+ * decisión del código, y la pista del modelo no la contradice. Las que perdieron sin reconocida delante
+ * (ninguna gana) NO entran: esas se quedan para la persona, y ahí la pista ayuda.
+ */
+type Propuesta = { columnas: Columna[]; decididasEnIgnorar: Set<number> };
+
+function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Previa[]): Propuesta {
   const ncol = anchoDe(tabla);
   const cab = filaCabecera != null ? tabla.filas[filaCabecera - 1] ?? [] : [];
-  return Array.from({ length: ncol }, (_, j) => {
+  const datosDe = Array.from({ length: ncol }, (_, j) => celdasDeColumna(tabla, previa, j));
+  const columnas = Array.from({ length: ncol }, (_, j): Columna => {
     const cabecera = (cab[j] ?? '').trim();
-    const datos = celdasDeColumna(tabla, previa, j);
+    const datos = datosDe[j];
     const muestras = datos.slice(0, 5);
     const delDiccionario = cabecera ? rolDeCabecera(cabecera) : null;
 
@@ -360,11 +413,41 @@ function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Pre
     }
     return { indice: j, cabecera, rol: 'ignorar', origen: 'ninguno', muestras };
   });
+
+  // SCRUM-1956e · Una cabecera que NO está en el diccionario («Mov», «E-mial», «C.Post») ya no deja la
+  // columna en `ignorar` a ciegas. La cabecera sigue SIN leerse (ni abreviaturas ni «se parece a»):
+  // decide el CONTENIDO. Si la MAYORÍA de sus celdas no vacías valida con UNO solo de los comprobadores
+  // de arriba (teléfono, correo, NIF, CP), toma ese rol con origen `contenido`. Si con eso compite por un
+  // campo del cliente con otra columna, gana la de cabecera RECONOCIDA y, si no la hay, NINGUNA: se queda
+  // en `ignorar` para que decida la persona. Las columnas que ya estaban decididas no se tocan.
+  const candidatas = columnas.flatMap((c) => {
+    if (c.origen !== 'ninguno' || !c.cabecera) return [];
+    const roles = COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));
+    return roles.length === 1 ? [{ j: c.indice, rol: roles[0], campos: camposQueLlena(roles[0], datosDe[c.indice], false) }] : [];
+  });
+  const cuantas = new Map<string, number>();
+  const cuenta = (campos: string[]) => { for (const campo of campos) cuantas.set(campo, (cuantas.get(campo) ?? 0) + 1); };
+  for (const c of columnas) if (c.rol !== 'ignorar') cuenta(camposQueLlena(c.rol, datosDe[c.indice], c.origen === 'diccionario'));
+  for (const k of candidatas) cuenta(k.campos);
+  const deReconocida = camposDeReconocidas(columnas, datosDe, -1);
+  const decididasEnIgnorar = new Set<number>();
+  for (const k of candidatas) {
+    if (k.campos.every((campo) => cuantas.get(campo) === 1)) columnas[k.j] = { ...columnas[k.j], rol: k.rol, origen: 'contenido' };
+    else if (k.campos.some((campo) => deReconocida.has(campo))) decididasEnIgnorar.add(k.j);
+  }
+  return { columnas, decididasEnIgnorar };
+}
+
+/** SCRUM-1956g · Los campos del cliente que ya llenan las columnas de cabecera RECONOCIDA, salvo la `excepto`. */
+function camposDeReconocidas(columnas: Columna[], datosDe: string[][], excepto: number): Set<string> {
+  return new Set(columnas
+    .filter((c) => c.indice !== excepto && c.origen === 'diccionario' && c.rol !== 'ignorar')
+    .flatMap((c) => camposQueLlena(c.rol, datosDe[c.indice], true)));
 }
 
 // ── Construcción del cliente de UNA fila ───────────────────────────────────────
 
-type Extraccion = { cliente: ClienteImportable; dudas: Duda[]; nifInvalido: boolean };
+type Extraccion = { cliente: ClienteImportable; dudas: Duda[] };
 
 const RE_DIRECCION_CON_CP = /^(.*?\S)[\s,]+(\d{5})(?:[\s,]+(.+))?$/;
 
@@ -377,7 +460,6 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
   const notas: string[] = [];
   const dudas: Duda[] = [];
   let nif: string | null = null;
-  let nifInvalido = false;
   let direccion: string | null = null;
   let cpDeDireccion: string | null = null;
   let ciudadDeDireccion: string | null = null;
@@ -399,8 +481,10 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
       case 'correo': correos.push(...correosDe(v)); break;
       case 'contacto': correos.push(...correosDe(v)); telefonos(v); break;
       case 'nif': {
+        // SCRUM-1956 · Un NIF que no vale invalida EL CAMPO, no la fila: se descarta y SE DICE, como
+        // el CP raro. Antes tumbaba al cliente entero (con su nombre, su móvil y su correo).
         const n = normalizarNif(v);
-        if (!validarNifEspanol(n).valido) nifInvalido = true;
+        if (!validarNifEspanol(n).valido) dudas.push({ motivo: 'nif_no_valido', columna: j, valor: v });
         else if (nif === null) nif = n;
         else if (nif !== n) dudas.push({ motivo: 'valor_de_mas', columna: j, valor: n });
         break;
@@ -444,7 +528,6 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
       notes: notas.length ? notas.join('\n') : null,
     },
     dudas,
-    nifInvalido,
   };
 }
 
@@ -481,11 +564,10 @@ function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Colu
     const p = previa[i];
     if (p.motivo) return { ...base, estado: 'ignorada', motivo: p.motivo };
 
-    const { cliente, dudas, nifInvalido } = extraerCliente(f, roles);
+    const { cliente, dudas } = extraerCliente(f, roles);
     if (p.antesDeCabecera) dudas.unshift({ motivo: 'antes_de_la_cabecera' });
     const conDudas = { ...base, dudas };
     if (!cliente.name) return { ...conDudas, estado: 'rechazada', motivo: 'sin_nombre' };
-    if (nifInvalido) return { ...conDudas, estado: 'rechazada', motivo: 'nif_no_valido' };
     const claves = clavesDe(cliente);
     if (claves.length === 0) return { ...conDudas, estado: 'rechazada', motivo: 'solo_nombre' };
     if (claves.some((k) => vistas.has(k))) return { ...conDudas, estado: 'ignorada', motivo: 'duplicada_en_el_fichero' };
@@ -543,7 +625,41 @@ function salidaValida(s: unknown): s is SalidaMapeo {
   return !!c && typeof c === 'object' && !Array.isArray(c);
 }
 
-async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, columnas: Columna[], previa: Previa[]): Promise<EstadoCerebro> {
+/** SCRUM-1956g · Los roles de TEXTO libre de la ficha: no se comprueban, y un teléfono, un correo, un NIF o un CP no
+ * son ninguno de ellos. «notas» y «contacto» quedan fuera: pueden llevar teléfonos y correos dentro. */
+const ROLES_DE_TEXTO: readonly Rol[] = ['nombre', 'apellidos', 'direccion', 'ciudad', 'provincia'];
+
+/** SCRUM-1956g · Más de la mitad de las celdas no vacías valida con ALGUNO de los comprobadores. */
+function validaComoDato(datos: string[]): boolean {
+  return datos.length > 0 && datos.filter((c) => COMPROBABLES.some((r) => COMPROBADORES[r]!(c))).length * 2 > datos.length;
+}
+
+/**
+ * SCRUM-1956g · ¿Se tira la pista del modelo? El código COMPRUEBA; lo que ya decidió no lo discute el modelo.
+ * Medido (banco de SCRUM-1949, cinta de Qwen): aceptar la pista RESTABA puntos (H 78→28, H4b 87→85).
+ *   · Un rol comprobable que el contenido desmiente (desde SCRUM-1905).
+ *   · (ii) Un rol de texto sobre una columna cuyas celdas, por mayoría, validan como teléfono, correo, NIF o CP.
+ *   · (i) Una columna decidida por CONTENIDO (SCRUM-1956e), «ignorar» incluido: la que el contenido decidió y la
+ *     que dejó en `ignorar` porque una cabecera reconocida ya llena su campo.
+ *   · «ignorar» sobre una cabecera RECONOCIDA.
+ *   · En CUALQUIER columna, la competencia de 1956e («gana la cabecera reconocida»): un rol que reclama un campo
+ *     que ya llena OTRA columna de cabecera reconocida (H4b: «teléfono» sobre «TELEFONO PORTERO» pisaba el fijo).
+ * El resto sobre una columna del diccionario se queda, con `discrepa`, para preguntar (SCRUM-1905; decisión B
+ * del orquestador sobre SCRUM-1956g).
+ */
+function laPistaSeTira(j: number, rol: Rol, columnas: Columna[], datosDe: string[][], decididasEnIgnorar: Set<number>): boolean {
+  const col = columnas[j];
+  const datos = datosDe[j];
+  if (COMPROBADORES[rol] && proporcion(datos, rol) < 0.5) return true;
+  if (ROLES_DE_TEXTO.includes(rol) && validaComoDato(datos)) return true;
+  if (col.origen === 'contenido' || decididasEnIgnorar.has(j)) return true;
+  if (col.origen === 'diccionario' && rol === 'ignorar') return true;
+  const ocupados = camposDeReconocidas(columnas, datosDe, j);
+  return camposQueLlena(rol, datos, false).some((campo) => ocupados.has(campo));
+}
+
+async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, propuesta: Propuesta, previa: Previa[]): Promise<EstadoCerebro> {
+  const { columnas, decididasEnIgnorar } = propuesta;
   const estado: EstadoCerebro = { adaptador: cerebro.adaptador, consultado: false, ok: false, motivo: null, modelo: null, origen: 'codigo', tareaVersion: null };
   // Solo se pregunta si hay algo SIN decidir: un fichero que el código entiende entero no gasta.
   if (!columnas.some((c) => c.origen === 'ninguno' && c.muestras.length > 0)) {
@@ -571,12 +687,12 @@ async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, columnas: C
   estado.origen = 'ia';
   estado.tareaVersion = typeof r.tareaVersion === 'string' ? r.tareaVersion : null;
   const sugeridas = r.salida.columnas;
+  const datosDe = columnas.map((_, j) => celdasDeColumna(tabla, previa, j));
   columnas.forEach((col, j) => {
     const rol = sugeridas[`c${j}`];
     if (!(ROLES as readonly string[]).includes(rol) || rol === col.rol) return;
-    // El código COMPRUEBA: una sugerencia comprobable que el contenido desmiente se tira.
-    const datos = celdasDeColumna(tabla, previa, j);
-    if (COMPROBADORES[rol as Rol] && proporcion(datos, rol as Rol) < 0.5) return;
+    // El código COMPRUEBA (`laPistaSeTira`): lo que el contenido desmiente o el código ya decidió no se sugiere.
+    if (laPistaSeTira(j, rol as Rol, columnas, datosDe, decididasEnIgnorar)) return;
     col.sugerencia = { rol: rol as Rol, origen: 'modelo', modelo: r.modelo, discrepa: col.origen !== 'ninguno' };
   });
   return estado;
@@ -595,10 +711,11 @@ async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, columnas: C
 export async function analizar(tabla: Tabla, opciones: { cerebro: Cerebro }): Promise<Plan> {
   const filaCabecera = detectarCabecera(tabla.filas);
   const previa = clasificarPrevia(tabla, filaCabecera);
-  const columnas = proponerColumnas(tabla, filaCabecera, previa);
+  const propuesta = proponerColumnas(tabla, filaCabecera, previa);
+  const { columnas } = propuesta;
   const traido = (opciones as { cerebro?: Cerebro } | undefined)?.cerebro;
   const cerebro: EstadoCerebro = traido
-    ? await sugerenciasDelCerebro(traido, tabla, columnas, previa)
+    ? await sugerenciasDelCerebro(traido, tabla, propuesta, previa)
     : { adaptador: 'ninguno', consultado: false, ok: false, motivo: 'sin_cerebro', modelo: null, origen: 'codigo', tareaVersion: null };
   return construirPlan(tabla, filaCabecera, columnas, [], cerebro);
 }

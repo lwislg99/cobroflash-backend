@@ -186,9 +186,11 @@ test('SCRUM-1950 · ③ medidas.generado.ts es EXACTAMENTE lo que el script saca
     assert.equal(REGISTRO_TAREAS[tarea].ultimaMedida, MEDIDAS[tarea] ?? null, `${tarea}: ultimaMedida sale del generado`);
   }
   // La medida real del mapeo (SCRUM-1950 c.23205): H4 tal cual, aceptando la cinta de Qwen, motor real.
+  // SCRUM-1956 c.23372 (10-dic): re-medida con el motor curado (NIF → campo; «NOMBRE PARTICULAR»): 16 → 153.
+  // SCRUM-1956g c.23379 (11-dic): la pista que pisaba el fijo de «TELEFONO» en H4b se tira: 153 → 155.
   const m = MEDIDAS[MAPEO];
   assert.deepEqual({ aciertos: m.aciertos, de: m.de, acierto: m.acierto, perdidas: m.perdidasEnSilencio, conUna: m.conUnaEdicion },
-    { aciertos: 16, de: 176, acierto: 16 / 176, perdidas: 0, conUna: { aciertos: 86, de: 176 } });
+    { aciertos: 155, de: 176, acierto: 155 / 176, perdidas: 0, conUna: { aciertos: 155, de: 176 } });
 });
 
 test('SCRUM-1950 · ③ las cifras del acta son las que el banco de la suite mide HOY, con las mismas cintas', async () => {
