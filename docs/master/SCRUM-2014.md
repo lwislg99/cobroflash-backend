@@ -636,7 +636,10 @@ Mutaciones: catálogo → `tests/scrum2014d-facturar-el-trabajo-a-la-factura.tes
 - Mutaciones (BASE sin mutar 2/2; runner que aplica cada una, corre SOLO el test que la declara y restaura los BYTES
   comprobándolo con `Buffer.compare`): **4/4 MUEREN** (la rama no se toma · no se pulsa el botón · no se abre la
   pestaña Facturas · sin botón, no cae a Albaranes).
-- Vecinos: VECINOS_PENDIENTE
+- Vecinos: 458 ficheros (los que nombran `jobDetailView`, `presupuestoDelTrabajo`, `jobCobroHuecos`,
+  `facturar-el-trabajo` o montan `_banco-vistas`), 12 tandas de 40, 0 ciegas → **3720 tests: 3708 pass · 0 fail ·
+  12 skip**. Los saltos son de banco: los ficheros gateados por `LIBRO_PG_URL`/`QA_DB_TEST` que ya salían en los
+  vecinos de 2010e están en esta lista (el TAP de esta pasada no se releyó).
 
 ### Verificación en navegador (local; NO se escribe nada)
 
