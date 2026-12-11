@@ -163,13 +163,15 @@ function abrirGastoCorto(job, alGuardar) {
   deQue.textContent = job.titulo || '';
   if (deQue.textContent) cuerpo.appendChild(deQue);
 
-  // ── LA FOTO. Un botón que abre la cámara trasera (`capture=environment`, como el modal del jefe).
-  // Opcional: sin ticket se teclea y se guarda igual.
+  // ── LA FOTO. Opcional: sin ticket se teclea y se guarda igual.
+  // SCRUM-2045 (petición del PILOTO-1, 11-dic-2026: «ademas de sacar fotos con el movil elegirlas de
+  // la galeria») · SIN `capture`: con él, el móvil abría la cámara directamente; sin él, Android e
+  // iOS ofrecen hacer la foto O cogerla de la galería. Este modal tiene un solo botón, no dos como
+  // el del jefe (que conserva su «Hacer foto» con cámara al lado de «Elegir foto»).
   const foto = document.createElement('input');
   foto.type = 'file';
   foto.id = 'gasto-corto-foto';
   foto.accept = 'image/*';
-  foto.setAttribute('capture', 'environment');
   foto.className = 'gasto-corto__fichero';
   const btnFoto = document.createElement('button');
   btnFoto.type = 'button';
@@ -245,7 +247,7 @@ function abrirGastoCorto(job, alGuardar) {
       const f = foto.files && foto.files[0];
       // La foto se reduce con LA MISMA función que el modal del jefe (`fotoParaGuardar`, SCRUM-947):
       // una sola regla de tamaño para las dos puertas de alta.
-      const receiptData = f && typeof fotoParaGuardar === 'function' ? await fotoParaGuardar(f) : undefined;
+      const receiptData = f && typeof fotoParaGuardar === 'function' ? await fotoParaGuardar(f, 'ticket') : undefined;
       const cuerpoAlta = {
         jobId: Number(job.id),
         concept: c,
