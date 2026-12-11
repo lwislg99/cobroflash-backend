@@ -455,7 +455,6 @@
     var dp = DEPS[i];
     lectorDep.textContent = dp.nom;
     lectorAntes.innerHTML = dp.antes;
-    lectorAntes.classList.toggle('sf', !!dp.nuevoAntes);
     lectorAhora.textContent = dp.ahora;
     // el rótulo de la oficina se rehace con puntos: el nombre del departamento que toca
     if (titOfi && titOfiT) { titOfiT.textContent = dp.nom.toUpperCase(); var g = geometria(titOfiT, titOfi); tituloOfi.forma(g.texto, g.fuente, g.xs, g.base); }
@@ -487,7 +486,6 @@
     b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', 'false'); b.id = 'dep-' + dp.id;
     b.setAttribute('aria-controls', 'ofi-lector'); b.tabIndex = i === 0 ? 0 : -1;
     b.textContent = dp.nom;
-    if (dp.nuevoAntes) b.classList.add('sf');
     b.addEventListener('click', function () { vaA(i); });
     b.addEventListener('keydown', function (e) {
       var k = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
@@ -496,11 +494,11 @@
     depsEl.appendChild(b); botones.push(b);
     // la etiqueta flotante sobre la sala (atajo de ratón; el teclado usa las pestañas)
     var et = document.createElement('button');
-    et.type = 'button'; et.tabIndex = -1; et.className = 'etq' + (dp.nuevoAntes ? ' sf' : ''); et.textContent = dp.nom;
+    et.type = 'button'; et.tabIndex = -1; et.className = 'etq'; et.textContent = dp.nom;
     et.addEventListener('click', function () { vaA(i); });
     etqEl.appendChild(et); etiquetas.push(et);
   });
-  etqIA = document.createElement('span'); etqIA.className = 'etq etq-ia sf'; etqIA.innerHTML = 'YaQu <i>IA</i>'; etqEl.appendChild(etqIA);
+  etqIA = document.createElement('span'); etqIA.className = 'etq etq-ia'; etqIA.innerHTML = 'YaQu <i>IA</i>'; etqEl.appendChild(etqIA);
   addEventListener('scroll', ofiScroll, { passive: true });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { elige(Math.max(0, tramoOfi())); }); else elige(0);
   var tmp = [0, 0, 0];

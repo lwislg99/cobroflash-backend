@@ -223,8 +223,6 @@ body.anim .revela.dentro { opacity: 1; transform: none; }
 .faldon { border-block: 1px solid var(--line-2); padding-block: 34px 40px; background: #08090A; }
 .faldon-cab { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; }
 .faldon-cab .kick { margin: 0; }
-.propuesta { font: 500 11px/1 var(--fm); color: var(--warn); border: 1px dashed var(--warn); border-radius: 4px; padding: 5px 7px; }
-html.limpio .propuesta { display: none; }
 
 /* ── nosotros: estructura con huecos para el fundador ── */
 .pendiente-h { color: var(--warn); font-size: clamp(24px, 3vw, 40px); font-weight: 600; max-width: 26ch; }

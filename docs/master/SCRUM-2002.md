@@ -165,6 +165,15 @@ A9: sin fallo que generalice — fase de propuesta, todo fuera del repo; lo que 
 
 **Textos nuevos (para la firma por delegación del orquestador):** 1 «Visual Studio Code» · 2 «Prisma» · 3 «Express» · 4 «Playwright» · 5 «Jira». Ninguno más: el guard de texto de S3 da 83 = los 78 de la ronda anterior + estos 5.
 
+**Fuera la marca `sf` (commit aparte, 11-dic; encargo del orquestador).** Las dos firmas, con su localizador:
+- **Los 73 textos de `faseC/TEXTOS-SIN-FIRMAR.md`** — el fundador: panel local, `eventos.log`, tarjeta `consultoria-v3-firma`, **2026-12-11T07:16:08.536Z**, literal: «firmo los textos y todo esta super bien». Transcrita en SCRUM-2002 c.23381.
+- **Los 5 nombres nuevos del carrusel** — el orquestador por delegación del fundador: SCRUM-1656 c.23399.
+
+**Qué conserva la marca, y por qué.** La firma cubre TEXTOS. Siete de los 73 no son texto sino huecos o andamio de la vista previa: si se les quitara la marca, el hueco pasaría por copia firmada. Seis siguen con `sf`: n.º 11 «—» y n.º 12 «…CIFRA PENDIENTE DE FIRMA» (la cuarta cifra), n.º 50 «PENDIENTE DEL FUNDADOR · quiénes somos…», n.º 52 «PENDIENTE DEL FUNDADOR» (4 veces, en Nosotros), n.º 61 «ubicación · PENDIENTE DEL FUNDADOR» y n.º 62, el aviso de vista previa. El n.º 47, «lista propuesta · pendiente de firma», **se retira**: la lista ya está firmada y el rótulo mentía. Los 66 restantes y los 5 nombres, sin `sf` (HTML y las cuatro que ponía el JS en los departamentos y la etiqueta «YaQu IA»).
+**⚠️ Antes de publicar:** esos huecos se VEN en la página sin `?limpio`. Hasta que el fundador escriba Nosotros, la ubicación y la cuarta cifra (o se decida ocultarlos), la página no está para el GO.
+
+**Guard de texto de S3 tras quitar la marca: 82** (los 83 menos «lista propuesta»). No baja más porque el guard no lee la clase: solo da por firmado lo que esté en una ficha de `docs/microcopy/` con ranura `consultoria…` (`tests/_microcopy-aprobada.mjs`). Falta esa ficha: una con «Aprobado por el fundador» para los 66 y otra con la firma delegada en la misma línea que «SCRUM-1656 comentario 23399» para los 5. No la escribo sin encargo: es un registro de aprobación a nombre de otro. Pantalla: 0 · 0.
+
 **Medido (11-dic, un solo navegador):**
 - Guards de S3 (`C:/yaqu-wt/s3-10dic-2004`, con `CONSULTORIA_PUBLIC` = este árbol): **peso 0 · 0 — 88,6 KB viajan** (ronda 3: 80,9); **pantalla 0 · 0** (sin desbordes, toques ≥ 44 px a 390, 174/178 textos AA); **sin-movimiento 0 · 0**; **texto 83** (arriba).
 - Mi banco (Playwright, fotos en `consultoria-v3-propuesta/ronda4/capturas/{antes,despues}/`): 0 desbordes y 0 errores de consola a 1280, 390 y 390 reducido (la sonda caza su control positivo); contraste calculado: cifra contando 15,18:1, asentada 18,59:1.
