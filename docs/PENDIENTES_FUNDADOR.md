@@ -38,6 +38,13 @@
   ⚠️ **Llevaba desde el 20-ago-2026 terminado y sin enlazar desde aquí**, que es por lo que no
   te habías enterado. Desde SCRUM-547 hay un guard que hace caer la tanda si un documento
   «para aprobar» vuelve a quedarse sin enlace en esta lista.
+- [ ] **Escribir los textos que faltan en la consultoría (`/consultoria`)** —
+  `docs/microcopy/2026-12-11-SCRUM-2002-consultoria-v3-textos.md` (SCRUM-2002). Los textos de la
+  página ya están aprobados y la publicación también (11-dic). Quedan cuatro huecos que solo puedes
+  escribir tú: la **cuarta cifra** (el examen de la IA propia), el **enlace «Nosotros»** del menú y la
+  **sección «Nosotros»** (quiénes somos en una frase, quién está detrás, por qué lo hacemos, cómo
+  trabajamos contigo y dónde estamos) y la **ubicación** del pie. Mientras no estén, la página sale sin
+  ellos: están guardados fuera de la vista. Contesta con el texto de cada hueco y se ponen en su sitio.
 
 ## 🆕 Sprint DEMO-READY (3-jul) — activar los WOW construidos (Olas 1 y 2 desplegadas)
 
