@@ -1,0 +1,72 @@
+{
+  "historial": [
+    {
+      "fecha": "2026-12-11",
+      "origenMain": "908a9bffb8671d5fa935997f095bb61aaa870cde",
+      "quien": "jv-j2gj (J2) · SCRUM-1947, primer lote",
+      "nota": "primera ancla: lo medido hoy con medirJuego y cinta vacía, sea lo que sea; un caso que no se acierta entra con su cifra, no en rojo"
+    }
+  ],
+  "juegos": {
+    "J0": {
+      "sha256": "147e2c35be4c20dc92c7604cff96a5bca55574b44929c83001fe74206f5ff77a",
+      "talCual": {
+        "puntos0": 24,
+        "total": 24,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0
+      },
+      "nifValido": {
+        "puntos0": 24,
+        "total": 24,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0
+      }
+    },
+    "J1": {
+      "sha256": "e99750fa0d358cb497003ed6c57f70934a623107d79f4ceb21dcdecdca658d69",
+      "talCual": {
+        "puntos0": 24,
+        "total": 32,
+        "sobrantes0": 1,
+        "perdidasEnSilencio0": 0
+      },
+      "nifValido": {
+        "puntos0": 24,
+        "total": 32,
+        "sobrantes0": 1,
+        "perdidasEnSilencio0": 0
+      }
+    },
+    "J2": {
+      "sha256": "0400390d6bccdeda0aaec47750409b26c4c13b0317661351e6368edcb81df369",
+      "talCual": {
+        "puntos0": 24,
+        "total": 24,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 1
+      },
+      "nifValido": {
+        "puntos0": 24,
+        "total": 24,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 1
+      }
+    },
+    "J3": {
+      "sha256": "642a201826bce3fb611871af7e54342c977f1f0b9863af8fd5b2e845c03949c9",
+      "talCual": {
+        "puntos0": 0,
+        "total": 32,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0
+      },
+      "nifValido": {
+        "puntos0": 0,
+        "total": 32,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0
+      }
+    }
+  }
+}
