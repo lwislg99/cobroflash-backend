@@ -139,6 +139,8 @@ export const ADMIN_ONLY_ROUTES: ReadonlyArray<{ method: string; path: string; bo
   // SCRUM-1980 (Fase 1): qué partes y gastos del trabajo pueden ir a un documento, CON SUS PRECIOS,
   // lo ya facturado y el coste de cada gasto. Lectura de dinero (la veta de `valoradoEn`, 1898b).
   { method: 'GET', path: '/admin/jobs/999999/facturable' },
+  // SCRUM-2046: quién asignó y movió el trabajo, con sus gastos. En esta versión, solo el jefe.
+  { method: 'GET', path: '/admin/jobs/999999/historial' },
   // SCRUM-1980 (Fase 2): la factura del trabajo. Emite factura y sella igual que la del parte
   // (`/admin/partes/:id/facturar`), así que su 403 se ejerce igual.
   { method: 'POST', path: '/admin/jobs/999999/facturar', body: { parteIds: [999999], gastos: [] } },

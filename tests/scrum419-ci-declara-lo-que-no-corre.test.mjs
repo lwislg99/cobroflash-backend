@@ -135,6 +135,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // dinero (con un tramo pedido y pagado, reabrir no mueve nada y «Cobrar el resto» vuelve sin repetir tramo).
   // Necesita banco: emite facturas de verdad por `collect-rest`. La FSM, en la mitad sin banco (corre siempre).
   'scrum2010-volver-a-en-curso-b2.test.mjs': 2,
+  // SCRUM-2046: el historial del trabajo, de punta a punta (asignar, reasignar, citar, abrir el parte, apuntar
+  // tiempo y leerlo por la ruta). Necesita banco: mide la FILA de `audit_log` que escribe cada ruta y que el
+  // «antes» se lee antes de que la lista se borre. Los otros 14 casos, con la base doblada, corren siempre.
+  'scrum2046-historial-del-trabajo.test.mjs': 1,
   // SCRUM-1881: la restauración repone las secuencias aunque haya tablas sin `id`. Necesitan banco porque
   // quien lanza (42703) o devuelve null es el MOTOR; el suelo del fichero (la consulta) corre siempre.
   'scrum1881-restore-repone-secuencias.test.mjs': 2,
