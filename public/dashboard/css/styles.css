@@ -3956,7 +3956,9 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 .job-doc-row.gasto-fila:hover { background: none; }
 /* SCRUM-1979: la barra de la pestaña «Gastos» (su «+ Gasto»), con el ritmo de la de documentos. */
 /* (No `.gastos-barra`: ésa es la barra FIJA de la vista Gastos, SCRUM-920d.) */
-.gastos-trabajo-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+/* SCRUM-2014: su gemela en la pestaña «Facturas» («Factura del trabajo»), con la MISMA regla. */
+.gastos-trabajo-barra,
+.facturas-trabajo-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .gasto-fila__miniatura { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* SCRUM-1982: «+ Gasto» en el parte, detrás de las fotos y antes de las firmas. */
 .parte-gasto { margin: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

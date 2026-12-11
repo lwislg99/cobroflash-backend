@@ -1361,12 +1361,17 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // ── SCRUM-1980 (Fase 2) · «FACTURA DEL TRABAJO» ────────────────────────────────────────────
   // La misma pantalla en modo factura. Solo ADMIN y solo con el documento suelto en FACTURA (la misma
   // veta fail-closed que la factura del parte, nº18 B): sin facturación no se ofrece. Rótulo R1,
-  // firmado en SCRUM-1656 c.23292. Al «⋯» (registro: `btnFacturaDelTrabajo`).
+  // firmado en SCRUM-1656 c.23292.
+  // SCRUM-2014 (Pieza 1, decision-2014-facturar = opcion-1): ya NO va al «⋯». Vive en la barra de su
+  // pestaña «Facturas» (abajo, junto a la lista de facturas), como «+ Gasto» en la de Gastos: un sitio por
+  // acción y a la vista. Por eso es SECUNDARIA (una pestaña no compite con la primaria de la escalera) y
+  // por eso ya no está en `JOB_ACTION_REGISTRY`, que es solo de la cabecera.
+  let facturaTrabajoBtn = null;
   if (window.appUserRole === 'admin' && window.appDocumentoSuelto === 'factura'
       && typeof window.renderPresupuestoDelTrabajo === 'function' && window.TEXTOS_FACTURA_DEL_TRABAJO) {
-    const facturaTrabajoBtn = document.createElement('button');
+    facturaTrabajoBtn = document.createElement('button');
     facturaTrabajoBtn.type = 'button';
-    facturaTrabajoBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    facturaTrabajoBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44';
     facturaTrabajoBtn.setAttribute('data-emision-de-todo-el-trabajo', '1');
     facturaTrabajoBtn.textContent = window.TEXTOS_FACTURA_DEL_TRABAJO.boton;
     facturaTrabajoBtn.addEventListener('click', () => {
@@ -1381,7 +1386,6 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         emitir: (cuerpo) => apiRequest(`/admin/jobs/${job.id}/facturar`, { method: 'POST', body: JSON.stringify(cuerpo) }),
       });
     });
-    enCabecera('btnFacturaDelTrabajo', facturaTrabajoBtn);
   }
 
   // ── Datos: cliente, dirección, presupuesto origen (link por quoteNumber) ──
@@ -3238,13 +3242,17 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // ⚠️ LA RECTIFICATIVA CUELGA DE SU ORIGINAL, nunca suelta. Como fila más de una lista ordenada
   // por fecha es legalmente ilegible: no dice a qué factura corrige. Aquí va anidada dentro de la
   // fila de su factura, así que leerlas juntas es la única forma de leerlas.
+  //
+  // SCRUM-2014 (Pieza 1) · LA SECCIÓN EXISTE TAMBIÉN SIN FACTURAS si hay «Factura del trabajo» que
+  // ofrecer (admin y documento suelto en factura, la veta de arriba): antes solo nacía con alguna, y un
+  // trabajo sin facturar —justo el que se quiere facturar— no tenía pestaña donde ofrecerlo. Sin
+  // facturas, solo la barra con el botón y SIN texto de vacío: el botón dice lo que hace (canon de
+  // SCRUM-823: no se tapa un hueco con un rótulo sin firmar).
+  // (SCRUM-319 sigue en pie: la LISTA solo se monta si queda algo; la sección, solo si hay lista o botón.)
   const restantes = reparto.facturas.concat(reparto.desconocidos);
+  let lista = null;
   if (restantes.length) {
-    const factSec = document.createElement('div');
-    factSec.className = 'detail-section';
-    factSec.dataset.seccion = 'facturas'; // SCRUM-320: destino del hueco «sin cobrar»
-    factSec.innerHTML = '<h3 class="detail-section-title">Facturas</h3>';
-    const lista = document.createElement('div');
+    lista = document.createElement('div');
     lista.className = 'job-doc-list';
     restantes.forEach((d) => {
       lista.appendChild(d.el);
@@ -3256,7 +3264,21 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       suyas.forEach((r) => nido.appendChild(r.el));
       lista.appendChild(nido);
     });
-    factSec.appendChild(lista);
+  }
+  if (lista || facturaTrabajoBtn) {
+    const factSec = document.createElement('div');
+    factSec.className = 'detail-section';
+    factSec.dataset.seccion = 'facturas'; // SCRUM-320: destino del hueco «sin cobrar»
+    factSec.innerHTML = '<h3 class="detail-section-title">Facturas</h3>';
+    if (facturaTrabajoBtn) {
+      // La barra de la pestaña, gemela de `gastos-trabajo-barra` (misma regla CSS): arriba, debajo del h3.
+      const facturasBarra = document.createElement('div');
+      facturasBarra.className = 'facturas-trabajo-barra';
+      facturasBarra.appendChild(facturaTrabajoBtn);
+      factSec.appendChild(facturasBarra);
+    }
+    // Sin facturas, sin lista vacía (y sin texto de vacío): solo la barra.
+    if (lista) factSec.appendChild(lista);
     body.appendChild(factSec);
   }
 
