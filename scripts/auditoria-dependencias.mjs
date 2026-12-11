@@ -100,7 +100,9 @@ export function comparar(base, arbol) {
 export function npmAudit(dir) {
   const r = spawnSync('npm', ['audit', '--package-lock-only', '--omit=dev', '--json'], {
     cwd: dir, encoding: 'utf8', maxBuffer: 64 << 20, timeout: 120_000,
-    shell: process.platform === 'win32', // npm es un .cmd en Windows; los argumentos son fijos
+    // Con shell SIEMPRE: npm es un .cmd en Windows, y así no se lee la plataforma (scrum702: cada
+    // señal del entorno cuenta). Los argumentos son fijos, sin nada que venga de fuera.
+    shell: true,
     windowsHide: true,
   });
   if (r.error) return JSON.stringify({ error: { code: r.error.code ?? 'SPAWN', summary: r.error.message } });
@@ -127,8 +129,10 @@ const fila = (a) => `| ${a.severidad} | \`${a.paquete}\`${a.directa ? ' (directa
 const tabla = (lista) => ['| gravedad | paquete | aviso | qué |', '|---|---|---|---|',
   ...lista.slice().sort((x, y) => (ORDEN[x.severidad] ?? 9) - (ORDEN[y.severidad] ?? 9) || x.paquete.localeCompare(y.paquete)).map(fila)].join('\n');
 
-function escribirResumen(md) {
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
+// El fichero del resumen del job llega por ARGUMENTO (`--resumen "$GITHUB_STEP_SUMMARY"` en el
+// workflow), no leyendo el entorno: así el script hace lo mismo en CI y en local (scrum702).
+function escribirResumen(md, fichero) {
+  if (fichero) fs.appendFileSync(fichero, md + '\n');
   console.log(md);
 }
 
@@ -217,7 +221,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } catch (e) { base = { ciego: true, motivo: `no pude leer el lockfile de ${refBase}: ${String(e.message).split('\n')[0]}` }; }
   const arbol = leerInforme(npmAudit(raiz));
   const { codigo, md } = veredicto(base, arbol, sha ? `${refBase} = ${sha.slice(0, 12)}` : refBase);
-  escribirResumen(md);
+  const r = args.indexOf('--resumen');
+  escribirResumen(md, r >= 0 ? args[r + 1] : null);
   if (codigo === 1) console.log('::error title=Dependencia vulnerable nueva::Este cambio trae un aviso de seguridad que main no tiene (ver el resumen del job).');
   if (codigo === 2) console.log('::error title=Auditoría ciega::No se pudo auditar: esto NO es «sin vulnerabilidades».');
   process.exit(codigo);

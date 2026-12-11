@@ -59,4 +59,4 @@ jobs:
         run: node scripts/auditoria-dependencias.mjs --autoprueba
 
       - name: npm audit --omit=dev, este árbol contra main
-        run: node scripts/auditoria-dependencias.mjs --base origin/main
+        run: node scripts/auditoria-dependencias.mjs --base origin/main --resumen "$GITHUB_STEP_SUMMARY"
