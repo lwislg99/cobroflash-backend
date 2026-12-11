@@ -29,7 +29,8 @@ const JOBS_POR_HACER = ['pendiente_agendar', 'agendado', 'en_curso'];
 // así. No confundir con la PESTAÑA «Por hacer» de arriba (2009), que suma también lo que está en curso.
 const JOBS_ESTADO_POR_HACER = ['pendiente_agendar', 'agendado'];
 // SCRUM-2010 B1 · las pestañas de UN estado, detrás de «Por hacer»: el estado «Por hacer» ya no tiene
-// pestaña suelta (la suya es la de delante), y a 390 «Terminado» y «Cerrado» vuelven a caber.
+// pestaña suelta (la suya es la de delante). SCRUM-2010e · a 390 NO cabían las cinco en un renglón (561 px
+// para 364, medido por S6, c.23401): la tira se parte en dos renglones (styles.css, «SCRUM-2010e»).
 const JOBS_PESTANAS_DE_ESTADO = ['en_curso', 'terminado', 'cerrado'];
 // SCRUM-727b: y el de técnico, por el mismo motivo — asignar recarga la lista, y perder el
 // filtro justo después de asignar sería devolverle al jefe las 19 filas que acababa de acotar.

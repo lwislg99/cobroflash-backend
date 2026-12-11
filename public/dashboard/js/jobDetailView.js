@@ -470,10 +470,25 @@ function pintarQueFaltaParaCobrar(sec, job, fmt, moneda) {
         }
         return;
       }
-      // ⚠️ `facturar-el-trabajo` va a ALBARANES, no a FACTURAS: ese hueco sale precisamente cuando
-      // NO hay ninguna factura, así que la sección FACTURAS no está pintada y el enlace no llevaría
-      // a ningún sitio. La de albaranes se monta siempre, y es donde se empieza a documentar el
-      // trabajo que luego se factura.
+      // ── SCRUM-2014d · «FACTURAR EL TRABAJO» ABRE LA FACTURA DEL TRABAJO (S6, SCRUM-2014 c.23394 ①) ──────────
+      // Iba a ALBARANES porque, sin ninguna factura, la sección FACTURAS no se pintaba. Desde SCRUM-2014
+      // (Pieza 1) la pestaña «Facturas» existe también sin facturas cuando ofrece «Factura del trabajo», y ése
+      // es el sitio: S6 pulsaba «Facturar el trabajo» bajo «1.556,06 € aceptados y sin facturar» y caía en
+      // «Aún no hay albaranes.». Ahora abre la pestaña «Facturas» y pulsa SU «Factura del trabajo»: el MISMO
+      // botón, con su misma veta (solo admin, solo con facturación) y su misma pantalla de elegir y «Abrir
+      // factura». Solo NAVEGA: no emite nada ni toca el camino de emisión (regla 40); emitir sigue siendo el
+      // «Emitir factura» del editor. Se busca el botón por su gancho, no se rehace: una sola puerta.
+      // Sin ese botón (técnico, o sin facturación) se queda el destino de antes: ALBARANES, que se monta
+      // siempre y es donde se empieza a documentar el trabajo que luego se factura.
+      if (h.accion === 'facturar-el-trabajo') { // SCRUM-2014d · a la factura del trabajo
+        const seccionFacturas = document.querySelector('[data-seccion="facturas"]');
+        const facturaDelTrabajo = seccionFacturas && seccionFacturas.querySelector('[data-emision-de-todo-el-trabajo]');
+        if (facturaDelTrabajo) {
+          if (typeof abrirSeccionDeLaFicha === 'function') abrirSeccionDeLaFicha(seccionFacturas);
+          facturaDelTrabajo.click();
+          return;
+        }
+      }
       const destino = h.accion === 'registrar-cobro' ? '[data-seccion="facturas"]' : '[data-seccion="albaranes"]';
       const el = document.querySelector(destino);
       // SCRUM-1768 (vuelta 2) · la sección vive en su pestaña: se abre ANTES de llevar a ella.
@@ -1335,6 +1350,21 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     volverAEnCursoBtn.textContent = 'Volver a en curso';
     volverAEnCursoBtn.addEventListener('click', () => patchTrabajo({ status: 'en_curso' }));
     enCabecera('btnVolverAEnCurso', volverAEnCursoBtn);
+  }
+  // ── SCRUM-2010e · «REAGENDAR», TAMBIÉN DESDE LA FICHA (c.23371, defecto 5 del registro de SCRUM-2010) ──────────
+  // Un trabajo `agendado` no tenía en la ficha ninguna forma de mover su cita: «Reagendar» solo vivía en el «⋯»
+  // de la fila de la LISTA. Con la cita pasada (la marca «Cita pasada» de 2009) es justo lo que hace falta.
+  // Mismo literal, mismo modal y misma petición que la lista (`abrirAgendarTrabajo`, jobAgendar.js, que ya monta
+  // esta ficha para «Agendar»): la palabra cambia de sitio, no se estrena (precedente: SCRUM-816, aprobado por el
+  // fundador el 7-sep-2026). Al «⋯» (registro: `btnReagendar`), como en la lista; sin puerta de rol, como allí.
+  if (job.status === 'agendado' && typeof abrirAgendarTrabajo === 'function') { // SCRUM-2010e · solo agendado
+    const reagendarBtn = document.createElement('button');
+    reagendarBtn.type = 'button';
+    reagendarBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    reagendarBtn.setAttribute('data-reagendar', '1');
+    reagendarBtn.textContent = 'Reagendar';
+    reagendarBtn.addEventListener('click', () => abrirAgendarTrabajo(job, patchTrabajo));
+    enCabecera('btnReagendar', reagendarBtn);
   }
   if (typeof puedeCerrarTrabajo === 'function' && puedeCerrarTrabajo(job)
       && typeof jobCierreSection === 'function' && typeof jobsModal === 'function') {

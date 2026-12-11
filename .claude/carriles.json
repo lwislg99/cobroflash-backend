@@ -1,7 +1,7 @@
 {
-  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 95a1da8cae31). NO se edita a mano: se cambia la tabla y se regenera.",
+  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 ce536ed0f36c). NO se edita a mano: se cambia la tabla y se regenera.",
   "fuente": "docs/equipo/dos-equipos.md",
-  "sha": "95a1da8cae31",
+  "sha": "ce536ed0f36c",
   "areas": {
     "S0": "consultoría y auditoría: «¿esto existe hoy?», filtro de las afirmaciones de SU orquestador, dueña de `00-normas-comunes.md`, `dos-equipos.md` y `trampas-del-entorno.md`",
     "S1": "servidor: importes, presupuestos, gastos, mantenimientos, y el servidor de todo lo que no sea de J1-J3",
@@ -1909,6 +1909,33 @@
       "motivo": "sólo QUITAR una línea: `'/dashboard/js/csvImport.js'` de la caché, por el mismo motivo y en el mismo commit que la fila anterior. Concedida por el orquestador el 10-dic-2026 ~22:40Z; se agota con ese commit; el resto del fichero sigue siendo de S2",
       "ticket": "SCRUM-1962",
       "linea": 305
+    },
+    {
+      "patron": "scripts/_suelo-contra-main.mjs",
+      "quien": [
+        "J2"
+      ],
+      "motivo": "sólo AÑADIR una fila en `RETIRADAS_A_PROPOSITO`, la de `csvImport.js` que pide SCRUM-1955 c.23422: guard `ficheros-js-de-public`, de 112 a 111, con fecha 2026-12-11. Va en el PR de J2 de SCRUM-1955 parte 2, el que borra el fichero, junto con la fila de abajo: así el borrado y la fila de la tabla van en un mismo PR y `carriles.mjs` no se queda ciego (medido por el equipo J en c.23423: con el fichero borrado y la fila J2 de §3.2 intacta, `carriles.mjs de` contesta NO-PUDE-MIRAR para CUALQUIER ruta). Pedida por el equipo de Javier por Entre CEOs (11-dic-2026 16:31:50Z; c.23434) y aceptada por el orquestador de Luis por delegación del fundador (SCRUM-1656 c.21978). Se agota con ese PR; el resto del fichero sigue siendo de S3",
+      "ticket": "SCRUM-1955",
+      "linea": 306
+    },
+    {
+      "patron": "docs/equipo/dos-equipos.md",
+      "quien": [
+        "J2"
+      ],
+      "motivo": "sólo QUITAR `csvImport.js` de la fila J2 de §3.2 (la que empieza por `dashboard/js/customersView.js`), en el mismo PR de SCRUM-1955 parte 2 y por el mismo motivo que la fila anterior. Aceptada por el orquestador de Luis por delegación del fundador (SCRUM-1656 c.21978) el 11-dic-2026. Se agota con ese PR; el resto del fichero sigue siendo de S0",
+      "ticket": "SCRUM-1955",
+      "linea": 307
+    },
+    {
+      "patron": "docs/equipo/dos-equipos.md",
+      "quien": [
+        "J4"
+      ],
+      "motivo": "sólo AÑADIR en esta tabla la fila que pide SCRUM-1967: ruta `scripts/_suelo-contra-main.mjs`, quién `todos`, motivo «cada puesto declara SUS retiradas en RETIRADAS_A_PROPOSITO, una línea con ticket, fecha y recuento; el resto del fichero sigue siendo de S3», y regenerar (`node scripts/carriles.mjs generar`). Decisión de Javier en SCRUM-1967 c.23439 («pide a S0 la excepción de carril y lo hace J4»), aceptada por el orquestador de Luis por delegación del fundador (SCRUM-1656 c.21978) el 11-dic-2026. Se agota con ese PR; el resto del fichero sigue siendo de S0",
+      "ticket": "SCRUM-1967",
+      "linea": 308
     }
   ]
 }

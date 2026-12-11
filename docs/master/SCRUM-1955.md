@@ -113,3 +113,47 @@ Hasta que estas dos líneas estén en `main`, la rama no se empuja. El orquestad
 - Orquestador J (su encargo a jv-j2gf): la suma del 644, «49», era 46. Y su primera decisión, «el tope no se baja», la corrigió él mismo en el acuse: un número derivado se recalcula.
 - jv-j2gf: la línea `A9:` de arriba (de 121.743 tras Jira a 191.826 al acabar de leer los tests, sin medirse en medio).
 - jv-j2gh: el encargo pedía un `## Parte 2` y uso un `#` con su propia ancla, como la parte 1, porque scrum267 y 1294 parten el registro por el ancla. Es una desviación de forma, no un fallo.
+## Apéndice S0 · 11-dic-2026 · las dos excepciones de carril de la parte 2
+
+**Medido contra:** `origin/main` = `ea872fcf29577aa62269bca014d3f0599e1d3777` · 2026-12-11T16:36:01Z
+A9: sin fallo que generalice — tres filas de tabla y el mapa regenerado, comprobados con la sonda de abajo
+
+**Carril:** S0 (la tabla de `docs/equipo/dos-equipos.md`) · **Rama:** `scrum-1955-excepcion-carril` · **Gate:**
+commit LOCAL; empuja el orquestador de Luis. Mismo PR que el registro de SCRUM-1967 (las dos piezas tocan las
+mismas líneas de §3.4).
+
+**La orden.** Encargo del orquestador de Luis a la S0, 11-dic-2026 (tarde). El equipo de Javier lo pidió por
+Entre CEOs a las 16:31:50Z (c.23434, decisión de Javier en el Puente a las 16:19:04Z); el orquestador lo aceptó
+por la delegación del fundador (SCRUM-1656 c.21978). Sustituye a lo que pedía c.23422: en vez de un PR de S0/S3
+con las dos líneas, J2 las lleva en SU PR de la parte 2.
+
+**Lo que cambia.**
+
+| fichero | qué |
+|---|---|
+| `docs/equipo/dos-equipos.md` | §3.4: dos filas para J2 (SCRUM-1955) y una para J4 (SCRUM-1967, en su registro) |
+| `.claude/carriles.json` | REGENERADO con `node scripts/carriles.mjs generar`: 21 → 24 excepciones; ninguna regla cambia (240) |
+| `docs/master/evidencias/SCRUM-1955/sonda-excepcion-carril.mjs` | NUEVO: le da al hook la edición de cada puesto y mira su salida |
+| `docs/master/evidencias/SCRUM-1955/sonda-orden-del-pr.mjs` | NUEVO: el motivo de c.23423, reproducido en memoria |
+
+Las dos de J2, tal como quedan: `scripts/_suelo-contra-main.mjs`, sólo AÑADIR en `RETIRADAS_A_PROPOSITO` la
+fila de `csvImport.js` (guard `ficheros-js-de-public`, 112 → 111, la de c.23422); y `docs/equipo/dos-equipos.md`,
+sólo QUITAR `csvImport.js` de la fila J2 de §3.2 (hoy la línea 154). Las dos se agotan con ese PR. Ni
+`csvImport.js` ni la fila de `RETIRADAS_A_PROPOSITO` las toca la S0: son del PR de J2.
+
+**Medido.**
+
+- `node scripts/carriles.mjs comprobar` → «IGUAL a la tabla» antes (21 excepciones) y después (24), salida 0.
+- `sonda-excepcion-carril.mjs`, 9 casos. **Antes** de la tabla nueva: 5 casan, 4 no (los tres positivos y el
+  límite salen 2: el hook los para). **Después:** 9 de 9. Positivos que pasan (salida 0): J2 sobre
+  `_suelo-contra-main.mjs`, J2 sobre `dos-equipos.md`, J4 sobre `dos-equipos.md`. Negativos que paran (salida
+  2): J2 sobre `scripts/_suelo-de-la-tanda.mjs` (otro fichero de S3), J1 y J4 sobre `_suelo-contra-main.mjs`,
+  J3 sobre `dos-equipos.md`. Control del instrumento: S3 sobre su propio fichero, salida 0.
+- 🔴 **El límite, medido y no supuesto:** «J2 sobre OTRA fila de `_suelo-contra-main.mjs`» **pasa** (salida 0).
+  La cerradura es por FICHERO: `excepcionPara` (`scripts/_carriles.mjs:202`) compara ruta y puesto, nunca la
+  línea, y el hook (`.claude/hooks/carril.mjs:88`) no lee `old_string`. El «sólo una fila» de las dos
+  excepciones lo sostiene la revisión del PR, igual que el de todas las demás filas de §3.4. Hacerlo por línea
+  es cambiar el hook (J6) y `_carriles.mjs` (S0): no entra en este encargo.
+- `sonda-orden-del-pr.mjs`, 3 casos, 3 casan: hoy, 0 errores; con `csvImport.js` fuera de la lista de ficheros
+  y la fila 154 intacta, 1 error (`dos-equipos.md:154 · csvImport.js → no existe en el repo`), que es lo que
+  deja `carriles.mjs de` en NO-PUDE-MIRAR; con el fichero fuera y la fila editada a la vez, 0 errores.

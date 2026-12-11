@@ -56,7 +56,9 @@ const EXCEL_PERMITIDO = [
   { fichero: 'public/index.html', fragmento: 'sin post-its ni Excel' },
   // SCRUM-1959 (copy con firma nominal del fundador, 4-dic-2026): «Migración desde tus Excel» en la
   // página de consultorías. Promete lo que existe: el importador lee `.xlsx` (SCRUM-1022, test del `accept`).
-  { fichero: 'public/consultoria/index.html', fragmento: '<li>Migración desde tus Excel<span>' },
+  // SCRUM-2002 (11-dic-2026, OK del orquestador): la v3 pone un icono delante y la frase pasa a un <div>; el texto
+  // es el mismo y la declaración lo sigue exigiendo LITERAL, solo cambia la etiqueta que la envuelve.
+  { fichero: 'public/consultoria/index.html', fragmento: '<div>Migración desde tus Excel<span>' },
 ];
 
 function ficherosDePublic() {
