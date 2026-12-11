@@ -39,7 +39,7 @@ código no entra (`cuentaDelCorreo` da `null` y ni lee la fila), pero su ENLACE 
 (`src/modules/team/domain/team.service.ts`, carril S1) borra las filas `session` y no las `magic_link`, y una invitación vive 7 días.
 Lo que tendría que pasar no está escrito en ningún sitio que haya leído: el master (líneas 727-728, «`suspended` = mismo trato que
 "no existe"») habla de PEDIR el enlace, no de canjear uno que ya existía. No lo arreglo: queda como caso de control en el test, que
-caerá cuando alguien decida y lo construya.
+caerá cuando alguien decida y lo construya → SCRUM-2042, lo deciden Javier y Luis.
 
 Mutaciones: catálogo → `tests/scrum1963-un-correo-una-sesion.test.mjs`
 
