@@ -19,10 +19,9 @@ y `consultoria.js` para lo que se pinta al elegir un departamento). Donde la pá
 código. Los rótulos que se ven en mayúsculas (los departamentos, «Coste») las llevan por CSS: se citan como están
 escritos. Lo que la v1 ya tenía firmado no se repite.
 
-**Uno firmado que esta ficha NO cita: «Node.js»**, de la lista «Con qué trabajamos». Está firmado (va en la tarjeta,
-junto a las otras siete), pero una cita que acaba en `.js` la toma por nombre de fichero el control negativo de
-`tests/scrum514-aprobado-y-aplicado.test.mjs`, y ese test es de la tanda obligatoria. Mientras su dueño no lo
-distinga, el guard de texto de la consultoría lo dará como único hallazgo.
+**Uno firmado que esta ficha NO cita: «Node.js»**, de la lista «Con qué trabajamos». Una cita que acaba en `.js`
+la toma por nombre de fichero el control negativo de `tests/scrum514-aprobado-y-aplicado.test.mjs` (de la tanda
+obligatoria; no se toca). El texto pasó a «Node», con su propia firma en la ficha de los nombres del carrusel.
 
 ## Textos aprobados, literales
 
@@ -163,7 +162,7 @@ Desde el primer día:
 
 > Conoce YaQu ERP
 
-Con qué trabajamos (las ocho herramientas que la tarjeta enseñaba; «Node.js», sin cita: ver arriba):
+Con qué trabajamos (las ocho herramientas que la tarjeta enseñaba; la primera, «Node.js», sin cita: ver arriba):
 
 > Con qué trabajamos
 

@@ -21,3 +21,13 @@ Cada nombre lleva al lado un pictograma genérico dibujado por nosotros, no el l
 > Playwright
 
 > Jira
+
+## «Node», en lugar de «Node.js»
+
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-11 — SCRUM-1656 comentario 23404.
+
+Firma aparte, del mismo día (09:12, hora de Madrid). El primer nombre de la lista de las ocho herramientas que enseñaba
+la tarjeta del fundador era «Node.js». Una cita que acaba en `.js` la toma por nombre de fichero el control negativo de
+`tests/scrum514-aprobado-y-aplicado.test.mjs`, que no se toca (regla 41), y por eso el texto se cambia a «Node».
+
+> Node
