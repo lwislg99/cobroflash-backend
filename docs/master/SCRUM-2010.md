@@ -436,7 +436,12 @@ cuenta +qa (merchant 46), trabajo 96 (Terminado), a **390 y 1280**. Todo lo que 
 la tira sigue siendo `.data-card-tabs` (solo cambia su regla acotada a `.jobs-pantalla`) y el botón es
 `btn-ghost btn-sm job-toolbar-btn-44`, como sus vecinos del «⋯».
 
-A9: sin fallo que generalice — el primer rojo de ② y ③ salió por `MODULE_NOT_FOUND` (worktree recién creado, sin `dist`: trampa ya conocida); se compiló, se repitió y se leyó el motivo de cada rojo antes de contarlo.
+A9: comprobación → `tests/scrum700-filtros-de-comentario.test.mjs`
+
+(Lo que se me torció, y lo cazó la casa: el test quitaba los comentarios CSS con su propia regex; `pre-push` lo
+paró con el trinquete de SCRUM-700 y pasó a `soloEjecutable`. Y el primer rojo de ② y ③ salió por
+`MODULE_NOT_FOUND` —worktree recién creado, sin `dist`—: se compiló, se repitió y se leyó el motivo de cada rojo
+antes de contarlo.)
 
 ### El encargo, con su localizador
 
@@ -512,5 +517,6 @@ producción (`/health` = `d2b773ed1`, el mismo `origin/main`).
 
 ### Antes de entregar
 
-- PREPUSH_PENDIENTE
+- `npm run pre-push` **verde** (39 ficheros: guards:entrada 17 y los que tumban 22, 0 hallazgos, 0 ciegos), y los 5
+  de árbol entero que solo corren en el CI (195, 414, 694, 710b, 737): 38/38.
 - **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
