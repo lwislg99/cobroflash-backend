@@ -31,9 +31,6 @@ docs/equipo/orquestador.md.
 
 ## A1 · Cada tanda, antes de nada
 
-🔴 **LECTURA OBLIGATORIA, los dos equipos: `docs/equipo/nunca-mas.md`** — lo que no debe volver a
-pasar (SCRUM-2039).
-
     git fetch origin && git rev-list --count HEAD..origin/main
     node scripts/_prisma-client-guard.mjs
 
@@ -43,6 +40,9 @@ saques de él describe el proyecto. Se han pillado árboles a 446, 463,
 creíbles de árboles que ya no existían.
 
   Un banco viejo no da error: da un número que parece bueno.
+
+🔴 **LECTURA OBLIGATORIA, los dos equipos: `docs/equipo/nunca-mas.md`** — lo que no debe volver a
+pasar (SCRUM-2039).
 
 🔴 **El cliente de Prisma se MIRA cada tanda; regenerarlo NO es de
 cada tanda.** El cliente se comparte entre worktrees y se desfasa: da
