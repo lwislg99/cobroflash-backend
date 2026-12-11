@@ -145,10 +145,53 @@ export function cargarAncla() {
 // ── Medida ──
 const clientesDe = (plan) => plan.filas.filter((f) => f.estado === 'importar').map((f) => f.cliente);
 const RE_CORREO = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
-/** Una fila IGNORADA (no rechazada: nadie la enseña como error) que lleva un dato de contacto. */
+// ── SCRUM-1956o (S5) · EL SILENCIO, POR MOTIVO, Y SIN CONTAR UN DUPLICADO BIEN DETECTADO ──
+//
+// Hasta el 11-dic-2026 `perdidasEnSilencio` contaba TODA fila IGNORADA con un dato de contacto, también la
+// `duplicada_en_el_fichero`, que la vista previa enseña («Repetida en el archivo») y cuyo contacto entra por
+// la fila de la que es copia: detectar bien un duplicado sumaba una «pérdida» (H5d daba 1; hallazgo de S1 en
+// el registro de SCRUM-1956n). Ahora una ignorada con contacto CUENTA salvo que sea una duplicada CUBIERTA:
+//   · ninguna fila importada comparte un contacto con ella          → cuenta  `duplicada_en_el_fichero:apunta_a_nada`
+//   · alguna lo comparte, pero ninguna trae TODOS sus contactos     → cuenta  `duplicada_en_el_fichero:contacto_que_no_entra`
+//   · una fila importada trae todos sus contactos                    → NO cuenta `duplicada_en_el_fichero:cubierta`
+// Cualquier otro motivo con contacto cuenta, con su motivo. «Con contacto» es el mismo predicado de antes.
+// Lo atan los casos de `tests/scrum1956o-silencio-por-motivo.test.mjs`.
+const conContacto = (fila) => fila.some((c) => RE_CORREO.test(c) || telefonosDe(c).length > 0 || c.split(/\s+/).some(nifEsValido));
+/** Los contactos de una fila CRUDA, como claves comparables (la duplicada sale del motor con `cliente: null`). */
+const contactosDeLaFila = (fila) => fila.flatMap((c) => [
+  ...[...String(c).matchAll(new RegExp(RE_CORREO.source, 'g'))].map((m) => `correo:${m[0].toLowerCase()}`),
+  ...telefonosDe(String(c)).map((t) => `tel:${t.numero}`),
+  ...String(c).split(/\s+/).filter(nifEsValido).map((n) => `nif:${normalizarNif(n)}`),
+]);
+/** Los contactos con los que entra un cliente importado, con las mismas claves. */
+const contactosDelCliente = (cl) => [
+  cl?.mobile && `tel:${cl.mobile}`, cl?.phone && `tel:${cl.phone}`,
+  cl?.email && `correo:${String(cl.email).toLowerCase()}`, cl?.taxId && `nif:${normalizarNif(cl.taxId)}`,
+].filter(Boolean);
+/**
+ * Las filas IGNORADAS con un dato de contacto, por motivo: `cuentan` son pérdidas en silencio; `noCuentan`,
+ * las duplicadas cuyo contacto entra por una fila importada. Solo recuentos: ni filas ni valores.
+ */
+export function silencioPorMotivo(tabla, plan) {
+  const importadas = plan.filas.filter((f) => f.estado === 'importar').map((f) => new Set(contactosDelCliente(f.cliente)));
+  const cuentan = {}, noCuentan = {};
+  const suma = (o, k) => { o[k] = (o[k] ?? 0) + 1; };
+  for (const f of plan.filas) {
+    if (f.estado !== 'ignorada') continue;
+    const cruda = tabla.filas[f.fila - 1] ?? [];
+    if (!conContacto(cruda)) continue;
+    if (f.motivo !== 'duplicada_en_el_fichero') { suma(cuentan, String(f.motivo)); continue; }
+    const suyos = contactosDeLaFila(cruda);
+    const apuntadas = importadas.filter((s) => suyos.some((k) => s.has(k)));
+    if (apuntadas.length === 0) suma(cuentan, 'duplicada_en_el_fichero:apunta_a_nada');
+    else if (!apuntadas.some((s) => suyos.every((k) => s.has(k)))) suma(cuentan, 'duplicada_en_el_fichero:contacto_que_no_entra');
+    else suma(noCuentan, 'duplicada_en_el_fichero:cubierta');
+  }
+  return { cuentan, noCuentan };
+}
+/** Las filas IGNORADAS (no rechazadas: nadie las enseña como error) con un dato de contacto que no entra. */
 export function perdidasEnSilencio(tabla, plan) {
-  return plan.filas.filter((f) => f.estado === 'ignorada').filter((f) => (tabla.filas[f.fila - 1] ?? []).some((c) =>
-    RE_CORREO.test(c) || telefonosDe(c).length > 0 || c.split(/\s+/).some(nifEsValido))).length;
+  return Object.values(silencioPorMotivo(tabla, plan).cuentan).reduce((s, n) => s + n, 0);
 }
 const objetivo = (n) => n.ok - 8 * n.sobrantes;
 
@@ -289,6 +332,8 @@ export async function medirJuego(juego, variante, cinta) {
     detalle: {
       ncol: plan.ncol, ncolCinta: cinta.columnas.length, mapeo: plan.mapeo, edicion1: uno.edicion,
       cerebroCinta: conCinta.cerebro, fallos0: n0.fallos, recuento: plan.recuento,
+      // SCRUM-1956o: `perdidasEnSilencio0`, por motivo, con las duplicadas que no cuentan aparte. No se ancla.
+      silencio0: silencioPorMotivo(tabla, plan),
       // SCRUM-1956: el POR QUÉ de los puntos perdidos, sin 1 edición y aceptando la cinta. No se ancla
       // (va en `detalle`, no en `cifras`): lo que se ancla son los puntos; esto los explica.
       causas0: desglosa(esperado, tabla, plan),

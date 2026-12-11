@@ -22,8 +22,15 @@
 // se le enseña a ninguna IA externa:
 //   puntos0      el plan del motor tal cual (0 ediciones), corregido campo a campo (8 por cliente)
 //   sobrantes0   clientes importados que no casan con ningún esperado
-//   silencio0    filas IGNORADAS que llevaban un dato de contacto (pérdidas que nadie enseña)
+//   silencio0    filas IGNORADAS que llevaban un dato de contacto (pérdidas que nadie enseña). Desde
+//                SCRUM-1956o no cuenta la duplicada cuyo contacto entra por una fila importada (la vara
+//                es `perdidasEnSilencio` del banco del árbol medido)
 //   puntos1      la mejor nota con UNA edición de la vista previa (oráculo exhaustivo, como el banco)
+//
+// SCRUM-1956o · y el silencio0 POR MOTIVO (`silencioPorMotivo` del banco): por juego, cuántas ignoradas con
+// contacto cuentan y por qué motivo del motor, y cuántas no cuentan (duplicadas cubiertas). Solo recuentos
+// con las claves de motivo del motor; ni filas ni valores. Si el desglose no suma la cifra, CIEGO. Si el
+// banco del árbol es anterior y no lo trae, se DICE en su línea y queda solo el total.
 //
 // Controles del INSTRUMENTO antes de medir (si uno falla, CIEGO): la respuesta perfecta saca el total
 // y la vacía 0; los NIF esperados son válidos para el validador del árbol; y esta réplica da EXACTAMENTE
@@ -35,7 +42,7 @@
 // Uso:   node scripts/banco-ciego-h6.mjs [--arbol <ruta>] [--dir <ruta de H6>]
 //        node scripts/banco-ciego-h6.mjs --autoprueba [--arbol <ruta>] [--dir <ruta de H6>]
 // Salida: 0 = medido · 2 = CIEGO (no pudo mirar: lo dice y por qué).
-//         --autoprueba: 0 si la base sale 0 y los cinco mutantes salen CIEGO por su motivo; 1 si no.
+//         --autoprueba: 0 si la base sale 0 y los seis mutantes salen CIEGO por su motivo; 1 si no.
 import { existsSync, readFileSync, readdirSync, statSync, mkdtempSync, mkdirSync, copyFileSync, appendFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -163,7 +170,11 @@ async function main() {
     const n0 = B.corrige(esperado, clientesDe(plan));
     // El único mutante que vive dentro: lo enciende SOLO `--autoprueba`, en un proceso hijo.
     const n1 = process.env.H6_AUTOPRUEBA_MUTANTE === 'replica' ? n0 : mejorConUnaEdicion(tabla, plan.mapeo, esperado, n0);
-    return { total: n0.total, p0: n0.ok, s0: n0.sobrantes, sil0: B.perdidasEnSilencio(tabla, plan), p1: n1.ok, s1: n1.sobrantes };
+    // SCRUM-1956o · el desglose del silencio, si el banco de ese árbol lo trae. El mutante `desglose`
+    // (solo `--autoprueba`) le suma una fila que la cifra no tiene.
+    const desglose = typeof B.silencioPorMotivo === 'function' ? B.silencioPorMotivo(tabla, plan) : null;
+    if (desglose && process.env.H6_AUTOPRUEBA_MUTANTE === 'desglose') desglose.cuentan.mutante = (desglose.cuentan.mutante ?? 0) + 1;
+    return { total: n0.total, p0: n0.ok, s0: n0.sobrantes, sil0: B.perdidasEnSilencio(tabla, plan), p1: n1.ok, s1: n1.sobrantes, desglose };
   };
 
   // Segunda sonda, independiente de H6: esta réplica tiene que dar EXACTAMENTE lo mismo que
@@ -208,6 +219,25 @@ async function main() {
     console.log(`${f.id} | ${f.clientes} | ${f.p0}/${f.total} (${pct(f.p0, f.total)}) | ${f.s0} | ${f.sil0} | ${f.p1}/${f.total} (${pct(f.p1, f.total)}) | ${f.s1}`);
   }
   console.log(`TOTAL | ${T.clientes} | ${T.p0}/${T.total} (${pct(T.p0, T.total)}) | ${T.s0} | ${T.sil0} | ${T.p1}/${T.total} (${pct(T.p1, T.total)}) | ${T.s1}`);
+
+  // ── 7b · SCRUM-1956o · el silencio0 por motivo: solo recuentos por clave de motivo del motor ──
+  const medidas = filas.filter((f) => !f.error);
+  const sumaDe = (o) => Object.values(o).reduce((s, n) => s + n, 0);
+  const lista = (o) => (Object.keys(o).length ? Object.keys(o).sort().map((k) => `${k} ${o[k]}`).join(', ') : '—');
+  if (medidas.length && medidas.every((f) => f.desglose)) {
+    const descuadre = medidas.filter((f) => sumaDe(f.desglose.cuentan) !== f.sil0).map((f) => f.id);
+    if (descuadre.length) ciego(`el desglose del silencio no suma la cifra de silencio0 en ${descuadre.join(', ')}.`);
+    console.log('silencio0 por motivo (filas ignoradas con contacto) | cuentan | no cuentan (duplicada cuyo contacto entra por una fila importada)');
+    const TC = {}, TN = {};
+    for (const f of medidas) {
+      for (const [k, n] of Object.entries(f.desglose.cuentan)) TC[k] = (TC[k] ?? 0) + n;
+      for (const [k, n] of Object.entries(f.desglose.noCuentan)) TN[k] = (TN[k] ?? 0) + n;
+      console.log(`${f.id} | ${lista(f.desglose.cuentan)} | ${lista(f.desglose.noCuentan)}`);
+    }
+    console.log(`TOTAL | ${lista(TC)} (= ${sumaDe(TC)}) | ${lista(TN)} (= ${sumaDe(TN)})`);
+  } else {
+    console.log('silencio0 por motivo · el banco de ese árbol no trae `silencioPorMotivo` (anterior a SCRUM-1956o): sin desglose, solo el total de arriba');
+  }
   const errores = filas.filter((f) => f.error).length;
   console.log(`H6 · población: ${juegos.length} juegos · ${T.clientes} clientes medidos de ${juegos.reduce((s, j) => s + j.esperado.length, 0)} · ${errores} juegos con error · intentos de red ${intentosDeRed}`);
   if (errores > 0) ciego(`${errores} juego(s) no se pudieron medir.`);
@@ -216,7 +246,7 @@ async function main() {
 }
 
 /**
- * `--autoprueba`: la BASE sin mutar tiene que salir 0, y cada uno de estos cinco mutantes tiene que
+ * `--autoprueba`: la BASE sin mutar tiene que salir 0, y cada uno de estos seis mutantes tiene que
  * salir CIEGO (2) y por SU motivo. La copia de H6 va a un temporal del sistema (fuera del árbol) y se
  * borra al acabar. Imprime solo el veredicto de cada caso, nunca la salida de los hijos.
  */
@@ -243,6 +273,7 @@ async function autoprueba() {
       ['un byte añadido a un juego', () => { appendFileSync(join(copia, JUEGOS_H6[0].mjs), '//x'); return corre(['--dir', copia, ...conArbol]); }, /huella de H6 no coincide/],
       ['un juego quitado', () => { rmSync(join(copia, JUEGOS_H6[0].mjs)); return corre(['--dir', copia, ...conArbol]); }, /faltan 1 y sobran 0/],
       ['réplica mutada (puntos1 = puntos0)', () => corre(['--dir', dir, ...conArbol], { H6_AUTOPRUEBA_MUTANTE: 'replica' }), /la réplica no coincide/],
+      ['desglose del silencio que no suma (SCRUM-1956o)', () => corre(['--dir', dir, ...conArbol], { H6_AUTOPRUEBA_MUTANTE: 'desglose' }), /el desglose del silencio no suma/],
     ];
     for (const [caso, lanza, motivo] of mutantes) {
       const r = lanza();
@@ -253,8 +284,8 @@ async function autoprueba() {
   }
   for (const c of casos) console.log(`autoprueba · ${c.ok ? '✔' : '✖'} ${c.caso} → EXIT=${c.status}`);
   const bien = casos.filter((c) => c.ok).length;
-  console.log(`autoprueba · ${bien}/6 casos como se esperaba (base 0, cinco mutantes en CIEGO por su motivo) · EXIT=${bien === 6 ? 0 : 1}`);
-  process.exit(bien === 6 ? 0 : 1);
+  console.log(`autoprueba · ${bien}/7 casos como se esperaba (base 0, seis mutantes en CIEGO por su motivo) · EXIT=${bien === 7 ? 0 : 1}`);
+  process.exit(bien === 7 ? 0 : 1);
 }
 
 if (process.argv.includes('--autoprueba')) autoprueba();

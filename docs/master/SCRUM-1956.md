@@ -1232,3 +1232,81 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
 
 Con la BASE en verde: **2 de 2 mueren** (el primer pase vuelve a aceptar datos: 56 ficheros; el duplicado deja de marcarse: cae el control de la rama ②).
 
+
+# SCRUM-1956o · el contador de «pérdidas en silencio» no cuenta un duplicado bien detectado, y H6 lo desglosa por motivo (S5, apéndice)
+
+**Medido contra:** `origin/main` = `ed9392ae4edf2bdd86f833fc6e581459f48687f5` · 2026-12-11T17:15:02Z
+
+Rama de `908a9bffb`, con `origin/main` mergeado en `dae9f454c` · worktree `D:/yaqu-wt/s5-11dic-1956o` (en D: porque C: se llenó; abajo, A9).
+
+A9: aviso → cicatriz S5 «Lancé `npm ci` en un worktree nuevo de C:/yaqu-wt sin medir antes el disco libre de esa unidad, y llenó C: para todas las sesiones de la máquina (ENOSPC, 372 MB libres; SCRUM-1956o): un árbol con su `node_modules` ocupa ~500 MB (238 + 260 medidos)» — no se pudo comprobar: el `npm ci` se lanza a mano y ningún hook ni guard del repositorio mide el disco antes
+
+**Encargo** (orquestador → S5, 11-dic por la tarde), en una línea: que `perdidasEnSilencio` no cuente una fila `duplicada_en_el_fichero` cuyo contacto entra por una fila importada (y sí la cuente si apunta a nada o si su contacto no entra), que el ejecutor de H6 desglose el silencio por motivo con solo agregados, y medir antes y después sobre el banco y sobre H6 sin abrir el examen. Rama `scrum-1956o-silencio-por-motivo`: la letra `o` estaba libre (`git ls-remote --heads origin "*1956o*"` vacío y sin rama local).
+
+## Qué cambia
+
+- **`tests/_banco-ia-importador.mjs`** · `silencioPorMotivo(tabla, plan)` devuelve `{ cuentan, noCuentan }`: las filas IGNORADAS con un dato de contacto, por motivo, solo recuentos. «Con contacto» es el mismo predicado de antes. Una `duplicada_en_el_fichero` sale del motor con `cliente: null` (no dice de qué fila es copia), así que se busca por sus contactos (correos, teléfonos y NIF de la fila cruda, con las mismas claves que el cliente):
+  - ninguna fila importada comparte un contacto con ella → **cuenta**, `duplicada_en_el_fichero:apunta_a_nada`;
+  - alguna lo comparte, pero ninguna trae TODOS sus contactos → **cuenta**, `duplicada_en_el_fichero:contacto_que_no_entra`;
+  - una fila importada trae todos sus contactos → **no cuenta**, `duplicada_en_el_fichero:cubierta`.
+  Cualquier otro motivo con contacto cuenta, con su motivo. `perdidasEnSilencio` = la suma de `cuentan`. `medirJuego` lleva el desglose en `detalle.silencio0` (no se ancla: lo que se ancla sigue siendo `perdidasEnSilencio0`).
+  Es más estricto que el invariante ② de S1 (`scrum1956n-ninguna-fila-desaparece`, «alguno de sus contactos está importado»): aquí, un correo o teléfono de más en la copia, que no entra por ninguna fila, sigue contando.
+- **`scripts/banco-ciego-h6.mjs`** · tras la tabla, un bloque «silencio0 por motivo», por juego y total, con las claves de motivo del motor y sus recuentos. Ni filas ni valores. Si el desglose no suma `silencio0`: CIEGO. Si el banco del árbol medido es anterior y no trae `silencioPorMotivo`, lo dice en su línea y deja solo el total. La `--autoprueba` gana un sexto mutante: un desglose que no suma tiene que salir CIEGO por su motivo. Queda en **7/7**.
+- **Quién más comparte el contador** y recibe el arreglo sin tocarlo: `scripts/cerebro/medir-tarea.mjs` (suma `perdidasEnSilencio0` para el acta del cerebro; sus juegos dan 0 antes y después), y `banco-por-familia.mjs` y `lab-h6-formas.mjs` de estas evidencias. No imprimen el desglose: lo tienen en `detalle.silencio0` si un día lo quieren.
+- El motor del importador (`src/…/importadorClientes/`) **no se toca** (es de S1).
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956o-silencio-por-motivo.test.mjs`, 8 casos, commiteado solo (`bfcc95fb9`) y corrido contra el banco de `908a9bffb`: **8 rojos**. ①, ①b y ⑤ caen en su aserción (`1 ≠ 0`; ⑤ es **H5d, que hoy da silencio 1 por su fila 4 repetida**: la lectura de S1, confirmada en el banco). Los demás caen porque `silencioPorMotivo` no existe. Las aserciones de CONTROL sobre los estados del plan (la fila 4 sale `duplicada_en_el_fichero`) pasaron ya en el rojo: los ficheros del test ejercitan el duplicado. Con el banco nuevo: **8/8**.
+
+Controles negativos: ② la copia repite el correo y trae un teléfono que no entra → cuenta 1 (`contacto_que_no_entra`). ③ La fila original pasa a rechazada, o no hay ninguna importada → cuenta 1 (`apunta_a_nada`). ④ Otro motivo con contacto sigue contando con su motivo, y una ignorada sin contacto no aparece. ⑥ En todo el banco (10 juegos × 2 variantes = 20 medidas), el desglose suma la cifra, y ve filas: no se cumple sobre el vacío.
+
+Mutaciones: catálogo → `tests/scrum1956o-silencio-por-motivo.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-silencio.mjs`
+
+`mutar-silencio.mjs` lee el catálogo por AST, corre primero la BASE (8 de 8 en verde) y restaura cada mutación comprobando los bytes contra los de disco: **3 de 3 mueren por su caso**. m1, sin el descuento: caen ①, ①b y ⑤. m2, «comparte uno» en vez de «trae todos»: cae ②. m3, sin la rama de «apunta a nada»: cae ③. El mutante del ejecutor lo ejerce `--autoprueba` (arriba, 7/7). El árbol queda limpio (`git status --porcelain` vacío).
+
+## Medido (solo agregados; el examen H6 no lo he abierto ni impreso)
+
+**H6 ciego** (`node scripts/banco-ciego-h6.mjs --arbol …`, el ejecutor de esta rama; huella `cf7e5624…` ✔; controles del instrumento 328/328 · 0/328 · NIF 40/40 · réplica 6/6 en todas las pasadas; intentos de red 0). El 1 de H6f salió con el motor de 1956n, no con el de `main`, así que se mide con los dos. Para el de 1956n, un worktree de medida desechable a la punta `origin/scrum-1956n-titulos-en-otros-idiomas` = `31187dcc9`, con su build. «Después» es ese mismo árbol con este `_banco-ia-importador.mjs`: 1956n no toca ese fichero desde `908a9bffb`, comprobado con `git diff`.
+
+| motor | banco | silencio0 por juego (a b c d e f) | TOTAL silencio0 | desglose |
+|---|---|---|---|---|
+| 1956n `c0cf449b…` | antes `9a5a4e48…` | 0 0 0 0 0 **1** | **1** | (el banco viejo no desglosa) |
+| 1956n `c0cf449b…` | después `c593bbb8…` | 0 0 0 0 0 **0** | **0** | H6f: cuentan —, no cuentan `duplicada_en_el_fichero:cubierta 1` |
+| main `360d9c20…` | después `c593bbb8…` | 0 0 0 0 0 0 | 0 | — en los seis |
+
+Con el motor de 1956n, **el silencio de H6f pasa de 1 a 0, y el desglose dice que ese 1 era una duplicada cubierta**: su contacto entra por una fila importada. La lectura de S1 era buena. El resto de cifras de H6 es idéntico antes y después, juego a juego (puntos0 166/328, sobrantes0 1, puntos1 269/328, la tabla de 1956n). El contador no mueve puntos.
+
+**Banco por familia** (`banco-por-familia.mjs <base> <después>`; las bases son copias desechables de `dist/` y del banco de `908a9bffb`, banco `9a5a4e48…`; control positivo: caza 1 de 1), con los dos motores:
+
+| motor | cifras | mejoran | empeoran | iguales | títulos/mapeo distintos |
+|---|---|---|---|---|---|
+| main `360d9c20…` | 188 | 2 | 0 | 186 | 0 |
+| 1956n `c0cf449b…` | 188 | 2 | 0 | 186 | 0 |
+
+Las dos que mejoran son `H5d/talCual` y `H5d/nifValido perdidasEnSilencio0: 1 → 0`. Es el duplicado de H5d, «la fila 4 REPETIDA (mismo email): entra una sola vez» según su cabecera. El ancla (`ancla.json`, H…H4b) no cambia: todo su silencio ya era 0.
+
+- `npm run build`: salida 0, tras el merge de `origin/main`.
+- Vecinos (los 31 `tests/*.test.mjs` que cargan el banco, `importadorClientes`, `importarClientes`, `importadorVistaPrevia` o el ejecutor, más 836, 411, 262, 414 y 419; 36 ficheros): **289/289, 0 saltados, 0 todo**.
+- La tanda completa NO la he corrido (A6): la corre el CI sobre el merge. C: estaba por debajo del umbral de disco.
+- De paso: un `Set-Content -Encoding utf8` de PowerShell 5.1 me metió un BOM delante del `#!` de `banco-ciego-h6.mjs`. Lo vi contando los bytes y lo quité antes del commit. Es la familia de mi cicatriz del 7-oct.
+
+## Hallazgos
+
+- **C: se queda sin disco.** Cada worktree con su `node_modules` ocupa ~500 MB, y C: tenía ~630 MB libres antes de mi `npm ci`. Se lo dije al orquestador en el momento. Liberarlo lo decide él con el fundador. Mis dos árboles de esta tarea viven en D:.
+- **Dos apéndices al final del mismo fichero se fusionan SIN conflicto y ENTRELAZADOS.** Aquí había avisado de un conflicto, y no lo hubo. El merge de `origin/main` (1956n ya dentro, `bc3aa187e`) entró limpio en `2a61774a6`, pero git casó las líneas comunes de los dos apéndices («## Aceptación → dónde se ve», la cabecera de su tabla, «## Medido»…) y mezcló trozos de uno y del otro. Ninguna línea se perdió, así que `git diff` solo enseñaba sumas, pero en dos tramos por lado (64 + 9 y 86 + 49). Lo cazó cuadrar líneas: base 1.094 + 78 mías + 140 de 1956n daba 1.312, y salieron 1.307. Rehecho como `main` entero más este apéndice detrás, byte a byte. Ahora `git diff -U0` contra `origin/main` da un único tramo de +78, y contra mi rama un único tramo de +140. Para quien mergee un apéndice: el diff de cada lado tiene que ser UN tramo de sumas, no solo «0 líneas quitadas».
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| Que el contador de silencio NO cuente una fila `duplicada_en_el_fichero` cuyo contacto entra por una fila importada | `silencioPorMotivo` en `tests/_banco-ia-importador.mjs`; `tests/scrum1956o-silencio-por-motivo.test.mjs` ①, ①b, ⑤ |
+| Si la duplicada apunta a nada, o su contacto no entra, SÍ cuenta: control negativo | mismo test, ② y ③ |
+| Que el ejecutor del examen ciego … desglose el silencio POR MOTIVO, solo con agregados | `scripts/banco-ciego-h6.mjs`, bloque «silencio0 por motivo» y mutante 6 de `--autoprueba` |
+| (y los que compartan el contador) | reciben el arreglo por el mismo `perdidasEnSilencio`; el desglose, en `detalle.silencio0` de `medirJuego` («Qué cambia») |
+| Mide antes y después sobre el banco y sobre H6 … el silencio de H6f debe pasar de 1 a 0 si la lectura de S1 es buena | tablas de «Medido»: H6f 1 → 0, `cubierta 1`; banco 188 cifras, 0 empeoran |
+| Rojo primero, mutaciones, vecinos y A MANO 836/411/262/414/419 | «Rojo primero…» y «Medido» |
+| Rama scrum-1956o-silencio-por-motivo (comprueba que la letra está libre) | cabecera de este apéndice |
+| Registro en docs/master/SCRUM-1956.md como apéndice | este apéndice |
+| La punta SIN empujar, MANDADA con SendMessage a «orquestador» | mensaje de entrega |
