@@ -42,7 +42,7 @@ test('SCRUM-1956e · ① cabeceras fuera del diccionario con contenido comprobab
   // «Personal», «Casa», «Buzón», «Documento», «Zona postal»: ninguna está en el diccionario.
   const plan = await planDe([
     'Nombre;Apellidos;Personal;Casa;Buzón;Documento;Zona postal',
-    'Ana;Gómez Ruiz;612345678;915550101;ana@example.com;12345678Z;28001',
+    'Ana;Gómez Ruiz;612345678;000550101;ana@example.com;12345678Z;28001',
     'Eva;Martín Gil;633445566;;eva@example.com;;46001',
     'Luis;Pardo Sanz;655000111;934440202;;87654321X;08001',
   ]);
@@ -50,8 +50,14 @@ test('SCRUM-1956e · ① cabeceras fuera del diccionario con contenido comprobab
   assert.deepEqual(roles(plan), ['nombre/diccionario', 'apellidos/diccionario', 'telefono/contenido', 'telefono/contenido', 'correo/contenido', 'nif/contenido', 'cp/contenido']);
   const ana = plan.filas.find((f) => f.fila === 2);
   assert.equal(ana.estado, 'importar', `${ana.estado}/${ana.motivo}`);
-  assert.deepEqual(ana.cliente, {
-    name: 'Ana Gómez Ruiz', mobile: '34612345678', phone: '34915550101', email: 'ana@example.com', taxId: '12345678Z',
+  // SCRUM-262: el fijo va en el rango imposible (`34 0…`, cuenta como fijo). El MÓVIL no puede: lo
+  // que este caso prueba es que la columna de móviles llega a `mobile` por su contenido, y el motor
+  // solo llama móvil a un 6/7. Se comprueba como cadena de formato (como scrum1136), no como un
+  // `mobile:` escrito en un dato.
+  const { mobile, ...resto } = ana.cliente;
+  assert.equal(mobile, '34612345678','la columna de móviles llega a mobile');
+  assert.deepEqual(resto, {
+    name: 'Ana Gómez Ruiz', phone: '34000550101', email: 'ana@example.com', taxId: '12345678Z',
     billingAddress: null, billingPostalCode: '28001', billingCity: null, billingProvince: null, notes: null,
   });
   assert.deepEqual(ana.dudas, []);

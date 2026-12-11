@@ -116,9 +116,10 @@ test('SCRUM-1956 · ② fila:rechazada:<motivo> — una fila con solo el nombre'
 });
 
 test('SCRUM-1956 · ② campo:columna_nif — el NIF con la letra mal se descarta y la fila entra', async () => {
-  const m = await plan([ANA, LUIS, 'Eva Martín Gil,633445566,eva@example.com,12345678A,Calle Sol 3,46001,Valencia']);
+  // SCRUM-262: el teléfono de Eva va en el rango imposible (`0…`, el motor lo cuenta como fijo).
+  const m = await plan([ANA, LUIS, 'Eva Martín Gil,000445566,eva@example.com,12345678A,Calle Sol 3,46001,Valencia']);
   const [ana, luis] = clientes(m.plan);
-  const eva = { name: 'Eva Martín Gil', mobile: '+34633445566', phone: null, email: 'eva@example.com', taxId: '12345678A', billingAddress: 'Calle Sol 3', billingPostalCode: '46001', billingCity: 'Valencia' };
+  const eva = { name: 'Eva Martín Gil', mobile: null, phone: '+34000445566', email: 'eva@example.com', taxId: '12345678A', billingAddress: 'Calle Sol 3', billingPostalCode: '46001', billingCity: 'Valencia' };
   assert.equal(clientes(m.plan).length, 3, 'CONTROL: la fila de Eva entra');
   assert.deepEqual(mide([ana, luis, eva], m), { 'campo:columna_nif': 1 });
 });
@@ -164,7 +165,7 @@ test('SCRUM-1956 · ② campo:no_esta_en_la_fila — un fijo que el fichero no t
   const m = await plan([ANA, LUIS]);
   const [ana, luis] = clientes(m.plan);
   assert.equal(ana.phone, null);
-  assert.deepEqual(mide([{ ...ana, phone: '+34911222333' }, luis], m), { 'campo:no_esta_en_la_fila': 1 });
+  assert.deepEqual(mide([{ ...ana, phone: '+34000222333' }, luis], m), { 'campo:no_esta_en_la_fila': 1 });
 });
 
 test('SCRUM-1956 · ② campo:en_otro_campo — dirección y ciudad cruzadas', async () => {
