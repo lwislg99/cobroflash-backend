@@ -640,6 +640,14 @@ const INDIRECTAS_DECLARADAS = [
   // nombre», «no existe en main»). Herramienta de mano de la S0; no corre en CI.
   // Lo retira quien retire la criba.
   'scripts/auditoria-cierres.mjs',
+  // SCRUM-2022 · ¿trae este cambio una dependencia vulnerable que `main` no tiene? En CI corre sobre el
+  // commit de FUSIÓN de un `pull_request` (el PR ya montado sobre la punta de `main`), así que la punta
+  // es la comparación correcta: contra la base de la rama, un aviso que `main` metió DESPUÉS de bifurcar
+  // saldría como «nuevo» y culparía al PR de algo que no hizo. NO le pasa la referencia móvil a git dos
+  // veces: la resuelve UNA vez con `rev-parse` a un sha congelado, audita ese sha y lo imprime en la
+  // cabecera del informe («origin/main = <sha>»). Informativo, fuera del ruleset.
+  // Lo retira quien retire `.github/workflows/auditoria-dependencias.yml`.
+  'scripts/auditoria-dependencias.mjs',
   // SCRUM-1418 · qué trabajo hay comiteado solo en local. Mismo caso que la criba de arriba y que
   // SCRUM-637: la punta es el SUJETO —«¿esta rama local aporta algo que `main` no tiene hoy?» no se
   // puede contestar contra la base de una rama—. NO le pasa la referencia móvil a git: recibe la
