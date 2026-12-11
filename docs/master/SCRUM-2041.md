@@ -170,4 +170,11 @@ yaqu.app (`test-login` solo abre merchants: queda cubierto por el banco de `scru
 | Lo ya guardado NO se recomprime | 0 líneas de servidor y de esquema (`git diff --stat`) |
 | Pruebas: ¿reducir quita legibilidad? medido | «Legibilidad de lo que es prueba» (ticket a 2000, 22,5 px la mayúscula de 2 mm) |
 | El logo de Ajustes no se toca | `settingsView.js` sin cambios; el test lo nombra como excepción |
-| Rojo primero, vecinos, a mano, tanda entera, QA 390/1280 con +qa | «Rojo primero» y «Verde» de este registro |
+| Rojo primero, vecinos, a mano, tanda entera, QA 390/1280 con +qa | «Rojo primero», «Verde» y «Tanda final» de este registro |
+
+### Tanda final
+
+Posterior al último cambio de código (build 0; `FORCE_COLOR` fuera; 4.670 MB libres y ninguna otra suite; TAP a un
+fichero fuera del árbol): **15.844 tests · 15.589 pass · 1 fail · 254 skip.** El fallo es `scrum351`, el mismo de la
+primera pasada: `node_modules` rotos en árboles de OTRAS sesiones, no la rama. De los saltos, uno toca fotos:
+`scrum1938` «RUTAS…» (gateado por `LIBRO_PG_URL`, banco desechable).
