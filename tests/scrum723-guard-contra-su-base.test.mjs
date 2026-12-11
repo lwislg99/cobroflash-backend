@@ -378,6 +378,11 @@ const HALLAZGOS_DECLARADOS = [
   // SCRUM-839e · mismo caso: `main`, `pr` y la rama del PR en un remoto DESNUDO creado en el
   // temporal; el `rev-parse` mide si esa rama sintética se movió. No es el `main` de nadie.
   'tests/scrum839e-solo-pr-armados.test.mjs [rev-parse]',
+  // SCRUM-2039b · mismo caso que 839d/839e: resuelve `main` y `pr` en repositorios SINTÉTICOS del
+  // temporal, y en los casos reales solo SHA fijos (`2a61774a6`, `acab85622`…), nunca la punta. El
+  // paso del pre-push que prueba sí mira `origin/main` por defecto, y es su sujeto: «¿qué merges de
+  // main trae esta rama que aún no están en ningún remoto?». Lo retira quien retire ese paso.
+  'tests/scrum2039b-apendice-al-final.test.mjs [rev-parse]',
   // SCRUM-899 · la puerta de las sesiones de fondo. Su `banco()` fabrica un repositorio SINTÉTICO
   // en el temporal y hace `git show origin/main:scripts/equipo/sesion.mjs` para reproducir EXACTO
   // lo que hace el instalador real: leer la copia oficial desde la punta de `main` para comparar
@@ -725,6 +730,16 @@ const INDIRECTAS_DECLARADAS = [
   // un commit después) y empuja a SU `main`, que no es el de nadie. Mismo caso que 1542c. Lo retira
   // quien borre el test.
   'tests/scrum1540-borrables-por-la-punta-viva.test.mjs',
+  // SCRUM-2039b · `registrosTraidosDeMain()` lleva `main = 'origin/main'` por defecto. NO mide contra la
+  // punta: contra la punta solo pregunta «¿este segundo padre es de main?» (`--is-ancestor`), y el
+  // registro lo compara con `merge-base cabeza origin/main`, que es el último main que la rama TRAE —
+  // su punto de partida, lo que este guard pide—. Lo usa el paso 3 de `npm run pre-push`, herramienta de
+  // mano; no corre en CI. Lo retira quien retire ese paso.
+  'scripts/conflicto-de-registro.mjs',
+  // …y el pre-push que la llama con ese defecto. Mismo motivo; lo retira quien retire el paso 3.
+  'scripts/pre-push.mjs',
+  // …y su test: repos SINTÉTICOS del temporal y SHA fijos de la casa; su `main` no es el de nadie.
+  'tests/scrum2039b-apendice-al-final.test.mjs',
 ];
 
 test('SCRUM-723 · SUELO del censo: lee, ve los git de verdad y sabe absolver a `merge-base`', () => {
