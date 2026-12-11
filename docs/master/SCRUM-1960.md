@@ -61,3 +61,44 @@ Las dos mutaciones del catálogo quitan el customerId de cada vía. Su efecto es
 estado salió en rojo. El meta-guard no lo he corrido: sin filtro arranca la pasada entera.
 
 `tsc -p .`, con tipos: salida 0. Cero textos nuevos (regla 39) y nada de esquema.
+
+## El rojo del CI y su arreglo (jv-j2gl)
+
+**Medido contra:** `origin/main` = `bdd3c0322d58b9bcf2e48d0419a58fc6ec1c7ce2` · 2026-12-11T17:45:21Z
+
+El obligatorio del PR #3653 (run 48828453859, Jira c.23452) cayó en 3 de 7.935 casos, y el meta-guard dio
+`vivas 642 · mudas 0 · ciegas 1` (la ciega era scrum812). La rama se fundió con ese `origin/main` y `npm run build`
+(tsc con tipos) salió 0. `src/` no se ha tocado.
+
+| guard | antes (local, tras el merge) | después |
+|---|---|---|
+| `tests/scrum812-el-rotulo-declara-su-poblacion.test.mjs` | 5 de 6: «LA COBERTURA HA SUBIDO a 50 (el suelo decía 49)» | 6 de 6, con el suelo en 50; la mutación ④ pasa a `= 50` → `= 49` |
+| `tests/scrum921-firmas-con-respaldo.test.mjs` | 13 de 14: «quedan 16 y el trinquete dice 17» | 14 de 14, con `SIN_PROCEDENCIA = 16` |
+| `tests/scrum836-ancla-de-mutacion-viva.test.mjs` | 16 de 17: el `de` de M5 de scrum1326 ya no está en el fichero | 17 de 17 |
+
+**921: la que salió de la lista no ganó una firma.** Corrí el mismo censo del test (`censarFirmas` con su marca
+canónica) sobre `origin/main`, que da 17, y sobre la rama, que da 16. La que sale es el JSDoc de `sendMenu` en
+`src/modules/whatsappBot/domain/botFlow.service.ts` (menú K1, 5-jul-2026). Ese comentario no ha cambiado. Lo que
+pasa es que el censo toma como un solo bloque todo lo que hay hasta la siguiente línea en blanco, y ese bloque llega
+hasta el cuerpo de `sendMenu`. Ahí el PR puso `log: { customerId }, // SCRUM-1960: …`, y el censo lee esa marca
+como si fuera la procedencia de la firma. La bajada parece una mejora, pero el respaldo es de rebote. Queda escrito
+en el propio comentario del trinquete. Quitarlo exige tocar `src/` o el censo, que este encargo no cubre: lo decide
+el orquestador.
+
+**836: M5 está reanclada.** Su `de` copiaba el envío entero hasta `if (decision === 'accept') {`, y el PR metió
+`log: { customerId: … }` dentro de ese envío. Ahora ancla a la condición y la llamada que va justo debajo (el mismo
+`de` que M6 y M7, y esa línea aparece una sola vez en el fichero), y su `a` añade `&& false` a la condición. Con eso
+cambia lo que prueba. Antes, la ruta trataba la pregunta como una aceptación. Ahora, la ruta se salta la pregunta.
+Que «vale» acepte lo sigue cubriendo M1, que cae en el mismo caso.
+
+Mutaciones: catálogo → `tests/scrum1326-vale-pregunta-una-vez.test.mjs`
+Mutaciones: catálogo → `tests/scrum812-el-rotulo-declara-su-poblacion.test.mjs`
+
+El script del meta-guard no se puede acotar a un solo guard, así que escribí un driver con sus propias piezas
+(`censoDeDeclaraciones`, `correr` y `aplicarUna`). El driver vivió solo en el temporal de la sesión.
+- scrum1326: base de 16 pass y 0 fail; resultado, vivas 19, mudas 0, ciegas 0. M5 sale viva.
+- scrum812: base de 6 pass y 0 fail; resultado, vivas 5, mudas 0, ciegas 0.
+
+`git status` salió limpio después de cada pasada.
+
+A9: aviso → cicatriz J2 «un PR que añade un guard y toca un fichero anclado mueve tres trinquetes (812, 921, 836): se corren ANTES de empujar» — no se pudo comprobar: ningún guard corre esos tres antes del push; el obligatorio los caza después
