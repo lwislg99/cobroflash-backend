@@ -25,6 +25,12 @@ const JOBS_ESTADOS_DE_LA_LISTA = ['pendiente_agendar', 'agendado', 'en_curso', '
 // pestañas de estado, no un estado nuevo (Parte L intacta): la pestaña los SUMA, no los inventa.
 // «Terminado» y «Cerrado» siguen en la suya, y «Todos» pasa al final de la tira.
 const JOBS_POR_HACER = ['pendiente_agendar', 'agendado', 'en_curso'];
+// SCRUM-2010 B1 · el ESTADO «Por hacer» (lo que aún no ha empezado): los dos valores guardados que se ven
+// así. No confundir con la PESTAÑA «Por hacer» de arriba (2009), que suma también lo que está en curso.
+const JOBS_ESTADO_POR_HACER = ['pendiente_agendar', 'agendado'];
+// SCRUM-2010 B1 · las pestañas de UN estado, detrás de «Por hacer»: el estado «Por hacer» ya no tiene
+// pestaña suelta (la suya es la de delante), y a 390 «Terminado» y «Cerrado» vuelven a caber.
+const JOBS_PESTANAS_DE_ESTADO = ['en_curso', 'terminado', 'cerrado'];
 // SCRUM-727b: y el de técnico, por el mismo motivo — asignar recarga la lista, y perder el
 // filtro justo después de asignar sería devolverle al jefe las 19 filas que acababa de acotar.
 let jobsTecnicoFilter = 'all';
@@ -181,13 +187,14 @@ async function renderJobsView(container) {
     for (const j of jobs) if (counts[j.estadoCobro] != null) counts[j.estadoCobro]++;
     const porEstado = new Map(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, 0]));
     for (const j of jobs) porEstado.set(pestanaDeTrabajo(j), porEstado.get(pestanaDeTrabajo(j)) + 1);
-    if (jobsEstadoFilter !== 'all' && jobsEstadoFilter !== 'por_hacer' && !porEstado.has(jobsEstadoFilter)) jobsEstadoFilter = 'por_hacer';
+    if (jobsEstadoFilter !== 'all' && jobsEstadoFilter !== 'por_hacer' && !JOBS_PESTANAS_DE_ESTADO.includes(jobsEstadoFilter)) jobsEstadoFilter = 'por_hacer';
     const porHacer = JOBS_POR_HACER.reduce((n, estado) => n + porEstado.get(estado), 0);
 
     filterBar.innerHTML = '';
 
     // ── Eje 1 · el ESTADO, en pestañas ────────────────────────────────────────────────────────
-    // «Todos» es el literal de las listas hermanas; las otras cinco, las etiquetas de la ficha.
+    // «Todos» es el literal de las listas hermanas; las de un estado, las etiquetas de la ficha
+    // (SCRUM-2010 B1: tres, En curso · Terminado · Cerrado; el estado «Por hacer» va en la de delante).
     // SCRUM-2009 · y delante de todas, «Por hacer» (T1, firmado por el fundador en SCRUM-2006
     // c.23354, D6). «Todos» se va al final: sigue ahí, pero ya no es la puerta.
     const pestanas = document.createElement('div');
@@ -203,7 +210,7 @@ async function renderJobsView(container) {
       }
     };
     const botones = [['por_hacer', 'Por hacer', porHacer]]
-      .concat(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))
+      .concat(JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))
       .concat([['all', 'Todos', jobs.length]])
       .map(([clave, rotulo, cuantos]) => {
         const b = document.createElement('button');
@@ -1294,12 +1301,22 @@ function jobRow(j, container, equipo) {
     // califica y en rojo suave (`status-pill-rejected`, la píldora de la casa para «mal»). Va en la
     // celda de la FECHA y no en la del estado: el estado sigue diciendo «Agendado», que es verdad;
     // lo que ya no vale es la fecha.
+    // (SCRUM-2010 B1: la píldora ya dice «Por hacer»; la fecha, y su «Cita pasada», es el DATO.)
     if (citaPasada(j, new Date())) {
       const vencida = document.createElement('span');
       vencida.className = 'status-pill status-pill-rejected jobs-cita-pasada';
       vencida.textContent = 'Cita pasada';
       tdFecha.appendChild(vencida);
     }
+  } else if (JOBS_ESTADO_POR_HACER.includes(j.status)) {
+    // SCRUM-2010 B1 · LA FECHA ES UN DATO: un «Por hacer» sin fecha lo DICE, porque la píldora ya no
+    // distingue «Sin agendar» de «Agendado». «Sin fecha» la firmó el orquestador por delegación
+    // (SCRUM-1656, 11-dic-2026); no es firma del fundador. Solo en «Por hacer»: lo empezado ya tiene
+    // fecha (la del alta, SCRUM-1900b), y repetir un rótulo en cada fila es lo que retiró 917c.
+    const sinFecha = document.createElement('span');
+    sinFecha.className = 'jobs-fecha-dia';
+    sinFecha.textContent = 'Sin fecha';
+    tdFecha.appendChild(sinFecha);
   }
   tr.appendChild(tdFecha);
 

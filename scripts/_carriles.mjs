@@ -21,9 +21,12 @@
 
 export const FUENTE = 'docs/equipo/dos-equipos.md';
 export const RAICES = Object.freeze({ '3.1': 'src/', '3.2': 'public/', '3.3': '' });
-export const PUESTOS = Object.freeze(['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'J1', 'J2', 'J3', 'J4', 'J5', 'J6']);
+// SCRUM-2019 · S6 (cliente de pruebas) y S7 (diseño y marca) nacen el 11-dic-2026 (decisión del fundador,
+// tarjeta decision-puestos). Las ocho expresiones de este fichero dicen S[0-7]: una que se quede en S[0-5]
+// deja a S6/S7 sin identidad o sin carril, y tests/scrum2019-puestos-s6-s7.test.mjs lo caza.
+export const PUESTOS = Object.freeze(['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'J1', 'J2', 'J3', 'J4', 'J5', 'J6']);
 
-const RE_DUENO = /^\*\*(S[0-5]|J[1-6])\*\*(?: \((contenedor)\)| (construye))?$/;
+const RE_DUENO = /^\*\*(S[0-7]|J[1-6])\*\*(?: \((contenedor)\)| (construye))?$/;
 
 /** Celdas de una fila de tabla markdown. `null` si no es fila de datos. */
 function celdas(linea) {
@@ -129,7 +132,7 @@ export function construirMapa(texto, ficheros) {
   const unicas = [...porPatron.values()].sort((a, b) => especificidad(b.patron) - especificidad(a.patron) || a.patron.localeCompare(b.patron));
   const exc = [];
   for (const e of excepciones) {
-    const quien = e.quien.includes('todos') ? ['*'] : [...e.quien.matchAll(/\b(S[0-5]|J[1-6])\b/g)].map((m) => m[1]);
+    const quien = e.quien.includes('todos') ? ['*'] : [...e.quien.matchAll(/\b(S[0-7]|J[1-6])\b/g)].map((m) => m[1]);
     const rutas = rutasDeCelda(e.ruta);
     if (!quien.length || !rutas.length || !e.motivo) { errores.push(`${FUENTE}:${e.linea} · excepción sin ruta, sin quién o sin motivo`); continue; }
     for (const p of rutas) exc.push({ patron: p, quien, motivo: e.motivo, ticket: e.ticket, linea: e.linea });
@@ -224,7 +227,7 @@ export function puestoDeNombre(nombre, mesa = null) {
   if (typeof nombre !== 'string') return null;
   const n = nombre.trim().toLowerCase();
   if (mesa && typeof mesa.nombre === 'string' && mesa.nombre.trim() && mesa.nombre.trim().toLowerCase() === n) return mesa.puesto;
-  let m = /^(?:sesion-([0-5])|s([0-5])-[a-z0-9-]+)$/.exec(n);
+  let m = /^(?:sesion-([0-7])|s([0-7])-[a-z0-9-]+)$/.exec(n);
   if (m) return `S${m[1] ?? m[2]}`;
   m = /^(?:puesto-j([1-6])|j([1-6])-[a-z0-9-]+)$/.exec(n);
   if (m) return `J${m[1] ?? m[2]}`;
@@ -296,7 +299,7 @@ export function nombresQueContradicen(mapa, ficheros) {
   const grupos = new Map();
   let conPuestoEnElNombre = 0;
   for (const f of ficheros) {
-    const m = /(?:^|[-_./])(s[0-5]|j[1-6])(?=$|[-_./])/i.exec(f);
+    const m = /(?:^|[-_./])(s[0-7]|j[1-6])(?=$|[-_./])/i.exec(f);
     if (!m) continue;
     conPuestoEnElNombre++;
     const r = reglaDe(f, mapa);
@@ -331,7 +334,7 @@ export function areasDePuestos(texto) {
   for (const l of texto.replace(/\r\n/g, '\n').split('\n')) {
     const c = celdas(l);
     if (!c || c.length < 2) continue;
-    const m = /^\*\*(S[0-5]|J[1-6])\*\*(?: · (.+))?$/.exec(c[0]);
+    const m = /^\*\*(S[0-7]|J[1-6])\*\*(?: · (.+))?$/.exec(c[0]);
     if (m && !areas[m[1]]) areas[m[1]] = (m[2] ? `${m[2]}: ` : '') + c[1];
   }
   return areas;
@@ -347,14 +350,14 @@ export function titulosDePuestos(texto) {
   for (const l of texto.replace(/\r\n/g, '\n').split('\n')) {
     const c = celdas(l);
     if (!c || c.length < 2) continue;
-    const m = /^\*\*(S[0-5]|J[1-6])\*\*(?: · (.+))?$/.exec(c[0]);
+    const m = /^\*\*(S[0-7]|J[1-6])\*\*(?: · (.+))?$/.exec(c[0]);
     if (m && !titulos[m[1]]) titulos[m[1]] = (m[2] ?? /^[^:]*/.exec(c[1])[0]).replace(/\*\*/g, '').trim();
   }
   return titulos;
 }
 
 export function fichaDe(puesto) {
-  if (/^S[0-5]$/.test(puesto)) return `docs/equipo/sesion-${puesto.slice(1)}.md`;
+  if (/^S[0-7]$/.test(puesto)) return `docs/equipo/sesion-${puesto.slice(1)}.md`;
   if (/^J[1-6]$/.test(puesto)) return `docs/equipo/puesto-j${puesto.slice(1)}.md`;
   if (puesto === 'ORQ') return 'docs/equipo/orquestador.md';
   return null;

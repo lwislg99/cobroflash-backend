@@ -1,17 +1,20 @@
 {
   "historial": [
-    "2026-12-04 · SCRUM-1949 · primera ancla: el motor.ts REAL de origin/main 94ede414a (antes el banco medía la copia v4.mjs, fuera del repo)"
+    "2026-12-04 · SCRUM-1949 · primera ancla: el motor.ts REAL de origin/main 94ede414a (antes el banco medía la copia v4.mjs, fuera del repo)",
+    "2026-12-10 · SCRUM-1956 · el NIF que no vale invalida el CAMPO y no la fila; «NOMBRE PARTICULAR» entra al diccionario cerrado. H4 tal cual: 8→155/176 sin tocar nada, 16→153/176 con la cinta",
+    "2026-12-11 · SCRUM-1956d · el CORRECTOR empareja por palabras enteras y seguidas (y lo exacto primero), no por subcadena: «Propietarios» ya no se queda la fila de «Ríos». Solo suben H con la cinta: tal cual 19→25, NIF válido 21→28; las otras 106 cifras, iguales; H4/registro sin cambios (153/176)",
+    "2026-12-11 · SCRUM-1956e · una cabecera fuera del diccionario se decide por CONTENIDO si la mayoría de sus celdas valida (teléfono, correo, NIF, CP) y no compite por el campo; si compite, gana la cabecera reconocida o ninguna. Suben H2 (tal cual 64→75 y 75→82 con 1 edición; NIF válido 69→80 y 80→87) y H3b (tal cual 3→44 y 33→54; NIF válido 29→59 y 48→69); edicionesCinta cambia (H2 3→2, H3b 3→4); las otras 96 cifras, iguales; H4/registro sin cambios (153/176)"
   ],
   "juegos": {
     "H": {
       "talCual": {
         "total": 80,
-        "puntos0": 8,
+        "puntos0": 69,
         "sobrantes0": 0,
         "perdidasEnSilencio0": 0,
         "puntos1": 69,
         "sobrantes1": 0,
-        "puntosCinta": 7,
+        "puntosCinta": 25,
         "sobrantesCinta": 0,
         "edicionesCinta": 2
       },
@@ -22,7 +25,7 @@
         "perdidasEnSilencio0": 0,
         "puntos1": 78,
         "sobrantes1": 0,
-        "puntosCinta": 21,
+        "puntosCinta": 28,
         "sobrantesCinta": 0,
         "edicionesCinta": 2
       }
@@ -30,36 +33,36 @@
     "H2": {
       "talCual": {
         "total": 88,
-        "puntos0": 39,
+        "puntos0": 75,
         "sobrantes0": 0,
         "perdidasEnSilencio0": 0,
-        "puntos1": 63,
+        "puntos1": 82,
         "sobrantes1": 0,
-        "puntosCinta": 47,
+        "puntosCinta": 82,
         "sobrantesCinta": 0,
-        "edicionesCinta": 3
+        "edicionesCinta": 2
       },
       "nifValido": {
         "total": 88,
-        "puntos0": 69,
+        "puntos0": 80,
         "sobrantes0": 0,
         "perdidasEnSilencio0": 0,
-        "puntos1": 80,
+        "puntos1": 87,
         "sobrantes1": 0,
         "puntosCinta": 87,
         "sobrantesCinta": 0,
-        "edicionesCinta": 3
+        "edicionesCinta": 2
       }
     },
     "H3a": {
       "talCual": {
         "total": 88,
-        "puntos0": 23,
+        "puntos0": 72,
         "sobrantes0": 0,
         "perdidasEnSilencio0": 0,
-        "puntos1": 72,
+        "puntos1": 77,
         "sobrantes1": 0,
-        "puntosCinta": 23,
+        "puntosCinta": 72,
         "sobrantesCinta": 0,
         "edicionesCinta": 1
       },
@@ -78,36 +81,36 @@
     "H3b": {
       "talCual": {
         "total": 88,
-        "puntos0": 3,
+        "puntos0": 44,
         "sobrantes0": 0,
         "perdidasEnSilencio0": 0,
-        "puntos1": 33,
+        "puntos1": 54,
         "sobrantes1": 0,
         "puntosCinta": 46,
         "sobrantesCinta": 0,
-        "edicionesCinta": 3
+        "edicionesCinta": 4
       },
       "nifValido": {
         "total": 88,
-        "puntos0": 29,
+        "puntos0": 59,
         "sobrantes0": 0,
         "perdidasEnSilencio0": 0,
-        "puntos1": 48,
+        "puntos1": 69,
         "sobrantes1": 0,
         "puntosCinta": 61,
         "sobrantesCinta": 0,
-        "edicionesCinta": 3
+        "edicionesCinta": 4
       }
     },
     "H4a": {
       "talCual": {
         "total": 88,
-        "puntos0": 8,
+        "puntos0": 78,
         "sobrantes0": 0,
         "perdidasEnSilencio0": 0,
         "puntos1": 78,
         "sobrantes1": 0,
-        "puntosCinta": 8,
+        "puntosCinta": 78,
         "sobrantesCinta": 0,
         "edicionesCinta": 2
       },
@@ -126,25 +129,25 @@
     "H4b": {
       "talCual": {
         "total": 88,
-        "puntos0": 0,
+        "puntos0": 77,
         "sobrantes0": 0,
         "perdidasEnSilencio0": 0,
-        "puntos1": 8,
+        "puntos1": 77,
         "sobrantes1": 0,
-        "puntosCinta": 8,
+        "puntosCinta": 75,
         "sobrantesCinta": 0,
-        "edicionesCinta": 3
+        "edicionesCinta": 2
       },
       "nifValido": {
         "total": 88,
-        "puntos0": 0,
+        "puntos0": 87,
         "sobrantes0": 0,
         "perdidasEnSilencio0": 0,
         "puntos1": 87,
         "sobrantes1": 0,
         "puntosCinta": 85,
         "sobrantesCinta": 0,
-        "edicionesCinta": 3
+        "edicionesCinta": 2
       }
     }
   }
