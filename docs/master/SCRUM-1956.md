@@ -1443,9 +1443,7 @@ Contra el motor de antes de 1956n, la rama da sobrantes0 30 → 29: lo que subí
 
 **Medido contra:** `origin/main` = `5f2f72e0d403b14dd98880758a76c363313ad4a9` · 2026-12-11T18:13Z
 
-A9: sin fallo que generalice. Hubo dos fallos míos, y los cazaron el diccionario y los vecinos antes de entregar:
-- Mi diagnóstico de 1956q decía «en castellano pasa igual con “Dirección / electrónica”», y no es así: «Dirección electrónica» NO está en el diccionario, así que unir esa pareja no da ningún título. El test usa en castellano «Correo / electrónico». La lista no se toca.
-- Mi primera regla unía también la fila separadora `|---|` de una tabla markdown, porque «Nombre ---» se normaliza a «nombre». Cayó el test de 1956m, y ahora un trozo de título tiene que llevar alguna letra o cifra.
+A9: sin fallo que generalice — dos míos, cazados antes de entregar: mi diagnóstico de 1956q decía «en castellano pasa igual con “Dirección / electrónica”», y «Dirección electrónica» NO está en el diccionario (el test usa en castellano «Correo / electrónico»; la lista no se toca); y mi primera regla unía también la fila separadora `|---|` de una tabla markdown («Nombre ---» se normaliza a «nombre»): cayó el test de 1956m, y ahora un trozo de título tiene que llevar alguna letra o cifra.
 
 11-dic-2026 · worktree `D:/yaqu-wt/s1-11dic-1956r` · rama `scrum-1956r-titulos-partidos`, nacida de `origin/scrum-1956q-titulos-bajo-los-clientes` (`ba6fbc70f`): toca el mismo `detectarCabecera`. Después traje `main` (`5f2f72e0d`, con 1956p dentro); 1956q todavía no está en `main`. La `r` estaba libre: `git log --all --grep=SCRUM-1956r` vacío, sin ramas `*1956r*` ni en `ls-remote`. Sesión S1. Encargo del orquestador, **decisión SCRUM-1656 c.23457** (por delegación): «dos filas de títulos seguidas se leen como UN título cuando su unión da un título conocido». LOCAL, sin empujar. Sin esquema, BD, dinero, flags ni red; datos 100 % sintéticos; ni textos ni estados nuevos (la segunda fila sale con el motivo de siempre, `cabecera`). **H6 no se ha abierto ni pasado.** La fila de grupo (③ de 1956q) está aparcada y no se ha tocado.
 
