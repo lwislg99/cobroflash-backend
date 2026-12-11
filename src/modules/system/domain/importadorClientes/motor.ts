@@ -181,10 +181,18 @@ function trocearTexto(texto: string): string[][] {
   return filas;
 }
 
+/**
+ * El separador, mirado FUERA de comillas. `;` y tabulador, primero (lo de antes, que manda). SCRUM-1956m: si no hay
+ * ninguno, la barra («|») cuando hay MÁS barras que comas; si no, la coma, como hasta hoy. Antes un fichero con «|»
+ * salía en UNA columna y ninguna edición de la vista previa lo partía.
+ */
 function elegirSeparador(t: string): string {
   const fuera = t.replace(/"[^"]*"/g, '');
   if (fuera.includes(';')) return ';';
   if (fuera.includes('\t')) return '\t';
+  const barras = fuera.split('|').length - 1;
+  const comas = fuera.split(',').length - 1;
+  if (barras > comas) return '|';
   return ',';
 }
 
@@ -324,7 +332,10 @@ function firmaDeCabecera(f: string[]): string {
   return f.map((c) => normalizarCabecera(c)).join('|').replace(/\|+$/, '');
 }
 
-/** La fila con más cabeceras del diccionario (mínimo dos); a igualdad, la primera. */
+/**
+ * La fila con más cabeceras del diccionario (mínimo dos); a igualdad, la primera. Si no la hay, la fila de títulos
+ * ABREVIADA de SCRUM-1956j (`cabeceraAbreviada`). Lo de antes manda: si hay una fila con dos exactas, no se mira más.
+ */
 function detectarCabecera(filas: string[][]): number | null {
   let mejor: number | null = null;
   let puntos = 1;
@@ -332,14 +343,98 @@ function detectarCabecera(filas: string[][]): number | null {
     const p = f.filter((c) => rolDeCabecera(c) !== null).length;
     if (p > puntos) { puntos = p; mejor = i + 1; }
   });
+  return mejor ?? cabeceraAbreviada(filas) ?? cabeceraQueRotula(filas);
+}
+
+/**
+ * SCRUM-1956m · La fila de títulos aunque el diccionario no conozca NINGUNO («Izena;Telefonoa;Posta elektronikoa»).
+ * Solo corre si no la encontró lo de antes. Antes esa fila se quedaba como una fila de DATOS, estropeaba el «todo el
+ * contenido a favor» de las columnas sin título y no se decidía ninguna. Es la fila de títulos si TODO esto:
+ *   ① es la PRIMERA fila con dos celdas escritas o más (las de una, como el título del listado, se saltan);
+ *   ② ni ella ni ninguna de encima tiene un DATO: si lo hay, el fichero empieza por clientes y no hay fila de títulos;
+ *   ③ debajo hay DOS columnas de datos o más (`validaComoDato`, por mayoría estricta);
+ *   ④ y tiene algo escrito encima de TODAS ellas.
+ * No LEE los títulos: dice dónde están. Las columnas las decide el contenido (SCRUM-1956e) y el nombre, la persona.
+ */
+function cabeceraQueRotula(filas: string[][]): number | null {
+  const ancho = filas.reduce((m, f) => Math.max(m, f.length), 0);
+  for (let i = 0; i < filas.length; i++) {
+    const f = filas[i];
+    if (f.some(esDato))
+      return null; // ②
+    if (noVacias(f).length < 2) continue; // ①
+    const debajo = filas.slice(i + 1);
+    const deDatos = Array.from({ length: ancho }, (_, j) => j)
+      .filter((j) => validaComoDato(debajo.map((g) => (g[j] ?? '').trim()).filter((d) => d !== '')));
+    if (deDatos.length < 2 || !deDatos.every((j) => (f[j] ?? '').trim() !== '')) return null; // ③ ④
+    return i + 1;
+  }
+  return null;
+}
+
+/** ¿Es la celda un DATO comprobable (teléfono, correo, NIF o CP)? */
+function esDato(celda: string): boolean {
+  const c = celda.trim();
+  return c !== '' && COMPROBABLES.some((r) => COMPROBADORES[r]!(c));
+}
+
+/**
+ * SCRUM-1956j · La fila de títulos aunque venga abreviada («NOM.;TLF.;DOMIC.;POBL.» solo tiene una exacta). Solo
+ * corre si `detectarCabecera` no encontró dos exactas. Una fila es la de títulos si TODO esto:
+ *   ② nombra DOS roles distintos o más, contando las exactas y las abreviaturas MUY CLARAS de 1956i (`abreviaturaClara`,
+ *      la misma definición, sin ampliarla);
+ *   ③ ni ella ni ninguna fila de encima tiene un DATO: una fila con datos es de un cliente, y los títulos van antes
+ *      que los datos (una fila sin datos a media lista no pasa);
+ *   ④ ROTULA datos: alguna celda suya escrita tiene debajo, por mayoría, datos (`validaComoDato`). Sin eso, una fila
+ *      de palabras sueltas («Dom;Local;Pro») en una lista sin datos no se distingue de unos títulos.
+ * Entre las que cumplen, la que nombra más roles; a igualdad, la primera.
+ */
+function cabeceraAbreviada(filas: string[][]): number | null {
+  if (!filas.some((f) => f.some(esDato))) return null; // ④ no hay datos que rotular (y así no se recorre en vano)
+  let mejor: number | null = null;
+  let puntos = 1;
+  for (let i = 0; i < filas.length; i++) {
+    const f = filas[i];
+    if (f.some(esDato)) break;
+    const roles = new Set(f.map((c) => rolDeCabecera(c) ?? abreviaturaClara(c)).filter((r) => r !== null));
+    const p = roles.size;
+    if (p <= puntos) continue;
+    const rotulaDatos = f.some((c, j) => c.trim() !== ''
+      && validaComoDato(filas.slice(i + 1).map((g) => (g[j] ?? '').trim()).filter((d) => d !== '')));
+    if (!rotulaDatos) continue;
+    puntos = p;
+    mejor = i + 1;
+  }
   return mejor;
 }
 
 type Previa = { motivo: string | null; antesDeCabecera: boolean };
 
+/** El rol que NOMBRA una celda como título: forma exacta del diccionario o abreviatura MUY CLARA (SCRUM-1956i). */
+const rolQueNombra = (c: string): Rol | null => rolDeCabecera(c) ?? abreviaturaClara(c);
+
+/**
+ * SCRUM-1956l · ¿Es esta fila de ENCIMA de la de títulos otra fila de títulos de las MISMAS columnas («NOM.;TLF.;DOMIC.»
+ * sobre «Nombre;Teléfono;Dirección»)? Antes entraba como un cliente llamado «NOM.». Lo es si TODO esto:
+ *   ① no tiene ningún DATO (teléfono, correo, NIF o CP): una fila con datos es de un cliente;
+ *   ② nombra DOS roles distintos o más (`rolQueNombra`, la misma definición de 1956i/1956j, sin ampliarla);
+ *   ③ y cada uno de esos, en la columna en que la fila de títulos nombra ESE MISMO rol. Una fila de datos con palabras
+ *      que empiezan como un título no las trae justo debajo de su título («Dom.;;Nom.» sobre «Nombre;…;Dirección»).
+ * Sale con el motivo de siempre, `cabecera_repetida`: ni estados ni textos nuevos.
+ */
+function repiteLosTitulos(f: string[], rolesCab: (Rol | null)[]): boolean {
+  if (f.some(esDato)) return false; // ①
+  const roles = new Set(f.map((c, j) => {
+    const rol = rolQueNombra(c);
+    return rol !== null && rol === rolesCab[j] ? rol : null; // ③
+  }).filter((r) => r !== null));
+  return roles.size >= 2; // ②
+}
+
 function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
   const cab = filaCabecera != null ? tabla.filas[filaCabecera - 1] ?? [] : null;
   const firmaCab = cab && !vacia(cab) ? firmaDeCabecera(cab) : null;
+  const rolesCab = (cab ?? []).map(rolQueNombra);
   return tabla.filas.map((f, i) => {
     const n = i + 1;
     if (vacia(f)) return { motivo: 'fila_vacia', antesDeCabecera: false };
@@ -348,6 +443,7 @@ function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
     const llenas = noVacias(f);
     if (RE_TOTALES.test(sinTildes(llenas[0]))) return { motivo: 'fila_de_totales', antesDeCabecera: false };
     const antes = filaCabecera != null && n < filaCabecera;
+    if (antes && repiteLosTitulos(f, rolesCab)) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
     // Un título: antes de la cabecera, UNA celda y nada comprobable en ella.
     if (antes && llenas.length === 1 && !COMPROBABLES.some((r) => COMPROBADORES[r]!(llenas[0]))) {
       return { motivo: 'titulo', antesDeCabecera: true };
@@ -621,7 +717,8 @@ function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Colu
     const { cliente, dudas } = extraerCliente(f, roles);
     if (p.antesDeCabecera) dudas.unshift({ motivo: 'antes_de_la_cabecera' });
     const conDudas = { ...base, dudas };
-    if (!cliente.name) return { ...conDudas, estado: 'rechazada', motivo: 'sin_nombre' };
+    // SCRUM-1956m · Un «nombre» sin ninguna letra ni cifra («---», la fila separadora de una tabla con «|») no es un nombre.
+    if (!/[\p{L}\p{N}]/u.test(cliente.name)) return { ...conDudas, estado: 'rechazada', motivo: 'sin_nombre' };
     const claves = clavesDe(cliente);
     if (claves.length === 0) return { ...conDudas, estado: 'rechazada', motivo: 'solo_nombre' };
     if (claves.some((k) => vistas.has(k))) return { ...conDudas, estado: 'ignorada', motivo: 'duplicada_en_el_fichero' };
