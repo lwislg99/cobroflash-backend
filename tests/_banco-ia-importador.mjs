@@ -276,6 +276,9 @@ export async function medirJuego(juego, variante, cinta) {
   const mapeoCinta = { ...conCinta.mapeo, columnas: conCinta.columnas.map((c) => c.sugerencia?.rol ?? c.rol) };
   const planCinta = mapeoValido(tabla, mapeoCinta) ? planConMapeo(tabla, mapeoCinta) : null;
   const nCinta = planCinta ? corrige(esperado, clientesDe(planCinta)) : { ok: 0, total: n0.total, sobrantes: 0, fallos: ['mapeo con la cinta: no válido'] };
+  // SCRUM-1956g · La otra mitad de la métrica DOBLE: aceptando SOLO las sugerencias sin `discrepa`.
+  const mapeoSinDiscrepa = { ...conCinta.mapeo, columnas: conCinta.columnas.map((c) => (c.sugerencia && !c.sugerencia.discrepa ? c.sugerencia.rol : c.rol)) };
+  const planSinDiscrepa = mapeoValido(tabla, mapeoSinDiscrepa) ? planConMapeo(tabla, mapeoSinDiscrepa) : null;
   return {
     cifras: {
       total: n0.total,
@@ -292,6 +295,10 @@ export async function medirJuego(juego, variante, cinta) {
       causasCinta: planCinta ? desglosa(esperado, tabla, planCinta) : { ok: 0, total: n0.total, perdidos: n0.total, causas: { 'cinta:mapeo_no_valido': n0.total } },
       // Ley ① del motor: con cerebro o sin él, el MAPEO y las FILAS son los mismos.
       mismoPlanConCinta: JSON.stringify({ m: conCinta.mapeo, f: conCinta.filas }) === JSON.stringify({ m: plan.mapeo, f: plan.filas }),
+      // SCRUM-1956g: la métrica doble y QUÉ sugirió el modelo en cada columna que conservó el motor. No se ancla.
+      puntosCintaSinDiscrepa: planSinDiscrepa ? corrige(esperado, clientesDe(planSinDiscrepa)).ok : 0,
+      sugerenciasCinta: conCinta.columnas.filter((c) => c.sugerencia)
+        .map((c) => ({ indice: c.indice, cabecera: c.cabecera, rol: c.rol, origen: c.origen, sugerido: c.sugerencia.rol, discrepa: c.sugerencia.discrepa })),
     },
   };
 }
