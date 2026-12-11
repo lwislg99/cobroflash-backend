@@ -83,6 +83,11 @@ nav a:focus-visible, .lnk:focus-visible { outline: 2px solid var(--sig); outline
 .hero { min-height: calc(100svh - 68px); display: flex; align-items: center; justify-content: center; text-align: center; padding-block: 64px 96px; box-sizing: border-box; }
 .hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 48% at 50% 52%, color-mix(in srgb, var(--bg) 40%, transparent), transparent 70%); pointer-events: none; }
 .hero-txt { position: relative; display: flex; flex-direction: column; align-items: center; }
+/* ronda 6: sin WebGL, el cerebro es la imagen quieta, detrás del título, compuesta como luz sobre el fondo */
+/* el «screen» funde con lo pintado dentro de su contexto (.capa crea uno): el hero lleva el fondo de la página,
+   y así el negro de la imagen desaparece y no se ve el recorte */
+.hero.sin-lienzo { background: var(--bg); }
+.cerebro-fijo { position: absolute; left: 50%; top: 50%; width: min(94vw, 1120px, 118svh); height: auto; transform: translate(-50%, -50%); opacity: .62; mix-blend-mode: screen; pointer-events: none; }
 .nombre { margin: 0; display: flex; flex-direction: column; align-items: center; font-weight: 700; }
 .nombre-ya { font-size: clamp(96px, 19vw, 260px); line-height: .84; letter-spacing: -0.065em; margin-left: -0.06em; }
 .nombre-ya i { font-style: normal; color: var(--sig); }

@@ -7,6 +7,8 @@
 // Ronda 4 (S7, 11-dic; firma del fundador en la tarjeta consultoria-v3-firma, 07:16:08Z): cifras que cuentan
 // en holograma, recibo holográfico visible, IA propia por capas, pictograma de la oficina, carrusel sin
 // huecos y explosión en monedas al tocar la figura (nada de esto con movimiento reducido).
+// Ronda 5 (S7, 11-dic; brief del fundador del 11-dic): cerebro anatómico de perfil que oscila y flota (no
+// gira), malla cargada tras el primer pintado con respaldo, explosión contenida (1,7 s, un tercio de abierta).
 (function () {
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finoPuntero = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -154,25 +156,64 @@
   var fondoCv = document.getElementById('fondo');
   var fondo = null;
   try {
+    // ronda 5: el motor nace SIN puntos; las formas se calculan cuando llega la imagen del cerebro (o su
+    // respaldo), en `arrancaFondo`, más abajo. dprMax: 2 en escritorio, 1,5 en móvil (brief del 11-dic)
     if (P) fondo = P.motor(fondoCv, {
-      n: movil() ? 7000 : 16000, semilla: 11, // ronda 4: más densa en escritorio, para que se lean las circunvoluciones; en móvil, igual que la 3 (coste de arranque)
+      semilla: 11, dprMax: movil() ? 1.5 : 2,
       estados: [P.formas.cerebro, P.formas.cable, P.formas.oficina, P.formas.ia, P.formas.erp, P.formas.recibo],
       // el cerebro se completa de atrás hacia delante, con un poco de desorden
       umbral: function (i, x, y, z, rnd) { return acota((z / 1.1 + 1) / 2, 0, 1) * 0.78 + rnd() * 0.2; }
     });
   } catch (e) { fondo = null; }
-  if (!fondo) { try { fondoCv.remove(); } catch (e) {} }
+  /* ronda 6: el cerebro es la imagen del fundador (ref-obj4). Sin WebGL, la imagen queda quieta en el hero:
+     es el respaldo estático, decorativo (alt vacío: no añade texto) */
+  var IMG_URL = movil() ? 'cerebro-640.webp' : 'cerebro-1120.webp';
+  if (!fondo) {
+    try { fondoCv.remove(); } catch (e) {}
+    var heroEl = document.getElementById('hero');
+    if (heroEl) {
+      var fija = new Image(); fija.src = IMG_URL; fija.alt = ''; fija.className = 'cerebro-fijo';
+      fija.setAttribute('aria-hidden', 'true'); fija.decoding = 'async';
+      heroEl.insertBefore(fija, heroEl.firstChild); heroEl.classList.add('sin-lienzo');
+    }
+  }
+  /** Ronda 6: la imagen llega DESPUÉS del primer pintado, y de ella salen las partículas (20.000 en móvil;
+   *  45.000 en escritorio). Si tarda más de 1,6 s, la figura arranca con el cerebro calculado de la ronda 4
+   *  y, si la imagen llega después, cambia a ella sin cortar. */
+  var fondoListo = false, alArrancar = [], imgLista = null;
+  function ponImagen(res) {
+    try { fondo.genera(res.n); imgLista = fondo.imagen(res.el, res.med) ? res : null; } catch (e) { imgLista = null; }
+  }
+  function arrancaFondo(res) {
+    if (!fondo) return;
+    if (fondoListo) { // llegó la imagen después del respaldo
+      if (res) { ponImagen(res); if (reduce) pintaFondo(0); }
+      return;
+    }
+    fondoListo = true;
+    try { if (res) ponImagen(res); else fondo.genera(movil() ? 7000 : 16000); } catch (e) { fondo = null; try { fondoCv.remove(); } catch (e2) {} }
+    alArrancar.forEach(function (f) { f(); });
+  }
+  if (fondo) {
+    requestAnimationFrame(function () {
+      setTimeout(function () { P.cargaImagen(IMG_URL, movil() ? 20000 : 45000).then(arrancaFondo); }, 0);
+    });
+    setTimeout(function () { arrancaFondo(false); }, 1600);
+  }
 
   // pose de cada sección: forma (e), centro (cx, cy) y escala en escritorio [d] y en móvil [m], brillo (a),
   // inclinación (rx), giro base (ry), giro continuo (spin) y si está formada (b = 2) o suelta en nube (b = 0)
   var POSES = {
     // ronda 4: la cámara, un poco por encima (rx > 0), para que la base de anillos se vea abierta (F2)
-    hero:     { e: 0, d: [0, 0.08, 0.95, 1], m: [0, 0.17, 0.6, 0.85], rx: 0.2, ry: 0.6, spin: 0.11, b: 2 },
-    enfoque:  { e: 0, d: [0.55, 0.25, 0.6, 0.8], m: [0.35, 0.44, 0.42, 0.3], rx: 0.2, ry: 0.6, spin: 0.11, b: 2 },
+    // ronda 5: de PERFIL (el frente a la izquierda, como la referencia ref-obj4), sin giro continuo: oscila
+    // ±8° en 13 s (osc) y flota un 1,5 % (flota); la cámara, apenas por encima
+    // y detrás del título, más tenue (0,62): con la superficie oscura y los surcos encendidos competía con el texto
+    hero:     { e: 0, d: [0, 0.08, 0.95, 0.62], m: [0, 0.17, 0.6, 0.55], rx: 0.12, ry: -1.5708, spin: 0, osc: 0.14, flota: 1, b: 2 },
+    enfoque:  { e: 0, d: [0.55, 0.25, 0.6, 0.8], m: [0.35, 0.44, 0.42, 0.3], rx: 0.12, ry: -1.5708, spin: 0, osc: 0.14, flota: 1, b: 2 },
     metodo:   { e: 1, d: [-0.5, -0.53, 0.38, 1], m: [0.78, 0, 0.5, 0.35], rx: -0.12, ry: 0, spin: 0.32, b: 2 },
     oficina:  { e: 2, d: [0.34, -0.02, 0.66, 1.18], m: [0, 0.02, 0.3, 1.05], rx: 0.62, ry: 0.3, spin: 0.035, b: 2 },
     // ronda 4: la IA propia es un cerebro de perfil que se construye por capas (P.IA_RY lo pone de perfil)
-    ia:       { e: 3, d: [-0.5, 0.04, 0.56, 1.05], m: [0, 0.34, 0.36, 0.6], rx: 0.16, ry: P ? P.IA_RY : 1.25, spin: 0, b: 2 },
+    ia:       { e: 3, d: [-0.5, 0.04, 0.56, 1.05], m: [0, 0.34, 0.36, 0.6], rx: 0.16, ry: P ? P.IA_RY : 1.25, spin: 0, flota: 1, b: 2 },
     erp:      { e: 4, d: [0.52, 0.02, 0.6, 0.95], m: [0, 0.5, 0.3, 0.35], rx: -0.1, ry: -0.42, spin: 0, b: 2 },
     nube:     { e: 4, d: [0, 0, 0.9, 0.38], m: [0, 0, 0.9, 0.3], rx: -0.2, ry: 0, spin: 0.03, b: 0 },
     recibo:   { e: 5, d: [0.08, 0.3, 0.34, 0.85], m: [0.6, 0.62, 0.26, 0.85], rx: -0.06, ry: 0.5, spin: 0, b: 2 }
@@ -226,26 +267,61 @@
       var nombre = intro.activa ? 'hero' : anclas[par[0]].getAttribute('data-pose'), p = POSES[nombre] || POSES.nube, k = par[1], q = m ? p.m : p.d;
       if (nombre === 'recibo') q = poseRecibo(q);
       var crece = nombre === 'ia' ? iaP : 1;
-      w[p.e] += k; cx += k * q[0]; cy += k * q[1]; esc += k * q[2] * (0.6 + 0.4 * crece); a += k * q[3] * (0.6 + 0.4 * crece); rx += k * p.rx; ry += k * (p.ry + (p.spin ? giroM : 0)); spin += k * p.spin;
+      // la oscilación pasa por el perfil puro hacia los 3 s (el final de la intro)
+      var osc = reduce || !p.osc ? 0 : p.osc * Math.sin((t / 1000 - 3) * 6.2832 / 13);
+      var flo = reduce || !p.flota ? 0 : 0.015 * q[2] * Math.sin(t / 1000 * 6.2832 / 9);
+      // ronda 6: con la imagen, el cerebro mira de frente (es una foto: girarlo la deformaría) y la oscilación
+      // pasa a ser una deriva lateral suave, la misma para la imagen y sus puntos
+      var deFrente = imgLista && p.e === 0, rxP = deFrente ? 0 : p.rx, ryP = deFrente ? 0 : p.ry + osc;
+      if (deFrente) cx += k * osc * 0.16 * q[2];
+      w[p.e] += k; cx += k * q[0]; cy += k * (q[1] + flo); esc += k * q[2] * (0.6 + 0.4 * crece); a += k * q[3] * (0.6 + 0.4 * crece); rx += k * rxP; ry += k * (ryP + (p.spin ? giroM : 0)); spin += k * p.spin;
       b += k * (nombre === 'ia' ? 0.2 + 0.96 * crece : p.b);
       if (nombre === 'oficina') ofi += k;
       if (nombre === 'metodo') met += k;
       if (nombre === 'ia') capa += k;
     });
+    // ronda 5: en la intro el cerebro es el protagonista: brillo entero; al cerrarse vuelve en 0,9 s al
+    // brillo del hero, sin salto
+    var fI = intro.activa ? 1 : (intro.sale ? 1 - suave((t - intro.sale) / 900) : 0);
+    if (fI > 0) a += (1 - a) * fI;
+    // ronda 6: la imagen, entera a lo ancho (en móvil y tableta vertical mandaba el ancho, y se salía)
+    var kI = imgLista ? w[0] : 0;
+    if (kI > 0) {
+      var escMax = 1.88 * (innerWidth / innerHeight) / (imgLista.med[0] * 2 * (3 / 4.2) * 0.9);
+      if (esc > escMax) esc += (escMax - esc) * kI;
+    }
     okIA += ((iaP >= 0.999 ? 1 : 0) - okIA) * (reduce ? 1 : Math.min(1, dt * 3));
     var bm = null;
-    if (boom) { var pb = (t - boom.t0) / 2800; if (pb >= 1 || reduce) boom = null; else bm = [boom.x, boom.y, pb]; }
+    // ronda 5: la explosión dura 1,7 s (antes 2,8): se abre poco y vuelve antes
+    if (boom) { var pb = (t - boom.t0) / 1700; if (pb >= 1 || reduce) boom = null; else bm = [boom.x, boom.y, pb]; }
+    // ronda 6: al estallar, la imagen se funde hacia sus puntos en 0,1 s y vuelve en los últimos 0,37 s, cuando
+    // ya se han recompuesto; mientras, la nube gira un poco (es 3D de verdad: cada punto tiene su profundidad)
+    var verImg = kI, giroB = 0;
+    if (bm && kI > 0) {
+      verImg *= 1 - (bm[2] < 0.06 ? bm[2] / 0.06 : (bm[2] > 0.78 ? Math.max(0, (1 - bm[2]) / 0.22) : 1));
+      giroB = 0.45 * Math.sin(Math.PI * bm[2]) * kI;
+    }
+    // y en la intro aparece cuando los puntos ya están casi en su sitio
+    var bAct = intro.activa ? intro.build : b;
+    verImg *= acota((bAct - 0.85) / 0.3, 0, 1);
+    // al cerrarse la intro el lienzo sigue 0,9 s por ENCIMA de la página: la imagen taparía el título, así que
+    // cede a sus puntos (más sueltos) y vuelve cuando el lienzo ya está detrás
+    if (intro.sale && t - intro.sale < 1500) verImg *= t - intro.sale < 900 ? 1 - suave((t - intro.sale) / 300) : suave((t - intro.sale - 900) / 600);
     if (!reduce) giro += dt * spin;
     raton.ax += (raton.x - raton.ax) * 0.05; raton.ay += (raton.y - raton.ay) * 0.05;
     for (var k = 0; k < 4; k++) estela[k * 3 + 2] = reduce ? 0 : Math.max(0, estela[k * 3 + 2] - dt * 1.05);
     var u = {
       w: w, t: t / 1000, build: intro.activa ? intro.build : b, alpha: a, esc: esc, cy: cy, cx: cx,
       deriva: reduce ? 0 : 0.012 + 0.02 * (1 - ofi), sz: m ? 1 : 1.05,
-      rotY: ry + (reduce ? 0 : raton.ax * 0.4), rotX: rx + (reduce ? 0 : raton.ay * 0.14),
+      // el ratón gira la figura; a la imagen, que no se gira, la desplaza un poco (parallax)
+      rotY: ry + giroB + (reduce ? 0 : raton.ax * 0.4 * (1 - kI)), rotX: rx + (reduce ? 0 : raton.ay * 0.14 * (1 - kI)),
       estela: estela, radio: m ? 0.2 : 0.15,
       sel: estado.sel, selW: ofi, lit: estado.lit, litW: met,
-      capa: capa, ok: okIA, boom: bm
+      capa: capa, ok: okIA, boom: bm, pulso: reduce ? 0 : 1,
+      // ronda 6: cuánto se ve la imagen, y su respiración de brillo (±8 % en 5 s; quieta sin movimiento)
+      img: verImg, respira: reduce ? 1 : 1 + 0.08 * Math.sin(t / 1000 * 6.2832 / 5)
     };
+    if (kI > 0 && !reduce) { u.cx += raton.ax * 0.04 * kI; u.cy -= raton.ay * 0.03 * kI; }
     fondo.pinta(u); ultU = u;
     estado.oficina = ofi;
     colocaEtiquetas(ofi);
@@ -256,7 +332,7 @@
   var avance = document.getElementById('intro-avance');
   function cierraIntro() {
     if (!intro.activa) return;
-    intro.activa = false; intro.build = 2;
+    intro.activa = false; intro.build = 2; intro.sale = performance.now();
     introEl.classList.add('fuera'); introUi.classList.add('fuera');
     document.body.classList.remove('intro-on');
     setTimeout(function () { fondoCv.classList.remove('arriba'); introEl.hidden = true; introUi.hidden = true; }, 900);
@@ -269,13 +345,17 @@
     fondoCv.classList.add('arriba'); document.body.classList.add('intro-on');
     document.getElementById('intro-saltar').addEventListener('click', cierraIntro);
     addEventListener('keydown', function (e) { if (e.key === 'Escape') cierraIntro(); });
-    setTimeout(cierraIntro, 4200); // salida de emergencia
+    // ronda 5: el cerebro se empieza a construir cuando hay puntos (llega la imagen o, a los 1,6 s, el
+    // respaldo); la cuenta de la intro y su salida de emergencia arrancan entonces
+    intro.dur = 2600;
+    alArrancar.push(function () { intro.t0 = performance.now(); setTimeout(cierraIntro, 4200); });
   }
+  alArrancar.push(function () { if (reduce) pintaFondo(0); });
 
   /* bucle único de animación (sin movimiento reducido) */
   function marco(t) {
     if (intro.activa) {
-      var p = acota((t - intro.t0) / intro.dur, 0, 1);
+      var p = fondoListo ? acota((t - intro.t0) / intro.dur, 0, 1) : 0;
       intro.build = 1.16 * (1 - Math.pow(1 - p, 3));
       avance.style.width = (p * 100).toFixed(2) + '%';
       if (p >= 1 && !intro.cerrando) { intro.cerrando = true; setTimeout(cierraIntro, 450); }
@@ -543,6 +623,12 @@
     if (!fondo || !ultU || boom || ultU.build < 0.5 || ultU.alpha < 0.4) return false; // en nube (build 0) no hay figura que tocar
     if (e.target && e.target.closest && e.target.closest(NO_FIGURA)) return false;
     var c = fondo.proyecta(0, 0, 0); if (!c) return false;
+    // ronda 6: con la imagen, una elipse de su tamaño (es más ancha que alta)
+    if (imgLista && ultU.w[0] > 0.5) {
+      var s = ultU.esc * (3 / 4.2) * innerHeight / 2;
+      var ex = (e.clientX - c[0]) / (imgLista.med[0] * 0.88 * s), ey = (e.clientY - c[1]) / (imgLista.med[1] * 0.9 * s);
+      return ex * ex + ey * ey < 1;
+    }
     var rad = 0; for (var k = 0; k < 6; k++) rad += ultU.w[k] * RADIO[k];
     var R = rad * ultU.esc * innerHeight * 0.36, dx = e.clientX - c[0], dy = e.clientY - c[1];
     return dx * dx + dy * dy < R * R;

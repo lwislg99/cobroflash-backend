@@ -196,3 +196,110 @@ A9: sin fallo que generalice — fase de propuesta, todo fuera del repo; lo que 
 - Guards de S3 (`C:/yaqu-wt/s3-10dic-2004`, con `CONSULTORIA_PUBLIC` = este árbol): **peso 0 · 0 — 88,6 KB viajan** (ronda 3: 80,9); **pantalla 0 · 0** (sin desbordes, toques ≥ 44 px a 390, 174/178 textos AA); **sin-movimiento 0 · 0**; **texto 83** (arriba).
 - Mi banco (Playwright, fotos en `consultoria-v3-propuesta/ronda4/capturas/{antes,despues}/`): 0 desbordes y 0 errores de consola a 1280, 390 y 390 reducido (la sonda caza su control positivo); contraste calculado: cifra contando 15,18:1, asentada 18,59:1.
 - Rendimiento, ronda 3 contra ronda 4 en el MISMO banco (390×844, DPR 2,5, CPU ×4; la ronda 3 servida interceptando sus ficheros de `c4217534f`): 60 fps en héroe, oficina, IA y carrusel en las dos — **ojo: la GPU es la del escritorio, así que es una cota optimista**. Coste de calcular las formas al cargar (CPU ×4): ronda 3 75-141 ms, ronda 4 108-143 ms (en móvil se queda en 7.000 puntos; 16.000 en escritorio).
+## Ronda 5 — el cerebro, rehecho desde una malla anatómica (S7, 11-dic-2026)
+
+**Encargo:** brief del fundador del 11-dic (tarjeta `mira-consultoria-r4`: «el cerebro sigue siendo un desastre… cuando clicas y explota creo que explota demasiado»; texto en `consultoria-v3-propuesta/ronda5/BRIEF-del-fundador-11dic.txt`), con los límites del orquestador (licencia verificada, sin dependencias, peso declarado, explosión contenida, rendimiento, textos).
+
+**La malla — procedencia y licencia (verificadas en su página de origen):**
+- **«Brain, Male», v1.3**, Human Reference Atlas (HRA), publicada en NIH 3D como **3DPX-020960** (https://3d.nih.gov/entries/3DPX-020960). Su página dice: «In version v1.3, an update in licensing occurred; this brain model is now licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).», y el distintivo enlaza a https://creativecommons.org/licenses/by/4.0/. Creada a partir del **Allen Human Reference Atlas – 3D, 2020** (Ding et al. 2016), cuyo README declara CC BY 4.0 desde el 1-sep-2022 (https://download.alleninstitute.org/informatics-archive/allen_human_reference_atlas_3d_2020/version_1/README.pdf).
+- Fichero: `3d-vh-m-allen-brain.glb`, de la CDN del propio HRA: https://cdn.humanatlas.io/digital-objects/ref-organ/brain-male/v1.3/assets/3d-vh-m-allen-brain.glb — 11.977.312 B, SHA-256 `2B9AD5B53E40E9F0936DA74F7BE38D2EED15604E26358C3870A0EA13499B9A35`. 283 mallas (141 estructuras × 2 hemisferios), 656.268 triángulos, sin Draco ni extensiones.
+- **No encontrado:** la página del objeto digital del HRA (`lod.humanatlas.io` y `purl.humanatlas.io` dan 404) ni un texto de cita propio del HRA. La licencia está verificada en NIH 3D y en el README de Allen, no en humanatlas.io.
+- **CC BY obliga a una atribución VISIBLE.** Propuesta de texto (va al orquestador con `sf`; **NO está en la página**): «Modelo del cerebro: "Brain, Male" v1.3, Human Reference Atlas (NIH 3D 3DPX-020960), a partir del Allen Human Reference Atlas – 3D, 2020 · CC BY 4.0 · modificado». **Sin esa línea firmada y puesta, esta ronda NO se puede publicar.**
+- **Cambios sobre el original** (CC BY pide indicarlos): se quitan las estructuras interiores (núcleos, ventrículos, tálamo, sustancia blanca, cuerpo calloso…), se muestrea la superficie **por área de triángulo**, se descartan las caras que no se ven desde fuera, se cuantiza y se le añade una médula y una base de anillos dibujadas por el motor.
+- **Validada en sólido antes de poner puntos** (perfil y tres cuartos, sin efectos): se reconoce, con circunvoluciones, cerebelo y tronco diferenciados. Fotos en `consultoria-v3-propuesta/ronda5/validacion-solida/` (banco `herramientas/valida.html`, fuera del repo).
+
+**Cómo se generan los binarios (fuera de la página y del repo):** `consultoria-v3-propuesta/ronda5/herramientas/genera-cerebro.mjs` (Node, sin dependencias, lee el GLB como datos). **Hallazgo medido:** cada estructura del atlas es un sólido CERRADO, así que el 46 % del área muestreada caía en caras interiores (la base de cada circunvolución, el contacto entre vecinas), y eso era el ruido de la primera prueba. Ahora se toman candidatos por área y solo quedan los visibles desde fuera: z-buffer por software desde 80 direcciones, y vale el punto que esté en la capa más cercana en al menos 2. Son visibles el 27,4 % de los candidatos, y el coseno medio de la normal con la del vecino más cercano sube de 0,45 a 0,82. Luego se mide la curvatura de cada punto (cresta o surco) y se eligen 48.000 de 96.000 visibles, con el triple de peso en el fondo de los surcos, que es la línea que dibuja cada circunvolución.
+- Formato `YQC1` (gzip): códigos Morton de 10 bits por eje en diferencias varint, normal octaédrica 6+6 bits, región (corteza, cerebelo o tronco) y curvatura de 6 bits. El navegador lo descomprime con `DecompressionStream`; si no puede, se usa el respaldo.
+- `public/consultoria/cerebro-a.bin`: 24.000 puntos, 104.330 B. `cerebro-b.bin`: 24.000 puntos, 104.224 B. El móvil carga solo `a`; el escritorio, `a` + `b`.
+
+**Motor (`particulas.js`, sin librerías: sigue siendo el WebGL 1 propio):**
+- La normal real viaja en el mismo atributo `aG`, que pasa a `vec4`, para no pasar de 8 atributos. La curvatura va en el largo de esa normal.
+- Primero se pinta una superficie oscura (discos color sombra `#10392F` apagado) que escribe profundidad, y después los puntos, con prueba de profundidad y sin escribirla. Así lo de detrás ya no se suma a lo de delante.
+- Fresnel en las paredes de los surcos y fondo de surco encendido. De frente la corteza queda tenue y de canto, encendida.
+- Pulsos selectivos: dos frentes finos que recorren la corteza y encienden uno de cada dos puntos.
+- Mezcla «encima» en el cerebro y aditiva en las demás formas.
+- Puntos de 0,8 a 1,8 px CSS, con realces de hasta unos 3 px y un halo tenue que hace de resplandor.
+- Colores del brief: `#47E6AA`, `#82FFD1` y `#10392F`. Las monedas siguen en el Verde Vivo de DESIGN.md.
+- Tres anillos finos y un foco donde la médula toca la base.
+- Con menos puntos (móvil), cada uno brilla un poco más (`uDen`).
+
+**Página (`consultoria.js`):**
+- **Postura:** de perfil, con el frente a la izquierda como ref-obj4. Ya no gira de forma continua: oscila ±8° en 13 s (pasa por el perfil puro hacia los 3 s) y flota un 1,5 %. La cámara va apenas por encima.
+- **Tamaño:** el cerebro no pasa de unos 860 px CSS de alto; más grande, con 48.000 puntos, se ve ralo (medido a 1920×1080).
+- **Hero e intro:** en el hero el cerebro va detrás del título con brillo 0,62 (antes 1), porque compitió con el texto. En la intro va con brillo entero. Al cerrarse la intro, la superficie oscura se desvanece mientras el lienzo sigue encima de la página, para no tapar el título.
+- **Explosión contenida:** se abre a un tercio de lo que se abría antes, la caída es menor, salen menos monedas y dura 1,7 s en vez de 2,8. Con movimiento reducido sigue sin haberla.
+- **Carga:** la malla se pide después del primer pintado (medido: primer pintado a 40 ms y la petición a 140 ms). El motor nace sin puntos y calcula las formas cuando llega la malla. Si a los 1,6 s no ha llegado, o el navegador no sabe descomprimir, arranca con el cerebro calculado de la ronda 4 y su densidad (7.000 / 16.000). Probado cortando los `.bin`: arranca sin errores propios.
+- **DPR:** como máximo 2 en escritorio y 1,5 en móvil.
+- **Pausa:** el lienzo es fijo, así que nunca sale de pantalla. Con la pestaña oculta no se pinta (`document.hidden` y rAF).
+- **Movimiento reducido:** el cerebro queda quieto, sin oscilar, flotar, pulsar ni explotar.
+- **Sin WebGL:** no hay respaldo estático (no lo había antes); queda pendiente.
+
+**Medido (11-dic, un solo navegador, Playwright sobre la GPU de esta máquina, así que es una cota optimista):**
+- 60 fps a 1920×1080, en la intro y en el hero. 60 fps a 390×844, también con la CPU ×4.
+- Decodificar: 17 ms los 48k y 21 ms los 24k con CPU ×4.
+- Calcular las seis formas: 95 ms con 48k y 149 ms con 24k a CPU ×4 (ronda 4: 108-143 ms con 7k).
+- **Guards de S3** (con `CONSULTORIA_PUBLIC` apuntando a este árbol):
+  - **peso 0 · 0**: viajan 196,7 KB a 390 px (escena 3D 101,9 KB) y 298,4 KB a 1440 px (escena 3D 203,7 KB). Techos: 400 KB en total y 250 KB de escena.
+  - **pantalla 0 · 0**.
+  - **sin-movimiento 0 · 0**.
+  - **texto 0 · 0** («ni una palabra fuera de la copia firmada»: esta ronda no añade texto visible).
+- **Tests:** los 10 ficheros que tocan la consultoría o los ficheros públicos dan 99/101, con 2 saltados que son de Postgres con turno. Además, `scrum514`, `scrum709`, `scrum1215i` y `scrum1956c` dan 57/57.
+- **Consola:** limpia a los cinco tamaños. Los únicos errores salen de la prueba de respaldo, que corta los `.bin` a propósito.
+
+**Capturas** (mismas condiciones antes y después: Playwright, DPR 1, intro a los 3 s, hero a los 5,6 s, IA centrada a los +3,5 s):
+- Carpetas: `consultoria-v3-propuesta/ronda5/capturas/{antes,despues}/{intro,hero,ia}-{1440x900,1920x1080,768x1024,390x844,320x568}.png`.
+- Además: `despues/explosion-{pico,vuelta}-1440x900.png`, `despues/respaldo-sin-malla-intro-1440x900.png`, `despues/reducido-hero-1440x900.png` y `ronda5/capturas/lado-a-lado-ref-obj4.png`.
+
+**Lo que falta para llegar a ref-obj4 (MI LECTURA del lado a lado):**
+- La anatomía se reconoce: perfil, surcos, cerebelo, tronco y anillos.
+- Falta el resplandor: la referencia tiene un bloom fuerte. Hacerlo de verdad pide una pasada a textura y un desenfoque; se puede hacer en WebGL 1, sin librerías, en una ronda aparte.
+- Falta densidad en pantallas grandes: más puntos es más peso, y caben unos 55-60k bajo el techo de 250 KB de escena.
+- **`.gitattributes`** (no es mi carril): no declara `*.bin` como binario. Git lo detecta solo (el gzip lleva bytes nulos), pero conviene declararlo; lo apunto para quien lo lleve.
+
+## Ronda 6 — el cerebro es la imagen del fundador (S7, 11-dic-2026)
+
+**Cambio de rumbo:** decisión del fundador a las 09:56Z en la tarjeta `mira-cerebro-r5` («no me acaba de gustar… las fotos las he generado yo con ChatGPT, son mías… que quede más real, eso queda cutre»), que el orquestador transmite. **Queda anulado** lo de la ronda 5 en adelante: la malla NIH/HRA y la ronda de bloom que se encargó después.
+- `cerebro-a.bin` y `cerebro-b.bin` salen del repo. El trabajo de bloom no llegó a commit: está guardado en `git stash` («S7 ronda 6 bloom ANULADA») y como parche en `consultoria-v3-propuesta/ronda5/anulado-ronda6-bloom/`.
+- **Atribución CC BY:** ya no hace falta. Nunca llegó a la página (en la ronda 5 quedó como propuesta), así que no hay que quitar nada. El registro de la ronda 5, arriba, sigue siendo historia.
+- Los binarios de la malla siguen en el historial de esta rama (el commit 959f84017, sin empujar), unos 208 KB. Si se quiere que no viajen, hay que aplastar ese commit antes de empujar; no lo he hecho por mi cuenta.
+
+**La imagen.** Base: `ref-obj4.png` del fundador (1672×941). Es suya, así que no lleva licencia de terceros.
+- Recorte al cerebro de 1120×860 px (desde x 340, y 40).
+- El negro de la imagen, que es (0,1,2), se lleva a 0.
+- Una superelipse de exponente 4 funde a negro solo el borde del recorte (entera hasta 0,9). La primera prueba, con una elipse, oscurecía el lóbulo frontal.
+- Se codifica como WebP en el propio navegador (`canvas.toBlob`), sin dependencias nuevas:
+  - `public/consultoria/cerebro-1120.webp`: 157.544 B, para escritorio.
+  - `public/consultoria/cerebro-640.webp`: 50.360 B, para móvil y tableta vertical.
+
+**Cómo se ve.**
+- **Reposo:** la imagen tal cual, en una pasada de WebGL. Se compone como luz (alfa = su canal más brillante), así que no se ve el recorte. Encima lleva tres cosas:
+  - respiración del brillo, ±8 % en 5 s;
+  - chispas: dos frentes finos que encienden los puntos de los surcos más brillantes, cada uno sobre su píxel;
+  - deriva lateral de unos 20 px en 13 s y parallax con el ratón.
+  
+  De frente, sin giro que deforme la foto.
+- **Partículas:** salen de los píxeles de la imagen, más donde hay más luz. Son 45.000 en escritorio y 20.000 en móvil, y cada una lleva la luz y la blancura de su píxel. Su profundidad combina una cúpula sobre la silueta del cerebro con el relieve que da la luz. Cada punto se corrige para que, sin giro, caiga exactamente sobre su píxel.
+- **Intro:** los puntos se juntan y la imagen aparece cuando ya están en su sitio. Al cerrarse la intro, la imagen cede a sus puntos durante 0,9 s, para no tapar el título mientras el lienzo sigue encima.
+- **Clic:** la imagen se funde hacia sus puntos en 0,1 s. Los puntos estallan con la fuerza de la ronda 5 (un tercio, 1,7 s) y la nube gira hasta 0,45 rad: es 3D de verdad. La imagen vuelve en los últimos 0,37 s. La zona de clic es ahora una elipse del tamaño de la imagen; el círculo anterior no alcanzaba sus lados.
+- **Encuadre:** la imagen mide 2,2 unidades de alto. En la intro a 1920×1080 el cerebro ocupa ~70 % del alto. En vertical (móvil, 768) manda el ancho: la imagen cabe entera.
+- **Movimiento reducido:** imagen quieta (dos fotos con 1,5 s de diferencia salen idénticas), sin intro ni explosión.
+- **Sin WebGL:** la propia imagen, fija y decorativa (`alt=""`, `aria-hidden`), detrás del título. Se compone con `mix-blend-mode: screen`, y el hero lleva el fondo de la página para que no se vea el recorte.
+- **Respaldo:** si la imagen no ha llegado a los 1,6 s, arranca el cerebro calculado de la ronda 4, y cambia a la imagen cuando llega.
+- **Otras secciones:** el núcleo de la oficina y la IA propia vuelven al cerebro calculado (en la ronda 5 usaban la malla). Siguen girando en 3D, que es lo suyo.
+
+**Medido (11-dic, un solo navegador, Playwright con DPR 1 y la GPU de esta máquina, así que es una cota optimista):**
+- 61 fps en el hero a 1920, 1440, 768, 390 y 320. 61 fps también a 390 con la CPU ×4. 62 fps durante la explosión.
+- La imagen se pide después del primer pintado: entre 99 y 235 ms desde el inicio de la carga, según el tamaño.
+- **Guards de S3** (con `CONSULTORIA_PUBLIC` apuntando a este árbol):
+  - **peso 0 · 0**: viajan 144,9 KB a 390 px (imagen 49,2) y 249,6 KB a 1440 px (imagen 153,9). Los `.webp` cuentan como «imágenes», no como escena 3D.
+  - **pantalla 0 · 0**.
+  - **sin-movimiento 0 · 0**.
+  - **texto 0 · 0**.
+- **Tests:** 15 ficheros (los de consultoría y ficheros públicos, más `scrum514`, `scrum709`, `scrum1215i`, `scrum1956c`, `scrum480` y `scrum1866`) dan 156/158. Los 2 saltados son de Postgres con turno.
+- **Consola:** limpia en los 5 tamaños, con movimiento reducido y sin WebGL.
+
+**Capturas** en `consultoria-v3-propuesta/ronda6-imagen/capturas/`:
+- `intro-*` y `hero-*` a 1920×1080, 1440×900, 768×1024, 390×844 y 320×568.
+- `lado-a-lado-ref-obj4-*` en los mismos 5 tamaños.
+- `reducido-hero-1440x900.png` y `sin-webgl-hero-1440x900.png`.
+- **MI LECTURA del lado a lado:** en reposo es la misma imagen. La diferencia es el encuadre: le faltan las estelas de la esquina de la referencia, que quedan fuera del recorte.
