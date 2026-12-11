@@ -49,6 +49,24 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: 'return rol;',
     cae: 'SCRUM-1956i · ①②④ solo una palabra, principio de una forma de una palabra, y solo roles de texto',
   },
+  { // sin ②: «Razón» (solo empieza «razon social») y «Last» («last name») se adivinan.
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'if (!empiezan.some(([, , unaPalabra]) => unaPalabra))',
+    a: 'if (false)',
+    cae: 'SCRUM-1956i · ①②④ solo una palabra, principio de una forma de una palabra, y solo roles de texto',
+  },
+  { // «ignorar» del modelo sobre lo adivinado vuelve a pegarse (quitaría el dato si se acepta).
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: "if (col.origen === 'abreviatura' && rol === 'ignorar')",
+    a: 'if (false)',
+    cae: 'SCRUM-1956i · «NOM.», «Domic.», «Pobl.» (con punto o sin él) se adivinan, y la persona lo puede cambiar',
+  },
+  { // lo adivinado ya no se le enseña al modelo: no podría discrepar.
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: "(c.origen === 'ninguno' || c.origen === 'abreviatura') && c.muestras.length > 0",
+    a: "c.origen === 'ninguno' && c.muestras.length > 0",
+    cae: 'SCRUM-1956i · «NOM.», «Domic.», «Pobl.» (con punto o sin él) se adivinan, y la persona lo puede cambiar',
+  },
   { // sin la regla entera: «NOM.», «Domic.», «Pobl.» vuelven a `ignorar`.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
     de: "columnas[k.j] = { ...columnas[k.j], rol: k.rol, origen: 'abreviatura' };",

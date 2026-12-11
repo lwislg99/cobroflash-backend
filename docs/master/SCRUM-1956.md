@@ -605,3 +605,120 @@ Decisión de S1, **revisada por el orquestador** (11-dic, por mensaje; MI LECTUR
 - **Qué cayó.** El PR #3631 (1956e) salió rojo en el CI por `tests/scrum262-telefonos-de-prueba.test.mjs`. Había cinco teléfonos de rango real escritos en campos de teléfono, en tests de la cadena: `scrum1956-banco-por-causa` :121 y :167, `scrum1956b-motor-nif-y-nombre` :58 y `scrum1956e-columnas-por-contenido` :54 (dos). El `pre-push` no corre ese guard, y por eso salió verde en local.
 - **Qué se hizo** (commit `a9fc8c69dd641351d79e037bc94e414d46cf4aab`). Se cambiaron los DATOS y el guard quedó intacto. Eva y el fijo «que no está en la fila» pasan al rango imposible (`34 0…`), que el motor cuenta como fijo: ninguno de esos casos prueba móvil frente a fijo. En 1956e ①, el fijo pasa a `000550101`. El móvil NO puede pasar al rango imposible: el caso prueba que la columna de móviles llega a `mobile` por su contenido, y el motor solo llama móvil a un 6/7 (`normalizarTelefono`, motor.ts). Ese móvil se comprueba como cadena de formato (`assert.equal(mobile, …)`), igual que `tests/scrum1136-columnas-reconocidas-llegan.test.mjs`. Es el recorte que el propio guard declara («NO vigila los números usados como CADENA para probar formato»).
 - **Medido.** Los 4 ficheros (262 incluido): 32/32. Vecinos, 26 ficheros: 252/252, 0 saltados. `npm run pre-push`: salida 0. #3631 entró en `main` como `d2de7ed450154d5cc8dbc37592e16337cffc7585`.
+
+---
+
+# SCRUM-1956i · las abreviaturas MUY CLARAS de un rol de texto se adivinan, y se pueden cambiar (S1, apéndice)
+
+**Medido contra:** `origin/main` = `d2b773ed181cab202895b77acb140d81c2f0bbdc` · registro escrito a las 2026-12-11T14:41Z (cabecera `Date` de GitHub). Durante la medida `main` avanzó a `13994ea77e8b3f1db4c00ea60625aaf39cad21ab` (solo `docs/master/SCRUM-1954*`, fuera de esta zona); se trae con `git merge origin/main` al final.
+
+A9: sin fallo que generalice — dos fallos míos, ninguno nuevo: (1) un `[IO.File]::ReadAllText/WriteAllText` con ruta RELATIVA resolvió contra el directorio del proceso y dejó un fichero vacío en el checkout compartido; lo vi en el acto (0 bytes, creado por mí) y lo quité. La trampa ya está escrita en `docs/equipo/00-normas-comunes.md` («`[IO.File]::ReadAllText('ruta/relativa')` resuelve contra el directorio del PROCESO»). (2) Dos fixtures del test nuevo no tenían dos cabeceras del diccionario, y el motor no encontraba la fila de títulos: el primer rojo caía por eso y no por la regla. Lo cazó leer en qué línea caía cada rojo; se corrigió el fixture y se repitió el rojo contra la base.
+
+11-dic-2026 · worktree `C:/yaqu-wt/s1-11dic-1956i` · rama `scrum-1956i-abreviaturas` (la `h` está reservada; la `i` era la primera libre: `git log --all` sin `SCRUM-1956i`, `ls-remote` sin ramas `scrum-1956*`) · sesión S1. Encargo del orquestador. LOCAL, sin empujar. Sin esquema, BD, dinero, flags ni red; nada del merchant 47; datos 100 % sintéticos. Ni textos ni pantalla.
+
+**Decisión del fundador** (panel, tarjeta `decision-ia-abreviaturas`, 2026-12-11T06:52:44Z, literal): «peus dria que las muy clara las adivine pero aun asi te deje modificarlo pro si se equivoca». Opción B: lo muy claro se adivina solo, y la persona lo puede corregir.
+
+## PASO 0 (corrido hoy, sobre la base)
+
+`analizar` del motor de `main` sobre el banco: «Poblac.» (H2), «Domic.» y «Pob» (H3b), «NOM.», «DOMIC.» y «POBL.» (H5b) salen `ignorar/ninguno`. H5b: 0/32 puntos sin editar. El defecto existe.
+
+## La regla (`abreviaturaClara` y el bloque 1956i de `proponerColumnas`, `motor.ts`)
+
+Se adivina una columna SOLO si se cumple todo:
+
+1. la cabecera es UNA palabra de 3 letras o más, con punto final o sin él (`/^\p{L}{3,}\.?$/u`): «NOM.», «Domic», «Pobl.» sí; «Nom. cliente», «C.Post», «E-mial», «No.» no;
+2. alguna forma del diccionario que empieza así es de UNA palabra: «Razón» solo empieza «razon social» y «Last» solo «last name»: no;
+3. todas las formas del diccionario que empiezan así son del MISMO rol; si son de dos, es ambigua y no se adivina;
+4. ese rol es de TEXTO (nombre, apellidos, dirección, ciudad, provincia). Teléfono, correo, NIF y CP ya los decide el contenido (1956e). Notas y contacto no se adivinan: se lo tragan todo, y sus abreviaturas chocan con otras palabras («Com.» puede ser «Comercial»; «Cont.», «Contrato»);
+5. el CONTENIDO no la contradice: si la mayoría estricta de sus celdas valida como teléfono, correo, NIF o CP (`validaComoDato`, el de 1956g), gana el contenido, igual que en 1956e. Va DESPUÉS del contenido: lo que el contenido ya decidió no llega aquí;
+6. ninguna otra columna tiene ya ese rol, ni otra abreviatura lo adivina. Si compiten, no se adivina ninguna. Roles distintos no compiten: «Nombre» reconocida y «Apell.» adivinada se suman en el nombre.
+
+Población de la regla 3 (A3): con el diccionario de hoy hay **251** principios de 3+ letras y **0** son de dos roles. Hoy la regla es defensiva: no tira nada del diccionario real. Se prueba con un diccionario de ensayo (parámetro `formas` de `abreviaturaClara`; por defecto, el real).
+
+El diccionario EXACTO no cambia. Las formas compuestas se escriben ahora con su espacio («razon social»), y la cabecera se compara con `normalizarCabecera`. Comprobado: **68 pares forma→rol antes, 68 después, el mismo conjunto**.
+
+## Lo adivinado se puede corregir, y se marca con lo que ya existe
+
+- **Corregir: SÍ, ya existe.** La vista previa (`public/dashboard/js/importadorVistaPrevia.js:307`) pinta un `<select>` por columna con todos los roles, y la guía firmada dice «Cambia cualquier columna si no es lo que pone». El motor lo respeta (ley ②, `planConMapeo`; caso «… y la persona lo puede cambiar» del test).
+- **Marca en los DATOS:** la columna sale con origen `abreviatura`, un código interno nuevo de `OrigenColumna` que no se enseña. MI LECTURA: no es un estado de la Parte L. Es el campo efímero del plan de vista previa, como `contenido` o `ninguno`, que no está en el máster ni se guarda en la base. Sin ese origen, lo adivinado tendría que fingirse `diccionario` (y entonces reclamaría campos en la competencia de 1956e, que es otra cosa) o `ninguno` (con un rol puesto, cosa que el motor declara imposible). **Si el orquestador lo cuenta como estado nuevo, es la pieza que hay que revisar.**
+- **Marca a la VISTA: con el mecanismo de sugerencia y discrepancia que ya existe.** Lo adivinado se le sigue enseñando al modelo, igual que antes (eran columnas `ninguno` y se le preguntaba igual). Si el modelo dice otro rol, sale con `discrepa: true` y la vista previa enseña el botón «Sugerencia: …» ✦, un texto ya firmado. Si dice «ignorar», la pista se tira, igual que sobre una cabecera reconocida: solo quitaría el dato, y aceptarla restaría puntos (lo que 1956g ya prohíbe).
+- 🔴 **PARADA, lo que NO está hecho:** cuando el modelo está de acuerdo o no se le consulta, una columna adivinada se ve en pantalla igual que una reconocida. Para enseñar «esto lo hemos deducido del título» hace falta un TEXTO nuevo y tocar la pantalla. La pantalla es de S2 y el texto lo firma el orquestador. No lo he hecho. Propuesta de literal, para firmar o descartar: «Lo hemos deducido del título «{cabecera}». Cámbialo si no es.»
+
+## Antes → después
+
+**Banco de SCRUM-1949** (H a H4b, motor real de `dist/`, 108 cifras ancladas): **12 mejoran, 0 empeoran, 96 iguales.**
+
+| familia | variante | 0 ediciones | 1 edición | con la cinta | `edicionesCinta` |
+|---|---|---|---|---|---|
+| H2 («Poblac.») | tal cual | 75 → **82** | 82 = | 82 = | 1 → 0 |
+| H2 | NIF válido | 80 → **87** | 87 = | 87 = | 1 → 0 |
+| H3b («Domic.», «Pob») | tal cual | 44 → **63** | 54 → **71** | 62 → **71** | 2 → 1 |
+| H3b | NIF válido | 59 → **78** | 69 → **86** | 77 → **86** | 2 → 1 |
+| H, H3a, H4a, H4b | las dos | = | = | = | = |
+| registro (H4 tal cual, cinta) | | **155/176 =** | | | |
+
+Sobrantes y pérdidas en silencio: 0 en todas, antes y después. Ley ①: el mismo plan con cerebro y sin él en los 12. `puntosCintaSinDiscrepa` (sin anclar) H3b 62 → 71 y 77 → 86. `edicionesCinta` baja porque las pistas «Poblac.» = ciudad y «Domic.» = dirección ya no hacen falta: lo pone el código. Queda «E-mial» = correo.
+
+**H5** (fixtures en `main`, sin cinta en `main`; 0 y 1 edición): H5b **0 → 32/32** y 25 → 32/32 con una edición, en las dos variantes. H5a, H5c y H5d no cambian.
+
+**Columnas adivinadas en los 11 juegos (H a H5d): exactamente 6**: «Poblac.» (H2), «Domic.» y «Pob» (H3b), «NOM.», «DOMIC.» y «POBL.» (H5b). Ninguna más.
+
+**H6 ciego** (`node scripts/banco-ciego-h6.mjs --arbol …`, huella `cf7e5624…` ✔, controles del instrumento 6/6 en las dos pasadas). Base: el motor de `main` compilado aparte, y la carpeta borrada después. Después: esta rama.
+
+| | puntos0 | puntos1 |
+|---|---|---|
+| base `d2b773ed1` (motor.js `239ed9ed…`) | 74/328 | 174/328 |
+| 1956i (motor.js `9e6e4158…`) | 74/328 | 174/328 |
+
+**H6 no se mueve ni un punto**: los seis juegos dan las mismas dos cifras antes y después. Sobrantes 0, silencio 0. MI LECTURA, sin haber mirado el examen: o H6 no trae abreviaturas de una palabra de un rol de texto, o están en ficheros donde el motor no encuentra la fila de títulos. Lo que sí dice la cifra: la subida de H2, H3b y H5b **no se ve en el ciego**. No empeora nada, pero tampoco demuestra que generalice.
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956i-abreviaturas-claras.test.mjs`, 6 casos. Contra el `dist/` de la base: **6 rojos**, cada uno en su aserción objetivo. ③ cae con `TypeError` porque la función no existía. En ⑤ y ⑥ los controles negativos pasan ya en la base y cae el control positivo, como debe. Con la regla: 6/6.
+
+Controles negativos: «Nom. cliente», «No.», «Razón», «Last», «Not.», «Cont.», «Pos.», «Com.», «Tfno.», «C.Post», «E-mial», «NOMBRE COMUNIDAD» no se adivinan. Un principio de dos roles no se adivina (diccionario de ensayo). «Pobl.» llena de CP sale `cp/contenido`, no ciudad. «NOM.» con correos junto a «Email» se queda en `ignorar`. «Domic.» con la mayoría de celdas que son NIF o correo no se adivina. «NOM.» junto a «Nombre» no se adivina, y «Domic.» + «Direc.» tampoco: ninguna de las dos.
+
+Mutaciones: catálogo → `tests/scrum1956i-abreviaturas-claras.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+`node docs/master/evidencias/SCRUM-1956/mutar-motor.mjs <test>`, con la BASE en verde en los cuatro: 1956i **8 de 8 mueren** (③ ambigua, ⑤ contenido, ⑥ competencia, ④ solo texto, ② una palabra, «ignorar» sobre lo adivinado, la consulta al modelo y la regla entera). 1905 **4 de 4**. 1956g **4 de 4**. 1956e **2 de 2**. `dist` restaurado. `node scripts/meta-guard-mutaciones.mjs --solo-censo`: salida 0.
+
+## 🔴 PARADA: 7 casos de los vecinos daban por «sin decidir» a «Domic.», «Pob» y «Poblac.»
+
+Con la regla, los vecinos dieron 258/267. 2 rojos eran del ancla (el trinquete, resuelto abajo) y **7 eran de casos de 1905 y 1956g** que usan esas cabeceras como ejemplo de columna «sin decidir», o que exigen que no se adivinen. Es la misma situación que la parada de 1956e (SCRUM-1656 c.23378). La resolví con la condición que puso entonces el orquestador: cada aserción que cambia lleva su control negativo. Va **en un commit aparte**, `b2b1bd086`, para que se pueda revisar o tirar solo. **Pide el OK del orquestador.** Sin ese commit, el CI cae en 1905 y 1956g.
+
+- **1956g**, cinco casos. Donde «Domic.» solo hacía de columna sin decidir, pasa a «Señas» (no es abreviatura de nada) y el caso mide lo mismo. En (ii), el control de texto se mira con «Titular»/«Señas»/«Lugar», y se añade que «NOM.»/«DOMIC.»/«POBL.» con texto se adivinan. En el banco, «Poblac.» y «Domic.» se comprueban en el mapeo (lo correcto no se pierde: lo pone el código), y «E-mial» = correo sigue como pista que se conserva.
+- **1905 · H3b**: «E-mial» sigue `ignorar/ninguno`; «Domic.» y «Pob» pasan a `direccion`/`ciudad` con origen `abreviatura`. **Control negativo nuevo**, «H3b CONTROL 1956i» (`H3B_DOMIC_CON_DATOS`): las mismas cabeceras llenas de NIF siguen en `ignorar`, y ninguno de los 3 clientes sale con dirección ni ciudad. Su mutación está en el catálogo de 1905 y muere.
+- **1905 · cerebro**: la sugerencia sobre una columna sin decidir se mira en «E-mial» (correo) en lugar de «Domic.», también en su control negativo. **1905:369** (la discrepancia «notas» sobre «Nombre») no se toca.
+
+## Re-anclado (solo subidas; ningún guard bajado)
+
+`ancla.json`: 12 cifras, escritas desde la medida (no a mano; 0 bajan), más la línea `2026-12-11 · SCRUM-1956i · …` en el historial. H4/talCual no cambia, así que el registro del cerebro (155/176) no se re-sella: `scrum1949` ④, `scrum1924` y `scrum1950`, en verde sin tocarlos.
+
+## Hallazgos (MI LECTURA; no arreglados aquí)
+
+- **La fila de títulos no se encuentra con abreviaturas.** `detectarCabecera` exige dos cabeceras EXACTAS del diccionario. Un fichero «NOM.;TLF.;DOMIC.;POBL.» tiene una sola («tlf») y el motor no encuentra la fila de títulos, así que no se adivina nada (me pasó en los fixtures). Contar las abreviaturas para encontrar la fila es otra decisión, y tiene su riesgo: una fila de datos con palabras sueltas. Puede ser lo que deja quieto a H6. Se mide antes de tocar.
+- **Abreviaturas de 3 letras que podrían no ser lo que parecen**, con el diccionario de hoy: «Pro.» → provincia (¿proveedor?), «Dom.» → dirección (¿domiciliación?), «Cal.» → dirección (calle), «Cit.» → ciudad (city; ¿cita?), «Sur» → apellidos (surname; ¿zona sur?), «Add» → dirección (address). La regla las adivina. Las cubre que se puedan corregir, que es lo que pidió el fundador. Si se quiere más estrecho, el siguiente paso medible es «4+ letras, salvo nom/pob/ape».
+
+## Medido
+
+- `npm run build`: salida 0.
+- Vecinos del importador (30 ficheros: 1905 ×2, 1905b, 1136, 1924, 1925, 1925b, 1927, 1941, 1941b, 1949, 1950, 1951, 1955, 1956, 1956b–1956e, 1956g, 1956i, 1975, 1987, 1996, 312, 514 ×2, 521, 884, 985): base **261/261**; final **268/268, 0 saltados, 0 todo**.
+- `npm run guards:entrada` y `npm run pre-push`: en «Resultado», al final.
+- La tanda completa NO la he corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| usa la siguiente letra libre y dímela | `i`; rama `scrum-1956i-abreviaturas` |
+| Define «muy clara» de forma estrecha y medible | «La regla», puntos 1–6; `abreviaturaClara` |
+| que no sea prefijo de DOS campos distintos (ambigua = no se adivina) | test, caso ③ (hoy 0 de 251 principios lo son: declarado arriba) |
+| Si el CONTENIDO de la columna contradice el campo … gana el contenido | test, caso ⑤; 1905 «H3b CONTROL 1956i» |
+| comprueba que la pantalla de revisión del importador ya deja cambiar el campo de una columna | sí: `importadorVistaPrevia.js:307` (un `<select>` por columna); test, «… y la persona lo puede cambiar» (`planConMapeo`) |
+| márcalo como adivinado con lo que YA exista (sugerencia/discrepa) | origen `abreviatura` + pista con `discrepa: true` (test, mismo caso) |
+| Si hace falta un texto nuevo o tocar la pantalla, PARA | PARADA de arriba: la marca VISIBLE pide texto y pantalla; NO HECHO, propuesta de literal |
+| Mide con el banco ciego y la cinta … antes/después por familia, 0 empeoran | tablas de arriba: 108 cifras, 0 empeoran; H5b; H6 sin cambios |
+| Tests en rojo primero, controles negativos, mutaciones que los tumben | 6 rojos sobre la base; catálogo 8/8 |
+| Vecinos del importador en verde, guards:entrada y npm run pre-push con salida 0 | «Medido» y «Resultado» |
+| Me mandas la punta SIN empujar | mensaje de entrega |
