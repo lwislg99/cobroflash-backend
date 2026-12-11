@@ -242,6 +242,8 @@ test('🔴 ① REAL: 2a61774a6 (1956o) sale MEZCLADO, con sus dos tramos', () =>
   assert.equal(v.tramos.length, 2, JSON.stringify(v.tramos));
   assert.match(v.tramos[0], /^@@ -1094,0 /);
   assert.match(v.tramos[1], /^@@ -1185,0 /);
+  // El diagnóstico que lee quien corre el pre-push: no «no está al final», sino ENTRELAZADO.
+  assert.match(v.porque, /entrelazado/);
 });
 
 test('① REAL: acab85622 (1956o rehecho) sale BIEN contra el main de aquel merge', () => {
