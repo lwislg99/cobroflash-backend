@@ -48,7 +48,6 @@ Tienen otro dueño aunque casen con los patrones de arriba:
 - `public/dashboard/js/settingsView.js` → J3 (docs/equipo/dos-equipos.md:156)
 - `public/dashboard/js/puertaSerie.js` → J1 (docs/equipo/dos-equipos.md:153)
 - `public/dashboard/js/cobrosView.js` → J2 (docs/equipo/dos-equipos.md:154)
-- `public/dashboard/js/csvImport.js` → J2 (docs/equipo/dos-equipos.md:154)
 - `public/dashboard/js/plansView.js` → J3 (docs/equipo/dos-equipos.md:155)
 - `public/dashboard/js/jobsView.js` → S4 (docs/equipo/dos-equipos.md:159)
 - `public/dashboard/js/teamView.js` → J3 (docs/equipo/dos-equipos.md:155)

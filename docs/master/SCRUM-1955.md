@@ -113,6 +113,14 @@ Hasta que estas dos líneas estén en `main`, la rama no se empuja. El orquestad
 - Orquestador J (su encargo a jv-j2gf): la suma del 644, «49», era 46. Y su primera decisión, «el tope no se baja», la corrigió él mismo en el acuse: un número derivado se recalcula.
 - jv-j2gf: la línea `A9:` de arriba (de 121.743 tras Jira a 191.826 al acabar de leer los tests, sin medirse en medio).
 - jv-j2gh: el encargo pedía un `## Parte 2` y uso un `#` con su propia ancla, como la parte 1, porque scrum267 y 1294 parten el registro por el ancla. Es una desviación de forma, no un fallo.
+- jv-j2gk: para el control de abajo intenté reponer la línea 154 vieja con `git show HEAD:… > docs/equipo/dos-equipos.md`; lo paró `.claude/hooks/guard-dangerous.sh` antes de correr nada, y lo hice con dos ediciones.
+
+## Cierre de la parte 2 (jv-j2gk, 11-dic)
+
+Las dos líneas de «Dependencia por guard de otro equipo» van en ESTE PR, con las dos excepciones de S0 en §3.4 de `docs/equipo/dos-equipos.md` (PR #3654, en main desde `ed9392ae4`). Antes, `git merge origin/main` con `origin/main` = `bc3aa187e63552ba924e1fa1c0cf6113d659e7a2` (2026-12-11T17:37:04Z, hora de GitHub), sin conflictos; build con tipos, salida 0.
+
+1. `scripts/_suelo-contra-main.mjs`: una fila al final de `RETIRADAS_A_PROPOSITO`, `ficheros-js-de-public`, **113 → 112**, no 112 → 111. Las cifras las dio scrum810b antes de escribirla («HA PERDIDO CONTRA LA BASE DE FUSIÓN: 113 → 112»), y `git ls-tree` da lo mismo: 113 `.js` bajo `public/` en main y 112 en la rama. Main ganó `public/consultoria/particulas.js` después de que se escribiera la excepción.
+2. `docs/equipo/dos-equipos.md:154`: fuera `csvImport.js` de la fila J2, y `node scripts/carriles.mjs generar` (3 escritos: `.claude/carriles.json` y `.claude/rules/carril-j2.md` y `carril-s2.md`, que sólo pierden esa ruta). Efecto: `node scripts/carriles.mjs de public/dashboard/js/customersView.js` contesta J2, salida 0. Control: con la línea vieja repuesta, `NO-PUDE-MIRAR` («`csvImport.js` → no existe en el repo»), salida 2.
 ## Apéndice S0 · 11-dic-2026 · las dos excepciones de carril de la parte 2
 
 **Medido contra:** `origin/main` = `ea872fcf29577aa62269bca014d3f0599e1d3777` · 2026-12-11T16:36:01Z
