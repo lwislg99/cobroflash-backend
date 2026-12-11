@@ -41,7 +41,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import net from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
@@ -101,7 +101,7 @@ async function main() {
   if (huella !== HUELLA_H6) ciego(`la huella de H6 no coincide (medida ${huella}, congelada ${HUELLA_H6}). Alguien ha cambiado el examen.`);
 
   // ── 3 · El árbol que se mide: su motor compilado y su corrector ──
-  const arbol = resolve(arg('--arbol') ?? fileURLToPath(new URL('..', import.meta.url)));
+  const arbol = resolve(arg('--arbol') ?? join(dirname(fileURLToPath(import.meta.url)), '..'));
   const rutas = {
     motor: join(arbol, 'dist/modules/system/domain/importadorClientes/motor.js'),
     cerebro: join(arbol, 'dist/core/cerebro/cerebro.js'),
