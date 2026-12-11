@@ -1003,3 +1003,88 @@ A 390, el recuento pegajoso tapa a medias la línea guía al desplazarse. Pasa i
 
 - `npm run pre-push` **verde** (39 ficheros: guards:entrada 17 y los que tumban 22, 0 hallazgos, 0 ciegos). Tras la última edición del registro, `scrum1294` + `scrum1956k`: 9/9.
 - **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
+
+---
+
+# SCRUM-1956m · H6 ciego: los ficheros con «|» se leen por columnas, y la fila de títulos se encuentra aunque el diccionario no conozca ninguno (S1, apéndice)
+
+**Medido contra:** `origin/main` = `ea872fcf29577aa62269bca014d3f0599e1d3777` · 2026-12-11T16:26Z
+
+A9: sin fallo que generalice — dos rojos de `scrum836` que cacé corriendo a mano los guards que el `pre-push` no corre: (1) mi tercer pase cambió la línea `return mejor ?? cabeceraAbreviada(filas);`, ancla de dos mutaciones de 1956j; (2) mi cambio del nombre vacío cambió `if (!cliente.name)`, ancla de la ① de 1956b. Las tres se reanclan a la línea nueva con la MISMA mutación, y las tres siguen muriendo. Guard intacto. Y uno de método: la primera pieza (la barra) la hice antes de comprobar que movía H6, y sola no lo movía; lo dije y lo medí antes de seguir, en vez de darla por la causa.
+
+11-dic-2026 · worktree `C:/yaqu-wt/s1-11dic-1956k` · rama `scrum-1956l-titulos-encima` (el orquestador: «lo que hagas encima, desde esta misma rama»), sobre la punta de 1956l `a989eb9d2b93a143884c6feefdd94ba5079bdb73` y el merge de `main` que el bot le hizo en el PR #3651 (`a136b9988`, con 1956k de S2 dentro). La `m` era la primera libre: `git log --all --grep=SCRUM-1956m` vacío, sin ramas `*scrum-1956m*`. Sesión S1 de relevo. Encargo del orquestador (tarea 2). LOCAL, sin empujar. Sin esquema, BD, dinero, flags ni red; nada del merchant 47; datos 100 % sintéticos. Ni textos ni estados nuevos. **El examen H6 NO se ha abierto**: ni su carpeta ni sus ficheros; solo `scripts/banco-ciego-h6.mjs`, que imprime cifras por juego.
+
+## El diagnóstico, sin abrir el examen
+
+Laboratorio propio, `docs/master/evidencias/SCRUM-1956/lab-h6-formas.mjs`: 7 clientes sintéticos escritos en las FORMAS que describe el registro de 1956f para H6 (cabeceras en inglés de agenda, catalán, euskera y portugués; coma con comillas y barra vertical; cabecera partida en dos filas; sin cabecera; filas basura) y variantes de la barra. Cada forma pasa por `medirJuego` del banco (0 y 1 edición). Las firmas que da (MI LECTURA):
+
+- **0 sin editar y 0 con una edición** (la de H6c): (a) un separador que el lector no conoce: `elegirSeparador` solo sabía `;`, tabulador y coma, y un fichero con «|» salía en UNA columna; (b) una fila de títulos que no se encuentra porque ningún título es del diccionario (euskera): esa fila se queda como DATOS, estropea el «todo el contenido a favor» que se exige a una columna sin título y no se decide NINGUNA columna; (c) una barra con un `;` suelto en una celda (manda el `;`).
+- **0 sin editar y bastante con una edición** (la de H6d y H6f): no hay columna de NOMBRE que el código reconozca (portugués, «First Name», sin cabecera), así que todas las filas salen `sin_nombre`. La edición que más da es siempre «c0 → nombre». Esto NO lo toca esta pieza: el nombre no se decide por contenido (ley ①).
+
+**H6c necesita (a) y (b) a la vez** (medido en el propio H6): con la barra sola, H6c sigue en 0/0; con la fila de títulos sola (la barra quitada en `dist/` y restaurada), sigue en 0/0; con las dos, 0/48 → **34/48** con una edición. MI LECTURA: H6c es un fichero con «|» y títulos que el diccionario no conoce. No lo he comprobado mirándolo, y no lo miro.
+
+## Las piezas (`motor.ts`)
+
+1. **`elegirSeparador`:** `;` y tabulador primero (lo de antes, que manda); si no hay ninguno, la barra cuando fuera de comillas hay **más barras que comas**; si no, la coma.
+2. **`cabeceraQueRotula`**, tercer pase de `detectarCabecera` (solo si no hay fila por las exactas ni por 1956j): la **primera** fila con dos celdas escritas o más; **sin datos** ni datos encima; con **dos columnas de datos o más** debajo (`validaComoDato`, mayoría estricta) y algo escrito encima de **todas**. No LEE los títulos: dice dónde están. Las columnas las decide el contenido (1956e) y el nombre, la persona. El motivo de la fila es el de siempre, `cabecera`.
+3. **La fila separadora de una tabla con «|»** (`|---|---|`) entraba como un cliente llamado «--- ---» (su «dirección» «---» completaba la clave). Antes de la pieza 1 no se veía, porque el fichero entero salía en una columna: la destapa esta rama y se arregla aquí (regla 37). Un «nombre» sin ninguna letra ni cifra sale `rechazada` con el motivo de siempre, `sin_nombre`.
+
+## Antes → después
+
+**Banco de SCRUM-1949 + H5** (`banco-por-familia.mjs C:/yaqu-wt/s1-11dic-1956j C:/yaqu-wt/s1-11dic-1956k`; base = el árbol de 1956j, que en el banco da lo mismo que 1956l, medido arriba; después `motor.js` `360d9c20…`; control positivo: caza 1 de 1): **188 cifras, 0 mejoran, 0 empeoran, 0 cambios de fila de títulos o mapeo.** Todos los juegos tienen ya su fila de títulos exacta y su separador `;`: el banco prueba que lo de antes no cambia, no las piezas.
+
+**H6 ciego** (huella `cf7e5624…` ✔, controles del instrumento en verde en todas las pasadas):
+
+| juego | puntos0 antes → después | puntos1 antes → después |
+|---|---|---|
+| H6a | 25 = | 36 = |
+| H6b | 0 = | 35 = |
+| H6c | 0 = | 0 → **34/48** |
+| H6d | 0 = | 42 = |
+| H6e | 49 = | 56 = |
+| H6f | 0 = | 40 = |
+| **TOTAL** | **74/328 =** | **209 → 243/328** |
+
+Antes = 1956l (`motor.js` `8249aa1d…`). Sobrantes 0 y silencio 0, antes y después, con 0 y con 1 edición. Con solo la pieza 1 (`fbe176c0…`): 74 y 209, sin cambios.
+
+**El laboratorio**, antes (1956j) → después: la barra, la barra con espacios, con comillas y la tabla markdown pasan de **0/56 a 55/56** sin editar (la markdown, con 0 sobrantes gracias a la pieza 3); euskera (con `;`, con coma y con barra) y portugués con barra pasan de **0 a 34/56** con una edición; «partida en dos filas» pierde su sobrante (48 → 55 con una edición; eso es de 1956l). Las demás formas, iguales. Sigue en 0/0 «barra con un `;` en una celda» (abajo).
+
+## Rojo primero, controles y mutaciones
+
+- `tests/scrum1956m-separador-barra.test.mjs`, 2 casos. Contra la base: rojo en la línea 46 («cinco columnas, no una»); la parte de la tabla markdown se añadió después y su rojo, contra la pieza 1 ya compilada, cayó en su aserción («la fila «|---|» no entra»: entraba «---»). Controles: coma con barras dentro de una nota, punto y coma y tabulador con barras dentro, y una barra entre comillas, se leen como antes.
+- `tests/scrum1956m-titulos-que-el-diccionario-no-conoce.test.mjs`, 2 casos. Contra `4d60922b4` (pieza 1 sola): rojo en la línea 63 (la fila de títulos). Controles negativos: el fichero que empieza por un cliente con datos; un cliente sin datos a media lista; una sola columna de datos debajo; un hueco encima de una columna de datos; y una lista sin datos. Con UNA edición (el nombre) entran los tres clientes con su teléfono y su correo.
+
+Mutaciones: catálogo → `tests/scrum1956m-separador-barra.test.mjs`
+Mutaciones: catálogo → `tests/scrum1956m-titulos-que-el-diccionario-no-conoce.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+Con la BASE en verde en todos: 1956m barra **3 de 3 mueren**, 1956m títulos **4 de 4**, 1956j (dos anclas nuevas) **5 de 5**, 1956b (ancla ① nueva) **3 de 3**, 1956l **4 de 4**. `dist` restaurado (huella comprobada). `node scripts/meta-guard-mutaciones.mjs --solo-censo`: salida 0.
+
+## Hallazgos (MI LECTURA; no arreglados aquí)
+
+- **H6d y H6f (y el puntos0 de H6c) son el NOMBRE.** No hay columna de nombre que el código reconozca, y el nombre no se decide por contenido (ley ①). Lo siguiente medible sería ampliar el diccionario EXACTO con formas de otros idiomas (p. ej. «nome», «izena», «first name», «cognoms»). **Pero eso es justo lo que el registro de 1956f dice que trae H6**, y meterlo convertiría el ciego en un examen ya visto. Lo decide el orquestador. No lo he hecho.
+- **Una barra con un `;` suelto en una celda** sale en dos columnas («manda el `;`»). Elegir el separador por la regularidad de cada línea, y no por su mera presencia, lo arreglaría, pero cambia la regla de `;` y tabulador para todos los ficheros. No se ha medido.
+
+## Medido
+
+- `npm run build`: salida 0 sobre el último cambio de `src/`.
+- Vecinos del importador (34 ficheros: los 32 de 1956l + los dos de 1956m): **278/278, 0 saltados, 0 todo**.
+- Guards que el `pre-push` no corre (262, 1480f, 195 ×4, 414, 419, 836, 411): **112/112**, tras los dos reanclajes de arriba.
+- `npm run guards:entrada` y `npm run pre-push`: en «Resultado».
+- La tanda completa NO la he corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (literal, encargo) | dónde se ve |
+|---|---|
+| Busca la causa SIN abrir el examen: con la huella, el banco y fixtures tuyos que imiten la forma descrita en los registros | `lab-h6-formas.mjs` (evidencias); «El diagnóstico» |
+| Si la causa cabe en una pieza pequeña y medible, hazla | H6c: las piezas 1 y 2 (más la 3, que destapa la 1); H6d/H6f: no cabe, «Hallazgos» |
+| Si no, entrega el diagnóstico y para | H6d, H6f y el puntos0: diagnóstico y PARADA (decide el orquestador) |
+| banco antes/después por familia, 0 empeoran o se explica cifra a cifra | 188 cifras, 0 empeoran |
+| H6 antes/después | tabla de H6: 74 = · 209 → 243 |
+| rojo primero; mutaciones; vecinos | «Rojo primero…» y «Medido» |
+| Una punta por tarea, SIN empujar, con sus cifras | mensaje de entrega |
+
+## Resultado (árbol final)
+
+- Commits, en orden: `4d60922b4` (pieza 1) · `abacf8df5` (pieza 2 + reanclaje de 1956j) · `e89073fd6` (pieza 3, laboratorio, reanclaje de 1956b) · merge de `origin/scrum-1956l-titulos-encima` (`a136b9988`) en `54dab23fa` · `<registro>` · este (resultado).
