@@ -479,3 +479,11 @@ Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
 - Mutaciones: 1956g **4 de 4 mueren**; 1956e **2 de 2**; 1905 **3 de 3**. BASE verde en las tres; `dist` restaurado.
 - `npm run pre-push`: 39 ficheros (17 guards:entrada · 22 que tumban, 170/170), «0 hallazgos · 0 ciegos», salida 0.
 - LOCAL, sin empujar: va encima de la cadena 1956 → 1956e, que espera el GO nominal del fundador.
+
+## Al empujar la cadena (11-dic-2026, S1): los teléfonos de prueba y SCRUM-262
+
+Decisión de S1, **revisada por el orquestador** (11-dic, por mensaje; MI LECTURA: no es firma del fundador).
+
+- **Qué cayó.** El PR #3631 (1956e) salió rojo en el CI por `tests/scrum262-telefonos-de-prueba.test.mjs`. Había cinco teléfonos de rango real escritos en campos de teléfono, en tests de la cadena: `scrum1956-banco-por-causa` :121 y :167, `scrum1956b-motor-nif-y-nombre` :58 y `scrum1956e-columnas-por-contenido` :54 (dos). El `pre-push` no corre ese guard, y por eso salió verde en local.
+- **Qué se hizo** (commit `a9fc8c69dd641351d79e037bc94e414d46cf4aab`). Se cambiaron los DATOS y el guard quedó intacto. Eva y el fijo «que no está en la fila» pasan al rango imposible (`34 0…`), que el motor cuenta como fijo: ninguno de esos casos prueba móvil frente a fijo. En 1956e ①, el fijo pasa a `000550101`. El móvil NO puede pasar al rango imposible: el caso prueba que la columna de móviles llega a `mobile` por su contenido, y el motor solo llama móvil a un 6/7 (`normalizarTelefono`, motor.ts). Ese móvil se comprueba como cadena de formato (`assert.equal(mobile, …)`), igual que `tests/scrum1136-columnas-reconocidas-llegan.test.mjs`. Es el recorte que el propio guard declara («NO vigila los números usados como CADENA para probar formato»).
+- **Medido.** Los 4 ficheros (262 incluido): 32/32. Vecinos, 26 ficheros: 252/252, 0 saltados. `npm run pre-push`: salida 0. #3631 entró en `main` como `d2de7ed450154d5cc8dbc37592e16337cffc7585`.
