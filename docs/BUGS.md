@@ -1238,6 +1238,10 @@
   literal. Es lectura, no está verificado contra el panel. Regla corregida, motivo y la prueba
   que vale (copiar el enlace del botón en el móvil; abrir el panel NO vale):
   `docs/WHATSAPP_TEMPLATES.md`, «Reglas comunes». Ha vuelto con el albarán (SCRUM-1236, 18-oct).
+- **✅ 13-dic-2026 (SCRUM-2049) · causa CONFIRMADA en Meta, leída por el MCP oficial.** Las CUATRO plantillas
+  con enlace guardan `https://yaqu.app/<ruta>/%7B%7B1%7D%7D{{1}}`: un `{{1}}` escrito a mano delante del
+  bueno. El código ya lo aguanta en las cuatro rutas (`/pay/quote`, `/albaran` y, desde hoy, `/pay/invoice` y
+  `/recibo`, que daban 404). **Sigue abierto:** editar las cuatro URL en Meta, con el sí del fundador.
 
 ### [x] P3-2 · Manejo de error en el envío de WhatsApp
 - **Mejora:** que `/admin/quotes/:id/send-whatsapp` devuelva un mensaje claro cuando Meta rechaza, nunca un 502. (Verificar si ya está resuelto; el error de Meta ya se loguea.)
@@ -1248,9 +1252,13 @@
 - **Arreglo:** crear/re-aprobar en Meta una plantilla de confirmación de pago con un **botón URL dinámica** "Ver factura" → `https://yaqu.app/...` (PDF/página de la factura), mismo patrón que "Ver presupuesto"/"Pagar ahora". Luego añadir el builder en `whatsappTemplates.ts` y enviarla en el flujo de pago confirmado. (Requiere alta/re-aprobación en Meta.)
 - **Estado (10 jun):** bloqueado en acción de Meta (usuario). El builder + envío se añaden cuando exista la plantilla aprobada.
 
-### [ ] P3-3 · Plantillas en categoría Marketing → Utility  🔒 ACCIÓN EN META (usuario)
+### [x] P3-3 · Plantillas en categoría Marketing → Utility
 - **Mejora:** recrear `quote_decision_es`, `payment_request_es` y `payment_confirmation_es` como **Utility** (no Marketing) antes de escalar — mejor entregabilidad y coste. No urgente.
 - **Estado (10 jun):** acción de Meta (usuario), no hay nada que cambiar en el código (los nombres de plantilla no cambian).
+- **CERRADO (13-dic-2026, SCRUM-2049):** leído en Meta por el MCP oficial de WhatsApp, en la cuenta de producción: las
+  SIETE plantillas nuestras constan `APPROVED` y `UTILITY`, también `payment_confirmation_invoice_es` y
+  `merchant_alert_es`, que eran las que constaban en Marketing. Cuándo cambiaron no consta. Detalle plantilla a
+  plantilla: `docs/master/evidencias/SCRUM-2049/plantillas-meta.json`.
 
 ### [x] P3-5 · WhatsApp Business en modo restringido: Meta #131030 "Recipient phone number not in allowed list"
 - **Síntoma (E2E V0-1, 11 jun):** TODO envío de plantilla a un número fuera de la lista de destinatarios de prueba fallaba con #131030.

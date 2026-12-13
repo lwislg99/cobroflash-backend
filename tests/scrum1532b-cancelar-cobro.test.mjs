@@ -209,7 +209,7 @@ async function pedirPublica(modulo, montaje, url, estado) {
     connectStatus: 'none', stripeAccountId: null, flags: { BIZUM_MANUAL_ENABLED: true }, timezone: 'Europe/Madrid',
   };
   const ch = {
-    id: 7, merchantId: 42, receiptToken: 'tok1532', status: estado, amount: 250, currency: 'EUR',
+    id: 7, merchantId: 42, receiptToken: 'abc1532', status: estado, amount: 250, currency: 'EUR',
     concept: 'Reparación de bajante', payMethods: null, createdAt: new Date(), merchant: m,
     customer: { id: 3, name: 'Ana', email: null }, events: [], reconciliations: [],
   };
@@ -239,11 +239,11 @@ async function pedirPublica(modulo, montaje, url, estado) {
 }
 
 test('SCRUM-1532b · ③ el recibo de un cobro cancelado dice el literal firmado y no ofrece pagar', async () => {
-  const pend = await pedirPublica(R_RECIBO, '/recibo', '/recibo/tok1532', 'pending');
+  const pend = await pedirPublica(R_RECIBO, '/recibo', '/recibo/abc1532', 'pending');
   assert.equal(pend.status, 200);
   assert.match(pend.cuerpo, /pay-btn/, 'control positivo: el pendiente SÍ ofrece pagar');
   assert.ok(!pend.cuerpo.includes(RECIBO_CANCELADO), 'cero derivado: el pendiente no dice que está cancelado');
-  const r = await pedirPublica(R_RECIBO, '/recibo', '/recibo/tok1532', 'cancelled');
+  const r = await pedirPublica(R_RECIBO, '/recibo', '/recibo/abc1532', 'cancelled');
   assert.equal(r.status, 200);
   assert.ok(r.cuerpo.includes(RECIBO_CANCELADO), `🔴 el recibo de un cobro cancelado no dice «${RECIBO_CANCELADO}»`);
   assert.doesNotMatch(r.cuerpo, /pay-btn/, 'ningún botón de pago');
@@ -251,17 +251,17 @@ test('SCRUM-1532b · ③ el recibo de un cobro cancelado dice el literal firmado
 });
 
 const PAGINAS = [
-  ['selector', R_INVOICE, '/pay', '/pay/invoice/tok1532'],
-  ['Bizum', R_BIZUM, '/pay', '/pay/bizum/tok1532'],
-  ['transferencia', R_BANK, '/pay', '/pay/bank/tok1532'],
-  ['Mercado Pago', R_MP, '/pay', '/pay/mp/tok1532'],
+  ['selector', R_INVOICE, '/pay', '/pay/invoice/abc1532'],
+  ['Bizum', R_BIZUM, '/pay', '/pay/bizum/abc1532'],
+  ['transferencia', R_BANK, '/pay', '/pay/bank/abc1532'],
+  ['Mercado Pago', R_MP, '/pay', '/pay/mp/abc1532'],
 ];
 const paginaCancelada = casosEscritos(PAGINAS, ([nombre]) => `SCRUM-1532b · ③ la página de pago (${nombre}) de un cobro cancelado manda al recibo`, async ([, modulo, montaje, url]) => {
   const r = await pedirPublica(modulo, montaje, url, 'cancelled');
   assert.ok([302, 303].includes(r.status), `🔴 ${url} con el cobro cancelado contesta ${r.status}: sigue abierta`);
-  assert.match(String(r.location), /\/recibo\/tok1532$/);
+  assert.match(String(r.location), /\/recibo\/abc1532$/);
   const p = await pedirPublica(modulo, montaje, url, 'pending');
-  assert.ok(!/\/recibo\/tok1532$/.test(String(p.location || '')), 'control: con el cobro pendiente no manda al recibo');
+  assert.ok(!/\/recibo\/abc1532$/.test(String(p.location || '')), 'control: con el cobro pendiente no manda al recibo');
 });
 test('SCRUM-1532b · ③ la página de pago (selector) de un cobro cancelado manda al recibo', paginaCancelada(0));
 test('SCRUM-1532b · ③ la página de pago (Bizum) de un cobro cancelado manda al recibo', paginaCancelada(1));
