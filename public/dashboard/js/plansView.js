@@ -215,7 +215,7 @@ function buildPlansHtml({ currentPlan, planExpiresAt, plans, founding, suscripci
             </tr>
           </thead>
           <tbody role="rowgroup">${PLANES_FILAS.map(fila).join('')}</tbody>
-          <tbody role="rowgroup" class="planes-aparte">
+          <tbody role="rowgroup">
             <tr role="row"><th role="rowheader" scope="rowgroup" colspan="4" class="planes-titulo">Aparte del plan, solo si lo quieres</th></tr>
             ${PLANES_APARTE.map(([rotulo, ...precios]) => fila([rotulo, ...precios.map((v) => `${v} ${PLANES_IVA}`)])).join('')}
           </tbody>

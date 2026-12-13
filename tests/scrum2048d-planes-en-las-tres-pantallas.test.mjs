@@ -75,7 +75,7 @@ function planesDe(html, donde) {
     filas: [...tabla.slice(tabla.indexOf('</thead>')).matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)]
       .map((f) => [...f[1].matchAll(/<(th|td)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((c) => limpio(c[2]))),
     enTodos: [...trozo(tras, /En todos los planes<\/h\d>\s*<ul[^>]*>([\s\S]*?)<\/ul>/, `la lista común en ${donde}`)
-      .matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => limpio(m[1])),
+      .matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => limpio(m[1])),
     aMedida: limpio(trozo(tras, /(A tu medida [\s\S]*?<\/p>)/, `«A tu medida» en ${donde}`)),
     correos: [...html.matchAll(/href="(mailto:[^"]*subject=[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1], limpio(m[2])]),
   };
@@ -104,7 +104,7 @@ test('SCRUM-2048d · ② todo precio lleva pegado el mismo texto de IVA', () => 
   assert.ok(/IVA/.test(iva), `🔴 CIEGO: PLANES_IVA es «${iva}»`);
   for (const [donde, h] of Object.entries({ ...html, 'el panel (anual)': anual })) {
     // El precio tachado no se paga: no lleva IVA. El resto, todos.
-    const texto = limpio(h.slice(0, h.indexOf('</body>') > 0 ? h.indexOf('</body>') : h.length).replace(/<head>[\s\S]*?<\/head>/, '').replace(/<s>[\s\S]*?<\/s>/g, ' '));
+    const texto = limpio(h.slice(0, h.indexOf('</body>') > 0 ? h.indexOf('</body>') : h.length).replace(/<head\b[^>]*>[\s\S]*?<\/head>/, '').replace(/<s>[\s\S]*?<\/s>/g, ' '));
     const precios = [...texto.matchAll(/\d+(?:,\d\d)? €(?:\/mes|\/año)?/g)];
     assert.ok(precios.length >= 11, `🔴 CIEGO: en ${donde} sólo veo ${precios.length} precios`);
     const sinIva = precios.filter((m) => !texto.slice(m.index + m[0].length).replace(/^ para siempre/, '').replace(/^ \(/, ' ').startsWith(` ${iva}`))

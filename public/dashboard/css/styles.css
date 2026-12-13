@@ -7131,7 +7131,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .j3e-db72112:not(#j3-sin-id):not(#j3-sin-id){flex:1;padding:11px;border-radius:10px;border:1px solid #e7e9e5;background:#fff;font-size:14px;cursor:pointer;color:#6b756f}
 .j3e-461f267:not(#j3-sin-id):not(#j3-sin-id){flex:2;padding:11px;border-radius:10px;border:none;background:#22c55e;color:#052e16;font-weight:700;font-size:15px;cursor:pointer}
 .j3e-fbb8fe6:not(#j3-sin-id):not(#j3-sin-id){padding:6px 16px;border-radius:6px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;background:#fff;color:var(--neutral-900);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.j3e-c3d1d19:not(#j3-sin-id):not(#j3-sin-id){padding:6px 16px;border-radius:6px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;background:transparent;color:var(--body)}
+.j3e-c3d1d19:not(#j3-sin-id):not(#j3-sin-id){padding:6px 16px;border-radius:6px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;background:transparent;color:var(--neutral-400)}
 .j3e-04391f0:not(#j3-sin-id):not(#j3-sin-id){max-width:520px}
 .j3e-d7275d8:not(#j3-sin-id):not(#j3-sin-id){color:var(--neutral-400);font-size:13px}
 .j3e-480940b:not(#j3-sin-id):not(#j3-sin-id){display:flex;align-items:center;gap:12px;margin-bottom:20px;border-color:#fde68a;background:#fffbeb}
@@ -7142,12 +7142,12 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .j3e-4a12b6e:not(#j3-sin-id):not(#j3-sin-id){color:#15803d}
 .j3e-857bdd4:not(#j3-sin-id):not(#j3-sin-id){display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .j3e-b6de9e3:not(#j3-sin-id):not(#j3-sin-id){font-weight:700;font-size:15px;color:var(--neutral-900)}
-.j3e-8ad4db4:not(#j3-sin-id):not(#j3-sin-id){font-size:13px;color:var(--muted);margin-top:2px}
+.j3e-8ad4db4:not(#j3-sin-id):not(#j3-sin-id){font-size:13px;color:var(--neutral-400);margin-top:2px}
 .j3e-4ff818f:not(#j3-sin-id):not(#j3-sin-id){font-size:18px}
-.j3e-5521062:not(#j3-sin-id):not(#j3-sin-id){max-width:1080px}
+.j3e-5521062:not(#j3-sin-id):not(#j3-sin-id){max-width:440px}
 .j3e-e791a2c:not(#j3-sin-id):not(#j3-sin-id){display:flex;justify-content:center;margin-bottom:20px}
 .j3e-3fe60ac:not(#j3-sin-id):not(#j3-sin-id){display:flex;background:var(--neutral-100);border-radius:8px;padding:3px;gap:3px}
-.j3e-5c97094:not(#j3-sin-id):not(#j3-sin-id){color:var(--brand-tint-ink);font-size:11px}
+.j3e-5c97094:not(#j3-sin-id):not(#j3-sin-id){color:var(--green-600);font-size:11px}
 .j3e-0466783:not(#j3-sin-id):not(#j3-sin-id){width:100%}
 .j3e-cfd7bd7:not(#j3-sin-id):not(#j3-sin-id){margin-top:12px;text-align:center}
 .j3e-765d57b:not(#j3-sin-id):not(#j3-sin-id){max-width:560px}
@@ -7555,6 +7555,12 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
    Cuatro planes en vez de una tarjeta. Todo cuelga de `.planes-*`, que sólo escribe plansView.js, y sale de
    tokens que ya existían. En el móvil, el nombre de la fila arriba y los tres planes debajo, en columnas.
    ════════════════════════════════════════════════════════════ */
+/* El bloque de SCRUM-1756h va sellado (cada clase es la huella de sus declaraciones): lo que aquí cambia se
+   pisa desde fuera, con su misma fuerza. Más ancho para la tabla, y tres textos que no llegaban a AA. */
+.j3e-5521062:not(#j3-sin-id):not(#j3-sin-id) { max-width:1080px }
+.j3e-5521062 .j3e-c3d1d19:not(#j3-sin-id):not(#j3-sin-id) { color:var(--body) }
+.j3e-5521062 .j3e-5c97094:not(#j3-sin-id):not(#j3-sin-id) { color:var(--brand-tint-ink) }
+.j3e-5521062 .j3e-8ad4db4:not(#j3-sin-id):not(#j3-sin-id) { color:var(--muted) }
 .planes-oculto { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap }
 .planes-oferta { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;margin-bottom:14px;padding:14px 20px;border:1px solid var(--brand);border-radius:var(--radius-lg);background:var(--brand-tint);color:var(--brand-ink);font-size:15px;line-height:1.5 }
 .planes-oferta > div { flex:1 1 380px }
