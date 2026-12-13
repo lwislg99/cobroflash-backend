@@ -148,10 +148,16 @@ test('SCRUM-2049 · presupuesto de punta a punta: enviar, abrir, firmar y avisar
 
       // 5 · El cliente escribe: su ventana se abre y el siguiente sale por texto, sin plantilla
       await log.recordInboundWaMessage(movil);
-      await enviar(await crear('Segundo 2049'));
+      const segundo = await crear('Segundo 2049');
+      await enviar(segundo);
       assert.equal(buzon.length, 3);
       assert.equal(buzon[2].to, movil);
       assert.equal(buzon[2].kind, 'cta_url', 'con la ventana abierta tenía que salir el botón gratis, no la plantilla de pago');
+      // …y queda apuntado a su nombre: antes la fila se quedaba sin cliente ni presupuesto (D4).
+      const apunte = () => prisma.whatsAppMessage.findFirst({ where: { merchantId: merchant.id, relatedType: 'quote', relatedId: segundo }, select: { type: true, status: true, customerId: true } });
+      let fila2 = await apunte();
+      for (let i = 0; i < 100 && !fila2; i += 1) { await new Promise((r) => setTimeout(r, 20)); fila2 = await apunte(); }
+      assert.deepEqual(fila2, { type: 'service', status: 'sent', customerId: cliente.id }, 'el envío por la ventana no quedó en el historial del cliente');
     });
   } finally {
     delete globalThis.__waDryRunOutbox;
