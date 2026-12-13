@@ -55,6 +55,8 @@ try {
     await page.screenshot({ path: pliegue });
     // la página entera: la cabecera deja de ser pegajosa para no repetirse en cada trozo
     await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.nav').style.position = 'relative'; });
+    // en el móvil la figura pegajosa va encima del texto: al coser los trozos cortaría titulares que en la mano no se cortan
+    if (ancho < 600) await page.evaluate(() => { for (const e of document.querySelectorAll('.escena')) { e.style.position = 'relative'; e.style.top = 'auto'; } });
     const total = await page.evaluate(() => document.documentElement.scrollHeight);
     const trozos = [];
     for (let y = 0, n = 1; y < total; y += alto, n++) {
@@ -68,15 +70,15 @@ try {
     await page.close();
     const mesa = await nav.newPage();
     // se compone en un canvas 2D: una captura de más de 8.192 px de alto sale repetida (tope de textura)
-    const url = await mesa.evaluate(async (ts, w, h, tot) => {
-      const c = document.createElement('canvas'); c.width = w; c.height = tot; const g = c.getContext('2d');
+    const url = await mesa.evaluate(async (ts, w, h, tot, k) => {
+      const c = document.createElement('canvas'); c.width = w * k; c.height = tot * k; const g = c.getContext('2d'); g.scale(k, k);
       let y = 0;
       for (const t of ts) {
         const im = new Image(); im.src = 'data:image/png;base64,' + t.buf; await im.decode();
         g.drawImage(im, 0, t.corte * im.height / h, im.width, (h - t.corte) * im.height / h, 0, y, w, h - t.corte); y += h - t.corte;
       }
       return c.toDataURL('image/png');
-    }, trozos, ancho, alto, total);
+    }, trozos, ancho, alto, total, ancho < 600 ? 2 : 1);
     fs.writeFileSync(entera, Buffer.from(url.split(',')[1], 'base64'));
     await mesa.close();
     hechas.push({ ancho, anchoDoc, total, desborda: anchoDoc > ancho, pliegue, entera });
