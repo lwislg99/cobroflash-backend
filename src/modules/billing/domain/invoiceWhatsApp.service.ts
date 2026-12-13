@@ -10,6 +10,7 @@ import { BASE_URL } from '../../../core/config/env';
 import { internalHeaders } from '../../../core/http/internalAuth';
 import { formatMoneyEs } from '../../../core/utils/utils';
 import { canalDeWhatsApp, tieneNumeroDeContacto } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
+import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import { sendWhatsAppWindowFirst } from '../../../integrations/whatsapp';
 import { buildPaymentRequest } from '../../../integrations/whatsappTemplates';
 import { recordCustomerEvent } from '../../system/customerEvents.service';
@@ -161,7 +162,7 @@ export async function sendInvoicePaymentRequest(
     }
   }
 
-  const businessName = invoice.merchant?.legalName || invoice.merchant?.name || 'Tu proveedor';
+  const businessName = nombreQueFirma(invoice.merchant); // SCRUM-2049: el mismo que en sus recordatorios
   // SCRUM-931 · UN solo importe para los tres caminos de este envío. Antes esta línea daba
   // `419.87 EUR` y alimentaba el texto de ventana, mientras el botón de ventana —dos líneas más
   // abajo, con su comentario «dinero es-ES»— ya llamaba a `formatMoneyEs`. La misma factura, al

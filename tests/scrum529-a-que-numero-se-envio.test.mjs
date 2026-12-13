@@ -185,7 +185,7 @@ test('SCRUM-529 · 🔴 ventana-first: la fila del envío por ventana lleva el n
 // ── 2 · Lo que se queda SIN número, y por qué ────────────────────────────────────────────────
 
 test('SCRUM-529 · el ENTRANTE no lleva número: nadie le mandó nada', async () => {
-  Object.assign(estado, { filas: [], clientesDelNumero: [{ id: CLIENTE, merchantId: MERCHANT }] });
+  Object.assign(estado, { filas: [], clientesDelNumero: [{ id: CLIENTE, merchantId: MERCHANT, phone: TELEFONO, mobile: null }] });
   await log.recordInboundWaMessage(TELEFONO);
   estado.clientesDelNumero = [];
   assert.equal(estado.filas.length, 1, 'CIEGO: el entrante no llegó a apuntarse');

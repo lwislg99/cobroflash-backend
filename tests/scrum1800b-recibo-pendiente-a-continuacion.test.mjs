@@ -36,7 +36,7 @@ const FIRMADOS = [AMBOS, SOLO_BANCO, SOLO_TARJETA];
 
 const IBAN = 'ES9121000418450200051332';
 const CONNECT = { connectStatus: 'active', stripeAccountId: 'acct_T', flags: { PAYMENTS_CONNECT_ENABLED: true } };
-const TOKEN = 'tok1800b';
+const TOKEN = 'abc1800b';
 
 function programar({ estado = 'pending', merchant = {} } = {}) {
   const ch = {

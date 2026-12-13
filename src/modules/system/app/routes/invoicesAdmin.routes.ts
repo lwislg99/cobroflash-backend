@@ -46,6 +46,7 @@ import { sendWhatsAppTemplate, sendWhatsAppText, sendWhatsAppWindowFirst } from 
 import { buildPaymentRequest } from '../../../../integrations/whatsappTemplates';
 import { sendInvoicePaymentRequest } from '../../../billing/domain/invoiceWhatsApp.service';
 import { canalDeWhatsApp } from '../../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
+import { nombreQueFirma } from '../../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import fs from 'fs';
 import { ensureInvoicePdf, ensureChargeReceiptToken } from '../../../../lib/invoicing';
 // SCRUM-728 · la sección crítica de la serie saturada: se traduce a un aviso legible en vez
@@ -885,7 +886,7 @@ router.post('/:id/send-reminder', requireRole('admin'), async (req, res) => {
     if (!phone) return res.status(400).json({ ok: false, error: 'customer_missing_phone' });
 
     const customerName = invoice.customer?.name || 'Cliente';
-    const merchantName = invoice.merchant?.name || 'tu proveedor';
+    const merchantName = nombreQueFirma(invoice.merchant, 'tu proveedor'); // SCRUM-2049: el mismo que en el primer envío
     // SCRUM-931: la forma de la casa, UNA vez, para la plantilla y para el texto libre de abajo.
     const importe      = formatMoneyEs(invoice.total, invoice.currency);
     const chargeId     = invoice.chargeId;
