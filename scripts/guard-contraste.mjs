@@ -64,19 +64,9 @@ const SUELO_NODOS = 50;
  * que se borre de aquí (una excepción que sobrevive a su causa se convierte en permiso).
  */
 const CONOCIDOS = [
-  {
-    texto: 'rgb(255, 255, 255)', fondo: 'rgb(22,163,74)', ratio: 3.3, nodos: 2,
-    // ⚠ EL MOTIVO DE ESTA EXCEPCIÓN CAMBIÓ, y el anterior ya no aplica. Decía «el botón primario,
-    // decisión del fundador pendiente»: eso se resolvió — el primario grande cumple por texto
-    // grande (A1) y el pequeño usa --brand-tint-ink. Vigilar el motivo viejo sería vigilar un
-    // motivo muerto, así que se reescribe con el que queda.
-    motivo: 'MOTIVO: los 2 nodos que quedan con este par son MOCKUPS del landing que imitan la ' +
-      'interfaz del cliente final —`.send-btn` («Enviar por WhatsApp») y `.tnum-b` (el número de ' +
-      'paso)—, no botones del producto. Dibujan cómo se ve YaQu por dentro, con el verde de ' +
-      'marca a tamaño pequeño porque así se ve en la pantalla que imitan. ' +
-      'Los botones REALES ya cumplen: el primario grande por la vía de texto grande (A1) y el ' +
-      'pequeño con --brand-tint-ink (5,48:1). Reportado, sin arreglar (regla 9).',
-  },
+  // SCRUM-2048 (13-dic-2026) · fuera tres: blanco sobre rgb(22,163,74) (3,3), blanco sobre
+  // rgb(72,158,146) (3,21) y rgb(138, 154, 146) sobre rgb(234,227,220) (2,32). Amparaban las maquetas
+  // de la portada vieja, que desaparecen en esa rama. ⚠ Si se revierte la portada, vuelven con ella.
   {
     texto: 'rgb(107, 114, 128)', fondo: 'rgb(2,6,23)', ratio: 4.17, nodos: 8,
     motivo: 'MOTIVO: admin.html es la consola interna del fundador —no tiene ruta desde el ' +
@@ -84,22 +74,6 @@ const CONOCIDOS = [
       'la nuestra. Arreglarlo obligaría a mantener un segundo sistema de color para una sola ' +
       'página de uso propio. Reportado, sin arreglar (regla 9). Si algún día admin.html se ' +
       'abre a merchants, esto DEJA de ser aceptable y hay que quitarlo de esta lista.',
-  },
-  {
-    texto: 'rgb(255, 255, 255)', fondo: 'rgb(72,158,146)', ratio: 3.21, nodos: 1,
-    motivo: 'MOTIVO: IMITACIÓN DELIBERADA DE UNA INTERFAZ AJENA, NO ES NUESTRA PALETA. Es el ' +
-      'avatar del mockup de WhatsApp del landing, que existe para que el visitante reconozca ' +
-      'WhatsApp de un vistazo. Ese teal es el de WhatsApp, no un color de YaQu. ' +
-      '⚠ NO LO "ARREGLES": si se cambia, el mockup deja de parecerse a WhatsApp y pierde su ' +
-      'única razón de estar ahí. Reportado, sin arreglar (regla 9).',
-  },
-  {
-    texto: 'rgb(138, 154, 146)', fondo: 'rgb(234,227,220)', ratio: 2.32, nodos: 1,
-    motivo: 'MOTIVO: IMITACIÓN DELIBERADA DE UNA INTERFAZ AJENA, NO ES NUESTRA PALETA. Es la ' +
-      'marca de hora dentro de una burbuja de mensaje de WhatsApp del landing: gris claro sobre ' +
-      'el beige del fondo de chat, ambos copiados de WhatsApp. ' +
-      '⚠ NO LO "ARREGLES": subir el contraste haría que la burbuja dejara de leerse como una ' +
-      'burbuja de WhatsApp. Reportado, sin arreglar (regla 9).',
   },
 ];
 

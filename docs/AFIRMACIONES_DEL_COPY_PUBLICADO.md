@@ -1,9 +1,9 @@
 # Las afirmaciones del copy publicado
 
-**SCRUM-564.** De los 98 textos de `#como`, `#todo`, `#precios`, `#probar`
-y `#faq` —que SCRUM-563 midió como *ni aprobados ni marcados*—, **18 afirman algo del
+**SCRUM-564.** De los 150 textos de `#como`, `#todo`, `#precios`, `#probar`
+y `#faq` —que SCRUM-563 midió como *ni aprobados ni marcados*—, **20 afirman algo del
 producto**. Decisión del fundador: se revisan sólo ésos. **Los que afirman pueden ser FALSOS;
-los otros 80 sólo pueden ser feos.**
+los otros 130 sólo pueden ser feos.**
 
 > ⚠️ **Generado** (`node scripts/citar-afirmaciones-publicadas.mjs`). La fuente es
 > `scripts/_afirmaciones-publicadas.mjs`, que es lo que leen los tests.
@@ -16,7 +16,7 @@ los otros 80 sólo pueden ser feos.**
 
 | grupo | cuántas | qué se hace |
 |---|---|---|
-| ✅ verdad hoy, **con ancla viva y alcanzable** | **13** | queda anclada y registrada |
+| ✅ verdad hoy, **con ancla viva y alcanzable** | **15** | queda anclada y registrada |
 | 🟡 verdad hoy, **sin ancla de código** | **1** | se declara el ancla |
 | 🔴 **falsa o no verificable** | **2** | **esto es lo que va delante del fundador** |
 | ⚪ descartadas (falso positivo del léxico) | **2** | no son afirmaciones |
@@ -38,10 +38,10 @@ fila del cobro con tarjeta en la comparativa de F5 (SCRUM-332) — reglas 18 y 2
 ⚠️ Y llevan meses publicadas. **Un cambio precipitado sobre copy vivo es peor que la
 afirmación**: aquí no se toca ni una palabra, se pone delante.
 
-### `todo/p#3`
+### `todo/p#8`
 
 ```
-Tarjeta, Bizum o transferencia. Cobra trabajos completos o por adelantado, con recordatorios que persiguen solos.
+Tarjeta y Bizum, dentro de YaQu.
 ```
 
 - **sección:** `#todo` · **señales:** CAPACIDAD
@@ -58,23 +58,25 @@ Todo: presupuestos y firma, más clientes, proveedores, productos, gastos, infor
 
 ---
 
-## ✅ Verdad hoy, con ancla viva y alcanzable — 13
+## ✅ Verdad hoy, con ancla viva y alcanzable — 15
 
 | identificador | texto literal | anclas |
 |---|---|---|
 | `como/h3#2` | «2 · Firma por WhatsApp» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl`<br>`src/integrations/whatsapp.ts::sendWhatsAppTemplate` |
 | `como/p#3` | «Le llega como un mensaje normal con un botón. Lo abre, lo revisa y firma con el dedo.» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl`<br>`src/integrations/whatsapp.ts::sendWhatsAppTemplate` |
 | `todo/h3#1` | «Presupuestos y firma» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
+| `todo/p#3` | «Cada trabajo, con su cita y su técnico. El parte se hace en el móvil, con fotos y firma.» | `src/modules/jobs/app/routes/jobs.routes.ts::scheduledAt`<br>`src/modules/jobs/domain/asignacionDeTrabajo.ts::escribirAsignados`<br>`src/modules/jobs/app/routes/partes.routes.ts::/:id/fotos`<br>`src/modules/jobs/app/routes/partes.routes.ts::/:id/firmar` |
 | `precios/p#1` | «14 días gratis, sin tarjeta. Y sin letra pequeña.» | `src/modules/auth/domain/auth.service.ts::planExpiresAt` |
-| `precios/li#2` | «Envío por WhatsApp + firma digital» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl`<br>`src/integrations/whatsapp.ts::sendWhatsAppTemplate` |
-| `precios/li#3` | «Recordatorios automáticos de firma» | `src/modules/quotes/domain/reminder.service.ts::sendPendingReminders` |
+| `precios/p#2` | «Pagando el año, 2 meses gratis.» | `src/modules/billing/domain/stripePrices.ts::pro_annual` |
+| `precios/th#4` | «Partes de trabajo y albaranes con fotos y firma» | `src/modules/jobs/app/routes/partes.routes.ts::/:id/fotos`<br>`src/modules/jobs/app/routes/partes.routes.ts::/:id/firmar`<br>`src/modules/jobs/app/routes/albaranPublic.routes.ts::/:token/firmar` |
+| `precios/li#2` | «Recordatorio automático si el cliente no firma» | `src/modules/quotes/domain/reminder.service.ts::sendPendingReminders` |
 | `precios/a#1` | «Empieza gratis» | `src/modules/auth/domain/auth.service.ts::planExpiresAt` |
-| `precios/p#2` | «o 16,58 €/mes pagando el año (199 € · 2 meses gratis)» | `src/modules/billing/domain/stripePrices.ts::pro_annual` |
 | `probar/p#1` | «Pulsa el botón verde dentro del móvil y avanza — del presupuesto a la firma, como lo viven tú y tu cliente.» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
-| `probar/span#9` | «Lo firma desde el móvil» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
+| `probar/span#8` | «Lo firma desde el móvil» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
 | `probar/div#6` | «Firma para aceptar» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
-| `faq/div#1` | «Exacto — por eso esto ES WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y facturas en el mismo sitio.» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl`<br>`src/modules/quotes/domain/reminder.service.ts::sendPendingReminders` |
-| `faq/div#4` | «Sin permanencia. Tus datos son tuyos: clientes, presupuestos, facturas, cobros, trabajos y gastos se exportan en CSV cuando quieras.» | `src/modules/exports/domain/exportData.ts::csvBody` |
+| `probar/div#7` | «Firmado · Acepto» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
+| `faq/div#1` | «Exacto — por eso esto ES WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y albaranes en el mismo sitio.» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl`<br>`src/modules/quotes/domain/reminder.service.ts::sendPendingReminders` |
+| `faq/div#4` | «Sin permanencia. Tus datos son tuyos: clientes, presupuestos, trabajos y gastos se exportan en CSV cuando quieras.» | `src/modules/exports/domain/exportData.ts::csvBody` |
 
 ## 🟡 Verdad hoy, sin ancla de código — 1
 
@@ -97,19 +99,19 @@ literal delante — no se toca el léxico para que dejen de aparecer.
 
 ## Lo que queda fuera de alcance
 
-**80 textos** de las cinco secciones. no afirman ninguna capacidad, condición ni identidad del producto: sólo pueden ser feos, no falsos (decisión del fundador, 20-ago-2026).
+**130 textos** de las cinco secciones. no afirman ninguna capacidad, condición ni identidad del producto: sólo pueden ser feos, no falsos (decisión del fundador, 20-ago-2026).
 
 Se cuentan, no se callan: «no revisado» y «no existe» se leen igual si nadie escribe la
 diferencia.
 
 | sección | textos | de ellos afirman | fuera de alcance |
 |---|---|---|---|
-| `#como` | 9 | 2 | 7 |
-| `#todo` | 15 | 3 | 12 |
-| `#precios` | 20 | 5 | 15 |
-| `#probar` | 43 | 4 | 39 |
-| `#faq` | 11 | 4 | 7 |
-| **TOTAL** | **98** | **18** | **80** |
+| `#como` | 8 | 2 | 6 |
+| `#todo` | 17 | 4 | 13 |
+| `#precios` | 73 | 5 | 68 |
+| `#probar` | 43 | 5 | 38 |
+| `#faq` | 9 | 4 | 5 |
+| **TOTAL** | **150** | **20** | **130** |
 
 ⚠️ **Por qué el extractor de aquí no es el del bloque F:** aquél mira `h1|h2|h3|p|li` y en
 estas cinco secciones eso ve 37 de los textos. En `#faq` es casi ciego —las preguntas van en

@@ -128,7 +128,7 @@ test('SCRUM-1756d · control positivo sembrado: los contadores ven un <style>, u
 
 // ruta servida → la hoja que tiene que enlazar → un texto que prueba que es esa página
 const PAGINAS = [
-  ['/', '/landing.css', 'Un solo plan. Todo incluido.'],
+  ['/', '/landing.css', 'Un plan para cada tamaño de equipo'],
   ['/precios', '/precios.css', 'Un plan. Todo incluido.'],
   // `/privacidad` NO está: PENDIENTE DE DECISIÓN (SCRUM-1756, tramo 1756d). Tocar su HTML tumba
   // `scrum1196-fecha-de-la-politica` y obliga a mover su «Última actualización», texto visible.

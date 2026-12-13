@@ -37,8 +37,11 @@ const html = leerLanding(RAIZ);
 // SCRUM-1130 (28-sep-2026) · 18 → 19 y CON_ANCLA 13 → 14: una afirmación nueva, «Firmado · Acepto»
 // (`probar/div#7`, el final de la demo, texto firmado en SCRUM-1130 comentario 17403), DECLARADA en
 // `ANCLAS_564` con ancla FIRMA. Las falsas no se mueven (2) y ninguna queda sin declarar.
-const AFIRMACIONES = 19;
-const GRUPOS_HOY = { [CON_ANCLA]: 14, [FALSA]: 2, [ANCLA_A_DECLARAR]: 1, [DESCARTADA]: 2 };
+// SCRUM-2048 (13-dic-2026) · 19 → 20 y CON_ANCLA 14 → 15, por la portada nueva: entran `todo/p#8` y
+// `precios/th#4` (partes y albaranes) y sale `precios/li#2` (firma digital, que pasa a un texto que
+// el léxico no marca y que se declara igual). Las falsas siguen siendo DOS.
+const AFIRMACIONES = 20;
+const GRUPOS_HOY = { [CON_ANCLA]: 15, [FALSA]: 2, [ANCLA_A_DECLARAR]: 1, [DESCARTADA]: 2 };
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // SUELO · contar 28 y medir 12 sería peor que no medir
@@ -53,7 +56,7 @@ test('SUELO · las cinco secciones existen y ninguna sale vacía', () => {
   }
 });
 
-test('SUELO · el censo llega a las 19 afirmaciones, ni menos ni más', (t) => {
+test('SUELO · el censo llega a las 20 afirmaciones, ni menos ni más', (t) => {
   nombreEscrito(t, `SUELO · el censo llega a las ${AFIRMACIONES} afirmaciones, ni menos ni más`);
   const c = censar(html);
   assert.equal(c.afirman.length, AFIRMACIONES,
@@ -108,7 +111,7 @@ test('CONTROL POSITIVO · el mecanismo distingue un ancla viva de una inventada'
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // LOS TRES GRUPOS · derivados, no declarados
 // ═════════════════════════════════════════════════════════════════════════════════════════
-test('cada una de las 19 tiene veredicto, y ninguna se queda sin declarar', (t) => {
+test('cada una de las 20 tiene veredicto, y ninguna se queda sin declarar', (t) => {
   nombreEscrito(t, `cada una de las ${AFIRMACIONES} tiene veredicto, y ninguna se queda sin declarar`);
   const r = veredictos(html, RAIZ, censoF);
   assert.equal(r.total, AFIRMACIONES, '🔴 el total de afirmaciones no es el medido');
@@ -130,7 +133,7 @@ test('el reparto en grupos es el medido — y el tercero es el que va delante de
 
 test('🔴 las dos FALSAS dicen por qué, cada una la suya — SCRUM-1086 dejó de ser una sola puerta', () => {
   // Hasta SCRUM-1086 las diez FALSAS caían todas por la misma puerta (los dos flags de cobro
-  // apagados). El lote retiró ocho; de las dos que quedan, sólo `todo/p#3` sigue detrás de esa
+  // apagados). El lote retiró ocho; de las dos que quedan, sólo `todo/p#8` sigue detrás de esa
   // puerta — `faq/div#3` es `SIN_ANCLA` (nadie ha verificado sus ocho capacidades una a una), una
   // causa distinta. Por eso el test ya no exige una única puerta: exige que CADA UNA diga la suya.
   const r = veredictos(html, RAIZ, censoF);
@@ -152,7 +155,7 @@ test('🔴 las dos FALSAS dicen por qué, cada una la suya — SCRUM-1086 dejó 
   }
   const derivadas = falsas.filter((v) => Array.isArray(v.problemas) && v.problemas.length > 0);
   assert.equal(derivadas.length, 1, '🔴 ya no es sólo una la que depende del flag de cobro');
-  // La puerta de cobro sigue apagada por defecto, que es lo que hace falsa a `todo/p#3`.
+  // La puerta de cobro sigue apagada por defecto, que es lo que hace falsa a `todo/p#8`.
   const tablaP = censoF.defaultsDeLaTablaP(RAIZ);
   assert.equal(tablaP.ok, true, `🔴 CIEGO: no se ha podido leer la tabla P — ${tablaP.motivo}`);
   assert.equal(tablaP.tabla.PAYMENTS_CONNECT_ENABLED, false,
@@ -196,7 +199,7 @@ test('cada texto declarado es el del marcado, byte a byte', () => {
 // AUTOPRUEBA · el mecanismo tiene que ver una afirmación nueva
 // ═════════════════════════════════════════════════════════════════════════════════════════
 test('AUTOPRUEBA · una afirmación nueva en copy publicado sale SIN DECLARAR', () => {
-  const ANCLA = '<span class="eyebrow">Todo en uno</span>';
+  const ANCLA = '<h2 id="reg-todo">Seis herramientas. Una sola app.</h2>';
   const INTRUSO = '<span>Cobra con tarjeta desde hoy</span>';
   assert.ok(html.includes(ANCLA), '🔴 CIEGO: no se encuentra el punto de inyección');
   const r = veredictos(html.replace(ANCLA, ANCLA + INTRUSO), RAIZ, censoF);

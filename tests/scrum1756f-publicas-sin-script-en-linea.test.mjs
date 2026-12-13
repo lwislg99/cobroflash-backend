@@ -115,7 +115,7 @@ test('SCRUM-1756f · control positivo sembrado: el contador ve un <script> en l�
 // ruta servida → el guion que tiene que enlazar → los `<script src>` locales, EN ORDEN → un texto
 // que prueba que es esa página. El orden es el de `main` con el guion nuevo en el hueco del inline.
 const PAGINAS = [
-  ['/', 'public/index.html', '/landing.js', ['/landing.js', '/js/atribucion.js', '/js/contacto-publico.js'], 'Un solo plan. Todo incluido.'],
+  ['/', 'public/index.html', '/landing.js', ['/landing.js', '/portada.js', '/js/atribucion.js', '/js/contacto-publico.js'], 'Un plan para cada tamaño de equipo'],
   ['/precios', 'public/precios.html', '/precios.js', ['/js/atribucion.js', '/precios.js'], 'Un plan. Todo incluido.'],
 ];
 

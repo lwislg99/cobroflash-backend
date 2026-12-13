@@ -59,7 +59,7 @@ const ANCHOS = [1280, 360];
 
 /** ① Cada caso con lo que NO debe oírse (pegado) y lo que SÍ debe oírse (separado). */
 const SEPARADORES = [
-  { sel: '.note',     pegado: ['gratisSin', 'tarjetaListo'],   separado: ['gratis Sin', 'tarjeta Listo'] },
+  { sel: '.note',     pegado: ['gratisSin', 'tarjetaSin'],     separado: ['gratis Sin', 'tarjeta Sin'] },
   { sel: '.try-step', pegado: ['1Creas', 'presupuestoDel'],    separado: ['1 Creas', 'presupuesto Del'] },
 ];
 
@@ -67,11 +67,11 @@ const SEPARADORES = [
 const REGIONES = {
   'reg-hero': 'Del presupuesto a la firma',
   'reg-probar': 'Haz el recorrido completo',
-  'reg-como': 'Tres pasos',
+  'reg-como': 'Así va un trabajo',
   'reg-todo': 'Seis herramientas',
-  'reg-precios': 'Un solo plan',
+  'reg-precios': 'Un plan para cada',
   'reg-faq': 'Preguntas de compañeros',
-  'reg-cta': 'Tu próxima cotización',
+  'reg-cta': 'Tu próximo presupuesto',
 };
 
 /**
