@@ -1,9 +1,9 @@
 # Las afirmaciones del copy publicado
 
-**SCRUM-564.** De los 150 textos de `#como`, `#todo`, `#precios`, `#probar`
+**SCRUM-564.** De los 155 textos de `#como`, `#todo`, `#precios`, `#probar`
 y `#faq` —que SCRUM-563 midió como *ni aprobados ni marcados*—, **20 afirman algo del
 producto**. Decisión del fundador: se revisan sólo ésos. **Los que afirman pueden ser FALSOS;
-los otros 130 sólo pueden ser feos.**
+los otros 135 sólo pueden ser feos.**
 
 > ⚠️ **Generado** (`node scripts/citar-afirmaciones-publicadas.mjs`). La fuente es
 > `scripts/_afirmaciones-publicadas.mjs`, que es lo que leen los tests.
@@ -68,9 +68,9 @@ Todo: presupuestos y firma, más clientes, proveedores, productos, gastos, infor
 | `todo/p#3` | «Cada trabajo, con su cita y su técnico. El parte se hace en el móvil, con fotos y firma.» | `src/modules/jobs/app/routes/jobs.routes.ts::scheduledAt`<br>`src/modules/jobs/domain/asignacionDeTrabajo.ts::escribirAsignados`<br>`src/modules/jobs/app/routes/partes.routes.ts::/:id/fotos`<br>`src/modules/jobs/app/routes/partes.routes.ts::/:id/firmar` |
 | `precios/p#1` | «14 días gratis, sin tarjeta. Y sin letra pequeña.» | `src/modules/auth/domain/auth.service.ts::planExpiresAt` |
 | `precios/p#2` | «Pagando el año, 2 meses gratis.» | `src/modules/billing/domain/stripePrices.ts::pro_annual` |
+| `precios/a#1` | «Empieza gratis» | `src/modules/auth/domain/auth.service.ts::planExpiresAt` |
 | `precios/th#4` | «Partes de trabajo y albaranes con fotos y firma» | `src/modules/jobs/app/routes/partes.routes.ts::/:id/fotos`<br>`src/modules/jobs/app/routes/partes.routes.ts::/:id/firmar`<br>`src/modules/jobs/app/routes/albaranPublic.routes.ts::/:token/firmar` |
 | `precios/li#2` | «Recordatorio automático si el cliente no firma» | `src/modules/quotes/domain/reminder.service.ts::sendPendingReminders` |
-| `precios/a#1` | «Empieza gratis» | `src/modules/auth/domain/auth.service.ts::planExpiresAt` |
 | `probar/p#1` | «Pulsa el botón verde dentro del móvil y avanza — del presupuesto a la firma, como lo viven tú y tu cliente.» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
 | `probar/span#8` | «Lo firma desde el móvil» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
 | `probar/div#6` | «Firma para aceptar» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
@@ -99,7 +99,7 @@ literal delante — no se toca el léxico para que dejen de aparecer.
 
 ## Lo que queda fuera de alcance
 
-**130 textos** de las cinco secciones. no afirman ninguna capacidad, condición ni identidad del producto: sólo pueden ser feos, no falsos (decisión del fundador, 20-ago-2026).
+**135 textos** de las cinco secciones. no afirman ninguna capacidad, condición ni identidad del producto: sólo pueden ser feos, no falsos (decisión del fundador, 20-ago-2026).
 
 Se cuentan, no se callan: «no revisado» y «no existe» se leen igual si nadie escribe la
 diferencia.
@@ -108,10 +108,10 @@ diferencia.
 |---|---|---|---|
 | `#como` | 8 | 2 | 6 |
 | `#todo` | 17 | 4 | 13 |
-| `#precios` | 73 | 5 | 68 |
+| `#precios` | 78 | 5 | 73 |
 | `#probar` | 43 | 5 | 38 |
 | `#faq` | 9 | 4 | 5 |
-| **TOTAL** | **150** | **20** | **130** |
+| **TOTAL** | **155** | **20** | **135** |
 
 ⚠️ **Por qué el extractor de aquí no es el del bloque F:** aquél mira `h1|h2|h3|p|li` y en
 estas cinco secciones eso ve 37 de los textos. En `#faq` es casi ciego —las preguntas van en
