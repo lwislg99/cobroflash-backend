@@ -4,6 +4,8 @@ import { buildQuoteDecision } from '../../../integrations/whatsappTemplates';
 import { recordCustomerEvent } from '../../system/customerEvents.service';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
+import { isQuietHours } from '../../maintenance/domain/maintenance.service'; // SCRUM-1912: la franja de J6
+import { zonaDelMerchant } from '../../../core/zonaDelMerchant';
 import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 
 const REMINDER_AFTER_MS = 24 * 60 * 60 * 1000; // 24 horas
@@ -23,8 +25,8 @@ const REMINDER_AFTER_MS = 24 * 60 * 60 * 1000; // 24 horas
  */
 const BLOQUEOS_DEL_TOPE: ReadonlySet<string> = new Set(['customer_daily_cap', 'daily_cap', MOTIVO_TOPE_NO_COMPROBABLE]);
 
-export async function sendPendingReminders(): Promise<void> {
-  const cutoff = new Date(Date.now() - REMINDER_AFTER_MS);
+export async function sendPendingReminders(ahora: Date = new Date()): Promise<void> {
+  const cutoff = new Date(ahora.getTime() - REMINDER_AFTER_MS);
 
   const quotes = await prisma.quote.findMany({
     where: {
@@ -37,7 +39,8 @@ export async function sendPendingReminders(): Promise<void> {
       // undefined y el recordatorio se iría al fijo — en silencio y sin fallar nada.
       customer: { select: { name: true, phone: true, mobile: true } },
       // SCRUM-1915: `flags` y `country` para la puerta de envíos (botón de emergencia y silencio).
-      merchant: { select: { name: true, logoUrl: true, flags: true, country: true } },
+      // SCRUM-1912: `timezone` para la franja de envío.
+      merchant: { select: { name: true, logoUrl: true, flags: true, country: true, timezone: true } },
     },
     take: 50, // procesar en lotes
   });
@@ -52,6 +55,10 @@ export async function sendPendingReminders(): Promise<void> {
   // plantillas en 48 h al mismo cliente, SCRUM-1509 c.18879). Si no se puede anotar, no se envía.
   // Misma forma que facturas (SCRUM-1509j, `invoiceReminder.service.ts`).
   for (const quote of quotes) {
+    // SCRUM-1912 · J6 del máster: «automatismos 09:00-21:00 hora del merchant». Este cron corre las 24 h.
+    // Fuera de franja no se toca NADA (ni candado ni aviso): la primera pasada de las 9 lo manda.
+    if (isQuietHours(ahora, zonaDelMerchant(quote.merchant))) continue;
+
     const phone = canalDeWhatsApp(quote.customer);
     if (!phone) {
       await markReminded(quote.id);
