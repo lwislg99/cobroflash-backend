@@ -3,6 +3,9 @@
 // Sirve `public/` del árbol indicado (por defecto, este) desde el DISCO y responde
 // `/public/founding-status` con el valor MEDIDO en yaqu.app el 13-dic-2026
 // ({"price":9.9,"seatsTotal":20,"seatsLeft":20,"taken":0}): oferta a la vista, sin escasez.
+// Ronda 2: el lienzo de puntos es FIJO, así que la página entera se compone pantallazo a pantallazo, desplazando de
+// verdad (con fullPage los puntos solo saldrían en el primero). PUNTOS=2d fuerza el respaldo sin WebGL;
+// QUIETO=1 emula prefers-reduced-motion; SOLO=390|1440 limita el ancho; PASOS=1 deja cada pantallazo suelto.
 // Saca la página entera y el primer pantallazo. Lo que NO hace: medir nada; para eso están los guards.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,35 +34,58 @@ await new Promise((r) => srv.listen(0, '127.0.0.1', r));
 const PUERTO = srv.address().port;
 fs.mkdirSync(SALIDA, { recursive: true });
 
-const nav = await lanzarNavegador(puppeteer);
+const nav = await lanzarNavegador(puppeteer, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const hechas = [];
+const errores = [];
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
   for (const ancho of [390, 1440]) {
+    if (process.env.SOLO && Number(process.env.SOLO) !== ancho) continue;
+    const alto = ancho < 600 ? 844 : 900;
     const page = await nav.newPage();
-    await page.setViewport({ width: ancho, height: ancho < 600 ? 844 : 900, deviceScaleFactor: 1 });
-    await page.goto(`http://127.0.0.1:${PUERTO}/`, { waitUntil: 'networkidle0' });
-    // las animaciones de entrada (.reveal) se dan por vistas: la foto es del estado final
-    await page.evaluate(() => document.querySelectorAll('.reveal').forEach((e) => e.classList.add('in')));
-    await new Promise((r) => setTimeout(r, 1500));
+    page.on('pageerror', (e) => errores.push(`${ancho}: ${e.message}`));
+    page.on('console', (m) => { if (m.type() === 'error') errores.push(`${ancho}: ${m.text()}`); });
+    await page.setViewport({ width: ancho, height: alto, deviceScaleFactor: ancho < 600 ? 2 : 1 });
+    if (process.env.QUIETO) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await page.goto(`http://127.0.0.1:${PUERTO}/?puntos=${process.env.PUNTOS || 'todos'}`, { waitUntil: 'networkidle0' });
+    await espera(6500); // la entrada de los puntos y la firma, terminadas (en este banco pinta la CPU)
     const anchoDoc = await page.evaluate(() => document.documentElement.scrollWidth);
     const pliegue = path.join(SALIDA, `${PREFIJO}-${ancho}-pliegue.png`);
     const entera = path.join(SALIDA, `${PREFIJO}-${ancho}-entera.png`);
     await page.screenshot({ path: pliegue });
-    await page.screenshot({ path: entera, fullPage: true });
-    // TRAMOS=1: además, la página en tramos de 1600 px de alto (para mirarla a tamaño real)
-    if (process.env.TRAMOS) {
-      const alto = await page.evaluate(() => document.documentElement.scrollHeight);
-      for (let y = 0, n = 1; y < alto; y += 1600, n++) {
-        await page.screenshot({ path: path.join(SALIDA, `${PREFIJO}-${ancho}-tramo${n}.png`), clip: { x: 0, y, width: ancho, height: Math.min(1600, alto - y) }, captureBeyondViewport: true });
-      }
+    // la página entera: la cabecera deja de ser pegajosa para no repetirse en cada trozo
+    await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.nav').style.position = 'relative'; });
+    const total = await page.evaluate(() => document.documentElement.scrollHeight);
+    const trozos = [];
+    for (let y = 0, n = 1; y < total; y += alto, n++) {
+      const real = Math.min(y, total - alto);
+      await page.evaluate((v) => scrollTo(0, v), real);
+      await espera(3800);
+      const buf = await page.screenshot({ encoding: 'base64' });
+      if (process.env.PASOS) fs.writeFileSync(path.join(SALIDA, `${PREFIJO}-${ancho}-paso${String(n).padStart(2, '0')}.png`), Buffer.from(buf, 'base64'));
+      trozos.push({ buf, corte: y - real });
     }
-    hechas.push({ ancho, anchoDoc, desborda: anchoDoc > ancho, pliegue, entera });
     await page.close();
+    const mesa = await nav.newPage();
+    // se compone en un canvas 2D: una captura de más de 8.192 px de alto sale repetida (tope de textura)
+    const url = await mesa.evaluate(async (ts, w, h, tot) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = tot; const g = c.getContext('2d');
+      let y = 0;
+      for (const t of ts) {
+        const im = new Image(); im.src = 'data:image/png;base64,' + t.buf; await im.decode();
+        g.drawImage(im, 0, t.corte * im.height / h, im.width, (h - t.corte) * im.height / h, 0, y, w, h - t.corte); y += h - t.corte;
+      }
+      return c.toDataURL('image/png');
+    }, trozos, ancho, alto, total);
+    fs.writeFileSync(entera, Buffer.from(url.split(',')[1], 'base64'));
+    await mesa.close();
+    hechas.push({ ancho, anchoDoc, total, desborda: anchoDoc > ancho, pliegue, entera });
   }
 } finally {
   await nav.close();
   srv.close();
 }
-for (const h of hechas) console.log(`${h.ancho}px · scrollWidth=${h.anchoDoc}${h.desborda ? ' 🔴 DESBORDA' : ''} · ${h.pliegue} · ${h.entera}`);
-console.log(`capturas=${hechas.length * 2} · esperadas=4`);
-process.exit(hechas.length === 2 ? 0 : 1);
+for (const h of hechas) console.log(`${h.ancho}px · scrollWidth=${h.anchoDoc}${h.desborda ? ' 🔴 DESBORDA' : ''} · alto=${h.total} · ${h.pliegue} · ${h.entera}`);
+for (const e of errores) console.log('🔴 error en la página · ' + e);
+console.log(`capturas=${hechas.length * 2} · esperadas=${process.env.SOLO ? 2 : 4} · errores=${errores.length}`);
+process.exit(hechas.length === (process.env.SOLO ? 1 : 2) && !errores.length ? 0 : 1);
