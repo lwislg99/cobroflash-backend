@@ -287,7 +287,9 @@ negrita (18,66 px); es el par que `guard-contraste` ya vigilaba.
    ningún ajuste de impuestos: quien se apunte pagaría 19,90 € justos, y la portada dirá «+ IVA». S1.
 2. 🔴 **`/precios.html` y el panel (`plansView.js`) cuentan otra cosa:** un solo plan, «Todo incluido», sin mencionar el IVA.
 3. **El reparto por planes sigue sin existir en el código:** quien entre en Autónomo verá también partes, informes e historial.
-4. La excepción de «oscuro solo en la portada» en DESIGN.md y en el máster (línea 444): la firma el orquestador con estas cifras.
+4. «Oscuro solo en la portada»: la excepción está escrita en `DESIGN.md`, firmada por el orquestador por delegación con las
+   cifras de arriba. **CAMBIO DE MÁSTER PENDIENTE:** la línea 444 de `docs/YAQU_MASTER.md` («nunca oscura») necesita la
+   misma excepción. No la toco desde esta rama.
 5. La tanda completa, en un runner con memoria o por tramos (`scripts/tanda-entera-por-tramos.mjs`), y `npm run pre-push`.
 
 ### Verificación
