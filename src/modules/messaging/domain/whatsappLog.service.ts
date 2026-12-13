@@ -5,6 +5,7 @@
 import { prisma } from '../../../core/db/prisma';
 import { normalizePhone } from '../../../core/utils/utils';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp';
+import { rescatarSiVentanaCerrada } from './rescateDeAvisos';
 import { zonaDelMerchant, diaNaturalEn, mesNaturalEn, inicioDelDiaEn } from '../../../core/zonaDelMerchant';
 import { WA_TEMPLATES } from '../../../integrations/whatsappTemplates';
 
@@ -325,6 +326,8 @@ export async function updateWaMessageStatus(
   error?: string | null,
 ): Promise<void> {
   if (!waMessageId) return;
+  // SCRUM-2049: ANTES de mirar la fila — el texto del aviso al profesional no deja fila si sale bien.
+  await rescatarSiVentanaCerrada(waMessageId, status, error);
   try {
     const existing = await prisma.whatsAppMessage.findUnique({
       where: { waMessageId },

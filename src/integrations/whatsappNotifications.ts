@@ -11,6 +11,7 @@ import {
   buildPaymentConfirmationInvoice,
   buildMerchantAlert,
 } from './whatsappTemplates';
+import { apuntarRescate } from '../modules/messaging/domain/rescateDeAvisos'; // SCRUM-2049
 
 /**
  * Confirmación de pago al cliente CON botón "Ver documento" → /recibo/{{receiptToken}}
@@ -129,25 +130,32 @@ export async function notifyMerchantAlert(params: {
   const windowResult = params.cta
     ? await sendWhatsAppCtaUrl({ to, merchantId: params.merchantId, exentoDeLaPuerta: 'aviso-al-merchant', bodyText: params.freeText, buttonText: params.cta.text, url: params.cta.url }).catch(() => ({ ok: false as const }))
     : await sendWhatsAppText({ to, merchantId: params.merchantId, exentoDeLaPuerta: 'aviso-al-merchant', text: params.freeText }).catch(() => ({ ok: false as const }));
-  if (windowResult.ok) return { ok: true, via: 'text' };
-
   // 2) Ventana cerrada / error → fallback a plantilla.
-  try {
-    const result = await sendWhatsAppTemplate({
-      to,
-      merchantId: params.merchantId,
-      exentoDeLaPuerta: 'aviso-al-merchant', // SCRUM-1953: va al merchant
-      ...buildMerchantAlert({
-        customerName: params.customerName || 'Un cliente',
-        action: params.action,
-        detail: params.detail,
-      }),
-    });
-    return { ok: !!result.ok, via: 'template' };
-  } catch (err: any) {
-    console.error('[merchant_alert] fallback error:', err?.message || err);
-    return { ok: false, via: 'none' };
+  const porPlantilla = async (): Promise<{ ok: boolean; via: 'template' | 'none' }> => {
+    try {
+      const result = await sendWhatsAppTemplate({
+        to,
+        merchantId: params.merchantId,
+        exentoDeLaPuerta: 'aviso-al-merchant', // SCRUM-1953: va al merchant
+        ...buildMerchantAlert({
+          customerName: params.customerName || 'Un cliente',
+          action: params.action,
+          detail: params.detail,
+        }),
+      });
+      return { ok: !!result.ok, via: 'template' };
+    } catch (err: any) {
+      console.error('[merchant_alert] fallback error:', err?.message || err);
+      return { ok: false, via: 'none' };
+    }
+  };
+
+  if (windowResult.ok) {
+    // SCRUM-2049: Meta puede aceptarlo y decir DESPUÉS, por el webhook, que la ventana estaba cerrada.
+    apuntarRescate((windowResult as any).data?.messages?.[0]?.id, porPlantilla);
+    return { ok: true, via: 'text' };
   }
+  return porPlantilla();
 }
 
 /** Atajo de notifyMerchantAlert para el pago recibido (action fija "te ha pagado"). */
