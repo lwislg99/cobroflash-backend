@@ -394,7 +394,7 @@ gratis» (oculta si la cuenta no cobra por YaQu), «Plan actual», «Gestionar s
 
 ### Verificación
 
-- **Tests de las dos pantallas** (los del traspaso y los que miran `public/dashboard`): 807 ficheros, 6.859 pruebas: 6.722 bien, 0 fallos y 137 saltadas (piden una base de datos o un servicio que aquí no hay). Y `guards:entrada`, 17 de 17.
+- **Tests de las dos pantallas** (los del traspaso y los que miran `public/dashboard`): 807 ficheros, 6.859 pruebas: 6.722 bien, 0 fallos y 137 saltadas (135 piden una base de datos y 2 no se pueden medir en Windows). Y `guards:entrada`, 17 de 17.
 - **En rojo:** un precio cambiado en UNA sola pantalla tumba `scrum2048d`, en las tres. También cae si un precio pierde el
   «+ IVA» o si «Hablemos» se vuelve una compra. Y caen las mutaciones de `scrum1756d`, `1756f` y `1402k` que tocan estos ficheros.
 - **Guards de navegador**, de uno en uno: `contraste` (10 de 10 páginas, 0 nuevos), `objetivo-tactil`,
