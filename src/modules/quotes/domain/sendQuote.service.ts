@@ -12,7 +12,7 @@ import { formatMoneyEs } from '../../../core/utils/utils';
 import { canalDeWhatsApp, tieneNumeroDeContacto } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { BASE_URL } from '../../../core/config/env';
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
-import { nombreQueFirma } from './nombreQueFirma'; // SCRUM-2049
+import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 
 export type SendQuoteResult =

@@ -1,16 +1,17 @@
 # SCRUM-2049 · Los envíos de WhatsApp, de principio a fin, antes de vender
 
-## SCRUM-2049 · S1 · inventario, seis arreglos y prueba real · rama `scrum-2049-whatsapp-de-punta-a-punta`
+## SCRUM-2049 · S1 · inventario, siete arreglos y prueba real · rama `scrum-2049-whatsapp-de-punta-a-punta`
 
 **Medido contra:** `origin/main` = `46b22b525c9139b1364e08f22084e86fabd04a52` · 2026-12-13T13:41:39Z
 
-Versión: 4.0
+Versión: 5.0
 
 A9: sin fallo que generalice — una expresión regular que sobraba la dio `scrum1325` antes del commit, y el choque del doble apunte lo enseñó el propio test de punta a punta contra Postgres.
 
-Mutaciones: catálogo → `tests/scrum2049-ventana-con-solo-movil.test.mjs`, `tests/scrum2049-aviso-que-falla-tarde.test.mjs`, `tests/scrum2049-ventana-un-solo-apunte.test.mjs`, `tests/scrum1912-recordatorio-en-franja.test.mjs`, `tests/scrum2049-pago-y-recibo-con-marcador.test.mjs`, `tests/scrum2049-nombre-que-firma.test.mjs`
+Mutaciones: catálogo → `tests/scrum2049-ventana-con-solo-movil.test.mjs`, `tests/scrum2049-aviso-que-falla-tarde.test.mjs`, `tests/scrum2049-ventana-un-solo-apunte.test.mjs`, `tests/scrum1912-recordatorio-en-franja.test.mjs`, `tests/scrum2049-pago-y-recibo-con-marcador.test.mjs`, `tests/scrum2049-nombre-que-firma.test.mjs`, `tests/scrum2049-nombre-que-firma-factura.test.mjs`
 
-**Sin empujar:** WhatsApp no entra en el permiso fijo de subida. Se entrega la punta local y el sí lo da el fundador.
+**Permiso de subida:** WhatsApp no entra en el permiso fijo. El fundador, tarjeta `go-push-2049`, 2026-12-13T13:53:04Z, botón
+«sube»: «si subelo cuando este».
 
 ### Excepción de carril (§3.4)
 
@@ -27,7 +28,8 @@ orquestador, que después incluyó también el cuarto arreglo (D4) y el quinto (
 | D3 (SCRUM-1912) | El recordatorio de presupuestos salía a cualquier hora de la noche | Solo de 09:00 a 21:00 del negocio (J6), con `isQuietHours`. Lo de la noche sale en la primera pasada de las 9 | `quotes/domain/reminder.service.ts` (es de S1, no vuestro) | `da6aa47bd` |
 | D4 | Lo que salía por la ventana con botón se apuntaba dos veces; ganaba la fila SIN cliente ni documento | El éxito lo apunta solo `sendWhatsAppWindowFirst` (`elExitoLoApunta`) | `integrations/whatsapp.ts` | `bfb7c3395` |
 | D5 | El botón «Pagar ahora» y el «Ver documento» daban **404**: Meta manda `/pay/invoice/%7B%7B1%7D%7D<token>` y `/recibo/%7B%7B1%7D%7D<token>`, y las dos rutas buscaban el token sin limpiar | `parseToken`, como ya hacían el presupuesto y la firma. Solo el token: ni importe, ni estado, ni cobro | `billing/app/routes/payInvoice.routes.ts`, `billing/app/routes/receipt.routes.ts` | `3c41083fe` |
-| D6 | El primer envío del presupuesto firmaba con la razón social y su recordatorio con el nombre comercial | Los dos, con el nombre comercial; si no está guardado, la razón social. Cambia el valor de la variable, no el texto de la plantilla | `quotes/domain/sendQuote.service.ts`, `quotes/domain/reminder.service.ts`, nuevo `quotes/domain/nombreQueFirma.ts` (son de S1, no vuestros) | el de este tramo |
+| D6 | El primer envío del presupuesto firmaba con la razón social y su recordatorio con el nombre comercial | Los dos, con el nombre comercial; si no está guardado, la razón social. Cambia el valor de la variable, no el texto de la plantilla | `quotes/domain/sendQuote.service.ts`, `quotes/domain/reminder.service.ts`, nuevo `core/contacto/nombreQueFirma.ts` (son de S1, no vuestros) | `18adedf2c` |
+| D7 | En la factura, lo mismo: el primer envío con la razón social y sus recordatorios (7 y 14 días, y el botón) con el nombre comercial | El mismo criterio y la misma función que D6. Solo el mensaje: ni PDF, ni registro, ni XML | `billing/domain/invoiceWhatsApp.service.ts`, `billing/domain/invoiceReminder.service.ts`, `system/app/routes/invoicesAdmin.routes.ts` | el de este tramo |
 
 `whatsappIncoming.routes.ts` y `botFlow.service.ts` no se han tocado: los lleva el PR #3653.
 
@@ -62,6 +64,13 @@ como dices tú». Lo trasladó el orquestador. Su rojo (`scrum2049-nombre-que-fi
 ```
 not ok 1 - los dos firman con el nombre comercial, por plantilla           expected: 'Reformas Comercial 2049'  actual: 'Razón Social 2049 SL'
 not ok 3 - sin nombre comercial guardado, los dos firman con la razón social   expected: 'Razón Social 2049 SL'  actual: 'Tu proveedor'
+```
+
+D7 lo extendió el orquestador el 13-dic-2026, con el límite de no tocar la emisión. Su rojo (`scrum2049-nombre-que-firma-factura`):
+
+```
+not ok 1 - los tres firman con el nombre comercial, por plantilla              expected: 'Reformas Comercial 2049'  actual: 'Razón Social 2049 SL'
+not ok 3 - sin nombre comercial guardado, los tres firman con la razón social   expected: 'Razón Social 2049 SL'  actual: 'tu proveedor'
 ```
 
 ### Inventario: qué se manda hoy
@@ -119,9 +128,8 @@ La página del enlace contesta 200 y enseña el presupuesto. Se usó `evidencias
 2. **La franja sale mal si el negocio no tiene zona.** `zonaDelMerchant` da UTC cuando falta, y ninguna ruta la escribe:
    para un negocio español sin zona, «09:00-21:00» son las 10:00-22:00 en invierno y las 11:00-23:00 en verano. Es mejor
    que las 24 h de antes, pero no es J6. UTC es la decisión A del fundador (SCRUM-643): no se toca aquí.
-3. **En la FACTURA pasa lo mismo que arregla D6, y no se ha tocado** (la decisión habla del presupuesto): el primer envío
-   firma con la razón social (`invoiceWhatsApp.service.ts`) y su recordatorio con el nombre comercial
-   (`invoiceReminder.service.ts` y el manual de `invoicesAdmin.routes.ts`). El albarán y el pago confirmado, con la razón social.
+3. **El «pago confirmado» y el albarán siguen firmando con la razón social.** El primero sale del mismo bloque que cobra y
+   emite la factura (`psp.routes.ts`, `mpWebhook.routes.ts`): no se toca sin consultarlo (reglas 38 y 40).
 4. **Se recuerda un presupuesto archivado** si sigue «enviado». SCRUM-1917 dice que archivar solo lo quita de la lista, así
    que se deja: es una decisión de producto.
 5. **Un mensaje que Meta no entrega (131026) gasta el tope de 3 al día** del cliente: visto el 18-oct (filas 451-454).

@@ -14,13 +14,13 @@ import { inyectarBase, moduloDeDist } from './_envio-doblado.mjs';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
-    fichero: 'src/modules/quotes/domain/nombreQueFirma.ts',
+    fichero: 'src/core/contacto/nombreQueFirma.ts',
     de: 'negocio?.name?.trim() || negocio?.legalName?.trim()',
     a: 'negocio?.legalName?.trim() || negocio?.name?.trim()',
     cae: 'los dos firman con el nombre comercial, por plantilla',
   },
   {
-    fichero: 'src/modules/quotes/domain/nombreQueFirma.ts',
+    fichero: 'src/core/contacto/nombreQueFirma.ts',
     de: 'negocio?.name?.trim() || negocio?.legalName?.trim()',
     a: 'negocio?.name?.trim()',
     cae: 'sin nombre comercial guardado, los dos firman con la razón social',
