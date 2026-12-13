@@ -1,44 +1,83 @@
 
     *{box-sizing:border-box}
-    body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);
-         min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px 48px}
+    body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;
+         min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 24px 48px}
     a{color:var(--brand-700)}
-    .top{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
-    .logo{font-size:20px;font-weight:800;text-decoration:none;color:var(--ink)}
+    a:focus-visible{outline:none;box-shadow:var(--ring);border-radius:var(--r-sm)}
+    .top,main{width:100%;max-width:1080px}
+    .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(28px,4vw,52px)}
+    .logo{font-size:20px;font-weight:800;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;min-height:44px}
     .logo span{color:var(--brand)}
-    h1{font-size:26px;margin:0 0 6px;text-align:center;letter-spacing:-.02em}
-    .sub{margin:0 0 24px;color:var(--body);font-size:15px;text-align:center;max-width:480px}
+    h1{font-size:clamp(1.9rem,4vw,2.75rem);font-weight:800;line-height:1.08;margin:0 0 12px;letter-spacing:-.02em;text-wrap:balance}
+    .sub{margin:0;color:var(--body);font-size:17px}
+    .sub-anual{color:var(--brand-700);font-weight:600;margin-bottom:28px}
+    .oculto{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .iva{white-space:nowrap}
 
-    .founding{width:100%;max-width:560px;background:linear-gradient(135deg,var(--brand) 0%,var(--logo-cyan) 100%);
-              color:var(--brand-ink);border-radius:var(--r-lg);padding:16px 20px;margin-bottom:14px;
-              display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;
-              box-shadow:var(--shadow-md)}
-    .founding strong{font-size:15px}
-    .founding .seats{font-size:13px;font-weight:700;background:rgba(255,255,255,.35);border-radius:var(--r-full);
-                     padding:4px 12px;white-space:nowrap}
+    .founding{background:var(--brand-tint);border:1px solid var(--brand);color:var(--brand-ink);
+              border-radius:var(--r-lg);padding:14px 20px;margin-bottom:20px;font-size:16px;text-wrap:pretty;
+              display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+    .founding .seats{font-size:14px;font-weight:700;white-space:nowrap}
+    .founding .seats:empty{display:none}
 
-    .card{width:100%;max-width:560px;background:var(--surface);border:1px solid var(--border);
-          border-radius:var(--r-xl);box-shadow:var(--shadow-md);padding:32px 28px}
-    .plan-name{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px}
-    .price-line{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-    .price-old{font-size:22px;color:var(--muted);text-decoration:line-through;font-weight:600}
-    .price{font-size:44px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-    .per{font-size:15px;color:var(--muted)}
-    .annual{margin:6px 0 0;font-size:13.5px;color:var(--body)}
-    .fee{margin:14px 0 0;font-size:13.5px;color:var(--body);background:var(--brand-tint);color:var(--brand-tint-ink);
-         border-radius:var(--r-md);padding:10px 14px;font-weight:600}
-    ul{list-style:none;margin:22px 0;padding:0;display:flex;flex-direction:column;gap:11px}
-    li{display:flex;gap:10px;font-size:14.5px;color:var(--body)}
-    li::before{content:"✓";color:var(--brand);font-weight:800;flex:none}
-    /* SCRUM-368 · A1: 18.66px (era 16px) para cumplir AA por la vía de texto grande. */
-    .cta{display:block;width:100%;text-align:center;background:var(--brand);color:#fff;font-weight:700;
-         font-size:18.66px;padding:15px 18px;border-radius:var(--r-full);text-decoration:none;
-         box-shadow:var(--shadow-btn);transition:background .15s}
-    .cta:hover{background:var(--brand-700)}
-    .trial-note{margin:12px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
-    .legal{margin-top:26px;font-size:12px;color:var(--muted);text-align:center}
-    .legal a{color:var(--muted)}
-  
+    /* La tabla de la portada, en claro. Solo lleva lo que DIFERENCIA a los planes; lo común va debajo. */
+    .hoja{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--shadow-sm);padding:32px 32px 12px}
+    .planes{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+    .planes thead th{vertical-align:top;padding:0 16px 28px;width:22%}
+    .plan-n{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em}
+    .plan-p{display:block;font-size:clamp(2rem,3.4vw,2.75rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:8px;white-space:nowrap}
+    .plan-p small{display:block;font-size:15px;font-weight:500;letter-spacing:0;line-height:1.4;color:var(--body);margin-top:4px}
+    .plan-a{display:block;font-size:15px;font-weight:600;color:var(--brand-700);margin-top:2px}
+    .planes tbody th{font-weight:500;font-size:16px;line-height:1.4;padding:15px 20px 15px 0}
+    .planes tbody td{font-size:16px;line-height:1.4;padding:15px 16px}
+    /* filete decorativo entre filas: no separa componentes (el contorno de la hoja sí va con --border) */
+    .planes tbody tr{border-top:1px solid #e7e9e5}
+    .planes .aparte-t{font-size:20px;font-weight:700;letter-spacing:-.01em;padding:36px 0 14px}
+    .planes .no{color:var(--muted)}
+    .si,.pie-bloque li::before{display:inline-block;width:15px;height:8px;border-left:2.5px solid var(--brand);border-bottom:2.5px solid var(--brand);transform:rotate(-45deg)}
+    .si{transform:rotate(-45deg) translate(2px,-3px)}
+
+    /* Verde de los botones de tamaño normal (DESIGN.md, «Primary (small)»): blanco encima, 5,48:1. */
+    .cta{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin-top:16px;padding:10px 22px;
+         background:var(--brand-tint-ink);border:1px solid transparent;color:#fff;font-weight:700;font-size:15px;line-height:1.2;
+         border-radius:var(--r-full);text-decoration:none;transition:background .15s,border-color .15s}
+    .cta:hover{background:var(--brand-ink)}
+    .cta:focus-visible{border-radius:var(--r-full)}
+    .cta-linea{background:var(--surface);color:var(--ink);border-color:var(--border)}
+    .cta-linea:hover{background:var(--brand-tint);border-color:var(--brand)}
+
+    .planes-pie{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px clamp(32px,6vw,88px);margin-top:44px;padding:0 32px}
+    h2{font-size:1.5rem;font-weight:700;line-height:1.2;letter-spacing:-.02em;margin:0}
+    h2 span{display:block;color:var(--brand-700)} h2 span.iva{display:inline}
+    .pie-bloque p{margin:12px 0 0;font-size:16px;color:var(--body);max-width:50ch}
+    ul{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:11px}
+    li{position:relative;padding-left:30px;font-size:16px;line-height:1.45;color:var(--body)}
+    .pie-bloque li::before{content:"";position:absolute;left:2px;top:.4em}
+    .legal{margin-top:48px;font-size:14px;color:var(--muted);text-align:center}
+    .legal a{color:var(--muted);display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+
 /* SCRUM-1756d · los `style=` del marcado, como clases con las mismas declaraciones */
-.precios-empezar{font-size:13.5px;font-weight:600}
+.precios-empezar{font-size:15px;font-weight:600;display:inline-flex;align-items:center;min-height:44px}
 .precios-oculto{display:none}
+
+    /* En el móvil, como en la portada: el nombre de la fila arriba y los tres planes debajo, en columnas. */
+    @media(max-width:760px){
+      body{padding:16px 16px 40px}
+      .founding{padding:12px 14px}
+      .hoja{background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+      .planes,.planes thead,.planes tbody{display:block}
+      .planes tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+      .planes-hueco{display:none}
+      .planes thead th{width:auto;display:flex;flex-direction:column;padding:0 0 22px}
+      .plan-n{font-size:17px}
+      .plan-p{font-size:clamp(1.5rem,7vw,2.4rem)}
+      .plan-p small,.plan-a{font-size:14px}
+      .plan-a{margin-bottom:14px}
+      .planes .cta{margin-top:auto;width:100%;padding:8px 4px;font-size:14px}
+      .planes tbody tr{padding:16px 0}
+      .planes tbody th{grid-column:1/-1;padding:0 0 8px;color:var(--body)}
+      .planes tbody td{padding:0;font-weight:600}
+      .planes .aparte-t{padding:26px 0 0;color:var(--ink)}
+      .planes-pie{grid-template-columns:1fr;padding:0;margin-top:32px}
+    }
+    @media(prefers-reduced-motion:reduce){.cta{transition:none}}
