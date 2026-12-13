@@ -197,7 +197,7 @@ function pararArbol(hijo) {
   if (r.error || r.status !== 0) hijo.kill('SIGKILL');
 }
 
-async function correrTramo({ i, n }, ficheros, dirPasada) {
+export async function correrTramo({ i, n }, ficheros, dirPasada, parar = pararArbol) {
   const entorno = { ...process.env };
   for (const k of ['FORCE_COLOR', 'NODE_OPTIONS', 'NODE_TEST_CONTEXT']) delete entorno[k];
   const dirTap = fs.mkdtempSync(path.join(os.tmpdir(), 'yaqu-tramo-'));
@@ -211,11 +211,15 @@ async function correrTramo({ i, n }, ficheros, dirPasada) {
     const hijo = spawn(process.execPath, ['--test', '--test-force-exit', `--test-concurrency=${CONCURRENCIA}`,
       '--import=./scripts/tuberia-bloqueante.mjs', '--test-reporter=tap', `--test-reporter-destination=${tap}`, ...ficheros],
     { cwd: RAIZ, env: entorno, stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true });
-    const reloj = setTimeout(() => { agotado = true; pararArbol(hijo); }, Number(process.env.TANDA_TRAMOS_TOPE_MS) || TOPE_MS);
+    const leerTap = () => (fs.existsSync(tap) ? fs.readFileSync(tap, 'utf8') : '');
+    // SCRUM-1244e: al parar el árbol, el trabajador puede morir antes que el runner, y éste llega a apuntar
+    // `not ok` el fichero que le acabamos de matar. Vale lo escrito ANTES de parar: lo de después lo hicimos nosotros.
+    let alParar = null;
+    const reloj = setTimeout(() => { agotado = true; alParar = leerTap(); parar(hijo); }, Number(process.env.TANDA_TRAMOS_TOPE_MS) || TOPE_MS);
     fin = await new Promise((ok) => hijo.on('exit', (status, signal) => ok({ status, signal })));
     clearTimeout(reloj);
     ms = Date.now() - t0;
-    texto = fs.existsSync(tap) ? fs.readFileSync(tap, 'utf8') : '';
+    texto = alParar ?? leerTap();
   } finally {
     fs.rmSync(dirTap, { recursive: true, force: true });
   }
