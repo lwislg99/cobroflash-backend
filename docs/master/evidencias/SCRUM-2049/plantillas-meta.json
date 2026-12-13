@@ -1,0 +1,72 @@
+{
+  "_leeme": "SCRUM-2049 · Las plantillas en la forma de la API de Meta (message_templates). Sale de docs/WHATSAPP_TEMPLATES.md y src/integrations/whatsappTemplates.ts: aquí no hay ningún texto nuevo. Por API la URL dinámica lleva {{1}} al final; en el editor de WhatsApp Manager NO se escribe (regla de SCRUM-1632). Antes de crear ninguna: listar las que hay. El 19-ago-2026 las siete constaban activas en Meta (ROAD-51).",
+  "_avisos": {
+    "quote_decision_es": "La spec llama a su cuerpo «texto sugerido», no «exacto»: si el de Meta es distinto, manda Meta y se avisa.",
+    "payment_request_es": "Cuerpo «sugerido». Habla de factura y de pagar: regla 24. Es la plantilla que ya existe, no crear otra sin el sí del fundador.",
+    "payment_confirmation_es": "No la envía nadie desde SCRUM-1596b. No hace falta crearla si no está.",
+    "payment_confirmation_invoice_es": "Consta en Marketing: lo pendiente es pasarla a Utility (P3-3).",
+    "merchant_alert_es": "Consta en Marketing: lo pendiente es pasarla a Utility (P3-3). Su botón es FIJO, sin variable.",
+    "albaran_firmado_es": "El pie, si lo tiene, no consta en el repo: manda WhatsApp Manager. La cabecera pide un PDF de muestra subido a Meta (header_handle).",
+    "albaran_para_firmar_es": "El pie, si lo tiene, no consta en el repo: manda WhatsApp Manager."
+  },
+  "plantillas": [
+    {
+      "name": "quote_decision_es", "language": "es", "category": "UTILITY",
+      "components": [
+        { "type": "BODY", "text": "Hola {{1}} 👋\n{{2}} te ha preparado un presupuesto:\nPresupuesto #{{3}}\nTotal: {{4}}\nTócalo para verlo y responder 👇", "example": { "body_text": [["María", "Fontanería García S.L.", "128", "350,00 €"]] } },
+        { "type": "FOOTER", "text": "Enviado con Yaqu" },
+        { "type": "BUTTONS", "buttons": [{ "type": "URL", "text": "Ver presupuesto", "url": "https://yaqu.app/pay/quote/{{1}}", "example": ["https://yaqu.app/pay/quote/ejemplo"] }] }
+      ]
+    },
+    {
+      "name": "payment_request_es", "language": "es", "category": "UTILITY",
+      "components": [
+        { "type": "HEADER", "format": "TEXT", "text": "Tu factura está lista" },
+        { "type": "BODY", "text": "Hola {{1}} 👋\n¡Gracias por aceptar! {{2}} te ha emitido la factura:\nFactura #{{3}}\nA pagar: {{4}}\nPaga de forma segura desde el botón de abajo.", "example": { "body_text": [["María", "Fontanería García S.L.", "2026-CF-001", "350,00 €"]] } },
+        { "type": "FOOTER", "text": "Pago seguro · Yaqu" },
+        { "type": "BUTTONS", "buttons": [{ "type": "URL", "text": "Pagar ahora", "url": "https://yaqu.app/pay/invoice/{{1}}", "example": ["https://yaqu.app/pay/invoice/ejemplo"] }] }
+      ]
+    },
+    {
+      "name": "payment_confirmation_es", "language": "es", "category": "UTILITY",
+      "components": [
+        { "type": "HEADER", "format": "TEXT", "text": "Pago confirmado" },
+        { "type": "BODY", "text": "Hola {{1}} 👋\nHemos confirmado tu pago de {{2}} de la factura #{{3}}.\n¡Gracias por confiar en {{4}}!\nUn saludo.", "example": { "body_text": [["María", "350,00 €", "2026-CF-001", "Fontanería García S.L."]] } },
+        { "type": "FOOTER", "text": "Recibo disponible · Yaqu" }
+      ]
+    },
+    {
+      "name": "payment_confirmation_invoice_es", "language": "es", "category": "UTILITY",
+      "components": [
+        { "type": "HEADER", "format": "TEXT", "text": "Pago confirmado" },
+        { "type": "BODY", "text": "Hola {{1}} 👋\nHemos confirmado tu pago de {{2}} (documento de cobro {{3}}).\n¡Gracias por confiar en {{4}}!\nPuedes ver tu recibo en el botón de abajo.", "example": { "body_text": [["María", "350,00 €", "2026-CF-001", "Fontanería García S.L."]] } },
+        { "type": "FOOTER", "text": "Recibo disponible · YaQu" },
+        { "type": "BUTTONS", "buttons": [{ "type": "URL", "text": "Ver documento", "url": "https://yaqu.app/recibo/{{1}}", "example": ["https://yaqu.app/recibo/ejemplo"] }] }
+      ]
+    },
+    {
+      "name": "merchant_alert_es", "language": "es", "category": "UTILITY",
+      "components": [
+        { "type": "BODY", "text": "Hola 👋 Tienes novedades de {{1}}: {{2}} {{3}}.\nEntra en tu panel de YaQu para gestionarlo.", "example": { "body_text": [["María García", "ha aceptado tu presupuesto", "350,00 € · Presupuesto #128"]] } },
+        { "type": "FOOTER", "text": "YaQu" },
+        { "type": "BUTTONS", "buttons": [{ "type": "URL", "text": "Abrir YaQu", "url": "https://yaqu.app/dashboard/" }] }
+      ]
+    },
+    {
+      "name": "albaran_firmado_es", "language": "es", "category": "UTILITY",
+      "components": [
+        { "type": "HEADER", "format": "DOCUMENT", "example": { "header_handle": ["<subir antes un PDF de muestra>"] } },
+        { "type": "BODY", "text": "Hola {{1}} 👋 Aquí tienes tu parte de trabajo {{2}} ya firmado, correspondiente a {{3}}. Guárdalo para tu archivo. ¡Gracias por confiar en nosotros!", "example": { "body_text": [["María", "AB260002", "Reforma de baño"]] } },
+        { "type": "BUTTONS", "buttons": [{ "type": "QUICK_REPLY", "text": "👍 Recibido" }] }
+      ]
+    },
+    {
+      "name": "albaran_para_firmar_es", "language": "es", "category": "UTILITY",
+      "components": [
+        { "type": "BODY", "text": "Hola {{1}} 👋 {{2}} te envía el parte de trabajo {{3}} para que lo revises y lo firmes. Puedes hacerlo desde el botón de aquí abajo, te llevará un momento. ¡Gracias!", "example": { "body_text": [["María", "Fontanería García S.L.", "AB260002"]] } },
+        { "type": "BUTTONS", "buttons": [{ "type": "URL", "text": "Ver y firmar", "url": "https://yaqu.app/albaran/{{1}}", "example": ["https://yaqu.app/albaran/ejemplo"] }] }
+      ]
+    }
+  ],
+  "opcional_no_conectada": "maintenance_proposal_es (§6): el código no la envía. Darla de alta sin su builder no cambia nada."
+}
