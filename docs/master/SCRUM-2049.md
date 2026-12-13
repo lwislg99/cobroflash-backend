@@ -1,14 +1,14 @@
 # SCRUM-2049 · Los envíos de WhatsApp, de principio a fin, antes de vender
 
-## SCRUM-2049 · S1 · inventario, cuatro arreglos y prueba real · rama `scrum-2049-whatsapp-de-punta-a-punta`
+## SCRUM-2049 · S1 · inventario, cinco arreglos y prueba real · rama `scrum-2049-whatsapp-de-punta-a-punta`
 
 **Medido contra:** `origin/main` = `46b22b525c9139b1364e08f22084e86fabd04a52` · 2026-12-13T13:41:39Z
 
-Versión: 2.0
+Versión: 3.0
 
 A9: sin fallo que generalice — una expresión regular que sobraba la dio `scrum1325` antes del commit, y el choque del doble apunte lo enseñó el propio test de punta a punta contra Postgres.
 
-Mutaciones: catálogo → `tests/scrum2049-ventana-con-solo-movil.test.mjs`, `tests/scrum2049-aviso-que-falla-tarde.test.mjs`, `tests/scrum2049-ventana-un-solo-apunte.test.mjs`, `tests/scrum1912-recordatorio-en-franja.test.mjs`
+Mutaciones: catálogo → `tests/scrum2049-ventana-con-solo-movil.test.mjs`, `tests/scrum2049-aviso-que-falla-tarde.test.mjs`, `tests/scrum2049-ventana-un-solo-apunte.test.mjs`, `tests/scrum1912-recordatorio-en-franja.test.mjs`, `tests/scrum2049-pago-y-recibo-con-marcador.test.mjs`
 
 **Sin empujar:** WhatsApp no entra en el permiso fijo de subida. Se entrega la punta local y el sí lo da el fundador.
 
@@ -16,7 +16,7 @@ Mutaciones: catálogo → `tests/scrum2049-ventana-con-solo-movil.test.mjs`, `te
 
 El canal de WhatsApp es del equipo J (`dos-equipos.md`). El fundador, en la tarjeta `carril-whatsapp-javier`,
 2026-12-13T13:25:10Z: «nada vamos a cogerlo nosotros de momento cuento este javier lo seguirá él». Lo trasladó el
-orquestador, que después incluyó también el cuarto arreglo (D4).
+orquestador, que después incluyó también el cuarto arreglo (D4) y el quinto (D5, misma familia de enlaces).
 
 ### Para J2 · lo que se ha cambiado en vuestros ficheros
 
@@ -26,6 +26,7 @@ orquestador, que después incluyó también el cuarto arreglo (D4).
 | D2 | Aviso al profesional: si Meta acepta el texto y falla DESPUÉS por el webhook (131047), la plantilla no salía y el aviso se perdía | Se recuerda en memoria cómo repetirlo con `merchant_alert_es`, una sola vez y solo con 131047 | `integrations/whatsappNotifications.ts`, `messaging/domain/whatsappLog.service.ts`, nuevo `messaging/domain/rescateDeAvisos.ts` | `2b5775426` |
 | D3 (SCRUM-1912) | El recordatorio de presupuestos salía a cualquier hora de la noche | Solo de 09:00 a 21:00 del negocio (J6), con `isQuietHours`. Lo de la noche sale en la primera pasada de las 9 | `quotes/domain/reminder.service.ts` (es de S1, no vuestro) | `da6aa47bd` |
 | D4 | Lo que salía por la ventana con botón se apuntaba dos veces; ganaba la fila SIN cliente ni documento | El éxito lo apunta solo `sendWhatsAppWindowFirst` (`elExitoLoApunta`) | `integrations/whatsapp.ts` | `bfb7c3395` |
+| D5 | El botón «Pagar ahora» y el «Ver documento» daban **404**: Meta manda `/pay/invoice/%7B%7B1%7D%7D<token>` y `/recibo/%7B%7B1%7D%7D<token>`, y las dos rutas buscaban el token sin limpiar | `parseToken`, como ya hacían el presupuesto y la firma. Solo el token: ni importe, ni estado, ni cobro | `billing/app/routes/payInvoice.routes.ts`, `billing/app/routes/receipt.routes.ts` | el de este tramo |
 
 `whatsappIncoming.routes.ts` y `botFlow.service.ts` no se han tocado: los lleva el PR #3653.
 
@@ -42,27 +43,43 @@ ok 2 - el botón-enlace suelto (la reseña) sigue dejando su fila
 
 Contra Postgres local, antes: la fila sin cliente en 3 de 3 pasadas. Después: con cliente y presupuesto en 3 de 3.
 
+El rojo de D5 (`scrum2049-pago-y-recibo-con-marcador`), con la URL literal de Meta contra `dist/app.js`:
+
+```
+not ok 1 - /pay/invoice/ con el marcador de Meta delante abre el cobro (antes: 404)   expected: 200  actual: 404
+not ok 2 - /recibo/ con el marcador de Meta delante abre el cobro (antes: 404)        expected: 200  actual: 404
+ok 3 - CONTROL · /pay/invoice/ con el enlace limpio abre igual
+ok 4 - CONTROL · /recibo/ con el enlace limpio abre igual
+```
+
+`/recibo/:token/pdf` y `/recibo/:token/feedback` siguen sin limpiar: solo se llega a ellas desde los enlaces de la
+página, que ya salen limpios.
+
 ### Inventario: qué se manda hoy
 
 Población: las llamadas a `sendWhatsApp*`, `sendPaymentConfirmationInvoice` y `notifyMerchant*` en `src/`, leídas a mano.
-«Ventana» = si el cliente escribió en las últimas 24 h sale gratis y sin plantilla. El estado en Meta es el del inventario
-de ROAD-51 (19-ago-2026): esta sesión no ve Meta.
+«Ventana» = si el cliente escribió en las últimas 24 h sale gratis y sin plantilla. El estado en Meta está **leído por el
+MCP oficial de WhatsApp el 13-dic-2026**, solo lectura: no se creó, editó ni envió nada.
 
-| Envío | Plantilla | En Meta (19-ago) | ¿Probado? |
+| Envío | Plantilla | En Meta (13-dic) | ¿Probado? |
 |---|---|---|---|
-| Presupuesto al cliente | `quote_decision_es` (o ventana) | activa | **Real: entregado** 13-dic (fila 460). Ventana: en local |
-| Recordatorio de presupuesto, 24 h | `quote_decision_es` | activa | En local. El real saldrá solo el 14-dic a las 14:00Z |
-| Factura / enlace de pago | `payment_request_es` (o ventana) | activa | Real: entregado 2-dic (fila 458) |
-| Recordatorio de cobro, 7 y 14 días | `payment_request_es` (o ventana) | activa | 7 días, real: entregado 10-dic (fila 459). 14 días: sin prueba real |
-| Pago confirmado | `payment_confirmation_invoice_es` (o ventana) | activa, Marketing | Solo en local |
+| Presupuesto al cliente | `quote_decision_es` (o ventana) | aprobada, Utility | **Real: entregado** 13-dic (fila 460). Ventana: en local |
+| Recordatorio de presupuesto, 24 h | `quote_decision_es` | aprobada, Utility | En local. El real saldrá solo el 14-dic a las 14:00Z |
+| Factura / enlace de pago | `payment_request_es` (o ventana) | aprobada, Utility | Real: entregado 2-dic (fila 458) |
+| Recordatorio de cobro, 7 y 14 días | `payment_request_es` (o ventana) | aprobada, Utility | 7 días, real: entregado 10-dic (fila 459). 14 días: sin prueba real |
+| Pago confirmado | `payment_confirmation_invoice_es` (o ventana) | aprobada, Utility | Solo en local |
 | Reseña tras el pago | ninguna: solo ventana | — | Solo en local |
-| Aviso al profesional | texto; si falla, `merchant_alert_es` | activa, Marketing | Solo en local: el número del negocio de QA es inventado |
-| Albarán para firmar | `albaran_para_firmar_es` (o ventana) | activa | Real: entregado 18-oct (fila 453) |
-| Albarán ya firmado (PDF) | `albaran_firmado_es` | activa | Solo en local |
+| Aviso al profesional | texto; si falla, `merchant_alert_es` | aprobada, Utility | Solo en local: el número del negocio de QA es inventado |
+| Albarán para firmar | `albaran_para_firmar_es` (o ventana) | aprobada, Utility | Real: entregado 18-oct (fila 453) |
+| Albarán ya firmado (PDF) | `albaran_firmado_es` | aprobada, Utility | Solo en local |
 | Mantenimiento al profesional | ninguna: solo ventana | — | Solo en local (`maintenance_proposal_es` sigue sin conectar) |
 | Respuestas del bot | ninguna: contesta a quien escribe | — | Solo en local |
 
-`payment_confirmation_es` existe y no la manda nadie (SCRUM-1596b).
+`payment_confirmation_es` existe (aprobada, Utility) y no la manda nadie (SCRUM-1596b).
+
+**El `{{1}}` de más.** Las cuatro con enlace guardan en Meta `https://yaqu.app/<ruta>/%7B%7B1%7D%7D{{1}}`. Es la causa
+de SCRUM-1632, hasta hoy sin confirmar. Con D5 las cuatro rutas lo aguantan. «Entregado» en la tabla dice que llegó el
+mensaje, no que el botón abriera: por lo que dice el código, el de `payment_request_es` daba 404.
 
 ### Prueba real en la cuenta de QA
 
@@ -100,13 +117,16 @@ La página del enlace contesta 200 y enseña el presupuesto. Se usó `evidencias
 6. **D2 vive en memoria:** si el servidor se reinicia en los segundos entre el envío y el fallo, ese aviso se pierde como
    antes. Guardarlo pediría una columna. Que Meta mande el 131047 por el webhook está en su documentación; en nuestra
    cuenta no se ha visto.
-7. **Meta:** pasar `payment_confirmation_invoice_es` y `merchant_alert_es` de Marketing a Utility (P3-3).
-8. **`docs/WHATSAPP_TEMPLATES.md` se contradice:** el inventario dice que `payment_confirmation_es` la manda
-   `whatsappNotifications.ts`, y su §3 que nadie. La skill `yaqu-wa-templates` lista 5 plantillas (son 7) y dice que la URL
-   del botón termina en `/{{1}}`, que es la regla retirada en SCRUM-1632.
+7. **Meta:** quitar el `{{1}}` de más en las cuatro URL. Pide el sí del fundador y nueva revisión de Meta.
+   (P3-3, pasar a Utility, está hecho y cerrado en `docs/BUGS.md`.)
+8. **La skill `yaqu-wa-templates`** lista 5 plantillas (son 7) y dice que la URL del botón termina en `/{{1}}`, que es la
+   regla retirada en SCRUM-1632. La spec ya está al día.
 
 ### Tests tocados que no son nuevos
 
 - `scrum529`: su cliente de mentira no llevaba el número que decía tener; se le añade. Lo que comprueba no cambia.
 - `scrum1586` y `scrum1915`: la hora del recordatorio se fija a mediodía, para que no dependan de cuándo se corren.
 - `scrum419`: se declara el test nuevo que pide Postgres.
+- `scrum1532b`, `scrum1576`, `scrum1787q`, `scrum1787t`, `scrum1787u`, `scrum1800b` (D5): su token de mentira llevaba
+  letras que no son hexadecimales y ningún token real las tiene (`randomBytes(16).toString('hex')`). Se pasa a
+  hexadecimal; ninguna comprobación cambia. Mismo caso que `scrum68` en SCRUM-1632c (`ec7b9a5f4`).
