@@ -128,8 +128,11 @@ La página del enlace contesta 200 y enseña el presupuesto. Se usó `evidencias
 2. **La franja sale mal si el negocio no tiene zona.** `zonaDelMerchant` da UTC cuando falta, y ninguna ruta la escribe:
    para un negocio español sin zona, «09:00-21:00» son las 10:00-22:00 en invierno y las 11:00-23:00 en verano. Es mejor
    que las 24 h de antes, pero no es J6. UTC es la decisión A del fundador (SCRUM-643): no se toca aquí.
-3. **El «pago confirmado» y el albarán siguen firmando con la razón social.** El primero sale del mismo bloque que cobra y
-   emite la factura (`psp.routes.ts`, `mpWebhook.routes.ts`): no se toca sin consultarlo (reglas 38 y 40).
+3. **PENDIENTE para cuando se abra el carril de cobros: el «pago confirmado» sigue firmando con la razón social.** Es el valor
+   `businessName` en `src/modules/billing/app/routes/psp.routes.ts:339` y `src/modules/billing/app/routes/mpWebhook.routes.ts:217`
+   (`legalName || name`); tendría que ser `nombreQueFirma(merchant)`, como D6 y D7. No se toca aquí porque los dos ficheros son
+   flujo de cobro y emisión en producción: STOP del fundador (decisión del orquestador, 13-dic-2026). El albarán también firma
+   con la razón social, y nadie ha decidido cambiarlo.
 4. **Se recuerda un presupuesto archivado** si sigue «enviado». SCRUM-1917 dice que archivar solo lo quita de la lista, así
    que se deja: es una decisión de producto.
 5. **Un mensaje que Meta no entrega (131026) gasta el tope de 3 al día** del cliente: visto el 18-oct (filas 451-454).
