@@ -1,0 +1,115 @@
+// src/modules/system/domain/importadorCatalogo/productos.ts — SCRUM-2050 (parte A)
+//
+// Qué es cada columna de una TARIFA y cómo se lee una fila como un producto del catálogo.
+//
+// `Product.price` es SIN IVA. Si el fichero trae el precio con el IVA dentro, la persona lo marca y dice
+// qué tipo lleva: aquí no se supone ninguno (SCRUM-646). Por eso «PVP» no se decide solo: hay tarifas que
+// lo usan con IVA y sin él, y equivocarse es un 21 % en cada presupuesto siguiente.
+import { prisma } from '../../../../core/db/prisma';
+import { createProduct, normalizeSearch } from '../../../products/domain/products.service';
+import { normalizarCabecera } from '../importarClientes.service';
+import { decimalDeLaColumna, leerImporte, type SignoDecimal } from './importeEs';
+import type { Duda, Ficha } from './motor';
+
+const ROLES = ['nombre', 'descripcion', 'precio', 'precio_con_iva', 'coste', 'referencia', 'ref_proveedor', 'unidad', 'activo'] as const;
+export type RolProducto = (typeof ROLES)[number];
+export type ProductoImportable = {
+  name: string; description: string | null; price: number; cost: number | null;
+  sku: string | null; supplierRef: string | null; unit: string | null; isActive: boolean;
+};
+/** `iva` en tanto por uno (0,21), solo si hay columna de precio con IVA. `decimal`, si la persona aclara «1.234». */
+export type OpcionesDeTarifa = { iva: number | null; decimal: SignoDecimal | null };
+
+/** Lo que cabe en la columna (`Decimal(12,2)`). */
+const IMPORTE_MAXIMO = 9_999_999_999.99;
+/** Los mismos largos que el alta a mano (`textoOpcional` en `products.routes.ts`). */
+const LARGO = { referencia: 60, ref_proveedor: 60, unidad: 40 } as const;
+const NO_ACTIVO = new Set(['no', 'n', 'false', 'falso', '0', 'inactivo', 'baja']);
+const ACTIVO = new Set(['', 'si', 's', 'true', 'verdadero', '1', 'x', 'activo', 'alta']);
+
+const sinIva = (conIva: number, iva: number): number => Math.round((conIva / (1 + iva)) * 100) / 100;
+
+export function fichaDeProductos({ iva, decimal }: OpcionesDeTarifa): Ficha<RolProducto, ProductoImportable> {
+  return {
+    roles: ROLES,
+    titulos: {
+      nombre: ['nombre', 'producto', 'articulo', 'servicio', 'concepto', 'denominacion', 'partida', 'material', 'name'],
+      descripcion: ['descripcion', 'detalle', 'desc', 'observaciones', 'description'],
+      precio: ['precio', 'preciosiniva', 'precioventa', 'preciodeventa', 'preciounitario', 'preciobase', 'base', 'tarifa', 'importe', 'price'],
+      precio_con_iva: ['precioconiva', 'precioivaincluido', 'pvpconiva', 'pvpivaincluido', 'pvpivainc', 'precioivainc'],
+      coste: ['coste', 'costo', 'preciocoste', 'preciodecoste', 'preciocosto', 'preciocompra', 'preciodecompra', 'cost'],
+      referencia: ['referencia', 'ref', 'codigo', 'cod', 'sku', 'codigoarticulo', 'codarticulo', 'refarticulo'],
+      ref_proveedor: ['refproveedor', 'referenciaproveedor', 'codigoproveedor', 'referenciadelproveedor', 'reffabricante', 'referenciafabricante'],
+      unidad: ['unidad', 'ud', 'uds', 'unidades', 'um', 'unidaddemedida', 'medida', 'unit'],
+      activo: ['activo', 'isactive', 'enventa'],
+    },
+    preguntas: new Map(['pvp', 'preciopvp', 'precioventapublico'].map((t) => [t, 'precio_con_o_sin_iva'])),
+    // Casi ninguna tarifa de proveedor trae «Nombre»: trae «Código · Descripción · Precio».
+    ajustar: (roles) => (roles.includes('nombre') ? roles : roles.map((r) => (r === 'descripcion' ? 'nombre' : r))),
+    basta: (roles) => roles.includes('nombre') && roles.includes('precio') !== roles.includes('precio_con_iva'),
+    claves: (p) => [normalizeSearch(p.name)],
+    lector: (columna) => {
+      // El fichero entero se escribe igual: el coste ayuda a entender el precio, y al revés.
+      const signo = decimal ?? decimalDeLaColumna([...columna('precio'), ...columna('precio_con_iva'), ...columna('coste')]);
+      return (celda) => {
+        const dudas: Duda[] = [];
+        const no = (motivo: string) => ({ motivo, dudas });
+        const corto = (rol: keyof typeof LARGO): string | null => {
+          const v = celda(rol);
+          if (v.length <= LARGO[rol]) return v || null;
+          dudas.push({ motivo: `${rol}_demasiado_larga`, valor: v });
+          return null;
+        };
+
+        const name = celda('nombre');
+        if (normalizarCabecera(name) === '') return no('sin_nombre');
+
+        const conIva = celda('precio_con_iva');
+        const leido = leerImporte(conIva || celda('precio'), signo);
+        if (!leido.ok) return no(leido.motivo === 'vacio' ? 'sin_precio' : `precio_${leido.motivo}`);
+        if (conIva && iva === null) return no('falta_el_iva');
+        const price = conIva && iva !== null ? sinIva(leido.valor, iva) : leido.valor;
+        if (price <= 0) return no('precio_cero_o_negativo');
+        if (price > IMPORTE_MAXIMO) return no('precio_demasiado_grande');
+
+        let cost: number | null = null;
+        const c = leerImporte(celda('coste'), signo);
+        if (c.ok && c.valor >= 0 && c.valor <= IMPORTE_MAXIMO) {
+          cost = c.valor;
+          if (cost > price) dudas.push({ motivo: 'coste_mayor_que_el_precio', valor: celda('coste') });
+        } else if (c.ok || c.motivo !== 'vacio') {
+          dudas.push({ motivo: 'coste_no_se_entiende', valor: celda('coste') });
+        }
+
+        const activo = normalizarCabecera(celda('activo'));
+        if (!ACTIVO.has(activo) && !NO_ACTIVO.has(activo)) dudas.push({ motivo: 'activo_no_se_entiende', valor: celda('activo') });
+
+        return {
+          datos: {
+            name, description: celda('descripcion') || null, price, cost,
+            sku: corto('referencia'), supplierRef: corto('ref_proveedor'), unit: corto('unidad'),
+            isActive: !NO_ACTIVO.has(activo),
+          },
+          dudas,
+        };
+      };
+    },
+  };
+}
+
+/**
+ * El alta de UN producto importado, por `createProduct` (el alta de siempre). Si el nombre ya está, se
+ * SALTA y se dice: lo que la persona tiene en su catálogo no se pisa. El índice único
+ * (`merchant_id`, `name_search`) cierra la carrera de dos importaciones a la vez.
+ */
+export async function altaDeProducto(merchantId: number, p: ProductoImportable): Promise<'creada' | 'ya_existe'> {
+  const existe = await prisma.product.findFirst({ where: { merchantId, nameSearch: normalizeSearch(p.name) }, select: { id: true } });
+  if (existe) return 'ya_existe';
+  try {
+    await createProduct(merchantId, p);
+    return 'creada';
+  } catch (e) {
+    if ((e as { code?: string })?.code === 'P2002') return 'ya_existe';
+    throw e;
+  }
+}

@@ -3,6 +3,11 @@ import { Router } from 'express';
 import { createProvider, listProviders, updateProvider, deleteProvider, findProviderByName } from '../../domain/providers.service';
 import { validarNifEspanol } from '../../../../core/validation/nifEspanol';
 import { requireRole } from '../../../../core/http/authMiddleware';
+// SCRUM-2050 · importar la lista de proveedores (Excel o CSV) con vista previa.
+import { prepararImportacion } from '../../../system/domain/importadorCatalogo/peticion';
+import { fichaDeProveedores, altasDeProveedores } from '../../../system/domain/importadorCatalogo/proveedores';
+import { ejecutarCatalogo } from '../../../system/domain/importadorCatalogo/ejecutar';
+import { apuntarImportacion } from '../../../system/domain/apunteDeImportacion';
 
 const router = Router();
 
@@ -67,6 +72,32 @@ router.post('/', requireRole('admin'), async (req, res) => {
   } catch (err) {
     console.error('[POST /admin/providers]', err);
     return res.status(500).json({ ok: false, error: 'internal_error' });
+  }
+});
+
+// ── SCRUM-2050 · importar PROVEEDORES de un Excel o CSV: ANALIZAR (no escribe) y EJECUTAR ──────────
+// El mismo contrato que los productos (`products.routes.ts`). Los errores, como CÓDIGO.
+router.post('/import/analizar', requireRole('admin'), async (req, res) => {
+  try {
+    const p = await prepararImportacion(req.body, fichaDeProveedores, 'analizar');
+    if (!p.ok) return res.status(p.status).json({ error: p.error, max: p.max });
+    return res.json({ ok: true, huella: p.huella, codificacion: p.tabla.codificacion, ...p.plan });
+  } catch (err) {
+    console.error('[POST /admin/providers/import/analizar]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+router.post('/import/ejecutar', requireRole('admin'), async (req, res) => {
+  try {
+    const p = await prepararImportacion(req.body, fichaDeProveedores, 'ejecutar');
+    if (!p.ok) return res.status(p.status).json({ error: p.error, max: p.max });
+    const r = await ejecutarCatalogo(p.plan, await altasDeProveedores(req.merchantId, fichaDeProveedores().claves));
+    apuntarImportacion(req, 'provider', p.huella, r);
+    return res.json({ ok: true, ...r });
+  } catch (err) {
+    console.error('[POST /admin/providers/import/ejecutar]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
   }
 });
 
