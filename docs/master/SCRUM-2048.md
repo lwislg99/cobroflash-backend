@@ -304,3 +304,111 @@ negrita (18,66 px); es el par que `guard-contraste` ya vigilaba.
 | «Mide todo texto y botón a 390 y a 1440: cuerpo ≥4.5:1, grande ≥3:1, más estados de foco y hover.» | la tabla de arriba; medida a medida, en `panel-yaqu/archivos/portada-2048-r3-contraste.json` |
 | «Precios SIN IVA, con «+ IVA» visible junto a cada precio.» | `portada-2048-r3-{390,1440}-entera.png`, en la misma carpeta |
 | «Equipo, Empresa y A tu medida llevan un botón «Hablemos» (alta manual).» | las mismas capturas |
+
+## SCRUM-2048 d · S2 · `/precios.html` y la pantalla de Planes, iguales a la portada · misma rama
+
+**Medido contra:** `origin/main` = `05fad6784761ed5e29a8225256f6e0723605ce77` · 2026-12-13T15:04:19Z (hora de GitHub). Local, sin empujar.
+
+**Skill UI:** cargada (`yaqu-premium-ui`; DESIGN.md leído antes de tocar).
+
+A9: sin fallo que generalice — los rojos de los tests salieron antes de comitear expectativas, y se arregló el código donde tocaba.
+
+Mutaciones: catálogo → `tests/scrum2048d-planes-en-las-tres-pantallas.test.mjs`
+
+**Qué hay.** Las dos pantallas enseñan la tabla de la portada: cuatro planes, «+ IVA» junto a cada precio y «Hablemos» en
+Equipo, Empresa y A tu medida (correo a `hola@yaqu.app` con el plan en el asunto). Las dos siguen en CLARO. En el panel se
+conservan el interruptor Mensual/Anual y el aviso de la prueba.
+
+**Lo que se cobra no cambia.** El precio de Autónomo sale del servidor, como antes. `selectPlan` no se ha tocado. Pulsado
+en el banco, en mensual y en anual, «Suscribirme» pide lo mismo que en `aa08ccdb4`:
+`POST /admin/billing/checkout {"plan":"pro","annual":false}` y `{"plan":"pro","annual":true}`.
+
+### Cambiar el IVA
+
+| pantalla | qué se toca |
+|---|---|
+| panel (`plansView.js`) | una línea: `PLANES_IVA` |
+| `precios.html` | un buscar y reemplazar de `<span class="iva">+&nbsp;IVA</span>` (14 iguales) y los 3 de la descripción para buscadores |
+| portada (`index.html`) | un buscar y reemplazar de `+&nbsp;IVA`, más el de la banda de arriba si se escribe distinto |
+
+Si una pantalla se queda atrás, cae `scrum2048d`.
+
+### Textos: antes → después (para la firma del fundador)
+
+Todos salen de las listas de los tramos b y c, salvo los marcados con (*).
+
+**`/precios.html`**
+
+| dónde | antes (yaqu.app hoy) | después |
+|---|---|---|
+| titular | Un plan. Todo incluido. | Un plan para cada tamaño de equipo |
+| bajo el titular | Presupuesta en 30 segundos y envíalo por WhatsApp — tu cliente firma desde el móvil. | 14 días gratis, sin tarjeta. Y sin letra pequeña. · Pagando el año, 2 meses gratis. |
+| oferta | Oferta founding: 9,90 €/mes de por vida, mientras mantengas la suscripción activa, para los 20 primeros. | Oferta fundadores en el plan Autónomo: 9,90 €/mes para siempre (+ IVA), mientras mantengas la suscripción activa, para los 20 primeros. (*) |
+| precio | YaQu Pro, 19,90 €/mes; con la oferta, 19,90 tachado y 9,90 | Autónomo 19,90 · Equipo 39 · Empresa 79 €/mes + IVA, sin tachar |
+| al año | o 16,58 €/mes pagando el año (199 € · 2 meses gratis) | o 199 · 390 · 790 €/año + IVA |
+| botón | Empezar gratis 14 días; con la oferta, «Quiero mi plaza founding» | Autónomo: «Empieza gratis» · los demás: «Hablemos» |
+| recordatorios | Envío por WhatsApp con un toque (y **recordatorios automáticos**) | **Recordatorio automático** si el cliente no firma (es UNO, a las 24 h: `reminder.service.ts`) |
+| lista | Presupuestos ilimitados, con firma digital del cliente · Gestión de trabajos: de presupuesto a albarán, en el mismo sitio · Clientes, catálogo y gastos sin límites · Tus datos siempre exportables | «En todos los planes», las seis líneas de la portada |
+| soporte | Soporte por email (dentro del plan) | Soporte: ayuda por correo, una revisión al mes y ajustes pequeños · 9 · 19 · 39 €/mes + IVA, aparte del plan |
+| puesta en marcha | (no estaba) | Puesta en marcha con 1 mes de seguimiento (pago único) · 99 · 249 · 490 € + IVA |
+| a tu medida | (no estaba) | el bloque de la portada |
+| bajo el botón | Sin tarjeta para empezar · Cancelas cuando quieras | quitado: lo dice la línea de arriba |
+| descripción para buscadores | YaQu Pro — 19,90 €/mes (o 199 €/año, sale a 16,58 €/mes). Todo incluido. | Un plan para cada tamaño de equipo: Autónomo 19,90 €/mes + IVA, Equipo 39 €/mes + IVA y Empresa 79 €/mes + IVA. 14 días gratis, sin tarjeta. (*) |
+
+**Planes, en el panel**
+
+| dónde | antes (yaqu.app hoy) | después |
+|---|---|---|
+| tarjeta | Plan Pro · 19,90 €/mes · Todo incluido · Sin límites | la tabla de la portada, con sus textos |
+| en anual | 16,58 €/mes · 199 €/año facturado una vez · Ahorras 2 meses | 199 · 390 · 790 €/año + IVA · Ahorras 2 meses |
+| botón de comprar | Suscribirme — 19,90 €/mes | Suscribirme (el precio está justo encima; el lector de pantalla oye también «— 19,90 €/mes + IVA») (*) |
+| lista | Envío por WhatsApp con un toque · Cobro integrado: el cliente paga desde el móvil · **Recordatorios automáticos de cobro** · Gastos y margen por trabajo · Soporte por email… | «En todos los planes», las seis líneas de la portada. Ya no promete cobros |
+| oferta | Oferta founding: 19,90 € 9,90 €/mes de por vida, mientras mantengas la suscripción activa | Oferta fundadores en el plan Autónomo: 19,90 € (tachado) 9,90 €/mes para siempre (+ IVA), mientras mantengas la suscripción activa |
+| botón de la oferta | Quiero mi plaza founding — 9,90 €/mes | Quiero mi plaza founding — 9,90 €/mes + IVA |
+| plazas | Quedan 20 de 20 plazas, siempre | el mismo texto, y solo si alguien ha comprado: la regla de SCRUM-330, que aquí faltaba |
+
+(*) Frase montada con trozos ya escritos, no copiada tal cual de la portada.
+
+**No cambian:** «Sin permanencia · Cancela cuando quieras», «+ 0,9 % solo cuando cobras con tarjeta · Bizum y transferencia,
+gratis» (oculta si la cuenta no cobra por YaQu), «Plan actual», «Gestionar suscripción / facturación» y el aviso de arriba.
+
+### Para decidir antes de publicar
+
+1. **El plan se llama de dos maneras.** La tabla dice «Autónomo»; la barra lateral («Plan Pro»), «Plan activo: Pro», el
+   correo de bienvenida y Stripe siguen diciendo «Pro». No lo he cambiado: está fuera de este encargo, y parte es de S1.
+2. **La comisión del 0,9 % solo se dice en el panel.** Ni la portada ni `precios.html` la nombran, y la portada promete «sin
+   letra pequeña». `precios.html` tampoco la decía antes.
+3. Siguen los bloqueos del tramo c: el cobro no suma IVA, y el reparto por planes no está en el código. En el panel se nota
+   más: quien ya paga Pro lee que su plan no tiene partes ni informes, y sí los usa.
+
+### Expectativas de tests que cambian (commit aparte `6f3cd34bd`, aprobadas por el orquestador el 13-dic)
+
+| test | valor viejo | valor nuevo | por qué |
+|---|---|---|---|
+| `scrum1164` | «Plan Pro» | «Autónomo» | el control de que la pantalla se pintó |
+| `scrum1402k` | «Plan Pro» | «Autónomo» | misma regla: quien paga Equipo no la ve |
+| `scrum1756d` | «Un plan. Todo incluido.» · 2 ocultos | el titular nuevo · 1 oculto | ya no hay precio tachado |
+| `scrum1756f` | el titular · 1479 bytes | el titular nuevo · 1384 bytes | `precios.js` pierde las tres líneas del tachado |
+| `scrum1756h` | 181 declaraciones | 161 | 20 clases que solo usaba la tarjeta vieja |
+| `scrum406` | lee «Soporte por …» | lee también «Soporte: ayuda por …» | ve más sitios; el suelo no baja |
+
+### Verificación
+
+- **Tests de las dos pantallas** (los del traspaso y los que miran `public/dashboard`): @@TESTS@@
+- **En rojo:** un precio cambiado en UNA sola pantalla tumba `scrum2048d`, en las tres. También cae si un precio pierde el
+  «+ IVA» o si «Hablemos» se vuelve una compra. Y caen las mutaciones de `scrum1756d`, `1756f` y `1402k` que tocan estos ficheros.
+- **Guards de navegador**, de uno en uno: `contraste` (10 de 10 páginas, 0 nuevos), `objetivo-tactil`,
+  `marcadores-en-pantalla`, `a11y-landing` y `a11y-comparativa`: los cinco, 0 hallazgos y 0 ciegos.
+- **En el banco**, a 390 y 1440: sin desborde, sin texto cortado, botones de 44 px o más y 0 errores de página. Todo texto
+  pasa AA; el más justo, 4,51 en `precios.html` y 4,84 en el panel.
+- **De paso, en la pantalla de Planes:** tres textos no llegaban a AA («Anual» 2,54, «-17%» 2,93 y los días que quedan 2,85).
+  Arreglados.
+- **No hecho:** la tanda completa, `npm run pre-push`, un teléfono de verdad y yaqu.app (no está desplegado).
+
+Banco: `node docs/master/evidencias/SCRUM-2048/capturar-planes.mjs <salida> <sufijo>`.
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| capturas a 390 y 1440 de las dos pantallas | `D:/MILLONARIO/cobroFlash/panel-yaqu/archivos/{precios,planes}-2048-d-{390,1440}.png`; del panel, también `-anual` y `-ya-suscrito` |
+| Textos antes → después en docs/master/SCRUM-2048.md, tramo d | este tramo, «Textos: antes → después» |
+| Tests con cifras | este tramo, «Verificación» |

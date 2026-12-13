@@ -5,6 +5,8 @@
 // 13-dic-2026 (20 plazas, 0 vendidas). Nada sale de esta máquina.
 // Además de la foto MIDE, sobre la página pintada: desborde horizontal, texto cortado, alto de toque de los
 // botones y el contraste de cada texto contra el primer fondo opaco de debajo (aquí los fondos son planos).
+// Al final PULSA «Suscribirme» en mensual y en anual y enseña lo que la pantalla PIDE al servidor (aquí nadie cobra:
+// contesta este banco). Con SOLO_PULSAR=1 hace solo eso; con otro árbol como tercer argumento, se compara con el de antes.
 // Con CONTROL: un texto gris sembrado (2,3:1) tiene que salir rojo, o el medidor está ciego.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,12 +23,14 @@ const TIPOS = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/htm
 const FOUNDING = { price: 9.9, seatsTotal: 20, seatsLeft: 20, taken: 0 };
 const PRO = [{ id: 'pro', label: 'Pro', price: 19.9, priceAnnual: 199, currency: 'EUR' }];
 let plan = 'trial';
+const pedido = [];
 const json = (res, o) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
 const srv = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/public/founding-status') return json(res, FOUNDING);
   if (p === '/admin/me') return json(res, { id: 1, email: 'qa@ejemplo.test', name: 'Taller QA', plan, role: 'admin', userRole: 'admin', isOwner: true, onboardingCompleted: true, subscriptionStatus: null });
   if (p === '/admin/billing/plans') return json(res, { currentPlan: plan, planExpiresAt: new Date(Date.now() + 9.5 * 864e5).toISOString(), suscripcionViva: plan !== 'trial', plans: PRO, founding: FOUNDING });
+  if (p === '/admin/billing/checkout') { let d = ''; req.on('data', (t) => { d += t; }); req.on('end', () => { pedido.push(`${req.method} ${p} ${d}`); json(res, {}); }); return undefined; }
   if (p.startsWith('/admin/')) return json(res, { items: [], rows: [], data: [], partes: [], gastos: [] });
   if (p.endsWith('/')) p += 'index.html';
   const abs = path.join(PUBLIC, p);
@@ -68,7 +72,7 @@ const nav = await lanzarNavegador(puppeteer, {});
 let mal = 0;
 const errores = [];
 try {
-  for (const ancho of [390, 1440]) {
+  for (const ancho of process.env.SOLO_PULSAR ? [] : [390, 1440]) {
     const casos = [
       { n: `precios-2048-${SUFIJO}-${ancho}`, url: '/precios.html', raiz: 'body' },
       { n: `planes-2048-${SUFIJO}-${ancho}`, url: '/dashboard/index.html', raiz: '#view-container', plan: 'trial' },
@@ -101,7 +105,23 @@ try {
       for (const k of ['rojos', 'salidos', 'pisados', 'toques']) if (m[k].length) console.log(`   ${k}: ${JSON.stringify(m[k])}`);
     }
   }
+  plan = 'trial';
+  const page = await nav.newPage();
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.goto(BASE + '/dashboard/index.html', { waitUntil: 'networkidle0' });
+  await page.evaluate(() => window.renderAppView('plans'));
+  await page.waitForSelector('#toggle-annual', { timeout: 8000 });
+  for (const periodo of ['#toggle-monthly', '#toggle-annual']) {
+    await page.click(periodo);
+    await page.click('.plan-btn[data-plan="pro"]');
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  await page.close();
 } finally { await nav.close(); srv.close(); }
+const ESPERADO = ['POST /admin/billing/checkout {"plan":"pro","annual":false}', 'POST /admin/billing/checkout {"plan":"pro","annual":true}'];
+const compraBien = JSON.stringify(pedido) === JSON.stringify(ESPERADO);
+if (!compraBien) mal += 1;
+console.log(`${compraBien ? '✔' : '🔴'} al pulsar «Suscribirme» (mensual, anual) la pantalla pide: ${JSON.stringify(pedido)}`);
 for (const e of errores) console.log('🔴 error en la página · ' + e);
-console.log(`capturas=8 · con algo que mirar=${mal} · errores=${errores.length}`);
+console.log(`capturas=${process.env.SOLO_PULSAR ? 0 : 8} · con algo que mirar=${mal} · errores=${errores.length}`);
 process.exit(mal || errores.length ? 1 : 0);
