@@ -508,3 +508,31 @@ Lo escribe J6 (jv-j6gd) en SCRUM-1839d. Apunta, no copia.
 - **Qué se midió** (entrega en Jira, SCRUM-1244 c.20712, 2026-10-23T22:29:27Z, J6 · jv-j6bf; el PR aún no estaba abierto): «`CLAUDE.md` +5 / −0, con 0 bytes CR» · «**1491 ficheros → 13 tramos**» · «**333 tests: 331 pasan, 2 caen, 0 se saltan.**».
 
 A9: comprobación → `tests/scrum1839-letra-con-tramo.test.mjs`
+
+## SCRUM-1244e · S2 · Al parar un tramo, el runner apuntaba como caído el test que le matamos · rama `scrum-1244e-rojo-inventado-al-parar`
+
+**Medido contra:** `origin/main` = `46b22b525c9139b1364e08f22084e86fabd04a52` · 2026-12-11T20:47:44Z (hora de GitHub)
+
+Versión: 2.0 «YaQu lista para vender»
+
+**De dónde sale.** Encargo del orquestador a S2 (13-dic-2026). En la tanda de SCRUM-2048, con la máquina cargada,
+`scrum1244c` dio rojo en «un tramo que pasa del tope se para y sale CIEGO»: esperaba salida 2 y salió 1. A solas pasaba 3 de 3.
+
+**No era lentitud.** Pasarse de los 3 s es lo que ese test provoca a propósito. Al saltar el tope, `taskkill /T` para el
+árbol, y el trabajador puede morir antes que su runner. El runner llega entonces a escribir `not ok a.test.mjs` y «# fail 1».
+Y un caído manda sobre CIEGO: salida 1. En una tanda de verdad sería igual: hasta cuatro ficheros sanos (la concurrencia) como caídos.
+
+**Arreglo**, en `scripts/tanda-entera-por-tramos.mjs`: el TAP se lee ANTES de parar, y vale esa lectura. Un caído de verdad
+anterior al tope sigue saliendo ROJO. No cambia ningún tope ni ninguna expectativa.
+
+**El test no depende de la carrera.** `correrTramo` admite la función que para, y el test mata solo al trabajador y deja
+terminar al runner. Sin el arreglo: «1 !== 0» caídos. Con él: 0 caídos y salida 2.
+
+**Verificación:** `scrum1244c` y `scrum1743`, 11 de 11, tres veces seguidas. La tanda completa no se ha corrido.
+
+A9: comprobación → `tests/scrum1244c-tanda-entera-por-tramos.test.mjs`
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| «mira por qué scrum1244c se pasa de los 3 s en la tanda (solo, pasa)» | «No era lentitud» |
+| «Arréglalo en el código, nunca subiendo el límite (regla 41)» | el TAP se lee antes de parar; el tope del test sigue en 3000 ms |
