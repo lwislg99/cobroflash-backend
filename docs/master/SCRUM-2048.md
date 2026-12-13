@@ -218,3 +218,87 @@ Solo valen si el fundador firma: si no, ese commit se tira. Ningún literal pasa
 | Capturas a 390 y 1440. | `D:/MILLONARIO/cobroFlash/panel-yaqu/archivos/portada-2048-r2-{390,1440}-{pliegue,entera}.png` |
 | Lista de textos cambiados, con «antes» y «después», para la firma. | este apéndice, «Textos: antes → después» |
 | Rama local sin empujar. | `scrum-2048-portada-nueva` en `D:/yaqu-wt/s2-13dic-2048`, sin `push` |
+
+## SCRUM-2048 c · S2 · Remate: contraste AA medido, precios + IVA y «Hablemos» · misma rama
+
+**Decidido.** Al fundador le gusta la ronda 2: «la página sí me mola» (13-dic, 14:11:38Z, tarjeta `portada-2048-r2`). Y dio
+«De acuerdo, adelante» a las tres decisiones (13-dic, 14:15:40Z, tarjeta `portada-decisiones`; las dos me llegan por el
+orquestador): ① oscuro SOLO en la portada, si pasa AA · ② precios con «+ IVA» · ③ cuatro planes, con «Hablemos» en Equipo,
+Empresa y A tu medida. **Para subirla falta su sí escrito sobre la página terminada.**
+
+### Textos: antes → después (cambian sobre la lista de la ronda 2; para la firma)
+
+| dónde | ronda 2 | ahora |
+|---|---|---|
+| banda de arriba | 9,90 €/mes para siempre, mientras… | 9,90 €/mes para siempre (+ IVA), mientras… |
+| precios, oferta | Oferta fundadores: 9,90 €/mes para siempre, mientras… | Oferta fundadores en el plan Autónomo: 9,90 €/mes para siempre (+ IVA), mientras… |
+| precios, tres planes | 19,90 · 39 · 79 €/mes · o 199 · 390 · 790 €/año | lo mismo, con «+ IVA» en cada cifra |
+| precios, botones | (no estaban) | Autónomo: «Empieza gratis» · Equipo y Empresa: «Hablemos» |
+| soporte y puesta en marcha | 9 · 19 · 39 €/mes · 99 · 249 · 490 € | lo mismo, con «+ IVA» en cada cifra |
+| a tu medida | desde 149 €/mes, hablamos · «Cuéntanos qué necesitas» | desde 149 €/mes + IVA · «Hablemos» |
+| en todos los planes | botón «Empieza gratis» | quitado: ya está en la tabla y en la cabecera |
+
+«Hablemos» abre un correo a `hola@yaqu.app`, la dirección que la portada ya publica, con el plan en el asunto. El lector de
+pantalla oye «Hablemos del plan Equipo» (o Empresa, o a tu medida).
+
+### Contraste: todo pasa AA (WCAG 1.4.3 y 1.4.11)
+
+`node docs/master/evidencias/SCRUM-2048/auditar-contraste.mjs` mide la página PINTADA. El fondo sale de los píxeles, con
+los puntos y el degradado incluidos, y manda el PEOR píxel que pasa por debajo de cada letra. 468 medidas de texto y 52
+anillos de foco, en reposo, con el ratón encima, con foco y en las tres pantallas de la demostración: **0 por debajo**. El
+peor anillo de foco da 4,67 (pide 3).
+
+| sección | ancho | cuerpo (pide 4,5), el peor | grande (pide 3), el peor | con el ratón encima, el peor | con foco, el peor |
+|---|---|---|---|---|---|
+| Banda de la oferta | 390 | 14,34 «9,90 €/mes para siempre» | — | 18,69 «Ver planes →» | 10,79 «Ver planes →» |
+| Banda de la oferta | 1440 | 5,07 «·» | — | 18,69 «Ver planes →» | 10,79 «Ver planes →» |
+| Cabecera | 390 | — | 15,18 «Qu» | 15,18 «Qu» | 14,51 «Qu» |
+| Cabecera | 1440 | — | 15,18 «Qu» | 15,18 «Qu» | 14,51 «Qu» |
+| Menú | 390 | 14,53 «Empieza gratis» | — | 14,88 «Empieza gratis» | 14,53 «Empieza gratis» |
+| Menú | 1440 | 12,95 «Cómo funciona» | — | 14,88 «Empieza gratis» | 12,95 «Cómo funciona» |
+| Primera pantalla | 390 | 10,29 «Sin permanencia» | 17,41 «sin salir de WhatsApp.» | 14,88 «Empieza gratis» | 14,47 «Empieza gratis» |
+| Primera pantalla | 1440 | 12,95 «14 días gratis» | 14,53 «Empieza gratis» | 14,88 «Empieza gratis» | 14,53 «Empieza gratis» |
+| Cómo funciona | 390 | 6,62 «Le llega como un mensaje norma» | 10,73 «2 · Firma por WhatsApp» | — | — |
+| Cómo funciona | 1440 | 7,68 «Del catálogo de tu oficio, aju» | 10,73 «1 · Crea el presupuesto» | — | — |
+| Demostración | 390 | 4,67 «Tu turno · pulsa el botón» | 3,30 «Abrir y firmar» | 15,18 «Volver a empezar» | 3,30 «Abrir y firmar» |
+| Demostración | 1440 | 4,67 «Tu turno · pulsa el botón» | 3,30 «Abrir y firmar» | 15,18 «Volver a empezar» | 3,30 «Abrir y firmar» |
+| Seis herramientas | 390 | 6,45 «Créalos en 30 s del catálogo d» | 9,10 «Clientes y proveedores» | — | — |
+| Seis herramientas | 1440 | 5,49 «Tus precios y servicios listos» | 9,66 «Productos y catálogo» | — | — |
+| Precios | 390 | 9,11 «–» | 15,18 «desde 149 €/mes + IVA» | 14,88 «Empieza gratis» | 14,53 «Empieza gratis» |
+| Precios | 1440 | 9,11 «–» | 12,52 «Un plan para cada tamaño de eq» | 14,88 «Empieza gratis» | 14,53 «Empieza gratis» |
+| Preguntas | 390 | 12,95 «Exacto — por eso esto ES Whats» | 18,59 «Preguntas de compañeros de ofi» | 15,18 «Ya mando presupuestos por What» | 18,59 «Ya mando presupuestos por What» |
+| Preguntas | 1440 | 12,95 «Exacto — por eso esto ES Whats» | 18,59 «Preguntas de compañeros de ofi» | 15,18 «Ya mando presupuestos por What» | 18,59 «Ya mando presupuestos por What» |
+| Cierre verde | 390 | 8,01 «Crea el primero hoy y mándasel» | 9,14 «Tu próximo presupuesto, listo» | 15,81 «Empezar gratis» | 18,59 «Empezar gratis» |
+| Cierre verde | 1440 | 14,53 «Crea el primero hoy y mándasel» | 11,38 «Tu próximo presupuesto, listo» | 15,81 «Empezar gratis» | 18,59 «Empezar gratis» |
+| Contacto | 390 | 18,59 «Escríbenos por correo» | 18,59 «¿Tienes una duda antes de empe» | 18,59 «Escríbenos por correo» | 18,59 «Escríbenos por correo» |
+| Contacto | 1440 | 18,59 «Escríbenos por correo» | 18,59 «¿Tienes una duda antes de empe» | 18,59 «Escríbenos por correo» | 18,59 «Escríbenos por correo» |
+| Pie | 390 | 9,11 «© 2026 YaQu · Hecho en Madrid» | — | 18,59 «Cómo funciona» | 9,11 «Cómo funciona» |
+| Pie | 1440 | 9,11 «© 2026 YaQu · Hecho en Madrid» | — | 18,59 «Cómo funciona» | 9,11 «Cómo funciona» |
+
+**La primera pasada dio rojo, y se arregló en la página:** ① «Ver planes» no tenía un foco visible sobre oscuro · ② el
+latido de los botones de la demostración tapaba su anillo de foco · ③ los renglones inactivos bajaban a 3,19 cuando los
+puntos del suelo les pasaban por debajo: ahora son más claros, y en el móvil el suelo es más tenue.
+**El más justo:** «Abrir y firmar» y «Firmar y aceptar», en la demostración, con 3,30. Pasan por ser letra grande y
+negrita (18,66 px); es el par que `guard-contraste` ya vigilaba.
+
+### Antes de publicar
+
+1. 🔴 **El cobro no suma IVA.** En `setup-stripe-prices.mjs` el plan es de 1990 céntimos y en `src/modules/billing` no hay
+   ningún ajuste de impuestos: quien se apunte pagaría 19,90 € justos, y la portada dirá «+ IVA». S1.
+2. 🔴 **`/precios.html` y el panel (`plansView.js`) cuentan otra cosa:** un solo plan, «Todo incluido», sin mencionar el IVA.
+3. **El reparto por planes sigue sin existir en el código:** quien entre en Autónomo verá también partes, informes e historial.
+4. La excepción de «oscuro solo en la portada» en DESIGN.md y en el máster (línea 444): la firma el orquestador con estas cifras.
+5. La tanda completa, en un runner con memoria o por tramos (`scripts/tanda-entera-por-tramos.mjs`), y `npm run pre-push`.
+
+### Verificación
+
+- Pruebas de la portada (149 ficheros): 1.316, con 1.306 bien, 0 fallos y 10 saltadas. No cambia ninguna expectativa más.
+- Guards de navegador (`a11y-landing`, `objetivo-tactil`, `contraste`, `a11y-comparativa`, `marcadores-en-pantalla`): los cinco, 0.
+- Banco de fotos: 390 y 1440 sin desborde y 0 errores.
+- Sin comprobar: un teléfono de verdad, Safari, y que el correo de «Hablemos» lo atienda alguien.
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| «Mide todo texto y botón a 390 y a 1440: cuerpo ≥4.5:1, grande ≥3:1, más estados de foco y hover.» | la tabla de arriba; medida a medida, en `panel-yaqu/archivos/portada-2048-r3-contraste.json` |
+| «Precios SIN IVA, con «+ IVA» visible junto a cada precio.» | `portada-2048-r3-{390,1440}-entera.png`, en la misma carpeta |
+| «Equipo, Empresa y A tu medida llevan un botón «Hablemos» (alta manual).» | las mismas capturas |
