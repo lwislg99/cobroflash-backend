@@ -329,7 +329,7 @@ en el banco, en mensual y en anual, «Suscribirme» pide lo mismo que en `aa08cc
 |---|---|
 | panel (`plansView.js`) | una línea: `PLANES_IVA` |
 | `precios.html` | un buscar y reemplazar de `<span class="iva">+&nbsp;IVA</span>` (14 iguales) y los 3 de la descripción para buscadores |
-| portada (`index.html`) | un buscar y reemplazar de `+&nbsp;IVA`, más el de la banda de arriba si se escribe distinto |
+| portada (`index.html`) | un buscar y reemplazar de `+&nbsp;IVA` (15 iguales) |
 
 Si una pantalla se queda atrás, cae `scrum2048d`.
 
@@ -394,7 +394,7 @@ gratis» (oculta si la cuenta no cobra por YaQu), «Plan actual», «Gestionar s
 
 ### Verificación
 
-- **Tests de las dos pantallas** (los del traspaso y los que miran `public/dashboard`): @@TESTS@@
+- **Tests de las dos pantallas** (los del traspaso y los que miran `public/dashboard`): 807 ficheros, 6.859 pruebas: 6.722 bien, 0 fallos y 137 saltadas (piden una base de datos o un servicio que aquí no hay). Y `guards:entrada`, 17 de 17.
 - **En rojo:** un precio cambiado en UNA sola pantalla tumba `scrum2048d`, en las tres. También cae si un precio pierde el
   «+ IVA» o si «Hablemos» se vuelve una compra. Y caen las mutaciones de `scrum1756d`, `1756f` y `1402k` que tocan estos ficheros.
 - **Guards de navegador**, de uno en uno: `contraste` (10 de 10 páginas, 0 nuevos), `objetivo-tactil`,
