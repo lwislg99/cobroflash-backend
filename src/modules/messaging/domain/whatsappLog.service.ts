@@ -4,6 +4,7 @@
 // se puede desplegar ANTES de aplicar la migración, sin romper el envío de mensajes.
 import { prisma } from '../../../core/db/prisma';
 import { normalizePhone } from '../../../core/utils/utils';
+import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp';
 import { zonaDelMerchant, diaNaturalEn, mesNaturalEn, inicioDelDiaEn } from '../../../core/zonaDelMerchant';
 import { WA_TEMPLATES } from '../../../integrations/whatsappTemplates';
 
@@ -251,10 +252,15 @@ export async function recordInboundWaMessage(rawPhone: string): Promise<void> {
     const phone = normalizePhone(rawPhone);
     if (!phone) return;
     // Mismo patrón de variantes que la identidad del bot (BD puede guardar con "+")
-    const customers = await prisma.customer.findMany({
-      where: { phone: { in: [phone, `+${phone}`] } },
-      select: { id: true, merchantId: true },
-    });
+    // SCRUM-2049 · se busca por los DOS campos, como las cuatro búsquedas del bot (`dondePuedeEstarElNumero`):
+    // sólo por `phone`, quien tiene únicamente móvil no abría la ventana nunca. Y cuenta sólo si es el
+    // número AL QUE SE LE ESCRIBE: la ventana de Meta es de ese número, y si el cliente escribe desde
+    // el otro, un texto gratis al suyo no llegaría.
+    const grafias = [phone, `+${phone}`];
+    const customers = (await prisma.customer.findMany({
+      where: { OR: [{ phone: { in: grafias } }, { mobile: { in: grafias } }] },
+      select: { id: true, merchantId: true, phone: true, mobile: true },
+    })).filter((c) => canalDeWhatsApp(c) === phone);
     if (!customers.length) return; // número sin cliente asociado: nada que abrir
     // SCRUM-529: SIN `toPhone`, y no es un olvido. Es un mensaje ENTRANTE: no se mandó a ningún
     // número, así que la columna se queda a NULL.
