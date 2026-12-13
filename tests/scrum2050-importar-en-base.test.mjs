@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 
-const SIN_BANCO = URL_BANCO === '' && 'sin LIBRO_PG_URL (banco desechable) · receta en docs/RUNBOOKS.md';
+const ENABLED = URL_BANCO !== '';
 
 const pedir = (url, cookie, cuerpo) => new Promise((ok, mal) => {
   const carga = JSON.stringify(cuerpo);
@@ -28,7 +28,9 @@ const N = 25;
 const TARIFA = `Código;Descripción;Precio;Coste\n${Array.from({ length: N }, (_, i) => `R-${i};Artículo número ${i};${i + 1}.234,50;10,00`).join('\n')}`;
 const LISTA = `Proveedor;Teléfono\n${Array.from({ length: N }, (_, i) => `Proveedor Número ${i};000000041`).join('\n')}`;
 
-test('dos importaciones a la vez no duplican, y lo del otro negocio no cuenta', { skip: SIN_BANCO }, async (t) => {
+test('dos importaciones a la vez no duplican, y lo del otro negocio no cuenta', {
+  skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable) · receta en docs/RUNBOOKS.md',
+}, async (t) => {
   const { prisma } = await import('../dist/core/db/prisma.js');
   const { app } = await import('../dist/app.js');
   const server = app.listen(0);
