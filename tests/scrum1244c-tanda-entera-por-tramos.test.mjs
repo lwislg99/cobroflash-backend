@@ -102,40 +102,42 @@ test('SCRUM-1244c · 🔴 un tramo que pasa del tope se para y sale CIEGO, no ve
 // SCRUM-1244e (13-dic-2026): al parar el árbol, el trabajador muere ANTES que su runner. Con la máquina cargada el
 // runner vive lo justo para apuntar `not ok a.test.mjs` y cerrar con «# fail 1»: el tramo salía ROJO por un test
 // que matamos nosotros. Aquí la carrera se fuerza: `parar` mata sólo al trabajador y deja terminar al runner.
-for (const [caso, ficheros, salida, tuyos] of [
-  ['lo que el runner escribe DESPUÉS de pararlo no es un caído: CIEGO', { 'a.test.mjs': null }, 2, 0],
-  ['y un caído de verdad ANTES del tope sigue saliendo ROJO', { 'a.test.mjs': CAE, 'b.test.mjs': null }, 1, 1],
-]) {
-  test(`SCRUM-1244e · 🔴 ${caso}`, async () => {
-    const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'yaqu-1244e-'));
-    const pid = path.join(raiz, 'pid');
-    const topeDeAntes = process.env.TANDA_TRAMOS_TOPE_MS;
-    try {
-      const lento = `import fs from 'node:fs';\n${TARDA}fs.writeFileSync(${JSON.stringify(pid)}, String(process.pid));\n`;
-      const rutas = Object.entries(ficheros).map(([nombre, texto]) => {
-        fs.writeFileSync(path.join(raiz, nombre), texto ?? lento);
-        return path.join(raiz, nombre);
-      });
-      const dirPasada = path.join(raiz, 'registro', 'pasada');
-      fs.mkdirSync(dirPasada, { recursive: true });
-      process.env.TANDA_TRAMOS_TOPE_MS = '5000';
-      let parado = false;
-      const status = await correrTramo({ i: 1, n: 1 }, rutas, dirPasada, () => {
-        process.kill(Number(fs.readFileSync(pid, 'utf8')), 'SIGKILL');
-        parado = true;
-      });
-      assert.ok(parado, '🔴 CIEGO: el tope no saltó; no se ha probado nada');
-      const [r] = leerTramos(dirPasada);
-      assert.match(r.ciegos.join(), /no cupo/);
-      assert.equal(r.tuyos.length, tuyos, JSON.stringify(r.tuyos));
-      assert.equal(status, salida);
-    } finally {
-      if (topeDeAntes === undefined) delete process.env.TANDA_TRAMOS_TOPE_MS;
-      else process.env.TANDA_TRAMOS_TOPE_MS = topeDeAntes;
-      fs.rmSync(raiz, { recursive: true, force: true });
-    }
-  });
+async function pararSoloAlTrabajador(ficheros, { salida, tuyos }) {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'yaqu-1244e-'));
+  const pid = path.join(raiz, 'pid');
+  const topeDeAntes = process.env.TANDA_TRAMOS_TOPE_MS;
+  try {
+    const lento = `import fs from 'node:fs';\n${TARDA}fs.writeFileSync(${JSON.stringify(pid)}, String(process.pid));\n`;
+    const rutas = Object.entries(ficheros).map(([nombre, texto]) => {
+      fs.writeFileSync(path.join(raiz, nombre), texto ?? lento);
+      return path.join(raiz, nombre);
+    });
+    const dirPasada = path.join(raiz, 'registro', 'pasada');
+    process.env.TANDA_TRAMOS_TOPE_MS = '5000';
+    let parado = false;
+    const status = await correrTramo({ i: 1, n: 1 }, rutas, dirPasada, () => {
+      process.kill(Number(fs.readFileSync(pid, 'utf8')), 'SIGKILL');
+      parado = true;
+    });
+    assert.ok(parado, '🔴 CIEGO: el tope no saltó; no se ha probado nada');
+    const [r] = leerTramos(dirPasada);
+    assert.match(r.ciegos.join(), /no cupo/);
+    assert.equal(r.tuyos.length, tuyos, JSON.stringify(r.tuyos));
+    assert.equal(status, salida);
+  } finally {
+    if (topeDeAntes === undefined) delete process.env.TANDA_TRAMOS_TOPE_MS;
+    else process.env.TANDA_TRAMOS_TOPE_MS = topeDeAntes;
+    fs.rmSync(raiz, { recursive: true, force: true });
+  }
 }
+
+test('SCRUM-1244e · 🔴 lo que el runner escribe DESPUÉS de pararlo no es un caído: CIEGO', async () => {
+  await pararSoloAlTrabajador({ 'a.test.mjs': null }, { salida: 2, tuyos: 0 });
+});
+
+test('SCRUM-1244e · un caído de verdad ANTES del tope sigue saliendo ROJO', async () => {
+  await pararSoloAlTrabajador({ 'a.test.mjs': CAE, 'b.test.mjs': null }, { salida: 1, tuyos: 1 });
+});
 
 test('SCRUM-1244c · un caído de verdad sale ROJO, con su nombre', () => {
   conBanco({ 'a.test.mjs': PASA, 'b.test.mjs': CAE }, (b) => {
