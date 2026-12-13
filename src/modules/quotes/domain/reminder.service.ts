@@ -4,6 +4,7 @@ import { buildQuoteDecision } from '../../../integrations/whatsappTemplates';
 import { recordCustomerEvent } from '../../system/customerEvents.service';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
+import { nombreQueFirma } from './nombreQueFirma'; // SCRUM-2049
 import { isQuietHours } from '../../maintenance/domain/maintenance.service'; // SCRUM-1912: la franja de J6
 import { zonaDelMerchant } from '../../../core/zonaDelMerchant';
 import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
@@ -40,7 +41,7 @@ export async function sendPendingReminders(ahora: Date = new Date()): Promise<vo
       customer: { select: { name: true, phone: true, mobile: true } },
       // SCRUM-1915: `flags` y `country` para la puerta de envíos (botón de emergencia y silencio).
       // SCRUM-1912: `timezone` para la franja de envío.
-      merchant: { select: { name: true, logoUrl: true, flags: true, country: true, timezone: true } },
+      merchant: { select: { name: true, legalName: true, logoUrl: true, flags: true, country: true, timezone: true } },
     },
     take: 50, // procesar en lotes
   });
@@ -68,7 +69,7 @@ export async function sendPendingReminders(ahora: Date = new Date()): Promise<vo
     if (!(await reservarCandado(quote.id, quote.merchantId))) continue;
 
     const customerName = quote.customer?.name || 'Cliente';
-    const merchantName = quote.merchant?.name || 'Tu proveedor';
+    const merchantName = nombreQueFirma(quote.merchant); // SCRUM-2049: el mismo que en el primer envío
     // Qué se hace con el candado al acabar. Por defecto se queda puesto: como antes, un intento.
     let reintentar = false;
 
