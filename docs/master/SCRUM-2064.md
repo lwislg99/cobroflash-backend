@@ -49,3 +49,28 @@ Mi primer rojo no valía: `git show origin/main:.claude/…` no corre en Git Bas
 - La suite entera no se ha corrido: no cabía en el tope de contexto. Sí: build con tipos, salida 0; dirigida, 269 casos, con 1 rojo mío (`scrum702`: el test leía `process.platform`), arreglado en el test y verde al repetirlo.
 
 A9: comprobación → `tests/scrum2064-generar-desde-enlace.test.mjs`
+
+## Tope de SCRUM-742 (14-dic, jv-j6hf)
+
+**Medido contra:** `origin/main` = `350f25ed9b212c6a60934653afa35e28ad40fadc` · 2026-12-14T18:13:50Z (cabecera `Date:` de GitHub)
+
+El CI de #3686 cayó en un test: `tests/scrum742-internos-de-prisma.test.mjs`, «la superficie interna no crece sin que nadie lo diga». No pide un arreglo: pide decirlo. Esto es decirlo.
+
+**Rojo**, sobre la rama con ese main dentro (`13479f2fc`): 7 casos, 6 pasan y 1 cae, `ruta-del-cli: 10 > 9`. El décimo es `tests/scrum2064-generar-desde-enlace.test.mjs`; sin él son 9, así que el tope ya estaba a ras. **Verde**, con el cambio: 7 de 7.
+
+| superficie | mide el test | tope antes | tope ahora | por qué |
+|---|---|---|---|---|
+| `ruta-del-cli` | 10 | 9 | 13 | el test nuevo escribe la ruta para probar que la regla 4-bis la ve; sin ella no se puede probar esa forma |
+| `dmmf` | 16 | 16 | 19 | de paso, en mi carril (c.23550): estaba a ras sin fichero nuevo en este PR; se le devuelve la holgura de 3 del bloque |
+
+Los otros tres topes no se tocan: `fichero-del-cliente` 1 de 3, `paquete-interno` 0 de 1, `cli-invocado` 6 de 7.
+
+**El documento** (`docs/CENSO_INTERNOS_PRISMA.md`): `npm run censo:internos-prisma` sólo imprime, no lo regenera; se copia a mano de su salida, y ahora lo dice su cabecera. Recontado entero: población 2.962 ficheros, 24 distintos que tocan un interno (eran 15 el 4-sep), contra `prisma` 6.18.0. Ruta del CLI, de 6 a 9: además de `scrum2064` faltaban `scrum744` y `scrum996d`. De paso, `Prisma.dmmf`, de 13 a 15: entran `_censo-frontera`, `scrum1515` y `scrum665b`, y sale `scrum742`, que es el propio instrumento. Las dos listas, comparadas por conjuntos con la salida del censo: no falta ni sobra ninguno.
+
+El test cuenta uno más que el script en esas dos superficies porque no se excluye a sí mismo. Y el censo da 6 que lanzan el CLI cuando son 4: `scrum2064` lanza el hook y `scrum744` no lanza nada. Es el límite que el documento ya declara en el punto 2 de su sección 4.
+
+**Lo que no ve ningún guard:** que el documento vaya por detrás. Mientras queda holgura, un fichero nuevo entra sin que nadie lo anote; así faltaban cinco.
+
+**Tests:** build con tipos, salida 0 · dirigidos, 12 ficheros (los 9 del encargo más 976, 996d y 176b): 115 casos, 115 pasan, 0 saltan · guards de árbol entero que sólo corren en CI más 812, 1185 y 411: 80 de 80 · `guards:entrada`: 17 guards, 187 tests. La suite entera NO se ha corrido.
+
+A9: aviso → cicatriz J6 «Escribí en el documento del censo que scrum744 lanza el hook, por analogía con scrum2064 y sin abrirlo: no lanza nada» — no se pudo comprobar: ningún guard contrasta la prosa de un censo con el fichero que nombra; lo cazó leer sus import antes del commit
