@@ -14,6 +14,11 @@ los dos sitios.
 > Meta sale del inventario de **ROAD-51 en WhatsApp Manager, 19-ago-2026**, y por eso lleva su
 > fecha: una foto sin fecha es una afirmación sin caducidad.
 >
+> 🔵 **Leído en Meta el 13-dic-2026 por el MCP oficial de WhatsApp (SCRUM-2049), solo lectura.** Las
+> SIETE están **aprobadas y en categoría Utility**, en español; ninguna en Marketing, pausada ni
+> rechazada. Variables, botones y cabeceras cuadran con `WA_TEMPLATE_SPECS`. Lo que está mal: las
+> cuatro con enlace llevan un `{{1}}` de más en la URL (ver «Reglas comunes»).
+>
 > 🔴 **Este documento decía que `quote_decision_es` era «la ÚNICA plantilla del ciclo».** Lo era
 > en el sentido de COSTE —la única que se paga con ventana-first— pero la frase se leyó como
 > inventario y se citó así en tickets vivos (SCRUM-195) y en el propio código. Son siete.
@@ -22,7 +27,7 @@ los dos sitios.
 |---|-----------|-----------|:----:|:---------:|:------------:|----------|
 | §1 | `quote_decision_es` | `quoteDecision` | 4 | sí | — | `quotes/domain/sendQuote.service.ts` · `quotes/domain/reminder.service.ts` |
 | §2 | `payment_request_es` | `paymentRequest` | 4 | sí | — | `billing/domain/invoiceWhatsApp.service.ts` · `billing/domain/invoiceReminder.service.ts` · `system/app/routes/invoicesAdmin.routes.ts` |
-| §3 | `payment_confirmation_es` | `paymentConfirmation` | 4 | — | — | `integrations/whatsappNotifications.ts` |
+| §3 | `payment_confirmation_es` | `paymentConfirmation` | 4 | — | — | **nadie** (builder de reserva; SCRUM-1596b) |
 | §4 | `payment_confirmation_invoice_es` | `paymentConfirmationInvoice` | 4 | sí | — | `integrations/whatsappNotifications.ts` |
 | §5 | `merchant_alert_es` | `merchantAlert` | 3 | — | — | `integrations/whatsappNotifications.ts` |
 | §7 | `albaran_firmado_es` | `albaranFirmado` | 3 | — | **sí** | `jobs/domain/albaranWhatsApp.service.ts` |
@@ -85,9 +90,13 @@ contar en Meta y vea nueve, que no busque dos plantillas perdidas — son éstas
   > dicen terceros; ninguna sesión ve el panel. La regla de «un solo `{{1}}`, al final» vale en
   > los dos casos; la prueba del móvil dice cuál es el nuestro.
   >
+  > ✅ **Resuelto el 13-dic-2026 (SCRUM-2049, leído por MCP):** las cuatro guardan en Meta
+  > `https://yaqu.app/<ruta>/%7B%7B1%7D%7D{{1}}`: el `{{1}}` escrito a mano más el que añade el
+  > editor. Es la causa del enlace sucio. Editarlas exige el sí del fundador y nueva revisión de Meta.
+  >
   > 🔵 **Decidido (SCRUM-1632 c.21220) y hecho en SCRUM-1632c:** el camino del presupuesto y el de
   > la firma (`albaranPublic.routes.ts`) toleran el `{{1}}` sobrante con `parseToken`
-  > (`src/core/utils/utils.ts`). `/pay/invoice` y `/recibo` (carril J2) todavía no. Esto no cambia
+  > (`src/core/utils/utils.ts`). `/pay/invoice` y `/recibo`, desde el 13-dic-2026 (SCRUM-2049). Esto no cambia
   > la regla de arriba: con la plantilla bien, el enlace no trae nada que limpiar.
   >
   > ⛔ Editar una plantilla aprobada la manda otra vez a revisión de Meta y es STOP del fundador.
@@ -104,9 +113,8 @@ incluido el tap a un botón *quick reply*) cuesta **0 €**. Un botón de **URL 
 ventana** (el cliente no envía nada); un **quick reply sí**.
 
 Costes usados (España, constante J1 del código `WA_UTILITY_COST_ES`): plantilla
-**Utility ~0,023 €** · plantilla **Marketing ~0,06 €** (donde §4/§5 siguen atascadas
-hasta P3-3) · mensaje en ventana **0 €**. Verificar el rate card vigente en Meta al
-recategorizar.
+**Utility ~0,023 €** · mensaje en ventana **0 €**. Las siete son Utility (leído por MCP el
+13-dic-2026, P3-3 cerrado); hasta entonces esta tabla contaba §4 y §5 como Marketing, ~0,06 €.
 
 ### El ciclo completo, mensaje a mensaje
 
@@ -114,19 +122,18 @@ recategorizar.
 |---|---------|---------|---------------------|-------------------------------|
 | 1 | Envío del presupuesto | `quote_decision_es` (§1) | Plantilla Utility → **0,023 €** | Igual: **la única que se PAGA** en el ciclo feliz — es la que abre la conversación, y las demás pasan a ventana. **NO es la única que existe: son SIETE** (ver «Inventario medido»). → 0,023 € |
 | 2 | Recordatorio 24 h sin respuesta | `quote_decision_es` (§1, reuso) | Plantilla Utility → 0,023 € | Ventana si el cliente escribió/tocó botón (<24 h) → **0 €**; si no, plantilla |
-| 3 | Aviso al PRO (aceptado/rechazado) | `merchant_alert_es` (§5) | Texto si ventana PRO abierta, si no plantilla Marketing → 0–0,06 € | Igual (ya es ventana-first desde J1); el PRO que usa el bot casi siempre tiene ventana → **~0 €** |
+| 3 | Aviso al PRO (aceptado/rechazado) | `merchant_alert_es` (§5) | Texto si ventana PRO abierta, si no plantilla Utility → 0–0,023 € | Igual (ya es ventana-first desde J1); el PRO que usa el bot casi siempre tiene ventana → **~0 €** |
 | 4 | Cobro (enlace de pago) | `payment_request_es` (§2) | Plantilla Utility → 0,023 € | **Ventana-first**: texto con enlace si ventana abierta → **0 €**; plantilla solo si expiró |
 | 5 | Recordatorios de cobro 7/14 d | `payment_request_es` (§2, reuso) | Plantilla Utility → 0,023 €/ud | Ventana-first (rara vez abierta a 7 días) → normalmente plantilla |
-| 6 | Pago confirmado + recibo/reseña | `payment_confirmation_invoice_es` (§4) | Plantilla **Marketing** → **0,06 €** | **Ventana-first SIEMPRE** (A5.3): el pago llega minutos después de una interacción → texto con enlace `/recibo/:id` → **0 €** |
-| 7 | Aviso al PRO (te ha pagado) | `merchant_alert_es` (§5) | Texto o plantilla Marketing → 0–0,06 € | Igual que #3 → **~0 €** |
+| 6 | Pago confirmado + recibo/reseña | `payment_confirmation_invoice_es` (§4) | Plantilla Utility → 0,023 € | **Ventana-first SIEMPRE** (A5.3): el pago llega minutos después de una interacción → texto con enlace `/recibo/:id` → **0 €** |
+| 7 | Aviso al PRO (te ha pagado) | `merchant_alert_es` (§5) | Texto o plantilla Utility → 0–0,023 € | Igual que #3 → **~0 €** |
 | — | Bot entrante (menú, pagar pendiente, solicitud) | listas/textos interactivos | Ventana SIEMPRE (responde a un entrante) → **0 €** | Igual → 0 € |
 
 ### Total por ciclo feliz (sin recordatorios)
 
 | Escenario | Plantillas pagadas | Coste |
 |-----------|--------------------|-------|
-| **HOY** (§4/§5 aún Marketing) | #1 + #4 + #6 (+ #3/#7 si ventana PRO cerrada) | **~0,11–0,23 €** |
-| **HOY con P3-3 hecho** (todo Utility) | #1 + #4 + #6 | ~0,07 € |
+| **Todo por plantilla** (las siete en Utility) | #1 + #4 + #6 (+ #3/#7 si ventana PRO cerrada) | **~0,07–0,12 €** |
 | **VENTANA-FIRST (gate Ola 5)** | Solo #1 | **~0,023 €** |
 
 ### Qué hace falta para cerrarlo
@@ -138,7 +145,7 @@ recategorizar.
    añadir **botones quick reply** a `quote_decision_es` (p. ej. «👍 Lo miro ahora») y a
    `payment_request_es` (p. ej. «✅ Voy a pagarlo»): cada tap abre ventana y convierte el
    resto del ciclo en gratis. ⚠️ Cambio de plantillas = acción del fundador (regla AA1).
-3. **Meta (fundador, P3-3):** recategorizar §4/§5 de Marketing → Utility.
+3. ✅ **Meta (P3-3):** §4/§5 ya están en Utility (leído por MCP el 13-dic-2026).
 
 ---
 
@@ -166,7 +173,7 @@ Envío de un presupuesto al cliente para que lo vea, acepte o rechace.
   > Presupuesto #{{3}}
   > Total: {{4}}
   > Tócalo para verlo y responder 👇
-- **Pie:** `Enviado con Yaqu`
+- **Pie:** `Enviado con YaQu` (leído en Meta el 13-dic-2026; aquí ponía «Yaqu»)
 - **Botones — 1 (URL dinámica):**
   - Texto: `Ver presupuesto`
   - Campo URL (Dinámico, **sin `{{1}}`**, ver «Reglas comunes»): `https://yaqu.app/pay/quote/`
@@ -201,7 +208,7 @@ Envío de la factura con enlace de pago.
   > Factura #{{3}}
   > A pagar: {{4}}
   > Paga de forma segura desde el botón de abajo.
-- **Pie:** `Pago seguro · Yaqu`
+- **Pie:** `Pago seguro · YaQu` (leído en Meta el 13-dic-2026; aquí ponía «Yaqu»)
 - **Botones — 1 (URL dinámica):**
   - Texto: `Pagar ahora`
   - Campo URL (Dinámico, **sin `{{1}}`**, ver «Reglas comunes»): `https://yaqu.app/pay/invoice/`
@@ -236,7 +243,7 @@ Confirmación al cliente cuando se recibe el pago. **Sin botones.**
   > Hemos confirmado tu pago de {{2}} de la factura #{{3}}.
   > ¡Gracias por confiar en {{4}}!
   > Un saludo.
-- **Pie:** `Recibo disponible · Yaqu`
+- **Pie:** `Recibo disponible · YaQu` (leído en Meta el 13-dic-2026; aquí ponía «Yaqu»)
 - **Botones:** ninguno.
 
 **Código que lo envía:** ninguno. Los webhooks de pago (`psp.routes.ts`, `mpWebhook.routes.ts`)
@@ -248,8 +255,8 @@ c.20602). El builder `buildPaymentConfirmation` sigue en `src/integrations/whats
 
 ## 4. `payment_confirmation_invoice_es`  ✅ Approved en Meta (15-jun) · CONECTADA · ESTRUCTURA EXACTA
 > **Conectada el 15-jun (J1):** sustituye a `payment_confirmation_es` en los webhooks de pago
-> (`psp.routes.ts` y `mpWebhook.routes.ts`) vía `sendPaymentConfirmationInvoice()`. ⚠️ Quedó en
-> categoría **Marketing** en Meta; pendiente recategorizar a **Utility** (P3-3) por coste/entrega.
+> (`psp.routes.ts` y `mpWebhook.routes.ts`) vía `sendPaymentConfirmationInvoice()`. En
+> categoría **Utility** en Meta (leído por MCP el 13-dic-2026; P3-3 cerrado).
 
 Igual que `payment_confirmation_es` (confirmación de pago al cliente) **pero CON un botón de
 URL dinámica "Ver documento"** que abre la página donde el cliente ve y descarga su documento
@@ -303,7 +310,7 @@ reserva (ya no se dispara desde los webhooks).
 > genérico `notifyMerchantAlert()` (opción 1: se intenta texto libre; si `sendWhatsAppText`
 > devuelve `{ok:false}` por ventana 24 h cerrada, se envía esta plantilla). `notifyMerchantPaid()`
 > queda como atajo (action "te ha pagado").
-> ⚠️ Quedó en categoría **Marketing** en Meta; recategorizar a **Utility** (P3-3).
+> En categoría **Utility** en Meta (leído por MCP el 13-dic-2026; P3-3 cerrado).
 
 Aviso al **PROFESIONAL** (no al cliente). Las notificaciones al PRO viajan como *service
 message* gratis si su ventana de 24 h está abierta; **cuando está cerrada** (no respondió en
@@ -347,7 +354,9 @@ Copia **firmada** del albarán al cliente, con el PDF en la cabecera.
 - **Cuerpo — 3 variables** · **Sin botón de URL dinámica** · **Cabecera: documento (PDF)**
   (`hasDocumentHeader: true` en `WA_TEMPLATE_SPECS` — el validador exige su `media_id` ANTES
   de llamar a Meta; sin él, el fallo sólo aparecería allí como #132012).
-- El quick-reply «👍 Recibido» es **estático**: no viaja como componente en el envío.
+- El quick-reply es **estático**: no viaja como componente en el envío. En Meta dice «Recibido», sin
+  👍 (leído el 13-dic-2026); el webhook lo reconoce igual.
+- **Pie (footer):** `Enviado con YaQu` (leído en Meta por MCP el 13-dic-2026).
 - **Código que lo envía:** `src/modules/jobs/domain/albaranWhatsApp.service.ts`
   (también la nombran `jobs/app/routes/albaranes.routes.ts` y el webhook entrante).
 
@@ -365,6 +374,7 @@ Enlace «para firmar» a distancia: el cliente firma el albarán desde su móvil
   (`Albaran.firmaToken`) · **Sin cabecera**.
 - Mismo mecanismo de token que §2 y §4: Meta aprueba la **URL base fija** y la POSICIÓN del
   sufijo dinámico, no el formato del valor — por eso cambiar el token no exige re-aprobación.
+- **Pie (footer):** `Enviado con YaQu` (leído en Meta por MCP el 13-dic-2026).
 - **Código que lo envía:** `src/modules/jobs/domain/albaranWhatsApp.service.ts`.
 
 > ⚠️ Mismo aviso que §7: aquí va la estructura, no el copy.
@@ -403,7 +413,7 @@ aprobada; **#132001** = nombre/idioma de plantilla no encontrado.
 - El envío real requiere que las plantillas estén **Approved** en Meta con esta
   estructura exacta y que los botones URL estén configurados con la base indicada.
 - **§4 y §5 ✅ Approved y CONECTADAS** (pago 15-jun; decisión de presupuesto 16-jun).
-  Quedaron en categoría **Marketing**; recategorizar a **Utility** (P3-3).
+  Las dos en categoría **Utility** (leído por MCP el 13-dic-2026; P3-3 cerrado).
 - `quote_reminder_es` (si existe en Meta) **no se usa**: el recordatorio de
   presupuesto reutiliza `quote_decision_es` — ver «Inventario medido» y el aviso de §1.
 

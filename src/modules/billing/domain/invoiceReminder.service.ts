@@ -24,6 +24,7 @@ import { sendWhatsAppWindowFirst, sendWhatsAppText } from '../../../integrations
 import { buildPaymentRequest } from '../../../integrations/whatsappTemplates';
 import { formatMoneyEs } from '../../../core/utils/utils';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
+import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import { BASE_URL } from '../../../core/config/env';
 import { isReceiptNumber, appendStageLabel } from '../../invoicing/domain/invoiceNumber.service';
 import { recordCustomerEvent } from '../../system/customerEvents.service';
@@ -53,7 +54,7 @@ export async function sendInvoicePaymentReminders(): Promise<void> {
     },
     include: {
       customer: true,
-      merchant: { select: { name: true, whatsappPhone: true } },
+      merchant: { select: { name: true, legalName: true, whatsappPhone: true } },
       charge: true,
     },
     take: 50,
@@ -70,7 +71,7 @@ export async function sendInvoicePaymentReminders(): Promise<void> {
     },
     include: {
       customer: true,
-      merchant: { select: { name: true, whatsappPhone: true } },
+      merchant: { select: { name: true, legalName: true, whatsappPhone: true } },
       charge: true,
     },
     take: 50,
@@ -152,7 +153,7 @@ async function sendReminderWA(
     chargeId: number | null;
     charge: { id: number } | null;
     customer: { name: string; phone: string | null; mobile?: string | null } | null; // SCRUM-590 (CONT-19)
-    merchant: { name: string } | null;
+    merchant: { name: string; legalName: string | null } | null;
     stageLabel: string | null; // SCRUM-33
   },
   day: 7 | 14,
@@ -161,7 +162,7 @@ async function sendReminderWA(
   if (!phone) return false; // sin teléfono no hay envío: no se marca (SCRUM-116)
 
   const customerName  = inv.customer?.name  || 'Cliente';
-  const merchantName  = inv.merchant?.name  || 'tu proveedor';
+  const merchantName  = nombreQueFirma(inv.merchant, 'tu proveedor'); // SCRUM-2049: el mismo que en el primer envío
   // SCRUM-931 · la forma de la casa, UNA vez. Este fichero era el caso más claro del defecto: el
   // texto de ventana (abajo) mandaba `419.87 EUR` y el botón de ventana, en la rama de al lado,
   // `419,87 €`. Mismo recordatorio, mismo cliente, mismo día: dos formatos según la rama.

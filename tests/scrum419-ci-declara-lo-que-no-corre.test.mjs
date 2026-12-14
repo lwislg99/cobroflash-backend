@@ -508,6 +508,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2003b: el borrado a los 12 meses (política firmada, c.23360) contra filas de verdad: cae lo viejo y se
   // queda lo reciente. Las tres mitades sin base (corte, cron y texto de la política) corren siempre.
   'scrum2003b-borrado-consultoria.test.mjs': 1,
+  // SCRUM-2049: el presupuesto por WhatsApp entero y por HTTP (enviar, abrir, firmar, aviso). Banco porque mide
+  // las filas de verdad; cada pieza suelta corre siempre en los otros dos ficheros de scrum2049 y en scrum1912.
+  'scrum2049-presupuesto-de-punta-a-punta.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

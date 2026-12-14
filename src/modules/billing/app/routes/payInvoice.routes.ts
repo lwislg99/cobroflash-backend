@@ -8,7 +8,7 @@ import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
 import { documentNotFoundHtml } from '../../../../core/http/publicNotFound';
 import { comercioSuprimido } from '../../domain/comercioSuprimido'; // SCRUM-1573b
-import { esc, formatMoneyEs } from '../../../../core/utils/utils';
+import { esc, formatMoneyEs, parseToken } from '../../../../core/utils/utils';
 import { PAGO_JS, RUTA_PAGO_JS, cacheDelGuionDePago, etiquetaGuionDePago } from './pagoNavegador'; // SCRUM-1647 (CSP paso 2)
 import { cssDeHoja, RUTA_PAGO_CSS, cacheDelEstiloDePago, etiquetaEstiloDePago, paginaDeEstilo } from './pagoEstilo'; // SCRUM-1723 (style-src 'self')
 import { formasDePagoActivas, type FormaDePago } from './formasDePagoActivas'; // SCRUM-1787u
@@ -42,7 +42,7 @@ router.get(RUTA_PAGO_CSS, (req, res) => {
 router.get('/invoice/:token', async (req, res) => {
   res.set('Cache-Control', 'no-store, must-revalidate');
 
-  const token = req.params.token;
+  const token = parseToken(req.params.token); // SCRUM-2049: la plantilla de Meta deja un '{{1}}' delante
 
   const charge = await prisma.charge.findUnique({
     where: { receiptToken: token },
