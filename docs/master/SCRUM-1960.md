@@ -102,3 +102,46 @@ El script del meta-guard no se puede acotar a un solo guard, así que escribí u
 `git status` salió limpio después de cada pasada.
 
 A9: aviso → cicatriz J2 «un PR que añade un guard y toca un fichero anclado mueve tres trinquetes (812, 921, 836): se corren ANTES de empujar» — no se pudo comprobar: ningún guard corre esos tres antes del push; el obligatorio los caza después
+
+## Fusión con main (14-dic)
+
+**Medido contra:** `origin/main` = `5d87759a128ac32edc02c0df61638e3f56ce0dbe` · 2026-12-14T15:17:40Z
+
+Sesión jv-j2gn (J2). GitHub daba #3653 como `CONFLICTING` y `DIRTY`, y con eso el CI no corre. La rama se fundió con
+ese `origin/main` (`git merge origin/main`, 104 commits desde la base `bdd3c0322`).
+
+**El único fichero en conflicto era `docs/equipo/cicatrices/J2.md`.** Es el único que tocaron los dos lados desde la
+base: la rama toca 8 ficheros, main 166, y la intersección es ese. Las dos partes añadían líneas al final. En local
+no se ve, porque `.gitattributes` le pone `merge=union`; GitHub no aplica esa regla, y `git merge-file` sin ella da 1
+conflicto en ese fichero. El job `conflicto-de-registro.yml`, que los resuelve solo, se saltó este PR a propósito:
+su pasada de las 13:32Z (run 49298101764) escribe `#3653 → NO-EMPUJA, SIN-AUTO-MERGE`. Un borrador sin auto-merge se
+queda en `DIRTY` hasta que alguien lo funde a mano.
+
+| fichero | cómo se resolvió |
+|---|---|
+| `docs/equipo/cicatrices/J2.md` | main entero y detrás las dos líneas de la rama: 55 cicatrices de main más 2. Contra main sale un solo tramo, `@@ -65,0`, con 65 líneas en main |
+| los dos ficheros del bot y los guards 812, 921 y 1326 | sin conflicto: main no los ha cambiado desde la base. `botFlow.service.ts` es el blob `7bf719505` en los dos sitios y `whatsappIncoming.routes.ts`, el `78930d5be` |
+
+El encargo decía que main había cambiado esos cinco ficheros por SCRUM-2049. Comparar `<rama>..origin/main` enseña
+como «cambio de main» lo que añadió la propia rama. Lo que cambió main se mide desde la base, y ahí da cero. El PR de
+SCRUM-2049 (#3674) toca 37 ficheros y ninguno es del bot.
+
+**Población, vuelta a contar hoy sobre el merge:** 39 envíos del bot, 32 con `customerId` y 7 sin él. Son 13 en
+`whatsappIncoming.routes.ts` (8 con, 5 sin) y 26 en `botFlow.service.ts` (24 con, 2 sin). Los otros tres ficheros de
+`src/modules/whatsappBot/**` no envían nada. Contado con el AST de TypeScript y con `grep`, y los dos coinciden. Los 7
+sin `customerId` son los mismos de la tabla de arriba, con el mismo motivo. SCRUM-2049 no añadió ningún envío al bot,
+así que no había ninguno nuevo al que ponérselo.
+
+**Corrido sobre el merge:**
+- `tsc -p .` con tipos: salida 0.
+- Los 13 ficheros de guards del encargo (1960, 812, 921, 921c, 836, 1326, 1953, 237, 976, 700, 419, 719, 1839): 192 casos,
+  192 en verde, 0 saltos. Los suelos no se mueven: 812 sigue en 50 y 921 en 16.
+- Los 40 ficheros del bot, de WhatsApp, de SCRUM-2049, de SCRUM-1915 y del registro: 273 casos, 268 en verde, 0 en rojo y
+  5 saltos. Los 5 piden Postgres (`LIBRO_PG_URL` o `QA_DB_TEST`), y uno es la suite completa del bot.
+
+El respaldo de rebote de 921 se queda como está, por decisión del orquestador en el encargo del 14-dic.
+
+**Error mío.** Confirmé el merge sin haber leído `docs/equipo/nunca-mas.md` §8: `union` había dejado las dos líneas de
+la rama delante de la última de main. Lo vi antes de empujar y lo rehíce.
+
+A9: comprobación → `tests/scrum2039b-apendice-al-final.test.mjs`
