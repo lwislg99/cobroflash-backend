@@ -167,3 +167,63 @@ panel tal cual (barra, «Tienes en juego», «Presupuestos sin respuesta», «Ga
   y ninguna tabla, cabecera de tarjeta ni fila del ticket desborda por dentro; 0 errores de página.
 - Capturas: `panel-yaqu/archivos/dentro2057b-390.png` (Inicio, Presupuestos, Importar y escanear) y `dentro2057b-1440.png`
   (Inicio, Importar y escanear).
+
+---
+
+## Apéndice · SCRUM-2057c · todas las entradas del panel · rama `scrum-2057c-dentro-menus-completos`
+
+**Medido contra:** `origin/main` = `687d7a04c` (con #3681 y #3684 dentro) · 2026-12-14.
+
+A9: comprobación → `tests/scrum2057-demo-erp-proximamente.test.mjs`
+
+Lección (A9): una réplica «casi completa» se queda corta en silencio cuando el original crece; ⑦ compara la barra de la réplica
+con la de `public/dashboard/index.html` entrada a entrada, y lo que falta tiene que declararse con su motivo.
+
+### La petición (cita literal)
+
+Panel, 14-dic 16:06:42Z, tarjeta subida-dentro-2057b: «me rgusta epro que tenga todo no? veo pocos menus ahi».
+
+### Qué cambia
+
+La barra de la réplica es ahora la del panel, en su orden: Inicio, **Solicitudes**, Trabajos · Venta: Presupuestos,
+**Albaranes**, **Partes por valorar**, **Facturas** (En construcción), **Cobros** (En construcción) · Negocio: Clientes,
+Productos, **Proveedores**, Gastos, **Informes**, **Facturas recibidas** (En construcción), Importar y escanear (propia de la
+demo) · Cuenta: **Equipo**, **Planes**, **Configuración**. Once entradas nuevas (en negrita), cada una con su pantalla en el
+mismo estilo y datos inventados; los iconos son los SVG del panel, copiados de su `index.html`.
+
+- **Fuera, con motivo:** «Libro de registro» (orden del orquestador: ese nombre no se pinta; reglas 17 y 26). Agenda,
+  Plantillas y Mensajes no son entradas de la barra del panel (Plantillas es una pestaña de Presupuestos): no se inventan.
+- **«En construcción»:** las tres que el panel esconde en España (`data-oculta-en-modo="receipt"`: Facturas, Cobros,
+  Facturas recibidas), con el distintivo de «Cobros» en la portada (decisión del fundador del 13-dic). Su pantalla es el
+  nombre, el distintivo y «Pantalla en construcción.»: sin verbo en presente, sin promesa y sin fecha.
+- **Escritorio:** la ventana tiene alto fijo (760 px) y la barra y la pantalla se desplazan por dentro, como el panel.
+  **Móvil (≤760 px):** la barra es una tira que se desliza de lado; al cambiar de pantalla la entrada activa se centra
+  moviendo solo la tira (`preventScroll` en el foco), nunca la página.
+
+Pruebas de las pantallas reales nuevas: Solicitudes `quoteRequests.routes.ts` (`router.patch('/:id'`) y sus adjuntos;
+Albaranes `albaran.service.ts` (`ALBARAN_ESTADOS`); Partes por valorar `partes.routes.ts` (`/oficina/pendientes`);
+Proveedores `providers.routes.ts`; Informes `reports.routes.ts` (`/pl`) y «Informe de rentabilidad»; Equipo `team.routes.ts`
+y `teamRoleLabel` (Propietario / Admin / Operario); Planes `PLANES_IVA`; Configuración `settingsSubmenus.js` (Empresa, Avisos,
+Tu página pública, Marca; las de facturación y cobros no se enseñan). Estados copiados del panel: solicitudes
+Pendiente / Vista / Gestionada; albaranes Borrador / Emitido / Firmado.
+
+### El guard
+
+Nuevo ⑦: la barra del panel (`class="nav-item" data-view=…`) entera está en la réplica salvo lo declarado en
+`FUERA_DEL_MENU`; lo que va «En construcción» es EXACTAMENTE lo que el panel esconde en modo justificante; esas entradas llevan
+el distintivo en la barra y su pantalla no dice nada más que «nombre · En construcción · Pantalla en construcción.»; y no hay
+distintivos sueltos. ⑤ se endurece: «libro de registro» se suma a las palabras prohibidas en toda la sección, y «factura» /
+«cobro» solo pueden aparecer dentro de las entradas en construcción.
+
+**En rojo, comprobado:** las cuatro mutaciones declaradas (sello del ticket → ②; sello de la IA de líneas → ②; pantalla
+inventada `dt-agenda` → ① y ⑥; Cobros sin «En construcción» → ⑦), y además quitar Proveedores → ① y ⑦, y «Llegará en enero.»
+en la pantalla de Cobros → ⑦.
+
+### Textos nuevos (para la firma; regla 39)
+
+Subtítulo: «… y lo que lleva «Próximamente» o «En construcción» aún no está.» · «Te piden presupuesto desde tu página, con
+fotos, y lo tienes aquí.» · «El operario firma el parte en la obra; la oficina le pone los precios aquí.» · «Pantalla en
+construcción.» · «Este mes, en Reformas Demo.» · «72 % de los ingresos» · «Gastos del mes» · «Lo que pide» · «Firmado» (columna)
+· las cuatro líneas de Configuración («Nombre, logo y datos del negocio», «Donde tus clientes te piden presupuesto», «Tus
+colores en lo que envías», «Qué te avisa y por dónde») · «+ Nuevo albarán», «+ Nuevo proveedor». El resto son rótulos del
+panel tal cual.

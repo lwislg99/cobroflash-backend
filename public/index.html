@@ -106,7 +106,7 @@
      con la prueba de cada cosa en docs/master/SCRUM-2057.md. -->
 <section id="dentro" aria-labelledby="reg-dentro">
   <div class="wrap">
-    <div class="sec-head"><h2 id="reg-dentro">YaQu por dentro</h2><p>Así es el panel de YaQu. Toca el menú y muévete por él: los datos son de muestra, y lo que lleva «Próximamente» aún no está.</p></div>
+    <div class="sec-head"><h2 id="reg-dentro">YaQu por dentro</h2><p>Así es el panel de YaQu. Toca el menú y muévete por él: los datos son de muestra, y lo que lleva «Próximamente» o «En construcción» aún no está.</p></div>
     <div class="dentro-app">
       <div class="dentro-barra"><span class="dentro-luces" aria-hidden="true"><i></i><i></i><i></i></span><span class="dentro-tit">Reformas Demo · panel</span><span class="dentro-marca">datos inventados</span></div>
       <div class="rp">
@@ -115,14 +115,26 @@
             <div class="sidebar-logo" aria-hidden="true"><div class="sidebar-logo-mark">YQ</div><div class="sidebar-logo-text">YaQu</div></div>
             <div class="sidebar-nav" role="tablist" aria-label="Menú del panel de muestra" aria-orientation="vertical">
               <button class="nav-item active" role="tab" id="dt-inicio" aria-controls="dp-inicio" aria-selected="true" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12L12 3l9 9M5 10v10a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1V10"/></svg><span>Inicio</span></button>
+              <button class="nav-item" role="tab" id="dt-solicitudes" aria-controls="dp-solicitudes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><span>Solicitudes</span></button>
               <button class="nav-item" role="tab" id="dt-trabajos" aria-controls="dp-trabajos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg><span>Trabajos</span></button>
               <div class="nav-section-label" aria-hidden="true">Venta</div>
-              <button class="nav-item" role="tab" id="dt-presupuestos" aria-controls="dp-presupuestos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Presupuestos</span></button>
+              <button class="nav-item" role="tab" id="dt-presupuestos" aria-controls="dp-presupuestos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Presupuestos</span></button>
+              <button class="nav-item" role="tab" id="dt-albaranes" aria-controls="dp-albaranes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2h6a2 2 0 012 2v1h2a1 1 0 011 1v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a1 1 0 011-1h2V4a2 2 0 012-2z"/><path d="M9 12h6M9 16h4"/></svg><span>Albaranes</span></button>
+              <button class="nav-item" role="tab" id="dt-partes" aria-controls="dp-partes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5"/></svg><span>Partes por valorar</span></button>
+              <button class="nav-item" role="tab" id="dt-facturas" aria-controls="dp-facturas" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg><span>Facturas</span><span class="rp-obra">En construcción</span></button>
+              <button class="nav-item" role="tab" id="dt-cobros" aria-controls="dp-cobros" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Cobros</span><span class="rp-obra">En construcción</span></button>
               <div class="nav-section-label" aria-hidden="true">Negocio</div>
               <button class="nav-item" role="tab" id="dt-clientes" aria-controls="dp-clientes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg><span>Clientes</span></button>
               <button class="nav-item" role="tab" id="dt-productos" aria-controls="dp-productos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg><span>Productos</span></button>
+              <button class="nav-item" role="tab" id="dt-proveedores" aria-controls="dp-proveedores" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Proveedores</span></button>
               <button class="nav-item" role="tab" id="dt-gastos" aria-controls="dp-gastos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg><span>Gastos</span></button>
+              <button class="nav-item" role="tab" id="dt-informes" aria-controls="dp-informes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Informes</span></button>
+              <button class="nav-item" role="tab" id="dt-recibidas" aria-controls="dp-recibidas" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><path d="M9 7h7"/><path d="M9 11h4"/></svg><span>Facturas recibidas</span><span class="rp-obra">En construcción</span></button>
               <button class="nav-item" role="tab" id="dt-importar" aria-controls="dp-importar" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span>Importar y escanear</span></button>
+              <div class="nav-section-label" aria-hidden="true">Cuenta</div>
+              <button class="nav-item" role="tab" id="dt-equipo" aria-controls="dp-equipo" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg><span>Equipo</span></button>
+              <button class="nav-item" role="tab" id="dt-planes" aria-controls="dp-planes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Planes</span></button>
+              <button class="nav-item" role="tab" id="dt-ajustes" aria-controls="dp-ajustes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg><span>Configuración</span></button>
             </div>
             <div class="sidebar-user" aria-hidden="true"><div class="sidebar-user-inner"><div class="sidebar-user-avatar">RD</div><div><div class="sidebar-user-name">Reformas Demo</div><div class="sidebar-user-plan">Plan Autónomo</div></div></div></div>
           </div>
@@ -243,6 +255,92 @@
               </div>
             </div>
 
+            <div class="view-container" role="tabpanel" id="dp-solicitudes" aria-labelledby="dt-solicitudes" tabindex="0" hidden>
+              <div class="data-card" data-cap="solicitudes">
+                <div class="data-card-header"><h3 class="rp-h">Solicitudes de presupuesto</h3><span class="btn-primary">+ Crear presupuesto</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Cliente</th><th class="rp-m-fuera">Lo que pide</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Vecino Calle Pino 3</b><span class="rp-m-solo">Cambiar una persiana</span></td><td class="rp-m-fuera">Cambiar una persiana</td><td><span class="status-pill status-pill-pending">Pendiente</span></td></tr>
+                      <tr><td><b>Bar La Esquina</b><span class="rp-m-solo">Revisar la caldera</span></td><td class="rp-m-fuera">Revisar la caldera</td><td><span class="status-pill status-pill-draft">Vista</span></td></tr>
+                      <tr><td><b>Clínica Dental Ejemplo</b><span class="rp-m-solo">Alicatar un aseo</span></td><td class="rp-m-fuera">Alicatar un aseo</td><td><span class="status-pill status-pill-accepted">Gestionada</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="rp-nota">Te piden presupuesto desde tu página, con fotos, y lo tienes aquí.</p>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-albaranes" aria-labelledby="dt-albaranes" tabindex="0" hidden>
+              <div class="data-card" data-cap="albaranes">
+                <div class="data-card-header"><h3 class="rp-h">Albaranes</h3><span class="btn-primary">+ Nuevo albarán</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th class="rp-m-fuera">Nº</th><th>Cliente</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr><td class="rp-id rp-m-fuera">A-0018</td><td>Comunidad Calle Olmo 12<span class="rp-m-solo rp-id">A-0018</span></td><td><span class="status-pill status-pill-accepted">Firmado</span></td></tr>
+                      <tr><td class="rp-id rp-m-fuera">A-0017</td><td>Bar La Esquina<span class="rp-m-solo rp-id">A-0017</span></td><td><span class="status-pill status-pill-pending">Emitido</span></td></tr>
+                      <tr><td class="rp-id rp-m-fuera">A-0016</td><td>Clínica Dental Ejemplo<span class="rp-m-solo rp-id">A-0016</span></td><td><span class="status-pill status-pill-draft">Borrador</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-partes" aria-labelledby="dt-partes" tabindex="0" hidden>
+              <div class="data-card" data-cap="partes-oficina">
+                <div class="data-card-header"><h3 class="rp-h">Partes por valorar</h3></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Parte</th><th class="rp-m-fuera">Operario</th><th>Firmado</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Cambio de grifo</b><span class="rp-m-solo">Dani</span></td><td class="rp-m-fuera">Dani</td><td>Hoy</td></tr>
+                      <tr><td><b>Revisión de caldera</b><span class="rp-m-solo">Sara</span></td><td class="rp-m-fuera">Sara</td><td>Ayer</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="rp-nota">El operario firma el parte en la obra; la oficina le pone los precios aquí.</p>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-facturas" aria-labelledby="dt-facturas" tabindex="0" hidden>
+              <div class="data-card rp-vacia" data-obra="facturas"><h3 class="rp-h">Facturas</h3><span class="rp-obra">En construcción</span><p class="rp-nota">Pantalla en construcción.</p></div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-cobros" aria-labelledby="dt-cobros" tabindex="0" hidden>
+              <div class="data-card rp-vacia" data-obra="cobros"><h3 class="rp-h">Cobros</h3><span class="rp-obra">En construcción</span><p class="rp-nota">Pantalla en construcción.</p></div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-proveedores" aria-labelledby="dt-proveedores" tabindex="0" hidden>
+              <div class="data-card" data-cap="proveedores">
+                <div class="data-card-header"><h3 class="rp-h">Proveedores</h3><span class="btn-primary">+ Nuevo proveedor</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Nombre</th><th class="rp-m-fuera">Teléfono</th><th class="rp-num">Gastos del mes</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Ferretería Ejemplo</b></td><td class="rp-num-izq rp-m-fuera">600 000 201</td><td class="rp-num">24,60 €</td></tr>
+                      <tr><td><b>Azulejos Ejemplo</b></td><td class="rp-num-izq rp-m-fuera">600 000 202</td><td class="rp-num">327,70 €</td></tr>
+                      <tr><td><b>Gasolinera Ejemplo</b></td><td class="rp-num-izq rp-m-fuera">600 000 203</td><td class="rp-num">60,00 €</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-informes" aria-labelledby="dt-informes" tabindex="0" hidden>
+              <div class="home-greeting"><h3 class="home-greeting-titulo">Informe de rentabilidad</h3><p>Este mes, en Reformas Demo.</p></div>
+              <div class="kpi-grid" data-cap="informes">
+                <div class="kpi-card"><div class="kpi-label">Ingresos (base)</div><div class="kpi-value">4.380,00 €</div></div>
+                <div class="kpi-card"><div class="kpi-label">Gastos (base)</div><div class="kpi-value">1.212,40 €</div></div>
+                <div class="kpi-card"><div class="kpi-label">Beneficio sobre la base</div><div class="kpi-value">3.167,60 €</div><div class="kpi-sub">72 % de los ingresos</div></div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-recibidas" aria-labelledby="dt-recibidas" tabindex="0" hidden>
+              <div class="data-card rp-vacia" data-obra="recibidas"><h3 class="rp-h">Facturas recibidas</h3><span class="rp-obra">En construcción</span><p class="rp-nota">Pantalla en construcción.</p></div>
+            </div>
+
             <div class="view-container" role="tabpanel" id="dp-importar" aria-labelledby="dt-importar" tabindex="0" hidden>
               <div class="home-greeting"><h3 class="home-greeting-titulo">Importar y escanear</h3><p>Lo que ya tienes, dentro de YaQu. Lo que hace la IA lleva «Próximamente».</p></div>
               <div class="rp-rejilla">
@@ -270,6 +368,42 @@
                   <div class="data-card-header"><h4 class="rp-h4">Trae tu programa entero</h4><span class="pronto">Próximamente</span></div>
                   <p class="rp-nota">Presupuestos e historial del programa que usas ahora. Hoy ya se traen los clientes y el catálogo.</p>
                 </div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-equipo" aria-labelledby="dt-equipo" tabindex="0" hidden>
+              <div class="data-card" data-cap="equipo">
+                <div class="data-card-header"><h3 class="rp-h">Equipo</h3><span class="btn-primary">Enviar invitación</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Miembro</th><th>Rol</th><th class="rp-num rp-m-fuera">Trabajos</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Iván</b></td><td><span class="status-pill status-pill-accepted">Propietario</span></td><td class="rp-num rp-m-fuera">12</td></tr>
+                      <tr><td><b>Sara</b></td><td><span class="status-pill status-pill-accepted">Admin</span></td><td class="rp-num rp-m-fuera">9</td></tr>
+                      <tr><td><b>Dani</b></td><td><span class="status-pill status-pill-pending">Operario</span></td><td class="rp-num rp-m-fuera">14</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-planes" aria-labelledby="dt-planes" tabindex="0" hidden>
+              <div class="kpi-grid" data-cap="planes">
+                <div class="kpi-card"><div class="kpi-label">Plan activo</div><div class="kpi-value">Autónomo</div><div class="kpi-sub">19,90 €/mes IVA incluido</div></div>
+                <div class="kpi-card"><div class="kpi-label">Equipo</div><div class="kpi-value">39 €</div><div class="kpi-sub">al mes, IVA incluido</div></div>
+                <div class="kpi-card"><div class="kpi-label">Empresa</div><div class="kpi-value">79 €</div><div class="kpi-sub">al mes, IVA incluido</div></div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-ajustes" aria-labelledby="dt-ajustes" tabindex="0" hidden>
+              <div class="data-card" data-cap="ajustes">
+                <div class="data-card-header"><h3 class="rp-h">Configuración</h3></div>
+                <ul class="rp-ajustes">
+                  <li><b>Empresa</b><span>Nombre, logo y datos del negocio</span></li>
+                  <li><b>Tu página pública</b><span>Donde tus clientes te piden presupuesto</span></li>
+                  <li><b>Marca</b><span>Tus colores en lo que envías</span></li>
+                  <li><b>Avisos</b><span>Qué te avisa y por dónde</span></li>
+                </ul>
               </div>
             </div>
           </div>
