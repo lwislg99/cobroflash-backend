@@ -234,3 +234,53 @@ En `docs/equipo/cicatrices/J6.md`, una línea, con la frase literal del comentar
 - **La tanda ENTERA no la he corrido**, y lo digo antes de empujar. Había 1,06 GB de RAM libre, por debajo de los 2,7 GB que pide esta máquina para una tanda, y el contexto iba por 147k de un tope de 215k. Lo que no corrí lo ve el obligatorio de CI.
 
 A9: aviso → cicatriz J6 «Monté un repo de juguete con `git add -A` y salió ciego: `~/.config/git/ignore` de esta máquina excluye `**/.claude/settings.local.json`, y git no avisa» — no se pudo comprobar: el guion de jv-j6gz que lo evitaba no está en git, y un repo de juguete se monta fuera del árbol, donde no mira ningún hook
+
+## Decisión de Luis (14-dic, 15:59Z): sí, con lo de prisma cambiado
+
+**Medido contra:** `origin/main` = `0c866ceb6573804f1836e9e6dd265e371eda5be0` · 2026-12-14T16:04:48Z
+
+Sesión jv-j6hc (J6). Misma rama, puesta al día con `git merge origin/main` (sin conflictos) antes de tocar nada. Punta de partida: `dd9f1605e`.
+
+### La frase y su localizador
+
+- **Luis:** «sí, con lo de prisma cambiado». Chat de su orquestador (ed676fd1), 14-dic-2026, hacia las 15:59Z, tarjeta permisos-2043-si, que ofrecía «Sí, cambiando lo de prisma», «Sí, tal cual» y «No» (c.23517). La escribió también en el panel, en la misma tarjeta, el 2026-12-14T15:59:42.880Z, línea 375 de `eventos.log` (c.23518). Los dos comentarios salen de la cuenta de Luis; el orquestador J la transcribe en c.23519.
+- **Qué autoriza**, según c.23517: las 10 reglas con la 37 cambiada, sacar el PR de borrador y mergear con todo en verde. De lo segundo no hago nada: lo hace el orquestador.
+- **Javier** aceptó las 10 en c.23480. La sustitución la recomendó el orquestador J en la tarjeta ㉔ (c.23513); no he visto en Jira un clic de Javier sobre esa tarjeta.
+
+### La regla, antes y después (copiado del diff)
+
+```
+-      "PowerShell(npx prisma generate)",
++      "PowerShell(./node_modules/.bin/prisma generate)",
+```
+
+⚠️ **Ojo con el número.** Las decisiones y el encargo la llaman «la 37». En la lista numerada de este registro es la **n.º 43**; la 37 es `PowerShell(npm run *)`, que no se toca. Se cambió por su texto, no por su número: la frase de Luis dice «lo de prisma», y de `PowerShell(npx prisma …)` solo había una en el compartido.
+
+**La nueva NO es una de las 51 originales.** Es una regla escrita para este PR. La vieja permitía sin preguntar una orden que `CLAUDE.md` prohíbe: «nunca `npx prisma` (SCRUM-385)», porque si falta el CLI local `npx` se baja otro de la red sin avisar. La forma de la casa es `./node_modules/.bin/prisma`. La vieja no pasa a ningún sitio: en el local de cada máquina sigue donde estuviera, y ese fichero no lo toca este PR. Donde el tramo de arriba dice que pasa la n.º 43 tal cual, manda éste.
+
+### Recuentos
+
+- Antes de tocar: `permissions.allow` = 10 y una sola regla con `PowerShell(npx prisma`, en la posición 7.
+- Después: `allow` = **10**, 10 distintas; con `npx prisma`, 0; con `./node_modules/.bin/prisma`, 1, en la misma posición 7. Comparadas una a una con las de `dd9f1605e`, cambia solo la posición 7. El verbo es el mismo: se sustituyó el prefijo, no se reescribió la regla.
+- `git diff --numstat` de `.claude/settings.json` → 1 añadida, 1 quitada. El JSON parsea y los `hooks` son iguales a los de `origin/main` (control: contra un objeto vacío, la comparación da `false`).
+- Cruce con las 51 de este registro: la nueva no está entre ellas; la vieja sí (control positivo).
+- `.claude/settings.local.json` no se ha tocado. En este árbol sí está (4.513 B, ignorado por `.gitignore:157`, fuera del índice): lo copió el lanzador, como dice c.23512.
+
+### Lo que la regla nueva no resuelve
+
+Permite la forma correcta, pero no mira desde dónde se lanza. A1 prohíbe generar el cliente desde el árbol compartido o desde uno que cuelgue de él, y el `node_modules` de este mismo árbol es un enlace. Con la regla, una sesión en un árbol así no recibe la pregunta, y `guard-dangerous.mjs` no nombra `generate` (0 líneas; control: sí nombra `db push`). La regla vieja tenía el mismo hueco, así que no empeora. No lanzo la orden ni toco el hook: va reportado al orquestador.
+
+Y el local de esta máquina conserva dos reglas con `npx prisma`: la n.º 7, `Bash(npx prisma *)`, más ancha, y la n.º 43. Están fuera de git, y las decide cada fundador para su máquina.
+
+### Tests
+
+`npm run build` (tsc con tipos): salida 0. TAP a fichero fuera del árbol, leído después:
+
+- Dirigida, 24 ficheros: los 16 que nombran `settings(.local).json` o `gitignore` más `scrum1294`, `scrum267`, `scrum237`, `scrum700` (sin filtro), `scrum419`, `scrum719`, `scrum723` y `scrum976`: **289 tests · 289 pass · 0 fail · 0 skip** (289 `ok` anclados).
+- `npm run guards:entrada`: 17 guards, 187 tests, salida 0. `npm run pre-push`: 39 ficheros (187 + 170 tests, 0 fail), salida 0.
+- Al guard de la A9 le pregunté por este tramo: con una palabra de la frase cambiada cae (salida 1) y nombra la línea A9 de este tramo. Restaurado y comparado byte a byte. Fue a mano, sin guion en git: no cuenta como evidencia repetible (A3).
+- **La suite ENTERA, por tramos (17 de 17):** 1.991 ficheros · 15.945 tests · 15.686 pass · **3 fail** · 256 sin correr (saltos; no he leído sus motivos). El resumen dice ROJO. Los tres caen igual sueltos, ninguno lee lo que cambia este PR, y los tres son de esta máquina:
+  - `scrum1289b`, dos casos: el test pasa la ruta del TAP por `NODE_OPTIONS`, y el espacio del nombre de usuario la parte (`EPERM … open 'C:\Users\Javier'`).
+  - `scrum2005-filtro-sql-aditivo`, el último: espera parar por falta de `DATABASE_URL_STAGING`, pero este árbol tiene un `.env` que la lleva, así que para una puerta después, en el filtro, con salida 1 en vez de 2. Pasó esa puerta con la clave de staging cargada y un `package.json` como SQL: el filtro lo rechazó entero y no se aplicó nada. Reportado; los dos tests son de otros carriles.
+
+A9: aviso → A10 «Una prohibición sin mecanismo es una frase.» — no se pudo comprobar: «nunca `npx prisma`» (SCRUM-385) no tiene guard que mire `permissions.allow`, y por eso la regla pasó por las tres sesiones J6 de esta rama sin que ninguna la cruzara con `CLAUDE.md`; el test que lo impediría queda propuesto al orquestador, porque este encargo veda tocar tests y guards
