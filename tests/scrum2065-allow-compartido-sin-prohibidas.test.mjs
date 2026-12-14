@@ -7,7 +7,7 @@
 //
 //   ① ninguna regla del fichero compartido nombra una orden prohibida. Imprime cuántas reglas leyó.
 //   ② control positivo: la lista que llegó a estar en la rama (`dd9f1605e`) da exactamente UNA, la 7.
-//   ③ control negativo: esa misma lista con la 7 en su forma permitida da cero.
+//   ③ control negativo: esa misma lista con la 7 sin el `npx` delante da cero.
 //   ④ sin `permissions` o sin `allow` es «no he mirado», no «está limpio». `allow: []` es población 0.
 //
 // CÓMO SE CASA: por SUBCADENA declarada en `PROHIBIDAS[].casa`, tal cual, con mayúsculas y espacios.
@@ -31,12 +31,12 @@ export const PROHIBIDAS = [
   {
     casa: 'npx prisma',
     origen: 'SCRUM-385',
-    cita: './node_modules/.bin/prisma generate   # nunca `npx prisma` (SCRUM-385).',
+    cita: 'nunca `npx prisma` (SCRUM-385)',
   },
   {
     casa: 'migrate dev',
     origen: 'regla dura 3 de CLAUDE.md',
-    cita: '`migrate dev` está PROHIBIDO (el hook lo bloquea).',
+    cita: '`migrate dev` está PROHIBIDO (el hook lo bloquea)',
   },
 ];
 
@@ -55,7 +55,7 @@ export function leerAllow(texto) {
   const { allow } = json.permissions;
   if (!Array.isArray(allow)) return { motivo: '`permissions.allow` no es una lista' };
   const rara = allow.findIndex((r) => typeof r !== 'string');
-  if (rara !== -1) return { motivo: `la regla ${rara + 1} de \`permissions.allow\` no es un texto` };
+  if (rara !== -1) return { motivo: `\`permissions.allow\` lleva en la posición ${rara + 1} algo que no es un texto` };
   return { reglas: allow };
 }
 
@@ -104,13 +104,13 @@ test('SCRUM-2065 · ② control positivo: la lista de dd9f1605e da exactamente u
     [{ posicion: 7, regla: 'PowerShell(npx prisma generate)', casa: 'npx prisma', origen: 'SCRUM-385' }],
   );
   // Una regla sembrada por entrada, y entre las dos cubren la lista entera: ninguna entrada sin su positivo.
-  const sembradas = ['Bash(npx prisma studio)', 'Bash(./node_modules/.bin/prisma migrate dev *)'];
+  const sembradas = ['Bash(npx prisma studio)', 'Bash(prisma migrate dev *)'];
   assert.deepEqual(ofensivas(sembradas).map((m) => m.casa), PROHIBIDAS.map((p) => p.casa));
 });
 
-test('SCRUM-2065 · ③ control negativo: la misma lista con la 7 en su forma permitida da cero', () => {
+test('SCRUM-2065 · ③ control negativo: la misma lista con la 7 sin el `npx` delante da cero', () => {
   const corregida = LISTA_DE_DD9F1605E.map((r) => (
-    r === 'PowerShell(npx prisma generate)' ? 'PowerShell(./node_modules/.bin/prisma generate)' : r));
+    r === 'PowerShell(npx prisma generate)' ? 'PowerShell(prisma generate)' : r));
   assert.equal(corregida.length, LISTA_DE_DD9F1605E.length);
   assert.notDeepEqual(corregida, LISTA_DE_DD9F1605E, 'la sustitución no se aplicó: este negativo no mide nada');
   assert.deepEqual(ofensivas(corregida), []);
@@ -121,7 +121,7 @@ test('SCRUM-2065 · ④ sin permissions o sin allow es NO PUDE MIRAR; una lista 
   assert.deepEqual(leerAllow('{"permissions":{"deny":[]}}'), { motivo: 'no existe la clave `permissions.allow`' });
   assert.deepEqual(leerAllow('{"permissions":{"allow":"Bash(*)"}}'), { motivo: '`permissions.allow` no es una lista' });
   assert.deepEqual(leerAllow('{"permissions":{"allow":["Bash(ls)",7]}}'),
-    { motivo: 'la regla 2 de `permissions.allow` no es un texto' });
+    { motivo: '`permissions.allow` lleva en la posición 2 algo que no es un texto' });
   assert.match(leerAllow('{').motivo, /^no es JSON: /);
   assert.deepEqual(leerAllow('{"permissions":{"allow":[]}}'), { reglas: [] });
   assert.match(poblacion([]), /^0 regla\(s\) de permissions\.allow leídas/);
