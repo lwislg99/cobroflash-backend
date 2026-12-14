@@ -16,8 +16,8 @@ La lista de prohibidas se declara en el test. Se casa por SUBCADENA, tal cual es
 
 | subcadena que casa | origen | frase literal de `CLAUDE.md` en `921a91059` | línea |
 |---|---|---|---|
-| `npx prisma` | SCRUM-385 | «./node_modules/.bin/prisma generate   # nunca `npx prisma` (SCRUM-385).» | 171 |
-| `migrate dev` | regla dura 3 de CLAUDE.md | «`migrate dev` está PROHIBIDO (el hook lo bloquea).» | 87 |
+| `npx prisma` | SCRUM-385 | «nunca `npx prisma` (SCRUM-385)» | 171 |
+| `migrate dev` | regla dura 3 de CLAUDE.md | «`migrate dev` está PROHIBIDO (el hook lo bloquea)» | 87 |
 
 Se quedan FUERA, porque `CLAUDE.md` no las prohíbe en todas sus formas o no nombra la orden:
 
@@ -35,13 +35,13 @@ Se quedan FUERA, porque `CLAUDE.md` no las prohíbe en todas sus formas o no nom
   ✖ SCRUM-2065 · ① ninguna regla de permissions.allow del fichero compartido nombra una orden prohibida
   ℹ .claude/settings.json: 10 regla(s) de permissions.allow leídas, comparadas con 2 orden(es) prohibida(s)
   .claude/settings.json deja ejecutar SIN preguntar lo que CLAUDE.md prohíbe (10 regla(s) de permissions.allow leídas, comparadas con 2 orden(es) prohibida(s)):
-    · regla 7: PowerShell(npx prisma generate) → nombra «npx prisma» (SCRUM-385). CLAUDE.md dice: «./node_modules/.bin/prisma generate   # nunca `npx prisma` (SCRUM-385).»
+    · regla 7: PowerShell(npx prisma generate) → nombra «npx prisma» (SCRUM-385). CLAUDE.md dice: «nunca `npx prisma` (SCRUM-385)»
   ℹ tests 4 · pass 3 · fail 1
   ```
 
 - **ROJO, sin `permissions`:** el mismo montaje con el fichero de `687d7a04c` (el `main` de antes de SCRUM-2043). Salida 1: «NO PUDE MIRAR .claude/settings.json: no existe la clave `permissions`. Cero no es «está limpio»».
 - **VERDE, contra `main`** (`.claude/settings.json` sin diferencias con `origin/main`). Salida 0: 10 reglas leídas, comparadas con 2 órdenes, 0 ofensivas; 4 tests, 4 pass, 0 fail, 0 skip.
-- La lista sembrada del control positivo es IDÉNTICA a la de `dd9f1605e` (10 = 10), y con la 7 en su forma permitida es idéntica a la de `main` (10 = 10). Comparado contra los blobs, no a ojo.
+- La lista sembrada del control positivo es IDÉNTICA a la de `dd9f1605e` (10 = 10), comparada contra el blob, no a ojo. La lista real de `main` la mide ①, leyendo el fichero.
 
 Mutaciones: catálogo → `tests/scrum2065-allow-compartido-sin-prohibidas.test.mjs`
 
@@ -58,6 +58,16 @@ Son dos, corridas con `correr` y `aplicarUna` de `scripts/meta-guard-mutaciones.
 
 ## Tests corridos
 
-RECUENTOS-PENDIENTES
+- Build con tipos (`npm run build`): salida 0.
+- Dirigida, 19 ficheros (los del encargo, los que nombran `settings.json`, y 385, 812, 273 y 1321): 188 tests, 188 pass, 0 fail, 0 skip.
+- `npm run guards:entrada`: 17 guards, 187 tests en verde. `npm run pre-push`: 39 ficheros, salida 0.
+- **Suite entera por tramos, 17 de 17, sobre la primera versión del test:** 1.995 ficheros, 15.963 tests, 15.702 pass, **5 fail**, 256 sin correr.
+  - **Dos eran míos, y la dirigida no los tenía.** `scrum742`: escribí como literal la ruta del CLI de Prisma, y su censo la cuenta (10 > 9). `scrum189`: el mensaje «la regla 2 de…» se lee como una cita a la doctrina sin fichero. Arreglados en el test; ni el tope ni el guard se tocan. Después, 2065 + 742 + 189: 146 tests, 137 pass, 0 fail, 9 skip.
+  - Los otros tres son de esta máquina y ya salían en SCRUM-2043 (c.23530): dos de `scrum1289b` (el espacio del nombre de usuario) y uno de `scrum2005-filtro-sql-aditivo`.
+  - La suite entera NO se repitió tras el arreglo: cambiaron 8 líneas de un solo fichero, el test nuevo.
+
+## Corrección a SCRUM-2043 (c.23530): por qué cae `scrum2005` en local
+
+Allí se atribuyó a que el árbol tiene un `.env` con `DATABASE_URL_STAGING`. Cae IGUAL con ese `.env` apartado. `scripts/_cargar-env.mjs` tiene como último candidato el `.env` del checkout PRINCIPAL, y lo lee aunque se pase `YAQU_ENV_FILE`. El caso quiere probar «sin credencial» y en esta máquina siempre la encuentra; quien lo para es el filtro de SQL, que rechaza el fichero entero antes de aplicar nada. No se toca aquí: se reporta.
 
 A9: comprobación → `tests/scrum2065-allow-compartido-sin-prohibidas.test.mjs`
