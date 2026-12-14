@@ -72,9 +72,9 @@ Nueve casos de cuatro ficheros, todos por lo mismo: su doble de la base no sabe 
 - `tests/scrum1005b-documentos-cliente.test.mjs`: 1
 - `tests/scrum1833b-equipos-rutas.test.mjs`: 1
 
-Se les da lo que falta con `tests/_silencio-doblado.mjs`, un solo sitio para los cuatro. Contesta a la
-sentencia de la lista (por la clave de la casa) y al cerrojo que el doble ya imitaba; a cualquier otra, lanza.
-Ninguna aserción de esos ficheros ha cambiado.
+Se les dio lo que faltaba con un módulo aparte que cada uno importaba. Ya no está: el CI cayó en un quinto
+fichero y el arreglo pasó al doble (el tramo «El rojo del CI en scrum1571», abajo). Ninguna aserción de esos
+ficheros ha cambiado.
 
 `tests/scrum419-ci-declara-lo-que-no-corre.test.mjs` lleva una entrada nueva: es su inventario de casos que
 piden banco, y este ticket añade uno.
@@ -96,5 +96,61 @@ cualquier commit.
 
 Y declaré dos mutaciones con una constante en vez de con un literal: el catálogo no las podía leer y se habrían
 quedado sin vigilar. Lo cazó `tests/scrum757-la-declaracion-que-nadie-lee.test.mjs` en el `pre-push`, antes de empujar.
+
+A9: comprobación → `tests/scrum2041b-borrar-cliente-limpia-silenciados.test.mjs`
+
+### El rojo del CI en scrum1571 (jv-j2gp)
+
+Medido a las 2026-12-14T19:10Z sobre la punta `96b489a49` de esta rama, con `origin/main` en `71b2f01a7`.
+
+El check obligatorio del PR #3688 cayó en «tanda · trozo 1 de 2» (run 49364707474); el trozo 2 salió verde. Un solo
+caso, `tests/scrum1571-cliente-ajeno-no-contesta-hecho.test.mjs`, «CONTROL NEGATIVO: DELETE de un cliente PROPIO
+sigue contestando 204». Reproducido en local, 7 pasan y 1 cae:
+
+    AssertionError [ERR_ASSERTION]: 🔴 un borrado legítimo contesta 500
+    500 !== 204
+
+Es la misma causa que los cuatro ficheros de arriba. Se escapó porque se buscó qué tests nombran
+`borrarClienteYSusDocumentos`, y éste no la nombra: borra por la ruta `DELETE /admin/customers/:id`.
+
+**Población, por lo que cada test inyecta.** 10 ficheros de `tests/` pasan a `inyectarBase` alguno de los módulos del
+borrado (`customerAdmin.js`, `customersAdmin.routes.js`, `borradoEnBloque.js`). 4 llevaban el parche; 6 no, y de
+esos cae 1.
+
+| sin el parche | resultado antes del arreglo |
+|---|---|
+| scrum1571 | 7 pasan, **1 cae** |
+| scrum1456 | 62 de 62 |
+| scrum1571c | 9 de 9 |
+| scrum1632c | 8 de 8 |
+| scrum590b | 6 de 6 |
+| `_banco-firma-del-parte.mjs`, por sus dos tests | scrum1302d 10 de 10; scrum1646 15 de 15 |
+
+El reparto contaba 11 y 7. El que sobra es `tests/scrum1833b-equipos-postgres.test.mjs`: no usa el doble, va
+contra un Postgres de verdad. En local se salta (pide `LIBRO_PG_URL`).
+
+**La decisión: lo contesta el doble, no cada test.** `tests/_envio-doblado.mjs` reconoce la sentencia del silencio
+en el cliente de la transacción, al lado del cerrojo de SCRUM-1513. Un test que borra un cliente no tiene por qué
+saber que el silencio existe; con el parche por fichero, cada test nuevo que borrara uno volvería a caer. Los
+cuatro parches se quitan y esos ficheros quedan iguales a los de main. El módulo aparte se funde en el doble, que
+era su único uso. Tres límites:
+
+- Sólo dentro de una transacción, que es donde se borra. Con el cliente a secas sigue lanzando.
+- Sólo si el test no declara su propio `$executeRaw`: el suyo manda, como antes. Por eso no cambia nada a los demás:
+  sólo contesta donde antes lanzaba.
+- Dice «una fila tocada» y nada más. La lista no cambia, porque el doble no tiene estado.
+
+**Que no pase otra vez.** Un caso nuevo en `tests/scrum2041b-borrar-cliente-limpia-silenciados.test.mjs` (ahora 6):
+con el doble sin declarar nada del silencio, el cliente se borra; y otras dos escrituras de `flags`, una de ellas
+con `jsonb_set` sobre otra clave, siguen lanzando.
+
+Mutaciones: catálogo → `tests/scrum2041b-borrar-cliente-limpia-silenciados.test.mjs`
+
+Dos más, seis en total, y las seis tumban el caso que declaran (base 5 de 5, más el que pide banco): el doble que
+deja de contestar, y el doble que contesta a cualquier `jsonb_set`.
+
+**Corrido en local después del arreglo:** los 138 ficheros de test que usan el doble, en tres tramos: 1.297 casos,
+1.292 pasan, 0 caen, 5 saltados. Build con tipos, salida 0. La suite entera no se ha corrido en local: la corre el
+CI sobre el merge. Nada de `src/` cambia en este tramo.
 
 A9: comprobación → `tests/scrum2041b-borrar-cliente-limpia-silenciados.test.mjs`
