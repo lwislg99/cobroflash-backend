@@ -117,7 +117,10 @@
   };
   function pintaInicio() {
     var total = PRUEBAS.length;
+    // SCRUM-2061b: el HTML ya trae la cifra de PRUEBAS (16) para quien lee la página sin guion; aquí se
+    // reescribe desde los datos, y si no hubiera pruebas la frase entera se oculta en vez de decir «0»
     $('ini-total').textContent = String(total);
+    $('ini-total-txt').hidden = !total;
     var ul = $('ini-disp');
     vaciar(ul);
     var barras = [];
