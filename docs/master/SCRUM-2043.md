@@ -112,3 +112,125 @@ El grep del encargo (`tests/*.test.mjs scripts/*.mjs .claude/hooks/*`) da 11: si
 - La tanda ENTERA no la he corrido: por tramos no me cabía en el tope de contexto del encargo (215k; iba por 171k al empezar los tests), y lo dije antes de empujar. Lo que no corrí lo ve el obligatorio de CI.
 
 A9: sin fallo que generalice — es el único formato que este encargo me deja, y lo digo: el tropiezo que tuve SÍ generaliza (el primer repo de juguete salió ciego porque `~/.config/git/ignore` de esta máquina excluye `**/.claude/settings.local.json` y el `git add -A` se lo saltó sin avisar; lo cazó git en la misma pasada con «pathspec did not match»), pero su cicatriz va en `docs/equipo/cicatrices/J6.md`, que el encargo veda; se la paso al orquestador para que la ponga quien pueda, sin fingir que apuntarla aquí lo arregla.
+
+## Revisión de Luis (11-dic, 19:06Z): quedan 10
+
+**Medido contra:** `origin/main` = `5d87759a128ac32edc02c0df61638e3f56ce0dbe` · 2026-12-14T15:07:35Z
+
+Sesión jv-j6hb (J6). Rama `scrum-2043-permisos-al-compartido`, puesta al día con `git merge origin/main` (sin conflictos) antes de tocar nada.
+
+### La decisión, transcrita
+
+- **Luis, c.23477** (por Entre CEOs; la transcribe el orquestador J; recibida hacia las 19:06Z del 11-dic): «Luis ha elegido "sí, solo las seguras" (clic en su tarjeta, 19:06:12Z). Al compartido pasan solo la 1, 2, 9, 37, 39, 41, 43, 44, 49 y 51; el local sale del índice y va a .gitignore. Podéis rehacer el borrador así. Por el cambio 1 de la retro de hoy, un clic no es el sí para mergear: cuando el PR esté rehecho, se lo pido a Luis por escrito y os lo transcribo con su localizador.»
+- **Javier, c.23480** (clic en el Puente, tarjeta 1211-22, 2026-12-11T19:24:27Z; lo transcribe el orquestador J): «acepto las 10 y el lanzador».
+- Sigue en pie: el PR #3667 se queda en BORRADOR, y el sí de merge llega por escrito de Luis, con su localizador.
+
+### Quién hizo qué en esta rama
+
+- `bb7ee009f` (jv-j6gz, 11-dic): las 51 al compartido, el local fuera del índice y en `.gitignore`, y el tramo de arriba.
+- `c2e8ebe87` (jv-j6ha, 11-dic 19:30:39Z, fecha del commit): deja en `.claude/settings.json` solo las 10 (41 líneas quitadas, nada más). Su cuerpo dice «WIP: falta el tramo del registro, la cicatriz J6 y los tests; sin empujar». La sesión murió sin hacer lo demás. Lo empujó tal cual el orquestador; la hora del empujón (14-dic, 14:58Z) es la del encargo, no la he medido yo.
+- Este tramo (jv-j6hb): el registro, la cicatriz J6 y los tests. No cambio ninguna regla: las 10 de `c2e8ebe87` coinciden con la decisión (abajo).
+
+### Las 10 que pasan al compartido (n.º y texto, sacados de la lista de arriba, no retecleados)
+
+```
+01 "Bash(git add *)"
+02 "Bash(git commit -m ' *)"
+09 "Bash(npm run *)"
+37 "PowerShell(npm run *)"
+39 "Bash(node .agents/skills/impeccable/scripts/context.mjs)"
+41 "Read(//tmp/**)"
+43 "PowerShell(npx prisma generate)"
+44 "PowerShell(npm test *)"
+49 "PowerShell(git add *)"
+51 "Bash(git fetch *)"
+```
+
+### Las 41 que se quedan en el local de cada máquina (ídem)
+
+```
+03 "Bash(git push *)"
+04 "Bash(git commit -m 'fix: usar API HTTP de Resend para magic links \\(evita timeout SMTP\\) *)"
+05 "Bash(git commit -m 'ux: login con countdown reenvío 60s, botón cambiar email, register redirige a login *)"
+06 "Bash(npm install *)"
+07 "Bash(npx prisma *)"
+08 "Bash(taskkill /F /IM node.exe)"
+10 "Bash(git commit -m 'feat\\(3.3\\): recordatorio automático 24h para cotizaciones sin respuesta *)"
+11 "Bash(git commit -m 'feat\\(3.4\\): reseña Google automática al cobrar *)"
+12 "Bash(git commit -m 'feat\\(3.1\\): firma digital del cliente en landing de aceptación *)"
+13 "Bash(git commit -m 'feat\\(3.5\\): portal del cliente — URL permanente con cotizaciones, facturas y pagos *)"
+14 "Bash(grep -v \"//.*Presupuesto\")"
+15 "Bash(node -e ' *)"
+16 "Bash(git commit -m 'feat\\(3.6\\): i18n básico es-ES/es-MX/es-CO/es-AR/es-PE/es-CL *)"
+17 "Bash(git commit -m 'feat\\(Sprint 4\\): Good/Better/Best — 3 opciones de precio por cotización *)"
+18 "Bash(curl -s https://cobroflash-backend-production.up.railway.app/health)"
+19 "Bash(curl -s -X POST https://cobroflash-backend-production.up.railway.app/quote/create -H 'Content-Type: application/json' -d '{ *)"
+20 "Bash(curl -s https://cobroflash-backend-production.up.railway.app/pay/quote/1/accept)"
+21 "Bash(curl -s -X POST https://cobroflash-backend-production.up.railway.app/quote/1/decision -H 'Content-Type: application/json' -d '{\"decision\":\"accept\",\"tierId\":\"best\",\"comment\":\"Quiero el Premium\"}')"
+22 "Bash(curl -s -X POST https://cobroflash-backend-production.up.railway.app/quote/create -H 'Content-Type: application/json' -d '{\"merchant_id\":1,\"customer_id\":1,\"currency\":\"EUR\",\"tiers\":[ *)"
+23 "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(f'Quote #{d[\\\\\"id\\\\\"]} creado — total: {d[\\\\\"total\\\\\"]}€ \\(tier Estándar\\)'\\)\")"
+24 "Bash(git commit -m 'docs+feat\\(Sprint 5\\): doc master v2 + PWA instalable + top clientes/servicios *)"
+25 "Bash(git commit -m 'feat\\(5.4\\): módulo de gastos — CRUD, margen por trabajo, beneficio neto en Home *)"
+26 "Bash(git commit -m 'feat\\(5.3\\): notas internas por cotización — autoguardado, privadas, indicador en lista *)"
+27 "Bash(git commit -m 'feat\\(UI polish\\): design system v2 — Inter, sidebar con SVG icons, design tokens *)"
+28 "Bash(curl -s -o /dev/null -w 'HTTP %{http_code} — size: %{size_download} bytes\\\\n' https://cobroflash-backend-production.up.railway.app/dashboard/)"
+29 "Bash(curl -s https://cobroflash-backend-production.up.railway.app/dashboard/)"
+30 "Bash(xargs grep -h \"className\\\\|innerHTML\\\\|querySelector\\\\|getElementById\")"
+31 "Bash(git commit -m 'fix\\(UI polish\\): correcciones post-deploy — clases, empty states, planes, settings *)"
+32 "Bash(git commit -m 'fix\\(UI\\): layout desktop + scroll móvil en todas las vistas *)"
+33 "Bash(git commit -m 'fix\\(UI\\): data-card pattern — tablas edge-to-edge sin overflow en facturas y proveedores *)"
+34 "Bash(git commit -m 'docs: CLAUDE.md v2 + MASTER v2.1 — estado completo post Sprint 5 + Sprint 6 detallado *)"
+35 "Bash(powershell *)"
+36 "Bash(git commit *)"
+38 "Bash(git *)"
+40 "Bash(curl -s \"http://localhost:3000/pay/quote/12/accept\")"
+42 "Bash(claude mcp *)"
+45 "PowerShell(node -e \"const fs=require\\('fs'\\);const p='package.json';const j=fs.readFileSync\\(p,'utf8'\\);fs.writeFileSync\\(p,j.replace\\('tests/utils.test.mjs tests/locales.test.mjs','tests/utils.test.mjs tests/invoiceNumber.test.mjs tests/locales.test.mjs'\\)\\)\"; node --test tests/invoiceNumber.test.mjs tests/utils.test.mjs)"
+46 "PowerShell(claude mcp *)"
+47 "PowerShell(claude *)"
+48 "PowerShell(cmd /c \"claude mcp add playwright -- npx -y @playwright/mcp@latest\")"
+50 "PowerShell(git push *)"
+```
+
+### Recuentos (salida literal)
+
+- `.claude/settings.json`: claves `permissions,hooks`; `permissions` solo con `allow`; `allow` = **10**, en este orden: 1 `Bash(git add *)` · 2 `Bash(git commit -m ' *)` · 3 `Bash(npm run *)` · 4 `PowerShell(npm run *)` · 5 `Bash(node .agents/skills/impeccable/scripts/context.mjs)` · 6 `Read(//tmp/**)` · 7 `PowerShell(npx prisma generate)` · 8 `PowerShell(npm test *)` · 9 `PowerShell(git add *)` · 10 `Bash(git fetch *)`.
+- Cruce del fichero con la lista de arriba (guion de un solo uso, fuera del árbol: toma el bloque de las 51 de este registro, las separa por número y las compara con el `allow` del fichero, por conjunto Y orden):
+
+      población: registro 51 reglas · compartido 10 · pasan 10 · quedan en local 41 · pasan+quedan=51
+      números que pasan: 1, 2, 9, 37, 39, 41, 43, 44, 49, 51
+      VERDE · el compartido es exactamente las 10 del registro, en su orden; ninguna de las 41 está en él
+
+  Control positivo: con una regla menos en el compartido, el mismo guion sale `ROJO · allow del compartido = 9, no 10 · …` y con salida 1.
+- `git diff --numstat origin/main -- .claude/settings.json` → 14 añadidas, 0 quitadas: solo entra la clave `permissions` (10 reglas + 4 líneas de envoltura). Los `hooks` son iguales a los de main, comparados como JSON contra el blob de `origin/main`. Control positivo: si los alteras, la comparación da `false`.
+- `git diff --stat origin/main...HEAD`: 4 ficheros, que son `.claude/settings.json`, `.claude/settings.local.json` (sale del índice), `.gitignore` y este registro. A eso este tramo le suma `docs/equipo/cicatrices/J6.md`.
+- `git ls-files .claude/settings.local.json` → vacío (control positivo: `git ls-files .claude/settings.json` lo lista). `git check-ignore -v` → `.gitignore:157:.claude/settings.local.json`.
+
+### Lo que el encargo daba por hecho y aquí no es así: el local «sigue en disco»
+
+En ESTE árbol (`cobroflash-jv-j6hb`) **no hay** `.claude/settings.local.json`. Es lo que cabe esperar de un árbol que nace de una rama que ya no rastrea el fichero, y cuadra con lo que midió jv-j6gz arriba. Pero también dice que la parte (b) de c.23480 («el lanzador … copiará el `.claude/settings.local.json` de la máquina a cada árbol nuevo») no ha corrido para este árbol. El checkout compartido `cobroflash-backend` sí lo tiene (4.513 B). No lo he tocado ni lo he creado aquí: el lanzador no es de este ticket.
+
+### La cicatriz de jv-j6gz (c.23476), ya escrita
+
+En `docs/equipo/cicatrices/J6.md`, una línea, con la frase literal del comentario. Va con «sin comprobación» y no con «comprobación: `ruta`» porque el guion que lo evitaba (fixtures con `git add -f`, y `git ls-files` del commit base impreso antes de medir) no está en git: `git grep -l -E "config/git/ignore|add -f" -- scripts tests .claude` no devuelve nada (control positivo: `git grep -l "settings.local.json" -- scripts .claude/hooks` devuelve `scripts/equipo/comprobar-instalacion.mjs`). La A9 del tramo de arriba (formato «sin fallo que generalice») se queda como está, porque el guard de la A9 la da por buena. El aviso va en la A9 de este tramo.
+
+### Aceptación → dónde se ve (con la decisión de Luis: 10, no 51)
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| en main, `git ls-files .claude/settings.local.json` vacío | PR #3667 (sale del índice); en main, tras el merge |
+| `.gitignore` lo excluye | `.gitignore:157` |
+| `.claude/settings.json` lleva las 51 reglas (contarlas) y conserva todo lo que tenía | cambiado por c.23477 y c.23480: lleva **las 10**; `permissions.allow` = 10, `hooks` igual que en main |
+| un worktree nuevo desde main arranca con las reglas (son del compartido) | NO HECHO: se mira tras el merge, en una sesión nueva. Las 41 dependen del lanzador (c.23480 b), que en este árbol no copió el local |
+| ningún otro fichero tocado | el diff: los 4 de arriba + `docs/equipo/cicatrices/J6.md` (la cicatriz que pidió c.23476) |
+
+### Tests
+
+`npm run build` (tsc con tipos): salida 0. TAP a un fichero fuera del árbol, leído en un segundo comando:
+
+- Dirigida, 25 ficheros: los 16 que nombran `settings(.local).json` o `gitignore` (el mismo `grep -l -E` que arriba) más los 9 guards de suite y de registro (`scrum1294`, `scrum1874`, `scrum237`, `scrum267`, `scrum419`, `scrum700` sin filtro, `scrum719`, `scrum723`, `scrum976`): **298 tests · 298 pass · 0 fail · 0 skip**. Los `ok` anclados más los `not ok` anclados (0) suman 298, que es el total declarado. Población del guard de la A9 en esa pasada: 1.518 registros, 3.135 anclas, 1.751 desde el 2026-09-30.
+- Al guard de la A9 le pregunté por este tramo: con una sola palabra de la cicatriz cambiada («git NO avisa»), `scrum1294` cae (3 pass, 1 fail, salida 1) y nombra `SCRUM-2043.md:118 · el aviso «Monté un repo de juguete…» no está LITERAL`. La cicatriz volvió a su sitio (`cmp` contra la copia: igual byte a byte). No lleva línea de «Mutaciones» porque la mutación se hizo a mano, en la línea de órdenes, y no hay guion en git: no cuenta como evidencia repetible (A3).
+- `npm run guards:entrada`: 17 guards, 187 tests, salida 0. Los cinco de árbol entero que pide a mano (`scrum195`, `scrum414`, `scrum694`, `scrum710b`, `scrum737`): **38 tests · 38 pass · 0 fail · 0 skip**. `npm run pre-push`: 39 ficheros (187 + 170 tests, 0 fail), salida 0.
+- **La tanda ENTERA no la he corrido**, y lo digo antes de empujar. Había 1,06 GB de RAM libre, por debajo de los 2,7 GB que pide esta máquina para una tanda, y el contexto iba por 147k de un tope de 215k. Lo que no corrí lo ve el obligatorio de CI.
+
+A9: aviso → cicatriz J6 «Monté un repo de juguete con `git add -A` y salió ciego: `~/.config/git/ignore` de esta máquina excluye `**/.claude/settings.local.json`, y git no avisa» — no se pudo comprobar: el guion de jv-j6gz que lo evitaba no está en git, y un repo de juguete se monta fuera del árbol, donde no mira ningún hook
