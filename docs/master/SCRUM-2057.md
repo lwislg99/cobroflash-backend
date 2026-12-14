@@ -92,3 +92,62 @@ oficio, ajustas cantidades y el total se calcula solo.» (con retoques).
   ArrowRight desde «Gastos con la foto del ticket» lleva foco y panel a «Dicta el parte».
 - Capturas (sección sola, varias pestañas): `panel-yaqu/archivos/demo-erp-2057-390.png` (Presupuesto, Importa, Ticket) y
   `demo-erp-2057-1440.png` (Presupuesto, Ticket).
+
+---
+
+## Apéndice · SCRUM-2057b · la réplica del panel · rama `scrum-2057b-dentro-replica-panel`
+
+**Medido contra:** `origin/main` = `5d87759a1` (con #3680, la primera vuelta, ya dentro) · 2026-12-14.
+
+### La petición (cita literal)
+
+Panel, 14-dic 14:36:31Z, tarjeta subida-dentro-2057: «no se si me acaba de gustar no molaria mas que fuese casi una replica
+de neutro panel metido ahi?» («neutro» = «nuestro»: el panel de YaQu, `public/dashboard/`).
+
+### Qué cambia
+
+`#dentro` deja las ocho pestañas numeradas y pasa a ser el panel de verdad dentro de la misma ventana («Reformas Demo ·
+panel», «datos inventados»): la barra lateral (`.sidebar`, `.nav-item`, rótulos de sección, logo y usuario), la cabecera
+(`.topbar` con su título, el buscador dibujado y el chip del negocio) y las pantallas con sus piezas (`.home-hero-card`,
+`.kpi-grid`, `.data-card`, `.table`, `.status-pill`, `.badge`, `.wa-chip`). Las reglas se COPIAN de
+`public/dashboard/css/styles.css` bajo `#dentro .rp`, con los tokens de día (los de `/tokens.css`) y la rampa neutra del panel,
+como ya hacía `.iscreen`; la portada no carga `styles.css`. Lo propio de la réplica lleva prefijo `rp-`.
+
+La barra es la del panel en **modo justificante** (regla 24): Facturas, Cobros, Libro de registro y Facturas recibidas no
+salen, igual que `aplicarModoALaBarra` las saca en ese modo. Se pulsa y cambia de pantalla (y el título de la cabecera):
+
+| pantalla | vista del panel real | lo que enseña |
+|---|---|---|
+| Inicio | `home` | saludo, «Tienes en juego», tres cifras |
+| Trabajos | `jobs` | lista con «Por hacer / En curso / Terminado»; el parte con fotos y firma · **Próximamente** dictar el parte |
+| Presupuestos | `quotes-list` | lista con «Enviado / Aceptado / Borrador»; envío por WhatsApp · **Próximamente** la IA que propone líneas |
+| Clientes | `customers` | lista, con «⬆ Importar clientes» |
+| Productos | `products` | catálogo, con «⬆ Importar CSV» |
+| Gastos | `expenses` | lista y el margen de un trabajo |
+| Importar y escanear | — (propia de la demo) | clientes y catálogo desde CSV (reales) · **Próximamente** la IA que reconoce columnas, escanear el ticket, traer tu programa entero |
+
+Las pruebas de cada bloque (real o «Próximamente») son las de la tabla de arriba, ahora por bloque `data-cap` en vez de por
+pestaña; el bloque nuevo `catalogo` (importar productos) se prueba con `products.routes.ts` · `router.post('/import'`.
+
+### El guard, adaptado sin aflojar (regla 41)
+
+`tests/scrum2057-demo-erp-proximamente.test.mjs`: ① cada pantalla copia una vista que existe en el panel (`data-view`), y la
+propia de la demo no lleva texto fuera de bloques declarados; cada bloque `data-cap` está declarado con su prueba · ② los
+bloques que no están en main llevan el sello, los reales no, ninguna entrada del menú lo lleva y no hay sellos sueltos ·
+③ igual que antes · ④ **nuevo**: toda clase de la réplica que no es `rp-` existe en `styles.css`, y los rótulos de los botones
+dibujados son los del panel · ⑤ igual · ⑥ el patrón ARIA (ahora con ↑/↓ también, la barra es vertical).
+
+**En rojo, comprobado:** quitar el sello del ticket → ②; quitarlo de «Le cuentas el trabajo a la IA…» → ②; cambiar una
+pantalla por una que el panel no tiene (`dt-informes`) → ① y ⑥; poner una clase inventada en la réplica → ④. Las tres
+primeras son las mutaciones declaradas.
+
+### Textos nuevos (para la firma; regla 39)
+
+Subtítulo: «Así es el panel de YaQu. Toca el menú y muévete por él: los datos son de muestra, y lo que lleva «Próximamente»
+aún no está.» · «Importar y escanear» (entrada y título) · «Lo que ya tienes, dentro de YaQu. Lo que hace la IA lleva
+«Próximamente».» · «Tus clientes, desde un CSV» · «Tu catálogo, desde un CSV» · «Tus productos y servicios con su precio, de
+una vez.» · «Nombre, teléfono o localidad, aunque tu fichero las llame de otra forma.» · «Escanea el ticket de un gasto» ·
+«Haces una foto y la IA rellena proveedor, fecha e importe. Guardar la foto con el gasto ya funciona hoy.» · «Presupuestos e
+historial del programa que usas ahora. Hoy ya se traen los clientes y el catálogo.» · «Dicta el parte con la voz y la IA lo
+ordena.» · «Trabajos de hoy» / «el primero, a las 9:00» · «Margen de un trabajo» y sus tres rótulos. El resto son rótulos del
+panel tal cual (barra, «Tienes en juego», «Presupuestos sin respuesta», «Gastos este mes», estados, botones).

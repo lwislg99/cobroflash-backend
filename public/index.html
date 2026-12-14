@@ -97,133 +97,180 @@
   </div>
 </section>
 
-<!-- SCRUM-2057 · YaQu POR DENTRO: la segunda sección. Petición del fundador (tarjeta subida-portada-2048, 14-dic 11:50:58Z).
-     Pestañas como la demo de /consultoria/qa-autonomo/. TODO está en el marcado (las pestañas solo enseñan y esconden: nada
-     se pinta al cargar, así que la primera pantalla no salta) y los datos son INVENTADOS. Lo que no está en `main` lleva
-     «Próximamente» en la pestaña Y en la pantalla: lo vigila tests/scrum2057-demo-erp-proximamente.test.mjs, con la prueba
-     de cada pestaña (fichero o ruta) en docs/master/SCRUM-2057.md. -->
+<!-- SCRUM-2057b · YaQu POR DENTRO, segunda vuelta: una RÉPLICA del panel real metida en la portada. Petición del fundador
+     (tarjeta subida-dentro-2057, 14-dic 14:36:31Z): «no molaria mas que fuese casi una replica de neutro panel metido ahi?».
+     La barra lateral, la cabecera, las tarjetas y las tablas son las de public/dashboard/ (sus mismas clases, copiadas bajo
+     #dentro .rp en landing.css con los tokens de día). Las pantallas son las del panel en modo justificante (regla 24): sin
+     las entradas de facturación ni de cobros, que ese modo ya saca de la barra. Datos INVENTADOS. Todo está en el marcado: el
+     guion solo enseña y esconde. Lo que no está en `main` lleva «Próximamente»: tests/scrum2057-demo-erp-proximamente.test.mjs,
+     con la prueba de cada cosa en docs/master/SCRUM-2057.md. -->
 <section id="dentro" aria-labelledby="reg-dentro">
   <div class="wrap">
-    <div class="sec-head"><h2 id="reg-dentro">YaQu por dentro</h2><p>Toca cada pestaña y mira lo que hace por ti. Lo que lleva «Próximamente» aún no está: llegará.</p></div>
+    <div class="sec-head"><h2 id="reg-dentro">YaQu por dentro</h2><p>Así es el panel de YaQu. Toca el menú y muévete por él: los datos son de muestra, y lo que lleva «Próximamente» aún no está.</p></div>
     <div class="dentro-app">
       <div class="dentro-barra"><span class="dentro-luces" aria-hidden="true"><i></i><i></i><i></i></span><span class="dentro-tit">Reformas Demo · panel</span><span class="dentro-marca">datos inventados</span></div>
-      <div class="dentro-cuerpo">
-        <div class="dentro-tabs" role="tablist" aria-label="Lo que hace YaQu por ti">
-          <button role="tab" id="dt-presupuesto" aria-controls="dp-presupuesto" aria-selected="true" type="button"><span class="n" aria-hidden="true">01</span><span class="dt-t">Presupuesto en 30 s</span></button>
-          <button role="tab" id="dt-whatsapp" aria-controls="dp-whatsapp" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">02</span><span class="dt-t">Envío por WhatsApp</span></button>
-          <button role="tab" id="dt-importar" aria-controls="dp-importar" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">03</span><span class="dt-t">Importa clientes y productos</span></button>
-          <button role="tab" id="dt-trabajos" aria-controls="dp-trabajos" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">04</span><span class="dt-t">Trabajos y partes</span></button>
-          <button role="tab" id="dt-margen" aria-controls="dp-margen" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">05</span><span class="dt-t">Margen de cada trabajo</span></button>
-          <button role="tab" id="dt-ticket" aria-controls="dp-ticket" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">06</span><span class="dt-t">Gastos con la foto del ticket</span><span class="pronto">Próximamente</span></button>
-          <button role="tab" id="dt-dictado" aria-controls="dp-dictado" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">07</span><span class="dt-t">Dicta el parte</span><span class="pronto">Próximamente</span></button>
-          <button role="tab" id="dt-erp" aria-controls="dp-erp" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">08</span><span class="dt-t">Trae tu programa entero</span><span class="pronto">Próximamente</span></button>
-        </div>
-
-        <div class="dentro-paneles">
-          <div class="dentro-panel" role="tabpanel" id="dp-presupuesto" aria-labelledby="dt-presupuesto" tabindex="0">
-            <h3>Presupuesto en 30 segundos</h3>
-            <p class="dentro-sub">Eliges del catálogo de tu oficio, ajustas cantidades y el total sale solo.</p>
-            <div class="dentro-pantalla">
-              <div class="dm-cab"><span>Presupuesto · Comunidad Calle Olmo 12</span><span class="dm-ok">Listo</span></div>
-              <ul class="dm-lineas">
-                <li><span>Grifo monomando, cambio</span><span class="tnum">1 × 85,00 €</span></li>
-                <li><span>Mano de obra (hora)</span><span class="tnum">2 × 38,00 €</span></li>
-                <li><span>Desplazamiento</span><span class="tnum">1 × 15,00 €</span></li>
-              </ul>
-              <div class="dm-tot"><span>Base 176,00 € · IVA 21 % 36,96 €</span><b class="tnum">212,96 €</b></div>
+      <div class="rp">
+        <div class="rp-layout">
+          <div class="sidebar">
+            <div class="sidebar-logo" aria-hidden="true"><div class="sidebar-logo-mark">YQ</div><div class="sidebar-logo-text">YaQu</div></div>
+            <div class="sidebar-nav" role="tablist" aria-label="Menú del panel de muestra" aria-orientation="vertical">
+              <button class="nav-item active" role="tab" id="dt-inicio" aria-controls="dp-inicio" aria-selected="true" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12L12 3l9 9M5 10v10a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1V10"/></svg><span>Inicio</span></button>
+              <button class="nav-item" role="tab" id="dt-trabajos" aria-controls="dp-trabajos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg><span>Trabajos</span></button>
+              <div class="nav-section-label" aria-hidden="true">Venta</div>
+              <button class="nav-item" role="tab" id="dt-presupuestos" aria-controls="dp-presupuestos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Presupuestos</span></button>
+              <div class="nav-section-label" aria-hidden="true">Negocio</div>
+              <button class="nav-item" role="tab" id="dt-clientes" aria-controls="dp-clientes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg><span>Clientes</span></button>
+              <button class="nav-item" role="tab" id="dt-productos" aria-controls="dp-productos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg><span>Productos</span></button>
+              <button class="nav-item" role="tab" id="dt-gastos" aria-controls="dp-gastos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg><span>Gastos</span></button>
+              <button class="nav-item" role="tab" id="dt-importar" aria-controls="dp-importar" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span>Importar y escanear</span></button>
             </div>
-            <p class="dentro-extra con-pronto">Le cuentas el trabajo a la IA y te propone las líneas. <span class="pronto">Próximamente</span></p>
+            <div class="sidebar-user" aria-hidden="true"><div class="sidebar-user-inner"><div class="sidebar-user-avatar">RD</div><div><div class="sidebar-user-name">Reformas Demo</div><div class="sidebar-user-plan">Plan Autónomo</div></div></div></div>
           </div>
 
-          <div class="dentro-panel" role="tabpanel" id="dp-whatsapp" aria-labelledby="dt-whatsapp" tabindex="0" hidden>
-            <h3>Envío por WhatsApp, firma desde el móvil</h3>
-            <p class="dentro-sub">A tu cliente le llega un mensaje normal con un botón. Lo abre, lo revisa y firma con el dedo. Si no contesta, YaQu se lo recuerda.</p>
-            <div class="dentro-pantalla dm-chat">
-              <p class="dm-globo">Hola, te paso el presupuesto de Reformas Demo: <b class="tnum">212,96 €</b>.<span class="dm-boton">Ver y firmar</span></p>
-              <p class="dm-globo dm-suyo">Firmado. ¿Cuándo podéis venir?</p>
-              <p class="dm-estado"><span class="dm-ok">Firmado</span> hoy, 10:42 · desde el móvil del cliente</p>
+          <div class="main">
+            <div class="topbar">
+              <div class="topbar-left"><span class="topbar-title" id="rp-titulo">Inicio</span></div>
+              <div class="rp-buscar" aria-hidden="true">Buscar… (o pulsa /)</div>
+              <div class="topbar-right" aria-hidden="true"><div class="topbar-merchant"><div class="topbar-merchant-avatar">RD</div><span class="topbar-merchant-name">Reformas Demo</span></div></div>
             </div>
-          </div>
 
-          <div class="dentro-panel" role="tabpanel" id="dp-importar" aria-labelledby="dt-importar" tabindex="0" hidden>
-            <h3>Importa tus clientes y tu catálogo</h3>
-            <p class="dentro-sub">Subes en CSV la lista que ya tienes. Antes de guardar nada ves cómo quedará, y si no te gusta, lo deshaces.</p>
-            <div class="dentro-pantalla">
-              <div class="dm-cab"><span>clientes.csv · 3 de 214 filas</span><span class="dm-ok">Vista previa</span></div>
-              <table class="dm-tabla">
-                <thead><tr><th scope="col">Nombre</th><th scope="col">Teléfono</th><th scope="col">Localidad</th></tr></thead>
-                <tbody>
-                  <tr><td>Bar La Esquina</td><td class="tnum">600 000 101</td><td>Getafe</td></tr>
-                  <tr><td>Comunidad Calle Olmo 12</td><td class="tnum">600 000 102</td><td>Leganés</td></tr>
-                  <tr><td>Clínica Dental Ejemplo</td><td class="tnum">600 000 103</td><td>Madrid</td></tr>
-                </tbody>
-              </table>
+            <div class="view-container" role="tabpanel" id="dp-inicio" aria-labelledby="dt-inicio" tabindex="0">
+              <div class="home-greeting"><h3 class="home-greeting-titulo">Buenos días, Iván</h3><p>Esto es lo que pasa hoy en tu negocio.</p></div>
+              <div class="home-hero-card">
+                <div>
+                  <div class="home-hero-label">Tienes en juego</div>
+                  <div class="home-hero-amount">2.180,00 €</div>
+                  <div class="home-hero-sub">2.180,00 € esperando el sí (3 presupuestos)</div>
+                </div>
+                <span class="btn-secondary btn-sm">Ver presupuestos →</span>
+              </div>
+              <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-label">Presupuestos sin respuesta</div><div class="kpi-value">3</div><div class="kpi-sub">esperando decisión</div></div>
+                <div class="kpi-card"><div class="kpi-label">Trabajos de hoy</div><div class="kpi-value">2</div><div class="kpi-sub">el primero, a las 9:00</div></div>
+                <div class="kpi-card"><div class="kpi-label">Gastos este mes</div><div class="kpi-value">412,30 €</div><div class="kpi-sub">7 gastos registrados</div></div>
+              </div>
             </div>
-            <p class="dentro-extra con-pronto">La IA reconoce sola qué es cada columna. <span class="pronto">Próximamente</span></p>
-          </div>
 
-          <div class="dentro-panel" role="tabpanel" id="dp-trabajos" aria-labelledby="dt-trabajos" tabindex="0" hidden>
-            <h3>Trabajos y partes</h3>
-            <p class="dentro-sub">Cada trabajo, con su cita y su técnico. El parte se hace en el móvil, con fotos y la firma del cliente.</p>
-            <div class="dentro-pantalla">
-              <ul class="dm-trabajos">
-                <li><span class="dm-hora tnum">09:00</span><span><b>Bar La Esquina</b><br>Revisión de la caldera · Técnico: Iván</span><span class="dm-ok">Parte firmado</span></li>
-                <li><span class="dm-hora tnum">12:30</span><span><b>Comunidad Calle Olmo 12</b><br>Cambio de grifo · Técnico: Sara</span><span class="dm-va">En curso</span></li>
-                <li><span class="dm-hora tnum">17:00</span><span><b>Clínica Dental Ejemplo</b><br>Fuga en el baño · Técnico: Iván</span><span class="dm-gris">Citado</span></li>
-              </ul>
+            <div class="view-container" role="tabpanel" id="dp-trabajos" aria-labelledby="dt-trabajos" tabindex="0" hidden>
+              <div class="data-card" data-cap="trabajos">
+                <div class="data-card-header"><h3 class="rp-h">Trabajos</h3><span class="btn-primary btn-sm">+ Nuevo trabajo</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Trabajo</th><th class="rp-m-fuera">Cliente</th><th>Cuándo</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Cambio de grifo</b><span class="rp-m-solo">Comunidad Calle Olmo 12</span></td><td class="rp-m-fuera">Comunidad Calle Olmo 12</td><td>Hoy, 9:00</td><td><span class="status-pill status-pill-pending">En curso</span></td></tr>
+                      <tr><td><b>Revisión de caldera</b><span class="rp-m-solo">Bar La Esquina</span></td><td class="rp-m-fuera">Bar La Esquina</td><td>Hoy, 12:30</td><td><span class="status-pill status-pill-draft">Por hacer</span></td></tr>
+                      <tr><td><b>Alicatado de baño</b><span class="rp-m-solo">Clínica Dental Ejemplo</span></td><td class="rp-m-fuera">Clínica Dental Ejemplo</td><td>Ayer</td><td><span class="status-pill status-pill-accepted">Terminado</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="rp-nota">El parte se hace en el móvil, con fotos, y el cliente lo firma con el dedo.</p>
+              </div>
+              <p class="rp-pronto-linea" data-cap="dictado">Dicta el parte con la voz y la IA lo ordena. <span class="pronto">Próximamente</span></p>
             </div>
-          </div>
 
-          <div class="dentro-panel" role="tabpanel" id="dp-margen" aria-labelledby="dt-margen" tabindex="0" hidden>
-            <h3>Lo que ganas en cada trabajo</h3>
-            <p class="dentro-sub">Apuntas los gastos de cada trabajo y ves el margen: lo presupuestado menos lo gastado.</p>
-            <div class="dentro-pantalla">
-              <div class="dm-cab"><span>Reforma de baño · Bar La Esquina</span><span class="dm-ok">Margen 65,6 %</span></div>
-              <dl class="dm-cifras">
-                <div><dt>Presupuestado</dt><dd class="tnum">1.250,00 €</dd></div>
-                <div><dt>Gastos</dt><dd class="tnum">430,00 €</dd></div>
-                <div><dt>Margen</dt><dd class="tnum">820,00 €</dd></div>
-              </dl>
-              <div class="dm-barra" aria-hidden="true"><i></i></div>
+            <div class="view-container" role="tabpanel" id="dp-presupuestos" aria-labelledby="dt-presupuestos" tabindex="0" hidden>
+              <div class="data-card" data-cap="presupuesto">
+                <div class="data-card-header"><h3 class="rp-h">Presupuestos</h3><span class="btn-primary btn-sm">+ Nuevo presupuesto</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th class="rp-m-fuera">Nº</th><th>Cliente</th><th class="rp-num">Total</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr><td class="rp-id rp-m-fuera">P-0042</td><td>Comunidad Calle Olmo 12<span class="rp-m-solo rp-id">P-0042</span></td><td class="rp-num">212,96 €</td><td><span class="status-pill status-pill-pending">Enviado</span></td></tr>
+                      <tr><td class="rp-id rp-m-fuera">P-0041</td><td>Bar La Esquina<span class="rp-m-solo rp-id">P-0041</span></td><td class="rp-num">640,00 €</td><td><span class="status-pill status-pill-accepted">Aceptado</span></td></tr>
+                      <tr><td class="rp-id rp-m-fuera">P-0040</td><td>Clínica Dental Ejemplo<span class="rp-m-solo rp-id">P-0040</span></td><td class="rp-num">1.327,70 €</td><td><span class="status-pill status-pill-draft">Borrador</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="rp-nota">Del catálogo de tu oficio, ajustas cantidades y el total se calcula solo.</p>
+              </div>
+              <p class="rp-nota rp-nota-suelta" data-cap="whatsapp"><span class="wa-chip wa-chip-sent"><span class="wa-chip-glyph" aria-hidden="true">✓</span>Enviado</span> Le llega como un mensaje normal con un botón. Lo abre, lo revisa y firma con el dedo.</p>
+              <p class="rp-pronto-linea" data-cap="ia-lineas">Le cuentas el trabajo a la IA y te propone las líneas. <span class="pronto">Próximamente</span></p>
             </div>
-          </div>
 
-          <div class="dentro-panel" role="tabpanel" id="dp-ticket" aria-labelledby="dt-ticket" tabindex="0" hidden>
-            <h3>Gastos con la foto del ticket <span class="pronto">Próximamente</span></h3>
-            <p class="dentro-sub">Haces una foto al ticket y la IA rellena el gasto: proveedor, fecha e importe. Guardar la foto con el gasto ya funciona hoy; que la IA lo lea, llegará.</p>
-            <div class="dentro-pantalla dm-dos">
-              <div class="dm-ticket" aria-hidden="true"><b>FERRETERÍA EJEMPLO</b><span>12/12</span><span>Tubo PVC 40 ...... 18,40</span><span>Codo 90° x4 ...... 6,20</span><span>TOTAL ............ 24,60</span></div>
-              <dl class="dm-campos">
-                <div><dt>Proveedor</dt><dd>Ferretería Ejemplo</dd></div>
-                <div><dt>Fecha</dt><dd class="tnum">12/12</dd></div>
-                <div><dt>Importe</dt><dd class="tnum">24,60 €</dd></div>
-              </dl>
+            <div class="view-container" role="tabpanel" id="dp-clientes" aria-labelledby="dt-clientes" tabindex="0" hidden>
+              <div class="data-card" data-cap="importar">
+                <div class="data-card-header"><h3 class="rp-h">Clientes</h3><span class="rp-botones"><span class="btn-secondary btn-sm">⬆ Importar clientes</span><span class="btn-primary btn-sm">+ Nuevo cliente</span></span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Nombre</th><th>Teléfono</th><th class="rp-m-fuera">Localidad</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Bar La Esquina</b></td><td class="rp-num-izq">600 000 101</td><td class="rp-m-fuera">Getafe</td></tr>
+                      <tr><td><b>Comunidad Calle Olmo 12</b></td><td class="rp-num-izq">600 000 102</td><td class="rp-m-fuera">Leganés</td></tr>
+                      <tr><td><b>Clínica Dental Ejemplo</b></td><td class="rp-num-izq">600 000 103</td><td class="rp-m-fuera">Madrid</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="dentro-panel" role="tabpanel" id="dp-dictado" aria-labelledby="dt-dictado" tabindex="0" hidden>
-            <h3>Dicta el parte <span class="pronto">Próximamente</span></h3>
-            <p class="dentro-sub">Le cuentas con tu voz lo que has hecho y la IA lo ordena en las líneas del parte.</p>
-            <div class="dentro-pantalla">
-              <p class="dm-voz">«Cambiado el sifón del lavabo, dos horas, y un metro de tubo de cuarenta.»</p>
-              <ul class="dm-lineas">
-                <li><span>Sifón de lavabo, cambio</span><span class="tnum">1 ud</span></li>
-                <li><span>Mano de obra (hora)</span><span class="tnum">2 h</span></li>
-                <li><span>Tubo PVC 40</span><span class="tnum">1 m</span></li>
-              </ul>
+            <div class="view-container" role="tabpanel" id="dp-productos" aria-labelledby="dt-productos" tabindex="0" hidden>
+              <div class="data-card" data-cap="catalogo">
+                <div class="data-card-header"><h3 class="rp-h">Productos</h3><span class="rp-botones"><span class="btn-secondary btn-sm">⬆ Importar CSV</span><span class="btn-primary btn-sm">+ Nuevo producto</span></span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Producto</th><th class="rp-m-fuera">Tipo</th><th class="rp-num">Precio</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Grifo monomando</b></td><td class="rp-m-fuera"><span class="badge badge-slate">Producto</span></td><td class="rp-num">85,00 €</td></tr>
+                      <tr><td><b>Mano de obra (hora)</b></td><td class="rp-m-fuera"><span class="badge badge-blue">Servicio</span></td><td class="rp-num">38,00 €</td></tr>
+                      <tr><td><b>Desplazamiento</b></td><td class="rp-m-fuera"><span class="badge badge-blue">Servicio</span></td><td class="rp-num">15,00 €</td></tr>
+                      <tr><td><b>Tubo PVC 40</b></td><td class="rp-m-fuera"><span class="badge badge-slate">Producto</span></td><td class="rp-num">4,60 €</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="dentro-panel" role="tabpanel" id="dp-erp" aria-labelledby="dt-erp" tabindex="0" hidden>
-            <h3>Trae tu programa entero <span class="pronto">Próximamente</span></h3>
-            <p class="dentro-sub">Nos pasas lo que tienes en tu programa de ahora (clientes, productos, presupuestos e historial) y lo dejamos dentro de YaQu. Hoy ya puedes importar clientes y productos.</p>
-            <div class="dentro-pantalla">
-              <ul class="dm-pasos">
-                <li><span class="dm-ok">Clientes</span><span class="tnum">214</span></li>
-                <li><span class="dm-ok">Productos</span><span class="tnum">86</span></li>
-                <li><span class="dm-va">Presupuestos</span><span class="tnum">1.032</span></li>
-                <li><span class="dm-va">Historial de trabajos</span><span class="tnum">640</span></li>
-              </ul>
+            <div class="view-container" role="tabpanel" id="dp-gastos" aria-labelledby="dt-gastos" tabindex="0" hidden>
+              <div class="data-card">
+                <div class="data-card-header"><h3 class="rp-h">Gastos</h3><span class="btn-primary btn-sm">+ Nuevo gasto</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Fecha</th><th>Proveedor</th><th class="rp-m-fuera">Concepto</th><th class="rp-num">Importe</th></tr></thead>
+                    <tbody>
+                      <tr><td>12/12</td><td>Ferretería Ejemplo</td><td class="rp-m-fuera">Material del grifo</td><td class="rp-num">24,60 €</td></tr>
+                      <tr><td>11/12</td><td>Gasolinera Ejemplo</td><td class="rp-m-fuera">Gasoil de la furgoneta</td><td class="rp-num">60,00 €</td></tr>
+                      <tr><td>10/12</td><td>Azulejos Ejemplo</td><td class="rp-m-fuera">Azulejo del baño</td><td class="rp-num">327,70 €</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="home-section-label rp-label">Margen de un trabajo · Comunidad Calle Olmo 12</div>
+              <div class="kpi-grid rp-kpi-margen" data-cap="margen">
+                <div class="kpi-card"><div class="kpi-label">Presupuestado</div><div class="kpi-value">176,00 €</div></div>
+                <div class="kpi-card"><div class="kpi-label">Gastos</div><div class="kpi-value">35,34 €</div></div>
+                <div class="kpi-card"><div class="kpi-label">Margen</div><div class="kpi-value">140,66 €</div><div class="kpi-sub">80 % de lo presupuestado</div></div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-importar" aria-labelledby="dt-importar" tabindex="0" hidden>
+              <div class="home-greeting"><h3 class="home-greeting-titulo">Importar y escanear</h3><p>Lo que ya tienes, dentro de YaQu. Lo que hace la IA lleva «Próximamente».</p></div>
+              <div class="rp-rejilla">
+                <div class="data-card rp-pieza" data-cap="importar">
+                  <div class="data-card-header"><h4 class="rp-h4">Tus clientes, desde un CSV</h4></div>
+                  <p class="rp-nota">Antes de guardar nada ves cómo quedará, y si no te gusta, lo deshaces.</p>
+                  <div class="rp-vista-previa"><span class="rp-mono">clientes.csv · 3 de 214 filas</span><span class="badge badge-green">Vista previa</span></div>
+                </div>
+                <div class="data-card rp-pieza" data-cap="catalogo">
+                  <div class="data-card-header"><h4 class="rp-h4">Tu catálogo, desde un CSV</h4></div>
+                  <p class="rp-nota">Tus productos y servicios con su precio, de una vez.</p>
+                </div>
+                <div class="data-card rp-pieza" data-cap="ia-columnas">
+                  <div class="data-card-header"><h4 class="rp-h4">La IA reconoce sola qué es cada columna.</h4><span class="pronto">Próximamente</span></div>
+                  <p class="rp-nota">Nombre, teléfono o localidad, aunque tu fichero las llame de otra forma.</p>
+                </div>
+                <div class="data-card rp-pieza" data-cap="ticket">
+                  <div class="data-card-header"><h4 class="rp-h4">Escanea el ticket de un gasto</h4><span class="pronto">Próximamente</span></div>
+                  <div class="rp-ticket-fila">
+                    <div class="rp-ticket" aria-hidden="true"><b>FERRETERÍA EJEMPLO</b><span>12/12</span><span>Tubo PVC 40 …… 18,40</span><span>Codo 90° x4 …… 6,20</span><span>TOTAL ………… 24,60</span></div>
+                    <p class="rp-nota rp-nota-corta">Haces una foto y la IA rellena proveedor, fecha e importe. Guardar la foto con el gasto ya funciona hoy.</p>
+                  </div>
+                </div>
+                <div class="data-card rp-pieza" data-cap="erp">
+                  <div class="data-card-header"><h4 class="rp-h4">Trae tu programa entero</h4><span class="pronto">Próximamente</span></div>
+                  <p class="rp-nota">Presupuestos e historial del programa que usas ahora. Hoy ya se traen los clientes y el catálogo.</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
