@@ -49,6 +49,9 @@ cargar, así que la primera pantalla no salta. Sin animaciones salvo el cambio d
 | 07 | Dicta el parte | **Próximamente** | tarea `parte.ordenar_dictado` «SIN BANCO» (`cerebro.ts`, SCRUM-1996) |
 | 08 | Trae tu programa entero | **Próximamente** | hay importador de clientes y de productos, ninguno de presupuestos ni de historial: sin `router.post('/import…')` en `quotes.routes.ts` ni en `jobs.routes.ts`. El panel dice lo que sí se puede hoy |
 
+La pestaña 03 dice «CSV» y no «Excel»: los dos importadores leen CSV (`importadorClientes/motor.ts`, `products.routes.ts`),
+el `.xlsx` solo el de clientes, y la palabra Excel solo vive en `public/` en los fragmentos que declara SCRUM-985.
+
 Sin pestaña de cobros: nada de tarjeta, Bizum ni pago (regla 24). Sin «factura», «VeriFactu» ni Hacienda (reglas 17 y 26).
 Los nombres (Reformas Demo, Bar La Esquina, Comunidad Calle Olmo 12, Clínica Dental Ejemplo, Ferretería Ejemplo, Iván, Sara)
 y los teléfonos (600 000 101-103) son inventados.
@@ -76,3 +79,16 @@ lleva «Próximamente» aún no está: llegará.» Las pestañas y sus frases, t
 bloque `#dentro`). Reutilizados de la portada firmada: «Cada trabajo, con su cita y su técnico. El parte se hace en el móvil,
 con fotos y…», «Le llega como un mensaje normal con un botón. Lo abre, lo revisa y firma con el dedo.», «Del catálogo de tu
 oficio, ajustas cantidades y el total se calcula solo.» (con retoques).
+
+### Cifras (medidas en este árbol, después de fusionar `origin/main` = `1756908a9`, con #3678 dentro)
+
+- Tanda dirigida: 944 ficheros · 7689 tests · 7541 pass · **0 fail** (la primera pasada dio 7 rojos, todos de mi código:
+  censo de ocultos SCRUM-549, inventario de guiones SCRUM-1756f, `>` pegado SCRUM-553, Excel fuera de su fragmento SCRUM-985,
+  línea A9 SCRUM-1294 y registro SCRUM-854/976 sin comitear; arreglados en el código y el registro).
+- `guards:entrada`: 17 guards · 187 tests en verde; los 5 de árbol entero (195, 414, 694, 710b, 737): 38 pass, 0 fail.
+- `guards:visuales`: 42 guards de navegador · 42 verdes · 0 ciegos · 0 rojos.
+- `tests/scrum2057`: 6 de 6; en rojo por mutación, las tres descritas arriba.
+- Sección a 360, 390 y 1440: `scrollWidth` = ancho de la ventana en las tres pestañas fotografiadas, 0 errores de página;
+  ArrowRight desde «Gastos con la foto del ticket» lleva foco y panel a «Dicta el parte».
+- Capturas (sección sola, varias pestañas): `panel-yaqu/archivos/demo-erp-2057-390.png` (Presupuesto, Importa, Ticket) y
+  `demo-erp-2057-1440.png` (Presupuesto, Ticket).
