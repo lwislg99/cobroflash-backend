@@ -115,7 +115,9 @@ test('SCRUM-1756f · control positivo sembrado: el contador ve un <script> en l�
 // ruta servida → el guion que tiene que enlazar → los `<script src>` locales, EN ORDEN → un texto
 // que prueba que es esa página. El orden es el de `main` con el guion nuevo en el hueco del inline.
 const PAGINAS = [
-  ['/', 'public/index.html', '/landing.js', ['/landing.js', '/portada.js', '/js/atribucion.js', '/js/contacto-publico.js'], 'Un plan para cada tamaño de equipo'],
+  // SCRUM-2057: `/portada-dentro.js` mueve las pestañas de «YaQu por dentro» (segunda sección). Es un guion
+  // ENLAZADO, no en línea: el inventario crece en uno y el 0 de <script> en línea sigue exigiéndose igual.
+  ['/', 'public/index.html', '/landing.js', ['/landing.js', '/portada.js', '/portada-dentro.js', '/js/atribucion.js', '/js/contacto-publico.js'], 'Un plan para cada tamaño de equipo'],
   ['/precios', 'public/precios.html', '/precios.js', ['/js/atribucion.js', '/precios.js'], 'Un plan para cada tamaño de equipo'],
 ];
 
