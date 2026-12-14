@@ -153,3 +153,17 @@ una vez.» · «Nombre, teléfono o localidad, aunque tu fichero las llame de ot
 historial del programa que usas ahora. Hoy ya se traen los clientes y el catálogo.» · «Dicta el parte con la voz y la IA lo
 ordena.» · «Trabajos de hoy» / «el primero, a las 9:00» · «Margen de un trabajo» y sus tres rótulos. El resto son rótulos del
 panel tal cual (barra, «Tienes en juego», «Presupuestos sin respuesta», «Gastos este mes», estados, botones).
+
+### Cifras (2057b, en este árbol sobre `5d87759a1`)
+
+- Tanda dirigida: 944 ficheros · 7689 tests · 7541 pass · **0 fail** (la primera pasada dio 5 rojos, todos de mi código:
+  SCRUM-368 `btn-sm` en superficie pública, SCRUM-378 clases sin regla en la hoja de la portada, SCRUM-562 el `::before` de
+  la entrada activa sin `pointer-events:none`, SCRUM-1294 la línea A9 de este apéndice, y SCRUM-976 en cascada; arreglados
+  en el código).
+- `guards:entrada`: 17 en verde; los 5 de árbol entero (195, 414, 694, 710b, 737): 38 pass, 0 fail.
+- `guards:visuales`: 42 verdes · 0 ciegos · 0 rojos.
+- `tests/scrum2057`: 6 de 6; en rojo por mutación, las cuatro descritas arriba.
+- Las siete pantallas a 360, 390 y 1440, también con `prefers-reduced-motion: reduce`: `scrollWidth` = ancho de la ventana
+  y ninguna tabla, cabecera de tarjeta ni fila del ticket desborda por dentro; 0 errores de página.
+- Capturas: `panel-yaqu/archivos/dentro2057b-390.png` (Inicio, Presupuestos, Importar y escanear) y `dentro2057b-1440.png`
+  (Inicio, Importar y escanear).
