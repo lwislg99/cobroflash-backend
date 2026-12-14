@@ -51,6 +51,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: "['Informes y márgenes', 'No incluido', 'No incluido', true],",
     cae: 'SCRUM-2048e · ④ la tabla sólo dice lo que cada plan incluye',
   },
+  {
+    // La comisión de la portada pierde el «próximamente»: anunciaría como disponible un cobro que aún no existe.
+    fichero: 'public/index.html',
+    de: 'Cobro con tarjeta (próximamente): 0,9&nbsp;% por cobro',
+    a: 'Cobro con tarjeta: 0,9&nbsp;% por cobro',
+    cae: 'SCRUM-2048e · ⑤ la comisión de tarjeta sólo se anuncia como «próximamente»',
+  },
 ];
 
 function panel() {
@@ -142,4 +149,29 @@ test('SCRUM-2048e · ④ la tabla sólo dice lo que cada plan incluye', () => {
       assert.deepEqual(fila.slice(1), ['Incluido', 'Incluido', 'Incluido'], `🔴 en ${donde}, «${rotulo}» no sale en los tres planes`);
     }
   }
+});
+
+// ⑤ SCRUM-2048 e · la comisión de tarjeta, decidida por el fundador (tarjeta comision-tarjeta-portada, 2026-12-14T11:27:15Z,
+// «proximamente»): «Cobro con tarjeta (próximamente): 0,9 % por cobro». Antes de SIF-1 no hay cobro por YaQu en España
+// (regla 24), así que donde no se ve la comisión REAL (panel fuera de `receipt`) toda mención del 0,9 % lleva el «próximamente».
+const COMISION_PROXIMAMENTE = 'Cobro con tarjeta (próximamente): 0,9 % por cobro';
+test('SCRUM-2048e · ⑤ la comisión de tarjeta sólo se anuncia como «próximamente»', () => {
+  const ctx = { window: { CONTACTO_YAQU: 'hola@yaqu.app', appModoEmision: 'receipt' }, console, fmtMoneyEs: (n) => `${n.toFixed(2).replace('.', ',')} €` };
+  vm.createContext(ctx);
+  vm.runInContext(leer('public/dashboard/js/plansView.js'), ctx);
+  const enReceipt = ctx.buildPlansHtml({
+    currentPlan: 'trial', planExpiresAt: null, suscripcionViva: false,
+    plans: [{ id: 'pro', label: 'Pro', price: 19.9, priceAnnual: 199, currency: 'EUR' }],
+    founding: { price: 9.9, seatsTotal: 20, seatsLeft: 20, taken: 0 },
+  }, false);
+  const sitios = { 'la portada': portada(), 'precios.html': leer('public/precios.html'), 'el panel en receipt': enReceipt };
+  for (const [donde, h] of Object.entries(sitios)) {
+    const texto = limpio(h.replace(/<head\b[^>]*>[\s\S]*?<\/head>/, ''));
+    const menciones = [...texto.matchAll(/[^.·]{0,40}0,9 %[^.·]{0,20}/g)].map((m) => m[0].trim());
+    assert.ok(menciones.length >= 1, `🔴 CIEGO: en ${donde} no encuentro la comisión de tarjeta`);
+    assert.deepEqual(menciones.filter((m) => !m.includes(COMISION_PROXIMAMENTE)), [],
+      `🔴 en ${donde} el 0,9 % sale sin «(próximamente)»: se leería como un cobro que ya se puede usar`);
+  }
+  // La comisión REAL, fuera de `receipt`, sigue como estaba (esa rama no la toca este tramo).
+  assert.match(panel().mes, /\+ 0,9 % solo cuando cobras con tarjeta · Bizum y transferencia, gratis/);
 });
