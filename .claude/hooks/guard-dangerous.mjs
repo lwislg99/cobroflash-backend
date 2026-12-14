@@ -105,6 +105,16 @@ export function extraerHerramienta(crudo) {
   }
 }
 
+/** SCRUM-2064 · La carpeta de la sesión que manda el arnés (`cwd`), o `null` si no llega. */
+function extraerCwd(crudo) {
+  try {
+    const cwd = JSON.parse(crudo)?.cwd;
+    return typeof cwd === 'string' && cwd ? cwd : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Descuenta del comando las regiones que son carga de texto y no invocación.
  * El orden importa: primero los bloques (heredoc, here-string), que pueden contener a su vez
@@ -750,6 +760,51 @@ function rmRecursivoForzadoFuera(a) {
   return recursivo && forzado && fuera;
 }
 
+// ── SCRUM-2064 · GENERAR EL CLIENTE DE PRISMA DESDE UN ÁRBOL ENLAZADO ───────────────────────
+// Si `node_modules` es una junction al compartido, generar reescribe el cliente de TODAS las
+// sesiones de la máquina (A1). Las formas están censadas, con su cita, en docs/master/SCRUM-2064.md.
+// Se casa por IDENTIDAD de palabra: el CLI (`prisma`, con ruta, versión o extensión, o su
+// `build/index.js`) y, saltando banderas, el verbo EXACTO. Esté donde esté en la acción, porque
+// `npx`, `timeout 60` o `cmd /c` van delante. `prisma format` y `docs/prisma-generate.md` no casan.
+const CLI_PRISMA = /^prisma(@[^\\/]+)?(\.(cmd|ps1|exe))?$/i;
+const CLI_PRISMA_JS = /(^|[\\/])prisma[\\/]build[\\/]index\.js$/i;
+// Dentro de `node -e` (y en el JSON ilegible) no hay palabras: el patrón de SCRUM-744, un solo verbo.
+const GENERA_EN_CODIGO = /\bprisma\b[\s\S]{0,200}?\bgenerate\b/i;
+/** Los scripts de `package.json` que la ejecutan. Su test los deriva del fichero y los compara. */
+export const SCRIPTS_QUE_GENERAN = new Set(['prisma:generate', 'postinstall']);
+
+/** La orden que genera el cliente de Prisma, tal como se escribió, o `null` si la acción no lo hace. */
+export function ordenQueGeneraCliente(a) {
+  const ps = (a.palabras || []).map((p) => p.texto);
+  if (!ps.length) return (GENERA_EN_CODIGO.exec(a.texto) || [null])[0];
+  for (let i = 0; i < ps.length; i++) {
+    const nombre = ps[i].split(/[\\/]/).pop();
+    const [verbo, script] = ps.slice(i + 1).filter((t) => !t.startsWith('-'));
+    const esCli = CLI_PRISMA.test(nombre) || CLI_PRISMA_JS.test(ps[i]);
+    if (esCli && verbo === 'generate') return ps.join(' ');
+    if (/^npm(\.cmd|\.ps1)?$/i.test(nombre) && /^run(-script)?$/.test(verbo || '') && SCRIPTS_QUE_GENERAN.has(script)) {
+      return ps.join(' ');
+    }
+  }
+  return null;
+}
+
+/**
+ * El `node_modules` que Node resolvería desde `cwd` (el más cercano subiendo), SOLO si es un enlace.
+ * `null` si es una carpeta de verdad o si no hay ninguno.
+ */
+function nodeModulesEnlazado(cwd) {
+  for (let d = path.resolve(cwd); ; d = path.dirname(d)) {
+    const ruta = path.join(d, 'node_modules');
+    if (esEnlace(ruta)) {
+      let destino = '(no se pudo leer el destino)';
+      try { destino = fs.readlinkSync(ruta); } catch { /* sigue siendo un enlace: se para igual */ }
+      return { ruta, destino };
+    }
+    if (fs.existsSync(ruta) || path.dirname(d) === d) return null;
+  }
+}
+
 function reglas(lista, sentinelPath, entorno = {}) {
   const enAlguna = (re) => lista.some((a) => coincide(re, a));
 
@@ -878,6 +933,23 @@ function reglas(lista, sentinelPath, entorno = {}) {
     };
   }
 
+  // 4-bis) SCRUM-2064 · Generar el cliente de Prisma sobre un `node_modules` ENLAZADO (A1).
+  const orden = lista.map(ordenQueGeneraCliente).find(Boolean);
+  const enlazado = orden ? nodeModulesEnlazado(entorno.cwdGenerar || process.cwd()) : null;
+  if (enlazado) {
+    return {
+      bloqueado: true,
+      motivo:
+        `'${orden}' reescribiria el cliente de Prisma de TODAS las sesiones de la maquina (A1).\n`
+        + `  ${enlazado.ruta} es un ENLACE a:\n`
+        + `      ${enlazado.destino}\n`
+        + '  Que hacer: si hay que regenerar ESE cliente, diselo al orquestador: lo hace el, desde el\n'
+        + '  checkout dueno del node_modules, con docs/equipo/trampas-del-entorno.md (seccion 10). Si tu\n'
+        + '  tarea necesita su propio cliente, pide un arbol con node_modules propio (NM_PROPIO=1 en el\n'
+        + '  lanzador): alli esta puerta no interviene.',
+    };
+  }
+
   // Aquí ya no bloquea NADA. Solo ahora se gasta la autorización, y solo si se pidió un
   // `db push`: una autorización de un solo uso se consume cuando algo se va a ejecutar, no
   // cuando se mira. El orden es la regla entera — comprobar arriba, consumir abajo.
@@ -915,6 +987,9 @@ export function evaluar(crudo, sentinelPath = SENTINEL_POR_DEFECTO, opciones = {
   const herramienta = extraerHerramienta(crudo); // SCRUM-1648b: en PowerShell `\` es literal
   const entorno = {
     cwd: opciones.cwd ? opciones.cwd : cwdDelComando(comando || '', opciones.base || process.cwd(), undefined, herramienta),
+    // SCRUM-2064: el `cwd` que manda el arnés, y si no llega, el del proceso. Solo lo lee la regla 4-bis.
+    cwdGenerar: opciones.cwd
+      || cwdDelComando(comando || '', extraerCwd(crudo) || opciones.base || process.cwd(), undefined, herramienta),
     sentinelDestructivo: opciones.sentinelDestructivo,
     plataforma: opciones.plataforma, // SCRUM-1792: solo los tests; en uso real, process.platform
     esEnlace: opciones.esEnlace, //     SCRUM-1792: solo los tests; en uso real, el lstat de verdad
@@ -1003,4 +1078,12 @@ if (invocadoDirectamente) {
 //   · Si algo revienta dentro de la familia nueva, se DEJA PASAR (try/catch en `reglas`). Es
 //     cobertura nueva: un fallo mío parando a las cuatro sesiones sería peor que el estado de
 //     ayer. Las cuatro reglas de AA2 no llevan esa red — ésas nunca dejan de mirar.
+//
+// SCRUM-2064 — lo que la regla 4-bis (generar el cliente con `node_modules` enlazado) NO cubre:
+//   · UN ÁRBOL SIN `node_modules`, anidado bajo el checkout compartido: Node sube hasta el de éste,
+//     que es una carpeta de verdad. A1 también lo prohíbe; el encargo lo dejó fuera.
+//   · EL PROPIO CHECKOUT COMPARTIDO: ahí es donde el orquestador regenera con su procedimiento.
+//   · Banderas con valor delante del verbo (`prisma --schema x generate`), `npm --prefix`, y
+//     `cmd /c "node_modules\.bin\prisma …"` lanzado desde Bash (la barra se lee como escape).
+//   · PRECIO, a sabiendas: `echo prisma generate` SIN comillas para en un árbol enlazado.
 // ─────────────────────────────────────────────────────────────────────────────────────────

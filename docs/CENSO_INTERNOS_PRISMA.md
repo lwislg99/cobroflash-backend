@@ -1,15 +1,21 @@
 # Censo de internos de Prisma — cuánto de esta casa depende de lo que Prisma no promete
 
-> **SCRUM-742 · 4-sep-2026.** Lo produce `npm run censo:internos-prisma`, que sólo LEE.
+> **SCRUM-742 · 4-sep-2026 · recontado el 14-dic-2026 (SCRUM-2064).** `npm run censo:internos-prisma`
+> sólo LEE e IMPRIME: no escribe este documento. Aquí se copia a mano lo que imprime.
 > **⛔ Este documento no decide nada.** Las dependencias las decide el fundador (regla 36). Aquí
 > está la lista para que la decisión se tome con ella delante y no con una impresión.
 
-**Medido contra lo instalado:** `prisma` 6.18.0 · `@prisma/client` 6.18.0 · `@prisma/engines`
+**Medido contra lo instalado (14-dic-2026):** `prisma` 6.18.0 · `@prisma/client` 6.18.0 · `@prisma/engines`
 6.18.0 · `@prisma/config` 6.18.0 · `@prisma/internals` **no instalado**.
-**Población:** 1.120 ficheros `.ts/.mjs/.js` en `src/`, `scripts/` y `tests/` (sin `.d.ts`, sin
+**Población:** 2.962 ficheros `.ts/.mjs/.js` en `src/`, `scripts/` y `tests/` (sin `.d.ts`, sin
 `node_modules`, y sin los dos ficheros del propio instrumento — el script y su trinquete).
 
-**«Media docena» era una impresión. Son 15 ficheros** más el bloque `prisma` de `package.json`.
+**«Media docena» era una impresión. Eran 15 ficheros el 4-sep-2026 y hoy son 24**, más el bloque
+`prisma` de `package.json`.
+
+> **Totales del 14-dic-2026, copiados de la salida del censo:** `Prisma.dmmf` 15 · fichero del
+> cliente 1 · paquetes internos 0 · ruta del CLI 9 · CLI lanzado 6 (solapa con la anterior). Fuera del
+> total: prosa 31 · API pública 193.
 
 ---
 
@@ -18,7 +24,7 @@
 Las superficies **se solapan a propósito** (quien lanza el CLI nombra también su ruta), así que el
 número que manda es el de **ficheros distintos**, no la suma de las columnas.
 
-### 🟠 `Prisma.dmmf` — el modelo de datos compilado dentro del cliente generado · **13 ficheros**
+### 🟠 `Prisma.dmmf` — el modelo de datos compilado dentro del cliente generado · **15 ficheros**
 
 | fichero | para qué |
 |---|---|
@@ -27,42 +33,59 @@ número que manda es el de **ficheros distintos**, no la suma de las columnas.
 | `scripts/generar-sql-deriva.mjs` | genera `docs/sql/deriva-prod.sql` |
 | `src/core/db/schemaDrift.ts` | el chequeo de deriva del ARRANQUE |
 | `src/modules/exports/domain/portabilidadCompleta.ts` | qué modelos son del merchant (RGPD) |
+| `tests/_censo-frontera.mjs` | qué modelos llevan `merchantId`, para medir si una ruta enseña lo de otro comercio |
+| `tests/scrum1515-nuestra-puerta-de-alta.test.mjs` | las tablas que cuelgan de un merchant, para comparar el alta con su foto |
 | `tests/scrum222-deriva-arranque.test.mjs` | vigila el censo de deriva |
 | `tests/scrum235-cliente-por-columnas.test.mjs` | cliente vs schema por nombre de columna |
 | `tests/scrum242-restauracion-cubre-todos-los-tipos.test.mjs` | cobertura de la restauración |
 | `tests/scrum244-cobertura-portabilidad.test.mjs` | cobertura de la portabilidad |
+| `tests/scrum665b-el-esquema-declara.test.mjs` | las siete columnas del emisor en `Invoice`, con su `@map` y nullable |
 | `tests/scrum729-el-cliente-congelado-en-el-cliente.test.mjs` | las columnas congeladas del cliente existen en el modelo |
-| `tests/scrum742-internos-de-prisma.test.mjs` | el propio censo: mira quién nombra el DMMF |
 | `tests/scrum805-que-firmo-el-cliente.test.mjs` | los campos de `Quote` que entran en la firma |
 | `tests/scrum815-el-modelo-apunta-a-la-tabla.test.mjs` | los `@map` de `GatewayEvent` contra las columnas reales de `gateway_events` |
 
 **No cuentan, y es el dato que justifica el método:** `scripts/_pares-del-schema.mjs` y
-`tests/scrum461-censo-no-encoge.test.mjs` **sólo lo nombran en un comentario**. Por texto son 11;
-de verdad son 9.
+`tests/scrum461-censo-no-encoge.test.mjs` **sólo lo nombran en un comentario**. Por texto son 17;
+de verdad son 15.
 
 > **Actualizado el 15-sep-2026 (SCRUM-815).** Eran 9 cuando se escribió esta tabla y hoy son 13:
 > `scrum729`, `scrum742` y `scrum805` entraron sin anotarse aquí, y `scrum815` es el de este
 > cambio. Se anotan los cuatro: el censo existe para que la decisión de subir de versión se tome
 > con el número de hoy, y un censo que va por detrás la toma con datos viejos.
 
+> **Actualizado el 14-dic-2026 (SCRUM-2064).** La tabla listaba 13 y hoy son 15. Entran
+> `_censo-frontera`, `scrum1515` y `scrum665b`, que se añadieron al árbol sin anotarse aquí; sale
+> `scrum742`, que es el propio instrumento y el censo no cuenta. El trinquete dice **16** porque él sí
+> se cuenta.
+
 ### 🟠 Un FICHERO de dentro del cliente generado · **1 fichero**
 
 `scripts/_prisma-procedencia-guard.mjs` lee `node_modules/.prisma/client/schema.prisma` —la copia
 del schema que Prisma guarda al generar— para comprobar que el cliente salió de ESTE schema. El
 propio fichero ya lo declara como *«detalle interno de Prisma, no API documentada»* y por eso se
-pone **rojo y jamás verde** si desaparece. Es el único de los quince que ya llevaba su propio suelo
-para este riesgo.
+pone **rojo y jamás verde** si desaparece. Era el único de los quince del 4-sep-2026 que ya llevaba
+su propio suelo para este riesgo.
 
-### 🟠 La RUTA del CLI dentro de `node_modules` · **6 ficheros**
+### 🟠 La RUTA del CLI dentro de `node_modules` · **9 ficheros**
 
 `scripts/_prisma-sync.mjs` · `scripts/aplicar-sql-dev.mjs` · `scripts/generar-sql-deriva.mjs` ·
 `scripts/preflight-schema-drift.mjs` · `scripts/preview-migracion.mjs` ·
-`tests/scrum176b-force-por-identidad.test.mjs`.
+`tests/scrum176b-force-por-identidad.test.mjs` · `tests/scrum2064-generar-desde-enlace.test.mjs` ·
+`tests/scrum744-el-guard-mira-la-accion.test.mjs` ·
+`tests/scrum996d-a1-no-regenera-a-ciegas.test.mjs`.
 
 De ésos, **4 LANZAN el CLI** (`spawnSync(process.execPath, [prisma/build/index.js, …])`). Los otros
-dos sólo la NOMBRAN: `scrum176b` en una cadena de ejemplo de su lista de comandos peligrosos, y
-`generar-sql-deriva.mjs` en el mensaje que le dice al operador cómo regenerar el cliente. No son
-acoplamiento, pero dependen de la FORMA del comando, que es justo lo que cambiaría.
+cinco sólo la NOMBRAN: `generar-sql-deriva.mjs` en el mensaje que le dice al operador cómo regenerar
+el cliente, y los cuatro tests en cadenas de ejemplo. `scrum176b`, `scrum744` y `scrum2064` las usan
+para probar que `guard-dangerous` las ve; `scrum996d`, para que la norma A1 no vuelva a abrir con esa
+orden. No son acoplamiento, pero dependen de la FORMA del comando, que es justo lo que cambiaría.
+
+> **Actualizado el 14-dic-2026 (SCRUM-2064).** Eran 6 y hoy son 9: `scrum744` y `scrum996d` entraron
+> sin anotarse aquí, y `scrum2064` es el de este cambio. Dos números que no se contradicen con éstos:
+> el trinquete (`tests/scrum742-…`) dice **10** porque se cuenta a sí mismo; y el censo dice que **6**
+> lanzan el CLI porque `cli-invocado` es una condición de fichero (hueco 2 de la sección 4):
+> `scrum2064` lanza el hook, no el CLI, y `scrum744` no lanza nada (importa el hook; su `spawn` está en
+> cadenas de ejemplo). Leídos a mano.
 
 ### 🟠 El bloque `prisma` de `package.json` · **1**, y es el único con fecha
 
@@ -75,12 +98,12 @@ Nadie los importa. `scripts/_pares-del-schema.mjs` menciona `@prisma/internals` 
 prediciendo justamente el escenario de la sección 2: *«El día que `@prisma/internals` esté
 instalado, `getDMMF` hace esto mejor y este fichero sobra.»*
 
-### ·· Control negativo — API pública · **71 ficheros**
+### ·· Control negativo — API pública · **193 ficheros**
 
 `PrismaClient`, errores tipados, `Decimal`, `$transaction`. Se cuentan a propósito: **si el barrido
 no viera el uso normal, su cero de internos no significaría nada.**
 
-### ·· Prosa — un comando de Prisma escrito en un mensaje · 19 ficheros, **no cuentan**
+### ·· Prosa — un comando de Prisma escrito en un mensaje · 31 ficheros, **no cuentan**
 
 Instrucciones al fundador («regenera con `npx prisma generate`») y mensajes de guards. No son
 acoplamiento, pero envejecen igual si cambian los comandos.
@@ -113,7 +136,7 @@ comprobar; y lo que no consta, se dice que no consta en vez de suponerlo estable
 ## 3 · Lo que esto significa, dicho sin adornos
 
 **El golpe no es el bloque de `package.json`** —una clave `seed` que se muda a un fichero de
-configuración—. **El golpe es el DMMF.** Nueve ficheros lo leen, y entre ellos están:
+configuración—. **El golpe es el DMMF.** Quince ficheros lo leen, y entre ellos están:
 
 * el **chequeo de deriva del ARRANQUE** (`src/core/db/schemaDrift.ts`),
 * la **portabilidad RGPD** (`portabilidadCompleta.ts`), que decide qué se le entrega a un merchant
@@ -122,14 +145,14 @@ configuración—. **El golpe es el DMMF.** Nueve ficheros lo leen, y entre ello
 * y el generador del censo que el fundador pega en producción.
 
 Si el DMMF deja de estar, esos cuatro no fallan por igual: los tres primeros son **camino de
-producción**; el cuarto es herramienta. Y hay un quinto efecto, más callado: **cinco de los nueve
-son tests**, o sea que parte de la red que vigila los otros cuatro también se apoya en el DMMF.
+producción**; el cuarto es herramienta. Y hay un quinto efecto, más callado: **diez de los quince
+viven en `tests/`**, o sea que parte de la red que vigila los otros cinco también se apoya en el DMMF.
 
 **El segundo golpe es `output` obligatorio**: si el cliente deja de vivir en
 `node_modules/.prisma/client`, el guard de procedencia (SCRUM-252) pierde el fichero que compara —
 aunque ése, al menos, está construido para ponerse rojo y no verde.
 
-**Lo que NO está en riesgo:** los 71 ficheros de API pública. El uso normal de Prisma en esta casa
+**Lo que NO está en riesgo:** los 193 ficheros de API pública. El uso normal de Prisma en esta casa
 no depende de nada de esto.
 
 ---
