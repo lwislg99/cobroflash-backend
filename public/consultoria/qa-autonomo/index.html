@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QA autónomo · demo · YaQu Consultoría</title>
+<meta name="description" content="Demo navegable de un sistema de QA autónomo, con datos inventados de una tienda online de ejemplo.">
+<link rel="stylesheet" href="/fonts/inter.css">
+<link rel="stylesheet" href="/consultoria/qa-autonomo/qa.css">
+</head>
+<body>
+<!-- SCRUM-2054: demo del caso «Calidad: QA autónomo» de /consultoria/. Orden del fundador (panel, tarjeta
+     escaparate-automatizaciones, 14-dic 09:52:22Z). Todo corre en el navegador, con datos INVENTADOS de una
+     tienda de ejemplo: no pide nada a ningún servidor. -->
+<a class="saltar" href="#demo">Ir a la demo</a>
+
+<header class="top"><div class="wrap">
+  <a class="marca" href="/consultoria/" aria-label="YaQu Consultoría, volver al inicio"><span class="logo">Ya<i>Qu</i></span><span class="marca-t">Consultoría</span></a>
+  <a class="atras" href="/consultoria/#casos">Volver a los casos</a>
+</div></header>
+
+<main>
+  <section class="wrap cab">
+    <div class="kick">Caso 01 · Calidad</div>
+    <h1>QA autónomo</h1>
+    <p class="p">Lanza las pruebas de una web, lee lo que falla y lo ordena. El equipo solo revisa y decide. Toca las pestañas: todo funciona aquí mismo, en tu navegador.</p>
+    <p class="aviso" role="note"><b>Demo con datos inventados.</b> La herramienta real funciona sobre el entorno de cada cliente.</p>
+  </section>
+
+  <section class="wrap" id="demo" aria-label="Demo de QA autónomo" tabindex="-1">
+    <div class="app">
+      <div class="app-barra"><span class="luces" aria-hidden="true"><i></i><i></i><i></i></span><span class="app-tit">Tienda Demo · QA</span><span class="app-marca">datos inventados</span></div>
+      <div class="app-cuerpo">
+        <div class="pestanas" role="tablist" aria-label="Secciones de la herramienta">
+          <button role="tab" id="t-inicio" aria-controls="p-inicio" aria-selected="true" type="button"><span class="n" aria-hidden="true">01</span>Inicio</button>
+          <button role="tab" id="t-lanzar" aria-controls="p-lanzar" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">02</span>Lanzar pruebas</button>
+          <button role="tab" id="t-versiones" aria-controls="p-versiones" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">03</span>Versiones</button>
+          <button role="tab" id="t-subir" aria-controls="p-subir" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">04</span>¿Se puede subir?</button>
+          <button role="tab" id="t-hallazgos" aria-controls="p-hallazgos" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">05</span>Hallazgos</button>
+          <button role="tab" id="t-tickets" aria-controls="p-tickets" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">06</span>Probar tickets</button>
+        </div>
+
+        <div class="paneles">
+          <!-- 01 · Inicio -->
+          <div class="panel" role="tabpanel" id="p-inicio" aria-labelledby="t-inicio" tabindex="0">
+            <div class="panel-cab">
+              <h2>Inicio</h2>
+              <p class="sub">Última ejecución: hoy, 08:40 · entorno de pruebas · <span id="ini-total">0</span> pruebas por dispositivo</p>
+            </div>
+            <ul class="disp" id="ini-disp" aria-label="Pruebas en verde por dispositivo"></ul>
+            <div class="bloque">
+              <h3>Evolución, últimas 10 ejecuciones</h3>
+              <figure class="grafica">
+                <svg id="ini-grafica" viewBox="0 0 640 220" role="img" aria-labelledby="ini-grafica-t"><title id="ini-grafica-t">Porcentaje de pruebas en verde por dispositivo en las últimas 10 ejecuciones</title></svg>
+                <figcaption id="ini-grafica-pie" class="pie"></figcaption>
+              </figure>
+            </div>
+            <div class="bloque">
+              <div class="bloque-cab"><h3>Hallazgos abiertos</h3><button class="lnk-btn" type="button" data-ir="hallazgos">Ver todos</button></div>
+              <ul class="mini-lista" id="ini-hallazgos"></ul>
+            </div>
+          </div>
+
+          <!-- 02 · Lanzar pruebas -->
+          <div class="panel" role="tabpanel" id="p-lanzar" aria-labelledby="t-lanzar" tabindex="0" hidden>
+            <div class="panel-cab">
+              <h2>Lanzar pruebas</h2>
+              <p class="sub">Elige dónde, qué y con qué prioridad. La consola enseña cada prueba según termina.</p>
+            </div>
+            <form class="lanzar" id="form-lanzar">
+              <div class="campos">
+                <label>Dónde<select id="l-donde"><option value="pruebas">Entorno de pruebas</option><option value="preproduccion">Preproducción</option></select></label>
+                <label>Qué<select id="l-que"><option value="todo">Todo</option><option value="catalogo">Catálogo</option><option value="buscador">Buscador</option><option value="carrito">Carrito</option><option value="pagos">Pagos</option><option value="usuarios">Usuarios</option></select></label>
+              </div>
+              <fieldset class="segmento">
+                <legend>Prioridad</legend>
+                <label><input type="radio" name="l-prio" value="todo" checked><span>Todo</span></label>
+                <label><input type="radio" name="l-prio" value="p1"><span>P1</span></label>
+                <label><input type="radio" name="l-prio" value="p12"><span>P1+P2</span></label>
+              </fieldset>
+              <fieldset class="checks">
+                <legend>Dispositivos</legend>
+                <label><input type="checkbox" name="l-disp" value="ordenador" checked><span>Ordenador</span></label>
+                <label><input type="checkbox" name="l-disp" value="android" checked><span>Android</span></label>
+                <label><input type="checkbox" name="l-disp" value="iphone" checked><span>iPhone</span></label>
+              </fieldset>
+              <div class="acciones"><button class="btn" type="submit" id="l-lanzar">Lanzar</button><span class="cuantas" id="l-cuantas"></span></div>
+            </form>
+            <div class="consola" id="l-consola" aria-hidden="true"><div class="consola-cab">consola</div><pre id="l-consola-txt">Esperando. Pulsa «Lanzar».</pre></div>
+            <p class="estado" id="l-estado" role="status" aria-live="polite"></p>
+            <div class="resultados" id="l-resultados" hidden>
+              <div class="bloque-cab"><h3>Resultados</h3><span class="resumen" id="l-resumen"></span></div>
+              <ul class="res-lista" id="l-lista"></ul>
+            </div>
+          </div>
+
+          <!-- 03 · Versiones -->
+          <div class="panel" role="tabpanel" id="p-versiones" aria-labelledby="t-versiones" tabindex="0" hidden>
+            <div class="panel-cab">
+              <h2>Versiones</h2>
+              <p class="sub">Qué versión de cada servicio hay en cada entorno, y qué hay que hacer con ella.</p>
+            </div>
+            <div class="filtros" role="group" aria-label="Qué servicios enseñar">
+              <button type="button" class="filtro" data-ver="todos" aria-pressed="true">Todos</button>
+              <button type="button" class="filtro" data-ver="aviso" aria-pressed="false">Solo con aviso</button>
+            </div>
+            <ul class="leyenda" aria-label="Leyenda">
+              <li><span class="chip mal">Pendiente de subir</span></li>
+              <li><span class="chip ojo">Revisar</span></li>
+              <li><span class="chip gris">Igual</span></li>
+            </ul>
+            <div class="tabla-caja" tabindex="0" role="region" aria-label="Versiones por servicio y entorno">
+              <table class="tabla" id="v-tabla">
+                <thead><tr><th scope="col">Servicio</th><th scope="col">Desarrollo</th><th scope="col">Pruebas</th><th scope="col">Preproducción</th><th scope="col">Producción</th><th scope="col">Qué pasa</th></tr></thead>
+                <tbody id="v-cuerpo"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 04 · ¿Se puede subir? -->
+          <div class="panel" role="tabpanel" id="p-subir" aria-labelledby="t-subir" tabindex="0" hidden>
+            <div class="panel-cab">
+              <h2>¿Se puede subir?</h2>
+              <p class="sub">Junta las pruebas, los hallazgos y las versiones en una sola respuesta.</p>
+            </div>
+            <label class="campo-solo">Subida a revisar<select id="s-subida"></select></label>
+            <div class="veredicto" id="s-veredicto">
+              <div class="semaforo" aria-hidden="true"><i class="r"></i><i class="a"></i><i class="v"></i></div>
+              <div>
+                <p class="ver-et">Veredicto</p>
+                <p class="ver-t" id="s-titulo" aria-live="polite"></p>
+                <p class="ver-sub" id="s-sub"></p>
+              </div>
+            </div>
+            <h3 class="motivos-t">Por qué</h3>
+            <ul class="motivos" id="s-motivos"></ul>
+          </div>
+
+          <!-- 05 · Hallazgos -->
+          <div class="panel" role="tabpanel" id="p-hallazgos" aria-labelledby="t-hallazgos" tabindex="0" hidden>
+            <div class="panel-cab">
+              <h2>Hallazgos</h2>
+              <p class="sub">Errores que salen mientras pasan las pruebas, aunque la prueba acabe en verde. Agrupados: el mismo error, una sola vez.</p>
+            </div>
+            <ul class="hallazgos" id="h-lista"></ul>
+          </div>
+
+          <!-- 06 · Probar tickets -->
+          <div class="panel" role="tabpanel" id="p-tickets" aria-labelledby="t-tickets" tabindex="0" hidden>
+            <div class="panel-cab">
+              <h2>Probar tickets</h2>
+              <p class="sub">Lee lo que promete un ticket, lo parte en comprobaciones y las prueba una a una.</p>
+            </div>
+            <div class="ticket-elige">
+              <label class="campo-solo">Ticket<select id="k-ticket"></select></label>
+              <button class="btn" type="button" id="k-probar">Probar ticket</button>
+            </div>
+            <div class="ticket" id="k-ticket-caja">
+              <p class="ticket-id" id="k-id"></p>
+              <p class="ticket-t" id="k-titulo"></p>
+            </div>
+            <p class="estado" id="k-estado" role="status" aria-live="polite"></p>
+            <ol class="afirmaciones" id="k-lista"></ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap cierre">
+    <h2>¿Algo así en tu empresa?</h2>
+    <p class="p">Lo montamos sobre tus webs y tus entornos, con tus pruebas. Empezamos por un diagnóstico gratuito.</p>
+    <a class="btn" href="/consultoria/#contacto">Pide tu diagnóstico gratuito</a>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>YaQu · Consultoría de automatización con IA para empresas de servicios</span><a href="/consultoria/">yaqu.app/consultoria</a></div></footer>
+
+<script src="/consultoria/qa-autonomo/qa.js"></script>
+</body>
+</html>

@@ -438,3 +438,27 @@ form.cf-contacto[aria-busy="true"] .btn { opacity: .6; cursor: progress; }
 
 /* ⑦ la figura se puede tocar: el puntero lo avisa */
 html.sobre-fig, html.sobre-fig body { cursor: pointer; }
+/* ── SCRUM-2054 · casos ya automatizados: una tarjeta técnica por caso, con su demo ── */
+#casos { background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.casos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.caso { position: relative; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-areas: "cab cab" "tit puntos" "txt puntos" "ir puntos"; column-gap: clamp(28px, 5vw, 72px); align-items: start; padding: clamp(22px, 3vw, 36px); border-radius: 2px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sig) 9%, transparent) 1px, transparent 1.3px) 0 0 / 12px 12px, color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--sig) 18%, var(--line-2)); transition: border-color .3s; }
+.caso::before, .caso::after { content: ""; position: absolute; width: 14px; height: 14px; border: 0 solid var(--sig); opacity: .75; transition: width .3s var(--quint), height .3s var(--quint), opacity .3s; }
+.caso::before { left: -1px; top: -1px; border-top-width: 2px; border-left-width: 2px; }
+.caso::after { right: -1px; bottom: -1px; border-bottom-width: 2px; border-right-width: 2px; }
+.caso:hover { border-color: color-mix(in srgb, var(--sig) 40%, transparent); }
+.caso:hover::before, .caso:hover::after { width: 24px; height: 24px; opacity: 1; }
+.caso-cab { grid-area: cab; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.caso-area { font: 600 11px/1 var(--fm); letter-spacing: 1.6px; text-transform: uppercase; color: var(--sig); border: 1px solid color-mix(in srgb, var(--sig) 40%, transparent); border-radius: 999px; padding: 6px 11px; }
+.caso-n { font: 500 11px/1 var(--fm); letter-spacing: 1px; color: var(--faint); }
+.caso h3 { grid-area: tit; font-size: clamp(26px, 2.6vw, 36px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 12px; }
+.caso > p { grid-area: txt; margin: 0 0 18px; color: var(--mut); font-size: clamp(16px, 1.2vw, 18px); line-height: 1.6; max-width: 46ch; }
+.caso-ir { grid-area: ir; font-size: 16px; color: var(--ink); }
+.caso-puntos { grid-area: puntos; list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line-2); }
+.caso-puntos li { position: relative; padding: 12px 0 12px 22px; border-bottom: 1px solid var(--line-2); font-size: 15px; line-height: 1.45; color: var(--ink); }
+.caso-puntos li::before { content: ""; position: absolute; left: 2px; top: 19px; width: 7px; height: 7px; border-radius: 50%; background: var(--sig); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sig) 18%, transparent); }
+@media (max-width: 800px) {
+  .caso { grid-template-columns: 1fr; grid-template-areas: "cab" "tit" "txt" "puntos" "ir"; }
+  .caso-puntos { margin-bottom: 14px; }
+}
