@@ -138,6 +138,12 @@ así que no había ninguno nuevo al que ponérselo.
   192 en verde, 0 saltos. Los suelos no se mueven: 812 sigue en 50 y 921 en 16.
 - Los 40 ficheros del bot, de WhatsApp, de SCRUM-2049, de SCRUM-1915 y del registro: 273 casos, 268 en verde, 0 en rojo y
   5 saltos. Los 5 piden Postgres (`LIBRO_PG_URL` o `QA_DB_TEST`), y uno es la suite completa del bot.
+- `npm run pre-push`: salida 0 (39 ficheros), con `J2.md` dado por bueno en `@@ -65,0`.
+- La suite entera, en 17 tramos: 1.992 ficheros, 15.950 casos, 15.691 en verde y 3 en rojo. Los 3 son de la máquina. Los
+  dos tests y todo `scripts/` son iguales que en main, y repetidos en solitario caen igual. Dos son de
+  `scrum1289b-reporters-como-argumentos`: la ruta del árbol lleva un espacio y el reporter la corta en `C:\Users\Javier`
+  (EPERM). El otro es de `scrum2005-filtro-sql-aditivo`: espera que no haya clave de staging, y el cargador cae al `.env`
+  del checkout principal, que en esta máquina la tiene. El filtro lo rechazó antes de conectar con nada.
 
 El respaldo de rebote de 921 se queda como está, por decisión del orquestador en el encargo del 14-dic.
 
