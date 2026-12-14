@@ -49,3 +49,38 @@ A9: sin fallo que generalice — lo que salió mal lo cazaron las capturas y las
 - Ningún error de página (el único 404 es `/favicon.ico` del servidor estático de prueba).
 
 Capturas (fuera del repo): `D:/MILLONARIO/cobroFlash/panel-yaqu/archivos/oficina2056-casos-390.png`, `oficina2056-casos-1440.png`, `oficina2056-yaqu-1440.png`, `oficina2056-demo-fondo-1440.png`.
+
+## SCRUM-2056b · cada departamento, como una aplicación de verdad · rama `scrum-2056b-casos-como-app`
+
+**Medido contra:** `origin/main` = `5d87759a128ac32edc02c0df61638e3f56ce0dbe` · 2026-12-14T15:25:11Z
+
+A9: sin fallo que generalice — lo que salió mal lo cazaron las capturas y el recorrido de las 31 vistas antes del commit, y se arregló en el código: el menú de cada aplicación heredaba la regla global `nav { align-items: center }` de la cabecera de /consultoria/ y salía centrado (ahora `.cs-a-nav` fija su alineación), la tabla de Ventas se salía 13 px a 360 (la columna de prioridad pasa a ser opcional en móvil y la puntuación va bajo el nombre), las etiquetas se partían por la mitad de la palabra en móvil (`overflow-wrap: normal` en la etiqueta) y tres tablas repetían en el subtítulo lo que ya decía otra columna (el subtítulo solo se ve en móvil, donde esa columna se oculta)
+
+**Skill UI:** cargada (`yaqu-premium-ui`, checklist AB6). Mismos tokens de /consultoria/ (fondos, líneas, verde, ámbar y el rojo de «Falla» de la primera vuelta); los fondos de la ventana son grises de esa misma escala. Movimiento ≤ 200 ms y nada con `prefers-reduced-motion`; todos los controles de las aplicaciones, ≥ 44 px.
+
+**Orden del fundador (texto público, sí escrito):** panel, tarjeta `subida-oficina-2056`, eventos.log 2026-12-14T14:52:02Z:
+«me gsuta pero molaria que la pantalla se vea asi o mejro que se entienda que es una app real sabes?mproque ahroa parece muy algo dentor de la pagina e igual que te dije con lo de la erp nos eentiende que eso prodrai ser una miniaplciacion apra la empresa o algo asi o dentro de la empres??»
+
+### Qué cambia
+
+| | Qué | Fichero |
+|---|---|---|
+| 1 | Cada departamento es ahora la ventana de una aplicación: barra con el nombre de la aplicación y «Tu empresa», campana con dos avisos que se abre, menú lateral con dos o tres vistas (siete en YaQu ERP) y su contador, barra de herramientas con buscador que filtra de verdad y la acción principal, tablas con estados, notificación al terminar cada acción y pie con «Sincronizado» y «Datos inventados» | `public/consultoria/casos.js`, `consultoria.css` |
+| 2 | Las vistas, por aplicación: QA autónomo (Ejecuciones, Fallos, Versiones), Consultas (Bandeja, Seguimientos, Resumen), Atención al cliente (Entrada, Respondidas, Respuestas guardadas), Gastos (Nuevo gasto, Gastos del mes, Por trabajo), Planificador (Mañana, Equipo, Zonas), Publicaciones (Semana, Ideas, Resultados), Personas (Altas, Equipo, Vacaciones), Revisor nocturno (Informe de hoy, Historial, Ajustes) y YaQu ERP (Inicio, Trabajos, Presupuestos, Clientes, Gastos, Equipo, Informes). Lo que se hace en una vista se ve en las otras: el gasto guardado aparece en el mes y en «Por trabajo», la respuesta aprobada pasa a «Respondidas», el alta terminada cambia el estado en «Equipo» | `casos.js` |
+| 3 | La tarjeta del caso: título, texto y puntos arriba, en dos columnas; la aplicación debajo, a todo el ancho. En móvil el menú de la aplicación pasa arriba, en fila, y las columnas secundarias de las tablas se ocultan | `consultoria.css` |
+| 4 | Hallazgo de una revisión externa, pasado por el orquestador: en «Lo que te ponemos desde el primer día: YaQu ERP», la ficha «Gastos con foto del ticket» se leía como algo que ya funciona, y la portada lo marca «Próximamente». Ahora lleva también la etiqueta «Próximamente», con el mismo texto de siempre. Nada nuevo prometido | `public/consultoria/index.html`, `consultoria.css` |
+
+- «Te lo montamos a medida» y «En uso» no cambian. Del HTML solo cambia la etiqueta del punto 4.
+- Datos INVENTADOS, con «Datos inventados» en el pie de cada aplicación. Ningún cliente real ni dato de ninguna cuenta. Nada copiado de ninguna otra herramienta.
+- Ningún texto fiscal ni de cobro: en Gastos, solo proveedor, fecha, importe, categoría y trabajo; en Atención al cliente y en Publicaciones, la notificación dice que en la demo no se envía ni se publica nada.
+- CSP `'self'` intacta: sin estilos ni guiones en línea; las barras de progreso se dibujan con `el.style.width` (CSSOM). Solo se anima `transform` (la notificación y los interruptores, ≤ 200 ms); con movimiento reducido, nada.
+- Accesibilidad: el menú es un `nav` con `aria-current="page"` en la vista abierta; la campana lleva `aria-expanded` y cierra con Escape; la notificación es un `role="status"`; los interruptores son `role="switch"` con `aria-checked`; las tablas, `th scope="col"`. Contraste medido de los colores nuevos sobre sus fondos: el gris tenue (#7E8086) da entre 4,70:1 y 4,92:1 sobre los cuatro fondos de la aplicación; el resto, por encima de 7:1.
+
+### Medido (Edge sin interfaz, servidor estático con la CSP, `prefers-reduced-motion: reduce`)
+
+- Las 9 aplicaciones, sus 31 vistas, pulsando las acciones de cada una y abriendo la campana, a 360, 390 y 1440 px: 0 desbordes (por caja y por `scrollWidth`), `scrollWidth - innerWidth = 0`, 0 errores de página. Control positivo: un texto de 200 caracteres sin cortes plantado en cada vista se caza 31 de 31 veces a cada ancho.
+- Tamaño de los controles: los 190 botones y campos visibles de las 31 vistas miden ≥ 44 × 44 px a 390 y a 1440 (el interruptor, con su zona de toque ampliada).
+- CLS al cargar en /consultoria/#casos, cinco cargas por ancho: 0,024 a 360 y 0,004 a 390, igual que en `origin/main` y que antes de SCRUM-2056 (viene de las fuentes del héroe).
+- Sin movimiento reducido y en táctil, la página carga sin errores (el único 404 es `/favicon.ico` del servidor de prueba).
+
+Capturas (fuera del repo): `D:/MILLONARIO/cobroFlash/panel-yaqu/archivos/oficina2056b-1440.png`, `oficina2056b-390.png` y `oficina2056b-otra-vista-1440.png` (YaQu ERP en Presupuestos, con los avisos abiertos).
