@@ -111,14 +111,14 @@ test('SCRUM-2061 · ② la oferta se llama igual en todas partes, con su coma', 
   assert.ok(nombres.length >= 3, `🔴 CIEGO: sólo encuentro ${nombres.length} menciones de la oferta`);
   const distintos = nombres.filter((n) => !n.endsWith('Oferta fundadores'));
   assert.deepEqual(distintos, [], '🔴 la oferta tiene otro nombre en algún sitio: es «Oferta fundadores» (como /precios y el panel)');
-  assert.match(portada, /mientras mantengas la suscripción activa<span class="hide-sm">, para los primeros profesionales<\/span>/,
+  assert.match(portada, /mientras mantengas la suscripción activa<span\b[^>]*\bclass="hide-sm"[^>]*>, para los primeros profesionales<\/span\s*>/,
     '🔴 falta la coma antes de «para los primeros profesionales» (o se ha movido fuera del trozo que se esconde en móvil)');
 });
 
 test('SCRUM-2061 · ③ el paréntesis del IVA va pegado a su texto', () => {
   for (const f of PUBLICAS) {
     const s = leer(f);
-    assert.doesNotMatch(s, /\(\s*<span class="iva">/, `🔴 ${f}: «(<span…» se lee «( IVA incluido )» al sacar el texto`);
+    assert.doesNotMatch(s, /\(\s*<span\b[^>]*\bclass="iva"[^>]*>/, `🔴 ${f}: «(<span…» se lee «( IVA incluido )» al sacar el texto`);
     assert.doesNotMatch(s, /\(\s+IVA|IVA(&nbsp;|\s)incluido\s+\)/, `🔴 ${f}: un paréntesis con espacio dentro`);
   }
 });
