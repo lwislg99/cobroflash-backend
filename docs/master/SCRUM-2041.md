@@ -88,10 +88,13 @@ piden banco, y este ticket añade uno.
   datos de una base: STOP AA1.4. No se ha ejecutado ni medido; lo decide el fundador.
 - No se ha tocado ni leído ninguna base real, ni staging ni producción.
 
-### Mi error en este tramo
+### Mis dos errores en este tramo
 
 La primera pasada con banco recibió el fichero de salida con ruta relativa y lo escribió en la raíz del árbol
 de trabajo. El propio banco dijo «CIEGO» (0 casos) y `git status` enseñó el fichero: se borró antes de
 cualquier commit.
+
+Y declaré dos mutaciones con una constante en vez de con un literal: el catálogo no las podía leer y se habrían
+quedado sin vigilar. Lo cazó `tests/scrum757-la-declaracion-que-nadie-lee.test.mjs` en el `pre-push`, antes de empujar.
 
 A9: comprobación → `tests/scrum2041b-borrar-cliente-limpia-silenciados.test.mjs`

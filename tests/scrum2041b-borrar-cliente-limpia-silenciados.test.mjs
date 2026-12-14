@@ -15,21 +15,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 
-const LLAMADA = "  const silencio = await quitarSilencio(tx, merchantId, id);\n";
-
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Sin la llamada: es el código de antes de este ticket. La entrada se queda para siempre.
     fichero: 'src/modules/system/customerAdmin.ts',
-    de: LLAMADA,
+    de: '  const silencio = await quitarSilencio(tx, merchantId, id);\n',
     a: "  const silencio = { ok: true } as Awaited<ReturnType<typeof quitarSilencio>>;\n",
     cae: 'SCRUM-2041b · 🔴 el borrado recoge la entrada de silenciados ANTES de borrar la fila del cliente',
   },
   {
     // Después de la fila: la puerta ya no encuentra al cliente y no escribe nada.
     fichero: 'src/modules/system/customerAdmin.ts',
-    de: LLAMADA,
-    a: "  await tx.customer.deleteMany({ where: { id, merchantId } });\n" + LLAMADA,
+    de: '  const silencio = await quitarSilencio(tx, merchantId, id);\n',
+    a: '  await tx.customer.deleteMany({ where: { id, merchantId } });\n  const silencio = await quitarSilencio(tx, merchantId, id);\n',
     cae: 'SCRUM-2041b · 🔴 el borrado recoge la entrada de silenciados ANTES de borrar la fila del cliente',
   },
   {
