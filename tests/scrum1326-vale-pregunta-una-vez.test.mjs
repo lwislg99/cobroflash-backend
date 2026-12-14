@@ -68,10 +68,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: "SCRUM-1326 · control: «No» sigue rechazando, y lo que no es una decisión sigue recibiendo la instrucción de siempre",
   },
   {
-    // M5 la ruta trata la pregunta como aceptacion (dos tramos del guion en UNA sustitución: el texto de en medio va igual en `de` y en `a`)
+    // M5 la ruta se salta la pregunta: el «vale» sigue de largo sin preguntar. SCRUM-1960: reanclado a la
+    // condición y la llamada (como M6 y M7); antes copiaba el envío entero hasta `if (decision === 'accept')`,
+    // y caducó al entrar `log: { customerId }` en él. Que la pregunta ACEPTE lo sigue cubriendo M1.
     fichero: "src/modules/whatsappBot/app/routes/whatsappIncoming.routes.ts",
-    de: "if (decision === 'ask') {\n    await sendWhatsAppText({\n      merchantId: quote.merchantId,\n      exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', // responde a quien acaba de escribir\n      to: from,\n      text: `Entendido 🙌 Para que no haya dudas sobre el presupuesto #${(quote as any).quoteNumber ?? quote.id}: escribe *Acepto* y avisamos a tu profesional, o *No* si prefieres rechazarlo.`,\n    });\n    return;\n  }\n\n  if (decision === 'accept') {",
-    a: "if (decision === 'ask' && false) {\n    await sendWhatsAppText({\n      merchantId: quote.merchantId,\n      exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', // responde a quien acaba de escribir\n      to: from,\n      text: `Entendido 🙌 Para que no haya dudas sobre el presupuesto #${(quote as any).quoteNumber ?? quote.id}: escribe *Acepto* y avisamos a tu profesional, o *No* si prefieres rechazarlo.`,\n    });\n    return;\n  }\n\n  if (decision === 'accept' || decision === 'ask') {",
+    de: "  if (decision === 'ask') {\n    await sendWhatsAppText({",
+    a: "  if (decision === 'ask' && false) {\n    await sendWhatsAppText({",
     cae: "🔴 SCRUM-1326 · por efecto: «vale» NO acepta el presupuesto, NO crea el Trabajo y NO avisa al profesional",
   },
   {
