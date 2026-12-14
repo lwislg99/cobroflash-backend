@@ -76,7 +76,7 @@ async function importar(b, texto) {
 
 const LISTA = [
   'Proveedor;Razón social;CIF/NIF;Teléfono;E-mail;Observaciones',
-  `Fontasur;Fontanería del Sur, S.L.;${dni(1)};000 000 041;pedidos@ejemplo.es;paga a 30 días`,
+  `Fontasur;Fontanería del Sur, S.L.;${dni(1)};+34 000 000 041;pedidos@ejemplo.es;paga a 30 días`,
   `;Maderas Ejemplo, S.A.;${dni(2)};;;`,
   'fontasur;;;;;',
   ';;;000 000 042;;',
@@ -89,7 +89,7 @@ test('una lista de proveedores entra completa, y lo que no entra sale con su mot
   assert.deepEqual(r.recuento, { entrada: 5, creadas: 2, rechazadas: 1, ignoradas: 2 });
   assert.deepEqual(r.porMotivo, { cabecera: 1, duplicada_en_el_fichero: 1, sin_nombre: 1 });
   assert.deepEqual(b.proveedores.map(({ id: _id, ...p }) => p), [
-    { merchantId: MERCHANT, name: 'Fontasur', legalName: 'Fontanería del Sur, S.L.', taxId: dni(1), phone: '000 000 041', email: 'pedidos@ejemplo.es', notes: 'paga a 30 días' },
+    { merchantId: MERCHANT, name: 'Fontasur', legalName: 'Fontanería del Sur, S.L.', taxId: dni(1), phone: '+34 000 000 041', email: 'pedidos@ejemplo.es', notes: 'paga a 30 días' },
     { merchantId: MERCHANT, name: 'Maderas Ejemplo, S.A.', legalName: 'Maderas Ejemplo, S.A.', taxId: dni(2), phone: null, email: null, notes: null },
   ]);
   assert.deepEqual(b.apuntes.map((a) => [a.action, a.entityType, a.meta]), [
@@ -99,7 +99,7 @@ test('una lista de proveedores entra completa, y lo que no entra sale con su mot
 
 test('el que ya está, por nombre o por NIF, se salta; y el de otro negocio no cuenta', async () => {
   const b = base([
-    { merchantId: MERCHANT, name: 'FONTASUR', taxId: null, phone: '000 000 099' },
+    { merchantId: MERCHANT, name: 'FONTASUR', taxId: null, phone: '+34 000 000 099' },
     { merchantId: MERCHANT, name: 'Maderas de siempre', taxId: dni(2) },
     { merchantId: MERCHANT, name: 'Electricidad LEÓN', taxId: null },
     { merchantId: OTRO, name: 'Pinturas Ejemplo', taxId: dni(3) },
@@ -107,7 +107,7 @@ test('el que ya está, por nombre o por NIF, se salta; y el de otro negocio no c
   const { r } = await importar(b, `${LISTA}\nPinturas Ejemplo;;${dni(3)};;;\nelectricidad leon;;;;;`);
   assert.equal(r.porMotivo.ya_existe, 3);
   assert.equal(r.recuento.creadas, 1);
-  assert.equal(b.proveedores[0].phone, '000 000 099', 'lo que tenía el profesional no se pisa');
+  assert.equal(b.proveedores[0].phone, '+34 000 000 099', 'lo que tenía el profesional no se pisa');
   assert.deepEqual(b.proveedores.filter((p) => p.merchantId === MERCHANT).map((p) => p.name), ['FONTASUR', 'Maderas de siempre', 'Electricidad LEÓN', 'Pinturas Ejemplo']);
 });
 
