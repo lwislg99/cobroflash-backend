@@ -348,6 +348,65 @@
     .cmp-lbl{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   }
 
+  /* ── SCRUM-2057 · «YaQu por dentro»: la ventana de la demo de /consultoria/qa-autonomo/ (qa.css), con los tokens de
+     noche de esta página. El ámbar de «Próximamente» es el `--warn` de esa demo (la familia de /consultoria/): sobre
+     #121216 da 10,9:1. Todo vive bajo #dentro. ── */
+  #dentro{padding:clamp(88px,11vw,176px) 0;border-top:1px solid var(--hair);--pronto:#FFB02E}
+  #dentro .sec-head h2{max-width:17ch}
+  .dentro-app{border:1px solid var(--hair);border-radius:14px;background:var(--surface);overflow:hidden;box-shadow:0 40px 80px -40px rgba(0,0,0,.8)}
+  .dentro-barra{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--hair);background:#0E0F12}
+  .dentro-luces{display:inline-flex;gap:7px} .dentro-luces i{width:10px;height:10px;border-radius:50%;background:var(--hair)}
+  .dentro-tit{font:500 12px/1.2 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:1px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dentro-marca{margin-left:auto;flex:none;font:600 10.5px/1 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--pronto);border:1px solid var(--pronto);border-radius:999px;padding:5px 9px}
+  .dentro-cuerpo{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:520px}
+  .dentro-tabs{display:flex;flex-direction:column;gap:4px;padding:14px 10px;border-right:1px solid var(--hair);background:#0D0E11}
+  .dentro-tabs button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 12px;min-height:48px;padding:8px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--body);font:500 15px/1.25 var(--font);text-align:left;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+  .dentro-tabs .n{font:600 11px/1 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:1px;color:var(--muted)}
+  .dentro-tabs .dt-t{min-width:0} .dentro-tabs .pronto{grid-column:2;justify-self:start}
+  .dentro-tabs button:hover{color:var(--ink);background:#16171C}
+  .dentro-tabs button[aria-selected="true"]{color:var(--ink);background:#14241C;border-color:var(--brand)}
+  .dentro-tabs button[aria-selected="true"] .n{color:var(--brand)}
+  .dentro-tabs button:focus-visible,.dentro-panel:focus-visible{outline:none;box-shadow:var(--ring)}
+  .pronto{display:inline-flex;align-items:center;font:600 10.5px/1 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:.8px;text-transform:uppercase;color:var(--pronto);border:1px solid var(--pronto);border-radius:999px;padding:4px 8px;white-space:nowrap;vertical-align:middle}
+  .dentro-paneles{min-width:0}
+  .dentro-panel{padding:clamp(20px,2.6vw,36px)}
+  .dentro-panel h3{font-size:clamp(1.4rem,2.2vw,1.9rem);font-weight:600;line-height:1.15;letter-spacing:-.025em;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  .dentro-sub{margin-top:10px;color:var(--body);font-size:17px;line-height:1.5;max-width:60ch}
+  .dentro-extra{margin-top:18px;color:var(--body);font-size:16px;line-height:1.5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+  .dentro-pantalla{margin-top:22px;border:1px solid var(--hair);border-radius:12px;background:#0E0F12;padding:18px;max-width:640px}
+  .dm-cab{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding-bottom:12px;border-bottom:1px solid var(--hair);font-size:15px;color:var(--ink);font-weight:600}
+  .dm-ok,.dm-va,.dm-gris{display:inline-flex;align-items:center;font:600 11px/1 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:.8px;text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:5px 8px;white-space:nowrap}
+  .dm-ok{color:var(--brand)} .dm-va{color:#5CC8FF} .dm-gris{color:var(--muted)}
+  .dm-lineas,.dm-trabajos,.dm-pasos{list-style:none;margin:0;padding:0}
+  .dm-lineas li,.dm-pasos li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--hair);font-size:15.5px;color:var(--ink)}
+  .dm-lineas li span:last-child,.dm-pasos li span:last-child{color:var(--body);white-space:nowrap}
+  .dm-tot{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 12px;padding-top:12px;font-size:14.5px;color:var(--body)} .dm-tot b{font-size:26px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+  .dm-chat{display:flex;flex-direction:column;gap:10px;background:#0B1410}
+  .dm-globo{max-width:34ch;margin:0;padding:12px 14px;border-radius:12px 12px 12px 4px;background:#1B2A22;color:var(--ink);font-size:15.5px;line-height:1.45}
+  .dm-suyo{align-self:flex-end;border-radius:12px 12px 4px 12px;background:#173B2A}
+  .dm-boton{display:block;margin-top:10px;padding:10px 0 2px;border-top:1px solid #2E4237;text-align:center;font-weight:600;color:var(--brand)}
+  .dm-estado{margin:4px 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--body)}
+  .dm-tabla{width:100%;border-collapse:collapse;font-size:15px}
+  .dm-tabla th{padding:10px 8px 8px 0;text-align:left;font:600 11px/1.2 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:1px;text-transform:uppercase;color:var(--brand);border-bottom:1px solid var(--hair)}
+  .dm-tabla td{padding:10px 8px 10px 0;border-bottom:1px solid var(--hair);color:var(--ink);overflow-wrap:anywhere}
+  .dm-trabajos li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--hair);font-size:15px;line-height:1.4;color:var(--body)} .dm-trabajos b{color:var(--ink);font-weight:600}
+  .dm-hora{font-weight:600;color:var(--ink)}
+  .dm-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 0} .dm-cifras dt{font-size:13.5px;color:var(--muted)} .dm-cifras dd{margin:4px 0 0;font-size:clamp(18px,2.2vw,24px);font-weight:700;color:var(--ink)}
+  .dm-barra{height:8px;margin-top:16px;border-radius:999px;background:var(--hair);overflow:hidden} .dm-barra i{display:block;height:100%;width:65.6%;background:var(--brand);border-radius:999px}
+  .dm-dos{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:18px;align-items:start}
+  .dm-ticket{display:flex;flex-direction:column;gap:4px;padding:14px 12px;background:#E9E6DD;color:#1E1E1E;border-radius:4px;font:500 12px/1.4 ui-monospace,"SF Mono",Consolas,monospace;transform:rotate(-2deg)}
+  .dm-campos{margin:0;display:flex;flex-direction:column;gap:12px} .dm-campos dt{font-size:13.5px;color:var(--muted)} .dm-campos dd{margin:2px 0 0;font-size:17px;font-weight:600;color:var(--ink)}
+  .dm-voz{margin:0 0 6px;padding:12px 14px;border-left:3px solid var(--brand);color:var(--ink);font-size:16px;line-height:1.5;font-style:italic}
+  @media(max-width:860px){
+    .dentro-cuerpo{grid-template-columns:1fr;min-height:0}
+    .dentro-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-right:0;border-bottom:1px solid var(--hair);padding:10px;gap:6px}
+    .dentro-tabs button{font-size:14px;gap:4px 8px;padding:8px 10px}
+    .dentro-tabs .pronto{font-size:9.5px;padding:3px 6px}
+    .dm-dos{grid-template-columns:1fr} .dm-ticket{max-width:220px}
+    .dm-trabajos li{grid-template-columns:auto minmax(0,1fr)} .dm-trabajos li > :last-child{grid-column:2;justify-self:start}
+  }
+  @media(prefers-reduced-motion:reduce){.dentro-tabs button{transition:none}}
+
 /* SCRUM-1756d · los `style=` del marcado, como clases con las mismas declaraciones */
 .landing-firma-titulo{font-size:14px;color:var(--muted);font-weight:700;margin-top:2px}
 .landing-ancho-completo{width:100%}
