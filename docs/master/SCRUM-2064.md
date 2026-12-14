@@ -46,6 +46,6 @@ Mi primer rojo no valía: `git show origin/main:.claude/…` no corre en Git Bas
 - Un árbol SIN `node_modules` anidado bajo el checkout compartido: A1 también lo prohíbe, y el encargo lo dejó fuera.
 - `npm install` en un árbol enlazado no entra: npm quita el enlace y crea una carpeta propia (leído en su `reify.js`, no intentado).
 - `npm ci` en un árbol enlazado: su `ci.js` borra una a una las entradas de `node_modules`, así que vaciaría el compartido. Leído en el código, no intentado. El hook no lo mira; va al orquestador.
-- La suite entera no se ha corrido: no cabía en el tope de contexto.
+- La suite entera no se ha corrido: no cabía en el tope de contexto. Sí: build con tipos, salida 0; dirigida, 269 casos, con 1 rojo mío (`scrum702`: el test leía `process.platform`), arreglado en el test y verde al repetirlo.
 
 A9: comprobación → `tests/scrum2064-generar-desde-enlace.test.mjs`

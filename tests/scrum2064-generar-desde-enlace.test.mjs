@@ -44,7 +44,7 @@ const DESTINO = temporal('yaqu-2064-destino-');
 const ENLAZADO = temporal('yaqu-2064-enlazado-');
 const PROPIO = temporal('yaqu-2064-propio-');
 fs.writeFileSync(path.join(DESTINO, 'testigo.txt'), 'sigo aqui');
-fs.symlinkSync(DESTINO, path.join(ENLAZADO, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+fs.symlinkSync(DESTINO, path.join(ENLAZADO, 'node_modules'), 'junction'); // fuera de Windows, Node ignora el tipo
 fs.mkdirSync(path.join(PROPIO, 'node_modules'));
 fs.mkdirSync(path.join(ENLAZADO, 'src'));
 
