@@ -151,10 +151,14 @@ pagina.todos();
 // guion → sha-256 y bytes del texto que había en línea en `main` = `64ec33eec` (las líneas
 // estrictamente entre `<script>` y `</script>`, más un salto final), medidos con dos sondas.
 const GUIONES = [
-  ['/landing.js', 'a19bfdd7ca623d8d6fc7f1a08c1a2212a51b3c9bed49e7833a51898c3bd29e5f', 5548],
+  // SCRUM-2061 (14-dic-2026): era a19bfdd7… y 5548 bytes. La escasez («quedan N plazas») nace oculta en el marcado y el
+  // guion la enseña solo DESPUÉS de escribir el número: su «–» de relleno no puede llegar a verse.
+  ['/landing.js', '33677a777ae685a1cd7e563fce675da5f1be22df4538df4c73547670a7bb4199', 5819],
   // SCRUM-2048 (13-dic-2026): era 947ed1a9… y 1479 bytes. Se le quitan las tres líneas que tachaban el precio y
   // cambiaban el botón: con cuatro planes, la oferta es una línea encima de la tabla.
-  ['/precios.js', 'ab00ed5e4b2cba8efb3c5251444eeea000247b5a3e7b7dee0a35c0823e14380a', 1384],
+  // SCRUM-2061 (14-dic-2026): era ab00ed5e… y 1384 bytes. La línea de plazas pierde su «…» de relleno, nace oculta y se
+  // enseña solo con el número escrito.
+  ['/precios.js', '7429186483c05dbbf1c7eb8ad94ff9ab302f25b59cf88b15c79ec9dae82a8c56', 1581],
 ];
 
 const guion = casosEscritos(GUIONES, ([ruta]) => `SCRUM-1756f · ${ruta}: se sirve como JavaScript y es byte a byte el guion de main`,
