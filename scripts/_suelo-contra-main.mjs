@@ -110,6 +110,10 @@ export const RETIRADAS_A_PROPOSITO = [
   // casos se MUDAN a scrum2014c: la mutación de ④ (cruce) igual, y la de ③ (cuerpo viejo, que ya no existe) se
   // sustituye por la de `gastoIds`. Cambio de exigencia aceptado por el orquestador (11-dic). 2014c declara 5.
   { guard: 'scrum1980c-factura-del-trabajo-front.test.mjs', motivo: 'SCRUM-2014c: ③ y ④ se mudan a scrum2014c con la revisión de solo lectura retirada (4 → 2; 2014c nace con 5)', fecha: '2026-12-11', antes: 4, ahora: 2 },
+  // SCRUM-1955 parte 2 · J2 borra el FICHERO `csvImport.js`, cuya carga ya retiró SCRUM-1962 (fila de arriba).
+  // Excepción de carril de S0 en `dos-equipos.md` §3.4. Las cifras de la fila son las que midió este guard, no
+  // las de la excepción: main ganó `public/consultoria/particulas.js` después de escribirla.
+  { guard: 'ficheros-js-de-public', motivo: 'SCRUM-1955: se retira `csvImport.js`, el modal viejo del importador, sin quien lo abra desde la parte 1 (113 → 112)', fecha: '2026-12-11', antes: 113, ahora: 112 },
 ];
 
 // ══════════════════════════════════════════════════════════════════════════════════════════

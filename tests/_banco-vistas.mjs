@@ -1223,6 +1223,8 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'jobCobroHuecos.js',
   'jobDetailView.js',
   'jobDocsReparto.js',
+  // SCRUM-2046 · las frases del historial del trabajo. Su consumidor se declara en DEPENDENCIAS_DE_CARGA.
+  'jobHistorial.js',
   'jobNextAction.js',
   // SCRUM-823 · agendar un Trabajo, sacado de `jobsView.js` para que el DETALLE pueda nombrarlo:
   // es el movimiento de SCRUM-366 en espejo. Sus DOS relaciones de orden se declaran abajo, y no
@@ -1350,6 +1352,7 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   // editor el panel de gastos. Hoy los leen al RENDERIZAR, no al cargar; se declara igual para que
   // un merge que los reordene no convierta ese «hoy» en una pantalla rota mañana.
   { antes: 'gastosDelTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-1898b: «+ Gasto» y la lista de gastos de la ficha' },
+  { antes: 'jobHistorial.js', despues: 'jobDetailView.js', motivo: 'SCRUM-2046: las frases de la pestaña «Historial» de la ficha' },
   { antes: 'distintivoIA.js', despues: 'importadorVistaPrevia.js', motivo: 'SCRUM-1927: el ✦ de las sugerencias de la vista previa' },
   { antes: 'gastosEnElEditor.js', despues: 'quotesView.js', motivo: 'SCRUM-1898b (c): el panel «+ Gastos de este trabajo» del editor' },
   // SCRUM-1980 · la ficha ofrece «Presupuesto del trabajo» solo si la pantalla está cargada (lo mira al

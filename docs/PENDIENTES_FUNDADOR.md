@@ -239,7 +239,8 @@ la cita). Resumen de lo que hay que cerrar allí:
   (el workaround del código sigue vivo; al hacerlo se puede retirar).
   ⚠️ 29-oct-2026: el campo va **sin** `{{1}}` (`https://yaqu.app/pay/quote/`); ver
   `docs/WHATSAPP_TEMPLATES.md`, «Reglas comunes».
-- [ ] **P3-3:** recrear las 3 plantillas originales como categoría **Utility** (mejor coste/entrega).
+- [x] **P3-3:** recrear las 3 plantillas originales como categoría **Utility** (mejor coste/entrega).
+  Hecho: las siete constan en Utility en Meta (leído por MCP el 13-dic-2026, SCRUM-2049).
 
 ## ✅ Resuelto 14-jun
 

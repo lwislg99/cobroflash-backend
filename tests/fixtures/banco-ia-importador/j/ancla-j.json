@@ -5,6 +5,12 @@
       "origenMain": "908a9bffb8671d5fa935997f095bb61aaa870cde",
       "quien": "jv-j2gj (J2) · SCRUM-1947, primer lote",
       "nota": "primera ancla: lo medido hoy con medirJuego y cinta vacía, sea lo que sea; un caso que no se acierta entra con su cifra, no en rojo"
+    },
+    {
+      "fecha": "2026-12-11",
+      "origenMain": "826cab9f730659afc4b84ddad713f303ed074510",
+      "quien": "jv-j2gm (J2) · SCRUM-1947b, segundo lote",
+      "nota": "entran J4 (catalán), J5 (portugués) y J6 (inglés con duplicados) con lo medido hoy; J2 re-anclado en perdidasEnSilencio0 de 1 a 0: con SCRUM-1956o (4a963bf51) su fila repetida es una duplicada cubierta y deja de contar"
     }
   ],
   "juegos": {
@@ -44,13 +50,13 @@
         "puntos0": 24,
         "total": 24,
         "sobrantes0": 0,
-        "perdidasEnSilencio0": 1
+        "perdidasEnSilencio0": 0
       },
       "nifValido": {
         "puntos0": 24,
         "total": 24,
         "sobrantes0": 0,
-        "perdidasEnSilencio0": 1
+        "perdidasEnSilencio0": 0
       }
     },
     "J3": {
@@ -63,6 +69,51 @@
       },
       "nifValido": {
         "puntos0": 0,
+        "total": 32,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0
+      }
+    },
+    "J4": {
+      "sha256": "3ef288ee7b7d0a90bb85172d366b836d880d6b9ba0356e0ee4ed0a42be2593e3",
+      "talCual": {
+        "puntos0": 31,
+        "total": 32,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0
+      },
+      "nifValido": {
+        "puntos0": 31,
+        "total": 32,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0
+      }
+    },
+    "J5": {
+      "sha256": "fa95bf70c5416a90389788fc900ec7abcc956254b7add710238417d1200394bf",
+      "talCual": {
+        "puntos0": 32,
+        "total": 32,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0
+      },
+      "nifValido": {
+        "puntos0": 32,
+        "total": 32,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0
+      }
+    },
+    "J6": {
+      "sha256": "1fab6612b50411158492c0dd38bb7b0b456b1017a6d1d8abfbb7dc87ebaa4da9",
+      "talCual": {
+        "puntos0": 32,
+        "total": 32,
+        "sobrantes0": 0,
+        "perdidasEnSilencio0": 0
+      },
+      "nifValido": {
+        "puntos0": 32,
         "total": 32,
         "sobrantes0": 0,
         "perdidasEnSilencio0": 0

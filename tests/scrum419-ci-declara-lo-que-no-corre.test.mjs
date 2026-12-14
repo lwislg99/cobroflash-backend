@@ -135,6 +135,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // dinero (con un tramo pedido y pagado, reabrir no mueve nada y «Cobrar el resto» vuelve sin repetir tramo).
   // Necesita banco: emite facturas de verdad por `collect-rest`. La FSM, en la mitad sin banco (corre siempre).
   'scrum2010-volver-a-en-curso-b2.test.mjs': 2,
+  // SCRUM-2046: el historial del trabajo, de punta a punta (asignar, reasignar, citar, abrir el parte, apuntar
+  // tiempo y leerlo por la ruta). Necesita banco: mide la FILA de `audit_log` que escribe cada ruta y que el
+  // «antes» se lee antes de que la lista se borre. Los otros 14 casos, con la base doblada, corren siempre.
+  'scrum2046-historial-del-trabajo.test.mjs': 1,
   // SCRUM-1881: la restauración repone las secuencias aunque haya tablas sin `id`. Necesitan banco porque
   // quien lanza (42703) o devuelve null es el MOTOR; el suelo del fichero (la consulta) corre siempre.
   'scrum1881-restore-repone-secuencias.test.mjs': 2,
@@ -504,6 +508,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2003b: el borrado a los 12 meses (política firmada, c.23360) contra filas de verdad: cae lo viejo y se
   // queda lo reciente. Las tres mitades sin base (corte, cron y texto de la política) corren siempre.
   'scrum2003b-borrado-consultoria.test.mjs': 1,
+  // SCRUM-2049: el presupuesto por WhatsApp entero y por HTTP (enviar, abrir, firmar, aviso). Banco porque mide
+  // las filas de verdad; cada pieza suelta corre siempre en los otros dos ficheros de scrum2049 y en scrum1912.
+  'scrum2049-presupuesto-de-punta-a-punta.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

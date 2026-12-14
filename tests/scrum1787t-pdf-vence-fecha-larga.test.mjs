@@ -146,7 +146,7 @@ const COMERCIO = { id: 42, name: 'Oficio Ficticio', legalName: 'Oficio Ficticio 
   bizumPhone: null, whatsappPhone: null, connectStatus: 'none', stripeAccountId: null, flags: null };
 
 async function venceEnLaPagina(dueDate) {
-  const cobro = { id: 7, merchantId: 42, receiptToken: 'tok1787z', status: 'pending', amount: 121, currency: 'EUR',
+  const cobro = { id: 7, merchantId: 42, receiptToken: 'abc1787', status: 'pending', amount: 121, currency: 'EUR',
     concept: 'Mano de obra', payMethods: null, createdAt: new Date(), merchant: COMERCIO };
   const factura = { merchantId: 42, chargeId: 7, number: 'F-2026-QA1787Z', total: 121, lines: null, dueDate };
   const casa = (f, where) => Object.entries(where).every(([k, v]) => f[k] === v);
@@ -167,7 +167,7 @@ async function venceEnLaPagina(dueDate) {
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     // `node:http` sin agente, no `fetch` (0xC0000409 con `--test-force-exit`: SCRUM-1204).
     const { status, cuerpo } = await new Promise((resolve, reject) => {
-      http.get({ host: '127.0.0.1', port: server.address().port, path: '/pay/invoice/tok1787z', agent: false }, (r) => {
+      http.get({ host: '127.0.0.1', port: server.address().port, path: '/pay/invoice/abc1787', agent: false }, (r) => {
         const trozos = [];
         r.on('data', (t) => trozos.push(t));
         r.on('end', () => resolve({ status: r.statusCode, cuerpo: Buffer.concat(trozos).toString('utf8') }));

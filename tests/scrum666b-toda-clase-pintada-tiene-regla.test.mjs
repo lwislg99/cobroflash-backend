@@ -73,7 +73,6 @@ const CONOCIDAS = Object.freeze([
   // El resto, por fichero.
   ['ai-linea-supuesta', 'aiQuoteAssistant.js'],
   ['clausula-fila', 'settingsView.js'],
-  ['csv-campo', 'csvImport.js'],
   ['detail-cobro-fecha', 'invoiceDetailView.js'],
   ['detail-cobro-importe', 'invoiceDetailView.js'],
   ['export-ds', 'exportView.js'],

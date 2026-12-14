@@ -186,13 +186,21 @@ function trocearTexto(texto: string): string[][] {
  * El separador, mirado FUERA de comillas. `;` y tabulador, primero (lo de antes, que manda). SCRUM-1956m: si no hay
  * ninguno, la barra («|») cuando hay MÁS barras que comas; si no, la coma, como hasta hoy. Antes un fichero con «|»
  * salía en UNA columna y ninguna edición de la vista previa lo partía.
+ * SCRUM-1956p · `;` y tabulador mandan salvo que estén SUELTOS: en la mitad de las líneas escritas o menos, y otro
+ * separador (el otro de los dos, o la barra o la coma elegida como arriba) en MÁS líneas que ellos. Antes una barra (o una coma) con un
+ * `;` en una celda («bajo; puerta 2») se partía por el `;`. Un `;` de verdad está en (casi) todas las líneas.
  */
 function elegirSeparador(t: string): string {
   const fuera = t.replace(/"[^"]*"/g, '');
-  if (fuera.includes(';')) return ';';
-  if (fuera.includes('\t')) return '\t';
   const barras = fuera.split('|').length - 1;
   const comas = fuera.split(',').length - 1;
+  const otro = barras > comas ? '|' : ',';
+  const lineas = fuera.split(/\r\n|\r|\n/).filter((l) => l.trim() !== '');
+  const enLineas = (s: string): number => lineas.filter((l) => l.includes(s)).length;
+  const masLineas = Math.max(...[';', '\t', otro].map(enLineas));
+  const suelto = (s: string): boolean => enLineas(s) * 2 <= lineas.length && masLineas > enLineas(s);
+  if (fuera.includes(';') && !suelto(';')) return ';';
+  if (fuera.includes('\t') && !suelto('\t')) return '\t';
   if (barras > comas) return '|';
   return ',';
 }
@@ -339,13 +347,25 @@ function firmaDeCabecera(f: string[]): string {
  * SCRUM-1956n · Una fila con un DATO (teléfono, correo, NIF o CP) no cuenta, como en los otros dos pases: es de un
  * cliente. Con los títulos de otras lenguas hay más palabras exactas, y en un fichero sin títulos una fila de datos
  * con dos («Customer», «Mobile») se tomaba por la de títulos y se ignoraba con su teléfono y su correo.
+ * SCRUM-1956q · Por debajo de DOS filas con datos o más, una celda cuyo texto se REPITE en su columna es un valor, no
+ * un título: no cuenta. En un fichero sin títulos con columnas de tipo y etiqueta de agenda, una fila de cliente SIN
+ * datos («Marta Vidal;;España;Customer;Mobile») se tomaba por la de títulos y los de alrededor entraban con «Customer»
+ * de nombre. Una fila de títulos debajo de clientes (SCRUM-1905, H3a) no repite sus títulos y se sigue encontrando; la
+ * de arriba del todo no se mira así (puede repetirse más abajo, en un salto de página); y dos, no una, para que una
+ * línea de señas del que exporta encima de los títulos no cambie nada.
  */
 function detectarCabecera(filas: string[][]): number | null {
   let mejor: number | null = null;
   let puntos = 1;
+  const veces = new Map<string, number>();
+  filas.forEach((f) => f.forEach((c, j) => { const k = `${j}|${normalizarCabecera(c)}`; veces.set(k, (veces.get(k) ?? 0) + 1); }));
+  const repetida = (c: string, j: number): boolean => (veces.get(`${j}|${normalizarCabecera(c)}`) ?? 0) >= 2;
+  let conDatosEncima = 0;
   filas.forEach((f, i) => {
+    const bajoDatos = conDatosEncima >= 2; // SCRUM-1956q
+    if (f.some(esDato)) conDatosEncima++;
     if (f.some(esDato)) return; // SCRUM-1956n
-    const p = f.filter((c) => rolDeCabecera(c) !== null).length;
+    const p = f.filter((c, j) => rolDeCabecera(c) !== null && !(bajoDatos && repetida(c, j))).length;
     if (p > puntos) { puntos = p; mejor = i + 1; }
   });
   return mejor ?? cabeceraAbreviada(filas) ?? cabeceraQueRotula(filas);
@@ -436,14 +456,57 @@ function repiteLosTitulos(f: string[], rolesCab: (Rol | null)[]): boolean {
   return roles.size >= 2; // ②
 }
 
+// ── SCRUM-1956r · Títulos partidos en dos filas ────────────────────────────────
+// Decisión del orquestador (SCRUM-1656 c.23457): dos filas de títulos seguidas se leen como UN título cuando su unión
+// da un título conocido («Dirección / electrónica», «Adreça / electrònica», «Enderezo / electrónico»). Antes la primera
+// mitad sola era la forma exacta de OTRO campo (dirección, no correo) y la segunda fila entraba como un cliente.
+
+/**
+ * ¿Continúa la fila `n + 1` los títulos de la fila `n` (1-based)? Sí si MÁS DE LA MITAD de sus celdas escritas, unidas
+ * a la de encima, dan un título del diccionario EXACTO (`rolDeCabecera`, sin ampliarlo). Una fila de cliente con
+ * «móvil» debajo de «Teléfono» une una celda de varias, y no pasa.
+ */
+function continuaLosTitulos(filas: string[][], n: number): boolean {
+  const arriba = filas[n - 1];
+  const abajo = filas[n];
+  if (!arriba || !abajo) return false;
+  const escritas = abajo.map((_, j) => j).filter((j) => (abajo[j] ?? '').trim() !== '');
+  if (escritas.length === 0) return false;
+  // Un trozo de título lleva alguna letra o cifra: «---» (la separadora de una tabla con «|») no une nada, aunque
+  // «Nombre ---» se normalice a «nombre».
+  const unidas = escritas.filter((j) => (arriba[j] ?? '').trim() !== '' && /[\p{L}\p{N}]/u.test(abajo[j])
+    && rolDeCabecera(`${arriba[j].trim()} ${abajo[j].trim()}`) !== null);
+  return unidas.length * 2 > escritas.length;
+}
+
+/** Los títulos de la fila `n`, con los de la fila de debajo pegados detrás cuando la continúa. */
+function titulosDe(filas: string[][], n: number | null): string[] {
+  if (n == null) return [];
+  const arriba = filas[n - 1] ?? [];
+  if (!continuaLosTitulos(filas, n)) return arriba;
+  const abajo = filas[n];
+  return Array.from({ length: Math.max(arriba.length, abajo.length) },
+    (_, j) => `${(arriba[j] ?? '').trim()} ${(abajo[j] ?? '').trim()}`.trim());
+}
+
+/** La fila de títulos (`detectarCabecera`); si la elegida es la SEGUNDA mitad de unos títulos partidos, la primera. */
+function filaDeTitulos(filas: string[][]): number | null {
+  const n = detectarCabecera(filas);
+  return n != null && n >= 2 && continuaLosTitulos(filas, n - 1) ? n - 1 : n;
+}
+
 function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
   const cab = filaCabecera != null ? tabla.filas[filaCabecera - 1] ?? [] : null;
   const firmaCab = cab && !vacia(cab) ? firmaDeCabecera(cab) : null;
-  const rolesCab = (cab ?? []).map(rolQueNombra);
+  const rolesCab = titulosDe(tabla.filas, filaCabecera).map(rolQueNombra); // SCRUM-1956r: con los títulos unidos
   return tabla.filas.map((f, i) => {
     const n = i + 1;
     if (vacia(f)) return { motivo: 'fila_vacia', antesDeCabecera: false };
     if (n === filaCabecera) return { motivo: 'cabecera', antesDeCabecera: false };
+    // SCRUM-1956r · La segunda mitad de unos títulos partidos es la misma fila de títulos.
+    if (filaCabecera != null && n === filaCabecera + 1 && continuaLosTitulos(tabla.filas, filaCabecera)) {
+      return { motivo: 'cabecera', antesDeCabecera: false };
+    }
     if (firmaCab !== null && firmaDeCabecera(f) === firmaCab) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
     const llenas = noVacias(f);
     if (RE_TOTALES.test(sinTildes(llenas[0]))) return { motivo: 'fila_de_totales', antesDeCabecera: false };
@@ -523,7 +586,7 @@ type Propuesta = { columnas: Columna[]; decididasEnIgnorar: Set<number> };
 
 function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Previa[]): Propuesta {
   const ncol = anchoDe(tabla);
-  const cab = filaCabecera != null ? tabla.filas[filaCabecera - 1] ?? [] : [];
+  const cab = titulosDe(tabla.filas, filaCabecera); // SCRUM-1956r
   const datosDe = Array.from({ length: ncol }, (_, j) => celdasDeColumna(tabla, previa, j));
   const columnas = Array.from({ length: ncol }, (_, j): Columna => {
     const cabecera = (cab[j] ?? '').trim();
@@ -919,7 +982,7 @@ async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, propuesta: 
  * se creaba aquí un «ninguno» de reserva, y era una segunda puerta que D3 no habría encendido.
  */
 export async function analizar(tabla: Tabla, opciones: { cerebro: Cerebro }): Promise<Plan> {
-  const filaCabecera = detectarCabecera(tabla.filas);
+  const filaCabecera = filaDeTitulos(tabla.filas); // SCRUM-1956r
   const previa = clasificarPrevia(tabla, filaCabecera);
   const propuesta = proponerColumnas(tabla, filaCabecera, previa);
   const { columnas } = propuesta;
@@ -933,7 +996,7 @@ export async function analizar(tabla: Tabla, opciones: { cerebro: Cerebro }): Pr
 /** ② El plan con el mapeo que mandó la PERSONA en la vista previa (y las filas que excluyó). */
 export function planConMapeo(tabla: Tabla, mapeo: Mapeo, excluidas: number[] = []): Plan {
   const previa = clasificarPrevia(tabla, mapeo.filaCabecera);
-  const cab = mapeo.filaCabecera != null ? tabla.filas[mapeo.filaCabecera - 1] ?? [] : [];
+  const cab = titulosDe(tabla.filas, mapeo.filaCabecera); // SCRUM-1956r
   const columnas: Columna[] = mapeo.columnas.map((rol, j) => ({
     indice: j,
     cabecera: (cab[j] ?? '').trim(),

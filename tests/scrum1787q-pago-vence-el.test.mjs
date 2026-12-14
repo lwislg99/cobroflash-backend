@@ -54,9 +54,9 @@ function facturaDe(extra = {}) {
 }
 
 /** Pinta `/pay/invoice/<token>` (cobro 7, comercio 42) contra la «base» `facturas`. */
-async function pedir(facturas, token = 'tok1787q', merchant = M) {
+async function pedir(facturas, token = 'abc1787', merchant = M) {
   const ch = {
-    id: 7, merchantId: 42, receiptToken: 'tok1787q', status: 'pending', amount: 199.65, currency: 'EUR',
+    id: 7, merchantId: 42, receiptToken: 'abc1787', status: 'pending', amount: 199.65, currency: 'EUR',
     concept: 'Reparación de bajante', payMethods: null, createdAt: new Date(), merchant,
   };
   const casa = (f, where) => Object.entries(where).every(([k, v]) => f[k] === v);
@@ -85,7 +85,7 @@ async function pedir(facturas, token = 'tok1787q', merchant = M) {
 }
 
 async function pagina(facturas, merchant) {
-  const { status, cuerpo } = await pedir(facturas, 'tok1787q', merchant);
+  const { status, cuerpo } = await pedir(facturas, 'abc1787', merchant);
   // SUELO: la página se pintó. Un 500 tampoco lleva «Vence el», y sería un verde sobre nada.
   assert.equal(status, 200, `🔴 CIEGO: la página devolvió HTTP ${status}.`);
   assert.ok(cuerpo.includes('Importe a pagar') && cuerpo.includes('Elige cómo pagar'),

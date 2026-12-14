@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Precios — YaQu</title>
-  <meta name="description" content="YaQu Pro — 19,90 €/mes (o 199 €/año, sale a 16,58 €/mes). Todo incluido."/>
+  <meta name="description" content="Un plan para cada tamaño de equipo: Autónomo 19,90 €/mes, Equipo 39 €/mes y Empresa 79 €/mes, IVA incluido. 14 días gratis, sin tarjeta."/>
   <link rel="manifest" href="/manifest.json"/>
   <link rel="stylesheet" href="/fonts/inter.css"/>
   <link rel="stylesheet" href="/tokens.css"/>
@@ -16,39 +16,106 @@
     <a href="/register.html" class="precios-empezar">Empezar gratis</a>
   </div>
 
-  <h1>Un plan. Todo incluido.</h1>
-  <p class="sub">Presupuesta en 30 segundos y envíalo por WhatsApp — tu cliente firma desde el móvil.</p>
+  <main>
+  <h1>Un plan para cada tamaño de equipo</h1>
+  <p class="sub">14 días gratis, sin tarjeta. Y sin letra pequeña.</p>
+  <p class="sub">Cobro con tarjeta (próximamente): 0,9&nbsp;% por cobro</p>
+  <p class="sub sub-anual">Pagando el año, 2 meses gratis.</p>
 
   <div class="founding precios-oculto" id="founding-banner">
     <div>
-      <strong>Oferta founding:</strong> 9,90 €/mes <u>de por vida</u>, mientras mantengas la suscripción activa, para los 20 primeros.
+      Oferta fundadores en el plan Autónomo: <strong>9,90 €/mes para siempre</strong> (<span class="iva">IVA&nbsp;incluido</span>), mientras mantengas la suscripción activa, para los 20 primeros.
     </div>
     <span class="seats" id="founding-seats">…</span>
   </div>
 
-  <div class="card">
-    <p class="plan-name">YaQu Pro</p>
-    <div class="price-line">
-      <span class="price-old precios-oculto" id="price-old">19,90 €</span>
-      <span class="price" id="price">19,90 €</span>
-      <span class="per">/mes</span>
-    </div>
-    <p class="annual">o <strong>16,58 €/mes</strong> pagando el año (199 € · 2 meses gratis)</p>
-    <ul>
-      <li>Presupuestos ilimitados, con firma digital del cliente</li>
-      <li>Envío por WhatsApp con un toque (y recordatorios automáticos)</li>
-      <li>Gestión de trabajos: de presupuesto a albarán, en el mismo sitio</li>
-      <li>Clientes, catálogo y gastos sin límites</li>
-      <li>Tus datos siempre exportables</li>
-      <!-- SCRUM-406 · decía «Soporte por email y WhatsApp». El WhatsApp de soporte NO EXISTE en
-           el código: el dashboard no enseña jamás un número de YaQu y no hay canal entrante. Se
-           RETIRA la mención (no se reescribe la frase). Está en la página de PRECIOS, o sea que
-           forma parte de lo que alguien paga. -->
-      <li>Soporte por email</li>
-    </ul>
-    <a class="cta" id="cta" href="/register.html">Empezar gratis 14 días</a>
-    <p class="trial-note">Sin tarjeta para empezar · Cancelas cuando quieras</p>
+  <!-- SCRUM-2048 d · los mismos planes, precios y textos que la portada (`index.html`, #precios).
+       EL IVA: cada «IVA incluido» (SCRUM-2048 e; antes «+ IVA») va en su propio <span class="iva">, siempre con el mismo texto, para que
+       cambiarlo sea UN buscar y reemplazar. En el panel es una constante (`PLANES_IVA`, plansView.js).
+       Que las tres pantallas digan lo mismo lo mira tests/scrum2048d-planes-en-las-tres-pantallas.test.mjs.
+       Los role= están porque en móvil la tabla se pinta con grid, y al cambiar el display el navegador
+       deja de anunciarla como tabla. -->
+  <div class="hoja">
+    <table class="planes" role="table" aria-label="Planes y precios">
+      <thead role="rowgroup">
+        <tr role="row">
+          <td role="cell" class="planes-hueco"></td>
+          <th role="columnheader" scope="col">
+            <span class="plan-n">Autónomo</span>
+            <span class="plan-p">19,90&nbsp;€<small>/mes <span class="iva">IVA&nbsp;incluido</span></small></span>
+            <span class="plan-a">o 199&nbsp;€/año <span class="iva">IVA&nbsp;incluido</span></span>
+            <a class="cta" id="cta" href="/register.html">Empieza gratis</a>
+          </th>
+          <th role="columnheader" scope="col">
+            <span class="plan-n">Equipo</span>
+            <span class="plan-p">39&nbsp;€<small>/mes <span class="iva">IVA&nbsp;incluido</span></small></span>
+            <span class="plan-a">o 390&nbsp;€/año <span class="iva">IVA&nbsp;incluido</span></span>
+            <a class="cta cta-linea" href="mailto:hola@yaqu.app?subject=Plan%20Equipo">Hablemos<span class="oculto"> del plan Equipo</span></a>
+          </th>
+          <th role="columnheader" scope="col">
+            <span class="plan-n">Empresa</span>
+            <span class="plan-p">79&nbsp;€<small>/mes <span class="iva">IVA&nbsp;incluido</span></small></span>
+            <span class="plan-a">o 790&nbsp;€/año <span class="iva">IVA&nbsp;incluido</span></span>
+            <a class="cta cta-linea" href="mailto:hola@yaqu.app?subject=Plan%20Empresa">Hablemos<span class="oculto"> del plan Empresa</span></a>
+          </th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr role="row"><th role="rowheader" scope="row">Personas que lo usan</th><td role="cell">1</td><td role="cell">hasta 5</td><td role="cell">hasta 15</td></tr>
+        <tr role="row"><th role="rowheader" scope="row">Equipo con roles (jefe y técnicos)</th>
+          <td role="cell"></td>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td></tr>
+        <tr role="row"><th role="rowheader" scope="row">Trabajos con cita y asignación a técnicos</th>
+          <td role="cell"></td>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td></tr>
+        <tr role="row"><th role="rowheader" scope="row">Partes de trabajo y albaranes con fotos y firma</th>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td></tr>
+        <tr role="row"><th role="rowheader" scope="row">Historial de cada trabajo: quién cambió qué y cuándo</th>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td></tr>
+        <tr role="row"><th role="rowheader" scope="row">Informes y márgenes</th>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td>
+          <td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row"><th role="rowheader" scope="rowgroup" colspan="4" class="aparte-t">Aparte del plan, solo si lo quieres</th></tr>
+        <tr role="row"><th role="rowheader" scope="row">Soporte: ayuda por correo, una revisión al mes y ajustes pequeños</th>
+          <td role="cell">9&nbsp;€/mes <span class="iva">IVA&nbsp;incluido</span></td>
+          <td role="cell">19&nbsp;€/mes <span class="iva">IVA&nbsp;incluido</span></td>
+          <td role="cell">39&nbsp;€/mes <span class="iva">IVA&nbsp;incluido</span></td></tr>
+        <tr role="row"><th role="rowheader" scope="row">Puesta en marcha con 1 mes de seguimiento (pago único)</th>
+          <td role="cell">99&nbsp;€ <span class="iva">IVA&nbsp;incluido</span></td>
+          <td role="cell">249&nbsp;€ <span class="iva">IVA&nbsp;incluido</span></td>
+          <td role="cell">490&nbsp;€ <span class="iva">IVA&nbsp;incluido</span></td></tr>
+      </tbody>
+    </table>
   </div>
+
+  <div class="planes-pie">
+    <section class="pie-bloque" aria-labelledby="en-todos">
+      <h2 id="en-todos">En todos los planes</h2>
+      <ul>
+        <li>Presupuestos ilimitados, enviados por WhatsApp y firmados desde el móvil</li>
+        <li>Recordatorio automático si el cliente no firma</li>
+        <li>Catálogo con tus precios de siempre</li>
+        <li>Clientes con su historial, y proveedores</li>
+        <li>Gastos con la foto del ticket</li>
+        <li>Tus datos son tuyos: exportar en CSV cuando quieras</li>
+      </ul>
+    </section>
+    <section class="pie-bloque" aria-labelledby="a-medida">
+      <h2 id="a-medida">A tu medida <span>desde 149&nbsp;€/mes <span class="iva">IVA&nbsp;incluido</span></span></h2>
+      <p>Para más de 15 personas, o necesidades propias. YaQu adaptado a tu empresa, con nosotros al lado.</p>
+      <a class="cta cta-linea" href="mailto:hola@yaqu.app?subject=Plan%20a%20tu%20medida">Hablemos<span class="oculto"> del plan a tu medida</span></a>
+    </section>
+  </div>
+  </main>
 
   <p class="legal"><a href="/privacidad">Privacidad</a> · <a href="/terminos">Términos</a></p>
 

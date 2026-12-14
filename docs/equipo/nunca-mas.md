@@ -121,3 +121,40 @@ mecanismo que lo impide** (si existe) · **quién lo vigila**.
 - **Quién lo vigila.** El orquestador de cada equipo, al repartir. El ciclo del ticket está en A13 de
   `00-normas-comunes.md`; los dueños por ruta y las etiquetas, en `dos-equipos.md` §3 y §4. No se repiten
   aquí.
+
+## 8 · Dos apéndices del mismo registro, mezclados al traer `main` y sin conflicto
+
+- **Qué pasó (11-dic-2026).** La S5 trajo `main` a su rama (`git merge origin/main`, A4). `main` traía el
+  apéndice 1956n al final de `docs/master/SCRUM-1956.md`, y la rama, el 1956o, también al final. Git no dio
+  conflicto y los dejó ENTRELAZADOS: las líneas que tienen igual los dos («## Aceptación → dónde se ve», la
+  cabecera de la tabla, «## Medido», las líneas en blanco) las casó y las dejó una sola vez, y repartió los
+  trozos de cada apéndice alrededor. El diff contra cada padre solo enseñaba sumas. La S5 lo cazó porque el
+  número de líneas no cuadraba: 1.307, donde tocaban 1.312 (merge `2a61774a6`; rehecho en `acab85622`). Ese
+  mismo día, a la S2 le pasó otra forma de lo mismo con 1956f: su rama tenía el registro con SOLO su
+  apéndice, y el merge `ad1c59d51` lo puso DELANTE de `main` entero (rehecho en `baa127332`).
+- **Por qué importa.** El registro es la constancia de qué se midió y quién lo midió. Un apéndice mezclado le
+  pone a un ticket las filas de otro, y no lo avisa nada: ni git, ni el diff, ni la tanda. La causa es
+  `merge=union` en `.gitattributes`, que tienen `docs/master/*.md` y `docs/equipo/cicatrices/*.md`
+  (SCRUM-839d y SCRUM-1734): ante dos sumas en el mismo sitio se queda con las dos, SIN marcas de conflicto.
+  El job `conflicto-de-registro.yml` hace esos mismos merges y los empuja sin que nadie los mire.
+- **La regla.** Si tu rama y `main` tocaron el mismo registro, después del merge y antes de empujar se
+  comprueba que el resultado es «`main` entero + tu apéndice detrás». Contra `main` (el padre 2 del merge),
+  eso es UN solo tramo de sumas, y al final. En Git Bash, con `HEAD` en el merge:
+
+      F=docs/master/SCRUM-NNNN.md
+      git show HEAD^2:"$F" | grep -c ''            # N: las líneas del registro en main
+      git diff -U0 HEAD^2 HEAD -- "$F" | grep '^@@'
+
+  Está bien si sale UNA línea y empieza por `@@ -N,0`, con ese N. Dos líneas o más, o una que no empiece así,
+  es un registro mezclado. Control positivo, sobre el caso real: con `2a61774a6` salen dos
+  (`@@ -1094,0 …` y `@@ -1185,0 …`, con N = 1.234); contra el rehecho de la S5,
+  `git diff -U0 2a61774a6^2 acab85622`, sale una, `@@ -1234,0 +1235,78 @@`. Si sale mal, se rehace como
+  «`main` entero + tu apéndice», con el fichero de `main` tal cual y tu apéndice copiado detrás, en un commit
+  nuevo; y se vuelve a comprobar, ya con `git diff -U0 <el merge>^2 HEAD`. La segunda sonda, independiente de
+  la primera, es la cuenta de la S5: líneas del resultado = las de `main` + las de tu rama − las de la base.
+  Un merge sin conflictos no es un merge correcto (A4 de `00-normas-comunes.md`); esto es cómo se comprueba
+  en un registro.
+- **El mecanismo.** Ninguno todavía. Hay una propuesta de guard barato para la S5, en
+  `docs/master/SCRUM-2039.md`.
+- **Quién lo vigila.** Quien trae `main` a su rama, antes de empujar. El orquestador, al revisar el diff de
+  lo que va a empujar.

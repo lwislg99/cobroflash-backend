@@ -191,6 +191,12 @@ export const CONTRATOS = Object.freeze([
   // SCRUM-1938 · la pestaña «Fotos» del trabajo: un grupo por parte. Vacío = sin fotos («Aún no hay fotos.»).
   { ruta: /^\/admin\/jobs\/\d+\/fotos$/, ejemplo: '/admin/jobs/1/fotos', forma: 'objeto', claves: ['grupos'],
     fuente: 'src/modules/jobs/app/routes/jobs.routes.ts', get: '/:id/fotos', dato: () => ({ grupos: [] }) },
+  // SCRUM-2046 · la pestaña «Historial»: `Movimiento` de `historialDelTrabajo.ts`. Con una fila, para que pinte una frase.
+  { ruta: /^\/admin\/jobs\/\d+\/historial$/, ejemplo: '/admin/jobs/1/historial', forma: 'objeto', claves: ['movimientos'],
+    elementosDe: { movimientos: ['tipo', 'id', 'fecha', 'quien', 'accion', 'antes', 'despues'] },
+    fuente: 'src/modules/jobs/app/routes/jobs.routes.ts', get: '/:id/historial',
+    dato: () => ({ movimientos: [{ tipo: 'cambio', id: 1, fecha: F, quien: { teamMemberId: null, nombre: 'Negocio de muestra' },
+      accion: 'trabajo_estado_cambiado', antes: 'pendiente_agendar', despues: 'en_curso' }] }) },
   { ruta: /^\/admin\/jobs\/\d+$/, ejemplo: '/admin/jobs/1', forma: 'objeto', compartido: true,
     claves: ['id', 'status', 'scheduledAt', 'assignedUserId', 'notes', 'createdAt', 'titulo', 'tituloPropio', 'direccion',
       'totalAceptado', 'totalCobrado', 'estadoCobro', 'importeReferencia', 'customer', 'operarioId', 'operario', 'asignados',

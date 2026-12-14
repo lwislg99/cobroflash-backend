@@ -99,7 +99,7 @@ test('🔴 con los flags encendidos, la que queda pasa a alcanzable SIN tocar ni
 
 test('🔴 con UN solo flag encendido no basta: la que queda exige los DOS', () => {
   // Con las nueve condicionadas había ejemplos de sobra para probar que cada puerta actúa por su
-  // cuenta, cada una con SU flag. SCRUM-1086 dejó una sola (`todo/p#3`), y ésa exige los DOS
+  // cuenta, cada una con SU flag. SCRUM-1086 dejó una sola (`todo/p#8`), y ésa exige los DOS
   // (tarjeta y bizum) a la vez — así que aquí se prueba lo contrario de antes: que NINGÚN flag por
   // separado basta, y que el rojo sigue nombrando la puerta que falta en cada caso.
   const real = censoF.defaultsDeLaTablaP(RAIZ);
@@ -113,10 +113,10 @@ test('🔴 con UN solo flag encendido no basta: la que queda exige los DOS', () 
   assert.equal(eTarjeta.M, 0,
     '🔴 encender solo PAYMENTS_CONNECT_ENABLED ya desbloquea la condicionada: entonces no mira bizum');
 
-  const rBizum = veredictos(html, RAIZ, censoF, soloBizum).veredictos.find((v) => v.id === 'todo/p#3');
+  const rBizum = veredictos(html, RAIZ, censoF, soloBizum).veredictos.find((v) => v.id === 'todo/p#8');
   assert.match(rBizum.problemas.join(' '), /PAYMENTS_CONNECT_ENABLED/,
     '🔴 con solo bizum encendido, el rojo ya no nombra la puerta de tarjeta que sigue cerrada');
-  const rTarjeta = veredictos(html, RAIZ, censoF, soloTarjeta).veredictos.find((v) => v.id === 'todo/p#3');
+  const rTarjeta = veredictos(html, RAIZ, censoF, soloTarjeta).veredictos.find((v) => v.id === 'todo/p#8');
   assert.match(rTarjeta.problemas.join(' '), /BIZUM_MANUAL_ENABLED/,
     '🔴 con solo tarjeta encendida, el rojo ya no nombra la puerta de bizum que sigue cerrada');
 });

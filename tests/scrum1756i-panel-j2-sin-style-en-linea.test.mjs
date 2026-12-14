@@ -17,7 +17,8 @@
 //   ② cada `style=` de main (copiado abajo, con su línea) tiene en el bloque J2 una regla con esa
 //     declaración EXACTA, y su clase la usa el fichero de donde salió;
 //   ③ las cuatro clases que PERDÍAN contra la cascada (lo midió el navegador: `.table th`,
-//     `.table td` ×2, y el `@media` de `.modal-overlay .modal`) llevan el selector que les gana;
+//     `.table td` ×2, y el `@media` de `.modal-overlay .modal`) llevan el selector que les gana
+//     (quedan tres: la del modal murió con csvImport.js en SCRUM-1955 parte 2);
 //   ④ el índice del panel carga la hoja (`hojasDeLaPagina`, el extractor único: SCRUM-676).
 // Control POSITIVO sembrado: una fuente fabricada con las tres formas de `style=` (literal, trozo de
 // plantilla y cadena que EMPIEZA por él) TIENE que dar 3; si da 0, el contador está CIEGO.
@@ -37,9 +38,9 @@ import { hojasDeLaPagina } from './_scripts-de-la-pagina.mjs';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Vuelve un `style=` literal: el aviso del importador recupera su atributo.
-    fichero: 'public/dashboard/js/csvImport.js',
-    de: `'<div class="alert csv-oculto" id="csv-alert"></div>',`,
-    a: `'<div class="alert" id="csv-alert" style="display:none"></div>',`,
+    fichero: 'public/dashboard/js/importadorVistaPrevia.js',
+    de: `'<div class="alert csv-oculto" id="imp-alert" role="alert"></div>',`,
+    a: `'<div class="alert" id="imp-alert" role="alert" style="display:none"></div>',`,
     cae: 'SCRUM-1756i · las cadenas de las cuatro vistas J2 llevan 0 style=',
   },
   {
@@ -61,13 +62,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'public/dashboard/css/styles.css',
     de: '.table th.cobros-th-importe { text-align:right }',
     a: '.cobros-th-importe { text-align:right }',
-    cae: 'SCRUM-1756i · las cuatro clases que perdían contra la cascada llevan el selector que les gana',
+    cae: 'SCRUM-1756i · las clases que perdían contra la cascada llevan el selector que les gana',
   },
 ];
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const JS = (f) => path.join(RAIZ, 'public', 'dashboard', 'js', f + '.js');
-const FICHEROS = ['cobrosView', 'csvImport', 'customerDetailView', 'customersView'];
+// SCRUM-1955 parte 2: csvImport.js se borró; la vista previa (de S2, solo lectura) hereda sus 10 clases vivas.
+const FICHEROS = ['cobrosView', 'importadorVistaPrevia', 'customerDetailView', 'customersView'];
 const HOJA = fs.readFileSync(path.join(RAIZ, 'public', 'dashboard', 'css', 'styles.css'), 'utf8');
 const INICIO_BLOQUE = '/* J2: SCRUM-1756i';
 const FIN_BLOQUE = '/* ── J3 · SCRUM-1577b';
@@ -171,33 +173,16 @@ const MODIFICADORES = [
 const REGLAS = [
   ["cobrosView", ".table th.cobros-th-importe", "text-align:right"],
   ["customersView", ".clientes-vacio-cta", "margin-top:14px"],
-  ["csvImport", ".modal-overlay .modal.csv-modal", "max-width:600px"],
-  ["csvImport", ".csv-oculto", "display:none"],
-  ["csvImport", ".csv-guia", "font-size:13px;color:var(--neutral-500);margin:0 0 12px"],
-  ["csvImport", ".csv-dropzone", "border:2px dashed var(--neutral-300);border-radius:10px;padding:18px;text-align:center;cursor:pointer;transition:border-color .15s;margin-bottom:8px"],
-  ["csvImport", ".csv-dropzone-texto", "font-size:13px;color:var(--neutral-500)"],
-  ["csvImport", ".csv-dropzone-enlace", "color:var(--green-600);font-weight:600;text-decoration:underline"],
-  ["csvImport", ".csv-separador", "text-align:center;font-size:12px;color:var(--neutral-400);margin:4px 0"],
-  ["csvImport", ".csv-pegar", "width:100%;padding:8px 10px;border:1.5px solid var(--neutral-200);border-radius:8px;font-size:12px;font-family:monospace;resize:vertical"],
-  ["csvImport", ".csv-boton-8", "width:100%;margin-top:8px"],
-  ["csvImport", ".csv-boton-12", "width:100%;margin-top:12px"],
-  ["csvImport", ".csv-boton-14", "width:100%;margin-top:14px"],
-  ["csvImport", ".csv-titulo-6", "margin:0 0 6px;font-size:16px;color:var(--neutral-900)"],
-  ["csvImport", ".csv-titulo-12", "margin:0 0 12px;font-size:16px;color:var(--neutral-900)"],
-  ["csvImport", ".csv-titulo-rechazos", "margin:14px 0 6px;font-size:16px;color:var(--neutral-900)"],
-  ["csvImport", ".csv-muestra", "padding:12px 14px;border:1px solid var(--neutral-200);border-radius:12px;background:var(--neutral-50);font-family:monospace;font-size:13px;color:var(--neutral-900);overflow-wrap:break-word"],
-  ["csvImport", ".csv-botonera", "display:flex;gap:8px;margin-top:14px"],
-  ["csvImport", ".csv-flex1", "flex:1"],
-  ["csvImport", ".csv-columna", "padding:8px 0;border-bottom:1px solid var(--neutral-100)"],
-  ["csvImport", ".csv-columna-fila", "display:flex;align-items:center;gap:10px"],
-  ["csvImport", ".csv-columna-nombre", "font-family:monospace;font-size:12px;color:var(--neutral-900);min-width:0;flex:1;overflow-wrap:break-word"],
-  ["csvImport", ".csv-flecha", "color:var(--neutral-400)"],
-  ["csvImport", ".csv-campo-select", "flex:1;min-height:44px;padding:11px 13px;border:1px solid var(--neutral-200);border-radius:12px;font-size:13px"],
-  ["csvImport", ".csv-columna-aviso", "font-size:12px;color:var(--neutral-500);margin:6px 0 0"],
-  ["csvImport", ".csv-resumen", "font-size:14px;color:var(--neutral-900);margin:0 0 4px"],
-  ["csvImport", ".csv-rechazo", "padding:6px 0;border-bottom:1px solid var(--neutral-100);font-size:13px;color:var(--neutral-700)"],
-  ["csvImport", ".csv-guia-10", "font-size:13px;color:var(--neutral-500);margin:0 0 10px"],
-  ["csvImport", ".csv-rechazos-lista", "max-height:220px;overflow-y:auto;border:1px solid var(--neutral-200);border-radius:12px;padding:0 12px"],
+  ["importadorVistaPrevia", ".csv-oculto", "display:none"],
+  ["importadorVistaPrevia", ".csv-guia", "font-size:13px;color:var(--neutral-500);margin:0 0 12px"],
+  ["importadorVistaPrevia", ".csv-dropzone", "border:2px dashed var(--neutral-300);border-radius:10px;padding:18px;text-align:center;cursor:pointer;transition:border-color .15s;margin-bottom:8px"],
+  ["importadorVistaPrevia", ".csv-dropzone-texto", "font-size:13px;color:var(--neutral-500)"],
+  ["importadorVistaPrevia", ".csv-dropzone-enlace", "color:var(--green-600);font-weight:600;text-decoration:underline"],
+  ["importadorVistaPrevia", ".csv-separador", "text-align:center;font-size:12px;color:var(--neutral-400);margin:4px 0"],
+  ["importadorVistaPrevia", ".csv-pegar", "width:100%;padding:8px 10px;border:1.5px solid var(--neutral-200);border-radius:8px;font-size:12px;font-family:monospace;resize:vertical"],
+  ["importadorVistaPrevia", ".csv-boton-8", "width:100%;margin-top:8px"],
+  ["importadorVistaPrevia", ".csv-boton-14", "width:100%;margin-top:14px"],
+  ["importadorVistaPrevia", ".csv-campo-select", "flex:1;min-height:44px;padding:11px 13px;border:1px solid var(--neutral-200);border-radius:12px;font-size:13px"],
   ["customerDetailView", ".c360-vacio", "color:var(--neutral-400);padding:24px"],
   ["customerDetailView", ".c360-identidad", "display:flex;align-items:center;gap:14px;flex:1;min-width:0"],
   ["customerDetailView", ".c360-avatar", "width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--green-500),#22d3ee);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--green-900);flex-shrink:0"],
@@ -227,12 +212,33 @@ const REGLAS = [
   ["customerDetailView", ".c360-casilla", "display:flex;align-items:center;gap:8px;font-size:13px;color:var(--neutral-600)"],
   ["customerDetailView", ".c360-oculto", "display:none"],
 ];
-// Las cuatro que el navegador vio PERDER con el selector a secas, y la regla a la que ganaba el atributo.
+// SCRUM-1955 parte 2: las 17 reglas que solo pintaba csvImport.js salen de la hoja con el fichero.
+// [selector, declaración EXACTA que tenían]. Que vuelva una al bloque es un fallo.
+const RETIRADAS_CON_EL_MODAL = [
+  [".modal-overlay .modal.csv-modal", "max-width:600px"],
+  [".csv-boton-12", "width:100%;margin-top:12px"],
+  [".csv-titulo-6", "margin:0 0 6px;font-size:16px;color:var(--neutral-900)"],
+  [".csv-titulo-12", "margin:0 0 12px;font-size:16px;color:var(--neutral-900)"],
+  [".csv-titulo-rechazos", "margin:14px 0 6px;font-size:16px;color:var(--neutral-900)"],
+  [".csv-muestra", "padding:12px 14px;border:1px solid var(--neutral-200);border-radius:12px;background:var(--neutral-50);font-family:monospace;font-size:13px;color:var(--neutral-900);overflow-wrap:break-word"],
+  [".csv-botonera", "display:flex;gap:8px;margin-top:14px"],
+  [".csv-flex1", "flex:1"],
+  [".csv-columna", "padding:8px 0;border-bottom:1px solid var(--neutral-100)"],
+  [".csv-columna-fila", "display:flex;align-items:center;gap:10px"],
+  [".csv-columna-nombre", "font-family:monospace;font-size:12px;color:var(--neutral-900);min-width:0;flex:1;overflow-wrap:break-word"],
+  [".csv-flecha", "color:var(--neutral-400)"],
+  [".csv-columna-aviso", "font-size:12px;color:var(--neutral-500);margin:6px 0 0"],
+  [".csv-resumen", "font-size:14px;color:var(--neutral-900);margin:0 0 4px"],
+  [".csv-rechazo", "padding:6px 0;border-bottom:1px solid var(--neutral-100);font-size:13px;color:var(--neutral-700)"],
+  [".csv-guia-10", "font-size:13px;color:var(--neutral-500);margin:0 0 10px"],
+  [".csv-rechazos-lista", "max-height:220px;overflow-y:auto;border:1px solid var(--neutral-200);border-radius:12px;padding:0 12px"],
+];
+// Las que el navegador vio PERDER con el selector a secas, y la regla a la que ganaba el atributo.
+// SCRUM-1955 parte 2: sale `.modal-overlay .modal.csv-modal`, que murió con csvImport.js.
 const ESPECIFICIDAD = [
   ['.table th.cobros-th-importe', '.table th {'],
   ['.table td.c360-celda-fecha', '.table td {'],
   ['.table td.c360-tabla-vacia', '.table td {'],
-  ['.modal-overlay .modal.csv-modal', '.modal-overlay .modal,'],
 ];
 const claseDe = (selector) => selector.slice(selector.lastIndexOf('.') + 1);
 const reglaEnHoja = (selector, decl) => BLOQUE.includes(`\n${selector} { ${decl} }\n`);
@@ -255,15 +261,26 @@ test('SCRUM-1756i · las cadenas de las cuatro vistas J2 llevan 0 style=', () =>
   for (const f of FICHEROS) porFichero[f] = styleEnCadenas(fs.readFileSync(JS(f), 'utf8'), f + '.js');
   const cuentas = Object.fromEntries(FICHEROS.map((f) => [f, porFichero[f].length]));
   const total = Object.values(cuentas).reduce((a, b) => a + b, 0);
-  assert.deepEqual({ total, ...cuentas }, { total: 0, cobrosView: 0, csvImport: 0, customerDetailView: 0, customersView: 0 },
+  assert.deepEqual({ total, ...cuentas }, { total: 0, cobrosView: 0, importadorVistaPrevia: 0, customerDetailView: 0, customersView: 0 },
     `style= en cadenas (línea:posición): ${JSON.stringify(porFichero)}`);
 });
 
 test('SCRUM-1756i · cada style= de main tiene en la hoja su declaración exacta y su clase en el fichero', () => {
   const falta = [];
-  for (const [fichero, linea, valor] of DE_MAIN) {
+  for (const [ficheroDeMain, linea, valor] of DE_MAIN) {
     const calc = CALCULADOS[valor];
     const decl = calc ? calc.base : valor;
+    // SCRUM-1955 parte 2: csvImport.js se borró. Su style= o murió con él (su regla NO puede seguir en
+    // el bloque) o lo pinta hoy la vista previa, y se mide contra ella.
+    let fichero = ficheroDeMain;
+    if (ficheroDeMain === 'csvImport') {
+      const retirada = RETIRADAS_CON_EL_MODAL.find((r) => r[1] === decl);
+      if (retirada) {
+        if (reglaEnHoja(retirada[0], retirada[1])) falta.push(`csvImport:${linea} «${decl}»: ${retirada[0]} se retiró con el modal y sigue en el bloque`);
+        continue;
+      }
+      fichero = 'importadorVistaPrevia';
+    }
     const reglas = REGLAS.filter((r) => r[0] === fichero && r[2] === decl && (!calc || claseDe(r[1]) === calc.clase));
     if (reglas.length === 0) { falta.push(`${fichero}:${linea} «${valor}» sin regla en la tabla`); continue; }
     const fuente = fs.readFileSync(JS(fichero), 'utf8');
@@ -273,10 +290,11 @@ test('SCRUM-1756i · cada style= de main tiene en la hoja su declaración exacta
   }
   for (const [sel, decl] of MODIFICADORES) if (!reglaEnHoja(sel, decl)) falta.push(`modificador ${sel} { ${decl} }`);
   for (const r of REGLAS) if (!reglaEnHoja(r[1], r[2])) falta.push(`regla ${r[1]} { ${r[2]} } no está en el bloque`);
+  for (const [sel, decl] of RETIRADAS_CON_EL_MODAL) if (reglaEnHoja(sel, decl)) falta.push(`regla retirada ${sel} { ${decl} } sigue en el bloque`);
   assert.deepEqual(falta, []);
 });
 
-test('SCRUM-1756i · las cuatro clases que perdían contra la cascada llevan el selector que les gana', () => {
+test('SCRUM-1756i · las clases que perdían contra la cascada llevan el selector que les gana', () => {
   for (const [selector, rival] of ESPECIFICIDAD) {
     assert.ok(HOJA.includes(rival), `SUELO: la hoja ya no lleva la regla rival «${rival}»`);
     assert.ok(BLOQUE.includes(`\n${selector} {`), `«${selector}» no está en el bloque J2: a secas pierde contra «${rival}»`);
