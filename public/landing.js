@@ -71,11 +71,14 @@
       var pintarPlazas = !!(s && typeof s.taken==='number' && s.taken>0
         && typeof s.seatsLeft==='number' && s.seatsLeft>0);
       if(s && typeof s.seatsLeft==='number' && s.seatsLeft>0){
+        // SCRUM-2061 · la escasez nace OCULTA en el marcado (con su «–» de relleno dentro) y solo se enseña
+        // DESPUÉS de escribir el número de verdad: el «–» no puede llegar a verse nunca.
+        var ap=document.getElementById('ann-plazas'), fp=document.getElementById('founding-plazas');
         if(pintarPlazas){
           var a=document.getElementById('ann-left'), f=document.getElementById('founding-left');
           if(a)a.textContent=s.seatsLeft; if(f)f.textContent=s.seatsLeft;
+          if(a&&ap)ap.hidden=false; if(f&&fp)fp.hidden=false;
         }else{
-          var ap=document.getElementById('ann-plazas'), fp=document.getElementById('founding-plazas');
           if(ap)ap.hidden=true; if(fp)fp.hidden=true;
         }
         var ab=document.getElementById('announce'), fb=document.getElementById('founding-banner');

@@ -13,7 +13,10 @@
       // ilegible tampoco se inventa un número: la frase se queda fuera.
       var pintarPlazas = !!(f && typeof f.taken === 'number' && f.taken > 0
         && typeof f.seatsLeft === 'number' && f.seatsLeft > 0);
-      document.getElementById('founding-seats').textContent = pintarPlazas
+      // SCRUM-2061 · la línea nace vacía y OCULTA (antes llevaba un «…» de relleno): se enseña solo con el número escrito.
+      var plazas = document.getElementById('founding-seats');
+      plazas.textContent = pintarPlazas
         ? 'Quedan ' + f.seatsLeft + ' de ' + f.seatsTotal + ' plazas'
         : '';
+      plazas.hidden = !pintarPlazas;
     }).catch(function () {});

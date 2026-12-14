@@ -20,7 +20,7 @@ const PLANES_HABLADOS = [
 // INCLUYE: nada de «No incluido» ni rayas. Partes, historial e informes los tiene hoy todo el que entra.
 const PLANES_FILAS = [
   ['Personas que lo usan', '1', 'hasta 5', 'hasta 15'],
-  ['Equipo con roles (jefe y técnicos)', false, true, true],
+  ['Equipo con roles (admin y operarios)', false, true, true],
   ['Trabajos con cita y asignación a técnicos', false, true, true],
   ['Partes de trabajo y albaranes con fotos y firma', true, true, true],
   ['Historial de cada trabajo: quién cambió qué y cuándo', true, true, true],

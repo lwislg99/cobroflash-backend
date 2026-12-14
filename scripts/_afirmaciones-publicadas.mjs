@@ -303,7 +303,7 @@ export const ANCLAS_564 = {
     // `sent` sin decisión (src/core/cron/cron.ts la llama para todo merchant, sin flag).
   },
   'faq/div#1': {
-    texto: 'Exacto — por eso esto ES WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y albaranes en el mismo sitio.',
+    texto: 'Exacto — por eso esto es WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y albaranes en el mismo sitio.',
     anclas: [FIRMA, RECORDATORIO_FIRMA],
     // SCRUM-1551d (22-oct-2026): «facturas» → «albaranes» es L1, firmado en SCRUM-1551 c.20256
     // (propuesta de c.20249 y del tramo 1551c). Mismas anclas: la firma y su seguimiento.
@@ -331,9 +331,9 @@ export const ANCLAS_564 = {
   //    éstas (`todo/p#3` y `precios/th#4`); las demás se declaran igual, porque son capacidades.
   'todo/p#3': { texto: 'Cada trabajo, con su cita y su técnico. El parte se hace en el móvil, con fotos y firma.', anclas: [CITA, ASIGNACION, PARTE_FOTOS, PARTE_FIRMA] },
   'todo/p#4': { texto: 'El presupuesto sale por WhatsApp y, si tu cliente no contesta, YaQu se lo recuerda.', anclas: [WHATSAPP, RECORDATORIO_FIRMA] },
-  'todo/p#7': { texto: 'Margen de cada presupuesto, gastos y resumen semanal. Y tu equipo con roles (admin / técnico).', anclas: [MARGEN, GASTO_FOTO, RESUMEN_SEMANAL, ROLES] },
+  'todo/p#7': { texto: 'Margen de cada presupuesto, gastos y resumen semanal. Y tu equipo con roles (admin y operarios).', anclas: [MARGEN, GASTO_FOTO, RESUMEN_SEMANAL, ROLES] },
   'como/p#2': { texto: 'Del catálogo de tu oficio, ajustas cantidades y el total se calcula solo. O le cuentas el trabajo a la IA y te propone las líneas.', anclas: [CATALOGO, IA_PRESUPUESTO] },
-  'precios/th#2': { texto: 'Equipo con roles (jefe y técnicos)', anclas: [ROLES] },
+  'precios/th#2': { texto: 'Equipo con roles (admin y operarios)', anclas: [ROLES] },
   'precios/th#3': { texto: 'Trabajos con cita y asignación a técnicos', anclas: [CITA, ASIGNACION] },
   'precios/th#4': { texto: 'Partes de trabajo y albaranes con fotos y firma', anclas: [PARTE_FOTOS, PARTE_FIRMA, ALBARAN_FIRMA] },
   'precios/th#5': { texto: 'Historial de cada trabajo: quién cambió qué y cuándo', anclas: [HISTORIAL_TRABAJO] },
