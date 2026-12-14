@@ -16,7 +16,6 @@ import assert from 'node:assert/strict';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 
 const LLAMADA = "  const silencio = await quitarSilencio(tx, merchantId, id);\n";
-const BORRADO = '  const r = await desvincularYBorrar(tx, merchantId, id);\n';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
