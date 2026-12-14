@@ -160,6 +160,16 @@ export const DESCARTADAS = {
     motivo: 'marca CONDICION por «gratis», y es la PREGUNTA DEL CLIENTE, no una promesa de YaQu. '
       + 'Lo gratis que se nombra es WhatsApp, no el producto.',
   },
+  // SCRUM-2048 e (14-dic-2026) · texto elegido por el fundador (tarjeta comision-tarjeta-portada, 11:27:15Z,
+  // «proximamente»). NO se declara en ANCLAS_564: anclada a la ruta de la tarjeta saldría FALSA (el cobro con tarjeta
+  // no se alcanza hoy, flag de Connect apagado), y eso es justo lo que la frase DICE. Lo que la hace verdad es su
+  // «(próximamente)», y quitarlo la tumba en scrum2048d ⑤, en las tres pantallas. Si un día se quita el
+  // «(próximamente)», esta entrada caduca (el texto ya no es el de aquí) y la frase vuelve SIN DECLARAR.
+  'precios/p#3': {
+    texto: 'Cobro con tarjeta (próximamente): 0,9 % por cobro',
+    motivo: 'marca el COBRO por «tarjeta», y no afirma que hoy se pueda cobrar: anuncia que llegará y con qué '
+      + 'comisión. La condición va DENTRO del texto («próximamente»), firmada por el fundador.',
+  },
 };
 
 /** Un ancla que no es un símbolo del código sino un recuento del propio marcado. */

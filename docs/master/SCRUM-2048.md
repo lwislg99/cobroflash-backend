@@ -513,3 +513,30 @@ esta rama.
 | capturas a 390 y 1440 de la portada (primera pantalla y entera) y de precios | `D:/MILLONARIO/cobroFlash/panel-yaqu/portada-2048-e-{390,1440}.png` (enteras), `portada-2048-e-{390,1440}-pliegue.png`, `precios-2048-e-{390,1440}.png`, y del panel `planes-2048-e-{390,1440}.png` |
 | «IVA incluido» en portada, precios y Planes | las mismas capturas; y `scrum2048d` ② |
 | tabla solo con lo que cada plan incluye | las mismas capturas; y `scrum2048d` ④ |
+
+### ③ La comisión de tarjeta: decidida por el fundador — «próximamente»
+
+**Autoridad (cita literal).** Tarjeta `comision-tarjeta-portada` del panel, 2026-12-14T11:27:15Z: «proximamente». La opción
+que eligió decía: «Cobro con tarjeta (próximamente): 0,9 % por cobro». Sustituye al STOP de arriba (que se queda, como registro).
+
+| dónde | antes | después |
+|---|---|---|
+| portada, cabecera de #precios (bajo «Pagando el año, 2 meses gratis.») | (no estaba) | Cobro con tarjeta (próximamente): 0,9 % por cobro |
+| `precios.html`, bajo «14 días gratis, sin tarjeta…» | (no estaba) | Cobro con tarjeta (próximamente): 0,9 % por cobro |
+| Planes, SOLO en `receipt` (donde la comisión real no se pinta) | (nada) | Cobro con tarjeta (próximamente): 0,9 % por cobro |
+| Planes, fuera de `receipt` | + 0,9 % solo cuando cobras con tarjeta · Bizum y transferencia, gratis | igual: esa rama no se toca |
+
+Va ENCIMA de la tabla, no debajo: así no entra en lo que `scrum2048d` ① compara tras `</table>`. No se toca Stripe, ni el cobro,
+ni `APPLICATION_FEE_BPS`: la cifra está escrita, como en el panel.
+
+**Test:** `scrum2048d` ⑤ — en la portada, en `precios.html` y en el panel en `receipt`, toda mención del 0,9 % tiene que ser la
+frase con «(próximamente)»; y fuera de `receipt` el panel sigue con la comisión real. Quitar el «(próximamente)» lo tumba en
+CADA una de las tres pantallas (comprobado una a una); la mutación declarada es la de la portada.
+
+**El censo de afirmaciones publicadas (`scrum564`) la vio, como debe:** 20 → 21. Se declara en `DESCARTADAS`
+(`scripts/_afirmaciones-publicadas.mjs`), con su motivo: el léxico la marca por «tarjeta», pero no afirma que hoy se pueda
+cobrar; la condición va dentro del texto. No va en `ANCLAS_564`: anclada a la ruta de la tarjeta sale FALSA (Connect
+apagado), que es justo lo que la frase dice, y la metería en la medida de huecos de `scrum564b`/`scrum568`, que sirve para
+elegir una frase que el fundador ya eligió. Trinquete actualizado en `scrum564`: 21 afirmaciones, DESCARTADA 2 → 3, falsas
+siguen siendo dos. Si alguien quita el «(próximamente)», cae `scrum2048d` ⑤ y, además, la entrada caduca y `scrum564` la da
+SIN DECLARAR.

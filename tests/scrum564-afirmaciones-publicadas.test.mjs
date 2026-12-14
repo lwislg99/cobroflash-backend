@@ -40,8 +40,11 @@ const html = leerLanding(RAIZ);
 // SCRUM-2048 (13-dic-2026) · 19 → 20 y CON_ANCLA 14 → 15, por la portada nueva: entran `todo/p#8` y
 // `precios/th#4` (partes y albaranes) y sale `precios/li#2` (firma digital, que pasa a un texto que
 // el léxico no marca y que se declara igual). Las falsas siguen siendo DOS.
-const AFIRMACIONES = 20;
-const GRUPOS_HOY = { [CON_ANCLA]: 15, [FALSA]: 2, [ANCLA_A_DECLARAR]: 1, [DESCARTADA]: 2 };
+// SCRUM-2048 e (14-dic-2026) · 20 → 21 y DESCARTADA 2 → 3: entra `precios/p#3`, «Cobro con tarjeta (próximamente): 0,9 %
+// por cobro» (texto del fundador, tarjeta comision-tarjeta-portada, 11:27:15Z). Descartada con su motivo en `DESCARTADAS`:
+// no afirma que hoy se pueda, lo dice su «(próximamente)», y ése lo vigila scrum2048d ⑤. Las falsas siguen siendo DOS.
+const AFIRMACIONES = 21;
+const GRUPOS_HOY = { [CON_ANCLA]: 15, [FALSA]: 2, [ANCLA_A_DECLARAR]: 1, [DESCARTADA]: 3 };
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // SUELO · contar 28 y medir 12 sería peor que no medir
@@ -56,7 +59,7 @@ test('SUELO · las cinco secciones existen y ninguna sale vacía', () => {
   }
 });
 
-test('SUELO · el censo llega a las 20 afirmaciones, ni menos ni más', (t) => {
+test('SUELO · el censo llega a las 21 afirmaciones, ni menos ni más', (t) => {
   nombreEscrito(t, `SUELO · el censo llega a las ${AFIRMACIONES} afirmaciones, ni menos ni más`);
   const c = censar(html);
   assert.equal(c.afirman.length, AFIRMACIONES,
@@ -111,7 +114,7 @@ test('CONTROL POSITIVO · el mecanismo distingue un ancla viva de una inventada'
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // LOS TRES GRUPOS · derivados, no declarados
 // ═════════════════════════════════════════════════════════════════════════════════════════
-test('cada una de las 20 tiene veredicto, y ninguna se queda sin declarar', (t) => {
+test('cada una de las 21 tiene veredicto, y ninguna se queda sin declarar', (t) => {
   nombreEscrito(t, `cada una de las ${AFIRMACIONES} tiene veredicto, y ninguna se queda sin declarar`);
   const r = veredictos(html, RAIZ, censoF);
   assert.equal(r.total, AFIRMACIONES, '🔴 el total de afirmaciones no es el medido');
