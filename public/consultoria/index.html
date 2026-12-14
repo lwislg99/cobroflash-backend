@@ -141,14 +141,29 @@
      (logs, escáneres, subidas). Orden del fundador (panel, tarjeta subida-escaparate-qa, 14-dic 11:07:06Z y 11:10:41Z). -->
 <!-- SCRUM-2054: casos ya automatizados. Orden del fundador (panel, tarjeta escaparate-automatizaciones,
      14-dic 09:52:22Z): «montalo con la estetica nuestra y metelo en la pagina ya mismo». -->
-<section id="casos" class="capa" data-pose="nube" aria-labelledby="casos-t"><div class="wrap sec casos">
+<!-- SCRUM-2056: la oficina automatizada. Un sistema por departamento, con su mini demo (casos.js); «En uso» solo en
+     los que ya funcionan de verdad (QA autónomo, revisor nocturno, YaQu ERP). La figura de puntos de la página toma
+     aquí la forma de la oficina (pose «casos»). Orden del fundador (panel, 14-dic 11:12:36Z y 12:25:48Z). -->
+<section id="casos" class="capa" data-pose="casos" aria-labelledby="casos-t"><div class="wrap sec casos">
   <div class="kick">Casos</div>
   <h2 id="casos-t">Lo que ya hemos automatizado.</h2>
-  <p class="p">Sistemas que ya funcionan. Cada uno tiene una demo que puedes abrir y tocar.</p>
-  <ul class="casos-lista">
-    <li class="caso iris-caja">
+  <p class="p">Un sistema por departamento, cada uno con una demo que puedes tocar. Los que llevan «En uso» ya funcionan cada día.</p>
+  <div class="cs-titulo" aria-hidden="true"><span id="cs-titulo-t">Calidad</span><canvas id="cs-titulo"></canvas></div>
+  <div class="cs-deps" role="tablist" aria-label="Departamentos">
+    <button role="tab" id="cs-t-calidad" aria-controls="cs-p-calidad" aria-selected="true" type="button">Calidad</button>
+    <button role="tab" id="cs-t-ventas" aria-controls="cs-p-ventas" aria-selected="false" tabindex="-1" type="button">Ventas</button>
+    <button role="tab" id="cs-t-atencion" aria-controls="cs-p-atencion" aria-selected="false" tabindex="-1" type="button">Atención al cliente</button>
+    <button role="tab" id="cs-t-finanzas" aria-controls="cs-p-finanzas" aria-selected="false" tabindex="-1" type="button">Finanzas</button>
+    <button role="tab" id="cs-t-operaciones" aria-controls="cs-p-operaciones" aria-selected="false" tabindex="-1" type="button">Operaciones</button>
+    <button role="tab" id="cs-t-marketing" aria-controls="cs-p-marketing" aria-selected="false" tabindex="-1" type="button">Marketing</button>
+    <button role="tab" id="cs-t-rrhh" aria-controls="cs-p-rrhh" aria-selected="false" tabindex="-1" type="button">RRHH</button>
+    <button role="tab" id="cs-t-it" aria-controls="cs-p-it" aria-selected="false" tabindex="-1" type="button">IT</button>
+    <button role="tab" id="cs-t-yaqu" aria-controls="cs-p-yaqu" aria-selected="false" tabindex="-1" type="button">YaQu ERP</button>
+  </div>
+  <div class="cs-paneles">
+    <div class="caso iris-caja cs-panel" role="tabpanel" id="cs-p-calidad" aria-labelledby="cs-t-calidad" tabindex="0">
       <span class="iris" aria-hidden="true"></span>
-      <div class="caso-cab"><span class="caso-area">Calidad</span><span class="caso-n" aria-hidden="true">01</span></div>
+      <div class="caso-cab"><span class="caso-area">Calidad</span><span class="cs-sellos"><span class="cs-sello cs-uso">En uso</span><span class="cs-sello">Te lo montamos a medida</span></span></div>
       <h3>QA autónomo</h3>
       <p>Prueba una web en ordenador, Android e iPhone, separa los fallos de verdad del ruido y te dice si una versión se puede subir.</p>
       <ul class="caso-puntos">
@@ -159,9 +174,114 @@
         <li>Versiones de cada servicio comparadas entre entornos</li>
         <li>Un veredicto antes de subir, con sus motivos</li>
       </ul>
-      <a class="lnk caso-ir" href="/consultoria/qa-autonomo/">Abrir la demo</a>
-    </li>
-  </ul>
+      <div class="cs-mini" data-mini="calidad"></div>
+      <a class="lnk caso-ir" href="/consultoria/qa-autonomo/">Abrir la demo completa</a>
+    </div>
+    <div class="caso iris-caja cs-panel" role="tabpanel" id="cs-p-ventas" aria-labelledby="cs-t-ventas" tabindex="0" hidden>
+      <span class="iris" aria-hidden="true"></span>
+      <div class="caso-cab"><span class="caso-area">Ventas</span><span class="cs-sellos"><span class="cs-sello">Te lo montamos a medida</span></span></div>
+      <h3>Consultas ordenadas por prioridad</h3>
+      <p>Junta las consultas que llegan por la web, el correo y el teléfono, y te dice a quién llamar primero y por qué.</p>
+      <ul class="caso-puntos">
+        <li>Cada consulta, registrada en un solo sitio</li>
+        <li>Una puntuación con su motivo, no una caja negra</li>
+        <li>Recordatorio de seguimiento para cada una</li>
+      </ul>
+      <div class="cs-mini" data-mini="ventas"></div>
+      <a class="lnk caso-ir" href="#contacto">Cuéntanos tu caso</a>
+    </div>
+    <div class="caso iris-caja cs-panel" role="tabpanel" id="cs-p-atencion" aria-labelledby="cs-t-atencion" tabindex="0" hidden>
+      <span class="iris" aria-hidden="true"></span>
+      <div class="caso-cab"><span class="caso-area">Atención al cliente</span><span class="cs-sellos"><span class="cs-sello">Te lo montamos a medida</span></span></div>
+      <h3>Bandeja con respuesta propuesta</h3>
+      <p>Lee cada mensaje, lo clasifica y deja preparada una respuesta. Una persona la revisa antes de enviarla.</p>
+      <ul class="caso-puntos">
+        <li>Mensajes clasificados por tipo y urgencia</li>
+        <li>Respuesta propuesta con los datos del cliente</li>
+        <li>Nada sale sin que alguien lo apruebe</li>
+      </ul>
+      <div class="cs-mini" data-mini="atencion"></div>
+      <a class="lnk caso-ir" href="#contacto">Cuéntanos tu caso</a>
+    </div>
+    <div class="caso iris-caja cs-panel" role="tabpanel" id="cs-p-finanzas" aria-labelledby="cs-t-finanzas" tabindex="0" hidden>
+      <span class="iris" aria-hidden="true"></span>
+      <div class="caso-cab"><span class="caso-area">Finanzas y administración</span><span class="cs-sellos"><span class="cs-sello">Te lo montamos a medida</span></span></div>
+      <h3>Gastos desde la foto del ticket</h3>
+      <p>Haces una foto al ticket y el sistema rellena el gasto y lo asigna a su trabajo. Tú solo confirmas.</p>
+      <ul class="caso-puntos">
+        <li>Proveedor, fecha, importe y categoría, leídos de la foto</li>
+        <li>Cada gasto, en el trabajo al que pertenece</li>
+        <li>El cierre de mes sale con un informe</li>
+      </ul>
+      <div class="cs-mini" data-mini="finanzas"></div>
+      <a class="lnk caso-ir" href="#contacto">Cuéntanos tu caso</a>
+    </div>
+    <div class="caso iris-caja cs-panel" role="tabpanel" id="cs-p-operaciones" aria-labelledby="cs-t-operaciones" tabindex="0" hidden>
+      <span class="iris" aria-hidden="true"></span>
+      <div class="caso-cab"><span class="caso-area">Operaciones</span><span class="cs-sellos"><span class="cs-sello">Te lo montamos a medida</span></span></div>
+      <h3>Reparto de los trabajos del día</h3>
+      <p>Reparte los trabajos de mañana entre el equipo según la zona, la duración y quién sabe hacer cada cosa.</p>
+      <ul class="caso-puntos">
+        <li>Agenda de cada persona, con su ruta</li>
+        <li>Avisos cuando un trabajo se alarga</li>
+        <li>Cambios de última hora, recolocados solos</li>
+      </ul>
+      <div class="cs-mini" data-mini="operaciones"></div>
+      <a class="lnk caso-ir" href="#contacto">Cuéntanos tu caso</a>
+    </div>
+    <div class="caso iris-caja cs-panel" role="tabpanel" id="cs-p-marketing" aria-labelledby="cs-t-marketing" tabindex="0" hidden>
+      <span class="iris" aria-hidden="true"></span>
+      <div class="caso-cab"><span class="caso-area">Marketing</span><span class="cs-sellos"><span class="cs-sello">Te lo montamos a medida</span></span></div>
+      <h3>Publicaciones de la semana</h3>
+      <p>Prepara las publicaciones de la semana con tus trabajos terminados. Quedan pendientes hasta que las apruebas.</p>
+      <ul class="caso-puntos">
+        <li>Borradores a partir de fotos de tus trabajos</li>
+        <li>Un calendario de la semana, ya repartido</li>
+        <li>Nada se publica sin tu aprobación</li>
+      </ul>
+      <div class="cs-mini" data-mini="marketing"></div>
+      <a class="lnk caso-ir" href="#contacto">Cuéntanos tu caso</a>
+    </div>
+    <div class="caso iris-caja cs-panel" role="tabpanel" id="cs-p-rrhh" aria-labelledby="cs-t-rrhh" tabindex="0" hidden>
+      <span class="iris" aria-hidden="true"></span>
+      <div class="caso-cab"><span class="caso-area">RRHH</span><span class="cs-sellos"><span class="cs-sello">Te lo montamos a medida</span></span></div>
+      <h3>Alta de una persona nueva</h3>
+      <p>Cuando entra alguien al equipo, el alta se hace sola, paso a paso, y cada responsable ve lo que le toca.</p>
+      <ul class="caso-puntos">
+        <li>Lista de pasos que se completa sola</li>
+        <li>Cuentas y accesos creados el primer día</li>
+        <li>Formación de la primera semana, asignada</li>
+      </ul>
+      <div class="cs-mini" data-mini="rrhh"></div>
+      <a class="lnk caso-ir" href="#contacto">Cuéntanos tu caso</a>
+    </div>
+    <div class="caso iris-caja cs-panel" role="tabpanel" id="cs-p-it" aria-labelledby="cs-t-it" tabindex="0" hidden>
+      <span class="iris" aria-hidden="true"></span>
+      <div class="caso-cab"><span class="caso-area">IT</span><span class="cs-sellos"><span class="cs-sello cs-uso">En uso</span><span class="cs-sello">Te lo montamos a medida</span></span></div>
+      <h3>Revisor nocturno</h3>
+      <p>Cada noche revisa los cambios del día en el código y deja un informe por la mañana con lo que pide atención.</p>
+      <ul class="caso-puntos">
+        <li>Cada cambio, revisado mientras el equipo duerme</li>
+        <li>Lo que bloquea, separado de lo que solo conviene mirar</li>
+        <li>Un informe corto a primera hora</li>
+      </ul>
+      <div class="cs-mini" data-mini="it"></div>
+      <a class="lnk caso-ir" href="#contacto">Cuéntanos tu caso</a>
+    </div>
+    <div class="caso iris-caja cs-panel" role="tabpanel" id="cs-p-yaqu" aria-labelledby="cs-t-yaqu" tabindex="0" hidden>
+      <span class="iris" aria-hidden="true"></span>
+      <div class="caso-cab"><span class="caso-area">YaQu ERP</span><span class="cs-sellos"><span class="cs-sello cs-uso">En uso</span><span class="cs-sello">Te lo montamos a medida</span></span></div>
+      <h3>YaQu ERP</h3>
+      <p>Nuestro propio ERP para empresas de servicios. Recorre sus módulos desde el menú de la ventana.</p>
+      <ul class="caso-puntos">
+        <li>Trabajos, presupuestos, clientes y gastos en un solo sitio</li>
+        <li>El margen de cada trabajo, al día</li>
+        <li>Todo desde el móvil y el ordenador</li>
+      </ul>
+      <div class="cs-mini" data-mini="yaqu"></div>
+      <a class="lnk caso-ir" href="https://yaqu.app/">Conoce YaQu ERP</a>
+    </div>
+  </div>
 </div></section>
 
 <section class="faldon capa" id="herramientas" aria-labelledby="faldon-t" data-pose="nube">
@@ -239,5 +359,7 @@
 <script src="/consultoria/particulas.js"></script>
 <script src="/consultoria/consultoria.js"></script>
 <script src="/consultoria/holo.js"></script>
+<script src="/consultoria/casos.js"></script>
+<script src="/consultoria/cursor.js"></script>
 </body>
 </html>
