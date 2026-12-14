@@ -12,6 +12,7 @@ import { z } from 'zod'; // SCRUM-1833b
 import { desligarClienteEnBorrado } from '../messaging/domain/registroDeEnvios'; // SCRUM-1868d: el ÚNICO escritor de email_messages (scrum508, scrum475 2B)
 import { diaExiste } from '../../core/zonaDelMerchant'; // SCRUM-1833b: solo se importa
 import { reservarNumeroDeCliente } from './numeroDeCliente'; // SCRUM-1906
+import { quitarSilencio, type BaseDelSilencio } from '../../core/envios/silencio'; // SCRUM-2041b: la puerta se usa, no se cambia
 
 // SCRUM-1905: exportada para que el alta de los importadores (`altaConNumero`) nazca con su token
 // igual que la del panel, con el MISMO generador (un cliente importado es un cliente entero).
@@ -703,7 +704,7 @@ export async function borrarClienteYSusDocumentos(
     quoteRequest: { deleteMany: Function };
     whatsAppMessage: { updateMany: Function };
     emailMessage: Parameters<typeof desligarClienteEnBorrado>[0]['emailMessage'];
-  },
+  } & BaseDelSilencio,
   merchantId: number,
   id: number,
 ) {
@@ -726,6 +727,12 @@ export async function borrarClienteYSusDocumentos(
   // guard y `fusionClientes.ts:183` ya la escribe con `updateMany` desde fuera: mismo precedente.
   await tx.whatsAppMessage.updateMany({ where: { merchantId, customerId: id }, data: { customerId: null } });
   await desligarClienteEnBorrado(tx, merchantId, id);
+  // ⑤ SCRUM-2041b · su entrada en la lista de silenciados del comercio (`merchants.flags`, SCRUM-1915). ANTES de
+  // borrar la fila: la puerta comprueba que el cliente es del comercio, y sin fila contesta `not_found` y no escribe.
+  const silencio = await quitarSilencio(tx, merchantId, id);
+  // `not_found` aquí es imposible (se acaba de leer arriba): se lanza y se deshace todo. `no_comprobable` (la lista no
+  // se puede leer) NO bloquea: el borrado del cliente no depende de un dato del comercio que ya estaba roto.
+  if (!silencio.ok && silencio.motivo === 'not_found') throw new Error('SCRUM-2041b: el cliente desapareció a mitad de su borrado');
   const r = await desvincularYBorrar(tx, merchantId, id);
   if (r.count > 0) await tx.attachment.deleteMany({ where: { merchantId, entityType: 'customer', entityId: id } });
   return r;

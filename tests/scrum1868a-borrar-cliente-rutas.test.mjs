@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { inyectarBase, moduloDeDist } from './_envio-doblado.mjs';
+import { silencioDoblado } from './_silencio-doblado.mjs'; // SCRUM-2041b: borrar un cliente recoge su silencio
 import { reqDeSesion } from './_arnes-de-router.mjs';
 import { telefonoDePrueba } from '../scripts/_telefonos-prueba.mjs'; // SCRUM-262: rango imposible 340
 
@@ -144,7 +145,7 @@ function tabla(nombre) {
   };
 }
 
-inyectarBase(Object.assign({}, ...TABLAS.map(tabla)), ['../dist/modules/system/customerAdmin.js', '../dist/modules/system/app/routes/customersAdmin.routes.js']);
+inyectarBase(Object.assign({}, ...TABLAS.map(tabla), silencioDoblado), ['../dist/modules/system/customerAdmin.js', '../dist/modules/system/app/routes/customersAdmin.routes.js']);
 
 // Primera trampa: la transacción de verdad es «todo o nada». La foto se restaura si el callback lanza.
 const modPrisma = requiere.cache[requiere.resolve('../dist/core/db/prisma.js')].exports;

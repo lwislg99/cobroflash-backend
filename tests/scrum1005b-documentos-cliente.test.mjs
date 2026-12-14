@@ -24,6 +24,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { inyectarBase, moduloDeDist } from './_envio-doblado.mjs';
+import { silencioDoblado } from './_silencio-doblado.mjs'; // SCRUM-2041b: borrar un cliente recoge su silencio
 import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const requiere = createRequire(import.meta.url);
@@ -115,7 +116,7 @@ const respuestas = {
     return { count: antes - attachments.length };
   },
 };
-inyectarBase(respuestas, ['../dist/modules/system/customerAdmin.js']);
+inyectarBase({ ...respuestas, ...silencioDoblado }, ['../dist/modules/system/customerAdmin.js']);
 
 const express = requiere('express');
 const ca = moduloDeDist('../dist/modules/system/customerAdmin.js');
