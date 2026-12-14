@@ -15,6 +15,9 @@
 //     rótulos de los botones dibujados son los del panel.
 //   ⑤ ni cobros, ni facturas, ni Hacienda (reglas 17, 24 y 26).
 //   ⑥ el patrón ARIA del menú (tablist), en el marcado.
+//   ⑦ (SCRUM-2057c) el menú es el del panel ENTERO: cada entrada de su barra está, salvo las que se declaran fuera con su
+//     motivo; y las que el panel esconde en España (facturación y cobros) salen con «En construcción», pantalla vacía y sin
+//     verbo, promesa ni fecha.
 //
 // ⚠️ NO mide el aspecto ni el teclado en un navegador: eso es el banco de docs/master/SCRUM-2057.md y los guards de
 // navegador (contraste, toque, a11y, CLS).
@@ -47,8 +50,15 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     // Una pantalla que el panel no tiene se cuela como si lo fuera.
     fichero: 'public/index.html',
     de: 'role="tab" id="dt-gastos" aria-controls="dp-gastos"',
-    a: 'role="tab" id="dt-informes" aria-controls="dp-gastos"',
+    a: 'role="tab" id="dt-agenda" aria-controls="dp-gastos"',
     cae: 'SCRUM-2057 · ① cada pantalla es una vista del panel real y cada bloque está declarado con su prueba',
+  },
+  {
+    // Cobros pierde su «En construcción» en la barra: se leería como algo que ya funciona.
+    fichero: 'public/index.html',
+    de: '<span>Cobros</span><span class="rp-obra">En construcción</span>',
+    a: '<span>Cobros</span>',
+    cae: 'SCRUM-2057 · ⑦ el menú es el del panel entero, y lo que el panel esconde en España va «En construcción»',
   },
 ];
 
@@ -57,8 +67,17 @@ const SELLO = '<span class="pronto">Próximamente</span>';
 // Las pantallas de la réplica → la vista del panel real que copian (`data-view` en public/dashboard/index.html).
 // `null` = pantalla propia de la demo, que el panel no tiene como tal: TODO lo que lleva dentro va en bloques declarados.
 const PANTALLAS = {
-  inicio: 'home', trabajos: 'jobs', presupuestos: 'quotes-list', clientes: 'customers', productos: 'products',
-  gastos: 'expenses', importar: null,
+  inicio: 'home', solicitudes: 'quote-requests', trabajos: 'jobs', presupuestos: 'quotes-list', albaranes: 'albaranes',
+  partes: 'partes-oficina', facturas: 'invoices', cobros: 'cobros', clientes: 'customers', productos: 'products',
+  proveedores: 'providers', gastos: 'expenses', informes: 'reports', recibidas: 'facturas-recibidas', importar: null,
+  equipo: 'team', planes: 'plans', ajustes: 'settings',
+};
+// ⑦ Lo que el panel esconde en España (`data-oculta-en-modo="receipt"`): sale, pero «En construcción», vacía.
+const EN_CONSTRUCCION = ['facturas', 'cobros', 'recibidas'];
+const OBRA = '<span class="rp-obra">En construcción</span>';
+// ⑦ Las entradas del panel que NO salen en la réplica, con su motivo. Cualquier otra que falte, cae.
+const FUERA_DEL_MENU = {
+  'libro-registro': 'su nombre no se pinta en la portada (orden del orquestador, 14-dic; reglas 17 y 26)',
 };
 
 // [fichero, texto que tiene que estar] · medido contra origin/main 5d87759a1 el 14-dic-2026.
@@ -93,6 +112,43 @@ const CAPACIDADES = {
   margen: {
     enMain: true,
     prueba: [['src/modules/expenses/app/routes/expenses.routes.ts', "router.get('/margin/:quoteId'"]],
+  },
+  solicitudes: {
+    enMain: true,
+    prueba: [['src/modules/quoteRequests/app/routes/quoteRequests.routes.ts', "router.patch('/:id'"],
+      ['src/modules/quoteRequests/app/routes/attachments.routes.ts', "router.get('/:id'"]],
+  },
+  albaranes: {
+    enMain: true,
+    prueba: [['src/modules/jobs/domain/albaran.service.ts', "export const ALBARAN_ESTADOS = ['borrador', 'emitido', 'firmado'] as const;"]],
+  },
+  'partes-oficina': {
+    enMain: true,
+    prueba: [['src/modules/jobs/app/routes/partes.routes.ts', "router.get('/oficina/pendientes'"],
+      ['src/modules/jobs/app/routes/partes.routes.ts', "router.post('/:id/firmar'"]],
+  },
+  proveedores: {
+    enMain: true,
+    prueba: [['src/modules/providers/app/routes/providers.routes.ts', "router.post('/', requireRole('admin')"]],
+  },
+  informes: {
+    enMain: true,
+    prueba: [['src/modules/reports/app/routes/reports.routes.ts', "router.get('/pl'"],
+      ['public/dashboard/js/reportsView.js', 'Informe de rentabilidad']],
+  },
+  equipo: {
+    enMain: true,
+    prueba: [['src/modules/team/app/routes/team.routes.ts', "router.post('/:id/resend'"],
+      ['public/dashboard/js/teamView.js', "return member.role === 'admin' ? 'Admin' : 'Operario';"]],
+  },
+  planes: {
+    enMain: true,
+    prueba: [['public/dashboard/js/plansView.js', "const PLANES_IVA = 'IVA&nbsp;incluido';"]],
+  },
+  ajustes: {
+    enMain: true,
+    prueba: [['public/dashboard/js/settingsSubmenus.js', "empresa: 'Empresa',"], ['public/dashboard/js/settingsSubmenus.js', "avisos: 'Avisos',"],
+      ['public/dashboard/js/settingsSubmenus.js', "publica: 'Tu página pública',"], ['public/dashboard/js/settingsSubmenus.js', "marca: 'Marca',"]],
   },
   ticket: {
     enMain: false,
@@ -234,10 +290,20 @@ test('SCRUM-2057 · ④ es una réplica: las clases y los rótulos son los del p
 });
 
 test('SCRUM-2057 · ⑤ ni cobros, ni facturas, ni Hacienda', () => {
-  const texto = limpio(seccion());
+  const s = seccion();
+  const texto = limpio(s);
   assert.ok(texto.length > 500, '🔴 CIEGO: la sección sale casi vacía');
-  assert.doesNotMatch(texto, /factur|verifactu|hacienda|aeat|legal/i, '🔴 afirmación fiscal en la demo (reglas 17 y 26)');
-  assert.doesNotMatch(texto, /tarjeta|bizum|cobr|pago online|pagar/i, '🔴 la demo habla de cobros (regla 24)');
+  assert.doesNotMatch(texto, /verifactu|hacienda|aeat|legal|libro de registro|libro registro/i, '🔴 afirmación fiscal en la demo (reglas 17 y 26)');
+  // Facturación y cobros SOLO como nombre de una entrada «En construcción» (⑦): fuera de ellas, ni una palabra.
+  let resto = s;
+  for (const id of EN_CONSTRUCCION) {
+    resto = resto.replace(pestanas(s).find((t) => t.id === id)?.html ?? '', '');
+    resto = resto.replace(panel(s, id).html, '');
+  }
+  const fuera = limpio(resto);
+  assert.ok(fuera.length > 500, '🔴 CIEGO: quitar las entradas en construcción ha vaciado la sección');
+  assert.doesNotMatch(fuera, /factur/i, '🔴 la demo habla de facturas fuera de una entrada «En construcción» (reglas 17 y 26)');
+  assert.doesNotMatch(fuera, /tarjeta|bizum|cobr|pago online|pagar/i, '🔴 la demo habla de cobros fuera de una entrada «En construcción» (regla 24)');
 });
 
 test('SCRUM-2057 · ⑥ el menú sigue el patrón ARIA', () => {
@@ -259,4 +325,33 @@ test('SCRUM-2057 · ⑥ el menú sigue el patrón ARIA', () => {
   assert.match(leer('public/index.html'), /<script\b[^>]*\bsrc="\/portada-dentro\.js"[^>]*>/);
   const js = leer('public/portada-dentro.js');
   for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End']) assert.ok(js.includes(`'${k}'`), `🔴 el menú no responde a ${k}`);
+});
+
+test('SCRUM-2057 · ⑦ el menú es el del panel entero, y lo que el panel esconde en España va «En construcción»', () => {
+  const s = seccion();
+  const panelReal = leer('public/dashboard/index.html');
+  const vistasReales = [...panelReal.matchAll(/<button\b[^>]*\bclass="nav-item"[^>]*\bdata-view="([a-z-]+)"[^>]*>/g)].map((m) => m[1]);
+  assert.ok(vistasReales.length >= 15, `🔴 CIEGO: sólo leo ${vistasReales.length} entradas en la barra del panel`);
+  const copiadas = new Set(Object.values(PANTALLAS).filter(Boolean));
+  const faltan = vistasReales.filter((v) => !copiadas.has(v) && !(v in FUERA_DEL_MENU));
+  assert.deepEqual(faltan, [], '🔴 el panel tiene entradas que la réplica no enseña: añádelas o decláralas en FUERA_DEL_MENU con su motivo');
+  for (const v of Object.keys(FUERA_DEL_MENU)) assert.ok(vistasReales.includes(v), `🔴 «${v}» está declarada fuera y el panel ya no la tiene`);
+  // Lo que el panel esconde en España (modo justificante) es EXACTAMENTE lo que va «En construcción» (o fuera, declarado).
+  const ocultasEnEs = [...panelReal.matchAll(/<button\b[^>]*\bdata-view="([a-z-]+)"[^>]*\bdata-oculta-en-modo="receipt"[^>]*>/g)].map((m) => m[1]);
+  assert.ok(ocultasEnEs.length >= 3, `🔴 CIEGO: sólo leo ${ocultasEnEs.length} entradas ocultas en modo justificante`);
+  const enObras = EN_CONSTRUCCION.map((id) => PANTALLAS[id]).sort();
+  assert.deepEqual(ocultasEnEs.filter((v) => !(v in FUERA_DEL_MENU)).sort(), enObras,
+    '🔴 lo que va «En construcción» no es lo que el panel esconde en España');
+  const ts = pestanas(s);
+  for (const t of ts) {
+    const obra = EN_CONSTRUCCION.includes(t.id);
+    assert.equal(t.html.includes(OBRA), obra, `🔴 la entrada «${t.id}» ${obra ? 'ha perdido' : 'lleva'} «En construcción»`);
+    if (!obra) continue;
+    // La pantalla: su nombre, el distintivo y una línea sin verbo, sin promesa y sin fecha. Nada más.
+    const p = panel(s, t.id).html;
+    const rotulo = limpio(t.html).replace(/\s*En construcción$/, '');
+    assert.equal(limpio(p), `${rotulo} En construcción Pantalla en construcción.`,
+      `🔴 la pantalla de «${t.id}» dice algo más que «en construcción»: ni verbo, ni promesa, ni fecha`);
+  }
+  assert.equal((s.match(/class="rp-obra"/g) || []).length, EN_CONSTRUCCION.length * 2, '🔴 hay un «En construcción» suelto, o falta uno');
 });
