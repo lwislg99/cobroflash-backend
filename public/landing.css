@@ -371,7 +371,9 @@
     --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-full:9999px;--shadow-sm:0 1px 2px rgba(16,24,40,.04);
     color-scheme:light;background:var(--bg);color:var(--body);font-size:13.5px;line-height:1.5;
     font-family:'Inter',system-ui,-apple-system,sans-serif}
-  #dentro .rp-layout{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:620px}
+  /* SCRUM-2057c · con todas las entradas, la ventana tiene alto fijo y la barra y la pantalla se desplazan por dentro, como el panel */
+  #dentro .rp-layout{display:grid;grid-template-columns:232px minmax(0,1fr);height:760px}
+  #dentro .rp .sidebar,#dentro .rp .main{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   /* barra lateral (styles.css · Sidebar), sin el `position:fixed` del panel: aquí vive dentro de la ventana */
   #dentro .rp .sidebar{background:var(--neutral-900);display:flex;flex-direction:column;min-width:0}
   #dentro .rp .sidebar-logo{display:flex;align-items:center;gap:10px;padding:20px 16px 16px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:6px}
@@ -391,7 +393,7 @@
   #dentro .rp .sidebar-user-name{font-size:12.5px;font-weight:600;color:#fff} #dentro .rp .sidebar-user-plan{font-size:10px;color:var(--neutral-400);margin-top:1px}
   /* cabecera (styles.css · Topbar) */
   #dentro .rp .main{display:flex;flex-direction:column;min-width:0}
-  #dentro .rp .topbar{height:60px;background:#fff;border-bottom:1px solid var(--neutral-200);display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:16px}
+  #dentro .rp .topbar{position:sticky;top:0;z-index:1;height:60px;background:#fff;border-bottom:1px solid var(--neutral-200);display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:16px}
   #dentro .rp .topbar-left{display:flex;align-items:center;gap:12px;min-width:0}
   #dentro .rp .topbar-title{font-size:17px;font-weight:700;color:var(--neutral-900);letter-spacing:-.3px}
   #dentro .rp-buscar{flex:1;max-width:340px;padding:7px 12px 7px 14px;border:1.5px solid var(--neutral-200);border-radius:var(--radius-full);font-size:13.5px;background:var(--neutral-50);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -453,14 +455,27 @@
   #dentro .rp-pieza{display:flex;flex-direction:column}
   #dentro .rp-vista-previa{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 20px 16px;padding:10px 12px;border:1px dashed var(--neutral-300);border-radius:var(--radius-md);background:var(--neutral-50)}
   #dentro .rp-mono{font:500 12.5px/1.3 ui-monospace,"SF Mono",Consolas,monospace;color:var(--neutral-700)}
+  /* SCRUM-2057c · «En construcción»: el mismo distintivo que «Cobros» en la portada (.obra-et), en la barra y en su pantalla */
+  #dentro .rp-obra{display:inline-flex;align-items:center;flex:none;margin-left:auto;font-size:10px;font-weight:600;line-height:1;white-space:nowrap;color:#FFC55C;border:1px dashed #FFC55C;border-radius:6px;padding:4px 6px}
+  #dentro .rp-vacia{padding:28px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+  #dentro .rp-vacia .rp-obra{margin-left:0;font-size:12px;padding:6px 10px;color:#92400e;border-color:#b45309;background:var(--amber-50)}
+  #dentro .rp-vacia .rp-nota{flex-basis:100%;padding:0;color:var(--muted)}
+  #dentro .rp-ajustes{list-style:none;margin:0;padding:0}
+  #dentro .rp-ajustes li{display:flex;flex-direction:column;gap:2px;padding:14px 20px;border-bottom:1px solid var(--neutral-100)}
+  #dentro .rp-ajustes li:last-child{border-bottom:none}
+  #dentro .rp-ajustes b{color:var(--ink);font-weight:600} #dentro .rp-ajustes span{color:var(--muted);font-size:13px}
+  #dentro .rp .sidebar-nav{position:relative}
   #dentro .rp-ticket-fila{display:flex;align-items:flex-start;gap:4px;padding:16px 0 0 20px}
   #dentro .rp-ticket{flex:none;display:flex;flex-direction:column;gap:3px;padding:12px;background:#f3efe4;color:#1E1E1E;border:1px solid #e2dccb;border-radius:4px;font:500 11px/1.4 ui-monospace,"SF Mono",Consolas,monospace;transform:rotate(-2deg)}
   #dentro .rp-nota-corta{padding-top:0}
   @media(max-width:1100px){#dentro .rp-buscar{display:none}}
   @media(max-width:760px){
-    #dentro .rp-layout{grid-template-columns:1fr;min-height:0}
+    #dentro .rp-layout{grid-template-columns:1fr;height:auto}
+    #dentro .rp .sidebar,#dentro .rp .main{overflow:visible}
     #dentro .rp .sidebar-logo,#dentro .rp .sidebar-user,#dentro .rp .nav-section-label,#dentro .rp .topbar-right{display:none}
-    #dentro .rp .sidebar-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:10px}
+    /* 18 entradas no caben en rejilla: una tira que se desliza de lado, sin mover la página */
+    #dentro .rp .sidebar-nav{flex-direction:row;gap:4px;padding:10px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+    #dentro .rp .nav-item{width:auto;flex:none;white-space:nowrap}
     #dentro .rp .topbar{height:52px;padding:0 16px}
     #dentro .rp .view-container{padding:16px}
     #dentro .rp .home-hero-card{flex-direction:column;align-items:flex-start;padding:18px}
