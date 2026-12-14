@@ -412,6 +412,10 @@
     ia:       { e: 3, d: [-0.5, 0.04, 0.56, 1.05], m: [0, 0.34, 0.36, 0.6], rx: 0.16, ry: P ? P.IA_RY : 1.25, spin: 0, flota: 1, b: 2, ai: 0.5 },
     erp:      { e: 4, d: [0.52, 0.02, 0.6, 0.95], m: [0, 0.5, 0.3, 0.35], rx: -0.1, ry: -0.42, spin: 0, b: 2 },
     nube:     { e: 4, d: [0, 0, 0.9, 0.38], m: [0, 0, 0.9, 0.3], rx: -0.2, ry: 0, spin: 0.03, b: 0 },
+    // SCRUM-2056 (el fundador, 14-dic 12:25:48Z: «falta crear un holograma de fondo para esa sección rollo la de
+    // todas las demás»): los casos, por departamento, llevan la forma de la oficina, a la derecha del título y más
+    // tenue (las tarjetas van encima). No cuenta como la oficina: ni etiquetas ni departamento encendido
+    casos:    { e: 2, d: [0.52, 0.26, 0.56, 0.9], m: [0.3, 0.6, 0.32, 0.4], rx: 0.62, ry: -0.3, spin: 0.035, b: 2, ai: 0.42 },
     // ronda 10: el recibo, más tenue (sus puntos caen en una trama y se apilan: era lo más quemado de la página)
     recibo:   { e: 5, d: [0.08, 0.3, 0.34, 0.5], m: [0.6, 0.62, 0.26, 0.55], rx: -0.06, ry: 0.5, spin: 0, b: 2 }
   };
@@ -473,7 +477,7 @@
   function pintaFondoYa(t) {
     var dt = tPrev ? Math.min(0.05, (t - tPrev) / 1000) : 0; tPrev = t;
     rampaCalidad(dt);
-    var w = [0, 0, 0, 0, 0, 0], m = movil(), a = 0, esc = 0, cy = 0, cx = 0, rx = 0, ry = 0, spin = 0, b = 0, ofi = 0, met = 0, capa = 0, ai = 0;
+    var w = [0, 0, 0, 0, 0, 0], m = movil(), a = 0, esc = 0, cy = 0, cx = 0, rx = 0, ry = 0, spin = 0, b = 0, ofi = 0, met = 0, capa = 0, ai = 0, firme = 0;
     var mz = intro.activa ? [[0, 1]] : mezcla();
     // el giro acumulado solo cuenta en las formas que giran; las planas (ERP, recibo) miran siempre de frente
     var giroM = ((giro % 6.2832) + 9.4248) % 6.2832 - 3.1416;
@@ -493,6 +497,8 @@
       ai += k * (p.ai != null ? p.ai : q[3]) * (0.6 + 0.4 * crece);
       b += k * (nombre === 'ia' ? 0.2 + 0.96 * crece : p.b);
       if (nombre === 'oficina') ofi += k;
+      // SCRUM-2056: los casos llevan la oficina igual de firme (poca deriva), pero sin sus etiquetas
+      if (nombre === 'casos') firme += k;
       if (nombre === 'metodo') met += k;
       if (nombre === 'ia') capa += k;
     });
@@ -535,7 +541,7 @@
     estela[14] += ((reduce || !finoPuntero ? 0 : cursorDentro * w[0]) - estela[14]) * Math.min(1, dt * 6);
     var u = {
       w: w, t: t / 1000, build: intro.activa ? intro.build : b, alpha: a, esc: esc, cy: cy, cx: cx,
-      deriva: reduce ? 0 : 0.012 + 0.02 * (1 - ofi), sz: m ? 1 : 1.05,
+      deriva: reduce ? 0 : 0.012 + 0.02 * (1 - Math.min(1, ofi + firme)), sz: m ? 1 : 1.05,
       // el ratón gira la figura; ronda 7: también el cerebro de puntos, algo menos (±4°), que ya gira solo
       rotY: ry + giroB + (reduce ? 0 : raton.ax * (0.4 - 0.25 * kI)), rotX: rx + (reduce ? 0 : raton.ay * (0.14 - 0.06 * kI)),
       estela: estela, radio: m ? 0.2 : 0.15,
@@ -992,7 +998,7 @@
   /* ── ronda 4 (punto 7): clic en la figura → estalla en monedas de luz por la página y se rehace.
      Solo sobre la figura formada y fuera de textos y mandos; nada con movimiento reducido. ── */
   var RADIO = [1.05, 0.75, 1.6, 1.25, 1.45, 0.9]; // tamaño de cada forma, en unidades de la escena
-  var NO_FIGURA = 'a, button, input, select, textarea, label, form, header, h1, h2, h3, p, li, .recibo, .impresora, .etq, .ofi-lector, .marca-previa';
+  var NO_FIGURA = 'a, button, input, select, textarea, label, form, header, h1, h2, h3, p, li, .recibo, .impresora, .etq, .ofi-lector, .marca-previa, .cs-panel, .cs-deps';
   /** Ronda 10 (el fundador: «poder explotarlo también en el cerebro principal, con el nombre, rollo solo la Qu»):
    *  en el hero el nombre tapa medio cerebro. El hueco del título deja pasar el clic al cerebro y, de sus letras,
    *  solo la «Qu» de puntos (que estalla con él); «Ya», la frase, las cifras y los mandos, no. */
@@ -1098,45 +1104,12 @@
     }, { threshold: [0, 0.6] }).observe(imp);
   } else if (imp) imp.classList.add('impreso');
 
-  /* ── ⑦ el cursor: puntitos que nacen a su paso y se unen entre sí (nada en táctil ni con movimiento reducido) ─ */
-  var curCv = document.getElementById('cursor');
-  if (curCv && !reduce && finoPuntero && curCv.getContext) {
-    var cx2 = curCv.getContext('2d'), puntos = [], cdpr = 1, corre = false, px = -1e4, py = -1e4, ultX = -1e4, ultY = -1e4;
-    var tamCur = function () { cdpr = Math.min(devicePixelRatio || 1, 2); curCv.width = Math.round(innerWidth * cdpr); curCv.height = Math.round(innerHeight * cdpr); };
-    tamCur(); window.addEventListener('resize', tamCur);
-    var dibuja = function (t) {
-      cx2.setTransform(cdpr, 0, 0, cdpr, 0, 0); cx2.clearRect(0, 0, innerWidth, innerHeight);
-      puntos = puntos.filter(function (q) { return t - q.n < q.v; });
-      if (!puntos.length) { corre = false; return; }
-      var i, j, q, r, dx, dy, dd, vi;
-      for (i = 0; i < puntos.length; i++) { q = puntos[i]; q.x += q.vx; q.y += q.vy; q.vx *= 0.985; q.vy *= 0.985; q.a = 1 - (t - q.n) / q.v; }
-      cx2.lineWidth = 1; cx2.lineCap = 'round'; cx2.setLineDash([0.5, 4.5]);
-      for (i = 0; i < puntos.length; i++) {
-        q = puntos[i];
-        for (j = i + 1; j < puntos.length; j++) {
-          r = puntos[j]; dx = q.x - r.x; dy = q.y - r.y; dd = dx * dx + dy * dy;
-          if (dd < 8100) { vi = (1 - Math.sqrt(dd) / 90) * Math.min(q.a, r.a) * 0.75; cx2.strokeStyle = 'rgba(70,255,166,' + vi.toFixed(3) + ')'; cx2.beginPath(); cx2.moveTo(q.x, q.y); cx2.lineTo(r.x, r.y); cx2.stroke(); }
-        }
-        dx = q.x - px; dy = q.y - py; dd = dx * dx + dy * dy;
-        if (dd < 14400) { vi = (1 - Math.sqrt(dd) / 120) * q.a * 0.6; cx2.strokeStyle = 'rgba(70,255,166,' + vi.toFixed(3) + ')'; cx2.beginPath(); cx2.moveTo(q.x, q.y); cx2.lineTo(px, py); cx2.stroke(); }
-      }
-      cx2.setLineDash([]);
-      for (i = 0; i < puntos.length; i++) { q = puntos[i]; cx2.fillStyle = 'rgba(70,255,166,' + (q.a * 0.9).toFixed(3) + ')'; cx2.beginPath(); cx2.arc(q.x, q.y, q.r, 0, 6.2832); cx2.fill(); }
-      requestAnimationFrame(dibuja);
-    };
-    window.addEventListener('pointermove', function (e) {
-      if (e.pointerType && e.pointerType !== 'mouse') return;
-      px = e.clientX; py = e.clientY;
-      var dx = px - ultX, dy = py - ultY;
-      if (dx * dx + dy * dy < 196) return;
-      ultX = px; ultY = py;
-      var t = performance.now();
-      puntos.push({ x: px + (Math.random() - 0.5) * 26, y: py + (Math.random() - 0.5) * 26, vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5, n: t, v: 1000 + Math.random() * 800, r: 1.2 + Math.random() * 1.3, a: 1 });
-      if (puntos.length > 44) puntos.shift();
-      if (!corre) { corre = true; requestAnimationFrame(dibuja); }
-    }, { passive: true });
-    document.addEventListener('pointerleave', function () { px = py = -1e4; });
-  } else if (curCv) curCv.remove();
+  /* ── ⑦ el cursor de puntitos: desde SCRUM-2056 vive en /consultoria/cursor.js, para que la demo de QA autónomo
+     lleve el mismo (el fundador, 14-dic 12:25:48Z: «el cursor tiene que tener el mismo efecto») ── */
+
+  /* SCRUM-2056: los puntos de la página, para los casos por departamento (casos.js): el mismo rótulo de puntos que
+     aparta el ratón y el mismo pictograma que la oficina */
+  window.ConsultoriaPuntos = { texto: textoDePuntos, picto: pictoDePuntos, geometria: geometria, VERDE: VERDE, fino: finoPuntero, reduce: reduce };
 
   /* los botones que llevan al contacto (antes `onclick=` en línea: CSP script-src 'self') */
   document.querySelectorAll('[data-ir]').forEach(function (b) {

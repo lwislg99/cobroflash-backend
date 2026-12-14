@@ -53,11 +53,6 @@ export const HUECOS = {
       'pie del bloque': { host: 'div.prod.reveal.on.in', ancho: 316, unaLinea: 46, sinMover: 0, visible: true, rompe: false, roba: [] },
       'pie de la seccion': { host: 'div.wrap', ancho: 360, unaLinea: 52, sinMover: 0, visible: true, rompe: false, roba: [] },
     },
-    'todo/p#3': {
-      'junto al texto': { host: 'p', ancho: 274, unaLinea: 38, sinMover: 2, visible: true, rompe: false, roba: [] },
-      'pie del bloque': { host: 'div.prod.reveal.on.in', ancho: 316, unaLinea: 44, sinMover: 0, visible: true, rompe: false, roba: [] },
-      'pie de la seccion': { host: 'div.wrap', ancho: 360, unaLinea: 50, sinMover: 0, visible: false, rompe: false, roba: [] },
-    },
     'precios/li#3': {
       'junto al texto': { host: 'li', ancho: 254, unaLinea: 21, sinMover: 21, visible: true, rompe: false, roba: [] },
       'pie del bloque': { host: 'li', ancho: 254, unaLinea: 36, sinMover: 0, visible: true, rompe: false, roba: [] },
@@ -93,10 +88,17 @@ export const HUECOS = {
       'pie del bloque': { host: 'span', ancho: 66, unaLinea: 0, sinMover: 0, visible: false, rompe: false, roba: [] },
       'pie de la seccion': { host: 'div.wrap', ancho: 360, unaLinea: 45, sinMover: 0, visible: true, rompe: false, roba: [] },
     },
+    // SCRUM-2048 (13-dic-2026): medidos de nuevo sobre la portada nueva, los dos. «todo/p#8» es la
+    // pieza de Cobros en construcción (antes «todo/p#3»; su medida vieja, en la historia de git).
+    'todo/p#8': {
+      'junto al texto': { host: 'p', ancho: 320, unaLinea: 10, sinMover: 8, visible: true, rompe: false, roba: [] },
+      'pie del bloque': { host: 'div.obra', ancho: 320, unaLinea: 51, sinMover: 0, visible: true, rompe: false, roba: [] },
+      'pie de la seccion': { host: 'div.wrap.relato.relato-inv', ancho: 360, unaLinea: 51, sinMover: 0, visible: true, rompe: false, roba: [] },
+    },
     'faq/div#3': {
-      'junto al texto': { host: 'div.a', ancho: 314, unaLinea: 24, sinMover: 24, visible: true, rompe: false, roba: [] },
-      'pie del bloque': { host: 'details', ancho: 316, unaLinea: 50, sinMover: 0, visible: true, rompe: false, roba: [] },
-      'pie de la seccion': { host: 'div.wrap', ancho: 360, unaLinea: 51, sinMover: 0, visible: true, rompe: false, roba: [] },
+      'junto al texto': { host: 'div.a', ancho: 320, unaLinea: 24, sinMover: 24, visible: true, rompe: false, roba: [] },
+      'pie del bloque': { host: 'details', ancho: 320, unaLinea: 50, sinMover: 0, visible: true, rompe: false, roba: [] },
+      'pie de la seccion': { host: 'div.wrap', ancho: 360, unaLinea: 50, sinMover: 0, visible: true, rompe: false, roba: [] },
     },
   },
   1280: {
@@ -104,11 +106,6 @@ export const HUECOS = {
       'junto al texto': { host: 'p', ancho: 295, unaLinea: 43, sinMover: 43, visible: true, rompe: false, roba: [] },
       'pie del bloque': { host: 'div.prod.reveal.on.in', ancho: 345, unaLinea: 49, sinMover: 49, visible: true, rompe: false, roba: [] },
       'pie de la seccion': { host: 'div.wrap', ancho: 1120, unaLinea: 176, sinMover: 0, visible: true, rompe: false, roba: [] },
-    },
-    'todo/p#3': {
-      'junto al texto': { host: 'p', ancho: 295, unaLinea: 11, sinMover: 11, visible: true, rompe: false, roba: [] },
-      'pie del bloque': { host: 'div.prod.reveal.on.in', ancho: 345, unaLinea: 48, sinMover: 0, visible: true, rompe: false, roba: [] },
-      'pie de la seccion': { host: 'div.wrap', ancho: 1120, unaLinea: 173, sinMover: 0, visible: true, rompe: false, roba: [] },
     },
     'precios/li#3': {
       'junto al texto': { host: 'li', ancho: 358, unaLinea: 6, sinMover: 6, visible: true, rompe: false, roba: [] },
@@ -145,10 +142,17 @@ export const HUECOS = {
       'pie del bloque': { host: 'span', ancho: 66, unaLinea: 0, sinMover: 0, visible: false, rompe: false, roba: [] },
       'pie de la seccion': { host: 'div.wrap', ancho: 1120, unaLinea: 154, sinMover: 0, visible: true, rompe: false, roba: [] },
     },
+    // SCRUM-2048 (13-dic-2026): medidos de nuevo sobre la portada nueva, los dos. «todo/p#8» es la
+    // pieza de Cobros en construcción (antes «todo/p#3»; su medida vieja, en la historia de git).
+    'todo/p#8': {
+      'junto al texto': { host: 'p', ancho: 436, unaLinea: 27, sinMover: 27, visible: true, rompe: false, roba: [] },
+      'pie del bloque': { host: 'div.obra', ancho: 550, unaLinea: 88, sinMover: 0, visible: true, rompe: false, roba: [] },
+      'pie de la seccion': { host: 'div.wrap.relato.relato-inv', ancho: 1280, unaLinea: 88, sinMover: 0, visible: true, rompe: false, roba: [] },
+    },
     'faq/div#3': {
-      'junto al texto': { host: 'div.a', ancho: 758, unaLinea: 52, sinMover: 52, visible: true, rompe: false, roba: [] },
-      'pie del bloque': { host: 'details', ancho: 760, unaLinea: 121, sinMover: 0, visible: true, rompe: false, roba: [] },
-      'pie de la seccion': { host: 'div.wrap', ancho: 1120, unaLinea: 172, sinMover: 0, visible: true, rompe: false, roba: [] },
+      'junto al texto': { host: 'div.a', ancho: 733, unaLinea: 97, sinMover: 1, visible: true, rompe: false, roba: [] },
+      'pie del bloque': { host: 'details', ancho: 1178, unaLinea: 189, sinMover: 0, visible: true, rompe: false, roba: [] },
+      'pie de la seccion': { host: 'div.wrap', ancho: 1280, unaLinea: 189, sinMover: 0, visible: true, rompe: false, roba: [] },
     },
   },
 };

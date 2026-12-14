@@ -93,7 +93,7 @@ test('SCRUM-1576 · /admin/cobros · la factura anterior al escritor y el cobro 
 });
 
 // ── /recibo/:token ────────────────────────────────────────────────────────────────────────────
-const TOKEN = 'tok-1576-recibo';
+const TOKEN = 'abc1576';
 const cobroPagado = (conFactura) => ({
   id: 60, merchantId: MIO, receiptToken: TOKEN, createdAt: DIA, paidAt: DIA, amount: 121, currency: 'EUR',
   method: 'transferencia', status: 'paid', concept: 'Trabajo', reference: null, customerId: 10,

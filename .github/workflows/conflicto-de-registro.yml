@@ -13,6 +13,10 @@
 #   · NO toca un PR con UN SOLO fichero en conflicto fuera de esas dos listas. Eso lo resuelve
 #     una persona. La decisión —con sus dos cerraduras— vive en `scripts/conflicto-de-registro.mjs`
 #     y la tanda la ejecuta contra repositorios git de verdad.
+#   · 🔴 NO empuja un registro que `union` haya juntado mal (SCRUM-2039): cada uno tiene que salir
+#     «main entero + lo del PR detrás», un solo tramo al final contra main. Si no, lo dice en el
+#     resumen con el fichero y los tramos, y queda para una persona. El merge lleva main como
+#     «ours» para que union ponga lo del PR detrás. Medido y decidido en `docs/master/SCRUM-2039.md`.
 #   · NO fuerza nunca. El merge es hijo de la cabeza del PR: si la rama se ha movido entre medias,
 #     el push se rechaza solo y no se pisa nada.
 #   · NO avisa en el PR. El aviso (único por cabeza, con tope) es la pieza B, en otro PR.
@@ -185,7 +189,9 @@ jobs:
                   # La mayoría de los PR abiertos: se cuentan en una línea, no uno por uno.
                   SIN_ARMAR=$((SIN_ARMAR + 1))
                 else
-                  echo "- #$N · **NO SE TOCA** — $(printf '%s' "$V" | node -pe 'String((v => v.causa + ": " + (v.fuera || v.quedan || []).join(", "))(JSON.parse(require("fs").readFileSync(0,"utf8"))))')" >> "$GITHUB_STEP_SUMMARY"
+                  # APENDICE-MEZCLADO (SCRUM-2039): union lo juntó sin conflicto, pero el registro no
+                  # queda «main entero + lo del PR detrás». Se dice el fichero y sus tramos contra main.
+                  echo "- #$N · **NO SE TOCA** — $(printf '%s' "$V" | node -pe 'String((v => v.causa + ": " + (v.fuera || v.quedan || (v.mezclados || []).map((m) => m.fichero + " (" + m.tramos.join(" · ") + ")")).join(", "))(JSON.parse(require("fs").readFileSync(0,"utf8"))))')" >> "$GITHUB_STEP_SUMMARY"
                 fi
                 ;;
               *)

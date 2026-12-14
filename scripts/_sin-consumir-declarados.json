@@ -265,6 +265,7 @@
     {"clave":"ruta · PUT /admin/customers/:id/equipos/:equipoId","motivo":"SCRUM-1833c: conectada en customerDetailView.js (la edición de un equipo desde la pestaña «Equipos», con el mismo formulario que el alta)"},
     {"clave":"ruta · DELETE /admin/customers/:id/equipos/:equipoId","motivo":"SCRUM-1833c: conectada en customerDetailView.js (el botón «Eliminar» con confirmación de la pestaña «Equipos»; solo lo ve el admin, como en «Documentos»)"},
     {"clave":"ruta · GET /admin/customers/:id/borrado-previa","motivo":"SCRUM-1868b: conectada en customerDetailView.js (modal Eliminar cliente)"},
-    {"clave":"ruta · POST /admin/partes/:id/facturar","motivo":"SCRUM-1780 (S2): conectada en public/dashboard/js/parteDetailView.js («+ Nueva factura» del parte firmado, con confirmación antes de emitir; la misma pieza la usa la fila de la lista de Partes en jobDetailView.js); la mueve S2 en ese PR, como decía su declaración"}
+    {"clave":"ruta · POST /admin/partes/:id/facturar","motivo":"SCRUM-1780 (S2): conectada en public/dashboard/js/parteDetailView.js («+ Nueva factura» del parte firmado, con confirmación antes de emitir; la misma pieza la usa la fila de la lista de Partes en jobDetailView.js); la mueve S2 en ese PR, como decía su declaración"},
+    {"clave":"ruta · GET /admin/jobs/:id/historial","motivo":"SCRUM-2046 c (S2): conectada en public/dashboard/js/jobDetailView.js (la pestaña «Historial» de la ficha del trabajo, solo para el jefe)"}
   ]
 }

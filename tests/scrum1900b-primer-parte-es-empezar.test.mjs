@@ -47,7 +47,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Sin la llamada, abrir el parte deja de empezar el trabajo.
     fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
-    de: '        await empezarTrabajoAlAbrirParte(tx, { jobId, merchantId: req.merchantId!, alta: fecha });\n',
+    de: '        empezado = await empezarTrabajoAlAbrirParte(tx, { jobId, merchantId: req.merchantId!, alta: fecha });\n',
     a: '\n',
     cae: 'SCRUM-1900 · 🔴 POST /admin/partes llama a empezarTrabajoAlAbrirParte con la tx de la transacción',
   },

@@ -155,7 +155,7 @@ const ORO = {
 /** Pinta `/pay/invoice/<token>` para un cobro de `importe` del comercio `merchant`. */
 async function pedir({ merchant, importe, moneda, payMethods }) {
   const ch = {
-    id: 7, merchantId: 42, receiptToken: 'tok1787u', status: 'pending', amount: importe, currency: moneda,
+    id: 7, merchantId: 42, receiptToken: 'abc1787', status: 'pending', amount: importe, currency: moneda,
     concept: 'Reparación de bajante', payMethods, createdAt: new Date(), merchant,
   };
   delete require_.cache[R_INVOICE];
@@ -172,7 +172,7 @@ async function pedir({ merchant, importe, moneda, payMethods }) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   // `node:http` sin agente, no `fetch` (0xC0000409 con `--test-force-exit`: SCRUM-1204, cicatriz J2 27-oct).
   const res = await new Promise((resolve, reject) => {
-    http.get({ host: '127.0.0.1', port: server.address().port, path: '/pay/invoice/tok1787u', agent: false }, (r) => {
+    http.get({ host: '127.0.0.1', port: server.address().port, path: '/pay/invoice/abc1787', agent: false }, (r) => {
       const trozos = [];
       r.on('data', (t) => trozos.push(t));
       r.on('end', () => resolve({ status: r.statusCode, cuerpo: Buffer.concat(trozos).toString('utf8') }));

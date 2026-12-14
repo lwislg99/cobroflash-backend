@@ -656,6 +656,7 @@ export async function sendWhatsAppWindowFirst(params: {
           bodyText: params.windowCta.bodyText,
           buttonText: params.windowCta.buttonText,
           url: params.windowCta.url,
+          elExitoLoApunta: 'quien-llama', // SCRUM-2049: se apunta aquí abajo, con cliente y documento
         }).catch(() => ({ ok: false as const, data: undefined as any }))
       : await sendWhatsAppText({
           to: params.to,
@@ -1106,6 +1107,8 @@ export async function sendWhatsAppCtaUrl(params: {
   header?: string;      // texto de cabecera (máx 60)
   footer?: string;      // texto de pie (máx 60)
   log?: WaLogMeta;      // WA-0b (SCRUM-227): rastro del envío (éxito y fallo)
+  /** SCRUM-2049: quien llama apunta el éxito con el cliente y el documento. Dos apuntes del mismo mensaje chocan (`wa_message_id` es único) y se perdía el bueno. */
+  elExitoLoApunta?: 'quien-llama';
   /** SCRUM-1262: la baja (J3) no corta una RESPUESTA a quien acaba de escribir. Ver `MotivoExencionBaja`. */
   exentoDeLaBaja?: MotivoExencionBaja;
   /** SCRUM-1953: el aviso va AL MERCHANT, no a un cliente final: la puerta no lo corta. Ver `MotivoExencionPuerta`. */
@@ -1130,7 +1133,7 @@ export async function sendWhatsAppCtaUrl(params: {
     }).catch(filaDelFalloPerdida);
   };
   const logSent = (waMessageId: string | null) => {
-    if (!params.merchantId) return;
+    if (!params.merchantId || params.elExitoLoApunta === 'quien-llama') return;
     recordWaMessage({
       merchantId: params.merchantId,
       toPhone: params.to,

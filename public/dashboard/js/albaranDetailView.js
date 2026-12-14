@@ -994,29 +994,37 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       input.accept = 'image/jpeg,image/png,image/webp';
       input.style.display = 'none';
       page.appendChild(input);
-      input.addEventListener('change', () => {
+      // SCRUM-2045 · la foto se REDUCE antes de subir (`fotoParaGuardar(file, 'obra')`, expensesView.js:
+      // 1600 px en JPEG a 0,8, la pequeña tal cual). Antes se leía y se mandaba entera: hasta 5 MB por
+      // foto en la base de datos. El tope de 5 MB de antes de leer se queda (motivo de arriba).
+      input.addEventListener('change', async () => {
         const file = input.files && input.files[0];
         if (!file) return;
         if (file.size > 5 * 1024 * 1024) { setStatus('error', 'Cada foto puede ocupar como máximo 5 MB.'); input.value = ''; return; }
-        const rd = new FileReader();
-        rd.onload = async () => {
-          try {
-            await apiRequest(`/admin/albaranes/${alb.id}/fotos`, {
-              method: 'POST', body: JSON.stringify({ data: rd.result, mime: file.type }),
-            });
-          } catch (e) {
-            setStatus('error', e?.data?.message || 'No se pudo subir la foto.');
-            return;
-          }
-          // SCRUM-379 · el residuo más difícil de deshacer de los cinco: cada POST crea un
-          // Attachment, y hoy NO hay borrado de fotos en ningún sitio del producto (solo
-          // `GET /admin/attachments/:id`). Una foto subida dos veces se queda en el albarán y
-          // gasta una de las 10 plazas. Y la señal que el pro busca para saber si funcionó son
-          // justo las miniaturas que la recarga fallida no llega a pintar. (SCRUM-382 decide qué
-          // hacer con las duplicadas que ya existan; aquí se corta que se sigan creando así.)
-          await refrescar();
-        };
-        rd.readAsDataURL(file);
+        let data;
+        try {
+          data = await fotoParaGuardar(file, 'obra');
+        } catch {
+          setStatus('error', 'No se pudo subir la foto.');
+          input.value = '';
+          return;
+        }
+        const mime = (/^data:([^;,]+)[;,]/.exec(String(data)) || [])[1] || file.type;
+        try {
+          await apiRequest(`/admin/albaranes/${alb.id}/fotos`, {
+            method: 'POST', body: JSON.stringify({ data, mime }),
+          });
+        } catch (e) {
+          setStatus('error', e?.data?.message || 'No se pudo subir la foto.');
+          return;
+        }
+        // SCRUM-379 · el residuo más difícil de deshacer de los cinco: cada POST crea un
+        // Attachment, y hoy NO hay borrado de fotos en ningún sitio del producto (solo
+        // `GET /admin/attachments/:id`). Una foto subida dos veces se queda en el albarán y
+        // gasta una de las 10 plazas. Y la señal que el pro busca para saber si funcionó son
+        // justo las miniaturas que la recarga fallida no llega a pintar. (SCRUM-382 decide qué
+        // hacer con las duplicadas que ya existan; aquí se corta que se sigan creando así.)
+        await refrescar();
       });
       input.click();
     }),

@@ -60,6 +60,7 @@ import { tipoParteDesdeIntervencion } from '../../domain/tipoParteDelTrabajo'; /
 import { visitaDelParte, type VisitaDelParte } from '../../domain/visitaDelParte'; // SCRUM-1697 (b)
 import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-1900 (obra B)
+import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia } from '../../domain/parteTramos'; // SCRUM-1939
 import { AVISOS_DEL_DICTADO } from '../../domain/parteDictado';
@@ -443,6 +444,7 @@ router.post('/', async (req: any, res) => {
     //   · si el trabajo no tiene obra, el parte nace SIN obra: no se busca otra con que rellenar.
     let obraDelTrabajo: string | null = null;
     let tipoDelTrabajo: TipoParte | null = null;
+    let estadoAntes: string | null = null; // SCRUM-2046: en qué estado estaba el trabajo al abrir el parte
     if (jobId !== null) {
       // Tenancy también para el trabajo del que cuelga: un parte no puede nacer colgado de un
       // trabajo de otro merchant.
@@ -457,6 +459,7 @@ router.post('/', async (req: any, res) => {
         return res.status(404).json({ error: 'job_not_found' });
       }
       customerId = job.customerId ?? null;
+      estadoAntes = job.status;
       obraDelTrabajo = (job.direccion ?? '').trim() || null;
       tipoDelTrabajo = tipoParteDesdeIntervencion(job.tipoIntervencion);
     }
@@ -495,7 +498,7 @@ router.post('/', async (req: any, res) => {
         .filter((n) => n !== '');
     }
 
-    const creado = await prisma.$transaction(async (tx) => {
+    const { creado, empezado } = await prisma.$transaction(async (tx) => {
       // Ver `parteNumero.ts` para lo que esta reserva SÍ garantiza y lo que NO.
       const yaHay = await tx.parteTrabajo.findMany({
         where: { merchantId: req.merchantId },
@@ -510,10 +513,11 @@ router.post('/', async (req: any, res) => {
       // 🔴 SCRUM-1900 (obra B) · ABRIR EL PRIMER PARTE ES EMPEZAR (fila L firmada nº25, SCRUM-1656).
       // En la MISMA transacción que el parte: o nacen los dos o ninguno. Condiciones y fecha, en
       // `empezarTrabajoAlAbrirParte`; el alta es la `fecha` del parte.
+      let empezado = false;
       if (jobId !== null) {
-        await empezarTrabajoAlAbrirParte(tx, { jobId, merchantId: req.merchantId!, alta: fecha });
+        empezado = await empezarTrabajoAlAbrirParte(tx, { jobId, merchantId: req.merchantId!, alta: fecha });
       }
-      return tx.parteTrabajo.create({
+      const creado = await tx.parteTrabajo.create({
         data: {
           merchantId: req.merchantId,
           jobId,
@@ -527,7 +531,20 @@ router.post('/', async (req: any, res) => {
           estado: 'borrador',
         },
       });
+      return { creado, empezado };
     });
+    // SCRUM-2046 · al historial del trabajo, y DESPUÉS de confirmar: si la transacción se deshace, no ha
+    // empezado nada. Solo el parte que lo empieza; los siguientes no cambian el estado.
+    if (empezado && estadoAntes !== null) {
+      recordAudit({
+        merchantId: req.merchantId,
+        teamMemberId: req.teamMemberId ?? null,
+        action: 'trabajo_empezado',
+        entityType: 'job',
+        entityId: jobId,
+        meta: { antes: estadoAntes, despues: 'en_curso' },
+      });
+    }
     return res.status(201).json(serializeParteParaElTecnico(creado));
   } catch (err: any) {
     console.error('[POST /admin/partes]', err?.message || err);

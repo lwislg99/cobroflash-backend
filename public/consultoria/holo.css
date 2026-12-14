@@ -1,0 +1,60 @@
+/* public/consultoria/holo.css · SCRUM-2055: el brillo holográfico de /consultoria/ y de sus demos.
+ *
+ * Avanza con el scroll: según bajas, una franja de luz irisada cruza la pantalla y el tono va cambiando.
+ * Dos piezas:
+ *   · .iris-velo  una capa fija de toda la página (franja que pasa + luz de esquina). Va con el scroll de la página.
+ *   · .iris       dentro de una .iris-caja (una tarjeta, la ventana de la demo): borde irisado y un reflejo que la
+ *                 cruza mientras la caja atraviesa la pantalla.
+ * Los degradados llegan a transparente en los bordes de su caja: la franja gira o se inclina con
+ * `transform`, nunca con el ángulo del degradado (con un ángulo, el corte de la caja se ve como una arista).
+ * Barato: se pinta una vez y el scroll solo mueve `transform` y `filter` (sin layout por fotograma).
+ * Navegadores sin animaciones ligadas al scroll: /consultoria/holo.js pone --sc, --fase y --vc a mano.
+ * Movimiento reducido: todo quieto, sin franja ni reflejo; el borde irisado se queda fijo.
+ * Luz muy tenue (alfa ≤ 0,05 en `screen`): medido contra el gris más
+ * tenue de la casa (#7E8086), que sigue por encima de 4,5:1 con la franja encima. */
+
+/* ── la capa de toda la página ── */
+.iris-velo { position: fixed; inset: 0; pointer-events: none; overflow: hidden; mix-blend-mode: screen; contain: strict; }
+.iris-velo::before { content: ""; position: absolute; left: -30%; right: -30%; top: 0; height: 100%;
+  background: linear-gradient(180deg, transparent 30%, rgb(92 200 255 / .05) 41%, rgb(195 166 255 / .05) 48%, rgb(255 176 46 / .03) 54%, rgb(70 255 166 / .045) 60%, transparent 71%);
+  transform: translate3d(0, 80%, 0) rotate(-14deg); will-change: transform;
+  animation: iris-pasa linear both; animation-timeline: scroll(root block); }
+.iris-velo::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(55% 45% at 90% 6%, rgb(195 166 255 / .045), transparent 70%), radial-gradient(45% 40% at 4% 94%, rgb(92 200 255 / .04), transparent 70%);
+  animation: iris-tono linear both; animation-timeline: scroll(root block); }
+/* dos pasadas de la franja en toda la página; el salto de la mitad ocurre fuera de la pantalla */
+@keyframes iris-pasa {
+  0% { transform: translate3d(-6%, 80%, 0) rotate(-14deg); filter: hue-rotate(0deg); }
+  49.9% { transform: translate3d(6%, -80%, 0) rotate(-14deg); filter: hue-rotate(110deg); }
+  50% { transform: translate3d(-6%, 80%, 0) rotate(-14deg); filter: hue-rotate(150deg); }
+  100% { transform: translate3d(6%, -80%, 0) rotate(-14deg); filter: hue-rotate(270deg); }
+}
+@keyframes iris-tono { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(300deg); } }
+
+/* ── el borde y el reflejo de una caja ── */
+.iris-caja { position: relative; isolation: isolate; view-timeline: --iris block; }
+.iris { position: absolute; inset: var(--iris-inset, -1px); border-radius: inherit; pointer-events: none; overflow: hidden; z-index: 1;
+  animation: iris-tono linear both; animation-timeline: --iris; }
+.iris::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; opacity: var(--iris-aro, .6);
+  background: conic-gradient(from 200deg, #46FFA6, #5CC8FF 70deg, #C3A6FF 140deg, rgb(255 176 46 / .85) 200deg, #2A2C33 250deg, #46FFA6 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.iris::after { content: ""; position: absolute; top: 0; bottom: var(--iris-abajo, 0); left: 0; width: 40%; mix-blend-mode: screen; opacity: var(--iris-brillo, 1);
+  background: linear-gradient(90deg, transparent 4%, rgb(92 200 255 / .05) 34%, rgb(195 166 255 / .05) 50%, rgb(70 255 166 / .045) 66%, transparent 96%);
+  transform: translateX(-110%) skewX(-10deg); will-change: transform;
+  animation: iris-cruza linear both; animation-timeline: --iris; }
+@keyframes iris-cruza { from { transform: translateX(-110%) skewX(-10deg); } to { transform: translateX(260%) skewX(-10deg); } }
+
+/* sin animaciones ligadas al scroll: holo.js escribe el avance y estas reglas lo leen */
+@supports not (animation-timeline: scroll()) {
+  .iris-velo::before { animation: none; transform: translate3d(calc(-6% + 12% * var(--fase, 0)), calc(80% - 160% * var(--fase, 0)), 0) rotate(-14deg); filter: hue-rotate(calc(270deg * var(--sc, 0))); }
+  .iris-velo::after { animation: none; filter: hue-rotate(calc(300deg * var(--sc, 0))); }
+  .iris { animation: none; filter: hue-rotate(calc(300deg * var(--vc, 0))); }
+  .iris::after { animation: none; transform: translateX(calc(-110% + 370% * var(--vc, 0))) skewX(-10deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iris-velo::before, .iris::after { display: none; }
+  .iris-velo::after, .iris { animation: none; filter: none; }
+}
+@media print { .iris-velo, .iris { display: none; } }

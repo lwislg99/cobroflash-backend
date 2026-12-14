@@ -5,7 +5,7 @@ import axios from 'axios';
 import { prisma } from '../../../../core/db/prisma';
 import { documentNotFoundHtml, documentoEnRegistroHtml } from '../../../../core/http/publicNotFound';
 import { esErrorSinSellar, COPY_PUBLICO_SIN_SELLAR } from '../../../invoicing/domain/portonDocumento'; // SCRUM-206
-import { esc, formatMoneyEs, hrefSeguro } from '../../../../core/utils/utils';
+import { esc, formatMoneyEs, hrefSeguro, parseToken } from '../../../../core/utils/utils';
 import { isReceiptNumber } from '../../../invoicing/domain/invoiceNumber.service';
 import { stripe } from '../../../../integrations/stripe';
 import { BASE_URL, config } from '../../../../core/config/env';
@@ -30,7 +30,7 @@ router.get('/:token', async (req, res) => {
   res.set('Pragma', 'no-cache');
   res.set('Expires', '0');
 
-  const token = req.params.token;
+  const token = parseToken(req.params.token); // SCRUM-2049: la plantilla de Meta deja un '{{1}}' delante
 
   let charge = await prisma.charge.findUnique({
     where: { receiptToken: token },
