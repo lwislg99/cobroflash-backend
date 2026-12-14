@@ -462,3 +462,8 @@ html.sobre-fig, html.sobre-fig body { cursor: pointer; }
   .caso { grid-template-columns: 1fr; grid-template-areas: "cab" "tit" "txt" "puntos" "ir"; }
   .caso-puntos { margin-bottom: 14px; }
 }
+/* ── SCRUM-2055 · brillo holográfico (holo.css): la capa de la página va por encima de las secciones y por
+   debajo de las etiquetas; en la tarjeta del caso, el borde irisado pisa el discontinuo ── */
+.iris-velo { z-index: var(--z-etiquetas); }
+.caso { --iris-aro: .9; }
+.caso:hover { --iris-aro: 1; }

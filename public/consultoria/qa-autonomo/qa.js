@@ -1,4 +1,5 @@
 /* public/consultoria/qa-autonomo/qa.js · SCRUM-2054: la demo del caso «Calidad: QA autónomo».
+ * SCRUM-2055: tres pestañas más, Logs, Escáneres y Subidas (07 a 09).
  *
  * Todo pasa en el navegador y con datos INVENTADOS de una tienda online de ejemplo («Tienda Demo»):
  * no se pide nada a ningún servidor. Las cifras de aquí no son resultados de nadie.
@@ -309,7 +310,7 @@
       ])));
     });
   }
-  Array.prototype.slice.call(document.querySelectorAll('.filtro')).forEach(function (b, _, todos) {
+  Array.prototype.slice.call(document.querySelectorAll('.filtro[data-ver]')).forEach(function (b, _, todos) {
     b.addEventListener('click', function () {
       verFiltro = b.getAttribute('data-ver');
       todos.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
@@ -501,6 +502,254 @@
     })();
   });
 
+  /* ── 07 · logs (SCRUM-2055) ────────────────────────────────────────────────────────────── */
+  // errores por hora de cada servicio: la hora antes de la subida y la hora después. Inventado.
+  // grupos: nuevos (no salían antes) · picos (salían y se han multiplicado) · siguen (más o menos igual) · desaparecen
+  var LOGS = [
+    { t: 'Carrito 3.8.1 · hoy 08:12', v: 'rojo', tit: 'Peor', frase: 'Desde la subida sale un error nuevo en el carrito, unas 40 veces por hora, y los de pagos se han triplicado.',
+      srv: [['carrito', 6, 52], ['pagos', 9, 29], ['catalogo', 14, 15], ['buscador', 22, 21], ['usuarios', 4, 4], ['notificaciones', 3, 0]],
+      g: {
+        nuevos: [['POST /api/cupones → 500', 'carrito', 0, 41]],
+        picos: [['Tiempo de espera agotado al pedir el total', 'pagos', 8, 27]],
+        siguen: [['GET /img/banner-rebajas.webp → 404', 'catalogo', 12, 13], ['Búsqueda lanzada dos veces con el mismo texto', 'buscador', 21, 20]],
+        desaparecen: [['Plantilla de correo sin asunto', 'notificaciones', 3, 0]]
+      } },
+    { t: 'Usuarios 5.1.0 · hoy 07:30', v: 'ambar', tit: 'Vigilar', frase: 'No hay errores nuevos, pero los avisos de sesión caducada en usuarios se han duplicado. Conviene mirarlo antes de seguir.',
+      srv: [['usuarios', 5, 11], ['carrito', 6, 6], ['catalogo', 13, 14], ['buscador', 20, 22], ['pagos', 8, 9]],
+      g: {
+        nuevos: [],
+        picos: [['Sesión caducada al volver a la tienda', 'usuarios', 4, 10]],
+        siguen: [['GET /img/banner-rebajas.webp → 404', 'catalogo', 12, 13], ['Búsqueda lanzada dos veces con el mismo texto', 'buscador', 20, 22]],
+        desaparecen: []
+      } },
+    { t: 'Buscador 1.30.1 · ayer 18:05', v: 'verde', tit: 'Bien', frase: 'Ningún error nuevo, nada se ha disparado y el aviso repetido del buscador baja a casi nada.',
+      srv: [['buscador', 31, 3], ['catalogo', 13, 12], ['carrito', 5, 6], ['pagos', 9, 8], ['usuarios', 4, 4]],
+      g: {
+        nuevos: [],
+        picos: [],
+        siguen: [['GET /img/banner-rebajas.webp → 404', 'catalogo', 12, 12]],
+        desaparecen: [['Búsqueda lanzada dos veces con el mismo texto', 'buscador', 28, 2]]
+      } }
+  ];
+  var GRUPOS = [
+    ['nuevos', 'Nuevos', 'No salían antes de la subida.'],
+    ['picos', 'Picos', 'Ya salían, y ahora salen mucho más.'],
+    ['siguen', 'Siguen', 'Salen más o menos igual que antes.'],
+    ['desaparecen', 'Desaparecen', 'Salían antes y ya no, o casi.']
+  ];
+  function cambio(a, d) {
+    if (a === 0 && d > 0) return ['mal', 'nuevo'];
+    if (d === 0 && a > 0) return ['ok', '×0'];
+    var x = d / a;
+    var txt = '×' + (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
+    if (x >= 2) return ['mal', txt];
+    if (x >= 1.4) return ['ojo', txt];
+    if (x <= 0.5) return ['ok', txt];
+    return ['gris', txt];
+  }
+  function pintaLogs() {
+    var x = LOGS[Number($('g-subida').value) || 0];
+    var caja = $('g-veredicto');
+    caja.classList.remove('v-verde', 'v-ambar', 'v-rojo');
+    caja.classList.add('v-' + x.v);
+    var antes = 0, despues = 0;
+    x.srv.forEach(function (r) { antes += r[1]; despues += r[2]; });
+    $('g-antes').textContent = String(antes);
+    $('g-despues').textContent = String(despues);
+    $('g-titulo').textContent = x.tit;
+    $('g-frase').textContent = x.frase + ' En total, de ' + antes + ' a ' + despues + ' errores por hora.';
+    var cont = $('g-grupos');
+    vaciar(cont);
+    GRUPOS.forEach(function (gr) {
+      var lista = x.g[gr[0]];
+      var ul = h('ul', { class: 'g-err' }, lista.length ? lista.map(function (e) {
+        return h('li', null, [h('span', { class: 'ge-m' }, [e[0]]), h('span', { class: 'ge-d' }, [h('span', null, [e[1]]), h('span', null, [e[2] + ' → ' + e[3] + ' por hora'])])]);
+      }) : [h('li', { class: 'ge-vacio' }, ['Ninguno'])]);
+      cont.appendChild(h('section', { class: 'g-grupo g-' + gr[0], 'aria-label': gr[1] }, [
+        h('div', { class: 'g-grupo-cab' }, [h('h3', null, [gr[1]]), h('span', { class: 'g-grupo-n' }, [String(lista.length)])]),
+        h('p', { class: 'g-grupo-def' }, [gr[2]]),
+        ul
+      ]));
+    });
+    var cuerpo = $('g-cuerpo');
+    vaciar(cuerpo);
+    x.srv.forEach(function (r) {
+      var c = cambio(r[1], r[2]);
+      cuerpo.appendChild(h('tr', null, [
+        h('td', { class: 'srv' }, [r[0]]),
+        h('td', { class: 'num' }, [String(r[1]), h('span', { class: 'g-fl', 'aria-hidden': 'true' }, [' → ']), h('span', { class: 'vh' }, [' a ']), h('b', null, [String(r[2])])]),
+        h('td', null, [h('span', { class: 'cambio ' + c[0] }, [c[1]])])
+      ]));
+    });
+  }
+  LOGS.forEach(function (x, i) { $('g-subida').appendChild(h('option', { value: i }, [x.t])); });
+  $('g-subida').addEventListener('change', pintaLogs);
+
+  /* ── 08 · escáneres (SCRUM-2055) ───────────────────────────────────────────────────────── */
+  // lo que vieron los escáneres mientras pasaban las pruebas. «maq» dice cómo dibujar la captura simulada.
+  var ESCANEOS = [
+    { tipo: 'textos', et: 'Variable sin rellenar', tono: 'mal', visto: 'Hola, {{nombre}}, tu pedido ya está en camino.', pag: '/pedido/confirmado', disp: 'ordenador', prueba: 'Pagar con una tarjeta de prueba',
+      maq: { k: 'texto', a: 'Hola, ', mal: '{{nombre}}', d: ', tu pedido ya está en camino.' } },
+    { tipo: 'textos', et: '«undefined» a la vista', tono: 'mal', visto: 'Envío: undefined €', pag: '/carrito', disp: 'android', prueba: 'Envío gratis a partir de 50 €',
+      maq: { k: 'texto', a: 'Envío: ', mal: 'undefined', d: ' €' } },
+    { tipo: 'textos', et: '«NaN» a la vista', tono: 'mal', visto: 'Total con descuento: NaN €', pag: '/carrito', disp: 'iphone', prueba: 'Aplicar un cupón de descuento',
+      maq: { k: 'texto', a: 'Total con descuento: ', mal: 'NaN', d: ' €' } },
+    { tipo: 'textos', et: 'Texto de relleno', tono: 'ojo', visto: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', pag: '/ayuda/devoluciones', disp: 'ordenador', prueba: 'Recorrido por las páginas de ayuda',
+      maq: { k: 'texto', a: '', mal: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', d: '' } },
+    { tipo: 'imagenes', et: 'Imagen rota', tono: 'ojo', visto: 'La foto /img/gorra-azul-800.webp no carga (404).', pag: '/producto/gorra-azul', disp: 'android', prueba: 'Ver la ficha de un producto',
+      maq: { k: 'imagen' } },
+    { tipo: 'movil', et: 'Scroll horizontal', tono: 'ojo', visto: 'La página mide 412 px de ancho en una pantalla de 390 px.', pag: '/guia-de-tallas', disp: 'iphone', prueba: 'Filtrar por talla y color',
+      maq: { k: 'scroll' } },
+    { tipo: 'movil', et: 'Texto cortado', tono: 'ojo', visto: 'El botón dice «Añadir al carr…»: no cabe entero.', pag: '/producto/camiseta-basica', disp: 'android', prueba: 'Añadir un producto al carrito',
+      maq: { k: 'cortado' } },
+    { tipo: 'movil', et: 'Botón de menos de 24 px', tono: 'ojo', visto: 'El botón «Cerrar» del aviso de cookies mide 14 × 14 px.', pag: '/', disp: 'iphone', prueba: 'Crear una cuenta',
+      maq: { k: 'boton' } }
+  ];
+  var ESC_FILTROS = [['todos', 'Todos'], ['textos', 'Textos'], ['imagenes', 'Imágenes'], ['movil', 'Móvil']];
+  var escFiltro = 'todos';
+  function esq(ancho, alta) { return h('span', { class: 'esq ' + ancho + (alta ? ' alta' : ''), 'aria-hidden': 'true' }); }
+  function maqueta(x) {
+    var m = x.maq, movil = x.disp !== 'ordenador', partes = [];
+    var desc = 'Captura simulada de ' + x.pag + ' en ' + nombreDisp(x.disp) + ': ';
+    if (m.k === 'texto') {
+      partes = [esq('w45', true), esq('w80'), h('p', { class: 'maq-texto' }, [m.a, h('mark', { class: 'maq-mal' }, [m.mal]), m.d]), esq('w60'), esq('w95')];
+      desc += 'el texto marcado en rojo es «' + m.mal + '».';
+    } else if (m.k === 'imagen') {
+      partes = [esq('w60', true), h('div', { class: 'maq-img' }, ['Gorra azul']), esq('w80'), esq('w30')];
+      desc += 'el hueco de la foto sale vacío, con solo su texto alternativo.';
+    } else if (m.k === 'scroll') {
+      partes = [esq('w45', true), esq('w80'), h('div', { class: 'maq-ancho' }, [h('span', null, ['Tabla de tallas'])]), h('span', { class: 'maq-medida' }, ['412 px en 390 px']), esq('w60')];
+      desc += 'la tabla de tallas se sale por la derecha de la pantalla.';
+    } else if (m.k === 'cortado') {
+      partes = [esq('w60', true), esq('w95'), esq('w45'), h('span', { class: 'maq-btn' }, [h('span', null, ['Añadir al carrito'])]), esq('w80')];
+      desc += 'el botón corta su texto en «Añadir al carr…».';
+    } else {
+      partes = [esq('w45', true), esq('w95'), esq('w80'), h('div', { class: 'maq-banner' }, [h('p', null, ['Usamos cookies para que la tienda funcione.']), h('span', { class: 'maq-x' }, ['×'])]), h('span', { class: 'maq-medida' }, ['14 × 14 px, mínimo 24 × 24'])];
+      desc += 'el botón de cerrar del aviso de cookies es demasiado pequeño para el dedo.';
+    }
+    return h('figure', { class: 'captura' }, [
+      h('div', { class: 'maq ' + (movil ? 'm-movil' : 'm-ordenador'), role: 'img', 'aria-label': desc }, [
+        h('div', { class: 'maq-barra', 'aria-hidden': 'true' }, [h('span', { class: 'maq-url' }, ['tienda-demo' + x.pag])]),
+        h('div', { class: 'maq-cuerpo', 'aria-hidden': 'true' }, partes)
+      ]),
+      h('figcaption', null, ['Captura simulada, dibujada para la demo. En rojo, lo que marcó el escáner.'])
+    ]);
+  }
+  function pintaEscaneres() {
+    var fil = $('e-filtros');
+    vaciar(fil);
+    ESC_FILTROS.forEach(function (f) {
+      var n = f[0] === 'todos' ? ESCANEOS.length : ESCANEOS.filter(function (x) { return x.tipo === f[0]; }).length;
+      var b = h('button', { type: 'button', class: 'filtro', 'data-esc': f[0], 'aria-pressed': f[0] === escFiltro ? 'true' : 'false' }, [f[1], h('span', { class: 'f-n' }, [String(n)])]);
+      b.addEventListener('click', function () { escFiltro = f[0]; pintaEscaneres(); var otro = fil.querySelector('[data-esc="' + f[0] + '"]'); if (otro) otro.focus(); });
+      fil.appendChild(b);
+    });
+    var ul = $('e-lista');
+    vaciar(ul);
+    ESCANEOS.filter(function (x) { return escFiltro === 'todos' || x.tipo === escFiltro; }).forEach(function (x, n) {
+      var idC = 'e-captura-' + escFiltro + '-' + n;
+      var boton = h('button', { class: 'btn-2', type: 'button', 'aria-expanded': 'false', 'aria-controls': idC }, ['Ver captura']);
+      var caja = h('div', { id: idC, hidden: true });
+      boton.addEventListener('click', function () {
+        var abierto = boton.getAttribute('aria-expanded') === 'true';
+        if (abierto) { caja.hidden = true; boton.setAttribute('aria-expanded', 'false'); boton.textContent = 'Ver captura'; return; }
+        if (!caja.firstChild) caja.appendChild(maqueta(x));
+        caja.hidden = false;
+        boton.setAttribute('aria-expanded', 'true');
+        boton.textContent = 'Ocultar captura';
+      });
+      ul.appendChild(h('li', { class: 'escaneo' }, [
+        h('div', { class: 'h-cab' }, [h('span', { class: 'chip ' + x.tono }, [x.et]), h('span', { class: 'etq' }, [x.pag])]),
+        h('p', { class: 'h-msg' }, [x.visto]),
+        h('ul', { class: 'h-datos' }, [
+          h('li', null, [h('b', null, [nombreDisp(x.disp)])]),
+          h('li', null, ['durante «', x.prueba, '»'])
+        ]),
+        h('div', { class: 'h-acc' }, [boton]),
+        caja
+      ]));
+    });
+  }
+
+  /* ── 09 · subidas (SCRUM-2055) ─────────────────────────────────────────────────────────── */
+  // el historial del entorno de pruebas. «modo»: qué hizo la herramienta al detectar la subida.
+  var DESPLIEGUES = [
+    { hora: 'hoy 08:12', srv: 'carrito', de: '3.8.0', a: '3.8.1', modo: 'lanzar', que: 'Carrito y Pagos · 6 pruebas en 3 dispositivos', res: 'falla', det: '15 pasan · 3 fallan: «Aplicar un cupón de descuento»' },
+    { hora: 'hoy 07:30', srv: 'usuarios', de: '5.0.4', a: '5.1.0', modo: 'lanzar', que: 'Usuarios · 4 pruebas en 3 dispositivos', res: 'revisar', det: '11 pasan · 1 para revisar: falta un usuario de prueba' },
+    { hora: 'ayer 18:05', srv: 'buscador', de: '1.30.0', a: '1.30.1', modo: 'lanzar', que: 'Buscador · 3 pruebas en 3 dispositivos', res: 'pasa', det: '9 pasan · una pasó al repetirla' },
+    { hora: 'ayer 12:40', srv: 'envios', de: '0.9.3', a: '0.9.4', modo: 'avisar', que: '', res: 'avisado', det: 'Aviso al equipo. Envíos aún no tiene pruebas.' },
+    { hora: 'ayer 09:15', srv: 'catalogo', de: '4.11.1', a: '4.11.2', modo: 'lanzar', que: 'Catálogo · 3 pruebas en 3 dispositivos', res: 'pasa', det: '9 pasan' }
+  ];
+  // las subidas que se pueden simular, en orden
+  var SIMULABLES = [
+    { srv: 'notificaciones', de: '2.2.9', a: '2.3.0', que: 'Las P1 de toda la tienda · 7 pruebas en 3 dispositivos', res: 'pasa', det: '21 pasan' },
+    { srv: 'catalogo', de: '4.11.2', a: '4.12.0', que: 'Catálogo · 3 pruebas en 3 dispositivos', res: 'revisar', det: '8 pasan · 1 para revisar: el botón «Filtros» ahora se llama «Filtrar»' },
+    { srv: 'carrito', de: '3.8.1', a: '3.9.0', que: 'Carrito y Pagos · 6 pruebas en 3 dispositivos', res: 'pasa', det: '18 pasan: el cupón vuelve a funcionar' }
+  ];
+  var MODO_TXT = {
+    avisar: 'Al ver una versión nueva en el entorno de pruebas, avisa al equipo. Las pruebas se lanzan a mano.',
+    lanzar: 'Al ver una versión nueva en el entorno de pruebas, lanza las pruebas de ese servicio y de lo que depende de él, y apunta el resultado.',
+    nada: 'Apunta la subida en el historial y no hace nada más.'
+  };
+  var RES = { pasa: ['ok', 'Pasa'], falla: ['mal', 'Falla'], revisar: ['ojo', 'Revisar'], avisado: ['gris', 'Avisado'], apuntada: ['gris', 'Apuntada'], lanzando: ['gris', 'Lanzando…'] };
+  var simuladas = 0, simulando = false, horaSim = [8, 40];
+  function modoSubidas() { return (document.querySelector('input[name="u-modo"]:checked') || {}).value || 'lanzar'; }
+  function filaSubida(d, nueva) {
+    var txt;
+    if (d.modo === 'lanzar') txt = h('p', { class: 'su-txt' }, ['Pruebas lanzadas solas: ', h('b', null, [d.que])]);
+    else if (d.modo === 'avisar') txt = h('p', { class: 'su-txt' }, ['Detectada. Se avisó al equipo, sin lanzar pruebas.']);
+    else txt = h('p', { class: 'su-txt' }, ['Detectada y apuntada. No se lanzó nada.']);
+    var r = RES[d.res];
+    return h('li', { class: 'subida' + (nueva && !reduce ? ' nueva' : '') }, [
+      h('span', { class: 'su-hora' }, [d.hora]),
+      h('div', null, [h('p', { class: 'su-srv' }, [d.srv + ' ' + d.de, h('span', { class: 'su-fl', 'aria-hidden': 'true' }, ['→']), h('span', { class: 'vh' }, [' a ']), d.a]), txt]),
+      h('div', { class: 'su-res' }, [h('span', { class: 'chip ' + r[0] }, [r[1]]), d.det ? h('span', { class: 'su-det' }, [d.det]) : null])
+    ]);
+  }
+  function pintaSubidas() {
+    var ol = $('u-lista');
+    vaciar(ol);
+    DESPLIEGUES.forEach(function (d) { ol.appendChild(filaSubida(d, false)); });
+  }
+  function pintaModo() {
+    $('u-modo-t').textContent = MODO_TXT[modoSubidas()];
+  }
+  Array.prototype.slice.call(document.querySelectorAll('input[name="u-modo"]')).forEach(function (i) { i.addEventListener('change', pintaModo); });
+  $('u-simular').addEventListener('click', function () {
+    if (simulando || simuladas >= SIMULABLES.length) return;
+    var base = SIMULABLES[simuladas++], modo = modoSubidas();
+    horaSim[1] += 7; if (horaSim[1] >= 60) { horaSim[0]++; horaSim[1] -= 60; }
+    var d = { hora: 'hoy ' + String(horaSim[0]).padStart(2, '0') + ':' + String(horaSim[1]).padStart(2, '0'), srv: base.srv, de: base.de, a: base.a, modo: modo, que: base.que };
+    var acaba = function () {
+      if (simuladas >= SIMULABLES.length) { $('u-simular').disabled = true; $('u-simular').textContent = 'No quedan subidas de ejemplo'; }
+    };
+    if (modo !== 'lanzar') {
+      d.res = modo === 'avisar' ? 'avisado' : 'apuntada';
+      d.det = modo === 'avisar' ? 'Aviso al equipo.' : '';
+      DESPLIEGUES.unshift(d);
+      $('u-lista').insertBefore(filaSubida(d, true), $('u-lista').firstChild);
+      $('u-estado').textContent = 'Subida detectada: ' + d.srv + ' ' + d.a + '. ' + (modo === 'avisar' ? 'Se avisó al equipo.' : 'Queda apuntada.');
+      acaba();
+      return;
+    }
+    simulando = true;
+    $('u-simular').disabled = true;
+    d.res = 'lanzando'; d.det = '';
+    var fila = filaSubida(d, true);
+    $('u-lista').insertBefore(fila, $('u-lista').firstChild);
+    $('u-estado').textContent = 'Subida detectada: ' + d.srv + ' ' + d.a + '. Lanzando pruebas…';
+    setTimeout(function () {
+      d.res = base.res; d.det = base.det;
+      DESPLIEGUES.unshift(d);
+      var hecha = filaSubida(d, false);
+      $('u-lista').replaceChild(hecha, fila);
+      $('u-estado').textContent = 'Pruebas terminadas para ' + d.srv + ' ' + d.a + ': ' + base.det + '.';
+      simulando = false;
+      $('u-simular').disabled = false;
+      acaba();
+    }, reduce ? 0 : 1600);
+  });
+
   /* ── arranque ──────────────────────────────────────────────────────────────────────────── */
   pintaInicio();
   var anchoGrafica = 0, tmGrafica = 0;
@@ -516,6 +765,10 @@
   pintaSubida();
   pintaHallazgos();
   pintaTicket(false);
+  pintaLogs();
+  pintaEscaneres();
+  pintaModo();
+  pintaSubidas();
   // ?pestana=versiones abre esa pestaña (útil para enlazar una parte concreta)
   var pide = /[?&]pestana=([a-z]+)/.exec(location.search);
   if (pide && $('t-' + pide[1])) activa($('t-' + pide[1]), false);

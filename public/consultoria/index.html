@@ -6,6 +6,7 @@
 <title>YaQu Consultoría IA</title>
 <link rel="stylesheet" href="/fonts/inter.css">
 <link rel="stylesheet" href="/consultoria/consultoria.css">
+<link rel="stylesheet" href="/consultoria/holo.css">
 </head>
 <body>
 <!-- SCRUM-2002 v3 (fases B y C): todo elemento con la clase «sf» lleva texto SIN FIRMAR (regla 39).
@@ -30,6 +31,7 @@
 </div>
 
 <canvas id="fondo" aria-hidden="true"></canvas>
+<div class="iris-velo" aria-hidden="true"></div>
 <div id="etiquetas" aria-hidden="true"></div>
 <canvas id="cursor" aria-hidden="true"></canvas>
 
@@ -135,6 +137,8 @@
   </div>
 </div></section>
 
+<!-- SCRUM-2055: brillo holográfico ligado al scroll (holo.css, holo.js) y tres pestañas nuevas en la demo
+     (logs, escáneres, subidas). Orden del fundador (panel, tarjeta subida-escaparate-qa, 14-dic 11:07:06Z y 11:10:41Z). -->
 <!-- SCRUM-2054: casos ya automatizados. Orden del fundador (panel, tarjeta escaparate-automatizaciones,
      14-dic 09:52:22Z): «montalo con la estetica nuestra y metelo en la pagina ya mismo». -->
 <section id="casos" class="capa" data-pose="nube" aria-labelledby="casos-t"><div class="wrap sec casos">
@@ -142,13 +146,16 @@
   <h2 id="casos-t">Lo que ya hemos automatizado.</h2>
   <p class="p">Sistemas que ya funcionan. Cada uno tiene una demo que puedes abrir y tocar.</p>
   <ul class="casos-lista">
-    <li class="caso">
+    <li class="caso iris-caja">
+      <span class="iris" aria-hidden="true"></span>
       <div class="caso-cab"><span class="caso-area">Calidad</span><span class="caso-n" aria-hidden="true">01</span></div>
       <h3>QA autónomo</h3>
       <p>Prueba una web en ordenador, Android e iPhone, separa los fallos de verdad del ruido y te dice si una versión se puede subir.</p>
       <ul class="caso-puntos">
-        <li>Pruebas lanzadas con un botón, con la consola en directo</li>
+        <li>Pruebas lanzadas con un botón, o solas al detectar una subida</li>
         <li>Cada fallo, clasificado: fallo real, entorno caído o dato que falta</li>
+        <li>Errores de los logs comparados antes y después de cada subida</li>
+        <li>Escáneres de lo que ve el usuario: textos sin rellenar, imágenes rotas, móvil</li>
         <li>Versiones de cada servicio comparadas entre entornos</li>
         <li>Un veredicto antes de subir, con sus motivos</li>
       </ul>
@@ -231,5 +238,6 @@
 
 <script src="/consultoria/particulas.js"></script>
 <script src="/consultoria/consultoria.js"></script>
+<script src="/consultoria/holo.js"></script>
 </body>
 </html>

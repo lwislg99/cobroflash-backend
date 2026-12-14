@@ -7,12 +7,14 @@
 <meta name="description" content="Demo navegable de un sistema de QA autónomo, con datos inventados de una tienda online de ejemplo.">
 <link rel="stylesheet" href="/fonts/inter.css">
 <link rel="stylesheet" href="/consultoria/qa-autonomo/qa.css">
+<link rel="stylesheet" href="/consultoria/holo.css">
 </head>
 <body>
 <!-- SCRUM-2054: demo del caso «Calidad: QA autónomo» de /consultoria/. Orden del fundador (panel, tarjeta
      escaparate-automatizaciones, 14-dic 09:52:22Z). Todo corre en el navegador, con datos INVENTADOS de una
      tienda de ejemplo: no pide nada a ningún servidor. -->
 <a class="saltar" href="#demo">Ir a la demo</a>
+<div class="iris-velo" aria-hidden="true"></div>
 
 <header class="top"><div class="wrap">
   <a class="marca" href="/consultoria/" aria-label="YaQu Consultoría, volver al inicio"><span class="logo">Ya<i>Qu</i></span><span class="marca-t">Consultoría</span></a>
@@ -28,7 +30,8 @@
   </section>
 
   <section class="wrap" id="demo" aria-label="Demo de QA autónomo" tabindex="-1">
-    <div class="app">
+    <div class="app iris-caja">
+      <span class="iris" aria-hidden="true"></span>
       <div class="app-barra"><span class="luces" aria-hidden="true"><i></i><i></i><i></i></span><span class="app-tit">Tienda Demo · QA</span><span class="app-marca">datos inventados</span></div>
       <div class="app-cuerpo">
         <div class="pestanas" role="tablist" aria-label="Secciones de la herramienta">
@@ -38,6 +41,9 @@
           <button role="tab" id="t-subir" aria-controls="p-subir" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">04</span>¿Se puede subir?</button>
           <button role="tab" id="t-hallazgos" aria-controls="p-hallazgos" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">05</span>Hallazgos</button>
           <button role="tab" id="t-tickets" aria-controls="p-tickets" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">06</span>Probar tickets</button>
+          <button role="tab" id="t-logs" aria-controls="p-logs" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">07</span>Logs</button>
+          <button role="tab" id="t-escaneres" aria-controls="p-escaneres" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">08</span>Escáneres</button>
+          <button role="tab" id="t-subidas" aria-controls="p-subidas" aria-selected="false" tabindex="-1" type="button"><span class="n" aria-hidden="true">09</span>Subidas</button>
         </div>
 
         <div class="paneles">
@@ -162,6 +168,65 @@
             <p class="estado" id="k-estado" role="status" aria-live="polite"></p>
             <ol class="afirmaciones" id="k-lista"></ol>
           </div>
+
+          <!-- 07 · Logs (SCRUM-2055) -->
+          <div class="panel" role="tabpanel" id="p-logs" aria-labelledby="t-logs" tabindex="0" hidden>
+            <div class="panel-cab">
+              <h2>Logs</h2>
+              <p class="sub">Compara los errores de cada servicio en la hora de antes y la hora de después de una subida. Separa lo nuevo de lo que ya pasaba.</p>
+            </div>
+            <label class="campo-solo">Subida a comparar<select id="g-subida"></select></label>
+            <div class="g-ver" id="g-veredicto">
+              <div class="g-cifras" aria-hidden="true"><span class="g-n" id="g-antes"></span><span class="g-fl">→</span><span class="g-n g-n-d" id="g-despues"></span><span class="g-u">errores por hora</span></div>
+              <div>
+                <p class="ver-et">Veredicto</p>
+                <p class="ver-t" id="g-titulo" aria-live="polite"></p>
+                <p class="ver-sub" id="g-frase"></p>
+              </div>
+            </div>
+            <div class="g-grupos" id="g-grupos"></div>
+            <div class="bloque">
+              <h3>Por servicio</h3>
+              <div class="tabla-caja" tabindex="0" role="region" aria-label="Errores por hora de cada servicio, antes y después">
+                <table class="tabla corta">
+                  <thead><tr><th scope="col">Servicio</th><th scope="col">Antes → después</th><th scope="col">Cambio</th></tr></thead>
+                  <tbody id="g-cuerpo"></tbody>
+                </table>
+              </div>
+              <p class="pie">Errores por hora. Antes: la hora previa a la subida. Después: la hora siguiente. Datos inventados.</p>
+            </div>
+          </div>
+
+          <!-- 08 · Escáneres (SCRUM-2055) -->
+          <div class="panel" role="tabpanel" id="p-escaneres" aria-labelledby="t-escaneres" tabindex="0" hidden>
+            <div class="panel-cab">
+              <h2>Escáneres</h2>
+              <p class="sub">Mientras pasan las pruebas, revisan lo que ve el usuario en cada página: textos a medio rellenar, imágenes rotas y problemas en el móvil. Aunque la prueba acabe en verde.</p>
+            </div>
+            <div class="filtros" role="group" aria-label="Qué avisos enseñar" id="e-filtros"></div>
+            <ul class="escaneos" id="e-lista"></ul>
+          </div>
+
+          <!-- 09 · Subidas (SCRUM-2055) -->
+          <div class="panel" role="tabpanel" id="p-subidas" aria-labelledby="t-subidas" tabindex="0" hidden>
+            <div class="panel-cab">
+              <h2>Subidas</h2>
+              <p class="sub">Vigila el entorno de pruebas. Cuando cambia la versión de un servicio, lo apunta y lanza las pruebas de lo que ha cambiado.</p>
+            </div>
+            <div class="u-modo">
+              <fieldset class="segmento">
+                <legend>Al detectar una subida</legend>
+                <label><input type="radio" name="u-modo" value="avisar"><span>Avisar</span></label>
+                <label><input type="radio" name="u-modo" value="lanzar" checked><span>Lanzar pruebas</span></label>
+                <label><input type="radio" name="u-modo" value="nada"><span>Nada</span></label>
+              </fieldset>
+              <p class="u-modo-t" id="u-modo-t"></p>
+              <div class="acciones"><button class="btn-2" type="button" id="u-simular">Simular una subida</button></div>
+            </div>
+            <p class="estado" id="u-estado" role="status" aria-live="polite"></p>
+            <h3 class="motivos-t">Historial del entorno de pruebas</h3>
+            <ol class="subidas" id="u-lista"></ol>
+          </div>
         </div>
       </div>
     </div>
@@ -177,5 +242,6 @@
 <footer><div class="wrap"><span>YaQu · Consultoría de automatización con IA para empresas de servicios</span><a href="/consultoria/">yaqu.app/consultoria</a></div></footer>
 
 <script src="/consultoria/qa-autonomo/qa.js"></script>
+<script src="/consultoria/holo.js"></script>
 </body>
 </html>
