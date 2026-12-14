@@ -1,9 +1,11 @@
 // public/dashboard/js/plansView.js
 
-// SCRUM-2048 d · EL IVA, EN UN SOLO SITIO. El fundador aún decide entre sumarlo en el cobro («+ IVA»)
-// o llevarlo dentro («IVA incluido»): en esta pantalla es cambiar esta línea. En `precios.html` y en la
-// portada es HTML estático, siempre con el mismo texto.
-const PLANES_IVA = '+&nbsp;IVA';
+// SCRUM-2048 d · EL IVA, EN UN SOLO SITIO: en esta pantalla es cambiar esta línea. En `precios.html` y en
+// la portada es HTML estático, siempre con el mismo texto.
+// SCRUM-2048 e (14-dic-2026): «IVA incluido», no «+ IVA». Decisión delegada por el fundador al orquestador
+// (tarjeta auto-espera-sesion-2, 10:03:54Z; Jira SCRUM-2048 c.23497). Sólo el TEXTO: lo que cobra Stripe no
+// se toca aquí.
+const PLANES_IVA = 'IVA&nbsp;incluido';
 
 // Los planes de la portada (`index.html`, #precios), con sus mismos textos. AUTÓNOMO es el único que se
 // compra aquí, y su precio NO se escribe: sale del servidor (`plans[0]`, el plan `pro`), que es el que
@@ -13,14 +15,16 @@ const PLANES_HABLADOS = [
   { nombre: 'Equipo', mes: '39', anual: '390' },
   { nombre: 'Empresa', mes: '79', anual: '790' },
 ];
-// Cada fila: rótulo y lo que dice en Autónomo · Equipo · Empresa (true = incluido, false = no).
+// Cada fila: rótulo y lo que dice en Autónomo · Equipo · Empresa (true = incluido, false = la celda va VACÍA).
+// SCRUM-2048 e: mientras el reparto por planes no esté en el código, la tabla dice sólo lo que cada plan
+// INCLUYE: nada de «No incluido» ni rayas. Partes, historial e informes los tiene hoy todo el que entra.
 const PLANES_FILAS = [
   ['Personas que lo usan', '1', 'hasta 5', 'hasta 15'],
   ['Equipo con roles (jefe y técnicos)', false, true, true],
   ['Trabajos con cita y asignación a técnicos', false, true, true],
-  ['Partes de trabajo y albaranes con fotos y firma', false, true, true],
-  ['Historial de cada trabajo: quién cambió qué y cuándo', false, false, true],
-  ['Informes y márgenes', false, false, true],
+  ['Partes de trabajo y albaranes con fotos y firma', true, true, true],
+  ['Historial de cada trabajo: quién cambió qué y cuándo', true, true, true],
+  ['Informes y márgenes', true, true, true],
 ];
 const PLANES_APARTE = [
   ['Soporte: ayuda por correo, una revisión al mes y ajustes pequeños', '9&nbsp;€/mes', '19&nbsp;€/mes', '39&nbsp;€/mes'],
@@ -125,7 +129,7 @@ function buildPlansHtml({ currentPlan, planExpiresAt, plans, founding, suscripci
     <div class="j3e-857bdd4 customers-card">
       <div class="j3e-a2600b0">✅</div>
       <div>
-        <div class="j3e-b6de9e3">Plan activo: <strong>${currentPlan === 'founding' ? 'Founding (9,90 €/mes de por vida, mientras mantengas la suscripción activa)' : currentPlan === 'equipo' ? 'Equipo' : 'Pro'}</strong></div>
+        <div class="j3e-b6de9e3">Plan activo: <strong>${currentPlan === 'founding' ? 'Founding (9,90 €/mes de por vida, mientras mantengas la suscripción activa)' : currentPlan === 'equipo' ? 'Equipo' : 'Autónomo'}</strong></div>
         ${planExpiresAt ? `<div class="j3e-8ad4db4">Próxima renovación: ${new Date(planExpiresAt).toLocaleDateString('es', { day: '2-digit', month: 'long', year: 'numeric' })}</div>` : ''}
       </div>
     </div>
@@ -146,7 +150,7 @@ function buildPlansHtml({ currentPlan, planExpiresAt, plans, founding, suscripci
   const celda = (v) => (v === true
     ? '<td role="cell"><span class="planes-si" aria-hidden="true"></span><span class="planes-oculto">Incluido</span></td>'
     : v === false
-      ? '<td role="cell" class="planes-no"><span aria-hidden="true">–</span><span class="planes-oculto">No incluido</span></td>'
+      ? '<td role="cell"></td>'
       : `<td role="cell">${v}</td>`);
   const fila = ([rotulo, ...celdas]) => `<tr role="row"><th role="rowheader" scope="row">${rotulo}</th>${celdas.map(celda).join('')}</tr>`;
 

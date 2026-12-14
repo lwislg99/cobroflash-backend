@@ -80,7 +80,8 @@ test('① el dueño de una cuenta Equipo ve «Plan Equipo» (T2, c.20845) — no
 });
 
 test('② control positivo: los planes que ya tenían rótulo no cambian', () => {
-  assert.equal(subtituloPintado({ name: 'Ana Ruiz', isOwner: true, plan: 'pro' }), 'Plan Pro');
+  // SCRUM-2048 e: `pro` se enseña «Plan Autónomo» (Jira SCRUM-2048 c.23497); la clave `pro` no cambia.
+  assert.equal(subtituloPintado({ name: 'Ana Ruiz', isOwner: true, plan: 'pro' }), 'Plan Autónomo');
   assert.equal(subtituloPintado({ name: 'Ana Ruiz', isOwner: true, plan: 'trial' }), 'Trial gratuito');
 });
 

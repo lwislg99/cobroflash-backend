@@ -290,7 +290,8 @@ test('el 409 lleva el T3 firmado (SCRUM-1402, c.20866), y la pantalla le antepon
 });
 
 test('controles de la pantalla: Pro y fundador siguen como hoy, y el trial sigue viendo la oferta', () => {
-  assert.match(pintar('pro', true), /Plan activo: <strong[^>]*>Pro<\/strong>/);
+  // SCRUM-2048 e: el plan `pro` se ENSEÑA «Autónomo» (Jira SCRUM-2048 c.23497). La clave no cambia.
+  assert.match(pintar('pro', true), /Plan activo: <strong[^>]*>Autónomo<\/strong>/);
   assert.match(pintar('founding', true), /Plan activo: <strong[^>]*>Founding/);
   const trial = pintar('trial', false);
   assert.match(trial, /data-plan="founding"/, 'el trial ve el fundador');

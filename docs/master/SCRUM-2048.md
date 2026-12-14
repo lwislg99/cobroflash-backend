@@ -412,3 +412,104 @@ Banco: `node docs/master/evidencias/SCRUM-2048/capturar-planes.mjs <salida> <suf
 | capturas a 390 y 1440 de las dos pantallas | `D:/MILLONARIO/cobroFlash/panel-yaqu/archivos/{precios,planes}-2048-d-{390,1440}.png`; del panel, también `-anual` y `-ya-suscrito` |
 | Textos antes → después en docs/master/SCRUM-2048.md, tramo d | este tramo, «Textos: antes → después» |
 | Tests con cifras | este tramo, «Verificación» |
+
+## SCRUM-2048 e · S2 · «IVA incluido», el plan se llama Autónomo, y la tabla sin «No incluido» · misma rama
+
+**Medido contra:** `origin/main` = `05fad6784761ed5e29a8225256f6e0723605ce77` · 2026-12-13T14:46:25Z (hora del commit). Mezclado en la rama con `git merge` (sin rebase), sin conflictos.
+
+**Skill UI:** cargada (`yaqu-premium-ui`; DESIGN.md leído antes de tocar).
+
+A9: sin fallo que generalice — los rojos de los tests eran las expectativas que estas decisiones cambian, explicadas abajo.
+
+Mutaciones: catálogo → `tests/scrum2048d-planes-en-las-tres-pantallas.test.mjs`
+
+### La autoridad (citas literales; se añaden, no sustituyen a nada de arriba)
+
+- **La página, sus textos y publicarla.** Tarjeta `portada-2048-r3` del panel, `eventos.log` 2026-12-14T10:00:43Z: «me gusta dale».
+- **Las cuatro decisiones, delegadas.** Tarjeta `auto-espera-sesion-2`, 2026-12-14T10:03:54Z: «1 lo que se suela hacer que no lo
+  sé / 2 ponle tú el nombre debatido con marketing y producto / 3 lo que digas tú / 4 lo que digas tú». Las decide el orquestador
+  (Jira SCRUM-2048, comentario 23497): ① «IVA incluido» · ② el plan se llama «Autónomo» · ③ la comisión de tarjeta junto a los
+  precios · ④ la tabla dice solo lo que cada plan incluye. «Hablemos» sigue con `hola@yaqu.app`.
+
+### Textos: antes → después
+
+| dónde | antes (tramo d) | después |
+|---|---|---|
+| portada, banda de arriba | 9,90 €/mes para siempre (+ IVA), mientras… | 9,90 €/mes para siempre (IVA incluido), mientras… |
+| portada, `precios.html` y Planes: oferta | … 9,90 €/mes para siempre (+ IVA), mientras… | … 9,90 €/mes para siempre (IVA incluido), mientras… |
+| las tres: cada precio de plan, soporte, puesta en marcha y «a tu medida» | «19,90 €/mes + IVA», «o 199 €/año + IVA»… | «19,90 €/mes IVA incluido», «o 199 €/año IVA incluido»… |
+| Planes, botón de la oferta | Quiero mi plaza founding — 9,90 €/mes + IVA | Quiero mi plaza founding — 9,90 €/mes IVA incluido |
+| `precios.html`, descripción para buscadores | Autónomo 19,90 €/mes + IVA, Equipo 39 €/mes + IVA y Empresa 79 €/mes + IVA. | Autónomo 19,90 €/mes, Equipo 39 €/mes y Empresa 79 €/mes, IVA incluido. |
+| portada, datos para buscadores (JSON-LD) | YaQu Pro mensual. 14 días de prueba gratis, sin tarjeta. | YaQu, plan Autónomo mensual, IVA incluido. 14 días de prueba gratis, sin tarjeta. |
+| las tres, tabla: partes, historial, informes | raya «–» («No incluido» al lector de pantalla) en Autónomo (y en Equipo para historial e informes) | ✓ «Incluido» en los tres planes: hoy los tiene todo el que entra |
+| las tres, tabla: roles y asignación a técnicos, en Autónomo | raya «–» / «No incluido» | celda vacía: ni raya ni «No incluido» (Autónomo es 1 persona, como dice la primera fila) |
+| panel, barra lateral (`app.js`, `planLabels.pro`) | Plan Pro | Plan Autónomo |
+| Planes, «Plan activo» | Plan activo: Pro | Plan activo: Autónomo |
+| correo del primer pago (`sendFirstPaymentEmail`), cuerpo | Ya tienes el plan **Pro** activo. | Ya tienes el plan **Autónomo** activo. |
+| correo del primer pago, asunto | Bienvenido al plan Pro de YaQu | Bienvenido al plan Autónomo de YaQu |
+
+**Solo texto.** La clave interna del plan sigue siendo `pro` (base de datos, Stripe, webhook, `selectPlan`, `subscriptions.routes.ts`
+con su `label: 'Pro'`): donde el nombre salía de la clave ya había un mapa de presentación (`planLabels`, el ternario de «Plan
+activo») y se cambia el VALOR del mapa, no la clave. No se ha tocado nada de cobro, Stripe, facturación ni importes.
+
+### ③ La comisión de tarjeta: NO hecha — STOP
+
+El encargo decía: si la cifra de la app no es 0,9 % o es condicional, parar y avisar. **Es condicional:** la cifra sí es 0,9 %
+(`APPLICATION_FEE_BPS`, 90 por defecto, `src/core/config/env.ts:62`, y configurable por entorno), pero la frase del panel
+(«+ 0,9 % solo cuando cobras con tarjeta · Bizum y transferencia, gratis», `plansView.js`) **se oculta cuando la cuenta está en
+`receipt`** (SCRUM-1164 #7, regla 24: antes de SIF-1, en España, no hay cobro por YaQu y la frase describiría cobros que no
+ocurren). La portada y `precios.html` las lee cualquiera, sin cuenta: ponerla allí sería anunciar el cobro con tarjeta que la
+regla 24 aún no deja. No se ha escrito nada; lo decide el orquestador/fundador (¿frase condicionada, o esperar a SIF-1?).
+
+### Lo que NO se ha renombrado (sigue diciendo «Pro»)
+
+- Los correos del final de la prueba (`lifecycle.service.ts`): «Si activas el plan Pro…», el botón «Activar plan Pro» y «Activa el
+  plan Pro cuando quieras». Fuera de la lista del encargo (barra, «Plan activo», correo de bienvenida); el botón lo vigila una
+  mutación de `scrum337`.
+- `subscriptions.routes.ts` (`label: 'Pro'`): es código de cobro, prohibido en este encargo. Hoy la pantalla de Planes no pinta ese
+  `label`.
+- El correo del primer pago sale también a quien paga Equipo (o fundador): antes decía «Pro» a todos y ahora «Autónomo» a todos.
+  Para Equipo sigue sin ser su plan; arreglarlo pide leer el plan en la consulta del correo, fuera de «solo textos».
+
+### Expectativas de tests que cambian (y por qué)
+
+| test | valor viejo | valor nuevo | por qué |
+|---|---|---|---|
+| `scrum2048d` (mutación ②) | muta `'+&nbsp;IVA'` → `'IVA&nbsp;incluido'` | muta `'IVA&nbsp;incluido'` → `'+&nbsp;IVA'` | el texto vigente es ahora el otro; la mutación sigue cambiando el IVA en UNA pantalla y sigue cayendo |
+| `scrum2048d` (nuevo ④ y su mutación) | — | ninguna celda «No incluido» / «–» y partes, historial e informes «Incluido» en los tres planes, en las tres pantallas | la decisión ④; si vuelve la raya, cae |
+| `scrum1402k` | `Plan activo: Pro` | `Plan activo: Autónomo` | la decisión ② |
+| `scrum1623`, `scrum1626` | `planLabels.pro` = «Plan Pro» | «Plan Autónomo» | la decisión ②; los otros rótulos siguen igual |
+
+El test de las tres pantallas (`scrum2048d` ① y ②) sigue en verde sin tocar sus expectativas: los tres sitios cambian a la vez.
+
+### Rojos que salieron al medir, arreglados en el código
+
+| qué cayó | causa | arreglo |
+|---|---|---|
+| `guard:primera-pantalla` y `guard:cls-barra-anuncio`: scroll horizontal a 360 y 390 | «/mes IVA incluido» es más largo que «/mes + IVA» y `.plan-p` lleva `nowrap`: la tabla desbordaba 14 px (también a 900 y 1024 en escritorio) | `landing.css`, `precios.css` y `styles.css`: el «/mes IVA incluido» va debajo de la cifra y puede partirse; `.plan-a` ya no lleva `nowrap`. Medido: 0 desborde a 360, 390, 900, 1024, 1280 y 1440 |
+| `guard:cls-barra-anuncio`: CLS 0,139 a 360 y 0,151-0,158 a 390, también SIN este tramo (venía de la portada nueva) | al llegar Inter el titular cambiaba de líneas y el héroe subía unos 40 px (fuentes del salto: `.hl`, `.cta-row`, `.stage`) | `index.html` pide `/fonts/inter-latin.woff2` con `rel="preload"`: CLS 0 en los seis casos, dos pasadas |
+| `scrum562` (censo de decorativos que pueden comerse un toque): nuevo `precios.html — .pie-bloque li` | la viñeta del tramo d: `::before` con `position:absolute` y sin `pointer-events:none` | `pointer-events:none` en esa viñeta (es decoración) |
+| `scrum836`: la mutación de `scrum1756d` sobre `index.html` anclaba a `landing-ancho-completo`, que la portada nueva ya no tiene | ancla caducada desde el tramo a | REANCLADA a la hoja enlazada (`<link … /landing.css>` → `<style>`), como la de `/precios`; comprobado que tumba su caso |
+
+`scrum351` (topología de `node_modules`) cae en esta máquina por árboles de OTRAS sesiones que no se pueden leer; no lee nada de
+esta rama.
+
+### Verificación
+
+- **Tanda completa** (`node --test` con todos los `tests/*.test.mjs`, TAP fuera del árbol): 15.938 pruebas, 15.679 bien, 256
+  saltadas y 3 rojas (`scrum351`, `scrum562`, `scrum836`: arriba). Los saltos declaran su motivo: todos piden base de datos
+  (`QA_DB_TEST` / `LIBRO_PG_URL`).
+- **Después de los arreglos**, `npm run tanda:dirigida` (lo que cubre la rama): 1.139 ficheros, 9.227 pruebas, 9.078 bien, 0
+  fallos. `scrum562`, `scrum836`, `scrum1756d` y `scrum2048d` a solas, en verde; y los 5 de árbol entero que pide `guards:entrada`,
+  38 de 38.
+- **`npm run guards:entrada`:** 17 guards, salida 0.
+- **`npm run guards:visuales`** (lo que corre el check obligatorio de navegador): 42 verdes, 0 ciegos, 0 rojos.
+- **Banco:** portada, `precios.html` y Planes a 390 y 1440, sin desborde y 0 errores; todo texto pasa AA (el más justo, 4,51 en
+  `precios.html` y 4,84 en el panel). «Suscribirme» pide lo mismo que antes: `POST /admin/billing/checkout {"plan":"pro","annual":false}`
+  y `{"plan":"pro","annual":true}`.
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| capturas a 390 y 1440 de la portada (primera pantalla y entera) y de precios | `D:/MILLONARIO/cobroFlash/panel-yaqu/portada-2048-e-{390,1440}.png` (enteras), `portada-2048-e-{390,1440}-pliegue.png`, `precios-2048-e-{390,1440}.png`, y del panel `planes-2048-e-{390,1440}.png` |
+| «IVA incluido» en portada, precios y Planes | las mismas capturas; y `scrum2048d` ② |
+| tabla solo con lo que cada plan incluye | las mismas capturas; y `scrum2048d` ④ |

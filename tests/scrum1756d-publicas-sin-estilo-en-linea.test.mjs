@@ -32,10 +32,12 @@ import { guionesEnlazados } from './_pagina-con-sus-guiones.mjs';
 // a como estaba, y tiene que tumbar el caso que nombra.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
-    // El botón de precios de la landing vuelve a su `style=`.
+    // La portada vuelve a llevar un `<style>` en línea en el hueco de su hoja. (SCRUM-2048 e: REANCLADA; el
+    // ancla vieja era el botón `landing-ancho-completo` de la tarjeta de precio única, que la portada nueva
+    // ya no tiene. Se ancla al contrato que se quiere apagar —la hoja enlazada—, como la de /precios.)
     fichero: 'public/index.html',
-    de: 'class="btn btn-primary landing-ancho-completo"',
-    a: 'class="btn btn-primary" style="width:100%"',
+    de: '<link rel="stylesheet" href="/landing.css"/>',
+    a: '<style>body{margin:0}</style>',
     cae: 'SCRUM-1756d · /: 0 <style>, 0 style= y su hoja enlazada',
   },
   {

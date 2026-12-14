@@ -26,14 +26,13 @@
     .planes thead th{vertical-align:top;padding:0 16px 28px;width:22%}
     .plan-n{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em}
     .plan-p{display:block;font-size:clamp(2rem,3.4vw,2.75rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:8px;white-space:nowrap}
-    .plan-p small{display:block;font-size:15px;font-weight:500;letter-spacing:0;line-height:1.4;color:var(--body);margin-top:4px}
+    .plan-p small{display:block;white-space:normal;font-size:15px;font-weight:500;letter-spacing:0;line-height:1.4;color:var(--body);margin-top:4px}
     .plan-a{display:block;font-size:15px;font-weight:600;color:var(--brand-700);margin-top:2px}
     .planes tbody th{font-weight:500;font-size:16px;line-height:1.4;padding:15px 20px 15px 0}
     .planes tbody td{font-size:16px;line-height:1.4;padding:15px 16px}
     /* filete decorativo entre filas: no separa componentes (el contorno de la hoja sí va con --border) */
     .planes tbody tr{border-top:1px solid #e7e9e5}
     .planes .aparte-t{font-size:20px;font-weight:700;letter-spacing:-.01em;padding:36px 0 14px}
-    .planes .no{color:var(--muted)}
     .si,.pie-bloque li::before{display:inline-block;width:15px;height:8px;border-left:2.5px solid var(--brand);border-bottom:2.5px solid var(--brand);transform:rotate(-45deg)}
     .si{transform:rotate(-45deg) translate(2px,-3px)}
 
@@ -52,7 +51,7 @@
     .pie-bloque p{margin:12px 0 0;font-size:16px;color:var(--body);max-width:50ch}
     ul{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:11px}
     li{position:relative;padding-left:30px;font-size:16px;line-height:1.45;color:var(--body)}
-    .pie-bloque li::before{content:"";position:absolute;left:2px;top:.4em}
+    .pie-bloque li::before{content:"";position:absolute;left:2px;top:.4em;pointer-events:none}
     .legal{margin-top:48px;font-size:14px;color:var(--muted);text-align:center}
     .legal a{color:var(--muted);display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
 

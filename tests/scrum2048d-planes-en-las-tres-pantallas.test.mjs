@@ -30,10 +30,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2048d · ① los tres sitios cuentan los mismos planes',
   },
   {
-    // Se cambia el IVA en el panel y se olvida en las páginas públicas.
+    // Se cambia el IVA en el panel y se olvida en las páginas públicas. (SCRUM-2048 e: el texto vigente es
+    // «IVA incluido»; la mutación vuelve al «+ IVA» de antes en una sola pantalla.)
     fichero: 'public/dashboard/js/plansView.js',
-    de: "const PLANES_IVA = '+&nbsp;IVA';",
-    a: "const PLANES_IVA = 'IVA&nbsp;incluido';",
+    de: "const PLANES_IVA = 'IVA&nbsp;incluido';",
+    a: "const PLANES_IVA = '+&nbsp;IVA';",
     cae: 'SCRUM-2048d · ② todo precio lleva pegado el mismo texto de IVA',
   },
   {
@@ -42,6 +43,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: '<a class="btn btn-secondary planes-cta"',
     a: '<a data-plan="equipo" class="btn btn-secondary planes-cta plan-btn"',
     cae: 'SCRUM-2048d · ③ en el panel sólo se compra lo que el servidor vende',
+  },
+  {
+    // Vuelve la raya de «No incluido» en los informes, en las tres pantallas a la vez (si fuera en una, ya caería ①).
+    fichero: 'public/dashboard/js/plansView.js',
+    de: "['Informes y márgenes', true, true, true],",
+    a: "['Informes y márgenes', 'No incluido', 'No incluido', true],",
+    cae: 'SCRUM-2048e · ④ la tabla sólo dice lo que cada plan incluye',
   },
 ];
 
@@ -118,4 +126,20 @@ test('SCRUM-2048d · ③ en el panel sólo se compra lo que el servidor vende', 
   const comprables = [...html['el panel'].matchAll(/data-plan="([^"]*)"/g)].map((m) => m[1]);
   assert.deepEqual(comprables.sort(), ['founding', 'pro'],
     '🔴 Equipo, Empresa y «A tu medida» no tienen checkout: su botón es un correo, no un `data-plan`.');
+});
+
+// ④ SCRUM-2048 e (14-dic-2026, decisión delegada, Jira SCRUM-2048 c.23497): mientras el reparto por planes no esté
+// en el código, quien entra en Autónomo usa partes, historial e informes. La tabla no puede decir que no los tiene.
+test('SCRUM-2048e · ④ la tabla sólo dice lo que cada plan incluye', () => {
+  const { html } = SITIOS();
+  for (const [donde, h] of Object.entries(html)) {
+    const { filas } = planesDe(h, donde);
+    const negativas = filas.flat().filter((c) => /no incluid|^[–—-]$/i.test(c));
+    assert.deepEqual(negativas, [], `🔴 en ${donde} hay celdas que dicen que un plan NO tiene algo`);
+    for (const rotulo of ['Partes de trabajo', 'Historial de cada trabajo', 'Informes y márgenes']) {
+      const fila = filas.find((f) => f[0].startsWith(rotulo));
+      assert.ok(fila, `🔴 CIEGO: en ${donde} no encuentro la fila «${rotulo}»`);
+      assert.deepEqual(fila.slice(1), ['Incluido', 'Incluido', 'Incluido'], `🔴 en ${donde}, «${rotulo}» no sale en los tres planes`);
+    }
+  }
 });
