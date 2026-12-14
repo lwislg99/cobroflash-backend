@@ -99,6 +99,8 @@ oficio, ajustas cantidades y el total se calcula solo.» (con retoques).
 
 **Medido contra:** `origin/main` = `5d87759a1` (con #3680, la primera vuelta, ya dentro) · 2026-12-14.
 
+A9: sin fallo que generalice — los rojos de la tanda dirigida (botón pequeño en superficie pública, clases del panel sin regla en la hoja de la portada, el `::before` de la entrada activa sin `pointer-events:none`, esta línea) los dio mi código y se arreglaron en el código; ninguna expectativa de guard ajeno se mueve.
+
 ### La petición (cita literal)
 
 Panel, 14-dic 14:36:31Z, tarjeta subida-dentro-2057: «no se si me acaba de gustar no molaria mas que fuese casi una replica
