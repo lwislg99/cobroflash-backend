@@ -14,6 +14,7 @@ import { URL_BANCO } from './_banco-libro.mjs'; // el banco desechable: loopback
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
+import { dobleDeLaBase } from './_envio-doblado.mjs';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
@@ -43,6 +44,20 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "  if (!silencio.ok && silencio.motivo === 'not_found') ",
     a: '  if (!silencio.ok) ',
     cae: 'SCRUM-2041b · con la lista de silenciados ilegible, el cliente se borra igual',
+  },
+  {
+    // El doble deja de contestar: todo test que borre un cliente por la ruta real recibe un 500 (scrum1571).
+    fichero: 'tests/_envio-doblado.mjs',
+    de: '          if (escribeLaListaDeSilenciados(sentencia, valores)) return 1;\n',
+    a: '',
+    cae: 'SCRUM-2041b · 🔴 el doble de la casa deja borrar un cliente sin que el test declare nada del silencio',
+  },
+  {
+    // El doble contesta a cualquier escritura de flags: un verde sobre una sentencia que no conoce.
+    fichero: 'tests/_envio-doblado.mjs',
+    de: '  return valores.flat().includes(CLAVE_DE_SILENCIADOS);\n',
+    a: '  return true;\n',
+    cae: 'SCRUM-2041b · 🔴 el doble de la casa deja borrar un cliente sin que el test declare nada del silencio',
   },
 ];
 
@@ -139,6 +154,21 @@ test('SCRUM-2041b · si el cliente desaparece entre la comprobación y la recogi
   await assert.rejects(borrarClienteYSusDocumentos(tx, A, CLI), /SCRUM-2041b/);
   assert.equal(llamadas.filter((l) => l.nombre === 'customer.findFirst').length, 2, 'CONTROL: la puerta volvió a preguntar por el cliente');
   assert.equal(llamadas.filter(borraLaFila).length, 0, '🔴 siguió borrando tras un estado imposible');
+});
+
+// El CI cayó en scrum1571 porque el doble de la base (`_envio-doblado.mjs`) no sabía contestar a la sentencia del
+// silencio, y ese test borra por la RUTA: no nombra nada de este ticket. Aquí se mide el doble tal cual lo inyecta
+// `inyectarBase`, sin tocar la caché de módulos: el caso contra Postgres, abajo, necesita la base buena.
+test('SCRUM-2041b · 🔴 el doble de la casa deja borrar un cliente sin que el test declare nada del silencio', async () => {
+  const doble = dobleDeLaBase({ 'customer.findFirst': () => ({ id: CLI }), 'customer.deleteMany': () => ({ count: 1 }) });
+  const r = await doble.$transaction((tx) => borrarClienteYSusDocumentos(tx, A, CLI));
+  assert.equal(r.count, 1, '🔴 con el doble de la casa no se puede borrar un cliente');
+
+  // CONTROL: lo que no conoce lo sigue diciendo. La segunda se parece a la del silencio y escribe otra clave.
+  await assert.rejects(doble.$transaction((tx) => tx.$executeRaw`UPDATE merchants SET flags = NULL WHERE id = ${A}`), /NO SABE IMITAR/);
+  await assert.rejects(
+    doble.$transaction((tx) => tx.$executeRaw`UPDATE merchants SET flags = jsonb_set(flags, ${['OTRA_CLAVE']}::text[], 'true') WHERE id = ${A}`),
+    /NO SABE IMITAR/, '🔴 el doble contesta a una escritura de flags que no es la del silencio');
 });
 
 const ENABLED = process.env.QA_DB_TEST === '1' || URL_BANCO !== '';

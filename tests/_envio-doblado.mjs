@@ -62,6 +62,19 @@ export const MERCHANT = 4242;
 export const CLIENTE = 55;
 
 /**
+ * SCRUM-2041b · ¿es la sentencia que escribe la lista de silenciados del comercio (`merchants.flags`)? Se
+ * reconoce por la CLAVE de la casa, no por un literal. El doble sólo dice «una fila tocada»: no tiene estado
+ * y la lista no cambia. Qué hace el SQL con ella lo mide contra Postgres
+ * `scrum2041b-borrar-cliente-limpia-silenciados.test.mjs`.
+ */
+function escribeLaListaDeSilenciados(sentencia, valores) {
+  if (!sentencia.includes('jsonb_set')) return false;
+  // Perezoso a propósito: cargarlo arriba leería la base buena antes de que el test inyecte el doble.
+  const { CLAVE_DE_SILENCIADOS } = requiere('../dist/core/envios/puertaDeEnvio.js');
+  return valores.flat().includes(CLAVE_DE_SILENCIADOS);
+}
+
+/**
  * Devuelve lo vacío por defecto —lista vacía, `null`, `0`— para que ninguna consulta que el test
  * no gobierna (ventana de servicio, topes A3.2, log WA-0b, historial) decida nada por su cuenta.
  */
@@ -104,6 +117,9 @@ export function dobleDeLaBase(respuestas) {
         return async (trozos, ...valores) => {
           const sentencia = Array.isArray(trozos) ? trozos.join('?') : String(trozos);
           if (/^\s*SELECT pg_advisory_xact_lock\(/.test(sentencia)) return 0;
+          // SCRUM-2041b: borrar un cliente recoge su entrada de silenciados. Se contesta aquí para que un test
+          // que borra un cliente por la ruta real no tenga que saber que el silencio existe.
+          if (escribeLaListaDeSilenciados(sentencia, valores)) return 1;
           return clienteGet(nombre, 'el cliente de transacción')(trozos, ...valores);
         };
       }
