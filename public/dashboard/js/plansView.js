@@ -157,8 +157,11 @@ function buildPlansHtml({ currentPlan, planExpiresAt, plans, founding, suscripci
   // SCRUM-1164 (#7) · la misma regla que las dos filas de arriba, y se quedó fuera: «cobras con
   // tarjeta · Bizum y transferencia» describe cobros que en `receipt` no ocurren por ninguna vía
   // (regla 24). Se oculta, no se reescribe.
+  // SCRUM-2048 e (14-dic-2026): donde la línea de arriba no se pinta (`receipt`), la comisión se anuncia como lo que
+  // es, algo que aún no se puede usar. Texto elegido por el fundador (tarjeta comision-tarjeta-portada,
+  // 11:27:15Z, «proximamente»); el mismo que la portada y `precios.html`. La rama de la comisión real no cambia.
   const notaComision = window.appModoEmision === 'receipt'
-    ? ''
+    ? '<p class="planes-nota">Cobro con tarjeta (próximamente): 0,9&nbsp;% por cobro</p>'
     : '<p class="planes-nota">+ 0,9 % solo cuando cobras con tarjeta · Bizum y transferencia, gratis</p>';
 
   // V0-4 (W1): banner founding sobre Pro. El texto, el de la portada (SCRUM-2048). Las plazas que quedan,
