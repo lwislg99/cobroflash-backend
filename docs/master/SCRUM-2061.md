@@ -50,3 +50,14 @@ lanzamiento» → ②; enseñar el aviso sin el `if (refCode)` → ⑥. Las tres
 **Expectativas ajenas que se mueven, con su motivo:** la huella y los bytes de `/landing.js` y `/precios.js` en SCRUM-1756f
 (cambian los guiones; comentario al lado) y el texto declarado de `todo/p#7`, `faq` y `precios/th#2` en el censo de SCRUM-564
 (cambia el texto publicado).
+
+### Cifras (en este árbol sobre `0c866ceb6`)
+
+- Tanda dirigida: 977 ficheros · 7972 tests · 7823 pass · 1 fail → el único rojo era SCRUM-553 (dos patrones de mi guard con
+  el `>` pegado); arreglados en el guard nuevo y 553 + 2061 en verde (22 de 22).
+- `guards:entrada`: 17 en verde; los 5 de árbol entero (195, 414, 694, 710b, 737): 38 pass, 0 fail.
+- `guards:visuales`: 42 verdes · 0 ciegos · 0 rojos.
+- `tests/scrum2061`: 6 de 6; en rojo por mutación, las cuatro de arriba más volver a `(<span class="iva">` en /precios → ③.
+- Medido en yaqu.app con navegador (antes del cambio): `/register.html` → aviso oculto; `?ref=ABC123` → visible; `/` →
+  `#ann-plazas` y `#founding-plazas` ocultos; `/precios.html` → `#founding-seats` oculto; `/public/founding-status` →
+  `{"price":9.9,"seatsTotal":20,"seatsLeft":20,"taken":0}`.
