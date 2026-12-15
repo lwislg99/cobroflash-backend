@@ -1274,6 +1274,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'parteFotos.js',
   'parteOficinaView.js',
   'parteVisita.js',
+  'pasarTrabajo.js', // SCRUM-2008
   'patronDetalleAcciones.js',
   'plansView.js',
   'prefijosPais.js',
@@ -1353,6 +1354,8 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   // un merge que los reordene no convierta ese «hoy» en una pantalla rota mañana.
   { antes: 'gastosDelTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-1898b: «+ Gasto» y la lista de gastos de la ficha' },
   { antes: 'jobHistorial.js', despues: 'jobDetailView.js', motivo: 'SCRUM-2046: las frases de la pestaña «Historial» de la ficha' },
+  { antes: 'pasarTrabajo.js', despues: 'jobsView.js', motivo: 'SCRUM-2008: «Pasar a otro técnico» en el «⋯» de la lista' },
+  { antes: 'pasarTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-2008: «Pasar a otro técnico» bajo los asignados de la ficha' },
   { antes: 'distintivoIA.js', despues: 'importadorVistaPrevia.js', motivo: 'SCRUM-1927: el ✦ de las sugerencias de la vista previa' },
   { antes: 'gastosEnElEditor.js', despues: 'quotesView.js', motivo: 'SCRUM-1898b (c): el panel «+ Gastos de este trabajo» del editor' },
   // SCRUM-1980 · la ficha ofrece «Presupuesto del trabajo» solo si la pantalla está cargada (lo mira al

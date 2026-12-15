@@ -454,7 +454,9 @@ test('SCRUM-601 · el censo distingue DEPENDER DEL FLAG de estar en un ternario 
   // líneas por encima. Medido, no sumado: el mismo `grep -n` da una sola línea, la 394.
   // SCRUM-1717 S2 (12-nov-2026) · 394 → 399: `app.js` gana por encima `window.appMotivoSinEmision` y su
   // comentario (`git diff --numstat`: 5 0). El mismo `grep -n`: en la rama 399, en origin/main 8f2357255 394.
-  const menu = en('public/dashboard/js/app.js', 399);
+  // SCRUM-2008 (15-dic-2026) · 399 → 400: `app.js` gana por encima `window.appTecnicosPuedenPasar` (`git diff --numstat`:
+  // 1 0). El mismo `grep -n`: en la rama 400, en origin/main b6065c5cd 399.
+  const menu = en('public/dashboard/js/app.js', 400);
   assert.equal(menu.length, 1, 'no se encuentra el rótulo del menú donde se midió');
   assert.equal(menu[0].texto, 'Facturas');
   assert.equal(menu[0].dependeDelFlag, false);

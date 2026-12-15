@@ -82,6 +82,9 @@ const POR_1502Y = 'jv-j6gp · SCRUM-1502y';
 // comentarios): existe, es de SCRUM-2003, y transcribe la firma nominal del fundador de los textos 1-3 que
 // cita `public/consultoria/consultoria.js` (FIRMADOS). Registro: apéndice «pre-publicación» de docs/master/SCRUM-2002.md.
 const POR_2002 = 'S7 · SCRUM-2002 (pre-publicación)';
+// SCRUM-2008 · leído con getJiraIssue el 15-dic-2026: c.23359 es de SCRUM-2008 y transcribe el cambio D4-A → D4-B
+// del fundador, «con los textos T7, T8 y T9 ya firmados» — lo que dicen las marcas de pasarTrabajo.js y jobHistorial.js.
+const POR_2008 = 'S4 · SCRUM-2008';
 
 export const PARES_LEIDOS = Object.freeze([
   { ticket: 299, comentario: 12188, leido: '2026-10-24', por: POR_1511G },
@@ -141,4 +144,5 @@ export const PARES_LEIDOS = Object.freeze([
   { ticket: 1868, comentario: 22867, leido: '2026-11-28', por: POR_1502Y },
   { ticket: 1868, comentario: 22916, leido: '2026-11-28', por: POR_1502Y },
   { ticket: 2003, comentario: 23348, leido: '2026-12-11', por: POR_2002 },
+  { ticket: 2008, comentario: 23359, leido: '2026-12-15', por: POR_2008 },
 ].map(Object.freeze));
