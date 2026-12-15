@@ -229,7 +229,7 @@ test('SCRUM-551 · el registro guarda el TEXTO, para que reescribir caduque el a
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // EL TRINQUETE UNIDO · SCRUM-558 lo sube de 3 a 4 · SCRUM-2060b lo baja a 3 (15-dic-2026: sale
-// 'heroe-f4/p#1', porque se quitó «…y te paga — con tarjeta, Bizum o transferencia», regla 24)
+// 'heroe-f4/p#1', porque se quitó «…y te paga — con tarjeta, Bizum o transferencia»: tarjeta sin Connect, reglas 18 y 23)
 // ═════════════════════════════════════════════════════════════════════════════════════════
 
 test('SCRUM-551 + SCRUM-558 · las frases que HOY no son ciertas son exactamente tres', () => {

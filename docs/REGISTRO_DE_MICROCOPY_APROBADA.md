@@ -115,7 +115,7 @@ node scripts/registro-de-lo-aprobado.mjs --estado "Seis herramientas. Una sola a
 | identificador | texto literal | vía | fecha | quién |
 |---|---|---|---|---|
 | `heroe-f4/h1#1` | «Del presupuesto a la firma, sin salir de WhatsApp.» | elemento | 2026-10-14 | fundador (SCRUM-1016 c.19607 + c.19608) |
-| `heroe-f4/p#1` | «Crea el presupuesto en 30 segundos y tu cliente lo firma desde el móvil. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.» | elemento | 2026-12-15 | orquestador por delegación del fundador (SCRUM-2060b: retira la promesa de cobro, regla 24) |
+| `heroe-f4/p#1` | «Crea el presupuesto en 30 segundos y tu cliente lo firma desde el móvil. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.» | elemento | 2026-12-15 | orquestador por delegación del fundador (SCRUM-2060b: quita una promesa de cobro que hoy no está construida para todos: tarjeta sin Connect) |
 | `heroe-f4/p#2` | «14 días gratis Sin tarjeta» | elemento | 2026-08-20 | fundador |
 | `gremios/h2#1` | «El recorrido es el mismo. El trabajo, no.» | elemento | 2026-08-20 | fundador |
 | `gremios/p#1` | «Busca el tuyo — así es un día normal con YaQu en la mano.» | elemento | 2026-08-20 | fundador |
@@ -131,7 +131,7 @@ node scripts/registro-de-lo-aprobado.mjs --estado "Seis herramientas. Una sola a
 | `gremios[cerrajeria]/p#1` | «Una apertura a las dos de la mañana. Presupuestas en el portal, el cliente firma en su móvil y cobras antes de recoger la herramienta.» | elemento | 2026-08-20 | fundador |
 | `gremios[pintura]/h3#1` | «Pintura» | elemento | 2026-08-20 | fundador |
 | `gremios[pintura]/p#1` | «Mides el piso y mandas el presupuesto antes de bajar la escalera. La señal entra antes de que compres la pintura.» | elemento | 2026-08-20 | fundador |
-| `comparativa/h2#1` | «Tu libreta no firma ni avisa.» | elemento | 2026-12-15 | orquestador por delegación del fundador (SCRUM-2060b: quita «no cobra», regla 24) |
+| `comparativa/h2#1` | «Tu libreta no firma ni avisa.» | elemento | 2026-12-15 | orquestador por delegación del fundador (SCRUM-2060b: quita «no cobra», una promesa de cobro que hoy no está construida para todos) |
 | `comparativa/p#1` | «Cinco situaciones de cualquier semana, y cómo se resuelven hoy.» | elemento | 2026-12-15 | orquestador por delegación del fundador (SCRUM-2060b: se quitó la fila cobro-pendiente) |
 | `comparativa[firma]/p#1` | «El cliente dice que él nunca autorizó ese trabajo.» | elemento | 2026-08-20 | fundador |
 | `comparativa[firma]/p#2` | «Tu método actual Tu palabra contra la suya.» | elemento | 2026-08-20 | fundador |
@@ -169,10 +169,10 @@ node scripts/registro-de-lo-aprobado.mjs --estado "Seis herramientas. Una sola a
 | identificador | texto literal | aprobado | superada | por |
 |---|---|---|---|---|
 | `heroe-f4/h1#1` | «Del presupuesto al cobro, sin salir de WhatsApp.» | 2026-08-20 · fundador | 2026-10-14 | SCRUM-1016 c.19607 («Ok firmamos») + c.19608 («te confirmo que resuelvas tú») |
-| `heroe-f4/p#1` | «Crea el presupuesto en 30 segundos, tu cliente lo firma desde el móvil y te paga — con tarjeta, Bizum o transferencia. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b, firma del orquestador por delegación del fundador (15-dic-2026): se quita la promesa de cobro, regla 24 |
-| `comparativa/h2#1` | «Tu libreta no firma, no cobra y no avisa.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b, firma del orquestador por delegación del fundador (15-dic-2026): se quita la promesa de cobro, regla 24 |
+| `heroe-f4/p#1` | «Crea el presupuesto en 30 segundos, tu cliente lo firma desde el móvil y te paga — con tarjeta, Bizum o transferencia. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b, firma del orquestador por delegación del fundador (15-dic-2026): se quita una promesa de cobro que hoy no está construida para todos (tarjeta sin Connect, reglas 18 y 23) |
+| `comparativa/h2#1` | «Tu libreta no firma, no cobra y no avisa.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b, firma del orquestador por delegación del fundador (15-dic-2026): se quita una promesa de cobro que hoy no está construida para todos (tarjeta sin Connect, reglas 18 y 23) |
 | `comparativa/p#1` | «Seis situaciones de cualquier semana, y cómo se resuelven hoy.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b, firma del orquestador por delegación del fundador (15-dic-2026): quedan cinco filas |
-| `comparativa[cobro-pendiente]/p#1` | «La factura lleva tres semanas sin pagarse y te da corte insistir.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b (15-dic-2026): fila RETIRADA sin sustituto; prometía el recordatorio automático de pago de una factura, y con INVOICING_ES_ENABLED en OFF no hay factura ni cobro por YaQu (regla 24) |
-| `comparativa[cobro-pendiente]/p#2` | «Tu método actual O llamas tú, o no llama nadie.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b (15-dic-2026): fila RETIRADA sin sustituto; prometía el recordatorio automático de pago de una factura, y con INVOICING_ES_ENABLED en OFF no hay factura ni cobro por YaQu (regla 24) |
-| `comparativa[cobro-pendiente]/p#3` | «Con YaQu El recordatorio sale solo. Tú no tienes que ser el pesado.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b (15-dic-2026): fila RETIRADA sin sustituto; prometía el recordatorio automático de pago de una factura, y con INVOICING_ES_ENABLED en OFF no hay factura ni cobro por YaQu (regla 24) |
+| `comparativa[cobro-pendiente]/p#1` | «La factura lleva tres semanas sin pagarse y te da corte insistir.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b (15-dic-2026): fila RETIRADA sin sustituto; prometía el recordatorio automático de pago de una factura, que hoy no está construido para todos (envío automático: J6) |
+| `comparativa[cobro-pendiente]/p#2` | «Tu método actual O llamas tú, o no llama nadie.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b (15-dic-2026): fila RETIRADA sin sustituto; prometía el recordatorio automático de pago de una factura, que hoy no está construido para todos (envío automático: J6) |
+| `comparativa[cobro-pendiente]/p#3` | «Con YaQu El recordatorio sale solo. Tú no tienes que ser el pesado.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b (15-dic-2026): fila RETIRADA sin sustituto; prometía el recordatorio automático de pago de una factura, que hoy no está construido para todos (envío automático: J6) |
 

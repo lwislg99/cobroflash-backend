@@ -28,7 +28,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = leerLanding(RAIZ);
 
 /** Lo medido el 20-ago-2026: 52. SCRUM-2060b (15-dic-2026): 49. Las tres de la fila cobro-pendiente se RETIRAN
- * sin sustituto (regla 24). Otras tres (heroe-f4/p#1, comparativa/h2#1 y p#1) se reescriben con firma nueva:
+ * sin sustituto (recordatorio automático de pago no construido para todos, J6). Otras tres (heroe-f4/p#1, comparativa/h2#1 y p#1) se reescriben con firma nueva:
  * siguen aquí con su texto nuevo, y el viejo pasa a `SUPERADAS`. */
 const REGISTRADOS = 49;
 /**

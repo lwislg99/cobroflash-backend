@@ -48,7 +48,7 @@ const LANDING = path.join(RAIZ, 'public', 'index.html');
 const ANCLAS = {
   // "Lo aceptó con su firma y su fecha, y la firma queda dentro del PDF."
   'firma': ['src/modules/quotes/app/routes/quotes.routes.ts::signatureData'],
-  // 'cobro-pendiente' («El recordatorio sale solo.») salió el 15-dic-2026 con su fila (SCRUM-2060b, regla 24).
+  // 'cobro-pendiente' («El recordatorio sale solo.») salió el 15-dic-2026 con su fila (SCRUM-2060b: recordatorio automático de pago no construido para todos, J6).
   // "Se le recuerda solo, y el presupuesto caduca cuando toca." — dos mecanismos, dos anclas.
   'presupuesto-sin-respuesta': [
     'src/core/cron/cron.ts::sendPendingReminders',

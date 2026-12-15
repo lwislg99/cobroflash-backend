@@ -1,7 +1,8 @@
 // tests/scrum2060b-portada-sin-promesa-de-cobro.test.mjs — SCRUM-2060b (S2, 15-dic-2026)
 //
-// La portada prometía cobros que YaQu no hace (regla 24: con INVOICING_ES_ENABLED en OFF, en España ni
-// documento ni cobro por YaQu; reglas 18 y 23: tarjeta solo con Connect). Se quitaron cuatro frases, con
+// La portada prometía cobros que hoy no están construidos para todos: la tarjeta solo con Stripe Connect en ese
+// comercio (reglas 18 y 23), y el recordatorio automático de pago es un envío automático que pasa por J6. Sigue la
+// decisión del fundador del 13-dic: los cobros, «En construcción». Se quitaron cuatro frases, con
 // textos firmados por el orquestador por delegación del fundador el 15-dic-2026 (uso registrado en
 // SCRUM-1656). Este test cae si CUALQUIERA de las cuatro vuelve a CUALQUIER fichero servido de `public/`.
 //
@@ -67,8 +68,8 @@ test('SCRUM-2060b · ninguna de las cuatro promesas de cobro retiradas vuelve a 
 
   const hallazgos = ficheros.flatMap((f) => buscar(path.relative(RAIZ, f), fs.readFileSync(f, 'utf8')));
   assert.deepEqual(hallazgos, [],
-    '🔴 HA VUELTO UNA PROMESA DE COBRO que se retiró el 15-dic-2026 (SCRUM-2060b, regla 24):\n'
+    '🔴 HA VUELTO UNA PROMESA DE COBRO que se retiró el 15-dic-2026 (SCRUM-2060b):\n'
     + hallazgos.map((h) => `   · ${h.fichero}: «${h.frase}»`).join('\n')
-    + '\n  Con INVOICING_ES_ENABLED en OFF, YaQu no cobra en España. Un texto nuevo sobre cobros pasa por la'
+    + '\n  No está construida para todos (tarjeta sin Connect, recordatorio automático: J6). Un texto nuevo sobre cobros pasa por la'
     + '\n  firma del fundador (regla 39) y por los bloques «En construcción» de la portada.');
 });

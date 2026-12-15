@@ -157,7 +157,7 @@ export const CIFRAS_ACOPLADAS = [
  * seguridad con agujeros medidos, y este trinquete existe para que los agujeros no crezcan.
  */
 // SCRUM-2060b (15-dic-2026): era { promesas: 15, detectadas: 10, escapes: 5 }. Se fue «El recordatorio sale solo» con
-// su fila (regla 24), que era uno de los cinco escapes: el detector no se tocó. Medido: 14 / 10 / 4 / 0.
+// su fila (una promesa de cobro que hoy no está construida para todos), que era uno de los cinco escapes: el detector no se tocó. Medido: 14 / 10 / 4 / 0.
 export const COBERTURA_DEL_DETECTOR = { promesas: 14, detectadas: 10, escapes: 4, falsosPositivos: 0 };
 
 // ═════════════════════════════════════════════════════════════════════════════════════════

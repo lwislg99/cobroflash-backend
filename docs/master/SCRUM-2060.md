@@ -1,16 +1,26 @@
 # SCRUM-2060 · Lo que quedó prometiendo cobros después de cerrar SCRUM-2060
 
 Registro de los tramos que abrió el orquestador el 15-dic-2026: **2060b** (portada y manifest), **2060c**
-(privacidad) y **2060d** (correo de fin de prueba). Cada uno va en su PR y con su cabecera.
+(privacidad) y **2060d** (correo de fin de prueba). Cada uno va en su PR y con su cabecera. Los dos últimos se
+aprobaron primero con la premisa «hoy en España ni facturamos ni cobramos», y es falsa. El fundador volvió a decidir
+(tarjeta `correccion-privacidad-correo`, «recomendado», 13:51:20Z del 15-dic): **2060c ANULADA**, `privacidad.html` no se
+toca · **2060d SIGUE** con un texto nuevo firmado por él.
+Desde el 21-nov, INVOICING_ES_ENABLED está en ON para los comercios de España en producción, con SIF_ENABLED en OFF
+(excepción del fundador al final de la regla 24; SCRUM-1779 c.22289). Hay facturas sin VeriFactu y hay «Cobrado».
 
-## SCRUM-2060b · La portada sin promesas de cobro (regla 24)
+## SCRUM-2060b · La portada sin promesas de cobro que hoy no están construidas para todos
 
 **Medido contra:** `origin/main` = `ae214b02697cd1f6bd7391e2db38491f6489cdc1` · 2026-12-15T13:27:35Z (cabecera `Date:` de GitHub)
 A9: comprobación → `tests/scrum2060b-portada-sin-promesa-de-cobro.test.mjs`
 
-SCRUM-2060 se cerró y en la portada quedaron cuatro frases que prometen cobros que YaQu no hace. La regla 24
-lo prohíbe: con `INVOICING_ES_ENABLED` en OFF, en España ni documento ni cobro por YaQu. La decisión del
-fundador del 13-dic deja los cobros en «En construcción». Encargo del orquestador a S2 del 15-dic.
+SCRUM-2060 se cerró y en la portada quedaron cuatro frases con **promesas de cobro que hoy no están construidas
+para todos**: la tarjeta necesita Stripe Connect activo en ese comercio (reglas 18 y 23) y el recordatorio
+automático de pago es un envío automático que pasa por J6 (regla 28). La decisión del fundador del 13-dic deja los
+cobros en «En construcción». Quitarlas es lo conservador. Encargo del orquestador a S2 del 15-dic.
+
+**Skill UI:** cargada (`yaqu-premium-ui`, antes de cerrar el registro). El cambio no añade estilos ni componentes:
+quita texto y una fila. Las dos secciones nacen `hidden`, así que la medida visual es `guard:a11y-comparativa`,
+que destapa la comparativa y la mide a 1280 y a 360 px.
 
 ### Dónde estaban: en el código fuente, no en pantalla
 
@@ -39,11 +49,12 @@ públicas se leyeron línea a línea. Lo que se decidió:
 
 - **Retiradas aquí:** las cinco filas de la tabla de arriba.
 - **Bien como están:** `index.html` «Cobros · En construcción» (312 y 583) · «Cobro con tarjeta (próximamente): 0,9 %»
-  (`index.html` 656 y `precios.html` 22) · «sin tarjeta» de la prueba gratis · `terminos.html` 26 y 58 (ya dicen que no
-  hay cobro en España hasta la facturación) · `privacidad.html` 55 («no almacena números de tarjeta») · `consultoria/*`.
-- **Fuera de este PR:** `privacidad.html` 62, 65 y 71 es texto legal y va en SCRUM-2060c, con el sí del fundador ·
+  (`index.html` 656 y `precios.html` 22) · «sin tarjeta» de la prueba gratis · `terminos.html` 26 y 58 (dicen que en España no hay cobro
+  hasta que se active la facturación; con `INVOICING_ES_ENABLED` en ON desde el 21-nov puede estar desfasado: se lo paso
+  al orquestador, NO se toca aquí) · `privacidad.html` 55 («no almacena números de tarjeta») · `consultoria/*`.
+- **Fuera de este PR:** `privacidad.html` 62, 65 y 71 es texto legal y iba a SCRUM-2060c, ANULADA: no se toca (ver arriba) ·
   `admin.html` 369-370 es el panel interno y se queda · `src/modules/messaging/domain/lifecycle.service.ts:270`, el correo
-  de fin de prueba («…facturas ilimitadas, cobro integrado…»), lo sube el orquestador al fundador.
+  de fin de prueba («…facturas ilimitadas, cobro integrado…»), va en SCRUM-2060d, con el texto nuevo firmado por el fundador (ver arriba).
 
 ### Censos que cuentan estos textos: se ajustan a lo firmado, no se aflojan
 

@@ -140,7 +140,8 @@ export const ANCLAS_F = {
     texto: 'Crea el presupuesto en 30 segundos y tu cliente lo firma desde el móvil. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.',
     anclas: ['src/modules/quotes/app/routes/quotes.routes.ts::signatureData'],
     // F4-3, CERRADO el 15-dic-2026 (SCRUM-2060b): la frase decía «…y te paga — con tarjeta, Bizum o
-    // transferencia», una promesa de cobro contra la regla 24 y contra las reglas 18 y 23
+    // transferencia», una promesa de cobro que hoy no está construida para todos: tarjeta solo con Connect en ese
+    // comercio (reglas 18 y 23)
     // (`PAYMENTS_CONNECT_ENABLED`, `BIZUM_MANUAL_ENABLED` y `BIZUM_AUTO_ENABLED` en `false`). Se
     // QUITÓ esa cláusula, sin añadir nada. Lo que queda afirma la firma desde el móvil: su ancla es la del
     // resto de textos que dicen lo mismo.
