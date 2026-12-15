@@ -278,6 +278,10 @@ export const CENSO = {
   'src/modules/jobs/domain/facturasPorSuDocumento.ts::expense.findMany#1': { veredicto: 'TRATADO', nota: 'SCRUM-2015: gastos FACTURADOS del trabajo, por su jobId O por sus presupuestos (los históricos sin job_id, SCRUM-1898). El quoteId solo AÑADE población (OR); un gasto con su jobId entra sin presupuesto' },
   'src/modules/jobs/domain/facturasPorSuDocumento.ts::invoice.findMany#1': { veredicto: 'OPACO', nota: 'SCRUM-2015: where de whereFacturasMarcadas(): merchantId + id/rectifiesId de las marcas de parte y gasto. NO ata al origen: trae justo las facturas SIN presupuesto del trabajo (1980, 1780c)' },
   'src/modules/quotes/app/routes/quotes.routes.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'tramos ya emitidos DE ESTE presupuesto al aceptarlo el cliente (SCRUM-814)' },
+  // SCRUM-2014f · el mismo candado en la «Factura del trabajo» que lleva el presupuesto aceptado: dentro de la tx y
+  // bajo el cerrojo de serie, ANTES de pedir número. Una factura suelta no es de ningún presupuesto: quedar fuera es
+  // la definición de la población, no un hueco.
+  'src/modules/invoicing/domain/facturaDelTrabajo.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'facturas ya emitidas DE ESTE presupuesto (anuladas incluidas) al facturarlo con el trabajo: con una, 409 trabajo_algo_ya_facturado sin consumir número (SCRUM-2014f)' },
   // SCRUM-1897 · eliminar un presupuesto (`DELETE /admin/quotes/:id`). Los dos atan al origen porque la pregunta
   // ES el origen: lo que cuelga de ESTE presupuesto. Una factura o un gasto sueltos no cuelgan de ninguno, así
   // que ni frenan el borrado ni hay nada que desvincular de ellos: quedar fuera es la definición, no un hueco.

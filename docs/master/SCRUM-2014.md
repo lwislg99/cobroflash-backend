@@ -781,6 +781,7 @@ A9: sin fallo que generalice — el ① de pantalla caía porque yo leía el tex
 | `public/dashboard/js/presupuestoDelTrabajo.js` | con presupuesto `seleccionable`, el pie lo cuenta sin marcar nada, «Abrir factura» vale, su gasto sale «en el presupuesto {N}» sin casilla, el editor abre con SUS líneas delante de lo elegido y «Emitir factura» manda `presupuestoId`. No seleccionable o sin él: como antes. |
 | `tests/scrum2014f-lineas-del-presupuesto.test.mjs` | servidor, 13 casos, catálogo de 5 mutaciones. |
 | `tests/scrum2014f-lineas-del-presupuesto-front.test.mjs` | pantalla en el banco de vistas, 3 casos, catálogo de 3 mutaciones. |
+| `tests/_censo-origen-factura.mjs` | el recuento del candado (`facturaDelTrabajo.ts::invoice.count#1`) censado `POBLACION`, como los de SCRUM-814: «facturas de ESTE presupuesto». Lo cazó `scrum289` en el `pre-push`, no la tanda de vecinos. |
 
 **Textos nuevos: 0. Estados nuevos: 0. Esquema: 0.**
 
