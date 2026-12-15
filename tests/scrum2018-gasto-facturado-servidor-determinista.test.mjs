@@ -78,6 +78,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '',
     cae: 'SCRUM-2018 · ④ cada boca de admin traduce el rechazo a 409 gasto_ya_facturado junto a su «sin líneas» (menos la R1)',
   },
+  {
+    fichero: 'src/modules/invoicing/domain/facturaDelTrabajo.ts',
+    de: "    if (esErrorGastoYaFacturado(e)) return { ok: false, status: 409, error: 'trabajo_algo_ya_facturado' };\n",
+    a: '',
+    cae: 'SCRUM-2018 · ⑥ la factura del trabajo dice la carrera con su código de siempre; la del parte no puede llevar gastoId',
+  },
 ];
 
 // ── ① ─────────────────────────────────────────────────────────────────────────────────────────
@@ -192,6 +198,21 @@ test('SCRUM-2018 · ④ cada boca de admin traduce el rechazo a 409 gasto_ya_fac
   }
   assert.ok(vistos >= 7, `🔴 CIEGO: solo veo ${vistos} catch con «sin líneas» (son 7 contando la R1)`);
   assert.deepEqual(fallan, []);
+});
+
+test('SCRUM-2018 · ⑥ la factura del trabajo dice la carrera con su código de siempre; la del parte no puede llevar gastoId', () => {
+  // facturaDelTrabajo ya rechaza en frío el gasto facturado (`trabajo_algo_ya_facturado`); si se cruza dentro de la tx,
+  // salta la barrera y debe salir el MISMO código, no un 500. Se mide en el catch que envuelve la tx.
+  const rel = 'src/modules/invoicing/domain/facturaDelTrabajo.ts';
+  const sf = fuente(rel);
+  const delaTx = catchesCon(sf, 'ALGO_YA_FACTURADO_EN_LA_TX');
+  assert.equal(delaTx.length, 1, `🔴 CIEGO: espero UN catch de la tx en ${rel} y veo ${delaTx.length}`);
+  assert.ok(delaTx[0].block.getText(sf).includes("if (esErrorGastoYaFacturado(e)) return { ok: false, status: 409, error: 'trabajo_algo_ya_facturado' };"),
+    '🔴 el rechazo de la barrera sale como 500 en la factura del trabajo');
+  // facturaDesdeParte rehace cada línea con claves CERRADAS: sin gastoId la barrera no puede saltar allí.
+  const { lineasDelParteParaFactura } = requiere('../dist/modules/invoicing/domain/facturaDesdeParte.js');
+  const l = lineasDelParteParaFactura([{ descripcion: 'x', unds: 1, precioUnitario: 10, tipoIva: 21, gastoId: 4 }]);
+  assert.deepEqual(Object.keys(l[0]).sort(), ['concept', 'price', 'qty', 'tax'], '🔴 la línea del parte ya deja pasar más claves: hay que traducir la barrera en facturaDesdeParte');
 });
 
 test('SCRUM-2018 · ⑤ POST /quote/create exige antes de pedir número y contesta el texto firmado', () => {
