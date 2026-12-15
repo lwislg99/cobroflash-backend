@@ -81,28 +81,40 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 ];
 
 // ── ① ─────────────────────────────────────────────────────────────────────────────────────────
-test('SCRUM-2018 · ① gastoIdsDeLasLineas lee el gastoId como «valorado en»: número o texto en dígitos, de varias listas', () => {
-  const { gastoIdsDeLasLineas } = dominio();
-  assert.deepEqual(gastoIdsDeLasLineas(
+// Se mide por la SUPERFICIE PÚBLICA (`exigirGastosSinFacturar`, `esErrorGastoYaFacturado`): los de dentro no se
+// exportan (scrum411) y quedan cubiertos por ella, como en `scrum441-metodo-declarado`.
+/** Una base falsa que apunta lo que se le pregunta y contesta como facturados los ids de `facturados`. */
+function baseFalsa(facturados = []) {
+  const preguntas = [];
+  const db = { expense: { findMany: async (args) => { preguntas.push(args); return args.where.id.in.filter((id) => facturados.includes(id)).map((id) => ({ id })); } } };
+  return { db, preguntas };
+}
+
+test('SCRUM-2018 · ① gastoIdsDeLasLineas lee el gastoId como «valorado en»: número o texto en dígitos, de varias listas', async () => {
+  const { exigirGastosSinFacturar } = dominio();
+  const { db, preguntas } = baseFalsa();
+  await exigirGastosSinFacturar(db, 3,
     [{ gastoId: 9 }, { gastoId: '4' }, { concept: 'sin gasto' }, { gastoId: 'x7' }, { gastoId: 2.5 }, null],
     [{ gastoId: 9 }, { gastoId: 1 }],
     'no es una lista',
-    undefined,
-  ), [1, 4, 9], 'enteros y dígitos, sin repetir y en orden; lo demás no cuenta');
-  assert.deepEqual(gastoIdsDeLasLineas(), [], 'sin listas, nada');
+    undefined);
+  assert.deepEqual(preguntas.map((p) => p.where.id.in), [[1, 4, 9]], 'enteros y dígitos, sin repetir y en orden; lo demás no cuenta');
 });
 
 // ── ② ─────────────────────────────────────────────────────────────────────────────────────────
 test('SCRUM-2018 · ② gastosYaFacturados pregunta solo por los de ESTE comercio y con factura; sin ids, cero consultas', async () => {
-  const { gastosYaFacturados } = dominio();
-  const preguntas = [];
-  const db = { expense: { findMany: async (args) => { preguntas.push(args); return [{ id: 4 }]; } } };
-  assert.deepEqual(await gastosYaFacturados(db, 3, [4, 9]), [4]);
-  assert.deepEqual(preguntas, [{ where: { merchantId: 3, id: { in: [4, 9] }, invoiceId: { not: null } }, select: { id: true }, orderBy: { id: 'asc' } }],
+  const { exigirGastosSinFacturar, esErrorGastoYaFacturado } = dominio();
+  const a = baseFalsa([4]);
+  await assert.rejects(() => exigirGastosSinFacturar(a.db, 3, [{ gastoId: 4 }, { gastoId: 9 }]),
+    (e) => esErrorGastoYaFacturado(e) && JSON.stringify(e.gastoIds) === '[4]', '🔴 no rechaza el facturado, o no dice cuál');
+  assert.deepEqual(a.preguntas, [{ where: { merchantId: 3, id: { in: [4, 9] }, invoiceId: { not: null } }, select: { id: true }, orderBy: { id: 'asc' } }],
     '🔴 la pregunta no es «de ESTE comercio, con factura»');
-  preguntas.length = 0;
-  assert.deepEqual(await gastosYaFacturados(db, 3, []), []);
-  assert.equal(preguntas.length, 0, '🔴 sin ids ha ido a la base');
+  const b = baseFalsa([4]);
+  await exigirGastosSinFacturar(b.db, 3, [{ gastoId: 9 }]);
+  assert.equal(b.preguntas.length, 1, 'control: un gasto libre pasa tras UNA consulta');
+  const c = baseFalsa([4]);
+  await exigirGastosSinFacturar(c.db, 3, [{ concept: 'sin gasto' }], []);
+  assert.equal(c.preguntas.length, 0, '🔴 sin ids ha ido a la base');
 });
 
 // ── ③ ─────────────────────────────────────────────────────────────────────────────────────────
@@ -125,12 +137,12 @@ const datos = (extra) => ({ merchantId: 3, customerId: 5, number: 'F260001', tot
 
 test('SCRUM-2018 · ③ crearFacturaEmitida: un gasto facturado no llega al INSERT; la R1 sí; sin gastoId, cero consultas', async () => {
   const { crearFacturaEmitida } = crear();
-  const { GastoYaFacturadoError } = dominio();
+  const { esErrorGastoYaFacturado } = dominio();
 
   const a = txFalso([4]);
   await assert.rejects(
     () => crearFacturaEmitida(a.tx, CLIENTE, EMISOR, datos({ lines: [{ concept: 'x', gastoId: 4 }, { concept: 'y', gastoId: 9 }] })),
-    (e) => e instanceof GastoYaFacturadoError && JSON.stringify(e.gastoIds) === '[4]',
+    (e) => esErrorGastoYaFacturado(e) && JSON.stringify(e.gastoIds) === '[4]',
     '🔴 una línea con un gasto ya facturado no se rechaza');
   assert.equal(a.pedido.create, 0, '🔴 el rechazo llegó al INSERT');
 

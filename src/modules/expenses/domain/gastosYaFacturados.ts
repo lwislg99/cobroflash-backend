@@ -30,7 +30,7 @@ export const ERROR_GASTO_YA_FACTURADO = 'gasto_ya_facturado';
 export const COPY_GUARDAR_GASTO_YA_FACTURADO =
   'No se puede guardar: este gasto ya está facturado. Quítalo del presupuesto para no cobrarlo dos veces.';
 
-export class GastoYaFacturadoError extends Error {
+class GastoYaFacturadoError extends Error {
   constructor(public readonly gastoIds: number[]) {
     super(`gastos ya facturados: ${gastoIds.join(', ')}`);
     this.name = 'GastoYaFacturadoError';
@@ -45,7 +45,7 @@ export function esErrorGastoYaFacturado(e: unknown): e is GastoYaFacturadoError 
  * Los `gastoId` de una o varias listas de líneas (las `lines` de una factura o de un presupuesto, o las de cada
  * `tiers[]`), sin repetir y en orden. Lo que no es una lista no aporta nada.
  */
-export function gastoIdsDeLasLineas(...listas: unknown[]): number[] {
+function gastoIdsDeLasLineas(...listas: unknown[]): number[] {
   const ids = new Set<number>();
   for (const lista of listas) {
     if (!Array.isArray(lista)) continue;
@@ -63,7 +63,7 @@ export interface LectorDeGastos {
 }
 
 /** De esos ids, los gastos de ESTE comercio que ya tienen factura. */
-export async function gastosYaFacturados(db: LectorDeGastos, merchantId: number, gastoIds: number[]): Promise<number[]> {
+async function gastosYaFacturados(db: LectorDeGastos, merchantId: number, gastoIds: number[]): Promise<number[]> {
   if (gastoIds.length === 0) return [];
   const filas = await db.expense.findMany({
     where: { merchantId, id: { in: gastoIds }, invoiceId: { not: null } }, // regla 2
