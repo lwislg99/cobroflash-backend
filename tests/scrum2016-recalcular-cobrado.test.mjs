@@ -14,6 +14,40 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+/** Lo que este test tiene que tumbar (SCRUM-1387). La READ ONLY y la escritura, en la mitad de banco. */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'scripts/_recalcular-cobrado.mjs',
+    de: '  return Boolean(env.RAILWAY_PROJECT_ID || env.RAILWAY_ENVIRONMENT_ID);',
+    a: '  return true;',
+    cae: 'SCRUM-2016 · ① fuera de Railway se niega, sale 2 y no conecta',
+  },
+  {
+    fichero: 'scripts/_recalcular-cobrado.mjs',
+    de: "  if (escribir !== (confirmar !== null)) return no('para escribir hacen falta --escribir Y --confirmar N, las dos');\n",
+    a: '',
+    cae: 'SCRUM-2016 · ② en seco por defecto; escribir pide --escribir y --confirmar N; lo desconocido se rechaza',
+  },
+  {
+    fichero: 'scripts/_recalcular-cobrado.mjs',
+    de: '  WHERE j.merchant_id <> ${MERCHANT_EXCLUIDO}',
+    a: '  WHERE j.merchant_id <> 0',
+    cae: 'SCRUM-2016 · ③ la 47 queda fuera EN LA CONSULTA, y se cuenta con el mismo predicado',
+  },
+  {
+    fichero: 'scripts/_recalcular-cobrado.mjs',
+    de: '  const base = `merchant=${Number(f.merchantId)} trabajo=${Number(f.jobId)} antes=${f.antes}`;',
+    a: '  const base = `merchant=${Number(f.merchantId)} trabajo=${Number(f.jobId)} antes=${f.antes}${f.nombre ? ` ${f.nombre}` : \'\'}`;',
+    cae: 'SCRUM-2016 · ④ la salida lleva SOLO ids y cifras',
+  },
+  {
+    fichero: 'scripts/_recalcular-cobrado.mjs',
+    de: "      if (p === 'update') return async (args) =>",
+    a: "      if (p === 'upsert') return async (args) =>",
+    cae: 'SCRUM-2016 · ⑤ en seco, el job.update de la función real se apunta y no se ejecuta',
+  },
+];
+
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const GUION = path.join(RAIZ, 'scripts', 'recalcular-cobrado-2016.mjs');
 const modulo = () => import('../scripts/_recalcular-cobrado.mjs');
