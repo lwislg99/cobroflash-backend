@@ -193,3 +193,12 @@ export function startCronJobs(): ParteDeProgramacion {
   console.log(`[cron] Jobs registrados (${jobs.length}): ${jobs.join(', ')}`);
   return { programados: jobs, avisosSinProgramar: avisosSinProgramar(jobs) };
 }
+
+/**
+ * SCRUM-2073 · Para los jobs al CERRAR el proceso (cierre ordenado de `src/index.ts`): mientras se drenan las
+ * peticiones, un cron no debe arrancar trabajo nuevo que el SIGKILL dejaría a medias. Para TODOS los que tiene
+ * `node-cron` registrados, no solo los de `startCronJobs`: los que no se hayan arrancado no están.
+ */
+export async function detenerCronJobs(): Promise<void> {
+  for (const tarea of cron.getTasks().values()) await tarea.stop();
+}
