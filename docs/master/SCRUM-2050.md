@@ -71,3 +71,50 @@ Es el de clientes. Las cuatro piden administrador, y `analizar` nunca escribe.
    `cerebroDelComercio` devuelve «ninguno» para todos los negocios. Es una tarea nueva del cerebro, con su propio banco de medida.
 2. **Deshacer una importación** de productos o de proveedores pide una columna nueva (`import_lote`) en las dos tablas: ALTER, STOP.
 3. **Tamaño:** el cuerpo admite 2 MB, que son unos 1,5 MB de fichero. Es el mismo límite que en clientes.
+
+## SCRUM-2050b · S1 · parte A, apéndice del 15-dic: el censo de IVA (opción A) y la subida
+
+**Medido contra:** `origin/main` = `2be94a0f3c038e07cad1637b15efb974cf285ceb` · 2026-12-15T11:04:14Z
+
+A9: aviso → A10 «Un instrumento declara su población, no sólo su resultado.» — no se pudo comprobar: mi primera tanda completa no llegó a arrancar (en Windows, la lista de 2.005 ficheros pasada a mano a `node` supera el largo de la línea de órdenes), PowerShell dejó el código vacío y la tarea salió con 0; lo vi porque no había TAP. Repetida con el glob `"tests/*.test.mjs"`, que es lo que hay que usar. No hay guard que lo impida: depende de cómo lance cada sesión su tanda.
+
+### Por qué paró la subida
+
+Al traer `main` (13-dic), `importadorCatalogo/productos.ts:30` —`sinIva`, el IVA inverso:
+`Math.round((conIva / (1 + iva)) * 100) / 100`— puso en rojo dos guards del censo de aritmética de IVA:
+`tests/scrum627b-censo-declara-reimplementaciones.test.mjs` («todo el que hace aritmética de IVA está DECLARADO») y
+`tests/scrum627-censo-ciego.test.mjs` (la lista exacta de los que hacen aritmética sin llamar a la primitiva). Declararlo en el
+censo se nos denegó a la S1 y al orquestador el 14-dic: lo tenía que decir el fundador.
+
+### El sí del fundador, con su localizador
+
+1. **Subir la parte A:** tarjeta `go-push-2050a`, botón «Sí, súbelo» (`r=si-sube`), eventos.log `2026-12-14T09:49:31.644Z`.
+2. **Opción A del censo:** tarjeta `catalogo-precio-con-iva` (recomendaba la A), «lo que me recomeindes», eventos.log
+   `2026-12-15T10:38:08.495Z`; y en la ventana del orquestador, 15-dic, «y si a loq ue recomiendes», respondiendo al mensaje
+   «Catálogo (SCRUM-2050A): espera tu «sí, la A»».
+
+### Cómo quedó el censo
+
+Dos entradas de inventario y ni una línea de la lógica de ningún guard (regla 41):
+
+- `CENSO_ARITMETICA` (627b): `productos.ts` con veredicto `DOCUMENTO` y su nota: qué calcula, que es la cuenta de UN producto al
+  importar, que no agrupa por tipo ni mira periodos, y que no está en el camino de emisión (el fichero solo lo importa
+  `products.routes.ts`, alta de catálogo). El vocabulario no tiene un veredicto «ficha de catálogo»; `DOCUMENTO` es el más
+  cercano (por unidad, nunca por periodo) y no se añadió otro porque eso sí sería cambiar el guard.
+- `INVISIBLES` (627): `productos.ts`, remitiendo a la entrada de 627b.
+- El nombre del test de 627 sigue diciendo «OCHO ficheros», y ya eran nueve antes de este cambio (ahora diez). No se toca: es
+  el nombre de un guard y no me corresponde.
+
+**Rojo y verde, medidos:** sin las entradas caen exactamente dos tests, y los dos nombran solo `productos.ts`. Con ellas, 18 de 18.
+
+### Comprobado antes de empujar
+
+- `npm run build`: código 0.
+- Tanda completa local (`tests/*.test.mjs`, TAP fuera del árbol): 16.035 tests · 15.776 pasan · 258 saltados · 1 rojo.
+  Los saltados piden base (`LIBRO_PG_URL` o `QA_DB_TEST`); los de banco desechable corren en el check obligatorio del CI.
+- **El rojo es de la máquina, no de la rama:** `SCRUM-351 · CONTROL NEGATIVO: sobre el árbol de verdad contesta` lista 30
+  `node_modules` de otros worktrees de esta máquina que no se pueden resolver (ENOENT), ninguno de este. El test y su
+  ayudante `scripts/topologia-node-modules.mjs` tienen el MISMO blob en esta rama y en `origin/main`
+  (`6f047f30…` y `bbf3dda2…`), así que con `origin/main` sale el mismo rojo. Va al orquestador: no es de mi carril limpiar
+  worktrees ajenos.
+- `scrum419`, `scrum411`, `scrum1185` y `scrum710b` van dentro de esa tanda, en verde.
