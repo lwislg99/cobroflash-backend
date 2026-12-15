@@ -7618,3 +7618,25 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .recomendar-aviso { font-size:12.5px;color:var(--muted) }
 .recomendar-aviso--ok { color:var(--green-700) }
 .recomendar-aviso--error { color:var(--red-600) }
+
+/* SCRUM-2030 · CLIENTES a 1366 px. La tabla medía 1249 en una caja de 1068 y «Portal» e «Historial»
+   quedaban fuera (medido con `scripts/guard-clientes-1366.mjs`; el ANTES, en
+   docs/master/evidencias/SCRUM-2030/antes.txt). Lo que no cabía era la suma de los mínimos que no parten:
+   las cabeceras en UNA línea («Pendiente de cobro» 166, «Última visita» 120) y las acciones en una fila
+   (257). Decisión del orquestador (15-dic-2026, delegación del 17-nov), tomada sobre lo medido:
+   · las cabeceras largas pueden ir en dos líneas;
+   · el relleno lateral de th y td baja a 10 px, el mismo que esta tabla ya usa en móvil (`.table th,
+     .table td { padding: 10px 10px }`): no es un valor nuevo;
+   · los tres botones pueden ir en dos filas. Siguen siendo los mismos botones, con el mismo texto, en el
+     mismo orden y con el mismo foco. Su alto NO cambia: son .btn-sm secundarios, exentos de 44 en
+     escritorio por decisión del fundador (SCRUM-1845 c.22728; lo guarda tests/scrum1847-clientes-44).
+   Partir Nombre y Email por PALABRAS (como SCRUM-1636 ②) se midió y se descartó: un correo, un teléfono
+   o una fecha son UNA palabra, y la tabla pasó de 1249 a 1316.
+   La tabla de Clientes es la única que pone `data-columna` en sus `th` (customersView.js), y por eso la
+   regla no toca ninguna otra. Desde 641 px: por debajo la tabla va en tarjetas. */
+@media (min-width: 641px) {
+  .table:has(th[data-columna]) th { white-space: normal; }
+  .table:has(th[data-columna]) th,
+  .table:has(th[data-columna]) td { padding-left: 10px; padding-right: 10px; }
+  .table:has(th[data-columna]) td.cell-actions > div { display: grid; grid-template-columns: repeat(2, max-content); }
+}
