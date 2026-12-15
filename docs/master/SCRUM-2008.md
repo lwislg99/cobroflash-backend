@@ -1,9 +1,9 @@
 # SCRUM-2008 · El técnico asignado puede pasar el trabajo a otro técnico (PILOTO-1)
 
-**Medido contra:** `origin/main` = `07a51f87f` · 2026-12-15T16:19Z
-A9: sin fallo que generalice. La premisa de producción la traía mal la A5 («interruptor APAGADO»), y la corrigió el orquestador con la respuesta del fundador del 11-dic. No es un error de esta tanda, y la A5 es de la S0.
+**Medido contra:** `origin/main` = `07a51f87f2e12de3b769bc6a363cacbda52270fd` · 2026-12-15T16:19:00Z
+A9: sin fallo que generalice — la premisa de producción la traía mal la A5 («interruptor APAGADO»), y la corrigió el orquestador con la respuesta del fundador del 11-dic. No es un error de esta tanda, y la A5 es de la S0.
 
-**Fecha:** 15-dic-2026 · **Carril:** S4 · **Gate:** el fundador (tarjeta `go-sql-2008`). Este PR no se empuja sin su sí.
+**Fecha:** 15-dic-2026 · **Carril:** S4 · **Gate:** el fundador, tarjeta `go-sql-2008`: «si» a las 16:33:39Z del 15-dic (eventos.log del panel, línea 491; lo relevó el orquestador).
 
 ## Tramo ② · el ALTER en producción, por `docs/sql/despliegue/` (SCRUM-2005, fase 2)
 
