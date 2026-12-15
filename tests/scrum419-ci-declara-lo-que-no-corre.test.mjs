@@ -514,6 +514,7 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2049: el presupuesto por WhatsApp entero y por HTTP (enviar, abrir, firmar, aviso). Banco porque mide
   // las filas de verdad; cada pieza suelta corre siempre en los otros dos ficheros de scrum2049 y en scrum1912.
   'scrum2049-presupuesto-de-punta-a-punta.test.mjs': 1,
+  'scrum2050-importar-en-base.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

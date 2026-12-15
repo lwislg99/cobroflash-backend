@@ -1,0 +1,120 @@
+# SCRUM-2050 · Importar clientes, productos y proveedores desde cualquier Excel o CSV
+
+## SCRUM-2050 · S1 · parte A, pasos 1 a 3: el servidor · rama `scrum-2050-importador-excel`
+
+**Medido contra:** `origin/main` = `46b22b525c9139b1364e08f22084e86fabd04a52` · 2026-12-13T14:47:36Z
+
+Versión: 1.0
+
+A9: sin fallo que generalice — comparar nombres con `mode: 'insensitive'` no quita tildes y depende del locale de la base; lo enseñó el test contra Postgres antes del commit, y quedó en `altasDeProveedores`.
+
+Mutaciones: catálogo → `tests/scrum2050-importe-espanol.test.mjs`, `tests/scrum2050-importar-deja-apunte.test.mjs`, `tests/scrum2050-importar-tarifa.test.mjs`, `tests/scrum2050-importar-proveedores.test.mjs`
+
+**Plan aprobado** por el orquestador (13-dic-2026): sin deshacer, reglas antes que IA, con IVA o sin él lo marca la persona,
+lo que ya existe se salta y se informa, y una tarifa es precio y coste del producto. La acción de auditoría
+`importacion_ejecutada` está en el comentario 23490. Sin cambios de esquema.
+
+### Qué había
+
+- **Clientes:** importador completo (SCRUM-1905), pero no dejaba rastro de quién importó ni cuándo.
+- **Productos:** solo un CSV con cabeceras en inglés, y «12,50» se leía como «no es un número».
+- **Proveedores:** nada.
+
+### Qué hay ahora
+
+| | Ruta | Qué hace |
+|---|---|---|
+| Clientes | la de siempre | Además deja UNA fila `importacion_ejecutada` por importación: quién, cuándo, huella del fichero, recuento y lote. Ningún dato de los clientes |
+| Productos | `POST /admin/products/import/analizar` y `/ejecutar` | Cualquier tarifa en Excel (.xlsx) o CSV, con precio y coste |
+| Proveedores | `POST /admin/providers/import/analizar` y `/ejecutar` | Nombre, razón social, NIF, teléfono, correo y notas |
+
+`POST /admin/products/import` (el CSV de antes) sigue igual hasta que su pantalla se cambie.
+
+### Contrato, para la pantalla (S2, parte B)
+
+Es el de clientes. Las cuatro piden administrador, y `analizar` nunca escribe.
+
+- **Entra:** `{ fichero: <base64>, codificacion?, mapeo?, excluidas?, huella }`. La `huella` solo la exige `ejecutar`: es la que
+  devolvió `analizar`. En productos, además, `iva` (tanto por uno: `0.21`) y `decimal` (`","` o `"."`).
+- **`analizar` devuelve** `{ ok, huella, codificacion, origen, mapeo: { filaCabecera, columnas }, columnas, filas, recuento }`. Cada
+  columna trae `cabecera`, `rol`, `origen`, `muestras` y `pregunta`. Cada fila, `estado` (`importar`, `rechazada`, `ignorada`),
+  `motivo`, `datos` y `dudas`. Con `mapeo` recalcula el plan con lo que cambió la persona.
+- **`ejecutar` devuelve** `{ ok, recuento: { entrada, creadas, rechazadas, ignoradas }, porMotivo, filas, lote: null }`.
+- **Columnas de productos:** `nombre`, `descripcion`, `precio`, `precio_con_iva`, `coste`, `referencia`, `ref_proveedor`, `unidad`,
+  `activo`, `ignorar`. Hace falta `nombre` y UNO de los dos precios.
+- **Columnas de proveedores:** `nombre`, `razon_social`, `nif`, `telefono`, `correo`, `notas`, `ignorar`. Hace falta `nombre` o `razon_social`.
+- **Lo que la pantalla tiene que preguntar:**
+  - columna con `pregunta: "precio_con_o_sin_iva"` (título «PVP»): se queda en `ignorar` hasta que la persona elija;
+  - motivo `falta_el_iva`: hay precio con IVA y no se ha dicho el tipo;
+  - motivo `precio_dudoso`: «1.234» sin nada que aclare si el punto es decimal o de miles. Se resuelve con `decimal`.
+- **Errores, como código:** `sin_fichero`, `formato_no_admitido` (.xls antiguo o PDF), `fichero_ilegible`, `fichero_vacio`,
+  `demasiadas_filas` (tope 5.000), `mapeo_no_valido`, `excluidas_no_validas`, `iva_no_valido`, `decimal_no_valido` y, con 409, `fichero_distinto`.
+- ⚠️ **Los textos de pantalla de todos estos códigos están sin escribir:** los firma el fundador (regla 39).
+
+### Lo que no se adivina
+
+- Un precio con más de dos decimales se rechaza y se dice: guardarlo redondeado sería otro precio.
+- El precio con IVA se guarda sin él, a dos decimales. Ningún producto nace con un tipo de IVA puesto (SCRUM-646).
+- Un coste, un NIF, un teléfono o un correo que no se entiende no tumba la fila: entra sin ese dato, y la duda lleva lo que venía.
+- Lo que ya está no se pisa. En productos manda el nombre; en proveedores, el nombre o el NIF, sin tildes ni mayúsculas.
+
+### Comprobado
+
+- Por HTTP contra la app compilada, con la base doblada: los cuatro ficheros de arriba. Las 13 mutaciones declaradas tumban su test.
+- Contra un Postgres desechable (`tests/scrum2050-importar-en-base.test.mjs`): dos importaciones a la vez no duplican ni productos ni
+  proveedores. Sin el cerrojo salían 47 proveedores en vez de 24.
+- **No comprobado:** en producción, ni con la tarifa de un proveedor real.
+
+### Queda abierto
+
+1. **Sugerencia de la IA para las columnas que no se reconocen** (paso 4 del plan). Hoy no cambiaría nada en producción:
+   `cerebroDelComercio` devuelve «ninguno» para todos los negocios. Es una tarea nueva del cerebro, con su propio banco de medida.
+2. **Deshacer una importación** de productos o de proveedores pide una columna nueva (`import_lote`) en las dos tablas: ALTER, STOP.
+3. **Tamaño:** el cuerpo admite 2 MB, que son unos 1,5 MB de fichero. Es el mismo límite que en clientes.
+
+## SCRUM-2050b · S1 · parte A, apéndice del 15-dic: el censo de IVA (opción A) y la subida
+
+**Medido contra:** `origin/main` = `2be94a0f3c038e07cad1637b15efb974cf285ceb` · 2026-12-15T11:04:14Z
+
+A9: aviso → A10 «Un instrumento declara su población, no sólo su resultado.» — no se pudo comprobar: mi primera tanda completa no llegó a arrancar (en Windows, la lista de 2.005 ficheros pasada a mano a `node` supera el largo de la línea de órdenes), PowerShell dejó el código vacío y la tarea salió con 0; lo vi porque no había TAP. Repetida con el glob `"tests/*.test.mjs"`, que es lo que hay que usar. No hay guard que lo impida: depende de cómo lance cada sesión su tanda.
+
+### Por qué paró la subida
+
+Al traer `main` (13-dic), `importadorCatalogo/productos.ts:30` —`sinIva`, el IVA inverso:
+`Math.round((conIva / (1 + iva)) * 100) / 100`— puso en rojo dos guards del censo de aritmética de IVA:
+`tests/scrum627b-censo-declara-reimplementaciones.test.mjs` («todo el que hace aritmética de IVA está DECLARADO») y
+`tests/scrum627-censo-ciego.test.mjs` (la lista exacta de los que hacen aritmética sin llamar a la primitiva). Declararlo en el
+censo se nos denegó a la S1 y al orquestador el 14-dic: lo tenía que decir el fundador.
+
+### El sí del fundador, con su localizador
+
+1. **Subir la parte A:** tarjeta `go-push-2050a`, botón «Sí, súbelo» (`r=si-sube`), eventos.log `2026-12-14T09:49:31.644Z`.
+2. **Opción A del censo:** tarjeta `catalogo-precio-con-iva` (recomendaba la A), «lo que me recomeindes», eventos.log
+   `2026-12-15T10:38:08.495Z`; y en la ventana del orquestador, 15-dic, «y si a loq ue recomiendes», respondiendo al mensaje
+   «Catálogo (SCRUM-2050A): espera tu «sí, la A»».
+
+### Cómo quedó el censo
+
+Dos entradas de inventario y ni una línea de la lógica de ningún guard (regla 41):
+
+- `CENSO_ARITMETICA` (627b): `productos.ts` con veredicto `DOCUMENTO` y su nota: qué calcula, que es la cuenta de UN producto al
+  importar, que no agrupa por tipo ni mira periodos, y que no está en el camino de emisión (el fichero solo lo importa
+  `products.routes.ts`, alta de catálogo). El vocabulario no tiene un veredicto «ficha de catálogo»; `DOCUMENTO` es el más
+  cercano (por unidad, nunca por periodo) y no se añadió otro porque eso sí sería cambiar el guard.
+- `INVISIBLES` (627): `productos.ts`, remitiendo a la entrada de 627b.
+- El nombre del test de 627 sigue diciendo «OCHO ficheros», y ya eran nueve antes de este cambio (ahora diez). No se toca: es
+  el nombre de un guard y no me corresponde.
+
+**Rojo y verde, medidos:** sin las entradas caen exactamente dos tests, y los dos nombran solo `productos.ts`. Con ellas, 18 de 18.
+
+### Comprobado antes de empujar
+
+- `npm run build`: código 0.
+- Tanda completa local (`tests/*.test.mjs`, TAP fuera del árbol): 16.035 tests · 15.776 pasan · 258 saltados · 1 rojo.
+  Los saltados piden base (`LIBRO_PG_URL` o `QA_DB_TEST`); los de banco desechable corren en el check obligatorio del CI.
+- **El rojo es de la máquina, no de la rama:** `SCRUM-351 · CONTROL NEGATIVO: sobre el árbol de verdad contesta` lista 30
+  `node_modules` de otros worktrees de esta máquina que no se pueden resolver (ENOENT), ninguno de este. El test y su
+  ayudante `scripts/topologia-node-modules.mjs` tienen el MISMO blob en esta rama y en `origin/main`
+  (`6f047f30…` y `bbf3dda2…`), así que con `origin/main` sale el mismo rojo. Va al orquestador: no es de mi carril limpiar
+  worktrees ajenos.
+- `scrum419`, `scrum411`, `scrum1185` y `scrum710b` van dentro de esa tanda, en verde.

@@ -560,7 +560,7 @@ async function llamar(ruta, body, merchantId = 7) {
   let status = 200;
   let cuerpo = null;
   const res = { status(c) { status = c; return res; }, json(b) { cuerpo = b; return res; } };
-  await handlerDe(ruta, 'post')(reqDeSesion({ rol: 'admin', merchantId, body }), res);
+  await handlerDe(ruta, 'post')(reqDeSesion({ rol: 'admin', merchantId, body, headers: {} }), res);
   return { status, cuerpo };
 }
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
@@ -636,6 +636,8 @@ test('SCRUM-1905 · /import/ejecutar: huella distinta → 409; mapeo inválido �
   const banco = bancoFalso();
   const original = prisma.$transaction;
   prisma.$transaction = banco.db.$transaction;
+  const apuntar = prisma.auditLog.create;
+  prisma.auditLog.create = async () => ({ id: 1 }); // SCRUM-2050: la importación deja su apunte; aquí, a ninguna base
   try {
     const ok = await llamar('/import/ejecutar', { fichero: b64(H2), huella: plan.huella, mapeo: plan.mapeo, excluidas: [11] });
     assert.equal(ok.status, 200);
@@ -643,5 +645,6 @@ test('SCRUM-1905 · /import/ejecutar: huella distinta → 409; mapeo inválido �
     assert.ok(banco.clientes.every((c) => c.merchantId === 7), 'el merchant sale de la sesión, nunca del cuerpo');
   } finally {
     prisma.$transaction = original;
+    prisma.auditLog.create = apuntar;
   }
 });
