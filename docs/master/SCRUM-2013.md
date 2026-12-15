@@ -61,6 +61,38 @@ dos creadores no se esperan, y un PATCH del trabajo tampoco los frena.
   (uno nuevo sin clasificar es rojo), cerrojo dentro de la `$transaction` y antes del create en los 5 (+ el PUT), la
   sentencia exacta con una `tx` doblada, y el 404 de cada ruta.
 
+## Hallazgo (regla 37/41): guard textual atado a `prisma.`
+
+`tests/scrum1974-fotos-del-trabajo.test.mjs` («el POST y el DELETE del trabajo pasan por `findTrabajo`…») localizaba la
+escritura del `POST /admin/jobs/:id/fotos` por el TEXTO `prisma.attachment.create(`. Con el alta dentro de
+`prisma.$transaction(async (tx) => …)` cayó con «el POST escribe antes del candado» aunque `findTrabajo` seguía delante:
+el guard no encontraba la escritura y medía `-1`.
+
+**Decisión del orquestador** (mensaje a S1 del 15-dic-2026, «ORQUESTADOR → S1 · SCRUM-2013, foto: va CON cerrojo. Te
+apruebo cambiar el localizador del guard scrum1974 con estas condiciones…»): la foto va con cerrojo y se cambia SOLO el
+localizador, con cuatro condiciones, cumplidas así:
+
+1. Las tres exigencias, IGUAL: `findTrabajo` antes de escribir, y `merchantId: req.merchantId`, `entityType: 'job'` y
+   `entityId: job.id` en el create.
+2. `dondeSeCreaLaFotoDelTrabajo`: acepta `prisma.attachment.create(` como antes o, si no está, `<tx>.attachment.create(`
+   SOLO cuando `<tx>` es el parámetro de un `prisma.$transaction(async (<tx>) => …)` del mismo manejador y el create está
+   DENTRO de ese callback, por AST. Si no lo encuentra, cae con su propio mensaje.
+3. Rojo probado dos veces, y las dos van al catálogo del propio guard (repetibles por el meta-guard):
+   (a) un `prisma.attachment.create(` delante de `findTrabajo` → cae · (b) el mismo `tx.attachment.create(` en una
+   función que NO es `prisma.$transaction` → cae. Base 21/21; las dos mueren (y la mutación antigua del DELETE también).
+4. **Por qué no es relajarlo:** amplía DÓNDE mira (un sitio más, y solo uno con forma de transacción comprobada), no lo
+   que EXIGE; y añade una comprobación que antes no había (que ese `tx` sea de verdad la transacción del manejador).
+
+## Lo que tocó a los vecinos (mío, arreglado en el momento)
+
+- `scrum1898` (5 casos) y `scrum2046` (1): sus dobles de la base fallan a propósito ante un `$queryRaw` que no conocen
+  (`_envio-doblado.mjs`, «el doble no sabe imitar»). Aprenden el cerrojo: devuelven la fila del trabajo si es de ESE
+  comercio, y cualquier otra consulta cruda sigue cayendo.
+- `scrum275` (trinquete de respuestas públicas sin `message`, tope 18): mi 404 del catch de `/quote/create` era la MISMA
+  respuesta `job_not_found` que ya contesta la comprobación previa (su texto sigue pendiente del fundador, como dice ese
+  guard). Las dos salidas usan ahora un solo sitio, `trabajoDelAdicionalNoExiste`: vuelve a 18 sin tocar el guard ni
+  inventar texto.
+
 ### Medido (15-dic-2026, banco desechable local: Postgres propio, `initdb` y puerto propios, base `*_test`)
 
 - **Rojo primero** (`cd6e46e68`, solo el test): 7/7 en rojo. Parte, albarán, gasto, gasto enlazado y adicional:
