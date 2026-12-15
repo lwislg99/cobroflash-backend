@@ -1,5 +1,10 @@
 # SCRUM-2069 · meta-guard en cuatro partes
 
+**Medido contra:** `origin/main` = `67d103faa8391f7a0663817941a2fde6d32711cb` · 2026-12-15T04:58:06Z (cabecera `Date:` de GitHub)
+A9: comprobación → `tests/scrum267-ancla-de-medicion.test.mjs`
+
+*Error propio:* el primer push salió sin «Medido contra» y el CI lo paró aquí; el guard existía, el fallo fue dar `guards:entrada` por verde antes de escribir el registro.
+
 **Qué:** la matriz del job `meta-mutaciones` pasa de 3 a 4 partes en `.github/workflows/ci.yml`
 (`name`, `matrix.parte`, `META_PARTE: .../4`, `--juntar meta-partes 4`) y el bloque de comentario
 SCRUM-1620b lo dice. `tests/scrum1620b-la-matriz-del-ci.test.mjs`: solo sus dos mutaciones declaradas
