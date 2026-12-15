@@ -1,6 +1,6 @@
 # SCRUM-2058 · el vigía del despliegue calla y nadie lo dice; «Cerrar el aviso» cae en rojo por un tropiezo de la API
 
-**Medido contra:** `origin/main` = `PENDIENTE` · PENDIENTE (cabecera `Date:` de GitHub)
+**Medido contra:** `origin/main` = `bca6539c7c431e75ba4b580e9bb3228f31bede5e` · 2026-12-15T13:41:15Z (cabecera `Date:` de GitHub)
 A9: comprobación → `tests/scrum2058-vigia-del-vigia.test.mjs`
 
 *Error propio:* la primera pasada del test dio 2 rojos sobre el código sano. Buscaba `gh workflow run` y
@@ -77,7 +77,7 @@ mismo modo para todas sus lecturas.
 - `tests/scrum2058-vigia-del-vigia.test.mjs`: 18 casos, dentro del mecanismo. Cubren la decisión pura, el
   CLI tal como lo corre el workflow (con un `gh` doble que falla N veces, en un temporal fuera del árbol) y
   el cableado del YAML leído sin comentarios.
-- Junto con `scrum1605` y `scrum1123`, 40 de 40 en verde antes de la tanda.
+- Junto con `scrum1605` y `scrum1123`, 40 de 40 en verde antes de la tanda. Al pasar la tanda, SCRUM-1387 pidió que las mutaciones fueran al catálogo del test (`MUTACIONES_QUE_ME_TUMBAN`): están ahí, y el guion las lee de ahí. Así el meta-guard también las corre en CI.
 - **Cada guard, visto en rojo:** 10 mutaciones sobre 3 ficheros, las 10 mueren y cada una tumba el caso que
   la nombra. La base estaba en verde (18 de 18) y los ficheros se restauraron byte a byte (huella sha256).
   Mutaciones: una vez → `docs/master/evidencias/SCRUM-2058/mutar-2058.mjs`
