@@ -93,3 +93,5 @@ entonces el guard sigue SIN registrar: hoy sale 1 y tumbaría todos los PR.
 
 **Skill UI:** cargada (`yaqu-premium-ui`, esta sesión): sin tokens nuevos; el relleno ya existía en la tabla. Una tabla y un
 componente.
+
+A9: comprobación → `tests/scrum1847-clientes-44.test.mjs` (subí a 44 px los tres botones de la fila, que la decisión del fundador c.22728 deja exentos en escritorio; ese test lo cazó antes de empujar, y se quitó la regla, no el test)
