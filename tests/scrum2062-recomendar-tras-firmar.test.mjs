@@ -17,8 +17,11 @@ import { prisma } from '../dist/core/db/prisma.js';
 import { BASE_URL } from '../dist/core/config/env.js';
 import { quoteDecisionLandingRouter } from '../dist/modules/system/app/routes/quoteDecisionLanding.routes.js';
 import { PRESUPUESTO_FIRMA_JS } from '../dist/modules/system/app/routes/quoteDecisionNavegador.js';
+// La clave guardada en `merchants.flags` es un CONTRATO con las filas que ya existen: va en literal, no
+// importada, para que renombrarla en el código salga rojo aquí (y porque el módulo ya no la exporta: SCRUM-411).
+const CLAVE_RECOMENDAR = 'RECOMENDAR_TRAS_FIRMAR';
 import {
-  CLAVE_RECOMENDAR, DETALLE_MAX, preferenciaDeRecomendar, guardarPreferenciaDeRecomendar,
+  DETALLE_MAX, preferenciaDeRecomendar, guardarPreferenciaDeRecomendar,
 } from '../dist/modules/system/domain/recomendarTrasFirmar.js';
 
 const TOKEN = 'abcdef0123456789abcdef0123456789';

@@ -19,7 +19,7 @@
 // de datos de clientes (STOP abierto en SCRUM-2062) y queda FUERA de esta entrega.
 
 /** La clave en `merchants.flags`. Un solo sitio la define. */
-export const CLAVE_RECOMENDAR = 'RECOMENDAR_TRAS_FIRMAR';
+const CLAVE_RECOMENDAR = 'RECOMENDAR_TRAS_FIRMAR';
 
 /** Tope del detalle que escribe el profesional: una frase, no un folleto. */
 export const DETALLE_MAX = 140;
@@ -30,7 +30,7 @@ export interface PreferenciaDeRecomendar {
 }
 
 /** Normaliza el detalle: recortado, una sola línea, con tope. Vacío → `null`. */
-export function normalizarDetalle(raw: unknown): string | null {
+function normalizarDetalle(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const limpio = raw.replace(/\s+/g, ' ').trim();
   if (!limpio) return null;
