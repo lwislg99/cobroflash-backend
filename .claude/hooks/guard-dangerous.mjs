@@ -176,6 +176,23 @@ const SEPARADORES = new Set([';', '|', '&', '&&', '||', '\n']);
 /** Redirecciones que TRUNCAN el destino. `>>` (añadir) y `>&` (duplicar descriptor) no. */
 const TRUNCANTES = new Set(['>', '>|', '&>']);
 
+// ── SCRUM-1966 · EL DESTINO QUE NO SE PUEDE LEER SIN EJECUTAR EL SHELL ───────────────────────
+//
+// La regla 5 pregunta al disco por el destino de la redirección. Con `> "$f"` el destino es el
+// NOMBRE de la variable: no existe, y «no existe» se leía como «no hay nada que perder». Medido por
+// jv-j2gb el 4-dic-2026: `for f in …; do git show origin/main:"$f" > "$f"; done` sobrescribió 12
+// ficheros del árbol sin parar. Aquí no se evalúa el shell ni se resuelve la variable: se mira la
+// FORMA. Opaco = lleva `$` (variable o `$(…)`), acentos graves o un glob SIN comillas.
+// Con `$` entre comillas SIMPLES el shell no expande; la máscara no distingue simples de dobles, y
+// se trata como opaco: el guard yerra cerrado.
+function destinoOpaco(token) {
+  if (/[$`]/.test(token.texto)) return true;
+  for (let k = 0; k < token.texto.length; k++) {
+    if ('*?['.includes(token.texto[k]) && !token.mascara[k]) return true;
+  }
+  return false;
+}
+
 /**
  * Parte una línea en tokens como lo haría un shell, guardando por cada carácter si venía de
  * dentro de unas comillas. Esa máscara es todo el mecanismo: sin ella no hay forma de
@@ -247,6 +264,7 @@ export function tokenizar(linea, herramienta) {
 function construir(tokens) {
   const palabras = [];
   const redirecciones = [];
+  const opacas = [];
   let texto = '';
   let mascara = [];
   for (let i = 0; i < tokens.length; i++) {
@@ -254,6 +272,8 @@ function construir(tokens) {
     if (t.operador) {
       const destino = tokens[i + 1];
       if (TRUNCANTES.has(t.operador) && destino && !destino.operador) redirecciones.push(destino.texto);
+      // SCRUM-1966 · Se SUMA, no sustituye: la regla 5 sigue leyendo `redirecciones` como siempre.
+      if (TRUNCANTES.has(t.operador) && destino && !destino.operador && destinoOpaco(destino)) opacas.push(destino.texto);
       continue;
     }
     if (texto.length) { texto += ' '; mascara.push(false); }
@@ -264,7 +284,13 @@ function construir(tokens) {
   // El programa: la primera palabra que no sea una asignación de entorno (`VAR=x cmd`).
   const util = palabras.filter((p) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(p.texto));
   const programa = util.length ? path.basename(util[0].texto).toLowerCase() : '';
-  return { texto, mascara, palabras: util, redirecciones, programa };
+  // SCRUM-1966 · Las asignaciones de la acción, delante del programa (`f=a cmd`, `f=a`) o detrás
+  // (`export f=a`): de aquí sale de dónde viene la ruta de una variable SIN evaluar el shell.
+  const asignaciones = palabras
+    .map((p) => /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/.exec(p.texto))
+    .filter(Boolean)
+    .map((m) => ({ nombre: m[1], valor: m[2] }));
+  return { texto, mascara, palabras: util, redirecciones, programa, opacas, asignaciones };
 }
 
 /**
@@ -531,6 +557,33 @@ function ficheroQueSePierde(destino, cwd) {
   return null;
 }
 
+// SCRUM-1966 · Los bucles en los que la variable de una redirección puede valer CUALQUIER ruta: los
+// tres de bash y los de PowerShell (`foreach`, `ForEach-Object` y su alias `%`). Cada uno tiene caso
+// en `tests/scrum1966-redireccion-con-destino-en-variable.test.mjs`.
+const BUCLES = new Set(['for', 'while', 'until', 'foreach', 'foreach-object', '%']);
+
+// SCRUM-1966 · ALLOWLIST, con su motivo: un destino opaco que EMPIEZA por la carpeta temporal no es
+// del árbol, y es justo donde el canon de la casa (CLAUDE.md, la tanda con su TAP) manda escribir.
+// Hueco a sabiendas: si alguien apunta `TMPDIR` dentro del árbol, esto no lo ve.
+const DESTINOS_TEMPORALES = /^(\/tmp\/|\$TMPDIR\/|\$\{TMPDIR(:-[^}]*)?\}\/)/;
+
+/**
+ * SCRUM-1966 · Sin bucle, ¿la variable del destino se pone EN el propio comando a un fichero del
+ * árbol que git no ignora (`f=a; … > "$f"`)? Devuelve la explicación, o null. No evalúa nada: lee
+ * la asignación como texto y le pregunta al disco y a git, como la regla 5.
+ */
+function rutaDelArbolEnVariable(destino, lista, cwd) {
+  const nombres = new Set([...destino.matchAll(/\$\{?([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]));
+  for (const a of lista) {
+    for (const { nombre, valor } of a.asignaciones || []) {
+      if (!nombres.has(nombre)) continue;
+      const victima = ficheroQueSePierde(valor, cwd);
+      if (victima) return `'$${nombre}' vale '${valor}' en el mismo comando, un fichero que git no ignora (${victima})`;
+    }
+  }
+  return null;
+}
+
 /**
  * SCRUM-1648b · El `git status` de la regla 6. Una ruta ABSOLUTA se pregunta en SU repo (desde su
  * carpeta), no en el de la sesión; las relativas, donde siempre. `null` = no se pudo mirar.
@@ -613,6 +666,9 @@ const esRecurse = (f) => /^-r[a-z]*$/i.test(f) && 'recurse'.startsWith(f.slice(1
  * un fallo mío parando a las cuatro sesiones es peor que volver al estado de ayer.
  */
 function perdidaInminente(lista, cwd, entorno = {}) {
+  // SCRUM-1966 · El bucle es del COMANDO, no de la acción: `for f in a b; do … > "$f"; done` se
+  // parte en tres acciones por los `;`, y la redirección vive en la del `do`.
+  const bucle = lista.find((a) => BUCLES.has(a.programa));
   for (const a of lista) {
     // 5) Redirección que trunca un fichero existente. El caso del 11-ago: `> SCRUM-447.md`.
     for (const destino of a.redirecciones) {
@@ -624,6 +680,25 @@ function perdidaInminente(lista, cwd, entorno = {}) {
             + '  El 11-ago-2026 asi se sobrescribio docs/master/SCRUM-447.md entero.\n'
             + "  Si quieres anadir, usa '>>'. Si de verdad quieres reemplazarlo, mira antes que hay dentro\n"
             + '  y crea .claude/allow-destructivo (un solo uso) para el siguiente intento.',
+        };
+      }
+    }
+
+    // 5-bis) SCRUM-1966 · Redirección que trunca un destino que no se puede leer sin ejecutar el
+    // shell, en un bucle o con la variable puesta a un fichero del árbol. La regla 5 no lo veía.
+    for (const destino of a.opacas || []) {
+      if (DESTINOS_TEMPORALES.test(destino)) continue;
+      const porQue = bucle ? `corre dentro de un bucle ('${bucle.programa}')` : rutaDelArbolEnVariable(destino, lista, cwd);
+      if (porQue) {
+        return {
+          motivo:
+            `'> ${destino}' TRUNCA un destino que no se puede leer sin ejecutar el shell, y ${porQue}.\n`
+            + '  La regla 5 pregunta al disco por la ruta; aqui la ruta es una variable, una sustitucion\n'
+            + '  o un glob, y el disco no la conoce: callaria. El 4-dic-2026 asi se sobrescribieron 12\n'
+            + '  ficheros del arbol en un for (SCRUM-1966). Por que importa (A10):\n'
+            + '  Una red de seguridad que no caza tiene el mismo aspecto que una que no tuvo nada que cazar.\n'
+            + "  Escribe la ruta en claro (la regla 5 la mira), usa '>>' si quieres anadir, o crea\n"
+            + '  .claude/allow-destructivo (un solo uso) si de verdad quieres reemplazar.',
         };
       }
     }
@@ -1128,6 +1203,16 @@ if (invocadoDirectamente) {
 //   · Banderas con valor delante del verbo (`prisma --schema x generate`), `npm --prefix`, y
 //     `cmd /c "node_modules\.bin\prisma …"` lanzado desde Bash (la barra se lee como escape).
 //   · PRECIO, a sabiendas: `echo prisma generate` SIN comillas para en un árbol enlazado.
+//
+// SCRUM-1966 — lo que la regla 5-bis (redirección que trunca un destino opaco) NO cubre:
+//   · SIN BUCLE y sin la asignación en el propio comando (`cat a > "$f"` con `f` del entorno, o
+//     `f=$(git ls-files | head -1)`): de dónde sale la ruta no se lee sin ejecutar, y pasa.
+//   · `Out-File`, `Set-Content` y `Tee-Object` de PowerShell con destino en variable: no son
+//     redirecciones y no se miran. Tampoco `$f = 'a'` (asignación de PowerShell, con espacios).
+//   · `xargs -I{} sh -c '… > {}'` y `find -exec`: `{}` no tiene forma de variable.
+//   · `~/x`: la tilde no se expande y se lee como una carpeta `~` que no existe (regla 5).
+//   · PRECIO, a sabiendas: en un bucle para TODO destino opaco que no empiece por la carpeta
+//     temporal, también `> "$f.bak"` o `> "$OUT/$f"`. Se escribe la ruta, o `>>`, o el sentinel.
 //
 // SCRUM-2066 — lo que la regla 4-ter (`npm ci` y sus alias con `node_modules` enlazado) NO cubre:
 //   · UN ÁRBOL SIN `node_modules`, anidado bajo el checkout compartido: Node sube hasta el de éste,
