@@ -19,9 +19,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { reglaDe, excepcionPara, puestoDeNombre, nombreDelTranscript, FUENTE } from '../../scripts/_carriles.mjs';
+import { reglaDe, excepcionPara, puestoDeNombre, nombreDelTranscript, FUENTE, PUESTOS } from '../../scripts/_carriles.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
+// SCRUM-2020 · Qué puede decir una mesa: los puestos de `PUESTOS` (scripts/_carriles.mjs, de S0), más `ORQ`,
+// que no es un puesto de carril sino el orquestador (no tiene fila en dos-equipos.md, y aquí pasa sin mapa).
+// Antes era una expresión escrita a mano (S[0-5]) y S6/S7 salían «no válido»: un número derivado se recalcula.
+const PUESTOS_DE_MESA = new Set([...PUESTOS, 'ORQ']);
+const rango = (letra) => { const de = PUESTOS.filter((p) => p.startsWith(letra)); return `${de[0]}…${de[de.length - 1]}`; };
+const RANGO_S = rango('S');
+const RANGO_J = rango('J');
 const EDICION = new Set(['Edit', 'Write', 'NotebookEdit', 'MultiEdit']);
 const bloquear = (msg) => { process.stderr.write(msg + '\n'); process.exit(2); };
 
@@ -37,7 +44,7 @@ export function identidad({ proyecto, transcript, nombre = null }) {
     try {
       const j = JSON.parse(fs.readFileSync(f, 'utf8'));
       const p = j.puesto;
-      if (!/^(S[0-5]|J[1-6]|ORQ)$/.test(p)) carpetaRota = `puesto «${p}» no válido`;
+      if (!PUESTOS_DE_MESA.has(p)) carpetaRota = `puesto «${p}» no válido`;
       else if (j.nombre !== undefined && (typeof j.nombre !== 'string' || !j.nombre.trim())) carpetaRota = 'campo «nombre» vacío o que no es texto';
       else { carpeta = p; esperado = j.nombre ?? null; }
     } catch (e) { carpetaRota = e.message; }
@@ -62,7 +69,7 @@ function raizDelRepo(fichero) {
 const sinIdentidad = (id) => `⛔ SIN IDENTIDAD: ${id.carpetaRota ? `el .yaqu-puesto.json de tu carpeta está roto (${id.carpetaRota})` : `ni tu carpeta (.yaqu-puesto.json) ni tu nombre de sesión${id.nombre ? ` «${id.nombre}»` : ''} dicen qué puesto eres`}.
    Sin saber quién eres, la cerradura no deja editar el repo (falla cerrada, SCRUM-1506).
    Cómo identificarte, una de dos:
-   · por el NOMBRE: \`/rename <nombre>\` con la forma de tu puesto — sesion-N o sN-<algo> (S0…S5), jv-jN o jN-<algo> (J1…J6), orquestador;
+   · por el NOMBRE: \`/rename <nombre>\` con la forma de tu puesto — sesion-N o sN-<algo> (${RANGO_S}), jv-jN o jN-<algo> (${RANGO_J}), orquestador;
    · por la MESA: lanzar desde la carpeta del puesto, con su .yaqu-puesto.json (node scripts/carriles.mjs mesa <PUESTO> <carpeta> --nombre <nombre>).
    Si no sabes qué puesto eres: para y avisa al orquestador.`;
 
