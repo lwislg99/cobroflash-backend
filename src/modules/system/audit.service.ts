@@ -147,6 +147,13 @@ export type AuditAction =
   // levanta para ESTA acción y ninguna más.
   // APROBADO · SCRUM-2050 comentario 23490
   | 'importacion_ejecutada'
+  // SCRUM-2016 (punto 1) · el «Cobrado» de un trabajo recalculado por el guion de una sola vez
+  // `scripts/recalcular-cobrado-2016.mjs` (facturas sueltas cobradas antes de que el cálculo las sumara).
+  // UNA fila por trabajo tocado, DENTRO de la transacción que lo escribe (`recordAuditOrThrow` con la `tx`):
+  // `entityType: 'job'`, `meta: { antes, despues, motivo: 'SCRUM-2016' }`, sin ningún dato personal. La regla 5
+  // se levanta para ESTA acción y ninguna más.
+  // APROBADO · SCRUM-1656 comentario 23676
+  | 'trabajo_cobrado_recalculado'
   // SCRUM-2008 · el técnico ASIGNADO pasa el trabajo a un compañero (`POST /admin/jobs/:id/pasar`). `meta: { de, a }`
   // (ids de TeamMember); `teamMemberId` = quien lo pasa. Fire-safe: el pase ya está guardado y no se deshace si
   // el apunte falla. El jefe lo lee en el Historial de la ficha (T8). La regla 5 se levanta para ESTA y ninguna más.
