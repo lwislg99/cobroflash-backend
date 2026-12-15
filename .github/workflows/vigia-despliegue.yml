@@ -231,9 +231,11 @@ jobs:
           set +e
           RENGLON="$(tail -1 .vigia/constancias.log 2>/dev/null)"
           HISTORIAL="$(tail -500 .vigia/constancias.log 2>/dev/null)"
-          if ! ISSUES="$(gh api "repos/$REPO/issues?state=open&per_page=100" --paginate 2>/dev/null)"; then
-            echo "::error::NO PUDE MIRAR si hay un aviso que cerrar: la API de Issues no contestó."
-            echo "- **NO PUDE MIRAR** si había aviso que cerrar: la API de Issues no contestó." >> "$GITHUB_STEP_SUMMARY"
+          # 🔴 SCRUM-2058 · la lista se pide CON REINTENTOS (3 intentos, esperas de 10 y 20 s): el 14-dic un tropiezo
+          # suelto de la API puso este paso en rojo con producción sana. Si los tres fallan, sigue siendo ROJO.
+          if ! ISSUES="$(node scripts/vigia-despliegue-aviso.mjs api "repos/$REPO/issues?state=open&per_page=100" --paginate)"; then
+            echo "::error::NO PUDE MIRAR si hay un aviso que cerrar: la API de Issues no contestó tras 3 intentos."
+            echo "- **NO PUDE MIRAR** si había aviso que cerrar: la API de Issues no contestó tras 3 intentos." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           DECISION="$(VIGIA_ISSUES_JSON="$ISSUES" VIGIA_MARCA="$MARCA" VIGIA_RENGLON="$RENGLON" VIGIA_HISTORIAL="$HISTORIAL" \
@@ -252,8 +254,8 @@ jobs:
           NUMERO="$(printf '%s' "$DECISION" | jq -r '.numero')"
           printf '%s' "$DECISION" | jq -r '.comentario' | gh issue comment "$NUMERO" --repo "$REPO" --body-file - \
             && gh issue close "$NUMERO" --repo "$REPO"
-          # Se comprueba EN GITHUB, no en el código de salida de arriba.
-          ESTADO="$(gh api "repos/$REPO/issues/$NUMERO" --jq '.state' 2>/dev/null)"
+          # Se comprueba EN GITHUB, no en el código de salida de arriba (y con reintentos, SCRUM-2058).
+          ESTADO="$(node scripts/vigia-despliegue-aviso.mjs api "repos/$REPO/issues/$NUMERO" --jq '.state')"
           if [ "$ESTADO" = "closed" ]; then
             echo "- **CERRADO** — Issue #$NUMERO: producción vuelve a estar al día (leído de vuelta en GitHub)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
