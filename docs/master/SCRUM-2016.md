@@ -115,5 +115,9 @@ ese día. No es dinero y no se evita.
 - Banco: 1/1. Tres trabajos: uno a tocar y dos que no. Cubre seco, READ ONLY, confirmación mala, escritura con su AuditLog y la medida de después.
 - Mutaciones: 5/5 del catálogo mueren, y las 2 a mano de la mitad de banco también.
 - El CLI entero, en seco, contra el banco con Railway simulado: sale 0 y no escribe.
+- Dos rojos de guard, arreglados en el código y no en el guard (regla 41):
+  - `scrum237`: «no dice que conecta» no llevaba su control positivo. Ahora el mismo guion, dentro de Railway simulado y contra una base inalcanzable, SÍ lo dice.
+  - `scrum1480f`: los dos ficheros nuevos de `scripts/` no tenían fila. Ahora la tienen, de S1, en `dos-equipos.md` §3.3, regenerada con `carriles.mjs`.
+- Vecinos: 129 ficheros (auditoría, cobrado y los guards que recorren `scripts/`), de uno en uno: 992 pasan, 0 fallan, 0 saltados. guards:entrada y pre-push en verde.
 
 **El modo de escribir NO se usa hasta que el orquestador revise la lista en seco** (su condición).
