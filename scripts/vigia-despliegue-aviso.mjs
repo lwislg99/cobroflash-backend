@@ -505,10 +505,10 @@ export function decidirAvisoDelSilencio({ juicio, relanzamiento, issues, runUrl,
     };
   }
   if (numero !== null) return { accion: 'nada', numero, ...fuera, resumen: `${resumen} · el aviso #${numero} ya está abierto` };
-  const quien = mencionValida(mencion);
+  const aQuien = mencionValida(mencion);
   return {
     accion: 'crear', ...fuera, titulo: TITULO_DEL_SILENCIO,
-    cuerpo: (quien ? `${quien} · el vigía del despliegue no está mirando producción.\n\n` : '')
+    cuerpo: (aQuien ? `${aQuien} · el vigía del despliegue no está mirando producción.\n\n` : '')
       + `**${veredicto === SILENCIO.NO_PUDE ? 'NO PUDE MIRAR' : 'CALLADO'}** — ${motivo}.\n\n`
       + (ultima ? `- Última ejecución que miró: ${ultima.hora} · ${ultima.url}\n` : '- Ninguna ejecución que mirara, en lo leído.\n')
       + `- ${poblacion}\n\n`
