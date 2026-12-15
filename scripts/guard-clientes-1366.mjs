@@ -4,12 +4,11 @@
 // LA LISTA DE CLIENTES EN NAVEGADOR, A 1366 px: una nota larga no puede cambiar la tabla.
 //
 // ── EL DEFECTO (hallazgo de la S6, 11-dic-2026, yaqu.app a 1366×860) ─────────────────────────
-// La celda de notas era el `<td>` mismo con `white-space:nowrap` + `max-width:220px`. En una tabla
-// de disposición automática `max-width` sobre un `<td>` no acota nada (CSS 2.1 §17.5.2), y
-// `nowrap` hace que el ancho MÍNIMO de la columna sea la nota entera: la columna se llevaba el
-// ancho, las demás encogían hasta partir palabras letra a letra (por la regla global
-// `.table td { word-break: break-word }`), la fila medía 171 px y «Portal» e «Historial» quedaban
-// fuera de la caja que scrollea.
+// La fila del cliente mide 171 px y «Portal» e «Historial» quedan fuera de la caja que scrollea.
+// Causa MEDIDA por este guard (c.23650): Chrome sí respeta el `max-width:220px` del `<td>` de notas
+// (220 con nota, 71 sin nota) y SIN notas la tabla sigue en 1101 > 1068. Lo que no cabe es la suma
+// de los anchos mínimos que no parten (cabeceras de una línea, acciones 257, nota 220), y Nombre y
+// Email se parten letra a letra por la regla global `.table td { word-break: break-word }`.
 //
 // ── QUÉ EXIGE, DERIVADO DE LA PROPIA PANTALLA (sin un número fijo) ────────────────────────────
 // Cada ancho se pinta DOS veces con los mismos clientes: con sus notas y con las notas vacías.
@@ -37,6 +36,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { veredictoDe, recorrerCasos } from './_hallazgos-y-ciegos.mjs';
 import { lanzarNavegador } from './_navegador.mjs';
+import { telefonoDePrueba } from './_telefonos-prueba.mjs';
 import { levantarServidor } from './_servidor.mjs';
 import { hojasDelPanel, TIPOS_DE_FUENTE, esperarFuentes, cegueraDeLaFuente, decirFuente } from './_hojas-del-panel.mjs';
 
@@ -61,10 +61,10 @@ export const NOTA_LARGA = ('Llamar antes de ir, el portal no tiene timbre y la e
 /** Cinco clientes de EJEMPLO: el primero, con nombre y correo largos como los del hallazgo y la nota larga. */
 export function clientesDeEjemplo(conNotas) {
   const base = [
-    { id: 5, numero: 5, name: 'Ana Inventada S6 (PRUEBAS QA, no es real)', email: 'cliente-s6@example.com', mobile: '34600000005', notes: NOTA_LARGA },
-    { id: 4, numero: 4, name: 'Bruno Ejemplo', email: 'bruno@example.com', mobile: '34600000004', notes: '' },
-    { id: 3, numero: 3, name: 'Carla Muestra', email: 'carla@example.com', phone: '34910000003', notes: '' },
-    { id: 2, numero: 2, name: 'David Prueba', email: '', mobile: '34600000002', notes: '' },
+    { id: 5, numero: 5, name: 'Ana Inventada S6 (PRUEBAS QA, no es real)', email: 'cliente-s6@example.com', mobile: telefonoDePrueba(5), notes: NOTA_LARGA },
+    { id: 4, numero: 4, name: 'Bruno Ejemplo', email: 'bruno@example.com', mobile: telefonoDePrueba(4), notes: '' },
+    { id: 3, numero: 3, name: 'Carla Muestra', email: 'carla@example.com', phone: telefonoDePrueba(3), notes: '' },
+    { id: 2, numero: 2, name: 'David Prueba', email: '', mobile: telefonoDePrueba(2), notes: '' },
     { id: 1, numero: 1, name: 'Elena Demo', email: 'elena@example.com', mobile: null, notes: '' },
   ];
   return base.map((c) => ({ phone: null, mobile: null, tags: null, createdAt: '2026-12-11T08:10:00Z', ...c, notes: conNotas ? c.notes : '' }));
@@ -133,12 +133,16 @@ const SEMBRAR = new Function('cual', `
   if (cual === 'alto') { b.style.cssText = 'height:300px'; fila.querySelector('td').appendChild(b); }
 `);
 
-/** ①-④ sobre una medida con notas (`m`) y su gemela sin notas (`sin`). Devuelve hallazgos. */
-export function juzgar(ancho, m, sin) {
-  const h = [];
+/**
+ * ①-④ sobre una medida con notas (`m`) y su gemela sin notas (`sin`). Apunta en `suyas.hallazgos`,
+ * la lista que entrega `recorrerCasos` (SCRUM-1392 ④: una lista nacida aquí se perdería si el caso
+ * lanza después), y devuelve `suyas`.
+ */
+export function juzgar(ancho, m, sin, suyas) {
+  const h = suyas.hallazgos;
   const f5 = m.filas.find((f) => f.numero === '5');
   const s5 = sin.filas.find((f) => f.numero === '5');
-  if (!f5 || !s5) return [`${ancho} → no encuentro la fila del cliente #5 (con nota: ${!!f5}, sin nota: ${!!s5})`];
+  if (!f5 || !s5) { h.push(`${ancho} → no encuentro la fila del cliente #5 (con nota: ${!!f5}, sin nota: ${!!s5})`); return suyas; }
   if (f5.alto !== s5.alto) h.push(`${ancho} → ① la fila del cliente con nota mide ${f5.alto} px y sin la nota ${s5.alto} px: la nota cambia la tabla`);
   if (m.caja.scrollWidth > m.caja.clientWidth) h.push(`${ancho} → ② la tabla desborda su caja: scrollWidth ${m.caja.scrollWidth} > clientWidth ${m.caja.clientWidth}`);
   if (m.pagina.scrollWidth > m.pagina.clientWidth) h.push(`${ancho} → la página desborda: ${m.pagina.scrollWidth} > ${m.pagina.clientWidth}`);
@@ -146,7 +150,7 @@ export function juzgar(ancho, m, sin) {
   for (const f of m.filas) for (const b of f.botones) {
     if (b.derecha > tope) h.push(`${ancho} → ③ «${b.texto}» de la fila #${f.numero} acaba en x=${b.derecha}, fuera de la caja o la ventana (tope ${tope})`);
   }
-  return h;
+  return suyas;
 }
 
 export function juzgarSiembra(cual, hallazgos) {
@@ -175,6 +179,7 @@ if (ejecutado) {
   const srv = await arrancarServidor();
   let navegador;
   let r;
+  let gemelaEscritorio = null;
   try {
     navegador = await lanzarNavegador(puppeteer, { headless: 'new', args: ['--disable-dev-shm-usage'] });
     const abrir = async (ancho, conNotas, alError) => {
@@ -205,23 +210,23 @@ if (ejecutado) {
       const sin = await medir(caso.ancho, false, (e) => suyas.hallazgos.push(`${caso.ancho} → error de página: ${e}`));
       if (con.ciego || sin.ciego) { suyas.ciegos.push(`${caso.ancho} → ${con.ciego || sin.ciego}`); return suyas; }
       lineas.push(linea(caso.ancho, 'con nota', con.m), linea(caso.ancho, 'sin nota', sin.m));
-      suyas.hallazgos.push(...juzgar(caso.ancho, con.m, sin.m));
-      if (caso.ancho === 'escritorio') {
-        // Control positivo, en páginas propias y después de medir, contra la gemela sin notas.
-        for (const cual of ['ancho', 'alto']) {
-          const { pag, pintada, sinLetra } = await abrir('escritorio', true, (e) => erroresEnControl.push(`CONTROL «${cual}»: ${e}`));
-          try {
-            if (!pintada || sinLetra) { suyas.ciegos.push(`CONTROL «${cual}»: ${sinLetra || 'la lista no pintó'}`); continue; }
-            await pag.evaluate(SEMBRAR, cual);
-            const sembrada = await pag.evaluate(MEDIR);
-            const c = juzgarSiembra(cual, juzgar('siembra', sembrada, sin.m));
-            controles.push(`${cual}: ${c.length ? 'NO LO VIO' : 'lo vio'}`);
-            suyas.ciegos.push(...c);
-          } finally { await pag.close(); }
-        }
-      }
-      return suyas;
+      if (caso.ancho === 'escritorio') gemelaEscritorio = sin.m;
+      return juzgar(caso.ancho, con.m, sin.m, suyas);
     }, (c) => c.ancho);
+    // Control positivo, FUERA del recorrido (patrón de 1787g), en páginas propias y después de
+    // medir, contra la gemela sin notas del escritorio. Sin gemela no corre: `controles` se queda
+    // corto y eso sale CIEGO más abajo.
+    for (const cual of gemelaEscritorio ? ['ancho', 'alto'] : []) {
+      const { pag, pintada, sinLetra } = await abrir('escritorio', true, (e) => erroresEnControl.push(`CONTROL «${cual}»: ${e}`));
+      try {
+        if (!pintada || sinLetra) { r.ciegos.push(`CONTROL «${cual}»: ${sinLetra || 'la lista no pintó'}`); continue; }
+        await pag.evaluate(SEMBRAR, cual);
+        const sembrada = await pag.evaluate(MEDIR);
+        const c = juzgarSiembra(cual, juzgar('siembra', sembrada, gemelaEscritorio, { hallazgos: [], ciegos: [] }).hallazgos);
+        controles.push(`${cual}: ${c.length ? 'NO LO VIO' : 'lo vio'}`);
+        r.ciegos.push(...c);
+      } finally { await pag.close(); }
+    }
   } finally {
     if (navegador) await navegador.close();
     srv.close();
