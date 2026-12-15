@@ -1794,17 +1794,17 @@ async function renderRecomendarCard(container) {
   boton.className = 'btn btn-primary btn-sm';
   boton.style.minHeight = '44px'; // AB6: objetivo al pulgar
   boton.textContent = RECOMENDAR_COPY.guardar;
-  const msg = document.createElement('span');
-  msg.className = 'j3e-7a35b96';
-  msg.setAttribute('role', 'status');
+  const avisoRecomendar = document.createElement('span');
+  avisoRecomendar.className = 'j3e-7a35b96';
+  avisoRecomendar.setAttribute('role', 'status');
   acciones.appendChild(boton);
-  acciones.appendChild(msg);
+  acciones.appendChild(avisoRecomendar);
   card.appendChild(acciones);
 
   boton.addEventListener('click', async () => {
     boton.disabled = true;
     boton.textContent = RECOMENDAR_COPY.guardando;
-    msg.textContent = '';
+    avisoRecomendar.textContent = '';
     try {
       const r = await apiRequest('/admin/merchant/recomendacion', {
         method: 'PUT',
@@ -1813,11 +1813,11 @@ async function renderRecomendarCard(container) {
       const g = (r && r.recomendarTrasFirmar) || {};
       casilla.checked = g.mostrar !== false;
       detalle.value = g.detalle || '';
-      msg.style.color = 'var(--green-700)';
-      msg.textContent = RECOMENDAR_COPY.guardado;
+      avisoRecomendar.style.color = 'var(--green-700)';
+      avisoRecomendar.textContent = RECOMENDAR_COPY.guardado;
     } catch (e) {
-      msg.style.color = 'var(--red-600)';
-      msg.textContent = mensajeParaPersona(e, RECOMENDAR_COPY.error);
+      avisoRecomendar.style.color = 'var(--red-600)';
+      avisoRecomendar.textContent = mensajeParaPersona(e, RECOMENDAR_COPY.error);
     } finally {
       boton.disabled = false;
       boton.textContent = RECOMENDAR_COPY.guardar;
