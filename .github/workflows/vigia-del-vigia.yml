@@ -1,0 +1,186 @@
+# .github/workflows/vigia-del-vigia.yml — SCRUM-2058 · ¿cuánto lleva el vigía del despliegue sin mirar?
+#
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+# `vigia-despliegue.yml` es un cron «cada 2 h», y su propio fichero declara el hueco: GitHub no
+# garantiza que `schedule` llegue. MEDIDO el 15-dic-2026 (API de Actions, 99 ejecuciones por cron
+# del 7-nov al 14-dic): hueco mediano 8,2 h, p90 14,4 h, máximo 24,7 h. El 14-dic calló 13,7 h.
+# Un vigía que calla no avisa de una producción congelada: es el fallo que existe para cubrir.
+#
+# ESTE VIGÍA NO DEPENDE SÓLO DE UN CRON: salta al acabar cada CI de `main` (`workflow_run`), que es
+# otro disparador, y lleva un cron propio de reserva para los días sin merges.
+#
+# QUÉ HACE (lo decide `scripts/vigia-despliegue-aviso.mjs`, puro y con tests; aquí sólo se ejecuta):
+#   · el vigía miró hace ≤ 8 h          → nada (y cierra el aviso si había uno abierto);
+#   · calla y nadie lo relanzó          → lo relanza UNA vez (`gh workflow run vigia-despliegue.yml`);
+#   · relanzado hace ≤ 45 min           → espera, sin avisar;
+#   · sigue callado tras relanzarlo, el relanzamiento falla, o no se pudo mirar → Issue + job en ROJO.
+# Condiciones del orquestador (SCRUM-2058, 15-dic-2026): sólo ese workflow y con su nombre literal;
+# `actions: write` sólo en el job que relanza; un relanzamiento por hueco.
+#
+# ⚠️ Lo que NO se puede probar fuera de GitHub, declarado en `docs/master/SCRUM-2058.md`: que los
+# disparadores salten, que `gh workflow run` con el GITHUB_TOKEN cree la ejecución, y que el Issue se escriba.
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+name: Vigía del vigía
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '41 */3 * * *'
+  workflow_dispatch:
+
+# Nada a nivel de workflow: cada job pide lo suyo, y sólo `relanzar` puede escribir en Actions.
+permissions: {}
+
+concurrency:
+  # De una en una: dos pasadas a la vez podrían relanzar dos veces el mismo hueco.
+  group: vigia-del-vigia
+  cancel-in-progress: false
+
+jobs:
+  juzgar:
+    # Sólo los CI de PUSH a `main` de ESTE repositorio (`branches: [main]` también casaría con un PR
+    # desde una rama `main` de un fork).
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+    outputs:
+      veredicto: ${{ steps.juez.outputs.veredicto }}
+      juicio: ${{ steps.juez.outputs.juicio }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: ¿Cuándo miró producción por última vez el vigía del despliegue?
+        id: juez
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +e
+          # A FICHERO y no a una variable: la lista de ejecuciones puede pasar del tope de una variable de entorno.
+          # Si la API no contesta tras los reintentos, el fichero se borra: «no llegó» nunca es «[]».
+          node scripts/vigia-despliegue-aviso.mjs api "repos/$REPO/actions/workflows/vigia-despliegue.yml/runs?per_page=50" > runs.json || rm -f runs.json
+          node scripts/vigia-despliegue-aviso.mjs api "repos/$REPO/issues?state=open&per_page=100" --paginate > issues.json || rm -f issues.json
+          JUICIO="$(node scripts/vigia-despliegue-aviso.mjs silencio-juzgar --runs runs.json --issues issues.json)"
+          VEREDICTO="$(printf '%s' "$JUICIO" | jq -r '.veredicto // empty' 2>/dev/null)"
+          echo "veredicto=${VEREDICTO:-no-pude-mirar}" >> "$GITHUB_OUTPUT"
+          echo "juicio=$JUICIO" >> "$GITHUB_OUTPUT"
+          echo "- **${VEREDICTO:-no-pude-mirar}** — $(printf '%s' "$JUICIO" | jq -r '.motivo // "sin juicio legible"' 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- población: $(printf '%s' "$JUICIO" | jq -r '"\(.leidas) ejecuciones leídas, \(.miraron) miraron"' 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
+          # El rojo no se da aquí: lo da `avisar`, después de intentar el Issue.
+          exit 0
+
+  relanzar:
+    needs: juzgar
+    if: needs.juzgar.outputs.veredicto == 'relanzar'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      resultado: ${{ steps.relanzar.outputs.resultado }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Relanzar vigia-despliegue.yml (una vez por hueco) y comprobar en GitHub que la ejecución existe
+        id: relanzar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +e
+          DESDE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # SIN reintento a propósito: un `gh workflow run` que falla después de crear la ejecución,
+          # repetido, relanzaría dos veces el mismo hueco.
+          if ! gh workflow run vigia-despliegue.yml --repo "$REPO" --ref main; then
+            RESULTADO="fallo-al-lanzar"
+          else
+            RESULTADO="no-aparece-en-2-min"
+            for i in 1 2 3 4 5 6 7 8; do
+              sleep 15
+              if node scripts/vigia-despliegue-aviso.mjs api "repos/$REPO/actions/workflows/vigia-despliegue.yml/runs?event=workflow_dispatch&per_page=10" > relanzadas.json \
+                 && node scripts/vigia-despliegue-aviso.mjs relanzamiento-confirmado --runs relanzadas.json --desde "$DESDE"; then
+                RESULTADO="confirmado"
+                break
+              fi
+            done
+          fi
+          echo "resultado=$RESULTADO" >> "$GITHUB_OUTPUT"
+          echo "- relanzamiento de vigia-despliegue.yml: **$RESULTADO** (desde $DESDE)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$RESULTADO" != "confirmado" ]; then
+            echo "::error::El relanzamiento de vigia-despliegue.yml no consta en GitHub: $RESULTADO"
+            exit 1
+          fi
+
+  avisar:
+    needs: [juzgar, relanzar]
+    # También si `juzgar` o `relanzar` fallaron: entonces el juicio no llega, y eso es «no pude mirar».
+    if: always() && needs.juzgar.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Avisar, cerrar el aviso o nada — y ROJO si el vigía calla o no se pudo mirar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VIGIA_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          VIGIA_MENCION: "@${{ github.repository_owner }}"
+          JUICIO: ${{ needs.juzgar.outputs.juicio }}
+          RELANZAMIENTO: ${{ needs.relanzar.outputs.resultado || needs.relanzar.result }}
+        run: |
+          set +e
+          printf '%s' "$JUICIO" > juicio.json
+          node scripts/vigia-despliegue-aviso.mjs api "repos/$REPO/issues?state=open&per_page=100" --paginate > issues.json || rm -f issues.json
+          DECISION="$(node scripts/vigia-despliegue-aviso.mjs silencio-avisar --juicio juicio.json --issues issues.json --relanzamiento "$RELANZAMIENTO")"
+          ACCION="$(printf '%s' "$DECISION" | jq -r '.accion // empty' 2>/dev/null)"
+          ROJO="$(printf '%s' "$DECISION" | jq -r '.rojo' 2>/dev/null)"
+          RESUMEN="$(printf '%s' "$DECISION" | jq -r '.resumen // empty' 2>/dev/null)"
+          echo "- **${ACCION:-sin decisión}** — ${RESUMEN:-$DECISION}" >> "$GITHUB_STEP_SUMMARY"
+          case "$ACCION" in
+            crear)
+              TITULO="$(printf '%s' "$DECISION" | jq -r '.titulo')"
+              if ! printf '%s' "$DECISION" | jq -r '.cuerpo' | gh issue create --repo "$REPO" --title "$TITULO" --body-file -; then
+                echo "::error::No se pudo abrir el Issue del vigía del vigía."
+                ROJO=true
+              fi
+              ;;
+            cerrar)
+              NUMERO="$(printf '%s' "$DECISION" | jq -r '.numero')"
+              printf '%s' "$DECISION" | jq -r '.comentario' | gh issue comment "$NUMERO" --repo "$REPO" --body-file - \
+                && gh issue close "$NUMERO" --repo "$REPO"
+              # Se comprueba EN GITHUB, no en el código de salida de arriba.
+              ESTADO="$(node scripts/vigia-despliegue-aviso.mjs api "repos/$REPO/issues/$NUMERO" --jq '.state')"
+              if [ "$ESTADO" != "closed" ]; then
+                echo "::error::El vigía vuelve a mirar, pero el Issue #$NUMERO NO consta cerrado (estado: ${ESTADO:-no se pudo leer})."
+                ROJO=true
+              fi
+              ;;
+            nada) ;;
+            *)
+              echo "::error::No se sabe qué hacer con el aviso: ${RESUMEN:-$DECISION}"
+              ROJO=true
+              ;;
+          esac
+          if [ "$ROJO" != "false" ]; then
+            echo "::error::${RESUMEN:-el vigía del vigía no tiene veredicto}"
+            exit 1
+          fi
+          exit 0
