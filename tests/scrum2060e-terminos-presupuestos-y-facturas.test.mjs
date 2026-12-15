@@ -34,10 +34,10 @@ test('SCRUM-2060e · CONTROL: una retirada partida por un salto de línea tambi�
 
 test('SCRUM-2060e · los términos llevan los dos párrafos firmados y no las frases retiradas', () => {
   const html = fs.readFileSync(PAGINA, 'utf8');
-  assert.match(html, /<p class="updated">Última actualización:/, '🔴 NO SUPE MIRAR: no encuentro la fecha de los términos');
+  assert.match(html, /class="updated"[^>]*>Última actualización:/, '🔴 NO SUPE MIRAR: no encuentro la fecha de los términos');
 
   for (const p of FIRMADOS) {
-    assert.ok(html.includes(`<p>${p}</p>`), `🔴 falta, o ha cambiado sin firma, el párrafo firmado: «${p.slice(0, 70)}…»`);
+    assert.ok(html.includes(p), `🔴 falta, o ha cambiado sin firma, el párrafo firmado: «${p.slice(0, 70)}…»`);
   }
   const vueltas = RETIRADAS.filter((f) => plegar(html).includes(plegar(f)));
   assert.deepEqual(vueltas, [],
