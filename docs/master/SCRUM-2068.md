@@ -81,3 +81,96 @@ Las tres mutaciones de `MUTACIONES_QUE_ME_TUMBAN` (nadie es huérfano, ilegible 
 testigo) se han declarado y **no se han corrido**: no se afirma que tumben.
 
 A9: comprobación → `tests/scrum2068-silenciados-huerfanos.test.mjs`
+
+## SCRUM-2068b — la huérfana de staging, limpiada con el turno; antes y después por comercio
+
+**Medido contra:** `origin/main` = `e16f74d61b244266b4cf3d2decb5b00504478c38` · 2026-12-15T03:33:29Z
+
+Versión: 1.8 (SCRUM-2068)
+
+### PASO 0
+
+`git log origin/main --grep=SCRUM-2068`: los dos commits de #3690 y su merge `e16f74d61`; ninguno de 2068b. Ramas
+`scrum-2068*` en el remoto: 0 (control positivo del mismo listado: 122 ramas `scrum-` vivas). PR con 2068: el
+#2068, que es otro trabajo, y el #3690, mergeado. `npm run arbol:mio -- 2068`: MIO. Sin tocar código: el script y
+su test se han corrido tal como están en `main`.
+
+### El turno de staging
+
+- **Antes de tomarlo**, `npm run turno:estado -- --base staging`: «Turno LIBRE en la base "railway"».
+- **Tomado** con `node scripts/turno-staging.mjs tomar --base staging --ref scrum-2068b-limpiar-staging --minutos 20`:
+  `MARCA=YAQU_STAGING lock:DESKTOP-A24926K.e1f0c99a82@2026-12-15T03:32:56.624Z`. `turno:estado` lo dio
+  «VIGENTE», con «ejecución puntual de «scrum-2068b-limpiar-staging»».
+- **Soltado** con `node scripts/turno-staging.mjs soltar --base staging`: «Turno SOLTADO sobre la base "railway"
+  (marcador limpio)». `turno:estado` después: «Turno LIBRE en la base "railway"».
+
+### Antes · `node scripts/censo-silenciados-huerfanos.mjs --clave DATABASE_URL_STAGING` (salida 0)
+
+    [destino] DATABASE_URL_STAGING → acela.proxy.rlwy.net/railway (STAGING) ✅
+    base: railway · clave: DATABASE_URL_STAGING · modo: solo lectura
+      comercio 2 · entradas 1 · huérfanas 1
+      (8 comercios con la lista vacía o sin lista; testigo sembrado visto: 1 de 1)
+      TOTAL · huérfanas 1 sobre 9 comercios y 1 entradas · ilegibles 0 · comercios con huérfanas: 2
+      contraste con el recuento en SQL: coincide (9 comercios legibles)
+
+Es lo que midió el tramo de arriba: se limpió solo porque coincidía.
+
+### Limpieza · `node scripts/censo-silenciados-huerfanos.mjs --limpiar` (salida 0)
+
+    [destino] DATABASE_URL_STAGING → acela.proxy.rlwy.net/railway (STAGING) ✅
+    base: railway · clave: DATABASE_URL_STAGING · modo: LIMPIAR
+      comercio 2 · entradas 1 · huérfanas 1
+      (8 comercios con la lista vacía o sin lista; testigo sembrado visto: 1 de 1)
+      TOTAL · huérfanas 1 sobre 9 comercios y 1 entradas · ilegibles 0 · comercios con huérfanas: 2
+      contraste con el recuento en SQL: coincide (9 comercios legibles)
+    LIMPIEZA · 1 sentencias: comercio 2 → 1 fila
+    DESPUÉS:
+      (9 comercios con la lista vacía o sin lista; testigo sembrado visto: 1 de 1)
+      TOTAL · huérfanas 0 sobre 9 comercios y 0 entradas · ilegibles 0 · comercios con huérfanas: ninguno
+
+### Después · el mismo comando que el «antes» (salida 0)
+
+    [destino] DATABASE_URL_STAGING → acela.proxy.rlwy.net/railway (STAGING) ✅
+    base: railway · clave: DATABASE_URL_STAGING · modo: solo lectura
+      (9 comercios con la lista vacía o sin lista; testigo sembrado visto: 1 de 1)
+      TOTAL · huérfanas 0 sobre 9 comercios y 0 entradas · ilegibles 0 · comercios con huérfanas: ninguno
+      contraste con el recuento en SQL: coincide (9 comercios legibles)
+
+Se corrió aparte porque el «DESPUÉS» de `--limpiar` no se contrasta con la sonda SQL; este sí.
+
+### Población
+
+Los mismos 9 comercios de la base `railway` en las tres salidas, con 0 ilegibles. El testigo sembrado (comercio
+-1) sale 1 de 1 en las cuatro mediciones: el antes, las dos de dentro de `--limpiar` y el después. La sonda SQL
+coincide en los 9 comercios en el antes y en el después. Se escribió una sola fila: la del comercio 2.
+
+**Lo que no se ha visto.** Que la entrada borrada sea la del cliente 3967: el instrumento no imprime ids de
+cliente, aunque casa con lo medido el 11-dic y con el tramo de arriba. Tampoco se ha medido si el comercio 2 se
+queda con la lista vacía (`[]`) o sin la clave. Lo primero es lo que dice `sqlDeLimpieza`
+(`COALESCE(jsonb_agg(e), '[]'::jsonb)` dentro de `jsonb_set`), pero solo está leído en el código. El instrumento
+cuenta los dos casos juntos, como «lista vacía o sin lista».
+
+### Lo que queda fuera
+
+- **Producción** no tiene listas: 15 comercios, los 15 «sin lista». Lo midió el fundador con la consulta de
+  `--sql` (Jira, comentario 23577). Esta sesión no la ha leído ni tocado.
+- **La fusión de clientes** (SCRUM-1915; `fusionClientes.ts` no arrastra ni recoge el silencio del absorbido)
+  sigue igual.
+- **El código no se ha tocado:** ni `src/`, ni el script, ni su test. Este tramo es solo de documentación.
+
+### Tests
+
+Con `dist` del build con tipos (`npm run build`, salida 0) y el reporter spec, leyendo el resumen de cada comando:
+
+- `scrum2068*`, `scrum1294-a9-leccion-en-a10`, `scrum267*`, `scrum237*` y `scrum700*` (sin filtro), 5 ficheros:
+  39 casos, 39 pasan, 0 fallan, 0 saltados.
+- `scrum419*`, `scrum719*`, `scrum976*`, `scrum189*` (13 ficheros) y `scrum742*`, 16 ficheros: 198 casos, 189
+  pasan, 0 fallan y 9 saltados. Los 9 son de `scrum189x`, gateados por `QA_DB_TEST` o `LIBRO_PG_URL`, y su verde
+  no habla de ellos.
+- `npm run guards:entrada`: 187 de 187. `npm run pre-push`: 39 ficheros (187 + 170), salida 0.
+- Los 5 de árbol entero que `guards:entrada` pide a mano (`scrum195`, `scrum414`, `scrum694`, `scrum710b`,
+  `scrum737`): 38 de 38.
+- **La suite entera no se ha corrido en local**, porque no cabe en este encargo (13 tramos, unos 2.000 s). La
+  corre el CI.
+
+A9: sin fallo que generalice — la limpieza pasó por el instrumento de la casa, con su guard de destino, el turno y dos sondas, y el antes y el después salieron como se esperaba; no hubo tropiezo que una comprobación pudiera impedir
