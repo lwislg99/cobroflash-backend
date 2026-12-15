@@ -813,6 +813,15 @@ function renderSettingsView(container) {
     // exista la columna + ruta de la foto, aquí es donde avisar «ningún técnico tiene foto todavía»
     // si el comercio activa esto sin haber subido ninguna — hoy no se puede saber (no hay endpoint).
 
+    // SCRUM-2008 · D4-B del fundador (SCRUM-2008 c.23359): el técnico asignado puede pasar un trabajo a un
+    // compañero; ENCENDIDO de fábrica. Apagado, solo el jefe cambia los técnicos. Ficha en
+    // `docs/microcopy/2026-12-15-SCRUM-2008-interruptor-pasar-trabajos.md`.
+    const tPasarTrabajos = createToggle(
+      "tecnicosPuedenPasarTrabajos",
+      "Los técnicos pueden pasarse trabajos", // APROBADO por el orquestador por delegación del fundador el 15-dic-2026 (SCRUM-2008 comentario 23685)
+      "El técnico que lleva un trabajo puede pasárselo a un compañero. Si lo apagas, solo tú cambias los técnicos." // APROBADO por el orquestador por delegación del fundador el 15-dic-2026 (SCRUM-2008 comentario 23685)
+    );
+
     const tNotifyPaid = createToggle(
       "notifyEmailOnPaid",
       "Recibir email cuando un cliente paga",
@@ -883,6 +892,7 @@ function renderSettingsView(container) {
     colocar("notifyEmailOnQuoteAccepted", tNotifyAccepted.wrapper);
     colocar("notifyEmailWeeklyDigest", tNotifyWeekly.wrapper);
     colocar("showTechPhotoToClient", tFotoTecnico.wrapper);
+    colocar("tecnicosPuedenPasarTrabajos", tPasarTrabajos.wrapper); // SCRUM-2008
 
     // ── Enterprise: branding + aprobación (ENT-1, ENT-2) ──────────────────
     // Color de marca
@@ -1057,6 +1067,7 @@ function renderSettingsView(container) {
         tNotifyPaid.chk.checked     = merchant.notifyEmailOnPaid     !== false;
         tNotifyAccepted.chk.checked = !!merchant.notifyEmailOnQuoteAccepted;
         tNotifyWeekly.chk.checked   = !!merchant.notifyEmailWeeklyDigest;
+        tPasarTrabajos.chk.checked  = merchant.tecnicosPuedenPasarTrabajos !== false; // SCRUM-2008: encendido de fábrica
         // SCRUM-1042 · apagado por defecto (aceptación 2 del ticket): sin `homePrefs` o sin la
         // clave, `!!undefined` da `false`, que es justo ese defecto.
         homePrefsCargados = merchant.homePrefs || {};
@@ -1270,6 +1281,7 @@ function renderSettingsView(container) {
         notifyEmailOnPaid:          tNotifyPaid.chk.checked,
         notifyEmailOnQuoteAccepted: tNotifyAccepted.chk.checked,
         notifyEmailWeeklyDigest:    tNotifyWeekly.chk.checked,
+        tecnicosPuedenPasarTrabajos: tPasarTrabajos.chk.checked, // SCRUM-2008
         // SCRUM-1042 · FUSIÓN, no reemplazo: `homePrefs` también guarda los bloques visibles de la
         // Home (A6.7); mandar solo `{showTechPhotoToClient}` los borraría de un plumazo.
         homePrefs: Object.assign({}, homePrefsCargados, { showTechPhotoToClient: tFotoTecnico.chk.checked }),

@@ -186,6 +186,8 @@ var ASIGNACION_SUBMENU = {
   // SCRUM-1042 · si el cliente ve la foto del técnico que le visita: es del EQUIPO (a quién
   // enseña), no de «avisos» (que es sobre notificaciones al propio profesional).
   showTechPhotoToClient: 'equipo',
+  // SCRUM-2008 · si el técnico asignado puede pasar un trabajo a un compañero: gobierna el reparto del EQUIPO.
+  tecnicosPuedenPasarTrabajos: 'equipo',
 };
 
 /**

@@ -423,7 +423,9 @@ app.get('/admin/me', async (req, res) => {
     select: { country: true, logoUrl: true, email: true, flags: true, invoiceSeriesYear: true,
       bizumPhone: true, whatsappPhone: true, timezone: true, subscriptionStatus: true,
       // SCRUM-1594: lo exige `MerchantLike` cuando entre SCRUM-1585 (el modo mira el SII).
-      llevaLibrosPorSii: true },
+      llevaLibrosPorSii: true,
+      // SCRUM-2008 · el interruptor del jefe: con él apagado, la pantalla no ofrece «Pasar a otro técnico».
+      tecnicosPuedenPasarTrabajos: true },
   });
 
   // SCRUM-298 (A8) · UN SOLO objeto para las dos preguntas de modo. `documentoSuelto` (qué se
@@ -477,6 +479,8 @@ app.get('/admin/me', async (req, res) => {
     userRole,
     teamMemberId: session.teamMemberId ?? null,
     isOwner: !session.teamMemberId,
+    // SCRUM-2008 (D4-B): encendido de fábrica; solo `false` lo apaga.
+    tecnicosPuedenPasarTrabajos: merchantFull?.tecnicosPuedenPasarTrabajos !== false,
     // VZ-1 (VOZ-1): el micro de dictado solo se pinta con el flag activo
     voiceEnabled: isFlagEnabled('VOICE_QUOTE_ENABLED', {
       merchant: { id: session.merchantId, country: merchantFull?.country },

@@ -97,6 +97,7 @@ import {
   normalizarAsignados, principalDe, escribirAsignados, leerAsignados, type ClienteDeAsignacion,
 } from '../../domain/asignacionDeTrabajo';
 import { cambiosDelTrabajo, historialDelTrabajo } from '../../domain/historialDelTrabajo'; // SCRUM-2046
+import { decidirPaso, leerCompanero, type DecisionDePaso } from '../../domain/pasarTrabajo'; // SCRUM-2008
 
 const router = Router();
 
@@ -1078,6 +1079,21 @@ async function asignadoAlTecnico(merchantId: number, jobId: number, teamMemberId
   return esSuyoElTrabajo(duenos, teamMemberId);
 }
 
+/**
+ * GET /admin/jobs/companeros — la lista ESTRECHA para la hoja «¿A quién se lo pasas?». `GET /admin/team` es solo
+ * del dueño y trae correos y roles: aquí van id y nombre de los compañeros ACTIVOS, sin quien pregunta. No
+ * depende de un trabajo: la pantalla la pide UNA vez y con ella decide si ofrece «Pasar a otro técnico» (sin
+ * nadie a quien pasarlo, la opción no se pinta: SCRUM-2008 c.23685). Va ANTES de `/:id`, que si no la tomaría
+ * por un id.
+ */
+router.get('/companeros', async (req, res) => {
+  try {
+    return res.json({ companeros: await companerosDe(req.merchantId!, req.teamMemberId ?? null) });
+  } catch (err: any) {
+    console.error('[GET /admin/jobs/companeros]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
 router.get('/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -1346,6 +1362,86 @@ router.get('/:id/historial', requireRole('admin'), async (req, res) => {
     return res.json({ movimientos: await historialDelTrabajo(req.merchantId!, found.job) });
   } catch (err: any) {
     console.error('[GET /admin/jobs/:id/historial]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── SCRUM-2008 · EL TÉCNICO ASIGNADO PASA EL TRABAJO A UN COMPAÑERO ───────────────────────────────
+//
+// Ruta ESTRECHA y propia: el asignado se cambia A SÍ MISMO por un compañero, y nada más. No se le abre el
+// PATCH (SCRUM-2012 cerró `assignedUserIds` a todo el que no es admin, y así sigue). El jefe reasigna como
+// siempre, por el PATCH. Quién, con qué trabajos y por qué cada «no»: `domain/pasarTrabajo.ts`.
+//
+// ⚠️ DECLARADO, no escondido (c.23351): si quien lo pasa es el AUTOR (`operarioId`), lo sigue viendo,
+// porque «es suyo» tiene tres ejes (`asignacionDeTrabajo.ts`) y pasarlo solo toca el de los asignados.
+
+/** Los compañeros a quien se le puede pasar: ACTIVOS, de este negocio, sin él. Solo id y nombre. */
+async function companerosDe(merchantId: number, yo: number | null): Promise<Array<{ id: number; nombre: string }>> {
+  const filas = await prisma.teamMember.findMany({
+    where: { merchantId, status: 'active', ...(yo !== null ? { id: { not: yo } } : {}) },
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' },
+  });
+  return filas.map((f) => ({ id: f.id, nombre: f.name }));
+}
+
+/**
+ * POST /admin/jobs/:id/pasar — `{ a }`. El asignado deja el trabajo y entra `a`, en UNA transacción (la
+ * columna y la tabla puente, como el PATCH). Rastro: `trabajo_pasado` con `meta { de, a }`, que el jefe ve en
+ * el Historial de la ficha (T8). Ningún envío: el compañero lo ve en su lista y en su Inicio porque ya es suyo.
+ */
+router.post('/:id/pasar', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
+    const merchantId = req.merchantId!;
+    const job = await prisma.job.findFirst({ where: { id, merchantId }, select: { id: true, status: true, operarioId: true, assignedUserId: true } });
+    if (!job) return res.status(404).json({ error: 'not_found' });
+    const yo = req.teamMemberId ?? null;
+    // La misma puerta que `GET /:id`: a quien no lo ve, el trabajo no existe (404, no 403).
+    if (seesOnlyOwnJobs(req.userRole) && job.operarioId !== yo) {
+      if (!(await asignadoAlTecnico(merchantId, job.id, yo))) return res.status(404).json({ error: 'not_found' });
+    }
+    const a = leerCompanero(req.body?.a);
+    const [merchant, companero, partes] = await Promise.all([
+      prisma.merchant.findUnique({ where: { id: merchantId }, select: { tecnicosPuedenPasarTrabajos: true } }),
+      a === null ? null : prisma.teamMember.findFirst({ where: { id: a, merchantId, status: 'active' }, select: { id: true } }),
+      prisma.parteTrabajo.findMany({ where: { merchantId, jobId: job.id }, select: { id: true } }),
+    ]);
+    // SU fichaje: un tramo corriendo que creó ÉL en un parte de ESTE trabajo. El de otro no le para.
+    const fichajeMio = yo === null || !partes.length ? null : await prisma.parteTramo.findFirst({
+      where: { merchantId, parteId: { in: partes.map((p) => p.id) }, creadoPor: yo, fin: null, inicio: { not: null } },
+      select: { id: true },
+    });
+
+    let decision: DecisionDePaso | null = null;
+    let antes: number[] = [];
+    await prisma.$transaction(async (tx) => {
+      // Los asignados se leen DENTRO: dos pases a la vez no pueden partir del mismo «antes».
+      antes = await leerAsignados(tx as unknown as ClienteDeAsignacion, job.id, job.assignedUserId);
+      decision = decidirPaso({
+        interruptor: merchant?.tecnicosPuedenPasarTrabajos !== false,
+        estado: job.status,
+        asignados: antes,
+        yo,
+        a,
+        aEsCompanero: !!companero,
+        fichajeMioEnMarcha: !!fichajeMio,
+      });
+      if (!decision.ok) return;
+      await tx.job.update({ where: { id: job.id }, data: { assignedUserId: principalDe(decision.despues) } });
+      await escribirAsignados(tx as unknown as ClienteDeAsignacion, job.id, decision.despues);
+    });
+    const d = decision as DecisionDePaso | null;
+    if (!d) return res.status(500).json({ error: 'internal_error' });
+    if (!d.ok) return res.status(d.status).json({ error: d.error });
+    recordAudit({
+      merchantId, teamMemberId: yo, action: 'trabajo_pasado', entityType: 'job', entityId: job.id,
+      meta: { de: yo, a },
+    });
+    return res.json({ pasado: true, de: yo, a, asignados: d.despues, sigueViendolo: job.operarioId === yo });
+  } catch (err: any) {
+    console.error('[POST /admin/jobs/:id/pasar]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });

@@ -1,0 +1,33 @@
+-- docs/sql/scrum-2008-tecnicos-pueden-pasar-trabajos.sql — SCRUM-2008
+--
+-- ⛔ PROPUESTO, SIN APLICAR (10-dic-2026). Lo aplica S5 con su instrumento en las TRES bases (dev, staging,
+--    producción) cuando lo diga el orquestador, ANTES de mergear el PR que trae la línea de
+--    `prisma/schema.prisma` y la ruta (A5: ② antes que ③). Este fichero NO toca `schema.prisma`.
+--
+-- QUÉ ES. El ajuste del jefe «Los técnicos pueden pasarse trabajos» (D4-B del fundador, SCRUM-2008 c.23359,
+-- que sustituye a D4-A de SCRUM-2006 c.23354). Encendido: el técnico asignado puede pasar el trabajo a otro
+-- mientras no esté terminado (T7-T9). Apagado: solo el jefe reasigna. ⚠️ La ETIQUETA de Ajustes está SIN
+-- FIRMAR (c.23359): el nombre de la columna no es texto de usuario.
+--
+-- NOT NULL DEFAULT true: «encendido de fábrica». Las filas que ya existen (la del merchant 47 incluida)
+-- quedan ENCENDIDAS, que es exactamente lo decidido. Ni se lee ni se reescribe ningún dato existente: el
+-- DEFAULT de una columna nueva lo pone Postgres sin reescribir la tabla.
+--
+-- Campo Prisma propuesto (lo trae el PR, no este fichero), en `model Merchant`:
+--   tecnicosPuedenPasarTrabajos Boolean @default(true) @map("tecnicos_pueden_pasar_trabajos")
+--
+-- Generado OFFLINE con `previewMigracion({ desde, schema })` de `scripts/preview-migracion.mjs` (el modo
+-- `--desde`, datamodel → datamodel, no conecta): desde = `prisma/schema.prisma` de origin/main
+-- f4c3a8c07ea57385fc6abfe77007644e6d6cfe16; schema = esa copia con la línea de arriba añadida, en un
+-- fichero temporal fuera del árbol. Control positivo: 38 tablas. Clase: con_cambios. Sentencias
+-- destructivas (DROP/RENAME/TRUNCATE/DELETE/SET NOT NULL): 0. Veredicto: aditiva.
+
+ALTER TABLE "merchants" ADD COLUMN "tecnicos_pueden_pasar_trabajos" BOOLEAN NOT NULL DEFAULT true;
+
+-- VERIFICACIÓN (A5: dos controles de TIPOS distintos + la base):
+--   SELECT current_database();
+--   SELECT data_type, is_nullable, column_default FROM information_schema.columns
+--    WHERE table_name = 'merchants' AND column_name = 'tecnicos_pueden_pasar_trabajos';
+--     → boolean · NO · true
+--   SELECT count(*) FILTER (WHERE tecnicos_pueden_pasar_trabajos) AS encendidos, count(*) AS todos FROM merchants;
+--     → encendidos = todos
