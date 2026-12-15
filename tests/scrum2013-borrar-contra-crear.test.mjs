@@ -26,7 +26,6 @@ import http from 'node:http';
 import { withMerchant } from './_merchant-fixture.mjs';
 
 const ENABLED = URL_BANCO !== '';
-const SALTO = !ENABLED && 'sin LIBRO_PG_URL (banco desechable): crea y borra merchants · receta en docs/RUNBOOKS.md';
 
 // Lo que me tumba (meta-guard, SCRUM-1387): el catálogo vive en la mitad DETERMINISTA,
 // scrum2013-borrar-contra-crear-determinista.test.mjs. Aquí, con los casos SALTADOS en la pasada limpia,
@@ -130,7 +129,7 @@ async function exigir(e, job, { borrado, r, espero }, huerfanos, nombre) {
 }
 
 test('SCRUM-2013 · 🔴 CARRERA parte: el POST /admin/partes que llega mientras se borra el trabajo espera, y no deja un parte huérfano',
-  { skip: SALTO },
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): crea y borra merchants · receta en docs/RUNBOOKS.md' },
   conComercio('QA 2013 parte', async ({ e, m, job, cookie }) => {
     const res = await carrera(e, m.id, job.id, () => pedir(`${e.base}/admin/partes`, { method: 'POST', headers: { cookie }, body: { jobId: job.id } }));
     await exigir(e, job, res, () => e.prisma.parteTrabajo.count({ where: { merchantId: m.id, jobId: job.id } }), 'parte');
@@ -138,7 +137,7 @@ test('SCRUM-2013 · 🔴 CARRERA parte: el POST /admin/partes que llega mientras
   }));
 
 test('SCRUM-2013 · 🔴 CARRERA albarán: el POST /admin/jobs/:id/albaranes que llega mientras se borra el trabajo espera, y no deja un albarán huérfano',
-  { skip: SALTO },
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): crea y borra merchants · receta en docs/RUNBOOKS.md' },
   conComercio('QA 2013 albaran', async ({ e, m, job, cookie }) => {
     const res = await carrera(e, m.id, job.id, () => pedir(`${e.base}/admin/jobs/${job.id}/albaranes`, { method: 'POST', headers: { cookie }, body: {} }));
     await exigir(e, job, res, () => e.prisma.albaran.count({ where: { merchantId: m.id, jobId: job.id } }), 'albarán');
@@ -146,7 +145,7 @@ test('SCRUM-2013 · 🔴 CARRERA albarán: el POST /admin/jobs/:id/albaranes que
   }));
 
 test('SCRUM-2013 · 🔴 CARRERA gasto: el POST /admin/expenses con jobId que llega mientras se borra el trabajo espera, y no deja un gasto huérfano',
-  { skip: SALTO },
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): crea y borra merchants · receta en docs/RUNBOOKS.md' },
   conComercio('QA 2013 gasto', async ({ e, m, job, cookie }) => {
     const res = await carrera(e, m.id, job.id, () => pedir(`${e.base}/admin/expenses`, {
       method: 'POST', headers: { cookie }, body: { concept: 'Material 2013', amount: 30, jobId: job.id },
@@ -157,7 +156,7 @@ test('SCRUM-2013 · 🔴 CARRERA gasto: el POST /admin/expenses con jobId que ll
 
 // De paso (mismo defecto, otra puerta): ENLAZAR un gasto que ya existía a un trabajo es lo mismo que crearlo ahí.
 test('SCRUM-2013 · 🔴 CARRERA gasto (enlazar): el PUT /admin/expenses/:id con jobId que llega mientras se borra el trabajo espera, y el gasto no queda apuntando al vacío',
-  { skip: SALTO },
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): crea y borra merchants · receta en docs/RUNBOOKS.md' },
   conComercio('QA 2013 gasto enlazar', async ({ e, m, job, cookie }) => {
     const gasto = await e.prisma.expense.create({ data: { merchantId: m.id, concept: 'Suelto 2013', amount: '12.00' } });
     const res = await carrera(e, m.id, job.id, () => pedir(`${e.base}/admin/expenses/${gasto.id}`, {
@@ -169,7 +168,7 @@ test('SCRUM-2013 · 🔴 CARRERA gasto (enlazar): el PUT /admin/expenses/:id con
   }));
 
 test('SCRUM-2013 · 🔴 CARRERA presupuesto adicional: el POST /quote/create con job_id que llega mientras se borra el trabajo espera, y no deja un presupuesto huérfano',
-  { skip: SALTO },
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): crea y borra merchants · receta en docs/RUNBOOKS.md' },
   conComercio('QA 2013 adicional', async ({ e, m, cliente, job, cookie }) => {
     const res = await carrera(e, m.id, job.id, () => pedir(`${e.base}/quote/create`, {
       method: 'POST', headers: { cookie },
@@ -180,7 +179,7 @@ test('SCRUM-2013 · 🔴 CARRERA presupuesto adicional: el POST /quote/create co
   }));
 
 test('SCRUM-2013 · 🔴 CARRERA foto: el POST /admin/jobs/:id/fotos que llega mientras se borra el trabajo espera, y no deja una foto huérfana',
-  { skip: SALTO },
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): crea y borra merchants · receta en docs/RUNBOOKS.md' },
   conComercio('QA 2013 foto', async ({ e, m, job, cookie }) => {
     const data = Buffer.from([0xff, 0xd8, 0xff, 0xe0, ...crypto.randomBytes(8)]).toString('base64');
     const res = await carrera(e, m.id, job.id, () => pedir(`${e.base}/admin/jobs/${job.id}/fotos`, {
@@ -194,7 +193,7 @@ test('SCRUM-2013 · 🔴 CARRERA foto: el POST /admin/jobs/:id/fotos que llega m
 // DESPUÉS y ve el hijo → 409. Es lo que hace que `FOR KEY SHARE` baste: choca con el `FOR UPDATE` del borrado
 // en los dos sentidos.
 test('SCRUM-2013 · 🔴 CARRERA al revés: con el cerrojo del creador tomado primero, el DELETE espera y contesta 409 con el gasto',
-  { skip: SALTO },
+  { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable): crea y borra merchants · receta en docs/RUNBOOKS.md' },
   conComercio('QA 2013 al reves', async ({ e, m, job, cookie }) => {
     const { bloquearTrabajoParaHijo } = await import('../dist/modules/jobs/domain/cerrojoDelTrabajo.js');
     let enVuelo = null;
