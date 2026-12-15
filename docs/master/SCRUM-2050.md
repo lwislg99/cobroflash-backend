@@ -118,3 +118,79 @@ Dos entradas de inventario y ni una línea de la lógica de ningún guard (regla
   (`6f047f30…` y `bbf3dda2…`), así que con `origin/main` sale el mismo rojo. Va al orquestador: no es de mi carril limpiar
   worktrees ajenos.
 - `scrum419`, `scrum411`, `scrum1185` y `scrum710b` van dentro de esa tanda, en verde.
+
+## SCRUM-2050c · S1 · parte A en yaqu.app: el destino, con la cuenta de pruebas +qa (46)
+
+**Medido contra:** `origin/main` = `fb3c49c4f91e790ff04f8a91fa0aac42e7702c5b` · 2026-12-15T12:16:53Z
+
+A9: sin fallo que generalice — la prueba salió como el contrato decía a la primera; lo único nuevo es un dato para la pantalla (abajo, «Para S2»), no un error.
+
+Encargo del orquestador del 15-dic: por HTTP, solo en la 46, sin emitir nada. Producción servía ya el merge
+(`/version` = `fb3c49c4f91e790ff04f8a91fa0aac42e7702c5b`). El banco se sube:
+`docs/master/evidencias/SCRUM-2050/destino-qa.mjs` (`probar` y `limpiar`; para si la sesión no es la de la 46).
+
+### Los dos ficheros, hechos para la prueba
+
+- **Tarifa en CSV** a la española: `;`, «12,50» y «3,63» con coma, una columna **«PVP»** (ambigua) y la fila 4 que repite la 2.
+- **Proveedores en .xlsx** de verdad: dos proveedores y un tercero que es el primero con otras mayúsculas y sin tilde.
+- Todos los nombres llevan el prefijo `[QA-2050]`. Correos `@example.com`, ningún NIF ni teléfono.
+
+### Lo que se midió (2026-12-15 12:26:29Z, hora del servidor)
+
+| paso | productos (CSV) | proveedores (.xlsx) |
+|---|---|---|
+| antes | 5 en el catálogo | 0 |
+| analizar, sin respuestas | «PVP» queda en `ignorar` con `pregunta: precio_con_o_sin_iva`; las 3 filas salen `rechazada: sin_precio` | 2 `importar` · 1 `duplicada_en_el_fichero` |
+| analizar, «PVP» = con IVA al 21 % | 2 `importar` · 1 `duplicada_en_el_fichero` · precios 10,33 y 3,00 | — |
+| tras analizar 3 veces | 5 | 0 → **analizar no escribe** |
+| ejecutar | `entrada 4 · creadas 2 · rechazadas 0 · ignoradas 2` (cabecera, duplicada) | `entrada 4 · creadas 2 · rechazadas 0 · ignoradas 2` (cabecera, duplicada) |
+| ejecutar OTRA VEZ, mismo fichero | `creadas 0` · `ya_existe 2` | `creadas 0` · `ya_existe 2` |
+| después | 7 (+2): «12,50» con IVA → **10,33** sin IVA, coste 8; «3,63» → **3,00**, coste 1,20; referencias guardadas | 2 (+2) |
+
+### Limpieza (12:26:35Z)
+
+- **Proveedores:** borrados desde la app (`DELETE /admin/providers/:id`, 200 los dos). Quedan 0 con el prefijo.
+- **Productos:** la app **no tiene** borrado de productos; lo que ofrece es desactivarlos. Los dos (#267 y #268) quedan
+  **desactivados** (`isActive=false`) en la 46, con el prefijo `[QA-2050]` en el nombre.
+
+### Lo que NO se pudo ver en destino
+
+- **La fila `importacion_ejecutada`:** ninguna ruta HTTP lee `audit_log`, y la base de producción no se toca. Si se escribe y
+  con qué campos lo prueba `tests/scrum2050-importar-deja-apunte.test.mjs`; en yaqu.app queda **sin ver**. Si hace falta verla,
+  la tiene que leer quien tenga acceso de lectura a la base de producción.
+
+### Para S2 (la pantalla)
+
+Mientras la persona no conteste a «PVP», **todas** las filas salen `rechazada: sin_precio`. La vista previa tiene que hacer la
+pregunta ANTES de enseñar ese recuento, o dirá «0 de 3» a alguien cuyo fichero está bien.
+
+### Textos de los errores y de las preguntas: FIRMADOS
+
+Firmados por el orquestador por delegación del fundador en **SCRUM-2050, comentario 23629** (delegación registrada en
+SCRUM-1656), sobre la propuesta de la S1 del 15-dic. Dos cambios en la firma: dentro de un texto, las comillas son “ ”; y las
+respuestas de `precio_dudoso` salen del valor que trae el fichero, no son ejemplos fijos. Los copia S2 al hacer la pantalla, con
+su ficha en `docs/microcopy/`. Los marcados «= clientes» ya están firmados y en uso en `public/dashboard/js/importadorVistaPrevia.js`:
+mismo código, mismo texto.
+
+| código | texto |
+|---|---|
+| `sin_fichero` (= clientes) | No hemos recibido ningún archivo. Vuelve a elegirlo. |
+| `formato_no_admitido` | Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo. |
+| `fichero_ilegible` | No hemos podido leer el archivo. Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo. |
+| `fichero_vacio` (= clientes) | El archivo está vacío. |
+| `demasiadas_filas` (= clientes) | El archivo tiene más de {max} filas. Pártelo en varios. |
+| `mapeo_no_valido` · productos | Revisa las columnas: falta el nombre o el precio, o hay una puesta dos veces. |
+| `mapeo_no_valido` · proveedores | Revisa las columnas: falta el nombre o hay una puesta dos veces. |
+| `excluidas_no_validas` | Algo ha fallado con las filas que quitaste. Vuelve a cargar la vista previa. |
+| `iva_no_valido` | Elige qué IVA llevan los precios. |
+| `decimal_no_valido` | Dinos si el punto separa los miles o los decimales. |
+| `fichero_distinto` (= clientes) | El archivo ha cambiado desde la vista previa. Vuelve a subirlo. |
+
+| pregunta | texto | respuestas |
+|---|---|---|
+| `precio_con_o_sin_iva` | Los precios de “{cabecera}”, ¿llevan el IVA dentro? | Sí, con IVA · No, sin IVA |
+| `falta_el_iva` | ¿Qué IVA llevan los precios de tu tarifa? Lo quitamos para guardar el precio sin IVA. | los tipos que ofrezca la pantalla |
+| `precio_dudoso` | En “{valor}”, ¿el punto separa los miles o los decimales? | Miles: {valor leído como miles} € · Decimales: {valor leído como decimal} € |
+
+**PDF:** de momento no se lee (decisión del orquestador del 15-dic sobre la propuesta de la S1). Un PDF recibe
+`formato_no_admitido`. Leerlo con Gemini de pago se decide junto con el primer merchant real.
