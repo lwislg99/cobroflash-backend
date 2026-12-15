@@ -51,7 +51,7 @@ import { assertSafeStagingUrl, STAGING_HOST } from './_db-guard.mjs';
 // SCRUM-253 · la identidad de la sesión, derivada del árbol de trabajo.
 import { dueñoActual } from './_identidad-sesion.mjs';
 // SCRUM-265 · los límites por hijo y la lectura del override, con su porqué medido y con red.
-import { LIGHT_MS, HEAVY_MS, VAR_OVERRIDE, resolverOverride } from './_timeouts-tanda.mjs';
+import { LIGHT_MS, HEAVY_MS, VAR_OVERRIDE, resolverOverride, limiteDe } from './_timeouts-tanda.mjs';
 // SCRUM-182: la tanda dura ~31 min (SCRUM-265: MEDIDO en el recibo, no estimado) leyendo
 // dist/, tests/ y el cliente de Prisma. Si algo los
 // reescribe mientras corre, los resultados no valen. El detalle, en el propio módulo.
@@ -569,7 +569,10 @@ async function tanda() {
     // El hijo que agota su límite es el ÚNICO caso en que el margen importa de verdad, y con el
     // `continue` de abajo era justamente el que no dejaba nada escrito. Medir después del corte
     // sería medir todos los casos menos el que motiva la medición.
-    const margen = medirMargen(t0, timeoutMs);
+    // SCRUM-2070 · y con el límite POR DEFECTO del hijo al lado (`limiteDe(h, 0)`: el que tendría
+    // sin override). Sin él, un override alto bajaba el porcentaje y el detector callaba justo
+    // cuando el defecto se había quedado corto (30-nov-2026: 34 % del efectivo, 136 % del defecto).
+    const margen = medirMargen(t0, timeoutMs, Date.now(), limiteDe(h, 0));
     margenes[h.clave] = margen;
     const durS = (margen.durMs / 1000).toFixed(1);
     const salida = (res.stdout || '') + (res.stderr || '');
