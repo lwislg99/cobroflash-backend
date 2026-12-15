@@ -21,14 +21,28 @@
 // `npm test` sin BD, sin turno y sin lanzar nada — que es la única forma de que este código
 // tenga red (SCRUM-161: un artefacto que no corre en `npm test` no existe).
 
+// ── SCRUM-2070 · EL LÍMITE POR DEFECTO, TAMBIÉN EN CRUDO ──────────────────────
+// Con `limiteMs` solo, el porcentaje se mide contra el límite EFECTIVO, que incluye el override
+// (GATED_CHILD_TIMEOUT_MS). La tanda real del 30-nov-2026 corrió con override a 180 min: el hijo
+// QA tardó 3.669.468 ms y el recibo dijo «34 %», cuando contra su límite por defecto de entonces
+// (45 min) iba al 136 %. Quien sube el override lo hace porque el defecto se quedó corto, y es
+// justo entonces cuando el detector de crecimiento callaba. Por eso el recibo guarda también
+// `limitePorDefectoMs` (el que tendría el hijo SIN override) y de él sale un segundo porcentaje.
+// Un recibo anterior a SCRUM-2070 no lo trae: eso es un hueco declarado (`null`), no un 0 ni el
+// efectivo disfrazado de defecto.
+
 /**
  * SCRUM-265 · el margen de UN hijo, en crudo.
  * @param {number} t0Ms      instante en que se lanzó (Date.now())
  * @param {number} limiteMs  límite EFECTIVO de ese hijo (incluye GATED_CHILD_TIMEOUT_MS si lo hay)
  * @param {number} [ahoraMs] inyectable para poder probarlo sin depender del reloj
+ * @param {number} [limitePorDefectoMs] SCRUM-2070 · el límite de ese hijo SIN override. Solo se
+ *   escribe si es un número: quien llama con dos o tres argumentos recibe lo mismo que antes.
  */
-export function medirMargen(t0Ms, limiteMs, ahoraMs = Date.now()) {
-  return { durMs: Math.max(0, ahoraMs - t0Ms), limiteMs };
+export function medirMargen(t0Ms, limiteMs, ahoraMs = Date.now(), limitePorDefectoMs) {
+  const margen = { durMs: Math.max(0, ahoraMs - t0Ms), limiteMs };
+  if (typeof limitePorDefectoMs === 'number') margen.limitePorDefectoMs = limitePorDefectoMs;
+  return margen;
 }
 
 /**
@@ -41,11 +55,78 @@ export function porcentajeDeLimite(margen) {
   return Math.round((margen.durMs / margen.limiteMs) * 100);
 }
 
-/** Lo que se añade a la línea de consola de cada hijo. Vacío si no hay margen que enseñar. */
+/**
+ * SCRUM-2070 · porcentaje del límite POR DEFECTO consumido. `null` si el recibo no trae el campo
+ * (recibo anterior a SCRUM-2070) o no se puede calcular: el mismo hueco declarado que arriba.
+ */
+export function porcentajeDelDefecto(margen) {
+  if (!margen || typeof margen.durMs !== 'number' || typeof margen.limitePorDefectoMs !== 'number') return null;
+  if (!(margen.limitePorDefectoMs > 0)) return null;
+  return Math.round((margen.durMs / margen.limitePorDefectoMs) * 100);
+}
+
+/**
+ * Lo que se añade a la línea de consola de cada hijo. Vacío si no hay margen que enseñar.
+ * SCRUM-2070: si el límite por defecto es otro que el efectivo (hay override), imprime LOS DOS.
+ */
 export function textoDeMargen(margen) {
   const pct = porcentajeDeLimite(margen);
   if (pct === null) return '';
-  return ` · ${pct}% del límite`;
+  const pctDefecto = porcentajeDelDefecto(margen);
+  if (pctDefecto === null || margen.limitePorDefectoMs === margen.limiteMs) return ` · ${pct}% del límite`;
+  return ` · ${pct}% del límite · ${pctDefecto}% del límite por defecto`;
+}
+
+/** SCRUM-2070 · ¿tardó más que su límite por defecto? `null` si el recibo no trae el dato. */
+export function superaElDefecto(margen) {
+  if (porcentajeDelDefecto(margen) === null) return null;
+  return margen.durMs > margen.limitePorDefectoMs;
+}
+
+/**
+ * SCRUM-2070 · el informe de márgenes de un recibo, para quien LO LEE
+ * (`scripts/verificar-evidencia-tanda.mjs`). Hasta este ticket el porcentaje solo lo imprimía la
+ * consola del runner y nadie lo volvía a leer.
+ *
+ * Es AVISO y no rojo: una tanda verde con override sigue siendo evidencia de que los tests pasan.
+ * Lo que dice el aviso es otra cosa: que sin el override ese hijo habría muerto por tiempo, y que
+ * el límite por defecto (`HEAVY_MS`/`LIGHT_MS`, en `scripts/_timeouts-tanda.mjs`) se ha quedado corto.
+ *
+ * Nunca devuelve vacío: sin recibo, sin márgenes o sin el campo nuevo, lo dice.
+ * @param {object|null} recibo  el JSON del recibo ya parseado, o null si no hay recibo legible
+ */
+export function informeDeMargenes(recibo) {
+  const cab = 'MÁRGENES de la tanda (SCRUM-265 · SCRUM-2070)';
+  if (!recibo || typeof recibo !== 'object') return `\n${cab}: sin recibo que leer.\n`;
+  const margenes = recibo.margenes;
+  if (!margenes || typeof margenes !== 'object') {
+    return `\n${cab}: el recibo no trae márgenes (es anterior a SCRUM-265): no sé cuánto le faltó a cada hijo.\n`;
+  }
+  const claves = Object.keys(margenes);
+  const lineas = [`\n${cab} · ${claves.length} ${claves.length === 1 ? 'hijo' : 'hijos'} en el recibo`];
+  const avisos = [];
+  for (const clave of claves) {
+    const m = margenes[clave];
+    if (m === MARGEN_SIN_ARRANCAR) { lineas.push(`  · ${clave}: no se lanzó`); continue; }
+    if (porcentajeDeLimite(m) === null) { lineas.push(`  · ${clave}: margen ilegible en el recibo`); continue; }
+    const durS = Math.round(m.durMs / 1000);
+    const conDefecto = porcentajeDelDefecto(m) !== null;
+    lineas.push(`  · ${clave}: ${durS} s${conDefecto ? textoDeMargenCompleto(m) : textoDeMargen(m)}` +
+      (conDefecto ? '' : ' · sin límite por defecto en el recibo (anterior a SCRUM-2070): no sé si el override lo tapó'));
+    if (superaElDefecto(m)) {
+      const defS = Math.round(m.limitePorDefectoMs / 1000);
+      avisos.push(m.limiteMs > m.limitePorDefectoMs
+        ? `  ⚠️  AVISO ${clave}: tardó ${durS} s, MÁS que su límite por defecto (${defS} s). El override lo cubrió; ` +
+          'sin él habría muerto por tiempo. El límite por defecto se ha quedado corto (scripts/_timeouts-tanda.mjs).'
+        : `  ⚠️  AVISO ${clave}: tardó ${durS} s, MÁS que su límite por defecto (${defS} s): agotó su límite.`);
+    }
+  }
+  return `${lineas.concat(avisos).join('\n')}\n`;
+}
+
+/** Los dos porcentajes siempre (el informe del lector los quiere aunque coincidan). */
+function textoDeMargenCompleto(margen) {
+  return ` · ${porcentajeDeLimite(margen)}% del límite · ${porcentajeDelDefecto(margen)}% del límite por defecto`;
 }
 
 /**
