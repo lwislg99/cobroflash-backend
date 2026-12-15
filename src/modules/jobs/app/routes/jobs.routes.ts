@@ -90,6 +90,7 @@ import { sellarTrasEmision } from '../../../invoicing/domain/selladoEstado'; // 
 import { envioDelDocumento } from '../../../billing/domain/envioDelDocumento'; // SCRUM-885
 import { llevaLineaAlDiez, METODOS_CON_AVISO_IVA_10 } from '../../../system/invoiceAdmin'; // SCRUM-1804 (cruce S2→S1, solo lectura)
 import { exigirLineasFacturables, esErrorSinLineas, ERROR_SIN_LINEAS, COPY_ADMIN_SIN_LINEAS } from '../../../invoicing/domain/lineasFacturables'; // SCRUM-246
+import { esErrorGastoYaFacturado, ERROR_GASTO_YA_FACTURADO } from '../../../expenses/domain/gastosYaFacturados'; // SCRUM-2018
 import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaEmitibles'; // SCRUM-771
 // SCRUM-650 (T1): la asignacion a VARIOS vive en su dominio; aqui no se decide nada de ella.
 import {
@@ -2092,6 +2093,10 @@ router.post('/:id/collect-rest', requireRole('admin'), async (req, res) => {
     // profesional arregla el presupuesto y vuelve — la serie sigue intacta.
     if (esErrorSinLineas(err)) {
       return res.status(409).json({ error: ERROR_SIN_LINEAS, message: COPY_ADMIN_SIN_LINEAS });
+    }
+    // SCRUM-2018 · una línea con un gasto ya facturado: tampoco se ha emitido ni consumido número.
+    if (esErrorGastoYaFacturado(err)) {
+      return res.status(409).json({ error: ERROR_GASTO_YA_FACTURADO, gastoIds: err.gastoIds });
     }
     return res.status(500).json({ error: 'internal_error' });
   }

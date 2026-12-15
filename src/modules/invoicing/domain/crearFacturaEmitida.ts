@@ -37,6 +37,7 @@ import type { Prisma } from '@prisma/client';
 import type { ClienteCongelado } from './clienteCongelado';
 import type { EmisorCongelado } from './emisorCongelado'; // SCRUM-665
 import { congelarDireccionAlEmitir, type DireccionCongelada } from './direccionCongelada'; // SCRUM-1787d
+import { exigirGastosSinFacturar } from '../../expenses/domain/gastosYaFacturados'; // SCRUM-2018
 
 /**
  * Todo lo que hoy se escribe en un `invoice.create`, MENOS los campos del cliente y del emisor:
@@ -65,6 +66,11 @@ export async function crearFacturaEmitida(
 ) {
   // SCRUM-1787d (c.22305/c.22311) · la dirección de facturación del cliente se congela AQUÍ, en la
   // misma transacción: el albarán no la lleva y por eso no viaja en `cliente` (ver direccionCongelada.ts).
+  // SCRUM-2018 · la segunda barrera contra cobrar un gasto dos veces: una línea con el `gastoId` de un gasto de este
+  // comercio que ya tiene factura no nace. Dentro de la tx y antes del INSERT: si lanza, se deshace todo y el número
+  // no se consume. Las R1 no: copian a propósito las líneas de la factura que rectifican (que es la que lo facturó).
+  // Sin `gastoId` en las líneas no consulta nada (ver gastosYaFacturados.ts).
+  if (datos.rectifiesId == null) await exigirGastosSinFacturar(tx, datos.merchantId, datos.lines);
   const direccion = await congelarDireccionAlEmitir(tx, datos);
   return tx.invoice.create({ data: { ...datos, ...cliente, ...emisor, ...direccion } });
 }

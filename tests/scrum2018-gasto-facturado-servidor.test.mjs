@@ -154,8 +154,12 @@ test('SCRUM-2018 · ② C1 pública: aceptar un presupuesto con un gasto ya fact
     const q = await presupuesto(e, m, cliente, [BASE, conGasto(facturado.id)], {
       status: 'sent', paymentTerms: null, decisionToken: crypto.randomBytes(16).toString('hex'), customBillingPlan: PLAN,
     });
-    await post(e, `/quote/${q.decisionToken}/decision`, null, { decision: 'accept' });
+    const r = await post(e, `/quote/${q.decisionToken}/decision`, null, { decision: 'accept' });
     assert.equal((await facturasDe(e, q.id)).length, 0, '🔴 el cliente ha aceptado y se ha emitido un gasto ya facturado');
+    // Lo que ve el cliente es el camino que C1 YA tenía cuando su emisión falla (sin texto nuevo): la aceptación
+    // queda y la factura «está en proceso». El profesional la emite luego por C3/C4, donde la barrera dice cuál es.
+    assert.equal(r.status, 200, r.texto.slice(0, 200));
+    assert.equal(r.json?.facturaPendiente, true, `la aceptación debía quedar con la factura pendiente: ${r.texto.slice(0, 200)}`);
 
     // El número no se consumió: la siguiente factura del comercio es la de después de la previa.
     const siguiente = await facturaPrevia(e, m, cliente, cookie);

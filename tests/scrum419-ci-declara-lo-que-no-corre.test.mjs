@@ -138,6 +138,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // Necesita banco: lo que mide es que el `FOR KEY SHARE` del creador choca con el `FOR UPDATE` del borrado en el
   // MOTOR, con dos transacciones de verdad. El censo de creadores y el cerrojo, en la mitad determinista (corre siempre).
   'scrum2013-borrar-contra-crear.test.mjs': 7,
+  // SCRUM-2018: la segunda barrera contra cobrar un gasto dos veces. Necesita banco: emite de verdad por HTTP (C4, C1,
+  // R1) y mide que el rechazo no deja factura ni consume número. El dominio y las rutas, en la mitad determinista.
+  'scrum2018-gasto-facturado-servidor.test.mjs': 4,
   // SCRUM-2010 B2: «Volver a en curso». La ruta (PATCH con la cita intacta, cerrado → 409, ajeno → 404) y el
   // dinero (con un tramo pedido y pagado, reabrir no mueve nada y «Cobrar el resto» vuelve sin repetir tramo).
   // Necesita banco: emite facturas de verdad por `collect-rest`. La FSM, en la mitad sin banco (corre siempre).
