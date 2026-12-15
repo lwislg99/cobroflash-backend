@@ -16,8 +16,11 @@
 //
 // Con el comercio en el WHERE (regla 2): un trabajo de otro comercio es, también aquí, «no existe».
 //
-// ⚠️ Lo que NO cubre, dicho aquí: el adicional que nace en `POST /admin/albaranes/:id/convertir-en-factura`
-// es una boca de emisión (llama a `emitInvoice`) y no se toca (regla 40). Ver docs/master/SCRUM-2013.md.
+// ⚠️ Quién NO lo toma, dicho aquí: el adicional que nace en `POST /admin/albaranes/:id/convertir-en-factura`
+// es una boca de emisión (llama a `emitInvoice`) y no se toca (regla 40). No abre la carrera: cuelga de
+// `albaran.jobId`, y ese albarán ya es hijo del trabajo, así que el borrado contesta 409. Tampoco lo toman
+// los que HEREDAN el trabajo de un origen que ya es su hijo (duplicar un albarán, revisar un presupuesto).
+// La lista cerrada, en `tests/scrum2013-borrar-contra-crear-determinista.test.mjs`.
 import { Prisma } from '@prisma/client';
 
 /** Lo único que necesita: una transacción abierta que admita SQL crudo. */

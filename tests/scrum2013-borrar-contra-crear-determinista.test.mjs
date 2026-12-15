@@ -102,7 +102,8 @@ const CENSO = {
   'src/modules/jobs/app/routes/jobs.routes.ts::POST /:id/fotos::attachment': 'cerrojo',
   'src/modules/quotes/app/routes/quotes.routes.ts::POST /create::quote': 'cerrojo',
   'src/modules/expenses/domain/expenses.service.ts::function createExpense::expense': 'cerrojo',
-  // Regla 40: es una boca de emisión (llama a `emitInvoice`). Se lee, no se modifica. Ver SCRUM-2013.md.
+  // Regla 40: es una boca de emisión (llama a `emitInvoice`). Se lee, no se modifica. Ver SCRUM-2013.md. Y no
+  // abre la carrera: cuelga de `albaran.jobId`, y ese albarán ya es hijo del trabajo (el borrado: 409).
   'src/modules/jobs/app/routes/albaranes.routes.ts::POST /:id/convertir-en-factura::quote': 'emision',
   // El ORIGEN ya es hijo del mismo trabajo (el albarán que se duplica, el presupuesto que se revisa): mientras
   // exista, el borrado contesta 409 y no hay carrera que cerrar.
