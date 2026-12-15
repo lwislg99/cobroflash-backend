@@ -17,10 +17,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { temporal } from './_temporal.mjs';
 
 // Catálogo del meta-guard (SCRUM-1387): cada mecanismo, visto en rojo dentro de este test. Lo corre también
 // `docs/master/evidencias/SCRUM-2058/mutar-2058.mjs`, que las lee de aquí.
@@ -144,7 +144,7 @@ test('① reintentos: la API que falla 3 veces sigue siendo ROJO (ok:false), y 0
 
 /** Un `gh` doble: falla las `fallos` primeras llamadas y luego contesta `salida`. Cuenta sus llamadas en un fichero. */
 function dobleDeGh(fallos, salida) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scrum2058-'));
+  const dir = temporal('scrum2058-');
   const contador = path.join(dir, 'llamadas.txt');
   const doble = path.join(dir, 'gh-doble.mjs');
   fs.writeFileSync(doble, [
@@ -293,7 +293,7 @@ test('③ relanzamiento confirmado sólo con una workflow_dispatch creada DESDE 
 });
 
 test('🔴 ③ CLI de punta a punta: ficheros de la API → juicio → aviso, como lo corre el workflow', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scrum2058-cli-'));
+  const dir = temporal('scrum2058-cli-');
   const f = (n, v) => { const p = path.join(dir, n); fs.writeFileSync(p, JSON.stringify(v)); return p; };
   const cli = (...a) => spawnSync(process.execPath, [MODULO, ...a], { encoding: 'utf8', env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot } });
   const runs = f('runs.json', { total_count: 1, workflow_runs: [VIEJA] });
