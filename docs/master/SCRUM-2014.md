@@ -797,3 +797,8 @@ Mutaciones: catálogo → `tests/scrum2014f-lineas-del-presupuesto.test.mjs` y `
 - Mutaciones (BASE sin mutar 16/16; cada una aplicada, compilada, los dos ficheros, exige que caiga el caso NOMBRADO y restaura los bytes con SHA-256): **8/8 MUEREN** (servidor 5, pantalla 3).
 - Vecinos: los 28 `tests/*.test.mjs` que nombran `facturaDelTrabajo`, `facturableDelTrabajo`, `accesoAlGasto`, `presupuestoDelTrabajo`, `/facturable` o `/facturar`, con `LIBRO_PG_URL` (banco desechable): **276 tests · 274 pass · 0 fail · 2 skip**. Los dos saltos son de `scrum1986` y declaran su motivo («la mitad del parte, carril J1, todavía sin arreglar»): no son de esta pieza.
 - Tanda completa: NO corrida. El turno de memoria es de S5 (orquestador, 15-dic); la corre el CI.
+
+### Antes de entregar
+
+- `npm run pre-push`: **verde**, 39 ficheros (guards:entrada 17 y los que tumban 22), 0 hallazgos, 0 ciegos. La primera pasada cayó en `scrum289` (el recuento del candado sin censar): se censó, no se tocó el guard.
+- A mano, los que el pre-push no corre y los de árbol entero del CI (419, 411, 1185, 710b, 836, 262, 414, 1480f, 195, 700, 719, 810, 810b, 601, 709, 1294, 694, 737, 1325, 1415, 378; 24 ficheros): **243/243, 0 skip**.
