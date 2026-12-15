@@ -7607,3 +7607,14 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .planes tbody .planes-titulo { padding:20px 0 0;color:var(--ink) }
   .planes-pie { grid-template-columns:1fr }
 }
+
+/* ── S2 · SCRUM-2062 · «Que te recomienden» (Ajustes › Tu página pública), 15-dic-2026 ──
+   Lo que settingsView.js escribía con `style` (regla 4; lo cuenta SCRUM-713c): el hueco de la tarjeta, la
+   casilla y «Guardar» a 44 px de toque (AB6), y el aviso de guardado en su color. Tokens que ya existían. */
+.recomendar-card { margin-top:16px }
+.recomendar-casilla { display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px }
+.recomendar-casilla > input { flex-shrink:0 }
+.recomendar-guardar.recomendar-guardar { min-height:44px }
+.recomendar-aviso { font-size:12.5px;color:var(--muted) }
+.recomendar-aviso--ok { color:var(--green-700) }
+.recomendar-aviso--error { color:var(--red-600) }
