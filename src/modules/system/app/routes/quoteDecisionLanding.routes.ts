@@ -36,6 +36,10 @@ import { // SCRUM-1646d · el estilo de la firma, servido desde 'self'
 } from './quoteDecisionEstilo';
 import { tieneVersionMasReciente, fraseDeLaVersionAntigua, ERROR_VERSION_NO_VIGENTE } from '../../../quotes/domain/versionMasReciente'; // SCRUM-1302
 import { capitulos, esAgrupado } from '../../../quotes/domain/apartados'; // SCRUM-1807g
+// SCRUM-2062 · «Recomendar a {Negocio}» tras firmar: la preferencia del merchant y el enlace.
+import { recomendacionDelMerchant, type Recomendacion } from '../../domain/recomendarTrasFirmar';
+import { isFlagEnabled } from '../../../../core/flags';
+import { BASE_URL } from '../../../../core/config/env';
 
 type DecisionApiError = { message?: string; error?: string };
 
@@ -180,7 +184,7 @@ async function loadQuote(token: string) {
       // SCRUM-1279 · `clausulasPresupuesto`: las cláusulas de cierre que el PDF imprime; sin ella la
       // página no puede enseñar lo que el cliente firma.
       // SCRUM-1594 · `llevaLibrosPorSii`: lo exige `MerchantLike` cuando entre SCRUM-1585 (el modo mira el SII).
-      merchant: { select: { id: true, email: true, flags: true, name: true, legalName: true, logoUrl: true, address: true, country: true, brandColor: true, brandAccentColor: true, whatsappPhone: true, timezone: true, clausulasPresupuesto: true, llevaLibrosPorSii: true } },
+      merchant: { select: { id: true, email: true, flags: true, name: true, legalName: true, logoUrl: true, address: true, country: true, brandColor: true, brandAccentColor: true, whatsappPhone: true, timezone: true, clausulasPresupuesto: true, llevaLibrosPorSii: true, slug: true } },
       customer: { select: { name: true } },
     },
   });
@@ -431,6 +435,50 @@ function renderQuoteDetail(
 // llevaba el innerHTML de antes). Viaja en los datos: el guion no lleva ni dibujos ni textos.
 const ICONO_COMPARTIR_WHATSAPP = 'M.06 24l1.69-6.16a11.87 11.87 0 01-1.59-5.95C.16 5.34 5.5 0 12.06 0a11.82 11.82 0 018.42 3.49 11.82 11.82 0 013.48 8.41c0 6.56-5.34 11.9-11.9 11.9a11.9 11.9 0 01-5.69-1.45L.06 24z';
 
+// SCRUM-2062 · «RECOMENDAR A {Negocio}» — los textos de la página, todos aquí (regla 39: un solo sitio).
+// El botón sustituye al «Compartir por WhatsApp» de después de firmar y sale también en «Ya aceptaste…»,
+// DEBAJO de su texto N3 firmado, que no cambia. Si el profesional lo ha quitado en Ajustes, o no hay
+// contacto que pasar, todo queda como antes (el «Compartir» de siempre tras firmar; nada en «Ya aceptaste»).
+// Aprobados por el orquestador por delegación del fundador el 15-dic-2026 (SCRUM-2062 comentario 23618).
+// Ficha: docs/microcopy/2026-12-15-SCRUM-2062-recomendar-tras-firmar.md.
+export const TEXTOS_RECOMENDAR = {
+  boton: (negocio: string) => `Recomendar a ${negocio}`,
+  subtitulo: 'Pásale su contacto a un amigo o vecino por WhatsApp.',
+  mensaje: (negocio: string, contacto: string, documento: string) =>
+    `Te paso el contacto de ${negocio}, me acaba de hacer ${documento}. Escríbele aquí: ${contacto}`,
+  detalle: (negocio: string, detalle: string) => `${negocio} dice: “${detalle}”`,
+};
+
+/** El botón de recomendar de ESTE presupuesto, o `null` (quitado en Ajustes, o sin contacto que pasar). */
+function recomendacionDeLaPagina(
+  merchant: { id: number; country: string | null; flags: unknown; name: string | null; legalName: string | null; slug: string | null; whatsappPhone: string | null } | null | undefined,
+  locale: ReturnType<typeof getLocale>,
+): (Recomendacion & { negocio: string }) | null {
+  if (!merchant) return null;
+  // El estado EFECTIVO del perfil público (merchant > env > default), con la misma función que `/p/:slug`.
+  const perfilActivo = isFlagEnabled('PUBLIC_PROFILE_ENABLED', {
+    merchant: { id: merchant.id, country: merchant.country, flags: merchant.flags },
+  });
+  // «un presupuesto» / «una cotización»: el mismo criterio de género que el «aceptado/a» de la página.
+  const articulo = (locale.quote.endsWith('ón') || locale.quote.endsWith('a')) ? 'una' : 'un';
+  const documento = `${articulo} ${locale.quoteVerb}`;
+  const r = recomendacionDelMerchant(merchant, perfilActivo, BASE_URL, {
+    mensaje: (negocio, contacto) => TEXTOS_RECOMENDAR.mensaje(negocio, contacto, documento),
+    detalle: TEXTOS_RECOMENDAR.detalle,
+  });
+  if (!r) return null;
+  const negocio = (merchant.legalName || merchant.name || '').trim() || 'el profesional';
+  return { ...r, negocio };
+}
+
+/** El botón ya pintado para la pantalla «Ya aceptaste…» (servidor). Escapado: el nombre lo escribe el merchant. */
+function botonRecomendarHtml(r: Recomendacion & { negocio: string }): string {
+  return `<a class="btn-share btn-recomendar" href="${esc(r.url)}" target="_blank" rel="noopener">`
+    + `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${ICONO_COMPARTIR_WHATSAPP}"/></svg>`
+    + `${esc(TEXTOS_RECOMENDAR.boton(r.negocio))}</a>`
+    + `<p class="recomendar-sub">${esc(TEXTOS_RECOMENDAR.subtitulo)}</p>`;
+}
+
 // GET /pay/quote/js/firma.js — SCRUM-1646c · el guion CONSTANTE de la página de firma, desde
 // 'self'. Sin token ni datos: los datos van en el HTML que autoriza el token. Va ANTES de
 // `/quote/:token` por claridad (tres segmentos: ninguna de las rutas con token lo casa).
@@ -543,13 +591,15 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
             day: '2-digit', month: 'long', year: 'numeric',
           })
           : null;
+        // SCRUM-2062 · el botón de recomendar, DEBAJO del texto N3 firmado (que no cambia).
+        const recomendar = recomendacionDeLaPagina(quote.merchant, locale);
         return res.setHeader('Content-Type', 'text/html; charset=utf-8').send(
           // SCRUM-1476 · el título viene ENTERO del locale: `${locale.quote} ya aceptada` daba
           // «Presupuesto ya aceptada». Igual los de caducado (arriba) y rechazado (abajo).
           renderPage(locale.quoteAcceptedTitle, `<div class="status-ok centrado">
             <strong>Ya aceptaste este ${locale.quoteVerb}${fechaAcept ? ` el ${fechaAcept}` : ''}.</strong><br/>
             El profesional te informará de los siguientes pasos.
-          </div>`, brandColor)
+          </div>${recomendar ? botonRecomendarHtml(recomendar) : ''}`, brandColor)
         );
       } else if (quote.status === 'rejected') {
         // N3 (copy oficial decidido por el fundador 12-jun): estado rechazado digno,
@@ -586,6 +636,9 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
 
   const shareName = (loadedQuote?.merchant?.legalName || loadedQuote?.merchant?.name || 'el profesional');
   const shareTextEnc = encodeURIComponent(`✅ He aceptado mi ${locale.quoteVerb} con ${shareName}. ¡Gracias!`);
+  // SCRUM-2062 · tras firmar, «Recomendar a {Negocio}» en lugar del «Compartir» de siempre. Sin él
+  // (quitado en Ajustes, o sin contacto que pasar) se queda el «Compartir por WhatsApp» de antes, tal cual.
+  const recomendar = recomendacionDeLaPagina(loadedQuote.merchant, locale);
   // SCRUM-1001 · sin cobro por YaQu (modo `receipt`: ES real con INVOICING_ES_ENABLED OFF) la página no
   // ofrece pagar, así que tras aceptar dice quién se ocupa. Literal FIRMADO por Javier el 21-sep-2026.
   // SCRUM-1594 · sin `as any`: con él el compilador no exigía los campos de `MerchantLike`, y un
@@ -644,7 +697,7 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
       erroresQueRecargan: [ERROR_PRESUPUESTO_YA_DECIDIDO, ERROR_VERSION_NO_VIGENTE],
       comentarioConFirma: 'Aceptado con firma digital',
       comentarioSinFirma: 'Aceptado desde enlace WhatsApp',
-      compartirUrl: `https://wa.me/?text=${shareTextEnc}`,
+      compartirUrl: recomendar ? recomendar.url : `https://wa.me/?text=${shareTextEnc}`,
       iconoCompartir: ICONO_COMPARTIR_WHATSAPP,
       textos: {
         separadorTotal: ' · ',
@@ -659,7 +712,8 @@ quoteDecisionLandingRouter.get(['/quote/:token', '/quote/:token/accept'], async 
         cierreTitulo: '!',
         confirmacion: `${shareName} ya tiene tu confirmación.`,
         sinPago: sinBotonDePago ? 'El profesional te enviará la factura y las instrucciones de pago por su cuenta.' : null,
-        compartir: 'Compartir por WhatsApp',
+        compartir: recomendar ? TEXTOS_RECOMENDAR.boton(recomendar.negocio) : 'Compartir por WhatsApp',
+        compartirSub: recomendar ? TEXTOS_RECOMENDAR.subtitulo : null,
         sinConfirmar: COPY_RESPUESTA_SIN_CONFIRMAR,
         reserva: 'No se ha podido firmar. Inténtalo de nuevo.',
         sinRespuesta: 'No hemos podido confirmar que tu firma haya llegado. Comprueba tu conexión y vuelve a intentarlo.',

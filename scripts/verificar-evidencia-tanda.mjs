@@ -6,10 +6,10 @@
 //
 // SALIDA: 0 = adelante · 1 = no hay evidencia válida **y el guard está encendido**.
 //
-// 🔴 HOY EL GUARD ESTÁ APAGADO (`ACTIVO = false`), así que esto SIEMPRE sale 0: imprime el
-// veredicto y dice, en la misma pantalla, que no bloquea y por qué. Un mecanismo que declara lo
-// que NO hace no engaña a nadie — el mismo principio que el «preflight OMITIDO» del runner.
-// Para ensayarlo bloqueando de verdad, una sola ejecución: `YAQU_EVIDENCIA_TANDA=1`.
+// 🔵 HOY EL GUARD ESTÁ ENCENDIDO (`ACTIVO = true` en `_evidencia-tanda.mjs`): sin evidencia válida
+// sale 1. Este párrafo decía «APAGADO, SIEMPRE sale 0» y estaba caducado: lo vio SCRUM-2070 al
+// correrlo en un árbol sin recibo (salida 1). Con `ACTIVO = false` imprime el veredicto y dice en
+// la misma pantalla que no bloquea y por qué; `YAQU_EVIDENCIA_TANDA=1` lo enciende para UNA ejecución.
 //
 // DÓNDE SE ENGANCHA: en `/yaqu-release-check` (AA1.7), que es el momento en que una tarea se
 // declara terminada. NO en `npm test`: exigir evidencia en cada ejecución bloquearía el bucle
@@ -32,6 +32,8 @@ import {
   mensajeApagado,
   AVISO_ALCANCE,
 } from './_evidencia-tanda.mjs';
+// SCRUM-2070 · los márgenes del recibo: hasta este ticket nadie los volvía a leer.
+import { informeDeMargenes } from './_margen-tanda.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rutaRecibo = path.join(RAIZ, RUTA_RECIBO);
@@ -75,6 +77,12 @@ const res = validarEvidencia({
 });
 
 process.stdout.write(mensajeVeredicto(res, { activo }));
+// SCRUM-2070 · por hijo, el % del límite efectivo y el del límite por defecto, y un AVISO si la
+// duración superó el defecto aunque el override la cubriera. Es aviso, no rojo: no cambia la
+// salida. Un recibo ilegible se lee como «sin recibo» aquí; el veredicto de arriba ya dice por qué.
+let reciboLeido = null;
+try { reciboLeido = texto ? JSON.parse(texto) : null; } catch { reciboLeido = null; }
+process.stdout.write(informeDeMargenes(reciboLeido));
 process.stdout.write(AVISO_ALCANCE);
 if (!activo) process.stdout.write(mensajeApagado());
 

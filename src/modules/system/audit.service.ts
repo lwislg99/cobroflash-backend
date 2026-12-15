@@ -140,7 +140,13 @@ export type AuditAction =
   | 'trabajo_asignacion_cambiada'
   | 'trabajo_estado_cambiado'
   | 'trabajo_cita_cambiada'
-  | 'trabajo_empezado';
+  | 'trabajo_empezado'
+  // SCRUM-2050 · una importación de clientes, productos o proveedores desde un fichero. UNA fila por
+  // importación: `entityType` dice de qué y `meta` trae la huella del fichero y el recuento, sin ningún
+  // dato personal. Fire-safe: si el apunte falla, la importación ya hecha no se deshace. La regla 5 se
+  // levanta para ESTA acción y ninguna más.
+  // APROBADO · SCRUM-2050 comentario 23490
+  | 'importacion_ejecutada';
 
 /**
  * Las que EXIGEN constancia: si no se pueden registrar, la acción NO ocurre.

@@ -175,6 +175,11 @@ var ASIGNACION_SUBMENU = {
   'qr-formato': 'publica',
   'qr-size': 'publica',
   'qr-dark': 'publica',
+  // SCRUM-2062 · la casilla «Recomendar» tras firmar y su detalle. Van con la página pública por el
+  // criterio de arriba (el destino sale de lo que GOBIERNA): gobiernan cómo te ve y te pasa a otros el
+  // cliente, y el enlace que viaja es esa página cuando está activa.
+  'rec-mostrar': 'publica',
+  'rec-detalle': 'publica',
   // ── equipo ── «Importe máximo sin aprobación» gobierna las aprobaciones del equipo y no cabía en
   // ninguno de los nueve del ticket: por eso el fundador abrió el décimo.
   approvalThreshold: 'equipo',
@@ -197,6 +202,8 @@ var ASIGNACION_SUBMENU = {
  */
 var ASIGNACION_SUPERFICIE = {
   renderPublicProfileCard: 'publica',
+  // SCRUM-2062 · «Que te recomienden»: la casilla y el detalle de arriba (`rec-*`) son SUYOS.
+  renderRecomendarCard: 'publica',
   // Contador de consumo: no persiste nada, así que no es un ajuste y no tiene campos en el mapa.
   // Vive en Avisos porque habla de lo que se envía, pero queda FUERA del guard de campos.
   renderWaFairUseCard: 'avisos',

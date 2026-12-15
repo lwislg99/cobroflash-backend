@@ -190,6 +190,11 @@ const INVISIBLES = [
   // cabeceras de apartado — la copia se habría quedado sumando `undefined` mientras la de `utils`
   // ya sabía saltarse las cabeceras. Un arreglo sin anotar se deshace solo.
   'src/modules/system/app/routes/customerPortal.routes.ts',
+  // 15-dic-2026 · SCRUM-2050 (parte A) · ENTRA el importador de tarifas: `sinIva` saca el precio sin
+  // IVA de UN producto cuya columna lo trae dentro (IVA inverso, al importar). No es camino de
+  // emisión. Declarado por decisión del fundador (opción A); veredicto, motivo y localizador del sí
+  // en su entrada de `scrum627b`.
+  'src/modules/system/domain/importadorCatalogo/productos.ts',
 ];
 
 test('SCRUM-627 · OCHO ficheros hacen aritmética de IVA sin llamar a la primitiva', () => {

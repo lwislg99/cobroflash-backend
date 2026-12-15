@@ -112,6 +112,23 @@ const CENSO_ARITMETICA = {
     nota: 'Pinta el importe de cada línea en el portal del cliente. Es PRESENTACIÓN de un documento que '
       + 'ya existe; no suma nada que no esté ya en él.',
   },
+  // 15-dic-2026 · SCRUM-2050 (parte A) · ENTRA el importador de tarifas, y entra por DECISIÓN del
+  // fundador (opción A del censo de IVA), no por la sesión: el 14-dic se le denegó declararlo aquí a
+  // la S1 y al orquestador. El sí: tarjeta «catalogo-precio-con-iva» (recomendaba la A), «lo que me
+  // recomeindes», eventos.log 2026-12-15T10:38:08.495Z; y en la ventana del orquestador, 15-dic,
+  // «y si a loq ue recomiendes», respondiendo a «Catálogo (SCRUM-2050A): espera tu «sí, la A»».
+  'src/modules/system/domain/importadorCatalogo/productos.ts': {
+    veredicto: 'DOCUMENTO',
+    nota: '`sinIva` hace el IVA INVERSO de UN producto al importar una tarifa: si la columna trae el '
+      + 'precio con el IVA dentro, `Math.round((conIva / (1 + iva)) * 100) / 100` da el precio sin IVA '
+      + 'que se guarda en `Product.price`, con el tipo que la persona declara (no se supone ninguno, '
+      + 'SCRUM-646). Es la cuenta de UNA ficha del catálogo, una vez, al darla de alta: no agrupa por '
+      + 'tipo, no suma documentos y no mira periodos. NO está en el camino de emisión: el fichero solo '
+      + 'lo importa `products.routes.ts` (alta de catálogo); el precio guardado es el que luego se '
+      + 'ofrece al hacer un presupuesto, igual que uno tecleado a mano. El vocabulario no tiene un '
+      + 'veredicto «ficha de catálogo»; DOCUMENTO es el más cercano (por unidad, nunca por periodo) y '
+      + 'no se ha añadido otro para no tocar el guard (regla 41).',
+  },
 
   // ── Los que TAMBIÉN están en SCRUM-389, y aquí se declara la OTRA cosa ─────────────────
   'src/modules/invoicing/domain/vat.service.ts': {
