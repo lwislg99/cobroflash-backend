@@ -1,8 +1,8 @@
 // tests/scrum1966-redireccion-con-destino-en-variable.test.mjs — SCRUM-1966
 //
 // MEDIDO por jv-j2gb el 4-dic-2026 (descripción de SCRUM-1966): restauró 12 ficheros del árbol con
-// `git show origin/main:"$f" > "$f"` dentro de un `for`, y el hook NO paró. La regla 5 de
-// guard-dangerous pregunta por el destino de cada redirección que trunca, y con `"$f"` el destino es
+// `git show origin/main:"$f" > "$f"` dentro de un `for`, y el hook NO paró. La 5.ª regla del
+// hook (`.claude/hooks/guard-dangerous.mjs`) pregunta por el destino de cada redirección que trunca, y con `"$f"` el destino es
 // el NOMBRE de la variable, no una ruta: no existe en disco, y «no existe» se leía como «no hay nada
 // que perder». El mismo comando con la ruta escrita (`git show HEAD:a > a`) sí paraba.
 //
@@ -120,7 +120,7 @@ test('SCRUM-1966 · el banco es lo que dice ser: a, b y x.mjs rastreados y sin i
 
 test('SCRUM-1966 · control positivo del arnés: con la ruta en claro (`git show HEAD:a > a`) ya PARABA, y sigue', () => {
   const r = correrHook('Bash', CONTROL_POSITIVO);
-  assert.equal(r.para, true, 'la regla 5 de siempre tiene que parar la ruta escrita');
+  assert.equal(r.para, true, 'la 5.ª regla del hook, la de siempre, tiene que parar la ruta escrita');
   assert.match(r.err, /TRUNCA un fichero que ya existe/, 'y con su mensaje de siempre, sin tocar');
 });
 

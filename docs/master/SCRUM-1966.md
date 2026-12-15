@@ -17,7 +17,7 @@ Cobertura previa: de los 18 tests que citan `guard-dangerous` (19 con éste), **
 
 - `for f in a b; do git show HEAD:"$f" > "$f"; done` → **PASA** (el defecto, el 4-dic con 12 ficheros).
 - Las otras 14 formas del mismo defecto (otros bucles, `$(…)`, acentos graves, glob, `>|`, `&>`, asignación en el comando, `bash -c`, PowerShell) → **0 de 14 paradas**.
-- Control positivo: `git show HEAD:a > a` → **PARA** (regla 5 de siempre).
+- Control positivo: `git show HEAD:a > a` → **PARA** (la 5.ª regla del hook, la de siempre).
 - Negativos → 8 de 8 pasan.
 - Total: 7 casos · 3 pasan · 4 caen. Uno de los cuatro era **mío**, no del hook (ver «Mi error»).
 
@@ -43,7 +43,7 @@ Las tres, aplicadas sobre el commit `f61b617c78dc9d2e0645817dee88dcce11d34045` c
 
 ## Mi error
 
-En el primer rojo cayó también «el banco es lo que dice ser», y no por el hook: le pasé a `git check-ignore -q` tres rutas, y con `-q` solo admite una (sale 128). Lo cazó la propia aserción del test. Ahora pregunta una a una, igual que el hook.
+En el primer rojo cayó también «el banco es lo que dice ser», y no por el hook: le pasé a `git check-ignore -q` tres rutas, y con `-q` solo admite una (sale 128). Lo cazó la propia aserción del test. Ahora pregunta una a una, igual que el hook. Y en la tanda dirigida, `tests/scrum189-citas-con-destino.test.mjs` me cazó dos «regla 5 de» en el test sin nombrar fichero: reescritas como «la 5.ª regla del hook» con su ruta, no tocado el guard.
 
 ## Lo que queda fuera (dicho, no tapado; también en el comentario final del hook)
 
