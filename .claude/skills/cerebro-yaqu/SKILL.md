@@ -81,7 +81,7 @@ se reporta, no se arregla (regla 9).
   `pr-automatico.yml` al empujar y le arma el auto-merge. Antes del primer push: ls-remote y los PR
   en cualquier estado. *(Corregido el 17-sep-2026: decía «gh NO está instalado, el PR lo abre el fundador».)*
 - Microcopy: solo textos oficiales del máster (regla 30). Dependencia nueva: OK del
-  fundador (regla 36). Suite completa en verde.
+  fundador (regla 36). CI en verde (la suite completa la corre el CI: A6, SCRUM-2075).
 - Entrada del trabajo en `docs/master/SCRUM-<n>.md`, UN FICHERO POR TICKET. Si ya existe,
   se AÑADE como apéndice al final y no se borra nada (precedente: `SCRUM-244.md`).
   🔴 NO en `YAQU_MASTER.md`: el guard de SCRUM-273 lo BLOQUEA en CI. Esta línea mandaba
