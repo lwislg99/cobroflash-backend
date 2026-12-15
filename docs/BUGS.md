@@ -1342,6 +1342,11 @@
 - **Causa (leída en el código sobre `origin/main` 0451d96b5):** la ficha junta las facturas a partir de los presupuestos del trabajo (`jobs.routes.ts:766-768`) y sin presupuesto devuelve `invoices: []` (`:734`). `Invoice` no tiene `jobId`. Las facturas de parte (1780c) y del trabajo (1980 F2, `C7-trabajo`) cuelgan de `ParteTrabajo.invoiceId` y `Expense.invoiceId`, y la ficha no las une.
 - **Arreglo (S1, PENDIENTE, sin tocar aquí):** que el detalle del trabajo sume también las facturas cuyos partes o gastos del trabajo apuntan a ellas (lectura, sin esquema, regla 2), sin duplicar las que ya llegan por presupuesto, y que el rail de dinero las cuente. No es camino de emisión. Es la base de la pestaña «Facturas» de SCRUM-2014 (`docs/master/SCRUM-2014.md`).
 
+### [ ] SCRUM-2062 (hallazgo) · El botón verde de WhatsApp de la página del cliente no pasa el contraste AA
+- **Síntoma (MEDIDO en navegador el 15-dic-2026 sobre la página REAL de `dist/` con datos falsos, banco `docs/master/evidencias/SCRUM-2062/capturar-recomendar.mjs`, a 390 y 1440):** el texto blanco de `.btn-share` (15 px, peso 700) sobre `#25D366` da **1,98:1**; AA pide 4,5:1 (no es «texto grande»: haría falta 18,66 px en negrita). Es el botón que tras firmar decía «Compartir por WhatsApp» y desde SCRUM-2062 dice «Recomendar a {Negocio}», y el mismo de «Ya aceptaste…». El medidor tiene control: un gris sembrado a 2,3:1 sale rojo en las seis pasadas. Capturas: `panel-yaqu/archivos/recomendar-2062-*.png`.
+- **Causa:** `src/modules/system/app/routes/quoteDecisionEstilo.ts`, regla `.btn-share` (`background: #25D366; color: #fff`). El verde de WhatsApp no es un token de `DESIGN.md`; el primario de la casa es `#16a34a` (blanco encima ≈ 3,3:1, que tampoco llega a 4,5 en 15 px).
+- **Arreglo (S2, PENDIENTE; el orquestador lo dejó FUERA del PR de SCRUM-2062, c.23618):** decidir el color con `DESIGN.md` (texto oscuro sobre el verde de WhatsApp, o un verde más oscuro con blanco) y medirlo con el mismo banco. Es un cambio visual de una página pública: pasa por la Parte AB.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)
