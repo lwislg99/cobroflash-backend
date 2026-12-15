@@ -30,7 +30,7 @@ const html = fs.readFileSync(path.join(RAIZ, LANDING), 'utf8');
 
 /** Las tres medidas el 20-ago-2026. El trinquete. */
 const SIN_ANCLA_HOY = [
-  'heroe-f4/p#1',
+  // 'heroe-f4/p#1' salió el 15-dic-2026 (SCRUM-2060b): se quitó «…y te paga — con tarjeta, Bizum o transferencia».
   'gremios[electricidad]/p#1',
   'gremios[pintura]/p#1',
 ];
@@ -228,15 +228,16 @@ test('SCRUM-551 · el registro guarda el TEXTO, para que reescribir caduque el a
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
-// EL TRINQUETE UNIDO · SCRUM-558 lo sube de 3 a 4
+// EL TRINQUETE UNIDO · SCRUM-558 lo sube de 3 a 4 · SCRUM-2060b lo baja a 3 (15-dic-2026: sale
+// 'heroe-f4/p#1', porque se quitó «…y te paga — con tarjeta, Bizum o transferencia», regla 24)
 // ═════════════════════════════════════════════════════════════════════════════════════════
 
-test('SCRUM-551 + SCRUM-558 · las frases que HOY no son ciertas son exactamente cuatro', () => {
+test('SCRUM-551 + SCRUM-558 · las frases que HOY no son ciertas son exactamente tres', () => {
   const r = censarEnDisco(RAIZ);
   const hoy = [...r.sinAncla.map((s) => s.id), ...r.inalcanzables.map((s) => s.id)].sort();
   const esperado = [...SIN_ANCLA_HOY, ...INALCANZABLES_HOY].sort();
 
-  assert.equal(esperado.length, 4, '🔴 el trinquete declarado ya no son cuatro: actualiza el comentario tambien.');
+  assert.equal(esperado.length, 3, '🔴 el trinquete declarado ya no son tres: actualiza el comentario tambien.');
   assert.deepEqual(hoy, esperado,
     '🔴 HA CAMBIADO EL CONJUNTO DE FRASES QUE HOY NO SON CIERTAS.\n\n'
     + '  Las dos clases cuentan igual para este numero y se arreglan distinto:\n'

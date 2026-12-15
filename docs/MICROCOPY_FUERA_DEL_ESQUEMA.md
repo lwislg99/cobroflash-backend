@@ -169,7 +169,7 @@ Nodos de texto: **27** · los ve el esquema: **14** · **fuera: 13**
 
 ### `#comparativa`
 
-Nodos de texto: **36** · los ve el esquema: **32** · **fuera: 4**
+Nodos de texto: **31** · los ve el esquema: **27** · **fuera: 4**
 
 | identificador derivado | texto literal | naturaleza | afirma | en el documento |
 |---|---|---|---|---|
