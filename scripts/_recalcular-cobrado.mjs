@@ -63,19 +63,24 @@ export const AYUDA = [
  * las dos o ninguna. Cualquier otra cosa: `{ ok: false }`.
  */
 export function leerArgumentos(args) {
-  const no = (motivo) => ({ ok: false, motivo });
+  // Cada `return` es un objeto LITERAL con `ok` y `ayuda`: el censo de suelos (scrum775) tiene que poder leer las dos
+  // ramas de los `if` del CLI que cuelgan de ellos.
   let escribir = false; let confirmar = null; let ayuda = false;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--help' || a === '-h') { ayuda = true; continue; }
     if (a === '--escribir') { escribir = true; continue; }
     let valor = null;
-    if (a === '--confirmar') { valor = args[i + 1] ?? null; i++; } else if (a.startsWith('--confirmar=')) { valor = a.slice('--confirmar='.length); } else return no(`argumento desconocido: ${a}`);
-    if (valor === null || !/^\d+$/.test(valor)) return no('--confirmar lleva un número entero (el «a tocar» de la pasada en seco)');
+    if (a === '--confirmar') { valor = args[i + 1] ?? null; i++; } else if (a.startsWith('--confirmar=')) { valor = a.slice('--confirmar='.length); } else {
+      return { ok: false, ayuda: false, motivo: `argumento desconocido: ${a}` };
+    }
+    if (valor === null || !/^\d+$/.test(valor)) {
+      return { ok: false, ayuda: false, motivo: '--confirmar lleva un número entero (el «a tocar» de la pasada en seco)' };
+    }
     confirmar = Number(valor);
   }
   if (ayuda) return { ok: true, escribir: false, confirmar: null, ayuda: true };
-  if (escribir !== (confirmar !== null)) return no('para escribir hacen falta --escribir Y --confirmar N, las dos');
+  if (escribir !== (confirmar !== null)) return { ok: false, ayuda: false, motivo: 'para escribir hacen falta --escribir Y --confirmar N, las dos' };
   return { ok: true, escribir, confirmar, ayuda: false };
 }
 

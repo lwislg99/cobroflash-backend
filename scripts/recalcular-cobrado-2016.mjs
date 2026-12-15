@@ -43,9 +43,17 @@ if (!dentroDeRailway(process.env)) {
 }
 const url = process.env.DATABASE_URL;
 if (!url) morir('dentro de Railway pero sin DATABASE_URL en el servicio.', 2);
+// SCRUM-746 · LA COMPROBACIÓN DE DESTINO de este guion. Dentro de Railway el destino correcto ES la base del propio
+// servicio (producción), así que no se compara con una lista de no-producción (`_clave-vs-destino` lo rechazaría, y
+// es lo que tiene que hacer en un árbol): se exige que se pueda LEER, y se imprime cuál es (host/base, sin llave)
+// para que quien revisa la salida vea contra qué se corrió. Ilegible: no se conecta a ciegas.
+const { parseBDSegura, describirBD } = await import('./_db-guard.mjs');
+const destino = parseBDSegura(url);
+if (!destino || !destino.host || !destino.base) morir('el DATABASE_URL del servicio no se puede leer: no se conecta a ciegas.', 2);
 
 console.log('SCRUM-2016 · recalcular el «Cobrado» de los trabajos con factura suelta cobrada');
 console.log(`   entorno : Railway · ${process.env.RAILWAY_ENVIRONMENT_NAME ?? '(sin nombre)'} · commit ${process.env.RAILWAY_GIT_COMMIT_SHA ? process.env.RAILWAY_GIT_COMMIT_SHA.slice(0, 9) : '(desconocido)'}`);
+console.log(`   destino : ${describirBD(url)}`);
 console.log(`   modo    : ${args.escribir ? `ESCRIBIR (confirmas ${args.confirmar})` : 'EN SECO (no escribe nada)'}`);
 
 const { PrismaClient } = await import('@prisma/client');

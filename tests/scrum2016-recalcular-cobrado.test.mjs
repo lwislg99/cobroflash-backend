@@ -23,8 +23,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2016 · ① fuera de Railway se niega, sale 2 y no conecta',
   },
   {
+    fichero: 'scripts/recalcular-cobrado-2016.mjs',
+    de: "if (!destino || !destino.host || !destino.base) morir('el DATABASE_URL del servicio no se puede leer: no se conecta a ciegas.', 2);",
+    a: '',
+    cae: 'SCRUM-2016 · ① fuera de Railway se niega, sale 2 y no conecta',
+  },
+  {
     fichero: 'scripts/_recalcular-cobrado.mjs',
-    de: "  if (escribir !== (confirmar !== null)) return no('para escribir hacen falta --escribir Y --confirmar N, las dos');\n",
+    de: "  if (escribir !== (confirmar !== null)) return { ok: false, ayuda: false, motivo: 'para escribir hacen falta --escribir Y --confirmar N, las dos' };\n",
     a: '',
     cae: 'SCRUM-2016 · ② en seco por defecto; escribir pide --escribir y --confirmar N; lo desconocido se rechaza',
   },
@@ -75,6 +81,12 @@ test('SCRUM-2016 · ① fuera de Railway se niega, sale 2 y no conecta', () => {
   assert.match(dentro.stdout + dentro.stderr, /FALLO|P1001|Can't reach/i, 'el control: conectando a una base que no existe, falla y lo dice');
   assert.doesNotMatch(dentro.stdout + dentro.stderr, /nadie:nada/, '🔴 ha impreso la URL con su llave');
   assert.match(dentro.stdout, /EN SECO/, 'el control: sin argumentos es la pasada en seco');
+  assert.match(dentro.stdout, /destino : [^\n]*no_existe_test/, 'dice contra qué base corre (host/base, sin llave)');
+  // SCRUM-746 · dentro de Railway, una URL que no se puede LEER no conecta: sale 2 antes de intentarlo.
+  const ilegible = correr([], entornoLimpio({ RAILWAY_PROJECT_ID: 'prueba', DATABASE_URL: 'esto no es una url' }));
+  assert.equal(ilegible.status, 2, `${ilegible.stdout}\n${ilegible.stderr}`);
+  assert.match(ilegible.stderr, /no se puede leer/);
+  assert.doesNotMatch(ilegible.stdout + ilegible.stderr, /FALLO|P1001|Can't reach/i, '🔴 con la URL ilegible ha intentado conectar');
   // Control: la misma orden, con `--escribir --confirmar 1`, tampoco pasa de ahí.
   const w = correr(['--escribir', '--confirmar', '1'], entornoLimpio({ DATABASE_URL: INALCANZABLE }));
   assert.equal(w.status, 2);
