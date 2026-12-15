@@ -9,6 +9,8 @@ import { notFoundPageHtml, AVISOS_CSS, rutaDeAviso, cacheDelAviso, type HojaDeAv
 import { isFlagEnabled } from './core/flags';
 import { decidirAvisoBizum } from './modules/billing/domain/avisoBizumSinTelefono'; // SCRUM-328
 import { viasDeCobro } from './modules/billing/domain/viasDeCobro'; // SCRUM-519
+import { z } from 'zod'; // SCRUM-2062 · cuerpo de PUT /admin/merchant/recomendacion
+import { preferenciaDeRecomendar, guardarPreferenciaDeRecomendar, DETALLE_MAX } from './modules/system/domain/recomendarTrasFirmar'; // SCRUM-2062
 // SCRUM-300 (C5): microcopy del albarán servida al dashboard vanilla desde su fuente única.
 import { ALBARAN_AYUDAS, ALBARAN_ROTULOS, PARTE_AYUDAS, firmanteCalidadOpciones } from './modules/jobs/domain/albaranFirmante';
 import { cubosDeMetodo, opcionesDeMetodoDeclarable, ROTULO_SIN_METODO } from './modules/billing/domain/metodoDeCobro';
@@ -769,7 +771,29 @@ app.get('/admin/merchant', async (req, res, next) => {
         merchant: { id: merchant.id, country: merchant.country },
       }),
     });
-    return res.json({ ...merchant, publicProfileEnabled, viasDeCobro: vias });
+    // SCRUM-2062 · «Recomendar a {Negocio}» tras firmar: la preferencia YA LEÍDA (por defecto ON),
+    // por lo mismo que `publicProfileEnabled`: el navegador no reimplementa la regla, la recibe.
+    const recomendarTrasFirmar = preferenciaDeRecomendar(merchant.flags);
+    return res.json({ ...merchant, publicProfileEnabled, viasDeCobro: vias, recomendarTrasFirmar });
+  } catch (err) { return next(err); }
+});
+
+// PUT /admin/merchant/recomendacion — SCRUM-2062 · la casilla «Recomendar» de Ajustes y su detalle.
+// Solo el jefe (como el resto del perfil). Escribe SOLO la clave `RECOMENDAR_TRAS_FIRMAR` de
+// `merchants.flags`, en una sentencia y de SU merchant (regla 2). Sin esquema nuevo.
+const recomendacionSchema = z.object({
+  mostrar: z.boolean(),
+  detalle: z.string().max(DETALLE_MAX).nullable().optional(),
+}).strict();
+app.put('/admin/merchant/recomendacion', requireRole('admin'), async (req, res, next) => {
+  try {
+    const parsed = recomendacionSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'validation_error', details: parsed.error.flatten() });
+    const guardada = await guardarPreferenciaDeRecomendar(prisma, req.merchantId, {
+      mostrar: parsed.data.mostrar,
+      detalle: parsed.data.detalle ?? null,
+    });
+    return res.json({ recomendarTrasFirmar: guardada });
   } catch (err) { return next(err); }
 });
 
