@@ -1,7 +1,10 @@
 import './core/config/loadEnv'; // PRIMERO: carga .env.local (prioridad) y .env
 import { app } from './app';
 import { config, warnMissingWebhookSecrets, warnEmptyOwnerEmails, assertPublicBaseUrl, assertVerifactuIdSistema } from './core/config/env';
-import { startCronJobs } from './core/cron/cron';
+import { startCronJobs, detenerCronJobs } from './core/cron/cron';
+// SCRUM-2073: al recibir SIGTERM (cada despliegue de Railway), el servidor se cierra en orden.
+import { instalarCierreOrdenado } from './core/http/cierreOrdenado';
+import { prisma } from './core/db/prisma';
 import { assertSchemaSinDeriva } from './core/db/schemaDrift';
 // SCRUM-631: el hermano del de arriba. Aquel mira TABLAS y COLUMNAS y declara que NO mira
 // indices; este mira el unico indice del que depende una garantia de producto.
@@ -31,7 +34,7 @@ async function arrancar(): Promise<void> {
   // sobre ella no significa nada, asi que el orden no es libre.
   await assertUnicidadDeNombre();
 
-  app.listen(config.PORT, () => {
+  const server = app.listen(config.PORT, () => {
     console.log(`YaQu API listening on ${config.PUBLIC_BASE_URL}`);
     if (config.DISABLE_CRONS) {
       console.log('[cron] desactivados (DISABLE_CRONS=true)');
@@ -48,6 +51,11 @@ async function arrancar(): Promise<void> {
       }
     }
   });
+
+  // SCRUM-2073 · Medido por S5 (SCRUM-2053): 6 de 6 despliegues dejaban una peticion colgada, porque el proceso viejo
+  // moria con lo que tuviera en vuelo. Ahora, al recibir SIGTERM, deja de aceptar, drena con tope, para los crons y
+  // cierra Prisma (detalle en `cierreOrdenado.ts`).
+  instalarCierreOrdenado({ server, alCerrar: [detenerCronJobs, () => prisma.$disconnect()] });
 }
 
 arrancar().catch((err) => {

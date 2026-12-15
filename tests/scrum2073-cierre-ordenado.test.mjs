@@ -54,6 +54,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '',
     cae: 'SCRUM-2073 · ④ src/index.ts lo instala sobre el servidor de app.listen, con los crons y Prisma en alCerrar',
   },
+  {
+    fichero: 'src/core/cron/cron.ts',
+    de: '  for (const tarea of cron.getTasks().values()) await tarea.stop();',
+    a: '  for (const tarea of [...cron.getTasks().values()].slice(1)) await tarea.stop();',
+    cae: 'SCRUM-2073 · ⑤ detenerCronJobs para TODOS los jobs que node-cron tiene registrados',
+  },
 ];
 
 /** Arranca el hijo y devuelve su puerto, su salida y cómo mandarle la señal. */
@@ -122,6 +128,18 @@ test('SCRUM-2073 · ③ dos señales seguidas cierran UNA vez', async () => {
   await esperar(200);
   assert.deepEqual(pasos, [1], '🔴 alCerrar corrió más de una vez');
   assert.deepEqual(salidas, [0]);
+});
+
+test('SCRUM-2073 · ⑤ detenerCronJobs para TODOS los jobs que node-cron tiene registrados', async () => {
+  const { createRequire } = await import('node:module');
+  const requiere = createRequire(path.join(RAIZ, 'tests', 'x.mjs'));
+  const cron = requiere('node-cron');
+  const { detenerCronJobs } = requiere('../dist/core/cron/cron.js');
+  const a = cron.schedule('0 0 1 1 *', () => {});
+  const b = cron.schedule('0 0 2 1 *', () => {});
+  assert.deepEqual([a.getStatus(), b.getStatus()], ['idle', 'idle'], 'control: recién programados, en marcha');
+  await detenerCronJobs();
+  assert.deepEqual([a.getStatus(), b.getStatus()], ['stopped', 'stopped'], '🔴 queda un cron en marcha mientras se drena');
 });
 
 test('SCRUM-2073 · ④ src/index.ts lo instala sobre el servidor de app.listen, con los crons y Prisma en alCerrar', () => {
