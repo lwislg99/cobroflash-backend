@@ -61,6 +61,7 @@ import { getEmissionMode } from './emission.service';
 import { calcVatBreakdown } from './vat.service';
 import { sellarTrasEmision, SELLADO_HECHO } from './selladoEstado';
 import { exigirLineasFacturables, esErrorSinLineas, ERROR_SIN_LINEAS } from './lineasFacturables';
+import { esErrorGastoYaFacturado } from '../../expenses/domain/gastosYaFacturados'; // SCRUM-2018
 // SCRUM-2014 · el modo editado se valida y se congela COMO LA FACTURA SUELTA: sus mismas funciones.
 import { validarFacturaSuelta, vencimientoDeLaSuelta, type LineaEntrada, type FormaDePago } from './facturaSuelta';
 import { formasDePagoACongelar } from './formasDePagoACongelar';
@@ -355,6 +356,9 @@ async function facturarTrabajoDeMerchant(args: {
     });
   } catch (e: any) {
     if (e?.message === ALGO_YA_FACTURADO_EN_LA_TX) return { ok: false, status: 409, error: 'trabajo_algo_ya_facturado' };
+    // SCRUM-2018 · la barrera de `crearFacturaEmitida`: un gasto de las líneas se facturó DESPUÉS de la comprobación
+    // de arriba (que ya lo rechaza en frío). Es la misma carrera, y la pantalla ya la dice (R21): mismo código.
+    if (esErrorGastoYaFacturado(e)) return { ok: false, status: 409, error: 'trabajo_algo_ya_facturado' };
     if (e?.message === 'facturacion_no_disponible') return { ok: false, status: 409, error: 'facturacion_no_disponible' };
     throw e;
   }
