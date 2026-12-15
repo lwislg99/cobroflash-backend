@@ -27,6 +27,16 @@ A9: sin fallo que generalice — el único tropiezo fue de la herramienta: un ``
 **Skill UI:** cargada
 Mutaciones: catálogo → tests/scrum2008-pasar-trabajo.test.mjs
 
+**② en producción, CONFIRMADO:** PR #3718, merge `b6065c5cd78ecfec0a22a5da5ee14cd9a00bf3b8`. Lo confirman las fotos del fundador del Deploy Log del despliegue `e0d7e9fd`, que relevó el orquestador a las 17:05Z del 15-dic:
+- «+ 0002-tecnicos-pueden-pasar-trabajos.sql: aplicado»
+- «✅ 0002-… · columna merchants.tecnicos_pueden_pasar_trabajos · catálogo=true · uso=true»
+- «✅ railway · aplicados 1 · ya estaban 0 · registrados de antes 1»
+- `yaqu.app/version` = b6065c5cd, health ok.
+
+**De paso, por la columna:**
+- `docs/sql/deriva-prod.sql`: regenerado con `scripts/generar-sql-deriva.mjs`; pasa de 599 a 600 columnas (scrum461/733).
+- `docs/legal/AUDITORIA_CAMINO_EMISION.md`, filas 4 y 8: las dos citas a `schema.prisma` bajan tres líneas, con su nota de «era…». Solo se mueve la coordenada; la afirmación no cambia (scrum525d, vía ①).
+
 **Fecha:** 15-dic-2026 · **Carril:** S4 (también la ruta y los permisos, c.23637) · **Gate:** el ② en las tres bases antes de empujar (A5). Producción la confirma el log del Pre-deploy del #3718, y dev, el carril de Javier.
 
 ## Lo decidido, con su localizador
