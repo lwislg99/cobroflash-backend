@@ -787,7 +787,11 @@ const recomendacionSchema = z.object({
 }).strict();
 app.put('/admin/merchant/recomendacion', requireRole('admin'), async (req, res, next) => {
   try {
-    const parsed = recomendacionSchema.safeParse(req.body);
+    // Las dos claves, a la vista: el censo de SCRUM-1185 cruza lo que la pantalla manda con lo que la ruta lee.
+    const { mostrar, detalle } = (req.body ?? {}) as { mostrar?: unknown; detalle?: unknown };
+    const sobrantes = Object.keys(req.body ?? {}).filter((k) => k !== 'mostrar' && k !== 'detalle');
+    if (sobrantes.length) return res.status(400).json({ error: 'validation_error', details: { sobrantes } });
+    const parsed = recomendacionSchema.safeParse({ mostrar, detalle });
     if (!parsed.success) return res.status(400).json({ error: 'validation_error', details: parsed.error.flatten() });
     const guardada = await guardarPreferenciaDeRecomendar(prisma, req.merchantId, {
       mostrar: parsed.data.mostrar,
