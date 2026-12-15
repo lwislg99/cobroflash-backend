@@ -67,3 +67,63 @@ nuevas del cobrado (`invoice.findMany`, `parteTrabajo.findMany`, `expense.findMa
   `**Medido contra:**`); con el ancla, verde (39 ficheros, salida 0, sobre 6a3ea8793).
 
 Mutaciones: catálogo → `tests/scrum2016-cobrado-del-trabajo.test.mjs`
+
+## SCRUM-2016 punto 1 · el guion de UNA SOLA VEZ que recalcula el «Cobrado» en producción (S1) · rama `scrum-2016-recalcular-cobrado`
+
+**Medido contra:** `origin/main` = `5af5137f85cb220b65330c0b32fb915449526466` · 2026-12-15T15:32:45Z (hora de GitHub)
+
+> Lo de arriba arregló el cálculo para lo que se cobre DESDE 83a449201. Lo cobrado ANTES sigue con el número viejo
+> hasta que algo vuelva a disparar el recálculo; este guion lo dispara una vez. ESCRITURA EN PRODUCCIÓN.
+
+A9: sin fallo que generalice — el banco cayó una vez porque el texto del error se corta a 200 caracteres y la palabra «read-only» quedaba fuera; se vio leyendo el error, que traía el código de Postgres (25006), y la aserción acepta el código.
+
+Mutaciones: catálogo → `tests/scrum2016-recalcular-cobrado.test.mjs`.
+
+**Localizadores.** SÍ del fundador: «si-todo», 15-dic 13:22:51Z, tarjeta `go-1-11-cierre`, punto 2 (SCRUM-2016
+c.23644). Las condiciones son tres: primero la lista en seco sin la 47, después la revisión del orquestador y por
+último transacción + AuditLog + medir. El camino (A, dentro de Railway) y la acción de AuditLog, del orquestador por
+delegación: **SCRUM-1656 c.23676**. Sus seis condiciones, más abajo, cada una con su medida.
+
+**Por qué dentro de Railway.** No hay otro camino: ningún árbol tiene credencial de producción, y
+`scripts/_clave-vs-destino.mjs` (SCRUM-1575b) se niega a conectar con ella («no baja a ninguna máquina», AA1.9). El
+precedente es `scripts/aplicar-sql-despliegue.mjs` (SCRUM-2005), que ya decide «dentro de Railway» con las mismas dos
+variables.
+
+**Cómo, sin copiar el cálculo.** Se llama a la función REAL, `recalcJobCobradoForJob` de `dist/`. En seco se le da un
+cliente que APUNTA su `job.update` en vez de ejecutarlo, dentro de una transacción `READ ONLY`. Al escribir, la misma
+función con la `tx` de verdad, y relectura de cada trabajo antes de su fila de AuditLog.
+
+| condición del orquestador | dónde se cumple | medida |
+|---|---|---|
+| 1 · se niega fuera de Railway, con su test en rojo | `dentroDeRailway` + el CLI, antes de conectar | ① (rojo primero: `9031c18b2`); mutación M1 |
+| 2 · en seco por defecto; escribir = flag + número de confirmación | `leerArgumentos`; `escribir` vuelve a calcular DENTRO y exige `a tocar = N` | ② y banco ③; M2 y una mutación a mano del `confirmar` |
+| 3 · transacción READ ONLY en seco | `SET TRANSACTION READ ONLY` en `enSeco` | banco ②: Postgres rechaza (25006); mutación a mano |
+| 4 · la 47 fuera en el WHERE, y «merchant 47 excluido: N trabajos sin mirar» | `SQL_CANDIDATOS` / `SQL_EXCLUIDOS`, mismo predicado | ③; M3 |
+| 5 · solo ids y cifras | `lineaDeFila` y `resumen` por lista blanca | ④; M4 |
+| 6 · una sola línea de comando | `railway ssh -- node scripts/recalcular-cobrado-2016.mjs` | (abajo) |
+
+**La acción de AuditLog** `trabajo_cobrado_recalculado` entra en la unión cerrada de `audit.service.ts` con su marca
+(SCRUM-1656 c.23676). Hay una fila por trabajo tocado, dentro de la transacción (`recordAuditOrThrow` con la `tx`):
+`entityType 'job'`, `meta { antes, despues, motivo: 'SCRUM-2016' }`.
+
+**Efecto colateral, medido en el código y no en datos:** `job.update` mueve `updatedAt`, y la precarga lo usa
+(`precarga.service.ts`: «ENSANCHA la población, nunca la estrecha»). Un trabajo tocado puede entrar en la precarga de
+ese día. No es dinero y no se evita.
+
+**Lo medido:**
+- Sin base: 5/5. Rojo primero: 5/5 en rojo sin el guion.
+- Banco: 1/1. Tres trabajos: uno a tocar y dos que no. Cubre seco, READ ONLY, confirmación mala, escritura con su AuditLog y la medida de después.
+- Mutaciones: 5/5 del catálogo mueren, y las 2 a mano de la mitad de banco también.
+- El CLI entero, en seco, contra el banco con Railway simulado: sale 0 y no escribe.
+- Dos rojos de guard, arreglados en el código y no en el guard (regla 41):
+  - `scrum237`: «no dice que conecta» no llevaba su control positivo. Ahora el mismo guion, dentro de Railway simulado y contra una base inalcanzable, SÍ lo dice.
+  - `scrum1480f`: los dos ficheros nuevos de `scripts/` no tenían fila. Ahora la tienen, de S1, en `dos-equipos.md` §3.3, regenerada con `carriles.mjs`.
+- Vecinos: 129 ficheros (auditoría, cobrado y los guards que recorren `scripts/`), de uno en uno: 992 pasan, 0 fallan, 0 saltados. guards:entrada y pre-push en verde.
+
+**El modo de escribir NO se usa hasta que el orquestador revise la lista en seco** (su condición).
+
+### El primer CI del punto 1 (PR #3714), en rojo y arreglado en el código
+
+- **scrum746** (punto de conexión nuevo que puede alcanzar producción sin comprobar el destino): dentro de Railway, el destino correcto ES la base del servicio, así que no se compara con una lista de no-producción. Se carga `_db-guard.mjs`, se exige que `DATABASE_URL` se pueda LEER (si no, sale 2 sin conectar) y se imprime `destino : host/base` sin llave, para que quien revisa la salida vea contra qué se corrió. Caso nuevo en ① y una mutación más en el catálogo.
+- **scrum775** (suelo que el censo no sabe leer, `args.ayuda`): `leerArgumentos` devolvía sus errores por un ayudante. Ahora cada `return` es un objeto literal con `ok` y `ayuda`.
+- En local, con la norma A6 (SCRUM-2075): 2016 + 746 + 775 + 237, 36/36 · `guards:entrada` 17/17 · los 5 de árbol entero 38/38. La tanda ancha la corre el CI.

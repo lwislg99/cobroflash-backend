@@ -146,7 +146,14 @@ export type AuditAction =
   // dato personal. Fire-safe: si el apunte falla, la importación ya hecha no se deshace. La regla 5 se
   // levanta para ESTA acción y ninguna más.
   // APROBADO · SCRUM-2050 comentario 23490
-  | 'importacion_ejecutada';
+  | 'importacion_ejecutada'
+  // SCRUM-2016 (punto 1) · el «Cobrado» de un trabajo recalculado por el guion de una sola vez
+  // `scripts/recalcular-cobrado-2016.mjs` (facturas sueltas cobradas antes de que el cálculo las sumara).
+  // UNA fila por trabajo tocado, DENTRO de la transacción que lo escribe (`recordAuditOrThrow` con la `tx`):
+  // `entityType: 'job'`, `meta: { antes, despues, motivo: 'SCRUM-2016' }`, sin ningún dato personal. La regla 5
+  // se levanta para ESTA acción y ninguna más.
+  // APROBADO · SCRUM-1656 comentario 23676
+  | 'trabajo_cobrado_recalculado';
 
 /**
  * Las que EXIGEN constancia: si no se pueden registrar, la acción NO ocurre.

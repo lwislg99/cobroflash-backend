@@ -138,6 +138,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // Necesita banco: lo que mide es que el `FOR KEY SHARE` del creador choca con el `FOR UPDATE` del borrado en el
   // MOTOR, con dos transacciones de verdad. El censo de creadores y el cerrojo, en la mitad determinista (corre siempre).
   'scrum2013-borrar-contra-crear.test.mjs': 7,
+  // SCRUM-2016 (punto 1): el guion de recalcular el cobrado contra una base de verdad. Necesita banco: mide que la
+  // transacción en seco es READ ONLY (Postgres la rechaza, 25006), y la escritura con su AuditLog. Lo demás (fuera de
+  // Railway, argumentos, la 47 en la consulta, solo ids), en la mitad sin base.
+  'scrum2016-recalcular-cobrado-banco.test.mjs': 1,
   // SCRUM-2018: la segunda barrera contra cobrar un gasto dos veces. Necesita banco: emite de verdad por HTTP (C4, C1,
   // R1) y mide que el rechazo no deja factura ni consume número. El dominio y las rutas, en la mitad determinista.
   'scrum2018-gasto-facturado-servidor.test.mjs': 4,
