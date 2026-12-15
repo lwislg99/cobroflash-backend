@@ -1,0 +1,97 @@
+# SCRUM-2062 · «Recomendar a {Negocio}» después de firmar (mejora 1 de 3, MVP recortado)
+
+**Medido contra:** `origin/main` = `2be94a0f3c038e07cad1637b15efb974cf285ceb` · 2026-12-15T11:43:02Z (cabecera `Date:` de GitHub)
+A9: comprobación → `tests/scrum2062-recomendar-tras-firmar.test.mjs`
+
+**Skill UI:** cargada (`yaqu-premium-ui`, leída desde `origin/main` antes de tocar la página del cliente y Ajustes).
+
+*Error propio, cazado antes de entregar:* el primer test de Ajustes buscaba la palabra `innerHTML` en el
+texto de la función y cayó contra mi propio comentario («sin `innerHTML`»): es la casilla 2 de A23. Se
+reescribió por AST (cuenta accesos `.innerHTML`, `.outerHTML` e `insertAdjacentHTML`, y exige un mínimo de
+`.textContent` como control). El test que lo prueba es el de arriba.
+
+## Quién dice sí
+
+- Fundador, tarjeta `mejoras-3-decidir`, 14-dic-2026 16:16:55Z (la cita SCRUM-2062), y en la ventana del
+  orquestador el 15-dic («confirmpo poner a las seisoens a trabajar»). Decisiones literales:
+  - «da igual que salga de normal… poder quitarlo eso sí» → botón **ENCENDIDO por defecto**, con una casilla
+    en Ajustes para quitarlo. (La spec proponía «apagada por defecto»: manda la decisión.)
+  - «da igual prometer cosas porque todo lo podemos hacer» → el mensaje puede llevar un **detalle que escribe
+    el profesional** con sus palabras (campo opcional en Ajustes). YaQu no gestiona, cobra ni descuenta nada
+    (regla 24): el detalle viaja tal cual y atribuido a él («{Negocio} dice: «…»»).
+- Especificación: `panel-yaqu/archivos/specs-mejoras-14dic.md`, «Mejora 1».
+
+## Qué hace
+
+| dónde | antes | después |
+|---|---|---|
+| éxito tras firmar (`quoteDecisionNavegador.ts`, datos en `quoteDecisionLanding.routes.ts`) | botón «Compartir por WhatsApp» → `wa.me/?text=✅ He aceptado mi presupuesto con {Negocio}. ¡Gracias!` (sin forma de contactar con el profesional) | botón «Recomendar a {Negocio}» + línea pequeña debajo → `wa.me/?text=` con el contacto del profesional |
+| «Ya aceptaste este presupuesto el {fecha}.» (texto N3) | solo el texto | el texto N3 **sin cambios** y, debajo, el mismo botón y la misma línea |
+| Ajustes › Tu página pública | — | tarjeta «Que te recomienden»: casilla (marcada por defecto) + detalle opcional + Guardar |
+
+**El contacto que viaja:** con `PUBLIC_PROFILE_ENABLED` encendido para ese merchant (estado efectivo, el mismo
+`isFlagEnabled` que `/p/:slug`) y con dirección elegida → `{BASE_URL}/p/{slug}?src=rec`. Si no →
+`https://wa.me/{teléfono en dígitos}`. Sin ninguno de los dos (ni perfil ni `whatsappPhone`) no hay contacto
+que pasar: se queda el «Compartir» de antes tras firmar y nada en «Ya aceptaste».
+
+**Con la casilla quitada:** todo exactamente como antes (el «Compartir por WhatsApp» de siempre tras firmar;
+nada en «Ya aceptaste»). Lo prueba el test comparando la URL entera.
+
+**Dónde se guarda:** `merchants.flags`, **sin esquema**, bajo UNA clave con un objeto:
+`RECOMENDAR_TRAS_FIRMAR: { mostrar, detalle }`. Ausente = mostrar (decisión del fundador); solo
+`mostrar: false` lo quita. Lo escribe `PUT /admin/merchant/recomendacion` (`requireRole('admin')`) con
+`jsonb_set` en UNA sentencia, solo esa clave y `WHERE id = req.merchantId` (regla 2), igual que
+`CLIENTES_SILENCIADOS` (SCRUM-1915). El detalle: una línea, recortado, tope 140 caracteres (zod en la ruta,
+`maxLength` en el campo y `normalizarDetalle` en el dominio). `GET /admin/merchant` (solo jefe) devuelve la
+preferencia ya leída (`recomendarTrasFirmar`), como `publicProfileEnabled`.
+
+## Lo que NO entra (y por qué)
+
+- **El `sendBeacon`, la ruta `POST /quote/:token/recomendacion` y el `CustomerEvent`:** guardar quién
+  recomendó es tratamiento nuevo de datos del cliente final → STOP abierto. Pulsar el botón **no escribe nada**:
+  es un `<a>` a WhatsApp, el guion no tiene más `fetch` que el de firmar (test).
+- **El nombre de pila del cliente en el mensaje:** decisión NO. El mensaje no lleva nada del cliente final.
+- **Premios o descuentos de YaQu:** ninguno. Solo el texto libre del profesional, a su nombre.
+- **Fila de la Parte P (`RECOMMEND_AFTER_SIGN_ENABLED`) y frase N5:** la spec proponía cambio de máster. Aquí
+  **no es un flag de la Parte P** (no está en `FLAG_DEFAULTS`, no es booleano, `isFlagEnabled` no lo lee): es
+  una preferencia del merchant en `merchants.flags`, como `CLIENTES_SILENCIADOS`. El encargo prohíbe tocar
+  `YAQU_MASTER.md`; si el orquestador quiere la fila P/N5, es su cambio de máster.
+- **API de WhatsApp, plantillas de Meta, J6:** nada. YaQu no envía: envía el cliente desde su teléfono.
+
+## Textos — antes → después (todos los que ve alguien)
+
+PENDIENTES DE FIRMA (regla 39). Se mandan al orquestador antes de empujar; con su firma va su ficha a
+`docs/microcopy/`.
+
+| # | quién lo ve | dónde | antes | después (literal propuesto) |
+|---|---|---|---|---|
+| 1 | cliente | botón tras firmar y en «Ya aceptaste» | «Compartir por WhatsApp» | «Recomendar a {Negocio}» |
+| 2 | cliente | línea bajo el botón | — | «Pásale su contacto a un amigo o vecino por WhatsApp.» |
+| 3 | amigo (lo envía el cliente, que puede editarlo) | mensaje reenviado | «✅ He aceptado mi presupuesto con {Negocio}. ¡Gracias!» | «Te paso el contacto de {Negocio}, me acaba de hacer un presupuesto. Escríbele aquí: {enlace}» (LATAM: «una cotización») |
+| 4 | amigo | 2.º párrafo del mensaje, solo si el profesional escribió detalle | — | «{Negocio} dice: «{detalle}»» |
+| 5 | profesional | Ajustes › Tu página pública, título de la tarjeta | — | «Que te recomienden» |
+| 6 | profesional | explicación bajo el título | — | «Cuando un cliente firma tu presupuesto, ve un botón para pasarle tu contacto a un amigo por WhatsApp. Lo manda él desde su móvil: YaQu no envía nada.» |
+| 7 | profesional | casilla | — | «Mostrar «Recomendar» a mis clientes después de firmar» |
+| 8 | profesional | etiqueta del campo del detalle | — | «Un detalle para quien llegue recomendado (opcional)» |
+| 9 | profesional | pista bajo el campo | — | «Va en el mensaje tal cual, a tu nombre. Lo cumples tú: YaQu no lo aplica ni lo cobra.» |
+| 10 | profesional | botón | — | «Guardar» (y «Guardando…» mientras guarda) |
+| 11 | profesional | tras guardar / si falla | — | «✓ Guardado.» / «No se pudo guardar. Inténtalo de nuevo.» (los dos ya existen en la tarjeta de la página pública) |
+
+Sin cambios: el texto N3 «Ya aceptaste este presupuesto el {fecha}. El profesional te informará de los
+siguientes pasos.», el título de éxito y «{Negocio} ya tiene tu confirmación.».
+
+## Tests
+
+`tests/scrum2062-recomendar-tras-firmar.test.mjs` — la ruta REAL de la página con `prisma` sustituido:
+por defecto sale el botón · la casilla quitada devuelve el «Compartir» de antes (URL idéntica) · el mensaje
+lleva el `wa.me` del profesional con el perfil apagado y `/p/{slug}?src=rec` con el perfil encendido · sin
+contacto, el de antes · el detalle va a nombre del negocio · «una cotización» en LATAM · «Ya aceptaste»: el
+botón va debajo del texto N3, que sigue entero · el nombre del negocio se escapa · **mirar la página no
+escribe nada** (todas las escrituras de cinco modelos y `$executeRaw` contadas: 0) · **pulsar no avisa a
+ningún servidor** (un solo `fetch`, el de firmar; sin `sendBeacon`; el enlace sin manejador) · la
+preferencia por defecto y el recorte del detalle · la escritura: una sentencia, solo su clave, del merchant
+que pide · Ajustes: la tarjeta pinta por `textContent` (AST) y guarda por su ruta de jefe.
+
+Mutación a mano, sin guion en git (así que NO cuenta como evidencia repetible, A3): con el defecto invertido (ausente = APAGADO) en `recomendarTrasFirmar.ts`, el fichero
+cae 8 de 15 (base sin mutar: 15 de 15; `git diff --numstat` de la mutación: `2 2`; restaurado con
+`git restore --source=HEAD`).
