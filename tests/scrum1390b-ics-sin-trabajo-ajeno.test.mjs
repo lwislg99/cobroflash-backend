@@ -38,6 +38,12 @@ async function pedirIcsComo({ rol, teamMemberId }) {
   p.teamMember = { findFirst: async () => ({ id: DUENO, name: 'Ana' }) };
   p.jobAssignee = { findMany: async () => [] };
   p.albaran = { findMany: async () => [] };
+  // SCRUM-2015 · `serializeJob` lee ahora las facturas que llegan al trabajo por su parte o su gasto
+  // (1980, 1780c). El doble imita esas tres lecturas VACÍAS, como las de arriba: sin ellas la consulta
+  // caía al cliente real y el handler contestaba 500 por el doble, no por el filtro que se mide aquí.
+  p.parteTrabajo = { findMany: async () => [] };
+  p.expense = { findMany: async () => [] };
+  p.invoice = { findMany: async () => [] };
 
   const mod = await import('../dist/modules/jobs/app/routes/jobs.routes.js');
   const router = mod.default?.default ?? mod.default;

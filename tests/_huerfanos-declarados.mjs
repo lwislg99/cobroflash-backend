@@ -153,18 +153,6 @@ export const DECLARADOS = [
   // Mismo caso que el par de SCRUM-592 de aquí arriba, y por eso va pegado a ellos: tiene
   // llamador de verdad (`scripts/seed-video.mjs`), sólo que el censo mira `src/` y no lo ve.
   {
-    modulo: 'src/modules/products/domain/products.service.ts',
-    cat: 'FALSO_POSITIVO_MEDIDO', desde: '2026-09-06',
-    motivo: 'La ÚNICA normalización del catálogo (`name` → `nameSearch`, la columna por la que '
-      + 'filtra `searchProducts`). Se exportó en SCRUM-761 porque `scripts/seed-video.mjs` tenía '
-      + 'una SEGUNDA copia y estaba mal —`p.name.toLowerCase()`, sin quitar diacríticos: sembraba '
-      + '«sustitución …» mientras la consulta se normaliza a «sustitucion …», así que teclear sin '
-      + 'tilde no encontraba la fila—. Ahora ese script la importa. Dentro de `src/` la usa su '
-      + 'propio módulo (createProduct, importProductsCsv, searchProducts, updateProduct), así que '
-      + 'el `export` es superficie para el sembrador, no un motor dormido.',
-    exports: ['normalizeSearch'],
-  },
-  {
     modulo: 'src/modules/quotes/domain/quoteNumber.service.ts',
     cat: 'VOCABULARIO_DEL_MODULO', desde: '2026-09-04',
     motivo: 'El guion con el que se dice «este presupuesto no tiene número». Se exporta para que '
@@ -840,8 +828,8 @@ export const DECLARADOS = [
     exports: ['ETIQUETA_CAMPO'] },
   { modulo: 'src/modules/system/domain/importarClientes.service.ts',
     cat: 'SUPLANTADO_POR_UNA_COPIA', desde: '2026-12-04',
-    motivo: 'SCRUM-1955 parte 1 (J2): sin llamador desde que se retiraron POST /admin/customers/import y /import/preparar. El profesional SÍ importa clientes: lo sirven `importadorClientes/motor.ts` y `ejecutar.ts` por /import/analizar y /import/ejecutar (SCRUM-1905b). Hasta SCRUM-1962 parte 2, que los borra; hasta entonces sus tests son la única cobertura de casos que el motor nuevo aún no prueba.',
-    exports: ['importarClientes', 'proponerMapeo', 'csvDeRechazos', 'xlsxATextoCsv'] },
+    motivo: 'SCRUM-1955 parte 1 (J2): sin llamador desde que se retiraron POST /admin/customers/import y /import/preparar. El profesional SÍ importa clientes: lo sirven `importadorClientes/motor.ts` y `ejecutar.ts` por /import/analizar y /import/ejecutar (SCRUM-1905b). La parte 2 (11-dic-2026) borró `xlsxATextoCsv` (su único test pasó a `leerFichero` del motor) y deja estos tres: sus tests son la única cobertura de casos que el motor nuevo aún no prueba, y 810b no deja retirarlos sin equivalente.',
+    exports: ['importarClientes', 'proponerMapeo', 'csvDeRechazos'] },
   { modulo: 'src/modules/system/domain/puertaClienteReal.ts',
     cat: 'VOCABULARIO_DEL_MODULO', desde: '2026-08-12',
     motivo: 'Constante exportada para ser la única fuente del término; hoy la lee su propio módulo y su test, no otro módulo.',
@@ -920,9 +908,29 @@ export const DECLARADOS = [
   { modulo: 'src/modules/system/domain/importadorClientes/motor.ts',
     cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-03',
     motivo: 'Vivas dentro del motor (cada `analizar`/`planConMapeo` las ejecuta); exportadas para '
-      + 'que tests/scrum1905-importador-motor.test.mjs fije la garantía de recuento, los roles y '
-      + 'el reparto móvil/fijo sin pasar por la ruta.',
-    exports: ['comprobarRecuento', 'ROLES', 'telefonosDe'] },
+      + 'que tests/scrum1905-importador-motor.test.mjs fije la garantía de recuento y los '
+      + 'roles sin pasar por la ruta.',
+    exports: ['comprobarRecuento', 'ROLES'] },
+  // SCRUM-1956i · `abreviaturaClara` (la abreviatura MUY CLARA de una cabecera). La ejecuta `proponerColumnas`
+  // en cada `analizar`. Se exporta por su parámetro `formas`: la regla ③ («un principio de DOS roles no se
+  // adivina») no se puede alcanzar por la API pública, porque con el diccionario de hoy 0 de 251 principios
+  // son de dos roles. Quitar el export dejaría sin comprobar la regla ③.
+  { modulo: 'src/modules/system/domain/importadorClientes/motor.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-11',
+    motivo: 'Viva dentro del motor (`proponerColumnas` la ejecuta en cada `analizar`); exportada para que '
+      + 'tests/scrum1956i-abreviaturas-claras.test.mjs pruebe la regla ③ (ambigua) con un diccionario de '
+      + 'ensayo, que la API pública no alcanza: hoy ningún principio del diccionario es de dos roles.',
+    exports: ['abreviaturaClara'] },
+  // SCRUM-1956n · `formasDeOtrosIdiomas` (los títulos en otras lenguas que entran como forma EXACTA). Se ejecuta al
+  // cargar el motor y da el mapa que usa `rolDeCabecera` en cada `analizar`. Se exporta por su parámetro `lista`:
+  // las reglas ① (ya está en el diccionario con otro rol) y ② (dos lenguas, dos roles) no tiran ninguna forma de la
+  // lista de hoy, así que la API pública no las alcanza. Quitar el export dejaría sin comprobar ① y ②.
+  { modulo: 'src/modules/system/domain/importadorClientes/motor.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-11',
+    motivo: 'Viva dentro del motor (da el mapa de `rolDeCabecera`, que corre en cada `analizar`); exportada para '
+      + 'que tests/scrum1956n-titulos-en-otras-lenguas.test.mjs pruebe ① y ② con una lista de ensayo, que la API '
+      + 'pública no alcanza: con la lista de hoy ninguna forma cae por ellas.',
+    exports: ['formasDeOtrosIdiomas'] },
   // SCRUM-1938 · el tope del pie de foto. Lo ejecuta `textoDeFoto` en su propio módulo; la pantalla
   // (vanilla) lleva su copia como `maxlength` en `public/dashboard/js/parteFotos.js`, y el test de
   // SCRUM-1938 fija el tope desde aquí.

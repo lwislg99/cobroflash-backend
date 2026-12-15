@@ -13,7 +13,7 @@
 //   ① en cada fichero, 0 `style="` dentro de una cadena o plantilla (AST de typescript: un comentario no cuenta);
 //   ② cada clase `j3e-` usada tiene su regla en el bloque, y sha1(declaraciones) da su nombre: si cambia una
 //      declaración, cambia el hash y no casa; y el bloque no tiene reglas que nadie use;
-//   ③ el conjunto de declaraciones del bloque es el medido en HEAD antes de mover (181, sha-256 congelado);
+//   ③ el conjunto de declaraciones del bloque es el medido en HEAD antes de mover (181; 161 desde SCRUM-2048, sha-256 congelado);
 //   ④ el ancho de la barra de WhatsApp (un dato, no una clase) se pone por CSSOM tras pintar;
 //   ⑤ ningún `className =` pisa un elemento de cadena que lleve clase `j3e-` (los dos que lo hacían usan classList).
 // CONTROL SEMBRADO: el mismo contador sobre un fuente fabricado (un `style=` en cadena, otro que abre una
@@ -125,10 +125,11 @@ test('SCRUM-1756h · cada clase j3e- usada tiene su regla y su hash casa', () =>
   assert.deepEqual(huerfanas, [], 'reglas del bloque que no usa nadie');
 });
 
-test('SCRUM-1756h · las declaraciones del bloque son las 181 medidas antes de mover', () => {
+// SCRUM-2048 (13-dic-2026): eran 181. Se van las 20 que sólo usaba la tarjeta única de Planes; las otras 161, intactas.
+test('SCRUM-1756h · las declaraciones del bloque son las 161 que quedan de las medidas antes de mover', () => {
   const v = [...bloque().values()].sort();
-  assert.equal(v.length, 181);
-  assert.equal(crypto.createHash('sha256').update(v.join('\n')).digest('hex'), '7a4e3f14ecb0f02c5218647ed54c4a0ec380a8fb3e56ed148752a801c832bae4');
+  assert.equal(v.length, 161);
+  assert.equal(crypto.createHash('sha256').update(v.join('\n')).digest('hex'), '57cd150654f84381b8250bfee1d19c986dc33617ab7b00579902d271b7ad3ae6');
 });
 
 test('SCRUM-1756h · settingsView.js: el ancho de la barra va por CSSOM', () => {

@@ -59,7 +59,8 @@ test('SCRUM-557 · 🔴 RETIRAR EL MARCADOR DE APROBACIÓN NO SACA LA SECCIÓN D
   // Y el veredicto tiene que ser el MISMO: las tres sin ancla siguen saliendo.
   const r = censar({ html: aprobado, raiz: RAIZ });
   assert.deepEqual(r.sinAncla.map((s) => s.id).sort(),
-    ['gremios[electricidad]/p#1', 'gremios[pintura]/p#1', 'heroe-f4/p#1'],
+    // 'heroe-f4/p#1' salió el 15-dic-2026 (SCRUM-2060b): se quitó su promesa de cobro.
+    ['gremios[electricidad]/p#1', 'gremios[pintura]/p#1'],
     '🔴 tras la aprobación, las tres promesas sin ancla dejan de reportarse');
 });
 
@@ -161,6 +162,7 @@ test('SCRUM-557 · el repo REAL pasa, y sigue reportando las tres sin ancla', ()
   const r = censarEnDisco(RAIZ);
   assert.equal(r.ciego, false);
   assert.deepEqual(r.sinAncla.map((s) => s.id).sort(),
-    ['gremios[electricidad]/p#1', 'gremios[pintura]/p#1', 'heroe-f4/p#1'],
+    // 'heroe-f4/p#1' salió el 15-dic-2026 (SCRUM-2060b): se quitó su promesa de cobro.
+    ['gremios[electricidad]/p#1', 'gremios[pintura]/p#1'],
     '🔴 han cambiado las promesas sin ancla. El cambio de alcance no puede alterarlas.');
 });

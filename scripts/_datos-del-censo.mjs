@@ -118,6 +118,12 @@ export const CONTRATOS = Object.freeze([
     fuente: 'src/modules/system/app/routes/customersAdmin.routes.ts', get: '/:id/documentos',
     dato: () => ({ documentos: [{ id: 61, fileName: 'contrato.pdf', mime: 'application/pdf', sizeBytes: 245760, createdAt: F }],
       limites: { porFichero: 10 * 1024 * 1024, porCliente: 100 * 1024 * 1024 } }) },
+  // J2: SCRUM-1954 · la ficha del cliente lee el silencio al montar (rutas de SCRUM-1915 ②). Contrato propuesto
+  // por J2 en SCRUM-1965, lo añade S3 (precedente SCRUM-1005d). 200 → `{ silenciado, desde }`, con `desde`
+  // null sin silencio (`estadoDeSilencio`, src/core/envios/silencio.ts); el 404 y el 503 no se sirven aquí.
+  { ruta: /^\/admin\/customers\/\d+\/silencio$/, ejemplo: '/admin/customers/1/silencio', forma: 'objeto',
+    claves: ['silenciado', 'desde'], fuente: 'src/modules/messaging/app/routes/silencio.routes.ts', get: '/:id/silencio',
+    dato: () => ({ silenciado: false, desde: null }) },
   { ruta: /^\/admin\/customers$/, ejemplo: '/admin/customers', forma: 'array', compartido: true,
     elemento: ['id', 'merchantId', 'name', 'phone', 'mobile', 'email', 'notes', 'legalName', 'taxId', 'waOptOut', 'createdAt',
       'updatedAt', 'contactKind', 'companyId', 'tipoDestinatario', 'billingPeriodicity', 'recargoEquivalencia', 'dtoPorDefecto',
@@ -185,6 +191,12 @@ export const CONTRATOS = Object.freeze([
   // SCRUM-1938 · la pestaña «Fotos» del trabajo: un grupo por parte. Vacío = sin fotos («Aún no hay fotos.»).
   { ruta: /^\/admin\/jobs\/\d+\/fotos$/, ejemplo: '/admin/jobs/1/fotos', forma: 'objeto', claves: ['grupos'],
     fuente: 'src/modules/jobs/app/routes/jobs.routes.ts', get: '/:id/fotos', dato: () => ({ grupos: [] }) },
+  // SCRUM-2046 · la pestaña «Historial»: `Movimiento` de `historialDelTrabajo.ts`. Con una fila, para que pinte una frase.
+  { ruta: /^\/admin\/jobs\/\d+\/historial$/, ejemplo: '/admin/jobs/1/historial', forma: 'objeto', claves: ['movimientos'],
+    elementosDe: { movimientos: ['tipo', 'id', 'fecha', 'quien', 'accion', 'antes', 'despues'] },
+    fuente: 'src/modules/jobs/app/routes/jobs.routes.ts', get: '/:id/historial',
+    dato: () => ({ movimientos: [{ tipo: 'cambio', id: 1, fecha: F, quien: { teamMemberId: null, nombre: 'Negocio de muestra' },
+      accion: 'trabajo_estado_cambiado', antes: 'pendiente_agendar', despues: 'en_curso' }] }) },
   { ruta: /^\/admin\/jobs\/\d+$/, ejemplo: '/admin/jobs/1', forma: 'objeto', compartido: true,
     claves: ['id', 'status', 'scheduledAt', 'assignedUserId', 'notes', 'createdAt', 'titulo', 'tituloPropio', 'direccion',
       'totalAceptado', 'totalCobrado', 'estadoCobro', 'importeReferencia', 'customer', 'operarioId', 'operario', 'asignados',

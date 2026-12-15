@@ -4,9 +4,11 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>YaQu — Del presupuesto a la firma, sin salir de WhatsApp</title>
-  <meta name="description" content="El ERP por WhatsApp para los oficios en España: crea presupuestos en 30 segundos, tu cliente los firma desde el móvil. Clientes, gastos, albaranes y bot — todo en un sitio."/>
-  <meta name="theme-color" content="#16a34a"/>
+  <meta name="description" content="El ERP por WhatsApp para los oficios en España: crea presupuestos en 30 segundos, tu cliente los firma desde el móvil. Clientes, gastos y albaranes, todo en un sitio."/>
+  <meta name="theme-color" content="#0A0A0C"/>
   <link rel="manifest" href="/manifest.json"/>
+  <!-- SCRUM-2048 e: la letra latina, pedida antes de leer la hoja. Sin esto el titular cambiaba de líneas al llegar Inter y la primera pantalla saltaba (CLS 0,139-0,158 a 360-390 px, guard:cls-barra-anuncio); con ella, 0. -->
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="stylesheet" href="/fonts/inter.css"/>
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="YaQu"/>
@@ -37,7 +39,7 @@
       "@type": "Offer",
       "price": "19.90",
       "priceCurrency": "EUR",
-      "description": "YaQu Pro mensual. 14 días de prueba gratis, sin tarjeta."
+      "description": "YaQu, plan Autónomo mensual, IVA incluido. 14 días de prueba gratis, sin tarjeta."
     },
     "publisher": {
       "@type": "Organization",
@@ -51,18 +53,20 @@
   <link rel="stylesheet" href="/landing.css"/>
 </head>
 <body>
+<!-- SCRUM-2048 · los puntos: un solo lienzo, y cada forma se pinta dentro del `.hueco` que esté a la vista (portada.js) -->
+<canvas id="puntos" aria-hidden="true"></canvas>
 
 <div class="announce" id="announce" hidden>
   <div class="wrap announce-in">
-    <span>Oferta de lanzamiento: <b>9,90&nbsp;€/mes para siempre</b>, mientras mantengas la suscripción activa <span class="hide-sm">para los primeros profesionales</span></span>
+    <span>Oferta fundadores: <b>9,90&nbsp;€/mes para siempre</b> (IVA&nbsp;incluido), mientras mantengas la suscripción activa<span class="hide-sm">, para los primeros profesionales</span></span>
     <!-- SCRUM-330: la escasez, envuelta para poder ocultarla sin tocar la oferta. Ni una palabra cambia. -->
-    <span id="ann-plazas"><span class="sep">·</span> <span>quedan <b id="ann-left">–</b> plazas</span></span><span class="sep">·</span> <a href="#precios">Ver planes →</a>
+    <span id="ann-plazas" hidden><span class="sep">·</span> <span>quedan <b id="ann-left">–</b> plazas</span></span><span class="sep">·</span> <a href="#precios">Ver planes →</a>
   </div>
 </div>
 
 <header class="nav">
   <div class="wrap nav-in">
-    <a href="/" class="logo"><span class="logo-mark">YQ</span> YaQu</a>
+    <a href="/" class="logo">Ya<i>Qu</i></a>
     <nav class="nav-links">
       <a href="#como" class="t">Cómo funciona</a><a href="#todo" class="t">Todo en uno</a><a href="#precios" class="t">Precios</a>
       <a href="/login.html" class="btn btn-ghost">Entrar</a><a href="/register.html" class="btn btn-primary">Empieza gratis</a>
@@ -71,49 +75,338 @@
 </header>
 
 <section class="hero" aria-labelledby="reg-hero">
-  <div class="wrap hero-grid">
-    <div>
-      <span class="eyebrow">El ERP por WhatsApp para los oficios</span>
+  <div class="wrap hero-rejilla">
+    <div class="hero-txt">
       <h1 id="reg-hero">Del presupuesto a la firma, <span class="hl">sin salir de WhatsApp.</span></h1>
-      <p class="sub">Crea el presupuesto en 30 segundos y tu cliente lo firma desde el móvil por WhatsApp. Y llevas clientes, gastos y albaranes en el mismo sitio.</p>
       <div class="cta-row"><a href="/register.html" class="btn btn-primary btn-lg">Empieza gratis</a><a href="#probar" class="btn btn-ghost btn-lg">Probar la demo</a></div>
-      <p class="note"><b>14 días gratis</b><span class="dot"></span>Sin tarjeta<span class="dot"></span>Listo en 5 minutos</p>
+      <p class="note">14 días gratis<span class="dot"></span> Sin tarjeta<span class="dot"></span> Sin permanencia</p>
     </div>
+    <div class="manifiesto">
+    <!-- La línea del posicionamiento (máster A22) se queda letra a letra, pero ya no es un rótulo en
+         mayúsculas encima del titular: se lee como lo que es, una frase. -->
+    <p class="lema"><span class="eyebrow">El ERP por WhatsApp para los oficios</span></p>
+    <p class="sub">Crea el presupuesto en 30 segundos y tu cliente lo firma desde el móvil por WhatsApp. Y llevas clientes, gastos y albaranes en el mismo sitio.</p>
+    <ul class="garantias">
+      <li>Firma con evidencia de quién aceptó y cuándo</li>
+      <li>Hecho en Madrid para los oficios</li>
+      <li>Sin permanencia · tus datos son tuyos</li>
+    </ul>
+    </div>
+    <!-- va la última en el marcado a propósito: el censo de cifras del héroe (SCRUM-331) deja de leer al llegar aquí -->
+    <div class="stage" role="img" aria-label="Demostración: del presupuesto a la firma"><div class="hueco" data-forma="movil"></div></div>
+  </div>
+</section>
 
-    <div class="stage" aria-label="Demostración: del presupuesto a la firma">
-      <div class="beat-label"><span class="pulse"></span><span class="lbls"><span class="ph">Firmado. Presupuesto cerrado.</span><span class="l l1">Presupuesto en 30 segundos</span><span class="l l2">Enviado por WhatsApp</span><span class="l l3">Tu cliente firma</span><span class="l l4">Firmado. Presupuesto cerrado.</span></span></div>
-      <div class="win">
-        <div class="win-bar"><div class="traffic"><i></i><i></i><i></i></div><div class="urlbar">🔒 app.yaqu.app/presupuesto/nuevo</div></div>
-        <div class="win-body">
-          <div class="side"><div class="s-logo"></div><i class="on"></i><i></i><i></i><i></i><i></i></div>
-          <div class="panel">
-            <div class="panel-h"><div class="ttl">Nuevo presupuesto</div><div class="who">Cliente · José Luis Martín</div></div>
-            <div class="doc">
-              <div class="doc-row"><span>Instalación de descalcificador</span><span class="m tnum">690,00 €</span></div>
-              <div class="doc-row"><span>Mano de obra (3 h)</span><span class="m tnum">105,00 €</span></div>
-              <div class="doc-row tax"><span>IVA (21%)</span><span class="tnum">166,95 €</span></div>
-              <div class="doc-total"><span>Total</span><b class="tnum">961,95 €</b></div>
+<!-- SCRUM-2057b · YaQu POR DENTRO, segunda vuelta: una RÉPLICA del panel real metida en la portada. Petición del fundador
+     (tarjeta subida-dentro-2057, 14-dic 14:36:31Z): «no molaria mas que fuese casi una replica de neutro panel metido ahi?».
+     La barra lateral, la cabecera, las tarjetas y las tablas son las de public/dashboard/ (sus mismas clases, copiadas bajo
+     #dentro .rp en landing.css con los tokens de día). Las pantallas son las del panel en modo justificante (regla 24): sin
+     las entradas de facturación ni de cobros, que ese modo ya saca de la barra. Datos INVENTADOS. Todo está en el marcado: el
+     guion solo enseña y esconde. Lo que no está en `main` lleva «Próximamente»: tests/scrum2057-demo-erp-proximamente.test.mjs,
+     con la prueba de cada cosa en docs/master/SCRUM-2057.md. -->
+<section id="dentro" aria-labelledby="reg-dentro">
+  <div class="wrap">
+    <div class="sec-head"><h2 id="reg-dentro">YaQu por dentro</h2><p>Así es el panel de YaQu. Toca el menú y muévete por él: los datos son de muestra, y lo que lleva «Próximamente» o «En construcción» aún no está.</p></div>
+    <div class="dentro-app">
+      <div class="dentro-barra"><span class="dentro-luces" aria-hidden="true"><i></i><i></i><i></i></span><span class="dentro-tit">Reformas Demo · panel</span><span class="dentro-marca">datos inventados</span></div>
+      <div class="rp">
+        <div class="rp-layout">
+          <div class="sidebar">
+            <div class="sidebar-logo" aria-hidden="true"><div class="sidebar-logo-mark">YQ</div><div class="sidebar-logo-text">YaQu</div></div>
+            <div class="sidebar-nav" role="tablist" aria-label="Menú del panel de muestra" aria-orientation="vertical">
+              <button class="nav-item active" role="tab" id="dt-inicio" aria-controls="dp-inicio" aria-selected="true" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12L12 3l9 9M5 10v10a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1V10"/></svg><span>Inicio</span></button>
+              <button class="nav-item" role="tab" id="dt-solicitudes" aria-controls="dp-solicitudes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><span>Solicitudes</span></button>
+              <button class="nav-item" role="tab" id="dt-trabajos" aria-controls="dp-trabajos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg><span>Trabajos</span></button>
+              <div class="nav-section-label" aria-hidden="true">Venta</div>
+              <button class="nav-item" role="tab" id="dt-presupuestos" aria-controls="dp-presupuestos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Presupuestos</span></button>
+              <button class="nav-item" role="tab" id="dt-albaranes" aria-controls="dp-albaranes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2h6a2 2 0 012 2v1h2a1 1 0 011 1v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a1 1 0 011-1h2V4a2 2 0 012-2z"/><path d="M9 12h6M9 16h4"/></svg><span>Albaranes</span></button>
+              <button class="nav-item" role="tab" id="dt-partes" aria-controls="dp-partes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5"/></svg><span>Partes por valorar</span></button>
+              <button class="nav-item" role="tab" id="dt-facturas" aria-controls="dp-facturas" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg><span>Facturas</span><span class="rp-obra">En construcción</span></button>
+              <button class="nav-item" role="tab" id="dt-cobros" aria-controls="dp-cobros" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Cobros</span><span class="rp-obra">En construcción</span></button>
+              <div class="nav-section-label" aria-hidden="true">Negocio</div>
+              <button class="nav-item" role="tab" id="dt-clientes" aria-controls="dp-clientes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg><span>Clientes</span></button>
+              <button class="nav-item" role="tab" id="dt-productos" aria-controls="dp-productos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg><span>Productos</span></button>
+              <button class="nav-item" role="tab" id="dt-proveedores" aria-controls="dp-proveedores" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Proveedores</span></button>
+              <button class="nav-item" role="tab" id="dt-gastos" aria-controls="dp-gastos" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg><span>Gastos</span></button>
+              <button class="nav-item" role="tab" id="dt-informes" aria-controls="dp-informes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Informes</span></button>
+              <button class="nav-item" role="tab" id="dt-recibidas" aria-controls="dp-recibidas" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><path d="M9 7h7"/><path d="M9 11h4"/></svg><span>Facturas recibidas</span><span class="rp-obra">En construcción</span></button>
+              <button class="nav-item" role="tab" id="dt-importar" aria-controls="dp-importar" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span>Importar y escanear</span></button>
+              <div class="nav-section-label" aria-hidden="true">Cuenta</div>
+              <button class="nav-item" role="tab" id="dt-equipo" aria-controls="dp-equipo" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg><span>Equipo</span></button>
+              <button class="nav-item" role="tab" id="dt-planes" aria-controls="dp-planes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Planes</span></button>
+              <button class="nav-item" role="tab" id="dt-ajustes" aria-controls="dp-ajustes" aria-selected="false" tabindex="-1" type="button"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg><span>Configuración</span></button>
             </div>
-            <div class="panel-cta">
-              <span class="send-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Enviar por WhatsApp</span>
-              <span class="rev-badge"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M20 6 9 17l-5-5" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Firmado por el cliente</span>
+            <div class="sidebar-user" aria-hidden="true"><div class="sidebar-user-inner"><div class="sidebar-user-avatar">RD</div><div><div class="sidebar-user-name">Reformas Demo</div><div class="sidebar-user-plan">Plan Autónomo</div></div></div></div>
+          </div>
+
+          <div class="main">
+            <div class="topbar">
+              <div class="topbar-left"><span class="topbar-title" id="rp-titulo">Inicio</span></div>
+              <div class="rp-buscar" aria-hidden="true">Buscar… (o pulsa /)</div>
+              <div class="topbar-right" aria-hidden="true"><div class="topbar-merchant"><div class="topbar-merchant-avatar">RD</div><span class="topbar-merchant-name">Reformas Demo</span></div></div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-inicio" aria-labelledby="dt-inicio" tabindex="0">
+              <div class="home-greeting"><h3 class="home-greeting-titulo">Buenos días, Iván</h3><p>Esto es lo que pasa hoy en tu negocio.</p></div>
+              <div class="home-hero-card">
+                <div>
+                  <div class="home-hero-label">Tienes en juego</div>
+                  <div class="home-hero-amount">2.180,00 €</div>
+                  <div class="home-hero-sub">2.180,00 € esperando el sí (3 presupuestos)</div>
+                </div>
+                <span class="btn-secondary">Ver presupuestos →</span>
+              </div>
+              <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-label">Presupuestos sin respuesta</div><div class="kpi-value">3</div><div class="kpi-sub">esperando decisión</div></div>
+                <div class="kpi-card"><div class="kpi-label">Trabajos de hoy</div><div class="kpi-value">2</div><div class="kpi-sub">el primero, a las 9:00</div></div>
+                <div class="kpi-card"><div class="kpi-label">Gastos este mes</div><div class="kpi-value">412,30 €</div><div class="kpi-sub">7 gastos registrados</div></div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-trabajos" aria-labelledby="dt-trabajos" tabindex="0" hidden>
+              <div class="data-card" data-cap="trabajos">
+                <div class="data-card-header"><h3 class="rp-h">Trabajos</h3><span class="btn-primary">+ Nuevo trabajo</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Trabajo</th><th class="rp-m-fuera">Cliente</th><th>Cuándo</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Cambio de grifo</b><span class="rp-m-solo">Comunidad Calle Olmo 12</span></td><td class="rp-m-fuera">Comunidad Calle Olmo 12</td><td>Hoy, 9:00</td><td><span class="status-pill status-pill-pending">En curso</span></td></tr>
+                      <tr><td><b>Revisión de caldera</b><span class="rp-m-solo">Bar La Esquina</span></td><td class="rp-m-fuera">Bar La Esquina</td><td>Hoy, 12:30</td><td><span class="status-pill status-pill-draft">Por hacer</span></td></tr>
+                      <tr><td><b>Alicatado de baño</b><span class="rp-m-solo">Clínica Dental Ejemplo</span></td><td class="rp-m-fuera">Clínica Dental Ejemplo</td><td>Ayer</td><td><span class="status-pill status-pill-accepted">Terminado</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="rp-nota">El parte se hace en el móvil, con fotos, y el cliente lo firma con el dedo.</p>
+              </div>
+              <p class="rp-pronto-linea" data-cap="dictado">Dicta el parte con la voz y la IA lo ordena. <span class="pronto">Próximamente</span></p>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-presupuestos" aria-labelledby="dt-presupuestos" tabindex="0" hidden>
+              <div class="data-card" data-cap="presupuesto">
+                <div class="data-card-header"><h3 class="rp-h">Presupuestos</h3><span class="btn-primary">+ Nuevo presupuesto</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th class="rp-m-fuera">Nº</th><th>Cliente</th><th class="rp-num">Total</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr><td class="rp-id rp-m-fuera">P-0042</td><td>Comunidad Calle Olmo 12<span class="rp-m-solo rp-id">P-0042</span></td><td class="rp-num">212,96 €</td><td><span class="status-pill status-pill-pending">Enviado</span></td></tr>
+                      <tr><td class="rp-id rp-m-fuera">P-0041</td><td>Bar La Esquina<span class="rp-m-solo rp-id">P-0041</span></td><td class="rp-num">640,00 €</td><td><span class="status-pill status-pill-accepted">Aceptado</span></td></tr>
+                      <tr><td class="rp-id rp-m-fuera">P-0040</td><td>Clínica Dental Ejemplo<span class="rp-m-solo rp-id">P-0040</span></td><td class="rp-num">1.327,70 €</td><td><span class="status-pill status-pill-draft">Borrador</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="rp-nota">Del catálogo de tu oficio, ajustas cantidades y el total se calcula solo.</p>
+              </div>
+              <p class="rp-nota rp-nota-suelta" data-cap="whatsapp"><span class="wa-chip wa-chip-sent"><span class="wa-chip-glyph" aria-hidden="true">✓</span>Enviado</span> Le llega como un mensaje normal con un botón. Lo abre, lo revisa y firma con el dedo.</p>
+              <p class="rp-pronto-linea" data-cap="ia-lineas">Le cuentas el trabajo a la IA y te propone las líneas. <span class="pronto">Próximamente</span></p>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-clientes" aria-labelledby="dt-clientes" tabindex="0" hidden>
+              <div class="data-card" data-cap="importar">
+                <div class="data-card-header"><h3 class="rp-h">Clientes</h3><span class="rp-botones"><span class="btn-secondary">⬆ Importar clientes</span><span class="btn-primary">+ Nuevo cliente</span></span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Nombre</th><th>Teléfono</th><th class="rp-m-fuera">Localidad</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Bar La Esquina</b></td><td class="rp-num-izq">600 000 101</td><td class="rp-m-fuera">Getafe</td></tr>
+                      <tr><td><b>Comunidad Calle Olmo 12</b></td><td class="rp-num-izq">600 000 102</td><td class="rp-m-fuera">Leganés</td></tr>
+                      <tr><td><b>Clínica Dental Ejemplo</b></td><td class="rp-num-izq">600 000 103</td><td class="rp-m-fuera">Madrid</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-productos" aria-labelledby="dt-productos" tabindex="0" hidden>
+              <div class="data-card" data-cap="catalogo">
+                <div class="data-card-header"><h3 class="rp-h">Productos</h3><span class="rp-botones"><span class="btn-secondary">⬆ Importar CSV</span><span class="btn-primary">+ Nuevo producto</span></span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Producto</th><th class="rp-m-fuera">Tipo</th><th class="rp-num">Precio</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Grifo monomando</b></td><td class="rp-m-fuera"><span class="badge badge-slate">Producto</span></td><td class="rp-num">85,00 €</td></tr>
+                      <tr><td><b>Mano de obra (hora)</b></td><td class="rp-m-fuera"><span class="badge badge-blue">Servicio</span></td><td class="rp-num">38,00 €</td></tr>
+                      <tr><td><b>Desplazamiento</b></td><td class="rp-m-fuera"><span class="badge badge-blue">Servicio</span></td><td class="rp-num">15,00 €</td></tr>
+                      <tr><td><b>Tubo PVC 40</b></td><td class="rp-m-fuera"><span class="badge badge-slate">Producto</span></td><td class="rp-num">4,60 €</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-gastos" aria-labelledby="dt-gastos" tabindex="0" hidden>
+              <div class="data-card">
+                <div class="data-card-header"><h3 class="rp-h">Gastos</h3><span class="btn-primary">+ Nuevo gasto</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Fecha</th><th>Proveedor</th><th class="rp-m-fuera">Concepto</th><th class="rp-num">Importe</th></tr></thead>
+                    <tbody>
+                      <tr><td>12/12</td><td>Ferretería Ejemplo</td><td class="rp-m-fuera">Material del grifo</td><td class="rp-num">24,60 €</td></tr>
+                      <tr><td>11/12</td><td>Gasolinera Ejemplo</td><td class="rp-m-fuera">Gasoil de la furgoneta</td><td class="rp-num">60,00 €</td></tr>
+                      <tr><td>10/12</td><td>Azulejos Ejemplo</td><td class="rp-m-fuera">Azulejo del baño</td><td class="rp-num">327,70 €</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="home-section-label rp-label">Margen de un trabajo · Comunidad Calle Olmo 12</div>
+              <div class="kpi-grid rp-kpi-margen" data-cap="margen">
+                <div class="kpi-card"><div class="kpi-label">Presupuestado</div><div class="kpi-value">176,00 €</div></div>
+                <div class="kpi-card"><div class="kpi-label">Gastos</div><div class="kpi-value">35,34 €</div></div>
+                <div class="kpi-card"><div class="kpi-label">Margen</div><div class="kpi-value">140,66 €</div><div class="kpi-sub">80 % de lo presupuestado</div></div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-solicitudes" aria-labelledby="dt-solicitudes" tabindex="0" hidden>
+              <div class="data-card" data-cap="solicitudes">
+                <div class="data-card-header"><h3 class="rp-h">Solicitudes de presupuesto</h3><span class="btn-primary">+ Crear presupuesto</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Cliente</th><th class="rp-m-fuera">Lo que pide</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Vecino Calle Pino 3</b><span class="rp-m-solo">Cambiar una persiana</span></td><td class="rp-m-fuera">Cambiar una persiana</td><td><span class="status-pill status-pill-pending">Pendiente</span></td></tr>
+                      <tr><td><b>Bar La Esquina</b><span class="rp-m-solo">Revisar la caldera</span></td><td class="rp-m-fuera">Revisar la caldera</td><td><span class="status-pill status-pill-draft">Vista</span></td></tr>
+                      <tr><td><b>Clínica Dental Ejemplo</b><span class="rp-m-solo">Alicatar un aseo</span></td><td class="rp-m-fuera">Alicatar un aseo</td><td><span class="status-pill status-pill-accepted">Gestionada</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="rp-nota">Te piden presupuesto desde tu página, con fotos, y lo tienes aquí.</p>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-albaranes" aria-labelledby="dt-albaranes" tabindex="0" hidden>
+              <div class="data-card" data-cap="albaranes">
+                <div class="data-card-header"><h3 class="rp-h">Albaranes</h3><span class="btn-primary">+ Nuevo albarán</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th class="rp-m-fuera">Nº</th><th>Cliente</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr><td class="rp-id rp-m-fuera">A-0018</td><td>Comunidad Calle Olmo 12<span class="rp-m-solo rp-id">A-0018</span></td><td><span class="status-pill status-pill-accepted">Firmado</span></td></tr>
+                      <tr><td class="rp-id rp-m-fuera">A-0017</td><td>Bar La Esquina<span class="rp-m-solo rp-id">A-0017</span></td><td><span class="status-pill status-pill-pending">Emitido</span></td></tr>
+                      <tr><td class="rp-id rp-m-fuera">A-0016</td><td>Clínica Dental Ejemplo<span class="rp-m-solo rp-id">A-0016</span></td><td><span class="status-pill status-pill-draft">Borrador</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-partes" aria-labelledby="dt-partes" tabindex="0" hidden>
+              <div class="data-card" data-cap="partes-oficina">
+                <div class="data-card-header"><h3 class="rp-h">Partes por valorar</h3></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Parte</th><th class="rp-m-fuera">Operario</th><th>Firmado</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Cambio de grifo</b><span class="rp-m-solo">Dani</span></td><td class="rp-m-fuera">Dani</td><td>Hoy</td></tr>
+                      <tr><td><b>Revisión de caldera</b><span class="rp-m-solo">Sara</span></td><td class="rp-m-fuera">Sara</td><td>Ayer</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="rp-nota">El operario firma el parte en la obra; la oficina le pone los precios aquí.</p>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-facturas" aria-labelledby="dt-facturas" tabindex="0" hidden>
+              <div class="data-card rp-vacia" data-obra="facturas"><h3 class="rp-h">Facturas</h3><span class="rp-obra">En construcción</span><p class="rp-nota">Pantalla en construcción.</p></div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-cobros" aria-labelledby="dt-cobros" tabindex="0" hidden>
+              <div class="data-card rp-vacia" data-obra="cobros"><h3 class="rp-h">Cobros</h3><span class="rp-obra">En construcción</span><p class="rp-nota">Pantalla en construcción.</p></div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-proveedores" aria-labelledby="dt-proveedores" tabindex="0" hidden>
+              <div class="data-card" data-cap="proveedores">
+                <div class="data-card-header"><h3 class="rp-h">Proveedores</h3><span class="btn-primary">+ Nuevo proveedor</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Nombre</th><th class="rp-m-fuera">Teléfono</th><th class="rp-num">Gastos del mes</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Ferretería Ejemplo</b></td><td class="rp-num-izq rp-m-fuera">600 000 201</td><td class="rp-num">24,60 €</td></tr>
+                      <tr><td><b>Azulejos Ejemplo</b></td><td class="rp-num-izq rp-m-fuera">600 000 202</td><td class="rp-num">327,70 €</td></tr>
+                      <tr><td><b>Gasolinera Ejemplo</b></td><td class="rp-num-izq rp-m-fuera">600 000 203</td><td class="rp-num">60,00 €</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-informes" aria-labelledby="dt-informes" tabindex="0" hidden>
+              <div class="home-greeting"><h3 class="home-greeting-titulo">Informe de rentabilidad</h3><p>Este mes, en Reformas Demo.</p></div>
+              <div class="kpi-grid" data-cap="informes">
+                <div class="kpi-card"><div class="kpi-label">Ingresos (base)</div><div class="kpi-value">4.380,00 €</div></div>
+                <div class="kpi-card"><div class="kpi-label">Gastos (base)</div><div class="kpi-value">1.212,40 €</div></div>
+                <div class="kpi-card"><div class="kpi-label">Beneficio sobre la base</div><div class="kpi-value">3.167,60 €</div><div class="kpi-sub">72 % de los ingresos</div></div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-recibidas" aria-labelledby="dt-recibidas" tabindex="0" hidden>
+              <div class="data-card rp-vacia" data-obra="recibidas"><h3 class="rp-h">Facturas recibidas</h3><span class="rp-obra">En construcción</span><p class="rp-nota">Pantalla en construcción.</p></div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-importar" aria-labelledby="dt-importar" tabindex="0" hidden>
+              <div class="home-greeting"><h3 class="home-greeting-titulo">Importar y escanear</h3><p>Lo que ya tienes, dentro de YaQu. Lo que hace la IA lleva «Próximamente».</p></div>
+              <div class="rp-rejilla">
+                <div class="data-card rp-pieza" data-cap="importar">
+                  <div class="data-card-header"><h4 class="rp-h4">Tus clientes, desde un CSV</h4></div>
+                  <p class="rp-nota">Antes de guardar nada ves cómo quedará, y si no te gusta, lo deshaces.</p>
+                  <div class="rp-vista-previa"><span class="rp-mono">clientes.csv · 3 de 214 filas</span><span class="badge badge-green">Vista previa</span></div>
+                </div>
+                <div class="data-card rp-pieza" data-cap="catalogo">
+                  <div class="data-card-header"><h4 class="rp-h4">Tu catálogo, desde un CSV</h4></div>
+                  <p class="rp-nota">Tus productos y servicios con su precio, de una vez.</p>
+                </div>
+                <div class="data-card rp-pieza" data-cap="ia-columnas">
+                  <div class="data-card-header"><h4 class="rp-h4">La IA reconoce sola qué es cada columna.</h4><span class="pronto">Próximamente</span></div>
+                  <p class="rp-nota">Nombre, teléfono o localidad, aunque tu fichero las llame de otra forma.</p>
+                </div>
+                <div class="data-card rp-pieza" data-cap="ticket">
+                  <div class="data-card-header"><h4 class="rp-h4">Escanea el ticket de un gasto</h4><span class="pronto">Próximamente</span></div>
+                  <div class="rp-ticket-fila">
+                    <div class="rp-ticket" aria-hidden="true"><b>FERRETERÍA EJEMPLO</b><span>12/12</span><span>Tubo PVC 40 …… 18,40</span><span>Codo 90° x4 …… 6,20</span><span>TOTAL ………… 24,60</span></div>
+                    <p class="rp-nota rp-nota-corta">Haces una foto y la IA rellena proveedor, fecha e importe. Guardar la foto con el gasto ya funciona hoy.</p>
+                  </div>
+                </div>
+                <div class="data-card rp-pieza" data-cap="erp">
+                  <div class="data-card-header"><h4 class="rp-h4">Trae tu programa entero</h4><span class="pronto">Próximamente</span></div>
+                  <p class="rp-nota">Presupuestos e historial del programa que usas ahora. Hoy ya se traen los clientes y el catálogo.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-equipo" aria-labelledby="dt-equipo" tabindex="0" hidden>
+              <div class="data-card" data-cap="equipo">
+                <div class="data-card-header"><h3 class="rp-h">Equipo</h3><span class="btn-primary">Enviar invitación</span></div>
+                <div class="table-scroll">
+                  <table class="table">
+                    <thead><tr><th>Miembro</th><th>Rol</th><th class="rp-num rp-m-fuera">Trabajos</th></tr></thead>
+                    <tbody>
+                      <tr><td><b>Iván</b></td><td><span class="status-pill status-pill-accepted">Propietario</span></td><td class="rp-num rp-m-fuera">12</td></tr>
+                      <tr><td><b>Sara</b></td><td><span class="status-pill status-pill-accepted">Admin</span></td><td class="rp-num rp-m-fuera">9</td></tr>
+                      <tr><td><b>Dani</b></td><td><span class="status-pill status-pill-pending">Operario</span></td><td class="rp-num rp-m-fuera">14</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-planes" aria-labelledby="dt-planes" tabindex="0" hidden>
+              <div class="kpi-grid" data-cap="planes">
+                <div class="kpi-card"><div class="kpi-label">Plan activo</div><div class="kpi-value">Autónomo</div><div class="kpi-sub">19,90 €/mes IVA incluido</div></div>
+                <div class="kpi-card"><div class="kpi-label">Equipo</div><div class="kpi-value">39 €</div><div class="kpi-sub">al mes, IVA incluido</div></div>
+                <div class="kpi-card"><div class="kpi-label">Empresa</div><div class="kpi-value">79 €</div><div class="kpi-sub">al mes, IVA incluido</div></div>
+              </div>
+            </div>
+
+            <div class="view-container" role="tabpanel" id="dp-ajustes" aria-labelledby="dt-ajustes" tabindex="0" hidden>
+              <div class="data-card" data-cap="ajustes">
+                <div class="data-card-header"><h3 class="rp-h">Configuración</h3></div>
+                <ul class="rp-ajustes">
+                  <li><b>Empresa</b><span>Nombre, logo y datos del negocio</span></li>
+                  <li><b>Tu página pública</b><span>Donde tus clientes te piden presupuesto</span></li>
+                  <li><b>Marca</b><span>Tus colores en lo que envías</span></li>
+                  <li><b>Avisos</b><span>Qué te avisa y por dónde</span></li>
+                </ul>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-      <div class="phone">
-        <div class="screen">
-          <div class="scr-idle"><div class="rm"></div><span>YaQu</span></div>
-          <div class="wa">
-            <div class="wa-top"><span class="wa-av">JL</span><span><span class="n">José Luis Martín</span><br><span class="st">en línea</span></span></div>
-            <div class="wa-body"><div class="bubble"><span class="b-t">Fontanería López</span><br>Te he preparado tu presupuesto:<br><span class="b-money tnum">Presupuesto #128 · 961,95 €</span><div class="bubble-btn">Ver y firmar</div></div></div>
-          </div>
-          <div class="sign">
-            <div class="sign-h"><div class="k">Presupuesto #128</div><div class="v tnum">Total 961,95 €</div></div>
-            <div class="sign-pad"><svg viewBox="0 0 220 150" preserveAspectRatio="none"><path class="sign-path" d="M18 104 C40 60 52 128 74 96 S104 44 120 92 S150 118 176 66 196 84 204 72"/></svg></div>
-            <div class="sign-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6 9 17l-5-5" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Firmado · Acepto</div>
-          </div>
-          <div class="paid"><div class="paid-check">✓</div><div class="paid-toast">Firmado · <span class="amt tnum">961,95 €</span></div></div>
         </div>
       </div>
     </div>
@@ -155,24 +448,28 @@
     <div>
       <span class="eyebrow">El ERP por WhatsApp para los oficios</span>
       <h1>Del presupuesto a la firma, <span class="hl">sin salir de WhatsApp.</span></h1>
-      <p class="sub">Crea el presupuesto en 30 segundos, tu cliente lo firma desde el móvil y te paga — con tarjeta, Bizum o transferencia. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.</p>
+      <p class="sub">Crea el presupuesto en 30 segundos y tu cliente lo firma desde el móvil. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.</p>
       <div class="cta-row"><a href="#probar" class="btn btn-primary btn-lg">Probar la demo</a><a href="/register.html" class="btn btn-ghost btn-lg">Empieza gratis</a></div>
       <p class="note"><b>14 días gratis</b><span class="dot"></span>Sin tarjeta</p>
     </div>
   </div>
 </section>
 
-<div class="trust">
-  <div class="wrap trust-in">
-    <div class="trust-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#16a34a" stroke-width="1.8"/><path d="m9 12 2 2 4-4" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> Firma con <b>evidencia de quién aceptó y cuándo</b></div>
-    <div class="trust-item">🇪🇸 <b>Hecho en Madrid</b> para los oficios</div>
-    <div class="trust-item">Sin permanencia · <b>tus datos son tuyos</b></div>
+<section id="como" aria-labelledby="reg-como">
+  <div class="wrap relato">
+    <div class="hueco escena" data-forma="hoja" data-lista="#como .paso" aria-hidden="true"></div>
+    <div class="relato-txt">
+      <div class="sec-head"><h2 id="reg-como">Así va un trabajo con YaQu</h2><p>Tus clientes lo entienden a la primera — no tienen que instalar nada.</p></div>
+      <div class="paso prod" data-forma="hoja"><h3>1 · Crea el presupuesto</h3><p>Del catálogo de tu oficio, ajustas cantidades y el total se calcula solo. O le cuentas el trabajo a la IA y te propone las líneas.</p></div>
+      <div class="paso prod" data-forma="globo"><h3>2 · Firma por WhatsApp</h3><p>Le llega como un mensaje normal con un botón. Lo abre, lo revisa y firma con el dedo.</p></div>
+      <div class="paso prod" data-forma="orden"><h3>3 · Organiza</h3><p>Clientes, gastos y trabajos en un mismo sitio — sin post-its ni Excel.</p></div>
+    </div>
   </div>
-</div>
+</section>
 
-<section id="probar" class="sec-tint" aria-labelledby="reg-probar">
+<section id="probar" aria-labelledby="reg-probar">
   <div class="wrap">
-    <div class="sec-head"><span class="eyebrow">Pruébalo tú</span><h2 id="reg-probar">Haz el recorrido completo, paso a paso</h2><p>Pulsa el botón verde dentro del móvil y avanza — del presupuesto a la firma, como lo viven tú y tu cliente.</p></div>
+    <div class="sec-head"><h2 id="reg-probar">Haz el recorrido completo, paso a paso</h2><p>Pulsa el botón verde dentro del móvil y avanza — del presupuesto a la firma, como lo viven tú y tu cliente.</p></div>
     <div class="try-stage">
       <div>
         <div class="try-steps" id="trySteps">
@@ -194,7 +491,7 @@
                 <div class="cl-r anim"><span>IVA (21%)</span><b class="tnum">166,95 €</b></div>
                 <div class="cl-t"><span>Total</span><span class="tnum">961,95 €</span></div>
               </div>
-              <div class="tap-hint">Tu turno · pulsa el botón <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="#15803d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="tap-hint">Tu turno · pulsa el botón <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
               <button class="ibtn ibtn--wa" type="button" data-go="1"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Enviar por WhatsApp</button>
             </div>
           </div>
@@ -205,7 +502,7 @@
                 <div class="iwa-body"><div class="ib"><span class="bt">Fontanería López</span><br>Hola José Luis. Te he preparado tu presupuesto:<br><span class="bm tnum">Presupuesto #128 · 961,95 €</span></div></div>
               </div>
               <button class="ibtn" type="button" data-go="2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H8l-4 4V5Z" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/></svg> Abrir y firmar</button>
-              <div class="tap-hint">Esto es lo que hace tu cliente <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="#15803d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="tap-hint">Esto es lo que hace tu cliente <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
             </div>
           </div>
           <div class="iscr" data-scr="2">
@@ -215,22 +512,11 @@
               <div class="landing-firma-titulo">Firma para aceptar</div>
               <div class="ipad-sign" id="ipadSign"><svg viewBox="0 0 250 120" preserveAspectRatio="none"><path class="ipath" d="M20 82 C44 40 58 104 82 74 S116 34 134 78 S168 100 196 54 220 70 232 58"/></svg></div>
               <button class="ibtn" type="button" id="signBtn" data-sign="1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 20 20 4M14 4h6v6" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg> Firmar y aceptar</button>
-              <div class="isign-ok" id="signOk" role="status" aria-live="polite"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Firmado · Acepto</div>
+              <div class="isign-ok" id="signOk" role="status" aria-live="polite"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Firmado · Acepto</div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
-</section>
-
-<section id="como" class="sec-white" aria-labelledby="reg-como">
-  <div class="wrap">
-    <div class="sec-head"><span class="eyebrow">Cómo funciona</span><h2 id="reg-como">Tres pasos. Cero fricción.</h2><p>Tus clientes lo entienden a la primera — no tienen que instalar nada.</p></div>
-    <div class="prods">
-      <div class="prod reveal"><div class="p-in"><div class="p-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div><h3>1 · Crea el presupuesto</h3><p>Del catálogo de tu oficio, ajustas cantidades y el total se calcula solo. O se lo dictas a la IA.</p></div></div>
-      <div class="prod reveal"><div class="p-in"><div class="p-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H8l-4 4V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><h3>2 · Firma por WhatsApp</h3><p>Le llega como un mensaje normal con un botón. Lo abre, lo revisa y firma con el dedo.</p></div></div>
-      <div class="prod reveal"><div class="p-in"><div class="p-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="2.5" y="5" width="19" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 9.5h19" stroke="currentColor" stroke-width="1.8"/></svg></div><h3>3 · Organiza</h3><p>Clientes, gastos y trabajos en un mismo sitio — sin post-its ni Excel.</p></div></div>
     </div>
   </div>
 </section>
@@ -281,16 +567,20 @@
   </div>
 </section>
 
-<section id="todo" class="sec-tint" aria-labelledby="reg-todo">
-  <div class="wrap">
-    <div class="sec-head"><span class="eyebrow">Todo en uno</span><h2 id="reg-todo">Seis herramientas. Una sola app.</h2><p>Desde tu primer presupuesto hasta llevar todo el negocio — sin saltar entre programas.</p></div>
-    <div class="prods">
-      <div class="prod reveal"><svg class="p-bg" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l4 4v14H6V3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6M9 16h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><div class="p-in"><div class="p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l4 4v14H6V3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6M9 16h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div><h3>Presupuestos y firma</h3><p>Créalos en 30 s del catálogo de tu oficio, con IA, y fírmalos por WhatsApp.</p></div></div>
-      <div class="prod reveal"><svg class="p-bg" viewBox="0 0 24 24" fill="none"><rect x="2.5" y="5" width="19" height="14" rx="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 9.5h19" stroke="currentColor" stroke-width="1.4"/></svg><div class="p-in"><div class="p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="2.5" y="5" width="19" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M2.5 9.5h19" stroke="currentColor" stroke-width="1.7"/></svg></div><h3>Cobros</h3><p>Tarjeta, Bizum o transferencia. Cobra trabajos completos o por adelantado, con recordatorios que persiguen solos.</p></div></div>
-      <div class="prod reveal"><svg class="p-bg" viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-3-6.24" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M8 12h4V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="p-in"><div class="p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-3-6.24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 12h4V8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>WhatsApp y bot</h3><p>Envía, recuerda y deja que el bot atienda a tus clientes y recoja solicitudes de presupuesto solo.</p></div></div>
-      <div class="prod reveal"><svg class="p-bg" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.4"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 6.5a3 3 0 0 1 0 5.5M18.5 19a4.6 4.6 0 0 0-3-4.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><div class="p-in"><div class="p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 6.5a3 3 0 0 1 0 5.5M18.5 19a4.6 4.6 0 0 0-3-4.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div><h3>Clientes y proveedores</h3><p>Fichas, historial y contactos de todos, siempre a mano y ligados a sus documentos.</p></div></div>
-      <div class="prod reveal"><svg class="p-bg" viewBox="0 0 24 24" fill="none"><path d="m12 2 8 4.5v9L12 20l-8-4.5v-9L12 2Zm-8 4.5 8 4.5 8-4.5M12 20v-9" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><div class="p-in"><div class="p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="m12 2 8 4.5v9L12 20l-8-4.5v-9L12 2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4 6.5 8 4.5 8-4.5M12 20v-9" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></div><h3>Productos y catálogo</h3><p>Tus precios y servicios listos para reutilizar en cada presupuesto — sin volver a teclearlos.</p></div></div>
-      <div class="prod reveal"><svg class="p-bg" viewBox="0 0 24 24" fill="none"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><div class="p-in"><div class="p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><h3>Gastos, informes y equipo</h3><p>Márgenes por trabajo, gastos y resumen semanal. Y tu equipo con roles (admin / técnico).</p></div></div>
+<section id="todo" aria-labelledby="reg-todo">
+  <div class="wrap relato relato-inv">
+    <div class="hueco escena" data-forma="firma" data-lista="#todo .pieza" aria-hidden="true"></div>
+    <div class="relato-txt">
+      <div class="sec-head"><h2 id="reg-todo">Seis herramientas. Una sola app.</h2><p>Desde tu primer presupuesto hasta llevar todo el negocio — sin saltar entre programas.</p></div>
+      <div class="pieza prod" data-forma="firma"><h3>Presupuestos y firma</h3><p>Créalos en 30 s del catálogo de tu oficio, con IA, y fírmalos por WhatsApp.</p></div>
+      <div class="pieza prod" data-forma="parte"><h3>Trabajos y albaranes</h3><p>Cada trabajo, con su cita y su técnico. El parte se hace en el móvil, con fotos y firma.</p></div>
+      <div class="pieza prod" data-forma="chat"><h3>WhatsApp</h3><p>El presupuesto sale por WhatsApp y, si tu cliente no contesta, YaQu se lo recuerda.</p></div>
+      <div class="pieza prod" data-forma="gente"><h3>Clientes y proveedores</h3><p>Fichas, historial y contactos de todos, siempre a mano y ligados a sus documentos.</p></div>
+      <div class="pieza prod" data-forma="caja"><h3>Productos y catálogo</h3><p>Tus precios y servicios listos para reutilizar en cada presupuesto — sin volver a teclearlos.</p></div>
+      <div class="pieza prod" data-forma="barras"><h3>Gastos, informes y equipo</h3><p>Margen de cada presupuesto, gastos y resumen semanal. Y tu equipo con roles (admin y operarios).</p></div>
+      <!-- Cobros: decisión del fundador (13-dic-2026, 13:13Z): «lo de la tarjeta y bizum pues habrá que ponerlo en
+           construcción». Sin verbo en presente, sin promesa y sin fecha (regla 24 · SCRUM-2047). -->
+      <div class="obra"><h3>Cobros <span class="obra-et">En construcción</span></h3><p>Tarjeta y Bizum, dentro de YaQu.</p></div>
     </div>
   </div>
 </section>
@@ -316,9 +606,9 @@
      denuncie; NO protege de publicidad engañosa. Una fila que no es verdad hoy es engaño aunque
      sea verdad dentro de dos sprints.
      ══════════════════════════════════════════════════════════════════════════════════════════ -->
-<section id="comparativa" class="sec-white" hidden data-propuesta="microcopy-sin-aprobar">
+<section id="comparativa" hidden data-propuesta="microcopy-sin-aprobar">
   <div class="wrap">
-    <div class="sec-head"><span class="eyebrow">PROPUESTA · La diferencia</span><h2>Tu libreta no firma, no cobra y no avisa.</h2><p>Seis situaciones de cualquier semana, y cómo se resuelven hoy.</p></div>
+    <div class="sec-head"><span class="eyebrow">PROPUESTA · La diferencia</span><h2>Tu libreta no firma ni avisa.</h2><p>Cinco situaciones de cualquier semana, y cómo se resuelven hoy.</p></div>
     <div class="cmp">
       <div class="cmp-head" aria-hidden="true"><span>La situación</span><span>Tu método actual</span><span>Con YaQu</span></div>
 
@@ -326,12 +616,6 @@
         <p class="cmp-sit" id="cmp-sit-firma">El cliente dice que él nunca autorizó ese trabajo.</p>
         <div class="cmp-cell"><svg class="cmp-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><p><span class="cmp-lbl">Tu método actual</span> Tu palabra contra la suya.</p></div>
         <div class="cmp-cell cmp-yaqu"><svg class="cmp-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="m8 12.2 2.6 2.6L16 9.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><p><span class="cmp-lbl">Con YaQu</span> Lo aceptó con su firma y su fecha, y la firma queda dentro del PDF.</p></div>
-      </div>
-
-      <div class="cmp-row" data-fila="cobro-pendiente" role="group" aria-labelledby="cmp-sit-cobro-pendiente">
-        <p class="cmp-sit" id="cmp-sit-cobro-pendiente">La factura lleva tres semanas sin pagarse y te da corte insistir.</p>
-        <div class="cmp-cell"><svg class="cmp-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><p><span class="cmp-lbl">Tu método actual</span> O llamas tú, o no llama nadie.</p></div>
-        <div class="cmp-cell cmp-yaqu"><svg class="cmp-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="m8 12.2 2.6 2.6L16 9.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><p><span class="cmp-lbl">Con YaQu</span> El recordatorio sale solo. Tú no tienes que ser el pesado.</p></div>
       </div>
 
       <div class="cmp-row" data-fila="presupuesto-sin-respuesta" role="group" aria-labelledby="cmp-sit-presupuesto-sin-respuesta">
@@ -361,25 +645,57 @@
   </div>
 </section>
 
-<section id="precios" class="sec-white" aria-labelledby="reg-precios">
+<section id="precios" aria-labelledby="reg-precios">
   <div class="wrap">
-    <div class="sec-head"><span class="eyebrow">Precios</span><h2 id="reg-precios">Un solo plan. Todo incluido.</h2><p>14 días gratis, sin tarjeta. Y sin letra pequeña.</p></div>
-    <div class="price-card">
-      <div class="founding" id="founding-banner" hidden>Oferta fundadores: <b>9,90 €/mes para siempre</b>, mientras mantengas la suscripción activa<span id="founding-plazas"> — quedan <b id="founding-left">–</b> plazas</span></div>
-      <span class="price-tag">YaQu Pro</span>
-      <div class="price-amt tnum">19,90 €<span> /mes</span></div>
-      <ul><li>Presupuestos y clientes ilimitados</li><li>Envío por WhatsApp + firma digital</li><li>Recordatorios automáticos de firma</li><li>Bot de WhatsApp y solicitudes entrantes</li><li>Clientes, proveedores, productos y gastos</li><li>Informes, márgenes y equipo con roles</li></ul>
-      <a href="/register.html" class="btn btn-primary landing-ancho-completo">Empieza gratis</a>
-      <p class="yearly">o 16,58 €/mes pagando el año (199 € · 2 meses gratis)</p>
+    <div class="sec-head"><h2 id="reg-precios">Un plan para cada tamaño de equipo</h2><p>14 días gratis, sin tarjeta. Y sin letra pequeña.</p><p class="anual">Pagando el año, 2 meses gratis.</p><p>Cobro con tarjeta (próximamente): 0,9&nbsp;% por cobro</p></div>
+    <div class="founding" id="founding-banner" hidden>Oferta fundadores en el plan Autónomo: <b>9,90 €/mes para siempre</b> (IVA&nbsp;incluido), mientras mantengas la suscripción activa<span id="founding-plazas" hidden> — quedan <b id="founding-left">–</b> plazas</span></div>
+    <!-- Precios aprobados por el fundador (13-dic-2026, 13:26:53Z) y con «Hablemos» (14:15:40Z); «IVA incluido» y sin rayas de «No incluido»:
+         SCRUM-2048 e (14-dic-2026, decisión delegada, Jira SCRUM-2048 c.23497); los TEXTOS siguen en la lista «antes → después»
+         de docs/master/SCRUM-2048.md. Los role= están porque en móvil la tabla se pinta con grid, y al cambiar
+         el display el navegador deja de anunciarla como tabla. -->
+    <table class="planes" role="table" aria-label="Planes y precios">
+      <thead role="rowgroup">
+        <tr role="row">
+          <td role="cell" class="planes-hueco"></td>
+          <th role="columnheader" scope="col"><span class="plan-n">Autónomo</span> <span class="plan-p tnum">19,90&nbsp;€<small>/mes IVA&nbsp;incluido</small></span> <span class="plan-a tnum">o 199&nbsp;€/año IVA&nbsp;incluido</span> <a href="/register.html" class="btn btn-primary plan-cta">Empieza gratis</a></th>
+          <th role="columnheader" scope="col"><span class="plan-n">Equipo</span> <span class="plan-p tnum">39&nbsp;€<small>/mes IVA&nbsp;incluido</small></span> <span class="plan-a tnum">o 390&nbsp;€/año IVA&nbsp;incluido</span> <a href="mailto:hola@yaqu.app?subject=Plan%20Equipo" class="btn btn-ghost plan-cta">Hablemos<span class="oculto"> del plan Equipo</span></a></th>
+          <th role="columnheader" scope="col"><span class="plan-n">Empresa</span> <span class="plan-p tnum">79&nbsp;€<small>/mes IVA&nbsp;incluido</small></span> <span class="plan-a tnum">o 790&nbsp;€/año IVA&nbsp;incluido</span> <a href="mailto:hola@yaqu.app?subject=Plan%20Empresa" class="btn btn-ghost plan-cta">Hablemos<span class="oculto"> del plan Empresa</span></a></th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+          <tr role="row"><th role="rowheader" scope="row">Personas que lo usan</th><td role="cell">1</td><td role="cell">hasta 5</td><td role="cell">hasta 15</td></tr>
+          <tr role="row"><th role="rowheader" scope="row">Equipo con roles (admin y operarios)</th><td role="cell"></td><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td></tr>
+          <tr role="row"><th role="rowheader" scope="row">Trabajos con cita y asignación a técnicos</th><td role="cell"></td><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td></tr>
+          <tr role="row"><th role="rowheader" scope="row">Partes de trabajo y albaranes con fotos y firma</th><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td></tr>
+          <tr role="row"><th role="rowheader" scope="row">Historial de cada trabajo: quién cambió qué y cuándo</th><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td></tr>
+          <tr role="row"><th role="rowheader" scope="row">Informes y márgenes</th><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td><td role="cell"><span class="si" aria-hidden="true"></span><span class="oculto">Incluido</span></td></tr>
+      </tbody>
+      <tbody role="rowgroup" class="aparte">
+        <tr role="row"><th role="rowheader" scope="rowgroup" colspan="4" class="aparte-t">Aparte del plan, solo si lo quieres</th></tr>
+          <tr role="row"><th role="rowheader" scope="row">Soporte: ayuda por correo, una revisión al mes y ajustes pequeños</th><td role="cell">9&nbsp;€/mes IVA&nbsp;incluido</td><td role="cell">19&nbsp;€/mes IVA&nbsp;incluido</td><td role="cell">39&nbsp;€/mes IVA&nbsp;incluido</td></tr>
+          <tr role="row"><th role="rowheader" scope="row">Puesta en marcha con 1 mes de seguimiento (pago único)</th><td role="cell">99&nbsp;€ IVA&nbsp;incluido</td><td role="cell">249&nbsp;€ IVA&nbsp;incluido</td><td role="cell">490&nbsp;€ IVA&nbsp;incluido</td></tr>
+      </tbody>
+    </table>
+    <div class="planes-pie">
+      <div class="price-card">
+        <h3>En todos los planes</h3>
+        <ul><li>Presupuestos ilimitados, enviados por WhatsApp y firmados desde el móvil</li><li>Recordatorio automático si el cliente no firma</li><li>Catálogo con tus precios de siempre</li><li>Clientes con su historial, y proveedores</li><li>Gastos con la foto del ticket</li><li>Tus datos son tuyos: exportar en CSV cuando quieras</li></ul>
+      </div>
+
+      <div class="medida">
+        <h3>A tu medida <span class="tnum">desde 149&nbsp;€/mes IVA&nbsp;incluido</span></h3>
+        <p>Para más de 15 personas, o necesidades propias. YaQu adaptado a tu empresa, con nosotros al lado.</p>
+        <a href="mailto:hola@yaqu.app?subject=Plan%20a%20tu%20medida" class="btn btn-ghost">Hablemos<span class="oculto"> del plan a tu medida</span></a>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="faq" class="sec-tint" aria-labelledby="reg-faq">
+<section id="faq" aria-labelledby="reg-faq">
   <div class="wrap">
-    <div class="sec-head"><span class="eyebrow">Preguntas</span><h2 id="reg-faq">Preguntas de compañeros de oficio</h2><p>Las que nos hacen de verdad.</p></div>
+    <div class="sec-head"><h2 id="reg-faq">Preguntas de compañeros de oficio</h2></div>
     <div class="faq">
-      <details open><summary>Ya mando presupuestos por WhatsApp gratis. ¿Para qué esto?</summary><div class="a">Exacto — por eso esto ES WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y albaranes en el mismo sitio.</div></details>
+      <details open><summary>Ya mando presupuestos por WhatsApp gratis. ¿Para qué esto?</summary><div class="a">Exacto — por eso esto es WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y albaranes en el mismo sitio.</div></details>
       <details><summary>¿Mis clientes tienen que instalar algo? Muchos son mayores.</summary><div class="a">Nada. Les llega un WhatsApp normal con un enlace: lo abren, ven el presupuesto y lo firman con el dedo.</div></details>
       <details><summary>¿Sirve para llevar todo mi negocio o solo presupuestos?</summary><div class="a">Todo: presupuestos y firma, más clientes, proveedores, productos, gastos, informes y equipo. Es tu herramienta de gestión completa, no solo para cotizar.</div></details>
       <details><summary>¿Y si un día lo dejo?</summary><div class="a">Sin permanencia. Tus datos son tuyos: clientes, presupuestos, trabajos y gastos se exportan en CSV cuando quieras.</div></details>
@@ -387,7 +703,7 @@
   </div>
 </section>
 
-<section class="cta-band" aria-labelledby="reg-cta"><div class="wrap"><h2 id="reg-cta">Tu próxima cotización, lista en 30 segundos</h2><p>Únete a los profesionales que cierran más trabajos sin perseguir presupuestos.</p><a href="/register.html" class="btn btn-primary btn-lg">Empezar gratis</a></div></section>
+<section class="cta-band" aria-labelledby="reg-cta"><div class="wrap"><h2 id="reg-cta">Tu próximo presupuesto, listo en 30 segundos</h2><div class="cta-lado"><p>Crea el primero hoy y mándaselo a tu cliente por WhatsApp.</p><a href="/register.html" class="btn btn-primary btn-lg">Empezar gratis</a></div></div></section>
 
 <!-- SCRUM-334 (F7) · CONTACTO — nace OCULTO y se activa rellenando `data-whatsapp`.
      El número NO se inventa aquí: un canal de WhatsApp que no contesta es peor que no
@@ -415,9 +731,11 @@
   <h2>¿Tienes una duda antes de empezar?</h2>
 </section>
 
-<footer><div class="wrap foot"><div class="c">© 2026 YaQu · Hecho en Madrid para los oficios 🇪🇸</div><div class="l"><a href="#como">Cómo funciona</a><a href="#todo">Todo en uno</a><a href="#precios">Precios</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></div></div></footer>
+<footer><div class="wrap foot"><div class="c">© 2026 YaQu · Hecho en Madrid para los oficios</div><div class="l"><a href="#como">Cómo funciona</a><a href="#todo">Todo en uno</a><a href="#precios">Precios</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></div></div></footer>
 
 <script src="/landing.js"></script>
+<script src="/portada.js" defer></script>
+<script src="/portada-dentro.js" defer></script>
 <script src="/js/atribucion.js" defer></script>
 <script src="/js/contacto-publico.js" defer></script>
 </body>

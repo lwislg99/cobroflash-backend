@@ -1,4 +1,18 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(npm run *)",
+      "PowerShell(npm run *)",
+      "Bash(node .agents/skills/impeccable/scripts/context.mjs)",
+      "Read(//tmp/**)",
+      "PowerShell(./node_modules/.bin/prisma generate)",
+      "PowerShell(npm test *)",
+      "PowerShell(git add *)",
+      "Bash(git fetch *)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

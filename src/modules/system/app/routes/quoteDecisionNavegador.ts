@@ -163,7 +163,7 @@ function pintarAceptado(conFirma){
     var sp=nuevo('p','sin-pago',T.sinPago);
     sp.style.color='#6b756f';sp.style.fontSize='14px';sp.style.margin='0 0 18px';caja.appendChild(sp);
   }
-  var a=nuevo('a','btn-share');a.target='_blank';a.rel='noopener';a.href=D.compartirUrl;
+  var a=nuevo('a',T.compartirSub?'btn-share btn-recomendar':'btn-share');a.target='_blank';a.rel='noopener';a.href=D.compartirUrl;
   var svg=document.createElementNS(SVG,'svg');
   svg.setAttribute('width','18');svg.setAttribute('height','18');
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','currentColor');
@@ -171,6 +171,9 @@ function pintarAceptado(conFirma){
   svg.appendChild(path);a.appendChild(svg);
   a.appendChild(document.createTextNode(T.compartir));
   caja.appendChild(a);
+  // SCRUM-2062 · la línea bajo «Recomendar a …». Solo si viene en los datos: con el «Compartir» de
+  // siempre no hay línea. Es un enlace a WhatsApp y nada más: pulsar NO avisa a ningún servidor.
+  if(T.compartirSub)caja.appendChild(nuevo('p','recomendar-sub',T.compartirSub));
   var card=document.querySelector('.card');card.textContent='';card.appendChild(caja);
 }
 var botonAceptar=document.getElementById('btn-accept');

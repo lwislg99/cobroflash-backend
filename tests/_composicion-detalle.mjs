@@ -221,6 +221,15 @@ export const ENMIENDAS = Object.freeze({
     fuente: 'docs/master/SCRUM-1938.md',
     enmiendaEnDiseno: true,
   },
+  // SCRUM-2046 (S2): la sección «Historial», POSTERIOR al §4. Pedido del piloto; rótulo y frases firmados
+  // en SCRUM-1656 c.23479, y que la ve solo el jefe. Enmienda ⑨ del diseño.
+  historial: {
+    motivo: 'Pedido del piloto (fundador, panel, 11-dic-2026 18:28Z): una pestaña de histórico con los '
+      + 'movimientos del trabajo y quién los hizo. Solo lectura y solo para el jefe. Rótulo «Historial» y '
+      + 'vacío firmados en SCRUM-1656 c.23479.',
+    fuente: 'docs/master/SCRUM-2046.md',
+    enmiendaEnDiseno: true,
+  },
   // SCRUM-917g: ésta no estaba en la lista porque el escáner de `<h3>` nunca la vio (su título se
   // escribía desde JS, en `jobAsignados.js`). Al leer las líneas de «El trabajo» aparece, y se
   // declara aquí con su decisión en vez de esconderla: es el selector de SCRUM-650, POSTERIOR al §4.

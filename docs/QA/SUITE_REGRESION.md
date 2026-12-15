@@ -212,7 +212,7 @@ consulta la BD), lo **renueva entre hijos** y lo **suelta al terminar**. Si lo e
 tomado, **no arranca**: sale con **código 5** diciendo quién lo tiene y desde cuándo.
 
 ```
-🔒 turno de staging TOMADO en "railway" por «DESKTOP-T5MONF5.32936» (caduca solo en 45 min).
+🔒 turno de staging TOMADO en "railway" por «DESKTOP-T5MONF5.32936» (caduca solo en 1h 42min).
 …
 🔓 turno de staging SOLTADO en "railway".
 ```
@@ -226,9 +226,9 @@ consulta de solo lectura antes de escribir una línea de código.
 **El TTL es el mecanismo principal, no un extra.** Soltar en un `finally` no basta: un
 `SIGKILL`, un portátil que se cierra o el timeout por hijo de SCRUM-181 no pasan por ahí. Sin
 caducidad, «otra sesión tiene el turno» se convertiría en «nadie puede correr la tanda hasta
-que alguien lo borre a mano». El TTL son 45 min, **derivados del hijo más lento**: si alguien
+que alguien lo borre a mano». El TTL lo **deriva el runner del hijo más lento** (`ttlParaTanda` = su límite + 10 min: con `HEAVY_MS` a 92 min, SCRUM-1890, son **102 min**; el suelo de la CLI sigue en 45): si alguien
 sube `GATED_CHILD_TIMEOUT_MS`, el TTL sube con él, o una tanda legítimamente larga caducaría su
-propio turno a mitad. El reloj es el de **Postgres** (`now()`), no el de cada portátil.
+propio turno a mitad. El reloj es el de **Postgres** (`now()`), no el de cada portátil. Un árbol anterior a SCRUM-1890 (`HEAVY_MS` a 45 min) necesita `GATED_CHILD_TIMEOUT_MS` para una tanda real de ~1.850 ficheros: el 30-nov-2026 el hijo QA tardó 61 min 9 s y la tanda iba con `10800000` (dato medido, no recomendación); desde SCRUM-1890 ya no hace falta.
 
 **Si el turno está tomado y sabes que esa sesión está muerta**, no hace falta esperar:
 
@@ -275,7 +275,7 @@ rama se copia, y algo que se copia deja de probar.
 **Lo que está APAGADO:** el guard que impediría cerrar una tarea sin ese recibo.
 
 ```bash
-node scripts/verificar-evidencia-tanda.mjs      # hoy: imprime el veredicto y sale 0
+node scripts/verificar-evidencia-tanda.mjs      # veredicto + márgenes por hijo: % del límite y del límite POR DEFECTO, con AVISO si lo superó (SCRUM-2070). Sin evidencia sale 1: ACTIVO = true en _evidencia-tanda.mjs
 YAQU_EVIDENCIA_TANDA=1 node scripts/…           # ensayo: bloquea de verdad, solo esa ejecución
 ```
 

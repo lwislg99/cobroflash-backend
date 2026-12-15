@@ -178,6 +178,7 @@ function renderSettingsView(container) {
     // entrada en el mapa.
     renderReferralCard(container);
     renderPublicProfileCard(panelDeSuperficie("renderPublicProfileCard")); // A14.1 (PERFIL-1): página pública + QR
+    renderRecomendarCard(panelDeSuperficie("renderRecomendarCard")); // SCRUM-2062: «Recomendar» tras firmar
     // SCRUM-138: "Descargar mis datos" se muda a Finanzas › Descargar datos
     // (public/dashboard/js/exportView.js). Es el entregable para el asesor y para una
     // inspección — dinero, no una preferencia de la cuenta — y aquí no lo encontraba nadie.
@@ -1702,6 +1703,126 @@ async function renderPublicProfileCard(container) {
   }
 
   paint();
+}
+
+// ── SCRUM-2062 · «Recomendar a {Negocio}» tras firmar ─────────────────────────────────────────────
+// Tras firmar, el cliente ve un botón que abre SU WhatsApp con el contacto del profesional ya escrito.
+// Decisión del fundador (14-dic): ENCENDIDO por defecto, con esta casilla para quitarlo, y un detalle
+// opcional que el profesional escribe con sus palabras. YaQu no gestiona, cobra ni descuenta nada (regla
+// 24): el detalle viaja tal cual, a su nombre. Se guarda en `merchants.flags` (sin esquema) por
+// `PUT /admin/merchant/recomendacion`, que escribe solo esa clave. Todo con `textContent`: el detalle lo
+// escribe el profesional y no pasa nunca por `innerHTML`.
+// Textos en un solo sitio (regla 39). Aprobados por el orquestador por delegación del fundador el
+// 15-dic-2026 (SCRUM-2062 comentario 23618). Ficha: docs/microcopy/2026-12-15-SCRUM-2062-recomendar-tras-firmar.md.
+const RECOMENDAR_COPY = {
+  titulo: 'Que te recomienden',
+  explicacion: 'Cuando un cliente firma tu presupuesto, ve un botón para pasarle tu contacto a un amigo por WhatsApp. Lo manda él desde su móvil: YaQu no envía nada.',
+  casilla: 'Mostrar “Recomendar” a mis clientes después de firmar',
+  detalleEtiqueta: 'Un detalle para quien llegue recomendado (opcional)',
+  detallePista: 'Va en el mensaje tal cual, a tu nombre. Lo cumples tú: YaQu no lo aplica ni lo cobra.',
+  guardar: 'Guardar',
+  guardando: 'Guardando…',
+  guardado: '✓ Guardado.',
+  error: 'No se pudo guardar. Inténtalo de nuevo.',
+};
+const RECOMENDAR_DETALLE_MAX = 140; // el mismo tope que `DETALLE_MAX` del servidor
+
+async function renderRecomendarCard(container) {
+  if (!container) return;
+  let m;
+  try { m = await apiRequest('/admin/merchant'); } catch { return; }
+  const pref = m && m.recomendarTrasFirmar;
+  if (!pref) return; // rol sin acceso: el perfil reducido no la trae
+
+  const card = document.createElement('div');
+  card.className = 'customers-card recomendar-card';
+
+  const h = document.createElement('h2');
+  h.className = 'j3e-96e52bd';
+  h.textContent = RECOMENDAR_COPY.titulo;
+  card.appendChild(h);
+
+  const p = document.createElement('p');
+  p.className = 'j3e-89d44d5';
+  p.textContent = RECOMENDAR_COPY.explicacion;
+  card.appendChild(p);
+
+  // La casilla, con la misma forma que `createToggle` (los avisos por correo), pero sin `innerHTML`.
+  const filaCasilla = document.createElement('div');
+  filaCasilla.className = 'field inline-checkbox';
+  const etiquetaCasilla = document.createElement('label');
+  etiquetaCasilla.className = 'recomendar-casilla';
+  const casilla = document.createElement('input');
+  casilla.type = 'checkbox';
+  casilla.id = 'rec-mostrar';
+  casilla.name = 'rec-mostrar';
+  casilla.checked = pref.mostrar !== false;
+  const textoCasilla = document.createElement('span');
+  textoCasilla.className = 'j3e-feec793';
+  textoCasilla.textContent = RECOMENDAR_COPY.casilla;
+  etiquetaCasilla.appendChild(casilla);
+  etiquetaCasilla.appendChild(textoCasilla);
+  filaCasilla.appendChild(etiquetaCasilla);
+  card.appendChild(filaCasilla);
+
+  const campo = document.createElement('div');
+  campo.className = 'j3e-da12f28 field';
+  const etiqueta = document.createElement('label');
+  etiqueta.setAttribute('for', 'rec-detalle');
+  etiqueta.textContent = RECOMENDAR_COPY.detalleEtiqueta;
+  const detalle = document.createElement('input');
+  detalle.type = 'text';
+  detalle.id = 'rec-detalle';
+  detalle.name = 'rec-detalle';
+  detalle.maxLength = RECOMENDAR_DETALLE_MAX;
+  detalle.value = pref.detalle || '';
+  const pista = document.createElement('p');
+  pista.className = 'j3e-2eadaff';
+  pista.textContent = RECOMENDAR_COPY.detallePista;
+  campo.appendChild(etiqueta);
+  campo.appendChild(detalle);
+  campo.appendChild(pista);
+  card.appendChild(campo);
+
+  const acciones = document.createElement('div');
+  acciones.className = 'j3e-0e184ba';
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.id = 'rec-guardar';
+  boton.className = 'btn btn-primary btn-sm recomendar-guardar'; // AB6: 44 px, en styles.css
+  boton.textContent = RECOMENDAR_COPY.guardar;
+  const avisoRecomendar = document.createElement('span');
+  avisoRecomendar.className = 'recomendar-aviso';
+  avisoRecomendar.setAttribute('role', 'status');
+  acciones.appendChild(boton);
+  acciones.appendChild(avisoRecomendar);
+  card.appendChild(acciones);
+
+  boton.addEventListener('click', async () => {
+    boton.disabled = true;
+    boton.textContent = RECOMENDAR_COPY.guardando;
+    avisoRecomendar.className = 'recomendar-aviso';
+    avisoRecomendar.textContent = '';
+    try {
+      const r = await apiRequest('/admin/merchant/recomendacion', {
+        method: 'PUT',
+        body: JSON.stringify({ mostrar: casilla.checked, detalle: detalle.value.trim() || null }),
+      });
+      const g = (r && r.recomendarTrasFirmar) || {};
+      casilla.checked = g.mostrar !== false;
+      detalle.value = g.detalle || '';
+      avisoRecomendar.className = 'recomendar-aviso recomendar-aviso--ok';
+      avisoRecomendar.textContent = RECOMENDAR_COPY.guardado;
+    } catch (e) {
+      avisoRecomendar.className = 'recomendar-aviso recomendar-aviso--error';
+      avisoRecomendar.textContent = mensajeParaPersona(e, RECOMENDAR_COPY.error);
+    } finally {
+      boton.disabled = false;
+      boton.textContent = RECOMENDAR_COPY.guardar;
+    }
+  });
+
+  container.appendChild(card);
 }
 
 // ── A14.2 · QR de la página pública (PNG 1024px → /p/:slug?src=qr) ─────────

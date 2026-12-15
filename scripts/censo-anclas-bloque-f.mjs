@@ -137,14 +137,14 @@ export const ANCLAS_F = {
     anclas: ['src/integrations/whatsapp.ts::sendWhatsAppTemplate'],
   },
   'heroe-f4/p#1': {
-    texto: 'Crea el presupuesto en 30 segundos, tu cliente lo firma desde el móvil y te paga — con tarjeta, Bizum o transferencia. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.',
-    anclas: SIN_ANCLA,
-    // 🔴 F4-3. «con tarjeta» es EXACTAMENTE lo que F5 descarto: reglas 18 y 23 — tarjeta real
-    // solo con Stripe Connect activo en ESE merchant, y `PAYMENTS_CONNECT_ENABLED` esta en
-    // `false` («OFF hasta CONNECT-1», `src/core/flags.ts`). Bizum va igual: `BIZUM_MANUAL_ENABLED`
-    // y `BIZUM_AUTO_ENABLED`, las dos en `false`. De los tres medios que promete la frase, el
-    // unico disponible hoy para un merchant real es la transferencia.
-    promete: 'CONNECT-1 (PAYMENTS_CONNECT_ENABLED) y C1-4 (BIZUM_MANUAL_ENABLED) — reglas 18 y 23',
+    texto: 'Crea el presupuesto en 30 segundos y tu cliente lo firma desde el móvil. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.',
+    anclas: ['src/modules/quotes/app/routes/quotes.routes.ts::signatureData'],
+    // F4-3, CERRADO el 15-dic-2026 (SCRUM-2060b): la frase decía «…y te paga — con tarjeta, Bizum o
+    // transferencia», una promesa de cobro que hoy no está construida para todos: tarjeta solo con Connect en ese
+    // comercio (reglas 18 y 23)
+    // (`PAYMENTS_CONNECT_ENABLED`, `BIZUM_MANUAL_ENABLED` y `BIZUM_AUTO_ENABLED` en `false`). Se
+    // QUITÓ esa cláusula, sin añadir nada. Lo que queda afirma la firma desde el móvil: su ancla es la del
+    // resto de textos que dicen lo mismo.
   },
   'heroe-f4/p#2': {
     texto: '14 días gratis Sin tarjeta',

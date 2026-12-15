@@ -341,9 +341,17 @@ export async function verifyMagicLink(token: string): Promise<string | null> {
   if (!session) return null;
   if (session.type !== 'magic_link') return null;
   if (session.usedAt) return null;
-  if (session.expiresAt < new Date()) return null;
+  const ahora = new Date();
+  if (session.expiresAt < ahora) return null;
 
-  await prisma.authSession.update({ where: { id: session.id }, data: { usedAt: new Date() } });
+  // SCRUM-1963 · Se gasta con una escritura CONDICIONAL, como el código (`canjearCodigoDeAcceso`): si el
+  // código de este correo, u otra pestaña con este enlace, la gastó entre la lectura y aquí, no se abre
+  // una segunda sesión con una sola credencial.
+  const gastada = await prisma.authSession.updateMany({
+    where: { id: session.id, usedAt: null, expiresAt: { gt: ahora } },
+    data: { usedAt: ahora },
+  });
+  if (gastada.count !== 1) return null;
 
   // La sesión nueva es del MISMO comercio y miembro que la fila gastada (regla 2): se pasan los dos
   // campos y nada más.

@@ -213,7 +213,7 @@ De ahí salen tres consecuencias que no se negocian:
 ## 3 · Lo que NO decide él
 
 - prisma/schema.prisma. Va por ① decisión → ② ALTER aditivo en las
-  TRES bases, que aplica el colaborador → ③ un solo PR. NUNCA ③ sin ②.
+  TRES bases (quién, en la A5) → ③ un solo PR. NUNCA ③ sin ②.
 - El camino de emisión fiscal: leerlo sí, modificarlo es STOP.
 - Dependencia o coste nuevo.
 - Infraestructura de producción.

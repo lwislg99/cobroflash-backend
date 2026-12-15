@@ -1,5 +1,44 @@
 // public/dashboard/js/plansView.js
 
+// SCRUM-2048 d · EL IVA, EN UN SOLO SITIO: en esta pantalla es cambiar esta línea. En `precios.html` y en
+// la portada es HTML estático, siempre con el mismo texto.
+// SCRUM-2048 e (14-dic-2026): «IVA incluido», no «+ IVA». Decisión delegada por el fundador al orquestador
+// (tarjeta auto-espera-sesion-2, 10:03:54Z; Jira SCRUM-2048 c.23497). Sólo el TEXTO: lo que cobra Stripe no
+// se toca aquí.
+const PLANES_IVA = 'IVA&nbsp;incluido';
+
+// Los planes de la portada (`index.html`, #precios), con sus mismos textos. AUTÓNOMO es el único que se
+// compra aquí, y su precio NO se escribe: sale del servidor (`plans[0]`, el plan `pro`), que es el que
+// cobra. Equipo y Empresa no tienen checkout: su botón abre un correo. Que las tres pantallas digan lo
+// mismo lo mira tests/scrum2048d-planes-en-las-tres-pantallas.test.mjs.
+const PLANES_HABLADOS = [
+  { nombre: 'Equipo', mes: '39', anual: '390' },
+  { nombre: 'Empresa', mes: '79', anual: '790' },
+];
+// Cada fila: rótulo y lo que dice en Autónomo · Equipo · Empresa (true = incluido, false = la celda va VACÍA).
+// SCRUM-2048 e: mientras el reparto por planes no esté en el código, la tabla dice sólo lo que cada plan
+// INCLUYE: nada de «No incluido» ni rayas. Partes, historial e informes los tiene hoy todo el que entra.
+const PLANES_FILAS = [
+  ['Personas que lo usan', '1', 'hasta 5', 'hasta 15'],
+  ['Equipo con roles (admin y operarios)', false, true, true],
+  ['Trabajos con cita y asignación a técnicos', false, true, true],
+  ['Partes de trabajo y albaranes con fotos y firma', true, true, true],
+  ['Historial de cada trabajo: quién cambió qué y cuándo', true, true, true],
+  ['Informes y márgenes', true, true, true],
+];
+const PLANES_APARTE = [
+  ['Soporte: ayuda por correo, una revisión al mes y ajustes pequeños', '9&nbsp;€/mes', '19&nbsp;€/mes', '39&nbsp;€/mes'],
+  ['Puesta en marcha con 1 mes de seguimiento (pago único)', '99&nbsp;€', '249&nbsp;€', '490&nbsp;€'],
+];
+const PLANES_EN_TODOS = [
+  'Presupuestos ilimitados, enviados por WhatsApp y firmados desde el móvil',
+  'Recordatorio automático si el cliente no firma',
+  'Catálogo con tus precios de siempre',
+  'Clientes con su historial, y proveedores',
+  'Gastos con la foto del ticket',
+  'Tus datos son tuyos: exportar en CSV cuando quieras',
+];
+
 async function renderPlansView(container) {
   container.innerHTML = `<div class="j3e-04391f0"><div class="j3e-d7275d8">Cargando plan…</div></div>`;
   let data;
@@ -19,7 +58,7 @@ async function renderPlansView(container) {
     container.querySelector('#toggle-annual')?.addEventListener('click',  () => { annual = true;  render(); });
 
     // Hay VARIOS .plan-btn (founding + Pro): querySelectorAll, no querySelector
-    // (que solo enganchaba el primero → el botón "Suscribirme 29€" quedaba mudo).
+    // (que solo enganchaba el primero → el botón «Suscribirme» quedaba mudo).
     container.querySelectorAll('.plan-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         const planId = e.currentTarget.dataset.plan;
@@ -34,7 +73,7 @@ async function renderPlansView(container) {
 }
 
 function buildPlansHtml({ currentPlan, planExpiresAt, plans, founding, suscripcionViva }, annual) {
-  const plan = plans[0]; // plan único Pro
+  const plan = plans[0]; // el plan `pro`: en esta pantalla, «Autónomo» (el único con checkout)
   if (!plan) return `<div class="empty-state"><div class="empty-state-title">Sin planes disponibles</div></div>`;
   // V0-4: founding visible solo si quedan plazas y aún no tiene plan de pago.
   // SCRUM-1402k (P2, c.20832): ni a quien ya tiene una suscripción viva. La decide el servidor
@@ -90,59 +129,53 @@ function buildPlansHtml({ currentPlan, planExpiresAt, plans, founding, suscripci
     <div class="j3e-857bdd4 customers-card">
       <div class="j3e-a2600b0">✅</div>
       <div>
-        <div class="j3e-b6de9e3">Plan activo: <strong>${currentPlan === 'founding' ? 'Founding (9,90 €/mes de por vida, mientras mantengas la suscripción activa)' : currentPlan === 'equipo' ? 'Equipo' : 'Pro'}</strong></div>
+        <div class="j3e-b6de9e3">Plan activo: <strong>${currentPlan === 'founding' ? 'Founding (9,90 €/mes de por vida, mientras mantengas la suscripción activa)' : currentPlan === 'equipo' ? 'Equipo' : 'Autónomo'}</strong></div>
         ${planExpiresAt ? `<div class="j3e-8ad4db4">Próxima renovación: ${new Date(planExpiresAt).toLocaleDateString('es', { day: '2-digit', month: 'long', year: 'numeric' })}</div>` : ''}
       </div>
     </div>
   `;
 
-  // Anual: el número grande es el equivalente MENSUAL (engancha más que el total del
-  // año); el total anual real va en la nota de ahorro y en el botón (lo que se cobra).
-  const heroAmount = annual ? fmtMoneyEs(plan.priceAnnual / 12) : fmtMoneyEs(plan.price);
-  const perLabel   = '/mes';
-  const ctaPrice   = annual ? `${plan.priceAnnual} €/año` : `${fmtMoneyEs(plan.price)}/mes`;
-  const saving     = annual ? `<div class="j3e-18b030c">${plan.priceAnnual} €/año facturado una vez · Ahorras 2 meses</div>` : '';
+  // El número grande es lo que se cobra en el periodo elegido, con las cifras de la portada; el otro
+  // periodo va debajo. `importes` recibe los dos precios ya escritos.
+  const importes = (mes, anual) => (annual
+    ? `<span class="planes-precio">${anual}<small>/año ${PLANES_IVA}</small></span>
+       <span class="planes-otro">Ahorras 2 meses</span>`
+    : `<span class="planes-precio">${mes}<small>/mes ${PLANES_IVA}</small></span>
+       <span class="planes-otro">o ${anual}/año ${PLANES_IVA}</span>`);
+  const ctaPrice = `${annual ? `${plan.priceAnnual} €/año` : `${fmtMoneyEs(plan.price)}/mes`} ${PLANES_IVA}`;
 
-  // SCRUM-1029 (regla 24): estas dos filas prometen cobro; en `receipt` (ES real, facturación
-  // apagada) YaQu no cobra por ninguna vía. Se OCULTAN para ese modo, no se reescriben (texto
-  // sustituto pendiente de firma, docs/master/SCRUM-1029.md).
-  const SOLO_SI_COBRA = new Set([
-    'Cobro integrado: el cliente paga desde el móvil',
-    'Recordatorios automáticos de cobro',
-  ]);
-  const features = [
-    'Presupuestos ilimitados con firma digital',
-    'Envío por WhatsApp con un toque',
-    'Cobro integrado: el cliente paga desde el móvil',
-    'Recordatorios automáticos de cobro',
-    'Gastos y margen por trabajo',
-    'Tus datos siempre exportables',
-    // SCRUM-406 · decía «Soporte por email y WhatsApp»; ese WhatsApp de soporte NO EXISTE en el
-    // código (ningún `wa.me` del producto apunta a YaQu). Se retira la mención, no se reescribe.
-    'Soporte por email',
-  ].filter((f) => window.appModoEmision !== 'receipt' || !SOLO_SI_COBRA.has(f));
+  const hablemos = (asunto, resto) => `<a class="btn btn-secondary planes-cta"
+    href="mailto:${window.CONTACTO_YAQU || 'hola@yaqu.app'}?subject=${encodeURIComponent(asunto)}">Hablemos<span class="planes-oculto"> ${resto}</span></a>`;
+
+  const celda = (v) => (v === true
+    ? '<td role="cell"><span class="planes-si" aria-hidden="true"></span><span class="planes-oculto">Incluido</span></td>'
+    : v === false
+      ? '<td role="cell"></td>'
+      : `<td role="cell">${v}</td>`);
+  const fila = ([rotulo, ...celdas]) => `<tr role="row"><th role="rowheader" scope="row">${rotulo}</th>${celdas.map(celda).join('')}</tr>`;
 
   // SCRUM-1164 (#7) · la misma regla que las dos filas de arriba, y se quedó fuera: «cobras con
   // tarjeta · Bizum y transferencia» describe cobros que en `receipt` no ocurren por ninguna vía
   // (regla 24). Se oculta, no se reescribe.
+  // SCRUM-2048 e (14-dic-2026): donde la línea de arriba no se pinta (`receipt`), la comisión se anuncia como lo que
+  // es, algo que aún no se puede usar. Texto elegido por el fundador (tarjeta comision-tarjeta-portada,
+  // 11:27:15Z, «proximamente»); el mismo que la portada y `precios.html`. La rama de la comisión real no cambia.
   const notaComision = window.appModoEmision === 'receipt'
-    ? ''
-    : '<div class="j3e-0855863">+ 0,9 % solo cuando cobras con tarjeta · Bizum y transferencia, gratis</div>';
+    ? '<p class="planes-nota">Cobro con tarjeta (próximamente): 0,9&nbsp;% por cobro</p>'
+    : '<p class="planes-nota">+ 0,9 % solo cuando cobras con tarjeta · Bizum y transferencia, gratis</p>';
 
-  // V0-4 (W1): banner founding sobre Pro — 9,90 €/mes de por vida, contador REAL
+  // V0-4 (W1): banner founding sobre Pro. El texto, el de la portada (SCRUM-2048). Las plazas que quedan,
+  // sólo si alguien ha comprado DE VERDAD: la regla de SCRUM-330, que aquí faltaba («Quedan 20 de 20»).
+  const pintarPlazas = showFounding && founding.taken > 0;
   const foundingHtml = showFounding ? `
-    <div class="j3e-58d699c customers-card">
-      <div class="j3e-9cea5ce">
-        <div class="j3e-a1b26d5">
-          Oferta founding: <span class="j3e-3131eb0">19,90 €</span>
-          <span class="j3e-4ff818f"> 9,90 €/mes</span> de por vida, mientras mantengas la suscripción activa
-        </div>
-        <span class="j3e-867572a">
-          Quedan ${founding.seatsLeft} de ${founding.seatsTotal} plazas
-        </span>
+    <div class="planes-oferta">
+      <div>
+        Oferta fundadores en el plan Autónomo: <s>19,90&nbsp;€</s>
+        <strong>9,90&nbsp;€/mes para siempre</strong> (${PLANES_IVA}), mientras mantengas la suscripción activa
+        ${pintarPlazas ? `<span class="planes-plazas">Quedan ${founding.seatsLeft} de ${founding.seatsTotal} plazas</span>` : ''}
       </div>
-      <button class="j3e-3350dfb plan-btn" data-plan="founding">
-        Quiero mi plaza founding — 9,90 €/mes
+      <button class="btn-secondary plan-btn planes-cta" data-plan="founding">
+        Quiero mi plaza founding — 9,90&nbsp;€/mes ${PLANES_IVA}
       </button>
     </div>
   ` : '';
@@ -164,37 +197,48 @@ function buildPlansHtml({ currentPlan, planExpiresAt, plans, founding, suscripci
           </div>
         </div>
 
-        <div class="${isCurrent ? 'j3e-7130325' : 'j3e-9f77f85'}">
-          ${isCurrent ? `<div class="j3e-2d05b1d">Plan actual</div>` : ''}
-          <div class="j3e-69e7d1c">Plan Pro</div>
-          <div class="j3e-9a17a94">
-            ${heroAmount}<span class="j3e-80cddd9">${perLabel}</span>
-          </div>
-          ${notaComision}
-          ${saving}
-          <div class="j3e-a83343d">Todo incluido · Sin límites</div>
-        </div>
-
-        <ul class="j3e-2a5a0b5">
-          ${features.map(f => `
-            <li class="j3e-3cc20a6">
-              <span class="j3e-3999e17">✓</span> ${f}
-            </li>
-          `).join('')}
-        </ul>
-
-        ${!conSuscripcion ? `
-          <button class="j3e-bc1a03e btn-primary plan-btn" data-plan="${plan.id}">
-            Suscribirme — ${ctaPrice}
-          </button>
-          <p class="j3e-85eb928">
-            Sin permanencia · Cancela cuando quieras
-          </p>
-        ` : `
-          <button id="portal-btn" class="j3e-0466783 btn-secondary">
+        ${!conSuscripcion ? `<p class="planes-nota">Sin permanencia · Cancela cuando quieras</p>` : `
+          <button id="portal-btn" class="planes-gestionar btn-secondary">
             Gestionar suscripción / facturación
           </button>
         `}
+        ${notaComision}
+
+        <table class="planes" role="table" aria-label="Planes y precios">
+          <thead role="rowgroup">
+            <tr role="row">
+              <td role="cell" class="planes-hueco"></td>
+              <th role="columnheader" scope="col">
+                <span class="planes-nombre">Autónomo</span>
+                ${importes(fmtMoneyEs(plan.price), `${plan.priceAnnual}&nbsp;€`)}
+                ${isCurrent ? '<span class="planes-actual">Plan actual</span>' : ''}
+                ${!conSuscripcion ? `<button class="btn-primary btn-sm plan-btn planes-cta" data-plan="${plan.id}">Suscribirme<span class="planes-oculto"> — ${ctaPrice}</span></button>` : ''}
+              </th>
+              ${PLANES_HABLADOS.map((p) => `<th role="columnheader" scope="col">
+                <span class="planes-nombre">${p.nombre}</span>
+                ${importes(`${p.mes}&nbsp;€`, `${p.anual}&nbsp;€`)}
+                ${hablemos(`Plan ${p.nombre}`, `del plan ${p.nombre}`)}
+              </th>`).join('')}
+            </tr>
+          </thead>
+          <tbody role="rowgroup">${PLANES_FILAS.map(fila).join('')}</tbody>
+          <tbody role="rowgroup">
+            <tr role="row"><th role="rowheader" scope="rowgroup" colspan="4" class="planes-titulo">Aparte del plan, solo si lo quieres</th></tr>
+            ${PLANES_APARTE.map(([rotulo, ...precios]) => fila([rotulo, ...precios.map((v) => `${v} ${PLANES_IVA}`)])).join('')}
+          </tbody>
+        </table>
+
+        <div class="planes-pie">
+          <section>
+            <h3 class="planes-titulo">En todos los planes</h3>
+            <ul class="planes-lista">${PLANES_EN_TODOS.map((t) => `<li>${t}</li>`).join('')}</ul>
+          </section>
+          <section>
+            <h3 class="planes-titulo">A tu medida <span class="planes-desde">desde 149&nbsp;€/mes ${PLANES_IVA}</span></h3>
+            <p class="planes-medida">Para más de 15 personas, o necesidades propias. YaQu adaptado a tu empresa, con nosotros al lado.</p>
+            ${hablemos('Plan a tu medida', 'del plan a tu medida')}
+          </section>
+        </div>
       </div>`}
 
       ${currentPlan !== 'trial' && (!conSuscripcion || ocultaPro) ? `

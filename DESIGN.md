@@ -235,6 +235,7 @@ Sistema **estratificado pero suave**: las superficies descansan planas con un bo
 - **Don't** look de plantilla genérica / Bootstrap / "hecho por IA": cards grises planas idénticas, azul Bootstrap, sombras duras, espaciado a ojo.
 - **Don't** saturar: nada de degradados llamativos por todas partes ni varios acentos compitiendo. El verde→cian es un acento puntual, no un fondo.
 - **Don't** gris azulado de oficina como fondo (Regla del Neutro Cálido); nada de modo oscuro como base.
+  - **Excepción, solo la portada pública (`public/index.html`, SCRUM-2048):** va en oscuro. Decisión del fundador (13-dic-2026, 14:15:40Z, tarjeta `portada-decisiones`): oscuro SOLO en la portada, si pasa AA. La firma el orquestador por delegación, con la auditoría delante: 468 medidas de texto y 52 anillos de foco, 0 por debajo (peor cuerpo 4,67 · grande 3,30 · foco 4,67). Sus tokens de noche viven en `public/landing.css` y no salen de ahí. El panel, los documentos y las demás páginas siguen en claro. Si cambia un color de la portada, se repite `docs/master/evidencias/SCRUM-2048/auditar-contraste.mjs`.
 - **Don't** que parezca un juguete: maneja dinero, cero infantilismo.
 - **Don't** pintar dinero ni datos clave en gris claro "por elegancia": es el motivo nº1 de que un diseño se lea mal.
 - **Don't** sombras de alto contraste tipo 2014; usar las suaves y estratificadas de Elevation.

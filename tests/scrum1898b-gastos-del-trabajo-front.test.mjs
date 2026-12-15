@@ -115,7 +115,9 @@ test('SCRUM-1898b (a) · 🔴 el operario ve el modal CORTO: título, foto con c
   assert.equal(botonPorTexto(modal, 'Guardar gasto').length, 1, '🔴 falta «Guardar gasto»');
   const camara = doc.getElementById('gasto-corto-foto');
   assert.ok(camara, '🔴 falta el input de la foto');
-  assert.equal(camara.getAttribute('capture'), 'environment', '🔴 la foto no abre la cámara trasera (capture)');
+  // SCRUM-2045 (petición del PILOTO-1, 11-dic-2026): sin `capture`, el móvil deja hacer la foto O
+  // elegirla de la galería. Hasta entonces este test fijaba lo contrario (abrir la cámara trasera).
+  assert.equal(camara.getAttribute('capture'), null, '🔴 lleva capture: en el móvil no deja elegir de la galería');
   assert.ok(doc.getElementById('gasto-corto-concepto') && doc.getElementById('gasto-corto-importe'),
     '🔴 faltan concepto o importe');
   assert.ok(textoDe(modal).includes('Avería calentador'), 'el modal dice de qué trabajo es');
@@ -195,8 +197,10 @@ test('SCRUM-1898b (a) · 🔴 el jefe abre su modal COMPLETO y el alta lleva `jo
 //   · SOLO EL JEFE ve: quién lo apuntó, «○ sin valorar / ✓ en el presupuesto {N}» y el pie firmado
 //     «Coste {X} · Valorado {Y}» (nº36). El estado sale de `valoradoEn` (servidor, #3556), y se lee
 //     FAIL-CLOSED: si la fila no lo trae, ni ○ ni ✓ ni pie (no se afirma lo que no se ha mirado).
+// SCRUM-2017 · `invoiceId: null`: la fila de `GET /admin/jobs/:id/gastos` lo trae desde SCRUM-1980 F2
+// (`CAMPOS_DE_LA_LISTA`), y el panel del editor no ofrece una fila sin él (fail-closed).
 const G = (extra) => Object.assign({ currency: 'EUR', date: '2026-12-02T10:00:00Z', tieneFoto: false,
-  jobId: 7, quoteId: null, teamMemberId: null }, extra);
+  jobId: 7, quoteId: null, teamMemberId: null, invoiceId: null }, extra);
 const filasDe = (r) => todos(r.contenedor).filter((n) => n.dataset && n.dataset.gasto);
 const filaDel = (r, id) => filasDe(r).find((f) => f.dataset.gasto === String(id));
 const valorados = () => [

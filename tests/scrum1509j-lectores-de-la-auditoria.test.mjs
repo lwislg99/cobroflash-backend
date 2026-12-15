@@ -32,6 +32,9 @@ const METODOS_DE_LECTURA = new Set([
 
 // fichero · función que lo contiene · cuántas lecturas · por qué puede fiarse de la fila
 export const LECTORES_CONOCIDOS = [
+  // SCRUM-2046 · el historial del trabajo. Se fía porque solo ENSEÑA: si una fila no se llegó a escribir,
+  // falta una línea en la pestaña del jefe; nada se decide, se cobra ni se repite por ella.
+  { fichero: 'src/modules/jobs/domain/historialDelTrabajo.ts', funcion: 'historialDelTrabajo', lecturas: 1 },
   // `portabilidad_*` se escriben ESPERANDO la escritura (no por `recordAudit`), SCRUM-1508 c.18868.
   { fichero: 'src/modules/exports/domain/portabilidadRegistro.ts', funcion: 'solicitudesPendientes', lecturas: 2 },
   // `sellado_fallido` como tope del reintento: tiene un segundo cinturón que no depende de la

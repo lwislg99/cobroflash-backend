@@ -166,7 +166,7 @@ export async function sendFirstPaymentEmail(merchantId: number): Promise<Resulta
   const facturaAlCobrar = getEmissionMode(m) !== 'receipt';
   const html = wrap(`
     <p>¡Gracias por confiar en YaQu, ${m.name || ''}! 🚀</p>
-    <p>Ya tienes el plan <strong>Pro</strong> activo. 5 cosas que quizá no sabías:</p>
+    <p>Ya tienes el plan <strong>Autónomo</strong> activo. 5 cosas que quizá no sabías:</p>
     <ul>
       <li>La IA puede redactar tus cotizaciones a partir de una descripción.</li>
       <li>Puedes ofrecer 3 opciones de precio (Good/Better/Best) y cierras más.</li>
@@ -175,7 +175,8 @@ export async function sendFirstPaymentEmail(merchantId: number): Promise<Resulta
       <li>Puedes invitar a tu equipo con roles.</li>
     </ul>
   `, { label: 'Ir a mi panel', url: DASHBOARD_URL }, facturaAlCobrar);
-  const r = await sendEmail(m.id, m.email, 'Bienvenido al plan Pro de YaQu', html);
+  // SCRUM-2048 e: el plan se llama «Autónomo» al hablarle a la persona (Jira SCRUM-2048 c.23497); la clave sigue siendo `pro`.
+  const r = await sendEmail(m.id, m.email, 'Bienvenido al plan Autónomo de YaQu', html);
   if (r.enviado) await markSent(m.id, m.lifecycleEmailsSent, 'firstPayment');
   return r;
 }
@@ -266,7 +267,7 @@ export async function runLifecycleEmails(): Promise<ParteDeAvisos> {
       if (isTrial && age >= 12 && !alreadySent(m, 'day12')) {
         const html = wrap(`
           <p>Hola ${m.name || ''},</p>
-          <p>Te quedan unos 2 días de prueba. Si activas el plan Pro, sigues con cotizaciones y facturas ilimitadas, cobro integrado y soporte. Si no, dejarás de poder crear presupuestos nuevos y de enviar presupuestos y albaranes por WhatsApp. El resto del panel sigue funcionando: tus cobros, tus clientes y tus datos siguen ahí.</p>
+          <p>Te quedan unos 2 días de prueba. Si activas el plan Pro, sigues creando presupuestos y facturas sin límite, y con soporte. Si no, dejarás de poder crear presupuestos nuevos y de enviar presupuestos y albaranes por WhatsApp. El resto del panel sigue funcionando: tus cobros, tus clientes y tus datos siguen ahí.</p>
         `, { label: 'Activar plan Pro', url: `${DASHBOARD_URL}#plans` }, puedeCobrar);
         const r = await sendEmail(m.id, m.email, 'Solo 2 días de prueba en YaQu', html);
         if (anotarEnvio(parte, m.email, r)) await markSent(m.id, m.lifecycleEmailsSent, 'day12');

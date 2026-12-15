@@ -9,6 +9,8 @@ import { notFoundPageHtml, AVISOS_CSS, rutaDeAviso, cacheDelAviso, type HojaDeAv
 import { isFlagEnabled } from './core/flags';
 import { decidirAvisoBizum } from './modules/billing/domain/avisoBizumSinTelefono'; // SCRUM-328
 import { viasDeCobro } from './modules/billing/domain/viasDeCobro'; // SCRUM-519
+import { z } from 'zod'; // SCRUM-2062 · cuerpo de PUT /admin/merchant/recomendacion
+import { preferenciaDeRecomendar, guardarPreferenciaDeRecomendar, DETALLE_MAX } from './modules/system/domain/recomendarTrasFirmar'; // SCRUM-2062
 // SCRUM-300 (C5): microcopy del albarán servida al dashboard vanilla desde su fuente única.
 import { ALBARAN_AYUDAS, ALBARAN_ROTULOS, PARTE_AYUDAS, firmanteCalidadOpciones } from './modules/jobs/domain/albaranFirmante';
 import { cubosDeMetodo, opcionesDeMetodoDeclarable, ROTULO_SIN_METODO } from './modules/billing/domain/metodoDeCobro';
@@ -88,6 +90,7 @@ import customersAdminRouter from './modules/system/app/routes/customersAdmin.rou
 import silencioRouter from './modules/messaging/app/routes/silencio.routes'; // SCRUM-1915 ②
 import quotesAdminRouter from './modules/system/app/routes/quotesAdmin.routes';
 import fotosDelPresupuestoRouter from './modules/quotes/app/routes/fotosDelPresupuesto.routes'; // SCRUM-1981 (a)
+import borrarTrabajoRouter from './modules/jobs/app/routes/borrarTrabajo.routes'; // SCRUM-2007 (1.ª mitad)
 import invoicesAdminRouter from './modules/system/app/routes/invoicesAdmin.routes';
 import cobrosAdminRouter from './modules/billing/app/routes/cobrosAdmin.routes'; // SCRUM-285 (B4)
 import productsAdminRouter from './modules/products/app/routes/products.routes';
@@ -622,6 +625,8 @@ mountAdmin(app, '/admin/ia',         iaAdminRouter); // S1: SCRUM-1925 — qué 
 mountAdmin(app, '/admin/expenses',   expensesRouter);
 mountAdmin(app, '/admin/bot',        botAdminRouter); // A8.3: handoffs pendientes del bot
 mountAdmin(app, '/admin/jobs',       jobsRouter);    // A13 (JOB-1): trabajos
+// SCRUM-2007 · eliminar un trabajo VACÍO (solo el jefe), en su fichero: fuera del router que emite facturas.
+mountAdmin(app, '/admin/jobs',       borrarTrabajoRouter);
 mountAdmin(app, '/admin/albaranes',  albaranesRouter); // SCRUM-14 (ALBARAN-1): partes de trabajo NO fiscales
 // SCRUM-652 (T3 fase C) · EL PARTE DE TRABAJO, que hasta hoy no tenia llamador.
 // OJO con el comentario de la linea de arriba: llama «partes de trabajo» a los ALBARANES, y desde
@@ -766,7 +771,33 @@ app.get('/admin/merchant', async (req, res, next) => {
         merchant: { id: merchant.id, country: merchant.country },
       }),
     });
-    return res.json({ ...merchant, publicProfileEnabled, viasDeCobro: vias });
+    // SCRUM-2062 · «Recomendar a {Negocio}» tras firmar: la preferencia YA LEÍDA (por defecto ON),
+    // por lo mismo que `publicProfileEnabled`: el navegador no reimplementa la regla, la recibe.
+    const recomendarTrasFirmar = preferenciaDeRecomendar(merchant.flags);
+    return res.json({ ...merchant, publicProfileEnabled, viasDeCobro: vias, recomendarTrasFirmar });
+  } catch (err) { return next(err); }
+});
+
+// PUT /admin/merchant/recomendacion — SCRUM-2062 · la casilla «Recomendar» de Ajustes y su detalle.
+// Solo el jefe (como el resto del perfil). Escribe SOLO la clave `RECOMENDAR_TRAS_FIRMAR` de
+// `merchants.flags`, en una sentencia y de SU merchant (regla 2). Sin esquema nuevo.
+const recomendacionSchema = z.object({
+  mostrar: z.boolean(),
+  detalle: z.string().max(DETALLE_MAX).nullable().optional(),
+}).strict();
+app.put('/admin/merchant/recomendacion', requireRole('admin'), async (req, res, next) => {
+  try {
+    // Las dos claves, a la vista: el censo de SCRUM-1185 cruza lo que la pantalla manda con lo que la ruta lee.
+    const { mostrar, detalle } = (req.body ?? {}) as { mostrar?: unknown; detalle?: unknown };
+    const sobrantes = Object.keys(req.body ?? {}).filter((k) => k !== 'mostrar' && k !== 'detalle');
+    if (sobrantes.length) return res.status(400).json({ error: 'validation_error', details: { sobrantes } });
+    const parsed = recomendacionSchema.safeParse({ mostrar, detalle });
+    if (!parsed.success) return res.status(400).json({ error: 'validation_error', details: parsed.error.flatten() });
+    const guardada = await guardarPreferenciaDeRecomendar(prisma, req.merchantId, {
+      mostrar: parsed.data.mostrar,
+      detalle: parsed.data.detalle ?? null,
+    });
+    return res.json({ recomendarTrasFirmar: guardada });
   } catch (err) { return next(err); }
 });
 

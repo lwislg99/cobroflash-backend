@@ -230,7 +230,11 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
   // A.4 (SCRUM-1725i) · las pestañas de ESTADO, con su cuenta.
   // SCRUM-2009 · CAMBIA DE EXIGENCIA (D1-A y T1, SCRUM-2006 c.23354). Era «Todos» (pulsada) + las cinco
   // de la ficha. Ahora: «Por hacer» (pulsada al entrar) + las cinco de la ficha + «Todos» al final.
-  const ESTADOS_DE_LA_FICHA = [['pendiente_agendar', 'Sin agendar'], ['agendado', 'Agendado'], ['en_curso', 'En curso'], ['terminado', 'Terminado'], ['cerrado', 'Cerrado']];
+  // SCRUM-2010 B1 · CAMBIA DE EXIGENCIA OTRA VEZ (decision-2010-estados = «b» del fundador, eventos.log
+  // 2026-12-11T07:03:38.048Z; OK del orquestador al cambio, encargo del 11-dic). La tira es EXACTAMENTE
+  // Por hacer · En curso · Terminado · Cerrado · Todos: «Sin agendar» y «Agendado» se ven «Por hacer» y
+  // ya no tienen pestaña suelta. Igual de estricta: rótulos, orden, cuentas y pulsada, por igualdad exacta.
+  const ESTADOS_DE_LA_FICHA = [['en_curso', 'En curso'], ['terminado', 'Terminado'], ['cerrado', 'Cerrado']];
   const pestanasEsperadas = [{ rotulo: 'Por hacer', n: String(TRABAJOS.filter((j) => PESTANAS_POR_HACER.includes(j.status)).length), pulsada: 'true' }]
     .concat(ESTADOS_DE_LA_FICHA.map(([estado, rotulo]) => ({ rotulo, n: String(TRABAJOS.filter((j) => j.status === estado).length), pulsada: 'false' })))
     .concat([{ rotulo: 'Todos', n: String(TRABAJOS.length), pulsada: 'false' }]);
@@ -324,7 +328,9 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
       await pulsar(bPorHacer);
       await espera(120);
       const enPorHacer = await loQueSeVe();
-      const etiquetas = await page.evaluate((s) => s.map((x) => window.jobStatusMeta(x).label), PESTANAS_POR_HACER);
+      // SCRUM-2010 B1 · las etiquetas, LITERALES y no leídas del producto: leídas de jobStatusMeta, el guard
+      // aceptaba cualquier rótulo que el código dijera. Ahora el estado sin empezar SOLO puede decir «Por hacer».
+      const etiquetas = ['Por hacer', 'En curso'];
       const n = TRABAJOS.filter((j) => PESTANAS_POR_HACER.includes(j.status)).length;
       if (enPorHacer.pildoras.length === n && enPorHacer.pildoras.every((p) => etiquetas.includes(p)) && !enPorHacer.plegados && enPorHacer.pulsadas.join() === 'Por hacer') bien(`A.4 «Por hacer» enseña sus ${n}: ${[...new Set(enPorHacer.pildoras)].join(' · ')}`);
       else mal(`A.4 pestaña «Por hacer»: ${JSON.stringify(enPorHacer)} (esperaba ${n} filas de ${etiquetas.join(' / ')})`);
@@ -405,11 +411,21 @@ titulo('B · columnas (B.1) · técnico en la línea del cliente (B.2) · una p�
   if (!celdas.length) nosupe('B.3 el banco no pinta ninguna fila: no se puede contar píldoras.');
   else if (sinUna.length) mal(`B.3 ${sinUna.length} de ${celdas.length} filas no llevan exactamente UNA píldora: ${sinUna.map((c) => `${c.cliente} ×${c.pildoras}`).join(' · ')}`);
   else bien(`B.3 exactamente una píldora por fila en ${celdas.length} de ${celdas.length} filas`);
-  if (!f4 || f4.fecha !== '') mal(`B.3 un Trabajo sin fecha enseña «${f4 && f4.fecha}» en Fecha (esperaba nada)`);
-  else bien('B.3 sin fecha, la celda Fecha está vacía');
+  // SCRUM-2010 B1 · CAMBIA DE EXIGENCIA (decision-2010-estados = «b», 2026-12-11T07:03:38.048Z; «Sin fecha»
+  // firmado por el orquestador por delegación, SCRUM-1656 c.23380; OK del orquestador al cambio). Era «la celda
+  // vacía»; desde que la píldora dice «Por hacer» con y sin fecha, la celda vacía ya no distingue nada: un
+  // «Por hacer» sin fecha DICE «Sin fecha». Más estricta que antes: TODOS los sin fecha del fixture (4, 5 y 6,
+  // no solo el 4), texto EXACTO, y ningún trabajo con fecha puede decir «Sin fecha».
+  const sinFechaIds = TRABAJOS.filter((j) => !j.scheduledAt && PESTANAS_POR_HACER.includes(j.status)).map((j) => j.id);
+  const malSinFecha = sinFechaIds.map(deCliente).filter((c) => !c || c.fecha !== 'Sin fecha');
+  if (!sinFechaIds.length) nosupe('B.3 el fixture no trae ningún «Por hacer» sin fecha: no se puede medir «Sin fecha».');
+  else if (malSinFecha.length) mal(`B.3 un Trabajo sin fecha no dice «Sin fecha» en Fecha: ${sinFechaIds.map((id) => `${id}=«${(deCliente(id) || {}).fecha}»`).join(' · ')}`);
+  else bien(`B.3 sin fecha, la celda Fecha dice «Sin fecha» en los ${sinFechaIds.length} (${sinFechaIds.join(', ')})`);
   const f3 = deCliente(3);
-  if (!f3 || !f3.fecha) mal('B.3 un Trabajo con fecha no la enseña');
-  else bien(`B.3 con fecha, la enseña: «${f3.fecha}»`);
+  const conFechaQueDiceSinFecha = celdas.filter((c) => /Sin fecha/.test(c.fecha || '') && !sinFechaIds.some((id) => POR_ID.get(id).customer.name === c.cliente));
+  if (!f3 || !f3.fecha || /Sin fecha/.test(f3.fecha)) mal(`B.3 un Trabajo con fecha no la enseña: «${f3 && f3.fecha}»`);
+  else if (conFechaQueDiceSinFecha.length) mal(`B.3 dicen «Sin fecha» trabajos que SÍ tienen fecha: ${conFechaQueDiceSinFecha.map((c) => c.cliente).join(' · ')}`);
+  else bien(`B.3 con fecha, la enseña: «${f3.fecha}», y ninguno con fecha dice «Sin fecha»`);
 
   // B.4 · la cifra grande es LO QUE FALTA, y debajo «de total»
   for (const id of [1, 3, 8]) {

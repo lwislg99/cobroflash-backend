@@ -67,7 +67,12 @@ function mundo({ jobs, invoices, quotes }) {
       },
       findUnique: async () => null,
       findFirst: async () => null,
+      // SCRUM-2016 · el cobrado lee ahora también las facturas que llegan por parte o gasto. Estos
+      // mundos no tienen ninguna: las tres lecturas nuevas, VACÍAS. Ninguna aserción cambia.
+      findMany: async () => [],
     },
+    parteTrabajo: { findMany: async () => [] },
+    expense: { findMany: async () => [] },
     // SCRUM-195 (rebanada 1): la pertenencia se lee por `Quote.jobId`, asi que el doble
     // necesita el `findMany` que antes no hacia falta. Se ANADE, no se toca ninguna asercion:
     // lo que estos tests afirman —que `quotesDelJob` es el unico punto, que la agregacion pide

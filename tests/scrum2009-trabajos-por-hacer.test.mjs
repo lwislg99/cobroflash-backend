@@ -85,7 +85,9 @@ test('SCRUM-2009 ① · Trabajos abre en «Por hacer» (T1): delante, pulsada, y
     const v = await montar(rol);
     const alEntrar = v.leer();
     assert.deepEqual(alEntrar.pestanas,
-      ['Por hacer 6', 'Sin agendar 1', 'Agendado 3', 'En curso 2', 'Terminado 1', 'Cerrado 1', 'Todos 8'],
+      // SCRUM-2010 B1 (decision-2010-estados = «b»): cambio de exigencia DECLARADO. «Sin agendar» y
+      // «Agendado» dejan de ser pestañas sueltas: los dos se ven «Por hacer» y caen en la de delante.
+      ['Por hacer 6', 'En curso 2', 'Terminado 1', 'Cerrado 1', 'Todos 8'],
       `🔴 (${rol}) la tira no es «Por hacer» + las cinco de la ficha + «Todos» al final, o no cuenta bien`);
     assert.deepEqual(alEntrar.pulsadas, ['Por hacer 6'], `🔴 (${rol}) al entrar no está pulsada «Por hacer», y solo ella`);
     assert.deepEqual([...alEntrar.filas].sort(), [...POR_HACER].sort(),
@@ -115,9 +117,11 @@ test('SCRUM-2009 ③ · «Cita pasada» (T2) solo en el agendado de un día ante
     `🔴 «Cita pasada» tiene que salir en el agendado de ayer y en ningún otro (ni hoy, ni mañana, ni el en curso viejo): ${JSON.stringify(l.citaPasada)}`);
   assert.deepEqual(l.rotulosCitaPasada, ['Cita pasada'], `🔴 el literal no es el firmado (T2): ${JSON.stringify(l.rotulosCitaPasada)}`);
   assert.equal(l.filas[0], 'AGENDADO-AYER', `🔴 la cita pasada no va arriba del todo (D2-A): ${JSON.stringify(l.filas)}`);
-  // El estado de la fila sigue siendo «Agendado»: es una marca, no un estado nuevo (Parte L).
-  v.pulsar('Agendado');
-  assert.ok(v.leer().filas.includes('AGENDADO-AYER'), '🔴 la cita pasada dejó de estar en la pestaña «Agendado»: no es un estado nuevo');
+  // Es una marca, no un estado nuevo (Parte L). SCRUM-2010 B1 (cambio de exigencia DECLARADO): ya no hay
+  // pestaña «Agendado»; el agendado vencido sigue en «Por hacer», que es lo que su píldora dice.
+  v.pulsar('Todos');
+  v.pulsar('Por hacer');
+  assert.ok(v.leer().filas.includes('AGENDADO-AYER'), '🔴 la cita pasada dejó de estar en «Por hacer»: no es un estado nuevo');
 });
 
 test('SCRUM-2009 ④ · «Para hoy» cuenta solo lo que tiene la cita hoy (D2-A)', async () => {

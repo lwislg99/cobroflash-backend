@@ -152,6 +152,27 @@ test('cada contrato: su dato cumple, su ejemplo casa con ÉL (no con el de otra 
   assert.deepEqual(fallos, []);
 });
 
+// SCRUM-1965 · la ficha del cliente (SCRUM-1954, J2) pide `GET /admin/customers/:id/silencio` al montar,
+// y sin contrato el banco le daba `null` (el rojo de `:267` en #3586). Dos sondas que no se miran entre sí:
+// el contrato de aquí y las claves del `res.json` del 200 en el router, leídas del código (sin comentarios).
+test('SCRUM-1965 · /admin/customers/:n/silencio tiene contrato, con las claves del res.json de su router', () => {
+  const c = de('/admin/customers/7/silencio');
+  assert.equal(c.ejemplo, '/admin/customers/1/silencio', `la ruta del silencio la contesta ${c.ejemplo}`);
+  assert.equal(c.forma, 'objeto');
+  const codigo = soloCodigo(fs.readFileSync(path.join(RAIZ, c.fuente), 'utf8'), c.fuente);
+  // El 200 es el único `res.json({…})` a secas del router: el 404 y el 503 van por `res.status(…).json`.
+  const respuestas = [...codigo.matchAll(/\bres\.json\(\{([^}]*)\}\)/g)];
+  assert.equal(respuestas.length, 1, `🔴 CIEGO: ${respuestas.length} \`res.json({…})\` en ${c.fuente}, y espero el del 200`);
+  const delServidor = [...respuestas[0][1].matchAll(/(\w+)\s*:/g)].map((x) => x[1]).sort();
+  assert.ok(delServidor.length >= 2, `🔴 CIEGO: del res.json del 200 salen ${delServidor.length} claves`);
+  assert.deepEqual([...c.claves].sort(), delServidor, 'las claves del contrato no son las que manda el servidor');
+  // `desde` es null sin silencio (`estadoDeSilencio`, src/core/envios/silencio.ts): va, no se omite.
+  const d = c.dato();
+  assert.equal(typeof d.silenciado, 'boolean');
+  assert.ok('desde' in d && (d.desde === null || typeof d.desde === 'string'), `desde = ${JSON.stringify(d.desde)}`);
+  assert.deepEqual(comprobarForma(c, d), []);
+});
+
 test('las seis rutas que recibían el dato de OTRA tienen ahora el suyo', () => {
   const pares = [
     ['/admin/customers/7/historial', '/admin/customers'],
@@ -218,6 +239,20 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: 'renderDescargarDatosCard(panelDeSuperficie("renderDescargarDatosCard"));',
     a: 'void panelDeSuperficie;',
     cae: '🔴 en el banco: ninguna vista pide una ruta sin contrato, ni con NaN/undefined, ni pinta «undefined»',
+  },
+  {
+    // ③ SCRUM-1965 · el servidor renombra una clave del 200 del silencio: el contrato copiado ya no es su forma.
+    fichero: 'src/modules/messaging/app/routes/silencio.routes.ts',
+    de: 'res.json({ silenciado: r.silenciado, desde: r.desde })',
+    a: 'res.json({ silenciado: r.silenciado, silenciadoDesde: r.desde })',
+    cae: 'SCRUM-1965 · /admin/customers/:n/silencio tiene contrato, con las claves del res.json de su router',
+  },
+  {
+    // ④ SCRUM-1965 · el contrato del silencio deja de casar con su ruta (lo que había en main antes de este ticket).
+    fichero: 'scripts/_datos-del-censo.mjs',
+    de: "ruta: /^\\/admin\\/customers\\/\\d+\\/silencio$/,",
+    a: "ruta: /^\\/admin\\/customers\\/\\d+\\/silencio-no$/,",
+    cae: 'SCRUM-1965 · /admin/customers/:n/silencio tiene contrato, con las claves del res.json de su router',
   },
 ];
 

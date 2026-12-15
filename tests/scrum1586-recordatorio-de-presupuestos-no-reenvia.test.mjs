@@ -26,6 +26,9 @@ const MID = 8;
 const CID = 60;
 const HORA = 60 * 60 * 1000;
 const PASADAS = 48;
+// SCRUM-1912: el recordatorio sólo sale de 09:00 a 21:00 del negocio. La hora se fija para que este test
+// no dependa de a qué hora lo corra nadie; lo que mide (el candado) no cambia.
+const MEDIODIA = new Date(new Date().setUTCHours(12, 0, 0, 0));
 
 // ── estado de la base falsa, que cada caso reinicia ──────────────────────────────────────────
 let presupuesto;
@@ -130,7 +133,7 @@ async function pasadas(n = PASADAS) {
   console.log = () => {}; console.error = (...a) => ruido.push(a.join(' ')); console.warn = console.error;
   try {
     for (let i = 0; i < n; i += 1) {
-      await sendPendingReminders();
+      await sendPendingReminders(MEDIODIA);
       await new Promise((r) => setImmediate(r));
     }
   } finally { console.log = log; console.error = err; console.warn = warn; }

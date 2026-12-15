@@ -124,11 +124,14 @@ export const TEXTOS_EN_ATRIBUTOS = [
  * cuente, y por accidente (el suelo de ceguera de a11y de la comparativa).
  */
 export const CIFRAS_ACOPLADAS = [
-  { frase: 'Seis situaciones', dice: 6, seccion: 'comparativa', clase: 'cmp-row',
+  // SCRUM-2060b: era «Seis situaciones», dice 6; se quitó la fila cobro-pendiente (texto firmado el 15-dic-2026).
+  { frase: 'Cinco situaciones', dice: 5, seccion: 'comparativa', clase: 'cmp-row',
     laCuenta: 'scripts/guard-a11y-comparativa.mjs:183 (como suelo de ceguera, no por la frase)' },
-  { frase: 'Tres pasos. Cero fricción.', dice: 3, seccion: 'como', clase: 'prod', laCuenta: null },
+  // SCRUM-2048: era «Tres pasos. Cero fricción.»; la cifra la llevan ahora los propios rótulos.
+  { frase: 'los pasos se numeran 1…3', dice: 3, seccion: 'como', clase: 'prod', laCuenta: null },
   { frase: 'Seis herramientas. Una sola app.', dice: 6, seccion: 'todo', clase: 'prod', laCuenta: null },
-  { frase: 'Un solo plan. Todo incluido.', dice: 1, seccion: 'precios', clase: 'price-card', laCuenta: null },
+  // SCRUM-2048: era «Un solo plan. Todo incluido.», dice 1, `price-card`. Ahora hay tres columnas.
+  { frase: 'la tabla enseña tres planes', dice: 3, seccion: 'precios', clase: 'plan-n', laCuenta: null },
   { frase: 'la demo se numera 1…3', dice: 3, seccion: 'probar', clase: 'try-step',
     laCuenta: 'SCRUM-1086 (23-sep-2026) retiró los pasos 4 y 5 (el cobro); eran 1…5' },
 ];
@@ -153,7 +156,9 @@ export const CIFRAS_ACOPLADAS = [
  * sostiene el censo es el REGISTRO —cada unidad declarada a mano—; el léxico es una red de
  * seguridad con agujeros medidos, y este trinquete existe para que los agujeros no crezcan.
  */
-export const COBERTURA_DEL_DETECTOR = { promesas: 15, detectadas: 10, escapes: 5, falsosPositivos: 0 };
+// SCRUM-2060b (15-dic-2026): era { promesas: 15, detectadas: 10, escapes: 5 }. Se fue «El recordatorio sale solo» con
+// su fila (una promesa de cobro que hoy no está construida para todos), que era uno de los cinco escapes: el detector no se tocó. Medido: 14 / 10 / 4 / 0.
+export const COBERTURA_DEL_DETECTOR = { promesas: 14, detectadas: 10, escapes: 4, falsosPositivos: 0 };
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // EL INSTRUMENTO

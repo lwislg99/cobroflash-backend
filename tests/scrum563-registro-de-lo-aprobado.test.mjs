@@ -27,22 +27,26 @@ import { generar, DESTINO } from '../scripts/registro-de-lo-aprobado.mjs';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = leerLanding(RAIZ);
 
-/** Lo medido el 20-ago-2026. */
-const REGISTRADOS = 52;
+/** Lo medido el 20-ago-2026: 52. SCRUM-2060b (15-dic-2026): 49. Las tres de la fila cobro-pendiente se RETIRAN
+ * sin sustituto (recordatorio automático de pago no construido para todos, J6). Otras tres (heroe-f4/p#1, comparativa/h2#1 y p#1) se reescriben con firma nueva:
+ * siguen aquí con su texto nuevo, y el viejo pasa a `SUPERADAS`. */
+const REGISTRADOS = 49;
 /**
  * Las entradas de la propuesta que ninguna aprobación vigente cubre, por IDENTIDAD y no por
  * cuántas son: si aparece otra, el test dice cuál. F4-1 es la de `NO_APROBADAS`. F4-2 se
  * aprobó el 20-ago y la superó el 14-oct otra firma del fundador (SCRUM-1016 c.19607 +
  * c.19608, ver `SUPERADAS`): la propuesta sigue diciendo el texto viejo.
  */
-const SIN_CUBRIR = ['F4-1', 'F4-2'];
+// SCRUM-2060b (15-dic-2026): F4-3, F5-2 y F5-3 se reescribieron con firma nueva y F5-10..12 eran la fila retirada;
+// la propuesta del 20-ago sigue diciendo el texto viejo, igual que con F4-2 (ver SUPERADAS).
+const SIN_CUBRIR = ['F4-1', 'F4-2', 'F4-3', 'F5-2', 'F5-3', 'F5-10', 'F5-11', 'F5-12'];
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // SUELO · un registro que no encuentra nada diría «no hay nada aprobado»
 // ═════════════════════════════════════════════════════════════════════════════════════════
 test('SUELO · el registro tiene entradas y todas resuelven en la landing', () => {
   assert.ok(REGISTRO.length > 0,
-    '🔴 CIEGO: el registro está vacío. Son 52. Un cero aquí se leería como «no hay nada aprobado».');
+    '🔴 CIEGO: el registro está vacío. Son 49. Un cero aquí se leería como «no hay nada aprobado».');
   assert.equal(REGISTRO.length, REGISTRADOS,
     `🔴 el registro tiene ${REGISTRO.length} entradas y se midieron ${REGISTRADOS}. Si se ha `
     + 'aprobado algo nuevo, se registra CON SU FECHA; si se ha quitado, se dice por qué.');
@@ -79,7 +83,7 @@ test('CONTROL POSITIVO · sin tocar nada, ninguna aprobación caduca', () => {
     '🔴 hay aprobaciones caducadas sin que nadie haya tocado la landing: el mecanismo es ruido');
   assert.deepEqual(r.sinAnclaje.map((c) => c.id), [],
     '🔴 hay identificadores registrados que ya no existen en el marcado');
-  assert.equal(r.vigentes.length, REGISTRADOS, '🔴 no están vigentes las 52');
+  assert.equal(r.vigentes.length, REGISTRADOS, '🔴 no están vigentes las 49');
 });
 
 test('CONTROL POSITIVO · el texto guardado es el literal, no una descripción', () => {

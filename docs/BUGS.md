@@ -1238,6 +1238,10 @@
   literal. Es lectura, no está verificado contra el panel. Regla corregida, motivo y la prueba
   que vale (copiar el enlace del botón en el móvil; abrir el panel NO vale):
   `docs/WHATSAPP_TEMPLATES.md`, «Reglas comunes». Ha vuelto con el albarán (SCRUM-1236, 18-oct).
+- **✅ 13-dic-2026 (SCRUM-2049) · causa CONFIRMADA en Meta, leída por el MCP oficial.** Las CUATRO plantillas
+  con enlace guardan `https://yaqu.app/<ruta>/%7B%7B1%7D%7D{{1}}`: un `{{1}}` escrito a mano delante del
+  bueno. El código ya lo aguanta en las cuatro rutas (`/pay/quote`, `/albaran` y, desde hoy, `/pay/invoice` y
+  `/recibo`, que daban 404). **Sigue abierto:** editar las cuatro URL en Meta, con el sí del fundador.
 
 ### [x] P3-2 · Manejo de error en el envío de WhatsApp
 - **Mejora:** que `/admin/quotes/:id/send-whatsapp` devuelva un mensaje claro cuando Meta rechaza, nunca un 502. (Verificar si ya está resuelto; el error de Meta ya se loguea.)
@@ -1248,9 +1252,13 @@
 - **Arreglo:** crear/re-aprobar en Meta una plantilla de confirmación de pago con un **botón URL dinámica** "Ver factura" → `https://yaqu.app/...` (PDF/página de la factura), mismo patrón que "Ver presupuesto"/"Pagar ahora". Luego añadir el builder en `whatsappTemplates.ts` y enviarla en el flujo de pago confirmado. (Requiere alta/re-aprobación en Meta.)
 - **Estado (10 jun):** bloqueado en acción de Meta (usuario). El builder + envío se añaden cuando exista la plantilla aprobada.
 
-### [ ] P3-3 · Plantillas en categoría Marketing → Utility  🔒 ACCIÓN EN META (usuario)
+### [x] P3-3 · Plantillas en categoría Marketing → Utility
 - **Mejora:** recrear `quote_decision_es`, `payment_request_es` y `payment_confirmation_es` como **Utility** (no Marketing) antes de escalar — mejor entregabilidad y coste. No urgente.
 - **Estado (10 jun):** acción de Meta (usuario), no hay nada que cambiar en el código (los nombres de plantilla no cambian).
+- **CERRADO (13-dic-2026, SCRUM-2049):** leído en Meta por el MCP oficial de WhatsApp, en la cuenta de producción: las
+  SIETE plantillas nuestras constan `APPROVED` y `UTILITY`, también `payment_confirmation_invoice_es` y
+  `merchant_alert_es`, que eran las que constaban en Marketing. Cuándo cambiaron no consta. Detalle plantilla a
+  plantilla: `docs/master/evidencias/SCRUM-2049/plantillas-meta.json`.
 
 ### [x] P3-5 · WhatsApp Business en modo restringido: Meta #131030 "Recipient phone number not in allowed list"
 - **Síntoma (E2E V0-1, 11 jun):** TODO envío de plantilla a un número fuera de la lista de destinatarios de prueba fallaba con #131030.
@@ -1328,6 +1336,16 @@
 - **Síntoma (S4 lo ha LEÍDO en el código el 10-dic-2026 sobre `origin/main` b0cb7aecb; NO está probado en producción, porque probarlo exige escribir como técnico):** `adminOnlyJobField` (`src/core/http/roleCapabilities.ts:103-112`) rechaza `assignedUserId`, el escalar, pero no mira `assignedUserIds`, la lista. `PATCH /admin/jobs/:id` acepta las dos formas (`jobs.routes.ts:1349-1368`) y la pantalla manda siempre la lista (`jobsView.js:704`, `:1008`; `jobAsignados.js:202`). Un técnico que ve un trabajo podría reasignarlo por la API sin pasar por el jefe. Desde la pantalla no puede: `GET /admin/team` le da 403 y no le sale el control.
 - **Causa:** la lista blanca de SCRUM-164 se escribió antes de SCRUM-650 (asignar a varios). Ningún test lo cubre: `tests/scrum164-gate-por-campo.test.mjs` solo prueba `{ assignedUserId: 3 }`.
 - **Arreglo (S1, PENDIENTE, sin tocar aquí):** que `adminOnlyJobField` devuelva el campo también con `assignedUserIds`, con rojo-primero en scrum164 y la prueba por ruta como técnico (403). Va ANTES de SCRUM-2008, que abre una puerta propia y estrecha para que el técnico se pase el trabajo (`docs/master/SCRUM-2006.md`).
+
+### [ ] SCRUM-2014 (hallazgo H1) · La factura del trabajo o del parte, una vez emitida, no sale en la ficha del trabajo ni en su dinero
+- **Síntoma (MEDIDO en yaqu.app el 10-dic-2026, +qa/46, trabajo 77, solo GET):** el trabajo tiene 72,60 € facturados en F260006, un gasto facturado por «Factura del trabajo». La ficha no la enseña en ninguna pestaña: cero coincidencias en el DOM y en el texto de la página. `GET /admin/jobs/77` trae `invoices: []`, no hay pestaña «Facturas» y el bloque de dinero dice «Te falta por cobrar 1,21 € · Aceptado 1,21 € · Cobrado 0,00 €». Solo la ve `GET /admin/jobs/77/facturable`.
+- **Causa (leída en el código sobre `origin/main` 0451d96b5):** la ficha junta las facturas a partir de los presupuestos del trabajo (`jobs.routes.ts:766-768`) y sin presupuesto devuelve `invoices: []` (`:734`). `Invoice` no tiene `jobId`. Las facturas de parte (1780c) y del trabajo (1980 F2, `C7-trabajo`) cuelgan de `ParteTrabajo.invoiceId` y `Expense.invoiceId`, y la ficha no las une.
+- **Arreglo (S1, PENDIENTE, sin tocar aquí):** que el detalle del trabajo sume también las facturas cuyos partes o gastos del trabajo apuntan a ellas (lectura, sin esquema, regla 2), sin duplicar las que ya llegan por presupuesto, y que el rail de dinero las cuente. No es camino de emisión. Es la base de la pestaña «Facturas» de SCRUM-2014 (`docs/master/SCRUM-2014.md`).
+
+### [ ] SCRUM-2062 (hallazgo) · El botón verde de WhatsApp de la página del cliente no pasa el contraste AA
+- **Síntoma (MEDIDO en navegador el 15-dic-2026 sobre la página REAL de `dist/` con datos falsos, banco `docs/master/evidencias/SCRUM-2062/capturar-recomendar.mjs`, a 390 y 1440):** el texto blanco de `.btn-share` (15 px, peso 700) sobre `#25D366` da **1,98:1**; AA pide 4,5:1 (no es «texto grande»: haría falta 18,66 px en negrita). Es el botón que tras firmar decía «Compartir por WhatsApp» y desde SCRUM-2062 dice «Recomendar a {Negocio}», y el mismo de «Ya aceptaste…». El medidor tiene control: un gris sembrado a 2,3:1 sale rojo en las seis pasadas. Capturas: `panel-yaqu/archivos/recomendar-2062-*.png`.
+- **Causa:** `src/modules/system/app/routes/quoteDecisionEstilo.ts`, regla `.btn-share` (`background: #25D366; color: #fff`). El verde de WhatsApp no es un token de `DESIGN.md`; el primario de la casa es `#16a34a` (blanco encima ≈ 3,3:1, que tampoco llega a 4,5 en 15 px).
+- **Arreglo (S2, PENDIENTE; el orquestador lo dejó FUERA del PR de SCRUM-2062, c.23618):** decidir el color con `DESIGN.md` (texto oscuro sobre el verde de WhatsApp, o un verde más oscuro con blanco) y medirlo con el mismo banco. Es un cambio visual de una página pública: pasa por la Parte AB.
 
 ---
 

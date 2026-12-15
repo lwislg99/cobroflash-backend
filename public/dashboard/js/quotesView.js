@@ -37,6 +37,14 @@ function renderQuotesView(container, template, documentoSuelto) {
   const trabajoDeOrigen = (origen && Number.isInteger(Number(origen.jobId)) && Number(origen.jobId) > 0)
     ? { jobId: Number(origen.jobId), customerId: origen.customerId != null ? String(origen.customerId) : null }
     : null;
+  // SCRUM-2014 Pieza 2 · LA FACTURA DEL TRABAJO. Con `deTrabajo.emitir` (lo pone «Abrir factura» de
+  // `presupuestoDelTrabajo.js`), el documento suelto NO se emite por `/admin/invoices`: se emite por esa
+  // función, que lo manda a `POST /admin/jobs/:id/facturar` con los partes y gastos ELEGIDOS, y el servidor
+  // los marca en la misma transacción (el candado de SCRUM-1986). Solo en documento suelto: el presupuesto
+  // no emite nada. Viaja en `template` por lo mismo que `deTrabajo` (la firma la fija SCRUM-140).
+  const emitirDelTrabajo = documentoSuelto === true && trabajoDeOrigen && typeof origen.emitir === "function"
+    ? origen.emitir
+    : null;
   container.innerHTML = "";
   quoteFormCreatedVia = 'text';
 
@@ -2134,7 +2142,10 @@ descWrapper.appendChild(descLabel);
   // (`puedeVerEconomia`, lista blanca): el coste no es del técnico. La pieza vive en
   // `gastosDelTrabajo.js`; aquí solo se le dan las tres cosas del editor que necesita. Las funciones
   // y `lines` se leen al PULSAR, cuando ya existen (este punto va antes de su declaración).
-  if (trabajoDeOrigen && typeof window.montarGastosDelTrabajoEnEditor === 'function'
+  // SCRUM-2014 Pieza 2 · en la factura DEL TRABAJO no: el servidor marca lo ELEGIDO (`gastoIds`), no lo que
+  // llega en las líneas, así que un gasto metido por aquí saldría cobrado y seguiría libre (cobrar dos
+  // veces). Lo elegido se cambia con «Cambiar lo elegido», en la tira. Canon de SCRUM-823: se quita.
+  if (trabajoDeOrigen && !emitirDelTrabajo && typeof window.montarGastosDelTrabajoEnEditor === 'function'
       && typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole)) {
     window.montarGastosDelTrabajoEnEditor(blockLines, {
       jobId: trabajoDeOrigen.jobId,
@@ -6145,7 +6156,11 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       const antes = submitBtn.textContent;
       submitBtn.textContent = "Emitiendo…"; // SCRUM-289b, texto aprobado de este mismo flujo
       try {
-        const emitida = await apiRequest("/admin/invoices", { method: "POST", body: JSON.stringify(cuerpo) });
+        // SCRUM-2014 Pieza 2 · la factura del trabajo, por su camino (ver `emitirDelTrabajo` arriba). El cuerpo
+        // es el MISMO; la función le añade `parteIds` y `gastoIds`. La respuesta tiene la misma forma.
+        const emitida = emitirDelTrabajo
+          ? await emitirDelTrabajo(cuerpo)
+          : await apiRequest("/admin/invoices", { method: "POST", body: JSON.stringify(cuerpo) });
         showToast(window.rotulosDelDocumento.avisoEmitido());
         // ═══════════════════════════════════════════════════════════════════════════════════
         // 🔴 SCRUM-600d · SE VA A LA FICHA DEL DOCUMENTO, NO AL LISTADO. AHÍ ESTÁ EL ENVÍO.
@@ -6203,6 +6218,12 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
           else window.renderAppView("invoices");
         }
       } catch (e) {
+        // SCRUM-2014 Pieza 2 · el cruce de la factura del trabajo ya lo dice su tira (R21): aquí, ni aviso
+        // genérico ni reintento, porque lo elegido ya no vale. Se sale de él con «Cambiar lo elegido».
+        if (e && e.atendidoPorElTrabajo) {
+          submitBtn.textContent = antes;
+          return;
+        }
         // El servidor manda `message` legible en cada error nombrado y se muestra tal cual porque
         // es SUYO; si no manda ninguno, sale el rótulo aprobado. La decisión de si hay mensaje
         // presentable es de la pieza común —la misma que usa el modal—, y el RESPALDO se escribe

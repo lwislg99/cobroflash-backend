@@ -135,6 +135,9 @@ export const PRESUPUESTO_FIRMA_CSS = `
     .btn-share { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       width: 100%; padding: 12px; font-size: 15px; font-weight: 700; background: #25D366; color: #fff;
       border: none; border-radius: 12px; cursor: pointer; text-decoration: none; margin-top: 10px; }
+    /* SCRUM-2062: «Recomendar a …» es el mismo botón; la línea pequeña de debajo, y el alto al pulgar (AB6). */
+    .btn-recomendar { min-height: 48px; }
+    .recomendar-sub { color: #6b756f; font-size: 13px; margin: 8px 0 0; text-align: center; }
     /* PC-A: "Tengo una duda" → WhatsApp del PRO. Secundario (no verde) para respetar la
        Regla de Una Sola Voz: el unico CTA primario es "Firmar y aceptar". */
     .btn-duda { display: flex; align-items: center; justify-content: center; gap: 8px;

@@ -46,6 +46,7 @@ import { sendWhatsAppTemplate, sendWhatsAppText, sendWhatsAppWindowFirst } from 
 import { buildPaymentRequest } from '../../../../integrations/whatsappTemplates';
 import { sendInvoicePaymentRequest } from '../../../billing/domain/invoiceWhatsApp.service';
 import { canalDeWhatsApp } from '../../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
+import { nombreQueFirma } from '../../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import fs from 'fs';
 import { ensureInvoicePdf, ensureChargeReceiptToken } from '../../../../lib/invoicing';
 // SCRUM-728 · la sección crítica de la serie saturada: se traduce a un aviso legible en vez
@@ -58,6 +59,7 @@ import { resolverFechaDeCobro } from '../../../billing/domain/fechaDeCobro'; // 
 import { zonaDelMerchant } from '../../../../core/zonaDelMerchant'; // SCRUM-1093 (bulk-paid)
 import { apuntarCobroDeFactura } from '../../../billing/domain/cobrosDeFactura'; // SCRUM-1732 (bulk-paid)
 import { exigirLineasFacturables, esErrorSinLineas, ERROR_SIN_LINEAS, COPY_ADMIN_SIN_LINEAS } from '../../../invoicing/domain/lineasFacturables'; // SCRUM-246
+import { esErrorGastoYaFacturado, ERROR_GASTO_YA_FACTURADO } from '../../../expenses/domain/gastosYaFacturados'; // SCRUM-2018
 import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaEmitibles'; // SCRUM-771
 import { exigirCausaLineaEmitible } from '../../../../core/validation/causaLineaEmitible'; // SCRUM-1051d
 import { exigirDestinatarioParaIsp, esErrorDestinatarioIsp } from '../../../invoicing/domain/destinatarioIsp'; // SCRUM-1051g
@@ -254,6 +256,10 @@ router.post('/', requireRole('admin'), async (req, res) => {
   } catch (err: any) {
     if (esErrorSinLineas(err)) {
       return res.status(409).json({ error: ERROR_SIN_LINEAS, message: COPY_ADMIN_SIN_LINEAS });
+    }
+    // SCRUM-2018 · una línea con un gasto ya facturado: tampoco se ha emitido ni consumido número.
+    if (esErrorGastoYaFacturado(err)) {
+      return res.status(409).json({ error: ERROR_GASTO_YA_FACTURADO, gastoIds: err.gastoIds });
     }
     // SCRUM-1051g · el rechazo del destinatario ISP. `message` sólo cuando hay texto firmado:
     // P4 (sin NIF) y, desde 1051h, P5 (no es empresario, c.21761).
@@ -885,7 +891,7 @@ router.post('/:id/send-reminder', requireRole('admin'), async (req, res) => {
     if (!phone) return res.status(400).json({ ok: false, error: 'customer_missing_phone' });
 
     const customerName = invoice.customer?.name || 'Cliente';
-    const merchantName = invoice.merchant?.name || 'tu proveedor';
+    const merchantName = nombreQueFirma(invoice.merchant, 'tu proveedor'); // SCRUM-2049: el mismo que en el primer envío
     // SCRUM-931: la forma de la casa, UNA vez, para la plantilla y para el texto libre de abajo.
     const importe      = formatMoneyEs(invoice.total, invoice.currency);
     const chargeId     = invoice.chargeId;

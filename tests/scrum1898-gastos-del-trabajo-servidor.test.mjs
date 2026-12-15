@@ -145,6 +145,13 @@ function banco({ jobs = [], quotes = [], gastos = [], valoradoRompe = false } = 
     'expense.findMany': ({ where }) => filas.filter((x) => cumpleExpense(x, where)).map((f) => ({ ...f })),
     'expense.update': ({ where, data }) => { const f = filas.find((x) => x.id === where.id); Object.assign(f, data); return { ...f }; },
     'expense.delete': ({ where }) => { const i = filas.findIndex((x) => x.id === where.id); const [f] = filas.splice(i, 1); return f; },
+    // SCRUM-2013 · el cerrojo del trabajo (`FOR KEY SHARE`) al colgar un gasto de él: devuelve la fila si el
+    // trabajo es de ESE comercio. Cualquier otra consulta cruda no la sabe imitar y lo dice.
+    '$queryRaw': (sql) => {
+      if (!/FOR KEY SHARE/.test(sql.strings.join('?'))) throw new Error(`🔴 el doble no sabe imitar este $queryRaw: ${sql.strings.join('?')}`);
+      const [id, merchantId] = sql.values;
+      return trabajos.filter((j) => j.id === id && j.merchantId === merchantId).map((j) => ({ id: j.id }));
+    },
   });
   // Todo lo de `dist/` que capturó el `prisma` bueno se relee: así ningún módulo nuevo se escapa.
   const doble = requiere.resolve('./dist/core/db/prisma.js');

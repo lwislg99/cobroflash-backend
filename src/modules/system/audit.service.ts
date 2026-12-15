@@ -56,6 +56,10 @@ export type AuditAction =
   // directo no dejaba ninguna, y **un registro de auditoria con un agujero es peor que no
   // tenerlo**, porque quien lo lee lo cree completo.
   | 'trabajo_creado'
+  // SCRUM-2007 (D3-A, SCRUM-2006 c.23354; rastro del diseño de S4, SCRUM-2007 c.23350): un trabajo
+  // VACÍO eliminado por el jefe. Se escribe DENTRO de la transacción del borrado (`recordAuditOrThrow`
+  // con la `tx`): el trabajo desaparece, y esta fila es lo único que dice que existió.
+  | 'trabajo_eliminado'
   // SCRUM-25 (S2/S4): el merchant se descarga sus datos (CSV o paquete completo).
   // Queda traza de QUÉ fichero y con qué rango: es material que sale de la plataforma
   // con datos personales de los clientes finales.
@@ -127,7 +131,22 @@ export type AuditAction =
   // `cancelled`. Clave interna, fire-safe (no va en ACCIONES_BLOQUEANTES). La escribe 1532c, no esta línea.
   // La regla 5 se levanta para ESTA acción y ninguna más.
   // APROBADO · SCRUM-1532 comentario 22435
-  | 'cobro_cancelado';
+  | 'cobro_cancelado'
+  // SCRUM-2046 · EL HISTORIAL DEL TRABAJO (petición del PILOTO-1): quién lo asignó, cambió de estado o de
+  // cita, o lo empezó al abrir el primer parte. `meta: { antes, despues }`; `teamMemberId` null = el
+  // propietario. Fire-safe (no van en ACCIONES_BLOQUEANTES). La regla 5 se levanta para ESTAS CUATRO y
+  // ninguna más.
+  // APROBADO · SCRUM-1656 comentario 23479
+  | 'trabajo_asignacion_cambiada'
+  | 'trabajo_estado_cambiado'
+  | 'trabajo_cita_cambiada'
+  | 'trabajo_empezado'
+  // SCRUM-2050 · una importación de clientes, productos o proveedores desde un fichero. UNA fila por
+  // importación: `entityType` dice de qué y `meta` trae la huella del fichero y el recuento, sin ningún
+  // dato personal. Fire-safe: si el apunte falla, la importación ya hecha no se deshace. La regla 5 se
+  // levanta para ESTA acción y ninguna más.
+  // APROBADO · SCRUM-2050 comentario 23490
+  | 'importacion_ejecutada';
 
 /**
  * Las que EXIGEN constancia: si no se pueden registrar, la acción NO ocurre.

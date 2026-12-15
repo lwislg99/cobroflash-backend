@@ -6,6 +6,11 @@
     "quedan": 217
   },
   "declarados": {
+    "scripts/censo-silenciados-huerfanos.mjs": {
+      "ticket": "SCRUM-2068",
+      "equipo": "javier",
+      "motivo": "Lo crea el carril J2 (equipo de Javier) para SCRUM-2068, el censo y la limpieza en staging de las entradas huérfanas de la lista de silenciados; el ticket no lleva etiqueta area- y el equipo de Javier no edita la tabla de §3.3; la S0 le da fila cuando su orquestador diga el puesto."
+    },
     "scripts/_senal-de-nombres-linea.mjs": {
       "ticket": "SCRUM-1324",
       "equipo": "javier",
@@ -60,6 +65,11 @@
       "ticket": "SCRUM-1787",
       "equipo": "javier",
       "motivo": "Lo crea J6 (equipo de Javier) en SCRUM-1787g, de un ticket con area-j1: el guard de navegador de la ficha de factura. El equipo de Javier no edita la tabla de §3.3; la S0 le da fila cuando su orquestador diga el puesto."
+    },
+    "scripts/guard-clientes-1366.mjs": {
+      "ticket": "SCRUM-2030",
+      "equipo": "javier",
+      "motivo": "Lo crea J2 (equipo de Javier) en SCRUM-2030: el guard de navegador de la lista de clientes a 1366 px. SCRUM-2030 lleva DOS etiquetas de área ('area-j2' y 'area-s6', leídas en Jira el 15-dic-2026): el criterio no da UN puesto, así que no se da fila. Declarado con el sí del orquestador de Javier (15-dic-2026)."
     },
     "scripts/scrum1907-censo-envios.mjs": {
       "ticket": "SCRUM-1907",

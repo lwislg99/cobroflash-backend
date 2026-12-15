@@ -273,12 +273,13 @@ test('quien tiene Equipo ve «Plan activo: Equipo», sin el fundador y sin «Sus
   assert.equal((html.match(/id="portal-btn"/g) || []).length, 1, 'un solo botón de gestionar');
 });
 
-test('quien tiene Equipo no ve la tarjeta «Plan Pro» (c.20866); Pro, fundador y trial sí', () => {
-  assert.doesNotMatch(pintar('equipo', true), /Plan Pro/);
-  assert.match(pintar('equipo', false), /Plan Pro/, 'sin suscripción viva, la tarjeta sigue');
-  assert.match(pintar('pro', true), /Plan Pro/);
-  assert.match(pintar('founding', true), /Plan Pro/);
-  assert.match(pintar('trial', false), /Plan Pro/);
+// SCRUM-2048: la tarjeta «Plan Pro» es ahora la columna «Autónomo» de la tabla de planes. La regla no cambia.
+test('quien tiene Equipo no ve la tarjeta «Autónomo» (c.20866); Pro, fundador y trial sí', () => {
+  assert.doesNotMatch(pintar('equipo', true), />Autónomo</);
+  assert.match(pintar('equipo', false), />Autónomo</, 'sin suscripción viva, la tarjeta sigue');
+  assert.match(pintar('pro', true), />Autónomo</);
+  assert.match(pintar('founding', true), />Autónomo</);
+  assert.match(pintar('trial', false), />Autónomo</);
 });
 
 test('el 409 lleva el T3 firmado (SCRUM-1402, c.20866), y la pantalla le antepone su frase', async () => {
@@ -289,7 +290,8 @@ test('el 409 lleva el T3 firmado (SCRUM-1402, c.20866), y la pantalla le antepon
 });
 
 test('controles de la pantalla: Pro y fundador siguen como hoy, y el trial sigue viendo la oferta', () => {
-  assert.match(pintar('pro', true), /Plan activo: <strong[^>]*>Pro<\/strong>/);
+  // SCRUM-2048 e: el plan `pro` se ENSEÑA «Autónomo» (Jira SCRUM-2048 c.23497). La clave no cambia.
+  assert.match(pintar('pro', true), /Plan activo: <strong[^>]*>Autónomo<\/strong>/);
   assert.match(pintar('founding', true), /Plan activo: <strong[^>]*>Founding/);
   const trial = pintar('trial', false);
   assert.match(trial, /data-plan="founding"/, 'el trial ve el fundador');
@@ -350,6 +352,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'public/dashboard/js/plansView.js',
     de: "  const ocultaPro = currentPlan === 'equipo' && suscripcionViva === true;",
     a: '  const ocultaPro = false;',
-    cae: 'no ve la tarjeta «Plan Pro»',
+    cae: 'no ve la tarjeta «Autónomo»',
   },
 ];

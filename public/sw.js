@@ -106,6 +106,7 @@ const SHELL = [
   '/dashboard/js/jobRailBlocks.js', // SCRUM-318 (G3)
   '/dashboard/js/jobAsignados.js', // SCRUM-650 (T1): quien EJECUTA el trabajo
   '/dashboard/js/jobTrabajoPlegable.js', // SCRUM-917g (F): «El trabajo» plegable
+  '/dashboard/js/jobHistorial.js', // SCRUM-2046: la pestaña «Historial» de la ficha
   '/dashboard/js/albaranActionsRegistry.js', // SCRUM-302 (C2)
   '/dashboard/js/albaranAccion.js', // SCRUM-831: el siguiente paso de un albarán, compartido
   '/dashboard/js/invoiceAccion.js', // SCRUM-845: qué se puede hacer con una factura, compartido
@@ -134,7 +135,6 @@ const SHELL = [
   '/dashboard/js/quoteRequestsView.js',
   '/dashboard/js/customerDetailView.js',
   '/dashboard/js/globalSearch.js',
-  '/dashboard/js/csvImport.js',
   '/dashboard/js/distintivoIA.js', // S2 · SCRUM-1927
   '/dashboard/js/importadorVistaPrevia.js', // S2 · SCRUM-1905b
   '/dashboard/js/tutorial.js',

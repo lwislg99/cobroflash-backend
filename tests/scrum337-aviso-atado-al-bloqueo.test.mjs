@@ -152,7 +152,10 @@ const CORRESPONDENCIA = {
   // y el censo de montajes salta.
   // ⚠️ La enumeración de lo que SIGUE funcionando no usa el posesivo del documento fiscal: el
   // trinquete de SCRUM-299 (Parte M) lo caza como promesa, y tenía razón (reglas 24/26).
-  day12:        { estado: 'ATADO', ticket: null, atadura: 'censo de montajes', huella: 'c4b11c8cfefc3175' },
+  // SCRUM-2060d (15-dic-2026): cambia SOLO lo que da el plan Pro, con texto firmado por el fundador («…sigues creando
+  // presupuestos y facturas sin límite, y con soporte.»; antes «…cotizaciones y facturas ilimitadas, cobro integrado y
+  // soporte.»). Lo atado —lo que caduca, «Si no, dejarás de poder…»— no se mueve: sigue ATADO al censo de montajes.
+  day12:        { estado: 'ATADO', ticket: null, atadura: 'censo de montajes', huella: 'd0842ae9ed8497c4' },
 
   // «tus datos siguen aquí» — cierto. ¿Atado a qué? A que NADA los borra, que es una AUSENCIA.
   // Por eso la atadura es el censo de borrados de abajo (forma + sitio): sin él, esto sería
@@ -196,6 +199,18 @@ const BORRADOS_DECLARADOS = [
   // SCRUM-1897 · CONTESTADA: no se dispara al vencer la prueba ni por inactividad. Es `eliminarPresupuesto`,
   // la acción MANUAL de un admin (`DELETE /admin/quotes/:id`, `requireRole('admin')`), sin cron.
   'src/modules/quotes/domain/borradoPresupuesto.ts::quote.deleteMany#1',
+  // SCRUM-2007 · CONTESTADA (D3-A del fundador, SCRUM-2006 c.23354): ninguno de los dos se dispara al vencer la
+  // prueba ni por inactividad. Van dentro de `eliminarTrabajoVacio`: la acción MANUAL de un admin
+  // (`DELETE /admin/jobs/:id`, `requireRole('admin')`) sobre UN trabajo sin documentos. #1 son sus fotos (T4:
+  // «con sus fotos»), #2 el trabajo. Sin cron ni trial de por medio: `trialExpired` sigue siendo cierto.
+  'src/modules/jobs/domain/borradoTrabajo.ts::attachment.deleteMany#1',
+  'src/modules/jobs/domain/borradoTrabajo.ts::job.deleteMany#1',
+  // SCRUM-2003b · CONTESTADA (firma nominal del fundador «firmo-12m-auto», SCRUM-2003 c.23360; GO «go-y-a»):
+  // SÍ es un borrado POR TIEMPO, pero NO al vencer la prueba ni por inactividad, y NO toca datos del
+  // profesional: borra las solicitudes de CONSULTORÍA (formulario público, modelo SIN merchantId; la capa ①
+  // lo reconoce desde #3620 por su alcance) 12 meses después de `created_at`, que es lo que promete la
+  // política de privacidad. `trialExpired` —«tus datos siguen aquí»— sigue siendo cierto.
+  'src/modules/consultoria/domain/caducidad.ts::consultoriaSolicitud.deleteMany#1',
   // SCRUM-1005b · CONTESTADA: ninguno de los dos se dispara al vencer la prueba ni por inactividad.
   // #1 es `borrarDocumento`: el botón «Eliminar» de un documento del cliente, acción MANUAL de un
   // admin (`DELETE /admin/customers/:id/documentos/:docId`, `requireRole('admin')` por c.22192).

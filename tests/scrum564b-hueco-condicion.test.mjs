@@ -90,7 +90,7 @@ test('CONTROL POSITIVO · el copy publicado que no promete medios NO está en la
       + 'distingue nada y la lista es ruido.');
   }
   // y el contraste: los dos que hoy siguen falsas, están
-  for (const id of ['todo/p#3', 'faq/div#3']) {
+  for (const id of ['todo/p#8', 'faq/div#3']) {
     assert.ok(ids.has(id), `🔴 «${id}» debería seguir en la lista y ya no está`);
   }
 });

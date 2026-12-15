@@ -1,0 +1,92 @@
+# SCRUM-1954b · salida de staging-recorrido.mjs (un login; sin cookie ni secreto)
+staging /version = d2b773ed181cab202895b77acb140d81c2f0bbdc · Date Fri, 11 Dec 2026 14:15:47 GMT
+secreto de test-login leído del .env: longitud 64 (el valor no se imprime)
+login 200 · cookie de sesión recibida · Date Fri, 11 Dec 2026 14:15:47 GMT
+GET /dashboard/ → 200 · url final /dashboard/
+window.appUserRole = admin
+(a) cliente creado por la UI y ficha abierta · nombre en la ficha = "[QA-1954] Cliente de pruebas del silencio" · id 3967
+sin-silencio@390 · animaciones quietas: true · scroll 390/390 · interactivos en la cabecera 6 · <44: [] · se salen 0 []
+   insignia=null (null) · botón="Silenciar envíos" (btn-secondary btn-sm)
+   contraste insignia: null
+   contraste botón: {"tinta":"rgb(15, 28, 23)","fondo":"rgb(255, 255, 255)","fondoDe":"propio","ratio":17.52,"letra":"12.5px 600","caja":"121x44"}
+sin-silencio@1280 · animaciones quietas: true · scroll 1280/1280 · interactivos en la cabecera 6 · <44: [] · se salen 0 []
+   insignia=null (null) · botón="Silenciar envíos" (btn-secondary btn-sm)
+   contraste insignia: null
+   contraste botón: {"tinta":"rgb(15, 28, 23)","fondo":"rgb(255, 255, 255)","fondoDe":"propio","ratio":17.52,"letra":"12.5px 600","caja":"121x44"}
+   acciones de la cabecera, en orden: ["✎ Editar","Silenciar envíos","🔗 Portal","📇 Guardar en mis contactos","Fusionar con otro cliente","+ Nuevo presupuesto"]
+   texto[sin-silencio] = "[C\n[QA-1954] Cliente de pruebas del silencio\nCliente desde diciembre de 2026\n✎ Editar\nSilenciar envíos\n🔗 Portal\n📇 Guardar en mis contactos\nFusionar con otro cliente\n+ Nuevo presupuesto"
+   GET /admin/customers/3967/silencio por fetch → 200 {"silenciado":false,"desde":null} · Date Fri, 11 Dec 2026 14:15:51 GMT
+🔴 PASO «silenciar»: Timed out after waiting 15000ms
+(e) borrar el cliente de pruebas por la UI: FALLÓ: PASO «borrar-cliente»: Timed out after waiting 15000ms
+cotejo: 10 de 14 filas como se esperaba (2 capturas medidas de 6)
+   NO: silenciado GET silenciado=true
+   NO: silenciado GET desde con fecha
+   NO: quitado GET silenciado=false
+   NO: quitado GET desde null
+literales firmados vistos EXACTOS en staging: 1 de 3 · {"insignia":false,"silenciar":true,"quitar":false}
+respuestas de /silencio vistas por el navegador: [{"metodo":"GET","status":200,"id":3967}]
+avisos [SCRUM-1954] en consola (no comprobable): 0 []
+diálogos: []
+peticiones cortadas por la cerradura (send-*/resend-*/confirm-bizum/logout): 0 []
+respuestas >= 400 de staging: 0 []
+errores de consola: 0 []
+hosts pedidos: {"yaqu-staging-production.up.railway.app":137,"":5}
+(d) «no comprobable» (503 silencio_no_comprobable): NO provocado; exige romper la lista de silenciados del comercio en staging. Lo cubre el banco de vistas de tests/scrum1954-la-ficha-pinta-el-silencio.test.mjs, no esta pasada.
+fin · staging /version = d2b773ed181cab202895b77acb140d81c2f0bbdc · Date Fri, 11 Dec 2026 14:16:22 GMT · CON FALLO
+
+## ---- 2.a pasada: la buena (la 1.a no vio el POST en puppeteer y borro un cliente silenciado; ver el registro, tramo 1954b) ----
+
+# SCRUM-1954b · salida de staging-recorrido.mjs (un login; sin cookie ni secreto)
+staging /version = d2b773ed181cab202895b77acb140d81c2f0bbdc · Date Fri, 11 Dec 2026 14:18:01 GMT
+secreto de test-login leído del .env: longitud 64 (el valor no se imprime)
+login 200 · cookie de sesión recibida · Date Fri, 11 Dec 2026 14:18:01 GMT
+GET /dashboard/ → 200 · url final /dashboard/
+window.appUserRole = admin
+(a) cliente creado por la UI y ficha abierta · nombre en la ficha = "[QA-1954] Cliente de pruebas del silencio" · id 3968
+sin-silencio@390 · animaciones quietas: true · scroll 390/390 · interactivos en la cabecera 6 · <44: [] · se salen 0 []
+   insignia=null (null) · botón="Silenciar envíos" (btn-secondary btn-sm)
+   contraste insignia: null
+   contraste botón: {"tinta":"rgb(15, 28, 23)","fondo":"rgb(255, 255, 255)","fondoDe":"propio","ratio":17.52,"letra":"12.5px 600","caja":"121x44"}
+sin-silencio@1280 · animaciones quietas: true · scroll 1280/1280 · interactivos en la cabecera 6 · <44: [] · se salen 0 []
+   insignia=null (null) · botón="Silenciar envíos" (btn-secondary btn-sm)
+   contraste insignia: null
+   contraste botón: {"tinta":"rgb(15, 28, 23)","fondo":"rgb(255, 255, 255)","fondoDe":"propio","ratio":17.52,"letra":"12.5px 600","caja":"121x44"}
+   acciones de la cabecera, en orden: ["✎ Editar","Silenciar envíos","🔗 Portal","📇 Guardar en mis contactos","Fusionar con otro cliente","+ Nuevo presupuesto"]
+   texto[sin-silencio] = "[C\n[QA-1954] Cliente de pruebas del silencio\nCliente desde diciembre de 2026\n✎ Editar\nSilenciar envíos\n🔗 Portal\n📇 Guardar en mis contactos\nFusionar con otro cliente\n+ Nuevo presupuesto"
+   GET /admin/customers/3968/silencio por fetch → 200 {"silenciado":false,"desde":null} · Date Fri, 11 Dec 2026 14:18:06 GMT
+(b) clic en «Silenciar envíos» → la cabecera repinta con la insignia y «Quitar silencio»
+silenciado@390 · animaciones quietas: true · scroll 390/390 · interactivos en la cabecera 6 · <44: [] · se salen 0 []
+   insignia="Silenciado: no se le envía nada" (badge badge-amber) · botón="Quitar silencio" (btn-secondary btn-sm)
+   contraste insignia: {"tinta":"rgb(146, 64, 14)","fondo":"rgb(255, 251, 235)","fondoDe":"propio","ratio":6.84,"letra":"11.5px 600","caja":"194x24"}
+   contraste botón: {"tinta":"rgb(15, 28, 23)","fondo":"rgb(255, 255, 255)","fondoDe":"propio","ratio":17.52,"letra":"12.5px 600","caja":"113x44"}
+silenciado@1280 · animaciones quietas: true · scroll 1280/1280 · interactivos en la cabecera 6 · <44: [] · se salen 0 []
+   insignia="Silenciado: no se le envía nada" (badge badge-amber) · botón="Quitar silencio" (btn-secondary btn-sm)
+   contraste insignia: {"tinta":"rgb(146, 64, 14)","fondo":"rgb(255, 251, 235)","fondoDe":"propio","ratio":6.84,"letra":"11.5px 600","caja":"194x24"}
+   contraste botón: {"tinta":"rgb(15, 28, 23)","fondo":"rgb(255, 255, 255)","fondoDe":"propio","ratio":17.52,"letra":"12.5px 600","caja":"113x44"}
+   acciones de la cabecera, en orden: ["✎ Editar","Quitar silencio","🔗 Portal","📇 Guardar en mis contactos","Fusionar con otro cliente","+ Nuevo presupuesto"]
+   texto[silenciado] = "[C\n[QA-1954] Cliente de pruebas del silencio\nSilenciado: no se le envía nada\nCliente desde diciembre de 2026\n✎ Editar\nQuitar silencio\n🔗 Portal\n📇 Guardar en mis contactos\nFusionar con otro cliente\n+ Nuevo presupuesto"
+   GET /admin/customers/3968/silencio por fetch → 200 {"silenciado":true,"desde":"2026-12-11T14:18:06.195Z"} · Date Fri, 11 Dec 2026 14:18:07 GMT
+(c) clic en «Quitar silencio» → la cabecera repinta sin insignia y con «Silenciar envíos»
+quitado@390 · animaciones quietas: true · scroll 390/390 · interactivos en la cabecera 6 · <44: [] · se salen 0 []
+   insignia=null (null) · botón="Silenciar envíos" (btn-secondary btn-sm)
+   contraste insignia: null
+   contraste botón: {"tinta":"rgb(15, 28, 23)","fondo":"rgb(255, 255, 255)","fondoDe":"propio","ratio":17.52,"letra":"12.5px 600","caja":"121x44"}
+quitado@1280 · animaciones quietas: true · scroll 1280/1280 · interactivos en la cabecera 6 · <44: [] · se salen 0 []
+   insignia=null (null) · botón="Silenciar envíos" (btn-secondary btn-sm)
+   contraste insignia: null
+   contraste botón: {"tinta":"rgb(15, 28, 23)","fondo":"rgb(255, 255, 255)","fondoDe":"propio","ratio":17.52,"letra":"12.5px 600","caja":"121x44"}
+   acciones de la cabecera, en orden: ["✎ Editar","Silenciar envíos","🔗 Portal","📇 Guardar en mis contactos","Fusionar con otro cliente","+ Nuevo presupuesto"]
+   texto[quitado] = "[C\n[QA-1954] Cliente de pruebas del silencio\nCliente desde diciembre de 2026\n✎ Editar\nSilenciar envíos\n🔗 Portal\n📇 Guardar en mis contactos\nFusionar con otro cliente\n+ Nuevo presupuesto"
+   GET /admin/customers/3968/silencio por fetch → 200 {"silenciado":false,"desde":null} · Date Fri, 11 Dec 2026 14:18:08 GMT
+(e) borrar el cliente de pruebas por la UI: «Eliminar cliente» → modal → «Eliminar» → el modal se cierra · después, GET /admin/customers/3968 por fetch → 404 · GET …/silencio → 404 {"error":"not_found"}
+cotejo: 30 de 30 filas como se esperaba (6 capturas medidas de 6)
+literales firmados vistos EXACTOS en staging: 3 de 3 · {"insignia":true,"silenciar":true,"quitar":true}
+respuestas de /silencio vistas por el navegador: [{"metodo":"GET","status":200,"id":3968}]
+avisos [SCRUM-1954] en consola (no comprobable): 0 []
+diálogos: []
+peticiones cortadas por la cerradura (send-*/resend-*/confirm-bizum/logout): 0 []
+respuestas >= 400 de staging: 0 []
+errores de consola: 0 []
+hosts pedidos: {"yaqu-staging-production.up.railway.app":137,"":5}
+(d) «no comprobable» (503 silencio_no_comprobable): NO provocado; exige romper la lista de silenciados del comercio en staging. Lo cubre el banco de vistas de tests/scrum1954-la-ficha-pinta-el-silencio.test.mjs, no esta pasada.
+fin · staging /version = d2b773ed181cab202895b77acb140d81c2f0bbdc · Date Fri, 11 Dec 2026 14:18:09 GMT · completo
