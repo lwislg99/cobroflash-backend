@@ -48,12 +48,49 @@
 // llevado el turno de una tanda viva de forma rutinaria. Con 266 dentro, la vigencia se decide
 // por el compromiso publicado y la ventana no existe. El orden de los dos tickets no era
 // preferencia: era requisito.
+//
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// SCRUM-1890 · DE 45 A 92 MINUTOS, CON LA MISMA REGLA (no con otra)
+//
+// El peor caso de arriba se midió con ~337 ficheros. La tanda real del 30-nov-2026 (main
+// `d15e6c27b`, 1.855 ficheros, `--test-concurrency=1`) dejó en su recibo
+// (`.claude/evidencia-tanda.json`, `margenes.qa.durMs`) **3.669.468 ms: 61 min 9 s**, el 136 %
+// de 45 min. Solo no murió porque el fundador la lanzó con GATED_CHILD_TIMEOUT_MS=10800000.
+//
+// La regla de arriba, escrita como cuenta: el límite aguanta **1,5× el peor caso conocido**
+// (lo deja al 2/3 ≈ 66 %), redondeado al minuto hacia ARRIBA. Se comprueba que es la regla
+// que se usó porque reproduce el número que salió de ella:
+//
+//     2-ago-2026   1.792.800 ms × 1,5 = 44,82 min → 45 min   (el 45 que había: 66,4 %)
+//     30-nov-2026  3.669.468 ms × 1,5 = 91,74 min → 92 min   (el peor caso queda al 66,5 %)
+//
+// Descartado «peor / 0,66»: da 93 con el dato nuevo, pero con el del 2-ago da 46, así que NO es
+// la regla que produjo el 45; es su redondeo. Por eso el número va DERIVADO en el código y no
+// escrito a mano: una cuenta en un comentario y un literal debajo divergen en cuanto alguien
+// toca uno de los dos. El dato que entra es el que se midió, con su fecha; el siguiente ajuste
+// cambia ESE dato y la regla hace el resto. El test (`tests/scrum265-timeouts-tanda.test.mjs`)
+// lleva su PROPIA copia del dato a propósito: si importara esta, el límite se juzgaría a sí mismo.
+//
+// ⚠️ CONSECUENCIA DECLARADA, la misma de arriba con otra cifra: `ttlParaTanda(92 min)` = 102 min,
+// y el compromiso que el runner publica antes del hijo QA (SCRUM-249) también es HEAVY + 10. Un
+// turno huérfano a mitad del bloque QA bloquea a las demás sesiones hasta ~47 min más que con 45.
+// Se suelta a mano con `marcar-staging.mjs` (docs/RUNBOOKS.md, «Si MATAS la tanda»). No medido:
+// la varianza entre tandas (una sola medición) ni el coste real de ese turno huérfano.
 
 /** Aislados (a55, bot-suite, scrum180): suelo generoso para CI en frío. Medidos ≤23 %. */
 export const LIGHT_MS = 5 * 60 * 1000;
 
-/** Bloque QA. Ver arriba: 30 min dejaba el 1,7 % de margen y ya mató una tanda. */
-export const HEAVY_MS = 45 * 60 * 1000;
+const MINUTO_MS = 60 * 1000;
+
+/** Peor duración COMPLETADA conocida del bloque QA: recibo de la tanda real del 30-nov-2026. */
+const QA_PEOR_CONOCIDO_MS = 3_669_468;
+
+/** Crecimiento que el límite aguanta antes de volver a rozar (PUNTO 1): el peor caso, al 2/3. */
+const CRECIMIENTO_ADMITIDO = 1.5;
+
+/** Bloque QA. DERIVADO, no elegido: ver SCRUM-1890 arriba. Hoy, 92 min. */
+export const HEAVY_MS =
+  Math.ceil((QA_PEOR_CONOCIDO_MS * CRECIMIENTO_ADMITIDO) / MINUTO_MS) * MINUTO_MS;
 
 /** La variable de entorno que permite forzar el límite de TODOS los hijos (tuning/pruebas). */
 export const VAR_OVERRIDE = 'GATED_CHILD_TIMEOUT_MS';
