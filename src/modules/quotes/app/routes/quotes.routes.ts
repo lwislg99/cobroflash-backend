@@ -80,6 +80,7 @@ import { tieneVersionMasReciente, mensajeDeVersionMasReciente, ERROR_VERSION_NO_
 // SCRUM-728 · la sección crítica de la serie saturada: se traduce a un aviso legible en vez
 // de un `internal_error`. NO sube el timeout ni toca el cerrojo.
 import { esCerrojoSaturado, cuerpoCerrojoSaturado, ESTADO_CERROJO_SATURADO } from '../../../invoicing/domain/cerrojoSaturado';
+import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError } from '../../../jobs/domain/cerrojoDelTrabajo'; // SCRUM-2013
 const router = Router();
 
 // SCRUM-95: rate limit por IP como defensa EN PROFUNDIDAD además del token opaco
@@ -189,6 +190,10 @@ router.post('/create', async (req, res) => {
     // 1) Crear el presupuesto (A1.2: número por merchant asignado en la misma
     // transacción, para que un fallo en el create no queme el contador)
     const quote = await prisma.$transaction(async (tx) => {
+      // SCRUM-2013 · el adicional toma el cerrojo de SU trabajo antes de pedir número: contra un
+      // DELETE /admin/jobs/:id simultáneo, o nace y el borrado lo ve (409), o el trabajo ya no está y no se
+      // gasta número ni nace nada (el mismo 404 `job_not_found` de arriba).
+      if (jobIdDelAdicional !== null) await bloquearTrabajoParaHijo(tx, jobIdDelAdicional, merchant_id);
       // SCRUM-592 · la fila guarda la SECUENCIA; el texto `P260001` se deriva al pintarlo.
       const { seq: quoteNumber, year: seriesYear } = await allocateQuoteNumber(tx, merchant_id);
       return tx.quote.create({
@@ -289,6 +294,8 @@ router.post('/create', async (req, res) => {
         details: err.errors,
       });
     }
+    // SCRUM-2013 · el trabajo del adicional se borró mientras esperábamos su cerrojo.
+    if (err instanceof TrabajoDesaparecidoError) return res.status(404).json({ error: 'job_not_found' });
     console.error('POST /quote/create error', err);
     // SCRUM-728 · el cerrojo de serie no dio turno a tiempo. No es un fallo del servidor ni del
     // profesional: es cola. La transaccion se deshizo entera —ni documento, ni numero consumido—,
