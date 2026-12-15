@@ -121,3 +121,9 @@ ese día. No es dinero y no se evita.
 - Vecinos: 129 ficheros (auditoría, cobrado y los guards que recorren `scripts/`), de uno en uno: 992 pasan, 0 fallan, 0 saltados. guards:entrada y pre-push en verde.
 
 **El modo de escribir NO se usa hasta que el orquestador revise la lista en seco** (su condición).
+
+### El primer CI del punto 1 (PR #3714), en rojo y arreglado en el código
+
+- **scrum746** (punto de conexión nuevo que puede alcanzar producción sin comprobar el destino): dentro de Railway, el destino correcto ES la base del servicio, así que no se compara con una lista de no-producción. Se carga `_db-guard.mjs`, se exige que `DATABASE_URL` se pueda LEER (si no, sale 2 sin conectar) y se imprime `destino : host/base` sin llave, para que quien revisa la salida vea contra qué se corrió. Caso nuevo en ① y una mutación más en el catálogo.
+- **scrum775** (suelo que el censo no sabe leer, `args.ayuda`): `leerArgumentos` devolvía sus errores por un ayudante. Ahora cada `return` es un objeto literal con `ok` y `ayuda`.
+- En local, con la norma A6 (SCRUM-2075): 2016 + 746 + 775 + 237, 36/36 · `guards:entrada` 17/17 · los 5 de árbol entero 38/38. La tanda ancha la corre el CI.
