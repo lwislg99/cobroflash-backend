@@ -805,6 +805,29 @@ function nodeModulesEnlazado(cwd) {
   }
 }
 
+// ── SCRUM-2066 · `npm ci` (Y SUS ALIAS) DESDE UN ÁRBOL ENLAZADO ────────────────────────────
+// MEDIDO el 15-dic-2026 en un temporal fuera de todo árbol (tabla en docs/master/SCRUM-2066.md):
+// con `node_modules` como junction, `npm ci` borra lo que hay DENTRO del destino y quita el enlace,
+// desde Git Bash y desde PowerShell 5.1. Sobre el compartido, eso vacía el de TODAS las sesiones
+// (A1). Solo los verbos MEDIDOS; `npm ci --dry-run` se midió y deja el destino entero.
+// `rm -rf`, `Remove-Item -Recurse` y `git clean -xdf` ya los paran las reglas 7 y 6b.
+export const VERBOS_QUE_VACIAN_NODE_MODULES = new Set([
+  'ci', 'ic', 'clean-install', 'install-clean', 'isntall-clean',
+  'cit', 'clean-install-test', 'sit', 'install-ci-test',
+]);
+
+/** La orden de npm que vacía `node_modules`, tal como se escribió, o `null`. Por palabra, no por subcadena. */
+export function ordenQueVaciaNodeModules(a) {
+  const ps = (a.palabras || []).map((p) => p.texto);
+  for (let i = 0; i < ps.length; i++) {
+    if (!/^npm(\.cmd|\.ps1)?$/i.test(ps[i].split(/[\\/]/).pop())) continue;
+    const resto = ps.slice(i + 1);
+    const [verbo] = resto.filter((t) => !t.startsWith('-'));
+    if (VERBOS_QUE_VACIAN_NODE_MODULES.has(verbo) && !resto.includes('--dry-run')) return ps.join(' ');
+  }
+  return null;
+}
+
 function reglas(lista, sentinelPath, entorno = {}) {
   const enAlguna = (re) => lista.some((a) => coincide(re, a));
 
@@ -950,6 +973,24 @@ function reglas(lista, sentinelPath, entorno = {}) {
     };
   }
 
+  // 4-ter) SCRUM-2066 · `npm ci` y sus alias sobre un `node_modules` ENLAZADO (A1).
+  const ordenCi = lista.map(ordenQueVaciaNodeModules).find(Boolean);
+  const ciEnlazado = ordenCi ? nodeModulesEnlazado(entorno.cwdGenerar || process.cwd()) : null;
+  if (ciEnlazado) {
+    return {
+      bloqueado: true,
+      motivo:
+        `'${ordenCi}' BORRA lo que hay dentro de node_modules antes de instalar, y sigue el enlace:\n`
+        + `  ${ciEnlazado.ruta} es un ENLACE (junction) a:\n`
+        + `      ${ciEnlazado.destino}\n`
+        + '  Ese node_modules es compartido por TODAS las sesiones de la maquina (A1): se vaciaria el de\n'
+        + '  todas a la vez (medido en un temporal, docs/master/SCRUM-2066.md).\n'
+        + '  Que hacer: si hay que reinstalar el compartido, diselo al orquestador: se hace desde\n'
+        + '  cobroflash-backend, con el checkout quieto y el equipo parado. Si tu arbol necesita su\n'
+        + `  propio node_modules, quita antes el enlace SIN seguirlo:  cmd /c rmdir "${ciEnlazado.ruta.replace(/\//g, '\\')}"  (sin /s).`,
+    };
+  }
+
   // Aquí ya no bloquea NADA. Solo ahora se gasta la autorización, y solo si se pidió un
   // `db push`: una autorización de un solo uso se consume cuando algo se va a ejecutar, no
   // cuando se mira. El orden es la regla entera — comprobar arriba, consumir abajo.
@@ -987,7 +1028,8 @@ export function evaluar(crudo, sentinelPath = SENTINEL_POR_DEFECTO, opciones = {
   const herramienta = extraerHerramienta(crudo); // SCRUM-1648b: en PowerShell `\` es literal
   const entorno = {
     cwd: opciones.cwd ? opciones.cwd : cwdDelComando(comando || '', opciones.base || process.cwd(), undefined, herramienta),
-    // SCRUM-2064: el `cwd` que manda el arnés, y si no llega, el del proceso. Solo lo lee la regla 4-bis.
+    // SCRUM-2064: el `cwd` que manda el arnés, y si no llega, el del proceso. Lo leen las reglas
+    // 4-bis y 4-ter (SCRUM-2066).
     cwdGenerar: opciones.cwd
       || cwdDelComando(comando || '', extraerCwd(crudo) || opciones.base || process.cwd(), undefined, herramienta),
     sentinelDestructivo: opciones.sentinelDestructivo,
@@ -1086,4 +1128,19 @@ if (invocadoDirectamente) {
 //   · Banderas con valor delante del verbo (`prisma --schema x generate`), `npm --prefix`, y
 //     `cmd /c "node_modules\.bin\prisma …"` lanzado desde Bash (la barra se lee como escape).
 //   · PRECIO, a sabiendas: `echo prisma generate` SIN comillas para en un árbol enlazado.
+//
+// SCRUM-2066 — lo que la regla 4-ter (`npm ci` y sus alias con `node_modules` enlazado) NO cubre:
+//   · UN ÁRBOL SIN `node_modules`, anidado bajo el checkout compartido: Node sube hasta el de éste,
+//     que es una carpeta de verdad, y la puerta no interviene. Sin víctima medida: los árboles del
+//     lanzador de J son HERMANOS del compartido, no anidados. Quien mida un árbol así, abre su ticket.
+//   · Banderas con valor delante del verbo (`npm --prefix x ci`, `npm --loglevel warn ci`): el
+//     valor se toma por el verbo y pasa. El mismo hueco que la 4-bis.
+//   · `npm install`, `npm prune` y `npm uninstall` reescriben el compartido sin vaciarlo: no se
+//     midieron y no tienen puerta.
+//   · PRECIO, a sabiendas: la ayuda de un alias (`npm ci --help`) también para; `npm help ci` pasa.
+//     Y un `package.json` sin `node_modules` dentro de un árbol enlazado: npm instalaría en su
+//     carpeta y la puerta, que sube hasta el enlace, para igual.
+//   · Las reglas 7 y 6b, que paran `rm -rf`, `Remove-Item -Recurse` y `git clean -xdf` sobre la
+//     junction, ceden a `.claude/allow-destructivo`; la 4-ter no. Qué hace `git clean -xdf` con la
+//     junction NO se midió: lo paró el hook, y rodearlo era justo lo que el encargo prohibía.
 // ─────────────────────────────────────────────────────────────────────────────────────────
