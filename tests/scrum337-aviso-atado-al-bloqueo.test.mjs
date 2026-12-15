@@ -152,7 +152,10 @@ const CORRESPONDENCIA = {
   // y el censo de montajes salta.
   // ⚠️ La enumeración de lo que SIGUE funcionando no usa el posesivo del documento fiscal: el
   // trinquete de SCRUM-299 (Parte M) lo caza como promesa, y tenía razón (reglas 24/26).
-  day12:        { estado: 'ATADO', ticket: null, atadura: 'censo de montajes', huella: 'c4b11c8cfefc3175' },
+  // SCRUM-2060d (15-dic-2026): cambia SOLO lo que da el plan Pro, con texto firmado por el fundador («…sigues creando
+  // presupuestos y facturas sin límite, y con soporte.»; antes «…cotizaciones y facturas ilimitadas, cobro integrado y
+  // soporte.»). Lo atado —lo que caduca, «Si no, dejarás de poder…»— no se mueve: sigue ATADO al censo de montajes.
+  day12:        { estado: 'ATADO', ticket: null, atadura: 'censo de montajes', huella: 'd0842ae9ed8497c4' },
 
   // «tus datos siguen aquí» — cierto. ¿Atado a qué? A que NADA los borra, que es una AUSENCIA.
   // Por eso la atadura es el censo de borrados de abajo (forma + sitio): sin él, esto sería

@@ -267,7 +267,7 @@ export async function runLifecycleEmails(): Promise<ParteDeAvisos> {
       if (isTrial && age >= 12 && !alreadySent(m, 'day12')) {
         const html = wrap(`
           <p>Hola ${m.name || ''},</p>
-          <p>Te quedan unos 2 días de prueba. Si activas el plan Pro, sigues con cotizaciones y facturas ilimitadas, cobro integrado y soporte. Si no, dejarás de poder crear presupuestos nuevos y de enviar presupuestos y albaranes por WhatsApp. El resto del panel sigue funcionando: tus cobros, tus clientes y tus datos siguen ahí.</p>
+          <p>Te quedan unos 2 días de prueba. Si activas el plan Pro, sigues creando presupuestos y facturas sin límite, y con soporte. Si no, dejarás de poder crear presupuestos nuevos y de enviar presupuestos y albaranes por WhatsApp. El resto del panel sigue funcionando: tus cobros, tus clientes y tus datos siguen ahí.</p>
         `, { label: 'Activar plan Pro', url: `${DASHBOARD_URL}#plans` }, puedeCobrar);
         const r = await sendEmail(m.id, m.email, 'Solo 2 días de prueba en YaQu', html);
         if (anotarEnvio(parte, m.email, r)) await markSent(m.id, m.lifecycleEmailsSent, 'day12');
