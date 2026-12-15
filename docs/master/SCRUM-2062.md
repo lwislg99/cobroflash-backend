@@ -125,3 +125,29 @@ una cuenta +qa: abrir el enlace de un presupuesto ya aceptado y ver el botón ba
 Mutación a mano, sin guion en git (así que NO cuenta como evidencia repetible, A3): con el defecto invertido (ausente = APAGADO) en `recomendarTrasFirmar.ts`, el fichero
 cae 8 de 15 (cuando tenía 15 tests; base sin mutar: 15 de 15; `git diff --numstat` de la mutación: `2 2`; restaurado con
 `git restore --source=HEAD`).
+
+## La tanda entera (15-dic-2026, punta 3b71c9662)
+
+`node scripts/tanda-entera-por-tramos.mjs`, 17 tramos de uno en uno y su `--resumen 17`: **17 de 17 vistos ·
+2.001 ficheros · 16.017 tests · 15.759 pass · 1 fail**. Los 257 restantes no son ni verdes ni rojos (saltados
+o pendientes): la herramienta no guarda sus motivos y aquí NO se afirman.
+
+Cinco guards cayeron en las pasadas anteriores, y los cinco eran míos. Se arregló el código, no el guard
+(regla 41):
+
+| guard | lo que vio | arreglo |
+|---|---|---|
+| `scrum1185` | la ruta pasaba el cuerpo entero a otra función: el censo no podía cruzar las claves con lo que manda Ajustes | la ruta lee `mostrar` y `detalle` a la vista y rechaza con 400 cualquier clave de más |
+| `scrum1756h` | el aviso se llamaba `msg`, como dos ajenos con clase `j3e-` | renombrado a `avisoRecomendar` |
+| `scrum411` | `CLAVE_RECOMENDAR` y `normalizarDetalle` exportados solo para el test | sin `export`; el test lleva la clave en LITERAL, porque es el contrato con las filas guardadas |
+| `scrum553` | cuatro etiquetas del test con el `>` pegado | `[^>]*>`; las dos negativas pasan a `doesNotMatch`, que caza también con atributos |
+| `scrum713c` | seis estilos en línea escritos desde JS en la tarjeta (regla 4) | clases `.recomendar-*` al final de `styles.css`, fuera del bloque sellado; el banco vuelve a medir 44 px en casilla y Guardar |
+
+**El único rojo que queda es de la MÁQUINA, no del diff:** `scrum351` (topología de `node_modules`) encuentra
+30 árboles de otras sesiones (`.claude/worktrees/s1-*`, `s2-*`, `s3-*` y `C:\yaqu-wt\s5-11dic-h6-punta`) cuyo
+`node_modules` es una unión que apunta a `.claude/worktrees/s1-zona\node_modules`, que ya no existe. Medido en
+`s1-1490`: `Junction -> …\s1-zona\node_modules`, destino inexistente. Este árbol tiene un `node_modules`
+propio (no es unión), y el diff no toca `node_modules`, `package*.json` ni el test. En el CI esos árboles no
+existen. No se tocan árboles ajenos: queda para el orquestador.
+
+`npm run guards:visuales`: **42 guards · 42 verdes · 0 CIEGOS · 0 rojos** (665 s en serie).
