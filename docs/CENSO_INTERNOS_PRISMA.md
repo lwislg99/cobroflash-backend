@@ -2,6 +2,9 @@
 
 > **SCRUM-742 · 4-sep-2026 · recontado el 14-dic-2026 (SCRUM-2064).** `npm run censo:internos-prisma`
 > sólo LEE e IMPRIME: no escribe este documento. Aquí se copia a mano lo que imprime.
+> **Desde el 15-dic-2026 (SCRUM-2067)** `tests/scrum742-internos-de-prisma.test.mjs` compara las tablas de la
+> sección 1 con el censo y cae si este documento se queda atrás. Por eso cada superficie lleva en su
+> cabecera «· **N ficheros** · superficie `<id del script>`» y una tabla con una fila por fichero.
 > **⛔ Este documento no decide nada.** Las dependencias las decide el fundador (regla 36). Aquí
 > está la lista para que la decisión se tome con ella delante y no con una impresión.
 
@@ -24,7 +27,7 @@
 Las superficies **se solapan a propósito** (quien lanza el CLI nombra también su ruta), así que el
 número que manda es el de **ficheros distintos**, no la suma de las columnas.
 
-### 🟠 `Prisma.dmmf` — el modelo de datos compilado dentro del cliente generado · **15 ficheros**
+### 🟠 `Prisma.dmmf` — el modelo de datos compilado dentro del cliente generado · **15 ficheros** · superficie `dmmf`
 
 | fichero | para qué |
 |---|---|
@@ -58,7 +61,11 @@ de verdad son 15.
 > `scrum742`, que es el propio instrumento y el censo no cuenta. El trinquete dice **16** porque él sí
 > se cuenta.
 
-### 🟠 Un FICHERO de dentro del cliente generado · **1 fichero**
+### 🟠 Un FICHERO de dentro del cliente generado · **1 fichero** · superficie `fichero-del-cliente`
+
+| fichero | para qué |
+|---|---|
+| `scripts/_prisma-procedencia-guard.mjs` | lee la copia del schema que guarda el cliente generado, para comprobar que salió de ESTE schema |
 
 `scripts/_prisma-procedencia-guard.mjs` lee `node_modules/.prisma/client/schema.prisma` —la copia
 del schema que Prisma guarda al generar— para comprobar que el cliente salió de ESTE schema. El
@@ -66,13 +73,19 @@ propio fichero ya lo declara como *«detalle interno de Prisma, no API documenta
 pone **rojo y jamás verde** si desaparece. Era el único de los quince del 4-sep-2026 que ya llevaba
 su propio suelo para este riesgo.
 
-### 🟠 La RUTA del CLI dentro de `node_modules` · **9 ficheros**
+### 🟠 La RUTA del CLI dentro de `node_modules` · **9 ficheros** · superficie `ruta-del-cli`
 
-`scripts/_prisma-sync.mjs` · `scripts/aplicar-sql-dev.mjs` · `scripts/generar-sql-deriva.mjs` ·
-`scripts/preflight-schema-drift.mjs` · `scripts/preview-migracion.mjs` ·
-`tests/scrum176b-force-por-identidad.test.mjs` · `tests/scrum2064-generar-desde-enlace.test.mjs` ·
-`tests/scrum744-el-guard-mira-la-accion.test.mjs` ·
-`tests/scrum996d-a1-no-regenera-a-ciegas.test.mjs`.
+| fichero | para qué |
+|---|---|
+| `scripts/_prisma-sync.mjs` | lanza `generate` con la ruta del CLI, sólo donde regenerar el cliente no rompe a nadie |
+| `scripts/aplicar-sql-dev.mjs` | lanza `db execute` para aplicar un `.sql` a la base de desarrollo |
+| `scripts/generar-sql-deriva.mjs` | nombra `node_modules/.bin/prisma generate` en el mensaje que le dice al operador cómo regenerar el cliente |
+| `scripts/preflight-schema-drift.mjs` | lanza `migrate diff` para el chequeo de deriva previo |
+| `scripts/preview-migracion.mjs` | lanza `migrate diff` para el preview obligatorio antes de un `db push` |
+| `tests/scrum176b-force-por-identidad.test.mjs` | `./node_modules/.bin/prisma db push --force-reset` en una cadena de ejemplo para `guard-dangerous` |
+| `tests/scrum2064-generar-desde-enlace.test.mjs` | las formas censadas de `generate` en cadenas de ejemplo, para probar la puerta del enlace de `guard-dangerous` |
+| `tests/scrum744-el-guard-mira-la-accion.test.mjs` | `./node_modules/.bin/prisma` y `node_modules/prisma/build/index.js` en cadenas de ejemplo para `guard-dangerous` |
+| `tests/scrum996d-a1-no-regenera-a-ciegas.test.mjs` | `./node_modules/.bin/prisma generate` en cadenas, para que la norma A1 no vuelva a abrir con esa orden |
 
 De ésos, **4 LANZAN el CLI** (`spawnSync(process.execPath, [prisma/build/index.js, …])`). Los otros
 cinco sólo la NOMBRAN: `generar-sql-deriva.mjs` en el mensaje que le dice al operador cómo regenerar
@@ -92,7 +105,7 @@ orden. No son acoplamiento, pero dependen de la FORMA del comando, que es justo 
 Existe, con la clave `seed`. El CLI **instalado** dice de él, literalmente:
 *«is deprecated and will be removed in Prisma 7»*.
 
-### 🟠 Paquetes internos (`@prisma/internals`, `@prisma/engines`, `runtime/…`) · **0**
+### 🟠 Paquetes internos (`@prisma/internals`, `@prisma/engines`, `runtime/…`) · **0 ficheros** · superficie `paquete-interno`
 
 Nadie los importa. `scripts/_pares-del-schema.mjs` menciona `@prisma/internals` en un comentario,
 prediciendo justamente el escenario de la sección 2: *«El día que `@prisma/internals` esté
