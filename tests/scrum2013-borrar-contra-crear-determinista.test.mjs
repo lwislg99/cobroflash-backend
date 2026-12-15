@@ -240,13 +240,19 @@ test('SCRUM-2013 · ② el cerrojo: FOR KEY SHARE sobre ESTE trabajo y con su co
 });
 
 test('SCRUM-2013 · ③ cada ruta con cerrojo traduce TrabajoDesaparecidoError a su 404 de siempre, sin texto nuevo', () => {
-  // El cuerpo de cada 404 es el que la MISMA ruta ya contesta cuando el trabajo no existe (sin `message`).
+  // El cuerpo de cada 404 es el que la MISMA ruta ya contesta cuando el trabajo no existe (sin `message`). En
+  // `/quote/create` las dos salidas comparten UN sitio (`trabajoDelAdicionalNoExiste`): es la misma respuesta, y
+  // `scrum275` la cuenta una vez.
   const esperado = [
-    ['src/modules/jobs/app/routes/partes.routes.ts', 'POST /', "{ error: 'job_not_found' }"],
-    ['src/modules/jobs/app/routes/jobs.routes.ts', 'POST /:id/albaranes', "{ error: 'not_found' }"],
-    ['src/modules/jobs/app/routes/jobs.routes.ts', 'POST /:id/fotos', "{ error: 'not_found' }"],
-    ['src/modules/quotes/app/routes/quotes.routes.ts', 'POST /create', "{ error: 'job_not_found' }"],
+    ['src/modules/jobs/app/routes/partes.routes.ts', 'POST /', "return res.status(404).json({ error: 'job_not_found' });"],
+    ['src/modules/jobs/app/routes/jobs.routes.ts', 'POST /:id/albaranes', "return res.status(404).json({ error: 'not_found' });"],
+    ['src/modules/jobs/app/routes/jobs.routes.ts', 'POST /:id/fotos', "return res.status(404).json({ error: 'not_found' });"],
+    ['src/modules/quotes/app/routes/quotes.routes.ts', 'POST /create', 'return trabajoDelAdicionalNoExiste(res);'],
   ];
+  const q = leerAst('src/modules/quotes/app/routes/quotes.routes.ts');
+  let compartida = null;
+  ts.forEachChild(q, (n) => { if (ts.isFunctionDeclaration(n) && n.name?.text === 'trabajoDelAdicionalNoExiste') compartida = n.body.getText(q).replace(/\s+/g, ' '); });
+  assert.equal(compartida, "{ return res.status(404).json({ error: 'job_not_found' }); }", '🔴 el «no existe» del adicional no es el 404 `job_not_found` de siempre');
   const fallan = [];
   for (const [rel, etiqueta, cuerpo] of esperado) {
     const sf = leerAst(rel);
@@ -262,7 +268,7 @@ test('SCRUM-2013 · ③ cada ruta con cerrojo traduce TrabajoDesaparecidoError a
       if (ts.isCatchClause(x)) {
         (function v(y) {
           if (ts.isIfStatement(y) && /instanceof TrabajoDesaparecidoError/.test(y.expression.getText(sf))
-              && y.thenStatement.getText(sf).replace(/\s+/g, ' ') === `return res.status(404).json(${cuerpo});`) traduce = true;
+              && y.thenStatement.getText(sf).replace(/\s+/g, ' ') === cuerpo) traduce = true;
           ts.forEachChild(y, v);
         })(x);
       }

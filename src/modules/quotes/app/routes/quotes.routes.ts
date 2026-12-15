@@ -1,5 +1,5 @@
 // src/modules/quotes/app/routes/quotes.routes.ts
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { prisma } from '../../../../core/db/prisma';
 import {
   CreateQuoteSchema,
@@ -82,6 +82,13 @@ import { tieneVersionMasReciente, mensajeDeVersionMasReciente, ERROR_VERSION_NO_
 import { esCerrojoSaturado, cuerpoCerrojoSaturado, ESTADO_CERROJO_SATURADO } from '../../../invoicing/domain/cerrojoSaturado';
 import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError } from '../../../jobs/domain/cerrojoDelTrabajo'; // SCRUM-2013
 const router = Router();
+
+// SCRUM-2013 · el «no existe» del trabajo de un adicional, dicho en UN sitio: lo contesta la comprobación previa y,
+// si el trabajo se borra mientras se espera su cerrojo, el catch. Es la MISMA respuesta, no una segunda (su texto
+// sigue pendiente del fundador: `tests/scrum275-message-en-superficie-publica.test.mjs`).
+function trabajoDelAdicionalNoExiste(res: Response) {
+  return res.status(404).json({ error: 'job_not_found' });
+}
 
 // SCRUM-95: rate limit por IP como defensa EN PROFUNDIDAD además del token opaco
 // (Quote.decisionToken) — el token ya cierra el IDOR; esto acota además la velocidad
@@ -178,7 +185,7 @@ router.post('/create', async (req, res) => {
         where: { id: body.job_id, merchantId: merchant_id },
         select: { id: true, status: true },
       });
-      if (!jobDestino) return res.status(404).json({ error: 'job_not_found' });
+      if (!jobDestino) return trabajoDelAdicionalNoExiste(res);
       // ⚠️ NO se comprueba el `status` del Trabajo, y es deliberado: colgar un adicional NO
       // reabre el Trabajo — un Trabajo terminado con un adicional pendiente se queda en
       // `terminado`, y su CTA sigue siendo «Cobrar», que es verdad porque queda dinero. Filtrar
@@ -295,7 +302,7 @@ router.post('/create', async (req, res) => {
       });
     }
     // SCRUM-2013 · el trabajo del adicional se borró mientras esperábamos su cerrojo.
-    if (err instanceof TrabajoDesaparecidoError) return res.status(404).json({ error: 'job_not_found' });
+    if (err instanceof TrabajoDesaparecidoError) return trabajoDelAdicionalNoExiste(res);
     console.error('POST /quote/create error', err);
     // SCRUM-728 · el cerrojo de serie no dio turno a tiempo. No es un fallo del servidor ni del
     // profesional: es cola. La transaccion se deshizo entera —ni documento, ni numero consumido—,
