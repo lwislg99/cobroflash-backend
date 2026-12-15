@@ -157,6 +157,11 @@ const tipoEs = (t) => String(t).replace('.', ',');
 //     en la misma transacción. Sin `o.emitir`, no hay primaria (fail-closed).
 //   · Si algo se ha facturado mientras tanto (409 `trabajo_algo_ya_facturado`), la tira lo dice (R21) y
 //     «Cambiar lo elegido» (T3) vuelve a la lista CARGADA DE NUEVO, que ya no lo ofrece.
+//   · SCRUM-2014f · EL PRESUPUESTO ACEPTADO DEL TRABAJO: si el servidor lo da `seleccionable`
+//     (`facturable.presupuesto`, su regla vive allí), sus líneas entran SOLAS: cuentan en el pie, abren el
+//     editor DELANTE de lo elegido y viajan como `presupuestoId`. Con él, «Abrir factura» vale aunque no se
+//     marque nada. Sus gastos van dentro de sus líneas: se pintan «en el presupuesto {N}» (rótulo que ya
+//     existe) y sin casilla. Sin presupuesto, o no seleccionable, la pantalla es la de antes. 0 textos nuevos.
 async function renderPresupuestoDelTrabajo(container, trabajo, o) {
   const T = TEXTOS_PRESUPUESTO_DEL_TRABAJO;
   const TF = TEXTOS_FACTURA_DEL_TRABAJO;
@@ -212,6 +217,11 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
   }
   estado.remove();
 
+  // SCRUM-2014f · el presupuesto aceptado, SOLO en factura y solo si el servidor lo deja facturar.
+  const pres = fac && datos.presupuesto && datos.presupuesto.seleccionable === true && Array.isArray(datos.presupuesto.lineas)
+    ? datos.presupuesto : null;
+  const gastosDelPresupuesto = new Set(pres && Array.isArray(pres.gastoIds) ? pres.gastoIds.map(Number) : []);
+
   // ── Aviso: no bloquea (los partes pueden ser extras), pero se ve antes de cobrar dos veces lo mismo ──
   const ya = datos.yaFacturadoDelTrabajo;
   if (ya && Number(ya.n) > 0) {
@@ -232,7 +242,7 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
   const precioDe = (e) => (typeof window.importeTecleado === 'function' ? window.importeTecleado(e.precio.value) : Number(e.precio.value));
 
   function recalcular() {
-    const lineas = [];
+    const lineas = pres ? [...pres.lineas] : [];
     for (const e of elegiblesPartes) if (e.casilla.checked) lineas.push(...(e.parte.lineas || []));
     for (const e of elegiblesGastos) {
       if (!e.casilla.checked) continue;
@@ -242,7 +252,7 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
     const d = desgloseDeLineas(lineas);
     pieTexto.textContent = T.pie(dinero(d.base), d.ivas.map((i) => ({ tipo: tipoEs(i.tipo), cuota: dinero(i.cuota) })), dinero(d.total));
     const n = elegiblesPartes.filter((e) => e.casilla.checked).length + elegiblesGastos.filter((e) => e.casilla.checked).length;
-    abrir.disabled = n === 0;
+    abrir.disabled = n === 0 && !pres;
   }
 
   const lista = (rotulo, clave) => {
@@ -336,7 +346,9 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
   // El ya FACTURADO (F2) se pinta en los dos modos, sin casilla: no se cobra ni se presupuesta otra vez.
   const sePuedeElegir = (g) => g.coste != null && taxGasto != null && (!fac || selectorIva != null);
   const bloqueadoPorPresupuesto = (g) => !fac && g.valoradoEn;
-  const gastosQueSePintan = datos.gastos.filter((g) => g.facturadoEn || bloqueadoPorPresupuesto(g) || sePuedeElegir(g));
+  // SCRUM-2014f · en factura, el gasto que valora el presupuesto que entra ya va en SUS líneas: sin casilla.
+  const vaEnElPresupuesto = (g) => gastosDelPresupuesto.has(Number(g.id));
+  const gastosQueSePintan = datos.gastos.filter((g) => g.facturadoEn || bloqueadoPorPresupuesto(g) || vaEnElPresupuesto(g) || sePuedeElegir(g));
   if (gastosQueSePintan.length) {
     const { sec, cab: cabG } = lista(T.gastos, 'gastos');
     for (const g of gastosQueSePintan) {
@@ -355,11 +367,13 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
         sec.appendChild(fila);
         continue;
       }
-      if (bloqueadoPorPresupuesto(g)) {
+      if (bloqueadoPorPresupuesto(g) || vaEnElPresupuesto(g)) {
         fila.classList.add('gastos-editor__fila--valorado');
         const v = document.createElement('span');
         v.className = 'gastos-editor__valorado';
-        v.textContent = TG.enPresupuesto ? TG.enPresupuesto(g.valoradoEn.numeroVisible) : '';
+        // SCRUM-2014f · el del presupuesto que entra lleva SU número (`valoradoEn` da el primero que lo nombra).
+        const numero = vaEnElPresupuesto(g) ? pres.numero : (g.valoradoEn && g.valoradoEn.numeroVisible);
+        v.textContent = TG.enPresupuesto ? TG.enPresupuesto(numero || '') : '';
         fila.append(concepto, v);
         sec.appendChild(fila);
         continue;
@@ -417,7 +431,7 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
     page.appendChild(sec);
   }
 
-  if (!elegiblesPartes.length && !elegiblesGastos.length) {
+  if (!elegiblesPartes.length && !elegiblesGastos.length && !pres) {
     const vacio = document.createElement('p');
     vacio.className = 'presupuesto-trabajo__vacio';
     vacio.textContent = fac ? TF.vacio : T.vacio;
@@ -447,7 +461,7 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
       if (!(p >= 0)) { e.aviso.hidden = false; falta = true; continue; }
       gastosElegidos.push({ gasto: e.gasto, precio: p, tipoIva: e.iva ? Number(e.iva.value) : null });
     }
-    if (falta || (!partesElegidos.length && !gastosElegidos.length)) return;
+    if (falta || (!partesElegidos.length && !gastosElegidos.length && !pres)) return;
     if (fac) { abrirEditor(partesElegidos, gastosElegidos); return; }
     irA('quotes-new', { template: plantillaDelPresupuestoDelTrabajo(trabajo, partesElegidos, gastosElegidos) });
   });
@@ -470,7 +484,8 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
     if (typeof window.renderQuotesView !== 'function' || !window.rotulosDelDocumento) return;
     const parteIds = partesElegidos.map((p) => Number(p.id));
     const gastoIds = gastosElegidos.map((g) => Number(g.gasto.id));
-    const lineas = [];
+    // SCRUM-2014f · las del presupuesto, PRIMERO: es lo que el cliente aceptó; los partes y gastos son lo demás.
+    const lineas = pres ? pres.lineas.map((l) => ({ ...l })) : [];
     for (const p of partesElegidos) for (const l of p.lineas || []) lineas.push({ concept: l.concept, qty: l.qty, price: l.price, tax: l.tax });
     for (const g of gastosElegidos) lineas.push({ concept: g.gasto.concept || '', qty: 1, price: g.precio, tax: g.tipoIva / 100 });
 
@@ -511,7 +526,9 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
       page.hidden = false;
     });
 
-    const emitir = async (cuerpo) => {
+    const emitir = async (delEditor) => {
+      // SCRUM-2014f · con el presupuesto, su id: el servidor lo marca con la factura (su `quoteId`).
+      const cuerpo = pres ? { ...delEditor, presupuestoId: Number(pres.id) } : delEditor;
       try { return await opc.emitir({ ...cuerpo, parteIds, gastoIds }); }
       catch (e) {
         if (e && e.code === 'trabajo_algo_ya_facturado') {

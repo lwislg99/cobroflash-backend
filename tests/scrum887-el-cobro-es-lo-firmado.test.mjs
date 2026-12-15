@@ -268,6 +268,8 @@ const CAMINOS = {
   'src/modules/jobs/app/routes/albaranes.routes.ts': { consumidores: 1, quien: 'C7 · albarán firmado → factura' },
   'src/modules/quotes/domain/billingPlanView.ts': { consumidores: 1, quien: 'la vista del plan (promete el importe)' },
   'src/lib/invoicing.ts': { consumidores: 0, quien: 'C6 · factura desde un cobro', variable: 'invoiceLines' },
+  // SCRUM-2014f · lo que «Factura del trabajo» ofrece del presupuesto aceptado (pie y editor): un tramo o el todo.
+  'src/modules/jobs/domain/facturableDelTrabajo.ts': { consumidores: 2, quien: 'la factura del trabajo ofrece las líneas del presupuesto aceptado' },
 };
 
 /** Donde viven los consumidores (se llaman entre sí): no son caminos, son la pieza. */
@@ -360,8 +362,9 @@ test('SCRUM-887 · 🔴 no hay un SÉPTIMO consumidor de líneas de presupuesto 
     }
   };
   recorrer('src');
-  // SUELO: el recorrido tiene que VER los cinco ficheros de la lista que sí llaman a consumidores.
-  assert.equal(dentro.size, 5, `🔴 CIEGO: el recorrido sólo vio ${dentro.size} de los 5 caminos con consumidores`);
+  // SUELO: el recorrido tiene que VER los seis ficheros de la lista que sí llaman a consumidores
+  // (cinco hasta SCRUM-2014f, que declaró `facturableDelTrabajo.ts`).
+  assert.equal(dentro.size, 6, `🔴 CIEGO: el recorrido sólo vio ${dentro.size} de los 6 caminos con consumidores`);
   assert.deepEqual(fuera, [], `🔴 hay consumidores de líneas de presupuesto sin declarar: ${fuera.join(', ')}`);
 });
 
