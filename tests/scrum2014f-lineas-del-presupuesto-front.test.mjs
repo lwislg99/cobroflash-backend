@@ -138,7 +138,9 @@ test('SCRUM-2014f · ① con presupuesto: el pie lo cuenta, «Abrir factura» va
   assert.equal(abrirDe(m.seleccion).disabled, false, '«Abrir factura» vale sin marcar nada: el presupuesto ya entra');
   const g41 = filaGasto(m.seleccion, 41);
   assert.equal(casillaDe(g41), undefined, 'el gasto que el presupuesto valora no se elige aparte');
-  assert.match(texto(g41), /en el presupuesto #18/, 'y lo dice con el rótulo que ya existe');
+  // El banco NO agrega `textContent` (su nota 4): el rótulo se lee en SU nodo, no en la fila.
+  const rotulo = todos(g41).find((n) => clase(n).includes('gastos-editor__valorado'));
+  assert.match(texto(rotulo), /en el presupuesto #18/, 'y lo dice con el rótulo que ya existe');
   assert.ok(casillaDe(filaGasto(m.seleccion, 42)), 'el otro gasto sí se elige');
   const ed = await abrirYEmitir(m, { marcarParte: true });
   const conceptos = filasDelEditor(ed).map((f) => conceptoDe(f).value);

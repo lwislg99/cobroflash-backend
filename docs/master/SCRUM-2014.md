@@ -756,3 +756,43 @@ cada pasada; ningún botón pulsado salvo la pestaña «Facturas» (filtra en el
 - Los seis que el pre-push no corre (836, 411, 378, 719, 810, 810b) van en la tanda de vecinos de arriba.
 - Los 5 de árbol entero que solo corren en el CI (195, 414, 694, 710b, 737), a mano: **38/38, 0 skip**.
 - **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
+
+## SCRUM-2014f · Las líneas del presupuesto ACEPTADO entran solas en la «Factura del trabajo» (S1) · rama `scrum-2014f-lineas-del-presupuesto`
+
+**Medido contra:** `origin/main` = `7aa1e28ab251e176840260b543316cc9028ffcf7` · 2026-12-15T14:23:26Z (hora de GitHub)
+
+**Skills:** `yaqu-verifactu-sif` y `yaqu-premium-ui`, cargadas el 15-dic al retomar, ANTES de tocar nada esta tanda; el código de servidor y de pantalla es del 11-dic (wip `4c7c1649a`). 0 CSS, 0 tokens, 0 `style=`, 0 componentes: la fila del gasto reutiliza `gastos-editor__fila--valorado` y el rótulo `TG.enPresupuesto` que ya existía.
+
+A9: sin fallo que generalice — el ① de pantalla caía porque yo leía el texto de la FILA, y el banco de vistas no agrega `textContent` (lo dice su nota 4); se lee en el nodo del rótulo, y la norma ya está escrita en el propio banco.
+
+### El encargo, con su localizador
+
+- **SCRUM-2014 c.23394 ②** (S6): en la «Factura del trabajo» de un trabajo con presupuesto aceptado, la selección decía «Base 0,00 €» y el editor se abría sin sus líneas.
+- **GO del fundador** para tocar el camino de emisión SOLO en esta pieza: «si-todo», 15-dic 13:22:51Z, tarjeta `go-1-11-cierre`, que me trajo el orquestador como punto A de la cola (antes: «sia todas las que veas necesarias», panel, 11-dic 18:11Z, para EMPEZAR).
+- Sin esquema: 0 líneas en `prisma/schema.prisma`.
+
+### Qué cambia
+
+| fichero | cambio |
+|---|---|
+| `src/modules/jobs/domain/facturableDelTrabajo.ts` | `facturable.presupuesto`: solo el `Job.quoteId` aceptado, de una vez (plan ≤1 tramo), sin facturas con su `quoteId` (anuladas incluidas), sin suplidos, causa ni descuento C, y con sus gastos libres → `seleccionable`, o `motivo`. Trae sus líneas, número, base/total/IVA y los `gastoIds` que valora. Sin presupuesto, la respuesta es la de antes (sin la clave). |
+| `src/modules/invoicing/domain/facturaDelTrabajo.ts` | **camino de emisión.** El modo editado acepta `presupuestoId` (el modo de siempre lo rechaza: `invalid_body`). Las líneas siguen siendo las del EDITOR (D1-A); el presupuesto solo dice qué se marca. La factura lleva su `quoteId` (lo que cuentan `/admin/quotes/:id/invoice` e `invoice-manual`). Dentro de la MISMA tx, `tomarCerrojoDeSerie` y el recuento de sus facturas ANTES de pedir número: con una ya emitida, 409 `trabajo_algo_ya_facturado` sin consumir número. Sus gastos se marcan con la factura y no se pueden elegir además por `gastoIds` (409). Código nuevo `presupuesto_no_seleccionable`, sin `message`: la pantalla no lo nombra y cae en su error genérico de siempre (0 textos). Huella, XML y remisión: 0 líneas. |
+| `src/modules/expenses/domain/accesoAlGasto.ts` | `gastoIdDeLaLinea` pasa a `export`, sin cambiar su cuerpo: «valorado en» y «cobrado con» se leen con la misma regla. |
+| `public/dashboard/js/presupuestoDelTrabajo.js` | con presupuesto `seleccionable`, el pie lo cuenta sin marcar nada, «Abrir factura» vale, su gasto sale «en el presupuesto {N}» sin casilla, el editor abre con SUS líneas delante de lo elegido y «Emitir factura» manda `presupuestoId`. No seleccionable o sin él: como antes. |
+| `tests/scrum2014f-lineas-del-presupuesto.test.mjs` | servidor, 13 casos, catálogo de 5 mutaciones. |
+| `tests/scrum2014f-lineas-del-presupuesto-front.test.mjs` | pantalla en el banco de vistas, 3 casos, catálogo de 3 mutaciones. |
+
+**Textos nuevos: 0. Estados nuevos: 0. Esquema: 0.**
+
+### Rojo primero
+
+Los 4 ficheros de producto devueltos a `origin/main` (`git checkout origin/main --`), compilado, los dos tests, y restaurados desde HEAD (SHA-256 idéntico, build verde): **13 de 16 caen**. Quedan verdes, a propósito, los controles: «sin presupuesto, o sin aceptar, la respuesta es la de antes», «③ un presupuesto NO seleccionable no entra» (pantalla) y el SUELO del candado («sin carrera, el mismo envío SÍ factura»). El ③ «sin `presupuestoId` sale como antes» cae en `main` solo en su ÚLTIMA aserción, que lee `facturable.presupuesto` (la clave nueva); sus tres primeras (201, sin `quoteId`, el gasto sin marcar) pasan contra `main`.
+
+Mutaciones: catálogo → `tests/scrum2014f-lineas-del-presupuesto.test.mjs` y `tests/scrum2014f-lineas-del-presupuesto-front.test.mjs`.
+
+### Verde, con su población
+
+- Los dos de 2014f: **16/16, 0 skip**.
+- Mutaciones (BASE sin mutar 16/16; cada una aplicada, compilada, los dos ficheros, exige que caiga el caso NOMBRADO y restaura los bytes con SHA-256): **8/8 MUEREN** (servidor 5, pantalla 3).
+- Vecinos: los 28 `tests/*.test.mjs` que nombran `facturaDelTrabajo`, `facturableDelTrabajo`, `accesoAlGasto`, `presupuestoDelTrabajo`, `/facturable` o `/facturar`, con `LIBRO_PG_URL` (banco desechable): **276 tests · 274 pass · 0 fail · 2 skip**. Los dos saltos son de `scrum1986` y declaran su motivo («la mitad del parte, carril J1, todavía sin arreglar»): no son de esta pieza.
+- Tanda completa: NO corrida. El turno de memoria es de S5 (orquestador, 15-dic); la corre el CI.
