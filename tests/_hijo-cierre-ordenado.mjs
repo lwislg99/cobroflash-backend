@@ -4,9 +4,9 @@
 //   /rapido   contesta al momento;
 //   /lento    contesta «ok» a los 600 ms (la petición EN VUELO cuando llega la señal);
 //   /colgado  no contesta nunca (lo que solo se cierra al llegar al tope).
-// Avisa al padre por IPC con el puerto. En Windows no hay SIGTERM entregable a un proceso node: el padre manda
-// 'SIGTERM' por IPC y aquí se emite la señal en el propio proceso (los manejadores son los mismos). En Linux (el
-// CI), el padre manda la señal DE VERDAD.
+// Avisa al padre por IPC con el puerto. El padre manda 'SIGTERM' por IPC y aquí se emite la señal en el propio
+// proceso, igual en todas las plataformas: los manejadores que se miden son los mismos (y en Windows no hay SIGTERM
+// entregable a un proceso node).
 import http from 'node:http';
 import { createRequire } from 'node:module';
 

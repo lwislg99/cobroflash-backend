@@ -10,7 +10,7 @@
 //      `alCerrar` igual, y sale 1 (forzado);
 //   ③ dos señales seguidas cierran UNA vez;
 //   ④ `src/index.ts` lo instala sobre el servidor de `app.listen`, con los crons y Prisma en `alCerrar`.
-// En Windows la señal se emite dentro del hijo (no hay SIGTERM entregable a node); en Linux (el CI), es real.
+// La señal se emite dentro del hijo (por IPC), igual en todas las plataformas: sin rama por sistema (scrum702).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -70,7 +70,10 @@ async function hijo(topeMs) {
   p.stderr.on('data', (d) => { salida += d; });
   const puerto = await new Promise((ok, mal) => { p.once('message', (m) => ok(m.puerto)); p.once('exit', (c) => mal(new Error(`el hijo salió ${c}: ${salida}`))); });
   const fin = new Promise((ok) => p.once('exit', (codigo) => ok({ codigo, ms: Date.now() })));
-  const senal = () => (process.platform === 'win32' ? p.send('SIGTERM') : p.kill('SIGTERM'));
+  // La señal va por IPC y el hijo la emite en su propio proceso, IGUAL en todas las plataformas: lo que se mide son
+  // los manejadores de `instalarCierreOrdenado`, que son los mismos. Sin rama por sistema (scrum702: una comprobación
+  // que solo asevera en un entorno no se comprueba en el otro). Entregar la señal del sistema es cosa de Node.
+  const senal = () => p.send('SIGTERM');
   return { p, puerto, fin, senal, salida: () => salida };
 }
 const pedir = (puerto, ruta) => new Promise((ok) => {

@@ -41,7 +41,9 @@ Mutaciones: catálogo → `tests/scrum2073-cierre-ordenado.test.mjs`
 4. `detenerCronJobs` para todas las tareas registradas (control: recién programadas están `idle`).
 5. `src/index.ts`, leído por AST: guarda el resultado de `app.listen` y lo pasa a `instalarCierreOrdenado`, con los crons y `prisma.$disconnect()` en `alCerrar`.
 
-En Windows la señal se emite dentro del hijo, porque no hay SIGTERM que se pueda entregar a un proceso node. En Linux, que es el CI, la señal es real (`kill('SIGTERM')`).
+La señal se emite dentro del hijo (el padre la pide por IPC), igual en todas las plataformas. Lo que se mide son los manejadores de `instalarCierreOrdenado`; entregar la señal del sistema es cosa de Node.
+
+**Primer CI (PR #3719), en rojo y arreglado en el código:** la primera versión del test elegía, según `process.platform`, entre IPC (Windows) y `kill('SIGTERM')` real (Linux). Eso puso a `scrum702` en 26 ficheros leyendo una señal del entorno, con un tope de 25. Una comprobación que solo asevera en un entorno no se comprueba en el otro. Se quitó la rama del test; el tope no se toca (regla 41).
 
 ## Rojo primero
 
