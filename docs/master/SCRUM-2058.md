@@ -83,6 +83,30 @@ mismo modo para todas sus lecturas.
   Mutaciones: una vez → `docs/master/evidencias/SCRUM-2058/mutar-2058.mjs`
   Las mutaciones viven en el guion y no en el catálogo del meta-guard, que va justo de tiempo (c.23539).
 
+## Tanda completa (15-dic, con turno reservado por el orquestador)
+
+La tanda corrió en primer plano, en 11 trozos que suman todos los ficheros de `tests/`. La primera, en
+segundo plano, la mató Claude Code por falta de memoria en la máquina, y su resultado no cuenta.
+
+| ficheros | tests | pass | fail | skipped |
+|---|---|---|---|---|
+| 2.009 | 16.085 | 15.826 | 1 | 258 |
+
+- **El fail es `tests/scrum351-topologia-node-modules.test.mjs` («CONTROL NEGATIVO»), y es del entorno.**
+  En esta máquina hay 30 `node_modules` de otros árboles que no se pueden resolver (ENOENT). Corrido en el
+  árbol de SCRUM-2053, que es `main` más documentación y no lleva este código, cae igual: 30 !== 0. En CI
+  no existe ese entorno.
+- **Los 258 skipped declaran su motivo**: son los gateados por `QA_DB_TEST` / `A55_DB_TEST` / `LIBRO_PG_URL`
+  (`grep "# SKIP"` sobre los TAP).
+- **Lo que la tanda cazó y se arregló aquí mismo:**
+  - SCRUM-1387: el banco de mutaciones nuevo tiene que estar en el catálogo del test.
+  - SCRUM-1321: la función nueva repetía `const quien = mencionValida(mencion);`, que es el ancla de una
+    mutación de SCRUM-1123f. Ahora la variable se llama `aQuien`.
+  - SCRUM-864c: los temporales del test no se borraban si fallaba un `assert`. Ahora usan `tests/_temporal.mjs`.
+- **Después de esos dos últimos arreglos** se repitieron el trozo 11 entero y los 31 ficheros que leen el
+  módulo, los workflows o este test, o que recorren `tests/` (los censos): 316 de 316 en verde, más el
+  trozo 11 (1.316 tests, solo el fail de entorno de arriba). El guion de mutaciones, otra vez: 10 de 10 mueren.
+
 ## Lo que NO se puede saber hasta que corra en GitHub (declarado, no supuesto)
 
 - Que `workflow_run` y el cron del vigía del vigía salten. El cron de este repo llega cada 8-24 h, y por
