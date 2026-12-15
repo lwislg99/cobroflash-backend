@@ -62,6 +62,10 @@ const DECLARADAS = {
   'jobAgendar.js:okAgendar':
     'MODAL. Confirma el diálogo de agendar, que existe justo porque el `datetime-local` salió de '
     + 'la fila: dentro de la fila era lo que la hacía gigante.',
+  // SCRUM-2008 · el mismo patrón que okAgendar: el modal vive en su módulo para que la lista Y la ficha lo abran.
+  'pasarTrabajo.js:okPasar':
+    'MODAL. Confirma la hoja «¿A quién se lo pasas?» del técnico: elegir al compañero y pulsar «Pasar» '
+    + 'son dos gestos, y ninguno es el que navega.',
   'jobsView.js:okAsignar':
     'MODAL. El «Guardar» del diálogo de técnicos, y es el CANDADO del ticket: asignar no puede '
     + 'dispararse con el mismo gesto con el que se navega, así que hay que entrar en el menú y '

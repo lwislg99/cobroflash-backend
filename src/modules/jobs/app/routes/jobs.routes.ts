@@ -1395,7 +1395,7 @@ router.post('/:id/pasar', async (req, res) => {
     const id = Number(req.params.id);
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ error: 'invalid_id' });
     const merchantId = req.merchantId!;
-    const job = await prisma.job.findFirst({ where: { id, merchantId } });
+    const job = await prisma.job.findFirst({ where: { id, merchantId }, select: { id: true, status: true, operarioId: true, assignedUserId: true } });
     if (!job) return res.status(404).json({ error: 'not_found' });
     const yo = req.teamMemberId ?? null;
     // La misma puerta que `GET /:id`: a quien no lo ve, el trabajo no existe (404, no 403).

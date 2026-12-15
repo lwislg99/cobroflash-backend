@@ -155,7 +155,8 @@ async function renderJobsView(container) {
   let equipo = [];
   // SCRUM-2008 (cierra SCRUM-1738) · /admin/team es solo del dueño: al técnico se le pedía igual y daba un
   // 403 con error en la consola en cada carga. Él recibe, en su lugar, los compañeros a quien pasar un trabajo.
-  companerosParaPasarEnLaLista = typeof cargarCompanerosParaPasar === 'function' ? await cargarCompanerosParaPasar() : [];
+  companerosParaPasarEnLaLista = typeof cargarCompanerosParaPasar === 'function'
+    ? await cargarCompanerosParaPasar(() => apiRequest('/admin/jobs/companeros')) : [];
   if (window.appUserRole === 'admin') try {
     const r = await apiRequest('/admin/team');
     equipo = (Array.isArray(r) ? r : (r && r.miembros) || []).filter((m) => m && m.id != null);
@@ -1494,7 +1495,8 @@ function jobRow(j, container, equipo) {
   if (!isTecnico) {
     opcion('Técnicos', () => abrirAsignar(j, refresh));
   } else if (typeof puedeOfrecerPasar === 'function' && puedeOfrecerPasar(j, companerosParaPasarEnLaLista)) {
-    opcion(TEXTOS_PASAR_TRABAJO.opcion, () => abrirPasarTrabajo(j, companerosParaPasarEnLaLista, refresh));
+    opcion(TEXTOS_PASAR_TRABAJO.opcion, () => abrirPasarTrabajo(j, companerosParaPasarEnLaLista,
+      (a) => apiRequest(`/admin/jobs/${j.id}/pasar`, { method: 'POST', body: JSON.stringify({ a }) }), refresh));
   }
 
   if (j.status === 'pendiente_agendar' || j.status === 'agendado') {

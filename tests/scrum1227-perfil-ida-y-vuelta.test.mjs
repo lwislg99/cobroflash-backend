@@ -42,6 +42,7 @@ const GUARDADO = {
   activityKind: 'empresarial', // SCRUM-1072d: la pregunta de la actividad, que la pantalla ya manda
   country: 'ES', iban: null, clabe: null, bizumPhone: null,
   notifyEmailOnPaid: true, notifyEmailOnQuoteAccepted: false, notifyEmailWeeklyDigest: true,
+  tecnicosPuedenPasarTrabajos: false, // SCRUM-2008: el interruptor de Ajustes › Equipo
   homePrefs: { showTechPhotoToClient: true, bloqueCobros: false },
   brandColor: null, approvalThreshold: null,
   clausulasPresupuesto: [{ id: 'garantia', titulo: 'Garantía', texto: 'Seis meses sobre la mano de obra.' }],

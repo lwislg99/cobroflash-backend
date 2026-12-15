@@ -1793,15 +1793,15 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         // SCRUM-2008 · el técnico asignado puede pasar el trabajo a un compañero, aquí y en el «⋯» de la lista,
         // con la misma pregunta (`puedeOfrecerPasar`). Al pasarlo deja de verlo: vuelve a la lista.
         if (isTecnico && typeof puedeOfrecerPasar === 'function') {
-          const companeros = await cargarCompanerosParaPasar();
+          const companeros = await cargarCompanerosParaPasar(() => apiRequest('/admin/jobs/companeros'));
           if (puedeOfrecerPasar(job, companeros)) {
             const pasar = document.createElement('button');
             pasar.type = 'button';
             pasar.className = 'btn-secondary job-asignados-alta';
             pasar.textContent = TEXTOS_PASAR_TRABAJO.opcion;
-            pasar.addEventListener('click', () => abrirPasarTrabajo(job, companeros, () => {
-              if (window.renderAppView) window.renderAppView('jobs');
-            }));
+            pasar.addEventListener('click', () => abrirPasarTrabajo(job, companeros,
+              (a) => apiRequest(`/admin/jobs/${job.id}/pasar`, { method: 'POST', body: JSON.stringify({ a }) }),
+              () => { if (window.renderAppView) window.renderAppView('jobs'); }));
             asigWrap.appendChild(pasar);
           }
         }

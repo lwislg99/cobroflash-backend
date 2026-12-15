@@ -15,10 +15,10 @@
 // No hay aquí ni un texto de pantalla: se devuelven claves. Los textos firmados viven en la pantalla.
 
 /** Los estados en los que un trabajo todavía se puede pasar. Terminado y cerrado, no (c.23351). */
-export const ESTADOS_QUE_SE_PUEDEN_PASAR = ['pendiente_agendar', 'agendado', 'en_curso'] as const;
+const ESTADOS_QUE_SE_PUEDEN_PASAR = ['pendiente_agendar', 'agendado', 'en_curso'] as const;
 
 /** Las claves de los «no», con el código HTTP que les toca. */
-export const NO_SE_PUEDE_PASAR = Object.freeze({
+const NO_SE_PUEDE_PASAR = Object.freeze({
   /** El dueño apagó el interruptor de Ajustes. */
   pasar_desactivado: 403,
   /** Quien lo pide no está entre los asignados: solo el asignado se cambia a sí mismo. */
@@ -79,13 +79,3 @@ export function leerCompanero(valor: unknown): number | null {
   return typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : null;
 }
 
-/**
- * Lo que la pantalla necesita para decidir si PINTA la opción, sin texto: si el interruptor está encendido,
- * si el estado lo permite y si quien mira es asignado. El fichaje no va aquí: lo dice el 409 con T9, que es
- * un «todavía no» que se arregla, no un «no».
- */
-export function puedePasarlo(c: Pick<CasoDePaso, 'interruptor' | 'estado' | 'asignados' | 'yo'>): boolean {
-  return c.interruptor
-    && c.yo !== null && c.asignados.includes(c.yo)
-    && (ESTADOS_QUE_SE_PUEDEN_PASAR as readonly string[]).includes(c.estado);
-}

@@ -12,6 +12,10 @@
 //
 // Ningún aviso nuevo: el compañero lo ve en su lista y en su Inicio porque ya es suyo (J6, regla 28).
 //
+// Las dos llamadas a la API las pone QUIEN LLAMA (la lista y la ficha), como `jobAgendar.js` recibe su
+// `patch`: este módulo decide y pinta la hoja; quien habla con `/admin/jobs/` es la pantalla, que es la que
+// además consulta la escalera (SCRUM-366).
+//
 // Ficha en `docs/microcopy/2026-12-10-SCRUM-2008-pasar-trabajo.md`.
 const TEXTOS_PASAR_TRABAJO = Object.freeze({
   opcion: 'Pasar a otro técnico', // APROBADO por el fundador el 10-dic-2026 (SCRUM-2008 comentario 23359)
@@ -31,10 +35,10 @@ let companerosParaPasar = null; // la promesa, UNA por carga de página
  * encendido: al dueño no le hace falta, y con el interruptor apagado no hay nada que ofrecer. Si falla, `[]`:
  * la opción no se pinta, que es el lado seguro.
  */
-function cargarCompanerosParaPasar() {
+function cargarCompanerosParaPasar(pedir) {
   if (window.appUserRole !== 'tecnico' || window.appTecnicosPuedenPasar === false) return Promise.resolve([]);
   if (!companerosParaPasar) {
-    companerosParaPasar = apiRequest('/admin/jobs/companeros')
+    companerosParaPasar = Promise.resolve().then(pedir)
       .then((r) => (r && Array.isArray(r.companeros) ? r.companeros.filter((c) => c && c.id != null) : []))
       .catch(() => []);
   }
@@ -59,10 +63,10 @@ function puedeOfrecerPasar(j, companeros) {
 }
 
 /**
- * La hoja: «¿A quién se lo pasas?», un compañero, «Pasar». Al acabar llama a `alPasar()` (la lista se
+ * La hoja: «¿A quién se lo pasas?», un compañero, «Pasar». `enviar(a)` hace el POST (lo pone quien llama). Al acabar llama a `alPasar()` (la lista se
  * refresca y el trabajo deja de salir; la ficha vuelve a la lista).
  */
-function abrirPasarTrabajo(j, companeros, alPasar) {
+function abrirPasarTrabajo(j, companeros, enviar, alPasar) {
   const T = TEXTOS_PASAR_TRABAJO;
   const cuerpo = document.createElement('div');
   cuerpo.className = 'jobs-modal-cuerpo';
@@ -86,27 +90,27 @@ function abrirPasarTrabajo(j, companeros, alPasar) {
   cuerpo.appendChild(nota);
 
   jobsModal(T.titulo, cuerpo, (pie, cerrar) => {
-    const ok = document.createElement('button');
-    ok.className = 'btn-primary btn-sm';
-    ok.textContent = T.pasar;
-    ok.disabled = true; // sin elegir a nadie no hay a quién pasarlo
-    radios.forEach((r) => r.addEventListener('change', () => { ok.disabled = !radios.some((x) => x.checked); }));
-    ok.addEventListener('click', async () => {
+    const okPasar = document.createElement('button');
+    okPasar.className = 'btn-primary btn-sm';
+    okPasar.textContent = T.pasar;
+    okPasar.disabled = true; // sin elegir a nadie no hay a quién pasarlo
+    radios.forEach((r) => r.addEventListener('change', () => { okPasar.disabled = !radios.some((x) => x.checked); }));
+    okPasar.addEventListener('click', async () => {
       const elegido = radios.find((r) => r.checked);
       if (!elegido) return;
-      ok.disabled = true;
+      okPasar.disabled = true;
       try {
-        await apiRequest(`/admin/jobs/${j.id}/pasar`, { method: 'POST', body: JSON.stringify({ a: Number(elegido.value) }) });
+        await enviar(Number(elegido.value));
         cerrar();
         if (typeof alPasar === 'function') alPasar();
       } catch (err) {
-        ok.disabled = false;
+        okPasar.disabled = false;
         const codigo = err && err.data && err.data.error;
         if (codigo === 'fichaje_en_marcha') showToast(T.fichaje, 'error');
         else avisoDeFallo('No se pudo guardar', err);
       }
     });
-    pie.appendChild(ok);
+    pie.appendChild(okPasar);
   });
 }
 
