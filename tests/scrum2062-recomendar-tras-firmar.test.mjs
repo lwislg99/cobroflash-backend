@@ -141,9 +141,24 @@ test('SCRUM-2062 · el DETALLE del profesional va en el mensaje, a su nombre y t
   const detalle = 'Si vienes de parte de un cliente, el desplazamiento no se cobra.';
   const d = datos((await pagina(merchant({ flags: { [CLAVE_RECOMENDAR]: { mostrar: true, detalle } } }))).html);
   const msg = mensajeDe(d.compartirUrl);
-  assert.ok(msg.endsWith(`\n\n${NEGOCIO} dice: «${detalle}»`), msg);
+  assert.ok(msg.endsWith(`\n\n${NEGOCIO} dice: “${detalle}”`), msg);
   // Y el nombre del CLIENTE no viaja (decisión: no).
   assert.ok(!msg.includes('Cliente'), 'el mensaje no lleva el nombre del cliente final');
+});
+
+test('SCRUM-2062 · un detalle con <script>, & y # va CODIFICADO en la URL y no rompe ni el enlace ni la página', async () => {
+  const detalle = '<script>alert(1)</script> & 10 % #descuento?x=1';
+  for (const o of [{}, { status: 'accepted', acceptedAt: new Date() }]) {
+    const { html } = await pagina(merchant({ flags: { [CLAVE_RECOMENDAR]: { detalle } } }), o);
+    assert.ok(!html.includes('<script>alert(1)'), 'el detalle no entra crudo en la página');
+    // La URL: ni «#» ni «&» ni «<» sin codificar después de `?text=` (un # cortaría el mensaje).
+    const url = o.status
+      ? html.slice(html.indexOf('class="btn-share btn-recomendar"')).match(/href="([^"]+)"/)[1].replace(/&amp;/g, '&')
+      : datos(html).compartirUrl;
+    const texto = url.slice('https://wa.me/?text='.length);
+    for (const c of ['#', '&', '<', ' ']) assert.ok(!texto.includes(c), `«${c}» sin codificar en ${url}`);
+    assert.ok(mensajeDe(url).endsWith(`${NEGOCIO} dice: “${detalle}”`), 'y decodificado, el detalle llega entero');
+  }
 });
 
 test('SCRUM-2062 · cotización (LATAM): «una cotización», no «un cotización»', async () => {
@@ -200,8 +215,10 @@ test('SCRUM-2062 · la preferencia: ausente = mostrar; solo `mostrar:false` la q
   assert.deepEqual(preferenciaDeRecomendar({ [CLAVE_RECOMENDAR]: 'raro' }), { mostrar: true, detalle: null });
   assert.deepEqual(preferenciaDeRecomendar({ [CLAVE_RECOMENDAR]: { mostrar: false } }), { mostrar: false, detalle: null });
   assert.deepEqual(preferenciaDeRecomendar({ [CLAVE_RECOMENDAR]: { mostrar: 0 } }), { mostrar: true, detalle: null });
-  const largo = 'x'.repeat(DETALLE_MAX + 50);
-  assert.equal(preferenciaDeRecomendar({ [CLAVE_RECOMENDAR]: { detalle: largo } }).detalle.length, DETALLE_MAX);
+  // El tope lo pone el SERVIDOR, y es 140 (firmado por el orquestador, c.23618).
+  assert.equal(DETALLE_MAX, 140);
+  const largo = 'x'.repeat(190);
+  assert.equal(preferenciaDeRecomendar({ [CLAVE_RECOMENDAR]: { detalle: largo } }).detalle.length, 140);
   assert.equal(preferenciaDeRecomendar({ [CLAVE_RECOMENDAR]: { detalle: '  dos\n líneas  ' } }).detalle, 'dos líneas');
 });
 

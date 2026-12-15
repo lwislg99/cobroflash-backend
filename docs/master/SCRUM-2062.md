@@ -60,8 +60,17 @@ preferencia ya leída (`recomendarTrasFirmar`), como `publicProfileEnabled`.
 
 ## Textos — antes → después (todos los que ve alguien)
 
-PENDIENTES DE FIRMA (regla 39). Se mandan al orquestador antes de empujar; con su firma va su ficha a
-`docs/microcopy/`.
+**FIRMADOS** por el orquestador por delegación del fundador el 15-dic-2026, SCRUM-2062 comentario 23618
+(uso registrado en SCRUM-1656), con dos cambios de comillas: dentro de «» van “ ” en el 4
+(«{Negocio} dice: “{detalle}”») y en el 7 («Mostrar “Recomendar” a mis clientes después de firmar»). La
+tabla de abajo es la PROPUESTA tal como se mandó; lo que se pinta es la ficha
+`docs/microcopy/2026-12-15-SCRUM-2062-recomendar-tras-firmar.md`.
+
+Decisiones del orquestador en el mismo comentario: (a) sin fila en la Parte P, es una preferencia en
+`merchants.flags`; la frase N5 del máster la lleva él aparte · (b) la ruta `PUT /admin/merchant/recomendacion`
+aprobada tal cual · (c) el detalle se recorta en el SERVIDOR a 140, va con `textContent` y codificado en la
+URL; el test lleva un detalle con `<script>`, `&` y `#` · (d) el contraste de `.btn-share` va a `docs/BUGS.md`
+y NO se arregla en este PR.
 
 | # | quién lo ve | dónde | antes | después (literal propuesto) |
 |---|---|---|---|---|
@@ -92,6 +101,27 @@ ningún servidor** (un solo `fetch`, el de firmar; sin `sendBeacon`; el enlace s
 preferencia por defecto y el recorte del detalle · la escritura: una sentencia, solo su clave, del merchant
 que pide · Ajustes: la tarjeta pinta por `textContent` (AST) y guarda por su ruta de jefe.
 
+## En navegador (banco, no yaqu.app)
+
+`docs/master/evidencias/SCRUM-2062/capturar-recomendar.mjs` monta la página del cliente REAL (router de
+`dist/`, `prisma` sustituido por datos FALSOS del merchant demo) y el panel REAL (`public/`, `/admin/*`
+contestado por el banco). Nada toca ninguna base ni sale de la máquina. Seis casos, 0 mal:
+
+| caso | 390 | 1440 |
+|---|---|---|
+| tras firmar («Acepto sin firmar» → «Firmar y aceptar»): botón pintado, alto | «Recomendar a Fontanería Demo», 48 px | igual, 48 px |
+| pulsar «Recomendar»: pestaña que abre / peticiones a `/pay`, `/quote`, `/admin` | `api.whatsapp.com/send/?text=Te+paso+el+contacto…wa.me%2F34600000000` / 0 | igual / 0 (sale un `GET /sw.js`, que es el service worker del panel abierto antes en el mismo navegador) |
+| «Ya aceptaste…»: botón debajo del texto N3, alto | sí, 48 px | sí, 48 px |
+| Ajustes: casilla marcada al entrar → desmarcar + detalle + Guardar → lo que pide | `{"mostrar":false,"detalle":"Si vienes de parte de un cliente, el desplazamiento no se cobra."}`, «✓ Guardado.», casilla 44 px, Guardar 44 px | igual |
+| desborde horizontal | no (390 = 390) | no |
+| contraste, con control (un gris sembrado a 2,3:1 sale rojo) | 1 rojo: el blanco de `.btn-share` sobre `#25D366`, **1,98:1** | igual |
+
+El rojo de contraste es del botón que ya existía (`.btn-share`), no de esta entrega: va a `docs/BUGS.md`
+(decisión (d)). Capturas: `panel-yaqu/archivos/recomendar-2062-{tras-firmar,ya-aceptaste,ajustes}-{390,1440}.png`.
+
+**Destino (yaqu.app): NO HECHO todavía.** Se verifica después del merge y el despliegue, con el merchant demo o
+una cuenta +qa: abrir el enlace de un presupuesto ya aceptado y ver el botón bajo «Ya aceptaste…».
+
 Mutación a mano, sin guion en git (así que NO cuenta como evidencia repetible, A3): con el defecto invertido (ausente = APAGADO) en `recomendarTrasFirmar.ts`, el fichero
-cae 8 de 15 (base sin mutar: 15 de 15; `git diff --numstat` de la mutación: `2 2`; restaurado con
+cae 8 de 15 (cuando tenía 15 tests; base sin mutar: 15 de 15; `git diff --numstat` de la mutación: `2 2`; restaurado con
 `git restore --source=HEAD`).

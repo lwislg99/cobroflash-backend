@@ -439,13 +439,14 @@ const ICONO_COMPARTIR_WHATSAPP = 'M.06 24l1.69-6.16a11.87 11.87 0 01-1.59-5.95C.
 // El botón sustituye al «Compartir por WhatsApp» de después de firmar y sale también en «Ya aceptaste…»,
 // DEBAJO de su texto N3 firmado, que no cambia. Si el profesional lo ha quitado en Ajustes, o no hay
 // contacto que pasar, todo queda como antes (el «Compartir» de siempre tras firmar; nada en «Ya aceptaste»).
-// Firma de estos literales: docs/master/SCRUM-2062.md (tabla antes → después) y su ficha en docs/microcopy/.
+// Aprobados por el orquestador por delegación del fundador el 15-dic-2026 (SCRUM-2062 comentario 23618).
+// Ficha: docs/microcopy/2026-12-15-SCRUM-2062-recomendar-tras-firmar.md.
 export const TEXTOS_RECOMENDAR = {
   boton: (negocio: string) => `Recomendar a ${negocio}`,
   subtitulo: 'Pásale su contacto a un amigo o vecino por WhatsApp.',
   mensaje: (negocio: string, contacto: string, documento: string) =>
     `Te paso el contacto de ${negocio}, me acaba de hacer ${documento}. Escríbele aquí: ${contacto}`,
-  detalle: (negocio: string, detalle: string) => `${negocio} dice: «${detalle}»`,
+  detalle: (negocio: string, detalle: string) => `${negocio} dice: “${detalle}”`,
 };
 
 /** El botón de recomendar de ESTE presupuesto, o `null` (quitado en Ajustes, o sin contacto que pasar). */

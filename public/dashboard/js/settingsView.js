@@ -1712,11 +1712,12 @@ async function renderPublicProfileCard(container) {
 // 24): el detalle viaja tal cual, a su nombre. Se guarda en `merchants.flags` (sin esquema) por
 // `PUT /admin/merchant/recomendacion`, que escribe solo esa clave. Todo con `textContent`: el detalle lo
 // escribe el profesional y no pasa nunca por `innerHTML`.
-// Textos en un solo sitio (regla 39); su firma, en docs/master/SCRUM-2062.md.
+// Textos en un solo sitio (regla 39). Aprobados por el orquestador por delegación del fundador el
+// 15-dic-2026 (SCRUM-2062 comentario 23618). Ficha: docs/microcopy/2026-12-15-SCRUM-2062-recomendar-tras-firmar.md.
 const RECOMENDAR_COPY = {
   titulo: 'Que te recomienden',
   explicacion: 'Cuando un cliente firma tu presupuesto, ve un botón para pasarle tu contacto a un amigo por WhatsApp. Lo manda él desde su móvil: YaQu no envía nada.',
-  casilla: 'Mostrar «Recomendar» a mis clientes después de firmar',
+  casilla: 'Mostrar “Recomendar” a mis clientes después de firmar',
   detalleEtiqueta: 'Un detalle para quien llegue recomendado (opcional)',
   detallePista: 'Va en el mensaje tal cual, a tu nombre. Lo cumples tú: YaQu no lo aplica ni lo cobra.',
   guardar: 'Guardar',
