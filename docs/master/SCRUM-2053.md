@@ -1,6 +1,6 @@
 # SCRUM-2053 · ¿cada despliegue de Railway corta yaqu.app unos segundos? — SÍ, en 6 de 6
 
-**Medido contra:** `origin/main` = `PENDIENTE` · PENDIENTE (cabecera `Date:` de GitHub)
+**Medido contra:** `origin/main` = `bca6539c7c431e75ba4b580e9bb3228f31bede5e` · 2026-12-15T13:39:19Z (cabecera `Date:` de GitHub)
 A9: sin fallo que generalice — medición de solo lectura; la caída de la sonda a las 12:03Z la provocó la memoria de la máquina, no el instrumento, y queda declarada abajo como hueco
 
 Puesto: S5 (instrumentos). Encargo del orquestador, 15-dic-2026. **Solo lectura:** una petición por segundo a
