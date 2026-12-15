@@ -12,6 +12,7 @@ import { seesOnlyOwnJobs, seesAllJobs, adminOnlyJobField, adminOnlyAlbaranField 
 import { lineasSinValorar, puedeEditarContenido, puedeEditarPrecios, type EstadoParte } from '../../domain/parteTrabajo'; // SCRUM-1908
 import { agruparFotosPorParte, destinoDeLaFoto, fotoDelCuerpo, FOTOS_MAX_POR_TRABAJO, MENSAJES_FOTOS_DEL_TRABAJO } from '../../domain/fotosDelParte'; // SCRUM-1938 · SCRUM-1974
 import { fotoYaSubida } from '../../domain/fotoDuplicada'; // SCRUM-1974: la misma idempotencia que el parte y el albarán
+import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError } from '../../domain/cerrojoDelTrabajo'; // SCRUM-2013
 import { trabajoParaElRol, descripcionDelCalendario } from '../../domain/trabajoParaElRol'; // SCRUM-1662 (c.21555)
 import { albaranParaElRol } from '../../domain/albaranParaElRol'; // SCRUM-1707 (c.21547 Q2)
 import { listExpenses, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
@@ -1273,23 +1274,32 @@ router.post('/:id/fotos', async (req, res) => {
     if (yaEstan.length >= FOTOS_MAX_POR_TRABAJO) {
       return res.status(409).json({ error: 'max_fotos', message: MENSAJES_FOTOS_DEL_TRABAJO.tope });
     }
-    const att = await prisma.attachment.create({
-      data: {
-        merchantId: req.merchantId!,
-        entityType: 'job',
-        entityId: job.id,
-        kind: 'photo',
-        url: '',
-        data: new Uint8Array(foto.buffer),
-        mime: foto.mime,
-        sizeBytes: foto.buffer.length,
-        texto: foto.texto,
-      },
-      select: { id: true },
+    // SCRUM-2013 · alta y url en UNA transacción, con el cerrojo del trabajo delante: contra un
+    // DELETE /admin/jobs/:id simultáneo, o la foto nace antes (y se va con el trabajo, T4 «con sus fotos»), o
+    // el trabajo ya no está y no se contesta un 201 por una foto que no existe (404 de abajo).
+    const att = await prisma.$transaction(async (tx) => {
+      await bloquearTrabajoParaHijo(tx, job.id, req.merchantId!);
+      const creada = await tx.attachment.create({
+        data: {
+          merchantId: req.merchantId!,
+          entityType: 'job',
+          entityId: job.id,
+          kind: 'photo',
+          url: '',
+          data: new Uint8Array(foto.buffer),
+          mime: foto.mime,
+          sizeBytes: foto.buffer.length,
+          texto: foto.texto,
+        },
+        select: { id: true },
+      });
+      await tx.attachment.update({ where: { id: creada.id }, data: { url: `/admin/attachments/${creada.id}` } });
+      return creada;
     });
-    await prisma.attachment.update({ where: { id: att.id }, data: { url: `/admin/attachments/${att.id}` } });
     return res.status(201).json({ ok: true, attachmentId: att.id, url: `/admin/attachments/${att.id}` });
   } catch (err: any) {
+    // SCRUM-2013 · el trabajo se borró mientras esperábamos su cerrojo: el mismo «no existe» de `findTrabajo`.
+    if (err instanceof TrabajoDesaparecidoError) return res.status(404).json({ error: 'not_found' });
     console.error('[POST /admin/jobs/:id/fotos]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
@@ -1723,6 +1733,9 @@ router.post('/:id/albaranes', async (req, res) => {
       // crítica: si la comprobación viviera fuera, dos reintentos simultáneos pasarían los dos el
       // «no la he visto» y se llevarían DOS números.
       await tomarCerrojoDeSerie(tx, req.merchantId!);
+      // SCRUM-2013 · y el del TRABAJO: contra un DELETE /admin/jobs/:id simultáneo, o el albarán nace y el
+      // borrado lo ve (409), o el trabajo ya no está y no se reserva número ni nace nada (404 de abajo).
+      await bloquearTrabajoParaHijo(tx, job.id, req.merchantId!);
 
       if (clave) {
         // La pregunta al CONSTRAINT, por el nombre que Prisma le da al índice: si el índice
@@ -1813,6 +1826,8 @@ router.post('/:id/albaranes', async (req, res) => {
         diferencias: err.diferencias,
       });
     }
+    // SCRUM-2013 · el trabajo se borró mientras esperábamos su cerrojo: el mismo «no existe» de arriba.
+    if (err instanceof TrabajoDesaparecidoError) return res.status(404).json({ error: 'not_found' });
     console.error('[POST /admin/jobs/:id/albaranes]', err?.message || err);
     // SCRUM-728 · el cerrojo de serie no dio turno a tiempo. No es un fallo del servidor ni del
     // profesional: es cola. La transaccion se deshizo entera —ni documento, ni numero consumido—,
