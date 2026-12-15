@@ -46,10 +46,20 @@ const RUNNER = 'scripts/staging-gated.mjs';
 
 // Datos MEDIDOS, no supuestos. Los tres primeros salen del recibo `.claude/evidencia-tanda.json`
 // de una tanda real; la serie de duraciones del bloque QA la midió el fundador el 2-ago-2026.
+//
+// SCRUM-1890 · el peor caso del bloque QA ya NO es el del 2-ago. Recibo de la tanda real del
+// 30-nov-2026 (main `d15e6c27b`, 1.855 ficheros, `--test-concurrency=1`, terminada a las
+// 10:12:10Z, lanzada por el fundador con GATED_CHILD_TIMEOUT_MS=10800000): `margenes.qa.durMs`
+// = 3.669.468 ms, 61 min 9 s. Sin ese override el hijo habría muerto contra los 45 min. Es una
+// sola medición: la varianza entre tandas no se conoce. Este dato es COPIA independiente del de
+// `scripts/_timeouts-tanda.mjs`, a propósito: si lo importara, el límite se juzgaría a sí mismo.
+// bot y a55 del 30-nov (30.586 y 6.805 ms) quedan por debajo de los del 2-ago, que siguen
+// siendo su peor caso conocido.
 const MEDIDO = {
-  qaPeorCompletadoMs: 1_792_800, // la segunda de la serie; la primera (1.825,4 s) MURIÓ, así
-                                 // que su duración real es desconocida y solo acota por abajo.
-  qaRecibidoMs: 1_769_715,       // recibo propio, corrobora la magnitud
+  qaPeorCompletadoMs: 3_669_468,     // 30-nov-2026, recibo de la tanda real (SCRUM-1890).
+  qaPeorCompletado2agoMs: 1_792_800, // HISTORIA: la segunda de la serie del 2-ago; la primera
+                                     // (1.825,4 s) MURIÓ, así que solo acotaba por abajo.
+  qaRecibidoMs: 1_769_715,           // recibo del 2-ago, corroboraba la magnitud de entonces
   botMs: 68_722,
   a55Ms: 25_526,
 };
@@ -72,7 +82,8 @@ test('SCRUM-265 · el límite del bloque pesado deja margen real sobre lo medido
     + `${100 * MARGEN_MINIMO} % de margen, o sea ${Math.round(necesario / 60000)} min.\n\n`
     + '  Esto NO es una preferencia de estilo: con el límite apretado el hijo muere por RELOJ,\n'
     + '  y una muerte por tiempo no es un rojo — es una tanda INVÁLIDA que hay que repetir\n'
-    + '  entera. Ya pasó el 2-ago-2026 (1.825,4 s contra un límite de 1.800).');
+    + '  entera. Ya pasó el 2-ago-2026 (1.825,4 s contra un límite de 1.800), y el 30-nov-2026\n'
+    + '  el hijo tardó 61 min 9 s: solo no murió porque llevaba GATED_CHILD_TIMEOUT_MS.');
 });
 
 test('SCRUM-265 · los límites de los hijos ligeros siguen sobrando, y se dice con números', () => {

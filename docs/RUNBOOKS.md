@@ -396,7 +396,7 @@ los define en el árbol.
 depende de que nos acordemos: `npm run test:staging:gated` **toma el turno** al arrancar, lo
 escribe en el propio marcador de la base (`YAQU_STAGING lock:<dueño>@<ISO>`) y lo suelta al
 acabar. Si lo encuentra tomado **no arranca** (exit 5) y dice quién lo tiene y desde cuándo.
-Caduca solo a los 45 min, así que una sesión muerta no bloquea a nadie. Para liberarlo a mano
+Caduca solo (el runner se compromete a dar señales antes del límite del hijo en curso + 10 min: en el bloque QA, 102 min desde SCRUM-1890), así que una sesión muerta no bloquea a nadie para siempre; un árbol anterior a SCRUM-1890 (`HEAVY_MS` a 45 min) necesita `GATED_CHILD_TIMEOUT_MS` para una tanda real de ~1.850 ficheros (el 30-nov-2026 se lanzó con `10800000`: dato medido, no recomendación). Para liberarlo a mano
 —**solo si sabes que la otra sesión está muerta**—:
 `DATABASE_URL="<url de esa base>" node scripts/marcar-staging.mjs`. Detalle en
 `docs/QA/SUITE_REGRESION.md` § «El TURNO de staging».
@@ -438,7 +438,7 @@ solo sabiendo que la otra sesión está muerta.
 > *acabar*, no al morir: un `kill` se salta ese paso. Síntoma: la siguiente tanda no arranca
 > (exit 5) y nombra a un dueño que ya no existe. Se comprueba leyendo el marcador
 > (`shobj_description(oid,'pg_database')` → `YAQU_STAGING lock:…`) y se suelta con
-> `marcar-staging.mjs`, que lo reescribe limpio. O se esperan los 45 min. **No es un fallo
+> `marcar-staging.mjs`, que lo reescribe limpio. O se espera a que venza: hasta 102 min si murió en el bloque QA (SCRUM-1890). **No es un fallo
 > del lock:** caducar solo es justo lo que impide que una sesión muerta bloquee al equipo.
 >
 > **CÓMO SABER SI SIGUE VIVA, que es de donde salió todo lo anterior.** Dos trampas, y las dos
