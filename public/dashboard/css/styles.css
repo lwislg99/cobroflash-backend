@@ -5656,7 +5656,7 @@ textarea.parte-linea-desc {
 .jobs-modal-titulo { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 12px; }
 .jobs-modal-cuerpo { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 .jobs-modal-label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
-.jobs-modal-vacio { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.jobs-modal-vacio, .jobs-modal-nota { font-size: 13px; color: var(--muted); line-height: 1.5; }
 .jobs-modal-pie { display: flex; gap: 8px; justify-content: flex-end; }
 /* SCRUM-2007b · «Eliminar trabajo»: la explicación de T4 en el modal, y el 409 (T5 + qué documentos tiene)
    dentro de la `.alert.error` de la ficha. Sin márgenes del navegador: el espaciado lo pone el contenedor. */

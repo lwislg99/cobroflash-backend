@@ -67,8 +67,17 @@ export type Movimiento =
   /** `minutos: null` = el reloj sigue corriendo. */
   | (Base & { tipo: 'horas'; horas: { parteId: number; parteNumero: string; minutos: number | null; origen: string } });
 
-/** Del `meta` de una fila, uno de sus dos lados: ids de técnicos, un texto, o nada. */
-function lado(meta: unknown, cual: 'antes' | 'despues'): number[] | string | null {
+/**
+ * Del `meta` de una fila, uno de sus dos lados: ids de técnicos, un texto, o nada.
+ *
+ * SCRUM-2008 · `trabajo_pasado` guarda `{ de, a }` (un id cada uno): se lee como `antes: [de]` y `despues: [a]`,
+ * para que los nombres salgan de la MISMA consulta que los de una asignación.
+ */
+function lado(meta: unknown, cual: 'antes' | 'despues', action?: string): number[] | string | null {
+  if (action === 'trabajo_pasado') {
+    const id = (meta as Record<string, unknown> | null)?.[cual === 'antes' ? 'de' : 'a'];
+    return typeof id === 'number' ? [id] : [];
+  }
   const v = (meta as Record<string, unknown> | null)?.[cual];
   if (Array.isArray(v)) return v.filter((x): x is number => typeof x === 'number');
   return typeof v === 'string' ? v : null;
@@ -101,7 +110,7 @@ export async function historialDelTrabajo(
   ]);
 
   // Los nombres, en UNA consulta: quien lo hizo y los técnicos que salen en una asignación.
-  const cambios = filas.map((f) => ({ ...f, antes: lado(f.meta, 'antes'), despues: lado(f.meta, 'despues') }));
+  const cambios = filas.map((f) => ({ ...f, antes: lado(f.meta, 'antes', f.action), despues: lado(f.meta, 'despues', f.action) }));
   const ids = [...new Set([
     ...cambios.flatMap((c) => [c.teamMemberId, ...(Array.isArray(c.antes) ? c.antes : []), ...(Array.isArray(c.despues) ? c.despues : [])]),
     ...gastos.map((g) => g.teamMemberId),

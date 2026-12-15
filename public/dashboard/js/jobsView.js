@@ -153,7 +153,10 @@ async function renderJobsView(container) {
   // Si falla, no se cae la pantalla: el filtro se queda con los técnicos que aparezcan en la
   // lista. Peor filtro, misma lista — nunca al revés.
   let equipo = [];
-  try {
+  // SCRUM-2008 (cierra SCRUM-1738) · /admin/team es solo del dueño: al técnico se le pedía igual y daba un
+  // 403 con error en la consola en cada carga. Él recibe, en su lugar, los compañeros a quien pasar un trabajo.
+  companerosParaPasarEnLaLista = typeof cargarCompanerosParaPasar === 'function' ? await cargarCompanerosParaPasar() : [];
+  if (window.appUserRole === 'admin') try {
     const r = await apiRequest('/admin/team');
     equipo = (Array.isArray(r) ? r : (r && r.miembros) || []).filter((m) => m && m.id != null);
   } catch { equipo = []; }
@@ -1148,6 +1151,9 @@ function importeComoHoy(tdImporte, j) {
   }
 }
 
+/** SCRUM-2008 · los compañeros a quien el técnico puede pasar un trabajo; los carga renderJobsView. */
+let companerosParaPasarEnLaLista = [];
+
 function jobRow(j, container, equipo) {
   const tr = document.createElement('tr');
   tr.className = 'jobs-fila';
@@ -1483,7 +1489,13 @@ function jobRow(j, container, equipo) {
     return b;
   };
 
-  opcion('Técnicos', () => abrirAsignar(j, refresh));
+  // SCRUM-2008 (cierra SCRUM-1738) · al técnico, «Técnicos» abría el selector del jefe, que pide
+  // /admin/team (403). En su lugar, y solo si se puede (`puedeOfrecerPasar`), «Pasar a otro técnico».
+  if (!isTecnico) {
+    opcion('Técnicos', () => abrirAsignar(j, refresh));
+  } else if (typeof puedeOfrecerPasar === 'function' && puedeOfrecerPasar(j, companerosParaPasarEnLaLista)) {
+    opcion(TEXTOS_PASAR_TRABAJO.opcion, () => abrirPasarTrabajo(j, companerosParaPasarEnLaLista, refresh));
+  }
 
   if (j.status === 'pendiente_agendar' || j.status === 'agendado') {
     // SCRUM-823 · la entrada del «⋯» SE QUEDA, y no es un duplicado del botón nuevo: para un

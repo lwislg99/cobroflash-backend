@@ -23,6 +23,9 @@ const TEXTOS_HISTORIAL_DEL_TRABAJO = Object.freeze({
   sinCita: (quien) => `${quien} quitó la cita`, // APROBADO por el orquestador por delegación del fundador el 11-dic-2026 (SCRUM-1656 comentario 23485)
   creo: (quien) => `${quien} creó el trabajo`, // APROBADO por el orquestador por delegación del fundador el 11-dic-2026 (SCRUM-1656 comentario 23479)
   empezo: (quien) => `${quien} empezó el trabajo`, // APROBADO por el orquestador por delegación del fundador el 11-dic-2026 (SCRUM-1656 comentario 23483)
+  // SCRUM-2008 · T8: el técnico que pasó el trabajo a un compañero (`trabajo_pasado`). Ficha en
+  // `docs/microcopy/2026-12-10-SCRUM-2008-pasar-trabajo.md`.
+  pasado: (de, a, fecha) => `Pasado de ${de} a ${a} el ${fecha}.`, // APROBADO por el fundador el 10-dic-2026 (SCRUM-2008 comentario 23359)
 });
 
 /** Los nombres que se pueden escribir: quien no tiene nombre no se inventa ni sale como «null». */
@@ -85,6 +88,13 @@ function frasesDelMovimiento(m, fechaHora) {
   }
   if (m.accion === 'trabajo_creado') return [decir(T.creo(quien))];
   if (m.accion === 'trabajo_empezado') return [decir(T.empezo(quien))];
+  // SCRUM-2008 · T8. Sin los dos nombres o sin fecha no hay frase entera que decir, y no se pinta.
+  if (m.accion === 'trabajo_pasado') {
+    const de = nombresDelHistorial(m.antes)[0];
+    const a = nombresDelHistorial(m.despues)[0];
+    const fecha = fechaHora(m.fecha);
+    return de && a && fecha ? [T.pasado(de, a, fecha)] : [];
+  }
   return [];
 }
 

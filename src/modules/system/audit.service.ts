@@ -146,7 +146,12 @@ export type AuditAction =
   // dato personal. Fire-safe: si el apunte falla, la importación ya hecha no se deshace. La regla 5 se
   // levanta para ESTA acción y ninguna más.
   // APROBADO · SCRUM-2050 comentario 23490
-  | 'importacion_ejecutada';
+  | 'importacion_ejecutada'
+  // SCRUM-2008 · el técnico ASIGNADO pasa el trabajo a un compañero (`POST /admin/jobs/:id/pasar`). `meta: { de, a }`
+  // (ids de TeamMember); `teamMemberId` = quien lo pasa. Fire-safe: el pase ya está guardado y no se deshace si
+  // el apunte falla. El jefe lo lee en el Historial de la ficha (T8). La regla 5 se levanta para ESTA y ninguna más.
+  // APROBADO · SCRUM-2008 comentario 23685
+  | 'trabajo_pasado';
 
 /**
  * Las que EXIGEN constancia: si no se pueden registrar, la acción NO ocurre.

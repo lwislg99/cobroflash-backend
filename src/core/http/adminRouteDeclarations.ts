@@ -147,6 +147,13 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   { method: 'GET',   path: '/admin/jobs/:id', why: 'Detalle de SU trabajo; 404 en el ajeno (SCRUM-23)' },
   { method: 'PATCH', path: '/admin/jobs/:id', why: 'Mover el estado del trabajo es su trabajo (FSM JOB-1)' },
   { method: 'GET',   path: '/admin/jobs/:id/ics', why: 'Su cita en el calendario del móvil' },
+  // SCRUM-2008 · DECISIÓN DE PERMISOS del fundador (D4-B, SCRUM-2008 c.23359), no un trámite: el técnico
+  // ASIGNADO puede pasar SU trabajo a un compañero mientras no esté terminado, si el dueño no lo apagó en
+  // Ajustes. La ruta es ESTRECHA: solo se cambia a sí mismo (el resto de la lista no lo toca) y el PATCH
+  // sigue cerrado a `assignedUserIds` (SCRUM-2012). La lista de compañeros va con id y nombre, sin más:
+  // `GET /admin/team` sigue siendo del dueño.
+  { method: 'POST',  path: '/admin/jobs/:id/pasar', why: 'El asignado se cambia a sí mismo por un compañero (SCRUM-2008, D4-B del fundador); interruptor del dueño' },
+  { method: 'GET',   path: '/admin/jobs/companeros', why: 'A quién puede pasar SU trabajo: compañeros activos, solo id y nombre (SCRUM-2008); /admin/team sigue siendo del dueño' },
   // SCRUM-370 · DECISIÓN DE PERMISOS, no trámite: el técnico YA puede CREAR gastos en este
   // Trabajo (`POST /admin/expenses` está abierto a propósito desde SCRUM-135) y hasta hoy no podía
   // volver a verlos — `GET /admin/expenses` es admin-only y su nav está oculto. Quien puede crear

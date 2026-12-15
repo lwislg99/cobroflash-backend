@@ -27,6 +27,8 @@ export type MerchantProfileInput = {
   notifyEmailOnPaid?: boolean;
   notifyEmailOnQuoteAccepted?: boolean;
   notifyEmailWeeklyDigest?: boolean;
+  // SCRUM-2008 (D4-B): el interruptor del jefe «los técnicos pueden pasarse trabajos».
+  tecnicosPuedenPasarTrabajos?: boolean;
   brandColor?: string | null;
   brandAccentColor?: string | null;
   approvalThreshold?: number | null;
@@ -146,6 +148,7 @@ export async function getMerchantProfile(merchantId: number = DEFAULT_MERCHANT_I
       notifyEmailOnPaid: true,
       notifyEmailOnQuoteAccepted: true,
       notifyEmailWeeklyDigest: true,
+      tecnicosPuedenPasarTrabajos: true, // SCRUM-2008: el interruptor de Ajustes › Equipo
       brandColor: true,
       brandAccentColor: true,
       approvalThreshold: true,

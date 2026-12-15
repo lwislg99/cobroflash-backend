@@ -1790,6 +1790,21 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
           sinTitulo: true, // SCRUM-917g: el rótulo lo dice la línea «Quién lo ejecuta»
         });
         asigWrap.appendChild(sel.elemento);
+        // SCRUM-2008 · el técnico asignado puede pasar el trabajo a un compañero, aquí y en el «⋯» de la lista,
+        // con la misma pregunta (`puedeOfrecerPasar`). Al pasarlo deja de verlo: vuelve a la lista.
+        if (isTecnico && typeof puedeOfrecerPasar === 'function') {
+          const companeros = await cargarCompanerosParaPasar();
+          if (puedeOfrecerPasar(job, companeros)) {
+            const pasar = document.createElement('button');
+            pasar.type = 'button';
+            pasar.className = 'btn-secondary job-asignados-alta';
+            pasar.textContent = TEXTOS_PASAR_TRABAJO.opcion;
+            pasar.addEventListener('click', () => abrirPasarTrabajo(job, companeros, () => {
+              if (window.renderAppView) window.renderAppView('jobs');
+            }));
+            asigWrap.appendChild(pasar);
+          }
+        }
         // SCRUM-917g · lo que dice la línea CERRADA. «No tienes equipo» sólo cuando se LEYÓ el equipo y
         // no hay a quién asignar (`sel.editable` sin casillas: el negocio de una sola persona); con
         // equipo y sin nadie asignado es «Sin asignar». Y con nombres, los nombres.

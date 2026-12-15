@@ -139,6 +139,9 @@ model Merchant {
   // Preferencias de notificaciones por email
   notifyEmailOnPaid          Boolean @default(true) @map("notify_email_on_paid")
   notifyEmailOnQuoteAccepted Boolean @default(false) @map("notify_email_on_quote_accepted")
+  // SCRUM-2008 (D4-B del fundador, c.23359): el técnico asignado puede PASAR el trabajo a un compañero.
+  // Encendido de fábrica; apagado, solo el jefe reasigna. ALTER: docs/sql/scrum-2008-tecnicos-pueden-pasar-trabajos.sql
+  tecnicosPuedenPasarTrabajos Boolean @default(true) @map("tecnicos_pueden_pasar_trabajos")
   notifyEmailWeeklyDigest    Boolean @default(false) @map("notify_email_weekly_digest")
 
   // Lifecycle emails ya enviados, ej: { "welcome": 1, "day3": 1 } — evita duplicados
