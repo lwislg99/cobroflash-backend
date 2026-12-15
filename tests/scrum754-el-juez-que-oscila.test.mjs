@@ -60,6 +60,23 @@ import { temporal, borrarTemporal } from './_temporal.mjs';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const JUEZ = 'scripts/meta-guard-mutaciones.mjs';
 
+/**
+ * SCRUM-1888 · LAS PUERTAS: las variables que ABREN tests gateados. La sonda de 754c no se las pasa
+ * a su hijo, porque un fixture que decide saltar por una de ellas tiene que ver el entorno del CI
+ * (sin puertas) y no el de la tanda que lo lanza. En la tanda gateada `QA_DB_TEST` vale `1` para
+ * todo el proceso: el hijo la heredaba, el fixture CORRÍA en vez de saltar y 754c caía con «el
+ * saltado no se ha registrado como tal: []» (tanda real del 30-nov-2026).
+ *
+ * Son las que deciden un `skip` en `tests/`, contadas por AST el 14-dic-2026 sobre 1.995 ficheros:
+ * las cuatro que nombra `CLAUDE.md` y otras dos bases desechables que no nombra (`SERIE_PG_URL` y
+ * `TRAMOS_PG_URL`, un test cada una). Una puerta nueva se añade aquí.
+ *
+ * ⚠️ Vive ARRIBA y no junto a `sonda()` porque una mutación de este mismo fichero la muta: el ancla
+ * de un guard que se cita a sí mismo tiene que salir antes en el código que en su declaración
+ * (`ambiguedadDelAncla`, SCRUM-1321).
+ */
+const PUERTAS_DE_GATEADOS = ['QA_DB_TEST', 'A55_DB_TEST', 'BOT_SUITE_TEST', 'LIBRO_PG_URL', 'SERIE_PG_URL', 'TRAMOS_PG_URL'];
+
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // ① EL OBSERVADOR · las dos mitades, porque una sola no distingue
 // ═════════════════════════════════════════════════════════════════════════════════════════
@@ -500,6 +517,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '  if (false) { // SCRUM-754 mutacion G: vuelve a repararle la marca a quien esta midiendo',
     cae: 'una marca de OTRA pasada VIVA no se repara',
   },
+  {
+    fichero: 'tests/scrum754-el-juez-que-oscila.test.mjs',
+    de: "const PUERTAS_DE_GATEADOS = ['QA_DB_TEST', 'A55_DB_TEST', 'BOT_SUITE_TEST', 'LIBRO_PG_URL', 'SERIE_PG_URL', 'TRAMOS_PG_URL'];",
+    a: 'const PUERTAS_DE_GATEADOS = []; // SCRUM-1888 mutacion H: la sonda vuelve a heredar las puertas de la tanda',
+    cae: 'la sonda no le pasa a su hijo las puertas de los gateados',
+  },
 ];
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
@@ -658,19 +681,28 @@ test('SCRUM-754b · el escrito DURANTE se denuncia con su NOMBRE (no sólo su di
  * 🔴 No se llama a `correr()` aquí dentro, y no es manía: MEDIDO, un `run()` de `node:test`
  * ANIDADO dentro de un test que ya corre NO entrega los eventos por test — `saltados` y
  * `pasados` llegan vacíos. Un caso que se conformara con eso mediría el vacío y saldría verde.
+ *
+ * El entorno del hijo es el del padre MENOS dos grupos: las del arnés (abajo, una a una) y las
+ * puertas de los gateados (`PUERTAS_DE_GATEADOS`). Se quita y no se construye desde cero: en Windows
+ * el hijo necesita `PATH`, `SystemRoot` y `TEMP`, y una lista blanca que olvide una es otro rojo.
+ *
+ * `puestoPorElPadre` sirve para simular una tanda que ya trae variables puestas (SCRUM-1888).
  */
-function sonda(rutaFixture) {
+function sonda(rutaFixture, puestoPorElPadre = {}) {
   // 🔴 SE LE LIMPIA `NODE_TEST_CONTEXT` AL HIJO, y esto costó un rojo: `node --test` lo pone en
   // el entorno, el subproceso lo HEREDA, y con esa variable puesta `run()` se cree dentro de un
   // test y deja de entregar los eventos por test — la sonda devolvía `saltados: []` desde dentro
   // del test y lo correcto desde una terminal. Un caso que se hubiera conformado con ese vacío
   // habría salido verde midiendo nada.
-  const entorno = { ...process.env };
+  const entorno = { ...process.env, ...puestoPorElPadre };
   delete entorno.NODE_TEST_CONTEXT;
   // SCRUM-1349 · y las otras dos de la familia: la sonda parsea su stdout y corre `node:test` por
   // dentro, así que ni el color ni los reporters de la tanda (`NODE_OPTIONS`) son suyos.
+  // ⚠️ Estas tres van escritas una a una A PROPÓSITO: `scripts/_censo-entorno-prestado.mjs` sólo
+  // reconoce el nombre literal, y metidas en una constante esta llamada se le caería del censo.
   delete entorno.FORCE_COLOR;
   delete entorno.NODE_OPTIONS;
+  for (const puerta of PUERTAS_DE_GATEADOS) delete entorno[puerta]; // SCRUM-1888
   const salida = execFileSync(process.execPath, [path.join(RAIZ, 'tests', '_sonda-saltados.mjs'), rutaFixture],
     { cwd: RAIZ, encoding: 'utf8', env: entorno });
   const linea = salida.trim().split(/\r?\n/).filter((l) => l.startsWith('{')).pop();
@@ -756,6 +788,24 @@ test('SCRUM-754c · 🔴 EL CONTROL QUE DECIDE: un fichero con TODOS sus tests s
     assert.doesNotMatch(String(r.ciego), /el fichero no llegó a ejecutarse/,
       '🔴 sale el CIEGO genérico de PUERTA 1 en vez del de SALTADO: acusa de que el fichero no '
       + 'cargó, de que el test ya fallaba o de que el nombre caducó, y no es ninguna de las tres.');
+  } finally { f.borrar(); }
+});
+
+test('SCRUM-1888 · 🔴 la sonda no le pasa a su hijo las puertas de los gateados, aunque la tanda las traiga abiertas', () => {
+  // La lista va escrita OTRA VEZ, y no leída de `PUERTAS_DE_GATEADOS`: derivada de ella, vaciarla
+  // dejaría este caso sin nada que comprobar y en verde. Y las puertas las abre el propio caso, no
+  // la tanda: así vigila también en el CI, donde ninguna está puesta.
+  const puertas = ['QA_DB_TEST', 'A55_DB_TEST', 'BOT_SUITE_TEST', 'LIBRO_PG_URL', 'SERIE_PG_URL', 'TRAMOS_PG_URL'];
+  const f = fixture(`import test from 'node:test';
+for (const puerta of ${JSON.stringify(puertas)}) {
+  test('gateado por ' + puerta, { skip: !process.env[puerta] && 'sin ' + puerta }, () => {});
+}
+`);
+  try {
+    const r = sonda(f.abs, Object.fromEntries(puertas.map((p) => [p, '1'])));
+    assert.deepEqual(r.saltados.map((s) => s.motivo).sort(), puertas.map((p) => `sin ${p}`).sort(),
+      '🔴 el hijo de la sonda ve abierta una puerta de la tanda: su fixture CORRE en vez de saltar, y '
+      + `la tanda gateada sale roja sin que nada esté roto. Corrieron: ${JSON.stringify(r.pasados)}`);
   } finally { f.borrar(); }
 });
 

@@ -124,6 +124,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // ese SQL sea válido, no pise flags y no pierda silencios concurrentes solo lo dice el MOTOR. La puerta
   // y la ruta (con la base doblada) corren siempre en `scrum1915-boton-de-emergencia.test.mjs`.
   'scrum1915b-silencio-en-postgres.test.mjs': 1,
+  // SCRUM-2041b: borrar un cliente recoge su entrada de silenciados en la misma transacción. Necesita banco porque
+  // lo que afirma es cómo queda `merchants.flags` tras el SQL; el orden de las llamadas (los otros 4) corre siempre.
+  'scrum2041b-borrar-cliente-limpia-silenciados.test.mjs': 1,
   // SCRUM-1897: eliminar un presupuesto (borrado, factura hija, la carrera contra el SET NULL, aceptado, con cobro y las puertas).
   // Necesita banco: crea facturas de verdad y lo que mide es el cerrojo y la FK del MOTOR.
   'scrum1897-eliminar-presupuesto.test.mjs': 6,

@@ -160,6 +160,16 @@ export const DESCARTADAS = {
     motivo: 'marca CONDICION por «gratis», y es la PREGUNTA DEL CLIENTE, no una promesa de YaQu. '
       + 'Lo gratis que se nombra es WhatsApp, no el producto.',
   },
+  // SCRUM-2048 e (14-dic-2026) · texto elegido por el fundador (tarjeta comision-tarjeta-portada, 11:27:15Z,
+  // «proximamente»). NO se declara en ANCLAS_564: anclada a la ruta de la tarjeta saldría FALSA (el cobro con tarjeta
+  // no se alcanza hoy, flag de Connect apagado), y eso es justo lo que la frase DICE. Lo que la hace verdad es su
+  // «(próximamente)», y quitarlo la tumba en scrum2048d ⑤, en las tres pantallas. Si un día se quita el
+  // «(próximamente)», esta entrada caduca (el texto ya no es el de aquí) y la frase vuelve SIN DECLARAR.
+  'precios/p#3': {
+    texto: 'Cobro con tarjeta (próximamente): 0,9 % por cobro',
+    motivo: 'marca el COBRO por «tarjeta», y no afirma que hoy se pueda cobrar: anuncia que llegará y con qué '
+      + 'comisión. La condición va DENTRO del texto («próximamente»), firmada por el fundador.',
+  },
 };
 
 /** Un ancla que no es un símbolo del código sino un recuento del propio marcado. */
@@ -176,6 +186,21 @@ const TRANSFERENCIA = 'src/modules/billing/app/routes/payBank.routes.ts::router'
 const PRUEBA = 'src/modules/auth/domain/auth.service.ts::planExpiresAt';
 const CSV = 'src/modules/exports/domain/exportData.ts::csvBody';
 const ANUAL = 'src/modules/billing/domain/stripePrices.ts::pro_annual';
+// ── SCRUM-2048 (13-dic-2026) · la portada nueva enseña Trabajos, partes y planes: sus símbolos ──
+const PARTE_FOTOS = 'src/modules/jobs/app/routes/partes.routes.ts::/:id/fotos';
+const PARTE_FIRMA = 'src/modules/jobs/app/routes/partes.routes.ts::/:id/firmar';
+const ALBARAN_FIRMA = 'src/modules/jobs/app/routes/albaranPublic.routes.ts::/:token/firmar';
+const CITA = 'src/modules/jobs/app/routes/jobs.routes.ts::scheduledAt';
+const ASIGNACION = 'src/modules/jobs/domain/asignacionDeTrabajo.ts::escribirAsignados';
+const HISTORIAL_TRABAJO = 'src/modules/jobs/app/routes/jobs.routes.ts::/:id/historial';
+const HISTORIAL_CLIENTE = 'src/modules/system/app/routes/customersAdmin.routes.ts::/:id/historial';
+const ROLES = 'src/core/http/roleCapabilities.ts::seesAllJobs';
+const MARGEN = 'src/modules/expenses/app/routes/expenses.routes.ts::/margin/:quoteId';
+const GASTO_FOTO = 'src/modules/expenses/app/routes/expenses.routes.ts::/:id/foto';
+const INFORMES = 'src/modules/reports/app/routes/reports.routes.ts::/pl';
+const RESUMEN_SEMANAL = 'src/modules/messaging/domain/weeklyDigest.service.ts::sendWeeklyDigests';
+const CATALOGO = 'src/modules/products/app/routes/products.routes.ts::router';
+const IA_PRESUPUESTO = 'src/modules/ai/app/routes/ai.routes.ts::/suggest-quote';
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // 🔴 SCRUM-568 · LAS NUEVE CONDICIONADAS A UN FLAG — ancladas, no declaradas «falsas» a mano
@@ -239,12 +264,14 @@ export const ANCLAS_564 = {
   'como/h3#2': { texto: '2 · Firma por WhatsApp', anclas: [FIRMA, WHATSAPP] },
   'como/p#3': { texto: 'Le llega como un mensaje normal con un botón. Lo abre, lo revisa y firma con el dedo.', anclas: [FIRMA, WHATSAPP] },
   'todo/h3#1': { texto: 'Presupuestos y firma', anclas: [FIRMA] },
-  'precios/li#2': { texto: 'Envío por WhatsApp + firma digital', anclas: [FIRMA, WHATSAPP] },
-  'probar/span#9': { texto: 'Lo firma desde el móvil', anclas: [FIRMA] },
+  // SCRUM-2048: era `precios/li#2` «Envío por WhatsApp + firma digital».
+  'precios/li#1': { texto: 'Presupuestos ilimitados, enviados por WhatsApp y firmados desde el móvil', anclas: [FIRMA, WHATSAPP] },
+  // SCRUM-2048: era `probar/span#9`; se fue el rótulo «Pruébalo tú» y el índice bajó a #8.
+  'probar/span#8': { texto: 'Lo firma desde el móvil', anclas: [FIRMA] },
   'probar/div#6': { texto: 'Firma para aceptar', anclas: [FIRMA] },
   // SCRUM-1130 · el final de la demo, firmado en SCRUM-1130 comentario 17403. ANCLADA y no descartada:
   // afirma que el presupuesto se firma, y la firma existe con la emisión apagada (veredicto del
-  // orquestador, 28-sep-2026). Misma ancla que su hermana `probar/span#9`.
+  // orquestador, 28-sep-2026). Misma ancla que su hermana `probar/span#8`.
   'probar/div#7': { texto: 'Firmado · Acepto', anclas: [FIRMA] },
   'probar/p#1': {
     texto: 'Pulsa el botón verde dentro del móvil y avanza — del presupuesto a la firma, como lo viven tú y tu cliente.',
@@ -254,23 +281,29 @@ export const ANCLAS_564 = {
 
   // ── cobro · SCRUM-1086 retiró el lote firmado; queda UNA, sin tocar (ver nota abajo).
   //    Su veredicto lo sigue derivando `alcanzabilidad()`, igual que antes.
-  'todo/p#3': {
-    texto: 'Tarjeta, Bizum o transferencia. Cobra trabajos completos o por adelantado, con recordatorios que persiguen solos.',
-    anclas: [TARJETA, BIZUM, TRANSFER, RECORDATORIO], tras: [TRAS_TARJETA, TRAS_BIZUM],
+  //    SCRUM-2048 (13-dic-2026): el fundador la cambió — «lo de la tarjeta y bizum pues habrá que
+  //    ponerlo en construcción» (13:13Z). Fuera «Cobra…», la transferencia y los recordatorios de
+  //    cobro; el rótulo «En construcción» va en el `span` de al lado. Era `todo/p#3`. Sigue atada a
+  //    los DOS flags: el día que se enciendan, su veredicto cambia solo y el rótulo se ha quedado viejo.
+  'todo/p#8': {
+    texto: 'Tarjeta y Bizum, dentro de YaQu.',
+    anclas: [TARJETA, BIZUM], tras: [TRAS_TARJETA, TRAS_BIZUM],
     // ⚠️ SCRUM-1086 (23-sep-2026) quitó el resto del lote de cobro de `#como`, `#precios` y
     //    `#probar` (regla 24). Ésta queda en `#todo` sin tocar — sigue siendo la que «va
     //    delante del fundador», ahora sola.
   },
 
   // ── recordatorios de FIRMA (no de cobro) · SCRUM-1086, nuevas ──────────────────────────
-  'precios/li#3': {
-    texto: 'Recordatorios automáticos de firma',
+  // SCRUM-2048: era `precios/li#3` «Recordatorios automáticos de firma», en plural. El código manda
+  // UNO (`reminderSentAt: null`), así que el texto baja a uno.
+  'precios/li#2': {
+    texto: 'Recordatorio automático si el cliente no firma',
     anclas: [RECORDATORIO_FIRMA],
     // Medido 23-sep-2026: `sendPendingReminders` avisa por WhatsApp a las 24h de un presupuesto
     // `sent` sin decisión (src/core/cron/cron.ts la llama para todo merchant, sin flag).
   },
   'faq/div#1': {
-    texto: 'Exacto — por eso esto ES WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y albaranes en el mismo sitio.',
+    texto: 'Exacto — por eso esto es WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y albaranes en el mismo sitio.',
     anclas: [FIRMA, RECORDATORIO_FIRMA],
     // SCRUM-1551d (22-oct-2026): «facturas» → «albaranes» es L1, firmado en SCRUM-1551 c.20256
     // (propuesta de c.20249 y del tramo 1551c). Mismas anclas: la firma y su seguimiento.
@@ -280,8 +313,11 @@ export const ANCLAS_564 = {
   'precios/p#1': { texto: '14 días gratis, sin tarjeta. Y sin letra pequeña.', anclas: [PRUEBA] },
   'precios/a#1': { texto: 'Empieza gratis', anclas: [PRUEBA] },
   'precios/p#2': {
-    texto: 'o 16,58 €/mes pagando el año (199 € · 2 meses gratis)',
+    texto: 'Pagando el año, 2 meses gratis.',
     anclas: [ANUAL],
+    // SCRUM-2048 (13-dic-2026): era «o 16,58 €/mes pagando el año (199 € · 2 meses gratis)». El ancla
+    // cubre el plan de 19,90 €: el precio anual de Equipo y Empresa AÚN NO EXISTE en Stripe, y por
+    // eso la portada nueva no se publica hasta que se puedan comprar (bloqueo escrito en el registro).
     // Era `precios/p#6`: SCRUM-1086 quitó el fee-note que iba delante y el índice bajó a #2.
   },
   'faq/div#4': {
@@ -290,6 +326,22 @@ export const ANCLAS_564 = {
     // SCRUM-1551e (23-oct-2026): fuera «facturas, cobros» es C1, firmado en SCRUM-1551 c.20437
     // (propuesta de c.20377). Misma ancla: los CSV de exportación siguen existiendo.
   },
+
+  // ── SCRUM-2048 (13-dic-2026) · lo que la portada nueva dice de más. El léxico sólo marca dos de
+  //    éstas (`todo/p#3` y `precios/th#4`); las demás se declaran igual, porque son capacidades.
+  'todo/p#3': { texto: 'Cada trabajo, con su cita y su técnico. El parte se hace en el móvil, con fotos y firma.', anclas: [CITA, ASIGNACION, PARTE_FOTOS, PARTE_FIRMA] },
+  'todo/p#4': { texto: 'El presupuesto sale por WhatsApp y, si tu cliente no contesta, YaQu se lo recuerda.', anclas: [WHATSAPP, RECORDATORIO_FIRMA] },
+  'todo/p#7': { texto: 'Margen de cada presupuesto, gastos y resumen semanal. Y tu equipo con roles (admin y operarios).', anclas: [MARGEN, GASTO_FOTO, RESUMEN_SEMANAL, ROLES] },
+  'como/p#2': { texto: 'Del catálogo de tu oficio, ajustas cantidades y el total se calcula solo. O le cuentas el trabajo a la IA y te propone las líneas.', anclas: [CATALOGO, IA_PRESUPUESTO] },
+  'precios/th#2': { texto: 'Equipo con roles (admin y operarios)', anclas: [ROLES] },
+  'precios/th#3': { texto: 'Trabajos con cita y asignación a técnicos', anclas: [CITA, ASIGNACION] },
+  'precios/th#4': { texto: 'Partes de trabajo y albaranes con fotos y firma', anclas: [PARTE_FOTOS, PARTE_FIRMA, ALBARAN_FIRMA] },
+  'precios/th#5': { texto: 'Historial de cada trabajo: quién cambió qué y cuándo', anclas: [HISTORIAL_TRABAJO] },
+  'precios/th#6': { texto: 'Informes y márgenes', anclas: [INFORMES, MARGEN] },
+  'precios/li#3': { texto: 'Catálogo con tus precios de siempre', anclas: [CATALOGO] },
+  'precios/li#4': { texto: 'Clientes con su historial, y proveedores', anclas: [HISTORIAL_CLIENTE] },
+  'precios/li#5': { texto: 'Gastos con la foto del ticket', anclas: [GASTO_FOTO] },
+  'precios/li#6': { texto: 'Tus datos son tuyos: exportar en CSV cuando quieras', anclas: [CSV] },
 
   // ── identidad ─────────────────────────────────────────────────────────────────────────
   'todo/h2#1': {

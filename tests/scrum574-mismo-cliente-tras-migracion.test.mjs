@@ -121,6 +121,28 @@ export function describirDiffs(diffs) {
   return diffs.map((d) => `${d.campo} (${d.motivo})`).join(', ');
 }
 
+/**
+ * SCRUM-1889 · LA POBLACIÓN: los clientes de los merchants que este fichero CREA, nunca los de toda
+ * la base. Una base compartida lleva restos de otras pasadas: en `yaqu_dev_javier` el merchant 742
+ * («SCRUM-574 alta por lado», 4-sep-2026) guardaba dos clientes declarados que el control positivo de
+ * este mismo fichero dio de alta y nadie borró, y el caso contra Postgres cayó por ellos (30-nov).
+ * Exigir algo de TODA la base deja el veredicto en manos del vecino; lo que sí es de este fichero es
+ * que nadie de lo suyo quede declarado sin que lo diga.
+ */
+export function clientesDeclaradosEntre(clientes, merchantsPropios) {
+  const propios = new Set(merchantsPropios);
+  const mirados = clientes.filter((c) => propios.has(c.merchantId));
+  const declarados = mirados.filter((c) => c.contactKind !== null && c.contactKind !== undefined);
+  return { mirados, declarados, merchants: propios.size };
+}
+
+/** El rojo nombra a cada declarado, con su merchant: es lo que se lee cuando esto cae. */
+export function describirDeclarados(declarados) {
+  return declarados
+    .map((c) => `el cliente id=${c.id} (merchant ${c.merchantId}) quedó declarado como ${JSON.stringify(c.contactKind)}`)
+    .join('; ');
+}
+
 // El teléfono sale del RANGO IMPOSIBLE (`34` + `0` + 8 dígitos): ningún abonado español empieza
 // por 0, así que no puede ser de nadie. Este fixture no llega a ninguna BD, pero el guard de
 // SCRUM-262 tiene razón en no fiarse de eso — hay tres crons que mandan WhatsApp a teléfonos
@@ -223,6 +245,22 @@ test('SCRUM-574 · el control NO usa includes() para comparar textos', () => {
 // ── CONTRA POSTGRES — gateado ────────────────────────────────────────────────────────────
 //
 // ⚠️ Corre solo con la BD del carril y SOLO tiene sentido una vez aplicada la migración.
+// SCRUM-1889 · la población del caso de abajo, SIN BD: un declarado en un merchant PROPIO cae y se
+// nombra; uno AJENO (el resto del 742) no entra. Corre siempre, y es lo que mutan sus mutaciones.
+test('SCRUM-1889 · 🔴 un cliente declarado en un merchant PROPIO cae nombrándolo; uno AJENO no entra en la población', () => {
+  const suyo = { ...CLIENTE, id: 11, merchantId: 2, contactKind: null };
+  const sembrado = { ...CLIENTE, id: 12, merchantId: 2, contactKind: 'EMPRESA' };
+  const ajeno = { ...CLIENTE, id: 637, merchantId: 742, contactKind: 'EMPRESA' };
+
+  const r = clientesDeclaradosEntre([suyo, sembrado, ajeno], [2]);
+  assert.deepEqual(r.mirados.map((c) => c.id), [11, 12], '🔴 la población no es la de los merchants propios');
+  assert.deepEqual(r.declarados.map((c) => c.id), [12], '🔴 el declarado propio no cae, o cae el ajeno');
+  assert.equal(describirDeclarados(r.declarados), 'el cliente id=12 (merchant 2) quedó declarado como "EMPRESA"');
+
+  // Sin el sembrado, verde, con el ajeno declarado presente en la entrada.
+  assert.deepEqual(clientesDeclaradosEntre([suyo, ajeno], [2]).declarados, [], '🔴 el resto ajeno tumba el caso');
+});
+
 // Mientras `contact_kind` no exista, FALLA DECLARANDO CEGUERA — nunca pasa en verde: un verde
 // aquí, hoy, significaría «he comprobado la migración» sobre una migración que no ha ocurrido.
 //
@@ -236,8 +274,10 @@ const ENABLED = process.env.QA_DB_TEST === '1' || URL_BANCO !== '';
 // la de los ficheros que corren a la vez, y el veredicto pasa a ser el del vecino: medido en el banco (§1599t), sale
 // rojo con la base vacía («cero clientes»), verde con un vecino sin declarar y rojo con uno dado de alta como
 // EMPRESA, que es justo lo que hace el control positivo de este mismo fichero. Se queda en staging.
+// SCRUM-1889: el caso ya no lee los clientes de toda la base (solo los de los merchants que crea), pero NO se ha
+// corrido en un banco desechable: el salto se queda, con su motivo de hoy, hasta que alguien lo mida allí.
 const SOLO_EN_STAGING = URL_BANCO !== ''
-  && 'en el banco desechable no: lee los clientes de TODA la base, que en la tanda comparten otros ficheros (SCRUM-1599t) · npm run test:staging:gated';
+  && 'en el banco desechable no, todavía: acotado a sus merchants en SCRUM-1889 y sin medir en un banco desechable (SCRUM-1599t lo dejó en staging) · npm run test:staging:gated';
 
 // PASO 0 · medido el 24-ago-2026 (`node scripts/censo-tipo-cliente.mjs`, `docs/CENSO_TIPO_CLIENTE.md`).
 // Es el «antes» con el que se compara el «después», que es lo que pedía el encargo: la migración
@@ -263,23 +303,71 @@ test(
     }
 
     const [{ base }] = await prisma.$queryRaw`SELECT current_database()::text AS base`;
-    const clientes = await prisma.customer.findMany({ orderBy: { id: 'asc' } });
-
-    // SUELO: sin filas no hay nada que comparar, y «0 diferencias sobre 0 clientes» se lee igual
-    // que una migración limpia.
-    assert.ok(clientes.length > 0, `⛔ NO SUPE MIRAR: cero clientes en "${base}", no hay nada que comparar`);
+    const { createCustomer } = await import('../dist/modules/system/customerAdmin.js');
+    const { withMerchant } = await import('./_merchant-fixture.mjs');
 
     // EL NÚMERO DEL PASO 0 DELANTE. Se exige que no haya DESAPARECIDO ninguna fila; que haya más
-    // es legítimo (altas posteriores) y por eso no se exige igualdad.
+    // es legítimo (altas posteriores) y por eso no se exige igualdad. SCRUM-1889: es lo ÚNICO que
+    // sigue mirando toda la base, y es un recuento con «≥»: un resto ajeno no puede romperlo.
+    const total = await prisma.customer.count();
     const esperadoMin = PASO_0[base];
     if (esperadoMin !== undefined) {
       assert.ok(
-        clientes.length >= esperadoMin,
-        `🔴 FILAS PERDIDAS en "${base}": el PASO 0 midió ${esperadoMin} clientes y ahora hay ${clientes.length}`,
+        total >= esperadoMin,
+        `🔴 FILAS PERDIDAS en "${base}": el PASO 0 midió ${esperadoMin} clientes y ahora hay ${total}`,
       );
     }
 
-    for (const c of clientes) {
+    // SCRUM-1889 · EL AJENO SEMBRADO: un merchant que el caso NO conoce, con un cliente declarado,
+    // como el resto del 742. Con el caso viejo (todos los clientes) esto era un rojo.
+    await withMerchant(prisma, { name: 'SCRUM-1889 el ajeno de 574' }, async (ajeno) => {
+      await createCustomer(ajeno.id, { name: 'Resto ajeno declarado', contactKind: 'EMPRESA' });
+
+      // LOS SUYOS: altas sin tocar el switch, como los clientes que la migración se encontró.
+      await withMerchant(prisma, { name: 'SCRUM-1889 los suyos de 574' }, async (propio) => {
+        const creados = [];
+        for (const name of ['María Pérez', 'Cliente sin declarar']) creados.push(await createCustomer(propio.id, { name }));
+
+        const leidos = await prisma.customer.findMany({
+          where: { merchantId: { in: [propio.id, ajeno.id] } }, orderBy: { id: 'asc' },
+        });
+        const r = clientesDeclaradosEntre(leidos, [propio.id]);
+        console.log(
+          `SCRUM-1889 · población en "${base}": ${r.mirados.length} clientes mirados, de ${r.merchants} merchant(s); ` +
+          `${r.declarados.length} declarados · fuera de ella: ${leidos.length - r.mirados.length} del ajeno sembrado (merchant ${ajeno.id})`,
+        );
+
+        // SUELO: sin filas propias, «0 declarados sobre 0 clientes» se leería igual que un verde.
+        assert.deepEqual(
+          r.mirados.map((c) => c.id), creados.map((c) => c.id),
+          `⛔ NO SUPE MIRAR: los clientes leídos de "${base}" no son los ${creados.length} que este caso creó`,
+        );
+        // Y el ajeno ESTÁ: sin él, este verde no diría que lo ajeno no lo tumba.
+        assert.equal(
+          clientesDeclaradosEntre(leidos, [ajeno.id]).declarados.length, 1,
+          '⛔ NO SUPE MIRAR: el ajeno sembrado no está en la base, así que el verde no prueba que lo ajeno no tumba',
+        );
+
+        // Nadie de lo suyo puede haber quedado declarado: `contact_kind` nace NULL.
+        assert.equal(r.declarados.length, 0, `🔴 ${describirDeclarados(r.declarados)} sin que nadie lo dijera`);
+        for (const c of r.mirados) comprobarQueSigueSiendoCliente(c);
+
+        // ✅ CONTROL POSITIVO EN LO SUYO: uno declarado en SU merchant, y el mismo criterio CAE NOMBRÁNDOLO.
+        const sembrado = await createCustomer(propio.id, { name: 'Sembrado declarado', contactKind: 'PERSONA' });
+        const tras = await prisma.customer.findMany({ where: { merchantId: propio.id }, orderBy: { id: 'asc' } });
+        assert.equal(
+          describirDeclarados(clientesDeclaradosEntre(tras, [propio.id]).declarados),
+          `el cliente id=${sembrado.id} (merchant ${propio.id}) quedó declarado como "PERSONA"`,
+          '🔴 un cliente declarado en SU merchant no cae, o no se nombra: el caso está ciego',
+        );
+      });
+    });
+  },
+);
+
+/** Lo que el caso viejo exigía de cada cliente, ahora sobre los suyos. */
+// (Las aserciones van con su sangría de antes a propósito: el diff enseña que son las mismas.)
+function comprobarQueSigueSiendoCliente(c) {
       // Nadie puede haber quedado declarado por la migración: `contact_kind` nace NULL.
       assert.equal(
         c.contactKind, null,
@@ -297,9 +385,7 @@ test(
         c.tipoDestinatario === null || c.tipoDestinatario === 'PARTICULAR' || c.tipoDestinatario === 'EMPRESARIO',
         `🔴 el cliente id=${c.id} tiene un tipoDestinatario fuera de la lista: ${JSON.stringify(c.tipoDestinatario)}`,
       );
-    }
-  },
-);
+}
 
 test(
   'SCRUM-574 · ✅ CONTROL POSITIVO: se da de alta por CADA lado, y el campo fiscal no se contagia',
@@ -347,4 +433,11 @@ test(
 // sin base, y el meta-guard corre sin ella.
 export const MUTACIONES_CON_BASE = [
   { fichero: 'src/modules/system/customerAdmin.ts', de: 'data: { ...normalizarEtiquetas(normalizarIdentificadores(data)), merchantId, portalToken: generatePortalToken() },', a: 'data: { ...normalizarEtiquetas(normalizarIdentificadores(data)), contactKind: null, merchantId, portalToken: generatePortalToken() },', cae: 'SCRUM-574 · ✅ CONTROL POSITIVO' },
+];
+
+// SCRUM-1889 · las dos del criterio de población, SIN base (las juzga el meta-guard): mirar a todos
+// (el caso viejo) y no ver a ningún declarado. Las dos tumban el caso sin BD de la población.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'tests/scrum574-mismo-cliente-tras-migracion.test.mjs', de: 'new Set(merchantsPropios);\n  const mirados = clientes.filter((c) => propios.has(c.merchantId));', a: 'new Set(merchantsPropios);\n  const mirados = clientes.filter(() => true);', cae: 'SCRUM-1889 · 🔴 un cliente declarado en un merchant PROPIO' },
+  { fichero: 'tests/scrum574-mismo-cliente-tras-migracion.test.mjs', de: 'c.contactKind !== undefined);\n  return { mirados, declarados', a: 'c.contactKind !== undefined && false);\n  return { mirados, declarados', cae: 'SCRUM-1889 · 🔴 un cliente declarado en un merchant PROPIO' },
 ];

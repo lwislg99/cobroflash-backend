@@ -115,8 +115,10 @@ test('SCRUM-1756f · control positivo sembrado: el contador ve un <script> en l�
 // ruta servida → el guion que tiene que enlazar → los `<script src>` locales, EN ORDEN → un texto
 // que prueba que es esa página. El orden es el de `main` con el guion nuevo en el hueco del inline.
 const PAGINAS = [
-  ['/', 'public/index.html', '/landing.js', ['/landing.js', '/js/atribucion.js', '/js/contacto-publico.js'], 'Un solo plan. Todo incluido.'],
-  ['/precios', 'public/precios.html', '/precios.js', ['/js/atribucion.js', '/precios.js'], 'Un plan. Todo incluido.'],
+  // SCRUM-2057: `/portada-dentro.js` mueve las pestañas de «YaQu por dentro» (segunda sección). Es un guion
+  // ENLAZADO, no en línea: el inventario crece en uno y el 0 de <script> en línea sigue exigiéndose igual.
+  ['/', 'public/index.html', '/landing.js', ['/landing.js', '/portada.js', '/portada-dentro.js', '/js/atribucion.js', '/js/contacto-publico.js'], 'Un plan para cada tamaño de equipo'],
+  ['/precios', 'public/precios.html', '/precios.js', ['/js/atribucion.js', '/precios.js'], 'Un plan para cada tamaño de equipo'],
 ];
 
 // Un caso por fila con el nombre ESCRITO (SCRUM-1415).
@@ -149,8 +151,14 @@ pagina.todos();
 // guion → sha-256 y bytes del texto que había en línea en `main` = `64ec33eec` (las líneas
 // estrictamente entre `<script>` y `</script>`, más un salto final), medidos con dos sondas.
 const GUIONES = [
-  ['/landing.js', 'a19bfdd7ca623d8d6fc7f1a08c1a2212a51b3c9bed49e7833a51898c3bd29e5f', 5548],
-  ['/precios.js', '947ed1a9c18ac3d5c0bfe16253b943f04623d8700e9c196e004baa7f577d87a2', 1479],
+  // SCRUM-2061 (14-dic-2026): era a19bfdd7… y 5548 bytes. La escasez («quedan N plazas») nace oculta en el marcado y el
+  // guion la enseña solo DESPUÉS de escribir el número: su «–» de relleno no puede llegar a verse.
+  ['/landing.js', '33677a777ae685a1cd7e563fce675da5f1be22df4538df4c73547670a7bb4199', 5819],
+  // SCRUM-2048 (13-dic-2026): era 947ed1a9… y 1479 bytes. Se le quitan las tres líneas que tachaban el precio y
+  // cambiaban el botón: con cuatro planes, la oferta es una línea encima de la tabla.
+  // SCRUM-2061 (14-dic-2026): era ab00ed5e… y 1384 bytes. La línea de plazas pierde su «…» de relleno, nace oculta y se
+  // enseña solo con el número escrito.
+  ['/precios.js', '7429186483c05dbbf1c7eb8ad94ff9ab302f25b59cf88b15c79ec9dae82a8c56', 1581],
 ];
 
 const guion = casosEscritos(GUIONES, ([ruta]) => `SCRUM-1756f · ${ruta}: se sirve como JavaScript y es byte a byte el guion de main`,

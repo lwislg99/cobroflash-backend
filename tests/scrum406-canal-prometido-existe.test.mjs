@@ -145,7 +145,8 @@ function promesasDeSoporte() {
     fs.readFileSync(abs, 'utf8').split(/\r?\n/).forEach((l, i) => {
       // Solo la frase de la promesa, no los comentarios que explican por qué se retiró.
       if (/^\s*(\/\/|\*|\/\*|<!--)/.test(l)) return;
-      const m = l.match(/Soporte por ([^<'"\n]+)/i);
+      // SCRUM-2048: los planes lo dicen «Soporte: ayuda por correo, …». Se leen las dos formas.
+      const m = l.match(/Soporte(?: por|: ayuda por) ([^<'"\n]+)/i);
       if (m) out.push({ fichero: rel, linea: i + 1, canales: m[1] });
     });
   };
@@ -162,7 +163,7 @@ function promesasDeSoporte() {
 
 test('SCRUM-406 · SUELO: el buscador de promesas encuentra la promesa', () => {
   // Sin esto, la prohibición de abajo pasaría por no mirar — que es como un guard deja de vigilar
-  // sin que se note. Hoy hay dos: precios.html y la pantalla de Planes.
+  // sin que se note. Hoy hay tres en `public/` —la portada, precios.html y la pantalla de Planes—, más lo legal.
   const p = promesasDeSoporte();
   assert.ok(p.length >= 2,
     `🔴 el buscador solo ve ${p.length} promesa(s) de soporte y debería ver al menos 2 `

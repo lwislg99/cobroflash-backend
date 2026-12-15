@@ -166,7 +166,7 @@ export async function sendFirstPaymentEmail(merchantId: number): Promise<Resulta
   const facturaAlCobrar = getEmissionMode(m) !== 'receipt';
   const html = wrap(`
     <p>¡Gracias por confiar en YaQu, ${m.name || ''}! 🚀</p>
-    <p>Ya tienes el plan <strong>Pro</strong> activo. 5 cosas que quizá no sabías:</p>
+    <p>Ya tienes el plan <strong>Autónomo</strong> activo. 5 cosas que quizá no sabías:</p>
     <ul>
       <li>La IA puede redactar tus cotizaciones a partir de una descripción.</li>
       <li>Puedes ofrecer 3 opciones de precio (Good/Better/Best) y cierras más.</li>
@@ -175,7 +175,8 @@ export async function sendFirstPaymentEmail(merchantId: number): Promise<Resulta
       <li>Puedes invitar a tu equipo con roles.</li>
     </ul>
   `, { label: 'Ir a mi panel', url: DASHBOARD_URL }, facturaAlCobrar);
-  const r = await sendEmail(m.id, m.email, 'Bienvenido al plan Pro de YaQu', html);
+  // SCRUM-2048 e: el plan se llama «Autónomo» al hablarle a la persona (Jira SCRUM-2048 c.23497); la clave sigue siendo `pro`.
+  const r = await sendEmail(m.id, m.email, 'Bienvenido al plan Autónomo de YaQu', html);
   if (r.enviado) await markSent(m.id, m.lifecycleEmailsSent, 'firstPayment');
   return r;
 }

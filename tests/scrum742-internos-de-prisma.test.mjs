@@ -113,10 +113,20 @@ const TOPES = Object.freeze({
   // interno a propósito y no hay alternativa pública: el `@map` de un campo no se puede preguntar
   // desde la API estable del cliente, y sin él Prisma pediría una columna en camello que no
   // existe. El comentario decía «hoy 9» y ya eran 12 cuando se midió esto.
-  dmmf: 16,                  // hoy 13
+  // SCRUM-2064 (14-dic-2026): sube de 16 a 19 — margen 3. Medido 16 con el tope en 16, SIN fichero
+  // nuevo del DMMF en este cambio: se le devuelve la holgura que pide la cabecera de este bloque.
+  // Los tres que se la habían comido sin anotarse en el documento son `_censo-frontera`, `scrum1515`
+  // y `scrum665b`; los tres leen el modelo de datos y están ya en la tabla del censo.
+  dmmf: 19,                  // hoy 16
   'fichero-del-cliente': 3,  // hoy 1
   'paquete-interno': 1,      // hoy 0 — que suba a 1 significa una dependencia NUEVA (regla 36)
-  'ruta-del-cli': 9,         // hoy 6
+  // SCRUM-2064 (14-dic-2026): sube de 9 a 13 — margen 3, el mismo que los demás. El sitio nuevo es
+  // `tests/scrum2064-generar-desde-enlace.test.mjs`, que censa las formas de la orden que la regla
+  // 4-bis de `guard-dangerous.mjs` para cuando `node_modules` es un enlace al compartido. Nombra la
+  // ruta a propósito y no hay alternativa: `./node_modules/.bin/prisma …` es una de esas formas, y
+  // sin escribirla no se puede probar que la puerta la ve. No lanza el CLI: lanza el hook. El
+  // comentario decía «hoy 6» y ya eran 9 antes de este cambio: el tope estaba a ras.
+  'ruta-del-cli': 13,        // hoy 10
   'cli-invocado': 7,         // hoy 4
 });
 

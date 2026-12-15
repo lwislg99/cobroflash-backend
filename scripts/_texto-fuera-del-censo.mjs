@@ -126,9 +126,11 @@ export const TEXTOS_EN_ATRIBUTOS = [
 export const CIFRAS_ACOPLADAS = [
   { frase: 'Seis situaciones', dice: 6, seccion: 'comparativa', clase: 'cmp-row',
     laCuenta: 'scripts/guard-a11y-comparativa.mjs:183 (como suelo de ceguera, no por la frase)' },
-  { frase: 'Tres pasos. Cero fricción.', dice: 3, seccion: 'como', clase: 'prod', laCuenta: null },
+  // SCRUM-2048: era «Tres pasos. Cero fricción.»; la cifra la llevan ahora los propios rótulos.
+  { frase: 'los pasos se numeran 1…3', dice: 3, seccion: 'como', clase: 'prod', laCuenta: null },
   { frase: 'Seis herramientas. Una sola app.', dice: 6, seccion: 'todo', clase: 'prod', laCuenta: null },
-  { frase: 'Un solo plan. Todo incluido.', dice: 1, seccion: 'precios', clase: 'price-card', laCuenta: null },
+  // SCRUM-2048: era «Un solo plan. Todo incluido.», dice 1, `price-card`. Ahora hay tres columnas.
+  { frase: 'la tabla enseña tres planes', dice: 3, seccion: 'precios', clase: 'plan-n', laCuenta: null },
   { frase: 'la demo se numera 1…3', dice: 3, seccion: 'probar', clase: 'try-step',
     laCuenta: 'SCRUM-1086 (23-sep-2026) retiró los pasos 4 y 5 (el cobro); eran 1…5' },
 ];

@@ -332,11 +332,12 @@ async function handleTemplateButtonReply(from: string, btnText: string): Promise
     const customers = phone
       ? await prisma.customer.findMany({
           where: dondePuedeEstarElNumero(phone),
-          select: { merchantId: true },
+          select: { id: true, merchantId: true }, // SCRUM-1960: id, para la puerta de envíos
         })
       : [];
     const unicoMerchant = customers.length === 1 ? customers[0].merchantId : undefined;
     await sendWhatsAppText({
+      log: { customerId: customers.length === 1 ? customers[0].id : null }, // SCRUM-1960
       merchantId: unicoMerchant,
       sinMerchant: unicoMerchant ? undefined : 'multi-merchant',
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
@@ -430,6 +431,7 @@ async function handleIncomingText(from: string, text: string): Promise<void> {
         freeText: `💬 *${cust?.name || 'Un cliente'}* te ha escrito sobre un albarán: "${text.slice(0, 200)}". Respóndele desde tu WhatsApp o el panel.`,
       }).catch(() => {});
       await sendWhatsAppText({
+        log: { customerId: albaranMsg.customerId }, // SCRUM-1960: la ficha del negocio que mandó el albarán
         to: from,
         merchantId: albaranMsg.merchantId, exentoDeLaBaja: 'respuesta-a-entrante', // V0-2: demo solo a DEMO_SAFE_NUMBERS · SCRUM-1262: es un acuse a quien escribió
         text: 'Gracias por tu mensaje 🙌 Se lo hemos pasado a tu profesional, que te responderá en breve.',
@@ -442,6 +444,7 @@ async function handleIncomingText(from: string, text: string): Promise<void> {
       // frecuente es el cliente de UN solo negocio, y declarar "varios" por comodidad dejaria
       // ciego justo el camino mas transitado: la rama barata de escribir es la que pierde el
       // rastro donde mas se usa.
+      log: { customerId: customers.length === 1 ? customers[0].id : null }, // SCRUM-1960
       merchantId: customers.length === 1 ? customers[0].merchantId : undefined,
       sinMerchant: customers.length === 1 ? undefined : 'multi-merchant',
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
@@ -457,6 +460,7 @@ async function handleIncomingText(from: string, text: string): Promise<void> {
       // frecuente es el cliente de UN solo negocio, y declarar "varios" por comodidad dejaria
       // ciego justo el camino mas transitado: la rama barata de escribir es la que pierde el
       // rastro donde mas se usa.
+      log: { customerId: customers.length === 1 ? customers[0].id : null }, // SCRUM-1960
       merchantId: customers.length === 1 ? customers[0].merchantId : undefined,
       sinMerchant: customers.length === 1 ? undefined : 'multi-merchant',
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante',
@@ -471,6 +475,7 @@ async function handleIncomingText(from: string, text: string): Promise<void> {
 
   if (decision === 'unknown') {
     await sendWhatsAppText({
+      log: { customerId: quote.customerId }, // SCRUM-1960: la ficha del presupuesto, de este negocio (rama «no entiendo»)
       merchantId: quote.merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', // SCRUM-245: responde a quien acaba de escribir
       to: from,
@@ -485,6 +490,7 @@ async function handleIncomingText(from: string, text: string): Promise<void> {
   // `docs/microcopy/2026-10-01-SCRUM-1326-vale-pregunta-una-vez.md`): ni una palabra distinta.
   if (decision === 'ask') {
     await sendWhatsAppText({
+      log: { customerId: quote.customerId }, // SCRUM-1960: la ficha del presupuesto, de este negocio
       merchantId: quote.merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', // responde a quien acaba de escribir
       to: from,
@@ -531,6 +537,7 @@ async function handleIncomingText(from: string, text: string): Promise<void> {
     // llega vacío o solo con espacios, «Tu profesional ya tiene tu confirmación.».
     const quienConfirma = merchant?.name?.trim() ? merchant.name : 'Tu profesional';
     await sendWhatsAppText({
+      log: { customerId: quote.customerId }, // SCRUM-1960: la ficha del presupuesto, de este negocio
       merchantId: quote.merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', // SCRUM-245: responde a quien acaba de escribir
       to: from,
@@ -584,6 +591,7 @@ async function handleIncomingText(from: string, text: string): Promise<void> {
     });
 
     await sendWhatsAppText({
+      log: { customerId: quote.customerId }, // SCRUM-1960: la ficha del presupuesto, de este negocio
       merchantId: quote.merchantId,
       exentoDelDemo: 'respuesta-a-entrante', exentoDeLaBaja: 'respuesta-a-entrante', // SCRUM-245: responde a quien acaba de escribir
       to: from,
