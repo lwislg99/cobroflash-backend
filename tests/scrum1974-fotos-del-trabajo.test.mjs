@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import ts from 'typescript'; // SCRUM-2013: el localizador de la escritura del POST, por AST
 import { cargarDashboard, todos, pintarVista } from './_banco-vistas.mjs';
 import { soloCodigo } from './_solo-codigo.mjs';
 import { parseBDSegura } from '../scripts/_db-guard.mjs';
@@ -50,6 +51,21 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: '  const borrador = partes.find((p) => p.editable === true);',
     a: '  const borrador = partes.find((p) => p.editable !== undefined);',
     cae: 'DOMINIO · la foto va al parte en BORRADOR más reciente; sin ninguno, al trabajo',
+  },
+  {
+    // SCRUM-2013 (a) · el POST escribe ANTES de `findTrabajo`: el candado llegaría tarde.
+    fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    de: "router.post('/:id/fotos', async (req, res) => {\n  try {\n    const found = await findTrabajo(req);",
+    a: "router.post('/:id/fotos', async (req, res) => {\n  try {\n    await prisma.attachment.create({ data: {} as any });\n    const found = await findTrabajo(req);",
+    cae: 'el POST y el DELETE del trabajo pasan por `findTrabajo` y quedan atados a merchant + tipo + ESTE trabajo',
+  },
+  {
+    // SCRUM-2013 (b) · `tx.attachment.create(` FUERA de cualquier `prisma.$transaction`: el `tx` ya no es una
+    // transacción, y el localizador no lo puede aceptar.
+    fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    de: '    const att = await prisma.$transaction(async (tx) => {',
+    a: '    const att: any = await (async (tx: any) => {',
+    cae: 'el POST y el DELETE del trabajo pasan por `findTrabajo` y quedan atados a merchant + tipo + ESTE trabajo',
   },
 ];
 
@@ -264,6 +280,35 @@ test('PANTALLA · sin `style=` en línea en la pieza, y la lista de la pestaña 
 });
 
 // ═══ RUTAS · por el FUENTE (sin banco) ═════════════════════════════════════════════════════════
+/**
+ * Dónde se escribe la foto dentro del texto `post` (el manejador, sin comentarios), o -1.
+ *   · `prisma.attachment.create(` directo, como nació en SCRUM-1974; o
+ *   · `<tx>.attachment.create(` DENTRO del callback de un `prisma.$transaction(async (<tx>) => …)` y con `<tx>`
+ *     su parámetro (SCRUM-2013). Por AST: un `tx.attachment.create(` fuera de ese callback no cuenta.
+ */
+function dondeSeCreaLaFotoDelTrabajo(post) {
+  const directa = post.indexOf('prisma.attachment.create(');
+  if (directa >= 0) return directa;
+  const sf = ts.createSourceFile('post.ts', post, ts.ScriptTarget.Latest, true);
+  let donde = -1;
+  (function w(n) {
+    if (donde < 0 && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)
+        && n.expression.name.text === '$transaction' && n.expression.expression.getText(sf) === 'prisma') {
+      const cb = n.arguments[0];
+      if (cb && (ts.isArrowFunction(cb) || ts.isFunctionExpression(cb)) && cb.parameters.length === 1
+          && ts.isIdentifier(cb.parameters[0].name)) {
+        const tx = cb.parameters[0].name.text;
+        (function v(m) {
+          if (donde < 0 && ts.isCallExpression(m) && m.expression.getText(sf) === `${tx}.attachment.create`) donde = m.getStart(sf);
+          ts.forEachChild(m, v);
+        })(cb.body);
+      }
+    }
+    ts.forEachChild(n, w);
+  })(sf);
+  return donde;
+}
+
 test('el POST y el DELETE del trabajo pasan por `findTrabajo` y quedan atados a merchant + tipo + ESTE trabajo', () => {
   const src = soloCodigo(leer('src/modules/jobs/app/routes/jobs.routes.ts'), 'jobs.routes.ts');
   const cuerpoDe = (marca) => {
@@ -277,9 +322,16 @@ test('el POST y el DELETE del trabajo pasan por `findTrabajo` y quedan atados a 
     assert.ok(c.indexOf('findTrabajo(req)') > 0, `🔴 ${marca} no pasa por findTrabajo (tenencia + «es suyo»)`);
   }
   const post = cuerpoDe("router.post('/:id/fotos'");
-  assert.ok(post.indexOf('findTrabajo(req)') < post.indexOf('prisma.attachment.create('), '🔴 el POST escribe antes del candado');
+  // SCRUM-2013 (decisión del orquestador, 15-dic, registrada en docs/master/SCRUM-2013.md): el alta puede ir
+  // dentro de una transacción, con el cerrojo del trabajo delante. El LOCALIZADOR acepta entonces
+  // `<tx>.attachment.create(` SOLO si `<tx>` es el parámetro de un `prisma.$transaction(async (<tx>) => …)` del
+  // mismo manejador y el create está DENTRO de ese callback (por AST). Lo que se EXIGE no cambia.
+  const escritura = dondeSeCreaLaFotoDelTrabajo(post);
+  assert.ok(escritura >= 0,
+    '🔴 el POST no crea la foto con `prisma.attachment.create(` ni con el `tx` de un `prisma.$transaction` de este manejador');
+  assert.ok(post.indexOf('findTrabajo(req)') < escritura, '🔴 el POST escribe antes del candado');
   for (const k of ['merchantId: req.merchantId', "entityType: 'job'", 'entityId: job.id']) {
-    assert.ok(post.slice(post.indexOf('prisma.attachment.create(')).includes(k), `🔴 la foto del trabajo no se crea con «${k}»`);
+    assert.ok(post.slice(escritura).includes(k), `🔴 la foto del trabajo no se crea con «${k}»`);
   }
   const del = cuerpoDe("router.delete('/:id/fotos/:fotoId'");
   const donde = del.slice(del.indexOf('prisma.attachment.deleteMany('), del.indexOf('})', del.indexOf('prisma.attachment.deleteMany(')));

@@ -1,5 +1,5 @@
 // src/modules/quotes/app/routes/quotes.routes.ts
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { prisma } from '../../../../core/db/prisma';
 import {
   CreateQuoteSchema,
@@ -67,6 +67,7 @@ import { debeEstarEnLaCadena } from '../../../invoicing/domain/portonDocumento';
 import { recordAudit, sobreFiscal, flagsFiscalesDe } from '../../../system/audit.service'; // SCRUM-206b
 import { sellarTrasEmision } from '../../../invoicing/domain/selladoEstado'; // SCRUM-205
 import { exigirLineasFacturables, esErrorSinLineas, COPY_PUBLICO_SIN_LINEAS } from '../../../invoicing/domain/lineasFacturables'; // SCRUM-246
+import { exigirGastosSinFacturar, esErrorGastoYaFacturado, ERROR_GASTO_YA_FACTURADO, COPY_GUARDAR_GASTO_YA_FACTURADO } from '../../../expenses/domain/gastosYaFacturados'; // SCRUM-2018
 import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaEmitibles'; // SCRUM-771
 // SCRUM-602 (DOC-12) · normalizadores del dominio: el modo no se adivina y el texto vacío se queda vacío.
 import { normalizarDireccionObra, normalizarModoDireccionObra } from '../../../../core/documentos/direccionObra';
@@ -80,7 +81,15 @@ import { tieneVersionMasReciente, mensajeDeVersionMasReciente, ERROR_VERSION_NO_
 // SCRUM-728 · la sección crítica de la serie saturada: se traduce a un aviso legible en vez
 // de un `internal_error`. NO sube el timeout ni toca el cerrojo.
 import { esCerrojoSaturado, cuerpoCerrojoSaturado, ESTADO_CERROJO_SATURADO } from '../../../invoicing/domain/cerrojoSaturado';
+import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError } from '../../../jobs/domain/cerrojoDelTrabajo'; // SCRUM-2013
 const router = Router();
+
+// SCRUM-2013 · el «no existe» del trabajo de un adicional, dicho en UN sitio: lo contesta la comprobación previa y,
+// si el trabajo se borra mientras se espera su cerrojo, el catch. Es la MISMA respuesta, no una segunda (su texto
+// sigue pendiente del fundador: `tests/scrum275-message-en-superficie-publica.test.mjs`).
+function trabajoDelAdicionalNoExiste(res: Response) {
+  return res.status(404).json({ error: 'job_not_found' });
+}
 
 // SCRUM-95: rate limit por IP como defensa EN PROFUNDIDAD además del token opaco
 // (Quote.decisionToken) — el token ya cierra el IDOR; esto acota además la velocidad
@@ -177,7 +186,7 @@ router.post('/create', async (req, res) => {
         where: { id: body.job_id, merchantId: merchant_id },
         select: { id: true, status: true },
       });
-      if (!jobDestino) return res.status(404).json({ error: 'job_not_found' });
+      if (!jobDestino) return trabajoDelAdicionalNoExiste(res);
       // ⚠️ NO se comprueba el `status` del Trabajo, y es deliberado: colgar un adicional NO
       // reabre el Trabajo — un Trabajo terminado con un adicional pendiente se queda en
       // `terminado`, y su CTA sigue siendo «Cobrar», que es verdad porque queda dinero. Filtrar
@@ -189,6 +198,13 @@ router.post('/create', async (req, res) => {
     // 1) Crear el presupuesto (A1.2: número por merchant asignado en la misma
     // transacción, para que un fallo en el create no queme el contador)
     const quote = await prisma.$transaction(async (tx) => {
+      // SCRUM-2013 · el adicional toma el cerrojo de SU trabajo antes de pedir número: contra un
+      // DELETE /admin/jobs/:id simultáneo, o nace y el borrado lo ve (409), o el trabajo ya no está y no se
+      // gasta número ni nace nada (el mismo 404 `job_not_found` de arriba).
+      if (jobIdDelAdicional !== null) await bloquearTrabajoParaHijo(tx, jobIdDelAdicional, merchant_id);
+      // SCRUM-2018 · un gasto YA FACTURADO no se guarda en un presupuesto (la segunda barrera; la primera es el panel,
+      // SCRUM-2017). Antes de pedir número: si lanza, ni presupuesto ni número. Mira `lines` y las de cada opción.
+      await exigirGastosSinFacturar(tx, merchant_id, body.lines, ...(body.tiers ?? []).map((t) => t.lines));
       // SCRUM-592 · la fila guarda la SECUENCIA; el texto `P260001` se deriva al pintarlo.
       const { seq: quoteNumber, year: seriesYear } = await allocateQuoteNumber(tx, merchant_id);
       return tx.quote.create({
@@ -288,6 +304,12 @@ router.post('/create', async (req, res) => {
         error: 'validation_error',
         details: err.errors,
       });
+    }
+    // SCRUM-2013 · el trabajo del adicional se borró mientras esperábamos su cerrojo.
+    if (err instanceof TrabajoDesaparecidoError) return trabajoDelAdicionalNoExiste(res);
+    // SCRUM-2018 · con un gasto ya facturado en sus líneas: el texto firmado y cuáles son.
+    if (esErrorGastoYaFacturado(err)) {
+      return res.status(409).json({ error: ERROR_GASTO_YA_FACTURADO, message: COPY_GUARDAR_GASTO_YA_FACTURADO, gastoIds: err.gastoIds });
     }
     console.error('POST /quote/create error', err);
     // SCRUM-728 · el cerrojo de serie no dio turno a tiempo. No es un fallo del servidor ni del

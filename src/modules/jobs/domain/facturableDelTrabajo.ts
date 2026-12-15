@@ -20,11 +20,29 @@
 // importe sale del mismo motor de IVA.
 //
 // ⛔ SIN TEXTO DE USUARIO (regla 39): los motivos viajan como CÓDIGO; los rótulos son del front.
+//
+// SCRUM-2014f · EL PRESUPUESTO ACEPTADO DEL TRABAJO (S1). «la factura del trabajo nace con las líneas de
+// ese presupuesto, no con base 0» (encargo del orquestador; decisión del fundador «sia todas las que veas
+// necesarias», panel, 11-dic 18:11Z). Si el trabajo viene de un presupuesto ACEPTADO (`Job.quoteId`), aquí
+// se dice si su factura puede salir por la factura del trabajo y con QUÉ líneas. LA MISMA REGLA que sus dos
+// caminos de siempre, para que ninguno de los tres pueda cobrarlo otra vez:
+//   · `POST /admin/quotes/:id/invoice` (C3) emite por TRAMOS contando las facturas con su `quoteId`;
+//   · `POST /admin/quotes/:id/invoice-manual` (C4), sin plan, solo si no tiene NINGUNA.
+// La factura del trabajo lleva su `quoteId`, así que cuenta como su factura para los dos. Por eso solo se
+// ofrece un presupuesto que se cobra de UNA vez (plan de 0 o 1 tramo) y sin ninguna factura: con un plan de
+// dos tramos, C3 vería «1 emitida» y emitiría el segundo tramo de algo ya cobrado entero.
+// Las líneas son las que C3/C4 emitirían (mismas funciones, importadas sin tocar: regla 38).
 import { prisma } from '../../../core/db/prisma';
 import { lineasDelParteParaFactura } from '../../invoicing/domain/facturaDesdeParte';
 import { calcVatBreakdown } from '../../invoicing/domain/vat.service';
 import { listExpenses } from '../../expenses/domain/expenses.service';
-import { dondeEstanValorados } from '../../expenses/domain/accesoAlGasto';
+import { dondeEstanValorados, gastoIdDeLaLinea } from '../../expenses/domain/accesoAlGasto';
+import { resolveBillingPlan, distributeStageAmounts } from '../../quotes/domain/billingPlan';
+import { numeroVisibleDelPresupuesto } from '../../quotes/domain/revision';
+import {
+  lineasParaFacturar, tieneDescuentoGlobalConVariosIva, stageLinesReconciled, grossOfLines,
+} from '../../invoicing/domain/invoiceLines.service';
+import { partirPorSuplido } from '../../invoicing/domain/suplidos';
 
 const MOTIVOS_NO_SELECCIONABLE =['sin_firmar', 'facturado', 'en_albaran', 'sin_precio', 'otro_cliente'] as const;
 export type MotivoNoSeleccionable = (typeof MOTIVOS_NO_SELECCIONABLE)[number];
@@ -65,11 +83,50 @@ export interface GastoFacturable {
   facturadoEn: DocumentoQueLaTiene | null;
 }
 
+/**
+ * SCRUM-2014f · por qué el presupuesto aceptado NO puede ir en la factura del trabajo (el primero que falla):
+ *   `facturado`         → ya tiene alguna factura con su `quoteId` (+ la primera): sus caminos ya cuentan con ella
+ *   `otro_cliente`      → no es del cliente del trabajo
+ *   `por_tramos`        → su plan tiene 2 tramos o más: se cobra por tramos, por su camino (C3)
+ *   `descuento_global_varios_iva` → el caso C de SCRUM-887: no se factura por ningún camino
+ *   `sin_precio`        → no tiene ninguna línea con importe
+ *   `gasto_facturado`   → valora un gasto que ya cobró otra factura: con él dentro se cobraría dos veces
+ */
+//   `con_suplidos`      → lleva suplidos: el editor de la factura no conserva la marca y saldrían con IVA
+//   `con_causa`         → una línea lleva causa (S2/E…): la factura del trabajo no la admite (falla cerrado)
+//   `gasto_ajeno`       → valora un gasto que no es de este trabajo: aquí no se puede marcar como cobrado
+const MOTIVOS_PRESUPUESTO_NO_SELECCIONABLE = [
+  'facturado', 'otro_cliente', 'por_tramos', 'descuento_global_varios_iva', 'sin_precio',
+  'con_suplidos', 'con_causa', 'gasto_facturado', 'gasto_ajeno',
+] as const;
+export type MotivoPresupuestoNoSeleccionable = (typeof MOTIVOS_PRESUPUESTO_NO_SELECCIONABLE)[number];
+
+export interface PresupuestoFacturable {
+  id: number;
+  /** El número que ve el profesional (`#12`, `#12.1`); `null` si no tiene. */
+  numero: string | null;
+  /** Las líneas que su factura llevaría (las de C3/C4), `tax` en fracción. */
+  lineas: Array<LineaDeDocumento & { description?: string }>;
+  base: number;
+  ivaPorTipo: Array<{ tipo: number; base: number; cuota: number }>;
+  total: number;
+  /** Los gastos de ESTE trabajo que el presupuesto valora: van dentro de sus líneas y se marcan con él. */
+  gastoIds: number[];
+  seleccionable: boolean;
+  motivo?: MotivoPresupuestoNoSeleccionable;
+  documento?: DocumentoQueLaTiene;
+}
+
 export interface FacturableDelTrabajo {
   partes: ParteFacturable[];
   gastos: GastoFacturable[];
   /** Para el aviso (no bloquea): lo que el trabajo ya tiene facturado, venga de donde venga. */
   yaFacturadoDelTrabajo: { importe: number; n: number };
+  /**
+   * SCRUM-2014f · el presupuesto ACEPTADO del que viene el trabajo (`Job.quoteId`). AUSENTE si el trabajo
+   * no viene de ninguno o el suyo no está aceptado: entonces todo es como antes.
+   */
+  presupuesto?: PresupuestoFacturable;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -141,6 +198,78 @@ function parteFacturable(
   return { ...fila, seleccionable: true };
 }
 
+/** El presupuesto tal como se lee para decidir (las columnas que miran C3 y C4). */
+interface PresupuestoLeido {
+  id: number; customerId: number; quoteNumber: number | null; revision: number;
+  lines: unknown; discountGlobalAmount: unknown; total: unknown;
+  paymentTerms: string | null; customBillingPlan: unknown;
+}
+
+/**
+ * SCRUM-2014f · LAS LÍNEAS QUE SU FACTURA LLEVARÍA: exactamente las de C3 (un tramo, reconciliadas con
+ * el total firmado) o las de C4 (sin plan, el documento entero). Sin cabeceras de apartado.
+ */
+function lineasDeLaFacturaDelPresupuesto(q: PresupuestoLeido, nTramos: number): any[] {
+  const delPresupuesto = lineasParaFacturar(q); // SCRUM-887: el dto aplicado, el global como línea
+  if (nTramos === 1) {
+    const plan = resolveBillingPlan(q as any);
+    return stageLinesReconciled(delPresupuesto, plan, 0, distributeStageAmounts(q.total as any, plan)[0]);
+  }
+  const planManual = [{ index: 0, percentage: 1, label: 'manual_total' }];
+  return stageLinesReconciled(delPresupuesto, planManual, 0, grossOfLines(delPresupuesto));
+}
+
+/**
+ * SCRUM-2014f · LA REGLA del presupuesto, pura. `facturasSuyas`: las facturas con su `quoteId` (de este
+ * merchant), en orden de id. `gastos`: los del trabajo ya resueltos, para saber cuáles valora y si alguno
+ * está cobrado.
+ */
+function presupuestoFacturable(
+  q: PresupuestoLeido,
+  ctx: { customerIdDelTrabajo: number | null; facturasSuyas: Array<{ id: number; number: string }>; gastos: GastoFacturable[] },
+): PresupuestoFacturable {
+  const nTramos = resolveBillingPlan(q as any).length;
+  const conCalculo = nTramos <= 1 && !tieneDescuentoGlobalConVariosIva(q as any);
+  const crudas = conCalculo ? lineasDeLaFacturaDelPresupuesto(q, nTramos) : [];
+  const lineas = crudas.map((l: any) => ({
+    concept: String(l.concept ?? ''),
+    qty: Number(l.qty),
+    price: Number(l.price),
+    tax: Number(l.tax),
+    ...(typeof l.description === 'string' && l.description.trim() ? { description: l.description } : {}),
+  }));
+  const importes = importesDeLineas(lineas);
+  // Los gastos que VALORA: los de sus propias líneas (no `valoradoEn`, que da el PRIMER presupuesto que lo
+  // nombra y en una revisión sería el original). Uno que no es de este trabajo no se puede marcar aquí.
+  const idsValorados = [...new Set(
+    (Array.isArray(q.lines) ? q.lines : []).map(gastoIdDeLaLinea).filter((id): id is number => id != null),
+  )];
+  const gastosSuyos = ctx.gastos.filter((g) => idsValorados.includes(g.id));
+  const gastoAjeno = idsValorados.some((id) => !gastosSuyos.some((g) => g.id === id));
+  const fila: PresupuestoFacturable = {
+    id: q.id,
+    numero: numeroVisibleDelPresupuesto({ quoteNumber: q.quoteNumber, revision: q.revision }),
+    lineas,
+    ...importes,
+    gastoIds: gastosSuyos.map((g) => g.id),
+    seleccionable: false,
+  };
+  const primera = ctx.facturasSuyas[0];
+  if (primera) return { ...fila, motivo: 'facturado', documento: { tipo: 'factura', id: primera.id, numero: primera.number } };
+  // 🔴 Igual que el parte: sin cliente en el trabajo NO es «del mismo cliente» (falla cerrado).
+  if (ctx.customerIdDelTrabajo == null || q.customerId !== ctx.customerIdDelTrabajo) return { ...fila, motivo: 'otro_cliente' };
+  if (nTramos > 1) return { ...fila, motivo: 'por_tramos' };
+  if (tieneDescuentoGlobalConVariosIva(q as any)) return { ...fila, motivo: 'descuento_global_varios_iva' };
+  const numerica = (l: LineaDeDocumento) => [l.qty, l.price, l.tax].every(Number.isFinite);
+  if (!lineas.length || !lineas.every(numerica) || !lineas.some((l) => l.qty * l.price !== 0)) return { ...fila, motivo: 'sin_precio' };
+  const suplidos = partirPorSuplido(crudas);
+  if (!suplidos.ok || suplidos.suplidos.length > 0) return { ...fila, motivo: 'con_suplidos' };
+  if (crudas.some((l: any) => l.causa !== undefined && l.causa !== null)) return { ...fila, motivo: 'con_causa' };
+  if (gastosSuyos.some((g) => g.facturadoEn)) return { ...fila, motivo: 'gasto_facturado' };
+  if (gastoAjeno) return { ...fila, motivo: 'gasto_ajeno' };
+  return { ...fila, seleccionable: true };
+}
+
 /**
  * La carga. Toda consulta lleva `merchantId` (regla 2): un parte, albarán, gasto o factura de otro
  * negocio con el mismo número de trabajo no se cuela. Quien llama ya comprobó que el trabajo es suyo.
@@ -205,7 +334,7 @@ export async function facturableDelTrabajo(
   const facturasDelTrabajo = orFacturas.length
     ? await prisma.invoice.findMany({
         where: { merchantId, OR: orFacturas },
-        select: { id: true, number: true, total: true, status: true },
+        select: { id: true, number: true, total: true, status: true, quoteId: true },
       })
     : [];
   const facturas = new Map<number, string>(facturasDelTrabajo.map((f) => [f.id, f.number]));
@@ -236,5 +365,25 @@ export async function facturableDelTrabajo(
     })
     .sort((a, b) => new Date(a.fecha ?? 0).getTime() - new Date(b.fecha ?? 0).getTime() || a.id - b.id);
 
-  return { partes, gastos, yaFacturadoDelTrabajo };
+  // ── SCRUM-2014f · el presupuesto ACEPTADO del que viene el trabajo (solo `Job.quoteId`, el original) ──
+  // `findMany` y no `findFirst`: el id es único y así la forma de consulta es la que el resto ya usa.
+  const [aceptado] = job.quoteId == null
+    ? []
+    : await prisma.quote.findMany({
+        where: { id: job.quoteId, merchantId, status: 'accepted' }, // regla 2
+        select: {
+          id: true, customerId: true, quoteNumber: true, revision: true, lines: true,
+          discountGlobalAmount: true, total: true, paymentTerms: true, customBillingPlan: true,
+        },
+      });
+  if (!aceptado) return { partes, gastos, yaFacturadoDelTrabajo };
+  // TODAS las suyas, anuladas incluidas: es lo que cuentan C3 y C4 (`invoice.count({ quoteId })`).
+  const facturasSuyas = facturasDelTrabajo
+    .filter((f) => f.quoteId === aceptado.id)
+    .sort((a, b) => a.id - b.id)
+    .map((f) => ({ id: f.id, number: f.number }));
+  const presupuesto = presupuestoFacturable(aceptado as PresupuestoLeido, {
+    customerIdDelTrabajo: job.customerId, facturasSuyas, gastos,
+  });
+  return { partes, gastos, yaFacturadoDelTrabajo, presupuesto };
 }

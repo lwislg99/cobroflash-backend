@@ -312,6 +312,213 @@ export function diagnosticoDelEntorno(texto) {
   return tipoDeAveria(commits);
 }
 
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// 🔴 SCRUM-2058 · REINTENTAR LA API ANTES DE DAR EL ROJO (y seguir fallando cerrado si no contesta)
+//
+// El 14-dic el paso «Cerrar el aviso (SCRUM-1605)» cayó en rojo con producción sana: la API de Issues
+// no contestó UNA vez, y al relanzarlo salió todo verde. Fallar cerrado es lo correcto; gastar un aviso
+// en un tropiezo de la red, no. Aquí se reintenta, con espera creciente, y si se agotan los intentos el
+// resultado sigue siendo `ok: false`: el que llama da rojo igual que antes. Reintentar NO es relajar.
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+
+/** Intentos por defecto contra la API (SCRUM-2058): el tropiezo del 14-dic se curó al primer reintento. */
+export const INTENTOS_DE_LA_API = 3;
+/** Espera base entre intentos; el intento i espera i × esto (10 s y 20 s): ~30 s como mucho. */
+export const ESPERA_ENTRE_INTENTOS_MS = 10_000;
+
+/**
+ * Corre `intento(i)` hasta que no lance, como mucho `intentos` veces.
+ * Sin intentos válidos (0, negativo, NaN) no se intenta nada y sale `ok: false`: «no lo intenté» no es «salió bien».
+ * @returns {Promise<{ok:true, valor:any, intentos:number, errores:string[]}|{ok:false, intentos:number, errores:string[]}>}
+ */
+export async function conReintentos(intento, { intentos = INTENTOS_DE_LA_API, esperaMs = ESPERA_ENTRE_INTENTOS_MS,
+  dormir = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const n = Number.isInteger(intentos) && intentos > 0 ? intentos : 0;
+  const errores = [];
+  if (n === 0) return { ok: false, intentos: 0, errores: [`ningún intento: «${intentos}» no es un número de intentos`] };
+  for (let i = 1; i <= n; i++) {
+    try {
+      return { ok: true, valor: await intento(i), intentos: i, errores };
+    } catch (e) {
+      errores.push(`intento ${i}/${n}: ${String((e && e.message) || e).split('\n')[0]}`);
+      if (i < n) await dormir(esperaMs * i);
+    }
+  }
+  return { ok: false, intentos: n, errores };
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// 🔴 SCRUM-2058 · EL VIGÍA DEL VIGÍA: ¿cuánto lleva `vigia-despliegue.yml` sin mirar producción?
+//
+// El vigía del despliegue es un cron «cada 2 h», y su propio fichero declara el hueco: GitHub no garantiza
+// que `schedule` llegue. MEDIDO el 15-dic-2026 (API de Actions, 99 ejecuciones por cron del 7-nov al
+// 14-dic): hueco mediano 8,2 h, p90 14,4 h, máximo 24,7 h. El 14-dic calló 13,7 h, y el 15-dic a las
+// 11:34Z llevaba 19 h. Si el vigía calla, una producción congelada tampoco avisa.
+//
+// Lo vigila `.github/workflows/vigia-del-vigia.yml`, que corre al acabar cada CI de `main` (otro
+// disparador, no el cron) y por un cron propio de reserva. Lo que DECIDE está aquí, puro y probado:
+//   · al día      → el vigía miró hace ≤ 8 h. Cierra el aviso si lo había.
+//   · relanzar    → calla y nadie lo ha relanzado en este hueco: se lanza vigia-despliegue.yml UNA vez.
+//   · esperando   → ya relanzado (o hay una ejecución en marcha) hace ≤ 45 min: se espera, sin avisar.
+//   · callado     → sigue callado tras relanzarlo, o el relanzamiento falló, o ya hay aviso abierto. Issue + rojo.
+//   · no-pude-mirar → no llegaron las ejecuciones o los Issues. Issue (si se puede) + rojo. NUNCA verde.
+// Condiciones del orquestador (SCRUM-2058, 15-dic): un relanzamiento por hueco, sólo ese workflow, y
+// Issue + rojo si no pudo mirar, si el relanzamiento falla o si tras él no aparece una ejecución nueva.
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+
+/** El ÚNICO workflow que el vigía del vigía mira y puede relanzar. Literal, sin patrón (condición 1 del orquestador). */
+export const WORKFLOW_DEL_VIGIA = 'vigia-despliegue.yml';
+/** Margen: el que el propio vigía da por bueno (cron de 2 h + margen de 6 h → aviso entre 6 y 8 h). */
+export const MARGEN_DE_SILENCIO_H = 8;
+/**
+ * Plazo para ver terminada la ejecución relanzada. Medido el 15-dic sobre 100 ejecuciones del vigía: duración
+ * mediana 20 s, máxima 2.367 s (39,5 min); cola máxima entre crear y arrancar, 55 s. 45 min cubre el peor caso
+ * visto, y es menos de una décima parte del margen de 8 h.
+ */
+export const PLAZO_DEL_RELANZAMIENTO_MIN = 45;
+export const MARCA_DE_SILENCIO = '<!-- vigia-del-vigia:silencio -->';
+export const TITULO_DEL_SILENCIO = '🔴 El vigía del despliegue lleva demasiado sin correr';
+/** Prefijo del run-name de un simulacro del vigía (el mismo que aparta `latido.mjs`; un test ata las dos puntas). */
+export const PREFIJO_DE_SIMULACRO = 'SIMULACRO del aviso del vigía';
+
+const CONCLUSIONES_QUE_MIRARON = new Set(['success', 'failure']);
+const SILENCIO = Object.freeze({ AL_DIA: 'al-dia', RELANZAR: 'relanzar', ESPERANDO: 'esperando', CALLADO: 'callado', NO_PUDE: 'no-pude-mirar', RELANZADO: 'relanzado' });
+export const VEREDICTOS_DEL_SILENCIO = SILENCIO;
+
+const horaDe = (run) => Date.parse((run && (run.run_started_at || run.created_at)) || '');
+const creadaEn = (run) => Date.parse((run && run.created_at) || '');
+const esSimulacro = (run) => String((run && run.display_title) || '').startsWith(PREFIJO_DE_SIMULACRO);
+const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+const horas = (ms) => Math.round((ms / 3.6e6) * 10) / 10;
+
+/** ¿Esta ejecución MIRÓ producción? Terminada, en verde o en rojo (el rojo también es el vigía hablando), y no un simulacro. */
+export function ejecucionQueMiro(run) {
+  return !!run && run.status === 'completed' && CONCLUSIONES_QUE_MIRARON.has(run.conclusion) && !esSimulacro(run);
+}
+
+/** La lista de ejecuciones, venga como `{workflow_runs:[…]}` (la API) o como array. Cualquier otra cosa → null. */
+export function listaDeEjecuciones(runs) {
+  if (Array.isArray(runs)) return runs;
+  if (runs && typeof runs === 'object' && Array.isArray(runs.workflow_runs)) return runs.workflow_runs;
+  return null;
+}
+
+/**
+ * EL JUICIO. Puro: sin red y sin reloj (la hora entra como `ahora`).
+ * @param {{runs:any, issues:any, ahora:number, margenH?:number, plazoMin?:number}} e
+ * @returns {{veredicto:string, motivo:string, leidas:number, miraron:number, ultima:null|{hora:string,url:string}, edadH:number|null, aviso:number|null}}
+ */
+export function juzgarSilencio({ runs, issues, ahora, margenH = MARGEN_DE_SILENCIO_H, plazoMin = PLAZO_DEL_RELANZAMIENTO_MIN } = {}) {
+  const lista = listaDeEjecuciones(runs);
+  const base = { leidas: lista ? lista.length : 0, miraron: 0, ultima: null, edadH: null, aviso: null };
+  const ciego = (motivo) => ({ veredicto: SILENCIO.NO_PUDE, motivo, ...base });
+  if (!Number.isFinite(ahora)) return ciego('sin hora de ahora no se puede medir un silencio');
+  if (!lista) return ciego(`no llegaron las ejecuciones de ${WORKFLOW_DEL_VIGIA} (la API no contestó o no es JSON)`);
+  if (!Array.isArray(issues)) return ciego('no llegó la lista de Issues abiertos: no sé si ya hay un aviso, así que no relanzo');
+  if (lista.length === 0) return ciego(`la API no devolvió ninguna ejecución de ${WORKFLOW_DEL_VIGIA}`);
+  const miraron = lista.filter(ejecucionQueMiro);
+  base.miraron = miraron.length;
+  base.aviso = elegirIssueExistente(issues, MARCA_DE_SILENCIO);
+  if (miraron.some((r) => !Number.isFinite(horaDe(r)))) return ciego('una ejecución que miró no trae hora legible');
+  const ultima = miraron.reduce((a, r) => (a && horaDe(a) >= horaDe(r) ? a : r), null);
+  const tUltima = ultima ? horaDe(ultima) : -Infinity;
+  if (ultima) {
+    if (tUltima > ahora + 10 * 60e3) return ciego(`la última ejecución (${iso(tUltima)}) es del futuro: el reloj no cuadra`);
+    base.ultima = { hora: iso(tUltima), url: String(ultima.html_url || '') };
+    base.edadH = horas(ahora - tUltima);
+    if (ahora - tUltima <= margenH * 3.6e6) {
+      return { veredicto: SILENCIO.AL_DIA, motivo: `miró hace ${base.edadH} h (margen ${margenH} h)`, ...base };
+    }
+  }
+  const callado = ultima ? `lleva ${base.edadH} h sin mirar producción (margen ${margenH} h)`
+    : `ninguna de las ${lista.length} ejecuciones leídas miró producción`;
+  if (base.aviso !== null) {
+    return { veredicto: SILENCIO.CALLADO, motivo: `${callado}; el aviso #${base.aviso} sigue abierto, así que no se relanza otra vez en este hueco`, ...base };
+  }
+  // Después de la última que miró: ¿alguien lo relanzó ya (a mano o este vigía)? ¿hay alguna en marcha?
+  const despues = lista.filter((r) => !esSimulacro(r) && Number.isFinite(creadaEn(r)) && creadaEn(r) > tUltima)
+    .sort((a, b) => creadaEn(b) - creadaEn(a));
+  const relanzada = despues.find((r) => r.event === 'workflow_dispatch');
+  const plazo = plazoMin * 60e3;
+  if (relanzada) {
+    const hace = Math.round((ahora - creadaEn(relanzada)) / 60e3);
+    if (relanzada.status === 'completed') {
+      return { veredicto: SILENCIO.CALLADO, motivo: `${callado}; se relanzó a las ${iso(creadaEn(relanzada))} y terminó en «${relanzada.conclusion}» sin mirar`, ...base };
+    }
+    if (ahora - creadaEn(relanzada) <= plazo) {
+      return { veredicto: SILENCIO.ESPERANDO, motivo: `${callado}; relanzado hace ${hace} min (plazo ${plazoMin} min)`, ...base };
+    }
+    return { veredicto: SILENCIO.CALLADO, motivo: `${callado}; relanzado hace ${hace} min y sin terminar (plazo ${plazoMin} min)`, ...base };
+  }
+  const enMarcha = despues.find((r) => r.status !== 'completed' && ahora - creadaEn(r) <= plazo);
+  if (enMarcha) {
+    return { veredicto: SILENCIO.ESPERANDO, motivo: `${callado}; hay una ejecución en marcha desde ${iso(creadaEn(enMarcha))}`, ...base };
+  }
+  return { veredicto: SILENCIO.RELANZAR, motivo: `${callado}; nadie lo ha relanzado en este hueco`, ...base };
+}
+
+/** ¿Apareció la ejecución relanzada? Una `workflow_dispatch` creada desde `desde` (con 30 s de holgura de reloj). */
+export function relanzamientoConfirmado(runs, desde) {
+  const lista = listaDeEjecuciones(runs);
+  const t = Date.parse(desde || '');
+  if (!lista || !Number.isFinite(t)) return false;
+  return lista.some((r) => r && r.event === 'workflow_dispatch' && !esSimulacro(r) && creadaEn(r) >= t - 30e3);
+}
+
+/**
+ * Qué se hace con el Issue y si el job sale en rojo, con el juicio y lo que pasó al relanzar.
+ * @param {{juicio:object|null, relanzamiento?:string, issues:any, runUrl?:string, mencion?:string}} e
+ * @returns {{accion:'crear'|'cerrar'|'nada'|'no-se-sabe', rojo:boolean, veredicto:string, resumen:string, numero?:number, titulo?:string, cuerpo?:string, comentario?:string}}
+ */
+export function decidirAvisoDelSilencio({ juicio, relanzamiento, issues, runUrl, mencion } = {}) {
+  let veredicto = juicio && juicio.veredicto;
+  let motivo = (juicio && juicio.motivo) || '';
+  if (!Object.values(SILENCIO).includes(veredicto) || veredicto === SILENCIO.RELANZADO) {
+    veredicto = SILENCIO.NO_PUDE;
+    motivo = 'el juicio del vigía del vigía no llegó o no se puede leer';
+  } else if (veredicto === SILENCIO.RELANZAR) {
+    if (relanzamiento === 'confirmado') {
+      veredicto = SILENCIO.RELANZADO;
+      motivo = `${motivo} → relanzado, y la ejecución nueva ya consta en GitHub`;
+    } else {
+      veredicto = SILENCIO.CALLADO;
+      motivo = `${motivo} → el relanzamiento de ${WORKFLOW_DEL_VIGIA} FALLÓ («${relanzamiento || 'sin resultado'}»)`;
+    }
+  }
+  const rojo = veredicto === SILENCIO.CALLADO || veredicto === SILENCIO.NO_PUDE;
+  const resumen = `${veredicto}: ${motivo}`;
+  const fuera = { rojo, veredicto, resumen };
+  if (!rojo && veredicto !== SILENCIO.AL_DIA) return { accion: 'nada', ...fuera };
+  if (!Array.isArray(issues)) {
+    return { accion: 'no-se-sabe', ...fuera, rojo: true, resumen: `${resumen} · y no llegó la lista de Issues: no se pudo ${rojo ? 'avisar' : 'mirar si había aviso que cerrar'}` };
+  }
+  const numero = elegirIssueExistente(issues, MARCA_DE_SILENCIO);
+  const ultima = juicio && juicio.ultima;
+  const poblacion = `Ejecuciones de \`${WORKFLOW_DEL_VIGIA}\` leídas: ${(juicio && juicio.leidas) || 0} · que miraron producción: ${(juicio && juicio.miraron) || 0}.`;
+  if (veredicto === SILENCIO.AL_DIA) {
+    if (numero === null) return { accion: 'nada', ...fuera };
+    return {
+      accion: 'cerrar', numero, ...fuera,
+      comentario: `✅ **El vigía del despliegue vuelve a mirar producción**: ${motivo}. Este aviso se cierra solo (SCRUM-2058).\n\n`
+        + (ultima ? `Última ejecución que miró: ${ultima.hora} · ${ultima.url}\n\n` : '') + `${poblacion}\n\n`
+        + (runUrl ? `Pasada: ${runUrl}\n` : ''),
+    };
+  }
+  if (numero !== null) return { accion: 'nada', numero, ...fuera, resumen: `${resumen} · el aviso #${numero} ya está abierto` };
+  const aQuien = mencionValida(mencion);
+  return {
+    accion: 'crear', ...fuera, titulo: TITULO_DEL_SILENCIO,
+    cuerpo: (aQuien ? `${aQuien} · el vigía del despliegue no está mirando producción.\n\n` : '')
+      + `**${veredicto === SILENCIO.NO_PUDE ? 'NO PUDE MIRAR' : 'CALLADO'}** — ${motivo}.\n\n`
+      + (ultima ? `- Última ejecución que miró: ${ultima.hora} · ${ultima.url}\n` : '- Ninguna ejecución que mirara, en lo leído.\n')
+      + `- ${poblacion}\n\n`
+      + `Por qué existe este aviso (SCRUM-2058): el cron «cada 2 h» de \`${WORKFLOW_DEL_VIGIA}\` corre en realidad cada `
+      + '8,2 h de mediana (p90 14,4 h, máximo 24,7 h; 99 ejecuciones del 7-nov al 14-dic-2026). Si el vigía calla, '
+      + 'una producción congelada tampoco avisa. Este Issue se cierra solo cuando el vigía vuelve a mirar dentro del margen.\n\n'
+      + (runUrl ? `Pasada: ${runUrl}\n\n` : '') + `${MARCA_DE_SILENCIO}\n`,
+  };
+}
+
 // ── CLI ────────────────────────────────────────────────────────────────────────────────────────
 // Lee `VIGIA_ISSUES_JSON` / `VIGIA_MARCA` / `VIGIA_RENGLON` / `VIGIA_RUN_URL` del ENTORNO —no de
 // stdin— porque el YAML ya tiene esos cuatro valores en variables `env:` del paso; por env en vez
@@ -319,11 +526,77 @@ export function diagnosticoDelEntorno(texto) {
 // el JSON de `decidirAviso`, que el paso lee con `jq` para decidir `gh issue create`/`comment`.
 // Comparación por RUTA RESUELTA (mismo patrón que `puerta-avisador-rojo.mjs`).
 import path from 'node:path';
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+
+/** `--clave valor` de la línea de órdenes. */
+function opcion(argv, clave) {
+  const i = argv.indexOf(clave);
+  return i >= 0 && i + 1 < argv.length ? argv[i + 1] : undefined;
+}
+
+/** Un fichero JSON, o `null` si no está o no se puede leer: «no llegó» nunca se convierte en «[]». */
+function jsonDeFichero(ruta) {
+  if (!ruta) return null;
+  try { return JSON.parse(fs.readFileSync(ruta, 'utf8')); } catch { return null; }
+}
 
 const esCli = process.argv[1]
   && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 if (esCli) {
+  const modo = process.argv[2];
+
+  // SCRUM-2058 · `… api <argumentos de gh api>`: `gh api` con reintentos. Escribe a stdout la respuesta del
+  // intento que contestó; si se agotan, sale 1 con los motivos en stderr (el que llama da su rojo).
+  // `VIGIA_GH` (JSON, p. ej. `["node","doble.mjs"]`) sustituye a `gh` SOLO para poder probarlo con un doble;
+  // `VIGIA_INTENTOS` y `VIGIA_ESPERA_MS`, lo mismo. El workflow no los pone.
+  if (modo === 'api') {
+    let gh = ['gh'];
+    try { if (process.env.VIGIA_GH) gh = JSON.parse(process.env.VIGIA_GH); } catch { gh = null; }
+    if (!Array.isArray(gh) || gh.length === 0) { console.error('VIGIA_GH no es una lista: no se llama a nada'); process.exit(1); }
+    const intentos = process.env.VIGIA_INTENTOS !== undefined ? Number(process.env.VIGIA_INTENTOS) : INTENTOS_DE_LA_API;
+    const esperaMs = process.env.VIGIA_ESPERA_MS !== undefined ? Number(process.env.VIGIA_ESPERA_MS) : ESPERA_ENTRE_INTENTOS_MS;
+    const r = await conReintentos(() => {
+      const p = spawnSync(gh[0], [...gh.slice(1), 'api', ...process.argv.slice(3)], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+      if (p.error) throw p.error;
+      if (p.status !== 0) throw new Error(`gh api salió ${p.status}: ${String(p.stderr || '').trim() || '(sin mensaje)'}`);
+      return p.stdout;
+    }, { intentos, esperaMs });
+    for (const e of r.errores) console.error(`gh api · ${e}`);
+    if (!r.ok) { console.error(`gh api · NO CONTESTÓ tras ${r.intentos} intento(s) (SCRUM-2058)`); process.exit(1); }
+    // Se espera a que la respuesta salga entera antes de `exit`: en una tubería, un `exit` seguido puede cortarla.
+    await new Promise((listo) => process.stdout.write(r.valor, listo));
+    process.exit(0);
+  }
+
+  // SCRUM-2058 · `… silencio-juzgar --runs <f> --issues <f> [--ahora ISO]`. Sale 0 (al-dia, esperando,
+  // relanzar), 1 (callado) o 2 (no-pude-mirar). El workflow no se fía de la salida: lee `veredicto`.
+  if (modo === 'silencio-juzgar') {
+    const a = process.argv.slice(3);
+    const ahora = opcion(a, '--ahora') ? Date.parse(opcion(a, '--ahora')) : Date.now();
+    const j = juzgarSilencio({ runs: jsonDeFichero(opcion(a, '--runs')), issues: jsonDeFichero(opcion(a, '--issues')), ahora });
+    console.log(JSON.stringify(j));
+    process.exit(j.veredicto === 'callado' ? 1 : j.veredicto === 'no-pude-mirar' ? 2 : 0);
+  }
+
+  // SCRUM-2058 · `… relanzamiento-confirmado --runs <f> --desde ISO`: 0 si ya consta la ejecución relanzada.
+  if (modo === 'relanzamiento-confirmado') {
+    const a = process.argv.slice(3);
+    process.exit(relanzamientoConfirmado(jsonDeFichero(opcion(a, '--runs')), opcion(a, '--desde')) ? 0 : 1);
+  }
+
+  // SCRUM-2058 · `… silencio-avisar --juicio <f> --issues <f> --relanzamiento <r>`. Sale 1 si no se sabe qué hacer.
+  if (modo === 'silencio-avisar') {
+    const a = process.argv.slice(3);
+    const d = decidirAvisoDelSilencio({
+      juicio: jsonDeFichero(opcion(a, '--juicio')), issues: jsonDeFichero(opcion(a, '--issues')),
+      relanzamiento: opcion(a, '--relanzamiento'), runUrl: process.env.VIGIA_RUN_URL, mencion: process.env.VIGIA_MENCION,
+    });
+    console.log(JSON.stringify(d));
+    process.exit(d.accion === 'no-se-sabe' ? 1 : 0);
+  }
+
   // SCRUM-1605 · `… vigia-despliegue-aviso.mjs cerrar`: la decisión de cierre, con las mismas variables más
   // `VIGIA_HISTORIAL` (las últimas líneas de `.vigia/constancias.log`). Aquí una lista de Issues que no llegó
   // NO es «[]»: con «[]» saldría «ningún aviso abierto», que es «no pude mirar» con cara de «no hay».

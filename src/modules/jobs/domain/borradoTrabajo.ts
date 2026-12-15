@@ -26,10 +26,12 @@
 // DESPUÉS del cerrojo (otra sentencia, otra foto en READ COMMITTED): lo que otro confirmó mientras
 // esperábamos se ve, y gana el 409. Lo que escribe la FILA del trabajo (PATCH, asignar, la FK de
 // `JobAssignee`) espera a que soltemos y luego no la encuentra.
-// ⚠️ Los hijos (parte, albarán, gasto, presupuesto, foto) NO tienen FK hacia `jobs` y sus creadores no
-// toman cerrojo sobre el trabajo: un INSERT que confirme en los milisegundos entre nuestros recuentos y
-// nuestro COMMIT no espera ni se ve. Cerrarlo pide tocar esos creadores; está escrito en el registro
-// (docs/master/SCRUM-2007.md) como decisión pendiente, no escondido aquí.
+// ⚠️ Los hijos (parte, albarán, gasto, presupuesto, foto) NO tienen FK hacia `jobs`. Desde SCRUM-2013 sus
+// creadores toman `FOR KEY SHARE` sobre el trabajo en su transacción (`cerrojoDelTrabajo.ts`), que choca con
+// nuestro `FOR UPDATE`: o confirmaron antes y los contamos, o esperan y luego no encuentran el trabajo.
+// La excepción, por la regla 40: el adicional de `convertir-en-factura` (boca de emisión) no lo toma. No abre
+// la carrera: cuelga de `albaran.jobId`, y ese albarán ya es hijo de este trabajo (aquí: 409). Detalle en
+// docs/master/SCRUM-2013.md.
 //
 // El servidor contesta un CÓDIGO y el texto FIRMADO T5 (SCRUM-2006 c.23354); la pantalla es de S2/S4.
 import { Prisma } from '@prisma/client';

@@ -121,6 +121,13 @@ function banco({ jobs = [], partes = [], tramos = [], gastos = [], quotes = [], 
     'merchant.findUnique': ({ select }) => proyectar({ id: MERCHANT, name: 'Reformas Pérez', legalName: 'Luis Pérez', timezone: 'Europe/Madrid' }, select),
     'parteTrabajo.findMany': lista('parte'),
     'parteTrabajo.create': ({ data }) => { const p = { id: 900 + T.parte.length, ...data }; T.parte.push(p); return structuredClone(p); },
+    // SCRUM-2013 · el cerrojo del trabajo (`FOR KEY SHARE`) al abrir un parte: devuelve la fila si el trabajo es
+    // de ESE comercio. Cualquier otra consulta cruda no la sabe imitar y lo dice.
+    '$queryRaw': (sql) => {
+      if (!/FOR KEY SHARE/.test(sql.strings.join('?'))) throw new Error(`🔴 el doble no sabe imitar este $queryRaw: ${sql.strings.join('?')}`);
+      const [id, merchantId] = sql.values;
+      return T.job.filter((j) => j.id === id && j.merchantId === merchantId).map((j) => ({ id: j.id }));
+    },
     'parteTramo.findMany': lista('tramo'),
     'expense.findMany': lista('gasto'),
     'quote.findMany': lista('quote'),
