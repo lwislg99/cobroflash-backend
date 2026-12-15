@@ -89,3 +89,30 @@ salto de línea) y un suelo: si no ve `index.html` y `manifest.json`, o ve 50 fi
   integrado». Se restauraron los ficheros, con el mismo hash, y volvió a verde.
 
 No mira lo que está fuera de `public/` (correos de `src/`, plantillas, el bot) ni otras formas de decir lo mismo.
+
+## SCRUM-2060d · El correo del día 12 de prueba sin «cobro integrado»
+
+El correo que sale a los 12 días de prueba («Solo 2 días de prueba en YaQu», `lifecycle.service.ts`) prometía «cobro
+integrado»: una promesa de cobro que hoy no está construida para todos (la tarjeta solo con Stripe Connect en ese
+comercio, reglas 18 y 23). El texto nuevo lo firmó **el fundador** (tarjeta `correccion-privacidad-correo`,
+«recomendado», 13:51:20Z del 15-dic-2026). Cambia una frase y el resto del `<p>` queda igual:
+
+| Antes | Después |
+|---|---|
+| «Si activas el plan Pro, sigues con cotizaciones y facturas ilimitadas, cobro integrado y soporte.» | «Si activas el plan Pro, sigues creando presupuestos y facturas sin límite, y con soporte.» |
+
+**Trinquete fiscal SCRUM-299 (Parte M):** no salta. «facturas» va como categoría de lo que se crea, sin posesivo, sin
+verbo de entrega y sin número; el propio detector lo llama MENCIÓN. Corrido por nombre: 299, 1080 y 337 en verde.
+
+**SCRUM-337 (aviso atado al bloqueo):** cayó por diseño. Guarda una huella del texto de cada aviso y obliga a revisar la
+atadura cuando el texto cambia. day12 **sigue ATADO** al censo de montajes: lo que caduca («Si no, dejarás de poder
+crear presupuestos nuevos y de enviar…» = los 4 montajes de `requireActivePlan`) no se ha movido. Cambia solo lo que da
+el plan Pro. La huella pasa a mano de `c4b11c8cfefc3175` a `d0842ae9ed8497c4`, con un comentario, como pide el guard.
+El orquestador está de acuerdo.
+
+**Test nuevo:** `tests/scrum2060d-correo-fin-prueba-sin-cobro-integrado.test.mjs` lee `lifecycle.service.ts` entero
+(comentarios incluidos), sin mayúsculas y con los espacios plegados. Cae si vuelve «cobro integrado» y exige que siga
+la frase firmada; si no encuentra el correo del día 12 o su asunto, dice NO SUPE MIRAR. Probado en rojo con el fichero
+de `origin/main` («HA VUELTO «cobro integrado»…»), restaurado con el mismo hash y verde.
+
+No mira otros correos ni otras formas de prometer lo mismo: eso es de `tests/_copy-cobro-profesional.mjs` (SCRUM-1080).
