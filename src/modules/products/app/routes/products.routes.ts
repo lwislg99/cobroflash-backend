@@ -14,6 +14,11 @@ import { conceptosFrecuentes, VENTANA_DIAS } from '../../domain/frequentConcepts
 // SCRUM-597 (DOC-07 · P-DOC-3): el coste del catálogo es economía del negocio. Quién lo ve se
 // PREGUNTA aquí, nunca se decide en la ruta (mismo trato que `entitlements.ts`, regla 34).
 import { veEconomiaDelNegocio, sinCosteDeCatalogoEnLista, sinCosteDeCatalogo } from '../../../../core/visibilidadEconomica';
+// SCRUM-2050 · importar una tarifa (Excel o CSV) con vista previa.
+import { prepararImportacion } from '../../../system/domain/importadorCatalogo/peticion';
+import { fichaDeProductos, altaDeProducto } from '../../../system/domain/importadorCatalogo/productos';
+import { ejecutarCatalogo } from '../../../system/domain/importadorCatalogo/ejecutar';
+import { apuntarImportacion } from '../../../system/domain/apunteDeImportacion';
 
 const router = Router();
 
@@ -253,6 +258,35 @@ router.post('/import', requireRole('admin'), async (req, res) => {
     const msg = err instanceof Error ? err.message : String(err || '');
     if (msg === 'invalid_header') return res.status(400).json({ ok: false, error: 'invalid_header' });
     return res.status(500).json({ ok: false, error: 'internal_error' });
+  }
+});
+
+// ── SCRUM-2050 · importar una TARIFA de cualquier Excel o CSV: ANALIZAR (no escribe) y EJECUTAR ──
+// Mismo contrato que el importador de clientes: `{ fichero: base64, huella, mapeo, excluidas }`, más
+// `iva` (tanto por uno, si el precio lo lleva dentro) y `decimal` (si hay que aclarar «1.234»). Los
+// errores van como CÓDIGO; los textos de pantalla los firma el fundador. `POST /import` (CSV) sigue
+// hasta que su pantalla se cambie. Admin, como ella (SCRUM-365): esto escribe el tarifario en bloque.
+router.post('/import/analizar', requireRole('admin'), async (req, res) => {
+  try {
+    const p = await prepararImportacion(req.body, fichaDeProductos, 'analizar');
+    if (!p.ok) return res.status(p.status).json({ error: p.error, max: p.max });
+    return res.json({ ok: true, huella: p.huella, codificacion: p.tabla.codificacion, ...p.plan });
+  } catch (err) {
+    console.error('[POST /admin/products/import/analizar]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+router.post('/import/ejecutar', requireRole('admin'), async (req, res) => {
+  try {
+    const p = await prepararImportacion(req.body, fichaDeProductos, 'ejecutar');
+    if (!p.ok) return res.status(p.status).json({ error: p.error, max: p.max });
+    const r = await ejecutarCatalogo(p.plan, (datos) => altaDeProducto(req.merchantId, datos));
+    apuntarImportacion(req, 'product', p.huella, r);
+    return res.json({ ok: true, ...r });
+  } catch (err) {
+    console.error('[POST /admin/products/import/ejecutar]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
   }
 });
 

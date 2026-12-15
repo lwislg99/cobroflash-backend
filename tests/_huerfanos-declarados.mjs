@@ -153,18 +153,6 @@ export const DECLARADOS = [
   // Mismo caso que el par de SCRUM-592 de aquí arriba, y por eso va pegado a ellos: tiene
   // llamador de verdad (`scripts/seed-video.mjs`), sólo que el censo mira `src/` y no lo ve.
   {
-    modulo: 'src/modules/products/domain/products.service.ts',
-    cat: 'FALSO_POSITIVO_MEDIDO', desde: '2026-09-06',
-    motivo: 'La ÚNICA normalización del catálogo (`name` → `nameSearch`, la columna por la que '
-      + 'filtra `searchProducts`). Se exportó en SCRUM-761 porque `scripts/seed-video.mjs` tenía '
-      + 'una SEGUNDA copia y estaba mal —`p.name.toLowerCase()`, sin quitar diacríticos: sembraba '
-      + '«sustitución …» mientras la consulta se normaliza a «sustitucion …», así que teclear sin '
-      + 'tilde no encontraba la fila—. Ahora ese script la importa. Dentro de `src/` la usa su '
-      + 'propio módulo (createProduct, importProductsCsv, searchProducts, updateProduct), así que '
-      + 'el `export` es superficie para el sembrador, no un motor dormido.',
-    exports: ['normalizeSearch'],
-  },
-  {
     modulo: 'src/modules/quotes/domain/quoteNumber.service.ts',
     cat: 'VOCABULARIO_DEL_MODULO', desde: '2026-09-04',
     motivo: 'El guion con el que se dice «este presupuesto no tiene número». Se exporta para que '
@@ -920,9 +908,9 @@ export const DECLARADOS = [
   { modulo: 'src/modules/system/domain/importadorClientes/motor.ts',
     cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-03',
     motivo: 'Vivas dentro del motor (cada `analizar`/`planConMapeo` las ejecuta); exportadas para '
-      + 'que tests/scrum1905-importador-motor.test.mjs fije la garantía de recuento, los roles y '
-      + 'el reparto móvil/fijo sin pasar por la ruta.',
-    exports: ['comprobarRecuento', 'ROLES', 'telefonosDe'] },
+      + 'que tests/scrum1905-importador-motor.test.mjs fije la garantía de recuento y los '
+      + 'roles sin pasar por la ruta.',
+    exports: ['comprobarRecuento', 'ROLES'] },
   // SCRUM-1956i · `abreviaturaClara` (la abreviatura MUY CLARA de una cabecera). La ejecuta `proponerColumnas`
   // en cada `analizar`. Se exporta por su parámetro `formas`: la regla ③ («un principio de DOS roles no se
   // adivina») no se puede alcanzar por la API pública, porque con el diccionario de hoy 0 de 251 principios

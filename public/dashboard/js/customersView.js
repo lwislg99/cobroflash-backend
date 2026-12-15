@@ -1738,6 +1738,8 @@ function renderCustomersView(container) {
       document.body.appendChild(modalBackdrop);
     }
 
+    ponerOyentesDelModal();
+
     editingCustomer = mode === "edit" ? customer : null;
     modalTitleEl.textContent = mode === "edit" ? "Editar cliente" : "Nuevo cliente";
     modalSaveBtn.textContent = mode === "edit" ? "Guardar cambios" : "Guardar";
@@ -1851,7 +1853,45 @@ function renderCustomersView(container) {
       // `remove()` sólo lo separa del árbol: al reengancharlo sigue siendo el mismo nodo.
       if (typeof modalBackdrop.remove === "function") modalBackdrop.remove();
     }
+    quitarOyentesDelModal();
     editingCustomer = null;
+  }
+
+  // ═══ SCRUM-2034 · ESCAPE Y EL CAMBIO DE DIRECCIÓN CIERRAN EL MODAL ═══════════════════════════
+  //
+  // El modal cuelga del `body`, fuera del hueco donde el router pinta cada pantalla: al cambiar el
+  // `#…` nadie lo quitaba y se quedaba ENCIMA de la pantalla nueva, con los clics. Y Escape no
+  // hacía nada. Los dos cierran por `closeModal` y por nada más: el atajo «N» y el botón de ayuda
+  // dependen de que el nodo se DESCUELGUE (SCRUM-777, arriba), no de otro mecanismo.
+  //
+  // Se ponen al abrir y se quitan al cerrar, con una marca: abrir dos veces seguidas no deja dos,
+  // y con el modal cerrado no queda ningún oyente colgado de `document` ni de `window`.
+  // Lo comprueba `tests/scrum2034-el-modal-de-cliente-se-cierra.test.mjs`.
+  let oyentesDelModalPuestos = false;
+  const modalAbierto = () => !!(modalBackdrop && modalBackdrop.parentNode);
+
+  function onTeclaDelModal(e) {
+    if (e && e.key === "Escape" && modalAbierto()) closeModal();
+  }
+
+  function onCambioDeDireccion() {
+    if (modalAbierto()) closeModal();
+  }
+
+  function ponerOyentesDelModal() {
+    if (!oyentesDelModalPuestos) {
+      document.addEventListener("keydown", onTeclaDelModal);
+      window.addEventListener("hashchange", onCambioDeDireccion);
+      oyentesDelModalPuestos = true;
+    }
+  }
+
+  function quitarOyentesDelModal() {
+    if (oyentesDelModalPuestos) {
+      document.removeEventListener("keydown", onTeclaDelModal);
+      window.removeEventListener("hashchange", onCambioDeDireccion);
+      oyentesDelModalPuestos = false;
+    }
   }
 
   // ═══ 🔴 SCRUM-1199 · QUÉ SE LE DICE CUANDO EL GUARDADO FALLA ═══════════════════════════════

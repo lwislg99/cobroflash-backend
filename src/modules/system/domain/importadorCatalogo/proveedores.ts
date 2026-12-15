@@ -1,0 +1,93 @@
+// src/modules/system/domain/importadorCatalogo/proveedores.ts — SCRUM-2050 (parte A)
+//
+// Qué es cada columna de una lista de PROVEEDORES y cómo se lee una fila.
+//
+// Las reglas son las del alta a mano (`providers.routes.ts`): el NIF se valida con `validarNifEspanol`, y
+// un proveedor sin NIF es legítimo. Un NIF, un teléfono o un correo que no cuadra NO se guarda y SE DICE:
+// el proveedor entra y la duda lleva el valor tal como venía.
+import type { Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { prisma } from '../../../../core/db/prisma';
+import { validarNifEspanol } from '../../../../core/validation/nifEspanol';
+import { normalizeSearch } from '../../../products/domain/products.service';
+import { normalizarCabecera } from '../importarClientes.service';
+import { telefonosDe } from '../importadorClientes/motor';
+import type { Duda, Ficha } from './motor';
+
+const ROLES = ['nombre', 'razon_social', 'nif', 'telefono', 'correo', 'notas'] as const;
+export type RolProveedor = (typeof ROLES)[number];
+export type ProveedorImportable = {
+  name: string; legalName: string | null; taxId: string | null;
+  phone: string | null; email: string | null; notes: string | null;
+};
+
+/** Espacio de nombres del cerrojo (los demás: 1748-1754). `providers` no tiene índice único por nombre. */
+const PROVEEDORES_LOCK_NS = 1755;
+const esCorreo = (v: string): boolean => z.string().email().safeParse(v).success;
+
+export function fichaDeProveedores(): Ficha<RolProveedor, ProveedorImportable> {
+  return {
+    roles: ROLES,
+    titulos: {
+      nombre: ['nombre', 'proveedor', 'empresa', 'nombrecomercial', 'nombreproveedor', 'acreedor', 'name'],
+      razon_social: ['razonsocial', 'nombrefiscal', 'denominacionsocial'],
+      nif: ['nif', 'cif', 'nifcif', 'cifnif', 'dni', 'nie', 'identificacionfiscal'],
+      telefono: ['telefono', 'tel', 'tfno', 'tlf', 'telf', 'movil', 'telefono1', 'phone'],
+      correo: ['correo', 'email', 'mail', 'correoelectronico'],
+      notas: ['notas', 'nota', 'observaciones', 'comentarios', 'notes'],
+    },
+    preguntas: new Map(),
+    ajustar: (roles) => roles,
+    basta: (roles) => roles.includes('nombre') || roles.includes('razon_social'),
+    claves: (p) => [`nombre:${normalizeSearch(p.name)}`, ...(p.taxId ? [`nif:${normalizarCabecera(p.taxId)}`] : [])],
+    lector: () => (celda) => {
+      const dudas: Duda[] = [];
+      const siVale = (rol: RolProveedor, motivo: string, vale: (v: string) => boolean): string | null => {
+        const v = celda(rol);
+        if (v === '' || vale(v)) return v || null;
+        dudas.push({ motivo, valor: v });
+        return null;
+      };
+      const legalName = celda('razon_social') || null;
+      const name = celda('nombre') || legalName || '';
+      if (normalizarCabecera(name) === '') return { motivo: 'sin_nombre', dudas };
+      return {
+        datos: {
+          name, legalName,
+          taxId: siVale('nif', 'nif_no_valido', (v) => validarNifEspanol(v).valido),
+          phone: siVale('telefono', 'telefono_no_valido', (v) => telefonosDe(v).length > 0),
+          email: siVale('correo', 'correo_no_valido', esCorreo),
+          notes: celda('notas') || null,
+        },
+        dudas,
+      };
+    },
+  };
+}
+
+/**
+ * El alta de los proveedores de UNA importación. Si ya hay uno con ese nombre o con ese NIF, se SALTA y se dice.
+ *
+ * Se mira dos veces, y hacen falta las dos:
+ *   · contra los que había al empezar, sin tildes ni mayúsculas (`claves`, lo mismo que dentro del fichero).
+ *     Postgres solo no vale: «Fontanería» y «Fontaneria» le son distintas, y según su locale, «Ú» y «ú»;
+ *   · y otra vez dentro del cerrojo, que pone en fila dos importaciones a la vez. Sin él, las dos leerían «no
+ *     existe» y lo crearían dos veces.
+ */
+export async function altasDeProveedores(merchantId: number, claves: (p: ProveedorImportable) => string[]) {
+  const previos = await prisma.provider.findMany({ where: { merchantId }, select: { name: true, taxId: true } });
+  const puestos = new Set(previos.flatMap((p) => claves({ ...p, legalName: null, phone: null, email: null, notes: null })));
+  const igual = (v: string): Prisma.StringFilter => ({ equals: v, mode: 'insensitive' });
+  return async (p: ProveedorImportable): Promise<'creada' | 'ya_existe'> => {
+    if (claves(p).some((k) => puestos.has(k))) return 'ya_existe';
+    return prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${PROVEEDORES_LOCK_NS}::int, ${merchantId}::int)`;
+      const existe = await tx.provider.findFirst({
+        where: { merchantId, OR: [{ name: igual(p.name) }, ...(p.taxId ? [{ taxId: igual(p.taxId) }] : [])] }, select: { id: true },
+      });
+      if (existe) return 'ya_existe';
+      await tx.provider.create({ data: { merchantId, ...p }, select: { id: true } });
+      return 'creada';
+    });
+  };
+}

@@ -275,7 +275,7 @@ rama se copia, y algo que se copia deja de probar.
 **Lo que está APAGADO:** el guard que impediría cerrar una tarea sin ese recibo.
 
 ```bash
-node scripts/verificar-evidencia-tanda.mjs      # hoy: imprime el veredicto y sale 0
+node scripts/verificar-evidencia-tanda.mjs      # veredicto + márgenes por hijo: % del límite y del límite POR DEFECTO, con AVISO si lo superó (SCRUM-2070). Sin evidencia sale 1: ACTIVO = true en _evidencia-tanda.mjs
 YAQU_EVIDENCIA_TANDA=1 node scripts/…           # ensayo: bloquea de verdad, solo esa ejecución
 ```
 
