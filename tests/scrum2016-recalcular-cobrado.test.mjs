@@ -66,8 +66,15 @@ test('SCRUM-2016 · ① fuera de Railway se niega, sale 2 y no conecta', () => {
   const r = correr([], entornoLimpio({ DATABASE_URL: INALCANZABLE }));
   assert.equal(r.status, 2, `salida ${r.status}\n${r.stdout}\n${r.stderr}`);
   assert.match(r.stderr, /fuera de Railway/);
-  assert.doesNotMatch(r.stdout + r.stderr, /CONECTANDO|P1001|Can't reach/i, '🔴 ha intentado conectar fuera de Railway');
+  assert.doesNotMatch(r.stdout + r.stderr, /FALLO|P1001|Can't reach/i, '🔴 ha intentado conectar fuera de Railway');
   assert.doesNotMatch(r.stdout + r.stderr, /127\.0\.0\.1:1|nadie:nada/, '🔴 ha impreso la URL');
+  // CONTROL POSITIVO de la negación de arriba (SCRUM-237): DENTRO de Railway (simulado), con la misma base
+  // inalcanzable, el guion SÍ intenta conectar, y entonces lo dice. Sin esto, «no dice FALLO» no probaría nada.
+  const dentro = correr([], entornoLimpio({ RAILWAY_PROJECT_ID: 'prueba', DATABASE_URL: INALCANZABLE }));
+  assert.equal(dentro.status, 1, `${dentro.stdout}\n${dentro.stderr}`);
+  assert.match(dentro.stdout + dentro.stderr, /FALLO|P1001|Can't reach/i, 'el control: conectando a una base que no existe, falla y lo dice');
+  assert.doesNotMatch(dentro.stdout + dentro.stderr, /nadie:nada/, '🔴 ha impreso la URL con su llave');
+  assert.match(dentro.stdout, /EN SECO/, 'el control: sin argumentos es la pasada en seco');
   // Control: la misma orden, con `--escribir --confirmar 1`, tampoco pasa de ahí.
   const w = correr(['--escribir', '--confirmar', '1'], entornoLimpio({ DATABASE_URL: INALCANZABLE }));
   assert.equal(w.status, 2);
@@ -90,7 +97,7 @@ test('SCRUM-2016 · ② en seco por defecto; escribir pide --escribir y --confir
   // Dentro de Railway (simulado) con argumentos malos: sale 2 ANTES de conectar.
   const m = correr(['--escribir'], entornoLimpio({ RAILWAY_PROJECT_ID: 'prueba', DATABASE_URL: INALCANZABLE }));
   assert.equal(m.status, 2, `${m.stdout}\n${m.stderr}`);
-  assert.doesNotMatch(m.stdout + m.stderr, /CONECTANDO|P1001|Can't reach/i);
+  assert.doesNotMatch(m.stdout + m.stderr, /FALLO|P1001|Can't reach/i);
 });
 
 test('SCRUM-2016 · ③ la 47 queda fuera EN LA CONSULTA, y se cuenta con el mismo predicado', async () => {
