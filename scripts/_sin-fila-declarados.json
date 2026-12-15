@@ -66,6 +66,11 @@
       "equipo": "javier",
       "motivo": "Lo crea J6 (equipo de Javier) en SCRUM-1787g, de un ticket con area-j1: el guard de navegador de la ficha de factura. El equipo de Javier no edita la tabla de §3.3; la S0 le da fila cuando su orquestador diga el puesto."
     },
+    "scripts/guard-clientes-1366.mjs": {
+      "ticket": "SCRUM-2030",
+      "equipo": "javier",
+      "motivo": "Lo crea J2 (equipo de Javier) en SCRUM-2030: el guard de navegador de la lista de clientes a 1366 px. SCRUM-2030 lleva DOS etiquetas de área ('area-j2' y 'area-s6', leídas en Jira el 15-dic-2026): el criterio no da UN puesto, así que no se da fila. Declarado con el sí del orquestador de Javier (15-dic-2026)."
+    },
     "scripts/scrum1907-censo-envios.mjs": {
       "ticket": "SCRUM-1907",
       "equipo": "luis",

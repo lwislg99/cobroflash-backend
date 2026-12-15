@@ -26,8 +26,10 @@
 //
 // Patrón: scripts/guard-ficha-de-factura.mjs (SCRUM-1787g): panel real servido por un servidor
 // propio, datos de EJEMPLO, service worker desactivado, Edge/Chrome por puppeteer-core.
-// Fuera de `npm test`; corre en CI por `guards:visuales`. Salidas: 0 de acuerdo, 1 hallazgo,
-// 2 no supe medir.
+// Fuera de `npm test`. 🔴 NO está registrado en `package.json` ni en `guards:visuales`: hoy sale
+// ROJO contra main (el ANTES, en docs/master/evidencias/SCRUM-2030/antes.txt) y tumbaría todos los
+// PR. Se registra cuando S2 cure (decisión del orquestador de Javier, 15-dic-2026: la cura es CSS de
+// styles.css). Salidas: 0 de acuerdo, 1 hallazgo, 2 no supe medir.
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
