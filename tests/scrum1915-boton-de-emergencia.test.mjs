@@ -49,6 +49,8 @@ const MERCHANT = 4915;
 const CLIENTE = 1915;
 const OTRO_CLIENTE = 1916;
 const TEL = '34000001915'; // rango imposible (SCRUM-262)
+// SCRUM-1912: el recordatorio sólo sale de 09:00 a 21:00 del negocio; la hora se fija.
+const MEDIODIA = new Date('2026-12-10T12:00:00Z');
 
 // ── El estado que cada caso gobierna ─────────────────────────────────────────────────────────
 const E = { flags: null, filasWa: [], filasCorreo: [], smtp: 0, eventos: [], merchantLanza: false, escrituras: [] };
@@ -164,7 +166,7 @@ async function cuantosSalen(fn) {
 
 const VIAS_WA = {
   presupuesto: ['presupuesto por WhatsApp (humano)', () => sendQuoteWhatsAppToCustomer(7915, MERCHANT)],
-  recordatorio: ['recordatorio de presupuestos (cron)', () => sendPendingReminders()],
+  recordatorio: ['recordatorio de presupuestos (cron)', () => sendPendingReminders(MEDIODIA)],
   paraFirmar: ['albarán para firmar (humano)', () => sendAlbaranParaFirmarWhatsApp(301)],
   firmado: ['albarán firmado (humano y auto-envío tras la firma)', () => sendAlbaranFirmadoWhatsApp(302)],
 };
@@ -342,7 +344,7 @@ test('SCRUM-1915 · rollback: lo cortado en el cron NO se reenvía al volver a O
   const antes = respuestas['quote.updateMany'];
   respuestas['quote.updateMany'] = (a) => { if (a?.data?.reminderSentAt === null) liberado.push(a); return { count: 1 }; };
   try {
-    await cuantosSalen(() => sendPendingReminders());
+    await cuantosSalen(() => sendPendingReminders(MEDIODIA));
     assert.equal(liberado.length, 0, '🔴 el corte liberó el candado: al volver a ON el cron reenviaría lo cortado');
   } finally {
     respuestas['quote.updateMany'] = antes;

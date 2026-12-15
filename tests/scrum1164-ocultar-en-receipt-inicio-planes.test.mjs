@@ -86,7 +86,7 @@ test('SCRUM-1164 · #7 · «+ 0,9 % solo cuando cobras con tarjeta…»: en fisc
   const literal = 'solo cuando cobras con tarjeta';
   const ver = async (modo) => {
     const b = banco(modo);
-    // La forma que lee `buildPlansHtml`: `plans[0]` es el plan único Pro.
+    // La forma que lee `buildPlansHtml`: `plans[0]` es el plan `pro`, que desde SCRUM-2048 se llama «Autónomo».
     b.ctx.apiRequest = async () => ({
       currentPlan: 'trial', planExpiresAt: null, founding: null,
       plans: [{ id: 'pro', price: 19.9, priceAnnual: 199 }],
@@ -94,7 +94,7 @@ test('SCRUM-1164 · #7 · «+ 0,9 % solo cuando cobras con tarjeta…»: en fisc
     const r = await pintarVista(b, 'renderPlansView');
     assert.equal(r.error, null, `🔴 SUELO: Planes no monta en ${modo} (${r.error && r.error.message})`);
     const texto = textoDe(b.ctx.document);
-    assert.ok(texto.includes('Plan Pro'), `🔴 CIEGO: la tarjeta del plan no se pintó en ${modo}`);
+    assert.ok(texto.includes('Autónomo'), `🔴 CIEGO: la tarjeta del plan no se pintó en ${modo}`);
     return texto;
   };
   assert.ok((await ver('fiscal')).includes(literal), '🔴 CONTROL: en fiscal la nota de la comisión tiene que salir');

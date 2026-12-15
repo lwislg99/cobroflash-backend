@@ -32,10 +32,12 @@ import { guionesEnlazados } from './_pagina-con-sus-guiones.mjs';
 // a como estaba, y tiene que tumbar el caso que nombra.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
-    // El botón de precios de la landing vuelve a su `style=`.
+    // La portada vuelve a llevar un `<style>` en línea en el hueco de su hoja. (SCRUM-2048 e: REANCLADA; el
+    // ancla vieja era el botón `landing-ancho-completo` de la tarjeta de precio única, que la portada nueva
+    // ya no tiene. Se ancla al contrato que se quiere apagar —la hoja enlazada—, como la de /precios.)
     fichero: 'public/index.html',
-    de: 'class="btn btn-primary landing-ancho-completo"',
-    a: 'class="btn btn-primary" style="width:100%"',
+    de: '<link rel="stylesheet" href="/landing.css"/>',
+    a: '<style>body{margin:0}</style>',
     cae: 'SCRUM-1756d · /: 0 <style>, 0 style= y su hoja enlazada',
   },
   {
@@ -46,11 +48,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-1756d · /precios: 0 <style>, 0 style= y su hoja enlazada',
   },
   {
-    // El precio tachado vuelve a destaparse con `style.display = ''`: con la clase puesta, no se ve.
+    // El banner de la oferta vuelve a destaparse con `style.display = ''`: con la clase puesta, no se ve.
     // (Desde 1756f el guion vive en `public/precios.js`.)
     fichero: 'public/precios.js',
-    de: "document.getElementById('price-old').classList.remove('precios-oculto');",
-    a: "document.getElementById('price-old').style.display = '';",
+    de: "document.getElementById('founding-banner').classList.remove('precios-oculto');",
+    a: "document.getElementById('founding-banner').style.display = '';",
     cae: 'SCRUM-1756d · /precios: lo que nace oculto por clase lo destapa el guion quitando la clase',
   },
   {
@@ -128,8 +130,8 @@ test('SCRUM-1756d · control positivo sembrado: los contadores ven un <style>, u
 
 // ruta servida → la hoja que tiene que enlazar → un texto que prueba que es esa página
 const PAGINAS = [
-  ['/', '/landing.css', 'Un solo plan. Todo incluido.'],
-  ['/precios', '/precios.css', 'Un plan. Todo incluido.'],
+  ['/', '/landing.css', 'Un plan para cada tamaño de equipo'],
+  ['/precios', '/precios.css', 'Un plan para cada tamaño de equipo'],
   // `/privacidad` NO está: PENDIENTE DE DECISIÓN (SCRUM-1756, tramo 1756d). Tocar su HTML tumba
   // `scrum1196-fecha-de-la-politica` y obliga a mover su «Última actualización», texto visible.
   ['/terminos', '/legal.css', 'Términos'],
@@ -168,8 +170,9 @@ test('SCRUM-1756d · /precios: lo que nace oculto por clase lo destapa el guion 
   const { cuerpo } = await pedir('/precios');
   const ocultos = [...cuerpo.matchAll(/<[^<>]*\bid="([^"]+)"[^<>]*>/g)]
     .filter((m) => /class="[^"]*\bprecios-oculto\b/.test(m[0])).map((m) => m[1]);
-  // SUELO: el banner founding y el precio tachado nacen ocultos. Si no se encuentran, está CIEGO.
-  assert.deepEqual(ocultos.sort(), ['founding-banner', 'price-old'], 'suelo: no encuentro los dos ocultos de precios');
+  // SUELO: el banner founding nace oculto. Si no se encuentra, está CIEGO. (SCRUM-2048: eran dos; el precio
+  // tachado se fue, la tabla enseña siempre los precios de los planes.)
+  assert.deepEqual(ocultos.sort(), ['founding-banner'], 'suelo: no encuentro el oculto de precios');
   // SCRUM-1756f: el guion vive en el `.js` que la página ENLAZA (`/precios.js`); se pide por la misma
   // app, como el HTML. Cambia dónde se lee, no qué se exige.
   let guion = cuerpo;

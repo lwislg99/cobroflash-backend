@@ -22,6 +22,7 @@ import { type Codificacion } from '../../domain/importarClientes.service';
 import { createHash } from 'node:crypto';
 import { leerFichero, analizar, planConMapeo, mapeoValido } from '../../domain/importadorClientes/motor';
 import { ejecutarImportacion, type BaseDeDatos } from '../../domain/importadorClientes/ejecutar';
+import { apuntarImportacion } from '../../domain/apunteDeImportacion'; // SCRUM-2050
 import { cerebroDelComercio } from '../../../../core/cerebro/delComercio'; // SCRUM-1951: la única puerta
 // SCRUM-1941 · borrar en bloque y deshacer una importación (con el criterio de SCRUM-1868).
 import { idsValidos, loteValido, idsDelLote, previaEnBloque, borrarEnBloque } from '../../domain/borradoEnBloque';
@@ -325,6 +326,7 @@ router.post('/import/ejecutar', requireRole('admin'), async (req, res) => {
     }
     const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas }, excluidas);
     const r = await ejecutarImportacion(req.merchantId as number, plan, prisma as unknown as BaseDeDatos);
+    apuntarImportacion(req, 'customer', huellaDe(bytes), r);
     return res.json({ ok: true, ...r });
   } catch (err) {
     console.error('[POST /admin/customers/import/ejecutar]', (err as Error)?.message ?? err);

@@ -41,7 +41,7 @@ con `===` y `Buffer.compare` contra el censo **y** contra el fichero. Cero `incl
 
 | identificador | texto literal | ¿nombra un medio? |
 |---|---|---|
-| `todo/p#3` | «Tarjeta, Bizum o transferencia. Cobra trabajos completos o por adelantado, con recordatorios que persiguen solos.» | sí |
+| `todo/p#8` | «Tarjeta y Bizum, dentro de YaQu.» | sí |
 | `faq/div#3` | «Todo: presupuestos y firma, más clientes, proveedores, productos, gastos, informes y equipo. Es tu herramienta de gestión completa, no solo para cotizar.» | **no** |
 
 ### ⚠️ Control positivo — y lo que saca
@@ -80,20 +80,20 @@ se lee aparte, con el texto delante:
 - **se ve** — la sonda tiene caja y el navegador la devuelve al preguntar por su centro. Un
   `NO` significa **ahí no cabe nada**, aunque los otros números digan otra cosa.
 
-### `todo/p#3`
+### `todo/p#8`
 
 ```
-Tarjeta, Bizum o transferencia. Cobra trabajos completos o por adelantado, con recordatorios que persiguen solos.
+Tarjeta y Bizum, dentro de YaQu.
 ```
 
 | sitio | host | ancho 360 | ancho 1280 | veredicto |
 |---|---|---|---|---|
-| junto al texto | `p` | 38 car. · sin mover 2 | 11 car. · sin mover 11 | SOLO UN GUINO, NO UNA FRASE |
-| pie del bloque | `div.prod.reveal.on.in` | 44 car. · sin mover 0 | 48 car. · sin mover 0 | CABE UNA NOTA |
-| pie de la seccion | `div.wrap` | 🔴 no se ve | 173 car. · sin mover 0 | NO CABE NADA |
+| junto al texto | `p` | 10 car. · sin mover 8 | 27 car. · sin mover 27 | SOLO UN GUINO, NO UNA FRASE |
+| pie del bloque | `div.obra` | 51 car. · sin mover 0 | 88 car. · sin mover 0 | CABE UNA NOTA |
+| pie de la seccion | `div.wrap.relato.relato-inv` | 51 car. · sin mover 0 | 88 car. · sin mover 0 | CABE UNA NOTA |
 
-- umbral para «cabe una frase»: **26** caracteres (el doble de la palabra más larga del propio texto: 
-  la más larga de este texto tiene 13).
+- umbral para «cabe una frase»: **14** caracteres (el doble de la palabra más larga del propio texto: 
+  la más larga de este texto tiene 7).
 - **ADMITE NOTA JUNTO A LA AFIRMACION**
 
 ### `faq/div#3`
@@ -104,9 +104,9 @@ Todo: presupuestos y firma, más clientes, proveedores, productos, gastos, infor
 
 | sitio | host | ancho 360 | ancho 1280 | veredicto |
 |---|---|---|---|---|
-| junto al texto | `div.a` | 24 car. · sin mover 24 | 52 car. · sin mover 52 | CABE UNA NOTA |
-| pie del bloque | `details` | 50 car. · sin mover 0 | 121 car. · sin mover 0 | CABE UNA NOTA |
-| pie de la seccion | `div.wrap` | 51 car. · sin mover 0 | 172 car. · sin mover 0 | CABE UNA NOTA |
+| junto al texto | `div.a` | 24 car. · sin mover 24 | 97 car. · sin mover 1 | CABE UNA NOTA |
+| pie del bloque | `details` | 50 car. · sin mover 0 | 189 car. · sin mover 0 | CABE UNA NOTA |
+| pie de la seccion | `div.wrap` | 50 car. · sin mover 0 | 189 car. · sin mover 0 | CABE UNA NOTA |
 
 - umbral para «cabe una frase»: **24** caracteres (el doble de la palabra más larga del propio texto: 
   la más larga de este texto tiene 12).
@@ -143,8 +143,8 @@ Ninguno hoy: los 2 que quedan admiten nota junto al texto (tabla del punto ②).
 | `aria-describedby` | lo anuncia el lector de pantalla sin ocupar sitio | **no lo ve quien mira**, y esta condición es comercial, no de accesibilidad. Complemento, nunca la salida |
 
 **El dato que faltaba para elegir la frase**, por si se lee sólo esta línea: junto al texto
-caben entre **11 y 52** caracteres según el sitio; al pie del bloque, entre
-**44 y 121**; al pie de la sección, entre **51 y 173**.
+caben entre **10 y 97** caracteres según el sitio; al pie del bloque, entre
+**50 y 189**; al pie de la sección, entre **50 y 189**.
 
 ---
 

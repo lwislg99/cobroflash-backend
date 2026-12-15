@@ -3494,6 +3494,26 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // SCRUM-1768 (vuelta 2) · «El trabajo» vuelve a la columna principal, la ÚLTIMA (tras Facturas): es una
   // pestaña más. Se mueve el mismo nodo; la lateral se queda con el contexto (rail + presupuesto).
   body.appendChild(bloqueElTrabajo);
+  // ── SCRUM-2046 c · HISTORIAL — quién asignó el trabajo, lo movió de estado o de cita, y cuándo ──
+  //
+  // Una sección más con su `<h3>`: el mecanismo de pestañas (SCRUM-1768) la hace pestaña sin tocarlo. Va
+  // detrás de los documentos y delante de «El trabajo», que cierra la ficha (SCRUM-1768). Solo el jefe, por
+  // lista blanca: a cualquier otro rol ni se le pinta ni se le pide (la ruta le da 403). Las frases, en
+  // `jobHistorial.js`.
+  if (window.appUserRole === 'admin' && typeof window.pintarHistorialDelTrabajo === 'function') {
+    const historialSec = document.createElement('div');
+    historialSec.className = 'detail-section';
+    historialSec.dataset.seccion = 'historial';
+    historialSec.innerHTML = '<h3 class="detail-section-title">Historial</h3>';
+    body.insertBefore(historialSec, bloqueElTrabajo);
+    apiRequest(`/admin/jobs/${job.id}/historial`)
+      .then((r) => window.pintarHistorialDelTrabajo(historialSec, r, { fechaHora: docDate }))
+      // El fallo se DICE y no se confunde con el vacío, como en «Gastos».
+      .catch((e) => {
+        console.error('[SCRUM-2046] historial del trabajo:', (e && e.message) || e);
+        historialSec.appendChild(parrafoVacioDeSeccion(window.TEXTOS_HISTORIAL_DEL_TRABAJO.fallo));
+      });
+  }
   cuerpo.appendChild(lateral);
   cuerpo.classList.add('detail-cuerpo--con-rail');
   montarPestanasDeLaFicha(body, job.id, h2, pedida || recordada);

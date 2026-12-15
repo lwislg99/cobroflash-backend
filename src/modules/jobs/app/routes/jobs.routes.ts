@@ -92,8 +92,9 @@ import { exigirLineasFacturables, esErrorSinLineas, ERROR_SIN_LINEAS, COPY_ADMIN
 import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaEmitibles'; // SCRUM-771
 // SCRUM-650 (T1): la asignacion a VARIOS vive en su dominio; aqui no se decide nada de ella.
 import {
-  normalizarAsignados, principalDe, escribirAsignados, type ClienteDeAsignacion,
+  normalizarAsignados, principalDe, escribirAsignados, leerAsignados, type ClienteDeAsignacion,
 } from '../../domain/asignacionDeTrabajo';
+import { cambiosDelTrabajo, historialDelTrabajo } from '../../domain/historialDelTrabajo'; // SCRUM-2046
 
 const router = Router();
 
@@ -1194,16 +1195,16 @@ router.post('/:id/facturar', requireRole('admin'), facturarTrabajo);
 // `merchantId` y, para el técnico, SUS trabajos — el candado que ya tenía el GET de SCRUM-1938, sacado
 // aquí para que las tres digan lo mismo (tres copias de un candado divergen, y la que se queda atrás da
 // ACCESO). 404 y no 403: el código no dice si el trabajo existe.
-async function findTrabajo(req: any): Promise<{ ok: true; job: { id: number } } | { ok: false; status: number }> {
+async function findTrabajo(req: any): Promise<{ ok: true; job: { id: number; quoteId: number | null } } | { ok: false; status: number }> {
   const id = Number(req.params.id);
   if (!cabeEnColumnaInt(id)) return { ok: false, status: 400 };
   // SCRUM-860: solo lo que pide el candado; el trabajo no viaja en la respuesta.
-  const job = await prisma.job.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, operarioId: true } });
+  const job = await prisma.job.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, operarioId: true, quoteId: true } });
   if (!job) return { ok: false, status: 404 };
   if (seesOnlyOwnJobs(req.userRole) && job.operarioId !== req.teamMemberId) {
     if (!(await asignadoAlTecnico(req.merchantId!, job.id, req.teamMemberId))) return { ok: false, status: 404 };
   }
-  return { ok: true, job: { id: job.id } };
+  return { ok: true, job: { id: job.id, quoteId: job.quoteId } };
 }
 
 /** Lo que viaja de cada foto del TRABAJO: lo mismo que de las del parte, sin bytes ni sha. */
@@ -1320,6 +1321,24 @@ router.delete('/:id/fotos/:fotoId', async (req, res) => {
   }
 });
 
+/**
+ * GET /admin/jobs/:id/historial — SCRUM-2046: QUIÉN LO ASIGNÓ, LO CAMBIÓ DE ESTADO O DE CITA, y cuándo; más
+ * los gastos y las horas, que ya llevaban autor. Del más nuevo al más viejo (`historialDelTrabajo`).
+ *
+ * En esta versión lo ve SOLO el jefe (SCRUM-1656 c.23479): `requireRole` da el 403 al técnico. Detrás va la
+ * misma puerta que `GET /admin/jobs/:id` (`findTrabajo`), que es la que quedaría si un día se abre.
+ */
+router.get('/:id/historial', requireRole('admin'), async (req, res) => {
+  try {
+    const found = await findTrabajo(req);
+    if (!found.ok) return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    return res.json({ movimientos: await historialDelTrabajo(req.merchantId!, found.job) });
+  } catch (err: any) {
+    console.error('[GET /admin/jobs/:id/historial]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
 // PATCH /admin/jobs/:id — { status?, scheduledAt?, notes?, queHayQueHacer?, assignedUserId? }
 router.patch('/:id', async (req, res) => {
   try {
@@ -1359,6 +1378,7 @@ router.patch('/:id', async (req, res) => {
     }
 
     const data: any = {};
+    let fechaDelSistema = false; // SCRUM-2046: la cita la ha puesto esta ruta, no quien llama
     if (req.body?.status !== undefined) {
       const to = String(req.body.status);
       if (!canTransition(job.status, to)) {
@@ -1373,7 +1393,10 @@ router.patch('/:id', async (req, res) => {
       // SCRUM-1900 (obra B): desde que `pendiente_agendar → en_curso` existe, un trabajo puede empezar
       // sin cita. Sin fecha ni en el cuerpo ni en la fila, la de hoy — lo mismo que hace abrir el primer
       // parte (`empezarTrabajoAlAbrirParte`): un `en_curso` sin `scheduledAt` no existe (exportData.ts).
-      if (to === 'en_curso' && req.body?.scheduledAt === undefined && !job.scheduledAt) data.scheduledAt = new Date();
+      if (to === 'en_curso' && req.body?.scheduledAt === undefined && !job.scheduledAt) {
+        data.scheduledAt = new Date();
+        fechaDelSistema = true;
+      }
     }
     if (req.body?.scheduledAt !== undefined) {
       const d = req.body.scheduledAt ? new Date(String(req.body.scheduledAt)) : null;
@@ -1475,10 +1498,14 @@ router.patch('/:id', async (req, res) => {
     // 🔴 LOS DOS SITIOS, EN LA MISMA TRANSACCION. Si una de las dos escrituras se quedara fuera,
     // la discrepancia que `discrepanciaDeAsignacion` prohibe se produciria sola — y el guard
     // estaria vigilando un invariante que el propio codigo rompe.
+    let asignadosAntes: number[] = [];
     const updated = asignadosPedidos === null
       ? await prisma.job.update({ where: { id }, data })
       : await prisma.$transaction(async (tx) => {
         const j = await tx.job.update({ where: { id }, data });
+        // SCRUM-2046 · ANTES de escribir: `escribirAsignados` borra la lista. Y después del `update` de
+        // arriba, que ya tiene la fila del trabajo: dos guardados a la vez no leen el mismo «antes».
+        asignadosAntes = await leerAsignados(tx as unknown as ClienteDeAsignacion, id, job.assignedUserId);
         await escribirAsignados(tx as unknown as ClienteDeAsignacion, id, asignadosPedidos as number[]);
         return j;
       });
@@ -1493,6 +1520,16 @@ router.patch('/:id', async (req, res) => {
         entityId: id,
         meta: { tipoOperacion: tipoOperacionElegido },
       });
+    }
+    // SCRUM-2046 · EL HISTORIAL DEL TRABAJO: lo que ha cambiado de verdad, ya guardado. La fecha que pone
+    // esta misma ruta al empezar sin cita no se apunta: nadie ha movido una cita.
+    const cambios = cambiosDelTrabajo({
+      ...(asignadosPedidos !== null ? { tecnicos: { antes: asignadosAntes, despues: asignadosPedidos } } : {}),
+      ...(data.status !== undefined ? { estado: { antes: job.status, despues: data.status } } : {}),
+      ...(data.scheduledAt !== undefined && !fechaDelSistema ? { cita: { antes: job.scheduledAt, despues: data.scheduledAt } } : {}),
+    });
+    for (const { action, meta } of cambios) {
+      recordAudit({ merchantId: req.merchantId, teamMemberId: req.teamMemberId ?? null, action, entityType: 'job', entityId: id, meta });
     }
     return res.json(trabajoParaElRol(await serializeJob(updated), req.userRole)); // SCRUM-1662
   } catch (err: any) {

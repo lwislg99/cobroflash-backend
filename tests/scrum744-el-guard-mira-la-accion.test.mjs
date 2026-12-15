@@ -29,10 +29,15 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { evaluar } from '../.claude/hooks/guard-dangerous.mjs';
+import { temporal } from './_temporal.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SENTINEL_FALSO = path.join(os.tmpdir(), 'yaqu-744-sentinel-que-no-existe');
-const llamada = (comando) => JSON.stringify({ tool_name: 'Bash', tool_input: { command: comando, description: 'prueba' } });
+// SCRUM-2064: `generate` depende del árbol (para si su `node_modules` es un enlace). El censo habla del
+// árbol con carpeta PROPIA; sin fijarlo, saldría rojo en un árbol enlazado y verde en CI.
+const ARBOL_PROPIO = temporal('yaqu-744-');
+fs.mkdirSync(path.join(ARBOL_PROPIO, 'node_modules'));
+const llamada = (comando) => JSON.stringify({ tool_name: 'Bash', cwd: ARBOL_PROPIO, tool_input: { command: comando, description: 'prueba' } });
 const bloquea = (comando) => evaluar(llamada(comando), SENTINEL_FALSO).bloqueado;
 
 /** Las CUATRO formas de lanzar el CLI que existen en esta casa, para el mismo subcomando. */
@@ -58,7 +63,7 @@ const CENSO = Object.freeze([
   // ── escribe en la BASE pero CON autorizacion de un solo uso ──────────────────────────────
   ['db push', true, 'exige el sentinel .claude/allow-db-push (preview confirmado)'],
   // ── NO se bloquean, y cada uno con su motivo ─────────────────────────────────────────────
-  ['generate', false, 'no toca la base; la casa lo lanza en cuatro sitios'],
+  ['generate', false, 'no toca la base; con `node_modules` ENLAZADO sí para: SCRUM-2064'],
   ['migrate diff', false, 'introspecciona y compara; no escribe. Es el preview'],
   ['migrate status', false, 'solo lee'],
   ['validate', false, 'solo lee el schema'],

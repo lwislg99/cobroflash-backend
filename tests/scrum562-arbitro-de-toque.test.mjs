@@ -178,13 +178,11 @@ test('SCRUM-562 · el clasificador de pseudo-elementos distingue las cuatro clas
   assert.equal(r.length, 4, `🔴 esperaba 4 reglas y saqué ${r.length}: el extractor de CSS falla.`);
 });
 
-test('SCRUM-562 · los candidatos de hoy son exactamente los cinco medidos', () => {
+test('SCRUM-562 · los candidatos de hoy son exactamente los tres medidos', () => {
   const hoy = PSEUDOS.filter((p) => p.clase === 'CANDIDATO').map((p) => p.rel + ' — ' + p.base).sort();
   assert.deepEqual(hoy, [
-    'public/index.html — .beat-label .pulse',
     'public/index.html — .hero',
     'public/index.html — .iphone',
-    'public/index.html — .phone',
     'public/index.html — .price-card li',
   ],
   '🔴 HA CAMBIADO EL CONJUNTO DE DECORATIVOS QUE PUEDEN COMERSE UN TOQUE.\n'
