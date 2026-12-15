@@ -87,7 +87,7 @@ async function pagina(m, o = {}) {
 
 /** El bloque de datos que lee el guion de la firma (lo que pinta el éxito tras aceptar). */
 function datos(html) {
-  const m = html.match(/<script type="application\/json" id="presupuesto-firma-datos">([\s\S]*?)<\/script>/);
+  const m = html.match(/<script type="application\/json" id="presupuesto-firma-datos"[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(m, 'sin el bloque de datos no hay pantalla de éxito que mirar');
   return JSON.parse(m[1]);
 }
@@ -153,7 +153,7 @@ test('SCRUM-2062 · un detalle con <script>, & y # va CODIFICADO en la URL y no 
   const detalle = '<script>alert(1)</script> & 10 % #descuento?x=1';
   for (const o of [{}, { status: 'accepted', acceptedAt: new Date() }]) {
     const { html } = await pagina(merchant({ flags: { [CLAVE_RECOMENDAR]: { detalle } } }), o);
-    assert.ok(!html.includes('<script>alert(1)'), 'el detalle no entra crudo en la página');
+    assert.doesNotMatch(html, /<script[^>]*>alert\(1\)/, 'el detalle no entra crudo en la página');
     // La URL: ni «#» ni «&» ni «<» sin codificar después de `?text=` (un # cortaría el mensaje).
     const url = o.status
       ? html.slice(html.indexOf('class="btn-share btn-recomendar"')).match(/href="([^"]+)"/)[1].replace(/&amp;/g, '&')
@@ -178,7 +178,7 @@ test('SCRUM-2062 · «Ya aceptaste…»: el botón va DEBAJO del texto N3, que n
   const iBoton = html.indexOf('class="btn-share btn-recomendar"');
   assert.ok(iBoton > iTexto, 'el botón va debajo del texto firmado');
   assert.ok(html.includes(`>Recomendar a ${NEGOCIO}</a>`));
-  assert.ok(html.includes('<p class="recomendar-sub">Pásale su contacto a un amigo o vecino por WhatsApp.</p>'));
+  assert.match(html, /<p class="recomendar-sub"[^>]*>Pásale su contacto a un amigo o vecino por WhatsApp\.<\/p>/);
   const href = html.slice(iBoton).match(/href="([^"]+)"/)[1].replace(/&amp;/g, '&');
   assert.ok(mensajeDe(href).endsWith(`https://wa.me/${DIGITOS}`));
   // Con la casilla quitada, la pantalla queda como antes: sin botón.
@@ -189,7 +189,7 @@ test('SCRUM-2062 · «Ya aceptaste…»: el botón va DEBAJO del texto N3, que n
 
 test('SCRUM-2062 · el nombre del negocio se ESCAPA en «Ya aceptaste…» (lo escribe el merchant)', async () => {
   const { html } = await pagina(merchant({ name: 'Taller <b>X</b>' }), { status: 'accepted', acceptedAt: new Date() });
-  assert.ok(!html.includes('<b>X</b>'), 'un nombre con HTML no entra crudo en la página');
+  assert.doesNotMatch(html, /<b[^>]*>X<\/b>/, 'un nombre con HTML no entra crudo en la página');
   assert.ok(html.includes('Recomendar a Taller &lt;b&gt;X&lt;/b&gt;'));
 });
 
