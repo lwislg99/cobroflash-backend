@@ -51,9 +51,10 @@ Los topes de cada caso (30 s, y 8 s esperando a que salga el hijo) se añadieron
 
 ## Medido
 
-- Determinista: 5/5.
-- Mutaciones: ver abajo.
-- Vecinos, `guards:entrada` y pre-push: ver abajo.
+- Los 5 del ticket: 5/5.
+- Mutaciones: **6/6 mueren.** M1–M3 en la primera pasada, que el sistema mató por falta de memoria a mitad de la M4; M4–M6 en una segunda, con `MUT_SOLO=4,5,6`. Después de cada una, `src/` limpio contra git y `dist/` recompilado.
+- Vecinos directos (norma A6, SCRUM-2075): los 15 tests que nombran `src/index.ts`, `dist/index.js`, `core/cron/cron`, `startCronJobs`, `avisosSinProgramar` o `node-cron`, más el 237 y el 775: **239/239**, con 3 saltados por base. El saltado de 2003b, contra el Postgres desechable: 4/4. Los otros 2 son de staging (scrum222, `test:staging:gated`).
+- `guards:entrada` y pre-push: en el mensaje del push.
 
 ## Después del despliegue
 
