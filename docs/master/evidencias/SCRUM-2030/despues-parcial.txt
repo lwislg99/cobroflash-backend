@@ -1,7 +1,7 @@
-SCRUM-2030 · DESPUÉS (PARCIAL, solo el CSS de S2; falta J2) · Date: Tue, 15 Dec 2026 16:02:20 GMT · medido sobre origin/main f732b4ba0a0dbe628b7d4b698e0d00d4251b1148 + el CSS de este PR (customersView.js sin tocar) · node scripts/guard-clientes-1366.mjs · salida 1
+SCRUM-2030 · DESPUÉS (PARCIAL, solo el CSS de S2; falta J2) · Date: Tue, 15 Dec 2026 16:05:01 GMT · medido sobre origin/main f732b4ba0a0dbe628b7d4b698e0d00d4251b1148 + el CSS de este PR (customersView.js sin tocar) · node scripts/guard-clientes-1366.mjs · salida 1
 
 node : ⟦arranque⟧ 0.5 s COMPLETA · proceso+ws 0.5 s · primera-página 0.0 s
-En línea: 1 Carácter: 832
+En línea: 1 Carácter: 1027
 + ... lyContinue; node scripts/guard-clientes-1366.mjs *> "C:\Users\Admin\. ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (⟦arranque⟧ 0.5 ...ra-página 0.0 s:String) [], RemoteException

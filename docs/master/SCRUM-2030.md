@@ -46,7 +46,7 @@ A9: comprobación → `tests/scrum2030-juzgar-clientes-1366.test.mjs`
 
 ## SCRUM-2030 — la cura de S2, PARCIAL: falta J2 (15-dic-2026)
 
-**Medido contra:** `origin/main` = `f732b4ba0a0dbe628b7d4b698e0d00d4251b1148` · 2026-12-15T16:02:20Z
+**Medido contra:** `origin/main` = `f732b4ba0a0dbe628b7d4b698e0d00d4251b1148` · 2026-12-15T16:05:01Z
 
 Encargo del orquestador a S2. Las decisiones de diseño las tomó él (delegación del 17-nov), sobre lo que se iba midiendo, y
 no hay texto nuevo. Todo se midió con `scripts/guard-clientes-1366.mjs` en Edge, a 1366×860 y a 390×844. El control
@@ -60,7 +60,7 @@ positivo vio «ancho» y «alto» en todas las pasadas.
 | ② + relleno lateral de 10 px | 1068 / 1068 | 171 / 113 | 1 |
 | ② + relleno de 10 + acciones con `flex-wrap` | 1068 / 1068 | 169 / 119 | 1 |
 | ② + relleno de 10 + acciones en rejilla de 2 columnas (pisando el `display:flex` en línea) | 1068 / 1068 | 130 / 119 | 1 |
-| lo anterior + nota a 200 px (cambio temporal en `customersView.js`, deshecho) | 1068 / 1068 | 119 / 119 | **0** |
+| lo anterior + nota a 200 px (cambio temporal en `customersView.js`, deshecho) | 1068 / 1068 | 119 / 119 (botones a 44) · 113 / 113 (a 36, lo que entra) | **0** |
 
 - **① se descartó.** Partir por PALABRAS (el criterio de SCRUM-1636 ②) ENSANCHA lo que no tiene espacios. Email pasó de 67
   a 164, Teléfono de 94 a 122 y Alta de 60 a 96: un correo, un teléfono o una fecha son una sola palabra.
@@ -75,8 +75,11 @@ positivo vio «ancho» y «alto» en todas las pasadas.
 
 **Lo que entra en ESTE PR** (solo `public/dashboard/css/styles.css`, al final): cabeceras en dos líneas · relleno lateral
 de th y td a 10 px, el mismo valor que la tabla ya usa en móvil (`.table th, .table td { padding: 10px 10px }`), no un
-valor nuevo · la rejilla de 2 columnas, que hoy no hace nada · `min-height: 44px` en los botones de la fila (SCRUM-962),
-también en escritorio. El ancla es `.table:has(th[data-columna])`: la tabla de Clientes es la única que pone
+valor nuevo · la rejilla de 2 columnas, que hoy no hace nada. El alto de los botones NO cambia: el orquestador pidió 44 px
+(SCRUM-962), y `tests/scrum1847-clientes-44.test.mjs` cayó con «un .btn-sm que no es la primaria ha subido a 44 a 1280:
+la regla se sale de lo que decidió c.22728». Esa decisión es del fundador (SCRUM-1845 c.22728): «Editar», «Portal» y
+«📊 Historial» están EXENTOS, 36 en escritorio y 44 en móvil. Se quitó la regla y no el test (regla 41). Medido otra vez
+con 36 px: con las dos líneas de J2 simuladas (cambio temporal, deshecho), fila 113/113, 0 hallazgos. El ancla es `.table:has(th[data-columna])`: la tabla de Clientes es la única que pone
 `data-columna` en sus `th`.
 
 **Hoy, con el JS de main** (`evidencias/SCRUM-2030/despues-parcial.txt`): la tabla cabe (1068 de 1068) y «Editar»,
@@ -88,5 +91,5 @@ fuera. Pasa de 11 hallazgos a 1, el ①: la fila con nota mide 171 y sin nota 11
 `scripts/guards-visuales.mjs` y quita su entrada de `DECLARADOS` en `tests/scrum711-guards-sin-sitio.test.mjs`. Hasta
 entonces el guard sigue SIN registrar: hoy sale 1 y tumbaría todos los PR.
 
-**Skill UI:** cargada (`yaqu-premium-ui`, esta sesión): sin tokens nuevos, el relleno ya existía en la tabla y el toque de
-44 px es el de SCRUM-962. Una tabla y un componente.
+**Skill UI:** cargada (`yaqu-premium-ui`, esta sesión): sin tokens nuevos; el relleno ya existía en la tabla. Una tabla y un
+componente.
