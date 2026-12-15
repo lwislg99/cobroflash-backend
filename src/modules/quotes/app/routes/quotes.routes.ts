@@ -67,6 +67,7 @@ import { debeEstarEnLaCadena } from '../../../invoicing/domain/portonDocumento';
 import { recordAudit, sobreFiscal, flagsFiscalesDe } from '../../../system/audit.service'; // SCRUM-206b
 import { sellarTrasEmision } from '../../../invoicing/domain/selladoEstado'; // SCRUM-205
 import { exigirLineasFacturables, esErrorSinLineas, COPY_PUBLICO_SIN_LINEAS } from '../../../invoicing/domain/lineasFacturables'; // SCRUM-246
+import { exigirGastosSinFacturar, esErrorGastoYaFacturado, ERROR_GASTO_YA_FACTURADO, COPY_GUARDAR_GASTO_YA_FACTURADO } from '../../../expenses/domain/gastosYaFacturados'; // SCRUM-2018
 import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaEmitibles'; // SCRUM-771
 // SCRUM-602 (DOC-12) · normalizadores del dominio: el modo no se adivina y el texto vacío se queda vacío.
 import { normalizarDireccionObra, normalizarModoDireccionObra } from '../../../../core/documentos/direccionObra';
@@ -201,6 +202,9 @@ router.post('/create', async (req, res) => {
       // DELETE /admin/jobs/:id simultáneo, o nace y el borrado lo ve (409), o el trabajo ya no está y no se
       // gasta número ni nace nada (el mismo 404 `job_not_found` de arriba).
       if (jobIdDelAdicional !== null) await bloquearTrabajoParaHijo(tx, jobIdDelAdicional, merchant_id);
+      // SCRUM-2018 · un gasto YA FACTURADO no se guarda en un presupuesto (la segunda barrera; la primera es el panel,
+      // SCRUM-2017). Antes de pedir número: si lanza, ni presupuesto ni número. Mira `lines` y las de cada opción.
+      await exigirGastosSinFacturar(tx, merchant_id, body.lines, ...(body.tiers ?? []).map((t) => t.lines));
       // SCRUM-592 · la fila guarda la SECUENCIA; el texto `P260001` se deriva al pintarlo.
       const { seq: quoteNumber, year: seriesYear } = await allocateQuoteNumber(tx, merchant_id);
       return tx.quote.create({
@@ -303,6 +307,10 @@ router.post('/create', async (req, res) => {
     }
     // SCRUM-2013 · el trabajo del adicional se borró mientras esperábamos su cerrojo.
     if (err instanceof TrabajoDesaparecidoError) return trabajoDelAdicionalNoExiste(res);
+    // SCRUM-2018 · con un gasto ya facturado en sus líneas: el texto firmado y cuáles son.
+    if (esErrorGastoYaFacturado(err)) {
+      return res.status(409).json({ error: ERROR_GASTO_YA_FACTURADO, message: COPY_GUARDAR_GASTO_YA_FACTURADO, gastoIds: err.gastoIds });
+    }
     console.error('POST /quote/create error', err);
     // SCRUM-728 · el cerrojo de serie no dio turno a tiempo. No es un fallo del servidor ni del
     // profesional: es cola. La transaccion se deshizo entera —ni documento, ni numero consumido—,

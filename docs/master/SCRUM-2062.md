@@ -119,8 +119,16 @@ contestado por el banco). Nada toca ninguna base ni sale de la máquina. Seis ca
 El rojo de contraste es del botón que ya existía (`.btn-share`), no de esta entrega: va a `docs/BUGS.md`
 (decisión (d)). Capturas: `panel-yaqu/archivos/recomendar-2062-{tras-firmar,ya-aceptaste,ajustes}-{390,1440}.png`.
 
-**Destino (yaqu.app): NO HECHO todavía.** Se verifica después del merge y el despliegue, con el merchant demo o
-una cuenta +qa: abrir el enlace de un presupuesto ya aceptado y ver el botón bajo «Ya aceptaste…».
+**Destino (yaqu.app), después del merge `bca6539c7` (PR #3703, 2026-12-15T13:24:09Z):**
+- **El fundador lo probó con +qa** a las 13:31Z del 15-dic-2026. Fuente: tarjeta `subida-recomendar-2062`, respuesta «funciona»,
+  con sus palabras: «si me ha funcionado lo de recomendar». Lo transmite el orquestador. No es una prueba mía: es la suya,
+  citada.
+- **Mi comprobación con curl** (13:41:39Z por la cabecera `Date:`, solo GET más un PUT sin sesión, sin datos):
+  `/dashboard/js/settingsView.js` → 200, con `renderRecomendarCard` 3 veces, `/admin/merchant/recomendacion` 2 y «Que te
+  recomienden» 1 (control: `renderPublicProfileCard` 4) · `/dashboard/css/styles.css` → 200, con `.recomendar-card`. O sea:
+  el despliegue sirve el código nuevo. El `PUT /admin/merchant/recomendacion` sin sesión da 401 `not_authenticated`, **pero
+  una ruta inventada también da 401** (control): la autenticación va antes que el enrutado, así que eso NO prueba que la ruta
+  exista. Lo que la prueba es el uso del fundador.
 
 Mutación a mano, sin guion en git (así que NO cuenta como evidencia repetible, A3): con el defecto invertido (ausente = APAGADO) en `recomendarTrasFirmar.ts`, el fichero
 cae 8 de 15 (cuando tenía 15 tests; base sin mutar: 15 de 15; `git diff --numstat` de la mutación: `2 2`; restaurado con
@@ -129,8 +137,8 @@ cae 8 de 15 (cuando tenía 15 tests; base sin mutar: 15 de 15; `git diff --numst
 ## La tanda entera (15-dic-2026, punta 3b71c9662)
 
 `node scripts/tanda-entera-por-tramos.mjs`, 17 tramos de uno en uno y su `--resumen 17`: **17 de 17 vistos ·
-2.001 ficheros · 16.017 tests · 15.759 pass · 1 fail**. Los 257 restantes no son ni verdes ni rojos (saltados
-o pendientes): la herramienta no guarda sus motivos y aquí NO se afirman.
+2.001 ficheros · 16.017 tests · 15.759 pass · 1 fail**. Los 257 restantes no salen ni pass ni fail: **sin clasificar localmente, verde en el CI** (PR #3703,
+«build + tests (con banco desechable)» SUCCESS). La herramienta de tramos no guarda sus motivos y aquí no se dan por verdes.
 
 Cinco guards cayeron en las pasadas anteriores, y los cinco eran míos. Se arregló el código, no el guard
 (regla 41):

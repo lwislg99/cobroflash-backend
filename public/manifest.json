@@ -1,7 +1,7 @@
 {
   "name": "YaQu",
   "short_name": "YaQu",
-  "description": "Cotizaciones profesionales en 30 segundos, cobro integrado",
+  "description": "Presupuestos profesionales en 30 segundos, firmados por tu cliente desde el móvil.",
   "start_url": "/dashboard/",
   "display": "standalone",
   "background_color": "#0f172a",
