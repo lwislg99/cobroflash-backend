@@ -1,4 +1,9 @@
-# SCRUM-2060b · La portada sin promesas de cobro (regla 24)
+# SCRUM-2060 · Lo que quedó prometiendo cobros después de cerrar SCRUM-2060
+
+Registro de los tramos que abrió el orquestador el 15-dic-2026: **2060b** (portada y manifest), **2060c**
+(privacidad) y **2060d** (correo de fin de prueba). Cada uno va en su PR y con su cabecera.
+
+## SCRUM-2060b · La portada sin promesas de cobro (regla 24)
 
 **Medido contra:** `origin/main` = `ae214b02697cd1f6bd7391e2db38491f6489cdc1` · 2026-12-15T13:27:35Z (cabecera `Date:` de GitHub)
 A9: comprobación → `tests/scrum2060b-portada-sin-promesa-de-cobro.test.mjs`
@@ -7,14 +12,14 @@ SCRUM-2060 se cerró y en la portada quedaron cuatro frases que prometen cobros 
 lo prohíbe: con `INVOICING_ES_ENABLED` en OFF, en España ni documento ni cobro por YaQu. La decisión del
 fundador del 13-dic deja los cobros en «En construcción». Encargo del orquestador a S2 del 15-dic.
 
-## Dónde estaban: en el código fuente, no en pantalla
+### Dónde estaban: en el código fuente, no en pantalla
 
 Las tres frases de `public/index.html` estaban en secciones que nacen `hidden`: `#heroe-f4` (`data-microcopy="PENDIENTE_FUNDADOR"`)
 y `#comparativa` (`data-propuesta="microcopy-sin-aprobar"`). Ningún script les quita el `hidden` (`git grep heroe-f4 -- public`
 solo da el marcado). Se servían en los bytes del HTML y no se veían. Se retiran igual, por los buscadores, por los lectores
 y por el día que alguien quite el `hidden`. La cuarta está en `public/manifest.json`, la descripción de la app instalable.
 
-## Textos — antes → después
+### Textos — antes → después
 
 Firmados por el orquestador por delegación del fundador (17-nov) el 15-dic-2026. Él registra el uso en SCRUM-1656.
 
@@ -26,7 +31,7 @@ Firmados por el orquestador por delegación del fundador (17-nov) el 15-dic-2026
 | `index.html` `#comparativa` p (`comparativa/p#1`) | «Seis situaciones de cualquier semana, y cómo se resuelven hoy.» | «Cinco situaciones de cualquier semana, y cómo se resuelven hoy.» |
 | `index.html` `#comparativa`, fila `cobro-pendiente` | «La factura lleva tres semanas sin pagarse y te da corte insistir.» · «O llamas tú, o no llama nadie.» · «El recordatorio sale solo. Tú no tienes que ser el pesado.» | **fila retirada**, sin sustituto. Quedan 5: `firma`, `presupuesto-sin-respuesta`, `historial-cliente`, `margen-mes`, `catalogo-precios` |
 
-## Barrida de `public/` (en `origin/main` ae214b026, antes de tocar)
+### Barrida de `public/` (en `origin/main` ae214b026, antes de tocar)
 
 132 ficheros `.html`/`.js`/`.json` buscando `tarjeta|bizum|te paga|cobra|cobrar|cobro|pagar con`: 1.215 coincidencias. Casi
 todas están en `dashboard/js`, donde el profesional APUNTA lo que ya cobró, y no son promesa al visitante. Las páginas
@@ -40,7 +45,7 @@ públicas se leyeron línea a línea. Lo que se decidió:
   `admin.html` 369-370 es el panel interno y se queda · `src/modules/messaging/domain/lifecycle.service.ts:270`, el correo
   de fin de prueba («…facturas ilimitadas, cobro integrado…»), lo sube el orquestador al fundador.
 
-## Censos que cuentan estos textos: se ajustan a lo firmado, no se aflojan
+### Censos que cuentan estos textos: se ajustan a lo firmado, no se aflojan
 
 Cada uno pide, en su propio mensaje, bajar la cifra y decir por qué cuando un texto desaparece. El porqué va en un
 comentario junto a cada número:
@@ -58,7 +63,7 @@ comentario junto a cada número:
 | `tests/scrum541` | suelo de ceguera de 6 filas y 12 celdas → 5 y 10 |
 | `docs/REGISTRO_DE_MICROCOPY_APROBADA.md`, `docs/MICROCOPY_FUERA_DEL_ESQUEMA.md` | regenerados con sus scripts, no a mano |
 
-## El test
+### El test
 
 `tests/scrum2060b-portada-sin-promesa-de-cobro.test.mjs` recorre del disco todos los `.html`, `.js`, `.json`, `.css`,
 `.txt`, `.xml` y `.webmanifest` de `public/`, comentarios y secciones `hidden` incluidos. Compara sin mayúsculas y con
