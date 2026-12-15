@@ -33,6 +33,8 @@ Mutaciones: catálogo → tests/scrum2008-pasar-trabajo.test.mjs
 - «✅ railway · aplicados 1 · ya estaban 0 · registrados de antes 1»
 - `yaqu.app/version` = b6065c5cd, health ok.
 
+**② dev: pendiente de Javier (carril B); push autorizado sin esperar, por decisión del fundador del 15-dic.** En la ventana del orquestador, hacia las 17:15Z, el fundador escribió literal: «no pdoemos ahcerlo nosotros sin depender de javier?». La llave de `yaqu_dev_javier` no es nuestra, por la regla del fundador del 28-jul. Javier tiene la sentencia desde las 16:21Z, y el orquestador le avisa de que su dev necesita el ALTER antes de traer main.
+
 **De paso, por la columna:**
 - `docs/sql/deriva-prod.sql`: regenerado con `scripts/generar-sql-deriva.mjs`; pasa de 599 a 600 columnas (scrum461/733).
 - `docs/legal/AUDITORIA_CAMINO_EMISION.md`, filas 4 y 8: las dos citas a `schema.prisma` bajan tres líneas, con su nota de «era…». Solo se mueve la coordenada; la afirmación no cambia (scrum525d, vía ①).
