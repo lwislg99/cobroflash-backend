@@ -81,7 +81,7 @@ const pedir = (puerto, ruta) => new Promise((ok) => {
 });
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('SCRUM-2073 · ① al recibir SIGTERM la petición en vuelo acaba, la nueva no entra, se corre alCerrar y sale 0', async () => {
+test('SCRUM-2073 · ① al recibir SIGTERM la petición en vuelo acaba, la nueva no entra, se corre alCerrar y sale 0', { timeout: 30000 }, async () => {
   const h = await hijo(5000);
   assert.equal((await pedir(h.puerto, '/rapido')).texto, 'rapido', 'control: el servidor contesta antes de la señal');
   const enVuelo = pedir(h.puerto, '/lento');
@@ -91,7 +91,11 @@ test('SCRUM-2073 · ① al recibir SIGTERM la petición en vuelo acaba, la nueva
   await esperar(150);
   const nueva = await pedir(h.puerto, '/rapido');
   const r = await enVuelo;
-  const { codigo, ms } = await h.fin;
+  // Con tope: si el hijo no sale (sin manejador, la señal no hace nada), se mata y es ROJO, no un test colgado.
+  const fin = await Promise.race([h.fin, esperar(8000).then(() => null)]);
+  if (!fin) h.p.kill('SIGKILL');
+  assert.ok(fin, `🔴 el proceso sigue vivo 8 s después de la señal\n${h.salida()}`);
+  const { codigo, ms } = fin;
   assert.deepEqual(r, { status: 200, texto: 'ok' }, `🔴 la petición en vuelo no terminó bien: ${JSON.stringify(r)}\n${h.salida()}`);
   assert.ok(nueva.error, `🔴 una conexión NUEVA entró tras la señal: ${JSON.stringify(nueva)}`);
   assert.match(h.salida(), /ALCERRAR/, '🔴 no se corrió alCerrar');
@@ -99,7 +103,7 @@ test('SCRUM-2073 · ① al recibir SIGTERM la petición en vuelo acaba, la nueva
   assert.ok(ms - t0 < 4000, `tardó ${ms - t0} ms: no debía esperar al tope`);
 });
 
-test('SCRUM-2073 · ② una petición que no acaba no retiene el proceso: al tope se corta y sale 1', async () => {
+test('SCRUM-2073 · ② una petición que no acaba no retiene el proceso: al tope se corta y sale 1', { timeout: 30000 }, async () => {
   const h = await hijo(400);
   const colgada = pedir(h.puerto, '/colgado');
   await esperar(150);
@@ -114,7 +118,7 @@ test('SCRUM-2073 · ② una petición que no acaba no retiene el proceso: al top
   assert.ok((await colgada).error, 'la petición colgada se corta, no recibe respuesta');
 });
 
-test('SCRUM-2073 · ③ dos señales seguidas cierran UNA vez', async () => {
+test('SCRUM-2073 · ③ dos señales seguidas cierran UNA vez', { timeout: 30000 }, async () => {
   const { instalarCierreOrdenado } = await import('../dist/core/http/cierreOrdenado.js');
   const { EventEmitter } = await import('node:events');
   const proceso = new EventEmitter();
@@ -130,7 +134,7 @@ test('SCRUM-2073 · ③ dos señales seguidas cierran UNA vez', async () => {
   assert.deepEqual(salidas, [0]);
 });
 
-test('SCRUM-2073 · ⑤ detenerCronJobs para TODOS los jobs que node-cron tiene registrados', async () => {
+test('SCRUM-2073 · ⑤ detenerCronJobs para TODOS los jobs que node-cron tiene registrados', { timeout: 30000 }, async () => {
   const { createRequire } = await import('node:module');
   const requiere = createRequire(path.join(RAIZ, 'tests', 'x.mjs'));
   const cron = requiere('node-cron');
@@ -142,7 +146,7 @@ test('SCRUM-2073 · ⑤ detenerCronJobs para TODOS los jobs que node-cron tiene 
   assert.deepEqual([a.getStatus(), b.getStatus()], ['stopped', 'stopped'], '🔴 queda un cron en marcha mientras se drena');
 });
 
-test('SCRUM-2073 · ④ src/index.ts lo instala sobre el servidor de app.listen, con los crons y Prisma en alCerrar', () => {
+test('SCRUM-2073 · ④ src/index.ts lo instala sobre el servidor de app.listen, con los crons y Prisma en alCerrar', { timeout: 30000 }, () => {
   const rel = 'src/index.ts';
   const sf = ts.createSourceFile(rel, fs.readFileSync(path.join(RAIZ, rel), 'utf8'), ts.ScriptTarget.Latest, true);
   let servidor = null; let instala = null;
