@@ -1735,8 +1735,7 @@ async function renderRecomendarCard(container) {
   if (!pref) return; // rol sin acceso: el perfil reducido no la trae
 
   const card = document.createElement('div');
-  card.className = 'customers-card';
-  card.style.marginTop = '16px';
+  card.className = 'customers-card recomendar-card';
 
   const h = document.createElement('h2');
   h.className = 'j3e-96e52bd';
@@ -1752,13 +1751,12 @@ async function renderRecomendarCard(container) {
   const filaCasilla = document.createElement('div');
   filaCasilla.className = 'field inline-checkbox';
   const etiquetaCasilla = document.createElement('label');
-  etiquetaCasilla.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px';
+  etiquetaCasilla.className = 'recomendar-casilla';
   const casilla = document.createElement('input');
   casilla.type = 'checkbox';
   casilla.id = 'rec-mostrar';
   casilla.name = 'rec-mostrar';
   casilla.checked = pref.mostrar !== false;
-  casilla.style.flexShrink = '0';
   const textoCasilla = document.createElement('span');
   textoCasilla.className = 'j3e-feec793';
   textoCasilla.textContent = RECOMENDAR_COPY.casilla;
@@ -1791,11 +1789,10 @@ async function renderRecomendarCard(container) {
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.id = 'rec-guardar';
-  boton.className = 'btn btn-primary btn-sm';
-  boton.style.minHeight = '44px'; // AB6: objetivo al pulgar
+  boton.className = 'btn btn-primary btn-sm recomendar-guardar'; // AB6: 44 px, en styles.css
   boton.textContent = RECOMENDAR_COPY.guardar;
   const avisoRecomendar = document.createElement('span');
-  avisoRecomendar.className = 'j3e-7a35b96';
+  avisoRecomendar.className = 'recomendar-aviso';
   avisoRecomendar.setAttribute('role', 'status');
   acciones.appendChild(boton);
   acciones.appendChild(avisoRecomendar);
@@ -1804,6 +1801,7 @@ async function renderRecomendarCard(container) {
   boton.addEventListener('click', async () => {
     boton.disabled = true;
     boton.textContent = RECOMENDAR_COPY.guardando;
+    avisoRecomendar.className = 'recomendar-aviso';
     avisoRecomendar.textContent = '';
     try {
       const r = await apiRequest('/admin/merchant/recomendacion', {
@@ -1813,10 +1811,10 @@ async function renderRecomendarCard(container) {
       const g = (r && r.recomendarTrasFirmar) || {};
       casilla.checked = g.mostrar !== false;
       detalle.value = g.detalle || '';
-      avisoRecomendar.style.color = 'var(--green-700)';
+      avisoRecomendar.className = 'recomendar-aviso recomendar-aviso--ok';
       avisoRecomendar.textContent = RECOMENDAR_COPY.guardado;
     } catch (e) {
-      avisoRecomendar.style.color = 'var(--red-600)';
+      avisoRecomendar.className = 'recomendar-aviso recomendar-aviso--error';
       avisoRecomendar.textContent = mensajeParaPersona(e, RECOMENDAR_COPY.error);
     } finally {
       boton.disabled = false;
