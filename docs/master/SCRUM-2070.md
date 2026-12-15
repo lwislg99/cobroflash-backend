@@ -33,6 +33,12 @@ Los otros tres rojos: `medirMargen` tiraba el cuarto argumento (`deepEqual`), y 
 
 Los 6 ficheros de la familia (`scrum2070`, `scrum265` ×2, `scrum161`, `scrum199`, `scrum239`): 67 casos, 67 pass, 0 fail, 0 skipped. El test nuevo, 8/8.
 
+**Dos rojos míos que cazaron los guards de suite, ya arreglados:** `tests/scrum719-el-suelo-de-los-doce.test.mjs` (SCRUM-1395 ②) tumbó mis dos `leerFuente` sin ancla (con el filtro ciego devuelven «» y una aserción sobre la nada pasa siempre): ahora anclan en `margenes[h.clave] = margen;` y en `process.stdout.write(mensajeVeredicto(`. Y SCRUM-1395b: el test no tenía ficha en `tests/_veredicto-mudez.json`; `npm run censo:mudez -- --escribir` la midió: `VIVO` (154 fichas, 1 medida ahora).
+
+Después del arreglo: 10 guards de suite (`scrum1185`, `411`, `419`, `700`, `719`, `723`, `850`, `850b`, `237`, `976`) 125/125; `scrum189-citas-con-destino`, `scrum1294`, `scrum267`, `237`, `976` y el nuevo, 47/47; `npm run guards:entrada` 187/187 (17 guards); `npm run pre-push` 39 ficheros, salida 0; `npm run build` (con tipos) salida 0. **La suite ENTERA no se corrió en local**: 17 tramos y ~2.000 s no cabían en el tope de contexto de la sesión; manda el obligatorio del CI.
+
+Nota para quien reparte: el glob `tests/scrum189*.test.mjs` del encargo casa también `scrum1890…1899` (76 rojos de `dist/` ausente en el árbol, ajenos); el fichero de SCRUM-189 es `tests/scrum189-citas-con-destino.test.mjs`.
+
 ## Lo que queda fuera (no medido)
 
 Cuántos recibos históricos llevan override (no se han leído los de otros árboles). Que el CLI imprima el bloque se comprueba por el TEXTO del fuente, no corriéndolo contra un recibo fabricado: el CLI lee el recibo de su propio árbol, y escribir uno ahí es tocar un recibo real.

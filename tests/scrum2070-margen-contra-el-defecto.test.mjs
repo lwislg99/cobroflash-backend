@@ -104,7 +104,7 @@ test('SCRUM-2070 · contra el HEAVY_MS de HOY el mismo hijo cabe: el porcentaje 
 });
 
 test('SCRUM-2070 · el runner le pasa a medirMargen el límite por defecto del hijo (limiteDe(h, 0))', () => {
-  const fuente = leerFuente(RUNNER);
+  const fuente = leerFuente(RUNNER, { ancla: 'margenes[h.clave] = margen;' });
   assert.match(fuente, /medirMargen\(t0, timeoutMs, Date\.now\(\), limiteDe\(h, 0\)\)/,
     '🔴 el runner no guarda el límite por defecto en el recibo');
   assert.match(fuente, /import \{[^}]*\blimiteDe\b[^}]*\} from '\.\/_timeouts-tanda\.mjs'/,
@@ -112,7 +112,7 @@ test('SCRUM-2070 · el runner le pasa a medirMargen el límite por defecto del h
 });
 
 test('SCRUM-2070 · el lector del recibo imprime el informe de márgenes en una pasada normal', () => {
-  const fuente = leerFuente(LECTOR);
+  const fuente = leerFuente(LECTOR, { ancla: 'process.stdout.write(mensajeVeredicto(' });
   assert.match(fuente, /process\.stdout\.write\(informeDeMargenes\(/,
     '🔴 verificar-evidencia-tanda no imprime los márgenes: el aviso solo existiría para quien lo busque');
   assert.match(fuente, /informeDeMargenes[^\n]*\} from '\.\/_margen-tanda\.mjs'|from '\.\/_margen-tanda\.mjs'/);
