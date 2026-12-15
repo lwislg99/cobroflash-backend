@@ -1,0 +1,35 @@
+SCRUM-2030 · ANTES · Date: Tue, 15 Dec 2026 13:29:01 GMT · medido sobre origin/main ae214b02697cd1f6bd7391e2db38491f6489cdc1 (customersView.js sin tocar) · node scripts/guard-clientes-1366.mjs · salida 1
+
+⟦arranque⟧ 0.4 s COMPLETA · proceso+ws 0.4 s · primera-página 0.0 s
+⟦recorrido⟧ 2 casos recorridos · 0 lanzaron · 0 de ésos traían hallazgos en las listas del recorrido
+
+  SCRUM-2030 · LA LISTA DE CLIENTES EN NAVEGADOR (panel real, 5 clientes de ejemplo, 1366×860 y 390×844)
+  ────────────────────────────────────────────────────────────────────────────────────────────────────
+  escritorio · con nota  · fila #5 171 px · fila #4 113 px · tabla 1250 px · caja scrollWidth 1250 / clientWidth 1068 (derecha x=1341) · página 1366/1366 · ventana 1366 · botones #5: «Editar» x=1280-1341 · «Portal» x=1347-1409 · «📊 Historial» x=1415-1509
+               columnas: · 46 | ID 41 | Nombre 82 | Teléfono 94 | Pendiente de cobro 166 | Email 67 | Notas 220 | Etiquetas 98 | Última visita 120 | Alta 60 | · 257
+  escritorio · sin nota  · fila #5 171 px · fila #4 113 px · tabla 1101 px · caja scrollWidth 1101 / clientWidth 1068 (derecha x=1341) · página 1366/1366 · ventana 1366 · botones #5: «Editar» x=1131-1192 · «Portal» x=1198-1260 · «📊 Historial» x=1266-1360
+               columnas: · 46 | ID 41 | Nombre 82 | Teléfono 94 | Pendiente de cobro 166 | Email 67 | Notas 71 | Etiquetas 98 | Última visita 120 | Alta 60 | · 257
+  movil      · con nota  · fila #5 179 px · fila #4 179 px · tabla 364 px · caja scrollWidth 364 / clientWidth 364 (derecha x=377) · página 390/390 · ventana 390 · botones #5: «Editar» x=40-101 · «Portal» x=107-169 · «📊 Historial» x=175-269
+               columnas: · 0 | ID 0 | Nombre 0 | Teléfono 0 | Pendiente de cobro 0 | Email 0 | Notas 0 | Etiquetas 0 | Última visita 0 | Alta 0 | · 0
+  movil      · sin nota  · fila #5 179 px · fila #4 179 px · tabla 364 px · caja scrollWidth 364 / clientWidth 364 (derecha x=377) · página 390/390 · ventana 390 · botones #5: «Editar» x=40-101 · «Portal» x=107-169 · «📊 Historial» x=175-269
+               columnas: · 0 | ID 0 | Nombre 0 | Teléfono 0 | Pendiente de cobro 0 | Email 0 | Notas 0 | Etiquetas 0 | Última visita 0 | Alta 0 | · 0
+  fuente: Inter · caras cargadas 5 de 35 declaradas · fallidas 0
+  control positivo sembrado: ancho: lo vio · alto: lo vio
+  ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  🔴 11 HALLAZGO(S) EN LA LISTA DE CLIENTES:
+
+     · escritorio → ② la tabla desborda su caja: scrollWidth 1250 > clientWidth 1068
+     · escritorio → ③ «Portal» de la fila #5 acaba en x=1409, fuera de la caja o la ventana (tope 1341)
+     · escritorio → ③ «📊 Historial» de la fila #5 acaba en x=1509, fuera de la caja o la ventana (tope 1341)
+     · escritorio → ③ «Portal» de la fila #4 acaba en x=1409, fuera de la caja o la ventana (tope 1341)
+     · escritorio → ③ «📊 Historial» de la fila #4 acaba en x=1509, fuera de la caja o la ventana (tope 1341)
+     · escritorio → ③ «Portal» de la fila #3 acaba en x=1409, fuera de la caja o la ventana (tope 1341)
+     · escritorio → ③ «📊 Historial» de la fila #3 acaba en x=1509, fuera de la caja o la ventana (tope 1341)
+     · escritorio → ③ «Portal» de la fila #2 acaba en x=1409, fuera de la caja o la ventana (tope 1341)
+     · escritorio → ③ «📊 Historial» de la fila #2 acaba en x=1509, fuera de la caja o la ventana (tope 1341)
+     · escritorio → ③ «Portal» de la fila #1 acaba en x=1409, fuera de la caja o la ventana (tope 1341)
+     · escritorio → ③ «📊 Historial» de la fila #1 acaba en x=1509, fuera de la caja o la ventana (tope 1341)
+
+  ⟦veredicto⟧ 11 hallazgos · 0 ciegos → salida 1 (hallazgo)
+
