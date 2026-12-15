@@ -46,7 +46,14 @@ La regla del PUNTO 1 del fichero, escrita como cuenta: **1,5× el peor caso cono
 
 ## Verde
 
-`tests/scrum265-timeouts-tanda.test.mjs`, `scrum265-margen-en-recibo`, `scrum266-ttl-desatado` y `scrum188-turno-staging`: 44 casos · 44 pass · 0 fail · 0 skip. La tanda dirigida del encargo y `npm run pre-push`, en el comentario de entrega de Jira.
+Sobre el commit 88fb41dcc, en local:
+
+- `tests/scrum265-timeouts-tanda.test.mjs`, `scrum265-margen-en-recibo`, `scrum266-ttl-desatado` y `scrum188-turno-staging`: 44 casos · 44 pass · 0 fail · 0 skip.
+- `npm run build`: salida 0 (con tipos, sin `--noCheck`).
+- Tanda dirigida del encargo, 11 patrones que casan 15 ficheros (265 ×2, 188 ×4 —188, 1881, 1885, 1886—, 266, 1294, 267, 237, 700 sin filtro, 419, 719, 976, 189-): 148 casos · 146 pass · 0 fail · 2 skip · 0 cancelled. Los 2 skip son de SCRUM-1881, «sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI».
+- `npm run guards:entrada`: 187 · 187 pass · 0 fail.
+- `npm run pre-push`: 39 ficheros (17 + 22 + registros traídos de main), 187 + 170 casos, 0 fail, salida 0.
+- La suite entera NO se corrió en local: no cabía en el contexto. Lo dije antes de empujar y el orquestador decidió que la juzgue el check obligatorio del PR.
 
 ## Lo que queda fuera
 
