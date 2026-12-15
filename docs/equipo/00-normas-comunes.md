@@ -317,19 +317,33 @@ BUILD primero, y miras su código de salida ANTES que los tests.
   Un build roto no es un rojo: es un verde que no vale.
   (Pasaron 27 tests contra un dist/ viejo.)
 
-Luego suite completa + `guards:entrada`. Y NO encadenes el push a
-otra cosa: corre la suite después del último cambio, mira el
-resultado, y entonces empuja.
+**La suite COMPLETA ya no se corre en local antes de empujar** (decisión
+del fundador, 15-dic-2026, SCRUM-2075). La corre el CI: el check
+obligatorio «build + tests (con banco desechable)».
 
-**La lista de antes de correr una suite COMPLETA** (cada casilla, sí o no):
+En local, antes de empujar:
+- build, con su código de salida mirado primero;
+- los tests de lo que has tocado y de sus vecinos;
+- `npm run guards:entrada`, y `guards:visuales` si hay UI;
+- el hook de pre-push (`npm run pre-push`).
+
+Y NO encadenes el push a otra cosa: corre eso después del último
+cambio, mira el resultado, y entonces empuja.
+
+Un rojo en el CI se arregla en el CÓDIGO, nunca en el guard (regla 41).
+El TURNO de memoria entre sesiones desaparece: ya no hay suite completa
+local de rutina que haya que turnar.
+
+**La lista de abajo vale SOLO si alguien corre una suite COMPLETA a
+propósito** (cada casilla, sí o no):
 
 1. ¿He borrado `FORCE_COLOR` del entorno **en este mismo comando** y lo
    he comprobado (`-not (Test-Path Env:FORCE_COLOR)` da `True`)? El
    entorno desde el que se lanzan las sesiones lo trae puesto y lo
    heredan los hijos. ✗ Falla: SCRUM-928, tres instrumentos daban rojo
    sobre un árbol sano solo por el color.
-2. ¿Tengo el **TURNO** del orquestador? Las suites completas van de UNA
-   en UNA por máquina.
+2. (Sin turno desde SCRUM-2075.) Una suite completa a la vez por
+   máquina: si ya hay otra en marcha, no lances la tuya.
 3. ¿He medido la **memoria libre en un comando APARTE**, y pasa el
    umbral del equipo (hoy 2.200 MB y ninguna otra suite en marcha)? Se
    lanza solo si pasa. ✗ Falla: una pasada murió a mitad con 2.101 MB y
