@@ -2,6 +2,7 @@ import { prisma } from '../../../core/db/prisma';
 // SCRUM-944 (punto 2) · cómo se llama un Trabajo lo decide UNA función, y es esta. Gastos la llama;
 // no la reescribe ni la adapta.
 import { tituloDeTrabajo } from '../../jobs/domain/trabajoDirecto';
+import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError, type TxConCerrojo } from '../../jobs/domain/cerrojoDelTrabajo'; // SCRUM-2013
 
 // SCRUM-1588 · `alquiler` (decidido en SCRUM-1066 c.20479): sin ella la ruta la rechaza y el borrador
 // del modelo 115 (SCRUM-1066e) no tiene nada que leer. El rótulo lo pone la pantalla.
@@ -501,34 +502,50 @@ export async function createExpense(merchantId: number, data: CreateExpenseInput
   // categoría que llega y no es de las cinco.
   if (data.category != null && !esCategoriaDeGasto(data.category)) throw new ExpenseCategoryError();
   await assertRefsOwned(merchantId, data);
-  const gasto = await prisma.expense.create({
-    data: {
-      merchantId,
-      quoteId:      data.quoteId     ?? null,
-      jobId:        data.jobId       ?? null, // SCRUM-1898
-      providerId:   data.providerId  ?? null,
-      concept:      data.concept,
-      amount:       data.amount,
-      currency:     data.currency    ?? 'EUR',
-      category:     data.category    ?? 'otros',
-      date:         data.date        ?? new Date(),
-      notes:        data.notes       ?? null,
-      receiptData:  data.receiptData ?? null,
-      teamMemberId: data.teamMemberId ?? null,
-      // SCRUM-324 (E3) · aquí se cierra la cadena. Hasta hoy estas cinco no las escribía NADIE.
-      baseAmount:            data.baseAmount            ?? null,
-      vatRate:               data.vatRate               ?? null,
-      vatAmount:             data.vatAmount             ?? null,
-      providerInvoiceNumber: data.providerInvoiceNumber ?? null,
-      providerInvoiceDate:   data.providerInvoiceDate   ?? null,
-      // SCRUM-1103 · igual criterio: `?? null` y no `x ? … : null`, porque un tipo 0 % legítimo
-      // es falsy y el atajo lo leería como «no se sabe».
-      retencionPracticadaTipo:  data.retencionPracticadaTipo  ?? null,
-      retencionPracticadaCuota: data.retencionPracticadaCuota ?? null,
-    },
+  // SCRUM-2013 · con trabajo, el alta toma el cerrojo de ESE trabajo en su transacción: contra un
+  // DELETE /admin/jobs/:id simultáneo, o el gasto nace y el borrado lo ve (409), o el trabajo ya no está y
+  // no nace nada (el mismo `job_not_found` de `assertRefsOwned`). Sin trabajo, como siempre.
+  const gasto = await prisma.$transaction(async (tx) => {
+    if (data.jobId != null) await bloquearTrabajoParaHijoDelGasto(tx, data.jobId, merchantId);
+    return tx.expense.create({
+      data: {
+        merchantId,
+        quoteId:      data.quoteId     ?? null,
+        jobId:        data.jobId       ?? null, // SCRUM-1898
+        providerId:   data.providerId  ?? null,
+        concept:      data.concept,
+        amount:       data.amount,
+        currency:     data.currency    ?? 'EUR',
+        category:     data.category    ?? 'otros',
+        date:         data.date        ?? new Date(),
+        notes:        data.notes       ?? null,
+        receiptData:  data.receiptData ?? null,
+        teamMemberId: data.teamMemberId ?? null,
+        // SCRUM-324 (E3) · aquí se cierra la cadena. Hasta hoy estas cinco no las escribía NADIE.
+        baseAmount:            data.baseAmount            ?? null,
+        vatRate:               data.vatRate               ?? null,
+        vatAmount:             data.vatAmount             ?? null,
+        providerInvoiceNumber: data.providerInvoiceNumber ?? null,
+        providerInvoiceDate:   data.providerInvoiceDate   ?? null,
+        // SCRUM-1103 · igual criterio: `?? null` y no `x ? … : null`, porque un tipo 0 % legítimo
+        // es falsy y el atajo lo leería como «no se sabe».
+        retencionPracticadaTipo:  data.retencionPracticadaTipo  ?? null,
+        retencionPracticadaCuota: data.retencionPracticadaCuota ?? null,
+      },
+      });
   });
   await guardarNifDelProveedor(merchantId, data);
   return gasto;
+}
+
+/** SCRUM-2013 · el cerrojo del trabajo, con el «no existe» del gasto: `ExpenseRefError('job_not_found')`. */
+async function bloquearTrabajoParaHijoDelGasto(tx: TxConCerrojo, jobId: number, merchantId: number) {
+  try {
+    await bloquearTrabajoParaHijo(tx, jobId, merchantId);
+  } catch (err) {
+    if (err instanceof TrabajoDesaparecidoError) throw new ExpenseRefError('job_not_found');
+    throw err;
+  }
 }
 
 /**
@@ -586,7 +603,12 @@ export async function updateExpense(merchantId: number, id: number, data: Partia
   // antes del `update` y va a la ficha del proveedor que el gasto tenga DESPUÉS de editarlo — si la
   // misma edición cambia de proveedor, al nuevo.
   const { nifProveedor, ...campos } = data;
-  const actualizado = await prisma.expense.update({ where: { id }, data: campos });
+  // SCRUM-2013 · ENLAZAR un gasto a un trabajo es, para el borrado del trabajo, lo mismo que crearlo ahí: el
+  // mismo cerrojo, en la misma transacción que el UPDATE. Sin `jobId` nuevo, como siempre.
+  const actualizado = await prisma.$transaction(async (tx) => {
+    if (data.jobId != null) await bloquearTrabajoParaHijoDelGasto(tx, data.jobId, merchantId);
+    return tx.expense.update({ where: { id }, data: campos });
+  });
   await guardarNifDelProveedor(merchantId, { providerId: actualizado.providerId, nifProveedor });
   return actualizado;
 }

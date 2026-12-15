@@ -29,6 +29,7 @@ import { leerDesplazamientos, leerKilometros } from '../../domain/parteRango'; /
 import { seesAllJobs, seesOnlyOwnJobs, adminOnlyParteField } from '../../../../core/http/roleCapabilities';
 import { esSuyoElTrabajo, SELECT_DUENOS, whereSuyoElTrabajo } from '../../domain/accesoAlTrabajo'; // SCRUM-992
 import { requireRole } from '../../../../core/http/authMiddleware';
+import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError } from '../../domain/cerrojoDelTrabajo'; // SCRUM-2013
 import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica'; // SCRUM-1994b
 import { cuentaDeGastosDelTrabajo, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-1994b
 import { randomUUID } from 'node:crypto';
@@ -499,6 +500,9 @@ router.post('/', async (req: any, res) => {
     }
 
     const { creado, empezado } = await prisma.$transaction(async (tx) => {
+      // SCRUM-2013 · el cerrojo del trabajo, PRIMERO: contra un DELETE /admin/jobs/:id simultáneo, o nace el
+      // parte y el borrado lo ve (409), o el trabajo ya no está y aquí no nace nada (404 de abajo).
+      if (jobId !== null) await bloquearTrabajoParaHijo(tx, jobId, req.merchantId!);
       // Ver `parteNumero.ts` para lo que esta reserva SÍ garantiza y lo que NO.
       const yaHay = await tx.parteTrabajo.findMany({
         where: { merchantId: req.merchantId },
@@ -547,6 +551,8 @@ router.post('/', async (req: any, res) => {
     }
     return res.status(201).json(serializeParteParaElTecnico(creado));
   } catch (err: any) {
+    // SCRUM-2013 · el trabajo se borró mientras esperábamos su cerrojo: el mismo «no existe» de arriba.
+    if (err instanceof TrabajoDesaparecidoError) return res.status(404).json({ error: 'job_not_found' });
     console.error('[POST /admin/partes]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
