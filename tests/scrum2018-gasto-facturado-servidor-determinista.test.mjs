@@ -73,9 +73,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2018 · ⑤ POST /quote/create exige antes de pedir número y contesta el texto firmado',
   },
   {
-    fichero: 'src/modules/system/app/routes/quotesAdmin.routes.ts',
-    de: "    if (esErrorGastoYaFacturado(err)) {\n      return res.status(409).json({ error: ERROR_GASTO_YA_FACTURADO, gastoIds: err.gastoIds });\n    }\n    return res.status(500).json({ error: 'internal_error' });\n  }\n});",
-    a: "    return res.status(500).json({ error: 'internal_error' });\n  }\n});",
+    fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    de: "    if (esErrorGastoYaFacturado(err)) {\n      return res.status(409).json({ error: ERROR_GASTO_YA_FACTURADO, gastoIds: err.gastoIds });\n    }\n",
+    a: '',
     cae: 'SCRUM-2018 · ④ cada boca de admin traduce el rechazo a 409 gasto_ya_facturado junto a su «sin líneas» (menos la R1)',
   },
 ];
