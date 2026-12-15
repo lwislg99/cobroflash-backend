@@ -26,7 +26,7 @@ export const ERROR_GASTO_YA_FACTURADO = 'gasto_ya_facturado';
  * Lo que lee el profesional cuando GUARDA un presupuesto con un gasto ya facturado (`POST /quote/create`).
  * Al emitir no se usa: allí el rechazo va sin `message`, como lo acordado para las bocas de admin.
  */
-// APROBADO por el orquestador por delegación del fundador el 15-dic-2026 (SCRUM-1656 y SCRUM-2018)
+// APROBADO por el orquestador por delegación del fundador el 15-dic-2026 (SCRUM-2018 comentario 23670; delegación registrada en SCRUM-1656)
 export const COPY_GUARDAR_GASTO_YA_FACTURADO =
   'No se puede guardar: este gasto ya está facturado. Quítalo del presupuesto para no cobrarlo dos veces.';
 
