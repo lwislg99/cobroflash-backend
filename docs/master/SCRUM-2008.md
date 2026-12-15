@@ -23,7 +23,7 @@ Este PR solo lleva `docs/sql/despliegue/0002-tecnicos-pueden-pasar-trabajos.sql`
 # SCRUM-2008b · ③ El técnico asignado pasa el trabajo: ruta, interruptor, hoja y rastro
 
 **Medido contra:** `origin/main` = `b6065c5cd78ecfec0a22a5da5ee14cd9a00bf3b8` · 2026-12-15T17:01:58Z
-A9: comprobación — un recambio con `` ` `` dentro de comillas dobles de PowerShell metió un CR en `jobsView.js` (`` `r `` de «`renderJobsView`»); lo cazó el recuento de bytes de A22 antes del commit. Lección: el texto con backticks se escribe con Edit o con here-string literal, nunca con "…" de PowerShell.
+A9: sin fallo que generalice — el único tropiezo fue de la herramienta: un `` `r `` dentro de comillas dobles de PowerShell metió un CR en `jobsView.js`. Lo cazó mi recuento de bytes antes del commit (scrum942 deja fuera el CR, así que no lo habría visto); la lección vive en el traspaso de S4, no en el producto.
 **Skill UI:** cargada
 Mutaciones: catálogo → tests/scrum2008-pasar-trabajo.test.mjs
 
