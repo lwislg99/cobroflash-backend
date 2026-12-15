@@ -129,8 +129,8 @@ cae 8 de 15 (cuando tenía 15 tests; base sin mutar: 15 de 15; `git diff --numst
 ## La tanda entera (15-dic-2026, punta 3b71c9662)
 
 `node scripts/tanda-entera-por-tramos.mjs`, 17 tramos de uno en uno y su `--resumen 17`: **17 de 17 vistos ·
-2.001 ficheros · 16.017 tests · 15.759 pass · 1 fail**. Los 257 restantes no son ni verdes ni rojos (saltados
-o pendientes): la herramienta no guarda sus motivos y aquí NO se afirman.
+2.001 ficheros · 16.017 tests · 15.759 pass · 1 fail**. Los 257 restantes no salen ni pass ni fail: **sin clasificar localmente, verde en el CI** (PR #3703,
+«build + tests (con banco desechable)» SUCCESS). La herramienta de tramos no guarda sus motivos y aquí no se dan por verdes.
 
 Cinco guards cayeron en las pasadas anteriores, y los cinco eran míos. Se arregló el código, no el guard
 (regla 41):
