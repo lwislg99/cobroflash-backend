@@ -32,7 +32,8 @@ const delDoc = textosDelDocumento(RAIZ);
 const HOY = {
   'heroe-f4': { total: 8, cubiertos: 5, fuera: 3 },
   'gremios': { total: 27, cubiertos: 14, fuera: 13 },
-  'comparativa': { total: 36, cubiertos: 32, fuera: 4 },
+  // SCRUM-2060b (15-dic-2026): era { total: 36, cubiertos: 32 }; se quitó la fila cobro-pendiente (5 nodos, todos cubiertos).
+  'comparativa': { total: 31, cubiertos: 27, fuera: 4 },
 };
 const AFIRMAN_HOY = { IDENTIDAD: 1, CONDICION: 7, CAPACIDAD: 0 };
 const GLIFOS_HOY = 6;

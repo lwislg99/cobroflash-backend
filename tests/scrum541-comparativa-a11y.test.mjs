@@ -50,10 +50,11 @@ function filas() {
 
 // ── ① EL SUELO ──────────────────────────────────────────────────────────────
 test('SCRUM-541 · SUELO: el extractor encuentra las celdas y las filas', () => {
-  assert.ok(celdas().length >= 12,
-    `🔴 CIEGO: se han encontrado ${celdas().length} celdas y se esperaban 12 (6 filas × 2). ` +
+  // SCRUM-2060b (15-dic-2026): eran 6 filas; se quitó «cobro-pendiente» con su texto firmado («Cinco situaciones…»).
+  assert.ok(celdas().length >= 10,
+    `🔴 CIEGO: se han encontrado ${celdas().length} celdas y se esperaban 10 (5 filas × 2). ` +
     'El verde de abajo no significaría «todas están etiquetadas», sino «no se miró».');
-  assert.equal(filas().length, 6, '🔴 CIEGO: no se encuentran las 6 filas de la comparativa.');
+  assert.equal(filas().length, 5, '🔴 CIEGO: no se encuentran las 5 filas de la comparativa.');
 });
 
 // ── ② LA ETIQUETA, EN CADA CELDA ────────────────────────────────────────────
