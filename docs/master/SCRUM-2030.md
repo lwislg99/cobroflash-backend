@@ -20,4 +20,4 @@ de acciones (257). Por eso un `span` acotado a 220 no cambia nada. La cura es CS
 el orquestador de Javier el 15-dic-2026, y las preguntas para el fundador están en SCRUM-2030 c.23650. J2 no tocó
 `customersView.js`. No se corrió ninguna tanda: el PR solo trae un script y documentos, y lo juzga CI.
 
-A9: aviso → cicatriz J2 «otra vez no me medí entre la lectura de Jira (134.663) y la primera medición en navegador (180.720), con el tope del encargo en 215k; el encargo no cupo y lo cerró un relevo de alcance (SCRUM-2030)» — no se pudo comprobar: ningún hook del repositorio lee el contexto a mitad de tanda
+A9: aviso → cicatriz J2 «otra vez no me medí entre la lectura de Jira (134.663) y la primera medición en navegador (180.720), con el tope del encargo en 215k; el encargo no cupo y lo cerró un relevo de alcance» — no se pudo comprobar: ningún hook del repositorio lee el contexto a mitad de tanda
