@@ -22,6 +22,81 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+// Catálogo del meta-guard (SCRUM-1387): cada mecanismo, visto en rojo dentro de este test. Lo corre también
+// `docs/master/evidencias/SCRUM-2058/mutar-2058.mjs`, que las lee de aquí.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // Sin reintentos: un solo intento contra la API.
+    fichero: 'scripts/vigia-despliegue-aviso.mjs',
+    de: 'for (let i = 1; i <= n; i++) {',
+    a: 'for (let i = 1; i <= 1; i++) {',
+    cae: 'la API que falla 2 veces contesta al 3.º intento',
+  },
+  {
+    // El CLI con los intentos agotados no da salida 1.
+    fichero: 'scripts/vigia-despliegue-aviso.mjs',
+    de: "if (!r.ok) { console.error(`gh api · NO CONTESTÓ",
+    a: "if (false) { console.error(`gh api · NO CONTESTÓ",
+    cae: 'CLI `api` con un gh que falla 3 veces',
+  },
+  {
+    // Sin margen: una ejecución de hace 13,6 h pasa por «al día».
+    fichero: 'scripts/vigia-despliegue-aviso.mjs',
+    de: 'if (ahora - tUltima <= margenH * 3.6e6) {',
+    a: 'if (ahora - tUltima <= 1e15) {',
+    cae: 'ejecución vieja (el 14-dic, 13,6 h)',
+  },
+  {
+    // Relanza otra vez en el mismo hueco.
+    fichero: 'scripts/vigia-despliegue-aviso.mjs',
+    de: 'if (relanzada) {',
+    a: 'if (false) {',
+    cae: 'si YA SE RELANZÓ en este hueco',
+  },
+  {
+    // Con el aviso abierto, relanza.
+    fichero: 'scripts/vigia-despliegue-aviso.mjs',
+    de: 'if (base.aviso !== null) {',
+    a: 'if (false) {',
+    cae: 'con el aviso YA ABIERTO no se relanza otra vez',
+  },
+  {
+    // La API sin ejecuciones se lee como «al día».
+    fichero: 'scripts/vigia-despliegue-aviso.mjs',
+    de: 'if (!lista) return ciego(',
+    a: "if (!lista) return { veredicto: 'al-dia', motivo: '', ...base } || ciego(",
+    cae: 'si la API falla, ROJO',
+  },
+  {
+    // Un relanzamiento fallido sale verde.
+    fichero: 'scripts/vigia-despliegue-aviso.mjs',
+    de: "if (relanzamiento === 'confirmado') {",
+    a: 'if (true) {',
+    cae: 'si el relanzamiento falla, Issue y ROJO',
+  },
+  {
+    // El workflow a relanzar, por variable en vez de literal.
+    fichero: '.github/workflows/vigia-del-vigia.yml',
+    de: 'gh workflow run vigia-despliegue.yml --repo',
+    a: 'gh workflow run "$WORKFLOW" --repo',
+    cae: 'un solo `gh workflow run`, con vigia-despliegue.yml LITERAL',
+  },
+  {
+    // Escritura en Actions a nivel de workflow.
+    fichero: '.github/workflows/vigia-del-vigia.yml',
+    de: 'permissions: {}',
+    a: 'permissions:\n  actions: write',
+    cae: '`actions: write` SÓLO en el job `relanzar`',
+  },
+  {
+    // Vuelve el `gh api` sin reintento en «Cerrar el aviso».
+    fichero: '.github/workflows/vigia-despliegue.yml',
+    de: 'if ! ISSUES="$(node scripts/vigia-despliegue-aviso.mjs api "repos/$REPO/issues?state=open&per_page=100" --paginate)"; then',
+    a: 'if ! ISSUES="$(gh api "repos/$REPO/issues?state=open&per_page=100" --paginate 2>/dev/null)"; then',
+    cae: '«Cerrar el aviso» pide los Issues CON reintentos',
+  },
+];
+
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MODULO = path.join(RAIZ, 'scripts', 'vigia-despliegue-aviso.mjs');
 const m = await import(pathToFileURL(MODULO).href);
