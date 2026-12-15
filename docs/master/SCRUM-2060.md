@@ -116,3 +116,33 @@ la frase firmada; si no encuentra el correo del día 12 o su asunto, dice NO SUP
 de `origin/main` («HA VUELTO «cobro integrado»…»), restaurado con el mismo hash y verde.
 
 No mira otros correos ni otras formas de prometer lo mismo: eso es de `tests/_copy-cobro-profesional.mjs` (SCRUM-1080).
+
+## SCRUM-2060e · Los términos, al día con la facturación en ON para España (SCRUM-2074)
+
+`public/terminos.html` decía en dos sitios (:26 y :58) que en España YaQu no cobra y «no emite facturas ni ningún otro
+documento de cobro» hasta que se active la facturación. Eso dejó de ser verdad el 21-nov: `INVOICING_ES_ENABLED` está en ON
+para los comercios de España, con SIF en OFF (excepción del fundador al final de la regla 24; SCRUM-1779 c.22289). Los dos
+párrafos nuevos los firmó **el fundador** (tarjeta `terminos-2074`, «si», 13:57:28Z del 15-dic-2026). No se toca nada más del
+texto legal. La fecha de «Última actualización» pasa del 22 de octubre al 15 de diciembre de 2026, como pide la propia
+página («Publicaremos cualquier cambio en esta página indicando la fecha de actualización»).
+
+| Línea | Antes | Después |
+|---|---|---|
+| :26 | «…crear cotizaciones, enviarlas por WhatsApp y recoger firmas digitales. En España, el cobro a tus clientes a través de YaQu se activará a la vez que la facturación; hasta entonces YaQu no cobra por ti y no emite facturas ni ningún otro documento de cobro. …» | «…crear presupuestos, enviarlos por WhatsApp, recoger firmas digitales y emitir facturas. En España, el cobro con tarjeta a tus clientes a través de YaQu todavía no está disponible. …» |
+| :58 | «YaQu te ayuda a generar documentos de cotización. En España, hasta que se active la facturación, YaQu no emite facturas ni ningún otro documento de cobro. La responsabilidad…» | «YaQu te ayuda a generar presupuestos y facturas. La responsabilidad…» |
+
+**Trinquetes fiscales:** ninguno cae. Corridos por nombre: SCRUM-299 (promesa de factura en copy público), 537 (afirmación
+falsa), 400 (conformidad de la landing), 1128 y 333. También los que leen las páginas legales: 329, 1756d y 1296. Ningún
+censo ni test anclaba las frases viejas (`git grep` vacío).
+
+**Test nuevo:** `tests/scrum2060e-terminos-presupuestos-y-facturas.test.mjs` exige los dos párrafos firmados LITERALES, que no
+vuelva ninguna de las dos frases retiradas (con los espacios plegados y sin mayúsculas) y que la fecha no sea anterior al
+cambio. Probado en rojo con el `terminos.html` de `origin/main`, restaurado con el mismo hash y verde.
+
+**Skill UI:** no cargada · el cambio es solo texto legal en dos `<p>` ya existentes y una fecha; no añade estilos, clases ni
+componentes.
+
+**Medido en local** (norma SCRUM-2075: la suite completa la corre el CI): build 0 · 17 ficheros vecinos 135/135 ·
+`guards:entrada` y `pre-push` en verde. `guards:visuales` quedó CORTADO por el arnés por falta de memoria en la máquina: 10 de
+10 en verde hasta `guard:vias-de-cobro`. El resto lo cubre el check obligatorio «guards de navegador» del CI (decisión del
+orquestador, 15-dic).
