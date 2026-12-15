@@ -163,3 +163,34 @@ Encargo del orquestador del 15-dic: por HTTP, solo en la 46, sin emitir nada. Pr
 
 Mientras la persona no conteste a «PVP», **todas** las filas salen `rechazada: sin_precio`. La vista previa tiene que hacer la
 pregunta ANTES de enseñar ese recuento, o dirá «0 de 3» a alguien cuyo fichero está bien.
+
+### Textos de los errores y de las preguntas: FIRMADOS
+
+Firmados por el orquestador por delegación del fundador en **SCRUM-2050, comentario 23629** (delegación registrada en
+SCRUM-1656), sobre la propuesta de la S1 del 15-dic. Dos cambios en la firma: dentro de un texto, las comillas son “ ”; y las
+respuestas de `precio_dudoso` salen del valor que trae el fichero, no son ejemplos fijos. Los copia S2 al hacer la pantalla, con
+su ficha en `docs/microcopy/`. Los marcados «= clientes» ya están firmados y en uso en `public/dashboard/js/importadorVistaPrevia.js`:
+mismo código, mismo texto.
+
+| código | texto |
+|---|---|
+| `sin_fichero` (= clientes) | No hemos recibido ningún archivo. Vuelve a elegirlo. |
+| `formato_no_admitido` | Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo. |
+| `fichero_ilegible` | No hemos podido leer el archivo. Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo. |
+| `fichero_vacio` (= clientes) | El archivo está vacío. |
+| `demasiadas_filas` (= clientes) | El archivo tiene más de {max} filas. Pártelo en varios. |
+| `mapeo_no_valido` · productos | Revisa las columnas: falta el nombre o el precio, o hay una puesta dos veces. |
+| `mapeo_no_valido` · proveedores | Revisa las columnas: falta el nombre o hay una puesta dos veces. |
+| `excluidas_no_validas` | Algo ha fallado con las filas que quitaste. Vuelve a cargar la vista previa. |
+| `iva_no_valido` | Elige qué IVA llevan los precios. |
+| `decimal_no_valido` | Dinos si el punto separa los miles o los decimales. |
+| `fichero_distinto` (= clientes) | El archivo ha cambiado desde la vista previa. Vuelve a subirlo. |
+
+| pregunta | texto | respuestas |
+|---|---|---|
+| `precio_con_o_sin_iva` | Los precios de “{cabecera}”, ¿llevan el IVA dentro? | Sí, con IVA · No, sin IVA |
+| `falta_el_iva` | ¿Qué IVA llevan los precios de tu tarifa? Lo quitamos para guardar el precio sin IVA. | los tipos que ofrezca la pantalla |
+| `precio_dudoso` | En “{valor}”, ¿el punto separa los miles o los decimales? | Miles: {valor leído como miles} € · Decimales: {valor leído como decimal} € |
+
+**PDF:** de momento no se lee (decisión del orquestador del 15-dic sobre la propuesta de la S1). Un PDF recibe
+`formato_no_admitido`. Leerlo con Gemini de pago se decide junto con el primer merchant real.
