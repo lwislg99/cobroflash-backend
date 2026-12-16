@@ -18,6 +18,13 @@ A9: sin fallo que generalice — el `restore` del control en rojo lo paró `guar
   `message` del servidor y del rótulo genérico. Una línea, en el `catch` posterior al POST: no es camino de
   emisión (el servidor no se toca; la factura no se emite por esto).
 - Servidor, esquema y camino de emisión: **no se tocan.**
+- Firmas en su línea (lo pidió el pre-push): al poner `APROBADO` sobre `clienteDistinto`, el censo de
+  SCRUM-1157 pasó a leer `TEXTOS_FACTURA_DEL_TRABAJO` por la convención y acusó las otras 7 claves como
+  «sin firma legible» (rojo en scrum1157, 1215g y 1215i). Ya estaban firmadas: R1, R3, R21 y R23f en
+  SCRUM-1656 c.23292 (`docs/microcopy/2026-12-09-SCRUM-1980-factura-del-trabajo.md`); T1-T3 en SCRUM-2014
+  c.23410 (`docs/microcopy/2026-12-11-SCRUM-2014-abrir-factura.md`). Se escribe cada firma en la línea de su
+  clave; los literales no cambian y los guards no se tocan (regla 41). Con eso, 46/46 en esos tres + 2014c,
+  601 y 1980c.
 
 ## Evidencia
 
