@@ -171,9 +171,10 @@ export const CENSO_MIN = 26; // 25 -> 26 al entrar scrum51 en el censo (migrado,
 // los PR de los dos equipos. Salen de aquí a `FUERA_DEL_PLAZO`, más abajo, CON su motivo y con su
 // propio trinquete. Siguen contados, siguen vigilados: lo único que cambia es que una fecha no
 // puede vencer por algo que no depende de nadie que pueda cumplirla.
-export const MIGRACION_PENDIENTE = [
-  'scrum17-recapitulativa.test.mjs',   // consolidación fiscal — con su dueño
-];
+// SCRUM-2078 (16-dic-2026): migrado el último, `scrum17-recapitulativa`. La lista queda VACÍA y el
+// tope en 0: desde aquí no entra ninguno nuevo (el detector de arriba lo caza), y el plazo de abajo
+// ya no puede caducar porque no queda nada que migrar.
+export const MIGRACION_PENDIENTE = [];
 
 /**
  * FUERA DEL PLAZO — crean merchants a mano A SABIENDAS, y el plazo de la migración NO les aplica.
@@ -221,7 +222,8 @@ const CLASES_FUERA_DEL_PLAZO = ['EXCEPCION_PERMANENTE', 'BLOQUEADA'];
 // una de las dos ramas. Es el escenario exacto que el assert de IGUALDAD EXACTA vino a
 // hacer ruidoso: con `<=` cualquiera de esos números habría pasado en verde, dejando
 // huecos libres.
-export const MIGRACION_MAX = 1;
+//   → 0 (SCRUM-2078, 16-dic: scrum17 migrado a withMerchant; campaña CERRADA)
+export const MIGRACION_MAX = 0;
 
 /**
  * Fecha límite. Pasada, el test falla mientras queden pendientes.
@@ -502,8 +504,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Un cuarto fichero aparcado en la lista de pendientes, sin tocar el tope.
     fichero: 'tests/scrum113-migracion-fixtures.test.mjs',
-    de: "  'scrum17-recapitulativa.test.mjs',   // consolidación fiscal — con su dueño\n];\n",
-    a: "  'scrum17-recapitulativa.test.mjs',   // consolidación fiscal — con su dueño\n  'scrum22-operario-readpath.test.mjs',\n];\n",
+    // SCRUM-2078: reanclada al cerrar la lista (vacía). Lo que apaga no cambia: meter un fichero
+    // en la lista de pendientes tiene que tumbar el ratchet.
+    de: "export const MIGRACION_PENDIENTE = [];\n",
+    a: "export const MIGRACION_PENDIENTE = ['scrum22-operario-readpath.test.mjs'];\n",
     cae: 'SCRUM-113: la lista de pendientes solo mengua (ratchet + caducidad)',
   },
   {
