@@ -3,6 +3,8 @@
 **16-dic-2026 · orquestador del equipo de Luis · carril S3 (tests), hecho por el orquestador con
 todas las sesiones paradas.**
 
+**Medido contra:** `origin/main` = `db9c2d9e522021436eb28839edf06387ee6765f9` · 2026-12-16T09:15:55Z
+
 ## Qué pasó
 
 `tests/scrum113-migracion-fixtures.test.mjs` cayó el 16-dic: «CADUCÓ el plazo para migrar los tests

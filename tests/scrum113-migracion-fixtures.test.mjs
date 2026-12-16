@@ -504,8 +504,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Un cuarto fichero aparcado en la lista de pendientes, sin tocar el tope.
     fichero: 'tests/scrum113-migracion-fixtures.test.mjs',
-    de: "  'scrum17-recapitulativa.test.mjs',   // consolidación fiscal — con su dueño\n];\n",
-    a: "  'scrum17-recapitulativa.test.mjs',   // consolidación fiscal — con su dueño\n  'scrum22-operario-readpath.test.mjs',\n];\n",
+    // SCRUM-2078: reanclada al cerrar la lista (vacía). Lo que apaga no cambia: meter un fichero
+    // en la lista de pendientes tiene que tumbar el ratchet.
+    de: "export const MIGRACION_PENDIENTE = [];\n",
+    a: "export const MIGRACION_PENDIENTE = ['scrum22-operario-readpath.test.mjs'];\n",
     cae: 'SCRUM-113: la lista de pendientes solo mengua (ratchet + caducidad)',
   },
   {
