@@ -98,3 +98,50 @@ Error propio: subí a 44 px los tres botones de la fila, que la decisión del fu
 lo cazó antes de empujar y se quitó la regla, no el test.
 
 A9: comprobación → `tests/scrum1847-clientes-44.test.mjs`
+
+## SCRUM-2030b · Las dos líneas de J2 · jv-j2gy · 16-dic-2026
+
+**Medido contra:** `origin/main` = `db9c2d9e522021436eb28839edf06387ee6765f9` · 2026-12-16T08:45:42Z
+
+Encargo del orquestador J (c.23697) sobre lo que pidió el orquestador de Luis en c.23688 («las dos líneas de J2 en
+customersView.js»), después de su decisión de c.23681 y del CSS de S2 (#3717, merge `699f22454`, ancestro de la base:
+comprobado con `git merge-base --is-ancestor`). Dos líneas en `public/dashboard/js/customersView.js`, y solo esas:
+
+- la nota: `max-width:220px` → `max-width:200px`;
+- las acciones: fuera `display:flex;` del `cssText` de `actionsDiv` (queda `gap:6px;align-items:center`). Desde 641 px la
+  rejilla de dos columnas la pone el bloque de S2 en `public/dashboard/css/styles.css`; por debajo, la regla de
+  `.table--stack-mobile` para las acciones ya pone `display:flex`, y el `gap:6px` en línea sigue mandando.
+
+Medido con `scripts/guard-clientes-1366.mjs` (Edge, 1366×860 y 390×844, 5 clientes de ejemplo). El control positivo dijo
+«ancho: lo vio · alto: lo vio» en las dos pasadas.
+
+| 1366×860 | base `db9c2d9e5` (CSS de S2, sin estas dos líneas) | después |
+|---|---|---|
+| fila #5 con nota / sin nota | 171 / 113 px | 113 / 113 px |
+| tabla / caja | 1068 / 1068 | 1068 / 1068 |
+| botones de la fila #5 (x; tope 1341) | Editar 1102-1163 · Portal 1169-1230 · Historial 1236-1331, en una fila | Editar 1169-1263 · Portal 1269-1331 · Historial 1169-1263, en dos filas |
+| veredicto del guard | 1 hallazgo (① la nota cambia la fila) → salida 1 | 0 hallazgos → salida 0 |
+
+A 390×844, el después es idéntico byte a byte a `antes.txt` (2 de 2 líneas): fila 179, tabla 364 = caja 364, Editar 40-101 ·
+Portal 107-169 · Historial 175-269. La base a 390 no la comparé.
+
+Salidas íntegras: `docs/master/evidencias/SCRUM-2030/base-2030b.txt` y `docs/master/evidencias/SCRUM-2030/despues.txt`. La
+base se midió devolviendo las dos líneas a su valor en el árbol (diff contra HEAD vacío) y volviéndolas a poner;
+`despues.txt` es una pasada nueva sobre el fichero final.
+
+Discrepancia sin explicar: la cifra que dio el orquestador de Luis (medida por S2) era «fila con nota 119 = fila sin nota
+119»; aquí sale 113 = 113. El criterio del guard se cumple igual. Por qué difiere la altura no lo he medido.
+
+**Skill UI:** cargada (`yaqu-premium-ui`, esta sesión, antes de editar): sin tokens nuevos ni estilos nuevos. Quita un estilo
+en línea y baja un valor que ya existía. Un componente (la lista de Clientes) y ningún texto nuevo.
+
+Tests (`node --test`, TAP a un fichero fuera del árbol): los 50 de `grep -l customersView tests/*.test.mjs`, más scrum2030,
+scrum1847, scrum1294, scrum267, scrum189 y scrum742: 55 ficheros, 546 de 546 casos, 0 fallos, 0 saltados. Necesitan `dist/`:
+`npm run build`, salida 0. El patrón `scrum189*` del encargo casa también con 12 ficheros de `scrum1892` a `scrum1899`; lo
+anclé con guion (`scrum189-*`). La suite entera NO la corrí: no cabía en el tope de contexto del encargo.
+
+Error propio: lancé la primera tanda sin `dist/`. Lo había mirado con `ls dist | head` y leí el `$?`, que era el del `head`.
+Salieron 51 rojos (42 `MODULE_NOT_FOUND`). Los agrupé por mensaje antes de atribuirlos, compilé y la tanda salió entera en
+verde.
+
+A9: aviso → A10 «El código de salida es el del último tramo de la tubería.» — no se pudo comprobar: el comando se teclea en la consola, que ningún guard del repositorio ve

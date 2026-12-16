@@ -829,7 +829,7 @@ function renderCustomersView(container) {
         if (conDinero) celdaDePendiente(addCell(tr, "", (FC.claseDeColumna("pendiente", columnasEncendidas) + " cell-pendiente").trim()), c);
         celdaDeCorreo(addCell(tr, "", FC.claseDeColumna("email", columnasEncendidas)), c);
         const notesCell = addCell(tr, c.notes || "", FC.claseDeColumna("notas", columnasEncendidas));
-        notesCell.style.cssText += "max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)";
+        notesCell.style.cssText += "max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)";
         if (c.notes) notesCell.title = c.notes;
         // SCRUM-580 (CONT-07) · las etiquetas, con `.badge .badge-slate` — el componente que YA
         // existe en el inventario. Cero tokens nuevos y cero estilos inventados.
@@ -867,7 +867,7 @@ function renderCustomersView(container) {
         const tdActions = document.createElement("td");
         tdActions.className = "cell-actions";
         const actionsDiv = document.createElement("div");
-        actionsDiv.style.cssText = "display:flex;gap:6px;align-items:center";
+        actionsDiv.style.cssText = "gap:6px;align-items:center";
 
         const editBtn = createElement("button", "btn-secondary btn-sm", "Editar");
         editBtn.type = "button";
