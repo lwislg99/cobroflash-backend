@@ -52,19 +52,15 @@ const TEXTOS_FACTURA_DEL_TRABAJO = Object.freeze({
   boton: 'Factura del trabajo',                                             // R1
   titulo: '¿Qué entra en la factura?',                                      // R3
   abrir: 'Abrir factura',                                                   // T1 (sustituye a R18 aquí)
-  // T2: singular «1 parte», «1 gasto»; sin partes o sin gastos se omite su tramo (SCRUM-2040 b, c.23636).
-  // Sin título queda «Del trabajo · 1 parte» (SCRUM-2040 c: se queda como está).
+  // T2: singular «1 parte», «1 gasto»; sin gastos se omite su tramo.
   delTrabajo: (titulo, n, m) => [
     ['Del trabajo', String(titulo || '').trim()].filter(Boolean).join(' '),
-    ...(n > 0 ? [`${n} ${n === 1 ? 'parte' : 'partes'}`] : []),
+    `${n} ${n === 1 ? 'parte' : 'partes'}`,
     ...(m > 0 ? [`${m} ${m === 1 ? 'gasto' : 'gastos'}`] : []),
   ].join(' · '),
   cambiar: 'Cambiar lo elegido',                                            // T3
   seCruzo: 'Algo de lo elegido se ha facturado mientras tanto. Vuelve a cargar la lista.', // R21
   vacio: 'Este trabajo no tiene partes firmados ni gastos por facturar.',   // R23f
-  // SCRUM-2040 a · 409 `cliente_distinto_del_trabajo`. APROBADO por el orquestador por delegación del
-  // fundador el 15-dic-2026 (SCRUM-2040 comentario 23636). Lo pinta el aviso de siempre del editor.
-  clienteDistinto: 'Esta factura tiene que ir al mismo cliente que el trabajo. Cambia el cliente o factura desde el trabajo correcto.',
 });
 
 // Textos que YA existían: se reutilizan tal cual.
@@ -481,9 +477,8 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
   //   ata las líneas a los partes (D1-A): lo que queda marcado es lo ELEGIDO, y por eso la tira (T2) cuenta
   //   `parteIds`/`gastoIds`, nunca las líneas.
   // · El «borrador» es el editor abierto (D4): no se guarda nada hasta «Emitir factura».
-  // · Errores: solo los códigos del contrato. El cruce (`trabajo_algo_ya_facturado`) lo dice la tira con
-  //   R21 y deja «Emitir» apagado; `cliente_distinto_del_trabajo` lleva su frase firmada (SCRUM-2040 a) en
-  //   el aviso de siempre del editor; cualquier otro, el aviso de siempre con su rótulo de siempre.
+  // · Errores: solo los códigos del contrato, 0 textos nuevos. El cruce (`trabajo_algo_ya_facturado`) lo
+  //   dice la tira con R21 y deja «Emitir» apagado; cualquier otro lo dice el editor con su aviso de siempre.
   function abrirEditor(partesElegidos, gastosElegidos) {
     // Sin el editor o sin los rótulos del documento no hay «Emitir factura» que pintar (fail-closed).
     if (typeof window.renderQuotesView !== 'function' || !window.rotulosDelDocumento) return;
@@ -541,9 +536,6 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
           cruce.hidden = false;
           // El editor no pinta su aviso genérico y deja «Emitir» apagado: lo elegido ya no vale.
           e.atendidoPorElTrabajo = true;
-        } else if (e && e.code === 'cliente_distinto_del_trabajo') {
-          // SCRUM-2040 a · su frase firmada, en el aviso de siempre del editor; se puede reintentar.
-          e.avisoDelTrabajo = TF.clienteDistinto;
         }
         throw e;
       }
