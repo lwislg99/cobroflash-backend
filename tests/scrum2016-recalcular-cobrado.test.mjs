@@ -18,9 +18,16 @@ import { spawnSync } from 'node:child_process';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'scripts/_recalcular-cobrado.mjs',
-    de: '  return Boolean(env.RAILWAY_PROJECT_ID || env.RAILWAY_ENVIRONMENT_ID);',
+    de: '  if (!env.RAILWAY_REPLICA_ID) return false;\n  return Boolean(env.RAILWAY_PROJECT_ID || env.RAILWAY_ENVIRONMENT_ID);',
     a: '  return true;',
     cae: 'SCRUM-2016 · ① fuera de Railway se niega, sale 2 y no conecta',
+  },
+  {
+    // SCRUM-2077: sin la réplica, el entorno de `railway run` (PROJECT_ID y ENVIRONMENT_ID) vuelve a pasar por dentro.
+    fichero: 'scripts/_recalcular-cobrado.mjs',
+    de: '  if (!env.RAILWAY_REPLICA_ID) return false;\n',
+    a: '',
+    cae: 'SCRUM-2077 · `railway run` no es el contenedor: con sus 7 variables sale 2 y no conecta',
   },
   {
     fichero: 'scripts/recalcular-cobrado-2016.mjs',
@@ -68,6 +75,26 @@ function entornoLimpio(extra = {}) {
 const INALCANZABLE = 'postgresql://nadie:nada@127.0.0.1:1/no_existe_test';
 const correr = (args, env) => spawnSync(process.execPath, [GUION, ...args], { cwd: RAIZ, env, encoding: 'utf8', timeout: 60000 });
 
+// SCRUM-2077 · LOS NOMBRES MEDIDOS (solo nombres; los VALORES de aquí son inventados, ninguno es real).
+// B · lo que inyecta `railway run` en el PC (medida B, SCRUM-2077 c.23718, proyecto vacío): 7 nombres.
+const LISTA_B_RAILWAY_RUN = [
+  'RAILWAY_PROJECT_NAME', 'RAILWAY_ENVIRONMENT_NAME', 'RAILWAY_ENVIRONMENT', 'RAILWAY_ENVIRONMENT_ID',
+  'RAILWAY_SERVICE_ID', 'RAILWAY_PROJECT_ID', 'RAILWAY_SERVICE_NAME',
+];
+// A · lo que hay DENTRO del contenedor de producción (medida A, `railway ssh`, SCRUM-2077 c.23711): 27 nombres.
+const LISTA_A_CONTENEDOR = [
+  'RAILWAY_BETA_ENABLE_RUNTIME_V2', 'RAILWAY_DEPLOYMENT_DRAINING_SECONDS', 'RAILWAY_DEPLOYMENT_ID',
+  'RAILWAY_ENVIRONMENT', 'RAILWAY_ENVIRONMENT_ID', 'RAILWAY_ENVIRONMENT_NAME', 'RAILWAY_GIT_AUTHOR',
+  'RAILWAY_GIT_BRANCH', 'RAILWAY_GIT_COMMIT_MESSAGE', 'RAILWAY_GIT_COMMIT_SHA', 'RAILWAY_GIT_REPO_NAME',
+  'RAILWAY_GIT_REPO_OWNER', 'RAILWAY_PRIVATE_DOMAIN', 'RAILWAY_PROJECT_ID', 'RAILWAY_PROJECT_NAME',
+  'RAILWAY_PUBLIC_DOMAIN', 'RAILWAY_REPLICA_ID', 'RAILWAY_REPLICA_REGION', 'RAILWAY_SERVICE_COBROFLASH_BACKEND_URL',
+  'RAILWAY_SERVICE_ID', 'RAILWAY_SERVICE_NAME', 'RAILWAY_SERVICE_YAQU_STAGING_URL', 'RAILWAY_SNAPSHOT_ID',
+  'RAILWAY_STATIC_URL', 'RAILWAY_VOLUME_ID', 'RAILWAY_VOLUME_MOUNT_PATH', 'RAILWAY_VOLUME_NAME',
+];
+const inventado = (nombres) => Object.fromEntries(nombres.map((n, i) => [n, `inventado-${i}`]));
+/** «Dentro de Railway» simulado: el contenedor de la medida A, con valores inventados. */
+const DENTRO = inventado(LISTA_A_CONTENEDOR);
+
 test('SCRUM-2016 · ① fuera de Railway se niega, sale 2 y no conecta', () => {
   const r = correr([], entornoLimpio({ DATABASE_URL: INALCANZABLE }));
   assert.equal(r.status, 2, `salida ${r.status}\n${r.stdout}\n${r.stderr}`);
@@ -76,14 +103,14 @@ test('SCRUM-2016 · ① fuera de Railway se niega, sale 2 y no conecta', () => {
   assert.doesNotMatch(r.stdout + r.stderr, /127\.0\.0\.1:1|nadie:nada/, '🔴 ha impreso la URL');
   // CONTROL POSITIVO de la negación de arriba (SCRUM-237): DENTRO de Railway (simulado), con la misma base
   // inalcanzable, el guion SÍ intenta conectar, y entonces lo dice. Sin esto, «no dice FALLO» no probaría nada.
-  const dentro = correr([], entornoLimpio({ RAILWAY_PROJECT_ID: 'prueba', DATABASE_URL: INALCANZABLE }));
+  const dentro = correr([], entornoLimpio({ ...DENTRO, DATABASE_URL: INALCANZABLE }));
   assert.equal(dentro.status, 1, `${dentro.stdout}\n${dentro.stderr}`);
   assert.match(dentro.stdout + dentro.stderr, /FALLO|P1001|Can't reach/i, 'el control: conectando a una base que no existe, falla y lo dice');
   assert.doesNotMatch(dentro.stdout + dentro.stderr, /nadie:nada/, '🔴 ha impreso la URL con su llave');
   assert.match(dentro.stdout, /EN SECO/, 'el control: sin argumentos es la pasada en seco');
   assert.match(dentro.stdout, /destino : [^\n]*no_existe_test/, 'dice contra qué base corre (host/base, sin llave)');
   // SCRUM-746 · dentro de Railway, una URL que no se puede LEER no conecta: sale 2 antes de intentarlo.
-  const ilegible = correr([], entornoLimpio({ RAILWAY_PROJECT_ID: 'prueba', DATABASE_URL: 'esto no es una url' }));
+  const ilegible = correr([], entornoLimpio({ ...DENTRO, DATABASE_URL: 'esto no es una url' }));
   assert.equal(ilegible.status, 2, `${ilegible.stdout}\n${ilegible.stderr}`);
   assert.match(ilegible.stderr, /no se puede leer/);
   assert.doesNotMatch(ilegible.stdout + ilegible.stderr, /FALLO|P1001|Can't reach/i, '🔴 con la URL ilegible ha intentado conectar');
@@ -91,6 +118,29 @@ test('SCRUM-2016 · ① fuera de Railway se niega, sale 2 y no conecta', () => {
   const w = correr(['--escribir', '--confirmar', '1'], entornoLimpio({ DATABASE_URL: INALCANZABLE }));
   assert.equal(w.status, 2);
   assert.match(w.stderr, /fuera de Railway/);
+});
+
+test('SCRUM-2077 · `railway run` no es el contenedor: con sus 7 variables sale 2 y no conecta', async () => {
+  // El instrumento declara su población: si las listas no tienen el tamaño medido, el test no mide lo que dice.
+  assert.equal(new Set(LISTA_B_RAILWAY_RUN).size, 7, 'la lista B medida tiene 7 nombres');
+  assert.equal(new Set(LISTA_A_CONTENEDOR).size, 27, 'la lista A medida tiene 27 nombres');
+  assert.ok(LISTA_B_RAILWAY_RUN.every((n) => LISTA_A_CONTENEDOR.includes(n)), 'B ⊂ A: lo de `railway run` también está dentro');
+  const { dentroDeRailway } = await modulo();
+  assert.equal(dentroDeRailway(inventado(LISTA_B_RAILWAY_RUN)), false, '🔴 se cree dentro de Railway con lo que inyecta `railway run`');
+  assert.equal(dentroDeRailway(DENTRO), true, 'el control: con el entorno del contenedor, sí está dentro');
+  // La réplica sola no basta: se exige ADEMÁS lo que ya se exigía (proyecto o entorno).
+  assert.equal(dentroDeRailway({ RAILWAY_REPLICA_ID: 'inventado' }), false);
+  // El guion entero, con la misma base inalcanzable: con B se niega ANTES de conectar.
+  const run = correr([], entornoLimpio({ ...inventado(LISTA_B_RAILWAY_RUN), DATABASE_URL: INALCANZABLE }));
+  assert.equal(run.status, 2, `🔴 con el entorno de \`railway run\` no sale 2: salida ${run.status}\n${run.stdout}\n${run.stderr}`);
+  assert.match(run.stderr, /fuera de Railway/);
+  assert.doesNotMatch(run.stdout + run.stderr, /FALLO|P1001|Can't reach/i, '🔴 con el entorno de `railway run` ha intentado conectar');
+  assert.doesNotMatch(run.stdout + run.stderr, /127\.0\.0\.1:1|nadie:nada/, '🔴 ha impreso la URL');
+  // CONTROL POSITIVO: con las 27 del contenedor, el mismo guion SÍ pasa a conectar (y falla porque la base no existe).
+  const cont = correr([], entornoLimpio({ ...DENTRO, DATABASE_URL: INALCANZABLE }));
+  assert.equal(cont.status, 1, `${cont.stdout}\n${cont.stderr}`);
+  assert.match(cont.stdout + cont.stderr, /FALLO|P1001|Can't reach/i, 'el control: dentro del contenedor intenta conectar');
+  assert.doesNotMatch(cont.stdout + cont.stderr, /nadie:nada/, '🔴 ha impreso la URL con su llave');
 });
 
 test('SCRUM-2016 · ② en seco por defecto; escribir pide --escribir y --confirmar N; lo desconocido se rechaza', async () => {
@@ -107,7 +157,7 @@ test('SCRUM-2016 · ② en seco por defecto; escribir pide --escribir y --confir
   assert.equal(h.status, 0, h.stderr);
   assert.match(h.stdout, /--escribir --confirmar/);
   // Dentro de Railway (simulado) con argumentos malos: sale 2 ANTES de conectar.
-  const m = correr(['--escribir'], entornoLimpio({ RAILWAY_PROJECT_ID: 'prueba', DATABASE_URL: INALCANZABLE }));
+  const m = correr(['--escribir'], entornoLimpio({ ...DENTRO, DATABASE_URL: INALCANZABLE }));
   assert.equal(m.status, 2, `${m.stdout}\n${m.stderr}`);
   assert.doesNotMatch(m.stdout + m.stderr, /FALLO|P1001|Can't reach/i);
 });
