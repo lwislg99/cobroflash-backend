@@ -11,6 +11,7 @@ const MADRID = 'Europe/Madrid';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113 · SCRUM-2078: el último pendiente
 import {
   groupByRotura,
   validarConsolidacion,
@@ -151,17 +152,15 @@ test('SCRUM-17: consolidar → rotura por mes (N facturas), IVA mixto, guards, t
   // SCRUM-81: tras alinear allocateInvoiceNumber con merchant.flags, el modo fiscal se obtiene con
   // el caso REAL —un merchant ES + override INVOICING_ES_ENABLED (Parte P)— en vez del apaño de
   // país no-ES. El gate del endpoint y la numeración ahora coinciden. ES sin flag → 'receipt'.
-  const mkMerchant = (tag, fiscal) =>
-    prisma.merchant.create({
-      data: {
-        name: `QA S17 ${tag}`, country: 'ES', email: `qa-s17-${tag}-${stamp}@test.local`,
-        onboardingCompleted: true, planExpiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000),
-        ...(fiscal ? { flags: { INVOICING_ES_ENABLED: true }, llevaLibrosPorSii: false } : {}),
-      },
-    });
-  const mA = await mkMerchant('A', true);   // fiscal (ES + override de flag)
-  const mR = await mkMerchant('R', false);  // receipt (ES sin flag)
-  const mB = await mkMerchant('B', true);   // otro merchant (tenancy)
+  // SCRUM-2078 (plazo de SCRUM-113 caducado el 15-dic): nacían creados a mano (sin el fixture) y se
+  // borraban a mano en el `finally`. Pasan a `withMerchant`, que evita el id del demo y los borra
+  // con TODAS sus tablas aunque el caso reviente. Mismos datos que antes; `country` y
+  // `onboardingCompleted` los pone el fixture. Migración que ya hizo el borrador #2392 (876h).
+  const datosMerchant = (tag, fiscal) => ({
+    name: `QA S17 ${tag}`, email: `qa-s17-${tag}-${stamp}@test.local`,
+    planExpiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000),
+    ...(fiscal ? { flags: { INVOICING_ES_ENABLED: true }, llevaLibrosPorSii: false } : {}),
+  });
 
   const mkCtx = async (merchant, tipoOperacion = 'OPERACIONES_SUELTAS') => {
     const customer = await prisma.customer.create({ data: { merchantId: merchant.id, name: `Cli ${merchant.id}`, phone: telefonoPorReloj(7, stamp + merchant.id) } });
@@ -179,8 +178,11 @@ test('SCRUM-17: consolidar → rotura por mes (N facturas), IVA mixto, guards, t
   const post = (cookie, jobId, albaranIds) =>
     pedirSinAgente(`${base}/admin/jobs/${jobId}/consolidar-albaranes`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ albaranIds }) });
 
-  const merchantIds = [mA.id, mR.id, mB.id];
+  // A fiscal (ES + override de flag) · R receipt (ES sin flag) · B otro merchant (tenancy).
   try {
+    await withMerchant(prisma, datosMerchant('A', true), (mA) =>
+      withMerchant(prisma, datosMerchant('R', false), (mR) =>
+        withMerchant(prisma, datosMerchant('B', true), async (mB) => {
     const cookieA = await mkCookie(mA.id);
 
     // ── (1) HAPPY: 2 meses → 2 facturas; marzo con IVA MIXTO (21%+10%) ──────────
@@ -247,13 +249,8 @@ test('SCRUM-17: consolidar → rotura por mes (N facturas), IVA mixto, guards, t
     assert.equal(rTen.status, 404, 'merchant B no accede al Job de A');
 
     console.log('✔ SCRUM-17: rotura 2 meses→2 facturas · IVA mixto 218.90 · refs · re-facturar 409 · SIN_VALORAR 400 · TRABAJO_UNICO 409 · receipt 409 · tenancy 404.');
+        })));
   } finally {
-    await prisma.invoice.deleteMany({ where: { merchantId: { in: merchantIds } } });
-    await prisma.albaran.deleteMany({ where: { merchantId: { in: merchantIds } } });
-    await prisma.job.deleteMany({ where: { merchantId: { in: merchantIds } } });
-    await prisma.customer.deleteMany({ where: { merchantId: { in: merchantIds } } });
-    await prisma.authSession.deleteMany({ where: { merchantId: { in: merchantIds } } });
-    await prisma.merchant.deleteMany({ where: { id: { in: merchantIds } } });
     server.close();
     await prisma.$disconnect();
   }
