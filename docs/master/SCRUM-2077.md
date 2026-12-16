@@ -4,7 +4,7 @@
 
 > S1 (relevo), 16-dic-2026. Encargo del orquestador del mismo día. Sale de SCRUM-2016, punto 1.
 
-A9: sin fallo que generalice.
+A9: sin fallo que generalice — el hueco estaba medido (listas A y B) y el arreglo es una condición de entrada con su rojo y su control.
 
 ## El hueco (medido, no deducido)
 
@@ -50,7 +50,11 @@ Catálogo corrido entero con BASE sin mutar en verde: **7 mutaciones · 7 muerta
 línea de la réplica) tumba el caso de SCRUM-2077; la del `return true` se ajustó a las dos líneas nuevas
 y sigue tumbando el ①.
 
-## `scripts/aplicar-sql-despliegue.mjs:87` — NO va en este cambio (PARADA, pendiente de medir)
+## `scripts/aplicar-sql-despliegue.mjs:87` — NO va en este cambio: pendiente en SCRUM-2082
+
+Decisión del orquestador (16-dic, respuesta a S1): se empuja solo la mitad del recálculo; esta mitad
+queda **pendiente de medir los nombres `RAILWAY_*` dentro del Pre-deploy**, en **SCRUM-2082** (lo abrió
+el orquestador), con el comando de abajo.
 
 Tiene el mismo hueco. **No se toca hasta medir que el Pre-deploy Command lleva `RAILWAY_REPLICA_ID`**:
 la lista A se tomó en el contenedor EN MARCHA, no en el Pre-deploy, que Railway corre aparte antes de
@@ -65,5 +69,6 @@ Además, `docs/equipo/dos-equipos.md` §3.3 pone `aplicar-sql-despliegue.mjs` en
 
 Qué hace falta medir (solo NOMBRES, nunca valores): la lista `RAILWAY_*` dentro de un Pre-deploy
 Command, sin tocar producción — p. ej. en el servicio de staging o en el proyecto vacío de la medida B,
-con un Pre-deploy que imprima `Object.keys(process.env).filter(k => k.startsWith('RAILWAY_')).sort()`
-y leyendo su log de despliegue.
+con este Pre-deploy, y leyendo su log de despliegue:
+
+    node -e "console.log(Object.keys(process.env).filter(k=>k.startsWith('RAILWAY_')).sort().join(' '))"
