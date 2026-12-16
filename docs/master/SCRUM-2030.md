@@ -173,3 +173,61 @@ Autorización: GO orquestador J, Jira SCRUM-2030 c.23701, sobre c.23681 y c.2368
 Error propio: la primera inyección en `customersView.js` la hice antes de cargar la skill `yaqu-premium-ui`, que el encargo pedía; la cargué antes de deshacerla.
 
 A9: aviso → cicatriz J2 «otra vez toqué `customersView.js` (la inyección temporal del control positivo) antes de cargar la skill `yaqu-premium-ui` que el encargo pedía; es la tercera línea de J2 con lo mismo» — no se pudo comprobar: qué skill se ha cargado antes de un Edit no lo ve ningún hook del repositorio
+
+## SCRUM-2030c · Paso 3 de S2: el guard, registrado · 16-dic-2026
+
+**Medido contra:** `origin/main` = `7a74d999e8ac3ed3e14df7bce1c5aa204700286b` · 2026-12-16T16:25:17Z (cabecera `Date:` de GitHub)
+
+Encargo del orquestador de Luis (16-dic): (a) medir por qué la fila con nota salió de 119 px en la medida de S2 (c.23681) y
+de 113 px en la de J2 (c.23698), y (b) con eso cuadrado, registrar `scripts/guard-clientes-1366.mjs` y sacarlo de
+`DECLARADOS` en `tests/scrum711-guards-sin-sitio.test.mjs`, visto en rojo sin el arreglo de 2030b y en verde con él.
+
+**(a) 119 frente a 113: la diferencia es el alto de los botones.** Sonda de una vez, en git:
+`docs/master/evidencias/SCRUM-2030/sonda-alto-119-113.mjs` (salida en `sonda-alto-119-113.txt`). El mismo panel y los mismos
+cinco clientes que el guard, a 1366×860, con nota y sin nota. Hay dos variantes: «main» tal cual y «botones-44», que vuelve a
+poner la regla `… td.cell-actions > div > .btn-sm { min-height: 44px }`. Esa regla estaba en el primer commit de S2
+(`b05cb3aad`) y se quitó en `aff6505a8`. Por cada celda de la fila #5 da lo que pide su contenido más relleno y bordes
+(25 px). Población: 4 medidas de 4.
+
+| 1366×860, fila #5 | botones | fila | celda que manda | acciones |
+|---|---|---|---|---|
+| main, con nota y sin nota | 36/36/36 | 113 | Teléfono: 88 + 25 = 113 | 78 + 25 = 103 |
+| botones-44, con nota y sin nota | 44/44/44 | 119 | acciones: 94 + 25 = 119 | 94 + 25 = 119 |
+
+Las acciones van en dos filas de botones: 2 × 36 + 6 de hueco = 78, y 2 × 44 + 6 = 94. Con 44, la celda de acciones es la más
+alta y la fila mide 119. Con 36, que es lo que entró en `main`, esa celda pide 103 y manda el Teléfono (número y botón 💬 en
+100 px de ancho), así que la fila mide 113. El 119 de c.23681 era una medida tomada con la regla de 44 puesta. La tabla de
+este registro ya lo dejaba escrito en la variante de la nota a 200 px: «119 / 119 (botones a 44) · 113 / 113 (a 36, lo que
+entra)». J2 midió bien y S2 también: midieron dos CSS distintos. **No falta ningún arreglo de pantalla:** con nota y sin nota
+miden lo mismo en las dos variantes, que es lo que exige ①.
+
+Lo que la sonda ve además, sin ser hallazgo del guard: con la nota, Nombre (112 px) y Email (79 px) siguen partiéndose en
+varias líneas (Email pide 84 px de contenido con nota y 63 sin ella). No cambia el alto de la fila, porque manda el Teléfono.
+Partir por palabras (①) se descartó en c.23681.
+
+**(b) Registro.** `guard:clientes-1366` entra en `package.json` con su `//` y en `tests/_guards-de-navegador-declarados.mjs`
+(SCRUM-970: la lista de los guards de navegador fuera de la tanda), así que `guards:visuales` lo corre en CI.
+`fueraDeLaTanda()` lo devuelve: medido con `import('./scripts/guards-visuales.mjs')`, sale `[ 'guard:clientes-1366' ]`. Sale
+de `DECLARADOS` en `tests/scrum711-guards-sin-sitio.test.mjs`. La cabecera del guard ya no dice «NO está registrado». Su
+entrada en `scripts/_sin-fila-declarados.json` se queda: es de dueño (§3.3 de `dos-equipos.md`, S0), no de registro.
+
+**Rojo y verde** (Edge, 1366×860 y 390×844; el control positivo dice «ancho: lo vio · alto: lo vio» en las dos pasadas):
+
+- **Verde**, el árbol de la rama: salida 0, 0 hallazgos. Fila con nota 113 = sin nota 113, tabla 1068 = caja 1068, Editar
+  1170-1263, Portal 1269-1331 e Historial 1170-1263 (tope 1341). En `paso3-guard-verde.txt`.
+- **Rojo**, con `public/dashboard/js/customersView.js` devuelto a `2fa717a2d6edc6eee2085ed738b4ebe633043488`, el primer
+  padre del merge de #3721: `git diff --numstat HEAD` dio `2 2`. Salida 1, 1 hallazgo: «① la fila del cliente con nota
+  mide 171 px y sin la nota 113 px». En `paso3-guard-rojo-sin-2030b.txt`. Restaurado con
+  `git restore --source=HEAD --staged --worktree`; después, el diff y `git status --porcelain` salieron vacíos.
+- A 390 las dos pasadas dan lo mismo: fila 179/179, tabla 364 = caja 364, página 390/390.
+
+La inyección no tiene guion: es `git checkout 2fa717a2d -- public/dashboard/js/customersView.js` y
+`node scripts/guard-clientes-1366.mjs`, y se repite con esas dos órdenes.
+
+La primera vez restauré con `git restore --source=HEAD` sin `--staged`. El `git checkout <sha> -- f` de la inyección también
+la había puesto en el índice, y `git status` dio `MM`. Lo vi antes de seguir y lo deshice con `--staged --worktree`.
+
+**Skill UI:** cargada (`yaqu-premium-ui`, esta sesión), pero DESPUÉS de la inyección temporal en `customersView.js` y antes de
+deshacerla. Este tramo no cambia ninguna pantalla, ningún estilo ni ningún texto.
+
+A9: aviso → cicatriz S2 «Inyecté el rojo de un guard de pantalla devolviendo customersView.js a su versión vieja antes de cargar yaqu-premium-ui; una inyección temporal en public/ también es tocar UI» — no se pudo comprobar: qué skill se ha cargado antes de un checkout no lo ve ningún hook del repositorio

@@ -199,12 +199,6 @@ export const DECLARADOS = {
       lanza: 'spawnSync(process.execPath, [GUARD]',
     },
   },
-  'scripts/guard-clientes-1366.mjs': {
-    porque: 'SCRUM-2030: guard de navegador que mide un defecto todavía sin cura (CSS de S2); se registra '
-      + 'en `guards:visuales` con la cura (c.23651). Hasta entonces su juicio corre en la tanda a través '
-      + 'de su módulo puro: scrum2030 ejecuta `juzgar()` sobre medidas sintéticas.',
-    prueba: { fichero: 'tests/scrum2030-juzgar-clientes-1366.test.mjs', llamada: 'juzgar(' },
-  },
 };
 
 // ── EL ÁRBOL REAL ────────────────────────────────────────────────────────────────────────────
