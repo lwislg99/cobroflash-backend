@@ -38,12 +38,27 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'zonaDeLaFranja · la zona guardada manda (Canarias sigue siendo Canarias)',
   },
   {
-    fichero: 'src/modules/billing/domain/resenaTrasElPago.ts',
-    de: "if (isQuietHours(ahora, zonaDeLaFranja(p.merchant))) return 'fuera_de_franja';",
-    a: "if (isQuietHours(ahora, zonaDelMerchant(p.merchant))) return 'fuera_de_franja';",
+    fichero: 'src/modules/maintenance/domain/maintenance.service.ts',
+    de: 'if (merchant && isQuietHours(now, zonaDeLaFranja(merchant))) {',
+    a: "if (merchant && isQuietHours(now, 'UTC')) {",
     cae: 'CENSO · todo isQuietHours de src/ pide la zona a zonaDeLaFranja',
   },
 ];
+
+/**
+ * 🔴 EXCEPCIONES DEL CENSO, con su motivo. Se le dicen al orquestador (SCRUM-2051).
+ *
+ * La reseña tras el pago cuenta su franja con `zonaDelMerchant` (o sea UTC sin zona) y NO pasa a
+ * `zonaDeLaFranja` en este ticket: para que la función sepa el país, los DOS webhooks de cobro que
+ * la llaman (`psp.routes.ts` y `mpWebhook.routes.ts`) tendrían que pedir `country` en su `select`,
+ * y tocar esas rutas es STOP de dinero (CLAUDE.md, punto 4). Queda como hueco conocido: un negocio de
+ * España sin zona puede recibir la petición de reseña hasta las 22:00 de su reloj en invierno.
+ * La excepción es por LÍNEA de código, no por fichero: una segunda llamada en ese fichero cae.
+ */
+const EXCEPCIONES = new Map([
+  ["src/modules/billing/domain/resenaTrasElPago.ts · if (isQuietHours(ahora, zonaDelMerchant(p.merchant))) return 'fuera_de_franja';",
+    'webhooks de cobro: STOP de dinero (ver arriba)'],
+]);
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const MERCHANT = 4251;
@@ -156,7 +171,11 @@ test('CENSO · todo isQuietHours de src/ pide la zona a zonaDeLaFranja', () => {
         const zona = n.arguments[1];
         const pide = !!zona && ts.isCallExpression(zona) && ts.isIdentifier(zona.expression)
           && zona.expression.text === 'zonaDeLaFranja';
-        llamadas.push({ donde: `${relative(RAIZ, f).replace(/\\/g, '/')}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`, pide });
+        const rel = relative(RAIZ, f).replace(/\\/g, '/');
+        let sentencia = n;
+        while (sentencia.parent && !ts.isStatement(sentencia)) sentencia = sentencia.parent;
+        const clave = `${rel} · ${sentencia.getText(sf).replace(/\s+/g, ' ').trim()}`;
+        llamadas.push({ donde: `${rel}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`, pide, clave });
       }
       ts.forEachChild(n, visita);
     };
@@ -166,7 +185,11 @@ test('CENSO · todo isQuietHours de src/ pide la zona a zonaDeLaFranja', () => {
   assert.ok(ficheros.length > 100, `CIEGO: sólo ${ficheros.length} ficheros .ts en src/`);
   assert.ok(llamadas.length >= 4,
     `CIEGO: ${llamadas.length} llamadas a isQuietHours sobre ${ficheros.length} ficheros; hoy hay 4 (recordatorio, reseña, mantenimiento ×2)`);
-  const fueraDeLaFranja = llamadas.filter((l) => !l.pide).map((l) => l.donde);
+  const fueraDeLaFranja = llamadas.filter((l) => !l.pide && !EXCEPCIONES.has(l.clave)).map((l) => l.donde);
   assert.deepEqual(fueraDeLaFranja, [],
     `estas llamadas cuentan la franja de J6 con otra zona que no es zonaDeLaFranja (población: ${llamadas.length} llamadas en ${ficheros.length} ficheros)`);
+  // La otra mitad: una excepción que ya no casa con nada es una lista que miente. Se borra.
+  const vistas = new Set(llamadas.filter((l) => !l.pide).map((l) => l.clave));
+  const caducadas = [...EXCEPCIONES.keys()].filter((k) => !vistas.has(k));
+  assert.deepEqual(caducadas, [], 'estas excepciones ya no casan con ninguna llamada: se quitan de la lista');
 });

@@ -14,13 +14,13 @@ import { inyectarBase, moduloDeDist } from './_envio-doblado.mjs';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/quotes/domain/reminder.service.ts',
-    de: 'if (isQuietHours(ahora, zonaDelMerchant(quote.merchant))) continue;',
+    de: 'if (isQuietHours(ahora, zonaDeLaFranja(quote.merchant))) continue;', // SCRUM-2051
     a: '',
     cae: 'a las 03:00 del negocio NO sale, y el candado queda libre',
   },
   {
     fichero: 'src/modules/quotes/domain/reminder.service.ts',
-    de: 'if (isQuietHours(ahora, zonaDelMerchant(quote.merchant))) continue;',
+    de: 'if (isQuietHours(ahora, zonaDeLaFranja(quote.merchant))) continue;', // SCRUM-2051
     a: "if (isQuietHours(ahora, 'Europe/Madrid')) continue;",
     cae: 'la hora es la del negocio: a las 21:30 de Madrid son las 20:30 en Canarias, y sale',
   },

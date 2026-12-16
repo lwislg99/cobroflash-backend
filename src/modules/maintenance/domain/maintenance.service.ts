@@ -16,7 +16,7 @@ import { recordCustomerEvent, existeEventoDePlan } from '../../system/customerEv
 import { normalizePhone, formatMoneyEs, maskPhone, calcTotal } from '../../../core/utils/utils';
 import { allocateQuoteNumber } from '../../quotes/domain/quoteNumber.service';
 import { sinTildes } from '../../../core/texto/sinTildes';
-import { zonaDelMerchant } from '../../../core/zonaDelMerchant';
+import { zonaDeLaFranja } from '../../../core/envios/zonaDeLaFranja'; // SCRUM-2051: ES sin zona → Madrid
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PROPOSAL_COOLDOWN_DAYS = 90; // 1 propuesta/cliente/90d (spec literal)
@@ -103,8 +103,8 @@ export function suggestMaintenance(
 // Horas tranquilas (anti-spam de la spec): el ciclo solo propone entre 9 y 21h
 // HORA DEL COMERCIO (máster, J6: «automatismos 09:00-21:00 hora del merchant»). El cron corre a
 // las 10h; esto protege ejecuciones manuales. SCRUM-1622: decía `Europe/Madrid` a mano. La zona
-// se resuelve con `zonaDelMerchant`; sin ella se rechaza, porque `Intl` sin `timeZone` cae al
-// reloj del PROCESO.
+// se resuelve con `zonaDeLaFranja` (SCRUM-2051: la de J6; ES sin zona → Europe/Madrid); sin ella
+// se rechaza, porque `Intl` sin `timeZone` cae al reloj del PROCESO.
 export function isQuietHours(now: Date, zona: string): boolean {
   if (typeof zona !== 'string' || zona === '') throw new Error('zona_requerida');
   const hour = Number(
@@ -115,8 +115,8 @@ export function isQuietHours(now: Date, zona: string): boolean {
 
 /** ¿Es hora tranquila para ESTE comercio? Una lectura de su zona, y nada más. */
 async function horaTranquilaDe(db: any, merchantId: number, now: Date): Promise<boolean> {
-  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true } });
-  return isQuietHours(now, zonaDelMerchant(m));
+  const m = await db.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true, country: true } });
+  return isQuietHours(now, zonaDeLaFranja(m));
 }
 
 // 2) Ciclo del cron — diario 10h. Devuelve un resumen para logs/tests.
@@ -316,7 +316,7 @@ export async function runMaintenanceProposals(
       where: { id: plan.merchantId },
       select: { id: true, name: true, country: true, flags: true, whatsappPhone: true, trade: true, timezone: true },
     });
-    if (merchant && isQuietHours(now, zonaDelMerchant(merchant))) {
+    if (merchant && isQuietHours(now, zonaDeLaFranja(merchant))) {
       skipped.push(`plan ${plan.id}: quiet_hours`);
       continue;
     }
