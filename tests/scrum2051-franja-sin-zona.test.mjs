@@ -53,6 +53,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
  * la llaman (`psp.routes.ts` y `mpWebhook.routes.ts`) tendrían que pedir `country` en su `select`,
  * y tocar esas rutas es STOP de dinero (CLAUDE.md, punto 4). Queda como hueco conocido: un negocio de
  * España sin zona puede recibir la petición de reseña hasta las 22:00 de su reloj en invierno.
+ * Va aparte en SCRUM-2080 (orquestador, 16-dic-2026: sin GO todavía).
  * La excepción es por LÍNEA de código, no por fichero: una segunda llamada en ese fichero cae.
  */
 const EXCEPCIONES = new Map([

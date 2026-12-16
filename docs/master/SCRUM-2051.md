@@ -42,12 +42,14 @@ mismo envío, antes. Ningún envío nuevo.
 - **Reseña tras el pago** (`resenaTrasElPago.ts`): sigue con `zonaDelMerchant`. Para que sepa el país,
   los DOS webhooks de cobro que la llaman (`psp.routes.ts`, `mpWebhook.routes.ts`) tendrían que pedir
   `country` en su `select`: tocar esas rutas es STOP de dinero. Está en la lista de EXCEPCIONES del censo,
-  por línea y con su motivo, y se le ha pasado al orquestador. Hueco conocido: un negocio ES sin zona
+  por línea y con su motivo. El orquestador (16-dic) NO lo autoriza dentro de este ticket: va aparte en
+  **SCRUM-2080**, sin GO todavía, y la excepción del censo se queda como está. Hueco conocido: un negocio ES sin zona
   puede recibir la petición de reseña hasta las 22:00 de su reloj en invierno.
 - **Canarias (límite, no se adivina):** un negocio canario sin zona cae a la península; con la franja de
   Madrid, en Canarias puede salir a las 08:00 de su reloj. No se deduce Canarias de ningún otro dato.
-  (Lo más estricto para J6 sería la intersección de las dos franjas, 10:00-21:00 de Madrid; no es lo
-  decidido y se le ha dicho al orquestador.)
+  (Lo más estricto para J6 sería la intersección de las dos franjas, 10:00-21:00 de Madrid. El
+  orquestador, 16-dic: se queda como límite registrado, sin intersección; las altas nuevas ya guardan
+  la zona, así que sólo afecta a altas antiguas de Canarias.)
 
 ## Pruebas
 
