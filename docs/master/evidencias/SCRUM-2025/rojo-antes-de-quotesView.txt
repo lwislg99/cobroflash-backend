@@ -1,0 +1,125 @@
+✖ SCRUM-2025 · 🔴 sin Connect NO sale la Tarjeta, ni su nota del 0,9 %; Bizum, sí (1.3289ms)
+✖ SCRUM-2025 · ✅ con las tres vías configuradas, las tres salen marcadas y con su nota (0.3104ms)
+✖ SCRUM-2025 · ✅ sin `viasDeCobro` el editor se comporta EXACTAMENTE como antes (0.2362ms)
+✖ SCRUM-2025 · 🔴 Bizum `false` o ilegible (`null`) no sale: no hay texto firmado que lo explique (0.196ms)
+✖ SCRUM-2025 · 🔴 el editor montado con el merchant del ticket: sin Tarjeta, sin 0,9 %, sin estilos en línea (188.0672ms)
+✖ SCRUM-2025 · 🔴 la pieza se carga en la página ANTES del editor y está en el service worker (0.8451ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 735.5368
+
+✖ failing tests:
+
+test at tests\scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:61:1
+✖ SCRUM-2025 · 🔴 sin Connect NO sale la Tarjeta, ni su nota del 0,9 %; Bizum, sí (1.3289ms)
+  AssertionError [ERR_ASSERTION]: 🔴 no existe `public/dashboard/js/formasDePagoDisponibles.js`: la regla de qué casillas salen no tiene dónde vivir fuera del navegador.
+      at pieza (file:///D:/yaqu-wt/s2-16dic-2025/tests/scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:41:10)
+      at TestContext.<anonymous> (file:///D:/yaqu-wt/s2-16dic-2025/tests/scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:62:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:87:1
+✖ SCRUM-2025 · ✅ con las tres vías configuradas, las tres salen marcadas y con su nota (0.3104ms)
+  AssertionError [ERR_ASSERTION]: 🔴 no existe `public/dashboard/js/formasDePagoDisponibles.js`: la regla de qué casillas salen no tiene dónde vivir fuera del navegador.
+      at pieza (file:///D:/yaqu-wt/s2-16dic-2025/tests/scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:41:10)
+      at TestContext.<anonymous> (file:///D:/yaqu-wt/s2-16dic-2025/tests/scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:88:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:99:1
+✖ SCRUM-2025 · ✅ sin `viasDeCobro` el editor se comporta EXACTAMENTE como antes (0.2362ms)
+  AssertionError [ERR_ASSERTION]: 🔴 no existe `public/dashboard/js/formasDePagoDisponibles.js`: la regla de qué casillas salen no tiene dónde vivir fuera del navegador.
+      at pieza (file:///D:/yaqu-wt/s2-16dic-2025/tests/scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:41:10)
+      at TestContext.<anonymous> (file:///D:/yaqu-wt/s2-16dic-2025/tests/scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:100:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:116:1
+✖ SCRUM-2025 · 🔴 Bizum `false` o ilegible (`null`) no sale: no hay texto firmado que lo explique (0.196ms)
+  AssertionError [ERR_ASSERTION]: 🔴 no existe `public/dashboard/js/formasDePagoDisponibles.js`: la regla de qué casillas salen no tiene dónde vivir fuera del navegador.
+      at pieza (file:///D:/yaqu-wt/s2-16dic-2025/tests/scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:41:10)
+      at TestContext.<anonymous> (file:///D:/yaqu-wt/s2-16dic-2025/tests/scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:117:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:151:1
+✖ SCRUM-2025 · 🔴 el editor montado con el merchant del ticket: sin Tarjeta, sin 0,9 %, sin estilos en línea (188.0672ms)
+  AssertionError [ERR_ASSERTION]: 🔴 sin Connect la fila tiene 3 casillas: la de Tarjeta sigue en pantalla.
+  
+  3 !== 2
+  
+      at TestContext.<anonymous> (file:///D:/yaqu-wt/s2-16dic-2025/tests/scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:167:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:189:1
+✖ SCRUM-2025 · 🔴 la pieza se carga en la página ANTES del editor y está en el service worker (0.8451ms)
+  AssertionError [ERR_ASSERTION]: 🔴 la pieza no se carga en la página.
+      at TestContext.<anonymous> (file:///D:/yaqu-wt/s2-16dic-2025/tests/scrum2025-formas-de-pago-solo-las-configuradas.test.mjs:195:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
