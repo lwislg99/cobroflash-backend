@@ -6,7 +6,7 @@ import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCR
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import { isQuietHours } from '../../maintenance/domain/maintenance.service'; // SCRUM-1912: la franja de J6
-import { zonaDelMerchant } from '../../../core/zonaDelMerchant';
+import { zonaDeLaFranja } from '../../../core/envios/zonaDeLaFranja'; // SCRUM-2051: ES sin zona → Madrid
 import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 
 const REMINDER_AFTER_MS = 24 * 60 * 60 * 1000; // 24 horas
@@ -58,7 +58,7 @@ export async function sendPendingReminders(ahora: Date = new Date()): Promise<vo
   for (const quote of quotes) {
     // SCRUM-1912 · J6 del máster: «automatismos 09:00-21:00 hora del merchant». Este cron corre las 24 h.
     // Fuera de franja no se toca NADA (ni candado ni aviso): la primera pasada de las 9 lo manda.
-    if (isQuietHours(ahora, zonaDelMerchant(quote.merchant))) continue;
+    if (isQuietHours(ahora, zonaDeLaFranja(quote.merchant))) continue;
 
     const phone = canalDeWhatsApp(quote.customer);
     if (!phone) {
