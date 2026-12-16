@@ -5,6 +5,10 @@ todas las sesiones paradas.**
 
 **Medido contra:** `origin/main` = `db9c2d9e522021436eb28839edf06387ee6765f9` · 2026-12-16T09:15:55Z
 
+A9: comprobación → `tests/scrum113-migracion-fixtures.test.mjs`
+
+Mi error: el comentario que explicaba la migración citaba la llamada que el detector busca, y el detector lo cazó (lo dice «Medido», abajo). Eso ya lo caza una comprobación: el propio scrum113. Y empujé sin pasar antes `npm run guards:entrada` en un árbol con dependencias, así que el ancla y la línea A9 salieron en rojo en el CI y no en local.
+
 ## Qué pasó
 
 `tests/scrum113-migracion-fixtures.test.mjs` cayó el 16-dic: «CADUCÓ el plazo para migrar los tests
