@@ -49,6 +49,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "if (trabajoDeOrigen && !emitirDelTrabajo && typeof window.montarGastosDelTrabajoEnEditor === 'function'",
     a: "if (trabajoDeOrigen && typeof window.montarGastosDelTrabajoEnEditor === 'function'",
     cae: 'SCRUM-2014c · ① «Abrir factura» no emite: monta el editor en la ficha con lo elegido, el cliente y la tira' },
+  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js',
+    de: "...(n > 0 ? [`${n} ${n === 1 ? 'parte' : 'partes'}`] : []),",
+    a: "`${n} ${n === 1 ? 'parte' : 'partes'}`,",
+    cae: 'SCRUM-2040 · ⑧ b) con 0 partes se omite el tramo de partes: «Del trabajo X · 1 gasto»' },
+  { fichero: 'public/dashboard/js/quotesView.js',
+    de: 'setAlert("error", (e && e.avisoDelTrabajo) || window.documentoSuelto.mensajeDelServidor(e)',
+    a: 'setAlert("error", window.documentoSuelto.mensajeDelServidor(e)',
+    cae: 'SCRUM-2040 · ⑦ a) 409 cliente_distinto_del_trabajo: su frase firmada en el aviso del editor, y se puede reintentar' },
 ];
 
 const texto = (n) => String((n && n.textContent) || '').trim();
@@ -246,14 +254,49 @@ test('SCRUM-2014c · ④ el cruce: R21 en la tira, «Emitir» apagado y «Cambia
 });
 
 test('SCRUM-2014c · ⑤ otro código del contrato: el aviso de siempre del editor y se puede reintentar', async () => {
-  const m = await montar({ alEmitir: () => { const e = new Error('API 409'); e.status = 409; e.code = 'cliente_distinto_del_trabajo'; e.data = { error: 'cliente_distinto_del_trabajo' }; throw e; } });
+  // SCRUM-2040 · hasta el 16-dic este caso usaba `cliente_distinto_del_trabajo`, que ahora tiene frase propia
+  // (⑦). «Otro código» pasa a ser `lineas_invalidas`, del mismo contrato (`facturaDelTrabajo.ts`).
+  const m = await montar({ alEmitir: () => { const e = new Error('API 400'); e.status = 400; e.code = 'lineas_invalidas'; e.data = { error: 'lineas_invalidas' }; throw e; } });
   const ed = await abrirEditor(m);
   emitirDelEditor(ed).disparar('click');
   await esperar();
   await respirar();
   assert.ok(textoDe(ed).includes(m.banco.ctx.rotulosDelDocumento.errorAlEmitir()), 'el rótulo aprobado de siempre, sin texto nuevo');
+  assert.equal(textoDe(ed).includes(CLIENTE_DISTINTO), false, 'la frase del cliente distinto es SOLO para su código');
   assert.equal(emitirDelEditor(ed).disabled, false, 'se puede reintentar');
   assert.equal(visible(porDataset(ed, 'seCruzo')[0]), false, 'R21 solo es para el cruce');
+});
+
+// SCRUM-2040 · los tres literales de c.23636 (orquestador, 15-dic, por delegación de la regla 39).
+const CLIENTE_DISTINTO = 'Esta factura tiene que ir al mismo cliente que el trabajo. Cambia el cliente o factura desde el trabajo correcto.';
+
+test('SCRUM-2040 · ⑦ a) 409 cliente_distinto_del_trabajo: su frase firmada en el aviso del editor, y se puede reintentar', async () => {
+  const m = await montar({ alEmitir: () => { const e = new Error('API 409'); e.status = 409; e.code = 'cliente_distinto_del_trabajo'; e.data = { error: 'cliente_distinto_del_trabajo' }; throw e; } });
+  assert.equal(m.banco.ctx.TEXTOS_FACTURA_DEL_TRABAJO.clienteDistinto, CLIENTE_DISTINTO, '🔴 el literal no es el firmado en c.23636');
+  const ed = await abrirEditor(m);
+  emitirDelEditor(ed).disparar('click');
+  await esperar();
+  await respirar();
+  assert.ok(textoDe(ed).includes(CLIENTE_DISTINTO), '🔴 el 409 cliente_distinto_del_trabajo no dice su frase firmada');
+  assert.equal(textoDe(ed).includes(m.banco.ctx.rotulosDelDocumento.errorAlEmitir()), false, 'ni el rótulo genérico a la vez');
+  assert.equal(emitirDelEditor(ed).disabled, false, 'cambiando el cliente se puede reintentar');
+  assert.equal(visible(porDataset(ed, 'seCruzo')[0]), false, 'no es el cruce');
+});
+
+test('SCRUM-2040 · ⑧ b) con 0 partes se omite el tramo de partes: «Del trabajo X · 1 gasto»', async () => {
+  const m = await montar();
+  const ed = await abrirEditor(m, { partes: [], gastos: [[41, '60', 21]] });
+  assert.equal(texto(porDataset(ed, 'tiraTexto')[0]), 'Del trabajo Reforma baño · 1 gasto', '🔴 con 0 partes la tira dice «0 partes»');
+  // Y la función, sin pantalla: los dos tramos se omiten por la misma regla.
+  const TF = m.banco.ctx.TEXTOS_FACTURA_DEL_TRABAJO;
+  assert.equal(TF.delTrabajo('Reforma baño', 0, 2), 'Del trabajo Reforma baño · 2 gastos');
+  assert.equal(TF.delTrabajo('Reforma baño', 3, 0), 'Del trabajo Reforma baño · 3 partes');
+});
+
+test('SCRUM-2040 · ⑨ c) sin título se queda como está: «Del trabajo · 1 parte»', async () => {
+  const m = await montar({ titulo: '' });
+  const ed = await abrirEditor(m, { partes: [1], gastos: [] });
+  assert.equal(texto(porDataset(ed, 'tiraTexto')[0]), 'Del trabajo · 1 parte');
 });
 
 test('SCRUM-2014c · ⑥ «Cambiar lo elegido» sin cruce: vuelve a la selección con lo marcado, sin emitir', async () => {
