@@ -1204,6 +1204,8 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // 587, NO cuelga de `quoteDescuentos.js` —aquí no hay aritmética que leer—, así que declara UNA
   // sola relación de orden y no dos.
   'formaDePagoPorDefecto.js',
+  // SCRUM-2025 · qué casillas de forma de pago salen, según `viasDeCobro`. Pura; la usa el editor.
+  'formasDePagoDisponibles.js',
   // SCRUM-1898b · los gastos del trabajo: alta corta del operario, lista de la ficha y panel del
   // editor. Sus dos consumidores se declaran en DEPENDENCIAS_DE_CARGA.
   'gastosDelTrabajo.js',
@@ -1406,6 +1408,9 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   // `window.formaDePagoPorDefecto` no existe cuando el editor se monta y la tira no aparecería
   // JAMÁS — en silencio y con la tanda verde, que es el modo en que este defecto se esconde.
   { antes: 'formaDePagoPorDefecto.js', despues: 'quotesView.js', motivo: 'SCRUM-586: el editor le pide la propuesta al elegir cliente' },
+  // SCRUM-2025 · misma forma que la de arriba: cargada después, el editor no la encontraría y
+  // dejaría salir la Tarjeta sin Connect, en silencio.
+  { antes: 'formasDePagoDisponibles.js', despues: 'quotesView.js', motivo: 'SCRUM-2025: el editor decide con ella qué casillas de pago salen' },
   // SCRUM-713 · y ésta NO es del mismo tipo que la de arriba: el editor la llama al MONTAR, dentro
   // de `pintarOpcionesDeCliente`, no al elegir cliente. Cargarla después no dejaría el selector sin
   // buscador — lo dejaría SIN CLIENTES, porque el montaje reventaría antes de pintarlos.

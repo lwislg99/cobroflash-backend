@@ -64,6 +64,7 @@ const SHELL = [
   '/dashboard/js/quoteCaducidad.js', // SCRUM-633
   '/dashboard/js/descuentoPorDefecto.js', // SCRUM-587 (CONT-14)
   '/dashboard/js/formaDePagoPorDefecto.js', // SCRUM-586 (CONT-13)
+  '/dashboard/js/formasDePagoDisponibles.js', // SCRUM-2025
   '/dashboard/js/quoteDireccionObra.js', // SCRUM-602 (DOC-12)
   '/dashboard/js/sitiosGuardados.js', // SCRUM-1144
   '/dashboard/js/quoteRevisiones.js',

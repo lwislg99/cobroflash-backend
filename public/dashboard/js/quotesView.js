@@ -1323,9 +1323,47 @@ descWrapper.appendChild(descLabel);
     payMethodsWrapper.appendChild(pmFee);
     filaPagosDetalle.appendChild(payMethodsWrapper); // SCRUM-915d: cómo se COBRA va a Condiciones
 
-    // Devuelve el array para el payload, o undefined si están todas (= sin límite)
+    // ═══ SCRUM-2025 · SÓLO LAS FORMAS DE PAGO QUE EL NEGOCIO PUEDE COBRAR ═══════════════════════
+    // Las casillas nacen las tres marcadas; al llegar el merchant (`loadInitialData`) se ajustan a
+    // `viasDeCobro`, el criterio del servidor (SCRUM-519). La regla vive en
+    // `formasDePagoDisponibles.js`, que la suite ejecuta sin navegador; aquí sólo se pinta.
+    // `null` = aún no ha llegado el merchant: la pieza lo trata como «las tres», igual que antes.
+    let casillasDePago = null;
+
+    /**
+     * Pinta el veredicto de la pieza. 'quitada' → la casilla sale de la fila (Tarjeta sin Connect,
+     * Bizum sin confirmar: sin texto firmado que lo explique, A10). 'desactivada' → se queda,
+     * atenuada y con su motivo — sólo la transferencia lo tiene firmado.
+     */
+    function aplicarCasillasDePago(c) {
+      casillasDePago = c;
+      pmDefs.forEach(function (def) {
+        const chk = pmChecks[def.key];
+        const estado = c[def.key];
+        if (estado === 'marcada') return;
+        chk.checked = false;
+        chk.disabled = true;
+        const lbl = chk.closest('label');
+        if (!lbl) return;
+        if (estado === 'quitada') { lbl.remove(); return; }
+        lbl.classList.add('pay-methods-off');
+        if (def.key === 'transfer') {
+          lbl.title = 'Añade tu IBAN en Configuración para ofrecer transferencia';
+          lbl.appendChild(Object.assign(document.createElement('span'), {
+            className: 'pay-methods-note',
+            textContent: '(añade tu IBAN en Configuración)',
+          }));
+        }
+      });
+      // Sin Tarjeta, la comisión del 0,9 % habla de un medio que no se ofrece.
+      pmFee.hidden = !c.notaComision;
+    }
+
+    // Devuelve el array para el payload, o undefined si están todas (= sin límite). Nunca una vía
+    // no disponible: lo decide `paraElEnvio` (SCRUM-2025).
     function selectedPayMethods() {
-      const sel = pmDefs.filter(function (d) { return pmChecks[d.key].checked; }).map(function (d) { return d.key; });
+      const FP = window.formasDePagoDisponibles; if (FP) return FP.paraElEnvio(seleccionDePagoActual(), casillasDePago);
+      const sel = seleccionDePagoActual();
       if (sel.length === 0 || sel.length === pmDefs.length) return undefined;
       return sel;
     }
@@ -5674,23 +5712,13 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       // SCRUM-633 · ya se sabe en qué calendario vive el negocio: la caducidad se recalcula.
       if (window.__refrescarCaducidadDelPresupuesto) window.__refrescarCaducidadDelPresupuesto();
 
-      // Checkboxes de métodos HONESTOS: sin IBAN no hay transferencia — se
-      // desactiva con el motivo, en vez de dejar marcar algo que no saldrá.
-      // (El perfil reducido del técnico no trae iban: solo se aplica si el
-      // campo viene definido, para no desactivar por falta de dato.)
+      // Checkboxes de métodos HONESTOS: sólo las formas de pago que el negocio puede cobrar.
+      // SCRUM-2025 · deciden `viasDeCobro` del servidor (Tarjeta sin Connect se quita; la
+      // transferencia sin IBAN se desactiva con su motivo). Sin `viasDeCobro` —el perfil reducido
+      // del técnico— se queda el criterio de antes. La regla, en `formasDePagoDisponibles.js`.
       try {
-        if (pmChecks && pmChecks.transfer && currentMerchant && ('iban' in currentMerchant) && !currentMerchant.iban && !currentMerchant.clabe) {
-          pmChecks.transfer.checked = false;
-          pmChecks.transfer.disabled = true;
-          const lbl = pmChecks.transfer.closest('label');
-          if (lbl) {
-            lbl.style.opacity = '.55';
-            lbl.title = 'Añade tu IBAN en Configuración para ofrecer transferencia';
-            lbl.appendChild(Object.assign(document.createElement('span'), {
-              className: 'pay-methods-note',
-              textContent: '(añade tu IBAN en Configuración)',
-            }));
-          }
+        if (window.formasDePagoDisponibles && pmChecks) {
+          aplicarCasillasDePago(window.formasDePagoDisponibles.casillasPara(currentMerchant));
         }
       } catch (_e) {}
 
