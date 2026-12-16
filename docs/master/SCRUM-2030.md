@@ -230,4 +230,4 @@ la había puesto en el índice, y `git status` dio `MM`. Lo vi antes de seguir y
 **Skill UI:** cargada (`yaqu-premium-ui`, esta sesión), pero DESPUÉS de la inyección temporal en `customersView.js` y antes de
 deshacerla. Este tramo no cambia ninguna pantalla, ningún estilo ni ningún texto.
 
-A9: aviso → cicatriz S2 «una inyección temporal en public/ también es tocar UI» — no se pudo comprobar: qué skill se ha cargado antes de un checkout no lo ve ningún hook del repositorio
+A9: aviso → cicatriz S2 «Inyecté el rojo de un guard de pantalla devolviendo customersView.js a su versión vieja antes de cargar yaqu-premium-ui; una inyección temporal en public/ también es tocar UI» — no se pudo comprobar: qué skill se ha cargado antes de un checkout no lo ve ningún hook del repositorio
