@@ -988,8 +988,13 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   const cur = job.quote?.currency || 'EUR';
   const aceptado = Number(job.totalAceptado || 0);
   const cobrado = Number(job.totalCobrado || 0);
-  const pendiente = Math.max(0, aceptado - cobrado);
-  const pct = aceptado > 0 ? Math.min(100, Math.round((cobrado / aceptado) * 100)) : 0;
+  // SCRUM-2016 p.2 · lo que falta se mide contra el MAYOR de lo aceptado y lo facturado (opción A del
+  // fundador, c.23713). La regla vive en `importesDeCobro` (jobCobroHuecos.js), la misma que pinta
+  // «Qué falta para cobrar» y su aviso: una decisión de producto no vive en una vista (SCRUM-831).
+  const dineroDeLaFicha = importesDeCobro(job);
+  const referencia = dineroDeLaFicha.referencia;
+  const pendiente = Math.max(0, referencia - cobrado);
+  const pct = referencia > 0 ? Math.min(100, Math.round((cobrado / referencia) * 100)) : 0;
   const cobroCls = cobroPillClass(job.estadoCobro);
   const jobMeta = jobStatusMeta(job.status); // SCRUM-31 (F1): estado del Trabajo, hoy invisible en el detalle
   const isTecnico = window.appUserRole === 'tecnico'; // SCRUM-89: veta de acciones de dinero (admin-only, 403 backend)
@@ -1119,7 +1124,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       rot.textContent = pendiente > 0 ? 'Te falta por cobrar' : 'Cobrado del todo';
       const gr = document.createElement('div');
       gr.className = 'detail-dinero__grande' + (pendiente > 0 ? '' : ' detail-dinero__grande--ok');
-      gr.textContent = fmtMoneyEs(pendiente > 0 ? pendiente : aceptado, cur);
+      // SCRUM-2016 p.2 · «Cobrado del todo» enseña aquello contra lo que se midió: el trabajo 77 decía
+      // «Cobrado del todo 1,21 €» con 72,60 € facturados y cobrados.
+      gr.textContent = fmtMoneyEs(pendiente > 0 ? pendiente : referencia, cur);
       foco.append(rot, gr);
     }
 
@@ -1161,7 +1168,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       barra.setAttribute('aria-valuemax', '100');
       barra.setAttribute('aria-valuenow', String(Math.round(pct)));
       // El lector de pantalla SÍ necesita el texto que la vista ya no repite.
-      barra.setAttribute('aria-label', `Cobrado ${fmtMoneyEs(cobrado, cur)} de ${fmtMoneyEs(aceptado, cur)}`);
+      // SCRUM-2016 p.2 · el «de» es la misma referencia que el porcentaje (`pct`), no otra cifra.
+      barra.setAttribute('aria-label', `Cobrado ${fmtMoneyEs(cobrado, cur)} de ${fmtMoneyEs(referencia, cur)}`);
       const relleno = document.createElement('i');
       relleno.className = 'detail-dinero__barra-relleno';
       relleno.style.width = Math.max(0, Math.min(100, pct)) + '%';

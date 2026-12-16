@@ -26,12 +26,20 @@ const BLOQUES = require_(path.join(RAIZ, 'public/dashboard/js/jobRailBlocks.js')
 const VISTA = soloEjecutable(fs.readFileSync(path.join(RAIZ, 'public/dashboard/js/jobDetailView.js'), 'utf8'), { almohadillaEsComentario: false });
 
 const fmt = (n) => `${Number(n).toFixed(2).replace('.', ',')} €`;
-/** Un Trabajo sin huecos: todo facturado y pagado. Así el aviso no puede colarse por otro motivo. */
+/**
+ * Un Trabajo sin huecos: todo facturado y pagado. Así el aviso no puede colarse por otro motivo.
+ *
+ * SCRUM-2016 p.2 · la factura es LO ACEPTADO, no lo cobrado. Desde la opción A del fundador (c.23713)
+ * el aviso no salta si lo cobrado cabe en lo facturado; con la factura igual a lo cobrado, este banco
+ * mediría justo el caso que la decisión apaga. Con la factura igual a lo aceptado, el cobro de más sigue
+ * siéndolo contra los dos, y la cifra del aviso (lo cobrado menos lo aceptado) no cambia. Lo nuevo —cuándo
+ * deja de saltar— lo mide `tests/scrum2016b-falta-contra-lo-facturado.test.mjs`.
+ */
 const trabajo = (aceptado, cobrado) => ({
   totalAceptado: aceptado,
   totalCobrado: cobrado,
   albaranes: [],
-  invoices: [{ id: 1, total: cobrado, status: 'paid' }],
+  invoices: [{ id: 1, total: aceptado, status: 'paid' }],
 });
 
 /** El Trabajo del DOM montado. Sin albaranes ni gastos: el aviso no puede colarse por otro sitio. */
@@ -113,8 +121,9 @@ test('SCRUM-907 · 🔴 la sección «Qué falta para cobrar» se pinta aunque n
 // MONTADO, no en el fuente: el cableado ya lo lee el test de abajo, y leer el fuente dos veces no
 // prueba que el nodo llegue a pintarse.
 test('SCRUM-907 · 🔴 la ficha PINTA el aviso con su importe formateado, y el rail ya no lo repite', async () => {
+  // SCRUM-2016 p.2 · factura = lo aceptado (ver `trabajo` arriba): el exceso lo es también contra lo facturado.
   const r = await montarDetalle({ ...JOB_BASE, totalAceptado: 539.05, totalCobrado: 628.60,
-    invoices: [{ id: 1, total: 628.60, status: 'paid' }] });
+    invoices: [{ id: 1, total: 539.05, status: 'paid' }] });
 
   // 🔴 El literal se compara con el espacio fino inseparable NORMALIZADO: `Intl.NumberFormat`
   // mete un U+202F delante del €, y un literal tecleado a mano daría «0 apariciones» de un texto

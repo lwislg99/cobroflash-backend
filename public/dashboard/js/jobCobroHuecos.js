@@ -94,18 +94,24 @@ function importesDeCobro(job) {
   // es el mismo que sumándolos; lo que cambia es que una ANULADA ya no cuenta como facturada).
   for (const inv of facturasVigentes(job)) facturado += num(inv && inv.total);
 
+  // SCRUM-2016 p.2 · DECIDIDO por el fundador (opción A, SCRUM-2016 c.23713): lo que falta se mide
+  // contra el MAYOR de lo aceptado y lo facturado. Solo contra lo aceptado, el trabajo 77 de +qa
+  // (aceptado 1,21 €, facturado y cobrado 72,60 €) decía «Cobrado del todo 1,21 €» y avisaba de un
+  // cobro de más que era exactamente lo facturado. Solo contra lo facturado diría otra cosa —y más
+  // pequeña— justo cuando aún queda por facturar, que es cuando el pro necesita el número entero.
+  // La MISMA regla mide el eje del servidor (`importeDeReferencia`, job.service.ts), que pinta la lista.
+  const referencia = Math.max(aceptado, facturado);
+
   return {
     aceptado,
     entregadoFirmado,
     facturado,
     cobrado,
-    // «Te falta por cobrar» se mide contra lo ACEPTADO, que es lo que el cliente se comprometió a
-    // pagar. Contra lo facturado diría otra cosa —y más pequeña— justo cuando aún queda por
-    // facturar, que es cuando el pro necesita el número entero.
-    faltaPorCobrar: Math.max(0, aceptado - cobrado),
+    referencia,
+    faltaPorCobrar: Math.max(0, referencia - cobrado),
     // SCRUM-907 · el `Math.max` de arriba ESCONDE el exceso: cobrar 628,60 € de 539,05 € decía «Te
     // falta por cobrar 0,00 €» y nada más. `cobradoDeMas` lo devuelve para que se pueda avisar.
-    cobradoDeMas: cobradoDeMas(aceptado, cobrado),
+    cobradoDeMas: cobradoDeMas(aceptado, cobrado, referencia),
     // ⚠️ Los albaranes SIN_VALORAR no llevan importe (`totales` es null y el modo por DEFECTO es
     // SIN_VALORAR). Este contador dice si el importe entregado se pudo medir: sin él, un
     // «Entregado y firmado 0,00 €» con tres albaranes firmados sería una afirmación falsa, no un
@@ -314,11 +320,17 @@ function seccionCobroVisible(job) {
  * Se cuenta en CÉNTIMOS enteros: en coma flotante, 0,1 + 0,2 − 0,3 no es 0 y saldría un aviso de un
  * céntimo que no existe. Sin importe aceptado no hay contra qué medir (la regla de «Pendiente»,
  * SCRUM-363), y entonces no hay exceso.
+ *
+ * SCRUM-2016 p.2 · CUÁNDO salta se mide contra `referencia` (el mayor de lo aceptado y lo facturado): lo
+ * cobrado que cabe en lo facturado no es un cobro de más. Pero SU CIFRA sigue siendo lo cobrado menos lo
+ * ACEPTADO, porque el literal firmado dice «más de lo aceptado» y así sigue siendo verdad. Sin
+ * `referencia` (quien llame con dos argumentos), lo aceptado, como antes.
  */
-function cobradoDeMas(aceptado, cobrado) {
+function cobradoDeMas(aceptado, cobrado, referencia) {
   if (!(aceptado > 0)) return 0;
-  const centimos = Math.round(cobrado * 100) - Math.round(aceptado * 100);
-  return centimos > 2 ? centimos / 100 : 0;
+  const tope = referencia > aceptado ? referencia : aceptado;
+  if (Math.round(cobrado * 100) - Math.round(tope * 100) <= 2) return 0;
+  return (Math.round(cobrado * 100) - Math.round(aceptado * 100)) / 100;
 }
 
 /**
