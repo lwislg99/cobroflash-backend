@@ -25,6 +25,11 @@ A9: sin fallo que generalice — el `restore` del control en rojo lo paró `guar
   c.23410 (`docs/microcopy/2026-12-11-SCRUM-2014-abrir-factura.md`). Se escribe cada firma en la línea de su
   clave; los literales no cambian y los guards no se tocan (regla 41). Con eso, 46/46 en esos tres + 2014c,
   601 y 1980c.
+- Primer CI (#3725) en rojo en `scrum921c` (SCRUM-1511h): una marca `APROBADO … comentario N` pide su par leído en
+  Jira. Leídos el 16-dic con getJiraIssue: SCRUM-2040 c.23636 (la firma de a, b y c; literal idéntico) y SCRUM-2014
+  c.23410 (transcribe la «opcion-1» del fundador que firma T1-T3). Sus dos filas van a `tests/_pares-leidos-en-jira.mjs`.
+  Ni el pre-push ni mis vecinos corrían 921c; yo ya tenía apuntada esta trampa en el traspaso del 15-dic y no la miré
+  antes de empujar.
 
 ## Evidencia
 

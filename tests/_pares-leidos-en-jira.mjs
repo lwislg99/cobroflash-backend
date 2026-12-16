@@ -85,6 +85,12 @@ const POR_2002 = 'S7 · SCRUM-2002 (pre-publicación)';
 // SCRUM-2008 · leído con getJiraIssue el 15-dic-2026: c.23359 es de SCRUM-2008 y transcribe el cambio D4-A → D4-B
 // del fundador, «con los textos T7, T8 y T9 ya firmados» — lo que dicen las marcas de pasarTrabajo.js y jobHistorial.js.
 const POR_2008 = 'S4 · SCRUM-2008';
+// SCRUM-2040 · leídos con getJiraIssue el 16-dic-2026. c.23636 es de SCRUM-2040: la firma del orquestador (regla 39) de
+// a) «Esta factura tiene que ir al mismo cliente que el trabajo. Cambia el cliente o factura desde el trabajo correcto.»,
+// b) sin partes se omite su tramo, y c) «Del trabajo · 1 parte» tal cual. c.23410 es de SCRUM-2014 (11-dic): transcribe
+// la respuesta «opcion-1» del fundador a `decision-2014-facturar`, que firma T1 «Abrir factura», T2 «Del trabajo … · n
+// partes · m gastos» y T3 «Cambiar lo elegido». Es lo que dicen las marcas de presupuestoDelTrabajo.js.
+const POR_2040 = 'S4 · SCRUM-2040';
 
 export const PARES_LEIDOS = Object.freeze([
   { ticket: 299, comentario: 12188, leido: '2026-10-24', por: POR_1511G },
@@ -145,4 +151,6 @@ export const PARES_LEIDOS = Object.freeze([
   { ticket: 1868, comentario: 22916, leido: '2026-11-28', por: POR_1502Y },
   { ticket: 2003, comentario: 23348, leido: '2026-12-11', por: POR_2002 },
   { ticket: 2008, comentario: 23359, leido: '2026-12-15', por: POR_2008 },
+  { ticket: 2014, comentario: 23410, leido: '2026-12-16', por: POR_2040 },
+  { ticket: 2040, comentario: 23636, leido: '2026-12-16', por: POR_2040 },
 ].map(Object.freeze));
