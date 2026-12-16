@@ -6229,7 +6229,8 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // presentable es de la pieza común —la misma que usa el modal—, y el RESPALDO se escribe
         // aquí, pegado a su sumidero: así el censo de SCRUM-601 sigue viendo que ese texto
         // depende del flag. Esconderlo detrás de un envoltorio le quitó la vigilancia una vez.
-        setAlert("error", window.documentoSuelto.mensajeDelServidor(e) || window.rotulosDelDocumento.errorAlEmitir());
+        // SCRUM-2040 a · la factura del trabajo pone su frase firmada para un código que conoce (`avisoDelTrabajo`).
+        setAlert("error", (e && e.avisoDelTrabajo) || window.documentoSuelto.mensajeDelServidor(e) || window.rotulosDelDocumento.errorAlEmitir());
         submitBtn.disabled = false;
         submitBtn.textContent = antes;
       }
