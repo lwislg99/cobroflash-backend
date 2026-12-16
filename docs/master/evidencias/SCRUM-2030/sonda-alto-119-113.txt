@@ -1,0 +1,13 @@
+SCRUM-2030 · sonda del alto de la fila #5 (119 frente a 113) · 1366×860 · población: 2 variantes × 2 (con/sin nota) = 4 medidas
+main       · con nota · fila #5 113 px · botones 36/36/36 px · manda «Teléfono» (pide 113)
+             celdas (contenido → con relleno y bordes): · 18→43 | ID 37→62 | Nombre 79→104 | Teléfono 88→113 | Pendiente de cobro 0→25 | Email 84→109 | Notas 16→41 | Etiquetas 0→25 | Última visita 0→25 | Alta 37→62 | · 78→103
+             «Nombre»: ancho 112 px · texto «Ana Inventada S6 (PRUEBAS QA, no es real)»
+             «Teléfono»: ancho 100 px · texto «34000000005 💬»
+             «Email»: ancho 79 px · texto «cliente-s6@example.com»
+main       · sin nota · fila #5 113 px · botones 36/36/36 px · manda «Teléfono» (pide 113)
+             celdas (contenido → con relleno y bordes): · 18→43 | ID 37→62 | Nombre 58→83 | Teléfono 88→113 | Pendiente de cobro 0→25 | Email 63→88 | Notas 0→25 | Etiquetas 0→25 | Última visita 0→25 | Alta 37→62 | · 78→103
+botones-44 · con nota · fila #5 119 px · botones 44/44/44 px · manda «·» (pide 119)
+             celdas (contenido → con relleno y bordes): · 18→43 | ID 37→62 | Nombre 79→104 | Teléfono 88→113 | Pendiente de cobro 0→25 | Email 84→109 | Notas 16→41 | Etiquetas 0→25 | Última visita 0→25 | Alta 37→62 | · 94→119
+botones-44 · sin nota · fila #5 119 px · botones 44/44/44 px · manda «·» (pide 119)
+             celdas (contenido → con relleno y bordes): · 18→43 | ID 37→62 | Nombre 58→83 | Teléfono 88→113 | Pendiente de cobro 0→25 | Email 63→88 | Notas 0→25 | Etiquetas 0→25 | Última visita 0→25 | Alta 37→62 | · 94→119
+testigo: 4 de 4 medidas con fila #5
