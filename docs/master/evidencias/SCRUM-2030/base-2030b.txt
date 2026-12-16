@@ -1,0 +1,23 @@
+⟦arranque⟧ 0.6 s COMPLETA · proceso+ws 0.6 s · primera-página 0.0 s
+⟦recorrido⟧ 2 casos recorridos · 0 lanzaron · 0 de ésos traían hallazgos en las listas del recorrido
+
+  SCRUM-2030 · LA LISTA DE CLIENTES EN NAVEGADOR (panel real, 5 clientes de ejemplo, 1366×860 y 390×844)
+  ────────────────────────────────────────────────────────────────────────────────────────────────────
+  escritorio · con nota  · fila #5 171 px · fila #4 113 px · tabla 1068 px · caja scrollWidth 1068 / clientWidth 1068 (derecha x=1341) · página 1366/1366 · ventana 1366 · botones #5: «Editar» x=1102-1163 · «Portal» x=1169-1230 · «📊 Historial» x=1236-1331
+               columnas: · 38 | ID 33 | Nombre 78 | Teléfono 87 | Pendiente de cobro 91 | Email 61 | Notas 220 | Etiquetas 90 | Última visita 68 | Alta 52 | · 249
+  escritorio · sin nota  · fila #5 113 px · fila #4 113 px · tabla 1068 px · caja scrollWidth 1068 / clientWidth 1068 (derecha x=1341) · página 1366/1366 · ventana 1366 · botones #5: «Editar» x=1102-1163 · «Portal» x=1169-1231 · «📊 Historial» x=1237-1331
+               columnas: · 38 | ID 34 | Nombre 138 | Teléfono 110 | Pendiente de cobro 109 | Email 94 | Notas 63 | Etiquetas 90 | Última visita 80 | Alta 62 | · 249
+  movil      · con nota  · fila #5 179 px · fila #4 179 px · tabla 364 px · caja scrollWidth 364 / clientWidth 364 (derecha x=377) · página 390/390 · ventana 390 · botones #5: «Editar» x=40-101 · «Portal» x=107-169 · «📊 Historial» x=175-269
+               columnas: · 0 | ID 0 | Nombre 0 | Teléfono 0 | Pendiente de cobro 0 | Email 0 | Notas 0 | Etiquetas 0 | Última visita 0 | Alta 0 | · 0
+  movil      · sin nota  · fila #5 179 px · fila #4 179 px · tabla 364 px · caja scrollWidth 364 / clientWidth 364 (derecha x=377) · página 390/390 · ventana 390 · botones #5: «Editar» x=40-101 · «Portal» x=107-169 · «📊 Historial» x=175-269
+               columnas: · 0 | ID 0 | Nombre 0 | Teléfono 0 | Pendiente de cobro 0 | Email 0 | Notas 0 | Etiquetas 0 | Última visita 0 | Alta 0 | · 0
+  fuente: Inter · caras cargadas 5 de 35 declaradas · fallidas 0
+  control positivo sembrado: ancho: lo vio · alto: lo vio
+  ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  🔴 1 HALLAZGO(S) EN LA LISTA DE CLIENTES:
+
+     · escritorio → ① la fila del cliente con nota mide 171 px y sin la nota 113 px: la nota cambia la tabla
+
+  ⟦veredicto⟧ 1 hallazgo · 0 ciegos → salida 1 (hallazgo)
+

@@ -1,0 +1,19 @@
+⟦arranque⟧ 0.6 s COMPLETA · proceso+ws 0.6 s · primera-página 0.0 s
+⟦recorrido⟧ 2 casos recorridos · 0 lanzaron · 0 de ésos traían hallazgos en las listas del recorrido
+
+  SCRUM-2030 · LA LISTA DE CLIENTES EN NAVEGADOR (panel real, 5 clientes de ejemplo, 1366×860 y 390×844)
+  ────────────────────────────────────────────────────────────────────────────────────────────────────
+  escritorio · con nota  · fila #5 113 px · fila #4 113 px · tabla 1068 px · caja scrollWidth 1068 / clientWidth 1068 (derecha x=1341) · página 1366/1366 · ventana 1366 · botones #5: «Editar» x=1169-1263 · «Portal» x=1269-1331 · «📊 Historial» x=1169-1263
+               columnas: · 38 | ID 33 | Nombre 111 | Teléfono 100 | Pendiente de cobro 101 | Email 79 | Notas 200 | Etiquetas 90 | Última visita 75 | Alta 58 | · 182
+  escritorio · sin nota  · fila #5 113 px · fila #4 113 px · tabla 1068 px · caja scrollWidth 1068 / clientWidth 1068 (derecha x=1341) · página 1366/1366 · ventana 1366 · botones #5: «Editar» x=1169-1263 · «Portal» x=1269-1331 · «📊 Historial» x=1169-1263
+               columnas: · 38 | ID 35 | Nombre 164 | Teléfono 119 | Pendiente de cobro 117 | Email 108 | Notas 63 | Etiquetas 90 | Última visita 85 | Alta 66 | · 182
+  movil      · con nota  · fila #5 179 px · fila #4 179 px · tabla 364 px · caja scrollWidth 364 / clientWidth 364 (derecha x=377) · página 390/390 · ventana 390 · botones #5: «Editar» x=40-101 · «Portal» x=107-169 · «📊 Historial» x=175-269
+               columnas: · 0 | ID 0 | Nombre 0 | Teléfono 0 | Pendiente de cobro 0 | Email 0 | Notas 0 | Etiquetas 0 | Última visita 0 | Alta 0 | · 0
+  movil      · sin nota  · fila #5 179 px · fila #4 179 px · tabla 364 px · caja scrollWidth 364 / clientWidth 364 (derecha x=377) · página 390/390 · ventana 390 · botones #5: «Editar» x=40-101 · «Portal» x=107-169 · «📊 Historial» x=175-269
+               columnas: · 0 | ID 0 | Nombre 0 | Teléfono 0 | Pendiente de cobro 0 | Email 0 | Notas 0 | Etiquetas 0 | Última visita 0 | Alta 0 | · 0
+  fuente: Inter · caras cargadas 5 de 35 declaradas · fallidas 0
+  control positivo sembrado: ancho: lo vio · alto: lo vio
+  ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ✔ los 2 anchos (con y sin notas) y las 2 siembras del control.
+
