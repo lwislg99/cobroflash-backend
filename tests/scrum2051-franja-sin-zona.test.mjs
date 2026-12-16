@@ -22,7 +22,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/quotes/domain/reminder.service.ts',
     de: 'if (isQuietHours(ahora, zonaDeLaFranja(quote.merchant))) continue;',
-    a: 'if (isQuietHours(ahora, zonaDelMerchant(quote.merchant))) continue;',
+    a: 'if (isQuietHours(ahora, zonaDeLaFranja({ ...quote.merchant, country: null }))) continue;',
     cae: 'ES sin zona · a las 21:30 de Madrid en invierno NO sale',
   },
   {
