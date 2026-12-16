@@ -1,0 +1,68 @@
+navegador: Edge (Windows)
+
+══════════════════════════════════════════════════════════════════════════════
+⓪ SUELO · ¿hay pantalla que medir, y hay desplegable que pulsar?
+══════════════════════════════════════════════════════════════════════════════
+   filas pintadas: 12  ·  desplegables: 12  ·  casillas: 48
+   celdas de la fila: cell-client | cell-amount | cell-date | cell-status | cell-actions
+
+══════════════════════════════════════════════════════════════════════════════
+① 🔒 el clic en el DESPLEGABLE asigna y NO navega
+══════════════════════════════════════════════════════════════════════════════
+   antes · resumen: «Nadia Ben Ali»  ·  PATCH: 0  ·  navegaciones: 0
+   ✅ abrir el desplegable no navegó
+   ✅ marcar una casilla no navegó
+   ✅ guardó · PATCH /admin/jobs/2 {"assignedUserIds":[1,2]}
+   ✅ lo dice · «✓ Técnicos: Miguel Ángel Ferrer, Nadia Ben Ali»
+   ✅ el resumen pasó de «Nadia Ben Ali» a «Miguel Ángel Ferrer, Nadia Ben Ali»
+
+══════════════════════════════════════════════════════════════════════════════
+② 🔒 el clic en la FILA navega y NO asigna a nadie
+══════════════════════════════════════════════════════════════════════════════
+   ✅ navegó · jobs-detail {"jobId":2}
+   ✅ no escribió: cero PATCH
+   ✅ las casillas siguen como estaban
+
+══════════════════════════════════════════════════════════════════════════════
+③ 🔴 guardado FALLIDO → lo dice y REVIERTE lo que se ve
+══════════════════════════════════════════════════════════════════════════════
+   ✅ lo dice · «No se pudo guardar: la base no contesta»
+   ✅ la casilla volvió a su sitio
+   ✅ el resumen volvió a «Nadia Ben Ali»
+
+══════════════════════════════════════════════════════════════════════════════
+④ aguanta VARIOS técnicos · con cero dice «Sin asignar» · sin equipo, no hay adorno
+══════════════════════════════════════════════════════════════════════════════
+   ✅ cuatro técnicos en una fila · «Miguel Ángel Ferrer, Nadia Ben Ali, Israel Carmona, Toni Sanchís»
+   ✅ con cero · «Sin asignar»
+   ✅ sin equipo no hay desplegable · la celda dice «Nadia Ben Ali»
+
+══════════════════════════════════════════════════════════════════════════════
+⑤ ancho y scroll horizontal · page.setViewport REAL · 390 y 1280, con 20 y con 1
+══════════════════════════════════════════════════════════════════════════════
+   390 px · 20 trabajos · tabla 366 px · scroll horizontal: no
+      · con el desplegable abierto: borde derecho 225 px de 390 · no se sale
+   390 px · 1 trabajo · tabla 366 px · scroll horizontal: no
+      · con el desplegable abierto: borde derecho 225 px de 390 · no se sale
+   1280 px · 20 trabajos · tabla 982 px (77% de la ventana) · scroll horizontal: no
+      · con el desplegable abierto: borde derecho 487 px de 1280 · no se sale
+   1280 px · 1 trabajo · tabla 982 px (77% de la ventana) · scroll horizontal: no
+      · con el desplegable abierto: borde derecho 487 px de 1280 · no se sale
+   1700 px · 20 trabajos · tabla 1402 px (82% de la ventana) · scroll horizontal: no
+      · con el desplegable abierto: borde derecho 487 px de 1700 · no se sale
+   1700 px · 1 trabajo · tabla 1402 px (82% de la ventana) · scroll horizontal: no
+      · con el desplegable abierto: borde derecho 487 px de 1700 · no se sale
+
+══════════════════════════════════════════════════════════════════════════════
+⑥ las hermanas: TRES idénticas por hash · Albaranes trae LO DECLARADO · y el comparador se calibra primero (SCRUM-843)
+══════════════════════════════════════════════════════════════════════════════
+   base de la rama: db9c2d9e522021436eb28839edf06387ee6765f9 (vía origin/main) · 150 ficheros
+   ✅ Presupuestos · 9effdf2085cb5f27 · 3508 caracteres, idéntico
+   ✅ calibración Ⓐ · el comparador distingue contenidos · 534edd5fcea6c7a8 != 5be5fb148774ccfa
+   ✅ calibración Ⓑ · son dos árboles · la base sirve el centinela, hoy da 404
+   · Trabajos igual que en la base · 534edd5fcea6c7a8
+   ✅ Albaranes trae LO DECLARADO: acción en `.cell-actions`, Trabajo en `.cell-trabajo`
+   ✅ Clientes trae LO DECLARADO (SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906, SCRUM-1941 y SCRUM-2030b) y nada más · sin esas piezas (2 celdas de cada fila), idéntico a la base sin ellas 5bcec339042864b9
+   ✅ Facturas · a659ec4c7a7f8e0e · idéntico a la base (que ya trae SCRUM-1562g)
+
+✅ el candado aguanta en las dos direcciones, el fallo revierte, no hay scroll horizontal, y las hermanas están donde deben.

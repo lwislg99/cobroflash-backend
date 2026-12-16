@@ -578,7 +578,27 @@ titulo('⑥ las hermanas: TRES idénticas por hash · Albaranes trae LO DECLARAD
         1,
         (todo, boton) => (sinHuecos(boton) ? '' : todo)],
     ];
-    const PIEZAS_DECLARADAS = [...PIEZAS_979, ...PIEZAS_1032, ...PIEZAS_1135, ...PIEZAS_1043a, ...PIEZAS_1906, ...PIEZAS_1941];
+    // ── SCRUM-2030b · Clientes cabe a 1366: la nota a 200 px y el bloque de acciones sin `display: flex` ──────
+    // GO orquestador J, Jira SCRUM-2030 c.23701, sobre la decisión de S2 (c.23681, c.23688), y
+    // GO del orquestador L, 16-dic, Entre CEOs. Son las DOS líneas de J2 en customersView.js y nada más:
+    // el `max-width` de la celda de la nota pasa de 220px a 200px, y el `cssText` del bloque de acciones
+    // pierde `display:flex;` (la rejilla de dos columnas de los botones la pone styles.css, de S2).
+    // El literal es el `style` que NORMALIZA el navegador (espacios y `;` final), no el del fuente:
+    // medido en el `innerHTML` de este banco, la base pinta `max-width: 220px; …` y
+    // `display: flex; gap: 6px; align-items: center;`, y hoy `max-width: 200px; …` y `gap: 6px; align-items: center;`.
+    // Cada pieza, una por fila, deshecha a un neutro en los DOS lados (como 979 y 1906). Otro ancho, otra
+    // propiedad en el `style`, un atributo de más o una fila de menos dejan la pieza sin casar y el guard cae.
+    const PIEZAS_2030b = [
+      ['la celda de la nota de cada fila (max-width 220px → 200px)',
+        /<td class="col-hide-mobile" style="max-width: (?:220|200)px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var\(--muted\);"([^>]*)>/g,
+        filasDeDatos,
+        (todo, td) => (sinHuecos(td) ? '<td class="col-hide-mobile" style="max-width: Npx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted);">' : todo)],
+      ['el bloque de acciones de cada fila (sin display: flex)',
+        /<td class="cell-actions"([^>]*)><div style="(?:display: flex; )?gap: 6px; align-items: center;"([^>]*)>/g,
+        filasDeDatos,
+        (todo, td, caja) => (sinHuecos(td, caja) ? '<td class="cell-actions"><div style="[display] gap: 6px; align-items: center;">' : todo)],
+    ];
+    const PIEZAS_DECLARADAS = [...PIEZAS_979, ...PIEZAS_1032, ...PIEZAS_1135, ...PIEZAS_1043a, ...PIEZAS_1906, ...PIEZAS_1941, ...PIEZAS_2030b];
     const cuentas = PIEZAS_DECLARADAS.map(([nombre, re, esperadas]) => [nombre, (cB._html.match(re) || []).length, esperadas]);
     // 🔴 SE DESHACEN LAS MISMAS PIEZAS EN LOS DOS LADOS. Antes sólo se quitaban de HOY y se comparaba con
     // la base «tal cual», y eso valía mientras la base NO trajera lo declarado. Desde que SCRUM-979 está
@@ -594,15 +614,15 @@ titulo('⑥ las hermanas: TRES idénticas por hash · Albaranes trae LO DECLARAD
     if (filasCli < 2 || filasDeDatos < 1) {
       nosupe(`   🔴 NO SUPE MIRAR · Clientes: la base pintó ${filasCli} <tr> y hoy ${filasDeDatos} filas de cliente.`);
     } else if (cuentas.some(([, n, esperadas]) => n !== esperadas)) {
-      mal('   🔴 Clientes NO trae lo declarado por SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906 y SCRUM-1941 · '
+      mal('   🔴 Clientes NO trae lo declarado por SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906, SCRUM-1941 y SCRUM-2030b · '
         + cuentas.map(([nombre, n, esperadas]) => `${nombre}: ${n} de ${esperadas}`).join(' · '));
     } else if (cA.sha === cB.sha) {
       // La base ya trae 979 y 1032: entonces lo que se exige es lo de siempre, que no haya cambiado nada.
-      di(`   ✅ Clientes · ${cA.sha} · idéntico a la base (que ya trae SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906 y SCRUM-1941)`);
+      di(`   ✅ Clientes · ${cA.sha} · idéntico a la base (que ya trae SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906, SCRUM-1941 y SCRUM-2030b)`);
     } else if (shaSin !== shaBaseSin) {
-      mal(`   🔴 Clientes ha cambiado MÁS de lo declarado por SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906 y SCRUM-1941 · base sin lo declarado ${shaBaseSin} ≠ hoy sin lo declarado ${shaSin}`);
+      mal(`   🔴 Clientes ha cambiado MÁS de lo declarado por SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906, SCRUM-1941 y SCRUM-2030b · base sin lo declarado ${shaBaseSin} ≠ hoy sin lo declarado ${shaSin}`);
     } else {
-      di(`   ✅ Clientes trae LO DECLARADO (SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906 y SCRUM-1941) y nada más · sin esas piezas (${filasDeDatos} celdas de cada fila), idéntico a la base sin ellas ${shaBaseSin}`);
+      di(`   ✅ Clientes trae LO DECLARADO (SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906, SCRUM-1941 y SCRUM-2030b) y nada más · sin esas piezas (${filasDeDatos} celdas de cada fila), idéntico a la base sin ellas ${shaBaseSin}`);
     }
 
     // ── SCRUM-1562g · Facturas: su diferencia con la base es EXACTAMENTE la declarada ──────────
