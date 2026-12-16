@@ -145,3 +145,31 @@ Salieron 51 rojos (42 `MODULE_NOT_FOUND`). Los agrupé por mensaje antes de atri
 verde.
 
 A9: aviso → A10 «El código de salida es el del último tramo de la tubería.» — no se pudo comprobar: el comando se teclea en la consola, que ningún guard del repositorio ve
+
+### Relevo jv-j2gz · la declaración en guard:lista-trabajos · 16-dic-2026
+
+**Medido contra:** `origin/main` = `db9c2d9e522021436eb28839edf06387ee6765f9` · 2026-12-16T09:36:01Z (re-leído antes de escribir esto; la base del guard, `merge-base`, es ese mismo sha)
+
+Autorización: GO orquestador J, Jira SCRUM-2030 c.23701, sobre c.23681 y c.23688; y «GO del orquestador L, 16-dic, Entre CEOs», con sus tres condiciones (c.23702). Las dos citas van encima de `PIEZAS_2030b`.
+
+**El rojo del CI** (run `49757409724`, «guards de navegador (fuera de la tanda)», 09:02:45Z): «🔴 Clientes ha cambiado MÁS de lo declarado por SCRUM-979, SCRUM-1032, SCRUM-1135, SCRUM-1043a, SCRUM-1906 y SCRUM-1941 · base sin lo declarado ba251095acac2bbd». En local, sin la declaración, sale el mismo literal y salida 1 (1 hallazgo, 0 ciegos), con otros hash (`f7c503095f7a8bdb ≠ c9ee53c014b7d4fa`): el CI compara contra otra base.
+
+**El literal que compara** es el `innerHTML` de `#view-container` de `/clientes`, con el `style` normalizado por el navegador. Medido en las dos huellas de este banco (2 filas de datos):
+
+- base: `<td class="col-hide-mobile" style="max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted);">` y `<td class="cell-actions"><div style="display: flex; gap: 6px; align-items: center;">`
+- rama: `<td class="col-hide-mobile" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted);">` y `<td class="cell-actions"><div style="gap: 6px; align-items: center;">`
+- Ojo: `style="max-width: 220px;"` sale 2 veces más en las dos huellas, en otro elemento que no cambia. Por eso la pieza casa el `style` ENTERO de la nota, y no solo el ancho.
+
+**La declaración:** `PIEZAS_2030b`, dos piezas, una por fila (`filasDeDatos` = 2), deshechas a un neutro en los dos lados. Se añade a `PIEZAS_DECLARADAS` y SCRUM-2030b se añade a las CUATRO cadenas que enumeran los tickets (NO trae, idéntico, MÁS y trae LO DECLARADO), como hizo 1941 en `99865c29c`. El encargo decía dos cadenas y el orquestador lo corrigió por mensaje.
+
+**Con la declaración:** `npm run guard:lista-trabajos` sale 0, con las secciones ⓪ a ⑥ y «✅ Clientes trae LO DECLARADO (…, SCRUM-1941 y SCRUM-2030b) y nada más · sin esas piezas (2 celdas de cada fila), idéntico a la base sin ellas 5bcec339042864b9». La cuenta de cada pieza el guard solo la imprime en rojo. La de las dos nuevas sale en el control positivo de abajo: la nota da 0 de 2 con el atributo de más, y 2 de 2 sin él (la otra variante); las acciones dan 2 de 2. La salida íntegra está en `docs/master/evidencias/SCRUM-2030/guard-lista-trabajos-2030b.txt`.
+
+**Control positivo**, una pieza de más en `customersView.js`, puesta y quitada a mano, con `git status --porcelain` vacío después:
+
+- `notesCell.setAttribute("data-x", "1")` → salida 1, pero por «NO trae lo declarado», con la nota en 0 de 2. Lo que el encargo esperaba era «MÁS». El volcado lo explica: el navegador serializa `data-x` ENTRE `class` y `style` (`<td class="col-hide-mobile" data-x="1" style="…">`), aunque el código lo escribe después del `cssText`, así que la pieza ya no casa.
+- `tdActions.setAttribute("data-x", "1")` → salida 1 por «Clientes ha cambiado MÁS de lo declarado … base sin lo declarado 5bcec339042864b9 ≠ hoy sin lo declarado c23bec96dd7e8540»: el hueco no está vacío y la pieza no se deshace.
+- No hay guion en git: la mutación no se puede repetir por script, y por la A3 no cuenta como evidencia de catálogo.
+
+Error propio: la primera inyección en `customersView.js` la hice antes de cargar la skill `yaqu-premium-ui`, que el encargo pedía; la cargué antes de deshacerla.
+
+A9: aviso → cicatriz J2 «otra vez toqué `customersView.js` (la inyección temporal del control positivo) antes de cargar la skill `yaqu-premium-ui` que el encargo pedía; es la tercera línea de J2 con lo mismo» — no se pudo comprobar: qué skill se ha cargado antes de un Edit no lo ve ningún hook del repositorio
