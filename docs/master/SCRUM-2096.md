@@ -48,6 +48,8 @@ Los cinco casos que suben (el resto, igual; ninguno baja):
 - Tanda del importador: 53 ficheros, 415 de 415.
 - `tests/_expresiones-de-texto.json`: se declara `/^ES(?=[A-Z0-9]{9}$)/` (clase máquina: se aplica a un NIF ya pasado por `normalizarNif`). La `/\./g` de `esNumero` no lleva letras y el catálogo no la pide. `scrum1325b`, 10 de 10.
 - `tests/_xlsx-de-prueba.mjs`: `xlsxDe(...hojas)` admite varias hojas.
+- `scrum1194d`: se declaran los dos pares de `AL_REVES` (analizar y ejecutar de productos). No es la forma de SCRUM-1136: son palabras que se buscan en el título de una columna del fichero, no un valor que el cuerpo traiga ni que una pantalla deba ofrecer.
+- `scrum836`: tres mutaciones ajenas apuntaban a código que esta rama cambió. Se re-anclan al código nuevo, con el mismo efecto: dos de `scrum1956r` (la condición suma `enDosFilas`) y una de `scrum2050` (el NIF se lee con `nifDe`). `mutar-un-catalogo`: 1956r 6 de 6, 2050 4 de 4.
 
 Mutaciones: catálogo → `tests/scrum2096-importador-cinco-fallos.test.mjs` (7 de 7 caen)
 
