@@ -50,6 +50,7 @@ try {
       return route.abort();
     });
     const abrir = async (vista, boton) => {
+      await page.goto('about:blank'); // misma URL con el mismo #: sin esto no recarga y la modal anterior tapa el botón
       await page.goto(`https://yaqu.app/dashboard/?v=${vista}#${vista}`, { waitUntil: 'networkidle' });
       await page.getByRole('button', { name: boton }).click();
       await page.waitForSelector('#imp-fichero', { state: 'attached' });
