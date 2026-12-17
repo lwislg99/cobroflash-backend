@@ -26,7 +26,7 @@ const PLANTES = {
   curas: [
     ['public/dashboard/js/plantado2088.js', anade('window.plantado2088 = 1;\n')],
     ['tests/plantado2088.test.mjs', anade("import { execFileSync } from 'node:child_process';\n"
-      + "execFileSync('git', ['diff', '--name-only', 'origin/main']);\nexecFileSync(process.execPath, ['-e', '0']);\n")],
+      + "execFileSync('git', ['diff', '--name-only', 'origin/main']);\nexecFileSync(process.execPath, ['--test', 'x.test.mjs']);\n")],
   ],
 };
 
