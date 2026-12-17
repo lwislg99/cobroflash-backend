@@ -37,12 +37,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   { // si la elegida es la de debajo, se queda la de debajo: «Nombre y / apellidos» vuelve a ser «apellidos».
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
-    de: 'n >= 2 && continuaLosTitulos(filas, n - 1) ? n - 1 : n', a: 'n',
+    // SCRUM-2096: la condición también mira la cabecera en dos filas (`enDosFilas`); se quita entera, como antes.
+    de: 'n >= 2 && (continuaLosTitulos(filas, n - 1) || enDosFilas(filas, n - 1)) ? n - 1 : n', a: 'n',
     cae: 'SCRUM-1956r · si se eligió la segunda mitad, la fila de títulos es la de encima',
   },
   { // la de debajo no se marca: entra como un cliente.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
-    de: "if (filaCabecera != null && n === filaCabecera + 1 && continuaLosTitulos(tabla.filas, filaCabecera))", a: 'if (false)',
+    de: "if (filaCabecera != null && n === filaCabecera + 1 && (continuaLosTitulos(tabla.filas, filaCabecera) || enDosFilas(tabla.filas, filaCabecera)))", a: 'if (false)',
     cae: 'SCRUM-1956r · «Adreça / electrònica» y «Enderezo / electrónico» son el correo, y la segunda fila no es un cliente',
   },
   { // un trozo sin letras también une: la separadora «|---|» de una tabla se toma por títulos («Nombre ---» → nombre).

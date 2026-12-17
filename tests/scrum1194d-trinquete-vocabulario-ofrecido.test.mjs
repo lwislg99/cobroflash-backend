@@ -97,6 +97,10 @@ export const DECLARADOS = [
   // SCRUM-1945 · «Quitar» foto: el DELETE no lleva cuerpo; el estado lo LEE del parte guardado para el candado.
   { par: 'DELETE /admin/partes/:id/fotos/:fotoId · ESTADOS_PARTE [borrador|firmado|facturado] · src/modules/jobs/domain/parteTrabajo.ts', veredicto: 'no nombra NINGUNO', faltan: ['borrador', 'firmado', 'facturado'], motivo: 'no es la forma (1945): estado interno del parte, leído para el candado; el DELETE no lleva cuerpo' },
   { par: 'POST /admin/invoices/bulk-paid · TIPOS_DE_COBRO [cobro|liberacion_garantia|anulacion] · src/modules/billing/domain/cobrosDeFactura.ts', veredicto: 'no nombra NINGUNO', faltan: ['cobro', 'liberacion_garantia', 'anulacion'], motivo: 'no es la forma (1732c): tipo interno de la fila de invoice_payments; lo pone el escritor, no viene del cuerpo' },
+  // SCRUM-2096 · AL_REVES son palabras que se buscan en el TÍTULO de una columna del Excel subido («Descatalogado»,
+  // «Baja»…) para leer su «Sí» al revés que el de «Activo». Ninguna pantalla las ofrece ni el cuerpo las trae como valor.
+  { par: 'POST /admin/products/import/analizar · AL_REVES [descatalogado|discontinuado|obsoleto|inactivo|baja|debaja|dadodebaja|fueradecatalogo] · src/modules/system/domain/importadorCatalogo/productos.ts', veredicto: 'no nombra NINGUNO', faltan: ['descatalogado', 'discontinuado', 'obsoleto', 'inactivo', 'baja', 'debaja', 'dadodebaja', 'fueradecatalogo'], motivo: 'no es la forma (SCRUM-2096): títulos de columna leídos del fichero subido, no un valor del cuerpo' },
+  { par: 'POST /admin/products/import/ejecutar · AL_REVES [descatalogado|discontinuado|obsoleto|inactivo|baja|debaja|dadodebaja|fueradecatalogo] · src/modules/system/domain/importadorCatalogo/productos.ts', veredicto: 'no nombra NINGUNO', faltan: ['descatalogado', 'discontinuado', 'obsoleto', 'inactivo', 'baja', 'debaja', 'dadodebaja', 'fueradecatalogo'], motivo: 'no es la forma (SCRUM-2096): títulos de columna leídos del fichero subido, no un valor del cuerpo' },
 ];
 
 // Lo que tumba a este fichero (SCRUM-745; lo ejecuta `scripts/meta-guard-mutaciones.mjs`).

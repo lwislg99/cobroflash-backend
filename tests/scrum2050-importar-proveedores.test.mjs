@@ -17,8 +17,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'src/modules/system/domain/importadorCatalogo/proveedores.ts',
-    de: "siVale('nif', 'nif_no_valido', (v) => validarNifEspanol(v).valido)",
-    a: "siVale('nif', 'nif_no_valido', (v) => v !== '' || validarNifEspanol(v).valido)",
+    // SCRUM-2096: el NIF se lee con `nifDe` (quita «ES», puntos y guiones); la mutación sigue aceptando cualquiera.
+    de: "siVale('nif', 'nif_no_valido', nifDe)",
+    a: "siVale('nif', 'nif_no_valido', (v) => v)",
     cae: 'un NIF, un teléfono o un correo que no cuadra no se guarda, y se dice cuál era',
   },
   {

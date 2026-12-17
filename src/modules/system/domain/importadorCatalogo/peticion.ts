@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { leerFichero, type Tabla } from '../importadorClientes/motor';
 import { FormatoNoAdmitido } from '../importadorClientes/odsYDocx';
 import type { Codificacion } from '../importarClientes.service';
-import { analizarCatalogo, mapeoValido, planConMapeo, type Ficha, type Plan } from './motor';
+import { analizarCatalogo, mapeoValido, planConMapeo, sirveParaCatalogo, type Ficha, type Plan } from './motor';
 import type { OpcionesDeTarifa } from './productos';
 
 const MAX_FILAS = 5000; // el mismo tope que el importador de clientes
@@ -33,7 +33,9 @@ export async function prepararImportacion<R extends string, D>(
   if (!Array.isArray(excluidas) || !excluidas.every((n) => Number.isInteger(n))) return no(400, 'excluidas_no_validas');
 
   let tabla: Tabla;
-  try { tabla = await leerFichero(bytes, b.codificacion as Codificacion | undefined); } catch (e) { return no(400, e instanceof FormatoNoAdmitido ? 'formato_no_admitido' : 'fichero_ilegible'); }
+  // SCRUM-2096 · La hoja de un libro la elige el fichero, no las respuestas: se mira con la ficha sin opciones.
+  const sirve = sirveParaCatalogo(fichaDe({ iva: null, decimal: null }));
+  try { tabla = await leerFichero(bytes, b.codificacion as Codificacion | undefined, sirve); } catch (e) { return no(400, e instanceof FormatoNoAdmitido ? 'formato_no_admitido' : 'fichero_ilegible'); }
   if (tabla.filas.length === 0) return no(400, 'fichero_vacio');
   if (tabla.filas.length > MAX_FILAS) return no(400, 'demasiadas_filas', MAX_FILAS);
 

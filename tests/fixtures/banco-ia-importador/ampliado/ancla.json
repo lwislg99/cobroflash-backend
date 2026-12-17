@@ -5,13 +5,19 @@
       "origenMain": "0dc4b99b5c3ba38037e30bfd54133376d00367a0",
       "quien": "S5 · SCRUM-2094",
       "nota": "primera ancla: lo medido hoy, sea lo que sea; un caso que no se acierta entra con su cifra, no en rojo"
+    },
+    {
+      "fecha": "2026-12-17",
+      "origenMain": "d02be33e594c12560b3a4e08369986e08dffdb58",
+      "quien": "S1 · SCRUM-2096",
+      "nota": "suben 5 por el arreglo del motor (los datos del examen no se tocan; sha256 y shaFichero iguales): clientes-1 0→48, clientes-2 0→43, productos-1 0→48, productos-3 46→48 e inventados 2→0, proveedores-2 29→30; ninguno baja"
     }
   ],
   "casos": {
     "clientes-1": {
       "sha256": "b3615761b085eeaf56d4f22be19c4eb9a993034f3eefb265255aedc6ae0e4d79",
       "shaFichero": "9b18900a15164dc0bd7b44f66deb7cb549b29b31c86221e756c7bbb170ce8a1f",
-      "ok": 0,
+      "ok": 48,
       "total": 48,
       "sobrantes": 0,
       "silencio": 0,
@@ -20,7 +26,7 @@
     "clientes-2": {
       "sha256": "70c5d581ceae54313c33af25747c2975aa2b2c2f578ab6ed61f3ebcb09243c6f",
       "shaFichero": "4e336391ddac4053e2debe60db7d7580cceb9fe51f831769ccf06d625fb115b7",
-      "ok": 0,
+      "ok": 43,
       "total": 48,
       "sobrantes": 0,
       "silencio": 0,
@@ -65,7 +71,7 @@
     "productos-1": {
       "sha256": "fa739aaa00f47903aad6817da35f0df3a2b3db1a2c958072b801aecb2eebbc4c",
       "shaFichero": "b8ff8817d74af716c264178b2885e732c4fa42435c067444bd5bea33fe8e5e08",
-      "ok": 0,
+      "ok": 48,
       "total": 48,
       "sobrantes": 0,
       "silencio": null,
@@ -83,11 +89,11 @@
     "productos-3": {
       "sha256": "e8eba57dd9336e33b8d083297b9ce77de7a486aca7f0389f843c54f4b05bb37c",
       "shaFichero": "fa151c8a59ee396fc876ba2515a088350b7553d0fb4cffeee1907e95ec29325e",
-      "ok": 46,
+      "ok": 48,
       "total": 48,
       "sobrantes": 0,
       "silencio": null,
-      "inventados": 2
+      "inventados": 0
     },
     "proveedores-0": {
       "sha256": "da280454a9ceb7a36d9583f697c83107a19b0ba69e567a3421f5f8d041850cd7",
@@ -110,7 +116,7 @@
     "proveedores-2": {
       "sha256": "69ba2a94ab3a15c55132c0046b1a5929b1bee3d5cc495c5eaf1f05b2bba0756c",
       "shaFichero": "2f5a24e6fa44650e9da04d7e51ba9459ebf0e42f4f184088d2e55af06c3de8f3",
-      "ok": 29,
+      "ok": 30,
       "total": 30,
       "sobrantes": 0,
       "silencio": null,

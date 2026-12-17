@@ -68,7 +68,7 @@ function contenido(b: Buffer, e: Entrada): string {
  * Las filas de un .ods o un .docx. `null` = no es cosa de este lector (texto, .xlsx, o un ZIP que no se deja
  * mirar): lo lee el de siempre. Lanza `FormatoNoAdmitido` si no es ninguno de los que sabemos leer.
  */
-export function leerOdsODocx(bytes: Buffer): { origen: 'ods' | 'docx'; filas: string[][] } | null {
+export function leerOdsODocx(bytes: Buffer): { origen: 'ods' | 'docx'; hojas: string[][][] } | null {
   if (esDeOtroPrograma(bytes)) throw new FormatoNoAdmitido();
   if (bytes.toString('latin1', 0, 4) !== 'PK\x03\x04') return null;
   const zip = indiceDelZip(bytes);
@@ -82,13 +82,13 @@ export function leerOdsODocx(bytes: Buffer): { origen: 'ods' | 'docx'; filas: st
   if (word) {
     const filas = filasDeDocx(contenido(bytes, zip.get(word)!));
     if (filas.length === 0) throw new FormatoNoAdmitido(); // un Word sin ninguna tabla
-    return { origen: 'docx', filas };
+    return { origen: 'docx', hojas: [filas] };
   }
   const tipo = zip.get('mimetype');
   const hoja = zip.get('content.xml');
   const esOds = tipo && hoja && contenido(bytes, tipo).startsWith('application/vnd.oasis.opendocument.spreadsheet');
   if (!esOds) throw new FormatoNoAdmitido();
-  return { origen: 'ods', filas: filasDeOds(contenido(bytes, hoja)) };
+  return { origen: 'ods', hojas: hojasDeOds(contenido(bytes, hoja)) };
 }
 
 // Lo que cuelga de una celda sin ser su texto: el comentario (.ods) y la copia para programas viejos (.docx).
@@ -124,10 +124,15 @@ function cuaderno() {
   };
 }
 
-/** La PRIMERA hoja, como en un .xlsx. De un número o una fecha manda el valor guardado, no cómo se ve. */
-function filasDeOds(xml: string): string[][] {
-  const hoja = cuaderno();
-  let estado: 'antes' | 'dentro' | 'despues' = 'antes';
+/**
+ * TODAS las hojas, en orden: cuál se lee lo decide `hojaQueSirve` (SCRUM-2096), como en un .xlsx. De un número o una
+ * fecha manda el valor guardado, no cómo se ve. Una tabla DENTRO de una celda no es una hoja: no se lee.
+ */
+function hojasDeOds(xml: string): string[][][] {
+  const hojas: string[][][] = [];
+  let hoja = cuaderno();
+  let estado: 'antes' | 'dentro' = 'antes';
+  let anidadas = 0;
   let mudo = 0;
   let celda: string | null = null;
   let guardado: string | null = null;
@@ -138,9 +143,13 @@ function filasDeOds(xml: string): string[][] {
   const p = new Parser();
   p.on('openTag', (nombre, attrs) => {
     if (MUDAS.has(nombre)) mudo++;
-    if (mudo > 0 || estado === 'despues') return;
-    if (nombre === 'table:table') { estado = 'dentro'; return; }
-    if (estado !== 'dentro') return;
+    if (mudo > 0) return;
+    if (nombre === 'table:table') {
+      if (estado === 'dentro') anidadas++;
+      else { estado = 'dentro'; hoja = cuaderno(); }
+      return;
+    }
+    if (estado !== 'dentro' || anidadas > 0) return;
     if (nombre === 'table:table-row') vecesFila = veces(attrs()['table:number-rows-repeated']);
     else if (nombre === 'table:table-cell' || nombre === 'table:covered-table-cell') {
       const a = attrs();
@@ -155,19 +164,24 @@ function filasDeOds(xml: string): string[][] {
       else if (nombre === 'text:line-break') celda += '\n';
     }
   });
-  p.on('text', (valor, decodificar) => { if (mudo === 0 && enParrafo && celda !== null) celda += decodificar(valor); });
+  p.on('text', (valor, decodificar) => { if (mudo === 0 && anidadas === 0 && enParrafo && celda !== null) celda += decodificar(valor); });
   p.on('closeTag', (nombre) => {
     if (MUDAS.has(nombre)) { mudo--; return; }
     if (mudo > 0 || estado !== 'dentro') return;
+    if (nombre === 'table:table') {
+      if (anidadas > 0) anidadas--;
+      else { hojas.push(hoja.filas); estado = 'antes'; }
+      return;
+    }
+    if (anidadas > 0) return;
     if (nombre === 'text:p') enParrafo = false;
     else if (nombre === 'table:table-cell' || nombre === 'table:covered-table-cell') {
       hoja.celda(guardado ?? celda ?? '', vecesCelda);
       celda = null;
     } else if (nombre === 'table:table-row') hoja.finDeFila(vecesFila);
-    else if (nombre === 'table:table') estado = 'despues';
   });
   p.parse(xml);
-  return hoja.filas;
+  return hojas;
 }
 
 /** TODAS las tablas del documento, una detrás de otra: un listado largo suele venir partido, o con membrete. */
