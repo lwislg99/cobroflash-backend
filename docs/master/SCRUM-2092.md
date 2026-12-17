@@ -27,7 +27,7 @@ Ningún dato de clientes ni del merchant 47. Las filas de H6 no se han abierto: 
 
 | trabajo | casos | ¿se puede pasar hoy? | qué instrumento lo mide |
 |---|---|---|---|
-| importar clientes, en el repo | 17 ficheros, 105 clientes, 840 puntos | sí, en la tanda (H5a–H5c, solo el desglose del silencio) | `tests/_banco-ia-importador.mjs` |
+| importar clientes, en el repo | 17 ficheros, 105 clientes, 840 puntos | sí, en la tanda (de H5a a H5d, solo las filas perdidas sin avisar) | `tests/_banco-ia-importador.mjs` |
 | importar clientes, ciego (H6) | 6 ficheros, 41 clientes, 328 puntos | sí, a mano | `scripts/banco-ciego-h6.mjs` |
 | presupuesto dictado | 10 frases | no: llama a la IA de fuera, que está cerrada (SCRUM-1919), y su resultado no está en git | `scripts/voice-eval.mjs` |
 | ticket de gasto | 0 | no: la tarea está registrada «SIN BANCO» | ninguno |
