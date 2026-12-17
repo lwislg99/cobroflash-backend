@@ -47,6 +47,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { // Un texto firmado, reescrito «para que suene mejor».
     fichero: 'public/dashboard/js/importadorCatalogo.js', de: "sin_precio: 'No tiene precio'", a: "sin_precio: 'Falta el precio'",
     cae: 'SCRUM-2050d · ① todo lo que pinta la pantalla consta en su ficha firmada' },
+  { // SCRUM-2087 · Un archivo que no se lee cae al texto genérico, sin decir qué hacer.
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: "case 'formato_no_admitido':", a: "case 'formato_no_admitido_x':",
+    cae: 'SCRUM-2050d · ⓪ la pantalla ofrece los roles del servidor y traduce TODOS sus motivos y dudas' },
 ];
 
 const { prepararImportacion } = await import('../dist/modules/system/domain/importadorCatalogo/peticion.js');
@@ -154,7 +157,9 @@ test('SCRUM-2050d · ⓪ la pantalla ofrece los roles del servidor y traduce TOD
   for (const d of [...dudas.filter((x) => x !== 'precio_dudoso'), 'referencia_demasiado_larga', 'ref_proveedor_demasiado_larga', 'unidad_demasiado_larga']) {
     assert.ok(T.DUDA[d] && T.DUDA[d]('x').includes('(x)'), `🔴 la pantalla no traduce la duda «${d}»`);
   }
-  const errores = [...leer(`${CATALOGO}/peticion.ts`).matchAll(/no\(\d+, '([a-z_]+)'/g)].map((m) => m[1]);
+  // SCRUM-2087: TODOS los códigos que haya dentro de `no(…)`, también los dos de un ternario.
+  const errores = [...leer(`${CATALOGO}/peticion.ts`).matchAll(/\bno\(\d+, ([^;]*?)\)/g)]
+    .flatMap((m) => [...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]));
   assert.ok(errores.length >= 10, `🔴 CIEGO: leo ${errores.length} errores`);
   const generico = T.textoError(T.FICHAS.productos, { data: { error: 'otro' } }, false);
   for (const e of errores) assert.notEqual(T.textoError(T.FICHAS.productos, { data: { error: e, max: 1 } }, false), generico, `🔴 «${e}» cae al texto genérico`);
