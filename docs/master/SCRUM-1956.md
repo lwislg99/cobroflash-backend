@@ -1509,3 +1509,60 @@ Las violaciones del invariante (23) son las de 1956q: duplicados cuyo único dat
 | banco: ninguna cifra empeora | 188 iguales |
 | ③ queda aparcado: no lo toques | no se ha tocado |
 
+---
+
+# SCRUM-1956s · una cabecera genérica («Columna1») es la de títulos, y el nombre se separa del teléfono o el correo de su misma celda (S1, apéndice)
+
+**Medido contra:** `origin/main` = `7cc9fbe026b48c37258ae5ff049938576f1246f6` · 2026-12-17T16:43Z
+
+A9: sin fallo que generalice — uno de proceso, cuya lección ya está en A19 y A25: la sesión que escribió el motor pasó de 150k de contexto sin avisar y se paró a 268k, por leer enteros las normas, este registro y `motor.ts`. La relevó otra sesión, que escribe este apéndice y empuja.
+
+17-dic-2026 · worktree `D:/yaqu-wt/s1-17dic-importador` · rama `scrum-1956s-cabecera-generica`, nacida de `7cc9fbe02`. Sesión S1. Encargo del orquestador, versión 1.6. Sin esquema, BD, dinero, flags ni red; sin dependencias; ni textos ni estados nuevos; datos 100 % sintéticos.
+
+**El defecto, medido antes de tocar:** «Columna1;Columna2» sobre «Ana Gómez 000550101;C/ Mayor 1» importaba **0 de 3** clientes (los títulos contaban como un cliente y la columna se quedaba en `ignorar`). Con el título «Cliente», el cliente se llamaba «Ana Gómez 000550101» y no tenía teléfono.
+
+## La regla (`motor.ts`)
+
+- **`cabeceraGenerica`:** una fila con un título genérico («Columna1», «Column 2», «Campo3», «Unnamed: 0») y sin ningún dato es la de títulos. Solo corre si `detectarCabecera` no encontró ninguna, y para en la primera fila con datos. Encima de los títulos de verdad, esa fila sale `ignorada: cabecera_repetida`.
+- **`separarNombre`:** en la columna del nombre, saca de la celda el teléfono y el correo, con su etiqueta («Tel:») y sus paréntesis. Lo demás se conserva: «Ana (portal 2) 000…» es «Ana (portal 2)». Si hay columna de teléfono, manda la suya, y el de la celda, si es otro, sale como la duda de siempre (`valor_de_mas`).
+- **`columnaDeNombreConDatos`:** una columna sin título, o con uno genérico, cuyas celdas traen por mayoría estricta un texto sin cifras Y un teléfono o un correo, es `nombre` (origen `contenido`). Solo si es la única y no hay a su izquierda un texto sin decidir.
+- **Diccionario:** cinco formas exactas nuevas de título («Nombre y teléfono», «Cliente teléfono»…).
+- **De paso:** dos teléfonos pegados en una celda («000550101 000550102») son dos; antes se perdían los dos.
+
+🔴 **Lo que NO cubre, a propósito.** Los nombres A SECAS sin título, con el teléfono en otra columna, siguen en `ignorar`, y los elige la persona en la vista previa: es la ley de SCRUM-1905 («un nombre, nunca»).
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956s-cabecera-generica.test.mjs`, 7 casos; el commit del test en rojo (`34f0a2ee7`) va antes que el del motor (`7948eb6ce`). Controles negativos: nombres a secas; una nota a la derecha de un texto («llamar al 000…»); una dirección con su teléfono; un título que dice otra cosa («Comercial»); dos columnas candidatas; la mitad justa; y una línea de señas encima de los títulos («Exportado por soporte@…»), que no entra como cliente.
+
+Mutaciones: catálogo → `tests/scrum1956s-cabecera-generica.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1956/mutar-motor.mjs`
+
+Con la BASE en verde mueren **9 de 9**. Los 13 catálogos vecinos de SCRUM-1956 salen con código 0. `meta-guard-mutaciones.mjs --solo-censo`: salida 0.
+
+## Antes → después
+
+| población (`comparar-motores.mjs`) | ficheros | plan distinto | empeoran |
+|---|---|---|---|
+| los 1.764 del invariante de 1956n | 1.764 | **0** | 0 |
+| «p» | 1.323 | **0** | 0 |
+| «q» (semilla 1) | 2.000 | **0** | 0 |
+
+El mismo plan en los 5.087 dice que lo de antes no se ha movido, no que lo nuevo funcione. Lo nuevo lo dice el test: de **0 de 3** a **3 de 3**.
+
+## Medido
+
+- `npm run build`: salida 0.
+- Vecinos del importador (42 ficheros): **287/287, 0 saltados**.
+- `npm run guards:entrada` y `npm run pre-push`: en el mensaje de entrega.
+- La tanda completa NO se ha corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (encargo) | dónde se ve |
+|---|---|
+| un fichero con «Columna1, Columna2…», o sin títulos, y el nombre con el teléfono en la misma celda, se importa | casos 1 y 2 del test |
+| con título de nombre, el teléfono también se separa | caso 4 |
+| la ley de SCRUM-1905 no cambia | último caso (CONTROL) |
+| visto en yaqu.app con un fichero sintético en la cuenta de pruebas | NO HECHO → tras el merge, S1; va en el mensaje de cierre |
+
