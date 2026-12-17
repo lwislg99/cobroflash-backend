@@ -52,6 +52,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
     cae: 'SCRUM-2016b · 🔴 ficha y lista del trabajo 77: el mismo eje, 72,60 €, y «Pagado»',
     de: 'totalFacturadoDe(facturasDelTrabajo), // SCRUM-2016b: el eje', a: 'totalFacturadoDe(facturasDePresupuesto), // SCRUM-2016b: el eje' },
+  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    cae: 'SCRUM-2016b · CONTROL del servidor: aceptado y sin facturar, el eje es lo aceptado; una anulada no lo sube',
+    de: "if (String(inv?.status ?? '').toLowerCase() === 'annulled') continue;", a: '' },
+  { fichero: 'public/dashboard/js/jobCobroHuecos.js',
+    cae: 'SCRUM-2016b · 🔴 el trabajo 77: con lo facturado y cobrado, no falta nada y no hay cobro de más',
+    de: 'const tope = referencia > aceptado ? referencia : aceptado;', a: 'const tope = aceptado;' },
 ];
 
 // ── LA PANTALLA (jobCobroHuecos.js) ──────────────────────────────────────────────────────────
