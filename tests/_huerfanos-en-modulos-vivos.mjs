@@ -34,13 +34,12 @@
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
-import { analizar } from './_alcance-dominio.mjs';
+import { analizar, arbolTs } from './_alcance-dominio.mjs';
 import { temporal, borrarTemporal } from './_temporal.mjs';
 
 export const clave = (modulo, nombre) => `${modulo}::${nombre}`;
 
-const leer = (ruta, codigo) =>
-  ts.createSourceFile(ruta, codigo ?? fs.readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const leer = arbolTs;
 
 /**
  * Línea (1-indexada) de la declaración de cada nombre de nivel superior.

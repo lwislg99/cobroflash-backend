@@ -38,7 +38,7 @@ import { validarNifEspanol, normalizarNif } from '../../../../core/validation/ni
 import { completarSinLanzar, type Cerebro } from '../../../../core/cerebro/cerebro';
 import { sinTildes } from '../../../../core/texto/sinTildes';
 import { CABECERAS_EN_OTROS_IDIOMAS } from './cabecerasOtrosIdiomas';
-import { leerOdsODocx } from './odsYDocx';
+import { FicheroIlegible, FormatoNoAdmitido, leerOdsODocx } from './odsYDocx';
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 
@@ -127,9 +127,19 @@ export type Plan = {
 
 /**
  * Lee un .xlsx, un .ods, un .docx (por el CONTENIDO, no por la extensión) o un CSV/texto, sin perder ninguna
- * fila. Lanza `FormatoNoAdmitido` con lo que no es una tabla que sepamos leer (SCRUM-1956t).
+ * fila. Lanza `FormatoNoAdmitido` con lo que no es una tabla que sepamos leer (SCRUM-1956t) y `FicheroIlegible`
+ * con lo que sí lo es y está roto (SCRUM-2085): quien llama no confunde un fichero malo con un fallo nuestro.
  */
 export async function leerFichero(bytes: Buffer, codificacion?: Codificacion): Promise<Tabla> {
+  try {
+    return await leerTabla(bytes, codificacion);
+  } catch (err) {
+    if (err instanceof FormatoNoAdmitido) throw err;
+    throw new FicheroIlegible((err as Error)?.message);
+  }
+}
+
+async function leerTabla(bytes: Buffer, codificacion?: Codificacion): Promise<Tabla> {
   const otro = leerOdsODocx(bytes);
   if (otro) return { origen: otro.origen, codificacion: null, filas: recortarCola(otro.filas) };
   if (pareceXlsx(bytes)) {
@@ -379,7 +389,7 @@ function separarNombre(celda: string): { nombre: string; telefonos: Telefono[]; 
   return /\p{L}/u.test(nombre) ? { nombre, telefonos, correos } : null;
 }
 
-function esCeldaTelefono(celda: string): boolean {
+export function esCeldaTelefono(celda: string): boolean {
   return /^[\s+\d.()/,;-]+$/.test(celda) && telefonosDe(celda).length > 0;
 }
 

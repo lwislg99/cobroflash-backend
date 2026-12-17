@@ -224,7 +224,7 @@ test('un .ods enorme se corta por filas y un fichero que se hincha al abrirlo no
   const muchas = await analizar(await odsDe(`<table:table><table:table-row>${c('Nombre')}</table:table-row><table:table-row table:number-rows-repeated="900000">${c('Ana')}</table:table-row></table:table>`));
   assert.deepEqual([muchas.status, muchas.json], [400, { error: 'demasiadas_filas', max: 5000 }]);
   const bomba = await analizar(await odsDe(`<table:table>${' '.repeat(70 * 1024 * 1024)}</table:table>`));
-  assert.equal(bomba.status, 500, 'no se lee: igual que un .xlsx roto');
+  assert.deepEqual([bomba.status, bomba.json], [400, { error: 'fichero_ilegible' }], 'no se lee: igual que un .xlsx roto (SCRUM-2085)');
 });
 
 test('productos y proveedores usan el mismo lector', async () => {

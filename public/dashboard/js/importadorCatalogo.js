@@ -214,7 +214,7 @@
         '<div class="csv-dropzone-texto">',
         '📂 Arrastra tu fichero o <button type="button" class="csv-dropzone-enlace imp-elegir" id="imp-elegir">haz click para elegirlo</button>',
         '</div>',
-        '<input type="file" id="imp-fichero" accept=".csv,.txt,.xlsx" hidden/>',
+        '<input type="file" id="imp-fichero" accept=".csv,.txt,.xlsx,.ods,.docx" hidden/>',
         '</div>',
       ].join('');
       const input = paso.querySelector('#imp-fichero');
