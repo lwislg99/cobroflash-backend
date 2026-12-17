@@ -142,6 +142,19 @@ function estadoDelRepo(cwd) {
 }
 
 /**
+ * SCRUM-2089 · cuánto se le deja escribir a git. `execFileSync` corta en 1 MiB si no se le dice nada, y
+ * el 17-dic-2026 el historial lo pasó: el centinela cayó en todos los PR con «spawnSync git ENOBUFS».
+ */
+export const TOPE_DE_LECTURA = 64 * 1024 * 1024;
+
+/** Desde la mitad del tope, el aviso (o `null`): que la próxima vez se vea venir. */
+export function avisoDeTope(bytes, orden, tope = TOPE_DE_LECTURA) {
+  if (bytes < tope / 2) return null;
+  const mib = (n) => n / (1024 * 1024);
+  return `⚠️ [censo] \`${orden}\` ya escribe ${mib(bytes).toFixed(1)} MiB de ${mib(tope)} MiB: sube TOPE_DE_LECTURA `
+    + 'en tests/_censo-tickets.mjs antes de que lo pase (SCRUM-2089).';
+}
+/**
  * @param {string[]} args
  * @param {string} cwd
  * @param {{sondeo?: boolean}} opciones  `sondeo: true` = **este fallo puede ser la respuesta**
@@ -149,14 +162,21 @@ function estadoDelRepo(cwd) {
  */
 function git(args, cwd, { sondeo = false } = {}) {
   try {
-    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const salida = execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: TOPE_DE_LECTURA });
+    // Por stderr: hay scripts que usan este censo y escriben datos por stdout.
+    const aviso = avisoDeTope(Buffer.byteLength(salida), `git ${args[0]}`);
+    if (aviso) console.error(aviso);
+    return salida;
   } catch (e) {
     const stderr = String(e?.stderr || '').trim();
     const partes = [
       `[censo] \`git ${args.join(' ')}\` falló en ${cwd}`,
       stderr ? `      stderr: ${stderr.split('\n').join('\n              ')}` : '      (sin stderr)',
     ];
-    if (!sondeo) {
+    if (e?.code === 'ENOBUFS') {
+      // El repositorio está sano: lo que no cabe es su respuesta. El `fsck` de abajo tardó 5 minutos en decirlo.
+      partes.push(`      🔴 la salida pasa de TOPE_DE_LECTURA (${TOPE_DE_LECTURA} bytes): súbelo (SCRUM-2089).`);
+    } else if (!sondeo) {
       partes.push('      🔴 esto NO era un sondeo: el repositorio falló donde se contaba con él.');
       partes.push(estadoDelRepo(cwd));
     }
