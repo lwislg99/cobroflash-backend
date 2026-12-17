@@ -139,6 +139,7 @@ const SHELL = [
   '/dashboard/js/globalSearch.js',
   '/dashboard/js/distintivoIA.js', // S2 · SCRUM-1927
   '/dashboard/js/importadorVistaPrevia.js', // S2 · SCRUM-1905b
+  '/dashboard/js/importadorCatalogo.js', // S2 · SCRUM-2050
   '/dashboard/js/tutorial.js',
   '/dashboard/js/almacenLocal.js',
   '/dashboard/js/estadoFirma.js',

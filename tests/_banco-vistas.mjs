@@ -1213,6 +1213,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'globalSearch.js',
   'homeView.js',
   'importadorVistaPrevia.js', // SCRUM-1905b · la vista previa editable del importador de clientes
+  'importadorCatalogo.js', // SCRUM-2050 · el importador de productos y proveedores
   // SCRUM-845 · qué se puede hacer con una FACTURA, sacado de dentro de `renderInvoiceDetailView`
   // para que la LISTA pudiera preguntarlo. Es el movimiento de SCRUM-366 por CUARTA vez, y el
   // primero que encontró un instrumento —`censo:decisiones-encerradas`— en vez de una persona.
@@ -1359,6 +1360,7 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   { antes: 'pasarTrabajo.js', despues: 'jobsView.js', motivo: 'SCRUM-2008: «Pasar a otro técnico» en el «⋯» de la lista' },
   { antes: 'pasarTrabajo.js', despues: 'jobDetailView.js', motivo: 'SCRUM-2008: «Pasar a otro técnico» bajo los asignados de la ficha' },
   { antes: 'distintivoIA.js', despues: 'importadorVistaPrevia.js', motivo: 'SCRUM-1927: el ✦ de las sugerencias de la vista previa' },
+  { antes: 'importadorVistaPrevia.js', despues: 'importadorCatalogo.js', motivo: 'SCRUM-2050: lo común (recuento, motivos, letras de columna) sale de `abrirImportadorVistaPrevia.comun`' },
   { antes: 'gastosEnElEditor.js', despues: 'quotesView.js', motivo: 'SCRUM-1898b (c): el panel «+ Gastos de este trabajo» del editor' },
   // SCRUM-1980 · la ficha ofrece «Presupuesto del trabajo» solo si la pantalla está cargada (lo mira al
   // PINTAR, no al cargar); se declara igual, como los gastos de arriba.

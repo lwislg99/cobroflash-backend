@@ -607,5 +607,10 @@
   // Para el test: los roles y los literales, leídos de AQUÍ y no copiados en otro sitio. Van colgados
   // de la propia función, no en otra global que nada del producto consumiría (trinquete SCRUM-1185).
   abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA, DEDUCIDA: TEXTO_DEDUCIDA };
+  // SCRUM-2050 · lo que comparte con el importador de productos y proveedores (`importadorCatalogo.js`).
+  abrirImportadorVistaPrevia.comun = {
+    esc: esc, letraColumna: letraColumna, textoRecuento: textoRecuento, textoRecuentoFinal: textoRecuentoFinal,
+    base64DeBytes: base64DeBytes, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA,
+  };
   window.abrirImportadorVistaPrevia = abrirImportadorVistaPrevia;
 })();

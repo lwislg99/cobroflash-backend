@@ -200,3 +200,61 @@ Mutaciones: catálogo → `tests/scrum2016b-falta-contra-lo-facturado.test.mjs`
 **En el mismo commit, de SCRUM-2040:**
 - La sonda con la que se verificó la tira en yaqu.app: `docs/master/evidencias/SCRUM-2040/verificar-tira-solo-gasto.mjs`.
 - La entrada en `docs/BUGS.md` del hallazgo de la barra fija a 390 px, que el orquestador pidió dentro de este PR.
+
+## SCRUM-2016c · punto 3, la parte de COBRO — las facturas de albarán sin presupuesto suben el cobrado, y una recapitulativa reparte solo su parte (S1) · rama `scrum-2016-p3-cobrado-de-albaran`
+
+**Medido contra:** `origin/main` = `642198d55a8acd7795c90a2d966cff8755f6b622` · 2026-12-17T18:43:52Z (cabecera `Date:` de GitHub).
+
+A9: sin fallo que generalice — la primera cifra que escribí a mano para el banco (374,05 €) era la suma de los redondeos y la emisión da 374,06 €; lo cazó el propio banco, y es justo el céntimo que el reparto tiene que colocar.
+
+**Decisión:** del fundador, opción A (SCRUM-2016 c.23713): las facturas de albarán sin presupuesto cuentan como las demás, y «una
+recapitulativa cuenta en cada trabajo solo su parte». 🔴 Es camino de COBRO: se enseña al fundador antes de empujar, y se empuja
+solo con su sí en la ventana. Sale en un único PR con la mitad de S4 (la lista y el eje de la ficha): con una sola mitad, «falta
+por cobrar» sale mal.
+
+**Qué cambia:**
+- `src/modules/jobs/domain/facturasDeAlbaran.ts` (nuevo, solo lectura): dado un trabajo, sus facturas de albarán sin presupuesto,
+  con `total` (la factura entera) y `parteDelTrabajo` (lo que cuenta en él). Sigue las dos marcas que ya escriben los emisores:
+  `Albaran.invoiceId` (recapitulativa) y el libro `AlbaranLineaFacturada` (parcial).
+- `recalcJobCobradoForJob` suma también esas, por su parte. Las dos entradas del cobro (a mano y por webhook) llegan a TODOS los
+  trabajos de la factura, no a uno.
+- No cambia nada de cómo se emite, ni el esquema, ni textos.
+
+**Cómo se reparte:** en proporción a las líneas de los albaranes de cada trabajo, con su IVA, y al céntimo: la suma de las partes es
+siempre el total de la factura. El céntimo que sobra va a quien más fracción perdió. La rectificativa se reparte con los mismos pesos,
+en negativo. Una factura anulada no cuenta: al anular, la ruta suelta las marcas. La de convertir-en-factura lleva presupuesto y ya
+entraba por él: aquí se deja fuera para no contarla dos veces.
+
+**Las cifras** (`docs/master/evidencias/SCRUM-2016/medir-recapitulativa-tres-trabajos.mjs`, banco desechable; emite y cobra por las
+rutas y lee `GET /admin/jobs/:id`). Una recapitulativa de 374,06 € de tres trabajos; el B tiene además un presupuesto aceptado de 200 €:
+
+| Cobrada la factura | Cobrado, antes | Cobrado, después | Falta por cobrar, antes | Falta por cobrar, después |
+|---|---|---|---|---|
+| Trabajo A | 0,00 | 120,99 | no salía | 0,00 |
+| Trabajo B | 0,00 | 148,50 | 200,00 | 51,50 |
+| Trabajo C | 0,00 | 104,57 | no salía | 0,00 |
+| Suma | 0,00 | 374,06 | | |
+
+«Antes» = `642198d55`. «Después» = esta rama (`5456ef658`) con la de S4 (`5db45eaf2`) fusionada. Redondeando cada trabajo por su lado la
+suma daría 374,05: un céntimo menos que la factura.
+
+**Lo medido:**
+- `tests/scrum2016c-cobrado-de-albaran.test.mjs`: **rojo en la base**, 10 de 15 caen. Con el arreglo, 15/15. Incluye 2.000 repartos al
+  azar, positivos y negativos: todos suman el total.
+- `tests/scrum2016c-cobrado-de-albaran-banco.test.mjs` (`LIBRO_PG_URL`): emite, cobra y rectifica por las rutas. Pasa, y con él los
+  bancos vecinos 2016 p.1, 171a, 170 y 13 (10/10).
+- Mutaciones: 9 de 9 mueren en el catálogo nuevo y 10 de 10 en el del punto 1, ninguna ciega.
+- Vecinos (`tests:que-cubren`, 483 ficheros): 4386 tests. Salieron 8 en rojo, los 8 de esta rama y arreglados: dos dobles sin las tablas
+  nuevas (SCRUM-195), el censo de origen (SCRUM-289), el inventario de gateados (SCRUM-419, dos), la mudez (SCRUM-1395b, re-medida con
+  `npm run censo:mudez -- --escribir`), un ancla de mutación (SCRUM-836) y este registro (SCRUM-854).
+- Con la mitad de S4 fusionada: 132 tests de 2015, 2016, 411, 363, 1272 y 289, 0 fallos, 2 saltados (piden banco).
+
+Mutaciones: catálogo → `tests/scrum2016c-cobrado-de-albaran.test.mjs`
+
+**Resto (A18):**
+1. **Lo ya cobrado no se recalcula solo.** Una factura de albarán cobrada ANTES de este cambio deja el «Cobrado» viejo hasta el
+   siguiente cobro de ese trabajo, y con el eje de S4 saldría como «falta por cobrar». El guion `recalcular-cobrado-2016.mjs` busca
+   trabajos por partes y gastos, no por albaranes: habría que ampliar su consulta. Solo se propone; escribir en producción lleva su GO.
+2. Rectificar sigue sin llamar al recálculo (Resto 2 del punto 1): la R1 entra en el cobrado en el siguiente cobro del trabajo.
+3. El «Cobrado» también lo suman los informes por operario, el equipo y la exportación: suben con él.
+4. `yaFacturadoDelTrabajo` suma la recapitulativa entera en cada trabajo: es SCRUM-2086, aparte.

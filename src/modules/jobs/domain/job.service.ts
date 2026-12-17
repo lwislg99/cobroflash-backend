@@ -7,6 +7,7 @@
 import { prisma } from '../../../core/db/prisma';
 import { Prisma } from '@prisma/client';
 import { facturasPorSuDocumento } from './facturasPorSuDocumento'; // SCRUM-2016
+import { facturasDeAlbaran, trabajosDeLaFacturaDeAlbaran } from './facturasDeAlbaran'; // SCRUM-2016 p.3
 import { recordAudit } from '../../system/audit.service';
 
 export const JOB_STATES = ['pendiente_agendar', 'agendado', 'en_curso', 'terminado', 'cerrado'] as const;
@@ -381,7 +382,7 @@ export async function recalcJobCobradoForJob(jobId: number, prismaClient = prism
     // Sin sueltas cobradas se escribe EXACTAMENTE lo de antes: el camino del presupuesto no cambia.
     const totalCobrado = cobradasSueltas.length === 0
       ? agg?._sum.total ?? 0
-      : cobradasSueltas.reduce((s, f) => s.plus(String(f.total)), new Prisma.Decimal(String(agg?._sum.total ?? 0)));
+      : cobradasSueltas.reduce((s, f) => s.plus(String(f.importe)), new Prisma.Decimal(String(agg?._sum.total ?? 0)));
     await prismaClient.job.update({ where: { id: jobId }, data: { totalCobrado } });
   } catch (err: any) {
     console.error('[jobs] recalcJobCobradoForJob:', err?.message || err);
@@ -395,18 +396,28 @@ export async function recalcJobCobradoForJob(jobId: number, prismaClient = prism
  * cobrado del trabajo. Mismo criterio que la ficha (`facturasPorSuDocumento`, SCRUM-2015): ata por la
  * marca, con su rectificativa, y solo del merchant del trabajo (regla 2). La que ADEMÁS es de un
  * presupuesto del trabajo ya la cuenta el `aggregate`, y aquí se salta: no se cuenta dos veces.
+ *
+ * SCRUM-2016 p.3 (fundador, c.23713) · Y LAS DE ALBARÁN, cada una por lo que le toca a ESTE trabajo: una
+ * recapitulativa junta varios, y su total entero contaría el mismo dinero en cada uno. Por eso lo que se
+ * suma es `importe`, no `total`.
  */
 async function facturasSinSuPresupuesto(jobId: number, quoteIds: number[], prismaClient: typeof prisma) {
   const job = await prismaClient.job.findUnique({ where: { id: jobId }, select: { merchantId: true } });
   if (!job) return [];
   const porDocumento = await facturasPorSuDocumento(prismaClient, [{ id: jobId, merchantId: job.merchantId, quoteIds }]);
-  return (porDocumento.get(jobId) ?? []).filter((f) => f.quoteId == null || !quoteIds.includes(f.quoteId));
+  const deAlbaran = (await facturasDeAlbaran(prismaClient, [{ id: jobId, merchantId: job.merchantId }])).get(jobId) ?? [];
+  const deDocumento = (porDocumento.get(jobId) ?? []).filter((f) => f.quoteId == null || !quoteIds.includes(f.quoteId));
+  return [
+    ...deDocumento.map((f) => ({ status: f.status, importe: f.total })),
+    ...deAlbaran.map((f) => ({ status: f.status, importe: f.parteDelTrabajo })),
+  ];
 }
 
 /**
  * SCRUM-2016 · Recalcula el trabajo de una factura SIN presupuesto: el de la marca que la ata (parte o
  * gasto). Una rectificativa se busca por la marca de la factura que rectifica. Las marcas, del merchant
  * de la factura (regla 2). Un gasto histórico (`job_id` NULL, SCRUM-1898) llega por su presupuesto.
+ * Una de albarán puede tocar a VARIOS trabajos (p.3): se recalculan todos.
  */
 async function recalcPorLaMarcaDeLaFactura(
   invoiceId: number,
@@ -425,6 +436,9 @@ async function recalcPorLaMarcaDeLaFactura(
   });
   if (gasto?.jobId != null) return recalcJobCobradoForJob(gasto.jobId, prismaClient);
   if (gasto?.quoteId != null) return recalcJobCobradoForQuote(gasto.quoteId, prismaClient);
+  for (const jobId of await trabajosDeLaFacturaDeAlbaran(prismaClient, marcada, inv.merchantId)) {
+    await recalcJobCobradoForJob(jobId, prismaClient);
+  }
 }
 
 /**

@@ -200,7 +200,7 @@ function renderProductsView(container) {
     function setCount(text) { countEl.textContent = text; }
 
     const headActions = document.createElement("div");
-    headActions.style.cssText = "display:flex;align-items:center;gap:8px";
+    headActions.className = "acciones-cabecera"; // SCRUM-2050: a 390 px parte línea en vez de cortar «Importar productos»
     header.appendChild(headActions);
 
     const reloadBtn = document.createElement("button");
@@ -218,14 +218,8 @@ function renderProductsView(container) {
     const importBtn = document.createElement("button");
     importBtn.className = "btn-secondary btn-sm";
     importBtn.type = "button";
-    importBtn.textContent = "⬆ Importar CSV";
+    importBtn.textContent = "⬆ Importar productos";
     headActions.appendChild(importBtn);
-
-    const importFile = document.createElement("input");
-    importFile.type = "file";
-    importFile.accept = ".csv,text/csv";
-    importFile.style.display = "none";
-    headActions.appendChild(importFile);
 
     // SCRUM-365 · exportar e importar el tarifario son admin-only en el servidor
     // (`requireRole('admin')`). Sin esto, un Operario vería los dos botones, elegiría un fichero y
@@ -754,18 +748,6 @@ function renderProductsView(container) {
     // ruta que llamaba. Dejar el cliente sin su servidor no es inocuo: el día que alguien lo
     // vuelva a enganchar tendría un 404 y un mensaje de error donde había un borrado.
 
-    async function importProductsCsv(merchantId, csvText) {
-      const res = await fetch(`/admin/products/import?merchantId=${encodeURIComponent(merchantId)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ csv: csvText }),
-      });
-    
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data || !data.ok) throw new Error(data?.error || "Error importando CSV");
-      return { created: Number(data.created || 0) }; // SCRUM-339: contrato alineado (era data.inserted)
-    }
-  
     function money(v) {
       if (v === null || typeof v === "undefined") return "—";
       const n = Number(v);
@@ -914,7 +896,6 @@ function renderProductsView(container) {
     }
   
     let _merchantId = null;
-    let _importing = false;
     let _providers = [];
   
     async function refresh() {
@@ -984,65 +965,12 @@ function renderProductsView(container) {
 
   
 
-    importBtn.onclick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-    
-      if (_importing) return;
-    
+    // SCRUM-2050 · la vista previa editable, con sus preguntas (`importadorCatalogo.js`).
+    importBtn.addEventListener("click", () => {
       setAlert(null, "");
-      importFile.value = ""; // permite re-importar el mismo archivo
-      importFile.click();
-    };
-    
-    importFile.onchange = async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-    
-      // lock anti-doble disparo
-      if (_importing) return;
-    
-      const file = importFile.files && importFile.files[0];
-      if (!file) return;
-    
-      _importing = true;
-      importBtn.disabled = true;
-      const prevText = importBtn.textContent;
-      importBtn.textContent = "Importando…";
-    
-      try {
-        setAlert(null, "");
-    
-        const csv = await file.text();
-        const merchantId = _merchantId || (_merchantId = await getMerchantId());
-    
-        const res = await fetch(`/admin/products/import?merchantId=${encodeURIComponent(merchantId)}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ csv }),
-        });
-    
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data || !data.ok) throw new Error(data?.error || "Error importando");
-    
-        // SCRUM-339: contrato alineado con clientes (created/skipped/errors/errorList). «Insertados» y
-        // «Duplicados omitidos» son feedback EXISTENTE reusado (no microcopy nueva, regla 30). El rótulo
-        // de los errores SÍ es nuevo → marcador [PENDIENTE microcopy oficial] hasta que lo apruebe el
-        // fundador (guard: tests/scrum339-microcopy-import.test.mjs). Antes las filas inválidas y los
-        // duplicados normales no se veían: el recuento decía «0 y 0».
-        const errNota = (data.errors ?? 0) > 0 ? ` · Con errores: ${data.errors}` : '';
-        setAlert("success", `CSV importado. Insertados: ${data.created ?? 0} · Duplicados omitidos: ${data.skipped ?? 0}${errNota}`);
-        await refresh();
-      } catch (err) {
-        setAlert("error", mensajeDeErrorCatalogo(err && err.message, "Error importando."));
-      } finally {
-        // MUY importante: limpiar value para que no se “re-dispare” con el mismo archivo
-        importFile.value = "";
-        _importing = false;
-        importBtn.disabled = false;
-        importBtn.textContent = prevText;
-      }
-    };
+      abrirImportadorCatalogo("productos", { alTerminar: refresh });
+    });
+
     createBtn.addEventListener("click", async () => {
       try {
         setAlert(null, "");
@@ -1173,7 +1101,7 @@ async function pedirCatalogo(trade, refresh, btn) {
     const MSG = {
       // Microcopy APROBADA por el orquestador por delegación del fundador (SCRUM-1215 comentario
       // 17507, 29-sep-2026). Sin «aún»: no hay catálogo encargado para ese gremio. Sólo la ve el
-      // admin (/load-catalog es requireRole('admin')), que tiene «Nuevo producto» e «Importar CSV».
+      // admin (/load-catalog es requireRole('admin')), que tiene «Nuevo producto» e «Importar productos».
       no_catalog_for_trade: 'Tu gremio no tiene catálogo predefinido — añade servicios a mano o importa un CSV.',
       // Microcopy APROBADA por el fundador (5-ago-2026), literal.
       already_has_products: 'Tu catálogo ya tiene productos, así que no hemos cargado la plantilla. Tus precios siguen como estaban.',

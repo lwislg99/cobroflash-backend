@@ -142,6 +142,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // transacción en seco es READ ONLY (Postgres la rechaza, 25006), y la escritura con su AuditLog. Lo demás (fuera de
   // Railway, argumentos, la 47 en la consulta, solo ids), en la mitad sin base.
   'scrum2016-recalcular-cobrado-banco.test.mjs': 1,
+  // SCRUM-2016 (punto 3): una recapitulativa de tres trabajos y una parcial, emitidas, cobradas y rectificadas por
+  // sus rutas. Necesita banco: el total lo pone la emisión, y las partes tienen que sumarlo al céntimo.
+  'scrum2016c-cobrado-de-albaran-banco.test.mjs': 1,
   // SCRUM-2018: la segunda barrera contra cobrar un gasto dos veces. Necesita banco: emite de verdad por HTTP (C4, C1,
   // R1) y mide que el rechazo no deja factura ni consume número. El dominio y las rutas, en la mitad determinista.
   'scrum2018-gasto-facturado-servidor.test.mjs': 4,

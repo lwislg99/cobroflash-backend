@@ -804,6 +804,23 @@ function fmtMoneyEsOAusente(n, currency = 'EUR', ausente = '—') {
 }
 window.fmtMoneyEsOAusente = fmtMoneyEsOAusente;
 
+/**
+ * SCRUM-2050d · EL IMPORTE TAL COMO SE HA LEÍDO, sin redondear a céntimos: 1.234 → «1,234 €», 1234 → «1.234,00 €».
+ *
+ * Para preguntar cómo se lee un precio escrito «1.234»: `fmtMoneyEs` pintaría «1,23 €», que no es lo que pone en
+ * el archivo. Mismas opciones y mismo agrupado que las demás; lo único suyo es el máximo de decimales.
+ */
+function fmtMoneyEsSinRedondear(n, currency = 'EUR') {
+  const safe = numeroSeguroDeDinero(n);
+  const opts = { ...opcionesDeDinero(currency), maximumFractionDigits: 3 };
+  try {
+    return new Intl.NumberFormat('es-ES', { ...opts, ...AGRUPA_SIEMPRE }).format(safe);
+  } catch {
+    return fmtMoneyEs(safe, currency);
+  }
+}
+window.fmtMoneyEsSinRedondear = fmtMoneyEsSinRedondear;
+
 // A6.2: toast compartido de TODO el BO (una sola voz para el feedback de acción).
 // kind: 'ok' (verde marca) · 'warn' (ámbar) · 'error' (rojo). Sustituye a los
 // alert() del navegador. Uno cada vez; aria-live para lectores de pantalla.
