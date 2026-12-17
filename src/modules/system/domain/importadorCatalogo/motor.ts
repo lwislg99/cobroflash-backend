@@ -6,6 +6,7 @@
 // qué es cada columna y clasificar CADA fila con su motivo. El lector del fichero es el de clientes
 // (`leerFichero`); su motor no se reutiliza porque sus columnas y sus datos son los de un cliente.
 //
+// Una columna se reconoce por su título o, si la ficha lo permite (`comprobables`), por lo que hay dentro (SCRUM-2090).
 // Lo que el código no reconoce no se adivina: la columna queda en `ignorar` y lo decide la persona.
 // Los motivos y las dudas son CÓDIGOS: los textos de pantalla los firma el fundador (regla 39).
 import type { Tabla } from '../importadorClientes/motor';
@@ -22,6 +23,8 @@ export type Ficha<R extends string, D> = {
   titulos: Readonly<Record<R, readonly string[]>>;
   /** Títulos que se reconocen pero cuyo significado tiene que decir la persona → código de la pregunta. */
   preguntas: ReadonlyMap<string, string>;
+  /** SCRUM-2090 · Lo que se reconoce también por CONTENIDO → ¿vale esta celda? Sin esto, solo por el título. */
+  comprobables?: Readonly<Partial<Record<R, (celda: string) => boolean>>>;
   /** Último retoque de la propuesta (p. ej. «Descripción» es el nombre si no hay otro). */
   ajustar: (roles: Rol<R>[]) => Rol<R>[];
   /** ¿Están las columnas sin las que no se puede crear nada? */
@@ -36,7 +39,7 @@ export type Columna<R extends string> = {
   indice: number;
   cabecera: string;
   rol: Rol<R>;
-  origen: 'diccionario' | 'ninguno' | 'persona';
+  origen: 'diccionario' | 'contenido' | 'ninguno' | 'persona';
   pregunta: string | null;
   muestras: string[];
 };
@@ -60,7 +63,45 @@ function diccionario<R extends string, D>(ficha: Ficha<R, D>): Map<string, R> {
   return new Map(ficha.roles.flatMap((rol) => ficha.titulos[rol].map((t) => [t, rol] as const)));
 }
 
-/** La fila con más títulos conocidos (mínimo dos); a igualdad, la primera. */
+/** ¿Es la celda algo que se comprueba por dentro (en proveedores: teléfono, correo o NIF)? */
+const esDato = <R extends string, D>(celda: string, ficha: Ficha<R, D>): boolean => // la vacía no: es un NIF «válido»
+  celda.trim() !== '' && ficha.roles.some((rol) => ficha.comprobables?.[rol]?.(celda.trim()) ?? false);
+
+/**
+ * SCRUM-2090 · Qué es una columna por lo que hay DENTRO, o `null`. Como en clientes (SCRUM-1956e): con título, la
+ * MAYORÍA estricta de sus celdas escritas; sin él, todas y dos como mínimo. Si vale para dos cosas, no es ninguna.
+ */
+function rolPorContenido<R extends string, D>(datos: readonly string[], ficha: Ficha<R, D>, conTitulo: boolean): R | null {
+  const valen = ficha.roles.filter((rol) => {
+    const comprueba = ficha.comprobables?.[rol];
+    if (!comprueba) return false;
+    const validan = datos.filter(comprueba).length;
+    return conTitulo ? validan * 2 > datos.length : datos.length >= 2 && validan === datos.length;
+  });
+  return valen.length === 1 ? valen[0] : null;
+}
+
+/**
+ * SCRUM-2090 · La fila de títulos cuando no se conocen dos («Nom;Telèfon;Correu»). Es la primera con dos celdas
+ * escritas si no hay datos en ella ni encima, si rotula TODAS las columnas que se reconocen por dentro, y si entre
+ * ésas y los títulos conocidos suman dos. Dice dónde están los títulos; no los lee.
+ */
+function filaDeTitulosPorContenido<R extends string, D>(tabla: Tabla, ficha: Ficha<R, D>): number | null {
+  const conocidos = diccionario(ficha);
+  for (let i = 0; i < tabla.filas.length; i++) {
+    const f = tabla.filas[i];
+    if (f.some((c) => esDato(c, ficha))) return null;
+    if (escritas(f).length < 2) continue;
+    const debajo = tabla.filas.slice(i + 1);
+    const deDatos = Array.from({ length: anchoDe(tabla) }, (_, j) => j)
+      .filter((j) => rolPorContenido(escritas(debajo.map((g) => (g[j] ?? '').trim())), ficha, true) !== null);
+    const porTitulo = f.filter((c, j) => !deDatos.includes(j) && conocidos.has(normalizarCabecera(c))).length;
+    return deDatos.every((j) => (f[j] ?? '').trim() !== '') && deDatos.length + porTitulo >= 2 ? i + 1 : null;
+  }
+  return null;
+}
+
+/** La fila con más títulos conocidos (mínimo dos); a igualdad, la primera. Si no la hay, la que rotula datos. */
 function filaDeTitulos<R extends string, D>(tabla: Tabla, ficha: Ficha<R, D>): number | null {
   const conocidos = diccionario(ficha);
   let mejor: number | null = null;
@@ -69,7 +110,8 @@ function filaDeTitulos<R extends string, D>(tabla: Tabla, ficha: Ficha<R, D>): n
     const p = new Set(f.map(normalizarCabecera).filter((c) => conocidos.has(c) || ficha.preguntas.has(c))).size;
     if (p > puntos) { puntos = p; mejor = i + 1; }
   });
-  return mejor;
+  if (mejor !== null) return mejor;
+  return filaDeTitulosPorContenido(tabla, ficha);
 }
 
 /** Por qué una fila no es un dato, o `null` si hay que leerla. */
@@ -119,7 +161,32 @@ function construir<R extends string, D>(
   };
 }
 
-/** El plan que propone el código: cada columna por su título, y la que se repite, solo la primera vez. */
+/**
+ * SCRUM-2090 · Las columnas de título DESCONOCIDO que se reconocen por dentro. Si ya hay una de título conocido para
+ * eso, manda ella; si dos valen para lo mismo («Tel. fijo» y «Tel. oficina»), ninguna: lo dice la persona.
+ */
+function columnasPorContenido<R extends string, D>(
+  tabla: Tabla, ficha: Ficha<R, D>, filaCabecera: number | null, titulos: readonly string[], columnas: readonly Rol<R>[],
+): Map<number, R> {
+  const conocidos = diccionario(ficha);
+  const puestos = new Set<Rol<R>>(columnas);
+  const previos = motivoPrevio(tabla, filaCabecera);
+  const deDatos = tabla.filas.filter((_, i) => previos[i] === null);
+  const candidatas = columnas.flatMap((_, j) => {
+    const titulo = titulos[j] ?? '';
+    if (conocidos.has(titulo) || ficha.preguntas.has(titulo)) return [];
+    const rol = rolPorContenido(escritas(deDatos.map((f) => (f[j] ?? '').trim())), ficha, titulo !== '');
+    return rol === null ? [] : [{ j, rol }];
+  });
+  const decididas = new Map<number, R>();
+  for (const { j, rol } of candidatas) {
+    if (puestos.has(rol) || candidatas.filter((k) => k.rol === rol).length > 1) continue;
+    decididas.set(j, rol);
+  }
+  return decididas;
+}
+
+/** El plan que propone el código: cada columna por su título (la que se repite, solo la primera vez) y, si no, por dentro. */
 export function analizarCatalogo<R extends string, D>(tabla: Tabla, ficha: Ficha<R, D>): Plan<R, D> {
   const conocidos = diccionario(ficha);
   const filaCabecera = filaDeTitulos(tabla, ficha);
@@ -131,9 +198,11 @@ export function analizarCatalogo<R extends string, D>(tabla: Tabla, ficha: Ficha
     puestos.add(rol);
     return rol;
   });
-  const columnas = ficha.ajustar(propuestas);
+  const porTitulo = ficha.ajustar(propuestas);
+  const porDentro = columnasPorContenido(tabla, ficha, filaCabecera, titulos, porTitulo);
+  const columnas = porTitulo.map((rol, j) => porDentro.get(j) ?? rol);
   return construir(tabla, ficha, { filaCabecera, columnas }, [], (j) => ({
-    origen: columnas[j] === 'ignorar' ? 'ninguno' : 'diccionario',
+    origen: porDentro.has(j) ? 'contenido' : columnas[j] === 'ignorar' ? 'ninguno' : 'diccionario',
     pregunta: ficha.preguntas.get(titulos[j] ?? '') ?? null,
   }));
 }
