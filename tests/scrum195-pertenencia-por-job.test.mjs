@@ -97,6 +97,8 @@ function prismaFalso({ quotes = [], jobs = [], invoices = [] } = {}) {
     },
     parteTrabajo: { async findMany() { return []; } },
     expense: { async findMany() { return []; } },
+    // SCRUM-2016 p.3 · y las de albarán: aquí no hay ninguna.
+    albaran: { async findMany() { return []; } }, albaranLineaFacturada: { async findMany() { return []; } },
   };
   return cl;
 }

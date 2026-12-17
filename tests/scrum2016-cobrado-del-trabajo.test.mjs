@@ -119,6 +119,8 @@ function mundo(ids) {
     },
     parteTrabajo: { findMany: async (a) => filtrar(PARTES)(a), findFirst: async (a) => primera(PARTES)(a) },
     expense: { findMany: async (a) => filtrar(GASTOS)(a), findFirst: async (a) => primera(GASTOS)(a) },
+    // SCRUM-2016 p.3 · el cobrado lee también las facturas de albarán. Aquí no hay: vacías (tests/scrum2016c).
+    albaran: { findMany: async () => [] }, albaranLineaFacturada: { findMany: async () => [] },
   };
 }
 
