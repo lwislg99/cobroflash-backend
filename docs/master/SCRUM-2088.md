@@ -25,8 +25,8 @@ bot de `dist/`, y en un árbol sin compilar cae, o peor, mide un `dist` viejo. S
 | antes (1 pasada) | 39 | 52,7 s | 40,1 s | **93,9 s** |
 | después (2 pasadas) | 42 | 18,4 y 17,6 s | 26,3 y 29,1 s | **45,7 y 48,5 s** |
 
-Antes ya se pasaba del tope de 60 s que se fijó en SCRUM-1933. El tope no se ha tocado. Con los fallos plantados (otras
-cuatro pasadas, con la máquina más cargada) tardó entre 39,7 y 60,7 s: cabe, pero con carga roza.
+Antes ya se pasaba del tope de 60 s que se fijó en SCRUM-1933. El tope no se ha tocado. Con main ya dentro, otra pasada: 39,1 s. Con los fallos plantados (otras
+cinco pasadas, con la máquina más cargada) tardó entre 39,7 y 60,7 s: cabe, pero con carga roza.
 
 ## De dónde sale el tiempo
 
