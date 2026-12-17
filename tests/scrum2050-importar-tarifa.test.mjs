@@ -30,6 +30,18 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '',
     cae: 'dos importaciones a la vez: lo que se coló por medio sale como «ya existe», no como error',
   },
+  { // SCRUM-2050e · la pantalla no sabría por qué valor preguntar
+    fichero: 'src/modules/system/domain/importadorCatalogo/productos.ts',
+    de: "dudas.push({ motivo: 'precio_dudoso', valor: precio });",
+    a: '{ /* nada */ }',
+    cae: 'SCRUM-2050e · un precio dudoso dice en `dudas` la celda tal cual; los demás motivos, no',
+  },
+  { // SCRUM-2050e · la duda saldría también en los otros motivos
+    fichero: 'src/modules/system/domain/importadorCatalogo/productos.ts',
+    de: "if (!leido.ok && leido.motivo === 'dudoso')",
+    a: 'if (!leido.ok)',
+    cae: 'SCRUM-2050e · un precio dudoso dice en `dudas` la celda tal cual; los demás motivos, no',
+  },
   { // ejecutar un fichero que nadie ha visto
     fichero: 'src/modules/system/domain/importadorCatalogo/peticion.ts',
     de: "if (para === 'ejecutar' && b.huella !== huella) return no(409, 'fichero_distinto');",
@@ -187,6 +199,20 @@ test('«1.234» sin nada que lo aclare no entra hasta que la persona dice qué s
   const r = await ejecutar(b.jefe, { fichero: f, huella: plan.huella, mapeo: plan.mapeo, decimal: ',' });
   assert.equal(r.json.recuento.creadas, 1);
   assert.equal(b.productos[0].price, 1234);
+});
+
+test('SCRUM-2050e · un precio dudoso dice en `dudas` la celda tal cual; los demás motivos, no', async () => {
+  const b = base();
+  const filas = async (cuerpo) => (await analizar(b.jefe, cuerpo)).json.filas.slice(1).map((f) => [f.estado, f.motivo, f.dudas]);
+  assert.deepEqual(await filas({ fichero: b64('Producto;Precio\nCaldera;1.234 €\nGrifo;pedir\nTubo;') }), [
+    ['rechazada', 'precio_dudoso', [{ motivo: 'precio_dudoso', valor: '1.234 €' }]],
+    ['rechazada', 'precio_no_es_importe', []],
+    ['rechazada', 'sin_precio', []],
+  ]);
+  // Con una columna de precio con IVA, la celda es la suya.
+  assert.deepEqual(await filas({ fichero: b64('Producto;PVP\nCaldera;1.234'), mapeo: { filaCabecera: 1, columnas: ['nombre', 'precio_con_iva'] }, iva: 0.21 }), [
+    ['rechazada', 'precio_dudoso', [{ motivo: 'precio_dudoso', valor: '1.234' }]],
+  ]);
 });
 
 test('un coste que no se entiende no tumba el producto, pero se avisa; y «no» lo deja sin activar', async () => {
