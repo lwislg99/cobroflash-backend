@@ -297,7 +297,7 @@ el control segmentado de siempre (`.segmented`, radios de verdad). El servidor n
 
 ## SCRUM-2050f · S2 · clientes dice qué hacer con un archivo que no se lee, y los dos selectores ofrecen `.ods` y `.docx` · rama `scrum-2050f-clientes-formato-no-admitido`
 
-**Medido contra:** `origin/main` = `eb2ddd2c22d3933b7340c18e35d458f980fd83bb` · 2026-12-17T18:31:06Z (cabecera `Date:` de GitHub)
+**Medido contra:** `origin/main` = `39a8d0acc6d1443e692127dc2037262bbd75105d` · 2026-12-17T19:26:25Z (cabecera `Date:` de GitHub)
 
 A9: sin fallo que generalice — el guion de QA esperaba una pregunta que su propio fichero contestaba; cayó al ejecutarlo, antes de escribir nada, y está corregido
 
