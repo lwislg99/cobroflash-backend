@@ -1572,7 +1572,7 @@ El mismo plan en los 5.087 dice que lo de antes no se ha movido, no que lo nuevo
 
 **Medido contra:** `origin/main` = `901d345793cbd3bc7d243610b209785d8d37b383` · 2026-12-17T18:07Z
 
-A9: sin fallo que generalice.
+A9: sin fallo que generalice — uno de proceso, que la herramienta ya caza: edité un test con el catálogo de mutaciones corriendo y salió CIEGA en 1 de 7; repetido con el árbol quieto, 7 de 7.
 
 17-dic-2026 · worktree `D:/yaqu-wt/s1-17dic-importador` · rama `scrum-1956t-clientes-formato-no-admitido`, nacida de `901d34579`. Sesión S1. Encargo del orquestador, versión 1.6. Sin esquema, BD, dinero ni flags; ni textos ni estados nuevos; datos 100 % sintéticos.
 
@@ -1605,7 +1605,7 @@ Con la BASE en verde mueren **7 de 7**.
 ## Medido
 
 - `npm run build`: salida 0.
-- Vecinos del importador y guards de árbol que el `pre-push` no corre (59 ficheros): **448 tests, 447 pasan, 0 fallan, 1 saltado** (el de dos importaciones a la vez, que pide `LIBRO_PG_URL`). El catálogo de `scrum2050-importar-tarifa`, vecino de lo tocado en `peticion.ts`, sigue cayendo entero.
+- Vecinos del importador y guards de árbol que el `pre-push` no corre (59 ficheros): **448 tests, 447 pasan, 0 fallan, 1 saltado** (el de dos importaciones a la vez, que pide `LIBRO_PG_URL`). El catálogo de `scrum2050-importar-tarifa`, vecino de lo tocado en `peticion.ts`, sigue cayendo entero: 7 de 7.
 - `npm ls saxen`: una sola versión; `npm ci --dry-run`: salida 0.
 - `npm run guards:entrada` y `npm run pre-push`: en el mensaje de entrega.
 - La tanda completa NO se ha corrido (A6.2): la corre el CI sobre el merge.
