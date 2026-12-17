@@ -1,8 +1,8 @@
 // src/modules/system/domain/importadorClientes/odsYDocx.ts — SCRUM-1956t
 //
 // Los ficheros que no son ni .xlsx ni texto: una hoja de LibreOffice (.ods) y un Word (.docx) se LEEN; un .xls,
-// un .doc, un PDF, una foto o cualquier otro ZIP se RECHAZAN (`FormatoNoAdmitido`), en vez de leerse como texto
-// y enseñar basura. Se mira el contenido, no la extensión.
+// un .doc, un PDF, una foto, una página HTML con nombre de .xls o cualquier otro ZIP se RECHAZAN
+// (`FormatoNoAdmitido`), en vez de leerse como texto y enseñar basura. Se mira el contenido, no la extensión.
 //
 // Los dos son un ZIP con un XML dentro. El ZIP se abre con el zlib de Node y el XML se recorre con `saxen`
 // (regla 36: sí del fundador, tarjeta formatos-importador-17dic, 17-dic-2026 17:58:36Z).
@@ -10,8 +10,10 @@
 import { inflateRawSync } from 'node:zlib';
 import { Parser } from 'saxen';
 
-/** No es un fichero de los que sabemos leer. Cualquier otro error al leer es un fichero ROTO. */
+/** No es un fichero de los que sabemos leer. */
 export class FormatoNoAdmitido extends Error {}
+/** Es de los que sabemos leer, pero está ROTO: cortado al bajarlo, dañado o demasiado grande al abrirlo. */
+export class FicheroIlegible extends Error {}
 
 // Topes contra un fichero pequeño que se hincha al abrirlo. Las rutas no admiten más de 5.000 filas: con 6.000
 // leídas ya contestan `demasiadas_filas`.
@@ -22,12 +24,17 @@ const MAX_COLUMNAS = 1024;
 // OLE (.xls, .doc y cualquier Office con contraseña) · PDF · RTF · JPEG · PNG · GIF · TIFF.
 const FIRMAS = ['\xd0\xcf\x11\xe0', '%PDF', '{\\rtf', '\xff\xd8\xff', '\x89PNG', 'GIF87a', 'GIF89a', 'II*\x00', 'MM\x00*'];
 
+// El «.xls» que exportan algunos programas es por dentro una página HTML, o la hoja XML de Excel 2003. Se mira cómo
+// EMPIEZA y solo con etiquetas conocidas: un CSV puede empezar por «<» («<Nombre>») o llevar HTML en una celda.
+const ES_MARCADO = /^\s*<(?:!doctype|!--|\?xml|(?:html|head|body|meta|style|table|div|center|font)[\s>])/i;
+
 function esDeOtroPrograma(bytes: Buffer): boolean {
   const s = bytes.toString('latin1', 0, 12);
   return FIRMAS.some((f) => s.startsWith(f))
     || (s.startsWith('RIFF') && s.slice(8) === 'WEBP')
     || (s.startsWith('\x00') && s.slice(4, 8) === 'ftyp') // HEIC: la foto del iPhone
-    || (s.startsWith('BM') && s.slice(6, 10) === '\x00\x00\x00\x00'); // mapa de bits (un CSV puede empezar por «BM»)
+    || (s.startsWith('BM') && s.slice(6, 10) === '\x00\x00\x00\x00') // mapa de bits (un CSV puede empezar por «BM»)
+    || ES_MARCADO.test(bytes.toString('utf8', 0, 1024)); // `\s` se salta también el BOM
 }
 
 type Entrada = { metodo: number; comprimido: number; posicion: number };
