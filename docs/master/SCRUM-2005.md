@@ -393,3 +393,45 @@ fundador y la regla 3 no se toca. Y pidió cambiar las tres copias en esta rama.
   la tabla de arriba.
 - Después del cambio: `npm run guards:entrada` y `npm run pre-push`, con sus resultados en la entrega
   al orquestador.
+
+---
+
+# APÉNDICE S5 · el test no depende del `.env` del checkout principal (17-dic-2026 · SCRUM-2005 c.23516)
+
+**Medido contra:** `origin/main` = `7cc9fbe026b48c37258ae5ff049938576f1246f6` · 2026-12-17T16:14:13Z
+A9: comprobación → `tests/scrum2005-filtro-sql-aditivo.test.mjs`
+
+**Qué pasaba.** `tests/scrum2005-filtro-sql-aditivo.test.mjs` salía ROJO en la máquina de Javier. El caso
+del CLI exige «sin credencial, para en la credencial», y lanzaba el CLI con `cwd` en el árbol y
+`YAQU_ENV_FILE` a un fichero que no existe. Eso no aísla: `scripts/_cargar-env.mjs` mira tres sitios en
+orden (`YAQU_ENV_FILE`, el `.env` del `cwd` y el `.env` del checkout principal, que localiza con
+`git rev-parse --git-common-dir`), y que falte el primero no quita los otros dos.
+
+**Por qué allí sí y aquí no.** En su máquina el checkout principal tiene un `.env` con
+`DATABASE_URL_STAGING`. En la de Luis no hay `.env`: hay un `.env.local`, que ese cargador no lee. Sólo se
+comprobó que existen; ninguno se ha abierto. Fallo mío al escribir el test: un verde que dependía de un
+fichero que faltaba en mi disco.
+
+**Reproducido en rojo** con un checkout principal sintético fuera del repo: un clon con un `.env` cuyo
+valor no es una URL, y un worktree colgado de él. El test viejo, 8 de 9: caía en
+`/no hay DATABASE_URL_STAGING/` porque el CLI ya había pasado a «el destino NO cuadra (SCRUM-383)», que es
+la puerta siguiente y tampoco conecta. En el árbol real, el mismo test, 9 de 9.
+
+**El arreglo, en el test.** El CLI se lanza desde un temporal fuera de git, como ya hacen `scrum932` y
+`scrum2005b`. Los asertos de antes siguen todos, con el mismo texto, y hay dos más:
+
+- el caso afirma que el cargador NO llegó a localizar ningún checkout. Si alguien devuelve el `cwd` al
+  árbol, cae en cualquier máquina, tenga clave o no (probado a mano en la de Luis, sin `.env`: cae);
+- un control nuevo: con un `.env` sintético en el principal, el CLI SÍ encuentra la clave, para en el
+  destino y no imprime el valor.
+
+Mutaciones: catálogo → `tests/scrum2005-filtro-sql-aditivo.test.mjs`
+
+| corrido | resultado |
+|---|---|
+| el fichero, en el árbol real y en el sintético | 10/10 y 10/10 |
+| 12 vecinos que cargan entorno o lanzan esos CLI, en el sintético | 122/122, ninguno saltado: el defecto era sólo de este test |
+
+**Lo que NO cambia.** `_cargar-env.mjs` queda igual: que un `YAQU_ENV_FILE` inexistente no corte la búsqueda
+es su diseño de SCRUM-932, y lo usan otros cinco scripts. `aplicar-sql-despliegue.mjs` no se toca
+(SCRUM-2082). En la máquina de Javier no se ha corrido: lo que hay es su caso, reproducido.
