@@ -21,7 +21,7 @@ import { type Codificacion } from '../../domain/importarClientes.service';
 // SCRUM-1905 · el importador «de cualquier Excel» (motor + ejecutar) y su cerebro, «ninguno» aquí.
 import { createHash } from 'node:crypto';
 import { leerFichero, analizar, planConMapeo, mapeoValido } from '../../domain/importadorClientes/motor';
-import { FormatoNoAdmitido } from '../../domain/importadorClientes/odsYDocx';
+import { FicheroIlegible, FormatoNoAdmitido } from '../../domain/importadorClientes/odsYDocx';
 import { ejecutarImportacion, type BaseDeDatos } from '../../domain/importadorClientes/ejecutar';
 import { apuntarImportacion } from '../../domain/apunteDeImportacion'; // SCRUM-2050
 import { cerebroDelComercio } from '../../../../core/cerebro/delComercio'; // SCRUM-1951: la única puerta
@@ -305,6 +305,7 @@ router.post('/import/analizar', requireRole('admin'), async (req, res) => {
     const plan = await analizar(tabla, { cerebro: cerebroDelComercio(req.merchantId as number) });
     return res.json({ ok: true, huella: huellaDe(bytes), codificacion: tabla.codificacion, ...plan });
   } catch (err) {
+    if (err instanceof FicheroIlegible) return res.status(400).json({ error: 'fichero_ilegible' });
     if (err instanceof FormatoNoAdmitido) return res.status(400).json({ error: 'formato_no_admitido' });
     console.error('[POST /admin/customers/import/analizar]', (err as Error)?.message ?? err);
     return res.status(500).json({ error: 'internal_error' });
@@ -331,6 +332,7 @@ router.post('/import/ejecutar', requireRole('admin'), async (req, res) => {
     apuntarImportacion(req, 'customer', huellaDe(bytes), r);
     return res.json({ ok: true, ...r });
   } catch (err) {
+    if (err instanceof FicheroIlegible) return res.status(400).json({ error: 'fichero_ilegible' });
     if (err instanceof FormatoNoAdmitido) return res.status(400).json({ error: 'formato_no_admitido' });
     console.error('[POST /admin/customers/import/ejecutar]', (err as Error)?.message ?? err);
     return res.status(500).json({ error: 'internal_error' });
