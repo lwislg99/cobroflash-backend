@@ -541,3 +541,92 @@ c.22922). No construye nada de 1058.
 - **Choque esperado con SCRUM-1648c** (`scrum-1648c-fila-hooks-j6`, PR #3529, sin mergear al empujar esto): las dos
   ramas regeneran `.claude/carriles.json`. La que entre SEGUNDA trae main y vuelve a regenerar
   (`carriles.mjs generar`): es una cifra derivada (A4), no se elige lado.
+
+## SCRUM-1058d · Fusionar mueve las facturas emitidas del cliente que desaparece · 17-dic-2026
+
+**Medido contra:** `origin/main` = `7cc9fbe026b48c37258ae5ff049938576f1246f6` · 2026-12-17T11:18:44Z
+Versión: 1.2 (SCRUM-2083)
+
+Sesión `jv-j2ha`, carril J2 (encargo: SCRUM-1058 c.23726). Es la opción A, con el plan de c.20484 y los límites de
+c.23079. No toca `invoicing/**`, ni los lectores de libros, ni el sellado, ni el esquema: sin STOP de las reglas 38 y 40.
+
+**Construido.**
+
+- `src/modules/system/domain/fusionClientes.ts`: `tx.invoice.updateMany` dentro de la transacción, que escribe
+  `customerId` y ninguna otra columna (c.20474: cambiar el enlace no es editar la factura). El rechazo `factura_emitida`
+  desaparece y entra `factura_sin_congelar`: sólo si una factura del cliente que DESAPARECE tiene `customerName IS NULL`
+  (c.20493). Las del que se queda no se mueven y no bloquean.
+- `customersAdmin.routes.ts`: el 409 con el motivo nuevo. `public/dashboard/js/customerDetailView.js`: el texto firmado.
+- `docs/microcopy/2026-12-17-SCRUM-1058-fusion-con-facturas.md`: la firma, leída en Jira (c.20493) antes de escribirla. El
+  nombre lleva la fecha de aplicarlo y no la de la firma, que es la del 23-oct: así lo pidió el encargo.
+- `scripts/_censo-convenio-microcopy-declarados.json`: fuera la línea de `porGrupo` de `MOTIVOS.factura_emitida`, como pide
+  el propio rojo de `scrum1157`: esa clave ya no existe y la nueva lleva su marca en la misma línea.
+
+**`Invoice` es la DUODÉCIMA tabla, no la undécima** que dicen c.20484 y c.22922: con `Equipment` (SCRUM-914) ya eran once.
+
+**Censo nuevo:** `tests/scrum1058d-escritores-del-cliente-de-la-factura.test.mjs` (la condición de c.23079). AST fichero a
+fichero, sin Program. Población: **423 ficheros `.ts` de `src/`, 24 escrituras sobre `invoice.*`**, las mismas que ve el censo
+de la casa (`escriturasDeModelo`, SCRUM-878). Reescribe el enlace **uno**: `fusionClientes.ts`, una vez. La factura nace en un
+solo sitio, `crearFacturaEmitida.ts`. Sin resolver, y declarados por igualdad con su motivo, **dos**: `...campoPaidViaAlMarcar(…)`
+en `invoiceAdmin.ts` (la función vive en otro fichero y su tipo sólo trae `paidVia`) y `db[modelo].updateMany` en
+`supresionMerchant.service.ts` (los modelos salen de `CAMPOS_PERSONALES`, que no incluye `invoice`). Semillas: 27 formas de
+reescribir, 12 que no lo son y 10 que tienen que salir «no lo sé». La columna física es `"customerId"` (`Invoice` no lleva
+`@map` en ese campo), no `customer_id`: el censo del SQL crudo mira las dos. Lo que no ve está en su cabecera.
+
+**Rojo y verde** (compilado con tipos: `tsc -p .`, salida 0, 0 bytes):
+
+| fichero | antes de la obra | con la obra |
+|---|---|---|
+| `scrum1058d-fusion-con-facturas` | 0 de 4: los cuatro por `factura_emitida` (409 en la ruta o en la previsualización) | 4 de 4 |
+| `scrum1058d-escritores-del-cliente-de-la-factura` | no existía | 7 de 7 |
+| `scrum1126-fusion-de-clientes` | — | 11 de 11 |
+| `scrum1291-fusion-mueve-direcciones-de-obra` | — | 6 de 6 |
+| `scrum1057-duplicados-antes-de-id` | — | 2 de 2 |
+| `scrum1057b-fusion-clientes-postgres` | — | **0 de 5, los 5 SALTADOS**: aquí no hay Postgres; su verde lo tiene que dar CI |
+| `scrum1058c-libro-expedidas-lee-el-congelado` | — | 5 de 5 |
+
+Además, en verde y sin saltados: `scrum1157` 11 de 11, `scrum419` 8 de 8, `scrum514` 41 de 41, `scrum709` 8 de 8, `scrum745` 11 de
+11, `npm run guards:entrada` 187 de 187 (17 ficheros) y `npm run pre-push` con salida 0 (39 ficheros).
+
+En `scrum1057b`, el caso «CUALQUIERA de los dos con una factura EMITIDA rechaza» ya no es verdad: lo sustituye uno con los dos
+desenlaces, sin congelar (rechaza y no se mueve nada) y congelada (se fusiona y el resto de la fila queda idéntico). Van en un
+solo test para no subir el «5» que `scrum419` declara para ese fichero.
+
+**Mutaciones**, aplicadas a mano, compiladas y deshechas (`git diff -- src` vacío al acabar):
+
+| mutación en `fusionClientes.ts` | cae |
+|---|---|
+| quitar `await tx.invoice.updateMany(…)` | `scrum1058d-fusion-con-facturas` ①, ③ y ④; el censo ①; y `scrum1291` ①, ③ y ⑤ |
+| quitar el `return 'factura_sin_congelar'` | `scrum1058d-fusion-con-facturas` ② |
+
+Mutaciones: catálogo → `tests/scrum1058d-fusion-con-facturas.test.mjs`
+Mutaciones: catálogo → `tests/scrum1058d-escritores-del-cliente-de-la-factura.test.mjs`
+
+**Skill UI:** cargada (yaqu-premium-ui), antes de editar la pantalla. El cambio es sólo el texto de un motivo: ningún token,
+ningún estilo, ningún componente. Sin capturas.
+
+| aceptación | dónde se ve |
+|---|---|
+| la factura congelada se mueve y la fusión termina | `scrum1058d-fusion-con-facturas` ①, por la ruta montada |
+| sólo bloquea la del que desaparece sin nombre guardado | ② y ③ |
+| regla 29: número, huella, los cinco congelados y la línea del libro de expedidas, byte a byte | ④ |
+| censo «escritores de `Invoice.customerId`» con mutación | `scrum1058d-escritores-del-cliente-de-la-factura` ① |
+| el texto firmado, literal | `scrum1126-fusion-de-clientes`, casos del 409, de la previsualización bloqueada y de los textos |
+| contra Postgres | `scrum1057b-fusion-clientes-postgres`: NO corrido aquí |
+
+**Sin hacer, para un relevo** (orden del orquestador, 17-dic):
+
+- la suite entera por tramos, y los tests que leen los tres ficheros cambiados fuera de la tabla de arriba;
+- el dato de staging que pide c.23079, cuántas facturas bloquearían. Este árbol tiene `DATABASE_URL_STAGING` (→ STAGING según
+  `comprobar-claves-bd.mjs`, que aun así sale 1 porque `DATABASE_URL_TESTS` no está declarada para este árbol) y el turno salía
+  LIBRE, pero la consulta NO se ha corrido. Sólo lectura:
+  `SELECT "merchantId", COUNT(*) AS facturas, COUNT(*) FILTER (WHERE customer_name IS NULL) AS sin_congelar FROM invoices GROUP BY "merchantId" ORDER BY "merchantId";`
+- Postgres local, yaqu.app y el navegador: sin mirar.
+
+**Necesita firma:** `todoPasa()` de `customerDetailView.js` enumera lo que pasa al cliente que se queda y no nombra ni las
+facturas ni los equipos, que ahora también pasan. Es texto firmado (SCRUM-1126): no se ha tocado.
+
+La sesión `jv-j2ha` cruzó los 200k de contexto con la obra en un commit local; el censo, la variante Postgres, la ficha y este
+tramo los hizo un subagente suyo. La línea está en las cicatrices de J2.
+
+A9: comprobación → `tests/scrum1058d-escritores-del-cliente-de-la-factura.test.mjs`

@@ -31,7 +31,7 @@ const DESAPARECE = 20;
 const ses = sesionesDe(M, { id: 9, role: 'tecnico', merchantId: M });
 const LIBRO = '/admin/libros/expedidas.csv?a%C3%B1o=2026&trimestre=3';
 
-/** El catálogo de SCRUM-745: sin la undécima reasignación, la factura se queda en el borrado. */
+/** El catálogo de SCRUM-745: sin la duodécima reasignación, la factura se queda en el borrado. */
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/system/domain/fusionClientes.ts',

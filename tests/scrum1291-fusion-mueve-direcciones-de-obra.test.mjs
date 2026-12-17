@@ -16,7 +16,7 @@
 //     un campo `customerId`, sin excepciones (`Invoice` lo fue hasta SCRUM-1058d);
 //   · las FK a `customers` salen de las relaciones `Customer` del mismo esquema, con la regla de
 //     Prisma para `onDelete` ausente: relación obligatoria → RESTRICT, opcional → SET NULL.
-// Si mañana aparece un duodécimo modelo con `customerId` y la fusión no lo mueve, el caso ① cae.
+// Si mañana aparece otro modelo con `customerId` y la fusión no lo mueve, el caso ① cae.
 //
 // El banco HACE CUMPLIR el `where` entero (patrón SCRUM-1292), el `RESTRICT` al borrar, y deshace
 // la transacción si el callback lanza: sin eso no se vería que el reintento vuelve a fallar.
