@@ -110,7 +110,10 @@ test('② los clientes de la segunda hoja entran cuando la primera es una portad
 
 test('② la hoja que se busca es la de cada importador, y vale con la primera vacía', async () => {
   const libro = await xlsxDe(PORTADA, HOJA_CLIENTES, HOJA_PRODUCTOS);
-  assert.deepEqual(entran(await productos(libro)).map((d) => [d.name, d.price]), [['Tubo', 2.5], ['Codo', 1.1]]);
+  assert.deepEqual(entran(await productos(libro)).map((d) => [d.name, d.price]), [
+    ['Tubo', 2.5],
+    ['Codo', 1.1],
+  ]);
   assert.deepEqual(entran(await clientes(await xlsxDe([], HOJA_CLIENTES))).map((c) => c.name), ['Ana Gómez', 'Luis Pardo']);
 });
 

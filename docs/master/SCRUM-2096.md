@@ -1,6 +1,8 @@
 # SCRUM-2096 · importador: los cinco fallos que destapó el examen ampliado (S1) · rama `scrum-2096-importador-cinco-fallos`
 
-**Medido contra:** la rama sale de `origin/main` = `d02be33e594c12560b3a4e08369986e08dffdb58`; antes de empujar se trae con merge `origin/main` = `9e6d14f60c1c09f68ad9aa5748fd7f6417fd60c9` (commit del 2026-12-17T21:42:10Z), que no toca ningún fichero de esta rama, y se vuelven a pasar el examen y los tests del importador.
+**Medido contra:** `origin/main` = `9e6d14f60c1c09f68ad9aa5748fd7f6417fd60c9` · 2026-12-17T21:47:17Z
+
+La rama salió de `origin/main` `d02be33e594c12560b3a4e08369986e08dffdb58`; se trajo con merge el de arriba, que no toca ningún fichero de esta rama, y después se volvieron a pasar el examen y los tests del importador.
 
 A9: sin fallo que generalice — los cinco fallos los cazó el examen ampliado (SCRUM-2094) tal como estaba pensado: casos sintéticos con trampas que el motor no conocía.
 
