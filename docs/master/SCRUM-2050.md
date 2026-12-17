@@ -195,6 +195,34 @@ mismo código, mismo texto.
 **PDF:** de momento no se lee (decisión del orquestador del 15-dic sobre la propuesta de la S1). Un PDF recibe
 `formato_no_admitido`. Leerlo con Gemini de pago se decide junto con el primer merchant real.
 
+## SCRUM-2050e · S1 · la fila con `precio_dudoso` dice el valor de la celda
+
+**Medido contra:** `origin/main` = `83b209afb975c8514a9968252714d7c620f72945` · 2026-12-17T17:27Z
+
+A9: sin fallo que generalice — cambio de una línea, con la prueba en rojo delante.
+
+Encargo del orquestador del 17-dic, pedido por la S2 para su pantalla (SCRUM-2050d): la pregunta firmada lleva
+«{valor}», y la fila salía con `dudas: []`. Ahora trae `{ motivo: 'precio_dudoso', valor: <la celda> }`, sea la de
+`precio` o la de `precio_con_iva`. Es aditivo: el estado (`rechazada`) y el motivo de la fila no cambian, y los demás
+motivos de precio siguen sin duda. Ni textos, ni esquema, ni dependencias.
+
+- Commit del test en rojo, antes que el del arreglo: `dudas` salía `[]` (14 de 15). Después, 15 de 15.
+- Las dos mutaciones nuevas mueren, con la BASE en verde: sin la duda, y con la duda en todos los motivos.
+
+Mutaciones: catálogo → `tests/scrum2050-importar-tarifa.test.mjs`
+
+### Para S2 (texto: NO se ha tocado)
+
+El valor va con lo que escribió la persona, símbolo incluido: «1.234 €». Y **una celda con coma también es dudosa**
+(«1,234»: `leerSinSigno` en `importeEs.ts`), pero la pregunta firmada dice «¿el punto separa los miles o los
+decimales?». Con una coma no encaja: hace falta otra firma, o que la pantalla no la use en ese caso.
+
+| aceptación (encargo) | dónde se ve |
+|---|---|
+| la fila con `precio_dudoso` lleva en `dudas` el motivo y la celda tal cual | `tests/scrum2050-importar-tarifa.test.mjs`, caso `SCRUM-2050e` |
+| es aditivo y no cambia ningún texto | el mismo caso (los demás motivos, sin duda) y el diff |
+| la pantalla hace la pregunta con el valor | NO HECHO → S2, SCRUM-2050d |
+
 ## SCRUM-2050d · S2 · parte B: la PANTALLA del importador de productos y de proveedores · rama `scrum-2050d-pantalla-importador`
 
 **Medido contra:** `origin/main` = `a9e266a98d79fdb634f47859e7010f4761fc1f0f` · 2026-12-17T17:19:10Z (cabecera `Date:` de GitHub)
@@ -266,31 +294,3 @@ el control segmentado de siempre (`.segmented`, radios de verdad). El servidor n
 
 1. **`POST /admin/products/import`** (el CSV viejo) se queda sin pantalla que la llame: pendiente de retirar (S1).
 2. Deshacer una importación y la sugerencia de la IA siguen como los dejó la parte A.
-
-## SCRUM-2050e · S1 · la fila con `precio_dudoso` dice el valor de la celda
-
-**Medido contra:** `origin/main` = `83b209afb975c8514a9968252714d7c620f72945` · 2026-12-17T17:27Z
-
-A9: sin fallo que generalice — cambio de una línea, con la prueba en rojo delante.
-
-Encargo del orquestador del 17-dic, pedido por la S2 para su pantalla (SCRUM-2050d): la pregunta firmada lleva
-«{valor}», y la fila salía con `dudas: []`. Ahora trae `{ motivo: 'precio_dudoso', valor: <la celda> }`, sea la de
-`precio` o la de `precio_con_iva`. Es aditivo: el estado (`rechazada`) y el motivo de la fila no cambian, y los demás
-motivos de precio siguen sin duda. Ni textos, ni esquema, ni dependencias.
-
-- Commit del test en rojo, antes que el del arreglo: `dudas` salía `[]` (14 de 15). Después, 15 de 15.
-- Las dos mutaciones nuevas mueren, con la BASE en verde: sin la duda, y con la duda en todos los motivos.
-
-Mutaciones: catálogo → `tests/scrum2050-importar-tarifa.test.mjs`
-
-### Para S2 (texto: NO se ha tocado)
-
-El valor va con lo que escribió la persona, símbolo incluido: «1.234 €». Y **una celda con coma también es dudosa**
-(«1,234»: `leerSinSigno` en `importeEs.ts`), pero la pregunta firmada dice «¿el punto separa los miles o los
-decimales?». Con una coma no encaja: hace falta otra firma, o que la pantalla no la use en ese caso.
-
-| aceptación (encargo) | dónde se ve |
-|---|---|
-| la fila con `precio_dudoso` lleva en `dudas` el motivo y la celda tal cual | `tests/scrum2050-importar-tarifa.test.mjs`, caso `SCRUM-2050e` |
-| es aditivo y no cambia ningún texto | el mismo caso (los demás motivos, sin duda) y el diff |
-| la pantalla hace la pregunta con el valor | NO HECHO → S2, SCRUM-2050d |
