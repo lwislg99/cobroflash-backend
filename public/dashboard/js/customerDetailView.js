@@ -687,7 +687,8 @@ function montarEquiposDelCliente(card, customerId, viva) {
  * comentarios 17574 y 17575, que corrige al anterior; registro en `docs/microcopy/2026-09-29-SCRUM-1126-fusion-de-clientes.md`).
  * Tres se REUSAN byte a byte de donde ya estaban firmados, y un test los ancla contra su origen:
  * `generico` (`patronDetalleAcciones.js`, SCRUM-1124), `sinResultados` (`buscadorDeClientes.js`)
- * y `cancelar`.
+ * y `cancelar`. El motivo `factura_sin_congelar` lo firmó el fundador el 23-oct-2026 (SCRUM-1058 c.20493;
+ * registro en `docs/microcopy/2026-12-17-SCRUM-1058-fusion-con-facturas.md`).
  *
  * ⛔ El `error` que devuelve el servidor en el 409 NO se pinta: se traduce por `motivo()`, y un
  * código que no esté en la tabla cae en el genérico (regla 39, el aviso de SCRUM-1135).
@@ -705,7 +706,7 @@ const FUSION_CLIENTE = {
     sinResultados: 'Sin resultados para tu búsqueda',
     generico: 'No se ha podido completar la acción. Vuelve a intentarlo.',
     MOTIVOS: {
-      factura_emitida: 'No se puede fusionar: uno de los dos tiene una factura emitida, y una factura emitida no se modifica.',
+      factura_sin_congelar: 'No se puede fusionar: una factura del cliente que desaparece no tiene guardados su nombre y su NIF.', // ✅ FIRMADO por el fundador, SCRUM-1058 c.20493
       mismo_cliente: 'Elige un cliente distinto.',
       cliente_no_encontrado: 'Uno de los clientes ya no existe. Recarga la lista.',
     },

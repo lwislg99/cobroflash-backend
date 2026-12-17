@@ -927,7 +927,7 @@ router.post('/:id/fusionar', requireRole('admin'), async (req, res) => {
     return res.json(resultado);
   } catch (err: any) {
     const motivo = String(err?.message || '');
-    if (motivo === 'mismo_cliente' || motivo === 'cliente_no_encontrado' || motivo === 'factura_emitida') {
+    if (motivo === 'mismo_cliente' || motivo === 'cliente_no_encontrado' || motivo === 'factura_sin_congelar') {
       return res.status(409).json({ error: motivo });
     }
     console.error('[POST /admin/customers/:id/fusionar]', err);

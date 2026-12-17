@@ -7,7 +7,7 @@
 // Lo que se mide, con su mitad negativa, que es donde se cae este tipo de pantalla:
 //   · sin confirmar NO sale el POST (ni al elegir, ni al cancelar, ni con una previsualización
 //     bloqueada), y con confirmar sale UNO con el `con` del elegido;
-//   · el 409 `factura_emitida` NO cierra nada, enseña su motivo firmado y no se deja reintentar;
+//   · el 409 `factura_sin_congelar` NO cierra nada, enseña su motivo firmado y no se deja reintentar;
 //   · el código crudo del servidor NO se pinta, ni el «Failed to fetch» del navegador;
 //   · `nifDistintos` se avisa cuando toca, y sólo entonces;
 //   · tras fusionar, la lista se vuelve a pedir al servidor y el fusionado ya no se ofrece.
@@ -188,28 +188,28 @@ test('SCRUM-1126 · 🔴 «Fusionar» manda UN POST con el elegido, cierra, avis
   assert.ok(!nombres.includes('ANA FUSION 1126'), '🔴 el fusionado sigue en la lista de Clientes');
 });
 
-test('SCRUM-1126 · 🔴 409 factura_emitida: NO se fusiona, se ve el motivo firmado, no se reintenta y el código crudo no sale', async () => {
-  const f = await montarFicha({ fusionar: { status: 409, error: 'factura_emitida' } });
+test('SCRUM-1126 · 🔴 409 factura_sin_congelar: NO se fusiona, se ve el motivo firmado, no se reintenta y el código crudo no sale', async () => {
+  const f = await montarFicha({ fusionar: { status: 409, error: 'factura_sin_congelar' } });
   await f.abrir();
   await f.elegir(ANA_DUP.id);
   await f.pulsarFusionar();
   assert.equal(f.posts().length, 1, 'CIEGO: el POST no llegó a salir, así que el 409 no se midió');
   assert.ok(f.modal(), '🔴 el modal se cerró como si hubiera fusionado');
   assert.deepEqual(f.toasts, [], '🔴 se avisó de éxito con un 409');
-  assert.equal(f.aviso(), 'No se puede fusionar: uno de los dos tiene una factura emitida, y una factura emitida no se modifica.');
+  assert.equal(f.aviso(), 'No se puede fusionar: una factura del cliente que desaparece no tiene guardados su nombre y su NIF.');
   // POSITIVO con el mismo token (SCRUM-237): el código SÍ vino en la respuesta…
-  assert.equal(JSON.stringify({ error: 'factura_emitida' }).includes('factura_emitida'), true);
+  assert.equal(JSON.stringify({ error: 'factura_sin_congelar' }).includes('factura_sin_congelar'), true);
   // …y NO llega a la pantalla.
-  assert.ok(!f.visible(f.modal()).includes('factura_emitida'), '🔴 se pinta el código crudo del servidor');
+  assert.ok(!f.visible(f.modal()).includes('factura_sin_congelar'), '🔴 se pinta el código crudo del servidor');
   await f.pulsarFusionar();
   assert.equal(f.posts().length, 1, '🔴 tras un 409 se puede volver a pulsar y sale otro POST');
 });
 
 test('SCRUM-1126 · 🔴 si la previsualización ya viene bloqueada, se avisa ANTES y «Fusionar» no llama', async () => {
-  const f = await montarFicha({ previa: () => ({ ...previaOk(ANA_DUP), bloqueada: 'factura_emitida', etiquetasResultantes: null }) });
+  const f = await montarFicha({ previa: () => ({ ...previaOk(ANA_DUP), bloqueada: 'factura_sin_congelar', etiquetasResultantes: null }) });
   await f.abrir();
   await f.elegir(ANA_DUP.id);
-  assert.equal(f.aviso(), 'No se puede fusionar: uno de los dos tiene una factura emitida, y una factura emitida no se modifica.');
+  assert.equal(f.aviso(), 'No se puede fusionar: una factura del cliente que desaparece no tiene guardados su nombre y su NIF.');
   assert.equal(f.confirmar().disabled, true, 'bloqueada: no se ofrece confirmar');
   assert.ok(!f.visible(f.modal()).includes('dejará de existir'), 'bloqueada: no se pinta la confirmación');
   await f.pulsarFusionar();
@@ -284,13 +284,15 @@ test('SCRUM-1126 · textos: cada uno consta firmado en SCRUM-1126, y los reusado
     FC.avisoNif('{nif1}', '{nif2}'), FC.confirmacion('{fusionado}'),
   ];
   for (const t of firmados) {
-    assert.ok(constaAprobado(t).some((f) => f.includes('SCRUM-1126')), `🔴 «${t}» no consta firmado en SCRUM-1126`);
+    // SCRUM-1058d: el motivo de las facturas sin congelar se firmó en SCRUM-1058 (c.20493), no en 1126.
+    const ticket = t === T.MOTIVOS.factura_sin_congelar ? 'SCRUM-1058' : 'SCRUM-1126';
+    assert.ok(constaAprobado(t).some((f) => f.includes(ticket)), `🔴 «${t}» no consta firmado en ${ticket}`);
   }
   assert.deepEqual(constaAprobado('Pasan a {principal}: {n} presupuestos · {n} trabajos · {n} notas'), [],
     'CONTROL NEGATIVO: la línea que la firma rechazó no consta');
   assert.equal(T.generico, ctx.TEXTO_ERROR_GENERICO, 'el genérico es el de patronDetalleAcciones.js (SCRUM-1124)');
   assert.equal(T.sinResultados, ctx.buscadorDeClientes.TEXTOS.sinResultados, 'el vacío es el del buscador de la lista');
-  assert.deepEqual(Object.keys(T.MOTIVOS).sort(), ['cliente_no_encontrado', 'factura_emitida', 'mismo_cliente'],
+  assert.deepEqual(Object.keys(T.MOTIVOS).sort(), ['cliente_no_encontrado', 'factura_sin_congelar', 'mismo_cliente'],
     'un texto por cada motivo del 409, y ni uno más');
   // Los tres motivos son EXACTAMENTE los del servidor: si mañana añade uno, esto lo dice.
   const dominio = fs.readFileSync(path.join(RAIZ, 'src/modules/system/domain/fusionClientes.ts'), 'utf8');
