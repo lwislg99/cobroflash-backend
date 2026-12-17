@@ -178,7 +178,7 @@ test('.ods: filas y celdas repetidas, números, fechas, comentarios y el relleno
   const r = await analizar(await odsDe(
     `<table:table>${fila(c('Nombre') + c('Teléfono') + c('Dirección') + c('Notas'))}`
     + fila('<table:table-cell table:number-columns-repeated="4"/>', ' table:number-rows-repeated="2"')
-    // 600 55 01 01 a la vista, 550101 guardado: manda lo guardado, como en el .xlsx.
+    // A la vista «3,40E+10»; guardado, el teléfono entero: manda lo guardado, como en el .xlsx.
     + fila(`<table:table-cell office:value-type="string"><office:annotation><text:p>ojo, mal pagador</text:p></office:annotation><text:p>Ana<text:s/>Gómez</text:p></table:table-cell>`
       + '<table:table-cell office:value-type="float" office:value="34000550101"><text:p>3,40E+10</text:p></table:table-cell>'
       + `${c('C/ Mayor 1')}<table:table-cell office:value-type="date" office:date-value="2026-03-09T00:00:00"><text:p>9 de marzo</text:p></table:table-cell>`)
