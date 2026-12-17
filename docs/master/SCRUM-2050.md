@@ -317,6 +317,9 @@ Mutaciones: catálogo → `tests/scrum985-el-aviso-de-importar-no-promete-excel.
 El servidor es de SCRUM-1956t (S1, PR #3735): lee `.ods` y `.docx` y contesta `formato_no_admitido` a lo demás. Productos y proveedores
 usan el mismo lector (`importadorCatalogo/peticion.ts`), así que su selector tenía el mismo hueco.
 
+**El archivo roto, en clientes, depende de SCRUM-2085** (S1, PR #3737, abierto el 17-dic): hasta que entre, el servidor de clientes no manda
+`fichero_ilegible` y la pantalla sigue con el texto genérico. El caso nuevo no molesta mientras tanto.
+
 ### Quién dice sí
 
 - **Los dos textos:** SCRUM-2050 c.23629, los mismos que ya pintan productos y proveedores. El de `fichero_ilegible` lo pidió el
@@ -348,4 +351,4 @@ usan el mismo lector (`importadorCatalogo/peticion.ts`), así que su selector te
 |---|---|
 | clientes dice qué hacer con un archivo que no se lee | `tests/scrum1905b-vista-previa-importador.test.mjs`, los dos casos «SCRUM-2050f · ⑤» |
 | los dos selectores ofrecen exactamente lo que el servidor lee | `tests/scrum985-el-aviso-de-importar-no-promete-excel.test.mjs` |
-| lo mismo, en yaqu.app | NO HECHO → S2, cuando se despliegue esta rama |
+| lo mismo, en yaqu.app | NO HECHO → S2, cuando se despliegue esta rama: `docs/master/evidencias/SCRUM-2050/qa-2050f.mjs` (solo analiza, no importa) |
