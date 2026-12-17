@@ -4,8 +4,10 @@
 
 > S5 (relevo), 17-dic-2026. Encargo del orquestador de Luis del mismo día. El rojo lo dio el PR #3729.
 
-A9: mi primera cura quitaba el rojo falso y, sin avisar, dejaba de medir 15 textos; lo cazó comparar los
-conjuntos de nodos (A3, «compara CONJUNTOS, no cuentas»). La regla ya existe: no añado otra.
+A9: comprobación → `tests/scrum2084-contraste-mide-en-reposo.test.mjs`
+
+Mi primera cura quitaba el rojo falso y, sin avisar, dejaba de medir 15 textos. Lo cazó comparar los conjuntos
+de nodos (A3, «compara CONJUNTOS, no cuentas»); el caso «lo que sólo se ve al bajar» lo impide desde ahora.
 
 ## El defecto
 

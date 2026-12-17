@@ -25,7 +25,6 @@ paths:
   - "scripts/vigia-sesiones-jv.mjs"
   - "scripts/_medir-en-reposo.mjs"
   - "scripts/_sql-despliegue.mjs"
-  - "scripts/guard-contraste.mjs"
   - "scripts/vigia-atascados.mjs"
   - "scripts/banco-ciego-h6.mjs"
   - "scripts/puerta-claude.mjs"
