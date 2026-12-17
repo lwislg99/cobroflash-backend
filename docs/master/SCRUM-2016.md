@@ -179,6 +179,11 @@ No toca `recalcJobCobradoForJob`, el camino de cobro, la emisión, el esquema ni
   SCRUM-1272 y el recálculo, sobre el árbol fusionado): 1151 tests, 1144 pasan, 0 fallan, 7 saltados (todos piden
   `QA_DB_TEST` o `LIBRO_PG_URL`).
 - La suite entera no se corre en local (SCRUM-2075): la corre el CI.
+- Sonda de verificación en yaqu.app: `docs/master/evidencias/SCRUM-2016/verificar-ficha-77.mjs`. Hace solo GET (aborta
+  cualquier otra petición) y comprueba el eje del servidor y la franja de la ficha. **Control positivo, 17-dic-2026, contra
+  producción SIN el arreglo** (`/version` = 7cc9fbe02…): sale 1 con `importeReferencia 1.21`, «Cobrado del todo» «1,21 €»,
+  la barra «Cobrado 72,60 € de 1,21 €» y el aviso «más de lo aceptado» presente. O sea, la sonda ve el defecto. Captura
+  `D:/MILLONARIO/cobroFlash/qa-capturas/s4/scrum2016b-ficha-trabajo-77-390-ANTES.png` (fuera del repo).
 
 Mutaciones: catálogo → `tests/scrum2016b-falta-contra-lo-facturado.test.mjs`
 
