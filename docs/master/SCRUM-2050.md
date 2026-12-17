@@ -294,3 +294,56 @@ el control segmentado de siempre (`.segmented`, radios de verdad). El servidor n
 
 1. **`POST /admin/products/import`** (el CSV viejo) se queda sin pantalla que la llame: pendiente de retirar (S1).
 2. Deshacer una importación y la sugerencia de la IA siguen como los dejó la parte A.
+
+## SCRUM-2050f · S2 · clientes dice qué hacer con un archivo que no se lee, y los dos selectores ofrecen `.ods` y `.docx` · rama `scrum-2050f-clientes-formato-no-admitido`
+
+**Medido contra:** `origin/main` = `eb2ddd2c22d3933b7340c18e35d458f980fd83bb` · 2026-12-17T18:31:06Z (cabecera `Date:` de GitHub)
+
+A9: sin fallo que generalice — el guion de QA esperaba una pregunta que su propio fichero contestaba; cayó al ejecutarlo, antes de escribir nada, y está corregido
+
+**Skill UI:** cargada (`yaqu-premium-ui`, después de escribir el cambio y antes de empujarlo: solo toca un texto firmado y el `accept`).
+
+Mutaciones: catálogo → `tests/scrum1905b-vista-previa-importador.test.mjs`
+Mutaciones: catálogo → `tests/scrum985-el-aviso-de-importar-no-promete-excel.test.mjs`
+
+### Qué cambia
+
+| | antes | ahora |
+|---|---|---|
+| Clientes, con un `.xls`, un `.doc`, un PDF o una foto | el texto genérico «No hemos podido leer el archivo.» | «Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.» |
+| Selector de archivos de clientes y el de productos y proveedores | `.csv`, `.txt`, `.xlsx` | los mismos, más `.ods` y `.docx` |
+
+El servidor es de SCRUM-1956t (S1, PR #3735): lee `.ods` y `.docx` y contesta `formato_no_admitido` a lo demás. Productos y proveedores
+usan el mismo lector (`importadorCatalogo/peticion.ts`), así que su selector tenía el mismo hueco.
+
+### Quién dice sí
+
+- **El texto:** SCRUM-2050 c.23629, el mismo que ya pintan productos y proveedores. Ningún texto nuevo: «Sube el .csv o el .xlsx de
+  tu Excel» se queda como estaba (orquestador, 17-dic).
+- **`tests/scrum985-…` cambia porque ha cambiado lo que se lee, no para quitar un rojo** (OK del orquestador, 17-dic; el sí del fundador a
+  `.ods` y `.docx`, SCRUM-1956 c.23747). Sigue siendo igualdad exacta de conjunto y ahora mide los DOS selectores. Se le añade un caso
+  que da al motor de `dist/` las muestras de LibreOffice de SCRUM-1956t: `.ods` y `.docx` se leen con sus datos; `.xls` y `.pdf` se
+  rechazan, y ningún selector los ofrece.
+- **`EXCEL_PERMITIDO`:** una línea nueva, la del texto de clientes, y los dos `accept` al día (OK del orquestador, 17-dic).
+
+### QA en yaqu.app de la pantalla de SCRUM-2050d (PR #3734)
+
+`https://yaqu.app/version` = `642198d55a8acd7795c90a2d966cff8755f6b622` · 2026-12-17, 18:24Z · cuenta +qa (46) · `qa-pantalla.mjs`, fichero sintético.
+
+- **Orden:** pregunta si «PVP» lleva IVA, después qué IVA y después cómo leer «1.234». Hasta contestar las tres no hay recuento ni botón.
+- **Recuento:** «Entraron 4 filas → se importarán 2 · rechazadas 1 · ignoradas 1», igual a 390 y a 1280.
+- **Importado por la pantalla, a 390:** 2 productos, a 9,92 € y 1.019,83 € (12 y 1.234 con el 21 % dentro), y 1 proveedor. A 1280 no se importa.
+- **Cuenta:** 7 productos y 0 proveedores antes; 9 y 1 después. `destino-qa.mjs limpiar` borra el proveedor y desactiva los 2 productos
+  (la app no los borra): quedan 9 productos en la lista.
+- 0 errores de página y 0 px de desborde de página. Fotos `qa-390-2-recuento.png`, `qa-390-3-final.png` y `qa-1280-2-recuento.png`.
+- **El guion falló en su primera pasada, y era suyo:** su fichero llevaba «12,10», y con esa pista el servidor ya sabe que «1.234» son miles
+  y no pregunta. Comprobado con y sin pista contra `/import/analizar`. Ahora el fichero no lleva comas; y el guion mira también a 1280.
+- Dos roces a 390 px, a `docs/BUGS.md`: «Referencia (SKU)» cortado en su desplegable y el botón de los acentos, 2 px fuera de su margen.
+
+### Aceptación → dónde se ve
+
+| aceptación | dónde se ve |
+|---|---|
+| clientes dice qué hacer con un archivo que no se lee | `tests/scrum1905b-vista-previa-importador.test.mjs`, caso «SCRUM-2050f · ⑤» |
+| los dos selectores ofrecen exactamente lo que el servidor lee | `tests/scrum985-el-aviso-de-importar-no-promete-excel.test.mjs` |
+| lo mismo, en yaqu.app | NO HECHO → S2, cuando se despliegue esta rama |
