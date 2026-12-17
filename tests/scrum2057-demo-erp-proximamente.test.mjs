@@ -183,7 +183,7 @@ const PROPIAS = /^(rp(-|$)|dentro-|pronto$|active$)/;
 // Los botones dibujados: su rótulo tiene que ser el del panel.
 const ROTULOS_DEL_PANEL = [
   ['⬆ Importar clientes', 'public/dashboard/js/customersView.js'],
-  ['⬆ Importar CSV', 'public/dashboard/js/productsView.js'],
+  ['⬆ Importar productos', 'public/dashboard/js/productsView.js'],
 ];
 
 const trozo = (html, re, que) => { const m = html.match(re); assert.ok(m, `🔴 CIEGO: no encuentro ${que}`); return m[1]; };

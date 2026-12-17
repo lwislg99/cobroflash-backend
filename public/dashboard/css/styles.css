@@ -1895,7 +1895,7 @@ html, body { overflow-x: clip; }
 #btn-cerrar-resumen-trimestre { min-height: 44px; min-width: 44px; }
 
 /* SCRUM-1559j (AB6, mismo patrón de 1559g y 1265). El censo con detalle midió 7 objetivos cortos en
-   Productos a 929 y 6 a 390: «Recargar», «⬇ Exportar CSV», «⬆ Importar CSV», «Editar» y «Activar» /
+   Productos a 929 y 6 a 390: «Recargar», «⬇ Exportar CSV», «⬆ Importar productos», «Editar» y «Activar» /
    «Desactivar» (30-31 px), «Crear producto» (36,9 a 929; a 390 ya da 44,6) y la casilla «Solo activos»
    (14 px). Sólo tamaño, `.btn-sm` global sin tocar; la pantalla va ENTERA (`.catalogo-productos`), así
    que los dos botones del catálogo vacío entran también. La casilla es la del navegador, 13 px: el

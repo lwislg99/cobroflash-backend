@@ -231,7 +231,10 @@ test('SCRUM-2050d · ② «PVP»: primero la pregunta, sin recuento; con las dos
   assert.equal(peticiones.at(-1).paso, 'ejecutar');
   assert.deepEqual(resto, visto);
   assert.match(huella, /^[0-9a-f]{64}$/);
-  assert.deepEqual(b.creados.map((d) => [d.name, d.price]), [['Grifo monomando', 10.33], ['Latiguillo 30 cm', 3]]);
+  assert.deepEqual(b.creados.map((d) => [d.name, d.price]), [
+    ['Grifo monomando', 10.33],
+    ['Latiguillo 30 cm', 3],
+  ]);
   assert.equal(texto(body.querySelector('#imp-recuento-final')), 'Entraron 4 filas → creados 2 · rechazadas 0 · ignoradas 2');
   assert.equal(b.recargas(), 1, '🔴 la lista de debajo no se recarga');
 });

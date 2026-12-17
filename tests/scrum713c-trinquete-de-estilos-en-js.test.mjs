@@ -145,7 +145,11 @@ function censo() {
 // (`rail.style.cssText` y los `gridColumn` de sus filas de texto) y pasa a `.albaran-rail` en
 // styles.css. Lo dijo el propio guard en el CI del PR #3601 («HAN BAJADO … 319 frente al techo 320»),
 // sobre el árbol fusionado con `origin/main`. No restado de memoria.
-const TECHO = 319;
+// 319 → 318 · 17-dic-2026 (SCRUM-2050d). La fila de botones de la cabecera de Productos pasa de
+// `style.cssText` a la clase `.acciones-cabecera` de styles.css. Contado con ESTE contador sobre
+// `origin/main` (a9e266a98) + este cambio: 318; lo dijo el propio guard («HAN BAJADO … 318 frente al
+// techo 319»). No restado de memoria.
+const TECHO = 318;
 
 test('SCRUM-713c · SUELO: el contador VE lo que tiene que ver, y NO se caza a sí mismo', () => {
   // 🔴 El suelo que no caduca: se prueba contra cadenas fabricadas aquí, así que sigue probando

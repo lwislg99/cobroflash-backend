@@ -237,6 +237,17 @@ el control segmentado de siempre (`.segmented`, radios de verdad). El servidor n
 - **`EXCEL_PERMITIDO` de scrum985** declara las seis frases nuevas que nombran Excel (OK del orquestador, 17-dic): el servidor lee
   `.xlsx` con el mismo `leerFichero` que clientes (`importadorCatalogo/peticion.ts:41`).
 
+### Lo que arrastra el cambio de rótulo
+
+- **La portada** (`public/index.html`) lleva una réplica del panel con el botón de Productos: pasa a «⬆ Importar productos», el
+  mismo texto firmado. Lo exige `tests/scrum2057-demo-erp-proximamente.test.mjs` ④ («la réplica se ha quedado atrás»).
+- `tests/scrum1559j-productos-44px.test.mjs` y el ④ de scrum2057 buscan el botón por su rótulo nuevo; no cambia lo que miden.
+- `tests/scrum713c-trinquete-de-estilos-en-js.test.mjs`: el techo baja de 319 a 318 (un `style.cssText` menos).
+- `tests/scrum514-aprobado-y-aplicado.test.mjs` (OK del orquestador, 17-dic): «Precio sin IVA» sale de `APARCADOS` porque ya se
+  pinta, y entra «Con errores», que se queda sin pantalla.
+- `scripts/_sin-consumir-declarados.json`: las cuatro rutas nuevas ya tienen quien las llame; la vieja queda declarada (punto 2 de
+  «Queda abierto»).
+
 ### Medido
 
 - **Navegador**, `docs/master/evidencias/SCRUM-2050/banco-pantalla.mjs` a 390 × 844 y 1280 × 800: panel de yaqu.app con la cuenta
