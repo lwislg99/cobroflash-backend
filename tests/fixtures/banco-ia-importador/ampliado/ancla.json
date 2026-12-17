@@ -1,0 +1,129 @@
+{
+  "historial": [
+    {
+      "fecha": "2026-12-17",
+      "origenMain": "0dc4b99b5c3ba38037e30bfd54133376d00367a0",
+      "quien": "S5 · SCRUM-2094",
+      "nota": "primera ancla: lo medido hoy, sea lo que sea; un caso que no se acierta entra con su cifra, no en rojo"
+    }
+  ],
+  "casos": {
+    "clientes-1": {
+      "sha256": "b3615761b085eeaf56d4f22be19c4eb9a993034f3eefb265255aedc6ae0e4d79",
+      "shaFichero": "9b18900a15164dc0bd7b44f66deb7cb549b29b31c86221e756c7bbb170ce8a1f",
+      "ok": 0,
+      "total": 48,
+      "sobrantes": 0,
+      "silencio": 0,
+      "inventados": 0
+    },
+    "clientes-2": {
+      "sha256": "70c5d581ceae54313c33af25747c2975aa2b2c2f578ab6ed61f3ebcb09243c6f",
+      "shaFichero": "4e336391ddac4053e2debe60db7d7580cceb9fe51f831769ccf06d625fb115b7",
+      "ok": 0,
+      "total": 48,
+      "sobrantes": 0,
+      "silencio": 0,
+      "inventados": 0
+    },
+    "clientes-3": {
+      "sha256": "09c609dcfe6eab95a203cce4501996958446f1f602735594706242d12f51ffdf",
+      "shaFichero": "bc3a8e8978efec0e2cb755e2462d109ac868657729a1cfb443845265edb5141d",
+      "ok": 40,
+      "total": 40,
+      "sobrantes": 0,
+      "silencio": 0,
+      "inventados": 0
+    },
+    "clientes-4": {
+      "sha256": "95682b229810874834122c305b89d56baf47e33cbc9c57b87d5f5031afb8331d",
+      "shaFichero": "625e7e616ffbc295914a92bb1e9d4058e84ab48234b649914af77c0ec2092049",
+      "ok": 1600,
+      "total": 1600,
+      "sobrantes": 0,
+      "silencio": 0,
+      "inventados": 0
+    },
+    "clientes-5": {
+      "sha256": "2ff776300758430d3d9095ee3eef8a689eba447595a73fe6cfb44f3f768554da",
+      "shaFichero": "1f630340832be902c47adda4cf581dc5f2dd0c62a953ec9dbf298d1590a25925",
+      "ok": 0,
+      "total": 0,
+      "sobrantes": 0,
+      "silencio": 0,
+      "inventados": 0
+    },
+    "productos-0": {
+      "sha256": "5032c68fd7f58e35d86e8c678c73f21822f5387f40ac1c87f6b60984ffff7fd6",
+      "shaFichero": "2fce3381ab6197672238d06a7ca54529c23edff149f5ecb2b546ddaaee34405f",
+      "ok": 32,
+      "total": 32,
+      "sobrantes": 0,
+      "silencio": null,
+      "inventados": 0
+    },
+    "productos-1": {
+      "sha256": "fa739aaa00f47903aad6817da35f0df3a2b3db1a2c958072b801aecb2eebbc4c",
+      "shaFichero": "b8ff8817d74af716c264178b2885e732c4fa42435c067444bd5bea33fe8e5e08",
+      "ok": 0,
+      "total": 48,
+      "sobrantes": 0,
+      "silencio": null,
+      "inventados": 0
+    },
+    "productos-2": {
+      "sha256": "54df064f3dad478b93b9152c8f2838838d3359ad7cbfac1689649f29eecf249b",
+      "shaFichero": "30e1df6b0d40be446ea2e0f862c8c1a143160c07bbd27eaec08a3cc38d75ee41",
+      "ok": 48,
+      "total": 48,
+      "sobrantes": 0,
+      "silencio": null,
+      "inventados": 0
+    },
+    "productos-3": {
+      "sha256": "e8eba57dd9336e33b8d083297b9ce77de7a486aca7f0389f843c54f4b05bb37c",
+      "shaFichero": "fa151c8a59ee396fc876ba2515a088350b7553d0fb4cffeee1907e95ec29325e",
+      "ok": 46,
+      "total": 48,
+      "sobrantes": 0,
+      "silencio": null,
+      "inventados": 2
+    },
+    "proveedores-0": {
+      "sha256": "da280454a9ceb7a36d9583f697c83107a19b0ba69e567a3421f5f8d041850cd7",
+      "shaFichero": "9069212d48b93f0eee970de0b987f7f16a20d5ced9947d922636502d5baab0ee",
+      "ok": 18,
+      "total": 18,
+      "sobrantes": 0,
+      "silencio": null,
+      "inventados": 0
+    },
+    "proveedores-1": {
+      "sha256": "2fe1459dfb86b6784ba5ee623cbb5c36b6e6ba683002d3815819c4e85cac0406",
+      "shaFichero": "37da56b1d84ecf7910cccf0ebacc5dc8328c5e72ac28ad58bf77c4a8417a7a28",
+      "ok": 30,
+      "total": 30,
+      "sobrantes": 0,
+      "silencio": null,
+      "inventados": 0
+    },
+    "proveedores-2": {
+      "sha256": "69ba2a94ab3a15c55132c0046b1a5929b1bee3d5cc495c5eaf1f05b2bba0756c",
+      "shaFichero": "2f5a24e6fa44650e9da04d7e51ba9459ebf0e42f4f184088d2e55af06c3de8f3",
+      "ok": 29,
+      "total": 30,
+      "sobrantes": 0,
+      "silencio": null,
+      "inventados": 0
+    },
+    "proveedores-3": {
+      "sha256": "354b88af968326d5bb96551c83aaacf47705a748fb66f22a8d190b2c15e91eb1",
+      "shaFichero": "f15d5bc1f09a93866617cae3b4cce9a95f2bf77ce5ad42f57813760b1f08fa30",
+      "ok": 24,
+      "total": 24,
+      "sobrantes": 0,
+      "silencio": null,
+      "inventados": 0
+    }
+  }
+}
