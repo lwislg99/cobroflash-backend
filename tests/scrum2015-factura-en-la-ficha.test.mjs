@@ -155,7 +155,7 @@ const ids = (invoices) => (invoices ?? []).map((i) => i.id);
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
     cae: 'SCRUM-2015 · origen PRESUPUESTO: la factura del presupuesto sale en la ficha y en la lista (control de que el banco ve algo)',
-    de: 'juntarFacturas(facturasDePresupuesto, facturasPorDocumento)', a: 'juntarFacturas([], facturasPorDocumento)' },
+    de: 'juntarFacturas<FacturaDelDinero>(facturasDePresupuesto, ', a: 'juntarFacturas<FacturaDelDinero>([], ' },
   { fichero: 'src/modules/jobs/domain/facturasPorSuDocumento.ts',
     cae: 'SCRUM-2015 · 🔴 origen PARTE (1780c): la factura del parte sale en la ficha y en la lista',
     de: 'partes.filter((p) => p.jobId === t.id && p.merchantId === t.merchantId),', a: '[],' },

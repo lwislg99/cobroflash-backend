@@ -45,6 +45,22 @@ async function trabajoConFacturaDeParte(prisma, merchantId, customerId, { total,
   return job.id;
 }
 
+/** Una factura suelta, sin presupuesto ni marca: la marca la pone quien la llama. */
+const facturaSuelta = (prisma, merchantId, customerId, { total, status }) => prisma.invoice.create({
+  data: { merchantId, customerId, number: `T2016A-${total}-${status}-${Date.now()}`, total, currency: 'EUR', pdfUrl: 'PENDIENTE', qrData: '', status },
+});
+/** Un trabajo con «Cobrado» a 0 y un albarán de una línea al 21 %; `invoiceId` es la marca de la recapitulativa. */
+async function trabajoConAlbaran(prisma, merchantId, customerId, { base, invoiceId = null }) {
+  const job = await prisma.job.create({ data: { merchantId, customerId, totalCobrado: '0' } });
+  const albaran = await prisma.albaran.create({
+    data: {
+      merchantId, jobId: job.id, invoiceId, numero: `ALB-2016-${job.id}`, fecha: new Date(), estado: 'firmado', modoValoracion: 'VALORADO',
+      lineas: [{ concepto: 'Trabajo', cantidad: 1, unidad: 'h', precioUnitario: base, tipoIva: 21 }],
+    },
+  });
+  return { jobId: job.id, albaranId: albaran.id };
+}
+
 const cobradoDe = async (prisma, id) => {
   const j = await prisma.job.findUnique({ where: { id }, select: { totalCobrado: true, updatedAt: true } });
   return { cobrado: Number(j.totalCobrado).toFixed(2), updatedAt: j.updatedAt.toISOString() };
@@ -105,5 +121,45 @@ test('SCRUM-2016 · banco: en seco no escribe y es READ ONLY; escribir pide su n
       await prisma.job.deleteMany({ where: { merchantId: merchant.id } });
       await prisma.invoice.deleteMany({ where: { merchantId: merchant.id } });
       await prisma.auditLog.deleteMany({ where: { merchantId: merchant.id } });
+    });
+  });
+
+test('SCRUM-2016 p.3 · banco: el guion encuentra los trabajos de las facturas de ALBARÁN cobradas, cada uno por su parte',
+  { skip: !ENABLED && 'sin LIBRO_PG_URL: necesita banco desechable (escribe y borra filas de jobs, albaranes, invoices y audit_log)' },
+  async () => {
+    const { prisma, recalc, recordAuditOrThrow, m } = await piezas();
+    await withMerchant(prisma, { name: 'banco 2016 albaran', email: `b2016a-${Date.now()}@test.local` }, async (merchant) => {
+      const merchantId = merchant.id;
+      const c = await prisma.customer.create({ data: { merchantId, name: 'c' } });
+      // Una recapitulativa COBRADA de dos trabajos (60 y 40 de base), una parcial COBRADA, una recapitulativa SIN
+      // cobrar, y un albarán sin facturar, que no tiene nada que recalcular.
+      const recap = await facturaSuelta(prisma, merchantId, c.id, { total: '121.00', status: 'paid' });
+      const a = await trabajoConAlbaran(prisma, merchantId, c.id, { base: 60, invoiceId: recap.id });
+      const b = await trabajoConAlbaran(prisma, merchantId, c.id, { base: 40, invoiceId: recap.id });
+      const parcial = await facturaSuelta(prisma, merchantId, c.id, { total: '50.00', status: 'paid' });
+      const p = await trabajoConAlbaran(prisma, merchantId, c.id, { base: 100 });
+      await prisma.albaranLineaFacturada.create({ data: { merchantId, albaranId: p.albaranId, lineaIndex: 0, invoiceId: parcial.id, cantidad: '0.413' } });
+      const sinCobrar = await facturaSuelta(prisma, merchantId, c.id, { total: '36.30', status: 'pending' });
+      const s = await trabajoConAlbaran(prisma, merchantId, c.id, { base: 30, invoiceId: sinCobrar.id });
+      const libre = await trabajoConAlbaran(prisma, merchantId, c.id, { base: 10 });
+      const solo = { soloMerchants: [merchantId] };
+
+      const seco = await m.enSeco(prisma, recalc, solo);
+      const despues = Object.fromEntries(seco.filas.map((f) => [f.jobId, f.despues]));
+      assert.deepEqual(despues, { [a.jobId]: '72.60', [b.jobId]: '48.40', [p.jobId]: '50.00', [s.jobId]: '0.00' },
+        '🔴 la población o las cifras no son las de las facturas de albarán');
+      assert.equal(despues[libre.jobId], undefined, 'un albarán sin factura no entra en la población');
+      assert.match(m.resumen(seco).join('\n'), /a tocar: 3\b[\s\S]*diferencia total: \+171\.00/, 'la recapitulativa se cuenta UNA vez entre los dos');
+      for (const id of [a.jobId, b.jobId, p.jobId]) assert.equal((await cobradoDe(prisma, id)).cobrado, '0.00', '🔴 la pasada en seco ha escrito');
+
+      await m.escribir(prisma, recalc, recordAuditOrThrow, 3, solo);
+      assert.deepEqual(await Promise.all([a, b, p, s, libre].map(async (t) => (await cobradoDe(prisma, t.jobId)).cobrado)), ['72.60', '48.40', '50.00', '0.00', '0.00']);
+      assert.equal((await auditDe(prisma, merchantId)).length, 3);
+
+      await prisma.albaranLineaFacturada.deleteMany({ where: { merchantId } });
+      await prisma.albaran.deleteMany({ where: { merchantId } });
+      await prisma.job.deleteMany({ where: { merchantId } });
+      await prisma.invoice.deleteMany({ where: { merchantId } });
+      await prisma.auditLog.deleteMany({ where: { merchantId } });
     });
   });
