@@ -32,7 +32,7 @@ try {
   const opciones = (ancho) => ({ viewport: { width: ancho, height: ancho === 390 ? 844 : 800 }, deviceScaleFactor: ancho === 390 ? 2 : 1, isMobile: ancho === 390, hasTouch: ancho === 390, serviceWorkers: 'block', locale: 'es-ES', timezoneId: 'Europe/Madrid' });
   const errores = []; const importar = []; const abortadas = [];
   const abrirContexto = async (ancho) => {
-    const ctx = await browser.newContext(opciones(ancho));
+    const ctx = await browser.newContext({ ...opciones(ancho), serviceWorkers: 'block' });
     await ctx.addCookies([{ name: 'pf_session', value: cookie, domain: 'yaqu.app', path: '/', secure: true, httpOnly: true }]);
     return ctx;
   };
