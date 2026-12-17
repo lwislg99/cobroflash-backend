@@ -9,7 +9,7 @@
 // Una columna se reconoce por su título o, si la ficha lo permite (`comprobables`), por lo que hay dentro (SCRUM-2090).
 // Lo que el código no reconoce no se adivina: la columna queda en `ignorar` y lo decide la persona.
 // Los motivos y las dudas son CÓDIGOS: los textos de pantalla los firma el fundador (regla 39).
-import type { Tabla } from '../importadorClientes/motor';
+import { completaLosTitulos, titulosEnDosFilas, type Tabla } from '../importadorClientes/motor';
 import { normalizarCabecera } from '../importarClientes.service';
 
 export type Rol<R extends string> = R | 'ignorar';
@@ -29,8 +29,11 @@ export type Ficha<R extends string, D> = {
   ajustar: (roles: Rol<R>[]) => Rol<R>[];
   /** ¿Están las columnas sin las que no se puede crear nada? */
   basta: (roles: readonly Rol<R>[]) => boolean;
-  /** Recibe las columnas enteras y devuelve cómo se lee una fila. */
-  lector: (columna: (rol: R) => string[]) => (celda: (rol: R) => string) => Lectura<D>;
+  /**
+   * Recibe las columnas enteras y el título de cada una (normalizado; '' si no lo tiene) y devuelve cómo se lee una
+   * fila. SCRUM-2096: el título dice cómo leer lo de dentro («Descatalogado: Sí» es lo contrario de «Activo: Sí»).
+   */
+  lector: (columna: (rol: R) => string[], titulo: (rol: R) => string) => (celda: (rol: R) => string) => Lectura<D>;
   /** Con qué se sabe que dos filas del fichero son lo mismo. */
   claves: (datos: D) => string[];
 };
@@ -101,8 +104,30 @@ function filaDeTitulosPorContenido<R extends string, D>(tabla: Tabla, ficha: Fic
   return null;
 }
 
-/** La fila con más títulos conocidos (mínimo dos); a igualdad, la primera. Si no la hay, la que rotula datos. */
+/** SCRUM-2096 · ¿Es la fila `n + 1` (1-based) la segunda de una cabecera en DOS filas (el grupo arriba, el campo debajo)? */
+function enDosFilas<R extends string, D>(tabla: Tabla, ficha: Ficha<R, D>, n: number | null): boolean {
+  if (n === null || n < 1 || n >= tabla.filas.length) return false;
+  const conocidos = diccionario(ficha);
+  const rolDe = (c: string): string | null => { const t = normalizarCabecera(c); return conocidos.get(t) ?? (ficha.preguntas.has(t) ? t : null); };
+  return completaLosTitulos(tabla.filas[n - 1], tabla.filas[n], rolDe, (c) => esDato(c, ficha));
+}
+
+/** Los títulos de la fila `n`, completados con los de debajo si la cabecera va en dos filas (SCRUM-2096). */
+function titulosDe<R extends string, D>(tabla: Tabla, ficha: Ficha<R, D>, n: number | null): string[] {
+  if (n === null) return [];
+  return enDosFilas(tabla, ficha, n) ? titulosEnDosFilas(tabla.filas[n - 1], tabla.filas[n]) : tabla.filas[n - 1];
+}
+
+/**
+ * La fila de títulos; si la elegida es la segunda de una cabecera en dos filas, la primera (SCRUM-2096).
+ */
 function filaDeTitulos<R extends string, D>(tabla: Tabla, ficha: Ficha<R, D>): number | null {
+  const n = filaDeTitulosSuelta(tabla, ficha);
+  return n !== null && enDosFilas(tabla, ficha, n - 1) ? n - 1 : n;
+}
+
+/** La fila con más títulos conocidos (mínimo dos); a igualdad, la primera. Si no la hay, la que rotula datos. */
+function filaDeTitulosSuelta<R extends string, D>(tabla: Tabla, ficha: Ficha<R, D>): number | null {
   const conocidos = diccionario(ficha);
   let mejor: number | null = null;
   let puntos = 1;
@@ -115,12 +140,12 @@ function filaDeTitulos<R extends string, D>(tabla: Tabla, ficha: Ficha<R, D>): n
 }
 
 /** Por qué una fila no es un dato, o `null` si hay que leerla. */
-function motivoPrevio(tabla: Tabla, filaCabecera: number | null): (string | null)[] {
+function motivoPrevio(tabla: Tabla, filaCabecera: number | null, enDos = false): (string | null)[] {
   const cabecera = filaCabecera === null ? null : firma(tabla.filas[filaCabecera - 1]);
   return tabla.filas.map((f, i) => {
     const llenas = escritas(f);
     if (llenas.length === 0) return 'fila_vacia';
-    if (i + 1 === filaCabecera) return 'cabecera';
+    if (i + 1 === filaCabecera || (enDos && i === filaCabecera)) return 'cabecera'; // SCRUM-2096: y su segunda fila
     if (firma(f) === cabecera) return 'cabecera_repetida';
     if (TOTALES.has(normalizarCabecera(llenas[0]))) return 'fila_de_totales';
     if (filaCabecera !== null && i + 1 < filaCabecera) return 'antes_de_la_cabecera';
@@ -132,11 +157,11 @@ function construir<R extends string, D>(
   tabla: Tabla, ficha: Ficha<R, D>, mapeo: Mapeo<R>, excluidas: readonly number[],
   origen: (j: number) => Pick<Columna<R>, 'origen' | 'pregunta'>,
 ): Plan<R, D> {
-  const previos = motivoPrevio(tabla, mapeo.filaCabecera);
-  const titulos = mapeo.filaCabecera === null ? [] : tabla.filas[mapeo.filaCabecera - 1];
+  const previos = motivoPrevio(tabla, mapeo.filaCabecera, enDosFilas(tabla, ficha, mapeo.filaCabecera));
+  const titulos = titulosDe(tabla, ficha, mapeo.filaCabecera);
   const celdas = (j: number) => tabla.filas.filter((_, i) => previos[i] === null).map((f) => (f[j] ?? '').trim()).filter((c) => c !== '');
   const donde = (rol: R) => mapeo.columnas.indexOf(rol);
-  const leer = ficha.lector((rol) => (donde(rol) < 0 ? [] : celdas(donde(rol))));
+  const leer = ficha.lector((rol) => (donde(rol) < 0 ? [] : celdas(donde(rol))), (rol) => normalizarCabecera(titulos[donde(rol)] ?? ''));
   const fuera = new Set(excluidas);
   const vistas = new Set<string>();
 
@@ -170,7 +195,7 @@ function columnasPorContenido<R extends string, D>(
 ): Map<number, R> {
   const conocidos = diccionario(ficha);
   const puestos = new Set<Rol<R>>(columnas);
-  const previos = motivoPrevio(tabla, filaCabecera);
+  const previos = motivoPrevio(tabla, filaCabecera, enDosFilas(tabla, ficha, filaCabecera));
   const deDatos = tabla.filas.filter((_, i) => previos[i] === null);
   const candidatas = columnas.flatMap((_, j) => {
     const titulo = titulos[j] ?? '';
@@ -190,7 +215,7 @@ function columnasPorContenido<R extends string, D>(
 export function analizarCatalogo<R extends string, D>(tabla: Tabla, ficha: Ficha<R, D>): Plan<R, D> {
   const conocidos = diccionario(ficha);
   const filaCabecera = filaDeTitulos(tabla, ficha);
-  const titulos = filaCabecera === null ? [] : tabla.filas[filaCabecera - 1].map(normalizarCabecera);
+  const titulos = titulosDe(tabla, ficha, filaCabecera).map(normalizarCabecera);
   const puestos = new Set<R>();
   const propuestas = Array.from({ length: anchoDe(tabla) }, (_, j): Rol<R> => {
     const rol = conocidos.get(titulos[j] ?? '');
@@ -205,6 +230,20 @@ export function analizarCatalogo<R extends string, D>(tabla: Tabla, ficha: Ficha
     origen: porDentro.has(j) ? 'contenido' : columnas[j] === 'ignorar' ? 'ninguno' : 'diccionario',
     pregunta: ficha.preguntas.get(titulos[j] ?? '') ?? null,
   }));
+}
+
+/**
+ * SCRUM-2096 · Lo que este importador sabe leer de una hoja (`hojaQueSirve` del lector): una fila de títulos con las
+ * columnas imprescindibles, o con la pregunta del IVA pendiente, y alguna fila debajo. No depende de lo que conteste
+ * la persona (IVA, decimales): la hoja que se analiza y la que se ejecuta son la misma.
+ */
+export function sirveParaCatalogo<R extends string, D>(ficha: Ficha<R, D>): (filas: string[][]) => boolean {
+  return (filas) => {
+    const plan = analizarCatalogo({ origen: 'xlsx', codificacion: null, filas }, ficha);
+    return plan.mapeo.filaCabecera !== null
+      && (ficha.basta(plan.mapeo.columnas) || plan.columnas.some((c) => c.pregunta !== null))
+      && plan.filas.some((f) => f.estado !== 'ignorada');
+  };
 }
 
 /** El plan con las columnas que dejó puestas la PERSONA en la vista previa, y sin las filas que quitó. */

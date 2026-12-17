@@ -24,8 +24,22 @@ export type OpcionesDeTarifa = { iva: number | null; decimal: SignoDecimal | nul
 const IMPORTE_MAXIMO = 9_999_999_999.99;
 /** Los mismos largos que el alta a mano (`textoOpcional` en `products.routes.ts`). */
 const LARGO = { referencia: 60, ref_proveedor: 60, unidad: 40 } as const;
-const NO_ACTIVO = new Set(['no', 'n', 'false', 'falso', '0', 'inactivo', 'baja']);
-const ACTIVO = new Set(['', 'si', 's', 'true', 'verdadero', '1', 'x', 'activo', 'alta']);
+// SCRUM-2096 · «Sí» y «No» dicen lo que dice el TÍTULO de la columna; la palabra del estado, lo que dice ella.
+const SI = new Set(['si', 's', 'true', 'verdadero', '1', 'x']);
+const NO = new Set(['no', 'n', 'false', 'falso', '0']);
+const ESTA_ACTIVO = new Set(['', 'activo', 'alta']);
+const NO_ESTA_ACTIVO = new Set(['inactivo', 'baja', 'descatalogado', 'discontinuado', 'obsoleto']);
+/** Títulos de la columna «activo» que la dicen AL REVÉS: un «Sí» debajo es que ya NO está a la venta. */
+const AL_REVES = ['descatalogado', 'discontinuado', 'obsoleto', 'inactivo', 'baja', 'debaja', 'dadodebaja', 'fueradecatalogo'];
+
+/** ¿Está activo? `null` si no se entiende. Debajo de un título al revés, «Sí» y «No» se dan la vuelta. */
+function activoDe(valor: string, alReves: boolean): boolean | null {
+  if (ESTA_ACTIVO.has(valor)) return true;
+  if (NO_ESTA_ACTIVO.has(valor)) return false;
+  if (!SI.has(valor) && !NO.has(valor)) return null;
+  const si = SI.has(valor);
+  return alReves ? !si : si;
+}
 
 const sinIva = (conIva: number, iva: number): number => Math.round((conIva / (1 + iva)) * 100) / 100;
 
@@ -35,20 +49,27 @@ export function fichaDeProductos({ iva, decimal }: OpcionesDeTarifa): Ficha<RolP
     titulos: {
       nombre: ['nombre', 'producto', 'articulo', 'servicio', 'concepto', 'denominacion', 'partida', 'material', 'name'],
       descripcion: ['descripcion', 'detalle', 'desc', 'observaciones', 'description'],
-      precio: ['precio', 'preciosiniva', 'precioventa', 'preciodeventa', 'preciounitario', 'preciobase', 'base', 'tarifa', 'importe', 'price'],
-      precio_con_iva: ['precioconiva', 'precioivaincluido', 'pvpconiva', 'pvpivaincluido', 'pvpivainc', 'precioivainc'],
+      // SCRUM-2096 · «Venta sin IVA» y «Venta con IVA», que es como lo escribe quien tiene coste y venta.
+      precio: ['precio', 'preciosiniva', 'precioventa', 'preciodeventa', 'preciounitario', 'preciobase', 'base', 'tarifa', 'importe', 'price',
+        'ventasiniva', 'precioventasiniva', 'preciodeventasiniva', 'pvpsiniva', 'preciounitariosiniva'],
+      precio_con_iva: ['precioconiva', 'precioivaincluido', 'pvpconiva', 'pvpivaincluido', 'pvpivainc', 'precioivainc',
+        'ventaconiva', 'ventaivaincluido', 'precioventaconiva', 'preciodeventaconiva', 'preciounitarioconiva'],
       coste: ['coste', 'costo', 'preciocoste', 'preciodecoste', 'preciocosto', 'preciocompra', 'preciodecompra', 'cost'],
       referencia: ['referencia', 'ref', 'codigo', 'cod', 'sku', 'codigoarticulo', 'codarticulo', 'refarticulo'],
       ref_proveedor: ['refproveedor', 'referenciaproveedor', 'codigoproveedor', 'referenciadelproveedor', 'reffabricante', 'referenciafabricante'],
       unidad: ['unidad', 'ud', 'uds', 'unidades', 'um', 'unidaddemedida', 'medida', 'unit'],
-      activo: ['activo', 'isactive', 'enventa'],
+      activo: ['activo', 'isactive', 'enventa', ...AL_REVES],
     },
     preguntas: new Map(['pvp', 'preciopvp', 'precioventapublico'].map((t) => [t, 'precio_con_o_sin_iva'])),
     // Casi ninguna tarifa de proveedor trae «Nombre»: trae «Código · Descripción · Precio».
-    ajustar: (roles) => (roles.includes('nombre') ? roles : roles.map((r) => (r === 'descripcion' ? 'nombre' : r))),
+    // SCRUM-2096 · Con los dos precios a la vista, manda el que ya va sin IVA: es el que se guarda, sin suponer qué IVA
+    // lleva el otro. Antes se quedaban los dos, y con los dos no entraba ninguna fila.
+    ajustar: (roles) => (roles.includes('nombre') ? roles : roles.map((r) => (r === 'descripcion' ? 'nombre' : r)))
+      .map((r) => (roles.includes('precio') && r === 'precio_con_iva' ? 'ignorar' : r)),
     basta: (roles) => roles.includes('nombre') && roles.includes('precio') !== roles.includes('precio_con_iva'),
     claves: (p) => [normalizeSearch(p.name)],
-    lector: (columna) => {
+    lector: (columna, titulo) => {
+      const alReves = AL_REVES.includes(titulo('activo'));
       // El fichero entero se escribe igual: el coste ayuda a entender el precio, y al revés.
       const signo = decimal ?? decimalDeLaColumna([...columna('precio'), ...columna('precio_con_iva'), ...columna('coste')]);
       return (celda) => {
@@ -84,14 +105,14 @@ export function fichaDeProductos({ iva, decimal }: OpcionesDeTarifa): Ficha<RolP
           dudas.push({ motivo: 'coste_no_se_entiende', valor: celda('coste') });
         }
 
-        const activo = normalizarCabecera(celda('activo'));
-        if (!ACTIVO.has(activo) && !NO_ACTIVO.has(activo)) dudas.push({ motivo: 'activo_no_se_entiende', valor: celda('activo') });
+        const activo = activoDe(normalizarCabecera(celda('activo')), alReves);
+        if (activo === null) dudas.push({ motivo: 'activo_no_se_entiende', valor: celda('activo') });
 
         return {
           datos: {
             name, description: celda('descripcion') || null, price, cost,
             sku: corto('referencia'), supplierRef: corto('ref_proveedor'), unit: corto('unidad'),
-            isActive: !NO_ACTIVO.has(activo),
+            isActive: activo ?? true,
           },
           dudas,
         };
