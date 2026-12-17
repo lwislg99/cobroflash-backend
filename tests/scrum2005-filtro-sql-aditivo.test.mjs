@@ -9,8 +9,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gitDeFixture, temporalDeFixtureGit } from './_censo-fixture.mjs';
+import { temporal } from './_temporal.mjs';
 import {
   filtrarEstricto, formaFina, planificar, cotejarConPreview, normalizarParaCotejo, sentenciasOriginales, FORMAS_DEL_TICKET,
 } from '../scripts/_filtro-sql-aditivo.mjs';
@@ -38,6 +41,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "vistos.every(Boolean) ? 'ya_esta' : vistos.some(Boolean) ? 'a_medias' : 'falta'",
     a: "vistos.every(Boolean) ? 'ya_esta' : 'falta'",
     cae: 'SCRUM-2005 · idempotencia: lo que ya está se salta, lo que está a medias PARA',
+  },
+  {
+    // Si el cargador deja de mirar el checkout principal, el control del aislamiento ya no controla nada.
+    fichero: 'scripts/_cargar-env.mjs',
+    de: "    lista.push({ ruta: principal, porque: '.env del checkout principal (vale para todo worktree)' });",
+    a: "    lista.push({ ruta: null, porque: '.env del checkout principal', estado: NO_SE_PUDO_LOCALIZAR });",
+    cae: 'SCRUM-2005 · CONTROL del aislamiento: con un .env en el checkout principal, el CLI SÍ encuentra la clave',
   },
 ];
 
@@ -138,17 +148,49 @@ test('SCRUM-2005 · el cotejo contra el diff: la copia de una persona casa con l
   assert.notEqual(normalizarParaCotejo('CREATE TABLE "a" ("x" INT)'), normalizarParaCotejo('CREATE TABLE "a" ("y" INT)'));
 });
 
-test('SCRUM-2005 · el CLI NO conoce producción: --base produccion se niega antes de leer credenciales', () => {
-  const r = spawnSync(process.execPath, [path.join(RAIZ, 'scripts', 'aplicar-sql-aditivo.mjs'), '--base', 'produccion', '--file', 'x.sql'], {
-    cwd: RAIZ, encoding: 'utf8', env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT ?? '' },
+/**
+ * El CLI con un entorno CONSTRUIDO (no heredado) y desde el directorio que diga cada caso. El `cwd`
+ * es parte del entorno: `_cargar-env.mjs` mira el `.env` del directorio actual Y el del checkout
+ * principal, aunque `YAQU_ENV_FILE` apunte a un fichero que no existe.
+ */
+const ENTORNO = { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT ?? '' };
+function lanzarCli(argsCli, cwd, env = {}) {
+  return spawnSync(process.execPath, [path.join(RAIZ, 'scripts', 'aplicar-sql-aditivo.mjs'), ...argsCli], {
+    cwd, encoding: 'utf8', env: { ...ENTORNO, ...env },
   });
+}
+const A_STAGING = ['--base', 'staging', '--file', path.join(RAIZ, 'package.json')];
+
+test('SCRUM-2005 · el CLI NO conoce producción: --base produccion se niega antes de leer credenciales', () => {
+  // Fuera de git y sin `.env`: lo que tenga el checkout principal de ESTA máquina no entra. Con
+  // `cwd: RAIZ` salía rojo donde ese checkout tiene clave de staging (SCRUM-2005 c.23516).
+  const cwd = temporal('yaqu-2005-cwd-');
+  const r = lanzarCli(['--base', 'produccion', '--file', 'x.sql'], cwd);
   assert.equal(r.status, 2, r.stderr);
   assert.match(r.stderr, /la llave no sale de Railway/);
   // El hermano: con una base conocida y sin credencial, para por la CREDENCIAL (otra puerta), no por la base.
-  const r2 = spawnSync(process.execPath, [path.join(RAIZ, 'scripts', 'aplicar-sql-aditivo.mjs'), '--base', 'staging', '--file', path.join(RAIZ, 'package.json')], {
-    cwd: RAIZ, encoding: 'utf8', env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT ?? '', YAQU_ENV_FILE: path.join(RAIZ, 'no-existe.env') },
+  const r2 = lanzarCli(A_STAGING, cwd, {
+    YAQU_ENV_FILE: path.join(cwd, 'no-existe.env'), GIT_CEILING_DIRECTORIES: path.dirname(cwd),
   });
   assert.equal(r2.status, 2, r2.stderr);
   assert.doesNotMatch(r2.stderr, /la llave no sale de Railway/);
   assert.match(r2.stderr, /no hay DATABASE_URL_STAGING/);
+  // Y el aislamiento se AFIRMA: si alguien devuelve el `cwd` al árbol, cae aquí en cualquier máquina,
+  // no sólo en la que tenga la clave.
+  assert.match(r2.stderr, /no se pudo preguntar a git por el checkout principal/, 'el CLI llegó a mirar un checkout de verdad');
+});
+
+test('SCRUM-2005 · CONTROL del aislamiento: con un .env en el checkout principal, el CLI SÍ encuentra la clave', () => {
+  // El caso de la máquina de Javier, sintético: el `.env` está en el principal y el CLI corre desde
+  // otro directorio. El valor ni siquiera es una URL: para en el DESTINO, sin conectar.
+  const principal = temporalDeFixtureGit('yaqu-2005-principal-');
+  const valor = 'valor-de-mentira-2005';
+  gitDeFixture(['init', '-q'], { cwd: principal, env: ENTORNO });
+  fs.writeFileSync(path.join(principal, '.env'), `DATABASE_URL_STAGING=${valor}\n`);
+  const cwd = path.join(principal, 'otro');
+  fs.mkdirSync(cwd);
+  const r = lanzarCli(A_STAGING, cwd, { YAQU_ENV_FILE: path.join(cwd, 'no-existe.env') });
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /el destino NO cuadra/, 'la clave del checkout principal no llegó: el control no controla');
+  assert.ok(!(r.stdout + r.stderr).includes(valor), 'el valor de la clave salió por pantalla (regla 9)');
 });
