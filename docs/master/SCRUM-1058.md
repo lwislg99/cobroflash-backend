@@ -630,3 +630,34 @@ La sesión `jv-j2ha` cruzó los 200k de contexto con la obra en un commit local;
 tramo los hizo un subagente suyo. La línea está en las cicatrices de J2.
 
 A9: comprobación → `tests/scrum1058d-escritores-del-cliente-de-la-factura.test.mjs`
+
+### Relevo jv-j2hb · 17-dic-2026
+
+**Medido contra:** `origin/main` = `7cc9fbe026b48c37258ae5ff049938576f1246f6` · 2026-12-17T11:48:51Z
+
+**La firma que faltaba.** El fundador firmó `todoPasa` el 17-dic-2026 a las 11:32:07Z (c.23733: «Firmo la propuesta»). La
+línea nombra ahora los equipos y las «facturas emitidas (solo cambian de cliente; el documento no se toca)». Está, literal,
+en `public/dashboard/js/customerDetailView.js` y en la ficha `docs/microcopy/2026-10-23-SCRUM-1058-fusion-con-facturas.md`.
+Lo de arriba que la da por pendiente queda superado por esto.
+
+**`tests/scrum1126-fusion-de-clientes.test.mjs`**, de rojo a verde: con el test nuevo y sin ficha, 2 de 11 caen; con la ficha
+y sin la pantalla, 2 de 11; con las dos, 11 de 11. Exige además que no se pinte ninguna de las dos firmas sustituidas (c.17575
+y c.17647).
+
+**`TOPE` de `tests/scrum1306-consta-en-alguno.test.mjs`, de 15 a 14.** El 14 que pedía el CI era falso. La entrega anterior
+pasó `.includes('SCRUM-1126')` a `.includes(ticket)`: la pregunta seguía siendo «¿en alguna ficha de su ticket?», y el
+clasificador da por fuerte todo `.includes(…)` sin el literal. Medido con su `formasDelFichero`: `ticket` en main, `fuerte`
+en `2254b528f`, y ahora la pregunta no existe, porque cada texto se busca en SU ficha por ticket y ranura. El hueco de
+`formaDe` sigue abierto: es de ese guard, no de este encargo.
+
+**Población corrida en local:** 189 ficheros (los censos del encargo más todo test que lee los ficheros tocados, sin `scrum878`):
+1.758 casos, 1.736 pasan, 22 saltan, 0 fallan. Los 22 saltos piden Postgres (`LIBRO_PG_URL`, `QA_DB_TEST` o `SERIE_PG_URL`).
+Build con tipos: salida 0.
+
+**No hecho:** `tests/scrum878-poblacion-del-guard-29.test.mjs` sigue rojo en este PR y no se ha tocado: espera el OK del equipo de
+Luis (regla 41). La suite entera la mide el CI. Ni navegador ni yaqu.app. Las facturas de producción con `customerName IS NULL`
+las mide el equipo de Luis.
+
+**Skill UI:** cargada (yaqu-premium-ui), antes de editar la pantalla. El cambio es sólo el texto de una línea.
+
+A9: aviso → A10 «Un trinquete que baja también se interroga: el defecto puede seguir ahí y ser el clasificador el que ha dejado de verlo.» — no se pudo comprobar: cerrarlo es cambiar `formaDe` para que un `.includes(…)` con variable no cuente como fuerte, y ese guard no es de este puesto
