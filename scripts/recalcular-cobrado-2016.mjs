@@ -2,7 +2,8 @@
 // scripts/recalcular-cobrado-2016.mjs — SCRUM-2016 punto 1 (S1). GUION DE UNA SOLA VEZ, contra PRODUCCIÓN.
 //
 // Recalcula el «Cobrado» de los trabajos que tienen una factura suelta (del trabajo o de un parte) cobrada antes de
-// 83a449201, que es cuando el cálculo empezó a sumarlas. El qué y el cómo, en `_recalcular-cobrado.mjs`.
+// 83a449201, que es cuando el cálculo empezó a sumarlas, y los que tienen una factura de ALBARÁN cobrada antes del
+// punto 3 (recapitulativa o parcial). El qué y el cómo, en `_recalcular-cobrado.mjs`.
 //
 // Decisión y condiciones: fundador, «si-todo» 15-dic 13:22:51Z (SCRUM-2016 c.23644); camino A (dentro de Railway)
 // y la acción de AuditLog, orquestador por delegación: SCRUM-1656 c.23676.
