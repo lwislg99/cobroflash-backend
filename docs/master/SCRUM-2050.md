@@ -311,6 +311,7 @@ Mutaciones: catálogo → `tests/scrum985-el-aviso-de-importar-no-promete-excel.
 | | antes | ahora |
 |---|---|---|
 | Clientes, con un `.xls`, un `.doc`, un PDF o una foto | el texto genérico «No hemos podido leer el archivo.» | «Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.» |
+| Clientes, con un archivo roto | el mismo texto genérico | «No hemos podido leer el archivo. Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo.» |
 | Selector de archivos de clientes y el de productos y proveedores | `.csv`, `.txt`, `.xlsx` | los mismos, más `.ods` y `.docx` |
 
 El servidor es de SCRUM-1956t (S1, PR #3735): lee `.ods` y `.docx` y contesta `formato_no_admitido` a lo demás. Productos y proveedores
@@ -318,13 +319,14 @@ usan el mismo lector (`importadorCatalogo/peticion.ts`), así que su selector te
 
 ### Quién dice sí
 
-- **El texto:** SCRUM-2050 c.23629, el mismo que ya pintan productos y proveedores. Ningún texto nuevo: «Sube el .csv o el .xlsx de
+- **Los dos textos:** SCRUM-2050 c.23629, los mismos que ya pintan productos y proveedores. El de `fichero_ilegible` lo pidió el
+  orquestador el 17-dic (viene de SCRUM-2085, S1). Ningún texto nuevo: «Sube el .csv o el .xlsx de
   tu Excel» se queda como estaba (orquestador, 17-dic).
 - **`tests/scrum985-…` cambia porque ha cambiado lo que se lee, no para quitar un rojo** (OK del orquestador, 17-dic; el sí del fundador a
   `.ods` y `.docx`, SCRUM-1956 c.23747). Sigue siendo igualdad exacta de conjunto y ahora mide los DOS selectores. Se le añade un caso
   que da al motor de `dist/` las muestras de LibreOffice de SCRUM-1956t: `.ods` y `.docx` se leen con sus datos; `.xls` y `.pdf` se
   rechazan, y ningún selector los ofrece.
-- **`EXCEL_PERMITIDO`:** una línea nueva, la del texto de clientes, y los dos `accept` al día (OK del orquestador, 17-dic).
+- **`EXCEL_PERMITIDO`:** dos líneas nuevas, las de los dos textos de clientes, y los dos `accept` al día. OK del orquestador a cada una, 17-dic; la firma del texto es c.23629.
 
 ### QA en yaqu.app de la pantalla de SCRUM-2050d (PR #3734)
 
@@ -344,6 +346,6 @@ usan el mismo lector (`importadorCatalogo/peticion.ts`), así que su selector te
 
 | aceptación | dónde se ve |
 |---|---|
-| clientes dice qué hacer con un archivo que no se lee | `tests/scrum1905b-vista-previa-importador.test.mjs`, caso «SCRUM-2050f · ⑤» |
+| clientes dice qué hacer con un archivo que no se lee | `tests/scrum1905b-vista-previa-importador.test.mjs`, los dos casos «SCRUM-2050f · ⑤» |
 | los dos selectores ofrecen exactamente lo que el servidor lee | `tests/scrum985-el-aviso-de-importar-no-promete-excel.test.mjs` |
 | lo mismo, en yaqu.app | NO HECHO → S2, cuando se despliegue esta rama |

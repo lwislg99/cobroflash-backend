@@ -69,6 +69,7 @@
     switch (d.error) {
       case 'sin_fichero': return 'No hemos recibido ningún archivo. Vuelve a elegirlo.';
       case 'formato_no_admitido': return 'Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.'; // SCRUM-2050 comentario 23629
+      case 'fichero_ilegible': return 'No hemos podido leer el archivo. Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo.'; // ídem
       case 'fichero_vacio': return 'El archivo está vacío.';
       case 'demasiadas_filas': return 'El archivo tiene más de ' + d.max + ' filas. Pártelo en varios.';
       case 'fichero_distinto': return 'El archivo ha cambiado desde la vista previa. Vuelve a subirlo.';
