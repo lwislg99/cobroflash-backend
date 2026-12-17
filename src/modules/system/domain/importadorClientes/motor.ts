@@ -344,7 +344,7 @@ function telefonosEntreTexto(trozo: string): { telefonos: Telefono[]; antes: str
  * si sin ellos no queda ninguna letra (una celda con solo un teléfono no tiene nombre): entonces la celda se queda como
  * está. Lo que no es teléfono, correo, su etiqueta ni su puntuación se conserva: «Ana (portal 2) 600…» → «Ana (portal 2)».
  */
-export function separarNombre(celda: string): { nombre: string; telefonos: Telefono[]; correos: string[] } | null {
+function separarNombre(celda: string): { nombre: string; telefonos: Telefono[]; correos: string[] } | null {
   const telefonos: Telefono[] = [];
   const correos = correosDe(celda);
   const marcada = celda

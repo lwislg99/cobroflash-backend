@@ -15,7 +15,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { leerFichero, analizar, planConMapeo, separarNombre, telefonosDe } from '../dist/modules/system/domain/importadorClientes/motor.js';
+import { leerFichero, analizar, planConMapeo, telefonosDe } from '../dist/modules/system/domain/importadorClientes/motor.js';
 import { crearCerebro } from '../dist/core/cerebro/cerebro.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
@@ -134,6 +134,9 @@ test('SCRUM-1956s · con título de nombre también se separan, y el teléfono d
   assert.deepEqual(p.filas[2].dudas, [{ motivo: 'valor_de_mas', valor: '34000550109' }]);
 });
 
+// `separarNombre` es una pieza interna (SCRUM-411): se mide por `planConMapeo`, con la celda en la columna del nombre.
+const fila = (celdas, columnas) => planConMapeo({ origen: 'csv', codificacion: null, filas: [celdas] }, { filaCabecera: null, columnas }).filas[0];
+
 test('SCRUM-1956s · separarNombre: el nombre limpio, y nada se pierde', () => {
   const casos = [
     ['Ana Gómez 000550101', 'Ana Gómez'],
@@ -155,18 +158,19 @@ test('SCRUM-1956s · separarNombre: el nombre limpio, y nada se pierde', () => {
     ['Ana Gómez 000550101, Getafe', 'Ana Gómez, Getafe'],
     ['Rafael 000550101', 'Rafael'],
   ];
-  for (const [celda, nombre] of casos) assert.equal(separarNombre(celda)?.nombre, nombre, celda);
+  for (const [celda, nombre] of casos) assert.equal(fila([celda], ['nombre']).cliente?.name, nombre, celda);
   // El número de la calle o el CP pegado al teléfono no es parte del teléfono (antes salía uno de 10 a 14 cifras).
   for (const [celda, nombre] of [['Comunidad Mayor 15 000550101', 'Comunidad Mayor 15'], ['Talleres 2000 000 550 101', 'Talleres 2000'],
     ['Ana Gómez 000550101 28001', 'Ana Gómez 28001']]) {
-    const s = separarNombre(celda);
-    assert.deepEqual([s?.nombre, s?.telefonos.map((t) => t.numero)], [nombre, ['34000550101']], celda);
+    const f = fila([celda], ['nombre']);
+    assert.deepEqual([f.cliente?.name, f.cliente?.phone, f.dudas], [nombre, '34000550101', []], celda);
   }
   // Con el prefijo escrito, el número es entero.
-  assert.deepEqual(separarNombre('Rita +351 000 550 101')?.telefonos.map((t) => t.numero), ['351000550101']);
+  assert.equal(fila(['Rita +351 000 550 101'], ['nombre']).cliente?.phone, '351000550101');
   // Sin teléfono ni correo, o sin más que eso, no hay nada que separar.
   for (const celda of ['Ana Gómez', 'Talleres 2000', 'Comunidad Mayor 12345678', '000550101', 'ana@example.com', 'ES00 0000 0000 0000 0000 0000']) {
-    assert.equal(separarNombre(celda), null, celda);
+    const f = fila([celda, '000550999'], ['nombre', 'telefono']);
+    assert.deepEqual([f.cliente?.name, f.cliente?.phone, f.cliente?.email, f.dudas], [celda, '34000550999', null, []], celda);
   }
 });
 
