@@ -42,6 +42,9 @@ const CONSUMIDORES = [
   // SCRUM-1716b (12-nov-2026): € | % del descuento global del editor. Su pantalla SÍ se midió en
   // navegador (390 y 1280, opciones de 44 px, sin desborde): `docs/master/SCRUM-1716.md`, §1716b.
   'public/dashboard/js/quotesView.js',
+  // SCRUM-2050d (17-dic-2026): las preguntas del importador de productos. Su pantalla SÍ se midió en navegador (390 y
+  // 1280, opciones de 44 px o más, contraste mínimo 4,51:1, sin desborde): `docs/master/SCRUM-2050.md`, §2050d.
+  'public/dashboard/js/importadorCatalogo.js',
 ];
 
 function cssDelDashboard() {

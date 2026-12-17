@@ -310,13 +310,16 @@ const DEL_MODAL_RETIRADO = [
   'Trabajo o material',
   'Concepto de la línea',
   'Cantidad de unidades',
-  'Precio sin IVA',
   'Precio por unidad, sin IVA',
   'Quitar esta línea',
 ];
 
 const APARCADOS = [
   ...DEL_MODAL_RETIRADO.map((texto) => ({ texto, motivo: MOTIVO_MODAL_RETIRADO })),
+  { texto: 'Con errores',
+    motivo: 'RETIRADO CON SU PANTALLA (SCRUM-2050, OK del orquestador del 17-dic-2026): era el contador del importador '
+      + 'CSV viejo de Productos; lo sustituye el recuento «… · rechazadas {Y} · ignoradas {Z}», firmado en SCRUM-1656 c.23156 '
+      + '(`docs/microcopy/2026-12-03-SCRUM-1905-vista-previa-importador.md`). No se desaprueba.' },
   {
     texto: 'Volver a generar el PDF',
     motivo: 'RETIRADO POR DECISIÓN DEL FUNDADOR (SCRUM-665 c.21182 punto 3, 27-oct-2026). Era el '

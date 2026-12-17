@@ -86,7 +86,16 @@ function renderProvidersView(container) {
     reloadBtn.className = "btn btn-secondary";
     reloadBtn.type = "button";
     reloadBtn.textContent = "Recargar";
-    header.appendChild(reloadBtn);
+    // SCRUM-2050 · los dos botones, juntos: sueltos en la cabecera, `space-between` los separaría.
+    const headActions = document.createElement("div");
+    headActions.className = "acciones-cabecera";
+    headActions.appendChild(reloadBtn);
+    const importBtn = document.createElement("button");
+    importBtn.className = "btn btn-secondary";
+    importBtn.type = "button";
+    importBtn.textContent = "⬆ Importar proveedores";
+    headActions.appendChild(importBtn);
+    header.appendChild(headActions);
   
     const alert = document.createElement("div");
     alert.className = "alert";
@@ -453,6 +462,11 @@ function renderProvidersView(container) {
       }
     });
   
+    importBtn.addEventListener("click", () => {
+      setAlert(null, "");
+      abrirImportadorCatalogo("proveedores", { alTerminar: refresh });
+    });
+
     createBtn.addEventListener("click", async () => {
       try {
         setAlert(null, "");

@@ -52,6 +52,14 @@ const EXCEL_PERMITIDO = [
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'o el <strong>.xlsx</strong> de tu Excel' },
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'accept=".csv,.txt,.xlsx"' },
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: "titulo: '⬆ Importar clientes desde CSV o Excel'" },
+  // SCRUM-2050: el importador de productos y proveedores. Su servidor lee `.xlsx` con el mismo `leerFichero`
+  // (`importadorCatalogo/peticion.ts:41`). Inventario aprobado por el orquestador (17-dic-2026, r41).
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'o el <strong>.xlsx</strong> de tu Excel' },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'accept=".csv,.txt,.xlsx"' },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: "titulo: '⬆ Importar productos desde CSV o Excel'" },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: "titulo: '⬆ Importar proveedores desde CSV o Excel'" },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.' },
+  { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'Ábrelo en Excel, guárdalo otra vez y vuelve a subirlo.' },
   // SCRUM-1086 (23-sep-2026): «sin post-its ni Excel» no promete leerlo — dice que no hace falta.
   { fichero: 'public/index.html', fragmento: 'sin post-its ni Excel' },
   // SCRUM-1959 (copy con firma nominal del fundador, 4-dic-2026): «Migración desde tus Excel» en la

@@ -37,8 +37,8 @@ Se **alinea con el contrato de POST /admin/customers/import** (`customersAdmin.r
 `productsView.js` se recablea al contrato nuevo. «Insertados»/«Duplicados omitidos» son feedback
 EXISTENTE reusado (no microcopy nueva — misma excepción que declara SCRUM-283). El rótulo de errores SÍ
 es nuevo → va con el marcador **`[PENDIENTE microcopy oficial]`** hasta que el fundador apruebe el texto.
-Guard `tests/scrum339-microcopy-import.test.mjs` (espejo de SCRUM-283): falla si ese rótulo deja de ser
-el marcador, con inyección (un texto plausible lo tumba) y control negativo (un cambio ajeno no).
+Lo vigilaba un guard propio (espejo de SCRUM-283), retirado el 17-dic-2026 con ese aviso (SCRUM-2050d): hoy los
+textos del importador de productos los vigila `tests/scrum2050d-pantalla-importador.test.mjs`.
 El helper muerto `productsView.js:347` se recableó a `data.created` (leía el campo eliminado; trampa quitada).
 
 ## Lo NO tocado (reportado, regla 9)
@@ -62,7 +62,7 @@ quitar esa entrada del censo/baseline de 289. Puedo hacerlo en rama aparte si lo
 - `src/modules/products/domain/products.service.ts` — `escapeCsv` (`;`), `parseCsvLine` (nuevo), `importProductsCsv` (contrato + BOM + parseo + reporte).
 - `src/modules/products/app/routes/products.routes.ts` — `/import` devuelve el contrato alineado.
 - `public/dashboard/js/productsView.js` — recableado al contrato + marcador de microcopy.
-- `tests/scrum339-importador-productos.test.mjs` (6) · `tests/scrum339-microcopy-import.test.mjs` (3).
+- `tests/scrum339-importador-productos.test.mjs` (6) · el de microcopy (3), retirado en SCRUM-2050d.
 
 **Suite: antes 1362 · 1294 pass · 1 fail (el de SCRUM-289, pre-existente) · 67 skip → después 1371 ·
 1303 pass · 1 fail (el MISMO de SCRUM-289) · 67 skip** (+9 tests, +9 pass; 0 fallos nuevos por 339).
