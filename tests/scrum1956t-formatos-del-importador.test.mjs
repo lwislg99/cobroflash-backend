@@ -15,34 +15,33 @@ import { ZipArchive } from 'archiver';
 import { montarAppReal, bancoDePrisma, sesionesDe } from './_banco-camino-real.mjs';
 import { xlsxDe } from './_xlsx-de-prueba.mjs';
 
-const LECTOR = 'src/modules/system/domain/importadorClientes/odsYDocx.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // .xls, .doc, PDF y foto volverían a leerse como texto
-    fichero: LECTOR,
+    fichero: 'src/modules/system/domain/importadorClientes/odsYDocx.ts',
     de: 'if (esDeOtroPrograma(bytes)) throw new FormatoNoAdmitido();',
     a: 'void esDeOtroPrograma;',
     cae: '.xls, .doc, PDF y foto: formato_no_admitido en analizar y en ejecutar, sin escribir nada',
   },
   { // un ZIP cualquiera volvería a dar 500
-    fichero: LECTOR,
+    fichero: 'src/modules/system/domain/importadorClientes/odsYDocx.ts',
     de: 'if (!esOds) throw new FormatoNoAdmitido();',
     a: 'if (!esOds) return null;',
     cae: 'un ZIP que no es hoja ni Word, un .xlsb y un Word sin tabla: formato_no_admitido',
   },
   { // LibreOffice junta las filas iguales en una: se perderían clientes
-    fichero: LECTOR,
+    fichero: 'src/modules/system/domain/importadorClientes/odsYDocx.ts',
     de: 'for (let i = 0; i < veces && filas.length < MAX_FILAS_LEIDAS; i++) filas.push(fila);',
     a: 'filas.push(fila);',
     cae: '.ods: filas y celdas repetidas, números, fechas, comentarios y el relleno del final',
   },
   { // el comentario de una celda acabaría dentro del nombre
-    fichero: LECTOR,
+    fichero: 'src/modules/system/domain/importadorClientes/odsYDocx.ts',
     de: "const MUDAS = new Set(['office:annotation', 'mc:Fallback']);",
     a: 'const MUDAS = new Set<string>();',
     cae: '.ods: filas y celdas repetidas, números, fechas, comentarios y el relleno del final',
   },
   { // una celda combinada correría las demás una columna
-    fichero: LECTOR,
+    fichero: 'src/modules/system/domain/importadorClientes/odsYDocx.ts',
     de: "case 'w:gridSpan': if (nivel === 1) ancho = veces(attrs()['w:val']); break;",
     a: '',
     cae: '.docx: celdas combinadas, dos tablas seguidas, tabla dentro de una celda y texto partido',
@@ -51,6 +50,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'src/modules/system/app/routes/customersAdmin.routes.ts',
     de: "if (err instanceof FormatoNoAdmitido) return res.status(400).json({ error: 'formato_no_admitido' });\n    console.error('[POST /admin/customers/import/analizar]'",
     a: "console.error('[POST /admin/customers/import/analizar]'",
+    cae: '.xls, .doc, PDF y foto: formato_no_admitido en analizar y en ejecutar, sin escribir nada',
+  },
+  { // lo mismo, en la otra ruta
+    fichero: 'src/modules/system/app/routes/customersAdmin.routes.ts',
+    de: "if (err instanceof FormatoNoAdmitido) return res.status(400).json({ error: 'formato_no_admitido' });\n    console.error('[POST /admin/customers/import/ejecutar]'",
+    a: "console.error('[POST /admin/customers/import/ejecutar]'",
     cae: '.xls, .doc, PDF y foto: formato_no_admitido en analizar y en ejecutar, sin escribir nada',
   },
 ];
