@@ -18,34 +18,51 @@ import assert from 'node:assert/strict';
 import { leerFichero, analizar, planConMapeo, separarNombre, telefonosDe } from '../dist/modules/system/domain/importadorClientes/motor.js';
 import { crearCerebro } from '../dist/core/cerebro/cerebro.js';
 
-const MOTOR = 'dist/modules/system/domain/importadorClientes/motor.js';
-const T_GENERICA = 'SCRUM-1956s · «Columna1;Columna2» con nombre y teléfono juntos: se importan todos, con su teléfono';
-const T_CONTROL = 'SCRUM-1956s · CONTROL: lo que no está claro no se adivina';
-const T_SEPARAR = 'SCRUM-1956s · separarNombre: el nombre limpio, y nada se pierde';
-const T_TITULO = 'SCRUM-1956s · con título de nombre también se separan, y el teléfono de su columna manda';
-const T_DOS = 'SCRUM-1956s · dos teléfonos pegados en la misma celda son dos';
-
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // ① sin la fila genérica: «Columna1» vuelve a ser una fila de datos.
-    fichero: MOTOR, de: 'detectarCabecera(filas) ?? cabeceraGenerica(filas)', a: 'detectarCabecera(filas)', cae: T_GENERICA,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'detectarCabecera(filas) ?? cabeceraGenerica(filas)', a: 'detectarCabecera(filas)',
+    cae: 'SCRUM-1956s · «Columna1;Columna2» con nombre y teléfono juntos: se importan todos, con su teléfono',
   },
   { // ② la celda del nombre no se separa.
-    fichero: MOTOR, de: 'const junto = separarNombre(v);', a: 'const junto = null;', cae: T_TITULO,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'const junto = separa ? separarNombre(v) : null;', a: 'const junto = null;',
+    cae: 'SCRUM-1956s · con título de nombre también se separan, y el teléfono de su columna manda',
+  },
+  { // ② se separa también encima de los títulos: «Exportado por soporte@…» entra como un cliente.
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'const junto = separa ? separarNombre(v) : null;', a: 'const junto = separarNombre(v);',
+    cae: 'SCRUM-1956s · con título de nombre también se separan, y el teléfono de su columna manda',
+  },
+  { // lo mismo, en un fichero sin fila de títulos.
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: '!p.antesDeCabecera && i >= separaDesde', a: '!p.antesDeCabecera',
+    cae: 'SCRUM-1956s · con título de nombre también se separan, y el teléfono de su columna manda',
   },
   { // ③ la columna no se decide.
-    fichero: MOTOR, de: 'const j = columnaDeNombreConDatos(columnas, datosDe);', a: 'const j = null;', cae: T_GENERICA,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'const j = columnaDeNombreConDatos(columnas, datosDe);', a: 'const j = null;',
+    cae: 'SCRUM-1956s · «Columna1;Columna2» con nombre y teléfono juntos: se importan todos, con su teléfono',
   },
   { // ③ sin mirar lo que hay a la izquierda: «llamar al 000…» se toma por el nombre.
-    fichero: MOTOR, de: 'if (columnas.some((c) => c.indice < j && esTextoSinDecidir(c, datosDe[c.indice])))', a: 'if (false)', cae: T_CONTROL,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'if (columnas.some((c) => c.indice < j && esTextoSinDecidir(c, datosDe[c.indice])))', a: 'if (false)',
+    cae: 'SCRUM-1956s · CONTROL: lo que no está claro no se adivina',
   },
   { // ③ también bajo un título que dice otra cosa («Comercial»).
-    fichero: MOTOR, de: "c.cabecera === '' || esTituloGenerico(c.cabecera)", a: 'true', cae: T_CONTROL,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: "c.cabecera === '' || esTituloGenerico(c.cabecera)", a: 'true',
+    cae: 'SCRUM-1956s · CONTROL: lo que no está claro no se adivina',
   },
   { // la etiqueta («Tel:») se queda en el nombre.
-    fichero: MOTOR, de: '.replace(RE_ETIQUETA_DE_DATO, MARCA)', a: '', cae: T_SEPARAR,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: '.replace(RE_ETIQUETA_DE_DATO, MARCA)', a: '',
+    cae: 'SCRUM-1956s · separarNombre: el nombre limpio, y nada se pierde',
   },
   { // dos teléfonos pegados se pierden los dos (lo de antes).
-    fichero: MOTOR, de: 'return pegados.every((t) => t !== null) ? pegados : [];', a: 'return [];', cae: T_DOS,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'return pegados.every((t) => t !== null) ? pegados : [];', a: 'return [];',
+    cae: 'SCRUM-1956s · dos teléfonos pegados en la misma celda son dos',
   },
 ];
 
@@ -57,7 +74,7 @@ const nombreYTel = (p) => importados(p).map((c) => [c.name, c.phone]);
 const JUNTOS = ['Ana Gómez 000550101;C/ Mayor 1', 'Eva Martín 000 550 102;Plaza Real 3', 'Luis Pardo - 000550103;Avda. Sur 2'];
 const ESPERADO = [['Ana Gómez', '34000550101'], ['Eva Martín', '34000550102'], ['Luis Pardo', '34000550103']];
 
-test(T_GENERICA, async () => {
+test('SCRUM-1956s · «Columna1;Columna2» con nombre y teléfono juntos: se importan todos, con su teléfono', async () => {
   for (const titulos of ['Columna1;Columna2', 'Column1;Column2', 'Coluna 1;Coluna 2', 'COLUMNA A;COLUMNA B', 'Campo1;Campo2', 'Unnamed: 0;Unnamed: 1',
     // Excel, al convertir en tabla una hoja con un rótulo en A1, pone el rótulo de primer título y rellena el resto.
     'Listado de clientes;Columna1']) {
@@ -84,7 +101,7 @@ test('SCRUM-1956s · sin títulos, con nombre y teléfono juntos: se importan to
   const una = await plan(JUNTOS.map((l) => l.split(';')[0]));
   assert.deepEqual(nombreYTel(una), ESPERADO);
   // Todo en una celda, correo incluido: antes la columna salía «correo» y el nombre y el teléfono se perdían.
-  const todo = await plan(['Ana Gómez 000550101 ana@example.com', 'Eva Martín, eva@example.com, 000550102']);
+  const todo = await plan(['Ana Gómez 000550101 ana@example.com', 'Eva Martín / eva@example.com / 000550102']);
   assert.deepEqual(importados(todo).map((c) => [c.name, c.phone, c.email]), [
     ['Ana Gómez', '34000550101', 'ana@example.com'], ['Eva Martín', '34000550102', 'eva@example.com']]);
 });
@@ -96,12 +113,20 @@ test('SCRUM-1956s · los títulos genéricos ENCIMA de los de verdad no son un c
   assert.deepEqual(nombreYTel(p), [['Ana Gómez', '34000550101'], ['Eva Martín', '34000550102']]);
 });
 
-test(T_TITULO, async () => {
+test('SCRUM-1956s · con título de nombre también se separan, y el teléfono de su columna manda', async () => {
   for (const titulo of ['Cliente', 'Nombre', 'Nombre y teléfono', 'Cliente / Teléfono']) {
     const p = await plan([`${titulo};Dirección`, ...JUNTOS]);
     assert.deepEqual(p.mapeo, { filaCabecera: 1, columnas: ['nombre', 'direccion'] }, titulo);
     assert.deepEqual(nombreYTel(p), ESPERADO, titulo);
   }
+  // Encima de los títulos, una línea de señas con un correo no es un cliente («Exportado por»).
+  const senas = await plan(['Exportado por soporte@example.com', 'Cliente;Dirección', ...JUNTOS]);
+  assert.deepEqual([senas.filas[0].estado, senas.filas[0].motivo], ['rechazada', 'solo_nombre']);
+  assert.deepEqual(nombreYTel(senas), ESPERADO);
+  // Lo mismo sin fila de títulos, cuando la persona dice cuál es el nombre.
+  const sinTitulos = await tabla(['Exportado por soporte@example.com', 'Ana Gómez;000550101', 'Eva Martín;000550102']);
+  const deLaPersona = planConMapeo(sinTitulos, { filaCabecera: null, columnas: ['nombre', 'telefono'] });
+  assert.deepEqual(deLaPersona.filas.map((f) => f.motivo), ['solo_nombre', null, null]);
   // Con columna de teléfono, la suya manda; si el de la celda del nombre es otro, sale como duda, no se pierde.
   const p = await plan(['Nombre;Teléfono', 'Ana Gómez 000550101;000550101', 'Eva Martín 000550109;000550102']);
   assert.deepEqual(nombreYTel(p), [['Ana Gómez', '34000550101'], ['Eva Martín', '34000550102']]);
@@ -109,7 +134,7 @@ test(T_TITULO, async () => {
   assert.deepEqual(p.filas[2].dudas, [{ motivo: 'valor_de_mas', valor: '34000550109' }]);
 });
 
-test(T_SEPARAR, () => {
+test('SCRUM-1956s · separarNombre: el nombre limpio, y nada se pierde', () => {
   const casos = [
     ['Ana Gómez 000550101', 'Ana Gómez'],
     ['000550101 Ana Gómez', 'Ana Gómez'],
@@ -131,13 +156,21 @@ test(T_SEPARAR, () => {
     ['Rafael 000550101', 'Rafael'],
   ];
   for (const [celda, nombre] of casos) assert.equal(separarNombre(celda)?.nombre, nombre, celda);
+  // El número de la calle o el CP pegado al teléfono no es parte del teléfono (antes salía uno de 10 a 14 cifras).
+  for (const [celda, nombre] of [['Comunidad Mayor 15 000550101', 'Comunidad Mayor 15'], ['Talleres 2000 000 550 101', 'Talleres 2000'],
+    ['Ana Gómez 000550101 28001', 'Ana Gómez 28001']]) {
+    const s = separarNombre(celda);
+    assert.deepEqual([s?.nombre, s?.telefonos.map((t) => t.numero)], [nombre, ['34000550101']], celda);
+  }
+  // Con el prefijo escrito, el número es entero.
+  assert.deepEqual(separarNombre('Rita +351 000 550 101')?.telefonos.map((t) => t.numero), ['351000550101']);
   // Sin teléfono ni correo, o sin más que eso, no hay nada que separar.
   for (const celda of ['Ana Gómez', 'Talleres 2000', 'Comunidad Mayor 12345678', '000550101', 'ana@example.com', 'ES00 0000 0000 0000 0000 0000']) {
     assert.equal(separarNombre(celda), null, celda);
   }
 });
 
-test(T_DOS, async () => {
+test('SCRUM-1956s · dos teléfonos pegados en la misma celda son dos', async () => {
   assert.deepEqual(telefonosDe('000550101 000550102').map((t) => t.numero), ['34000550101', '34000550102']);
   assert.deepEqual(telefonosDe('000 55 01 01 - 000 55 01 02').map((t) => t.numero), ['34000550101', '34000550102']);
   // Una cifra larga que no se parte por un hueco entre dos teléfonos (una cuenta, una referencia) no es ninguno.
@@ -148,7 +181,7 @@ test(T_DOS, async () => {
   assert.deepEqual(p.filas[1].dudas, [{ motivo: 'valor_de_mas', valor: '34000550102' }]);
 });
 
-test(T_CONTROL, async () => {
+test('SCRUM-1956s · CONTROL: lo que no está claro no se adivina', async () => {
   const roles = async (l) => (await plan(l)).mapeo.columnas;
   // Nombres a secas, sin título: lo decide la persona, como hasta hoy.
   assert.deepEqual(await roles(['Columna1;Columna2', 'Ana Gómez;000550101', 'Eva Martín;000550102']), ['ignorar', 'telefono']);
