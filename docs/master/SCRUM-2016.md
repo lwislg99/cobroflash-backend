@@ -179,6 +179,9 @@ No toca `recalcJobCobradoForJob`, el camino de cobro, la emisión, el esquema ni
   SCRUM-1272 y el recálculo, sobre el árbol fusionado): 1151 tests, 1144 pasan, 0 fallan, 7 saltados (todos piden
   `QA_DB_TEST` o `LIBRO_PG_URL`).
 - La suite entera no se corre en local (SCRUM-2075): la corre el CI.
+- `guards:entrada` 17/17 (187 tests). Los 5 de árbol entero + `scrum921c` + `scrum811c`: 81/81. `guards:visuales`: 43 de 43
+  verdes, 0 ciegos. `npm run pre-push`: el primer intento salió CIEGO (2) porque `guards:entrada` pasó su plazo de 90 s con la
+  máquina cargada (antes había tardado 49 s). El segundo, verde: 39 ficheros, 71,3 s, salida 0.
 - Sonda de verificación en yaqu.app: `docs/master/evidencias/SCRUM-2016/verificar-ficha-77.mjs`. Hace solo GET (aborta
   cualquier otra petición) y comprueba el eje del servidor y la franja de la ficha. **Control positivo, 17-dic-2026, contra
   producción SIN el arreglo** (`/version` = 7cc9fbe02…): sale 1 con `importeReferencia 1.21`, «Cobrado del todo» «1,21 €»,
