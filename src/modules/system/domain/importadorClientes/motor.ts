@@ -379,7 +379,7 @@ function separarNombre(celda: string): { nombre: string; telefonos: Telefono[]; 
   return /\p{L}/u.test(nombre) ? { nombre, telefonos, correos } : null;
 }
 
-function esCeldaTelefono(celda: string): boolean {
+export function esCeldaTelefono(celda: string): boolean {
   return /^[\s+\d.()/,;-]+$/.test(celda) && telefonosDe(celda).length > 0;
 }
 

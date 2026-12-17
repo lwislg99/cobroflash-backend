@@ -11,7 +11,7 @@ import { prisma } from '../../../../core/db/prisma';
 import { validarNifEspanol } from '../../../../core/validation/nifEspanol';
 import { normalizeSearch } from '../../../products/domain/products.service';
 import { normalizarCabecera } from '../importarClientes.service';
-import { telefonosDe } from '../importadorClientes/motor';
+import { esCeldaTelefono, telefonosDe } from '../importadorClientes/motor';
 import type { Duda, Ficha } from './motor';
 
 const ROLES = ['nombre', 'razon_social', 'nif', 'telefono', 'correo', 'notas'] as const;
@@ -24,6 +24,13 @@ export type ProveedorImportable = {
 /** Espacio de nombres del cerrojo (los demás: 1748-1754). `providers` no tiene índice único por nombre. */
 const PROVEEDORES_LOCK_NS = 1755;
 const esCorreo = (v: string): boolean => z.string().email().safeParse(v).success;
+const esNif = (v: string): boolean => validarNifEspanol(v).valido;
+/**
+ * SCRUM-2090 · Para DECIDIR que una columna es el teléfono hace falta más que para guardarlo: solo cifras, y que sean
+ * un número español o lleven su «+». Sin eso, un código de barras o una cuenta de diez cifras pasaría por teléfono.
+ */
+const esTelefonoClaro = (v: string): boolean =>
+  esCeldaTelefono(v) && (v.startsWith('+') || telefonosDe(v).every((t) => t.numero.startsWith('34')));
 
 export function fichaDeProveedores(): Ficha<RolProveedor, ProveedorImportable> {
   return {
@@ -37,6 +44,7 @@ export function fichaDeProveedores(): Ficha<RolProveedor, ProveedorImportable> {
       notas: ['notas', 'nota', 'observaciones', 'comentarios', 'notes'],
     },
     preguntas: new Map(),
+    comprobables: { nif: esNif, telefono: esTelefonoClaro, correo: esCorreo },
     ajustar: (roles) => roles,
     basta: (roles) => roles.includes('nombre') || roles.includes('razon_social'),
     claves: (p) => [`nombre:${normalizeSearch(p.name)}`, ...(p.taxId ? [`nif:${normalizarCabecera(p.taxId)}`] : [])],
