@@ -1,0 +1,9 @@
+analizar                       90cc7a3bd093 56157 B 2.4 s
+huerfanos censar               26873bf9bc7c 35841 B 2.6 s
+alcance censar                 a6041b28c87b 429011 B 3.5 s
+clasificador (todas las filas) a70cd496c92c 66135 B 3.2 s
+   filas clasificadas 252
+quienLoImporta                 523cc06a6258 14 B 1.1 s
+llamadasEnTests                ca21ee9f4ed1 393 B 2.3 s
+   unidades 1965 de interfaz 447
+skill-ui (solo interfaz)       ae56df6ad23c 2920136 B 11.2 s
