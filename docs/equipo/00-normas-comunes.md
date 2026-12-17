@@ -227,6 +227,11 @@ porque no la había (SCRUM-774).
 - Para traer main: `git merge origin/main` DENTRO de tu rama.
 - Un merge SIN conflictos no es un merge correcto: comprueba que no
   se está perdiendo el trabajo de alguien en silencio.
+- **Al juntar ramas, los registros se comprueban ANTES de subir**, y el
+  robot que junta no sube si la comprobación falla. Cómo se mira, en
+  `nunca-mas.md` §8; lo corren `npm run pre-push` y el job
+  `conflicto-de-registro.yml` (SCRUM-2039b). ✗ Falla: 11-dic-2026, 3
+  casos en un día, y 15 de 130 registros mezclados sin que nadie lo viera. *(Retro, 4.)*
 - Antes de empezar: `git ls-remote --heads origin | grep <número>`.
   Si ya hay rama de ese ticket, paras y lo dices.
 - CI prueba el MERGE, no la rama. Tu suite verde en tu árbol no
@@ -238,7 +243,11 @@ porque no la había (SCRUM-774).
 - 🔴 **Ningún PR se deja en rojo al acabar el turno, y antes de cada
   push se corre `npm run pre-push`** (SCRUM-1932 c.23177: el 43 % de
   los PR pasaban por un rojo, 16 de 22 eran trinquetes de la casa, y
-  el rojo que cruza la noche lleva el p95 a 17 h; SCRUM-1933).
+  el rojo que cruza la noche lleva el p95 a 17 h; SCRUM-1933). **Y también
+  antes del PRIMER commit de cada tarea**, no solo al subir. Sigue siendo
+  un comando voluntario: no es un hook y no frena una subida. ✗ Falla:
+  11-dic-2026, dos tareas necesitaron commits de remiendo por guards que
+  nadie corrió antes. *(Retro, 2.)*
 - `git stash` NO se usa para apartar trabajo: su almacén es COMPARTIDO
   entre worktrees y `stash@{0}` puede ser de otra sesión. Ver **A15**.
 - 🔴 **El control del sufijo va en SU PROPIO comando, justo antes del
@@ -334,6 +343,12 @@ Un rojo en el CI se arregla en el CÓDIGO, nunca en el guard (regla 41).
 El TURNO de memoria entre sesiones desaparece: ya no hay suite completa
 local de rutina que haya que turnar.
 
+**Nada se declara «verde» con pruebas parciales.** «Verde», a secas, es la
+tanda entera: hoy, el check obligatorio del CI. Con los tests de lo tocado
+se dice **«verde dirigido»**. ✗ Falla: 11-dic-2026, varias rondas
+de la web de consultoría dadas por buenas con pruebas parciales; al final
+salieron 4 rojos propios. *(Retro, 8.)*
+
 **La lista de abajo vale SOLO si alguien corre una suite COMPLETA a
 propósito** (cada casilla, sí o no):
 
@@ -403,6 +418,7 @@ esperar a tener el lote entero. Lo mismo vale para un BLOQUEO, una DECISIÓN que
 quedaron calladas, y fue el fundador quien le avisó de que tenía cinco puestos sin atender. Una de
 ellas fue la S0, que a las 16:13Z dejó la entrega escrita en su turno y no la mandó hasta que se la
 pidieron. Hasta ese día, ni esta norma ni la 00-normas-siempre nombraban `SendMessage`.
+La red, por si se olvida: el panel del orquestador de Luis avisa de **equipo parado** a los 10 minutos. *(Retro, 5.)*
 
 Rama y SHA de 40 caracteres COMPLETO. No lo cortes.
 El informe de entrega dice SIEMPRE tu contexto medido, con la cifra (la comprobación de A19).
@@ -456,6 +472,10 @@ medición, entra en A10. NO se añade una norma por cada susto: una
 norma que no ha costado nada dos veces es una norma que nadie lee.
 
 Firmada por el orquestador por delegación (SCRUM-1656 c.23389, 11-dic-2026; SCRUM-2019): cada viernes, y cuando la pida el fundador, hay retro: qué salió mal, quién lo audita, qué junta la S0 y qué sube al fundador están en `docs/equipo/retro.md`.
+
+**Los ocho cambios de la retro del 11-dic-2026** están donde tocan, marcados *(Retro, N.)*: 1 y 6 en A24, 2 y 4
+en A4, 3 en A13, 5 en A8, 7 en A19.1 y 8 en A6. Luis adoptó los ocho; Javier, del 1 al 6: a su equipo, el 7 y
+el 8 se le proponen. La lista literal y quién la firmó, en `docs/master/SCRUM-2091.md`.
 
 ## A12 · Antes de cambiar una POBLACIÓN, se censa quién mide sobre ella
 
@@ -539,6 +559,9 @@ papeleo, es el único canal. Cinco pasos, y cada uno con lo que lo haría fallar
    lo dice y no empieza (como en A20). ✗ Falla: medido el 1-oct, **23 de los 47 cierres** de tres días no
    tenían aceptación escrita: la mitad de lo cerrado no se puede comprobar contra nada, ni a mano ni con
    un instrumento.
+   **El examen ciego que un equipo le pasa al otro va a toro pasado: nunca frena.** Cada hallazgo entra como
+   ticket, con dueño y fecha (cruza de equipo: punto 5 de la orden nº 1). ✓ Cazó el 11-dic-2026 un fallo
+   real del importador. *(Retro, 3.)*
 2. **COGER.** Antes de la primera línea, **se mira el ticket**. Si está En curso y es de otro puesto u
    otro equipo, **no se toca** y se avisa al orquestador. Si está libre: **En curso + asignado al JEFE
    del equipo que lo trabaja** (Luis o Javier: las sesiones no tienen cuenta de Jira) + un comentario
@@ -828,7 +851,9 @@ segundo plano, que lee lo suyo y sigue donde lo dejó la anterior sin arrastrar 
   El lanzador y su protocolo son de la S5 (`scripts/equipo/sesion.mjs`, `orquestador-autonomo.md`).
 - **Qué lleva el traspaso.** Es corto, y lo que no esté aquí la sesión nueva no lo sabe:
   1. **cabecera**: hora de GitHub y SHA de `origin/main` (A14);
-  2. **en `main` por efecto**: PR, qué lleva y SHA de merge de 40 caracteres;
+  2. **en `main` por efecto**: PR, qué lleva y SHA de merge de 40 caracteres. **Al relevar, cada PR
+     que cita el traspaso se mira en GitHub antes de repetirlo.** ✗ Falla: 11-dic-2026, el
+     de la S0 decía «en comprobaciones» de un PR que llevaba horas mergeado. *(Retro, 7.)*
   3. **a medias**: rama, head, PR si lo hay, y el **siguiente paso exacto** (el comando o la
      pantalla, no «seguir con»);
   4. **worktrees y bancos**: ruta, rama, si está empujado, y dónde vive lo que no está en git (el
@@ -1179,6 +1204,13 @@ Lo que se hace es **editar el título y el cuerpo del PR que ya existe**:
 - El **título** lo pone el bot con el **primer commit propio** de la rama, no con el último (arreglo de
   SCRUM-973, PR #1555 al escribir esto: hasta que entre, el título puede salir con el texto de un commit
   intermedio, y se corrige con `gh pr edit`).
+
+- 🔴 **Un PR fuera del permiso fijo espera EN BORRADOR** (`gh pr ready <n> --undo`) hasta que llegue el sí:
+  una línea ESCRITA del fundador; un clic en el Puente no lo es. Qué cubre el permiso fijo, en
+  `nunca-mas.md` §3. A un borrador el bot no le arma el auto-merge. ✗ Falla: 11-dic-2026, un clic del
+  Puente se tomó por un sí para un PR de WhatsApp. *(Retro, 1.)*
+- **El robot `@claude` que despierta con el CI en rojo DIAGNOSTICA; no es un relevo.** El arreglo lo lanza
+  el orquestador del equipo dueño del PR, y lo deja dicho en el PR. *(Retro, 6.)*
 
     🔒 Un error que rebota con «ya existe» no es un fallo: es una operación que ya alguien hizo por ti.
        Lo peligroso es la contraria — la que NO se ejecutó y se lee igual que un éxito.
