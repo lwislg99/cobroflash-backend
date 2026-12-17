@@ -36,13 +36,13 @@ Puntos aceptando todas las sugerencias del modelo, que es la métrica del umbral
 | Llama 3.1 8B | (a) formato fijo | 754/840 (89,8 %) | 155/176 (88,1 %) | 225/328 (68,6 %) |
 | Llama 3.1 8B | (b) ejemplos | 760/840 (90,5 %) | 155/176 (88,1 %) | 259/328 (79,0 %) |
 | Llama 3.1 8B | (c) las dos | 760/840 (90,5 %) | 155/176 (88,1 %) | 259/328 (79,0 %) |
-| **modelo perfecto** | con el motor de hoy | 766/840 (91,2 %) | 155/176 (88,1 %) | 281/328 (85,7 %) |
+| **modelo perfecto** | con el motor de hoy | 767/840 (91,3 %) | 155/176 (88,1 %) | 281/328 (85,7 %) |
 | **modelo perfecto** | sin las reglas del motor | 772/840 (91,9 %) | 155/176 (88,1 %) | 313/328 (95,4 %) |
 
 - **Repeticiones:** Qwen, 3 intentos por fichero, y la nota no cambió en ninguno. Llama, 1 intento: el sistema cortó la primera tanda
   por falta de memoria y la repetí más corta.
 - **Respuestas que no se pudieron leer:** 0 en los dos modelos, también sin formato fijo.
-- **Clientes inventados:** 1 en el repo y 1 en H6. Son los mismos que ya salen sin modelo.
+- **Clientes inventados:** 1 en el repo y 1 en H6. Es el mismo número que sale sin modelo.
 - **Tiempo:** Qwen no pasó de 9,6 s en ninguna pregunta; el tope del cerebro es de 10 s. Llama se pasó en 9 de 46 sin ejemplos.
 - **El modelo perfecto** es la mejor respuesta que encuentra una búsqueda que conoce la solución. El techo real podría ser algo
   mayor, nunca menor. Dejarle elegir también la fila de títulos no añade nada en H6 (313).
