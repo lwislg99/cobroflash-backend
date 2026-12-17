@@ -47,6 +47,10 @@ Textos medidos en las páginas, antes → ahora: ninguno perdido. `/consultoria`
 tres cifras, en blanco); con WebGL, 233 → 233. El guard entero, sin cambios en `public/`: sale 0 antes y ahora,
 con la salida idéntica (803 nodos, 11 páginas de 11). Tarda 23 s en la máquina de Luis.
 
+**Un fallo mío que cazó el CI** (PR #3733, run 50119649548): `/dashboard/products.html` salió ciega. Encadena dos
+redirecciones hasta el login, cada una puede tumbar dos lecturas seguidas, y yo contaba cuatro intentos: en una
+máquina lenta se agotaban. Ahora manda el mismo tope de tiempo, no un cupo. Las dos páginas del panel, con la CPU
+normal, ×6 y ×12: 60 de 60 cargas medidas.
 **Control positivo**, con el guard entero sobre una copia fuera del árbol: las cifras puestas en
 `rgb(60, 60, 60)` → salida 1, «ratio 1.79 (umbral 3) rgb(60, 60, 60) sobre rgb(10,10,12)».
 

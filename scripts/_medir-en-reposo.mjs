@@ -61,21 +61,24 @@ async function esperarYMedir(medir, { ventanaMs, topeMs, pasoMs }) {
 
 /** El documento se fue a otra dirección mientras se miraba (el panel sin sesión se va a la entrada). */
 const SE_FUE_A_OTRA_PAGINA = /Execution context was destroyed|Cannot find context|Execution context is not available/;
-const REINTENTOS_POR_NAVEGACION = 3;
 
 /**
  * Devuelve lo que devuelva `medir` (una función autónoma, que corre en la página) con la página en reposo.
  * Acepta la función o su texto. Lanza si en `topeMs` no hubo `ventanaMs` seguidos de quietud.
- * Si la página navega mientras se espera, se empieza de nuevo en el documento al que fue.
+ * Si la página navega mientras se espera, se empieza de nuevo en el documento al que fue, hasta que venza
+ * el mismo tope. No se cuentan intentos: una sola navegación puede tumbar dos seguidos, y cuántos depende
+ * de lo rápida que sea la máquina.
  */
 export async function medirEnReposo(page, medir, { ventanaMs = 600, topeMs = 20000, pasoMs = 50 } = {}) {
   const guion = `(${esperarYMedir})(${medir}, ${JSON.stringify({ ventanaMs, topeMs, pasoMs })})`;
+  const vence = Date.now() + topeMs;
   let r;
-  for (let intento = 0; !r; intento += 1) {
+  while (!r) {
     try {
       r = await page.evaluate(guion);
     } catch (e) {
-      if (intento >= REINTENTOS_POR_NAVEGACION || !SE_FUE_A_OTRA_PAGINA.test(String(e?.message))) throw e;
+      if (Date.now() >= vence || !SE_FUE_A_OTRA_PAGINA.test(String(e?.message))) throw e;
+      await new Promise((sigue) => setTimeout(sigue, pasoMs));
     }
   }
   if (r.sinReposo) {

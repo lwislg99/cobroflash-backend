@@ -177,11 +177,13 @@ test('SCRUM-2084 · con páginas fabricadas: devuelve lo medido, y sin reposo o 
     if (veces <= cuantas) throw new Error('Execution context was destroyed, most likely because of a navigation.');
     return { medida: ['destino'] };
   };
-  assert.deepEqual(await medirEnReposo({ evaluate: seVa(1) }, medir), ['destino']);
-  assert.equal(veces, 2, 'una redirección: se empieza de nuevo una vez');
+  // Una sola redirección puede tumbar varias lecturas seguidas, y /dashboard/products.html encadena dos:
+  // con un cupo de intentos, una máquina lenta lo agotaba y la página salía ciega (CI del PR #3733).
+  assert.deepEqual(await medirEnReposo({ evaluate: seVa(8) }, medir, { pasoMs: 1 }), ['destino']);
+  assert.equal(veces, 9);
   veces = 0;
-  await assert.rejects(medirEnReposo({ evaluate: seVa(Infinity) }, medir), /context was destroyed/);
-  assert.equal(veces, 4, 'una página que redirige sin parar no se reintenta para siempre');
+  await assert.rejects(medirEnReposo({ evaluate: seVa(Infinity) }, medir, { topeMs: 60, pasoMs: 5 }), /context was destroyed/,
+    'una página que redirige sin parar no se reintenta para siempre: vence el tope');
   veces = 0;
   await assert.rejects(medirEnReposo({ evaluate: async () => { veces += 1; throw new Error('otra cosa'); } }, medir), /otra cosa/);
   assert.equal(veces, 1, 'un error que no es una redirección no se reintenta ni se calla');
