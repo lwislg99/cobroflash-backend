@@ -7548,6 +7548,17 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .imp-th[data-col-estado="casada"] { border-top-color:var(--green-500) }
 .imp-th[data-col-estado="sugerencia"] { border-top-color:var(--brand-tint-ink) }
 .imp-th[data-col-estado="sin_destino"] { border-top-style:dashed;border-top-color:var(--neutral-200) }
+/* S2 · SCRUM-2050 · productos y proveedores: las preguntas van ARRIBA del todo, antes del recuento (sin la
+   respuesta, el recuento sería falso). El control es el segmentado de siempre; aquí solo el aire y la letra. */
+.imp-preguntas { display:flex;flex-direction:column;margin:0 0 14px }
+.imp-preguntas.csv-oculto { display:none }
+.imp-pregunta { margin:0 0 14px }
+.imp-pregunta .segmented-legend { font-size:15px;line-height:1.4;color:var(--ink) }
+.imp-pregunta .segmented-input { width:16px;height:16px;flex-shrink:0;accent-color:var(--brand) }
+.imp-revisa { margin:0 0 10px }
+.acciones-cabecera { display:flex;flex-wrap:wrap;align-items:center;gap:8px }
+.imp-elegir { padding:0;border:0;background:none;font-size:inherit;font-family:inherit;cursor:pointer }
+.imp-elegir:focus-visible { outline:none;border-radius:var(--radius-sm);box-shadow:var(--ring) }
 @media (max-width: 600px) {
   .imp-tabla th, .imp-tabla td { min-width:150px }
   .imp-fila-duda { padding-left:0 }

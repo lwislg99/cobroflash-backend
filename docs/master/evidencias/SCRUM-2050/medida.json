@@ -1,0 +1,835 @@
+{
+  "cuando": "2026-12-17T17:18:42.214Z",
+  "arbol": "D:/yaqu-wt/s2-17dic-2050",
+  "abortadas": [
+    "POST /admin/entorno",
+    "POST /admin/entorno",
+    "POST /admin/entorno",
+    "POST /admin/entorno"
+  ],
+  "servidas": 440,
+  "pasadas": {
+    "390": {
+      "errores": [],
+      "boton-products": {
+        "caja": {
+          "x": 33,
+          "y": 207.03125,
+          "width": 152.671875,
+          "height": 44
+        },
+        "paginaDesborda": false,
+        "dentroDeSuCabecera": true
+      },
+      "elegir": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 3,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ],
+          [
+            "imp-elegir",
+            16
+          ]
+        ],
+        "preguntas": [],
+        "foco": null,
+        "seVe": {
+          "#imp-recuento": false,
+          "#imp-problemas": false,
+          "#imp-detalle": false,
+          "#imp-importar": false,
+          "#imp-revisa": false
+        },
+        "recuento": null,
+        "boton": null,
+        "problemas": null,
+        "filas": []
+      },
+      "pregunta": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 13,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ]
+        ],
+        "preguntas": [
+          {
+            "texto": "Los precios de “PVP”, ¿llevan el IVA dentro?",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "Sí, con IVA",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              },
+              {
+                "texto": "No, sin IVA",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          }
+        ],
+        "foco": null,
+        "seVe": {
+          "#imp-recuento": false,
+          "#imp-problemas": false,
+          "#imp-detalle": false,
+          "#imp-importar": false,
+          "#imp-revisa": false
+        },
+        "recuento": null,
+        "boton": "Importar 0 productos",
+        "problemas": null,
+        "filas": []
+      },
+      "tipoDeIva": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 16,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ]
+        ],
+        "preguntas": [
+          {
+            "texto": "Los precios de “PVP”, ¿llevan el IVA dentro?",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "Sí, con IVA",
+                "contraste": 17.52,
+                "puesta": true,
+                "seCorta": false
+              },
+              {
+                "texto": "No, sin IVA",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          },
+          {
+            "texto": "¿Qué IVA llevan los precios de tu tarifa? Lo quitamos para guardar el precio sin IVA.",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "21 %",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              },
+              {
+                "texto": "10 %",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              },
+              {
+                "texto": "4 %",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          }
+        ],
+        "foco": "imp-r-tipo",
+        "seVe": {
+          "#imp-recuento": false,
+          "#imp-problemas": false,
+          "#imp-detalle": false,
+          "#imp-importar": false,
+          "#imp-revisa": false
+        },
+        "recuento": null,
+        "boton": "Importar 0 productos",
+        "problemas": null,
+        "filas": []
+      },
+      "contestado": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 17,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ]
+        ],
+        "preguntas": [
+          {
+            "texto": "Los precios de “PVP”, ¿llevan el IVA dentro?",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "Sí, con IVA",
+                "contraste": 17.52,
+                "puesta": true,
+                "seCorta": false
+              },
+              {
+                "texto": "No, sin IVA",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          },
+          {
+            "texto": "¿Qué IVA llevan los precios de tu tarifa? Lo quitamos para guardar el precio sin IVA.",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "21 %",
+                "contraste": 17.52,
+                "puesta": true,
+                "seCorta": false
+              },
+              {
+                "texto": "10 %",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              },
+              {
+                "texto": "4 %",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          }
+        ],
+        "foco": "imp-r-iva",
+        "seVe": {
+          "#imp-recuento": true,
+          "#imp-problemas": true,
+          "#imp-detalle": true,
+          "#imp-importar": true,
+          "#imp-revisa": false
+        },
+        "recuento": "Entraron 5 filas → se importarán 3 · rechazadas 1 · ignoradas 1",
+        "boton": "Importar 3 productos",
+        "problemas": "Lo que no entrará\n\nNo tiene precio: 1\n\n1 fila para revisar",
+        "filas": [
+          "Fila 1 IGNORADA Es la fila de los títulos",
+          "Fila 2 SE IMPORTA Grifo monomando de lavabo con aireador y latiguillos 10,33 € · G-01",
+          "Fila 3 SE IMPORTA Codo de cobre 15 mm 3,00 € · C-02",
+          "Fila 4 SE IMPORTA Caldera de condensación 24 kW con kit de evacuación 9.999,90 € · C-03 Revisa: el coste es mayor que el precio (13.500,00)",
+          "Fila 5 RECHAZADA No tiene precio"
+        ]
+      },
+      "final": "Importación terminada\n\nEntraron 5 filas → creados 3 · rechazadas 1 · ignoradas 1\n\nEs la fila de los títulos: 1\nNo tiene precio: 1\nCerrar",
+      "dudoso": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 9,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ]
+        ],
+        "preguntas": [
+          {
+            "texto": "En “1.234”, ¿el punto separa los miles o los decimales?",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "Miles: 1234 €",
+                "contraste": 16.3,
+                "puesta": false,
+                "seCorta": false
+              },
+              {
+                "texto": "Decimales: 1,234 €",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          }
+        ],
+        "foco": null,
+        "seVe": {
+          "#imp-recuento": false,
+          "#imp-problemas": false,
+          "#imp-detalle": false,
+          "#imp-importar": false,
+          "#imp-revisa": false
+        },
+        "recuento": null,
+        "boton": "Importar 1 producto",
+        "problemas": null,
+        "filas": []
+      },
+      "dudosoTeclado": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 10,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ]
+        ],
+        "preguntas": [
+          {
+            "texto": "En “1.234”, ¿el punto separa los miles o los decimales?",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "Miles: 1234 €",
+                "contraste": 17.52,
+                "puesta": true,
+                "seCorta": false
+              },
+              {
+                "texto": "Decimales: 1,234 €",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          }
+        ],
+        "foco": "imp-r-decimal",
+        "seVe": {
+          "#imp-recuento": true,
+          "#imp-problemas": false,
+          "#imp-detalle": true,
+          "#imp-importar": true,
+          "#imp-revisa": false
+        },
+        "recuento": "Entraron 3 filas → se importarán 2 · rechazadas 0 · ignoradas 1",
+        "boton": "Importar 2 productos",
+        "problemas": null,
+        "filas": [
+          "Fila 1 IGNORADA Es la fila de los títulos",
+          "Fila 2 SE IMPORTA Caldera 1.234,00 €",
+          "Fila 3 SE IMPORTA Tubo 15,00 €"
+        ]
+      },
+      "boton-providers": {
+        "caja": {
+          "x": 133.984375,
+          "y": 170.546875,
+          "width": 186.46875,
+          "height": 44
+        },
+        "paginaDesborda": false,
+        "dentroDeSuCabecera": true
+      },
+      "proveedores": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 10,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ]
+        ],
+        "preguntas": [],
+        "foco": null,
+        "seVe": {
+          "#imp-recuento": true,
+          "#imp-problemas": true,
+          "#imp-detalle": true,
+          "#imp-importar": true,
+          "#imp-revisa": false
+        },
+        "recuento": "Entraron 3 filas → se importarán 2 · rechazadas 0 · ignoradas 1",
+        "boton": "Importar 2 proveedores",
+        "problemas": "1 fila para revisar",
+        "filas": [
+          "Fila 1 IGNORADA Es la fila de los títulos",
+          "Fila 2 SE IMPORTA Suministros Alfa de Ejemplo SL 611223344 · pedidos.de.material.alfa@example.com",
+          "Fila 3 SE IMPORTA Tubos Beta Revisa: NIF/CIF no válido, se importa sin él (X1) Revisa: teléfono no válido, se importa sin él (12) Revisa: email no válido, se importa sin él (beta@example)"
+        ]
+      }
+    },
+    "1280": {
+      "errores": [],
+      "boton-products": {
+        "caja": {
+          "x": 1082.328125,
+          "y": 104.015625,
+          "width": 152.671875,
+          "height": 44
+        },
+        "paginaDesborda": false,
+        "dentroDeSuCabecera": true
+      },
+      "elegir": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 3,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            25
+          ],
+          [
+            "imp-cerrar",
+            29
+          ],
+          [
+            "imp-elegir",
+            16
+          ]
+        ],
+        "preguntas": [],
+        "foco": null,
+        "seVe": {
+          "#imp-recuento": false,
+          "#imp-problemas": false,
+          "#imp-detalle": false,
+          "#imp-importar": false,
+          "#imp-revisa": false
+        },
+        "recuento": null,
+        "boton": null,
+        "problemas": null,
+        "filas": []
+      },
+      "pregunta": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 13,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ],
+          [
+            "imp-acentos",
+            36
+          ],
+          [
+            "imp-otro",
+            36
+          ]
+        ],
+        "preguntas": [
+          {
+            "texto": "Los precios de “PVP”, ¿llevan el IVA dentro?",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "Sí, con IVA",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              },
+              {
+                "texto": "No, sin IVA",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          }
+        ],
+        "foco": null,
+        "seVe": {
+          "#imp-recuento": false,
+          "#imp-problemas": false,
+          "#imp-detalle": false,
+          "#imp-importar": false,
+          "#imp-revisa": false
+        },
+        "recuento": null,
+        "boton": "Importar 0 productos",
+        "problemas": null,
+        "filas": []
+      },
+      "tipoDeIva": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 16,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ],
+          [
+            "imp-acentos",
+            36
+          ],
+          [
+            "imp-otro",
+            36
+          ]
+        ],
+        "preguntas": [
+          {
+            "texto": "Los precios de “PVP”, ¿llevan el IVA dentro?",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "Sí, con IVA",
+                "contraste": 17.52,
+                "puesta": true,
+                "seCorta": false
+              },
+              {
+                "texto": "No, sin IVA",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          },
+          {
+            "texto": "¿Qué IVA llevan los precios de tu tarifa? Lo quitamos para guardar el precio sin IVA.",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "21 %",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              },
+              {
+                "texto": "10 %",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              },
+              {
+                "texto": "4 %",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          }
+        ],
+        "foco": "imp-r-tipo",
+        "seVe": {
+          "#imp-recuento": false,
+          "#imp-problemas": false,
+          "#imp-detalle": false,
+          "#imp-importar": false,
+          "#imp-revisa": false
+        },
+        "recuento": null,
+        "boton": "Importar 0 productos",
+        "problemas": null,
+        "filas": []
+      },
+      "contestado": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 17,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ],
+          [
+            "imp-acentos",
+            36
+          ],
+          [
+            "imp-importar",
+            36
+          ],
+          [
+            "imp-otro",
+            36
+          ]
+        ],
+        "preguntas": [
+          {
+            "texto": "Los precios de “PVP”, ¿llevan el IVA dentro?",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "Sí, con IVA",
+                "contraste": 17.52,
+                "puesta": true,
+                "seCorta": false
+              },
+              {
+                "texto": "No, sin IVA",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          },
+          {
+            "texto": "¿Qué IVA llevan los precios de tu tarifa? Lo quitamos para guardar el precio sin IVA.",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "21 %",
+                "contraste": 17.52,
+                "puesta": true,
+                "seCorta": false
+              },
+              {
+                "texto": "10 %",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              },
+              {
+                "texto": "4 %",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          }
+        ],
+        "foco": "imp-r-iva",
+        "seVe": {
+          "#imp-recuento": true,
+          "#imp-problemas": true,
+          "#imp-detalle": true,
+          "#imp-importar": true,
+          "#imp-revisa": false
+        },
+        "recuento": "Entraron 5 filas → se importarán 3 · rechazadas 1 · ignoradas 1",
+        "boton": "Importar 3 productos",
+        "problemas": "Lo que no entrará\n\nNo tiene precio: 1\n\n1 fila para revisar",
+        "filas": [
+          "Fila 1 IGNORADA Es la fila de los títulos",
+          "Fila 2 SE IMPORTA Grifo monomando de lavabo con aireador y latiguillos 10,33 € · G-01",
+          "Fila 3 SE IMPORTA Codo de cobre 15 mm 3,00 € · C-02",
+          "Fila 4 SE IMPORTA Caldera de condensación 24 kW con kit de evacuación 9.999,90 € · C-03 Revisa: el coste es mayor que el precio (13.500,00)",
+          "Fila 5 RECHAZADA No tiene precio"
+        ]
+      },
+      "final": "Importación terminada\n\nEntraron 5 filas → creados 3 · rechazadas 1 · ignoradas 1\n\nEs la fila de los títulos: 1\nNo tiene precio: 1\nCerrar",
+      "dudoso": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 9,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ],
+          [
+            "imp-acentos",
+            36
+          ],
+          [
+            "imp-otro",
+            36
+          ]
+        ],
+        "preguntas": [
+          {
+            "texto": "En “1.234”, ¿el punto separa los miles o los decimales?",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "Miles: 1234 €",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              },
+              {
+                "texto": "Decimales: 1,234 €",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          }
+        ],
+        "foco": null,
+        "seVe": {
+          "#imp-recuento": false,
+          "#imp-problemas": false,
+          "#imp-detalle": false,
+          "#imp-importar": false,
+          "#imp-revisa": false
+        },
+        "recuento": null,
+        "boton": "Importar 1 producto",
+        "problemas": null,
+        "filas": []
+      },
+      "dudosoTeclado": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 10,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ],
+          [
+            "imp-acentos",
+            36
+          ],
+          [
+            "imp-importar",
+            36
+          ],
+          [
+            "imp-otro",
+            36
+          ]
+        ],
+        "preguntas": [
+          {
+            "texto": "En “1.234”, ¿el punto separa los miles o los decimales?",
+            "contraste": 17.52,
+            "respuestas": [
+              {
+                "texto": "Miles: 1234 €",
+                "contraste": 17.52,
+                "puesta": true,
+                "seCorta": false
+              },
+              {
+                "texto": "Decimales: 1,234 €",
+                "contraste": 4.51,
+                "puesta": false,
+                "seCorta": false
+              }
+            ]
+          }
+        ],
+        "foco": "imp-r-decimal",
+        "seVe": {
+          "#imp-recuento": true,
+          "#imp-problemas": false,
+          "#imp-detalle": true,
+          "#imp-importar": true,
+          "#imp-revisa": false
+        },
+        "recuento": "Entraron 3 filas → se importarán 2 · rechazadas 0 · ignoradas 1",
+        "boton": "Importar 2 productos",
+        "problemas": null,
+        "filas": [
+          "Fila 1 IGNORADA Es la fila de los títulos",
+          "Fila 2 SE IMPORTA Caldera 1.234,00 €",
+          "Fila 3 SE IMPORTA Tubo 15,00 €"
+        ]
+      },
+      "boton-providers": {
+        "caja": {
+          "x": 1048.53125,
+          "y": 106.078125,
+          "width": 186.46875,
+          "height": 36
+        },
+        "paginaDesborda": false,
+        "dentroDeSuCabecera": true
+      },
+      "proveedores": {
+        "paginaDesborda": false,
+        "modalDesborda": false,
+        "controles": 10,
+        "menoresDe44": [
+          [
+            "modal-ayuda",
+            26
+          ],
+          [
+            "imp-cerrar",
+            30
+          ],
+          [
+            "imp-acentos",
+            36
+          ],
+          [
+            "imp-importar",
+            36
+          ],
+          [
+            "imp-otro",
+            36
+          ]
+        ],
+        "preguntas": [],
+        "foco": null,
+        "seVe": {
+          "#imp-recuento": true,
+          "#imp-problemas": true,
+          "#imp-detalle": true,
+          "#imp-importar": true,
+          "#imp-revisa": false
+        },
+        "recuento": "Entraron 3 filas → se importarán 2 · rechazadas 0 · ignoradas 1",
+        "boton": "Importar 2 proveedores",
+        "problemas": "1 fila para revisar",
+        "filas": [
+          "Fila 1 IGNORADA Es la fila de los títulos",
+          "Fila 2 SE IMPORTA Suministros Alfa de Ejemplo SL 611223344 · pedidos.de.material.alfa@example.com",
+          "Fila 3 SE IMPORTA Tubos Beta Revisa: NIF/CIF no válido, se importa sin él (X1) Revisa: teléfono no válido, se importa sin él (12) Revisa: email no válido, se importa sin él (beta@example)"
+        ]
+      }
+    }
+  }
+}

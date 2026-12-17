@@ -194,3 +194,63 @@ mismo código, mismo texto.
 
 **PDF:** de momento no se lee (decisión del orquestador del 15-dic sobre la propuesta de la S1). Un PDF recibe
 `formato_no_admitido`. Leerlo con Gemini de pago se decide junto con el primer merchant real.
+
+## SCRUM-2050d · S2 · parte B: la PANTALLA del importador de productos y de proveedores · rama `scrum-2050d-pantalla-importador`
+
+**Medido contra:** `origin/main` = `a9e266a98d79fdb634f47859e7010f4761fc1f0f` · 2026-12-17T17:19:10Z (cabecera `Date:` de GitHub)
+
+A9: aviso → cicatriz S2 «Di por bueno que nada desbordaba a 390 midiendo la página, y la tarjeta recortaba el botón nuevo: lo vio la foto, no la medida» — no se pudo comprobar: el banco de navegador no corre en el CI
+
+**Skill UI:** cargada (`yaqu-premium-ui`, antes del primer cambio en `public/`).
+
+Mutaciones: catálogo → `tests/scrum2050d-pantalla-importador.test.mjs`
+
+### Qué había y qué hay
+
+| | antes | ahora |
+|---|---|---|
+| Productos | «⬆ Importar CSV»: elegir un CSV en inglés y, sin vista previa, un recuento | «⬆ Importar productos»: fichero (.csv o .xlsx), preguntas, vista previa editable, importar |
+| Proveedores | nada | «⬆ Importar proveedores», la misma pantalla con sus columnas |
+
+Un fichero nuevo, `public/dashboard/js/importadorCatalogo.js`, con las clases `.imp-*` y los textos ya firmados del importador
+de clientes, que se los presta (`abrirImportadorVistaPrevia.comun`): un texto firmado no se escribe dos veces. Las preguntas usan
+el control segmentado de siempre (`.segmented`, radios de verdad). El servidor no se toca.
+
+### Cómo se comporta
+
+- **Primero la pregunta, después el recuento** (el aviso de 2050c). Con una pregunta pendiente no se ven ni el recuento, ni las
+  filas, ni el botón de importar.
+- **«PVP»:** la respuesta ES la columna, precio con IVA o sin él. Si ya hay otra columna de precio, no se pregunta.
+- **Qué IVA:** los tipos de `tiposDeIva.js` sin el 0. Ninguno sale elegido (SCRUM-646).
+- **«1.234» o «1,234»:** las dos respuestas enseñan el valor del fichero leído de cada forma. Con coma, la pregunta habla de la coma.
+- **Columnas sin arreglar** (falta el nombre o el precio, o una repetida): se dice y no se llama al servidor.
+- **Si falla un recálculo**, el recuento y el botón del plan anterior se quitan: no se puede importar algo que no se ve.
+
+### Quién dice sí
+
+- **Errores y preguntas:** SCRUM-2050 c.23629. Ficha `docs/microcopy/2026-12-15-SCRUM-2050-errores-y-preguntas.md`.
+- **Botones, columnas, motivos, dudas y la variante con coma:** firmado por el orquestador con la delegación general, 17-dic,
+  SCRUM-1656 c.23743. Ficha `docs/microcopy/2026-12-17-SCRUM-2050-importador-catalogo.md`.
+- **Se retira el test de microcopy del import de SCRUM-339** (OK del orquestador, 17-dic): vigilaba el aviso «CSV importado… Con
+  errores» del importador viejo, que desaparece de `productsView.js`. Lo sustituye el caso ① del test nuevo, con una mutación que
+  lo tumba. El del servidor (`scrum339-importador-productos.test.mjs`) se queda.
+- **`EXCEL_PERMITIDO` de scrum985** declara las seis frases nuevas que nombran Excel (OK del orquestador, 17-dic): el servidor lee
+  `.xlsx` con el mismo `leerFichero` que clientes (`importadorCatalogo/peticion.ts:41`).
+
+### Medido
+
+- **Navegador**, `docs/master/evidencias/SCRUM-2050/banco-pantalla.mjs` a 390 × 844 y 1280 × 800: panel de yaqu.app con la cuenta
+  +qa (46), front de esta rama y motor de `dist/`; no escribe nada en producción. Cero errores de página y cero desbordes. Los
+  botones nuevos caben en su cabecera. Respuestas y desplegables a 44 px o más; contraste mínimo de las preguntas, 4,51:1. Con el
+  teclado, el foco se queda en la pregunta. Cifras en `medida.json`, fotos al lado.
+- A 390 px el texto nuevo del botón se cortaba en la cabecera de Productos: esa fila ahora parte línea (`.acciones-cabecera`).
+- Por debajo de 44 px quedan la «?» y la «×» de la cabecera del modal (componente compartido) y, en escritorio, los botones a 36:
+  igual que en el importador de clientes.
+
+### Queda abierto
+
+1. **El valor dudoso fuera de las 5 muestras** (motor, S1). La fila `precio_dudoso` no trae su valor, así que la pantalla lo busca
+   en las muestras de la columna. Si no está ahí, no hay pregunta: se ve la fila rechazada con su motivo. En cuanto
+   `productos.ts:69` mande `dudas: [{ motivo: 'precio_dudoso', valor }]`, la pregunta sale siempre; ya está preparado y probado.
+2. **`POST /admin/products/import`** (el CSV viejo) se queda sin pantalla que la llame: pendiente de retirar (S1).
+3. Deshacer una importación y la sugerencia de la IA siguen como los dejó la parte A.
