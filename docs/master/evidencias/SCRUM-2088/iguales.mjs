@@ -1,0 +1,11 @@
+import crypto from 'node:crypto'; import { pathToFileURL } from 'node:url'; const R='D:/yaqu-wt/s5-17dic-2088', T=R+'/tests/'; process.chdir(R);
+const imp=(f)=>import(pathToFileURL(T+f)); const orden=(k,v)=>v instanceof Map?['Map',...v]:v instanceof Set?['Set',...v]:v;
+const h=(x)=>crypto.createHash('sha256').update(JSON.stringify(x,orden)??'undefined').digest('hex').slice(0,12);
+const d=await imp('_alcance-dominio.mjs'),m=await imp('_huerfanos-en-modulos-vivos.mjs'),a=await imp('_alcance-desde-entradas.mjs'),s=await imp('_export-que-sobra.mjs'),k=await imp('_skill-ui-por-efecto.mjs'),r=await imp('_censo-referencia-movil.mjs');
+const t=async(n,f)=>{const t0=performance.now();const x=await f();console.log(n.padEnd(30),h(x),JSON.stringify(x,orden).length+' B',((performance.now()-t0)/1000).toFixed(1)+' s');return x;};
+await t('analizar',()=>d.analizar(R)); const c=await t('huerfanos censar',()=>m.censar(R)); await t('alcance censar',()=>a.censarAlcance(R));
+const filas=c.huerfanos||c.filas||Object.values(c).find(Array.isArray); let cl; await t('clasificador (todas las filas)',()=>{cl=s.clasificador(R);return filas.map(f=>cl(f.modulo,f.nombre));}); console.log('   filas clasificadas',filas.length);
+await t('quienLoImporta',()=>a.quienLoImporta(R,'src/modules/auth/domain/referral.service.ts','getReferralStats')); await t('llamadasEnTests',()=>a.llamadasEnTests(R,'borrarMerchant'));
+await t('skill-ui (solo interfaz)',()=>{const x=k.leerUnidades(R,'2026-09-22T23:59:59Z');console.log('   unidades',x.historia.length,'de interfaz',x.historia.filter(y=>y.ui.length).length);return [x.ciego,x.base,x.historia.map(y=>[y.id,y.instante,y.ui,y.nombraRegistro,y.ui.length?y.registros:null])];});
+const i=await import(pathToFileURL(R+'/scripts/verificacion-s5/censo-instrumentos-sin-caso.mjs')); await t('censo de instrumentos (846c)',()=>i.censoDeInstrumentos(R)); await t('sus controles sembrados',()=>i.controlNegativoSembrado());
+await t('referencia movil (723)',()=>r.censarReferenciaMovil(R));
