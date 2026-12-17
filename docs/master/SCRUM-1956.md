@@ -1568,3 +1568,54 @@ El mismo plan en los 5.087 dice que lo de antes no se ha movido, no que lo nuevo
 | la ley de SCRUM-1905 no cambia | último caso (CONTROL) |
 | visto en yaqu.app con un fichero sintético en la cuenta de pruebas | NO HECHO → tras el merge, S1; va en el mensaje de cierre |
 
+# SCRUM-1956t · el importador lee .ods y .docx, y rechaza .xls, .doc, PDF y foto (S1, apéndice)
+
+**Medido contra:** `origin/main` = `901d345793cbd3bc7d243610b209785d8d37b383` · 2026-12-17T18:07Z
+
+A9: sin fallo que generalice — uno de proceso, que la herramienta ya caza: edité un test con el catálogo de mutaciones corriendo y salió CIEGA en 1 de 7; repetido con el árbol quieto, 7 de 7.
+
+17-dic-2026 · worktree `D:/yaqu-wt/s1-17dic-importador` · rama `scrum-1956t-clientes-formato-no-admitido`, nacida de `901d34579`. Sesión S1. Encargo del orquestador, versión 1.6. Sin esquema, BD, dinero ni flags; ni textos ni estados nuevos; datos 100 % sintéticos.
+
+**Dependencia declarada: `saxen` 11.2.0 (MIT).** Regla 36, sí del fundador, tarjeta `formatos-importador-17dic`, 17-dic 17:58:36Z («LibreOffice y Word: Sí»). Ya estaba instalada: la trae `read-excel-file`. `package.json` y `package-lock.json` crecen una línea cada uno y no se descarga nada nuevo. Es solo ESM, como `archiver` 8, que `exports.routes.ts` ya carga al arrancar: no le pide a producción un Node distinto del que tiene.
+
+**El defecto, medido antes de tocar:** en la ruta de clientes, un .ods y un .docx daban **500**; un .xls, un .doc, un PDF o una foto se leían como texto y salía una vista previa de basura (`medir-formatos.mjs`).
+
+## La regla (`importadorClientes/odsYDocx.ts`)
+
+- **Se mira el contenido, no la extensión.** `.xls`, `.doc` (también el que por dentro es RTF), PDF, JPEG, PNG, GIF, WEBP, TIFF, BMP y HEIC (la foto del iPhone) → `formato_no_admitido`, 400, en `analizar` y en `ejecutar`. También un Excel o un Word con contraseña, un `.xlsb`, y cualquier ZIP que no sea hoja ni Word (`.odt`, `.pptx`, un ZIP de fotos).
+- **.ods:** la primera hoja, como en un .xlsx. De un número o una fecha manda el valor guardado, no cómo se ve («3,40E+10» es el teléfono entero). Las filas iguales, que LibreOffice guarda juntas, salen todas y con su número de fila. El comentario de una celda no es parte del dato.
+- **.docx:** todas las tablas del documento, una detrás de otra. Una celda combinada ocupa sus columnas. Un Word **sin ninguna tabla** es `formato_no_admitido`: «El archivo está vacío» sería falso.
+- **Un solo lector para los tres importadores.** `leerFichero` lo usan clientes, productos y proveedores, así que los tres ganan lo mismo; la comprobación que tenía `importadorCatalogo/peticion.ts` (solo .xls y PDF) desaparece.
+- **Topes:** 64 MB de XML ya abierto, 1.024 columnas y 6.000 filas leídas (la ruta ya corta en 5.000).
+
+🔴 **Lo que NO cubre.** Un fichero ROTO (un .xlsx cortado, o uno que se hincha al abrirlo) sigue dando 500 en clientes; en productos y proveedores es `fichero_ilegible`. Un «.xls» que por dentro es una página HTML, que es lo que exportan algunos programas, se sigue leyendo como texto. Y el PDF no se lee: su prueba va fuera del producto.
+
+## Texto y pantalla
+
+Ningún texto nuevo: el servidor contesta un código. El texto de `formato_no_admitido` está firmado en SCRUM-2050 c.23629 (`docs/master/SCRUM-2050.md`). Lo pinta S2, en dos sitios de `public/dashboard/js/importadorVistaPrevia.js`: el caso nuevo de `textoError`, y el `accept` del selector, que hoy es `.csv,.txt,.xlsx` y **no ofrece los .ods ni los .docx al elegir el archivo**.
+
+## Rojo primero, controles y mutaciones
+
+`tests/scrum1956t-formatos-del-importador.test.mjs`, 8 casos, por HTTP contra `dist/app.js`; el commit del rojo (`835f6f317`: 7 caen y el control pasa) va antes que el del arreglo (`d0794560b`). Las cinco muestras de `tests/fixtures/scrum1956t/` las hizo LibreOffice 7.6. Control: un .xlsx y un CSV se leen igual que antes, también un CSV que empieza por «BM», «RIFF», «II» o «GIF8».
+
+Mutaciones: catálogo → `tests/scrum1956t-formatos-del-importador.test.mjs`
+
+Con la BASE en verde mueren **7 de 7**.
+
+## Medido
+
+- `npm run build`: salida 0.
+- Vecinos del importador y guards de árbol que el `pre-push` no corre (59 ficheros): **448 tests, 447 pasan, 0 fallan, 1 saltado** (el de dos importaciones a la vez, que pide `LIBRO_PG_URL`). El catálogo de `scrum2050-importar-tarifa`, vecino de lo tocado en `peticion.ts`, sigue cayendo entero: 7 de 7.
+- `npm ls saxen`: una sola versión; `npm ci --dry-run`: salida 0.
+- `npm run guards:entrada` y `npm run pre-push`: en el mensaje de entrega.
+- La tanda completa NO se ha corrido (A6.2): la corre el CI sobre el merge.
+
+## Aceptación → dónde se ve
+
+| aceptación (encargo) | dónde se ve |
+|---|---|
+| .xls, .doc, PDF y foto → `formato_no_admitido` | casos 2 y 3 del test |
+| .ods y .docx se leen con saxen (cambio del fundador, 17:58:36Z) | casos 1, 5 y 6 |
+| `package-lock.json` solo crece en esa entrada | el diff del PR: una línea |
+| el texto firmado en la pantalla | NO HECHO → S2 (`public/`) |
+| visto en yaqu.app con ficheros sintéticos en la cuenta de pruebas | NO HECHO → tras el merge, S1, con `destino-qa-1956t.mjs`; va en el mensaje de cierre |
