@@ -382,21 +382,24 @@ async function quotesDeJob(job: any, refs?: JobRefs): Promise<Array<QuoteDelLote
  * Trabajo sin presupuesto (SCRUM-51) no tiene `totalAceptado`, pero si se le ha emitido factura,
  * ESA es la cifra contra la que su cobro significa algo.
  *
- * Se suman TODAS las facturas del Trabajo, incluidas las anuladas: aquí no se decide política
- * fiscal, solo si existe un eje contra el que medir. Afinarlo es otra decisión.
+ * 🔴 SCRUM-2016 p.2 · SIN LAS ANULADAS. Hasta aquí se sumaban todas, anuladas incluidas, porque lo
+ * facturado solo decidía si HABÍA eje. Desde la opción A del fundador (c.23713) el eje es el MAYOR de lo
+ * aceptado y lo facturado, y una anulada contada subiría «lo que falta por cobrar» con un dinero que
+ * nadie debe. Es lo mismo que suma la pantalla (`facturasVigentes`, jobCobroHuecos.js, SCRUM-1272): la
+ * R1 viene con el total negado y netea su original sola; la anulada se salta.
  *
- * 🔴 SCRUM-2015 · AQUÍ ENTRAN SOLO LAS DE PRESUPUESTO, Y ES A PROPÓSITO. La factura del parte y la del
- * trabajo ya salen en `invoices` (la ficha, lo Facturado y los huecos por documento), pero NO en el
- * eje del chip: el COBRADO del trabajo (`recalcJobCobradoForJob`, job.service.ts) solo suma facturas
- * pagadas CON `quoteId`. Leído en el código, no intentado: una factura de parte cobrada nunca sube
- * `totalCobrado`. Con ella en el eje, un trabajo sin presupuesto diría «Pendiente» PARA SIEMPRE aunque
- * se hubiera cobrado — la afirmación falsa que SCRUM-363 quitó. Arreglar el cobrado es camino de
- * cobro (STOP del fundador): cuando se haga, esta función recibe `facturasDelTrabajo` en las dos
- * llamadas. Lo fija `tests/scrum2015-factura-en-la-ficha` (el caso del trabajo sin presupuesto).
+ * 🔴 SCRUM-2015 → SCRUM-2016 · ENTRAN TODAS LAS DEL TRABAJO (`facturasDelTrabajo`), no solo las de
+ * presupuesto. SCRUM-2015 las dejó fuera a propósito porque el COBRADO no veía las de parte y trabajo,
+ * y dejó escrito que cuando las viera esta función las recibiría en las dos llamadas. SCRUM-2016 p.1
+ * (#3627) hizo que `recalcJobCobradoForJob` las sume: ya las ve. Lo fijan
+ * `tests/scrum2015-factura-en-la-ficha` (el trabajo sin presupuesto) y `tests/scrum2016b-…`.
  */
-function totalFacturadoDe(facturas: Array<{ total: unknown }>): number {
+function totalFacturadoDe(facturas: Array<{ total: unknown; status?: unknown }>): number {
   let total = 0;
-  for (const inv of facturas) total += Number(inv?.total ?? 0);
+  for (const inv of facturas) {
+    if (String(inv?.status ?? '').toLowerCase() === 'annulled') continue;
+    total += Number(inv?.total ?? 0);
+  }
   return total;
 }
 
@@ -601,7 +604,7 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     estadoCobro: estadoCobroFor(
       Number(job.totalCobrado ?? 0),
       dinero.totalAceptado ?? 0,
-      totalFacturadoDe(facturasDePresupuesto), // SCRUM-2015: el EJE, solo lo que el cobrado ve (ver `totalFacturadoDe`)
+      totalFacturadoDe(facturasDelTrabajo), // SCRUM-2016b (chip): todas las que el cobrado ve (ver `totalFacturadoDe`)
     ),
     // SCRUM-363 · el EJE, explícito. Viaja para que la interfaz no vuelva a derivarlo por su
     // cuenta: el listado decidía si pintar el chip con `aceptado > 0`, que era un SEGUNDO
@@ -609,7 +612,7 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     // mismo Trabajo sale «Pagado» en el detalle y sin chip en la lista. `null` = sin eje.
     importeReferencia: importeDeReferencia(
       dinero.totalAceptado ?? 0,
-      totalFacturadoDe(facturasDePresupuesto), // SCRUM-2015
+      totalFacturadoDe(facturasDelTrabajo), // SCRUM-2016b: el eje
     ),
     customer,
     // SCRUM-22: autoría del operario (creador del presupuesto, congelada en SCRUM-52).
