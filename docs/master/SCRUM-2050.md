@@ -222,7 +222,9 @@ el control segmentado de siempre (`.segmented`, radios de verdad). El servidor n
   filas, ni el botón de importar.
 - **«PVP»:** la respuesta ES la columna, precio con IVA o sin él. Si ya hay otra columna de precio, no se pregunta.
 - **Qué IVA:** los tipos de `tiposDeIva.js` sin el 0. Ninguno sale elegido (SCRUM-646).
-- **«1.234» o «1,234»:** las dos respuestas enseñan el valor del fichero leído de cada forma. Con coma, la pregunta habla de la coma.
+- **«1.234» o «1,234»:** las dos respuestas enseñan el valor del fichero leído de cada forma. Con coma, la pregunta habla de la coma. El
+  valor lo manda el servidor con la fila (SCRUM-2050e), tal cual está en el archivo; las 5 muestras de la columna son el respaldo.
+  Los importes pasan por `api.js` (`fmtMoneyEsSinRedondear`, nueva: «1.234,00 €» y «1,234 €»), como pide scrum436.
 - **Columnas sin arreglar** (falta el nombre o el precio, o una repetida): se dice y no se llama al servidor.
 - **Si falla un recálculo**, el recuento y el botón del plan anterior se quitan: no se puede importar algo que no se ve.
 
@@ -245,7 +247,9 @@ el control segmentado de siempre (`.segmented`, radios de verdad). El servidor n
 - `tests/scrum713c-trinquete-de-estilos-en-js.test.mjs`: el techo baja de 319 a 318 (un `style.cssText` menos).
 - `tests/scrum514-aprobado-y-aplicado.test.mjs` (OK del orquestador, 17-dic): «Precio sin IVA» sale de `APARCADOS` porque ya se
   pinta, y entra «Con errores», que se queda sin pantalla.
-- `scripts/_sin-consumir-declarados.json`: las cuatro rutas nuevas ya tienen quien las llame; la vieja queda declarada (punto 2 de
+- `tests/scrum690-contraste-segmented.test.mjs`: el importador entra en la lista de consumidores de `.segmented`, medido.
+- `tests/scrum698-vistas-que-no-se-miden.test.mjs`: Productos monta 175 nodos y no 176 (sale el `input` del CSV viejo).
+- `scripts/_sin-consumir-declarados.json`: las cuatro rutas nuevas ya tienen quien las llame; la vieja queda declarada (punto 1 de
   «Queda abierto»).
 
 ### Medido
@@ -260,11 +264,9 @@ el control segmentado de siempre (`.segmented`, radios de verdad). El servidor n
 
 ### Queda abierto
 
-1. **El valor dudoso fuera de las 5 muestras** (motor, S1). La fila `precio_dudoso` no trae su valor, así que la pantalla lo busca
-   en las muestras de la columna. Si no está ahí, no hay pregunta: se ve la fila rechazada con su motivo. En cuanto
-   `productos.ts:69` mande `dudas: [{ motivo: 'precio_dudoso', valor }]`, la pregunta sale siempre; ya está preparado y probado.
-2. **`POST /admin/products/import`** (el CSV viejo) se queda sin pantalla que la llame: pendiente de retirar (S1).
-3. Deshacer una importación y la sugerencia de la IA siguen como los dejó la parte A.
+1. **`POST /admin/products/import`** (el CSV viejo) se queda sin pantalla que la llame: pendiente de retirar (S1).
+2. Deshacer una importación y la sugerencia de la IA siguen como los dejó la parte A.
+
 ## SCRUM-2050e · S1 · la fila con `precio_dudoso` dice el valor de la celda
 
 **Medido contra:** `origin/main` = `83b209afb975c8514a9968252714d7c620f72945` · 2026-12-17T17:27Z

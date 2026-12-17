@@ -138,8 +138,8 @@
   }
 
   /**
-   * El valor dudoso que se enseña en la pregunta. Lo trae la fila (`dudas`, si el servidor lo manda) y,
-   * si no, se busca en las muestras de la columna del precio (las 5 primeras). Si no está en ninguno de
+   * El valor dudoso que se enseña en la pregunta. Lo trae la fila en `dudas` (SCRUM-2050e) y,
+   * de respaldo, se busca en las muestras de la columna del precio (las 5 primeras). Si no está en ninguno de
    * los dos sitios no hay pregunta: la fila sale rechazada con su motivo.
    */
   function buscarDudoso(plan) {

@@ -1,5 +1,5 @@
 {
-  "cuando": "2026-12-17T17:18:42.214Z",
+  "cuando": "2026-12-17T17:57:09.431Z",
   "arbol": "D:/yaqu-wt/s2-17dic-2050",
   "abortadas": [
     "POST /admin/entorno",
@@ -269,13 +269,13 @@
             "contraste": 17.52,
             "respuestas": [
               {
-                "texto": "Miles: 1234 €",
+                "texto": "Miles: 1.234,00 €",
                 "contraste": 16.3,
                 "puesta": false,
                 "seCorta": false
               },
               {
-                "texto": "Decimales: 1,234 €",
+                "texto": "Decimales: 1,234 €",
                 "contraste": 4.51,
                 "puesta": false,
                 "seCorta": false
@@ -316,13 +316,13 @@
             "contraste": 17.52,
             "respuestas": [
               {
-                "texto": "Miles: 1234 €",
+                "texto": "Miles: 1.234,00 €",
                 "contraste": 17.52,
                 "puesta": true,
                 "seCorta": false
               },
               {
-                "texto": "Decimales: 1,234 €",
+                "texto": "Decimales: 1,234 €",
                 "contraste": 4.51,
                 "puesta": false,
                 "seCorta": false
@@ -686,13 +686,13 @@
             "contraste": 17.52,
             "respuestas": [
               {
-                "texto": "Miles: 1234 €",
+                "texto": "Miles: 1.234,00 €",
                 "contraste": 4.51,
                 "puesta": false,
                 "seCorta": false
               },
               {
-                "texto": "Decimales: 1,234 €",
+                "texto": "Decimales: 1,234 €",
                 "contraste": 4.51,
                 "puesta": false,
                 "seCorta": false
@@ -745,13 +745,13 @@
             "contraste": 17.52,
             "respuestas": [
               {
-                "texto": "Miles: 1234 €",
+                "texto": "Miles: 1.234,00 €",
                 "contraste": 17.52,
                 "puesta": true,
                 "seCorta": false
               },
               {
-                "texto": "Decimales: 1,234 €",
+                "texto": "Decimales: 1,234 €",
                 "contraste": 4.51,
                 "puesta": false,
                 "seCorta": false

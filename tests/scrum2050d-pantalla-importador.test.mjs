@@ -147,10 +147,11 @@ test('SCRUM-2050d · ⓪ la pantalla ofrece los roles del servidor y traduce TOD
   const dudas = [...fuente.matchAll(/dudas\.push\(\{ motivo: '([a-z_]+)'/g), ...fuente.matchAll(/siVale\('[a-z]+', '([a-z_]+)'/g)].map((m) => m[1]);
   assert.ok(motivos.size >= 14 && dudas.length >= 6, `🔴 CIEGO: leo ${motivos.size} motivos y ${dudas.length} dudas`);
   for (const m of motivos) {
-    if (dudas.includes(m)) continue;
+    if (dudas.includes(m) && m !== 'precio_dudoso') continue;
     assert.ok(m === 'ya_existe' || T.MOTIVO[m] || comunes[m], `🔴 la pantalla no traduce el motivo «${m}»`);
   }
-  for (const d of [...dudas, 'referencia_demasiado_larga', 'ref_proveedor_demasiado_larga', 'unidad_demasiado_larga']) {
+  // `precio_dudoso` es motivo de la fila y, como duda (SCRUM-2050e), solo trae el VALOR de la pregunta: no se pinta.
+  for (const d of [...dudas.filter((x) => x !== 'precio_dudoso'), 'referencia_demasiado_larga', 'ref_proveedor_demasiado_larga', 'unidad_demasiado_larga']) {
     assert.ok(T.DUDA[d] && T.DUDA[d]('x').includes('(x)'), `🔴 la pantalla no traduce la duda «${d}»`);
   }
   const errores = [...leer(`${CATALOGO}/peticion.ts`).matchAll(/no\(\d+, '([a-z_]+)'/g)].map((m) => m[1]);
@@ -280,17 +281,16 @@ test('SCRUM-2050d · ③ «1,234» con COMA: la pregunta habla de la coma', asyn
   assert.match(textoDeNodo(body.querySelector('#imp-filas')), /1\.?234,00/);
 });
 
-const LEJOS = `Nombre;Precio\n${[1, 2, 3, 4, 5, 6].map((n) => `Pieza ${n};${n}0`).join('\n')}\nCaldera;1.234`;
-test('SCRUM-2050d · ③ el valor dudoso fuera de las muestras: sin él, la fila dice su motivo; si el servidor lo manda, se pregunta', async () => {
-  const sin = await abrir('productos', LEJOS);
+const LEJOS = `Nombre;Precio\n${[1, 2, 3, 4, 5, 6].map((n) => `Pieza ${n};${n}0`).join('\n')}\nCaldera;1.234 €`;
+test('SCRUM-2050d · ③ el valor dudoso lejos de las muestras: lo manda el servidor y se pregunta; sin él, la fila dice su motivo', async () => {
+  const con = await abrir('productos', LEJOS);
+  assert.equal(pregunta(con.body, 'decimal').texto, 'En “1.234 €”, ¿el punto separa los miles o los decimales?');
+  assert.equal(seVe(con.body, '#imp-recuento'), false);
+
+  const sin = await abrir('productos', LEJOS, { trasAnalizar: (p) => { p.filas.forEach((f) => { delete f.dudas; }); return p; } });
   assert.equal(pregunta(sin.body, 'decimal'), null);
   assert.match(textoDeNodo(sin.body.querySelector('#imp-problemas')), /No sabemos si el punto separa miles o decimales/);
   assert.equal(texto(sin.body.querySelector('#imp-importar')), 'Importar 6 productos');
-
-  const con = await abrir('productos', LEJOS, {
-    trasAnalizar: (p) => { p.filas.filter((f) => f.motivo === 'precio_dudoso').forEach((f) => { f.dudas = [{ motivo: 'precio_dudoso', valor: '1.234' }]; }); return p; },
-  });
-  assert.equal(pregunta(con.body, 'decimal').texto, 'En “1.234”, ¿el punto separa los miles o los decimales?');
 });
 
 // ═══ ④ PROVEEDORES, MOTIVOS Y COLUMNAS ═══════════════════════════════════════════════════════
