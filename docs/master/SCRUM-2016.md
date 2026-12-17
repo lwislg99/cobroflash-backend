@@ -258,3 +258,57 @@ Mutaciones: catálogo → `tests/scrum2016c-cobrado-de-albaran.test.mjs`
 2. Rectificar sigue sin llamar al recálculo (Resto 2 del punto 1): la R1 entra en el cobrado en el siguiente cobro del trabajo.
 3. El «Cobrado» también lo suman los informes por operario, el equipo y la exportación: suben con él.
 4. `yaFacturadoDelTrabajo` suma la recapitulativa entera en cada trabajo: es SCRUM-2086, aparte.
+
+## SCRUM-2016c · punto 3, la parte de LISTAR y las dos mitades JUNTAS (S4) · rama `scrum-2016-p3-facturas-de-albaran`
+
+**Medido contra:** `origin/main` = `198af42dc36be951019b7b546541d5dc3ebb681a` · 2026-12-17T19:09:16Z (cabecera `Date:` de GitHub).
+
+A9: sin fallo que generalice — al juntar las dos mitades, el test nuevo con banco no estaba en el inventario de gateados, y lo cazó
+el guard que ya existe para eso (SCRUM-419, dos rojos). Declarado: 8/8.
+
+**Decisión:** la misma que la parte de cobro, opción A del fundador (SCRUM-2016 c.23713). 🔴 Es camino de COBRO: se empuja solo con su
+sí en la ventana.
+
+**Qué cambia:**
+- `src/modules/jobs/app/routes/jobs.routes.ts`: la lista y la ficha del trabajo traen también sus facturas de albarán sin presupuesto,
+  cada una con `parteDelTrabajo`. El reparto es el de `facturasDeAlbaran.ts`, no otro. En la lista van en lote, no una consulta por
+  trabajo. La que además llega por su presupuesto sale una vez y cuenta entera.
+- `public/dashboard/js/jobCobroHuecos.js`: lo facturado y «sin cobrar» suman la parte del trabajo. No se reparte nada en la pantalla.
+- `public/dashboard/js/jobDetailView.js`: la fila de una factura que junta varios trabajos lo dice. El importe de la fila sigue siendo el
+  del documento, porque «Marcar pagada» cobra la factura entera.
+- `scripts/_recalcular-cobrado.mjs`: el guion mira también los trabajos con un albarán facturado, en recapitulativa o en parcial. Cierra
+  el Resto 1 de la parte de cobro. La 47 sigue fuera en el WHERE.
+- No cambia cómo se emite, ni el esquema, ni las dependencias.
+
+**Microcopy:** una, «Junta varios trabajos: {parteDelTrabajo} son de este.», aprobada por el orquestador por delegación del fundador
+(SCRUM-1656 c.23750). **Skill UI:** cargada (`yaqu-premium-ui`, 17-dic). Ningún token nuevo.
+
+**Las cifras, con las dos mitades y `main` juntos** (el mismo banco de la parte de cobro): 120,99 (A) + 148,50 (B) + 104,57 (C) =
+374,06 €, el total de la factura. Al B le faltan 51,50. Son las mismas que midió S1.
+
+**Lo medido:**
+- Vecinos (469 ficheros, con banco): 4189 tests, 3 rojos, 2 saltados. Dos eran los de SCRUM-419, arreglados. El tercero,
+  `scrum2050d`, es de `main` y va en SCRUM-2087: aquí no se toca.
+- Guion ampliado: rojo primero (2 de 9 caen sin el cambio) y 10/10 con él, banco incluido.
+- Mutaciones, sobre `9012113d5`: 41 de 41 tumban, ninguna ciega (7 de la ficha, 9 del cobro, 9 del guion, 10 del punto 1, 6 del punto 2).
+- La nota a 390 px, con clic real en «Facturas»: visible, 310×19 px, sin cortar y sin desplazamiento lateral. Captura:
+  `docs/master/evidencias/SCRUM-2016/fila-recapitulativa-390.png`. También mirada a 1280 px.
+- `npm run guards:visuales`, con las dos mitades y `main` juntos: 43 de 43 en verde, 0 ciegos, 0 rojos.
+
+**Recuento en PRODUCCIÓN** (`docs/master/evidencias/SCRUM-2016/contar-cobradas-de-albaran.mjs`, solo lectura; lo lanzó el orquestador
+el 17-dic dentro de Railway, con `198af42dc` desplegado):
+
+| | Sin la 47 | La 47 |
+|---|---|---|
+| Trabajos (control) | 73 | — |
+| Albaranes (control) | 14 | — |
+| Trabajos con factura de albarán sin presupuesto | 0 | — |
+| Facturas de ésas / cobradas | 0 / 0 | — |
+| Trabajos con una de ésas ya cobrada | 0 | 0 |
+
+⇒ **Al desplegar NO hay que recalcular nada.** El guion ampliado queda por si hiciera falta más adelante; escribir con él sigue pidiendo
+el GO del fundador.
+
+Mutaciones: catálogo → `tests/scrum2016c-facturas-de-albaran-en-la-ficha.test.mjs`
+
+**Resto (A18):** siguen vivos el 2, el 3 y el 4 de la parte de cobro. El 1, cerrado aquí.
