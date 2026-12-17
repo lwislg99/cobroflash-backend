@@ -145,8 +145,8 @@ test('SCRUM-1126 · 🔴 elegir pide la previsualización ANTES, y sin «Fusiona
     'Revisa la fusión antes de confirmar',
     'Se queda: Ana Fusión 1126 (sus datos no cambian)',
     'Desaparece: ANA FUSION 1126',
-    // 30-sep-2026: firmas 17647 (direcciones de obra) y 17580 (singular: «1 trabajo», no «1 trabajos»).
-    'Todo lo de ANA FUSION 1126 pasa a Ana Fusión 1126: presupuestos, solicitudes de presupuesto, trabajos, direcciones de obra, notas, cobros, partes de trabajo, mensajes de WhatsApp, correos y mantenimientos.',
+    // Firmas SCRUM-1058 c.23733 (17-dic-2026: equipos y facturas emitidas) y 17580 (singular: «1 trabajo», no «1 trabajos»).
+    'Todo lo de ANA FUSION 1126 pasa a Ana Fusión 1126: presupuestos, solicitudes de presupuesto, trabajos, direcciones de obra, equipos, notas, cobros, facturas emitidas (solo cambian de cliente; el documento no se toca), partes de trabajo, mensajes de WhatsApp, correos y mantenimientos.',
     'Contados: 2 presupuestos · 1 trabajo · 3 notas',
     'Las personas de contacto de ANA FUSION 1126 se quedan sin empresa.',
     'Etiquetas tras fusionar: vip, obra',
@@ -272,7 +272,7 @@ test('SCRUM-1126 · buscar filtra por nombre o NIF (lo que promete el placeholde
   assert.ok(f.visible(f.modal()).includes('Sin resultados para tu búsqueda'));
 });
 
-test('SCRUM-1126 · textos: cada uno consta firmado en SCRUM-1126, y los reusados son byte a byte los de su origen', () => {
+test('SCRUM-1126 · textos: cada uno es un literal de SU ficha de firma, y los reusados son byte a byte los de su origen', () => {
   const { F: FC, ctx } = F();
   assert.ok(FC, 'CIEGO: fusionCliente no se publica');
   const T = FC.TEXTOS;
@@ -284,9 +284,12 @@ test('SCRUM-1126 · textos: cada uno consta firmado en SCRUM-1126, y los reusado
     FC.avisoNif('{nif1}', '{nif2}'), FC.confirmacion('{fusionado}'),
   ];
   for (const t of firmados) {
-    // SCRUM-1058d: el motivo de las facturas sin congelar se firmó en SCRUM-1058 (c.20493), no en 1126.
-    const ticket = t === T.MOTIVOS.factura_sin_congelar ? 'SCRUM-1058' : 'SCRUM-1126';
-    assert.ok(constaAprobado(t).some((f) => f.includes(ticket)), `🔴 «${t}» no consta firmado en ${ticket}`);
+    // Contra SU ficha, por ticket Y ranura (SCRUM-1306): «consta en alguna» da por buena una firma ya
+    // sustituida, y `todoPasa` va por la tercera. El motivo de las facturas sin congelar (c.20493) y
+    // `todoPasa` (c.23733) se firmaron en SCRUM-1058; los demás, en la primera ficha de SCRUM-1126.
+    const en1058 = t === T.MOTIVOS.factura_sin_congelar || t === FC.todoPasa('{fusionado}', '{principal}');
+    const ficha = en1058 ? registroDe('SCRUM-1058', 'fusion-con-facturas') : registro1126('fusion-de-clientes');
+    assert.ok(ficha.literales.includes(t), `🔴 «${t}» no es un literal firmado de ${ficha.ruta}`);
   }
   assert.deepEqual(constaAprobado('Pasan a {principal}: {n} presupuestos · {n} trabajos · {n} notas'), [],
     'CONTROL NEGATIVO: la línea que la firma rechazó no consta');
@@ -303,29 +306,35 @@ test('SCRUM-1126 · textos: cada uno consta firmado en SCRUM-1126, y los reusado
 
 // ── 30-sep-2026 · los dos textos firmados después de la entrega ──────────────────────────────
 // `todoPasa` nombra las direcciones de obra (firma del FUNDADOR, c.17647: SCRUM-1291 hizo que la
-// fusión las moviera) y el singular de `contados` (c.17580). Los literales se LEEN de su registro
+// fusión las moviera) y, desde SCRUM-1058d, los equipos y las facturas emitidas (firma del FUNDADOR,
+// SCRUM-1058 c.23733, que sustituye a la de 17647); y el singular de `contados` (c.17580). Los literales se LEEN de su registro
 // de aprobación, no se teclean aquí: si alguien reescribe la pantalla —aunque sea para mejorarla—
 // deja de coincidir y cae (patrón de scrum1154).
 
-/** El registro de aprobación de SCRUM-1126 cuyo nombre lleva `ranura`, y que cuenta como aprobado. */
-function registro1126(ranura) {
-  const r = aprobacionesDeMicrocopy().find((a) => a.ticket === 'SCRUM-1126' && a.ranura === ranura);
-  assert.ok(r, `🔴 no existe el registro docs/microcopy/…-SCRUM-1126-${ranura}.md`);
+/** El registro de aprobación de `ticket` cuyo nombre lleva `ranura`, y que cuenta como aprobado. */
+function registroDe(ticket, ranura) {
+  const r = aprobacionesDeMicrocopy().find((a) => a.ticket === ticket && a.ranura === ranura);
+  assert.ok(r, `🔴 no existe el registro docs/microcopy/…-${ticket}-${ranura}.md`);
   assert.equal(r.aprobada, true, `🔴 el registro de ${ranura} no cuenta como aprobado (firmante: ${r.firmante})`);
   return r;
 }
-const TODO_PASA_FIRMADO = () => {
-  const r = registro1126('fusion-direcciones-de-obra');
-  assert.equal(r.firmante, 'fundador', '🔴 la firma de 17647 es del fundador');
+const registro1126 = (ranura) => registroDe('SCRUM-1126', ranura);
+/** El único literal de `todoPasa` que firma esa ficha. */
+const todoPasaDe = (r) => {
   const l = r.literales.filter((x) => x.startsWith('Todo lo de {fusionado} pasa a {principal}:'));
-  assert.equal(l.length, 1, `🔴 el registro de 17647 debe tener UN literal de todoPasa, tiene ${l.length}`);
+  assert.equal(l.length, 1, `🔴 ${r.ruta} debe tener UN literal de todoPasa, tiene ${l.length}`);
   return l[0];
+};
+const TODO_PASA_FIRMADO = () => {
+  const r = registroDe('SCRUM-1058', 'fusion-con-facturas');
+  assert.equal(r.firmante, 'fundador', '🔴 la firma de 23733 es del fundador');
+  return todoPasaDe(r);
 };
 const rellenar = (t, fusionado, principal) => t.split('{fusionado}').join(fusionado).split('{principal}').join(principal);
 
-test('SCRUM-1126 · 🔴 «Todo lo de… pasa a…» es, carácter a carácter, el firmado el 30-sep (nombra las direcciones de obra)', async () => {
+test('SCRUM-1126 · 🔴 «Todo lo de… pasa a…» es, carácter a carácter, el firmado en SCRUM-1058 c.23733 (nombra equipos y facturas emitidas)', async () => {
   const firmado = TODO_PASA_FIRMADO();
-  assert.ok(firmado.includes('direcciones de obra'), 'el literal leído es el de 17647, no el de 17575');
+  assert.ok(firmado.includes('equipos') && firmado.includes('facturas emitidas'), 'el literal leído es el de 23733, no el de 17647');
   const { F: FC } = F();
   assert.equal(FC.todoPasa('{fusionado}', '{principal}'), firmado, '🔴 FUSION_CLIENTE.todoPasa no es el literal firmado');
 
@@ -336,11 +345,13 @@ test('SCRUM-1126 · 🔴 «Todo lo de… pasa a…» es, carácter a carácter, 
   const texto = f.visible(f.modal());
   // CONTROL: el detector ve un texto firmado que SÍ está, para que su «no está» valga algo.
   assert.ok(texto.includes(FC.seQueda(ANA.name)), 'CIEGO: la previsualización no pinta ni «Se queda»');
-  assert.ok(texto.includes(rellenar(firmado, ANA_DUP.name, ANA.name)), '🔴 la previsualización no pinta el texto firmado de 17647');
-  // Y el de 17575, que sustituye, ya no se pinta.
-  const viejo = registro1126('fusion-de-clientes').literales.find((x) => x.startsWith('Todo lo de {fusionado}'));
-  assert.ok(viejo && !viejo.includes('direcciones de obra'), 'CIEGO: no encuentro el todoPasa de 17575');
-  assert.ok(!texto.includes(rellenar(viejo, ANA_DUP.name, ANA.name)), '🔴 se sigue pintando el todoPasa de 17575, sin direcciones de obra');
+  assert.ok(texto.includes(rellenar(firmado, ANA_DUP.name, ANA.name)), '🔴 la previsualización no pinta el texto firmado de 23733');
+  // Y las dos firmas que sustituye, la de 17575 y la de 17647, ya no se pintan.
+  const viejos = ['fusion-de-clientes', 'fusion-direcciones-de-obra'].map((ranura) => todoPasaDe(registro1126(ranura)));
+  assert.equal(new Set([...viejos, firmado]).size, 3, 'CIEGO: las tres firmas de todoPasa no son tres textos distintos');
+  for (const viejo of viejos) {
+    assert.ok(!texto.includes(rellenar(viejo, ANA_DUP.name, ANA.name)), `🔴 se sigue pintando una firma sustituida de todoPasa: ${viejo}`);
+  }
 });
 
 test('SCRUM-1126 · 🔴 «Contados» en singular con UNO y en plural con 0 y con 2+, POR ELEMENTO (c.17580)', async () => {

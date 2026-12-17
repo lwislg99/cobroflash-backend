@@ -24,7 +24,20 @@ emitida, y una factura emitida no se modifica.»). Con la opción A (SCRUM-1058 
 verdad: las facturas emitidas del cliente que desaparece se enlazan al que se queda, y sólo bloquea la que no tiene
 guardado el nombre de su cliente. La ficha de SCRUM-1126 no se toca.
 
+## Firmado después: la línea de lo que pasa al otro cliente
+
+**Aprobado por el fundador** el 2026-12-17 — SCRUM-1058 comentario 23733.
+
+Luis contestó «Firmo la propuesta» el 17-dic-2026 a las 11:32:07Z; el comentario lo transcribe el orquestador de su
+equipo. En la firma, X es el cliente que desaparece e Y el que se queda; aquí van como `{fusionado}` y `{principal}`,
+los nombres que usa el código: datos, no texto.
+
+> Todo lo de {fusionado} pasa a {principal}: presupuestos, solicitudes de presupuesto, trabajos, direcciones de obra, equipos, notas, cobros, facturas emitidas (solo cambian de cliente; el documento no se toca), partes de trabajo, mensajes de WhatsApp, correos y mantenimientos.
+
+Se pinta en `public/dashboard/js/customerDetailView.js`, `FUSION_CLIENTE.todoPasa`, en la previsualización del mismo
+modal. Sustituye a la firma de SCRUM-1126 comentario 17647, que no nombraba los equipos (SCRUM-914) ni las facturas
+emitidas, que pasan desde SCRUM-1058d. Su ficha no se toca.
+
 ## Queda sin firmar
 
-La línea `todoPasa` del mismo modal (SCRUM-1126) enumera lo que pasa al cliente que se queda y no nombra las facturas
-ni los equipos, que ahora también pasan. Es texto firmado: no se ha tocado y necesita una firma nueva.
+Nada en este modal.

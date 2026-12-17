@@ -719,7 +719,7 @@ const FUSION_CLIENTE = {
    */
   todoPasa(fusionado, principal) {
     return 'Todo lo de ' + fusionado + ' pasa a ' + principal
-      + ': presupuestos, solicitudes de presupuesto, trabajos, direcciones de obra, notas, cobros, partes de trabajo, mensajes de WhatsApp, correos y mantenimientos.';
+      + ': presupuestos, solicitudes de presupuesto, trabajos, direcciones de obra, equipos, notas, cobros, facturas emitidas (solo cambian de cliente; el documento no se toca), partes de trabajo, mensajes de WhatsApp, correos y mantenimientos.'; // ✅ FIRMADO por el fundador, SCRUM-1058 c.23733
   },
   /** `desvincularYBorrar` deja sin empresa a quien la tenía en el fusionado: NO se re-enlazan. */
   sinEmpresa(fusionado) { return 'Las personas de contacto de ' + fusionado + ' se quedan sin empresa.'; },
