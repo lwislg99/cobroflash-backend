@@ -56,7 +56,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   { // la etiqueta («Tel:») se queda en el nombre.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
-    de: '.replace(RE_ETIQUETA_DE_DATO, MARCA)', a: '',
+    de: 'esEtiquetaDeDato(palabra, cola) ? MARCA : todo', a: 'todo',
     cae: 'SCRUM-1956s · separarNombre: el nombre limpio, y nada se pierde',
   },
   { // dos teléfonos pegados se pierden los dos (lo de antes).
@@ -147,6 +147,9 @@ test('SCRUM-1956s · separarNombre: el nombre limpio, y nada se pierde', () => {
     ['Ana Gómez Tlf. 000550101', 'Ana Gómez'],
     ['Ana Gómez (tel. 000550101)', 'Ana Gómez'],
     ['Ana Gómez móvil 000550101', 'Ana Gómez'],
+    ['Ana Gómez mo\u0301vil 000550101', 'Ana Gómez'], // la tilde descompuesta, como la escribe un Mac
+    ['Ana Gómez MÓVIL: 000550101', 'Ana Gómez'],
+    ['Ana Gómez E-mail: ana@example.com', 'Ana Gómez'],
     ['Ana Gómez\n000550101', 'Ana Gómez'],
     ['Ana Gómez / 000550101 / ana@example.com', 'Ana Gómez'],
     ['Ana Gómez <ana@example.com>', 'Ana Gómez'],

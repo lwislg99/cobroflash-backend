@@ -1556,6 +1556,7 @@ El mismo plan en los 5.087 dice que lo de antes no se ha movido, no que lo nuevo
 - Vecinos del importador (42 ficheros): **287/287, 0 saltados**.
 - `npm run guards:entrada` y `npm run pre-push`: en el mensaje de entrega.
 - Guards de árbol que el `pre-push` no corre (los 12 números de 1956r): cazaron un rojo antes de empujar. `separarNombre` se exportaba solo para su test (SCRUM-411): se le quitó el `export` y el test mide por `planConMapeo`. Después, en verde.
+- El primer CI (PR #3731, `b8b5de853`) salió ROJO por SCRUM-1325: la expresión de las etiquetas («móvil», «teléfono») miraba texto de una persona sin pasar por `sinTildes`, y una tilde descompuesta se le escapaba. Se reescribió (`esEtiquetaDeDato`) y las tres expresiones nuevas están en el catálogo como `persona`. Antes contra después de reescribirla: **0 planes distintos en 136.725 celdas generadas**, y el control con la tilde descompuesta sí cambia.
 - La tanda completa NO se ha corrido (A6.2): la corre el CI sobre el merge.
 
 ## Aceptación → dónde se ve

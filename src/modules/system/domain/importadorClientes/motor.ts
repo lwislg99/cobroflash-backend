@@ -315,11 +315,19 @@ export function telefonosDe(celda: string): Telefono[] {
 
 /** Ocupa el sitio del dato que se ha sacado, para poder quitar también su etiqueta («Tel:») y sus paréntesis. */
 const MARCA = '\x01';
+/** La palabra pegada delante del dato, con sus puntos: puede ser su etiqueta («Tel:»). La raya es por «e-mail». */
+const RE_PALABRA_ANTES_DEL_DATO = /(?<![\p{L}\p{M}\p{N}])(\p{L}\p{M}*-?[\p{L}\p{M}]+)(\s*[.:]*\s*)(?=[(<[]*\x01)/gu;
+const RE_ETIQUETA = /^(?:tel|telefono|telf|tlf|tfno?)$/i;
+const RE_ETIQUETA_O_NOMBRE = /^(?:movil|fijo|correo|e-?mail)$/i;
+
 /**
- * La etiqueta pegada delante del dato. Las que solo son una etiqueta («tel», «tlf», «teléfono») se quitan siempre; las
- * que también pueden ser parte de un nombre («Tienda Móvil 600…»), solo en minúscula o con dos puntos.
+ * ¿Es una etiqueta? Las que solo son eso («tel», «tlf», «teléfono»), siempre; las que también pueden ser parte de un
+ * nombre («Tienda Móvil 600…»), solo en minúscula o con dos puntos.
  */
-const RE_ETIQUETA_DE_DATO = /(?<![\p{L}\p{N}])(?:(?:[Tt][Ee][Ll](?:[ÉéEe][Ff][Oo][Nn][Oo])?|TELF|[Tt]elf|[Tt][Ll][Ff]|[Tt][Ff][Nn][Oo]?|m[óo]vil|fijo|correo|e-?mail)\s*[.:]*|(?:M[óo]vil|M[ÓO]VIL|Fijo|FIJO|Correo|CORREO|E-?mail|E-?MAIL)\s*:)\s*(?=[(<[]*\x01)/gu;
+function esEtiquetaDeDato(palabra: string, cola: string): boolean {
+  if (RE_ETIQUETA.test(sinTildes(palabra))) return true;
+  return RE_ETIQUETA_O_NOMBRE.test(sinTildes(palabra)) && (palabra === palabra.toLowerCase() || cola.trim() === ':');
+}
 
 /**
  * Los teléfonos de un trozo de cifras que va DENTRO de un texto, y lo que sobra. Ahí, el número de la calle o el CP
@@ -356,7 +364,7 @@ function separarNombre(celda: string): { nombre: string; telefonos: Telefono[]; 
     });
   if (telefonos.length === 0 && correos.length === 0) return null;
   const nombre = marcada
-    .replace(RE_ETIQUETA_DE_DATO, MARCA)
+    .replace(RE_PALABRA_ANTES_DEL_DATO, (todo: string, palabra: string, cola: string) => (esEtiquetaDeDato(palabra, cola) ? MARCA : todo))
     .replace(/\x01/g, ' ')
     .replace(/[(<[]\s*[)>\]]/g, ' ')
     .replace(/\s+([,;:)\]])/g, '$1')
