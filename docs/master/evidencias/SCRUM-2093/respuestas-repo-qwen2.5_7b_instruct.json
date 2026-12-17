@@ -1,0 +1,350 @@
+{
+  "base": {
+    "H": [
+      {"ms":6611,"tokensEntrada":1330,"leida":true,"cabecera":2,"columnas":[null,"nombre","apellidos","telefono","telefono","correo","nif","direccion","cp","ciudad",null,null,"ignorar"]},
+      {"ms":6377,"tokensEntrada":1330,"leida":true,"cabecera":2,"columnas":[null,"nombre","apellidos","telefono","telefono","correo","nif","direccion","cp","ciudad",null,null,"ignorar"]},
+      {"ms":6683,"tokensEntrada":1330,"leida":true,"cabecera":2,"columnas":[null,"nombre","apellidos","telefono","telefono","correo","nif","direccion","cp","ciudad",null,null,"ignorar"]}
+    ],
+    "H2": [
+      {"ms":5194,"tokensEntrada":1000,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad",null,null,null]},
+      {"ms":4683,"tokensEntrada":1000,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad",null,null,null]},
+      {"ms":4703,"tokensEntrada":1000,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad",null,null,null]}
+    ],
+    "H3a": [
+      {"ms":5272,"tokensEntrada":1146,"leida":true,"cabecera":5,"columnas":["nif",null,"nombre","apellidos","telefono","correo","direccion","cp","ciudad",null,null]},
+      {"ms":4688,"tokensEntrada":1146,"leida":true,"cabecera":5,"columnas":["nif",null,"nombre","apellidos","telefono","correo","direccion","cp","ciudad",null,null]},
+      {"ms":5366,"tokensEntrada":1146,"leida":true,"cabecera":5,"columnas":["nif",null,"nombre","apellidos","telefono","correo","direccion","cp","ciudad",null,null]}
+    ],
+    "H3b": [
+      {"ms":9609,"tokensEntrada":1202,"leida":true,"cabecera":3,"columnas":["nombre","apellidos",null,"telefono","correo","telefono","direccion","ciudad","cp",null,null,null,null,"notas","ignorar"]},
+      {"ms":9216,"tokensEntrada":1202,"leida":true,"cabecera":3,"columnas":["nombre","apellidos",null,"telefono","correo","telefono","direccion","ciudad","cp",null,null,null,null,"notas","ignorar"]},
+      {"ms":9445,"tokensEntrada":1202,"leida":true,"cabecera":3,"columnas":["nombre","apellidos",null,"telefono","correo","telefono","direccion","ciudad","cp",null,null,null,null,"notas","ignorar"]}
+    ],
+    "H4a": [
+      {"ms":6515,"tokensEntrada":1162,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","telefono","telefono","correo","contacto","direccion","cp","ciudad","nif",null,null,null]},
+      {"ms":6192,"tokensEntrada":1162,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","telefono","telefono","correo","contacto","direccion","cp","ciudad","nif","notas","contacto",null]},
+      {"ms":6426,"tokensEntrada":1162,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","telefono","telefono","correo","contacto","direccion","cp","ciudad","nif","notas","contacto",null]}
+    ],
+    "H4b": [
+      {"ms":7432,"tokensEntrada":1080,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono","notas","ignorar","ignorar","ignorar","ignorar","ignorar"]},
+      {"ms":7128,"tokensEntrada":1080,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono","notas","ignorar","ignorar","ignorar","ignorar","ignorar"]},
+      {"ms":6426,"tokensEntrada":1080,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono","notas","ignorar","ignorar","ignorar","ignorar","ignorar"]}
+    ],
+    "H5a": [
+      {"ms":3318,"tokensEntrada":646,"leida":true,"cabecera":0,"columnas":["correo","telefono","nif","ciudad","cp","direccion","nombre"]},
+      {"ms":3024,"tokensEntrada":646,"leida":true,"cabecera":0,"columnas":["correo","telefono","nif","ciudad","cp","direccion","nombre"]},
+      {"ms":3204,"tokensEntrada":646,"leida":true,"cabecera":0,"columnas":["correo","telefono","nif","ciudad","cp","direccion","nombre"]}
+    ],
+    "H5b": [
+      {"ms":3078,"tokensEntrada":629,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2806,"tokensEntrada":629,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2829,"tokensEntrada":629,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "H5c": [
+      {"ms":2690,"tokensEntrada":597,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]},
+      {"ms":2479,"tokensEntrada":597,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]},
+      {"ms":2538,"tokensEntrada":597,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]}
+    ],
+    "H5d": [
+      {"ms":4149,"tokensEntrada":690,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar","ignorar"]},
+      {"ms":4565,"tokensEntrada":690,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar","ignorar"]},
+      {"ms":4945,"tokensEntrada":690,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar","ignorar"]}
+    ],
+    "J0": [
+      {"ms":3010,"tokensEntrada":542,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2837,"tokensEntrada":542,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2897,"tokensEntrada":542,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J1": [
+      {"ms":3638,"tokensEntrada":634,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":3469,"tokensEntrada":634,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":3185,"tokensEntrada":634,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J2": [
+      {"ms":4922,"tokensEntrada":690,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]},
+      {"ms":4177,"tokensEntrada":690,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]},
+      {"ms":4393,"tokensEntrada":690,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]}
+    ],
+    "J3": [
+      {"ms":2881,"tokensEntrada":625,"leida":true,"cabecera":-1,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2591,"tokensEntrada":625,"leida":true,"cabecera":-1,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2505,"tokensEntrada":625,"leida":true,"cabecera":-1,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J4": [
+      {"ms":3136,"tokensEntrada":648,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2895,"tokensEntrada":648,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2843,"tokensEntrada":648,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "J5": [
+      {"ms":3079,"tokensEntrada":637,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2836,"tokensEntrada":637,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2824,"tokensEntrada":637,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "J6": [
+      {"ms":3136,"tokensEntrada":740,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2945,"tokensEntrada":740,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":3532,"tokensEntrada":740,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ]
+  },
+  "a": {
+    "H": [
+      {"ms":7591,"tokensEntrada":1330,"leida":true,"cabecera":2,"columnas":["ignorar","ignorar","nombre","ignorar","ignorar","correo","nif","direccion","cp","ciudad","ignorar","ignorar","ignorar"]},
+      {"ms":8240,"tokensEntrada":1330,"leida":true,"cabecera":2,"columnas":["ignorar","ignorar","nombre","ignorar","ignorar","correo","nif","direccion","cp","ciudad","ignorar","ignorar","ignorar"]},
+      {"ms":7576,"tokensEntrada":1330,"leida":true,"cabecera":2,"columnas":["ignorar","ignorar","nombre","ignorar","ignorar","correo","nif","direccion","cp","ciudad","ignorar","ignorar","ignorar"]}
+    ],
+    "H2": [
+      {"ms":5406,"tokensEntrada":1000,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad","ignorar","contacto","ignorar"]},
+      {"ms":5037,"tokensEntrada":1000,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad","ignorar","contacto","ignorar"]},
+      {"ms":5113,"tokensEntrada":1000,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad","ignorar","contacto","ignorar"]}
+    ],
+    "H3a": [
+      {"ms":5352,"tokensEntrada":1146,"leida":true,"cabecera":5,"columnas":["nif","ignorar","nombre","apellidos","telefono","correo","direccion","cp","ciudad","telefono","notas"]},
+      {"ms":5689,"tokensEntrada":1146,"leida":true,"cabecera":5,"columnas":["nif","ignorar","nombre","apellidos","telefono","correo","direccion","cp","ciudad","telefono","notas"]},
+      {"ms":5717,"tokensEntrada":1146,"leida":true,"cabecera":5,"columnas":["nif","ignorar","nombre","apellidos","telefono","correo","direccion","cp","ciudad","telefono","notas"]}
+    ],
+    "H3b": [
+      {"ms":8673,"tokensEntrada":1202,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","ignorar","telefono","correo","telefono","direccion","ciudad","cp","ignorar","ignorar","ignorar","notas","ignorar","ignorar"]},
+      {"ms":9140,"tokensEntrada":1202,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","ignorar","telefono","correo","telefono","direccion","ciudad","cp","ignorar","ignorar","ignorar","ignorar","ignorar","notas"]},
+      {"ms":8495,"tokensEntrada":1202,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","ignorar","telefono","correo","telefono","direccion","ciudad","cp","ignorar","ignorar","ignorar","ignorar","ignorar","notas"]}
+    ],
+    "H4a": [
+      {"ms":5993,"tokensEntrada":1162,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","telefono","telefono","correo","contacto","direccion","cp","ciudad","nif","notas","contacto","notas"]},
+      {"ms":5670,"tokensEntrada":1162,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","telefono","telefono","correo","contacto","direccion","cp","ciudad","nif","notas","contacto","notas"]},
+      {"ms":5352,"tokensEntrada":1162,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","telefono","telefono","correo","contacto","direccion","cp","ciudad","nif","notas","contacto","notas"]}
+    ],
+    "H4b": [
+      {"ms":6547,"tokensEntrada":1080,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono","notas","ignorar","ignorar","ignorar","ignorar","ignorar"]},
+      {"ms":6247,"tokensEntrada":1080,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono","notas","ignorar","ignorar","ignorar","ignorar","ignorar"]},
+      {"ms":6433,"tokensEntrada":1080,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono","notas","ignorar","ignorar","ignorar","ignorar","ignorar"]}
+    ],
+    "H5a": [
+      {"ms":3671,"tokensEntrada":646,"leida":true,"cabecera":0,"columnas":["correo","telefono","nif","ciudad","cp","direccion","nombre"]},
+      {"ms":3864,"tokensEntrada":646,"leida":true,"cabecera":0,"columnas":["correo","telefono","nif","ciudad","cp","direccion","nombre"]},
+      {"ms":3594,"tokensEntrada":646,"leida":true,"cabecera":0,"columnas":["correo","telefono","nif","ciudad","cp","direccion","nombre"]}
+    ],
+    "H5b": [
+      {"ms":3690,"tokensEntrada":629,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":3674,"tokensEntrada":629,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":3583,"tokensEntrada":629,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "H5c": [
+      {"ms":3260,"tokensEntrada":597,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]},
+      {"ms":3083,"tokensEntrada":597,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]},
+      {"ms":2909,"tokensEntrada":597,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]}
+    ],
+    "H5d": [
+      {"ms":4202,"tokensEntrada":690,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar","ignorar"]},
+      {"ms":4084,"tokensEntrada":690,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar","ignorar"]},
+      {"ms":4034,"tokensEntrada":690,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar","ignorar"]}
+    ],
+    "J0": [
+      {"ms":3037,"tokensEntrada":542,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2862,"tokensEntrada":542,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2922,"tokensEntrada":542,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J1": [
+      {"ms":3069,"tokensEntrada":634,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2899,"tokensEntrada":634,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2899,"tokensEntrada":634,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J2": [
+      {"ms":4293,"tokensEntrada":690,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]},
+      {"ms":4958,"tokensEntrada":690,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]},
+      {"ms":5231,"tokensEntrada":690,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]}
+    ],
+    "J3": [
+      {"ms":3307,"tokensEntrada":625,"leida":true,"cabecera":-1,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]},
+      {"ms":3230,"tokensEntrada":625,"leida":true,"cabecera":-1,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]},
+      {"ms":3280,"tokensEntrada":625,"leida":true,"cabecera":-1,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J4": [
+      {"ms":3693,"tokensEntrada":648,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":3641,"tokensEntrada":648,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":3707,"tokensEntrada":648,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "J5": [
+      {"ms":3637,"tokensEntrada":637,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":3696,"tokensEntrada":637,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":3790,"tokensEntrada":637,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "J6": [
+      {"ms":3838,"tokensEntrada":740,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":3652,"tokensEntrada":740,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":3145,"tokensEntrada":740,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ]
+  },
+  "b": {
+    "H": [
+      {"ms":4999,"tokensEntrada":2360,"leida":true,"cabecera":2,"columnas":[null,"nombre","apellidos","telefono",null,"correo","nif","direccion","cp","ciudad",null,null,"ignorar"]},
+      {"ms":4910,"tokensEntrada":2360,"leida":true,"cabecera":2,"columnas":[null,"nombre","apellidos","telefono",null,"correo","nif","direccion","cp","ciudad",null,null,"ignorar"]},
+      {"ms":4610,"tokensEntrada":2360,"leida":true,"cabecera":2,"columnas":[null,"nombre","apellidos","telefono",null,"correo","nif","direccion","cp","ciudad",null,null,"ignorar"]}
+    ],
+    "H2": [
+      {"ms":4210,"tokensEntrada":2030,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad",null,null,null]},
+      {"ms":3668,"tokensEntrada":2030,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad",null,null,null]},
+      {"ms":3702,"tokensEntrada":2030,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad",null,null,null]}
+    ],
+    "H3a": [
+      {"ms":4177,"tokensEntrada":2176,"leida":true,"cabecera":5,"columnas":["nif",null,"nombre","apellidos","telefono","correo","direccion","cp","ciudad",null,null]},
+      {"ms":3472,"tokensEntrada":2176,"leida":true,"cabecera":5,"columnas":["nif",null,"nombre","apellidos","telefono","correo","direccion","cp","ciudad",null,null]},
+      {"ms":3475,"tokensEntrada":2176,"leida":true,"cabecera":5,"columnas":["nif",null,"nombre","apellidos","telefono","correo","direccion","cp","ciudad",null,null]}
+    ],
+    "H3b": [
+      {"ms":5564,"tokensEntrada":2232,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","ignorar","telefono","correo","telefono","direccion","ciudad","cp","ignorar",null,null,null,null,"notas"]},
+      {"ms":4864,"tokensEntrada":2232,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","ignorar","telefono","correo","telefono","direccion","ciudad","cp","ignorar",null,null,null,null,"notas"]},
+      {"ms":4777,"tokensEntrada":2232,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","ignorar","telefono","correo","telefono","direccion","ciudad","cp","ignorar",null,null,null,null,"notas"]}
+    ],
+    "H4a": [
+      {"ms":5257,"tokensEntrada":2192,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","ignorar",null,"correo","ignorar","direccion","cp","ciudad","nif","ignorar","contacto","ignorar"]},
+      {"ms":4666,"tokensEntrada":2192,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","ignorar",null,"correo","ignorar","direccion","cp","ciudad","nif","ignorar","contacto","ignorar"]},
+      {"ms":4676,"tokensEntrada":2192,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","ignorar",null,"correo","ignorar","direccion","cp","ciudad","nif","ignorar","contacto","ignorar"]}
+    ],
+    "H4b": [
+      {"ms":5465,"tokensEntrada":2110,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono",null,"ignorar","ignorar","ignorar","ignorar","ignorar"]},
+      {"ms":4996,"tokensEntrada":2110,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono",null,"ignorar","ignorar","ignorar","ignorar","ignorar"]},
+      {"ms":4920,"tokensEntrada":2110,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono",null,"ignorar","ignorar","ignorar","ignorar","ignorar"]}
+    ],
+    "H5a": [
+      {"ms":2113,"tokensEntrada":1676,"leida":true,"cabecera":0,"columnas":["correo","telefono",null,"nif","cp","direccion","nombre"]},
+      {"ms":1933,"tokensEntrada":1676,"leida":true,"cabecera":0,"columnas":["correo","telefono",null,"nif","cp","direccion","nombre"]},
+      {"ms":1905,"tokensEntrada":1676,"leida":true,"cabecera":0,"columnas":["correo","telefono",null,"nif","cp","direccion","nombre"]}
+    ],
+    "H5b": [
+      {"ms":2404,"tokensEntrada":1659,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2179,"tokensEntrada":1659,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2176,"tokensEntrada":1659,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "H5c": [
+      {"ms":2125,"tokensEntrada":1627,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]},
+      {"ms":1928,"tokensEntrada":1627,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]},
+      {"ms":1973,"tokensEntrada":1627,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]}
+    ],
+    "H5d": [
+      {"ms":3195,"tokensEntrada":1720,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar",null]},
+      {"ms":3024,"tokensEntrada":1720,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar",null]},
+      {"ms":3010,"tokensEntrada":1720,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar",null]}
+    ],
+    "J0": [
+      {"ms":2277,"tokensEntrada":1572,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2165,"tokensEntrada":1572,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2207,"tokensEntrada":1572,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J1": [
+      {"ms":2337,"tokensEntrada":1664,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2199,"tokensEntrada":1664,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2177,"tokensEntrada":1664,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J2": [
+      {"ms":3340,"tokensEntrada":1720,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]},
+      {"ms":3068,"tokensEntrada":1720,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]},
+      {"ms":3086,"tokensEntrada":1720,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]}
+    ],
+    "J3": [
+      {"ms":2204,"tokensEntrada":1655,"leida":true,"cabecera":0,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]},
+      {"ms":1925,"tokensEntrada":1655,"leida":true,"cabecera":0,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]},
+      {"ms":1940,"tokensEntrada":1655,"leida":true,"cabecera":0,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J4": [
+      {"ms":2401,"tokensEntrada":1678,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2142,"tokensEntrada":1678,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2220,"tokensEntrada":1678,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "J5": [
+      {"ms":2340,"tokensEntrada":1667,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2203,"tokensEntrada":1667,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2160,"tokensEntrada":1667,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "J6": [
+      {"ms":2508,"tokensEntrada":1770,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2205,"tokensEntrada":1770,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2175,"tokensEntrada":1770,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ]
+  },
+  "c": {
+    "H": [
+      {"ms":4454,"tokensEntrada":2360,"leida":true,"cabecera":2,"columnas":["ignorar","nombre","apellidos","telefono","telefono","correo","nif","direccion","cp","ciudad","ignorar","ignorar","ignorar"]},
+      {"ms":4497,"tokensEntrada":2360,"leida":true,"cabecera":2,"columnas":["ignorar","nombre","apellidos","telefono","telefono","correo","nif","direccion","cp","ciudad","ignorar","ignorar","ignorar"]},
+      {"ms":4553,"tokensEntrada":2360,"leida":true,"cabecera":2,"columnas":["ignorar","nombre","apellidos","telefono","telefono","correo","nif","direccion","cp","ciudad","ignorar","ignorar","ignorar"]}
+    ],
+    "H2": [
+      {"ms":4140,"tokensEntrada":2030,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad","ignorar","ignorar","ignorar"]},
+      {"ms":3622,"tokensEntrada":2030,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad","ignorar","ignorar","ignorar"]},
+      {"ms":3707,"tokensEntrada":2030,"leida":true,"cabecera":2,"columnas":["nombre","apellidos","telefono","correo","nif","direccion","cp","ciudad","ignorar","ignorar","ignorar"]}
+    ],
+    "H3a": [
+      {"ms":4229,"tokensEntrada":2176,"leida":true,"cabecera":5,"columnas":["nif","ignorar","nombre","apellidos","telefono","correo","direccion","cp","ciudad","ignorar","ignorar"]},
+      {"ms":3647,"tokensEntrada":2176,"leida":true,"cabecera":5,"columnas":["nif","ignorar","nombre","apellidos","telefono","correo","direccion","cp","ciudad","ignorar","ignorar"]},
+      {"ms":3694,"tokensEntrada":2176,"leida":true,"cabecera":5,"columnas":["nif","ignorar","nombre","apellidos","telefono","correo","direccion","cp","ciudad","ignorar","ignorar"]}
+    ],
+    "H3b": [
+      {"ms":5676,"tokensEntrada":2232,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","ignorar","telefono","correo","telefono","direccion","ciudad","cp","ignorar","ignorar","nif","ignorar","ignorar","notas"]},
+      {"ms":5039,"tokensEntrada":2232,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","ignorar","telefono","correo","telefono","direccion","ciudad","cp","ignorar","ignorar","nif","ignorar","ignorar","notas"]},
+      {"ms":5086,"tokensEntrada":2232,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","ignorar","telefono","correo","telefono","direccion","ciudad","cp","ignorar","ignorar","nif","ignorar","ignorar","notas"]}
+    ],
+    "H4a": [
+      {"ms":5480,"tokensEntrada":2192,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","ignorar","telefono","correo","ignorar","direccion","cp","ciudad","nif","ignorar","contacto","ignorar"]},
+      {"ms":4682,"tokensEntrada":2192,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","ignorar","telefono","correo","ignorar","direccion","cp","ciudad","nif","ignorar","contacto","ignorar"]},
+      {"ms":4721,"tokensEntrada":2192,"leida":true,"cabecera":3,"columnas":["nombre","apellidos","telefono","ignorar","telefono","correo","ignorar","direccion","cp","ciudad","nif","ignorar","contacto","ignorar"]}
+    ],
+    "H4b": [
+      {"ms":5665,"tokensEntrada":2110,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono","ignorar","ignorar","ignorar","ignorar","ignorar","ignorar"]},
+      {"ms":5272,"tokensEntrada":2110,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono","ignorar","ignorar","ignorar","ignorar","ignorar","ignorar"]},
+      {"ms":5101,"tokensEntrada":2110,"leida":true,"cabecera":3,"columnas":["nombre","direccion","cp","ciudad","nif","telefono","telefono","correo","telefono","ignorar","ignorar","ignorar","ignorar","ignorar","ignorar"]}
+    ],
+    "H5a": [
+      {"ms":2474,"tokensEntrada":1676,"leida":true,"cabecera":0,"columnas":["correo","telefono","nif","ciudad","cp","direccion","nombre"]},
+      {"ms":2174,"tokensEntrada":1676,"leida":true,"cabecera":0,"columnas":["correo","telefono","nif","ciudad","cp","direccion","nombre"]},
+      {"ms":2211,"tokensEntrada":1676,"leida":true,"cabecera":0,"columnas":["correo","telefono","nif","ciudad","cp","direccion","nombre"]}
+    ],
+    "H5b": [
+      {"ms":2342,"tokensEntrada":1659,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2164,"tokensEntrada":1659,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2217,"tokensEntrada":1659,"leida":true,"cabecera":2,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "H5c": [
+      {"ms":2122,"tokensEntrada":1627,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]},
+      {"ms":1969,"tokensEntrada":1627,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]},
+      {"ms":1927,"tokensEntrada":1627,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","nif","notas"]}
+    ],
+    "H5d": [
+      {"ms":3360,"tokensEntrada":1720,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar","ignorar"]},
+      {"ms":3112,"tokensEntrada":1720,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar","ignorar"]},
+      {"ms":3172,"tokensEntrada":1720,"leida":true,"cabecera":0,"columnas":["nombre","apellidos","telefono","correo","direccion","cp","ciudad","nif","ignorar","ignorar"]}
+    ],
+    "J0": [
+      {"ms":2311,"tokensEntrada":1572,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2175,"tokensEntrada":1572,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2158,"tokensEntrada":1572,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J1": [
+      {"ms":2379,"tokensEntrada":1664,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2153,"tokensEntrada":1664,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2241,"tokensEntrada":1664,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J2": [
+      {"ms":3303,"tokensEntrada":1720,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]},
+      {"ms":3180,"tokensEntrada":1720,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]},
+      {"ms":3210,"tokensEntrada":1720,"leida":true,"cabecera":2,"columnas":["nombre","ignorar","telefono","correo","ignorar","nif","direccion","cp","ciudad","notas"]}
+    ],
+    "J3": [
+      {"ms":2166,"tokensEntrada":1655,"leida":true,"cabecera":0,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]},
+      {"ms":1931,"tokensEntrada":1655,"leida":true,"cabecera":0,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]},
+      {"ms":2002,"tokensEntrada":1655,"leida":true,"cabecera":0,"columnas":["nombre","correo","nif","direccion","cp","ciudad"]}
+    ],
+    "J4": [
+      {"ms":2397,"tokensEntrada":1678,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2197,"tokensEntrada":1678,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2175,"tokensEntrada":1678,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "J5": [
+      {"ms":2388,"tokensEntrada":1667,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2162,"tokensEntrada":1667,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2204,"tokensEntrada":1667,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ],
+    "J6": [
+      {"ms":2484,"tokensEntrada":1770,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2183,"tokensEntrada":1770,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]},
+      {"ms":2247,"tokensEntrada":1770,"leida":true,"cabecera":0,"columnas":["nombre","telefono","correo","direccion","cp","ciudad","nif"]}
+    ]
+  }
+}
