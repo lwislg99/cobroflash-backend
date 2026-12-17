@@ -30,6 +30,18 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '',
     cae: 'dos importaciones a la vez: lo que se coló por medio sale como «ya existe», no como error',
   },
+  { // SCRUM-2050e · la pantalla no sabría por qué valor preguntar
+    fichero: 'src/modules/system/domain/importadorCatalogo/productos.ts',
+    de: "dudas.push({ motivo: 'precio_dudoso', valor: precio });",
+    a: '{ /* nada */ }',
+    cae: 'SCRUM-2050e · un precio dudoso dice en `dudas` la celda tal cual; los demás motivos, no',
+  },
+  { // SCRUM-2050e · la duda saldría también en los otros motivos
+    fichero: 'src/modules/system/domain/importadorCatalogo/productos.ts',
+    de: "if (!leido.ok && leido.motivo === 'dudoso')",
+    a: 'if (!leido.ok)',
+    cae: 'SCRUM-2050e · un precio dudoso dice en `dudas` la celda tal cual; los demás motivos, no',
+  },
   { // ejecutar un fichero que nadie ha visto
     fichero: 'src/modules/system/domain/importadorCatalogo/peticion.ts',
     de: "if (para === 'ejecutar' && b.huella !== huella) return no(409, 'fichero_distinto');",

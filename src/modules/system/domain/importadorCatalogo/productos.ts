@@ -65,7 +65,10 @@ export function fichaDeProductos({ iva, decimal }: OpcionesDeTarifa): Ficha<RolP
         if (normalizarCabecera(name) === '') return no('sin_nombre');
 
         const conIva = celda('precio_con_iva');
-        const leido = leerImporte(conIva || celda('precio'), signo);
+        const precio = conIva || celda('precio');
+        const leido = leerImporte(precio, signo);
+        // SCRUM-2050e · La pantalla pregunta por ESTE valor: va tal cual.
+        if (!leido.ok && leido.motivo === 'dudoso') dudas.push({ motivo: 'precio_dudoso', valor: precio });
         if (!leido.ok) return no(leido.motivo === 'vacio' ? 'sin_precio' : `precio_${leido.motivo}`);
         if (conIva && iva === null) return no('falta_el_iva');
         const price = conIva && iva !== null ? sinIva(leido.valor, iva) : leido.valor;
