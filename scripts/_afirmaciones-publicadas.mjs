@@ -200,7 +200,6 @@ const GASTO_FOTO = 'src/modules/expenses/app/routes/expenses.routes.ts::/:id/fot
 const INFORMES = 'src/modules/reports/app/routes/reports.routes.ts::/pl';
 const RESUMEN_SEMANAL = 'src/modules/messaging/domain/weeklyDigest.service.ts::sendWeeklyDigests';
 const CATALOGO = 'src/modules/products/app/routes/products.routes.ts::router';
-const IA_PRESUPUESTO = 'src/modules/ai/app/routes/ai.routes.ts::/suggest-quote';
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // 🔴 SCRUM-568 · LAS NUEVE CONDICIONADAS A UN FLAG — ancladas, no declaradas «falsas» a mano
@@ -332,7 +331,7 @@ export const ANCLAS_564 = {
   'todo/p#3': { texto: 'Cada trabajo, con su cita y su técnico. El parte se hace en el móvil, con fotos y firma.', anclas: [CITA, ASIGNACION, PARTE_FOTOS, PARTE_FIRMA] },
   'todo/p#4': { texto: 'El presupuesto sale por WhatsApp y, si tu cliente no contesta, YaQu se lo recuerda.', anclas: [WHATSAPP, RECORDATORIO_FIRMA] },
   'todo/p#7': { texto: 'Margen de cada presupuesto, gastos y resumen semanal. Y tu equipo con roles (admin y operarios).', anclas: [MARGEN, GASTO_FOTO, RESUMEN_SEMANAL, ROLES] },
-  'como/p#2': { texto: 'Del catálogo de tu oficio, ajustas cantidades y el total se calcula solo. O le cuentas el trabajo a la IA y te propone las líneas.', anclas: [CATALOGO, IA_PRESUPUESTO] },
+  'como/p#2': { texto: 'Del catálogo de tu oficio, ajustas cantidades y el total se calcula solo.', anclas: [CATALOGO] },
   'precios/th#2': { texto: 'Equipo con roles (admin y operarios)', anclas: [ROLES] },
   'precios/th#3': { texto: 'Trabajos con cita y asignación a técnicos', anclas: [CITA, ASIGNACION] },
   'precios/th#4': { texto: 'Partes de trabajo y albaranes con fotos y firma', anclas: [PARTE_FOTOS, PARTE_FIRMA, ALBARAN_FIRMA] },

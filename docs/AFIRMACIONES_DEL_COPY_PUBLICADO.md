@@ -1,9 +1,9 @@
 # Las afirmaciones del copy publicado
 
-**SCRUM-564.** De los 155 textos de `#como`, `#todo`, `#precios`, `#probar`
-y `#faq` —que SCRUM-563 midió como *ni aprobados ni marcados*—, **20 afirman algo del
+**SCRUM-564.** De los 147 textos de `#como`, `#todo`, `#precios`, `#probar`
+y `#faq` —que SCRUM-563 midió como *ni aprobados ni marcados*—, **21 afirman algo del
 producto**. Decisión del fundador: se revisan sólo ésos. **Los que afirman pueden ser FALSOS;
-los otros 135 sólo pueden ser feos.**
+los otros 126 sólo pueden ser feos.**
 
 > ⚠️ **Generado** (`node scripts/citar-afirmaciones-publicadas.mjs`). La fuente es
 > `scripts/_afirmaciones-publicadas.mjs`, que es lo que leen los tests.
@@ -19,7 +19,7 @@ los otros 135 sólo pueden ser feos.**
 | ✅ verdad hoy, **con ancla viva y alcanzable** | **15** | queda anclada y registrada |
 | 🟡 verdad hoy, **sin ancla de código** | **1** | se declara el ancla |
 | 🔴 **falsa o no verificable** | **2** | **esto es lo que va delante del fundador** |
-| ⚪ descartadas (falso positivo del léxico) | **2** | no son afirmaciones |
+| ⚪ descartadas (falso positivo del léxico) | **3** | no son afirmaciones |
 
 El veredicto **se deriva del mecanismo**, no lo escribo yo en cada entrada: el símbolo tiene
 que existir (`anclaViva`, SCRUM-551) **y** un merchant nuevo tiene que llegar a él
@@ -75,7 +75,7 @@ Todo: presupuestos y firma, más clientes, proveedores, productos, gastos, infor
 | `probar/span#8` | «Lo firma desde el móvil» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
 | `probar/div#6` | «Firma para aceptar» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
 | `probar/div#7` | «Firmado · Acepto» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl` |
-| `faq/div#1` | «Exacto — por eso esto ES WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y albaranes en el mismo sitio.» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl`<br>`src/modules/quotes/domain/reminder.service.ts::sendPendingReminders` |
+| `faq/div#1` | «Exacto — por eso esto es WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y albaranes en el mismo sitio.» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl`<br>`src/modules/quotes/domain/reminder.service.ts::sendPendingReminders` |
 | `faq/div#4` | «Sin permanencia. Tus datos son tuyos: clientes, presupuestos, trabajos y gastos se exportan en CSV cuando quieras.» | `src/modules/exports/domain/exportData.ts::csvBody` |
 
 ## 🟡 Verdad hoy, sin ancla de código — 1
@@ -83,13 +83,15 @@ Todo: presupuestos y firma, más clientes, proveedores, productos, gastos, infor
 - `todo/h2#1` — «Seis herramientas. Una sola app.» · **dice 6, hay 6 .prod**
   - no es un símbolo del código: es un RECUENTO. La frase dice cuántas cosas hay, y las cosas están en el marcado — seis `.prod` en #todo. Ya lleva trinquete en tests/scrum555-lo-que-el-censo-no-ve.test.mjs, entre las cifras acopladas.
 
-## ⚪ Descartadas — 2
+## ⚪ Descartadas — 3
 
 El léxico es **suelo, no techo**: marca por palabras y se equivoca en las dos direcciones
 (medido en SCRUM-555: se le escapa una de cada tres promesas del bloque F). Éstas las marca y
 **no son afirmaciones del producto**. Se descartan con su motivo, revisadas con el texto
 literal delante — no se toca el léxico para que dejen de aparecer.
 
+- `precios/p#3` — «Cobro con tarjeta (próximamente): 0,9 % por cobro»
+  - marca el COBRO por «tarjeta», y no afirma que hoy se pueda cobrar: anuncia que llegará y con qué comisión. La condición va DENTRO del texto («próximamente»), firmada por el fundador.
 - `probar/div#1` — «app.yaqu.app · Nuevo presupuesto»
   - marca IDENTIDAD por la palabra «app», y es la BARRA DE DIRECCIONES de un navegador simulado dentro de la demo. No afirma nada del producto: enseña una URL.
 - `faq/summary#1` — «Ya mando presupuestos por WhatsApp gratis. ¿Para qué esto?»
@@ -99,7 +101,7 @@ literal delante — no se toca el léxico para que dejen de aparecer.
 
 ## Lo que queda fuera de alcance
 
-**135 textos** de las cinco secciones. no afirman ninguna capacidad, condición ni identidad del producto: sólo pueden ser feos, no falsos (decisión del fundador, 20-ago-2026).
+**126 textos** de las cinco secciones. no afirman ninguna capacidad, condición ni identidad del producto: sólo pueden ser feos, no falsos (decisión del fundador, 20-ago-2026).
 
 Se cuentan, no se callan: «no revisado» y «no existe» se leen igual si nadie escribe la
 diferencia.
@@ -108,10 +110,10 @@ diferencia.
 |---|---|---|---|
 | `#como` | 8 | 2 | 6 |
 | `#todo` | 17 | 4 | 13 |
-| `#precios` | 78 | 5 | 73 |
+| `#precios` | 70 | 6 | 64 |
 | `#probar` | 43 | 5 | 38 |
 | `#faq` | 9 | 4 | 5 |
-| **TOTAL** | **155** | **20** | **135** |
+| **TOTAL** | **147** | **21** | **126** |
 
 ⚠️ **Por qué el extractor de aquí no es el del bloque F:** aquél mira `h1|h2|h3|p|li` y en
 estas cinco secciones eso ve 37 de los textos. En `#faq` es casi ciego —las preguntas van en
