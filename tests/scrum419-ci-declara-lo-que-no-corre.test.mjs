@@ -141,7 +141,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2016 (punto 1): el guion de recalcular el cobrado contra una base de verdad. Necesita banco: mide que la
   // transacción en seco es READ ONLY (Postgres la rechaza, 25006), y la escritura con su AuditLog. Lo demás (fuera de
   // Railway, argumentos, la 47 en la consulta, solo ids), en la mitad sin base.
-  'scrum2016-recalcular-cobrado-banco.test.mjs': 1,
+  // Y desde el punto 3, otro: que la consulta de verdad encuentra los trabajos de una recapitulativa y de una parcial, y
+  // que la función real les pone su parte. Necesita banco: es SQL sobre dos tablas y un reparto, no un texto.
+  'scrum2016-recalcular-cobrado-banco.test.mjs': 2,
   // SCRUM-2016 (punto 3): una recapitulativa de tres trabajos y una parcial, emitidas, cobradas y rectificadas por
   // sus rutas. Necesita banco: el total lo pone la emisión, y las partes tienen que sumarlo al céntimo.
   'scrum2016c-cobrado-de-albaran-banco.test.mjs': 1,
