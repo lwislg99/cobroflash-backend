@@ -4,7 +4,7 @@
 
 **Medido contra:** `origin/main` = `9169a843d73f6ca5a5394080b035fe923278b956` · 2026-12-17T20:38:55Z (cabecera `Date:` de GitHub).
 
-A9: sin fallo que generalice.
+A9: sin fallo que generalice — el único rojo fue esta misma línea, escrita sin su motivo, y la cazó el guard que ya existe (SCRUM-1294).
 
 **Solo documentos.** No hay nada aplicado en ninguna base, y `prisma/schema.prisma` no va en este PR: entra en el paso ③, después del ALTER (A5).
 
