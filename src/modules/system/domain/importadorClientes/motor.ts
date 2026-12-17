@@ -214,7 +214,10 @@ function elegirSeparador(t: string): string {
 const DICCIONARIO: Record<Exclude<Rol, 'ignorar'>, string[]> = {
   // SCRUM-1956 · «NOMBRE PARTICULAR» (H4b del banco): forma EXACTA, como las demás. «NOMBRE COMUNIDAD»
   // sigue fuera a propósito (SCRUM-1905): un prefijo no es un nombre.
-  nombre: ['nombre', 'name', 'cliente', 'razon social', 'nombre completo', 'nombre y apellidos', 'nombre cliente', 'nombre particular', 'nombre fiscal'],
+  // SCRUM-1956s · Los títulos de las dos cosas juntas («Nombre y teléfono», «Cliente / Teléfono») son los del nombre:
+  // `separarNombre` saca el teléfono de la celda.
+  nombre: ['nombre', 'name', 'cliente', 'razon social', 'nombre completo', 'nombre y apellidos', 'nombre cliente', 'nombre particular', 'nombre fiscal',
+    'nombre y telefono', 'nombre telefono', 'nombre y movil', 'cliente y telefono', 'cliente telefono'],
   apellidos: ['apellidos', 'apellido', 'surname', 'last name'],
   telefono: ['telefono', 'telefonos', 'phone', 'tel', 'telefono 1', 'telefono 2', 'tlf', 'fijo', 'movil', 'mobile', 'celular', 'telefono movil', 'telefono fijo'],
   correo: ['email', 'correo', 'mail', 'correo electronico', 'emails'],
@@ -289,14 +292,85 @@ function normalizarTelefono(crudo: string): Telefono | null {
   return null;
 }
 
+/**
+ * Los teléfonos de UN trozo de cifras. SCRUM-1956s · Dos (o tres) pegados con un espacio o un guion («600… 700…»)
+ * casan como un solo trozo de 18 cifras, que no es ningún teléfono, y antes se perdían los dos. Se parten solo si cada
+ * 9 cifras son un teléfono español Y entre ellas hay un hueco: una cuenta o una referencia larga no se parte.
+ */
+function telefonosDelTrozo(trozo: string): Telefono[] {
+  const uno = normalizarTelefono(trozo);
+  if (uno) return [uno];
+  const partes = /^(\d(?:[ \t.()-]*\d){8})[ \t.()-]+(\d(?:[ \t.()-]*\d){8})(?:[ \t.()-]+(\d(?:[ \t.()-]*\d){8}))?$/.exec(trozo);
+  if (!partes) return [];
+  const pegados = partes.slice(1).filter((p) => p !== undefined).map(normalizarTelefono);
+  return pegados.every((t) => t !== null) ? pegados : [];
+}
+
 export function telefonosDe(celda: string): Telefono[] {
   const sinCorreos = celda.replace(RE_CORREO, ' ');
-  const out: Telefono[] = [];
-  for (const m of sinCorreos.match(RE_TELEFONO) ?? []) {
-    const t = normalizarTelefono(m);
-    if (t) out.push(t);
-  }
-  return out;
+  return (sinCorreos.match(RE_TELEFONO) ?? []).flatMap(telefonosDelTrozo);
+}
+
+// ── SCRUM-1956s · El nombre con su teléfono (o su correo) en la misma celda ─────
+
+/** Ocupa el sitio del dato que se ha sacado, para poder quitar también su etiqueta («Tel:») y sus paréntesis. */
+const MARCA = '\x01';
+/** La palabra pegada delante del dato, con sus puntos: puede ser su etiqueta («Tel:»). La raya es por «e-mail». */
+const RE_PALABRA_ANTES_DEL_DATO = /(?<![\p{L}\p{M}\p{N}])(\p{L}\p{M}*-?[\p{L}\p{M}]+)(\s*[.:]*\s*)(?=[(<[]*\x01)/gu;
+const RE_ETIQUETA = /^(?:tel|telefono|telf|tlf|tfno?)$/i;
+const RE_ETIQUETA_O_NOMBRE = /^(?:movil|fijo|correo|e-?mail)$/i;
+
+/**
+ * ¿Es una etiqueta? Las que solo son eso («tel», «tlf», «teléfono»), siempre; las que también pueden ser parte de un
+ * nombre («Tienda Móvil 600…»), solo en minúscula o con dos puntos.
+ */
+function esEtiquetaDeDato(palabra: string, cola: string): boolean {
+  if (RE_ETIQUETA.test(sinTildes(palabra))) return true;
+  return RE_ETIQUETA_O_NOMBRE.test(sinTildes(palabra)) && (palabra === palabra.toLowerCase() || cola.trim() === ':');
+}
+
+/**
+ * Los teléfonos de un trozo de cifras que va DENTRO de un texto, y lo que sobra. Ahí, el número de la calle o el CP
+ * pegado con un espacio («Mayor 15 600…», «600… 28001») no es parte del teléfono: si el trozo no es español entero ni
+ * lleva prefijo internacional escrito, se busca un teléfono español al final o al principio, separado por un hueco.
+ */
+function telefonosEntreTexto(trozo: string): { telefonos: Telefono[]; antes: string; despues: string } {
+  const telefonos = telefonosDelTrozo(trozo);
+  const entero = { telefonos, antes: '', despues: '' };
+  if (/^(?:\+|00[1-9])/.test(trozo) || (telefonos.length > 0 && telefonos.every((t) => t.numero.startsWith('34')))) return entero;
+  const alFinal = /^(.*\d[ \t.()-]+)(\d(?:[ \t.()-]*\d){8})$/.exec(trozo); // el hueco se queda fuera: «(portal 2) 600…»
+  const f = alFinal && normalizarTelefono(alFinal[2]);
+  if (f) return { telefonos: [f], antes: alFinal[1], despues: '' };
+  const alPrincipio = /^(\d(?:[ \t.()-]*\d){8})([ \t.()-]+\d.*)$/.exec(trozo);
+  const p = alPrincipio && normalizarTelefono(alPrincipio[1]);
+  if (p) return { telefonos: [p], antes: '', despues: alPrincipio[2] };
+  return entero;
+}
+
+/**
+ * El nombre limpio de una celda que trae también un teléfono o un correo, con lo que trae. `null` si no trae ninguno, o
+ * si sin ellos no queda ninguna letra (una celda con solo un teléfono no tiene nombre): entonces la celda se queda como
+ * está. Lo que no es teléfono, correo, su etiqueta ni su puntuación se conserva: «Ana (portal 2) 600…» → «Ana (portal 2)».
+ */
+function separarNombre(celda: string): { nombre: string; telefonos: Telefono[]; correos: string[] } | null {
+  const telefonos: Telefono[] = [];
+  const correos = correosDe(celda);
+  const marcada = celda
+    .replace(RE_CORREO, MARCA)
+    .replace(RE_TELEFONO, (m) => {
+      const t = telefonosEntreTexto(m);
+      telefonos.push(...t.telefonos);
+      return t.telefonos.length > 0 ? `${t.antes} ${MARCA} ${t.despues}` : m;
+    });
+  if (telefonos.length === 0 && correos.length === 0) return null;
+  const nombre = marcada
+    .replace(RE_PALABRA_ANTES_DEL_DATO, (todo: string, palabra: string, cola: string) => (esEtiquetaDeDato(palabra, cola) ? MARCA : todo))
+    .replace(/\x01/g, ' ')
+    .replace(/[(<[]\s*[)>\]]/g, ' ')
+    .replace(/\s+([,;:)\]])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,;:/|·–—>)\]-]+|[\s,;:/|·–—<([-]+$/g, '');
+  return /\p{L}/u.test(nombre) ? { nombre, telefonos, correos } : null;
 }
 
 function esCeldaTelefono(celda: string): boolean {
@@ -433,6 +507,30 @@ function cabeceraAbreviada(filas: string[][]): number | null {
   return mejor;
 }
 
+/**
+ * SCRUM-1956s · ¿Es un título GENÉRICO, el que pone el programa cuando la columna no tiene ninguno («Columna1»,
+ * «Column 2», «COLUMNA A», «Campo3», «Unnamed: 0»)? No dice nada de la columna, pero sí que la fila es de títulos.
+ */
+const RE_TITULO_GENERICO = /^(?:(?:columna|coluna|column|zutabea|unnamed)[\s_.:-]*\d{1,4}|(?:columna|coluna|column|zutabea)[\s_.:-]+[a-z]|(?:col|campo|field)\d{1,4})$/;
+const esTituloGenerico = (celda: string): boolean => RE_TITULO_GENERICO.test(sinTildes(celda).trim().toLowerCase());
+
+/** Una fila con un título genérico y sin ningún dato: ni comprobable (`esDato`) ni un nombre con su teléfono. */
+const esFilaGenerica = (f: string[]): boolean => f.some(esTituloGenerico) && !f.some(traeDato);
+const traeDato = (celda: string): boolean => esDato(celda) || separarNombre(celda) !== null;
+
+/**
+ * SCRUM-1956s · La fila de títulos genéricos. Solo corre si no la encontró lo de antes. Va antes que los clientes: si
+ * encima hay una fila con datos, no hay fila de títulos. Basta UN título genérico («Listado de clientes;Columna1»:
+ * Excel, al convertir una hoja en tabla, pone el rótulo de A1 de primer título y rellena los demás).
+ */
+function cabeceraGenerica(filas: string[][]): number | null {
+  for (let i = 0; i < filas.length; i++) {
+    if (esFilaGenerica(filas[i])) return i + 1;
+    if (filas[i].some(traeDato)) return null;
+  }
+  return null;
+}
+
 type Previa = { motivo: string | null; antesDeCabecera: boolean };
 
 /** El rol que NOMBRA una celda como título: forma exacta del diccionario o abreviatura MUY CLARA (SCRUM-1956i). */
@@ -491,7 +589,7 @@ function titulosDe(filas: string[][], n: number | null): string[] {
 
 /** La fila de títulos (`detectarCabecera`); si la elegida es la SEGUNDA mitad de unos títulos partidos, la primera. */
 function filaDeTitulos(filas: string[][]): number | null {
-  const n = detectarCabecera(filas);
+  const n = detectarCabecera(filas) ?? cabeceraGenerica(filas); // SCRUM-1956s
   return n != null && n >= 2 && continuaLosTitulos(filas, n - 1) ? n - 1 : n;
 }
 
@@ -512,6 +610,8 @@ function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
     if (RE_TOTALES.test(sinTildes(llenas[0]))) return { motivo: 'fila_de_totales', antesDeCabecera: false };
     const antes = filaCabecera != null && n < filaCabecera;
     if (antes && repiteLosTitulos(f, rolesCab)) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
+    // SCRUM-1956s · «Columna1;Columna2» encima de los títulos de verdad: otra fila de títulos.
+    if (antes && esFilaGenerica(f)) return { motivo: 'cabecera_repetida', antesDeCabecera: false };
     // Un título: antes de la cabecera, UNA celda y nada comprobable en ella.
     if (antes && llenas.length === 1 && !COMPROBABLES.some((r) => COMPROBADORES[r]!(llenas[0]))) {
       return { motivo: 'titulo', antesDeCabecera: true };
@@ -653,7 +753,43 @@ function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Pre
   for (const k of abreviadas) {
     if (!compiten.has(k.rol)) columnas[k.j] = { ...columnas[k.j], rol: k.rol, origen: 'abreviatura' };
   }
+
+  // SCRUM-1956s · Lo último: la columna del nombre, si lleva el teléfono (o el correo) en la misma celda.
+  const j = columnaDeNombreConDatos(columnas, datosDe);
+  if (j !== null) columnas[j] = { ...columnas[j], rol: 'nombre', origen: 'contenido' };
   return { columnas, decididasEnIgnorar };
+}
+
+/** SCRUM-1956s · ¿Trae la mayoría estricta de las celdas un teléfono o un correo y, aparte, un texto sin cifras? */
+function esColumnaJunta(datos: string[]): boolean {
+  return datos.filter((d) => /^\D+$/.test(separarNombre(d)?.nombre ?? '')).length * 2 > datos.length;
+}
+
+/** SCRUM-1956s · Una columna sin decidir que es texto a secas (letras y ninguna cifra, por mayoría): puede ser un nombre. */
+function esTextoSinDecidir(c: Columna, datos: string[]): boolean {
+  return c.rol === 'ignorar' && datos.filter((d) => /\p{L}/u.test(d) && !/\d/.test(d)).length * 2 > datos.length;
+}
+
+/**
+ * SCRUM-1956s · La columna del NOMBRE que trae el teléfono o el correo en la misma celda («Ana Gómez 600…»), o `null`.
+ * Un nombre a secas sigue sin adivinarse (SCRUM-1905); aquí hay algo que comprobar. Lo es si TODO esto:
+ *   ① no tiene título, o es uno genérico. Con otro («Comercial», «Portero») la columna dice qué es, y lo ve la persona;
+ *   ② no está decidida, o el contenido la dio por correo (que también valida con «Ana ana@…» y perdía el nombre);
+ *   ③ la mayoría estricta de sus celdas se separa (`separarNombre`) en un teléfono o un correo y un texto SIN cifras
+ *      (una dirección con su teléfono las lleva);
+ *   ④ es la ÚNICA así, y ninguna columna está decidida ya como nombre o apellidos;
+ *   ⑤ a su izquierda no hay un texto sin decidir: podría ser el nombre, y esto, una nota («llamar al 600…»).
+ * Sin estados, dudas ni textos nuevos: sale con origen `contenido` y la persona la cambia como cualquiera (ley ②).
+ */
+function columnaDeNombreConDatos(columnas: Columna[], datosDe: string[][]): number | null {
+  if (columnas.some((c) => c.rol === 'nombre' || c.rol === 'apellidos')) return null; // ④
+  const juntas = columnas.filter((c) => (c.cabecera === '' || esTituloGenerico(c.cabecera)) // ①
+    && (c.rol === 'ignorar' || (c.rol === 'correo' && c.origen === 'contenido')) // ②
+    && esColumnaJunta(datosDe[c.indice])); // ③
+  if (juntas.length !== 1) return null; // ④
+  const j = juntas[0].indice;
+  if (columnas.some((c) => c.indice < j && esTextoSinDecidir(c, datosDe[c.indice]))) return null; // ⑤
+  return j;
 }
 
 /** SCRUM-1956g · Los campos del cliente que ya llenan las columnas de cabecera RECONOCIDA, salvo la `excepto`. */
@@ -683,7 +819,8 @@ function nombreSinRepetir(nombres: string[], apellidos: string[]): string {
   return piezas.filter((_, i) => !sobra(i)).join(' ').replace(/\s+/g, ' ').trim();
 }
 
-function extraerCliente(f: string[], roles: Rol[]): Extraccion {
+/** `separa` (SCRUM-1956s): ¿se saca de la celda del nombre el teléfono o el correo que trae? */
+function extraerCliente(f: string[], roles: Rol[], separa: boolean): Extraccion {
   const nombres: string[] = [];
   const apellidos: string[] = [];
   const moviles: string[] = [];
@@ -699,16 +836,24 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
   let ciudad: string | null = null;
   let provincia: string | null = null;
 
-  const telefonos = (celda: string) => {
-    for (const t of telefonosDe(celda)) (t.movil ? moviles : fijos).push(t.numero);
+  const reparte = (tels: Telefono[]) => {
+    for (const t of tels) (t.movil ? moviles : fijos).push(t.numero);
+  };
+  const telefonos = (celda: string) => reparte(telefonosDe(celda));
+  // SCRUM-1956s · Lo que venía en la celda del nombre va DETRÁS de lo que traen sus propias columnas: manda la columna.
+  const delNombre: { telefonos: Telefono[]; correos: string[] }[] = [];
+  const nombreDe = (v: string): string => {
+    const junto = separa ? separarNombre(v) : null;
+    if (junto) delNombre.push(junto);
+    return junto?.nombre ?? v;
   };
 
   roles.forEach((rol, j) => {
     const v = (f[j] ?? '').trim();
     if (v === '' || rol === 'ignorar') return;
     switch (rol) {
-      case 'nombre': nombres.push(v); break;
-      case 'apellidos': apellidos.push(v); break;
+      case 'nombre': nombres.push(nombreDe(v)); break;
+      case 'apellidos': apellidos.push(nombreDe(v)); break;
       case 'telefono': telefonos(v); break;
       case 'correo': correos.push(...correosDe(v)); break;
       case 'contacto': correos.push(...correosDe(v)); telefonos(v); break;
@@ -741,6 +886,11 @@ function extraerCliente(f: string[], roles: Rol[]): Extraccion {
       case 'notas': notas.push(v); break;
     }
   });
+
+  for (const d of delNombre) {
+    reparte(d.telefonos);
+    correos.push(...d.correos);
+  }
 
   const unicos = (xs: string[]) => [...new Set(xs)];
   const [mobile = null, ...movilesDeMas] = unicos(moviles);
@@ -788,6 +938,11 @@ function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Colu
   const previa = clasificarPrevia(tabla, filaCabecera);
   const fuera = new Set(excluidas);
   const vistas = new Set<string>();
+  // SCRUM-1956s · «Exportado por soporte@…» encima de los títulos es una línea de señas, no un cliente con su correo: ahí
+  // la celda del nombre no se separa, y la fila sigue saliendo `rechazada: solo_nombre`. Sin fila de títulos, lo mismo
+  // con las filas de UNA celda de encima de la primera con dos, salvo que el nombre venga así en toda su columna.
+  const juntas = roles.some((r, j) => (r === 'nombre' || r === 'apellidos') && esColumnaJunta(celdasDeColumna(tabla, previa, j)));
+  const separaDesde = juntas ? 0 : tabla.filas.findIndex((f) => noVacias(f).length >= 2);
 
   const filas: FilaPlan[] = tabla.filas.map((f, i): FilaPlan => {
     const fila = i + 1;
@@ -796,7 +951,7 @@ function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Colu
     const p = previa[i];
     if (p.motivo) return { ...base, estado: 'ignorada', motivo: p.motivo };
 
-    const { cliente, dudas } = extraerCliente(f, roles);
+    const { cliente, dudas } = extraerCliente(f, roles, !p.antesDeCabecera && i >= separaDesde);
     if (p.antesDeCabecera) dudas.unshift({ motivo: 'antes_de_la_cabecera' });
     const conDudas = { ...base, dudas };
     // SCRUM-1956m · Un «nombre» sin ninguna letra ni cifra («---», la fila separadora de una tabla con «|») no es un nombre.
