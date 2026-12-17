@@ -55,6 +55,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { // El error de la ejecución se traga con un texto genérico.
     fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: "case 'fichero_distinto':", a: "case 'fichero_distinto_x':",
     cae: 'SCRUM-1905b · ⑤ 409 fichero_distinto al ejecutar → su texto y el botón vuelve' },
+  { // SCRUM-2050f · Un archivo que no es una hoja de cálculo sale con el texto genérico, sin decir qué hacer.
+    fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: "case 'formato_no_admitido':", a: "case 'formato_no_admitido_x':",
+    cae: 'SCRUM-2050f · ⑤ formato_no_admitido al analizar → su texto, que dice qué hacer' },
 ];
 
 // El motor de S1. Si no está en este árbol, cada caso que lo usa lo dice con su nombre.
@@ -273,6 +276,7 @@ const REUTILIZADOS = [
   '⬆ Importar clientes desde CSV o Excel', 'Continuar', 'Cerrar', '— o pega el contenido —', 'nombre;telefono;email',
   'Leyendo el archivo…', 'Importando…', 'No sabemos qué es esta columna. Elige un campo o déjala fuera.',
   'No hemos recibido ningún archivo. Vuelve a elegirlo.', 'No hemos podido leer el archivo.', 'No hemos podido importar el archivo.',
+  'Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.',
 ];
 
 test('SCRUM-1905b · ① los textos y rótulos REUTILIZADOS constan firmados en alguna ficha', async () => {
@@ -460,6 +464,17 @@ test('SCRUM-1905b · ⑤ demasiadas_filas al analizar → su texto con el máxim
   await body.querySelector('#imp-seguir').onclick();
   await espera();
   assert.equal(texto(body.querySelector('#imp-alert')), 'El archivo tiene más de 5000 filas. Pártelo en varios.');
+});
+
+test('SCRUM-2050f · ⑤ formato_no_admitido al analizar → su texto, que dice qué hacer', async () => {
+  const srv = servidor({ fallo: () => ({ status: 400, body: { error: 'formato_no_admitido' } }) });
+  const { ctx } = cargarDashboard(RAIZ, { red: srv.red, rol: 'admin' });
+  ctx.abrirImportadorVistaPrevia();
+  const body = ctx.document.body;
+  body.querySelector('#imp-pegar').value = 'Nombre;Teléfono\nAna;612345678';
+  await body.querySelector('#imp-seguir').onclick();
+  await espera();
+  assert.equal(texto(body.querySelector('#imp-alert')), 'Este archivo no lo podemos leer. Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.');
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════

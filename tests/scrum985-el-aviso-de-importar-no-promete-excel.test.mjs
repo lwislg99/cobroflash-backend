@@ -52,6 +52,8 @@ const EXCEL_PERMITIDO = [
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'o el <strong>.xlsx</strong> de tu Excel' },
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'accept=".csv,.txt,.xlsx"' },
   { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: "titulo: '⬆ Importar clientes desde CSV o Excel'" },
+  // SCRUM-2050f: el mismo texto firmado (SCRUM-2050 c.23629), en la pantalla de clientes.
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', fragmento: 'Guárdalo como Excel (.xlsx) o CSV y vuelve a subirlo.' },
   // SCRUM-2050: el importador de productos y proveedores. Su servidor lee `.xlsx` con el mismo `leerFichero`
   // (`importadorCatalogo/peticion.ts:41`). Inventario aprobado por el orquestador (17-dic-2026, r41).
   { fichero: 'public/dashboard/js/importadorCatalogo.js', fragmento: 'o el <strong>.xlsx</strong> de tu Excel' },
