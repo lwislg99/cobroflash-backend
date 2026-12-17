@@ -512,13 +512,23 @@ export type EstadoCobro = 'Pagado' | 'Parcial' | 'Pendiente';
  * faltaba — y la pestaña «Pagado» no lo enseñaba nunca, así que perseguía un pago que ya tenía.
  * Y no es un caso raro: es el camino nuevo (Trabajos sin presupuesto, SCRUM-51; y la factura
  * suelta de A0 los multiplica).
+ *
+ * 🔴 SCRUM-2016 p.2 · EL MAYOR, NO EL PRIMERO. Decidido por el fundador (opción A, SCRUM-2016
+ * c.23713): con los dos, manda el mayor de lo aceptado y lo facturado. Medido en +qa/46, trabajo 77:
+ * aceptado 1,21 €, facturado y cobrado 72,60 € → con «el primero» la ficha decía «Cobrado del todo
+ * 1,21 €» y avisaba de un cobro de más que era exactamente lo facturado. El tercer caso no cambia:
+ * sin ninguno de los dos, no hay eje. La MISMA regla la aplica la pantalla (`importesDeCobro`,
+ * jobCobroHuecos.js), para que la ficha y la lista no se contradigan.
  */
 export function importeDeReferencia(aceptado: unknown, facturado?: unknown): number | null {
+  let ref: number | null = null;
   const a = Number(aceptado);
-  if (Number.isFinite(a) && a > 0) return a;
+  if (Number.isFinite(a) && a > 0) ref = a;
   const f = Number(facturado);
-  if (Number.isFinite(f) && f > 0) return f;
-  return null;
+  if (Number.isFinite(f) && f > 0) {
+    if (ref === null || f > ref) ref = f;
+  }
+  return ref;
 }
 
 /**

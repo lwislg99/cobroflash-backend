@@ -1347,6 +1347,11 @@
 - **Causa:** `src/modules/system/app/routes/quoteDecisionEstilo.ts`, regla `.btn-share` (`background: #25D366; color: #fff`). El verde de WhatsApp no es un token de `DESIGN.md`; el primario de la casa es `#16a34a` (blanco encima ≈ 3,3:1, que tampoco llega a 4,5 en 15 px).
 - **Arreglo (S2, PENDIENTE; el orquestador lo dejó FUERA del PR de SCRUM-2062, c.23618):** decidir el color con `DESIGN.md` (texto oscuro sobre el verde de WhatsApp, o un verde más oscuro con blanco) y medirlo con el mismo banco. Es un cambio visual de una página pública: pasa por la Parte AB.
 
+### [ ] SCRUM-2040 (hallazgo) · A 390 px, la barra fija del editor de «Factura del trabajo» se monta sobre sus propios botones y tapa «+ Nuevo cliente»
+- **Síntoma (VISTO en yaqu.app el 16-dic-2026 por S4, +qa/46, trabajo 77, editor abierto desde la tira de SCRUM-2040, sin emitir; captura `D:/MILLONARIO/cobroFlash/qa-capturas/s4/scrum2040b-2-editor-tira-390.png`, fuera del repo):** a 390 px de ancho, en el paso 1 «Cliente», la barra fija de abajo pinta el «TOTAL 25,41 €» encima del botón «Ver documento» (las cifras y el rótulo se cruzan) y la propia barra cubre la fila «+ Nuevo cliente», que queda medio tapada y sin poder pulsarse entera. El botón de ayuda «?» flotante se apoya además sobre «Continuar». Solo se ha visto en esa anchura y en ese paso; no está medido en otras anchuras ni en el presupuesto normal.
+- **Causa:** sin medir. Los elementos son el pie del paso (`botonVerDocumento`, `public/dashboard/js/quotesView.js:2570`, con su CSS en `public/dashboard/css/styles.css:2384`, SCRUM-915e2) y el total de la barra fija del editor; a esa anchura no caben en una fila y el contenido no reserva el alto de la barra.
+- **Arreglo (PENDIENTE, sin tocar aquí; carril de pantalla, lo reparte el orquestador):** que a 390 px el total y los dos botones no se pisen y que el final del formulario quede por encima de la barra, medido con banco a 390 y 1440 y con la checklist AB6 (targets ≥ 44 px). No pide texto nuevo.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)

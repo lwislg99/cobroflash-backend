@@ -127,3 +127,76 @@ ese día. No es dinero y no se evita.
 - **scrum746** (punto de conexión nuevo que puede alcanzar producción sin comprobar el destino): dentro de Railway, el destino correcto ES la base del servicio, así que no se compara con una lista de no-producción. Se carga `_db-guard.mjs`, se exige que `DATABASE_URL` se pueda LEER (si no, sale 2 sin conectar) y se imprime `destino : host/base` sin llave, para que quien revisa la salida vea contra qué se corrió. Caso nuevo en ① y una mutación más en el catálogo.
 - **scrum775** (suelo que el censo no sabe leer, `args.ayuda`): `leerArgumentos` devolvía sus errores por un ayudante. Ahora cada `return` es un objeto literal con `ok` y `ayuda`.
 - En local, con la norma A6 (SCRUM-2075): 2016 + 746 + 775 + 237, 36/36 · `guards:entrada` 17/17 · los 5 de árbol entero 38/38. La tanda ancha la corre el CI.
+
+## SCRUM-2016b · punto 2 — «lo que falta por cobrar» se mide contra el MAYOR de lo aceptado y lo facturado (S4) · rama `scrum-2016-p2-falta-contra-facturado`
+
+**Medido contra:** `origin/main` = `7cc9fbe026b48c37258ae5ff049938576f1246f6` · 2026-12-17T16:13:35Z (cabecera `Date:` de GitHub).
+
+> S4, 16-dic-2026 (el rojo y el arreglo) y 17-dic-2026 (relevo: merge de main, mutaciones, guards, registro).
+> La rama se actualizó con `git merge origin/main` (`499436e49e38b25af468f2948207a1d7fb0cfc29`), sin conflictos:
+> main traía SCRUM-2077, que no toca ningún fichero de esta rama.
+
+A9: sin fallo que generalice — el relevo encontró el trabajo sin empujar en un solo árbol (`134726f8202c982851e4d4d6b2be5294ac166c80`, rojo; `8bd117ebb8f29ba3cf6a10279e25eaff2bfff7d2`, WIP) y lo terminó en ese mismo árbol, sin reset ni clean.
+
+**Skill UI:** cargada (`yaqu-premium-ui`, 17-dic-2026, antes de tocar nada más de la rama). Los cambios de `public/` son de CIFRA, no de forma: no hay clase, color, token ni texto nuevo.
+
+**Decisión:** del fundador, opción A (SCRUM-2016 c.23713, sobre la propuesta de S4 en c.23712). Lo que falta por cobrar se mide
+contra el MAYOR de lo aceptado y lo facturado. Tres decisiones de detalle, de S4, que el orquestador da por coherentes con A
+(encargo del 17-dic):
+
+1. **Cuentan todas las facturas del trabajo**, vengan de su presupuesto, de su parte o de su gasto (`facturasDelTrabajo`).
+   SCRUM-2015 dejó fuera las de parte y trabajo porque el cobrado no las veía, y dejó escrito que entrarían cuando las viera.
+   SCRUM-2016 p.1 (`recalcJobCobradoForJob`, #3627) ya las suma.
+2. **Las anuladas no cuentan.** Una anulada sumada subiría «lo que falta» con un dinero que nadie debe. Es lo mismo que suma
+   la pantalla (`facturasVigentes`, SCRUM-1272): la R1 netea su original sola y la anulada se salta.
+3. **El aviso de cobro de más conserva su cifra contra lo aceptado y solo cambia cuándo salta.** El literal firmado dice
+   «más de lo aceptado» (SCRUM-887 c.15697). Salta solo si lo cobrado tampoco cabe en lo facturado, y entonces su importe
+   sigue siendo lo cobrado menos lo aceptado. No hay texto nuevo.
+
+**El caso (medido en yaqu.app el 16-dic-2026, +qa/46, trabajo 77, solo GET):** aceptado 1,21 €, facturado y cobrado 72,60 €
+(la F260006, «Factura del trabajo» sin presupuesto). La ficha decía «Cobrado del todo 1,21 €» y avisaba de un cobro de
+71,39 € más de lo aceptado.
+
+**Arreglo, en los tres sitios, con la misma regla:**
+- `public/dashboard/js/jobCobroHuecos.js`: `importesDeCobro` devuelve `referencia = max(aceptado, facturado vigente)`,
+  `faltaPorCobrar` se mide contra ella y `cobradoDeMas(aceptado, cobrado, referencia)` usa la referencia como tope.
+- `public/dashboard/js/jobDetailView.js`: la franja del dinero lee `importesDeCobro` (pendiente, porcentaje, la cifra de
+  «Cobrado del todo» y el `aria-label` de la barra). La decisión no vive en la vista (SCRUM-831).
+- `src/modules/jobs/domain/job.service.ts`: `importeDeReferencia` devuelve el mayor, no el primero.
+- `src/modules/jobs/app/routes/jobs.routes.ts`: el eje del chip y de `importeReferencia` usa `facturasDelTrabajo`, y
+  `totalFacturadoDe` se salta las anuladas.
+- Re-especificados: `tests/scrum2015-factura-en-la-ficha.test.mjs` ④ (48,40 € y «Pendiente», como ese test dejó escrito
+  para cuando el cobrado viera las facturas sueltas) y `tests/scrum907-cobrado-de-mas.test.mjs` (factura = lo aceptado).
+
+No toca `recalcJobCobradoForJob`, el camino de cobro, la emisión, el esquema ni ningún texto.
+
+**Lo medido:**
+- `tests/scrum2016b-falta-contra-lo-facturado.test.mjs`: **rojo en la base** (`134726f82…` sobre a37d1acc2): 8 de 10 caen,
+  y la ficha montada del 77 dice «Cobrado del todo 1,21 €». Con el arreglo, 10/10.
+- Mutaciones: 6 de 6 mueren, ninguna ciega (base 10/10 antes; final 10/10 restaurado y recompilado). Incluye la del filtro
+  de anuladas del servidor y la del tope del aviso.
+- Vecinos (137 ficheros que nombran `jobCobroHuecos`, `importeDeReferencia`, `estadoCobro`, `jobDetailView`, `facturasDelTrabajo`,
+  SCRUM-1272 y el recálculo, sobre el árbol fusionado): 1151 tests, 1144 pasan, 0 fallan, 7 saltados (todos piden
+  `QA_DB_TEST` o `LIBRO_PG_URL`).
+- La suite entera no se corre en local (SCRUM-2075): la corre el CI.
+- `guards:entrada` 17/17 (187 tests). Los 5 de árbol entero + `scrum921c` + `scrum811c`: 81/81. `guards:visuales`: 43 de 43
+  verdes, 0 ciegos. `npm run pre-push`: el primer intento salió CIEGO (2) porque `guards:entrada` pasó su plazo de 90 s con la
+  máquina cargada (antes había tardado 49 s). El segundo, verde: 39 ficheros, 71,3 s, salida 0.
+- Sonda de verificación en yaqu.app: `docs/master/evidencias/SCRUM-2016/verificar-ficha-77.mjs`. Hace solo GET (aborta
+  cualquier otra petición) y comprueba el eje del servidor y la franja de la ficha. **Control positivo, 17-dic-2026, contra
+  producción SIN el arreglo** (`/version` = 7cc9fbe02…): sale 1 con `importeReferencia 1.21`, «Cobrado del todo» «1,21 €»,
+  la barra «Cobrado 72,60 € de 1,21 €» y el aviso «más de lo aceptado» presente. O sea, la sonda ve el defecto. Captura
+  `D:/MILLONARIO/cobroFlash/qa-capturas/s4/scrum2016b-ficha-trabajo-77-390-ANTES.png` (fuera del repo).
+
+Mutaciones: catálogo → `tests/scrum2016b-falta-contra-lo-facturado.test.mjs`
+
+**Resto (A18):**
+1. **Abrir el eje del chip depende del recálculo de p.1.** S1 dejó escrito arriba (Resto 1 del punto 1) que un trabajo con una
+   factura suelta cobrada ANTES de 83a449201 tiene `Job.totalCobrado` viejo hasta su próximo cobro. Con este cambio, ese
+   trabajo pasa de no tener chip a «Pendiente» o «Parcial». Lo cierra el guion `recalcular-cobrado-2016.mjs` (escritura en
+   producción, con su GO). Si ya se ha corrido, no queda nada. Si no, se corre antes de que este PR llegue a producción.
+2. El punto 3 (facturas de albarán sin presupuesto) sigue fuera.
+
+**En el mismo commit, de SCRUM-2040:**
+- La sonda con la que se verificó la tira en yaqu.app: `docs/master/evidencias/SCRUM-2040/verificar-tira-solo-gasto.mjs`.
+- La entrada en `docs/BUGS.md` del hallazgo de la barra fija a 390 px, que el orquestador pidió dentro de este PR.
