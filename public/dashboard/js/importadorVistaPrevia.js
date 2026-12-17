@@ -196,7 +196,7 @@
         '<div class="csv-dropzone-texto">',
         '📂 Arrastra tu fichero o <span class="csv-dropzone-enlace">haz click para elegirlo</span>',
         '</div>',
-        '<input type="file" id="imp-fichero" accept=".csv,.txt,.xlsx" hidden/>',
+        '<input type="file" id="imp-fichero" accept=".csv,.txt,.xlsx,.ods,.docx" hidden/>',
         '</div>',
         '<div class="csv-separador">— o pega el contenido —</div>',
         '<textarea id="imp-pegar" rows="4" placeholder="nombre;telefono;email" class="csv-pegar"></textarea>',

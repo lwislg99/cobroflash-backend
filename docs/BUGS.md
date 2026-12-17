@@ -1352,6 +1352,11 @@
 - **Causa:** sin medir. Los elementos son el pie del paso (`botonVerDocumento`, `public/dashboard/js/quotesView.js:2570`, con su CSS en `public/dashboard/css/styles.css:2384`, SCRUM-915e2) y el total de la barra fija del editor; a esa anchura no caben en una fila y el contenido no reserva el alto de la barra.
 - **Arreglo (PENDIENTE, sin tocar aquí; carril de pantalla, lo reparte el orquestador):** que a 390 px el total y los dos botones no se pisen y que el final del formulario quede por encima de la barra, medido con banco a 390 y 1440 y con la checklist AB6 (targets ≥ 44 px). No pide texto nuevo.
 
+### [ ] SCRUM-2050 (hallazgo) · A 390 px, la vista previa del importador corta «Referencia (SKU)» y el botón de los acentos se sale 2 px
+- **Síntoma (VISTO en yaqu.app el 17-dic-2026 por S2, +qa/46, versión `642198d55`, 390 × 844, guion `docs/master/evidencias/SCRUM-2050/qa-pantalla.mjs`):** (1) en «Importar productos», el desplegable de la columna enseña «Referencia (SKU)» cortado por la flecha; la opción se lee entera al abrirlo. (2) «¿Se ven raros los acentos? Probar de otra forma» acaba en x = 368 y la tabla de encima en x = 366: sobresale 2 px de su margen. La página no desborda (0 px medidos). A 1280 no pasa ninguna de las dos.
+- **Causa (leída en el CSS, sin medir):** (1) a esa anchura la columna baja a 150 px (`.imp-tabla th, .imp-tabla td`) y `.imp-rol` ocupa el 100 % con 13 px de relleno por lado. (2) `.imp-acentos` solo lleva margen: el botón no parte línea y mide lo que mide su texto. El importador de clientes usa las mismas clases.
+- **Arreglo (S2, PENDIENTE; el orquestador lo dejó FUERA del PR de SCRUM-2050f):** que el rótulo quepa y que el botón no pase del ancho del modal, medido a 390 en clientes, productos y proveedores. No pide texto nuevo.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)

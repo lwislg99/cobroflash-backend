@@ -18,11 +18,12 @@ const ESTADO = 'C:/Users/Admin/.yaqu-qa-2050-creados.json';
 const cookie = fs.readFileSync('C:/Users/Admin/.yaqu-qa-sesion.txt', 'utf8').trim().replace(/^pf_session=/, '').split(';')[0];
 const marca = Date.now().toString(36).toUpperCase();
 const fichero = (name, filas) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(filas.join('\n'), 'utf8') });
+// Sin ningún importe con coma: con «12,10» en la columna, el servidor ya sabe que «1.234» son miles y no pregunta.
 const PRODUCTOS = fichero('tarifa-qa.csv', [
   'Código;Producto;PVP;Coste',
-  `QA-${marca}-1;[QA-2050] Grifo ${marca} (prueba);12,10;8,00`,
-  `QA-${marca}-2;[QA-2050] Caldera ${marca} (prueba);1.234;900,00`,
-  `QA-${marca}-3;[QA-2050] Sin precio ${marca} (prueba);;1,00`,
+  `QA-${marca}-1;[QA-2050] Grifo ${marca} (prueba);12;8`,
+  `QA-${marca}-2;[QA-2050] Caldera ${marca} (prueba);1.234;900`,
+  `QA-${marca}-3;[QA-2050] Sin precio ${marca} (prueba);;1`,
 ]);
 const PROVEEDORES = fichero('proveedores-qa.csv', ['Proveedor;Email;Notas', `[QA-2050] Suministros ${marca} (prueba);qa2050d@example.com;Proveedor de prueba, no es real`]);
 
