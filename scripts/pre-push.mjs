@@ -102,6 +102,14 @@ export const LOS_QUE_TUMBAN = [
     porque: 'un sitio nuevo que crea factura sin censar' },
   { fichero: 'tests/scrum700-filtros-de-comentario.test.mjs', cayo: 1,
     porque: 'un test que filtra comentarios con su propia regex (y corta dentro de una cadena)' },
+  // SCRUM-2088 · Cayeron DESPUÉS de aquellos 30 runs; su `cayo` cuenta los runs que cita SCRUM-2088.md.
+  // `scrum1325` a secas no entra: ejecuta el bot de `dist/`, y aquí no hay dist (o hay uno viejo).
+  { fichero: 'tests/scrum846c-trinquete-instrumentos-con-caso.test.mjs', cayo: 2,
+    porque: 'un instrumento que mide (censar…, contar…, analizar…) sin ningún caso fabricado delante' },
+  { fichero: 'tests/scrum1325b-expresiones-sobre-texto-de-persona.test.mjs', cayo: 1,
+    porque: 'una expresión nueva sobre texto escrito por una persona, sin clasificar' },
+  { fichero: 'tests/scrum411-exports-inalcanzables.test.mjs', cayo: 1,
+    porque: 'un módulo de dominio o un export al que no llega nadie desde las entradas' },
 ];
 
 // El presupuesto que se midió (SCRUM-1933.md) es < 60 s en frío. El PLAZO del runner es más ancho, como

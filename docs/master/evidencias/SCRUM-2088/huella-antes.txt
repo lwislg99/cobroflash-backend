@@ -1,9 +1,12 @@
-analizar                       90cc7a3bd093 56157 B 2.4 s
-huerfanos censar               26873bf9bc7c 35841 B 2.6 s
-alcance censar                 a6041b28c87b 429011 B 3.5 s
-clasificador (todas las filas) a70cd496c92c 66135 B 3.2 s
+﻿analizar                       90cc7a3bd093 56157 B 2.6 s
+huerfanos censar               26873bf9bc7c 35841 B 2.3 s
+alcance censar                 a6041b28c87b 429011 B 3.4 s
+clasificador (todas las filas) a70cd496c92c 66135 B 3.0 s
    filas clasificadas 252
-quienLoImporta                 523cc06a6258 14 B 1.1 s
-llamadasEnTests                ca21ee9f4ed1 393 B 2.3 s
-   unidades 1965 de interfaz 447
-skill-ui (solo interfaz)       ae56df6ad23c 2920136 B 11.2 s
+quienLoImporta                 523cc06a6258 14 B 0.9 s
+llamadasEnTests                ca21ee9f4ed1 393 B 2.2 s
+   unidades 1966 de interfaz 447
+skill-ui (solo interfaz)       2e832bf1f666 2920217 B 10.8 s
+censo de instrumentos (846c)   c506883444b4 17523 B 4.4 s
+sus controles sembrados        5df7a67345b4 2127 B 0.0 s
+referencia movil (723)         990851404695 41676 B 4.3 s

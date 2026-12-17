@@ -742,8 +742,12 @@ const INDIRECTAS_DECLARADAS = [
   'tests/scrum2039b-apendice-al-final.test.mjs',
 ];
 
+// SCRUM-2088 · El censo del árbol se hace UNA vez y lo leen los dos casos: nada lo cambia entre medias.
+let censoDelArbol = null;
+const censoDeHoy = () => { censoDelArbol ??= censarReferenciaMovil(RAIZ); return censoDelArbol; };
+
 test('SCRUM-723 · SUELO del censo: lee, ve los git de verdad y sabe absolver a `merge-base`', () => {
-  const c = censarReferenciaMovil(RAIZ);
+  const c = censoDeHoy();
   // 🔴 SIN ESTO, «0 hallazgos» y «no supe mirar» son el mismo verde.
   assert.ok(c.escaneados > 400,
     '🔴 CIEGO: el censo sólo ha leído ' + c.escaneados + ' ficheros de `tests/` y `scripts/`');
@@ -837,7 +841,7 @@ test('SCRUM-723 · SUELO del censo: lee, ve los git de verdad y sabe absolver a 
 });
 
 test('SCRUM-723 · 🔴 quién compara contra una referencia MÓVIL, y cada uno con su motivo', () => {
-  const c = censarReferenciaMovil(RAIZ);
+  const c = censoDeHoy();
   const vistos = [...new Set(c.hallazgos.map((h) => h.ruta + ' [' + h.cmd + ']'))].sort();
   assert.deepEqual(vistos, [...HALLAZGOS_DECLARADOS].sort(),
     '🔴 HA CAMBIADO QUIÉN COMPARA CONTRA UN OBJETIVO MÓVIL.\n'

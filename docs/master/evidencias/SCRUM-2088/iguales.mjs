@@ -7,3 +7,5 @@ await t('analizar',()=>d.analizar(R)); const c=await t('huerfanos censar',()=>m.
 const filas=c.huerfanos||c.filas||Object.values(c).find(Array.isArray); let cl; await t('clasificador (todas las filas)',()=>{cl=s.clasificador(R);return filas.map(f=>cl(f.modulo,f.nombre));}); console.log('   filas clasificadas',filas.length);
 await t('quienLoImporta',()=>a.quienLoImporta(R,'src/modules/auth/domain/referral.service.ts','getReferralStats')); await t('llamadasEnTests',()=>a.llamadasEnTests(R,'borrarMerchant'));
 await t('skill-ui (solo interfaz)',()=>{const x=k.leerUnidades(R,'2026-09-22T23:59:59Z');console.log('   unidades',x.historia.length,'de interfaz',x.historia.filter(y=>y.ui.length).length);return [x.ciego,x.base,x.historia.map(y=>[y.id,y.instante,y.ui,y.nombraRegistro,y.ui.length?y.registros:null])];});
+const i=await import(pathToFileURL(R+'/scripts/verificacion-s5/censo-instrumentos-sin-caso.mjs')); await t('censo de instrumentos (846c)',()=>i.censoDeInstrumentos(R)); await t('sus controles sembrados',()=>i.controlNegativoSembrado());
+await t('referencia movil (723)',()=>r.censarReferenciaMovil(R));

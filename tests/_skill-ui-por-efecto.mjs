@@ -41,9 +41,9 @@ const LARGA = 30;
 
 const sinCr = (l) => l.replace(/\r$/, '');
 
-function git(raiz, args) {
+function git(raiz, args, entrada = '') {
   return execFileSync('git', args, {
-    cwd: raiz, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: raiz, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'], input: entrada,
   });
 }
 
@@ -101,7 +101,9 @@ export function parsearParches(crudo, unico = null) {
  * Devuelve `{ ciego, base, historia, pendiente }`:
  *   · `ciego`     — `null`, o el MOTIVO por el que no se pudo medir (y entonces lo demás va vacío);
  *   · `historia`  — las unidades de la cadena de primer padre de la base, posteriores al corte,
- *                   de la más nueva a la más vieja. TODAS, toquen o no la interfaz;
+ *                   de la más nueva a la más vieja. TODAS, toquen o no la interfaz. Las que no la
+ *                   tocan llevan `registros: null` = «no leído» (no «vacío»): nadie se lo pregunta,
+ *                   porque `veredictoDeUnidad` sale antes (SCRUM-2088);
  *   · `pendiente` — lo que va de la base al disco (la rama, o el PR en CI), o `null` si no hay
  *                   nada cambiado.
  *
@@ -131,7 +133,14 @@ export function leerUnidades(raiz, corteInstante) {
   const comun = ['log', '--first-parent', '--topo-order', '--diff-merges=first-parent', '--no-color',
     `--since-as-filter=${corteInstante}`];
   const nombres = parsearNombres(git(raiz, [...comun, '--name-only', '--format=%x01%H%x09%cI', base.sha]));
-  const parches = parsearParches(git(raiz, [...comun, '-U0', '-p', '--format=%x01%H', base.sha, '--', 'docs/master']));
+  // SCRUM-2088 · El parche se pide SÓLO de las unidades que tocan la interfaz (447 de 1.966 el
+  // 17-dic-2026), que son las únicas a las que se les mira el registro. Pedirlo de todas era la mayor
+  // parte del coste. Con la lista vacía no se pregunta: `git log --stdin` sin nada contesta por HEAD.
+  const esUi = (n) => n.ficheros.some((f) => RE_UI.test(f));
+  const idsUi = nombres.filter(esUi).map((n) => n.id);
+  const parches = idsUi.length ? parsearParches(git(raiz, ['log', '--no-walk=unsorted', '--stdin',
+    '--diff-merges=first-parent', '--no-color', '-U0', '-p', '--format=%x01%H', '--', 'docs/master'],
+  idsUi.join('\n') + '\n')) : new Map();
   // El corte lo aplica git (`--since-as-filter`) y NADIE más: un segundo filtro aquí sería una
   // guarda redundante, y con dos guardas ninguna mutación de una sola línea se puede cazar.
   const historia = nombres
@@ -139,7 +148,7 @@ export function leerUnidades(raiz, corteInstante) {
       id: n.id,
       instante: n.instante,
       ui: n.ficheros.filter((f) => RE_UI.test(f)),
-      registros: parches.get(n.id) || new Map(),
+      registros: esUi(n) ? (parches.get(n.id) || new Map()) : null,
       nombraRegistro: n.ficheros.some((f) => RE_REGISTRO.test(f)),
     }));
 

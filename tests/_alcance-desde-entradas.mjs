@@ -48,7 +48,7 @@
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ENTRADAS, entradasDeComando, importsDe, exportsDe, ficherosTs } from './_alcance-dominio.mjs';
+import { ENTRADAS, entradasDeComando, importsDe, exportsDe, ficherosTs, arbolTs } from './_alcance-dominio.mjs';
 import { grafoInterno, alcanceInterno, lineasDeDeclaracion, clave } from './_huerfanos-en-modulos-vivos.mjs';
 import { temporal, borrarTemporal } from './_temporal.mjs';
 
@@ -58,8 +58,7 @@ export const NO_SE_PUDO_DETERMINAR = 'NO_SE_PUDO_DETERMINAR';
 
 const rel = (raiz, p) => path.relative(raiz, p).split(path.sep).join('/');
 
-const leer = (ruta, codigo) =>
-  ts.createSourceFile(ruta, codigo ?? fs.readFileSync(ruta, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const leer = arbolTs;
 
 /**
  * Resuelve un especificador relativo al fichero real que designa (o `null`).
@@ -337,7 +336,9 @@ export function llamadasEnTests(raiz, nombre) {
   for (const f of fs.readdirSync(dir)) {
     if (!f.endsWith('.mjs')) continue;
     const ruta = path.join(dir, f);
-    const sf = leer(ruta, fs.readFileSync(ruta, 'utf8'));
+    const codigo = fs.readFileSync(ruta, 'utf8');
+    if (!codigo.includes(nombre)) continue; // sin el nombre en el texto no hay llamada que contar (SCRUM-2088)
+    const sf = leer(ruta, codigo);
     const lineas = [];
     const v = (n) => {
       if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === nombre) {
