@@ -52,9 +52,10 @@ con la salida idéntica (803 nodos, 11 páginas de 11). Tarda 23 s en la máquin
 
 ## Tests
 
-`tests/scrum2084-contraste-mide-en-reposo.test.mjs`, 6 casos con el medidor real del guard: el rojo falso a
+`tests/scrum2084-contraste-mide-en-reposo.test.mjs`, 7 casos. Seis usan el medidor real del guard: el rojo falso a
 mitad del fundido y su cura, el control positivo (texto flojo de verdad, también si entra con un fundido), lo
-que se revela al bajar, la redirección, lo infinito y lo que no para, y el cableado.
+que se revela al bajar, la redirección, lo infinito y lo que no para, y el cableado. El séptimo usa páginas fabricadas y corre sin navegador: lo pidió
+`scrum846c`, que cayó en el CI del PR #3733 (el `pre-push` no lo corre).
 
 Mutaciones: catálogo → `tests/scrum2084-contraste-mide-en-reposo.test.mjs`
 

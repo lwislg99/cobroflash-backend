@@ -164,6 +164,28 @@ test('SCRUM-2084 · una animación infinita no se espera, y lo que no para LANZA
   });
 });
 
+// Sin navegador: páginas de mentira, para la parte que corre en Node.
+test('SCRUM-2084 · con páginas fabricadas: devuelve lo medido, y sin reposo o con un error ajeno LANZA', async () => {
+  const medir = () => [];
+  assert.deepEqual(await medirEnReposo({ evaluate: async () => ({ medida: ['fila'] }) }, medir), ['fila']);
+  await assert.rejects(medirEnReposo({ evaluate: async () => ({ sinReposo: ['color', 'color'] }) }, medir, { topeMs: 7 }),
+    /no se quedó quieta en 7 ms \(en marcha: color\)/);
+
+  let veces = 0;
+  const seVa = (cuantas) => async () => {
+    veces += 1;
+    if (veces <= cuantas) throw new Error('Execution context was destroyed, most likely because of a navigation.');
+    return { medida: ['destino'] };
+  };
+  assert.deepEqual(await medirEnReposo({ evaluate: seVa(1) }, medir), ['destino']);
+  assert.equal(veces, 2, 'una redirección: se empieza de nuevo una vez');
+  veces = 0;
+  await assert.rejects(medirEnReposo({ evaluate: seVa(Infinity) }, medir), /context was destroyed/);
+  assert.equal(veces, 4, 'una página que redirige sin parar no se reintenta para siempre');
+  veces = 0;
+  await assert.rejects(medirEnReposo({ evaluate: async () => { veces += 1; throw new Error('otra cosa'); } }, medir), /otra cosa/);
+  assert.equal(veces, 1, 'un error que no es una redirección no se reintenta ni se calla');
+});
 test('SCRUM-2084 · el guard mide SIEMPRE por `medirEnReposo`, sin plazo fijo, y /consultoria sigue dentro', () => {
   const usos = [];
   let plazos = 0;
