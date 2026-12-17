@@ -38,6 +38,7 @@ import { validarNifEspanol, normalizarNif } from '../../../../core/validation/ni
 import { completarSinLanzar, type Cerebro } from '../../../../core/cerebro/cerebro';
 import { sinTildes } from '../../../../core/texto/sinTildes';
 import { CABECERAS_EN_OTROS_IDIOMAS } from './cabecerasOtrosIdiomas';
+import { leerOdsODocx } from './odsYDocx';
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 
@@ -49,7 +50,7 @@ export const ROLES = [
 export type Rol = (typeof ROLES)[number];
 
 export type Tabla = {
-  origen: 'csv' | 'xlsx';
+  origen: 'csv' | 'xlsx' | 'ods' | 'docx';
   codificacion: Codificacion | null;
   /** Todas las filas del fichero, en orden; la fila N de la hoja es `filas[N-1]`. */
   filas: string[][];
@@ -124,8 +125,13 @@ export type Plan = {
 
 // ── Lectura ────────────────────────────────────────────────────────────────────
 
-/** Lee un .xlsx (por la FIRMA, no por la extensión) o un CSV/texto, sin perder ninguna fila. */
+/**
+ * Lee un .xlsx, un .ods, un .docx (por el CONTENIDO, no por la extensión) o un CSV/texto, sin perder ninguna
+ * fila. Lanza `FormatoNoAdmitido` con lo que no es una tabla que sepamos leer (SCRUM-1956t).
+ */
 export async function leerFichero(bytes: Buffer, codificacion?: Codificacion): Promise<Tabla> {
+  const otro = leerOdsODocx(bytes);
+  if (otro) return { origen: otro.origen, codificacion: null, filas: recortarCola(otro.filas) };
   if (pareceXlsx(bytes)) {
     const hoja = await readSheet(bytes);
     const filas = hoja.map((fila) => fila.map(celdaXlsx));

@@ -1,0 +1,36 @@
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url';
+const R = 'D:/yaqu-wt/s1-17dic-importador/'; const req = createRequire(R + 'package.json');
+const { leerFichero, analizar } = req(R + 'dist/modules/system/domain/importadorClientes/motor.js');
+const { crearCerebro } = req(R + 'dist/core/cerebro/cerebro.js');
+const sx = JSON.parse(fs.readFileSync(R + 'node_modules/saxen/package.json')); const ent = sx.exports?.['.']?.import ?? sx.exports?.import ?? sx.exports?.['.']?.default ?? sx.module ?? sx.main;
+const { Parser } = await import(pathToFileURL(R + 'node_modules/saxen/' + (typeof ent === 'string' ? ent : ent.default)).href);
+// ZIP de prueba y lector mínimo (zlib de Node)
+const zip = (fs_) => { const a = [], c = []; let o = 0; for (const [n, t] of fs_) { const d = Buffer.from(t), z = zlib.deflateRawSync(d), nb = Buffer.from(n), crc = zlib.crc32(d);
+  const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(8, 8); h.writeUInt32LE(crc, 14); h.writeUInt32LE(z.length, 18); h.writeUInt32LE(d.length, 22); h.writeUInt16LE(nb.length, 26);
+  const k = Buffer.alloc(46); k.writeUInt32LE(0x02014b50, 0); k.writeUInt16LE(20, 6); k.writeUInt16LE(8, 10); k.writeUInt32LE(crc, 16); k.writeUInt32LE(z.length, 20); k.writeUInt32LE(d.length, 24); k.writeUInt16LE(nb.length, 28); k.writeUInt32LE(o, 42);
+  a.push(h, nb, z); c.push(k, nb); o += 30 + nb.length + z.length; } const cd = Buffer.concat(c), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(fs_.length, 8); e.writeUInt16LE(fs_.length, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(o, 16); return Buffer.concat([...a, cd, e]); };
+const entrada = (b, n) => { let e = b.length - 22; while (e >= 0 && b.readUInt32LE(e) !== 0x06054b50) e--; let p = b.readUInt32LE(e + 16); for (let i = b.readUInt16LE(e + 10); i > 0; i--) { const l = b.readUInt16LE(p + 28); if (b.toString('utf8', p + 46, p + 46 + l) === n) { const q = b.readUInt32LE(p + 42), ini = q + 30 + b.readUInt16LE(q + 26) + b.readUInt16LE(q + 28), x = b.subarray(ini, ini + b.readUInt32LE(p + 20)); return (b.readUInt16LE(p + 10) ? zlib.inflateRawSync(x, { maxOutputLength: 50e6 }) : x).toString('utf8'); } p += 46 + l + b.readUInt16LE(p + 30) + b.readUInt16LE(p + 32); } return null; };
+const tablaXml = (xml, T) => { const filas = []; let f = null, c = null, rep = 1; const p = new Parser();
+  p.on('openTag', (n, at) => { if (n === T.fila) f = []; else if (T.celda.includes(n)) { c = ''; rep = Math.min(Number(at()[T.rep] ?? 1), 200); } else if (n === T.parrafo && c) c += '\n'; });
+  p.on('text', (v, dec) => { if (c !== null) c += dec(v); });
+  p.on('closeTag', (n) => { if (T.celda.includes(n) && f) { for (let i = 0; i < rep; i++) f.push(c); c = null; } else if (n === T.fila) { while (f.length && f.at(-1).trim() === '') f.pop(); filas.push(f); f = null; } });
+  p.parse(xml); return filas; };
+const D = [['Nombre', 'Teléfono', 'Dirección'], ['Ana Gómez', '000550101', 'C/ Mayor 1'], ['Eva & Hijos', '000550102', 'Plaza Real 3'], ['Luis Pardo', '000550103', 'Avda. Sur 2']];
+const esc = (s) => s.replace(/&/g, '&amp;');
+const ods = zip([['mimetype', 'application/vnd.oasis.opendocument.spreadsheet'], ['content.xml', `<?xml version="1.0"?><office:document-content xmlns:office="o" xmlns:table="t" xmlns:text="x"><office:body><office:spreadsheet><table:table>${D.map((f) => `<table:table-row>${f.map((c) => `<table:table-cell><text:p>${esc(c)}</text:p></table:table-cell>`).join('')}<table:table-cell table:number-columns-repeated="16381"/></table:table-row>`).join('')}</table:table></office:spreadsheet></office:body></office:document-content>`]]);
+const docx = zip([['word/document.xml', `<?xml version="1.0"?><w:document xmlns:w="w"><w:body><w:tbl>${D.map((f) => `<w:tr>${f.map((c) => `<w:tc><w:p><w:r><w:t>${esc(c)}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr>`).join('')}</w:tbl></w:body></w:document>`]]);
+const PDF = req('pdfkit'); const pdf = await new Promise((ok) => { const d = new PDF(), b = []; d.on('data', (x) => b.push(x)); d.on('end', () => ok(Buffer.concat(b))); D.forEach((f, i) => f.forEach((c, j) => d.text(c, 50 + j * 170, 60 + i * 20, { lineBreak: false }))); d.end(); });
+const xls = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(504), Buffer.from(D.flat().join('\0'), 'latin1')]); // solo la FIRMA de un .xls: no es un libro real
+const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]), Buffer.from('JFIF\0'), Buffer.from(Array.from({ length: 3000 }, (_, i) => (i * 7919) % 256))]);
+const res = (p) => `${p.recuento.importar} a importar, ${p.recuento.rechazadas} rechazadas, ${p.recuento.ignoradas} ignoradas`;
+console.log('node', process.version, '\nHOY (leerFichero + analizar, lo que hace la ruta de clientes):');
+for (const [n, b] of Object.entries({ ods, docx, pdf, 'xls (solo firma)': xls, 'jpg (sintético)': jpg })) { try { const t = await leerFichero(b); console.log(`  ${n}: origen ${t.origen}, ${t.filas.length} filas · ${res(await analizar(t, { cerebro: crearCerebro() }))}`); } catch (e) { console.log(`  ${n}: LANZA → la ruta contesta 500 · ${String(e.message).slice(0, 90)}`); } }
+console.log('PROTOTIPO con zlib de Node + saxen (ya instalado):');
+const T = { ods: { x: 'content.xml', fila: 'table:table-row', celda: ['table:table-cell', 'table:covered-table-cell'], rep: 'table:number-columns-repeated', parrafo: 'text:p' }, docx: { x: 'word/document.xml', fila: 'w:tr', celda: ['w:tc'], rep: '-', parrafo: 'w:p' } };
+for (const [n, b] of [['ods', ods], ['docx', docx]]) { const filas = tablaXml(entrada(b, T[n].x), T[n]); const p = await analizar({ origen: 'xlsx', codificacion: null, filas }, { cerebro: crearCerebro() }); console.log(`  ${n}: filas iguales a las de origen: ${JSON.stringify(filas) === JSON.stringify(D)} · ${res(p)}`); }
+console.log('REALES (hechos con LibreOffice):'); const M = import.meta.dirname + '/muestras/';
+const D2 = D.map((f, i) => (i ? [f[0], `+34 000 550 10${i}`, f[2]] : f));
+for (const n of ['clientes.ods', 'tabla.docx', 'clientes.xls', 'tabla.doc']) { if (!fs.existsSync(M + n)) { console.log(`  ${n}: NO SE CREÓ`); continue; } const b = fs.readFileSync(M + n);
+  try { const t = await leerFichero(b); console.log(`  hoy · ${n}: ${t.filas.length} filas de basura · ${res(await analizar(t, { cerebro: crearCerebro() }))}`); } catch (e) { console.log(`  hoy · ${n}: LANZA → 500 · ${String(e.message).slice(0, 60)}`); }
+  const k = n.split('.')[1]; if (!T[k]) continue; const filas = tablaXml(entrada(b, T[k].x), T[k]); const u = filas.filter((x) => x.length); const p = await analizar({ origen: 'xlsx', codificacion: null, filas }, { cerebro: crearCerebro() });
+  console.log(`  prototipo · ${n}: con contenido igual al origen: ${JSON.stringify(u) === JSON.stringify(D2)} · ${filas.length} filas · ${res(p)}`); if (JSON.stringify(u) !== JSON.stringify(D2)) console.log('     ', JSON.stringify(u).slice(0, 300)); }

@@ -4,6 +4,7 @@
 // así lo que se ejecuta no puede ser otra cosa que lo que la persona vio. No escribe nada.
 import { createHash } from 'node:crypto';
 import { leerFichero, type Tabla } from '../importadorClientes/motor';
+import { FormatoNoAdmitido } from '../importadorClientes/odsYDocx';
 import type { Codificacion } from '../importarClientes.service';
 import { analizarCatalogo, mapeoValido, planConMapeo, type Ficha, type Plan } from './motor';
 import type { OpcionesDeTarifa } from './productos';
@@ -16,11 +17,6 @@ export type Preparada<R extends string, D> =
 
 const no = (status: number, error: string, max?: number) => ({ ok: false as const, status, error, ...(max ? { max } : {}) });
 
-/** Un Excel de los de antes (.xls) o un PDF: leídos como texto darían una tabla de basura. */
-function formatoNoAdmitido(b: Buffer): boolean {
-  return b.subarray(0, 4).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0])) || b.subarray(0, 4).toString('latin1') === '%PDF';
-}
-
 export async function prepararImportacion<R extends string, D>(
   body: unknown, fichaDe: (o: OpcionesDeTarifa) => Ficha<R, D>, para: 'analizar' | 'ejecutar',
 ): Promise<Preparada<R, D>> {
@@ -30,7 +26,6 @@ export async function prepararImportacion<R extends string, D>(
   const huella = createHash('sha256').update(bytes).digest('hex');
   // La huella ata la ejecución al fichero que la persona VIO en la vista previa.
   if (para === 'ejecutar' && b.huella !== huella) return no(409, 'fichero_distinto');
-  if (formatoNoAdmitido(bytes)) return no(400, 'formato_no_admitido');
 
   const { iva = null, decimal = null, excluidas = [], mapeo } = b;
   if (iva !== null && !(typeof iva === 'number' && iva > 0 && iva < 1)) return no(400, 'iva_no_valido');
@@ -38,7 +33,7 @@ export async function prepararImportacion<R extends string, D>(
   if (!Array.isArray(excluidas) || !excluidas.every((n) => Number.isInteger(n))) return no(400, 'excluidas_no_validas');
 
   let tabla: Tabla;
-  try { tabla = await leerFichero(bytes, b.codificacion as Codificacion | undefined); } catch { return no(400, 'fichero_ilegible'); }
+  try { tabla = await leerFichero(bytes, b.codificacion as Codificacion | undefined); } catch (e) { return no(400, e instanceof FormatoNoAdmitido ? 'formato_no_admitido' : 'fichero_ilegible'); }
   if (tabla.filas.length === 0) return no(400, 'fichero_vacio');
   if (tabla.filas.length > MAX_FILAS) return no(400, 'demasiadas_filas', MAX_FILAS);
 
