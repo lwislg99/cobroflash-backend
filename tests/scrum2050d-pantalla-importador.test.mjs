@@ -110,7 +110,7 @@ const seVe = (body, sel) => { const n = body.querySelector(sel); return !!n && !
 const pregunta = (body, id) => {
   const h = body.querySelector(`#imp-q-${id}`);
   return h.querySelector('.segmented-legend')
-    ? { texto: texto(h.querySelector('.segmented-legend')), respuestas: h.querySelectorAll('.segmented-text').map(texto), radios: h.querySelectorAll('.segmented-input') }
+    ? { texto: texto(h.querySelector('.segmented-legend')), respuestas: h.querySelectorAll('.segmented-option').map((o) => textoDeNodo(o).replace(/ +/g, ' ').trim()), radios: h.querySelectorAll('.segmented-input') }
     : null;
 };
 async function contestar(body, id, n) { const r = pregunta(body, id).radios[n]; r.checked = true; await r.onchange(); await espera(); }
@@ -181,8 +181,8 @@ test('SCRUM-2050d · ① todo lo que pinta la pantalla consta en su ficha firmad
   assert.deepEqual(delLote.filter((t) => !rotulos.includes(t)), [], '🔴 textos que no constan en la ficha del 17-dic');
 
   const error = (cod, f = F.productos) => T.textoError(f, { data: { error: cod, max: '{max}' } }, false);
-  const deLaFirma = [P.tipo('{cabecera}'), P.conIva, P.sinIva, P.iva, P.punto('{valor}'),
-    P.miles('{valor leído como miles}'), P.decimales('{valor leído como decimal}'), error('mapeo_no_valido', F.proveedores),
+  const deLaFirma = [P.llevanIva('{cabecera}'), P.conIva, P.sinIva, P.iva, P.punto('{valor}'),
+    P.miles('{valor leído como miles} €'), P.decimales('{valor leído como decimal} €'), error('mapeo_no_valido', F.proveedores),
     ...['sin_fichero', 'formato_no_admitido', 'fichero_ilegible', 'fichero_vacio', 'demasiadas_filas', 'mapeo_no_valido',
       'excluidas_no_validas', 'iva_no_valido', 'decimal_no_valido', 'fichero_distinto'].map((c) => error(c))];
   assert.deepEqual(deLaFirma.filter((t) => !preguntas.includes(t)), [], '🔴 textos que no son los de SCRUM-2050 c.23629');
@@ -260,7 +260,8 @@ test('SCRUM-2050d · ③ «1.234»: se pregunta con SU valor, y cada respuesta e
     const b = await abrir('productos', 'Nombre;Precio\nCaldera;1.234\nTubo;15');
     const q = pregunta(b.body, 'decimal');
     assert.equal(q.texto, 'En “1.234”, ¿el punto separa los miles o los decimales?');
-    assert.deepEqual(q.respuestas, ['Miles: 1234 €', 'Decimales: 1,234 €']);
+    // `Intl` separa el símbolo con un espacio duro; aquí se compara lo que se LEE.
+    assert.deepEqual(q.respuestas.map((t) => t.replace(/\s/g, ' ')), ['Miles: 1.234,00 €', 'Decimales: 1,234 €']);
     assert.equal(seVe(b.body, '#imp-recuento'), false);
     await contestar(b.body, 'decimal', n);
     assert.equal(b.peticiones.at(-1).cuerpo.decimal, decimal);

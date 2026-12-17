@@ -444,7 +444,10 @@ test('SCRUM-698 · CONTROL POSITIVO: las vistas que ya se montaban dan los MISMO
   // VISTA, POR IDENTIDAD: `button.btn-secondary.barra-seleccion-eliminar` «Eliminar seleccionados» en la
   // barra de selección, hermano del bloque de etiquetar (firmado, SCRUM-1656 c.23198 nº52 R1; delegación
   // en c.23260). Oculto con cero marcados; rol admin del banco, al técnico no se le pinta. 1 = todo el delta.
-  for (const [vista, nodos] of [['renderQuotesView', 269], ['renderProductsView', 176],
+  // SCRUM-2050d · 17-dic-2026 · `renderProductsView` 176 → 175, y las otras tres intactas. Lo mueve la VISTA, POR
+  // IDENTIDAD: sale el `input[type=file]` oculto del importador CSV viejo; el nuevo elige el fichero dentro de su
+  // modal, que no se monta hasta pulsar el botón. 1 = todo el delta.
+  for (const [vista, nodos] of [['renderQuotesView', 269], ['renderProductsView', 175],
     ['renderCustomersView', 90], ['renderHomeView', 151]]) {
     const r = await pintarVista(cargarDashboard(RAIZ), vista);
     assert.equal(r.error, null, `🔴 ${vista} ha dejado de montarse: ${r.error}`);

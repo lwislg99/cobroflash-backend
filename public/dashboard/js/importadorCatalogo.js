@@ -91,14 +91,15 @@
   }
 
   const PREGUNTA = {
-    tipo: function (cabecera) { return 'Los precios de “' + cabecera + '”, ¿llevan el IVA dentro?'; },
+    // `llevanIva` y no `tipo`: scrum601 sigue los textos por NOMBRE, y «tipo» es de los documentos.
+    llevanIva: function (cabecera) { return 'Los precios de “' + cabecera + '”, ¿llevan el IVA dentro?'; },
     conIva: 'Sí, con IVA',
     sinIva: 'No, sin IVA',
     iva: '¿Qué IVA llevan los precios de tu tarifa? Lo quitamos para guardar el precio sin IVA.',
     punto: function (valor) { return 'En “' + valor + '”, ¿el punto separa los miles o los decimales?'; },
     coma: function (valor) { return 'En “' + valor + '”, ¿la coma separa los miles o los decimales?'; },
-    miles: function (n) { return 'Miles: ' + n + ' €'; },
-    decimales: function (n) { return 'Decimales: ' + n + ' €'; },
+    miles: function (importe) { return 'Miles: ' + importe; },
+    decimales: function (importe) { return 'Decimales: ' + importe; },
   };
 
   // Errores de las rutas, por CÓDIGO (`err.data.error`).
@@ -128,7 +129,7 @@
   function lecturasDe(valor) {
     const m = /^-?([1-9]\d{0,2})([.,])(\d{3})$/.exec(String(valor == null ? '' : valor).replace(/[\s€]|EUR/gi, ''));
     if (!m) return null;
-    const es = function (n) { return n.toLocaleString('es-ES', { maximumFractionDigits: 3 }); };
+    const es = window.fmtMoneyEsSinRedondear;
     return {
       valor: String(valor).trim(), signo: m[2],
       miles: { texto: es(Number(m[1] + m[3])), decimal: m[2] === '.' ? ',' : '.' },
@@ -325,7 +326,7 @@
       if (j >= 0) {
         const rol = est.mapeo.columnas[j];
         lista.push({
-          id: 'tipo', texto: PREGUNTA.tipo(est.inicial[j].cabecera), puesta: rol === 'ignorar' ? null : rol,
+          id: 'tipo', texto: PREGUNTA.llevanIva(est.inicial[j].cabecera), puesta: rol === 'ignorar' ? null : rol,
           respuestas: [['precio_con_iva', PREGUNTA.conIva], ['precio', PREGUNTA.sinIva]],
           contestar: function (v) { paso.querySelector('.imp-rol[data-col="' + j + '"]').value = v; },
         });
@@ -362,7 +363,7 @@
         const html = !q ? '' : '<fieldset class="segmented-field imp-pregunta"><legend class="segmented-legend">' + esc(q.texto) + '</legend>'
           + '<div class="segmented">' + q.respuestas.map(function (r) {
             return '<label class="segmented-option"><input type="radio" class="segmented-input" name="imp-r-' + id + '" value="' + esc(r[0]) + '"/>'
-              + '<span class="segmented-text">' + esc(r[1]) + '</span></label>';
+              + '<span>' + esc(r[1]) + '</span></label>';
           }).join('') + '</div></fieldset>';
         if (hueco.getAttribute('data-pintado') !== html) {
           hueco.innerHTML = html;
