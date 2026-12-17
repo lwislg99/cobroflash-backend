@@ -61,6 +61,24 @@ const facturasVigentes = (job) => {
     && !rectificadas.has(inv.id));
 };
 
+/**
+ * SCRUM-2016c · LO QUE UNA FACTURA CUENTA EN ESTE TRABAJO. Una recapitulativa junta albaranes de varios
+ * trabajos, y en cada uno cuenta solo su parte (decisión del fundador, SCRUM-2016 c.23713). El reparto lo
+ * hace el servidor (`parteDelTrabajo`); aquí no se calcula. Sin el campo, el total, como siempre. Un CERO
+ * es una parte, no un dato que falte.
+ */
+const importeEnElTrabajo = (inv) => (inv && typeof inv.parteDelTrabajo === 'number'
+  ? num(inv.parteDelTrabajo)
+  : num(inv && inv.total));
+
+/** ¿Es de este trabajo solo una parte de la factura? En céntimos: los dos importes vienen a dos decimales. */
+const juntaVariosTrabajos = (inv) => Math.round(importeEnElTrabajo(inv) * 100) !== Math.round(num(inv && inv.total) * 100);
+
+/** La nota de su fila. Literal firmado; `importeTexto` llega ya formateado. */
+function avisoVariosTrabajos(importeTexto) {
+  return 'Junta varios trabajos: ' + importeTexto + ' son de este.'; // APROBADO por el orquestador por delegación del fundador el 17-dic-2026 (SCRUM-1656 comentario 23750)
+}
+
 /** Importe de un albarán. `totales` solo tiene contenido en modo VALORADO (serializeAlbaran). */
 const importeAlbaran = (alb) => num(alb && alb.totales && alb.totales.total);
 
@@ -92,7 +110,7 @@ function importesDeCobro(job) {
   let facturado = 0;
   // SCRUM-1272: sin anuladas ni pares rectificados (la R1 netea su original a cero, así que el total
   // es el mismo que sumándolos; lo que cambia es que una ANULADA ya no cuenta como facturada).
-  for (const inv of facturasVigentes(job)) facturado += num(inv && inv.total);
+  for (const inv of facturasVigentes(job)) facturado += importeEnElTrabajo(inv);
 
   // SCRUM-2016 p.2 · DECIDIDO por el fundador (opción A, SCRUM-2016 c.23713): lo que falta se mide
   // contra el MAYOR de lo aceptado y lo facturado. Solo contra lo aceptado, el trabajo 77 de +qa
@@ -271,7 +289,7 @@ function huecosDeCobro(job) {
   // SCRUM-1272: una anulada o una rectificada no es dinero que el cliente deba.
   for (const inv of facturasVigentes(job)) {
     if (!inv || String(inv.status).toLowerCase() === 'paid') continue;
-    const t = num(inv.total);
+    const t = importeEnElTrabajo(inv); // SCRUM-2016c: no se reclama aquí el dinero de otro trabajo
     if (t > 0) facturadoSinCobrar += t;
   }
   if (facturadoSinCobrar > 0) {
@@ -347,7 +365,13 @@ if (typeof window !== 'undefined') {
   window.seccionCobroVisible = seccionCobroVisible;
   window.HUECOS_COBRO = HUECOS_COBRO;
   window.avisoCobradoDeMas = avisoCobradoDeMas;
+  window.importeEnElTrabajo = importeEnElTrabajo;
+  window.juntaVariosTrabajos = juntaVariosTrabajos;
+  window.avisoVariosTrabajos = avisoVariosTrabajos;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { importesDeCobro, huecosDeCobro, seccionCobroVisible, HUECOS_COBRO, avisoCobradoDeMas };
+  module.exports = {
+    importesDeCobro, huecosDeCobro, seccionCobroVisible, HUECOS_COBRO, avisoCobradoDeMas,
+    importeEnElTrabajo, juntaVariosTrabajos, avisoVariosTrabajos,
+  };
 }

@@ -91,6 +91,10 @@ const POR_2008 = 'S4 · SCRUM-2008';
 // la respuesta «opcion-1» del fundador a `decision-2014-facturar`, que firma T1 «Abrir factura», T2 «Del trabajo … · n
 // partes · m gastos» y T3 «Cambiar lo elegido». Es lo que dicen las marcas de presupuestoDelTrabajo.js.
 const POR_2040 = 'S4 · SCRUM-2040';
+// SCRUM-2016c · leído con getJiraIssue el 17-dic-2026: c.23750 es de SCRUM-1656 y firma «Junta varios trabajos:
+// {parteDelTrabajo} son de este.» para la fila de la factura en la ficha del trabajo. Es lo que dice la marca de
+// `avisoVariosTrabajos` (jobCobroHuecos.js).
+const POR_2016C = 'S4 · SCRUM-2016 p.3';
 
 export const PARES_LEIDOS = Object.freeze([
   { ticket: 299, comentario: 12188, leido: '2026-10-24', por: POR_1511G },
@@ -153,4 +157,5 @@ export const PARES_LEIDOS = Object.freeze([
   { ticket: 2008, comentario: 23359, leido: '2026-12-15', por: POR_2008 },
   { ticket: 2014, comentario: 23410, leido: '2026-12-16', por: POR_2040 },
   { ticket: 2040, comentario: 23636, leido: '2026-12-16', por: POR_2040 },
+  { ticket: 1656, comentario: 23750, leido: '2026-12-17', por: POR_2016C },
 ].map(Object.freeze));

@@ -4,7 +4,7 @@
 import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
 import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
-import type { Prisma } from '@prisma/client'; // SCRUM-717b: los tipos SALEN del select
+import { Prisma } from '@prisma/client'; // SCRUM-717b: los tipos SALEN del select · SCRUM-2016c: y `Prisma.Decimal`, para sumar
 import type { Job } from '@prisma/client'; // SCRUM-717d: sin `select`, la consulta devuelve el MODELO
 import { requireRole } from '../../../../core/http/authMiddleware'; // SCRUM-55 (S1: dinero = admin)
 import { canalDeWhatsApp } from '../../../../core/contacto/canalDeWhatsApp'; // SCRUM-1171
@@ -22,6 +22,7 @@ import { facturarTrabajo } from '../../../invoicing/domain/facturaDelTrabajo'; /
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../domain/accesoAlTrabajo'; // SCRUM-1706: los tres ejes, también en `/:id`
 import { canTransition, estadoCobroFor, importeDeReferencia, JOB_TIPOS_OPERACION } from '../../domain/job.service';
 import { facturasPorSuDocumento, juntarFacturas, type FacturaPorDocumento } from '../../domain/facturasPorSuDocumento'; // SCRUM-2015
+import { facturasDeAlbaran } from '../../domain/facturasDeAlbaran'; // SCRUM-2016c
 import { recordAudit, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../../system/audit.service'; // SCRUM-66 · SCRUM-207 · SCRUM-206b
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo } from '../../../quotes/domain/billingPlan';
 import { buildBillingPlanView } from '../../../quotes/domain/billingPlanView'; // SCRUM-34
@@ -214,6 +215,11 @@ type JobRefs = {
    * la lista no las veía, y la ficha tampoco. Tres consultas para las 200 filas, no tres por fila.
    */
   facturasPorDocumento: Map<number, FacturaPorDocumento[]>;
+  /**
+   * SCRUM-2016c · LAS DE ALBARÁN SIN PRESUPUESTO (la parcial y la recapitulativa), en lote y cada una con
+   * la parte que es de ese trabajo: una recapitulativa junta albaranes de varios.
+   */
+  facturasDeAlbaranes: Awaited<ReturnType<typeof facturasDeAlbaran>>;
 };
 const operarioKey = (merchantId: number, operarioId: number) => `${merchantId}:${operarioId}`;
 
@@ -324,9 +330,12 @@ async function loadJobRefs(jobs: Job[]): Promise<JobRefs> {
 
   // SCRUM-2015 · después de `quotesPorJob`: los gastos históricos (`job_id` NULL) llegan al trabajo por
   // sus presupuestos, y aquí ya se sabe cuáles son los de cada uno.
-  const facturasPorDocumento = await facturasPorSuDocumento(prisma, jobs.map((j) => ({
-    id: j.id, merchantId: j.merchantId, quoteIds: (quotesPorJob.get(j.id) ?? []).map((q) => q.id),
-  })));
+  const [facturasPorDocumento, facturasDeAlbaranes] = await Promise.all([
+    facturasPorSuDocumento(prisma, jobs.map((j) => ({
+      id: j.id, merchantId: j.merchantId, quoteIds: (quotesPorJob.get(j.id) ?? []).map((q) => q.id),
+    }))),
+    facturasDeAlbaran(prisma, jobs.map((j) => ({ id: j.id, merchantId: j.merchantId }))), // SCRUM-2016c
+  ]);
 
   return {
     quotes: porId,
@@ -336,6 +345,7 @@ async function loadJobRefs(jobs: Job[]): Promise<JobRefs> {
     asignadosPorJob,
     albaranesPorJob,
     facturasPorDocumento,
+    facturasDeAlbaranes,
   };
 }
 
@@ -393,14 +403,26 @@ async function quotesDeJob(job: any, refs?: JobRefs): Promise<Array<QuoteDelLote
  * y dejó escrito que cuando las viera esta función las recibiría en las dos llamadas. SCRUM-2016 p.1
  * (#3627) hizo que `recalcJobCobradoForJob` las sume: ya las ve. Lo fijan
  * `tests/scrum2015-factura-en-la-ficha` (el trabajo sin presupuesto) y `tests/scrum2016b-…`.
+ *
+ * 🔴 SCRUM-2016c · DE CADA FACTURA, LO QUE ES DE ESTE TRABAJO (`parteDelTrabajo`), y el total solo si no
+ * hay reparto. Una recapitulativa sumada entera en cada trabajo contaría el mismo dinero varias veces. Se
+ * suma en `Decimal`: con `Number`, el céntimo de coma flotante haría «Parcial» un trabajo cobrado entero.
  */
-function totalFacturadoDe(facturas: Array<{ total: unknown; status?: unknown }>): number {
-  let total = 0;
+interface FacturaDelDinero {
+  id: number;
+  status: string;
+  total: Prisma.Decimal | string | number;
+  createdAt: Date;
+  /** Solo en las de albarán (`facturasDeAlbaran`): lo que cuenta en este trabajo. */
+  parteDelTrabajo?: Prisma.Decimal;
+}
+function totalFacturadoDe(facturas: FacturaDelDinero[]): number {
+  let total = new Prisma.Decimal(0);
   for (const inv of facturas) {
     if (String(inv?.status ?? '').toLowerCase() === 'annulled') continue;
-    total += Number(inv?.total ?? 0);
+    total = total.plus(inv?.parteDelTrabajo ?? inv?.total ?? 0);
   }
-  return total;
+  return total.toNumber();
 }
 
 /**
@@ -526,9 +548,18 @@ async function serializeJob(job: Job, refs?: JobRefs) {
         [{ id: job.id, merchantId: job.merchantId, quoteIds: todosLosQuotes.map((q) => q.id) }],
         await partesDelTrabajo(job),
       )).get(job.id) ?? [];
+  // 🔴 SCRUM-2016c · Y LAS DE ALBARÁN SIN PRESUPUESTO (opción A del fundador, SCRUM-2016 c.23713): la
+  // parcial y la recapitulativa, con lo que es de ESTE trabajo. Van las ÚLTIMAS: la que además llegue por
+  // su presupuesto o su documento ya está entera, y `juntarFacturas` se queda con la primera.
+  const facturasDeAlbaranes = (refs
+    ? refs.facturasDeAlbaranes
+    : await facturasDeAlbaran(prisma, [{ id: job.id, merchantId: job.merchantId }])).get(job.id) ?? [];
   const facturasDePresupuesto = todosLosQuotes.flatMap((q) => q.Invoice ?? []);
-  const facturasDelTrabajo = juntarFacturas(facturasDePresupuesto, facturasPorDocumento);
-  const invoices = facturasDelTrabajo.map((inv) => ({ id: inv.id, status: inv.status, createdAt: inv.createdAt }));
+  const facturasDelTrabajo = juntarFacturas<FacturaDelDinero>(facturasDePresupuesto, facturasPorDocumento, facturasDeAlbaranes);
+  const invoices = facturasDelTrabajo.map((inv) => ({
+    id: inv.id, status: inv.status, createdAt: inv.createdAt,
+    ...(inv.parteDelTrabajo != null ? { parteDelTrabajo: Number(inv.parteDelTrabajo) } : {}), // SCRUM-2016c
+  }));
 
   // A13.3: ¿queda tramo pendiente? (plan según paymentTerms vs facturas emitidas)
   let remaining: { amount: number; currency: string } | null = null;
@@ -864,6 +895,8 @@ async function serializeJobDetail(job: any) {
     for (const f of sueltas) filaEntera.set(f.id, f);
   }
   const facturasDelTrabajo = juntarFacturas([...filaEntera.values()]);
+  // SCRUM-2016c · el reparto ya lo decidió `serializeJob`; aquí solo se le pone a su fila.
+  const parteDe = new Map(base.invoices.map((i) => [i.id, i.parteDelTrabajo]));
 
   // SCRUM-85: payToken (Charge.receiptToken) AÑADIDO para el link público /pay/invoice/:token
   // (IDOR/RGPD — ya no acepta el id numérico). chargeId se CONSERVA: lo sigue usando la
@@ -901,6 +934,9 @@ async function serializeJobDetail(job: any) {
     id: inv.id,
     number: inv.number,               // número visible de la factura/justificante
     total: Number(inv.total),         // Decimal(12,2) → Number (como serializeJob)
+    // SCRUM-2016c · lo que de esa factura es de ESTE trabajo: el total, salvo en una recapitulativa. El
+    // `total` sigue siendo el del documento: «Marcar pagada» cobra la factura entera.
+    parteDelTrabajo: parteDe.get(inv.id) ?? Number(inv.total),
     currency: inv.currency,
     createdAt: inv.createdAt,
     pdfUrl: inv.pdfUrl,

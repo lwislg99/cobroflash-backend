@@ -3061,6 +3061,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       const pillCobroCancelado = inv.estadoDelCobro === 'cancelled'
         ? '<span class="status-pill status-pill-draft">Cobro cancelado</span>'
         : '';
+      // SCRUM-2016c · una recapitulativa junta varios trabajos: la fila sigue con el importe del documento
+      // («Marcar pagada» cobra la factura entera) y dice cuánto es de éste, que es lo que suma la franja.
+      const notaVariosTrabajos = juntaVariosTrabajos(inv)
+        ? `<div class="job-doc-row__meta">${esc(avisoVariosTrabajos(fmtMoneyEs(importeEnElTrabajo(inv), inv.currency || cur)))}</div>`
+        : '';
       item.innerHTML =
         `<div class="job-doc-row__icon" aria-hidden="true">${paid ? '💰' : '🧾'}</div>` +
         `<div class="job-doc-row__body">` +
@@ -3071,6 +3076,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
             `<span>${esc(docDate(when))}</span>` +
             `<span class="job-doc-row__amount">${fmtMoneyEs(inv.total, inv.currency || cur)}</span>` +
           `</div>` +
+          notaVariosTrabajos +
           `<div class="jobdet-inv-actions job-doc-row__actions"></div>` +
         `</div>`;
             docs.push({
