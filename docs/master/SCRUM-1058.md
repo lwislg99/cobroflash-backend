@@ -557,7 +557,7 @@ c.23079. No toca `invoicing/**`, ni los lectores de libros, ni el sellado, ni el
   desaparece y entra `factura_sin_congelar`: sólo si una factura del cliente que DESAPARECE tiene `customerName IS NULL`
   (c.20493). Las del que se queda no se mueven y no bloquean.
 - `customersAdmin.routes.ts`: el 409 con el motivo nuevo. `public/dashboard/js/customerDetailView.js`: el texto firmado.
-- `docs/microcopy/2026-12-17-SCRUM-1058-fusion-con-facturas.md`: la firma, leída en Jira (c.20493) antes de escribirla. El
+- `docs/microcopy/2026-10-23-SCRUM-1058-fusion-con-facturas.md`: la firma, leída en Jira (c.20493) antes de escribirla. El
   nombre lleva la fecha de aplicarlo y no la de la firma, que es la del 23-oct: así lo pidió el encargo.
 - `scripts/_censo-convenio-microcopy-declarados.json`: fuera la línea de `porGrupo` de `MOTIVOS.factura_emitida`, como pide
   el propio rojo de `scrum1157`: esa clave ya no existe y la nueva lleva su marca en la misma línea.
