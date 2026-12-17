@@ -45,8 +45,13 @@ export const SQL_EXCLUIDOS = `SELECT count(*)::int AS n
   WHERE j.merchant_id = ${MERCHANT_EXCLUIDO}
   ${POBLACION}`;
 
-/** ¿Estamos DENTRO de Railway? Las mismas dos variables que `aplicar-sql-despliegue.mjs` (SCRUM-2005). */
+/**
+ * ¿Estamos DENTRO del contenedor de Railway? SCRUM-2077: `railway run` corre en el PC con 7 variables `RAILWAY_*`
+ * inyectadas, entre ellas PROJECT_ID y ENVIRONMENT_ID (medida B, c.23718), y con la DATABASE_URL del servicio ya
+ * bajada. `RAILWAY_REPLICA_ID` solo existe en la réplica en marcha (medida A, c.23711): se exige ADEMÁS de lo de antes.
+ */
 export function dentroDeRailway(env) {
+  if (!env.RAILWAY_REPLICA_ID) return false;
   return Boolean(env.RAILWAY_PROJECT_ID || env.RAILWAY_ENVIRONMENT_ID);
 }
 
