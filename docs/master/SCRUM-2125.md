@@ -50,3 +50,5 @@ Al quitar las dos últimas copias, el censo de copias del diccionario queda en c
 | en yaqu.app, con la cuenta +qa, a 390 y 1440 px | QA tras el despliegue (en el comentario de Jira, con capturas) |
 
 Antes del arreglo: 1 de 5 en verde (solo el suelo). Después, 5 de 5.
+- **Rojo del CI (21-dic, trozo 2):** SCRUM-262, el cliente de muestra del test llevaba un móvil de rango ordinario; pasa al rango imposible
+  (`34000000001`). Solo cambia el dato del test.

@@ -56,7 +56,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 const ESTADOS_PRESUPUESTO = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'pending_approval', 'paid', 'pending'];
 const ESTADOS_FACTURA = ['pending', 'paid', 'expired', 'annulled'];
 const CUANDO = '2026-12-11T08:12:00.000Z';
-const CLIENTE = { id: 7, name: 'Ana Ruiz', phone: '34600111222', email: 'a@x.es', createdAt: CUANDO, tags: [], isRecurring: false };
+const CLIENTE = { id: 7, name: 'Ana Ruiz', phone: '34000000001', email: 'a@x.es', createdAt: CUANDO, tags: [], isRecurring: false };
 const STATS = { totalBilled: 0, totalPaid: 0, totalPending: 0, totalQuotes: 0, acceptedQuotes: 0, conversionRate: 0, totalInvoices: 0, paidInvoices: 0 };
 
 const respuesta = (cuerpo) => ({ ok: true, status: 200, headers: { get: () => 'application/json' },
