@@ -9,7 +9,7 @@
 // Una columna se reconoce por su título o, si la ficha lo permite (`comprobables`), por lo que hay dentro (SCRUM-2090).
 // Lo que el código no reconoce no se adivina: la columna queda en `ignorar` y lo decide la persona.
 // Los motivos y las dudas son CÓDIGOS: los textos de pantalla los firma el fundador (regla 39).
-import { completaLosTitulos, titulosEnDosFilas, type Tabla } from '../importadorClientes/motor';
+import { completaLosTitulos, titulosEnDosFilas, type HojaLeida, type Tabla } from '../importadorClientes/motor';
 import { normalizarCabecera } from '../importarClientes.service';
 
 export type Rol<R extends string> = R | 'ignorar';
@@ -36,6 +36,8 @@ export type Ficha<R extends string, D> = {
   lector: (columna: (rol: R) => string[], titulo: (rol: R) => string) => (celda: (rol: R) => string) => Lectura<D>;
   /** Con qué se sabe que dos filas del fichero son lo mismo. */
   claves: (datos: D) => string[];
+  /** SCRUM-2099 · ¿Este título (normalizado) dice su columna AL REVÉS? Solo para DECIRLO en la vista previa. */
+  alReves?: (titulo: string) => boolean;
 };
 
 export type Columna<R extends string> = {
@@ -45,12 +47,16 @@ export type Columna<R extends string> = {
   origen: 'diccionario' | 'contenido' | 'ninguno' | 'persona';
   pregunta: string | null;
   muestras: string[];
+  /** SCRUM-2099 · Si esta columna es la de «activo», se lee al revés («Descatalogado: Sí» = no activo). */
+  alReves: boolean;
 };
 export type EstadoFila = 'importar' | 'rechazada' | 'ignorada';
 export type FilaPlan<D> = { fila: number; estado: EstadoFila; motivo: string | null; datos: D | null; dudas: Duda[] };
 export type Recuento = { entrada: number; importar: number; rechazadas: number; ignoradas: number };
 export type Plan<R extends string, D> = {
   origen: Tabla['origen'];
+  /** SCRUM-2099 · la hoja leída de un libro; `null` en un CSV o un Word. */
+  hoja: HojaLeida | null;
   mapeo: Mapeo<R>;
   columnas: Columna<R>[];
   filas: FilaPlan<D>[];
@@ -179,8 +185,12 @@ function construir<R extends string, D>(
   const n = (e: EstadoFila) => filas.filter((x) => x.estado === e).length;
   return {
     origen: tabla.origen,
+    hoja: tabla.hoja ?? null,
     mapeo,
-    columnas: mapeo.columnas.map((rol, j) => ({ indice: j, cabecera: (titulos[j] ?? '').trim(), rol, ...origen(j), muestras: celdas(j).slice(0, 5) })),
+    columnas: mapeo.columnas.map((rol, j) => ({
+      indice: j, cabecera: (titulos[j] ?? '').trim(), rol, ...origen(j), muestras: celdas(j).slice(0, 5),
+      alReves: ficha.alReves?.(normalizarCabecera(titulos[j] ?? '')) ?? false,
+    })),
     filas,
     recuento: { entrada: filas.length, importar: n('importar'), rechazadas: n('rechazada'), ignoradas: n('ignorada') },
   };

@@ -68,6 +68,8 @@ export function fichaDeProductos({ iva, decimal }: OpcionesDeTarifa): Ficha<RolP
       .map((r) => (roles.includes('precio') && r === 'precio_con_iva' ? 'ignorar' : r)),
     basta: (roles) => roles.includes('nombre') && roles.includes('precio') !== roles.includes('precio_con_iva'),
     claves: (p) => [normalizeSearch(p.name)],
+    // SCRUM-2099 · la misma lista que lee el dato: la vista previa lo dice con lo que de verdad se hace.
+    alReves: (t) => AL_REVES.includes(t),
     lector: (columna, titulo) => {
       const alReves = AL_REVES.includes(titulo('activo'));
       // El fichero entero se escribe igual: el coste ayuda a entender el precio, y al revés.

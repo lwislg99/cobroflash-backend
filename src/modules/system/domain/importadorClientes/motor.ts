@@ -38,7 +38,7 @@ import { validarNifEspanol, normalizarNif } from '../../../../core/validation/ni
 import { completarSinLanzar, type Cerebro } from '../../../../core/cerebro/cerebro';
 import { sinTildes } from '../../../../core/texto/sinTildes';
 import { CABECERAS_EN_OTROS_IDIOMAS } from './cabecerasOtrosIdiomas';
-import { FicheroIlegible, FormatoNoAdmitido, leerOdsODocx } from './odsYDocx';
+import { FicheroIlegible, FormatoNoAdmitido, leerOdsODocx, nombresDeHojasXlsx } from './odsYDocx';
 
 // ── Tipos ──────────────────────────────────────────────────────────────────────
 
@@ -54,9 +54,13 @@ export type Tabla = {
   codificacion: Codificacion | null;
   /** Todas las filas del fichero, en orden; la fila N de la hoja es `filas[N-1]`. */
   filas: string[][];
+  /** SCRUM-2099 · De un libro (.xlsx, .ods): la hoja leída y cuántas tiene. Solo para decirlo; no decide nada. */
+  hoja?: HojaLeida | null;
 };
 
-export type Mapeo = { filaCabecera: number | null; columnas: Rol[] };
+export type HojaLeida = { nombre: string; total: number };
+
+export type Mapeo ={ filaCabecera: number | null; columnas: Rol[] };
 
 /** SCRUM-1956i · `abreviatura`: el código la ADIVINÓ por una abreviatura muy clara de la cabecera (`abreviaturaClara`). */
 export type OrigenColumna = 'diccionario' | 'contenido' | 'abreviatura' | 'ninguno' | 'persona';
@@ -115,6 +119,8 @@ export type EstadoCerebro = {
 
 export type Plan = {
   origen: Tabla['origen'];
+  /** SCRUM-2099 · la hoja leída de un libro; `null` en un CSV o un Word. */
+  hoja: HojaLeida | null;
   ncol: number;
   mapeo: Mapeo;
   columnas: Columna[];
@@ -146,7 +152,9 @@ async function leerTabla(bytes: Buffer, codificacion: Codificacion | undefined, 
   const otro = leerOdsODocx(bytes);
   if (otro) {
     const hojas = otro.hojas.map(recortarCola);
-    return { origen: otro.origen, codificacion: null, filas: await hojaQueSirve(hojas[0] ?? [], async (i) => hojas[i] ?? null, sirve) };
+    const leida = await hojaQueSirve(hojas[0] ?? [], async (i) => hojas[i] ?? null, sirve);
+    const hoja = otro.origen === 'ods' ? { nombre: otro.nombres[leida.indice] ?? '', total: hojas.length } : null;
+    return { origen: otro.origen, codificacion: null, filas: leida.filas, hoja };
   }
   if (pareceXlsx(bytes)) {
     const hoja = async (i: number): Promise<string[][] | null> => {
@@ -157,7 +165,9 @@ async function leerTabla(bytes: Buffer, codificacion: Codificacion | undefined, 
         throw err;
       }
     };
-    return { origen: 'xlsx', codificacion: null, filas: await hojaQueSirve((await hoja(0)) ?? [], hoja, sirve) };
+    const leida = await hojaQueSirve((await hoja(0)) ?? [], hoja, sirve);
+    const nombres = nombresDeHojasXlsx(bytes);
+    return { origen: 'xlsx', codificacion: null, filas: leida.filas, hoja: nombres ? { nombre: nombres[leida.indice] ?? '', total: nombres.length } : null };
   }
   const d = decodificarCsv(bytes, codificacion);
   return { origen: 'csv', codificacion: d.codificacion, filas: trocearTexto(d.texto) };
@@ -176,14 +186,14 @@ function celdaXlsx(v: unknown): string {
  * por otra: puede ser la buena con títulos raros, y la otra, la tarifa del año pasado.
  * Depende solo del fichero y de quién lo lee, no de lo que diga la persona: «ejecutar» lee la misma que «analizar».
  */
-async function hojaQueSirve(primera: string[][], hoja: (i: number) => Promise<string[][] | null>, sirve: (filas: string[][]) => boolean): Promise<string[][]> {
-  if (esLista(primera) || sirve(primera)) return primera;
+async function hojaQueSirve(primera: string[][], hoja: (i: number) => Promise<string[][] | null>, sirve: (filas: string[][]) => boolean): Promise<{ filas: string[][]; indice: number }> {
+  if (esLista(primera) || sirve(primera)) return { filas: primera, indice: 0 };
   for (let i = 1; i < MAX_HOJAS; i++) {
     const h = await hoja(i);
     if (h === null) break;
-    if (sirve(h)) return h;
+    if (sirve(h)) return { filas: h, indice: i };
   }
-  return primera;
+  return { filas: primera, indice: 0 };
 }
 
 /** Un número escrito como tal («3», «2.5», «1.234,50»): no es un dato comprobable, pero dos en una columna son una lista. */
@@ -1080,6 +1090,7 @@ function construirPlan(tabla: Tabla, filaCabecera: number | null, columnas: Colu
 
   const plan: Plan = {
     origen: tabla.origen,
+    hoja: tabla.hoja ?? null,
     ncol: columnas.length,
     mapeo: { filaCabecera, columnas: roles },
     columnas,

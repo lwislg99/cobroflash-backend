@@ -68,7 +68,7 @@ function contenido(b: Buffer, e: Entrada): string {
  * Las filas de un .ods o un .docx. `null` = no es cosa de este lector (texto, .xlsx, o un ZIP que no se deja
  * mirar): lo lee el de siempre. Lanza `FormatoNoAdmitido` si no es ninguno de los que sabemos leer.
  */
-export function leerOdsODocx(bytes: Buffer): { origen: 'ods' | 'docx'; hojas: string[][][] } | null {
+export function leerOdsODocx(bytes: Buffer): { origen: 'ods' | 'docx'; hojas: string[][][]; nombres: string[] } | null {
   if (esDeOtroPrograma(bytes)) throw new FormatoNoAdmitido();
   if (bytes.toString('latin1', 0, 4) !== 'PK\x03\x04') return null;
   const zip = indiceDelZip(bytes);
@@ -82,13 +82,31 @@ export function leerOdsODocx(bytes: Buffer): { origen: 'ods' | 'docx'; hojas: st
   if (word) {
     const filas = filasDeDocx(contenido(bytes, zip.get(word)!));
     if (filas.length === 0) throw new FormatoNoAdmitido(); // un Word sin ninguna tabla
-    return { origen: 'docx', hojas: [filas] };
+    return { origen: 'docx', hojas: [filas], nombres: [] };
   }
   const tipo = zip.get('mimetype');
   const hoja = zip.get('content.xml');
   const esOds = tipo && hoja && contenido(bytes, tipo).startsWith('application/vnd.oasis.opendocument.spreadsheet');
   if (!esOds) throw new FormatoNoAdmitido();
-  return { origen: 'ods', hojas: hojasDeOds(contenido(bytes, hoja)) };
+  const nombresDeHojas: string[] = [];
+  return { origen: 'ods', hojas: hojasDeOds(contenido(bytes, hoja), nombresDeHojas), nombres: nombresDeHojas };
+}
+
+/**
+ * SCRUM-2099 · Los nombres de las hojas de un .xlsx, en el orden de `xl/workbook.xml`: el mismo que numera
+ * `readSheet(bytes, n)`. Solo para DECIR cuál se leyó; no decide nada. `null` si no se dejan leer.
+ */
+export function nombresDeHojasXlsx(bytes: Buffer): string[] | null {
+  const zip = indiceDelZip(bytes);
+  const libro = zip?.get('xl/workbook.xml');
+  if (!libro) return null;
+  const nombres: string[] = [];
+  const p = new Parser();
+  p.on('openTag', (nombre, attrs) => {
+    if (nombre === 'sheet' || nombre.endsWith(':sheet')) nombres.push(String(attrs().name ?? ''));
+  });
+  try { p.parse(contenido(bytes, libro)); } catch { return null; }
+  return nombres;
 }
 
 // Lo que cuelga de una celda sin ser su texto: el comentario (.ods) y la copia para programas viejos (.docx).
@@ -128,7 +146,7 @@ function cuaderno() {
  * TODAS las hojas, en orden: cuál se lee lo decide `hojaQueSirve` (SCRUM-2096), como en un .xlsx. De un número o una
  * fecha manda el valor guardado, no cómo se ve. Una tabla DENTRO de una celda no es una hoja: no se lee.
  */
-function hojasDeOds(xml: string): string[][][] {
+function hojasDeOds(xml: string, nombres: string[] = []): string[][][] {
   const hojas: string[][][] = [];
   let hoja = cuaderno();
   let estado: 'antes' | 'dentro' = 'antes';
@@ -146,7 +164,7 @@ function hojasDeOds(xml: string): string[][][] {
     if (mudo > 0) return;
     if (nombre === 'table:table') {
       if (estado === 'dentro') anidadas++;
-      else { estado = 'dentro'; hoja = cuaderno(); }
+      else { estado = 'dentro'; hoja = cuaderno(); nombres.push(String(attrs()['table:name'] ?? '')); }
       return;
     }
     if (estado !== 'dentro' || anidadas > 0) return;
