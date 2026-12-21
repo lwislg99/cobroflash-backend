@@ -39,8 +39,12 @@ import { prisma } from '../../../core/db/prisma';
 import { recordAuditOrThrow, type AuditClient } from '../../system/audit.service';
 
 export const ERROR_TRABAJO_CON_DOCUMENTOS = 'trabajo_con_documentos';
-/** T5, firmado por el fundador tal cual (SCRUM-2006 c.23354, D6). */
-export const COPY_TRABAJO_CON_DOCUMENTOS = 'Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.';
+/**
+ * T5, firmado por el fundador (SCRUM-2006 c.23354, D6). SCRUM-2007c: sin «Puedes archivarlo.», porque archivar
+ * aún no existe y el 409 ofrecía una acción imposible. Firmado por el orquestador con la delegación general
+ * (SCRUM-1656) en SCRUM-2007 c.23846, 21-dic-2026. La frase vuelve cuando exista archivar, con su propio cambio.
+ */
+export const COPY_TRABAJO_CON_DOCUMENTOS = 'Este trabajo ya tiene documentos y no se puede eliminar.';
 
 /** Qué documento lo frena. Viaja en el 409 para que la pantalla (y quien depure) sepa por qué. */
 export type DocumentoQueFrena = 'presupuesto' | 'parte' | 'albaran' | 'gasto' | 'cobro';
