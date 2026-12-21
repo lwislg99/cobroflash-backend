@@ -1,0 +1,32 @@
+── MEDIDO (run real) ──
+parte 1/4: veredictos 1053 s · cola tras el último veredicto 0 s · paso hasta el resumen 1053 s
+parte 2/4: veredictos 825 s · cola tras el último veredicto 0 s · paso hasta el resumen 825 s
+parte 3/4: veredictos 1393 s · cola tras el último veredicto 0 s · paso hasta el resumen 1393 s
+parte 4/4: veredictos 1102 s · cola tras el último veredicto 0 s · paso hasta el resumen 1102 s
+
+control: 592 de 592 guards caen en la parte que predice «i % 4» (orden strcmp)
+
+censo juzgado: 592 guards · 2397 veredictos · 4372 s en veredictos
+los más caros:
+    129 s ·  10 mut · parte 4/4 · scrum976-guards-entrada-con-techo.test.mjs
+    106 s ·   6 mut · parte 4/4 · scrum710b-anclaje-por-identidad.test.mjs
+    104 s ·   7 mut · parte 3/4 · scrum1885-la-pasada-colgada-se-dice.test.mjs
+     90 s ·   5 mut · parte 1/4 · scrum2084-contraste-mide-en-reposo.test.mjs
+     90 s ·  20 mut · parte 3/4 · scrum1326-vale-pregunta-una-vez.test.mjs
+     57 s ·  17 mut · parte 3/4 · scrum1500-el-cotejo-contra-el-master.test.mjs
+     57 s ·   7 mut · parte 2/4 · scrum1194d-trinquete-vocabulario-ofrecido.test.mjs
+     53 s ·   3 mut · parte 3/4 · scrum853c-el-vigia-no-se-cree-un-error.test.mjs
+     53 s ·  24 mut · parte 3/4 · scrum813-trinquete-de-zona.test.mjs
+     47 s ·   3 mut · parte 4/4 · scrum804b-el-barrido-de-la-42.test.mjs
+     44 s ·   3 mut · parte 2/4 · scrum775-suelo-que-no-dispara.test.mjs
+     43 s ·   9 mut · parte 3/4 · scrum1339d-senal-de-nombres.test.mjs
+
+── SIMULADO, por turno (factor de runner 1; + la cola mayor medida, 0 s) ──
+K=4: p1 1053 · p2 825 · p3 1393 · p4 1102 · peor 1393 s · margen a 1695: 302 s
+K=5: p1 838 · p2 1050 · p3 890 · p4 727 · p5 866 · peor 1050 s · margen a 1695: 645 s
+K=6: p1 721 · p2 558 · p3 922 · p4 496 · p5 802 · p6 872 · peor 922 s · margen a 1695: 773 s
+
+── SIMULADO, por turno (factor de runner 1.25; + la cola mayor medida, 0 s) ──
+K=4: p1 1316 · p2 1031 · p3 1741 · p4 1377 · peor 1741 s · margen a 1695: -46 s
+K=5: p1 1047 · p2 1312 · p3 1113 · p4 909 · p5 1083 · peor 1312 s · margen a 1695: 383 s
+K=6: p1 902 · p2 697 · p3 1153 · p4 620 · p5 1002 · p6 1091 · peor 1153 s · margen a 1695: 542 s
