@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { xlsxDe } from './_xlsx-de-prueba.mjs';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
 import { aprobacionesDeMicrocopy } from './_microcopy-aprobada.mjs';
@@ -109,7 +110,7 @@ test('SCRUM-2099 · ② la columna «Descatalogado» va marcada al revés; «Act
 // ═══ LA PANTALLA ═════════════════════════════════════════════════════════════════════════════
 // Contra el SERVIDOR REAL de `dist` (el motor de clientes y `prepararImportacion`), como scrum2050d y scrum1905b:
 // un plan escrito a mano aquí daría un verde que no dice nada de lo que va a producción.
-const RAIZ = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const { fichaDeProveedores } = require_('./dist/modules/system/domain/importadorCatalogo/proveedores.js');
 const FICHA = { products: fichaDeProductos, providers: fichaDeProveedores };
 const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
