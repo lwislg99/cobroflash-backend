@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'; // SCRUM-1555: el tipo del recorte
 import { prisma } from '../../../core/db/prisma';
 import { estadoCobroFor } from '../../jobs/domain/job.service'; // SCRUM-24: mismo semáforo que la lista de Trabajos
+import { calcularEmbudoDelDueno, leerListasDelEmbudo, semanasHasta } from './embudoDelDueno'; // SCRUM-2100
 import { isFieldMember } from '../../../core/http/roleCapabilities'; // SCRUM-147
 import { ensamblarMetricasEquipo } from './metricasEquipo'; // SCRUM-236
 import { ensamblarActividadEquipo } from './actividadEquipo'; // SCRUM-1341
@@ -387,10 +388,20 @@ export async function getServiceMetrics(merchantId: number) {
 // quote_created_via ('text' | 'voice').
 // ──────────────────────────────────────────────────────────────────────────
 
-export async function getPlatformFunnel() {
-  const [merchants, quoteAgg, sentAgg, acceptedAgg, paidCharges, viaAgg] = await Promise.all([
+/** SCRUM-2100: cuántas semanas enseña la serie de activos (la actual incluida). */
+export const SEMANAS_DEL_EMBUDO = 12;
+
+export async function getPlatformFunnel(ahora: Date = new Date()) {
+  // SCRUM-2100: la ventana de la serie de activos empieza el lunes de la semana más antigua.
+  const inicioVentana = new Date(`${semanasHasta(ahora, SEMANAS_DEL_EMBUDO)[0]}T00:00:00.000Z`);
+  const [merchants, quoteAgg, sentAgg, acceptedAgg, paidCharges, viaAgg,
+    envios, primerosEnvios, trabajos, primerosPartes, cobrosPorCharge, cobrosPorFactura] = await Promise.all([
     prisma.merchant.findMany({
-      select: { id: true, name: true, createdAt: true, acquisitionSource: true, plan: true },
+      select: {
+        id: true, name: true, createdAt: true, acquisitionSource: true, plan: true,
+        // SCRUM-2100: quién es (fuera del embudo) y quién paga.
+        email: true, isPlatformOwner: true, subscriptionStatus: true, stripeSubscriptionId: true,
+      },
       orderBy: { createdAt: 'desc' },
     }),
     prisma.quote.groupBy({ by: ['merchantId'], _count: { id: true } }),
@@ -407,6 +418,22 @@ export async function getPlatformFunnel() {
       _sum: { amount: true },
     }),
     prisma.quote.groupBy({ by: ['createdVia'], _count: { id: true } }),
+    // ── SCRUM-2100 (cómo se mide cada cosa: cabecera de `embudoDelDueno.ts`) ──
+    prisma.customerEvent.findMany({
+      where: { type: 'quote_sent', createdAt: { gte: inicioVentana } },
+      select: { merchantId: true, createdAt: true },
+    }),
+    prisma.customerEvent.groupBy({ by: ['merchantId'], where: { type: 'quote_sent' }, _min: { createdAt: true } }),
+    prisma.job.findMany({ where: { quoteId: { not: null } }, select: { id: true, merchantId: true, quoteId: true } }),
+    prisma.parteTrabajo.groupBy({ by: ['jobId'], where: { jobId: { not: null } }, _min: { createdAt: true } }),
+    prisma.quote.findMany({
+      where: { chargeId: { not: null }, charge: { is: { status: 'paid', paidAt: { not: null } } } },
+      select: { id: true, charge: { select: { paidAt: true } } },
+    }),
+    prisma.invoicePayment.findMany({
+      where: { anulaId: null, anuladaPor: { is: null }, invoice: { is: { quoteId: { not: null } } } },
+      select: { fechaCobro: true, invoice: { select: { quoteId: true } } },
+    }),
   ]);
 
   const toMap = (rows: Array<{ merchantId: number; _count: { id: number } }>) =>
@@ -428,9 +455,40 @@ export async function getPlatformFunnel() {
     paidViaTotals[via].amount += Number(r._sum.amount ?? 0);
   }
 
+  // ── SCRUM-2100: el bloque del dueño ──
+  const primerCobro = new Map<number, Date>();
+  const anotarCobro = (quoteId: number | null | undefined, fecha: Date | null | undefined) => {
+    if (!quoteId || !fecha) return;
+    const ya = primerCobro.get(quoteId);
+    if (!ya || fecha.getTime() < ya.getTime()) primerCobro.set(quoteId, fecha);
+  };
+  for (const q of cobrosPorCharge) anotarCobro(q.id, q.charge?.paidAt);
+  for (const p of cobrosPorFactura) anotarCobro(p.invoice?.quoteId, p.fechaCobro);
+  const inicioDe = new Map<number, Date>();
+  for (const p of primerosPartes) if (p.jobId !== null && p._min.createdAt) inicioDe.set(p.jobId, p._min.createdAt);
+  const embudo = calcularEmbudoDelDueno({
+    ahora,
+    semanas: SEMANAS_DEL_EMBUDO,
+    cuentas: merchants.map((m) => ({
+      id: m.id, email: m.email, createdAt: m.createdAt, isPlatformOwner: m.isPlatformOwner,
+      plan: m.plan, subscriptionStatus: m.subscriptionStatus, stripeSubscriptionId: m.stripeSubscriptionId,
+    })),
+    envios,
+    primerEnvio: new Map(
+      primerosEnvios.filter((p) => p._min.createdAt).map((p) => [p.merchantId, p._min.createdAt as Date]),
+    ),
+    trabajos: trabajos.flatMap((t) => {
+      const inicio = inicioDe.get(t.id);
+      return inicio ? [{ merchantId: t.merchantId, inicio, primerCobro: primerCobro.get(t.quoteId as number) ?? null }] : [];
+    }),
+    listas: leerListasDelEmbudo(),
+  });
+
   const rows = merchants.map((m) => {
     const collected = collectedBy.get(m.id);
     return {
+      ...embudo.filas.get(m.id), // SCRUM-2100
+
       id: m.id,
       name: m.name,
       registeredAt: m.createdAt,
@@ -472,7 +530,7 @@ export async function getPlatformFunnel() {
     .map(([source, v]) => ({ source, ...v }))
     .sort((a, b) => b.registered - a.registered);
 
-  return { steps, paidVia: paidViaTotals, quoteCreatedVia, bySource, merchants: rows };
+  return { steps, paidVia: paidViaTotals, quoteCreatedVia, bySource, merchants: rows, dueno: embudo.dueno };
 }
 
 // ──────────────────────────────────────────────────────────────────────────
