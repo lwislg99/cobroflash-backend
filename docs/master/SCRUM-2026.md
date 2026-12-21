@@ -54,3 +54,5 @@ propongo al orquestador aparte. Este arreglo no lo necesita.
 
 Contra `origin/main`: 2 de 9 en verde (suelo y ⑤). Con el arreglo: 9 de 9. Vecinos en verde: 357, 460, 469, 1686h4 y 1762c (52 de 52
 en total). Mutaciones del catálogo, corridas a mano con la base en verde (población 9): 4 de 4 tumban su caso declarado.
+- **Rojo del CI (21-dic, trozo 2):** `scrum601-copy-del-documento-vs-flag` busca la nota de condiciones del Inicio por su línea, y esta
+  rama la baja 40 (1000 → 1040). Re-anclado con la cifra medida; la comprobación no cambia. Los 46 tests que nombran `homeView`: 485 pass, 0 fail.
