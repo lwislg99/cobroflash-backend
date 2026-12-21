@@ -4,6 +4,8 @@
 
 **Medido contra:** `origin/main` = `daf32a0e9a438a13ef5b5b35914ca8ee72110f09` · 2026-12-21T18:53:12Z
 
+Versión: mantenimiento (SCRUM-1859)
+
 A9: aviso → cicatriz S4 «Al arrancar leí `00-normas-comunes.md` entero con un Read en vez de `norma.mjs --arranque`, y la lectura de arranque pagó la A19.1, la A22 y la A23 enteras sin que la tanda las pidiera» — no se pudo comprobar: ningún hook mira qué se lee; la regla ya está en la A1.
 
 **Origen:** SCRUM-2063 (lista A18, punto 1). Es el mismo fallo que SCRUM-2095, que se cierra como duplicado de éste.
@@ -46,7 +48,9 @@ No se toca el esquema, ni la cuenta del modal («documentos» sigue contando los
 Dos caminos, como `scrum2041b`:
 
 - **① Sin Postgres**: corre siempre. Usa una base en memoria que entiende igualdad e `in`, y que lanza con cualquier otro filtro o método. Siembra un cliente con 2 solicitudes, 3 fotos y 1 audio, y **6 trampas**: la foto de otro cliente del mismo comercio; la de una solicitud de B con el mismo número de cliente; una fila de B que nombra la solicitud 101 (solo la separa el comercio); y tres adjuntos de A de otro tipo (`customer`, `albaran`, `parte`) con el número 101 (solo los separa el tipo).
-- **② Con Postgres desechable** (`LIBRO_PG_URL`, que pone el CI): `deleteCustomer` y `borrarEnBloque` de verdad. Hay 2 comercios, 4 clientes, 5 solicitudes y 7 fotos guardadas con `saveQuoteRequestPhoto`. Cubre el bloqueo con presupuesto, el borrado de la ficha, el intento desde otro comercio y el borrado en bloque. En local no corre: aquí no hay Postgres. Lo corre el check obligatorio.
+- **② Con Postgres desechable** (`LIBRO_PG_URL`, que pone el CI): `deleteCustomer` y `borrarEnBloque` de verdad. Hay 2 comercios, 4 clientes, 5 solicitudes y 7 fotos guardadas con `saveQuoteRequestPhoto`. Cubre el bloqueo con presupuesto, el borrado de la ficha, el intento desde otro comercio y el borrado en bloque. En local no corre: aquí no hay Postgres. Lo corre el check obligatorio «build + tests (con banco desechable)». Medido en el job 157042758886 del PR #3764: «✔ SCRUM-2113 · 🔴 contra Postgres… (413 ms)».
+
+**Inventario de SCRUM-419.** Ese caso se salta sin banco, así que entra en `GATEADOS_DECLARADOS` (`tests/scrum419-ci-declara-lo-que-no-corre.test.mjs`) con su motivo. La primera pasada del CI lo cazó sin declarar (268 contra 267): yo no había corrido `scrum419` en local. Va arreglado en el código de la declaración, no en el guard (regla 41).
 
 | Qué | Antes (`daf32a0e9`) | Después |
 |---|---|---|
