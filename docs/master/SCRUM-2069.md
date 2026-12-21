@@ -76,6 +76,10 @@ otros por `scrum1885` (104 s), `scrum1326` (90 s), `scrum1500` (57 s), `scrum853
   31 en verde.
 * Las mutaciones: las tres declaradas de scrum1620b sobre `ci.yml`, aplicadas una a una, tumban su
   test (3 VIVAS, 0 mudas). `meta-guard-mutaciones.mjs --solo-censo` sale 0.
+* `npm run guards:entrada` salió CIEGO dos veces (salida 2, «corté al runner al pasar el plazo de
+  90 s», con la CPU de la máquina al 100 %). Ese plazo no se puede subir desde el entorno, así que
+  corrí sus 17 ficheros con `node --test`, sin plazo y con esta rama ya commiteada: 187 de 187 en
+  verde, 0 saltados, en 92 s.
 
 **Lo que esto NO demuestra:** que las cinco partes quepan en el CI. Eso lo dice la primera pasada
 de main con la matriz nueva. Si una parte pasa de unos 1400 s, el aviso «¿cuánto ha tardado?» del
