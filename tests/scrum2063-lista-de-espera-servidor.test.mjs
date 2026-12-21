@@ -582,5 +582,9 @@ test('SCRUM-2063 ④ · /espera está montado y declarado como superficie públi
   assert.deepEqual(declaradas.sort(), [
     'GET /espera/:token/datos token', 'GET /espera/:token/fotos/:n token',
     'POST /espera/:token/fotos token', 'POST /espera/:token/urgente token',
+    // ④ pantalla: la página firmada y sus dos recursos (de 4 a 7, la lista sigue exacta; OK del orquestador, firma SCRUM-1656 c.23793).
+    'GET /espera/:token token',
+    'GET /espera/js/espera.js no-sensitive-resource',
+    'GET /espera/css/espera.css no-sensitive-resource',
   ].sort());
 });
