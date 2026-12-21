@@ -7655,3 +7655,41 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .table:has(th[data-columna]) td { padding-left: 10px; padding-right: 10px; }
   .table:has(th[data-columna]) td.cell-actions > div { display: grid; grid-template-columns: repeat(2, max-content); }
 }
+
+/* SCRUM-2063 ④ · LA LISTA DE ESPERA EN SOLICITUDES (quoteRequestsView.js). Clases y tokens, ni un `style=`.
+   «+ Apuntar en espera» es la acción principal de la pantalla: `btn-primary` a tamaño normal, junto al filtro.
+   En la tarjeta, la marca de urgente con su motivo y una fila de datos (visita, fotos, días esperando). */
+.solicitudes-cabecera-acciones { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.solicitud-espera { display:flex; flex-direction:column; gap:6px; margin:0 0 12px; }
+.solicitud-urgente { margin:0; color:var(--danger); font-size:13px; font-weight:700; line-height:1.4; }
+.solicitud-motivo { margin:0; color:var(--neutral-700); font-size:13.5px; line-height:1.45; overflow-wrap:anywhere; }
+.solicitud-datos { display:flex; flex-wrap:wrap; gap:6px; }
+.solicitud-dato {
+  display:inline-flex; align-items:center; padding:3px 10px; border-radius:var(--radius-full);
+  background:var(--neutral-50); border:1px solid var(--neutral-200); color:var(--neutral-600);
+  font-size:12.5px; font-weight:500; line-height:1.5; font-variant-numeric:tabular-nums;
+}
+.solicitud-dato--fecha { background:var(--brand-tint); border-color:var(--brand-tint); color:var(--brand-tint-ink); font-weight:600; }
+
+.qr-espera-aviso {
+  margin:0 0 14px; padding:10px 12px; border-radius:var(--radius-md);
+  background:var(--danger-bg); color:var(--danger-ink); font-size:13.5px; font-weight:500;
+}
+.qr-espera-modal .modal-body { display:flex; flex-direction:column; gap:14px; }
+.qr-espera-visita { border:0; margin:0; padding:0; min-width:0; }
+.qr-espera-visita legend { padding:0; margin-bottom:6px; font-size:12.5px; font-weight:600; color:var(--neutral-600); letter-spacing:.01em; }
+.qr-espera-fechas { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.qr-espera-fechas .field { min-width:0; }
+.qr-espera-casilla { display:flex; align-items:center; gap:10px; min-height:44px; color:var(--neutral-700); font-size:13.5px; line-height:1.4; cursor:pointer; }
+.qr-espera-casilla input { flex:none; width:18px; height:18px; margin:0; accent-color:var(--brand); }
+.qr-espera-botones { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.qr-espera-enlace {
+  flex:1 1 100%; min-width:0; padding:8px 12px; border-radius:var(--radius-md); border:1.5px solid var(--border);
+  font-size:13px; color:var(--ink); background:var(--surface);
+}
+@media (max-width: 600px) {
+  .solicitudes-cabecera-acciones { width:100%; }
+  .solicitudes-cabecera-acciones > .btn-primary { flex:1 1 auto; min-height:44px; }
+  .qr-espera-fechas { grid-template-columns:1fr; }
+  .qr-espera-botones > button { flex:1 1 0; min-height:44px; }
+}

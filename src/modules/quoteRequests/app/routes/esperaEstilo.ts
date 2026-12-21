@@ -2,7 +2,8 @@
 //
 // Cadena CONSTANTE servida por el router de `/espera` con huella (`style-src 'self'`), como el CSS de la
 // firma del parte (`albaranFirmaEstilo.ts`, SCRUM-1723). Cero colores, sombras o fuentes nuevas: los
-// valores son los tokens de `DESIGN.md` (sus nombres van en las variables de abajo).
+// valores son los tokens de `DESIGN.md` (sus nombres van en las variables de abajo), y el borde del campo
+// es el de `public/tokens.css` (`--input-border`, «legible a pleno sol»).
 //
 // Para el pulgar y a pleno sol: una columna, objetivos de 44 px o más, contraste AA, anillo de foco
 // visible y movimiento corto que se apaga con `prefers-reduced-motion`.
@@ -12,7 +13,7 @@ export const ESPERA_CSS = `
   :root{
     --brand:#16a34a;--brand-hover:#15803d;--brand-tint:#ecfdf5;--brand-ink:#052e16;
     --ink:#0f1c17;--body:#3f4a45;--muted:#6b756f;--bg:#f6f7f5;--surface:#ffffff;--border:#e7e9e5;
-    --danger:#dc2626;
+    --danger:#dc2626;--input-border:#797e77;
     --shadow-reposo:0 1px 2px rgba(16,24,40,.04);
     --ring:0 0 0 3px rgba(34,197,94,.30);
   }
@@ -74,7 +75,7 @@ export const ESPERA_CSS = `
   .espera-interruptor input:checked{background:var(--brand)}
   .espera-interruptor input:checked::after{transform:translateX(18px)}
   .espera-interruptor input:disabled{opacity:.5;cursor:default}
-  .espera-motivo textarea{width:100%;min-height:88px;padding:11px 13px;border:1px solid var(--border);border-radius:12px;
+  .espera-motivo textarea{width:100%;min-height:88px;padding:11px 13px;border:1.5px solid var(--input-border);border-radius:12px;
     background:var(--surface);color:var(--ink);font:inherit;resize:vertical}
   .espera-motivo textarea::placeholder{color:var(--muted)}
   .espera-motivo textarea:focus{border-color:var(--brand)}

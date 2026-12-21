@@ -30,6 +30,8 @@ async function initApp() {
   window.appMerchantId = me.merchantId;
   window.appUserRole   = me.userRole || 'admin';
   window.appUserName   = me.name || '';
+  // SCRUM-2063 ④ · el nombre que firma el mensaje del enlace de espera (P61), el mismo de la página del cliente.
+  window.appNegocio    = me.merchantNegocio || me.merchantName || '';
   window.appTeamMemberId = me.teamMemberId ?? null; // SCRUM-1075: descarte del aviso de trimestre, por usuario
   window.appTecnicosPuedenPasar = me.tecnicosPuedenPasarTrabajos !== false; // SCRUM-2008: el interruptor del jefe
   window.appVoiceEnabled = me.voiceEnabled === true; // VZ-1: flag VOICE_QUOTE_ENABLED
