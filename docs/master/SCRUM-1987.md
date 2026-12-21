@@ -111,3 +111,72 @@ Sin modelo, y para la capa ③ de este ticket (reglas sobre OCR local): **Tesser
 - **El fundador:** qué modelo de visión se prueba (o ninguno, y solo OCR). Con uno descargado, la nota sale con `node scripts/examen-ticket/examen.mjs --maquina` sin tocar nada.
 - **El lector** (S1, piezas ②③ de este ticket): el prompt, la capa con lo nuestro y el paso de `POST /admin/expenses/leer-ticket` por `cerebroDelComercio`. La métrica sigue sin enseñarse a `scripts/cerebro/medir-tarea.mjs` (de S1): este banco es su entrada natural.
 - **Los reales anonimizados** (carril J, SCRUM-1947): siguen siendo del carril J. Este banco es inventado y no los sustituye: un lector que saque 24/24 aquí todavía no está medido con fotos de la calle.
+
+## SCRUM-1987c · El examen con `qwen3-vl:4b` (S5) — SIN PASAR: la máquina no tuvo 5 GB libres
+
+**Medido contra:** `origin/main` = `e544803cc802f3b3a093d52491c6a1079e99eab5` · 2026-12-21T20:10:54Z (hora de GitHub; el reloj de la máquina iba ~10 s por delante, así que las horas de abajo valen tal cual)
+
+Puesto S5 (instrumentos), relevo del 21-dic por la noche. El encargo del orquestador sale de la decisión del fundador (panel, `eventos.log` línea 653, 2026-12-21T18:38:00Z: «Sí, el recomendado»), que autoriza **un solo modelo nuevo: `qwen3-vl:4b`**. Rama `scrum-1987c-examen-qwen3-vl`. Antes de empezar: `git log origin/main --grep=SCRUM-1987` (solo ① y 1987b) y `git ls-remote --heads` (ninguna rama `scrum-1987c*`).
+
+**Lo que ya había (S5 anterior, 21-dic):** `qwen3-vl:4b` bajado en `D:\ollama-modelos` sin tocar la configuración de Ollama; id `a1b29c246319` (3,3 GB, lo vuelve a dar `ollama list` hoy); licencia Apache-2.0 leída en ollama.com; `ollama show`: `vision` sí, y *thinking* encendido por defecto. No se ha vuelto a bajar ni se ha cambiado nada de Ollama.
+
+### La regla de memoria del encargo, y lo medido
+
+Antes de cargar el modelo se mide la memoria libre. Con menos de 5 GB no se carga: se esperan 15 min y se vuelve a medir, hasta 3 veces, y si sigue igual se para. Máquina: 15,94 GB visibles. Medido con `Win32_OperatingSystem.FreePhysicalMemory`, y `ollama ps` vacío en todas (ningún modelo cargado):
+
+| hora (Z) | RAM libre | qué es |
+|---|---|---|
+| ~19:20 | 3,99 GB | primera medida, al arrancar |
+| 19:25:18 | 2,85 GB | después de `npm ci` y `npm run build` en el árbol |
+| 19:28:24 | 2,42 GB | de paso (GPU: 1.308 de 6.144 MiB usados) |
+| 19:40:35 | 2,88 GB | **re-medida 1 de 3** |
+| 19:55:43 | 3,87 GB | **re-medida 2 de 3** |
+| 19:56:56 | 3,25 GB | Claude Code mató la espera de la 3.ª **por memoria del sistema críticamente baja**; la espera se completó en primer plano |
+| 20:06:59 | 4,26 GB | de paso |
+| 20:11:04 | 3,74 GB | **re-medida 3 de 3** |
+
+**Ninguna llegó a 5 GB, así que el modelo NO se ha cargado y el examen NO se ha pasado.** No hay nota, ni por campo ni de tiempo, y no se estima ninguna. Lo que la máquina tenía abierto en esas horas eran las sesiones del equipo (una S2 nueva se lanzó en medio, aviso del orquestador). Ningún proceso se tocó: solo se paran los programas que uno ha arrancado.
+
+### Lo que sí queda hecho: el lanzador, listo para las dos pasadas
+
+El lanzador de 1987b (`examen.mjs --maquina`) no servía tal cual para este encargo, por dos motivos medidos al leerlo:
+
+- **Pregunta a TODOS los modelos de Ollama.** A los que no leen imágenes les manda una sonda, y eso cargaría `llama3.1` (4,9 GB) y `qwen2.5` (4,7 GB) en una máquina que no tiene 5 GB libres. Además, no son el modelo autorizado.
+- **No deja elegir el *thinking*.** No había forma de pedir `think=false`.
+
+Además, un ticket que no contestara en 300 s tiraba el examen entero, porque `fetch` lanzaba y nadie lo recogía.
+
+| fichero | qué cambia |
+|---|---|
+| `scripts/examen-ticket/examen.mjs` | `--modelo <nombre>` examina SOLO ese modelo: los demás no reciben ni `/api/show`, y un modelo que no está es CIEGO (sale 2). `--think true\|false` va en cada pregunta; sin él, el cuerpo no lleva `think` y decide el modelo. Al acabar, el modelo se descarga (`keep_alive: 0`): una pasada cada vez. Un ticket con error o sin respuesta a tiempo es **fallo contado** y el examen sigue. Cada caso deja en `--salida` su tiempo, los campos que falla, el error y lo que contestó. El servidor tiene que ser 127.0.0.1, o sale CIEGO. Sin `--modelo`, hace lo mismo que antes. |
+| `tests/scrum1987c-examen-un-modelo-y-think.test.mjs` | 4 tests contra un Ollama FALSO en 127.0.0.1, sin modelo de verdad (abajo). |
+
+**Las dos pasadas, cuando haya ≥ 5 GB libres** (medirlo antes de cada una; una cada vez, y la segunda solo después de que la primera se haya descargado):
+
+    node scripts/examen-ticket/examen.mjs --maquina --modelo qwen3-vl:4b --think false --salida <fuera-del-repo>/1987c-think-false.json
+    node scripts/examen-ticket/examen.mjs --maquina --modelo qwen3-vl:4b --salida <fuera-del-repo>/1987c-think-defecto.json
+
+Cada una imprime la nota por campo (proveedor, NIF, fecha, base, IVA y total sobre 24), los ms por ticket (mínimo, mediana y máximo) y una línea por cada caso fallado, con sus campos. **El listón es el del registro** (`src/core/cerebro/cerebro.ts`, `gasto.leer_ticket`): `umbral: 0.98` sobre `tickets_leidos_sin_editar`, que con 24 casos son **24 de 24 enteros**, y `msMax: 10_000`, el plazo de pared de cada llamada: un ticket que pase de 10 s no cabe. Si no lo pasa, no se enchufa. Si lo pasa, se le dice al orquestador ANTES de enchufar nada.
+
+### Medido (del lanzador, no del modelo)
+
+- **Rojo primero:** el test nuevo, antes del arreglo, cae al cargar (`examen.mjs` no exporta `cuerpoDePregunta`).
+- **Verde:** `node --test` del test nuevo y del de 1987b da 8/8. `examen.mjs --autoprueba` da 9/9 controles sobre 24 casos (el corrector no se ha tocado).
+- **Mutación, 9 de 9 cazadas.** Cada mutación estropea `examen.mjs` en un solo sitio; se compara contra una base en verde y se restaura el fichero (comprobado byte a byte). Lo estropeado:
+  - `think` siempre en el cuerpo;
+  - `think` nunca;
+  - sin filtro de modelo;
+  - un ticket roto tumba el examen;
+  - sin descarga al acabar;
+  - un servidor de fuera admitido;
+  - un modelo ausente que no sale CIEGO;
+  - la fila que no dice su `think`;
+  - un caso sin su tiempo.
+
+  El guion de mutación vivió fuera del repo (es de una sola vez).
+- **Guards:** `npm run guards:entrada` da 17 en verde (187 tests). Los 5 de árbol entero que solo corren en el CI (195, 414, 694, 710b y 737) dan 38/38.
+
+### Lo que queda
+
+- **Pasar el examen** con las dos órdenes de arriba cuando la máquina tenga ≥ 5 GB libres. Lo decide el orquestador. Nada más que hacer en el código.
+- **El apéndice con la nota** (por campo, ms por ticket y fallos típicos) va debajo de éste, con la medida de memoria de antes de cada pasada.
