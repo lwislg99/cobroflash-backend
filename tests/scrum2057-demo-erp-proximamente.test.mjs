@@ -101,7 +101,8 @@ const CAPACIDADES = {
   },
   catalogo: {
     enMain: true,
-    prueba: [['src/modules/products/app/routes/products.routes.ts', "router.post('/import'"]],
+    // SCRUM-2121: el CSV viejo (`router.post('/import'`) se retiró; la tarifa se importa por aquí (SCRUM-2050).
+    prueba: [['src/modules/products/app/routes/products.routes.ts', "router.post('/import/ejecutar'"]],
   },
   trabajos: {
     enMain: true,
