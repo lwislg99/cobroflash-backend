@@ -265,7 +265,7 @@ test('SCRUM-590b · el campo se ve en los DOS lados (Empresa y Persona) — medi
 // en el PR de SCRUM-2114, que cumple esa decisión. El resto del aviso lo prueba
 // `tests/scrum2114-duplicados-mira-el-movil.test.mjs`.
 
-test('SCRUM-590b · ✅ el móvil SÍ entra en la deduplicación, en los dos sentidos (decisión SCRUM-1656 c.23797)', () => {
+test('SCRUM-590b · ✅ el móvil SÍ entra en la deduplicación, en los dos sentidos (decisión SCRUM-1656 c.23797)', async () => {
   // Se ejecuta la función del producto, no se lee.
   const { buscarCoincidencias } = requiere('../dist/modules/system/domain/identificadoresDuplicados.js');
 
@@ -285,13 +285,13 @@ test('SCRUM-590b · ✅ el móvil SÍ entra en la deduplicación, en los dos sen
     [{ campo: 'phone', campoExistente: 'mobile', customerId: 2 }],
     '🔴 un fijo que otro cliente tiene como móvil (guardado sin prefijo) no avisa.');
 
-  // Y el modal lo manda a preguntar. Solo el CÓDIGO del bloque: un comentario que nombre
-  // `params.set("mobile"` no puede dar este verde.
-  const modal = fs.readFileSync(MODAL, 'utf8');
+  // Y el modal lo manda a preguntar. Solo el CÓDIGO (`soloCodigo`, SCRUM-693): un comentario que
+  // nombre `params.set("mobile"` no puede dar este verde.
+  const { soloCodigo } = await import('./_solo-codigo.mjs');
+  const modal = soloCodigo(fs.readFileSync(MODAL, 'utf8'), 'customersView.js');
   const bloque = modal.slice(modal.indexOf('async function comprobarDuplicados'), modal.indexOf('function buildModal'));
   assert.ok(bloque.length > 200, '🔴 SUELO: no encuentro la comprobación de duplicados');
-  const codigo = bloque.split(/\r?\n/).map((l) => l.replace(/\/\/.*$/, '')).join('\n');
-  assert.ok(/params\.set\(\s*["']phone["']/.test(codigo), '🔴 SUELO: el bloque no es el que creo');
-  assert.ok(/params\.set\(\s*["']mobile["']/.test(codigo),
+  assert.ok(/params\.set\(\s*["']phone["']/.test(bloque), '🔴 SUELO: el bloque no es el que creo');
+  assert.ok(/params\.set\(\s*["']mobile["']/.test(bloque),
     '🔴 el formulario no pregunta por el móvil en la comprobación de duplicados (decisión SCRUM-1656 c.23797).');
 });
