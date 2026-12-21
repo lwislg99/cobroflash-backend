@@ -1471,8 +1471,9 @@ async function renderCustomer360View(container, customerId) {
     wrap.appendChild(tarjeta);
   }
 
-  const STATUS_LABELS = { draft:'Borrador', sent:'Enviado', accepted:'Aceptado', rejected:'Rechazado', pending:'Pendiente', paid:'Pagada', expired:'Caducada', pending_approval:'Pend. aprob.' };
-  const STATUS_CLASS  = { accepted:'status-pill-accepted', paid:'status-pill-accepted', sent:'status-pill-pending', pending:'status-pill-pending', rejected:'status-pill-rejected', expired:'status-pill-draft', draft:'status-pill-draft', pending_approval:'status-pill-approval' };
+  // SCRUM-2125 · Esta ficha NO traduce estados: cada tabla lee de la pieza de su documento (api.js),
+  // `quoteStatusMeta` o `invoiceStatusMeta`. No son intercambiables: comparten `paid`, `pending` y
+  // `expired`, y los dicen distinto (un presupuesto «Caducado», una factura «VENCIDA»).
 
   // Numera cada apertura de «Notas», como `peticionSitios`.
   let peticionNotas = 0;
@@ -1514,12 +1515,13 @@ async function renderCustomer360View(container, customerId) {
         tbody.innerHTML = `<tr><td colspan="5" class="c360-tabla-vacia">Sin ${L.quotePlural||'presupuestos'}</td></tr>`;
       }
       quotes.forEach(q => {
+        const estado = window.quoteStatusMeta(q.status);
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td class="c360-celda-numero">#${q.quoteNumber ?? q.id}</td>
           <td class="c360-celda-fecha">${new Date(q.createdAt).toLocaleDateString('es-ES')}</td>
           <td class="amount">${fmt(Number(q.total), q.currency)}</td>
-          <td><span class="status-pill ${STATUS_CLASS[q.status]||'status-pill-draft'}">${STATUS_LABELS[q.status]||q.status}</span></td>
+          <td><span class="status-pill ${estado.pillClass}">${estado.label}</span></td>
           <td><button class="btn-ghost btn-sm">Ver →</button></td>
         `;
         tr.querySelector('button').onclick = () => {
@@ -1542,6 +1544,7 @@ async function renderCustomer360View(container, customerId) {
         tbody.innerHTML = `<tr><td colspan="5" class="c360-tabla-vacia">Sin facturas</td></tr>`;
       }
       invoices.forEach(inv => {
+        const estado = window.invoiceStatusMeta(inv.status);
         const tr = document.createElement('tr');
         const pdfCell = inv.pdfUrl && inv.pdfUrl !== 'PENDING_PDF'
           ? `<a href="${inv.pdfUrl}" target="_blank" class="btn-ghost btn-sm c360-sin-subrayado">PDF</a>`
@@ -1550,7 +1553,7 @@ async function renderCustomer360View(container, customerId) {
           <td class="c360-celda-numero">${escC(inv.number)}</td>
           <td class="c360-celda-fecha">${new Date(inv.createdAt).toLocaleDateString('es-ES')}</td>
           <td class="amount">${fmt(Number(inv.total), inv.currency)}</td>
-          <td><span class="status-pill ${STATUS_CLASS[inv.status]||'status-pill-draft'}">${STATUS_LABELS[inv.status]||inv.status}</span></td>
+          <td><span class="status-pill ${estado.pillClass}">${escC(estado.label)}</span></td>
           <td>
             <div class="c360-celda-acciones">
               ${pdfCell}
