@@ -88,12 +88,17 @@ router.get('/', async (req, res) => {
 router.get('/duplicados', async (req, res) => {
   try {
     const phone = typeof req.query.phone === 'string' ? req.query.phone : null;
+    const mobile = typeof req.query.mobile === 'string' ? req.query.mobile : null;
     const email = typeof req.query.email === 'string' ? req.query.email : null;
     const taxId = typeof req.query.taxId === 'string' ? req.query.taxId : null;
     const excluirId = Number(req.query.excluirId);
 
     const or: any[] = [];
-    for (const forma of formasBuscables(phone)) or.push({ phone: forma });
+    // SCRUM-2114 · cada número (el fijo y el móvil del formulario) se busca en las DOS columnas:
+    // el mismo número guardado solo en `mobile` también es un duplicado (P-CONT-3; decisión firmada
+    // en SCRUM-1656 c.23797). Sigue siendo un filtro AMPLIO: decide `buscarCoincidencias`.
+    const formas = new Set([...formasBuscables(phone), ...formasBuscables(mobile)]);
+    for (const forma of formas) or.push({ phone: forma }, { mobile: forma });
     if (canonEmail(email)) or.push({ email: { equals: email!.trim(), mode: 'insensitive' } });
     if (canonNif(taxId)) or.push({ taxId: { equals: taxId!.trim(), mode: 'insensitive' } });
     // Sin ningún identificador que buscar no se consulta: devolver «todos» sería el peor default.
@@ -101,13 +106,13 @@ router.get('/duplicados', async (req, res) => {
 
     const candidatos = await prisma.customer.findMany({
       where: { merchantId: req.merchantId, OR: or },
-      select: { id: true, name: true, phone: true, email: true, taxId: true },
+      select: { id: true, name: true, phone: true, mobile: true, email: true, taxId: true },
     });
 
     // El filtro de arriba es AMPLIO a propósito (lo que el índice sabe resolver); quien decide de
     // verdad es la comparación canónica, que es la que entiende que `+34 …` y `…` son lo mismo.
     const coincidencias = buscarCoincidencias(
-      { id: Number.isNaN(excluirId) ? 0 : excluirId, phone, email, taxId },
+      { id: Number.isNaN(excluirId) ? 0 : excluirId, phone, mobile, email, taxId },
       candidatos,
     );
 
