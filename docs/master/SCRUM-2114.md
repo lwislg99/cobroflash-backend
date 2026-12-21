@@ -60,7 +60,7 @@ No cambia cómo se guarda el teléfono ni el móvil, ni `normalizePhone`, ni nin
 Mutaciones: catálogo → `tests/scrum2114-duplicados-mira-el-movil.test.mjs`
 Mutaciones: una vez → `docs/master/evidencias/SCRUM-2114/mutar.mjs`
 
-El guion aplica cada mutación en el fuente, compila, corre `scrum2114` y `scrum590b`, y restaura byte a byte. Base sin mutar: 14 / 14. Árbol commiteado antes de inyectar; al final, `git status` limpio y 14 / 14.
+El guion no tiene lista propia (SCRUM-1387): toma las 6 mutaciones distintas del catálogo del test (9 declaraciones), leídas por AST, y añade la fila M0. Aplica cada una en el fuente, compila, corre `scrum2114` y `scrum590b`, y restaura byte a byte. Base sin mutar: 14 / 14. Árbol commiteado antes de inyectar; al final, `git status` limpio y 14 / 14.
 
 | Mutación | Caen |
 |---|---|
