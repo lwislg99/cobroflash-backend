@@ -291,7 +291,8 @@ test('SCRUM-1341 · el orden está DECLARADO en la consulta, y no depende de nad
   const r = await pedir('tecnico', RUTA_NUEVA);
   const miembros = r.base.find((l) => l.op === 'teamMember.findMany').args;
   assert.deepEqual(miembros.orderBy, { id: 'asc' }, '🔴 la consulta de miembros no lleva su `orderBy` escrito: un orden sin declarar puede cambiar solo');
-  assert.deepEqual(r.cuerpo.members.map((m) => m.name), ['Dueña SL', 'Ana', 'Blas', 'Caro', 'Dani'],
+  // SCRUM-2046d (c.23867): el propietario sale con el nombre comercial, no con la razón social.
+  assert.deepEqual(r.cuerpo.members.map((m) => m.name), ['Taller', 'Ana', 'Blas', 'Caro', 'Dani'],
     '🔴 las filas no salen con el propietario primero y los miembros como los trae la consulta');
 
   // Control: la consulta del admin NO lo lleva — es el hueco que la ruta nueva no hereda.
