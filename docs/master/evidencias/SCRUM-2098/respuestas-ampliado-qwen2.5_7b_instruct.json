@@ -1,0 +1,66 @@
+{
+ "clientes-1": {
+  "leida": true,
+  "columnas": [
+   "nombre",
+   "nif",
+   "telefono",
+   "telefono",
+   "correo",
+   "direccion",
+   "cp",
+   "ciudad"
+  ]
+ },
+ "clientes-2": {
+  "leida": true,
+  "columnas": [
+   "nombre",
+   "telefono",
+   "correo",
+   "direccion",
+   "cp",
+   "ciudad",
+   "nif"
+  ]
+ },
+ "clientes-3": {
+  "leida": true,
+  "columnas": [
+   "ignorar",
+   "nombre",
+   "apellidos",
+   "nif",
+   "telefono",
+   "correo",
+   "direccion",
+   "cp",
+   "ciudad",
+   "ignorar"
+  ]
+ },
+ "clientes-4": {
+  "leida": true,
+  "columnas": [
+   "ignorar",
+   "nombre",
+   "nif",
+   "telefono",
+   "correo",
+   "direccion",
+   "cp",
+   "ciudad"
+  ]
+ },
+ "clientes-5": {
+  "leida": true,
+  "columnas": [
+   "ignorar",
+   "nombre",
+   "nif",
+   "ignorar",
+   "ignorar",
+   "telefono"
+  ]
+ }
+}

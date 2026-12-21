@@ -1181,10 +1181,8 @@ function validaComoDato(datos: string[]): boolean {
  *   · (i) Una columna decidida por CONTENIDO (SCRUM-1956e), «ignorar» incluido: la que el contenido decidió y la
  *     que dejó en `ignorar` porque una cabecera reconocida ya llena su campo.
  *   · «ignorar» sobre una cabecera RECONOCIDA.
- *   · En CUALQUIER columna, la competencia de 1956e («gana la cabecera reconocida»): un rol que reclama un campo
- *     que ya llena OTRA columna de cabecera reconocida (H4b: «teléfono» sobre «TELEFONO PORTERO» pisaba el fijo).
  * El resto sobre una columna del diccionario se queda, con `discrepa`, para preguntar (SCRUM-1905; decisión B
- * del orquestador sobre SCRUM-1956g).
+ * del orquestador sobre SCRUM-1956g). La regla 6 (`pisaUnCampoReconocido`) ya no tira: marca la duda (SCRUM-2098).
  */
 function laPistaSeTira(j: number, rol: Rol, columnas: Columna[], datosDe: string[][], decididasEnIgnorar: Set<number>): boolean {
   const col = columnas[j];
@@ -1196,6 +1194,17 @@ function laPistaSeTira(j: number, rol: Rol, columnas: Columna[], datosDe: string
   // SCRUM-1956i · Lo ADIVINADO por abreviatura, igual que lo reconocido: «ignorar» se tira (solo quita datos); otro
   // rol se queda con `discrepa: true`, a la vista, para que la persona vea que el modelo no está de acuerdo.
   if (col.origen === 'abreviatura' && rol === 'ignorar') return true;
+  return false;
+}
+
+/**
+ * SCRUM-1956g, regla 6 · En CUALQUIER columna, la competencia de 1956e («gana la cabecera reconocida»): un rol que
+ * reclama un campo que ya llena OTRA columna de cabecera reconocida (H4b: «teléfono» sobre «TELEFONO PORTERO»).
+ * SCRUM-2098 · Ya no se tira: la sugerencia se enseña con `discrepa: true` y decide la persona. Medido en SCRUM-2093,
+ * tirarla le quitaba a Qwen 23 puntos en H6. Decisión del orquestador en SCRUM-2093 c.23774: la regla se queda.
+ */
+function pisaUnCampoReconocido(j: number, rol: Rol, columnas: Columna[], datosDe: string[][]): boolean {
+  const datos = datosDe[j];
   const ocupados = camposDeReconocidas(columnas, datosDe, j);
   return camposQueLlena(rol, datos, false).some((campo) => ocupados.has(campo));
 }
@@ -1236,7 +1245,9 @@ async function sugerenciasDelCerebro(cerebro: Cerebro, tabla: Tabla, propuesta: 
     if (!(ROLES as readonly string[]).includes(rol) || rol === col.rol) return;
     // El código COMPRUEBA (`laPistaSeTira`): lo que el contenido desmiente o el código ya decidió no se sugiere.
     if (laPistaSeTira(j, rol as Rol, columnas, datosDe, decididasEnIgnorar)) return;
-    col.sugerencia = { rol: rol as Rol, origen: 'modelo', modelo: r.modelo, discrepa: col.origen !== 'ninguno' };
+    // SCRUM-2098 · Lo que la regla 6 tumbaba sale como duda, también en una columna sin decidir.
+    const duda = pisaUnCampoReconocido(j, rol as Rol, columnas, datosDe);
+    col.sugerencia = { rol: rol as Rol, origen: 'modelo', modelo: r.modelo, discrepa: duda || col.origen !== 'ninguno' };
   });
   return estado;
 }
