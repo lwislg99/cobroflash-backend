@@ -1,6 +1,6 @@
 # SCRUM-2108 · máster: un solo precio (se tachan los 29 €/14,50 que sobraban) y PRODUCT.md dice «España primero» (S0) · rama `scrum-2108-un-solo-precio`
 
-**Medido contra:** `origin/main` = `603cde978` · 2026-12-21
+**Medido contra:** `origin/main` = `603cde978d423f8e5a8a5c13221591e666b98fde` · 2026-12-21T01:03:35Z
 
 **Firma:** el fundador, el 21-dic-2026 a las 00:59:40Z, en la tarjeta `bloqueos-piloto-21dic` del panel: «Sí a lo recomendado y firmo lo de los precios». Lo firmado es el diff preparado por S0 en SCRUM-2108 (documento local del panel, `negocio/scrum-2108-diff-master-precios.md`); este PR lo aplica tal cual.
 
