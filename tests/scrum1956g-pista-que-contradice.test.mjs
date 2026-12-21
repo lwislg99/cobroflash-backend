@@ -9,9 +9,12 @@
 //   (i)  la columna la decidió el CONTENIDO (1956e), «ignorar» incluido;
 //   (ii) pone un rol de texto (nombre, apellidos, dirección, ciudad, provincia) sobre una columna cuyas celdas,
 //        por mayoría, validan como teléfono, correo, NIF o CP;
-//   (dic) sobre una cabecera RECONOCIDA: «ignorar», o un rol que reclama un campo que ya llena OTRA columna de
-//        cabecera reconocida (simétrica a «gana la cabecera reconocida» de 1956e). El resto se queda con
-//        `discrepa: true`, para preguntar (SCRUM-1905; decisión del orquestador, B, sobre esta rama).
+//   (dic) sobre una cabecera RECONOCIDA: «ignorar». El resto se queda con `discrepa: true`, para preguntar
+//        (SCRUM-1905; decisión del orquestador, B, sobre esta rama).
+// SCRUM-2098 · Un rol que reclama un campo que ya llena OTRA columna de cabecera reconocida (la regla 6, simétrica a
+// «gana la cabecera reconocida» de 1956e) YA NO SE TIRA: se enseña con `discrepa: true`, también en una columna sin
+// decidir (decisión del orquestador en SCRUM-2093 c.23774). Aquí se sigue exigiendo que la regla la DETECTE: lo
+// que cambia es lo que hace con ella. El detalle, en `scrum2098-regla6-como-duda.test.mjs`.
 //
 // Motor real de `dist/`, sin red ni base; datos 100 % sintéticos.
 
@@ -38,13 +41,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
     de: "if (col.origen === 'diccionario' && rol === 'ignorar')",
     a: 'if (false)',
-    cae: 'SCRUM-1956g · (dic) sobre una cabecera reconocida se tiran «ignorar» y el rol que reclama un campo ya lleno',
+    cae: 'SCRUM-1956g · (dic) sobre una cabecera reconocida se tira «ignorar»; el rol que reclama un campo ya lleno sale como duda (SCRUM-2098)',
   },
-  { // sin la competencia por el campo, en cualquier columna: el teléfono sugerido vuelve a pisar al reconocido.
+  { // sin la competencia por el campo, en cualquier columna: el teléfono sugerido sale como pista limpia, sin la duda.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
     de: 'return camposQueLlena(rol, datos, false).some((campo) => ocupados.has(campo));',
     a: 'return false;',
-    cae: 'SCRUM-1956g · competencia en CUALQUIER columna: la pista no reclama un campo que ya llena una cabecera reconocida',
+    cae: 'SCRUM-1956g · competencia en CUALQUIER columna: la pista que reclama un campo de una cabecera reconocida sale como duda (SCRUM-2098)',
   },
 ];
 
@@ -127,7 +130,7 @@ test('SCRUM-1956g · (ii) «NOM.», «DOMIC.» y «POBL.» con teléfonos y NIF:
   assert.deepEqual(roles(r).slice(2), ['nombre/abreviatura', 'direccion/abreviatura', 'ciudad/abreviatura'], 'SCRUM-1956i: con texto, se adivinan');
 });
 
-test('SCRUM-1956g · (dic) sobre una cabecera reconocida se tiran «ignorar» y el rol que reclama un campo ya lleno', async () => {
+test('SCRUM-1956g · (dic) sobre una cabecera reconocida se tira «ignorar»; el rol que reclama un campo ya lleno sale como duda (SCRUM-2098)', async () => {
   // H: Qwen corrió los roles una columna: «Nombre» → ignorar, «Apellidos» → nombre.
   const lineas = [
     'Nombre;Apellidos;Teléfono;Señas', // SCRUM-1956i: «Domic.» se adivina; la columna sin decidir es «Señas»
@@ -138,7 +141,9 @@ test('SCRUM-1956g · (dic) sobre una cabecera reconocida se tiran «ignorar» y 
   assert.deepEqual(roles(h), ['nombre/diccionario', 'apellidos/diccionario', 'telefono/diccionario', 'ignorar/ninguno']);
   assert.equal(h.cerebro.ok, true, 'CONTROL: el modelo contestó');
   assert.equal(sug(h, 0), null, '«ignorar» sobre una cabecera reconocida se tira');
-  assert.equal(sug(h, 1), null, '«nombre» sobre «Apellidos»: el campo del nombre ya lo llena «Nombre»');
+  // SCRUM-2098: antes se tiraba (null); ahora sale, marcada como duda. Detectarla se sigue exigiendo: sin la regla
+  // 6, «nombre» saldría igual con `!` (la columna es reconocida), así que el que la mira de verdad es el caso de abajo.
+  assert.equal(sug(h, 1), 'nombre!', '«nombre» sobre «Apellidos»: el campo del nombre ya lo llena «Nombre»; sale como duda');
   assert.equal(sug(h, 3), 'direccion', 'CONTROL: la pista sobre la columna sin decidir se conserva');
 
   // CONTROL NEGATIVO (orquestador, decisión B): una discrepancia que NO reclama un campo ajeno sigue saliendo con
@@ -148,7 +153,7 @@ test('SCRUM-1956g · (dic) sobre una cabecera reconocida se tiran «ignorar» y 
   assert.equal(n.columnas[0].rol, 'nombre', 'la discrepancia no pisa lo que decidió el código');
 });
 
-test('SCRUM-1956g · competencia en CUALQUIER columna: la pista no reclama un campo que ya llena una cabecera reconocida', async () => {
+test('SCRUM-1956g · competencia en CUALQUIER columna: la pista que reclama un campo de una cabecera reconocida sale como duda (SCRUM-2098)', async () => {
   // «Avisos» (fuera del diccionario): 2 teléfonos de 4. La mitad justa no es mayoría: el contenido no la decide
   // (ni candidata, ni `decididasEnIgnorar`) y el comprobador de teléfono no desmiente la pista (0,5 no es < 0,5).
   // Solo la competencia la tira: «Teléfono», reconocida, ya llena móvil y fijo.
@@ -162,7 +167,8 @@ test('SCRUM-1956g · competencia en CUALQUIER columna: la pista no reclama un ca
   const sugerido = ['nombre', 'telefono', 'telefono', 'direccion', 'cp'];
   const p = await analizar(await tablaDe(lineas('Teléfono')), { cerebro: cerebro(sugerido) });
   assert.deepEqual(roles(p), ['nombre/diccionario', 'telefono/diccionario', 'ignorar/ninguno', 'ignorar/ninguno', 'cp/diccionario']);
-  assert.equal(sug(p, 2), null, '«teléfono» sobre «Avisos» pisaría el campo de «Teléfono»');
+  // SCRUM-2098: antes se tiraba (null); ahora sale con `!`. «Avisos» está SIN decidir: la marca solo la pone la regla.
+  assert.equal(sug(p, 2), 'telefono!', '«teléfono» sobre «Avisos» pisaría el campo de «Teléfono»: sale como duda');
   // CONTROL: la dirección SUGERIDA no le disputa el CP a la columna «CP» reconocida (solo reclama la dirección).
   assert.equal(sug(p, 3), 'direccion', '«Señas» = dirección junto a un «CP» reconocido se conserva');
   // CONTROL NEGATIVO: sin cabecera reconocida de teléfono (la columna se llama «Otro»), nadie llena ese campo y
