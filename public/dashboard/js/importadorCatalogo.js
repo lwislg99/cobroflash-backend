@@ -62,6 +62,10 @@
     },
   };
 
+  // SCRUM-2099 · el rótulo de `activo` en la columna con la marca `alReves` (solo productos). Firmado por el
+  // orquestador por delegación del fundador; ficha en docs/microcopy/2026-12-21-SCRUM-2099-hoja-leida-y-de-baja.md.
+  const ROTULO_DE_BAJA = 'De baja (“Sí” = no activo)'; // APROBADO por delegación del fundador · SCRUM-1656 comentario 23779
+
   // Motivos de fila que clientes no tiene. Los demás salen de `comun.MOTIVO`.
   const MOTIVO = {
     antes_de_la_cabecera: 'Está encima de la fila de los títulos',
@@ -387,13 +391,20 @@
       if (p.mapeo.filaCabecera > filaMax) {
         opcionesCab.push('<option value="' + p.mapeo.filaCabecera + '">Fila ' + p.mapeo.filaCabecera + '</option>');
       }
-      const opcionesRol = Object.keys(ficha.roles).map(function (r) { return '<option value="' + r + '">' + esc(ficha.roles[r]) + '</option>'; }).join('');
+      // SCRUM-2099 · en la columna que el motor lee AL REVÉS (`alReves`: «Baja», «Descatalogado»…), la opción
+      // `activo` dice lo que de verdad hará con el «Sí». Solo cambia el rótulo: el valor y lo importado, igual.
+      const opcionesRol = function (c) {
+        return Object.keys(ficha.roles).map(function (r) {
+          const rotulo = c && c.alReves && r === 'activo' ? ROTULO_DE_BAJA : ficha.roles[r];
+          return '<option value="' + r + '">' + esc(rotulo) + '</option>';
+        }).join('');
+      };
       const titulos = p.columnas.map(function (c, j) {
         return '<th scope="col" class="imp-th" data-th-col="' + j + '"><span class="imp-letra">Columna ' + C.letraColumna(j) + '</span>'
           + '<span class="imp-cabecera-original">' + (c.cabecera ? esc(c.cabecera) : '(sin título)') + '</span></th>';
       });
       const selectores = p.columnas.map(function (c, j) {
-        return '<td><select class="imp-rol csv-campo-select" data-col="' + j + '" aria-label="Columna ' + C.letraColumna(j) + '">' + opcionesRol + '</select></td>';
+        return '<td><select class="imp-rol csv-campo-select" data-col="' + j + '" aria-label="Columna ' + C.letraColumna(j) + '">' + opcionesRol(c) + '</select></td>';
       });
       const notas = p.columnas.map(function (c, j) { return '<td class="imp-td-nota" data-nota-col="' + j + '"></td>'; });
       const nMuestras = Math.max.apply(null, [0].concat(p.columnas.map(function (c) { return c.muestras.length; })));
@@ -405,6 +416,8 @@
       }
 
       paso.innerHTML = [
+        // SCRUM-2099 · qué hoja del libro se ha leído (solo si trae más de una); `textoHoja` ya escapa el nombre.
+        (C.textoHoja(p.hoja) ? '<p class="csv-guia" id="imp-hoja">' + C.textoHoja(p.hoja) + '</p>' : ''),
         '<div class="imp-preguntas csv-oculto" id="imp-preguntas">',
         '<div id="imp-q-tipo"></div><div id="imp-q-iva"></div><div id="imp-q-decimal"></div>',
         '</div>',
@@ -572,6 +585,6 @@
   }
 
   // Para el test: leídos de AQUÍ, no copiados en otro sitio. Colgados de la función, no en otra global.
-  abrirImportadorCatalogo.textos = { FICHAS: FICHAS, MOTIVO: MOTIVO, DUDA: DUDA, PREGUNTA: PREGUNTA, textoError: textoError, lecturasDe: lecturasDe };
+  abrirImportadorCatalogo.textos = { FICHAS: FICHAS, MOTIVO: MOTIVO, DUDA: DUDA, PREGUNTA: PREGUNTA, textoError: textoError, lecturasDe: lecturasDe, DE_BAJA: ROTULO_DE_BAJA };
   window.abrirImportadorCatalogo = abrirImportadorCatalogo;
 })();

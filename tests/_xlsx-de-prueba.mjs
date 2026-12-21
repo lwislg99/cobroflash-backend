@@ -16,8 +16,13 @@ function hojaXml(filas) {
       : `<c r="${letra(i)}${r}" t="inlineStr"><is><t>${xml(v)}</t></is></c>`)).join('') + '</row>').join('')
     + '</sheetData></worksheet>';
 }
-/** Cada argumento es una hoja, en su orden (SCRUM-2096: antes, solo una). */
-export async function xlsxDe(...hojas) {
+/**
+ * Cada argumento es una hoja, en su orden (SCRUM-2096: antes, solo una). Una hoja es su lista de filas o, para darle
+ * NOMBRE (SCRUM-2099), `{ nombre, filas }`; sin nombre se llama «Hoja{n}», como hasta ahora.
+ */
+export async function xlsxDe(...entradas) {
+  const nombres = entradas.map((h, i) => (Array.isArray(h) ? `Hoja${i + 1}` : h.nombre));
+  const hojas = entradas.map((h) => (Array.isArray(h) ? h : h.filas));
   const porHoja = (f) => hojas.map((_, i) => f(i + 1)).join('');
   const a = new ZipArchive({ zlib: { level: 9 } });
   const p = new PassThrough();
@@ -27,7 +32,7 @@ export async function xlsxDe(...hojas) {
   a.pipe(p);
   a.append(`<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${porHoja((n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)}</Types>`, { name: '[Content_Types].xml' });
   a.append(`<?xml version="1.0"?><Relationships xmlns="${NS_REL}"><Relationship Id="rId1" Type="${NS_ROFF}/officeDocument" Target="xl/workbook.xml"/></Relationships>`, { name: '_rels/.rels' });
-  a.append(`<?xml version="1.0"?><workbook xmlns="${NS_SS}" xmlns:r="${NS_ROFF}"><sheets>${porHoja((n) => `<sheet name="Hoja${n}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets></workbook>`, { name: 'xl/workbook.xml' });
+  a.append(`<?xml version="1.0"?><workbook xmlns="${NS_SS}" xmlns:r="${NS_ROFF}"><sheets>${porHoja((n) => `<sheet name="${xml(nombres[n - 1]).replace(/"/g, '&quot;')}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets></workbook>`, { name: 'xl/workbook.xml' });
   a.append(`<?xml version="1.0"?><Relationships xmlns="${NS_REL}">${porHoja((n) => `<Relationship Id="rId${n}" Type="${NS_ROFF}/worksheet" Target="worksheets/sheet${n}.xml"/>`)}</Relationships>`, { name: 'xl/_rels/workbook.xml.rels' });
   hojas.forEach((filas, i) => a.append(hojaXml(filas), { name: `xl/worksheets/sheet${i + 1}.xml` }));
   await a.finalize();

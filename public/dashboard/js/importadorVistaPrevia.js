@@ -104,6 +104,15 @@
     return rolAhora === 'ignorar' ? 'sin_destino' : 'casada';
   }
 
+  // SCRUM-2099 · QUÉ HOJA SE HA LEÍDO, cuando el libro trae más de una (antes se leía la primera que servía y no se
+  // decía cuál). Firmado por el orquestador por delegación del fundador (SCRUM-1656 c.23779); ficha en
+  // `docs/microcopy/2026-12-21-SCRUM-2099-hoja-leida-y-de-baja.md`. Devuelve HTML con el nombre ESCAPADO: el nombre
+  // de la hoja lo escribe quien hizo el archivo. Con una sola hoja, o sin nombre, no se dice nada.
+  function textoHoja(h) {
+    if (!h || !(h.total > 1) || !h.nombre) return '';
+    return 'Hemos leído la hoja “' + esc(h.nombre) + '”, de las ' + h.total + ' que tiene el archivo. Si tu lista está en otra, ponla la primera y vuelve a subirlo.'; // APROBADO por delegación del fundador · SCRUM-1656 comentario 23779
+  }
+
   const MAX_FILAS_VISTAS = 200;
   const MAX_OPCIONES_CABECERA = 50;
 
@@ -329,6 +338,8 @@
       const haySugerencias = est.inicial.some(function (c) { return !!c.sugerencia; });
 
       paso.innerHTML = [
+        // SCRUM-2099 · qué hoja del libro se ha leído, ENCIMA del recuento (solo si el libro trae más de una).
+        (textoHoja(p.hoja) ? '<p class="csv-guia" id="imp-hoja">' + textoHoja(p.hoja) + '</p>' : ''),
         '<div class="imp-recuento" id="imp-recuento" role="status" aria-live="polite"></div>',
         // SCRUM-1975 ② · lo que no entrará, ARRIBA (antes, solo en la lista fila a fila, al final).
         '<div class="imp-problemas csv-oculto" id="imp-problemas"></div>',
@@ -608,11 +619,11 @@
 
   // Para el test: los roles y los literales, leídos de AQUÍ y no copiados en otro sitio. Van colgados
   // de la propia función, no en otra global que nada del producto consumiría (trinquete SCRUM-1185).
-  abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA, DEDUCIDA: TEXTO_DEDUCIDA };
+  abrirImportadorVistaPrevia.textos = { ROLES: ROLES, ROTULO_ROL: ROTULO_ROL, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA, DEDUCIDA: TEXTO_DEDUCIDA, HOJA: textoHoja };
   // SCRUM-2050 · lo que comparte con el importador de productos y proveedores (`importadorCatalogo.js`).
   abrirImportadorVistaPrevia.comun = {
     esc: esc, letraColumna: letraColumna, textoRecuento: textoRecuento, textoRecuentoFinal: textoRecuentoFinal,
-    base64DeBytes: base64DeBytes, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA,
+    base64DeBytes: base64DeBytes, MOTIVO: MOTIVO, JERARQUIA: TEXTOS_JERARQUIA, textoHoja: textoHoja,
   };
   window.abrirImportadorVistaPrevia = abrirImportadorVistaPrevia;
 })();
