@@ -117,6 +117,8 @@ A9: comprobación → `tests/scrum757-la-declaracion-que-nadie-lee.test.mjs`
 Mutaciones: catálogo → `scripts/guard-trabajo-movil-primera-pantalla.mjs`
 Mutaciones: catálogo → `tests/scrum2031b-la-partida-fija-no-caduca.test.mjs`
 
+**Segundo rojo, propio (run 50911636252, «tanda · trozo 1 de 2»).** La primera versión sacó el cuerpo de `arbolDePartida` a otra función. Al devolver una llamada, el censo de suelos (SCRUM-775) dejó de saber leer 8 guiones de capturas. Arreglado en el código: `arbolDePartida` conserva su cuerpo y recibe la base como parámetro opcional, y `arbolDelCommit` devuelve un objeto escrito. No se declara ningún suelo nuevo.
+
 **Guards con el mismo patrón** (llaman a `arbolDePartida`; buscado en `scripts/` y `tests/`). Solo hay otro, y no se queda ciego:
 
 - `scripts/guard-lista-trabajos.mjs` (⑥, las pantallas hermanas): solo compara contra la partida, y su control positivo dejó de depender de ella en SCRUM-843.
