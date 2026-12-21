@@ -2602,7 +2602,13 @@ descWrapper.appendChild(descLabel);
     // Normalizamos campos por si el backend cambia ligeramente
     const quoteId = data.quote_id || data.quoteId || data.id;
     const displayNum = data.number ?? quoteId; // A1.2: número por merchant
-    const status = (data.status || "draft").toUpperCase();
+    // SCRUM-2028 · LA ETIQUETA DE LA LISTA, NO EL IDENTIFICADOR EN MAYÚSCULAS. Aquí se hacía
+    // `status.toUpperCase()` y el panel decía «DRAFT» mientras la lista decía «BORRADOR» del mismo
+    // presupuesto. Se lee de `quoteStatusMeta` (api.js, SCRUM-820), la única copia, con su clase de
+    // píldora: mismo estado, mismo rótulo y mismo color en las dos pantallas. Lo que entra es el
+    // ESTADO (`draft`, `sent`, `pending_approval`), nunca un rótulo ya escrito: un rótulo no es un
+    // estado y la pieza lo pintaría «—».
+    const meta = window.quoteStatusMeta(data.status || "draft");
     const sent =
       typeof data.sent !== "undefined"
         ? !!data.sent
@@ -2616,8 +2622,8 @@ descWrapper.appendChild(descLabel);
     header.appendChild(idText);
   
     const statusPill = document.createElement("span");
-    statusPill.className = "status-pill";
-    statusPill.textContent = status;
+    statusPill.className = "status-pill " + meta.pillClass;
+    statusPill.textContent = meta.label;
     header.appendChild(statusPill);
   
     resultBox.appendChild(header);
@@ -6535,7 +6541,7 @@ payloadLines.push(lineaParaPayload({
       setResult({
         quote_id: quoteId,
         number: quoteNumber,
-        status: pendingApproval ? "Pendiente de aprobación" : "DRAFT",
+        status: pendingApproval ? "pending_approval" : "draft",
         sent: false,
       });
       clearDraft(); // el presupuesto ya está creado, descartamos el borrador local
