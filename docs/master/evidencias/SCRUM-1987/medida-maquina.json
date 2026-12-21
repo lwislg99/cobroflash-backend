@@ -1,0 +1,46 @@
+{
+  "medidoEn": "2026-12-21T00:52:40.635Z",
+  "servidor": "http://127.0.0.1:11434",
+  "version": "0.40.25",
+  "poblacion": 24,
+  "modelos": [
+    {
+      "modelo": "llama3.1:8b-instruct-q4_K_M",
+      "tamanoGB": 4.9,
+      "familia": "llama",
+      "capacidades": [
+        "completion",
+        "tools"
+      ],
+      "leeImagenes": false,
+      "nota": "no lee imágenes",
+      "sonda": {
+        "caso": "caso-01",
+        "ms": 43305,
+        "estadoHttp": 400,
+        "error": "Multimodal data provided, but model does not support multimodal requests.",
+        "crudo": "{\"error\":\"Multimodal data provided, but model does not support multimodal requests.\"}",
+        "corregida": null
+      }
+    },
+    {
+      "modelo": "qwen2.5:7b-instruct",
+      "tamanoGB": 4.7,
+      "familia": "qwen2",
+      "capacidades": [
+        "completion",
+        "tools"
+      ],
+      "leeImagenes": false,
+      "nota": "no lee imágenes",
+      "sonda": {
+        "caso": "caso-01",
+        "ms": 6673,
+        "estadoHttp": 400,
+        "error": "Multimodal data provided, but model does not support multimodal requests.",
+        "crudo": "{\"error\":\"Multimodal data provided, but model does not support multimodal requests.\"}",
+        "corregida": null
+      }
+    }
+  ]
+}
