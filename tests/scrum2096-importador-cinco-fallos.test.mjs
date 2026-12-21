@@ -26,14 +26,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   { // ② Vuelve a leerse solo la primera hoja.
     fichero: 'src/modules/system/domain/importadorClientes/motor.ts',
-    de: 'if (sirve(h)) return h;',
+    de: 'if (sirve(h)) return { filas: h, indice: i };', // reanclada en SCRUM-2099: `hojaQueSirve` dice también el índice
     a: 'if (sirve(h)) break;',
     cae: '② los clientes de la segunda hoja entran cuando la primera es una portada',
   },
   { // ② Se salta una primera hoja con datos que el código no supo leer.
     fichero: 'src/modules/system/domain/importadorClientes/motor.ts',
-    de: 'if (esLista(primera) || sirve(primera)) return primera;',
-    a: 'if (sirve(primera)) return primera;',
+    de: 'if (esLista(primera) || sirve(primera)) return { filas: primera, indice: 0 };', // reanclada en SCRUM-2099
+    a: 'if (sirve(primera)) return { filas: primera, indice: 0 };',
     cae: '② una primera hoja con una lista no se cambia por otra, aunque no se entienda',
   },
   { // ③ La segunda fila de títulos deja de completar la primera.

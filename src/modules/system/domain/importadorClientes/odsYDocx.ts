@@ -102,8 +102,9 @@ export function nombresDeHojasXlsx(bytes: Buffer): string[] | null {
   if (!libro) return null;
   const nombres: string[] = [];
   const p = new Parser();
-  p.on('openTag', (nombre, attrs) => {
-    if (nombre === 'sheet' || nombre.endsWith(':sheet')) nombres.push(String(attrs().name ?? ''));
+  // `decodificar`: saxen entrega el atributo tal cual está en el XML; «P&L» viene como «P&amp;L».
+  p.on('openTag', (nombre, attrs, decodificar) => {
+    if (nombre === 'sheet' || nombre.endsWith(':sheet')) nombres.push(decodificar(String(attrs().name ?? '')));
   });
   try { p.parse(contenido(bytes, libro)); } catch { return null; }
   return nombres;
@@ -159,12 +160,12 @@ function hojasDeOds(xml: string, nombres: string[] = []): string[][][] {
   let vecesCelda = 1;
   let vecesFila = 1;
   const p = new Parser();
-  p.on('openTag', (nombre, attrs) => {
+  p.on('openTag', (nombre, attrs, decodificar) => {
     if (MUDAS.has(nombre)) mudo++;
     if (mudo > 0) return;
     if (nombre === 'table:table') {
       if (estado === 'dentro') anidadas++;
-      else { estado = 'dentro'; hoja = cuaderno(); nombres.push(String(attrs()['table:name'] ?? '')); }
+      else { estado = 'dentro'; hoja = cuaderno(); nombres.push(decodificar(String(attrs()['table:name'] ?? ''))); }
       return;
     }
     if (estado !== 'dentro' || anidadas > 0) return;
