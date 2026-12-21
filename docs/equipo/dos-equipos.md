@@ -238,6 +238,7 @@ clasificados por carpeta y nombre, y **por contenido** donde el nombre engañaba
 | `DESIGN.md` | **S2** propone | firma un jefe |
 | `package.json` | cada uno SU línea de script | **una dependencia nueva la decide un jefe** |
 | `scripts/cerebro/medir-tarea.mjs` (el ÚNICO que escribe `ultimaMedida` del cerebro: del fichero de resultados del banco saca el acta de `docs/cerebro/medidas/` y regenera `src/core/cerebro/medidas.generado.ts`, sellado) | **S1** | por el ticket que lo crea: SCRUM-1950, carril S1 en su descripción; el cerebro (`src/core/cerebro/`) es de S1 |
+| `scripts/examen-ticket/**` (el EXAMEN de la tarea gasto.leer_ticket, no el lector: los tickets inventados con su respuesta, quien los pinta como imagen en docs/cerebro/examenes/, el corrector y la medida de los modelos de Ollama en 127.0.0.1) | **S5** | por el encargo que lo crea: SCRUM-1987b, encargado a S5 (instrumentos) por el orquestador de Luis el 21-dic-2026. Un examen es un instrumento; el lector y su registro en el cerebro siguen siendo de S1 |
 
 **Cómo nace la fila de un fichero de `scripts/`** (SCRUM-1480, 9-oct-2026: propuesta medida de la S0, aceptada
 por el orquestador de Luis). Obliga al equipo de Luis; al de Javier se le propone por su orquestador (§5).

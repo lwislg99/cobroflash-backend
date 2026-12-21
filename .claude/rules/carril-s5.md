@@ -32,6 +32,7 @@ paths:
   - "scripts/vigia-pasada.mjs"
   - "scripts/arbol-mio.mjs"
   - "scripts/zona-roja.mjs"
+  - "scripts/examen-ticket/**"
   - "docs/sql/despliegue/**"
   - ".github/workflows/**"
   - "scripts/equipo/**"
