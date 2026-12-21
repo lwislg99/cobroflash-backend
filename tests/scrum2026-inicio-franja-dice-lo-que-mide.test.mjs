@@ -131,20 +131,25 @@ test('SCRUM-2026 · SUELO: el banco tiene las piezas y el texto firmado sigue si
     'SUELO: el texto firmado de SCRUM-357 ya no lleva la frase que este ticket vigila; esta prueba mediría otra cosa');
 });
 
-for (const rol of ['admin', 'tecnico']) {
-  test(`SCRUM-2026 · ① con trabajos sin cerrar, la franja no dice «no tienes trabajos abiertos» (la precarga llega antes)${rol === 'admin' ? '' : ' · operario'}`, async () => {
-    const m = await montar({ rol, trabajos: { status: 200, cuerpo: [HOY, SIN_AGENDAR, CERRADO] }, antes: { estado: 'NADA_QUE_PRECARGAR', n: 0 } });
-    assert.match(m.paraHoy(), /1 trabajo/, `SUELO: «Para hoy» no cuenta el trabajo agendado hoy (${m.paraHoy()})`);
-    assert.equal(m.franja().includes(FRASE), false,
-      `🔴 Inicio dice «${FRASE}» con «${m.paraHoy()}» al lado y dos trabajos sin cerrar en la lista`);
-  });
-
-  test(`SCRUM-2026 · ①b lo mismo si la precarga llega DESPUÉS que la lista${rol === 'admin' ? '' : ' · operario'}`, async () => {
-    const m = await montar({ rol, trabajos: { status: 200, cuerpo: [HOY, SIN_AGENDAR] } });
-    llegaLaPrecarga(m.b, nada(m.b));
-    assert.equal(m.franja().includes(FRASE), false, `🔴 al llegar la precarga, Inicio dice «${FRASE}» con trabajos abiertos`);
-  });
+/** ① La precarga ya estaba al montar Inicio; la lista trae trabajos sin cerrar y uno de hoy. */
+async function precargaAntesConTrabajos(rol) {
+  const m = await montar({ rol, trabajos: { status: 200, cuerpo: [HOY, SIN_AGENDAR, CERRADO] }, antes: { estado: 'NADA_QUE_PRECARGAR', n: 0 } });
+  assert.match(m.paraHoy(), /1 trabajo/, `SUELO: «Para hoy» no cuenta el trabajo agendado hoy (${m.paraHoy()})`);
+  assert.equal(m.franja().includes(FRASE), false,
+    `🔴 Inicio dice «${FRASE}» con «${m.paraHoy()}» al lado y dos trabajos sin cerrar en la lista`);
 }
+
+/** ①b La precarga llega cuando la lista ya está pintada (el orden de app.js al terminar). */
+async function precargaDespuesConTrabajos(rol) {
+  const m = await montar({ rol, trabajos: { status: 200, cuerpo: [HOY, SIN_AGENDAR] } });
+  llegaLaPrecarga(m.b, nada(m.b));
+  assert.equal(m.franja().includes(FRASE), false, `🔴 al llegar la precarga, Inicio dice «${FRASE}» con trabajos abiertos`);
+}
+
+test('SCRUM-2026 · ① con trabajos sin cerrar, la franja no dice «no tienes trabajos abiertos» (la precarga llega antes)', () => precargaAntesConTrabajos('admin'));
+test('SCRUM-2026 · ① con trabajos sin cerrar, la franja no dice «no tienes trabajos abiertos» (la precarga llega antes) · operario', () => precargaAntesConTrabajos('tecnico'));
+test('SCRUM-2026 · ①b lo mismo si la precarga llega DESPUÉS que la lista', () => precargaDespuesConTrabajos('admin'));
+test('SCRUM-2026 · ①b lo mismo si la precarga llega DESPUÉS que la lista · operario', () => precargaDespuesConTrabajos('tecnico'));
 
 test('SCRUM-2026 · ② CONTROL POSITIVO: sin trabajos sin cerrar, el texto firmado sigue saliendo', async () => {
   // La precarga llega ANTES y la lista la ÚLTIMA, después del resto de Inicio: mientras no llega no se
