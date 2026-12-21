@@ -92,3 +92,36 @@ Se corrieron las 3 con `correr` y `aplicarUna` del meta-guard (la ruta de navega
 ### Árbol
 
 `git clone --shared` en `C:/yaqu-wt/s4-21dic-2031`, con `origin` apuntando a GitHub (el disco D: estaba lleno).
+
+## SCRUM-2031b · el guard se quedaba ciego en cuanto el arreglo entraba en `main` (S3, 21-dic-2026)
+
+**Medido contra:** `origin/main` = `e7a71c1789201fbfdef36f2187be8a276b689776` · 2026-12-21T22:01:08Z (cabecera `Date:` de GitHub)
+A9: comprobación → `tests/scrum757-la-declaracion-que-nadie-lee.test.mjs`
+
+*Error propio:* una mutación declaraba su fichero con una constante y no con un literal; lo paró `npm run pre-push` antes de subir.
+
+**El rojo.** El run de `main` 50895349115 cayó en «guards de navegador» (43 verdes, 1 ciego) y en «meta-guard · parte 1 de 5» (3 mutaciones ciegas), y el PR #3777 en «guards de navegador». Los dos por `guard:trabajo-movil-primera-pantalla`.
+
+**Causa.** La comprobación F («el instrumento VE el defecto») miraba el árbol de partida, el `merge-base` con `origin/main`. Al mergear 2031, la partida ya lleva el arreglo, el defecto no se ve y el guard sale 2 en `main` y en todo PR posterior. Es lo que ya describió SCRUM-843: un control que caduca con el éxito del trabajo.
+
+**Arreglo.** F mira un commit FIJO, `949429fb2b9fb7241bfef1f9ea4884a51f2d5f02` (el primer padre del merge b08ea4dd6), con `arbolDelCommit` en `scripts/_banco-lista.mjs`. Exige lo mismo que antes: que a 390, en curso, las pestañas NO quepan. E («a 1280 nada cambia») sigue contra el `merge-base`. Si el commit no está en el clon, el guard sale 2 y lo dice; no cae a otro árbol. Los dos jobs que lo corren (`guards-visuales` y `meta-mutaciones`) ya hacen checkout con `fetch-depth: 0`, y el commit es ancestro de `main`.
+
+| Caso | Resultado |
+|---|---|
+| guard sin tocar, sobre `main` | salida 2, ciego (el rojo del CI, reproducido) |
+| guard arreglado, sobre `main` | salida 0 · 9 de 9 fichas · con el defecto, pestañas en 1052–1148 de 844 |
+| guard arreglado, midiendo como «hoy» el `public/` de 949429fb2 (sin el arreglo de 2031) | salida 1 · 16 hallazgos, los mismos que midió 2031 |
+| el commit fijo no existe en el clon | salida 2, con el commit en el mensaje |
+| el commit fijo ya lleva el arreglo | salida 2, «no distingue arreglado de no miro» |
+
+Mutaciones: catálogo → `scripts/guard-trabajo-movil-primera-pantalla.mjs`
+Mutaciones: catálogo → `tests/scrum2031b-la-partida-fija-no-caduca.test.mjs`
+
+**Segundo rojo, propio (run 50911636252, «tanda · trozo 1 de 2»).** La primera versión sacó el cuerpo de `arbolDePartida` a otra función. Al devolver una llamada, el censo de suelos (SCRUM-775) dejó de saber leer 8 guiones de capturas. Arreglado en el código: `arbolDePartida` conserva su cuerpo y recibe la base como parámetro opcional, y `arbolDelCommit` devuelve un objeto escrito. No se declara ningún suelo nuevo.
+
+**Guards con el mismo patrón** (llaman a `arbolDePartida`; buscado en `scripts/` y `tests/`). Solo hay otro, y no se queda ciego:
+
+- `scripts/guard-lista-trabajos.mjs` (⑥, las pantallas hermanas): solo compara contra la partida, y su control positivo dejó de depender de ella en SCRUM-843.
+- Los otros nueve usos son guiones de capturas (`scripts/capturas-*.mjs`), que no corren en el CI. Tras el merge, su foto del «antes» sale igual que la del «después».
+
+**Lo que queda.** `tests/scrum843-el-ancla-que-no-caduca.test.mjs` vigila esta regla solo en `guard-lista-trabajos.mjs`. Un guard nuevo que vuelva a atar su control a la partida no lo ve nadie hasta que se mergea.
