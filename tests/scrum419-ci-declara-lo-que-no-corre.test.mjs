@@ -538,8 +538,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2113: borrar un cliente se lleva las fotos de sus solicitudes, con `deleteCustomer`, `borrarEnBloque` y
   // `saveQuoteRequestPhoto` de verdad. Banco porque lo que mide son las FILAS y los bytes (`attachments.data`) que
   // quedan tras la transacción; sólo el desechable (LIBRO_PG_URL): crea y borra merchants. Corre en «build + tests
-  // (con banco desechable)»: medido en el job 157042758886 del PR #3764, ✔ en 413 ms. Los 5 casos con la base en
-  // memoria (incluidas las 6 trampas de otro cliente, otro comercio y otro tipo) corren siempre.
+  // (con banco desechable)»: medido en el job 157042758886 del PR #3764, ✔ en 413 ms. Los casos con la base en
+  // memoria (incluidas las trampas de otro cliente, otro comercio y otro tipo) corren siempre.
   'scrum2113-fotos-al-borrar-cliente.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
