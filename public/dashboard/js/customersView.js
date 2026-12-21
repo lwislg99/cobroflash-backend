@@ -1290,9 +1290,11 @@ function renderCustomersView(container) {
     if (!avisoDuplicado) return;
     const params = new URLSearchParams();
     const phone = telefonoCompleto();
+    const mobile = movilCompleto(); // SCRUM-2114: el móvil también es identificador (SCRUM-1656 c.23797)
     const email = fieldEmail.input.value.trim();
     const taxId = fieldTaxId.input.value.trim();
     if (phone) params.set("phone", phone);
+    if (mobile) params.set("mobile", mobile);
     if (email) params.set("email", email);
     if (taxId) params.set("taxId", taxId);
     if (editingCustomer) params.set("excluirId", String(editingCustomer.id));
@@ -1605,6 +1607,8 @@ function renderCustomersView(container) {
     fieldEmail.input.addEventListener("blur", comprobarDuplicados);
     fieldTaxId.input.addEventListener("blur", comprobarDuplicados);
     if (fieldPrefijo) fieldPrefijo.addEventListener("change", comprobarDuplicados);
+    fieldMovil.input.addEventListener("blur", comprobarDuplicados); // SCRUM-2114
+    if (fieldPrefijoMovil) fieldPrefijoMovil.addEventListener("change", comprobarDuplicados);
     // SCRUM-579: el bloque va tras los datos fiscales y antes del resto. El ORDEN de los cinco
     // entre si esta aprobado: Direccion · Poblacion · Codigo postal · Provincia · Pais.
     body.appendChild(fieldBillingAddress.wrapper);

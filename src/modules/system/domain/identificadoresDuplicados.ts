@@ -86,7 +86,7 @@ export function canonNif(valor: string | null | undefined): string {
 
 export interface CampoIdentificador {
   /** El campo del modelo `Customer`. */
-  campo: 'phone' | 'email' | 'taxId';
+  campo: 'phone' | 'mobile' | 'email' | 'taxId';
   /** A forma comparable. */
   canon: (v: string | null | undefined) => string;
 }
@@ -96,16 +96,18 @@ export interface CampoIdentificador {
  *
  * NO está `name`, y no es un olvido: es la precisión 2 del fundador.
  *
- * ⏳ PENDIENTE DE SCRUM-590 (CONT-19): ese ticket parte el teléfono en dos campos —Teléfono y
- * Móvil— y el criterio para ellos YA está decidido (P-CONT-3): «mismo VALOR en CUALQUIER campo
- * identificador», así que un valor guardado como móvil que ya exista como fijo en otro cliente
- * también avisa. **Aquí no se construye ni se prueba porque el segundo campo no existe todavía**
- * — se comprobó sobre el modelo `Customer` completo. Cuando 590 lo cree, el cruce sale solo:
- * basta añadir `{ campo: 'mobile', canon: canonParaComparar }` a este array, porque la búsqueda
- * de abajo ya compara TODOS contra TODOS.
+ * ✅ EL MÓVIL ES IDENTIFICADOR (SCRUM-2114). SCRUM-590 (CONT-19) partió el teléfono en dos campos
+ * —Teléfono y Móvil— pero dejó el móvil fuera de esta lista porque su encargo no le dejaba decidirlo.
+ * Lo decidió el orquestador con la delegación general de firma, registrado en Jira SCRUM-1656,
+ * comentario 23797 (21-dic-2026), con el criterio de P-CONT-3: «mismo VALOR en CUALQUIER campo
+ * identificador». Un número guardado como móvil en un cliente avisa si otro lo tiene como fijo, y al
+ * revés. Sigue siendo AVISO, no bloqueo. El cruce sale de la búsqueda de abajo, que ya compara TODOS
+ * contra TODOS. Lo fijan `tests/scrum2114-duplicados-mira-el-movil.test.mjs` y el caso de la
+ * decisión en `tests/scrum590b-el-campo-en-la-pantalla.test.mjs`.
  */
 const IDENTIFICADORES: readonly CampoIdentificador[] = Object.freeze([
   { campo: 'phone', canon: canonParaComparar },
+  { campo: 'mobile', canon: canonParaComparar }, // SCRUM-2114 · decisión SCRUM-1656 c.23797
   { campo: 'email', canon: canonEmail },
   { campo: 'taxId', canon: canonNif },
 ]);
@@ -113,6 +115,7 @@ const IDENTIFICADORES: readonly CampoIdentificador[] = Object.freeze([
 export interface ClienteComparable {
   id: number;
   phone?: string | null;
+  mobile?: string | null;
   email?: string | null;
   taxId?: string | null;
 }
