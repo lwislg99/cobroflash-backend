@@ -30,7 +30,130 @@ import { cargarDashboard, pintarVista, nodo, todos } from './_banco-vistas.mjs';
  * Las mutaciones que tienen que tumbar a este fichero, una por defecto que vigila (SCRUM-745). Las ejecuta
  * `npm run meta:mutaciones`; las anclas son únicas en su fichero.
  */
-export const MUTACIONES_QUE_ME_TUMBAN = [];
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  // ── La página ──
+  {
+    // El mes una vez si coincide, dos si no (firma de P5): sin la comparación, diciembre se pierde.
+    fichero: 'src/modules/quoteRequests/app/routes/esperaPagina.ts',
+    de: 'const mismoMes = visita.desde.slice(0, 7) === visita.hasta.slice(0, 7);',
+    a: 'const mismoMes = true;',
+    cae: 'SCRUM-2063 ④ · la ventana: un día (P6), meses distintos, sin fecha (P8) y «Fecha actualizada» (P9)',
+  },
+  {
+    // Lo que escribió el cliente (o el profesional) se pinta como TEXTO: sin `esc`, un `<b>` es marcado.
+    fichero: 'src/modules/quoteRequests/app/routes/esperaPagina.ts',
+    de: '<p class="espera-descripcion">${esc(vista.descripcion)}</p>',
+    a: '<p class="espera-descripcion">${vista.descripcion}</p>',
+    cae: 'SCRUM-2063 ④ · la página pinta los textos firmados, la ventana en palabras y nada de más',
+  },
+  {
+    // Atendida: ni fotos nuevas ni urgencia.
+    fichero: 'src/modules/quoteRequests/app/routes/esperaPagina.ts',
+    de: "const urgencia = vista.cerrada ? '' : `",
+    a: "const urgencia = false ? '' : `",
+    cae: 'SCRUM-2063 ④ · atendida (P27): se lee, sin fotos nuevas ni urgencia; con 10 fotos, el botón dice P15',
+  },
+  {
+    // Sin WhatsApp del negocio, no hay botón (P26).
+    fichero: 'src/modules/quoteRequests/app/routes/esperaPagina.ts',
+    de: "const whatsapp = vista.negocio.whatsapp ? String(vista.negocio.whatsapp).replace(/\\D/g, '') : '';",
+    a: "const whatsapp = vista.negocio.whatsapp ? String(vista.negocio.whatsapp).replace(/\\D/g, '') : '0';",
+    cae: 'SCRUM-2063 ④ · atendida (P27): se lee, sin fotos nuevas ni urgencia; con 10 fotos, el botón dice P15',
+  },
+  {
+    // La página lleva la llave en la URL y datos del aviso: no se guarda en ninguna caché.
+    fichero: 'src/modules/quoteRequests/app/routes/esperaPublic.routes.ts',
+    de: "    res.setHeader('Cache-Control', 'no-store');\n    return res.send(paginaDeEspera(",
+    a: "    res.setHeader('Cache-Control', 'public, max-age=60');\n    return res.send(paginaDeEspera(",
+    cae: 'SCRUM-2063 ④ · la página pinta los textos firmados, la ventana en palabras y nada de más',
+  },
+  // ── El guion ──
+  {
+    // Sin la reducción, la foto sube tal cual sale del móvil.
+    fichero: 'src/modules/quoteRequests/app/routes/esperaNavegador.ts',
+    de: 'var k=Math.min(1,D.ladoMax/Math.max(w,h));',
+    a: 'var k=1;',
+    cae: 'SCRUM-2063 ④ · el guion reduce la foto a 1600 px en JPEG, y lo elegido con una subida en marcha espera su turno',
+  },
+  {
+    // Sin el `min(1, …)`, una foto pequeña se AGRANDA (pesa más y no gana nada).
+    fichero: 'src/modules/quoteRequests/app/routes/esperaNavegador.ts',
+    de: 'var k=Math.min(1,D.ladoMax/Math.max(w,h));',
+    a: 'var k=D.ladoMax/Math.max(w,h);',
+    cae: 'SCRUM-2063 ④ · el guion no AGRANDA una foto pequeña',
+  },
+  {
+    // Lo elegido con una subida en marcha se tiraba sin decir nada (medido por el guard de navegador).
+    fichero: 'src/modules/quoteRequests/app/routes/esperaNavegador.ts',
+    de: 'Array.prototype.push.apply(cola,elegidas||[]);\n  if(ocupado||cerrada)return;',
+    a: 'if(ocupado||cerrada)return;\n  Array.prototype.push.apply(cola,elegidas||[]);',
+    cae: 'SCRUM-2063 ④ · el guion reduce la foto a 1600 px en JPEG, y lo elegido con una subida en marcha espera su turno',
+  },
+  {
+    // El mensaje del servidor se enseña TAL CUAL (P27, P28): no se cambia por el genérico.
+    fichero: 'src/modules/quoteRequests/app/routes/esperaNavegador.ts',
+    de: 'decir(estadoUrgencia,d.message||T.noSeGuardo,true);',
+    a: 'decir(estadoUrgencia,T.noSeGuardo,true);',
+    cae: 'SCRUM-2063 ④ · el guion enseña el mensaje del servidor TAL CUAL (P27, P28) y no sube lo que no es foto',
+  },
+  {
+    // Lo que no es foto no llega a la red (P16).
+    fichero: 'src/modules/quoteRequests/app/routes/esperaNavegador.ts',
+    de: "if(!f||(f.type&&!/^image\\//.test(f.type))){decir(estadoFotos,T.soloFotos,true);continue;}",
+    a: 'if(!f){continue;}',
+    cae: 'SCRUM-2063 ④ · el guion enseña el mensaje del servidor TAL CUAL (P27, P28) y no sube lo que no es foto',
+  },
+  // ── El panel ──
+  {
+    // La fecha y el enlace son SOLO de admin (firma, punto 4).
+    fichero: 'public/dashboard/js/quoteRequestsView.js',
+    de: "if (window.appUserRole === 'admin' && req.status !== 'done') {",
+    a: "if (req.status !== 'done') {",
+    cae: 'SCRUM-2063 ④ · apuntar, la fecha y el enlace son SOLO de admin; el técnico ve la tarjeta igual',
+  },
+  {
+    // P52 cuenta solo FOTOS: un audio del bot no es una foto.
+    fichero: 'public/dashboard/js/quoteRequestsView.js',
+    de: ": []).filter(function (a) { return a.kind === 'photo'; }).length;",
+    a: ': []).length;',
+    cae: 'SCRUM-2063 ④ · la tarjeta: urgente con su motivo, fotos, visita y días esperando (P50-P55)',
+  },
+  {
+    // Una fecha sin la otra se para con P46.
+    fichero: 'public/dashboard/js/quoteRequestsView.js',
+    de: "  if (!d || !h) return { ok: false, error: 'Pon las dos fechas o marca “Aún sin fecha”.' };\n",
+    a: '',
+    cae: 'SCRUM-2063 ④ · «Apuntar en espera»: valida con P43-P47 y manda lo que la ruta lee',
+  },
+  {
+    // Un móvil que la ruta rechaza se pide otra vez con P44.
+    fichero: 'public/dashboard/js/quoteRequestsView.js',
+    de: "    movil_no_valido: 'Escribe el móvil del cliente.',\n",
+    a: '',
+    cae: 'SCRUM-2063 ④ · «Apuntar en espera»: «Aún sin fecha», el cliente que ya existía (P49) y los rechazos del servidor',
+  },
+  {
+    // «Aún sin fecha» BORRA la ventana: manda los dos `null`.
+    fichero: 'public/dashboard/js/quoteRequestsView.js',
+    de: 'visitaDesde: visita.sinFecha ? null : visita.desde,',
+    a: 'visitaDesde: visita.desde,',
+    cae: 'SCRUM-2063 ④ · «Poner fecha» / «Cambiar fecha» mandan la ventana por el PATCH',
+  },
+  {
+    // La ventana de WhatsApp no puede tocar el panel.
+    fichero: 'public/dashboard/js/quoteRequestsView.js',
+    de: '      ventana.opener = null;\n',
+    a: '',
+    cae: 'SCRUM-2063 ④ · el enlace: wa.me al número del cliente con P61, o «Copiar enlace» (P60); YaQu no envía',
+  },
+  {
+    // P61 va en la URL de wa.me codificado: sin codificar, el enlace de espera rompe el `text=`.
+    fichero: 'public/dashboard/js/quoteRequestsView.js',
+    de: "const destino = hrefWa + '?text=' + encodeURIComponent(texto);",
+    a: "const destino = hrefWa + '?text=' + texto;",
+    cae: 'SCRUM-2063 ④ · el enlace: wa.me al número del cliente con P61, o «Copiar enlace» (P60); YaQu no envía',
+  },
+];
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LLAVE = 'd'.repeat(32);
@@ -270,7 +393,7 @@ test('SCRUM-2063 ④ · el guion y el CSS: constantes, con huella, sin textos vi
 
 // ── El guion, ejecutado en un mini-DOM ──────────────────────────────────────────────────────────────
 
-async function montarGuion(cambios, respuestas) {
+async function montarGuion(cambios, respuestas, imagen = { w: 4000, h: 3000 }) {
   const r = await pagina(cambios);
   const html = String(r.data);
   const js = String((await correr('get', '/js/espera.js')).data);
@@ -280,16 +403,31 @@ async function montarGuion(cambios, respuestas) {
   const body = nodo('body', reg);
   body.innerHTML = cuerpo;
   const peticiones = [];
+  // El lienzo y la imagen, dobles: la foto «mide» `imagen.w × imagen.h`, y cada lienzo apunta su tamaño y
+  // el formato que se le pide. La reducción DE VERDAD la mide `npm run guard:lista-de-espera`, en Edge.
+  const lienzos = [];
+  const lienzo = () => {
+    const c = { width: 0, height: 0, getContext: () => ({ fillRect() {}, drawImage() {}, fillStyle: '' }),
+      toDataURL: (tipo, calidad) => { c.pedido = { tipo, calidad }; return `data:${tipo};base64,AAAA`; } };
+    lienzos.push(c);
+    return c;
+  };
+  class Imagen {
+    constructor() { this.naturalWidth = imagen.w; this.naturalHeight = imagen.h; }
+    set src(v) { this._src = v; setImmediate(() => this.onload && this.onload()); }
+    get src() { return this._src; }
+  }
   const ctx = {
+    Image: Imagen,
     document: {
       getElementById: (id) => (id === 'espera-datos' ? { textContent: crudo } : reg.porId.get(id) || null),
-      createElement: (t) => nodo(t, reg),
+      createElement: (t) => (t === 'canvas' ? lienzo() : nodo(t, reg)),
       querySelector: (s) => body.querySelector(s),
       querySelectorAll: (s) => body.querySelectorAll(s),
     },
     fetch: async (url, o = {}) => {
       peticiones.push({ url, metodo: o.method || 'GET', cuerpo: o.body ? JSON.parse(o.body) : null });
-      const [status, data] = respuestas(url, o);
+      const [status, data] = await respuestas(url, o);
       return { ok: status >= 200 && status < 300, status, json: async () => data };
     },
     URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
@@ -301,8 +439,62 @@ async function montarGuion(cambios, respuestas) {
   vm.runInContext(js, ctx);
   const $ = (id) => reg.porId.get(id);
   const ticks = async () => { for (let i = 0; i < 20; i++) await new Promise((res) => setImmediate(res)); };
-  return { $, peticiones, ticks, body };
+  return { $, peticiones, ticks, body, lienzos };
 }
+
+test('SCRUM-2063 ④ · el guion reduce la foto a 1600 px en JPEG, y lo elegido con una subida en marcha espera su turno', async () => {
+  let soltar;
+  const primera = new Promise((res) => { soltar = res; });
+  let subidas = 0;
+  const g = await montarGuion({ fotos: 0 }, async (url, o) => {
+    if (o.method === 'POST' && url === `/espera/${LLAVE}/fotos`) {
+      subidas += 1;
+      if (subidas === 1) await primera;
+      return [201, { fotos: subidas }];
+    }
+    return [200, { fotos: subidas }];
+  });
+  const archivo = g.$('espera-archivo');
+  assert.ok(archivo, '🔴 CIEGO: no hay campo de foto');
+  archivo.files = [{ type: 'image/jpeg', name: 'grifo.jpg' }];
+  archivo.disparar('change');
+  await g.ticks();
+  assert.equal(g.$('espera-anadir').textContent, P[13], 'P13 mientras sube');
+  assert.equal(g.$('espera-anadir').disabled, true, 'mientras sube, no se puede elegir otra');
+
+  // Una segunda elección con la primera aún en el aire (un navegador que dispara `change` dos veces, o
+  // una elección que llega tarde): no se tira.
+  archivo.files = [{ type: 'image/png', name: 'llave.png' }];
+  archivo.disparar('change');
+  soltar();
+  await g.ticks();
+  await g.ticks();
+  const fotos = g.peticiones.filter((p) => p.metodo === 'POST' && p.url === `/espera/${LLAVE}/fotos`);
+  assert.equal(fotos.length, 2, 'la segunda foto sube cuando acaba la primera');
+  for (const f of fotos) {
+    assert.equal(f.cuerpo.mime, 'image/jpeg', 'sube como JPEG');
+    assert.match(f.cuerpo.data, /^data:image\/jpeg;base64,/, 'el dato es el JPEG del lienzo');
+  }
+  const usados = g.lienzos.filter((c) => c.pedido);
+  assert.equal(usados.length, 2, 'cada foto pasa por el lienzo');
+  for (const c of usados) {
+    assert.deepEqual([c.width, c.height], [1600, 1200], 'una foto de 4000×3000 se reduce a 1600×1200');
+    assert.equal(c.pedido.tipo, 'image/jpeg');
+  }
+  assert.equal(g.body.querySelectorAll('#espera-fotos img').length, 2, 'una miniatura por foto subida');
+  assert.equal(g.$('espera-anadir').textContent, P[11], 'el botón vuelve a «Añadir fotos»');
+  assert.equal(g.$('espera-anadir').disabled, false, 'y vuelve a estar disponible');
+});
+
+test('SCRUM-2063 ④ · el guion no AGRANDA una foto pequeña', async () => {
+  const g = await montarGuion({ fotos: 0 }, () => [201, { fotos: 1 }], { w: 800, h: 600 });
+  g.$('espera-archivo').files = [{ type: 'image/jpeg', name: 'pequena.jpg' }];
+  g.$('espera-archivo').disparar('change');
+  await g.ticks();
+  const c = g.lienzos.find((x) => x.pedido);
+  assert.ok(c, '🔴 CIEGO: la foto no pasó por el lienzo');
+  assert.deepEqual([c.width, c.height], [800, 600]);
+});
 
 test('SCRUM-2063 ④ · el guion: la urgencia con su motivo, su contador y lo que contesta el servidor', async () => {
   const g = await montarGuion({}, (url) => (url.endsWith('/urgente') ? [200, { urgente: true, motivo: 'sale agua' }] : [200, {}]));

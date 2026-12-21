@@ -94,14 +94,17 @@ async function refrescar(){
     if(typeof v.fotos==='number'&&v.fotos>fotos){fotos=v.fotos;pintarFotos();}
   }catch(_){}
 }
+// Lo que se elige con una subida en marcha ESPERA su turno en la cola: no se tira sin decir nada.
+var cola=[];
 async function subir(elegidas){
+  Array.prototype.push.apply(cola,elegidas||[]);
   if(ocupado||cerrada)return;
   ocupado=true;decir(estadoFotos,'');
   var subio=false;
   try{
-    for(var i=0;i<elegidas.length;i++){
-      var f=elegidas[i];
-      if(fotos>=max)break;
+    while(cola.length&&!cerrada){
+      var f=cola.shift();
+      if(fotos>=max){cola=[];break;}
       if(!f||(f.type&&!/^image\//.test(f.type))){decir(estadoFotos,T.soloFotos,true);continue;}
       if(boton){boton.disabled=true;boton.textContent=T.subiendo;}
       var data;
@@ -111,9 +114,9 @@ async function subir(elegidas){
         var d=await leer(r);
         if(r.ok){if(typeof d.fotos==='number')fotos=d.fotos;subio=true;pintarFotos();continue;}
         decir(estadoFotos,d.message||T.noSeSubio,true);
-        if(d.error==='solicitud_cerrada'){cerrar();break;}
-        if(d.error==='tope_de_fotos'){fotos=max;break;}
-        if(r.status===429)break;
+        if(d.error==='solicitud_cerrada'){cola=[];cerrar();break;}
+        if(d.error==='tope_de_fotos'){cola=[];fotos=max;break;}
+        if(r.status===429){cola=[];break;}
       }catch(_){decir(estadoFotos,T.noSeSubio,true);}
     }
     if(subio)await refrescar();
@@ -122,6 +125,8 @@ async function subir(elegidas){
     if(boton){boton.textContent=T.botonFotos;if(!cerrada)boton.disabled=false;}
     alTope();
   }
+  // Lo que entró en la cola mientras se refrescaba la cuenta, también sube.
+  if(cola.length&&!cerrada)return subir([]);
 }
 if(boton&&archivo)boton.addEventListener('click',function(){archivo.click();});
 if(archivo)archivo.addEventListener('change',function(){
