@@ -17,10 +17,12 @@
 //   🔴 C · el rail sigue en la página con TODOS sus bloques y ocupa el ancho de la columna.
 //   🔴 D · «+ Nuevo presupuesto» va pegado al rail, justo detrás (es del bloque PRESUPUESTO).
 //   ✅ E · POSITIVO · a 1280 nada cambia: cada caja mide y está donde estaba en el árbol de partida.
-//   ✅ F · EL INSTRUMENTO VE: en el árbol de partida, a 390, las pestañas de un trabajo en curso NO
-//          caben. Si cupieran, este guard no distinguiría «arreglado» de «no miro» y sale 2.
+//   ✅ F · EL INSTRUMENTO VE: en el commit de ANTES del arreglo (`ANTES_DEL_ARREGLO`), a 390, las pestañas
+//          de un trabajo en curso NO caben. Si cupieran, este guard no distinguiría «arreglado» de «no
+//          miro» y sale 2. Es un commit FIJO (SCRUM-2031b): con la partida de la rama, el guard se quedó
+//          ciego en cuanto el arreglo entró en `main`, y tumbó también los PR de detrás.
 //
-// El árbol de partida es el `merge-base` de la rama con `origin/main` (`arbolDePartida`, SCRUM-816), no la
+// El árbol de partida (E) es el `merge-base` de la rama con `origin/main` (`arbolDePartida`, SCRUM-816), no la
 // punta de `main`: otra rama que entre no cambia lo que se compara.
 //
 // ⚠️ LO QUE NO MIDE, declarado: 320 px (la cabecera sola ya pasa de 568 de alto: es otra pantalla y otro
@@ -38,7 +40,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { veredictoDe } from './_hallazgos-y-ciegos.mjs';
-import { servirListas, abrirNavegador, abrirVista, arbolDePartida } from './_banco-lista.mjs';
+import { servirListas, abrirNavegador, abrirVista, arbolDePartida, arbolDelCommit } from './_banco-lista.mjs';
 import { trabajosDeMuestra, EQUIPO } from './_trabajos-de-muestra.mjs';
 import { telefonoDePrueba } from './_telefonos-prueba.mjs';
 
@@ -81,6 +83,8 @@ const ESTADOS = [
   { estado: 'en_curso', conAbrirParte: true },
   { estado: 'terminado', conAbrirParte: false },
 ];
+/** El primer padre del merge de SCRUM-2031 (b08ea4dd6): el último `main` con el defecto. No se mueve. */
+const ANTES_DEL_ARREGLO = '949429fb2b9fb7241bfef1f9ea4884a51f2d5f02';
 const BLOQUES_DEL_RAIL = 4; // CLIENTE, DÓNDE, PRESUPUESTO, RESPONSABLE: los cuatro que siembra `trabajo()`
 
 /** Un trabajo con TODO lo que alarga el rail: dos teléfonos, WhatsApp, nota, dirección, presupuesto y responsable. */
@@ -148,17 +152,27 @@ const ciego = (s) => { ciegos.push(s); console.error('⬜ ' + s); };
 
 const antes = arbolDePartida(RAIZ, '2031');
 if (!antes.publico) {
-  // Sin partida no hay con qué comparar E ni con qué comprobar F: no se mide nada, y eso es un ciego.
+  // Sin partida no hay con qué comparar E: no se mide nada, y eso es un ciego.
   ciego('no resuelvo el punto de partida de la rama (merge-base con origin/main): sin él no hay con qué comparar');
+}
+const defecto = arbolDelCommit(RAIZ, ANTES_DEL_ARREGLO, '2031-defecto');
+if (!defecto.publico) {
+  ciego(`F · el commit ${ANTES_DEL_ARREGLO} (antes del arreglo de SCRUM-2031) no está en este clon: sin él no compruebo que el instrumento VE el defecto. ¿Checkout sin «fetch-depth: 0»?`);
+}
+if (ciegos.length) {
+  antes.limpiar();
+  defecto.limpiar();
   const sinPartida = veredictoDe({ hallazgos, ciegos });
   console.error(sinPartida.linea);
   process.exit(sinPartida.codigo);
 }
 di(`hoy: ${PUBLICO_HOY}`);
 di(`partida: ${antes.base.sha} (${antes.ficheros.length} ficheros de public/)`);
+di(`con el defecto: ${defecto.base.sha} (${defecto.ficheros.length} ficheros de public/)`);
 
 const servHoy = await servirListas(PUBLICO_HOY, RUTAS);
 const servAntes = await servirListas(antes.publico, RUTAS);
+const servDefecto = await servirListas(defecto.publico, RUTAS);
 const { browser, quien } = await abrirNavegador(puppeteer);
 di('navegador: ' + quien);
 
@@ -202,6 +216,14 @@ let vistoElDefecto = false;
 let medidos = 0;
 
 try {
+  // F · el instrumento ve el defecto en el commit de antes del arreglo (en curso, a 390).
+  const v390 = VENTANAS[0];
+  const def = await medir(servDefecto.puerto, 'en_curso', v390);
+  if (suelo(def, `con el defecto · en_curso · ${v390.id}`)) {
+    vistoElDefecto = def.pestanas.fin > def.pantalla;
+    di(`  · F · con el defecto · en_curso · ${v390.id} · pestañas ${def.pestanas.y}–${def.pestanas.fin} · pantalla ${def.pantalla}`);
+  }
+
   for (const { estado, conAbrirParte } of ESTADOS) {
     for (const v of VENTANAS) {
       const donde = `${estado} · ${v.id}`;
@@ -217,9 +239,6 @@ try {
         if (!cambiadas.length) di(`  ✔ ${donde} · E · las cinco cajas como en la partida`);
         continue;
       }
-
-      // F · el instrumento ve el defecto en la partida (en curso, a 390).
-      if (estado === 'en_curso' && v.width === 390 && ant.pestanas.fin > ant.pantalla) vistoElDefecto = true;
 
       // A · las pestañas, enteras en la primera pantalla.
       if (hoy.pestanas.fin > hoy.pantalla) {
@@ -247,12 +266,14 @@ try {
   await browser.close();
   servHoy.srv.close();
   servAntes.srv.close();
+  servDefecto.srv.close();
   antes.limpiar();
+  defecto.limpiar();
 }
 
 const total = ESTADOS.length * VENTANAS.length;
 if (!vistoElDefecto && ciegos.length === 0) {
-  ciego('F · en el árbol de partida las pestañas de un trabajo en curso caben a 390: el instrumento no distingue «arreglado» de «no miro»');
+  ciego('F · en el commit de antes del arreglo las pestañas de un trabajo en curso caben a 390: el instrumento no distingue «arreglado» de «no miro»');
 }
 di(`población: ${medidos} de ${total} fichas medidas (${ESTADOS.length} estados × ${VENTANAS.length} ventanas), cada una en hoy y en la partida`);
 const v = veredictoDe({ hallazgos, ciegos });

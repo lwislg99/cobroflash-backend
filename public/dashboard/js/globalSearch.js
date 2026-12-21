@@ -2,24 +2,11 @@
 // Búsqueda global: clientes, presupuestos y facturas en tiempo real.
 
 (function () {
-  const STATUS_LABELS = {
-    draft: 'Borrador', sent: 'Enviado', accepted: 'Aceptado', rejected: 'Rechazado',
-    pending: 'Pendiente', paid: 'Pagada', expired: 'Caducada',
-  };
-  const STATUS_COLORS = {
-    accepted: '#166534', paid: '#166534', sent: '#1d4ed8',
-    pending: '#92400e', rejected: '#991b1b', expired: '#6b756f', draft: '#6b756f',
-  };
-  const STATUS_BG = {
-    accepted: '#dcfce7', paid: '#dcfce7', sent: '#dbeafe',
-    pending: '#fef3c7', rejected: '#fee2e2', expired: '#f1f2ee', draft: '#f1f2ee',
-  };
-
-  function pill(status) {
-    const bg = STATUS_BG[status] || '#f1f2ee';
-    const color = STATUS_COLORS[status] || '#333c37';
-    const label = STATUS_LABELS[status] || status;
-    return `<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:${bg};color:${color};text-transform:uppercase;letter-spacing:.02em">${label}</span>`;
+  // SCRUM-2125 · EL BUSCADOR NO TRADUCE: pinta la etiqueta y la clase que le da la pieza de CADA documento
+  // (api.js): `quoteStatusMeta` los presupuestos e `invoiceStatusMeta` las facturas. Tenía un mapa único
+  // para los dos, sin `pending_approval` ni `annulled`: esos dos salían con el identificador.
+  function pill(meta) {
+    return `<span class="status-pill ${meta.pillClass}">${esc(meta.label)}</span>`;
   }
 
   // P-A66-3: es-ES compartido (api.js)
@@ -186,7 +173,7 @@
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
                 <span style="font-size:12.5px;font-weight:600">${fmt(Number(q2.total), q2.currency)}</span>
-                ${pill(q2.status)}
+                ${pill(window.quoteStatusMeta(q2.status))}
               </div>
             </div>`,
         action: { type: 'quote', id: q2.id },
@@ -200,7 +187,7 @@
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
                 <span style="font-size:12.5px;font-weight:600">${fmt(Number(inv.total), inv.currency)}</span>
-                ${pill(inv.status)}
+                ${pill(window.invoiceStatusMeta(inv.status))}
               </div>
             </div>`,
         action: { type: 'invoice', id: inv.id },
