@@ -7498,7 +7498,10 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .imp-th { background:var(--neutral-50) }
 .imp-letra { display:block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted) }
 .imp-cabecera-original { display:block;font-weight:600;color:var(--ink);overflow-wrap:anywhere }
-.imp-rol { width:100% }
+/* SCRUM-2110 · el desplegable de cada columna pide el ancho de su opción MÁS ancha: con `width:100%` solo, a 390 px
+   la celda se quedaba en su mínimo y «De baja (“Sí” = no activo)» se leía cortado. Crece la columna, dentro de
+   la caja con scroll de la tabla; la página no. */
+.imp-rol { width:100%;min-width:max-content }
 .imp-td-nota { padding-top:0 }
 .imp-nota { margin:0 0 6px;font-size:12px;color:var(--neutral-500) }
 .imp-sugerencia { min-height:44px;padding:6px 14px;border:1px solid var(--neutral-200);border-radius:var(--r-full);background:var(--surface);color:var(--brand-tint-ink);font-size:12.5px;font-weight:600;cursor:pointer }

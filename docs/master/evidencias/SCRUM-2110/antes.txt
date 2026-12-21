@@ -1,0 +1,87 @@
+⟦arranque⟧ 0.4 s COMPLETA · proceso+ws 0.4 s · primera-página 0.0 s
+
+productos-3col @390 · ventana 390 · página 390/390 · caja de la tabla 450/340
+  col 0 «Nombre» · elegida «Nombre» · mide 130 · pide 98 (la más ancha 203) · texto 49.2 en caja 102
+  col 1 «Precio sin IVA» · elegida «Precio sin IVA» · mide 130 · pide 133 (la más ancha 203) · texto 84.5 en caja 102  ← RECORTADA
+  col 2 «Descatalogado» · elegida «De baja (“Sí” = no activo)» · mide 130 · pide 203 (la más ancha 203) · texto 154.4 en caja 102  ← RECORTADA
+  captura: docs\master\evidencias\SCRUM-2110\antes-productos-3col-390.png
+  control sembrado: gemelo de 60 px, pide 203 → lo ve recortado ✔
+
+productos-3col @1280 · ventana 1280 · página 1280/1280 · caja de la tabla 830/830
+  col 0 «Nombre» · elegida «Nombre» · mide 256.7 · pide 98 (la más ancha 203) · texto 49.2 en caja 229
+  col 1 «Precio sin IVA» · elegida «Precio sin IVA» · mide 256.7 · pide 133 (la más ancha 203) · texto 84.5 en caja 229
+  col 2 «Descatalogado» · elegida «De baja (“Sí” = no activo)» · mide 256.7 · pide 203 (la más ancha 203) · texto 154.4 en caja 229
+  captura: docs\master\evidencias\SCRUM-2110\antes-productos-3col-1280.png
+  control sembrado: gemelo de 60 px, pide 203 → lo ve recortado ✔
+
+productos-6col @390 · ventana 390 · página 390/390 · caja de la tabla 900/340
+  col 0 «Referencia» · elegida «Referencia (SKU)» · mide 130 · pide 154 (la más ancha 203) · texto 105.5 en caja 102  ← RECORTADA
+  col 1 «Nombre» · elegida «Nombre» · mide 130 · pide 98 (la más ancha 203) · texto 49.2 en caja 102
+  col 2 «Descripción» · elegida «Descripción» · mide 130 · pide 122 (la más ancha 203) · texto 73.4 en caja 102
+  col 3 «Precio sin IVA» · elegida «Precio sin IVA» · mide 130 · pide 133 (la más ancha 203) · texto 84.5 en caja 102  ← RECORTADA
+  col 4 «Unidad» · elegida «Unidad» · mide 130 · pide 92 (la más ancha 203) · texto 43.7 en caja 102
+  col 5 «Descatalogado» · elegida «De baja (“Sí” = no activo)» · mide 130 · pide 203 (la más ancha 203) · texto 154.4 en caja 102  ← RECORTADA
+  captura: docs\master\evidencias\SCRUM-2110\antes-productos-6col-390.png
+  control sembrado: gemelo de 60 px, pide 203 → lo ve recortado ✔
+
+productos-6col @1280 · ventana 1280 · página 1280/1280 · caja de la tabla 1020/830
+  col 0 «Referencia» · elegida «Referencia (SKU)» · mide 150 · pide 154 (la más ancha 203) · texto 105.5 en caja 122  ← RECORTADA
+  col 1 «Nombre» · elegida «Nombre» · mide 150 · pide 98 (la más ancha 203) · texto 49.2 en caja 122
+  col 2 «Descripción» · elegida «Descripción» · mide 150 · pide 122 (la más ancha 203) · texto 73.4 en caja 122
+  col 3 «Precio sin IVA» · elegida «Precio sin IVA» · mide 150 · pide 133 (la más ancha 203) · texto 84.5 en caja 122
+  col 4 «Unidad» · elegida «Unidad» · mide 150 · pide 92 (la más ancha 203) · texto 43.7 en caja 122
+  col 5 «Descatalogado» · elegida «De baja (“Sí” = no activo)» · mide 150 · pide 203 (la más ancha 203) · texto 154.4 en caja 122  ← RECORTADA
+  captura: docs\master\evidencias\SCRUM-2110\antes-productos-6col-1280.png
+  control sembrado: gemelo de 60 px, pide 203 → lo ve recortado ✔
+
+clientes-4col @390 · ventana 390 · página 390/390 · caja de la tabla 600/340
+  col 0 «Nombre» · elegida «Nombre» · mide 130 · pide 98 (la más ancha 215) · texto 49.2 en caja 102
+  col 1 «Teléfono» · elegida «Teléfono» · mide 130 · pide 102 (la más ancha 215) · texto 53.4 en caja 102
+  col 2 «Email» · elegida «Email» · mide 130 · pide 81 (la más ancha 215) · texto 32.8 en caja 102
+  col 3 «Dirección» · elegida «Dirección» · mide 130 · pide 107 (la más ancha 215) · texto 58.3 en caja 102
+  captura: docs\master\evidencias\SCRUM-2110\antes-clientes-4col-390.png
+  control sembrado: gemelo de 60 px, pide 98 → lo ve recortado ✔
+
+clientes-4col @1280 · ventana 1280 · página 1280/1280 · caja de la tabla 830/830
+  col 0 «Nombre» · elegida «Nombre» · mide 187.5 · pide 98 (la más ancha 215) · texto 49.2 en caja 160
+  col 1 «Teléfono» · elegida «Teléfono» · mide 187.5 · pide 102 (la más ancha 215) · texto 53.4 en caja 160
+  col 2 «Email» · elegida «Email» · mide 187.5 · pide 81 (la más ancha 215) · texto 32.8 en caja 160
+  col 3 «Dirección» · elegida «Dirección» · mide 187.5 · pide 107 (la más ancha 215) · texto 58.3 en caja 160
+  captura: docs\master\evidencias\SCRUM-2110\antes-clientes-4col-1280.png
+  control sembrado: gemelo de 60 px, pide 98 → lo ve recortado ✔
+
+POBLACIÓN: 3 ficheros × 2 anchos · peticiones a analizar 6 · fuente: Inter · caras cargadas 5 de 35 declaradas · fallidas 0
+
+HALLAZGOS (30):
+  productos-3col @390 → ② col 0 «Nombre»: su opción más ancha pide 203 px y el desplegable mide 130 px
+  productos-3col @390 → ① col 1 «Precio sin IVA»: «Precio sin IVA» pide 133 px y el desplegable mide 130 px
+  productos-3col @390 → ② col 1 «Precio sin IVA»: su opción más ancha pide 203 px y el desplegable mide 130 px
+  productos-3col @390 → ① col 2 «Descatalogado»: «De baja (“Sí” = no activo)» pide 203 px y el desplegable mide 130 px
+  productos-3col @390 → ② col 2 «Descatalogado»: su opción más ancha pide 203 px y el desplegable mide 130 px
+  productos-6col @390 → ① col 0 «Referencia»: «Referencia (SKU)» pide 154 px y el desplegable mide 130 px
+  productos-6col @390 → ② col 0 «Referencia»: su opción más ancha pide 203 px y el desplegable mide 130 px
+  productos-6col @390 → ② col 1 «Nombre»: su opción más ancha pide 203 px y el desplegable mide 130 px
+  productos-6col @390 → ② col 2 «Descripción»: su opción más ancha pide 203 px y el desplegable mide 130 px
+  productos-6col @390 → ① col 3 «Precio sin IVA»: «Precio sin IVA» pide 133 px y el desplegable mide 130 px
+  productos-6col @390 → ② col 3 «Precio sin IVA»: su opción más ancha pide 203 px y el desplegable mide 130 px
+  productos-6col @390 → ② col 4 «Unidad»: su opción más ancha pide 203 px y el desplegable mide 130 px
+  productos-6col @390 → ① col 5 «Descatalogado»: «De baja (“Sí” = no activo)» pide 203 px y el desplegable mide 130 px
+  productos-6col @390 → ② col 5 «Descatalogado»: su opción más ancha pide 203 px y el desplegable mide 130 px
+  productos-6col @1280 → ① col 0 «Referencia»: «Referencia (SKU)» pide 154 px y el desplegable mide 150 px
+  productos-6col @1280 → ② col 0 «Referencia»: su opción más ancha pide 203 px y el desplegable mide 150 px
+  productos-6col @1280 → ② col 1 «Nombre»: su opción más ancha pide 203 px y el desplegable mide 150 px
+  productos-6col @1280 → ② col 2 «Descripción»: su opción más ancha pide 203 px y el desplegable mide 150 px
+  productos-6col @1280 → ② col 3 «Precio sin IVA»: su opción más ancha pide 203 px y el desplegable mide 150 px
+  productos-6col @1280 → ② col 4 «Unidad»: su opción más ancha pide 203 px y el desplegable mide 150 px
+  productos-6col @1280 → ① col 5 «Descatalogado»: «De baja (“Sí” = no activo)» pide 203 px y el desplegable mide 150 px
+  productos-6col @1280 → ② col 5 «Descatalogado»: su opción más ancha pide 203 px y el desplegable mide 150 px
+  clientes-4col @390 → ② col 0 «Nombre»: su opción más ancha pide 215 px y el desplegable mide 130 px
+  clientes-4col @390 → ② col 1 «Teléfono»: su opción más ancha pide 215 px y el desplegable mide 130 px
+  clientes-4col @390 → ② col 2 «Email»: su opción más ancha pide 215 px y el desplegable mide 130 px
+  clientes-4col @390 → ② col 3 «Dirección»: su opción más ancha pide 215 px y el desplegable mide 130 px
+  clientes-4col @1280 → ② col 0 «Nombre»: su opción más ancha pide 215 px y el desplegable mide 187.5 px
+  clientes-4col @1280 → ② col 1 «Teléfono»: su opción más ancha pide 215 px y el desplegable mide 187.5 px
+  clientes-4col @1280 → ② col 2 «Email»: su opción más ancha pide 215 px y el desplegable mide 187.5 px
+  clientes-4col @1280 → ② col 3 «Dirección»: su opción más ancha pide 215 px y el desplegable mide 187.5 px
+
+VEREDICTO: HALLAZGO (salida 1)
