@@ -1,4 +1,4 @@
-﻿# SCRUM-2109 · ALCANCE_BETA: las tres frases que chocaban con la excepción de la regla 24 del 21-nov (S0) · rama `scrum-2109-alcance-beta-tres-frases`
+# SCRUM-2109 · ALCANCE_BETA: las tres frases que chocaban con la excepción de la regla 24 del 21-nov (S0) · rama `scrum-2109-alcance-beta-tres-frases`
 
 **Medido contra:** `origin/main` = `0ef8883860b6adcced34eaec206d243f569c78b3` · 2026-12-21T01:31:46Z
 
