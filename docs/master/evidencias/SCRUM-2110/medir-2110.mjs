@@ -227,6 +227,10 @@ if (ejecutado) {
         const pintada = await pag.waitForSelector('select.imp-rol', { timeout: 10000 }).then(() => true, () => false);
         if (!pintada) { ciegos.push(`${etiqueta} → la vista previa no pintó desplegables`); await pag.close(); continue; }
         const fuente = await esperarFuentes(pag);
+        // La apertura del modal anima: se espera a que acaben las animaciones FINITAS (una captura a mitad deja ver el fondo).
+        await pag.evaluate(() => Promise.all(document.getAnimations()
+          .filter((a) => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
+          .map((a) => a.finished.catch(() => null))));
         letras.add(decirFuente(fuente));
         const sinLetra = cegueraDeLaFuente(fuente, 'el importador');
         if (sinLetra) ciegos.push(`${etiqueta} → ${sinLetra}`);

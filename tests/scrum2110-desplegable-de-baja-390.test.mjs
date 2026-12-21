@@ -90,7 +90,7 @@ test('SCRUM-2110 ② · ninguna regla que alcance al desplegable de columna le p
 test('SCRUM-2110 ③ · productos/proveedores y clientes pintan el desplegable de columna con la clase `imp-rol`', () => {
   for (const f of ['public/dashboard/js/importadorCatalogo.js', 'public/dashboard/js/importadorVistaPrevia.js']) {
     const js = soloCodigo(leer(f), path.basename(f));
-    assert.match(js, /'<td><select class="imp-rol csv-campo-select" data-col="'/,
+    assert.match(js, /'<td[^>]*><select class="imp-rol csv-campo-select" data-col="'/,
       `🔴 ${f} ya no pinta el desplegable de columna como \`<select class="imp-rol csv-campo-select" data-col=…>\`: `
       + 'la regla de SCRUM-2110 dejaría de aplicarse sin que nada se pusiera en rojo.');
   }

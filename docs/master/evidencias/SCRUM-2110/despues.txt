@@ -8,9 +8,9 @@ productos-3col @390 · ventana 390 · página 390/390 · caja de la tabla 669/34
   control sembrado: gemelo de 60 px, pide 203 → lo ve recortado ✔
 
 productos-3col @1280 · ventana 1280 · página 1280/1280 · caja de la tabla 830/830
-  col 0 «Nombre» · elegida «Nombre» · mide 251.5 · pide 96 (la más ancha 198.9) · texto 49.2 en caja 229
-  col 1 «Precio sin IVA» · elegida «Precio sin IVA» · mide 251.5 · pide 130.3 (la más ancha 198.9) · texto 84.5 en caja 229
-  col 2 «Descatalogado» · elegida «De baja (“Sí” = no activo)» · mide 251.6 · pide 198.9 (la más ancha 198.9) · texto 154.4 en caja 229
+  col 0 «Nombre» · elegida «Nombre» · mide 256.7 · pide 98 (la más ancha 203) · texto 49.2 en caja 229
+  col 1 «Precio sin IVA» · elegida «Precio sin IVA» · mide 256.7 · pide 133 (la más ancha 203) · texto 84.5 en caja 229
+  col 2 «Descatalogado» · elegida «De baja (“Sí” = no activo)» · mide 256.7 · pide 203 (la más ancha 203) · texto 154.4 en caja 229
   captura: docs\master\evidencias\SCRUM-2110\despues-productos-3col-1280.png
   control sembrado: gemelo de 60 px, pide 203 → lo ve recortado ✔
 
@@ -25,12 +25,12 @@ productos-6col @390 · ventana 390 · página 390/390 · caja de la tabla 1338/3
   control sembrado: gemelo de 60 px, pide 203 → lo ve recortado ✔
 
 productos-6col @1280 · ventana 1280 · página 1280/1280 · caja de la tabla 1338/830
-  col 0 «Referencia» · elegida «Referencia (SKU)» · mide 200.8 · pide 152.4 (la más ancha 200.8) · texto 105.5 en caja 175
-  col 1 «Nombre» · elegida «Nombre» · mide 200.8 · pide 97 (la más ancha 200.8) · texto 49.2 en caja 175
-  col 2 «Descripción» · elegida «Descripción» · mide 200.8 · pide 120.7 (la más ancha 200.8) · texto 73.4 en caja 175
-  col 3 «Precio sin IVA» · elegida «Precio sin IVA» · mide 200.8 · pide 131.6 (la más ancha 200.8) · texto 84.5 en caja 175
-  col 4 «Unidad» · elegida «Unidad» · mide 200.8 · pide 91 (la más ancha 200.8) · texto 43.7 en caja 175
-  col 5 «Descatalogado» · elegida «De baja (“Sí” = no activo)» · mide 200.8 · pide 200.8 (la más ancha 200.8) · texto 154.4 en caja 175
+  col 0 «Referencia» · elegida «Referencia (SKU)» · mide 203 · pide 154 (la más ancha 203) · texto 105.5 en caja 175
+  col 1 «Nombre» · elegida «Nombre» · mide 203 · pide 98 (la más ancha 203) · texto 49.2 en caja 175
+  col 2 «Descripción» · elegida «Descripción» · mide 203 · pide 122 (la más ancha 203) · texto 73.4 en caja 175
+  col 3 «Precio sin IVA» · elegida «Precio sin IVA» · mide 203 · pide 133 (la más ancha 203) · texto 84.5 en caja 175
+  col 4 «Unidad» · elegida «Unidad» · mide 203 · pide 92 (la más ancha 203) · texto 43.7 en caja 175
+  col 5 «Descatalogado» · elegida «De baja (“Sí” = no activo)» · mide 203 · pide 203 (la más ancha 203) · texto 154.4 en caja 175
   captura: docs\master\evidencias\SCRUM-2110\despues-productos-6col-1280.png
   control sembrado: gemelo de 60 px, pide 203 → lo ve recortado ✔
 
@@ -43,10 +43,10 @@ clientes-4col @390 · ventana 390 · página 390/390 · caja de la tabla 940/340
   control sembrado: gemelo de 60 px, pide 98 → lo ve recortado ✔
 
 clientes-4col @1280 · ventana 1280 · página 1280/1280 · caja de la tabla 940/830
-  col 0 «Nombre» · elegida «Nombre» · mide 213.8 · pide 97.5 (la más ancha 213.8) · texto 49.2 en caja 187
-  col 1 «Teléfono» · elegida «Teléfono» · mide 213.8 · pide 101.4 (la más ancha 213.8) · texto 53.4 en caja 187
-  col 2 «Email» · elegida «Email» · mide 213.8 · pide 80.6 (la más ancha 213.8) · texto 32.8 en caja 187
-  col 3 «Dirección» · elegida «Dirección» · mide 213.8 · pide 106.4 (la más ancha 213.8) · texto 58.3 en caja 187
+  col 0 «Nombre» · elegida «Nombre» · mide 215 · pide 98 (la más ancha 215) · texto 49.2 en caja 187
+  col 1 «Teléfono» · elegida «Teléfono» · mide 215 · pide 102 (la más ancha 215) · texto 53.4 en caja 187
+  col 2 «Email» · elegida «Email» · mide 215 · pide 81 (la más ancha 215) · texto 32.8 en caja 187
+  col 3 «Dirección» · elegida «Dirección» · mide 215 · pide 107 (la más ancha 215) · texto 58.3 en caja 187
   captura: docs\master\evidencias\SCRUM-2110\despues-clientes-4col-1280.png
   control sembrado: gemelo de 60 px, pide 98 → lo ve recortado ✔
 
