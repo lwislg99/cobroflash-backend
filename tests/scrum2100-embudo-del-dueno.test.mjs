@@ -183,7 +183,7 @@ test('SCRUM-2100 ② una cuenta de prueba: su fila del embudo cuadra con sus fil
 
   await withMerchant(prisma, { name: 'Cuadre 2100', email: `cuadre-2100-${Date.now()}@test.local`, country: 'ES', createdAt: hace(30) }, async (m) => {
     const alta = (await prisma.merchant.findUnique({ where: { id: m.id }, select: { createdAt: true } })).createdAt;
-    const cli = await prisma.customer.create({ data: { merchantId: m.id, name: 'Cliente cuadre', phone: '+34600000210' } });
+    const cli = await prisma.customer.create({ data: { merchantId: m.id, name: 'Cliente cuadre', phone: '+34000000210' } });
     for (const [dias, tipo] of [[0, 'quote_sent'], [1, 'quote_sent'], [21, 'quote_sent'], [0, 'payment_received']]) {
       await prisma.customerEvent.create({
         data: { merchantId: m.id, customerId: cli.id, type: tipo, title: 't', createdAt: hace(dias) },
