@@ -1271,6 +1271,15 @@ model QuoteRequest {
   zone   String? @map("zone")
   source String? @map("source")
 
+  // SCRUM-2063 · lista de espera. Todo nullable y sin @default: ausente = nadie lo dijo.
+  esperaToken         String?   @unique @map("espera_token")
+  visitaDesde         DateTime? @map("visita_desde") @db.Date
+  visitaHasta         DateTime? @map("visita_hasta") @db.Date
+  visitaActualizadaAt DateTime? @map("visita_actualizada_at") @db.Timestamptz(3)
+  urgente             Boolean?  @map("urgente")
+  urgenteMotivo       String?   @map("urgente_motivo") @db.VarChar(280)
+  urgenteMarcadoAt    DateTime? @map("urgente_marcado_at") @db.Timestamptz(3)
+
   createdAt DateTime @default(now()) @map("created_at")
 
   merchant Merchant @relation(fields: [merchantId], references: [id])
