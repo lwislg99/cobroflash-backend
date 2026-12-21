@@ -2,7 +2,7 @@ import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; 
 import { Router } from 'express';
 import {
   createProduct, listProducts, getProductById, updateProduct,
-  searchProducts, exportProductsCsv, importProductsCsv, ProductRefError,
+  searchProducts, exportProductsCsv, ProductRefError,
 } from '../../domain/products.service';
 import { prisma } from '../../../../core/db/prisma';
 import { getTradeCatalog } from '../../../../core/data/tradeCatalogs';
@@ -237,35 +237,16 @@ router.get('/export', requireRole('admin'), async (req, res) => {
   }
 });
 
-// SCRUM-365 · ADMIN, por el mismo criterio de `adminRouteDeclarations.ts:84`: esto reescribe el
-// tarifario en bloque. Y era el lado peor de la asimetría — `GET /export` (leer) ya exigía admin
-// desde SCRUM-103 mientras esta (escribir) estaba abierta.
-router.post('/import', requireRole('admin'), async (req, res) => {
-  try {
-    const csv = String(req.body?.csv || '').trim();
-    if (!csv) return res.status(400).json({ ok: false, error: 'csv_required' });
-    const result = await importProductsCsv(req.merchantId, csv);
-    // SCRUM-339: contrato ALINEADO con POST /admin/customers/import (created/skipped/errors/errorList).
-    return res.status(200).json({
-      ok: true,
-      created: result.created,
-      skipped: result.skipped,
-      errors: result.errors,
-      errorList: result.errorList,
-    });
-  } catch (err) {
-    console.error('[POST /admin/products/import]', err);
-    const msg = err instanceof Error ? err.message : String(err || '');
-    if (msg === 'invalid_header') return res.status(400).json({ ok: false, error: 'invalid_header' });
-    return res.status(500).json({ ok: false, error: 'internal_error' });
-  }
-});
+// SCRUM-2121 · `POST /import` (el CSV viejo, con el texto en `csv`) se RETIRÓ: desde SCRUM-2050d su
+// única pantalla importa por `/import/analizar` + `/import/ejecutar`, y una escritura en bloque del
+// tarifario sin nadie que la llame es una puerta más que nadie mira. `importProductsCsv` se queda en el
+// dominio, sin llamador: la sigue probando `scrum339`.
 
 // ── SCRUM-2050 · importar una TARIFA de cualquier Excel o CSV: ANALIZAR (no escribe) y EJECUTAR ──
 // Mismo contrato que el importador de clientes: `{ fichero: base64, huella, mapeo, excluidas }`, más
 // `iva` (tanto por uno, si el precio lo lleva dentro) y `decimal` (si hay que aclarar «1.234»). Los
-// errores van como CÓDIGO; los textos de pantalla los firma el fundador. `POST /import` (CSV) sigue
-// hasta que su pantalla se cambie. Admin, como ella (SCRUM-365): esto escribe el tarifario en bloque.
+// errores van como CÓDIGO; los textos de pantalla los firma el fundador. Admin, por el criterio de
+// SCRUM-365 (el bloque de Productos de `adminRouteDeclarations.ts`): esto escribe el tarifario en bloque.
 router.post('/import/analizar', requireRole('admin'), async (req, res) => {
   try {
     const p = await prepararImportacion(req.body, fichaDeProductos, 'analizar');

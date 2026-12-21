@@ -28,6 +28,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2007 · 🔴 un trabajo vacío: fotos fuera (con el comercio), trabajo fuera (con el comercio) y su rastro, en ese orden',
   },
   {
+    // SCRUM-2007c · T5 vuelve a prometer archivar (la versión de antes de SCRUM-2007 c.23846).
+    fichero: 'src/modules/jobs/domain/borradoTrabajo.ts',
+    de: "COPY_TRABAJO_CON_DOCUMENTOS = 'Este trabajo ya tiene documentos y no se puede eliminar.';",
+    a: "COPY_TRABAJO_CON_DOCUMENTOS = 'Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.';",
+    cae: 'SCRUM-2007 · el texto del 409 es T5, LITERAL (firmado: SCRUM-2006 c.23354, sin archivar desde SCRUM-2007 c.23846)',
+  },
+  {
     // Sin la comprobación de vacío, se borra un trabajo con documentos.
     fichero: 'src/modules/jobs/domain/borradoTrabajo.ts',
     de: "    if (documentos.length > 0) return { resultado: 'con_documentos', documentos };\n",
@@ -147,8 +154,14 @@ test('SCRUM-2007 · de otro comercio o inexistente: «no_existe», y no se cuent
   assert.deepEqual(b.nombres(), ['$queryRaw']);
 });
 
-test('SCRUM-2007 · el texto del 409 es T5, LITERAL (firmado, SCRUM-2006 c.23354)', () => {
-  assert.equal(COPY_TRABAJO_CON_DOCUMENTOS, 'Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.');
+// SCRUM-2007c · T5 pierde «Puedes archivarlo.»: archivar no existe (sin `Job.archivedAt`, sin ruta ni
+// pestaña), y el 409 le ofrecía al usuario una acción que no puede hacer. Firmado por el orquestador con la
+// delegación general (SCRUM-1656) en SCRUM-2007 c.23846, 21-dic-2026. Cuando archivar exista, la frase
+// vuelve con su propio cambio.
+test('SCRUM-2007 · el texto del 409 es T5, LITERAL (firmado: SCRUM-2006 c.23354, sin archivar desde SCRUM-2007 c.23846)', () => {
+  assert.equal(COPY_TRABAJO_CON_DOCUMENTOS, 'Este trabajo ya tiene documentos y no se puede eliminar.');
+  // Ninguna versión de T5 puede ofrecer archivar mientras archivar no exista: ni con esta frase ni con otra.
+  assert.doesNotMatch(COPY_TRABAJO_CON_DOCUMENTOS, /archiv/i, '🔴 T5 promete archivar, y archivar no existe');
 });
 
 // ── La puerta del rol, sobre el router compilado (sin banco: el 403 sale antes de tocar la base) ──

@@ -535,6 +535,12 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // cuenta creada con `withMerchant` coincide con un `SELECT` crudo de `customer_events`, `jobs`, `partes_trabajo`
   // y `charges`; sólo el desechable (LIBRO_PG_URL): crea y borra un merchant. Los 4 casos con la base doblada corren siempre.
   'scrum2100-embudo-del-dueno.test.mjs': 1,
+  // SCRUM-2113: borrar un cliente se lleva las fotos de sus solicitudes, con `deleteCustomer`, `borrarEnBloque` y
+  // `saveQuoteRequestPhoto` de verdad. Banco porque lo que mide son las FILAS y los bytes (`attachments.data`) que
+  // quedan tras la transacción; sólo el desechable (LIBRO_PG_URL): crea y borra merchants. Corre en «build + tests
+  // (con banco desechable)»: medido en el job 157042758886 del PR #3764, ✔ en 413 ms. Los casos con la base en
+  // memoria (incluidas las trampas de otro cliente, otro comercio y otro tipo) corren siempre.
+  'scrum2113-fotos-al-borrar-cliente.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

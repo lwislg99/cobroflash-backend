@@ -12,6 +12,9 @@
 //        Pregunta a Ollama (SOLO en 127.0.0.1; nada de fuera) qué modelos hay y si leen imágenes. Al que lee
 //        imágenes le pasa el banco entero; al que no, UNA sonda con caso-01 para dejar escrito qué hace (no la
 //        corrige como nota: un modelo que no recibe la imagen no tiene nota, tiene «no lee imágenes»).
+//   … --maquina --modelo <nombre> [--think true|false]        (SCRUM-1987c)
+//        Solo ese modelo (los demás no reciben nada) y descargado al acabar. `--think` lo pasa en cada pregunta; sin
+//        él, el modo por defecto del modelo. Cada caso deja su tiempo y los campos que falla en --salida.
 //
 // Salidas: 0 medido · 1 corrector roto (autoprueba) · 2 CIEGO (banco incompleto o huella distinta, o Ollama no
 // contesta): «no pude mirar» nunca sale como un 0.
@@ -142,8 +145,8 @@ const PREGUNTA = 'Eres un lector de tickets de gasto españoles. Lee la imagen d
   + '{"proveedor": string, "nif": string, "fecha": "AAAA-MM-DD", "base": number, '
   + '"iva": [{"tipo": number, "base": number, "cuota": number}], "total": number}. Si no ves la imagen, responde {"sin_imagen": true}.';
 
-async function ollama(ruta, cuerpo, ms) {
-  const r = await fetch(OLLAMA + ruta, cuerpo
+async function ollama(servidor, ruta, cuerpo, ms) {
+  const r = await fetch(servidor + ruta, cuerpo
     ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(ms) }
     : { signal: AbortSignal.timeout(ms) });
   const texto = await r.text();
@@ -154,45 +157,80 @@ async function ollama(ruta, cuerpo, ms) {
 
 const extraerJson = (s) => { const m = String(s || '').match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null; } catch { return null; } };
 
-async function preguntar(modelo, imagen) {
-  const t0 = Date.now();
-  const r = await ollama('/api/generate', {
-    model: modelo, prompt: PREGUNTA, images: [fs.readFileSync(imagen).toString('base64')], stream: false, format: 'json', options: { temperature: 0 },
-  }, 300_000);
-  return { ms: Date.now() - t0, estadoHttp: r.estado, error: r.json?.error ?? null, crudo: (r.json?.response ?? r.texto).slice(0, 400), respuesta: extraerJson(r.json?.response) };
+/** SCRUM-1987c · El cuerpo de UNA pregunta. `think` va SOLO si se pide (booleano); sin él, decide el modelo. */
+export function cuerpoDePregunta(modelo, imagenB64, { think } = {}) {
+  const cuerpo = { model: modelo, prompt: PREGUNTA, images: [imagenB64], stream: false, format: 'json', options: { temperature: 0 } };
+  if (typeof think === 'boolean') cuerpo.think = think;
+  return cuerpo;
 }
 
-export async function medirMaquina(banco, { sonda = true } = {}) {
-  const out = { medidoEn: new Date().toISOString(), servidor: OLLAMA, version: null, poblacion: banco.casos.length, modelos: [] };
+/** Un ticket que da error o no contesta en `plazoMs` vuelve SIN respuesta (fallo contado), no tumba el examen. */
+async function preguntar(servidor, modelo, imagen, { think, plazoMs = 300_000 } = {}) {
+  const t0 = Date.now();
+  let r;
+  try {
+    r = await ollama(servidor, '/api/generate', cuerpoDePregunta(modelo, fs.readFileSync(imagen).toString('base64'), { think }), plazoMs);
+  } catch (e) {
+    const error = e?.name === 'TimeoutError' ? `sin respuesta en ${plazoMs} ms` : String(e?.message ?? e);
+    return { ms: Date.now() - t0, estadoHttp: null, error, crudo: '', respuesta: null, pensamiento: 0 };
+  }
+  return {
+    ms: Date.now() - t0, estadoHttp: r.estado, error: r.json?.error ?? null, crudo: String(r.json?.response ?? r.texto).slice(0, 400),
+    respuesta: extraerJson(r.json?.response), pensamiento: String(r.json?.thinking ?? '').length,
+  };
+}
+
+/** Ollama SOLO en 127.0.0.1: un servidor de fuera no es la máquina, y el ticket no sale de ella. */
+const esLocal = (s) => /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(String(s));
+
+/**
+ * Mide lo que hay en Ollama. Con `modelo`, examina SOLO ese (los demás no reciben ni /api/show) y lo descarga al
+ * acabar (keep_alive 0: una pasada cada vez, en una máquina de 16 GB). `think` (booleano) va en cada pregunta; sin
+ * él, el modo por defecto del modelo. `plazoMs`: lo que se espera a un ticket antes de darlo por no contestado.
+ */
+export async function medirMaquina(banco, { sonda = true, modelo = null, think, servidor = OLLAMA, plazoMs = 300_000 } = {}) {
+  const out = { medidoEn: new Date().toISOString(), servidor, version: null, poblacion: banco.casos.length, modelos: [] };
+  if (!esLocal(servidor)) return { ...out, ciego: `el examen solo pregunta a Ollama en 127.0.0.1, no a ${servidor}` };
   let v;
-  try { v = await ollama('/api/version', null, 5000); } catch (e) { return { ...out, ciego: `Ollama no contesta en ${OLLAMA}: ${e.message}` }; }
+  try { v = await ollama(servidor, '/api/version', null, 5000); } catch (e) { return { ...out, ciego: `Ollama no contesta en ${servidor}: ${e.message}` }; }
   out.version = v.json?.version ?? null;
-  const tags = await ollama('/api/tags', null, 10_000);
-  const lista = tags.json?.models;
-  if (!Array.isArray(lista)) return { ...out, ciego: `/api/tags no devuelve la lista: ${tags.texto}` };
+  const tags = await ollama(servidor, '/api/tags', null, 10_000);
+  const todos = tags.json?.models;
+  if (!Array.isArray(todos)) return { ...out, ciego: `/api/tags no devuelve la lista: ${tags.texto}` };
+  const lista = modelo ? todos.filter((m) => m.name === modelo) : todos;
+  if (modelo && lista.length === 0) return { ...out, ciego: `el modelo ${modelo} no está en Ollama (hay: ${todos.map((m) => m.name).join(', ')})` };
   for (const m of lista) {
-    const s = await ollama('/api/show', { model: m.name }, 30_000);
+    const s = await ollama(servidor, '/api/show', { model: m.name }, 30_000);
     const capacidades = s.json?.capabilities ?? null;
     const fila = { modelo: m.name, tamanoGB: Math.round((m.size / 1e9) * 10) / 10, familia: s.json?.details?.family ?? null, capacidades, leeImagenes: Array.isArray(capacidades) ? capacidades.includes('vision') : null };
     if (fila.leeImagenes === null) fila.ciego = '/api/show no dice sus capacidades';
     if (fila.leeImagenes) {
+      fila.think = typeof think === 'boolean' ? think : 'por defecto';
       const respuestas = {};
-      fila.ms = [];
+      const pasos = [];
       for (const c of banco.casos) {
-        const p = await preguntar(m.name, c.imagen);
-        fila.ms.push(p.ms);
+        const p = await preguntar(servidor, m.name, c.imagen, { think, plazoMs });
+        pasos.push(p);
         if (p.respuesta) respuestas[c.id] = p.respuesta;
       }
+      fila.ms = pasos.map((p) => p.ms);
       const j = corregirJuego(banco.casos, respuestas);
       fila.nota = resumen(j);
       fila.juego = { enteros: j.enteros, poblacion: j.poblacion, porCampo: j.porCampo, sinRespuesta: j.sinRespuesta };
+      fila.casos = j.filas.map((f, i) => ({
+        id: f.id, clase: f.clase, estado: f.estado, ms: pasos[i].ms, entero: f.entero, fallan: CAMPOS.filter((k) => !f.campos[k]),
+        error: pasos[i].error, pensamiento: pasos[i].pensamiento, dada: f.entero ? undefined : (respuestas[f.id] ?? pasos[i].crudo),
+      }));
     } else if (fila.leeImagenes === false) {
       fila.nota = 'no lee imágenes';
       if (sonda) {
         const c = banco.casos[0];
-        const p = await preguntar(m.name, c.imagen);
+        const p = await preguntar(servidor, m.name, c.imagen, { think, plazoMs });
         fila.sonda = { caso: c.id, ms: p.ms, estadoHttp: p.estadoHttp, error: p.error, crudo: p.crudo, corregida: p.respuesta ? corregir(c.buena, p.respuesta) : null };
       }
+    }
+    if (modelo) {
+      try { fila.descargado = (await ollama(servidor, '/api/generate', { model: m.name, keep_alive: 0 }, 30_000)).estado === 200; } catch { fila.descargado = false; }
     }
     out.modelos.push(fila);
   }
@@ -218,18 +256,27 @@ async function main(argv) {
     return 0;
   }
   if (argv.includes('--maquina')) {
-    const m = await medirMaquina(banco, { sonda: !argv.includes('--sin-sonda') });
+    const thinkArg = arg('--think');
+    if (thinkArg !== null && thinkArg !== 'true' && thinkArg !== 'false') { console.error('--think va con true o false (sin --think: el modo por defecto del modelo)'); return 1; }
+    const m = await medirMaquina(banco, {
+      sonda: !argv.includes('--sin-sonda'), modelo: arg('--modelo'), think: thinkArg === null ? undefined : thinkArg === 'true',
+    });
     if (arg('--salida')) fs.writeFileSync(arg('--salida'), JSON.stringify(m, null, 2) + '\n');
     if (m.ciego) { console.error(`🔴 CIEGO: ${m.ciego}`); return 2; }
     console.log(`Ollama ${m.version} en ${m.servidor} · ${m.modelos.length} modelos`);
     for (const f of m.modelos) {
       console.log(`  ${f.modelo} (${f.tamanoGB} GB, ${f.familia}) · capacidades: ${(f.capacidades || []).join(',')} → ${f.nota ?? f.ciego}`);
       if (f.sonda) console.log(`    sonda ${f.sonda.caso}: HTTP ${f.sonda.estadoHttp}${f.sonda.error ? ` · error «${f.sonda.error}»` : ''} · ${f.sonda.ms} ms · contestó: ${f.sonda.crudo.replace(/\s+/g, ' ').slice(0, 160)}`);
+      if (f.casos) {
+        const ms = [...f.ms].sort((a, b) => a - b);
+        console.log(`    think ${f.think} · ms por ticket: mín ${ms[0]} · mediana ${ms[Math.floor(ms.length / 2)]} · máx ${ms[ms.length - 1]}${'descargado' in f ? ` · descargado ${f.descargado}` : ''}`);
+        for (const c of f.casos) if (!c.entero) console.log(`    ✗ ${c.id} ${c.clase}/${c.estado} · ${c.ms} ms: ${c.fallan.join(', ')}${c.error ? ` · error «${c.error}»` : ''}`);
+      }
     }
     if (m.modelos.length === 0) { console.error('🔴 CIEGO: Ollama contesta y no tiene ningún modelo'); return 2; }
     return m.modelos.some((f) => f.ciego) ? 2 : 0;
   }
-  console.error('uso: examen.mjs --autoprueba | --respuestas <fichero.json> | --maquina [--salida f] [--sin-sonda]');
+  console.error('uso: examen.mjs --autoprueba | --respuestas <fichero.json> | --maquina [--modelo m] [--think true|false] [--salida f] [--sin-sonda]');
   return 1;
 }
 

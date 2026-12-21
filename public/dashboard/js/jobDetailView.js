@@ -3505,8 +3505,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // el trabajo que se hace (lo que falta, partes, albaranes, facturas); a la derecha el contexto (el
   // rail) y los datos del trabajo («El trabajo»), con «+ Nuevo presupuesto» junto al presupuesto.
   // `lateral` NO es el rail: el rail sigue siendo el `aside` de solo lectura (patrón B2, regla 4) y
-  // va dentro tal cual. En móvil `lateral` se disuelve (styles.css, bloque «S2 · SCRUM-1768») y el
-  // orden de 390 queda el de antes: rail arriba, «El trabajo» al final.
+  // va dentro tal cual. En móvil `lateral` se disuelve (styles.css, bloque «S2 · SCRUM-1768»): las
+  // pestañas primero y el rail detrás del panel abierto (SCRUM-2031); «El trabajo» es la última pestaña.
   const lateral = document.createElement('div');
   lateral.className = 'detail-lateral';
   if (bloquesRail.length) {

@@ -842,25 +842,28 @@ jobs:
   # CÓDIGOS: 1 algún guard MUDO (falla el job) · 2 no supo medir (ciego, también falla) · 3 no
   # pudo restaurar un fichero. El 3 es el grave y lo grita: hay que mirar el árbol a mano.
   #
-  # ── 🔴 SCRUM-1620b · EN CUATRO PARTES, Y UN JOB QUE LAS JUNTA ───────────────────────────────────
+  # ── 🔴 SCRUM-1620b · EN CINCO PARTES, Y UN JOB QUE LAS JUNTA ────────────────────────────────────
   # El 29-oct-2026 el censo entero (940 declaraciones, 238 guards) ya no cabía en los 1695 s del
   # paso: «Juzgadas 735 de 940 mutaciones. SIN JUZGAR 205, en 46 guard(s)» (job 123442782267), o sea
   # 192 guards juzgados de 238. #2962 dejó al script capaz de correr UNA parte (`META_PARTE=i/K`),
   # pero sin esta matriz seguía corriendo «parte ÚNICA: el censo entero», y se cortaba igual.
-  # Cada parte tiene su presupuesto ENTERO (30 min) y juzga uno de cada cuatro guards, por turno; el
+  # Cada parte tiene su presupuesto ENTERO (30 min) y juzga uno de cada cinco guards, por turno; el
   # job `meta-veredicto` junta sus resúmenes y conserva el NOMBRE, el PASO y el CÓDIGO que lee el
   # vigía de main (`vigia-silencio-de-main.mjs`). No se sube el techo ni sale una mutación del censo.
-  # ⚠️ El 4 de la matriz y el de `--juntar` son el MISMO número: si no casan, las partes no suman
+  # ⚠️ El 5 de la matriz y el de `--juntar` son el MISMO número: si no casan, las partes no suman
   # el censo y `--juntar` sale CIEGO (lo ata `tests/scrum1620b-la-matriz-del-ci.test.mjs`).
   # SCRUM-2069: de TRES a CUATRO partes; la parte 2 de 3 agotó sus 1695 s con margen 0 (run 49455043820).
+  # SCRUM-2069b: de CUATRO a CINCO. La parte 3 de 4 se cortó en 1695 s cuatro veces en main del
+  # 16 al 21-dic (la última, run 50712103955). Con los costes por guard del run 50838798134, la
+  # peor parte baja de 1393 s a 1050 s; detalle en `docs/master/SCRUM-2069.md`.
   meta-mutaciones:
-    name: meta-guard · parte ${{ matrix.parte }} de 4
+    name: meta-guard · parte ${{ matrix.parte }} de 5
     runs-on: ubuntu-latest
     strategy:
       # Una parte en rojo no cancela a las otras: su veredicto es parte del total.
       fail-fast: false
       matrix:
-        parte: [1, 2, 3, 4]
+        parte: [1, 2, 3, 4, 5]
     # ── 🔴 SCRUM-935 · 30, Y NO 10 · POR QUÉ, Y QUÉ NO ARREGLA ─────────────────────────────────
     #
     # Hasta el 20-sep-2026 esto ponía `10`. Ese techo NO cortaba un caso raro: cortaba la mitad de
@@ -970,7 +973,7 @@ jobs:
 
       - name: Cada guard cae con la mutación que declara
         env:
-          META_PARTE: ${{ matrix.parte }}/4
+          META_PARTE: ${{ matrix.parte }}/5
           META_SALIDA_EN: meta-partes/parte-${{ matrix.parte }}.json
         run: npm run meta:mutaciones
 
@@ -1061,7 +1064,7 @@ jobs:
         # cortaba el paso antes de decir qué partes faltaban.
         run: |
           set +e
-          node scripts/meta-guard-mutaciones.mjs --juntar meta-partes 4 > meta-veredicto.txt
+          node scripts/meta-guard-mutaciones.mjs --juntar meta-partes 5 > meta-veredicto.txt
           codigo=$?
           cat meta-veredicto.txt
           {

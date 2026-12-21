@@ -216,8 +216,14 @@ const BORRADOS_DECLARADOS = [
   // admin (`DELETE /admin/customers/:id/documentos/:docId`, `requireRole('admin')` por c.22192).
   // #2 va dentro de `deleteCustomer`: los documentos se van con su cliente en la misma transacción
   // (decisión del fundador, SCRUM-1005 c.22140), y solo cuando un admin borra ese cliente. Sin cron.
+  // SCRUM-2113 · CONTESTADA (decisión del fundador, panel 21-dic-2026 18:39:03Z: «Sí, que se borren con el
+  // cliente»): NO se dispara al vencer la prueba ni por inactividad. Desde este ticket hay uno más dentro de
+  // `borrarClienteYSusDocumentos`, y la numeración es por orden en el fichero: #2 son ahora los adjuntos de
+  // sus SOLICITUDES (fotos y audio, `entityType: 'quote_request'`) y los documentos del cliente pasan a #3.
+  // Los dos, sólo cuando un admin borra ese cliente (`DELETE /admin/customers/:id` o en bloque). Sin cron.
   'src/modules/system/customerAdmin.ts::attachment.deleteMany#1',
   'src/modules/system/customerAdmin.ts::attachment.deleteMany#2',
+  'src/modules/system/customerAdmin.ts::attachment.deleteMany#3',
   // SCRUM-1833b · CONTESTADA (GO del fundador, SCRUM-1833 c.22828 ①): NO se dispara al vencer la
   // prueba ni por inactividad. Es `desligarYBorrarEquipo`: el botón de borrar un equipo del cliente,
   // acción MANUAL de un admin (`DELETE /admin/customers/:id/equipos/:equipoId`, `requireRole('admin')`

@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client'; // SCRUM-1555: el tipo del recorte
+import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2046d
 import { prisma } from '../../../core/db/prisma';
 import { estadoCobroFor } from '../../jobs/domain/job.service'; // SCRUM-24: mismo semáforo que la lista de Trabajos
 import { calcularEmbudoDelDueno, leerListasDelEmbudo, semanasHasta } from './embudoDelDueno'; // SCRUM-2100
@@ -579,7 +580,7 @@ export async function getTeamMetrics(merchantId: number) {
     members,
     monthQuotes,
     paidInvoices,
-    nombrePropietario: merchant?.legalName || merchant?.name || 'Tu (propietario)',
+    nombrePropietario: nombreQueFirma(merchant, 'Tu (propietario)'),
     weekAgo,
   });
 }
@@ -619,7 +620,7 @@ export async function getActividadEquipo(merchantId: number) {
     monthQuotes,
     // Sin el «Tu (propietario)» de `getTeamMetrics`: quien lee esta pantalla NO es el propietario.
     // `name` es obligatorio en el esquema; si viniera vacío, la fila conserva su rol debajo.
-    nombrePropietario: merchant?.legalName || merchant?.name || '',
+    nombrePropietario: nombreQueFirma(merchant, ''),
     weekAgo,
   });
 }
