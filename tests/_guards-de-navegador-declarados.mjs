@@ -91,6 +91,7 @@ export const DECLARADOS = [
   'guard:ficha-de-factura',
   // SCRUM-2030 · la lista de Clientes a 1366 (fila con nota = sin nota, tabla y botones dentro de su caja) y a 390.
   'guard:clientes-1366',
+  'guard:lista-de-espera',
   // 👆 EL TUYO VA AQUÍ, EN SU PROPIA LÍNEA, Y NO SE TOCA NINGUNA DE LAS DE ARRIBA.
   //    Si al mergear sale conflicto en esta línea es que otra rama añadió el suyo a la vez:
   //    se quedan LOS DOS. Es el conflicto que se buscaba, no un problema.

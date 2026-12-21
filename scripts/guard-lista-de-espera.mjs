@@ -43,6 +43,32 @@ import { lanzarNavegador } from './_navegador.mjs';
 import { levantarServidor } from './_servidor.mjs';
 import { enlacesDelPanel, TIPOS_DE_FUENTE, esperarFuentes, cegueraDeLaFuente, decirFuente } from './_hojas-del-panel.mjs';
 
+// El catálogo del meta-guard (SCRUM-1798c): cada mutación tiene que hacer salir 1 a este guard con una
+// línea que diga `cae`. Las de un `.ts` llegan a dist/ por el meta-guard (SCRUM-763), que es lo que se sirve.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // A · la foto sube sin reducir.
+    fichero: 'src/modules/quoteRequests/app/routes/esperaNavegador.ts',
+    de: 'var k=Math.min(1,D.ladoMax/Math.max(w,h));',
+    a: 'var k=1;',
+    cae: 'tenía que llegar a 1600×1200',
+  },
+  {
+    // D · «Es urgente» por debajo de 44 px.
+    fichero: 'src/modules/quoteRequests/app/routes/esperaEstilo.ts',
+    de: '.espera-interruptor{display:flex;align-items:center;gap:12px;min-height:44px;',
+    a: '.espera-interruptor{display:flex;align-items:center;gap:12px;',
+    cae: '«Es urgente» mide',
+  },
+  {
+    // I · los dos botones del modal en `btn-sm`, a la vez: en la fila flex se estiran al más alto.
+    fichero: 'public/dashboard/js/quoteRequestsView.js',
+    de: 'class="btn-ghost" id="\' + prefijo + \'-cancelar">Cancelar</button>\' +\n          \'<button type="button" class="btn-primary" id="\' + prefijo + \'-ok">',
+    a: 'class="btn-ghost btn-sm" id="\' + prefijo + \'-cancelar">Cancelar</button>\' +\n          \'<button type="button" class="btn-primary btn-sm" id="\' + prefijo + \'-ok">',
+    cae: '«Cancelar» mide',
+  },
+];
+
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(RAIZ, 'public');
 const DIST = path.join(RAIZ, 'dist', 'modules', 'quoteRequests', 'app', 'routes');

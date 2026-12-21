@@ -6,6 +6,11 @@
     "quedan": 217
   },
   "declarados": {
+    "scripts/guard-lista-de-espera.mjs": {
+      "ticket": "SCRUM-2063",
+      "equipo": "luis",
+      "motivo": "Lo crea S4 (equipo de Luis) en SCRUM-2063 ④ pantalla: el guard de navegador de la página /espera/:token y del panel de Solicitudes (fotos a 1600 px, 44 px, sin desborde). SCRUM-2063 NO lleva etiqueta de área (labels «S4», «equipo-luis», «esquema», «mejoras-14dic», leídas en Jira el 21-dic-2026): el criterio de §3.3 no da UN puesto, así que no se da fila. Lo cazó el propio trinquete en la tanda del PR."
+    },
     "scripts/censo-silenciados-huerfanos.mjs": {
       "ticket": "SCRUM-2068",
       "equipo": "javier",

@@ -233,6 +233,11 @@ test('SCRUM-548 · los solapes de hoy son los medidos, y lo no resuelto se decla
   // MEDIDO: `__hojas` sólo aparece en `scripts/guard-hojas-del-trabajo-44.mjs`; la página la fabrica él
   // (los scripts del panel menos `app.js`) y no la comparte con ningún otro guard. Su sitio en la lista
   // es el de package.json, y lo dio este mismo test al caer.
+  // SCRUM-2063 · entra `guard:lista-de-espera`, por lo mismo que `hojas-del-trabajo-44`: levanta su servidor
+  // en un puerto EFÍMERO (`ESPERA_PUERTO || 0`) y navega a `${BASE}/espera/<llave>` y a la ruta VIRTUAL
+  // `/__panel.html`, con la base en una variable. MEDIDO: `__panel.html` sólo aparece en
+  // `scripts/guard-lista-de-espera.mjs`; las dos páginas las fabrica él y no las comparte con ningún otro
+  // guard. Su sitio en la lista es el de package.json, y lo dio este mismo test al caer.
   assert.deepEqual(s.noResueltos, [
     'guard:contraste',
     'guard:caja-semaforo',
@@ -243,6 +248,7 @@ test('SCRUM-548 · los solapes de hoy son los medidos, y lo no resuelto se decla
     'guard:arranque-sin-red',
     'guard:un-solo-presupuesto',
     'guard:firma-con-tramos',
+    'guard:lista-de-espera',
     'guard:hojas-del-trabajo-44',
     'guard:completar-lleva-al-campo',
     'guard:objetivo-tactil',
