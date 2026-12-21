@@ -1,6 +1,9 @@
 # SCRUM-2124 · el test de la vista previa del importador espera a la condición, no 30 ms fijos (S3, 21-dic-2026)
 
 **Medido contra:** `origin/main` = `00f54f227e9f2c15e0d37d4e2a9f6a5c091e9460` · 2026-12-21T21:08:08Z (cabecera `Date:` de GitHub)
+A9: comprobación → `tests/scrum1294-a9-leccion-en-a10.test.mjs`
+
+*Error propio:* el registro se escribió sin su línea «A9:»; lo paró `npm run pre-push` antes de subir.
 
 **El fallo.** `tests/scrum2099-importador-avisos-vista-previa.test.mjs` cayó en el CI del PR #3765 (job 157043828654,
 caso «③ pantalla: productos y proveedores también dicen la hoja leída») y el re-run salió en verde. El PR solo tocaba `ci.yml`.
