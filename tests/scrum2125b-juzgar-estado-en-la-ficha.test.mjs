@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { soloCodigo } from './_solo-codigo.mjs';
 import { juzgar } from '../scripts/guard-estado-en-la-ficha.mjs';
 
 const VISTA = new URL('../public/dashboard/js/customerDetailView.js', import.meta.url);
@@ -65,7 +66,7 @@ test('SCRUM-2125b · una medida limpia no deja hallazgos, y se apunta en la list
 });
 
 test('SCRUM-2125b · presupuestos y facturas de la ficha son tarjetas en el móvil, con sus cinco celdas nombradas', () => {
-  const js = fs.readFileSync(VISTA, 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  const js = soloCodigo(fs.readFileSync(VISTA, 'utf8'));
   const i = js.indexOf('function renderTab(key)');
   assert.ok(i > 0, '🔴 CIEGO: no encuentro renderTab');
   const cuerpo = js.slice(i, js.indexOf('\n  }\n', js.indexOf('invoices.forEach(inv', i)));
