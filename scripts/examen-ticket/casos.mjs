@@ -94,9 +94,15 @@ const CLASES = [
       ['Ferretería Rosca Fina SL', 'Pza. de la Fragua 2, Castrillo del Pinar (Segovia)'],
     ],
     catalogo: [
-      ['TORNILLO ROSCA MADERA 4X40 (100U)', 6.95], ['TACO NYLON 8MM (50U)', 3.4], ['SILICONA NEUTRA BLANCA', 5.25],
-      ['CINTA AMERICANA 50M', 7.9], ['BROCA HSS 6MM', 2.85], ['GUANTE NITRILO T9', 3.15], ['LLAVE AJUSTABLE 8"', 12.5],
-      ['TEFLON 12MM', 0.95], ['MANGUITO LATON 1/2', 4.6],
+      ['TORNILLO ROSCA MADERA 4X40 (100U)', 6.95],
+      ['TACO NYLON 8MM (50U)', 3.4],
+      ['SILICONA NEUTRA BLANCA', 5.25],
+      ['CINTA AMERICANA 50M', 7.9],
+      ['BROCA HSS 6MM', 2.85],
+      ['GUANTE NITRILO T9', 3.15],
+      ['LLAVE AJUSTABLE 8"', 12.5],
+      ['TEFLON 12MM', 0.95],
+      ['MANGUITO LATON 1/2', 4.6],
     ],
     tipo: 21,
   },
@@ -108,9 +114,15 @@ const CLASES = [
       ['Saneamientos Cuesta Ancha SA', 'Av. de la Cerámica 22, Puebla del Ladrillo (Valencia)'],
     ],
     catalogo: [
-      ['CEMENTO CEM II 25KG', 6.2], ['ARENA LAVADA SACO 25KG', 2.35], ['LADRILLO HUECO DOBLE (PALE 360)', 118.8],
-      ['PLADUR 13MM 2,5X1,2', 9.75], ['PERFIL MONTANTE 48MM 3M', 3.9], ['TUBO PVC 110 3M', 14.6],
-      ['COLA PEGAMENTO AZULEJO 25KG', 11.45], ['MALLAZO 15X15 6MM', 24.9], ['YESO MUERTO 20KG', 5.6],
+      ['CEMENTO CEM II 25KG', 6.2],
+      ['ARENA LAVADA SACO 25KG', 2.35],
+      ['LADRILLO HUECO DOBLE (PALE 360)', 118.8],
+      ['PLADUR 13MM 2,5X1,2', 9.75],
+      ['PERFIL MONTANTE 48MM 3M', 3.9],
+      ['TUBO PVC 110 3M', 14.6],
+      ['COLA PEGAMENTO AZULEJO 25KG', 11.45],
+      ['MALLAZO 15X15 6MM', 24.9],
+      ['YESO MUERTO 20KG', 5.6],
     ],
     tipo: 21,
   },
@@ -122,8 +134,15 @@ const CLASES = [
       ['Restaurante Los Tres Pucheros SL', 'Av. de Castilla 55, Mirabueno (Soria)'],
     ],
     catalogo: [
-      ['MENU DEL DIA', 13.5], ['CAÑA', 2.2], ['AGUA 1/2', 1.8], ['CAFE SOLO', 1.4], ['CORTADO', 1.5],
-      ['BOCADILLO LOMO', 5.5], ['RACION CALAMARES', 11.0], ['REFRESCO', 2.6], ['POSTRE CASERO', 4.5],
+      ['MENU DEL DIA', 13.5],
+      ['CAÑA', 2.2],
+      ['AGUA 1/2', 1.8],
+      ['CAFE SOLO', 1.4],
+      ['CORTADO', 1.5],
+      ['BOCADILLO LOMO', 5.5],
+      ['RACION CALAMARES', 11.0],
+      ['REFRESCO', 2.6],
+      ['POSTRE CASERO', 4.5],
     ],
     tipo: 10,
   },
@@ -135,9 +154,16 @@ const CLASES = [
       ['Comestibles Hermanas Prieto SL', 'C/ Nueva 30, Arroyal del Campo (Burgos)'],
     ],
     catalogo: [
-      ['PAN BARRA', 0.95, 4], ['LECHE ENTERA 1L', 1.05, 4], ['HUEVOS L DOCENA', 2.85, 4], ['ACEITE OLIVA 1L', 8.9, 4],
-      ['AGUA MINERAL 6X1,5L', 2.4, 10], ['CAFE MOLIDO 250G', 3.6, 10], ['YOGUR NATURAL 4U', 1.45, 10],
-      ['LEJIA 2L', 1.3, 21], ['BOLSA BASURA 30U', 1.95, 21], ['PILAS AA 4U', 4.5, 21],
+      ['PAN BARRA', 0.95, 4],
+      ['LECHE ENTERA 1L', 1.05, 4],
+      ['HUEVOS L DOCENA', 2.85, 4],
+      ['ACEITE OLIVA 1L', 8.9, 4],
+      ['AGUA MINERAL 6X1,5L', 2.4, 10],
+      ['CAFE MOLIDO 250G', 3.6, 10],
+      ['YOGUR NATURAL 4U', 1.45, 10],
+      ['LEJIA 2L', 1.3, 21],
+      ['BOLSA BASURA 30U', 1.95, 21],
+      ['PILAS AA 4U', 4.5, 21],
     ],
   },
   {
@@ -149,8 +175,13 @@ const CLASES = [
       ['Bar Los Arcos', 'Pza. Mayor 1, Torrecilla del Valle (La Rioja)', 'Anselmo Pardo Lucena'],
     ],
     catalogo: [
-      ['CAFE CON LECHE', 1.6], ['TOSTADA TOMATE', 2.3], ['ZUMO NARANJA', 2.9], ['CAÑA', 2.0],
-      ['PINCHO TORTILLA', 2.8], ['BOCADILLO JAMON', 4.9], ['AGUA', 1.5],
+      ['CAFE CON LECHE', 1.6],
+      ['TOSTADA TOMATE', 2.3],
+      ['ZUMO NARANJA', 2.9],
+      ['CAÑA', 2.0],
+      ['PINCHO TORTILLA', 2.8],
+      ['BOCADILLO JAMON', 4.9],
+      ['AGUA', 1.5],
     ],
     tipo: 10,
   },
@@ -172,9 +203,14 @@ const CLASES = [
       ['Copias Rápidas Lápiz Azul SL', 'C/ Escuelas 8, Benarroyo (Málaga)'],
     ],
     catalogo: [
-      ['FOTOCOPIA A4 B/N', 0.06, 21], ['FOTOCOPIA A3 COLOR', 0.9, 21], ['PAQUETE FOLIOS 500H', 5.9, 21],
-      ['CARPETA ANILLAS', 3.75, 21], ['BOLIGRAFO AZUL (10U)', 4.2, 21], ['TALONARIO ALBARANES', 6.5, 21],
-      ['LIBRO "OFICIO DE FONTANERO"', 24.0, 4], ['MANUAL PRL CONSTRUCCION', 18.5, 4],
+      ['FOTOCOPIA A4 B/N', 0.06, 21],
+      ['FOTOCOPIA A3 COLOR', 0.9, 21],
+      ['PAQUETE FOLIOS 500H', 5.9, 21],
+      ['CARPETA ANILLAS', 3.75, 21],
+      ['BOLIGRAFO AZUL (10U)', 4.2, 21],
+      ['TALONARIO ALBARANES', 6.5, 21],
+      ['LIBRO "OFICIO DE FONTANERO"', 24.0, 4],
+      ['MANUAL PRL CONSTRUCCION', 18.5, 4],
     ],
   },
 ];
@@ -184,7 +220,7 @@ const CLASES = [
 // para una persona: el examen mide al lector, no la suerte).
 export const ESTADOS = ['limpio', 'trampa', 'degradado'];
 
-const MESES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+// Meses de enero a noviembre de 2026 (diciembre no: el examen no debe tener fechas futuras).
 
 function elegirLineas(def, rnd) {
   if (def.clase === 'gasolinera') {
@@ -228,7 +264,7 @@ function construir() {
       const proveedor = titular
         ? { nombre: titular, comercial: nombre, nif: nifPersona(numero % 100000000), direccion }
         : { nombre, nif: nifSociedad(/ SA$/.test(nombre) ? 'A' : 'B', numero % 10000000), direccion };
-      const mes = MESES[Math.floor(rnd() * MESES.length)];
+      const mes = 1 + Math.floor(rnd() * 11);
       const dia = 1 + Math.floor(rnd() * 28);
       const fecha = `2026-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
       const hora = `${String(7 + Math.floor(rnd() * 13)).padStart(2, '0')}:${String(Math.floor(rnd() * 60)).padStart(2, '0')}`;
