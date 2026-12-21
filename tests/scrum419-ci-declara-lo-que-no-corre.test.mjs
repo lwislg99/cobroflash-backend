@@ -531,6 +531,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // las filas de verdad; cada pieza suelta corre siempre en los otros dos ficheros de scrum2049 y en scrum1912.
   'scrum2049-presupuesto-de-punta-a-punta.test.mjs': 1,
   'scrum2050-importar-en-base.test.mjs': 1,
+  // SCRUM-2100: la cifra del embudo del dueño cuadra con sus filas. Banco porque lo que mide es que la fila de una
+  // cuenta creada con `withMerchant` coincide con un `SELECT` crudo de `customer_events`, `jobs`, `partes_trabajo`
+  // y `charges`; sólo el desechable (LIBRO_PG_URL): crea y borra un merchant. Los 4 casos con la base doblada corren siempre.
+  'scrum2100-embudo-del-dueno.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 
