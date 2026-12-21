@@ -41,7 +41,7 @@ Se van con el trabajo: sus **fotos** (`Attachment` `entityType:'job'`, `merchant
 | `403 {error:'forbidden', required_role:'admin'}` | no es el jefe (el técnico, aunque el trabajo sea suyo) |
 | `400 {error:'invalid_id'}` | id que no cabe en la columna |
 
-T5 literal: «Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.»
+T5 literal: «Este trabajo ya tiene documentos y no se puede eliminar.» Desde SCRUM-2007c (21-dic-2026, tramo al final). Hasta entonces llevaba detrás «Puedes archivarlo.».
 
 ## El cerrojo, y lo que NO cubre (medido)
 
@@ -182,3 +182,32 @@ En la consola, en el antes y en el después, sale un `ERR_FAILED`: es el no-GET 
 además el propio 409 simulado. Ningún `pageerror`.
 Límite: el banco no ve el botón deshabilitado después del 409 (`botonTrasEl409: null`), porque el «⋯» cerrado no tiene sus
 opciones en el DOM. Eso lo prueba el test (`disabled === true`).
+
+## SCRUM-2007c · T5 deja de ofrecer archivar (S4) · rama `scrum-2007c-t5-sin-archivar`
+
+**Medido contra:** `origin/main` = `dee79d8cf2504b34a5223415d15f765dc7745f45` · 2026-12-21T19:27:09Z (hora de GitHub).
+
+A9: sin fallo que generalice — cambio de un literal firmado, con su rojo antes y su mutación; no hubo tropiezo.
+
+Mutaciones: catálogo → `tests/scrum2007-eliminar-trabajo-vacio-determinista.test.mjs`
+
+**Por qué.** El 409 de `DELETE /admin/jobs/:id` decía «Puedes archivarlo.», y archivar no existe. El `model Job` no tiene `archivedAt`, y no hay ruta, ni pestaña «Archivados», ni «Desarchivar». Lo midió la S3 el 21-dic (SCRUM-2007 c.23828). El usuario recibía la oferta de una acción que no podía hacer.
+
+**Firma.** Propuesta de la S3 en SCRUM-2007 c.23845. La firmó el orquestador con la delegación general del fundador (SCRUM-1656) en **SCRUM-2007 c.23846**, el 21-dic-2026:
+
+- Antes: «Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.»
+- Después: «Este trabajo ya tiene documentos y no se puede eliminar.»
+
+No se añade ninguna otra salida («ciérralo» sería un texto nuevo sin firmar). Cuando exista archivar, la frase vuelve con su propio cambio.
+
+**Qué cambia.** `COPY_TRABAJO_CON_DOCUMENTOS` en `src/modules/jobs/domain/borradoTrabajo.ts`, y el texto esperado en los tres tests que lo fijan: `scrum2007-eliminar-trabajo-vacio-determinista` (que además comprueba que T5 no contiene «archiv»), `scrum2007-eliminar-trabajo-vacio` y `scrum2007b-eliminar-trabajo-front`. Cambiar el esperado no es tocar un guard en rojo (regla 41): es el mismo texto firmado, en su versión nueva, y el commit cita la firma. La pantalla pinta el `message` del servidor tal cual, así que `public/` no cambia. Tampoco se tocan el esquema ni la ruta.
+
+No se reescriben `docs/master/SCRUM-2006.md` (el diseño, con T5 tal como se firmó el 10-dic) ni `docs/master/evidencias/SCRUM-2007b/banco-ficha.mjs` (lo que se midió el 11-dic). Son historia.
+
+**Medido.**
+
+| Qué | Resultado |
+|---|---|
+| Rojo, con los tests nuevos y el código de `dee79d8cf` | 19 tests · 13 ✔ · **1 ✖** (`actual …Puedes archivarlo.` / `expected` sin ella) · 5 saltados (Postgres) |
+| Verde, después del cambio | 19 tests · 14 ✔ · 0 ✖ · 5 saltados (piden `LIBRO_PG_URL`; los corre el job con banco, donde está el 409 con T5 de verdad) |
+| Mutaciones del catálogo (con la nueva: T5 vuelve a prometer archivar) | **6 de 6 caen** · al acabar, el árbol queda limpio |
