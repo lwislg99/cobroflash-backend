@@ -71,6 +71,11 @@
       "equipo": "javier",
       "motivo": "Lo crea J2 (equipo de Javier) en SCRUM-2030: el guard de navegador de la lista de clientes a 1366 px. SCRUM-2030 lleva DOS etiquetas de área ('area-j2' y 'area-s6', leídas en Jira el 15-dic-2026): el criterio no da UN puesto, así que no se da fila. Declarado con el sí del orquestador de Javier (15-dic-2026)."
     },
+    "scripts/guard-trabajo-movil-primera-pantalla.mjs": {
+      "ticket": "SCRUM-2031",
+      "equipo": "luis",
+      "motivo": "Lo crea S4 (equipo de Luis) en SCRUM-2031: el guard de navegador de la ficha del trabajo en el móvil (pestañas y «Abrir parte» en la primera pantalla). SCRUM-2031 lleva DOS etiquetas de área ('area-s4' y 'area-s6', leídas en Jira el 21-dic-2026): el criterio no da UN puesto, así que no se da fila."
+    },
     "scripts/scrum1907-censo-envios.mjs": {
       "ticket": "SCRUM-1907",
       "equipo": "luis",
