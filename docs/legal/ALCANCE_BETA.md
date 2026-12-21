@@ -26,16 +26,17 @@ Entre **[Nombre/Razón social del titular de YaQu]**, NIF **[NIF]** ("YaQu") y
 
 ## 2. Qué NO incluye todavía (y cuándo se activa)
 
-- El **cobro a tus clientes a través de YaQu** (enlace de pago, señal y recordatorios de cobro) se
-  activará a la vez que la facturación del punto siguiente, **sin cambio de precio**. Hasta
-  entonces YaQu no cobra por ti: cobras a tu cliente por tus medios de siempre.
+- El **cobro a tus clientes a través de YaQu** (enlace de pago, señal y recordatorios de cobro)
+  funciona sobre las facturas del punto siguiente, **sin cambio de precio**. También puedes
+  seguir cobrando a tu cliente por tus medios de siempre.
 - La **facturación con sistema VERI*****FACTU se activará al cerrar la declaración responsable**
-  del fabricante, **sin cambio de precio** para ti. Hoy la remisión a Hacienda todavía no está construida, y no existe una «certificación» de VeriFactu: el régimen se basa en una declaración responsable del fabricante, que publicaremos en cuanto el envío esté terminado. Hasta ese momento YaQu no emite
-  facturas ni ningún otro documento de cobro; la facturación fiscal de tu actividad
-  sigue siendo tu responsabilidad por tus medios actuales (tu gestoría o tu sistema
-  de siempre). **[REVISAR ASESOR: redacción exacta de esta cláusula]**
-- Cuando el cobro se active, el pago con **tarjeta** necesitará además que completes
-  el alta de cobros (Stripe).
+  del fabricante, **sin cambio de precio** para ti. Hoy la remisión a Hacienda todavía no está construida, y no existe una «certificación» de VeriFactu: el régimen se basa en una declaración responsable del fabricante, que publicaremos en cuanto el envío esté terminado. Hasta ese momento, YaQu te permite
+  emitir facturas, pero sin el sistema VERI*FACTU: no llevan código QR ni la leyenda, no se
+  envían a Hacienda y no podrán convertirse más adelante en registros VERI*FACTU. Esas
+  facturas, y el cumplimiento fiscal de tu actividad, siguen siendo tu responsabilidad, como
+  hasta ahora con tu gestoría o tu sistema de siempre.
+  **[REVISAR ASESOR: redacción exacta de esta cláusula]**
+- El pago con **tarjeta** necesita además que completes el alta de cobros (Stripe).
 
 ## 3. Precio Founding
 
