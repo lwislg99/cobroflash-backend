@@ -96,7 +96,9 @@ Se corrieron las 3 con `correr` y `aplicarUna` del meta-guard (la ruta de navega
 ## SCRUM-2031b · el guard se quedaba ciego en cuanto el arreglo entraba en `main` (S3, 21-dic-2026)
 
 **Medido contra:** `origin/main` = `e7a71c1789201fbfdef36f2187be8a276b689776` · 2026-12-21T22:01:08Z (cabecera `Date:` de GitHub)
-A9: comprobación → `tests/scrum2031b-la-partida-fija-no-caduca.test.mjs`
+A9: comprobación → `tests/scrum757-la-declaracion-que-nadie-lee.test.mjs`
+
+*Error propio:* una mutación declaraba su fichero con una constante y no con un literal; lo paró `npm run pre-push` antes de subir.
 
 **El rojo.** El run de `main` 50895349115 cayó en «guards de navegador» (43 verdes, 1 ciego) y en «meta-guard · parte 1 de 5» (3 mutaciones ciegas), y el PR #3777 en «guards de navegador». Los dos por `guard:trabajo-movil-primera-pantalla`.
 

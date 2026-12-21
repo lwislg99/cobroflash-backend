@@ -26,7 +26,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2031b · un commit que no está en el clon no da ningún árbol',
   },
   { // El commit «de antes» pasa a ser uno que ya lleva el arreglo: el guard volvería a quedarse ciego.
-    fichero: GUARD,
+    fichero: 'scripts/guard-trabajo-movil-primera-pantalla.mjs',
     de: "const ANTES_DEL_ARREGLO = '949429fb2b9fb7241bfef1f9ea4884a51f2d5f02';",
     a: "const ANTES_DEL_ARREGLO = 'b08ea4dd69aac6e10777835985c4b54af9b2ed7e';",
     cae: 'SCRUM-2031b · el commit fijo del guard es de antes del arreglo, y hoy el arreglo está',
