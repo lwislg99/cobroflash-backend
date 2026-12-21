@@ -144,9 +144,9 @@ ${HOJAS}
 <script>${leer('quoteRequestsView.js')}</script>
 <script>
   window.appUserRole = 'admin';
-  window.appNegocio = 'Fontanería de Prueba';
   window.apiRequest = async function (url) {
     if (/^\\/admin\\/quote-requests\\?/.test(String(url))) return ${JSON.stringify(SOLICITUDES)};
+    if (String(url) === '/admin/me') return { merchantName: 'Fontanería de Prueba', merchantNegocio: 'Fontanería de Prueba' };
     return {};
   };
 </script></body></html>`;
@@ -154,8 +154,8 @@ ${HOJAS}
 
 const srv = http.createServer(async (req, res) => {
   try {
-    const u = new URL(req.url, 'http://x');
-    const p = u.pathname;
+    // La ruta, sin la consulta (`?v=…`). A mano y sin `new URL`: su error llevaría la cadena dentro (SCRUM-414).
+    const p = String(req.url || '').split('?')[0];
     const enviar = (codigo, tipo, cuerpo) => { res.writeHead(codigo, { 'content-type': tipo }); res.end(cuerpo); };
     const json = (codigo, d) => enviar(codigo, 'application/json; charset=utf-8', JSON.stringify(d));
     if (p === '/espera/js/espera.js') return enviar(200, 'application/javascript; charset=utf-8', guion.ESPERA_JS);
@@ -224,6 +224,41 @@ const IMAGEN = new Function('w', 'h', `
   g.fillStyle = '#ffffff'; g.font = Math.round(h / 8) + 'px sans-serif'; g.fillText(w + 'x' + h, w / 10, h / 2);
   return c.toDataURL('image/png');
 `);
+/** Monta Solicitudes de verdad y espera a su primera tarjeta. Devuelve null o por qué no se pudo. */
+const MONTAR_PANEL = new Function(`
+  if (typeof renderQuoteRequestsView !== 'function') return Promise.resolve('no existe renderQuoteRequestsView');
+  return Promise.resolve(renderQuoteRequestsView(document.getElementById('vista'))).then(function () {
+    return new Promise(function (listo) {
+      var vueltas = 0;
+      (function mirar() {
+        if (document.querySelector('[data-solicitud]')) return listo(null);
+        if (++vueltas > 40) return listo('Solicitudes no pinta ninguna tarjeta');
+        setTimeout(mirar, 25);
+      })();
+    });
+  });
+`);
+const ABRIR_APUNTAR = new Function(`
+  var b = Array.prototype.slice.call(document.querySelectorAll('button')).filter(function (x) { return x.textContent.trim() === '+ Apuntar en espera'; })[0];
+  if (b) b.click();
+  return Promise.all(document.getAnimations().map(function (a) { return a.finished.catch(function () {}); }));
+`);
+const BOTONES_A_LA_VISTA = new Function(`
+  var o = Array.prototype.slice.call(document.querySelectorAll('.modal-overlay')).pop();
+  var b = o && o.querySelector('.qr-espera-botones');
+  if (b) b.scrollIntoView({ block: 'end', behavior: 'instant' });
+`);
+const SUBIDA_ACABADA = new Function('n', `
+  var b = document.getElementById('espera-anadir');
+  return document.querySelectorAll('#espera-fotos img').length >= n && !!b && !b.disabled;
+`);
+const URGENCIA_CONTESTADA = new Function(`
+  var e = document.getElementById('espera-urgencia-estado');
+  return !!e && e.textContent !== '';
+`);
+const FOTOS_CARGADAS = new Function('selector', `
+  return Array.prototype.every.call(document.querySelectorAll(selector), function (i) { return i.complete; });
+`);
 const MEDIR_PANEL = new Function(`
   var caja = function (e) { if (!e) return null; var b = e.getBoundingClientRect(); return { h: b.height, w: b.width, der: b.right, izq: b.left }; };
   var boton = function (t, dentro) { return Array.prototype.slice.call((dentro || document).querySelectorAll('button')).filter(function (b) { return b.textContent.trim() === t; })[0] || null; };
@@ -260,6 +295,7 @@ try {
   // Las fotos de prueba, pintadas por el propio navegador (PNG sin comprimir de verdad: pesan).
   const fabrica = await navegador.newPage();
   await fabrica.goto(`${BASE}/__panel.html`, { waitUntil: 'load' });
+  await esperarFuentes(fabrica); // el texto pintado en las fotos, con la letra ya cargada
   for (const f of FOTOS) {
     const data = await fabrica.evaluate(IMAGEN, f.w, f.h);
     f.ruta = path.join(TMP, `${f.w}x${f.h}.png`);
@@ -292,7 +328,7 @@ try {
         const antes = estado.recibidas.length;
         await campo.uploadFile(f.ruta);
         // Como una persona: la siguiente se elige cuando «Añadir fotos» vuelve a estar disponible.
-        await pag.waitForFunction((n) => document.querySelectorAll('#espera-fotos img').length >= n && !document.getElementById('espera-anadir').disabled, { timeout: 15000 }, antes + 1).catch(() => {});
+        await pag.waitForFunction(SUBIDA_ACABADA, { timeout: 15000 }, antes + 1).catch(() => {});
         const r = estado.recibidas[antes];
         if (!r) { mal.push(`A · la ${f.id} no llegó al servidor`); continue; }
         if (r.mime !== 'image/jpeg' || !r.prefijo.startsWith('data:image/jpeg')) mal.push(`A · la ${f.id} llega como ${r.mime} / ${r.prefijo}`);
@@ -302,7 +338,7 @@ try {
           mal.push(`A · la ${f.id} llega a ${md.ancho}×${md.alto}; tenía que llegar a ${f.llega.join('×')}`);
         }
       }
-      await pag.waitForFunction(() => Array.prototype.every.call(document.querySelectorAll('#espera-fotos img'), (i) => i.complete), { timeout: 10000 }).catch(() => {});
+      await pag.waitForFunction(FOTOS_CARGADAS, { timeout: 10000 }, '#espera-fotos img').catch(() => {});
       const m1 = await pag.evaluate(MEDIR_PAGINA);
       if (m1.miniaturas !== FOTOS.length || m1.cargadas !== FOTOS.length) mal.push(`B · ${m1.miniaturas} miniaturas (${m1.cargadas} cargadas) de ${FOTOS.length} fotos subidas`);
       await foto(pag, caso, '2-con-fotos', true);
@@ -313,7 +349,7 @@ try {
       if (!m2.motivoVisible) mal.push('C · «Es urgente» no abre el motivo');
       await pag.type('#espera-motivo', 'sale agua');
       await pag.click('#espera-guardar');
-      await pag.waitForFunction(() => (document.getElementById('espera-urgencia-estado') || {}).textContent === '✓ Guardado.', { timeout: 5000 }).catch(() => {});
+      await pag.waitForFunction(URGENCIA_CONTESTADA, { timeout: 5000 }).catch(() => {});
       const m3 = await pag.evaluate(MEDIR_PAGINA);
       const u = estado.urgenciasRecibidas.at(-1);
       if (!u || u.urgente !== true || u.motivo !== 'sale agua') mal.push(`C · «Guardar» manda ${JSON.stringify(u)}`);
@@ -346,16 +382,11 @@ try {
       const fuente = await esperarFuentes(pp);
       const sinLetra = cegueraDeLaFuente(fuente, casoP) || (fuente.cargadas > 0 ? null : `SIN LETRA WEB en ${casoP}`);
       if (sinLetra) { ciegos.push(sinLetra); continue; }
-      const fatal = await pp.evaluate(async () => {
-        if (typeof renderQuoteRequestsView !== 'function') return 'no existe renderQuoteRequestsView';
-        await renderQuoteRequestsView(document.getElementById('vista'));
-        for (let i = 0; i < 20 && !document.querySelector('[data-solicitud]'); i++) await new Promise((r) => setTimeout(r, 25));
-        return document.querySelector('[data-solicitud]') ? null : 'Solicitudes no pinta ninguna tarjeta';
-      });
+      const fatal = await pp.evaluate(MONTAR_PANEL);
       if (fatal) { ciegos.push(`${casoP} → ${fatal}`); continue; }
       const p0 = await pp.evaluate(MEDIR_PANEL);
       if (p0.tarjetas !== SOLICITUDES.length) { ciegos.push(`${casoP} → pinta ${p0.tarjetas} tarjetas de ${SOLICITUDES.length}`); continue; }
-      await pp.waitForFunction(() => Array.prototype.every.call(document.querySelectorAll('[data-solicitud] img'), (i) => i.complete), { timeout: 5000 }).catch(() => {});
+      await pp.waitForFunction(FOTOS_CARGADAS, { timeout: 5000 }, '[data-solicitud] img').catch(() => {});
       await foto(pp, casoP, '1-lista', true);
       const mal = [];
       if (!p0.apuntar) mal.push('G · no está «+ Apuntar en espera»');
@@ -364,9 +395,8 @@ try {
       if (!p0.accionesAdmin) mal.push('H · la tarjeta no lleva «Cambiar fecha» y «Mandar enlace por mi WhatsApp»');
       if (p0.ancho > p0.ventana + 0.5) mal.push(`E · el panel mide ${p0.ancho} px de ancho en una ventana de ${p0.ventana}`);
 
-      await pp.evaluate(() => Array.prototype.slice.call(document.querySelectorAll('button')).filter((b) => b.textContent.trim() === '+ Apuntar en espera')[0].click());
       // El modal entra con una animación corta: se mide y se fotografía cuando ha terminado.
-      await pp.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+      await pp.evaluate(ABRIR_APUNTAR);
       await new Promise((r) => setTimeout(r, 250));
       const p1 = await pp.evaluate(MEDIR_PANEL);
       if (!p1.modal) mal.push('I · «+ Apuntar en espera» no abre el modal');
@@ -376,7 +406,7 @@ try {
       }
       await foto(pp, casoP, '2-modal-apuntar');
       // Lo de abajo del modal (en el móvil, la hoja se desplaza): los dos botones a la vista.
-      await pp.evaluate(() => { const o = Array.prototype.slice.call(document.querySelectorAll('.modal-overlay')).pop(); const b = o && o.querySelector('.qr-espera-botones'); if (b) b.scrollIntoView({ block: 'end', behavior: 'instant' }); });
+      await pp.evaluate(BOTONES_A_LA_VISTA);
       await foto(pp, casoP, '3-modal-apuntar-abajo');
       if (erroresP.length) mal.push('errores de página: ' + erroresP.join(' | '));
       filas.push({ id: casoP, ok: !mal.length, resumen: `«+ Apuntar» ${p0.apuntar ? px(p0.apuntar.h) : '—'} px · modal ${p1.modal ? px(p1.modal.w) : '—'} px · Cancelar/Apuntar ${p1.cancelar ? px(p1.cancelar.h) : '—'}/${p1.apuntarModal ? px(p1.apuntarModal.h) : '—'} px · ancho ${p0.ancho}/${p0.ventana}` });

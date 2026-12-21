@@ -7689,7 +7689,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 }
 @media (max-width: 600px) {
   .solicitudes-cabecera-acciones { width:100%; }
-  .solicitudes-cabecera-acciones > .btn-primary { flex:1 1 auto; min-height:44px; }
+  /* Los 44 px de estos botones ya los pone la regla de la casa de ≤768 px (.btn-primary / .btn-ghost sin .btn-sm). */
+  .solicitudes-cabecera-acciones > .btn-primary { flex:1 1 auto; }
   .qr-espera-fechas { grid-template-columns:1fr; }
-  .qr-espera-botones > button { flex:1 1 0; min-height:44px; }
+  .qr-espera-botones > button { flex:1 1 0; }
 }

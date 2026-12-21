@@ -337,16 +337,31 @@ function qrEsperaPedirEnlace(req) {
 }
 
 /**
+ * El {Negocio} de P61: el MISMO nombre que ve el cliente en la página (razón social o, si no hay, el
+ * nombre), servido por `/admin/me` → `merchantNegocio`. Se pide UNA vez, al primer enlace, y se guarda:
+ * el arranque (`app.js`) no lo trae.
+ */
+let qrEsperaNombreDelNegocio = null;
+function qrEsperaNegocio() {
+  if (qrEsperaNombreDelNegocio !== null) return Promise.resolve(qrEsperaNombreDelNegocio);
+  return apiRequest('/admin/me').then(function (me) {
+    qrEsperaNombreDelNegocio = String((me && (me.merchantNegocio || me.merchantName)) || '').trim();
+    return qrEsperaNombreDelNegocio;
+  });
+}
+
+/**
  * Abre la ventana EN EL MISMO TOQUE (si se abriera después de la respuesta, el navegador la bloquearía) y
  * la lleva a `wa.me` con P61 cuando llega el enlace. La ventana no puede tocar el panel (`opener = null`).
  */
 function qrEsperaMandarEnlace(req, hrefWa) {
   const ventana = window.open('', '_blank');
-  return qrEsperaPedirEnlace(req).then(function (url) {
+  return Promise.all([qrEsperaPedirEnlace(req), qrEsperaNegocio()]).then(function (r) {
+    const url = r[0];
     if (!url) throw new Error('enlace');
     const texto = qrEsperaHueco(
       'Hola {nombre}, soy {Negocio}. Te he apuntado para la visita. Aquí ves la fecha aproximada y puedes mandarme fotos de la avería: {enlace}',
-      { nombre: (req.customer && req.customer.name) || '', Negocio: window.appNegocio || '', enlace: url },
+      { nombre: (req.customer && req.customer.name) || '', Negocio: r[1], enlace: url },
     );
     const destino = hrefWa + '?text=' + encodeURIComponent(texto);
     if (ventana && !ventana.closed) {

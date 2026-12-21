@@ -140,6 +140,20 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2063 ④ · «Poner fecha» / «Cambiar fecha» mandan la ventana por el PATCH',
   },
   {
+    // «js» y «css» (y cualquier cosa sin forma de llave) no llegan a la base.
+    fichero: 'src/modules/quoteRequests/app/routes/esperaPublic.routes.ts',
+    de: '  if (!esLlaveDeEspera(llave)) return null;\n',
+    a: '  if (llave == null) return null;\n',
+    cae: 'SCRUM-2063 ④ · GET /espera/:token devuelve SOLO el HTML: sin datos del cliente, la llave solo en sus URLs y no-store; «js» y «css» no son una llave',
+  },
+  {
+    // {Negocio} de P61 es el de la página del cliente (`merchantNegocio`), no el nombre comercial.
+    fichero: 'public/dashboard/js/quoteRequestsView.js',
+    de: 'String((me && (me.merchantNegocio || me.merchantName)) || \'\').trim();',
+    a: 'String((me && me.merchantName) || \'\').trim();',
+    cae: 'SCRUM-2063 ④ · el enlace: wa.me al número del cliente con P61, o «Copiar enlace» (P60); YaQu no envía',
+  },
+  {
     // La ventana de WhatsApp no puede tocar el panel.
     fichero: 'public/dashboard/js/quoteRequestsView.js',
     de: '      ventana.opener = null;\n',
@@ -236,8 +250,12 @@ function sembrar(cambios = {}) {
   };
 }
 const proyectar = (fila, select) => (fila && select ? Object.fromEntries(Object.keys(select).filter((k) => select[k]).map((k) => [k, fila[k] ?? null])) : fila);
+let consultasDeLaLlave = 0;
 inyectarBase({
-  'quoteRequest.findUnique': (a) => (a.where.esperaToken === estado.fila.esperaToken ? proyectar(estado.fila, a.select) : null),
+  'quoteRequest.findUnique': (a) => {
+    consultasDeLaLlave += 1;
+    return a.where.esperaToken === estado.fila.esperaToken ? proyectar(estado.fila, a.select) : null;
+  },
   'merchant.findUnique': (a) => (a.where.id === MERCHANT ? proyectar(estado.negocio, a.select) : null),
   'attachment.count': () => estado.fotos,
 });
@@ -267,7 +285,18 @@ async function correr(verbo, ruta, params = {}, query = {}) {
   return r;
 }
 const pagina = async (cambios) => { sembrar(cambios); return correr('get', '/:token', { token: LLAVE }); };
-const datosDe = (html) => JSON.parse(/<script type="application\/json" id="espera-datos">([\s\S]*?)<\/script>/.exec(html)[1]);
+/**
+ * Lo de dentro de un elemento, buscado por un trozo de su APERTURA que no la cierra (`<title`, `id="…"`):
+ * el elemento se sigue encontrando aunque le añadan atributos (SCRUM-553). `null` si no está.
+ */
+function dentroDe(html, apertura, cierre) {
+  const i = html.indexOf(apertura);
+  if (i < 0) return null;
+  const desde = html.indexOf('>', i) + 1;
+  const hasta = html.indexOf(cierre, desde);
+  return desde > 0 && hasta >= desde ? html.slice(desde, hasta) : null;
+}
+const datosDe = (html) => JSON.parse(dentroDe(html, 'id="espera-datos"', '</script>'));
 const sinEtiquetas = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -281,7 +310,7 @@ test('SCRUM-2063 ④ · la página pinta los textos firmados, la ventana en pala
   assert.match(r.headers['content-type'] || '', /text\/html/);
   assert.equal(r.headers['cache-control'], 'no-store', 'la página lleva la llave en la URL: no se guarda');
 
-  assert.equal(/<title>([^<]*)<\/title>/.exec(html)[1], con(P[1], { Negocio: NEGOCIO }), 'P1');
+  assert.equal(dentroDe(html, '<title', '</title>'), con(P[1], { Negocio: NEGOCIO }), 'P1');
   const texto = sinEtiquetas(html);
   for (const n of [2, 4, 10, 11, 12, 18, 19, 22]) assert.ok(texto.includes(P[n]), `P${n} «${P[n]}»`);
   assert.ok(texto.includes(con(P[3], { Negocio: NEGOCIO })), 'P3');
@@ -307,8 +336,8 @@ test('SCRUM-2063 ④ · la página pinta los textos firmados, la ventana en pala
   assert.ok(!/\sstyle=/.test(html), 'ni un style= en línea (CSP style-src self)');
   const guiones = html.match(/<script\b[^>]*>/g) || [];
   assert.ok(guiones.every((s) => /type="application\/json"/.test(s) || /\ssrc="\/espera\/js\/espera\.js\?v=[0-9a-f]+"/.test(s)), `solo datos y el guion con huella: ${guiones.join(' ')}`);
-  assert.ok(html.includes('<meta name="referrer" content="no-referrer"/>'), 'la llave no sale en el Referer al abrir WhatsApp');
-  assert.ok(/<footer class="espera-pie" id="espera-pie"><\/footer>/.test(html), 'el hueco del pie está, y SIN texto (aviso RGPD pendiente del fundador)');
+  assert.match(html, /<meta\b[^>]*\bname="referrer"[^>]*\bcontent="no-referrer"/, 'la llave no sale en el Referer al abrir WhatsApp');
+  assert.equal(dentroDe(html, 'id="espera-pie"', '</footer>'), '', 'el hueco del pie está, y SIN texto (aviso RGPD pendiente del fundador)');
   assert.ok(!/privacidad/i.test(html), 'ningún aviso ni enlace de privacidad sin firmar');
 
   // Los datos del guion: sus rutas son las de ESTA llave, y la foto se reduce a 1600 px.
@@ -317,7 +346,20 @@ test('SCRUM-2063 ④ · la página pinta los textos firmados, la ventana en pala
   assert.equal(d.ladoMax, 1600);
   assert.equal(d.fotos, 2);
   assert.equal(d.fotosMax, 10);
-  for (const [clave, n] of [['subiendo', 13], ['noSeSubio', 14], ['tope', 15], ['soloFotos', 16], ['guardando', 23], ['guardado', 24], ['noSeGuardo', 25], ['botonFotos', 11], ['guardar', 22], ['altFoto', 17], ['contador', 21]]) {
+  const TEXTOS_DEL_GUION = {
+    subiendo: 13,
+    noSeSubio: 14,
+    tope: 15,
+    soloFotos: 16,
+    guardando: 23,
+    guardado: 24,
+    noSeGuardo: 25,
+    botonFotos: 11,
+    guardar: 22,
+    altFoto: 17,
+    contador: 21,
+  };
+  for (const [clave, n] of Object.entries(TEXTOS_DEL_GUION)) {
     assert.equal(d.textos[clave], P[n], `textos.${clave} es P${n}`);
   }
 });
@@ -365,10 +407,38 @@ test('SCRUM-2063 ④ · un enlace que no existe y uno mal formado dan la misma p
   assert.equal(mal.data, ajena.data);
 });
 
+// La superficie /espera pasa de 4 a 7 rutas (página, guion y CSS), y el orquestador lo firmó con una condición
+// (SCRUM-1656 c.23793, 21-dic): que la página devuelva SOLO el HTML y que «js» y «css» no sean una llave.
+test('SCRUM-2063 ④ · GET /espera/:token devuelve SOLO el HTML: sin datos del cliente, la llave solo en sus URLs y no-store; «js» y «css» no son una llave', async () => {
+  sembrar({ fila: { customerId: 77, customer: { name: 'Clienta Secreta', mobile: '+34010000077', email: 'secreta@example.com' } } });
+  const r = await correr('get', '/:token', { token: LLAVE });
+  assert.equal(r.status, 200);
+  assert.match(r.headers['content-type'] || '', /^text\/html/, 'HTML, no JSON');
+  assert.equal(r.headers['cache-control'], 'no-store', 'como /datos: no se guarda');
+  const html = String(r.data);
+  for (const dato of ['Clienta Secreta', '010000077', 'secreta@example.com', 'customerId', '"id"', 'merchantId']) {
+    assert.ok(!html.includes(dato), `la página no lleva «${dato}»`);
+  }
+  const veces = html.split(LLAVE).length - 1;
+  assert.ok(veces > 0, '🔴 CIEGO: la llave no sale en ninguna URL de la página');
+  assert.equal(html.split(`/espera/${LLAVE}`).length - 1, veces, 'la llave solo va dentro de sus URLs `/espera/<llave>…`');
+
+  const antes = consultasDeLaLlave;
+  for (const llave of ['js', 'css']) {
+    const pag = await correr('get', '/:token', { token: llave });
+    assert.equal(pag.status, 404, `«${llave}» como llave: no hay página`);
+    assert.equal(pag.data, documentNotFoundHtml());
+    const datos = await correr('get', '/:token/datos', { token: llave });
+    assert.equal(datos.status, 404, `«${llave}» como llave: no hay datos`);
+    assert.equal(datos.data && datos.data.negocio, undefined, 'ni un dato de la solicitud');
+  }
+  assert.equal(consultasDeLaLlave, antes, '«js» y «css» no tienen forma de llave: no llegan a la base');
+});
+
 test('SCRUM-2063 ④ · el guion y el CSS: constantes, con huella, sin textos visibles ni innerHTML', async () => {
   const html = String((await pagina()).data);
-  const src = /<script src="(\/espera\/js\/espera\.js)\?v=([0-9a-f]+)"/.exec(html);
-  const href = /<link rel="stylesheet" href="(\/espera\/css\/espera\.css)\?v=([0-9a-f]+)"/.exec(html);
+  const src = /\ssrc="(\/espera\/js\/espera\.js)\?v=([0-9a-f]+)"/.exec(html);
+  const href = /\shref="(\/espera\/css\/espera\.css)\?v=([0-9a-f]+)"/.exec(html);
   assert.ok(src && href, 'la página enlaza su guion y su CSS con huella');
 
   const js = await correr('get', '/js/espera.js', {}, { v: src[2] });
@@ -398,7 +468,7 @@ async function montarGuion(cambios, respuestas, imagen = { w: 4000, h: 3000 }) {
   const html = String(r.data);
   const js = String((await correr('get', '/js/espera.js')).data);
   const reg = { porId: new Map(), errores: [], idsNoResueltos: [], selectoresNoSoportados: [], atrapados: [], sitiosDeCatch: [] };
-  const crudo = /<script type="application\/json" id="espera-datos">([\s\S]*?)<\/script>/.exec(html)[1];
+  const crudo = dentroDe(html, 'id="espera-datos"', '</script>');
   const cuerpo = /<body[^>]*>([\s\S]*)<\/body>/.exec(html)[1].replace(/<script[\s\S]*?<\/script>/g, '');
   const body = nodo('body', reg);
   body.innerHTML = cuerpo;
@@ -572,7 +642,6 @@ async function montarPanel({ rol = 'admin', respuestas = () => ({}) } = {}) {
   const banco = cargarDashboard(RAIZ);
   assert.deepEqual(banco.fallos, [], '🔴 SUELO: el panel no carga entero');
   banco.ctx.appUserRole = rol;
-  banco.ctx.appNegocio = NEGOCIO;
   banco.ctx.apiRequest = async (u, opts = {}) => {
     const url = String(u);
     const metodo = (opts && opts.method) || 'GET';
@@ -582,6 +651,8 @@ async function montarPanel({ rol = 'admin', respuestas = () => ({}) } = {}) {
     if (propia instanceof Error) throw propia;
     if (propia !== undefined && !(metodo === 'GET' && /^\/admin\/quote-requests\?/.test(url))) return propia;
     if (metodo === 'GET' && /^\/admin\/quote-requests\?/.test(url)) return SOLICITUDES;
+    // El {Negocio} de P61 es el de la página del cliente (`merchantNegocio`), no el nombre comercial.
+    if (metodo === 'GET' && url === '/admin/me') return { merchantName: 'Nombre comercial', merchantNegocio: NEGOCIO };
     return {};
   };
   const abiertas = [];
