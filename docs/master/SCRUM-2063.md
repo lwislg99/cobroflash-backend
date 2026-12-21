@@ -101,6 +101,10 @@ El paso ③ no se mezcla sin el ② en producción: la lista de solicitudes lee 
 
 **Medido contra:** `origin/main` = `0ef8883860b6adcced34eaec206d243f569c78b3` · 2026-12-21T01:30:56Z (cabecera `Date:` de GitHub).
 
+A9: comprobación → `tests/scrum461-censo-no-encoge.test.mjs`
+
+El primer empuje de este paso llevaba el esquema con los 7 campos pero NO el censo `docs/sql/deriva-prod.sql` regenerado (error del orquestador al pasar el trabajo de S4 a la rama nueva). Lo cazó el CI y se regeneró con `prisma generate` + `scripts/generar-sql-deriva.mjs` desde un árbol con node_modules propio.
+
 - **Paso ② en producción:** #3754 (`docs/sql/despliegue/0003-scrum-2063-lista-de-espera.sql`) se mergeó como `0ef888386`, y `yaqu.app/version` pasó de `603cde978` a `0ef888386`. Como `aplicar-sql-despliegue.mjs` sale con 1 si para o falla, el Pre-deploy no paró. Con `SQL_AL_DESPLEGAR` en ON (lo confirmó el fundador el 11-dic, tarjeta sql-variable) eso quiere decir «aplicado» o «ya_estaba». La prueba directa de las columnas Y del índice único es el log del Pre-deploy: se le ha pedido al fundador (tarjeta foto-predeploy-2063). La «constancia del ALTER» de este PR mira las COLUMNAS contra producción, pero NO los índices.
 - **Este PR:**
   - `prisma/schema.prisma` lleva los 7 campos.
