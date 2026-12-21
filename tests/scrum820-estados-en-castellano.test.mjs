@@ -18,10 +18,9 @@
 // escriba la quinta copia — que es exactamente cómo llegamos aquí.
 //
 // ── LO QUE ESTE GUARD NO CUBRE, dicho aquí y no en una nota al pie ───────────────────────────
-// Los mapas de `customerDetailView.js` y `globalSearch.js` SIGUEN VIVOS y no se tocan en este
-// ticket: mezclan estados de presupuesto con estados de FACTURA (`paid`, `pending`) y separarlos
-// es otro carril. Están CENSADOS abajo: mientras estén ahí, no pueden crecer ni cambiar de
-// número sin que alguien lo afirme.
+// Los rótulos de la FACTURA: son de `invoiceStatusMeta` y los mide `scrum2125`. Los mapas de
+// `customerDetailView.js` y `globalSearch.js`, que mezclaban los dos documentos y estuvieron censados aquí,
+// se retiraron en SCRUM-2125: hoy no queda ninguna copia y no se permite ninguna.
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,6 +30,22 @@ import { fileURLToPath } from 'node:url';
 
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 import { soloCodigo } from './_solo-codigo.mjs';
+import { barrerCopias, copiasEnTexto } from './_copias-del-diccionario.mjs';
+
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // El barrido se queda ciego: deja de reconocer el diccionario. Con cero copias en el árbol, sólo lo ve la siembra.
+    fichero: 'tests/_copias-del-diccionario.mjs',
+    de: '(Aceptad[oa])',
+    a: '(Acceptad[oa])',
+    cae: 'SCRUM-820 · CONTROL POSITIVO: el barrido ve una copia sembrada, no la ve en un comentario, y ha mirado el panel',
+  },
+  { // El barrido no mira ningún fichero.
+    fichero: 'tests/_copias-del-diccionario.mjs',
+    de: "n.endsWith('.js')",
+    a: "n.endsWith('.jsx')",
+    cae: 'SCRUM-820 · CONTROL POSITIVO: el barrido ve una copia sembrada, no la ve en un comentario, y ha mirado el panel',
+  },
+];
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR_JS = path.join(RAIZ, 'public', 'dashboard', 'js');
@@ -111,60 +126,33 @@ test('SCRUM-820 · 🔴 un estado SIN mapear no le escupe el identificador al us
 // 🔴 LA COHERENCIA POR CONSTRUCCIÓN: una sola copia, y censo de las que quedan
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 
-/**
- * Ficheros del dashboard que traducen ELLOS MISMOS un estado de presupuesto.
- *
- * El barrido busca el par que define un diccionario de estados —una clave `accepted` con un
- * valor de texto en castellano— sobre el código SIN COMENTARIOS: si no, este mismo fichero y los
- * párrafos que explican el defecto contarían como copias. Es la trampa de auto-referencia que en
- * esta casa ya ha mordido cuatro veces.
- */
-function copiasDelDiccionario() {
-  const fuera = new Set(['api.js']); // la pieza oficial: ahí es donde TIENE que estar
-  const copias = [];
-  for (const f of fs.readdirSync(DIR_JS).filter((n) => n.endsWith('.js'))) {
-    if (fuera.has(f)) continue;
-    const codigo = soloCodigo(fs.readFileSync(path.join(DIR_JS, f), 'utf8'));
-    const n = [...codigo.matchAll(/accepted\s*:\s*['"](Aceptad[oa])['"]/g)].length;
-    if (n) copias.push([f, n]);
-  }
-  return copias;
-}
+// El barrido vive en `_copias-del-diccionario.mjs`: busca el par que define un diccionario de estados
+// —una clave `accepted` con un valor en castellano— sobre el código SIN COMENTARIOS.
+const copiasDelDiccionario = () => barrerCopias(DIR_JS).copias;
 
-// Medido el 7-sep-2026 sobre `origin/main` con este mismo barrido. NO se ponen a 0: la entrada
-// se BORRA cuando el fichero deja de traducir por su cuenta (criterio de SCRUM-402/424/405).
-const CENSO_DE_COPIAS = Object.freeze({
-  // Mezcla estados de presupuesto y de FACTURA (`paid`, `pending`) en el mismo diccionario.
-  // Separarlos es otro carril y no se toca aquí (regla 9); queda vigilado para que no crezca.
-  'customerDetailView.js': 1,
-  // Ídem: el buscador global pinta presupuestos, facturas y trabajos con un solo mapa.
-  'globalSearch.js': 1,
-  // 🔴 LA QUINTA COPIA — ENTRADA BORRADA el 8-sep-2026, no puesta a 0 (su propio criterio, y el
-  // de SCRUM-402/424/405): `teamView.js` ya NO traduce por su cuenta. Sus literales —que eran los
-  // buenos: «Caducado» masculino y «Pendiente de aprobación» entero— se llevaron a la pieza, y con
-  // ellos sus dos estados derivados del cobro. Ahora lee de `quoteStatusMeta` como las demás.
-});
+// EL CENSO LLEGÓ A CERO el 21-dic-2026 (SCRUM-2125). Nació el 7-sep-2026 con las copias que había, y cada
+// entrada se BORRABA cuando su fichero dejaba de traducir por su cuenta: `teamView.js` el 8-sep,
+// `customerDetailView.js` y `globalSearch.js` ahora. Una copia nueva no se censa: se quita.
+const CENSO_DE_COPIAS = Object.freeze({});
 
-test('SCRUM-820 · SUELO: el barrido de copias VE las que sabemos que hay', () => {
-  const copias = copiasDelDiccionario();
-  // 🔴 EL SUELO SE DERIVA DEL CENSO, NO ES UN NÚMERO A MANO (8-sep-2026, encima de d03b1950).
-  //
-  // Era `>= 3` fijo, y cayó al cerrar la copia de `teamView.js`: quedaban dos. Bajar el 3 a un 2
-  // habría sido ajustar el guard al código —lo que esta casa tiene prohibido—, así que se ata a lo
-  // ÚNICO que sabe cuántas debería haber: **el propio censo declarado**. Ahora el suelo baja solo
-  // cuando alguien BORRA una entrada a conciencia, y sigue cazando lo que existía para cazar: un
-  // barrido que deja de ver.
-  //
-  // El `>= 1` de después no es redundante: si algún día el censo se vaciara, un suelo de cero
-  // dejaría pasar un instrumento completamente roto sin decir nada.
-  const declaradas = Object.keys(CENSO_DE_COPIAS).length;
-  assert.ok(declaradas >= 1,
-    '🔴 el censo está vacío: este guard ya no tiene contra qué medir. Si de verdad no queda ni una '
-    + 'copia, lo que hay que revisar es si este barrido sigue teniendo sentido, no darlo por bueno.');
-  assert.ok(copias.length >= declaradas,
-    `🔴 CIEGO: el barrido encuentra ${copias.length} copias del diccionario y el censo declara `
-    + `${declaradas}. Si sale menos, el instrumento está roto — no es que se hayan limpiado solas, `
-    + 'y el cero de las demás no significaría nada.');
+// Ficheros que el barrido tiene que haber mirado, como poco. El 21-dic-2026 eran 108.
+const MINIMO_DE_FICHEROS = 90;
+
+test('SCRUM-820 · CONTROL POSITIVO: el barrido ve una copia sembrada, no la ve en un comentario, y ha mirado el panel', () => {
+  // Suelo sustituido por control positivo, aprobado por el orquestador el 21-dic (regla 41: el trinquete
+  // llegó a 0). El suelo de antes exigía que el censo declarase al menos una copia, para que un barrido
+  // roto no diera un cero que parece limpio. Sin copias que declarar, eso lo prueba la siembra.
+  const COPIA = "const L = { draft: 'Borrador', accepted: 'Aceptado' };";
+  assert.equal(copiasEnTexto(COPIA), 1,
+    '🔴 CIEGO: el barrido no ve una copia sembrada. Su cero sobre el panel no significa nada.');
+  assert.equal(copiasEnTexto(COPIA + '\n' + COPIA.replace('Aceptado', 'Aceptada')), 2,
+    '🔴 CIEGO: con dos copias sembradas (masculino y femenino) no cuenta dos.');
+  assert.equal(copiasEnTexto('// ' + COPIA + '\n/* ' + COPIA + ' */\nconst x = 1;'), 0,
+    '🔴 el barrido cuenta una copia que está en un comentario: se cazaría a sí mismo.');
+  const { mirados } = barrerCopias(DIR_JS);
+  assert.ok(mirados >= MINIMO_DE_FICHEROS,
+    `🔴 CIEGO: el barrido ha mirado ${mirados} ficheros de ${DIR_JS} y se esperaban al menos ${MINIMO_DE_FICHEROS}. `
+    + 'Cero copias sobre una población que no está no es «limpio»: es no haber mirado.');
 });
 
 test('SCRUM-820 · 🔴 nadie estrena una copia NUEVA del diccionario de estados', () => {
