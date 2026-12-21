@@ -75,6 +75,14 @@ const CENSO_SIN_RED = [
   //    documento que ese cliente ya podía ver entero en la landing de decisión con ese token.
   ['src/modules/system/app/routes/quoteDecisionLanding.routes.ts', 3],
   ['src/modules/system/app/routes/customerPortal.routes.ts', 3],
+  // 🔴 SCRUM-2063 ④ · 47 → 48, y es una DECISIÓN, la misma categoría que las de arriba. La lectura es
+  //    `solicitudDeLaLlave`: busca la solicitud por `esperaToken` y no filtra por merchant porque NO HAY
+  //    NINGUNO A MANO. Quien abre `/espera/:token` es el cliente final, desde el enlace que le mandó su
+  //    profesional, sin sesión. La llave es `randomBytes(16)` y `@unique`; si no tiene forma de llave
+  //    (32 hex), ni se consulta. El test del ticket lo MIDE: una llave inventada y una mal formada dan el
+  //    MISMO 404, y la llave de la solicitud B no alcanza ni las fotos ni la urgencia de la A. Las demás
+  //    lecturas del fichero (fotos y negocio) filtran por el `merchantId` de la fila que trajo la llave.
+  ['src/modules/quoteRequests/app/routes/esperaPublic.routes.ts', 1],
   ['src/modules/quotes/domain/quoteToken.service.ts', 1],
 
   // ── `charges.routes.ts` YA NO ESTÁ EN ESTE CENSO, y bajar es para lo que sirve un censo.
@@ -131,7 +139,7 @@ const CENSO_SIN_RED = [
   //    y nada más— y si no hay fila NO SE CREA ninguna.
   ['src/modules/messaging/domain/registroDeEnvios.ts', 1],
 ];
-const TOTAL_SIN_RED = CENSO_SIN_RED.reduce((t, [, n]) => t + n, 0);   // 47 (44 + SCRUM-475 2B + SCRUM-806 + SCRUM-665e)
+const TOTAL_SIN_RED = CENSO_SIN_RED.reduce((t, [, n]) => t + n, 0);   // 48 (44 + SCRUM-475 2B + SCRUM-806 + SCRUM-665e + SCRUM-2063 ④)
 const MINIMO_QUE_FILTRAN = 196;
 
 // ── SUELO, EN DOS MITADES ────────────────────────────────────────────────────────────────

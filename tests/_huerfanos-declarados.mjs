@@ -964,6 +964,14 @@ export const DECLARADOS = [
       + 'src/modules/jobs/domain/dictadoConElCerebro.ts, mismo esquema y mismo saneador); ésta es '
       + 'la versión Gemini, sin llamador desde la ruta, que dos tests todavía corren.',
     exports: ['suggestLineasDeParte'] },
+  // ── SCRUM-2063 ④ · la lista de espera. `ordenDeEspera` es la comparación que usa `juntarPendientes`
+  // (GET «Pendientes»); `diaISO`, la fecha que pinta `vistaDelCliente`; `URGENTE_MOTIVO_MAX`, el tope que
+  // aplica `urgenciaDelCuerpo` (el VARCHAR(280) de la columna). Las tres corren en producción por esas.
+  { modulo: 'src/modules/quoteRequests/domain/listaDeEspera.ts',
+    cat: 'PIEZA_INTERNA_EXPORTADA', desde: '2026-12-21',
+    motivo: 'Vivas dentro de `juntarPendientes`, `vistaDelCliente` y `urgenciaDelCuerpo`; exportadas para que '
+      + 'tests/scrum2063-lista-de-espera-servidor.test.mjs fije el orden, la fecha y el tope desde la fuente.',
+    exports: ['URGENTE_MOTIVO_MAX', 'diaISO', 'ordenDeEspera'] },
 ];
 
 /** Los pares `módulo::export` declarados, aplanados. */
