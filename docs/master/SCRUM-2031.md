@@ -4,6 +4,8 @@
 
 **Medido contra:** `origin/main` = `daf32a0e9a438a13ef5b5b35914ca8ee72110f09` · 2026-12-21T19:09:48Z
 
+Versión: mantenimiento (SCRUM-1859)
+
 A9: sin fallo que generalice — el temblor de 1 a 3 px de la primera sonda (medía con la animación de entrada a medias) lo cazó la comparación con el árbol de partida a 1280, y la regla de acabar las animaciones antes de medir ya la dice `guard-hojas-del-trabajo-44.mjs`.
 
 **Skill UI:** cargada (`yaqu-premium-ui`, antes de tocar `public/`).
