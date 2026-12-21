@@ -39,8 +39,9 @@ export const PLANES_CONOCIDOS: readonly string[] = Object.freeze(Object.keys(BY_
 // Se pregunta por clave PROPIA: `BY_PLAN['constructor']`, `['toString']` o `['__proto__']` existen
 // por herencia, y con `BY_PLAN[plan] ?? BY_PLAN.trial` devolvían algo SIN `maxUsers` — es decir, sin
 // límite de usuarios (`1 + activos >= undefined` es `false`).
-// El aviso sale UNA vez por llamada y hoy hay un solo llamante, que corre cuando alguien invita a un
-// miembro. Si un día se pregunta aquí en cada petición, hay que agruparlo antes.
+// El aviso sale UNA vez por llamada, y hay dos llamantes: invitar a un miembro y las métricas de
+// WhatsApp (SCRUM-2120), que corren cuando el admin abre Configuración o Informes. Si un día se
+// pregunta aquí en cada petición, hay que agruparlo antes.
 export function getEntitlements(
   plan: string | null | undefined,
   quien?: { merchantId?: number },
