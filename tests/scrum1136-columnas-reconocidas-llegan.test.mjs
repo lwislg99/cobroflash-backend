@@ -32,12 +32,15 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard } from './_banco-vistas.mjs';
+import { vigilarRed } from './_red-en-calma.mjs';
 import { constaAprobado } from './_microcopy-aprobada.mjs';
 import * as M from '../dist/modules/system/domain/importadorClientes/motor.js';
 import { ejecutarImportacion } from '../dist/modules/system/domain/importadorClientes/ejecutar.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+// SCRUM-2124b · hasta que la red esté en calma, no 30 ms fijos (`_red-en-calma.mjs`).
+const vuelo = vigilarRed();
+const espera = () => vuelo.enCalma();
 const huellaDe = (b64) => createHash('sha256').update(Buffer.from(b64, 'base64')).digest('hex');
 const digitos = (t) => String(t ?? '').replace(/\D/g, '');
 
@@ -99,7 +102,7 @@ function servidor() {
       json: async () => r.body, text: async () => JSON.stringify(r.body), blob: async () => ({}),
     };
   };
-  return { peticiones, creados, red: { fetch } };
+  return { peticiones, creados, red: { fetch: vuelo.vigilar(fetch) } };
 }
 
 /**

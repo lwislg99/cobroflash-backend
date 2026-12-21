@@ -26,10 +26,15 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { vigilarRed } from './_red-en-calma.mjs';
 import { aprobacionesDeMicrocopy, literalesAprobados } from './_microcopy-aprobada.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+// SCRUM-2124b · hasta que la red esté en calma, no 30 ms fijos (`_red-en-calma.mjs`).
+const vuelo = vigilarRed();
+const espera = () => vuelo.enCalma();
+// Los retrasos A PROPÓSITO (respuesta lenta, «mientras recalcula») sí son de reloj.
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Cada una imita un defecto que esta pantalla promete no tener, y tumba el caso que nombra. */
 export const MUTACIONES_QUE_ME_TUMBAN = [
@@ -138,7 +143,7 @@ function servidor({ cerebro, retraso, fallo } = {}) {
     const cuerpo = opts && opts.body ? JSON.parse(opts.body) : {};
     const ruta = String(url).replace(/^.*\/admin\/customers/, '');
     peticiones.push({ ruta, cuerpo });
-    if (retraso) { const ms = retraso(ruta, cuerpo); if (ms) await espera(ms); }
+    if (retraso) { const ms = retraso(ruta, cuerpo); if (ms) await pausa(ms); }
     if (fallo) { const f = fallo(ruta, cuerpo); if (f) return f; }
     const m = motor();
     if (ruta === '/import/analizar') {
@@ -167,7 +172,7 @@ function servidor({ cerebro, retraso, fallo } = {}) {
       json: async () => r.body, text: async () => JSON.stringify(r.body), blob: async () => ({}),
     };
   };
-  return { peticiones, db, red: { fetch } };
+  return { peticiones, db, red: { fetch: vuelo.vigilar(fetch) } };
 }
 
 /** Abre la pantalla, pega `csv` y espera la vista previa. */
@@ -412,9 +417,9 @@ test('SCRUM-1905b · ④ dos reasignaciones seguidas con la primera LENTA: manda
   });
   const s = selectDe(body, 0);
   s.value = 'notas'; s.disparar('change');
-  await espera(5);
+  await pausa(5);
   s.value = 'nombre'; s.disparar('change');
-  await espera(200);
+  await espera();
   const propuesto = await planDelMotor(COMUNIDADES);
   const columnas = [...propuesto.mapeo.columnas]; columnas[0] = 'nombre';
   const bueno = await planDelMotor(COMUNIDADES, { filaCabecera: propuesto.mapeo.filaCabecera, columnas });
@@ -433,13 +438,13 @@ test('SCRUM-1905b · ④ mientras recalcula, se DICE y no se puede ejecutar (aun
   assert.equal(btn.disabled, false, 'CONTROL: con 5 importables el botón está activo');
   const s = selectDe(body, 1);
   s.value = 'notas'; s.disparar('change');
-  await espera(5);
+  await pausa(5);
   // `textoDeNodo`: el mini-DOM no agrega `textContent` de los hijos (el navegador sí).
   assert.match(textoDeNodo(body.querySelector('#imp-recuento')), /Recalculando…/, '🔴 no se dice que se está recalculando');
   assert.equal(btn.disabled, true, '🔴 se puede ejecutar mientras el recuento está viejo');
   await btn.onclick();
   assert.equal(peticiones.filter((p) => p.ruta === '/import/ejecutar').length, 0, '🔴 se ejecutó con el recuento viejo');
-  await espera(200);
+  await espera();
   assert.equal(btn.disabled, false, 'al llegar el recálculo, el botón vuelve');
 });
 
