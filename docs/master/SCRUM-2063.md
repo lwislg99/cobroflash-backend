@@ -96,3 +96,15 @@ El paso ③ no se mezcla sin el ② en producción: la lista de solicitudes lee 
 3. Todos los textos de la página y del panel van a firma (regla 39), incluido «Tienes N trabajos delante».
 4. Por decidir: si marcar «urgente» cambia el puesto que ve el resto de la cola.
 5. Los avisos automáticos por WhatsApp van en otro ticket (plantilla de Meta y tabla J6).
+
+## Paso ③ · esquema con los 7 campos y panel sin la llave de espera (21-dic-2026)
+
+**Medido contra:** `origin/main` = `0ef8883860b6adcced34eaec206d243f569c78b3` · 2026-12-21T01:30:56Z (cabecera `Date:` de GitHub).
+
+- **Paso ② en producción:** #3754 (`docs/sql/despliegue/0003-scrum-2063-lista-de-espera.sql`) se mergeó como `0ef888386`, y `yaqu.app/version` pasó de `603cde978` a `0ef888386`. Como `aplicar-sql-despliegue.mjs` sale con 1 si para o falla, el Pre-deploy no paró. Con `SQL_AL_DESPLEGAR` en ON (lo confirmó el fundador el 11-dic, tarjeta sql-variable) eso quiere decir «aplicado» o «ya_estaba». La prueba directa de las columnas Y del índice único es el log del Pre-deploy: se le ha pedido al fundador (tarjeta foto-predeploy-2063). La «constancia del ALTER» de este PR mira las COLUMNAS contra producción, pero NO los índices.
+- **Este PR:**
+  - `prisma/schema.prisma` lleva los 7 campos.
+  - `quoteRequests.routes.ts` añade `omit: { esperaToken: true }` en `GET` y `PATCH /admin/quote-requests`, con lo que el punto 2 de arriba queda resuelto. La búsqueda previa del `PATCH` pide solo el id.
+  - Test nuevo: `tests/scrum2063-panel-sin-llave-de-espera.test.mjs`. En local, S4 midió 3/3, y por mutación, sin el `omit`, fallan 2.
+- **El trabajo:** lo preparó S4. Al pararse por contexto, el orquestador lo pasó sin cambios a esta rama nueva desde `origin/main` (el diff es idéntico: `cmp`).
+- **Sin texto de usuario:** la página `/espera` y el panel siguen pendientes de firma (regla 39, punto 3 de arriba). SCRUM-2063 NO se cierra con este PR.
