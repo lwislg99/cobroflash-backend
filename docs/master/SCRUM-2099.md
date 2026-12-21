@@ -1,6 +1,6 @@
 # SCRUM-2099 · importador: la vista previa dice qué hoja ha leído y qué hace una columna «de baja» (S2) · rama `scrum-2099-importador-avisos-vista-previa`
 
-**Medido contra:** `origin/main` = `603cde978d423f8e5a8a5c13221591e666b98fde` (la rama salió de ahí; antes de empujar se vuelve a traer con merge).
+**Medido contra:** `origin/main` = `603cde978d423f8e5a8a5c13221591e666b98fde` · 2026-12-21T01:26:22Z (la rama salió de ahí y sigue siendo el `main` a esa hora, comprobado con `git ls-remote`; antes de empujar se vuelve a traer con merge).
 
 A9: sin fallo que generalice — son dos huecos de SCRUM-2096 (varias hojas y columna leída al revés), que el motor ya resolvía sin decirlo.
 

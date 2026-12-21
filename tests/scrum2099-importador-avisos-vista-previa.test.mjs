@@ -206,7 +206,8 @@ test('SCRUM-2099 · ④ pantalla: en la columna «Descatalogado», la opción di
 });
 
 test('SCRUM-2099 · ⑤ los dos textos constan, tal cual, en su ficha firmada', () => {
-  const f = aprobacionesDeMicrocopy().find((x) => x.ruta.replace(/\\/g, '/').endsWith('docs/microcopy/2026-12-21-SCRUM-2099-hoja-leida-y-de-baja.md'));
+  // Por la RUTA EXACTA (forma fuerte de SCRUM-1306): el helper la escribe siempre `docs/microcopy/<nombre>`.
+  const f = aprobacionesDeMicrocopy().find((x) => x.ruta === 'docs/microcopy/2026-12-21-SCRUM-2099-hoja-leida-y-de-baja.md');
   assert.ok(f && f.aprobada, '🔴 la ficha de SCRUM-2099 no está o no cuenta como aprobada');
   assert.ok(f.literales.includes(firmado('{nombre}', '{n}')), '🔴 el aviso de la hoja no es el firmado');
   assert.ok(f.literales.includes('De baja (“Sí” = no activo)'), '🔴 el rótulo de baja no es el firmado');
