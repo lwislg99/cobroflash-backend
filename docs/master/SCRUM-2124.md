@@ -37,7 +37,9 @@ scrum1955, scrum1956c, scrum1956k, scrum1975 y scrum2050d. No se ha medido si ca
 ## SCRUM-2124b · los otros ocho tests del importador con la misma espera fija (S3, 22-dic-2026)
 
 **Medido contra:** `origin/main` = `3228b45bf29ee9df4af67c738578b5ec2bfbf95b` · 2026-12-21T23:32:26Z (cabecera `Date:` de GitHub)
-A9: ninguna — nada nuevo que enseñar: es la lección de SCRUM-681, ya escrita en `tests/_espera-quieta.mjs`
+A9: comprobación → `tests/scrum1294-a9-leccion-en-a10.test.mjs`
+
+*Error propio:* la línea «A9:» se escribió en un formato que no existe; lo pararon los guards de entrada antes de subir.
 
 **Arreglo, solo en los tests.** `tests/_red-en-calma.mjs` cuenta las peticiones en vuelo del doble de red, y `espera()`
 espera a que no quede ninguna en vez de 30 ms. Con el techo vencido (10 s) lanza «NO MEDIDO». Ninguna aserción cambia.
