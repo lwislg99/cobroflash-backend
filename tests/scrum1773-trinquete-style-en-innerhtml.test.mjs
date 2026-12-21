@@ -122,7 +122,7 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/expensesView.js': 27,
   'public/dashboard/js/exportView.js': 32,
   'public/dashboard/js/facturasRecibidasView.js': 4,
-  'public/dashboard/js/globalSearch.js': 20,
+  'public/dashboard/js/globalSearch.js': 19,
   'public/dashboard/js/homeView.js': 108,
   'public/dashboard/js/jobDetailView.js': 18,
   'public/dashboard/js/jobNuevoModal.js': 7,
@@ -157,6 +157,8 @@ export const HISTORIAL = [
   // S2 · quotesDetailView.js 38 → 36: el «Total» de la tabla de conceptos (cabecera y celda) pasa a la clase
   // quote-conceptos-col-total al apilar la tabla en móvil.
   { fecha: '2026-11-26', ticket: 'SCRUM-1805e', sha: '13e5bb69532b7d56d8d0be4b8386210aa2e5202b', style: 563, on: 6 },
+  // S2 · globalSearch.js 20 → 19: la píldora de estado del buscador pasa a las clases `.status-pill`.
+  { fecha: '2026-12-21', ticket: 'SCRUM-2125', sha: '7c659f3dfc1c797292fe4b90848609278dab6dc2', style: 562, on: 6 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };
