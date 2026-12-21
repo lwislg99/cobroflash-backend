@@ -178,6 +178,32 @@ Mutaciones: catálogo → `tests/scrum2046c-pestana-historial.test.mjs`
 
 - No toca `src/`. El nombre largo del jefe (razón social) es de S1.
 - `operario_asignado` y `tipo_operacion_elegido` siguen sin salir.
+## SCRUM-2046 d · S1 · el propietario sale con el nombre comercial, en el Historial y en la actividad del equipo · rama `scrum-2046d-nombre-comercial`
+
+**Medido contra:** `origin/main` = `e544803cc802f3b3a093d52491c6a1079e99eab5` · 2026-12-21T20:17:48Z
+
+Versión: 1.11 (piloto)
+
+A9: sin fallo que generalice — el test nuevo cayó en rojo por el nombre, y solo por eso, antes del arreglo.
+
+Mutaciones: catálogo → `tests/scrum2046d-nombre-del-propietario.test.mjs`
+
+**Firma:** SCRUM-2046 c.23867 (delegación): el nombre comercial y, si no lo hay, la razón social; en el Historial Y en la
+actividad del equipo, para que digan el mismo. Sustituye a la decisión 2 del tramo a+b (`legalName`, y si no, `name`).
+
+**Por qué:** la QA de S2 (c.23864) midió que con la razón social cada frase ocupa 2 o 3 líneas a 390 px.
+
+### Lo que hace
+
+- Los tres sitios (`historialDelTrabajo`, `getActividadEquipo` del técnico y `getTeamMetrics` del jefe) usan
+  `nombreQueFirma` (SCRUM-2049), que ya tenía ese orden. No hay una copia nueva de la regla.
+- Sin ningún nombre, cada sitio dice lo que ya decía: `null`, vacío y «Tu (propietario)».
+- Un nombre comercial en blanco cuenta como que no lo hay.
+
+### Lo que NO hace
+
+- No toca documentos: en el PDF y en los libros sigue la razón social.
+- No pinta los gastos, las horas ni el reloj: es `jobHistorial.js`, de S2. El servidor ya los manda.
 
 ### Comprobación
 
@@ -193,3 +219,11 @@ Mutaciones: catálogo → `tests/scrum2046c-pestana-historial.test.mjs`
 - **Test cambiado:** «lo que hoy queda fuera no sale» daba por fuera los gastos y las horas; ya tienen frase firmada, y en su
   sitio va un tipo desconocido.
 - **Mutaciones:** 10 de 10 mueren en su caso.
+| nombre comercial, y si no lo hay la razón social | `tests/scrum2046d-nombre-del-propietario.test.mjs` |
+| el mismo en el Historial y en la actividad del equipo | el mismo, que compara los tres sitios |
+| visto en yaqu.app con +qa | NO HECHO → S1, tras el despliegue |
+
+- **Rojo primero** sobre `main`: cae el caso de los dos nombres, en los tres sitios; los otros dos ya eran verdad.
+- **Dos tests ajenos cambian de valor esperado, sin relajarse:** el orden de `scrum1341` y el ⑥ de `scrum2046` tenían
+  escrita la razón social, que es lo que la firma cambia.
+- **Mutaciones:** 4 de 4 caen. Vecinos: 15 ficheros, 96 pasan, 0 fallan y 3 saltan.

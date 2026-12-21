@@ -41,7 +41,9 @@ const T3 = 'Eliminar trabajo';
 const T4_TITULO = '¿Eliminar este trabajo?';
 const T4_TEXTO = 'Se borra para siempre, con sus fotos. No se puede deshacer.';
 const T4_BOTON = 'Eliminar';
-const T5 = 'Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.';
+// T5 sin «Puedes archivarlo.» desde SCRUM-2007 c.23846 (firmado por el orquestador con la delegación de
+// SCRUM-1656): archivar no existe. La pantalla pinta el `message` del servidor tal cual.
+const T5 = 'Este trabajo ya tiene documentos y no se puede eliminar.';
 
 const texto = (n) => String((n && n.textContent) || '').trim();
 const esBoton = (x) => String(x.tagName || '').toUpperCase() === 'BUTTON';

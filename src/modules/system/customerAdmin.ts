@@ -701,7 +701,7 @@ export async function borrarClienteYSusDocumentos(
     equipment: { findMany: Function };
     customerSite: { deleteMany: Function };
     customerEvent: { deleteMany: Function };
-    quoteRequest: { deleteMany: Function };
+    quoteRequest: { deleteMany: Function; findMany: Function };
     whatsAppMessage: { updateMany: Function };
     emailMessage: Parameters<typeof desligarClienteEnBorrado>[0]['emailMessage'];
   } & BaseDelSilencio,
@@ -720,6 +720,12 @@ export async function borrarClienteYSusDocumentos(
   // DESPUÉS de los equipos: un equipo puede colgar de un sitio (`customer_site_id`, sin FK).
   await tx.customerSite.deleteMany({ where: { merchantId, customerId: id } });
   await tx.customerEvent.deleteMany({ where: { merchantId, customerId: id } });
+  // SCRUM-2113 · los adjuntos de sus solicitudes (fotos y audio, `entityType: 'quote_request'`), ANTES de las
+  // solicitudes: después ya no se sabe cuáles eran. Sin FK (tabla polimórfica) y con los bytes en la propia fila
+  // (bytea, MEDIA-1: no hay almacenamiento fuera de la base). Decisión del fundador, 21-dic-2026: «Sí, que se
+  // borren con el cliente». Todos los `kind`: un dato personal no se queda por su `kind`.
+  const solicitudes: Array<{ id: number }> = await tx.quoteRequest.findMany({ where: { merchantId, customerId: id }, select: { id: true } });
+  if (solicitudes.length > 0) await tx.attachment.deleteMany({ where: { merchantId, entityType: 'quote_request', entityId: { in: solicitudes.map((s) => s.id) } } });
   await tx.quoteRequest.deleteMany({ where: { merchantId, customerId: id } });
   // ④ SCRUM-1868d · b3 (c.22916): sus mensajes se quedan, sin cliente. `toPhone` y `toEmail` no se tocan.
   // Los correos los desliga `registroDeEnvios.ts`, el ÚNICO fichero que escribe `email_messages` (scrum508 y
