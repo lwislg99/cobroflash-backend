@@ -25,11 +25,9 @@ export async function clienteParaEspera(
   merchantId: number,
   datos: { nombre: string; movil: string; waOptOut: boolean },
 ): Promise<ClienteParaEspera> {
-  // `formasBuscables('600000001')` da `600000001`, `+600000001` y `34600000001`, pero NO `+34600000001`, que
-  // es como queda guardado un móvil que se escribió con su «+». Se añade aquí la forma con «+»
-  // de cada forma numérica, sin tocar el helper compartido (el hueco queda anotado en SCRUM-2063.md).
-  const base = formasBuscables(datos.movil);
-  const formas = [...new Set([...base, ...base.filter((f) => /^\d+$/.test(f)).map((f) => `+${f}`)])];
+  // SCRUM-2112 · `formasBuscables` ya da cada forma numérica con «+» y sin él (`+34…` incluida), así que
+  // aquí no se añade nada: el parche propio de SCRUM-2063 se retiró al arreglar el helper compartido.
+  const formas = formasBuscables(datos.movil);
   const candidatos = await prisma.customer.findMany({
     where: { merchantId, OR: [{ phone: { in: formas } }, { mobile: { in: formas } }] },
     select: { id: true, phone: true, mobile: true },

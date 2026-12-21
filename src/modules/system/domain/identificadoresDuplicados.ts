@@ -168,6 +168,13 @@ export function buscarCoincidencias(
  * Hace falta porque la canonización vive en memoria y la base guarda lo que le escribieron: un
  * `34012345678` nuevo tiene que encontrar a un `012345678` viejo. Se generan las dos formas —con
  * prefijo y sin él— más el texto tal cual, por si nunca pasó por ninguna normalización.
+ *
+ * 🔴 SCRUM-2112 · CADA FORMA NUMÉRICA VA CON «+» Y SIN ÉL, no solo la tecleada. Antes el «+» se le
+ * ponía únicamente a `n`, así que `012345678` daba `+012345678` pero NO `+34012345678`, que es como
+ * está guardado un número que llegó con su «+» (el bot lo busca así: `dondePuedeEstarElNumero`). La
+ * búsqueda es por IGUALDAD EXACTA, así que ese cliente no salía en el aviso de duplicados del alta
+ * ni en el importador, y la lista de espera lo tapaba con un parche propio (SCRUM-2063). Sigue
+ * siendo un filtro AMPLIO: quien decide si es el mismo número es `buscarCoincidencias`.
  */
 export function formasBuscables(valor: string | null | undefined, prefijo = PREFIJO_POR_DEFECTO): string[] {
   const crudo = String(valor ?? '').trim();
@@ -175,10 +182,11 @@ export function formasBuscables(valor: string | null | undefined, prefijo = PREF
   const formas = new Set<string>();
   if (crudo) formas.add(crudo);
   if (n) {
-    formas.add(n);
-    formas.add(`+${n}`);
-    if (n.startsWith(prefijo) && n.length === prefijo.length + 9) formas.add(n.slice(prefijo.length));
-    if (n.length === 9) formas.add(prefijo + n);
+    // Las formas numéricas del MISMO número: la tecleada, la nacional y la internacional.
+    const numericas = [n];
+    if (n.startsWith(prefijo) && n.length === prefijo.length + 9) numericas.push(n.slice(prefijo.length));
+    if (n.length === 9) numericas.push(prefijo + n);
+    for (const f of numericas) { formas.add(f); formas.add(`+${f}`); }
   }
   return [...formas];
 }
