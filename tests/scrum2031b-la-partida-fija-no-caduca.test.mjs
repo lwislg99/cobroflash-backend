@@ -21,8 +21,8 @@ const ARREGLO = '.detail-page--trabajo .detail-lateral > [data-presupuesto-del-t
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // El commit no está y se devuelve otro árbol en vez de decirlo.
     fichero: 'scripts/_banco-lista.mjs',
-    de: "    return arbolDe(raiz, null, etiqueta);\n",
-    a: "    return arbolDe(raiz, { sha: 'HEAD' }, etiqueta);\n",
+    de: "base = null;",
+    a: "base = { sha: 'HEAD' };",
     cae: 'SCRUM-2031b · un commit que no está en el clon no da ningún árbol',
   },
   { // El commit «de antes» pasa a ser uno que ya lleva el arreglo: el guard volvería a quedarse ciego.
