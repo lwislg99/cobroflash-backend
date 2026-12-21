@@ -19,3 +19,68 @@ presupuesto de 1695 s con margen 0, y el propio script recomienda más partes.
 **NO cambiado (pendiente, decisión aparte):** `scripts/vigia-silencio-de-main.mjs` línea 101
 (`PARTES_DEL_META_GUARD`) sigue con «parte N de 3», y su test scrum1324 lo ata a un historial congelado.
 Con las partes «de 4» el vigía las verá como SIN-DECLARAR y dejará de ver las «de 3».
+
+## SCRUM-2069b · de cuatro a cinco partes (S3, 21-dic-2026)
+
+**Medido contra:** `origin/main` = `daf32a0e9a438a13ef5b5b35914ca8ee72110f09` · 2026-12-21T19:09:43Z (cabecera `Date:` de GitHub)
+A9: comprobación → `tests/scrum267-ancla-de-medicion.test.mjs`
+
+**El rojo, en main.** Con cuatro partes, la «parte 3 de 4» se cortó en sus 1695 s cuatro veces del
+16 al 21-dic. En esos mismos runs, las otras partes acabaron entre 779 y 1198 s:
+
+| run | sha | parte 3 de 4 |
+|---|---|---|
+| 49767745580 | `2fa717a2d` | 1696 s, cortada |
+| 49850615410 | `e18fe901d` | 1696 s, cortada |
+| 50159337855 | `f5f784546` | 1696 s, cortada |
+| 50712103955 | `98e5a1b96` | 1695 s, cortada |
+
+Además, el run de `7a74d999e` acabó en verde con 1684 s, a 11 s del corte. Las duraciones de las
+cuatro partes en los 45 últimos runs de main están en
+`evidencias/SCRUM-2069/salida-1-duracion-de-las-partes-45-runs.txt`
+(`duracion-de-las-partes.mjs`).
+
+**Por qué cinco y no otra cosa.** He sacado el coste de cada guard de los logs de las cuatro partes
+del run verde 50838798134 (`daf32a0e9`). Con esos costes he simulado el reparto real, «por turno»,
+`n % K` sobre el censo ordenado como lo lee el script:
+`evidencias/SCRUM-2069/simular-reparto-k.mjs`, con salida en `salida-2-reparto-run-50838798134.txt`.
+
+* **Control positivo:** con K=4, la simulación pone a los 592 guards en la parte en la que salieron
+  de verdad (592 de 592), y la suma de cada parte es lo que midió el run: 1053, 825, 1393 y 1102 s.
+* **K=4:** la peor parte tarda 1393 s, un margen de 302 s. Con un runner un 25 % más lento son
+  1741 s, que es el corte que se ha visto. El runner más lento tarda hasta un 60 % más (SCRUM-935).
+* **K=5:** la peor parte tarda 1050 s, un margen de 645 s. Con el runner un 25 % más lento son
+  1312 s, y quedan 383 s de margen.
+* **K=6:** la peor parte tarda 922 s. Gana poco sobre K=5 y cuesta un job más en cada run.
+
+La parte 3 no se cortaba por mala suerte. Le tocaba más trabajo: 1393 s frente a 825-1102 s, entre
+otros por `scrum1885` (104 s), `scrum1326` (90 s), `scrum1500` (57 s), `scrum853c` (53 s) y
+`scrum813` (53 s). Con K=5 el turno los reparte de otra forma.
+
+**Qué cambia:**
+* En `.github/workflows/ci.yml`: `name … de 5`, `parte: [1, 2, 3, 4, 5]`,
+  `META_PARTE: ${{ matrix.parte }}/5` y `--juntar meta-partes 5`, y el comentario de SCRUM-1620b
+  dice cinco.
+* En `tests/scrum1620b-la-matriz-del-ci.test.mjs` solo cambian las dos mutaciones declaradas cuyo
+  `de:` cita el texto viejo (`/4` → `/5` y `de 4` → `de 5`). La comprobación «la matriz,
+  `META_PARTE` y `--juntar` dicen el MISMO K» no se toca.
+* No se sube el techo (`timeout-minutes: 30`) ni el presupuesto (1695 s), y ninguna mutación sale
+  del censo.
+* Cuesta un job más por run, con su `npm ci` y su `npm run build`. Son minutos de máquina, no de
+  espera, porque las partes corren en paralelo.
+
+**Comprobado en el clon `C:/yaqu-wt/s3-21dic-cosecha`:**
+* Rojo antes del arreglo: con la matriz y `META_PARTE` ya en 5 y `--juntar` todavía en 4, scrum1620b
+  ① cae con «la matriz tiene 5 partes y --juntar espera 4».
+* Verde después: `node --test` de scrum1620b, scrum1620, scrum1643, scrum1324 y scrum812 da 31 de
+  31 en verde.
+* Las mutaciones: las tres declaradas de scrum1620b sobre `ci.yml`, aplicadas una a una, tumban su
+  test (3 VIVAS, 0 mudas). `meta-guard-mutaciones.mjs --solo-censo` sale 0.
+
+**Lo que esto NO demuestra:** que las cinco partes quepan en el CI. Eso lo dice la primera pasada
+de main con la matriz nueva. Si una parte pasa de unos 1400 s, el aviso «¿cuánto ha tardado?» del
+job lo dirá.
+
+**Sigue sin cambiar (lo mismo que arriba):** `scripts/vigia-silencio-de-main.mjs:101` sigue con
+«parte N de 3». Con «de 5» el vigía ve las partes igual que con «de 4», como SIN-DECLARAR. Es una
+decisión aparte y no entra aquí.

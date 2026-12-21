@@ -1,0 +1,46 @@
+runs leídos: 45 (control: debe ser > 0)
+2026-12-21T15:51:10Z daf32a0e9 success | p1 de 4=1058s/success · p2 de 4=828s/success · p3 de 4=1399s/success · p4 de 4=1106s/success
+2026-12-21T14:15:58Z b661abf29 success | p1 de 4=786s/success · p2 de 4=1184s/success · p3 de 4=1296s/success · p4 de 4=943s/success
+2026-12-21T04:16:31Z ed6421677 success | p1 de 4=888s/success · p2 de 4=1538s/success · p3 de 4=1139s/success · p4 de 4=956s/success
+2026-12-21T03:48:56Z 97c3a56bd success | p1 de 4=1250s/success · p2 de 4=1112s/success · p3 de 4=1023s/success · p4 de 4=1029s/success
+2026-12-21T02:52:48Z 7245127db failure | p1 de 4=880s/success · p2 de 4=815s/success · p3 de 4=1330s/success · p4 de 4=1342s/success
+2026-12-21T02:50:51Z 67e3bdf3a cancelled | (sin partes)
+2026-12-21T02:25:49Z 1d2ce666b cancelled | (sin partes)
+2026-12-21T02:08:05Z 98e5a1b96 failure | p1 de 4=779s/success · p2 de 4=894s/success · p3 de 4=1695s/failure · p4 de 4=968s/success
+2026-12-21T01:59:15Z 7597428b7 cancelled | (sin partes)
+2026-12-21T01:47:57Z 21865d256 cancelled | (sin partes)
+2026-12-21T01:29:06Z 0ef888386 success | p1 de 4=919s/success · p2 de 4=1261s/success · p3 de 4=1160s/success · p4 de 4=825s/success
+2026-12-17T22:11:08Z 603cde978 success | p1 de 4=984s/success · p2 de 4=1404s/success · p3 de 4=1313s/success · p4 de 4=972s/success
+2026-12-17T21:42:15Z 9e6d14f60 success | p1 de 4=1342s/success · p2 de 4=824s/success · p3 de 4=1335s/success · p4 de 4=886s/success
+2026-12-17T21:23:10Z d02be33e5 cancelled | (sin partes)
+2026-12-17T21:19:22Z 9d49773fe cancelled | (sin partes)
+2026-12-17T21:15:03Z f5f784546 failure | p1 de 4=936s/success · p2 de 4=1198s/success · p3 de 4=1696s/failure · p4 de 4=1002s/success
+2026-12-17T21:02:23Z db9889e48 cancelled | (sin partes)
+2026-12-17T20:40:10Z 0dc4b99b5 success | p1 de 4=1060s/success · p2 de 4=966s/success · p3 de 4=988s/success · p4 de 4=1050s/success
+2026-12-17T20:31:43Z 9169a843d cancelled | (sin partes)
+2026-12-17T20:16:00Z bb2e83e7c cancelled | (sin partes)
+2026-12-17T20:11:50Z fa68d1086 success | p1 de 4=1276s/success · p2 de 4=831s/success · p3 de 4=1238s/success · p4 de 4=1176s/success
+2026-12-17T19:54:16Z 5e83738d9 cancelled | (sin partes)
+2026-12-17T19:45:26Z fea4a16f8 cancelled | (sin partes)
+2026-12-17T19:43:18Z 74a0b6bb7 cancelled | (sin partes)
+2026-12-17T19:25:36Z 39a8d0acc success | p1 de 4=1033s/success · p2 de 4=1595s/success · p3 de 4=1283s/success · p4 de 4=730s/success
+2026-12-17T18:38:41Z 198af42dc failure | p1 de 4=1488s/success · p2 de 4=804s/success · p3 de 4=1121s/success · p4 de 4=872s/success
+2026-12-17T18:30:14Z eb2ddd2c2 failure | p1 de 4=933s/success · p2 de 4=1119s/success · p3 de 4=1204s/success · p4 de 4=1384s/success
+2026-12-17T18:21:43Z 642198d55 cancelled | (sin partes)
+2026-12-17T17:54:35Z 901d34579 success | p1 de 4=820s/success · p2 de 4=1208s/success · p3 de 4=1103s/success · p4 de 4=741s/success
+2026-12-17T17:43:02Z 32d9d38c0 cancelled | (sin partes)
+2026-12-17T17:22:49Z 83b209afb success | p1 de 4=1243s/success · p2 de 4=954s/success · p3 de 4=1109s/success · p4 de 4=1087s/success
+2026-12-17T17:04:55Z a9e266a98 success | p1 de 4=711s/success · p2 de 4=972s/success · p3 de 4=1055s/success · p4 de 4=1507s/success
+2026-12-16T17:42:32Z 7cc9fbe02 success | p1 de 4=914s/success · p2 de 4=981s/success · p3 de 4=1475s/success · p4 de 4=1283s/success
+2026-12-16T17:19:24Z a37d1acc2 success | p1 de 4=953s/success · p2 de 4=912s/success · p3 de 4=1026s/success · p4 de 4=1098s/success
+2026-12-16T17:12:57Z 5b4cdd878 cancelled | (sin partes)
+2026-12-16T16:56:34Z 236f57ada cancelled | (sin partes)
+2026-12-16T16:47:28Z e18fe901d failure | p1 de 4=841s/success · p2 de 4=969s/success · p3 de 4=1696s/failure · p4 de 4=1011s/success
+2026-12-16T10:19:05Z 7a74d999e success | p1 de 4=815s/success · p2 de 4=869s/success · p3 de 4=1684s/success · p4 de 4=890s/success
+2026-12-16T09:47:50Z 2fa717a2d failure | p1 de 4=1061s/failure · p2 de 4=1125s/success · p3 de 4=1696s/failure · p4 de 4=931s/success
+2026-12-15T18:02:10Z db9c2d9e5 success | p1 de 4=825s/success · p2 de 4=979s/success · p3 de 4=1328s/success · p4 de 4=1006s/success
+2026-12-15T17:31:32Z 2fcf93268 success | p1 de 4=772s/success · p2 de 4=1185s/success · p3 de 4=1140s/success · p4 de 4=752s/success
+2026-12-15T16:59:01Z b6065c5cd success | p1 de 4=1244s/success · p2 de 4=978s/success · p3 de 4=920s/success · p4 de 4=878s/success
+2026-12-15T16:52:34Z 03149d94e success | p1 de 4=1028s/success · p2 de 4=912s/success · p3 de 4=1207s/success · p4 de 4=788s/success
+2026-12-15T16:45:03Z 699f22454 cancelled | (sin partes)
+2026-12-15T16:42:31Z f127e47ae cancelled | (sin partes)
