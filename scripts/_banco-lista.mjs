@@ -236,7 +236,28 @@ export async function servirListas(publico, rutas) {
  * silencioso devolvería el defecto sin que nadie se entere.
  */
 export function arbolDePartida(raiz, etiqueta = 'antes') {
-  const base = baseDeLaRama(raiz);
+  return arbolDe(raiz, baseDeLaRama(raiz), etiqueta);
+}
+
+/**
+ * SCRUM-2031b · El `public/` de UN commit fijo, para la mitad de un guard que tiene que VER el defecto.
+ *
+ * La partida de la rama no sirve para eso: al mergear el arreglo, la partida ya lo lleva y el guard se queda
+ * ciego en `main` y en todos los PR que vienen detrás (medido el 21-dic-2026, run 50895349115). Para «¿qué ha
+ * cambiado ESTA rama?» sigue valiendo `arbolDePartida`.
+ *
+ * Si el commit no está en el clon, devuelve `publico: null`: no cae a otro árbol. Quien llama tiene que decirlo.
+ */
+export function arbolDelCommit(raiz, sha, etiqueta = 'fijo') {
+  try {
+    execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], { cwd: raiz, stdio: 'ignore' });
+  } catch {
+    return arbolDe(raiz, null, etiqueta);
+  }
+  return arbolDe(raiz, { sha }, etiqueta);
+}
+
+function arbolDe(raiz, base, etiqueta) {
   if (!base) return { publico: null, base: null, ficheros: [], limpiar: () => {} };
 
   const tmp = temporal(`yaqu-816-${etiqueta}-`);
