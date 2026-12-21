@@ -54,6 +54,7 @@ export const PUBLIC_PREFIXES = [
   '/avisos', // SCRUM-1646 · las hojas de los avisos públicos (publicNotFound.ts), sueltas en app.ts
   '/webhooks/resend', // SCRUM-475 (fase 2B): entregas y rebotes del correo
   '/public/consultoria', // SCRUM-2003: el formulario de yaqu.app/consultoria/
+  '/espera', // SCRUM-2063 ④: la lista de espera del cliente, por la llave de su solicitud
 ] as const;
 
 // Guard A (este archivo) SÍ excluye /dev de la exigencia de declarar categoría de
@@ -164,6 +165,12 @@ export const PUBLIC_ACCESS_DECLARED: ReadonlyArray<PublicAccessDeclaration> = [
   // ── /albaran — firma remota del parte de trabajo (SCRUM-49) ──
   { method: 'GET', path: '/albaran/:token', kind: 'token', reason: 'Albaran.firmaToken, opaco 128 bits' },
   { method: 'POST', path: '/albaran/:token/firmar', kind: 'token', reason: 'Albaran.firmaToken + rate-limit adicional' },
+
+  // ── /espera — la lista de espera del cliente (SCRUM-2063 ④). Una llave POR SOLICITUD, nunca la del portal ──
+  { method: 'GET', path: '/espera/:token/datos', kind: 'token', reason: 'QuoteRequest.esperaToken, opaco 128 bits; solo lo de esa solicitud, sin precios + rate-limit' },
+  { method: 'GET', path: '/espera/:token/fotos/:n', kind: 'token', reason: 'QuoteRequest.esperaToken; la foto por POSICIÓN dentro de esa solicitud, nunca por id de adjunto + rate-limit' },
+  { method: 'POST', path: '/espera/:token/fotos', kind: 'token', reason: 'QuoteRequest.esperaToken; solo imagen (por contenido), tope 10 + rate-limit' },
+  { method: 'POST', path: '/espera/:token/urgente', kind: 'token', reason: 'QuoteRequest.esperaToken; marca o desmarca la urgencia de esa solicitud + rate-limit' },
 
   // ── /recibo — justificante de cobro (SCRUM-74) ──
   { method: 'GET', path: '/recibo/:token', kind: 'token', reason: 'Charge.receiptToken, opaco 128 bits' },

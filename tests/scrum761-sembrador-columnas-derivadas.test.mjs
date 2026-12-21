@@ -78,6 +78,17 @@ const HUECOS_DECLARADOS = [
       'desaparece, el hueco deja de ser benigno y este guard tiene que enterarse.',
     curadoPor: { modulo: 'dist/modules/system/customerAdmin.js', fn: 'ensurePortalToken' },
   },
+  {
+    modelo: 'quoteRequest',
+    campo: 'esperaToken',
+    // SCRUM-2063 ④ · la misma forma que `portalToken`, y por lo mismo.
+    motivo:
+      'El alta A MANO (`POST /admin/quote-requests`) escribe la llave de espera; el sembrador no. Pero las ' +
+      'solicitudes de `seed-video` imitan las del PORTAL, y ésas tampoco la llevan: nacen sin ella por el ' +
+      'camino real. Se la pone `asegurarLlaveDeEspera` la primera vez que el profesional pide el enlace ' +
+      '(`POST /admin/quote-requests/:id/enlace-espera`). Lo comprobable es que ese camino SIGA existiendo.',
+    curadoPor: { modulo: 'dist/modules/quoteRequests/domain/llaveDeEspera.js', fn: 'asegurarLlaveDeEspera' },
+  },
 ];
 
 test('SCRUM-761 · el censo de columnas derivadas VE su caso de respuesta conocida', () => {

@@ -501,4 +501,10 @@ export const FIELD_LEVEL_ROLE_GATES: ReadonlyArray<{ method: string; path: strin
     campos: ['modoValoracion', 'precioUnitario', 'tipoIva'],
     why: 'SCRUM-1712: el técnico rellena su albarán, pero ni lo valora, ni cambia el precio de la oficina, ni lo desvalora. Regla en roleCapabilities.adminOnlyAlbaranField.',
   },
+  {
+    method: 'PATCH',
+    path: '/admin/quote-requests/:id',
+    campos: ['visitaDesde', 'visitaHasta'],
+    why: 'SCRUM-2063 ④: el técnico marca la solicitud gestionada, pero la fecha aproximada de visita, que es lo que ve el cliente en su página, la pone el admin (firma SCRUM-1656 c.23793, punto 4). Regla en roleCapabilities.adminOnlyQuoteRequestField.',
+  },
 ];

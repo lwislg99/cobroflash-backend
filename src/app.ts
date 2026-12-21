@@ -134,6 +134,7 @@ import { quoteDecisionLandingRouter } from './modules/system/app/routes/quoteDec
 import customerPortalRouter from './modules/system/app/routes/customerPortal.routes';
 import albaranPublicRouter from './modules/jobs/app/routes/albaranPublic.routes'; // SCRUM-49: firma remota
 import consultoriaPublicRouter from './modules/consultoria/app/routes/consultoriaPublic.routes'; // SCRUM-2003
+import esperaPublicRouter from './modules/quoteRequests/app/routes/esperaPublic.routes'; // SCRUM-2063 ④: la página del cliente que espera
 import { prisma } from './core/db/prisma';
 
 export const app = express();
@@ -171,6 +172,10 @@ app.use('/albaran', express.json({ limit: '2mb' }), albaranPublicRouter);
 // SCRUM-2003: el formulario de /consultoria/. Público y sin sesión; lleva su propio límite por IP, su
 // parser de 16 KB y su campo trampa DENTRO del router, por eso va antes del parser global.
 app.use('/public/consultoria', consultoriaPublicRouter);
+// SCRUM-2063 ④: la lista de espera del cliente, autorizada por la llave de SU solicitud (no hay sesión).
+// Parser propio ANTES del global: las fotos viajan en base64 y el techo técnico es de 5 MB por foto (el
+// del parte); el navegador ya las manda reducidas. Límite de peticiones dentro del router.
+app.use('/espera', express.json({ limit: '8mb' }), esperaPublicRouter);
 
 app.disable('etag');
 

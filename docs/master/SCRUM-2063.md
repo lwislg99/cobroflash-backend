@@ -113,3 +113,71 @@ El primer empuje de este paso llevaba el esquema con los 7 campos pero NO el cen
 - **El trabajo:** lo preparó S4. Al pararse por contexto, el orquestador lo pasó sin cambios a esta rama nueva desde `origin/main` (el diff es idéntico: `cmp`).
 - **Sin texto de usuario:** la página `/espera` y el panel siguen pendientes de firma (regla 39, punto 3 de arriba). SCRUM-2063 NO se cierra con este PR.
 - **Censo de datos personales (SCRUM-1547/497), tras el primer rojo del CI:** las dos columnas de texto nuevas quedan declaradas. `quoteRequest.esperaToken` va a `NO_PERSONALES` como `SECRETO`, porque es una llave aleatoria que genera el sistema. `quoteRequest.urgenteMotivo` va a `SIN_DECIDIR` con su pregunta: es texto libre del cliente final, igual que `job.notes`, y **decide el fundador** si se redacta con la baja del profesional. El trinquete de SCRUM-497 sube de 103 a 104 y lo explica en su mensaje, como hicieron SCRUM-1938 y 2003. La cita `prisma/schema.prisma:2058` de `docs/legal/AUDITORIA_CAMINO_EMISION.md` pasa a la 2067, porque las 9 líneas nuevas de `QuoteRequest` la bajan (SCRUM-525d). En local: 497, 525d, 555, 951d, 1302t, los cinco de árbol entero, 267, 1294 y 2063 dan 314 bien, 1 saltado y 0 fallos; `guards:entrada` sale 0.
+
+## Paso ④ · servidor de la lista de espera (S4, 21-dic-2026) · rama `scrum-2063-paso4-servidor`
+
+**Medido contra:** `origin/main` = `7245127dbb4df1e5b87fef3124bc7b43a449cc09` · 2026-12-21T03:24:39Z (cabecera `Date:` de GitHub).
+
+A9: comprobación → `tests/scrum757-la-declaracion-que-nadie-lee.test.mjs`
+
+El fallo propio: escribí el catálogo de mutaciones con `fichero: PUB` (una constante) y el meta-guard lee por AST solo literales, así que de 15 declaraciones leía 1. Lo cacé al contar las anclas antes de mutar, y el test de SCRUM-757 («el ÁRBOL REAL … CERO ilegibles») lo habría puesto rojo en el CI. Van con la ruta literal. Otros dos míos que cazaron guards que ya existían, y se arreglaron en el código: los teléfonos de la prueba estaban en rango de móvil real (SCRUM-262; ahora `+34 010…`, el rango imposible), y la fecha solo-admin era un `if (req.userRole !== 'admin')` a mano (SCRUM-164; ahora es un gate por campo).
+
+**Lo que este PR declara en los censos de la casa, y por qué** (ninguno se relaja: cada entrada nombra la pieza):
+
+- `src/core/http/roleCapabilities.ts` · `adminOnlyQuoteRequestField` y su línea en `FIELD_LEVEL_ROLE_GATES` (SCRUM-164). El 403 lleva ahora `field`, como los demás gates por campo.
+- `tests/scrum243-tenencia-lectura.test.mjs` · **47 → 48, una DECISIÓN**: `esperaPublic.routes.ts` (×1). Es la búsqueda por `esperaToken`, la misma categoría que las rutas públicas por token opaco del censo (`/albaran`, `/recibo`, `/pay`): no hay merchant a mano. Las otras lecturas del fichero filtran por el `merchantId` de la fila, y la de la foto por posición lo pasa ahora a la vista (antes iba por un ayudante que el censo no resolvía).
+- `scripts/_sin-consumir-declarados.json` · las 6 rutas nuevas y los 2 campos del `PATCH`, carril S4 y SCRUM-2063. Los consume el PR de la pantalla, que los mueve a `retiradas`.
+- `tests/_expresiones-de-texto.json` · `/^[0-9a-f]{32}$/` de `listaDeEspera.ts`, clase `maquina` (SCRUM-1325).
+- `tests/_huerfanos-declarados.mjs` · `ordenDeEspera`, `diaISO` y `URGENTE_MOTIVO_MAX` como `PIEZA_INTERNA_EXPORTADA` (SCRUM-411): corren dentro de su módulo y se exportan para que el test fije la regla.
+- `tests/scrum761-sembrador-columnas-derivadas.test.mjs` · el hueco `quoteRequest.esperaToken` de `scripts/seed-video.mjs`, con su camino de curación comprobable, `asegurarLlaveDeEspera` (`src/modules/quoteRequests/domain/llaveDeEspera.ts`). Es la misma forma que `customer.portalToken` y `ensurePortalToken`: las solicitudes del sembrador imitan las del portal, que nacen sin llave por el camino real.
+- SCRUM-860, sin declarar nada: las lecturas de la lista y del alta van con `select` campo a campo (`FILA_DE_LA_LISTA`) en vez de `omit`, y el suelo baja de 102 a 101.
+
+**Fuera de este cambio:** en la tanda completa por lotes (2046 ficheros), el único rojo restante es `SCRUM-351 · CONTROL NEGATIVO`. Es del entorno de esta máquina: no puede resolver los `node_modules` de OTROS árboles (`C:\yaqu-wt\s5-11dic-h6-punta`, `.claude\worktrees\a20-…`).
+
+**Textos:** firmados por el orquestador por delegación del fundador, SCRUM-1656 comentario 23793 (`docs/microcopy/2026-12-21-SCRUM-2063-lista-de-espera.md`). Este PR pinta solo los rechazos de `/espera` (P14, P15, P16, P25, P27, P28 y P29), y esos van en cita. El resto (la página y el panel) sigue en tabla, firmado y sin aplicar, hasta el PR de la pantalla.
+
+**Lo que hace:**
+
+- `POST /admin/quote-requests` («Apuntar en espera», **solo admin**). Reutiliza al cliente por su móvil, mirando `phone` y `mobile` de SU comercio. Si no hay, lo da de alta con el alta de siempre (`createCustomer`, con la casilla J3 `waOptOut`). La solicitud nace en `pending` (Parte L, sin estados nuevos) y con su llave de espera, que NO sale en la respuesta. Al apuntar no se anota «fecha actualizada»: no ha cambiado.
+- `PATCH /admin/quote-requests/:id` acepta `visitaDesde`/`visitaHasta` (`YYYY-MM-DD`, las dos o ninguna; `null`/`null` es «aún sin fecha»). Solo el admin puede tocar la fecha: si lo intenta un técnico, recibe 403 con `field` (gate por campo, SCRUM-164). El técnico sigue marcando la solicitud como gestionada. `visitaActualizadaAt` se mueve solo si la ventana CAMBIA.
+- `POST /admin/quote-requests/:id/enlace-espera` (**solo admin**) devuelve `{ url }` y nada más. A las solicitudes del bot o del portal les pone la llave la primera vez y después no la cambia, con `esperaToken: null` en el `WHERE` de la escritura, como `ensurePortalToken` (SCRUM-793).
+- «Pendientes» sale con las urgentes primero, luego por fecha aproximada (sin fecha al final) y luego por antigüedad. Son dos consultas, porque `urgente = false` y `null` cuentan igual. «Todas» y «Completadas» siguen igual (firma, punto 3).
+- `/espera/:token` (público, por la llave de la solicitud, con su propio parser de 8 MB):
+  - `GET datos` enseña solo lo suyo: sin precios, sin puesto, sin nombre ni teléfono del cliente, sin ids y `no-store`.
+  - `GET fotos/:n` sirve la foto por POSICIÓN, nunca por id de adjunto, con `nosniff`.
+  - `POST fotos` admite solo imagen, comprobada por los primeros bytes y no por el mime declarado. Tiene un techo técnico de 5 MB, la repetida no cuenta, y el tope es de 10 contando las del bot.
+  - `POST urgente` admite un motivo de 280 caracteres como mucho; al desmarcar, el motivo se borra.
+  - Cada ruta tiene su límite por IP: 60 por minuto en lectura y 20 en escritura.
+  - Una llave inexistente y una mal formada dan el mismo 404, y la mal formada no llega a la base.
+  - Declarado en `publicAccessDeclarations.ts`.
+- **YaQu no envía nada:** ni WhatsApp, ni correo, ni plantilla, ni J6. El test lo comprueba en la bandeja de pruebas y en el fuente.
+
+**Prueba:** `tests/scrum2063-lista-de-espera-servidor.test.mjs`, 21 tests. Usa un doble con estado, así que lo que escribe una ruta lo lee la siguiente.
+
+- **Rojo antes:** sin el código, el fichero no carga (`Cannot find module …/esperaPublic.routes.js`): 1 de 1 en rojo.
+- **Verde:** 21 de 21 junto al test del paso ③ (24 de 24).
+- **Por mutación:** van declaradas 15 en `MUTACIONES_QUE_ME_TUMBAN` y las 15 tumban su test, con la base en verde y el árbol restaurado byte a byte. Una por defecto:
+  - la llave mal formada consulta la base;
+  - `datos` devuelve la fila entera;
+  - se acepta un falso JPEG;
+  - el tope deja pasar la undécima;
+  - se cuenta el audio del bot como foto;
+  - se quita el límite de escritura;
+  - `POST` sin `requireRole`;
+  - el técnico pone fecha;
+  - «actualizada» se mueve sin cambiar la fecha;
+  - el `PATCH` sin el 404 de otro comercio;
+  - el enlace pisa la llave ya dada;
+  - «Pendientes» sin `merchantId`;
+  - el orden de las fechas al revés;
+  - 281 caracteres de motivo;
+  - se busca al cliente fuera de su comercio.
+
+**Avisos para quien venga detrás:**
+
+- **A18 punto 1 EMPEORA (STOP del fundador, no se arregla aquí):** borrar un cliente sigue sin borrar los adjuntos de sus solicitudes, y ahora el cliente puede subir hasta 10 fotos por solicitud. Este PR aumenta las fotos que se quedan huérfanas al borrar.
+- **Sin aviso RGPD en la página:** pendiente del fundador (tarjeta `rgpd-pagina-espera-21dic`). La página no se publica hasta su respuesta. El PR de la pantalla irá sin auto-merge: se lo quita el orquestador.
+- **Hallazgo (sin tocar, firma punto 6):** el subtítulo de Solicitudes («Peticiones enviadas por clientes desde su portal.») y su vacío ya no son del todo ciertos: las solicitudes llegan también del bot y a mano.
+- **Hallazgo, hueco de un helper compartido:** `formasBuscables('600000001')` no da `+34600000001`, que es como queda guardado un móvil que se escribió con su «+» (el doble de la prueba lo reproduce con el cliente 1). Lo usan el aviso de duplicados del alta (`customersAdmin.routes.ts:96`) y los dos importadores, así que un `600000001` no encuentra a ese cliente. Aquí se añade la forma con «+» en `clienteParaEspera.ts`, sin tocar el helper. Arreglarlo para todos es otro ticket.
+- **El puesto en la cola** («fecha y puesto»): SCRUM-2111.
+- **Sin evento en la ficha 360 del cliente** al apuntar o al cambiar la fecha: necesitaría texto nuevo.
