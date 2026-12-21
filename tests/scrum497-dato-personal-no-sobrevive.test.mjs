@@ -221,6 +221,8 @@ const SIN_DECIDIR = Object.freeze({
   'consultoriaSolicitud.empresa': 'la empresa de quien pide consultoría (puede ser un autónomo con su nombre): misma pregunta que consultoriaSolicitud.nombre',
   'consultoriaSolicitud.contacto': 'el correo o teléfono de quien pide consultoría: misma pregunta que consultoriaSolicitud.nombre',
   'consultoriaSolicitud.texto': 'el caso que cuenta, texto libre que puede nombrar a personas: misma pregunta que consultoriaSolicitud.nombre',
+  // SCRUM-2063 · lista de espera: el porqué de la urgencia, texto libre (280) que escribe el CLIENTE final.
+  'quoteRequest.urgenteMotivo': 'el porqué de la urgencia, texto libre del cliente final (SCRUM-2063) que puede contar su casa o su salud: misma pregunta que job.notes, ¿se redacta con la baja del profesional?',
 });
 
 // ── 0 · 🔴 SUELO Y AUTOPRUEBA · antes de creerse ningún reparto ─────────────────────────────
@@ -346,8 +348,10 @@ test('SCRUM-497 · 🔴 TRINQUETE: noventa datos personales siguen sin anonimiza
     + '  o a `FUERA_DE_ANONIMIZADO` y baja este número a mano, en el mismo commit.\n'
     + '  Si no, el censo ha dejado de verlos y «cero pendientes» significa «no supe mirar».');
 
-  assert.equal(reparto.sinDecidir.length, 103,
-    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 103 (` +
+  assert.equal(reparto.sinDecidir.length, 104,
+    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 104 (` +
+    'SCRUM-2063 sumó, el 21-dic-2026 y sobre 103, `quoteRequest.urgenteMotivo`, el porqué de la urgencia que escribe el cliente final: ' +
+    'columna nueva de texto libre, misma pregunta que `job.notes`, SIN decidir —decide el fundador—; ' +
     'SCRUM-2003 sumó, el 10-dic-2026 y sobre 99, 4 columnas de `consultoriaSolicitud` (nombre, empresa, contacto, texto): ' +
     'tabla nueva SIN merchantId, la pregunta es su plazo de conservación —decide el fundador, c.23355—; ' +
     'SCRUM-1938 sumó, el 4-dic-2026 y sobre 98, `attachment.texto`, el pie de una foto del parte: columna nueva ' +

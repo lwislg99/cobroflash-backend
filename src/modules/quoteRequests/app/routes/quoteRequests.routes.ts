@@ -5,6 +5,10 @@ import { prisma } from '../../../../core/db/prisma';
 
 const router = Router();
 
+// SCRUM-2063 · `espera_token` es la llave de la página del CLIENTE (`/espera/:token`): quien la tiene ve
+// su solicitud. El panel no la necesita y no la recibe: se omite en la consulta, no se borra después.
+const SIN_LLAVE_DEL_CLIENTE = { esperaToken: true } as const;
+
 // GET /admin/quote-requests?status=pending|all
 router.get('/', async (req, res) => {
   try {
@@ -15,6 +19,7 @@ router.get('/', async (req, res) => {
     const requests = await prisma.quoteRequest.findMany({
       where,
       orderBy: { createdAt: 'desc' },
+      omit: SIN_LLAVE_DEL_CLIENTE,
       include: { customer: { select: { id: true, name: true, phone: true, email: true } } },
       take: 50,
     });
@@ -57,12 +62,14 @@ router.patch('/:id', async (req, res) => {
 
     const existing = await prisma.quoteRequest.findFirst({
       where: { id, merchantId: req.merchantId },
+      select: { id: true },
     });
     if (!existing) return res.status(404).json({ error: 'not_found' });
 
     const updated = await prisma.quoteRequest.update({
       where: { id },
       data: { status },
+      omit: SIN_LLAVE_DEL_CLIENTE,
     });
     return res.json(updated);
   } catch (err) {

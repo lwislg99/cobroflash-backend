@@ -241,6 +241,8 @@ export const NO_PERSONALES = Object.freeze({
   // quoteRequest
   'quoteRequest.status': ESTADO,
   'quoteRequest.source': ESTADO,
+  // SCRUM-2063 · la llave del enlace de la lista de espera: aleatoria, la genera el sistema.
+  'quoteRequest.esperaToken': SECRETO,
   // botSession
   'botSession.state': ESTADO,
   // quoteTemplate
