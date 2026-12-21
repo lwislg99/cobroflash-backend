@@ -52,7 +52,7 @@ export interface ListasDelEmbudo {
 }
 
 /** Ids enteros positivos de una lista separada por comas. Lo que no es un id se descarta. */
-export function listaDeIds(crudo?: string | null): Set<number> {
+function listaDeIds(crudo?: string | null): Set<number> {
   const ids = new Set<number>();
   for (const trozo of String(crudo ?? '').split(',')) {
     const t = trozo.trim();
@@ -69,7 +69,7 @@ const ETIQUETA_DE_PRUEBA = /^(qa|test|prueba|demo)/;
 const DOMINIO_DE_PRUEBA = /(^|\.)(example\.(com|org|net)|example|test|invalid|localhost|local)$/;
 
 /** Por qué una cuenta queda fuera del embudo, o `null` si cuenta. */
-export function motivoFueraDelEmbudo(m: CuentaDelEmbudo, listas: ListasDelEmbudo): MotivoFuera | null {
+function motivoFueraDelEmbudo(m: CuentaDelEmbudo, listas: ListasDelEmbudo): MotivoFuera | null {
   if (isDemoMerchant({ id: m.id, email: m.email })) return 'demo';
   if (m.isPlatformOwner) return 'dueno';
   if (listas.excluidos.has(m.id)) return 'lista';
@@ -83,7 +83,7 @@ export function motivoFueraDelEmbudo(m: CuentaDelEmbudo, listas: ListasDelEmbudo
   return null;
 }
 
-export function pagoDe(m: CuentaDelEmbudo): Pago {
+function pagoDe(m: CuentaDelEmbudo): Pago {
   if (m.stripeSubscriptionId && m.subscriptionStatus === 'active') return 'stripe_activa';
   if (m.subscriptionStatus === 'past_due') return 'stripe_impagada';
   if (!m.stripeSubscriptionId && m.plan && m.plan !== 'trial') return 'plan_manual';
@@ -91,7 +91,7 @@ export function pagoDe(m: CuentaDelEmbudo): Pago {
 }
 
 /** El lunes 00:00 UTC de la semana de `d`, como `AAAA-MM-DD`. */
-export function lunesDe(d: Date): string {
+function lunesDe(d: Date): string {
   const dia = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   dia.setUTCDate(dia.getUTCDate() - ((dia.getUTCDay() + 6) % 7));
   return dia.toISOString().slice(0, 10);

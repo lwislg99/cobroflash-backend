@@ -2,6 +2,10 @@
 
 **Medido contra:** `origin/main` = `603cde978d423f8e5a8a5c13221591e666b98fde` · 2026-12-21T01:13:34Z (hora del commit de S3, que midió sobre esa punta; ancla añadida por el orquestador a las 2026-12-21T01:46:06Z, cabecera `Date:` de GitHub).
 
+A9: comprobación → `tests/scrum267-ancla-de-medicion.test.mjs`
+
+El registro salió sin «Medido contra» y el teléfono sembrado era de rango real; los cazó el CI en el primer empuje (este guard y `tests/scrum262-telefonos-de-prueba.test.mjs`) y se arreglaron en el código. Lo mismo con 5 exports que nadie usaba fuera de su módulo (SCRUM-411): se les quitó el `export`.
+
 Carril S3 (tests y medida). Rama `scrum-2100-embudo-activos`, sobre `origin/main` 603cde978.
 Antes de empezar: `git log origin/main --grep=2100` sin commits del ticket; `git ls-remote` sin rama `scrum-2100*`.
 

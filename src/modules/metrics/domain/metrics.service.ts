@@ -389,7 +389,7 @@ export async function getServiceMetrics(merchantId: number) {
 // ──────────────────────────────────────────────────────────────────────────
 
 /** SCRUM-2100: cuántas semanas enseña la serie de activos (la actual incluida). */
-export const SEMANAS_DEL_EMBUDO = 12;
+const SEMANAS_DEL_EMBUDO = 12;
 
 export async function getPlatformFunnel(ahora: Date = new Date()) {
   // SCRUM-2100: la ventana de la serie de activos empieza el lunes de la semana más antigua.
