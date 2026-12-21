@@ -1,5 +1,5 @@
 // SCRUM-2124b · cuántas pasadas caen de cada test del importador con la CPU cargada.
-// Uso, desde la raíz y con `dist` compilado:  node docs/master/evidencias/SCRUM-2124/medir-con-carga.mjs <pasadas> [quemadores=32] [tope en minutos=15]
+// Uso, desde la raíz y con `dist` compilado:  node docs/master/evidencias/SCRUM-2124/medir-con-carga.mjs <pasadas> [quemadores=32] [tope en minutos=15] [solo: 1136,1975…]
 // Los quemadores viven hasta que acaba la última pasada y mueren con este proceso. Una pasada sin recuento es CIEGA.
 import { readdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -8,7 +8,8 @@ const PASADAS = Number(process.argv[2]);
 const QUEMADORES = Number(process.argv[3] ?? 32);
 const TOPE_MS = Number(process.argv[4] ?? 15) * 60000;
 if (!(PASADAS > 0) || !(QUEMADORES >= 0) || !(TOPE_MS > 0)) { console.error('uso: medir-con-carga.mjs <pasadas> [quemadores] [tope en minutos]'); process.exit(2); }
-const FICHEROS = ['1136', '1905b', '1927', '1955', '1956c', '1956k', '1975', '2050d'].map((n) => {
+const SOLO = process.argv[5]?.split(',');
+const FICHEROS = ['1136', '1905b', '1927', '1955', '1956c', '1956k', '1975', '2050d'].filter((n) => !SOLO || SOLO.includes(n)).map((n) => {
   const f = readdirSync('tests').filter((x) => x.startsWith(`scrum${n}-`) && x.endsWith('.test.mjs'));
   if (f.length !== 1) throw new Error(`CIEGO: scrum${n} casa con ${f.length} ficheros`);
   return `tests/${f[0]}`;
