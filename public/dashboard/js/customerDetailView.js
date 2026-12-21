@@ -1505,7 +1505,8 @@ async function renderCustomer360View(container, customerId) {
     card.appendChild(scroll);
 
     const table = document.createElement('table');
-    table.className = 'table';
+    // SCRUM-2125b · en el móvil, presupuestos y facturas son tarjetas (como en sus listas): en tabla, el estado y «Ver →» no caben a 390.
+    table.className = key === 'quotes' || key === 'invoices' ? 'table table--cards-mobile' : 'table';
     scroll.appendChild(table);
 
     if (key === 'quotes') {
@@ -1518,11 +1519,11 @@ async function renderCustomer360View(container, customerId) {
         const estado = window.quoteStatusMeta(q.status);
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td class="c360-celda-numero">#${q.quoteNumber ?? q.id}</td>
-          <td class="c360-celda-fecha">${new Date(q.createdAt).toLocaleDateString('es-ES')}</td>
-          <td class="amount">${fmt(Number(q.total), q.currency)}</td>
-          <td><span class="status-pill ${estado.pillClass}">${estado.label}</span></td>
-          <td><button class="btn-ghost btn-sm">Ver →</button></td>
+          <td class="cell-id c360-celda-numero">#${q.quoteNumber ?? q.id}</td>
+          <td class="cell-date c360-celda-fecha">${new Date(q.createdAt).toLocaleDateString('es-ES')}</td>
+          <td class="cell-amount amount">${fmt(Number(q.total), q.currency)}</td>
+          <td class="cell-status"><span class="status-pill ${estado.pillClass}">${estado.label}</span></td>
+          <td class="cell-actions"><button class="btn-ghost btn-sm">Ver →</button></td>
         `;
         tr.querySelector('button').onclick = () => {
           if (window.renderAppView) {
@@ -1550,11 +1551,11 @@ async function renderCustomer360View(container, customerId) {
           ? `<a href="${inv.pdfUrl}" target="_blank" class="btn-ghost btn-sm c360-sin-subrayado">PDF</a>`
           : '';
         tr.innerHTML = `
-          <td class="c360-celda-numero">${escC(inv.number)}</td>
-          <td class="c360-celda-fecha">${new Date(inv.createdAt).toLocaleDateString('es-ES')}</td>
-          <td class="amount">${fmt(Number(inv.total), inv.currency)}</td>
-          <td><span class="status-pill ${estado.pillClass}">${escC(estado.label)}</span></td>
-          <td>
+          <td class="cell-id c360-celda-numero">${escC(inv.number)}</td>
+          <td class="cell-date c360-celda-fecha">${new Date(inv.createdAt).toLocaleDateString('es-ES')}</td>
+          <td class="cell-amount amount">${fmt(Number(inv.total), inv.currency)}</td>
+          <td class="cell-status"><span class="status-pill ${estado.pillClass}">${escC(estado.label)}</span></td>
+          <td class="cell-actions">
             <div class="c360-celda-acciones">
               ${pdfCell}
               <button class="btn-ghost btn-sm" data-iid="${inv.id}">Ver →</button>
