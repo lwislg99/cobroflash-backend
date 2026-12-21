@@ -162,7 +162,7 @@ Cada una imprime la nota por campo (proveedor, NIF, fecha, base, IVA y total sob
 
 - **Rojo primero:** el test nuevo, antes del arreglo, cae al cargar (`examen.mjs` no exporta `cuerpoDePregunta`).
 - **Verde:** `node --test` del test nuevo y del de 1987b da 8/8. `examen.mjs --autoprueba` da 9/9 controles sobre 24 casos (el corrector no se ha tocado).
-- **Mutación, 9 de 9 cazadas.** Cada mutación estropea `examen.mjs` en un solo sitio; se compara contra una base en verde y se restaura el fichero (comprobado byte a byte). Lo estropeado:
+- **Mutación, 9 de 9 cazadas, cada una en el test que nombra.** Están declaradas en el catálogo `MUTACIONES_QUE_ME_TUMBAN` del propio test, así que las repite el meta-guard del CI. Cada una estropea `examen.mjs` en un solo sitio, sobre una base en verde, y el fichero se restaura comprobándolo byte a byte. Lo estropeado:
   - `think` siempre en el cuerpo;
   - `think` nunca;
   - sin filtro de modelo;
@@ -172,9 +172,17 @@ Cada una imprime la nota por campo (proveedor, NIF, fecha, base, IVA y total sob
   - un modelo ausente que no sale CIEGO;
   - la fila que no dice su `think`;
   - un caso sin su tiempo.
+- Mutaciones: catálogo → `tests/scrum1987c-examen-un-modelo-y-think.test.mjs`
+- **Guards:** después de mezclar `origin/main` (`e544803cc`), `npm run guards:entrada` da 17 en verde. Los 5 de árbol entero que solo corren en el CI (195, 414, 694, 710b y 737), con los tres de 1987 (①, 1987b y 1987c), dan 51/51.
 
-  El guion de mutación vivió fuera del repo (es de una sola vez).
-- **Guards:** `npm run guards:entrada` da 17 en verde (187 tests). Los 5 de árbol entero que solo corren en el CI (195, 414, 694, 710b y 737) dan 38/38.
+Lo que salió mal y se arregló:
+
+- **La primera versión de este registro no llevaba su línea A9.** La cazó `guards:entrada` (SCRUM-1294) antes de empujar.
+- **El catálogo se pasó primero con descripciones en `cae`.** El contrato pide el nombre del test que cae, y se corrigió leyendo `scripts/meta-guard-mutaciones.mjs` antes de empujar.
+
+El fallo que generaliza es otro: un lanzador de examen que pregunta a todos los modelos de la máquina y se cae entero por un solo ticket. Desde hoy lo sujeta el test nuevo:
+
+A9: comprobación → `tests/scrum1987c-examen-un-modelo-y-think.test.mjs`
 
 ### Lo que queda
 

@@ -16,6 +16,64 @@ import http from 'node:http';
 import fs from 'node:fs';
 import { leerBanco, medirMaquina, cuerpoDePregunta } from '../scripts/examen-ticket/examen.mjs';
 
+// Lo que este test tiene que tumbar (A3, SCRUM-1731): cada una estropea examen.mjs en UN sitio.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'scripts/examen-ticket/examen.mjs',
+    de: "if (typeof think === 'boolean') cuerpo.think = think;",
+    a: 'cuerpo.think = think ?? true;',
+    cae: '`think` va en el cuerpo solo si se pide',
+  },
+  {
+    fichero: 'scripts/examen-ticket/examen.mjs',
+    de: "if (typeof think === 'boolean') cuerpo.think = think;",
+    a: '',
+    cae: '`think` va en el cuerpo solo si se pide',
+  },
+  {
+    fichero: 'scripts/examen-ticket/examen.mjs',
+    de: 'const lista = modelo ? todos.filter((m) => m.name === modelo) : todos;',
+    a: 'const lista = todos;',
+    cae: 'con modelo y think=false',
+  },
+  {
+    fichero: 'scripts/examen-ticket/examen.mjs',
+    de: "const error = e?.name === 'TimeoutError'",
+    a: "throw e; const error = e?.name === 'TimeoutError'",
+    cae: 'con modelo y think=false',
+  },
+  {
+    fichero: 'scripts/examen-ticket/examen.mjs',
+    de: "try { fila.descargado = (await ollama(servidor, '/api/generate', { model: m.name, keep_alive: 0 }, 30_000)).estado === 200; } catch { fila.descargado = false; }",
+    a: '',
+    cae: 'con modelo y think=false',
+  },
+  {
+    fichero: 'scripts/examen-ticket/examen.mjs',
+    de: 'const esLocal = (s) => /^http:\\/\\/127\\.0\\.0\\.1:\\d{1,5}$/.test(String(s));',
+    a: 'const esLocal = () => true;',
+    cae: 'un modelo que no está, o un servidor fuera de 127.0.0.1',
+  },
+  {
+    fichero: 'scripts/examen-ticket/examen.mjs',
+    de: '  if (modelo && lista.length === 0) return { ...out, ciego:',
+    a: '  if (false) return { ...out, ciego:',
+    cae: 'un modelo que no está, o un servidor fuera de 127.0.0.1',
+  },
+  {
+    fichero: 'scripts/examen-ticket/examen.mjs',
+    de: "fila.think = typeof think === 'boolean' ? think : 'por defecto';",
+    a: '',
+    cae: 'sin think, el cuerpo no lo lleva',
+  },
+  {
+    fichero: 'scripts/examen-ticket/examen.mjs',
+    de: 'id: f.id, clase: f.clase, estado: f.estado, ms: pasos[i].ms,',
+    a: 'id: f.id, clase: f.clase, estado: f.estado,',
+    cae: 'con modelo y think=false',
+  },
+];
+
 test('SCRUM-1987c · `think` va en el cuerpo solo si se pide, con su valor', () => {
   const sin = cuerpoDePregunta('m:1', 'QUJD');
   assert.equal(Object.hasOwn(sin, 'think'), false, 'sin pedirlo, el cuerpo no lleva think');
@@ -115,6 +173,6 @@ test('SCRUM-1987c · un modelo que no está, o un servidor fuera de 127.0.0.1, e
   } finally {
     f.cerrar();
   }
-  const fuera = await medirMaquina(banco, { servidor: 'http://192.168.1.10:11434', modelo: 'vista:1' });
+  const fuera = await medirMaquina(banco, { servidor: 'http://localhost:1', modelo: 'vista:1' });
   assert.match(String(fuera.ciego), /127\.0\.0\.1/);
 });
