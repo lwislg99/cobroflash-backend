@@ -31,4 +31,18 @@ A9: sin fallo que generalice — son dos huecos de SCRUM-2096 (varias hojas y co
 
 ## QA local (390 / 1280)
 
-_pendiente de anotar_
+En navegador real (Playwright), con los CSS y JS del panel de esta rama y los planes sacados del motor REAL de `dist/`
+(un `apiRequest` falso los devuelve; todo sintético, sin BD ni yaqu.app). Seis cargas: clientes xlsx de 3 hojas,
+productos xlsx de 2 hojas y productos CSV, cada una a 390×844 y a 1280×800.
+
+| Medida | Clientes xlsx | Productos xlsx | Productos CSV |
+|---|---|---|---|
+| Aviso de la hoja | sí, «…la hoja “Precios <b>&”, de las 3…» | sí, «…de las 2…» | no sale (plan con `hoja: null`) |
+| Nombre literal, sin `<b>` real | sí | sí | — |
+| Aviso encima del recuento (`bottom` < `top`) | sí | sí | — |
+| Desborde horizontal (`scrollWidth`/`clientWidth`) | 390/390 · 1280/1280 | 390/390 · 1280/1280 | 390/390 · 1280/1280 |
+| Opción `activo` | (clientes no tiene ese rol) | «Activo» en col. 0 y 1; «De baja (“Sí” = no activo)» en Descatalogado | igual |
+| Errores de consola / `pageerror` | ninguno | ninguno | ninguno |
+
+Mirado a ojo, la captura de clientes a 390: el aviso va en gris (`csv-guia`), sobre la caja del recuento, en tres líneas y sin cortes.
+No se pudo medir «De baja» en clientes porque ese importador no tiene el rol `activo`, y no le hace falta.
