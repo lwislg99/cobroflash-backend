@@ -1,0 +1,6 @@
+scrum2110-desplegable-de-baja-390.test.mjs: 3 mutaciones, 0 incompletas
+base limpia: 3 pasados, 0 caídos, 0 saltados
+CAE  · public/dashboard/css/styles.css · SCRUM-2110 ① ·
+CAE  · public/dashboard/css/styles.css · SCRUM-2110 ② ·
+CAE  · public/dashboard/js/importadorCatalogo.js · SCRUM-2110 ③ ·
+RESULTADO: 3 de 3 caen
