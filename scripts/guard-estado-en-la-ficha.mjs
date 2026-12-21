@@ -29,7 +29,7 @@ import { TIPOS_DE_FUENTE, esperarFuentes, cegueraDeLaFuente, decirFuente } from 
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CAPTURAS = process.env.ESTADO_FICHA_CAPTURAS || '';
-const CLIENTE = 83;
+const CLIENTE = 83; // el mismo número va LITERAL en el `goto`: el censo de SCRUM-548 lee de ahí la página
 
 const ME = { id: 1, email: 'demo@yaqu.app', name: 'QA 2125', plan: 'pro', role: 'admin', onboardingCompleted: true, subscriptionStatus: 'active', voiceEnabled: false };
 
@@ -124,7 +124,7 @@ if (ejecutado) {
         pag.on('pageerror', (e) => suyas.hallazgos.push(`${nombre(caso)} → error de página: ${e.message || e}`));
         await pag.setBypassServiceWorker(true);
         await pag.setViewport(VENTANAS[caso.ancho]);
-        await pag.goto(`http://127.0.0.1:${puerto}/dashboard/index.html#customer-360/${CLIENTE}`, { waitUntil: 'networkidle0' });
+        await pag.goto(`http://127.0.0.1:${puerto}/dashboard/index.html#customer-360/83`, { waitUntil: 'networkidle0' });
         const fuente = await esperarFuentes(pag);
         letras.add(decirFuente(fuente));
         const sinLetra = cegueraDeLaFuente(fuente, nombre(caso)) || (fuente.cargadas > 0 ? null : `sin letra web en ${nombre(caso)}`);
