@@ -4,19 +4,24 @@
 //
 //     node docs/master/evidencias/SCRUM-2114/mutar.mjs
 //
+// 🔴 LAS MUTACIONES NO SON UNA LISTA PROPIA: salen del catálogo `MUTACIONES_QUE_ME_TUMBAN` del test
+// (SCRUM-1387), leído por AST con `mutacionesDeclaradas` del meta-guard, sin importar el test (eso lo
+// ejecutaría). Lo que añade este guion es correr también `scrum590b` con cada una, para ver qué
+// mutación tumba el caso de la decisión (SCRUM-1656 c.23797), y la fila M0.
+//
 // Cada fila cambia el fuente, compila (`npm run build`: los tests corren contra `dist/`), corre los
 // dos tests de abajo y apunta qué casos caen. Después RESTAURA cada fichero y comprueba byte a byte
 // que ha quedado como estaba. Al final recompila el árbol limpio. Si no puede restaurar, sale con 3.
 //
 //   · M0 es el código de `main` antes del arreglo (b661abf29) con los tests nuevos: el ROJO de antes.
-//   · M1–M6 quitan UNA pieza del arreglo cada una. La M2 es la que también tumba el caso de la
-//     decisión de `scrum590b` (SCRUM-1656 c.23797): sin el móvil en `IDENTIFICADORES`, cae.
+//   · M1… son las mutaciones distintas del catálogo, en su orden (una fila por par `de`→`a`).
 //
 // No toca ninguna base: los tests usan la base doblada y el banco de vistas.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { mutacionesDeclaradas } from '../../../../scripts/meta-guard-mutaciones.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const BASE = 'b661abf29'; // origin/main antes del arreglo
@@ -25,15 +30,18 @@ const D = 'src/modules/system/domain/identificadoresDuplicados.ts';
 const V = 'public/dashboard/js/customersView.js';
 const TESTS = ['tests/scrum2114-duplicados-mira-el-movil.test.mjs', 'tests/scrum590b-el-campo-en-la-pantalla.test.mjs'];
 
+const CATALOGO = TESTS[0];
+const declaradas = mutacionesDeclaradas(fs.readFileSync(path.join(RAIZ, CATALOGO), 'utf8'), CATALOGO);
+if (!declaradas.length) { console.log(`CIEGO: ${CATALOGO} no declara MUTACIONES_QUE_ME_TUMBAN`); process.exit(2); }
+const distintas = [];
+for (const m of declaradas) {
+  if (!distintas.some((d) => d.fichero === m.fichero && d.de === m.de && d.a === m.a)) distintas.push(m);
+}
 const FILAS = [
   { nombre: 'M0 · el código de main (rojo de antes)', deMain: [R, D, V] },
-  { nombre: 'M1 · la ruta busca solo en `phone`', fichero: R, de: 'or.push({ phone: forma }, { mobile: forma });', a: 'or.push({ phone: forma });' },
-  { nombre: 'M2 · `mobile` fuera de IDENTIFICADORES', fichero: D, de: "  { campo: 'mobile', canon: canonParaComparar }, // SCRUM-2114 · decisión SCRUM-1656 c.23797\n", a: '' },
-  { nombre: 'M3 · la ruta no lee `?mobile=`', fichero: R, de: "const mobile = typeof req.query.mobile === 'string' ? req.query.mobile : null;", a: 'const mobile = null;' },
-  { nombre: 'M4 · el formulario no manda `mobile`', fichero: V, de: '    if (mobile) params.set("mobile", mobile);\n', a: '' },
-  { nombre: 'M5 · salir del móvil no comprueba', fichero: V, de: '    fieldMovil.input.addEventListener("blur", comprobarDuplicados); // SCRUM-2114\n', a: '' },
-  { nombre: 'M6 · cambiar el prefijo del móvil no comprueba', fichero: V, de: '    if (fieldPrefijoMovil) fieldPrefijoMovil.addEventListener("change", comprobarDuplicados);\n', a: '' },
+  ...distintas.map((m, k) => ({ nombre: `M${k + 1} · ${m.fichero}: ${JSON.stringify(m.de.trim()).slice(0, 70)} → ${JSON.stringify(m.a.trim())}`, fichero: m.fichero, de: m.de, a: m.a })),
 ];
+console.log(`catálogo: ${declaradas.length} declaraciones · ${distintas.length} mutaciones distintas · más M0`);
 
 const abs = (f) => path.join(RAIZ, f);
 
