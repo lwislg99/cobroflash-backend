@@ -13,6 +13,7 @@
 //      compara con un `SELECT` crudo de las mismas tablas. Sin banco, SKIP con su motivo.
 //
 // Ninguna fila de un comercio real: todo son cuentas inventadas aquí.
+import './_staging-db.mjs'; // SCRUM-60: fail-closed anti-prod (SCRUM-876e: el primero, antes del banco)
 import { URL_BANCO } from './_banco-libro.mjs'; // pone DATABASE_URL al banco ANTES de cargar prisma
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -47,7 +48,8 @@ const ENVIOS = [
   { merchantId: 4, createdAt: new Date('2026-12-21T09:00:00.000Z') },
   { merchantId: 4, createdAt: new Date('2026-12-15T10:00:00.000Z') },
   { merchantId: 5, createdAt: new Date('2026-12-16T10:00:00.000Z') },
-  { merchantId: 1, createdAt: new Date('2026-12-21T09:30:00.000Z') }, // demo: no cuenta
+  // La fila siguiente ES la del demo en la base doblada (sin BD): el caso mide que su envío no suma.
+  { merchantId: 1, createdAt: new Date('2026-12-21T09:30:00.000Z') }, // MERCHANT DEMO A PROPOSITO (SCRUM-409): demo fuera del embudo
   { merchantId: 3, createdAt: new Date('2026-12-14T09:30:00.000Z') }, // qa: no cuenta
   { merchantId: 8, createdAt: new Date('2026-12-21T09:30:00.000Z') }, // lista: no cuenta
   { merchantId: 6, createdAt: new Date('2026-01-05T09:30:00.000Z') }, // fuera de la ventana

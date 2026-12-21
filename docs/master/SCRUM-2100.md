@@ -6,6 +6,13 @@ A9: comprobación → `tests/scrum267-ancla-de-medicion.test.mjs`
 
 El registro salió sin «Medido contra» y el teléfono sembrado era de rango real; los cazó el CI en el primer empuje (este guard y `tests/scrum262-telefonos-de-prueba.test.mjs`) y se arreglaron en el código. Lo mismo con 5 exports que nadie usaba fuera de su módulo (SCRUM-411): se les quitó el `export`.
 
+Segundo empuje (punta ff5cd1cb0), siete rojos de la tanda (trozo 1), arreglados en la rama sin tocar ningún guard:
+SCRUM-876e (el test importa `_staging-db.mjs` justo delante de `_banco-libro.mjs`, como los demás de banco);
+SCRUM-419 (② declarado en el inventario de lo que no corre, con su motivo); SCRUM-409 (la fila `merchantId: 1`
+de la base doblada ES la del demo, a propósito: lleva la marca con su porqué); SCRUM-1325 (las dos expresiones de
+`embudoDelDueno.ts` declaradas `maquina` en `tests/_expresiones-de-texto.json`: miran la etiqueta `+…` y el dominio
+de un correo ya en minúsculas, no texto escrito por una persona).
+
 Carril S3 (tests y medida). Rama `scrum-2100-embudo-activos`, sobre `origin/main` 603cde978.
 Antes de empezar: `git log origin/main --grep=2100` sin commits del ticket; `git ls-remote` sin rama `scrum-2100*`.
 
