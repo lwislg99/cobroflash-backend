@@ -1,6 +1,7 @@
-// SCRUM-2098 (S1) · LA REGLA 6 DEL FILTRO YA NO TIRA LA SUGERENCIA DEL MODELO: LA ENSEÑA COMO DUDA.
+// SCRUM-2098 (S1) · LA COMPETENCIA POR EL CAMPO YA NO TIRA LA SUGERENCIA DEL MODELO: LA ENSEÑA COMO DUDA.
 //
-// La regla 6 de `laPistaSeTira` (motor.ts, SCRUM-1956g): «el campo ya lo llena otra columna de título reconocido».
+// La sexta comprobación del filtro `laPistaSeTira` (motor.ts, SCRUM-1956g), hoy `pisaUnCampoReconocido`: «el campo
+// ya lo llena otra columna de título reconocido».
 // Medido en SCRUM-2093: le quitaba 23 puntos a Qwen en el examen ciego H6. Decisión del orquestador (SCRUM-2093
 // c.23774, por la delegación de SCRUM-1656): la regla SE QUEDA, pero lo que tumba se enseña con la marca `discrepa`
 // que ya existía, y decide la persona. Las otras cinco reglas siguen tirando la sugerencia.
