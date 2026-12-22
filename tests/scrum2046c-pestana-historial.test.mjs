@@ -35,6 +35,18 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/jobHistorial.js',
     de: '    .filter((t) => t && t.nombre)\n', a: '',
     cae: 'SCRUM-2046c · 🔴 sin nombre no se inventa nada ni se pinta «null»' },
+  { fichero: 'public/dashboard/js/jobHistorial.js',
+    de: 'return concepto && Number.isFinite(importe)', a: 'return concepto',
+    cae: 'SCRUM-2046e · 🔴 a medias no se pinta: un importe ilegible no es «0,00 €» ni un parte sin número deja la frase coja' },
+  { fichero: 'public/dashboard/js/jobHistorial.js',
+    de: 'if (minutos === null) return', a: 'if (!minutos) return',
+    cae: 'SCRUM-2046e · 🔴 `minutos: null` es el reloj en marcha, no «0 min»; y 0 minutos no es el reloj' },
+  { fichero: 'public/dashboard/js/jobHistorial.js',
+    de: 'window.parteEnHorasYMinutos(minutos)', a: '`${minutos} min`',
+    cae: 'SCRUM-2046e · 🔴 unas horas dicen la duración como el parte, y el número del parte ENTERO' },
+  { fichero: 'public/dashboard/js/jobHistorial.js',
+    de: 'fmtMoneyEs(importe, moneda || undefined)', a: '`${importe} €`',
+    cae: 'SCRUM-2046e · 🔴 un gasto dice quién, qué y cuánto, con el importe como lo escribe la app' },
 ];
 
 const texto = (n) => String((n && n.textContent) || '').trim();
@@ -192,11 +204,71 @@ test('SCRUM-2046c · lo que hoy queda fuera no sale, ni crudo ni con una frase i
     cambio('operario_asignado', null, null),
     cambio('tipo_operacion_elegido', null, null),
     cambio('accion_del_futuro', null, null),
-    { tipo: 'gasto', id: 50, fecha: '2026-12-11T18:30:00.000Z', quien: JEFA, gasto: { concepto: 'codo PVC', importe: 12.5, moneda: 'EUR' } },
-    { tipo: 'horas', id: 70, fecha: '2026-12-11T18:30:00.000Z', quien: JEFA, horas: { parteId: 60, parteNumero: 'P-1', minutos: 90, origen: 'manual' } },
+    { tipo: 'tipo_del_futuro', id: 90, fecha: '2026-12-11T18:30:00.000Z', quien: JEFA },
   ] });
   assert.deepEqual(filasDe(seccion), []);
   assert.ok(todoElTexto(seccion).includes(VACIO), 'sin nada que contar, el vacío firmado');
+});
+
+// Gastos y horas: frases firmadas en SCRUM-2046 c.23867. La forma es la de `historialDelTrabajo.ts`.
+const gasto = (g, extra) => Object.assign({
+  tipo: 'gasto', id: siguienteId++, fecha: '2026-12-11T18:30:00.000Z', quien: { teamMemberId: 11, nombre: 'Ana' },
+  gasto: Object.assign({ concepto: 'Tubo de cobre', importe: 24.5, moneda: 'EUR' }, g),
+}, extra);
+const horas = (h, extra) => Object.assign({
+  tipo: 'horas', id: siguienteId++, fecha: '2026-12-11T18:30:00.000Z', quien: { teamMemberId: 11, nombre: 'Ana' },
+  horas: Object.assign({ parteId: 60, parteNumero: 'PT-2026-001', minutos: 210, origen: 'manual' }, h),
+}, extra);
+/** El espacio duro que `Intl` pone delante del símbolo se compara como espacio. */
+const sinEspacioDuro = (listas) => listas.map((l) => l.map((f) => f.replace(/\u00a0/g, ' ')));
+
+test('SCRUM-2046e · 🔴 un gasto dice quién, qué y cuánto, con el importe como lo escribe la app', async () => {
+  const { seccion } = await montarFicha({ movimientos: [gasto(), gasto({ concepto: 'Caldera', importe: 1500 })] });
+  assert.deepEqual(sinEspacioDuro(filasDe(seccion).map(frasesDe)), [
+    ['Ana apuntó un gasto: Tubo de cobre, 24,50 €'],
+    ['Ana apuntó un gasto: Caldera, 1.500,00 €'],
+  ]);
+});
+
+test('SCRUM-2046e · 🔴 unas horas dicen la duración como el parte, y el número del parte ENTERO', async () => {
+  const { seccion } = await montarFicha({ movimientos: [horas(), horas({ minutos: 45 }), horas({ minutos: 120 })] });
+  assert.deepEqual(filasDe(seccion).map(frasesDe), [
+    ['Ana apuntó 3 h 30 min en el parte PT-2026-001'],
+    ['Ana apuntó 45 min en el parte PT-2026-001'],
+    ['Ana apuntó 2 h en el parte PT-2026-001'],
+  ]);
+});
+
+test('SCRUM-2046e · 🔴 `minutos: null` es el reloj en marcha, no «0 min»; y 0 minutos no es el reloj', async () => {
+  const { seccion } = await montarFicha({ movimientos: [horas({ minutos: null, origen: 'reloj' }), horas({ minutos: 0 })] });
+  assert.deepEqual(filasDe(seccion).map(frasesDe), [
+    ['Ana puso en marcha el reloj en el parte PT-2026-001'],
+    ['Ana apuntó 0 min en el parte PT-2026-001'],
+  ]);
+});
+
+test('SCRUM-2046e · sin quién, las tres frases empiezan por su verbo', async () => {
+  const nadie = { quien: { teamMemberId: 99, nombre: null } };
+  const { seccion } = await montarFicha({ movimientos: [gasto({}, nadie), horas({}, nadie), horas({ minutos: null }, nadie)] });
+  assert.deepEqual(sinEspacioDuro(filasDe(seccion).map(frasesDe)), [
+    ['Apuntó un gasto: Tubo de cobre, 24,50 €'],
+    ['Apuntó 3 h 30 min en el parte PT-2026-001'],
+    ['Puso en marcha el reloj en el parte PT-2026-001'],
+  ]);
+});
+
+test('SCRUM-2046e · 🔴 a medias no se pinta: un importe ilegible no es «0,00 €» ni un parte sin número deja la frase coja', async () => {
+  const { seccion } = await montarFicha({ movimientos: [
+    gasto({ importe: null }), gasto({ importe: NaN }), gasto({ concepto: '' }), gasto({}, { gasto: undefined }),
+    horas({ parteNumero: '' }), horas({ minutos: undefined }), horas({}, { horas: undefined }),
+  ] });
+  assert.deepEqual(filasDe(seccion).map(frasesDe), []);
+});
+
+test('SCRUM-2046e · el concepto entra como TEXTO, nunca como marcado', async () => {
+  const { seccion } = await montarFicha({ movimientos: [gasto({ concepto: '<b>Tubo</b>' })] });
+  assert.deepEqual(sinEspacioDuro([frasesDe(seccion)]), [['Ana apuntó un gasto: <b>Tubo</b>, 24,50 €']]);
+  assert.equal(todos(seccion).filter((n) => n.tagName === 'B').length, 0);
 });
 
 test('SCRUM-2046c · 🔴 el vacío y el fallo se dicen distinto', async () => {

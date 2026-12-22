@@ -60,4 +60,5 @@ sección (`public/dashboard/js/jobDetailView.js`). {antes} y {después} son las 
 - {quién} sin nombre no se escribe: la frase empieza por su verbo («Asignó el trabajo a Ana»).
 - «Pasó el trabajo de X a Y» solo si sale uno y entra uno. Con varios, una frase por técnico.
 - Un cambio entre dos estados que se leen igual («Por hacer») no se pinta; la cita tiene su propia fila.
-- No salen `operario_asignado` ni `tipo_operacion_elegido`. Tampoco gastos ni horas: no tienen frase firmada.
+- No salen `operario_asignado` ni `tipo_operacion_elegido`. Los gastos y las horas salen desde el 21-dic-2026, con
+  las frases de SCRUM-2046 c.23867.

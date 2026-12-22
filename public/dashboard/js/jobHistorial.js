@@ -5,13 +5,15 @@
 // resueltos y fechas, del más nuevo al más viejo; aquí se convierten en las frases firmadas.
 //
 // Lo que NO sale todavía, por decisión del orquestador (SCRUM-1656 c.23485): `operario_asignado` (guarda al autor
-// del presupuesto, no a quien lo hizo) y `tipo_operacion_elegido`. Los gastos y las horas tampoco: no
-// tienen frase firmada. Un movimiento sin frase no se pinta; nunca se enseña su clave.
+// del presupuesto, no a quien lo hizo) y `tipo_operacion_elegido`. Un movimiento sin frase no se pinta;
+// nunca se enseña su clave.
 //
-// Va ANTES de `jobDetailView.js` en `index.html`, que lo consume. `jobStatusMeta` (api.js) y
-// `JOBS_ESTADOS_DE_LA_LISTA` (jobsView.js) se buscan al PINTAR, no al cargar.
+// Va ANTES de `jobDetailView.js` en `index.html`, que lo consume. `jobStatusMeta` y `fmtMoneyEs` (api.js),
+// `JOBS_ESTADOS_DE_LA_LISTA` (jobsView.js) y `parteEnHorasYMinutos` (parteDetailView.js) se buscan al PINTAR,
+// no al cargar.
 
-// Ficha en `docs/microcopy/2026-12-11-SCRUM-2046-historial-del-trabajo.md`.
+// Fichas en `docs/microcopy/2026-12-11-SCRUM-2046-historial-del-trabajo.md` y, los gastos y las horas, en
+// `docs/microcopy/2026-12-21-SCRUM-2046-gastos-y-horas-en-el-historial.md`.
 const TEXTOS_HISTORIAL_DEL_TRABAJO = Object.freeze({
   vacio: 'Aún no hay cambios apuntados en este trabajo.', // APROBADO por el orquestador por delegación del fundador el 11-dic-2026 (SCRUM-1656 comentario 23479)
   fallo: 'No se pudo cargar el historial.', // APROBADO por el orquestador por delegación del fundador el 11-dic-2026 (SCRUM-1656 comentario 23486)
@@ -23,6 +25,9 @@ const TEXTOS_HISTORIAL_DEL_TRABAJO = Object.freeze({
   sinCita: (quien) => `${quien} quitó la cita`, // APROBADO por el orquestador por delegación del fundador el 11-dic-2026 (SCRUM-1656 comentario 23485)
   creo: (quien) => `${quien} creó el trabajo`, // APROBADO por el orquestador por delegación del fundador el 11-dic-2026 (SCRUM-1656 comentario 23479)
   empezo: (quien) => `${quien} empezó el trabajo`, // APROBADO por el orquestador por delegación del fundador el 11-dic-2026 (SCRUM-1656 comentario 23483)
+  gasto: (quien, concepto, importe) => `${quien} apuntó un gasto: ${concepto}, ${importe}`, // APROBADO por el orquestador por delegación del fundador el 21-dic-2026 (SCRUM-2046 comentario 23867)
+  horas: (quien, duracion, numero) => `${quien} apuntó ${duracion} en el parte ${numero}`, // APROBADO por el orquestador por delegación del fundador el 21-dic-2026 (SCRUM-2046 comentario 23867)
+  reloj: (quien, numero) => `${quien} puso en marcha el reloj en el parte ${numero}`, // APROBADO por el orquestador por delegación del fundador el 21-dic-2026 (SCRUM-2046 comentario 23867)
   // SCRUM-2008 · T8: el técnico que pasó el trabajo a un compañero (`trabajo_pasado`). Ficha en
   // `docs/microcopy/2026-12-10-SCRUM-2008-pasar-trabajo.md`.
   pasado: (de, a, fecha) => `Pasado de ${de} a ${a} el ${fecha}.`, // APROBADO por el fundador el 10-dic-2026 (SCRUM-2008 comentario 23359)
@@ -52,9 +57,12 @@ function etiquetaDelEstadoEnElHistorial(clave) {
  *
  * Estado: `pendiente_agendar` y `agendado` se leen los dos «Por hacer» (SCRUM-2010). Un cambio entre
  * ellos no se cuenta: lo que pasó es la cita, y esa tiene su propia fila.
+ *
+ * Gasto y horas: sin concepto, sin importe legible o sin número de parte no hay frase entera. Un importe
+ * ilegible NO llega a `fmtMoneyEs`, que lo escribiría «0,00 €». Solo `minutos: null` es el reloj corriendo.
  */
 function frasesDelMovimiento(m, fechaHora) {
-  if (!m || m.tipo !== 'cambio') return [];
+  if (!m) return [];
   const T = TEXTOS_HISTORIAL_DEL_TRABAJO;
   const quien = m.quien && m.quien.nombre ? String(m.quien.nombre) : '';
   // Sin quién, la frase empieza por su verbo: se quita el hueco y sube la mayúscula.
@@ -63,6 +71,20 @@ function frasesDelMovimiento(m, fechaHora) {
     const resto = frase.trim();
     return resto.charAt(0).toUpperCase() + resto.slice(1);
   };
+
+  if (m.tipo === 'gasto') {
+    const { concepto, importe, moneda } = m.gasto || {};
+    return concepto && Number.isFinite(importe)
+      ? [decir(T.gasto(quien, String(concepto), fmtMoneyEs(importe, moneda || undefined)))] : [];
+  }
+  if (m.tipo === 'horas') {
+    const { minutos, parteNumero } = m.horas || {};
+    if (!parteNumero) return [];
+    if (minutos === null) return [decir(T.reloj(quien, String(parteNumero)))];
+    return Number.isFinite(minutos)
+      ? [decir(T.horas(quien, window.parteEnHorasYMinutos(minutos), String(parteNumero)))] : [];
+  }
+  if (m.tipo !== 'cambio') return [];
 
   if (m.accion === 'trabajo_asignacion_cambiada') {
     const antes = Array.isArray(m.antes) ? m.antes : [];
