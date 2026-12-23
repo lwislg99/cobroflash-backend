@@ -52,3 +52,52 @@ Al quitar las dos últimas copias, el censo de copias del diccionario queda en c
 Antes del arreglo: 1 de 5 en verde (solo el suelo). Después, 5 de 5.
 - **Rojo del CI (21-dic, trozo 2):** SCRUM-262, el cliente de muestra del test llevaba un móvil de rango ordinario; pasa al rango imposible
   (`34000000001`). Solo cambia el dato del test.
+
+## SCRUM-2125b · S2 · en el móvil, el estado y «Ver →» caben en la ficha del cliente · rama `scrum-2125b-pildora-estado-en-movil`
+
+**Medido contra:** `origin/main` = `e7a71c1789201fbfdef36f2187be8a276b689776` · 2026-12-21T22:10Z (hora de la máquina)
+
+Versión: mantenimiento (SCRUM-1859)
+
+**Skill UI:** cargada
+
+A9: sin fallo que generalice — la QA en yaqu.app del primer PR cazó el corte antes de cerrar el ticket, que es para lo que está; la prueba del primer PR ya decía que no medía el ancho.
+
+Mutaciones: catálogo → `tests/scrum2125b-juzgar-estado-en-la-ficha.test.mjs`
+
+### Qué pasaba
+
+En la QA a 390, «PENDIENTE DE APROBACIÓN» salía cortado en la pestaña de presupuestos y «Ver →» quedaba fuera de la vista. Medido con
+el panel real y un documento por estado (`scripts/guard-estado-en-la-ficha.mjs`):
+
+| a 390 px | presupuestos | facturas |
+|---|---|---|
+| lo que la tabla sobra de su caja | 156 px | 156 px |
+| dónde acaba «Ver →» (la vista acaba en 377) | 514 | 507 |
+
+**Facturas también se salía**, y «Ver →» quedaba fuera en todas las filas, no solo en la del rótulo largo. La causa común es que la tabla
+no baja de 520 px (`.table-scroll .table`) y sus celdas no parten en el móvil.
+
+### Por qué no se parte la celda en dos líneas
+
+Era el arreglo propuesto, y se midió: quitando el mínimo de 520 px y dejando partir la celda, la píldora se rompe letra a letra (51 px de
+ancho y 131 de alto) y la tabla todavía sobra 8 px en presupuestos y 102 en facturas.
+
+### Qué cambia
+
+- Las dos tablas llevan `table--cards-mobile`, el patrón que ya usan las listas de Presupuestos y de Facturas, y cada celda, su clase
+  (`cell-id`, `cell-date`, `cell-amount`, `cell-status`, `cell-actions`). Hasta 640 px cada documento es una tarjeta.
+- Una regla de CSS y ningún texto nuevo. El cambio de arreglo lo aprobó el orquestador el 21-dic-2026, para las dos pestañas.
+- A 390: la tabla sobra 0 px, el rótulo va entero en una línea y los botones siguen en 30 px de alto (SCRUM-1845 c.22728). A 1280, las posiciones de
+  píldoras y botones son las mismas que antes.
+
+### Aceptación → dónde se ve
+
+| aceptación | dónde se ve |
+|---|---|
+| a 390 y a 1280, 0 desbordes en las dos pestañas | `scripts/guard-estado-en-la-ficha.mjs` ① y ②, por `guards:visuales` |
+| «Ver →» y el estado, dentro de la vista | el mismo guard, ③. En rojo antes del arreglo: 18 hallazgos |
+| en yaqu.app, con la cuenta +qa, a 390 | QA tras el despliegue (en el comentario de Jira, con capturas) |
+
+- **Rojo del CI (21-dic, trozo 1; arreglado el 23-dic):** SCRUM-1850 c). La regla compartida de las tarjetas subía «Ver →» a 44 px y
+  la decisión c.22728 lo deja en 30. Se acota en el CSS con `.c360-documentos`, la clase de estas dos tablas; el test no se toca.
