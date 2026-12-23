@@ -237,7 +237,10 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
   const ESTADOS_DE_LA_FICHA = [['en_curso', 'En curso'], ['terminado', 'Terminado'], ['cerrado', 'Cerrado']];
   const pestanasEsperadas = [{ rotulo: 'Por hacer', n: String(TRABAJOS.filter((j) => PESTANAS_POR_HACER.includes(j.status)).length), pulsada: 'true' }]
     .concat(ESTADOS_DE_LA_FICHA.map(([estado, rotulo]) => ({ rotulo, n: String(TRABAJOS.filter((j) => j.status === estado).length), pulsada: 'false' })))
-    .concat([{ rotulo: 'Todos', n: String(TRABAJOS.length), pulsada: 'false' }]);
+    .concat([{ rotulo: 'Todos', n: String(TRABAJOS.length), pulsada: 'false' }])
+    // SCRUM-2127b · CAMBIO DE EXIGENCIA DECLARADO: «Archivados» (T6, SCRUM-2006 c.23354) se añade la última. Este
+    // banco no archiva ninguno: 0. Igual de estricta: rótulos, orden, cuentas y pulsada, por igualdad exacta.
+    .concat([{ rotulo: 'Archivados', n: '0', pulsada: 'false' }]);
   if (JSON.stringify(arriba.pestanas) === JSON.stringify(pestanasEsperadas)) bien(`A.4 pestañas de estado, en cuentas: ${arriba.pestanas.map((p) => `${p.rotulo} ${p.n}`).join(' · ')}`);
   else mal(`A.4 pestañas de estado: ${JSON.stringify(arriba.pestanas)} ≠ ${JSON.stringify(pestanasEsperadas)}`);
 

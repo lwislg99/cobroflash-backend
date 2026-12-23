@@ -58,3 +58,53 @@ mezclar un fichero allí es aplicarlo a producción.
 4. **Equipo:** el recuento de trabajos por persona (`teamOverview.service.ts`) sigue contando los archivados y su lista no.
    Sin decidir; no se toca.
 5. **Un trabajo vacío también se deja archivar.** La decisión no lo prohíbe, y negarlo pediría un texto nuevo.
+
+---
+
+# SCRUM-2127b · Archivar trabajos: la pantalla (S2, 23-dic-2026)
+
+**Skill UI:** cargada · **Rama:** `scrum-2127b-archivar-pantalla`, nacida de `7fc378f8d` (la rama de S1, #3787).
+
+A9: sin fallo que generalice — es la pantalla de una función nueva; las dos condiciones de S1 (2 y 4 de arriba) se cierran aquí.
+
+⛔ **En borrador hasta que #3787 esté en `main` y el ALTER aplicado.** Lo marca como listo el orquestador.
+
+## Qué hace
+
+| dónde | qué |
+|---|---|
+| Lista (`jobsView.js`) | pestaña «Archivados», la última, tras «Todos», que no los incluye. Con todo archivado sigue habiendo puerta |
+| «Por cobrar» | suma la lista viva **y** `?archivados=1`. «Para hoy» no los cuenta |
+| Ficha (`jobDetailView.js`) | «Archivar» en el «⋯» (solo el jefe), con confirmación; archivado, un aviso con «Desarchivar» |
+| Equipo (`teamView.js`) | la lista del miembro trae los archivados: su rótulo dice «Histórico completo» y su número ya los contaba |
+| T5 (`borradoTrabajo.ts`) | recupera «Puedes archivarlo.» |
+
+- **Si los archivados no se pueden leer, «Por cobrar» no se pinta.** Una suma a medias se leería como el total.
+- **Solo cuenta lo que trae `archivedAt`:** un servidor que no conozca `?archivados=1` contesta la lista viva, y sumarla
+  otra vez enseñaría el doble.
+- **La lista de Equipo pierde su corte a 50:** ya hacía que la lista y el número contaran distinto.
+- Textos: `docs/microcopy/2026-12-23-SCRUM-2127-archivar-trabajos.md`. Las dos filas de `_sin-consumir-declarados.json`, retiradas.
+
+## Cambios de exigencia declarados
+
+- `scrum2009` y `guard:lista-trabajos-917` (A.4): la tira de pestañas gana «Archivados» al final. Igualdad exacta, como antes.
+- `scrum2007*`: T5 vuelve a ser el texto entero; SCRUM-2007c dejó escrito que la frase volvía cuando archivar existiera.
+
+## Medido
+
+- **Rojo antes:** con las vistas de `7fc378f8d`, 8 de 9 casos de `tests/scrum2127b-archivar-pantalla.test.mjs` caen; el de
+  «Por cobrar», con «archivar un trabajo ha cambiado lo que le deben». El noveno vigila un defecto que solo puede traer
+  el arreglo (contar dos veces); lo prueba su mutación. **Después:** 9 de 9.
+- **Mutación:** 10 de 10 caen (9 de la pantalla y la de T5).
+- **Banco local, 390 y 1280, datos de muestra:** «Por cobrar» 5.356,61 € con todo vivo y 5.356,61 € con dos archivados;
+  sin sumarlos serían 4.616,61 €. Desborde 0; las seis pestañas enteras, en dos renglones a 390; «Desarchivar» a 44 px.
+- **Sin QA en yaqu.app:** la columna no existe en producción.
+
+## Hallazgos previos (regla 37), sin tocar
+
+1. **El tope de 200 de `GET /admin/jobs`** ya estaba en `origin/main` (`take: 200`). Partir en dos listas no lo empeora: son
+   200 + 200. Con 200 filas en cualquiera de las dos, «Por cobrar» **no se pinta** (regla de SCRUM-917c): no sale corto,
+   desaparece. La lista de Equipo sí se corta en 200 por mitad.
+2. **Un trabajo ya archivado con papeles** también recibe T5 si se intenta eliminar: «Puedes archivarlo.», cuando ya lo está.
+3. **Gastos:** un gasto ligado a un trabajo archivado conserva su vínculo, con el rótulo de siempre («Vinculación actual
+   (trabajo cerrado o sin trabajo abierto)»), que no nombra el archivo.
