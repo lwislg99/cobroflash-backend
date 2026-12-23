@@ -62,15 +62,15 @@ async function montar(rol) {
   };
 }
 
-for (const rol of ['admin', 'tecnico']) {
-  test(`SCRUM-2184 · ${rol}: por el código o la referencia, enteros o por el principio, sale el producto`, async () => {
-    const buscar = await montar(rol);
-    assert.equal((await buscar('')).length, PRODUCTOS.length, '🔴 CIEGO: sin buscar nada no están todos');
-    for (const q of ['Roca 77/B', 'roca 77/b', 'ROCA', ' roca 7 ']) assert.deepEqual(await buscar(q), ['Codo'], `🔴 «${q}» no saca el producto`);
-    assert.deepEqual(await buscar('t20-'), ['Racor largo', 'Sifón']);
-    assert.deepEqual(await buscar('77/B'), [], 'el principio, no cualquier trozo: igual que en el buscador del presupuesto');
-  });
-}
+const porElCodigo = (rol) => async () => {
+  const buscar = await montar(rol);
+  assert.equal((await buscar('')).length, PRODUCTOS.length, '🔴 CIEGO: sin buscar nada no están todos');
+  for (const q of ['Roca 77/B', 'roca 77/b', 'ROCA', ' roca 7 ']) assert.deepEqual(await buscar(q), ['Codo'], `🔴 «${q}» no saca el producto`);
+  assert.deepEqual(await buscar('t20-'), ['Racor largo', 'Sifón']);
+  assert.deepEqual(await buscar('77/B'), [], 'el principio, no cualquier trozo: igual que en el buscador del presupuesto');
+};
+test('SCRUM-2184 · admin: por el código o la referencia, enteros o por el principio, sale el producto', porElCodigo('admin'));
+test('SCRUM-2184 · tecnico: por el código o la referencia, enteros o por el principio, sale el producto', porElCodigo('tecnico'));
 
 test('SCRUM-2184 · el código exacto sale el primero, luego la referencia exacta, y el resto sigue en su orden', async () => {
   const buscar = await montar('admin');
