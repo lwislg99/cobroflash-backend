@@ -715,6 +715,9 @@ html, body { overflow-x: clip; }
 .wa-chip-delivered { background: var(--blue-50);     color: var(--blue-600); }
 .wa-chip-read      { background: var(--green-100);   color: var(--green-700); }
 .wa-chip-failed    { background: var(--red-50);      color: var(--red-600); }
+/* SCRUM-2155 · la etiqueta del correo en la ficha del presupuesto, detrás de la de WhatsApp. */
+.detail-chip-correo { display: inline-block; margin: 6px 0 0 8px; }
+@media (max-width: 640px) { .detail-chip-correo { display: block; margin-left: 0; } }
 
 /* SCRUM-986 · el chip de WhatsApp en la celda de ESTADO de la lista de presupuestos: debajo de la
    pill en la tabla; en la tarjeta móvil, la fila «estado» pasa a ancho completo con pill y chip
@@ -1397,12 +1400,12 @@ html, body { overflow-x: clip; }
 .qq-modal-body { display: flex; flex-direction: column; gap: 14px; padding: 12px 24px 4px; }
 
 /* Líneas del presupuesto rápido: cabecera y filas comparten EXACTAMENTE el mismo
-   grid para que Concepto/Cant./Precio queden alineados. Proporciones pedidas:
-   Concepto 60% · Cant. 15% · Precio 25% (en fr sobre el espacio útil) + papelera. */
+   grid para que Concepto/Cant./Precio queden alineados. SCRUM-1439: de 60/15/25 a 50/19/35 (en fr
+   sobre el espacio útil) + papelera, para que quepan «100» y «Precio sin IVA». En móvil, más abajo. */
 .qq-lines-head,
 .qq-line-row {
   display: grid;
-  grid-template-columns: 60fr 15fr 25fr 32px;
+  grid-template-columns: 50fr 19fr 35fr 32px;
   gap: 8px;
   align-items: center;
 }
@@ -1472,6 +1475,19 @@ html, body { overflow-x: clip; }
   font-size: 1.25rem; font-weight: 800; color: var(--ink);
   letter-spacing: -.02em; font-variant-numeric: tabular-nums;
 }
+
+/* SCRUM-1439 · base e IVA encima del total, y la cuenta de cada opción. */
+.qq-totales { margin-bottom: 14px; }
+.qq-total-fila {
+  display: flex; justify-content: space-between; gap: 12px; padding: 2px 0;
+  font-size: 13px; color: var(--body); font-variant-numeric: tabular-nums;
+}
+.qq-totales .qq-total { margin-top: 6px; padding-top: 8px; }
+#qq-iva-campo { display: flex; flex-flow: row wrap; align-items: center; gap: 4px 12px; }
+#qq-iva-campo .qq-flabel { flex: 1; margin: 0; }
+#qq-iva { min-height: 44px; width: 104px; }
+#qq-iva-campo .alert { flex: 1 0 100%; margin: 4px 0 0; }
+.qq-tier-cuenta { margin: 8px 0 0; font-size: 13px; color: var(--body); font-variant-numeric: tabular-nums; }
 
 /* Modo "3 opciones": tarjetas APILADAS verticalmente (concepto único arriba). */
 .qq-tiers-stack {
@@ -1550,6 +1566,15 @@ html, body { overflow-x: clip; }
      deducido: a 390 px los botones del pie siguen en 44. */
   .qq-modal .field input { min-height: 44px; }
   .qq-modal .btn-icon { width: 44px; height: 44px; }
+  /* SCRUM-1439 · en una sola fila, con 100 de cantidad se leía «10» y con 1.850,50 «1850,5». El concepto
+     va a todo el ancho y debajo cantidad y precio, cada uno con su rótulo; la raya separa una línea de otra. */
+  .qq-lines-head { display: none; }
+  .qq-line-row { grid-template-columns: 2fr 3fr 44px; }
+  #qq-lines-container > .qq-line-row { align-items: end; }
+  .qq-line-row > .qq-autocomplete-wrapper { grid-column: 1 / -1; }
+  .qq-line-row > .field:last-child { grid-column: 2 / -1; }
+  .qq-line-row .qq-line-label { margin-bottom: 0; }
+  .qq-line-row + .qq-line-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
   /* ⚠️ ESTO NO ES UN PARCHE DE LAYOUT — ES DISEÑO DELIBERADO, y SCRUM-384 lo dejó fijado con un
      test para que el siguiente que pase por aquí no lo confunda con lo que sí se retiró.
      Apila los botones a ancho completo para que "Enviar por WhatsApp" quede DOMINANTE ARRIBA.
@@ -1560,6 +1585,13 @@ html, body { overflow-x: clip; }
   .qq-modal .modal-footer .btn,
   .qq-modal .modal-footer .btn-primary,
   .qq-modal .modal-footer .btn-secondary { width: 100%; }
+}
+
+/* SCRUM-1439 · donde se ve la cabecera de columnas, el rótulo de cada campo queda solo para el lector de pantalla. */
+@media (min-width: 640px) {
+  .qq-line-row .qq-line-label {
+    position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
 }
 
 /* ── Quotes forms ─────────────────────────────────────────────── */
@@ -3037,6 +3069,8 @@ owrap) y su columna no baja de
 /* SCRUM-894: el texto de ayuda en Peligro bajo el campo que falta (DESIGN.md · Inputs · Error). */
 /* SCRUM-918: arrancar sin red. Ámbar de Aviso (DESIGN.md), mismo tinte que .badge-amber. */
 .aviso-sin-cobertura { background: var(--amber-50); border-bottom: 1px solid #fde68a; color: #92400e; padding: 10px 16px; font-size: 13.5px; font-weight: 600; text-align: center; }
+/* SCRUM-2176: su «Reintentar», con la forma del de `.state-error` y 44 px de alto. */
+.aviso-sin-cobertura .state-error-retry { display: block; min-height: 44px; margin: 8px auto 0; padding: 8px 16px; font: inherit; cursor: pointer; color: #fff; background: var(--brand-700); border: none; border-radius: var(--radius-full); }
 .aviso-falta-campo { font-size: 12.5px; font-weight: 600; color: var(--danger); margin: 2px 0 6px; }
 /* SCRUM-993: la fila de botones del paso de confirmación de «Entregar y enviar a firmar», dentro
    del `.alert.info` de la hoja de alta del albarán. */

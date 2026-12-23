@@ -101,3 +101,96 @@ Mutaciones: catálogo → `tests/scrum2155s-correo-en-la-ficha.test.mjs`
 
 El registro completo de esta mitad está en `docs/master/SCRUM-1558.md`, tramo «SCRUM-1558b». Se había dejado solo allí
 para no chocar con el de S2, y el guard de entrada lo pide también con el número de la rama.
+
+## SCRUM-2155t · S4 · la ficha del presupuesto enseña qué fue del correo (pantalla; cierra también SCRUM-1558 b)
+
+**Medido contra:** `origin/main` = `92b048b82dc54a2872c154040e789ba49e520308` · 2026-12-23T20:48:19Z (hora de GitHub).
+
+A9: sin fallo que generalice — el primer rojo del test era de su banco (sin la base doblada) y se repitió antes de construir.
+
+Mutaciones: catálogo → `tests/scrum2155t-correo-a-la-vista.test.mjs` (5 en `MUTACIONES_QUE_ME_TUMBAN`, las 5 caen).
+
+**Skill UI:** cargada
+
+**Qué entra.**
+- Una etiqueta junto a la de WhatsApp con el último correo: «Enviado», «Entregado», «No entregado» o «No enviado», y la
+  fecha del intento. Sin correos, o con un estado desconocido, nada.
+- Si el último rebotó, debajo sale la frase firmada en SCRUM-1558 c.22575, salvo que el presupuesto ya esté aceptado o
+  rechazado: ahí se queda solo la etiqueta.
+- El paso «Enviada» sale hecho si algún correo salió. Si solo constan rebotes y ningún WhatsApp, no, aunque el presupuesto
+  esté en «Enviado»: el paso que toca vuelve a ser enviarlo.
+- «No consta que lo hayas enviado desde YaQu» no sale en un borrador del que consta un correo que salió o rebotó.
+
+**Qué no cambia.** `src/` no se toca: ni envíos, ni emisión, ni importes. El WhatsApp fallido sigue como estaba.
+
+**Límites que se declaran.**
+- Un WhatsApp fallido en un presupuesto «Enviado» deja el paso «Enviada» hecho, al revés que un correo rebotado.
+- Si un correo rebota y el reintento falla antes de salir, la ficha solo recibe el último («fallo») y «Enviada» sigue hecha.
+
+**Capturas.** `node scripts/capturas-2155-fichas.mjs <carpeta>`: seis estados más, a 390 y 1280.
+
+| aceptación | dónde se ve |
+|---|---|
+| Enviado, rebotado, sin correo y dos intentos en los dos órdenes | `tests/scrum2155t-correo-a-la-vista.test.mjs` |
+| Capturas a 390 y 1280 | `scripts/capturas-2155-fichas.mjs`, los casos `correo-*` |
+| Visto en yaqu.app | NO HECHO → S4, al desplegar: en +qa solo existe el caso sin correo |
+
+## SCRUM-2155u · S4 · un WhatsApp fallido no da «Enviada» por hecha
+
+**Medido contra:** `origin/main` = `b186d22cd639b67e1d279239f488478040293842` · 2026-12-23T21:01:22Z (hora de GitHub). La rama
+sale de la 2155t (`8291e847d`).
+
+A9: comprobación → `tests/scrum2155u-whatsapp-que-no-llego.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2155u-whatsapp-que-no-llego.test.mjs` (3 en `MUTACIONES_QUE_ME_TUMBAN`, las 3 caen).
+
+**Skill UI:** cargada
+
+**El hueco que dejó la 2155t, y que cierra esta rama.** La ficha recibe en `waDelivery` solo el ÚLTIMO WhatsApp. Con uno
+entregado, un reenvío fallido y además el correo rebotado, la 2155t pinta «Enviada» sin hacer, y al cliente sí le llegó.
+
+**Qué entra.**
+- `GET /admin/quotes/:id` añade `whatsappEnviado` (sí o no): si algún WhatsApp de ese presupuesto salió. Solo lectura,
+  filtrado por empresa. «Salió» es `SENT_OR_MORE`, la regla que ya usa la factura.
+- Un WhatsApp fallido se trata como un correo rebotado: si es lo único que consta, «Enviada» no se da por hecha.
+
+**GO del fundador** para subirlo: «sube el 2155», transcripción `ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid
+`493b0dc2-e1bc-4900-b018-7eb29a2c2dfa`, 2026-12-23T21:13:37.166Z, origen humano. Sube junto con la 2155t, en su misma rama.
+
+**Qué no cambia.** Ni envíos, ni el registro de WhatsApp, ni el estado guardado, ni el esquema, ni un texto. El primer límite
+de la 2155t deja de valer; el segundo sigue.
+
+| aceptación | dónde se ve |
+|---|---|
+| Otra empresa, entregado con reenvío fallido, y además con el correo rebotado | `tests/scrum2155u-whatsapp-que-no-llego.test.mjs`, por la app entera |
+| Visto en yaqu.app | NO HECHO → S4, al desplegar |
+
+## SCRUM-2155v · S4 · un correo que no salió no da «Enviada» por hecha, y fuera la franja vacía
+
+**Medido contra:** `origin/main` = `a47acd2554fdcd12721622b4906273450411fb05` · 2026-12-23T21:58:04Z (hora de GitHub).
+
+A9: comprobación → `tests/scrum2155v-correo-no-enviado-y-franja.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2155v-correo-no-enviado-y-franja.test.mjs` (2 en `MUTACIONES_QUE_ME_TUMBAN`, las 2 caen).
+
+**Skill UI:** cargada
+
+Las dos dudas del QA de #3890 (c.24421).
+
+**1. «Correo: No enviado» y «Enviada» hecha a la vez.** Contradecía el punto 3 del ticket. A «Enviado» solo se pasa cuando un
+envío sale, así que ese caso es un correo que rebotó y un reintento que ni salió: al cliente no consta que le llegara. Ahora
+«Enviada» queda como el paso que toca. Si antes llegó por correo o por WhatsApp, sigue hecha. Cierra el segundo límite de la 2155t.
+
+**2. La franja vacía sobre «Estado».** Era la caja de confirmar «Eliminar presupuesto» (SCRUM-1897b): su contenido estaba
+oculto, pero ella conservaba el relleno de sección, 37 px. Salía a todos los anchos cuando se puede eliminar. Ahora se oculta
+con su contenido y vuelve al pulsar «Eliminar presupuesto».
+
+**Qué no cambia.** `src/` no se toca: ni envíos, ni estados guardados. Ningún texto nuevo.
+
+**Límite que se declara.** Un envío que salió sin dejar constancia, seguido de un correo que falla, también se ve sin hacer.
+
+| aceptación | dónde se ve |
+|---|---|
+| Rebote y reintento que no salió; y lo mismo habiendo llegado antes | `tests/scrum2155v-correo-no-enviado-y-franja.test.mjs` |
+| Sin franja a 390 y 1280 | el mismo test, y `scripts/capturas-2155-fichas.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al desplegar |

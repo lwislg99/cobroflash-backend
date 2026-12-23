@@ -4,11 +4,13 @@
 // emitir, con el aviso «Repasa el importe antes de seguir», así que tiene que ser la de la factura.
 //
 // El `total` guardado del presupuesto no lo es siempre: sin tramos, `invoice-manual` emite la suma de
-// las líneas y no lo mira. Aquí se llama a las MISMAS funciones puras que esa ruta. Solo lectura.
+// las líneas y no lo mira. Esas líneas las arma `lineasDeLaFacturaDelPresupuesto`, la pieza que ya las
+// ofrece en «Factura del trabajo» con las funciones de esa ruta: ni un consumidor más (SCRUM-887). Solo lectura.
 import { resolveBillingPlan } from './billingPlan';
 import type { BillingPlanStageView } from './billingPlanView';
+import { lineasDeLaFacturaDelPresupuesto } from '../../jobs/domain/facturableDelTrabajo';
 import {
-  grossOfLines, lineasParaFacturar, stageLinesReconciled, tieneDescuentoGlobalConVariosIva,
+  grossOfLines, lineasParaFacturar, tieneDescuentoGlobalConVariosIva,
 } from '../../invoicing/domain/invoiceLines.service';
 
 export interface PresupuestoAFacturar {
@@ -27,13 +29,11 @@ export function importeDeLaProximaFactura(
   quote: PresupuestoAFacturar, facturas: number, nextStage: BillingPlanStageView | null,
 ): number | null {
   if (quote.status !== 'accepted' || tieneDescuentoGlobalConVariosIva(quote)) return null;
-  const lineas = lineasParaFacturar(quote);
-  if (lineas.length === 0) return null;
+  if (lineasParaFacturar(quote).length === 0) return null;
   // Con tramos, el importe ya lo calcula la vista del plan con las líneas de la emisión (SCRUM-141).
   if (resolveBillingPlan(quote as Parameters<typeof resolveBillingPlan>[0]).length > 0) {
     return nextStage?.amount || null;
   }
   if (facturas > 0) return null; // sin tramos hay UNA factura por presupuesto
-  const planManual = [{ index: 0, percentage: 1, label: 'manual_total' }];
-  return grossOfLines(stageLinesReconciled(lineas, planManual, 0, grossOfLines(lineas))) || null;
+  return grossOfLines(lineasDeLaFacturaDelPresupuesto(quote, 0)) || null;
 }

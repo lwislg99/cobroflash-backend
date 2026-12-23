@@ -56,3 +56,12 @@ del presupuesto, así que en el caso desfasado la ficha dice 2.239,11 € y la h
 | Sin el dato, la hoja sigue igual | la misma prueba, y `tests/scrum2155c-preguntar-antes-de-facturar.test.mjs` |
 | Capturas a 390 y 1280 | `scripts/capturas-2155-fichas.mjs`, caso `hoja-facturar-importe-exacto` |
 | Visto en yaqu.app | NO HECHO → S4, al desplegar |
+| La hoja lo enseña | NO HECHO → la mitad de pantalla (SCRUM-2163), cuando esto esté servido |
+
+## El rojo del CI: SCRUM-887 (23-dic, 21:33Z)
+
+El guard «no hay un séptimo consumidor de líneas de presupuesto» cayó: `importeDeLaProximaFactura.ts` llamaba por su
+cuenta a `stageLinesReconciled`. No se ha tocado el guard. Ya había una pieza declarada que arma esas mismas líneas,
+`lineasDeLaFacturaDelPresupuesto` (`facturableDelTrabajo.ts`, lo que ofrece «Factura del trabajo»), con el mismo plan
+manual y la misma reconciliación: se exporta y se usa. La cifra no cambia: siguen en verde los casos que comparan lo
+anunciado con la factura emitida, y ninguna ruta de emisión se toca.

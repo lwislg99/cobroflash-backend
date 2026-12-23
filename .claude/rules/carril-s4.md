@@ -1,5 +1,6 @@
 ---
 paths:
+  - "scripts/capturas-1439b-lineas-del-rapido.mjs"
   - "scripts/capturas-presupuesto-desde-parte.mjs"
   - "public/dashboard/js/albaranDetailView.js"
   - "scripts/capturas-aviso-visita-nueva.mjs"

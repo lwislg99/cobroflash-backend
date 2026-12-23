@@ -249,3 +249,56 @@ Datos de cada pasada: `docs/master/evidencias/SCRUM-1987/1987d-pasadas.json`. Pa
 Mutaciones: catálogo → `tests/scrum1987d-examen-configuracion-y-banco-nuevo.test.mjs`
 
 A9: sin fallo que generalice — la pasada con contexto 8.192 se lanzó sin vigilar la RAM mientras corría, y la máquina se quedó en 0,36 GB. Se cortó y se descargó el modelo; el límite de hilos y la descarga al acabar quedan en el propio examen.
+
+---
+
+## SCRUM-1987e · Avisar cuando la lectura no cuadra (S5)
+
+**Medido contra:** `origin/main` = `b186d22cd639b67e1d279239f488478040293842` · 2026-12-23T21:01:12Z (hora de GitHub). Rama `scrum-1987e-avisar-lectura-que-no-cuadra`. Sin cargar ningún modelo.
+
+`scripts/examen-ticket/comprobar.mjs` mira si lo leído cuadra consigo mismo y marca «dudoso» el campo que no. **Nunca corrige ni propone.** Nadie lo sirve: el lector sigue sin enchufar, y el listón (0,98 y 10 s) no cambia.
+
+### Qué comprueba
+
+| qué | si falla, dudan | margen |
+|---|---|---|
+| base × tipo = cuota, por cada tipo | iva, base | 1 céntimo, por el redondeo |
+| suma de las bases = base | base, iva | ninguno |
+| base + cuotas = total | base, iva, total | ninguno |
+| tipo de IVA que existe (`TIPOS_IVA_ES_BP`, la lista que ya había en `src/`) | iva, base | — |
+| control del NIF/CIF/NIE (`validarNifEspanol`, el que ya había) | nif | — |
+| la fecha existe y no es futura | fecha | — |
+| falta el dato | ese campo | — |
+
+- **El proveedor sale «sin comprobar»,** no como bueno: no hay con qué comprobarlo.
+- **Cuando una suma no sale, dudan todas sus partes:** no se sabe cuál está mal, y elegir una sería inventar.
+- **Un NIF vacío es dudoso,** aunque el validador lo dé por válido (en el formulario es opcional).
+
+### La medida: es de la COMPROBACIÓN, no nota del modelo
+
+Con las 12 pasadas guardadas de SCRUM-1987d. Los 24 tickets nuevos ya estaban mirados: no valen como nota.
+
+| pasada | tickets malos atrapados | tickets buenos marcados | campos buenos marcados | se escapan |
+|---|---|---|---|---|
+| **nuevos, v5** (3 pasadas iguales) | **1 de 2** | **0 de 22** | 1 de 141 | caso-21, el nombre |
+| **viejos, v5** (3 pasadas iguales) y v6 | **1 de 1** | **0 de 23** | 1 de 142 | — |
+| viejos, v1 | 6 de 12 | 0 de 12 | 10 de 128 | 3 fechas y 3 nombres |
+| viejos, v2 | 7 de 8 | 0 de 16 | 13 de 133 | 1 fecha |
+| viejos, v3 | 7 de 10 | 0 de 14 | 13 de 132 | 3 fechas |
+| viejos, v4 | 6 de 9 | 0 de 15 | 12 de 133 | 3 fechas |
+| configuración original, solo los 3 vacíos | 3 de 3 | — | — | — |
+
+- El «DTO. 10%» se atrapa en los dos bancos. Marca también el total, que estaba bien leído: es el campo bueno marcado de v5.
+- **Lo que se escapa siempre es lo mismo:** un nombre mal leído, y una fecha mal leída que existe y ya ha pasado.
+
+### Lo que esta medida NO dice
+
+- **Las 0 falsas alarmas salen de tickets inventados, cuyas cuentas cuadran al céntimo porque las hizo un generador.** Con tickets de verdad puede haber: redondeos por artículo, tickets sin desglose, IGIC de Canarias. No está medido.
+- Los fallos son pocos y se repiten: en v5 son 3 distintos (2 en los nuevos y 1 en los viejos).
+- La respuesta literal del modelo solo se guardó en los tickets fallados. En los acertados se usa la del banco, que coincide campo a campo ya normalizada.
+
+Para repetirla: `npm run build` y `node scripts/examen-ticket/comprobar.mjs`.
+
+Mutaciones: catálogo → `tests/scrum1987e-avisar-lectura-que-no-cuadra.test.mjs`
+
+A9: sin fallo que generalice — nada se rompió en esta pieza.

@@ -3,6 +3,7 @@ paths:
   - "src/modules/system/app/routes/quoteDecisionLanding.routes.ts"
   - "src/modules/exports/app/routes/exports.routes.ts"
   - "src/modules/quotes/domain/billingPlan.ts"
+  - "scripts/capturas-parte-por-whatsapp.mjs"
   - "scripts/rellenar-anio-de-la-serie.mjs"
   - "src/core/cerebro/medidas.generado.ts"
   - "scripts/recalcular-cobrado-2016.mjs"

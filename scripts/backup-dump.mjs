@@ -56,6 +56,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 // SCRUM-408 · el parseo seguro y la redacción viven en UN solo sitio (SCRUM-195/226).
 import { partirBDParaHijo, redactarSecretos } from './_db-guard.mjs';
+import { TABLAS_SIN_FILAS, argumentosSinFilas } from './_backup-nucleo.mjs';
 // SCRUM-242 · el códec de bytes lo comparten volcado y restauración: ver `_backup-codec.mjs`.
 import { FORMATO_ACTUAL, esBinario, codificarBinario } from './_backup-codec.mjs';
 
@@ -144,12 +145,16 @@ const TABLES = [
   // SCRUM-2003: las solicitudes del formulario de consultoría. Solo viven aquí; sin ella, un restore
   // perdería los casos que aún no se han contestado.
   'consultoria_solicitudes',
+  // SCRUM-2151: la conexión de IA de cada empresa va VACÍA (`TABLAS_SIN_FILAS`: su clave no sale de la base).
+  // Los usos sí: sin ellos, tras un restore el tope del mes volvería a cero.
+  'conexiones_ia', 'usos_ia',
 ];
 
 async function logicalDump(prisma) {
   const out = { format: FORMATO_ACTUAL, at: new Date().toISOString(), tables: {} };
   const fallos = [];
   for (const t of TABLES) {
+    if (t in TABLAS_SIN_FILAS) { out.tables[t] = []; continue; }
     try {
       out.tables[t] = await prisma.$queryRawUnsafe(`SELECT * FROM "${t}"`);
     } catch (e) {
@@ -257,7 +262,7 @@ async function main() {
       process.exit(1);
     }
     const { urlSinPass, password: pgPassword } = partes;
-    raw = execFileSync('pg_dump', ['--format=custom', '--no-owner', urlSinPass], {
+    raw = execFileSync('pg_dump', ['--format=custom', '--no-owner', ...argumentosSinFilas(), urlSinPass], {
       env: { ...process.env, PGPASSWORD: pgPassword },
       maxBuffer: 1024 * 1024 * 512,
     });

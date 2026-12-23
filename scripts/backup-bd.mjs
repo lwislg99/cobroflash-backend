@@ -39,7 +39,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { describirBD, partirBDParaHijo, redactarSecretos, parseBDSegura, PROD_HOST } from './_db-guard.mjs';
 import {
-  tablasDelInventario, veredictoDelBackup, destinoDeclarado, VERIFICADO, NO_VERIFICADO, CIEGO,
+  tablasDelInventario, veredictoDelBackup, destinoDeclarado, VERIFICADO, NO_VERIFICADO, CIEGO, argumentosSinFilas,
 } from './_backup-nucleo.mjs';
 
 // 🔴 `backups/` y NO `.backups/`: es la carpeta que `.gitignore` YA ignora, con su motivo escrito
@@ -114,7 +114,7 @@ async function main() {
   // Formato `custom` (-Fc): ya viene COMPRIMIDO (zlib, -Z 9) y —lo que importa— tiene INVENTARIO,
   // así que se puede leer sin restaurar. Un `.sql` plano + gzip no permite comprobar nada sin
   // descomprimirlo entero y aun así no dice qué tablas trae.
-  const dump = pg(binDir, 'pg_dump', ['-Fc', '-Z', '9', '--no-owner', '--no-acl', '-f', fichero, origen.urlSinPass], origen.password);
+  const dump = pg(binDir, 'pg_dump', ['-Fc', '-Z', '9', '--no-owner', '--no-acl', ...argumentosSinFilas(), '-f', fichero, origen.urlSinPass], origen.password);
   if (dump === null || !fs.existsSync(fichero)) abortar('el volcado no se ha creado');
   const bytes = fs.statSync(fichero).size;
   console.log(`▶ volcado: ${path.basename(fichero)} · ${(bytes / 1024 / 1024).toFixed(2)} MB`);

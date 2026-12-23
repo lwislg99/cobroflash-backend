@@ -61,12 +61,13 @@ function doblarCliente(diario, impl = {}) {
   // la lista de anonimización, la ruta llamó a un doble que no existía y este CONTROL POSITIVO dio
   // 500: decía «el dueño ya no puede pedir su supresión» cuando lo único roto era su propio fixture.
   // Se deriva el DOBLE; las expectativas del test siguen escritas a mano.
-  const modelos = [...new Set([...Object.keys(CAMPOS_PERSONALES), 'auditLog'])];
-  const original = {};
+  const modelos = [...new Set([...Object.keys(CAMPOS_PERSONALES), 'auditLog', 'authSession'])];
+  const original = { $transaction: prisma.$transaction };
+  prisma.$transaction = async (f) => f(prisma); // SCRUM-2172 · sin esto, la transacción iría al cliente REAL
   for (const m of modelos) {
     original[m] = prisma[m];
     const doble = {};
-    for (const op of ['findUnique', 'updateMany', 'create']) {
+    for (const op of ['findUnique', 'findMany', 'updateMany', 'create']) {
       doble[op] = async (args) => {
         diario.push(`${m}.${op}`);
         const f = impl[`${m}.${op}`];
@@ -78,7 +79,7 @@ function doblarCliente(diario, impl = {}) {
     assert.equal(prisma[m].findUnique, doble.findUnique,
       `🔴 no se ha podido sustituir «${m}»: la ruta usaría el cliente REAL. Se para aquí a propósito.`);
   }
-  return () => { for (const m of modelos) prisma[m] = original[m]; };
+  return () => { for (const m of Object.keys(original)) prisma[m] = original[m]; };
 }
 
 // ══ EL CONTROL QUE MÁS IMPORTA: TENENCIA ═════════════════════════════════════════════════════
@@ -121,10 +122,15 @@ test('SCRUM-440 · CONTROL POSITIVO: el merchant PROPIO sí puede pedir su supre
     'emailMessage.updateMany': async () => ({ count: 2 }),
     // SCRUM-1014: y el teléfono del contacto de cada sitio guardado.
     'customerSite.updateMany': async () => ({ count: 0 }),
+    'conexionIa.updateMany': async () => ({ count: 0 }), // SCRUM-2151
     // SCRUM-529: y el número al que se mandó cada WhatsApp (la fila se conserva).
     'whatsAppMessage.updateMany': async () => ({ count: 0 }),
     // SCRUM-914: y el nombre y el número de serie de cada equipo del cliente (la fila se conserva).
     'equipment.updateMany': async () => ({ count: 0 }),
+    // SCRUM-2167 · los empleados: se leen y se escriben de uno en uno.
+    'authSession.updateMany': async () => ({ count: 2 }), // SCRUM-2172
+    'teamMember.findMany': async () => [{ id: 1 }, { id: 2 }],
+    'teamMember.updateMany': async () => ({ count: 1 }),
   });
   try {
     const res = resFalso();

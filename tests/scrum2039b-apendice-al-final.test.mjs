@@ -47,6 +47,69 @@ const registrosTraidosDeMain = (...a) => registro.registrosTraidosDeMain(...a);
 // El rojo de cada pieza, declarado: lo ejecuta `npm run meta:mutaciones`.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
+    // SCRUM-2173 · Volver a hoy: sin mirar la rama, «no añadía nada» se acusa como «se perdió».
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'if (tramos.length === 0 && ramas.length) {',
+    a: 'if (false) {',
+    cae: '🔴 ① REAL 2173: los tres registros de los PR 3877 y 3882, el mismo blob en rama, main y resultado → BIEN',
+  },
+  {
+    // SCRUM-2173 · Pasarse: dar por bueno todo resultado igual a main, trajera lo que trajera la rama.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'if (vistos.every((v) => v.blob === vistos[0].blob || v.sinAporte)) {',
+    a: 'if (true) {',
+    cae: '🔴 ③ 2173 · PRE-PUSH, CONTROL: el merge se queda con main y tira el apéndice de la rama → MAL',
+  },
+  {
+    // SCRUM-2173 · Con que UNA de las ramas venga igual que main, vale: un apéndice perdido pasa.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'const ramas = [rama].flat();',
+    a: 'const ramas = [rama].flat().slice(0, 1);',
+    cae: '🔴 ① 2173 · CONTROL: con dos ramas mezcladas, basta con que UNA trajera un apéndice → MAL',
+  },
+  {
+    // SCRUM-2173 · El pre-push deja de pasar la rama: vuelve la acusación falsa de #3877.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'fichero, rama: ficheros.get(fichero) }),',
+    a: 'fichero }),',
+    cae: '🔴 ③ 2173 · PRE-PUSH: los dos lados traen el registro IGUAL → BIEN, y sigue contado',
+  },
+  {
+    // SCRUM-2173b · Volver a acusar a la rama que traía el registro tal como lo cogió de main.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'v.sinAporte = v.blob === b.blob;',
+    a: 'v.sinAporte = false;',
+    cae: '🔴 ③ 2173b · PRE-PUSH, historia cruzada: la rama traía el registro como lo cogió de main → BIEN',
+  },
+  {
+    // SCRUM-2173b · Dar por «no aportó» a toda rama: el apéndice perdido vuelve a pasar.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'v.sinAporte = v.blob === b.blob;',
+    a: 'v.sinAporte = true;',
+    cae: '🔴 ③ 2173b · PRE-PUSH, historia cruzada, CONTROL: la rama SÍ añadió un tramo y la junta lo perdió → MAL',
+  },
+  {
+    // SCRUM-2173b · Con dos bases, quedarse con la primera: perdona a la rama que revirtió el registro.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'if (bases.length === 1) return uno;',
+    a: 'return uno;',
+    cae: '🔴 ③ 2173b · PRE-PUSH, historia cruzada, CONTROL: la rama REVIRTIÓ el registro con un commit propio → MAL',
+  },
+  {
+    // SCRUM-2173b · Mirar lo que tocó la rama contra una sola base: la reversión ni se lista.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'const a = tocados(p1, bases);',
+    a: 'const a = tocados(p1, bases.slice(0, 1));',
+    cae: '🔴 ③ 2173b · PRE-PUSH, historia cruzada, CONTROL: la rama REVIRTIÓ el registro con un commit propio → MAL',
+  },
+  {
+    // SCRUM-2173b · No poder leer la base deja de ser «no pude mirar».
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'if (b.motivo) return { motivo: b.motivo };',
+    a: 'if (b.motivo) return v;',
+    cae: '🔴 ① 2173b · SUELO: si no se puede leer el merge-base → «no pude mirar», nunca BIEN ni MAL',
+  },
+  {
     // El job vuelve a empujar sin mirar el registro que dejó union.
     fichero: 'scripts/conflicto-de-registro.mjs',
     de: 'if (mezclados.length) {',
@@ -218,6 +281,39 @@ test('🔴 ① juguete: el resultado no añade nada a main → MAL (el apéndice
   });
 });
 
+// ── SCRUM-2173 · «LA RAMA NO AÑADÍA NADA» NO ES «SE PERDIÓ» ─────────────────────────────────────
+test('🔴 ① 2173 · la rama traía el registro IGUAL que main → BIEN: no había nada que perder', () => {
+  versiones([BASE + AP_N, BASE + AP_N, BASE + AP_N], (git, [rama, m, r]) => {
+    const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F, rama });
+    assert.equal(v.estado, 'BIEN', JSON.stringify(v));
+    assert.match(v.porque, /la rama no añadía nada/);
+  });
+});
+
+test('🔴 ① 2173 · CONTROL: la rama SÍ traía un apéndice y el resultado es main a secas → MAL, se perdió', () => {
+  versiones([BASE + AP_O, BASE + AP_N, BASE + AP_N], (git, [rama, m, r]) => {
+    const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F, rama });
+    assert.equal(v.estado, 'MAL', JSON.stringify(v));
+    assert.match(v.porque, /el apéndice se perdió/);
+  });
+});
+
+test('🔴 ① 2173 · CONTROL: con dos ramas mezcladas, basta con que UNA trajera un apéndice → MAL', () => {
+  versiones([BASE + AP_O, BASE + AP_N, BASE + AP_N], (git, [conApendice, m, r]) => {
+    for (const rama of [[conApendice, m], [m, conApendice]]) {
+      const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F, rama });
+      assert.equal(v.estado, 'MAL', JSON.stringify(v));
+    }
+  });
+});
+
+test('🔴 ① 2173 · SUELO: una rama que no se puede leer → «no pude mirar», nunca BIEN', () => {
+  versiones([BASE + AP_N, BASE + AP_N], (git, [m, r]) => {
+    const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F, rama: 'no-existe' });
+    assert.equal(v.estado, 'NO-PUDE-MIRAR', JSON.stringify(v));
+  });
+});
+
 test('① sin salto final en main: la misma línea, con salto, y el apéndice detrás → BIEN', () => {
   versiones(['a\nb', 'a\nb\nc\n'], (git, [m, r]) => {
     const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F });
@@ -267,6 +363,21 @@ test('① REAL: acab85622 (1956o rehecho) sale BIEN contra el main de aquel merg
   const v = apendiceAlFinal(gitCasa, { main: '2a61774a6^2', resultado: 'acab85622', fichero: R1956 });
   assert.equal(v.estado, 'BIEN', JSON.stringify(v));
   assert.deepEqual(v.tramos, ['@@ -1234,0 +1235,78 @@']);
+});
+
+// #3877 y #3882 salían de ramas que entraron en main (#3867, #3866, #3864) con el registro ya escrito.
+// Se usan los commits de ESAS ramas, que están en main: los merges de #3877 y #3882 no lo están.
+test('🔴 ① REAL 2173: los tres registros de los PR 3877 y 3882, el mismo blob en rama, main y resultado → BIEN', () => {
+  for (const [n, main, rama] of [
+    [2134, '7efc6160f', 'c49c8765c'],
+    [1748, '56788778e', '8ad2360ff'],
+    [2155, 'c0a421a36', 'a7dbfde96'],
+  ]) {
+    hayCommits(main, rama);
+    const v = apendiceAlFinal(gitCasa, { main, resultado: main, rama, fichero: `docs/master/SCRUM-${n}.md` });
+    assert.equal(v.estado, 'BIEN', n + ' ' + JSON.stringify(v));
+    assert.match(v.porque, /la rama no añadía nada/);
+  }
 });
 
 test('🔴 ① REAL: ad1c59d51 (1956f) sale MAL: un tramo, pero en -0,0 y no al final', () => {
@@ -444,6 +555,112 @@ test('③ PRE-PUSH: el registro REHECHO después del merge («main entero + el m
     const v = registrosTraidosDeMain(gitReal(r.dir), { cabeza: 'HEAD', main: 'main', excluir: [r.cabeza] });
     assert.equal(v.estado, 'BIEN', JSON.stringify(v));
     assert.deepEqual(v.ficheros.map((f) => f.fichero), [F]);
+  });
+});
+
+test('🔴 ③ 2173 · PRE-PUSH: los dos lados traen el registro IGUAL → BIEN, y sigue contado', () => {
+  conRepo({ pr: AP_N, main: AP_N }, (r) => {
+    traerMain(r);
+    const v = registrosTraidosDeMain(gitReal(r.dir), { cabeza: 'HEAD', main: 'main', excluir: [r.cabeza] });
+    assert.equal(v.estado, 'BIEN', JSON.stringify(v));
+    assert.deepEqual(v.ficheros.map((f) => f.fichero), [F]);
+  });
+});
+
+test('🔴 ③ 2173 · PRE-PUSH, CONTROL: el merge se queda con main y tira el apéndice de la rama → MAL', () => {
+  conRepo({ pr: AP_O, main: AP_N }, (r) => {
+    traerMain(r);
+    r.escribir(F, BASE + AP_N);
+    r.g('commit', '-qam', 'el apéndice de la rama, perdido');
+    const v = registrosTraidosDeMain(gitReal(r.dir), { cabeza: 'HEAD', main: 'main', excluir: [r.cabeza] });
+    assert.equal(v.estado, 'MAL', JSON.stringify(v));
+    assert.match(v.ficheros[0].porque, /el apéndice se perdió/);
+  });
+});
+
+// ── SCRUM-2173b · LA RAMA TRAÍA UNA VERSIÓN ANTERIOR DEL PROPIO MAIN ────────────────────────────
+// La historia de #3880, en juguete. La rama trajo main cuando el registro acababa de entrar por la
+// rama `otra`; luego main le añadió un tramo. Con `otra` mezclada en los dos lados hay DOS bases:
+// una sin el tramo N (la más reciente, la que da `git merge-base` a secas) y otra con él.
+function conHistoriaCruzada(laRama, fn) {
+  conRepo({ pr: AP_PR, main: AP_MAIN }, (r) => {
+    let hora = 1766500000;
+    const c = (rama, desde, ...pasos) => {
+      r.g('checkout', '-q', ...(desde ? ['-B', rama, desde] : [rama]));
+      for (const p of pasos) {
+        hora += 60;
+        process.env.GIT_COMMITTER_DATE = hora + ' +0000';
+        p();
+      }
+    };
+    const antes = process.env.GIT_COMMITTER_DATE;
+    const pone = (f, txt) => () => { r.escribir(f, txt); r.g('add', '-A'); r.g('commit', '-qm', f); };
+    const trae = (ref) => () => r.g('merge', '-q', '--no-ff', '--no-edit', ref);
+    try {
+      const raiz = r.g('rev-list', '--max-parents=0', 'main');
+      c('otra', raiz, pone(F, BASE + AP_N));
+      c('main', raiz, pone('x.txt', 'main\n'));
+      const viejo = r.g('rev-parse', 'main');
+      c('pr', viejo, trae('otra'), pone('y.txt', 'la rama\n'), ...(laRama === null ? [] : [pone(F, laRama)]));
+      c('main', null, trae('otra'), pone(F, BASE + AP_N + AP_O));
+      const p1 = r.g('rev-parse', 'pr');
+      assert.deepEqual(r.g('merge-base', '--all', p1, 'main').split('\n'), [viejo, r.g('rev-parse', 'otra')], 'el juguete tiene que tener dos bases, la vieja primero');
+      c('pr', null, () => {
+        r.g('merge', '-q', '--no-commit', 'main');
+        r.g('checkout', 'main', '--', F); // la junta se queda con main, byte a byte
+        r.g('commit', '-qm', 'trae main');
+      });
+      return fn(gitReal(r.dir), { p1, main: r.g('rev-parse', 'main') });
+    } finally {
+      if (antes === undefined) delete process.env.GIT_COMMITTER_DATE; else process.env.GIT_COMMITTER_DATE = antes;
+    }
+  });
+}
+const prePushCruzado = (git, { p1, main }) => registrosTraidosDeMain(git, { cabeza: 'pr', main, excluir: [p1, main] });
+
+test('🔴 ③ 2173b · PRE-PUSH, historia cruzada: la rama traía el registro como lo cogió de main → BIEN', () => {
+  conHistoriaCruzada(null, (git, s) => {
+    const v = prePushCruzado(git, s);
+    assert.equal(v.estado, 'BIEN', JSON.stringify(v));
+    assert.deepEqual(v.ficheros.map((f) => f.fichero), [F], 'sigue contado');
+    assert.match(v.ficheros[0].porque, /la rama no añadía nada/);
+  });
+});
+
+test('🔴 ③ 2173b · PRE-PUSH, historia cruzada, CONTROL: la rama SÍ añadió un tramo y la junta lo perdió → MAL', () => {
+  conHistoriaCruzada(BASE + AP_N + AP_PR, (git, s) => {
+    const v = prePushCruzado(git, s);
+    assert.equal(v.estado, 'MAL', JSON.stringify(v));
+    assert.match(v.ficheros[0].porque, /el apéndice se perdió/);
+  });
+});
+
+test('🔴 ③ 2173b · PRE-PUSH, historia cruzada, CONTROL: la rama REVIRTIÓ el registro con un commit propio → MAL', () => {
+  conHistoriaCruzada(BASE, (git, s) => {
+    const v = prePushCruzado(git, s);
+    assert.equal(v.estado, 'MAL', JSON.stringify(v));
+    assert.deepEqual(v.ficheros.map((f) => f.fichero), [F]);
+  });
+});
+
+test('🔴 ① 2173b · CONTROL: dos bases que cambiaron el registro cada una por su lado → MAL, no se elige', () => {
+  conHistoriaCruzada(null, (git, { p1, main }) => {
+    const base = git(['merge-base', '--all', p1, main]).stdout.trim().split('\n');
+    const blobs = new Map([[base[0], 'a'.repeat(40)], [base[1], 'b'.repeat(40)], [p1, 'b'.repeat(40)]]);
+    const conBasesDistintas = (args) => (args[0] === 'ls-tree' && blobs.has(args[3])
+      ? { status: 0, stdout: `100644 blob ${blobs.get(args[3])}\t${F}\0`, stderr: '' } : git(args));
+    const v = apendiceAlFinal(conBasesDistintas, { main, resultado: main, fichero: F, rama: { rama: p1, de: main } });
+    assert.equal(v.estado, 'MAL', JSON.stringify(v));
+  });
+});
+
+test('🔴 ① 2173b · SUELO: si no se puede leer el merge-base → «no pude mirar», nunca BIEN ni MAL', () => {
+  conHistoriaCruzada(null, (git, { p1, main }) => {
+    for (const roto of [{ status: 128, stdout: '', stderr: 'fatal: roto' }, { status: 1, stdout: '', stderr: '' }, { status: 0, stdout: '', stderr: '' }]) {
+      const sinBase = (args) => (args[0] === 'merge-base' ? roto : git(args));
+      const v = apendiceAlFinal(sinBase, { main, resultado: main, fichero: F, rama: { rama: p1, de: main } });
+      assert.equal(v.estado, 'NO-PUDE-MIRAR', JSON.stringify(v));
+    }
   });
 });
 

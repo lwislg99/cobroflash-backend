@@ -450,3 +450,65 @@ sobre 110 ficheros. La mutación de SCRUM-751 que se anclaba en la clave `api.js
 | con motivo, se enseña como hoy | casos 2 y 4 del test |
 | el correo sin motivo dice su texto, sin prefijo | caso 4 del test |
 | visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |
+
+# APÉNDICE — SCRUM-1233l · los cuatro sitios que quedaban pasan por `mensajeParaPersona`
+
+**Puesto:** S4 · **Rama:** `scrum-1233l-ultimos-cuatro-al-helper` · 23-dic-2026
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `7efc6160fe8f3cb7cf400d80e177bf29f1fc5ed9` · 2026-12-23T19:31:03Z (cabecera `Date:` de `gh api -i zen`)
+A9: comprobación → `tests/scrum1233l-ultimos-cuatro-al-helper.test.mjs`
+Mutaciones: catálogo → `tests/scrum1233l-ultimos-cuatro-al-helper.test.mjs`
+
+Solo pantalla, y ningún texto nuevo: cada sitio conserva el suyo como respaldo del helper. `src/` no se toca.
+
+- `public/dashboard/js/jobDetailView.js`, «Reenviar por WhatsApp» de una factura: sin motivo del servidor decía «No se
+  pudo enviar por WhatsApp: internal_error» (o «: desconocido» sin red). Ahora dice «No se pudo enviar por WhatsApp.»,
+  el literal que esa misma acción ya usa cuando Meta rechaza el envío.
+- `public/dashboard/js/albaranDetailView.js`, firma, foto y «Duplicar»: ya no enseñaban la tripa, pero decidían a mano y
+  daban por buena una frase en blanco del servidor (aviso vacío, o «No hemos podido registrar la firma (  )»).
+- `tests/scrum404-trazo-no-se-pierde.test.mjs`: su extractor recibe el `mensajeParaPersona` de verdad, porque la función
+  que extrae ahora lo llama. Lo que exige no cambia.
+
+**Censo de SCRUM-644:** `albaranDetailView.js` 4 → 2 y `jobDetailView.js` 5 → 4; la tabla, 38 → 35. Contado por el propio
+censo.
+
+Fuera a propósito: `cuerpoDelDocumentoSuelto.js` tiene un segundo helper con la misma regla; no entraba en el encargo.
+
+| aceptación | dónde se ve |
+|---|---|
+| los cuatro sitios pasan por el helper con sus textos de hoy | los tres casos del test |
+| «Reenviar por WhatsApp» no enseña el código del servidor (500 y sin red) | caso 3 del test |
+| con motivo del servidor, se enseña como hoy | los tres casos del test, su último tramo |
+| visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |
+
+# APÉNDICE — SCRUM-1233m · `mensajeDelServidor` deja de ser un segundo helper
+
+**Puesto:** sesión en la nube, de prueba · **Rama:** `claude/gracious-pascal-nh9vy3` · 23-dic-2026
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `449f9e52d38f0e39b0e2609447b812d807a09c42` · 2026-12-23T21:43:45Z (cabecera `Date:` de `gh api -i zen`, que en la nube responde 403)
+A9: comprobación → `tests/scrum1233m-documento-suelto-al-helper.test.mjs`
+Mutaciones: catálogo → `tests/scrum1233m-documento-suelto-al-helper.test.mjs`
+
+Es el segundo helper que 1233l dejó fuera a propósito. `mensajeDelServidor`
+(`public/dashboard/js/cuerpoDelDocumentoSuelto.js`) repetía a mano la regla de `mensajeParaPersona`; ahora la llama con
+respaldo `''`. El respaldo sigue escrito en la pantalla (`rotulosDelDocumento.errorAlEmitir()` en `quotesView.js`, que
+no se toca), a la vista del censo de SCRUM-601. Ningún texto cambia, ni el cuerpo que viaja al emitir.
+
+- El helper se busca al LLAMAR, no al cargar: varias pruebas ejecutan el fichero solo, sin `api.js`, y sigue cargando.
+  Llamar a `mensajeDelServidor` sin `api.js` lanza; no devuelve `''`, que escondería la frase del servidor.
+- Diferencia de comportamiento, y es la que pone en rojo la prueba antes del arreglo: un error marcado con
+  `errorParaPersona` (SCRUM-1233d) ahora se enseña. Hoy sólo los lanza `expensesView.js`, leído en el código: al emitir
+  no llega ninguno.
+
+| aceptación | dónde se ve |
+|---|---|
+| decide `mensajeParaPersona`, no una copia | caso 1 del test |
+| sin frase para la persona, cadena vacía | caso 2 del test |
+| el fichero se carga solo desde Node | caso 3 del test |
+| la pantalla enseña la frase del servidor o su respaldo | caso 4 del test |
+| visto en yaqu.app | NO HECHO: la rama no se despliega |
+
+**La tanda, en la nube:** con Node 24 (el del CI) y la historia de git completa quedan 3 rojos, dos de
+`tests/scrum1331-sin-red-se-dice.test.mjs` y uno de `tests/scrum876f-el-seco-se-decide-al-enviar.test.mjs`; los tres
+caen igual en `449f9e52` sin este cambio. Los gateados por base de datos se saltan. Con lo que trae la nube de serie
+(Node 22 y clon superficial) la primera pasada dio 83 rojos y 52 cancelados.

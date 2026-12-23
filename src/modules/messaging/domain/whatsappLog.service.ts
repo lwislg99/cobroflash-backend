@@ -17,7 +17,7 @@ export const WA_UTILITY_COST_ES = 0.023;
 // 'template' = plantilla pagada · 'service' = texto/interactivo en ventana (0 €) ·
 // 'inbound' = mensaje ENTRANTE del cliente (A5.2: abre/renueva la ventana de 24 h)
 export type WaMsgType = 'template' | 'service' | 'inbound';
-export type WaRelatedType = 'quote' | 'invoice' | 'charge' | 'albaran' | 'review'; // SCRUM-47: albarán firmado · SCRUM-227: petición de reseña Google
+export type WaRelatedType = 'quote' | 'invoice' | 'charge' | 'albaran' | 'review' | 'parte'; // SCRUM-47: albarán firmado · SCRUM-227: petición de reseña Google · SCRUM-1688: parte firmado
 
 export interface RecordWaMessageInput {
   merchantId: number;
