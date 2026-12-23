@@ -21,7 +21,7 @@ export async function getHomeMetrics(merchantId: number) {
     // A2.6 (Parte E): también el IMPORTE de los presupuestos vivos — el héroe
     // del Home es "dinero en juego" = pendiente de cobrar + esperando el sí.
     prisma.quote.aggregate({
-      where: { merchantId, status: 'sent' },
+      where: { merchantId, status: 'sent', archivedAt: null }, // SCRUM-2144: lo que enseña la lista, sin los archivados
       _sum: { total: true },
       _count: { id: true },
     }),
