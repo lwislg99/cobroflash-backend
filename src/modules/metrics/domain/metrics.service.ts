@@ -214,12 +214,26 @@ function monthRange(offset = 0) {
  *     negocio). Es la decisión de la TARDE del 1-oct-2026, «autor o asignado», que en la tabla
  *     «Qué VE el Técnico en Inicio» de la Parte S1 del máster sustituye a la de la mañana
  *     (SCRUM-1337, «la ve»). Los mismos que ya ve en su pantalla de Presupuestos (SCRUM-1403).
- *   ⚠️ Los RECUENTOS de arriba NO se recortan: no son documentos y la decisión no los nombra
- *     (SCRUM-1555 c.19622). Recortarlos sería ampliar una decisión que no es nuestra.
+ *   · SCRUM-2138: el recuento de FACTURAS cuenta lo que enseña la lista que abre el globo
+ *     (`listInvoicesAdmin`): sin justificantes y con el recorte de quien pregunta
+ *     (`recorteFacturas`, de `whereFacturasVisibles`; `null` = ve todo el negocio). Sin valor por
+ *     defecto a propósito: quien llame tiene que decir de quién es la cifra.
+ *   ⚠️ Los otros dos RECUENTOS (presupuestos, solicitudes) NO se recortan: ninguna decisión los
+ *     nombra (SCRUM-1555 c.19622). Recortarlos sería ampliar una decisión que no es nuestra.
  */
-export async function getInicioOperario(merchantId: number, recorte: Prisma.QuoteWhereInput | null = null) {
+export async function getInicioOperario(
+  merchantId: number,
+  recorte: Prisma.QuoteWhereInput | null,
+  recorteFacturas: Prisma.InvoiceWhereInput | null,
+) {
   const [pendingCount, quotesAwaiting, pendingRequests, recentQuotes] = await Promise.all([
-    prisma.invoice.count({ where: { merchantId, status: 'pending' } }),
+    prisma.invoice.count({
+      where: {
+        merchantId, status: 'pending',
+        type: { not: 'JUST' }, // los del globo del Técnico
+        ...(recorteFacturas ? { AND: [recorteFacturas] } : {}),
+      },
+    }),
     prisma.quote.count({ where: { merchantId, status: 'sent' } }),
     prisma.quoteRequest.count({ where: { merchantId, status: 'pending' } }),
     prisma.quote.findMany({
