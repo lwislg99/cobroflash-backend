@@ -1,8 +1,6 @@
 # Los avisos de «YaQu no responde» al abrir la app · SCRUM-2176
 
-**Firma sin constancia verificable todavía.** El orquestador dio los dos textos, literales, en el encargo de
-SCRUM-2176 (23-dic-2026), con la delegación general de SCRUM-1656 comentario 21978. Falta el comentario de Jira
-que lo diga: cuando exista, esta línea pasa a la forma de firma delegada del README, con su número.
+**Aprobado por el orquestador por delegación del fundador** el 23-dic-2026 — SCRUM-2176 comentario 24452.
 
 ## Textos, literales
 
