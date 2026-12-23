@@ -1,7 +1,7 @@
 # SCRUM-1772 · dos tests que caían según la forma del TMP (S5, 23-dic-2026)
 
 **Medido contra:** `origin/main` = `b2faabfb500dbc2746e94b8d6c10d58477a32fc6` · 2026-12-23T04:40:33Z
-A9: comprobación → `tests/scrum1298b-latido-arbol-de-arranque.test.mjs`, `tests/scrum1289b-reporters-como-argumentos.test.mjs`
+A9: comprobación → `tests/scrum1298b-latido-arbol-de-arranque.test.mjs`
 
 *Error propio:* ninguno que cambie el resultado.
 
