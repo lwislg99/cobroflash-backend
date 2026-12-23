@@ -22,13 +22,13 @@ const T_NOTAS = 'SCRUM-2037 · CONTROL: solo se perdona la primera fila, y solo 
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // sin la primera regla: un hueco tumba la fila de títulos, como antes.
-    fichero: MOTOR, de: '!titulaElNombre(f, debajo)', a: 'true', cae: T_TITULOS,
+    fichero: MOTOR, de: '&& titulaElNombre(f, debajo)', a: '&& false', cae: T_TITULOS,
   },
   { // vale titular cualquier columna: «Local» se toma por un título.
     fichero: MOTOR, de: "rolQueNombra(c) === 'nombre'", a: 'rolQueNombra(c) !== null', cae: T_CLIENTE,
   },
   { // un valor que se repite debajo cuenta como título.
-    fichero: MOTOR, de: '!debajo.some((g) => normalizarCabecera', a: 'true || !debajo.some((g) => normalizarCabecera', cae: T_CLIENTE,
+    fichero: MOTOR, de: '&& !debajo.some((g) =>', a: '&& !debajo.slice(0, 0).some((g) =>', cae: T_CLIENTE,
   },
   { // sin la segunda regla.
     fichero: MOTOR, de: 'bajo.length >= 2', a: 'false', cae: T_CONTENIDO,
@@ -116,7 +116,7 @@ test(T_CLIENTE, async () => {
 
 test(T_NOTAS, async () => {
   // Otra celda que no casa, ya debajo: no es «todo el contenido a favor» (una nota no es nada).
-  const nota = await plan(['aa;;zz', 'Ana;000550101;000550197', 'Eva;000550102;llamar tarde', 'Luis;000550103;000550199', 'Mar;000550104;000550198']);
+  const nota = await plan(['aa;;zz', 'Ana;ana@example.com;000550197', 'Eva;eva@example.com;llamar tarde', 'Luis;luis@example.com;000550199', 'Mar;mar@example.com;000550198']);
   assert.equal(nota.columnas[2].rol, 'ignorar');
   // La primera fila trae un dato (su NIF): es un cliente y no se le perdona nada, como hasta hoy.
   const cliente = await plan(['Rosa;no tiene;00000001R', 'Ana;000550101;00000002W', 'Eva;000550102;00000003A']);

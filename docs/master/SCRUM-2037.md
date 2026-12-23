@@ -1,6 +1,6 @@
 # SCRUM-2037 · Importador de clientes: títulos raros y alguno vacío
 
-S1 · 23-dic-2026 · medido sobre `origin/main` `aa79f44bf`.
+**Medido contra:** `origin/main` = `aa79f44bfc0580724fd4cf682d8c597c364132b8` · 2026-12-23T05:51:22Z (hora de GitHub). S1.
 
 ## Lo que había
 
