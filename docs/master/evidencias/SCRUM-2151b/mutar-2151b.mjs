@@ -1,5 +1,6 @@
-// SCRUM-2151b · Las pruebas contra Postgres están gateadas y el meta-guard no las puede mutar. Esto es la
-// «Mutaciones: una vez → <guion>» de la A3: en git, repetible. Muta `dist/` y los guiones de copia, y restaura.
+// SCRUM-2151b · Estas pruebas piden un Postgres y el meta-guard corre sin base: en `MUTACIONES_QUE_ME_TUMBAN`
+// saldrían CIEGAS (SCRUM-754c). Las que no piden base sí están allí. Esto es la «Mutaciones: una vez → <guion>» de
+// la A3: en git, repetible. Muta `dist/` y los guiones de copia, y restaura.
 //   npm run build && LIBRO_PG_URL=postgresql://…@127.0.0.1:…/…_test node docs/master/evidencias/SCRUM-2151b/mutar-2151b.mjs
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';

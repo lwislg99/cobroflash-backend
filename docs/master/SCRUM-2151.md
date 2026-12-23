@@ -49,6 +49,7 @@ Google responde que es gratuita. Sigue abierto: el texto de protección de datos
 # SCRUM-2151b — Las conexiones y los usos, sobre la base
 
 **Puesto:** S1 · **Rama:** `scrum-2151-conexiones-ia-servidor` · 23-dic-2026
+**Medido contra:** `origin/main` = `c94711942564b201699ae56d80118d2a07377e36` · 2026-12-23T14:23:31Z (cabecera `Date:` de `gh api -i zen`)
 A9: comprobación → `tests/scrum2151b-conexiones-en-base.test.mjs`
 Mutaciones: catálogo → `tests/scrum2151b-conexiones-en-base.test.mjs`
 Mutaciones: una vez → `docs/master/evidencias/SCRUM-2151b/mutar-2151b.mjs`
