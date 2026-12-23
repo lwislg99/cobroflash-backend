@@ -181,3 +181,31 @@ Posterior al último cambio de código (build 0; `FORCE_COLOR` fuera; 4.670 MB l
 fichero fuera del árbol): **15.844 tests · 15.589 pass · 1 fail · 254 skip.** El fallo es `scrum351`, el mismo de la
 primera pasada: `node_modules` rotos en árboles de OTRAS sesiones, no la rama. De los saltos, uno toca fotos:
 `scrum1938` «RUTAS…» (gateado por `LIBRO_PG_URL`, banco desechable).
+
+## SCRUM-2045b · Los rótulos firmados y el tope del albarán (S4) · rama `scrum-2045-rotulos-y-tope-del-albaran`
+
+**Medido contra:** `origin/main` = `1679e1d7add815ad196e114f395f147b54bb6505` · 2026-12-23T14:13:58Z (hora de GitHub)
+
+**Skill UI:** cargada
+
+A9: sin fallo que generalice — son los dos restos que este mismo registro dejó escritos el 11-dic.
+
+**Lo que ya estaba en `main`** (PR #3670): elegir de la galería y reducir antes de subir, 1600 px la obra y 2000 px el ticket, JPEG 0,8.
+
+**Lo que entra**
+
+1. Los dos rótulos firmados en SCRUM-1656 c.23478. «📷 Hacer o elegir foto» en el parte, el trabajo y el presupuesto; «📷 Foto del ticket» en el gasto corto del operario. El alta de gastos del jefe no cambia: ya tiene sus dos botones. Ficha: `docs/microcopy/2026-12-23-SCRUM-2045-rotulos-de-foto.md`.
+2. El albarán ya no mira el peso del fichero elegido: lo reduce y lo sube. Antes rechazaba la foto de 6,9 MB de un móvil de 16 MP. Lo que se manda no pasa de 1,5 MB, y el servidor conserva su tope de 5 MB.
+
+**Lo guardado no se toca:** cero líneas de servidor y de esquema.
+
+**Sin medir:** cuánto tarda un móvil modesto en leer una foto muy grande en el albarán. Hace lo mismo que ya hacía el parte. No visto en un navegador real.
+
+**Sigue pendiente de texto:** el aviso de la foto que no se abre habla «del ticket» también en el parte y el trabajo (punto 2 de la lista de arriba).
+
+Mutaciones: catálogo → tests/scrum2045b-albaran-foto-grande.test.mjs
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| Rótulos firmados por el orquestador en SCRUM-1656 c.23478 | `tests/scrum1938-fotos-del-parte.test.mjs`, `tests/scrum1974-fotos-del-trabajo.test.mjs`, `tests/scrum1981-fotos-del-presupuesto.test.mjs` y `tests/scrum1898b-gastos-del-trabajo-front.test.mjs` |
+| el tope de 5 MB del albarán se mira antes de reducir | `tests/scrum2045b-albaran-foto-grande.test.mjs`: con `main`, la foto de 6,9 MB no llega; con el arreglo, sí |

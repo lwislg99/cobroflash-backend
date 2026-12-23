@@ -9,6 +9,7 @@ paths:
   - "scripts/capturas-1840-bizum-oculto.mjs"
   - "scripts/guard-estado-en-la-ficha.mjs"
   - "scripts/capturas-iva10-parte-s.mjs"
+  - "scripts/capturas-2155-fichas.mjs"
   - "public/dashboard/css/styles.css"
   - "public/dashboard/js/homeView.js"
   - "scripts/guard-duplicar-926.mjs"

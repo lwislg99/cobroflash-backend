@@ -43,6 +43,8 @@ const INVOICE_ACTION_REGISTRY = [
   // id              pending          paid            annulled     R1           (contexto)
   { id: 'btnPdf',        destinos: { pending: 'secundaria',     paid: 'secundaria', annulled: 'secundaria', R1: 'secundaria' } },
   { id: 'btnWhatsApp',   destinos: { pending: 'secundaria',     paid: 'secundaria', annulled: 'oculta',     R1: 'oculta' } },
+  // SCRUM-2155 · sin teléfono y con correo, cambia su sitio con el del WhatsApp (`destinoDeAccionFactura`).
+  { id: 'btnEmail',      destinos: { pending: 'overflow',       paid: 'overflow',   annulled: 'oculta',     R1: 'oculta' } },
   { id: 'btnTogglePaid', destinos: { pending: 'primaria',       paid: 'overflow',   annulled: 'oculta',     R1: 'oculta' }, cuando: 'bizum-no-disponible' },
   { id: 'btnBizum',      destinos: { pending: 'primaria',       paid: 'oculta',     annulled: 'oculta',     R1: 'oculta' }, cuando: 'bizum-disponible' },
   { id: 'btnReminder',   destinos: { pending: 'overflow',       paid: 'oculta',     annulled: 'oculta',     R1: 'oculta' } },
