@@ -555,6 +555,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // (con banco desechable)»: medido en el job 157042758886 del PR #3764, ✔ en 413 ms. Los casos con la base en
   // memoria (incluidas las trampas de otro cliente, otro comercio y otro tipo) corren siempre.
   'scrum2113-fotos-al-borrar-cliente.test.mjs': 1,
+  // SCRUM-2042: el canje de un enlace que llega con la suspensión del operario a medias. Banco porque lo que mide es
+  // el bloqueo de la fila: que la segunda escritura espere y vuelva a mirar el estado lo hace Postgres, no un doble.
+  // Sólo el desechable (LIBRO_PG_URL): crea y borra un merchant. Los 8 casos en memoria corren siempre.
+  'scrum2042-suspendido-no-entra.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 
