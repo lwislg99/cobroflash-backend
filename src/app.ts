@@ -430,7 +430,10 @@ app.get('/admin/me', async (req, res) => {
       // SCRUM-1594: lo exige `MerchantLike` cuando entre SCRUM-1585 (el modo mira el SII).
       llevaLibrosPorSii: true,
       // SCRUM-2008 · el interruptor del jefe: con él apagado, la pantalla no ofrece «Pasar a otro técnico».
-      tecnicosPuedenPasarTrabajos: true },
+      tecnicosPuedenPasarTrabajos: true,
+      // SCRUM-2063 ④ · el {Negocio} del mensaje del enlace de espera (P61): el MISMO nombre que ve el
+      // cliente en la página (`vistaDelCliente`: razón social o, si no hay, el nombre).
+      legalName: true },
   });
 
   // SCRUM-298 (A8) · UN SOLO objeto para las dos preguntas de modo. `documentoSuelto` (qué se
@@ -476,6 +479,7 @@ app.get('/admin/me', async (req, res) => {
     merchantId: session.merchantId,
     name: userName,
     merchantName: session.merchant.name,
+    merchantNegocio: (merchantFull?.legalName || session.merchant.name || '').trim(),
     logoUrl: merchantFull?.logoUrl ?? null, // para pintar el logo del negocio en el topbar
     plan: owner ? 'pro' : session.merchant.plan,
     planExpiresAt: owner ? null : session.merchant.planExpiresAt,

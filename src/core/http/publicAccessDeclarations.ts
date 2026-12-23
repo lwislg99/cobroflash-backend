@@ -167,6 +167,7 @@ export const PUBLIC_ACCESS_DECLARED: ReadonlyArray<PublicAccessDeclaration> = [
   { method: 'POST', path: '/albaran/:token/firmar', kind: 'token', reason: 'Albaran.firmaToken + rate-limit adicional' },
 
   // ── /espera — la lista de espera del cliente (SCRUM-2063 ④). Una llave POR SOLICITUD, nunca la del portal ──
+  { method: 'GET', path: '/espera/:token', kind: 'token', reason: 'QuoteRequest.esperaToken, opaco 128 bits; la página del cliente: lo mismo que /datos (vistaDelCliente), sin precios ni datos del cliente + rate-limit' },
   { method: 'GET', path: '/espera/:token/datos', kind: 'token', reason: 'QuoteRequest.esperaToken, opaco 128 bits; solo lo de esa solicitud, sin precios + rate-limit' },
   { method: 'GET', path: '/espera/:token/fotos/:n', kind: 'token', reason: 'QuoteRequest.esperaToken; la foto por POSICIÓN dentro de esa solicitud, nunca por id de adjunto + rate-limit' },
   { method: 'POST', path: '/espera/:token/fotos', kind: 'token', reason: 'QuoteRequest.esperaToken; solo imagen (por contenido), tope 10 + rate-limit' },
@@ -193,6 +194,8 @@ export const PUBLIC_ACCESS_DECLARED: ReadonlyArray<PublicAccessDeclaration> = [
   { method: 'GET', path: '/pay/js/pago.js', kind: 'no-sensitive-resource', reason: 'guion constante de las páginas de pago, sin datos (SCRUM-1647; línea de J2 por excepción firmada en c.21631)' },
   { method: 'GET', path: '/pay/css/pago.css', kind: 'no-sensitive-resource', reason: 'CSS constante de las páginas de pago, sin datos (SCRUM-1723; línea de J2 por excepción firmada en c.21719)' },
   { method: 'GET', path: '/albaran/js/firma.js', kind: 'no-sensitive-resource', reason: 'guion constante de la página pública de firma del parte, sin datos ni token: los datos van en el HTML que autoriza el token (SCRUM-1646)' },
+  { method: 'GET', path: '/espera/js/espera.js', kind: 'no-sensitive-resource', reason: 'guion constante de la página de la lista de espera, sin datos ni token: los datos van en el HTML que autoriza la llave (SCRUM-2063)' },
+  { method: 'GET', path: '/espera/css/espera.css', kind: 'no-sensitive-resource', reason: 'CSS constante de la página de la lista de espera, sin datos (SCRUM-2063)' },
   { method: 'GET', path: '/albaran/css/firma.css', kind: 'no-sensitive-resource', reason: 'CSS constante de la página pública de firma del parte, sin datos (SCRUM-1723)' },
 
   // ── /pay/quote y /quote — decisión del cliente (SCRUM-95). Quote.decisionToken,

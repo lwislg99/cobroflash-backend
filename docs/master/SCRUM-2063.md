@@ -181,3 +181,164 @@ El fallo propio: escribí el catálogo de mutaciones con `fichero: PUB` (una con
 - **Hallazgo, hueco de un helper compartido:** `formasBuscables('600000001')` no da `+34600000001`, que es como queda guardado un móvil que se escribió con su «+» (el doble de la prueba lo reproduce con el cliente 1). Lo usan el aviso de duplicados del alta (`customersAdmin.routes.ts:96`) y los dos importadores, así que un `600000001` no encuentra a ese cliente. Aquí se añade la forma con «+» en `clienteParaEspera.ts`, sin tocar el helper. Arreglarlo para todos es otro ticket.
 - **El puesto en la cola** («fecha y puesto»): SCRUM-2111.
 - **Sin evento en la ficha 360 del cliente** al apuntar o al cambiar la fecha: necesitaría texto nuevo.
+
+## Paso ④ · pantalla de la lista de espera (S4, 21-dic-2026) · rama `scrum-2063-paso4-pantalla`
+
+**Medido contra:** `origin/main` = `ed64216773325770e1834f2420849260d2c0716d` · 2026-12-21T05:00:57Z (cabecera `Date:` de GitHub).
+
+A9: comprobación → `tests/scrum1387-banco-nuevo-va-al-catalogo.test.mjs`
+
+El fallo propio: corrí las mutaciones del guard de navegador con un guion mío, y ese guion cambiaba el `.ts` pero no escribía el `.js` de `dist/` (es lo que el guard sirve). Dos mutaciones que sí caían salieron «no cae»: el instrumento era CIEGO, no daba un veredicto. Lo vi porque no caía ni la evidente (`k=1`), y lo arreglé. Después dejé el guion en evidencias y lo cazó SCRUM-1387, porque un banco de mutación nuevo con lista propia no entra. El guion se ha retirado. Las tres mutaciones viven ahora en `MUTACIONES_QUE_ME_TUMBAN` del propio guard, y las juzga el meta-guard de la casa, que escribe el `dist/` del `.ts` (SCRUM-763) y juzga por código de salida (SCRUM-1798c). Es el primer guard de navegador que declara en ese catálogo. Cicatriz en `docs/equipo/cicatrices/S4.md`.
+
+**Skill UI:** cargada (`yaqu-premium-ui`, antes de tocar `public/` y la página). AB6: tokens de `DESIGN.md` (y `--input-border` de `public/tokens.css`), un solo verde grande por pantalla, objetivos de 44 px medidos en navegador a 390, foco visible, `prefers-reduced-motion`, negocio sin logo (inicial) y sin WhatsApp (sin botón), ni un `style=` en línea. **Microcopy:** solo P1-P61 de `docs/microcopy/2026-12-21-SCRUM-2063-lista-de-espera.md`, firmados por el orquestador por delegación del fundador (SCRUM-1656 c.23793); la ficha pasa entera a cita (firmada y aplicada), y el guard de SCRUM-514 la encuentra en el código.
+
+Mutaciones: catálogo → `tests/scrum2063-lista-de-espera-pantalla.test.mjs`
+Mutaciones: catálogo → `scripts/guard-lista-de-espera.mjs`
+
+**Lo que hace:**
+
+- **`GET /espera/:token`** pinta la página del servidor (P1-P13, P17-P24, P26 y P27), con `no-store`, `noindex` y `referrer: no-referrer`. Una llave ajena y una mal formada dan la misma página de «no disponible» (P29). La página carga dos recursos constantes y con huella: `/espera/js/espera.js` y `/espera/css/espera.css`, `immutable` si la huella cuadra (CSP `script-src 'self'`). El guion no lleva ni textos ni `innerHTML`: los textos llegan en un bloque de datos JSON.
+- **Fotos:** el navegador reduce cada foto con un lienzo a 1600 px de lado largo, en JPEG 0,85 (nunca la agranda), y la manda a `POST fotos`. Las miniaturas van por POSICIÓN. Con 10, «Añadir fotos» se deshabilita y aparece P15. Lo que se elige mientras otra foto se está subiendo espera su turno: no se pierde (antes de la cola se perdía; ver rojo antes).
+- **Urgencia:** un interruptor (`role=switch`) abre el motivo, «Guardar» manda `{urgente, motivo}`, y la página enseña P24 o el mensaje del servidor.
+- **«Escribir a {Negocio}»** (P26): un enlace `wa.me` con los dígitos del negocio, solo si el negocio tiene WhatsApp. No lleva texto escrito.
+- **Pie:** hueco `#espera-pie` VACÍO. El aviso RGPD está pendiente del fundador (tarjeta `rgpd-pagina-espera-21dic`) y no se escribe nada.
+- **Panel de Solicitudes (P30-P61):**
+  - «+ Apuntar en espera» con su modal (solo admin), que valida con P43-P47.
+  - En la tarjeta: urgente y su motivo, 📷 fotos, visita y días esperando.
+  - «Poner fecha» / «Cambiar fecha» (solo admin; «Aún sin fecha» manda `null`/`null`).
+  - «Mandar enlace por mi WhatsApp»: abre `wa.me` al número del cliente con P61 escrito, y lo envía la persona.
+  - «Copiar enlace» (P60) si el cliente no tiene número.
+  - YaQu no envía nada.
+- `/admin/me` devuelve `merchantNegocio` (`legalName` o `name`), el mismo `{Negocio}` que ve el cliente en su página, y el panel lo pide una vez.
+- `scripts/_sin-consumir-declarados.json`: las 6 rutas y los 2 campos de SCRUM-2063 pasan a `retiradas` (183 declaradas y 98 retiradas; el trinquete de SCRUM-1185 sigue en verde).
+
+**Pruebas:**
+
+- `tests/scrum2063-lista-de-espera-pantalla.test.mjs`, 16 tests, con el código DE VERDAD: las rutas de `dist/`, la vista de `public/` en el banco de vistas y el guion ejecutado en un mini-DOM con lienzo e imagen dobles.
+  - **Rojo antes:** 13 de 13 en rojo antes del código (commit `452125555`, `docs/master/evidencias/SCRUM-2063/pantalla-rojo-antes.txt`).
+  - **Después:**
+    - la cola de fotos: con el guion de `a9d303618`, «la segunda foto sube cuando acaba la primera» cae;
+    - el caso «GET /espera/:token devuelve SOLO el HTML…» no puede pasar sin la ruta.
+  - **Verde:** 37 de 37 junto al test del paso ④ servidor.
+  - **Por mutación:** 19 de 19 caen, con la base en verde y el árbol restaurado byte a byte. Están declaradas en `MUTACIONES_QUE_ME_TUMBAN`, todas con `fichero` literal:
+    - el mes repetido;
+    - la descripción sin escapar;
+    - la urgencia en una solicitud cerrada;
+    - WhatsApp sin número;
+    - `no-store`;
+    - la foto sin reducir;
+    - la foto agrandada;
+    - el orden de la cola;
+    - el mensaje del servidor;
+    - el filtro de imágenes;
+    - el gate de admin;
+    - el recuento de fotos;
+    - P46;
+    - `movil_no_valido`;
+    - «Aún sin fecha»;
+    - una llave sin forma que llega a la base;
+    - `merchantNegocio`;
+    - `opener`;
+    - `encodeURIComponent`.
+- `scripts/guard-lista-de-espera.mjs` (`npm run guard:lista-de-espera`; puppeteer y navegador, fuera de la tanda). Mide la página de `dist/` y el panel de `public/` a 390×844 y 1280×800:
+  - A · el JPEG llega a 1600 px como mucho (4000×3000 → 1600×1200; 3000×4000 → 1200×1600; 800×600 se queda igual);
+  - B · las miniaturas cargan;
+  - C · la urgencia se guarda;
+  - D · los objetivos miden 44 px;
+  - E · nada desborda;
+  - F · hay un solo verde;
+  - G, H e I · el panel y su modal.
+  - **Contra la base:** no se corrió; su rojo se mide solo por mutación.
+  - **Con el código:** sale 0 (tres pasadas seguidas, y otra vez después del merge de main).
+  - **Por mutación:** 3 de 3 VIVAS, juzgadas por el meta-guard de la casa (`correr` y `aplicarUna` de `scripts/meta-guard-mutaciones.mjs`), con la base en 0 y el árbol restaurado. Cada una hace salir 1 al guard con la línea de su `cae`:
+    - A: la foto sube sin reducir → «tenía que llegar a 1600×1200»;
+    - D: «Es urgente» sin 44 px → ««Es urgente» mide»;
+    - I: los dos botones del modal en `btn-sm` → ««Cancelar» mide».
+  - **I, medido:** con un solo botón en `btn-sm` no cae, porque en la fila flex se estira al más alto. Y mis `min-height:44px` de ≤600 px sobraban (los pone la regla de la casa de ≤768 px), así que se quitaron.
+- **Capturas** (datos sintéticos, `@example.com`): `docs/master/evidencias/SCRUM-2063/pantalla/`, la página y el panel × 390 y 1280, tres momentos cada uno (12 PNG).
+
+**Aceptación → dónde se ve (A8):**
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Página /espera/:token con P1-P29 tal cual | test «la página pinta los textos firmados…», «la ventana…», «atendida (P27)…», «…«no disponible» (P29)»; capturas `pagina-*` |
+| La foto se reduce en el navegador a 1600 px JPEG | test «el guion reduce la foto a 1600 px…» y «no AGRANDA»; guard A (bytes reales que llegan al servidor) |
+| Miniaturas | guard B; captura `pagina-*-2-con-fotos` |
+| Interruptor de urgente con su motivo | test «el guion enseña el mensaje del servidor…»; guard C y D; captura `pagina-*-3-urgente-guardado` |
+| «Escribir a {Negocio}» solo con WhatsApp | test «atendida (P27)…» (sin `whatsappPhone` no hay botón); mutación 4 |
+| Tope de 10 fotos con P15 | test «atendida (P27)…; con 10 fotos, el botón dice P15» |
+| Apuntar en espera con su modal (admin) | tests «Apuntar en espera»…; guard G e I; capturas `panel-*-2/3-modal-apuntar*` |
+| Poner / Cambiar fecha (admin) | test ««Poner fecha» / «Cambiar fecha» mandan la ventana por el PATCH» |
+| Tarjeta: urgente, fotos, visita, días esperando | test «la tarjeta…»; guard H; captura `panel-*-1-lista` |
+| Mandar enlace por mi WhatsApp con P61 / Copiar enlace | test «el enlace: wa.me al número del cliente con P61, o «Copiar enlace» (P60); YaQu no envía» |
+| Apuntar, enlace y fecha solo de admin | test «apuntar, la fecha y el enlace son SOLO de admin…»; mutación 11 |
+| Pie preparado SIN texto | test de la página: `#espera-pie` vacío y ninguna «privacidad» |
+| 6 rutas y 2 campos fuera de `_sin-consumir-declarados.json` | `tests/scrum1185-*` en verde |
+| QA a 390 y 1280 | `npm run guard:lista-de-espera` (4 de 4) y las 12 capturas |
+
+**Decisiones mías, que se pueden revisar:**
+
+- `movil_no_valido` enseña P44, el mismo texto que `movil_requerido`.
+- Un error que la ficha no recoge se pinta como «Error al actualizar.», el texto que ya usa la vista.
+- **MI LECTURA:** P58/P59 eligen el número del cliente con `contactoDelCliente`: el móvil o, si no hay, el teléfono. Si no hay ninguno, «Copiar enlace». La ficha lo dice ahora en la descripción, no en el texto.
+- `merchantNegocio` en `/admin/me` no tiene test de servidor propio. Lo cubre la vista, por mutación, con un doble que devuelve `merchantNegocio` distinto de `merchantName`.
+- **Lista exacta de la superficie /espera, ampliada:** el test del paso ④ servidor (`tests/scrum2063-lista-de-espera-servidor.test.mjs`, del MISMO ticket y no un guard ajeno) fijaba 4 rutas públicas con `deepEqual`, y ahora son 7: la página y sus dos recursos.
+  - La lista sigue EXACTA: no se relaja.
+  - Por qué: la página tiene que vivir en `/espera/:token` y toda ruta pública se declara.
+  - OK del orquestador (regla 41), en un commit aparte que lo nombra (`09ba06a8c`).
+  - El caso que pidió como condición está en el test de pantalla, con su mutación: la página devuelve SOLO el HTML (sin datos del cliente, con la llave solo dentro de sus URLs y con `no-store`), y «js» y «css» no son una llave ni llegan a la base.
+- `public/dashboard/js/app.js` queda igual que la base: el nombre del negocio se lee de `/admin/me` y no de una global, para no mover la línea que ancla SCRUM-601.
+
+**El guard nuevo, declarado donde la casa lo pide** (listas de alta, que piden su entrada y su motivo; ninguna se relaja):
+
+- `tests/_guards-de-navegador-declarados.mjs` (SCRUM-522/970), en su propia línea al final, con el motivo en `tests/scrum522-guards-fuera-de-la-tanda.test.mjs`.
+- `tests/scrum548-peaje-package-json.test.mjs`, entre los guards cuyo destino no se deriva. Navega a un puerto efímero y a la ruta virtual `/__panel.html`, que solo usa él (medido con `git grep`).
+- `scripts/_sin-fila-declarados.json` (SCRUM-1480f, salida 2 de §3.3): SCRUM-2063 NO lleva etiqueta `area-…` (sus etiquetas son «S4», «equipo-luis», «esquema» y «mejoras-14dic», leídas en Jira el 21-dic-2026), así que el criterio no da un puesto y no se le da fila.
+
+**Rojos de la tanda que causó este PR, arreglados en MI código.** De guards solo se han tocado las listas de alta de arriba y la lista exacta de `/espera`, esta con OK:
+
+- SCRUM-1325: la expresión `/\{(\w+)\}/g` de `esperaPagina.ts` se declara como máquina.
+- SCRUM-553: extractores con la `>` pegada.
+- SCRUM-676: `<link>` leído por regex.
+- SCRUM-710b: varios elementos en una línea.
+- SCRUM-195/414: `new URL`.
+- SCRUM-258: `document` fuera de una cadena.
+- SCRUM-1603: una página sin `esperarFuentes`.
+- SCRUM-601: la línea ancla de `app.js`.
+
+**Avisos para quien venga detrás:**
+
+- **Sin aviso RGPD:** el pie queda vacío hasta que conteste el fundador (`rgpd-pagina-espera-21dic`). La página no se publica antes.
+- **A18 punto 1 (STOP del fundador, SCRUM-2113), sigue igual:** borrar un cliente no borra los adjuntos de sus solicitudes.
+- **Hallazgo, sin tocar (prohibido en este encargo):** el subtítulo de Solicitudes («Peticiones enviadas por clientes desde su portal.») y su texto de vacío ya no son del todo ciertos: las solicitudes llegan también del bot y a mano.
+- **Búsqueda por móvil con «+34»:** SCRUM-2112, carril S1.
+- **El puesto en la cola:** SCRUM-2111.
+
+## Paso ④ · pantalla, puesta al día con main (S4, 23-dic-2026) · misma rama y mismo PR (#3760)
+
+**Medido contra:** `origin/main` = `130f4c2f4663648786a19883501755764c0bfbeb` · 2026-12-23T01:48:26Z (cabecera `Date:` de GitHub).
+
+A9: sin fallo que generalice — solo se trae main; el único rojo (SCRUM-2031b) era del merge aún sin confirmar y pasó al confirmarlo.
+
+**Por qué:** el PR llevaba 93 commits de retraso y estaba en conflicto con main, así que no habría podido entrar al contestar el fundador. **No cambia nada de la pantalla.**
+
+- **Retenido en BORRADOR** (OK del orquestador): `pr-automatico.yml` arma el auto-merge con cada push de una persona, y GitHub no mezcla un borrador. Lo quita el orquestador cuando conteste el fundador (tarjeta `rgpd-pagina-espera-21dic`).
+- **Conflicto:** `tests/_guards-de-navegador-declarados.mjs`; se quedan los tres guards (el de este ticket, el de SCRUM-2031 y el de SCRUM-2125b). `docs/equipo/cicatrices/S4.md` se juntó solo.
+- **Contención:** en los seis ficheros que tocaron los dos lados, toda línea ausente del resultado ya estaba en la base o es un cambio de main (SCRUM-2031 en `styles.css`).
+- **Guard de navegador:** `npm run guard:lista-de-espera` sale 0, 4 de 4 casos (390×844 y 1280×800).
+
+## Paso ④ · pantalla, el enlace «Privacidad» del pie (S4, 23-dic-2026) · misma rama y mismo PR (#3760)
+
+**Medido contra:** `origin/main` = `141ab98a38b53c43d1866da24e914359ff610268` · 2026-12-23T02:11:55Z (cabecera `Date:` de GitHub).
+
+A9: sin fallo que generalice — se añade un enlace que la página ya tenía previsto, con su prueba en rojo antes.
+
+**Decisión del fundador:** tarjeta `rgpd-pagina-espera-21dic`, 2026-12-23T02:03:48.108Z (`eventos.log` del panel, línea 690), texto literal: «lo que recomiendes». La tarjeta recomendaba «una línea pequeña al pie, "Privacidad", que enlace a la página que ya existe (`/privacidad`)», sin texto nuevo. Con esto la página se puede publicar: el PR sale de borrador.
+
+**Skill UI:** no cargada · un solo enlace, con los tokens que la página ya usaba (`--muted`, `--ink`); la pantalla se hizo con la skill cargada (sección de arriba).
+
+- **Qué cambia:** el pie (`#espera-pie`) lleva `<a href="/privacidad">Privacidad</a>`, el mismo enlace que `precios.html`, y nada más. Mide 44 px de alto para el dedo. La página de «no disponible» (P29) no cambia.
+- **La llave no sale por el enlace:** la página ya llevaba `referrer: no-referrer`, y su prueba lo exige.
+- **Rojo antes:** el test de la página, 1 de 16 («el pie lleva el enlace «Privacidad» a /privacidad, y nada más»). **Después:** 16 de 16; con el servidor, el panel y SCRUM-514, 81 de 81.
+- **Mutación nueva** en `MUTACIONES_QUE_ME_TUMBAN` (el enlace apunta a otra página): tumba su test. Aplicada a mano sobre `dist/`, y restaurada.
+- **Guard de navegador:** `npm run guard:lista-de-espera` sale 0, 4 de 4, y ahora mide también «Privacidad» (44 px a 390 y a 1280). Capturas de la página actualizadas en `docs/master/evidencias/SCRUM-2063/pantalla/`.
