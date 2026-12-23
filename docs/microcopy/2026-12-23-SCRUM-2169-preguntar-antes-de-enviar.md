@@ -25,4 +25,4 @@ correo a…» (`CONFIRMAR_ENVIO_TEXTOS.que.justificante`).
 
 ## Lo que no cambia
 
-El resto de la frase y los dos botones son los de SCRUM-1656 comentario 23103 (`2026-12-02-SCRUM-1907-confirmar-envio.md`).
+El resto de la frase y los dos botones son los de SCRUM-1656 comentario 23103 (la ficha de SCRUM-1907).
