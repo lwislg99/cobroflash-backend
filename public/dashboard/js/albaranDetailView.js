@@ -618,6 +618,10 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // también lo que la lista le da a un estado que no conoce.
   const clasePildoraDeEstado = (estado) => (typeof window.claseDeEstadoDeAlbaran === 'function'
     ? window.claseDeEstadoDeAlbaran(estado) : 'status-pill status-pill-draft');
+  // SCRUM-1663 · la de facturación, con el COLOR que le da la lista (`claseCobro`, `albaranesView.js`):
+  // facturado en verde, en parte en ámbar.
+  const clasePildoraDeFacturacion = (valor) => (valor === 'facturado'
+    ? 'status-pill status-pill-accepted' : 'status-pill status-pill-pending');
   const chips = document.createElement('div');
   chips.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px';
   chips.innerHTML =
@@ -626,7 +630,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     // SCRUM-1375 · las mismas palabras que la fila «Facturación» de abajo. Un valor que no se
     // conoce no lleva píldora: la fila ya pinta su raya.
     (alb.estadoFacturacion !== 'sin_facturar' && textoDeFacturacion(alb.estadoFacturacion)
-      ? `<span class="status-pill status-pill-draft">${esc(textoDeFacturacion(alb.estadoFacturacion))}</span>` : '');
+      ? `<span class="${clasePildoraDeFacturacion(alb.estadoFacturacion)}">${esc(textoDeFacturacion(alb.estadoFacturacion))}</span>` : '');
   page.appendChild(chips);
 
   // ── SCRUM-356 (H2) · DÓNDE ESTÁ LA FIRMA, que no es lo mismo que «guardada» ──────────────
