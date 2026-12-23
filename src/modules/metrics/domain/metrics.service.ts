@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'; // SCRUM-1555: el tipo del recorte
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2046d
 import { prisma } from '../../../core/db/prisma';
+import { aceptadoSinFacturarDelNegocio } from '../../jobs/domain/aceptadoSinFacturar'; // SCRUM-2150
 import { estadoCobroFor } from '../../jobs/domain/job.service'; // SCRUM-24: mismo semáforo que la lista de Trabajos
 import { calcularEmbudoDelDueno, leerListasDelEmbudo, semanasHasta } from './embudoDelDueno'; // SCRUM-2100
 import { isFieldMember } from '../../../core/http/roleCapabilities'; // SCRUM-147
@@ -22,7 +23,7 @@ export async function getHomeMetrics(merchantId: number) {
     // A2.6 (Parte E): también el IMPORTE de los presupuestos vivos — el héroe
     // del Home es "dinero en juego" = pendiente de cobrar + esperando el sí.
     prisma.quote.aggregate({
-      where: { merchantId, status: 'sent' },
+      where: { merchantId, status: 'sent', archivedAt: null }, // SCRUM-2144: lo que enseña la lista, sin los archivados
       _sum: { total: true },
       _count: { id: true },
     }),
@@ -133,10 +134,11 @@ export async function getHomeMetrics(merchantId: number) {
   // ⚠️ El paso «Que tu cliente firme» mira `signatureUrl`, no `acceptedAt`: aceptar y FIRMAR no
   // son lo mismo, y el valor del paso está justo en la firma — es la prueba si el cliente dice
   // luego que no lo pidió.
-  const [conPrecios, conFirma, conCobro] = await Promise.all([
+  const [conPrecios, conFirma, conCobro, acceptedUninvoicedAmount] = await Promise.all([
     prisma.product.count({ where: { merchantId } }),
     prisma.quote.count({ where: { merchantId, signatureUrl: { not: null } } }),
     prisma.charge.count({ where: { merchantId, status: 'paid' } }),
+    aceptadoSinFacturarDelNegocio(prisma, merchantId), // SCRUM-2150
   ]);
 
   return {
@@ -156,6 +158,7 @@ export async function getHomeMetrics(merchantId: number) {
     pendingCount: pendingInvoices._count.id,
     quotesAwaiting: sentQuotes._count.id,
     awaitingAmount: Number(sentQuotes._sum.total ?? 0), // A2.6: € en presupuestos vivos
+    acceptedUninvoicedAmount, // SCRUM-2150: € aceptados y sin factura, los del pie de Trabajos (null = dos monedas)
     collectedThisMonth: Number(paidThisMonth._sum.total ?? 0),
     recentActivity: recentQuotes.map((q) => ({
       type: 'quote' as const,

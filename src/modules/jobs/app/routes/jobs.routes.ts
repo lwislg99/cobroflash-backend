@@ -21,7 +21,7 @@ import { facturableDelTrabajo } from '../../domain/facturableDelTrabajo'; // SCR
 import { facturarTrabajo } from '../../../invoicing/domain/facturaDelTrabajo'; // SCRUM-1980 (Fase 2)
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../domain/accesoAlTrabajo'; // SCRUM-1706: los tres ejes, también en `/:id`
 import { canTransition, estadoCobroFor, importeDeReferencia, JOB_TIPOS_OPERACION } from '../../domain/job.service';
-import { cuentaEnFacturas, facturasPorSuDocumento, juntarFacturas, type FacturaPorDocumento } from '../../domain/facturasPorSuDocumento'; // SCRUM-2015, SCRUM-2139
+import { cuentaEnFacturas, facturasPorSuDocumento, juntarFacturas, totalFacturadoDe, type FacturaDelDinero, type FacturaPorDocumento } from '../../domain/facturasPorSuDocumento'; // SCRUM-2015, SCRUM-2139
 import { facturasDeAlbaran } from '../../domain/facturasDeAlbaran'; // SCRUM-2016c
 import { recordAudit, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../../system/audit.service'; // SCRUM-66 · SCRUM-207 · SCRUM-206b
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo } from '../../../quotes/domain/billingPlan';
@@ -100,6 +100,7 @@ import {
 } from '../../domain/asignacionDeTrabajo';
 import { cambiosDelTrabajo, historialDelTrabajo } from '../../domain/historialDelTrabajo'; // SCRUM-2046
 import { decidirPaso, leerCompanero, type DecisionDePaso } from '../../domain/pasarTrabajo'; // SCRUM-2008
+import { filtroDeArchivados } from '../../domain/archivadoTrabajo'; // SCRUM-2127
 
 const router = Router();
 
@@ -387,47 +388,6 @@ async function quotesDeJob(job: any, refs?: JobRefs): Promise<Array<QuoteDelLote
 }
 
 /**
- * SCRUM-363 · lo FACTURADO del Trabajo: suma de sus facturas.
- *
- * Es el segundo candidato a importe de referencia, y existe porque el primero puede no estar: un
- * Trabajo sin presupuesto (SCRUM-51) no tiene `totalAceptado`, pero si se le ha emitido factura,
- * ESA es la cifra contra la que su cobro significa algo.
- *
- * 🔴 SCRUM-2016 p.2 · SIN LAS ANULADAS. Hasta aquí se sumaban todas, anuladas incluidas, porque lo
- * facturado solo decidía si HABÍA eje. Desde la opción A del fundador (c.23713) el eje es el MAYOR de lo
- * aceptado y lo facturado, y una anulada contada subiría «lo que falta por cobrar» con un dinero que
- * nadie debe. Es lo mismo que suma la pantalla (`facturasVigentes`, jobCobroHuecos.js, SCRUM-1272): la
- * R1 viene con el total negado y netea su original sola; la anulada se salta.
- *
- * 🔴 SCRUM-2015 → SCRUM-2016 · ENTRAN TODAS LAS DEL TRABAJO (`facturasDelTrabajo`), no solo las de
- * presupuesto. SCRUM-2015 las dejó fuera a propósito porque el COBRADO no veía las de parte y trabajo,
- * y dejó escrito que cuando las viera esta función las recibiría en las dos llamadas. SCRUM-2016 p.1
- * (#3627) hizo que `recalcJobCobradoForJob` las sume: ya las ve. Lo fijan
- * `tests/scrum2015-factura-en-la-ficha` (el trabajo sin presupuesto) y `tests/scrum2016b-…`.
- *
- * 🔴 SCRUM-2016c · DE CADA FACTURA, LO QUE ES DE ESTE TRABAJO (`parteDelTrabajo`), y el total solo si no
- * hay reparto. Una recapitulativa sumada entera en cada trabajo contaría el mismo dinero varias veces. Se
- * suma en `Decimal`: con `Number`, el céntimo de coma flotante haría «Parcial» un trabajo cobrado entero.
- */
-interface FacturaDelDinero {
-  id: number;
-  status: string;
-  total: Prisma.Decimal | string | number;
-  createdAt: Date;
-  type: string;
-  /** Solo en las de albarán (`facturasDeAlbaran`): lo que cuenta en este trabajo. */
-  parteDelTrabajo?: Prisma.Decimal;
-}
-function totalFacturadoDe(facturas: FacturaDelDinero[]): number {
-  let total = new Prisma.Decimal(0);
-  for (const inv of facturas) {
-    if (String(inv?.status ?? '').toLowerCase() === 'annulled') continue;
-    total = total.plus(inv?.parteDelTrabajo ?? inv?.total ?? 0);
-  }
-  return total.toNumber();
-}
-
-/**
  * SCRUM-1671 · lo que la ficha pide de cada PARTE del trabajo. SCRUM-2015 · y de aquí sale también
  * qué facturas marcan esos partes (`invoiceId`).
  */
@@ -617,6 +577,7 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     // `null` en los trabajos anteriores: no se copia nada de `notes`, que se escribieron como privadas.
     queHayQueHacer: job.queHayQueHacer ?? null,
     createdAt: job.createdAt,
+    archivedAt: job.archivedAt ?? null, // SCRUM-2127: null = no archivado
     // SCRUM-10: campos del contenedor "Trabajo". Fallback a derivado para Jobs
     // anteriores (titulo/totalAceptado null) → sin cambiar el comportamiento visible.
     // 🔴 SCRUM-651 · el CRITERIO del titulo vive en `tituloDeTrabajo`, no aqui: en linea solo se
@@ -1009,7 +970,10 @@ router.get('/', async (req, res) => {
       merchantId: number;
       operarioId?: number | null;
       OR?: Array<{ operarioId?: number | null; assignedUserId?: number | null }>;
+      archivedAt?: { not: null } | null;
     } = { merchantId: req.merchantId };
+    // SCRUM-2127 · fuera los archivados; `?archivados=1` trae SOLO ésos. El recorte por rol va igual en los dos.
+    where.archivedAt = filtroDeArchivados(req.query.archivados);
     const restringido = seesOnlyOwnJobs(req.userRole);
     // SCRUM-650 (T1) paso B · LOS TRES EJES. El tercero —la tabla puente— no es cosmetico: sin el,
     // un tecnico asignado por la tabla NUEVA no veria su trabajo, que es literalmente el defecto
@@ -1229,7 +1193,21 @@ router.get('/:id/facturable', requireRole('admin'), async (req, res) => {
       select: { id: true, quoteId: true, customerId: true },
     });
     if (!job) return res.status(404).json({ error: 'not_found' });
-    return res.json(await facturableDelTrabajo(req.merchantId!, job));
+    // SCRUM-2086 · el aviso suma ENTERA una recapitulativa de varios trabajos: aquí se le quita lo que es de
+    // los otros. En la ruta y no en `facturableDelTrabajo()`: a esa la llama el emisor antes de emitir (regla 40).
+    // Solo las que ella ha contado: ni anuladas ni rectificativas.
+    const [facturable, deAlbaran] = await Promise.all([
+      facturableDelTrabajo(req.merchantId!, job),
+      facturasDeAlbaran(prisma, [{ id: job.id, merchantId: req.merchantId! }]),
+    ]);
+    const deOtrosTrabajos = (deAlbaran.get(job.id) ?? [])
+      .filter((f) => f.status !== 'annulled' && f.rectifiesId == null)
+      .reduce((s, f) => s.plus(f.total).minus(f.parteDelTrabajo), new Prisma.Decimal(0));
+    const ya = facturable.yaFacturadoDelTrabajo;
+    return res.json({
+      ...facturable,
+      yaFacturadoDelTrabajo: { ...ya, importe: new Prisma.Decimal(ya.importe).minus(deOtrosTrabajos).toNumber() },
+    });
   } catch (err: any) {
     console.error('[GET /admin/jobs/:id/facturable]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });

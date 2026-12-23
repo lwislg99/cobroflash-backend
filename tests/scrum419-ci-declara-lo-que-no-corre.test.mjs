@@ -137,6 +137,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // contra el parte que nace y las puertas). Necesita banco: crea una factura de verdad y lo que mide es el
   // cerrojo del MOTOR. La lógica y las mutaciones, en la mitad determinista (corre siempre).
   'scrum2007-eliminar-trabajo-vacio.test.mjs': 5,
+  // SCRUM-2127: archivar un trabajo facturado, con la factura y el presupuesto de verdad en la tabla para medir que
+  // no cambian. La lógica, la puerta del rol y las mutaciones, en la mitad determinista (corre siempre).
+  'scrum2127-archivar-trabajo.test.mjs': 2,
   // SCRUM-2013: la carrera borrar-contra-crear (parte, albarán, gasto, gasto enlazado, adicional, foto, y al revés).
   // Necesita banco: lo que mide es que el `FOR KEY SHARE` del creador choca con el `FOR UPDATE` del borrado en el
   // MOTOR, con dos transacciones de verdad. El censo de creadores y el cerrojo, en la mitad determinista (corre siempre).
@@ -277,7 +280,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // la tenencia y el desvínculo de quien apuntara al fusionado como su empresa. SCRUM-1291 sube de
   // 4 a 5: las direcciones de obra (`customer_sites`, FK RESTRICT) — el defecto era que el MOTOR
   // rechazaba el `DELETE`, y eso sólo lo prueba un Postgres de verdad.
-  'scrum1057b-fusion-clientes-postgres.test.mjs': 5,
+  // SCRUM-1775b: 5 -> 6. Los documentos del cliente no tienen FK y sus bytes son bytea: que se lean desde el
+  // principal despues de fusionar solo lo dice Postgres. La mitad sin base va en scrum1291 (casos 6 y 7).
+  'scrum1057b-fusion-clientes-postgres.test.mjs': 6,
   // SCRUM-1103: la cadena entera de la retención practicada (alta → se lee de vuelta con su
   // precisión Decimal → la LISTA la trae → `updateExpense` corrige sin borrar) y su control
   // negativo. Necesita banco porque lo que prueba es que el ALTER ya aplicado y el dominio

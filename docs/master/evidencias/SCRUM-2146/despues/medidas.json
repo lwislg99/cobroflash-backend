@@ -1,0 +1,72 @@
+{
+ "abierto-390": {
+  "sobraAncho": 0,
+  "filas": [
+   "Operario QA 332x44",
+   "María de los Ángeles Fernández-Villaverde Etxeberria 332x44",
+   "Luis 332x44"
+  ],
+  "hueco": {
+   "valor": "Paco el de siempre",
+   "pista": "Nombre (varios, con comas)",
+   "caja": "332x44",
+   "rotulo": "Otro que no está en la lista"
+  },
+  "resumen": "Paco el de siempre",
+  "enviadas": []
+ },
+ "elegido-390": {
+  "sobraAncho": 0,
+  "filas": [
+   "Operario QA 332x44 marcado",
+   "María de los Ángeles Fernández-Villaverde Etxeberria 332x44",
+   "Luis 332x44 marcado"
+  ],
+  "hueco": {
+   "valor": "Paco el de siempre, Ayudante nuevo",
+   "pista": "Nombre (varios, con comas)",
+   "caja": "332x44",
+   "rotulo": "Otro que no está en la lista"
+  },
+  "resumen": "Operario QA, Luis, Paco el de siempre, Ayudante nuevo",
+  "enviadas": [
+   "{\"tecnicos\":[\"Operario QA\",\"Paco el de siempre\"]}",
+   "{\"tecnicos\":[\"Operario QA\",\"Luis\",\"Paco el de siempre\",\"Ayudante nuevo\"]}"
+  ]
+ },
+ "abierto-1280": {
+  "sobraAncho": 0,
+  "filas": [
+   "Operario QA 206x65",
+   "María de los Ángeles Fernández-Villaverde Etxeberria 206x65",
+   "Luis 206x65"
+  ],
+  "hueco": {
+   "valor": "Paco el de siempre",
+   "pista": "Nombre (varios, con comas)",
+   "caja": "830x44",
+   "rotulo": "Otro que no está en la lista"
+  },
+  "resumen": "Paco el de siempre",
+  "enviadas": []
+ },
+ "elegido-1280": {
+  "sobraAncho": 0,
+  "filas": [
+   "Operario QA 206x65 marcado",
+   "María de los Ángeles Fernández-Villaverde Etxeberria 206x65",
+   "Luis 206x65 marcado"
+  ],
+  "hueco": {
+   "valor": "Paco el de siempre, Ayudante nuevo",
+   "pista": "Nombre (varios, con comas)",
+   "caja": "830x44",
+   "rotulo": "Otro que no está en la lista"
+  },
+  "resumen": "Operario QA, Luis, Paco el de siempre, Ayudante nuevo",
+  "enviadas": [
+   "{\"tecnicos\":[\"Operario QA\",\"Paco el de siempre\"]}",
+   "{\"tecnicos\":[\"Operario QA\",\"Luis\",\"Paco el de siempre\",\"Ayudante nuevo\"]}"
+  ]
+ }
+}

@@ -134,15 +134,47 @@ test('SCRUM-2140 · un presupuesto suyo ARCHIVADO no entra en el globo: su lista
   assert.equal(await globo(tecnico(ANA)), 4, '🔴 el globo cuenta un presupuesto archivado que la lista no enseña');
 });
 
-test('SCRUM-2140 · control: ningún globo del administrador cambia, y los otros dos del Técnico tampoco', async () => {
-  // 7 = todos los enviados del negocio, el archivado incluido: la cifra de `/home` antes de este cambio.
+test('SCRUM-2144 · 🔴 el globo del administrador cuenta lo mismo que su lista de enviados: sin los archivados', async () => {
+  const lista = await idsDeSuLista(ADMIN);
+  assert.deepEqual(lista, [1, 2, 3, 4, 5, 6], '🔴 CIEGO: su lista no enseña todos los enviados del negocio');
+  assert.deepEqual(await idsDeSuLista(ADMIN, '&archivados=1'), [8], '🔴 CIEGO: no hay enviado archivado que contar');
   const home = await pedir(ADMIN, '/admin/metrics/home');
-  assert.deepEqual([home.pendingCount, home.quotesAwaiting, home.pendingRequests], [6, 7, 1], '🔴 ha cambiado un globo del administrador');
+  assert.equal(home.quotesAwaiting, lista.length, `🔴 el globo dice ${home.quotesAwaiting} y su lista enseña ${lista.length}`);
+  // El importe de «Tienes en juego» va con los mismos presupuestos (10 € cada uno en el doble).
+  assert.equal(home.awaitingAmount, lista.length * 10, '🔴 el importe suma presupuestos que el recuento no cuenta');
+});
+
+test('SCRUM-2144 · el archivado vuelve a contar si se desarchiva; si el cliente lo acepta vuelve a la lista, pero ya no espera respuesta', async () => {
+  const fila = PRESUPUESTOS.find((q) => q.id === 8);
+  const original = { ...fila };
+  const enLista = async () => (await pedir(ADMIN, '/admin/quotes')).some((q) => q.id === 8);
+  const espera = async () => (await pedir(ADMIN, '/admin/metrics/home')).quotesAwaiting;
+  try {
+    assert.deepEqual([await enLista(), await espera()], [false, 6]);
+    fila.archivedAt = null; // desarchivar
+    assert.deepEqual([await enLista(), await espera()], [true, 7]);
+    fila.status = 'accepted'; // lo que escribe la decisión del cliente: `accepted` y sin archivar
+    assert.deepEqual([await enLista(), await espera()], [true, 6]);
+  } finally {
+    Object.assign(fila, original);
+  }
+});
+
+test('SCRUM-2140 · control: los otros globos no cambian, ni los del administrador ni los del Técnico', async () => {
+  // Decía 7, el archivado incluido. Desde SCRUM-2144 son 6 por decisión: lo mira el caso de arriba.
+  const home = await pedir(ADMIN, '/admin/metrics/home');
+  assert.deepEqual([home.pendingCount, home.quotesAwaiting, home.pendingRequests], [6, 6, 1], '🔴 ha cambiado un globo del administrador');
   const inicio = await pedir(tecnico(BLAS), '/admin/metrics/inicio');
   assert.deepEqual([inicio.pendingCount, inicio.pendingRequests], [6, 1]);
 });
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'src/modules/metrics/domain/metrics.service.ts',
+    de: "status: 'sent', archivedAt: null }, // SCRUM-2144",
+    a: "status: 'sent' },",
+    cae: 'SCRUM-2144 · 🔴 el globo del administrador cuenta lo mismo que su lista de enviados: sin los archivados',
+  },
   {
     fichero: 'src/modules/metrics/domain/metrics.service.ts',
     de: '...(recorte ? { AND: [recorte] } : {}), // el globo de Presupuestos',

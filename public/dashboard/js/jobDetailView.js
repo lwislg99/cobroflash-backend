@@ -977,18 +977,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   cita.textContent = cuandoCita ? `Cita: ${cuandoCita}` : '';
   cita.style.display = cuandoCita ? '' : 'none';
 
-  // SCRUM-57: "Responsable" en la cabecera = autoría del operario (job.operario, ya en el
-  // serializer tras SCRUM-22). Si el Trabajo es del propietario (operario null), el nombre del
-  // NEGOCIO — que se trae de /admin/merchant (window.appUserName NO vale: es el usuario logueado).
-  let responsableName = job.operario?.name || null;
-  if (!responsableName) {
-    try {
-      const m = await apiRequest('/admin/merchant');
-      responsableName = m?.name || m?.legalName || 'Propietario';
-    } catch { responsableName = 'Propietario'; }
-  }
-  // SCRUM-318 (G3): el nombre se sigue resolviendo igual, pero se pinta en el rail (bloque
-  // RESPONSABLE). En la cabecera competía con el título y con la acción primaria.
+  // SCRUM-2029 · RESPONSABLE (bloque del rail) dice los ASIGNADOS, o «Sin asignar»: lo mismo que la línea
+  // «Quién lo ejecuta» y que la lista. Antes decía quién lo creó (`job.operario`, SCRUM-57), y el mismo
+  // trabajo tenía dos responsables en la misma pantalla. El dato sigue llegando; aquí ya no se pinta.
+  const responsableName = resumenDeQuien({ nombres: nombresDeAsignados(job.asignados) });
 
   const cur = job.quote?.currency || 'EUR';
   const aceptado = Number(job.totalAceptado || 0);
@@ -1772,9 +1764,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // motor, la tabla `job_assignees` y el filtro de los tres ejes ya estaban en producción: lo que
   // faltaba era el sitio donde el jefe los mete sin tener que elegir a uno y apañarse.
   //
-  // ⚠️ NO ES EL BLOQUE «RESPONSABLE» del rail. Aquél pinta `job.operario` — la AUTORÍA, congelada
-  // al aceptar el presupuesto (SCRUM-52). Esto es QUIÉN EJECUTA (SCRUM-10). Un presupuesto lo
-  // redacta uno y lo ejecutan tres, y mezclarlos es el fallo que este bloque tiene prohibido.
+  // ⚠️ NO ES LA AUTORÍA (`job.operario`, congelada al aceptar el presupuesto, SCRUM-52). Esto es QUIÉN
+  // EJECUTA (SCRUM-10): un presupuesto lo redacta uno y lo ejecutan tres. Desde SCRUM-2029 el bloque
+  // «RESPONSABLE» del rail dice lo mismo que esto, en solo lectura.
   //
   // Va en «Datos» y no en el rail: el rail es contexto de SOLO LECTURA (patrón B2, regla 4) y su
   // guard prohíbe que cree un `input`. Aquí se ESCRIBE.
@@ -1838,7 +1830,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
 
         sel.casillas.forEach((casilla) => {
           casilla.addEventListener('change', async () => {
-            const antes = sel.casillas.map((c) => c.checked);
+            // El navegador ya ha cambiado ESTA casilla: lo de antes es su contrario (SCRUM-2029).
+            const antes = sel.casillas.map((c) => (c === casilla ? !c.checked : c.checked));
             try {
               // El cuerpo lo arma el módulo: manda SIEMPRE `assignedUserIds` (la lista), que es la
               // que puede llevar tres. Nunca `operarioId`.
@@ -3135,6 +3128,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         const conIvaAlDiez = inv.conIvaAlDiez === true;
         let selMetodo = null;
         let errorMetodo = null;
+        let inpFechaCobro = null; // SCRUM-1832 · la fecha de cobro, con la pieza de SCRUM-1618
         // Marcar como PAGADA → PUT /admin/invoices/:id/status. Verificación de importe A21.2:
         // si el importe recibido no cuadra → payment-anomaly y la factura NO se marca pagada.
         const marcarBtn = mkBtn('Marcar como PAGADA', async () => {
@@ -3164,9 +3158,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
           }
           try {
             // SCRUM-1804 · el método viaja SOLO si se eligió (`cuerpoConMetodo`); sin selector, el de siempre.
-            const cuerpoPagada = selMetodo && typeof window.cuerpoConMetodo === 'function'
+            let cuerpoPagada = selMetodo && typeof window.cuerpoConMetodo === 'function'
               ? window.cuerpoConMetodo({ status: 'paid' }, selMetodo)
               : { status: 'paid' };
+            // SCRUM-1832 · la fecha, con la misma regla: solo si se escribió. Cuál vale lo dice el servidor.
+            if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpoPagada = window.cuerpoConFechaDeCobro(cuerpoPagada, inpFechaCobro);
             await apiRequest(`/admin/invoices/${inv.id}/status`, { method: 'PUT', body: JSON.stringify(cuerpoPagada) });
             refresh(); // el semáforo/barra/timeline actualizados = feedback (como invoice-detail)
           } catch (e) {
@@ -3356,6 +3352,14 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
                   && window.avisoDeEfectivoVisible(true, window.metodoElegido(selMetodo), inv.metodosConAvisoIvaAlDiez));
               });
             }
+          }
+          // SCRUM-1832 · la fecha de cobro, debajo del método si lo hay (mismo orden que la ficha de
+          // factura) y en toda factura pendiente: no depende del IVA. Textos: `COPY_FECHA_DE_COBRO`.
+          if (String(inv.status).toLowerCase() === 'pending' && typeof window.pintarFechaDeCobro === 'function') {
+            const zonaFecha = document.createElement('div');
+            zonaFecha.className = 'job-doc-row__aviso';
+            acts.parentNode.insertBefore(zonaFecha, acts);
+            inpFechaCobro = window.pintarFechaDeCobro(zonaFecha, { id: 'fecha-cobro-inv-' + inv.id });
           }
           acts.appendChild(marcarBtn);
           if (bizumBtn) acts.appendChild(bizumBtn);
