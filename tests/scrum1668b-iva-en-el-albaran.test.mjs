@@ -17,7 +17,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'src/modules/jobs/app/routes/albaranPublicVista.ts',
     de: "ivaPorTipoAlbaran(filas as AlbaranLinea[])",
     a: "[]",
-    cae: 'SCRUM-1668b · la página pinta un renglón de IVA por tipo',
+    cae: 'SCRUM-1668b · la página pinta un renglón de IVA por tipo, entre Base y Total',
   },
 ];
 
