@@ -14,6 +14,7 @@
  * no tiene trabajo. El fallo no tiene texto firmado, así que el bloque se queda vacío (no ocupa).
  */
 async function pintarTrabajoDeHoy(zona) {
+  trabajosSinCerrarDelInicio = undefined; // SCRUM-2026: lo que dijo la visita anterior ya no vale
   if (!zona || typeof pintarCifrasDeLaLista !== 'function') return;
   let jobs;
   try {
@@ -24,6 +25,36 @@ async function pintarTrabajoDeHoy(zona) {
   if (!Array.isArray(jobs)) return;
   pintarCifrasDeLaLista(zona, jobs);
   zona.querySelectorAll('.jobs-cifra-dinero').forEach((cifra) => cifra.remove());
+  trabajosSinCerrarDelInicio = contarTrabajosSinCerrar(jobs);
+  pintarPrecargaEnHome();
+}
+
+/**
+ * SCRUM-2026 · LA FRANJA DE LA PRECARGA SÓLO AFIRMA LO QUE ALGUIEN HA MEDIDO.
+ *
+ * El texto firmado de SCRUM-357 dice dos cosas: «No hay nada que llevarte» y «no tienes trabajos
+ * abiertos ni agendados». La primera la mide la precarga (cero albaranes por firmar). La segunda NO:
+ * `GET /admin/precarga` cuenta ALBARANES emitidos de los trabajos de hoy, de mañana o tocados en los
+ * últimos 7 días, no trabajos. Medido en yaqu.app el 21-dic con la cuenta 46: precarga vacía y 18
+ * trabajos sin cerrar, y la franja salía encima de «Para hoy · 1 trabajo».
+ *
+ * Quien sí sabe si hay trabajos sin cerrar es la lista que este mismo Inicio pide para «Para hoy».
+ * Aquí se guarda lo que dijo: un número si llegó entera, y `undefined` si no se sabe (no ha llegado,
+ * ha fallado o viene cortada en su tope). «Sin cerrar» es lo mismo que usa la precarga
+ * (`ESTADO_CERRADO` negado, precarga.service.ts): un estado nuevo cuenta como abierto, y así nunca se
+ * afirma de más.
+ */
+let trabajosSinCerrarDelInicio;
+
+/** `GET /admin/jobs` corta en 200 filas (`take: 200`, jobs.routes.ts). */
+const TOPE_DE_LA_LISTA_DE_TRABAJOS = 200;
+
+function contarTrabajosSinCerrar(jobs) {
+  if (!Array.isArray(jobs)) return undefined;
+  const n = jobs.filter((j) => (j && j.status) !== 'cerrado').length;
+  // 200 cerrados no dicen nada del 201: una lista cortada sin ninguno abierto no prueba que no los haya.
+  if (n === 0 && jobs.length >= TOPE_DE_LA_LISTA_DE_TRABAJOS) return undefined;
+  return n;
 }
 
 // SCRUM-1762c · donde el Inicio decía «Cotizaciones», el MISMO literal que el menú: `appLocale.quotePlural`
@@ -312,13 +343,22 @@ window.pintarDesalojoEnHome = pintarDesalojoEnHome;
  * estaba, la pinta esta llamada. Lo único que importa es que acabe en pantalla por los dos.
  *
  * No lanza nunca: sin caja o sin `pintarPrecarga` no hace nada, y `pintarPrecarga` es puro.
+ *
+ * 🔴 SCRUM-2026 · «NO HAY NADA QUE LLEVARTE» SÓLO SE PINTA CUANDO SU SEGUNDA MITAD ES CIERTA: la
+ * lista de trabajos de este Inicio llegó y no trae ninguno sin cerrar. Con alguno abierto, o sin
+ * saberlo, la franja no afirma nada (sin texto nuevo). «Llevas N» y «No hemos podido» no pasan por
+ * aquí: los dos dicen sólo lo que la precarga mide. Cuando llega la lista, `pintarTrabajoDeHoy` repinta.
  */
 function pintarPrecargaEnHome(resultado) {
   const caja = document.getElementById('home-precarga');
   if (!caja || typeof window.pintarPrecarga !== 'function') return;
-  caja.innerHTML = window.pintarPrecarga(
-    resultado !== undefined ? resultado : window.precargaUltimoResultado,
-  );
+  const medida = resultado !== undefined ? resultado : window.precargaUltimoResultado;
+  const nada = window.NADA_QUE_PRECARGAR || 'NADA_QUE_PRECARGAR';
+  if (medida && medida.estado === nada && trabajosSinCerrarDelInicio !== 0) {
+    caja.innerHTML = '';
+    return;
+  }
+  caja.innerHTML = window.pintarPrecarga(medida);
 }
 window.pintarPrecargaEnHome = pintarPrecargaEnHome;
 

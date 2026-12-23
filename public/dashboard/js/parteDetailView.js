@@ -3844,6 +3844,8 @@
   window.PARTE_TEXTOS = TEXTOS;
   window.parteLineasOCeguera = lineasOCeguera;
   window.parteCuerpoDeCampo = cuerpoDeCampo;
+  // SCRUM-2046 · la duración del Historial del trabajo se escribe como aquí, sin copiar el formato.
+  window.parteEnHorasYMinutos = enHorasYMinutos;
   // SCRUM-1939 · para el banco de pruebas: el cable del tiempo y la regla de no firmar corriendo.
   window.parteAtarElTiempo = atarElTiempo;
   window.parteElTiempoImpideFirmar = elTiempoImpideFirmar;
