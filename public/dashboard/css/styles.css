@@ -2226,6 +2226,10 @@ table + .firma-albaran-grupo { margin-top: 12px; }
   .quote-line__actions, .quote-line__ajustes { grid-column: auto; }
   .quote-line__actions { justify-content: flex-start; justify-self: auto; }
   .quote-line__ajustes.is-de-siempre { display: block; visibility: hidden; } /* SCRUM-915h: el hueco */
+  /* SCRUM-2033 · «TOTAL · IVA INCLUIDO» parte en dos renglones al ancho mínimo de su columna, como «TOTAL DEL
+     APARTADO» más abajo. Sin tope, una línea con IVA corría sus columnas respecto a la de al lado sin IVA:
+     43 px a 1920 y a 2560, y el ⋯ 22 px a 768 y a 1024 (medido en navegador). */
+  .quote-line:not(.quote-line--apartado) > .quote-line__totalwrap > .quote-line__label { max-width: 96px; }
 }
 
 /* ≥880 px de línea: vuelve la fila ÚNICA de SCRUM-139 F4, con la densidad de la tabla. La
@@ -5551,6 +5555,17 @@ textarea.parte-linea-desc {
   .modal-body div:has(> .alb-precio-field) > .input:first-child { padding-inline: 8px; }
 }
 /* ══ fin S4 · SCRUM-1745 ══ */
+/* SCRUM-1753 · LA MISMA HOJA A ESCRITORIO, SOLO CON LOS PRECIOS A LA VISTA. Medido a 1280: la hoja mide
+   520 px y con cinco campos en un renglón el Concepto enseñaba 94 px de un texto que pide 198. Se reparte
+   como en móvil: Concepto y «✕» arriba; cantidad, unidad, precio e IVA debajo. Sin precios no cambia nada:
+   el JS los esconde con `display: none` EN LÍNEA, y por eso se pregunta por el estilo. Lo vigila el
+   control H de `npm run guard:hojas-del-trabajo-44`. */
+@media (min-width: 769px) {
+  .modal-body div:has(> .alb-precio-field:not([style*="display: none"])) { margin-bottom: 16px !important; }
+  .modal-body div:has(> .alb-precio-field:not([style*="display: none"])) > .input:first-child { order: 0; flex: 1 1 calc(100% - 50px) !important; }
+  .modal-body div:has(> .alb-precio-field:not([style*="display: none"])) > button { order: 1; }
+  .modal-body div:has(> .alb-precio-field:not([style*="display: none"])) > .input:not(:first-child) { order: 2; }
+}
 /* Las tres fichas del tipo: 48 px de alto y la ficha entera recibe el toque. */
 .parte-tipo .parte-tipo-ficha {
   display: inline-flex;
