@@ -134,3 +134,30 @@ Mutaciones: catálogo → `tests/scrum2155t-correo-a-la-vista.test.mjs` (5 en `M
 | Enviado, rebotado, sin correo y dos intentos en los dos órdenes | `tests/scrum2155t-correo-a-la-vista.test.mjs` |
 | Capturas a 390 y 1280 | `scripts/capturas-2155-fichas.mjs`, los casos `correo-*` |
 | Visto en yaqu.app | NO HECHO → S4, al desplegar: en +qa solo existe el caso sin correo |
+
+## SCRUM-2155u · S4 · un WhatsApp fallido no da «Enviada» por hecha
+
+**Medido contra:** `origin/main` = `b186d22cd639b67e1d279239f488478040293842` · 2026-12-23T21:01:22Z (hora de GitHub). La rama
+sale de la 2155t (`8291e847d`).
+
+A9: comprobación → `tests/scrum2155u-whatsapp-que-no-llego.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2155u-whatsapp-que-no-llego.test.mjs` (3 en `MUTACIONES_QUE_ME_TUMBAN`, las 3 caen).
+
+**Skill UI:** cargada
+
+**El hueco que dejó la 2155t, y que cierra esta rama.** La ficha recibe en `waDelivery` solo el ÚLTIMO WhatsApp. Con uno
+entregado, un reenvío fallido y además el correo rebotado, la 2155t pinta «Enviada» sin hacer, y al cliente sí le llegó.
+
+**Qué entra.**
+- `GET /admin/quotes/:id` añade `whatsappEnviado` (sí o no): si algún WhatsApp de ese presupuesto salió. Solo lectura,
+  filtrado por empresa. «Salió» es `SENT_OR_MORE`, la regla que ya usa la factura.
+- Un WhatsApp fallido se trata como un correo rebotado: si es lo único que consta, «Enviada» no se da por hecha.
+
+**Qué no cambia.** Ni envíos, ni el registro de WhatsApp, ni el estado guardado, ni el esquema, ni un texto. El primer límite
+de la 2155t deja de valer; el segundo sigue.
+
+| aceptación | dónde se ve |
+|---|---|
+| Otra empresa, entregado con reenvío fallido, y además con el correo rebotado | `tests/scrum2155u-whatsapp-que-no-llego.test.mjs`, por la app entera |
+| Visto en yaqu.app | NO HECHO → S4, al desplegar |

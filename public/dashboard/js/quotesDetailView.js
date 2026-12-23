@@ -1981,12 +1981,14 @@ function buildStatusTimeline(quote) {
   // estado que no esté en la tabla (`QUOTE_STATES`) no demuestra nada.
   const trasEnviar = (window.QUOTE_STATES || ['sent']).includes(st)
     && !['draft', 'pending_approval', 'accepted', 'rejected'].includes(st);
-  const porWhatsApp = ['sent', 'delivered', 'read'].includes(waSt)
+  const porWhatsApp = quote.whatsappEnviado === true || ['sent', 'delivered', 'read'].includes(waSt)
     || ((accepted || rejected) && d.decisionChannel === 'whatsapp');
-  // Si lo único que consta es un correo rebotado, al cliente no le ha llegado, diga lo que diga el estado.
-  const soloRebotes = ultimoCorreoRebotado(quote) && quote.correoEnviado !== true && !porWhatsApp;
-  const sent = !soloRebotes && (quote.correoEnviado === true || trasEnviar || porWhatsApp);
-  const tocaEnviar = st === 'draft' || (st === 'sent' && soloRebotes);
+  // Si lo único que consta es un correo rebotado o un WhatsApp fallido, al cliente no le ha llegado, diga lo
+  // que diga el estado.
+  const noLlego = ultimoCorreoRebotado(quote) || waSt === 'failed';
+  const soloFallos = noLlego && quote.correoEnviado !== true && !porWhatsApp;
+  const sent = !soloFallos && (quote.correoEnviado === true || trasEnviar || porWhatsApp);
+  const tocaEnviar = st === 'draft' || (st === 'sent' && soloFallos);
 
   const steps = [
     { label: 'Creada', icon: '📝', state: 'done', date: fmtD(quote.createdAt) },

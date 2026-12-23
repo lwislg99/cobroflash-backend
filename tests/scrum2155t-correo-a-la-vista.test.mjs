@@ -15,7 +15,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "quote.ultimoCorreo.status === 'rebotado';", a: 'false;',
     cae: 'SCRUM-2155 · rebotado: la etiqueta y la frase firmada, y «Enviada» no se da por hecha' },
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'ultimoCorreoRebotado(quote) && quote.correoEnviado !== true && !porWhatsApp;', a: 'ultimoCorreoRebotado(quote) && !porWhatsApp;',
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'noLlego && quote.correoEnviado !== true && !porWhatsApp;', a: 'noLlego && !porWhatsApp;',
     cae: 'SCRUM-2155 · entregado y después rebotado: se avisa del último, y «Enviada» sigue hecha' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: '(quote.correoEnviado === true || trasEnviar || porWhatsApp)', a: '(trasEnviar || porWhatsApp)',
     cae: 'SCRUM-2155 · enviado por correo y aceptado desde la oficina: «Enviada» sale hecha' },
