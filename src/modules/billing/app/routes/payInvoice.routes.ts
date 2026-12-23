@@ -8,6 +8,7 @@ import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
 import { documentNotFoundHtml } from '../../../../core/http/publicNotFound';
 import { comercioSuprimido } from '../../domain/comercioSuprimido'; // SCRUM-1573b
+import { cobroDeFacturaAnulada } from '../../domain/cobroDeFacturaAnulada'; // SCRUM-2191
 import { esc, formatMoneyEs, parseToken } from '../../../../core/utils/utils';
 import { PAGO_JS, RUTA_PAGO_JS, cacheDelGuionDePago, etiquetaGuionDePago } from './pagoNavegador'; // SCRUM-1647 (CSP paso 2)
 import { cssDeHoja, RUTA_PAGO_CSS, cacheDelEstiloDePago, etiquetaEstiloDePago, paginaDeEstilo } from './pagoEstilo'; // SCRUM-1723 (style-src 'self')
@@ -57,6 +58,7 @@ router.get('/invoice/:token', async (req, res) => {
   if (charge.status === 'paid' || charge.status === 'expired' || charge.status === 'cancelled') {
     return res.redirect(303, `/recibo/${token}`);
   }
+  if (await cobroDeFacturaAnulada(charge)) return res.status(404).send(documentNotFoundHtml()); // SCRUM-2191
 
   // Nº de factura asociada (si existe), para dar contexto. SCRUM-1787h: también sus líneas y su total,
   // y SIEMPRE del comercio del cobro: sin `merchantId`, una factura de otro comercio con el mismo

@@ -5,6 +5,7 @@ import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
 import { documentNotFoundHtml } from '../../../../core/http/publicNotFound';
 import { comercioSuprimido } from '../../domain/comercioSuprimido'; // SCRUM-1573b
+import { cobroDeFacturaAnulada } from '../../domain/cobroDeFacturaAnulada'; // SCRUM-2191
 import { config, BASE_URL } from '../../../../core/config/env';
 import { esc, formatMoneyEs } from '../../../../core/utils/utils';
 import { createMpPreference } from '../../../../integrations/mercadopago';
@@ -59,6 +60,7 @@ router.get('/mp/:token', async (req, res) => {
   if (charge.status === 'expired') return res.redirect(`${BASE_URL}/pay/mp/${token}/result?status=expired`);
   // SCRUM-1532b: al recibo, no a «Cobro vencido», que no es lo que pasó.
   if (charge.status === 'cancelled') return res.redirect(303, `/recibo/${token}`);
+  if (await cobroDeFacturaAnulada(charge)) return res.status(404).send(documentNotFoundHtml()); // SCRUM-2191
 
   const accessToken = (charge.merchant as any)?.mpAccessToken || config.MP_ACCESS_TOKEN;
   if (!accessToken) {
