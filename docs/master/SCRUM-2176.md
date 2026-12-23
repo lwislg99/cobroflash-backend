@@ -1,0 +1,51 @@
+# SCRUM-2176 · Abrir YaQu mientras el servidor no responde
+
+**Medido contra:** `origin/main` = `449f9e52d38f0e39b0e2609447b812d807a09c42` · 2026-12-23T21:47:33Z
+
+A9: comprobación → `tests/scrum2176-arranque-aguanta-un-corte.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2176-arranque-aguanta-un-corte.test.mjs` (11 en `MUTACIONES_QUE_ME_TUMBAN`).
+
+**Skill UI:** cargada
+
+## El defecto
+
+Abrir la app durante un despliegue: con un 502 se acababa en la pantalla de Acceder con la sesión viva; sin
+respuesta salía «Sin cobertura…» con el móvil conectado; y nada se recuperaba solo (medida de S3, comentario 24413).
+
+## Lo que cambia (solo el panel)
+
+- 502, 503 y 504 en GET /admin/me ya no llevan a Acceder: se abre con la copia local y un aviso propio. El resto de
+  respuestas (400, 401, 403, 404, 429, 500…) sigue como estaba. En un 500 ha contestado YaQu, no el intermediario.
+- Se vuelve a pedir /admin/me a los 2, 4, 8 y 15 s y se para. Las esperas (2, 2, 4 y 7 s) cuentan desde que acaba el
+  intento anterior: nunca hay dos a la vez, y si cada intento agota su plazo de 10 s la serie se alarga.
+- La vuelta de la red o cualquier «Reintentar» de la pantalla corta la espera y empieza la serie otra vez.
+- Al contestar: se quita el aviso, se vuelve a pedir la precarga de albaranes (GET) y se carga el Inicio. No se carga
+  si hay un campo activo, la firma o una ventana abierta, ni si la persona está ya en otra pantalla.
+- «Sin cobertura…» sale solo si no hubo respuesta y el navegador dice que no hay red. Ahí no se insiste: se espera a la red.
+- Una respuesta que llega después de «Salir» no vuelve a guardar la copia de la sesión que se acaba de borrar.
+- Al recargar, Chrome recolocaba la página debajo del aviso y lo tapaba (5 de 24 recargas a 1280). Mientras está el
+  aviso, esa recolocación se apaga: 0 de 40.
+
+Textos: `docs/microcopy/2026-12-23-SCRUM-2176-yaqu-no-responde.md`.
+
+## Antes y después (navegador, 390 px, corte de 10 s, datos guardados, en local)
+
+| qué falla | antes | después |
+|---|---|---|
+| La API da 502 o 503 | Acceder, y ahí se queda | aviso; el Inicio vuelve solo a los 15 s |
+| Igual, sin copia guardada | Acceder | aviso; arranca solo a los 15 s |
+| La API corta la conexión | «Sin cobertura…», no vuelve | aviso; vuelve solo a los 15-16 s |
+| Igual, sin copia guardada | «Sin cobertura…» e Inicio vacío | aviso; arranca solo a los 15 s |
+| La API no contesta | datos a los 10 s con «Sin cobertura…» encima para siempre | datos a los 10 s; el aviso se va a los 12 s |
+| Corte de 25 s | no vuelve | a los 15 s para y sale «Reintentar», que lo trae todo |
+| Móvil sin red | «Sin cobertura…»; al volver la red el Inicio sigue sin datos | «Sin cobertura…»; al volver la red se carga |
+| 502 solo en los datos del Inicio | «No pudimos cargar tus métricas…» + Reintentar | igual |
+| 502 también en la página | el 502 crudo | igual (servidor y service worker, fuera de este ticket) |
+| YaQu ya abierto y se vuelve al Inicio con 502 | «No pudimos cargar tus métricas…» + Reintentar | igual |
+
+## Límites
+
+- «El navegador dice que no hay red» falla hacia un lado: con una wifi sin salida dice que sí la hay, y saldría «YaQu no responde».
+- Tras recuperarse con la copia, el rol y los interruptores siguen siendo los de la copia hasta la siguiente carga,
+  como ya pasaba en SCRUM-918.
