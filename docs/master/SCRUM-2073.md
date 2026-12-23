@@ -61,3 +61,42 @@ Los topes de cada caso (30 s, y 8 s esperando a que salga el hijo) se añadieron
 ## Después del despliegue
 
 Re-medir con la sonda de S5 (rama `scrum-2053-corte-al-desplegar`, `docs/master/evidencias/SCRUM-2053`): si con esto siguen saliendo peticiones colgadas, lo que queda es configuración de Railway (cuánto espera entre SIGTERM y SIGKILL, y si deja de mandar tráfico al proceso viejo antes de la señal). Eso es del fundador, no de este código.
+
+## SCRUM-2073b · publicar juntas las subidas, pasos ① y ②: el CI a mano, el robot en ensayo y los dos avisos (S5, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `c0a421a36e374e60ae69dddbab4b995e2693f883` · 2026-12-23T19:18:40Z (cabecera `Date:` de GitHub)
+A9: sin fallo que generalice — pieza nueva, con su prueba en rojo antes
+Mutaciones: catálogo → `tests/scrum2073b-publicar-juntas.test.mjs`
+
+**El encargo.** El fundador eligió publicar juntas a las 22:30, encendido después del piloto, y que el orquestador pueda publicar lo urgente (panel, `eventos.log` línea 776; diseño en SCRUM-2073 c.24334). Aquí van SOLO los pasos ① y ②.
+
+🔴 **No enciende nada.** No existe la rama `publicado`, no se ha tocado Railway, el robot no tiene horario y sus permisos son de lectura. Ninguna comprobación del CI se quita, se baja ni pasa a opcional.
+
+**Qué cambia**
+
+| pieza | qué hace |
+| --- | --- |
+| `ci.yml` | se puede lanzar a mano. Ese run va en su propio grupo de `concurrency`: en el de `main`, el siguiente push lo cancelaría mientras espera. |
+| `publicar-juntas.yml` + `scripts/publicar-juntas.mjs` | el robot, en ensayo: qué commit publicaría, qué PR entran, qué SQL se aplicaría y qué se queda. Solo da por bueno un commit con los DOS obligatorios en verde en ese mismo commit. |
+| vigía del despliegue | si existe `publicado`, compara producción con ella y no con `main`. Además canta si `publicado` lleva más de 30 h sin recogerse lo que espera en `main`: sin eso, un robot muerto se leería «al día». |
+| constancia del ALTER | si existe `publicado`, una columna cuyo SQL ya está en `main` y no en `publicado` se nombra como «sin publicar» y no pone el aviso en rojo. Cualquier otra que falte, sí. |
+
+**Mientras no exista `publicado`, los dos avisos comparan como siempre**, con una diferencia: antes preguntan a GitHub si la rama existe. Si esa pregunta falla, el vigía dice «no supe mirar».
+
+**Crear la rama `publicado` es encender** los dos avisos en el modo nuevo. Se crea justo antes de cambiar la rama en Railway, no antes.
+
+**Decisiones que no estaban en el diseño**
+
+- Un rojo y un verde del mismo job en el mismo commit cuentan como rojo: el intermitente se relanza en su run, no se elige la corrida buena.
+- Con producción en una versión distinta de la publicada (publicación fallida o vuelta atrás), el robot se para. Lo urgente se salta esa pausa, pero no el verde.
+- El hueco contra `publicado` se cuenta desde que se movió la rama (API `activity` de GitHub). Con la hora de entrada en `main`, un PR de las 10:00 daría alarma a las 22:31.
+
+**Medido**
+
+- Rojo primero: `b7c8c9ed5` (el módulo no existía). Ahora 20/20, y las 6 mutaciones del catálogo hacen caer su caso.
+- Robot contra producción, 19:19Z: «no publicaría nada», porque se servía el último commit de `main`.
+- Robot con datos reales de GitHub y una producción supuesta 8 subidas más atrás: **no publicaría**, porque ninguno de los 8 commits tiene los dos obligatorios en verde. Confirma la condición previa del diseño: hace falta lanzar un CI completo antes de publicar.
+
+**No medido:** el workflow nuevo y el CI a mano corriendo en GitHub: `workflow_dispatch` solo se puede lanzar cuando el fichero está en `main`. Tampoco si Railway publica cuando la rama la mueve un robot.
+
+**Falta, y es del fundador:** tres noches de ensayo (dos avisos de horario en `publicar-juntas.yml`) y el cambio en Railway.
