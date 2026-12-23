@@ -109,7 +109,7 @@ const modelos = {
     findUnique: async () => cliente,
     findMany: async (a) => (a?.where?.waOptOut === true ? [] : [cliente]),
   },
-  merchant: { findUnique: async () => merchant, findFirst: async () => merchant },
+  merchant: { findMany: async () => [merchant], findUnique: async () => merchant, findFirst: async () => merchant },
   customerEvent: { create: async () => ({ id: 1 }) },
   whatsAppMessage: { create: async () => ({ id: 1 }), count: async () => 0, findFirst: async () => null },
 };
@@ -130,7 +130,7 @@ async function pasadas(n = PASADAS) {
   console.log = () => {}; console.error = (...a) => ruido.push(a.join(' ')); console.warn = console.error;
   try {
     for (let i = 0; i < n; i += 1) {
-      await sendInvoicePaymentReminders();
+      await sendInvoicePaymentReminders(new Date(new Date().setUTCHours(10, 0, 0, 0))); // SCRUM-2133: la hora de su pasada
       await new Promise((r) => setImmediate(r));
     }
   } finally { console.log = log; console.error = err; console.warn = warn; }
