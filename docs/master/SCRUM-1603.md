@@ -187,3 +187,32 @@ Local, misma máquina, mismo código: 182 s, 243 s y 231 s; con el mutante, 382 
 ### Sin hacer, y a quién
 - **`guard:objetivo-tactil`, la otra mitad de la aceptación ②:** imprime la caja sólo de los hallazgos. A 929 el mínimo es 36 (`minimoPara`), el campo de Clientes da 39 de toque y no es hallazgo, así que su caja no sale. No lo toco: el encargo era el censo y el guard no tiene fila de carril (orquestador).
 - Los 2 distintos nuevos frente a 1630: sin identificar.
+
+## Tramo 1603d (S3, equipo de Luis, 23-dic-2026) · el GUARD imprime la caja y el toque de Clientes
+
+Medido sobre `origin/main` `c3488b3da5bcbd266fcff09e5bcc029534f64f94` · rama `scrum-1603d-guard-imprime-la-caja`. Carril: decisión del orquestador en c.23972, sólo para este cambio.
+
+**Por qué.** La aceptación ② nombra dos instrumentos. El censo ya imprimía la caja (1603c); `guard:objetivo-tactil` la medía y sólo la imprimía de sus hallazgos, y el campo de Clientes no lo es.
+
+### Qué cambia
+- `scripts/guard-objetivo-tactil.mjs`: bloque ④ en Clientes, a 929 y a 390, con una línea por cada `INPUT.input`, cumpla o no. Ningún umbral ni `EXCEPCIONES` se toca.
+- `scripts/_censo-distintos.mjs`: `lineasDeCampos` y `sondaTapadaMal`, con el formateador que ya usaba el censo (`cajaYToque`).
+- Dos ciegos nuevos (salida 2): ningún `INPUT.input` medido, o la sonda tapada no cuadra.
+
+### Las cifras, en Windows (salida de `npm run guard:objetivo-tactil`)
+| ancho | campo 1 | campo 2 | sonda tapada (se espera caja 40 · toque 30) |
+|---|---|---|---|
+| 929 px | caja 44 · toque 45 | caja 44 · toque 44.6 | caja 40 · toque 30 |
+| 390 px | caja 44 · toque 45 | caja 44 · toque 44.9 | caja 40 · toque 29.9 |
+
+La caja de octubre (38) ya no es la de hoy: SCRUM-1847 subió Clientes a 44. El censo cuadra con eso, porque sólo lista lo que no llega a 44 y el campo de Clientes ya no sale. La cifra del CI se lee en el job «guards de navegador» del PR de esta rama y va al ticket.
+
+### Controles
+- **Positivo:** la sonda es un `.input` de 40 px con 10 cubiertos, añadido DESPUÉS de medir la pantalla, y se juzga por la línea impresa.
+- **Negativo:** la salida del guard antes y después sólo se diferencia en el bloque ④ y en el reparto de caras de la línea `⟦fuente⟧` (antes 7 caras en 3 páginas y 9 en 1; después 7 en 4). Los recuentos son idénticos y el veredicto sigue en `0 hallazgos · 0 ciegos`, salida 0.
+- **Mutantes:** los 3 del catálogo mueren, con la base en verde. Imprimir el toque dos veces, contra el guard de verdad: `caja 30 · toque 30`, 2 ciegos, salida 2. La sonda sin tapa: `caja 40 · toque 40.6`, 2 ciegos, salida 2.
+
+Mutaciones: catálogo → `tests/scrum1603d-el-guard-imprime-la-caja.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-1603d/mutar-1603d.mjs`
+
+El trinquete de `scrum812` sube de 53 a 54, porque el test nuevo declara sus mutaciones.
