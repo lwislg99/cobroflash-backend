@@ -1,0 +1,34 @@
+/* SCRUM-2149 · variantes con el cerebro (el fundador, 23-dic: se queda). Va DESPUÉS de prueba.css.
+   El cerebro tiene su sitio y el titular el suyo: al lado en ordenador, encima en móvil. Nunca detrás del texto. */
+.hero::before { display: none; }
+.hero-txt { z-index: 1; }
+@media (min-width: 900px) {
+  .hero { justify-content: flex-start; text-align: left; padding-block: 48px 64px; }
+  .hero-txt { width: 100%; align-items: flex-start; }
+  .hero-txt > * { max-width: 540px; }
+  .nombre, .nombre-ya { align-items: flex-start; }
+  .nombre-ya { font-size: clamp(110px, 13.5vw, 190px); }
+  .hero .cifras { justify-content: flex-start; }
+  .hero .cifras li { text-align: left; }
+  .hero .cifras li:first-child { padding-left: 0; }
+  .hero .fuente { text-align: left; margin-inline: 0; }
+  .hero .ctas { justify-content: flex-start; }
+}
+@media (max-width: 899px) {
+  .hero { align-items: flex-start; padding-block: 232px 56px; }
+}
+
+/* A · el cerebro de hoy: el lienzo se va con el arranque, no persigue la página */
+[data-cerebro="A"] #fondo { display: block !important; position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; }
+
+/* A sin WebGL y B · la imagen del mismo cerebro */
+[data-cerebro] .cerebro-fijo { display: block !important; left: auto; right: max(8px, calc(50vw - 640px)); top: 50%; width: min(52vw, 700px); transform: translateY(-50%); opacity: 1; }
+@media (max-width: 899px) {
+  [data-cerebro] .cerebro-fijo { left: 50%; right: auto; top: 8px; width: min(92vw, 360px); transform: translateX(-50%); }
+}
+/* B · verde de YaQu, con menos brillo; la máscara quita las chispas, las rayas y los anillos de alrededor */
+[data-cerebro="B"] .cerebro-fijo {
+  filter: hue-rotate(-28deg) saturate(1.15) brightness(.72);
+  -webkit-mask: radial-gradient(ellipse 41% 42% at 49% 43%, #000 88%, transparent 100%);
+  mask: radial-gradient(ellipse 41% 42% at 49% 43%, #000 88%, transparent 100%);
+}
