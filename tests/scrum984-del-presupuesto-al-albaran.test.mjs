@@ -528,7 +528,7 @@ test('SCRUM-984 · 🔴 la opción R, tal cual la firmó el orquestador (comenta
     assert.equal(de('btnCobrar').destinos[e], 'oculta', `🔴 «Cobrar ahora» aparece en «${e}»`);
     assert.equal(de('btnNuevoAlbaran').destinos[e], 'oculta', `🔴 «Nuevo albarán» aparece en «${e}»`);
   }
-  assert.equal(QUOTE_ACTION_ROTULOS.btnCobrar, 'Cobrar ahora');
+  assert.equal(QUOTE_ACTION_ROTULOS.btnCobrar, 'Generar factura');
   assert.equal(QUOTE_ACTION_ROTULOS.btnNuevoAlbaran, 'Nuevo albarán');
 });
 

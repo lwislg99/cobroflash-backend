@@ -70,3 +70,33 @@ Mutaciones: catálogo → `tests/scrum2155s-correo-en-la-ficha.test.mjs`
 
 El registro completo de esta mitad está en `docs/master/SCRUM-1558.md`, tramo «SCRUM-1558b». Se había dejado solo allí
 para no chocar con el de S2, y el guard de entrada lo pide también con el número de la rama.
+
+## SCRUM-2155c · S2 · trozo ③: preguntar antes de hacer una factura
+
+**Medido contra:** `origin/main` = `8d144732eb462ceca2de6dfb582d52f26e20385e` · 2026-12-23T15:29Z (hora de GitHub). La rama sale del trozo ② (`f6874b84a`).
+
+A9: sin fallo que generalice — de paso se vio que `cabeceraModal` ignoraba `idTitulo`; arreglado aquí.
+
+Mutaciones: catálogo → `tests/scrum2155c-preguntar-antes-de-facturar.test.mjs` (4 en `MUTACIONES_QUE_ME_TUMBAN`, las 4 caen).
+
+**Skill UI:** cargada
+
+**Qué entra (punto 2 del ticket).**
+- «Cobrar ahora» emitía la factura al primer toque. Ahora se llama «Generar factura» y abre una hoja con el presupuesto, el cliente, el importe y el aviso de que no se puede editar ni borrar. Solo su botón deja salir la petición.
+- La pregunta está en el clic del botón de la sección Facturas, donde acaban los dos caminos de la ficha.
+- A medias, «Siguiente paso» ofrece «Generar 2ª factura»; antes no ofrecía nada. En modo justificante sigue sin ofrecerse facturar.
+- El importe lo manda el servidor: `nextStage.amount`, o `quote.total` si no hay tramos.
+- `cabeceraModal` pone el `idTitulo` que recibe: el diálogo de anular ya lo pasaba y se quedaba sin nombre para un lector de pantalla.
+
+**Qué no cambia.** `src/` no se toca: las rutas que emiten y sus importes son las mismas.
+
+**Límite.** Sin tramos (`MANUAL`), la ruta deriva el total de las líneas, y la hoja enseña el total guardado del presupuesto. Si los dos redondeos difirieran, la hoja y la factura no dirían el mismo céntimo. Leído en el código, no medido.
+
+**Tests que cambian un literal**, y solo ese (SCRUM-2155 c.24185): `scrum421` y `scrum984`. `scrum1215g` no hizo falta: su «Cobrar ahora» es una muestra propia.
+
+**Capturas.** `node scripts/capturas-2155-fichas.mjs <carpeta>`: suma `hoja-facturar-entera` y `hoja-facturar-segunda`.
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| un test por punto que caiga con el código de hoy (2) | `tests/scrum2155c-preguntar-antes-de-facturar.test.mjs` |
+| capturas a 390 y 1280 | `scripts/capturas-2155-fichas.mjs` |

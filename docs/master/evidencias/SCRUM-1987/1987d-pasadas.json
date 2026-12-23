@@ -1,0 +1,5261 @@
+[
+ {
+  "que": "sin razonar, pregunta v1",
+  "banco": "viejos",
+  "medidoEn": "2026-12-23T12:51:15.668Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "sinRazonar": true,
+   "pregunta": "v1"
+  },
+  "ms": [
+   1879,
+   2838,
+   2754,
+   2817,
+   2884,
+   2807,
+   2907,
+   3010,
+   2894,
+   2829,
+   2887,
+   2928,
+   3757,
+   4683,
+   7489,
+   2993,
+   2922,
+   3589,
+   4635,
+   2962,
+   2980,
+   3511,
+   3458,
+   3348
+  ],
+  "nota": "ENTEROS 12/24 (50.0 %) · sin respuesta 0 · proveedor 21/24 · nif 24/24 · fecha 18/24 · base 18/24 · iva 23/24 · total 24/24",
+  "juego": {
+   "enteros": 12,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 21,
+    "nif": 24,
+    "fecha": 18,
+    "base": 18,
+    "iva": 23,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 1879,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1155,
+    "salida": 118
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 2838,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1185,
+    "salida": 116
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 2754,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1159,
+    "salida": 115
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 2817,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1149,
+    "salida": 119
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 2884,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1141,
+    "salida": 120
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 2807,
+    "entero": false,
+    "fallan": [
+     "fecha"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1141,
+    "salida": 116,
+    "dada": {
+     "proveedor": "FERRETERÍA ROSCA FINA SL",
+     "nif": "B89584627",
+     "fecha": "2026-02-08",
+     "base": 83.88,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 83.88,
+       "cuota": 17.62
+      }
+     ],
+     "total": 101.5
+    }
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 2907,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1185,
+    "salida": 124
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 3010,
+    "entero": false,
+    "fallan": [
+     "fecha"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1185,
+    "salida": 121,
+    "dada": {
+     "proveedor": "ALMACENES RIVAS DEL YESO SL",
+     "nif": "B35438928",
+     "fecha": "2025-11-26",
+     "base": 876.45,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 876.45,
+       "cuota": 184.05
+      }
+     ],
+     "total": 1060.5
+    }
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 2894,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1149,
+    "salida": 120
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 2829,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1169,
+    "salida": 115
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 2887,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1169,
+    "salida": 116
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 2928,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1149,
+    "salida": 115
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 3757,
+    "entero": false,
+    "fallan": [
+     "base",
+     "iva"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1158,
+    "salida": 180,
+    "dada": {
+     "proveedor": "SUPERMERCADOS DESPENSA NORTE SL",
+     "nif": "B16804064",
+     "fecha": "2026-09-07",
+     "base": 15.09,
+     "iva": [
+      {
+       "tipo": "21%",
+       "base": 4.83,
+       "cuota": 1.02
+      },
+      {
+       "tipo": "10%",
+       "base": 15.09,
+       "cuota": 1.51
+      },
+      {
+       "tipo": "4%",
+       "base": 1.01,
+       "cuota": 0.04
+      }
+     ],
+     "total": 23.5
+    }
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 4683,
+    "entero": false,
+    "fallan": [
+     "fecha",
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1158,
+    "salida": 183,
+    "dada": {
+     "proveedor": "AUTOSERVICIO LA CESTA LLENA SL",
+     "nif": "B24919722",
+     "fecha": "2023-07-26",
+     "base": 16.78,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 7.44,
+       "cuota": 1.56
+      },
+      {
+       "tipo": 10,
+       "base": 6.55,
+       "cuota": 0.65
+      },
+      {
+       "tipo": 4,
+       "base": 16.78,
+       "cuota": 0.67
+      }
+     ],
+     "total": 33.65
+    }
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 7489,
+    "entero": false,
+    "fallan": [
+     "fecha",
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1131,
+    "salida": 180,
+    "dada": {
+     "proveedor": "COMESTIBLES HERMANAS PRIETO SL",
+     "nif": "B96304332",
+     "fecha": "2023-11-26",
+     "base": 21.15,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 3.22,
+       "cuota": 0.68
+      },
+      {
+       "tipo": 10,
+       "base": 2.18,
+       "cuota": 0.22
+      },
+      {
+       "tipo": 4,
+       "base": 21.15,
+       "cuota": 0.85
+      }
+     ],
+     "total": 28.3
+    }
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 2993,
+    "entero": false,
+    "fallan": [
+     "proveedor"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1155,
+    "salida": 110,
+    "dada": {
+     "proveedor": "BAR EL RINCÓN DE TINO",
+     "nif": "09245234Q",
+     "fecha": "2026-03-12",
+     "base": 6.64,
+     "iva": [
+      {
+       "tipo": 10,
+       "base": 6.64,
+       "cuota": 0.66
+      }
+     ],
+     "total": 7.3
+    }
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 2922,
+    "entero": false,
+    "fallan": [
+     "proveedor"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1141,
+    "salida": 111,
+    "dada": {
+     "proveedor": "CAFETERÍA LA PARADA",
+     "nif": "02720170Y",
+     "fecha": "2026-06-02",
+     "base": 15.82,
+     "iva": [
+      {
+       "tipo": 10,
+       "base": 15.82,
+       "cuota": 1.58
+      }
+     ],
+     "total": 17.4
+    }
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 3589,
+    "entero": false,
+    "fallan": [
+     "proveedor"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1149,
+    "salida": 105,
+    "dada": {
+     "proveedor": "BAR LOS ARCOS",
+     "nif": "05155448K",
+     "fecha": "2026-05-05",
+     "base": 8.45,
+     "iva": [
+      {
+       "tipo": 10,
+       "base": 8.45,
+       "cuota": 0.85
+      }
+     ],
+     "total": 9.3
+    }
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 4635,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1159,
+    "salida": 116
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 2962,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1155,
+    "salida": 104
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 2980,
+    "entero": false,
+    "fallan": [
+     "fecha"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1159,
+    "salida": 111,
+    "dada": {
+     "proveedor": "GARAJES TORRE ALTA SL",
+     "nif": "B82109950",
+     "fecha": "2024-04-03",
+     "base": 1.45,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 1.45,
+       "cuota": 0.31
+      }
+     ],
+     "total": 1.76
+    }
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 3511,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1185,
+    "salida": 157,
+    "dada": {
+     "proveedor": "PAPELERÍA Y COPISTERÍA EL TINTERO SL",
+     "nif": "B24483034",
+     "fecha": "2026-04-07",
+     "base": 104.81,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 37.69,
+       "cuota": 7.91
+      },
+      {
+       "tipo": 4,
+       "base": 104.81,
+       "cuota": 4.19
+      }
+     ],
+     "total": 154.6
+    }
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 3458,
+    "entero": false,
+    "fallan": [
+     "fecha",
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1171,
+    "salida": 157,
+    "dada": {
+     "proveedor": "LIBRERÍA PAPELERÍA FOLIO VERDE SL",
+     "nif": "B47952577",
+     "fecha": "2023-07-15",
+     "base": 145.67,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 22.83,
+       "cuota": 4.8
+      },
+      {
+       "tipo": 4,
+       "base": 145.67,
+       "cuota": 5.83
+      }
+     ],
+     "total": 179.13
+    }
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 3348,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1169,
+    "salida": 154,
+    "dada": {
+     "proveedor": "COPIAS RÁPIDAS LÁPIZ AZUL SL",
+     "nif": "B47520291",
+     "fecha": "2026-06-05",
+     "base": 103.5,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 103.5,
+       "cuota": 21.74
+      },
+      {
+       "tipo": 4,
+       "base": 46.15,
+       "cuota": 1.85
+      }
+     ],
+     "total": 173.24
+    }
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "+ proveedor (v2)",
+  "banco": "viejos",
+  "medidoEn": "2026-12-23T12:52:35.728Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "sinRazonar": true,
+   "pregunta": "v2"
+  },
+  "ms": [
+   9378,
+   2868,
+   2851,
+   2888,
+   2939,
+   2827,
+   2980,
+   2957,
+   2958,
+   2958,
+   2854,
+   2848,
+   3718,
+   3865,
+   4045,
+   3132,
+   3114,
+   3068,
+   3144,
+   2910,
+   3063,
+   4066,
+   4265,
+   3738
+  ],
+  "nota": "ENTEROS 16/24 (66.7 %) · sin respuesta 0 · proveedor 24/24 · nif 24/24 · fecha 20/24 · base 18/24 · iva 23/24 · total 24/24",
+  "juego": {
+   "enteros": 16,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 24,
+    "nif": 24,
+    "fecha": 20,
+    "base": 18,
+    "iva": 23,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 9378,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1217,
+    "salida": 118
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 2868,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1247,
+    "salida": 116
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 2851,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1221,
+    "salida": 115
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 2888,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1211,
+    "salida": 119
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 2939,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1203,
+    "salida": 120
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 2827,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1203,
+    "salida": 116
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 2980,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1247,
+    "salida": 124
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 2957,
+    "entero": false,
+    "fallan": [
+     "fecha"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1247,
+    "salida": 121,
+    "dada": {
+     "proveedor": "ALMACENES RIVAS DEL YESO SL",
+     "nif": "B35438928",
+     "fecha": "2023-11-26",
+     "base": 876.45,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 876.45,
+       "cuota": 184.05
+      }
+     ],
+     "total": 1060.5
+    }
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 2958,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1211,
+    "salida": 120
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 2958,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1231,
+    "salida": 115
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 2854,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1231,
+    "salida": 116
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 2848,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1211,
+    "salida": 115
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 3718,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1220,
+    "salida": 180,
+    "dada": {
+     "proveedor": "SUPERMERCADOS DESPENSA NORTE SL",
+     "nif": "B16804064",
+     "fecha": "2026-09-07",
+     "base": 15.09,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 4.83,
+       "cuota": 1.02
+      },
+      {
+       "tipo": 10,
+       "base": 15.09,
+       "cuota": 1.51
+      },
+      {
+       "tipo": 4,
+       "base": 1.01,
+       "cuota": 0.04
+      }
+     ],
+     "total": 23.5
+    }
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 3865,
+    "entero": false,
+    "fallan": [
+     "fecha",
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1220,
+    "salida": 183,
+    "dada": {
+     "proveedor": "AUTOSERVICIO LA CESTA LLENA SL",
+     "nif": "B24919722",
+     "fecha": "2023-07-26",
+     "base": 16.78,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 7.44,
+       "cuota": 1.56
+      },
+      {
+       "tipo": 10,
+       "base": 6.55,
+       "cuota": 0.65
+      },
+      {
+       "tipo": 4,
+       "base": 16.78,
+       "cuota": 0.67
+      }
+     ],
+     "total": 33.65
+    }
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 4045,
+    "entero": false,
+    "fallan": [
+     "fecha",
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1193,
+    "salida": 179,
+    "dada": {
+     "proveedor": "COMESTIBLES HERMANAS PRIETO SL",
+     "nif": "B96304332",
+     "fecha": "2023-11-26",
+     "base": 21.15,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 3.22,
+       "cuota": 0.68
+      },
+      {
+       "tipo": 10,
+       "base": 2.18,
+       "cuota": 0.22
+      },
+      {
+       "tipo": 4,
+       "base": 21.15,
+       "cuota": 0.85
+      }
+     ],
+     "total": 28.3
+    }
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 3132,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1217,
+    "salida": 107
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 3114,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1203,
+    "salida": 111
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 3068,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1211,
+    "salida": 108
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 3144,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1221,
+    "salida": 116
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 2910,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1217,
+    "salida": 104
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 3063,
+    "entero": false,
+    "fallan": [
+     "iva"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1221,
+    "salida": 113,
+    "dada": {
+     "proveedor": "GARAJES TORRE ALTA SL",
+     "nif": "B82109950",
+     "fecha": "2026-03-04",
+     "base": 1.45,
+     "iva": [
+      {
+       "tipo": 0.21,
+       "base": 1.45,
+       "cuota": 0.31
+      }
+     ],
+     "total": 1.76
+    }
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 4066,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1247,
+    "salida": 157,
+    "dada": {
+     "proveedor": "PAPELERÍA Y COPISTERÍA EL TINTERO SL",
+     "nif": "B24483034",
+     "fecha": "2026-04-07",
+     "base": 104.81,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 37.69,
+       "cuota": 7.91
+      },
+      {
+       "tipo": 4,
+       "base": 104.81,
+       "cuota": 4.19
+      }
+     ],
+     "total": 154.6
+    }
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 4265,
+    "entero": false,
+    "fallan": [
+     "fecha",
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1233,
+    "salida": 157,
+    "dada": {
+     "proveedor": "LIBRERÍA PAPELERÍA FOLIO VERDE SL",
+     "nif": "B47952577",
+     "fecha": "2023-07-15",
+     "base": 145.67,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 22.83,
+       "cuota": 4.8
+      },
+      {
+       "tipo": 4,
+       "base": 145.67,
+       "cuota": 5.83
+      }
+     ],
+     "total": 179.13
+    }
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 3738,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1231,
+    "salida": 154,
+    "dada": {
+     "proveedor": "COPIAS RÁPIDAS LÁPiz AZUL SL",
+     "nif": "B47520291",
+     "fecha": "2026-06-05",
+     "base": 103.5,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 103.5,
+       "cuota": 21.74
+      },
+      {
+       "tipo": 4,
+       "base": 46.15,
+       "cuota": 1.85
+      }
+     ],
+     "total": 173.24
+    }
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "+ fecha explicada (v3)",
+  "banco": "viejos",
+  "medidoEn": "2026-12-23T12:54:20.891Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "sinRazonar": true,
+   "pregunta": "v3"
+  },
+  "ms": [
+   8150,
+   2983,
+   3011,
+   3101,
+   3044,
+   3090,
+   3374,
+   3239,
+   3196,
+   3269,
+   3250,
+   3311,
+   4469,
+   4182,
+   4087,
+   3087,
+   3069,
+   3173,
+   3306,
+   3615,
+   3585,
+   3812,
+   4447,
+   4298
+  ],
+  "nota": "ENTEROS 14/24 (58.3 %) · sin respuesta 0 · proveedor 24/24 · nif 24/24 · fecha 19/24 · base 18/24 · iva 23/24 · total 24/24",
+  "juego": {
+   "enteros": 14,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 24,
+    "nif": 24,
+    "fecha": 19,
+    "base": 18,
+    "iva": 23,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 8150,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 118
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 2983,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1293,
+    "salida": 116
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 3011,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1267,
+    "salida": 115
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 3101,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1257,
+    "salida": 119
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 3044,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1249,
+    "salida": 120
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 3090,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1249,
+    "salida": 116
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 3374,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1293,
+    "salida": 124
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 3239,
+    "entero": false,
+    "fallan": [
+     "fecha"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1293,
+    "salida": 121,
+    "dada": {
+     "proveedor": "ALMACENES RIVAS DEL YESO SL",
+     "nif": "B35438928",
+     "fecha": "2025-11-25",
+     "base": 876.45,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 876.45,
+       "cuota": 184.05
+      }
+     ],
+     "total": 1060.5
+    }
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 3196,
+    "entero": false,
+    "fallan": [
+     "fecha"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1257,
+    "salida": 120,
+    "dada": {
+     "proveedor": "SANEAMIENTOS CUESTA ANCHA SA",
+     "nif": "A53569687",
+     "fecha": "2026-11-26",
+     "base": 138.22,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 138.22,
+       "cuota": 29.03
+      }
+     ],
+     "total": 167.25
+    }
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 3269,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 115
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 3250,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 116
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 3311,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1257,
+    "salida": 115
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 4469,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1266,
+    "salida": 180,
+    "dada": {
+     "proveedor": "SUPERMERCADOS DESPENSA NORTE SL",
+     "nif": "B16804064",
+     "fecha": "2026-09-07",
+     "base": 16.83,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 4.83,
+       "cuota": 1.02
+      },
+      {
+       "tipo": 10,
+       "base": 15.09,
+       "cuota": 1.51
+      },
+      {
+       "tipo": 4,
+       "base": 1.01,
+       "cuota": 0.04
+      }
+     ],
+     "total": 23.5
+    }
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 4182,
+    "entero": false,
+    "fallan": [
+     "fecha",
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1266,
+    "salida": 183,
+    "dada": {
+     "proveedor": "AUTOSERVICIO LA CESTA LLENA SL",
+     "nif": "B24919722",
+     "fecha": "2024-07-26",
+     "base": 16.78,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 7.44,
+       "cuota": 1.56
+      },
+      {
+       "tipo": 10,
+       "base": 6.55,
+       "cuota": 0.65
+      },
+      {
+       "tipo": 4,
+       "base": 16.78,
+       "cuota": 0.67
+      }
+     ],
+     "total": 33.65
+    }
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 4087,
+    "entero": false,
+    "fallan": [
+     "fecha",
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1239,
+    "salida": 179,
+    "dada": {
+     "proveedor": "COMESTIBLES HERMANAS PRIETO SL",
+     "nif": "B96304332",
+     "fecha": "2025-11-26",
+     "base": 21.15,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 3.22,
+       "cuota": 0.68
+      },
+      {
+       "tipo": 10,
+       "base": 2.18,
+       "cuota": 0.22
+      },
+      {
+       "tipo": 4,
+       "base": 21.15,
+       "cuota": 0.85
+      }
+     ],
+     "total": 28.3
+    }
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 3087,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 108
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 3069,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1249,
+    "salida": 112
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 3173,
+    "entero": false,
+    "fallan": [
+     "fecha"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1257,
+    "salida": 108,
+    "dada": {
+     "proveedor": "Anselmo Pardo Lucena",
+     "nif": "05155448K",
+     "fecha": "2026-05-26",
+     "base": 8.45,
+     "iva": [
+      {
+       "tipo": 10,
+       "base": 8.45,
+       "cuota": 0.85
+      }
+     ],
+     "total": 9.3
+    }
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 3306,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1267,
+    "salida": 116
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 3615,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 104
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 3585,
+    "entero": false,
+    "fallan": [
+     "iva"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1267,
+    "salida": 113,
+    "dada": {
+     "proveedor": "GARAJES TORRE ALTA SL",
+     "nif": "B82109950",
+     "fecha": "2026-03-04",
+     "base": 1.45,
+     "iva": [
+      {
+       "tipo": 0.21,
+       "base": 1.45,
+       "cuota": 0.31
+      }
+     ],
+     "total": 1.76
+    }
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 3812,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1293,
+    "salida": 157,
+    "dada": {
+     "proveedor": "PAPELERÍA Y COPISTERÍA EL TINTERO SL",
+     "nif": "B24483034",
+     "fecha": "2026-04-07",
+     "base": 104.81,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 37.69,
+       "cuota": 7.91
+      },
+      {
+       "tipo": 4,
+       "base": 104.81,
+       "cuota": 4.19
+      }
+     ],
+     "total": 154.6
+    }
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 4447,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1279,
+    "salida": 157,
+    "dada": {
+     "proveedor": "LIBRERÍA PAPELERÍA FOLIO VERDE SL",
+     "nif": "B47952577",
+     "fecha": "2026-07-15",
+     "base": 145.67,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 22.83,
+       "cuota": 4.8
+      },
+      {
+       "tipo": 4,
+       "base": 145.67,
+       "cuota": 5.83
+      }
+     ],
+     "total": 179.13
+    }
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 4298,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 154,
+    "dada": {
+     "proveedor": "COPIAS RÁPIDAS LÁPiz AZUL SL",
+     "nif": "B47520291",
+     "fecha": "2026-06-05",
+     "base": 103.5,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 103.5,
+       "cuota": 21.74
+      },
+      {
+       "tipo": 4,
+       "base": 46.15,
+       "cuota": 1.85
+      }
+     ],
+     "total": 173.24
+    }
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "+ suma explicada (v4)",
+  "banco": "viejos",
+  "medidoEn": "2026-12-23T12:55:49.321Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "sinRazonar": true,
+   "pregunta": "v4"
+  },
+  "ms": [
+   10433,
+   3468,
+   3502,
+   3711,
+   3749,
+   3984,
+   3814,
+   4042,
+   3839,
+   3821,
+   3815,
+   3723,
+   4902,
+   4836,
+   4735,
+   3830,
+   3905,
+   3687,
+   3986,
+   3536,
+   3708,
+   4901,
+   4871,
+   5272
+  ],
+  "nota": "ENTEROS 15/24 (62.5 %) · sin respuesta 0 · proveedor 24/24 · nif 24/24 · fecha 19/24 · base 18/24 · iva 24/24 · total 24/24",
+  "juego": {
+   "enteros": 15,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 24,
+    "nif": 24,
+    "fecha": 19,
+    "base": 18,
+    "iva": 24,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 10433,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1316,
+    "salida": 118
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 3468,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1346,
+    "salida": 116
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 3502,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1320,
+    "salida": 115
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 3711,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1310,
+    "salida": 119
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 3749,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1302,
+    "salida": 120
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 3984,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1302,
+    "salida": 116
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 3814,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1346,
+    "salida": 124
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 4042,
+    "entero": false,
+    "fallan": [
+     "fecha"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1346,
+    "salida": 121,
+    "dada": {
+     "proveedor": "ALMACENES RIVAS DEL YESO SL",
+     "nif": "B35438928",
+     "fecha": "2025-11-25",
+     "base": 876.45,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 876.45,
+       "cuota": 184.05
+      }
+     ],
+     "total": 1060.5
+    }
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 3839,
+    "entero": false,
+    "fallan": [
+     "fecha"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1310,
+    "salida": 120,
+    "dada": {
+     "proveedor": "SANEAMIENTOS CUESTA ANCHA SA",
+     "nif": "A53569687",
+     "fecha": "2026-11-26",
+     "base": 138.22,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 138.22,
+       "cuota": 29.03
+      }
+     ],
+     "total": 167.25
+    }
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 3821,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1330,
+    "salida": 115
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 3815,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1330,
+    "salida": 116
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 3723,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1310,
+    "salida": 115
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 4902,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1319,
+    "salida": 180,
+    "dada": {
+     "proveedor": "SUPERMERCADOS DESPENSA NORTE SL",
+     "nif": "B16804064",
+     "fecha": "2026-09-07",
+     "base": 15.09,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 4.83,
+       "cuota": 1.02
+      },
+      {
+       "tipo": 10,
+       "base": 15.09,
+       "cuota": 1.51
+      },
+      {
+       "tipo": 4,
+       "base": 1.01,
+       "cuota": 0.04
+      }
+     ],
+     "total": 23.5
+    }
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 4836,
+    "entero": false,
+    "fallan": [
+     "fecha",
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1319,
+    "salida": 183,
+    "dada": {
+     "proveedor": "AUTOSERVICIO LA CESTA LLENA SL",
+     "nif": "B24919722",
+     "fecha": "2024-07-26",
+     "base": 16.78,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 7.44,
+       "cuota": 1.56
+      },
+      {
+       "tipo": 10,
+       "base": 6.55,
+       "cuota": 0.65
+      },
+      {
+       "tipo": 4,
+       "base": 16.78,
+       "cuota": 0.67
+      }
+     ],
+     "total": 33.65
+    }
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 4735,
+    "entero": false,
+    "fallan": [
+     "fecha",
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1292,
+    "salida": 179,
+    "dada": {
+     "proveedor": "COMESTIBLES HERMANAS PRIETO SL",
+     "nif": "B96304332",
+     "fecha": "2025-11-26",
+     "base": 21.15,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 3.22,
+       "cuota": 0.68
+      },
+      {
+       "tipo": 10,
+       "base": 2.18,
+       "cuota": 0.22
+      },
+      {
+       "tipo": 4,
+       "base": 21.15,
+       "cuota": 0.85
+      }
+     ],
+     "total": 28.3
+    }
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 3830,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1316,
+    "salida": 107
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 3905,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1302,
+    "salida": 111
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 3687,
+    "entero": false,
+    "fallan": [
+     "fecha"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1310,
+    "salida": 108,
+    "dada": {
+     "proveedor": "Anselmo Pardo Lucena",
+     "nif": "05155448K",
+     "fecha": "2026-05-26",
+     "base": 8.45,
+     "iva": [
+      {
+       "tipo": 10,
+       "base": 8.45,
+       "cuota": 0.85
+      }
+     ],
+     "total": 9.3
+    }
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 3986,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1320,
+    "salida": 116
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 3536,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1316,
+    "salida": 104
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 3708,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1320,
+    "salida": 111
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 4901,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1346,
+    "salida": 157,
+    "dada": {
+     "proveedor": "PAPELERÍA Y COPISTERÍA EL TINTERO SL",
+     "nif": "B24483034",
+     "fecha": "2026-04-07",
+     "base": 104.81,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 37.69,
+       "cuota": 7.91
+      },
+      {
+       "tipo": 4,
+       "base": 104.81,
+       "cuota": 4.19
+      }
+     ],
+     "total": 154.6
+    }
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 4871,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1332,
+    "salida": 157,
+    "dada": {
+     "proveedor": "LIBRERÍA PAPELERÍA FOLIO VERDE SL",
+     "nif": "B47952577",
+     "fecha": "2026-07-15",
+     "base": 145.67,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 22.83,
+       "cuota": 4.8
+      },
+      {
+       "tipo": 4,
+       "base": 145.67,
+       "cuota": 5.83
+      }
+     ],
+     "total": 179.13
+    }
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 5272,
+    "entero": false,
+    "fallan": [
+     "base"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1330,
+    "salida": 154,
+    "dada": {
+     "proveedor": "COPIAS RÁPIDAS LÁPiz AZUL SL",
+     "nif": "B47520291",
+     "fecha": "2026-06-05",
+     "base": 103.5,
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 103.5,
+       "cuota": 21.74
+      },
+      {
+       "tipo": 4,
+       "base": 46.15,
+       "cuota": 1.85
+      }
+     ],
+     "total": 173.24
+    }
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "copiar, y el código convierte (v5), pasada 1",
+  "banco": "viejos",
+  "medidoEn": "2026-12-23T12:58:46.477Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "sinRazonar": true,
+   "pregunta": "v5"
+  },
+  "ms": [
+   12079,
+   3156,
+   3062,
+   3365,
+   3615,
+   3145,
+   3356,
+   3127,
+   3242,
+   3311,
+   3014,
+   2906,
+   3838,
+   3811,
+   3891,
+   2886,
+   2878,
+   2983,
+   3430,
+   4358,
+   3518,
+   7744,
+   5622,
+   3464
+  ],
+  "nota": "ENTEROS 23/24 (95.8 %) · sin respuesta 0 · proveedor 24/24 · nif 24/24 · fecha 24/24 · base 23/24 · iva 23/24 · total 24/24",
+  "juego": {
+   "enteros": 23,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 24,
+    "nif": 24,
+    "fecha": 24,
+    "base": 23,
+    "iva": 23,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 12079,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 107
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 3156,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 103
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 3062,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 102
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 3365,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 108
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 3615,
+    "entero": false,
+    "fallan": [
+     "base",
+     "iva"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 142,
+    "dada": {
+     "proveedor": "SUMINISTROS TUERCA Y CLAVO SL",
+     "nif": "ES-B97832935",
+     "fecha": "2026-09-12",
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 96.55,
+       "cuota": 20.27
+      },
+      {
+       "tipo": 10,
+       "base": 12.98,
+       "cuota": 1.298
+      }
+     ],
+     "total": 116.82,
+     "base": 109.53
+    }
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 3145,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 103
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 3356,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 112
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 3127,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 107
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 3242,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 106
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 3311,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 104
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 3014,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 103
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 2906,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 103
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 3838,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 169
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 3811,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 170
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 3891,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1253,
+    "salida": 167
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 2886,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 97
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 2878,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 99
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 2983,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 96
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 3430,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 105
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 4358,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 95
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 3518,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 99
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 7744,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 145
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 5622,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1293,
+    "salida": 143
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 3464,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 141
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "v5, pasada 2 (imagen en el procesador)",
+  "banco": "viejos",
+  "medidoEn": "2026-12-23T13:10:53.409Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "sinRazonar": true,
+   "pregunta": "v5"
+  },
+  "ms": [
+   39985,
+   28262,
+   27185,
+   26892,
+   33417,
+   27045,
+   29658,
+   29143,
+   27627,
+   28931,
+   28466,
+   27786,
+   29322,
+   28244,
+   27676,
+   27107,
+   26845,
+   27388,
+   27150,
+   27763,
+   28023,
+   29116,
+   29311,
+   28512
+  ],
+  "nota": "ENTEROS 23/24 (95.8 %) · sin respuesta 0 · proveedor 24/24 · nif 24/24 · fecha 24/24 · base 23/24 · iva 23/24 · total 24/24",
+  "juego": {
+   "enteros": 23,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 24,
+    "nif": 24,
+    "fecha": 24,
+    "base": 23,
+    "iva": 23,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 39985,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 107
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 28262,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 103
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 27185,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 102
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 26892,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 108
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 33417,
+    "entero": false,
+    "fallan": [
+     "base",
+     "iva"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 142,
+    "dada": {
+     "proveedor": "SUMINISTROS TUERCA Y CLAVO SL",
+     "nif": "ES-B97832935",
+     "fecha": "2026-09-12",
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 96.55,
+       "cuota": 20.27
+      },
+      {
+       "tipo": 10,
+       "base": 12.98,
+       "cuota": 1.298
+      }
+     ],
+     "total": 116.82,
+     "base": 109.53
+    }
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 27045,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 103
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 29658,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 112
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 29143,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 107
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 27627,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 106
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 28931,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 104
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 28466,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 103
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 27786,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 103
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 29322,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 169
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 28244,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 170
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 27676,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1253,
+    "salida": 167
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 27107,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 97
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 26845,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 99
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 27388,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 96
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 27150,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 105
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 27763,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 95
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 28023,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 99
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 29116,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 144
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 29311,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1293,
+    "salida": 143
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 28512,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 141
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "v5, pasada 3",
+  "banco": "viejos",
+  "medidoEn": "2026-12-23T13:22:26.111Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "sinRazonar": true,
+   "pregunta": "v5"
+  },
+  "ms": [
+   17377,
+   3326,
+   3097,
+   3282,
+   4063,
+   3351,
+   3235,
+   3035,
+   2918,
+   2956,
+   2926,
+   3070,
+   3751,
+   3690,
+   3707,
+   3703,
+   7140,
+   3611,
+   3414,
+   3510,
+   2929,
+   3780,
+   4906,
+   3627
+  ],
+  "nota": "ENTEROS 23/24 (95.8 %) · sin respuesta 0 · proveedor 24/24 · nif 24/24 · fecha 24/24 · base 23/24 · iva 23/24 · total 24/24",
+  "juego": {
+   "enteros": 23,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 24,
+    "nif": 24,
+    "fecha": 24,
+    "base": 23,
+    "iva": 23,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 17377,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 107
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 3326,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 103
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 3097,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 102
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 3282,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 108
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 4063,
+    "entero": false,
+    "fallan": [
+     "base",
+     "iva"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 142,
+    "dada": {
+     "proveedor": "SUMINISTROS TUERCA Y CLAVO SL",
+     "nif": "ES-B97832935",
+     "fecha": "2026-09-12",
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 96.55,
+       "cuota": 20.27
+      },
+      {
+       "tipo": 10,
+       "base": 12.98,
+       "cuota": 1.298
+      }
+     ],
+     "total": 116.82,
+     "base": 109.53
+    }
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 3351,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 103
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 3235,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 112
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 3035,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 107
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 2918,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 106
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 2956,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 104
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 2926,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 103
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 3070,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 103
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 3751,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 169
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 3690,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 170
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 3707,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1253,
+    "salida": 167
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 3703,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 97
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 7140,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 99
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 3611,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 96
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 3414,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 105
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 3510,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 95
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 2929,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 99
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 3780,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 145
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 4906,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1293,
+    "salida": 143
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 3627,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 141
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "v5 + «un descuento no es IVA» (v6)",
+  "banco": "viejos",
+  "medidoEn": "2026-12-23T13:00:47.479Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "sinRazonar": true,
+   "pregunta": "v6"
+  },
+  "ms": [
+   11390,
+   4130,
+   3015,
+   3062,
+   3577,
+   3002,
+   3312,
+   3038,
+   2992,
+   2966,
+   3018,
+   3045,
+   3842,
+   3848,
+   3784,
+   2874,
+   2941,
+   2901,
+   3017,
+   2963,
+   2914,
+   3587,
+   3435,
+   3520
+  ],
+  "nota": "ENTEROS 23/24 (95.8 %) · sin respuesta 0 · proveedor 24/24 · nif 24/24 · fecha 24/24 · base 23/24 · iva 23/24 · total 24/24",
+  "juego": {
+   "enteros": 23,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 24,
+    "nif": 24,
+    "fecha": 24,
+    "base": 23,
+    "iva": 23,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 11390,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1312,
+    "salida": 107
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 4130,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1342,
+    "salida": 103
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 3015,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1316,
+    "salida": 102
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 3062,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1306,
+    "salida": 108
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 3577,
+    "entero": false,
+    "fallan": [
+     "base",
+     "iva"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1298,
+    "salida": 142,
+    "dada": {
+     "proveedor": "SUMINISTROS TUERCA Y CLAVO SL",
+     "nif": "ES-B97832935",
+     "fecha": "2026-09-12",
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 96.55,
+       "cuota": 20.27
+      },
+      {
+       "tipo": 10,
+       "base": 12.98,
+       "cuota": 1.298
+      }
+     ],
+     "total": 116.82,
+     "base": 109.53
+    }
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 3002,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1298,
+    "salida": 103
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 3312,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1342,
+    "salida": 112
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 3038,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1342,
+    "salida": 107
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 2992,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1306,
+    "salida": 106
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 2966,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1326,
+    "salida": 104
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 3018,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1326,
+    "salida": 103
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 3045,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1306,
+    "salida": 103
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 3842,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1315,
+    "salida": 169
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 3848,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1315,
+    "salida": 170
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 3784,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1288,
+    "salida": 167
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 2874,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1312,
+    "salida": 98
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 2941,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1298,
+    "salida": 99
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 2901,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1306,
+    "salida": 97
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 3017,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1316,
+    "salida": 105
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 2963,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1312,
+    "salida": 95
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 2914,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1316,
+    "salida": 99
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 3587,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1342,
+    "salida": 145
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 3435,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1328,
+    "salida": 143
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 3520,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1326,
+    "salida": 141
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "config. original, SOLO caso-15, 22 y 24",
+  "banco": "viejos",
+  "medidoEn": "2026-12-23T13:24:11.923Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": false,
+  "lectura": {
+   "pregunta": "v1"
+  },
+  "ms": [
+   78742,
+   68269,
+   68751
+  ],
+  "nota": "ENTEROS 0/3 (0.0 %) · sin respuesta 3 · proveedor 0/3 · nif 0/3 · fecha 0/3 · base 0/3 · iva 0/3 · total 0/3",
+  "juego": {
+   "enteros": 0,
+   "poblacion": 3,
+   "porCampo": {
+    "proveedor": 0,
+    "nif": 0,
+    "fecha": 0,
+    "base": 0,
+    "iva": 0,
+    "total": 0
+   },
+   "sinRespuesta": 3
+  },
+  "casos": [
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 78742,
+    "entero": false,
+    "fallan": [
+     "proveedor",
+     "nif",
+     "fecha",
+     "base",
+     "iva",
+     "total"
+    ],
+    "error": null,
+    "pensamiento": 7364,
+    "fin": "length",
+    "entrada": 1127,
+    "salida": 2969,
+    "dada": ""
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 68269,
+    "entero": false,
+    "fallan": [
+     "proveedor",
+     "nif",
+     "fecha",
+     "base",
+     "iva",
+     "total"
+    ],
+    "error": null,
+    "pensamiento": 8683,
+    "fin": "length",
+    "entrada": 1181,
+    "salida": 2915,
+    "dada": ""
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 68751,
+    "entero": false,
+    "fallan": [
+     "proveedor",
+     "nif",
+     "fecha",
+     "base",
+     "iva",
+     "total"
+    ],
+    "error": null,
+    "pensamiento": 7249,
+    "fin": "length",
+    "entrada": 1165,
+    "salida": 2931,
+    "dada": ""
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "v5, pasada 1",
+  "banco": "nuevos",
+  "medidoEn": "2026-12-23T13:29:47.489Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "sinRazonar": true,
+   "pregunta": "v5"
+  },
+  "ms": [
+   11828,
+   3046,
+   2972,
+   3017,
+   3493,
+   3003,
+   2976,
+   3051,
+   2963,
+   2893,
+   2924,
+   2840,
+   3842,
+   3976,
+   3931,
+   3002,
+   2947,
+   3121,
+   3038,
+   3254,
+   3245,
+   3827,
+   3575,
+   4029
+  ],
+  "nota": "ENTEROS 22/24 (91.7 %) · sin respuesta 0 · proveedor 23/24 · nif 24/24 · fecha 24/24 · base 23/24 · iva 23/24 · total 24/24",
+  "juego": {
+   "enteros": 22,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 23,
+    "nif": 24,
+    "fecha": 24,
+    "base": 23,
+    "iva": 23,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 11828,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 108
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 3046,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 106
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 2972,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 105
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 3017,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 106
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 3493,
+    "entero": false,
+    "fallan": [
+     "base",
+     "iva"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 138,
+    "dada": {
+     "proveedor": "TORNILLERÍA CÁRDENAS DEL CAMINO SA",
+     "nif": "ES-A66548421",
+     "fecha": "2026-05-04",
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 12.38,
+       "cuota": 2.6
+      },
+      {
+       "tipo": 10,
+       "base": 1.67,
+       "cuota": 0
+      }
+     ],
+     "total": 14.98,
+     "base": 14.05
+    }
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 3003,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 112
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 2976,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 109
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 3051,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 114
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 2963,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 109
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 2893,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 106
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 2924,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 106
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 2840,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 102
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 3842,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 171
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 3976,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 174
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 3931,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 168
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 3002,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 104
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 2947,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 97
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 3121,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 101
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 3038,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 103
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 3254,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 105
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 3245,
+    "entero": false,
+    "fallan": [
+     "proveedor"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 103,
+    "dada": {
+     "proveedor": "APARCAMIENTOS ALCANZ DEL CAMINO SL",
+     "nif": "B28560589",
+     "fecha": "2026-11-21",
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 2.74,
+       "cuota": 0.58
+      }
+     ],
+     "total": 3.32,
+     "base": 2.74
+    }
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 3827,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 147
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 3575,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 137
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 4029,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 145
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "v5, pasada 2",
+  "banco": "nuevos",
+  "medidoEn": "2026-12-23T13:31:16.920Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "sinRazonar": true,
+   "pregunta": "v5"
+  },
+  "ms": [
+   13452,
+   3365,
+   3438,
+   3294,
+   3833,
+   3509,
+   3178,
+   3063,
+   3235,
+   3277,
+   3100,
+   3042,
+   4603,
+   4142,
+   3970,
+   3411,
+   4091,
+   3899,
+   3302,
+   3364,
+   3219,
+   4884,
+   4607,
+   4780
+  ],
+  "nota": "ENTEROS 22/24 (91.7 %) · sin respuesta 0 · proveedor 23/24 · nif 24/24 · fecha 24/24 · base 23/24 · iva 23/24 · total 24/24",
+  "juego": {
+   "enteros": 22,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 23,
+    "nif": 24,
+    "fecha": 24,
+    "base": 23,
+    "iva": 23,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 13452,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 108
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 3365,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 106
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 3438,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 105
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 3294,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 106
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 3833,
+    "entero": false,
+    "fallan": [
+     "base",
+     "iva"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 138,
+    "dada": {
+     "proveedor": "TORNILLERÍA CÁRDENAS DEL CAMINO SA",
+     "nif": "ES-A66548421",
+     "fecha": "2026-05-04",
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 12.38,
+       "cuota": 2.6
+      },
+      {
+       "tipo": 10,
+       "base": 1.67,
+       "cuota": 0
+      }
+     ],
+     "total": 14.98,
+     "base": 14.05
+    }
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 3509,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 112
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 3178,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 109
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 3063,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 114
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 3235,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 109
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 3277,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 106
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 3100,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 106
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 3042,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 102
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 4603,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 171
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 4142,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 174
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 3970,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 168
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 3411,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 104
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 4091,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 97
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 3899,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 101
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 3302,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 103
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 3364,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 105
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 3219,
+    "entero": false,
+    "fallan": [
+     "proveedor"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 103,
+    "dada": {
+     "proveedor": "APARCAMIENTOS ALCANZ DEL CAMINO SL",
+     "nif": "B28560589",
+     "fecha": "2026-11-21",
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 2.74,
+       "cuota": 0.58
+      }
+     ],
+     "total": 3.32,
+     "base": 2.74
+    }
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 4884,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 147
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 4607,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 137
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 4780,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 145
+   }
+  ],
+  "descargado": true
+ },
+ {
+  "que": "v5, pasada 3, con 3 hilos",
+  "banco": "nuevos",
+  "medidoEn": "2026-12-23T13:39:43.032Z",
+  "ollama": "0.40.25",
+  "modelo": "qwen3-vl:4b",
+  "tamanoGB": 3.3,
+  "familia": "qwen3vl",
+  "capacidades": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "leeImagenes": true,
+  "think": "por defecto",
+  "lectura": {
+   "hilos": 3,
+   "sinRazonar": true,
+   "pregunta": "v5"
+  },
+  "ms": [
+   10740,
+   2908,
+   2876,
+   3333,
+   3346,
+   2879,
+   3032,
+   2853,
+   2929,
+   3092,
+   2978,
+   2677,
+   3583,
+   3708,
+   3578,
+   2975,
+   3038,
+   2983,
+   3295,
+   5796,
+   3022,
+   3555,
+   3812,
+   3916
+  ],
+  "nota": "ENTEROS 22/24 (91.7 %) · sin respuesta 0 · proveedor 23/24 · nif 24/24 · fecha 24/24 · base 23/24 · iva 23/24 · total 24/24",
+  "juego": {
+   "enteros": 22,
+   "poblacion": 24,
+   "porCampo": {
+    "proveedor": 23,
+    "nif": 24,
+    "fecha": 24,
+    "base": 23,
+    "iva": 23,
+    "total": 24
+   },
+   "sinRespuesta": 0
+  },
+  "casos": [
+   {
+    "id": "caso-01",
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "ms": 10740,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 108
+   },
+   {
+    "id": "caso-02",
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "ms": 2908,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 106
+   },
+   {
+    "id": "caso-03",
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "ms": 2876,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 105
+   },
+   {
+    "id": "caso-04",
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "ms": 3333,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 106
+   },
+   {
+    "id": "caso-05",
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "ms": 3346,
+    "entero": false,
+    "fallan": [
+     "base",
+     "iva"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 138,
+    "dada": {
+     "proveedor": "TORNILLERÍA CÁRDENAS DEL CAMINO SA",
+     "nif": "ES-A66548421",
+     "fecha": "2026-05-04",
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 12.38,
+       "cuota": 2.6
+      },
+      {
+       "tipo": 10,
+       "base": 1.67,
+       "cuota": 0
+      }
+     ],
+     "total": 14.98,
+     "base": 14.05
+    }
+   },
+   {
+    "id": "caso-06",
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "ms": 2879,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 112
+   },
+   {
+    "id": "caso-07",
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "ms": 3032,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 109
+   },
+   {
+    "id": "caso-08",
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "ms": 2853,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 114
+   },
+   {
+    "id": "caso-09",
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "ms": 2929,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 109
+   },
+   {
+    "id": "caso-10",
+    "clase": "restaurante",
+    "estado": "limpio",
+    "ms": 3092,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 106
+   },
+   {
+    "id": "caso-11",
+    "clase": "restaurante",
+    "estado": "trampa",
+    "ms": 2978,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 106
+   },
+   {
+    "id": "caso-12",
+    "clase": "restaurante",
+    "estado": "degradado",
+    "ms": 2677,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1263,
+    "salida": 102
+   },
+   {
+    "id": "caso-13",
+    "clase": "supermercado",
+    "estado": "limpio",
+    "ms": 3583,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 171
+   },
+   {
+    "id": "caso-14",
+    "clase": "supermercado",
+    "estado": "trampa",
+    "ms": 3708,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 174
+   },
+   {
+    "id": "caso-15",
+    "clase": "supermercado",
+    "estado": "degradado",
+    "ms": 3578,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 168
+   },
+   {
+    "id": "caso-16",
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "ms": 2975,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1271,
+    "salida": 104
+   },
+   {
+    "id": "caso-17",
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "ms": 3038,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1291,
+    "salida": 97
+   },
+   {
+    "id": "caso-18",
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "ms": 2983,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 101
+   },
+   {
+    "id": "caso-19",
+    "clase": "parking",
+    "estado": "limpio",
+    "ms": 3295,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1281,
+    "salida": 103
+   },
+   {
+    "id": "caso-20",
+    "clase": "parking",
+    "estado": "trampa",
+    "ms": 5796,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1307,
+    "salida": 105
+   },
+   {
+    "id": "caso-21",
+    "clase": "parking",
+    "estado": "degradado",
+    "ms": 3022,
+    "entero": false,
+    "fallan": [
+     "proveedor"
+    ],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1277,
+    "salida": 103,
+    "dada": {
+     "proveedor": "APARCAMIENTOS ALCANZ DEL CAMINO SL",
+     "nif": "B28560589",
+     "fecha": "2026-11-21",
+     "iva": [
+      {
+       "tipo": 21,
+       "base": 2.74,
+       "cuota": 0.58
+      }
+     ],
+     "total": 3.32,
+     "base": 2.74
+    }
+   },
+   {
+    "id": "caso-22",
+    "clase": "papeleria",
+    "estado": "limpio",
+    "ms": 3555,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 147
+   },
+   {
+    "id": "caso-23",
+    "clase": "papeleria",
+    "estado": "trampa",
+    "ms": 3812,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1300,
+    "salida": 137
+   },
+   {
+    "id": "caso-24",
+    "clase": "papeleria",
+    "estado": "degradado",
+    "ms": 3916,
+    "entero": true,
+    "fallan": [],
+    "error": null,
+    "pensamiento": 0,
+    "fin": "stop",
+    "entrada": 1280,
+    "salida": 145
+   }
+  ],
+  "descargado": true
+ }
+]
