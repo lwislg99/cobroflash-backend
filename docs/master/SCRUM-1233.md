@@ -419,3 +419,34 @@ A9: sin fallo que generalice — el cambio es mecánico (crudo → `mensajeDeFal
 emisión ni esquema; el único riesgo —perder la frase buena del servidor— lo cubre el control positivo
 del test nuevo, y el supuesto hueco del censo que traía el encargo se verificó FALSO con AST antes de
 tocar el instrumento, así que no hubo que ampliarlo ni aflojarlo.
+
+# APÉNDICE — SCRUM-1233k · la ficha del albarán y el correo dejan de enseñar la tripa del sistema
+
+**Puesto:** S4 · **Rama:** `scrum-1233k-albaran-y-correo-sin-tripa` · 23-dic-2026
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `11492e608a215911d864d5948315fc12938129c3` · 2026-12-23T15:43:00Z (cabecera `Date:` de `gh api -i zen`)
+A9: comprobación → `tests/scrum1233k-albaran-y-correo-sin-tripa.test.mjs`
+Mutaciones: catálogo → `tests/scrum1233k-albaran-y-correo-sin-tripa.test.mjs`
+
+Cinco sitios pintaban «API 500: internal_error» o «Failed to fetch» cuando el servidor no mandaba motivo. Textos
+firmados en SCRUM-1656 c.24236; los dos existían ya en la aplicación. `src/` no se toca.
+
+- Ficha del albarán, cuatro acciones: emitir, enviar a firmar, convertir en factura y enviar por WhatsApp. Sin motivo
+  dicen «No se ha podido completar la acción. Vuelve a intentarlo.».
+- Correo de la barra de fallo de WhatsApp (`waFallbackBar`, que usan varias pantallas): sin motivo dice «No se pudo
+  enviar el email. Puedes reintentarlo.», sin el prefijo «Email falló:». Con motivo, el aviso es el de siempre.
+- Lo que iba delante sigue delante: el texto del albarán sin líneas (SCRUM-1673) y los motivos de la conversión.
+
+**«Vuelve a intentarlo» en la conversión, mirado en el servidor:** si la primera petición llegó y se perdió la respuesta,
+repetirla da 409 `albaran_ya_facturado`, no otra factura. Leído en `albaranes.routes.ts`, no intentado; no cubre dos
+peticiones a la vez.
+
+**Censo de SCRUM-644:** `albaranDetailView.js` 9 → 4 y `api.js` 1 → 0; la tabla, 44 → 38. Contado por el propio censo
+sobre 110 ficheros. La mutación de SCRUM-751 que se anclaba en la clave `api.js` de esa tabla pasa a `app.js`.
+
+| aceptación | dónde se ve |
+|---|---|
+| sin motivo del servidor, las cuatro acciones dicen el texto firmado (500 y sin red) | caso 1 del test |
+| con motivo, se enseña como hoy | casos 2 y 4 del test |
+| el correo sin motivo dice su texto, sin prefijo | caso 4 del test |
+| visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |

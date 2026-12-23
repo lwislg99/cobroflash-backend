@@ -7,12 +7,10 @@
  * Se usa la plantilla payment_request_es (ya aprobada en Meta) cuando la
  * factura tiene un charge con URL de pago. Si no, se envía un texto libre.
  *
- * ⚠️ CORREGIDO (SCRUM-116): este comentario decía «el cron ejecuta esto cada hora». Es
- * FALSO — corre UNA VEZ AL DÍA a las 10:00 (`cron.schedule('0 10 * * *')`, core/cron/cron.ts).
- * No es una errata inocente: sobre esa cifra se diseñó mal la política de reintentos de este
- * mismo ticket, hasta que se leyó el cron. Un comentario que afirma un hecho sobre el
- * comportamiento del sistema no se ejecuta nunca, así que nada lo desmiente: verifícalo
- * contra el código antes de diseñar sobre él.
+ * CADENCIA (SCRUM-2133): el cron pasa CADA HORA (`core/cron/cron.ts`), pero a cada negocio le toca UNA pasada al
+ * día (`leTocaAhora`). Hasta SCRUM-2133 el cron era diario, a las 10:00 UTC, y en América salía de madrugada. Lo mide
+ * `tests/scrum2133-recordatorio-de-facturas-en-franja.test.mjs` corriendo el cron de verdad: sobre esta cifra ya se
+ * diseñó mal una política de reintentos (SCRUM-116) por creer a un comentario.
  *
  * `reminder7SentAt` / `reminder14SentAt` son los candados de idempotencia. Desde SCRUM-116
  * significan **«se envió»**, no «se intentó»: si el envío falla NO se marcan, y el cron
@@ -25,21 +23,45 @@ import { buildPaymentRequest } from '../../../integrations/whatsappTemplates';
 import { formatMoneyEs } from '../../../core/utils/utils';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
+import { zonaDeLaFranja } from '../../../core/envios/zonaDeLaFranja'; // SCRUM-2133
+import { isQuietHours } from '../../maintenance/domain/maintenance.service'; // SCRUM-2133
 import { BASE_URL } from '../../../core/config/env';
 import { isReceiptNumber, appendStageLabel } from '../../invoicing/domain/invoiceNumber.service';
 import { recordCustomerEvent } from '../../system/customerEvents.service';
 import { ensureChargeReceiptToken } from '../../../lib/invoicing';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HORA_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HORA_MS;
 
-export async function sendInvoicePaymentReminders(): Promise<void> {
-  const now   = new Date();
-  const cut7  = new Date(now.getTime() - 7  * DAY_MS);
-  const cut14 = new Date(now.getTime() - 14 * DAY_MS);
+/** La pasada de siempre: las 10:00 UTC, que en España son las 11:00 en invierno y las 12:00 en verano. */
+const PASADA_UTC = 10;
+
+/**
+ * SCRUM-2133 · J6 del máster: «automatismos 09:00-21:00 hora del merchant». ¿Es AHORA la pasada diaria de este negocio?
+ * La de siempre si a esa hora está en su franja (España: no cambia nada); si no, la primera hora de su franja. Es UNA
+ * hora y no la franja entera porque una entrega que falla se repite al día siguiente (SCRUM-116), no cada hora.
+ */
+function leTocaAhora(negocio: { timezone: string | null; country: string | null }, ahora: Date): boolean {
+  const laDeSiempre = new Date(ahora);
+  laDeSiempre.setUTCHours(PASADA_UTC, 0, 0, 0);
+  if (!isQuietHours(laDeSiempre, zonaDeLaFranja(negocio))) return ahora.getUTCHours() === PASADA_UTC;
+  return !isQuietHours(ahora, zonaDeLaFranja(negocio)) && isQuietHours(new Date(ahora.getTime() - HORA_MS), zonaDeLaFranja(negocio));
+}
+
+export async function sendInvoicePaymentReminders(ahora: Date = new Date()): Promise<void> {
+  const cut7  = new Date(ahora.getTime() - 7  * DAY_MS);
+  const cut14 = new Date(ahora.getTime() - 14 * DAY_MS);
+
+  // SCRUM-2133 · A quién le toca se resuelve ANTES de pedir las facturas: filtrarlas después del `take` dejaría que un
+  // lote lleno de negocios a los que no les toca tapara siempre a los demás.
+  const negocios = await prisma.merchant.findMany({ select: { id: true, timezone: true, country: true } });
+  const lesToca = negocios.filter((m) => leTocaAhora(m, ahora)).map((m) => m.id);
+  if (!lesToca.length) return;
 
   // ── Recordatorios de 7 días ─────────────────────────────────────────────
   const toRemind7 = await prisma.invoice.findMany({
     where: {
+      merchantId: { in: lesToca },
       status: 'pending',
       createdAt: { lte: cut7 },
       reminder7SentAt: null,
@@ -63,6 +85,7 @@ export async function sendInvoicePaymentReminders(): Promise<void> {
   // ── Recordatorios de 14 días ────────────────────────────────────────────
   const toRemind14 = await prisma.invoice.findMany({
     where: {
+      merchantId: { in: lesToca },
       status: 'pending',
       createdAt: { lte: cut14 },
       reminder14SentAt: null,

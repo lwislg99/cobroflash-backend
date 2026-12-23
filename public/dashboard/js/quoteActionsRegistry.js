@@ -38,7 +38,7 @@ const QUOTE_ACTION_REGISTRY = [
   // `btnCrearTrabajo` («Crear trabajo»), y no describía nada que la pantalla hiciera: el Trabajo ya
   // no nace en un botón sino al aceptar (`ensureJobForQuote`, desde el 5-jul, `cc39cd71`; lo llaman
   // `quotes.routes.ts`, `quotesAdmin.routes.ts` y `whatsappIncoming.routes.ts`). La primaria del
-  // estado pasa a ser la que la pantalla ya pinta, «Cobrar ahora».
+  // estado pasa a ser la que la pantalla ya pinta, «Generar factura» («Cobrar ahora» hasta SCRUM-2155).
   { id: 'btnCobrar',           destinos: { draft: 'oculta',     pending_approval: 'oculta',     sent: 'oculta',      accepted: 'primaria',  rejected: 'oculta',    expired: 'oculta' } },
   // Rechazado y caducado comparten salida: **duplicar y volver a intentarlo**. Es lo único que
   // hace avanzar el dinero desde ahí, y sin ella los dos estados eran un final.
@@ -91,7 +91,7 @@ const QUOTE_ACTION_ROTULOS = {
   btnEnviar:           'Enviar al cliente',
   btnAprobar:          'Aprobar',
   btnRecordar:         'Enviar recordatorio',
-  btnCobrar:           'Cobrar ahora',
+  btnCobrar:           'Generar factura', // APROBADO por el orquestador, SCRUM-2155 c.24188 (decía «Cobrar ahora»)
   btnDuplicar:         'Duplicar',
   btnPdf:              'Descargar PDF',
   btnEditarLineas:     'Editar líneas',

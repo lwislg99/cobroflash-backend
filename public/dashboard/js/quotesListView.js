@@ -7,6 +7,14 @@ const TEXTOS_ARCHIVADOS = {
 };
 const VALOR_ARCHIVADOS = "archivados";
 
+// SCRUM-2156 · lo que se dice cuando el filtro no encuentra nada. Ningún texto nuevo: los dos primeros son
+// los de Facturas (`invoicesView.js`) y el botón, el de Gastos (`expensesView.js`).
+const TEXTOS_SIN_RESULTADOS = {
+  titulo: 'Nada con estos filtros',
+  ayuda: 'Prueba con otra búsqueda o limpia los filtros.',
+  quitar: 'Quitar los filtros',
+};
+
 function renderQuotesListView(container) {
   container.innerHTML = "";
 
@@ -227,6 +235,16 @@ function renderQuotesListView(container) {
       // este ticket mete una columna: un vacío descuadrado no lo ve ninguna tanda, y es
       // exactamente el defecto que SCRUM-584 tuvo que arreglar en la lista de clientes.
       td.colSpan = numeroDeColumnas();
+      // SCRUM-2156 · con un filtro puesto, el vacío es del FILTRO: no se invita a crear «el primero» a
+      // quien ya tiene. Va antes que «Archivados», que con una búsqueda encima tampoco es «no tienes».
+      if (hayBusquedaOFechas() || (currentStatus !== "all" && currentStatus !== VALOR_ARCHIVADOS)) {
+        if (cuentaConPresupuestos !== false) {
+          pintarSinResultados(td);
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+      }
       // SCRUM-1273 · sin archivados no se invita a crear el primero: se dice lo que hay.
       if (currentStatus === VALOR_ARCHIVADOS) {
         const vacio = document.createElement("div");
@@ -383,6 +401,45 @@ function renderQuotesListView(container) {
     });
   }
 
+  function hayBusquedaOFechas() {
+    return !!(currentSearch || currentDateFrom || currentDateTo);
+  }
+
+  /** SCRUM-2156 · el vacío del filtro, con su salida. */
+  function pintarSinResultados(celda) {
+    const caja = document.createElement("div");
+    caja.className = "empty-state";
+    const icono = document.createElement("div");
+    icono.className = "empty-state-icon";
+    icono.textContent = "🔍";
+    const titulo = document.createElement("div");
+    titulo.className = "empty-state-title";
+    titulo.textContent = TEXTOS_SIN_RESULTADOS.titulo;
+    const ayuda = document.createElement("div");
+    ayuda.className = "empty-state-desc";
+    ayuda.textContent = TEXTOS_SIN_RESULTADOS.ayuda;
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.id = "quotes-quitar-filtros";
+    quitar.className = "btn-secondary btn-lg gastos-vacio-cta";
+    quitar.textContent = TEXTOS_SIN_RESULTADOS.quitar;
+    quitar.addEventListener("click", quitarFiltros);
+    [icono, titulo, ayuda, quitar].forEach((n) => caja.appendChild(n));
+    celda.appendChild(caja);
+  }
+
+  /** Los quita TODOS, también en las casillas, y vuelve a pedir la lista entera. */
+  function quitarFiltros() {
+    if (searchTimeout) clearTimeout(searchTimeout);
+    searchInput.value = currentSearch = "";
+    statusSel.value = currentStatus = "all";
+    qFromInput.value = currentDateFrom = "";
+    qToInput.value = currentDateTo = "";
+    etiquetaActiva = null;
+    updateQuoteExportHref();
+    loadQuotes();
+  }
+
   /** Cuántas columnas tiene la tabla. Sale del MISMO sitio que la cabecera: el `thead`. */
   function numeroDeColumnas() {
     return thead.querySelectorAll("th").length;
@@ -430,6 +487,9 @@ function renderQuotesListView(container) {
   let currentStatus = "all";
   let currentDateFrom = "";
   let currentDateTo = "";
+  // SCRUM-2156 · ¿tiene presupuestos la cuenta? `null` = todavía no se ha podido mirar, y entonces NO se
+  // dice «tu primer presupuesto». Lo contesta la carga sin filtros, que es la primera que hace la pantalla.
+  let cuentaConPresupuestos = null;
 
   function updateQuoteExportHref() {
     const params = new URLSearchParams();
@@ -456,13 +516,16 @@ function renderQuotesListView(container) {
       // El selector se repuebla con el lote ENTERO que trajo el servidor; el filtro se aplica
       // después. Al revés, una etiqueta dejaría de ofrecerse en cuanto se filtrara por otra.
       loteActual = Array.isArray(list) ? list : [];
+      if (loteActual.length) cuentaConPresupuestos = true;
+      else if (!params.toString()) cuentaConPresupuestos = false;
       repoblarEtiquetas(loteActual);
       pintar();
     } catch (err) {
       console.error(err);
       loteActual = [];
       repoblarEtiquetas([]);
-      renderRows([]);
+      // SCRUM-2156 · no haber podido leer no es «no tienes ninguno»: manda el aviso de error.
+      tbody.innerHTML = "";
       setCount("");
       setError("Error cargando presupuestos.");
     }
