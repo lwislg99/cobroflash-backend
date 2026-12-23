@@ -33,6 +33,27 @@ import routerModulo from '../dist/modules/system/app/routes/customersAdmin.route
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const router = routerModulo.default ?? routerModulo;
 const M = 1291;
+
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'src/modules/system/domain/fusionClientes.ts',
+    de: "    await moverDocumentos(tx as any, merchantId, fusionadoId, principalId); // SCRUM-1775\n",
+    a: '',
+    cae: 'los documentos del fusionado pasan al principal',
+  },
+  {
+    fichero: 'src/modules/system/domain/fusionClientes.ts',
+    de: "  const where = { merchantId, entityType: 'customer', entityId: fusionadoId };",
+    a: "  const where = { merchantId, entityId: fusionadoId };",
+    cae: 'los documentos del fusionado pasan al principal',
+  },
+  {
+    fichero: 'src/modules/system/domain/fusionClientes.ts',
+    de: "  const where = { merchantId, entityType: 'customer', entityId: fusionadoId };",
+    a: "  const where = { entityType: 'customer', entityId: fusionadoId };",
+    cae: 'los documentos del fusionado pasan al principal',
+  },
+];
 const OTRO_M = 1292;
 
 // ── El esquema, leído ────────────────────────────────────────────────────────────────────────
@@ -93,6 +114,7 @@ function montarBanco(sembrado) {
   const delegadoDe = (d) => ({
     findFirst: async ({ where, select } = {}) => proyecta(structuredClone(tabla(d).find((f) => casa(f, where)) ?? null), select),
     findUnique: async ({ where, select } = {}) => proyecta(structuredClone(tabla(d).find((f) => casa(f, where)) ?? null), select),
+    findMany: async ({ where, select } = {}) => tabla(d).filter((f) => casa(f, where)).map((f) => proyecta(structuredClone(f), select)),
     count: async ({ where } = {}) => tabla(d).filter((f) => casa(f, where)).length,
     create: async ({ data }) => { const f = { id: siguienteId++, ...structuredClone(data) }; tabla(d).push(f); return structuredClone(f); },
     updateMany: async ({ where, data }) => {
@@ -130,7 +152,8 @@ function montarBanco(sembrado) {
 
 /** Siembra: principal (10), fusionado (20), y una fila del fusionado en cada tabla pedida. */
 function sembrar(tablasConFila, { facturaDe = null, sitioDelPrincipal = false } = {}) {
-  const t = { customer: [], invoice: [] };
+  // `attachment` no tiene `customerId`: cuelga del cliente por `entityType` + `entityId` (SCRUM-1775).
+  const t = { customer: [], invoice: [], attachment: [] };
   for (const d of CON_CUSTOMER_ID) t[d] ??= [];
   t.customer.push(
     { id: 10, merchantId: M, name: 'Ana Principal', taxId: null, tags: [], companyId: null },
@@ -228,4 +251,34 @@ test('SCRUM-1291 · ⑤ con una factura emitida sigue saliendo 409 factura_emiti
     assert.deepEqual(r.cuerpo, { error: 'factura_emitida' });
     assert.deepEqual(banco.leer(), antes, '🔴 se movió algo pese al rechazo');
   }
+});
+
+// SCRUM-1775 · los documentos del cliente (SCRUM-1005b) viven en `attachments` con `entityType: 'customer'` y
+// sin FK: la fusión no los movía y nadie protestaba. El fusionado se borraba y sus documentos dejaban de verse.
+test('SCRUM-1775 · ⑥ 🔴 los documentos del fusionado pasan al principal, y ningún otro adjunto se toca', async () => {
+  const t = sembrar([]);
+  const doc = (id, extra) => ({ id, merchantId: M, entityType: 'customer', entityId: 20, kind: 'document', sha256: 'h1', url: `/admin/customers/20/documentos/${id}`, ...extra });
+  t.attachment.push(
+    doc(1), doc(2, { sha256: 'h2' }),
+    doc(3, { entityId: 10, url: '/admin/customers/10/documentos/3' }), // el mismo fichero (h1), ya en el principal
+    doc(4, { entityId: 40, url: '/admin/customers/40/documentos/4' }), // de un tercero
+    doc(5, { merchantId: OTRO_M }), // de otro comercio, con el mismo número de cliente
+    doc(6, { entityType: 'albaran', kind: 'photo', url: '/admin/attachments/6' }), // el albarán nº 20, no el cliente nº 20
+  );
+  const antes = structuredClone(t.attachment);
+  const banco = montarBanco(t);
+  const r = await fusionarPorLaRuta(banco);
+  assert.equal(r.status, 200, `🔴 ${r.status} ${JSON.stringify(r.cuerpo)}`);
+  assert.deepEqual(banco.leer().attachment, antes.map((a) => ([1, 2].includes(a.id)
+    ? { ...a, entityId: 10, url: `/admin/customers/10/documentos/${a.id}` } : a)),
+  '🔴 un documento se quedó en el cliente borrado, se perdió, o se movió un adjunto que no era suyo');
+});
+
+test('SCRUM-1775 · ⑦ con una factura emitida los documentos no se mueven', async () => {
+  const t = sembrar([], { facturaDe: 10 });
+  t.attachment.push({ id: 1, merchantId: M, entityType: 'customer', entityId: 20, kind: 'document', url: '/admin/customers/20/documentos/1' });
+  const banco = montarBanco(t);
+  const antes = structuredClone(banco.leer());
+  assert.equal((await fusionarPorLaRuta(banco)).status, 409);
+  assert.deepEqual(banco.leer(), antes);
 });

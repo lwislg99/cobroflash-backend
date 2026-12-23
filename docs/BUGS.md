@@ -1362,6 +1362,11 @@
 - **Causa (leída en el código):** la ruta busca solo `{ phone: forma }` (`customersAdmin.routes.ts:96`). `IDENTIFICADORES` (`identificadoresDuplicados.ts`) no tiene `mobile`: su comentario lo dejaba para SCRUM-590, y esa entrada no llegó a ponerse. Además el formulario solo manda el fijo (`customersView.js`, `comprobarDuplicados`).
 - **Arreglo (SCRUM-2114, decisión del orquestador por delegación en Jira SCRUM-1656 c.23797, criterio P-CONT-3):** la ruta lee `mobile` y busca las formas del fijo y del móvil en `phone` y en `mobile`; `mobile` entra en `IDENTIFICADORES`; el formulario manda el móvil (con su prefijo) al salir del campo o al cambiar el prefijo. Sigue siendo aviso, sin textos nuevos. Rojo antes: 0 de 18 casos con el número solo en `mobile` → 18 de 18. El caso del 590b que lo prohibía fija ahora la decisión, citándola. Fuera, como hueco declarado: el importador viejo `importarClientes`, sin ruta que lo llame, que no cruza fijo↔móvil (`docs/master/SCRUM-2114.md`).
 
+### [x] SCRUM-1695 (hallazgo) · El reintento de un albarán CON líneas recibía un 409 en vez de su albarán
+- **Síntoma (MEDIDO el 23-dic-2026 en banco, Postgres desechable, por `POST /admin/jobs/:id/albaranes`):** repetir el alta con la misma `claveIdempotencia` y el mismo cuerpo respondía 409 `clave_idempotencia_reutilizada` si el albarán llevaba líneas. No se creaba un segundo albarán, pero la cola no podía cerrar su elemento.
+- **Causa:** `Albaran.lineas` es `jsonb` y Postgres devuelve las claves de cada línea en su propio orden; `compararAlta` (`albaranIdempotencia.ts`, SCRUM-358) comparaba el JSON tal cual.
+- **Arreglo (SCRUM-1695):** `compararAlta` ordena las claves de cada línea antes de comparar. Falta verlo en yaqu.app.
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)

@@ -97,6 +97,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1914: el albarán no precarga un parte ya facturado y guarda de qué parte salió. Por la ruta real
   // contra el banco (sesión, alta, fila); la decisión pura (①) corre siempre.
   'scrum1914-precarga-sin-partes-facturados.test.mjs': 1,
+  // SCRUM-1695: el albarán que la oficina hace con UN parte (`parteId`), por la ruta real: sesión, bloqueo de
+  // la fila, reintento con clave y dos altas simultáneas. La regla y los precios (①) corren siempre.
+  'scrum1695-albaran-de-este-parte.test.mjs': 1,
   // SCRUM-1986: la doble factura parte ↔ albarán, por las rutas reales (alta del albarán, convertir-en-factura,
   // facturar el parte, parcial y recapitulativa). Necesita banco porque EMITE facturas de verdad: cinco filas
   // (dos saltados con su motivo hasta la mitad de J1) y dos controles.
@@ -277,7 +280,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // la tenencia y el desvínculo de quien apuntara al fusionado como su empresa. SCRUM-1291 sube de
   // 4 a 5: las direcciones de obra (`customer_sites`, FK RESTRICT) — el defecto era que el MOTOR
   // rechazaba el `DELETE`, y eso sólo lo prueba un Postgres de verdad.
-  'scrum1057b-fusion-clientes-postgres.test.mjs': 5,
+  // SCRUM-1775b: 5 -> 6. Los documentos del cliente no tienen FK y sus bytes son bytea: que se lean desde el
+  // principal despues de fusionar solo lo dice Postgres. La mitad sin base va en scrum1291 (casos 6 y 7).
+  'scrum1057b-fusion-clientes-postgres.test.mjs': 6,
   // SCRUM-1103: la cadena entera de la retención practicada (alta → se lee de vuelta con su
   // precisión Decimal → la LISTA la trae → `updateExpense` corrige sin borrar) y su control
   // negativo. Necesita banco porque lo que prueba es que el ALTER ya aplicado y el dominio
@@ -389,6 +394,7 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // manda con el recorte en AND, y que ese filtro deja fuera lo ajeno lo contesta Postgres. La
   // mitad sin base (nueve casos, con Prisma doblado) corre siempre.
   'scrum1489-la-busqueda-recorta-al-tecnico.test.mjs': 1,
+  'scrum2027-el-buscador-encuentra-trabajos-partes-gastos-y-telefono.test.mjs': 1, // SCRUM-2027 · LIBRO_PG_URL: corre en el check obligatorio
   // SCRUM-1346: los CUATRO que entran por la RUTA, con sesiones de verdad, y miran si el Tecnico
   // alcanza el presupuesto o la factura de un companero, si sigue alcanzando lo suyo y si la
   // administradora lo sigue alcanzando todo. Necesitan banco porque lo que vigilan es la consulta
@@ -413,6 +419,11 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // lo que vigilan es la CUENTA de documentos con el recorte de las dos puertas, y eso lo contesta
   // Postgres. Los dos casos AST corren siempre.
   'scrum1390e-el-portal-solo-lo-suyo.test.mjs': 4,
+  // SCRUM-1582: los TRES que piden un adjunto o un mensaje de la IA por la RUTA, con sesiones de verdad:
+  // el Tecnico no abre lo de un companero ni manda su presupuesto a la IA, lo suyo si, y la administradora
+  // y la duena sin cambios. Necesitan banco porque de quien es el presupuesto lo contesta la consulta de
+  // la puerta, y eso es Postgres. Los tres casos AST corren siempre.
+  'scrum1582-el-tecnico-y-el-adjunto-ajeno.test.mjs': 3,
   // SCRUM-1599f (primer lote del diseño B de SCRUM-1599, c.20715): cuatro que hasta aquí SÓLO
   // corrían con `QA_DB_TEST=1` (staging) y que CI saltaba sin que nadie lo viera. Conservan
   // staging y ganan éste como segundo destino, con `_banco-libro.mjs`. Necesitan banco porque lo

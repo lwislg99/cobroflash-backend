@@ -124,6 +124,8 @@ import { levantarServidor } from './_servidor.mjs';
 import { veredictoDe, recorrerCasos, vigilarArranque } from './_hallazgos-y-ciegos.mjs';
 // SCRUM-1846 · el banco lee dist/ con un require perezoso: sin dist/, sale con 2 y no con 1.
 vigilarArranque();
+// SCRUM-1603d · la caja y el toque de los campos de Clientes, con la misma forma que censo:tactil-panel.
+import { lineasDeCampos, sondaTapadaMal } from './_censo-distintos.mjs';
 import { enlacesDelPanel, TIPOS_DE_FUENTE, esperarFuentes, cegueraDeLaFuente, decirFuente } from './_hojas-del-panel.mjs';
 // SCRUM-522 · la ruta ya no se escribe aqui. Era una ruta de WINDOWS por defecto, identica en
 // los nueve guards, y por eso ninguno podia correr en el runner de CI —Ubuntu— donde de verdad
@@ -255,6 +257,14 @@ const SONDAS_UMBRAL_HTML =
   + '<button style="display:block;box-sizing:border-box;width:120px;height:30px;min-height:0;padding:0;border:0;margin:12px 0">' + SONDA_30 + '</button>'
   + '<button style="display:block;box-sizing:border-box;width:120px;height:37px;min-height:0;padding:0;border:0;margin:12px 0">' + SONDA_37 + '</button>';
 
+/**
+ * SCRUM-1603d · LA SONDA TAPADA: un campo `.input` de 40 px con los 10 de arriba cubiertos por un bloque
+ * que no es interactivo. Caja 40, toque 30: si la línea impresa dijera la misma cifra dos veces, se ve.
+ * Se añade a la página de Clientes DESPUÉS de medirla, así que no entra en ningún recuento.
+ */
+const SONDA_TAPADA_HTML = '<div style="position:relative;width:120px;height:40px;margin:12px 0">'
+  + '<input id="__sonda-1603" class="input" style="display:block;box-sizing:border-box;width:120px;height:40px;min-height:0;padding:0;border:0;margin:0">'
+  + '<div style="position:absolute;left:0;top:0;width:120px;height:10px"></div></div>';
 const envolver = (cuerpo) => `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${HOJAS_DEL_PANEL}
@@ -465,6 +475,8 @@ const SUPERFICIES_791 = [
   // son `conocidos` (los botones de cobro, con nombre, tienen que salir) y las sondas del umbral.
   { ruta: '/__job', vista: 'renderJobDetailView', titulo: 'ficha del Trabajo',
     datos: DATOS_1172, args: [1], distintosEsperados: 0, preparar: abrirTodasLasPestanas,
+    // SCRUM-1855 · el Bizum solo se pinta con Bizum manual encendido: sin la bandera, este guard sale CIEGO.
+    globales: { appBizumManualEnabled: true },
     // Los de COBRO primero (aceptación #4): si cualquiera deja de pintarse, CIEGO — no un cero que
     // parezca limpieza. «Marcar como PAGADA» y «📲 Confirmar Bizum recibido» son los dos que la
     // fixture de `DATOS_1172` existe para sacar a pantalla.
@@ -472,7 +484,7 @@ const SUPERFICIES_791 = [
     origen: 'SCRUM-1193 (28-sep-2026, medido con la lista de excepciones VACÍA: 0 cortos; SCRUM-1172 midió 1, el «⋯», ya arreglado)' },
 ];
 for (const s of SUPERFICIES_791) {
-  const p = await paginaDeVista(RAIZ, s.vista, { datos: s.datos || DATOS_791, args: s.args || [], minimoNodos: 10, preparar: s.preparar || null });
+  const p = await paginaDeVista(RAIZ, s.vista, { datos: s.datos || DATOS_791, args: s.args || [], minimoNodos: 10, preparar: s.preparar || null, globales: s.globales || {} });
   s.aviso = p.aviso;
   s.html = p.html && envolver(p.html);
   s.htmlSonda = p.html && envolver(p.html + SONDA_HTML + SONDAS_UMBRAL_HTML);
@@ -818,6 +830,20 @@ if (!PANEL_HTML) {
     }
     anchosDelPanelMedidos += 1;
     if (!culpables.length) decir(`   ✅ todo lo que se puede pulsar en el panel llega a ${MIN} px (o está excusado con motivo).`);
+
+    // ── SCRUM-1603d · LA CAJA Y EL TOQUE de los `INPUT.input`, cumplan o no: es lo que se compara entre
+    // Windows y el CI. Informa; el veredicto sigue siendo el de ③. Sin campos, o con la sonda mal, la
+    // cifra no vale y se dice.
+    const campos = lineasDeCampos(r.medidos, ancho);
+    decir('\n④ caja y toque de los campos INPUT.input (informativo):');
+    for (const l of campos) decir(l);
+    if (!campos.length) noSupeMirar(`   🔴 CIEGO: ningún INPUT.input medido en Clientes @${ancho}px, y la vista lo pinta.`);
+    await page.evaluate((html) => document.querySelector('.view-container').insertAdjacentHTML('beforeend', html), SONDA_TAPADA_HTML);
+    const rt = await page.evaluate(`${FUENTE_MEDIDOR};${MEDIDOR}(${JSON.stringify('#__sonda-1603')}, ${MIN}, ${JSON.stringify([])}, true)`);
+    const lineaSonda = lineasDeCampos(rt.medidos, ancho);
+    for (const l of lineaSonda) decir(`${l} ← sonda tapada`);
+    const mal = sondaTapadaMal(lineaSonda);
+    if (mal) noSupeMirar(`   🔴 CIEGO: la sonda tapada de Clientes @${ancho}px no cuadra (${mal}): las cajas de arriba no valen.`);
 
     await page.close();
     return YA_APUNTADO;

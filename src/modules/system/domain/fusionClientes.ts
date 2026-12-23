@@ -27,6 +27,8 @@
 //     su FK RESTRICT la fusión daba 500 en cada reintento
 //   SIN FK (Postgres NO protestaría — el defecto sería silencioso):
 //     Job · ParteTrabajo · WhatsAppMessage · EmailMessage · MaintenancePlan
+//   SIN `customerId` (un censo por esa columna no lo ve): los documentos del cliente, en
+//     `attachments` con `entityType: 'customer'` (SCRUM-1005b) — se añadió en SCRUM-1775
 //
 // Las diez se reasignan (`Invoice` es la única con `customerId` que no: con ella se rechaza).
 // Aparte, `Customer.companyId` de OTROS clientes que apuntaran al
@@ -144,6 +146,19 @@ export interface ResultadoFusion {
 }
 
 /**
+ * SCRUM-1775 · los documentos del fusionado pasan al principal. Uno repetido en los dos se queda
+ * dos veces (deduplicar sería borrar), y el tope por cliente sólo se mira al subir: aquí no se
+ * pierde nada. La `url` lleva dentro el id del cliente, así que se escribe fila a fila.
+ */
+async function moverDocumentos(tx: { attachment: { findMany: Function; updateMany: Function } }, merchantId: number, fusionadoId: number, principalId: number) {
+  const where = { merchantId, entityType: 'customer', entityId: fusionadoId };
+  const documentos: Array<{ id: number }> = await tx.attachment.findMany({ where, select: { id: true } });
+  for (const { id } of documentos) {
+    await tx.attachment.updateMany({ where: { ...where, id }, data: { entityId: principalId, url: `/admin/customers/${principalId}/documentos/${id}` } });
+  }
+}
+
+/**
  * Ejecuta la fusión. Transaccional (todo o nada, aceptación 4): las diez tablas y el borrado caen
  * juntas o no cae ninguna. Lanza el motivo (`MotivoRechazoFusion`) si no se puede — la ruta lo
  * traduce a su código HTTP; aquí no hay copy (regla 30).
@@ -194,6 +209,8 @@ export async function fusionarClientes(
     // `customerSiteId` sigue valiendo: las direcciones acaban de pasar al principal en la línea
     // de arriba, con su mismo id.
     await tx.equipment.updateMany({ where: { merchantId, customerId: fusionadoId }, data: { customerId: principalId } });
+
+    await moverDocumentos(tx as any, merchantId, fusionadoId, principalId); // SCRUM-1775
 
     await tx.customer.updateMany({ where: { id: principalId, merchantId }, data: { tags: tagsUnidas } });
 

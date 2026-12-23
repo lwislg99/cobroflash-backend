@@ -1,0 +1,9 @@
+✔ VALORADO 320 {"celdas":25,"fuera":0,"pisan":[],"filaPx":[47,53,53,53,70],"contraste":8.66,"borrar":44,"scrollX":false,"inter":true}
+✔ VALORADO 360 {"celdas":25,"fuera":0,"pisan":[],"filaPx":[47,53,53,53,70],"contraste":8.66,"borrar":44,"scrollX":false,"inter":true}
+✔ VALORADO 390 {"celdas":25,"fuera":0,"pisan":[],"filaPx":[49,55,55,55,72],"contraste":8.66,"borrar":44,"scrollX":false,"inter":true}
+✔ VALORADO 1280 {"celdas":25,"fuera":0,"pisan":[],"filaPx":[23,47,30,30,81],"contraste":8.66,"borrar":44,"scrollX":false,"inter":true}
+✔ SIN_VALORAR 320 {"celdas":15,"fuera":0,"pisan":[],"filaPx":[24,47,30,30,81],"contraste":8.66,"borrar":44,"scrollX":false,"inter":true}
+✔ SIN_VALORAR 360 {"celdas":15,"fuera":0,"pisan":[],"filaPx":[24,47,30,30,64],"contraste":8.66,"borrar":44,"scrollX":false,"inter":true}
+✔ SIN_VALORAR 390 {"celdas":15,"fuera":0,"pisan":[],"filaPx":[24,47,30,30,47],"contraste":8.66,"borrar":44,"scrollX":false,"inter":true}
+✔ SIN_VALORAR 1280 {"celdas":15,"fuera":0,"pisan":[],"filaPx":[24,30,30,30,47],"contraste":8.66,"borrar":44,"scrollX":false,"inter":true}
+POBLACION=8 casos · mal=0 · EXIT=0

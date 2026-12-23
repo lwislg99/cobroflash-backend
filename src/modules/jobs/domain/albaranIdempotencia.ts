@@ -123,13 +123,24 @@ export interface ContenidoDeAlta {
   notas: string | null;
 }
 
+/**
+ * Las líneas, con las claves de cada una ORDENADAS. SCRUM-1695 · `Albaran.lineas` es `jsonb`, y Postgres
+ * devuelve las claves en SU orden, no en el que se escribieron: sin esto, el reintento legítimo de un alta
+ * CON líneas salía «distinto» y recibía un 409 en vez de su albarán (medido en banco).
+ */
+function lineasCanonicas(lineas: unknown): string {
+  return JSON.stringify((Array.isArray(lineas) ? lineas : []).map((l) => (l && typeof l === 'object'
+    ? Object.fromEntries(Object.entries(l).sort(([a], [b]) => (a < b ? -1 : 1)))
+    : l)));
+}
+
 /** Serialización determinista para comparar dos altas. No se guarda: solo se compara. */
 function canonico(c: ContenidoDeAlta): string {
   return JSON.stringify({
     jobId: c.jobId,
     modoValoracion: c.modoValoracion,
     notas: c.notas ?? null,
-    lineas: Array.isArray(c.lineas) ? c.lineas : [],
+    lineas: lineasCanonicas(c.lineas),
   });
 }
 
@@ -156,8 +167,8 @@ export function compararAlta(
   if (original.jobId !== entrante.jobId) diferencias.push('el Trabajo al que cuelga');
   if (original.modoValoracion !== entrante.modoValoracion) diferencias.push('el modo de valoración');
   if ((original.notas ?? null) !== (entrante.notas ?? null)) diferencias.push('las notas');
-  const lo = JSON.stringify(Array.isArray(original.lineas) ? original.lineas : []);
-  const le = JSON.stringify(Array.isArray(entrante.lineas) ? entrante.lineas : []);
+  const lo = lineasCanonicas(original.lineas);
+  const le = lineasCanonicas(entrante.lineas);
   if (lo !== le) diferencias.push('las líneas');
   // Si el canónico difiere, ALGO cambió. Un «no sé cuál» es peor que un nombre aproximado: el
   // mensaje tiene que poder discutirse.

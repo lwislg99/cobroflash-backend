@@ -206,7 +206,9 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
   // viaja resuelto (`puedeEditarPrecios`): la pantalla no vuelve a decidir la regla — dos sitios
   // decidiendo lo mismo acaban discrepando, y el que se equivoca es el de la pantalla.
   const editable = !!(parte.puedeEditarPrecios && parte.puedeEditarPrecios.ok);
-  if (!editable) {
+  // SCRUM-2141 · cerrado por estar en un albarán no es «ya está facturado»: ahí ese aviso sería falso.
+  const enAlbaran = !!parte.puedeEditarPrecios && parte.puedeEditarPrecios.motivo === 'en_albaran';
+  if (!editable && !enAlbaran) {
     const aviso = document.createElement('p');
     aviso.className = 'alert';
     aviso.textContent = 'Este parte ya está facturado: sus precios no se tocan. '
@@ -303,6 +305,14 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
   guardar.style.cssText = 'width:100%;margin-top:14px';
   guardar.textContent = 'Guardar precios';
   card.appendChild(guardar);
+
+  // SCRUM-1695 · N5, «tras valorar»: con los precios puestos, el parte puede dar su albarán. Es la MISMA
+  // pieza que en el parte (`window.parteSalidaAlbaran`), y si se puede lo dice el servidor. Los dos datos
+  // vienen en la respuesta del PATCH, así que aparece al quedar guardado el último precio.
+  const salidaAlbaran = parte.sinValorar === false && typeof window.parteSalidaAlbaran === 'function'
+    ? window.parteSalidaAlbaran(parte)
+    : null;
+  if (salidaAlbaran) card.appendChild(salidaAlbaran);
 
   // SCRUM-1899 P1 · EL ÚLTIMO TRAMO DEL CAMINO: con los precios puestos, la factura sale AQUÍ. Es la
   // MISMA pieza que en el parte y en su fila (`window.parteSalidaFactura`, parteDetailView.js, SCRUM-1780):

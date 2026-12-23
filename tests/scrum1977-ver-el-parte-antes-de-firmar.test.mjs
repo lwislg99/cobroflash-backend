@@ -134,7 +134,7 @@ test('SCRUM-1977 ② · la ficha del parte le pasa al pad lo que su PDF imprime,
       ['Entrada', '08:30'],
       ['Salida', '11:00'],
       ['Desplazamientos (nº de viajes)', '1'],
-      ['Kilómetros', '12.5 km'],
+      ['Kilómetros', '12,5 km'],
       ['Notas', 'Caldera <revisada>'],
     ],
   );
