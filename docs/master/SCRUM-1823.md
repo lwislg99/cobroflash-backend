@@ -1,6 +1,6 @@
 # SCRUM-1823 · S4 · Las cantidades del parte, con coma también en la oficina
 
-**Medido contra:** `origin/main` = `9efcb5bf8f2fb05a6c0d2a5ccdda143e9c863cc2` · Date: Wed, 23 Dec 2026 13:08:13 GMT (hora de GitHub).
+**Medido contra:** `origin/main` = `9efcb5bf8f2fb05a6c0d2a5ccdda143e9c863cc2` · 2026-12-23T13:08:13Z (hora de GitHub).
 
 A9: sin fallo que generalice.
 
