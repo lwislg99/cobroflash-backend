@@ -62,6 +62,7 @@ export type AuditAction =
   | 'trabajo_eliminado'
   // SCRUM-2127 (D3-A, SCRUM-2006 c.23354; rastro del diseño de S4, SCRUM-2007 c.23350): el jefe archiva un
   // trabajo, o lo devuelve a la lista. Se escriben DENTRO de la transacción del cambio.
+  // APROBADO `trabajo_desarchivado` · SCRUM-1656 comentario 23922
   | 'trabajo_archivado'
   | 'trabajo_desarchivado'
   // SCRUM-25 (S2/S4): el merchant se descarga sus datos (CSV o paquete completo).

@@ -23,7 +23,8 @@ Diseño: SCRUM-2007 c.23350.
 | lista y ficha | cada trabajo trae `archivedAt` |
 
 Se escribe la fecha y nada más: ni estado, ni cita, ni dinero, ni documentos (regla 29). Repetir no mueve la
-fecha ni duplica el rastro. El rastro (`trabajo_archivado`, `trabajo_desarchivado`) va dentro de la transacción.
+fecha ni duplica el rastro. El rastro (`trabajo_archivado`, `trabajo_desarchivado`) va dentro de la transacción;
+`trabajo_desarchivado` está firmado como clave interna en SCRUM-1656 c.23922.
 
 ## Esquema (A5)
 
@@ -51,7 +52,7 @@ mezclar un fichero allí es aplicarlo a producción.
 1. **Pantalla, S2:** pestaña «Archivados», botones y avisos. T6 («Archivar» · «Archivados» · «Desarchivar») está firmado
    en SCRUM-2006 c.23354; la confirmación, los avisos y la lista vacía están sin firmar. Al conectarla, S2 retira las dos
    filas de `scripts/_sin-consumir-declarados.json`.
-2. 🔴 **«Por cobrar» lo suma la pantalla con la lista** (`resumenDeLaLista`, `jobsView.js`, y el Inicio). Para que no baje
+2. 🔴 **CONDICIÓN PARA S2 · «Por cobrar» lo suma la pantalla con la lista** (`resumenDeLaLista`, `jobsView.js`, y el Inicio). Para que no baje
    al archivar tiene que sumar también `?archivados=1`. Mientras no haya botón no hay archivados y no cambia nada.
 3. **T5 no recupera aquí «Puedes archivarlo.»:** vuelve con la pantalla, cuando haya dónde pulsar.
 4. **Equipo:** el recuento de trabajos por persona (`teamOverview.service.ts`) sigue contando los archivados y su lista no.
