@@ -29,8 +29,8 @@ import { clasesDeLasHojas } from './_banco-vistas.mjs';
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const JS = path.join(RAIZ, 'public', 'dashboard', 'js');
 const MARCADOR = '[PENDIENTE microcopy oficial]';
-/** La cabecera de la cantidad, tal como el impreso la escribe. */
-const TEXTOS_UNDS = 'UNDS';
+/** La cabecera de la cantidad. Era «UNDS», la del impreso; «Cant.» desde SCRUM-1683 (SCRUM-1656 c.23940). */
+const TEXTOS_UNDS = 'Cant.';
 
 /** Los siete de arriba, con la clave del `PATCH` que los escribe. */
 const LOS_SIETE = Object.freeze([
@@ -124,7 +124,7 @@ test('SCRUM-818 · las líneas tienen DOS campos con borde, y el grupo de tipos 
   assert.ok(html.includes('class="parte-linea-desc"'), '🔴 la descripción no es un campo');
   assert.ok(html.includes('parte-quitar-linea'), '🔴 se ha perdido la «×» de quitar');
 
-  // 🔴 DOS CABECERAS, no una. Con «UNDS» sola, la columna del texto no tenía nombre. Las agujas se
+  // 🔴 DOS CABECERAS, no una. Con la de la cantidad sola, la columna del texto no tenía nombre. Las agujas se
   // construyen en vez de escribirse enteras: un literal con la etiqueta y su `>` pegado sube el
   // censo de SCRUM-553.
   const th = '<th' + '>';
