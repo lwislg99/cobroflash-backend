@@ -143,6 +143,18 @@ export function contarLineas(texto) {
 }
 
 /**
+ * El blob de `fichero` en `ref` (commit o árbol). `{blob: null}` = leído, y el fichero no está ahí;
+ * `{motivo}` = no se pudo leer. Son dos cosas distintas y no se mezclan.
+ */
+function blobEn(git, ref, fichero) {
+  const r = git(['ls-tree', '-z', '--full-tree', ref, '--', fichero]);
+  if (r.status !== 0) return { motivo: `no pude leer ${fichero} en ${ref}: ${r.stderr.trim()}` };
+  if (r.stdout === '') return { blob: null };
+  const m = r.stdout.match(/^\d+ blob ([0-9a-f]+)\t/);
+  return m ? { blob: m[1] } : { motivo: `${fichero} en ${ref}: salida de ls-tree que no sé leer` };
+}
+
+/**
  * SCRUM-2039 · ¿es el registro `fichero` de `resultado` «main entero + algo DETRÁS»?
  *
  * La comprobación de S0 (`docs/equipo/nunca-mas.md`, entrada 8): `git diff -U0 <main> <resultado>`
@@ -158,11 +170,16 @@ export function contarLineas(texto) {
  * real: `baa127332`. Pasa SOLO si esa línea no cambia. 64 de los 1.522 registros de `main` acababan
  * así el 11-dic-2026: sin la excepción, ninguno se podría juntar solo.
  *
+ * SCRUM-2173 · `rama` (un commit, o varios si la rama trajo main varias veces) es la rama ANTES de
+ * mezclar. Sin ningún tramo contra main hay dos historias: el apéndice se perdió, o la rama no traía
+ * ninguno (caso real: #3877, que salía de la rama de #3867). Solo se da por la segunda si el registro
+ * es el MISMO blob en main, en el resultado y en TODAS las `rama`. Sin `rama`, sigue siendo MAL.
+ *
  * @returns {{estado:'BIEN', tramos:string[], n:number, porque?:string}
  *          |{estado:'MAL', tramos:string[], n:number, porque:string}
  *          |{estado:'NO-PUDE-MIRAR', motivo:string}}
  */
-export function apendiceAlFinal(git, { main, resultado, fichero }) {
+export function apendiceAlFinal(git, { main, resultado, fichero, rama = [] }) {
   const enMain = git(['cat-file', 'blob', `${main}:${fichero}`]);
   if (enMain.status !== 0) {
     return { estado: 'NO-PUDE-MIRAR', motivo: `no pude leer ${fichero} en ${main}: ${enMain.stderr.trim()}` };
@@ -176,10 +193,19 @@ export function apendiceAlFinal(git, { main, resultado, fichero }) {
   const lineas = d.stdout.split('\n');
   const donde = lineas.findIndex((l) => l.startsWith('@@ '));
   const tramos = lineas.filter((l) => l.startsWith('@@ ')).map((l) => (l.match(/^@@ [^@]* @@/) || [l])[0]);
+  const ramas = [rama].flat();
+  if (tramos.length === 0 && ramas.length) {
+    const vistos = [main, resultado, ...ramas].map((ref) => blobEn(git, ref, fichero));
+    const ciego = vistos.find((v) => v.motivo);
+    if (ciego) return { estado: 'NO-PUDE-MIRAR', motivo: ciego.motivo };
+    if (vistos.every((v) => v.blob === vistos[0].blob)) {
+      return { estado: 'BIEN', tramos, n, porque: 'la rama no añadía nada: traía el registro igual que main' };
+    }
+  }
   if (tramos.length !== 1) {
     const porque = tramos.length
       ? `${tramos.length} tramos contra main: el apéndice no está entero al final (entrelazado)`
-      : 'ningún tramo contra main: el resultado no añade nada (el apéndice se perdió)';
+      : 'ningún tramo contra main: el resultado no añade nada (el apéndice se perdió, o la rama traía una versión anterior ya contenida en main: compruébalo)';
     return { estado: 'MAL', tramos, n, porque };
   }
   const m = tramos[0].match(/^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@$/);
@@ -228,7 +254,7 @@ export function registrosTraidosDeMain(git, { cabeza: refCabeza = 'HEAD', main: 
   const rl = git(['rev-list', '--merges', '--topo-order', cabeza, '--not', ...excluir]);
   if (rl.status !== 0) return ciego(`rev-list salió con ${rl.status}: ${rl.stderr.trim()}`);
   const merges = [];
-  const ficheros = new Set();
+  const ficheros = new Map(); // registro → la rama antes de cada merge que lo juntó (SCRUM-2173)
   for (const m of rl.stdout.split('\n').filter(Boolean)) {
     const p1 = sha(m + '^1');
     const p2 = sha(m + '^2');
@@ -246,14 +272,16 @@ export function registrosTraidosDeMain(git, { cabeza: refCabeza = 'HEAD', main: 
     const b = tocados(p2);
     if (!a || !b) return ciego(`${m}: no pude listar lo que tocó cada lado`);
     merges.push(m);
-    for (const f of a) if (b.includes(f)) ficheros.add(f);
+    for (const f of a) if (b.includes(f)) ficheros.set(f, [...(ficheros.get(f) || []), p1]);
   }
   if (!merges.length) return { estado: 'NADA', merges, ficheros: [] };
 
   const ref = git(['merge-base', cabeza, main]);
   const referencia = ref.stdout.trim();
   if (ref.status !== 0 || !OID.test(referencia)) return ciego('no pude calcular el último main que trae la rama');
-  const vistos = [...ficheros].sort().map((fichero) => ({ fichero, ...apendiceAlFinal(git, { main: referencia, resultado: cabeza, fichero }) }));
+  const vistos = [...ficheros.keys()].sort().map((fichero) => ({
+    fichero, ...apendiceAlFinal(git, { main: referencia, resultado: cabeza, fichero, rama: ficheros.get(fichero) }),
+  }));
   if (vistos.some((v) => v.estado === 'NO-PUDE-MIRAR')) {
     return { estado: 'NO-PUDE-MIRAR', motivo: vistos.filter((v) => v.motivo).map((v) => v.motivo).join(' · '), merges, ficheros: vistos };
   }
@@ -314,7 +342,7 @@ export function decidir(git, { pr, cabeza, main, mensaje }) {
   // ── CERRADURA 3 · cada registro que juntó union, «main entero + lo del PR detrás» (SCRUM-2039) ──
   const mezclados = [];
   for (const fichero of visto.ficheros) {
-    const v = apendiceAlFinal(git, { main, resultado: resuelto.arbol, fichero });
+    const v = apendiceAlFinal(git, { main, resultado: resuelto.arbol, fichero, rama: cabeza });
     if (v.estado === 'NO-PUDE-MIRAR') return { accion: 'NO-PUDE-MIRAR', motivo: `${fichero}: ${v.motivo}` };
     if (v.estado !== 'BIEN') mezclados.push({ fichero, tramos: v.tramos, porque: v.porque });
   }

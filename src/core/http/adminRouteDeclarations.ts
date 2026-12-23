@@ -220,6 +220,7 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // SCRUM-1952 · el parte FIRMADO en PDF, como `/admin/albaranes/:id/pdf` más abajo: enseñarlo o
   // mandarlo desde la obra. Pasa por `findParte` (sus obras, tres ejes), 409 en borrador y sin importes
   // (las líneas son las del técnico). Sólo lee.
+  { method: 'POST',  path: '/admin/partes/:id/enviar-whatsapp', why: 'Mandar al cliente la copia del parte que ha firmado, con confirmación; requireActivePlan, sin rol, como el albarán (SCRUM-1688)' },
   { method: 'GET',   path: '/admin/partes/:id/pdf', why: 'Ver/descargar en PDF el parte firmado de su obra, sin importes (SCRUM-1952)' },
   { method: 'PATCH', path: '/admin/partes/:id/fotos/:fotoId', why: 'Poner o cambiar el texto de una foto de su parte; solo el texto y solo en borrador (SCRUM-1938)' },
   // SCRUM-1945 · quitar una foto de SU parte: el mismo candado (solo en borrador, 409 si está firmado) y la
