@@ -248,12 +248,15 @@ export async function paginaDeClientes(raiz, { extra = '', seleccionar = true } 
  * cumplimiento. Por eso se exige un mínimo de nodos y, si no llega, se devuelve `aviso` y decide
  * quien llama. Es la misma lección que dejó escrita SCRUM-787 con sus ocho vistas sin fixture.
  */
-export async function paginaDeVista(raiz, nombreFn, { datos = null, minimoNodos = 20, extra = '', args = [], preparar = null } = {}) {
+export async function paginaDeVista(raiz, nombreFn, { datos = null, minimoNodos = 20, extra = '', args = [], preparar = null, globales = {} } = {}) {
   let r;
   try {
     // SCRUM-795 · `args` son los argumentos que el producto le pasa a la vista (la ficha 360 va con
     // su id, como en `app.js:314`). Sin `args` esto llama igual que siempre.
-    r = await pintarVista(cargarDashboard(raiz, datos ? { datos } : {}), nombreFn, ...args);
+    // SCRUM-1855 · `globales`: las banderas de sesión que en el producto pone app.js con `/admin/me`.
+    const banco = cargarDashboard(raiz, datos ? { datos } : {});
+    Object.assign(banco.ctx, globales);
+    r = await pintarVista(banco, nombreFn, ...args);
   } catch (e) {
     return { html: null, aviso: `${nombreFn} reventó al montarse: ${String(e.message).slice(0, 90)}` };
   }
