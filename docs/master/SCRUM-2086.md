@@ -37,3 +37,23 @@ parte. Ya pasaba, y no está en la aceptación.
 
 **Falta:** verlo en yaqu.app con el despliegue hecho. En +qa no se emiten facturas, así que hace falta un trabajo que ya
 tenga una recapitulativa.
+
+# SCRUM-2086b · el mismo caso, contra Postgres
+
+**Medido contra:** `origin/main` = `1679e1d7add815ad196e114f395f147b54bb6505` · 2026-12-23T14:14:58Z (hora de GitHub)
+A9: sin fallo que generalice — la siembra falló tres veces por el test (dos columnas obligatorias y un import), no por el producto, y se vio en el mensaje de error.
+
+En yaqu.app no se puede mirar una factura de 300 € repartida entre 3 trabajos sin emitirla, y el test de SCRUM-2086 usa la base
+doblada. `tests/scrum2086b-aviso-ya-facturado-postgres.test.mjs` siembra el caso en un Postgres desechable y pregunta a la ruta
+real, `GET /admin/jobs/:id/facturable`. No llama a ninguna función que emita. No cambia `src/`.
+
+| código | 300 € en 3 trabajos | 100 € en 3 trabajos |
+|---|---|---|
+| el de antes (`jobs.routes.ts` idéntico a `8668e2d30^1`, comparado por hash) | 300 · 300 · 300, ROJO | 100 · 100 · 100, ROJO |
+| el de ahora | 100 · 100 · 100, verde | 33,34 · 33,33 · 33,33, verde |
+
+Postgres 16 propio en `127.0.0.1`, base terminada en `_test`; al acabar no queda ninguna fila. Sin `LIBRO_PG_URL` los dos casos
+se saltan y lo dicen; en CI corren, y están contados en el inventario de `scrum419`. Sin catálogo de mutaciones propio: la prueba
+de que caen es el código anterior entero. Las del reparto están en el test de SCRUM-2086.
+
+**Sigue sin verse en yaqu.app.**
