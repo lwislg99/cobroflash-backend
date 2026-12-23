@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 import { casosEscritos } from './_casos-escritos.mjs';
+import { telefonoDePrueba } from '../scripts/_telefonos-prueba.mjs'; // SCRUM-262: el rango imposible
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const respirar = async (ms = 20) => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); await new Promise((r) => setTimeout(r, ms)); };
@@ -173,7 +174,7 @@ const CREADO = {
 };
 const JOB = {
   id: 79, status: 'en_curso', createdAt: '2026-09-01T09:00:00Z', titulo: 'Reforma baño',
-  customer: { id: 5, name: 'Cliente de la obra', phone: '600000000', mobile: null },
+  customer: { id: 5, name: 'Cliente de la obra', phone: telefonoDePrueba(1695), mobile: null },
   asignados: [], operario: null, albaranes: [], gastos: [], notes: '', invoices: [],
   quote: { id: 77, number: 3, total: 1210, currency: 'EUR', status: 'accepted' },
   direccion: null, totalAceptado: 1210, totalCobrado: 0, partes: [ELEGIDO, ULTIMO],
