@@ -1,0 +1,56 @@
+# SCRUM-2169 — Preguntar antes de enviar: el albarán, «Cobrar el resto» y Cobros
+
+**Puesto:** S4 (pasado de S2, c.24316) · **Rama:** `scrum-2169-preguntar-antes-de-enviar` · 23-dic-2026
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `9cb3cecd399d295c508b2fccf010434ebc7e18a2` · 2026-12-23T18:26:51Z, con las ramas de SCRUM-1748 y SCRUM-2155c dentro
+A9: comprobación → `tests/scrum2169-preguntar-antes-de-enviar.test.mjs`
+Mutaciones: catálogo → `tests/scrum2169-preguntar-antes-de-enviar.test.mjs`
+
+## Lo que cambia
+
+Cuatro botones enviaban al primer toque. Ahora preguntan con la pieza que ya existía (`confirmarEnvio.js`), que enseña a
+quién va, y solo «Enviar» sigue. Rutas, destinatarios y plantillas, los mismos; ningún envío nuevo.
+
+| botón | pregunta |
+|---|---|
+| Albarán · enviar para firmar | «Vas a enviar el albarán para que lo firme por WhatsApp a {nombre} · {móvil}.» |
+| Albarán · enviar por WhatsApp | «Vas a enviar el albarán por WhatsApp a {nombre} · {móvil}.» |
+| Lista de Trabajos · «Cobrar el resto» | la frase de la factura y «Vas a enviar la petición de cobro por WhatsApp a…» |
+| Cobros · «Enviar de nuevo» | «Vas a enviar la factura (o el justificante) por correo a {nombre} · {correo}.» |
+
+La ficha del trabajo ya preguntaba al cobrar; gana la frase de la factura. Textos y firmas:
+`docs/microcopy/2026-12-23-SCRUM-2169-preguntar-antes-de-enviar.md`.
+
+**Qué factura se crea.** Leído en `jobs.routes.ts` (`collect-rest`, sin tocarlo): siempre que contesta bien crea UNA factura,
+la del SIGUIENTE tramo. «Lo que queda por cobrar» solo es verdad si ese tramo es todo lo pendiente, así que la pantalla
+compara `nextStage` con `remaining` (en céntimos y en la misma moneda). Si no coinciden o falta un dato, dice «del siguiente
+cobro», que es cierto siempre.
+
+**El correo en Cobros.** `cobros.service.ts` añade a `correoNoSalio` el nombre y el correo del cliente del DOCUMENTO, el
+mismo que lee `POST /admin/invoices/:id/send-email`. Solo lectura, filtrada por `merchantId`, y solo si hay algún aviso.
+
+**De paso, en la misma celda:** a 390 px el aviso de Cobros se salía de su caja (la celda no partía renglón). Corregido.
+
+## Medido en navegador
+
+`scripts/capturas-antes-de-enviar.mjs`, con datos inventados y servidor local: 5 pantallas, a 390 y a 1280, antes y después.
+Antes, 4 de las 5 enviaban al primer toque (la ficha del trabajo ya preguntaba); después, 0 envíos en las 10 escenas, la
+pregunta cabe, su texto no se sale y a 390 los dos botones miden 44 px. Capturas en `docs/master/evidencias/SCRUM-2169/`.
+
+La primera pasada cazó un defecto: en la lista a 390 la pregunta medía 677 px y se cortaba. Por eso el guion mira también si
+el texto cabe en su caja: la página lo recorta y «sin desborde» no lo veía.
+
+## Pruebas que cambian
+
+`scrum1205`, `scrum1235`, `scrum1351` y `scrum49e` pulsaban y daban por hecho el envío: ahora pulsan y confirman. Lo que
+exigían después sigue igual. `scrum1235` fija además el nombre y el correo que manda el servidor.
+
+## Aceptación
+
+| aceptación | dónde se ve |
+|---|---|
+| Cada una pregunta antes, con el texto ya firmado | `tests/scrum2169-preguntar-antes-de-enviar.test.mjs`, 9 casos, los 9 en rojo antes del arreglo |
+| Cancelar no envía ni crea nada | el mismo test: cada viaje cancela primero y cuenta 0 envíos |
+| Solo pantalla, sin tocar el camino de emisión | el diff: en `src/` solo cambia la lectura de `cobros.service.ts` |
+| Sí del fundador antes de subir | NO HECHO → lo pide el orquestador con las capturas |
+| Visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |

@@ -31,6 +31,7 @@ const CONFIRMAR_ENVIO_TEXTOS = Object.freeze({
     albaran: 'el albarán',
     albaranAFirmar: 'el albarán para que lo firme',
     cobro: 'la petición de cobro',
+    justificante: 'el justificante', // APROBADO por el orquestador, SCRUM-1656 c.24320 (SCRUM-2169)
   }),
   canal: Object.freeze({ whatsapp: 'WhatsApp', correo: 'correo' }), // L3 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
   esteCliente: 'este cliente', // L1c · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
@@ -44,6 +45,25 @@ const CONFIRMAR_EMISION_TEXTOS = Object.freeze({
   seguir: 'Emitir albarán', // APROBADO por el orquestador, SCRUM-1656 c.24236
   cancelar: 'Cancelar', // APROBADO por el orquestador, SCRUM-1656 c.24236
 });
+
+// SCRUM-2169 · «Cobrar el resto» no solo manda un WhatsApp: CREA la factura. Va delante del destinatario (`antes`).
+const COBRO_TEXTOS = Object.freeze({
+  resto: 'Esto genera la factura de lo que queda por cobrar. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador, SCRUM-1656 c.24320
+  siguiente: 'Esto genera la factura del siguiente cobro. Una factura generada no se puede editar ni borrar.', // APROBADO por el orquestador, SCRUM-1656 c.24321
+});
+
+/**
+ * Qué factura va a crear «Cobrar el resto». El servidor factura SOLO el siguiente tramo: decir «lo
+ * que queda por cobrar» es verdad cuando ese tramo es todo lo pendiente. Si no lo es, o la pantalla no puede
+ * saberlo (falta un dato, otra moneda), se dice «el siguiente cobro», que es cierto siempre.
+ */
+function antesDeCobrar(job) {
+  const resta = job && job.remaining;
+  const tramo = job && job.nextStage;
+  const centimos = (x) => Math.round(Number(x && x.amount) * 100);
+  const esTodoLoPendiente = !!resta && !!tramo && resta.currency === tramo.currency && centimos(resta) === centimos(tramo);
+  return esTodoLoPendiente ? COBRO_TEXTOS.resto : COBRO_TEXTOS.siguiente;
+}
 
 function textoLimpio(v) {
   return typeof v === 'string' ? v.trim() : (typeof v === 'number' ? String(v) : '');
@@ -128,6 +148,7 @@ function preguntarJuntoA(d) {
     caja.className = 'alert info';
     caja.setAttribute(d.marca, '');
     caja.setAttribute('role', 'group');
+    caja.setAttribute('data-fila-no-navega', ''); // SCRUM-2169 · en la lista de Trabajos, tocar la pregunta no abre el trabajo
     if (textoLimpio(d.antes)) {
       const pAntes = doc.createElement('p');
       pAntes.textContent = textoLimpio(d.antes);
@@ -213,11 +234,12 @@ if (typeof window !== 'undefined') {
   window.fraseDeEnvio = fraseDeEnvio;
   window.numeroDeWhatsApp = numeroDeWhatsApp;
   window.confirmarEnvio = confirmarEnvio;
+  window.antesDeCobrar = antesDeCobrar; // SCRUM-2169 · la lista y la ficha del trabajo
   window.confirmarEmision = confirmarEmision; // SCRUM-1748 · la ficha del albarán y la del trabajo
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     SIN_TELEFONO_TEXTOS, avisoSinTelefono, CONFIRMAR_ENVIO_TEXTOS, fraseDeEnvio, numeroDeWhatsApp, confirmarEnvio,
-    CONFIRMAR_EMISION_TEXTOS, confirmarEmision,
+    CONFIRMAR_EMISION_TEXTOS, confirmarEmision, COBRO_TEXTOS, antesDeCobrar,
   };
 }
