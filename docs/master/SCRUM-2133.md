@@ -42,4 +42,4 @@ pasada al llamar al servicio.
 
 Mutaciones: catálogo → `tests/scrum2133-recordatorio-de-facturas-en-franja.test.mjs`
 
-A9: comprobación → `tests/scrum2133-recordatorio-de-facturas-en-franja.test.mjs` — copiar «fuera de franja, `continue`» de un cron horario a uno diario no retrasa el aviso: lo borra; la prueba corre el cron con su propia expresión, y lo caza.
+A9: comprobación → `tests/scrum2133-recordatorio-de-facturas-en-franja.test.mjs`
