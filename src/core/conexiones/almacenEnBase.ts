@@ -61,7 +61,8 @@ export function conexionesEnBase(db: Base): ConexionesEnBase {
         if (empresa.length === 0) return false;
         const { count } = antes
           ? await tx.conexionIa.updateMany({
-            where: { id: antes.id, merchantId, updatedAt: antes.updatedAt, estado: antes.estado, claveCifrada: antes.claveCifrada },
+            // Se compara lo que dice, no su `updatedAt` (SCRUM-1381). Guardar otra vez la misma clave la cifra distinto.
+            where: { id: antes.id, merchantId, origen: antes.origen, estado: antes.estado, claveCifrada: antes.claveCifrada },
             data: columnas(c),
           })
           : await tx.conexionIa.createMany({ data: [{ merchantId, ...columnas(c) }], skipDuplicates: true });

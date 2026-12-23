@@ -175,3 +175,8 @@ tabla. Entra con sus dos escritores y con `master: null`, igual que `VfSubmissio
 **Constancia del ALTER:** job 158901188695, 2026-12-23T20:10:54Z, salida 0: «no le falta ninguna de las 628 columnas
 preguntadas». La lista que envía, sacada con `esperadasDelDatamodel` en esta rama, tiene 628 e incluye las 9 de
 `conexiones_ia` y las 11 de `usos_ia`.
+
+**El otro trozo cayó en `scrum1381`:** `guardarSiSigueIgual` usaba el `updatedAt` de la fila como versión. Se arregla en el
+código y no se declara: compara lo que la fila dice (origen, estado y clave cifrada). Volver a guardar la misma clave la
+cifra con otro vector, así que se nota. Caso nuevo en la prueba con base: si se apaga mientras tanto, no se guarda. Lo
+único que ya no se ve es que, estando en la incluida, alguien pase a la propia y vuelva a la incluida entre medias.

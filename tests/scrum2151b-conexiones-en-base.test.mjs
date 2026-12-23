@@ -207,6 +207,8 @@ test('SCRUM-2151b · POSTGRES · guardar una clave que tardó: si la conexión c
     assert.equal(await almacen.guardarSiSigueIgual(a.id, antes, propia('v1.tres')), false, 'la cambiaron');
     const ultima = await almacen.leer(a.id);
     assert.equal(ultima.claveCifrada, 'v1.dos');
+    await almacen.marcarRechazada(a.id, 'v1.dos');
+    assert.equal(await almacen.guardarSiSigueIgual(a.id, ultima, propia('v1.cuatro')), false, 'se apagó mientras tanto');
     await almacen.borrar(a.id);
     assert.equal(await almacen.guardarSiSigueIgual(a.id, ultima, propia('v1.dos')), false, 'la quitaron');
     assert.equal(await almacen.leer(a.id), null, 'una clave quitada ha resucitado');

@@ -15,7 +15,7 @@ const CASOS = [
   ['la reserva huérfana cuenta', ALMACEN, ', createdAt: { gt: new Date(ahora.getTime() - exports.RESERVA_VIVA_MS) }', '', 'una reserva sin cerrar'],
   ['sin tope de intentos', ALMACEN, 'topeDeIntentos !== null && ', 'false && ', 'los intentos cuentan los fallidos'],
   ['los intentos no ven los fallidos', ALMACEN, 'count({ where: suyos }) >= topeDeIntentos', "count({ where: { ...suyos, resultado: 'ok' } }) >= topeDeIntentos", 'los intentos cuentan los fallidos'],
-  ['guarda aunque la cambiaran', ALMACEN, 'where: { id: antes.id, merchantId, updatedAt: antes.updatedAt, estado: antes.estado, claveCifrada: antes.claveCifrada }', 'where: { id: antes.id, merchantId }', 'guardar una clave que tardó'],
+  ['guarda aunque la cambiaran', ALMACEN, 'where: { id: antes.id, merchantId, origen: antes.origen, estado: antes.estado, claveCifrada: antes.claveCifrada }', 'where: { id: antes.id, merchantId }', 'guardar una clave que tardó'],
   ['guarda sin empresa', ALMACEN, 'if (empresa.length === 0)', 'if (false)', 'guardar una clave que tardó'],
   ['la ruta guarda sin mirar', 'dist/modules/system/app/routes/conexionIaAdmin.routes.js', 'const guardada = await conexiones.guardarSiSigueIgual(req.merchantId, antes, ', 'const guardada = await conexiones.guardar(req.merchantId, ', 'conectar, ver y quitar'],
   ['cierra el uso de otra', ALMACEN, "where: { id, merchantId, resultado: 'reservado' }", "where: { id, resultado: 'reservado' }", 'el fallido no cuenta'],
@@ -25,7 +25,7 @@ const CASOS = [
   ['el técnico entra', 'dist/app.js', "'/admin/conexion-ia', (0, authMiddleware_1.requireRole)('admin'), ", "'/admin/conexion-ia', ", 'conectar, ver y quitar'],
   ['la vista lleva la clave', 'dist/core/conexiones/iaDeLaEmpresa.js', 'return { conectada: true, ', 'return { conectada: true, c: fila.claveCifrada, ', 'conectar, ver y quitar'],
   ['el borrado la deja', 'dist/modules/system/domain/borradoMerchant.js', "'conexionIa', 'usoIa',", '', 'borrar o suprimir'],
-  ['la supresión no la quita lo primero', 'dist/modules/system/domain/supresionMerchant.service.js', "await db.conexionIa.updateMany({ where: { merchantId }, data: { claveCifrada: null, estado: 'rechazada' } });", '', 'borrar o suprimir'],
+  ['la supresión no la quita lo primero', 'dist/modules/system/domain/supresionMerchant.service.js', "await tx.conexionIa.updateMany({ where: { merchantId }, data: { claveCifrada: null, estado: 'rechazada' } });", '', 'borrar o suprimir'],
   ['la supresión no la apaga', 'dist/modules/system/domain/supresionMerchant.service.js', "claveCifrada: null, estado: 'rechazada'", 'claveCifrada: null', 'borrar o suprimir'],
   ['la copia la vuelca', 'scripts/backup-dump.mjs', 'if (t in TABLAS_SIN_FILAS) { out.tables[t] = []; continue; }', '', 'la copia de verdad'],
 ];
