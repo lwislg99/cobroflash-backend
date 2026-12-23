@@ -80,7 +80,8 @@ import {
 } from '../../domain/fotosDelParte'; // SCRUM-1938
 import { datosDeAlbaranDelParte, partesEnAlbaran, type DatosDeAlbaranDelParte } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { firmasParaVer } from '../../domain/firmasDelParte'; // SCRUM-1952
-import { generatePartePdf } from '../../infra/partePdf.service'; // SCRUM-1952
+import { generatePartePdf, type PartePdfParams } from '../../infra/partePdf.service'; // SCRUM-1952
+import { sendParteFirmadoWhatsApp } from '../../domain/parteWhatsApp.service'; // SCRUM-1688
 
 const router = Router();
 
@@ -682,6 +683,60 @@ router.get('/:id', async (req: any, res) => {
   }
 });
 
+/**
+ * SCRUM-1688 · Lo que lleva el PDF del parte, de una sola fuente: lo que descarga el profesional y lo que
+ * le llega al cliente por WhatsApp son el mismo papel. `parte` trae `clienteNombre` (`findParte`). Sólo LEE.
+ */
+async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfParams> {
+  const merchant = await prisma.merchant.findUnique({
+    where: { id: merchantId },
+    select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true },
+  });
+  const zona = zonaDelMerchant(merchant);
+  const cliente = parte.customerId === null || parte.customerId === undefined
+    ? null
+    : await prisma.customer.findFirst({ where: { id: parte.customerId, merchantId }, select: { taxId: true } });
+  // Las fotos, CON sus bytes (el GET del detalle no los manda): mismo `where` que `fotosDelParte`.
+  const fotos = await prisma.attachment.findMany({
+    where: { merchantId, entityType: 'parte', entityId: parte.id },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { data: true, mime: true, texto: true, createdAt: true },
+  });
+  let tiempo = null;
+  try {
+    tiempo = await tiempoDelParte(merchantId, parte.id, zona);
+  } catch (e: any) {
+    console.error('[PDF del parte] tramos:', e?.message || e);
+  }
+  return {
+    numero: parte.numero,
+    fecha: parte.fecha,
+    zona,
+    emisor: {
+      nombre: merchant?.legalName || merchant?.name || null,
+      nif: merchant?.taxId ?? null,
+      direccion: merchant?.address ?? null,
+      telefono: merchant?.whatsappPhone ?? null,
+      logoUrl: merchant?.logoUrl ?? null,
+    },
+    cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
+    obra: parte.obra ?? null,
+    referencia: parte.referencia ?? null,
+    tipo: parte.tipo ?? null,
+    tecnicos: Array.isArray(parte.tecnicos) ? parte.tecnicos.map((t: unknown) => String(t)) : [],
+    entrada: parte.entrada ?? null,
+    salida: parte.salida ?? null,
+    desplazamientos: parte.desplazamientos ?? null,
+    kilometros: parte.kilometros === null || parte.kilometros === undefined ? null : Number(parte.kilometros),
+    lineas: lineasParaElTecnico(Array.isArray(parte.lineas) ? parte.lineas : []),
+    notas: parte.notas ?? null,
+    tiempo,
+    fotos,
+    firmas: firmasParaVer(parte, zona),
+    contenidoHash: parte.contenidoHash ?? null,
+  };
+}
+
 // ── GET /admin/partes/:id/pdf — SCRUM-1952 · el parte FIRMADO, en PDF ──────────────────────────
 //
 // Por la misma puerta que el detalle (`findParte`: merchant y, para el técnico, sus obras). Sólo LEE.
@@ -696,53 +751,7 @@ router.get('/:id/pdf', async (req: any, res) => {
     }
     if (found.parte.estado === 'borrador') return res.status(409).json({ error: 'parte_sin_firmar' });
     const parte = found.parte;
-    const merchant = await prisma.merchant.findUnique({
-      where: { id: req.merchantId },
-      select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true },
-    });
-    const zona = zonaDelMerchant(merchant);
-    const cliente = parte.customerId === null || parte.customerId === undefined
-      ? null
-      : await prisma.customer.findFirst({ where: { id: parte.customerId, merchantId: req.merchantId }, select: { taxId: true } });
-    // Las fotos, CON sus bytes (el GET del detalle no los manda): mismo `where` que `fotosDelParte`.
-    const fotos = await prisma.attachment.findMany({
-      where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { data: true, mime: true, texto: true, createdAt: true },
-    });
-    let tiempo = null;
-    try {
-      tiempo = await tiempoDelParte(req.merchantId, parte.id, zona);
-    } catch (e: any) {
-      console.error('[GET /admin/partes/:id/pdf] tramos:', e?.message || e);
-    }
-    const buf = await generatePartePdf({
-      numero: parte.numero,
-      fecha: parte.fecha,
-      zona,
-      emisor: {
-        nombre: merchant?.legalName || merchant?.name || null,
-        nif: merchant?.taxId ?? null,
-        direccion: merchant?.address ?? null,
-        telefono: merchant?.whatsappPhone ?? null,
-        logoUrl: merchant?.logoUrl ?? null,
-      },
-      cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
-      obra: parte.obra ?? null,
-      referencia: parte.referencia ?? null,
-      tipo: parte.tipo ?? null,
-      tecnicos: Array.isArray(parte.tecnicos) ? parte.tecnicos.map((t: unknown) => String(t)) : [],
-      entrada: parte.entrada ?? null,
-      salida: parte.salida ?? null,
-      desplazamientos: parte.desplazamientos ?? null,
-      kilometros: parte.kilometros === null || parte.kilometros === undefined ? null : Number(parte.kilometros),
-      lineas: lineasParaElTecnico(Array.isArray(parte.lineas) ? parte.lineas : []),
-      notas: parte.notas ?? null,
-      tiempo,
-      fotos,
-      firmas: firmasParaVer(parte, zona),
-      contenidoHash: parte.contenidoHash ?? null,
-    });
+    const buf = await generatePartePdf(await datosDelPdf(req.merchantId, parte));
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${String(parte.numero).replace(/[^\w.-]/g, '_')}.pdf"`);
     res.setHeader('Cache-Control', 'private, no-store');
@@ -1127,6 +1136,14 @@ router.post('/:id/firmar', async (req: any, res) => {
       const r = await respuestaTrasFirmaAjena(req, parte.id, puedeFirmarCliente);
       return res.status(r.code).json(r.body);
     }
+    // SCRUM-1688 · la copia al cliente. Sólo llega aquí la petición que ha ganado la ranura de arriba, así
+    // que sale una vez por parte. Sin `await` y sin lanzar: la firma ya está hecha y no espera a WhatsApp.
+    const firmado = { ...updated, clienteNombre: parte.clienteNombre };
+    void sendParteFirmadoWhatsApp({
+      merchantId: req.merchantId,
+      parte: firmado,
+      pdf: async () => generatePartePdf(await datosDelPdf(req.merchantId, firmado)),
+    });
     return res.json(serializeParteParaElTecnico(updated));
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/firmar]', err?.message || err);
