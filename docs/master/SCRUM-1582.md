@@ -26,4 +26,4 @@ de adjunto que no exista hoy se le niega al Técnico hasta que alguien diga de q
 | `suggest-albaran-lines` | se queda como está, decidido en c.24017: no viaja contenido |
 | ningún texto nuevo | el diff: se reutilizan `not_found` y `quote_not_found` |
 
-**No medido:** en yaqu.app. La cuenta de QA no tiene un segundo usuario Técnico con el que probarlo (no lo he intentado).
+**No medido:** en yaqu.app. No lo he intentado: pide un usuario con rol Técnico en la cuenta de QA.
