@@ -267,3 +267,12 @@ test('SCRUM-1751 · lista · el firmado es de OTRO trabajo: no avisa, crea el de
   assert.equal(modales(p.banco).length, 0, '🔴 avisa por el parte firmado de OTRO trabajo');
   assert.deepEqual(p.altas, [{ jobId: 101 }]);
 });
+
+/** SCRUM-2010 · la fila en curso se mira desde «Todos»: esto demuestra que la prueba no se ha quedado ciega. */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // La puerta de la LISTA se calla cuando el alta falla.
+    fichero: 'public/dashboard/js/jobsView.js',
+    de: '{ boton: bParte, avisarDelFallo }',
+    a: '{ boton: bParte, avisarDelFallo: () => {} }',
+    cae: 'SCRUM-1751 · lista · «Abrir parte» · si el alta falla tras aceptar, sale el aviso de siempre y no navega' },
+];

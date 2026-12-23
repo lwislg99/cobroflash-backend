@@ -73,3 +73,12 @@ test('SCRUM-1562f · …pero sigue en la celda de acciones de SU fila, junto a `
       `🔴 fila ${i}: \`.jobs-acciones\` ya no es hermana de «Ver detalle»; la celda se ha partido`);
   }
 });
+
+/** SCRUM-2010 · la fila en curso se mira desde «Todos»: esto demuestra que la prueba no se ha quedado ciega. */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // «Ver detalle» se mete en la caja de la escalera justo en la fila EN CURSO.
+    fichero: 'public/dashboard/js/jobsView.js',
+    de: '  celda.appendChild(bDetalle);',
+    a: "  (j.status === 'en_curso' ? caja : celda).appendChild(bDetalle);",
+    cae: 'SCRUM-1562f · 🔴 «Ver detalle» NO está dentro de `.jobs-acciones`: no es la acción de la escalera' },
+];

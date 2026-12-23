@@ -600,7 +600,13 @@ Cada una sigue cayendo por lo suyo:
 | `guard-lista-trabajos` | la fila no respeta el desplegable | 2 hallazgos (abrir y marcar navegan) |
 | 1725, 2009, 2010-b1, 2010g, guard 917 | vuelve la regla de antes | los de la tabla de arriba |
 
-Mutaciones: una vez → `docs/master/evidencias/SCRUM-2010/mutaciones-2010g.mjs`.
+Mutaciones: catálogo → `tests/scrum1562d-trabajos-con-teclado.test.mjs`.
+Mutaciones: catálogo → `tests/scrum1562f-ver-detalle-fuera-de-acciones.test.mjs`.
+Mutaciones: catálogo → `tests/scrum1751-aviso-de-visita-nueva.test.mjs`.
+Mutaciones: catálogo → `tests/scrum1725j-lista-lavado.test.mjs`.
+
+La de `guard-lista-trabajos` no cabe en un catálogo (es un guion de navegador, no un test) y se corrió a mano el 23-dic:
+quitar de `jobsView.js` la línea `if (e.target.closest('[data-fila-no-navega]')) return;`.
 
 ### Verde, con su población
 
