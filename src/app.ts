@@ -135,6 +135,7 @@ import { quoteDecisionLandingRouter } from './modules/system/app/routes/quoteDec
 import customerPortalRouter from './modules/system/app/routes/customerPortal.routes';
 import albaranPublicRouter from './modules/jobs/app/routes/albaranPublic.routes'; // SCRUM-49: firma remota
 import consultoriaPublicRouter from './modules/consultoria/app/routes/consultoriaPublic.routes'; // SCRUM-2003
+import solicitudesAdminRouter from './modules/consultoria/app/routes/solicitudesAdmin.routes'; // S1: SCRUM-2159
 import esperaPublicRouter from './modules/quoteRequests/app/routes/esperaPublic.routes'; // SCRUM-2063 ④: la página del cliente que espera
 import { prisma } from './core/db/prisma';
 
@@ -635,6 +636,7 @@ mountAdmin(app, '/admin/products',   productsAdminRouter);
 mountAdmin(app, '/admin/providers',  providersAdminRouter);
 mountAdmin(app, '/admin/metrics',    metricsRouter);
 mountAdmin(app, '/admin/plataforma', planAdminRouter); // S1: SCRUM-1818 — solo-fundador; la puerta va en la ruta
+mountAdmin(app, '/admin/plataforma/consultoria', solicitudesAdminRouter); // S1: SCRUM-2159 — solo-fundador; la puerta va en la ruta
 mountAdmin(app, '/admin/ia',         iaAdminRouter); // S1: SCRUM-1925 — qué tareas sirve el cerebro; vacío con «ninguno»
 mountAdmin(app, '/admin/expenses',   expensesRouter);
 mountAdmin(app, '/admin/bot',        botAdminRouter); // A8.3: handoffs pendientes del bot
