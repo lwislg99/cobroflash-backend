@@ -52,6 +52,12 @@
 //   ⚠ «porGrupo» nació como una FOTO (173 hojas el 13-oct-2026): dice qué cubría cada firma de
 //   grupo ESE día, no que alguien comprobara que la firma las vio. Las que se SABE que no, van
 //   además en «porGrupoSinVer» con su motivo. La cura de cada fichero es la marca en SU línea.
+//   🔴 Y la CLASE también lo dice (SCRUM-1645, 23-dic-2026): una hoja que cae bajo una firma de grupo y
+//   que «porGrupo» no nombra NO sale APROBADO: sale SIN_COMENTARIO, con `sinNombrar`. Hasta ese día
+//   salía APROBADO (el trinquete la cazaba, la clase no), y con una firma que CUENTA le quitaba además
+//   el hueco a una firmada. La que no está nombrada no gasta hueco; la cuenta sigue mandando sobre las
+//   nombradas. Con `ambiguos` pasado a mano y sin `porGrupo` no hay lista contra la que mirar: es la
+//   lectura CRUDA de los comentarios, la que usan los controles para hacer su propia foto.
 //   Lo que esto NO ve: cambiar el TEXTO de una clave firmada sin cambiarle el nombre. El censo lee
 //   qué comentario gobierna a qué clave, no qué decía el literal el día de la firma.
 //
@@ -222,9 +228,10 @@ function raizDeObjeto(obj, sf) {
 
 /**
  * Censa un fichero. Devuelve { hojas, ciegos, comentariosConvenio, comentariosEnObjetos, objetos }.
- * `rel` es la ruta relativa con `/` (identidad estable entre sistemas).
+ * `rel` es la ruta relativa con `/` (identidad estable entre sistemas). `nombradas` es el «porGrupo»
+ * del JSON: a quién alcanza cada firma de grupo. `null` = sin lista, la lectura cruda (SCRUM-1645).
  */
-export function censarFuente(rel, texto, ambiguos = {}) {
+export function censarFuente(rel, texto, ambiguos = {}, nombradas = null) {
   const ciegos = [];
   const hojas = [];
   const sf = ts.createSourceFile(rel, texto, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
@@ -289,6 +296,16 @@ export function censarFuente(rel, texto, ambiguos = {}) {
     return m ? pos + m[0].length : pos;
   };
 
+  const nombrada = (id) => !nombradas || Object.hasOwn(nombradas, id);
+  const nombraAlgoDentro = (id) => nombrada(id) || Object.keys(nombradas).some((k) => k.startsWith(id + '.') || k.startsWith(id + '['));
+
+  /** Apunta una hoja. SCRUM-1645 · bajo firma de GRUPO y sin nombrar en «porGrupo» → acusada. */
+  function apunta(id, clase, porGrupo) {
+    const sinNombrar = porGrupo && !nombrada(id);
+    if (sinNombrar) hojas.push({ id, clase: 'SIN_COMENTARIO', porGrupo: false, sinNombrar });
+    else hojas.push({ id, clase, porGrupo });
+  }
+
   const visitados = new Set();
   let objetos = 0;
 
@@ -338,11 +355,14 @@ export function censarFuente(rel, texto, ambiguos = {}) {
         actual = encima;
         restantes = encima === 'APROBADO' ? cuantosDice(bloque(leading[i])) : Infinity;
       }
-      if (!soloEsta && actual === 'APROBADO') {
-        if (restantes <= 0) actual = null;
-        else restantes--;
-      }
       const enSuLinea = claseDeBloque(trailing[i], ruta);
+      const valor = ts.isPropertyAssignment(p) ? p.initializer : p;
+      if (!soloEsta && actual === 'APROBADO') {
+        // SCRUM-1645 · un texto que la firma no nombra no le gasta el hueco a uno que sí.
+        const esIntrusa = !enSuLinea && contieneTexto(valor) && !nombraAlgoDentro(`${rel} · ${ruta}`);
+        if (restantes <= 0) actual = null;
+        else if (!esIntrusa) restantes--;
+      }
       const propia = enSuLinea || soloEsta || actual || 'SIN_COMENTARIO';
       // SCRUM-1215g · ¿la firma es de ESTA clave (en su línea, o en singular encima) o le llega de
       // un GRUPO? Lo que cuelga de un objeto anidado entra por `actual`: siempre es de grupo.
@@ -351,7 +371,6 @@ export function censarFuente(rel, texto, ambiguos = {}) {
         ciegos.push({ id: `${rel} · ${ruta}`, motivo: '`...spread` dentro de un objeto del censo: trae hojas que este AST no ve' });
         return;
       }
-      const valor = ts.isPropertyAssignment(p) ? p.initializer : p;
       let v = valor;
       while (v && (ts.isParenthesizedExpression(v) || ts.isAsExpression(v))) v = v.expression;
       if (v && ts.isObjectLiteralExpression(v)) { censarObjeto(v, propia, ruta); return; }
@@ -360,12 +379,12 @@ export function censarFuente(rel, texto, ambiguos = {}) {
           if (ts.isObjectLiteralExpression(e)) censarObjeto(e, propia, ruta + '[]');
         }
         if (!v.elements.every((e) => ts.isObjectLiteralExpression(e) || !contieneTexto(e))) {
-          hojas.push({ id: `${rel} · ${ruta}`, clase: propia, porGrupo });
+          apunta(`${rel} · ${ruta}`, propia, porGrupo);
         }
         return;
       }
       if (!ts.isShorthandPropertyAssignment(p) && contieneTexto(valor)) {
-        hojas.push({ id: `${rel} · ${ruta}`, clase: propia, porGrupo });
+        apunta(`${rel} · ${ruta}`, propia, porGrupo);
       }
     });
   }
@@ -414,9 +433,10 @@ export function censarFuente(rel, texto, ambiguos = {}) {
 /**
  * El censo entero. `textos` (Map rel→fuente) sustituye a leer `public/` — lo usan los tests para
  * los controles sin escribir en el árbol. Devuelve SIEMPRE la población; las hojas, SÓLO si no hay
- * ningún CIEGO.
+ * ningún CIEGO. Sin `ambiguos` lee el JSON de declarados, y con él su «porGrupo»: un JSON que no la
+ * trae no nombra a nadie, así que ninguna firma de grupo aprueba (SCRUM-1645).
  */
-export function censar({ raiz = RAIZ, textos = null, ambiguos = null } = {}) {
+export function censar({ raiz = RAIZ, textos = null, ambiguos = null, porGrupo = null } = {}) {
   const ciegos = [];
   let fuentes;
   if (textos) fuentes = [...textos.entries()];
@@ -432,7 +452,11 @@ export function censar({ raiz = RAIZ, textos = null, ambiguos = null } = {}) {
   }
   if (!fuentes.length) ciegos.push({ id: CARPETA, motivo: 'población VACÍA: cero ficheros .js — un censo sobre nada no es un verde' });
   if (!ambiguos) {
-    try { ambiguos = leerDeclarados(raiz).ambiguos || {}; } catch (e) {
+    try {
+      const declarados = leerDeclarados(raiz);
+      ambiguos = declarados.ambiguos || {};
+      porGrupo = declarados.porGrupo || {};
+    } catch (e) {
       ciegos.push({ id: DECLARADOS_JSON, motivo: `no se puede leer: ${e.message}` });
       ambiguos = {};
     }
@@ -441,7 +465,7 @@ export function censar({ raiz = RAIZ, textos = null, ambiguos = null } = {}) {
   const porId = new Map();
   const usados = new Set();
   for (const [rel, texto] of fuentes) {
-    const r = censarFuente(rel, texto, ambiguos);
+    const r = censarFuente(rel, texto, ambiguos, porGrupo);
     ciegos.push(...r.ciegos);
     poblacion.comentariosConvenio += r.comentariosConvenio;
     poblacion.comentariosEnObjetos += r.comentariosEnObjetos;
@@ -450,7 +474,7 @@ export function censar({ raiz = RAIZ, textos = null, ambiguos = null } = {}) {
     for (const h of r.hojas) {
       poblacion.hojas++;
       const prev = porId.get(h.id);
-      if (!prev) porId.set(h.id, { id: h.id, clase: h.clase, n: 1, nPorGrupo: h.porGrupo ? 1 : 0 });
+      if (!prev) porId.set(h.id, { id: h.id, clase: h.clase, n: 1, nPorGrupo: h.porGrupo ? 1 : 0, ...(h.sinNombrar && { sinNombrar: true }) });
       else if (prev.clase === h.clase) { prev.n++; if (h.porGrupo) prev.nPorGrupo++; }
       else ciegos.push({ id: h.id, motivo: `dos hojas con la misma identidad y distinta clase (${prev.clase} / ${h.clase})` });
     }
@@ -463,8 +487,8 @@ export function censar({ raiz = RAIZ, textos = null, ambiguos = null } = {}) {
   const hojas = [...porId.values()].sort((a, b) => a.id.localeCompare(b.id));
   const acusadas = hojas.filter((h) => h.clase !== 'APROBADO');
   // SCRUM-1215g · las APROBADAS a las que la firma les llega de un grupo, con cuántas de ese id.
-  const porGrupo = hojas.filter((h) => h.clase === 'APROBADO' && h.nPorGrupo > 0).map((h) => ({ id: h.id, n: h.nPorGrupo }));
-  return { estado: 'OK', ciegos: [], poblacion, hojas, acusadas, porGrupo };
+  const aprobadasPorGrupo = hojas.filter((h) => h.clase === 'APROBADO' && h.nPorGrupo > 0).map((h) => ({ id: h.id, n: h.nPorGrupo }));
+  return { estado: 'OK', ciegos: [], poblacion, hojas, acusadas, porGrupo: aprobadasPorGrupo };
 }
 
 /**
@@ -511,7 +535,7 @@ export function compararConDeclarados(r, declarados) {
 export function queHacer(h, lista) {
   if (lista === 'sobran') return h.porGrupo ? QUE_HACER_SOBRA_GRUPO : QUE_HACER_SOBRA;
   if (h.sinMotivo) return 'declarada SIN motivo';
-  if (h.porGrupo) return QUE_HACER_NUEVA_GRUPO;
+  if (h.porGrupo || h.sinNombrar) return QUE_HACER_NUEVA_GRUPO;
   return h.desplazada ? QUE_HACER_DESPLAZADA : QUE_HACER_NUEVA;
 }
 
@@ -523,7 +547,7 @@ export const QUE_HACER_SOBRA =
   `ya no sale acusado (se firmó o se borró): muévelo de «acusadas» a «retiradas» en ${DECLARADOS_JSON}, ` +
   'con el motivo y la referencia de la firma. No se borra sin más: la bajada se declara.';
 export const QUE_HACER_NUEVA_GRUPO =
-  'sale APROBADO sólo porque cae bajo una firma de GRUPO (cabecera, plural, con cuenta, o la del objeto ' +
+  'cae bajo una firma de GRUPO (cabecera, plural, con cuenta, o la del objeto ' +
   'que la contiene) y nadie ha dicho que esa firma la viera: una firma de grupo no cubre a quien llega ' +
   'después. Si tiene firma, ponla en SU línea (`k: \'x\', // APROBADO por <quién> el <fecha> (<referencia>)`). ' +
   `Sólo si la firma del grupo la vio de verdad, añade su identidad a «porGrupo» de ${DECLARADOS_JSON} y di en el PR dónde consta.`;
@@ -555,7 +579,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   for (const h of r.acusadas) console.log(`  ${h.clase.padEnd(15)} ${h.id}${h.n > 1 ? `  (×${h.n})` : ''}`);
   const { nuevas, sobran } = compararConDeclarados(r, leerDeclarados(raiz));
   console.log(`de las APROBADO, por firma de GRUPO (no en su línea): ${r.porGrupo.reduce((s, h) => s + h.n, 0)}`);
-  for (const h of nuevas) console.log(`NUEVA  ${h.id}${h.porGrupo ? '  [APROBADA POR GRUPO sin nombrar]' : ''}\n       ${queHacer(h, 'nuevas')}`);
+  for (const h of nuevas) console.log(`NUEVA  ${h.id}${h.porGrupo || h.sinNombrar ? '  [APROBADA POR GRUPO sin nombrar]' : ''}\n       ${queHacer(h, 'nuevas')}`);
   for (const h of sobran) console.log(`SOBRA  ${h.id}${h.porGrupo ? '  [de «porGrupo»]' : ''}\n       ${queHacer(h, 'sobran')}`);
   console.log(`trinquete: ${nuevas.length} nuevas · ${sobran.length} que sobran · ${r.acusadas.length} acusadas · ${r.porGrupo.length} aprobadas por grupo`);
   if (nuevas.length || sobran.length) process.exit(1);
