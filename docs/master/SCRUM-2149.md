@@ -2,17 +2,28 @@
 
 **Medido contra:** `origin/main` = `4994560448ec537de7f030f1c8926982f4770553` · 2026-12-23T20:23:27Z
 
-23-dic-2026 · S2 · **LOCAL: no se publica sin GO escrito del fundador** (superficie pública).
+23-dic-2026 · S2 · superficie pública, con GO escrito del fundador.
+
+## GO del fundador
+
+«publica las webs», escrito por él en la ventana del orquestador: 2026-12-23T20:37:37.167Z, transcripción
+`ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid `1881641f-58c8-4e1a-8a98-c4ed4fcf7413` (leído en su origen por la S2).
+Contesta a la tarjeta `webs-publicar-2149` (contenido, según el orquestador): la portada y la consultoría tal como salen en las
+capturas, la letra Archivo, el apunte en `DESIGN.md`, los tres rótulos que se van («El enfoque», «Al final del cable», «Desde el
+primer día») y la carga de la portada de 1,1 a 1,8 s. Lo que vio es `6bde36af243152f4974c2b73926e5ba1e9bd1baf`; al traer `main`,
+el cambio de `public/` es el mismo (mismo `git patch-id`, `fb066a8c79d7`).
+
+## Qué se eligió
 
 **Skill UI:** cargada
 
 A9: sin fallo que generalice — los rojos del camino eran censos de textos de la portada, puestos al día con su firma.
 
 El fundador eligió el cerebro, descartó la casa y pidió que vuelva la pantalla negra de entrada (eventos.log 777, lo pasó el
-orquestador). Las 10 frases están firmadas por él («Sí, las 10», eventos.log 770 y 771): es firma del contenido, no permiso
-para publicar.
+orquestador). Las 10 frases están firmadas por él («Sí, las 10», eventos.log 770 y 771): fue firma del contenido, y el
+permiso para publicar es el GO de arriba.
 
-## Qué cambiaría en `public/`
+## Qué cambia en `public/`
 
 | fichero | qué |
 |---|---|
@@ -66,5 +77,12 @@ Los 36 KB de más son la fuente. No retrasa lo que se ve: el texto sale con Inte
 
 ## Para verlo y repetirlo
 
-`docs/borradores/scrum-2149-webs/banco.mjs` (`fotos`, `fallos`, `carga`). Propuesta para `DESIGN.md`, sin aplicar:
-`docs/borradores/scrum-2149-webs/propuesta-DESIGN.md`. La prueba de los dos aspectos, casa incluida, está en `7eca07b87`.
+`docs/borradores/scrum-2149-webs/banco.mjs` (`fotos`, `fallos`, `carga`). La sección nueva de `DESIGN.md` es «Webs públicas». La prueba de los dos aspectos, casa incluida, está en `7eca07b87`.
+
+## Aceptación
+
+| aceptación | dónde se ve |
+|---|---|
+| Aspecto A con la entrada de antes, en verde de YaQu y con el brillo bajo | las capturas y `public/consultoria/consultoria.js` |
+| Si la animación falla, la página se ve; respeta `prefers-reduced-motion` | `banco.mjs fallos`, 22 de 22 |
+| Visto en yaqu.app | NO HECHO → sesion-3, cuando se sirva |

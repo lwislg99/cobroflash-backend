@@ -2,7 +2,7 @@
 
 **Aprobado por el fundador** el 2026-12-23: «Sí, las 10» (panel, tarjeta `webs-prueba-2149`, `eventos.log` líneas 770 y 771).
 
-Es firma del contenido, no permiso para publicarlas. Las 1 a 7 van en `public/consultoria/index.html`; las 8 a 10, en
+Es firma del contenido; el GO para publicarlas está en `docs/master/SCRUM-2149.md`. Las 1 a 7 van en `public/consultoria/index.html`; las 8 a 10, en
 `public/index.html`.
 
 ## Textos aprobados, literales
