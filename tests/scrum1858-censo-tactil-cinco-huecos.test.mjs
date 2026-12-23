@@ -26,10 +26,10 @@ const SUELO_DEL_CENSO = 20; // `if (nodos < 20)` en censo-objetivo-tactil-panel.
 const leer = (rel) => soloCodigo(fs.readFileSync(path.join(RAIZ, rel), 'utf8'), rel);
 const etiquetas = (c, tag) => todos(c).filter((x) => x.tagName === tag);
 
-async function montar(fn) {
+async function montar(fn, datos = (dc) => dc.datos) {
   const dc = datosDelCenso();
   dc.enVista(fn);
-  const r = await pintarVista(cargarDashboard(RAIZ, { datos: dc.datos }), fn, ...(ARGUMENTOS_DEL_CENSO[fn] || []));
+  const r = await pintarVista(cargarDashboard(RAIZ, { datos: datos(dc) }), fn, ...(ARGUMENTOS_DEL_CENSO[fn] || []));
   assert.ok(!r.error, `🔴 CIEGO: ${fn} no monta: ${r.error && r.error.message}`);
   return { dc, c: r.contenedor, html: serializar(r.contenedor) };
 }
@@ -176,11 +176,17 @@ test('⑤ los candados y los bloques de TODOS los contratos tienen la forma y lo
 });
 
 test('⑤ el parte de muestra es un borrador y su ficha se mide EDITABLE', async () => {
-  const { c } = await montar('renderParteDetailView');
+  const botones = ({ c }) => etiquetas(c, 'BUTTON').map((b) => String(b.textContent).trim());
   assert.equal(contratoDe(`/admin/partes/${IDS.parte}`).dato().estado, 'borrador');
-  const rotulos = etiquetas(c, 'BUTTON').map((b) => String(b.textContent).trim());
+  const rotulos = botones(await montar('renderParteDetailView'));
   assert.ok(rotulos.length >= 3, `🔴 CIEGO: sólo ${rotulos.length} botones en la ficha del parte`);
   // «Volver al trabajo» sólo se pinta con el parte cerrado (`!editable`, parteDetailView.js).
+  // El contraste: el MISMO parte con el candado echado, como lo manda el servidor, sí lo pinta.
+  const cerrado = botones(await montar('renderParteDetailView', (dc) => (url) => {
+    const v = dc.datos(url);
+    return v && 'puedeEditarContenido' in v ? { ...v, puedeEditarContenido: puedeEditarContenido('firmado') } : v;
+  }));
+  assert.ok(cerrado.includes('Volver al trabajo'), `🔴 CIEGO: ni cerrado pinta el botón que distingue los dos casos: ${cerrado.join(' · ')}`);
   assert.ok(!rotulos.includes('Volver al trabajo'), `🔴 el borrador se mide como cerrado: ${rotulos.join(' · ')}`);
 });
 
