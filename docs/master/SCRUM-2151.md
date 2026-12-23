@@ -180,3 +180,18 @@ preguntadas». La lista que envía, sacada con `esperadasDelDatamodel` en esta r
 código y no se declara: compara lo que la fila dice (origen, estado y clave cifrada). Volver a guardar la misma clave la
 cifra con otro vector, así que se nota. Caso nuevo en la prueba con base: si se apaga mientras tanto, no se guarda. Lo
 único que ya no se ve es que, estando en la incluida, alguien pase a la propia y vuelva a la incluida entre medias.
+
+## La junta con main (23-dic, 21:50Z)
+
+La rama se juntó con main tres veces en local. El paso 3 de `pre-push` acusó «el apéndice se perdió» en 9 registros que
+esta rama nunca tocó. Medido: la junta es idéntica a main en todos, la rama no tiene ningún commit propio sobre ellos, y
+lo que traía era main o una versión anterior de main.
+
+| versión de `scripts/conflicto-de-registro.mjs` | en rojo, de 9 |
+|---|---|
+| main `449f9e52d` | 9 |
+| SCRUM-2173 (#3886) | 3: SCRUM-1233, 2155 y 2159 |
+| SCRUM-2173b, `e4fa1ec7d`, aprobada por el orquestador | 0 |
+
+Se empuja con esa comprobación pasada con la versión de SCRUM-2173b, **sin meterla en esta rama**. Los demás pasos, con lo
+de main. Ningún job del CI corre esa función: el workflow `conflicto-de-registro.yml` solo llama a `decidir()`.
