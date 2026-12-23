@@ -1366,13 +1366,15 @@ function renderDescargarDatosCard(container) {
 }
 
 async function renderWaFairUseCard(container) {
-  const FAIR_USE = 300; // W2: soft, aviso, nunca corte
+  // W2: aviso, nunca corte. El tope es el del plan y lo manda el servidor (SCRUM-2120).
   let data;
   try { data = await apiRequest('/admin/metrics/whatsapp'); } catch { return; }
-  const used = data?.month?.total ?? 0;
+  if (!data?.fairUse) return; // no se pudo contar: sin cifra, ni un 0
+  const { used, limit } = data.fairUse;
   const windowFree = data?.channel?.windowMonth ?? 0;
-  const pct = Math.min(100, Math.round((used / FAIR_USE) * 100));
-  const nearLimit = used >= FAIR_USE * 0.8;
+  const pct = Math.min(100, Math.round((used / limit) * 100));
+  const nearLimit = used >= limit * 0.8;
+  const overLimit = used > limit;
 
   const card = document.createElement('div');
   card.className = 'customers-card';
@@ -1380,16 +1382,16 @@ async function renderWaFairUseCard(container) {
   card.innerHTML = `
     <h2 class="j3e-96e52bd">WhatsApp este mes</h2>
     <p class="j3e-89d44d5">
-      Tu plan incluye <strong>${FAIR_USE} plantillas/mes</strong> de uso razonable — si te acercas te avisamos, <strong>nunca cortamos</strong>.
+      Tu plan incluye <strong>${limit} plantillas/mes</strong> de uso razonable — si te acercas te avisamos, <strong>nunca cortamos</strong>.
     </p>
     <div class="j3e-08dcbcf">
-      <span class="j3e-bcca52c">${used} de ${FAIR_USE} plantillas</span>
+      <span class="j3e-bcca52c">${used} de ${limit} plantillas</span>
       <span class="j3e-57f9e31">${pct}%</span>
     </div>
     <div class="j3e-8becc56">
       <div data-j3-ancho="${pct}" class="${nearLimit ? 'j3e-bdd795e' : 'j3e-deec7a5'}"></div>
     </div>
-    ${nearLimit ? `<div class="j3e-4ac84be alert warning">Estás cerca del uso razonable de tu plan. No se corta nada — si tu volumen crece, hablamos.</div>` : ''}
+    ${nearLimit ? `<div class="j3e-4ac84be alert warning">${overLimit ? 'Este mes has pasado el uso razonable de tu plan. No se corta nada: si tu volumen crece, hablamos.' : 'Estás cerca del uso razonable de tu plan. No se corta nada — si tu volumen crece, hablamos.'}</div>` : ''}
     <p class="j3e-323ce1f">
       Además, <strong>${windowFree}</strong> mensaje${windowFree === 1 ? '' : 's'} de este mes ${windowFree === 1 ? 'ha viajado' : 'han viajado'} por la ventana de 24 h — gratis y sin computar aquí.
     </p>
