@@ -27,6 +27,12 @@ No admite la salida de la negación, porque la frase retirada lleva un «sin» q
 
 Ninguna página pública cambia: la frase no estaba publicada en ninguna.
 
+## Límite conocido: «existe» no es «funciona»
+
+El fundador dijo hasta que el envío **funcione**. El guard solo sabe ver si **existe en el código** (alguien llama al
+cliente de envío y `SIF_ENABLED` está en ON por defecto; SCRUM-1128), y ese día deja de parar la frase. Que el guard
+calle no es el permiso: antes de publicarla se le pregunta al fundador.
+
 ## Lo que sigue sin ver
 
 - Una afirmación partida en dos líneas del fuente, o escrita en un atributo (`<meta content>`, `alt`). Es de antes y
