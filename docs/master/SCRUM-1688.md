@@ -27,9 +27,16 @@ Cuando el cliente firma un parte, se le manda el mismo PDF que descarga el profe
 
 Sin texto nuevo, sin plantilla nueva y sin esquema.
 
-## Límites
+## Lo que falta
 
-- Si el proceso muere entre la firma y el envío, ese parte se queda sin copia y sin fila. No hay reintento.
+Confirmado por el orquestador el 23-dic-2026: lo dispara la firma del cliente, y para esta entrega vale que fuera de
+la franja no salga. Quedan dos piezas sin construir:
+
+- **El envío a las 9.** Una firma de fuera de la franja queda como fallida (`fuera_de_franja`) y nadie la manda después.
+- **El reinicio.** Si el proceso muere entre la firma y el envío, ese parte se queda sin copia y sin fila. No hay reintento.
+
+## Límite
+
 - La ficha del cliente enseña el estado de estos mensajes con «—» en la columna del documento, igual que hoy los
   albaranes: ponerle nombre es un texto nuevo.
 
