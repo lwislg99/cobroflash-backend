@@ -64,21 +64,23 @@ async function editor(vista) {
   };
 }
 
-for (const vista of ['renderQuotesView', 'renderDocumentoSueltoView']) {
-  test(`SCRUM-2164 · 🔴 ${vista}: la búsqueda contesta DESPUÉS de salir y el recuadro no se vuelve a abrir`, async () => {
-    const e = await editor(vista);
-    e.escribir('Concepto inventado');
-    await esperar(MARGEN);
-    assert.equal(e.pendientes.length, 1, '🔴 CIEGO: no ha salido ninguna búsqueda');
-    assert.equal(e.abiertos(), 1, '🔴 CIEGO: buscando, el recuadro tendría que verse');
-    e.salir();
-    await esperar(MARGEN);
-    assert.equal(e.abiertos(), 0, '🔴 al salir del campo el recuadro no se cierra');
-    e.pendientes[0].contestar([]);
-    await esperar(MARGEN);
-    assert.equal(e.abiertos(), 0, '🔴 la respuesta ha vuelto a abrir el recuadro encima de Cantidad y Precio');
-  });
+async function tardeNoReabre(vista) {
+  const e = await editor(vista);
+  e.escribir('Concepto inventado');
+  await esperar(MARGEN);
+  assert.equal(e.pendientes.length, 1, '🔴 CIEGO: no ha salido ninguna búsqueda');
+  assert.equal(e.abiertos(), 1, '🔴 CIEGO: buscando, el recuadro tendría que verse');
+  e.salir();
+  await esperar(MARGEN);
+  assert.equal(e.abiertos(), 0, '🔴 al salir del campo el recuadro no se cierra');
+  e.pendientes[0].contestar([]);
+  await esperar(MARGEN);
+  assert.equal(e.abiertos(), 0, '🔴 la respuesta ha vuelto a abrir el recuadro encima de Cantidad y Precio');
 }
+
+test('SCRUM-2164 · 🔴 renderQuotesView: la búsqueda contesta DESPUÉS de salir y el recuadro no se vuelve a abrir', () => tardeNoReabre('renderQuotesView'));
+
+test('SCRUM-2164 · 🔴 renderDocumentoSueltoView: la búsqueda contesta DESPUÉS de salir y el recuadro no se vuelve a abrir', () => tardeNoReabre('renderDocumentoSueltoView'));
 
 test('SCRUM-2164 · 🔴 se sale antes de que la búsqueda empiece: ni se abre ni se pide', async () => {
   const e = await editor('renderQuotesView');
