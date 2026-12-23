@@ -69,6 +69,19 @@ const TEXTOS_ELIMINAR_TRABAJO = Object.freeze({
   }),
 });
 
+// ── SCRUM-2127b · ARCHIVAR EL TRABAJO (la pantalla; el servidor es #3787) ───────────────────────────────
+// Los rótulos (T6) los firmó el fundador; el resto, el orquestador con la delegación. Literales.
+const TEXTOS_ARCHIVAR_TRABAJO = Object.freeze({
+  archivar: 'Archivar', // APROBADO por el fundador, SCRUM-2006 comentario 23354 (T6)
+  desarchivar: 'Desarchivar', // APROBADO por el fundador, SCRUM-2006 comentario 23354 (T6)
+  confirmar: '¿Archivar este trabajo? Dejará de salir en tu lista. Podrás desarchivarlo cuando quieras.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  aviso: 'Trabajo archivado. No sale en tu lista de trabajos.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  archivado: 'Trabajo archivado.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  desarchivado: 'Trabajo desarchivado.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  errorArchivar: 'No se pudo archivar el trabajo. Inténtalo de nuevo.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  errorDesarchivar: 'No se pudo desarchivar el trabajo. Inténtalo de nuevo.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+});
+
 // ── S2 · SCRUM-1768 (vuelta 2, c.22113) · LA FICHA DEL TRABAJO, POR PESTAÑAS ─────────────────────────
 //
 // Las pestañas SON las secciones que ya existen (Lo que falta · Partes · Albaranes · Facturas · El trabajo):
@@ -977,18 +990,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   cita.textContent = cuandoCita ? `Cita: ${cuandoCita}` : '';
   cita.style.display = cuandoCita ? '' : 'none';
 
-  // SCRUM-57: "Responsable" en la cabecera = autoría del operario (job.operario, ya en el
-  // serializer tras SCRUM-22). Si el Trabajo es del propietario (operario null), el nombre del
-  // NEGOCIO — que se trae de /admin/merchant (window.appUserName NO vale: es el usuario logueado).
-  let responsableName = job.operario?.name || null;
-  if (!responsableName) {
-    try {
-      const m = await apiRequest('/admin/merchant');
-      responsableName = m?.name || m?.legalName || 'Propietario';
-    } catch { responsableName = 'Propietario'; }
-  }
-  // SCRUM-318 (G3): el nombre se sigue resolviendo igual, pero se pinta en el rail (bloque
-  // RESPONSABLE). En la cabecera competía con el título y con la acción primaria.
+  // SCRUM-2029 · RESPONSABLE (bloque del rail) dice los ASIGNADOS, o «Sin asignar»: lo mismo que la línea
+  // «Quién lo ejecuta» y que la lista. Antes decía quién lo creó (`job.operario`, SCRUM-57), y el mismo
+  // trabajo tenía dos responsables en la misma pantalla. El dato sigue llegando; aquí ya no se pinta.
+  const responsableName = resumenDeQuien({ nombres: nombresDeAsignados(job.asignados) });
 
   const cur = job.quote?.currency || 'EUR';
   const aceptado = Number(job.totalAceptado || 0);
@@ -1469,6 +1474,56 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     });
   }
 
+  // ── SCRUM-2127b · «ARCHIVAR» Y EL AVISO CON «DESARCHIVAR» ────────────────────────────────────────
+  // Archivar es una cuestión de VISTA: saca el trabajo de la lista y nada más (ni estado, ni dinero, ni
+  // documentos). Vale en cualquier estado. Las dos rutas son SOLO de admin; a otro rol no se le ofrece el
+  // botón, porque a su 403 no le sirve «Inténtalo de nuevo». El aviso sí lo ve: es cierto para él también.
+  const puedeArchivar = window.appUserRole === 'admin'; // SCRUM-2127b · solo el jefe
+  let archivando = false; // `disabled` solo no basta (SCRUM-1780)
+  const cambiarArchivoDelTrabajo = async (archivar, boton) => {
+    if (archivando) return;
+    if (archivar && !window.confirm(TEXTOS_ARCHIVAR_TRABAJO.confirmar)) return;
+    archivando = true;
+    boton.disabled = true;
+    try {
+      await apiRequest(`/admin/jobs/${job.id}/${archivar ? 'archivar' : 'desarchivar'}`, { method: 'POST' });
+      showToast(archivar ? TEXTOS_ARCHIVAR_TRABAJO.archivado : TEXTOS_ARCHIVAR_TRABAJO.desarchivado);
+      refresh();
+    } catch (err) {
+      // Un POST vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
+      if (err && err.incierto) { refresh(); return; }
+      archivando = false;
+      boton.disabled = false;
+      setStatus('error', mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVAR_TRABAJO.errorArchivar : TEXTOS_ARCHIVAR_TRABAJO.errorDesarchivar));
+    }
+  };
+  if (job.archivedAt) {
+    const avisoArchivado = document.createElement('div');
+    avisoArchivado.className = 'alert info job-archivado';
+    avisoArchivado.setAttribute('data-archivo', 'aviso');
+    const textoArchivado = document.createElement('span');
+    textoArchivado.textContent = TEXTOS_ARCHIVAR_TRABAJO.aviso;
+    avisoArchivado.appendChild(textoArchivado);
+    if (puedeArchivar) {
+      const desarchivarBtn = document.createElement('button');
+      desarchivarBtn.type = 'button';
+      desarchivarBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44';
+      desarchivarBtn.setAttribute('data-archivo', 'desarchivar');
+      desarchivarBtn.textContent = TEXTOS_ARCHIVAR_TRABAJO.desarchivar;
+      desarchivarBtn.addEventListener('click', () => cambiarArchivoDelTrabajo(false, desarchivarBtn));
+      avisoArchivado.appendChild(desarchivarBtn);
+    }
+    page.insertBefore(avisoArchivado, cuerpo);
+  } else if (puedeArchivar) {
+    const archivarBtn = document.createElement('button');
+    archivarBtn.type = 'button';
+    archivarBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    archivarBtn.setAttribute('data-archivo', 'archivar');
+    archivarBtn.textContent = TEXTOS_ARCHIVAR_TRABAJO.archivar;
+    archivarBtn.addEventListener('click', () => cambiarArchivoDelTrabajo(true, archivarBtn));
+    enCabecera('btnArchivarTrabajo', archivarBtn);
+  }
+
   // ── SCRUM-2007b · «ELIMINAR TRABAJO» (T3) ───────────────────────────────────────────────────────
   // `DELETE /admin/jobs/:id` (#3624) borra un trabajo VACÍO con sus fotos; uno con documentos contesta 409.
   // Solo ADMIN, por lista BLANCA: la ruta es `requireRole('admin')` y al técnico le da 403 aunque el trabajo
@@ -1772,9 +1827,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // motor, la tabla `job_assignees` y el filtro de los tres ejes ya estaban en producción: lo que
   // faltaba era el sitio donde el jefe los mete sin tener que elegir a uno y apañarse.
   //
-  // ⚠️ NO ES EL BLOQUE «RESPONSABLE» del rail. Aquél pinta `job.operario` — la AUTORÍA, congelada
-  // al aceptar el presupuesto (SCRUM-52). Esto es QUIÉN EJECUTA (SCRUM-10). Un presupuesto lo
-  // redacta uno y lo ejecutan tres, y mezclarlos es el fallo que este bloque tiene prohibido.
+  // ⚠️ NO ES LA AUTORÍA (`job.operario`, congelada al aceptar el presupuesto, SCRUM-52). Esto es QUIÉN
+  // EJECUTA (SCRUM-10): un presupuesto lo redacta uno y lo ejecutan tres. Desde SCRUM-2029 el bloque
+  // «RESPONSABLE» del rail dice lo mismo que esto, en solo lectura.
   //
   // Va en «Datos» y no en el rail: el rail es contexto de SOLO LECTURA (patrón B2, regla 4) y su
   // guard prohíbe que cree un `input`. Aquí se ESCRIBE.
@@ -1838,7 +1893,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
 
         sel.casillas.forEach((casilla) => {
           casilla.addEventListener('change', async () => {
-            const antes = sel.casillas.map((c) => c.checked);
+            // El navegador ya ha cambiado ESTA casilla: lo de antes es su contrario (SCRUM-2029).
+            const antes = sel.casillas.map((c) => (c === casilla ? !c.checked : c.checked));
             try {
               // El cuerpo lo arma el módulo: manda SIEMPRE `assignedUserIds` (la lista), que es la
               // que puede llevar tres. Nunca `operarioId`.
