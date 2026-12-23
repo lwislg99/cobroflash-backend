@@ -84,7 +84,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2016c · 🔴 la recapitulativa sale en la ficha y en la lista de CADA trabajo, entera como documento y con su parte',
     de: 'juntarFacturas<FacturaDelDinero>(facturasDePresupuesto, facturasPorDocumento, facturasDeAlbaranes)',
     a: 'juntarFacturas<FacturaDelDinero>(facturasDePresupuesto, facturasPorDocumento)' },
-  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+  { fichero: 'src/modules/jobs/domain/facturasPorSuDocumento.ts',
     cae: 'SCRUM-2016c · 🔴 el eje del trabajo suma SU parte, no la recapitulativa entera, en la ficha y en la lista',
     de: 'total = total.plus(inv?.parteDelTrabajo ?? inv?.total ?? 0);', a: 'total = total.plus(inv?.total ?? 0);' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',

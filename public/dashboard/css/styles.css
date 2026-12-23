@@ -84,13 +84,14 @@
 .j1-prog { display:flex; align-items:flex-start; justify-content:space-between; gap:4px; margin:16px 0 0; padding:0; list-style:none; }
 .j1-prog-paso { flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; position:relative; min-width:0; }
 .j1-prog-paso + .j1-prog-paso::before { content:""; position:absolute; top:7px; left:-50%; width:100%; height:3px; background:var(--neutral-200); z-index:0; }
-.j1-prog-paso--hecho + .j1-prog-paso::before { background:var(--brand-bright); }
+/* SCRUM-2155 · la raya verde une dos pasos HECHOS y el que toca sale HUECO: en azul relleno se leía como hecho. */
+.j1-prog-paso--hecho + .j1-prog-paso--hecho::before { background:var(--brand-bright); }
 .j1-prog-punto { width:16px; height:16px; border-radius:50%; background:var(--neutral-200); position:relative; z-index:1; }
 .j1-prog-paso--hecho .j1-prog-punto { background:var(--brand-bright); }
-.j1-prog-paso--actual .j1-prog-punto { background:var(--blue-600); box-shadow:0 0 0 4px rgba(37,99,235,.18); }
+.j1-prog-paso--actual .j1-prog-punto { background:var(--surface); box-shadow:inset 0 0 0 2px var(--neutral-400); }
 .j1-prog-paso--final .j1-prog-punto { background:var(--red-500); }
 .j1-prog-rotulo { margin-top:6px; font-size:12px; font-weight:600; color:var(--neutral-700); overflow-wrap:anywhere; }
-.j1-prog-paso--pendiente .j1-prog-rotulo { color:var(--muted); }
+.j1-prog-paso--pendiente .j1-prog-rotulo, .j1-prog-paso--actual .j1-prog-rotulo { color:var(--muted); }
 .j1-prog-paso--final .j1-prog-rotulo { color:var(--red-600); font-weight:700; letter-spacing:.02em; }
 .j1-prog-fecha { font-size:11px; color:var(--muted); }
 /* J1: fin del bloque SCRUM-1787b */
@@ -3378,6 +3379,10 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 16px; flex-wrap: wrap;
 }
+/* SCRUM-2155 · la situación del documento, con palabras, bajo el estado y el importe. */
+.detail-situacion { margin-top: 12px; font-size: 14px; color: var(--ink); }
+.detail-situacion p { margin: 0; overflow-wrap: anywhere; }
+.detail-situacion p + p { margin-top: 2px; }
 .detail-total-label {
   font-size: 11.5px; font-weight: 700; color: var(--muted);
   text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px;
@@ -5704,6 +5709,9 @@ textarea.parte-linea-desc {
 .job-eliminar-explicacion { margin: 0; font-size: 14px; line-height: 1.5; }
 .job-eliminar-bloqueo p { margin: 0; }
 .job-eliminar-bloqueo ul { margin: 4px 0 0; padding-left: 18px; }
+/* SCRUM-2127b · el aviso de trabajo archivado: al ancho de las pestañas y separado de ellas, y «Desarchivar»
+   al lado del texto; a 390 baja entero a su renglón. */
+.job-archivado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
 .jobs-asignar-fila {
   display: flex; align-items: center; gap: 10px;
   padding: 8px 6px; border-radius: var(--radius-sm); cursor: pointer;

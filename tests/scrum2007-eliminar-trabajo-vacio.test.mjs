@@ -20,8 +20,8 @@ const ENABLED = URL_BANCO !== '';
 // scrum2007-eliminar-trabajo-vacio-determinista.test.mjs. Aquí, con los casos SALTADOS en la pasada
 // limpia, las mutaciones saldrían CIEGAS (#3544).
 
-// T5 sin «Puedes archivarlo.» (SCRUM-2007 c.23846, firmado por el orquestador con la delegación de SCRUM-1656).
-const T5 = 'Este trabajo ya tiene documentos y no se puede eliminar.';
+// T5 ENTERO (SCRUM-2006 c.23354): «Puedes archivarlo.» volvió con SCRUM-2127b.
+const T5 = 'Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.';
 
 // `node:http` sin agente (SCRUM-1218g / SCRUM-560), como `scrum1897-eliminar-presupuesto`.
 const pedir = (url, { method = 'GET', headers = {} } = {}) => new Promise((ok, mal) => {

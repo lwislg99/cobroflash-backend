@@ -169,11 +169,30 @@ async function fetchInvoiceDetail(id) {
     }
     summaryRow.appendChild(stateBlock);
 
+    // SCRUM-2155 · LO QUE CONSTA de esta factura, en un solo sitio: lo leen el rótulo del importe, la
+    // frase de estado y la línea de progreso. «Enviada» se afirma con un envío registrado (WhatsApp o
+    // correo) y con nada más: estar cobrada no lo demuestra.
+    const waSt = String((invoice.waDelivery && invoice.waDelivery.status) || '').toLowerCase();
+    const porWhatsApp = ['sent', 'delivered', 'read'].includes(waSt)
+      || Boolean(invoice.envioDocumento && invoice.envioDocumento.whatsapp === 'enviado');
+    const enviada = porWhatsApp || invoice.correoEnviado === true;
+    const porCorreo = enviada && invoice.correoEnviado === true;
+    // Una rectificativa nace `paid` y la factura que corrige ya no se debe entera: de ninguna de las
+    // dos se dice cuánto falta ni que se haya cobrado.
+    const conRectificacion = invoice.type === 'R1'
+      || (Array.isArray(invoice.rectifiedBy) && invoice.rectifiedBy.length > 0);
+    const porCobrar = !conRectificacion && (st === 'pending' || st === 'expired');
+    const sinEfecto = st === 'annulled' && !isReceipt && !conRectificacion;
+    let rotuloImporte = 'Total';
+    if (porCobrar) rotuloImporte = 'Te falta por cobrar';
+    else if (!conRectificacion && st === 'paid') rotuloImporte = 'Cobrado';
+    else if (sinEfecto) rotuloImporte = 'Factura sin efecto';
+
     // Der: total destacado
     const totalBlock = document.createElement('div');
     totalBlock.style.textAlign = 'right';
     totalBlock.innerHTML =
-      '<div class="detail-total-label">Total</div>' +
+      `<div class="detail-total-label">${rotuloImporte}</div>` +
       `<div class="detail-total-amount">${fmtInvMoney(invoice.total, invoice.currency)}</div>`;
     summaryRow.appendChild(totalBlock);
 
@@ -191,7 +210,11 @@ async function fetchInvoiceDetail(id) {
     // ⚠️ Y LA FECHA ES LA DE PROCESO, NO LA DEL INGRESO (SCRUM-397): `paidAt` se escribe con
     // `new Date()` en los tres sitios que lo tocan. Desde SCRUM-397 lo marcado va bien; los cobros
     // ANTIGUOS conservan la fecha vieja y NO se tocan. Que nadie lo lea como un fallo nuevo.
+    //
+    // SCRUM-2155 · que exista el cobro (el enlace de pago) NO es que haya entrado el dinero: importe y
+    // fecha solo con el pago hecho. Con el cobro cancelado queda su etiqueta, sin importe.
     if (invoice.chargeId) {
+      const dineroDentro = st === 'paid' || Boolean(invoice.paidAt);
       const cobroBlock = document.createElement('div');
       cobroBlock.className = 'detail-cobro';
       cobroBlock.style.textAlign = 'right';
@@ -199,10 +222,12 @@ async function fetchInvoiceDetail(id) {
       const cuando = invoice.paidAt
         ? new Date(invoice.paidAt).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
         : '';
-      cobroBlock.innerHTML =
-        '<div class="detail-total-label">Cobro</div>'
-        + `<div class="detail-cobro-importe">${fmtInvMoney(invoice.total, invoice.currency)}</div>`
-        + (cuando ? `<div class="detail-cobro-fecha">${cuando}</div>` : '');
+      if (dineroDentro) {
+        cobroBlock.innerHTML =
+          '<div class="detail-total-label">Cobro</div>'
+          + `<div class="detail-cobro-importe">${fmtInvMoney(invoice.total, invoice.currency)}</div>`
+          + (cuando ? `<div class="detail-cobro-fecha">${cuando}</div>` : '');
+      }
       // SCRUM-1532e · etiqueta de estado de un cobro cancelado (literal firmado: SCRUM-1532 c.22455).
       // Pill neutra del inventario: cancelar no es un error, y la factura sigue pendiente.
       if (invoice.estadoDelCobro === 'cancelled') {
@@ -211,10 +236,36 @@ async function fetchInvoiceDetail(id) {
         pillCobro.textContent = 'Cobro cancelado';
         cobroBlock.appendChild(pillCobro);
       }
-      summaryRow.appendChild(cobroBlock);
+      if (dineroDentro || invoice.estadoDelCobro === 'cancelled') summaryRow.appendChild(cobroBlock);
     }
     // Si NO hay cobro no se pinta nada: un bloque «Cobro» vacío en la pantalla del dinero se lee
     // como un fallo de carga. O está el dato, o no está la sección.
+
+    // SCRUM-2155 · la situación, con palabras (forma del boceto de SCRUM-2154).
+    const frases = [];
+    if (porCobrar) {
+      if (porWhatsApp && porCorreo) frases.push('Enviada por WhatsApp y por correo.');
+      else if (porWhatsApp) frases.push('Enviada por WhatsApp.');
+      else if (porCorreo) frases.push('Enviada por correo.');
+      else frases.push(isReceipt ? 'No consta que lo hayas enviado desde YaQu.' : 'No consta que la hayas enviado desde YaQu.');
+      // «Vence» es futuro: ya vencida, lo dicen el estado y la fila «Vence el» de Cobro.
+      const vence = invoice.dueDate ? new Date(invoice.dueDate) : null;
+      if (st !== 'expired' && vence && vence.setHours(23, 59, 59, 999) >= Date.now()) {
+        frases.push(`Vence el ${vence.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}.`);
+      }
+    } else if (sinEfecto) {
+      frases.push('No hay que cobrarla. Sigue guardada, no se ha borrado.');
+    }
+    if (frases.length) {
+      const situacion = document.createElement('div');
+      situacion.className = 'detail-situacion';
+      frases.forEach((frase) => {
+        const p = document.createElement('p');
+        p.textContent = frase;
+        situacion.appendChild(p);
+      });
+      summarySec.appendChild(situacion);
+    }
 
     // Badges de recordatorios
     if (invoice.reminder7SentAt || invoice.reminder14SentAt) {
@@ -247,13 +298,12 @@ async function fetchInvoiceDetail(id) {
         try { return new Date(v).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); } catch { return ''; }
       };
       const cobrada = st === 'paid';
-      const waSt = String((invoice.waDelivery && invoice.waDelivery.status) || '').toLowerCase();
-      const enviada = cobrada || ['sent', 'delivered', 'read'].includes(waSt)
-        || (invoice.envioDocumento && invoice.envioDocumento.whatsapp === 'enviado')
-        || invoice.correoEnviado === true;
+      // SCRUM-2155 · «actual» = lo que toca ahora. Solo toca enviarla si está por cobrar: en una cobrada,
+      // anulada o rectificativa que no consta enviada, el paso queda sin hacer.
+      const sinEnviar = porCobrar ? 'actual' : 'pendiente';
       const pasos = [
         { label: 'Emitida', estado: 'hecho', fecha: fmtPaso(invoice.createdAt) },
-        { label: 'Enviada', estado: enviada ? 'hecho' : 'actual', fecha: '' },
+        { label: 'Enviada', estado: enviada ? 'hecho' : sinEnviar, fecha: '' },
       ];
       if (st === 'annulled') pasos.push({ label: 'ANULADA', estado: 'final', fecha: '' });
       else if (invoice.type === 'R1') pasos.push({ label: 'RECTIFICATIVA', estado: 'final', fecha: '' });
