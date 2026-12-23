@@ -694,6 +694,10 @@ const ALB_CREAR_COPY = {
   presupuesto_sin_lineas: 'El presupuesto no tiene ninguna línea que se pueda entregar.',
 };
 
+// SCRUM-1695 · N13, de dónde salen las líneas del albarán que se va a crear.
+// APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
+const rotuloDesdeElParte = (numero) => `Desde el parte ${numero}`;
+
 function decidirAperturaAlbaran({ modoValoracion, tieneQuote, quoteLeido, lineasQuote }) {
   // VALORADO: `validarLineas` EXIGE precio en todas las líneas y las del presupuesto llegan sin él
   // (decisión del fundador, «sin los precios»), así que prellenar aquí daría un 400 al guardar.
@@ -786,7 +790,8 @@ function lineasDeQuoteParaAlbaran(lines) {
 
 /**
  * @param altaAlbaran SCRUM-606 (ALB-01) · `{quoteId}` cuando se llega desde el buscador de «Nuevo
- *   albarán» de la pestaña Albaranes, `null` en todas las demás navegaciones. Es un argumento de
+ *   albarán» de la pestaña Albaranes, `{parteId}` cuando se llega de «Hacer albarán con este parte»
+ *   (SCRUM-1695), `null` en todas las demás navegaciones. Es un argumento de
  *   UN SOLO USO (no vive en `appState`), y lo único que hace es abrir aquí la hoja de alta que ya
  *   existe — no crea nada por su cuenta ni cambia lo que se pinta.
  */
@@ -2661,7 +2666,16 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
    * Es exactamente el defecto que SCRUM-366 documentó en este fichero: lo que no se puede nombrar
    * se reescribe distinto. Por eso el alta se nombra UNA vez y los dos botones la llaman.
    */
-  async function abrirAltaAlbaran(modoValoracion) {
+  async function abrirAltaAlbaran(modoValoracion, parteId) {
+    // SCRUM-1695 · con un parte ELEGIDO, el albarán sale de ÉSE y no del último: el alta manda su id y las
+    // líneas, los precios y si se puede los decide el servidor. Si no está en este trabajo no se abre
+    // nada: seguir por el camino de abajo crearía el albarán de otro parte.
+    if (parteId !== undefined) {
+      const parteElegido = (Array.isArray(job.partes) ? job.partes : []).find((p) => p && p.id === parteId);
+      if (!parteElegido) return;
+      openAlbCrearSheet({ lineas: [], descartadas: 0, motivo: null, desdeParte: parteElegido, parteId }, modoValoracion);
+      return;
+    }
     // SCRUM-1740 (c.21982) · con el último parte FIRMADO, las líneas las pone el SERVIDOR: la hoja
     // se abre sin prellenar desde el presupuesto, para que el POST salga SIN `lineas` (con ellas no
     // precarga). Sigue sin crearse nada hasta guardar (SCRUM-303).
@@ -2811,9 +2825,18 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       siguienteEl.hidden = false;
     }).catch(() => {});
 
+    // SCRUM-1695 · N13: la hoja se abre en blanco porque las líneas las pone el servidor; esto dice cuáles.
+    const origenEl = document.createElement('p');
+    origenEl.className = 'alb-origen-parte';
+    origenEl.hidden = !(decision.desdeParte && decision.desdeParte.numero);
+    if (!origenEl.hidden) {
+      origenEl.setAttribute('data-alb-origen-parte', String(decision.desdeParte.id));
+      origenEl.textContent = rotuloDesdeElParte(decision.desdeParte.numero);
+    }
+
     const bodyEl = document.createElement('div');
     bodyEl.className = 'modal-body';
-    modal.append(header, siguienteEl, errEl, avisoEl, bodyEl);
+    modal.append(header, siguienteEl, origenEl, errEl, avisoEl, bodyEl);
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
 
@@ -2870,6 +2893,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       ? crypto.randomUUID()
       : `alb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
     function crearAlbaran(cuerpo) {
+      // SCRUM-1695 · en el único POST, para que valga con los dos botones y también con líneas propias.
+      if (decision.parteId) cuerpo.parteId = decision.parteId;
       return apiRequest(`/admin/jobs/${job.id}/albaranes`, {
         method: 'POST',
         body: JSON.stringify({ ...cuerpo, claveIdempotencia: claveAlta }),
@@ -2880,6 +2905,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       onClose: close,
       onError: (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; },
       textoGuardar: ALB_CREAR_COPY.guardar,
+      sinCasillaPrecios: !!decision.parteId, // SCRUM-1695: con un parte elegido, los precios los decide el parte
       textoConfirmarEntrega: ALB_ENTREGAR_Y_FIRMAR_CONFIRMACION_CON_WHATSAPP,
       textoDestinatario: fraseDestinatarioAlbaran, // SCRUM-1907b
       onGuardar: async ({ lineas, notas, modoValoracion: modo, docHeaderText, ocultarPreciosEnDocumento }) => {
@@ -3172,6 +3198,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         const conIvaAlDiez = inv.conIvaAlDiez === true;
         let selMetodo = null;
         let errorMetodo = null;
+        let inpFechaCobro = null; // SCRUM-1832 · la fecha de cobro, con la pieza de SCRUM-1618
         // Marcar como PAGADA → PUT /admin/invoices/:id/status. Verificación de importe A21.2:
         // si el importe recibido no cuadra → payment-anomaly y la factura NO se marca pagada.
         const marcarBtn = mkBtn('Marcar como PAGADA', async () => {
@@ -3201,9 +3228,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
           }
           try {
             // SCRUM-1804 · el método viaja SOLO si se eligió (`cuerpoConMetodo`); sin selector, el de siempre.
-            const cuerpoPagada = selMetodo && typeof window.cuerpoConMetodo === 'function'
+            let cuerpoPagada = selMetodo && typeof window.cuerpoConMetodo === 'function'
               ? window.cuerpoConMetodo({ status: 'paid' }, selMetodo)
               : { status: 'paid' };
+            // SCRUM-1832 · la fecha, con la misma regla: solo si se escribió. Cuál vale lo dice el servidor.
+            if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpoPagada = window.cuerpoConFechaDeCobro(cuerpoPagada, inpFechaCobro);
             await apiRequest(`/admin/invoices/${inv.id}/status`, { method: 'PUT', body: JSON.stringify(cuerpoPagada) });
             refresh(); // el semáforo/barra/timeline actualizados = feedback (como invoice-detail)
           } catch (e) {
@@ -3215,8 +3244,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         // SCRUM-1840 · y solo con el cobro `pending` (el único que el servidor deja confirmar; con otro
         // estado su POST da 409 `charge_not_pending` DESPUÉS de dos toques). Sin `estadoDelCobro`
         // servido cae CERRADO, como «Cancelar cobro» (SCRUM-1808b).
+        // SCRUM-1855 · y solo con Bizum manual ENCENDIDO, como la ficha de factura (SCRUM-402): apagado, el POST da 409.
         let bizumBtn = null;
-        if (inv.chargeId && inv.estadoDelCobro === 'pending') {
+        if (inv.chargeId && inv.estadoDelCobro === 'pending' && window.appBizumManualEnabled) {
           const amountTxt = fmtMoneyEs(inv.total, inv.currency || cur);
           const custName = job.customer?.name || 'el cliente';
           const bz = document.createElement('button');
@@ -3392,6 +3422,14 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
                   && window.avisoDeEfectivoVisible(true, window.metodoElegido(selMetodo), inv.metodosConAvisoIvaAlDiez));
               });
             }
+          }
+          // SCRUM-1832 · la fecha de cobro, debajo del método si lo hay (mismo orden que la ficha de
+          // factura) y en toda factura pendiente: no depende del IVA. Textos: `COPY_FECHA_DE_COBRO`.
+          if (String(inv.status).toLowerCase() === 'pending' && typeof window.pintarFechaDeCobro === 'function') {
+            const zonaFecha = document.createElement('div');
+            zonaFecha.className = 'job-doc-row__aviso';
+            acts.parentNode.insertBefore(zonaFecha, acts);
+            inpFechaCobro = window.pintarFechaDeCobro(zonaFecha, { id: 'fecha-cobro-inv-' + inv.id });
           }
           acts.appendChild(marcarBtn);
           if (bizumBtn) acts.appendChild(bizumBtn);
@@ -3632,7 +3670,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // Así que el presupuesto elegido y el del prellenado son el mismo por construcción. Si el
   // Trabajo no tuviera ninguno, `decidirAperturaAlbaran` ya lo dice con su texto aprobado.
   if (altaAlbaran && typeof abrirAltaAlbaran === 'function') {
-    abrirAltaAlbaran('SIN_VALORAR');
+    abrirAltaAlbaran('SIN_VALORAR', altaAlbaran.parteId); // SCRUM-1695: con `parteId`, de ESE parte
   }
 }
 
@@ -3721,7 +3759,7 @@ const ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_ENVIO =
 const ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_EMITIR =
   'No se pudo completar la entrega. El albarán queda en borrador en este trabajo.';
 
-function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, onEntregarYFirmar, textoConfirmarEntrega, textoDestinatario } = {}, ctx = {}) {
+function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, onEntregarYFirmar, textoConfirmarEntrega, textoDestinatario, sinCasillaPrecios } = {}, ctx = {}) {
   // SCRUM-386 · lo que antes venía del ámbito de `renderJobDetailView`. Se desestructura con
   // los MISMOS nombres a propósito: así el cuerpo de abajo no cambia ni un carácter, y la
   // mudanza se puede comprobar comparando textos en vez de leyendo.
@@ -3738,7 +3776,7 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
   const modoRow = document.createElement('div');
   modoRow.style.cssText = 'margin-bottom:10px';
   // Técnico en borrador: ni casilla ni rótulo (el «modo congelado tras emitir» mentiría ahí).
-  if (modoEditable && !esTecnico) {
+  if (modoEditable && !esTecnico && !sinCasillaPrecios) {
     const lbl = document.createElement('label');
     lbl.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);cursor:pointer';
     const chk = document.createElement('input');

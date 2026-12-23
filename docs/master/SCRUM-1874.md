@@ -124,3 +124,45 @@ Sesión S0, encargo del orquestador del 28-nov-2026. Cierra el primer hueco de �
 
 **El segundo hueco, cerrado fuera de esta rama:** la etiqueta `area-s5` de SCRUM-1874 la puso el orquestador el 27-nov
 (etiquetas `area-s5`, `equipo-luis` e `instrumentos`; lo dice él el 28-nov, y no lo he leído en Jira).
+
+## SCRUM-1874c · la medida, y la lista de versiones ABIERTAS (S5)
+**Medido contra:** `origin/main` = `13b8c10dd841b4f96b542567003c475088c9d1c1` · 2026-12-23T07:45:00Z
+A9: comprobación → `tests/scrum1874-version-declarada.test.mjs`
+
+Encargo del orquestador del 23-dic-2026 (delegación, SCRUM-1656 c.21978). La semana informativa acabó el 4-dic sin que nadie
+midiera. Medido ahora (SCRUM-1874 c.24052): de los 193 registros creados en `main` desde el 28-nov, **20 pasaban la regla**; 87 no
+llevaban línea y 86 la llevaban y se rechazaban, casi todos por nombrar otra versión. La regla suponía UNA versión en curso y el
+equipo construye varias a la vez.
+
+**Decisión:** ni aceptar cualquier nombre (se perdería cazar la versión cerrada, que es para lo que sirve) ni obligatorio hoy.
+
+- `docs/equipo/version-en-curso` pasa de una línea a una **lista de versiones abiertas**, una por línea y sólo el número (el
+  repositorio es público). Hoy `2.1` y `2.2`: las del panel del orquestador con número y estado distinto de cerrada. El bloque de
+  tareas de Javier está abierto, pero no es una versión y no tiene número.
+- La regla: `Versión: <una de la lista>` o `Versión: mantenimiento (SCRUM-1859)`. Una cerrada o desconocida se marca. El ticket
+  detrás del número se admite, pero sin ticket en la lista **no se contrasta**.
+- Lista vacía, con una repetida o con algo que no sea un número: NO PUDE MIRAR, salida 2.
+- `node scripts/equipo/sin-version.mjs --semana` (sin lista de Jira ni `gh`): % por día de los últimos 7, cada registro juzgado con
+  las abiertas de SU merge. Un día sin registros sale como tal, no como 0 % ni 100 %. Primera lectura: 2 de 51 (4 %), 0 días de 7 por
+  encima del 90 %.
+- **Sigue INFORMATIVO** (`OBLIGATORIO = false`). Obligatorio: 7 días seguidos por encima del 90 % y aviso previo al equipo J; lo
+  decide el orquestador.
+
+**Rojo**, con el código de antes: el caso «la LISTA de abiertas» cae (1 de 10) porque un fichero de dos líneas daba NO PUDE MIRAR,
+salida 2. Con la cura, 11 de 11. El catálogo pasa a 7: ③ con el ancla nueva, ⑥ (sólo cuenta la primera de la lista) y ⑦ (la semana
+juzga con la lista de hoy). Las 7 VIVAS, cada una tumba su caso;
+② y ③ tumban además los casos nuevos, que ejercen lo mismo.
+
+Mutaciones: catálogo → tests/scrum1874-version-declarada.test.mjs
+
+Antes de empujar cayeron dos por el test nuevo, y se curó el test: `scrum710b` (un array con números en la misma línea; ahora uno
+por línea) y `scrum723` (medía contra `main` por su nombre; ahora contra un SHA, como en el uso real).
+
+**Pendiente, de otros carriles:**
+
+- **J3:** `tests/scrum1874-version-declarada.test.mjs` en `GUARDS` de `scripts/guards-entrada.mjs`, y `MINIMO` de 17 a 18. Etiqueta
+  `aviso-a-javier` en SCRUM-1874.
+- **S0:** la fila de `docs/equipo/version-en-curso` en `docs/equipo/dos-equipos.md` §3.3 dice «UNA línea, la versión en curso» y ya
+  es una lista.
+- El comentario del paso en `.github/workflows/ci.yml` sigue diciendo «hasta el 4-dic-2026»: es sólo texto (el modo lo imprime el
+  script) y se cambia en el PR que lo haga obligatorio, que toca ese paso.

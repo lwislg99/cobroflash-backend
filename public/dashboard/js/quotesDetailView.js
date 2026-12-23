@@ -1268,6 +1268,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         // SCRUM-441 · mismo selector que el detalle de factura, MISMA pieza. Dos desplegables de
         // metodos escritos por separado serian dos listas, que es justo lo que este ticket evita.
         let selMetodo = null;
+        let inpFechaCobro = null; // SCRUM-1832 · la fecha de cobro, con la pieza de SCRUM-1618
         const btnPaid = document.createElement('button');
         btnPaid.className = 'btn-secondary btn-sm';
         btnPaid.style.marginTop = '6px';
@@ -1281,20 +1282,20 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           const original = btnPaid.textContent;
           btnPaid.textContent = 'Guardando…';
           try {
+            // El metodo viaja SOLO si lo eligio. Con «sin especificar», cuerpo identico al de
+            // siempre y la columna sin tocar. SCRUM-1832 · la fecha de cobro, con la misma regla.
+            let cuerpoPagada = { status: 'paid' };
+            if (typeof window.cuerpoConMetodo === 'function') cuerpoPagada = window.cuerpoConMetodo(cuerpoPagada, selMetodo);
+            if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpoPagada = window.cuerpoConFechaDeCobro(cuerpoPagada, inpFechaCobro);
             const res = await fetch(`/admin/invoices/${inv.id}/status`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
-              // El metodo viaja SOLO si lo eligio. Con «sin especificar», cuerpo identico al de
-              // siempre y la columna sin tocar.
-              body: JSON.stringify(
-                typeof window.cuerpoConMetodo === 'function'
-                  ? window.cuerpoConMetodo({ status: 'paid' }, selMetodo)
-                  : { status: 'paid' },
-              ),
+              body: JSON.stringify(cuerpoPagada),
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-              setStatus('error', 'Error marcando como pagada: ' + (data.error || 'desconocido'));
+              // SCRUM-1832 · la frase del servidor antes que su código, como en la ficha de factura.
+              setStatus('error', 'Error marcando como pagada: ' + (data.message || data.error || 'desconocido'));
               btnPaid.disabled = false;
               btnPaid.textContent = original;
               return;
@@ -1306,9 +1307,17 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             btnPaid.textContent = original;
           }
         });
+        // SCRUM-1832 · la tarjeta entera abre la factura al pulsarla: sin esta zona, tocar un campo
+        // para rellenarlo se llevaba al profesional a otra pantalla.
+        const zonaCobro = document.createElement('div');
+        zonaCobro.addEventListener('click', (ev) => ev.stopPropagation());
         if (typeof window.pintarSelectorMetodo === 'function') {
-          selMetodo = window.pintarSelectorMetodo(div, { id: 'metodo-cobro-inv-' + inv.id });
+          selMetodo = window.pintarSelectorMetodo(zonaCobro, { id: 'metodo-cobro-inv-' + inv.id });
         }
+        if (typeof window.pintarFechaDeCobro === 'function') {
+          inpFechaCobro = window.pintarFechaDeCobro(zonaCobro, { id: 'fecha-cobro-inv-' + inv.id });
+        }
+        div.appendChild(zonaCobro);
         div.appendChild(btnPaid);
       }
       invList.appendChild(div);

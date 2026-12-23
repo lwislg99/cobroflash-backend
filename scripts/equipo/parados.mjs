@@ -49,7 +49,7 @@
 // cinco puestos sin atender. Ahora: terminada (en el panel o en el registro: basta uno) Y con proceso →
 // TE ESPERA. «Quieta» no se deduce de un tamaño que no crece: lo afirman las dos fuentes al acabar el turno.
 //
-// PUESTOS VACÍOS (`--puestos`, por defecto S0-S5). Un puesto sin NINGUNA sesión con proceso no tenía fila:
+// PUESTOS VACÍOS (`--puestos`, por defecto los S de `_carriles.mjs`). Un puesto sin NINGUNA sesión con proceso no tenía fila:
 // la tabla sólo listaba los que tenían alguna. Sin panel no se afirma (no hay procesos que ver).
 //
 // APARCADOS (SCRUM-1357e). Un puesto vacío que el orquestador ha parado A PROPÓSITO (`aparcar.mjs`) sale
@@ -79,14 +79,15 @@ import { leerTrabajos, espera, preguntaDe, puestoDe, HORAS_DE_SESION } from './l
 import { clasificarAgente, ESTADOS_TERMINALES } from './sesion.mjs';
 import { leerLinea, tramosDe } from '../espera-del-equipo.mjs';
 import { ficheroDeAparcados, leerAparcados, juzgarAparcado } from './aparcar.mjs';
+import { PUESTOS } from '../_carriles.mjs';
 
 export const SALIDA_NADIE = 0;
 export const SALIDA_HAY = 1;
 export const SALIDA_CIEGO = 2;
 /** Lo que se espera al panel. Medido el 13-oct-2026 con 15 entradas: contesta en 2 s. */
 export const TOPE_PANEL_MS = 60_000;
-/** Los puestos del equipo que se miran por defecto desde la línea de órdenes (`dos-equipos.md`). */
-export const PUESTOS_DEL_EQUIPO = Object.freeze(['S0', 'S1', 'S2', 'S3', 'S4', 'S5']);
+/** Los que se miran por defecto: los S de `_carriles.mjs`, sin copiarlos (SCRUM-2023). Los J son de otra máquina. */
+export const PUESTOS_DEL_EQUIPO = Object.freeze(PUESTOS.filter((p) => p.startsWith('S')));
 
 const MIN = 60_000;
 const horaDe = (ms) => `${new Date(ms).toISOString().slice(0, 16)}Z`;
@@ -391,7 +392,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const leido = ordenRota ? { panel: null, motivo: ordenRota } : leerPanel({ orden });
   let registro; try { registro = leerTrabajos(dir); } catch { registro = undefined; }
   const lineaDe = (id) => { try { return fs.readFileSync(path.join(dir, id, 'timeline.jsonl'), 'utf8'); } catch { return null; } };
-  // `--puestos S0,S3` (por defecto los seis; `--puestos ninguno` no mira puestos). Lo que no se entiende
+  // `--puestos S0,S3` (por defecto, todos los S; `--puestos ninguno` no mira puestos). Lo que no se entiende
   // NO se lee como «ninguno»: un vacío por errata sería el verde que nadie pidió.
   const crudo = arg('--puestos', PUESTOS_DEL_EQUIPO.join(','));
   const lista = crudo === 'ninguno' ? [] : String(crudo).split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);

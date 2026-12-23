@@ -59,6 +59,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { identidadDe } from './_censo-fecha-sin-zona.mjs';
+import { PUESTOS as PUESTOS_DE_CARRILES } from './_carriles.mjs';
 
 const require_ = createRequire(import.meta.url);
 const ts = require_('typescript');
@@ -553,8 +554,8 @@ export const RETIRADAS = new Map([
   [`SIN_FORMATEAR|${M}messaging/domain/merchantNotifications.ts::sendMerchantQuoteAcceptedEmail`, 'SCRUM-1288'],
 ]);
 
-/** Los puestos que pueden figurar en `retira` (los de `dos-equipos.md` §2). */
-export const PUESTOS = /^(?:S[0-5]|J[1-6])$/;
+/** Los puestos que pueden figurar en `retira`: la lista de `_carriles.mjs`, sin copiarla (SCRUM-2024). */
+export const PUESTOS = new RegExp(`^(?:${PUESTOS_DE_CARRILES.join('|')})$`);
 
 /**
  * Compara un censo con `DECLARADOS` y `RETIRADAS`. Devuelve las CUATRO listas de lo que no cuadra;

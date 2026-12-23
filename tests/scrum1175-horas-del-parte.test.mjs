@@ -5,8 +5,8 @@
 // encima del dato del profesional: pérdida silenciosa. Si el valor guardado no es HH:MM, el campo
 // se queda de TEXTO con su valor. Es aceptación del ticket (SCRUM-916, comentario 17251).
 //
-// Y la guía «La hora se elige, no se escribe.» está firmada CON CONDICIÓN: sólo cuando los dos
-// campos son un selector de verdad. Con un campo de texto, la frase es falsa en esa pantalla.
+// La guía «La hora se elige, no se escribe.» se RETIRÓ en SCRUM-1683 (firma: SCRUM-1656 c.23940): aquí se
+// comprueba que no sale en ningún caso.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -51,7 +51,7 @@ function casilla(html, nombre) {
   return m ? m[0] : null;
 }
 
-test('SCRUM-1175 · HH:MM guardado → selector de hora con su valor, «Ahora» y la guía', () => {
+test('SCRUM-1175 · HH:MM guardado → selector de hora con su valor, y «Ahora»', () => {
   const html = pintar(BASE);
   for (const [nombre, valor] of [['entrada', '09:15'], ['salida', '12:45']]) {
     const c = casilla(html, nombre);
@@ -60,7 +60,7 @@ test('SCRUM-1175 · HH:MM guardado → selector de hora con su valor, «Ahora» 
     assert.ok(c.includes(`value="${valor}"`), `🔴 ${nombre} perdió su valor: ${c}`);
     assert.ok(html.includes(`data-parte-ahora="${nombre}"`), `🔴 falta «Ahora» en ${nombre}`);
   }
-  assert.ok(html.includes(GUIA), '🔴 con los dos selectores la guía firmada debería salir');
+  assert.ok(!html.includes(GUIA), '🔴 ha vuelto la guía retirada en SCRUM-1683');
   assert.ok(html.includes('Horas y desplazamiento'), '🔴 falta el título del paso');
 });
 
@@ -76,16 +76,15 @@ test('SCRUM-1175 · 🔴 PÉRDIDA SILENCIOSA: un valor que NO es HH:MM se queda 
     assert.ok(!html.includes('data-parte-ahora="entrada"'), `🔴 «Ahora» sobre «${viejo}» lo pisaría`);
     // La otra, que sí es HH:MM, sigue siendo selector: la regla va campo a campo.
     assert.match(casilla(html, 'salida'), /type="time"/, '🔴 la salida HH:MM dejó de ser selector');
-    // Y la guía NO: con un campo de texto, «no se escribe» es falso en esta pantalla.
     assert.ok(!html.includes(GUIA), `🔴 la guía afirma «no se escribe» con «${viejo}» escrito a mano`);
   }
 });
 
-test('SCRUM-1175 · vacío → selector (no hay nada que perder) y la guía sale', () => {
+test('SCRUM-1175 · vacío → selector (no hay nada que perder)', () => {
   const html = pintar({ ...BASE, entrada: null, salida: '' });
   assert.match(casilla(html, 'entrada'), /type="time"/);
   assert.match(casilla(html, 'salida'), /type="time"/);
-  assert.ok(html.includes(GUIA));
+  assert.ok(!html.includes(GUIA));
   assert.ok(!html.includes('Tiempo en la obra'), '🔴 duración inventada sin horas');
 });
 

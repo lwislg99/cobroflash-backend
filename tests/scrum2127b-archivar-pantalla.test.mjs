@@ -106,10 +106,12 @@ async function lista({ vivos, archivados }) {
 }
 
 test('SCRUM-2127b ① · 🔴 archivar un trabajo con dinero pendiente NO baja «Por cobrar»', async () => {
-  const a = trabajo(1, 'UNO', 100);
-  const b = trabajo(2, 'DOS', 250.5);
+  const a = trabajo(1, 'UNO', 100, { totalFacturado: 0 });
+  const b = trabajo(2, 'DOS', 250.5, { totalFacturado: 200 });
   const antes = (await lista({ vivos: [a, b], archivados: [] })).porCobrar();
   assert.match(String(antes), /350,50/, `SUELO: antes de archivar suma los dos: «${antes}»`);
+  // SCRUM-2032 · y dice de qué está hecha. Abajo se compara el texto ENTERO: el reparto tampoco cambia al archivar.
+  assert.match(String(antes), /200,00 € en facturas · 150,50 € aceptado sin facturar/, `SUELO: no sale el reparto: «${antes}»`);
   const v = await lista({ vivos: [a], archivados: [{ ...b, archivedAt: ARCHIVADO }] });
   assert.equal(v.porCobrar(), antes, '🔴 archivar un trabajo ha cambiado lo que le deben');
   assert.ok(v.pedidas.includes('?archivados=1'), `🔴 no pide los archivados: ${JSON.stringify(v.pedidas)}`);

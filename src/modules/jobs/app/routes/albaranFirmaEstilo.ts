@@ -39,6 +39,27 @@ export const ALBARAN_FIRMA_CSS = `
      el SIN_VALORAR NO genera (.num / .totales), así que esa pantalla no cambia ni un píxel.
      Cero colores nuevos: los tres son los que ya usa este mismo fichero. */
   .lines-table th.num,.lines-table td.num{text-align:right;white-space:nowrap}
+  /* SCRUM-1666 · a 390 la tabla VALORADA no cabe en la tarjeta (347 px en 308) y el importe se salía.
+     Por debajo del ancho en que la tarjeta encoge (460 + 2×16 de margen), el concepto ocupa su línea
+     entera y las cuatro columnas cortas van debajo, alineadas con su cabecera. Por encima no cambia
+     nada. Cuelga de .lines-valorado: el albarán sin precios no lleva esa caja y sale como salía. */
+  /* SCRUM-1668 · «CANTIDAD» y «UNIDAD» enteras ocupan más que «Cant.» y «Unidad»: en los 410 px de
+     escritorio un importe de cinco cifras se salía. Un punto menos de cabecera y 2 px por lado. */
+  .lines-valorado .lines-table th{font-size:11px;padding:4px 4px}
+  .lines-valorado .lines-table td{padding:6px 4px}
+  @media (max-width:491px){
+    .lines-valorado .lines-table,.lines-valorado thead,.lines-valorado tbody{display:block}
+    .lines-valorado tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.35fr) minmax(0,1.35fr);
+      padding:6px 0;border-bottom:1px solid #e7e9e5}
+    .lines-valorado .lines-table th,.lines-valorado .lines-table td{padding:2px 0 2px 6px;border-bottom:none}
+    .lines-valorado .lines-table th:first-child,.lines-valorado .lines-table td:first-child{grid-column:1/-1;padding-left:0}
+    .lines-valorado .lines-table td:nth-child(3){white-space:normal;overflow-wrap:anywhere}
+  }
+  @media (max-width:374px){
+    .lines-valorado .lines-table td:not(:first-child){font-size:12px}
+    .lines-valorado .lines-table th:not(:first-child){font-size:10px}
+    .lines-valorado .lines-table th:not(:first-child),.lines-valorado .lines-table td:not(:first-child){padding-left:2px}
+  }
   .totales{text-align:right;margin-top:-4px}
   .totales p{margin:2px 0}
   .totales .base{font-size:14px;color:#3f4a45}
@@ -50,7 +71,7 @@ export const ALBARAN_FIRMA_CSS = `
   .sig-wrapper{border:2px solid #cdd2cb;border-radius:10px;background:#f7f8f6;position:relative;overflow:hidden;margin-bottom:8px}
   .sig-wrapper.has-sig{border-color:#22c55e;background:#fff}
   #sig-canvas{display:block;width:100%;height:150px;cursor:crosshair;touch-action:none}
-  .sig-placeholder{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#cdd2cb;
+  .sig-placeholder{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#3f4a45;
     font-size:14px;pointer-events:none;user-select:none}
   .sig-actions{display:flex;gap:8px;margin-bottom:16px;align-items:center}
   /* SCRUM-300: los dos campos de FIRMADO POR. El NOMBRE es OBLIGATORIO y viene precargado con el
@@ -61,7 +82,7 @@ export const ALBARAN_FIRMA_CSS = `
   .firmante-campo label{display:block;font-size:13px;font-weight:600;color:#333c37;margin-bottom:4px}
   .firmante-campo input,.firmante-campo select{width:100%;padding:11px 12px;font-size:15px;font-family:inherit;
     color:#0f1c17;background:#fff;border:1px solid #cdd2cb;border-radius:10px;min-height:44px}
-  .btn-clear{font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid #e7e9e5;background:#fff;cursor:pointer;color:#6b756f}
+  .btn-clear{font-size:13px;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid #e7e9e5;background:#fff;cursor:pointer;color:#6b756f}
   .btn-accept{width:100%;padding:15px;font-size:16px;font-weight:700;background:#16a34a;color:#fff;border:none;
     border-radius:14px;cursor:pointer;min-height:52px;box-shadow:0 4px 14px -2px rgba(22,163,74,.35)}
   .btn-accept:active{background:#15803d;transform:translateY(1px)}

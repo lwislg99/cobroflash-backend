@@ -46,7 +46,9 @@
 //     que deja se mide como una página más (misma identidad de elemento que la de montar);
 //   ② lo que sigue oculto en todos los estados y anchuras sale como NO MEDIDO, con esa palabra, y
 //     aparte queda `sinCaja`: visible y sin caja, que sí es «no hay nada que tocar».
-// ⚠️ ① sólo sabe abrir PESTAÑAS. Pasos de asistente, desplegables y bloques que se abren con otro
+//   ③ SCRUM-1858: la primera fila de las listas declaradas en `LISTAS_CON_DETALLE` (hoy, los partes de
+//     oficina), que abre un detalle que no existe en el DOM hasta el clic.
+// ⚠️ Sólo sabe abrir PESTAÑAS y esas filas. Pasos de asistente, desplegables y bloques que se abren con otro
 // gesto siguen ocultos, y por eso cuentan en el «no medidos»: no está resuelto, está dicho.
 //
 // ── LA CAJA SE IMPRIME, PERO NO DECIDE (SCRUM-1603c) ────────────────────────────────────────
@@ -66,6 +68,7 @@ import { enlacesDelPanel, TIPOS_DE_FUENTE, esperarFuentes, cegueraDeLaFuente, de
 import { FUENTE_MEDIDOR, INTERACTIVOS, MINIMO_TACTIL } from './_medidor-de-toque.mjs';
 import { serializar, paginaDeClientes } from './_pagina-panel.mjs';
 import { cargarDashboard, pintarVista, todos } from '../tests/_banco-vistas.mjs';
+import { abrirPestanas, abrirFila } from './_estados-del-censo.mjs';
 import { cortosDistintos, noMedidosPorOcultos, cajaYToque, leerCajaYToque } from './_censo-distintos.mjs';
 import { datosDelCenso, ARGUMENTOS_DEL_CENSO, parametrosDe, avisoDeVistaSinPedir, avisoDeRutaSinContrato } from './_datos-del-censo.mjs';
 
@@ -105,44 +108,6 @@ const DATOS = DC.datos;
 const BANCO = cargarDashboard(RAIZ);
 const vistasDelBanco = () => Object.keys(BANCO.ctx).filter((k) => /^render[A-Z].*View$/.test(k) && typeof BANCO.ctx[k] === 'function').sort();
 
-// ═══ SCRUM-1593 · LAS PESTAÑAS, ABIERTAS COMO LAS ABRE EL PRODUCTO ═══════════════════════════
-// Se pulsa cada `[role="tab"]` no seleccionado con el oyente que le puso la vista, y el estado que
-// queda se serializa. La barra se vuelve a buscar tras cada clic: Configuración la REPINTA entera.
-// Lo que no se pudo abrir no se mide ni se inventa: se apunta en `avisos` y su contenido sigue oculto,
-// así que cae en el «no medidos» de abajo.
-const rotuloDe = (n) => String(n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30) || '(sin rótulo)';
-const pestanasDe = (c) => todos(c).filter((x) => typeof x.getAttribute === 'function' && x.getAttribute('role') === 'tab');
-async function abrirPestanas(fn, contenedor, htmlBase) {
-  const estados = [];
-  const avisos = [];
-  const iniciales = pestanasDe(contenedor);
-  for (const [k, t0] of iniciales.entries()) {
-    if (t0.getAttribute('aria-selected') === 'true') continue;
-    const t = pestanasDe(contenedor)[k];
-    if (!t) { avisos.push(`${fn}: la pestaña ${k + 1} de ${iniciales.length} ya no está tras pulsar otra`); continue; }
-    const rotulo = rotuloDe(t);
-    const rechazos = [];
-    const anota = (e) => rechazos.push(String((e && e.message) || e).slice(0, 70));
-    process.on('unhandledRejection', anota);
-    try {
-      t.click();
-      for (let j = 0; j < 10; j++) await new Promise((ok) => setImmediate(ok));
-    } catch (e) {
-      rechazos.push('reventó al pulsarla: ' + String(e.message).slice(0, 70));
-    } finally {
-      process.off('unhandledRejection', anota);
-    }
-    if (rechazos.length) { avisos.push(`${fn} · pestaña «${rotulo}»: ${rechazos.join(' · ')}`); continue; }
-    const html = serializar(contenedor);
-    if (html === htmlBase || estados.some((e) => e.html === html)) {
-      avisos.push(`${fn} · pestaña «${rotulo}»: pulsarla no cambia nada en el banco`);
-      continue;
-    }
-    estados.push({ estado: `pestaña «${rotulo}»`, html });
-  }
-  return { estados, avisos, pestanas: iniciales.length };
-}
-
 // ═══ ① CENSO DE SUPERFICIES ══════════════════════════════════════════════════════════════════
 const VISTAS = vistasDelBanco();
 const superficies = [];
@@ -151,6 +116,9 @@ const noMedidas = [];
 const estadosAbiertos = [];
 const pestanasSinAbrir = [];
 let pestanasVistas = 0;
+// SCRUM-1858 · los detalles abiertos pulsando una fila, y las que no abrieron.
+const filasAbiertas = [];
+const filasSinAbrir = [];
 // SCRUM-1560e · las que no llegaron al suelo SIN haber pedido nada: les faltan sus argumentos.
 const sinPedir = [];
 for (const fn of VISTAS) {
@@ -184,6 +152,9 @@ for (const fn of VISTAS) {
   pestanasVistas += p.pestanas;
   pestanasSinAbrir.push(...p.avisos);
   for (const e of p.estados) estadosAbiertos.push({ fn, ...e });
+  const f = await abrirFila(fn, r.contenedor, html);
+  filasSinAbrir.push(...f.avisos);
+  for (const e of f.estados) filasAbiertas.push({ fn, ...e });
 }
 // Clientes se monta con SU helper —el mismo que usa el guard— porque necesita una fila
 // seleccionada para que la barra del móvil exista.
@@ -203,7 +174,7 @@ decir('═══ ① SUPERFICIES ═══');
 const nombresNoMedidas = noMedidas.length ? ` (${noMedidas.map(([fn]) => fn).join(', ')})` : '';
 decir(`vistas que publica el banco: ${VISTAS.length} · montadas y serializadas: ${superficies.length} · NO medidas: ${noMedidas.length}${nombresNoMedidas}`
   + ` · sin argumentos: ${sinPedir.length} · rutas SIN contrato: ${DC.sinContrato.size}`
-  + ` · pestañas abiertas: ${estadosAbiertos.length} de ${pestanasVistas} (${new Set(estadosAbiertos.map((e) => e.fn)).size} pantalla(s))`);
+  + ` · pestañas abiertas: ${estadosAbiertos.length} de ${pestanasVistas} (${new Set(estadosAbiertos.map((e) => e.fn)).size} pantalla(s)) · filas abiertas: ${filasAbiertas.length}`);
 const hayClientes = superficies.some((s) => s.fn === 'renderCustomersView');
 decir(`✅ CONTROL POSITIVO · ¿está la de Clientes, que ya está montada en el guard? ${hayClientes ? 'sí' : '🔴 NO'}`);
 if (!hayClientes) noSupe('🔴 CIEGO: sin la superficie que ya sabemos montar, el resto del censo no se sostiene.');
@@ -212,6 +183,9 @@ if (!hayClientes) noSupe('🔴 CIEGO: sin la superficie que ya sabemos montar, e
 const configAbierta = estadosAbiertos.filter((e) => e.fn === 'renderSettingsView').length;
 decir(`✅ CONTROL POSITIVO · ¿se abren las pestañas de Configuración? ${configAbierta ? `sí, ${configAbierta}` : '🔴 NO'}`);
 if (!configAbierta) noSupe('🔴 CIEGO: el censo no abre ni las pestañas de Configuración; lo que cuente como oculto no es de fiar.');
+// SCRUM-1858 · y sin el parte de oficina abierto, sus casillas de precio vuelven a no existir para el censo.
+decir(`✅ CONTROL POSITIVO · ¿se abre el parte de una fila de oficina? ${filasAbiertas.length ? `sí, ${filasAbiertas.length}` : '🔴 NO'}`);
+if (!filasAbiertas.length) noSupe('🔴 CIEGO: el censo no abre ninguna fila; el detalle que hay detrás no sale ni como oculto.');
 if (superficies.length < MINIMO_SUPERFICIES) {
   noSupe(`🔴 CIEGO: sólo ${superficies.length} superficies. Con una población así, los números de abajo no dicen nada.`);
 }
@@ -220,6 +194,8 @@ for (const [fn, motivo] of noMedidas) decir(`   ⚠️ ${fn} → ${motivo}`);
 
 decir(`\nPESTAÑAS QUE NO SE DEJARON ABRIR (SCRUM-1593; su contenido sigue oculto y cuenta como NO MEDIDO) · ${pestanasSinAbrir.length}`);
 for (const aviso of pestanasSinAbrir) decir(`   ⚠️ ${aviso}`);
+decir(`\nFILAS QUE NO ABRIERON SU DETALLE (SCRUM-1858) · ${filasSinAbrir.length}`);
+for (const aviso of filasSinAbrir) decir(`   ⚠️ ${aviso}`);
 
 // SCRUM-1560e · INFORMA y no bloquea (orquestador, 17-oct): no cambia la salida.
 decir(`\nVISTAS QUE NO PIDIERON NADA (SCRUM-1560e) · ${sinPedir.length}`);
@@ -239,7 +215,7 @@ const pagina = (cuerpo) => '<!doctype html><html lang="es"><head><meta charset="
 // SCRUM-1593 · cada estado abierto es una página más, con su sonda, igual que la de montar.
 const paginas = [
   ...superficies.map((s) => ({ fn: s.fn, estado: null, ruta: s.fn, html: s.html })),
-  ...estadosAbiertos.map((e, k) => ({ fn: e.fn, estado: e.estado, ruta: `${e.fn}~${k}`, html: e.html })),
+  ...[...estadosAbiertos, ...filasAbiertas].map((e, k) => ({ fn: e.fn, estado: e.estado, ruta: `${e.fn}~${k}`, html: e.html })),
 ];
 const rutas = new Map();
 for (const s of paginas) {
@@ -353,7 +329,7 @@ await navegador.close();
 srv.close();
 
 decir('\n═══ ✅ LA SONDA ═══');
-decir(`páginas × anchuras: ${paginas.length * ANCHOS.length} (${superficies.length} superficies + ${estadosAbiertos.length} pestañas abiertas) · sondas NO cazadas: ${sondasFallidas.length}`);
+decir(`páginas × anchuras: ${paginas.length * ANCHOS.length} (${superficies.length} superficies + ${estadosAbiertos.length} pestañas abiertas + ${filasAbiertas.length} fila(s)) · sondas NO cazadas: ${sondasFallidas.length}`);
 for (const s of sondasFallidas) decir('   🔴 SUPERFICIE NO MEDIDA: ' + s);
 // SCRUM-1603c · la caja y el toque salen distintos donde deben diferir; si no, no se imprime la caja.
 const rango = (xs) => xs.length ? `${Math.min(...xs).toFixed(1)}–${Math.max(...xs).toFixed(1)}` : '—';
@@ -379,10 +355,10 @@ for (const r of resultados) {
     + String(r.medidos.filter((m) => !m.cumple).length).padEnd(8)
     + String(r.ocultos.length).padEnd(9) + String(r.sinCaja.length).padEnd(9) + r.noTocables.length);
 }
-for (const s of identidadPropia) decir(`   ⚠️ identidad propia (cambia el recuento al abrir la pestaña): ${s}`);
+for (const s of identidadPropia) decir(`   ⚠️ identidad propia (cambia el recuento al abrir): ${s}`);
 
 // SCRUM-1593 · lo que sólo se ve abriendo una pestaña: cortos de un estado que al montar no se midieron.
-decir('\n═══ ③ CORTOS QUE SÓLO SE VEN ABRIENDO UNA PESTAÑA (SCRUM-1593) ═══');
+decir('\n═══ ③ CORTOS QUE SÓLO SE VEN ABRIENDO UNA PESTAÑA O UNA FILA (SCRUM-1593) ═══');
 let soloAbriendo = 0;
 for (const r of resultados.filter((x) => x.estado)) {
   const base = resultados.find((x) => x.fn === r.fn && !x.estado && x.ancho === r.ancho);
@@ -417,7 +393,7 @@ for (const [sel, e] of [...porClase.entries()].sort((a, b) => b[1].n - a[1].n)) 
 // SCRUM-1593 · los que NINGÚN estado ni anchura dejó mirar. No son cero cortos: son sin medir.
 const noMedidosOcultos = noMedidosPorOcultos(resultados);
 decir(`\n═══ NO MEDIDOS POR ESTAR OCULTOS (SCRUM-1593) · ${noMedidosOcultos.size} ═══`);
-decir('   ocultos en todos los estados que el censo sabe abrir (sólo pestañas) y a las dos anchuras:');
+decir('   ocultos en todos los estados que el censo sabe abrir (pestañas y filas declaradas) y a las dos anchuras:');
 const ocultosPorPantalla = new Map();
 for (const v of noMedidosOcultos.values()) {
   if (!ocultosPorPantalla.has(v.fn)) ocultosPorPantalla.set(v.fn, new Map());

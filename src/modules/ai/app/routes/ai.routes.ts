@@ -4,6 +4,8 @@ import { prisma } from '../../../../core/db/prisma';
 import { suggestQuoteLines, generateQuoteMessage, isAiConfigured, suggestAlbaranLines } from '../../domain/ai.service';
 import { hitRateLimit } from '../../../../core/http/rateLimit';
 import { isFlagEnabled } from '../../../../core/flags'; // SCRUM-71
+import { quienPideDe } from '../../../../core/documentos/accesoALaFactura'; // SCRUM-1582
+import { puedeVerElPresupuesto } from '../../../../core/documentos/accesoAlPresupuesto';
 
 const router = Router();
 
@@ -161,6 +163,8 @@ router.post('/quote-message', async (req, res) => {
     let currency: string;
 
     if (quoteId && cabeEnColumnaInt(quoteId)) {
+      // SCRUM-1582 · el Técnico, sólo con los suyos: el cliente y el concepto viajan a la IA.
+      if (!(await puedeVerElPresupuesto(quienPideDe(req), quoteId))) return res.status(404).json({ error: 'quote_not_found' });
       const quote = await prisma.quote.findFirst({
         where: { id: quoteId, merchantId: req.merchantId },
         include: { customer: true, merchant: true },

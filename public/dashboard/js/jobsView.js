@@ -532,6 +532,13 @@ const JOBS_TOPE_DE_LA_LISTA = 200;
  *
  * 🔴 SCRUM-2127b · LO ARCHIVADO SE SIGUE DEBIENDO. Archivar quita el Trabajo de la lista, no la deuda: sin
  * sumar los archivados, «Por cobrar» BAJABA al archivar. «Para hoy» no los cuenta: es la cola del día.
+ *
+ * SCRUM-2032 (opción A, c.24058) · DE QUÉ ESTÁ HECHA LA CIFRA. El total no cambia; se reparte en dos: lo
+ * que ya está en facturas sin cobrar (lo mismo que cuenta el Inicio) y lo aceptado que aún no se ha
+ * facturado. De cada Trabajo, «en facturas» es lo facturado menos lo cobrado, sin bajar de 0 ni pasar de
+ * lo que falta; el resto es «aceptado sin facturar». Se suma en céntimos y la segunda parte sale por
+ * RESTA del total que se pinta: así las dos suman ese total siempre. Si a un Trabajo con deuda no le llega
+ * `totalFacturado`, el reparto no se sabe y `enFacturas`/`sinFacturar` salen `null`: no se inventa.
  */
 function resumenDeLaLista(jobs, ahora, archivados = []) {
   const lista = Array.isArray(jobs) ? jobs : [];
@@ -540,24 +547,35 @@ function resumenDeLaLista(jobs, ahora, archivados = []) {
   const vivos = lista.filter(sinCerrar);
   const deHoy = vivos.filter((j) => esParaHoy(j, ahora));
   let importe = 0;
-  let conFalta = 0;
+  let enFacturasCts = 0;
+  let seSabeElReparto = true;
   let sinImporte = 0;
   const monedas = new Set();
   for (const j of vivos.concat(guardados.filter(sinCerrar))) {
     const falta = faltaPorCobrarDe(j);
     if (falta === null) { sinImporte++; continue; }
     if (falta > 0) {
-      conFalta++;
       importe += falta;
+      const facturado = importeODesconocido(j.totalFacturado);
+      const cobrado = importeODesconocido(j.totalCobrado) || 0;
+      if (facturado === null) seSabeElReparto = false;
+      enFacturasCts += Math.round(Math.min(falta, Math.max(0, facturado - cobrado)) * 100);
       monedas.add((j.quote && j.quote.currency) || 'EUR');
     }
   }
   const sePuedeSumar = Array.isArray(archivados) && lista.length < JOBS_TOPE_DE_LA_LISTA
     && guardados.length < JOBS_TOPE_DE_LA_LISTA && monedas.size <= 1;
+  const total = Math.round(importe * 100);
   return {
     deHoy,
     porCobrar: sePuedeSumar
-      ? { importe: Math.round(importe * 100) / 100, moneda: [...monedas][0] || 'EUR', conFalta, sinImporte }
+      ? {
+        importe: total / 100,
+        moneda: [...monedas][0] || 'EUR',
+        enFacturas: seSabeElReparto ? enFacturasCts / 100 : null,
+        sinFacturar: seSabeElReparto ? (total - enFacturasCts) / 100 : null,
+        sinImporte,
+      }
       : null,
   };
 }
@@ -619,8 +637,10 @@ function pintarCifrasDeLaLista(zona, jobs, veCobro = true, archivados = []) {
 
   if (!porCobrar || !veCobro) return;
   const partes = [];
-  if (porCobrar.conFalta) partes.push(`en ${porCobrar.conFalta} ${porCobrar.conFalta === 1 ? 'trabajo' : 'trabajos'} sin cerrar`);
-  if (porCobrar.sinImporte) partes.push(`${porCobrar.sinImporte} sin importe de referencia, ${porCobrar.sinImporte === 1 ? 'no entra' : 'no entran'}`);
+  // SCRUM-2032 · textos firmados (c.24058 y c.24060). La parte que vale cero no se pinta.
+  if (porCobrar.enFacturas) partes.push(`${fmtMoneyEs(porCobrar.enFacturas, porCobrar.moneda)} en facturas`);
+  if (porCobrar.sinFacturar) partes.push(`${fmtMoneyEs(porCobrar.sinFacturar, porCobrar.moneda)} aceptado sin facturar`);
+  if (porCobrar.sinImporte) partes.push(`${porCobrar.sinImporte} ${porCobrar.sinImporte === 1 ? 'trabajo' : 'trabajos'} sin importe`);
   zona.appendChild(cifraDeLaLista(
     'Por cobrar',
     fmtMoneyEs(porCobrar.importe, porCobrar.moneda),
@@ -854,8 +874,11 @@ function celdaTecnicosConDesplegable(j, equipo, refrescar) {
  *
  * Los del equipo se completan con los que aparezcan asignados en la lista aunque el equipo no los
  * traiga (uno dado de baja sigue figurando en trabajos viejos): si no, su fila sería inalcanzable.
+ *
+ * SCRUM-1764 · al operario no se le ofrece: sólo tiene los trabajos suyos, y el filtro es del jefe.
  */
 function tecnicosParaElFiltro(jobs, miembros) {
+  if (window.appUserRole === 'tecnico') return [];
   const porId = new Map();
   for (const m of Array.isArray(miembros) ? miembros : []) {
     if (m && m.id != null) porId.set(String(m.id), m.name || ('#' + m.id));

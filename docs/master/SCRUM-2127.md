@@ -111,3 +111,19 @@ A9: sin fallo que generalice — es la pantalla de una función nueva; las dos c
 2. **Un trabajo ya archivado con papeles** también recibe T5 si se intenta eliminar: «Puedes archivarlo.», cuando ya lo está.
 3. **Gastos:** un gasto ligado a un trabajo archivado conserva su vínculo, con el rótulo de siempre («Vinculación actual
    (trabajo cerrado o sin trabajo abierto)»), que no nombra el archivo.
+
+## Tramo del 23-dic · `main` dentro (S4)
+
+**Medido contra:** `origin/main` = `c94711942564b201699ae56d80118d2a07377e36` · 2026-12-23T14:36:58Z (hora de GitHub), con #3787 dentro.
+
+**Skill UI:** cargada
+
+A9: sin fallo que generalice — chocó una sola función, `resumenDeLaLista`, y se conservan los dos lados.
+
+- **El choque:** SCRUM-2032 había repartido «Por cobrar» en «en facturas» y «aceptado sin facturar». El reparto cuenta ahora también los archivados, igual que el total.
+- **La prueba ① se refuerza:** los trabajos llevan facturado, y archivar no cambia ni la cifra ni el reparto.
+- **El Inicio no se descuadra:** solo pinta «Para hoy»; quita la cifra de dinero.
+- **Hallazgo previo, sin tocar:** la franja del Inicio que habla de trabajos sin cerrar (SCRUM-2026) cuenta solo la lista viva, sin los archivados.
+- **Sin QA en yaqu.app.** El servidor ya está en producción; falta la pantalla.
+
+Mutaciones: catálogo → tests/scrum2127b-archivar-pantalla.test.mjs
