@@ -20,11 +20,11 @@ del comercio (el 303 desde SCRUM-1445f, `/vat` desde SCRUM-1872b, `reports.route
 
 **La cura, solo en el test:** el comercio declara `Europe/Madrid`, los bordes van como instantes
 (`2026-03-31T22:00:00.000Z` y `2026-06-30T21:59:59.999Z`) y el Libro se lee con la zona del comercio. Las cifras
-calculadas a mano no cambian. Se añade `vat.to`. De paso el test vigila más: antes, en el CI, quitarle la zona a
-`/vat` no lo tumbaba, porque el comercio y el proceso iban los dos en UTC; ahora sí.
+calculadas a mano no cambian. Se añade `vat.to`. Que `/vat` siga
+cortando en la zona del comercio lo vigila, sin base, `tests/scrum1872b-resumen-iva-en-la-zona.test.mjs`.
 
 **Medido** con `LIBRO_PG_URL` (Postgres desechable, loopback): 2 de 2 en `UTC`, `Europe/Madrid`,
-`America/Los_Angeles` y `Pacific/Kiritimati`. Con `/vat` sin zona caen los 2 en `UTC` y en `America/Los_Angeles`; en
-`Europe/Madrid` pasan, porque ahí el proceso y el comercio coinciden.
+`America/Los_Angeles` y `Pacific/Kiritimati`.
 
-Mutaciones: una vez → `docs/master/evidencias/SCRUM-1911/zonas-y-mutacion.mjs`
+**En el CI** (check obligatorio del PR #3792, trozo 2 de 2, job 158286215354, 04:27Z): los 2 casos salieron en verde
+con el test de antes. Nunca cayó allí.
