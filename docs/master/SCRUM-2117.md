@@ -148,3 +148,46 @@ Mutaciones: catálogo → `tests/scrum2117-pdf-sin-congelar-con-sif-apagado.test
 ## Errores de la sesión (A9)
 
 A9: sin fallo que generalice — en esta tarea no falló ningún instrumento: el censo por AST llevaba su control positivo y la mutación dejó el árbol limpio.
+
+---
+
+# SCRUM-2117b · El arreglo: el PDF se congela al emitir también con `SIF_ENABLED` en OFF (S1, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `ba7c9f1ac65bbb5ce7813994380dd355c5e3b308` · 2026-12-23T00:55:59Z
+
+**Autorización del contenido (regla 40):** tarjeta `pdf-al-emitir-2117` del panel, `eventos.log` línea 675,
+2026-12-22T23:05:57.120Z, respuesta literal «si-arreglar». Es un clic, con `texto: null`: según
+`docs/equipo/nunca-mas.md` §3 no autoriza la SUBIDA.
+
+**Autorización de la subida:** escrita por el fundador en la ventana del orquestador: «sube el arreglo de
+SCRUM-2117: dejar el PDF fijo al emitir». Transcripción `ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid
+`6864f635-8869-4e22-afcd-8fcc6849ebe7`, 2026-12-23T01:00:18.529Z. Leída por la S1 en el fichero: turno `user`,
+origen humano.
+
+**El cambio en `src/`:** una línea en la salida 2 de `sellarTrasEmision`, la propuesta arriba. Cambia cuándo
+se escriben `pdfUrl`, `qrData` y `pdfSha256`, no qué se escribe. No toca registro, XML, huella del registro ni
+`vfEstado`, ni ninguna factura ya emitida.
+
+**La prueba:** `DEFECTO_CONOCIDO` se retira y el test pasa a exigir el congelado, ya en `no_aplica`. Rojo sin
+la línea (1 de 2 cae), verde con ella (2 de 2).
+
+Mutaciones: catálogo → `tests/scrum2117-pdf-sin-congelar-con-sif-apagado.test.mjs` (2 de 2 caen)
+
+**Lo que el arreglo pide además de la línea.** La tarjeta decía «una línea»; hacen falta dos cosas más:
+
+- `tests/scrum523d-version-del-sif.test.mjs`: se recongela la huella de `selladoEstado.ts`
+  (`d7419e27e7450aa1` → `cab71947910edd81`), sin subir `VERIFACTU_VERSION`. Regla del fundador, SCRUM-1585
+  c.21290, según la cita el propio test: «sólo hasta la primera declaración entregada: un cambio del camino con
+  GO de regla 40 propio se recongela aquí en SU PR, sin subir la versión, si no cambia cómo se crea o se remite
+  un registro». Autorizado por el orquestador el 23-dic con esa condición.
+  - No cambia el registro: congelar escribe `pdfUrl`, `qrData` y `pdfSha256` (`lib/invoicing.ts:169`);
+    `src/modules/fiscal` no lee ninguna, y `verifactu.service.ts:375-378` solo usa `qrData` si ya hay `vfHash`.
+  - No hay declaración entregada (comprobado por el orquestador): `docs/legal/DECLARACION_RESPONSABLE.md` sigue
+    siendo la plantilla con huecos, `docs/legal/EMAIL_ASESOR.md:22` la llama borrador y
+    `docs/legal/ALCANCE_BETA.md:33` dice que la remisión no está construida.
+- `docs/legal/AUDITORIA_CAMINO_EMISION.md:40`: la cita `selladoEstado.ts:199` pasa a `:203`, donde está hoy la
+  llamada (`scrum525d`).
+
+**No comprobado en yaqu.app:** nadie emite facturas en +qa. La evidencia son los tests.
+
+A9: sin fallo que generalice — la propuesta del 21-dic no corrió `scrum523d` con el arreglo puesto, y por eso la tarjeta decía solo «una línea».

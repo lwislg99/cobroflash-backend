@@ -162,6 +162,7 @@ export async function sellarTrasEmision(
       where: { id: invoice.id },
       data: { vfEstado: SELLADO_NO_APLICA },
     });
+    await congelarTrasEmitir(invoice, prismaClient, congelarPdf); // SCRUM-2117
     return { estado: SELLADO_NO_APLICA };
   }
 
