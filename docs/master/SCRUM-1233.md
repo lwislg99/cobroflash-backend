@@ -507,3 +507,8 @@ no se toca), a la vista del censo de SCRUM-601. Ningún texto cambia, ni el cuer
 | el fichero se carga solo desde Node | caso 3 del test |
 | la pantalla enseña la frase del servidor o su respaldo | caso 4 del test |
 | visto en yaqu.app | NO HECHO: la rama no se despliega |
+
+**La tanda, en la nube:** con Node 24 (el del CI) y la historia de git completa quedan 3 rojos, dos de
+`tests/scrum1331-sin-red-se-dice.test.mjs` y uno de `tests/scrum876f-el-seco-se-decide-al-enviar.test.mjs`; los tres
+caen igual en `449f9e52` sin este cambio. Los gateados por base de datos se saltan. Con lo que trae la nube de serie
+(Node 22 y clon superficial) la primera pasada dio 83 rojos y 52 cancelados.
