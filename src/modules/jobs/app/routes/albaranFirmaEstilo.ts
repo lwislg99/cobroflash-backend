@@ -62,7 +62,7 @@ export const ALBARAN_FIRMA_CSS = `
   }
   .totales{text-align:right;margin-top:-4px}
   .totales p{margin:2px 0}
-  .totales .base{font-size:14px;color:#3f4a45}
+  .totales .base,.totales .iva{font-size:14px;color:#3f4a45}
   .totales .total{font-size:18px;font-weight:800;color:#0f1c17}
   .totales .leyenda{font-size:11px;color:#8b948e;line-height:1.45;margin-top:6px}
   .divider{border:none;border-top:1px solid #e7e9e5;margin:16px 0}
