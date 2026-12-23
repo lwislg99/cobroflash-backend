@@ -20,11 +20,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: '.github/workflows/ci.yml',
     de: '    needs: [test, guards-visuales]\n    if: ${{ !cancelled() }} # con los obligatorios en rojo corre igual; en un run cancelado, no\n    runs-on: ubuntu-latest\n    strategy:\n',
     a: '    needs: [test, guards-visuales]\n    runs-on: ubuntu-latest\n    strategy:\n',
-    cae: 'SCRUM-2069c · meta-guard y trinquete esperan a los dos obligatorios, y corren aunque caigan' },
+    cae: 'SCRUM-2069c · las mutaciones y el trinquete esperan a los dos obligatorios, y corren aunque caigan' },
   { fichero: '.github/workflows/ci.yml',
     de: '    needs: [test, guards-visuales]\n    if: ${{ !cancelled() }} # con los obligatorios en rojo corre igual; en un run cancelado, no\n    runs-on: ubuntu-latest\n    # SCRUM-1865',
     a: '    runs-on: ubuntu-latest\n    # SCRUM-1865',
-    cae: 'SCRUM-2069c · meta-guard y trinquete esperan a los dos obligatorios, y corren aunque caigan' },
+    cae: 'SCRUM-2069c · las mutaciones y el trinquete esperan a los dos obligatorios, y corren aunque caigan' },
   { fichero: '.github/workflows/ci.yml',
     de: '    name: guards de navegador (fuera de la tanda)\n',
     a: '    name: guards de navegador (fuera de la tanda)\n    needs: tanda-trozos\n',
@@ -46,7 +46,7 @@ function clavesDelJob(clave) {
 }
 const espera = (needs) => String(needs ?? '').replace(/[[\]]/g, '').split(',').map((s) => s.trim()).filter(Boolean).sort();
 
-test('SCRUM-2069c · meta-guard y trinquete esperan a los dos obligatorios, y corren aunque caigan', () => {
+test('SCRUM-2069c · las mutaciones y el trinquete esperan a los dos obligatorios, y corren aunque caigan', () => {
   for (const clave of ['meta-mutaciones', 'trinquete-zona']) {
     const j = clavesDelJob(clave);
     assert.deepEqual(espera(j.needs), ['guards-visuales', 'test'], `🔴 ${clave} vuelve a pedir runner a la vez que los obligatorios`);
