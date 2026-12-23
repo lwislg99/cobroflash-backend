@@ -101,7 +101,9 @@ test('SCRUM-2155 · enviado: consta el envío, su estado y su fecha', async () =
 });
 
 test('SCRUM-1558 b · rebotado: no cuenta como enviado, y no viaja ni la dirección ni el motivo', async () => {
-  const f = await ficha([correo('rebotado', '10')]);
+  const rebote = correo('rebotado', '10');
+  assert.ok(rebote.error.includes('550 no such user'), '🔴 CIEGO: la fila no lleva motivo que callar.');
+  const f = await ficha([rebote]);
   assert.equal(f.correoEnviado, false, '🔴 un correo rebotado no llegó.');
   assert.deepEqual(f.ultimoCorreo, { status: 'rebotado', at: '2026-12-10T09:00:00.000Z' },
     '🔴 el último correo lleva algo más (o menos) que estado y fecha.');
