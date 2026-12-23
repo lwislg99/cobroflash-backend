@@ -20,6 +20,32 @@ presupuesto de 1695 s con margen 0, y el propio script recomienda más partes.
 (`PARTES_DEL_META_GUARD`) sigue con «parte N de 3», y su test scrum1324 lo ata a un historial congelado.
 Con las partes «de 4» el vigía las verá como SIN-DECLARAR y dejará de ver las «de 3».
 
+## SCRUM-2069d · un segundo intento de arranque del navegador, y su motivo a la vista (S5, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `4942b9dfdcc8684ba9905f87c0439473de0819d7` · 2026-12-23T15:00:23Z (cabecera `Date:` de GitHub)
+A9: comprobación → `tests/scrum2069d-segundo-arranque-del-navegador.test.mjs`
+Mutaciones: catálogo → `tests/scrum2069d-segundo-arranque-del-navegador.test.mjs`
+
+**El fallo.** El 23-dic `guard-trabajo-movil-primera-pantalla` salió 3 (el navegador no arrancó) en cinco runs, dos de `main`.
+El meta-guard lo contaba como «salió 3: NO SUPO MEDIR», sin el motivo que el guard sí había escrito.
+
+**Decisión:** del orquestador por delegación del fundador (SCRUM-1656 c.24193).
+* `abrirNavegador` (`scripts/_banco-lista.mjs`) intenta el ARRANQUE dos veces. Si la primera falla, lo dice con su motivo. Si
+  fallan las dos, sale 3 como hasta hoy. La medida no se repite: un hallazgo sigue saliendo 1 a la primera.
+* `resultadoDeNavegador` (`scripts/meta-guard-mutaciones.mjs`) añade al veredicto ciego lo que escribió el guard, recortado.
+
+**Comprobado** con un navegador de mentira: falla una vez → 2 arranques y salida 0; falla siempre → 2 arranques y salida 3;
+no falla → 1 arranque. Tres mutaciones, las tres tumban su caso.
+
+**Lo que NO cubre:** no se sabe por qué falló el arranque aquel día; el motivo lo dirá la próxima vez. Y cuatro guiones lanzan el
+navegador sin ningún reintento (censo de `.launch(` en `scripts/` y `tests/`); se apuntan y no se arreglan aquí:
+* `scripts/guard-marcadores-en-pantalla.mjs` (línea 212)
+* `scripts/medir-hueco-condicion.mjs` (línea 193)
+* `scripts/recorrido-entre-vistas.mjs` (línea 70)
+* `scripts/capture-demo.mjs` (línea 55)
+
+`scripts/_navegador.mjs` también lanza por su cuenta, pero `lanzarNavegador` ya tiene sus propios intentos.
+
 ## SCRUM-2069b · de cuatro a cinco partes (S3, 21-dic-2026)
 
 **Medido contra:** `origin/main` = `daf32a0e9a438a13ef5b5b35914ca8ee72110f09` · 2026-12-21T19:09:43Z (cabecera `Date:` de GitHub)
