@@ -47,6 +47,9 @@ el texto cabe en su caja: la página lo recorta y «sin desborde» no lo veía.
 `scrum1205`, `scrum1235`, `scrum1351` y `scrum49e` pulsaban y daban por hecho el envío: ahora pulsan y confirman. Lo que
 exigían después sigue igual. `scrum1235` fija además el nombre y el correo que manda el servidor.
 
+Al traer `main` (`916b6fa09ca5eb061056364623bcef051b7123e1`), dos más: `scrum1233k` contesta la pregunta nueva, y el
+censo de `scrum1257` declara la palabra «justificante» de la pregunta de Cobros, firmada en SCRUM-1656 c.24320 (10 → 13).
+
 ## Aceptación
 
 | aceptación | dónde se ve |
@@ -54,5 +57,5 @@ exigían después sigue igual. `scrum1235` fija además el nombre y el correo qu
 | Cada una pregunta antes, con el texto ya firmado | `tests/scrum2169-preguntar-antes-de-enviar.test.mjs`, 9 casos, los 9 en rojo antes del arreglo |
 | Cancelar no envía ni crea nada | el mismo test: cada viaje cancela primero y cuenta 0 envíos |
 | Solo pantalla, sin tocar el camino de emisión | el diff: en `src/` solo cambia la lectura de `cobros.service.ts` |
-| Sí del fundador antes de subir | NO HECHO → lo pide el orquestador con las capturas |
+| Sí del fundador antes de subir | «sube el 2169», 2026-12-23T19:38:16.874Z, transcripción `ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid `659ca424-ae29-4240-914d-b0dec8596a2e`; la cita, en el PR |
 | Visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |
