@@ -6,6 +6,8 @@
 
 **Skill UI:** cargada
 
+A9: sin fallo que generalice — los rojos del camino eran censos de textos de la portada, puestos al día con su firma.
+
 El fundador eligió el cerebro, descartó la casa y pidió que vuelva la pantalla negra de entrada (eventos.log 777, lo pasó el
 orquestador). Las 10 frases están firmadas por él («Sí, las 10», eventos.log 770 y 771): es firma del contenido, no permiso
 para publicar.
