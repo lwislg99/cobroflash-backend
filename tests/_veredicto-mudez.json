@@ -120,7 +120,7 @@
     "scrum589-nombre-por-documento.test.mjs": ["VIVO","d7d0d70b4f03cfd3"],
     "scrum595-etiquetas-del-documento.test.mjs": ["VIVO","a6ea332d3d8d89df"],
     "scrum600g-plantillas-en-el-documento-suelto.test.mjs": ["VIVO","3e00f3bae3685e09"],
-    "scrum601-copy-del-documento-vs-flag.test.mjs": ["VIVO","ef842b1576280413"],
+    "scrum601-copy-del-documento-vs-flag.test.mjs": ["VIVO","c9f0ca4c15f1e5b9"],
     "scrum62-albaran-ventana.test.mjs": ["VIVO","4f88b15f2f7b1698"],
     "scrum632-la-descripcion-de-la-linea.test.mjs": ["VIVO","b8e46044dab516ce"],
     "scrum651-trabajo-sin-presupuesto.test.mjs": ["VIVO","952603cc5b6f2073"],
@@ -153,7 +153,7 @@
     "scrum907-cobrado-de-mas.test.mjs": ["VIVO","d0e3b7f2716c87a3"],
     "scrum917f-lo-que-falta.test.mjs": ["VIVO","f46cff84e835760a"],
     "scrum917g-el-trabajo-plegable.test.mjs": ["VIVO","59d7b82364e992a3"],
-    "scrum918-arranque-sin-red.test.mjs": ["VIVO","7df906dfa18a0c2e"],
+    "scrum918-arranque-sin-red.test.mjs": ["VIVO","719ef5ad3ee3ee6c"],
     "scrum965-un-solo-documento.test.mjs": ["VIVO","9b4da10eae1dd358"],
     "scrumD1-puerta-serie.test.mjs": ["VIVO","74847b8a3010bde2"],
     "tecnosel-precios-tras-firmar.test.mjs": ["VIVO","df77850268545953"]
