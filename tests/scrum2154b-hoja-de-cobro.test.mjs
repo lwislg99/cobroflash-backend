@@ -249,6 +249,8 @@ test('SCRUM-2154 ④ · ⑨ foco dentro al abrir y vuelta al botón al cerrar; E
       const enfocado = () => pag.evaluate(() => { const a = document.activeElement; return { id: a.id, texto: a.textContent.trim().slice(0, 30), dentro: !!a.closest('#hoja-cobro'), abierta: !!document.getElementById('hoja-cobro') }; });
       assert.ok(await pulsar(), `🔴 CIEGO @${ancho}: no encuentro el botón`);
       assert.deepEqual(await enfocado(), { id: 'hoja-cobro-importe', texto: '', dentro: true, abierta: true }, `🔴 @${ancho}: el foco no entra en la hoja`);
+      // La hoja entra con una animación de escala: medida a mitad, un campo de 44 px da 43. Se mide cuando acaba.
+      await pag.evaluate(() => Promise.all(document.getElementById('hoja-cobro').getAnimations({ subtree: true }).map((x) => x.finished)));
       const medidas = await pag.evaluate(() => [...document.querySelectorAll('#hoja-cobro .modal-body :is(input, select), #hoja-cobro .pregunta-acciones button')]
         .map((e) => { const r = e.getBoundingClientRect(); return [e.id, Math.round(r.height), r.left >= 0 && r.right <= document.documentElement.clientWidth]; }));
       assert.equal(medidas.length, 5, `🔴 CIEGO @${ancho}: esperaba 3 campos y 2 botones: ${JSON.stringify(medidas)}`);
