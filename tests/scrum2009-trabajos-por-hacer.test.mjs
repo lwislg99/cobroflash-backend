@@ -82,7 +82,7 @@ async function montar(rol = 'admin') {
   return { leer, pulsar };
 }
 
-test('SCRUM-2009 ① · Trabajos abre en «Por hacer» (T1): delante, pulsada, y con sin agendar + agendado + en curso', async () => {
+test('SCRUM-2009 ① · Trabajos abre en «Por hacer» (T1): delante, pulsada, y con sin agendar + agendado', async () => {
   for (const rol of ['admin', 'tecnico']) {
     const v = await montar(rol);
     const alEntrar = v.leer();
@@ -143,7 +143,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'public/dashboard/js/jobsView.js',
     de: "let jobsEstadoFilter = 'por_hacer';",
     a: "let jobsEstadoFilter = 'all';",
-    cae: 'SCRUM-2009 ① · Trabajos abre en «Por hacer» (T1): delante, pulsada, y con sin agendar + agendado + en curso',
+    cae: 'SCRUM-2009 ① · Trabajos abre en «Por hacer» (T1): delante, pulsada, y con sin agendar + agendado',
   },
   {
     // «Cita pasada» también en la cita de HOY (el corte deja de ser el inicio del día).
