@@ -389,6 +389,7 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // manda con el recorte en AND, y que ese filtro deja fuera lo ajeno lo contesta Postgres. La
   // mitad sin base (nueve casos, con Prisma doblado) corre siempre.
   'scrum1489-la-busqueda-recorta-al-tecnico.test.mjs': 1,
+  'scrum2027-el-buscador-encuentra-trabajos-partes-gastos-y-telefono.test.mjs': 1, // SCRUM-2027 · LIBRO_PG_URL: corre en el check obligatorio
   // SCRUM-1346: los CUATRO que entran por la RUTA, con sesiones de verdad, y miran si el Tecnico
   // alcanza el presupuesto o la factura de un companero, si sigue alcanzando lo suyo y si la
   // administradora lo sigue alcanzando todo. Necesitan banco porque lo que vigilan es la consulta

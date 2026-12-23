@@ -8,6 +8,7 @@ import { normalizePhone } from '../../core/utils/utils'; // SCRUM-578: la que YA
 import { BASE_URL } from '../../core/config/env'; // SCRUM-967b
 import { saldosPendientesPorCliente } from './domain/saldoPendiente'; // SCRUM-1043
 import { garantiasRetenidasPorCliente, type GarantiaDelCliente } from '../billing/domain/garantiasRetenidas'; // SCRUM-1108
+import { porTelefono } from '../search/domain/terminoBuscado'; // SCRUM-2027
 import { z } from 'zod'; // SCRUM-1833b
 import { desligarClienteEnBorrado } from '../messaging/domain/registroDeEnvios'; // SCRUM-1868d: el ÚNICO escritor de email_messages (scrum508, scrum475 2B)
 import { diaExiste } from '../../core/zonaDelMerchant'; // SCRUM-1833b: solo se importa
@@ -100,6 +101,7 @@ export async function listCustomers(
       OR: [
         { name:  { contains: search, mode: 'insensitive' } },
         { phone: { contains: search, mode: 'insensitive' } },
+        ...porTelefono(search), // SCRUM-2027 · fijo y móvil, con o sin separadores
         { email: { contains: search, mode: 'insensitive' } },
         // 🔴 SCRUM-588 (CONT-16) · SIN ESTA LÍNEA EL CAMPO NO RESUELVE NADA.
         //
