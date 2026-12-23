@@ -52,8 +52,16 @@ dos botones miden 44 px. Capturas en `docs/master/evidencias/SCRUM-2166/`.
 | Textos: los ya firmados, ninguno nuevo | el diff: `confirmarEnvio.js` no cambia |
 | Prueba en rojo antes y censo de los demás envíos | el mismo test y la tabla de arriba |
 | Capturas a 390 y 1280 | `docs/master/evidencias/SCRUM-2166/` |
-| El fundador lo aprueba antes de empujar | NO HECHO → lo pide el orquestador con las capturas |
+| El fundador lo aprueba antes de empujar | su GO escrito, abajo |
 | Visto en yaqu.app | NO HECHO → QA tras el despliegue |
 
 Queda: en un justificante la pregunta dice «la factura». La palabra «el justificante» está firmada (SCRUM-1656 c.24320) y
 vive en la rama de SCRUM-2169; se usa aquí cuando esa rama esté en `main`.
+
+## GO del fundador
+
+«sube el 2166», escrito por él en la ventana del orquestador: 2026-12-23T19:58:08.065Z, transcripción
+`ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid `cbcc6fc7-2ea3-4343-850a-c4cb4bd4465f` (leído en su origen por la S2).
+Cubre lo que vio: `2e25767b9253e429358788e557e85bc8bc5b1928`. Al traer `main`, el cambio propio de `public/` y `src/` es el
+mismo (mismo `git patch-id`, `547fb70b9a85`). «el justificante» en la pregunta va en otra entrega: no lo vio y SCRUM-2169
+aún no está en `main`.
