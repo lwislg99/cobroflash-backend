@@ -1,7 +1,7 @@
 {
-  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 7d5641e9194e). NO se edita a mano: se cambia la tabla y se regenera.",
+  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 21a54abb3dec). NO se edita a mano: se cambia la tabla y se regenera.",
   "fuente": "docs/equipo/dos-equipos.md",
-  "sha": "7d5641e9194e",
+  "sha": "21a54abb3dec",
   "areas": {
     "S0": "consultoría y auditoría: «¿esto existe hoy?», filtro de las afirmaciones de SU orquestador, dueña de `00-normas-comunes.md`, `dos-equipos.md` y `trampas-del-entorno.md`",
     "S1": "servidor: importes, presupuestos, gastos, mantenimientos, y el servidor de todo lo que no sea de J1-J3",
@@ -46,7 +46,7 @@
       "patron": "scripts/capturas-presupuesto-desde-la-lista-de-partes.mjs",
       "puesto": "S2",
       "tipo": "puesto",
-      "linea": 216,
+      "linea": 217,
       "dueno": "**S2**"
     },
     {
@@ -109,7 +109,7 @@
       "patron": "tests/scrum921c-firma-con-respaldo-en-codigo.test.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 230,
+      "linea": 231,
       "dueno": "**J6**"
     },
     {
@@ -130,7 +130,7 @@
       "patron": "tests/scrum1516c-frontera-en-el-obligatorio.test.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 231,
+      "linea": 232,
       "dueno": "**J6**"
     },
     {
@@ -144,7 +144,7 @@
       "patron": "tests/scrum1610b-salida-cortada-sale-ciega.test.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 232,
+      "linea": 233,
       "dueno": "**J6**"
     },
     {
@@ -249,7 +249,7 @@
       "patron": "scripts/capturas-presupuesto-desde-parte.mjs",
       "puesto": "S4",
       "tipo": "puesto",
-      "linea": 215,
+      "linea": 216,
       "dueno": "**S4**"
     },
     {
@@ -270,14 +270,14 @@
       "patron": "tests/scrum765-la-puerta-y-el-suelo.test.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 232,
+      "linea": 233,
       "dueno": "**J6**"
     },
     {
       "patron": "docs/master/evidencias/scrum1500/cotejo.cjs",
       "puesto": "J5",
       "tipo": "puesto",
-      "linea": 227,
+      "linea": 228,
       "dueno": "**J5**"
     },
     {
@@ -470,6 +470,13 @@
       "dueno": "**S4**"
     },
     {
+      "patron": "scripts/capturas-parte-por-whatsapp.mjs",
+      "puesto": "S1",
+      "tipo": "puesto",
+      "linea": 214,
+      "dueno": "**S1**"
+    },
+    {
       "patron": "scripts/censo-objetivo-tactil-panel.mjs",
       "puesto": "S3",
       "tipo": "puesto",
@@ -606,7 +613,7 @@
       "patron": "scripts/guard-estado-en-la-ficha.mjs",
       "puesto": "S2",
       "tipo": "puesto",
-      "linea": 223,
+      "linea": 224,
       "dueno": "**S2**"
     },
     {
@@ -620,7 +627,7 @@
       "patron": "src/core/cerebro/medidas.generado.ts",
       "puesto": "S1",
       "tipo": "puesto",
-      "linea": 246,
+      "linea": 247,
       "dueno": "**S1**"
     },
     {
@@ -676,14 +683,14 @@
       "patron": "scripts/_trinquete-de-zona-hijo.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 225,
+      "linea": 226,
       "dueno": "**S5**"
     },
     {
       "patron": "scripts/capturas-emitir-albaran.mjs",
       "puesto": "S4",
       "tipo": "puesto",
-      "linea": 214,
+      "linea": 215,
       "dueno": "**S4**"
     },
     {
@@ -697,7 +704,7 @@
       "patron": "scripts/recalcular-cobrado-2016.mjs",
       "puesto": "S1",
       "tipo": "puesto",
-      "linea": 219,
+      "linea": 220,
       "dueno": "**S1**"
     },
     {
@@ -746,7 +753,7 @@
       "patron": "scripts/aplicar-sql-despliegue.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 218,
+      "linea": 219,
       "dueno": "**S5**"
     },
     {
@@ -809,7 +816,7 @@
       "patron": "scripts/censo-guards-gateados.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 225,
+      "linea": 226,
       "dueno": "**S5**"
     },
     {
@@ -823,7 +830,7 @@
       "patron": "scripts/guard-rama-con-numero.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 233,
+      "linea": 234,
       "dueno": "**J6**"
     },
     {
@@ -865,7 +872,7 @@
       "patron": "scripts/_censo-bytes-control.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 224,
+      "linea": 225,
       "dueno": "**S5**"
     },
     {
@@ -957,7 +964,7 @@
       "patron": "scripts/_filtro-sql-aditivo.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 217,
+      "linea": 218,
       "dueno": "**S5**"
     },
     {
@@ -971,14 +978,14 @@
       "patron": "scripts/_recalcular-cobrado.mjs",
       "puesto": "S1",
       "tipo": "puesto",
-      "linea": 219,
+      "linea": 220,
       "dueno": "**S1**"
     },
     {
       "patron": "scripts/aplicar-sql-aditivo.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 217,
+      "linea": 218,
       "dueno": "**S5**"
     },
     {
@@ -992,14 +999,14 @@
       "patron": "scripts/cerebro/medir-tarea.mjs",
       "puesto": "S1",
       "tipo": "puesto",
-      "linea": 246,
+      "linea": 247,
       "dueno": "**S1**"
     },
     {
       "patron": "scripts/estado-antes-del-go.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 224,
+      "linea": 225,
       "dueno": "**S5**"
     },
     {
@@ -1020,7 +1027,7 @@
       "patron": "tests/_pares-leidos-en-jira.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 230,
+      "linea": 231,
       "dueno": "**J6**"
     },
     {
@@ -1041,14 +1048,14 @@
       "patron": "scripts/_runner-con-avance.mjs",
       "puesto": "S3",
       "tipo": "puesto",
-      "linea": 235,
+      "linea": 236,
       "dueno": "**S3**"
     },
     {
       "patron": "scripts/_trinquete-de-zona.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 225,
+      "linea": 226,
       "dueno": "**S5**"
     },
     {
@@ -1076,7 +1083,7 @@
       "patron": "scripts/_senal-de-nombres.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 228,
+      "linea": 229,
       "dueno": "**J6**"
     },
     {
@@ -1132,7 +1139,7 @@
       "patron": "tests/_censo-por-posicion.mjs",
       "puesto": "J3",
       "tipo": "puesto",
-      "linea": 226,
+      "linea": 227,
       "dueno": "**J3**"
     },
     {
@@ -1160,7 +1167,7 @@
       "patron": "scripts/_evidencia-tanda.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 229,
+      "linea": 230,
       "dueno": "**J6**"
     },
     {
@@ -1174,7 +1181,7 @@
       "patron": "scripts/_medir-en-reposo.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 222,
+      "linea": 223,
       "dueno": "**S5**"
     },
     {
@@ -1202,7 +1209,7 @@
       "patron": "tests/_respaldo-de-firma.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 230,
+      "linea": 231,
       "dueno": "**J6**"
     },
     {
@@ -1216,7 +1223,7 @@
       "patron": "scripts/_sql-despliegue.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 218,
+      "linea": 219,
       "dueno": "**S5**"
     },
     {
@@ -1265,21 +1272,21 @@
       "patron": "scripts/banco-ciego-h6.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 220,
+      "linea": 221,
       "dueno": "**S5**"
     },
     {
       "patron": "scripts/banco-ciego-h7.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 221,
+      "linea": 222,
       "dueno": "**S5**"
     },
     {
       "patron": "scripts/guards-entrada.mjs",
       "puesto": "J3",
       "tipo": "puesto",
-      "linea": 226,
+      "linea": 227,
       "dueno": "**J3**"
     },
     {
@@ -1321,14 +1328,14 @@
       "patron": "scripts/staging-gated.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 229,
+      "linea": 230,
       "dueno": "**J6**"
     },
     {
       "patron": "tests/_censo-frontera.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 231,
+      "linea": 232,
       "dueno": "**J6**"
     },
     {
@@ -1363,7 +1370,7 @@
       "patron": "tests/_salida-entera.mjs",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 232,
+      "linea": 233,
       "dueno": "**J6**"
     },
     {
@@ -1398,7 +1405,7 @@
       "patron": "scripts/arbol-mio.mjs",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 224,
+      "linea": 225,
       "dueno": "**S5**"
     },
     {
@@ -1447,7 +1454,7 @@
       "patron": "docs/YAQU_MASTER.md",
       "puesto": null,
       "tipo": "sin-cerradura",
-      "linea": 242,
+      "linea": 243,
       "dueno": "**un jefe**"
     },
     {
@@ -1524,7 +1531,7 @@
       "patron": "package.json",
       "puesto": null,
       "tipo": "sin-cerradura",
-      "linea": 245,
+      "linea": 246,
       "dueno": "cada uno SU línea de script"
     },
     {
@@ -1545,21 +1552,21 @@
       "patron": "CLAUDE.md",
       "puesto": null,
       "tipo": "sin-cerradura",
-      "linea": 242,
+      "linea": 243,
       "dueno": "**un jefe**"
     },
     {
       "patron": "DESIGN.md",
       "puesto": null,
       "tipo": "sin-cerradura",
-      "linea": 244,
+      "linea": 245,
       "dueno": "**S2** propone"
     },
     {
       "patron": "/emitir",
       "puesto": "S4",
       "tipo": "puesto",
-      "linea": 214,
+      "linea": 215,
       "dueno": "**S4**"
     },
     {
@@ -1573,14 +1580,14 @@
       "patron": "docs/equipo/cicatrices/*.md",
       "puesto": null,
       "tipo": "sin-cerradura",
-      "linea": 236,
+      "linea": 237,
       "dueno": "cada puesto, la suya"
     },
     {
       "patron": "scripts/examen-ticket/**",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 247,
+      "linea": 248,
       "dueno": "**S5**"
     },
     {
@@ -1594,7 +1601,7 @@
       "patron": "docs/cerebro/medidas/**",
       "puesto": "S1",
       "tipo": "puesto",
-      "linea": 246,
+      "linea": 247,
       "dueno": "**S1**"
     },
     {
@@ -1622,7 +1629,7 @@
       "patron": "docs/sql/despliegue/**",
       "puesto": "S5",
       "tipo": "puesto",
-      "linea": 218,
+      "linea": 219,
       "dueno": "**S5**"
     },
     {
@@ -1685,14 +1692,14 @@
       "patron": "docs/master/SCRUM-*.md",
       "puesto": null,
       "tipo": "sin-cerradura",
-      "linea": 237,
+      "linea": 238,
       "dueno": "quien trabaja el ticket"
     },
     {
       "patron": "docs/competencia/**",
       "puesto": "J5",
       "tipo": "puesto",
-      "linea": 240,
+      "linea": 241,
       "dueno": "**J5**"
     },
     {
@@ -1706,21 +1713,21 @@
       "patron": "docs/prototipos/**",
       "puesto": null,
       "tipo": "sin-cerradura",
-      "linea": 239,
+      "linea": 240,
       "dueno": "S4 / **J5**, por ticket"
     },
     {
       "patron": "docs/microcopy/**",
       "puesto": null,
       "tipo": "sin-cerradura",
-      "linea": 238,
+      "linea": 239,
       "dueno": "**S4** el README; cada registro, el puesto que usa el texto"
     },
     {
       "patron": "scripts/_suelo-*",
       "puesto": "S3",
       "tipo": "puesto",
-      "linea": 234,
+      "linea": 235,
       "dueno": "**S3**"
     },
     {
@@ -1734,7 +1741,7 @@
       "patron": ".claude/hooks/**",
       "puesto": "J6",
       "tipo": "puesto",
-      "linea": 243,
+      "linea": 244,
       "dueno": "**J6**"
     },
     {
@@ -1762,7 +1769,7 @@
       "patron": "docs/legal/**",
       "puesto": null,
       "tipo": "sin-cerradura",
-      "linea": 241,
+      "linea": 242,
       "dueno": "**J4** propone"
     },
     {
@@ -1784,7 +1791,7 @@
       "patron": ".claude/**",
       "puesto": null,
       "tipo": "sin-cerradura",
-      "linea": 242,
+      "linea": 243,
       "dueno": "**un jefe**"
     },
     {
@@ -1819,7 +1826,7 @@
       ],
       "motivo": "A9: el aviso que no se pudo convertir en comprobación va a A10, donde lo leen todas. Cada puesto añade SU línea, en su PR; el resto del fichero es de la S0",
       "ticket": "SCRUM-1294",
-      "linea": 295
+      "linea": 296
     },
     {
       "patron": ".github/workflows/vigia-de-main.yml",
@@ -1828,7 +1835,7 @@
       ],
       "motivo": "el vigía del CI de `main` (al acabar cada CI y diario de red), UN workflow nuevo; ningún otro workflow de S5 se toca. Excepción firmada por el fundador en SCRUM-1393 c.20147",
       "ticket": "SCRUM-1393",
-      "linea": 296
+      "linea": 297
     },
     {
       "patron": "src/core/cron/cron.ts",
@@ -1837,7 +1844,7 @@
       ],
       "motivo": "el `import` de `reintentoSellado.ts` y el bloque «reintento de sellado (cada minuto)», escritos por S1 (dueño) en SCRUM-1507 c.19344 §3, y sólo ese bloque (conformidad c.19344 §4); lo lleva el PR-2 de SCRUM-1404 del equipo de Javier por decisión del fundador (c.20220, opción 1). El resto del fichero sigue siendo de S1",
       "ticket": "SCRUM-1507",
-      "linea": 297
+      "linea": 298
     },
     {
       "patron": "tests/scrum974-firmado-sin-facturar-en-el-lunes.test.mjs",
@@ -1846,7 +1853,7 @@
       ],
       "motivo": "sólo la línea 60, el merchant de prueba con el flag encendido: `...(flags ? { flags } : {})` → `...(flags ? { flags, llevaLibrosPorSii: false } : {})`, sin tocar ninguna aserción, para que M (el SII en cada emisión) no lo deje sin emitir. Excepción firmada por el fundador en SCRUM-1585 c.21397, en el PR de 1585; el resto del fichero sigue siendo de S1",
       "ticket": "SCRUM-1585",
-      "linea": 298
+      "linea": 299
     },
     {
       "patron": "public/register.html",
@@ -1855,7 +1862,7 @@
       ],
       "motivo": "campos provincia + domicilio foral/Canarias del alta con invitación; reasignado por el fundador (SCRUM-1685 c.21436: «hagamos nosotros lo de javier»). Los literales, los ya firmados (SCRUM-1656 c.21408 ④); el resto del fichero sigue siendo de J3",
       "ticket": "SCRUM-1685",
-      "linea": 299
+      "linea": 300
     },
     {
       "patron": "src/core/http/publicAccessDeclarations.ts",
@@ -1864,7 +1871,7 @@
       ],
       "motivo": "sólo DOS líneas: las declaraciones de `GET /auth/js/login.js` y `GET /auth/js/alta.js` (`no-sensitive-resource`), los guiones de `/login.html` y `/register.html` que SCRUM-1647c/d sacan del HTML (CSP paso 2). Con la misma firma, en `tests/scrum1685-formulario-de-alta.test.mjs`, `tests/scrum264-copy-que-llega-al-cliente.test.mjs` y `tests/scrum336-atribucion-sin-almacenamiento.test.mjs` sólo cambia DÓNDE leen el guion, ninguna aserción. Excepción firmada por el fundador en SCRUM-1647 c.21658 («Sí»); el resto del fichero sigue siendo de S1",
       "ticket": "SCRUM-1647",
-      "linea": 300
+      "linea": 301
     },
     {
       "patron": "public/dashboard/js/teamView.js",
@@ -1873,7 +1880,7 @@
       ],
       "motivo": "sólo el clic de «+ Añadir miembro»: consulta `GET /admin/team/plazas` y, con el plan lleno, enseña el mensaje del 409 `user_limit` (el literal ya servido, cero textos nuevos) en vez de abrir el formulario. Reasignado ENTERO al equipo de Luis por el fundador, pantalla incluida (SCRUM-1678 c.21462, camino A de c.21456); el resto del fichero sigue siendo de J3",
       "ticket": "SCRUM-1678",
-      "linea": 301
+      "linea": 302
     },
     {
       "patron": "src/core/http/publicAccessDeclarations.ts",
@@ -1882,7 +1889,7 @@
       ],
       "motivo": "sólo DOS líneas: la declaración de `GET /pay/js/pago.js` (`no-sensitive-resource`), el guion de las páginas de pago que SCRUM-1647 saca del HTML (CSP paso 2), firmada por el fundador en SCRUM-1647 c.21631 («Sí, una línea»); y la de `GET /pay/css/pago.css` (`no-sensitive-resource`), el CSS que SCRUM-1723 saca del HTML (`style-src`), firmada en SCRUM-1723 c.21719 («Sí, y las 5 páginas»); el resto del fichero sigue siendo de S1",
       "ticket": "SCRUM-1647, SCRUM-1723",
-      "linea": 302
+      "linea": 303
     },
     {
       "patron": "scripts/_sin-consumir-declarados.json",
@@ -1891,7 +1898,7 @@
       ],
       "motivo": "sólo la declaración de las piezas de SCRUM-1066h que aún nadie consume (`retenciones.routes.ts::router` y sus 2 exports, `leerHayRetencionAnotadaEnElAño` y `TIPOS_RETENCION_PRACTICADA_VALIDOS`), con motivo «montaje pendiente de S1 en SCRUM-1721»; el guard cuenta por clave, así que son tres objetos con el mismo motivo. Se retira en el PR de S1 que monte la ruta. Excepción firmada por el fundador en SCRUM-1066 c.21716 («Sí, una línea»); el resto del fichero sigue siendo de S0",
       "ticket": "SCRUM-1066",
-      "linea": 303
+      "linea": 304
     },
     {
       "patron": "scripts/_sin-consumir-declarados.json",
@@ -1900,7 +1907,7 @@
       ],
       "motivo": "sólo la declaración de las 10 piezas de SCRUM-1076d que aún nadie consume, todas de `src/modules/fiscal/plazos/` (`plazos.routes.ts::router`, `periodosDe`, `leerCalendario`, `marcarPlazo`, `construirCalendario`, `validarClave`, `TEXTOS_PLAZOS`, `rotuloDeLaFuente`, `rotuloDelPeriodo` y `citas.ts::CITAS_PLAZOS`), con motivo «montaje pendiente de S1: línea de src/app.ts que pide Javier a Luis». Se retira en el PR de S1 que monte la ruta. Excepción firmada por el fundador en SCRUM-1076 c.21899 («Sí, igual que 1066h»), ampliada a 10 piezas por el orquestador J en c.21916; el resto del fichero sigue siendo de S0",
       "ticket": "SCRUM-1076",
-      "linea": 304
+      "linea": 305
     },
     {
       "patron": "public/landing.css",
@@ -1909,7 +1916,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<style>` de `public/index.html` copiado tal cual, más una clase por cada `style=` de la landing (CSP paso 3, `style-src`). Excepción firmada por el fundador en SCRUM-1756 c.22008 («Ok vamos con tus recomendaciones»), con el patrón de `public/login.html` → `/auth.css`",
       "ticket": "SCRUM-1756",
-      "linea": 305
+      "linea": 306
     },
     {
       "patron": "public/precios.css",
@@ -1918,7 +1925,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<style>` de `public/precios.html` copiado tal cual, más una clase por cada `style=` (CSP paso 3). Hoja por página porque sus reglas chocan con las de la landing. Excepción firmada por el fundador en SCRUM-1756 c.22008",
       "ticket": "SCRUM-1756",
-      "linea": 306
+      "linea": 307
     },
     {
       "patron": "public/legal.css",
@@ -1927,7 +1934,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<style>` de `public/privacidad.html` y `public/terminos.html` (es el mismo en las dos), copiado tal cual (CSP paso 3). Excepción firmada por el fundador en SCRUM-1756 c.22008",
       "ticket": "SCRUM-1756",
-      "linea": 307
+      "linea": 308
     },
     {
       "patron": "public/legal-documento.css",
@@ -1936,7 +1943,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<style>` de `legalShell` en `legalPages.routes.ts` (J3) copiado tal cual, enlazado como hoja estática en vez de abrir ruta nueva (CSP paso 3). Hoja aparte porque sus reglas chocan con las de `legal.css`. Excepción firmada por el fundador en SCRUM-1756 c.22008",
       "ticket": "SCRUM-1756",
-      "linea": 308
+      "linea": 309
     },
     {
       "patron": "public/landing.js",
@@ -1945,7 +1952,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<script>` en línea de `public/index.html` copiado tal cual, enlazado con `<script src>` (CSP paso 2, `script-src 'self'`). Excepción firmada por el fundador en SCRUM-1756 c.22082 («Sí firmo»)",
       "ticket": "SCRUM-1756",
-      "linea": 309
+      "linea": 310
     },
     {
       "patron": "public/precios.js",
@@ -1954,7 +1961,7 @@
       ],
       "motivo": "fichero NUEVO bajo el patrón `public/**` de S2: el `<script>` en línea de `public/precios.html` copiado tal cual, enlazado con `<script src>` (CSP paso 2, `script-src 'self'`). Excepción firmada por el fundador en SCRUM-1756 c.22082 («Sí firmo»)",
       "ticket": "SCRUM-1756",
-      "linea": 310
+      "linea": 311
     },
     {
       "patron": "scripts/guard-pad-de-firma-cabe.mjs",
@@ -1963,7 +1970,7 @@
       ],
       "motivo": "SCRUM-1755: cambiar sólo la regla de medida (hojas del índice + espera de las caras + LETRA en la salida), sin tocar ningún caso ni veredicto",
       "ticket": "SCRUM-1755",
-      "linea": 311
+      "linea": 312
     },
     {
       "patron": "src/modules/jobs/app/routes/albaranes.routes.ts",
@@ -1972,7 +1979,7 @@
       ],
       "motivo": "sólo `POST /:id/facturar-parcial` y `POST /:id/convertir-en-factura`: el `message` de fallo de sellado sale solo con el estado `pendiente_de_sellado` (criterio de `quotesAdmin.routes.ts`), más lo mínimo para leer ese estado (la constante en el `import` y la variable del estado); `veriFactu` no cambia y no hay texto nuevo. Excepción firmada por el fundador en SCRUM-1779 c.22290 («Ok lo hacemos ya ahora y se lo ponemos en un mensaje»); el resto del fichero sigue siendo de S1",
       "ticket": "SCRUM-1779",
-      "linea": 312
+      "linea": 313
     },
     {
       "patron": "public/dashboard/js/jobDetailView.js",
@@ -1981,7 +1988,7 @@
       ],
       "motivo": "sólo el toast tras `facturar-parcial`: «⚠️ Factura emitida, revisa su registro» sale cuando la respuesta trae `message`, no cuando `veriFactu === false`; sin texto nuevo. Excepción firmada por el fundador en SCRUM-1779 c.22290; el resto del fichero sigue siendo de S2",
       "ticket": "SCRUM-1779",
-      "linea": 313
+      "linea": 314
     },
     {
       "patron": "public/dashboard/index.html",
@@ -1990,7 +1997,7 @@
       ],
       "motivo": "sólo QUITAR una línea: el `<script src=\"./js/csvImport.js\">`, la carga del modal viejo de importar que SCRUM-1955 retiró (sin quien lo abra). Va en el MISMO commit que la línea `'csvImport.js'` de `tests/_banco-vistas.mjs` y la entrada de `public/sw.js`: `scrum662` exige que banco e índice cambien juntos. Concedida por el orquestador el 10-dic-2026 ~22:40Z; se agota con ese commit. El fichero `csvImport.js` no se borra aquí (es de J2, SCRUM-1955); el resto de `index.html` sigue siendo de S2",
       "ticket": "SCRUM-1962",
-      "linea": 314
+      "linea": 315
     },
     {
       "patron": "public/sw.js",
@@ -1999,7 +2006,7 @@
       ],
       "motivo": "sólo QUITAR una línea: `'/dashboard/js/csvImport.js'` de la caché, por el mismo motivo y en el mismo commit que la fila anterior. Concedida por el orquestador el 10-dic-2026 ~22:40Z; se agota con ese commit; el resto del fichero sigue siendo de S2",
       "ticket": "SCRUM-1962",
-      "linea": 315
+      "linea": 316
     },
     {
       "patron": "scripts/_suelo-contra-main.mjs",
@@ -2008,7 +2015,7 @@
       ],
       "motivo": "sólo AÑADIR una fila en `RETIRADAS_A_PROPOSITO`, la de `csvImport.js` que pide SCRUM-1955 c.23422: guard `ficheros-js-de-public`, de 112 a 111, con fecha 2026-12-11. Va en el PR de J2 de SCRUM-1955 parte 2, el que borra el fichero, junto con la fila de abajo: así el borrado y la fila de la tabla van en un mismo PR y `carriles.mjs` no se queda ciego (medido por el equipo J en c.23423: con el fichero borrado y la fila J2 de §3.2 intacta, `carriles.mjs de` contesta NO-PUDE-MIRAR para CUALQUIER ruta). Pedida por el equipo de Javier por Entre CEOs (11-dic-2026 16:31:50Z; c.23434) y aceptada por el orquestador de Luis por delegación del fundador (SCRUM-1656 c.21978). Se agota con ese PR; el resto del fichero sigue siendo de S3",
       "ticket": "SCRUM-1955",
-      "linea": 316
+      "linea": 317
     },
     {
       "patron": "docs/equipo/dos-equipos.md",
@@ -2017,7 +2024,7 @@
       ],
       "motivo": "sólo QUITAR `csvImport.js` de la fila J2 de §3.2 (la que empieza por `dashboard/js/customersView.js`), en el mismo PR de SCRUM-1955 parte 2 y por el mismo motivo que la fila anterior. Aceptada por el orquestador de Luis por delegación del fundador (SCRUM-1656 c.21978) el 11-dic-2026. Se agota con ese PR; el resto del fichero sigue siendo de S0",
       "ticket": "SCRUM-1955",
-      "linea": 317
+      "linea": 318
     },
     {
       "patron": "docs/equipo/dos-equipos.md",
@@ -2026,7 +2033,7 @@
       ],
       "motivo": "sólo AÑADIR en esta tabla la fila que pide SCRUM-1967: ruta `scripts/_suelo-contra-main.mjs`, quién `todos`, motivo «cada puesto declara SUS retiradas en RETIRADAS_A_PROPOSITO, una línea con ticket, fecha y recuento; el resto del fichero sigue siendo de S3», y regenerar (`node scripts/carriles.mjs generar`). Decisión de Javier en SCRUM-1967 c.23439 («pide a S0 la excepción de carril y lo hace J4»), aceptada por el orquestador de Luis por delegación del fundador (SCRUM-1656 c.21978) el 11-dic-2026. Se agota con ese PR; el resto del fichero sigue siendo de S0",
       "ticket": "SCRUM-1967",
-      "linea": 318
+      "linea": 319
     },
     {
       "patron": "scripts/_suelo-contra-main.mjs",
@@ -2035,7 +2042,7 @@
       ],
       "motivo": "cada puesto declara SUS retiradas en `RETIRADAS_A_PROPOSITO`, una línea con ticket, fecha y recuento; el resto del fichero sigue siendo de S3. Decisión de Javier en SCRUM-1967 c.23439; S0 autorizó esta fila en §3.4 (PR #3654, 11-dic-2026)",
       "ticket": "SCRUM-1967",
-      "linea": 319
+      "linea": 320
     }
   ]
 }

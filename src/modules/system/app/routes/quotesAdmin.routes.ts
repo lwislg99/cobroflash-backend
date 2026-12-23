@@ -34,6 +34,7 @@ import { suggestMaintenance } from '../../../maintenance/domain/maintenance.serv
 import { isFlagEnabled } from '../../../../core/flags';
 import { getDeliveryStatus } from '../../../messaging/domain/whatsappLog.service';
 import { correoDelPresupuesto } from '../../../quotes/domain/correoDelPresupuesto'; // SCRUM-2155
+import { whatsappDelPresupuestoSalio } from '../../../quotes/domain/whatsappDelPresupuesto'; // SCRUM-2155
 import { recordCustomerEvent } from '../../customerEvents.service';
 import { sendTechQuoteApprovedEmail } from '../../../messaging/domain/merchantNotifications';
 // SCRUM-477: un aviso que no sale deja constancia -- y sin poder tumbar la operacion.
@@ -1103,6 +1104,8 @@ router.get('/:id', async (req, res) => {
     const waDelivery = await getDeliveryStatus(req.merchantId, 'quote', id);
     // SCRUM-2155 y SCRUM-1558 b: si salió por correo, y qué fue del último intento.
     const { correoEnviado, ultimoCorreo } = await correoDelPresupuesto(req.merchantId!, id);
+    // SCRUM-2155: si ALGÚN WhatsApp salió; `waDelivery` es solo el último.
+    const whatsappEnviado = await whatsappDelPresupuestoSalio(req.merchantId!, id);
 
     // A15.1 (MANT-1, tras flag): en un presupuesto ACEPTADO cuya línea matchea
     // una categoría mantenible del gremio, el detalle ofrece el toggle "Crear
@@ -1160,7 +1163,7 @@ router.get('/:id', async (req, res) => {
     } catch (e) {
       console.error('[GET /admin/quotes/:id] albaranOrigen:', (e as Error)?.message);
     }
-    const cuerpo = { ...detail, firmaConTrazo, waDelivery, correoEnviado, ultimoCorreo, asignados, ...(albaranOrigen ? { albaranOrigen } : {}), ...(maintenance ? { maintenance } : {}) };
+    const cuerpo = { ...detail, firmaConTrazo, waDelivery, whatsappEnviado, correoEnviado, ultimoCorreo, asignados, ...(albaranOrigen ? { albaranOrigen } : {}), ...(maintenance ? { maintenance } : {}) };
     return res.json(veEconomiaDelNegocio(req.userRole) ? cuerpo : sinCosteEnDocumento(cuerpo as unknown as Record<string, unknown>));
   } catch (err: any) {
     console.error('[GET /admin/quotes/:id]', err);

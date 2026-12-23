@@ -249,6 +249,9 @@ const BORRADOS_DECLARADOS = [
   // foto del parte — acción MANUAL del profesional sobre una foto de SU parte en borrador
   // (`DELETE /admin/partes/:id/fotos/:fotoId`, con el candado del contenido), sin cron ni trial.
   'src/modules/jobs/app/routes/partes.routes.ts::attachment.deleteMany#1',
+  // SCRUM-1688 · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es la reserva que la
+  // propia petición acaba de crear al pulsar «Enviar por WhatsApp» en un parte: se quita al resolverse.
+  'src/modules/jobs/domain/parteWhatsApp.service.ts::whatsAppMessage.deleteMany#1',
   // SCRUM-1974 · CONTESTADA: NO se dispara al vencer la prueba ni por inactividad. Es «Quitar» de una
   // foto que cuelga del TRABAJO — acción MANUAL del profesional, con confirmación, sobre una foto de SU
   // trabajo (`DELETE /admin/jobs/:id/fotos/:fotoId`, `findTrabajo`), sin cron ni trial.
@@ -272,6 +275,7 @@ const MONTAJES_DECLARADOS = [
   'src/app.ts::POST /quote/create',
   'src/modules/jobs/app/routes/albaranes.routes.ts::POST /:id/enviar-para-firmar',
   'src/modules/jobs/app/routes/albaranes.routes.ts::POST /:id/enviar-whatsapp',
+  'src/modules/jobs/app/routes/partes.routes.ts::POST /:id/enviar-whatsapp', // SCRUM-1688 · el gemelo del albarán
 ];
 
 // Suelos. No son redondos por gusto: hoy hay 5 avisos y 95 rutas de escritura, y el margen deja

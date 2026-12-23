@@ -37,6 +37,7 @@ const presupuesto = (extra) => ({
   firmaConTrazo: false, albaranOrigen: { elegible: false }, decision: { acceptedAt: '2026-12-09T10:00:00Z', decisionChannel: 'backoffice', paymentTerms: 'FIFTY_FIFTY' }, ...extra,
 });
 const sinDecidir = { acceptedAt: null, rejectedAt: null, paymentTerms: 'FIFTY_FIFTY' };
+const correo = (status) => ({ status, at: '2026-12-21T09:00:00Z' });
 const COBRADA = { id: 9, number: 'F260001', status: 'paid', total: '163.35', currency: 'EUR', createdAt: '2026-12-10T10:00:00Z' };
 const SIN_TRAMOS = { decision: { acceptedAt: '2026-12-09T10:00:00Z', decisionChannel: 'backoffice', paymentTerms: 'MANUAL' }, billingPlan: [], nextStage: null };
 // El cuarto elemento (trozo ③) es el rótulo que se pulsa antes de la foto.
@@ -50,6 +51,13 @@ const CASOS = [
   ['presupuesto-caducado', 'quotes-detail', presupuesto({ status: 'expired', decision: sinDecidir })],
   ['presupuesto-pendiente-de-aprobar', 'quotes-detail', presupuesto({ status: 'pending_approval', decision: sinDecidir })],
   ['presupuesto-borrador-sin-telefono', 'quotes-detail', presupuesto({ status: 'draft', decision: sinDecidir, customer: cliente({ phone: null, tieneNumeroDeContacto: false }) })],
+  // SCRUM-2155t · qué fue del correo.
+  ['correo-enviado', 'quotes-detail', presupuesto({ status: 'sent', decision: sinDecidir, correoEnviado: true, ultimoCorreo: correo('aceptado_sin_confirmacion') })],
+  ['correo-entregado-y-whatsapp', 'quotes-detail', presupuesto({ status: 'sent', decision: sinDecidir, correoEnviado: true, ultimoCorreo: correo('entregado'), waDelivery: { status: 'delivered', at: '2026-12-22T10:00:00Z' } })],
+  ['correo-rebotado', 'quotes-detail', presupuesto({ status: 'sent', decision: sinDecidir, correoEnviado: false, ultimoCorreo: correo('rebotado') })],
+  ['correo-rebotado-y-whatsapp', 'quotes-detail', presupuesto({ status: 'sent', decision: sinDecidir, correoEnviado: true, ultimoCorreo: correo('rebotado'), waDelivery: { status: 'delivered', at: '2026-12-22T10:00:00Z' } })],
+  ['correo-no-enviado', 'quotes-detail', presupuesto({ status: 'draft', decision: sinDecidir, correoEnviado: false, ultimoCorreo: correo('fallo_envio') })],
+  ['correo-sin-ninguno', 'quotes-detail', presupuesto({ status: 'sent', decision: sinDecidir, correoEnviado: false, ultimoCorreo: null })],
   ['factura-sin-telefono-ni-correo', 'invoice-detail', factura({ customer: cliente({ phone: null, email: null, tieneNumeroDeContacto: false }) })],
   ['factura-cobrada-sin-enviar', 'invoice-detail', factura({ status: 'paid', paidAt: '2026-12-12T10:00:00Z', paidVia: 'transfer' })],
   ['factura-anulada', 'invoice-detail', factura({ status: 'annulled' })],
