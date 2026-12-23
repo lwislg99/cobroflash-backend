@@ -77,6 +77,15 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // es lo mas importante que este inventario declara.
   'scrum324-cadena-hasta-el-libro.test.mjs': 2,
   'scrum244-supresion-y-anonimizado.test.mjs': 1,
+  // SCRUM-2158: dos empresas suprimidas seguidas. Lo que vigila es el índice ÚNICO de `merchants.email`,
+  // y solo lo hace cumplir el motor. Su mitad sin base (qué campos son únicos, leídos del esquema) corre
+  // siempre en el mismo fichero.
+  'scrum2158-correo-al-suprimir.test.mjs': 1,
+  // SCRUM-2167: los empleados y la dirección web. Mismo motivo: dos índices únicos que solo cumple el motor.
+  'scrum2167-suprimir-empleados.test.mjs': 1,
+  // SCRUM-2172: la sesión de antes, contra la app real, y que un fallo a mitad se deshaga entero. Que una
+  // transacción se deshaga solo lo sabe el motor. Qué filas se piden caducar corre siempre, en el mismo fichero.
+  'scrum2172-cerrar-accesos-al-suprimir.test.mjs': 2,
   // SCRUM-914: los equipos del cliente en el borrado y en el anonimizado. Necesitan banco porque lo
   // que vigilan son las FK RESTRICT de `equipments`, y ésas sólo las hace cumplir el motor.
   'scrum914-equipos-borrado-y-anonimizado.test.mjs': 2,
@@ -424,6 +433,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // y la duena sin cambios. Necesitan banco porque de quien es el presupuesto lo contesta la consulta de
   // la puerta, y eso es Postgres. Los tres casos AST corren siempre.
   'scrum1582-el-tecnico-y-el-adjunto-ajeno.test.mjs': 3,
+  // SCRUM-2086b: el aviso de lo ya facturado, por la RUTA y con la factura de varios trabajos sembrada en las tablas.
+  // Necesitan banco porque lo que vigilan es que las consultas encuentran los albaranes de la misma factura y que un
+  // Decimal que ha pasado por la base se reparte al centimo. La logica, con la base doblada, va en scrum2086.
+  'scrum2086b-aviso-ya-facturado-postgres.test.mjs': 2,
   // SCRUM-1599f (primer lote del diseño B de SCRUM-1599, c.20715): cuatro que hasta aquí SÓLO
   // corrían con `QA_DB_TEST=1` (staging) y que CI saltaba sin que nadie lo viera. Conservan
   // staging y ganan éste como segundo destino, con `_banco-libro.mjs`. Necesitan banco porque lo
@@ -558,6 +571,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // (con banco desechable)»: medido en el job 157042758886 del PR #3764, ✔ en 413 ms. Los casos con la base en
   // memoria (incluidas las trampas de otro cliente, otro comercio y otro tipo) corren siempre.
   'scrum2113-fotos-al-borrar-cliente.test.mjs': 1,
+  // SCRUM-2042: el canje de un enlace que llega con la suspensión del operario a medias. Banco porque lo que mide es
+  // el bloqueo de la fila: que la segunda escritura espere y vuelva a mirar el estado lo hace Postgres, no un doble.
+  // Sólo el desechable (LIBRO_PG_URL): crea y borra un merchant. Los 8 casos en memoria corren siempre.
+  'scrum2042-suspendido-no-entra.test.mjs': 1,
 });
 const TOTAL_DECLARADO = Object.values(GATEADOS_DECLARADOS).reduce((a, b) => a + b, 0);
 

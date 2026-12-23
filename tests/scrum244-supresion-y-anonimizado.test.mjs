@@ -156,12 +156,13 @@ function doblarCliente(diario, impl = {}) {
   // ⚠️ Se deriva el DOBLE, no la EXPECTATIVA: los `assert.deepEqual(res.body.redactados, …)` siguen
   // escritos a mano. Derivar también lo esperado haría el test tautológico —cuadraría solo— y
   // dejaría de avisar el día que cambie QUÉ se redacta, que es lo que hay que vigilar.
-  const modelos = [...new Set([...Object.keys(CAMPOS_PERSONALES), 'auditLog'])];
-  const original = {};
+  const modelos = [...new Set([...Object.keys(CAMPOS_PERSONALES), 'auditLog', 'authSession'])];
+  const original = { $transaction: prisma.$transaction };
+  prisma.$transaction = async (f) => f(prisma); // SCRUM-2172 · sin esto, la transacción iría al cliente REAL
   for (const m of modelos) {
     original[m] = prisma[m];
     const doble = {};
-    for (const op of ['findUnique', 'updateMany', 'create']) {
+    for (const op of ['findUnique', 'findMany', 'updateMany', 'create']) {
       doble[op] = async (args) => {
         diario.push(`${m}.${op}`);
         const f = impl[`${m}.${op}`];
@@ -175,7 +176,7 @@ function doblarCliente(diario, impl = {}) {
       `🔴 no se ha podido sustituir «${m}» del cliente: la ruta usaria el cliente REAL, cuya URL ` +
       'apunta a produccion. Se para aqui a proposito.');
   }
-  return () => { for (const m of modelos) prisma[m] = original[m]; };
+  return () => { for (const m of Object.keys(original)) prisma[m] = original[m]; };
 }
 
 test('SCRUM-244 · 🔴 con el flag APAGADO la ruta responde 404 y no consulta nada', async () => {
@@ -230,6 +231,10 @@ test('SCRUM-244 · con el nombre escrito: ANOTA primero y redacta despues, en es
     'whatsAppMessage.updateMany': async () => ({ count: 4 }),
     // SCRUM-914: y el nombre y el número de serie de cada equipo del cliente (la fila se conserva).
     'equipment.updateMany': async () => ({ count: 6 }),
+    // SCRUM-2167 · los empleados: se leen y se escriben de uno en uno.
+    'authSession.updateMany': async () => ({ count: 2 }), // SCRUM-2172
+    'teamMember.findMany': async () => [{ id: 1 }, { id: 2 }],
+    'teamMember.updateMany': async () => ({ count: 1 }),
   });
   try {
     const res = resFalso();
@@ -243,7 +248,7 @@ test('SCRUM-244 · con el nombre escrito: ANOTA primero y redacta despues, en es
     // SCRUM-497: escrito a mano A PROPÓSITO (ver `doblarCliente`). Si mañana cambia QUÉ se redacta,
     // este aserto tiene que caer y obligar a mirarlo — derivarlo lo volvería tautológico.
     assert.deepEqual(res.body.redactados, [
-      { modelo: 'merchant', filas: 1 }, { modelo: 'customer', filas: 3 }, { modelo: 'emailMessage', filas: 5 },
+      { modelo: 'merchant', filas: 1 }, { modelo: 'teamMember', filas: 2 }, { modelo: 'customer', filas: 3 }, { modelo: 'emailMessage', filas: 5 },
       { modelo: 'customerSite', filas: 2 },
       { modelo: 'conexionIa', filas: 1 },
       { modelo: 'whatsAppMessage', filas: 4 },

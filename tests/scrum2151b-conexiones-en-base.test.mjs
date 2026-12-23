@@ -31,6 +31,13 @@ process.env.CONEXIONES_CLAVE_INCLUIDA = 'clave-falsa-incluida-2222222222222222';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
+    // Sin la empresa en el filtro, suprimir una le quita la clave a todas (regla 2).
+    fichero: 'src/modules/system/domain/supresionMerchant.service.ts',
+    de: "await tx.conexionIa.updateMany({ where: { merchantId }, data: { claveCifrada: null, estado: 'rechazada' } });",
+    a: "await tx.conexionIa.updateMany({ where: {}, data: { claveCifrada: null, estado: 'rechazada' } });",
+    cae: 'borrar o suprimir una empresa se lleva su clave y no la de otra',
+  },
+  {
     // La clave vuelve a la exportación: el modelo entra solo, derivado del esquema.
     fichero: 'src/modules/exports/domain/portabilidadCompleta.ts',
     de: "  conexionIa: 'la clave de IA de la empresa, aunque cifrada, es una credencial y no un dato',",
@@ -350,25 +357,33 @@ test('SCRUM-2151b · POSTGRES · borrar o suprimir una empresa se lleva su clave
     assert.equal(await prisma.merchant.count({ where: { id: a.id } }), 0, 'control: la empresa se ha borrado');
     assert.deepEqual([await prisma.conexionIa.count({ where: { merchantId: a.id } }), await prisma.usoIa.count({ where: { merchantId: a.id } })], [0, 0]);
 
-    // La fila de `merchants` no se redacta aquí: la redacción pone el mismo correo a todas y `email` es único, así
-    // que chocaría con otra prueba que suprima a la vez en este banco.
-    const sinSuFila = new Proxy(prisma, { get: (p, k) => (k === 'merchant' ? { updateMany: async () => ({ count: 1 }) } : p[k]) });
-    const r = await suprimirMerchant({ merchantId: b.id, actor: { tipo: 'sistema' }, db: sinSuFila });
+    // Todo va en UNA transacción (SCRUM-2172) y la clave es lo PRIMERO. Si otro paso falla se deshace entera:
+    // la empresa sigue como estaba, clave incluida, y no queda medio suprimida.
+    const orden = [];
+    const conPasoRoto = new Proxy(prisma, {
+      get: (p, k) => (k !== '$transaction' ? p[k] : (fn) => p.$transaction((tx) => fn(new Proxy(tx, {
+        get: (t, modelo) => {
+          orden.push(modelo);
+          return modelo === 'customer' ? { updateMany: async () => { throw new Error('paso roto'); } } : t[modelo];
+        },
+      })))),
+    });
+    const antes = await prisma.merchant.findUnique({ where: { id: b.id } });
+    await assert.rejects(suprimirMerchant({ merchantId: b.id, actor: { tipo: 'sistema' }, db: conPasoRoto }), /paso roto/);
+    assert.equal(orden[0], 'conexionIa', 'la clave no es lo primero que se quita');
+    assert.ok(orden.includes('merchant'), 'control: antes del fallo ya se había tapado algo');
+    assert.equal((await conexionesEnBase(prisma).leer(b.id)).claveCifrada, `v1.${b.id}`);
+    assert.deepEqual(await prisma.merchant.findUnique({ where: { id: b.id } }), antes, 'la empresa ha quedado medio suprimida');
+
+    const r = await suprimirMerchant({ merchantId: b.id, actor: { tipo: 'sistema' }, db: prisma });
     assert.equal(r.ok, true, r.motivo);
     // La supresión redacta y no borra filas (SCRUM-497): lo que no puede quedar es la clave, ni encendida.
     const deB = await conexionesEnBase(prisma).leer(b.id);
     assert.notEqual(deB.claveCifrada, `v1.${b.id}`);
-    assert.notEqual(deB.estado, 'activa');
+    assert.equal(deB.estado, 'rechazada');
 
-    // Si otro paso falla, la clave ya no está: la incluida tampoco sigue encendida.
-    for (const c_ of [{ origen: 'propia', proveedor: 'gemini', claveCifrada: `v1.otra.${b.id}` }, { origen: 'incluida', proveedor: 'gemini', claveCifrada: null }]) {
-      await conexionesEnBase(prisma).guardar(b.id, c_);
-      const roto = new Proxy(prisma, { get: (p, k) => (k === 'customer' ? { updateMany: async () => { throw new Error('paso roto'); } } : k === 'merchant' ? { updateMany: async () => ({ count: 1 }) } : p[k]) });
-      await assert.rejects(suprimirMerchant({ merchantId: b.id, actor: { tipo: 'sistema' }, db: roto }), /paso roto/);
-      const queda = await conexionesEnBase(prisma).leer(b.id);
-      assert.deepEqual([queda.claveCifrada, queda.estado], [null, 'rechazada'], `${c_.origen}: tras el fallo sigue viva`);
-    }
-
+    // La otra empresa conserva la suya, y encendida.
+    assert.equal((await conexionesEnBase(prisma).leer(c.id)).estado, 'activa');
     assert.equal((await conexionesEnBase(prisma).leer(c.id)).claveCifrada, `v1.${c.id}`);
   })));
 });

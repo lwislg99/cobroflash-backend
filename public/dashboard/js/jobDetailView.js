@@ -69,6 +69,19 @@ const TEXTOS_ELIMINAR_TRABAJO = Object.freeze({
   }),
 });
 
+// ── SCRUM-2127b · ARCHIVAR EL TRABAJO (la pantalla; el servidor es #3787) ───────────────────────────────
+// Los rótulos (T6) los firmó el fundador; el resto, el orquestador con la delegación. Literales.
+const TEXTOS_ARCHIVAR_TRABAJO = Object.freeze({
+  archivar: 'Archivar', // APROBADO por el fundador, SCRUM-2006 comentario 23354 (T6)
+  desarchivar: 'Desarchivar', // APROBADO por el fundador, SCRUM-2006 comentario 23354 (T6)
+  confirmar: '¿Archivar este trabajo? Dejará de salir en tu lista. Podrás desarchivarlo cuando quieras.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  aviso: 'Trabajo archivado. No sale en tu lista de trabajos.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  archivado: 'Trabajo archivado.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  desarchivado: 'Trabajo desarchivado.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  errorArchivar: 'No se pudo archivar el trabajo. Inténtalo de nuevo.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+  errorDesarchivar: 'No se pudo desarchivar el trabajo. Inténtalo de nuevo.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+});
+
 // ── S2 · SCRUM-1768 (vuelta 2, c.22113) · LA FICHA DEL TRABAJO, POR PESTAÑAS ─────────────────────────
 //
 // Las pestañas SON las secciones que ya existen (Lo que falta · Partes · Albaranes · Facturas · El trabajo):
@@ -1459,6 +1472,56 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         emitir: (cuerpo) => apiRequest(`/admin/jobs/${job.id}/facturar`, { method: 'POST', body: JSON.stringify(cuerpo) }),
       });
     });
+  }
+
+  // ── SCRUM-2127b · «ARCHIVAR» Y EL AVISO CON «DESARCHIVAR» ────────────────────────────────────────
+  // Archivar es una cuestión de VISTA: saca el trabajo de la lista y nada más (ni estado, ni dinero, ni
+  // documentos). Vale en cualquier estado. Las dos rutas son SOLO de admin; a otro rol no se le ofrece el
+  // botón, porque a su 403 no le sirve «Inténtalo de nuevo». El aviso sí lo ve: es cierto para él también.
+  const puedeArchivar = window.appUserRole === 'admin'; // SCRUM-2127b · solo el jefe
+  let archivando = false; // `disabled` solo no basta (SCRUM-1780)
+  const cambiarArchivoDelTrabajo = async (archivar, boton) => {
+    if (archivando) return;
+    if (archivar && !window.confirm(TEXTOS_ARCHIVAR_TRABAJO.confirmar)) return;
+    archivando = true;
+    boton.disabled = true;
+    try {
+      await apiRequest(`/admin/jobs/${job.id}/${archivar ? 'archivar' : 'desarchivar'}`, { method: 'POST' });
+      showToast(archivar ? TEXTOS_ARCHIVAR_TRABAJO.archivado : TEXTOS_ARCHIVAR_TRABAJO.desarchivado);
+      refresh();
+    } catch (err) {
+      // Un POST vencido es «no sé si llegó» (SCRUM-459): la ficha se vuelve a leer del servidor.
+      if (err && err.incierto) { refresh(); return; }
+      archivando = false;
+      boton.disabled = false;
+      setStatus('error', mensajeParaPersona(err, archivar ? TEXTOS_ARCHIVAR_TRABAJO.errorArchivar : TEXTOS_ARCHIVAR_TRABAJO.errorDesarchivar));
+    }
+  };
+  if (job.archivedAt) {
+    const avisoArchivado = document.createElement('div');
+    avisoArchivado.className = 'alert info job-archivado';
+    avisoArchivado.setAttribute('data-archivo', 'aviso');
+    const textoArchivado = document.createElement('span');
+    textoArchivado.textContent = TEXTOS_ARCHIVAR_TRABAJO.aviso;
+    avisoArchivado.appendChild(textoArchivado);
+    if (puedeArchivar) {
+      const desarchivarBtn = document.createElement('button');
+      desarchivarBtn.type = 'button';
+      desarchivarBtn.className = 'btn-secondary btn-sm job-toolbar-btn-44';
+      desarchivarBtn.setAttribute('data-archivo', 'desarchivar');
+      desarchivarBtn.textContent = TEXTOS_ARCHIVAR_TRABAJO.desarchivar;
+      desarchivarBtn.addEventListener('click', () => cambiarArchivoDelTrabajo(false, desarchivarBtn));
+      avisoArchivado.appendChild(desarchivarBtn);
+    }
+    page.insertBefore(avisoArchivado, cuerpo);
+  } else if (puedeArchivar) {
+    const archivarBtn = document.createElement('button');
+    archivarBtn.type = 'button';
+    archivarBtn.className = 'btn-ghost btn-sm job-toolbar-btn-44';
+    archivarBtn.setAttribute('data-archivo', 'archivar');
+    archivarBtn.textContent = TEXTOS_ARCHIVAR_TRABAJO.archivar;
+    archivarBtn.addEventListener('click', () => cambiarArchivoDelTrabajo(true, archivarBtn));
+    enCabecera('btnArchivarTrabajo', archivarBtn);
   }
 
   // ── SCRUM-2007b · «ELIMINAR TRABAJO» (T3) ───────────────────────────────────────────────────────

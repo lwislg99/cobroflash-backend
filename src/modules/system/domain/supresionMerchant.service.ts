@@ -15,12 +15,14 @@
 // ⚠️ La ruta que llama aquí va tras `MERCHANT_DELETE_ENABLED` (OFF por defecto): esto se
 // construye, no se enciende.
 import { recordAuditOrThrow, type ActorAudit } from '../audit.service';
-import { planDeAnonimizado, redaccionesPara, tocaIntocables, CAMPOS_PERSONALES } from './anonimizarMerchant';
+import { planDeAnonimizado, redaccionesPara, seRedactaFilaAFila, tocaIntocables, CAMPOS_PERSONALES } from './anonimizarMerchant';
 
 export interface ResultadoSupresion {
   ok: boolean;
   anotadoAntes: boolean;
   redactados: { modelo: string; filas: number }[];
+  /** SCRUM-2172 · sesiones y enlaces que aún no habían caducado y se han cerrado. */
+  accesosCerrados?: number;
   motivo?: string;
 }
 
@@ -77,27 +79,56 @@ export async function suprimirMerchant(params: {
     return { ok: false, anotadoAntes: false, redactados: [], motivo: `no se pudo dejar constancia: ${err?.message ?? err}` };
   }
 
-  // ── ②a LO PRIMERO, LA CONEXIÓN DE IA (SCRUM-2151). Es una credencial viva: si después falla otro paso, ya
-  // no está. Y se apaga, para que tampoco siga la incluida, que no tiene clave que quitar. No se borra la
-  // fila: la supresión redacta, no borra (SCRUM-497).
-  await db.conexionIa.updateMany({ where: { merchantId }, data: { claveCifrada: null, estado: 'rechazada' } });
-
-  // ── ② REDACTAR. Solo los campos elegidos, y con la red de los intocables. ────────────────
+  // ── ② LA RED, antes de escribir nada: solo los campos elegidos, y ningún intocable. ───────
   const redactados: { modelo: string; filas: number }[] = [];
   for (const modelo of Object.keys(CAMPOS_PERSONALES)) {
-    const data = redaccionesPara(modelo);
-    if (!data) continue;
-    const prohibidos = tocaIntocables(data);
+    const prohibidos = tocaIntocables(redaccionesPara(modelo) ?? {});
     if (prohibidos.length) {
       return {
         ok: false, anotadoAntes: true, redactados,
         motivo: `la redacción de «${modelo}» tocaría ${prohibidos.join(', ')}: lo sellado no se toca (regla 29)`,
       };
     }
-    const where = modelo === 'merchant' ? { id: merchantId } : { merchantId };
-    const r = await db[modelo].updateMany({ where, data });
-    redactados.push({ modelo, filas: r?.count ?? 0 });
   }
 
-  return { ok: true, anotadoAntes: true, redactados };
+  // ── ③ REDACTAR Y CERRAR LAS PUERTAS, todo o nada (SCRUM-2172). ────────────────────────────
+  //
+  // En UNA transacción: si algo falla a mitad, la empresa no queda medio tapada ni con las sesiones
+  // vivas. La anotación de ① va FUERA a propósito: el intento queda en el rastro aunque esto se deshaga.
+  const accesosCerrados = await db.$transaction(async (tx: any): Promise<number> => {
+    // LO PRIMERO, LA CONEXIÓN DE IA (SCRUM-2151): es una credencial viva. Se quita la clave y se apaga, para
+    // que tampoco siga la incluida, que no tiene clave que quitar. La fila se queda: la supresión redacta, no
+    // borra (SCRUM-497).
+    await tx.conexionIa.updateMany({ where: { merchantId }, data: { claveCifrada: null, estado: 'rechazada' } });
+
+    for (const modelo of Object.keys(CAMPOS_PERSONALES)) {
+      const where = modelo === 'merchant' ? { id: merchantId } : { merchantId };
+      if (seRedactaFilaAFila(modelo)) {
+        // SCRUM-2167 · un campo único y obligatorio no puede llevar el mismo valor en dos filas.
+        const filas = await tx[modelo].findMany({ where, select: { id: true } });
+        let escritas = 0;
+        for (const { id } of filas) {
+          const una = await tx[modelo].updateMany({ where: { ...where, id }, data: redaccionesPara(modelo) });
+          escritas += una?.count ?? 0;
+        }
+        redactados.push({ modelo, filas: escritas });
+        continue;
+      }
+      const r = await tx[modelo].updateMany({ where, data: redaccionesPara(modelo) });
+      redactados.push({ modelo, filas: r?.count ?? 0 });
+    }
+
+    // Todo lo que hoy dejaría entrar: las sesiones y los enlaces, los de acceso (y su código, que sale del
+    // enlace) y los de invitación; del dueño y de los empleados. Se CADUCAN y no se borran: la supresión no
+    // borra filas. Un segundo atrás, porque una sesión que caduca en este mismo instante aún se da por buena.
+    // DESPUÉS de tapar los correos, para que no quepa pedir un enlace nuevo entre medias.
+    const ahora = new Date();
+    const accesos = await tx.authSession.updateMany({
+      where: { merchantId, expiresAt: { gt: ahora } },
+      data: { expiresAt: new Date(ahora.getTime() - 1000) },
+    });
+    return accesos?.count ?? 0;
+  });
+
+  return { ok: true, anotadoAntes: true, redactados, accesosCerrados };
 }

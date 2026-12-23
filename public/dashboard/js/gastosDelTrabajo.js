@@ -20,13 +20,13 @@
 
 /**
  * LOS TEXTOS, firmados. Uso nº35 de la delegación (SCRUM-1656 c.23140, letra intacta) y nº36
- * (c.23144, el pie del jefe). Ninguno se reescribe aquí: un cambio de letra es una firma nueva.
+ * (c.23144, el pie del jefe); `hacerFoto`, desde SCRUM-2045, en c.23478. Ninguno se reescribe aquí: un cambio de letra es una firma nueva.
  * Los que NO están en esta lista son textos que ya existían en el producto (se citan donde se usan).
  */
 const TEXTOS_GASTOS_DEL_TRABAJO = Object.freeze({
   boton: '+ Gasto',
   tituloModal: 'Gasto de este trabajo',
-  hacerFoto: '📷 Hacer foto del ticket',
+  hacerFoto: '📷 Foto del ticket',
   guardar: 'Guardar gasto',
   sinValorar: '○ sin valorar',
   enPresupuesto: (n) => `✓ en el presupuesto ${n}`,
