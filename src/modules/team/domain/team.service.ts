@@ -37,6 +37,12 @@ export async function createTeamMember(params: {
     where: { merchantId, email },
   });
 
+  // SCRUM-2042 · al volver a invitar a un suspendido, lo de antes no revive: solo entra con el enlace
+  // nuevo. Alcanza también a los que se suspendieron cuando sus enlaces no se borraban.
+  if (existing?.status === 'suspended') {
+    await borrarSusAccesos(existing.id);
+  }
+
   let member;
   if (existing) {
     member = await prisma.teamMember.update({
@@ -78,12 +84,28 @@ export async function suspendTeamMember(id: number, merchantId: number) {
   const member = await prisma.teamMember.findFirst({ where: { id, merchantId } });
   if (!member) throw new Error('member_not_found');
 
-  // Invalidar todas sus sesiones activas
-  await prisma.authSession.deleteMany({ where: { teamMemberId: id, type: 'session' } });
+  // SCRUM-2042 · el ESTADO se escribe primero: así un canje simultáneo espera por la fila y ve la
+  // suspensión, y el que acabó antes ya dejó su sesión a la vista del borrado (`abrirSesionDesde`).
+  const [suspendido] = await prisma.$transaction([
+    prisma.teamMember.update({ where: { id }, data: { status: 'suspended' } }),
+    borrarSusAccesos(id),
+  ]);
+  return suspendido;
+}
 
-  return prisma.teamMember.update({
-    where: { id },
-    data: { status: 'suspended' },
+/**
+ * SCRUM-2042 · Todo lo que hoy dejaría entrar a este operario: sus sesiones y sus enlaces sin gastar,
+ * los de acceso (y su código, que sale del enlace) y los de invitación. Los ya gastados se quedan.
+ */
+function borrarSusAccesos(teamMemberId: number) {
+  return prisma.authSession.deleteMany({
+    where: {
+      teamMemberId,
+      OR: [
+        { type: 'session' },
+        { type: 'magic_link', usedAt: null },
+      ],
+    },
   });
 }
 
