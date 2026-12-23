@@ -18,29 +18,23 @@ import { aprobacionesDeMicrocopy } from './_microcopy-aprobada.mjs';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const vuelo = vigilarRed();
 const espera = () => vuelo.enCalma();
-const PANTALLA = 'public/dashboard/js/importadorCatalogo.js';
 
-const T1 = 'SCRUM-2185b · ① nace sin respuesta y sin marcar; solo viaja lo marcado, con el antes y el después vistos';
-const T2 = 'SCRUM-2185b · ② importar no repite lo que ya está, y con «Lo que yo pago» lo nuevo no entra';
-const T3 = 'SCRUM-2185b · ③ un archivo solo con el coste actualiza sin preguntar, y no pide revisar las columnas';
-const T4 = 'SCRUM-2185b · ④ deshacer pregunta antes, y dice cuántos se quedan como están';
-const T5 = 'SCRUM-2185b · ⑤ si falla, lo dice donde toca y no da nada por hecho';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // Las casillas nacen marcadas: actualizar todo sin que nadie lo haya pedido.
-    fichero: PANTALLA, de: 'class="imp-ya-casilla" data-ya-id', a: 'checked class="imp-ya-casilla" data-ya-id', cae: T1 },
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'class="imp-ya-casilla" data-ya-id', a: 'checked class="imp-ya-casilla" data-ya-id', cae: 'SCRUM-2185b · ① nace sin respuesta y sin marcar; solo viaja lo marcado, con el antes y el después vistos' },
   { // Se manda todo, no lo marcado.
-    fichero: PANTALLA, de: 'c.productos.filter(function (p) { return est.marcados[p.id]; })', a: 'c.productos.slice()', cae: T1 },
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'c.productos.filter(function (p) { return est.marcados[p.id]; })', a: 'c.productos.slice()', cae: 'SCRUM-2185b · ① nace sin respuesta y sin marcar; solo viaja lo marcado, con el antes y el después vistos' },
   { // Lo que casa por el código, con otro nombre, entraría repetido.
-    fichero: PANTALLA, de: 'cuerpo.excluidas = filasQueNoEntran();', a: 'cuerpo.excluidas = [];', cae: T2 },
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'cuerpo.excluidas = filasQueNoEntran();', a: 'cuerpo.excluidas = [];', cae: 'SCRUM-2185b · ② importar no repite lo que ya está, y con «Lo que yo pago» lo nuevo no entra' },
   { // Lo que se paga entraría como precio de venta.
-    fichero: PANTALLA, de: 'if (est.comp.precioEs !== null) cuerpo.precioEs = est.comp.precioEs;', a: '', cae: T2 },
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'if (est.comp.precioEs !== null) cuerpo.precioEs = est.comp.precioEs;', a: '', cae: 'SCRUM-2185b · ② importar no repite lo que ya está, y con «Lo que yo pago» lo nuevo no entra' },
   { // «Falta el precio» a un archivo que no lo necesita.
-    fichero: PANTALLA, de: ' && !est.compPendiente && !hayYaEstan());', a: ');', cae: T3 },
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: ' && !est.compPendiente && !hayYaEstan());', a: ');', cae: 'SCRUM-2185b · ③ un archivo solo con el coste actualiza sin preguntar, y no pide revisar las columnas' },
   { // Un segundo sitio cambió el precio y no se cuenta.
-    fichero: PANTALLA, de: "d.noDevueltos ? YA.noDevueltos(d.noDevueltos) : ''", a: "''", cae: T4 },
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: "d.noDevueltos ? YA.noDevueltos(d.noDevueltos) : ''", a: "''", cae: 'SCRUM-2185b · ④ deshacer pregunta antes, y dice cuántos se quedan como están' },
   { // El fallo de deshacer se calla.
-    fichero: PANTALLA, de: 'else errorYaEstan(YA.noDeshace);', a: 'else errorYaEstan(\'\');', cae: T5 },
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'else errorYaEstan(YA.noDeshace);', a: 'else errorYaEstan(\'\');', cae: 'SCRUM-2185b · ⑤ si falla, lo dice donde toca y no da nada por hecho' },
 ];
 
 const D = '../dist/modules/system/domain/importadorCatalogo';
@@ -160,7 +154,7 @@ test('SCRUM-2185b · ⓪ todos los textos constan en su ficha firmada', async ()
   assert.deepEqual(dichos.filter((t) => !ficha.literales.includes(t)), [], '🔴 textos sin firma');
 });
 
-test(T1, async () => {
+test('SCRUM-2185b · ① nace sin respuesta y sin marcar; solo viaja lo marcado, con el antes y el después vistos', async () => {
   const b = await abrir(TARIFA);
   const { body } = b;
   assert.equal(seVe(body, '#imp-ya'), true, '🔴 no sale el bloque de los que ya están');
@@ -213,7 +207,7 @@ test('SCRUM-2185b · ① «Marcar todos» marca los que se ven, y se desmarca ig
   assert.equal(body.querySelector('#imp-ya-actualizar').disabled, true);
 });
 
-test(T2, async () => {
+test('SCRUM-2185b · ② importar no repite lo que ya está, y con «Lo que yo pago» lo nuevo no entra', async () => {
   const b = await abrir(TARIFA);
   assert.equal(texto(b.body.querySelector('#imp-recuento')), 'Entraron 5 filas → se importarán 1 · rechazadas 0 · ignoradas 4');
   assert.equal(b.body.querySelector('#imp-importar').textContent, 'Importar 1 producto');
@@ -242,7 +236,7 @@ test(T2, async () => {
   assert.equal(ultima(d, 'ejecutar').cuerpo.precioEs, 'venta', '🔴 lo contestado no viaja al importar');
 });
 
-test(T3, async () => {
+test('SCRUM-2185b · ③ un archivo solo con el coste actualiza sin preguntar, y no pide revisar las columnas', async () => {
   const b = await abrir('Nombre;Coste\nGrifo monomando;12\nCodo cobre;raro\nLlave de paso;9');
   const { body } = b;
   assert.equal(seVe(body, '#imp-ya'), true, '🔴 un archivo solo con el coste no enseña lo que ya está');
@@ -271,7 +265,7 @@ async function actualizado(opciones) {
   return b;
 }
 
-test(T4, async () => {
+test('SCRUM-2185b · ④ deshacer pregunta antes, y dice cuántos se quedan como están', async () => {
   const b = await actualizado();
   const { body } = b;
   body.querySelector('#imp-ya-deshacer').onclick();
@@ -288,7 +282,7 @@ test(T4, async () => {
   assert.equal(b.recargas(), 2);
 });
 
-test(T5, async () => {
+test('SCRUM-2185b · ⑤ si falla, lo dice donde toca y no da nada por hecho', async () => {
   const no = (cual, error = 'internal_error', status = 500) => ({ falla: (que) => (que === cual ? { status, body: { error } } : null) });
 
   const c = await abrir(TARIFA, no('comparar'));
