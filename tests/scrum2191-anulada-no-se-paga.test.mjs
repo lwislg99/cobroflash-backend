@@ -25,7 +25,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/billing/app/routes/payBizum.routes.ts', de: '  if (await cobroDeFacturaAnulada(charge)) return res.status(404).send(documentNotFoundHtml()); // SCRUM-2191\n', a: '', cae: 'GET /pay/bizum: con la factura anulada, el 404 de siempre' },
   { fichero: 'src/modules/billing/app/routes/payMp.routes.ts', de: '  if (await cobroDeFacturaAnulada(charge)) return res.status(404).send(documentNotFoundHtml()); // SCRUM-2191\n', a: '', cae: 'GET /pay/mp: con la factura anulada no se crea preferencia' },
   { fichero: 'src/modules/billing/app/routes/receipt.routes.ts', de: "  if (ch.status !== 'paid' && (await cobroDeFacturaAnulada(ch))) {\n", a: '  if (false) {\n', cae: 'GET /recibo: con el cobro pendiente y la factura anulada, sin botones de pago' },
-  { fichero: 'src/modules/billing/domain/cobroDeFacturaAnulada.ts', de: '  if (await prisma.invoice.findFirst({ where: { ...where, status: { not: ESTADO_ANULADA } }, select: { id: true } })) return false;\n', a: '', cae: 'un cobro con otra factura viva se sigue pagando' },
+  { fichero: 'src/modules/billing/domain/cobroDeFacturaAnulada.ts', de: '  if (await prisma.invoice.findFirst({ where: { chargeId, merchantId, status: viva }, select })) return false;\n', a: '', cae: 'un cobro con otra factura viva se sigue pagando' },
 ];
 
 const comercio = () => ({

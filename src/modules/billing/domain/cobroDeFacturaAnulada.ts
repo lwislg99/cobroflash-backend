@@ -11,17 +11,16 @@
 import { prisma } from '../../../core/db/prisma';
 import { ESTADO_ANULADA } from '../../system/invoiceAdmin';
 
-/** `null` = no hay ninguna factura ahí. */
-async function anuladas(where: { merchantId: number; chargeId: number | null; quoteId?: number }): Promise<boolean | null> {
-  if (await prisma.invoice.findFirst({ where: { ...where, status: { not: ESTADO_ANULADA } }, select: { id: true } })) return false;
-  return (await prisma.invoice.findFirst({ where: { ...where, status: ESTADO_ANULADA }, select: { id: true } })) ? true : null;
-}
-
 export async function cobroDeFacturaAnulada(cobro: { id: number; merchantId: number }): Promise<boolean> {
   const { id: chargeId, merchantId } = cobro; // regla 2: siempre con el comercio del cobro
-  const directas = await anuladas({ chargeId, merchantId });
-  if (directas !== null) return directas;
-  const presupuesto = await prisma.quote.findFirst({ where: { chargeId, merchantId }, select: { id: true } });
+  const select = { id: true };
+  const viva = { not: ESTADO_ANULADA };
+  if (await prisma.invoice.findFirst({ where: { chargeId, merchantId, status: viva }, select })) return false;
+  if (await prisma.invoice.findFirst({ where: { chargeId, merchantId, status: ESTADO_ANULADA }, select })) return true;
+
+  const presupuesto = await prisma.quote.findFirst({ where: { chargeId, merchantId }, select });
   if (!presupuesto) return false;
-  return (await anuladas({ quoteId: presupuesto.id, merchantId, chargeId: null })) === true;
+  const quoteId = presupuesto.id;
+  if (await prisma.invoice.findFirst({ where: { quoteId, chargeId: null, merchantId, status: viva }, select })) return false;
+  return !!(await prisma.invoice.findFirst({ where: { quoteId, chargeId: null, merchantId, status: ESTADO_ANULADA }, select }));
 }
