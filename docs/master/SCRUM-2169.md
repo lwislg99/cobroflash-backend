@@ -2,9 +2,11 @@
 
 **Puesto:** S4 (pasado de S2, c.24316) · **Rama:** `scrum-2169-preguntar-antes-de-enviar` · 23-dic-2026
 **Skill UI:** cargada
-**Medido contra:** `origin/main` = `9cb3cecd399d295c508b2fccf010434ebc7e18a2` · 2026-12-23T18:26:51Z, con las ramas de SCRUM-1748 y SCRUM-2155c dentro
+**Medido contra:** `origin/main` = `9cb3cecd399d295c508b2fccf010434ebc7e18a2` · 2026-12-23T18:26:51Z
 A9: comprobación → `tests/scrum2169-preguntar-antes-de-enviar.test.mjs`
 Mutaciones: catálogo → `tests/scrum2169-preguntar-antes-de-enviar.test.mjs`
+
+La rama lleva dentro las de SCRUM-1748 y SCRUM-2155c, que aún no estaban en `main` al medir.
 
 ## Lo que cambia
 
