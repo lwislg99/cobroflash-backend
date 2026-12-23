@@ -37,8 +37,13 @@ const presupuesto = (extra) => ({
   firmaConTrazo: false, albaranOrigen: { elegible: false }, decision: { acceptedAt: '2026-12-09T10:00:00Z', decisionChannel: 'backoffice', paymentTerms: 'FIFTY_FIFTY' }, ...extra,
 });
 const sinDecidir = { acceptedAt: null, rejectedAt: null, paymentTerms: 'FIFTY_FIFTY' };
+const COBRADA = { id: 9, number: 'F260001', status: 'paid', total: '163.35', currency: 'EUR', createdAt: '2026-12-10T10:00:00Z' };
+const SIN_TRAMOS = { decision: { acceptedAt: '2026-12-09T10:00:00Z', decisionChannel: 'backoffice', paymentTerms: 'MANUAL' }, billingPlan: [], nextStage: null };
+// El cuarto elemento (trozo ③) es el rótulo que se pulsa antes de la foto.
 const CASOS = [
-  ['presupuesto-a-medias', 'quotes-detail', presupuesto({ invoices: [{ id: 9, number: 'F260001', status: 'paid', total: '163.35', currency: 'EUR', createdAt: '2026-12-10T10:00:00Z' }], nextStage: PLAN[1] })],
+  ['hoja-facturar-entera', 'quotes-detail', presupuesto(SIN_TRAMOS), 'Generar factura'],
+  ['hoja-facturar-segunda', 'quotes-detail', presupuesto({ invoices: [COBRADA], nextStage: PLAN[1] }), 'Generar 2ª factura'],
+  ['presupuesto-a-medias', 'quotes-detail', presupuesto({ invoices: [COBRADA], nextStage: PLAN[1] })],
   ['presupuesto-aceptado', 'quotes-detail', presupuesto()],
   ['presupuesto-borrador', 'quotes-detail', presupuesto({ status: 'draft', decision: sinDecidir })],
   ['presupuesto-rechazado', 'quotes-detail', presupuesto({ status: 'rejected', decision: { ...sinDecidir, rejectedAt: '2026-12-09T10:00:00Z', decisionChannel: 'whatsapp', rejectionReason: 'Lo dejo para después del verano' } })],
@@ -76,7 +81,7 @@ const puerto = await levantarServidor(srv, 0);
 const nav = await lanzarNavegador(puppeteer, { headless: 'new', args: ['--disable-dev-shm-usage'] });
 let mal = 0;
 try {
-  for (const [nombre, vista, datos] of CASOS) {
+  for (const [nombre, vista, datos, pulsar] of CASOS) {
     for (const ancho of [390, 1280]) {
       actual = datos;
       const pag = await nav.newPage();
@@ -87,7 +92,12 @@ try {
       const ok = await pag.waitForSelector('.detail-summary', { timeout: 10000 }).then(() => true, () => false);
       await esperarFuentes(pag);
       if (!ok) { mal++; console.log(`${nombre}-${ancho} NO PINTÓ`); }
-      await pag.screenshot({ path: path.join(SALIDA, `${nombre}-${ancho}.png`), fullPage: true });
+      if (pulsar) {
+        const hay = await pag.evaluate((t) => { const b = Array.from(document.querySelectorAll('.detail-next button')).find((x) => x.innerText.trim() === t); if (b) b.click(); return !!b; }, pulsar);
+        await new Promise((r) => setTimeout(r, 400));
+        if (!hay || !(await pag.$('.modal-overlay'))) { mal++; console.log(`${nombre}-${ancho} NO ABRE LA HOJA`); }
+      }
+      await pag.screenshot({ path: path.join(SALIDA, `${nombre}-${ancho}.png`), fullPage: !pulsar });
       console.log(`${nombre}-${ancho}`, JSON.stringify(await pag.evaluate(MIRAR)));
       await pag.close();
     }

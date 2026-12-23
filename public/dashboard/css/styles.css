@@ -3389,6 +3389,12 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
 .detail-falta .btn-sm { min-height: 44px; }
 /* Un rótulo largo («Generar 2ª factura (50% restante)») parte en dos líneas en vez de llegar al borde. */
 .presupuesto-ficha .btn-primary { white-space: normal; max-width: 100%; }
+/* SCRUM-2155 · la hoja que pregunta antes de hacer una factura. */
+.pregunta-de, .pregunta-aviso { margin: 0; font-size: 14px; line-height: 1.5; color: var(--body); overflow-wrap: anywhere; }
+.modal-body > .detail-total-amount { margin: 0; }
+.pregunta-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0 24px 20px; }
+.pregunta-acciones button { min-height: 44px; }
+@media (max-width: 639px) { .pregunta-acciones button { flex: 1 1 auto; } }
 .detail-total-label {
   font-size: 11.5px; font-weight: 700; color: var(--muted);
   text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px;
