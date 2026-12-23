@@ -14,8 +14,8 @@
 // supone: cada caso comprueba en la bitácora que hubo dos lecturas antes de la primera escritura, y en
 // qué orden se escribió.
 //
-// Además, los huecos de c.23211 ⑦ (operario y operario suspendido), MEDIDOS como control: dicen lo que
-// el código hace HOY, no lo que debería hacer (eso no está escrito en ningún sitio; ver el registro).
+// Además, los huecos de c.23211 ⑦: el operario, MEDIDO como control, y el operario suspendido, que desde
+// SCRUM-2042 ya no entra.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -103,8 +103,8 @@ function cumple(f, where) {
 
 function doblarPrisma() {
   const orig = {
-    mf: prisma.merchant.findUnique, tf: prisma.teamMember.findUnique, tu: prisma.teamMember.update,
-    sfm: prisma.authSession.findMany, sum: prisma.authSession.updateMany, sc: prisma.authSession.create,
+    mf: prisma.merchant.findUnique, tf: prisma.teamMember.findUnique, tum: prisma.teamMember.updateMany,
+    tx: prisma.$transaction, sfm: prisma.authSession.findMany, sum: prisma.authSession.updateMany, sc: prisma.authSession.create,
     sfu: prisma.authSession.findUnique, su: prisma.authSession.update,
   };
   prisma.merchant.findUnique = async ({ where }) => {
@@ -112,12 +112,16 @@ function doblarPrisma() {
     return { id: where.id };
   };
   prisma.teamMember.findUnique = async ({ where }) => copia(MIEMBROS.get(where.email) ?? null);
-  prisma.teamMember.update = async ({ where, data }) => {
-    const m = [...MIEMBROS.values()].find((x) => x.id === where.id);
+  // SCRUM-2042: el operario se admite con una escritura CONDICIONAL por estado, dentro de una transacción.
+  prisma.teamMember.updateMany = async ({ where, data }) => {
+    assert.deepEqual(Object.keys(where).sort(), ['id', 'merchantId', 'status'], 'el doble solo sabe evaluar esas tres condiciones');
+    const m = [...MIEMBROS.values()].find((x) => x.id === where.id && x.merchantId === where.merchantId && where.status.in.includes(x.status));
+    if (!m) return { count: 0 };
     Object.assign(m, data);
     bitacora.push(`miembro:${m.id}:${data.status}`);
-    return copia(m);
+    return { count: 1 };
   };
+  prisma.$transaction = async (cuerpo) => cuerpo(prisma);
   prisma.authSession.findUnique = async ({ where }) => {
     const f = copia(filas.find((x) => x.token === where.token));
     bitacora.push('lee:enlace');
@@ -153,7 +157,8 @@ function doblarPrisma() {
     return copia(f);
   };
   return () => {
-    prisma.merchant.findUnique = orig.mf; prisma.teamMember.findUnique = orig.tf; prisma.teamMember.update = orig.tu;
+    prisma.merchant.findUnique = orig.mf; prisma.teamMember.findUnique = orig.tf; prisma.teamMember.updateMany = orig.tum;
+    prisma.$transaction = orig.tx;
     prisma.authSession.findMany = orig.sfm; prisma.authSession.updateMany = orig.sum; prisma.authSession.create = orig.sc;
     prisma.authSession.findUnique = orig.sfu; prisma.authSession.update = orig.su;
   };
@@ -278,7 +283,7 @@ test('SCRUM-1963 · un token de SESIÓN no se canjea como enlace (el filtro de t
   assert.equal(sesionesDe(merchantId).length, 1, 'se abrió otra sesión con un token de sesión');
 });
 
-// ── c.23211 ⑦ · operario y suspendido: MEDIDOS, no decididos ──────────────────────────────────────
+// ── c.23211 ⑦ · operario (medido) y suspendido (decidido en SCRUM-2042) ──────────────────────────────────────
 
 test('SCRUM-1963 · operario invitado: enlace y código a la vez → UNA sesión, suya, y queda «active»', async () => {
   const { merchantId } = comercioNuevo();
@@ -295,15 +300,14 @@ test('SCRUM-1963 · operario invitado: enlace y código a la vez → UNA sesión
   assert.equal(miembro.status, 'active');
 });
 
-// Control MEDIDO el 11-dic-2026 sobre origin/main ea872fcf2, no decidido: el comportamiento esperado de
-// un enlace pendiente cuando su operario se suspende no está escrito en ningún sitio que haya leído
-// (master líneas 727-728: «suspended = mismo trato que no existe» habla de PEDIR el enlace). Si alguien
-// decide otra cosa y la construye, este caso cae y se reescribe con su decisión.
-test('SCRUM-1963 · control medido · operario SUSPENDIDO con un enlace de antes: el código no entra; el enlace HOY abre sesión y lo deja «active»', async () => {
+// Hasta SCRUM-2042 este caso documentaba lo contrario, sin bendecirlo: el enlace de un suspendido abría
+// sesión y lo dejaba «active». Decidido el 23-dic-2026 por el orquestador con la delegación del fundador
+// (SCRUM-1656 c.21978): un suspendido no entra por ningún enlace ni código, y sigue suspendido.
+test('SCRUM-1963 · operario SUSPENDIDO con un enlace de antes: ni el código ni el enlace entran, y sigue suspendido (SCRUM-2042)', async () => {
   const { merchantId } = comercioNuevo();
   const { email, miembro } = miembroNuevo(merchantId, 'invited');
   const fila = filaMagica(merchantId, miembro.id);
-  miembro.status = 'suspended'; // `suspendTeamMember` borra las filas `session`, no las `magic_link`
+  miembro.status = 'suspended'; // a mano: con `suspendTeamMember` la fila ya no estaría (SCRUM-2042)
 
   const porCodigo = await aLaVez([() => A.canjearCodigoDeAcceso(email, codigoDe(fila.token))], null);
   assert.deepEqual(porCodigo.tokens, [null], 'el código de un suspendido abrió sesión');
@@ -312,8 +316,7 @@ test('SCRUM-1963 · control medido · operario SUSPENDIDO con un enlace de antes
   assert.equal(miembro.status, 'suspended');
 
   const porEnlace = await aLaVez([() => A.verifyMagicLink(fila.token)], 'enlace');
-  assert.notEqual(porEnlace.tokens[0], null, 'MEDIDO: HOY el enlace de un suspendido abre sesión');
-  assert.equal(miembro.status, 'active', 'MEDIDO: HOY abrirSesionDesde lo deja «active»');
-  assert.ok(porEnlace.bitacora.includes(`miembro:${miembro.id}:active`));
-  assert.equal(sesionesDe(merchantId).length, 1);
+  assert.deepEqual(porEnlace.tokens, [null], '🔴 el enlace de un suspendido abrió sesión');
+  assert.equal(miembro.status, 'suspended', '🔴 el canje levantó la suspensión');
+  assert.equal(sesionesDe(merchantId).length, 0);
 });
