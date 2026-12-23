@@ -265,30 +265,11 @@ export async function importProductsCsv(merchantId: number, csv: string) {
 export async function searchProducts(merchantId: number, q: string) {
   // Sin columna normalizada para el código: se compara sin mirar mayúsculas. Prisma lo traduce a
   // ILIKE sin escapar los comodines, y `_` es corriente en un código: se escapan aquí.
-  const codigo = q.trim().replace(/[\\%_]/g, '\\$&');
+  const codigo = q.trim().replace(/[\\%_]/g, (c) => '\\' + c);
   const exacto = { equals: codigo, mode: 'insensitive' as const };
   const principio = { startsWith: codigo, mode: 'insensitive' as const };
 
-  const [porNombre, conEseSku, conEsaReferencia, porPrincipio] = await Promise.all([
-    buscarActivos(merchantId, { nameSearch: { contains: normalizeSearch(q) } }),
-    buscarActivos(merchantId, { sku: exacto }),
-    buscarActivos(merchantId, { supplierRef: exacto }),
-    buscarActivos(merchantId, { OR: [{ sku: principio }, { supplierRef: principio }] }),
-  ]);
-
-  const vistos = new Set(porNombre.map((p) => p.id));
-  const soloPorCodigo = [...conEseSku, ...conEsaReferencia, ...porPrincipio]
-    .filter((p) => !vistos.has(p.id) && vistos.add(p.id))
-    .slice(0, Math.max(5, 10 - porNombre.length));
-
-  const skus = new Set(conEseSku.map((p) => p.id));
-  const referencias = new Set(conEsaReferencia.map((p) => p.id));
-  const rango = (id: number) => (skus.has(id) ? 0 : referencias.has(id) ? 1 : 2);
-  return [...porNombre, ...soloPorCodigo].sort((a, b) => rango(a.id) - rango(b.id));
-}
-
-function buscarActivos(merchantId: number, criterio: Prisma.ProductWhereInput) {
-  return prisma.product.findMany({
+  const buscarActivos = (criterio: Prisma.ProductWhereInput) => prisma.product.findMany({
     where: { ...criterio, merchantId, isActive: true },
     orderBy: { name: 'asc' },
     take: 10,
@@ -322,6 +303,23 @@ function buscarActivos(merchantId: number, criterio: Prisma.ProductWhereInput) {
     
     
   });
+
+  const [porNombre, conEseSku, conEsaReferencia, porPrincipio] = await Promise.all([
+    buscarActivos({ nameSearch: { contains: normalizeSearch(q) } }),
+    buscarActivos({ sku: exacto }),
+    buscarActivos({ supplierRef: exacto }),
+    buscarActivos({ OR: [{ sku: principio }, { supplierRef: principio }] }),
+  ]);
+
+  const vistos = new Set(porNombre.map((p) => p.id));
+  const soloPorCodigo = [...conEseSku, ...conEsaReferencia, ...porPrincipio]
+    .filter((p) => !vistos.has(p.id) && vistos.add(p.id))
+    .slice(0, Math.max(5, 10 - porNombre.length));
+
+  const skus = new Set(conEseSku.map((p) => p.id));
+  const referencias = new Set(conEsaReferencia.map((p) => p.id));
+  const rango = (id: number) => (skus.has(id) ? 0 : referencias.has(id) ? 1 : 2);
+  return [...porNombre, ...soloPorCodigo].sort((a, b) => rango(a.id) - rango(b.id));
 }
 
 

@@ -18,7 +18,6 @@ import http from 'node:http';
 import { withMerchant } from './_merchant-fixture.mjs';
 
 const ENABLED = process.env.QA_DB_TEST === '1' || URL_BANCO !== '';
-const SALTO = { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' };
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d / SCRUM-560).
 const pedir = (url, cookie) => new Promise((ok, mal) => {
@@ -66,7 +65,7 @@ async function conEmpresas(cuerpo) {
 }
 const nombres = (items) => items.map((p) => p.name);
 
-test('SCRUM-2184 · el código o la referencia, enteros o por el principio y sin mirar mayúsculas, sacan el producto', SALTO, async () => {
+test('SCRUM-2184 · el código o la referencia, enteros o por el principio y sin mirar mayúsculas, sacan el producto', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
   await conEmpresas(async ({ alta, buscar, una, duena }) => {
     await alta(una.id, 'Monomando de cocina', { sku: 'GR-0042', supplierRef: 'Roca 77/B' });
     await alta(una.id, 'Codo de cobre');
@@ -78,7 +77,7 @@ test('SCRUM-2184 · el código o la referencia, enteros o por el principio y sin
   });
 });
 
-test('SCRUM-2184 · la coincidencia exacta de código sale la primera aunque haya más de 10 resultados', SALTO, async () => {
+test('SCRUM-2184 · la coincidencia exacta de código sale la primera aunque haya más de 10 resultados', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
   await conEmpresas(async ({ alta, buscar, una, duena }) => {
     // 12 que casan por NOMBRE y 12 que casan por el PRINCIPIO del código, todos antes por orden alfabético.
     for (let i = 10; i < 22; i++) {
@@ -94,7 +93,7 @@ test('SCRUM-2184 · la coincidencia exacta de código sale la primera aunque hay
   });
 });
 
-test('SCRUM-2184 · buscar por nombre da lo mismo que antes, y un código que empieza igual no le quita el sitio a nadie', SALTO, async () => {
+test('SCRUM-2184 · buscar por nombre da lo mismo que antes, y un código que empieza igual no le quita el sitio a nadie', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
   await conEmpresas(async ({ prisma, alta, buscar, una, duena }) => {
     for (let i = 10; i < 22; i++) await alta(una.id, `Grifería ${i}`);
     // La búsqueda de antes, escrita aparte: por nombre normalizado, alfabética y cortada a 10.
@@ -110,7 +109,7 @@ test('SCRUM-2184 · buscar por nombre da lo mismo que antes, y un código que em
   });
 });
 
-test('SCRUM-2184 · `_`, `%` y la barra de un código son letras, no comodines', SALTO, async () => {
+test('SCRUM-2184 · `_`, `%` y la barra de un código son letras, no comodines', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
   await conEmpresas(async ({ alta, buscar, una, duena }) => {
     await alta(una.id, 'Bueno', { sku: 'AB_1%\\X' });
     await alta(una.id, 'Parecido', { sku: 'ABZ1ZZX' });
@@ -119,7 +118,7 @@ test('SCRUM-2184 · `_`, `%` y la barra de un código son letras, no comodines',
   });
 });
 
-test('SCRUM-2184 · otra empresa no ve nada, y un producto desactivado tampoco sale por su código', SALTO, async () => {
+test('SCRUM-2184 · otra empresa no ve nada, y un producto desactivado tampoco sale por su código', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
   await conEmpresas(async ({ alta, buscar, una, otra, duena, ajena }) => {
     await alta(una.id, 'Válvula', { sku: 'VAL-9', supplierRef: 'PROV-9' });
     await alta(una.id, 'Retirada', { sku: 'VAL-9-VIEJA', isActive: false });
@@ -130,7 +129,7 @@ test('SCRUM-2184 · otra empresa no ve nada, y un producto desactivado tampoco s
   });
 });
 
-test('SCRUM-2184 · al técnico no le llega ni el coste ni ninguna clave nueva al buscar por código', SALTO, async () => {
+test('SCRUM-2184 · al técnico no le llega ni el coste ni ninguna clave nueva al buscar por código', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
   await conEmpresas(async ({ alta, buscar, una, duena, tecnico }) => {
     await alta(una.id, 'Bomba', { sku: 'BOM-1', supplierRef: 'REF-1', cost: 7 });
     for (const q of ['BOM-1', 'BO', 'REF-1', 'bomba']) {

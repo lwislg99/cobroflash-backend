@@ -2,6 +2,7 @@
 
 **Puesto:** ayudante del orquestador · **Rama:** `scrum-2184-buscar-por-codigo` · 23-dic-2026
 **Medido contra:** `origin/main` = `d34b95b16e641a405b6486a917be52a48d60e0b7` · 2026-12-23T22:09:32Z
+**Skill UI:** cargada
 A9: sin fallo que generalice — `sku` y `supplierRef` llegaron en SCRUM-1008 y nadie los enganchó a los dos buscadores.
 Mutaciones: catálogo → `tests/scrum2184-lista-por-codigo.test.mjs`
 
