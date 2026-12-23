@@ -9,24 +9,23 @@ import { fileURLToPath } from 'node:url';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const JS = 'public/dashboard/js/quotesListView.js';
 
 /** Las mutaciones que tumban este test (contrato de `scripts/meta-guard-mutaciones.mjs`). */
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
-    fichero: JS,
+    fichero: 'public/dashboard/js/quotesListView.js',
     de: '        if (cuentaConPresupuestos !== false) {\n',
     a: '        if (false) {\n',
     cae: 'con presupuestos y un filtro sin resultados, lo dice y deja quitarlo',
   },
   {
-    fichero: JS,
+    fichero: 'public/dashboard/js/quotesListView.js',
     de: '      else if (!params.toString()) cuentaConPresupuestos = false;\n',
     a: '',
     cae: 'sin ningún presupuesto en la cuenta, sigue la invitación',
   },
   {
-    fichero: JS,
+    fichero: 'public/dashboard/js/quotesListView.js',
     de: '    statusSel.value = currentStatus = "all";\n',
     a: '',
     cae: 'quitar los filtros los suelta todos y vuelve la lista entera',
