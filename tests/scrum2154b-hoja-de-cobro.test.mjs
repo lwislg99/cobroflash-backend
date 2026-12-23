@@ -17,36 +17,35 @@ import { resolverNavegador, lanzarNavegador } from '../scripts/_navegador.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(RAIZ, 'public');
-const VISTA = 'public/dashboard/js/invoiceDetailView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Los campos no están en la hoja. Las mismas dos mutaciones tumban scrum1316l ⑨ (medio) y scrum1864 ① (fecha).
-    fichero: VISTA,
+    fichero: 'public/dashboard/js/invoiceDetailView.js',
     de: 'window.pintarSelectorMetodo(cuerpo, {',
     a: "window.pintarSelectorMetodo(document.createElement('div'), {",
     cae: 'SCRUM-2154 ④ · ① la hoja se abre con el total puesto, la fecha vacía y los dos campos DENTRO de ella',
   },
   {
-    fichero: VISTA,
+    fichero: 'public/dashboard/js/invoiceDetailView.js',
     de: 'window.pintarFechaDeCobro(cuerpo, {',
     a: "window.pintarFechaDeCobro(document.createElement('div'), {",
     cae: 'SCRUM-2154 ④ · ① la hoja se abre con el total puesto, la fecha vacía y los dos campos DENTRO de ella',
   },
   {
-    fichero: VISTA,
+    fichero: 'public/dashboard/js/invoiceDetailView.js',
     de: '      if (enviando) return;\n      error',
     a: '      if (false) return;\n      error',
     cae: 'SCRUM-2154 ④ · ③ doble toque en «Marcar como cobrada»: UNA petición',
   },
   {
-    fichero: VISTA,
+    fichero: 'public/dashboard/js/invoiceDetailView.js',
     de: '      if (Math.abs(recibido - total) > 0.009) {',
     a: '      if (false) {',
     cae: 'SCRUM-2154 ④ · ④ importe distinto: se anota y la factura NO se marca cobrada',
   },
   {
-    fichero: VISTA,
+    fichero: 'public/dashboard/js/invoiceDetailView.js',
     de: "      ojo.hidden = isReceipt || distinto;",
     a: "      ojo.hidden = distinto;",
     cae: 'SCRUM-2154 ④ · ⑦ un justificante se llama justificante y no promete que no se deshace',
