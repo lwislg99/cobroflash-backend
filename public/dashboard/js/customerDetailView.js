@@ -1506,7 +1506,7 @@ async function renderCustomer360View(container, customerId) {
 
     const table = document.createElement('table');
     // SCRUM-2125b · en el móvil, presupuestos y facturas son tarjetas (como en sus listas): en tabla, el estado y «Ver →» no caben a 390.
-    table.className = key === 'quotes' || key === 'invoices' ? 'table table--cards-mobile' : 'table';
+    table.className = key === 'quotes' || key === 'invoices' ? 'table table--cards-mobile c360-documentos' : 'table';
     scroll.appendChild(table);
 
     if (key === 'quotes') {

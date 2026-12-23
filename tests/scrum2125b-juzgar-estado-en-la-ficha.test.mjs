@@ -26,8 +26,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   { // Facturas vuelve a ser una tabla de 520 px en el móvil.
     fichero: 'public/dashboard/js/customerDetailView.js',
-    de: "key === 'quotes' || key === 'invoices' ? 'table table--cards-mobile'",
-    a: "key === 'quotes' ? 'table table--cards-mobile'",
+    de: "key === 'quotes' || key === 'invoices' ? 'table table--cards-mobile c360-documentos'",
+    a: "key === 'quotes' ? 'table table--cards-mobile c360-documentos'",
     cae: 'SCRUM-2125b · presupuestos y facturas de la ficha son tarjetas en el móvil, con sus cinco celdas nombradas',
   },
 ];
@@ -70,7 +70,7 @@ test('SCRUM-2125b · presupuestos y facturas de la ficha son tarjetas en el móv
   const i = js.indexOf('function renderTab(key)');
   assert.ok(i > 0, '🔴 CIEGO: no encuentro renderTab');
   const cuerpo = js.slice(i, js.indexOf('\n  }\n', js.indexOf('invoices.forEach(inv', i)));
-  assert.match(cuerpo, /table\.className = key === 'quotes' \|\| key === 'invoices' \? 'table table--cards-mobile' : 'table';/);
+  assert.match(cuerpo, /table\.className = key === 'quotes' \|\| key === 'invoices' \? 'table table--cards-mobile c360-documentos' : 'table';/);
   const filas = { quotes: cuerpo.slice(cuerpo.indexOf('quotes.forEach(q'), cuerpo.indexOf("key === 'jobs'")), invoices: cuerpo.slice(cuerpo.indexOf('invoices.forEach(inv')) };
   for (const [tabla, fila] of Object.entries(filas)) {
     const celdas = [...fila.matchAll(/<td class="(cell-[a-z]+)/g)].map((x) => x[1]);

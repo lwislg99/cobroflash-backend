@@ -87,8 +87,8 @@ ancho y 131 de alto) y la tabla todavía sobra 8 px en presupuestos y 102 en fac
 
 - Las dos tablas llevan `table--cards-mobile`, el patrón que ya usan las listas de Presupuestos y de Facturas, y cada celda, su clase
   (`cell-id`, `cell-date`, `cell-amount`, `cell-status`, `cell-actions`). Hasta 640 px cada documento es una tarjeta.
-- Ni CSS nuevo ni texto nuevo. El cambio de arreglo lo aprobó el orquestador el 21-dic-2026, para las dos pestañas.
-- A 390: la tabla sobra 0 px, el rótulo va entero en una línea y los botones pasan de 30 a 44 px de alto. A 1280, las posiciones de
+- Una regla de CSS y ningún texto nuevo. El cambio de arreglo lo aprobó el orquestador el 21-dic-2026, para las dos pestañas.
+- A 390: la tabla sobra 0 px, el rótulo va entero en una línea y los botones siguen en 30 px de alto (SCRUM-1845 c.22728). A 1280, las posiciones de
   píldoras y botones son las mismas que antes.
 
 ### Aceptación → dónde se ve
@@ -98,3 +98,6 @@ ancho y 131 de alto) y la tabla todavía sobra 8 px en presupuestos y 102 en fac
 | a 390 y a 1280, 0 desbordes en las dos pestañas | `scripts/guard-estado-en-la-ficha.mjs` ① y ②, por `guards:visuales` |
 | «Ver →» y el estado, dentro de la vista | el mismo guard, ③. En rojo antes del arreglo: 18 hallazgos |
 | en yaqu.app, con la cuenta +qa, a 390 | QA tras el despliegue (en el comentario de Jira, con capturas) |
+
+- **Rojo del CI (21-dic, trozo 1; arreglado el 23-dic):** SCRUM-1850 c). La regla compartida de las tarjetas subía «Ver →» a 44 px y
+  la decisión c.22728 lo deja en 30. Se acota en el CSS con `.c360-documentos`, la clase de estas dos tablas; el test no se toca.
