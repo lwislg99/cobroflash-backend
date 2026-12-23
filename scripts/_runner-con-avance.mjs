@@ -124,7 +124,7 @@ export function lineasDelAvance({ acabados, enCurso, sinEmpezar }) {
   const total = acabados.length + enCurso.length + sinEmpezar.length;
   const lineas = [`  Habían acabado ${acabados.length} de ${total} ficheros.`];
   if (enCurso.length) {
-    lineas.push('  Seguían corriendo al cortar (ahí está lo colgado):');
+    lineas.push('  Seguían corriendo al cortar (si algo está colgado, es de aquí; con la máquina al límite pueden ser sólo lentos):');
     for (const f of enCurso) lineas.push(`   · ${f}  →  a solas: node --test ${f}`);
   }
   if (sinEmpezar.length) lineas.push(`  Sin empezar: ${sinEmpezar.join(', ')}`);

@@ -262,7 +262,7 @@ function paso2(techo) {
   }
   if (!cuentas.terminado) {
     console.error(agotado
-      ? `\n⬜ CIEGO — corté al runner tras ${techo / 1000} s sin que acabara ningún test: algo está colgado.`
+      ? `\n⬜ CIEGO — corté al runner tras ${techo / 1000} s sin que acabara ningún test.`
       : '\n⬜ CIEGO — el runner acabó sin escribir su resumen (lo mataron o no arrancó). Relánzalo.');
   }
   if (agotado) {
