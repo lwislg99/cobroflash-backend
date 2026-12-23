@@ -104,6 +104,7 @@
     {"fichero":"src/modules/jobs/infra/partePdf.service.ts","fuente":"/\\{(\\w+)\\}/g","clase":"maquina","motivo":"los marcadores `{clave}` de nuestras propias plantillas de texto del PDF (SCRUM-1952)"},
     {"fichero":"src/modules/jobs/infra/partePdf.service.ts","fuente":"/^data:image\\/\\w+;base64,/","clase":"maquina","motivo":"la cabecera data-URL del trazo de la firma, que se quita antes de decodificar el base64 (SCRUM-1952)"},
     {"fichero":"src/modules/metrics/domain/embudoDelDueno.ts","fuente":"/^(qa|test|prueba|demo)/","clase":"maquina","motivo":"la etiqueta tras «+» en la parte local del correo de la cuenta, ya en minúsculas: dirección de correo y convención nuestra para cuentas de QA (`+qa`), no lenguaje (SCRUM-2100)"},
-    {"fichero":"src/modules/metrics/domain/embudoDelDueno.ts","fuente":"/(^|\\.)(example\\.(com|org|net)|example|test|invalid|localhost|local)$/","clase":"maquina","motivo":"el dominio del correo de la cuenta, ya en minúsculas, contra los nombres reservados para pruebas (RFC 2606/6761): nombre de dominio, no lenguaje (SCRUM-2100)"}
+    {"fichero":"src/modules/metrics/domain/embudoDelDueno.ts","fuente":"/(^|\\.)(example\\.(com|org|net)|example|test|invalid|localhost|local)$/","clase":"maquina","motivo":"el dominio del correo de la cuenta, ya en minúsculas, contra los nombres reservados para pruebas (RFC 2606/6761): nombre de dominio, no lenguaje (SCRUM-2100)"},
+    {"fichero":"src/modules/search/domain/terminoBuscado.ts","fuente":"/^pt[\\s-]*(\\d{1,6})$/i","clase":"maquina","motivo":"el prefijo PT de nuestra propia serie de partes y su número, tecleado en el buscador: formato de máquina, no lenguaje (SCRUM-2027)"}
   ]
 }

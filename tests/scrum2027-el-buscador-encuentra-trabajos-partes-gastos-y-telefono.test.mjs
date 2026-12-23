@@ -31,27 +31,27 @@ after(async () => { if (CON_BASE) await prisma.$disconnect(); });
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/search/app/routes/search.routes.ts',
-    de: "          AND: soloSusTrabajos,",
-    a: "          AND: undefined,",
-    motivo: 'sin el recorte, el Técnico encuentra los trabajos de sus compañeros',
+    de: 'AND: soloSusTrabajos,',
+    a: 'AND: undefined,',
+    cae: 'SCRUM-2027 · 🔴 CON BASE: el admin encuentra por concepto, parte, gasto, trabajo y teléfono; el Técnico, sólo lo de sus obras; otro negocio, nada', // sin el recorte, el Técnico encuentra los trabajos de sus compañeros
   },
   {
     fichero: 'src/modules/search/app/routes/search.routes.ts',
-    de: "          AND: soloSusPartes,",
-    a: "          AND: undefined,",
-    motivo: 'sin el recorte, el Técnico encuentra los partes de sus compañeros',
+    de: 'AND: soloSusPartes,',
+    a: 'AND: undefined,',
+    cae: 'SCRUM-2027 · 🔴 CON BASE: el admin encuentra por concepto, parte, gasto, trabajo y teléfono; el Técnico, sólo lo de sus obras; otro negocio, nada', // sin el recorte, el Técnico encuentra los partes de sus compañeros
   },
   {
     fichero: 'src/modules/search/app/routes/search.routes.ts',
-    de: "          AND: soloSusGastos,",
-    a: "          AND: undefined,",
-    motivo: 'sin el recorte, el Técnico encuentra los gastos de sus compañeros, con su importe',
+    de: 'AND: soloSusGastos,',
+    a: 'AND: undefined,',
+    cae: 'SCRUM-2027 · 🔴 CON BASE: el admin encuentra por concepto, parte, gasto, trabajo y teléfono; el Técnico, sólo lo de sus obras; otro negocio, nada', // sin el recorte, el Técnico encuentra los gastos de sus compañeros, con su importe
   },
   {
     fichero: 'src/modules/search/domain/terminoBuscado.ts',
-    de: "    { mobile: { contains: trozo, mode: 'insensitive' as const } },",
-    a: "    { phone: { contains: trozo, mode: 'insensitive' as const } },",
-    motivo: 'el móvil del cliente vuelve a no encontrarse',
+    de: "{ mobile: { contains: trozo, mode: 'insensitive' as const } },",
+    a: "{ phone: { contains: trozo, mode: 'insensitive' as const } },",
+    cae: 'SCRUM-2027 · 🔴 CON BASE: el admin encuentra por concepto, parte, gasto, trabajo y teléfono; el Técnico, sólo lo de sus obras; otro negocio, nada', // el móvil del cliente vuelve a no encontrarse
   },
 ];
 
