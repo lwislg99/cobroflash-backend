@@ -38,7 +38,8 @@ test('SCRUM-2150 · 🔴 si solo hay algo aceptado sin facturar, el Inicio no di
   assert.equal(h.total, '1.556,06 €');
   assert.equal(h.sub, '1.556,06 € aceptado sin facturar');
   assert.equal(h.boton, 'Ver presupuestos →');
-  assert.doesNotMatch(h.html, /Todo cobrado|Nada pendiente/);
+  assert.doesNotMatch(h.html, /Todo cobrado/);
+  assert.doesNotMatch(h.html, /Nada pendiente/);
 });
 
 test('SCRUM-2150 · la parte que vale cero no se pinta, y sin nada pendiente todo sigue como estaba', () => {
@@ -46,13 +47,14 @@ test('SCRUM-2150 · la parte que vale cero no se pinta, y sin nada pendiente tod
   const h = heroe(NADA);
   assert.equal(h.total, '0,00 €');
   assert.match(h.html, /Todo cobrado/);
+  assert.match(h.html, /Nada pendiente/);
 });
 
 test('SCRUM-2150 · 🔴 `null` es «no se sabe» (dos monedas), no cero: ni se nombra, ni se dice «Todo cobrado»', () => {
   const h = heroe({ ...NADA, pendingAmount: 18.15, pendingCount: 6, acceptedUninvoicedAmount: null });
   assert.equal(h.total, '18,15 €');
   assert.equal(h.sub, '18,15 € en facturas por cobrar (6)');
-  assert.doesNotMatch(heroe({ ...NADA, acceptedUninvoicedAmount: null }).html, /Todo cobrado|Nada pendiente|0,00/);
+  assert.equal(heroe({ ...NADA, acceptedUninvoicedAmount: null }).html, '', '🔴 sin saberlo, el Inicio afirma algo del dinero');
 });
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
