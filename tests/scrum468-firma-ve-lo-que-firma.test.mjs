@@ -263,7 +263,7 @@ test('SCRUM-468 · CONTROL NEGATIVO: sigue sin ser una factura (regla 24)', () =
   // Ahora la cuota sale con su rótulo, y es la cifra del PDF: su mismo formateador, su mismo renglón.
   assert.ok(totales.cuota > 0, '🔴 fixture sin IVA: el renglón se probaría por vacío.');
   assert.ok(
-    html.includes(`<p class="iva">IVA (21 %): ${pdf.fmtMoney(totales.cuota)}</p>`),
+    [...html.matchAll(/<p class="iva"[^>]*>([^<]*)</g)].map((m) => m[1]).join('|') === `IVA (21 %): ${pdf.fmtMoney(totales.cuota)}`,
     `🔴 LA PANTALLA NO DICE «IVA (21 %): ${pdf.fmtMoney(totales.cuota)}», o dice otra cifra que el PDF.`,
   );
   for (const f of [FUENTE_PDF, 'src/modules/jobs/app/routes/albaranPublicVista.ts']) {

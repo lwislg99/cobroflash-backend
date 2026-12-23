@@ -64,7 +64,7 @@ async function papel(id) {
 }
 // El lector de PDF no saca el signo «€» (la fuente lo codifica aparte): se compara el rótulo y la cifra.
 const dice = (pdf, renglon) => contiene(pdf, renglon.replace(' €', ''));
-const renglones = (html) => [...html.matchAll(/<p class="(?:base|iva|total)">([^<]*)<\/p>/g)].map((m) => m[1]);
+const renglones = (html) => [...html.matchAll(/<p class="(?:base|iva|total)"[^>]*>([^<]*)<\/p>/g)].map((m) => m[1]);
 
 test('SCRUM-1668b · la página pinta un renglón de IVA por tipo, entre Base y Total', () => {
   assert.deepEqual(renglones(renderLineasAlbaran(UN_TIPO, 'VALORADO')),
