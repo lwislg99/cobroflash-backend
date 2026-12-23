@@ -251,6 +251,32 @@ function juzgarConModulo(sin, con) {
   return motivos;
 }
 
+// SCRUM-2157 · CUÁNTA MUESTRA HACE FALTA. Entre el 21 y el 23-dic-2026 ④ tumbó 3 PR ajenos en runners rápidos: el
+//   brazo SIN perdía 21, 21 y 16 casos en 4 pasadas y bastó UNA pasada mala del CON (12) para romper el cociente. No era el módulo: era poca
+//   muestra. Si el SIN no llega a 50, se mide otra tanda en LOS DOS brazos, y se juzga lo acumulado UNA vez, al final.
+//   Repetir lo decide SÓLO el brazo SIN: mirar el CON sería repetir hasta que salga verde.
+//   SIMULADO con las pasadas reales de 261 corridas del CI (no es una garantía): el módulo roto cae el 99,97 % de las
+//   veces. El cociente y el tope de 15 no cambian.
+const SIN_SUFICIENTE = 50;
+const TANDAS_MAXIMO = 4;
+
+/** Acumula tandas (`{ sin, con }`, los `faltan` de cada pasada) hasta que el brazo SIN dé muestra o se llegue al
+ *  máximo. `otraTanda()` mide UNA más en los dos brazos. No juzga nada: devuelve lo acumulado y un aviso si la
+ *  muestra se quedó corta ('' si no). Es pura para probarla también en Windows, donde ④ se salta. */
+function acumularTandas(primera, otraTanda) {
+  const sin = [...primera.sin];
+  const con = [...primera.con];
+  let tandas = 1;
+  while (sumar(sin) < SIN_SUFICIENTE && tandas < TANDAS_MAXIMO) {
+    const mas = otraTanda();
+    sin.push(...mas.sin);
+    con.push(...mas.con);
+    tandas++;
+  }
+  const corta = sumar(sin) < SIN_SUFICIENTE;
+  return { sin, con, tandas, aviso: corta ? `MUESTRA CORTA: tras ${tandas} tandas el brazo SIN módulo suma ${sumar(sin)} (hacen falta ${SIN_SUFICIENTE}); se juzga con lo que hay` : '' };
+}
+
 function brazo(ficheros, extra) {
   const filas = [];
   for (let p = 0; p < PASADAS; p++) {
@@ -286,13 +312,26 @@ test('SCRUM-1405c · ④ 🔴 EL ROJO PRIMERO: sin el módulo la cobaya PIERDE c
       }
       assert.equal(decision.estado, 'medir', `${decision.motivo} sonda: ${pendiente} bytes · sin el módulo: ${JSON.stringify(sin)}`);
       const con = brazo(ficheros, [token]);
-      const resumen = `sonda: ${pendiente} bytes · sin el módulo: ${JSON.stringify(sin)} · con el módulo: ${JSON.stringify(con)}`;
-      for (const f of con) {
-        assert.equal(f.codigo, 0, `🔴 NO PUDE MIRAR: una pasada de la cobaya no salió con 0. ${resumen}`);
-      }
-      assert.deepEqual(juzgarConModulo(sin.map((f) => f.faltan), con.map((f) => f.faltan)), [],
-        `🔴 con el módulo la cobaya pierde MÁS de lo medido (SCRUM-1405d, SCRUM-1923): la salida C ha empeorado. ${resumen}`);
-      t.diagnostic(`SCRUM-1405c · ${resumen}`);
+      const resumen = () => `sonda: ${pendiente} bytes · sin el módulo: ${JSON.stringify(sin)} · con el módulo: ${JSON.stringify(con)}`;
+      const todasSalieron = () => {
+        for (const f of [...sin, ...con]) {
+          assert.equal(f.codigo, 0, `🔴 NO PUDE MIRAR: una pasada de la cobaya no salió con 0. ${resumen()}`);
+        }
+      };
+      todasSalieron();
+      const faltan = (filas) => filas.map((f) => f.faltan);
+      const medido = acumularTandas({ sin: faltan(sin), con: faltan(con) }, () => {
+        const masSin = brazo(ficheros, []);
+        const masCon = brazo(ficheros, [token]);
+        sin.push(...masSin);
+        con.push(...masCon);
+        todasSalieron();
+        return { sin: faltan(masSin), con: faltan(masCon) };
+      });
+      const cuanto = `tandas: ${medido.tandas}${medido.aviso ? ` · ${medido.aviso}` : ''} · ${resumen()}`;
+      assert.deepEqual(juzgarConModulo(medido.sin, medido.con), [],
+        `🔴 con el módulo la cobaya pierde MÁS de lo medido (SCRUM-1405d, SCRUM-1923): la salida C ha empeorado. ${cuanto}`);
+      t.diagnostic(`SCRUM-1405c · ${cuanto}`);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -364,6 +403,41 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: "  if (false) return { estado: 'ciego'",
     cae: 'SCRUM-1574 · ④ la decisión',
   },
+  {
+    // SCRUM-2157 · sin repetir: la regla de antes, que tumbó 3 PR ajenos del 21 al 23-dic.
+    fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
+    de: 'const TANDAS_MAXIMO = 4;',
+    a: 'const TANDAS_MAXIMO = 1;',
+    cae: 'SCRUM-2157 · ④ la muestra',
+  },
+  {
+    // SCRUM-2157 · una muestra menor: 21 casos ya valdrían.
+    fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
+    de: 'const SIN_SUFICIENTE = 50;',
+    a: 'const SIN_SUFICIENTE = 20;',
+    cae: 'SCRUM-2157 · ④ la muestra',
+  },
+  {
+    // SCRUM-2157 · repetir porque ha salido rojo: el brazo CON decide, y se repite hasta que pase.
+    fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
+    de: '  while (sumar(sin) < SIN_SUFICIENTE && tandas',
+    a: '  while (juzgarConModulo(sin, con).length > 0 && tandas',
+    cae: 'SCRUM-2157 · ④ la muestra',
+  },
+  {
+    // SCRUM-2157 · las tandas nuevas del brazo CON se tiran: un módulo roto pasaría.
+    fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
+    de: '    con.push(...mas.con);',
+    a: '    ',
+    cae: 'SCRUM-2157 · ④ la muestra',
+  },
+  {
+    // SCRUM-2157 · la muestra corta se calla.
+    fichero: 'tests/scrum1405c-tuberia-bloqueante.test.mjs',
+    de: '  const corta = sumar(sin) < SIN_SUFICIENTE;',
+    a: '  const corta = false;',
+    cae: 'SCRUM-2157 · ④ la muestra',
+  },
 ];
 
 // El juez de ④ corre en Linux; éste, en TODA tanda (también en Windows, donde ④ se salta). Las filas
@@ -425,4 +499,54 @@ test('SCRUM-1574 · ④ la decisión: una sonda a 0 no salta si el brazo SIN mó
     }
     if (d.estado === 'ciego' || d.estado === 'no-pude') assert.match(d.motivo, /^🔴 /, `🔴 ${c.nombre}: un rojo sin motivo: ${d.motivo}`);
   }
+});
+
+// SCRUM-2157 · las tandas son corridas REALES del CI (job entre paréntesis); lo que se fabrica es su ORDEN, porque
+// ninguna corrida de antes repitió, y las que van sin job, que son bordes.
+test('SCRUM-2157 · ④ la muestra: repite sólo si el brazo SIN no da para juzgar, en los dos brazos y hasta 4 tandas', () => {
+  const suma = (xs) => xs.reduce((a, b) => a + b, 0);
+  const medir = (tandas) => {
+    let usadas = 1;
+    const r = acumularTandas(tandas[0], () => {
+      assert.ok(usadas < tandas.length, `🔴 pide la tanda ${usadas + 1} y no tenía que pedirla`);
+      return tandas[usadas++];
+    });
+    assert.equal(r.tandas, usadas, '🔴 dice un número de tandas que no es el que midió');
+    assert.equal(r.sin.length, r.con.length, '🔴 los dos brazos no llevan las mismas pasadas');
+    return r;
+  };
+  const roto = (tandas) => tandas.map(({ sin }) => ({ sin, con: sin }));
+  const rapidas = [
+    { sin: [11, 0, 2, 12], con: [0, 0, 0, 0] }, // 144965948239
+    { sin: [5, 10, 7, 0], con: [0, 0, 0, 0] }, // 158415170000
+  ];
+  const rojosPorPocaMuestra = {
+    '#3845, 23-dic (158655875237)': { sin: [0, 2, 2, 12], con: [0, 0, 12, 0] },
+    'SCRUM-2031, 21-dic (157080856294)': { sin: [0, 1, 10, 10], con: [0, 0, 0, 12] },
+    'SCRUM-2100, 21-dic (156490284297)': { sin: [0, 7, 11, 3], con: [0, 12, 0, 0] },
+  };
+  for (const [nombre, primera] of Object.entries(rojosPorPocaMuestra)) {
+    assert.notDeepEqual(juzgarConModulo(primera.sin, primera.con), [], `🔴 CIEGO: ${nombre} ya no era un rojo con una sola tanda`);
+    const r = medir([primera, ...rapidas]);
+    assert.equal(r.tandas, 3, `🔴 ${nombre}: con dos tandas no llega a 50; hace falta la tercera`);
+    assert.equal(suma(r.sin), suma(primera.sin) + 25 + 22);
+    assert.deepEqual(juzgarConModulo(r.sin, r.con), [], `🔴 ${nombre}: sigue cayendo por falta de muestra`);
+    const m = medir(roto([primera, ...rapidas]));
+    assert.notDeepEqual(juzgarConModulo(m.sin, m.con), [], `🔴 ${nombre}: con el módulo roto (CON = SIN) pasa`);
+  }
+  // Lo decide SÓLO el brazo SIN: el CON no hace repetir ni parar.
+  const conMuestra = medir([{ sin: [20, 10, 10, 10], con: [40, 40, 40, 40] }]);
+  assert.equal(conMuestra.tandas, 1, '🔴 con 50 justos no se repite, aunque el CON salga rojo');
+  assert.notDeepEqual(juzgarConModulo(conMuestra.sin, conMuestra.con), []);
+  const verdeCorta = medir([{ sin: [20, 10, 10, 9], con: [0, 0, 0, 0] }, rapidas[0]]);
+  assert.equal(verdeCorta.tandas, 2, '🔴 con 49 se repite, aunque el CON ya saliera verde');
+  assert.equal(verdeCorta.aviso, '', '🔴 avisa de muestra corta cuando sí ha llegado');
+  // Un runner que nunca llega (158306189090): para en 4, lo dice, y se juzga con lo que hay.
+  const lenta = { sin: [0, 6, 5, 0], con: [0, 0, 0, 0] };
+  const corta = medir([lenta, lenta, lenta, lenta]);
+  assert.equal(corta.tandas, 4);
+  assert.match(corta.aviso, /^MUESTRA CORTA: tras 4 tandas el brazo SIN módulo suma 44 /);
+  assert.deepEqual(juzgarConModulo(corta.sin, corta.con), []);
+  const cortaRota = medir(roto([lenta, lenta, lenta, lenta]));
+  assert.notDeepEqual(juzgarConModulo(cortaRota.sin, cortaRota.con), [], '🔴 una muestra corta deja pasar el módulo roto');
 });

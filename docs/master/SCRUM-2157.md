@@ -1,0 +1,43 @@
+# SCRUM-2157 · scrum1405c ④ deja de caer por poca muestra
+
+**Medido contra:** `origin/main` = `8d144732eb462ceca2de6dfb582d52f26e20385e` · 2026-12-23T15:25:29Z
+A9: sin fallo que generalice — el juez estaba bien; le faltaba muestra en los runners rápidos.
+Mutaciones: catálogo → `tests/scrum1405c-tuberia-bloqueante.test.mjs`
+
+## Qué pasaba
+
+④ compara, en la misma máquina, cuántos casos pierde la cobaya con el módulo de la tubería y sin él: con el módulo,
+como mucho la mitad. En un runner rápido el brazo SIN pierde poco (21, 21 y 16 casos) y una sola pasada mala del brazo CON
+(12) rompe el cociente. Así cayeron 3 PR ajenos entre el 21 y el 23-dic, 3 de 261 corridas medidas.
+
+## Qué cambia
+
+Solo el test (SCRUM-2157 c.24219). Si el brazo SIN suma menos de 50, se mide otra tanda de 4 pasadas en los dos brazos,
+hasta 4 tandas, y se juzga lo acumulado una vez, al final. Repetir lo decide solo el brazo SIN. El cociente y el tope de 15
+no cambian. Si tras 4 tandas no llega a 50, se juzga con lo que hay y la salida dice `MUESTRA CORTA`.
+
+La decisión de SCRUM-1574 (medir, saltar o ciego) se sigue tomando con la primera tanda: en Windows ④ no repite.
+
+| aceptación | dónde se ve |
+|---|---|
+| con el módulo roto (CON = SIN) cae: 99,97 % **simulado**, no «siempre» | `docs/master/evidencias/SCRUM-2157/simula.mjs`; y los sembrados de `tests/scrum1405c-tuberia-bloqueante.test.mjs` |
+| con los valores del 23-dic ya no cae por falta de muestra | el mismo test, «SCRUM-2157 · ④ la muestra» |
+| cuánto tiempo añade a la tanda | abajo |
+
+## Simulado con las 261 corridas reales
+
+| | antes | ahora |
+|---|---|---|
+| rojo falso | 1,15 % | 0,20 % |
+| rojo falso en las 13 corridas más rápidas | 23,08 % | 4,19 % |
+| módulo roto que se escapa | 0,15 % | 0,03 % |
+
+No llega a cero: un runner muy rápido todavía puede dar un rojo falso.
+
+**Tiempo:** una tanda son 2,8 s de mediana (la más lenta, 14,3 s). Repiten 28 de 261 corridas, con 1,13 tandas de media:
+unos 0,4 s de media por corrida, y unos 8,5 s si hacen falta las cuatro.
+
+## Queda por ver
+
+La repetición real solo ocurre en el CI de Linux y en un runner rápido. Aquí se ha probado con pasadas dictadas: una tanda,
+los valores del 21-dic, muestra corta y módulo roto. En el log del CI se lee `tandas: N`.
