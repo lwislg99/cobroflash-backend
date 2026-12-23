@@ -21,12 +21,10 @@ let jobsEstadoFilter = 'por_hacer';
 // Los cinco estados del Trabajo, en el orden de su vida. Aquí van solo las CLAVES: la etiqueta de
 // cada pestaña sale de `jobStatusMeta` (api.js), la única copia, que es también la de la píldora.
 const JOBS_ESTADOS_DE_LA_LISTA = ['pendiente_agendar', 'agendado', 'en_curso', 'terminado', 'cerrado'];
-// SCRUM-2009 (D1-A) · lo que cae en «Por hacer»: los tres estados que aún piden trabajo. Son
-// pestañas de estado, no un estado nuevo (Parte L intacta): la pestaña los SUMA, no los inventa.
-// «Terminado» y «Cerrado» siguen en la suya, y «Todos» pasa al final de la tira.
-const JOBS_POR_HACER = ['pendiente_agendar', 'agendado', 'en_curso'];
-// SCRUM-2010 B1 · el ESTADO «Por hacer» (lo que aún no ha empezado): los dos valores guardados que se ven
-// así. No confundir con la PESTAÑA «Por hacer» de arriba (2009), que suma también lo que está en curso.
+// SCRUM-2010 · «Por hacer» es lo que aún no ha empezado: los dos valores guardados que se ven así (B1). La
+// pestaña y el estado son lo mismo, con una sola lista: lo que está en curso sale solo en la suya («Sí, solo
+// lo no empezado», fundador, tarjeta por-hacer-2010, 2026-12-23T14:21:28Z; SCRUM-2010 c.24184). Hasta ese
+// día la pestaña sumaba también los en curso (2009, D1-A) y las pestañas no cuadraban con «Todos».
 const JOBS_ESTADO_POR_HACER = ['pendiente_agendar', 'agendado'];
 // SCRUM-2010 B1 · las pestañas de UN estado, detrás de «Por hacer»: el estado «Por hacer» ya no tiene
 // pestaña suelta (la suya es la de delante). SCRUM-2010e · a 390 NO cabían las cinco en un renglón (561 px
@@ -204,7 +202,7 @@ async function renderJobsView(container) {
     const porEstado = new Map(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, 0]));
     for (const j of jobs) porEstado.set(pestanaDeTrabajo(j), porEstado.get(pestanaDeTrabajo(j)) + 1);
     if (jobsEstadoFilter !== 'all' && jobsEstadoFilter !== 'por_hacer' && jobsEstadoFilter !== JOBS_PESTANA_ARCHIVADOS && !JOBS_PESTANAS_DE_ESTADO.includes(jobsEstadoFilter)) jobsEstadoFilter = 'por_hacer';
-    const porHacer = JOBS_POR_HACER.reduce((n, estado) => n + porEstado.get(estado), 0);
+    const porHacer = JOBS_ESTADO_POR_HACER.reduce((n, estado) => n + porEstado.get(estado), 0);
 
     filterBar.innerHTML = '';
 
@@ -388,7 +386,7 @@ async function renderJobsView(container) {
       return;
     }
     const deEsaPestana = enArchivados ? archivados : jobsEstadoFilter === 'all' ? jobs
-      : jobsEstadoFilter === 'por_hacer' ? jobs.filter((j) => JOBS_POR_HACER.includes(pestanaDeTrabajo(j)))
+      : jobsEstadoFilter === 'por_hacer' ? jobs.filter((j) => JOBS_ESTADO_POR_HACER.includes(pestanaDeTrabajo(j)))
         : jobs.filter((j) => pestanaDeTrabajo(j) === jobsEstadoFilter);
     const porCobro = jobsCobroFilter === 'all' ? deEsaPestana : deEsaPestana.filter((j) => j.estadoCobro === jobsCobroFilter);
     const shown = porCobro.filter((j) => pasaFiltroTecnico(j, jobsTecnicoFilter));
