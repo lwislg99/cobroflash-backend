@@ -3362,7 +3362,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
               refresh();
             }
           } catch (e) {
-            setStatus('error', e?.data?.message || ('No se pudo enviar por WhatsApp: ' + (e?.data?.error || 'desconocido')));
+            setStatus('error', mensajeParaPersona(e, 'No se pudo enviar por WhatsApp.')); // SCRUM-1233l
             invWaFallback(inv, e?.data?.pay_token, () => wa.click());
             wa.disabled = false; wa.textContent = orig;
           }
