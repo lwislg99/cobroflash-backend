@@ -101,3 +101,13 @@ Mutaciones: catálogo → `tests/scrum2073b-publicar-juntas.test.mjs`
 **No medido:** el workflow nuevo y el CI a mano corriendo en GitHub: `workflow_dispatch` solo se puede lanzar cuando el fichero está en `main`. Tampoco si Railway publica cuando la rama la mueve un robot.
 
 **Falta, y es del fundador:** tres noches de ensayo (dos avisos de horario en `publicar-juntas.yml`) y el cambio en Railway.
+
+## SCRUM-2073c · lo que tumbó #3885, y un `--help` que arrancaba las mutaciones (S5, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `6b296dae2e2c429778ba64ce76d7deb06f37d971` · 2026-12-23T23:47:29Z (cabecera `Date:` de GitHub)
+A9: sin fallo que generalice — los dos fallos quedan cerrados en el código, cada uno con su prueba
+Mutaciones: catálogo → `tests/scrum765-la-puerta-y-el-suelo.test.mjs`
+
+- **El rojo de #3885.** `build + tests` cayó por `scrum702`: 26 ficheros leían una señal del entorno y el tope es 25. El de más era `tests/scrum2073b-publicar-juntas.test.mjs`, que nombraba la señal del CI para apagarla en el proceso hijo. No se sube el tope: el banco ya no hereda nada del CI (variables de GitHub, del runner y del vigía). Con esas variables puestas pasa igual, 20 de 20; sin el filtro, el vigía escribía su resumen y su estado fuera del banco. Las 6 mutaciones del catálogo de 2073b siguen cayendo.
+- **`scrum702` entra en el pre-push.** Se repite: tumbó #3719, el PR de SCRUM-2172 y #3885. Tarda unos 3,5 s solo.
+- **`meta-guard-mutaciones.mjs` ya no arranca con una opción que no conoce.** S5 le pidió `--help`, que no existía, y empezó a mutar su árbol. Ahora `--help` dice el uso y cualquier otra cosa desconocida sale 2 sin tocar nada. Lo que le pasa el CI (sin opción, y `--juntar <dir> <K>`) funciona igual.
