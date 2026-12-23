@@ -218,8 +218,10 @@ function monthRange(offset = 0) {
  *     (`listInvoicesAdmin`): sin justificantes y con el recorte de quien pregunta
  *     (`recorteFacturas`, de `whereFacturasVisibles`; `null` = ve todo el negocio). Sin valor por
  *     defecto a propósito: quien llame tiene que decir de quién es la cifra.
- *   ⚠️ Los otros dos RECUENTOS (presupuestos, solicitudes) NO se recortan: ninguna decisión los
- *     nombra (SCRUM-1555 c.19622). Recortarlos sería ampliar una decisión que no es nuestra.
+ *   · SCRUM-2140: y el de PRESUPUESTOS, lo que enseña la suya (`listQuotesAdmin`): sin los archivados y
+ *     con el mismo `recorte` que la actividad reciente.
+ *   ⚠️ El otro RECUENTO (solicitudes) NO se recorta: ninguna decisión lo nombra (SCRUM-1555 c.19622).
+ *     Recortarlo sería ampliar una decisión que no es nuestra.
  */
 export async function getInicioOperario(
   merchantId: number,
@@ -234,7 +236,12 @@ export async function getInicioOperario(
         ...(recorteFacturas ? { AND: [recorteFacturas] } : {}),
       },
     }),
-    prisma.quote.count({ where: { merchantId, status: 'sent' } }),
+    prisma.quote.count({
+      where: {
+        merchantId, status: 'sent', archivedAt: null, // sin los archivados: su lista no los enseña
+        ...(recorte ? { AND: [recorte] } : {}), // el globo de Presupuestos
+      },
+    }),
     prisma.quoteRequest.count({ where: { merchantId, status: 'pending' } }),
     prisma.quote.findMany({
       where: recorte ? { merchantId, AND: [recorte] } : { merchantId },

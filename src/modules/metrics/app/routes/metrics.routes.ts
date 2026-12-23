@@ -25,7 +25,7 @@ router.get('/home', requireRole('admin'), async (req, res) => {
 router.get('/inicio', async (req, res) => {
   try {
     // SCRUM-1555 · la actividad reciente, sólo de los presupuestos que quien pregunta puede ver.
-    // SCRUM-2138 · y el globo de Facturas, sólo de las que le enseña su lista.
+    // SCRUM-2138, SCRUM-2140 · y los globos de Facturas y de Presupuestos, sólo de lo que le enseña cada lista.
     const quien = quienPideDe(req);
     return res.json(await getInicioOperario(
       req.merchantId,
