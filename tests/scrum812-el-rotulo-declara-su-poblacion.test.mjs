@@ -294,9 +294,13 @@ function tituladosQueDeclaran() {
  * al guard en su título y declara sus mutaciones. Medido en el `pre-push` local («LA COBERTURA HA SUBIDO a 52
  * (el suelo decía 51)») sobre `origin/main` = `e7a71c1789201fbfdef36f2187be8a276b689776`: 52, con el fichero
  * nuevo en la lista.
+ *
+ * ⬆️ **53** (SCRUM-2129, 23-dic-2026, S3): entra `scrum2129-plazo-por-avance.test.mjs`, que nombra a los guards
+ * en un título y declara sus mutaciones. Medido en local («LA COBERTURA HA SUBIDO a 53 (el suelo decía 52)»)
+ * sobre `origin/main` = `141ab98a38b53c43d1866da24e914359ff610268`: 53, con el fichero nuevo en la lista.
  * ═════════════════════════════════════════════════════════════════════════════════════════════
  */
-export const SUELO_GUARD_QUE_DECLARAN = 52;
+export const SUELO_GUARD_QUE_DECLARAN = 53;
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // ① SUELO · ¿he mirado algo? Un cero de población no es «no hay»: es «no he mirado».
@@ -497,8 +501,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // ④ El trinquete se afloja una unidad: deja hueco para que la cobertura baje sin aviso.
     fichero: 'tests/scrum812-el-rotulo-declara-su-poblacion.test.mjs',
-    de: 'export const SUELO_GUARD_QUE_DECLARAN = 52;',
-    a: 'export const SUELO_GUARD_QUE_DECLARAN = 51;',
+    de: 'export const SUELO_GUARD_QUE_DECLARAN = 53;',
+    a: 'export const SUELO_GUARD_QUE_DECLARAN = 52;',
     cae: 'SCRUM-812 · 🔴 EL TRINQUETE del GUARD: la cobertura auto-declarada NO BAJA',
   },
   {

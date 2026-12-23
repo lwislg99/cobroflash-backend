@@ -341,8 +341,13 @@ export function entradasConClave(nombre, texto) {
   });
 }
 
+// SCRUM-2129 · UNA lectura por proceso. Este fichero la pedía ocho veces, y `scrum811c` y `scrum649`, que lo
+// importan, otras tantas: cada una releía y troceaba el registro entero (con la CPU cargada, 5 s). Las entradas
+// salen congeladas y la lista es una copia: nadie puede cambiarle a otro lo que mide.
+let troceadas = null;
 export function entradasTroceadas() {
-  return entradas().flatMap((f) => entradasConClave(f.nombre, f.texto));
+  troceadas ??= entradas().flatMap((f) => entradasConClave(f.nombre, f.texto)).map((e) => Object.freeze(e));
+  return [...troceadas];
 }
 
 /** Devuelve el motivo por el que un texto NO lleva ancla válida, o `null` si la lleva. */

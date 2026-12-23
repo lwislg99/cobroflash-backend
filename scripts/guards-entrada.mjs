@@ -64,6 +64,10 @@
 //
 // El número NO sube: siguen siendo 90 s. Las mediciones y los controles, en `docs/master/SCRUM-1345.md`.
 //
+// SCRUM-2129 (23-dic-2026) · Y EL PLAZO CUENTA AVANCE, no tiempo total: se corta cuando pasan 90 s SIN QUE
+// ACABE NINGÚN TEST. Un colgado sigue saliendo CIEGO, y ahora con su nombre; una máquina cargada ya no.
+// El PRESUPUESTO sí es del comando entero, y se sigue juzgando en CI igual que antes.
+//
 // ── 🔴 EL 1-OCT-2026, POR LA TARDE (SCRUM-1386): UN RUNNER AL QUE MATAN TAMPOCO HA ENCONTRADO NADA ──
 // El plazo era UNA forma de no terminar. La otra es que al runner lo maten desde fuera (el arnés, por
 // memoria), y ésa seguía saliendo 1. Medido matándolo de verdad, siete casos con su testigo: a los 9 s
@@ -96,9 +100,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { spawnSync } from 'node:child_process';
 
 import { veredictoDe } from './_hallazgos-y-ciegos.mjs';
+import { correrConPlazo, lineasDelAvance } from './_runner-con-avance.mjs'; // SCRUM-2129
 import { marcasHuerfanas } from './_marca-de-arbol.mjs'; // SCRUM-1349
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -167,9 +171,10 @@ export const GUARDS = [
     porque: 'toda declaración de mutación del árbol es legible para el meta-guard: una que no lo es lo deja en exit 2 en todos sus jobs' },
 ];
 
-// TECHO de este comando ENTERO, en milisegundos de reloj. Lo hace cumplir el propio comando (plazo
-// del `spawnSync`) y `tests/scrum976-guards-entrada-con-techo.test.mjs` lo lanza de verdad, lo
-// cronometra y cae si se pasa. Medido el 21-sep-2026 con los once: 11-17 s con la máquina en frío
+// En milisegundos de reloj, dos usos del mismo número (SCRUM-2129): como PLAZO, lo que se deja al runner
+// sin que acabe ningún test (`_runner-con-avance.mjs`); como PRESUPUESTO, lo que puede tardar el comando
+// ENTERO: `tests/scrum976-guards-entrada-con-techo.test.mjs` lo lanza de verdad, lo cronometra y en CI
+// cae si se pasa. Medido el 21-sep-2026 con los once: 11-17 s con la máquina en frío
 // (solos, los seis nuevos suman ~20 s; el runner los reparte) y 44,5 s con la máquina cargada por
 // otras sesiones. El techo era de 60 s y ese margen (1,3 veces) era demasiado justo: un guard que cae
 // por sorteo enseña a desconfiar de los rojos. Son 90 s (orquestador, 21-sep-2026).
@@ -345,12 +350,16 @@ export function ficherosMuertos(salida, { raiz = RAIZ, ficheros = GUARDS.map((g)
  *     salió distinto de 0.
  *   · terminó con 0: ni una cosa ni otra.
  *
+ * `caidos` (SCRUM-2129) son los que avisó el runner por su cuenta: stdout va en el orden de la lista, así
+ * que lo que cayó DETRÁS de un colgado no está en `salida`. Sólo se suman los que `salida` no trae.
+ *
  * `opciones` es sólo para probar `ficherosMuertos` contra una lista que no es la del árbol.
  */
-export function cuentasDeLaPasada({ agotado, status, salida }, opciones) {
+export function cuentasDeLaPasada({ agotado, status, salida, caidos = [] }, opciones) {
   const terminado = !agotado && traeResumen(salida);
   if (!terminado) {
     const vistos = fallosVistos(salida);
+    for (const c of caidos) if (!vistos.some((l) => l.includes(c.test))) vistos.push(`✖ ${c.test} · ${c.fichero}`);
     return { hallazgos: vistos.length, ciegos: 1, vistos, terminado, callados: [] };
   }
   if (status !== 0) {
@@ -427,7 +436,7 @@ export function avisoDeMutacionPuesta(marcas) {
   return lineas.join('\n');
 }
 
-function main() {
+async function main() {
 const techo = techoEfectivo(process.env.GUARDS_ENTRADA_TECHO_MS);
 const puestas = mutacionesPuestas();
 if (puestas.length) {
@@ -455,23 +464,21 @@ console.log(`Guards de entrada del registro (${GUARDS.length}):`);
 for (const g of GUARDS) console.log(`  · ${path.basename(g.fichero)} — ${g.porque}`);
 console.log();
 
-// El plazo es del comando ENTERO y lo hace cumplir `spawnSync`: pasado, mata al runner y `r.error`
-// trae ETIMEDOUT. Se puede BAJAR con `GUARDS_ENTRADA_TECHO_MS` (así lo prueba el test, sin esperar un
+// El plazo lo hace cumplir `correrConPlazo` (SCRUM-2129): `techo` sin que acabe ningún test, y corta. Se
+// puede BAJAR con `GUARDS_ENTRADA_TECHO_MS` (así lo prueba el test, sin esperar un
 // minuto), nunca subir: un plazo que cualquiera alarga desde el entorno es una sugerencia.
 // SCRUM-1345 · se le corta con SIGKILL para que NO escriba nada después del corte: lo que hay en
 // `r.stdout` es lo que dijo estando vivo, y sólo eso se cuenta.
 const t0 = Date.now();
-const r = spawnSync(process.execPath, ['--test', ...GUARDS.map((g) => g.fichero)], {
-  cwd: RAIZ, encoding: 'utf8', timeout: techo, killSignal: 'SIGKILL',
-});
+const r = await correrConPlazo({ ficheros: GUARDS.map((g) => g.fichero), cwd: RAIZ, plazoMs: techo, env: process.env });
 const ms = Date.now() - t0;
 process.stdout.write(r.stdout || '');
 process.stderr.write(r.stderr || '');
 
 // SCRUM-1345 · las dos cuentas de la pasada y, de ellas, el veredicto: lo decide `veredictoDe`
 // (SCRUM-1320), igual que en los guards de navegador. Aquí no se elige ningún código a mano.
-const agotado = Boolean(r.error && r.error.code === 'ETIMEDOUT');
-const cuentas = cuentasDeLaPasada({ agotado, status: r.status, salida: r.stdout || '' });
+const agotado = r.agotado;
+const cuentas = cuentasDeLaPasada({ agotado, status: r.status, salida: r.stdout || '', caidos: r.avance.caidos });
 const veredicto = veredictoDe(cuentas);
 const linea = lineaDeLaPasada({ guards: GUARDS.length, ms, plazoMs: techo });
 
@@ -479,7 +486,7 @@ const linea = lineaDeLaPasada({ guards: GUARDS.length, ms, plazoMs: techo });
 // lanzar). Las dos son la misma rama: de lo que no acabó no se sabe nada, y lo que ya había caído vale.
 if (!cuentas.terminado) {
   const vistos = cuentas.vistos;
-  const corte = agotado ? `plazo de ${techo / 1000} s`
+  const corte = agotado ? `${techo / 1000} s sin que acabara ningún test`
     : (r.error ? `no se pudo lanzar: ${r.error.code || r.error.message}` : 'el runner acabó sin dejar su resumen');
   if (vistos.length > 0) {
     console.error(`\n🔴 HALLAZGO, y además no terminé. Antes del corte (${corte}) ya habían caído ${vistos.length}:`);
@@ -495,12 +502,12 @@ if (!cuentas.terminado) {
     console.error('  Un runner que termina por su pie escribe SIEMPRE su resumen, caiga lo que caiga; uno al que');
     console.error('  cortan desde fuera, no (SCRUM-1386). Relánzalo; si se repite, mira qué lo mata.');
   } else {
-    console.error(`\n⬜ CIEGO — no terminé; no sé nada de tus guards. Corté al runner al pasar el plazo de ${techo / 1000} s.`);
+    console.error(`\n⬜ CIEGO — no terminé; no sé nada de tus guards. Corté al runner tras ${techo / 1000} s sin que acabara ningún test.`);
     console.error('  Esto NO es un rojo: ningún guard ha dicho que algo esté mal. Tampoco es un verde: ninguno ha');
-    console.error('  dicho que esté bien. Cuánto tarda este comando lo decide la carga de la máquina, no la lista');
-    console.error('  (mismo árbol: de 10 s a más de 90 según los núcleos libres, SCRUM-1345). Relánzalo cuando la');
-    console.error('  máquina afloje. El presupuesto de tiempo de la lista se juzga en CI, no aquí.');
+    console.error('  dicho que esté bien. Y no es que la lista tarde: el plazo cuenta tiempo SIN AVANCE (SCRUM-2129),');
+    console.error('  así que mira lo que seguía corriendo. El presupuesto de tiempo de la lista se juzga en CI, no aquí.');
   }
+  if (agotado) for (const l of lineasDelAvance(r.avance)) console.error(l);
   console.error(`  ${veredicto.linea}`);
   console.log(linea);
   process.exit(veredicto.codigo);
@@ -541,5 +548,5 @@ console.log(linea);
 // Solo corre cuando se le llama como comando. Importarlo —para probar el lector de arriba— no
 // debe lanzar 23 s de guards ni, peor, matar a quien lo importa con un `process.exit(1)`.
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  main();
+  await main();
 }
