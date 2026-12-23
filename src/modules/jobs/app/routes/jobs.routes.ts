@@ -1229,7 +1229,21 @@ router.get('/:id/facturable', requireRole('admin'), async (req, res) => {
       select: { id: true, quoteId: true, customerId: true },
     });
     if (!job) return res.status(404).json({ error: 'not_found' });
-    return res.json(await facturableDelTrabajo(req.merchantId!, job));
+    // SCRUM-2086 · el aviso suma ENTERA una recapitulativa de varios trabajos: aquí se le quita lo que es de
+    // los otros. En la ruta y no en `facturableDelTrabajo()`: a esa la llama el emisor antes de emitir (regla 40).
+    // Solo las que ella ha contado: ni anuladas ni rectificativas.
+    const [facturable, deAlbaran] = await Promise.all([
+      facturableDelTrabajo(req.merchantId!, job),
+      facturasDeAlbaran(prisma, [{ id: job.id, merchantId: req.merchantId! }]),
+    ]);
+    const deOtrosTrabajos = (deAlbaran.get(job.id) ?? [])
+      .filter((f) => f.status !== 'annulled' && f.rectifiesId == null)
+      .reduce((s, f) => s.plus(f.total).minus(f.parteDelTrabajo), new Prisma.Decimal(0));
+    const ya = facturable.yaFacturadoDelTrabajo;
+    return res.json({
+      ...facturable,
+      yaFacturadoDelTrabajo: { ...ya, importe: new Prisma.Decimal(ya.importe).minus(deOtrosTrabajos).toNumber() },
+    });
   } catch (err: any) {
     console.error('[GET /admin/jobs/:id/facturable]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
