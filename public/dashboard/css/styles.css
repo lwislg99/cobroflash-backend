@@ -1472,6 +1472,19 @@ html, body { overflow-x: clip; }
   letter-spacing: -.02em; font-variant-numeric: tabular-nums;
 }
 
+/* SCRUM-1439 · base e IVA encima del total, y la cuenta de cada opción. */
+.qq-totales { margin-bottom: 14px; }
+.qq-total-fila {
+  display: flex; justify-content: space-between; gap: 12px; padding: 2px 0;
+  font-size: 13px; color: var(--body); font-variant-numeric: tabular-nums;
+}
+.qq-totales .qq-total { margin-top: 6px; padding-top: 8px; }
+#qq-iva-campo { display: flex; flex-flow: row wrap; align-items: center; gap: 4px 12px; }
+#qq-iva-campo .qq-flabel { flex: 1; margin: 0; }
+#qq-iva { min-height: 44px; width: 104px; }
+#qq-iva-campo .alert { flex: 1 0 100%; margin: 4px 0 0; }
+.qq-tier-cuenta { margin: 8px 0 0; font-size: 13px; color: var(--body); font-variant-numeric: tabular-nums; }
+
 /* Modo "3 opciones": tarjetas APILADAS verticalmente (concepto único arriba). */
 .qq-tiers-stack {
   display: flex; flex-direction: column; gap: 8px; margin-top: 8px;

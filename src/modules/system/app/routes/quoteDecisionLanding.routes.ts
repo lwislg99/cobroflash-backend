@@ -224,7 +224,7 @@ function importeDeLinea(l: any, fmt: (n: number) => string): string {
  * suma, sin `dto`, la «Base imponible» (o la «Suma de líneas» con descuentos) del pie de esta página.
  * El portal suma CON IVA porque su columna va con IVA; no se igualan.
  *
- * Las tarjetas de opciones (`renderTierCards`) no se tocan.
+ * Las tarjetas de opciones (`renderTierCards`) no pasan por aquí.
  */
 function filasDeLaTabla(lines: any[], money: (n: number) => string): string {
   const filaDeLinea = (l: any) => `
@@ -252,6 +252,54 @@ function filasDeLaTabla(lines: any[], money: (n: number) => string): string {
   }).join('');
 }
 
+/**
+ * El desglose que va encima del total: lo comparten la página y la tarjeta de cada opción (SCRUM-1433), que
+ * enseñaba la línea sin IVA y el total con él, y no sumaba. Sin cuota ni descuento no pinta nada.
+ */
+function desgloseDeTotales(lines: any[], descuentoGlobal: any, totalGuardado: any, money: (n: number) => string): string {
+  const vat = calcVatBreakdown(lines);
+  const hasVat = vat.cuota > 0;
+  // ── SCRUM-888 (punto 1) · CON DESCUENTOS, LA MISMA CUENTA QUE EL PIE DEL PDF ────────────────
+  // Aquí se pintaban base e IVA de las líneas SIN descuentos bajo un total que SÍ los lleva: C3-B
+  // firmaba 559,70 y la página sumaba 652,78. Con descuento, las filas salen de `pieDePresupuesto`,
+  // la fuente del pie del documento que el cliente recibe, y base + IVA suman el total firmado.
+  // Firma: SCRUM-888 comentario 15788 · (a) «Suma de líneas», «Descuento» y «Descuento global»
+  // (rótulos de SCRUM-594, sin dos puntos) · (b) el IVA con el rótulo de esta página, «IVA (21%)»
+  // · (c) siempre en modo «sumar», como antes: «IVA no incluido» es un hueco declarado.
+  //
+  // 🔴 SIN DESCUENTO NO SE PASA POR EL PIE, y es a propósito: `pieDePresupuesto` redondea la cuota
+  // sobre la base del tipo y `calcVatBreakdown` la acumula línea a línea, así que pasar todo por el
+  // pie movería céntimos de páginas que hoy están bien. Sin descuento, la página es byte a byte la
+  // de antes (huella en `tests/scrum888d-firma-con-descuentos.test.mjs`).
+  const pie = pieDePresupuesto({
+    lineas: lines, modo: 'sumar', nombreImpuesto: 'IVA', descuentoGlobal,
+  });
+  const conDescuento = pie.filas.some((f) => f.etiqueta === 'Suma de líneas:');
+  const rotuloEnLaPagina = (etiqueta: string) => {
+    // SCRUM-1636 · el pie ya trae el tipo con coma («IVA 7,5%:»); sin `,\d+` caía al rótulo crudo.
+    const iva = /^IVA (\d+(?:,\d+)?)%:$/.exec(etiqueta);
+    return iva ? `IVA (${iva[1]}%)` : etiqueta.replace(/:$/, '');
+  };
+  // SCRUM-1439 · 1.850,50 € al 21 % son 388,605 €: `calcVatBreakdown` lo deja en 388,60 y `calcTotal` guarda
+  // 2.239,11, así que aquí se leía 1.850,50 + 388,60 = 2.239,11. Con UN solo tipo, ese céntimo va a la cuota, como
+  // en el editor (`totalesConDescuento`): manda el total que el cliente acepta. Con varios tipos no se reparte.
+  const conCuota = vat.entries.filter((e) => e.rate > 0);
+  const queda = Math.round(Number(totalGuardado) * 100) - Math.round(vat.base * 100) - Math.round(vat.cuota * 100);
+  const centimo = conCuota.length === 1 && Math.abs(queda) === 1 ? queda / 100 : 0;
+  return conDescuento
+    ? `<div class="totals-block">
+        ${pie.filas.map((f) => `
+        <div class="totals-row"><span>${esc(rotuloEnLaPagina(f.etiqueta))}</span><span>${money(f.importe)}</span></div>`).join('')}
+      </div>`
+    : hasVat
+    ? `<div class="totals-block">
+        <div class="totals-row"><span>Base imponible</span><span>${money(vat.base)}</span></div>
+        ${conCuota.map((e) => `
+        <div class="totals-row"><span>IVA (${rotuloDeTipo(e.rate)}%)</span><span>${money(e.cuota + centimo)}</span></div>`).join('')}
+      </div>`
+    : '';
+}
+
 function renderTierCards(tiers: any[], token: string, locale: ReturnType<typeof getLocale>): string {
   return `
     <div id="tier-cards">
@@ -268,7 +316,7 @@ function renderTierCards(tiers: any[], token: string, locale: ReturnType<typeof 
                 <span>${esc(l.concept)}</span>
                 <span>${importeDeLinea(l, (n) => formatMoneyEs(n, tier.currency))}</span>
               </div>`).join('')}
-          </div>
+          </div>${desgloseDeTotales(tier.lines || [], null, tier.total, (n) => formatMoneyEs(n, tier.currency))}
           <div class="tier-total">${formatMoneyEs(tier.total, tier.currency)}</div>
           ${calcVatBreakdown(tier.lines || []).cuota > 0 ? `<div class="tier-vat-note">IVA incluido</div>` : '' /* SCRUM-1431: la MISMA condición que SCRUM-212 puso al rótulo grande (`hasVat`): sin cuota no se afirma nada sobre el IVA */}
           <button class="btn-tier">
@@ -339,39 +387,7 @@ function renderQuoteDetail(
   const vat = calcVatBreakdown(lines);
   const hasVat = vat.cuota > 0;
 
-  // ── SCRUM-888 (punto 1) · CON DESCUENTOS, LA MISMA CUENTA QUE EL PIE DEL PDF ────────────────
-  // Aquí se pintaban base e IVA de las líneas SIN descuentos bajo un total que SÍ los lleva: C3-B
-  // firmaba 559,70 y la página sumaba 652,78. Con descuento, las filas salen de `pieDePresupuesto`,
-  // la fuente del pie del documento que el cliente recibe, y base + IVA suman el total firmado.
-  // Firma: SCRUM-888 comentario 15788 · (a) «Suma de líneas», «Descuento» y «Descuento global»
-  // (rótulos de SCRUM-594, sin dos puntos) · (b) el IVA con el rótulo de esta página, «IVA (21%)»
-  // · (c) siempre en modo «sumar», como antes: «IVA no incluido» es un hueco declarado.
-  //
-  // 🔴 SIN DESCUENTO NO SE PASA POR EL PIE, y es a propósito: `pieDePresupuesto` redondea la cuota
-  // sobre la base del tipo y `calcVatBreakdown` la acumula línea a línea, así que pasar todo por el
-  // pie movería céntimos de páginas que hoy están bien. Sin descuento, la página es byte a byte la
-  // de antes (huella en `tests/scrum888d-firma-con-descuentos.test.mjs`).
-  const pie = pieDePresupuesto({
-    lineas: lines, modo: 'sumar', nombreImpuesto: 'IVA', descuentoGlobal: (quote as any).discountGlobalAmount,
-  });
-  const conDescuento = pie.filas.some((f) => f.etiqueta === 'Suma de líneas:');
-  const rotuloEnLaPagina = (etiqueta: string) => {
-    // SCRUM-1636 · el pie ya trae el tipo con coma («IVA 7,5%:»); sin `,\d+` caía al rótulo crudo.
-    const iva = /^IVA (\d+(?:,\d+)?)%:$/.exec(etiqueta);
-    return iva ? `IVA (${iva[1]}%)` : etiqueta.replace(/:$/, '');
-  };
-  const vatHtml = conDescuento
-    ? `<div class="totals-block">
-        ${pie.filas.map((f) => `
-        <div class="totals-row"><span>${esc(rotuloEnLaPagina(f.etiqueta))}</span><span>${money(f.importe)}</span></div>`).join('')}
-      </div>`
-    : hasVat
-    ? `<div class="totals-block">
-        <div class="totals-row"><span>Base imponible</span><span>${money(vat.base)}</span></div>
-        ${vat.entries.filter((e) => e.rate > 0).map((e) => `
-        <div class="totals-row"><span>IVA (${rotuloDeTipo(e.rate)}%)</span><span>${money(e.cuota)}</span></div>`).join('')}
-      </div>`
-    : '';
+  const vatHtml = desgloseDeTotales(lines, (quote as any).discountGlobalAmount, quote.total, money);
 
   const terms = (quote as any).paymentTerms ?? null;
   const condiciones = condicionesDePago(quote, !!tiersInfo, money); // SCRUM-888g
