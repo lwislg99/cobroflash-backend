@@ -148,7 +148,11 @@ test('SCRUM-1938 · los cuatro rótulos de la pantalla son los firmados (nº48),
   // Cada uno con su firma EN SU LÍNEA (SCRUM-1215f).
   const fuente = leer('public/dashboard/js/parteFotos.js');
   // El del botón cambió de letra en SCRUM-2045, con SU firma: la vieja (23182) ya no lo ampara.
-  for (const [t, firma] of [['📷 Hacer o elegir foto', 23478], ['¿Qué se ve? (opcional)', 23182], ['Aún no hay fotos.', 23182]]) {
+  for (const [t, firma] of [
+    ['📷 Hacer o elegir foto', 23478],
+    ['¿Qué se ve? (opcional)', 23182],
+    ['Aún no hay fotos.', 23182],
+  ]) {
     const linea = fuente.split('\n').find((l) => l.includes(`'${t}'`));
     assert.ok(linea && new RegExp(`APROBADO .*SCRUM-1656 comentario ${firma}\\b`).test(linea), `🔴 «${t}» sin su firma en la línea`);
   }
