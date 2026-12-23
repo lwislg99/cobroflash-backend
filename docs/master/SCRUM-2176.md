@@ -49,3 +49,11 @@ Textos: `docs/microcopy/2026-12-23-SCRUM-2176-yaqu-no-responde.md`.
 - «El navegador dice que no hay red» falla hacia un lado: con una wifi sin salida dice que sí la hay, y saldría «YaQu no responde».
 - Tras recuperarse con la copia, el rol y los interruptores siguen siendo los de la copia hasta la siguiente carga,
   como ya pasaba en SCRUM-918.
+
+## La prueba que cambia, con su autorización (regla 41)
+
+`tests/scrum918-arranque-sin-red.test.mjs` exigía que un 502 llevara a Acceder, que es el fallo de este ticket. Sale
+SOLO el 502; 401, 403 y 500 se quedan. Lo que hacen 502, 503 y 504 lo fija `scrum2176`.
+
+Autorizado por escrito por el fundador en la ventana del orquestador: «sube el 2176 y cambia esa prueba»
+(uuid 90d5c186-b977-479a-8d14-f7b3cb01ed07, 2026-12-23T22:33:39.719Z).
