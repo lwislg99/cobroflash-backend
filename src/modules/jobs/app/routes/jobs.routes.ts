@@ -21,7 +21,7 @@ import { facturableDelTrabajo } from '../../domain/facturableDelTrabajo'; // SCR
 import { facturarTrabajo } from '../../../invoicing/domain/facturaDelTrabajo'; // SCRUM-1980 (Fase 2)
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../domain/accesoAlTrabajo'; // SCRUM-1706: los tres ejes, también en `/:id`
 import { canTransition, estadoCobroFor, importeDeReferencia, JOB_TIPOS_OPERACION } from '../../domain/job.service';
-import { cuentaEnFacturas, facturasPorSuDocumento, juntarFacturas, type FacturaPorDocumento } from '../../domain/facturasPorSuDocumento'; // SCRUM-2015, SCRUM-2139
+import { cuentaEnFacturas, facturasPorSuDocumento, juntarFacturas, totalFacturadoDe, type FacturaDelDinero, type FacturaPorDocumento } from '../../domain/facturasPorSuDocumento'; // SCRUM-2015, SCRUM-2139
 import { facturasDeAlbaran } from '../../domain/facturasDeAlbaran'; // SCRUM-2016c
 import { recordAudit, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../../system/audit.service'; // SCRUM-66 · SCRUM-207 · SCRUM-206b
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo } from '../../../quotes/domain/billingPlan';
@@ -384,47 +384,6 @@ async function quotesDeJob(job: any, refs?: JobRefs): Promise<Array<QuoteDelLote
   if (original) { salida.push(original); vistos.add(original.id); }
   for (const q of porJob) if (!vistos.has(q.id)) { salida.push(q); vistos.add(q.id); }
   return salida;
-}
-
-/**
- * SCRUM-363 · lo FACTURADO del Trabajo: suma de sus facturas.
- *
- * Es el segundo candidato a importe de referencia, y existe porque el primero puede no estar: un
- * Trabajo sin presupuesto (SCRUM-51) no tiene `totalAceptado`, pero si se le ha emitido factura,
- * ESA es la cifra contra la que su cobro significa algo.
- *
- * 🔴 SCRUM-2016 p.2 · SIN LAS ANULADAS. Hasta aquí se sumaban todas, anuladas incluidas, porque lo
- * facturado solo decidía si HABÍA eje. Desde la opción A del fundador (c.23713) el eje es el MAYOR de lo
- * aceptado y lo facturado, y una anulada contada subiría «lo que falta por cobrar» con un dinero que
- * nadie debe. Es lo mismo que suma la pantalla (`facturasVigentes`, jobCobroHuecos.js, SCRUM-1272): la
- * R1 viene con el total negado y netea su original sola; la anulada se salta.
- *
- * 🔴 SCRUM-2015 → SCRUM-2016 · ENTRAN TODAS LAS DEL TRABAJO (`facturasDelTrabajo`), no solo las de
- * presupuesto. SCRUM-2015 las dejó fuera a propósito porque el COBRADO no veía las de parte y trabajo,
- * y dejó escrito que cuando las viera esta función las recibiría en las dos llamadas. SCRUM-2016 p.1
- * (#3627) hizo que `recalcJobCobradoForJob` las sume: ya las ve. Lo fijan
- * `tests/scrum2015-factura-en-la-ficha` (el trabajo sin presupuesto) y `tests/scrum2016b-…`.
- *
- * 🔴 SCRUM-2016c · DE CADA FACTURA, LO QUE ES DE ESTE TRABAJO (`parteDelTrabajo`), y el total solo si no
- * hay reparto. Una recapitulativa sumada entera en cada trabajo contaría el mismo dinero varias veces. Se
- * suma en `Decimal`: con `Number`, el céntimo de coma flotante haría «Parcial» un trabajo cobrado entero.
- */
-interface FacturaDelDinero {
-  id: number;
-  status: string;
-  total: Prisma.Decimal | string | number;
-  createdAt: Date;
-  type: string;
-  /** Solo en las de albarán (`facturasDeAlbaran`): lo que cuenta en este trabajo. */
-  parteDelTrabajo?: Prisma.Decimal;
-}
-function totalFacturadoDe(facturas: FacturaDelDinero[]): number {
-  let total = new Prisma.Decimal(0);
-  for (const inv of facturas) {
-    if (String(inv?.status ?? '').toLowerCase() === 'annulled') continue;
-    total = total.plus(inv?.parteDelTrabajo ?? inv?.total ?? 0);
-  }
-  return total.toNumber();
 }
 
 /**
