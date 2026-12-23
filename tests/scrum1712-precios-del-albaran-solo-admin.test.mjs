@@ -71,7 +71,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
-    de: 'const campoAdmin = adminOnlyAlbaranField({ modoValoracion: req.body?.modoValoracion, lineas: req.body?.lineas });',
+    de: 'const campoAdmin = adminOnlyAlbaranField({ modoValoracion: req.body?.modoValoracion, lineas: req.body?.lineas, parteId: req.body?.parteId });',
     a: 'const campoAdmin = null;',
     cae: 'SCRUM-1712 · el CABLEADO',
   },
