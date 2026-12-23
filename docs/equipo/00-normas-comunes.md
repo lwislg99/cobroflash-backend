@@ -303,9 +303,13 @@ el fundador.
   `docs/sql/despliegue/NNNN-nombre.sql` y lo aplica
   `scripts/aplicar-sql-despliegue.mjs` como Pre-deploy de Railway, solo
   con el interruptor `SQL_AL_DESPLEGAR=on`. **El interruptor está
-  APAGADO hasta que lo encienda el fundador** (tarjeta pendiente), y
-  apagado no hace nada. Mientras tanto, el ② de producción lo aplica
-  **el fundador a mano**. Un fichero de `docs/sql/despliegue/` ya
+  ENCENDIDO** (registros de Railway que pegó el fundador el
+  23-dic-2026: el `0003` se aplicó el 21-dic a las 01:30Z).
+  🔴 **Fusionar un fichero en `docs/sql/despliegue/` LO APLICA EN
+  PRODUCCIÓN**, en ese mismo despliegue y sin que nadie pulse nada
+  más. Como el PR se fusiona solo al ponerse verde, **empujar la rama
+  ya es ponerlo en camino**: el sí del fundador al ALTER va ANTES del
+  push. Un fichero de `docs/sql/despliegue/` ya
   aplicado no se edita: lo nuevo va en un fichero nuevo. Si el fichero
   puede ir en el mismo PR que el ③ está SIN DECIDIR (SCRUM-2005,
   apéndice S0); hasta que se decida, va antes y en un PR propio,
