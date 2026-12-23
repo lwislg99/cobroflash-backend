@@ -1087,10 +1087,6 @@ function openQuickQuoteModal(prefill) {
           <div class="qq-lines-actions">
             <button type="button" id="qq-add-line" class="btn-ghost btn-sm" style="color:var(--green-600)">+ Añadir línea</button>
           </div>
-          <div class="qq-total">
-            <span class="qq-total-label">Total</span>
-            <span class="qq-total-amount" id="qq-total-amount">${esc(fmtMoney(0, window.appLocale?.currency))}</span>
-          </div>
         </div>
 
         <!-- MODO "3 opciones" (Good/Better/Best): concepto único + 3 niveles apilados -->
@@ -1112,16 +1108,30 @@ function openQuickQuoteModal(prefill) {
                 </div>
                 <div class="qq-tier-row-fields">
                   <div class="field" style="margin:0">
-                    <input type="number" class="qq-tier-price" data-tier-idx="${i}" min="0" step="0.01" placeholder="Precio"/>
+                    <input type="number" class="qq-tier-price" data-tier-idx="${i}" min="0" step="0.01" placeholder="${esc(QQ_IVA_TEXTOS.precio)}"/>
                   </div>
                   <div class="field" style="margin:0">
                     <input type="text" class="qq-tier-includes" data-tier-idx="${i}" placeholder="Qué incluye (ej: Marcas + garantía)"/>
                   </div>
                 </div>
+                <p class="qq-tier-cuenta" id="qq-tier-cuenta-${i}" hidden></p>
               </div>`;
             }).join('')}
           </div>
           <p class="qq-help">El cliente elige una opción y esa se convierte en su presupuesto.</p>
+        </div>
+
+        <!-- SCRUM-1439 · el IVA es uno para todo el presupuesto rápido; el selector lo pone tiposDeIva.js -->
+        <div class="field" id="qq-iva-campo">
+          <label class="qq-flabel" for="qq-iva">${esc(QQ_IVA_TEXTOS.rotulo)}</label>
+        </div>
+        <div class="qq-totales" id="qq-totales">
+          <div class="qq-total-fila"><span>${esc(QQ_IVA_TEXTOS.base)}</span><span id="qq-total-base"></span></div>
+          <div class="qq-total-fila"><span>${esc(QQ_IVA_TEXTOS.iva)}</span><span id="qq-total-iva"></span></div>
+          <div class="qq-total">
+            <span class="qq-total-label">Total</span>
+            <span class="qq-total-amount" id="qq-total-amount">${esc(fmtMoney(0, window.appLocale?.currency))}</span>
+          </div>
         </div>
 
         <!-- Condiciones de pago -->
@@ -1168,6 +1178,13 @@ function openQuickQuoteModal(prefill) {
   document.addEventListener("keydown", qqEscHandler);
 
   document.getElementById("qq-send").addEventListener("click", submitQuickQuote);
+  // El mismo selector, la misma lista, el mismo 21 de partida y el mismo aviso al 10 % que el editor completo.
+  const ivaCampo = document.getElementById("qq-iva-campo");
+  const ivaSelect = window.tiposDeIva.montar(21);
+  ivaSelect.id = "qq-iva";
+  ivaCampo.appendChild(ivaSelect);
+  window.tiposDeIva.conectarAvisoIvaAlDiez(ivaSelect, ivaCampo);
+  ivaSelect.addEventListener("change", updateQqTotal);
   document.getElementById("qq-add-line").addEventListener("click", addQqLine);
 
   // VZ-1 (VOZ-1): "Dictar el trabajo" en la cotización rápida — abre el modal
@@ -1233,6 +1250,7 @@ function openQuickQuoteModal(prefill) {
   document.querySelectorAll('.qq-tier-price').forEach((inp) => {
     inp.addEventListener('input', (e) => {
       qqState.tiers.levels[parseInt(e.target.dataset.tierIdx)].price = e.target.value;
+      updateQqTotal();
     });
   });
   document.querySelectorAll('.qq-tier-includes').forEach((inp) => {
@@ -1292,16 +1310,57 @@ function setQqMode(mode) {
   const tiers = document.getElementById('qq-mode-tiers');
   if (single) single.style.display = mode === 'single' ? '' : 'none';
   if (tiers) tiers.style.display = mode === 'tiers' ? '' : 'none';
+  const totales = document.getElementById('qq-totales'); // en «3 opciones» la cuenta va bajo cada precio
+  if (totales) totales.hidden = mode !== 'single';
 }
 
-// Total en vivo del modo "Un precio" (importe en tinta tabular, como /pay/invoice).
+// SCRUM-1439 · lo tecleado es el precio SIN IVA (fundador, c.24221) y la cuenta se ve antes de enviar.
+const QQ_IVA_TEXTOS = Object.freeze({
+  rotulo: 'IVA (%)', // APROBADO por el orquestador, SCRUM-1439 c.24248
+  base: 'Base imponible', // APROBADO por el orquestador, SCRUM-1439 c.24248
+  iva: 'IVA', // APROBADO por el orquestador, SCRUM-1439 c.24248
+  precio: 'Precio sin IVA', // APROBADO por el orquestador, SCRUM-1439 c.24248
+  cuenta: '{base} + {iva} de IVA = {total}', // APROBADO por el orquestador, SCRUM-1439 c.24248
+});
+
+/** El tipo elegido, en FRACCIÓN (0,21): la unidad que guarda el servidor y que manda el editor completo. */
+function qqTax() {
+  return Number(document.getElementById('qq-iva').value) / 100;
+}
+
+/** Las líneas que SE ENVÍAN en «Un precio». La cuenta de la pantalla sale de estas mismas, no de otras. */
+function qqLineasDeUnPrecio() {
+  return qqState.products.filter((l) => l.concept.trim() && Number(l.price) > 0)
+    .map((l) => ({ concept: l.concept.trim(), qty: Number(l.qty), price: Number(l.price), tax: qqTax() }));
+}
+
+/** La línea de una opción, la que se envía y la que se enseña. */
+function qqLineaDeOpcion(lv, concept) {
+  return { concept, qty: 1, price: Number(lv.price), tax: qqTax() };
+}
+
+// La cuenta en vivo de los dos modos. La hace `totalesConDescuento`, la del editor completo, que da el mismo
+// total que guarda el servidor (`calcTotal`): aquí no se suma nada a mano.
 function updateQqTotal() {
   const el = document.getElementById('qq-total-amount');
-  if (!el) return;
-  const total = qqState.products.reduce(
-    (sum, l) => sum + (Number(l.qty) || 0) * (Number(l.price) || 0), 0
-  );
-  el.textContent = fmtMoney(total, window.appLocale?.currency);
+  if (!el || !document.getElementById('qq-iva')) return;
+  const cuenta = (lineas) => {
+    const t = window.quoteDescuentos.totalesConDescuento(lineas, null);
+    const dinero = (cents) => fmtMoney(cents / 100, window.appLocale?.currency);
+    return { base: dinero(t.baseImponibleCents), iva: dinero(t.cuotaCents), total: dinero(t.totalCents) };
+  };
+  const una = cuenta(qqLineasDeUnPrecio());
+  el.textContent = una.total;
+  document.getElementById('qq-total-base').textContent = una.base;
+  document.getElementById('qq-total-iva').textContent = una.iva;
+  qqState.tiers.levels.forEach((lv, i) => {
+    const p = document.getElementById(`qq-tier-cuenta-${i}`);
+    if (!p) return;
+    const hay = Number(lv.price) > 0;
+    p.hidden = !hay;
+    const c = hay ? cuenta([qqLineaDeOpcion(lv, '')]) : null;
+    p.textContent = c ? QQ_IVA_TEXTOS.cuenta.replace('{base}', () => c.base).replace('{iva}', () => c.iva).replace('{total}', () => c.total) : '';
+  });
 }
 
 function renderQqLines() {
@@ -1332,6 +1391,7 @@ function renderQqLines() {
     inp.addEventListener("input", (e) => {
       const idx = parseInt(e.target.dataset.idx);
       qqState.products[idx].concept = e.target.value;
+      updateQqTotal();
       searchProducts(e.target.value, idx);
     });
     inp.addEventListener("focus", (e) => {
@@ -1408,6 +1468,7 @@ async function searchProducts(query, lineIdx) {
             const priceInputs = document.querySelectorAll(".qq-tier-price");
             if (priceInputs[1]) priceInputs[1].value = item.dataset.price;
             qqState.tiers.levels[1].price = item.dataset.price;
+            updateQqTotal();
           } else {
             const idx = parseInt(item.dataset.idx);
             qqState.products[idx].concept = item.dataset.name;
@@ -1616,7 +1677,7 @@ async function submitQuickQuote() {
         label: lv.label,
         recommended: lv.id === "better",
         description: (lv.includes || "").trim() || undefined,   // "Qué incluye"
-        lines: [{ concept, qty: 1, price: Number(lv.price), tax: 0 }],
+        lines: [qqLineaDeOpcion(lv, concept)],
       })),
     };
   } else {
@@ -1633,7 +1694,7 @@ async function submitQuickQuote() {
       return;
     }
     quotePayload = {
-      lines: lines.map((l) => ({ concept: l.concept.trim(), qty: Number(l.qty), price: Number(l.price), tax: 0 })),
+      lines: qqLineasDeUnPrecio(),
     };
   }
 
