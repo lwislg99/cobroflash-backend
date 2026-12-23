@@ -43,6 +43,8 @@ const SIN_TRAMOS = { decision: { acceptedAt: '2026-12-09T10:00:00Z', decisionCha
 const CASOS = [
   ['hoja-facturar-entera', 'quotes-detail', presupuesto(SIN_TRAMOS), 'Generar factura'],
   ['hoja-facturar-segunda', 'quotes-detail', presupuesto({ invoices: [COBRADA], nextStage: PLAN[1] }), 'Generar 2ª factura'],
+  // SCRUM-2163 · el total guardado dice 2.239,11 € y la factura saldrá por 2.239,10 €.
+  ['hoja-facturar-importe-exacto', 'quotes-detail', presupuesto({ ...SIN_TRAMOS, total: '2239.11', lines: [{ concept: 'Reforma del cuadro', qty: 1, price: 1850.5, tax: 0.21 }], importeProximaFactura: 2239.1 }), 'Generar factura'],
   ['presupuesto-a-medias', 'quotes-detail', presupuesto({ invoices: [COBRADA], nextStage: PLAN[1] })],
   ['presupuesto-aceptado', 'quotes-detail', presupuesto()],
   ['presupuesto-borrador', 'quotes-detail', presupuesto({ status: 'draft', decision: sinDecidir })],

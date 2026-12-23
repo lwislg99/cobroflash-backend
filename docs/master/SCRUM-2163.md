@@ -28,4 +28,28 @@ ya sale de las líneas de la emisión (SCRUM-141), y en el 50/50 que no reparte 
 | Aceptación | Dónde se ve |
 |---|---|
 | El servidor da el importe exacto de la próxima factura | `tests/scrum2163-importe-de-la-proxima-factura.test.mjs` |
-| La hoja lo enseña | NO HECHO → la mitad de pantalla (SCRUM-2163), cuando esto esté servido |
+| La hoja lo enseña | la mitad de pantalla, abajo: `tests/scrum2163b-la-hoja-dice-el-importe.test.mjs` |
+
+## SCRUM-2163b · S4 · la mitad de pantalla
+
+**Medido contra:** `origin/main` = `b186d22cd639b67e1d279239f488478040293842` · 2026-12-23T21:17:00Z (hora de GitHub). La rama
+sale de la del servidor (`bbb3da679`).
+
+A9: sin fallo que generalice — la hoja pasa a leer el dato nuevo, con su prueba.
+
+Mutaciones: catálogo → `tests/scrum2163b-la-hoja-dice-el-importe.test.mjs` (2 en `MUTACIONES_QUE_ME_TUMBAN`, las 2 caen).
+
+**Skill UI:** cargada
+
+**Qué cambia.** La hoja «Generar factura» enseña `importeProximaFactura`. Si no llega o es `null`, sigue como estaba: el
+importe del tramo o, sin tramos, el total del presupuesto. No calcula nada, y no hay ningún texto nuevo.
+
+**Qué no cambia.** Las rutas que emiten y sus importes, `src/`, y el resto de la ficha: el total de arriba sigue siendo el
+del presupuesto, así que en el caso desfasado la ficha dice 2.239,11 € y la hoja 2.239,10 €.
+
+| aceptación | dónde se ve |
+|---|---|
+| Sin tramos y con tramos (primera y segunda), manda el importe del servidor | `tests/scrum2163b-la-hoja-dice-el-importe.test.mjs` |
+| Sin el dato, la hoja sigue igual | la misma prueba, y `tests/scrum2155c-preguntar-antes-de-facturar.test.mjs` |
+| Capturas a 390 y 1280 | `scripts/capturas-2155-fichas.mjs`, caso `hoja-facturar-importe-exacto` |
+| Visto en yaqu.app | NO HECHO → S4, al desplegar |
