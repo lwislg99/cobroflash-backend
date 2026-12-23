@@ -89,7 +89,7 @@ const BLAS = 6;       // su compañero
 const TRABAJOS = [
   { id: 900, merchantId: NEGOCIO, quoteId: 103,  operarioId: ANA,  assignedUserId: null, assignees: [] },
   { id: 901, merchantId: NEGOCIO, quoteId: 203,  operarioId: BLAS, assignedUserId: null, assignees: [] },
-];
+].map((f) => ({ customerId: null, titulo: null, queHayQueHacer: null, direccion: null, status: 'agendado', ...f })); // SCRUM-2027
 const PRESUPUESTOS = [
   { id: 101, quoteNumber: 1, revision: 0, teamMemberId: ANA,  jobId: null, asignados: [],                       customer: { name: 'Suyo Autora' } },
   { id: 102, quoteNumber: 2, revision: 0, teamMemberId: null, jobId: null, asignados: [{ teamMemberId: ANA }],  customer: { name: 'Suyo Asignado' } },
@@ -119,10 +119,11 @@ for (const f of FACTURAS) {
   f.quote = PRESUPUESTOS.find((p) => p.id === f.quoteId) ?? null;
   f.rectifies = FACTURAS.find((o) => o.id === f.rectifiesId) ?? null;
 }
-const CLIENTES = [{ id: 1, merchantId: NEGOCIO, name: 'Ajeno Autor', phone: null, email: null, updatedAt: new Date() }];
+const CLIENTES = [{ id: 1, merchantId: NEGOCIO, name: 'Ajeno Autor', phone: null, mobile: null, email: null, internalRef: null, updatedAt: new Date() }];
 
 const ESCALARES = new Set(['id', 'merchantId', 'quoteNumber', 'seriesYear', 'revision', 'teamMemberId', 'jobId', 'quoteId', 'albaranId',
-  'number', 'name', 'phone', 'email', 'operarioId', 'assignedUserId']);
+  'number', 'name', 'phone', 'email', 'operarioId', 'assignedUserId',
+  'mobile', 'internalRef', 'customerId', 'titulo', 'queHayQueHacer', 'direccion']); // SCRUM-2027
 const UNO = new Set(['customer', 'quote', 'rectifies']);          // relación a UNA fila
 const VARIOS = new Set(['asignados', 'assignees']);                // relación a varias (`some`)
 
@@ -173,6 +174,7 @@ function proyecta(fila, select) {
 
 const DOBLADOS = [
   ['customer', CLIENTES], ['quote', PRESUPUESTOS], ['invoice', FACTURAS],
+  ['parteTrabajo', []], ['expense', []], // SCRUM-2027 · los mide su propio test, contra Postgres
   ['job', TRABAJOS], ['albaran', ALBARANES], ['albaranLineaFacturada', LIBRO],
 ];
 const consultas = [];   // { tabla, where }: cada `findMany` que llegó a la base doblada
@@ -185,6 +187,8 @@ async function buscar(q, sesion) {
   // SCRUM-1490: la puerta de presupuestos lee la zona del negocio (decide el año de una fila vieja).
   const zonaOriginal = prisma.merchant.findUnique;
   prisma.merchant.findUnique = async () => ({ timezone: null });
+  const sql = prisma.$queryRaw; // SCRUM-2027 · los conceptos van con SQL: aquí no casa ninguno
+  prisma.$queryRaw = async () => [];
   for (const [tabla, filas] of DOBLADOS) {
     prisma[tabla].findMany = async (args) => {
       consultas.push({ tabla, where: args.where });
@@ -204,6 +208,7 @@ async function buscar(q, sesion) {
   } finally {
     DOBLADOS.forEach(([tabla], i) => { prisma[tabla].findMany = originales[i]; });
     prisma.merchant.findUnique = zonaOriginal;
+    prisma.$queryRaw = sql;
   }
   assert.equal(estado, 200, `🔴 la búsqueda de «${q}» contestó ${estado}: ${JSON.stringify(cuerpo)}`);
   for (const k of ['customers', 'quotes', 'invoices']) assert.ok(Array.isArray(cuerpo?.[k]), `🔴 CIEGO: la respuesta no trae \`${k}\``);
@@ -299,6 +304,7 @@ test('SCRUM-1489 · 🔴 aceptación 4: el recorte SALE de las dos puertas — l
   }
   assert.deepEqual(ids(r.quotes), [201], '🔴 la consulta de presupuestos no lleva lo que contestó su puerta');
   assert.deepEqual(ids(r.invoices), [402], '🔴 la consulta de facturas no lleva lo que contestó su puerta');
+  // SCRUM-2027 · la de la ruta es la que busca (lleva `OR` y `AND`): la puerta de los gastos lee los Trabajos por su cuenta.
   const deLaRuta = Object.fromEntries(consultas.map((c) => [c.tabla, c.where]));
   assert.deepEqual(deLaRuta.quote.AND, [{ id: { in: [201] } }]);
   assert.deepEqual(deLaRuta.invoice.AND, [{ id: { in: [402] } }]);
@@ -307,14 +313,15 @@ test('SCRUM-1489 · 🔴 aceptación 4: el recorte SALE de las dos puertas — l
 test('SCRUM-1489 · el admin no añade NADA a sus consultas, y la del negocio sigue en las tres (regla 2)', async () => {
   consultas.length = 0;
   await buscar('ajeno', ADMIN);
-  assert.deepEqual(consultas.map((c) => c.tabla).sort(), ['customer', 'invoice', 'quote'], '🔴 el admin hace consultas de más: la puerta le está recortando');
+  // SCRUM-2027 · seis grupos; `customer` dos veces: los que salen y los que dan sus trabajos y partes.
+  assert.deepEqual(consultas.map((c) => c.tabla).sort(), ['customer', 'customer', 'expense', 'invoice', 'job', 'parteTrabajo', 'quote'], '🔴 el admin hace consultas de más: la puerta le está recortando');
   for (const c of consultas) {
     assert.equal(c.where.merchantId, NEGOCIO, `🔴 la consulta de ${c.tabla} no lleva el negocio de la sesión`);
     assert.equal(c.where.AND, undefined, `🔴 la consulta de ${c.tabla} del admin lleva un recorte`);
   }
   consultas.length = 0;
   await buscar('ajeno', TECNICA);
-  assert.ok(consultas.length > 3, 'población: la Técnica sí pasa por las puertas');
+  assert.ok(consultas.length > 7, 'población: la Técnica sí pasa por las puertas');
   for (const c of consultas) assert.equal(c.where.merchantId, NEGOCIO, `🔴 una consulta de ${c.tabla} sin el negocio de la sesión`);
 });
 

@@ -67,6 +67,8 @@ async function llamar(router, ruta, req, dobles) {
   assert.ok(capa, `🔴 CIEGO: no encuentro GET ${ruta} en el router`);
   const originales = Object.keys(dobles).map((k) => [k, prisma[k].findMany]);
   for (const [modelo, fn] of Object.entries(dobles)) prisma[modelo].findMany = fn;
+  const sql = prisma.$queryRaw; // SCRUM-2027 · la búsqueda pregunta por conceptos con SQL: aquí no casa ninguno
+  prisma.$queryRaw = async () => [];
   let estado = 200;
   let cuerpo;
   const res = { status(c) { estado = c; return res; }, json(b) { cuerpo = b; return res; } };
@@ -74,6 +76,7 @@ async function llamar(router, ruta, req, dobles) {
     await capa.route.stack[capa.route.stack.length - 1].handle(req, res);
   } finally {
     for (const [modelo, fn] of originales) prisma[modelo].findMany = fn;
+    prisma.$queryRaw = sql;
   }
   assert.equal(estado, 200, `🔴 GET ${ruta} contestó ${estado}: ${JSON.stringify(cuerpo)}`);
   return cuerpo;
@@ -111,6 +114,7 @@ test('SCRUM-1650 · buscador: la factura se enseña con el cliente de su emisió
   const cuerpo = await llamar(searchRouter, '/', req, {
     customer: async () => [],
     quote: async () => [],
+    job: async () => [], parteTrabajo: async () => [], expense: async () => [], // SCRUM-2027
     invoice: async (a) => FACTURAS.filter((f) => f.merchantId === a.where.merchantId).map((f) => proyecta(f, a.select)),
   });
   const porId = Object.fromEntries(cuerpo.invoices.map((f) => [f.id, f]));

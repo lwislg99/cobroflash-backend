@@ -122,7 +122,7 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/expensesView.js': 27,
   'public/dashboard/js/exportView.js': 32,
   'public/dashboard/js/facturasRecibidasView.js': 4,
-  'public/dashboard/js/globalSearch.js': 19,
+  'public/dashboard/js/globalSearch.js': 14,
   'public/dashboard/js/homeView.js': 108,
   'public/dashboard/js/jobDetailView.js': 18,
   'public/dashboard/js/jobNuevoModal.js': 7,
@@ -159,6 +159,8 @@ export const HISTORIAL = [
   { fecha: '2026-11-26', ticket: 'SCRUM-1805e', sha: '13e5bb69532b7d56d8d0be4b8386210aa2e5202b', style: 563, on: 6 },
   // S2 · globalSearch.js 20 → 19: la píldora de estado del buscador pasa a las clases `.status-pill`.
   { fecha: '2026-12-21', ticket: 'SCRUM-2125', sha: '7c659f3dfc1c797292fe4b90848609278dab6dc2', style: 562, on: 6 },
+  // S1 · globalSearch.js 19 → 14: las filas de presupuesto y de factura salen de una sola pieza, `fila`.
+  { fecha: '2026-12-23', ticket: 'SCRUM-2027', sha: 'c3488b3da5bcbd266fcff09e5bcc029534f64f94', style: 557, on: 6 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };
