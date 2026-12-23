@@ -12,16 +12,15 @@ const { getQuoteDetailAdmin } = requiere(rutaDe('dist/modules/system/quoteAdmin.
 const router = requiere(rutaDe('dist/modules/system/app/routes/quotesAdmin.routes.js')).default;
 const { calcTotal } = requiere(rutaDe('dist/core/utils/utils.js'));
 
-const FICHERO = 'src/modules/quotes/domain/importeDeLaProximaFactura.ts';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
-    fichero: FICHERO,
+    fichero: 'src/modules/quotes/domain/importeDeLaProximaFactura.ts',
     de: 'if (facturas > 0) return null;',
     a: 'if (facturas > 99) return null;',
     cae: 'SCRUM-2163 · sin próxima factura el importe es null, no un cero',
   },
   {
-    fichero: FICHERO,
+    fichero: 'src/modules/quotes/domain/importeDeLaProximaFactura.ts',
     de: "if (quote.status !== 'accepted' || tieneDescuentoGlobalConVariosIva(quote)) return null;",
     a: 'if (tieneDescuentoGlobalConVariosIva(quote)) return null;',
     cae: 'SCRUM-2163 · sin próxima factura el importe es null, no un cero',
