@@ -74,6 +74,14 @@ function esFaltaDeCobertura(error, enLinea) {
 }
 
 /**
+ * SCRUM-2188 · ¿ha fallado YaQu, y no el móvil? Solo elige QUÉ AVISO se lee: no decide si algo se ha enviado, que lo
+ * dice siempre una respuesta del servidor (SCRUM-356). `null` = ha contestado, pero algo que no se pudo leer.
+ */
+function fallaDeYaqu(error) {
+  return !esFaltaDeCobertura(error, navigator.onLine);
+}
+
+/**
  * SCRUM-2176 · volver a preguntar hasta que el servidor conteste, UNA petición detrás de otra.
  *
  * Sin DOM ni red propios: todo llega de fuera. `pedir` es siempre el mismo GET.
@@ -131,6 +139,7 @@ if (typeof window !== 'undefined') {
   window.AVISO_NO_RESPONDE = AVISO_NO_RESPONDE;
   window.decidirArranque = decidirArranque;
   window.esFaltaDeCobertura = esFaltaDeCobertura;
+  window.fallaDeYaqu = fallaDeYaqu;
   window.insistirHastaQueConteste = insistirHastaQueConteste;
   window.guardarCopiaDeSesion = guardarCopiaDeSesion;
   window.leerCopiaDeSesion = leerCopiaDeSesion;

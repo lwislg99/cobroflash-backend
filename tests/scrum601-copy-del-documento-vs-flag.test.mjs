@@ -431,7 +431,9 @@ test('SCRUM-601 · el censo distingue DEPENDER DEL FLAG de estar en un ternario 
   // SCRUM-2026 (21-dic-2026) · 1000 → 1040: la franja de la precarga pregunta a la lista de trabajos
   // (`contarTrabajosSinCerrar` y la condición de `pintarPrecargaEnHome`), todo POR ENCIMA de la nota. Medido con
   // el mismo `grep -n`, en la rama: 1040; en origin/main 69222f703: 1000.
-  const boton = en('public/dashboard/js/homeView.js', 1040);
+  // SCRUM-2188 (24-dic-2026) · 1040 → 1052: los dos textos de Inicio sin métricas (`TEXTO_METRICAS` y su función), todo
+  // POR ENCIMA de la nota. Medido con el mismo `grep -n`, en la rama: 1052; en origin/main f31f9765e: 1040.
+  const boton = en('public/dashboard/js/homeView.js', 1052);
   assert.equal(boton.length, 1, 'no se encuentra la nota de condiciones de homeView donde se midió');
   assert.match(boton[0].texto, /100% al aceptar/);
   assert.equal(boton[0].dependeDelFlag, true,

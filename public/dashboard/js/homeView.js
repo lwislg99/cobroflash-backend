@@ -271,7 +271,7 @@ async function renderHomeView(container) {
     if (kpis && af) af.innerHTML = "";   // detener los skeletons que quedaban cargando
     uiErrorState(
       kpis || af,
-      "No pudimos cargar tus métricas. Revisa tu conexión.",
+      textoDeMetricasSinCargar(err),
       () => renderHomeView(container)
     );
   }
@@ -784,6 +784,18 @@ function buildSparkline(values) {
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block">${bars}</svg>`;
 }
 
+// SCRUM-2188 · Los dos motivos por los que Inicio se queda sin métricas. Solo se culpa a la conexión si el móvil no
+// tiene red (`fallaDeYaqu`, arranqueSinCobertura.js); con red, quien ha fallado es YaQu.
+const TEXTO_METRICAS = Object.freeze({
+  sinRed: 'No pudimos cargar tus métricas. Revisa tu conexión.',
+  fallaYaqu: 'No hemos podido cargar tus números. Vuelve a intentarlo en un minuto.', // APROBADO · SCRUM-2188 (descripción)
+});
+
+function textoDeMetricasSinCargar(error) {
+  const deYaqu = typeof window.fallaDeYaqu === 'function' && window.fallaDeYaqu(error);
+  return deYaqu ? TEXTO_METRICAS.fallaYaqu : TEXTO_METRICAS.sinRed;
+}
+
 // SCRUM-1390y · El vacío depende del rol, como el rótulo (firmas: rótulo del Técnico SCRUM-1390
 // c.17962, «2-Ok firmo»; vacío del Técnico c.17963, «1-Firmo la 1»; el admin conserva los suyos,
 // c.17962 ③). Y una respuesta SIN la lista no es «no tienes presupuestos»: es una respuesta que no
@@ -793,7 +805,7 @@ function buildSparkline(values) {
 function renderActivity(items, veNegocio, reintentar) {
   const feed = document.getElementById("activity-feed");
   if (!Array.isArray(items)) {
-    uiErrorState(feed, "No pudimos cargar tus métricas. Revisa tu conexión.", reintentar);
+    uiErrorState(feed, textoDeMetricasSinCargar(null), reintentar); // ha contestado: no es la conexión
     return;
   }
   if (!items.length) {

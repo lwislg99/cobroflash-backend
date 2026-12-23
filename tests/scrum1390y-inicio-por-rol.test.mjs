@@ -57,7 +57,8 @@ const ROTULO_ADMIN = 'Actividad reciente';
 const ROTULO_TECNICO = 'Tus presupuestos recientes';
 const VACIO_ADMIN = 'Sin actividad reciente';
 const VACIO_TECNICO = 'Todavía no tienes presupuestos. Aquí verás los que hagas tú y los que te asignen.';
-const ERROR = 'No pudimos cargar tus métricas';
+// SCRUM-2188 · con red y YaQu fallando, que es lo que montan ③ y ④, el texto firmado es éste.
+const ERROR = 'No hemos podido cargar tus números. Vuelve a intentarlo en un minuto.';
 
 const UN_PRESUPUESTO = { id: 41, quoteNumber: 7, customer: 'Cliente Sembrado 1390y', total: 120, currency: 'EUR', status: 'sent', updatedAt: '2026-10-20T10:00:00Z' };
 
