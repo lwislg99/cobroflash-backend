@@ -23,6 +23,7 @@ Un justificante sin cobrar no cuenta «en facturas» en ninguna de las dos (deci
 
 - El justificante **cobrado** se queda en `totalFacturado`. También está en lo cobrado, y el pie resta uno del otro: sin él, se comería parte de una factura pendiente.
 - El importe de referencia y el chip de cobro siguen con todos los documentos. No cambian.
+- El criterio es `cuentaEnFacturas`, en `facturasPorSuDocumento.ts`. No está en `jobs.routes.ts` porque ese fichero emite facturas y no puede nombrar el justificante (SCRUM-1260c).
 - `type` se añade a tres lecturas de Trabajos. No hay consulta, esquema ni texto nuevos, y no se toca emisión ni cobro.
 
 ## Quién lee `totalFacturado` (censo antes de cambiarlo)

@@ -43,6 +43,16 @@ const SELECT_FACTURA_POR_DOCUMENTO = {
 } as const;
 export type FacturaPorDocumento = Prisma.InvoiceGetPayload<{ select: typeof SELECT_FACTURA_POR_DOCUMENTO }>;
 
+/**
+ * SCRUM-2139 · ¿cuenta en «{x} en facturas», el pie de «Por cobrar» de Trabajos? Un justificante sin
+ * cobrar no: no es una factura, y ni el listado de Facturas ni el Inicio lo cuentan. El COBRADO sí se
+ * queda: también está en `totalCobrado`, y el pie resta uno del otro. El eje y el chip no usan esto.
+ * Vive aquí y no en `jobs.routes.ts` porque aquél emite facturas y no nombra este tipo (SCRUM-1260c).
+ */
+export function cuentaEnFacturas(inv: { type: string; status: string }): boolean {
+  return inv.type !== 'JUST' || inv.status === 'paid';
+}
+
 /** Un trabajo y los presupuestos por los que le llegan los gastos históricos (`job_id` NULL, SCRUM-1898). */
 interface TrabajoALeer{ id: number; merchantId: number; quoteIds: number[] }
 

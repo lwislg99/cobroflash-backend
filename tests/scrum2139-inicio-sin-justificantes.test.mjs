@@ -125,7 +125,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2139 · 🔴 el pie de Trabajos sigue cuadrando con el Inicio, y el total de «Por cobrar» no se mueve',
   },
   {
-    fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    fichero: 'src/modules/jobs/domain/facturasPorSuDocumento.ts',
     de: "return inv.type !== 'JUST' || inv.status === 'paid';",
     a: "return inv.type !== 'JUST';",
     cae: 'SCRUM-2139 · un justificante COBRADO sigue restándose de su lado: no se come la factura pendiente',

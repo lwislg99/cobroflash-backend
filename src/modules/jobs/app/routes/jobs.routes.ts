@@ -21,7 +21,7 @@ import { facturableDelTrabajo } from '../../domain/facturableDelTrabajo'; // SCR
 import { facturarTrabajo } from '../../../invoicing/domain/facturaDelTrabajo'; // SCRUM-1980 (Fase 2)
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../domain/accesoAlTrabajo'; // SCRUM-1706: los tres ejes, también en `/:id`
 import { canTransition, estadoCobroFor, importeDeReferencia, JOB_TIPOS_OPERACION } from '../../domain/job.service';
-import { facturasPorSuDocumento, juntarFacturas, type FacturaPorDocumento } from '../../domain/facturasPorSuDocumento'; // SCRUM-2015
+import { cuentaEnFacturas, facturasPorSuDocumento, juntarFacturas, type FacturaPorDocumento } from '../../domain/facturasPorSuDocumento'; // SCRUM-2015, SCRUM-2139
 import { facturasDeAlbaran } from '../../domain/facturasDeAlbaran'; // SCRUM-2016c
 import { recordAudit, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../../system/audit.service'; // SCRUM-66 · SCRUM-207 · SCRUM-206b
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo } from '../../../quotes/domain/billingPlan';
@@ -417,14 +417,6 @@ interface FacturaDelDinero {
   type: string;
   /** Solo en las de albarán (`facturasDeAlbaran`): lo que cuenta en este trabajo. */
   parteDelTrabajo?: Prisma.Decimal;
-}
-/**
- * SCRUM-2139 · ¿cuenta en «{x} en facturas», el pie de «Por cobrar»? Un justificante sin cobrar no: no
- * es una factura, y ni el listado de Facturas ni el Inicio lo cuentan. El COBRADO sí se queda: también
- * está en `totalCobrado`, y el pie resta uno del otro. El eje y el chip no usan esto: siguen con todas.
- */
-function cuentaEnFacturas(inv: FacturaDelDinero): boolean {
-  return inv.type !== 'JUST' || inv.status === 'paid';
 }
 function totalFacturadoDe(facturas: FacturaDelDinero[]): number {
   let total = new Prisma.Decimal(0);
