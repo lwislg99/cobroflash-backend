@@ -464,7 +464,9 @@ test('SCRUM-601 · el censo distingue DEPENDER DEL FLAG de estar en un ternario 
   // comentario (`git diff --numstat`: 5 0). El mismo `grep -n`: en la rama 399, en origin/main 8f2357255 394.
   // SCRUM-2008 (15-dic-2026) · 399 → 400: `app.js` gana por encima `window.appTecnicosPuedenPasar` (`git diff --numstat`:
   // 1 0). El mismo `grep -n`: en la rama 400, en origin/main b6065c5cd 399.
-  const menu = en('public/dashboard/js/app.js', 400);
+  // SCRUM-2176 (23-dic-2026) · 400 → 408: el arranque con el servidor caído añade 8 líneas netas por encima en `initApp`.
+  // El mismo `grep -n`: en la rama 408, en origin/main 449f9e52d 400.
+  const menu = en('public/dashboard/js/app.js', 408);
   assert.equal(menu.length, 1, 'no se encuentra el rótulo del menú donde se midió');
   assert.equal(menu[0].texto, 'Facturas');
   assert.equal(menu[0].dependeDelFlag, false);

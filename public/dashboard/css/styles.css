@@ -3053,6 +3053,8 @@ owrap) y su columna no baja de
 /* SCRUM-894: el texto de ayuda en Peligro bajo el campo que falta (DESIGN.md · Inputs · Error). */
 /* SCRUM-918: arrancar sin red. Ámbar de Aviso (DESIGN.md), mismo tinte que .badge-amber. */
 .aviso-sin-cobertura { background: var(--amber-50); border-bottom: 1px solid #fde68a; color: #92400e; padding: 10px 16px; font-size: 13.5px; font-weight: 600; text-align: center; }
+/* SCRUM-2176: su «Reintentar», con la forma del de `.state-error` y 44 px de alto. */
+.aviso-sin-cobertura .state-error-retry { display: block; min-height: 44px; margin: 8px auto 0; padding: 8px 16px; font: inherit; cursor: pointer; color: #fff; background: var(--brand-700); border: none; border-radius: var(--radius-full); }
 .aviso-falta-campo { font-size: 12.5px; font-weight: 600; color: var(--danger); margin: 2px 0 6px; }
 /* SCRUM-993: la fila de botones del paso de confirmación de «Entregar y enviar a firmar», dentro
    del `.alert.info` de la hoja de alta del albarán. */
