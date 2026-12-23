@@ -88,7 +88,7 @@ test('SCRUM-1666 · en móvil el concepto va en su línea y las cuatro columnas 
 });
 
 test('SCRUM-1666 · la tabla valorada lleva la caja de la que cuelga la forma de móvil, y la SIN_VALORAR no', () => {
-  assert.match(renderLineasAlbaran(LINEAS, 'VALORADO'), /<div class="lines-valorado"><table class="lines-table">/);
+  assert.match(renderLineasAlbaran(LINEAS, 'VALORADO'), /<div class="lines-valorado"[^>]*><table class="lines-table"[^>]*>/);
   assert.equal(renderLineasAlbaran(LINEAS, 'SIN_VALORAR').includes('lines-valorado'), false);
 });
 
@@ -99,8 +99,8 @@ test('SCRUM-1668 · las cinco cabeceras del valorado, en mayúsculas como el PDF
 
 test('SCRUM-1668 · «¿En calidad de qué firma?» arranca con la guía y sin declarar nada', async () => {
   const { cuerpo } = await bancoDelParte().pagina();
-  const select = /<select id="firmante-calidad">([\s\S]*?)<\/select>/.exec(cuerpo);
+  const select = /<select id="firmante-calidad"[^>]*>([\s\S]*?)<\/select>/.exec(cuerpo);
   assert.ok(select, 'CIEGO: la página no trae el selector.');
-  assert.match(select[1], /^<option value="" selected>Elige una opción<\/option>/);
+  assert.match(select[1], /^<option value="" selected[^>]*>Elige una opción<\/option>/);
   assert.equal(select[1].split(' selected').length - 1, 1, '🔴 hay una calidad premarcada: sería una declaración que nadie ha hecho.');
 });
