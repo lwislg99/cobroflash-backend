@@ -122,7 +122,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   head.appendChild(headLeft);
 
   const headRight = document.createElement('div');
-  headRight.style.cssText = 'display:flex;gap:8px';
+  headRight.className = 'detail-head-acciones'; // SCRUM-2155 · la de la factura: a 390 baja de línea en vez de salirse
 
   // PDF bajo demanda (con la firma si el cliente firmó) — feedback fundador
   const pdfBtn = document.createElement('button');
@@ -668,6 +668,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     const c = quote.customer || {};
     const hasPhone = typeof c.tieneNumeroDeContacto === 'boolean' ? c.tieneNumeroDeContacto : !!c.phone;
     if (!hasPhone) {
+      btnSend.className = 'btn-secondary btn-sm'; // SCRUM-2155 · lo que no se puede hacer no es la primaria
       btnSend.disabled = true;
       btnSend.title = 'El cliente no tiene teléfono de WhatsApp configurado.';
     }
@@ -725,7 +726,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     // endpoint /send-email (Resend, link a /pay/quote/:token, draft → sent).
     const hasEmail = !!(quote.customer && quote.customer.email);
     const btnEmail = document.createElement('button');
-    btnEmail.className = 'btn-secondary btn-sm';
+    btnEmail.className = isDraft && !hasPhone && hasEmail ? 'btn-primary' : 'btn-secondary btn-sm';
     btnEmail.textContent = isDraft ? '✉️ Enviar por correo' : '↻ Reenviar por correo';
     if (!hasEmail) {
       btnEmail.disabled = true;
@@ -770,8 +771,43 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       }
     });
     actions.appendChild(btnEmail);
+    if (!hasPhone) actionsSec.appendChild(window.avisoSinTelefono(c)); // SCRUM-2155 · el motivo, a la vista
 
     summarySec.appendChild(actionsSec);
+    }
+  } else {
+    // SCRUM-2155 · los demás estados también tienen siguiente paso, y lo dice la tabla de acciones: la que
+    // sea `primaria` en este estado. Sin ninguna que se pueda hacer, el bloque no se pinta.
+    const esPrimaria = (accion) => typeof window.destinoAccionPresupuesto === 'function'
+      && window.destinoAccionPresupuesto(accion, st) === 'primaria';
+    let siguiente = null;
+    if (esPrimaria('btnDuplicar')) {
+      siguiente = duplicateBtn; // el mismo botón, que baja de la cabecera: no salen dos
+      siguiente.className = 'btn-primary';
+    } else if (esPrimaria('btnAprobar') && window.appUserRole === 'admin') { // aprobar es de administrador
+      siguiente = document.createElement('button');
+      siguiente.className = 'btn-primary';
+      siguiente.textContent = window.QUOTE_ACTION_ROTULOS.btnAprobar;
+      siguiente.addEventListener('click', async () => {
+        siguiente.disabled = true;
+        try {
+          await apiRequest(`/admin/quotes/${quote.id}/approve`, { method: 'POST' });
+        } catch {
+          setStatus('error', window.TEXTO_ERROR_GENERICO);
+          siguiente.disabled = false;
+          return;
+        }
+        await renderQuoteDetailView(container, quote.id);
+      });
+    }
+    if (siguiente) {
+      const bloque = document.createElement('div');
+      bloque.className = 'detail-next';
+      bloque.innerHTML = '<div class="detail-next-label">Siguiente paso</div>';
+      const fila = document.createElement('div');
+      fila.appendChild(siguiente);
+      bloque.appendChild(fila);
+      summarySec.appendChild(bloque);
     }
   }
 

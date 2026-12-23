@@ -47,6 +47,7 @@ const desnuda = (t) => String(t).replace(/^['"`]/, '').replace(/['"`]$/, ''); //
 const ROTULOS_APROBADOS = Object.freeze({
   btnPdf: 'Descargar PDF',
   btnWhatsApp: 'Enviar por WhatsApp',
+  btnEmail: 'Enviar por correo', // SCRUM-2155 · firma delegada del orquestador, SCRUM-2155 c.24188
   btnTogglePaid: 'Marcar como cobrada',
   btnDispute: 'Ver la reclamación del banco',
   btnBizum: 'Cobrar por Bizum',
