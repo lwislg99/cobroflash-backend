@@ -72,16 +72,19 @@ function lanzar({ dir, registro }, script, clavesExtra = {}) {
   return { code: r.status, salida: `${r.stdout || ''}${r.stderr || ''}` };
 }
 
-const declarar = (dir) => {
+/** Un fichero de credenciales falso, en su propia carpeta desechable, declarado con `YAQU_ENV_FILE`. */
+function declarar() {
+  const dir = temporal('scrum2132-clave-');
   const fichero = path.join(dir, 'credenciales.txt');
   fs.writeFileSync(fichero, `DATABASE_URL_TESTS=${url('declarada_test')}\n`);
   return { YAQU_ENV_FILE: fichero };
-};
+}
 
 test('scrum2132: CONTROL — el Prisma de mentira se engancha y carga el `.env` falso al importarse', () => {
   // Sin esto, un gancho que no engancha daría verde a todo lo de abajo.
   const e = escenario({ conEnv: true });
-  const sonda = path.join(e.dir, 'sonda.mjs');
+  const dir = temporal('scrum2132-sonda-');
+  const sonda = path.join(dir, 'sonda.mjs');
   fs.writeFileSync(sonda, "import '@prisma/client';\nconsole.log(new URL(process.env.DATABASE_URL_TESTS).pathname);\n");
   const { code, salida } = lanzar(e, sonda);
   assert.equal(code, 0, salida);
@@ -90,7 +93,7 @@ test('scrum2132: CONTROL — el Prisma de mentira se engancha y carga el `.env` 
 
 test('scrum2132: `YAQU_ENV_FILE` gana al `.env` del árbol: la tanda abre la base DECLARADA', () => {
   const e = escenario({ conEnv: true });
-  const { code, salida } = lanzar(e, RUNNER, declarar(e.dir));
+  const { code, salida } = lanzar(e, RUNNER, declarar());
   assert.match(salida, /PRISMA-FALSO base=declarada_test/, `🔴 la tanda se abrió contra la base del .env del árbol\n${salida}`);
   assert.equal(code, 0);
 });
@@ -104,7 +107,7 @@ test('scrum2132: sin nada declarado, el `.env` que carga Prisma no hace aparecer
 
 test('scrum2132: sin `.env` nada cambia: con clave declarada la abre, y sin ella para', () => {
   const e = escenario({ conEnv: false });
-  const con = lanzar(e, RUNNER, declarar(e.dir));
+  const con = lanzar(e, RUNNER, declarar());
   assert.match(con.salida, /PRISMA-FALSO base=declarada_test/);
   assert.equal(con.code, 0);
   const sin = lanzar(e, RUNNER);
