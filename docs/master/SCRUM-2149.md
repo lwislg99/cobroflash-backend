@@ -69,6 +69,26 @@ Móvil de 390, 4G lenta (1,6 Mb/s, 150 ms) y procesador cuatro veces más lento;
 
 Los 36 KB de más son la fuente. No retrasa lo que se ve: el texto sale con Inter y cambia al llegar.
 
+## El salto al llegar la letra (rojo del primer CI)
+
+El CI de #3887 cayó en `guard:cls-barra-anuncio`: la portada saltaba 0,144 a 360 px y 0,158 a 390 (límite 0,1). No se había
+corrido ese guard en local antes de empujar. Causa probada: si Archivo no llega, el salto a esos anchos es 0. Mientras llegaba,
+el titular salía con una letra más ancha y ocupaba más alto. Se añade en `public/webs-publicas.css` una letra de reserva con las
+medidas de Archivo, como la que ya tiene Inter (SCRUM-1570c). El titular final mide lo mismo y no cambia ningún texto.
+
+Salto (CLS) con Archivo retrasada 1,5 s, en las dos páginas que la usan:
+
+| página | ancho | antes | sin Archivo | después |
+|---|---|---|---|---|
+| portada | 360 | 0,1442 | 0,0000 | 0,0030 |
+| portada | 390 | 0,1577 | 0,0000 | 0,0037 |
+| portada | 1280 | 0,0371 | 0,0217 | 0,0253 |
+| consultoría | 360 | 0,0000 | 0,0000 | 0,0000 |
+| consultoría | 390 | 0,0045 | 0,0000 | 0,0000 |
+| consultoría | 1280 | 0,0060 | 0,0035 | 0,0016 |
+
+Medido en Windows, con Arial de reserva. La de DejaVu (Linux) sale de la proporción de SCRUM-1570c y no se ha medido aquí.
+
 ## Censos de la portada que se movieron con las frases firmadas
 
 - `gremios/h2#1`: la aprobación vieja pasa a `SUPERADAS` y entra la nueva con su firma.
