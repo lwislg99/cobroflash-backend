@@ -54,3 +54,7 @@ un texto cambia. No toca el servidor ni las rutas que emiten.
 | Visto en yaqu.app | NO HECHO → en +qa no se emiten facturas |
 
 Mutaciones: catálogo → `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs`
+
+**GO del fundador** para subir `cb505c231`: «sube el 2134», escrito en la ventana del orquestador (transcripción
+`ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid `7e3baae7-89c7-4f51-9bc2-83f31a1b08bf`, 2026-12-23T21:01:47.496Z,
+origen humano), leído en su origen por S2.
