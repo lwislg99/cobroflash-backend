@@ -78,7 +78,7 @@
    * @param casilla  el `<input data-parte-campo="tecnicos">` ya pintado
    * @param equipo   los nombres que se ofrecen (`nombresDelEquipo`)
    * @param nombres  los que tiene el parte AHORA en pantalla
-   * @param o        { titulo, alCambiar }  `titulo`: el rótulo firmado del campo, «Técnicos»
+   * @param o        opciones: el rótulo firmado del campo y la función que guarda al cambiar
    */
   function montar(casilla, equipo, nombres, o) {
     var campo = casilla.closest('.parte-campo');
