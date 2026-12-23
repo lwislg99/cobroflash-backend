@@ -54,7 +54,7 @@ Mutaciones: catálogo → `tests/scrum2150b-inicio-pinta-lo-aceptado.test.mjs`
 - **`null` no es cero.** Con dos monedas el servidor no manda importe. Si hay otras partes, se pintan ellas y ésta no se nombra. Si no hay nada más, la tarjeta no se pinta: antes habría dicho «Todo cobrado», y eso no se sabe.
 - **El botón no cambia:** con facturas pendientes, «Ver facturas»; si no, «Ver presupuestos». No hay texto nuevo para llevar a Trabajos.
 - **El Técnico** no ve esta tarjeta ni recibe el dato.
-- **Texto:** «aceptado sin facturar» es el literal firmado en SCRUM-2032 c.24058 para Trabajos; para el Inicio lo da por firmado el encargo del orquestador del 23-dic.
+- **Texto:** «aceptado sin facturar» es el literal firmado en SCRUM-2032 c.24058 para Trabajos, y para el Inicio en SCRUM-1656 c.24277 (puntos 1 y 2), por el orquestador con la delegación del fundador. En el mismo comentario se deja el botón como está.
 
 Medido en navegador a 390 y 1280, antes y después, con cuatro casos (como +qa, tres importes de 9.999,99 €, solo aceptado, dos monedas): 0 px de desborde, botón de 44 px, sin errores de consola. Como +qa: de 18,15 € a 1.574,21 €, la cifra del pie de Trabajos.
 
