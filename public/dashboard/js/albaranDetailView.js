@@ -764,7 +764,14 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // Los handlers son los MISMOS endpoints que usaba la fila del Trabajo: la página no inventa
   // caminos nuevos, se lleva los que ya existían.
   const botones = {
-    btnEmitir: () => mk('btnEmitir', () => post('/emitir')),
+    // SCRUM-1748 (c.22021) · emitir fija los datos del cliente: se pregunta antes, debajo de la barra. Sin la
+    // pieza cargada no se emite.
+    btnEmitir: () => mk('btnEmitir', async (ev) => {
+      const confirmado = typeof window.confirmarEmision === 'function'
+        && await window.confirmarEmision({ junto: ev.currentTarget, donde: acts });
+      if (!confirmado) return;
+      await post('/emitir');
+    }),
     btnEnviarFirmar: () => mk('btnEnviarFirmar', async () => {
       setStatus('info', TEXTO_PROCESANDO);
       try {
