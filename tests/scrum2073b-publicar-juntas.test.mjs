@@ -117,7 +117,7 @@ test('SCRUM-2073b · si producción no sirve lo último publicado, el robot se p
 test('SCRUM-2073b · las urgencias que ofrece el workflow son las del código', () => {
   const opciones = /options:\n((?:\s+- .+\n)+)/.exec(ROBOT_YML);
   assert.ok(opciones, '🔴 CIEGO: el workflow no ofrece opciones.');
-  assert.deepEqual(opciones[1].trim().split(/\s*- /).filter(Boolean).map((s) => s.trim()), ['no', ...URGENCIAS]);
+  assert.deepEqual(opciones[1].trim().split(/\s*- /).filter(Boolean).map((s) => s.trim()), ["'no'", ...URGENCIAS]);
 });
 
 test('SCRUM-2073b · la ventana es 22:30-23:30 de MADRID, en invierno y en verano', () => {
@@ -318,8 +318,9 @@ test('SCRUM-2073b · ROBOT de verdad: dice qué publicaría y las ramas quedan e
     [`/repos/x/y/commits/${c}/check-runs`]: () => ({ total_count: 0, check_runs: [] }),
   });
   const antes = r.g('ls-remote', 'origin');
-  const p = await lanzar('publicar-juntas.mjs', ['--url', api + '/version'], r.arbol, entorno(r, api));
-  assert.equal(p.codigo, 0, p.salida);
+  const p = await lanzar('publicar-juntas.mjs', ['--url', api + '/version'], r.arbol, { ...entorno(r, api), URGENTE: 'no' });
+  assert.equal(p.codigo, 0, p.salida); // «no» es «sin urgencia», no una urgencia desconocida
+  assert.doesNotMatch(p.salida, /Urgencia declarada/);
   assert.match(p.salida, /ENSAYO/);
   assert.match(p.salida, new RegExp('Publicaría.*' + b.slice(0, 8)));
   assert.match(p.salida, /#11 .*SCRUM-1: algo/);
