@@ -26,7 +26,7 @@
 const TEXTOS_GASTOS_DEL_TRABAJO = Object.freeze({
   boton: '+ Gasto',
   tituloModal: 'Gasto de este trabajo',
-  hacerFoto: '📷 Hacer foto del ticket',
+  hacerFoto: '📷 Foto del ticket', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23478 (SCRUM-2045)
   guardar: 'Guardar gasto',
   sinValorar: '○ sin valorar',
   enPresupuesto: (n) => `✓ en el presupuesto ${n}`,
