@@ -2381,6 +2381,22 @@ table + .firma-albaran-grupo { margin-top: 12px; }
 .preview-lines-table th, .preview-lines-table td { padding: 5px 3px; font-size: 12px; }
 .preview-lines-table thead th { border-bottom: 1px solid var(--neutral-200); font-weight: 700; color: var(--neutral-500); }
 .preview-lines-table tbody tr:nth-child(even) { background: var(--neutral-100); }
+/* SCRUM-2160 · los apartados, como en la página de firma (quoteDecisionEstilo.ts): el total bajo el
+   desglosado y la fila que se despliega del agrupado. El resumen se toca: 44 px (AB6). */
+.preview-lines-table--apartados th:last-child, .preview-lines-table--apartados td:last-child { text-align: right; }
+.preview-lines-table tr.preview-apartado-total td { border-top: 1px solid var(--neutral-200); font-weight: 600; text-align: right; }
+.preview-lines-table tr.preview-apartado-agrupado td { padding: 0 3px; text-align: left; }
+.preview-apartado-agrupado summary { cursor: pointer; min-height: 44px; padding: 12px 0; }
+.preview-apartado-resumen {
+  display: inline-flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  width: calc(100% - 1.2em); vertical-align: top;
+}
+.preview-apartado-resumen > :first-child, .preview-apartado-sublinea > :first-child { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.preview-apartado-resumen > :last-child { font-weight: 600; }
+.preview-apartado-sublinea { display: flex; gap: 8px; padding: 4px 0 4px 1.4em; color: var(--neutral-500); }
+.preview-apartado-desc { margin-top: 2px; font-weight: 400; color: var(--neutral-500); }
+.preview-apartado-sublinea > .preview-apartado-importe { min-width: 72px; text-align: right; }
+.preview-apartado-importe { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .preview-total-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
 .preview-total-row-main strong { font-size: 15px; }
 .preview-footer { margin-top: 12px; font-size: 11px; color: var(--neutral-400); }

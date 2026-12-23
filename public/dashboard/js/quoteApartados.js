@@ -174,6 +174,25 @@
   }
 
   /**
+   * SCRUM-2160 · EL TOTAL DE UN APARTADO SIN IVA NI DESCUENTO, el que pinta la página de firma: allí
+   * es la base de `calcVatBreakdown` (servidor), que redondea por tipo de IVA y luego suma. Aquí se
+   * pide a `totalesConDescuento` la «Suma de líneas» de cada tipo, en ese mismo orden: no se escribe
+   * otra cuenta. `tests/scrum2160-vista-previa-apartados.test.mjs` compara las dos al céntimo.
+   */
+  function totalDelApartadoSinIva(lineas) {
+    var porTipo = new Map();
+    (Array.isArray(lineas) ? lineas : []).forEach(function (l) {
+      var tipo = Math.round((Number(l.tax) || 0) * 10000);
+      porTipo.set(tipo, (porTipo.get(tipo) || []).concat([l]));
+    });
+    var cents = 0;
+    porTipo.forEach(function (grupo) {
+      cents += root.quoteDescuentos.totalesConDescuento(grupo, null).sumaSinDescuentoCents;
+    });
+    return cents / 100;
+  }
+
+  /**
    * LA CABECERA, TAL COMO VIAJA en `lines` (POST /quote/create): concepto, la marca y, sólo si
    * las hay, la descripción y `agrupado`. Mismo criterio que el coste y el descuento de la línea:
    * lo que no se ha escrito NO viaja (ausente ≠ vacío). `agrupado: false` tampoco: sin la clave la
@@ -196,6 +215,7 @@
 
   root.resumenDeApartados = resumenDeApartados;
   root.ivaDelApartado = ivaDelApartado;
+  root.totalDelApartadoSinIva = totalDelApartadoSinIva;
   root.cabeceraParaPayload = cabeceraParaPayload;
   root.MARCA_APARTADO = MARCA_APARTADO;
   root.esApartado = esApartado;
