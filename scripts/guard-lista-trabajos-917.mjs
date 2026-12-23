@@ -774,11 +774,44 @@ for (const [ancho, alto] of [[1280, 900], [390, 844]]) {
   await page.close();
 }
 
+// ═══ G.4 · EL FILTRO DE TÉCNICO CABE EN SU BARRA (SCRUM-1757) ════════════════════════════════
+// A 320 px el desplegable «Todos los técnicos» llegaba a x=357: se salía de su caja sin que la página
+// desbordara, así que «sin scroll horizontal» (G) no lo veía. Se mide contra el interior de la barra.
+titulo('G.4 · el filtro de técnico cabe en su barra, a 320, 390 y 1280');
+for (const [ancho, alto] of [[320, 700], [390, 844], [1280, 900]]) {
+  const { page } = await abrirLista('/t', ancho, alto);
+  const m = await page.evaluate(() => {
+    const barra = document.querySelector('.jobs-pantalla .jobs-barra');
+    if (!barra) return null;
+    const derecha = barra.getBoundingClientRect().right - parseFloat(getComputedStyle(barra).paddingRight);
+    const mide = () => [...barra.querySelectorAll('label, input, select')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { id: el.id || el.tagName.toLowerCase(), x: r.left, ancho: r.width, fin: r.right, alto: r.height };
+    });
+    const piezas = mide();
+    // CONTROL POSITIVO: el mismo medidor, con un desplegable que seguro no cabe, tiene que verlo.
+    const sel = barra.querySelector('#jobs-filtro-tecnico-select');
+    let sembrado = false;
+    if (sel) {
+      sel.style.setProperty('min-width', '2000px', 'important');
+      sembrado = mide().some((p) => p.fin > derecha + 0.5);
+      sel.style.removeProperty('min-width');
+    }
+    return { derecha, piezas, sembrado };
+  });
+  await page.close();
+  if (!m || !m.piezas.some((p) => p.id === 'jobs-filtro-tecnico-select')) { nosupe(`a ${ancho} px no encontré el desplegable de técnicos en la barra`); continue; }
+  if (!m.sembrado) { nosupe(`a ${ancho} px el medidor no ve un desplegable de 2000 px: su «cabe» no vale`); continue; }
+  const cotas = m.piezas.map((p) => `${p.id} ${p.x.toFixed(1)}→${p.fin.toFixed(1)}`).join(' · ');
+  const fuera = m.piezas.filter((p) => p.fin > m.derecha + 0.5);
+  if (fuera.length) mal(`G.4 a ${ancho} px, ${fuera.map((p) => `${p.id} se sale ${(p.fin - m.derecha).toFixed(1)} px`).join(' · ')} (la barra acaba en ${m.derecha.toFixed(1)}; ${cotas})`);
+  else bien(`G.4 a ${ancho} px, las ${m.piezas.length} piezas caben (la barra acaba en ${m.derecha.toFixed(1)}; ${cotas})`);
+}
 await browser.close();
 srv.close();
 
 di('');
-di(`población: ${comprobaciones} comprobaciones sobre ${TRABAJOS.length} trabajos + 200 + 2 monedas + sin equipo · a 1280 y 390`);
+di(`población: ${comprobaciones} comprobaciones sobre ${TRABAJOS.length} trabajos + 200 + 2 monedas + sin equipo · a 1280 y 390 (el filtro, también a 320)`);
 if (ciego) console.error(`🔴 NO SUPE MIRAR en ${ciego} sitio(s): un silencio así no es un verde.`);
 if (fallos) console.error(`🔴 ${fallos} de ${comprobaciones} comprobaciones en rojo.`);
 // SCRUM-1320 · el veredicto sale de las DOS cuentas (`_hallazgos-y-ciegos.mjs`): el hallazgo da el
