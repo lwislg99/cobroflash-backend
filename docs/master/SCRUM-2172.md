@@ -32,3 +32,14 @@ Un enlace que se esté canjeando, o pidiendo, en el mismo instante en que se con
 | Se mira si SCRUM-2042 dejó algo que se pueda reutilizar | arriba, «Qué hay ahora» |
 | Las sesiones de otra empresa siguen vivas, con su prueba | la misma prueba, empresa «ajena»: 200 y 200, y su invitación entra |
 | Sin cambio de esquema | `prisma/schema.prisma` no está en el diff |
+
+### 23-dic, después del CI: sin plazo propio en la transacción
+
+El CI cayó por tres guards. `scrum560` y `scrum702` eran de la prueba (pedía con `fetch` y leía `NODE_ENV`). `scrum728` no
+deja fijar plazo a una transacción, y la supresión llevaba uno de 60 s: se quita. Son dos líneas de
+`supresionMerchant.service.ts` que cambiaron DESPUÉS del GO del fundador, con el visto bueno del orquestador. Queda el
+plazo de Prisma, 5 s; si no cabe, la supresión falla y se deshace entera.
+
+Medido contra Postgres 16 local, una vez cada uno, con 50 empleados: 5.000 clientes y 5.000 correos, 0,7 s; 20.000 y
+20.000, 3,8 s. No se midió con presupuestos, partes ni facturas, ni con la red de producción. **Antes de encender
+`MERCHANT_DELETE_ENABLED`** hay que medirlo con una empresa así.

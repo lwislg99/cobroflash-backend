@@ -8,6 +8,7 @@
 //   · sin base: qué filas se piden borrar, de quién, y dentro de la transacción. Corre siempre.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { createRequire } from 'node:module';
 import { parseBDSegura } from '../scripts/_db-guard.mjs';
 import { withMerchant } from './_merchant-fixture.mjs';
@@ -87,18 +88,20 @@ test('SCRUM-2172 · CONTRA POSTGRES, con la app real: la sesión de antes deja d
   { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' },
   async (t) => {
     t.diagnostic(`banco: ${exigirBancoDesechable(URL_BANCO)}`);
-    process.env.NODE_ENV = process.env.NODE_ENV || 'test';
-    process.env.DISABLE_CRONS = 'true';
+    Object.assign(process.env, { NODE_ENV: 'test', DISABLE_CRONS: 'true' });
     assert.equal(require('../dist/core/db/prisma.js').prisma, prisma, '🔴 la app NO usa el banco desechable: se para aquí.');
     const { app } = require('../dist/app.js');
     const server = app.listen(0, '127.0.0.1');
     await new Promise((ok) => server.once('listening', ok));
-    const base = `http://127.0.0.1:${server.address().port}`;
-    const abre = async (token) => (await fetch(base + RUTA, { headers: { cookie: `pf_session=${token}` } })).status;
-    const canjea = async (token) => {
-      const res = await fetch(`${base}/auth/verify?token=${token}`, { redirect: 'manual' });
-      return res.headers.get('location');
-    };
+    // Con `node:http` y sin pool, no con `fetch` (SCRUM-560). No sigue redirecciones.
+    const pide = (path, headers = {}) => new Promise((ok, mal) => {
+      http.request({ host: '127.0.0.1', port: server.address().port, path, headers, agent: false }, (res) => {
+        res.resume();
+        res.on('end', () => ok({ status: res.statusCode, location: res.headers.location ?? null }));
+      }).on('error', mal).end();
+    });
+    const abre = async (token) => (await pide(RUTA, { cookie: `pf_session=${token}` })).status;
+    const canjea = async (token) => (await pide(`/auth/verify?token=${token}`)).location;
 
     const DIA = 24 * 60 * 60 * 1000;
     /** Dueño y empleado con sesión, un enlace de acceso, una invitación sin gastar y un enlace ya gastado. */

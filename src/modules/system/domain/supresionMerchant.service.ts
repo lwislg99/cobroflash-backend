@@ -26,9 +26,6 @@ export interface ResultadoSupresion {
   motivo?: string;
 }
 
-/** Los 5 s de Prisma por defecto se quedan cortos para una empresa con muchos clientes. */
-const PLAZO_DE_LA_SUPRESION_MS = 60_000;
-
 /**
  * Anonimiza un merchant: quita sus datos personales y los de sus clientes, y **conserva el asiento
  * fiscal con su encadenamiento**.
@@ -126,7 +123,7 @@ export async function suprimirMerchant(params: {
       data: { expiresAt: new Date(ahora.getTime() - 1000) },
     });
     return accesos?.count ?? 0;
-  }, { timeout: PLAZO_DE_LA_SUPRESION_MS });
+  });
 
   return { ok: true, anotadoAntes: true, redactados, accesosCerrados };
 }
