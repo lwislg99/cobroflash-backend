@@ -61,3 +61,20 @@ No cambia `src/`, ninguna declaración de mutación ni el meta-guard, y lo que e
 |---|---|---|---|
 | `main` sin el arreglo | 4 | 2 | 0 |
 | con el arreglo | 6 | 0 | 0 |
+
+## Apéndice · 23-dic-2026 · el caso ② chocaba con SCRUM-2143 y dejó main en rojo
+
+**Medido contra:** `origin/main` = `5a14df7f956873c97c28f27e5bfc84c4261c808b` · 2026-12-23T11:58:53Z (cabecera `Date:` de `gh api -i zen`)
+
+El caso ② esperaba que «Partes por valorar» enseñara el parte que está en un albarán, cerrado por `en_albaran`.
+SCRUM-2143 lo quita de esa lista, por decisión del orquestador en su ticket. Las dos ramas iban en verde por separado y
+se fusionaban sin conflicto: el choque era de significado. Al entregar 2143 se dijo que las pruebas no se habían corrido
+sobre la fusión, y no se corrieron.
+
+El caso cambia lo que espera de esa lista porque lo cambió una decisión, no para que pase:
+
+- «Partes por valorar» **no** enseña el parte en albarán y sí los otros dos.
+- El parte, su vista de oficina y la lista de partes siguen diciendo `en_albaran`.
+- Las lecturas de albaranes siguen fijadas, ahora con tres partes. «Partes por valorar» hace dos, no una: la que marca
+  cada parte (2141) y la que lo quita de la lista (2143). No crece con los partes, pero la segunda sobra. Queda dicho al
+  orquestador; no se toca `src/` aquí.
