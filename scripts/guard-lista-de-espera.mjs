@@ -14,7 +14,7 @@
 //          4000×3000 llega a 1600×1200, una vertical de 3000×4000 a 1200×1600, y una de 800×600 NO crece.
 //   🔴 B · cada foto subida sale como miniatura y la miniatura carga.
 //   🔴 C · «Es urgente» abre el motivo; «Guardar» manda `{urgente:true, motivo}` y la página dice P24.
-//   🔴 D · los objetivos del dedo miden 44 px de alto o más (Añadir fotos, Guardar, Escribir, Es urgente).
+//   🔴 D · los objetivos del dedo miden 44 px de alto o más (Añadir fotos, Guardar, Escribir, Es urgente, Privacidad).
 //   🔴 E · nada se sale por la derecha (sin desplazamiento horizontal).
 //   🔴 F · Una Sola Voz: UN botón verde en la página.
 //
@@ -233,6 +233,7 @@ const MEDIR_PAGINA = new Function(`
     guardar: caja(document.getElementById('espera-guardar')),
     escribir: caja(document.querySelector('.espera-boton--wa')),
     interruptor: caja(document.querySelector('.espera-interruptor')),
+    privacidad: caja(document.querySelector('#espera-pie a')),
     motivoVisible: !document.getElementById('espera-motivo-caja').hidden,
     contador: (document.getElementById('espera-contador') || {}).textContent,
     estadoUrgencia: (document.getElementById('espera-urgencia-estado') || {}).textContent,
@@ -384,14 +385,14 @@ try {
       await foto(pag, caso, '3-urgente-guardado', true);
 
       // D, E y F.
-      for (const [nombre, c] of [['Añadir fotos', m3.anadir], ['Guardar', m3.guardar], ['Escribir a…', m3.escribir], ['Es urgente', m3.interruptor]]) {
+      for (const [nombre, c] of [['Añadir fotos', m3.anadir], ['Guardar', m3.guardar], ['Escribir a…', m3.escribir], ['Es urgente', m3.interruptor], ['Privacidad', m3.privacidad]]) {
         if (bajo(c)) mal.push(`D · «${nombre}» mide ${c ? px(c.h) : '—'} px de alto (mínimo ${ALTO_MINIMO})`);
       }
       if (m3.ancho > m3.ventana + 0.5) mal.push(`E · la página mide ${m3.ancho} px de ancho en una ventana de ${m3.ventana}`);
       if (m3.verdes !== 1) mal.push(`F · hay ${m3.verdes} botones verdes en la página (Una Sola Voz: uno)`);
       if (errores.length) mal.push('errores de página: ' + errores.join(' | '));
       const tam = estado.recibidas.map((r) => (r.medidas ? `${r.medidas.ancho}×${r.medidas.alto} (${Math.round(r.bytes / 1024)} KB)` : '?')).join(', ');
-      filas.push({ id: caso, ok: !mal.length, resumen: `fotos llegadas ${tam} · miniaturas ${m1.cargadas}/${m1.miniaturas} · Añadir ${px(m3.anadir.h)} · Guardar ${px(m3.guardar.h)} · Escribir ${m3.escribir ? px(m3.escribir.h) : '—'} · Es urgente ${px(m3.interruptor.h)} px · ancho ${m3.ancho}/${m3.ventana}` });
+      filas.push({ id: caso, ok: !mal.length, resumen: `fotos llegadas ${tam} · miniaturas ${m1.cargadas}/${m1.miniaturas} · Añadir ${px(m3.anadir.h)} · Guardar ${px(m3.guardar.h)} · Escribir ${m3.escribir ? px(m3.escribir.h) : '—'} · Es urgente ${px(m3.interruptor.h)} · Privacidad ${m3.privacidad ? px(m3.privacidad.h) : '—'} px · ancho ${m3.ancho}/${m3.ventana}` });
       if (mal.length) hallazgos.push({ id: caso, mal });
     } finally {
       await pag.close();

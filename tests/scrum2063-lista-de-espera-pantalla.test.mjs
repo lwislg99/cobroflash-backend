@@ -33,6 +33,13 @@ import { cargarDashboard, pintarVista, nodo, todos } from './_banco-vistas.mjs';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   // ── La página ──
   {
+    // El enlace de privacidad del pie, sin el que la página no se publica (tarjeta rgpd-pagina-espera-21dic).
+    fichero: 'src/modules/quoteRequests/app/routes/esperaPagina.ts',
+    de: '<a href="/privacidad">',
+    a: '<a href="/terminos">',
+    cae: 'SCRUM-2063 ④ · la página pinta los textos firmados, la ventana en palabras y nada de más',
+  },
+  {
     // El mes una vez si coincide, dos si no (firma de P5): sin la comparación, diciembre se pierde.
     fichero: 'src/modules/quoteRequests/app/routes/esperaPagina.ts',
     de: 'const mismoMes = visita.desde.slice(0, 7) === visita.hasta.slice(0, 7);',
@@ -337,8 +344,9 @@ test('SCRUM-2063 ④ · la página pinta los textos firmados, la ventana en pala
   const guiones = html.match(/<script\b[^>]*>/g) || [];
   assert.ok(guiones.every((s) => /type="application\/json"/.test(s) || /\ssrc="\/espera\/js\/espera\.js\?v=[0-9a-f]+"/.test(s)), `solo datos y el guion con huella: ${guiones.join(' ')}`);
   assert.match(html, /<meta\b[^>]*\bname="referrer"[^>]*\bcontent="no-referrer"/, 'la llave no sale en el Referer al abrir WhatsApp');
-  assert.equal(dentroDe(html, 'id="espera-pie"', '</footer>'), '', 'el hueco del pie está, y SIN texto (aviso RGPD pendiente del fundador)');
-  assert.ok(!/privacidad/i.test(html), 'ningún aviso ni enlace de privacidad sin firmar');
+  // El pie: SOLO el enlace, como en precios.html (el fundador, tarjeta rgpd-pagina-espera-21dic, 23-dic-2026).
+  assert.equal(dentroDe(html, 'id="espera-pie"', '</footer>'), '<a href="/privacidad">Privacidad</a>', 'el pie lleva el enlace «Privacidad» a /privacidad, y nada más');
+  assert.equal((html.match(/privacidad/gi) || []).length, 2, 'ninguna otra mención a la privacidad: su href y su palabra');
 
   // Los datos del guion: sus rutas son las de ESTA llave, y la foto se reduce a 1600 px.
   const d = datosDe(html);

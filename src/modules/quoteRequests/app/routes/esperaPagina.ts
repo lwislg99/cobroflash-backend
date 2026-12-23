@@ -10,8 +10,8 @@
 //       el bloque de datos.
 //   2 · CSP `script-src 'self'` y `style-src 'self'`: ni guion en línea ni un `style=`. El JS y el CSS se
 //       sirven desde `/espera/js/…` y `/espera/css/…` con huella.
-//   3 · Sin aviso RGPD: pendiente del fundador (tarjeta `rgpd-pagina-espera-21dic`). El pie queda como un
-//       HUECO sin texto (`#espera-pie`), donde iría un enlace «Privacidad» a `/privacidad` si lo firma.
+//   3 · El pie lleva SOLO el enlace «Privacidad» a `/privacidad`, como `precios.html`: lo decidió el fundador
+//       (tarjeta `rgpd-pagina-espera-21dic`, 23-dic-2026). Una frase propia sería texto legal nuevo: a firma.
 //
 // Lo que NO enseña, a propósito: el puesto en la cola (SCRUM-2111), precios, ni el nombre o el teléfono
 // del cliente. Y YaQu no envía nada: el botón de WhatsApp lo abre el cliente, sin texto escrito (P26).
@@ -48,6 +48,7 @@ export const TEXTOS_DE_LA_PAGINA = {
   guardando: 'Guardando…', // P23
   guardado: '✓ Guardado.', // P24
   escribir: 'Escribir a {Negocio}', // P26
+  privacidad: 'Privacidad', // el pie (tarjeta `rgpd-pagina-espera-21dic`)
 } as const;
 
 /** Lado largo de la foto que sube el navegador (decisión del orquestador, 21-dic: 1600 px, JPEG). */
@@ -198,7 +199,7 @@ export function paginaDeEspera(llave: string, vista: VistaDelCliente, rechazos: 
     <ul class="espera-fotos" id="espera-fotos">${miniaturas(llave, vista.fotos)}</ul>${subir}
   </section>${urgencia}
   ${escribir}
-  <footer class="espera-pie" id="espera-pie"></footer>
+  <footer class="espera-pie" id="espera-pie"><a href="/privacidad">${esc(T.privacidad)}</a></footer>
 </main>
 <script type="application/json" id="${ID_DATOS_ESPERA}">${datosParaLaPagina(datos)}</script>
 <script src="${SRC_ESPERA_JS}"></script>

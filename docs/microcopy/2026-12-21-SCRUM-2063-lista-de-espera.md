@@ -24,8 +24,10 @@ cliente no ve ningún límite de MB (tarjeta `mejoras-3-decidir`, 14-dic 16:16:5
 techo técnico de 5 MB por foto, el del parte, que una foto ya reducida no alcanza. **10 fotos por solicitud,
 contando las que llegaron por el bot.**
 
-**Aviso de privacidad:** sin aviso RGPD en esta página. Pendiente del fundador (tarjeta `rgpd-pagina-espera-21dic`);
-la página deja un hueco al pie, SIN texto, para un posible enlace «Privacidad» a `/privacidad`, como en `precios.html`.
+**Aviso de privacidad:** solo el enlace al pie, a `/privacidad`, como en `precios.html`. **Lo decidió el fundador**
+(tarjeta `rgpd-pagina-espera-21dic`, 2026-12-23T02:03:48Z: «lo que recomiendes»; la tarjeta recomendaba solo el enlace):
+
+> Privacidad
 
 ## A · La página del cliente, `yaqu.app/espera/{token}` — lo que pinta el servidor
 

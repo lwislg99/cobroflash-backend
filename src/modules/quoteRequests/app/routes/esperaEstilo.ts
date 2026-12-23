@@ -81,7 +81,9 @@ export const ESPERA_CSS = `
   .espera-motivo textarea:focus{border-color:var(--brand)}
   .espera-contador{margin:4px 0 0;color:var(--muted);font-size:.75rem;text-align:right;font-variant-numeric:tabular-nums}
 
-  .espera-pie:empty{display:none}
+  .espera-pie{text-align:center;font-size:.875rem}
+  .espera-pie a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:9999px;color:var(--muted)}
+  .espera-pie a:hover{color:var(--ink)}
 
   :focus-visible{outline:none;box-shadow:var(--ring)}
   .espera-motivo textarea:focus-visible{box-shadow:var(--ring)}
