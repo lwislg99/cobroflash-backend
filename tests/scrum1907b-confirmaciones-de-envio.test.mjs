@@ -20,6 +20,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { casosEscritos } from './_casos-escritos.mjs';
 import { telefonoDePrueba } from '../scripts/_telefonos-prueba.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -192,11 +193,14 @@ async function fichaFactura({ fallo = null, name = 'Ana Ruiz' } = {}) {
   return { doc, envios, boton };
 }
 
-for (const [rotulo, frase, ruta] of [
+const ENVIOS_DE_FACTURA = [
   ['Enviar por WhatsApp', 'Vas a enviar la factura por WhatsApp a Ana Ruiz.', '/admin/invoices/7/resend-whatsapp'],
   ['Enviar recordatorio de pago', 'Vas a enviar un recordatorio de pago por WhatsApp a Ana Ruiz.', '/admin/invoices/7/send-reminder'],
-]) {
-  test(`SCRUM-2166 · 🔴 factura, «${rotulo}»: pulsar NO envía; enseña a quién; Cancelar = 0; Enviar = 1`, async () => {
+];
+// SCRUM-1415: cada caso, con su nombre ESCRITO.
+const casoPregunta = casosEscritos(ENVIOS_DE_FACTURA,
+  ([rotulo]) => `SCRUM-2166 · 🔴 factura, «${rotulo}»: pulsar NO envía; enseña a quién; Cancelar = 0; Enviar = 1`,
+  async ([rotulo, frase, ruta]) => {
     const f = await fichaFactura();
     const b = f.boton(rotulo);
     b.click();
@@ -218,17 +222,25 @@ for (const [rotulo, frase, ruta] of [
     assert.deepEqual(f.envios, [ruta], '🔴 «Enviar» no hizo UN envío');
   });
 
-  test(`SCRUM-2166 · 🔴 factura, «${rotulo}» sin saber a quién: no se envía`, async () => {
+const casoSinDestinatario = casosEscritos(ENVIOS_DE_FACTURA,
+  ([rotulo]) => `SCRUM-2166 · 🔴 factura, «${rotulo}» sin saber a quién: no se envía`,
+  async ([rotulo]) => {
     const f = await fichaFactura({ name: '' });
     f.boton(rotulo).click();
     await respirar();
     assert.equal(cajaDe(f.doc), null);
     assert.deepEqual(f.envios, [], '🔴 sin destinatario que enseñar, salió');
   });
-}
+test('SCRUM-2166 · 🔴 factura, «Enviar por WhatsApp»: pulsar NO envía; enseña a quién; Cancelar = 0; Enviar = 1', casoPregunta(0));
+test('SCRUM-2166 · 🔴 factura, «Enviar recordatorio de pago»: pulsar NO envía; enseña a quién; Cancelar = 0; Enviar = 1', casoPregunta(1));
+casoPregunta.todos();
+test('SCRUM-2166 · 🔴 factura, «Enviar por WhatsApp» sin saber a quién: no se envía', casoSinDestinatario(0));
+test('SCRUM-2166 · 🔴 factura, «Enviar recordatorio de pago» sin saber a quién: no se envía', casoSinDestinatario(1));
+casoSinDestinatario.todos();
 
-for (const fallo of ['servidor', 'red']) {
-  test(`SCRUM-2166 · 🔴 factura, el WhatsApp no sale (${fallo}): el correo de respaldo también pregunta`, async () => {
+const casoRespaldo = casosEscritos(['servidor', 'red'],
+  (fallo) => `SCRUM-2166 · 🔴 factura, el WhatsApp no sale (${fallo}): el correo de respaldo también pregunta`,
+  async (fallo) => {
     const f = await fichaFactura({ fallo });
     f.boton('Enviar por WhatsApp').click();
     await respirar();
@@ -243,7 +255,9 @@ for (const fallo of ['servidor', 'red']) {
     await respirar();
     assert.deepEqual(f.envios, ['/admin/invoices/7/resend-whatsapp', '/admin/invoices/7/send-email']);
   });
-}
+test('SCRUM-2166 · 🔴 factura, el WhatsApp no sale (servidor): el correo de respaldo también pregunta', casoRespaldo(0));
+test('SCRUM-2166 · 🔴 factura, el WhatsApp no sale (red): el correo de respaldo también pregunta', casoRespaldo(1));
+casoRespaldo.todos();
 
 // ───────────────────────────── la hoja de «presupuesto creado» ─────────────────────────────
 
