@@ -148,11 +148,13 @@ async function pulsar(el) {
 }
 
 // SCRUM-2009 · LA LISTA ABRE EN «POR HACER» (D1-A, firmada por el fundador en SCRUM-2006 c.23354):
-// sin agendar + agendado + en curso. Lo que este guard mide sobre la lista ENTERA (terminados con su
+// sin agendar + agendado. Lo que este guard mide sobre la lista ENTERA (terminados con su
 // cobro, el «⋯» de cada estado, el orden de los seis tramos) se mide tras pulsar «Todos» con el ratón,
 // con el control del producto — como lo haría una persona. Lo que se ve AL ENTRAR lo miden ⓪ y A.4.
 const PESTANA_TODOS = '#jobs-filter .data-card-tab[data-tab="all"]';
-const PESTANAS_POR_HACER = ['pendiente_agendar', 'agendado', 'en_curso'];
+// SCRUM-2010 · CAMBIO DE EXIGENCIA DECLARADO: lo que está en curso sale solo en su pestaña («Sí, solo lo no empezado», fundador, tarjeta por-hacer-2010,
+// 2026-12-23T14:21:28Z; SCRUM-2010 c.24184).
+const PESTANAS_POR_HACER = ['pendiente_agendar', 'agendado'];
 async function verTodos(page) {
   const b = await page.$(PESTANA_TODOS);
   if (!b) { nosupe('no encontré la pestaña «Todos» para ver la lista entera: lo de abajo sería cierto por vacío'); return false; }
@@ -341,7 +343,7 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
     const enTodos = await loQueSeVe();
     if (enTodos.pildoras.length === TRABAJOS.length - cerradosEsperados && enTodos.plegados && enTodos.pulsadas.join() === 'Todos') bien(`A.4 «Todos» vuelve a las ${enTodos.pildoras.length} filas sin cerrar, con los cerrados plegados`);
     else mal(`A.4 «Todos»: ${JSON.stringify({ filas: enTodos.pildoras.length, plegados: enTodos.plegados, pulsadas: enTodos.pulsadas })} (esperaba ${TRABAJOS.length - cerradosEsperados} filas y los cerrados plegados)`);
-    // SCRUM-2009 · y «Por hacer» vuelve a los sin terminar, con sus píldoras de estado.
+    // SCRUM-2009 · y «Por hacer» vuelve a los sin empezar, con su píldora (SCRUM-2010, 23-dic: ni uno en curso).
     const bPorHacer = (await pestana('Por hacer')).asElement();
     if (!bPorHacer) mal('A.4 no hay pestaña «Por hacer» (T1)');
     else {
@@ -350,7 +352,7 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
       const enPorHacer = await loQueSeVe();
       // SCRUM-2010 B1 · las etiquetas, LITERALES y no leídas del producto: leídas de jobStatusMeta, el guard
       // aceptaba cualquier rótulo que el código dijera. Ahora el estado sin empezar SOLO puede decir «Por hacer».
-      const etiquetas = ['Por hacer', 'En curso'];
+      const etiquetas = ['Por hacer'];
       const n = TRABAJOS.filter((j) => PESTANAS_POR_HACER.includes(j.status)).length;
       if (enPorHacer.pildoras.length === n && enPorHacer.pildoras.every((p) => etiquetas.includes(p)) && !enPorHacer.plegados && enPorHacer.pulsadas.join() === 'Por hacer') bien(`A.4 «Por hacer» enseña sus ${n}: ${[...new Set(enPorHacer.pildoras)].join(' · ')}`);
       else mal(`A.4 pestaña «Por hacer»: ${JSON.stringify(enPorHacer)} (esperaba ${n} filas de ${etiquetas.join(' / ')})`);

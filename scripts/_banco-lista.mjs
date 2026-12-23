@@ -276,9 +276,26 @@ export function arbolDelCommit(raiz, sha, etiqueta = 'fijo') {
 }
 
 /**
+ * SCRUM-2069d · DOS intentos de ARRANQUE, y ni uno más. Sólo del arranque: la medida no se repite nunca,
+ * porque un guard que mide dos veces hasta salir verde ha dejado de ser un guard.
+ */
+const INTENTOS_DE_ARRANQUE = 2;
+
+async function arrancar(puppeteer, opciones) {
+  for (let intento = 1; ; intento++) {
+    try {
+      return await puppeteer.launch(opciones);
+    } catch (e) {
+      if (intento >= INTENTOS_DE_ARRANQUE) throw e;
+      console.error(`⚠️ el navegador no arrancó a la primera; lo intento otra vez. Motivo: ${e && e.message ? e.message : e}`);
+    }
+  }
+}
+
+/**
  * El navegador, con los TRES desenlaces separados — que es lo que hace útil un código de salida:
  *   · 2 «NO SUPE MIRAR»  — no hay navegador que usar.
- *   · 3 «no arrancó»     — lo hay, y no ha querido levantarse.
+ *   · 3 «no arrancó»     — lo hay, y no ha querido levantarse en dos intentos.
  *   · 0/1 los deja el guard, que es quien juzga.
  *
  * 🔴 EL 3 ESTABA PROMETIDO Y NO IMPLEMENTADO. Las cabeceras de los dos guards de esta familia
@@ -295,7 +312,7 @@ export async function abrirNavegador(puppeteer) {
     process.exit(2);
   }
   try {
-    const browser = await puppeteer.launch({ executablePath: nav.ruta, headless: 'new', args: ['--no-sandbox'] });
+    const browser = await arrancar(puppeteer, { executablePath: nav.ruta, headless: 'new', args: ['--no-sandbox'] });
     return { browser, quien: nav.quien };
   } catch (e) {
     console.error('🔴 NO PUDE ARRANCAR EL NAVEGADOR.');

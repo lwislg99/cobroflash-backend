@@ -26,7 +26,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos, verTodosLosTrabajos } from './_banco-vistas.mjs';
 import { datosDelCenso } from '../scripts/_datos-del-censo.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -109,6 +109,8 @@ async function puertaDeLaLista({ partes, falla = false }) {
   const r = await pintarVista(banco, 'renderJobsView');
   assert.equal(r.error, null, `🔴 SUELO: la lista no monta (${r.error && r.error.message})`);
   banco.ctx.showToast = (t) => { avisos.push(t); };
+  // SCRUM-2010 · hay un trabajo EN CURSO, que ya no está en «Por hacer», la pestaña de entrada.
+  verTodosLosTrabajos(r.contenedor);
   const [boton] = botonDe(r.contenedor, 'Abrir parte');
   assert.ok(boton, '🔴 CIEGO: la lista no pinta «Abrir parte» en el trabajo en curso');
   return { banco, boton, altas, navegado, avisos, jobId: 101, creado: 77 };
@@ -265,3 +267,12 @@ test('SCRUM-1751 · lista · el firmado es de OTRO trabajo: no avisa, crea el de
   assert.equal(modales(p.banco).length, 0, '🔴 avisa por el parte firmado de OTRO trabajo');
   assert.deepEqual(p.altas, [{ jobId: 101 }]);
 });
+
+/** SCRUM-2010 · la fila en curso se mira desde «Todos»: esto demuestra que la prueba no se ha quedado ciega. */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // La puerta de la LISTA se calla cuando el alta falla.
+    fichero: 'public/dashboard/js/jobsView.js',
+    de: '{ boton: bParte, avisarDelFallo }',
+    a: '{ boton: bParte, avisarDelFallo: () => {} }',
+    cae: 'SCRUM-1751 · lista · «Abrir parte» · si el alta falla tras aceptar, sale el aviso de siempre y no navega' },
+];

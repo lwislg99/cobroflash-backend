@@ -23,7 +23,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos, verTodosLosTrabajos } from './_banco-vistas.mjs';
 import { datosDelCenso } from '../scripts/_datos-del-censo.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,6 +41,8 @@ async function montar() {
   const navegaciones = [];
   banco.ctx.renderAppView = (vista, args) => { navegaciones.push(JSON.parse(JSON.stringify({ vista, args }))); };
   const r = await pintarVista(banco, 'renderJobsView');
+  // SCRUM-2010 · hay un trabajo EN CURSO, que ya no está en «Por hacer», la pestaña de entrada.
+  if (r.contenedor && !r.error) verTodosLosTrabajos(r.contenedor);
   const filas = r.contenedor ? todos(r.contenedor).filter((n) => n.tagName === 'TR' && /\bjobs-fila\b/.test(clase(n))) : [];
   return { r, filas, navegaciones };
 }
@@ -146,3 +148,12 @@ test('SCRUM-1562 · la fila sigue siendo una fila: sin `role` que la convierta e
       '🔴 un `<tr>` con `role` deja de ser una fila de tabla para quien la oye; el teclado va por el botón de dentro');
   }
 });
+
+/** SCRUM-2010 · la fila en curso se mira desde «Todos»: esto demuestra que la prueba no se ha quedado ciega. */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // «Ver detalle» deja de abrir la ficha justo en la fila EN CURSO.
+    fichero: 'public/dashboard/js/jobsView.js',
+    de: "  bDetalle.addEventListener('click', (e) => {",
+    a: "  bDetalle.addEventListener('click', (e) => { if (j.status === 'en_curso') return;",
+    cae: 'SCRUM-1562 · 🔴 cada fila tiene un control NATIVO que abre SU ficha, la misma que el ratón' },
+];
