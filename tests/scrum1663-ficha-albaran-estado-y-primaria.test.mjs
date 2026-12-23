@@ -17,13 +17,12 @@ import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FICHA = 'public/dashboard/js/albaranDetailView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: FICHA, de: '<span class="${clasePildoraDeEstado(alb.estado)}">', a: '<span class="status-pill">', cae: 'la MISMA píldora que la lista' },
-  { fichero: FICHA, de: '<span class="status-pill status-pill-draft">${esc(textoDeFacturacion', a: '<span class="status-pill">${esc(textoDeFacturacion', cae: 'no es un rótulo suelto' },
-  { fichero: FICHA, de: "destino === 'primaria' ? 'btn-primary'", a: "destino === 'primaria' ? 'btn-primary btn-sm'", cae: 'no usa la variante pequeña' },
-  { fichero: FICHA, de: "(tituloDelTrabajo ? fila('Trabajo', tituloDelTrabajo) : '')", a: "fila('Trabajo', tituloDelTrabajo)", cae: 'la fila no existe' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: '<span class="${clasePildoraDeEstado(alb.estado)}">', a: '<span class="status-pill">', cae: 'la MISMA píldora que la lista' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: '<span class="status-pill status-pill-draft">${esc(textoDeFacturacion', a: '<span class="status-pill">${esc(textoDeFacturacion', cae: 'no es un rótulo suelto' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "destino === 'primaria' ? 'btn-primary'", a: "destino === 'primaria' ? 'btn-primary btn-sm'", cae: 'no usa la variante pequeña' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "(tituloDelTrabajo ? fila('Trabajo', tituloDelTrabajo) : '')", a: "fila('Trabajo', tituloDelTrabajo)", cae: 'la fila no existe' },
 ];
 
 const albaran = (extra = {}) => ({
