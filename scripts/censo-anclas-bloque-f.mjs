@@ -152,7 +152,7 @@ export const ANCLAS_F = {
   },
 
   // ── F6 · los gremios ───────────────────────────────────────────────────────────────────
-  'gremios/h2#1': { texto: 'El recorrido es el mismo. El trabajo, no.', anclas: SIN_CAPACIDAD },
+  'gremios/h2#1': { texto: 'Cada oficio es distinto. Mira cómo sería el tuyo.', anclas: SIN_CAPACIDAD },
   'gremios/p#1': { texto: 'Busca el tuyo — así es un día normal con YaQu en la mano.', anclas: SIN_CAPACIDAD },
 
   'gremios[fontaneria]/h3#1': { texto: 'Fontanería', anclas: SIN_CAPACIDAD },

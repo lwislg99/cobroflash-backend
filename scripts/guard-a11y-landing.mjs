@@ -68,7 +68,7 @@ const REGIONES = {
   'reg-hero': 'Del presupuesto a la firma',
   'reg-probar': 'Haz el recorrido completo',
   'reg-como': 'Así va un trabajo',
-  'reg-todo': 'Seis herramientas',
+  'reg-todo': 'Todo lo que llevas',
   'reg-precios': 'Un plan para cada',
   'reg-faq': 'Preguntas de compañeros',
   'reg-cta': 'Tu próximo presupuesto',

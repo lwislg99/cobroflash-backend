@@ -343,14 +343,7 @@ export const ANCLAS_564 = {
   'precios/li#6': { texto: 'Tus datos son tuyos: exportar en CSV cuando quieras', anclas: [CSV] },
 
   // ── identidad ─────────────────────────────────────────────────────────────────────────
-  'todo/h2#1': {
-    texto: 'Seis herramientas. Una sola app.',
-    anclas: ANCLA_EN_EL_MARCADO,
-    cuenta: { clase: 'prod', seccion: 'todo', dice: 6 },
-    nota: 'no es un símbolo del código: es un RECUENTO. La frase dice cuántas cosas hay, y las '
-      + 'cosas están en el marcado — seis `.prod` en #todo. Ya lleva trinquete en '
-      + 'tests/scrum555-lo-que-el-censo-no-ve.test.mjs, entre las cifras acopladas.',
-  },
+  // SCRUM-2149: 'todo/h2#1' era «Seis herramientas. Una sola app.», un recuento. El titular firmado el 23-dic no dice cuántas.
   'faq/div#3': {
     texto: 'Todo: presupuestos y firma, más clientes, proveedores, productos, gastos, informes y equipo. Es tu herramienta de gestión completa, no solo para cotizar.',
     anclas: SIN_ANCLA,

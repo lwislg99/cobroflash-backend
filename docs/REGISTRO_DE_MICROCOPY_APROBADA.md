@@ -37,9 +37,9 @@ Cruce con `docs/MICROCOPY_BLOQUE_F_PARA_APROBAR.md` (**51** entradas), con `===`
 
 | | |
 |---|---|
-| cubiertas exactamente por el registro | **29** |
+| cubiertas exactamente por el registro | **28** |
 | las mismas palabras, **partidas de otra manera** | **14** |
-| 🔴 **sin cubrir por ninguna aprobación** | **8** |
+| 🔴 **sin cubrir por ninguna aprobación** | **9** |
 
 ### 🔴 Las que no cubre nadie
 
@@ -57,6 +57,7 @@ abajo, en el registro. Queda ésta:
 | `F5-10` | «La factura lleva tres semanas sin pagarse y te da corte insistir.» |
 | `F5-11` | «O llamas tú, o no llama nadie.» |
 | `F5-12` | «El recordatorio sale solo. Tú no tienes que ser el pesado.» |
+| `F6-2` | «El recorrido es el mismo. El trabajo, no.» |
 
 **Y no está fuera por olvido, está fuera por decisión.** Un texto que falta y uno que se dejó
 fuera se leen igual, así que se declara — `NO_APROBADAS` en el módulo, con su motivo:
@@ -104,7 +105,7 @@ es la que no existía**, y es la que ha hecho equivocarse tres veces en un día:
   no había dónde decirlo.
 
 ```
-node scripts/registro-de-lo-aprobado.mjs --estado "Seis herramientas. Una sola app."
+node scripts/registro-de-lo-aprobado.mjs --estado "Así va un trabajo con YaQu"
   → NI_UNA_COSA_NI_OTRA
 ```
 
@@ -117,7 +118,7 @@ node scripts/registro-de-lo-aprobado.mjs --estado "Seis herramientas. Una sola a
 | `heroe-f4/h1#1` | «Del presupuesto a la firma, sin salir de WhatsApp.» | elemento | 2026-10-14 | fundador (SCRUM-1016 c.19607 + c.19608) |
 | `heroe-f4/p#1` | «Crea el presupuesto en 30 segundos y tu cliente lo firma desde el móvil. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.» | elemento | 2026-12-15 | orquestador por delegación del fundador (SCRUM-2060b: quita una promesa de cobro que hoy no está construida para todos: tarjeta sin Connect) |
 | `heroe-f4/p#2` | «14 días gratis Sin tarjeta» | elemento | 2026-08-20 | fundador |
-| `gremios/h2#1` | «El recorrido es el mismo. El trabajo, no.» | elemento | 2026-08-20 | fundador |
+| `gremios/h2#1` | «Cada oficio es distinto. Mira cómo sería el tuyo.» | elemento | 2026-12-23 | fundador (SCRUM-2149, «Sí, las 10» (panel, tarjeta webs-prueba-2149, eventos.log 770 y 771)) |
 | `gremios/p#1` | «Busca el tuyo — así es un día normal con YaQu en la mano.» | elemento | 2026-08-20 | fundador |
 | `gremios[fontaneria]/h3#1` | «Fontanería» | elemento | 2026-08-20 | fundador |
 | `gremios[fontaneria]/p#1` | «Presupuestas un desatasco desde la furgoneta, el cliente firma en su móvil y cobras al terminar — sin volver a casa a hacer papeles.» | elemento | 2026-08-20 | fundador |
@@ -168,6 +169,7 @@ node scripts/registro-de-lo-aprobado.mjs --estado "Seis herramientas. Una sola a
 
 | identificador | texto literal | aprobado | superada | por |
 |---|---|---|---|---|
+| `gremios/h2#1` | «El recorrido es el mismo. El trabajo, no.» | 2026-08-20 · fundador | 2026-12-23 | SCRUM-2149, «Sí, las 10» (panel, tarjeta webs-prueba-2149, eventos.log 770 y 771) |
 | `heroe-f4/h1#1` | «Del presupuesto al cobro, sin salir de WhatsApp.» | 2026-08-20 · fundador | 2026-10-14 | SCRUM-1016 c.19607 («Ok firmamos») + c.19608 («te confirmo que resuelvas tú») |
 | `heroe-f4/p#1` | «Crea el presupuesto en 30 segundos, tu cliente lo firma desde el móvil y te paga — con tarjeta, Bizum o transferencia. No hace falta que te fíes: haz tú el recorrido completo antes de dar tu correo.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b, firma del orquestador por delegación del fundador (15-dic-2026): se quita una promesa de cobro que hoy no está construida para todos (tarjeta sin Connect, reglas 18 y 23) |
 | `comparativa/h2#1` | «Tu libreta no firma, no cobra y no avisa.» | 2026-08-20 · fundador | 2026-12-15 | SCRUM-2060b, firma del orquestador por delegación del fundador (15-dic-2026): se quita una promesa de cobro que hoy no está construida para todos (tarjeta sin Connect, reglas 18 y 23) |

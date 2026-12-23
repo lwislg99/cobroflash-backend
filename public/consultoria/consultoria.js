@@ -605,7 +605,7 @@
     intro.dur = 5200;
     alArrancar.push(function () { intro.t0 = performance.now(); setTimeout(cierraIntro, intro.dur + 1800); });
   }
-  alArrancar.push(function () { if (reduce) { pintaFondo(0); addEventListener('scroll', function () { pintaFondo(0); }, { passive: true }); } });
+  alArrancar.push(function () { if (reduce) { pintaFondo(0); window.addEventListener('scroll', function () { pintaFondo(0); }, { passive: true }); } });
 
   /* bucle único de animación (sin movimiento reducido). Ronda 8: mide la calidad y, sin lienzo (respaldo), se
      para; si el contexto vuelve, `arrancaMarco` lo pone otra vez en marcha */

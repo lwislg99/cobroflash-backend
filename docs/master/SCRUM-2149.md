@@ -1,0 +1,66 @@
+# SCRUM-2149 · Las dos webs públicas con el aspecto elegido
+
+23-dic-2026 · S2 · **LOCAL: no se publica sin GO escrito del fundador** (superficie pública).
+
+**Skill UI:** cargada
+
+El fundador eligió el cerebro, descartó la casa y pidió que vuelva la pantalla negra de entrada (eventos.log 777, lo pasó el
+orquestador). Las 10 frases están firmadas por él («Sí, las 10», eventos.log 770 y 771): es firma del contenido, no permiso
+para publicar.
+
+## Qué cambiaría en `public/`
+
+| fichero | qué |
+|---|---|
+| `consultoria/index.html` | frases 1 a 7, fuera los rótulos de sección, dos hojas nuevas |
+| `consultoria/consultoria.js` | la entrada con brillo bajo y su tope, el sitio de cada holograma, las cifras salen puestas |
+| `consultoria/particulas.js` | los puntos, en el verde de YaQu |
+| `consultoria/consultoria.css` | el verde |
+| `consultoria/aspecto.css` | NUEVO: el sitio de los hologramas y de los titulares |
+| `webs-publicas.css` | NUEVO: titulares en Archivo, rótulos sin mayúsculas (las dos webs) |
+| `index.html` | frases 8 a 10 y la hoja nueva |
+| `landing.css`, `portada.js` | el verde |
+| `fonts/archivo-latin.woff2`, `fonts/archivo-OFL.txt` | NUEVOS: la fuente (36 KB) y su licencia |
+
+## La entrada
+
+- Negro, el cerebro se completa en el centro con el brillo bajo del aspecto A, sin resplandor ni destello. Al abrirse la página
+  se desliza a su sitio en 0,9 s.
+- `prefers-reduced-motion`: no hay entrada.
+- No tapa la página si algo falla: 11 casos a 390 y 1280, los 22 bien (`banco.mjs fallos`).
+
+| caso | página a la vista, 390 / 1280 |
+|---|---|
+| normal | 6,6 s / 6,5 s |
+| Saltar o Escape | en cuanto se pulsa |
+| sin WebGL · el motor o el guion no llegan · movimiento reducido · con ancla | menos de 0,2 s, sin entrada |
+| el pintado lanza un error | 0,6 s / 0,8 s |
+| la animación no corre | 5,1 s / 5,2 s |
+| la imagen del cerebro no llega nunca | 7,8 s / 7,9 s |
+
+El tope absoluto de 9 s es la última red: en ninguno de estos casos hizo falta, porque antes saltó otra.
+
+## Peso y carga
+
+Móvil de 390, 4G lenta (1,6 Mb/s, 150 ms) y procesador cuatro veces más lento; mediana de 3; comprimido con gzip
+(`banco.mjs carga`). Servidor local: sirve para comparar, no es la cifra de yaqu.app.
+
+| web | | peso | primer pintado | pintado mayor | carga |
+|---|---|---|---|---|---|
+| consultoría | antes | 187 KB | 1.084 ms | 1.084 ms | 2.048 ms |
+| | después | 223 KB | 1.016 ms | 1.016 ms | 2.165 ms |
+| portada | antes | 110 KB | 1.220 ms | 1.220 ms | 1.130 ms |
+| | después | 146 KB | 1.292 ms | 1.292 ms | 1.840 ms |
+
+Los 36 KB de más son la fuente. No retrasa lo que se ve: el texto sale con Inter y cambia al llegar.
+
+## Censos de la portada que se movieron con las frases firmadas
+
+- `gremios/h2#1`: la aprobación vieja pasa a `SUPERADAS` y entra la nueva con su firma.
+- `todo/h2#1`: el titular ya no dice «Seis». El censo de afirmaciones baja de 21 a 20 y lo explica; los seis apartados se siguen
+  contando. Su prueba comprueba ahora que, si vuelve a llevar cifra, sale sin declarar.
+
+## Para verlo y repetirlo
+
+`docs/borradores/scrum-2149-webs/banco.mjs` (`fotos`, `fallos`, `carga`). Propuesta para `DESIGN.md`, sin aplicar:
+`docs/borradores/scrum-2149-webs/propuesta-DESIGN.md`. La prueba de los dos aspectos, casa incluida, está en `7eca07b87`.
