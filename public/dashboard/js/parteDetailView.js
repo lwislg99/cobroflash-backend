@@ -1533,7 +1533,7 @@
   /**
    * ¿Firmado y sin facturar? Se lee de los DOS CANDADOS que el servidor manda ya resueltos, no del
    * nombre del estado: el contenido cerrado (`puedeEditarContenido` sólo abre en borrador) y los
-   * precios aún abiertos (`puedeEditarPrecios` sólo cierra al facturar). Es la regla de esta vista
+   * precios aún abiertos (`puedeEditarPrecios` cierra al facturar y, desde SCRUM-2141, en un albarán). Es la regla de esta vista
    * («la pantalla no vuelve a decidir la regla») y, sin un candado, la respuesta es NO.
    *
    * La primera versión comparaba el estado con su nombre escrito aquí, y el trinquete de
@@ -1547,6 +1547,14 @@
     return contenido.ok === false && precios.ok === true;
   }
 
+  // SCRUM-2141 · firmado y ya en un albarán: los precios están cerrados y no se factura ni se valora desde
+  // aquí, pero las líneas siguen valiendo para un presupuesto, como antes de cerrarlos.
+  function firmadoEnAlbaran(parte) {
+    var contenido = parte && parte.puedeEditarContenido;
+    var precios = parte && parte.puedeEditarPrecios;
+    return !!contenido && !!precios && contenido.ok === false && precios.motivo === 'en_albaran';
+  }
+
   /**
    * SCRUM-915c · UNA SOLA DEFINICIÓN de «este parte da para un presupuesto» y de lo que se le pasa al
    * editor (canon de SCRUM-831: una regla, un sitio). La usan las dos puertas de 915b —pintar el botón
@@ -1554,7 +1562,7 @@
    * pantalla. `null` = no se ofrece. Helper pedido por el orquestador (acta §38); 915b no cambia.
    */
   function plantillaDelPresupuesto(parte) {
-    if (!firmadoYSinFacturar(parte) || !tieneTrabajo(parte)) return null;
+    if (!(firmadoYSinFacturar(parte) || firmadoEnAlbaran(parte)) || !tieneTrabajo(parte)) return null;
     var lines = lineasParaElPresupuesto(parte);
     if (!lines.length) return null;
     return {
