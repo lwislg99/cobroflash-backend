@@ -326,3 +326,19 @@ A9: sin fallo que generalice — solo se trae main; el único rojo (SCRUM-2031b)
 - **Conflicto:** `tests/_guards-de-navegador-declarados.mjs`; se quedan los tres guards (el de este ticket, el de SCRUM-2031 y el de SCRUM-2125b). `docs/equipo/cicatrices/S4.md` se juntó solo.
 - **Contención:** en los seis ficheros que tocaron los dos lados, toda línea ausente del resultado ya estaba en la base o es un cambio de main (SCRUM-2031 en `styles.css`).
 - **Guard de navegador:** `npm run guard:lista-de-espera` sale 0, 4 de 4 casos (390×844 y 1280×800).
+
+## Paso ④ · pantalla, el enlace «Privacidad» del pie (S4, 23-dic-2026) · misma rama y mismo PR (#3760)
+
+**Medido contra:** `origin/main` = `141ab98a38b53c43d1866da24e914359ff610268` · 2026-12-23T02:11:55Z (cabecera `Date:` de GitHub).
+
+A9: sin fallo que generalice — se añade un enlace que la página ya tenía previsto, con su prueba en rojo antes.
+
+**Decisión del fundador:** tarjeta `rgpd-pagina-espera-21dic`, 2026-12-23T02:03:48.108Z (`eventos.log` del panel, línea 690), texto literal: «lo que recomiendes». La tarjeta recomendaba «una línea pequeña al pie, "Privacidad", que enlace a la página que ya existe (`/privacidad`)», sin texto nuevo. Con esto la página se puede publicar: el PR sale de borrador.
+
+**Skill UI:** no cargada · un solo enlace, con los tokens que la página ya usaba (`--muted`, `--ink`); la pantalla se hizo con la skill cargada (sección de arriba).
+
+- **Qué cambia:** el pie (`#espera-pie`) lleva `<a href="/privacidad">Privacidad</a>`, el mismo enlace que `precios.html`, y nada más. Mide 44 px de alto para el dedo. La página de «no disponible» (P29) no cambia.
+- **La llave no sale por el enlace:** la página ya llevaba `referrer: no-referrer`, y su prueba lo exige.
+- **Rojo antes:** el test de la página, 1 de 16 («el pie lleva el enlace «Privacidad» a /privacidad, y nada más»). **Después:** 16 de 16; con el servidor, el panel y SCRUM-514, 81 de 81.
+- **Mutación nueva** en `MUTACIONES_QUE_ME_TUMBAN` (el enlace apunta a otra página): tumba su test. Aplicada a mano sobre `dist/`, y restaurada.
+- **Guard de navegador:** `npm run guard:lista-de-espera` sale 0, 4 de 4, y ahora mide también «Privacidad» (44 px a 390 y a 1280). Capturas de la página actualizadas en `docs/master/evidencias/SCRUM-2063/pantalla/`.
