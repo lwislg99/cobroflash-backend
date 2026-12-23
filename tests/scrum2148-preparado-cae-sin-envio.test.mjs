@@ -83,19 +83,19 @@ test('SCRUM-2148 ② · 🔴 con la declaración EMITIDA y sin envío, uno de lo
   assert.equal(veredicto(html).ok, false, '🔴 pasa por los DOS guards sin que exista el envío');
 });
 
-// Una frase por forma, y ninguna lleva dos.
-for (const frase of [
-  'Una app preparada para la AEAT.',
-  'YaQu es compatible con VeriFactu.',
-  'Compatibilidad con VeriFactu incluida.',
-  'Listo para VeriFactu.',
-  'Tus facturas, listas para Hacienda.',
-  'VeriFactu se activa con un interruptor.',
-]) {
-  test(`SCRUM-2148 ③ · 🔴 la misma afirmación dicha de otra forma CAE: ${frase}`, () => {
-    assert.deepEqual(familias(`<p>${frase}</p>`), ['D']);
-  });
-}
+test('SCRUM-2148 ③ · 🔴 la misma afirmación dicha de otra forma CAE', () => {
+  // Una frase por forma, y ninguna lleva dos.
+  for (const frase of [
+    'Una app preparada para la AEAT.',
+    'YaQu es compatible con VeriFactu.',
+    'Compatibilidad con VeriFactu incluida.',
+    'Listo para VeriFactu.',
+    'Tus facturas, listas para Hacienda.',
+    'VeriFactu se activa con un interruptor.',
+  ]) {
+    assert.deepEqual(familias(`<p>${frase}</p>`), ['D'], `🔴 pasa «${frase}»`);
+  }
+});
 
 test('SCRUM-2148 ③ · 🔴 partida en dos frases, también cae', () => {
   assert.deepEqual(familias('<p>VeriFactu viene de serie. Se activa con un interruptor.</p>'), ['D']);

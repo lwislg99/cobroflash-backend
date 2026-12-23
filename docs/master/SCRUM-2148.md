@@ -20,7 +20,7 @@ No admite la salida de la negación, porque la frase retirada lleva un «sin» q
 
 | aceptación | dónde se ve |
 |---|---|
-| Rojo primero: hoy pasa, con el cambio cae | `tests/scrum2148-preparado-cae-sin-envio.test.mjs` ① y ②. Con el guard de `main`, 9 de 12 en rojo |
+| Rojo primero: hoy pasa, con el cambio cae | `tests/scrum2148-preparado-cae-sin-envio.test.mjs` ① y ②. Con el guard de `main`, 4 de 7 en rojo |
 | Las frases legítimas que ya pasan siguen pasando | el mismo test, ④; y las que quedan en el control de `tests/scrum537-afirmacion-falsa.test.mjs` |
 | Mutación declarada | seis, en el catálogo del test |
 | Las dos notas dicen que se retiró y por qué | `docs/equipo/puesto-j3.md` y `docs/master/SCRUM-1642.md` |
