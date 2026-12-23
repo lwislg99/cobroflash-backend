@@ -141,3 +141,48 @@ comprobaciones corren en cada PR y en cada push a `main`. Ninguna pasa a opciona
 
 **Comprobado:** `tests/scrum2069c-la-cola-del-ci.test.mjs` cae con el `ci.yml` de `main` y pasa con éste; sus tres mutaciones lo
 tumban. **Falta:** la medida con runs reales, que solo existe después de entrar.
+
+---
+
+## SCRUM-2069e · los lentos de PR, por carriles (S5, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `b186d22cd639b67e1d279239f488478040293842` · 2026-12-23T21:06:49Z (hora de GitHub). Rama `scrum-2069e-carriles-para-los-lentos`.
+
+El fundador dijo que no a GitHub Pro (23-dic, eventos.log 783, según el orquestador). El orquestador eligió esta opción entre cinco medidas.
+
+**Qué cambia:** en un PR, cada parte del meta-guard tiene 2 carriles y el trinquete de zona tiene 3. Como mucho hay 13 lentos de PR a la vez, y quedan runners para los obligatorios. **Qué no cambia:** corren los mismos jobs con las mismas condiciones. Los obligatorios no llevan carril, y en `main` ningún lento espera a otro run.
+
+### Lo que se espera (simulado, no medido en real)
+
+Los 114 runs de PR y los 70 de main del 23-dic hasta las 21:03Z, con sus duraciones reales:
+
+| | hoy | con carriles |
+|---|---|---|
+| obligatorios, mediana / 10 % peor | 41 / 77 min | 21 / 36 min |
+| run entero, mediana / 10 % peor | 111 / 160 min | 168 / 362 min |
+| lentos esperando en un carril, máximo | — | 15 |
+
+El modelo, contra los 18 runs reales desde las 17:34Z: 10 % peor 80 y 80 min; mediana 63 simulada y 50 real.
+
+### El precio
+
+- **Los lentos acaban más tarde: el 10 % peor, a las 6 h.** Un rojo del meta-guard o del trinquete en un PR se sabrá horas después, casi siempre con el PR ya en `main`. El aviso de rojo salta al acabar el run, así que también llega después.
+- **Con más de 100 esperando en un mismo carril, GitHub cancela los que sobran.** El 23-dic se habría llegado a 15.
+
+### Cómo se vigila
+
+Durante las 24 h siguientes a entrar, ningún lento puede salir `cancelled` en un run que no se canceló entero. Si sale uno, se deshace.
+
+### Cómo se deshace
+
+Quitar los dos bloques `concurrency:` de `meta-mutaciones` y `trinquete-zona` en `ci.yml`, y `tests/scrum2069e-carriles-de-los-lentos.test.mjs`. No hay nada más que tocar.
+
+### Lo que se midió y se descartó
+
+- **`carriles.json`:** 5 de las 114 vueltas. **Instalar y compilar en los lentos:** un 2 % de su tiempo.
+- **Un carril por parte:** con las llegadas de un día entero se acercaba al tope de 100.
+- **Máquinas propias:** GitHub lo desaconseja en repos públicos.
+
+Mutaciones: catálogo → `tests/scrum2069e-carriles-de-los-lentos.test.mjs`
+
+A9: sin fallo que generalice — cambio de orden decidido, con su prueba en rojo antes.
