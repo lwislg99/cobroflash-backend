@@ -29,7 +29,7 @@
 //
 // 🔴 REGLA 2 en las tres lecturas: todas llevan el `merchantId` del trabajo, y al repartir se vuelve a
 // comprobar que la factura es del merchant del trabajo. Una marca que apunte fuera no trae nada.
-import type { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 
 /** Lo que este módulo le pide a la base: solo leer partes, gastos y facturas. */
 type LectorDeFacturas = Pick<PrismaClient, 'parteTrabajo' | 'expense' | 'invoice'>;
@@ -51,6 +51,50 @@ export type FacturaPorDocumento = Prisma.InvoiceGetPayload<{ select: typeof SELE
  */
 export function cuentaEnFacturas(inv: { type: string; status: string }): boolean {
   return inv.type !== 'JUST' || inv.status === 'paid';
+}
+
+/** Lo que hace falta de una factura para sumarla en el dinero de un trabajo. */
+export interface FacturaDelDinero {
+  id: number;
+  status: string;
+  total: Prisma.Decimal | string | number;
+  createdAt: Date;
+  type: string;
+  /** Solo en las de albarán (`facturasDeAlbaran`): lo que cuenta en este trabajo. */
+  parteDelTrabajo?: Prisma.Decimal;
+}
+
+/**
+ * SCRUM-363 · lo FACTURADO del Trabajo: suma de sus facturas. (Vivía en `jobs.routes.ts`; SCRUM-2150 la trae
+ * aquí porque el Inicio necesita la misma cuenta y aquel fichero solo exporta su router, SCRUM-982.)
+ *
+ * Es el segundo candidato a importe de referencia, y existe porque el primero puede no estar: un
+ * Trabajo sin presupuesto (SCRUM-51) no tiene `totalAceptado`, pero si se le ha emitido factura,
+ * ESA es la cifra contra la que su cobro significa algo.
+ *
+ * 🔴 SCRUM-2016 p.2 · SIN LAS ANULADAS. Hasta aquí se sumaban todas, anuladas incluidas, porque lo
+ * facturado solo decidía si HABÍA eje. Desde la opción A del fundador (c.23713) el eje es el MAYOR de lo
+ * aceptado y lo facturado, y una anulada contada subiría «lo que falta por cobrar» con un dinero que
+ * nadie debe. Es lo mismo que suma la pantalla (`facturasVigentes`, jobCobroHuecos.js, SCRUM-1272): la
+ * R1 viene con el total negado y netea su original sola; la anulada se salta.
+ *
+ * 🔴 SCRUM-2015 → SCRUM-2016 · ENTRAN TODAS LAS DEL TRABAJO (`facturasDelTrabajo`), no solo las de
+ * presupuesto. SCRUM-2015 las dejó fuera a propósito porque el COBRADO no veía las de parte y trabajo,
+ * y dejó escrito que cuando las viera esta función las recibiría en las dos llamadas. SCRUM-2016 p.1
+ * (#3627) hizo que `recalcJobCobradoForJob` las sume: ya las ve. Lo fijan
+ * `tests/scrum2015-factura-en-la-ficha` (el trabajo sin presupuesto) y `tests/scrum2016b-…`.
+ *
+ * 🔴 SCRUM-2016c · DE CADA FACTURA, LO QUE ES DE ESTE TRABAJO (`parteDelTrabajo`), y el total solo si no
+ * hay reparto. Una recapitulativa sumada entera en cada trabajo contaría el mismo dinero varias veces. Se
+ * suma en `Decimal`: con `Number`, el céntimo de coma flotante haría «Parcial» un trabajo cobrado entero.
+ */
+export function totalFacturadoDe(facturas: FacturaDelDinero[]): number {
+  let total = new Prisma.Decimal(0);
+  for (const inv of facturas) {
+    if (String(inv?.status ?? '').toLowerCase() === 'annulled') continue;
+    total = total.plus(inv?.parteDelTrabajo ?? inv?.total ?? 0);
+  }
+  return total.toNumber();
 }
 
 /** Un trabajo y los presupuestos por los que le llegan los gastos históricos (`job_id` NULL, SCRUM-1898). */
