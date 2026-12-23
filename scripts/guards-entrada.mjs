@@ -100,9 +100,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 import { veredictoDe } from './_hallazgos-y-ciegos.mjs';
-import { correrConPlazo, lineasDelAvance } from './_runner-con-avance.mjs'; // SCRUM-2129
+import { argumentosDelVigilante, leerPasada, lineasDelAvance } from './_runner-con-avance.mjs'; // SCRUM-2129
 import { marcasHuerfanas } from './_marca-de-arbol.mjs'; // SCRUM-1349
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -436,7 +437,7 @@ export function avisoDeMutacionPuesta(marcas) {
   return lineas.join('\n');
 }
 
-async function main() {
+function main() {
 const techo = techoEfectivo(process.env.GUARDS_ENTRADA_TECHO_MS);
 const puestas = mutacionesPuestas();
 if (puestas.length) {
@@ -464,21 +465,23 @@ console.log(`Guards de entrada del registro (${GUARDS.length}):`);
 for (const g of GUARDS) console.log(`  · ${path.basename(g.fichero)} — ${g.porque}`);
 console.log();
 
-// El plazo lo hace cumplir `correrConPlazo` (SCRUM-2129): `techo` sin que acabe ningún test, y corta. Se
+// El plazo lo hace cumplir el vigilante de `_runner-con-avance.mjs` (SCRUM-2129): `techo` sin que acabe ningún test, y corta. Se
 // puede BAJAR con `GUARDS_ENTRADA_TECHO_MS` (así lo prueba el test, sin esperar un
 // minuto), nunca subir: un plazo que cualquiera alarga desde el entorno es una sugerencia.
 // SCRUM-1345 · se le corta con SIGKILL para que NO escriba nada después del corte: lo que hay en
 // `r.stdout` es lo que dijo estando vivo, y sólo eso se cuenta.
 const t0 = Date.now();
-const r = await correrConPlazo({ ficheros: GUARDS.map((g) => g.fichero), cwd: RAIZ, plazoMs: techo, env: process.env });
+const r = spawnSync(process.execPath, argumentosDelVigilante(techo, GUARDS.map((g) => g.fichero)), {
+  cwd: RAIZ, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024,
+});
+const { agotado, avance, stderr } = leerPasada(r.stderr);
 const ms = Date.now() - t0;
 process.stdout.write(r.stdout || '');
-process.stderr.write(r.stderr || '');
+process.stderr.write(stderr);
 
 // SCRUM-1345 · las dos cuentas de la pasada y, de ellas, el veredicto: lo decide `veredictoDe`
 // (SCRUM-1320), igual que en los guards de navegador. Aquí no se elige ningún código a mano.
-const agotado = r.agotado;
-const cuentas = cuentasDeLaPasada({ agotado, status: r.status, salida: r.stdout || '', caidos: r.avance.caidos });
+const cuentas = cuentasDeLaPasada({ agotado, status: r.status, salida: r.stdout || '', caidos: avance?.caidos });
 const veredicto = veredictoDe(cuentas);
 const linea = lineaDeLaPasada({ guards: GUARDS.length, ms, plazoMs: techo });
 
@@ -507,7 +510,7 @@ if (!cuentas.terminado) {
     console.error('  dicho que esté bien. Y no es que la lista tarde: el plazo cuenta tiempo SIN AVANCE (SCRUM-2129),');
     console.error('  así que mira lo que seguía corriendo. El presupuesto de tiempo de la lista se juzga en CI, no aquí.');
   }
-  if (agotado) for (const l of lineasDelAvance(r.avance)) console.error(l);
+  if (agotado) for (const l of lineasDelAvance(avance)) console.error(l);
   console.error(`  ${veredicto.linea}`);
   console.log(linea);
   process.exit(veredicto.codigo);
@@ -548,5 +551,5 @@ console.log(linea);
 // Solo corre cuando se le llama como comando. Importarlo —para probar el lector de arriba— no
 // debe lanzar 23 s de guards ni, peor, matar a quien lo importa con un `process.exit(1)`.
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  await main();
+  main();
 }

@@ -12,9 +12,11 @@
 //
 // ⚠️ Lo que NO acota es el tiempo total: eso es el PRESUPUESTO, y se juzga en CI (scrum976 ④).
 //
-// Este fichero es dos cosas: el lanzador (`correrConPlazo`) y, por su `export default`, el reporter que
-// el runner carga para contar por IPC qué fichero empieza y cuál acaba. Esos avisos salen al momento,
-// no en el orden de la lista. El informe legible sigue siendo el `spec` de siempre, por stdout.
+// Este fichero es dos procesos. Como programa, el VIGILANTE: los comandos lo lanzan con su `spawnSync` de
+// siempre (`argumentosDelVigilante`), repite la salida del runner, sale con su estado y deja en la última
+// línea de stderr lo que sabe del avance (`leerPasada` la separa). Y por su `export default`, el REPORTER
+// que el runner carga para contar por IPC qué fichero empieza y cuál acaba: esos avisos salen al momento,
+// no en el orden de la lista. El informe legible sigue siendo el `spec`, por stdout.
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
@@ -74,9 +76,6 @@ function cortarArbol(hijo) {
  * Corre `node --test` sobre `ficheros` y lo corta si pasan `plazoMs` sin que acabe ningún test.
  * Devuelve lo mismo que daba `spawnSync` (`status`, `signal`, `error`, `stdout`, `stderr`) más `agotado`
  * y `avance`. Nada de lo que llegue DESPUÉS del corte cuenta: los hijos matados parecerían caídos.
- *
- * El `return` es un objeto literal a propósito: es lo que sabe leer el censo de suelos (SCRUM-1179-B) para
- * comprobar que quien llama mira campos que existen.
  */
 export async function correrConPlazo({ ficheros, cwd, plazoMs, env }) {
   const cuaderno = cuadernoDeAvance(cwd, ficheros);
@@ -130,4 +129,34 @@ export function lineasDelAvance({ acabados, enCurso, sinEmpezar }) {
   }
   if (sinEmpezar.length) lineas.push(`  Sin empezar: ${sinEmpezar.join(', ')}`);
   return lineas;
+}
+
+const MARCA = '@@avance ';
+/** El vigilante sale con esto cuando corta: el runner sólo sale 0 o 1. */
+export const SALIDA_CORTADO = 124;
+
+/** Lo que se le pasa a `spawnSync(process.execPath, …)` para correr `ficheros` con el plazo por avance. */
+export function argumentosDelVigilante(plazoMs, ficheros) {
+  return [YO, String(plazoMs), ...ficheros];
+}
+
+/**
+ * Separa, de la stderr del vigilante, su última línea. Sin ella (lo mataron, o no arrancó) no se inventa
+ * nada: ni cortado ni avance, y quien llama ve un runner sin resumen, que ya es CIEGO (SCRUM-1386).
+ */
+export function leerPasada(stderr) {
+  const texto = String(stderr || '');
+  const en = texto.lastIndexOf(MARCA);
+  if (en === -1) return { agotado: false, avance: null, stderr: texto };
+  const { agotado, avance } = JSON.parse(texto.slice(en + MARCA.length));
+  return { agotado, avance, stderr: texto.slice(0, en) };
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const [plazo, ...ficheros] = process.argv.slice(2);
+  const r = await correrConPlazo({ ficheros, cwd: process.cwd(), plazoMs: Number(plazo), env: process.env });
+  process.stdout.write(r.stdout);
+  process.stderr.write(`${r.stderr}${MARCA}${JSON.stringify({ agotado: r.agotado, avance: r.avance })}\n`);
+  // `exitCode` y no `exit()`: en Windows una tubería se vacía después, y `exit()` cortaría la salida.
+  process.exitCode = r.agotado ? SALIDA_CORTADO : (r.status ?? 1);
 }

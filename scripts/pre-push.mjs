@@ -42,7 +42,7 @@ import { spawnSync } from 'node:child_process';
 
 import { veredictoDe, SALIDA_VERDE, SALIDA_HALLAZGO, SALIDA_NO_SUPE_MEDIR } from './_hallazgos-y-ciegos.mjs';
 import { GUARDS as GUARDS_DE_ENTRADA, cuentasDeLaPasada, recuentoDeTests } from './guards-entrada.mjs';
-import { correrConPlazo, lineasDelAvance } from './_runner-con-avance.mjs'; // SCRUM-2129
+import { argumentosDelVigilante, leerPasada, lineasDelAvance } from './_runner-con-avance.mjs'; // SCRUM-2129
 import { registrosTraidosDeMain, gitReal } from './conflicto-de-registro.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -234,7 +234,7 @@ function paso1() {
   return { codigo, ms, caidos: [] };
 }
 
-async function paso2(techo) {
+function paso2(techo) {
   const lista = extraSinRepetir();
   const ficheros = lista.map((g) => g.fichero);
   console.log(`\n══ 2/3 · los que tumbaron PR en CI y no están en guards:entrada (${lista.length}) ══════════════`);
@@ -247,12 +247,14 @@ async function paso2(techo) {
     return { codigo: SALIDA_HALLAZGO, ms: 0, caidos: [] };
   }
   const t0 = Date.now();
-  const r = await correrConPlazo({ ficheros, cwd: RAIZ, plazoMs: techo, env: entornoLimpio() });
+  const r = spawnSync(process.execPath, argumentosDelVigilante(techo, ficheros), {
+    cwd: RAIZ, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: entornoLimpio(),
+  });
+  const { agotado, avance, stderr } = leerPasada(r.stderr);
   const ms = Date.now() - t0;
   process.stdout.write(r.stdout || '');
-  process.stderr.write(r.stderr || '');
-  const agotado = r.agotado;
-  const cuentas = cuentasDeLaPasada({ agotado, status: r.status, salida: r.stdout || '', caidos: r.avance.caidos }, { raiz: RAIZ, ficheros });
+  process.stderr.write(stderr);
+  const cuentas = cuentasDeLaPasada({ agotado, status: r.status, salida: r.stdout || '', caidos: avance?.caidos }, { raiz: RAIZ, ficheros });
   // Suelo: que HAYAN CORRIDO. «0 tests, 0 fallos» también sale con estado 0.
   if (cuentas.terminado && r.status === 0 && recuentoDeTests(r.stdout || '') < lista.length) {
     console.error(`\n⬜ CIEGO — sólo ${recuentoDeTests(r.stdout || '')} tests entre ${lista.length} ficheros: no han corrido.`);
@@ -264,7 +266,7 @@ async function paso2(techo) {
       : '\n⬜ CIEGO — el runner acabó sin escribir su resumen (lo mataron o no arrancó). Relánzalo.');
   }
   if (agotado) {
-    for (const l of [...cuentas.vistos.map((x) => `  🔴 ya había caído: ${x}`), ...lineasDelAvance(r.avance)]) console.error(l);
+    for (const l of [...cuentas.vistos.map((x) => `  🔴 ya había caído: ${x}`), ...lineasDelAvance(avance)]) console.error(l);
   }
   const v = veredictoDe(cuentas);
   // Por stdout, como el resumen: stderr y stdout a un mismo fichero llegan desordenados.
@@ -272,12 +274,12 @@ async function paso2(techo) {
   return { codigo: v.codigo, ms, caidos: dondeCayo(r.stdout || '', ficheros) };
 }
 
-async function main() {
+function main() {
   const techo = techoEfectivo(process.env.PRE_PUSH_TECHO_MS);
   const t0 = Date.now();
   avisoDePoblacion();
   const p1 = paso1();
-  const p2 = await paso2(techo);
+  const p2 = paso2(techo);
   const p3 = paso3();
   const total = Date.now() - t0;
   const codigo = veredictoConjunto([p1.codigo, p2.codigo, p3.codigo]);
@@ -306,5 +308,5 @@ async function main() {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  await main();
+  main();
 }
