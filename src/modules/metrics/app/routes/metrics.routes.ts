@@ -4,7 +4,7 @@ import { requireRole } from '../../../../core/http/authMiddleware';
 import { getWhatsAppMetrics } from '../../../messaging/domain/whatsappLog.service';
 import { prisma } from '../../../../core/db/prisma';
 import { isVerifiedPlatformOwner } from '../../../../core/config/env';
-import { quienPideDe } from '../../../../core/documentos/accesoALaFactura'; // SCRUM-1555
+import { quienPideDe, whereFacturasVisibles } from '../../../../core/documentos/accesoALaFactura'; // SCRUM-1555, SCRUM-2138
 import { wherePresupuestosVisibles } from '../../../../core/documentos/accesoAlPresupuesto'; // SCRUM-1555
 
 const router = Router();
@@ -25,7 +25,13 @@ router.get('/home', requireRole('admin'), async (req, res) => {
 router.get('/inicio', async (req, res) => {
   try {
     // SCRUM-1555 · la actividad reciente, sólo de los presupuestos que quien pregunta puede ver.
-    return res.json(await getInicioOperario(req.merchantId, await wherePresupuestosVisibles(quienPideDe(req))));
+    // SCRUM-2138 · y el globo de Facturas, sólo de las que le enseña su lista.
+    const quien = quienPideDe(req);
+    return res.json(await getInicioOperario(
+      req.merchantId,
+      await wherePresupuestosVisibles(quien),
+      await whereFacturasVisibles(quien),
+    ));
   } catch (err) {
     console.error('[GET /admin/metrics/inicio]', err);
     return res.status(500).json({ error: 'internal_error' });
