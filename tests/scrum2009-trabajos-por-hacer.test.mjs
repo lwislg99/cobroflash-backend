@@ -34,7 +34,9 @@ const CASOS = [
   { clave: 'TERMINADO', status: 'terminado', scheduledAt: aMediodia(-3) },
   { clave: 'CERRADO', status: 'cerrado', scheduledAt: aMediodia(-5) },
 ];
-const POR_HACER = ['SIN-AGENDAR', 'AGENDADO-AYER', 'AGENDADO-HOY', 'AGENDADO-MANANA', 'EN-CURSO-HOY', 'EN-CURSO-VIEJO'];
+// SCRUM-2010: cambio de exigencia DECLARADO, los dos en curso salen de «Por hacer» («Sí, solo lo no empezado», fundador, tarjeta por-hacer-2010,
+// 2026-12-23T14:21:28Z; SCRUM-2010 c.24184).
+const POR_HACER = ['SIN-AGENDAR', 'AGENDADO-AYER', 'AGENDADO-HOY', 'AGENDADO-MANANA'];
 
 async function montar(rol = 'admin') {
   const dc = datosDelCenso();
@@ -88,11 +90,11 @@ test('SCRUM-2009 ① · Trabajos abre en «Por hacer» (T1): delante, pulsada, y
       // SCRUM-2010 B1 (decision-2010-estados = «b»): cambio de exigencia DECLARADO. «Sin agendar» y
       // «Agendado» dejan de ser pestañas sueltas: los dos se ven «Por hacer» y caen en la de delante.
       // SCRUM-2127b: cambio de exigencia DECLARADO. «Archivados» se añade la última, tras «Todos».
-      ['Por hacer 6', 'En curso 2', 'Terminado 1', 'Cerrado 1', 'Todos 8', 'Archivados 0'],
+      ['Por hacer 4', 'En curso 2', 'Terminado 1', 'Cerrado 1', 'Todos 8', 'Archivados 0'],
       `🔴 (${rol}) la tira no es «Por hacer» + las cinco de la ficha + «Todos» al final, o no cuenta bien`);
-    assert.deepEqual(alEntrar.pulsadas, ['Por hacer 6'], `🔴 (${rol}) al entrar no está pulsada «Por hacer», y solo ella`);
+    assert.deepEqual(alEntrar.pulsadas, ['Por hacer 4'], `🔴 (${rol}) al entrar no está pulsada «Por hacer», y solo ella`);
     assert.deepEqual([...alEntrar.filas].sort(), [...POR_HACER].sort(),
-      `🔴 (${rol}) «Por hacer» no enseña justo los seis sin terminar: ${JSON.stringify(alEntrar.filas)}`);
+      `🔴 (${rol}) «Por hacer» no enseña justo los cuatro sin empezar: ${JSON.stringify(alEntrar.filas)}`);
     assert.deepEqual(alEntrar.plegados, [], `🔴 (${rol}) en «Por hacer» asoma «Ver N cerrados»`);
   }
 });
@@ -105,7 +107,7 @@ test('SCRUM-2009 ② · los terminados y cerrados siguen a un toque: «Terminado
   assert.deepEqual(v.leer().filas, ['CERRADO'], '🔴 la pestaña «Cerrado» no enseña el cerrado');
   v.pulsar('Todos');
   const enTodos = v.leer();
-  assert.deepEqual([...enTodos.filas].sort(), [...POR_HACER, 'TERMINADO'].sort(), '🔴 «Todos» no enseña los siete sin cerrar');
+  assert.deepEqual([...enTodos.filas].sort(), [...POR_HACER, 'EN-CURSO-HOY', 'EN-CURSO-VIEJO', 'TERMINADO'].sort(), '🔴 «Todos» no enseña los siete sin cerrar');
   assert.deepEqual(enTodos.plegados, ['Ver 1 cerrado'], '🔴 bajo «Todos» el cerrado ya no va plegado');
   v.pulsar('Por hacer');
   assert.deepEqual([...v.leer().filas].sort(), [...POR_HACER].sort(), '🔴 volver a «Por hacer» no devuelve la lista de entrada');

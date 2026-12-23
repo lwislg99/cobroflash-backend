@@ -23,7 +23,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos, verTodosLosTrabajos } from './_banco-vistas.mjs';
 import { datosDelCenso } from '../scripts/_datos-del-censo.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,6 +41,8 @@ async function montar() {
   const navegaciones = [];
   banco.ctx.renderAppView = (vista, args) => { navegaciones.push(JSON.parse(JSON.stringify({ vista, args }))); };
   const r = await pintarVista(banco, 'renderJobsView');
+  // SCRUM-2010 · hay un trabajo EN CURSO, que ya no está en «Por hacer», la pestaña de entrada.
+  if (r.contenedor && !r.error) verTodosLosTrabajos(r.contenedor);
   const filas = r.contenedor ? todos(r.contenedor).filter((n) => n.tagName === 'TR' && /\bjobs-fila\b/.test(clase(n))) : [];
   return { r, filas, navegaciones };
 }

@@ -26,7 +26,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos, verTodosLosTrabajos } from './_banco-vistas.mjs';
 import { datosDelCenso } from '../scripts/_datos-del-censo.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -109,6 +109,8 @@ async function puertaDeLaLista({ partes, falla = false }) {
   const r = await pintarVista(banco, 'renderJobsView');
   assert.equal(r.error, null, `🔴 SUELO: la lista no monta (${r.error && r.error.message})`);
   banco.ctx.showToast = (t) => { avisos.push(t); };
+  // SCRUM-2010 · hay un trabajo EN CURSO, que ya no está en «Por hacer», la pestaña de entrada.
+  verTodosLosTrabajos(r.contenedor);
   const [boton] = botonDe(r.contenedor, 'Abrir parte');
   assert.ok(boton, '🔴 CIEGO: la lista no pinta «Abrir parte» en el trabajo en curso');
   return { banco, boton, altas, navegado, avisos, jobId: 101, creado: 77 };

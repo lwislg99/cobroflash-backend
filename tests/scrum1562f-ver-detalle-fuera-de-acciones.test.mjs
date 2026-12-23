@@ -18,7 +18,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { cargarDashboard, pintarVista, todos, verTodosLosTrabajos } from './_banco-vistas.mjs';
 import { datosDelCenso } from '../scripts/_datos-del-censo.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,6 +35,8 @@ async function filas() {
   banco.ctx.renderAppView = () => {};
   const r = await pintarVista(banco, 'renderJobsView');
   assert.equal(r.error, null, `🔴 la lista revienta: ${r.error && r.error.message}`);
+  // SCRUM-2010 · hay un trabajo EN CURSO, que ya no está en «Por hacer», la pestaña de entrada.
+  verTodosLosTrabajos(r.contenedor);
   const f = r.contenedor ? todos(r.contenedor).filter((n) => n.tagName === 'TR' && tiene(n, 'jobs-fila')) : [];
   assert.equal(f.length, 2, `🔴 CIEGO: el censo trae dos Trabajos y salen ${f.length} filas`);
   return f;
