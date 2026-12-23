@@ -1356,6 +1356,8 @@ const FOTO_TECHO_DATAURI = 1.5 * 1024 * 1024;
 // Texto firmado por el orquestador por delegación (SCRUM-947, 18-sep-2026). Ficha en
 // docs/microcopy/2026-09-18-SCRUM-947-foto-del-gasto.md.
 const AVISO_FOTO_NO_SE_ABRE = 'No hemos podido abrir esta foto. Prueba con otra o haz una captura de pantalla del ticket.';
+// SCRUM-2171 · en una foto de obra no hay ningún ticket. Ficha: docs/microcopy/2026-12-23-SCRUM-2171-foto-de-obra-que-no-se-abre.md.
+const AVISO_FOTO_DE_OBRA_NO_SE_ABRE = 'No hemos podido abrir esta foto. Prueba con otra o haz una captura de pantalla de la foto.'; // APROBADO por el orquestador por delegación · 23-dic-2026 · SCRUM-1656 comentario 24311
 
 // ═══ SCRUM-1425 · LA QUE CABE TAMBIÉN TIENE QUE SER UNA FOTO ══════════════════════════════════
 // La que cabía se mandaba sin mirarla: un fichero pequeño que no es una imagen viajaba como
@@ -1383,10 +1385,11 @@ function esHeifPorSuCabecera(dataUri) {
  * Devuelve un data-URI que cabe en la petición, o lanza el aviso firmado si no es una foto.
  */
 async function fotoParaGuardar(file, uso) {
+  const aviso = uso === 'obra' ? AVISO_FOTO_DE_OBRA_NO_SE_ABRE : AVISO_FOTO_NO_SE_ABRE;
   // Un uso que la tabla no conoce NO se convierte en otro (SCRUM-748): no se sube, con el aviso de
   // siempre. Lo vigila también `scrum2045`: toda llamada nombra un uso de la tabla.
   const ladoDelUso = Object.prototype.hasOwnProperty.call(FOTO_LADO_POR_USO, uso) ? FOTO_LADO_POR_USO[uso] : null;
-  if (!ladoDelUso) throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE);
+  if (!ladoDelUso) throw errorParaPersona(aviso);
   const original = await fileToBase64(file);
   const cabe = original.length <= FOTO_TECHO_DATAURI;
 
@@ -1395,7 +1398,7 @@ async function fotoParaGuardar(file, uso) {
   if (!img) {
     // SCRUM-1425 · la HEIC pequeña que este navegador no abre pasa como hasta hoy.
     if (cabe && esHeifPorSuCabecera(original)) return original;
-    throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE);
+    throw errorParaPersona(aviso);
   }
 
   // Primero se baja la calidad (0,8 → 0,6) y, si aún no cabe, el tamaño. Tope de intentos: una
@@ -1403,7 +1406,7 @@ async function fotoParaGuardar(file, uso) {
   let lado = ladoDelUso, calidad = FOTO_CALIDAD;
   try {
     const ancho = img.naturalWidth || img.width, alto = img.naturalHeight || img.height;
-    if (!ancho || !alto) throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE);
+    if (!ancho || !alto) throw errorParaPersona(aviso);
     // La pequeña no se toca: cabe y no pasa del lado de su uso.
     if (cabe && Math.max(ancho, alto) <= ladoDelUso) return original;
     for (let intento = 0; intento < 8; intento++) {
@@ -1425,7 +1428,7 @@ async function fotoParaGuardar(file, uso) {
   } finally {
     if (typeof img.close === 'function') img.close();
   }
-  throw errorParaPersona(AVISO_FOTO_NO_SE_ABRE);
+  throw errorParaPersona(aviso);
 }
 
 // `createImageBitmap` con `imageOrientation: 'from-image'` respeta el giro EXIF de la cámara del

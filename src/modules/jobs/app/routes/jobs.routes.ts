@@ -1195,18 +1195,24 @@ router.get('/:id/facturable', requireRole('admin'), async (req, res) => {
     if (!job) return res.status(404).json({ error: 'not_found' });
     // SCRUM-2086 · el aviso suma ENTERA una recapitulativa de varios trabajos: aquí se le quita lo que es de
     // los otros. En la ruta y no en `facturableDelTrabajo()`: a esa la llama el emisor antes de emitir (regla 40).
-    // Solo las que ella ha contado: ni anuladas ni rectificativas.
+    // Solo de las que ella ha contado: ni anuladas ni rectificativas.
+    // SCRUM-2134 · y la rectificativa de una factura de albarán, que ella no ve (no lleva presupuesto ni marca),
+    // entra aquí con la parte de este trabajo: su total ya es negativo. Solo si su original está contada.
     const [facturable, deAlbaran] = await Promise.all([
       facturableDelTrabajo(req.merchantId!, job),
       facturasDeAlbaran(prisma, [{ id: job.id, merchantId: req.merchantId! }]),
     ]);
-    const deOtrosTrabajos = (deAlbaran.get(job.id) ?? [])
-      .filter((f) => f.status !== 'annulled' && f.rectifiesId == null)
-      .reduce((s, f) => s.plus(f.total).minus(f.parteDelTrabajo), new Prisma.Decimal(0));
+    const suyas = deAlbaran.get(job.id) ?? [];
+    const vivas = suyas.filter((f) => f.status !== 'annulled');
+    const contadas = new Set(vivas.filter((f) => f.rectifiesId == null).map((f) => f.id));
+    const ajuste = vivas.reduce((s, f) => {
+      if (f.rectifiesId == null) return s.plus(f.parteDelTrabajo).minus(f.total);
+      return contadas.has(f.rectifiesId) ? s.plus(f.parteDelTrabajo) : s;
+    }, new Prisma.Decimal(0));
     const ya = facturable.yaFacturadoDelTrabajo;
     return res.json({
       ...facturable,
-      yaFacturadoDelTrabajo: { ...ya, importe: new Prisma.Decimal(ya.importe).minus(deOtrosTrabajos).toNumber() },
+      yaFacturadoDelTrabajo: { ...ya, importe: new Prisma.Decimal(ya.importe).plus(ajuste).toNumber() },
     });
   } catch (err: any) {
     console.error('[GET /admin/jobs/:id/facturable]', err?.message || err);

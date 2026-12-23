@@ -124,3 +124,20 @@ Revisión de `91fb11080` encargada por el orquestador. Los cinco puntos y el del
 - `conexiones_ia` no tiene clave ajena a `merchants`. Si la empresa se está borrando y no tenía conexión, una clave
   guardada justo entre los dos pasos quedaría suelta. El borrado está apagado (`MERCHANT_DELETE_ENABLED`).
 - Un intento puede ser más de una petición a Google: si un modelo falla de forma pasajera, se prueba el de respaldo.
+
+## 2151c · Junta con la supresión de SCRUM-2172 (S1, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `916b6fa09ca5eb061056364623bcef051b7123e1` · 2026-12-23T20:00:00Z
+A9: sin fallo que generalice — la junta cambia una garantía a propósito, y va dicha abajo.
+Mutaciones: catálogo → `tests/scrum2151b-conexiones-en-base.test.mjs`
+
+Al suprimir una empresa, quitar la clave de IA y apagar la conexión es lo primero que se hace, DENTRO de la transacción de
+SCRUM-2172. Contra Postgres, con dos empresas: la suprimida se queda sin clave y la otra conserva la suya, encendida.
+
+**Lo que cambia:** antes la clave se quitaba fuera y antes de todo, así que un fallo posterior la dejaba ya quitada. Ahora
+un fallo lo deshace todo, también eso: la empresa sigue como estaba, con su clave, y no queda medio suprimida. El tramo 3
+de arriba («Al suprimir, la conexión va lo primero») se lee con este cambio. El borrado está apagado.
+
+**Si las tablas no estuvieran en producción,** la versión nueva no arrancaría (`assertSchemaSinDeriva`, `src/index.ts`): Railway
+dejaría la de antes, y ningún despliegue posterior entraría. Por eso el PR nace en borrador y no se arma hasta que el job
+«constancia del ALTER» conteste 0 con `conexiones_ia` y `usos_ia` entre lo comparado.
