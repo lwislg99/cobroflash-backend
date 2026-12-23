@@ -165,11 +165,15 @@ test('SCRUM-2073b · 🔴 si `publicado` deja de avanzar, el vigía canta: el ro
 
 // ── Banco: un repo temporal con su `origin`, y un servidor que hace de /version y de la API ──
 
+// El banco no hereda NADA de la máquina del CI: ni sus variables, ni su token, ni las del vigía.
+// Así corre igual aquí y allí, sin apagar señales una a una (SCRUM-702).
+const sinElCI = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GITHUB|GH|RUNNER|VIGIA)_/i.test(k)));
+
 function repo(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scrum2073b-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const origen = path.join(dir, 'origen.git'); const arbol = path.join(dir, 'arbol');
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: path.join(dir, 'nada'), GIT_CONFIG_NOSYSTEM: '1',
+  const env = { ...sinElCI, GIT_CONFIG_GLOBAL: path.join(dir, 'nada'), GIT_CONFIG_NOSYSTEM: '1',
     GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@x', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@x' };
   const correr = (cwd, args, extra = {}) => String(execFileSync('git', args, { cwd, env: { ...env, ...extra }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).trim();
   fs.mkdirSync(arbol);
@@ -208,11 +212,7 @@ function lanzar(guion, args, cwd, env) {
     p.on('close', (codigo) => ok({ codigo, salida }));
   });
 }
-const entorno = (r, api) => {
-  const env = { ...r.env, VIGIA_ESTADO: '', GITHUB_ACTIONS: '', GITHUB_API_URL: api, GITHUB_REPOSITORY: 'x/y', GH_TOKEN: '' };
-  delete env.GITHUB_STEP_SUMMARY;
-  return env;
-};
+const entorno = (r, api) => ({ ...r.env, GITHUB_API_URL: api, GITHUB_REPOSITORY: 'x/y' });
 
 test('SCRUM-2073b · VIGÍA de verdad: main va 9 h por delante de `publicado` y producción sirve `publicado` → al día', async (t) => {
   const r = repo(t);
