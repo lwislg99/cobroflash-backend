@@ -37,8 +37,14 @@ El meta-guard lo contaba como «salió 3: NO SUPO MEDIR», sin el motivo que el 
 **Comprobado** con un navegador de mentira: falla una vez → 2 arranques y salida 0; falla siempre → 2 arranques y salida 3;
 no falla → 1 arranque. Tres mutaciones, las tres tumban su caso.
 
-**Lo que NO cubre:** los guiones que lanzan el navegador sin pasar por `abrirNavegador`; y no se sabe por qué falló el arranque
-aquel día, que es lo que el motivo dirá la próxima vez.
+**Lo que NO cubre:** no se sabe por qué falló el arranque aquel día; el motivo lo dirá la próxima vez. Y cuatro guiones lanzan el
+navegador sin ningún reintento (censo de `.launch(` en `scripts/` y `tests/`); se apuntan y no se arreglan aquí:
+* `scripts/guard-marcadores-en-pantalla.mjs` (línea 212)
+* `scripts/medir-hueco-condicion.mjs` (línea 193)
+* `scripts/recorrido-entre-vistas.mjs` (línea 70)
+* `scripts/capture-demo.mjs` (línea 55)
+
+`scripts/_navegador.mjs` también lanza por su cuenta, pero `lanzarNavegador` ya tiene sus propios intentos.
 
 ## SCRUM-2069b · de cuatro a cinco partes (S3, 21-dic-2026)
 
