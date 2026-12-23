@@ -17,6 +17,13 @@ const { suggestQuoteLines } = await import('../dist/modules/ai/domain/ai.service
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
+    // Los catálogos pequeños se recortan: la IA deja de ver lo que antes veía.
+    fichero: 'src/modules/ai/domain/catalogoParecido.ts',
+    de: 'if (productos.length <= limite) return productos;',
+    a: '',
+    cae: 'un catálogo de 40 o menos viaja entero',
+  },
+  {
     // Vuelve el defecto: la base solo entrega los 40 primeros.
     fichero: 'src/modules/ai/domain/ai.service.ts',
     de: "    orderBy: { name: 'asc' }, // todo el catálogo activo",
@@ -205,6 +212,11 @@ test('SCRUM-2186 · los sinónimos que la instrucción de la IA ya promete tambi
     const lineas = await loQueRecibeLaIA([...relleno(), producto(nombre, 20)], dicho);
     assert.deepEqual(lineas, [`- ${nombre}: 20.00 EUR`], `«${dicho}» no encontró «${nombre}»`);
   }
+});
+
+test('SCRUM-2186 · un catálogo de 40 o menos viaja entero, aunque solo se parezca uno', async () => {
+  const filas = [...relleno(38), producto('Toma de corriente', 12), producto('Zócalo', 8)];
+  assert.deepEqual(await loQueRecibeLaIA(filas, 'un enchufe y un zócalo'), los40DeHoy(filas));
 });
 
 test('SCRUM-2186 · sin productos no se manda catálogo, como hoy', async () => {

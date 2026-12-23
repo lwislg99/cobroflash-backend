@@ -1,7 +1,7 @@
 # SCRUM-2186 · La IA de presupuestos mira todo el catálogo, no los 40 primeros por orden alfabético
 
 **Fecha:** 23-dic-2026 · **Carril:** S1 (`src/**`), hecho por una tarea programada sin puesto · **Gate:** sin gate
-**Rama:** `claude/scrum-2186-ia-mira-todo-el-catalogo`
+**Rama:** `scrum-2186-ia-mira-todo-el-catalogo` (nació como `claude/…`)
 **Medido contra:** `origin/main` = `d34b95b16e641a405b6486a917be52a48d60e0b7` · 2026-12-23T22:32:37Z
 A9: comprobación → `tests/scrum745-comparar-por-identidad.test.mjs`
 Mutaciones: catálogo → `tests/scrum2186-la-ia-mira-todo-el-catalogo.test.mjs`
@@ -26,6 +26,9 @@ La consulta trae el nombre y el precio de todos los productos activos del comerc
   también aquí: si la cisterna no viaja, la IA no puede aplicarlos. Son dos listas, y nada comprueba que casen.
 - Si se parecen más de 40, entra un producto de cada palabra por turnos, empezando por la palabra más rara.
 - Si ninguno se parece, viajan los 40 primeros, como antes.
+
+- Un catálogo de 40 productos o menos viaja entero (decisión del orquestador, 23-dic): recortarlo sería peor que
+  antes, porque la IA sí relaciona «enchufe» con «Toma de corriente».
 
 La instrucción de la IA no cambia; solo cambia la lista de productos.
 
@@ -59,9 +62,6 @@ Los dos que ya pasaban antes son los que guardan lo de hoy: nada se parece, y ca
 
 ## Lo que NO cubre
 
-- **Catálogos de 40 o menos también se recortan.** El encargo pide mandar solo los parecidos. Antes la IA los veía
-  enteros y podía relacionar «enchufe» con «Toma de corriente»; ahora, si otra palabra sí coincide, esa toma no
-  viaja. Mandarlos enteros cuando caben es una línea, pero es una decisión.
 - Verbos y nombres de la misma familia no se juntan: «desatascar» no encuentra «Desatasco».
 - **El albarán valorado tiene el mismo defecto** (`suggestAlbaranLines`, el mismo `take: 40`). El encargo era
   presupuestos, así que no se ha tocado.

@@ -45,6 +45,7 @@ const empiezaPorCifra = (p: string) => /^\p{N}/u.test(p);
 
 /**
  * Los productos que se parecen a `descripcion`, como mucho `limite` y en el orden en que llegaron.
+ * Un catálogo que cabe entero no se recorta.
  * Si ninguno se parece, los `limite` primeros: lo mismo que se mandaba antes.
  */
 export function elegirProductosParecidos<T extends { name: string }>(
@@ -52,6 +53,9 @@ export function elegirProductosParecidos<T extends { name: string }>(
   productos: T[],
   limite: number = MAX_PRODUCTOS_PARA_LA_IA,
 ): T[] {
+  // Si cabe entero, viaja entero: la IA relaciona «enchufe» con «Toma de corriente» y esto no.
+  if (productos.length <= limite) return productos;
+
   const dichas = palabras(descripcion);
   // Una cifra sola no hace que un producto se parezca («unos 200»), pero desempata («termo de 80»).
   const cifras = new Set(dichas.filter(empiezaPorCifra));
