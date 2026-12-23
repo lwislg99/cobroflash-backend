@@ -17,11 +17,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { vigilarRed } from './_red-en-calma.mjs';
 import { aprobacionesDeMicrocopy, literalesAprobados } from './_microcopy-aprobada.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const leer = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
-const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+// SCRUM-2124b · hasta que la red esté en calma, no 30 ms fijos (`_red-en-calma.mjs`).
+const vuelo = vigilarRed();
+const espera = () => vuelo.enCalma();
+// Los retrasos A PROPÓSITO (respuesta lenta, «mientras recalcula») sí son de reloj.
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const CATALOGO = 'src/modules/system/domain/importadorCatalogo';
 
 /** Cada una imita un defecto que esta pantalla promete no tener, y tumba el caso que nombra. */
@@ -68,7 +73,7 @@ function servidor({ fallo, retraso, trasAnalizar } = {}) {
     const cuerpo = JSON.parse(opts.body);
     peticiones.push({ que: m[1], paso: m[2], cuerpo });
     const ms = retraso && retraso(cuerpo, peticiones.length);
-    if (ms) await espera(ms);
+    if (ms) await pausa(ms);
     const f = fallo && fallo(m[2], cuerpo);
     if (f) return f;
     const p = await prepararImportacion(cuerpo, FICHA[m[1]], m[2]);
@@ -86,7 +91,7 @@ function servidor({ fallo, retraso, trasAnalizar } = {}) {
       json: async () => r.body, text: async () => JSON.stringify(r.body), blob: async () => ({}),
     };
   };
-  return { peticiones, creados, red: { fetch } };
+  return { peticiones, creados, red: { fetch: vuelo.vigilar(fetch) } };
 }
 
 /** Abre el importador, ELIGE el fichero en su `<input>` y espera la vista previa. */
@@ -337,7 +342,7 @@ test('SCRUM-2050d · ⑤ dos cambios seguidos con el primero LENTO: manda el úl
   const sel = (j) => b.body.querySelectorAll('.imp-rol').find((x) => x.getAttribute('data-col') === String(j));
   sel(2).value = 'ref_proveedor'; sel(2).disparar('change');
   sel(2).value = 'unidad'; sel(2).disparar('change');
-  await espera(150);
+  await espera();
   assert.equal(b.peticiones.length, 3);
   await b.body.querySelector('#imp-importar').onclick();
   await espera();

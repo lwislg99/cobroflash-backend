@@ -16,10 +16,13 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard } from './_banco-vistas.mjs';
+import { vigilarRed } from './_red-en-calma.mjs';
 import { aprobacionesDeMicrocopy } from './_microcopy-aprobada.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+// SCRUM-2124b · hasta que la red esté en calma, no 30 ms fijos (`_red-en-calma.mjs`).
+const vuelo = vigilarRed();
+const espera = () => vuelo.enCalma();
 const VISTA = 'public/dashboard/js/importadorVistaPrevia.js';
 // El nombre sigue la convención de SCRUM-709 (`SCRUM-<número>-<ranura>`, sin letra), como la de 1956c.
 const FICHA = 'docs/microcopy/2026-12-11-SCRUM-1956-marca-adivinado.md';
@@ -88,7 +91,7 @@ function servidor(retocar) {
     }
     return { ok: true, status: 200, statusText: '200', headers: { get: () => 'application/json' }, json: async () => body, text: async () => JSON.stringify(body), blob: async () => ({}) };
   };
-  return { peticiones, red: { fetch } };
+  return { peticiones, red: { fetch: vuelo.vigilar(fetch) } };
 }
 async function abrir(csv, retocar) {
   const srv = servidor(retocar);
