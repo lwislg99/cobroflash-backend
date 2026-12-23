@@ -252,14 +252,51 @@ function elegirLineas(def, rnd) {
   return out;
 }
 
-function construir() {
+/** La semilla del banco de siempre. Con ella, `construir()` da exactamente docs/cerebro/examenes/gasto.leer_ticket/. */
+export const SEMILLA_BANCO = 1987;
+
+// SCRUM-1987d · Para un banco NUEVO no basta otra semilla: las tiendas de arriba son fijas, y el campo que más falla es
+// el proveedor. Con otra semilla los nombres se COMPONEN de estas piezas; ninguno es el de una tienda de arriba.
+const PIEZAS = {
+  gasolinera: ['Estación de Servicio', 'Carburantes', 'Gasóleos', 'Área de Servicio'],
+  ferreteria: ['Ferretería', 'Suministros Industriales', 'Ferretería y Menaje', 'Tornillería'],
+  almacen_material: ['Materiales de Construcción', 'Almacenes', 'Saneamientos', 'Azulejos y Pavimentos'],
+  restaurante: ['Mesón', 'Restaurante', 'Asador', 'Casa de Comidas'],
+  supermercado: ['Supermercados', 'Autoservicio', 'Alimentación', 'Comestibles'],
+  bar_autonomo: ['Bar', 'Cafetería', 'Cervecería', 'Taberna'],
+  parking: ['Aparcamientos', 'Parking', 'Garajes', 'Estacionamientos'],
+  papeleria: ['Papelería', 'Librería Papelería', 'Copistería', 'Papelería Técnica'],
+};
+const APELLIDOS = [
+  'Quintanar', 'Belmonte', 'Orihuela', 'Zamorano', 'Ibáñez', 'Peñalver', 'Cárdenas', 'Villaseñor',
+  'Montesinos', 'Arganda', 'Núñez', 'Larrea', 'Sotomayor', 'Echevarría', 'Buitrago', 'Alcañiz',
+];
+const REMATES = ['del Norte', 'de la Vega', 'e Hijos', 'Hermanos', 'del Puente', 'y Asociados', 'de Levante', 'del Camino'];
+const PILA = ['Genoveva', 'Baldomero', 'Rosalía', 'Evaristo', 'Milagros', 'Leandro', 'Encarnación', 'Nicanor'];
+const CALLES = ['C/ Olivo', 'C/ Alfareros', 'Av. de la Estación', 'Pza. del Pozo', 'C/ Molino', 'Ctra. de Burgos', 'C/ Cañada Real', 'Pol. Ind. Las Eras, nave'];
+const PUEBLOS = ['Valdehornos (Toledo)', 'Peñaflor del Monte (Huelva)', 'Aldeanueva Seca (Zamora)', 'Riofrío del Llano (Ávila)', 'Montealbo (Cuenca)', 'Fuentelaencina (Soria)'];
+
+/** Tres tiendas distintas para una clase, en la misma forma que las de CLASES: [nombre, dirección, titular?]. */
+function tiendasInventadas(def, rnd) {
+  const saca = (lista) => lista.splice(Math.floor(rnd() * lista.length), 1)[0];
+  const [piezas, apellidos, remates, pila, calles, pueblos] = [PIEZAS[def.clase], APELLIDOS, REMATES, PILA, CALLES, PUEBLOS].map((l) => l.slice());
+  return ESTADOS.map(() => {
+    const nombre = `${saca(piezas)} ${saca(apellidos)} ${saca(remates)}`;
+    const direccion = `${saca(calles)} ${1 + Math.floor(rnd() * 80)}, ${saca(pueblos)}`;
+    if (def.tiendas[0][2]) return [nombre, direccion, `${saca(pila)} ${saca(apellidos)} ${saca(apellidos)}`];
+    return [`${nombre} ${rnd() < 0.2 ? 'SA' : 'SL'}`, direccion];
+  });
+}
+
+export function construir(semilla = SEMILLA_BANCO) {
   const casos = [];
   let k = 0;
   CLASES.forEach((def, ci) => {
+    const tiendas = semilla === SEMILLA_BANCO ? def.tiendas : tiendasInventadas(def, azar(semilla * 1000 + ci));
     ESTADOS.forEach((estado, ei) => {
       k++;
-      const rnd = azar(1987 * 100 + k);
-      const [nombre, direccion, titular] = def.tiendas[ei];
+      const rnd = azar(semilla * 100 + k);
+      const [nombre, direccion, titular] = tiendas[ei];
       const numero = 1000000 + Math.floor(rnd() * 8999999);
       const proveedor = titular
         ? { nombre: titular, comercial: nombre, nif: nifPersona(numero % 100000000), direccion }

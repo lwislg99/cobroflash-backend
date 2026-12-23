@@ -1,0 +1,503 @@
+{
+  "caso-01": {
+    "clase": "gasolinera",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Estación de Servicio Quintanar del Puente SA",
+      "nif": "A70076633",
+      "fecha": "2026-05-13",
+      "base": 32.78,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 32.78,
+          "cuota": 6.88
+        }
+      ],
+      "total": 39.66
+    }
+  },
+  "caso-02": {
+    "clase": "gasolinera",
+    "estado": "trampa",
+    "trampa": "entregado y cambio mayores que el total, y puntos de fidelidad con importe",
+    "respuesta": {
+      "proveedor": "Carburantes Ibáñez de Levante SL",
+      "nif": "B90391574",
+      "fecha": "2026-06-04",
+      "base": 76.04,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 76.04,
+          "cuota": 15.97
+        }
+      ],
+      "total": 92.01
+    }
+  },
+  "caso-03": {
+    "clase": "gasolinera",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Gasóleos Arganda del Norte SA",
+      "nif": "A76668656",
+      "fecha": "2026-01-06",
+      "base": 50.57,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 50.57,
+          "cuota": 10.62
+        }
+      ],
+      "total": 61.19
+    }
+  },
+  "caso-04": {
+    "clase": "ferreteria",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Ferretería Larrea del Puente SA",
+      "nif": "A88952742",
+      "fecha": "2026-10-18",
+      "base": 26.4,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 26.4,
+          "cuota": 5.55
+        }
+      ],
+      "total": 31.95
+    }
+  },
+  "caso-05": {
+    "clase": "ferreteria",
+    "estado": "trampa",
+    "trampa": "descuento en negativo: la base no es la suma de los artículos; NIF impreso con prefijo ES-",
+    "respuesta": {
+      "proveedor": "Tornillería Cárdenas del Camino SA",
+      "nif": "A66548421",
+      "fecha": "2026-05-04",
+      "base": 12.38,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 12.38,
+          "cuota": 2.6
+        }
+      ],
+      "total": 14.98
+    }
+  },
+  "caso-06": {
+    "clase": "ferreteria",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Ferretería y Menaje Villaseñor e Hijos SL",
+      "nif": "B31565542",
+      "fecha": "2026-07-12",
+      "base": 70.29,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 70.29,
+          "cuota": 14.76
+        }
+      ],
+      "total": 85.05
+    }
+  },
+  "caso-07": {
+    "clase": "almacen_material",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Saneamientos Montesinos del Norte SL",
+      "nif": "B90539214",
+      "fecha": "2026-11-22",
+      "base": 64.34,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 64.34,
+          "cuota": 13.51
+        }
+      ],
+      "total": 77.85
+    }
+  },
+  "caso-08": {
+    "clase": "almacen_material",
+    "estado": "trampa",
+    "trampa": "importe con separador de miles (1.234,56), «suma artículos» y nº de albarán con aspecto de importe",
+    "respuesta": {
+      "proveedor": "Materiales de Construcción Núñez de Levante SL",
+      "nif": "B80751365",
+      "fecha": "2026-10-11",
+      "base": 790.58,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 790.58,
+          "cuota": 166.02
+        }
+      ],
+      "total": 956.6
+    }
+  },
+  "caso-09": {
+    "clase": "almacen_material",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Azulejos y Pavimentos Belmonte e Hijos SL",
+      "nif": "B13467550",
+      "fecha": "2026-05-14",
+      "base": 33.64,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 33.64,
+          "cuota": 7.06
+        }
+      ],
+      "total": 40.7
+    }
+  },
+  "caso-10": {
+    "clase": "restaurante",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Restaurante Arganda de la Vega SA",
+      "nif": "A51982601",
+      "fecha": "2026-02-17",
+      "base": 17.36,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 17.36,
+          "cuota": 1.74
+        }
+      ],
+      "total": 19.1
+    }
+  },
+  "caso-11": {
+    "clase": "restaurante",
+    "estado": "trampa",
+    "trampa": "propina sugerida DESPUÉS del total (no forma parte del gasto) y nº de comensales",
+    "respuesta": {
+      "proveedor": "Casa de Comidas Peñalver de Levante SL",
+      "nif": "B91518647",
+      "fecha": "2026-09-28",
+      "base": 63.55,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 63.55,
+          "cuota": 6.35
+        }
+      ],
+      "total": 69.9
+    }
+  },
+  "caso-12": {
+    "clase": "restaurante",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Asador Zamorano del Camino SL",
+      "nif": "B75331165",
+      "fecha": "2026-08-27",
+      "base": 29.45,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 29.45,
+          "cuota": 2.95
+        }
+      ],
+      "total": 32.4
+    }
+  },
+  "caso-13": {
+    "clase": "supermercado",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Alimentación Núñez de Levante SA",
+      "nif": "A68492156",
+      "fecha": "2026-02-06",
+      "base": 24.49,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 10.66,
+          "cuota": 2.24
+        },
+        {
+          "tipo": 10,
+          "base": 5.27,
+          "cuota": 0.53
+        },
+        {
+          "tipo": 4,
+          "base": 8.56,
+          "cuota": 0.34
+        }
+      ],
+      "total": 27.6
+    }
+  },
+  "caso-14": {
+    "clase": "supermercado",
+    "estado": "trampa",
+    "trampa": "tres tipos de IVA y un «ahorro en esta compra» con importe",
+    "respuesta": {
+      "proveedor": "Autoservicio Echevarría del Norte SL",
+      "nif": "B19198506",
+      "fecha": "2026-11-12",
+      "base": 119.04,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 4.83,
+          "cuota": 1.02
+        },
+        {
+          "tipo": 10,
+          "base": 4.59,
+          "cuota": 0.46
+        },
+        {
+          "tipo": 4,
+          "base": 109.62,
+          "cuota": 4.38
+        }
+      ],
+      "total": 124.9
+    }
+  },
+  "caso-15": {
+    "clase": "supermercado",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Supermercados Larrea e Hijos SL",
+      "nif": "B54653563",
+      "fecha": "2026-03-25",
+      "base": 9.55,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 2.15,
+          "cuota": 0.45
+        },
+        {
+          "tipo": 10,
+          "base": 2.64,
+          "cuota": 0.26
+        },
+        {
+          "tipo": 4,
+          "base": 4.76,
+          "cuota": 0.19
+        }
+      ],
+      "total": 10.45
+    }
+  },
+  "caso-16": {
+    "clase": "bar_autonomo",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Baldomero Arganda Núñez",
+      "nif": "06283821Z",
+      "fecha": "2026-03-14",
+      "base": 13.09,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 13.09,
+          "cuota": 1.31
+        }
+      ],
+      "total": 14.4
+    }
+  },
+  "caso-17": {
+    "clase": "bar_autonomo",
+    "estado": "trampa",
+    "trampa": "el nombre grande es el comercial; el proveedor es el titular que va abajo con su NIF",
+    "respuesta": {
+      "proveedor": "Nicanor Montesinos Alcañiz",
+      "nif": "09767555F",
+      "fecha": "2026-08-18",
+      "base": 23,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 23,
+          "cuota": 2.3
+        }
+      ],
+      "total": 25.3
+    }
+  },
+  "caso-18": {
+    "clase": "bar_autonomo",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Evaristo Sotomayor Orihuela",
+      "nif": "07389078Y",
+      "fecha": "2026-09-08",
+      "base": 8.82,
+      "iva": [
+        {
+          "tipo": 10,
+          "base": 8.82,
+          "cuota": 0.88
+        }
+      ],
+      "total": 9.7
+    }
+  },
+  "caso-19": {
+    "clase": "parking",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Parking Ibáñez del Puente SL",
+      "nif": "B73222127",
+      "fecha": "2026-08-14",
+      "base": 1.28,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 1.28,
+          "cuota": 0.27
+        }
+      ],
+      "total": 1.55
+    }
+  },
+  "caso-20": {
+    "clase": "parking",
+    "estado": "trampa",
+    "trampa": "tarifa por minuto y «importe máximo diario» con aspecto de total",
+    "respuesta": {
+      "proveedor": "Estacionamientos Cárdenas e Hijos SL",
+      "nif": "B67737593",
+      "fecha": "2026-06-12",
+      "base": 3.75,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 3.75,
+          "cuota": 0.79
+        }
+      ],
+      "total": 4.54
+    }
+  },
+  "caso-21": {
+    "clase": "parking",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Aparcamientos Alcañiz del Camino SL",
+      "nif": "B28560589",
+      "fecha": "2026-11-21",
+      "base": 2.74,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 2.74,
+          "cuota": 0.58
+        }
+      ],
+      "total": 3.32
+    }
+  },
+  "caso-22": {
+    "clase": "papeleria",
+    "estado": "limpio",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Librería Papelería Cárdenas del Puente SL",
+      "nif": "B53767497",
+      "fecha": "2026-05-02",
+      "base": 106.94,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 14.63,
+          "cuota": 3.07
+        },
+        {
+          "tipo": 4,
+          "base": 92.31,
+          "cuota": 3.69
+        }
+      ],
+      "total": 113.7
+    }
+  },
+  "caso-23": {
+    "clase": "papeleria",
+    "estado": "trampa",
+    "trampa": "dos tipos de IVA (21 y 4) y la línea «entregado a cuenta»",
+    "respuesta": {
+      "proveedor": "Papelería Alcañiz del Norte SA",
+      "nif": "A74468455",
+      "fecha": "2026-08-04",
+      "base": 103.53,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 9.3,
+          "cuota": 1.95
+        },
+        {
+          "tipo": 4,
+          "base": 94.23,
+          "cuota": 3.77
+        }
+      ],
+      "total": 109.25
+    }
+  },
+  "caso-24": {
+    "clase": "papeleria",
+    "estado": "degradado",
+    "trampa": null,
+    "respuesta": {
+      "proveedor": "Papelería Técnica Sotomayor y Asociados SL",
+      "nif": "B49929953",
+      "fecha": "2026-01-24",
+      "base": 91.14,
+      "iva": [
+        {
+          "tipo": 21,
+          "base": 37.77,
+          "cuota": 7.93
+        },
+        {
+          "tipo": 4,
+          "base": 53.37,
+          "cuota": 2.13
+        }
+      ],
+      "total": 101.2
+    }
+  }
+}
