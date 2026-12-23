@@ -114,6 +114,12 @@ export const config = {
     // o no existe, se pasa al siguiente. Override con GEMINI_MODEL en Railway.
     GEMINI_MODEL:       process.env.GEMINI_MODEL       || MODELOS_PRESUPUESTOS_POR_DEFECTO,
 
+    // SCRUM-2151 · la IA de cada empresa. La maestra (32 bytes en base64) cifra las claves que guardamos; la
+    // anterior sólo lee, mientras se cambia. La incluida es NUESTRA clave de pago: nunca GEMINI_API_KEY.
+    CONEXIONES_CLAVE_MAESTRA: process.env.CONEXIONES_CLAVE_MAESTRA || '',
+    CONEXIONES_CLAVE_MAESTRA_ANTERIOR: process.env.CONEXIONES_CLAVE_MAESTRA_ANTERIOR || '',
+    CONEXIONES_CLAVE_INCLUIDA: process.env.CONEXIONES_CLAVE_INCLUIDA || '',
+
     // Cuentas "owner" exentas del límite de prueba: se tratan como Pro activo y
     // sin caducidad (no afecta a los demás merchants). Lista de emails separada
     // por comas, normalizada a minúsculas. Ej: "luis@yaqu.app,otro@yaqu.app".

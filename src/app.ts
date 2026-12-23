@@ -75,6 +75,7 @@ import entornoAdminRouter from './modules/auth/app/routes/entornoAdmin.routes'; 
 import soporteAdminRouter from './modules/system/app/routes/soporteAdmin.routes'; // SCRUM-406
 import planAdminRouter from './modules/system/app/routes/planAdmin.routes'; // S1: SCRUM-1818
 import iaAdminRouter from './modules/system/app/routes/iaAdmin.routes'; // S1: SCRUM-1925 (1.2·P4)
+import conexionIaAdminRouter from './modules/system/app/routes/conexionIaAdmin.routes'; // S1: SCRUM-2151
 import libroRegistroRouter from './modules/invoicing/app/routes/libroRegistro.routes'; // SCRUM-296 (A6): libro de registro, SOLO LECTURA
 import librosAeatRouter from './modules/fiscal/librosAeat/librosAeat.routes'; // SCRUM-325 (E4): el libro de A6, por periodo y en CSV. SOLO LECTURA
 import modelo303Router from './modules/fiscal/modelo303/modelo303.routes'; // SCRUM-295 (A5): modelo 303, SOLO LECTURA
@@ -635,6 +636,7 @@ mountAdmin(app, '/admin/providers',  providersAdminRouter);
 mountAdmin(app, '/admin/metrics',    metricsRouter);
 mountAdmin(app, '/admin/plataforma', planAdminRouter); // S1: SCRUM-1818 — solo-fundador; la puerta va en la ruta
 mountAdmin(app, '/admin/ia',         iaAdminRouter); // S1: SCRUM-1925 — qué tareas sirve el cerebro; vacío con «ninguno»
+mountAdmin(app, '/admin/conexion-ia', requireRole('admin'), conexionIaAdminRouter); // S1: SCRUM-2151 — la clave de IA de la empresa
 mountAdmin(app, '/admin/expenses',   expensesRouter);
 mountAdmin(app, '/admin/bot',        botAdminRouter); // A8.3: handoffs pendientes del bot
 mountAdmin(app, '/admin/jobs',       jobsRouter);    // A13 (JOB-1): trabajos
