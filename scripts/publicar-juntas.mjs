@@ -39,8 +39,11 @@ async function pedir(direccion, cabeceras = {}) {
 
 const version = ((await pedir(url, { 'cache-control': 'no-cache' })) || {}).version;
 const produccion = /^[0-9a-f]{40}$/.test(String(version)) ? version : null;
-const main = git('rev-parse', 'origin/main');
-const ref = referenciaDeProduccion(git('ls-remote', 'origin', REF_PUBLICADA), main);
+// Las dos puntas, de UNA sola foto del remoto y ya como sha: todo lo de abajo se mide contra ella.
+const foto = git('ls-remote', 'origin', 'refs/heads/main', REF_PUBLICADA);
+const punta = (nombre) => (foto === null ? null : foto.split('\n').find((l) => l.endsWith('\t' + nombre)) || '');
+const main = (punta('refs/heads/main') || '').split('\t')[0];
+const ref = referenciaDeProduccion(punta(REF_PUBLICADA), main);
 const hayRamaPublicada = ref.referencia !== 'main';
 // Sin la rama (hoy), lo publicado es lo que sirve producción.
 const publicado = hayRamaPublicada ? ref.sha : produccion;
