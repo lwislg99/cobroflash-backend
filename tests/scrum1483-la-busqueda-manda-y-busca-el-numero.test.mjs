@@ -50,6 +50,8 @@ function casa(fila, where) {
     if (clave === 'OR') {
       assert.ok(Array.isArray(valor) && valor.length > 0, '🔴 un OR vacío: en Prisma no casa nada');
       if (!valor.some((w) => casa(fila, w))) return false;
+    } else if (clave === 'id' && Array.isArray(valor?.in)) { // SCRUM-2027: los que casan por concepto
+      if (!valor.in.includes(fila.id)) return false;
     } else if (clave === 'merchantId' || clave === 'id' || clave === 'quoteNumber' || clave === 'revision') {
       assert.equal(typeof valor, 'number', `🔴 DOBLE CIEGO: \`${clave}\` con un valor que no es un número`);
       if (fila[clave] !== valor) return false;
@@ -81,6 +83,9 @@ async function buscar(q, merchantId = MIO) {
   const capa = searchRouter.stack.find((l) => l.route?.path === '/' && l.route.methods.get);
   assert.ok(capa, '🔴 CIEGO: no encuentro GET / en el router de la búsqueda');
   const originales = [prisma.quote.findMany, prisma.customer.findMany, prisma.invoice.findMany];
+  // SCRUM-2027 · la ruta pregunta también por conceptos (SQL), trabajos, partes y gastos: aquí no hay ninguno.
+  const otros = [prisma.$queryRaw, prisma.job.findMany, prisma.parteTrabajo.findMany, prisma.expense.findMany];
+  prisma.$queryRaw = prisma.job.findMany = prisma.parteTrabajo.findMany = prisma.expense.findMany = async () => [];
   prisma.customer.findMany = async () => [];
   prisma.invoice.findMany = async () => [];
   prisma.quote.findMany = async (args) => {
@@ -94,6 +99,7 @@ async function buscar(q, merchantId = MIO) {
     await capa.route.stack[capa.route.stack.length - 1].handle(reqDeSesion({ rol: 'admin', merchantId, query: { q } }), res);
   } finally {
     [prisma.quote.findMany, prisma.customer.findMany, prisma.invoice.findMany] = originales;
+    [prisma.$queryRaw, prisma.job.findMany, prisma.parteTrabajo.findMany, prisma.expense.findMany] = otros;
   }
   assert.equal(estado, 200, `🔴 la búsqueda de «${q}» contestó ${estado}: ${JSON.stringify(cuerpo)}`);
   assert.ok(Array.isArray(cuerpo?.quotes), '🔴 CIEGO: la respuesta no trae `quotes`');

@@ -70,7 +70,9 @@ export async function getHomeMetrics(merchantId: number) {
   const nameMap = Object.fromEntries(customerNames.map((c) => [c.id, c.name]));
 
   // Calcular top servicios desde las líneas de quotes
-  const conceptCount: Record<string, { count: number; revenue: number }> = {};
+  // SCRUM-1580 · sin prototipo: la clave la escribe una persona, y con `{}` un concepto «__proto__» escribía
+  // en `Object.prototype`, o sea en los objetos de todos los negocios.
+  const conceptCount: Record<string, { count: number; revenue: number }> = Object.create(null);
   for (const q of topServices) {
     const lines = Array.isArray(q.lines) ? q.lines as any[] : [];
     for (const l of lines) {
@@ -318,7 +320,7 @@ export async function getFunnelMetrics(merchantId: number) {
   ]);
 
   // Motivos de rechazo más frecuentes (mes actual)
-  const reasonCount: Record<string, number> = {};
+  const reasonCount: Record<string, number> = Object.create(null); // SCRUM-1580: la clave la escribe el cliente
   for (const r of rejectedRows) {
     const reason = String(r.rejectionReason || '').trim() || 'Sin motivo';
     reasonCount[reason] = (reasonCount[reason] || 0) + 1;
@@ -347,7 +349,7 @@ export async function getServiceMetrics(merchantId: number) {
   });
 
   type Stat = { name: string; quoted: number; accepted: number; revenue: number; priceSum: number };
-  const stats: Record<string, Stat> = {};
+  const stats: Record<string, Stat> = Object.create(null); // SCRUM-1580: la clave es el concepto de la línea
 
   for (const q of quotes) {
     const lines = Array.isArray(q.lines) ? (q.lines as any[]) : [];

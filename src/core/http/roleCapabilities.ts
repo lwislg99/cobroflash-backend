@@ -169,6 +169,8 @@ export function adminOnlyAlbaranField(body: any, modoActual: string = 'SIN_VALOR
     && (String(body.modoValoracion) !== 'SIN_VALORAR' || modoActual !== 'SIN_VALORAR')) {
     return 'modoValoracion';
   }
+  // SCRUM-1695 · elegir el parte del que sale el albarán es de la oficina: puede traer sus precios.
+  if (body.parteId !== undefined && body.parteId !== null) return 'parteId';
   if (Array.isArray(body.lineas)) {
     const presente = (v: unknown) => v !== undefined && v !== null && v !== '';
     for (const l of body.lineas) {
