@@ -42,16 +42,20 @@ casos de este ticket, en el mismo fichero.
 
 **Skill UI:** cargada
 
-A9: sin fallo que generalice — el resto estaba declarado en la entrega de arriba.
+A9: comprobación → `tests/scrum624-cuantos-sitios-calculan-dinero.test.mjs`
 
 En la pantalla de presupuesto y factura del trabajo (`public/dashboard/js/presupuestoDelTrabajo.js`), si lo facturado queda en
-0,00 € el aviso «ya facturado» no sale. Se mira en céntimos: con 0,01 € sigue saliendo, y si el importe no llega, también. Ni
+0,00 € el aviso «ya facturado» no sale. Se mira redondeado al céntimo: con 0,01 € sigue saliendo, y si el importe no llega, también. Ni
 un texto cambia. No toca el servidor ni las rutas que emiten.
 
 | aceptación | dónde se ve |
 |---|---|
 | Rectificado entero, sin aviso; con algo facturado, sí | `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs`, caso SCRUM-2134b, en rojo antes del arreglo |
 | Visto en yaqu.app | NO HECHO → en +qa no se emiten facturas |
+
+La primera versión redondeaba en céntimos a mano y el CI la paró: mezclaba dos formas de redondear en un fichero. Ahora usa
+`r2`, la que ya tenía. 400.024 importes comparados, con medio céntimo por arriba y por abajo y con importes que faltan: 0
+cambian de resultado.
 
 Mutaciones: catálogo → `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs`
 

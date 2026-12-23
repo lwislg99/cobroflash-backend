@@ -28,11 +28,11 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: 'const lista = [Number(window.appLocale && window.appLocale.defaultVat) * 100];',
     cae: 'SCRUM-1980 · 🔴 el IVA del gasto es el que le pondrá el EDITOR (no el del país), y sin el selector no se ofrecen gastos' },
   { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js',
-    de: 'if (ya && Number(ya.n) > 0 && !(Math.round(Number(ya.importe) * 100) <= 0)) {',
+    de: 'if (ya && Number(ya.n) > 0 && !(r2(Number(ya.importe)) <= 0)) {',
     a: 'if (ya && Number(ya.n) > 0) {',
     cae: 'SCRUM-2134b · 🔴 rectificado entero (queda en 0,00 €) no sale el aviso, y con un céntimo facturado sí' },
   { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js',
-    de: '!(Math.round(Number(ya.importe) * 100) <= 0)',
+    de: '!(r2(Number(ya.importe)) <= 0)',
     a: '!(Math.round(Number(ya.importe)) <= 0)',
     cae: 'SCRUM-2134b · 🔴 rectificado entero (queda en 0,00 €) no sale el aviso, y con un céntimo facturado sí' },
 ];
@@ -261,6 +261,8 @@ test('SCRUM-2134b · 🔴 rectificado entero (queda en 0,00 €) no sale el avis
   };
   assert.deepEqual(await avisoCon({ importe: 0, n: 2 }), [], '🔴 dice que ya hay «0,00 €» facturados');
   assert.deepEqual(await avisoCon({ importe: 0.0000001, n: 2 }), [], '🔴 un resto de coma flotante pinta «0,00 €»');
+  for (const medio of [0.004, -0.005, -0.01]) assert.deepEqual(await avisoCon({ importe: medio, n: 2 }), [], `🔴 con ${medio} € avisa de un importe que se lee «0,00 €»`);
+  assert.equal((await avisoCon({ importe: 0.005, n: 2 })).length, 1, '🔴 medio céntimo por arriba redondea a 0,01 € y no avisa');
   const centimo = await avisoCon({ importe: 0.01, n: 2 });
   assert.equal(centimo.length, 1, '🔴 queda algo facturado y el aviso ha desaparecido');
   assert.ok(centimo[0].includes('0,01'), centimo[0]);
