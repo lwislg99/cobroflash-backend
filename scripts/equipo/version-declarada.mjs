@@ -14,11 +14,15 @@
 // ── LA REGLA ─────────────────────────────────────────────────────────────────────────────────────
 // Todo `docs/master/SCRUM-*.md` que la rama CREA lleva una línea, al principio de línea:
 //
-//     Versión: 1.1 (SCRUM-1835)            ← la de `docs/equipo/version-en-curso`
+//     Versión: 2.1                         ← una de las ABIERTAS de `docs/equipo/version-en-curso`
 //     Versión: mantenimiento (SCRUM-1859)  ← lo que no es de ninguna versión
 //
-// Una versión que no es la del fichero (ni «mantenimiento») cuenta como NO declarada: una pieza
+// Una versión que no está en el fichero (ni es «mantenimiento») cuenta como NO declarada: una pieza
 // atribuida a una versión cerrada falsea el panel igual que una sin atribuir.
+//
+// El fichero es una LISTA, una versión abierta por línea y SÓLO el número (SCRUM-1874c, 23-dic-2026):
+// se construyen varias a la vez, y con una sola en curso se rechazaron 86 registros que sí llevaban
+// línea. El nombre largo no se escribe ahí: el repositorio es público.
 //
 // ── «NUEVO» SE LE PREGUNTA AL CAMBIO, NO AL REGISTRO ───────────────────────────────────────────────
 // Lección de SCRUM-1340: si la condición la cumple el propio registro (una fecha, una ruta), el que
@@ -27,10 +31,10 @@
 // PR el checkout es el commit de mezcla, y la cuenta sale igual (ver `tests/_base-de-la-rama.mjs`).
 // Sin base resoluble NO sale «0 registros nuevos»: sale NO PUDE MIRAR, con salida 2 (la familia).
 //
-// ── 🔴 INFORMATIVO HASTA EL 4-DIC-2026 (decisión del orquestador, SCRUM-1874) ────────────────────
+// ── 🔴 INFORMATIVO (decisión del orquestador, SCRUM-1874; renovada el 23-dic-2026, SCRUM-1874c) ──
 // Cuenta y avisa (en el CI, como `::warning` sobre el fichero), y sale 0 aunque falten líneas. Se
-// pasa a obligatorio cuando se haya medido cuántos no declaran: el cambio es `OBLIGATORIO = true`,
-// en su PR. Un «no pude mirar» sale 2 SIEMPRE: el job es `continue-on-error`, así que no bloquea,
+// pasa a obligatorio con 7 días seguidos por encima del 90 % (`sin-version.mjs --semana`) y avisando
+// antes al equipo J; lo decide el orquestador. El cambio es `OBLIGATORIO = true`, en su PR. Un «no pude mirar» sale 2 SIEMPRE: el job es `continue-on-error`, así que no bloquea,
 // pero se ve distinto de un verde.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════
 import fs from 'node:fs';
@@ -40,7 +44,6 @@ import { fileURLToPath } from 'node:url';
 import { baseDeLaRama } from '../../tests/_base-de-la-rama.mjs';
 
 export const OBLIGATORIO = false;
-export const INFORMATIVO_HASTA = '2026-12-04';
 export const FICHERO_EN_CURSO = 'docs/equipo/version-en-curso';
 export const MANTENIMIENTO = { nombre: 'mantenimiento', ticket: 'SCRUM-1859' };
 
@@ -54,19 +57,28 @@ export function parsearVersion(texto) {
 }
 
 /**
- * La versión en curso, de su fichero de UNA línea. Devuelve `{ version }` o `{ error }`: un fichero
- * que falta, vacío o con más de una línea no da una versión por defecto, porque cualquiera que se
- * inventara aquí daría por buenos registros que nadie ha comprobado.
+ * El TEXTO del fichero de versiones abiertas → `{ versiones, texto }` o `{ error }`. Una por línea, sólo
+ * el número (`2.1`); el ticket detrás es opcional (así era el fichero hasta el 23-dic-2026). Vacío,
+ * repetido o con una línea que no es un número es ERROR: una lista a medias daría por cerradas las otras.
  */
-export function leerVersionEnCurso(raiz) {
-  let texto;
-  try { texto = fs.readFileSync(path.join(raiz, FICHERO_EN_CURSO), 'utf8'); } catch { return { error: `no existe ${FICHERO_EN_CURSO}` }; }
-  const lineas = texto.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim() !== '');
-  if (lineas.length !== 1) return { error: `${FICHERO_EN_CURSO} debe tener UNA línea y tiene ${lineas.length}` };
-  const v = parsearVersion(lineas[0]);
-  if (!v || !v.ticket) return { error: `${FICHERO_EN_CURSO}: «${lineas[0].trim()}» no tiene la forma «1.1 (SCRUM-1835)»` };
-  if (v.nombre === MANTENIMIENTO.nombre) return { error: `${FICHERO_EN_CURSO} no puede ser «mantenimiento»: nombra la versión que se está construyendo` };
-  return { version: v, texto: lineas[0].trim() };
+export function parsearAbiertas(contenido) {
+  const lineas = String(contenido ?? '').replace(/^\uFEFF/, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lineas.length) return { error: `${FICHERO_EN_CURSO} no nombra ninguna versión abierta` };
+  const versiones = [];
+  for (const l of lineas) {
+    const v = parsearVersion(l);
+    if (!v || !/^\d+(\.\d+)*$/.test(v.nombre)) return { error: `${FICHERO_EN_CURSO}: «${l}» no es un número de versión («2.1»), uno por línea` };
+    if (versiones.some((o) => o.nombre === v.nombre)) return { error: `${FICHERO_EN_CURSO}: la ${v.nombre} está dos veces` };
+    versiones.push(v);
+  }
+  return { versiones, texto: lineas.join(' · ') };
+}
+
+/** Lo mismo, del árbol. Un fichero que falta es un error, nunca una versión por defecto. */
+export function leerVersionesAbiertas(raiz) {
+  let contenido;
+  try { contenido = fs.readFileSync(path.join(raiz, FICHERO_EN_CURSO), 'utf8'); } catch { return { error: `no existe ${FICHERO_EN_CURSO}` }; }
+  return parsearAbiertas(contenido);
 }
 
 /** Las líneas `Versión:` del texto (también `**Versión:**`), en orden. Parte por líneas: CRLF no la esconde. */
@@ -80,23 +92,25 @@ export function lineasDeVersion(texto) {
 }
 
 /**
- * El veredicto de UN registro contra la versión en curso.
- * `{ ok: true, como: 'en-curso' | 'mantenimiento' }` o `{ ok: false, motivo }`.
+ * El veredicto de UN registro contra las versiones ABIERTAS.
+ * `{ ok: true, como: 'abierta' | 'mantenimiento' }` o `{ ok: false, motivo }`.
  */
-export function juzgarRegistro(texto, enCurso) {
+export function juzgarRegistro(texto, abiertas) {
   const lineas = lineasDeVersion(texto);
   if (lineas.length === 0) return { ok: false, motivo: 'sin línea «Versión:»' };
   if (lineas.length > 1) return { ok: false, motivo: `${lineas.length} líneas «Versión:» (una pieza es de UNA versión)` };
   const v = parsearVersion(lineas[0]);
-  if (!v) return { ok: false, motivo: `«Versión: ${lineas[0]}» no tiene la forma «1.1 (SCRUM-1835)» ni «mantenimiento (SCRUM-1859)»` };
+  if (!v) return { ok: false, motivo: `«Versión: ${lineas[0]}» no tiene la forma «2.1» ni «mantenimiento (SCRUM-1859)»` };
   if (v.nombre === MANTENIMIENTO.nombre) {
     return !v.ticket || v.ticket === MANTENIMIENTO.ticket
       ? { ok: true, como: 'mantenimiento' }
       : { ok: false, motivo: `«mantenimiento» va con ${MANTENIMIENTO.ticket}, no con ${v.ticket}` };
   }
-  if (v.nombre !== enCurso.nombre) return { ok: false, motivo: `nombra la ${v.nombre}; la en curso es la ${enCurso.nombre} (${FICHERO_EN_CURSO})` };
-  if (v.ticket && v.ticket !== enCurso.ticket) return { ok: false, motivo: `la ${v.nombre} es ${enCurso.ticket}, no ${v.ticket}` };
-  return { ok: true, como: 'en-curso' };
+  const abierta = abiertas.find((a) => a.nombre === v.nombre);
+  if (!abierta) return { ok: false, motivo: `nombra la ${v.nombre}, que no está abierta; abiertas: ${abiertas.map((a) => a.nombre).join(' · ')} (${FICHERO_EN_CURSO})` };
+  // Si la lista no da ticket (lo normal desde SCRUM-1874c), el que escriba el registro no se puede contrastar.
+  if (v.ticket && abierta.ticket && v.ticket !== abierta.ticket) return { ok: false, motivo: `la ${v.nombre} es ${abierta.ticket}, no ${v.ticket}` };
+  return { ok: true, como: 'abierta' };
 }
 
 const git = (raiz, args) => execFileSync('git', args, { cwd: raiz, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
@@ -121,16 +135,16 @@ export function registrosNuevos(raiz) {
 
 /** El informe entero, como datos: lo usan la línea de órdenes y el test. */
 export function medirRama(raiz) {
-  const enCurso = leerVersionEnCurso(raiz);
-  if (enCurso.error) return { ciego: enCurso.error };
+  const abiertas = leerVersionesAbiertas(raiz);
+  if (abiertas.error) return { ciego: abiertas.error };
   const nuevos = registrosNuevos(raiz);
   if (!nuevos.base) return { ciego: nuevos.motivo };
   const filas = nuevos.ficheros.map((f) => {
     let texto = null;
     try { texto = fs.readFileSync(path.join(raiz, f), 'utf8'); } catch { /* borrado en el disco tras añadirse */ }
-    return { fichero: f, ...(texto === null ? { ok: false, motivo: 'no se pudo leer del disco' } : juzgarRegistro(texto, enCurso.version)) };
+    return { fichero: f, ...(texto === null ? { ok: false, motivo: 'no se pudo leer del disco' } : juzgarRegistro(texto, abiertas.versiones)) };
   });
-  return { enCurso: enCurso.texto, base: nuevos.base, filas, sinDeclarar: filas.filter((f) => !f.ok) };
+  return { abiertas: abiertas.texto, base: nuevos.base, filas, sinDeclarar: filas.filter((f) => !f.ok) };
 }
 
 // ── La cáscara que habla. Lo que decide está arriba y es puro o casi. ─────────────────────────────
@@ -141,7 +155,7 @@ function main() {
   // `--anotar` lo pone el paso del CI: escribe las líneas `::warning` que GitHub enseña en el PR. Va
   // por argumento y no leyendo el entorno (tope de señales del entorno de SCRUM-702).
   const enCi = process.argv.includes('--anotar');
-  const modo = OBLIGATORIO ? 'OBLIGATORIO' : `INFORMATIVO hasta el ${INFORMATIVO_HASTA}: cuenta y avisa, no bloquea`;
+  const modo = OBLIGATORIO ? 'OBLIGATORIO' : 'INFORMATIVO: cuenta y avisa, no bloquea';
   console.log(`VERSIÓN DECLARADA (SCRUM-1874) · ${modo}`);
   const r = medirRama(raiz);
   if (r.ciego) {
@@ -149,16 +163,16 @@ function main() {
     if (enCi) console.log(`::warning::versión declarada: NO PUDE MIRAR · ${r.ciego}`);
     process.exit(2);
   }
-  console.log(`  versión en curso ... ${r.enCurso}   (${FICHERO_EN_CURSO})`);
+  console.log(`  versiones abiertas . ${r.abiertas}   (${FICHERO_EN_CURSO})`);
   console.log(`  base de la rama .... ${r.base.sha.slice(0, 12)} (merge-base con ${r.base.ref})`);
   console.log(`  registros NUEVOS ... ${r.filas.length} · declaran ${r.filas.length - r.sinDeclarar.length} · sin declarar ${r.sinDeclarar.length}`);
   for (const f of r.filas) console.log(`   ${f.ok ? '✔' : '⚠️'} ${f.fichero}   ${f.ok ? f.como : f.motivo}`);
   if (!r.filas.length) console.log('   (esta rama no crea ningún registro en docs/master/)');
   for (const f of r.sinDeclarar) {
-    if (enCi) console.log(`::warning file=${f.fichero}::SCRUM-1874 · ${f.motivo}. Añade «Versión: ${r.enCurso}» o «Versión: mantenimiento (${MANTENIMIENTO.ticket})».`);
+    if (enCi) console.log(`::warning file=${f.fichero}::SCRUM-1874 · ${f.motivo}. Añade «Versión: <una de: ${r.abiertas}>» o «Versión: mantenimiento (${MANTENIMIENTO.ticket})».`);
   }
   if (r.sinDeclarar.length) {
-    console.log(`\n  Se arregla con una línea en el registro: «Versión: ${r.enCurso}» o «Versión: mantenimiento (${MANTENIMIENTO.ticket})».`);
+    console.log(`\n  Se arregla con una línea en el registro: «Versión: <una de: ${r.abiertas}>» o «Versión: mantenimiento (${MANTENIMIENTO.ticket})».`);
     if (OBLIGATORIO) process.exit(1);
   }
 }

@@ -540,7 +540,7 @@ function detectarCabecera(filas: string[][]): number | null {
  *   ① es la PRIMERA fila con dos celdas escritas o más (las de una, como el título del listado, se saltan);
  *   ② ni ella ni ninguna de encima tiene un DATO: si lo hay, el fichero empieza por clientes y no hay fila de títulos;
  *   ③ debajo hay DOS columnas de datos o más (`validaComoDato`, por mayoría estricta);
- *   ④ y tiene algo escrito encima de TODAS ellas.
+ *   ④ y tiene algo escrito encima de TODAS ellas; o encima de alguna, si además TITULA el nombre (SCRUM-2037).
  * No LEE los títulos: dice dónde están. Las columnas las decide el contenido (SCRUM-1956e) y el nombre, la persona.
  */
 function cabeceraQueRotula(filas: string[][]): number | null {
@@ -553,10 +553,32 @@ function cabeceraQueRotula(filas: string[][]): number | null {
     const debajo = filas.slice(i + 1);
     const deDatos = Array.from({ length: ancho }, (_, j) => j)
       .filter((j) => validaComoDato(debajo.map((g) => (g[j] ?? '').trim()).filter((d) => d !== '')));
-    if (deDatos.length < 2 || !deDatos.every((j) => (f[j] ?? '').trim() !== '')) return null; // ③ ④
+    const escrita = (j: number): boolean => (f[j] ?? '').trim() !== '';
+    if (deDatos.length < 2 || (!deDatos.every(escrita) && !(deDatos.some(escrita) && titulaElNombre(f, debajo)))) return null; // ③ ④
     return i + 1;
   }
   return null;
+}
+
+/**
+ * SCRUM-2037 · ¿Titula esta fila la columna del nombre («NOM.», «Nombre»)? Con un título vacío encima de unos datos
+ * («NOM.;xx;yy;»), es lo que la distingue de un primer cliente sin teléfono («Rosa Vidal;;sin correo;Toledo»): nadie se
+ * llama «Nombre». Solo ese rol: «Local» o «Pro» abrevian una localidad o una provincia y pueden ser el valor de un
+ * cliente. Un texto que se repite debajo en su columna es un valor, no un título (SCRUM-1956q).
+ */
+function titulaElNombre(f: string[], debajo: string[][]): boolean {
+  return f.some((c, j) => rolQueNombra(c) === 'nombre'
+    && !debajo.some((g) => normalizarCabecera(g[j] ?? '') === normalizarCabecera(c)));
+}
+
+/**
+ * SCRUM-2037 · Sin fila de títulos, la fila que PODRÍA serlo: la primera con dos celdas escritas o más, si no trae ningún
+ * DATO («yy;xx;;zz»). No se distingue de un cliente sin datos, así que se queda como fila, a la vista de la persona; pero
+ * no puede impedir que el contenido de debajo decida su columna. Con un dato es de un cliente: no hay fila dudosa.
+ */
+function filaDudosa(filas: string[][]): number | null {
+  const i = filas.findIndex((f) => noVacias(f).length >= 2);
+  return i < 0 || filas[i].some(esDato) ? null : i;
 }
 
 /** ¿Es la celda un DATO comprobable (teléfono, correo, NIF o CP)? */
@@ -747,10 +769,10 @@ function clasificarPrevia(tabla: Tabla, filaCabecera: number | null): Previa[] {
 
 // ── ① Propuesta de columnas (el código decide) ─────────────────────────────────
 
-function celdasDeColumna(tabla: Tabla, previa: Previa[], j: number): string[] {
+function celdasDeColumna(tabla: Tabla, previa: Previa[], j: number, desde = 0): string[] {
   const out: string[] = [];
   tabla.filas.forEach((f, i) => {
-    if (previa[i].motivo !== null) return;
+    if (i < desde || previa[i].motivo !== null) return;
     const v = (f[j] ?? '').trim();
     if (v !== '') out.push(v);
   });
@@ -844,9 +866,13 @@ function proponerColumnas(tabla: Tabla, filaCabecera: number | null, previa: Pre
   // de arriba (teléfono, correo, NIF, CP), toma ese rol con origen `contenido`. Si con eso compite por un
   // campo del cliente con otra columna, gana la de cabecera RECONOCIDA y, si no la hay, NINGUNA: se queda
   // en `ignorar` para que decida la persona. Las columnas que ya estaban decididas no se tocan.
+  // SCRUM-2037 · Sin fila de títulos entran también, y compiten igual, las columnas con TODO a favor por debajo de la
+  // fila dudosa (`filaDudosa`).
+  const dudosa = filaCabecera == null ? filaDudosa(tabla.filas) : null;
   const candidatas = columnas.flatMap((c) => {
-    if (c.origen !== 'ninguno' || !c.cabecera) return [];
-    const roles = COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));
+    if (c.origen !== 'ninguno' || (!c.cabecera && dudosa === null)) return [];
+    const bajo = dudosa === null ? [] : celdasDeColumna(tabla, previa, c.indice, dudosa + 1);
+    const roles = COMPROBABLES.filter((r) => (c.cabecera ? validaLaMayoria(datosDe[c.indice], r) : bajo.length >= 2 && proporcion(bajo, r) === 1));
     return roles.length === 1 ? [{ j: c.indice, rol: roles[0], campos: camposQueLlena(roles[0], datosDe[c.indice], false) }] : [];
   });
   const cuantas = new Map<string, number>();

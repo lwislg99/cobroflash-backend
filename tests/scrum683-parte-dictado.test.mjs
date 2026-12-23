@@ -132,7 +132,7 @@ test('SCRUM-683 · CONTROL POSITIVO: lo que el técnico SÍ dice sobrevive, en s
   assert.deepEqual(p.cantidadesRetiradas, [], 'no se ha retirado nada: el modelo no inventó');
 });
 
-test('SCRUM-683 · el número dicho EN PALABRA también cuenta, y «uno» NO', () => {
+test('SCRUM-683 · el número dicho EN PALABRA también cuenta, y «una» sólo junto a su cosa', () => {
   assert.equal(undsTrasElSaneado(3, 'estuvimos tres horas con el rack'), 3);
   assert.equal(undsTrasElSaneado(0.5, 'media hora de desplazamiento'), 0.5);
 
@@ -142,6 +142,8 @@ test('SCRUM-683 · el número dicho EN PALABRA también cuenta, y «uno» NO', (
     undsTrasElSaneado(1, 'hicimos una revision de una de las camaras'), undefined,
     '🔴 «una» se está leyendo como la cantidad 1: es exactamente el 1 inventado con otro disfraz',
   );
+  // Re-anclado por regla nueva firmada: «Sí: "un/una" + cosa = 1» (Javier, 16-nov-2026, SCRUM-1682 c.21894).
+  assert.equal(undsTrasElSaneado(1, 'puse una pieza en el cuadro'), 1);
   // Y una palabra dentro de otra no cuenta.
   assert.equal(undsTrasElSaneado(6, 'pedimos seiscientos metros de cable'), undefined);
 });

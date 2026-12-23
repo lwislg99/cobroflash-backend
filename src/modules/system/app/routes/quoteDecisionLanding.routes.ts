@@ -804,7 +804,8 @@ quoteDecisionLandingRouter.post('/quote/:token/reject', express.urlencoded({ ext
     no_longer_needed: 'Ya no necesito el servicio',
     other: 'Otro motivo',
   };
-  const reasonLabel = reason ? (REASON_LABELS[String(reason)] || String(reason)) : '';
+  // SCRUM-1580 · `hasOwn`: el motivo lo escribe el cliente, y `constructor` no es una etiqueta nuestra.
+  const reasonLabel = reason ? (Object.hasOwn(REASON_LABELS, String(reason)) ? REASON_LABELS[String(reason)] : String(reason)) : '';
   const commentText = comment ? String(comment).trim() : '';
 
   // Locale del merchant para usar su término (presupuesto/cotización) — P1-5. También

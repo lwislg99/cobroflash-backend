@@ -193,7 +193,7 @@ export function normalizarUnidad(bruto: unknown): UnidadAlbaran {
     .replace(/[.\s]/g, '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, ''); // tildes fuera: "metros cúbicos" → "metroscubicos"
-  return SINONIMOS_UNIDAD[clave] ?? 'ud';
+  return Object.hasOwn(SINONIMOS_UNIDAD, clave) ? SINONIMOS_UNIDAD[clave] : 'ud';
 }
 
 export interface LineaAlbaranSugerida {

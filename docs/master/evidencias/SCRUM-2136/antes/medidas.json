@@ -1,0 +1,434 @@
+{
+ "firmado-390": {
+  "ventana": 390,
+  "sobraAncho": 0,
+  "columnas": [
+   {
+    "bloque": "mano_obra",
+    "cabecera": {
+     "izq": 76.6,
+     "der": 109
+    },
+    "cantidades": [
+     {
+      "texto": "1",
+      "izq": 29,
+      "der": 34.7
+     },
+     {
+      "texto": "2,5",
+      "izq": 29,
+      "der": 49.7
+     }
+    ]
+   },
+   {
+    "bloque": "materiales",
+    "cabecera": {
+     "izq": 76.6,
+     "der": 109
+    },
+    "cantidades": [
+     {
+      "texto": "12",
+      "izq": 29,
+      "der": 43.2
+     }
+    ]
+   }
+  ],
+  "propuesta": [],
+  "titulos": [
+   "Mano de obra",
+   "Materiales"
+  ],
+  "anadirLinea": 0
+ },
+ "propuesta-390": {
+  "ventana": 390,
+  "sobraAncho": 0,
+  "columnas": [
+   {
+    "bloque": "mano_obra",
+    "cabecera": {
+     "izq": 76.6,
+     "der": 109
+    },
+    "cantidades": []
+   },
+   {
+    "bloque": "materiales",
+    "cabecera": {
+     "izq": 76.6,
+     "der": 109
+    },
+    "cantidades": []
+   }
+  ],
+  "propuesta": [
+   {
+    "etiqueta": "INPUT",
+    "ancho": 252,
+    "alto": 44,
+    "cortaAncho": 368,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 252,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 252,
+    "alto": 44,
+    "cortaAncho": 286,
+    "cortaAlto": 0
+   }
+  ],
+  "titulos": [
+   "Mano de obra",
+   "Materiales",
+   "Mano de obra",
+   "Materiales"
+  ],
+  "anadirLinea": 2
+ },
+ "propuesta-con-lineas-390": {
+  "ventana": 390,
+  "sobraAncho": 0,
+  "columnas": [
+   {
+    "bloque": "mano_obra",
+    "cabecera": {
+     "izq": 76.6,
+     "der": 109
+    },
+    "cantidades": [
+     {
+      "texto": "",
+      "izq": 29,
+      "der": 109
+     },
+     {
+      "texto": "",
+      "izq": 29,
+      "der": 109
+     }
+    ]
+   },
+   {
+    "bloque": "materiales",
+    "cabecera": {
+     "izq": 76.6,
+     "der": 109
+    },
+    "cantidades": [
+     {
+      "texto": "",
+      "izq": 29,
+      "der": 109
+     }
+    ]
+   }
+  ],
+  "propuesta": [
+   {
+    "etiqueta": "INPUT",
+    "ancho": 252,
+    "alto": 44,
+    "cortaAncho": 368,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 252,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 252,
+    "alto": 44,
+    "cortaAncho": 286,
+    "cortaAlto": 0
+   }
+  ],
+  "titulos": [
+   "Mano de obra",
+   "Materiales",
+   "Mano de obra",
+   "Materiales"
+  ],
+  "anadirLinea": 2
+ },
+ "ensayo-a4-390": {
+  "ventana": 390,
+  "sobraAncho": 0,
+  "columnas": [
+   {
+    "bloque": "mano_obra",
+    "cabecera": {
+     "izq": 76.6,
+     "der": 109
+    },
+    "cantidades": []
+   },
+   {
+    "bloque": "materiales",
+    "cabecera": {
+     "izq": 76.6,
+     "der": 109
+    },
+    "cantidades": []
+   }
+  ],
+  "propuesta": [
+   {
+    "etiqueta": "INPUT",
+    "ancho": 252,
+    "alto": 44,
+    "cortaAncho": 368,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 252,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 252,
+    "alto": 44,
+    "cortaAncho": 286,
+    "cortaAlto": 0
+   }
+  ],
+  "titulos": [
+   "Mano de obra",
+   "Materiales"
+  ],
+  "anadirLinea": 2
+ },
+ "firmado-1280": {
+  "ventana": 1280,
+  "sobraAncho": 0,
+  "columnas": [
+   {
+    "bloque": "mano_obra",
+    "cabecera": {
+     "izq": 80.6,
+     "der": 113
+    },
+    "cantidades": [
+     {
+      "texto": "1",
+      "izq": 103.9,
+      "der": 113
+     },
+     {
+      "texto": "2,5",
+      "izq": 91.1,
+      "der": 113
+     }
+    ]
+   },
+   {
+    "bloque": "materiales",
+    "cabecera": {
+     "izq": 80.6,
+     "der": 113
+    },
+    "cantidades": [
+     {
+      "texto": "12",
+      "izq": 94.8,
+      "der": 113
+     }
+    ]
+   }
+  ],
+  "propuesta": [],
+  "titulos": [
+   "Mano de obra",
+   "Materiales"
+  ],
+  "anadirLinea": 0
+ },
+ "propuesta-1280": {
+  "ventana": 1280,
+  "sobraAncho": 0,
+  "columnas": [
+   {
+    "bloque": "mano_obra",
+    "cabecera": {
+     "izq": 80.6,
+     "der": 113
+    },
+    "cantidades": []
+   },
+   {
+    "bloque": "materiales",
+    "cabecera": {
+     "izq": 80.6,
+     "der": 113
+    },
+    "cantidades": []
+   }
+  ],
+  "propuesta": [
+   {
+    "etiqueta": "INPUT",
+    "ancho": 750,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 584.8,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 750,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   }
+  ],
+  "titulos": [
+   "Mano de obra",
+   "Materiales",
+   "Mano de obra",
+   "Materiales"
+  ],
+  "anadirLinea": 2
+ },
+ "propuesta-con-lineas-1280": {
+  "ventana": 1280,
+  "sobraAncho": 0,
+  "columnas": [
+   {
+    "bloque": "mano_obra",
+    "cabecera": {
+     "izq": 80.6,
+     "der": 113
+    },
+    "cantidades": [
+     {
+      "texto": "",
+      "izq": 33,
+      "der": 113
+     },
+     {
+      "texto": "",
+      "izq": 33,
+      "der": 113
+     }
+    ]
+   },
+   {
+    "bloque": "materiales",
+    "cabecera": {
+     "izq": 80.6,
+     "der": 113
+    },
+    "cantidades": [
+     {
+      "texto": "",
+      "izq": 33,
+      "der": 113
+     }
+    ]
+   }
+  ],
+  "propuesta": [
+   {
+    "etiqueta": "INPUT",
+    "ancho": 750,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 584.8,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 750,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   }
+  ],
+  "titulos": [
+   "Mano de obra",
+   "Materiales",
+   "Mano de obra",
+   "Materiales"
+  ],
+  "anadirLinea": 2
+ },
+ "ensayo-a4-1280": {
+  "ventana": 1280,
+  "sobraAncho": 0,
+  "columnas": [
+   {
+    "bloque": "mano_obra",
+    "cabecera": {
+     "izq": 80.6,
+     "der": 113
+    },
+    "cantidades": []
+   },
+   {
+    "bloque": "materiales",
+    "cabecera": {
+     "izq": 80.6,
+     "der": 113
+    },
+    "cantidades": []
+   }
+  ],
+  "propuesta": [
+   {
+    "etiqueta": "INPUT",
+    "ancho": 750,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 584.8,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   },
+   {
+    "etiqueta": "INPUT",
+    "ancho": 750,
+    "alto": 44,
+    "cortaAncho": 0,
+    "cortaAlto": 0
+   }
+  ],
+  "titulos": [
+   "Mano de obra",
+   "Materiales"
+  ],
+  "anadirLinea": 2
+ }
+}

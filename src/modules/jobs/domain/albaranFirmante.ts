@@ -151,6 +151,8 @@ export const ALBARAN_ROTULOS = {
   firmadoPorNombre: 'Nombre de quien firma',
   /** APROBADO (fundador, 6-ago-2026), con sus signos de interrogación: es una pregunta al firmante. */
   firmadoPorCalidad: '¿En calidad de qué firma?',
+  /** APROBADO (SCRUM-1668 c.21895, 16-nov-2026) — guía de la opción sin elegir en la página pública. */
+  calidadSinElegir: 'Elige una opción',
   // ⚠️ El espacio final de los dos siguientes es PARTE DEL LITERAL, no un descuido: el PDF los
   // pinta con `continued: true`, así que el rótulo va en negrita y el dato se concatena detrás.
   // Quitarlo produce «Firmado por:Marta» — el tipo de defecto que nadie ve hasta que el PDF está
@@ -189,6 +191,7 @@ export const ALBARAN_ROTULOS_APROBADOS = [
   'lugarEntrega',
   'firmadoPorNombre',
   'firmadoPorCalidad',
+  'calidadSinElegir', // SCRUM-1668
   'pdfFirmadoPor',
   'pdfEnCalidadDe',
   // SCRUM-466 · aprobados por el asesor el 11-ago-2026.

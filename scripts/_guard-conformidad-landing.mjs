@@ -67,23 +67,43 @@ const FISCAL = /(veri\s*\*?\s*factu|verifactu|aeat|hacienda|rrsif|rd\s*1007|1007
 /** Un «fabricante/productor» declarado en contexto fiscal también es una afirmación de estado. */
 const AUTONOMBRAMIENTO = /(como fabricante|somos (el )?fabricante|como productor|somos (el )?productor)/i;
 
+/**
+ * SCRUM-1642 · «YA ESTAMOS PREPARADOS»: afirma el estado de YaQu sin usar una sola palabra de
+ * `ESTADO`. «Preparado para VERI*FACTU. Se activa con un interruptor» pasaba en verde.
+ *
+ * No es prohibir la palabra: se exige el término fiscal en la MISMA frase, como arriba. «Listos para
+ * reutilizar» y «los autónomos tendrán que facturar con VeriFactu» siguen pasando.
+ *
+ * ⚠️ El gemelo `_guard-afirmacion-fiscal.mjs` (SCRUM-537) NO lleva esta familia a propósito: su
+ * control deja pasar «Preparado para VeriFactu, y sin más papeleo…», que cita una decisión del
+ * fundador del 20-ago-2026. Aquí cae mientras el documento no esté emitido (A4.1).
+ */
+const AFIRMA_PREPARADO = /(preparad[oa]s?\s+para|list[oa]s?\s+para|compatib(?:les?|ilidad)\s+con|se\s+activan?\s+con)/i;
+/** «VeriFactu viene de serie. Se activa con…»: el sujeto está en la frase de delante. */
+const SE_ACTIVA_AL_EMPEZAR = /^se\s+activan?\s+con/i;
+
 export function afirmacionesDeConformidad(html) {
   const texto = textoPublicado(html);
   const fuera = [];
   const lineas = texto.split(/\r?\n/);
   lineas.forEach((linea, i) => {
     // Se parte en frases: la proximidad se mide dentro de la frase, no del párrafo entero.
+    let anterior = '';
     for (const frase of linea.split(/(?<=[.;!?])\s+/)) {
       const limpia = frase.replace(/\s+/g, ' ').trim();
       if (!limpia) continue;
       const estado = ESTADO.test(limpia) && FISCAL.test(limpia);
       const auto = AUTONOMBRAMIENTO.test(limpia);
-      if (estado || auto) {
+      const preparado = AFIRMA_PREPARADO.test(limpia) && FISCAL.test(limpia);
+      const activaLoAnterior = SE_ACTIVA_AL_EMPEZAR.test(limpia) && FISCAL.test(anterior);
+      anterior = limpia;
+      if (estado || auto || preparado || activaLoAnterior) {
         fuera.push({
           linea: i + 1,
           texto: limpia.slice(0, 160),
-          motivo: auto && !estado ? 'se declara fabricante/productor de un sistema de facturación'
-            : 'afirma un estado de conformidad fiscal',
+          motivo: estado ? 'afirma un estado de conformidad fiscal'
+            : auto ? 'se declara fabricante/productor de un sistema de facturación'
+              : 'afirma que YaQu ya está preparado para la norma fiscal',
         });
       }
     }

@@ -64,10 +64,10 @@ const NO_ACABAN_DECLARADAS = new Map();
 // Lo que un Técnico recibe IGUAL que el administrador. NO todo está aceptado: lo que dice «deuda» está
 // medido y sin decidir, y se declara para que no CREZCA, no porque esté bien. Medido el 26-oct-2026 sobre
 // `289ca8946`: 3 de 78. Las otras tres que declaraba 1516b el 19-oct (`jobs/:id/ics` y las dos de albaranes)
-// ya RECORTAN en main, y por eso no están.
+// ya RECORTAN en main, y por eso no están. `GET /admin/metrics/inicio` (deuda: el recuento de facturas
+// pendientes del negocio) salió con SCRUM-2138: el globo cuenta lo que enseña su lista.
 const NO_DISTINGUEN_DECLARADAS = new Map([
   ['GET /admin/metrics/actividad-equipo', 'ACEPTADA · cuenta presupuestos por persona sin importes: la decisión firmada «1-B» (SCRUM-1341)'],
-  ['GET /admin/metrics/inicio', 'deuda · el técnico ve el mismo recuento de facturas pendientes que el administrador; SCRUM-1390 la clasificó «sólo el recuento del globo»'],
   ['GET /admin/products/frequent-concepts', 'sin decidir · saca conceptos frecuentes de las líneas de los presupuestos del negocio; SCRUM-1390 la dejó fuera de la regla sin medir qué campos salen. Ya NO tira la moneda: 12 de 12 corridas idénticas el 26-oct-2026, desde el `canon` de SCRUM-1516 (#2321), y la sembrada «con fecha» lo vigila'],
 ]);
 

@@ -13,8 +13,9 @@ export async function getHomeMetrics(merchantId: number) {
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
   const [pendingInvoices, sentQuotes, paidThisMonth, recentQuotes, topCustomers, topServices, expensesThisMonth, pendingRequests] = await Promise.all([
+    // SCRUM-2139 · sin justificantes: no son facturas, y la lista que abre esta cifra no los enseña.
     prisma.invoice.aggregate({
-      where: { merchantId, status: 'pending' },
+      where: { merchantId, status: 'pending', type: { not: 'JUST' } }, // como el listado de Facturas
       _sum: { total: true },
       _count: { id: true },
     }),
@@ -70,7 +71,9 @@ export async function getHomeMetrics(merchantId: number) {
   const nameMap = Object.fromEntries(customerNames.map((c) => [c.id, c.name]));
 
   // Calcular top servicios desde las líneas de quotes
-  const conceptCount: Record<string, { count: number; revenue: number }> = {};
+  // SCRUM-1580 · sin prototipo: la clave la escribe una persona, y con `{}` un concepto «__proto__» escribía
+  // en `Object.prototype`, o sea en los objetos de todos los negocios.
+  const conceptCount: Record<string, { count: number; revenue: number }> = Object.create(null);
   for (const q of topServices) {
     const lines = Array.isArray(q.lines) ? q.lines as any[] : [];
     for (const l of lines) {
@@ -212,13 +215,34 @@ function monthRange(offset = 0) {
  *     negocio). Es la decisión de la TARDE del 1-oct-2026, «autor o asignado», que en la tabla
  *     «Qué VE el Técnico en Inicio» de la Parte S1 del máster sustituye a la de la mañana
  *     (SCRUM-1337, «la ve»). Los mismos que ya ve en su pantalla de Presupuestos (SCRUM-1403).
- *   ⚠️ Los RECUENTOS de arriba NO se recortan: no son documentos y la decisión no los nombra
- *     (SCRUM-1555 c.19622). Recortarlos sería ampliar una decisión que no es nuestra.
+ *   · SCRUM-2138: el recuento de FACTURAS cuenta lo que enseña la lista que abre el globo
+ *     (`listInvoicesAdmin`): sin justificantes y con el recorte de quien pregunta
+ *     (`recorteFacturas`, de `whereFacturasVisibles`; `null` = ve todo el negocio). Sin valor por
+ *     defecto a propósito: quien llame tiene que decir de quién es la cifra.
+ *   · SCRUM-2140: y el de PRESUPUESTOS, lo que enseña la suya (`listQuotesAdmin`): sin los archivados y
+ *     con el mismo `recorte` que la actividad reciente.
+ *   ⚠️ El otro RECUENTO (solicitudes) NO se recorta: ninguna decisión lo nombra (SCRUM-1555 c.19622).
+ *     Recortarlo sería ampliar una decisión que no es nuestra.
  */
-export async function getInicioOperario(merchantId: number, recorte: Prisma.QuoteWhereInput | null = null) {
+export async function getInicioOperario(
+  merchantId: number,
+  recorte: Prisma.QuoteWhereInput | null,
+  recorteFacturas: Prisma.InvoiceWhereInput | null,
+) {
   const [pendingCount, quotesAwaiting, pendingRequests, recentQuotes] = await Promise.all([
-    prisma.invoice.count({ where: { merchantId, status: 'pending' } }),
-    prisma.quote.count({ where: { merchantId, status: 'sent' } }),
+    prisma.invoice.count({
+      where: {
+        merchantId, status: 'pending',
+        type: { not: 'JUST' }, // los del globo del Técnico
+        ...(recorteFacturas ? { AND: [recorteFacturas] } : {}),
+      },
+    }),
+    prisma.quote.count({
+      where: {
+        merchantId, status: 'sent', archivedAt: null, // sin los archivados: su lista no los enseña
+        ...(recorte ? { AND: [recorte] } : {}), // el globo de Presupuestos
+      },
+    }),
     prisma.quoteRequest.count({ where: { merchantId, status: 'pending' } }),
     prisma.quote.findMany({
       where: recorte ? { merchantId, AND: [recorte] } : { merchantId },
@@ -318,7 +342,7 @@ export async function getFunnelMetrics(merchantId: number) {
   ]);
 
   // Motivos de rechazo más frecuentes (mes actual)
-  const reasonCount: Record<string, number> = {};
+  const reasonCount: Record<string, number> = Object.create(null); // SCRUM-1580: la clave la escribe el cliente
   for (const r of rejectedRows) {
     const reason = String(r.rejectionReason || '').trim() || 'Sin motivo';
     reasonCount[reason] = (reasonCount[reason] || 0) + 1;
@@ -347,7 +371,7 @@ export async function getServiceMetrics(merchantId: number) {
   });
 
   type Stat = { name: string; quoted: number; accepted: number; revenue: number; priceSum: number };
-  const stats: Record<string, Stat> = {};
+  const stats: Record<string, Stat> = Object.create(null); // SCRUM-1580: la clave es el concepto de la línea
 
   for (const q of quotes) {
     const lines = Array.isArray(q.lines) ? (q.lines as any[]) : [];

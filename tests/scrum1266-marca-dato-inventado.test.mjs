@@ -83,7 +83,7 @@ async function hastaLaPropuesta(m) {
 
 const filaDe = (contenedor, descripcion) => todos(contenedor).find((n) => n.getAttribute
   && n.getAttribute('data-propuesta') === '1' && todos(n).some((x) => x.getAttribute
-    && x.getAttribute('data-propuesta-desc') === '1' && x.getAttribute('value') === descripcion));
+    && x.getAttribute('data-propuesta-desc') === '1' && x.value === descripcion));
 const campoDesc = (fila) => todos(fila).find((n) => n.getAttribute && n.getAttribute('data-propuesta-desc') === '1');
 const avisoDato = (fila) => todos(fila).find((n) => n.getAttribute && n.getAttribute('data-dato-inventado'));
 
@@ -117,7 +117,7 @@ test('SCRUM-1266 · 🔴 la descripción se corrige EN LA PROPUESTA, y la marca 
   const contenedor = await hastaLaPropuesta(m);
   const fila = filaDe(contenedor, INVENTADA);
   const campo = campoDesc(fila);
-  assert.ok(campo && campo.tagName === 'INPUT', '🔴 la descripción de la propuesta no es un campo editable');
+  assert.ok(campo && campo.tagName === 'TEXTAREA', '🔴 la descripción de la propuesta no es un campo editable');
 
   // Quita uno de los dos datos: el aviso sigue (queda «Galaxy»).
   campo.value = 'Revisión de central Galaxy';

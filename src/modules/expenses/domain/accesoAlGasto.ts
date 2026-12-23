@@ -13,7 +13,8 @@
  */
 import { prisma } from '../../../core/db/prisma';
 import { seesOnlyOwnJobs } from '../../../core/http/roleCapabilities';
-import { esSuyoElTrabajo, SELECT_DUENOS } from '../../jobs/domain/accesoAlTrabajo';
+import type { Prisma } from '@prisma/client';
+import { esSuyoElTrabajo, SELECT_DUENOS, whereSuyoElTrabajo } from '../../jobs/domain/accesoAlTrabajo';
 import { trabajoDelPresupuesto } from './expenses.service';
 import { numeroVisibleDelPresupuesto } from '../../quotes/domain/revision'; // SCRUM-1898b
 import { precioConDto } from '../../../core/utils/utils'; // SCRUM-1898c · el importe valorado, con el dto de la línea
@@ -55,6 +56,26 @@ export async function puedeVerElGasto(
     if (await puedeAbrirElTrabajo(quien, jobId)) return true;
   }
   return false;
+}
+
+/**
+ * SCRUM-2027 · `puedeVerElGasto` PARA LISTAR: el `where` de los gastos que puede ver quien llama, por la
+ * misma unión (su `jobId` o el presupuesto, original o adicional, de un trabajo suyo). `null` = ve todos.
+ */
+export async function whereGastosVisibles(quien: QuienLlama): Promise<Prisma.ExpenseWhereInput | null> {
+  if (!seesOnlyOwnJobs(quien.userRole)) return null;
+  const suyos = await prisma.job.findMany({
+    where: { merchantId: quien.merchantId, ...whereSuyoElTrabajo(quien.teamMemberId) },   // regla 2
+    select: { id: true, quoteId: true },
+  });
+  const trabajos = suyos.map((j) => j.id);
+  return {
+    OR: [
+      { jobId: { in: trabajos } },
+      { quoteId: { in: suyos.map((j) => j.quoteId).filter((id): id is number => id != null) } },
+      { quote: { jobId: { in: trabajos } } },
+    ],
+  };
 }
 
 /**
