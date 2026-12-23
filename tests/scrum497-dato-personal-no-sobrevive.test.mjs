@@ -92,8 +92,6 @@ const EN_DOCUMENTO_SELLABLE = (que) => `${que}, copiada dentro de un documento q
  * SCRUM-1014 suma `customerSite.address` (misma pregunta que `job.direccion`): dieciséis.
  */
 const SIN_DECIDIR = Object.freeze({
-  'teamMember.name': '¿los datos de un EMPLEADO del profesional se van con la baja del profesional?',
-  'teamMember.email': 'su correo es además su vía de acceso (AuthSession): ¿se anonimiza o se borra?',
   'provider.name': '¿el proveedor es un tercero con su propia relación, o dato del merchant?',
   'provider.email': '¿el correo de un proveedor se va con la baja de quien le compraba?',
   'provider.phone': '¿el teléfono de un proveedor se va con la baja de quien le compraba?',
@@ -184,7 +182,6 @@ const SIN_DECIDIR = Object.freeze({
   'vfSubmission.obligadoNif': 'el NIF del profesional en el envío a la AEAT («taxId» con otro nombre): camino fiscal, ¿lo conserva el 17.3.b? (SCRUM-1264)',
   'vfFlujoObligado.obligadoNif': 'el NIF del profesional como clave del flujo con la AEAT: misma pregunta que vfSubmission.obligadoNif (SCRUM-1264)',
   // 🟡 Las 23 DUDOSAS (pueden llevar un dato personal según cómo se usen):
-  'merchant.slug': 'la dirección pública del negocio, que suele salir de su nombre: ¿se redacta con merchant.name?',
   'merchant.googleReviewUrl': 'el enlace a la ficha de Google del negocio: ¿localiza a un autónomo o es configuración pública?',
   'merchant.stripeCustomerId': 'el id del profesional como cliente de Stripe: seudónimo en un tercero, ¿se desvincula con la baja?',
   'customer.internalRef': 'la referencia interna que el profesional pone a su cliente: ¿puede llevar su nombre o su DNI?',
@@ -348,8 +345,9 @@ test('SCRUM-497 · 🔴 TRINQUETE: noventa datos personales siguen sin anonimiza
     + '  o a `FUERA_DE_ANONIMIZADO` y baja este número a mano, en el mismo commit.\n'
     + '  Si no, el censo ha dejado de verlos y «cero pendientes» significa «no supe mirar».');
 
-  assert.equal(reparto.sinDecidir.length, 104,
-    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 104 (` +
+  assert.equal(reparto.sinDecidir.length, 101,
+    `🔴 el trinquete da ${reparto.sinDecidir.length} pendientes y eran 101 (` +
+    'SCRUM-2167 restó, el 23-dic-2026 y sobre 104, `teamMember.name`, `teamMember.email` y `merchant.slug`, que ya se tapan; ' +
     'SCRUM-2063 sumó, el 21-dic-2026 y sobre 103, `quoteRequest.urgenteMotivo`, el porqué de la urgencia que escribe el cliente final: ' +
     'columna nueva de texto libre, misma pregunta que `job.notes`, SIN decidir —decide el fundador—; ' +
     'SCRUM-2003 sumó, el 10-dic-2026 y sobre 99, 4 columnas de `consultoriaSolicitud` (nombre, empresa, contacto, texto): ' +
@@ -508,6 +506,7 @@ test('SCRUM-497 · 🔴 tras suprimir, ninguna dirección es recuperable y las f
         return { create: async (args) => { pedidos.push({ modelo, op: 'create', args }); return { id: 1 }; } };
       }
       return {
+        findMany: async () => [], // SCRUM-2167: los empleados se escriben fila a fila
         updateMany: async (args) => { pedidos.push({ modelo, op: 'updateMany', args }); return { count: 3 }; },
         deleteMany: async (args) => { pedidos.push({ modelo, op: 'deleteMany', args }); return { count: 3 }; },
       };
@@ -603,6 +602,7 @@ test('SCRUM-529 · 🔴 tras suprimir, el número de cada WhatsApp se redacta y 
         return { create: async (args) => { pedidos.push({ modelo, op: 'create', args }); return { id: 1 }; } };
       }
       return {
+        findMany: async () => [], // SCRUM-2167: los empleados se escriben fila a fila
         updateMany: async (args) => { pedidos.push({ modelo, op: 'updateMany', args }); return { count: 3 }; },
         deleteMany: async (args) => { pedidos.push({ modelo, op: 'deleteMany', args }); return { count: 3 }; },
       };
@@ -638,12 +638,15 @@ test('SCRUM-497 · CONTROL: la supresión sigue cubriendo merchant y customer, n
   // los doce campos de antes siguen, no solo el nuevo.
   // SCRUM-1569d suma `bizumPhone`, `iban` y `clabe` a `merchant` y `mobile` a `customer` (c.20142).
   // SCRUM-1876d suma `callbackNote` a `customer` (SCRUM-1876 c.22997).
+  // SCRUM-2167 suma `slug` a `merchant` y los dos del empleado.
   assert.deepEqual([...CAMPOS_PERSONALES.merchant],
-    ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe'],
+    ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'slug'],
     '🔴 han cambiado los campos personales de `merchant`.');
   assert.deepEqual([...CAMPOS_PERSONALES.customer],
     ['name', 'phone', 'email', 'legalName', 'taxId', 'notes', 'mobile', 'callbackNote'],
     '🔴 han cambiado los campos personales de `customer`.');
+  assert.deepEqual([...CAMPOS_PERSONALES.teamMember], ['name', 'email'],
+    '🔴 han cambiado los campos personales de `teamMember`.');
   assert.deepEqual([...CAMPOS_PERSONALES.emailMessage], ['toEmail'],
     '🔴 han cambiado los campos personales de `emailMessage`.');
   assert.deepEqual([...CAMPOS_PERSONALES.whatsAppMessage], ['toPhone'],
@@ -732,6 +735,7 @@ test('SCRUM-1569 · 🔴 tras suprimir, el sitio pierde lo declarado y NADA MÁS
     get(_d, modelo) {
       if (modelo === 'auditLog') return { create: async () => ({ id: 1 }) };
       return {
+        findMany: async () => [], // SCRUM-2167: los empleados se escriben fila a fila
         updateMany: async (args) => { pedidos.push({ modelo, op: 'updateMany', args }); return { count: 1 }; },
         deleteMany: async (args) => { pedidos.push({ modelo, op: 'deleteMany', args }); return { count: 1 }; },
       };
@@ -777,6 +781,7 @@ test('SCRUM-1569d · 🔴 tras suprimir, los cinco de c.20142 se redactan y las 
     get(_d, modelo) {
       if (modelo === 'auditLog') return { create: async () => ({ id: 1 }) };
       return {
+        findMany: async () => [], // SCRUM-2167: los empleados se escriben fila a fila
         updateMany: async (args) => { pedidos.push({ modelo, op: 'updateMany', args }); return { count: 1 }; },
         deleteMany: async (args) => { pedidos.push({ modelo, op: 'deleteMany', args }); return { count: 1 }; },
       };

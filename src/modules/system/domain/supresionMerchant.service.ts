@@ -15,7 +15,7 @@
 // ⚠️ La ruta que llama aquí va tras `MERCHANT_DELETE_ENABLED` (OFF por defecto): esto se
 // construye, no se enciende.
 import { recordAuditOrThrow, type ActorAudit } from '../audit.service';
-import { planDeAnonimizado, redaccionesPara, tocaIntocables, CAMPOS_PERSONALES } from './anonimizarMerchant';
+import { planDeAnonimizado, redaccionesPara, seRedactaFilaAFila, tocaIntocables, CAMPOS_PERSONALES } from './anonimizarMerchant';
 
 export interface ResultadoSupresion {
   ok: boolean;
@@ -90,6 +90,17 @@ export async function suprimirMerchant(params: {
       };
     }
     const where = modelo === 'merchant' ? { id: merchantId } : { merchantId };
+    if (seRedactaFilaAFila(modelo)) {
+      // SCRUM-2167 · un campo único y obligatorio no puede llevar el mismo valor en dos filas.
+      const filas = await db[modelo].findMany({ where, select: { id: true } });
+      let escritas = 0;
+      for (const { id } of filas) {
+        const una = await db[modelo].updateMany({ where: { ...where, id }, data: redaccionesPara(modelo) });
+        escritas += una?.count ?? 0;
+      }
+      redactados.push({ modelo, filas: escritas });
+      continue;
+    }
     const r = await db[modelo].updateMany({ where, data });
     redactados.push({ modelo, filas: r?.count ?? 0 });
   }

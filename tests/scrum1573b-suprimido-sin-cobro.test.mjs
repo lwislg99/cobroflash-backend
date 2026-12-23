@@ -60,6 +60,7 @@ async function suprimido() {
   const filas = { merchant: [comercio()], customer: [cliente()] };
   const db = new Proxy({}, {
     get: (_t, modelo) => ({
+      findMany: async () => [], // SCRUM-2167: los empleados se escriben fila a fila
       updateMany: async ({ where, data }) => {
         let count = 0;
         for (const f of filas[modelo] ?? []) if (Object.entries(where).every(([k, v]) => f[k] === v)) { Object.assign(f, data); count++; }

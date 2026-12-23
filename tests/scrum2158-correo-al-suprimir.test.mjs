@@ -26,8 +26,8 @@ const SELLO = `r${process.pid}`;
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/system/domain/anonimizarMerchant.ts',
-    de: "  merchant: ['email'],\n});",
-    a: '  merchant: [],\n});',
+    de: "  merchant: ['email', 'slug'],\n});",
+    a: "  merchant: ['slug'],\n});",
     cae: 'SCRUM-2158 · ningún campo único se redacta con un texto fijo',
   },
 ];
@@ -59,13 +59,19 @@ test('SCRUM-2158 · ningún campo único se redacta con un texto fijo', () => {
     for (const { campo, opcional } of unicosDe(esquema, modelo)) {
       if (!campos.includes(campo)) continue;
       mirados.push(`${modelo}.${campo}`);
-      assert.ok(opcional, `🔴 ${modelo}.${campo} es único y obligatorio: no se puede vaciar.`);
+      if (!opcional) {
+        // SCRUM-2167 · único y obligatorio: no se puede vaciar, así que cada fila lleva un valor distinto.
+        assert.notEqual(data[campo], null, `🔴 ${modelo}.${campo} es obligatorio: no se puede vaciar.`);
+        assert.notEqual(data[campo], redaccionesPara(modelo)[campo],
+          `🔴 ${modelo}.${campo} es único y dos filas llevarían el mismo valor: la segunda chocaría con la primera.`);
+        continue;
+      }
       assert.equal(data[campo], null,
         `🔴 ${modelo}.${campo} es único y se redacta con un valor fijo: la segunda supresión chocaría con la primera.`);
     }
   }
   // SUELO: sin esto, un lector del esquema que no ve ningún único daría el mismo verde.
-  assert.deepEqual(mirados, ['merchant.email'], '🔴 ha cambiado qué campos personales son únicos: míralo.');
+  assert.deepEqual(mirados, ['merchant.email', 'merchant.slug', 'teamMember.email'], '🔴 ha cambiado qué campos personales son únicos: míralo.');
 });
 
 test('SCRUM-2158 · lo que no es único se sigue redactando con el texto de siempre', () => {
@@ -73,7 +79,7 @@ test('SCRUM-2158 · lo que no es único se sigue redactando con el texto de siem
     const data = redaccionesPara(modelo);
     assert.deepEqual(Object.keys(data), [...campos], `🔴 ${modelo}: un campo personal se ha quedado sin redactar.`);
     for (const c of campos) {
-      if (`${modelo}.${c}` === 'merchant.email') continue;
+      if (['merchant.email', 'merchant.slug', 'teamMember.email'].includes(`${modelo}.${c}`)) continue;
       assert.equal(data[c], REDACTADO, `🔴 ${modelo}.${c} ya no se redacta con el texto reconocible.`);
     }
   }

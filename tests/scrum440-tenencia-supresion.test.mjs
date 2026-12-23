@@ -66,7 +66,7 @@ function doblarCliente(diario, impl = {}) {
   for (const m of modelos) {
     original[m] = prisma[m];
     const doble = {};
-    for (const op of ['findUnique', 'updateMany', 'create']) {
+    for (const op of ['findUnique', 'findMany', 'updateMany', 'create']) {
       doble[op] = async (args) => {
         diario.push(`${m}.${op}`);
         const f = impl[`${m}.${op}`];
@@ -125,6 +125,9 @@ test('SCRUM-440 · CONTROL POSITIVO: el merchant PROPIO sí puede pedir su supre
     'whatsAppMessage.updateMany': async () => ({ count: 0 }),
     // SCRUM-914: y el nombre y el número de serie de cada equipo del cliente (la fila se conserva).
     'equipment.updateMany': async () => ({ count: 0 }),
+    // SCRUM-2167 · los empleados: se leen y se escriben de uno en uno.
+    'teamMember.findMany': async () => [{ id: 1 }, { id: 2 }],
+    'teamMember.updateMany': async () => ({ count: 1 }),
   });
   try {
     const res = resFalso();

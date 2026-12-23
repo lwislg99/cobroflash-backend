@@ -25,6 +25,8 @@
 //
 // Lo que se va son los identificativos: nombre, email, teléfono, NIF, dirección, notas.
 
+import { randomUUID } from 'node:crypto';
+
 /** El texto con el que se sustituye un dato personal. Reconocible y no confundible con un dato. */
 export const REDACTADO = '[borrado a petición del interesado]';
 
@@ -39,7 +41,12 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
   // lado de `phone`, que ya se redactaba). Decisión del fundador, SCRUM-1569 c.20142: «Ok tu
   // recomendación». Ninguno lo lee el camino de emisión; sí la página de cobro de un comercio ya
   // suprimido, que pasa a pintar el texto de redacción (como ya hacía con `whatsappPhone`).
-  merchant: ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe'],
+  // SCRUM-2167 · `slug` es su dirección web pública (`/p/<slug>`), que suele salir del nombre del negocio.
+  merchant: ['name', 'email', 'legalName', 'taxId', 'address', 'whatsappPhone', 'bizumPhone', 'iban', 'clabe', 'slug'],
+  // SCRUM-2167 · los EMPLEADOS de la empresa. La fila se conserva —de ella cuelgan asignaciones y firmas—
+  // y desaparece quién era. `role` y `status` son el hecho, no la persona. Al irse el correo, tampoco
+  // puede pedir un enlace de acceso: ese correo ya no lleva a ninguna cuenta.
+  teamMember: ['name', 'email'],
   // SCRUM-1876 · `callbackNote` es la nota libre de «volver a llamar»: puede nombrar a personas. Decisión
   // del fundador, SCRUM-1876 c.22997: «1-Sí».
   customer: ['name', 'phone', 'email', 'legalName', 'taxId', 'notes', 'mobile', 'callbackNote'],
@@ -104,8 +111,23 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
  * la que escribir: quien manda correos al comercio ya comprueba si lo tiene.
  */
 const CAMPOS_QUE_SE_VACIAN: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  merchant: ['email'],
+  merchant: ['email', 'slug'],
 });
+
+/**
+ * SCRUM-2167 · Los que son únicos Y obligatorios: ni admiten NULL ni el mismo texto en dos filas, así que
+ * cada fila lleva un valor suyo. Al azar, y no derivado del id: nadie puede adivinarlo para pedir un
+ * código de acceso ni ocuparlo antes para que la supresión choque. `.invalid` no resuelve nunca
+ * (RFC 2606): a esa dirección no puede llegar ningún correo.
+ */
+const CAMPOS_CON_VALOR_PROPIO: Readonly<Record<string, Readonly<Record<string, () => string>>>> = Object.freeze({
+  teamMember: { email: () => `suprimido-${randomUUID()}@suprimido.invalid` },
+});
+
+/** ¿Hay que escribir este modelo fila a fila, pidiendo una redacción nueva para cada una? */
+export function seRedactaFilaAFila(modelo: string): boolean {
+  return modelo in CAMPOS_CON_VALOR_PROPIO;
+}
 
 /** Lo que NUNCA se toca, con su motivo. Sirve de documentación y de guard a la vez. */
 export const INTOCABLES: Readonly<Record<string, string>> = Object.freeze({
@@ -143,13 +165,17 @@ export function planDeAnonimizado(): PlanAnonimizado {
   };
 }
 
-/** Los `data` de cada `updateMany`, derivados de la lista. Puro: no toca la base. */
+/**
+ * Los `data` de cada `updateMany`, derivados de la lista. No toca la base. Si `seRedactaFilaAFila(modelo)`,
+ * el resultado vale para UNA fila: se pide otro para la siguiente.
+ */
 export function redaccionesPara(modelo: string): Record<string, string | null> | null {
   const campos = CAMPOS_PERSONALES[modelo];
   if (!campos) return null;
   const vacios = CAMPOS_QUE_SE_VACIAN[modelo] ?? [];
   const data: Record<string, string | null> = {};
-  for (const c of campos) data[c] = vacios.includes(c) ? null : REDACTADO;
+  const propios = CAMPOS_CON_VALOR_PROPIO[modelo] ?? {};
+  for (const c of campos) data[c] = vacios.includes(c) ? null : propios[c]?.() ?? REDACTADO;
   return data;
 }
 
