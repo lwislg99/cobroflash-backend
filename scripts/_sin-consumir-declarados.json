@@ -139,8 +139,6 @@
     {"clave":"ruta · GET /precios","donde":"src/app.ts:292","carril":"J3","ticket":"SCRUM-1185"},
     {"clave":"ruta · POST /admin/charges/:id/garantia","donde":"src/modules/billing/app/routes/chargesAdmin.routes.ts:114","carril":"J2","ticket":"SCRUM-1185"},
     {"clave":"ruta · POST /admin/charges/:id/garantia/liberar","donde":"src/modules/billing/app/routes/chargesAdmin.routes.ts:164","carril":"J2","ticket":"SCRUM-1185"},
-    {"clave":"ruta · POST /admin/jobs/:id/archivar","donde":"src/modules/jobs/app/routes/archivarTrabajo.routes.ts:21","carril":"S2","ticket":"SCRUM-2127","motivo":"S1 · SCRUM-2127: el servidor de «Archivar trabajo». El ticket lo reparte: S1 el servidor y S2 la pantalla (pestaña «Archivados» y botones), que las conecta y retira esta fila."},
-    {"clave":"ruta · POST /admin/jobs/:id/desarchivar","donde":"src/modules/jobs/app/routes/archivarTrabajo.routes.ts:34","carril":"S2","ticket":"SCRUM-2127","motivo":"S1 · SCRUM-2127: el servidor de «Archivar trabajo». El ticket lo reparte: S1 el servidor y S2 la pantalla (pestaña «Archivados» y botones), que las conecta y retira esta fila."},
     {"clave":"ruta · POST /admin/supresion/:merchantId","donde":"src/modules/system/app/routes/supresion.routes.ts:29","carril":"operación","ticket":"SCRUM-1185"},
     {"clave":"ruta · POST /auth/test-login","donde":"src/modules/auth/app/routes/auth.routes.ts:95","carril":"operación","ticket":"SCRUM-1185"},
     {"clave":"ruta · POST /schema-check","donde":"src/app.ts:328","carril":"operación","ticket":"SCRUM-1185"},

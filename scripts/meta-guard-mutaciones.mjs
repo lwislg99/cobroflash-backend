@@ -717,6 +717,13 @@ export function rotuloDeNavegador({ poblacion, declarantes, declaraciones }) {
     + `${declaraciones} declaraciones (veredicto por código de salida: 0 base · 1 hallazgo · ≥ 2 CIEGO)`;
 }
 
+/** SCRUM-2069d · el motivo que escribió el guard ciego: desde su ÚLTIMO «🔴 NO …», recortado. */
+function motivoDelGuard(lineas) {
+  const desde = lineas.findLastIndex((l) => l.startsWith('🔴 NO '));
+  const motivo = (desde >= 0 ? lineas.slice(desde, desde + 6) : lineas.slice(-3)).join(' · ');
+  return motivo ? ` · dijo: ${motivo.slice(0, 600)}` : '';
+}
+
 /**
  * 🔴 SCRUM-1798c · UN GUARD DE NAVEGADOR NO ES UN FICHERO DE node:test: SU VEREDICTO ES SU CÓDIGO.
  *
@@ -736,7 +743,7 @@ export function resultadoDeNavegador({ status, signal = null, stdout = '', stder
   return {
     ...vacio,
     codigo: status ?? null,
-    ciegoDelGuard: `salió ${status ?? `sin código (${signal || 'plazo o señal'})`}: NO SUPO MEDIR`,
+    ciegoDelGuard: `salió ${status ?? `sin código (${signal || 'plazo o señal'})`}: NO SUPO MEDIR${motivoDelGuard(lineas)}`,
   };
 }
 
