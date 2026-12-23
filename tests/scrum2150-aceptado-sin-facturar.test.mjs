@@ -33,7 +33,7 @@ function caso(id, o = {}) {
       id, merchantId, quoteId: id, customerId: null, operarioId: null, assignedUserId: null, titulo: null,
       status: o.status ?? 'en_curso', scheduledAt: null, totalAceptado: o.aceptado ?? null,
       totalCobrado: String(o.cobrado ?? cobrado), createdAt: DIA, updatedAt: DIA,
-      archivedAt: null, // SCRUM-2127: la lista de Trabajos filtra por esta columna; la base la trae siempre
+      archivedAt: o.trabajoArchivado ? DIA : null, // SCRUM-2127: la lista de Trabajos filtra por esta columna; la base la trae siempre
     },
     quote: {
       id, merchantId, quoteNumber: id, revision: 0, status: o.presupuesto ?? 'accepted', total: o.total ?? o.aceptado ?? '0',
@@ -44,11 +44,11 @@ function caso(id, o = {}) {
   };
 }
 
-async function pedir(ruta, camino, rol) {
+async function pedir(ruta, camino, rol, query = {}) {
   const capa = moduloDeDist(ruta).default.stack.find((l) => l.route && l.route.path === camino && l.route.methods.get);
   let salida; let estado = 200;
   const res = { status(s) { estado = s; return res; }, json(j) { salida = j; return res; } };
-  await capa.route.stack.at(-1).handle(reqDeSesion({ rol, merchantId: MERCHANT, query: {}, teamMemberId: rol === 'admin' ? null : 7 }), res);
+  await capa.route.stack.at(-1).handle(reqDeSesion({ rol, merchantId: MERCHANT, query, teamMemberId: rol === 'admin' ? null : 7 }), res);
   assert.equal(estado, 200, `🔴 CIEGO: ${camino} contesta ${estado} ${JSON.stringify(salida)}`);
   return salida;
 }
@@ -71,13 +71,15 @@ async function lasDos(casos) {
   }, [TRABAJOS, METRICAS, RUTAS_METRICAS]);
   const inicio = await pedir(RUTAS_METRICAS, '/home', 'admin');
   const filas = await pedir(TRABAJOS, '/', 'admin');
-  return { inicio, filas, trabajos: ctx.resumenDeLaLista(filas, DIA).porCobrar };
+  // Las dos mitades de la lista, como las pide la pantalla (SCRUM-2127b).
+  const archivados = await pedir(TRABAJOS, '/', 'admin', { archivados: '1' });
+  return { inicio, filas, archivados, trabajos: ctx.resumenDeLaLista(filas, DIA, archivados).porCobrar };
 }
 
 /** Lo que dice el Inicio, comprobado contra el pie de Trabajos con las mismas filas. */
 async function aceptadoSinFacturar(casos) {
-  const { inicio, filas, trabajos } = await lasDos(casos);
-  assert.ok(filas.length > 0, '🔴 CIEGO: la lista de Trabajos viene vacía');
+  const { inicio, filas, archivados, trabajos } = await lasDos(casos);
+  assert.ok(filas.length + archivados.length > 0, '🔴 CIEGO: la lista de Trabajos viene vacía');
   assert.equal(inicio.acceptedUninvoicedAmount, trabajos.sinFacturar, '🔴 el Inicio y el pie de Trabajos dicen cosas distintas');
   return inicio.acceptedUninvoicedAmount;
 }
@@ -110,6 +112,16 @@ test('SCRUM-2150 · lo que no está aceptado no entra, lo cerrado tampoco, y arc
   assert.equal(await aceptadoSinFacturar([caso(1, { aceptado: '100.00', status: 'cerrado' }), caso(2, { aceptado: '5.00' })]), 5);
   // Archivar saca el presupuesto de su lista, pero el trabajo sigue ahí y se debe: Trabajos lo cuenta.
   assert.equal(await aceptadoSinFacturar([caso(1, { aceptado: '100.00', archivado: true })]), 100);
+});
+
+test('SCRUM-2150 · 🔴 un TRABAJO archivado, aceptado y sin facturar, cuenta igual en el Inicio que en Trabajos', async () => {
+  const casos = [caso(1, { aceptado: '100.00' }), caso(2, { aceptado: '250.00', facturas: [['50.00']], trabajoArchivado: true })];
+  const { filas, archivados } = await lasDos(casos);
+  assert.deepEqual([filas.map((j) => j.id), archivados.map((j) => j.id)], [[1], [2]], '🔴 CIEGO: el archivado no está en su mitad de la lista');
+  assert.equal(await aceptadoSinFacturar(casos), 300);
+  // Aunque sea lo único que hay; y cerrado, no se debe.
+  assert.equal(await aceptadoSinFacturar([casos[1]]), 200);
+  assert.equal(await aceptadoSinFacturar([caso(3, { aceptado: '80.00', status: 'cerrado', trabajoArchivado: true })]), 0);
 });
 
 test('SCRUM-2150 · 🔴 el dinero de otro negocio no entra (regla 2)', async () => {
@@ -152,6 +164,12 @@ test('SCRUM-2150 · 🔴 la portada del Técnico no gana el importe', async () =
 });
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'src/modules/jobs/domain/aceptadoSinFacturar.ts',
+    de: "where: { merchantId, status: { not: 'cerrado' } }, // regla 2 · SCRUM-2150",
+    a: "where: { merchantId, status: { not: 'cerrado' }, archivedAt: null },",
+    cae: 'SCRUM-2150 · 🔴 un TRABAJO archivado, aceptado y sin facturar, cuenta igual en el Inicio que en Trabajos',
+  },
   {
     fichero: 'src/modules/jobs/domain/aceptadoSinFacturar.ts',
     de: "where: { merchantId, status: { not: 'cerrado' } }, // regla 2 · SCRUM-2150",

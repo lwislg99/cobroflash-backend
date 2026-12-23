@@ -77,6 +77,15 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // es lo mas importante que este inventario declara.
   'scrum324-cadena-hasta-el-libro.test.mjs': 2,
   'scrum244-supresion-y-anonimizado.test.mjs': 1,
+  // SCRUM-2158: dos empresas suprimidas seguidas. Lo que vigila es el índice ÚNICO de `merchants.email`,
+  // y solo lo hace cumplir el motor. Su mitad sin base (qué campos son únicos, leídos del esquema) corre
+  // siempre en el mismo fichero.
+  'scrum2158-correo-al-suprimir.test.mjs': 1,
+  // SCRUM-2167: los empleados y la dirección web. Mismo motivo: dos índices únicos que solo cumple el motor.
+  'scrum2167-suprimir-empleados.test.mjs': 1,
+  // SCRUM-2172: la sesión de antes, contra la app real, y que un fallo a mitad se deshaga entero. Que una
+  // transacción se deshaga solo lo sabe el motor. Qué filas se piden caducar corre siempre, en el mismo fichero.
+  'scrum2172-cerrar-accesos-al-suprimir.test.mjs': 2,
   // SCRUM-914: los equipos del cliente en el borrado y en el anonimizado. Necesitan banco porque lo
   // que vigilan son las FK RESTRICT de `equipments`, y ésas sólo las hace cumplir el motor.
   'scrum914-equipos-borrado-y-anonimizado.test.mjs': 2,

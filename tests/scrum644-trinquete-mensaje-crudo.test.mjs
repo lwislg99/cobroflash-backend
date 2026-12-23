@@ -63,7 +63,8 @@ test('SCRUM-644 · 🔴 CONTROL NEGATIVO: lo que SÍ pasa por el traductor no se
 const CENSO_HEREDADO = Object.freeze({
   // 9 → 4 (SCRUM-1233k, 23-dic-2026): emitir, enviar a firmar, convertir en factura y enviar por WhatsApp pasan
   // por `mensajeParaPersona`; el quinto era holgura (el censo ya contaba 8). Los 4 que quedan caen en un texto aprobado.
-  'albaranDetailView.js': 4,
+  // 4 → 2 (SCRUM-1233l): la foto y «Duplicar» pasan por el helper.
+  'albaranDetailView.js': 2,
   // api.js: 1 → 0 (SCRUM-1233k): el correo de `waFallbackBar`. Sale de la tabla: su techo es CERO.
   'app.js': 1,
   // csvImport.js: 2 → 0 (SCRUM-1955 parte 2, 11-dic-2026): el fichero se borra con sus 2 sitios. Sale de la tabla.
@@ -77,7 +78,8 @@ const CENSO_HEREDADO = Object.freeze({
   // 9 → 5 (SCRUM-1233j, 2-nov-2026): los cuatro `(e?.data?.message || e.message)` crudos de
   // «No se pudo completar la acción», «…guardar el tipo de trabajo», «…crear el albarán» y
   // «Error actualizando estado» pasan por `mensajeDeFallo` (helper local → `mensajeParaPersona`).
-  'jobDetailView.js': 5,
+  // 5 → 4 (SCRUM-1233l): «Reenviar por WhatsApp» de una factura, por `mensajeParaPersona`.
+  'jobDetailView.js': 4,
   // jobsView.js: 2 → 0 (SCRUM-1233f, 15-oct-2026). Salen, uno a uno, los dos que se contaron el 2-sep
   // sobre 19ea5a4052340cbe9598451c9ede91f2c1a07170:
   //   · :281 showToast(… invalid_transition … 'No se pudo guardar: ' + … err.message)
@@ -136,7 +138,8 @@ test('SCRUM-644 · 🔴 y el censo heredado NO CRECE por la puerta de atrás', (
   // 53 → 49 (SCRUM-1233j): jobDetailView 9 → 5, los cuatro sitios que ya pasan por `mensajeDeFallo`.
   // 49 → 44 (SCRUM-1955 parte 2, 11-dic-2026): csvImport.js 2 → 0; la tabla ya sumaba 46 desde antes, 3 de holgura que nadie había bajado
   // 44 → 38 (SCRUM-1233k): albaranDetailView 9 → 4 y api.js 1 → 0.
-  assert.ok(total <= 38,
+  // 38 → 35 (SCRUM-1233l): albaranDetailView 4 → 2 y jobDetailView 5 → 4.
+  assert.ok(total <= 35,
     `🔴 el censo heredado ha subido a ${total}. Sólo puede BAJAR. Si un fichero necesita más sitios,\n`
     + '  el arreglo es traducirlos, no ampliarle el techo.');
   assert.equal(censo(RAIZ).hallazgos.length <= total, true,

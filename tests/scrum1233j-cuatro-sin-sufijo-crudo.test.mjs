@@ -147,7 +147,8 @@ test('SCRUM-1233j · el censo de SCRUM-644 ya no acusa a estos cuatro sitios', (
       `🔴 el censo sigue viendo «${rotulo}» como un \`.message\` crudo`);
   }
   // El techo bajó de 9 a 5 (tests/scrum644-trinquete-mensaje-crudo.test.mjs, CENSO_HEREDADO).
-  assert.equal(sitios.length, 5, `🔴 jobDetailView.js tiene ${sitios.length} sitios crudos, se esperaban 5`);
+  // Y de 5 a 4 con SCRUM-1233l («Reenviar por WhatsApp» de una factura).
+  assert.equal(sitios.length, 4, `🔴 jobDetailView.js tiene ${sitios.length} sitios crudos, se esperaban 4`);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════

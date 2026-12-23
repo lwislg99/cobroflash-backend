@@ -207,7 +207,7 @@ async function detalleConFirma(signatureUrl) {
     get: (o, k) => (k in o ? o[k] : async () => (String(k) === 'findMany' ? [] : String(k) === 'count' ? 0 : null)),
   });
   moduloPrisma.prisma.quote = modelo({ findFirst: async () => quote, findUnique: async () => quote, findMany: async () => [quote] });
-  for (const m of ['whatsAppMessage', 'merchant', 'maintenancePlan', 'quoteAssignee']) {
+  for (const m of ['whatsAppMessage', 'merchant', 'maintenancePlan', 'quoteAssignee', 'emailMessage']) {
     moduloPrisma.prisma[m] = modelo();
   }
   return invocar('modules/system/app/routes/quotesAdmin.routes.js', 'get', '/:id', {
