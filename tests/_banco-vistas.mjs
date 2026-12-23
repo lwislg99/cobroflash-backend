@@ -1278,6 +1278,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // consumidores (`parteDetailView.js`, `jobDetailView.js`) la buscan en `window` al PINTAR, no al cargar.
   'parteFotos.js',
   'parteOficinaView.js',
+  'parteTecnicos.js', // SCRUM-2146
   'parteVisita.js',
   'pasarTrabajo.js', // SCRUM-2008
   'patronDetalleAcciones.js',

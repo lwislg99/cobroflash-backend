@@ -1555,9 +1555,14 @@ model Job {
   // SCRUM-914: el equipo del cliente al que va ligado. NULL = ninguno. Sin FK (ver `Equipment`).
   equipmentId Int? @map("equipment_id")
 
+  // SCRUM-2127 (D3-A del fundador, SCRUM-2006 c.23354): cuándo se archivó. NULL = no archivado. NO es un
+  // estado (Parte L intacta): lo quita de la lista y desarchivar es volver a NULL. Quién, en AuditLog.
+  archivedAt DateTime? @map("archived_at")
+
   @@index([merchantId, status])
   @@index([merchantId, scheduledAt])
   @@index([merchantId, operarioId])
+  @@index([merchantId, archivedAt])
   @@index([equipmentId])
   @@map("jobs")
 }
