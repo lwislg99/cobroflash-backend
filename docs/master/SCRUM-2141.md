@@ -1,6 +1,7 @@
 # SCRUM-2141 — Un parte que ya está en un albarán no deja cambiar sus precios
 
 **Puesto:** S1 · **Rama:** `scrum-2141-precios-parte-en-albaran` · 23-dic-2026
+**Skill UI:** cargada
 **Medido contra:** `origin/main` = `e129c34fb14382fddf4910de59697ab5ce4ad82b` · 2026-12-23T10:41:15Z (cabecera `Date:` de `gh api -i zen`)
 A9: comprobación → `tests/scrum2141-precios-de-un-parte-en-albaran.test.mjs`
 Mutaciones: catálogo → `tests/scrum2141-precios-de-un-parte-en-albaran.test.mjs`
@@ -38,3 +39,5 @@ lista no manda `situacionAlbaran`, y la regla de SCRUM-1695 no la alcanzaba.
   no sale nunca. No se toca por orden del orquestador, que abre el ticket.
 - **La carrera:** si el albarán nace mientras vuelve un guardado de precios ya comprobado, el precio se escribe. La misma
   ventana existía ya con la factura. Leído en el código, no reproducido.
+- **La skill de interfaz se cargó tarde:** con el cambio ya escrito, no antes, y se contrastó entonces. El cambio quita un
+  botón y un aviso; no añade estilos, textos ni componentes. Sin capturas antes/después: lo sujeta el caso ④.
