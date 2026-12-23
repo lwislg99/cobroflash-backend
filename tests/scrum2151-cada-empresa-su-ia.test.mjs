@@ -26,7 +26,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'src/core/http/jsonError.ts',
-    de: "if (req.path.toLowerCase().startsWith(CON_CLAVE_EN_EL_CUERPO)) return res.status(400).json({ error: 'invalid_json' });",
+    de: "if (req.path.toLowerCase().includes(CON_CLAVE_EN_EL_CUERPO)) return res.status(400).json({ error: 'invalid_json' });",
     a: '',
     cae: 'un JSON roto con una clave dentro',
   },
