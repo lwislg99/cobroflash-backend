@@ -87,3 +87,92 @@ Por la ruta real, con sesión de oficina, de técnico y un segundo negocio, sobr
 - **Por la vía de 1740 se puede seguir haciendo un segundo albarán del mismo parte** (sin `parteId`). Es su comportamiento de siempre y no se ha tocado.
 - **`POST /admin/partes/:id/facturar` no mira si el albarán del parte ya se facturó** (SCRUM-1986 ① ②). Es camino de emisión y lo lleva J1. Este ticket hace ese caso más fácil de alcanzar.
 - **Falta la QA en yaqu.app**, que pide la pantalla de S2 o una petición directa con la cuenta +qa.
+
+---
+
+## SCRUM-1695b · La pantalla (S2)
+
+**Medido contra:** `origin/main` = `13b8c10dd841b4f96b542567003c475088c9d1c1` · 2026-12-23T07:37:56Z
+
+A9: comprobación → `tests/scrum1695-pantalla-albaran-de-este-parte.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum1695-pantalla-albaran-de-este-parte.test.mjs`
+
+**Skill UI:** cargada
+
+Rama `scrum-1695-pantalla-albaran-de-este-parte`, nacida de la del servidor (`532063a72`) porque ese PR aún no estaba en `main`. Mientras no entre, este PR arrastra sus commits. No toca `src/`.
+
+### Qué se ve
+
+- **Parte firmado:** «Hacer albarán con este parte» (N5), debajo de «Volver al trabajo». Es secundario.
+- **«Partes por valorar»:** el mismo botón, al quedar guardado el último precio.
+- **Hoja «Nuevo albarán»:** los dos botones llevan a ella y arriba dice «Desde el parte PT-…» (N13). Abrirla no crea nada. «Crear albarán» manda el `parteId` y aterriza en el borrador ya relleno.
+
+Textos firmados en SCRUM-1686 c.21471; ficha en `docs/microcopy/2026-11-11-SCRUM-1695-albaran-de-este-parte.md`.
+
+### Cómo está hecho
+
+- El botón es una sola pieza, `window.parteSalidaAlbaran` (`parteDetailView.js`). Sale si `puedeHacerAlbaran.ok` es `true`; sin la clave no sale. La pantalla no repite la regla.
+- En «Partes por valorar» pide además `sinValorar === false`, porque N5 está firmado «tras valorar». Los dos datos vienen en la respuesta del `PATCH`.
+- La hoja recibe `altaAlbaran = { parteId }`, el argumento de un solo uso de SCRUM-606. El alta sigue teniendo un solo `POST` y una sola clave de idempotencia (SCRUM-303, SCRUM-1267).
+- Si el profesional escribe sus líneas, viajan con el `parteId`: el albarán queda atado a su parte.
+- Un `parteId` que no está en ese trabajo no abre la hoja. Seguir por el camino de siempre crearía el albarán de otro parte.
+- N13 sale también en el alta de SCRUM-1740, que ya cogía las líneas del último parte firmado sin decirlo. Su `POST` no cambia: no manda `parteId`.
+- Los 409 enseñan el aviso que la hoja ya tenía, «No se pudo guardar el albarán.»
+
+### Medido
+
+- **Rojo primero:** con la pantalla de antes caen 6 de 11 casos. Con el arreglo, 11 de 11.
+- **Mutaciones:** caen 5 de 5.
+- **Banco a 390 y 1280:** 12 de 12 vistas, sin desborde y con un primario como mucho por bloque. Se repite con `node docs/master/evidencias/SCRUM-1695/banco-pantalla.mjs <carpeta>`. La red es simulada, con la forma del contrato de arriba.
+- **Tanda vecina:** los 617 ficheros de `tests/` que nombran estas pantallas, sus estilos o la microcopy: 5337 pruebas, 15 saltadas y 2 rojos, los dos por registros que faltaban al correrla. `scrum1340` pedía declarar la skill aquí; `scrum514`, declarar que N13 es un texto compuesto (lleva el número del parte), por la vía que da el propio guard. Repetidos después, en verde.
+
+### Facturar un parte que ya está en un albarán: SÍ se sigue ofreciendo
+
+Medido en el banco y no tocado. Con `situacionAlbaran: 'en_albaran'`, el parte valorado y sin facturar, «+ Nueva factura» sale en los tres sitios: el parte, «Partes por valorar» y la fila del parte en la ficha del trabajo. `puedeFacturarse` (`parteDetailView.js`) no mira el albarán. Lo lleva SCRUM-1986 ① ②.
+
+### Límites
+
+- **La casilla «Incluir precios en el albarán» no cuenta si la hoja sale sin líneas.** El modo lo decide el parte: la casilla puede estar sin marcar y el albarán nacer con precios. Se ve en el borrador al que se aterriza, antes de emitir.
+- **«Entregar y enviar a firmar» pide líneas escritas en la hoja**, también viniendo del parte. Es el comportamiento de SCRUM-1740 (SCRUM-1673).
+- **Falta la QA en yaqu.app** con la cuenta +qa, que necesita el servidor desplegado.
+
+---
+
+## SCRUM-1695c · Ni dos facturas del mismo trabajo, ni una casilla que no manda (S2)
+
+**Medido contra:** `origin/main` = `30f91edb6ad1fa1abcb32a500f0376ed46818565` · 2026-12-23T07:56:26Z
+
+A9: comprobación → `tests/scrum1695-pantalla-albaran-de-este-parte.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum1695-pantalla-albaran-de-este-parte.test.mjs`
+
+**Skill UI:** cargada
+
+Misma rama que la 1695b. Los dos cambios los decidió el orquestador el 23-dic por la delegación de SCRUM-1656 c.21978. Sin textos nuevos y sin tocar `src/`. Sustituye a lo que la 1695b dejó medido en «Facturar un parte que ya está en un albarán» y al primero de sus límites.
+
+### Qué cambia
+
+- **Un parte que ya está en un albarán no ofrece «+ Nueva factura»** en el parte, en «Partes por valorar» ni en su fila de la ficha del trabajo. Ese trabajo se factura por su albarán. Es una condición en `puedeFacturarse` (`parteDetailView.js`): `situacionAlbaran === 'en_albaran'`. Si la clave no llega, todo queda como antes.
+- **La hoja abierta con «Hacer albarán con este parte» no enseña «Incluir precios en el albarán»**: con `parteId`, los precios los decide el parte. El borrador ya creado sí la lleva.
+
+### A quién alcanza `puedeFacturarse`
+
+**4 llamadas en `public/`: los tres sitios del parte y la pieza que comparten; ningún otro llamador.** Los tres sitios (`atarHacerFactura`, `pintarParte` y la fila en `renderJobDetailView`) llaman a `salidaFacturaDelParte`, y sólo ella llama a `puedeFacturarse`. Su alias `window.partePuedeFacturarse` no lo llama nadie. Lo fija un censo por AST en el test: un llamador nuevo lo tumba.
+
+La factura del trabajo entero (SCRUM-1980) no pasa por aquí. El servidor ya marca `en_albaran` como no seleccionable (`facturableDelTrabajo.ts`; leído, no medido).
+
+### Medido
+
+- **Rojo primero:** con la pantalla de antes caen 4 casos, los tres sitios y la casilla. Con el arreglo, 17 de 17.
+- **Mutaciones:** caen 11 de 11, 6 de ellas nuevas.
+- **Banco a 390 y 1280:** 14 de 14 vistas. Ahora exige también cuántas «+ Nueva factura» y cuántas casillas se ven.
+- **Tanda vecina:** los 689 ficheros de `tests/` que nombran estas pantallas o su banco: 5755 pruebas, 0 rojos y 15 saltadas, todas por pedir una base de datos.
+- **Guards de navegador:** 11 de 11 de los que miran estas pantallas. `npm run pre-push`, en verde.
+
+### Límites
+
+- **Es sólo la pantalla.** `POST /admin/partes/:id/facturar` sigue aceptando un parte que ya está en un albarán (SCRUM-1986 ① ②, J1).
+- **Las líneas escritas a mano en la hoja de un parte salen sin precio**, porque sin la casilla no hay columna. El precio se pone después, en el borrador.
+- **«+ Nuevo albarán», sin elegir parte, conserva la casilla** aunque diga «Desde el parte PT-…» (SCRUM-1740): ahí no viaja `parteId`, y marcarla sí cambia el modo.
+- **Falta la QA en yaqu.app** con la cuenta +qa.

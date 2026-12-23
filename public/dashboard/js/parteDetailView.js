@@ -293,6 +293,8 @@
     // 1-23. Consta en `docs/microcopy/2026-11-10-SCRUM-1677-salida-al-trabajo.md`.
     trabajoDelCliente: '← Trabajo: {cliente}', // APROBADO por el fundador el 10-nov-2026 · SCRUM-1656 comentario 21408
     volverAlTrabajo: 'Volver al trabajo', // APROBADO por el fundador el 10-nov-2026 · SCRUM-1656 comentario 21408
+    // SCRUM-1695 · N5 de la tanda N1-N13 (SCRUM-1686 c.21470). Lo pinta también «Partes por valorar».
+    hacerAlbaran: 'Hacer albarán con este parte', // N5 · APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
     // ── SCRUM-1662 (d) · LA TAREA DEL TRABAJO, EN LA HOJA DEL PARTE ───────────────────────
     // El MISMO rótulo que el alta y la ficha del trabajo (`ROTULO_TAREA`, `jobTrabajoPlegable.js`).
     // Consta en `docs/microcopy/2026-11-11-SCRUM-1662-que-hay-que-hacer-en-el-parte.md`.
@@ -1460,6 +1462,37 @@
   }
 
   // ═══════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-1695 · «HACER ALBARÁN CON ESTE PARTE» (N5), para el parte y para «Partes por valorar».
+  //
+  // · Si se puede lo dice el SERVIDOR (`puedeHacerAlbaran`, sólo a la oficina: al técnico la clave no le
+  //   viaja). Aquí no se repite la regla: sin un `ok` que sea `true`, no hay botón.
+  // · No crea nada: abre la hoja de alta del trabajo con ESTE parte elegido (`altaAlbaran`, el argumento
+  //   de un solo uso de SCRUM-606). El alta sigue teniendo un solo sitio (SCRUM-303).
+  // · Secundario siempre: el primario es «Volver al trabajo» en el parte y «Guardar precios» en la oficina.
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  function salidaAlbaranDelParte(parte) {
+    if (typeof document === 'undefined' || !tieneTrabajo(parte)) return null;
+    if (!parte.puedeHacerAlbaran || !(parte.puedeHacerAlbaran.ok === true)) return null;
+    var boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'btn btn-secondary parte-salida-albaran';
+    boton.setAttribute('data-parte-albaran', String(parte.id));
+    boton.textContent = TEXTOS.hacerAlbaran;
+    boton.addEventListener('click', function () {
+      if (window.renderAppView) window.renderAppView('jobs-detail', { jobId: parte.jobId, altaAlbaran: { parteId: parte.id } });
+    });
+    return boton;
+  }
+  if (typeof window !== 'undefined') window.parteSalidaAlbaran = salidaAlbaranDelParte;
+
+  /** En el detalle, N5 va en el bloque de «Volver al trabajo», debajo. */
+  function atarHacerAlbaran(contenedor, parte) {
+    var bloque = contenedor.querySelector ? contenedor.querySelector('[data-parte-salida]') : null;
+    var boton = bloque && salidaAlbaranDelParte(parte);
+    if (boton) bloque.appendChild(boton);
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════════════
   // SCRUM-915b · DEL PARTE FIRMADO, AL PRESUPUESTO CON TODO PUESTO.
   //
   // Pedido por el fundador (20-nov-2026): «que de un parte se pueda crear un presupuesto y te lleve
@@ -1583,6 +1616,9 @@
     if (window.appUserRole !== 'admin') return false;
     if (window.appDocumentoSuelto !== 'factura') return false;
     if (!firmadoYSinFacturar(parte)) return false;
+    // SCRUM-1695 · ya en un albarán, el trabajo se factura por SU ALBARÁN: ofrecerlo también aquí serían dos
+    // facturas del mismo trabajo (SCRUM-1986), y ninguna se borra. Sin la clave, como siempre.
+    if (parte.situacionAlbaran === 'en_albaran') return false;
     return parte.invoiceId === null && parte.sinValorar === false;
   }
   if (typeof window !== 'undefined') window.partePuedeFacturarse = puedeFacturarse;
@@ -3010,6 +3046,7 @@
       return false;
     }
     atarSalidasAlTrabajo(contenedor, parte, o);
+    atarHacerAlbaran(contenedor, parte); // SCRUM-1695
     atarHacerPresupuesto(contenedor, parte, o);
     atarDescargarPdf(contenedor, parte); // SCRUM-1952
     atarHacerFactura(contenedor, parte, o); // SCRUM-1780

@@ -516,6 +516,12 @@ const NO_SE_CRUZAN = [
   { ficha: '2026-10-06-SCRUM-1215-hoja-facturar-lo-entregado.md', clase: 'compuesta',
     fichero: 'public/dashboard/js/jobDetailView.js',
     partes: ['Facturar lo entregado del albarán ', dato('{número}')], motivo: MOTIVO_DE_1215_HOJA },
+  { ficha: '2026-11-11-SCRUM-1695-albaran-de-este-parte.md', clase: 'compuesta',
+    fichero: 'public/dashboard/js/jobDetailView.js',
+    partes: ['Desde el parte ', dato('PT-2026-005')],
+    motivo: 'Lleva el número del parte detrás de la parte fija (`rotuloDesdeElParte`). Ejecutado el 23-dic-2026 '
+      + 'en el banco de vistas (`tests/scrum1695-pantalla-albaran-de-este-parte.test.mjs`): lo pintado es la '
+      + 'cita con el número de ese parte.' },
 ].map((d) => ({ ...d, texto: textoDe(d.partes) }));
 
 /** A partir de aquí un «dato» deja de ser un número, una fecha o un hueco, y es una frase. */

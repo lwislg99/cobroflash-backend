@@ -3513,6 +3513,8 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
 .detail-plega-cuerpo .detail-section { padding: 0; border-bottom: none; }
 .detail-plega-ayuda { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
 /* SCRUM-1184 · «Siguiente número: …» bajo la cabecera de «Nuevo albarán». Mismos tokens que las ayudas. */
+/* S2 · SCRUM-1695 · «Desde el parte PT-…» en la hoja de alta, con la letra de «Siguiente número». */
+.alb-origen-parte { margin: 4px 24px 0; font-size: 13px; color: var(--muted); }
 .alb-siguiente-numero { margin: 12px 24px 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* S4 · SCRUM-1421 · el envoltorio de la caja del estado de la firma en la ficha del albarán, y de
    lo que va en su sitio (el aviso de firma rechazada y el recordatorio de la copia). Sólo separa de
@@ -5492,6 +5494,8 @@ textarea.parte-linea-desc {
   background: var(--surface);
 }
 .parte-firma-dato { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+/* S2 · SCRUM-1695 · «Hacer albarán con este parte», debajo del primario de su bloque. */
+.parte-salida-albaran { width: 100%; margin-top: 12px; }
 .parte-salida-pdf { margin: 12px 0; }
 .parte-salida-pdf > .btn { width: 100%; min-height: 44px; }
 /* ══ fin S4 · SCRUM-1952 ══ */
@@ -7426,6 +7430,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
      presupuesto: el mismo tamaño y el mismo foco (medido a 1280: 36 px sin esto, 44 con). Regla propia y
      no un tercer miembro del `:is` de arriba, que es el selector que ancla 1762d ⑤. */
   .parte-lateral [data-parte-emision] { min-height: 44px; font-size: 15px; font-weight: 600; }
+  .parte-lateral .parte-salida-albaran { min-height: 44px; font-size: 15px; font-weight: 600; } /* SCRUM-1695 · gemela */
+  .parte-lateral .parte-salida-albaran:focus-visible { outline: none; box-shadow: var(--ring); }
   .parte-lateral [data-parte-emision]:focus-visible { outline: none; box-shadow: var(--ring); }
   .parte-lateral [data-parte-volver-al-trabajo].btn-primary { background: var(--brand-tint-ink); }
   .parte-lateral [data-parte-volver-al-trabajo].btn-primary:hover:not(:disabled) { background: var(--brand-ink); }
