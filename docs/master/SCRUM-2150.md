@@ -12,7 +12,7 @@ Un presupuesto aceptado y sin factura no estaba en «Tienes en juego»: salía d
 
 `GET /admin/metrics/home` manda un campo nuevo, `acceptedUninvoicedAmount`: lo aceptado sin facturar de los trabajos sin cerrar. **La pantalla todavía no lo usa** (es de S2): ninguna cifra que se vea cambia con esto.
 
-- Es la cifra del pie de Trabajos («{x} aceptado sin facturar», SCRUM-2032). Lo aceptado, lo facturado y el importe de referencia salen de las mismas funciones que la fila de la lista. `totalFacturadoDe` se muda de `jobs.routes.ts` a `facturasPorSuDocumento.ts`, sin cambios, para que haya una sola.
+- Es la cifra del pie de Trabajos («{x} aceptado sin facturar», SCRUM-2032). Lo aceptado, lo facturado y el importe de referencia salen de las mismas funciones que la fila de la lista. `totalFacturadoDe` se muda de `jobs.routes.ts` a `facturasPorSuDocumento.ts`, sin cambios, para que haya una sola; las dos mutaciones que la rompían (SCRUM-2016b y 2016c) se reanclan al fichero nuevo y siguen cayendo.
 - No se calcula llamando al router de Trabajos: SCRUM-982 prohíbe que exporte nada. Lo que se repite es juntar los presupuestos de cada trabajo y la resta. Que no diverjan lo fija la prueba, que pide las dos rutas reales sobre las mismas filas y pasa las de Trabajos por su función de pantalla.
 - `null` si hay dos monedas, como en Trabajos: no es un cero.
 - No corta en 200 trabajos. Con 200 o más, Trabajos no pinta su cifra y el Inicio sí tendrá la suya.
