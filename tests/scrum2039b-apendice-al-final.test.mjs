@@ -51,7 +51,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'scripts/conflicto-de-registro.mjs',
     de: 'if (tramos.length === 0 && ramas.length) {',
     a: 'if (false) {',
-    cae: '🔴 ① REAL 2173: los tres registros de #3877 y #3882, el mismo blob en rama, main y resultado → BIEN',
+    cae: '🔴 ① REAL 2173: los tres registros de los PR 3877 y 3882, el mismo blob en rama, main y resultado → BIEN',
   },
   {
     // SCRUM-2173 · Pasarse: dar por bueno todo resultado igual a main, trajera lo que trajera la rama.
@@ -332,7 +332,7 @@ test('① REAL: acab85622 (1956o rehecho) sale BIEN contra el main de aquel merg
 
 // #3877 y #3882 salían de ramas que entraron en main (#3867, #3866, #3864) con el registro ya escrito.
 // Se usan los commits de ESAS ramas, que están en main: los merges de #3877 y #3882 no lo están.
-test('🔴 ① REAL 2173: los tres registros de #3877 y #3882, el mismo blob en rama, main y resultado → BIEN', () => {
+test('🔴 ① REAL 2173: los tres registros de los PR 3877 y 3882, el mismo blob en rama, main y resultado → BIEN', () => {
   for (const [n, main, rama] of [
     [2134, '7efc6160f', 'c49c8765c'],
     [1748, '56788778e', '8ad2360ff'],
