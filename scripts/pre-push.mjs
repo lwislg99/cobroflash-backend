@@ -111,6 +111,13 @@ export const LOS_QUE_TUMBAN = [
     porque: 'una expresión nueva sobre texto escrito por una persona, sin clasificar' },
   { fichero: 'tests/scrum411-exports-inalcanzables.test.mjs', cayo: 1,
     porque: 'un módulo de dominio o un export al que no llega nadie desde las entradas' },
+  // SCRUM-2137 · Miran TODO el árbol, así que la tanda vecina de una rama no los corre. Su `cayo`, sobre los 7
+  // rojos de «build + tests» del 23-dic-2026. `scrum836` (2 de esos 7) NO entra: 124 de sus anclas están en
+  // `dist/`, y sin compilar cae. Qué se propone para él, en SCRUM-2137.md.
+  { fichero: 'tests/scrum262-telefonos-de-prueba.test.mjs', cayo: 1,
+    porque: 'un teléfono de prueba nuevo que podría ser el de una persona' },
+  { fichero: 'tests/scrum719-el-suelo-de-los-doce.test.mjs', cayo: 1,
+    porque: 'SCRUM-1395b: el veredicto de `censo:mudez` caducado (`npm run censo:mudez -- --escribir`)' },
 ];
 
 // El presupuesto que se midió (SCRUM-1933.md) es < 60 s en frío. El PLAZO del runner es más ancho, como
