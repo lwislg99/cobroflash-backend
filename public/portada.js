@@ -272,7 +272,7 @@
     '  gl_PointSize = max(1.0, uTam * (4.2 / z) * (0.62 + 0.46 * lu + 0.5 * punta) * (1.0 + 0.5 * f));',
     '  vA = uAlfa * mix(0.16 + 0.84 * lu, ' + (pequeno ? '0.07 + 0.05' : '0.16 + 0.14') + ' * onda, suelo) * (0.04 + 0.96 * escrito) * (1.0 - 0.35 * v) * (1.0 - 0.5 * f);',
     '  vA *= mix(1.0, smoothstep(2.7, 0.9, length(p.xz)), suelo);',
-    '  vC = mix(mix(vec3(0.97, 0.98, 0.98), vec3(0.275, 1.0, 0.651), ve), vec3(0.275, 1.0, 0.651), max(v * 0.8, suelo * 0.55));',
+    '  vC = mix(mix(vec3(0.97, 0.98, 0.98), vec3(0.133, 0.773, 0.369), ve), vec3(0.133, 0.773, 0.369), max(v * 0.8, suelo * 0.55));',
     '  vC = mix(vC, vec3(0.93, 1.0, 0.97), punta);',
     '}'
   ].join('\n');
@@ -318,7 +318,7 @@
         var x = d[i * 4], y = d[i * 4 + 1], z = d[i * 4 + 2], l = d[i * 4 + 3], ve = l > 1.5;
         var X = x * cy + z * sy, Z = -x * sy + z * cy, Y = y * cx - Z * sx; Z = y * sx + Z * cx;
         var q = 4.2 / (4.2 - Z) * e.esc * h / 2, t = Math.max(1, e.tam * (ve ? 1 : 0.6 + 0.4 * l));
-        g.globalAlpha = e.alfa * (y < -1.33 ? (pequeno ? 0.06 : 0.14) : ve ? 1 : 0.16 + 0.84 * l); g.fillStyle = ve || y < -1.33 ? '#46FFA6' : '#F7F8F8';
+        g.globalAlpha = e.alfa * (y < -1.33 ? (pequeno ? 0.06 : 0.14) : ve ? 1 : 0.16 + 0.84 * l); g.fillStyle = ve || y < -1.33 ? '#22c55e' : '#F7F8F8';
         g.fillRect((e.cx + 1) / 2 * w + X * q - t / 2, (1 - e.cy) / 2 * h - Y * q - t / 2, t, t);
       }
       g.globalAlpha = 1;

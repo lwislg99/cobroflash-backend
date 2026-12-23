@@ -130,14 +130,15 @@ test('SCRUM-505 · ✅ ④ los campos que el ticket nombra siguen SIN cubrir por
   // SCRUM-1569d · el inventario se re-midió el 21-oct-2026: el fundador decidió que estos dos se
   // anonimizan (SCRUM-1569 c.20142). Siguen en la lista —es el inventario del ticket— y aquí se
   // comprueba lo contrario: que SÍ están cubiertos.
-  const DECIDIDOS = new Set(['merchant.iban', 'merchant.bizumPhone']);
+  // SCRUM-2167 · y los dos del empleado, desde el 23-dic-2026: al suprimir la empresa también se tapan.
+  const DECIDIDOS = new Set(['merchant.iban', 'merchant.bizumPhone', 'teamMember.name', 'teamMember.email']);
 
   const cubiertos = [];
   for (const [modelo, campo] of DEL_TICKET) {
     const clave = `${modelo}.${campo}`;
     const cubierto = (CAMPOS_PERSONALES[modelo] ?? []).includes(campo);
     if (DECIDIDOS.has(clave)) {
-      assert.ok(cubierto, `🔴 «${clave}» se decidió anonimizar (SCRUM-1569 c.20142) y no está en CAMPOS_PERSONALES.`);
+      assert.ok(cubierto, `🔴 «${clave}» se decidió anonimizar (SCRUM-1569 c.20142 · SCRUM-2167) y no está en CAMPOS_PERSONALES.`);
       continue;
     }
     if (cubierto) cubiertos.push(clave);

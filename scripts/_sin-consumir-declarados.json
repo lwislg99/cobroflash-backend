@@ -44,7 +44,6 @@
     {"clave":"export · src/core/http/roleCapabilities.ts::ADMIN_ONLY_JOB_FIELDS","donde":"src/core/http/roleCapabilities.ts:90","carril":"S1","ticket":"SCRUM-1185"},
     {"clave":"export · src/core/validation/causaLineaEmitible.ts::esErrorCausaLineaNoEmitible","donde":"src/core/validation/causaLineaEmitible.ts:56","carril":"S1","ticket":"SCRUM-1185"},
     {"clave":"export · src/integrations/stripe.ts::stripeEnabled","donde":"src/integrations/stripe.ts:11","carril":"J2","ticket":"SCRUM-1185"},
-    {"clave":"export · src/integrations/whatsapp.ts::sendWhatsAppDocument","donde":"src/integrations/whatsapp.ts:873","carril":"S1","ticket":"SCRUM-1185"},
     {"clave":"export · src/integrations/whatsappTemplates.ts::buildPaymentConfirmation","donde":"src/integrations/whatsappTemplates.ts:183","carril":"J2","ticket":"SCRUM-1597","motivo":"J2 · SCRUM-1597: NO se retira. Por AST no la llama nada en src/ ni la hermana sendPaymentConfirmationInvoice, pero la usan tests que no son suyos: tres de whatsappTemplates.test.mjs (el de las 4 variables de todas, y los dos de la validación J7, donde es el fixture SIN botón del validador) y el BUILDERS de scrum931; y scripts/wa-prueba.mjs. Medido en docs/master/evidencias/SCRUM-1597/medir-builder.mjs"},
     {"clave":"export · src/modules/billing/domain/avisoBizumSinTelefono.ts::hayQueAvisar","donde":"src/modules/billing/domain/avisoBizumSinTelefono.ts:64","carril":"J2","ticket":"SCRUM-1185"},
     {"clave":"export · src/modules/billing/domain/cobros.service.ts::diasDeDeuda","donde":"src/modules/billing/domain/cobros.service.ts:157","carril":"J2","ticket":"SCRUM-1185"},
@@ -285,6 +284,7 @@
     {"clave":"ruta · GET /espera/:token/datos","motivo":"SCRUM-2063 ④ pantalla (S4): la consume el guion de la página /espera/:token (esperaPagina.ts la pone en sus datos; esperaNavegador.ts la lee tras subir una foto)"},
     {"clave":"ruta · GET /espera/:token/fotos/:n","motivo":"SCRUM-2063 ④ pantalla (S4): las miniaturas de la página /espera/:token (esperaPagina.ts y esperaNavegador.ts)"},
     {"clave":"ruta · POST /espera/:token/fotos","motivo":"SCRUM-2063 ④ pantalla (S4): «Añadir fotos» de la página /espera/:token (la foto se reduce en el navegador a 1600 px JPEG)"},
-    {"clave":"ruta · POST /espera/:token/urgente","motivo":"SCRUM-2063 ④ pantalla (S4): «Es urgente» + «Guardar» de la página /espera/:token"}
+    {"clave":"ruta · POST /espera/:token/urgente","motivo":"SCRUM-2063 ④ pantalla (S4): «Es urgente» + «Guardar» de la página /espera/:token"},
+    {"clave":"export · src/integrations/whatsapp.ts::sendWhatsAppDocument","motivo":"SCRUM-1688 (S1): conectada en src/modules/jobs/domain/parteWhatsApp.service.ts (manda el PDF del parte firmado dentro de la ventana de 24 h)"}
   ]
 }
