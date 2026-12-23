@@ -6,6 +6,7 @@
 // SCRUM-65 (albarán VALORADO): puede llevar precios — sigue SIN validez fiscal
 // (docs/legal/INVESTIGACION_ALBARANES.md §1.3). SCRUM-67: rotulación legal reforzada
 // en AMBOS modos (fechas de emisión Y entrega, receptor, referencia al Trabajo).
+import { textoIvaAlbaran, type IvaDeUnTipo } from '../domain/albaranIva'; // SCRUM-1668b
 import path from 'path';
 import fs from 'fs';
 import PDFDocument from 'pdfkit';
@@ -82,6 +83,7 @@ export async function generateAlbaranPdf(params: {
   fechaEntrega?: Date | null;
   lineas: AlbaranLinea[];
   totales: { base: number; cuota: number; total: number } | null; // solo en modo VALORADO
+  ivaPorTipo?: IvaDeUnTipo[] | null; // SCRUM-1668b · null = firmado sin la línea de IVA
   notas?: string | null;
   // SCRUM-593 (DOC-03) · el texto libre de CABECERA. El PIE ya existe aqui: es `notas`, y NO se
   // duplica con otro campo. Multilinea: PDFKit respeta los saltos en `doc.text`.
@@ -337,10 +339,11 @@ export async function generateAlbaranPdf(params: {
   doc.x = M;
   doc.moveDown(1);
 
-  // ── Totales orientativos (solo VALORADO) — base + total, SIN desglose de cuota ──
+  // ── Totales orientativos (solo VALORADO) — base, IVA por tipo (SCRUM-1668b) y total ──
   if (valorado && params.totales) {
     doc.font('Helvetica').fontSize(10).fillColor(BODY)
       .text(`Base: ${fmtMoney(params.totales.base)}`, M, doc.y, { width: W, align: 'right' });
+    for (const iva of params.ivaPorTipo ?? []) doc.text(textoIvaAlbaran(iva), M, doc.y, { width: W, align: 'right' });
     doc.font('Helvetica-Bold').fontSize(12).fillColor(INK)
       .text(`Total: ${fmtMoney(params.totales.total)}`, M, doc.y, { width: W, align: 'right' });
     doc.fillColor('#000').font('Helvetica').fontSize(9).fillColor(MUTED)

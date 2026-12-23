@@ -200,7 +200,8 @@ async function montarFiltros(rol) {
 // final. Cambio de exigencia por DECISIÓN del fundador: las seis de c.22098 siguen, con su cuenta.
 // SCRUM-2010 B1 (decision-2010-estados = «b», eventos.log 2026-12-11T07:03:38.048Z): cambio de exigencia
 // DECLARADO. «Sin agendar» y «Agendado» se ven «Por hacer» y dejan de ser pestañas sueltas.
-const PESTANAS = ['Por hacer 2', 'En curso 1', 'Terminado 1', 'Cerrado 1', 'Todos 4'];
+// SCRUM-2127b: cambio de exigencia DECLARADO. «Archivados» (T6, SCRUM-2006 c.23354) se añade la última, tras «Todos».
+const PESTANAS = ['Por hacer 2', 'En curso 1', 'Terminado 1', 'Cerrado 1', 'Todos 4', 'Archivados 0'];
 
 test('SCRUM-1725i ① · pestañas de ESTADO con contador para los tres roles: «Por hacer» + las cinco de la ficha + «Todos»', async () => {
   const roles = ['admin', 'tecnico', 'contable'];

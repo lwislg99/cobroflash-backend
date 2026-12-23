@@ -3138,6 +3138,11 @@
           guardarCampo(casilla.getAttribute('data-parte-campo'), casilla.value);
         };
         casilla.addEventListener('change', alCambiar);
+        // SCRUM-1754 · con la casilla VACÍA, «1e» o «-» no disparan `change` («» → «»): se quedaba escrito, sin
+        // guardar y sin decirlo. Sólo las numéricas: una hora a medias también da `badInput` y no tiene texto.
+        if (casilla.getAttribute('type') === 'number') casilla.addEventListener('blur', function () {
+          if (casilla.validity && casilla.validity.badInput) alCambiar();
+        });
         guardarLaCasilla[casilla.getAttribute('data-parte-campo')] = alCambiar;
       }(casillas[c]));
     }

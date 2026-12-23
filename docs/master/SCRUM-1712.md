@@ -67,3 +67,10 @@ El POST sin puerta es el rojo de ①. **Meta-guard** (`node scripts/meta-guard-m
 - **Con SCRUM-1707 (sin empujar, `s1-1707`, punta `965e56963`, que lleva debajo 1662):** medido con `git merge-tree --write-tree 9613bb864 965e56963`, sin tocar esa rama. **3 choques, los tres de UNIÓN**: la línea de `import … from roleCapabilities` en `albaranes.routes.ts` y en `jobs.routes.ts` (las dos ramas la amplían; se juntan los nombres y se quedan los `import` de 1707 debajo), y dos entradas contiguas del inventario de `scrum419` (se quedan las tres: 1662, 1707 y 1712). `roleCapabilities.ts` y `adminRouteDeclarations.ts` funden solos. Ninguno toca la lógica de la otra rama. Quien entre segundo resuelve uniendo y vuelve a pasar `scrum1712`, `scrum1707` y `scrum419`.
 
 **Sin medir:** Linux/CI (lo corre el check obligatorio con su banco desechable); en producción no se ha probado (el arreglo sólo existe en esta rama).
+
+---
+
+## SCRUM-1712 b · S0 · la regla entra en el máster (Parte S, S1)
+
+«Solo el jefe escribe los precios del albarán» queda escrita en `docs/YAQU_MASTER.md`, Parte S, S1. Las citas del
+fundador, en `docs/master/SCRUM-2147.md`.

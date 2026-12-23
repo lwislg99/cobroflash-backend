@@ -87,7 +87,8 @@ test('SCRUM-2009 ① · Trabajos abre en «Por hacer» (T1): delante, pulsada, y
     assert.deepEqual(alEntrar.pestanas,
       // SCRUM-2010 B1 (decision-2010-estados = «b»): cambio de exigencia DECLARADO. «Sin agendar» y
       // «Agendado» dejan de ser pestañas sueltas: los dos se ven «Por hacer» y caen en la de delante.
-      ['Por hacer 6', 'En curso 2', 'Terminado 1', 'Cerrado 1', 'Todos 8'],
+      // SCRUM-2127b: cambio de exigencia DECLARADO. «Archivados» se añade la última, tras «Todos».
+      ['Por hacer 6', 'En curso 2', 'Terminado 1', 'Cerrado 1', 'Todos 8', 'Archivados 0'],
       `🔴 (${rol}) la tira no es «Por hacer» + las cinco de la ficha + «Todos» al final, o no cuenta bien`);
     assert.deepEqual(alEntrar.pulsadas, ['Por hacer 6'], `🔴 (${rol}) al entrar no está pulsada «Por hacer», y solo ella`);
     assert.deepEqual([...alEntrar.filas].sort(), [...POR_HACER].sort(),
