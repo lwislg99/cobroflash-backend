@@ -50,3 +50,56 @@ Siete mutaciones nuevas en su catálogo.
 **GO del fundador** para subir y para ese cambio: «sube el 2154», escrito en la ventana del orquestador (transcripción
 `ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid `80684149-e2f1-4f4c-b0dc-0c4ee11041df`, 2026-12-23T21:15:13.739Z,
 origen humano), leído en su origen por S2. No incluye la línea de pasos.
+
+# SCRUM-2154b — ④ La hoja de cobro de la factura
+
+**Puesto:** S2 · **Rama:** `scrum-2154b-hoja-de-cobro-factura` (encima de la de ⑤) · 23-dic-2026
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `d34b95b16e641a405b6486a917be52a48d60e0b7` · 2026-12-23T22:11:14Z
+A9: comprobación → `tests/scrum285-censo-cobro-factura.test.mjs`
+Mutaciones: catálogo → `tests/scrum2154b-hoja-de-cobro.test.mjs`
+Mutaciones: catálogo → `tests/scrum1316l-medio-de-cobro-con-iva-10.test.mjs`
+
+**SIN SUBIR hasta tener el GO escrito del fundador: toca el cobro.**
+
+## Lo que cambia
+
+En la ficha de FACTURA, «Marcar como cobrada» abre una hoja (desde abajo en móvil, centrada en escritorio) con el importe,
+la fecha y el medio. Sustituye a la ventanita del navegador, y los dos campos ya no van sueltos en la página. El servidor
+no se toca y las rutas y los datos son los de siempre:
+
+- Importe igual al total: `PUT /admin/invoices/:id/status`, con medio y fecha solo si se dan. La fecha nace vacía.
+- Importe distinto: `POST /admin/invoices/:id/payment-anomaly`. La factura sigue pendiente; nunca se marca cobrada.
+- Si el servidor dice que no, el error sale en la hoja y no se pierde lo escrito. Doble toque: una petición.
+- Un justificante cobrado se deshace como antes, sin hoja.
+
+## Lo que cambia y conviene saber
+
+- **Cómo se lee el importe.** Antes «1.350,90» daba «Importe no válido.» y «1.350» se leía como 1,35 €. Ahora el punto de
+  millares se entiende: 1.350,90 € y 1.350 €.
+- Con un importe distinto se anota solo el importe: la fecha y el medio no viajan. Ya era así.
+- Un fallo de red ya no enseña el texto del navegador: «Error actualizando estado: inténtalo de nuevo».
+- La regla `.j1-prog ~ .detail-next > div > .form-group > .input` de SCRUM-1864 se queda sin uso. No se quita porque
+  `scrum1864` ② la exige.
+
+## Medido
+
+| qué | resultado |
+|---|---|
+| `scrum2154b` (① a ⑨; ⑨ en navegador, 390 y 1280) | 9 de 9 |
+| Mutaciones de `scrum2154b` y `scrum1316l` y «los campos no están en la hoja» contra 1316l y 1864 | mueren 10 de 10 |
+| Capturas: igual, distinto, no válido, IVA al 10 % y error, a 390 y 1280, antes y después | 20, sin desborde ni errores |
+
+La prueba ⑨ fallaba a veces a 1280 («43 px»): medía con la hoja a media animación de entrada. Ahora espera a que acabe.
+Banco: `docs/master/evidencias/SCRUM-2154/capturas-hoja.mjs` (servidor local de mentira). No medido: móvil real ni lector
+de pantalla.
+
+## Tres pruebas cambian
+
+`scrum1316l` y `scrum1864` abren la hoja antes de mirar, y nada más. `scrum1257-p8` suma a su censo los tres textos
+nuevos con la palabra «justificante» (de 10 a 13); los cinco de la regla 29, intactos. Autorizado: SCRUM-1656 c.24405.
+
+| aceptación | dónde se ve |
+|---|---|
+| Cobrar pregunta en una hoja propia, sin ventanita del navegador | `tests/scrum2154b-hoja-de-cobro.test.mjs` ① a ④ |
+| Visto en yaqu.app | NO HECHO → al servirse, S3 |
