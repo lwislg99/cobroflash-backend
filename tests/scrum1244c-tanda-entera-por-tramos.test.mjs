@@ -94,7 +94,8 @@ test('SCRUM-1244c · 🔴 un tramo que pasa del tope se para y sale CIEGO, no ve
   conBanco({ 'a.test.mjs': TARDA }, (b) => {
     const t = correr(b, ['--tramo', '1/1'], { TANDA_TRAMOS_TOPE_MS: '3000' });
     assert.equal(t.status, 2, t.out);
-    assert.match(t.out, /CIEGO · no cupo/);
+    // SCRUM-1710 · el tope que se dice es el que se APLICÓ: decía «540 s» tras parar a los 3.
+    assert.match(t.out, /CIEGO · no cupo en 3 s: se paró a los \d+ s/);
     assert.equal(correr(b, ['--resumen', '1']).status, 2);
   });
 });
@@ -157,3 +158,13 @@ test('SCRUM-1244c · el registro: cuentas que no suman, cancelados o cero tests 
   assert.match(registroDelTramo({ ...base, texto: tap('# tests 0\n# pass 0\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0') }).ciegos.join(), /cero tests/);
   assert.match(registroDelTramo({ ...base, texto: '' }).ciegos.join(), /sin recuento/);
 });
+
+// SCRUM-1710 · el mensaje vuelve a decir la constante y no el tope aplicado.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'scripts/tanda-entera-por-tramos.mjs',
+    de: 'no cupo en ${Math.round(tope / 1000)} s',
+    a: 'no cupo en ${Math.round(TOPE_MS / 1000)} s',
+    cae: 'SCRUM-1244c · 🔴 un tramo que pasa del tope se para y sale CIEGO, no verde',
+  },
+];
