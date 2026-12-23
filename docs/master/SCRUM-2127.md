@@ -89,7 +89,8 @@ A9: sin fallo que generalice — es la pantalla de una función nueva; las dos c
 
 ## Cambios de exigencia declarados
 
-- `scrum2009`, `scrum2010`, `scrum1725` y `guard:lista-trabajos-917` (A.4): la tira de pestañas gana «Archivados» al final. Igualdad exacta, como antes.
+- `scrum2009`, `scrum2010`, `scrum1725` y `guard:lista-trabajos-917` (A.4): la tira de pestañas gana «Archivados» al final.
+  Igualdad exacta, como antes. Firma del texto: SCRUM-2006 c.23354 (T6). OK del orquestador al cambio, 23-dic-2026.
 - `scrum2007*`: T5 vuelve a ser el texto entero; SCRUM-2007c dejó escrito que la frase volvía cuando archivar existiera.
 
 ## Medido
