@@ -175,8 +175,8 @@ async function fetchInvoiceDetail(id) {
     const waSt = String((invoice.waDelivery && invoice.waDelivery.status) || '').toLowerCase();
     const porWhatsApp = ['sent', 'delivered', 'read'].includes(waSt)
       || Boolean(invoice.envioDocumento && invoice.envioDocumento.whatsapp === 'enviado');
-    const porCorreo = invoice.correoEnviado === true;
-    const enviada = porWhatsApp || porCorreo;
+    const enviada = porWhatsApp || invoice.correoEnviado === true;
+    const porCorreo = enviada && invoice.correoEnviado === true;
     // Una rectificativa nace `paid` y la factura que corrige ya no se debe entera: de ninguna de las
     // dos se dice cuánto falta ni que se haya cobrado.
     const conRectificacion = invoice.type === 'R1'

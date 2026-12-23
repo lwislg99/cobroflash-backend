@@ -11,7 +11,7 @@ import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "const enviada = porWhatsApp || porCorreo;", a: "const enviada = porWhatsApp || porCorreo || st === 'paid';",
+  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: 'const enviada = porWhatsApp || invoice.correoEnviado === true;', a: "const enviada = porWhatsApp || invoice.correoEnviado === true || st === 'paid';",
     cae: 'SCRUM-2155 · factura cobrada que no consta enviada: «Enviada» NO sale hecha' },
   { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "const sinEnviar = porCobrar ? 'actual' : 'pendiente';", a: "const sinEnviar = 'actual';",
     cae: 'SCRUM-2155 · factura anulada: «Enviada» no es lo que toca ahora, y se dice que no hay que cobrarla' },
