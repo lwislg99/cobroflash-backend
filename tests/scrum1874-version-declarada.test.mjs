@@ -241,7 +241,7 @@ test('SCRUM-1874c · 🔴 la semana: cada registro se juzga con las abiertas de 
     entrar('scrum-30-a', 30, '# buena con la lista de entonces\n\nVersión: 1.1 (SCRUM-1835)\n');
     entrar('scrum-31-b', 31, '# cierra la 1.1\n\nVersión: 2.1\n', '2.1\n2.2\n');
     entrar('scrum-32-c', 32, '# nombra la 1.1 ya CERRADA\n\nVersión: 1.1 (SCRUM-1835)\n');
-    const ahora = new Date(g(dir, 'log', '-1', '--format=%cI', 'main').trim());
+    const ahora = new Date(g(dir, 'log', '-1', '--format=%cI', 'HEAD').trim());
     const filas = registrosDeLaSemana(dir, 'main', ahora);
     const de = (n) => filas.find((f) => f.fichero === `docs/master/SCRUM-${n}.md`);
     assert.deepEqual([30, 31, 32].map((n) => de(n)?.ok), [true, true, false], JSON.stringify(filas));
@@ -249,8 +249,15 @@ test('SCRUM-1874c · 🔴 la semana: cada registro se juzga con las abiertas de 
   } finally { tirar(dir); }
 
   const dias = porDia([{ dia: '2026-12-23', ok: true }, { dia: '2026-12-23', ok: false }, { dia: '2026-12-21', ok: true }], new Date('2026-12-23T09:00:00Z'));
-  assert.deepEqual(dias.map((d) => [d.dia, d.pct]), [['2026-12-17', null], ['2026-12-18', null], ['2026-12-19', null],
-    ['2026-12-20', null], ['2026-12-21', 100], ['2026-12-22', null], ['2026-12-23', 50]]);
+  assert.deepEqual(dias.map((d) => [d.dia, d.pct]), [
+    ['2026-12-17', null],
+    ['2026-12-18', null],
+    ['2026-12-19', null],
+    ['2026-12-20', null],
+    ['2026-12-21', 100],
+    ['2026-12-22', null],
+    ['2026-12-23', 50],
+  ]);
 });
 
 // ── C · el cotejo de ronda ─────────────────────────────────────────────────────────────────────
