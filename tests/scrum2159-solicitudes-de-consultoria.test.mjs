@@ -101,7 +101,7 @@ test.beforeEach(() => { tabla = [fila(1), fila(2), fila(3)]; fallo = null; });
 function cerrada(r) {
   assert.equal(r.status, 403, `🔴 lee las solicitudes: ${r.status}`);
   assert.equal(r.lecturas, 0, '🔴 el 403 llega DESPUÉS de leer la tabla');
-  assert.doesNotMatch(r.texto, /Persona|@example/, '🔴 el 403 lleva datos dentro');
+  assert.deepEqual([r.cuerpo.error, r.cuerpo.solicitudes], ['forbidden', undefined], '🔴 el 403 lleva las solicitudes dentro');
 }
 
 test('SCRUM-2159 · 🔴 el administrador normal de una empresa recibe 403 y no se lee nada', async () => {
