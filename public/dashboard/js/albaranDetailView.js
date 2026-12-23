@@ -711,7 +711,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       // «API 409…». El texto firmado (SCRUM-1673 c.21707) vive en `albaranAccion.js`, como en la
       // ficha del Trabajo: el mismo error dice lo mismo en las dos superficies que emiten.
       const sinLineas = typeof errorDeEmitirSinLineas === 'function' ? errorDeEmitirSinLineas(e?.data) : null;
-      setStatus('error', sinLineas || e?.data?.message || e.message);
+      setStatus('error', sinLineas || mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
       return;
     }
     await refrescar();
@@ -788,7 +788,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
         if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); await ofrecerCopiarEnlaceDeFirma(); return; }
       } catch (e) {
-        setStatus('error', e?.data?.message || e.message);
+        setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
         await ofrecerCopiarEnlaceDeFirma();
         return;
       }
@@ -832,7 +832,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         const motivos = e?.data?.motivos;
         setStatus('error', Array.isArray(motivos) && motivos.length
           ? motivos.join(' · ')
-          : (e?.data?.message || e.message));
+          : mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
         return;
       }
       // SCRUM-379 · el refresco va FUERA del `try` de la escritura, y por `refrescar` —nunca por
@@ -1004,7 +1004,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-whatsapp`, { method: 'POST' });
         if (waSendFailed(d)) { setStatus('error', d?.message || TEXTO_ERROR_GENERICO); return; }
       } catch (e) {
-        setStatus('error', e?.data?.message || e.message);
+        setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); // SCRUM-1233k
         return;
       }
       await refrescar();
