@@ -257,14 +257,18 @@ test('SCRUM-468 · CONTROL NEGATIVO: sigue sin ser una factura (regla 24)', () =
   const html = renderLineasAlbaran(LINEAS, 'VALORADO');
   const totales = calcAlbaranTotales(LINEAS);
 
-  // La cuota de IVA se CALCULA (calcAlbaranTotales la devuelve) y no se enseña, ni aquí ni en el
-  // PDF. Enseñarla es lo que convierte el papel en algo que parece una factura.
-  assert.ok(totales.cuota > 0, '🔴 fixture sin IVA: la ausencia de la cuota se probaría por vacío.');
+  // SCRUM-1668b · hasta el 23-dic-2026 este assert exigía que la cuota NO saliera. El fundador dijo que
+  // sí a cambiarlo, SOLO éste, sabiendo por qué estaba: tarjeta `iva-en-parte-1668` del panel,
+  // `eventos.log` línea 737 (2026-12-23T13:14:26Z); la línea, en SCRUM-1656 c.24117 punto 3.
+  // Ahora la cuota sale con su rótulo, y es la cifra del PDF: su mismo formateador, su mismo renglón.
+  assert.ok(totales.cuota > 0, '🔴 fixture sin IVA: el renglón se probaría por vacío.');
   assert.ok(
-    !html.includes(pdf.fmtMoney(totales.cuota)),
-    `🔴 LA PANTALLA ESTÁ ENSEÑANDO LA CUOTA DE IVA (${pdf.fmtMoney(totales.cuota)}). Un parte de ` +
-      'trabajo no desglosa IVA: eso es una factura, y aquí no hay serie fiscal que la sostenga.',
+    html.includes(`<p class="iva">IVA (21 %): ${pdf.fmtMoney(totales.cuota)}</p>`),
+    `🔴 LA PANTALLA NO DICE «IVA (21 %): ${pdf.fmtMoney(totales.cuota)}», o dice otra cifra que el PDF.`,
   );
+  for (const f of [FUENTE_PDF, 'src/modules/jobs/app/routes/albaranPublicVista.ts']) {
+    assert.match(leer(f), /textoIvaAlbaran\(iva\)/, `🔴 ${f} ya no escribe el renglón de IVA con \`textoIvaAlbaran\`: serían dos.`);
+  }
   assert.ok(!/\bCuota\b/i.test(html), '🔴 aparece un rótulo de cuota en la pantalla de firma.');
   assert.ok(!/\bqr\b/i.test(html) && !/<img/i.test(html), '🔴 hay QR en la pantalla de firma: eso es VeriFactu.');
   assert.ok(
