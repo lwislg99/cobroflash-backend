@@ -38,6 +38,16 @@ El 99,97 % de la aceptación salió con 261 corridas; con la de #3850 dentro sal
 **Tiempo:** una tanda son 2,8 s de mediana (la más lenta, 14,3 s). Repiten 29 de 262 corridas, con 1,13 tandas de media:
 unos 0,4 s de media por corrida, y unos 8,5 s si hacen falta las cuatro.
 
+## Cómo se reconoce el rojo falso si vuelve
+
+La línea del fallo trae `tandas: N` y los `faltan` de cada pasada de los dos brazos. Apunta a rojo falso si se cumplen las tres:
+
+- El único motivo es el cociente («no lo parte ni por 2»). Si alguna pasada CON pasa de 15, no es esto.
+- La pérdida del CON viene de unas pocas pasadas y otras están a 0. Con el módulo roto, el CON pierde parecido al SIN.
+- Relanzado una vez, sale verde. Si vuelve a caer, se trata como un fallo del módulo: no se relanza más.
+
+En los dos casos la corrida se añade a `pasadas.json` y se repite la simulación. No se toca el cociente ni el 15.
+
 ## Queda por ver
 
 La repetición real solo ocurre en el CI de Linux y en un runner rápido. Aquí se ha probado con pasadas dictadas: una tanda,
