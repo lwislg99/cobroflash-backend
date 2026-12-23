@@ -33,6 +33,7 @@ function caso(id, o = {}) {
       id, merchantId, quoteId: id, customerId: null, operarioId: null, assignedUserId: null, titulo: null,
       status: o.status ?? 'en_curso', scheduledAt: null, totalAceptado: o.aceptado ?? null,
       totalCobrado: String(o.cobrado ?? cobrado), createdAt: DIA, updatedAt: DIA,
+      archivedAt: null, // SCRUM-2127: la lista de Trabajos filtra por esta columna; la base la trae siempre
     },
     quote: {
       id, merchantId, quoteNumber: id, revision: 0, status: o.presupuesto ?? 'accepted', total: o.total ?? o.aceptado ?? '0',

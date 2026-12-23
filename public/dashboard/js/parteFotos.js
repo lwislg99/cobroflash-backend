@@ -34,7 +34,7 @@
   // del albarán (`ROTULOS_RAIL_ALBARAN.fotos`, SCRUM-302).
   var TEXTOS_FOTOS_DEL_PARTE = {
     titulo: 'Fotos', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23182 (nº48; reutiliza SCRUM-302)
-    hacerFoto: '📷 Hacer foto', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23182 (nº48)
+    hacerFoto: '📷 Hacer o elegir foto', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23478 (SCRUM-2045)
     queSeVe: '¿Qué se ve? (opcional)', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23182 (nº48)
     sinFotos: 'Aún no hay fotos.', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23182 (nº48)
   };
@@ -53,7 +53,7 @@
     confirmarQuitar: '¿Quitar esta foto del trabajo?', // APROBADO por delegación del fundador · SCRUM-1656 comentario 23245
   };
   // ── SCRUM-1981 · las fotos de un PRESUPUESTO. UNO nuevo (la pregunta de «Quitar»), firmado por el orquestador
-  // por delegación del fundador (SCRUM-1656 c.23308); el resto se reutiliza (título, «Hacer foto», vacío, «Quitar»).
+  // por delegación del fundador (SCRUM-1656 c.23308); el resto se reutiliza (título, «Hacer o elegir foto», vacío, «Quitar»).
   var TEXTOS_FOTOS_DEL_DOCUMENTO = {
     confirmarQuitarPresupuesto: '¿Quitar esta foto del presupuesto?', // APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23308)
   };
@@ -274,7 +274,7 @@
 
   /**
    * La sección «Fotos» del parte, como HTML (la compone `renderParte`).
-   *   · borrador: título, «📷 Hacer foto» y, si hay, la galería con su casilla de texto;
+   *   · borrador: título, «📷 Hacer o elegir foto» y, si hay, la galería con su casilla de texto;
    *   · firmado: la galería en solo lectura; sin fotos (o sin poder leerlas), no se pinta nada.
    */
   function pintarFotosHtml(parte, editable) {
@@ -426,13 +426,13 @@
 
   /**
    * La pestaña «Fotos» de la ficha del trabajo: arriba, si el servidor dice a dónde iría (`destino`),
-   * «📷 Hacer foto»; debajo, las fotos que cuelgan del TRABAJO («Del trabajo») y un grupo por parte (los más
+   * «📷 Hacer o elegir foto»; debajo, las fotos que cuelgan del TRABAJO («Del trabajo») y un grupo por parte (los más
    * recientes primero) con su número y su fecha. Vacío → «Aún no hay fotos.». Si la carga falla no se dice
    * «no hay»: la sección se queda sin lista (el vacío y el fallo no se confunden).
    *
    * SCRUM-1974 (literal del fundador, 8-dic: «las fotos no se pueden añadir ni eliminar en el trabajo
    * completo»): ya no es solo un escaparate.
-   *   · «Hacer foto» sube al parte en BORRADOR más reciente (`POST /admin/partes/:id/fotos`, la ruta de
+   *   · «Hacer o elegir foto» sube al parte en BORRADOR más reciente (`POST /admin/partes/:id/fotos`, la ruta de
    *     SCRUM-1938) y, si no hay ninguno, al trabajo (`POST /admin/jobs/:id/fotos`). Lo decide el servidor.
    *   · «Quitar», con las reglas de siempre: en un parte en borrador, la ruta de SCRUM-1945 (el servidor
    *     cierra con 409 si entretanto se firmó, y se DICE su frase); en un parte firmado, no se ofrece; las
@@ -440,7 +440,7 @@
    */
   /**
    * SCRUM-1981 · la sección «Fotos» de un DOCUMENTO (hoy, el presupuesto): `GET {url}` → `{ editable, fotos }`.
-   * Con `editable`, «📷 Hacer foto» (`POST {url}`) y «Quitar» bajo cada foto (`DELETE o.rutaQuitar(fotoId)`, con la
+   * Con `editable`, «📷 Hacer o elegir foto» (`POST {url}`) y «Quitar» bajo cada foto (`DELETE o.rutaQuitar(fotoId)`, con la
    * pregunta `o.confirmarQuitar`); sin él, solo la galería, y sin fotos no se pinta nada. El visor, el de
    * siempre. Si la carga falla no se pinta nada: el vacío y el fallo no se confunden. El candado es del
    * servidor (409); la pantalla solo deja de ofrecer lo que la contestaría.

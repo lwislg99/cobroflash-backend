@@ -361,28 +361,38 @@ export async function verifyMagicLink(token: string): Promise<string | null> {
 /**
  * Lo que pasa DESPUÉS de gastar un enlace (o su código, SCRUM-1894): activar al operario invitado y
  * crear la sesión de 30 días. Una sola copia para los dos caminos de entrada.
+ *
+ * SCRUM-2042 · `null` si el operario está SUSPENDIDO: no abre sesión ni deja de estarlo (decisión por
+ * delegación, SCRUM-1656 c.21978). La condición va en la escritura, y la escritura y la sesión en la
+ * misma transacción: `suspendTeamMember` escribe la MISMA fila antes de borrar las sesiones, así que
+ * una suspensión simultánea o llega antes (aquí no se admite) o llega después (y borra esta sesión).
  */
-async function abrirSesionDesde(session: { merchantId: number; teamMemberId: number | null }): Promise<string> {
-  // Si es invitación de team member, activar el miembro
-  if (session.teamMemberId) {
-    await prisma.teamMember.update({
-      where: { id: session.teamMemberId },
-      data: { status: 'active' },
-    });
+async function abrirSesionDesde(session: { merchantId: number; teamMemberId: number | null }): Promise<string | null> {
+  const { teamMemberId } = session;
+  const sessionToken = generateToken();
+  const data = {
+    merchantId: session.merchantId,
+    teamMemberId: teamMemberId ?? null,
+    token: sessionToken,
+    type: 'session',
+    expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+  };
+
+  if (!teamMemberId) {
+    await prisma.authSession.create({ data });
+    return sessionToken;
   }
 
-  const sessionToken = generateToken();
-  await prisma.authSession.create({
-    data: {
-      merchantId: session.merchantId,
-      teamMemberId: session.teamMemberId ?? null,
-      token: sessionToken,
-      type: 'session',
-      expiresAt: new Date(Date.now() + SESSION_TTL_MS),
-    },
+  return prisma.$transaction(async (tx) => {
+    // El invitado pasa a activo; para el que ya lo está, la escritura solo toma su fila.
+    const admitido = await tx.teamMember.updateMany({
+      where: { id: teamMemberId, merchantId: session.merchantId, status: { in: ['invited', 'active'] } },
+      data: { status: 'active' },
+    });
+    if (admitido.count !== 1) return null;
+    await tx.authSession.create({ data });
+    return sessionToken;
   });
-
-  return sessionToken;
 }
 
 export async function getSession(token: string) {
