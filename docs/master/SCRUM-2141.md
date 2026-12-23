@@ -65,6 +65,8 @@ No cambia `src/`, ninguna declaración de mutación ni el meta-guard, y lo que e
 ## Apéndice · 23-dic-2026 · el caso ② chocaba con SCRUM-2143 y dejó main en rojo
 
 **Medido contra:** `origin/main` = `5a14df7f956873c97c28f27e5bfc84c4261c808b` · 2026-12-23T11:58:53Z (cabecera `Date:` de `gh api -i zen`)
+A9: comprobación → `tests/scrum2141-precios-de-un-parte-en-albaran.test.mjs`
+Mutaciones: catálogo → `tests/scrum2141-precios-de-un-parte-en-albaran.test.mjs`
 
 El caso ② esperaba que «Partes por valorar» enseñara el parte que está en un albarán, cerrado por `en_albaran`.
 SCRUM-2143 lo quita de esa lista, por decisión del orquestador en su ticket. Las dos ramas iban en verde por separado y
