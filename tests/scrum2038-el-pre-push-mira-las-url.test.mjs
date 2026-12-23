@@ -7,20 +7,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { extraSinRepetir } from '../scripts/pre-push.mjs';
 
-const CAE = 'SCRUM-2038 · los cuatro del ticket y los dos medidos después corren en el pre-push';
-
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'scripts/pre-push.mjs',
     de: "'tests/scrum195-url-bd-sin-fuga.test.mjs'",
     a: "'tests/scrum1933-pre-push.test.mjs'",
-    cae: CAE,
+    cae: 'SCRUM-2038 · los cuatro del ticket y los dos medidos después corren en el pre-push',
   },
   {
     fichero: 'scripts/pre-push.mjs',
     de: "'tests/scrum414-url-a-mano.test.mjs'",
     a: "'tests/scrum1933-pre-push.test.mjs'",
-    cae: CAE,
+    cae: 'SCRUM-2038 · los cuatro del ticket y los dos medidos después corren en el pre-push',
   },
 ];
 

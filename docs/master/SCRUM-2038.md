@@ -43,11 +43,13 @@ pre-push entero y lo devuelve.
 | | paso 2 |
 |---|---|
 | antes, 27 ficheros | verde: no lo ve |
-| después, 31 ficheros | @@DESPUES@@ |
+| después, 31 ficheros | rojo: caen `scrum195` y `scrum414`, y dice dónde |
 
 ## El tiempo
 
-@@TIEMPO@@
+El paso 2 solo, cuatro pasadas seguidas en orden 27 · 31 · 31 · 27 ficheros: 58,9 · 40,9 · 37,0 · 37,4 s. Los cuatro nuevos no añaden
+tiempo que se distinga del ruido de la máquina, que hoy iba al 100 %. El pre-push entero dio entre 72 y 103 s en esas condiciones; en
+frío, SCRUM-2137 midió 36 s con 44 ficheros. No se ha tocado ningún plazo.
 
 | aceptación | dónde se ve |
 |---|---|
