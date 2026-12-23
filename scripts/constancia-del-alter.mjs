@@ -143,7 +143,7 @@ if (process.argv[1] && process.argv[1].endsWith('constancia-del-alter.mjs')) {
   });
   const { enEspera, deVerdad } = repartirFaltantes(faltan, espera.ficheros);
   if (enEspera.length) {
-    console.log('\n[constancia del ALTER] en `main`, sin publicar todavía (' + enEspera.length + '): '
+    console.log('\n[constancia del ALTER] mezcladas y sin publicar todavía (' + enEspera.length + '): '
       + enEspera.map((e) => e.columna + ' (' + e.fichero + ')').join(', '));
   }
   if (deVerdad.length === 0) {

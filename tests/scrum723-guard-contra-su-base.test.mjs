@@ -744,6 +744,9 @@ const INDIRECTAS_DECLARADAS = [
   // `main` AHORA que no esté publicado?». La pregunta al remoto con `ls-remote` UNA vez, la congela en
   // un sha y mide todo contra él. Corre en su workflow, no en la tanda. Lo retira quien retire el robot.
   'scripts/publicar-juntas.mjs',
+  // …y el vigía del despliegue, que ya está arriba por su `[rev-parse]`: ahora además nombra la rama con la
+  // que compara producción (`main`, o `publicado` el día que exista). Mismo motivo; lo retira quien retire aquél.
+  'scripts/vigilante-de-despliegue.mjs',
   // …y su test: repos SINTÉTICOS del temporal con su propio remoto; su `main` no es el de nadie.
   'tests/scrum2073b-publicar-juntas.test.mjs',
 ];
