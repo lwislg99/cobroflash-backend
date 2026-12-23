@@ -837,7 +837,7 @@ async function serializeJobDetail(job: any) {
   const partes = (await partesDelTrabajo(job)).map((p) => ({
     id: p.id, numero: p.numero, fecha: p.fecha, estado: p.estado,
     puedeEditarContenido: puedeEditarContenido(p.estado as EstadoParte),
-    puedeEditarPrecios: puedeEditarPrecios(p.estado as EstadoParte, p.invoiceId),
+    puedeEditarPrecios: puedeEditarPrecios(p.estado as EstadoParte, p.invoiceId, conAlbaran.has(p.id)), // SCRUM-2141
     invoiceId: p.invoiceId ?? null,
     sinValorar: lineasSinValorar(Array.isArray(p.lineas) ? (p.lineas as any[]) : []),
     ...datosDeAlbaranDelParte({ jobId: job.id, estado: p.estado, invoiceId: p.invoiceId }, conAlbaran.has(p.id)),

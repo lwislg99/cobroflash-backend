@@ -438,9 +438,14 @@ export function lineasSinValorar(lineas: readonly any[]): boolean {
 // SCRUM-1780i · desde SCRUM-1780c (B1, c.22252) facturar un parte escribe `invoiceId` y ya NO pone el
 // estado `facturado`: sin mirar `invoiceId`, un parte YA facturado seguía con los precios editables.
 // `invoiceId` es opcional para que quien no lo pase decida exactamente igual que antes.
+//
+// SCRUM-2141 · y los cierra también estar YA EN UN ALBARÁN: el albarán copió las líneas al nacer, y la
+// factura sale de él (SCRUM-1695), así que un precio cambiado después aquí no llega a ningún documento. El
+// motivo es un CÓDIGO, el mismo que da `puedeHacerAlbaran`: el texto, si algún día lo hay, es de la pantalla.
 export function puedeEditarPrecios(
   estado: EstadoParte,
   invoiceId?: number | null,
+  enAlbaran = false,
 ): { ok: boolean; motivo: string | null } {
   if (estado === 'facturado' || (invoiceId !== null && invoiceId !== undefined)) {
     return {
@@ -448,6 +453,7 @@ export function puedeEditarPrecios(
       motivo: 'el parte ya está facturado: los importes los fija la factura, y una factura emitida no se edita',
     };
   }
+  if (enAlbaran) return { ok: false, motivo: 'en_albaran' };
   return { ok: true, motivo: null };
 }
 

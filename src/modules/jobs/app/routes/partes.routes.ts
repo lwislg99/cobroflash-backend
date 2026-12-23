@@ -206,7 +206,7 @@ function serializeParteParaElTecnico(parte: any) {
     // Los dos candados VIAJAN RESUELTOS, con su motivo: la pantalla no vuelve a decidir la regla.
     // Dos sitios decidiendo lo mismo acaban discrepando, y el que se equivoca es el de la pantalla.
     puedeEditarContenido: puedeEditarContenido(parte.estado as EstadoParte),
-    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId),
+    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId, parte.enAlbaran === true),
   };
 }
 
@@ -230,14 +230,24 @@ function datosDeOficina(parte: any, rol: unknown): { invoiceId?: number | null; 
  * técnico las claves no le viajan (como `datosDeOficina`). Si no se puede leer, el parte se abre IGUAL y
  * sin las claves: la pantalla no ofrece el botón, nunca «no hay albarán».
  */
-async function datosDeAlbaran(req: any, parte: any): Promise<DatosDeAlbaranDelParte | Record<string, never>> {
-  if (!seesAllJobs(req.userRole)) return {};
+function datosDeAlbaran(parte: any): DatosDeAlbaranDelParte | Record<string, never> {
+  return typeof parte.enAlbaran === 'boolean' ? datosDeAlbaranDelParte(parte, parte.enAlbaran) : {};
+}
+
+/**
+ * SCRUM-2141 · los mismos partes con `enAlbaran` leído (UNA consulta para todos). De ahí salen las claves de
+ * `datosDeAlbaran` y el candado de los precios de los dos serializadores. Sólo para la oficina. Si la lectura
+ * falla, los partes vuelven SIN la marca: se pueden abrir, y quien cierra la escritura es el PATCH, que
+ * vuelve a mirar por su cuenta y sin poder mirar no escribe.
+ */
+async function conSuAlbaran(req: any, partes: any[]): Promise<any[]> {
+  if (!seesAllJobs(req.userRole) || partes.length === 0) return partes;
   try {
-    const conAlbaran = await partesEnAlbaran(prisma, req.merchantId, [parte.id]);
-    return datosDeAlbaranDelParte(parte, conAlbaran.has(parte.id));
+    const conAlbaran = await partesEnAlbaran(prisma, req.merchantId, partes.map((p) => p.id));
+    return partes.map((p) => ({ ...p, enAlbaran: conAlbaran.has(p.id) }));
   } catch (e: any) {
     console.error('[partes] albarán del parte:', e?.message || e);
-    return {};
+    return partes;
   }
 }
 
@@ -304,7 +314,7 @@ function serializeParteParaLaOficina(parte: any) {
     sinValorar,
     totalBase: Math.round(base * 100) / 100,
     puedeEditarContenido: puedeEditarContenido(parte.estado as EstadoParte),
-    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId),
+    puedeEditarPrecios: puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId, parte.enAlbaran === true),
     invoiceId: parte.invoiceId ?? null, // SCRUM-1780i (oficina)
   };
 }
@@ -375,11 +385,11 @@ router.get('/', async (req: any, res) => {
       });
       where.jobId = { in: suyos.map((j) => j.id) };
     }
-    const partes = await prisma.parteTrabajo.findMany({
+    const partes = await conSuAlbaran(req, await prisma.parteTrabajo.findMany({
       where,
       orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
       take: 200,
-    });
+    }));
     return res.json({ partes: partes.map((p) => ({ ...serializeParteParaElTecnico(p), ...datosDeOficina(p, req.userRole) })) });
   } catch (err: any) {
     console.error('[GET /admin/partes]', err?.message || err);
@@ -396,11 +406,11 @@ router.get('/', async (req: any, res) => {
 // que abrir los partes uno a uno para descubrir cuál está firmado y sin precios.
 router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) => {
   try {
-    const partes = await prisma.parteTrabajo.findMany({
+    const partes = await conSuAlbaran(req, await prisma.parteTrabajo.findMany({
       where: { merchantId: req.merchantId, estado: 'firmado' },
       orderBy: [{ firmadoAt: 'desc' }, { id: 'desc' }],
       take: 200,
-    });
+    }));
     // SCRUM-1691 · la fila trae el cliente, como al abrir el parte (`findParte`): sin esto llegaba `null`
     // y la pantalla pintaba «—».
     const nombres = await nombresDeClientes(req.merchantId, partes.map((p) => p.customerId));
@@ -429,7 +439,8 @@ router.get('/:id/oficina', requireRole('admin'), async (req: any, res) => {
     if (!found.ok) {
       return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
     }
-    return res.json({ ...serializeParteParaLaOficina(found.parte), ...await datosDeAlbaran(req, found.parte) });
+    const [parte] = await conSuAlbaran(req, [found.parte]);
+    return res.json({ ...serializeParteParaLaOficina(parte), ...datosDeAlbaran(parte) });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id/oficina]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -659,7 +670,8 @@ router.get('/:id', async (req: any, res) => {
         console.error('[GET /admin/partes/:id] firmas:', e?.message || e);
         return null;
       });
-    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...await datosDeAlbaran(req, found.parte), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas });
+    const [conAlbaran] = await conSuAlbaran(req, [found.parte]); // SCRUM-1695 · SCRUM-2141
+    return res.json({ ...serializeParteParaElTecnico(conAlbaran), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -772,6 +784,15 @@ router.patch('/:id', async (req: any, res) => {
         grupo: permiso.grupo,
         message: permiso.motivo,
       });
+    }
+    // SCRUM-2141 · con precios en la petición se mira además si el parte ya está en un albarán, y se rechaza
+    // ENTERA igual que arriba. Sin red a propósito: si no se puede leer, la petición falla y no se escribe nada.
+    if (pedidos.includes('precios')) {
+      const enAlbaran = (await partesEnAlbaran(prisma, req.merchantId, [parte.id])).has(parte.id);
+      const precios = puedeEditarPrecios(parte.estado as EstadoParte, parte.invoiceId, enAlbaran);
+      if (!precios.ok) {
+        return res.status(409).json({ error: 'parte_locked', campo: 'precios', grupo: 'precios', message: precios.motivo });
+      }
     }
 
     const data: any = {};
@@ -889,6 +910,7 @@ router.patch('/:id', async (req: any, res) => {
     if (Object.keys(data).length === 0) return res.json(serializeParteParaElTecnico(parte));
 
     const updated = await prisma.parteTrabajo.update({ where: { id: parte.id }, data });
+    const [visto] = await conSuAlbaran(req, [updated]);
 
     // 🔴 QUIÉN PREGUNTA DECIDE QUÉ SE DEVUELVE, y la condición es el ROL, no lo que venga en el
     // cuerpo. Con `admin` va la vista de oficina —el jefe tiene que VER lo que acaba de escribir,
@@ -899,7 +921,7 @@ router.patch('/:id', async (req: any, res) => {
     // elige él.
     return res.json(
       seesAllJobs(req.userRole)
-        ? { ...serializeParteParaLaOficina(updated), ...await datosDeAlbaran(req, updated) } // SCRUM-1695
+        ? { ...serializeParteParaLaOficina(visto), ...datosDeAlbaran(visto) } // SCRUM-1695
         : serializeParteParaElTecnico(updated),
     );
   } catch (err: any) {

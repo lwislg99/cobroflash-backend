@@ -206,7 +206,9 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
   // viaja resuelto (`puedeEditarPrecios`): la pantalla no vuelve a decidir la regla — dos sitios
   // decidiendo lo mismo acaban discrepando, y el que se equivoca es el de la pantalla.
   const editable = !!(parte.puedeEditarPrecios && parte.puedeEditarPrecios.ok);
-  if (!editable) {
+  // SCRUM-2141 · cerrado por estar en un albarán no es «ya está facturado»: ahí ese aviso sería falso.
+  const enAlbaran = !!parte.puedeEditarPrecios && parte.puedeEditarPrecios.motivo === 'en_albaran';
+  if (!editable && !enAlbaran) {
     const aviso = document.createElement('p');
     aviso.className = 'alert';
     aviso.textContent = 'Este parte ya está facturado: sus precios no se tocan. '
