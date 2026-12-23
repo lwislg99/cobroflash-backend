@@ -241,11 +241,12 @@ test('SCRUM-1874c · 🔴 la semana: cada registro se juzga con las abiertas de 
     entrar('scrum-30-a', 30, '# buena con la lista de entonces\n\nVersión: 1.1 (SCRUM-1835)\n');
     entrar('scrum-31-b', 31, '# cierra la 1.1\n\nVersión: 2.1\n', '2.1\n2.2\n');
     entrar('scrum-32-c', 32, '# nombra la 1.1 ya CERRADA\n\nVersión: 1.1 (SCRUM-1835)\n');
+    const punta = g(dir, 'rev-parse', 'HEAD').trim(); // un SHA, como el que le pasa `--semana`
     const ahora = new Date(g(dir, 'log', '-1', '--format=%cI', 'HEAD').trim());
-    const filas = registrosDeLaSemana(dir, 'main', ahora);
+    const filas = registrosDeLaSemana(dir, punta, ahora);
     const de = (n) => filas.find((f) => f.fichero === `docs/master/SCRUM-${n}.md`);
     assert.deepEqual([30, 31, 32].map((n) => de(n)?.ok), [true, true, false], JSON.stringify(filas));
-    assert.equal(registrosDeLaSemana(dir, 'main', new Date(ahora.getTime() + 8 * 86400000)).length, 0, 'contó registros de fuera de la ventana');
+    assert.equal(registrosDeLaSemana(dir, punta, new Date(ahora.getTime() + 8 * 86400000)).length, 0, 'contó registros de fuera de la ventana');
   } finally { tirar(dir); }
 
   const dias = porDia([{ dia: '2026-12-23', ok: true }, { dia: '2026-12-23', ok: false }, { dia: '2026-12-21', ok: true }], new Date('2026-12-23T09:00:00Z'));

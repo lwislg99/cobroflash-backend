@@ -156,7 +156,7 @@ juzga con la lista de hoy). Las 7 VIVAS, cada una tumba su caso;
 Mutaciones: catálogo → tests/scrum1874-version-declarada.test.mjs
 
 Antes de empujar cayeron dos por el test nuevo, y se curó el test: `scrum710b` (un array con números en la misma línea; ahora uno
-por línea) y `scrum723` (preguntaba la fecha a `main` por su nombre; ahora a `HEAD`).
+por línea) y `scrum723` (medía contra `main` por su nombre; ahora contra un SHA, como en el uso real).
 
 **Pendiente, de otros carriles:**
 
