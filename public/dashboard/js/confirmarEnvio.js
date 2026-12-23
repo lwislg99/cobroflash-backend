@@ -38,6 +38,13 @@ const CONFIRMAR_ENVIO_TEXTOS = Object.freeze({
   cancelar: 'Cancelar', // L4 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
 });
 
+// SCRUM-1748 · la otra pregunta de esta pieza: antes de EMITIR un albarán (no manda nada a nadie).
+const CONFIRMAR_EMISION_TEXTOS = Object.freeze({
+  aviso: 'Al emitir el albarán, los datos del cliente quedan fijos en el documento.', // APROBADO por el orquestador, SCRUM-1656 c.24236
+  seguir: 'Emitir albarán', // APROBADO por el orquestador, SCRUM-1656 c.24236
+  cancelar: 'Cancelar', // APROBADO por el orquestador, SCRUM-1656 c.24236
+});
+
 function textoLimpio(v) {
   return typeof v === 'string' ? v.trim() : (typeof v === 'number' ? String(v) : '');
 }
@@ -88,16 +95,38 @@ function fraseDeEnvio(datos) {
 function confirmarEnvio(datos) {
   const d = datos || {};
   const frase = fraseDeEnvio(d);
+  if (!frase) return Promise.resolve(false);
+  return preguntarJuntoA({
+    junto: d.junto, donde: d.donde, antes: d.antes, frase: frase, marca: 'data-confirmar-envio',
+    seguir: CONFIRMAR_ENVIO_TEXTOS.enviar, marcaSeguir: 'data-confirmar-envio-enviar', cancelar: CONFIRMAR_ENVIO_TEXTOS.cancelar,
+  });
+}
+
+/**
+ * SCRUM-1748 · Pregunta ANTES de emitir un albarán: resuelve `true` solo si se pulsa «Emitir albarán».
+ * Emitir fija los datos del cliente en el documento, y dos sitios lo hacían con un solo toque.
+ *   datos = { junto, donde? }, como en `confirmarEnvio`.
+ */
+function confirmarEmision(datos) {
+  const d = datos || {};
+  return preguntarJuntoA({
+    junto: d.junto, donde: d.donde, frase: CONFIRMAR_EMISION_TEXTOS.aviso, marca: 'data-confirmar-emision',
+    seguir: CONFIRMAR_EMISION_TEXTOS.seguir, marcaSeguir: 'data-confirmar-emision-seguir', cancelar: CONFIRMAR_EMISION_TEXTOS.cancelar,
+  });
+}
+
+/** La caja, una sola para las dos preguntas. `false` sin pintar nada si no hay dónde o ya hay una abierta. */
+function preguntarJuntoA(d) {
   const junto = d.junto;
   const donde = d.donde || junto;
-  if (!frase || !junto || !donde || !donde.parentNode) return Promise.resolve(false);
+  if (!junto || !donde || !donde.parentNode) return Promise.resolve(false);
   if (junto.dataset && junto.dataset.confirmandoEnvio === '1') return Promise.resolve(false);
   const doc = junto.ownerDocument || document;
 
   return new Promise(function (resolve) {
     const caja = doc.createElement('div');
     caja.className = 'alert info';
-    caja.setAttribute('data-confirmar-envio', '');
+    caja.setAttribute(d.marca, '');
     caja.setAttribute('role', 'group');
     if (textoLimpio(d.antes)) {
       const pAntes = doc.createElement('p');
@@ -105,21 +134,21 @@ function confirmarEnvio(datos) {
       caja.appendChild(pAntes);
     }
     const p = doc.createElement('p');
-    p.setAttribute('data-confirmar-envio-frase', '');
-    p.textContent = frase;
+    p.setAttribute(d.marca + '-frase', '');
+    p.textContent = d.frase;
     caja.appendChild(p);
     const fila = doc.createElement('div');
     fila.className = 'alb-confirmar-fila';
     const enviar = doc.createElement('button');
     enviar.type = 'button';
     enviar.className = 'btn-primary';
-    enviar.setAttribute('data-confirmar-envio-enviar', '');
-    enviar.textContent = CONFIRMAR_ENVIO_TEXTOS.enviar;
+    enviar.setAttribute(d.marcaSeguir, '');
+    enviar.textContent = d.seguir;
     const cancelar = doc.createElement('button');
     cancelar.type = 'button';
     cancelar.className = 'btn-ghost';
-    cancelar.setAttribute('data-confirmar-envio-cancelar', '');
-    cancelar.textContent = CONFIRMAR_ENVIO_TEXTOS.cancelar;
+    cancelar.setAttribute(d.marca + '-cancelar', '');
+    cancelar.textContent = d.cancelar;
     fila.appendChild(enviar);
     fila.appendChild(cancelar);
     caja.appendChild(fila);
@@ -184,7 +213,11 @@ if (typeof window !== 'undefined') {
   window.fraseDeEnvio = fraseDeEnvio;
   window.numeroDeWhatsApp = numeroDeWhatsApp;
   window.confirmarEnvio = confirmarEnvio;
+  window.confirmarEmision = confirmarEmision; // SCRUM-1748 · la ficha del albarán y la del trabajo
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { SIN_TELEFONO_TEXTOS, avisoSinTelefono, CONFIRMAR_ENVIO_TEXTOS, fraseDeEnvio, numeroDeWhatsApp, confirmarEnvio };
+  module.exports = {
+    SIN_TELEFONO_TEXTOS, avisoSinTelefono, CONFIRMAR_ENVIO_TEXTOS, fraseDeEnvio, numeroDeWhatsApp, confirmarEnvio,
+    CONFIRMAR_EMISION_TEXTOS, confirmarEmision,
+  };
 }
