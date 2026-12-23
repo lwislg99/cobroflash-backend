@@ -219,12 +219,13 @@ function conPrismaDeMentira() {
   const registro = path.join(dir, 'registro.mjs');
   fs.writeFileSync(registro,
     `import { register } from 'node:module';\nregister(${JSON.stringify(pathToFileURL(ganchos).href)});\n`);
-  return { dir, argsDeNode: ['--import', pathToFileURL(registro).href] };
+  return ['--import', pathToFileURL(registro).href];
 }
 
 test('scrum1887: CONTROL — el Prisma de mentira se carga y pone claves al importarse, como el de verdad', () => {
   // Sin esto, un gancho que no engancha daría verde al caso de abajo.
-  const { dir, argsDeNode } = conPrismaDeMentira();
+  const argsDeNode = conPrismaDeMentira();
+  const dir = temporal('scrum1887-caso-');
   const sonda = path.join(dir, 'sonda.mjs');
   fs.writeFileSync(sonda, "import '@prisma/client';\nconsole.log(new URL(process.env.DATABASE_URL_TESTS).pathname);\n");
   const env = { ...process.env };
@@ -235,7 +236,7 @@ test('scrum1887: CONTROL — el Prisma de mentira se carga y pone claves al impo
 });
 
 test('scrum1887: el `.env` que Prisma carga al importarse NO hace aparecer una credencial que nadie declaró', () => {
-  const { argsDeNode } = conPrismaDeMentira();
+  const argsDeNode = conPrismaDeMentira();
   const { code, salida } = correrCli(['estado'], {}, argsDeNode);
   assert.doesNotMatch(salida, /PRISMA-FALSO/, '🔴 el CLI siguió adelante con una clave que puso Prisma');
   assert.match(salida, /falta DATABASE_URL_TESTS/);
@@ -244,7 +245,8 @@ test('scrum1887: el `.env` que Prisma carga al importarse NO hace aparecer una c
 
 test('scrum1887: `YAQU_ENV_FILE` gana al `.env` que carga Prisma: el cliente se abre contra la base DECLARADA', () => {
   // Si gana el otro, `estado` y `tomar` van a una base que no es la que se pidió, y sin decirlo.
-  const { dir, argsDeNode } = conPrismaDeMentira();
+  const argsDeNode = conPrismaDeMentira();
+  const dir = temporal('scrum1887-caso-');
   const fichero = path.join(dir, 'credenciales.txt');
   fs.writeFileSync(fichero, `DATABASE_URL_STAGING=${urlQuePasaElGuard('declarada_test')}\n`);
   const { code, salida } = correrCli(['estado', '--base', 'staging'], { YAQU_ENV_FILE: fichero }, argsDeNode);
