@@ -304,6 +304,14 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
   guardar.textContent = 'Guardar precios';
   card.appendChild(guardar);
 
+  // SCRUM-1695 · N5, «tras valorar»: con los precios puestos, el parte puede dar su albarán. Es la MISMA
+  // pieza que en el parte (`window.parteSalidaAlbaran`), y si se puede lo dice el servidor. Los dos datos
+  // vienen en la respuesta del PATCH, así que aparece al quedar guardado el último precio.
+  const salidaAlbaran = parte.sinValorar === false && typeof window.parteSalidaAlbaran === 'function'
+    ? window.parteSalidaAlbaran(parte)
+    : null;
+  if (salidaAlbaran) card.appendChild(salidaAlbaran);
+
   // SCRUM-1899 P1 · EL ÚLTIMO TRAMO DEL CAMINO: con los precios puestos, la factura sale AQUÍ. Es la
   // MISMA pieza que en el parte y en su fila (`window.parteSalidaFactura`, parteDetailView.js, SCRUM-1780):
   // su regla fail-closed, su rótulo y su confirmación antes de emitir. Esta vista trae todo lo que la regla

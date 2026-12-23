@@ -681,6 +681,10 @@ const ALB_CREAR_COPY = {
   presupuesto_sin_lineas: 'El presupuesto no tiene ninguna línea que se pueda entregar.',
 };
 
+// SCRUM-1695 · N13, de dónde salen las líneas del albarán que se va a crear.
+// APROBADO por el fundador el 11-nov-2026 (SCRUM-1686 comentario 21471)
+const rotuloDesdeElParte = (numero) => `Desde el parte ${numero}`;
+
 function decidirAperturaAlbaran({ modoValoracion, tieneQuote, quoteLeido, lineasQuote }) {
   // VALORADO: `validarLineas` EXIGE precio en todas las líneas y las del presupuesto llegan sin él
   // (decisión del fundador, «sin los precios»), así que prellenar aquí daría un 400 al guardar.
@@ -773,7 +777,8 @@ function lineasDeQuoteParaAlbaran(lines) {
 
 /**
  * @param altaAlbaran SCRUM-606 (ALB-01) · `{quoteId}` cuando se llega desde el buscador de «Nuevo
- *   albarán» de la pestaña Albaranes, `null` en todas las demás navegaciones. Es un argumento de
+ *   albarán» de la pestaña Albaranes, `{parteId}` cuando se llega de «Hacer albarán con este parte»
+ *   (SCRUM-1695), `null` en todas las demás navegaciones. Es un argumento de
  *   UN SOLO USO (no vive en `appState`), y lo único que hace es abrir aquí la hoja de alta que ya
  *   existe — no crea nada por su cuenta ni cambia lo que se pinta.
  */
@@ -2598,7 +2603,16 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
    * Es exactamente el defecto que SCRUM-366 documentó en este fichero: lo que no se puede nombrar
    * se reescribe distinto. Por eso el alta se nombra UNA vez y los dos botones la llaman.
    */
-  async function abrirAltaAlbaran(modoValoracion) {
+  async function abrirAltaAlbaran(modoValoracion, parteId) {
+    // SCRUM-1695 · con un parte ELEGIDO, el albarán sale de ÉSE y no del último: el alta manda su id y las
+    // líneas, los precios y si se puede los decide el servidor. Si no está en este trabajo no se abre
+    // nada: seguir por el camino de abajo crearía el albarán de otro parte.
+    if (parteId !== undefined) {
+      const parteElegido = (Array.isArray(job.partes) ? job.partes : []).find((p) => p && p.id === parteId);
+      if (!parteElegido) return;
+      openAlbCrearSheet({ lineas: [], descartadas: 0, motivo: null, desdeParte: parteElegido, parteId }, modoValoracion);
+      return;
+    }
     // SCRUM-1740 (c.21982) · con el último parte FIRMADO, las líneas las pone el SERVIDOR: la hoja
     // se abre sin prellenar desde el presupuesto, para que el POST salga SIN `lineas` (con ellas no
     // precarga). Sigue sin crearse nada hasta guardar (SCRUM-303).
@@ -2748,9 +2762,18 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       siguienteEl.hidden = false;
     }).catch(() => {});
 
+    // SCRUM-1695 · N13: la hoja se abre en blanco porque las líneas las pone el servidor; esto dice cuáles.
+    const origenEl = document.createElement('p');
+    origenEl.className = 'alb-origen-parte';
+    origenEl.hidden = !(decision.desdeParte && decision.desdeParte.numero);
+    if (!origenEl.hidden) {
+      origenEl.setAttribute('data-alb-origen-parte', String(decision.desdeParte.id));
+      origenEl.textContent = rotuloDesdeElParte(decision.desdeParte.numero);
+    }
+
     const bodyEl = document.createElement('div');
     bodyEl.className = 'modal-body';
-    modal.append(header, siguienteEl, errEl, avisoEl, bodyEl);
+    modal.append(header, siguienteEl, origenEl, errEl, avisoEl, bodyEl);
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
 
@@ -2807,6 +2830,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       ? crypto.randomUUID()
       : `alb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
     function crearAlbaran(cuerpo) {
+      // SCRUM-1695 · en el único POST, para que valga con los dos botones y también con líneas propias.
+      if (decision.parteId) cuerpo.parteId = decision.parteId;
       return apiRequest(`/admin/jobs/${job.id}/albaranes`, {
         method: 'POST',
         body: JSON.stringify({ ...cuerpo, claveIdempotencia: claveAlta }),
@@ -3569,7 +3594,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // Así que el presupuesto elegido y el del prellenado son el mismo por construcción. Si el
   // Trabajo no tuviera ninguno, `decidirAperturaAlbaran` ya lo dice con su texto aprobado.
   if (altaAlbaran && typeof abrirAltaAlbaran === 'function') {
-    abrirAltaAlbaran('SIN_VALORAR');
+    abrirAltaAlbaran('SIN_VALORAR', altaAlbaran.parteId); // SCRUM-1695: con `parteId`, de ESE parte
   }
 }
 
