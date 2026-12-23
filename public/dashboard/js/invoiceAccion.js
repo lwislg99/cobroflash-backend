@@ -52,8 +52,13 @@ function estadoDeFactura(invoice) {
 function ctxAccionesFactura(invoice) {
   const hayCharge = !!(invoice && invoice.chargeId);
   const bizumDisponible = hayCharge && (typeof window !== 'undefined' && window.appBizumManualEnabled === true);
+  // SCRUM-2155 · por dónde se le puede mandar. Si hay número lo dice el servidor (móvil o fijo); si el dato no
+  // llega (un servidor anterior), queda el criterio de siempre, `phone`.
+  const c = (invoice && invoice.customer) || {};
   return {
     hayCharge,
+    'cliente-con-telefono': typeof c.tieneNumeroDeContacto === 'boolean' ? c.tieneNumeroDeContacto : !!c.phone,
+    'cliente-con-correo': !!c.email,
     'bizum-disponible': bizumDisponible,
     'bizum-no-disponible': !bizumDisponible,
   };
@@ -67,9 +72,22 @@ function ctxAccionesFactura(invoice) {
  */
 function destinoDeAccionFactura(id, invoice) {
   const registro = (typeof window !== 'undefined' && window.INVOICE_ACTION_REGISTRY) || [];
-  const accion = registro.find((a) => a.id === id);
+  // SCRUM-2155 · sin teléfono y con correo, lo que se puede hacer va a la vista y lo que no, al «⋮»: los dos
+  // envíos se cambian el sitio. La ley (dos secundarias) se cumple igual, porque es un cambio uno por uno.
+  const alReves = { btnEmail: 'btnWhatsApp', btnWhatsApp: 'btnEmail' };
+  const c = ctxAccionesFactura(invoice);
+  const fila = alReves[id] && !c['cliente-con-telefono'] && c['cliente-con-correo'] ? alReves[id] : id;
+  const accion = registro.find((a) => a.id === fila);
   if (!accion || typeof window === 'undefined' || typeof window.destinoEfectivo !== 'function') return 'oculta';
   return window.destinoEfectivo(accion, estadoDeFactura(invoice), ctxAccionesFactura(invoice));
+}
+
+/** SCRUM-2155 · ¿se le mandaría por WhatsApp en este estado, pero el cliente no tiene teléfono? */
+function faltaTelefonoParaEnviar(invoice) {
+  const registro = (typeof window !== 'undefined' && window.INVOICE_ACTION_REGISTRY) || [];
+  const wa = registro.find((a) => a.id === 'btnWhatsApp');
+  const destino = wa && wa.destinos[estadoDeFactura(invoice)];
+  return Boolean(destino) && destino !== 'oculta' && !ctxAccionesFactura(invoice)['cliente-con-telefono'];
 }
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
@@ -109,6 +127,7 @@ if (typeof window !== 'undefined') {
   window.estadoDeFactura = estadoDeFactura;
   window.ctxAccionesFactura = ctxAccionesFactura;
   window.destinoDeAccionFactura = destinoDeAccionFactura;
+  window.faltaTelefonoParaEnviar = faltaTelefonoParaEnviar;
   window.sePuedeMarcarPagadaEnLote = sePuedeMarcarPagadaEnLote;
   window.FACTURA_NO_SE_MARCA_PAGADA_EN_LOTE = FACTURA_NO_SE_MARCA_PAGADA_EN_LOTE;
 }
@@ -116,7 +135,7 @@ if (typeof window !== 'undefined') {
 // Para los tests, que corren en node sin navegador.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    estadoDeFactura, ctxAccionesFactura, destinoDeAccionFactura,
+    estadoDeFactura, ctxAccionesFactura, destinoDeAccionFactura, faltaTelefonoParaEnviar,
     sePuedeMarcarPagadaEnLote, FACTURA_NO_SE_MARCA_PAGADA_EN_LOTE,
   };
 }

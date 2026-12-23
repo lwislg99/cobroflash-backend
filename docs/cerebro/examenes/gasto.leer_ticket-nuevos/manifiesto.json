@@ -1,0 +1,153 @@
+{
+  "ticket": "SCRUM-1987",
+  "tarea": "gasto.leer_ticket",
+  "generador": "scripts/examen-ticket/pintar.mjs",
+  "semilla": 20261223,
+  "poblacion": 24,
+  "casos": [
+    {
+      "id": "caso-01",
+      "imagen": "caso-01.jpg",
+      "bytes": 43712,
+      "sha256": "4729e0a24cb12437c67576409b3575343c432a53cdeaa8bf4127c104e3ecbaf7"
+    },
+    {
+      "id": "caso-02",
+      "imagen": "caso-02.jpg",
+      "bytes": 49399,
+      "sha256": "0d3187eb16041f792fddee885d20cf338becba92cb39c9cce2936a926b7058ce"
+    },
+    {
+      "id": "caso-03",
+      "imagen": "caso-03.jpg",
+      "bytes": 31099,
+      "sha256": "5c8399818889e64f8ec42c6c8012d78ec7f4d4f381637f6a762615021d0f35ab"
+    },
+    {
+      "id": "caso-04",
+      "imagen": "caso-04.jpg",
+      "bytes": 46673,
+      "sha256": "1a5d8d479d34e157e1ae8397b2cf84a3c0619d7a4b9f2e1d9e8bbe15a4b852ec"
+    },
+    {
+      "id": "caso-05",
+      "imagen": "caso-05.jpg",
+      "bytes": 52529,
+      "sha256": "02f2566730c53aa3aa897b0a9c511e2723a5dcf558b687a69ccd018931a9be2b"
+    },
+    {
+      "id": "caso-06",
+      "imagen": "caso-06.jpg",
+      "bytes": 39070,
+      "sha256": "28db3ee401406085d96333a5baaeb3a087c0e20712f0a09a1a002209ca785615"
+    },
+    {
+      "id": "caso-07",
+      "imagen": "caso-07.jpg",
+      "bytes": 52918,
+      "sha256": "3a18ba1be49e9fedb152457e98a26d1fbbebcd514649f15f1d7a57c1cc16e826"
+    },
+    {
+      "id": "caso-08",
+      "imagen": "caso-08.jpg",
+      "bytes": 54922,
+      "sha256": "6561885e7312dc1ee7b168d1d877381ed92a746afe528481f7cae89f11e4a42f"
+    },
+    {
+      "id": "caso-09",
+      "imagen": "caso-09.jpg",
+      "bytes": 34942,
+      "sha256": "a901224bff6c3871682ae5d4e4eb43ce359d8de25bef03db9fb01044ddeacd35"
+    },
+    {
+      "id": "caso-10",
+      "imagen": "caso-10.jpg",
+      "bytes": 46166,
+      "sha256": "28e0692caece4891912bb5440f48455f9d6aa8ecdb057c22f30b7a6a4a24a170"
+    },
+    {
+      "id": "caso-11",
+      "imagen": "caso-11.jpg",
+      "bytes": 58729,
+      "sha256": "2343081fe39e496dc00f63d2394229c68ba09cdaea42d254d9a56811ca850ac6"
+    },
+    {
+      "id": "caso-12",
+      "imagen": "caso-12.jpg",
+      "bytes": 36310,
+      "sha256": "fcc97a588c0a3ea16fccf890331f5d8df7c473f13987dc509d4eba796baddadd"
+    },
+    {
+      "id": "caso-13",
+      "imagen": "caso-13.jpg",
+      "bytes": 53090,
+      "sha256": "c09c7edfd808c7d537672e39ff7f275e5235df4b67a10bb62e9ade4d40d13316"
+    },
+    {
+      "id": "caso-14",
+      "imagen": "caso-14.jpg",
+      "bytes": 66123,
+      "sha256": "ad0e027bfd1d5f8b566ee0c37a77f464364dbb4e29690601c004e5ed861ab367"
+    },
+    {
+      "id": "caso-15",
+      "imagen": "caso-15.jpg",
+      "bytes": 37572,
+      "sha256": "2784535c3786e0b82602f3be73b7916ae0c91fe8a69082715e53cac994bdda93"
+    },
+    {
+      "id": "caso-16",
+      "imagen": "caso-16.jpg",
+      "bytes": 47789,
+      "sha256": "f4db3ad9115dd8267ecb1aef2ab8935cc8767ec59427283c14202fc134b20240"
+    },
+    {
+      "id": "caso-17",
+      "imagen": "caso-17.jpg",
+      "bytes": 54328,
+      "sha256": "9ac3630b09c2a6e3d0a415e3bbbaf65dc5a42702b6d641d7a488070b58c82340"
+    },
+    {
+      "id": "caso-18",
+      "imagen": "caso-18.jpg",
+      "bytes": 35344,
+      "sha256": "a0786cfa222513b4e65f80d75c15ab256216e7245142e4b27334c56feef478f9"
+    },
+    {
+      "id": "caso-19",
+      "imagen": "caso-19.jpg",
+      "bytes": 40140,
+      "sha256": "10cc1ac4ccb0cdafb96f51bc56d4c04d72c7c2f5cdd260b943dd4742ec40ffb5"
+    },
+    {
+      "id": "caso-20",
+      "imagen": "caso-20.jpg",
+      "bytes": 48456,
+      "sha256": "416489ee2eaa5da269a66b5d0ea281479977a32d76a7a99b2a998c5cc712ba66"
+    },
+    {
+      "id": "caso-21",
+      "imagen": "caso-21.jpg",
+      "bytes": 32990,
+      "sha256": "9989f7f58ed1f3546a1ae62f2d1b7900eb70dc4d9b742a54e4133a7fb2a55eb0"
+    },
+    {
+      "id": "caso-22",
+      "imagen": "caso-22.jpg",
+      "bytes": 52220,
+      "sha256": "635b83bd8f63b2e039c855d3928756a00e6580d2192f4ad6683d33b56234c13b"
+    },
+    {
+      "id": "caso-23",
+      "imagen": "caso-23.jpg",
+      "bytes": 55261,
+      "sha256": "b8bb4534b2cc3a018650064bdd1e26d11286d41f1b81dc6447a069e03ff8e87f"
+    },
+    {
+      "id": "caso-24",
+      "imagen": "caso-24.jpg",
+      "bytes": 41972,
+      "sha256": "e0b199a651552751a55582eabbd01d8536f9918d6d32fad7992a426cf3d75f6d"
+    }
+  ]
+}

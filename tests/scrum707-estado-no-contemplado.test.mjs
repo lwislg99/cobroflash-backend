@@ -97,7 +97,8 @@ test('SCRUM-707 · ✅ CONTROL POSITIVO: `pending` sigue yendo a secundaria, 0/9
   assert.equal(d[0], 'secundaria', '🔴 la primera acción de `pending` ha dejado de ir a secundaria');
   // SCRUM-1532d: `btnCancelarCobro` entra SOLO en `pending` (GO y única transición, SCRUM-1532 c.22430).
   assert.deepEqual(ofrecidas(R, 'pending'),
-    ['btnPdf', 'btnWhatsApp', 'btnReminder', 'btnRectify', 'btnDispute', 'btnCancelarCobro'],
+    // SCRUM-2155: `btnEmail` («Enviar por correo», c.24188) entra en `pending` y en `paid`.
+    ['btnPdf', 'btnWhatsApp', 'btnEmail', 'btnReminder', 'btnRectify', 'btnDispute', 'btnCancelarCobro'],
     '🔴 ha cambiado lo que se ofrece en `pending`, que es un estado que ya funcionaba');
 });
 
@@ -105,8 +106,8 @@ test('SCRUM-707 · ✅ CONTROL POSITIVO: los estados conocidos ofrecen lo mismo 
   // Enumerado, no contado: un número igual puede ser otro conjunto (SCRUM-727).
   const esperado = {
     // SCRUM-1532d (c.22430): `btnCancelarCobro` solo aquí; ningún otro estado lo ofrece.
-    'factura|pending': ['btnPdf', 'btnWhatsApp', 'btnReminder', 'btnRectify', 'btnDispute', 'btnCancelarCobro'],
-    'factura|paid': ['btnPdf', 'btnWhatsApp', 'btnTogglePaid', 'btnRectify', 'btnDispute'],
+    'factura|pending': ['btnPdf', 'btnWhatsApp', 'btnEmail', 'btnReminder', 'btnRectify', 'btnDispute', 'btnCancelarCobro'],
+    'factura|paid': ['btnPdf', 'btnWhatsApp', 'btnEmail', 'btnTogglePaid', 'btnRectify', 'btnDispute'],
     'factura|annulled': ['btnPdf'], // SCRUM-665e: «Regenerar PDF» retirado (SCRUM-665 c.21182)
     'factura|R1': ['btnPdf'],
     // SCRUM-1991 (botón firmado SCRUM-1656 c.23279; enmienda firmada c.23281): «Firmar aquí mismo» también en borrador (encadena emitir → firmar).

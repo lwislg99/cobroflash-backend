@@ -30,7 +30,7 @@
   'use strict';
 
   /**
-   * @param {{titulo: string, idCierre?: string, alCerrar?: Function, sinCierre?: boolean,
+   * @param {{titulo: string, idTitulo?: string, idCierre?: string, alCerrar?: Function, sinCierre?: boolean,
    *           etiquetaCierre?: string}} o
    * @returns {HTMLElement} el `<div class="modal-header">` listo para insertar.
    */
@@ -41,6 +41,8 @@
 
     const titulo = document.createElement('h3');
     titulo.className = 'modal-title';
+    // SCRUM-2155 · a quien apunta el `aria-labelledby` del modal. Se pasaba y se ignoraba.
+    if (opciones.idTitulo) titulo.id = opciones.idTitulo;
     // `textContent` y no `innerHTML`: el título es texto. Además quita de en medio el escapado que
     // algunas llamadas hacían a mano para meterlo en una plantilla — escaparlo aquí lo haría
     // visible («&amp;»), que sería la regresión que este refactor no puede permitirse.

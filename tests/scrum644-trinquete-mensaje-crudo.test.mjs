@@ -61,8 +61,10 @@ test('SCRUM-644 · 🔴 CONTROL NEGATIVO: lo que SÍ pasa por el traductor no se
  * tanda nombrando fichero y línea. Un fichero que no esté en esta tabla tiene techo CERO.
  */
 const CENSO_HEREDADO = Object.freeze({
-  'albaranDetailView.js': 9,
-  'api.js': 1,
+  // 9 → 4 (SCRUM-1233k, 23-dic-2026): emitir, enviar a firmar, convertir en factura y enviar por WhatsApp pasan
+  // por `mensajeParaPersona`; el quinto era holgura (el censo ya contaba 8). Los 4 que quedan caen en un texto aprobado.
+  'albaranDetailView.js': 4,
+  // api.js: 1 → 0 (SCRUM-1233k): el correo de `waFallbackBar`. Sale de la tabla: su techo es CERO.
   'app.js': 1,
   // csvImport.js: 2 → 0 (SCRUM-1955 parte 2, 11-dic-2026): el fichero se borra con sus 2 sitios. Sale de la tabla.
   'customersView.js': 3,
@@ -133,7 +135,8 @@ test('SCRUM-644 · 🔴 y el censo heredado NO CRECE por la puerta de atrás', (
   // tope) y jobsView sale con sus 2. El tope es la suma de la tabla, no un número con holgura.
   // 53 → 49 (SCRUM-1233j): jobDetailView 9 → 5, los cuatro sitios que ya pasan por `mensajeDeFallo`.
   // 49 → 44 (SCRUM-1955 parte 2, 11-dic-2026): csvImport.js 2 → 0; la tabla ya sumaba 46 desde antes, 3 de holgura que nadie había bajado
-  assert.ok(total <= 44,
+  // 44 → 38 (SCRUM-1233k): albaranDetailView 9 → 4 y api.js 1 → 0.
+  assert.ok(total <= 38,
     `🔴 el censo heredado ha subido a ${total}. Sólo puede BAJAR. Si un fichero necesita más sitios,\n`
     + '  el arreglo es traducirlos, no ampliarle el techo.');
   assert.equal(censo(RAIZ).hallazgos.length <= total, true,

@@ -149,7 +149,9 @@ function censo() {
 // `style.cssText` a la clase `.acciones-cabecera` de styles.css. Contado con ESTE contador sobre
 // `origin/main` (a9e266a98) + este cambio: 318; lo dijo el propio guard («HAN BAJADO … 318 frente al
 // techo 319»). No restado de memoria.
-const TECHO = 318;
+// 318 → 317 · 23-dic-2026 (SCRUM-2155 ②). La fila de botones de la cabecera del presupuesto pasa de
+// `style.cssText` a la clase `.detail-head-acciones`. Lo dijo el propio guard («HAN BAJADO … 317»).
+const TECHO = 317;
 
 test('SCRUM-713c · SUELO: el contador VE lo que tiene que ver, y NO se caza a sí mismo', () => {
   // 🔴 El suelo que no caduca: se prueba contra cadenas fabricadas aquí, así que sigue probando

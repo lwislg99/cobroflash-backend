@@ -143,25 +143,30 @@ function pintar(parte) {
 test('SCRUM-1938 · los cuatro rótulos de la pantalla son los firmados (nº48), letra a letra', () => {
   const b = cargarDashboard(RAIZ);
   assert.deepEqual({ ...b.ctx.TEXTOS_FOTOS_DEL_PARTE }, {
-    titulo: 'Fotos', hacerFoto: '📷 Hacer foto', queSeVe: '¿Qué se ve? (opcional)', sinFotos: 'Aún no hay fotos.',
+    titulo: 'Fotos', hacerFoto: '📷 Hacer o elegir foto', queSeVe: '¿Qué se ve? (opcional)', sinFotos: 'Aún no hay fotos.',
   });
   // Cada uno con su firma EN SU LÍNEA (SCRUM-1215f).
   const fuente = leer('public/dashboard/js/parteFotos.js');
-  for (const t of ['📷 Hacer foto', '¿Qué se ve? (opcional)', 'Aún no hay fotos.']) {
+  // El del botón cambió de letra en SCRUM-2045, con SU firma: la vieja (23182) ya no lo ampara.
+  for (const [t, firma] of [
+    ['📷 Hacer o elegir foto', 23478],
+    ['¿Qué se ve? (opcional)', 23182],
+    ['Aún no hay fotos.', 23182],
+  ]) {
     const linea = fuente.split('\n').find((l) => l.includes(`'${t}'`));
-    assert.ok(linea && /APROBADO .*SCRUM-1656 comentario 23182/.test(linea), `🔴 «${t}» sin su firma en la línea`);
+    assert.ok(linea && new RegExp(`APROBADO .*SCRUM-1656 comentario ${firma}\\b`).test(linea), `🔴 «${t}» sin su firma en la línea`);
   }
 });
 
-test('SCRUM-1938 · BORRADOR: la sección «Fotos» va entre Materiales y las firmas, con «📷 Hacer foto» y la galería en orden', () => {
+test('SCRUM-1938 · BORRADOR: la sección «Fotos» va entre Materiales y las firmas, con «📷 Hacer o elegir foto» y la galería en orden', () => {
   const { c } = pintar(PARTE);
   const orden = todos(c).filter((n) => attr(n, 'data-parte-bloque') === 'materiales' || attr(n, 'data-parte-fotos') === '1' || attr(n, 'data-parte-lateral') === '1')
     .map((n) => attr(n, 'data-parte-bloque') || (attr(n, 'data-parte-fotos') ? 'fotos' : 'lateral'));
   assert.deepEqual(orden, ['materiales', 'fotos', 'lateral'], '🔴 las fotos van DESPUÉS de Materiales y ANTES de las firmas');
   const sec = conAttr(c, 'data-parte-fotos', '1')[0];
   assert.ok(textoDe(sec).startsWith('Fotos'), 'el título de la sección');
-  assert.equal(conAttr(sec, 'data-parte-foto-hacer', '1').length, 1, '🔴 falta «📷 Hacer foto»');
-  assert.equal(textoDe(conAttr(sec, 'data-parte-foto-hacer', '1')[0]), '📷 Hacer foto');
+  assert.equal(conAttr(sec, 'data-parte-foto-hacer', '1').length, 1, '🔴 falta «📷 Hacer o elegir foto»');
+  assert.equal(textoDe(conAttr(sec, 'data-parte-foto-hacer', '1')[0]), '📷 Hacer o elegir foto');
   const fichero = conAttr(sec, 'data-parte-foto-fichero', '1')[0];
   assert.ok(fichero, 'falta el input de cámara');
   // SCRUM-2045 (petición del PILOTO-1, 11-dic-2026): sin `capture`, el móvil deja hacer la foto O
@@ -180,7 +185,7 @@ test('SCRUM-1938 · FIRMADO: misma galería en SOLO LECTURA (ni botón ni casill
   const { c } = pintar(FIRMADO);
   const sec = conAttr(c, 'data-parte-fotos', '1')[0];
   assert.ok(sec, '🔴 un parte firmado CON fotos las enseña');
-  assert.equal(conAttr(sec, 'data-parte-foto-hacer').length, 0, '🔴 un parte firmado no ofrece «Hacer foto» (el servidor diría 409)');
+  assert.equal(conAttr(sec, 'data-parte-foto-hacer').length, 0, '🔴 un parte firmado no ofrece «Hacer o elegir foto» (el servidor diría 409)');
   assert.equal(conAttr(sec, 'data-parte-foto-texto').length, 0, '🔴 ni deja cambiar el texto');
   const pies = todos(sec).filter((n) => String(n.className || '').includes('parte-foto-pie')).map(textoDe);
   assert.deepEqual(pies, ['Antes', '—']);
