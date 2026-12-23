@@ -25,13 +25,16 @@ const dia = (n) => new Date(Date.UTC(2026, 11, n, 9, 0, 0));
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
     cae: 'SCRUM-2086 · 🔴 una recapitulativa de 300 € en 3 trabajos: cada uno ve 100,00 €',
-    de: '.minus(deOtrosTrabajos)', a: '' },
+    de: 'if (f.rectifiesId == null) return s.plus(f.parteDelTrabajo).minus(f.total);', a: 'if (f.rectifiesId == null) return s;' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
     cae: 'SCRUM-2086 · una anulada no se cuenta, y tampoco resta',
-    de: "f.status !== 'annulled' && f.rectifiesId == null", a: 'f.rectifiesId == null' },
+    de: "const vivas = suyas.filter((f) => f.status !== 'annulled');", a: 'const vivas = suyas;' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
-    cae: 'SCRUM-2086 · la rectificativa, que el aviso no cuenta, tampoco resta',
-    de: "f.status !== 'annulled' && f.rectifiesId == null", a: "f.status !== 'annulled'" },
+    cae: 'SCRUM-2134 · 🔴 una recapitulativa rectificada ENTERA',
+    de: 'return contadas.has(f.rectifiesId) ? s.plus(f.parteDelTrabajo) : s;', a: 'return s;' },
+  { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
+    cae: 'SCRUM-2134 · la rectificativa de una factura ANULADA no resta',
+    de: 'return contadas.has(f.rectifiesId) ? s.plus(f.parteDelTrabajo) : s;', a: 'return s.plus(f.parteDelTrabajo);' },
 ];
 
 const linea = (precioUnitario) => ({ concepto: 'Mano de obra', cantidad: 1, unidad: 'h', precioUnitario, tipoIva: 21 });
@@ -149,11 +152,76 @@ test('SCRUM-2086 · una anulada no se cuenta, y tampoco resta', async () => {
   assert.deepEqual((await aviso(datos, 1)).ya, { importe: 60.5, n: 1 });
 });
 
-test('SCRUM-2086 · la rectificativa, que el aviso no cuenta, tampoco resta', async () => {
+// ── SCRUM-2134 · la rectificativa de una factura de albarán ────────────────────────────────────────
+// Hasta aquí el aviso no la restaba, y un caso de este fichero fijaba ese 121. Ahora cuenta el NETO.
+const r1 = (id, total, rectifiesId, extra = {}) => factura(id, total, { rectifiesId, status: 'paid', ...extra });
+
+test('SCRUM-2134 · 🔴 una recapitulativa rectificada ENTERA deja el aviso de cada trabajo en 0', async () => {
+  const datos = {
+    jobs: [JOB(1), JOB(2)],
+    albaranes: [albaran(11, 1, 100, 500), albaran(12, 2, 100, 500)],
+    facturas: [factura(500, '242.00'), r1(504, '-242.00', 500)],
+  };
+  assert.deepEqual((await aviso(datos, 1)).ya, { importe: 0, n: 1 }, '🔴 el aviso no resta la rectificativa');
+  assert.deepEqual((await aviso(datos, 2)).ya, { importe: 0, n: 1 });
+});
+
+test('SCRUM-2134 · 🔴 una PARCIAL de albarán rectificada en parte: el aviso dice lo que queda', async () => {
   const datos = {
     jobs: [JOB(1)],
-    albaranes: [albaran(11, 1, 100, 500), albaran(12, 2, 100, 500)],
-    facturas: [factura(500, '242.00'), factura(504, '-242.00', { rectifiesId: 500, status: 'paid' })],
+    albaranes: [albaran(13, 1, 100, null)],
+    libro: [{ albaranId: 13, merchantId: MERCHANT, invoiceId: 502 }],
+    facturas: [factura(502, '121.00'), r1(505, '-36.30', 502)],
+  };
+  assert.deepEqual((await aviso(datos, 1)).ya, { importe: 84.7, n: 1 });
+});
+
+test('SCRUM-2134 · 🔴 los céntimos: lo que dicen los tres avisos suma la factura menos su rectificativa', async () => {
+  const datos = {
+    jobs: [JOB(1), JOB(2), JOB(3)],
+    albaranes: [albaran(11, 1, 17.35, 501), albaran(12, 2, 41.2, 501), albaran(13, 3, 9.99, 501)],
+    facturas: [factura(501, '82.93'), r1(506, '-20.02', 501), r1(507, '-0.01', 501)],
+  };
+  const partes = [];
+  for (const id of [1, 2, 3]) partes.push((await aviso(datos, id)).ya.importe);
+  assert.equal(centimos(partes), 8293 - 2002 - 1, `🔴 se pierde o se inventa un céntimo: ${JSON.stringify(partes)}`);
+  assert.ok(partes.every((p) => p > 0), `🔴 un trabajo queda en negativo: ${JSON.stringify(partes)}`);
+});
+
+test('SCRUM-2134 · la rectificativa de una factura ANULADA no resta: la original no se cuenta', async () => {
+  const datos = {
+    jobs: [JOB(1)],
+    albaranes: [albaran(11, 1, 100, 500), albaran(13, 1, 50, 501)],
+    facturas: [factura(500, '121.00', { status: 'annulled' }), r1(504, '-121.00', 500), factura(501, '60.50')],
+  };
+  assert.deepEqual((await aviso(datos, 1)).ya, { importe: 60.5, n: 1 }, '🔴 resta algo que nunca sumó');
+});
+
+test('SCRUM-2134 · una rectificativa ANULADA tampoco resta', async () => {
+  const datos = {
+    jobs: [JOB(1)],
+    albaranes: [albaran(11, 1, 100, 500)],
+    facturas: [factura(500, '121.00'), r1(504, '-121.00', 500, { status: 'annulled' })],
+  };
+  assert.deepEqual((await aviso(datos, 1)).ya, { importe: 121, n: 1 });
+});
+
+test('SCRUM-2134 · CONTROL: la rectificativa de una factura del PRESUPUESTO se resta una vez, no dos', async () => {
+  const datos = {
+    jobs: [JOB(1, { quoteId: 60 })],
+    quotes: [{ id: 60, merchantId: MERCHANT, jobId: null, status: 'sent' }],
+    // La de un albarán con presupuesto: lleva `quoteId` ella y su rectificativa, y el albarán va marcado.
+    albaranes: [albaran(11, 1, 100, 503)],
+    facturas: [factura(503, '121.00', { quoteId: 60 }), r1(508, '-21.00', 503, { quoteId: 60 })],
+  };
+  assert.deepEqual((await aviso(datos, 1)).ya, { importe: 100, n: 2 });
+});
+
+test('SCRUM-2134 · 🔴 regla 2: la rectificativa de otro negocio no resta', async () => {
+  const datos = {
+    jobs: [JOB(1)],
+    albaranes: [albaran(11, 1, 100, 500)],
+    facturas: [factura(500, '121.00'), r1(509, '-121.00', 500, { merchantId: OTRO })],
   };
   assert.deepEqual((await aviso(datos, 1)).ya, { importe: 121, n: 1 });
 });
