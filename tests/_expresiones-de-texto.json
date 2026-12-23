@@ -2,6 +2,8 @@
   "_": "SCRUM-1325 · catálogo de las expresiones regulares de src/ que llevan letras, \\b o \\w. Lo lee tests/scrum1325b-expresiones-sobre-texto-de-persona.test.mjs. Una expresión se identifica por su fichero y su TEXTO: si se edita, es otra y se declara de nuevo.",
   "expresiones": [
     {"fichero":"src/app.ts","fuente":"/pf_session=([^;]+)/","clase":"maquina","motivo":"la cookie de sesión dentro de la cabecera HTTP"},
+    {"fichero":"src/core/conexiones/iaDeLaEmpresa.ts","fuente":"/^[A-Za-z0-9._-]{20,256}$/","clase":"maquina","motivo":"la clave de API que emite el proveedor: un código ASCII, no lenguaje"},
+    {"fichero":"src/core/conexiones/proveedorGemini.ts","fuente":"/API[ _]key/i","clase":"maquina","motivo":"el mensaje de error que devuelve la API de Gemini, en inglés"},
     {"fichero":"src/core/config/env.ts","fuente":"/TU-URL|TU_URL|EXAMPLE\\.COM|CAMBIAME/i","clase":"maquina","motivo":"el valor de una variable de entorno: configuración, no lenguaje"},
     {"fichero":"src/core/config/env.ts","fuente":"/^[0-9A-Z]{2}$/","clase":"maquina","motivo":"el valor de una variable de entorno: configuración, no lenguaje"},
     {"fichero":"src/core/db/constanciaDelAlter.ts","fuente":"/^[A-Za-z0-9_]+\\.[A-Za-z0-9_]+$/","clase":"maquina","motivo":"identificador `tabla.columna` de la base"},
