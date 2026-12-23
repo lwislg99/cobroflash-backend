@@ -40,6 +40,7 @@ for (const f of adornos) cambia(f.fichero, f.de, f.a, f.veces || 1);
 for (const r of ['consultoria/consultoria.css', 'landing.css', 'portada.js', 'consultoria/consultoria.js']) {
   escribe(r, lee(r).replace(/#46FFA6/gi, '#22c55e').replace(/#63FFB5/gi, '#16a34a').replace(/70, ?255, ?166/g, '34,197,94'));
 }
+cambia('portada.js', 'vec3(0.275, 1.0, 0.651)', 'vec3(0.133, 0.773, 0.369)', 2); // el mismo verde, en el sombreador
 const HOJA = '<link rel="stylesheet" href="/prueba-2149.css">';
 // Todo quieto: el mismo camino que ya tiene la página para quien pide menos movimiento.
 const QUIETO = '<script>(function(){var m=window.matchMedia.bind(window);window.matchMedia=function(q){return /prefers-reduced-motion/.test(q)?{matches:true,media:q,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){}}:m(q)}})()</script>';
