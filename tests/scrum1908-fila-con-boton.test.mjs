@@ -123,7 +123,8 @@ test('SCRUM-1908 · 🔴 al admin, cada parte del detalle dice a qué factura fu
 
 test('SCRUM-1908 · 🔴 lo que viaja del parte NO es su contenido: ni líneas ni notas, solo número, fecha, estado, los dos candados, invoiceId y sinValorar', async () => {
   const { partes } = await detalleDelTrabajo([BUENO]);
-  assert.deepEqual(Object.keys(partes[0]).sort(), ['estado', 'fecha', 'id', 'invoiceId', 'numero', 'puedeEditarContenido', 'puedeEditarPrecios', 'sinValorar'],
+  // SCRUM-1695 (c.24035) añade si se puede hacer un albarán con él: tampoco es contenido del parte.
+  assert.deepEqual(Object.keys(partes[0]).sort(), ['estado', 'fecha', 'id', 'invoiceId', 'numero', 'puedeEditarContenido', 'puedeEditarPrecios', 'puedeHacerAlbaran', 'sinValorar', 'situacionAlbaran'],
     `🔴 el detalle del trabajo manda del parte otra cosa: ${JSON.stringify(partes[0])}`);
 });
 

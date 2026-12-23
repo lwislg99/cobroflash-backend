@@ -93,7 +93,8 @@ test('SCRUM-1671 · lo que viaja es lo de la ficha del cliente (id, numero, fech
   const select = consultasDePartes[0]?.select;
   assert.deepEqual(Object.keys(select ?? {}).sort(), ['estado', 'fecha', 'id', 'invoiceId', 'lineas', 'numero'],
     `🔴 el detalle pide del parte algo distinto de lo acordado: ${JSON.stringify(select)}`);
-  assert.deepEqual(Object.keys(data.partes[0]).sort(), ['estado', 'fecha', 'id', 'invoiceId', 'numero', 'puedeEditarContenido', 'puedeEditarPrecios', 'sinValorar'],
+  // SCRUM-1695 (c.24035) añade si se puede hacer un albarán con él: tampoco es contenido del parte.
+  assert.deepEqual(Object.keys(data.partes[0]).sort(), ['estado', 'fecha', 'id', 'invoiceId', 'numero', 'puedeEditarContenido', 'puedeEditarPrecios', 'puedeHacerAlbaran', 'sinValorar', 'situacionAlbaran'],
     `🔴 el contenido del parte viaja en el detalle del trabajo: ${JSON.stringify(data.partes[0])}`);
 });
 

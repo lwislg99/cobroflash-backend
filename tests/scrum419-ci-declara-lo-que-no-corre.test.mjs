@@ -97,6 +97,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1914: el albarán no precarga un parte ya facturado y guarda de qué parte salió. Por la ruta real
   // contra el banco (sesión, alta, fila); la decisión pura (①) corre siempre.
   'scrum1914-precarga-sin-partes-facturados.test.mjs': 1,
+  // SCRUM-1695: el albarán que la oficina hace con UN parte (`parteId`), por la ruta real: sesión, bloqueo de
+  // la fila, reintento con clave y dos altas simultáneas. La regla y los precios (①) corren siempre.
+  'scrum1695-albaran-de-este-parte.test.mjs': 1,
   // SCRUM-1986: la doble factura parte ↔ albarán, por las rutas reales (alta del albarán, convertir-en-factura,
   // facturar el parte, parcial y recapitulativa). Necesita banco porque EMITE facturas de verdad: cinco filas
   // (dos saltados con su motivo hasta la mitad de J1) y dos controles.

@@ -134,10 +134,11 @@ test('SCRUM-1712 · control positivo de la frontera: el admin pasa por `seesAllJ
 });
 
 test('SCRUM-1712 · la regla está DECLARADA como gate por campo en las dos puertas', () => {
-  for (const [method, p] of [['POST', '/admin/jobs/:id/albaranes'], ['PATCH', '/admin/albaranes/:id']]) {
+  // SCRUM-1695 (c.24035): el alta reserva además `parteId`, elegir de qué parte sale el albarán.
+  for (const [method, p, mas] of [['POST', '/admin/jobs/:id/albaranes', ['parteId']], ['PATCH', '/admin/albaranes/:id', []]]) {
     const d = FIELD_LEVEL_ROLE_GATES.find((g) => g.method === method && g.path === p);
     assert.ok(d, `falta la declaración de ${method} ${p}`);
-    assert.deepEqual([...d.campos], ['modoValoracion', 'precioUnitario', 'tipoIva']);
+    assert.deepEqual([...d.campos], ['modoValoracion', 'precioUnitario', 'tipoIva', ...mas]);
   }
 });
 
