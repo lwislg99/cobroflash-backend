@@ -26,11 +26,11 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mutacionesDeclaradas } from '../scripts/meta-guard-mutaciones.mjs';
+import { PUESTOS } from '../scripts/_carriles.mjs'; // la lista, de su fuente única (SCRUM-2131)
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SIEMPRE = 'docs/equipo/00-normas-siempre.md';
 const CICATRICES = 'docs/equipo/cicatrices';
-const PUESTOS = ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'J1', 'J2', 'J3', 'J4', 'J5', 'J6'];
 const CORTE = '2026-09-30';
 const TOPE_BYTES = 16 * 1024;
 
@@ -39,7 +39,7 @@ const TOPE_BYTES = 16 * 1024;
 const RE_ANCLA = /^\*\*Medido contra:\*\*.*?(\d{4}-\d{2}-\d{2})/;
 const RE_A9 = /^\s*A9: (.*)$/;
 const RE_COMPROBACION = /^comprobación → `([^`]+)`\s*$/;
-const RE_AVISO = /^aviso → (A10|cicatriz (S[0-5]|J[1-6])) «(.+)» — no se pudo comprobar: \S.*$/;
+const RE_AVISO = new RegExp(`^aviso → (A10|cicatriz (${PUESTOS.join('|')})) «(.+)» — no se pudo comprobar: \\S.*$`);
 const RE_SIN = /^sin fallo que generalice — \S.*$/;
 const RE_CICATRIZ = /^- \d{4}-\d{2}-\d{2} · (.+?) → (?:comprobación: `([^`]+)`|sin comprobación: \S.*)\s*$/;
 const RE_ORIGEN = /\s*\(SCRUM-\d+[a-z]?\)\s*$/;
@@ -142,6 +142,13 @@ export function revisarRegistro(nombre, texto, ctx) {
 // con lista propia queda fuera del catálogo y lo tumba SCRUM-1387.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
+    // SCRUM-2131 · los puestos vuelven a estar escritos a mano y S6/S7 no existen para la A9.
+    fichero: 'tests/scrum1294-a9-leccion-en-a10.test.mjs',
+    de: "const RE_AVISO = new RegExp(`^aviso → (A10|cicatriz (${PUESTOS.join('|')})) «(.+)» — no se pudo comprobar: \\\\S.*$`);",
+    a: 'const RE_AVISO = /^aviso → (A10|cicatriz (S[0-5]|J[1-6])) «(.+)» — no se pudo comprobar: \\S.*$/;',
+    cae: 'control positivo: el revisor SABE fallar por cada una de sus reglas',
+  },
+  {
     // El test del catálogo que no existe deja de caer.
     fichero: 'tests/scrum1294-a9-leccion-en-a10.test.mjs',
     de: '        if (n === null) fallos.push(',
@@ -204,6 +211,11 @@ test('SCRUM-1294 · control positivo: el revisor SABE fallar por cada una de sus
   assert.equal(fallan('A9: comprobación → `tests/no-existe.test.mjs`'), 1, 'una comprobación que no existe tiene que fallar');
   assert.equal(fallan('A9: aviso → A10 «Otra frase.» — no se pudo comprobar: x'), 1, 'un aviso fuera de A10 tiene que fallar');
   assert.equal(fallan('A9: aviso → cicatriz S1 «Una cicatriz de S3.» — no se pudo comprobar: x'), 1, 'la cicatriz de otro puesto no cuenta');
+  // SCRUM-2131 · S7 es puesto de `_carriles.mjs`: su cicatriz vale. Y uno que no existe sigue sin valer.
+  const ctxS7 = { ...ctx, cicatrices: { S7: ['Una cicatriz de S7.'], S9: ['Una cicatriz de S9.'] } };
+  const deCicatriz = (p) => revisarRegistro('x.md', `${ancla('2026-10-01')}\nA9: aviso → cicatriz ${p} «Una cicatriz de ${p}.» — no se pudo comprobar: x\n`, ctxS7).fallos;
+  assert.deepEqual(deCicatriz('S7'), [], 'la cicatriz de un puesto que existe tiene que valer');
+  assert.equal(deCicatriz('S9').length, 1, 'la de un puesto que no existe tiene que fallar');
   assert.equal(fallan('A9: aviso → A10 «Una frase que sí está.»'), 1, 'un aviso sin motivo tiene que fallar');
   assert.equal(fallan('A9: sin fallo que generalice — '), 1, '«sin fallo» sin motivo tiene que fallar');
   assert.equal(fallan('A9: apuntado en mis notas'), 1, 'un formato inventado tiene que fallar');
