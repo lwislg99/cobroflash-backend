@@ -72,6 +72,7 @@ inyectarBase({
   'charge.findUnique': () => ({ id: 90, merchantId: MERCHANT, receiptToken: 'abc2049', status: 'pending' }),
   'charge.findFirst': () => ({ id: 90, merchantId: MERCHANT, receiptToken: 'abc2049', status: 'pending' }),
   'merchant.findUnique': () => factura.merchant,
+  'merchant.findMany': () => [factura.merchant], // SCRUM-2133
   'customer.findFirst': (a) => (a?.where?.waOptOut === true ? null : factura.customer),
   'customer.findUnique': () => factura.customer,
   'whatsAppMessage.findFirst': () => (ventanaAbierta ? { id: 1 } : null),
@@ -98,7 +99,7 @@ async function botonDeRecordar() {
 }
 const LOS_TRES = [
   ['el primer envío', () => sendInvoicePaymentRequest(7)],
-  ['el recordatorio automático', () => sendInvoicePaymentReminders()],
+  ['el recordatorio automático', () => sendInvoicePaymentReminders(new Date(new Date().setUTCHours(10, 0, 0, 0)))],
   ['el botón de recordar', botonDeRecordar],
 ];
 

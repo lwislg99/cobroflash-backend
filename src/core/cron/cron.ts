@@ -73,8 +73,9 @@ export function startCronJobs(): ParteDeProgramacion {
     }
   }));
 
-  // Cada día a las 10:00 AM: facturas impagadas con 7 y 14 días
-  programar('recordatorio facturas (diario 10:00)', cron.schedule('0 10 * * *', async () => {
+  // Facturas impagadas con 7 y 14 días. Cada hora desde SCRUM-2133: el servicio decide a qué negocios les toca su
+  // pasada del día (una, dentro de su franja 09-21).
+  programar('recordatorio facturas (cada hora; a cada negocio, una al día)', cron.schedule('0 * * * *', async () => {
     console.log('[cron] Ejecutando recordatorios de facturas impagadas…');
     try {
       await sendInvoicePaymentReminders();
