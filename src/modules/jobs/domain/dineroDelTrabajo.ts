@@ -54,6 +54,19 @@ export type DineroDelTrabajo<T> = {
 };
 
 /**
+ * El importe aceptado de un Trabajo (ver `DineroDelTrabajo.totalAceptado`), con el ORIGINAL el primero.
+ * SCRUM-2150 · aparte porque el Inicio lo pide para todo el negocio y no necesita el plan de cobro.
+ */
+export function totalAceptadoDelTrabajo(
+  guardado: unknown,
+  quotes: Array<{ status: string | null; total: unknown }>,
+): number | null {
+  if (guardado != null) return Number(guardado);
+  const original = quotes[0];
+  return original && presupuestoAceptado(original) ? Number(original.total) : null;
+}
+
+/**
  * @param quotes  los presupuestos del Trabajo **con el ORIGINAL el primero** (contrato de
  *   `quotesDeJob`). Entran TODOS, del estado que sean: filtrar es trabajo de esta función.
  */
@@ -67,13 +80,8 @@ export function dineroDelTrabajo<T extends PresupuestoDelTrabajo>(entrada: {
   const original = quotes[0] ?? null;
   const quoteDelPlan = original && presupuestoAceptado(original) ? original : null;
 
-  const guardado = entrada.totalAceptadoGuardado;
-  const totalAceptado = guardado != null
-    ? Number(guardado)
-    : (quoteDelPlan ? Number(quoteDelPlan.total) : null);
-
   return {
-    totalAceptado,
+    totalAceptado: totalAceptadoDelTrabajo(entrada.totalAceptadoGuardado, quotes),
     restante: restanteDelTrabajo(aceptados, entrada.resolverPlan),
     quoteDelPlan,
     aceptados,

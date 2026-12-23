@@ -116,7 +116,7 @@ test('SCRUM-116: un recordatorio que falla NO cierra el candado; uno enviado SÍ
         'precondición: la factura A empieza SIN recordar');
 
       // ── El cron, con el envío de A tocando el tope J6 ─────────────────────────
-      await sendInvoicePaymentReminders();
+      await sendInvoicePaymentReminders(new Date(new Date().setUTCHours(10, 0, 0, 0))); // SCRUM-2133: la hora de su pasada
 
       const despues = new Map(
         (await prisma.invoice.findMany({
