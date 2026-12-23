@@ -47,6 +47,34 @@ const registrosTraidosDeMain = (...a) => registro.registrosTraidosDeMain(...a);
 // El rojo de cada pieza, declarado: lo ejecuta `npm run meta:mutaciones`.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
+    // SCRUM-2173 · Volver a hoy: sin mirar la rama, «no añadía nada» se acusa como «se perdió».
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'if (tramos.length === 0 && ramas.length) {',
+    a: 'if (false) {',
+    cae: '🔴 ① REAL 2173: los tres registros de los PR 3877 y 3882, el mismo blob en rama, main y resultado → BIEN',
+  },
+  {
+    // SCRUM-2173 · Pasarse: dar por bueno todo resultado igual a main, trajera lo que trajera la rama.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'if (vistos.every((v) => v.blob === vistos[0].blob)) {',
+    a: 'if (true) {',
+    cae: '🔴 ③ 2173 · PRE-PUSH, CONTROL: el merge se queda con main y tira el apéndice de la rama → MAL',
+  },
+  {
+    // SCRUM-2173 · Con que UNA de las ramas venga igual que main, vale: un apéndice perdido pasa.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'const ramas = [rama].flat();',
+    a: 'const ramas = [rama].flat().slice(0, 1);',
+    cae: '🔴 ① 2173 · CONTROL: con dos ramas mezcladas, basta con que UNA trajera un apéndice → MAL',
+  },
+  {
+    // SCRUM-2173 · El pre-push deja de pasar la rama: vuelve la acusación falsa de #3877.
+    fichero: 'scripts/conflicto-de-registro.mjs',
+    de: 'fichero, rama: ficheros.get(fichero) }),',
+    a: 'fichero }),',
+    cae: '🔴 ③ 2173 · PRE-PUSH: los dos lados traen el registro IGUAL → BIEN, y sigue contado',
+  },
+  {
     // El job vuelve a empujar sin mirar el registro que dejó union.
     fichero: 'scripts/conflicto-de-registro.mjs',
     de: 'if (mezclados.length) {',
@@ -218,6 +246,39 @@ test('🔴 ① juguete: el resultado no añade nada a main → MAL (el apéndice
   });
 });
 
+// ── SCRUM-2173 · «LA RAMA NO AÑADÍA NADA» NO ES «SE PERDIÓ» ─────────────────────────────────────
+test('🔴 ① 2173 · la rama traía el registro IGUAL que main → BIEN: no había nada que perder', () => {
+  versiones([BASE + AP_N, BASE + AP_N, BASE + AP_N], (git, [rama, m, r]) => {
+    const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F, rama });
+    assert.equal(v.estado, 'BIEN', JSON.stringify(v));
+    assert.match(v.porque, /la rama no añadía nada/);
+  });
+});
+
+test('🔴 ① 2173 · CONTROL: la rama SÍ traía un apéndice y el resultado es main a secas → MAL, se perdió', () => {
+  versiones([BASE + AP_O, BASE + AP_N, BASE + AP_N], (git, [rama, m, r]) => {
+    const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F, rama });
+    assert.equal(v.estado, 'MAL', JSON.stringify(v));
+    assert.match(v.porque, /el apéndice se perdió/);
+  });
+});
+
+test('🔴 ① 2173 · CONTROL: con dos ramas mezcladas, basta con que UNA trajera un apéndice → MAL', () => {
+  versiones([BASE + AP_O, BASE + AP_N, BASE + AP_N], (git, [conApendice, m, r]) => {
+    for (const rama of [[conApendice, m], [m, conApendice]]) {
+      const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F, rama });
+      assert.equal(v.estado, 'MAL', JSON.stringify(v));
+    }
+  });
+});
+
+test('🔴 ① 2173 · SUELO: una rama que no se puede leer → «no pude mirar», nunca BIEN', () => {
+  versiones([BASE + AP_N, BASE + AP_N], (git, [m, r]) => {
+    const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F, rama: 'no-existe' });
+    assert.equal(v.estado, 'NO-PUDE-MIRAR', JSON.stringify(v));
+  });
+});
+
 test('① sin salto final en main: la misma línea, con salto, y el apéndice detrás → BIEN', () => {
   versiones(['a\nb', 'a\nb\nc\n'], (git, [m, r]) => {
     const v = apendiceAlFinal(git, { main: m, resultado: r, fichero: F });
@@ -267,6 +328,21 @@ test('① REAL: acab85622 (1956o rehecho) sale BIEN contra el main de aquel merg
   const v = apendiceAlFinal(gitCasa, { main: '2a61774a6^2', resultado: 'acab85622', fichero: R1956 });
   assert.equal(v.estado, 'BIEN', JSON.stringify(v));
   assert.deepEqual(v.tramos, ['@@ -1234,0 +1235,78 @@']);
+});
+
+// #3877 y #3882 salían de ramas que entraron en main (#3867, #3866, #3864) con el registro ya escrito.
+// Se usan los commits de ESAS ramas, que están en main: los merges de #3877 y #3882 no lo están.
+test('🔴 ① REAL 2173: los tres registros de los PR 3877 y 3882, el mismo blob en rama, main y resultado → BIEN', () => {
+  for (const [n, main, rama] of [
+    [2134, '7efc6160f', 'c49c8765c'],
+    [1748, '56788778e', '8ad2360ff'],
+    [2155, 'c0a421a36', 'a7dbfde96'],
+  ]) {
+    hayCommits(main, rama);
+    const v = apendiceAlFinal(gitCasa, { main, resultado: main, rama, fichero: `docs/master/SCRUM-${n}.md` });
+    assert.equal(v.estado, 'BIEN', n + ' ' + JSON.stringify(v));
+    assert.match(v.porque, /la rama no añadía nada/);
+  }
 });
 
 test('🔴 ① REAL: ad1c59d51 (1956f) sale MAL: un tramo, pero en -0,0 y no al final', () => {
@@ -444,6 +520,26 @@ test('③ PRE-PUSH: el registro REHECHO después del merge («main entero + el m
     const v = registrosTraidosDeMain(gitReal(r.dir), { cabeza: 'HEAD', main: 'main', excluir: [r.cabeza] });
     assert.equal(v.estado, 'BIEN', JSON.stringify(v));
     assert.deepEqual(v.ficheros.map((f) => f.fichero), [F]);
+  });
+});
+
+test('🔴 ③ 2173 · PRE-PUSH: los dos lados traen el registro IGUAL → BIEN, y sigue contado', () => {
+  conRepo({ pr: AP_N, main: AP_N }, (r) => {
+    traerMain(r);
+    const v = registrosTraidosDeMain(gitReal(r.dir), { cabeza: 'HEAD', main: 'main', excluir: [r.cabeza] });
+    assert.equal(v.estado, 'BIEN', JSON.stringify(v));
+    assert.deepEqual(v.ficheros.map((f) => f.fichero), [F]);
+  });
+});
+
+test('🔴 ③ 2173 · PRE-PUSH, CONTROL: el merge se queda con main y tira el apéndice de la rama → MAL', () => {
+  conRepo({ pr: AP_O, main: AP_N }, (r) => {
+    traerMain(r);
+    r.escribir(F, BASE + AP_N);
+    r.g('commit', '-qam', 'el apéndice de la rama, perdido');
+    const v = registrosTraidosDeMain(gitReal(r.dir), { cabeza: 'HEAD', main: 'main', excluir: [r.cabeza] });
+    assert.equal(v.estado, 'MAL', JSON.stringify(v));
+    assert.match(v.ficheros[0].porque, /el apéndice se perdió/);
   });
 });
 
