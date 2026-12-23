@@ -45,3 +45,15 @@ Declarada en `src/core/http/adminOnlyRoutes.ts` y, hasta que la S4 la conecte, e
 | La pantalla | NO HECHO → S4, en SCRUM-2159 |
 
 No se ha leído la tabla de producción.
+
+## 2159b · La misma ruta por la app entera (S1, 23-dic-2026; solo pruebas)
+
+**Medido contra:** `origin/main` = `c0a421a36e374e60ae69dddbab4b995e2693f883` · 2026-12-23T19:21:00Z
+A9: sin fallo que generalice — no había defecto: faltaba la prueba con `dist/app.js`.
+Mutaciones: catálogo → `tests/scrum2159b-solicitudes-por-la-app-entera.test.mjs`
+
+Sin sesión, 401; el administrador normal de una empresa, 403; una ruta inventada al lado, 404; y el dueño, 200. En los tres
+primeros no se lee ni una fila. Las 2 mutaciones caen: quitar el montaje y quitar la puerta del dueño.
+
+La sesión la exigen dos montajes de `src/app.ts`: el de `/admin/plataforma`, anterior, y el de la propia ruta. Quitarla solo
+del segundo no abre nada, y esta prueba no lo distingue (medido).
