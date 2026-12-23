@@ -418,7 +418,11 @@ router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) =>
       ...p,
       clienteNombre: p.customerId === null || p.customerId === undefined ? null : nombres.get(p.customerId) ?? null,
     }));
-    const pendientes = vistos.filter((p) => p.sinValorar);
+    // SCRUM-2143 · el que ya está en un albarán no está pendiente: su precio se pone allí (SCRUM-1695). Sin red a
+    // propósito: si los albaranes no se pueden leer, la lista falla entera y la pantalla lo dice.
+    const sinPrecios = vistos.filter((p) => p.sinValorar);
+    const enAlbaran = await partesEnAlbaran(prisma, req.merchantId, sinPrecios.map((p) => p.id));
+    const pendientes = sinPrecios.filter((p) => !enAlbaran.has(p.id));
     // 🔴 EL SUELO VIAJA CON EL DATO: un `0` no dice si no hay ninguno o si no se supo leer. Con
     // `firmadosLeidos` al lado, «0 de 12» y «0 de 0» dejan de ser el mismo número.
     return res.json({ pendientes, firmadosLeidos: vistos.length });
