@@ -424,6 +424,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // y la duena sin cambios. Necesitan banco porque de quien es el presupuesto lo contesta la consulta de
   // la puerta, y eso es Postgres. Los tres casos AST corren siempre.
   'scrum1582-el-tecnico-y-el-adjunto-ajeno.test.mjs': 3,
+  // SCRUM-2086b: el aviso de lo ya facturado, por la RUTA y con la factura de varios trabajos sembrada en las tablas.
+  // Necesitan banco porque lo que vigilan es que las consultas encuentran los albaranes de la misma factura y que un
+  // Decimal que ha pasado por la base se reparte al centimo. La logica, con la base doblada, va en scrum2086.
+  'scrum2086b-aviso-ya-facturado-postgres.test.mjs': 2,
   // SCRUM-1599f (primer lote del diseño B de SCRUM-1599, c.20715): cuatro que hasta aquí SÓLO
   // corrían con `QA_DB_TEST=1` (staging) y que CI saltaba sin que nadie lo viera. Conservan
   // staging y ganan éste como segundo destino, con `_banco-libro.mjs`. Necesitan banco porque lo
