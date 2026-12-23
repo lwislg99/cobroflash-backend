@@ -3927,6 +3927,9 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 .job-doc-row__actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 /* SCRUM-885: un `.alert.warning` dentro de la fila, a la misma distancia que las acciones. */
 .job-doc-row__aviso { margin-top: 8px; }
+/* SCRUM-1832: «¿Cuándo lo has cobrado?» a 44 px de toque (AB6) en las fichas del trabajo y del presupuesto. */
+.job-doc-row__aviso input[data-fecha-de-cobro],
+.invoice-item input[data-fecha-de-cobro] { display: block; min-height: 44px; margin-top: 4px; }
 
 /* ── SCRUM-1898b (a): el alta CORTA del operario (gastosDelTrabajo.js) — foto, concepto, importe.
    Móvil primero: el botón de la foto ocupa el ancho y mide ≥44 px (AB6). Tokens de DESIGN.md. */
@@ -4548,6 +4551,13 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 }
 @media (min-width: 560px) { .parte-datos { grid-template-columns: 1fr 1fr; } }
 
+/* SCRUM-2146 · «Técnicos» se elige del equipo: las filas son las de «Quién lo ejecuta» (.job-asignados-*).
+   Lista y hueco van uno DEBAJO del otro a cualquier ancho: son una sola respuesta, no dos campos. */
+.parte-tecnicos { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.parte-tecnicos .job-asignados-lista { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+.parte-tecnicos .job-asignados-fila { padding: 0; }
+.parte-tecnicos .job-asignados-nombre { min-width: 0; overflow-wrap: anywhere; }
+.parte-tecnicos + .parte-campo { grid-column: 1 / -1; }
 .parte-campo { display: block; }
 .parte-campo-rotulo {
   display: block;

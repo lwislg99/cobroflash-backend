@@ -251,7 +251,7 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
         f.innerHTML =
           '<div class="po-col-desc">' + escHtml(x.l.descripcion || '—') + '</div>'
           + '<div class="po-col-cant">'
-          + escHtml(x.l.unds === null ? '—' : String(x.l.unds)) + '</div>';
+          + escHtml(x.l.unds === null ? '—' : fmtNumeroEs(x.l.unds)) + '</div>';
         const inp = document.createElement('input');
         inp.type = 'number';
         inp.step = '0.01';

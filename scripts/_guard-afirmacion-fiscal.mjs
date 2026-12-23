@@ -43,6 +43,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { AFIRMA_PREPARADO, SE_ACTIVA_AL_EMPEZAR } from './_guard-conformidad-landing.mjs';
 
 /** Terminos que situan la frase en NUESTRO terreno fiscal. Sin esto no hay afirmacion nuestra. */
 // ⚠️ SCRUM-537 (2ª pasada): faltaba «Agencia Tributaria» escrita entera, que es la forma NATURAL
@@ -80,6 +81,19 @@ const CONFORMIDAD = /(cumpl(e|es|en|imos|o)\b|conforme\b|conformidad|adaptad[oa]
 const CONSTRUIDA = /(est[aá]\s+construid[oa]|ya\s+est[aá]\s+(construid[oa]|list[oa]|desarrollad[oa]|terminad[oa]|hech[oa])|est[aá]\s+list[oa]|est[aá]\s+desarrollad[oa]|est[aá]\s+terminad[oa]|solo\s+(hay\s+que|falta)\s+activarl[oa]|no\s+puedo\s+activarl[oa]|sin\s+activar|pendiente\s+de\s+activar)/i;
 
 /**
+ * D · «YA ESTAMOS PREPARADOS»: preparado / listo para, compatible con, se activa con (SCRUM-2148).
+ *
+ * Hasta el 23-dic-2026 esta familia faltaba A PROPOSITO: un control exigia dejar pasar la frase que
+ * el fundador aprobo el 20-ago (SCRUM-328). Ese dia el fundador RETIRO el permiso hasta que el envio
+ * funcione: con la declaracion emitida, SCRUM-400 se aparta y la frase pasaba por los dos guards.
+ *
+ * El vocabulario NO se repite aqui: es el de `_guard-conformidad-landing.mjs` (SCRUM-1642).
+ *
+ * ⚠️ No lleva la salida de NEGACION, y no es un descuido: la frase retirada contiene un «sin» que
+ * niega otra cosa («sin mas papeleo»), asi que con esa salida volveria a colarse.
+ */
+
+/**
  * Marcas de NEGACION. Sin esto, el guard bloquearia la frase VERDADERA —«VeriFactu no exige
  * certificacion: es una declaracion responsable»— que es justo la que hay que poder decir.
  * Un guard que impide decir la verdad se desactiva, y entonces no protege de nada.
@@ -108,12 +122,18 @@ export function afirmacionesFalsas(html, { envioConstruido = false } = {}) {
   if (texto === null) return null; // ilegible: lo trata el suelo del llamante
   const fuera = [];
   texto.split(/\r?\n/).forEach((linea, i) => {
+    let anterior = '';
     for (const frase of linea.split(/(?<=[.;!?])\s+/)) {
       const limpia = frase.replace(/\s+/g, ' ').trim();
-      if (!limpia || !FISCAL.test(limpia)) continue;
+      if (!limpia) continue;
+      const fiscal = FISCAL.test(limpia);
+      const activaLoAnterior = SE_ACTIVA_AL_EMPEZAR.test(limpia) && FISCAL.test(anterior);
+      anterior = limpia;
+      if (!fiscal && !activaLoAnterior) continue;
+      const preparado = AFIRMA_PREPARADO.test(limpia) || activaLoAnterior;
       const negada = NEGACION.test(limpia);
 
-      if (CERTIFICACION.test(limpia) && !negada) {
+      if (fiscal && CERTIFICACION.test(limpia) && !negada) {
         fuera.push({
           linea: i + 1,
           texto: limpia.slice(0, 160),
@@ -125,7 +145,7 @@ export function afirmacionesFalsas(html, { envioConstruido = false } = {}) {
         continue;
       }
 
-      if (CONSTRUIDA.test(limpia) && !envioConstruido && !negada) {
+      if (fiscal && CONSTRUIDA.test(limpia) && !envioConstruido && !negada) {
         fuera.push({
           linea: i + 1,
           texto: limpia.slice(0, 160),
@@ -136,7 +156,7 @@ export function afirmacionesFalsas(html, { envioConstruido = false } = {}) {
         continue;
       }
 
-      if (CONFORMIDAD.test(limpia) && !envioConstruido) {
+      if (fiscal && CONFORMIDAD.test(limpia) && !envioConstruido) {
         fuera.push({
           linea: i + 1,
           texto: limpia.slice(0, 160),
@@ -144,6 +164,17 @@ export function afirmacionesFalsas(html, { envioConstruido = false } = {}) {
           motivo: 'afirma que YA SE CUMPLE (cumple / conforme / adaptado / validado) y el envio a '
             + 'la AEAT NO existe en el codigo. Sin envio no se cumple VeriFactu, se tenga el '
             + 'documento que se tenga: art. 201 bis LGT, 150.000 EUR/ejercicio para el FABRICANTE',
+        });
+        continue;
+      }
+
+      if (preparado && !envioConstruido) {
+        fuera.push({
+          linea: i + 1,
+          texto: limpia.slice(0, 160),
+          familia: 'D',
+          motivo: 'afirma que YaQu YA ESTA PREPARADO para la norma fiscal y el envio a la AEAT NO '
+            + 'existe en el codigo. Permiso retirado por el fundador el 23-dic-2026 (SCRUM-2148)',
         });
       }
     }
@@ -400,7 +431,7 @@ export function comprobar({ paginas, envioConstruido: construido = false }) {
   return {
     ok: fallos.length === 0,
     salida: [
-      `envio a la AEAT en el codigo: ${construido ? 'SI (familia B deja de bloquear)' : 'NO'}`,
+      `envio a la AEAT en el codigo: ${construido ? 'SI (familias B, C y D dejan de bloquear)' : 'NO'}`,
       ...lineas,
       ...(fallos.length ? ['', '🔴 AFIRMACIONES QUE NO PUEDEN PUBLICARSE:', ...fallos.map((f) => '   · ' + f)] : []),
     ].join('\n'),

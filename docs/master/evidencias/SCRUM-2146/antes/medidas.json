@@ -1,0 +1,54 @@
+{
+ "abierto-390": {
+  "sobraAncho": 0,
+  "filas": [],
+  "hueco": {
+   "valor": "Paco el de siempre",
+   "pista": "Quién ha estado en la obra",
+   "caja": "332x44",
+   "rotulo": "Técnicos"
+  },
+  "resumen": "Paco el de siempre",
+  "enviadas": []
+ },
+ "elegido-390": {
+  "sobraAncho": 0,
+  "filas": [],
+  "hueco": {
+   "valor": "Paco el de siempre, Ayudante nuevo, luis",
+   "pista": "Quién ha estado en la obra",
+   "caja": "332x44",
+   "rotulo": "Técnicos"
+  },
+  "resumen": "Paco el de siempre, Ayudante nuevo, luis",
+  "enviadas": [
+   "{\"tecnicos\":[\"Paco el de siempre\",\"Ayudante nuevo\",\"luis\"]}"
+  ]
+ },
+ "abierto-1280": {
+  "sobraAncho": 0,
+  "filas": [],
+  "hueco": {
+   "valor": "Paco el de siempre",
+   "pista": "Quién ha estado en la obra",
+   "caja": "410x44",
+   "rotulo": "Técnicos"
+  },
+  "resumen": "Paco el de siempre",
+  "enviadas": []
+ },
+ "elegido-1280": {
+  "sobraAncho": 0,
+  "filas": [],
+  "hueco": {
+   "valor": "Paco el de siempre, Ayudante nuevo, luis",
+   "pista": "Quién ha estado en la obra",
+   "caja": "410x44",
+   "rotulo": "Técnicos"
+  },
+  "resumen": "Paco el de siempre, Ayudante nuevo, luis",
+  "enviadas": [
+   "{\"tecnicos\":[\"Paco el de siempre\",\"Ayudante nuevo\",\"luis\"]}"
+  ]
+ }
+}
