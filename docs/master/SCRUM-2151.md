@@ -80,6 +80,9 @@ Medido antes de arreglarlo: salía por dos sitios que nadie habría tocado.
 
 - Ninguna función usa todavía la conexión y no hay pantalla. Sin `CONEXIONES_CLAVE_MAESTRA` en Railway, conectar una clave
   propia contesta 503 `sin_maestra`; sin `CONEXIONES_CLAVE_INCLUIDA`, la incluida contesta 503.
+- La prueba contra Postgres cayó una vez al repetirla y no se guardó el detalle: la causa de esa caída NO está probada.
+  Sí se reprodujo aparte un fallo que encaja: con las conexiones ocupadas más de 2 s, la reserva moría con P2028 aunque
+  quedara tope. Ahora espera hasta 10 s.
 - Un uso que se queda en `reservado` porque el servidor se cae a mitad sigue contando ese mes. Es a favor del tope y no hay
   barrido que lo suelte.
 

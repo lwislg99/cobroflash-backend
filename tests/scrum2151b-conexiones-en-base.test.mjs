@@ -98,7 +98,7 @@ test('SCRUM-2151b · POSTGRES · la reserva ESPERA al turno de su empresa y cuen
       reserva = libro.reservar(uso(a.id, { tope: 1 }));
       reserva.catch(() => {});
       let esperando = 0;
-      for (let i = 0; i < 60 && esperando === 0; i += 1) {
+      for (let i = 0; i < 200 && esperando === 0; i += 1) {
         const [f] = await prisma.$queryRaw`SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory'
           AND classid::bigint = ${LOCK_NS}::bigint AND objid::bigint = ${a.id}::bigint AND NOT granted`;
         esperando = Number(f.n);

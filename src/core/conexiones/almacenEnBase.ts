@@ -14,6 +14,10 @@ const USOS_IA_LOCK_NS = 1756;
 /** Los que gastan del tope. Un `fallo` no cuenta (fundador, 23-dic-2026). */
 const CUENTAN = ['reservado', 'ok'];
 
+// Por defecto Prisma espera 2 s a que quede una conexión libre: con varias pulsaciones a la vez, las últimas
+// fallaban (P2028) aunque quedara tope.
+const ESPERA = { maxWait: 10_000, timeout: 10_000 };
+
 export interface ConexionesEnBase extends AlmacenDeConexiones {
   /** Una por empresa: guardar otra sustituye a la que hubiera. */
   guardar(merchantId: number, c: { origen: 'propia' | 'incluida'; proveedor: ProveedorId; claveCifrada: string | null }): Promise<FilaDeConexion>;
@@ -58,7 +62,7 @@ export function libroEnBase(db: Base, ahora: () => Date = () => new Date()): Lib
         const usados = await tx.usoIa.count({ where: { merchantId: uso.merchantId, mes, origen: uso.origen, resultado: { in: CUENTAN } } });
         if (usados >= tope) return null;
         return (await tx.usoIa.create({ data: fila, select: { id: true } })).id;
-      });
+      }, ESPERA);
     },
     async cerrar(merchantId, id, cierre) {
       await db.usoIa.updateMany({ where: { id, merchantId, resultado: 'reservado' }, data: cierre });
