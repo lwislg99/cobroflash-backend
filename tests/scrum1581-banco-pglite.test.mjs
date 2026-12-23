@@ -72,7 +72,7 @@ class PGliteFabricado {
 
 /** Un servidor con la forma del de la librería. `alSsl` y `alArrancar` devuelven qué contestar (null = se calla). */
 function servidorFabricado({ alSsl, alArrancar }) {
-  return class ServidorFabricado {
+  class ServidorFabricado {
     constructor(opciones) {
       ServidorFabricado.ultimo = this;
       this.opciones = opciones;
@@ -101,7 +101,8 @@ function servidorFabricado({ alSsl, alArrancar }) {
       for (const s of this.sockets) s.destroy();
       return new Promise((ok) => { this.servidor.close(() => { this.parado = true; ok(); }); });
     }
-  };
+  }
+  return ServidorFabricado;
 }
 const COMO_LA_0_0_22 = () => servidorFabricado({ alSsl: null, alArrancar: [AUTENTICADO, LISTO] });
 const MUDO = () => servidorFabricado({ alSsl: null, alArrancar: null });
@@ -260,7 +261,12 @@ test('SCRUM-1581 · ⑥ el censo ve cada forma sembrada de levantar el servidor 
 
 test('SCRUM-1581 · ⑦ nadie en tests/, scripts/ ni src/ levanta un PGLiteSocketServer sin pasar por el banco', () => {
   const ficheros = poblacion();
-  for (const [carpeta, suelo] of [['tests/', 500], ['scripts/', 100], ['src/', 100]]) {
+  const SUELOS = [
+    ['tests/', 500],
+    ['scripts/', 100],
+    ['src/', 100],
+  ];
+  for (const [carpeta, suelo] of SUELOS) {
     const n = ficheros.filter((f) => f.startsWith(carpeta)).length;
     assert.ok(n >= suelo, `CIEGO: sólo ${n} ficheros en ${carpeta} (suelo ${suelo})`);
   }
