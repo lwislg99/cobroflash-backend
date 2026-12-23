@@ -146,3 +146,6 @@ Fuera quedan nodemailer y prisma, que son salto mayor, y **zod, que estaba en la
 4.3.6 lo rechazaba. `src/core/validation/schemas.ts` valida con él precios y descuentos. Con 4.6.7 caen scrum594 y scrum712. Su aviso
 se arregla en 4.6.6, así que no hay versión que tenga las dos cosas. Subirlo pide antes que la comprobación de decimales no dependa de
 zod, y eso es código de precios: va aparte.
+
+**Autorizado por el fundador** el 23-dic-2026 a las 18:44:44Z, con las dos piezas nuevas (`https-proxy-agent` y `agent-base`) y zod sin tocar:
+panel, `eventos.log` línea 765, tarjeta `dependencias-2022b`, respuesta «si».
