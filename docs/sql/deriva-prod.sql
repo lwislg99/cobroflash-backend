@@ -24,7 +24,7 @@
 -- ajenas ni valores de enum. Y no reporta columnas de MÁS en la base: que la base vaya por
 -- delante del código es el orden seguro de un cambio aditivo, no un problema.
 --
--- Columnas esperadas: 607. Tablas: 38.
+-- Columnas esperadas: 608. Tablas: 38.
 
 WITH esperado (tabla, columna) AS (
   VALUES
@@ -336,6 +336,7 @@ WITH esperado (tabla, columna) AS (
     ('job_assignees','assigned_at'),
     ('job_assignees','job_id'),
     ('job_assignees','team_member_id'),
+    ('jobs','archived_at'),
     ('jobs','assigned_user_id'),
     ('jobs','created_at'),
     ('jobs','customer_id'),

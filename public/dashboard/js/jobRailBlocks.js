@@ -179,8 +179,8 @@ function bloquePresupuesto(job, fechaCorta) {
 }
 
 /**
- * RESPONSABLE — quién lleva este Trabajo. Sube de la cabecera VERBATIM, con su misma resolución:
- * el operario si lo hay, y si no el nombre del negocio.
+ * RESPONSABLE — quién lleva este Trabajo: los asignados o «Sin asignar» (SCRUM-2029). Lo resuelve
+ * la ficha, con la misma función que la línea «Quién lo ejecuta».
  */
 function bloqueResponsable(nombre) {
   const n = limpio(nombre);

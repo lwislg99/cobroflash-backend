@@ -638,6 +638,7 @@
     var v = valor === null || valor === undefined ? '' : String(valor).trim();
     var cuerpo = {};
     if (nombre === 'tecnicos') {
+      if (Array.isArray(valor)) { cuerpo.tecnicos = valor; return cuerpo; } // SCRUM-2146: elegidos del equipo
       // El papel los escribe en una línea separados por coma: se parte por ahí y se limpian los
       // huecos, para que «Israel, , Miguel» no guarde un técnico vacío.
       cuerpo.tecnicos = v === '' ? [] : v.split(',').map(function (x) { return x.trim(); })
@@ -3101,12 +3102,27 @@
         avisarCampoNoGuardado(contenedor, nombre, e);
       }
     };
+    // SCRUM-2146 · «Técnicos» con la lista del equipo ya puesta (`parteTecnicos.js`): lo que se guarda son
+    // las casillas marcadas MÁS lo escrito a mano. Sigue a null mientras no haya lista: manda la casilla de texto.
+    // Los guardados van EN FILA: marcar a dos seguidos son dos listas enteras, y la última tiene que ganar.
+    var tecnicosDelEquipo = null;
+    var tecnicosGuardados = '';
+    var colaDeTecnicos = Promise.resolve();
+    var guardarTecnicos = function () {
+      tecnicosDelEquipo.reconciliar();
+      refrescarResumen('tecnicos');
+      var nombres = tecnicosDelEquipo.nombres();
+      if (JSON.stringify(nombres) === tecnicosGuardados) return;
+      tecnicosGuardados = JSON.stringify(nombres);
+      colaDeTecnicos = colaDeTecnicos.then(function () { return guardarCampo('tecnicos', nombres); });
+    };
     var casillas = contenedor.querySelectorAll ? contenedor.querySelectorAll('[data-parte-campo]') : [];
     var guardarLaCasilla = {};
     for (var c = 0; c < casillas.length; c++) {
       (function (casilla) {
         var original = casilla.value;
         var alCambiar = function () {
+          if (tecnicosDelEquipo && casilla.getAttribute('data-parte-campo') === 'tecnicos') return guardarTecnicos(); // SCRUM-2146
           // 🔴 SCRUM-1492 · LO QUE NO ES UN NÚMERO NO ES UN BORRADO. Una casilla `type="number"`
           // con «1e», «-» o «,» entrega `value === ''`, igual que una casilla vacía, y se mandaba
           // `null`: el dato guardado se borraba con un 200 y la casilla seguía enseñando lo
@@ -3122,6 +3138,11 @@
           guardarCampo(casilla.getAttribute('data-parte-campo'), casilla.value);
         };
         casilla.addEventListener('change', alCambiar);
+        // SCRUM-1754 · con la casilla VACÍA, «1e» o «-» no disparan `change` («» → «»): se quedaba escrito, sin
+        // guardar y sin decirlo. Sólo las numéricas: una hora a medias también da `badInput` y no tiene texto.
+        if (casilla.getAttribute('type') === 'number') casilla.addEventListener('blur', function () {
+          if (casilla.validity && casilla.validity.badInput) alCambiar();
+        });
         guardarLaCasilla[casilla.getAttribute('data-parte-campo')] = alCambiar;
       }(casillas[c]));
     }
@@ -3154,13 +3175,38 @@
       var marcado = '';
       for (var i = 0; i < radiosTipo.length; i++) if (radiosTipo[i].checked) marcado = radiosTipo[i].value;
       hueco.textContent = resumenDe(clave, {
-        obra: valorDe('obra'), referencia: valorDe('referencia'), tecnicos: valorDe('tecnicos'),
+        obra: valorDe('obra'), referencia: valorDe('referencia'),
+        tecnicos: tecnicosDelEquipo ? tecnicosDelEquipo.nombres().join(', ') : valorDe('tecnicos'),
         notas: valorDe('notas'), tipo: marcado,
       });
     };
     [['obra', 'obra'], ['referencia', 'obra'], ['tecnicos', 'tecnicos'], ['notas', 'notas']].forEach(function (par) {
       var casilla = casillaDe(par[0]);
       if (casilla) casilla.addEventListener('input', function () { refrescarResumen(par[1]); });
+    });
+
+    // SCRUM-2146 · el equipo se pide AL ABRIR la línea «Técnicos», no al abrir la ficha: la ficha pide UNA cosa
+    // (contrato de SCRUM-1697). Si no llega, se queda la casilla de texto y se vuelve a pedir al abrirla otra vez.
+    // Una lectura por ficha (`o` se hereda en cada repintado). Si cuando llega se
+    // está escribiendo en la casilla, se monta al salir de ella: cambiarle el texto al que teclea se lo borraría.
+    var casillaTecnicos = casillaDe('tecnicos');
+    var lineaTecnicos = casillaTecnicos && casillaTecnicos.closest ? casillaTecnicos.closest('[data-parte-plegable]') : null;
+    if (lineaTecnicos && window.parteTecnicos) lineaTecnicos.addEventListener('toggle', function () {
+      if (tecnicosDelEquipo) return;
+      if (!o.equipoDelParte) o.equipoDelParte = window.parteTecnicos.nombresDelEquipo(pedir);
+      var montarElEquipo = function (equipo) {
+        if (tecnicosDelEquipo || !equipo.length || casillaDe('tecnicos') !== casillaTecnicos) return;
+        if (document.activeElement === casillaTecnicos) {
+          casillaTecnicos.addEventListener('blur', function () { montarElEquipo(equipo); }, { once: true });
+          return;
+        }
+        var deAhora = casillaTecnicos.value === (parte.tecnicos || []).join(', ')
+          ? (parte.tecnicos || []) : casillaTecnicos.value.split(',');
+        tecnicosDelEquipo = window.parteTecnicos.montar(casillaTecnicos, equipo, deAhora,
+          { titulo: TEXTOS.tecnicos, alCambiar: guardarTecnicos });
+        tecnicosGuardados = JSON.stringify(tecnicosDelEquipo.nombres());
+      };
+      o.equipoDelParte.then(montarElEquipo).catch(function () { o.equipoDelParte = null; });
     });
 
     // SCRUM-1175 · la duración se recalcula mientras se elige la hora, no al guardar.

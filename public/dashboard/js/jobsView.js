@@ -21,17 +21,22 @@ let jobsEstadoFilter = 'por_hacer';
 // Los cinco estados del Trabajo, en el orden de su vida. Aquí van solo las CLAVES: la etiqueta de
 // cada pestaña sale de `jobStatusMeta` (api.js), la única copia, que es también la de la píldora.
 const JOBS_ESTADOS_DE_LA_LISTA = ['pendiente_agendar', 'agendado', 'en_curso', 'terminado', 'cerrado'];
-// SCRUM-2009 (D1-A) · lo que cae en «Por hacer»: los tres estados que aún piden trabajo. Son
-// pestañas de estado, no un estado nuevo (Parte L intacta): la pestaña los SUMA, no los inventa.
-// «Terminado» y «Cerrado» siguen en la suya, y «Todos» pasa al final de la tira.
-const JOBS_POR_HACER = ['pendiente_agendar', 'agendado', 'en_curso'];
-// SCRUM-2010 B1 · el ESTADO «Por hacer» (lo que aún no ha empezado): los dos valores guardados que se ven
-// así. No confundir con la PESTAÑA «Por hacer» de arriba (2009), que suma también lo que está en curso.
+// SCRUM-2010 · «Por hacer» es lo que aún no ha empezado: los dos valores guardados que se ven así (B1). La
+// pestaña y el estado son lo mismo, con una sola lista: lo que está en curso sale solo en la suya («Sí, solo
+// lo no empezado», fundador, tarjeta por-hacer-2010, 2026-12-23T14:21:28Z; SCRUM-2010 c.24184). Hasta ese
+// día la pestaña sumaba también los en curso (2009, D1-A) y las pestañas no cuadraban con «Todos».
 const JOBS_ESTADO_POR_HACER = ['pendiente_agendar', 'agendado'];
 // SCRUM-2010 B1 · las pestañas de UN estado, detrás de «Por hacer»: el estado «Por hacer» ya no tiene
 // pestaña suelta (la suya es la de delante). SCRUM-2010e · a 390 NO cabían las cinco en un renglón (561 px
 // para 364, medido por S6, c.23401): la tira se parte en dos renglones (styles.css, «SCRUM-2010e»).
 const JOBS_PESTANAS_DE_ESTADO = ['en_curso', 'terminado', 'cerrado'];
+// SCRUM-2127b · los archivados. NO es un estado (Parte L intacta): es la otra mitad de la lista, la que el
+// servidor da con `?archivados=1`. Va la última, detrás de «Todos», porque «Todos» no los incluye.
+const JOBS_PESTANA_ARCHIVADOS = 'archivados';
+const TEXTOS_TRABAJOS_ARCHIVADOS = {
+  pestana: 'Archivados', // APROBADO por el fundador, SCRUM-2006 comentario 23354 (T6)
+  vacio: 'No tienes trabajos archivados.', // APROBADO por el orquestador, SCRUM-1656 comentario 23925
+};
 // SCRUM-727b: y el de técnico, por el mismo motivo — asignar recarga la lista, y perder el
 // filtro justo después de asignar sería devolverle al jefe las 19 filas que acababa de acotar.
 let jobsTecnicoFilter = 'all';
@@ -133,6 +138,9 @@ async function renderJobsView(container) {
 
   uiSkeletonCards(list, 4);
 
+  // SCRUM-2127b · las dos mitades de la lista, a la vez. `archivados` es `null` si NO SE SABE (falló):
+  // la lista viva se pinta igual, y «Por cobrar» se calla antes que dar una suma a medias.
+  const pidiendoArchivados = cargarTrabajosArchivados();
   let jobs;
   try {
     jobs = await apiRequest('/admin/jobs');
@@ -140,8 +148,11 @@ async function renderJobsView(container) {
     uiErrorState(list, 'No pudimos cargar los trabajos.', () => renderJobsView(container));
     return;
   }
+  const archivados = await pidiendoArchivados;
 
-  if (!jobs.length) {
+  // Con trabajos archivados (o sin saber si los hay) NO se dice «Todavía no tienes ningún trabajo»: sería
+  // falso, y dejaría los archivados sin puerta.
+  if (!Array.isArray(jobs) || (!jobs.length && archivados && !archivados.length)) {
     list.innerHTML = `<div class="customers-card"><div class="empty-state"><div class="empty-state-icon">🔧</div>
       <div class="empty-state-title">Aquí verás tus trabajos</div>
       <div class="empty-state-desc">Todavía no tienes ningún trabajo. Se crean solos cuando un cliente acepta un presupuesto, o los abres tú desde aquí.</div>
@@ -168,7 +179,7 @@ async function renderJobsView(container) {
   // SCRUM-1725 (D1) · quien no ve el cobro no recibe ni la cifra ni los filtros (ver `veEstadoDeCobro`).
   const veCobro = veEstadoDeCobro(window.appUserRole);
   if (!veCobro) jobsCobroFilter = 'all';
-  pintarCifrasDeLaLista(document.getElementById('jobs-cifras'), jobs, veCobro);
+  pintarCifrasDeLaLista(document.getElementById('jobs-cifras'), jobs, veCobro, archivados);
 
   // ══ SCRUM-1725i · LOS FILTROS, COMO EN ALBARANES: DOS EJES, DOS CONTROLES ═══════════════════════
   //
@@ -188,12 +199,10 @@ async function renderJobsView(container) {
   // SCRUM-816 acota el bloque del filtro de técnico entre su primera línea y el cruce por cobro, y
   // con el cruce delante se quedaba sin bloque que mirar (rojo del CI de #3240).
   const paint = () => {
-    const counts = { all: jobs.length, Pendiente: 0, Parcial: 0, Pagado: 0 };
-    for (const j of jobs) if (counts[j.estadoCobro] != null) counts[j.estadoCobro]++;
     const porEstado = new Map(JOBS_ESTADOS_DE_LA_LISTA.map((estado) => [estado, 0]));
     for (const j of jobs) porEstado.set(pestanaDeTrabajo(j), porEstado.get(pestanaDeTrabajo(j)) + 1);
-    if (jobsEstadoFilter !== 'all' && jobsEstadoFilter !== 'por_hacer' && !JOBS_PESTANAS_DE_ESTADO.includes(jobsEstadoFilter)) jobsEstadoFilter = 'por_hacer';
-    const porHacer = JOBS_POR_HACER.reduce((n, estado) => n + porEstado.get(estado), 0);
+    if (jobsEstadoFilter !== 'all' && jobsEstadoFilter !== 'por_hacer' && jobsEstadoFilter !== JOBS_PESTANA_ARCHIVADOS && !JOBS_PESTANAS_DE_ESTADO.includes(jobsEstadoFilter)) jobsEstadoFilter = 'por_hacer';
+    const porHacer = JOBS_ESTADO_POR_HACER.reduce((n, estado) => n + porEstado.get(estado), 0);
 
     filterBar.innerHTML = '';
 
@@ -217,17 +226,20 @@ async function renderJobsView(container) {
     const botones = [['por_hacer', 'Por hacer', porHacer]]
       .concat(JOBS_PESTANAS_DE_ESTADO.map((estado) => [estado, jobStatusMeta(estado).label, porEstado.get(estado)]))
       .concat([['all', 'Todos', jobs.length]])
+      .concat([[JOBS_PESTANA_ARCHIVADOS, TEXTOS_TRABAJOS_ARCHIVADOS.pestana, archivados ? archivados.length : null]])
       .map(([clave, rotulo, cuantos]) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'data-card-tab';
         b.dataset.tab = clave;
         b.textContent = rotulo;
-        const cuenta = document.createElement('span');
-        cuenta.className = 'badge badge-slate';
-        cuenta.textContent = String(cuantos);
-        b.appendChild(cuenta);
-        b.addEventListener('click', () => { jobsEstadoFilter = clave; marcarPestanas(); pintarFilas(); });
+        if (cuantos !== null) { // SCRUM-2127b · «no lo sé» no es cero: sin dato, sin número
+          const cuenta = document.createElement('span');
+          cuenta.className = 'badge badge-slate';
+          cuenta.textContent = String(cuantos);
+          b.appendChild(cuenta);
+        }
+        b.addEventListener('click', () => { jobsEstadoFilter = clave; marcarPestanas(); if (contarCobro) contarCobro(); pintarFilas(); });
         pestanas.appendChild(b);
         return b;
       });
@@ -238,6 +250,9 @@ async function renderJobsView(container) {
     const barra = document.createElement('div');
     barra.className = 'data-card-toolbar jobs-barra';
     let enLaBarra = 0;
+    // SCRUM-2127b · los números del cobro son los de la mitad que se está mirando (la viva o la archivada).
+    // Se reescriben los textos, no el desplegable: rehacerlo le quitaría el foco.
+    let contarCobro = null;
     if (veCobro) {
       const selCobro = document.createElement('select');
       selCobro.className = 'input jobs-filtro-cobro';
@@ -248,10 +263,18 @@ async function renderJobsView(container) {
       for (const [clave, rotulo] of [['all', 'Cobro: todos'], ['Pendiente', 'Pendiente'], ['Parcial', 'Parcial'], ['Pagado', 'Pagado']]) {
         const o = document.createElement('option');
         o.value = clave;
-        o.textContent = `${rotulo} (${counts[clave]})`;
+        o.dataset.rotulo = rotulo;
         if (jobsCobroFilter === clave) o.selected = true;
         selCobro.appendChild(o);
       }
+      contarCobro = () => {
+        const mitad = jobsEstadoFilter === JOBS_PESTANA_ARCHIVADOS ? (archivados || []) : jobs;
+        for (const o of [...selCobro.children]) {
+          const n = o.value === 'all' ? mitad.length : mitad.filter((j) => j.estadoCobro === o.value).length;
+          o.textContent = `${o.dataset.rotulo} (${n})`;
+        }
+      };
+      contarCobro();
       selCobro.value = jobsCobroFilter;
       selCobro.addEventListener('change', () => { jobsCobroFilter = selCobro.value; pintarFilas(); });
       barra.appendChild(selCobro);
@@ -272,7 +295,7 @@ async function renderJobsView(container) {
     // SUELO: si no hay ni un técnico —ni en el equipo ni asignado en ningún trabajo— el selector
     // no se pinta. Un desplegable con una sola opción no es un filtro: es un adorno que promete
     // lo que no puede dar.
-    const tecnicos = tecnicosParaElFiltro(jobs, equipo);
+    const tecnicos = tecnicosParaElFiltro(jobs.concat(archivados || []), equipo);
     if (tecnicos.length) {
       const caja = document.createElement('div');
       caja.className = 'jobs-filtro-tecnico';
@@ -349,15 +372,45 @@ async function renderJobsView(container) {
     pintarFilas();
   };
   const pintarFilas = () => {
-    const deEsaPestana = jobsEstadoFilter === 'all' ? jobs
-      : jobsEstadoFilter === 'por_hacer' ? jobs.filter((j) => JOBS_POR_HACER.includes(pestanaDeTrabajo(j)))
+    const enArchivados = jobsEstadoFilter === JOBS_PESTANA_ARCHIVADOS;
+    if (enArchivados && !archivados) {
+      uiErrorState(list, 'No pudimos cargar los trabajos.', () => renderJobsView(container));
+      return;
+    }
+    if (enArchivados && !archivados.length) {
+      list.innerHTML = '';
+      const vacio = document.createElement('div');
+      vacio.className = 'customers-card jobs-vacio-filtro';
+      vacio.textContent = TEXTOS_TRABAJOS_ARCHIVADOS.vacio;
+      list.appendChild(vacio);
+      return;
+    }
+    const deEsaPestana = enArchivados ? archivados : jobsEstadoFilter === 'all' ? jobs
+      : jobsEstadoFilter === 'por_hacer' ? jobs.filter((j) => JOBS_ESTADO_POR_HACER.includes(pestanaDeTrabajo(j)))
         : jobs.filter((j) => pestanaDeTrabajo(j) === jobsEstadoFilter);
     const porCobro = jobsCobroFilter === 'all' ? deEsaPestana : deEsaPestana.filter((j) => j.estadoCobro === jobsCobroFilter);
     const shown = porCobro.filter((j) => pasaFiltroTecnico(j, jobsTecnicoFilter));
     // P2 de c.22098: bajo «Todos» los cerrados siguen plegados; la pestaña «Cerrado» los enseña.
-    renderJobRows(list, shown, container, jobs, equipo, jobsEstadoFilter === 'cerrado');
+    // Y «Archivados» también: quien la pulsa ha pedido verlos todos.
+    renderJobRows(list, shown, container, jobs.concat(archivados || []), equipo, enArchivados || jobsEstadoFilter === 'cerrado');
   };
   paint();
+}
+
+/**
+ * SCRUM-2127b · los trabajos archivados, o `null` si no se han podido leer.
+ *
+ * Se queda SOLO con los que traen `archivedAt`. No es desconfianza gratuita: un servidor que no conozca
+ * `?archivados=1` (una página abierta a mitad de un despliegue) contesta la lista VIVA, y sumarla otra vez
+ * enseñaría el DOBLE de lo que le deben.
+ */
+async function cargarTrabajosArchivados(filtro = '') {
+  try {
+    const r = await apiRequest('/admin/jobs?archivados=1' + filtro);
+    return Array.isArray(r) ? r.filter((j) => j && j.archivedAt) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -472,7 +525,11 @@ const JOBS_TOPE_DE_LA_LISTA = 200;
  *   · la lista llega con 200 filas — el tope del servidor —: la suma sería la de una parte y se
  *     leería como el todo;
  *   · hay más de una moneda: sumar euros y dólares no da un importe.
+ *   · no se sabe qué hay archivado (`archivados` es `null`), por lo mismo que el tope.
  * «Sin importe» no es cero (SCRUM-363): esos Trabajos no entran y se CUENTAN aparte.
+ *
+ * 🔴 SCRUM-2127b · LO ARCHIVADO SE SIGUE DEBIENDO. Archivar quita el Trabajo de la lista, no la deuda: sin
+ * sumar los archivados, «Por cobrar» BAJABA al archivar. «Para hoy» no los cuenta: es la cola del día.
  *
  * SCRUM-2032 (opción A, c.24058) · DE QUÉ ESTÁ HECHA LA CIFRA. El total no cambia; se reparte en dos: lo
  * que ya está en facturas sin cobrar (lo mismo que cuenta el Inicio) y lo aceptado que aún no se ha
@@ -481,16 +538,18 @@ const JOBS_TOPE_DE_LA_LISTA = 200;
  * RESTA del total que se pinta: así las dos suman ese total siempre. Si a un Trabajo con deuda no le llega
  * `totalFacturado`, el reparto no se sabe y `enFacturas`/`sinFacturar` salen `null`: no se inventa.
  */
-function resumenDeLaLista(jobs, ahora) {
+function resumenDeLaLista(jobs, ahora, archivados = []) {
   const lista = Array.isArray(jobs) ? jobs : [];
-  const vivos = lista.filter((j) => j && j.status !== 'cerrado');
+  const guardados = Array.isArray(archivados) ? archivados : [];
+  const sinCerrar = (j) => j && j.status !== 'cerrado';
+  const vivos = lista.filter(sinCerrar);
   const deHoy = vivos.filter((j) => esParaHoy(j, ahora));
   let importe = 0;
   let enFacturasCts = 0;
   let seSabeElReparto = true;
   let sinImporte = 0;
   const monedas = new Set();
-  for (const j of vivos) {
+  for (const j of vivos.concat(guardados.filter(sinCerrar))) {
     const falta = faltaPorCobrarDe(j);
     if (falta === null) { sinImporte++; continue; }
     if (falta > 0) {
@@ -502,7 +561,8 @@ function resumenDeLaLista(jobs, ahora) {
       monedas.add((j.quote && j.quote.currency) || 'EUR');
     }
   }
-  const sePuedeSumar = lista.length < JOBS_TOPE_DE_LA_LISTA && monedas.size <= 1;
+  const sePuedeSumar = Array.isArray(archivados) && lista.length < JOBS_TOPE_DE_LA_LISTA
+    && guardados.length < JOBS_TOPE_DE_LA_LISTA && monedas.size <= 1;
   const total = Math.round(importe * 100);
   return {
     deHoy,
@@ -559,10 +619,10 @@ function veEstadoDeCobro(rol) {
 }
 if (typeof window !== 'undefined') window.veEstadoDeCobro = veEstadoDeCobro;
 
-function pintarCifrasDeLaLista(zona, jobs, veCobro = true) {
+function pintarCifrasDeLaLista(zona, jobs, veCobro = true, archivados = []) {
   if (!zona) return;
   zona.innerHTML = '';
-  const { deHoy, porCobrar } = resumenDeLaLista(jobs, new Date());
+  const { deHoy, porCobrar } = resumenDeLaLista(jobs, new Date(), archivados);
 
   // Textos firmados (SCRUM-917, comentario 15881): «Para hoy», «N trabajos» / «1 trabajo»,
   // «Nada para hoy.». El pie con los clientes es DATO, no microcopy.
