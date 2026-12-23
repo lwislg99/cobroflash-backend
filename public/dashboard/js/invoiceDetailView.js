@@ -779,18 +779,7 @@ async function fetchInvoiceDetail(id) {
       btnTogglePaid.textContent = 'Actualizando…';
 
       try {
-        const res = await fetch(`/admin/invoices/${invoice.id}/status`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: 'pending' }),
-        });
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          const msg = data.message || data.error || 'desconocido';
-          throw new Error(msg);
-        }
+        await guardarEstadoDeCobro(invoice.id, 'pending');
   
         // Recargamos la vista con el nuevo estado
         if (window.renderAppView) {
@@ -1105,6 +1094,25 @@ async function fetchInvoiceDetail(id) {
     return /^\d+([.,]\d+)?$/.test(limpio) ? Number(limpio.replace(',', '.')) : null;
   }
 
+  /**
+   * El ÚNICO sitio de la ficha que escribe el estado de cobro. El medio y la fecha viajan SOLO si el profesional los
+   * dio (SCRUM-441, SCRUM-1618), y solo al cobrar. La frase del servidor va marcada para que se pueda enseñar.
+   */
+  async function guardarEstadoDeCobro(invoiceId, estado, selMetodo, inpFechaCobro) {
+    let cuerpo = { status: estado };
+    if (estado === 'paid') {
+      if (typeof window.cuerpoConMetodo === 'function') cuerpo = window.cuerpoConMetodo(cuerpo, selMetodo);
+      if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpo = window.cuerpoConFechaDeCobro(cuerpo, inpFechaCobro);
+    }
+    const res = await fetch(`/admin/invoices/${invoiceId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+    const data = await res.json();
+    if (!res.ok) throw data.message ? errorParaPersona(data.message) : new Error(data.error || 'desconocido');
+  }
+
   function abrirHojaDeCobro({ invoice, isReceipt, conIvaAlDiez, volverA, avisar }) {
     if (document.getElementById('hoja-cobro')) return;
     const T = HOJA_COBRO_TEXTOS;
@@ -1168,7 +1176,7 @@ async function fetchInvoiceDetail(id) {
     cuerpo.appendChild(campo);
 
     // SCRUM-1618 · la fecha nace VACÍA, con su ayuda: rellenarla declararía un dato que nadie ha dado.
-    const inpFecha = typeof window.pintarFechaDeCobro === 'function' ? window.pintarFechaDeCobro(cuerpo, { id: 'fecha-cobro-factura' }) : null;
+    const inpFechaCobro = typeof window.pintarFechaDeCobro === 'function' ? window.pintarFechaDeCobro(cuerpo, { id: 'fecha-cobro-factura' }) : null;
     // SCRUM-441 · las opciones las sirve el arranque (PAID_VIA); si no llegaron, `null` y no se manda medio.
     const selMetodo = typeof window.pintarSelectorMetodo === 'function' ? window.pintarSelectorMetodo(cuerpo, { id: 'metodo-cobro-factura' }) : null;
     // SCRUM-1316l · con línea al 10 % el medio es obligatorio, y con «efectivo» sale T4: un AVISO, no un bloqueo.
@@ -1242,27 +1250,17 @@ async function fetchInvoiceDetail(id) {
         selMetodo.focus();
         return;
       }
-      // El medio y la fecha viajan SOLO si el profesional los dio (SCRUM-441, SCRUM-1618).
-      let datos = { status: 'paid' };
-      if (typeof window.cuerpoConMetodo === 'function') datos = window.cuerpoConMetodo(datos, selMetodo);
-      if (typeof window.cuerpoConFechaDeCobro === 'function') datos = window.cuerpoConFechaDeCobro(datos, inpFecha);
       ocupada(true);
       btnSi.textContent = 'Actualizando…';
       try {
-        const res = await fetch(`/admin/invoices/${invoice.id}/status`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(datos),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || data.error || 'desconocido');
+        await guardarEstadoDeCobro(invoice.id, 'paid', selMetodo, inpFechaCobro);
         ocupada(false);
         cerrar();
         if (window.renderAppView) window.renderAppView('invoice-detail', { invoiceId: invoice.id });
       } catch (err) {
         ocupada(false);
         repasar();
-        error.textContent = 'Error actualizando estado: ' + (err && err.message ? err.message : 'inténtalo de nuevo');
+        error.textContent = 'Error actualizando estado: ' + mensajeParaPersona(err, 'inténtalo de nuevo');
       }
     };
 

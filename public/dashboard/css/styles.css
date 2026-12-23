@@ -7857,6 +7857,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .hoja-cobro .form-group { display: flex; flex-direction: column; gap: 6px; }
 .hoja-cobro .form-group > label { font-size: 14px; font-weight: 600; color: var(--ink); }
 .hoja-cobro .form-group :is(input, select) { width: 100%; min-height: 44px; font-size: 16px; }
+.hoja-cobro .form-group > select { padding: 8px 12px; border: 1.5px solid var(--neutral-200); border-radius: var(--radius); background: #fff; color: var(--neutral-700); font-family: var(--font); }
 .hoja-cobro-importe { position: relative; }
 .hoja-cobro-importe > .input { padding-right: 36px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .hoja-cobro-importe > span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--body); pointer-events: none; }
