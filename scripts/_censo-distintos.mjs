@@ -47,6 +47,34 @@ export function leerCajaYToque(linea) {
 }
 
 /**
+ * SCRUM-1603d · LAS LÍNEAS DE LOS CAMPOS `INPUT.input`, para `guard:objetivo-tactil`.
+ *
+ * El guard sólo imprimía la caja de sus hallazgos, y un campo que cumple no lo es: la caja de Clientes
+ * no salía en ningún log. Una línea por campo medido, cumpla o no. No juzga nada.
+ */
+export function lineasDeCampos(medidos, ancho) {
+  return medidos
+    .filter((m) => /^INPUT\.(?:.*\.)?input(?:\.|$)/.test(m.sel))
+    .map((m) => `   ⟦caja⟧ @${ancho}px  ${m.sel}  ${cajaYToque(m)}  «${m.texto}»`);
+}
+
+/**
+ * SCRUM-1603d · la sonda TAPADA del guard (caja 40, con los 10 de arriba cubiertos: toque 30), juzgada
+ * por lo que se IMPRIMIÓ. Devuelve `null` si cuadra (±2 px, como en el censo) o el motivo. Lo esperado
+ * va escrito a mano: si el formateador se rompe, el aviso no se rompe con él.
+ */
+export function sondaTapadaMal(lineas) {
+  const esperado = 'se esperaba «caja 40 · toque 30»';
+  if (lineas.length !== 1) return `${lineas.length} líneas de la sonda, y ${esperado}`;
+  const leida = leerCajaYToque(lineas[0]);
+  if (!leida) return `la línea no trae las dos cifras («${lineas[0].trim()}»), y ${esperado}`;
+  if (Math.abs(leida.caja - 40) > 2 || Math.abs(leida.tocable - 30) > 2) {
+    return `salió «${lineas[0].trim()}», y ${esperado}`;
+  }
+  return null;
+}
+
+/**
  * SCRUM-1593 · LOS QUE NO SE HAN PODIDO MIRAR, aparte de los que no tienen caja.
  *
  * `sinPintar` mezclaba dos cosas: un interactivo VISIBLE sin caja (de verdad no hay nada que tocar)

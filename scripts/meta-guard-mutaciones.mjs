@@ -847,6 +847,35 @@ export function ambiguedadDelAncla(fuente, ancla, { seCitaASiMismo = false } = {
   };
 }
 
+/**
+ * Las mutaciones cuyo ancla `de` YA NO ESTÁ en el fichero que dicen mutar.
+ *
+ * Se compara contra los BYTES DE DISCO y no contra el blob de git (SCRUM-570): un fichero
+ * normalizado puede tener el blob limpio y el disco distinto, y lo que el meta-guard leerá
+ * cuando vaya a mutar es el disco.
+ *
+ * La usan `scrum836` (todas, en el CI) y el paso 4 de `pre-push` (sólo las de fuente, SCRUM-2142).
+ */
+export function anclasCaducadas(raiz = RAIZ, censo = null) {
+  const fuera = [];
+  for (const { guard, mutaciones } of (censo || censoDeDeclaraciones())) {
+    for (const mut of mutaciones) {
+      const abs = path.join(raiz, mut.fichero);
+      if (!fs.existsSync(abs)) {
+        fuera.push({ guard, fichero: mut.fichero, cae: mut.cae, motivo: 'el fichero NO EXISTE' });
+        continue;
+      }
+      if (!fs.readFileSync(abs, 'utf8').includes(mut.de)) {
+        fuera.push({ guard, fichero: mut.fichero, cae: mut.cae, motivo: 'el ancla `de` no está en el fichero' });
+      }
+    }
+  }
+  return fuera;
+}
+
+/** ¿Este ancla apunta a lo COMPILADO? Sin compilar no se puede juzgar, y con un `dist` viejo tampoco. */
+export const apuntaADist = (fichero) => /^(\.\/)?dist\//.test(String(fichero).replace(/\\/g, '/'));
+
 /** El motivo, ya escrito, de un ancla ambigua. Lo dicen igual el meta-guard y la criba de `npm test`. */
 export function motivoDeAnclaAmbigua(fichero, { veces, lineas }) {
   return `el ancla \`de\` aparece ${veces} veces en \`${fichero}\` (líneas ${lineas.join(', ')}) y `

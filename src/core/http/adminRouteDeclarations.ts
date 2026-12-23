@@ -492,8 +492,8 @@ export const FIELD_LEVEL_ROLE_GATES: ReadonlyArray<{ method: string; path: strin
   {
     method: 'POST',
     path: '/admin/jobs/:id/albaranes',
-    campos: ['modoValoracion', 'precioUnitario', 'tipoIva'],
-    why: 'SCRUM-1712: el técnico crea su albarán en la obra, pero VALORARLO es del admin (como los importes del parte, SCRUM-1078). Regla en roleCapabilities.adminOnlyAlbaranField.',
+    campos: ['modoValoracion', 'precioUnitario', 'tipoIva', 'parteId'],
+    why: 'SCRUM-1695: elegir de qué parte sale el albarán (`parteId`) es de la oficina. SCRUM-1712: el técnico crea su albarán en la obra, pero VALORARLO es del admin (como los importes del parte, SCRUM-1078). Regla en roleCapabilities.adminOnlyAlbaranField.',
   },
   {
     method: 'PATCH',
