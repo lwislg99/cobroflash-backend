@@ -201,14 +201,16 @@ async function montarFiltros(rol) {
 // SCRUM-2010 B1 (decision-2010-estados = «b», eventos.log 2026-12-11T07:03:38.048Z): cambio de exigencia
 // DECLARADO. «Sin agendar» y «Agendado» se ven «Por hacer» y dejan de ser pestañas sueltas.
 // SCRUM-2127b: cambio de exigencia DECLARADO. «Archivados» (T6, SCRUM-2006 c.23354) se añade la última, tras «Todos».
-const PESTANAS = ['Por hacer 2', 'En curso 1', 'Terminado 1', 'Cerrado 1', 'Todos 4', 'Archivados 0'];
+// SCRUM-2010: cambio de exigencia DECLARADO, «Por hacer» 2 → 1 («Sí, solo lo no empezado», fundador, tarjeta por-hacer-2010,
+// 2026-12-23T14:21:28Z; SCRUM-2010 c.24184).
+const PESTANAS = ['Por hacer 1', 'En curso 1', 'Terminado 1', 'Cerrado 1', 'Todos 4', 'Archivados 0'];
 
 test('SCRUM-1725i ① · pestañas de ESTADO con contador para los tres roles: «Por hacer» + las cinco de la ficha + «Todos»', async () => {
   const roles = ['admin', 'tecnico', 'contable'];
   for (const rol of roles) {
     const v = (await montarFiltros(rol)).leer();
     assert.deepEqual(v.pestanas, PESTANAS, `🔴 (${rol}) las pestañas de estado no son las firmadas (c.22098 + SCRUM-2006 c.23354), o no cuentan bien`);
-    assert.deepEqual(v.pulsadas, ['Por hacer 2'], `🔴 (${rol}) al entrar tiene que estar pulsada «Por hacer» (D1-A), y solo ella`);
+    assert.deepEqual(v.pulsadas, ['Por hacer 1'], `🔴 (${rol}) al entrar tiene que estar pulsada «Por hacer» (D1-A), y solo ella`);
   }
 });
 
@@ -217,8 +219,8 @@ test('SCRUM-1725i ② · cada pestaña enseña SU estado; «Cerrado» enseña lo
   for (const rol of roles) {
     const v = await montarFiltros(rol);
     const alEntrar = v.leer();
-    // SCRUM-2009 · al entrar, «Por hacer»: lo que pide trabajo, sin terminado ni cerrado (ni plegado).
-    assert.deepEqual(alEntrar.trabajos, ['agendado', 'en_curso'], `🔴 (${rol}) «Por hacer» no enseña justo el agendado y el en curso`);
+    // SCRUM-2009 · al entrar, «Por hacer»: sin terminado ni cerrado (ni plegado). SCRUM-2010 (c.24184): ni en curso.
+    assert.deepEqual(alEntrar.trabajos, ['agendado'], `🔴 (${rol}) «Por hacer» no enseña justo el agendado`);
     assert.deepEqual(alEntrar.plegados, [], `🔴 (${rol}) en «Por hacer» asoma «Ver N cerrados»`);
     v.pulsarPestana('Todos');
     const enTodos = v.leer();
@@ -258,7 +260,8 @@ test('SCRUM-1725i ③ · el COBRO es un desplegable («Cobro: todos»), sin píl
   assert.deepEqual(alEntrar.pildorasViejas, [], '🔴 siguen las píldoras de cobro («Pendiente · N»): el eje de cobro va en el desplegable');
 
   v.elegirCobro('Pendiente');
-  assert.deepEqual(v.leer().trabajos, ['agendado', 'en_curso'], '🔴 «Pendiente» no deja los dos trabajos pendientes de cobro');
+  // SCRUM-2010 (c.24184): en «Por hacer» ya no está el en curso; queda el agendado.
+  assert.deepEqual(v.leer().trabajos, ['agendado'], '🔴 «Por hacer» + «Pendiente» no deja justo el agendado');
   // Los contadores de las pestañas son del eje de ESTADO: no se mueven con el de cobro (como en Albaranes).
   assert.deepEqual(v.leer().pestanas, PESTANAS, '🔴 elegir un cobro cambió los contadores de estado');
 

@@ -827,8 +827,9 @@ jobs:
   # sabemos hoy porque la arreglamos hoy. Con checkout propio, lo que muta es suyo y de nadie más.
   #
   # ── Y POR QUÉ NO CUESTA RELOJ ──────────────────────────────────────────────────────────────
-  # Los jobs de un workflow corren EN PARALELO, así que éste no alarga el PR: le cuesta máquina,
-  # no espera.
+  # No es obligatorio: el PR entra sin esperarlo. Hasta el 23-dic-2026 corría EN PARALELO con los
+  # obligatorios, y con los runners llenos les quitaba el sitio (mediana 44 min hasta el verde, 73
+  # runs). Desde SCRUM-2069c arranca cuando ellos acaban: sigue corriendo en cada PR y en main.
   #
   # ⚠️ AQUÍ PONÍA «tarda unos segundos (medido: 4 s con las dos mutaciones declaradas hoy)». Era
   # verdad el día que se escribió y hoy es falso por dos órdenes de magnitud: el 20-sep-2026 son
@@ -858,6 +859,9 @@ jobs:
   # peor parte baja de 1393 s a 1050 s; detalle en `docs/master/SCRUM-2069.md`.
   meta-mutaciones:
     name: meta-guard · parte ${{ matrix.parte }} de 5
+    # SCRUM-2069c · después de los dos obligatorios de su mismo run, caigan o no.
+    needs: [test, guards-visuales]
+    if: ${{ !cancelled() }} # con los obligatorios en rojo corre igual; en un run cancelado, no
     runs-on: ubuntu-latest
     strategy:
       # Una parte en rojo no cancela a las otras: su veredicto es parte del total.
@@ -1090,8 +1094,8 @@ jobs:
   # ── POR QUÉ JOB PROPIO Y NO DENTRO DE `npm test` ──────────────────────────────────────────
   # Son DOS pasadas completas de la tanda (medido en Windows: ~6,5 min cada una). Dentro de la
   # tanda, ese coste se lo come cada `npm test` de cada sesión y el comando se vuelve el que la
-  # gente aprende a saltarse. Aquí corre EN PARALELO con `test`, así que **no alarga el PR**: le
-  # cuesta máquina, no espera. Es el mismo reparto que `meta-mutaciones`.
+  # gente aprende a saltarse. Aquí corre DESPUÉS de los obligatorios (SCRUM-2069c) y no es
+  # obligatorio, así que **no alarga el PR**. Es el mismo reparto que `meta-mutaciones`.
   #
   # La red que sí corre en cada `npm test` es `tests/scrum813-trinquete-de-zona.test.mjs`: mide
   # los cuatro canarios por este mismo camino en segundos. Lo caro es barrer 800 ficheros;
@@ -1109,6 +1113,9 @@ jobs:
   # ═══════════════════════════════════════════════════════════════════════════════════════════
   trinquete-zona:
     name: trinquete · ningún test nuevo mide la zona de la máquina
+    # SCRUM-2069c · después de los dos obligatorios de su mismo run, caigan o no.
+    needs: [test, guards-visuales]
+    if: ${{ !cancelled() }} # con los obligatorios en rojo corre igual; en un run cancelado, no
     runs-on: ubuntu-latest
     # SCRUM-1865 (25-nov-2026): 45 → 60. La pared de cada pasada subió de 15 a 24 min (la regla
     # escrita en `scripts/_trinquete-de-zona-hijo.mjs`: 1,6 × la pasada más lenta medida, que ese día
