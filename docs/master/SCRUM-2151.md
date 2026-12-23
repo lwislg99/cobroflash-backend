@@ -45,3 +45,50 @@ Google responde que es gratuita. Sigue abierto: el texto de protección de datos
 - Nada ha hablado con Google: las respuestas son dobles. Que un 429 de la cuota gratuita traiga `FreeTier` sale de los
   casos recogidos en SCRUM-912, no de su documentación.
 - El almacén y el libro del test viven en memoria. El cerrojo del tope hay que probarlo contra una base real.
+
+# SCRUM-2151b — Las conexiones y los usos, sobre la base
+
+**Puesto:** S1 · **Rama:** `scrum-2151-conexiones-ia-servidor` · 23-dic-2026
+A9: comprobación → `tests/scrum2151b-conexiones-en-base.test.mjs`
+Mutaciones: catálogo → `tests/scrum2151b-conexiones-en-base.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-2151b/mutar-2151b.mjs`
+
+⛔ No se empuja hasta que `conexiones_ia` y `usos_ia` existan en producción (PR #3839). Sí del fundador a las dos tablas:
+SCRUM-2151 c.24142.
+
+## Qué entra
+
+- Los modelos `ConexionIa` y `UsoIa` en `prisma/schema.prisma`, y `src/core/conexiones/almacenEnBase.ts`.
+- **El tope de 200 al mes** se cuenta y se apunta bajo un turno por empresa (`pg_advisory_xact_lock`, 1756). Cuentan `ok` y
+  `reservado`; un `fallo`, no. El mes es el de la zona horaria de la empresa.
+- `GET`, `PUT` y `DELETE /admin/conexion-ia`, sólo para el administrador. La empresa sale de la sesión.
+- **Al borrar la empresa** se van las dos tablas. Al **suprimirla** (RGPD), que redacta y no borra, la conexión se borra
+  entera y queda dicho en el rastro; los usos se quedan, porque no llevan datos de nadie.
+
+## La clave cifrada no sale de la base
+
+Medido antes de arreglarlo: salía por dos sitios que nadie habría tocado.
+
+- **La exportación de datos** deriva sus tablas del esquema, así que `conexionIa` entraba sola en el ZIP. Va a `EXCLUIDOS`,
+  como las sesiones. Los usos sí se exportan.
+- **La copia de seguridad.** `pg_dump` lo vuelca todo sin mirar la lista `TABLES`. Ahora la tabla va en la copia, pero vacía
+  (`TABLAS_SIN_FILAS`), en la copia física y en la lógica. Tras restaurar, la empresa sale sin IA conectada y pega su clave
+  otra vez. Medido con `pg_dump` 16.4: sin el argumento la clave sale una vez; con él, cero, y la tabla sigue definida.
+
+## Qué falta
+
+- Ninguna función usa todavía la conexión y no hay pantalla. Sin `CONEXIONES_CLAVE_MAESTRA` en Railway, conectar una clave
+  propia contesta 503 `sin_maestra`; sin `CONEXIONES_CLAVE_INCLUIDA`, la incluida contesta 503.
+- Un uso que se queda en `reservado` porque el servidor se cae a mitad sigue contando ese mes. Es a favor del tope y no hay
+  barrido que lo suelte.
+
+## Aceptación
+
+| aceptación | dónde se ve |
+|---|---|
+| Tope de 200 usos al mes, con su cerrojo probado contra un Postgres | `tests/scrum2151b-conexiones-en-base.test.mjs`, bloque ①: con 195 usos y 12 a la vez entran 5 |
+| El fallido no cuenta; casilla «es de pago» | el mismo fichero, bloques ① y ③ |
+| La clave no aparece en ninguna respuesta ni registro; el técnico no entra | el mismo fichero, bloque ③, con la aplicación montada |
+| Borrar las filas al borrar la empresa | el mismo fichero, bloque ④ |
+| La clave cifrada no sale en la exportación ni en la copia | el mismo fichero, bloque ⑤ |
+| Comprobado en yaqu.app con +qa | NO HECHO → el orquestador, cuando estén las tablas y la clave maestra |

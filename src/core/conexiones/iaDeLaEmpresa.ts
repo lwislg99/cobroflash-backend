@@ -6,8 +6,7 @@
 // 🔴 NO HAY PLAN B: si la clave propia falla, no se prueba con la incluida ni con la de nadie. La función
 //    se apaga y lo dice.
 //
-// El almacén y el libro se INYECTAN: las tablas `conexiones_ia` y `usos_ia` esperan el sí del fundador
-// (A5: primero el ALTER). Hasta entonces nadie llama a este fichero en producción.
+// El almacén y el libro se INYECTAN. Los de verdad, sobre la base, están en `almacenEnBase.ts`.
 import { cifrarClave, descifrarClave, ClaveSecreta, type Maestras } from './cifradoDeClaves';
 import { ErrorDeIa, type PeticionDeIa, type ProveedorIa, type ProveedorId, type RespuestaDeIa } from './proveedorIa';
 

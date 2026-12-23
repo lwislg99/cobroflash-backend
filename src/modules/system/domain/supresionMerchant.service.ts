@@ -17,6 +17,9 @@
 import { recordAuditOrThrow, type ActorAudit } from '../audit.service';
 import { planDeAnonimizado, redaccionesPara, tocaIntocables, CAMPOS_PERSONALES } from './anonimizarMerchant';
 
+/** Lo que la supresión borra entero, sin dejar fila. */
+const BORRADO_ENTERO = ['conexionIa'] as const;
+
 export interface ResultadoSupresion {
   ok: boolean;
   anotadoAntes: boolean;
@@ -68,6 +71,7 @@ export async function suprimirMerchant(params: {
         actor,
         plan: plan.redacciones,
         conservado: plan.conservado,
+        borrado: BORRADO_ENTERO,
         // El instante lo pone el propio registro; aquí va el porqué, que es lo que no se puede
         // reconstruir después.
         base_legal: 'art. 17 RGPD (supresión) con la excepción del 17.3.b (obligación legal)',
@@ -76,6 +80,10 @@ export async function suprimirMerchant(params: {
   } catch (err: any) {
     return { ok: false, anotadoAntes: false, redactados: [], motivo: `no se pudo dejar constancia: ${err?.message ?? err}` };
   }
+
+  // SCRUM-2151 · la clave de IA no se redacta: se quita la fila. Es una credencial suya y no la obliga a
+  // conservar nadie. Va antes de redactar: si luego algo falla, la clave ya no está.
+  for (const modelo of BORRADO_ENTERO) await db[modelo].deleteMany({ where: { merchantId } });
 
   // ── ② REDACTAR. Solo los campos elegidos, y con la red de los intocables. ────────────────
   const redactados: { modelo: string; filas: number }[] = [];
