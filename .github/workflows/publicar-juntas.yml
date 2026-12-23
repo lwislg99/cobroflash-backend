@@ -1,0 +1,52 @@
+# .github/workflows/publicar-juntas.yml — SCRUM-2073b · EN ENSAYO
+#
+# Dice qué se publicaría y NO publica: sus permisos son de solo lectura, así que tampoco podría.
+# Sin horario a propósito: encenderlo es del fundador, después del piloto. Cuando toque, los dos
+# avisos son `30 20 * * *` y `30 21 * * *` (UTC), y el robot mira cuál cae a las 22:30 de Madrid.
+name: Publicar juntas (ensayo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      urgente:
+        description: '¿Es urgente? Si lo es, por qué (publica TODO lo que haya en main hasta ese commit)'
+        type: choice
+        required: false
+        default: 'no'
+        options:
+          - no
+          - decision-del-fundador
+          - web-caida
+          - no-se-puede-cobrar-o-firmar
+          - importe-mal
+          - datos-de-otro-cliente
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: publicar-juntas
+  cancel-in-progress: false
+
+jobs:
+  ensayo:
+    name: qué se publicaría (ensayo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # El historial entero: hay que saber qué ha entrado desde lo publicado.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: ¿Qué se publicaría ahora?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URGENTE: ${{ inputs.urgente }}
+        run: node scripts/publicar-juntas.mjs

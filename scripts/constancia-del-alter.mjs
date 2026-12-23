@@ -24,6 +24,7 @@
 //   1 · FALTAN columnas — el hallazgo: falta aplicar el `ALTER`
 //   2 · NO PUDE PREGUNTAR. **No es verde.** Sin secreto, sin red, 404, 401 o catálogo ilegible.
 import { execFileSync } from 'node:child_process';
+import { repartirFaltantes, sqlSinPublicar } from './_publicar-juntas.mjs';
 
 export const SALIDA_FALTAN = 1;
 export const SALIDA_NO_PUDE_PREGUNTAR = 2;
@@ -134,9 +135,25 @@ if (process.argv[1] && process.argv[1].endsWith('constancia-del-alter.mjs')) {
     process.exit(0);
   }
 
+  // ── SCRUM-2073b · «EN MAIN, SIN PUBLICAR» NO ES UN ALTER OLVIDADO ────────────────────────
+  // Con la rama `publicado`, una columna cuyo SQL ya está en `main` se aplica al publicar, por la
+  // noche: hasta entonces faltaría en todos los PR. Si no se puede mirar, todo cuenta como olvidado.
+  const espera = sqlSinPublicar((...a) => {
+    try { return String(execFileSync('git', a, { encoding: 'utf8', timeout: 60_000 })).trim(); } catch { return null; }
+  });
+  const { enEspera, deVerdad } = repartirFaltantes(faltan, espera.ficheros);
+  if (enEspera.length) {
+    console.log('\n[constancia del ALTER] en `main`, sin publicar todavía (' + enEspera.length + '): '
+      + enEspera.map((e) => e.columna + ' (' + e.fichero + ')').join(', '));
+  }
+  if (deVerdad.length === 0) {
+    console.log('[constancia del ALTER] de las ' + comparadas + ' columnas preguntadas no falta ninguna más.');
+    process.exit(0);
+  }
+
   morir(SALIDA_FALTAN,
-    `🔴 producción no tiene ${faltan.length} de las ${comparadas} columnas preguntadas`,
-    '   ' + faltan.slice(0, 100).join(', ') + (faltan.length > 100 ? ` … y ${faltan.length - 100} más` : '')
+    `🔴 producción no tiene ${deVerdad.length} de las ${comparadas} columnas preguntadas`,
+    '   ' + deVerdad.slice(0, 100).join(', ') + (deVerdad.length > 100 ? ` … y ${deVerdad.length - 100} más` : '')
     + '\n\n   Falta aplicar el `ALTER` en producción ANTES de mergear este esquema. Si se mergea así,\n'
     + '   `schemaDrift` se negará a arrancar —correctamente— y el despliegue fallará el healthcheck.\n'
     + '   Railway dejará vivo el anterior, no habrá caída, no habrá alerta, y el síntoma será «no\n'

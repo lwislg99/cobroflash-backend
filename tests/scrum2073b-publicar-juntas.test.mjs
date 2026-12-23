@@ -57,7 +57,7 @@ test('SCRUM-2073b · 🔴 ENSAYO: el robot no tiene ni permiso ni órdenes para 
   assert.doesNotMatch(ROBOT_YML, /^\s*schedule:/m, '🔴 el robot tiene horario: encenderlo lo decide el fundador.');
   for (const [nombre, texto] of [['yml', ROBOT_YML], ['robot', ROBOT], ['puro', PURO]]) {
     assert.ok(texto.length > 300, `🔴 CIEGO: ${nombre} está casi vacío.`);
-    assert.doesNotMatch(texto, /git push|'push'|update-ref|railway|method:|-X (POST|PATCH|PUT)|workflow run/i,
+    assert.doesNotMatch(texto, /git push|'push'|update-ref|railway (up|run|redeploy)|railway\.(app|com)|RAILWAY_|method:|-X (POST|PATCH|PUT)|workflow run/i,
       `🔴 ${nombre} trae una orden que escribe fuera.`);
   }
 });
@@ -247,6 +247,15 @@ test('SCRUM-2073b · VIGÍA de verdad: `publicado` se movió hace un minuto con 
   assert.match(viejo.salida, /7\.0 h de hueco/);
 });
 
+test('SCRUM-2073b · VIGÍA de verdad: producción sirve `publicado`, pero main espera desde hace 35 h → canta', async (t) => {
+  const r = repo(t);
+  const a = r.commit('a', 60); r.commit('b', 35); r.commit('c', 1);
+  r.g('push', '-q', 'origin', 'HEAD:refs/heads/main'); r.g('push', '-q', 'origin', a + ':refs/heads/publicado'); r.g('fetch', '-q', 'origin');
+  const api = await servidor(t, { '/version': () => ({ version: a }) });
+  const p = await lanzar('vigilante-de-despliegue.mjs', ['--url', api + '/version', '--rama', 'publicado'], r.arbol, entorno(r, api));
+  assert.equal(p.codigo, 1, p.salida);
+  assert.match(p.salida, /lo primero que espera lleva 35\.0 h/);
+});
 // ── ② LA CONSTANCIA DEL ALTER ───────────────────────────────────────────────────────────────
 
 const SQL_COLUMNAS = '-- ADD COLUMN "mentira"\nALTER TABLE "quote_requests" ADD COLUMN     "a" TEXT,\nADD COLUMN IF NOT EXISTS "b" VARCHAR(280);\nCREATE INDEX "i" ON "quote_requests"("c");\n';
