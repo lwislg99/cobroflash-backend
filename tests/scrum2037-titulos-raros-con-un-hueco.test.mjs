@@ -14,11 +14,6 @@ import assert from 'node:assert/strict';
 import { leerFichero, analizar, planConMapeo } from '../dist/modules/system/domain/importadorClientes/motor.js';
 import { crearCerebro } from '../dist/core/cerebro/cerebro.js';
 
-const T_TITULOS = 'SCRUM-2037 · A, B y D: con un título vacío, la fila que titula el nombre es la de títulos';
-const T_CONTENIDO = 'SCRUM-2037 · C: si no se sabe si la primera fila son títulos, las columnas las decide lo de debajo';
-const T_CLIENTE = 'SCRUM-2037 · CONTROL: un primer cliente sin datos no se toma por la fila de títulos';
-const T_NOTAS = 'SCRUM-2037 · CONTROL: solo se perdona la primera fila, y solo si no trae ningún dato';
-
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // sin la primera regla: un hueco tumba la fila de títulos, como antes.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
@@ -76,7 +71,7 @@ const variantesABD = async (raro) => {
   }
 };
 
-test(T_TITULOS, () => variantesABD('yy'));
+test('SCRUM-2037 · A, B y D: con un título vacío, la fila que titula el nombre es la de títulos', () => variantesABD('yy'));
 
 test('SCRUM-2037 · los CSV tal cual los trae el ticket («col1», título genérico)', async () => {
   await variantesABD('col1');
@@ -85,7 +80,7 @@ test('SCRUM-2037 · los CSV tal cual los trae el ticket («col1», título gené
   assert.deepEqual(roles(c), ['telefono/contenido', 'nif/contenido', 'correo/contenido', 'ignorar/ninguno']);
 });
 
-test(T_CONTENIDO, async () => {
+test('SCRUM-2037 · C: si no se sabe si la primera fila son títulos, las columnas las decide lo de debajo', async () => {
   const lineas = csv('yy;xx;;zz', CON_PREFIJO, [2, 3, 1, 0]);
   const p = await plan(lineas);
   assert.equal(p.mapeo.filaCabecera, null, 'no se afirma que sea la fila de títulos');
@@ -109,7 +104,7 @@ test('SCRUM-2037 · CONTROL: con dos títulos del diccionario todo sigue igual',
   }
 });
 
-test(T_CLIENTE, async () => {
+test('SCRUM-2037 · CONTROL: un primer cliente sin datos no se toma por la fila de títulos', async () => {
   const DATOS = ['Ana Gómez;000550101;ana@example.com;Alcalá', 'Eva Martín;000550102;eva@example.com;Níjar', 'Luis Pardo;000550103;luis@example.com;Getafe'];
   for (const [primera, por] of [
     ['Rosa Vidal;;sin correo;Toledo', 'un cliente sin teléfono'],
@@ -125,7 +120,7 @@ test(T_CLIENTE, async () => {
   assert.equal(tipo.mapeo.filaCabecera, null, 'un valor repetido no es un título');
 });
 
-test(T_NOTAS, async () => {
+test('SCRUM-2037 · CONTROL: solo se perdona la primera fila, y solo si no trae ningún dato', async () => {
   // Otra celda que no casa, ya debajo: no es «todo el contenido a favor» (una nota no es nada).
   const nota = await plan(['aa;;zz', 'Ana;ana@example.com;000550197', 'Eva;eva@example.com;llamar tarde', 'Luis;luis@example.com;000550199', 'Mar;mar@example.com;000550198']);
   assert.equal(nota.columnas[2].rol, 'ignorar');
