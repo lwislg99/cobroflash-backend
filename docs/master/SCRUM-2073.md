@@ -96,6 +96,7 @@ Mutaciones: catálogo → `tests/scrum2073b-publicar-juntas.test.mjs`
 - Rojo primero: `b7c8c9ed5` (el módulo no existía). Ahora 20/20, y las 6 mutaciones del catálogo hacen caer su caso.
 - Robot contra producción, 19:19Z: «no publicaría nada», porque se servía el último commit de `main`.
 - Robot con datos reales de GitHub y una producción supuesta 8 subidas más atrás: **no publicaría**, porque ninguno de los 8 commits tiene los dos obligatorios en verde. Confirma la condición previa del diseño: hace falta lanzar un CI completo antes de publicar.
+- Vecinos: 109 ficheros de test que miran workflows, vigías o carriles, 1161 pruebas y un rojo, `scrum723` (el censo de quién pregunta por la punta de `main`). Pide declarar cada fichero con su motivo: se declaran tres (el robot, su test y el vigía) y no se cambia nada de lo que exige.
 
 **No medido:** el workflow nuevo y el CI a mano corriendo en GitHub: `workflow_dispatch` solo se puede lanzar cuando el fichero está en `main`. Tampoco si Railway publica cuando la rama la mueve un robot.
 
