@@ -54,6 +54,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: "    if (!SHA.test(punta)) punta = git(arbol, ['rev-parse', 'HEAD']).trim();",
     cae: 'SCRUM-1298b · 🔴 FAIL-CLOSED: si el remoto no contesta la punta, NO se compara contra lo que haya en local',
   },
+  {
+    // Mide el árbol desde el que corre. Comparar por nombre real (SCRUM-1772) no puede taparlo.
+    fichero: 'scripts/equipo/arranque.mjs',
+    de: '    arbol = path.resolve(primero[1].trim());',
+    a: '    arbol = path.resolve(raiz);',
+    cae: 'SCRUM-1298b · se mide el árbol PRINCIPAL aunque el latido corra desde otro árbol del mismo repositorio',
+  },
 ];
 
 const HOOK = (orden, extra = {}) => ({ hooks: [{ type: 'command', command: orden }], ...extra });

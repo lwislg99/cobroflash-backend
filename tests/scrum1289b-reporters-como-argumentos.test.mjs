@@ -23,6 +23,17 @@ import { veredictoDelSuelo, integridadDelTap, SALIDA_NO_SUPE_MIRAR } from '../sc
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENVOLTORIO = path.join(RAIZ, 'scripts', 'tanda-con-veredicto.mjs');
 
+// El rojo, declarado: lo ejecuta `npm run meta:mutaciones`.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // Los reporters se quedan en NODE_OPTIONS y el nieto vuelve a truncar el TAP de la tanda.
+    fichero: 'scripts/_reporters-de-node-options.mjs',
+    de: '  if (i < 0 || reporters.length === 0) return { args, env, movidos: [] };',
+    a: '  if (reporters) return { args, env, movidos: [] };',
+    cae: '1289b · 🔴 CON el envoltorio, el mismo nieto ya no toca el TAP: sin NUL y UN solo resumen',
+  },
+];
+
 // Lo que pone `ci.yml` (paso «Tests»), con el destino cambiado por uno propio.
 // NODE_OPTIONS se corta por espacios y, dentro de comillas, toma «\» como escape: con un TMP que lleva espacio
 // el destino se quedaba a medias (EPERM). Se cita y se escribe con «/» (SCRUM-1772; igual que en scrum1328).
