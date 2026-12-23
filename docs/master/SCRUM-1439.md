@@ -70,7 +70,7 @@ Mutaciones: catálogo → `tests/scrum1439-iva-en-el-presupuesto-rapido.test.mjs
 
 **Decisión del fundador:** «100 más IVA» (SCRUM-1439 c.24221).
 
-**Permiso para subirlo:** «Sí, súbelo», tarjeta `rapido-con-iva-1439` del panel, 2026-12-23T18:45:03Z.
+**Permiso para subirlo:** GO escrito del fundador en la ventana del orquestador, «subid las nueve, y las dos que ya entraron se quedan», 2026-12-23T19:03:49.655Z (sesión ed676fd1-feb4-4658-bda2-01f4bf9fb3fc, uuid 6e062547-c794-46a4-bb48-892e665c9845, origen «human»). El «Sí, súbelo» del panel (tarjeta `rapido-con-iva-1439`, 2026-12-23T18:45:03Z) aprueba el contenido.
 
 **Qué entra.**
 - El presupuesto rápido lleva un selector «IVA (%)», uno para todo el presupuesto, puesto al 21. Es el de `tiposDeIva.js`, con su lista y su aviso al 10 %.

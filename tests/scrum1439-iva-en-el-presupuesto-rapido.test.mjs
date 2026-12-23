@@ -80,7 +80,7 @@ async function paginaDelCliente(cuerpo) {
   const tarjetas = html.split('<div class="tier-card').slice(1).map((t) => t.split('Elegir este plan')[0]);
   return { total: quote.total, tiers, html: limpio(html), tarjetas: tarjetas.map((t) => limpio(t.replace(/<style[\s\S]*?<\/style>/g, ''))) };
 }
-const fila = (html, rotulo) => { const m = html.match(new RegExp(`<div class="totals-row"><span>${rotulo.replace(/[()]/g, '\\$&')}</span><span>([^<]*)</span>`)); return m && limpio(m[1]); };
+const fila = (html, rotulo) => { const m = html.match(new RegExp(`<div class="totals-row"[^>]*><span[^>]*>${rotulo.replace(/[()]/g, '\\$&')}</span><span[^>]*>([^<]*)</span>`)); return m && limpio(m[1]); };
 
 // Fuera de esta muestra, y declarado: en la página SIN opciones, 1.850,50 € al 21 % (388,605 €) dice 388,60 de IVA y la
 // pantalla 388,61. Es el céntimo del «punto 4» de SCRUM-888, que `scrum888d` fija byte a byte. El total sí es el mismo.
@@ -175,6 +175,6 @@ test('SCRUM-1439 · los rápidos ya guardados al 0 % se ven igual: sin desglose 
   assert.equal(p.tarjetas.length, 3);
   for (const t of p.tarjetas) {
     assert.ok(!t.includes('totals-row') && !t.includes('IVA'), `🔴 cambia una tarjeta vieja: ${t}`);
-    assert.ok(t.includes('<div class="tier-total">100,00 €</div>'), t);
+    assert.match(t, /<div class="tier-total"[^>]*>100,00 €<\/div>/);
   }
 });
