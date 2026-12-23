@@ -15,6 +15,10 @@
 //   … --maquina --modelo <nombre> [--think true|false]        (SCRUM-1987c)
 //        Solo ese modelo (los demás no reciben nada) y descargado al acabar. `--think` lo pasa en cada pregunta; sin
 //        él, el modo por defecto del modelo. Cada caso deja su tiempo y los campos que falla en --salida.
+//   … --maquina --modelo <nombre> [--sin-razonar] [--ctx N] [--max-salida N] [--pregunta v1…v6]        (SCRUM-1987d)
+//        Un ajuste cada uno; sin ninguno, la pregunta es la de siempre. --sin-razonar es SOLO para qwen3-vl.
+//   … [--banco <dir>] [--solo caso-07,caso-15]
+//        Otro banco (pintar.mjs --semilla), o solo unos casos: entonces la población es la de esos casos, y lo dice.
 //
 // Salidas: 0 medido · 1 corrector roto (autoprueba) · 2 CIEGO (banco incompleto o huella distinta, o Ollama no
 // contesta): «no pude mirar» nunca sale como un 0.
@@ -144,6 +148,50 @@ export function autoprueba(casos) {
 const PREGUNTA = 'Eres un lector de tickets de gasto españoles. Lee la imagen del ticket y responde SOLO con un JSON: '
   + '{"proveedor": string, "nif": string, "fecha": "AAAA-MM-DD", "base": number, '
   + '"iva": [{"tipo": number, "base": number, "cuota": number}], "total": number}. Si no ves la imagen, responde {"sin_imagen": true}.';
+// SCRUM-1987d · Cada versión añade UNA aclaración a la anterior, para saber qué arregla cada una. v1 es la de la primera
+// nota y no se toca.
+const SOBRE_PROVEEDOR = ' "proveedor" es el titular del NIF: su nombre COMPLETO tal como está impreso, aunque ocupe dos líneas. '
+  + 'Si el ticket trae un nombre comercial arriba y más abajo una línea «Titular:», el proveedor es el titular, no el nombre comercial.';
+const SOBRE_FECHA = ' La fecha del ticket va impresa como día-mes-año, y el año puede tener dos cifras: «09-04-25» es 2025-04-09.';
+const SOBRE_BASE = ' "iva" lleva una entrada por cada tipo del desglose, y "tipo" es el porcentaje como número entero (21, 10, 4). '
+  + '"base" es la SUMA de las bases de todos los tipos.';
+const COPIAR = 'Eres un lector de tickets de gasto españoles. Lee la imagen del ticket y responde SOLO con un JSON: '
+  + '{"proveedor": string, "nif": string, "fecha": string, "iva": [{"tipo": number, "base": number, "cuota": number}], "total": number}. '
+  + 'Si no ves la imagen, responde {"sin_imagen": true}.' + SOBRE_PROVEEDOR
+  + ' "fecha" se copia EXACTAMENTE como está impresa detrás de «FECHA:», sin cambiar el orden ni el año.'
+  + ' "iva" lleva una entrada por cada tipo del desglose, y "tipo" es el porcentaje como número entero (21, 10, 4).';
+export const PREGUNTAS = {
+  v1: PREGUNTA,
+  v2: PREGUNTA + SOBRE_PROVEEDOR,
+  v3: PREGUNTA + SOBRE_PROVEEDOR + SOBRE_FECHA,
+  v4: PREGUNTA + SOBRE_PROVEEDOR + SOBRE_FECHA + SOBRE_BASE,
+  // v5 le quita al modelo lo que hacía mal (medido con v3 y v4: ve los números y los convierte mal). Copia la fecha como
+  // está impresa y el desglose; la fecha en ISO y la suma de las bases las hace `interpretar`.
+  v5: COPIAR,
+  // v6: con v5, un «DTO. 10%» entre los artículos salía como una fila de IVA al 10 % (caso-05).
+  v6: COPIAR + ' Solo cuentan los tipos impresos en ese desglose, con su base y su cuota: un descuento con porcentaje NO es un tipo de IVA.',
+};
+
+/** «25-11-26» → «2026-11-25». Lo que no es una fecha que exista vuelve como vino: no se arregla a ojo. */
+function fechaIso(s) {
+  const m = typeof s === 'string' && s.trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);
+  if (!m) return s;
+  const anio = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  const real = new Date(Date.UTC(anio, Number(m[2]) - 1, Number(m[1])));
+  if (real.getUTCMonth() !== Number(m[2]) - 1) return s;
+  return real.toISOString().slice(0, 10);
+}
+function sumaDeBases(iva) {
+  const bases = (Array.isArray(iva) ? iva : []).map((x) => normImporte(x?.base));
+  if (bases.length === 0 || bases.some((b) => b === null)) return null;
+  return bases.reduce((s, b) => s + b, 0) / 100;
+}
+/** Las preguntas que piden copiar y dejan las cuentas al código. */
+const SE_INTERPRETA = new Set(['v5', 'v6']);
+/** De lo que el modelo COPIA (v5, v6) a la respuesta del examen: la fecha en ISO y la base sumada del desglose. */
+export function interpretar(r) {
+  return r && typeof r === 'object' ? { ...r, fecha: fechaIso(r.fecha), base: sumaDeBases(r.iva) } : r;
+}
 
 async function ollama(servidor, ruta, cuerpo, ms) {
   const r = await fetch(servidor + ruta, cuerpo
@@ -158,25 +206,37 @@ async function ollama(servidor, ruta, cuerpo, ms) {
 const extraerJson = (s) => { const m = String(s || '').match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null; } catch { return null; } };
 
 /** SCRUM-1987c · El cuerpo de UNA pregunta. `think` va SOLO si se pide (booleano); sin él, decide el modelo. */
-export function cuerpoDePregunta(modelo, imagenB64, { think } = {}) {
-  const cuerpo = { model: modelo, prompt: PREGUNTA, images: [imagenB64], stream: false, format: 'json', options: { temperature: 0 } };
+export function cuerpoDePregunta(modelo, imagenB64, { think, sinRazonar, ctx, maxSalida, pregunta = 'v1' } = {}) {
+  const texto = PREGUNTAS[pregunta];
+  if (!texto) throw new Error(`no hay pregunta «${pregunta}» (hay: ${Object.keys(PREGUNTAS).join(', ')})`);
+  const cuerpo = { model: modelo, prompt: texto, images: [imagenB64], stream: false, format: 'json', options: { temperature: 0 } };
   if (typeof think === 'boolean') cuerpo.think = think;
+  if (ctx) cuerpo.options.num_ctx = ctx;
+  if (maxSalida) cuerpo.options.num_predict = maxSalida;
+  if (sinRazonar) {
+    // La plantilla de qwen3-vl en Ollama abre `<think>` siempre, y `think: false` solo esconde lo pensado (medido el
+    // 23-dic: 24 de 24 tickets con razonamiento). En crudo la escribimos nosotros, con el bloque ya cerrado.
+    cuerpo.raw = true;
+    cuerpo.prompt = `<|im_start|>user\n[img-0]${texto}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n`;
+  }
   return cuerpo;
 }
 
 /** Un ticket que da error o no contesta en `plazoMs` vuelve SIN respuesta (fallo contado), no tumba el examen. */
-async function preguntar(servidor, modelo, imagen, { think, plazoMs = 300_000 } = {}) {
+async function preguntar(servidor, modelo, imagen, { think, lectura = {}, plazoMs = 300_000 } = {}) {
   const t0 = Date.now();
   let r;
   try {
-    r = await ollama(servidor, '/api/generate', cuerpoDePregunta(modelo, fs.readFileSync(imagen).toString('base64'), { think }), plazoMs);
+    r = await ollama(servidor, '/api/generate', cuerpoDePregunta(modelo, fs.readFileSync(imagen).toString('base64'), { ...lectura, think }), plazoMs);
   } catch (e) {
     const error = e?.name === 'TimeoutError' ? `sin respuesta en ${plazoMs} ms` : String(e?.message ?? e);
     return { ms: Date.now() - t0, estadoHttp: null, error, crudo: '', respuesta: null, pensamiento: 0 };
   }
+  const leida = extraerJson(r.json?.response);
   return {
     ms: Date.now() - t0, estadoHttp: r.estado, error: r.json?.error ?? null, crudo: String(r.json?.response ?? r.texto).slice(0, 400),
-    respuesta: extraerJson(r.json?.response), pensamiento: String(r.json?.thinking ?? '').length,
+    respuesta: SE_INTERPRETA.has(lectura.pregunta) ? interpretar(leida) : leida, pensamiento: String(r.json?.thinking ?? '').length,
+    fin: r.json?.done_reason ?? null, entrada: r.json?.prompt_eval_count ?? null, salida: r.json?.eval_count ?? null,
   };
 }
 
@@ -188,7 +248,7 @@ const esLocal = (s) => /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(String(s));
  * acabar (keep_alive 0: una pasada cada vez, en una máquina de 16 GB). `think` (booleano) va en cada pregunta; sin
  * él, el modo por defecto del modelo. `plazoMs`: lo que se espera a un ticket antes de darlo por no contestado.
  */
-export async function medirMaquina(banco, { sonda = true, modelo = null, think, servidor = OLLAMA, plazoMs = 300_000 } = {}) {
+export async function medirMaquina(banco, { sonda = true, modelo = null, think, lectura = {}, servidor = OLLAMA, plazoMs = 300_000 } = {}) {
   const out = { medidoEn: new Date().toISOString(), servidor, version: null, poblacion: banco.casos.length, modelos: [] };
   if (!esLocal(servidor)) return { ...out, ciego: `el examen solo pregunta a Ollama en 127.0.0.1, no a ${servidor}` };
   let v;
@@ -206,10 +266,11 @@ export async function medirMaquina(banco, { sonda = true, modelo = null, think, 
     if (fila.leeImagenes === null) fila.ciego = '/api/show no dice sus capacidades';
     if (fila.leeImagenes) {
       fila.think = typeof think === 'boolean' ? think : 'por defecto';
+      fila.lectura = lectura;
       const respuestas = {};
       const pasos = [];
       for (const c of banco.casos) {
-        const p = await preguntar(servidor, m.name, c.imagen, { think, plazoMs });
+        const p = await preguntar(servidor, m.name, c.imagen, { think, lectura, plazoMs });
         pasos.push(p);
         if (p.respuesta) respuestas[c.id] = p.respuesta;
       }
@@ -219,7 +280,8 @@ export async function medirMaquina(banco, { sonda = true, modelo = null, think, 
       fila.juego = { enteros: j.enteros, poblacion: j.poblacion, porCampo: j.porCampo, sinRespuesta: j.sinRespuesta };
       fila.casos = j.filas.map((f, i) => ({
         id: f.id, clase: f.clase, estado: f.estado, ms: pasos[i].ms, entero: f.entero, fallan: CAMPOS.filter((k) => !f.campos[k]),
-        error: pasos[i].error, pensamiento: pasos[i].pensamiento, dada: f.entero ? undefined : (respuestas[f.id] ?? pasos[i].crudo),
+        error: pasos[i].error, pensamiento: pasos[i].pensamiento,
+        fin: pasos[i].fin, entrada: pasos[i].entrada, salida: pasos[i].salida, dada: f.entero ? undefined : (respuestas[f.id] ?? pasos[i].crudo),
       }));
     } else if (fila.leeImagenes === false) {
       fila.nota = 'no lee imágenes';
@@ -240,10 +302,18 @@ export async function medirMaquina(banco, { sonda = true, modelo = null, think, 
 // ── CLI ───────────────────────────────────────────────────────────────────────────────────────────────────────
 async function main(argv) {
   const arg = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
-  const banco = leerBanco();
+  const dirBanco = arg('--banco');
+  const banco = dirBanco ? leerBanco(path.resolve(dirBanco)) : leerBanco();
   if (!banco.ok) { console.error(`🔴 CIEGO: ${banco.motivo}`); return 2; }
-  console.log(`banco ${DIR_BANCO} · población ${banco.casos.length} casos · huella ✔ en ${banco.casos.length}/${banco.casos.length} imágenes`);
+  console.log(`banco ${dirBanco ?? DIR_BANCO} · población ${banco.casos.length} casos · huella ✔ en ${banco.casos.length}/${banco.casos.length} imágenes`);
 
+  if (arg('--solo')) {
+    const pedidos = arg('--solo').split(',');
+    const faltan = pedidos.filter((id) => !banco.casos.some((c) => c.id === id));
+    if (faltan.length) { console.error(`🔴 CIEGO: el banco no tiene ${faltan.join(', ')}`); return 2; }
+    banco.casos = banco.casos.filter((c) => pedidos.includes(c.id));
+    console.log(`⚠️ solo ${banco.casos.length} casos: esto NO es la nota del examen`);
+  }
   if (argv.includes('--autoprueba')) {
     const a = autoprueba(banco.casos);
     console.log(a.ok ? `autoprueba ✔ ${a.controles}/${a.controles} controles sobre ${banco.casos.length} casos` : `🔴 autoprueba: ${a.fallos.join(' | ')}`);
@@ -260,6 +330,10 @@ async function main(argv) {
     if (thinkArg !== null && thinkArg !== 'true' && thinkArg !== 'false') { console.error('--think va con true o false (sin --think: el modo por defecto del modelo)'); return 1; }
     const m = await medirMaquina(banco, {
       sonda: !argv.includes('--sin-sonda'), modelo: arg('--modelo'), think: thinkArg === null ? undefined : thinkArg === 'true',
+      lectura: {
+        ...(argv.includes('--sin-razonar') ? { sinRazonar: true } : {}), ...(arg('--ctx') ? { ctx: Number(arg('--ctx')) } : {}),
+        ...(arg('--max-salida') ? { maxSalida: Number(arg('--max-salida')) } : {}), pregunta: arg('--pregunta') ?? 'v1',
+      },
     });
     if (arg('--salida')) fs.writeFileSync(arg('--salida'), JSON.stringify(m, null, 2) + '\n');
     if (m.ciego) { console.error(`🔴 CIEGO: ${m.ciego}`); return 2; }
@@ -270,7 +344,7 @@ async function main(argv) {
       if (f.casos) {
         const ms = [...f.ms].sort((a, b) => a - b);
         console.log(`    think ${f.think} · ms por ticket: mín ${ms[0]} · mediana ${ms[Math.floor(ms.length / 2)]} · máx ${ms[ms.length - 1]}${'descargado' in f ? ` · descargado ${f.descargado}` : ''}`);
-        for (const c of f.casos) if (!c.entero) console.log(`    ✗ ${c.id} ${c.clase}/${c.estado} · ${c.ms} ms: ${c.fallan.join(', ')}${c.error ? ` · error «${c.error}»` : ''}`);
+        for (const c of f.casos) if (!c.entero) console.log(`    ✗ ${c.id} ${c.clase}/${c.estado} · ${c.ms} ms: ${c.fallan.join(', ')}${c.error ? ` · error «${c.error}»` : ''}${c.fin === 'length' ? ' · CORTADA por longitud' : ''}`);
       }
     }
     if (m.modelos.length === 0) { console.error('🔴 CIEGO: Ollama contesta y no tiene ningún modelo'); return 2; }
