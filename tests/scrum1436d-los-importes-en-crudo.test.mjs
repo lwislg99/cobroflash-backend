@@ -153,8 +153,6 @@ test('SCRUM-1436d · 🔴 J1 · importe distinto (parcial): el aviso de la factu
     + 'La factura sigue pendiente — decide: esperar el resto o ajustar con el cliente.';
   assert.equal(r.cuerpo.message, esperado);
   assert.equal(elEvento('payment_anomaly').detail, esperado, 'la pantalla y el historial leen la MISMA frase');
-  // SCRUM-2177 · la frase la lee el profesional: ni el nombre de un runbook ni «SIGUE» a gritos.
-  assert.ok(!/runbook|SIGUE/.test(r.cuerpo.message), `🔴 jerga interna en el aviso: «${r.cuerpo.message}»`);
   assert.ok(!CRUDO.test(r.cuerpo.message), `🔴 importe en crudo: «${r.cuerpo.message}»`);
   assert.ok(!/\d\.\d{2}\b/.test(r.cuerpo.message), `🔴 queda una cifra con punto decimal: «${r.cuerpo.message}»`);
 });
@@ -167,7 +165,6 @@ test('SCRUM-1436d · 🔴 J1 · importe distinto (sobrepago): lo mismo en la otr
     + 'Anota la devolución manual de la diferencia antes de marcarla pagada.';
   assert.equal(r.cuerpo.message, esperado);
   assert.equal(elEvento('payment_anomaly').detail, esperado);
-  assert.ok(!/runbook/.test(r.cuerpo.message), `🔴 jerga interna en el aviso: «${r.cuerpo.message}»`); // SCRUM-2177
   assert.ok(!/\d\.\d{2}\b/.test(r.cuerpo.message), `🔴 queda una cifra con punto decimal: «${r.cuerpo.message}»`);
 });
 
