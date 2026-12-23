@@ -32,8 +32,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'src/modules/system/domain/supresionMerchant.service.ts',
-    de: '      const filas = await db[modelo].findMany({ where, select: { id: true } });',
-    a: '      const filas = await db[modelo].findMany({ select: { id: true } });',
+    de: "    const where = modelo === 'merchant' ? { id: merchantId } : { merchantId };",
+    a: "    const where = modelo === 'merchant' ? { id: merchantId } : {};",
+    cae: 'SCRUM-2167 · cada empleado se tapa por su cuenta, y solo los de la empresa que se suprime',
+  },
+  {
+    fichero: 'src/modules/system/domain/supresionMerchant.service.ts',
+    de: '        const una = await db[modelo].updateMany({ where: { ...where, id }, data: redaccionesPara(modelo) });',
+    a: '        const una = await db[modelo].updateMany({ where: { ...where, id }, data });',
     cae: 'SCRUM-2167 · cada empleado se tapa por su cuenta, y solo los de la empresa que se suprime',
   },
   {
