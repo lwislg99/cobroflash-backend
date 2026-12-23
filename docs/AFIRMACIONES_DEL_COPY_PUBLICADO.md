@@ -1,9 +1,9 @@
 # Las afirmaciones del copy publicado
 
 **SCRUM-564.** De los 147 textos de `#como`, `#todo`, `#precios`, `#probar`
-y `#faq` —que SCRUM-563 midió como *ni aprobados ni marcados*—, **21 afirman algo del
+y `#faq` —que SCRUM-563 midió como *ni aprobados ni marcados*—, **20 afirman algo del
 producto**. Decisión del fundador: se revisan sólo ésos. **Los que afirman pueden ser FALSOS;
-los otros 126 sólo pueden ser feos.**
+los otros 127 sólo pueden ser feos.**
 
 > ⚠️ **Generado** (`node scripts/citar-afirmaciones-publicadas.mjs`). La fuente es
 > `scripts/_afirmaciones-publicadas.mjs`, que es lo que leen los tests.
@@ -17,7 +17,7 @@ los otros 126 sólo pueden ser feos.**
 | grupo | cuántas | qué se hace |
 |---|---|---|
 | ✅ verdad hoy, **con ancla viva y alcanzable** | **15** | queda anclada y registrada |
-| 🟡 verdad hoy, **sin ancla de código** | **1** | se declara el ancla |
+| 🟡 verdad hoy, **sin ancla de código** | **0** | se declara el ancla |
 | 🔴 **falsa o no verificable** | **2** | **esto es lo que va delante del fundador** |
 | ⚪ descartadas (falso positivo del léxico) | **3** | no son afirmaciones |
 
@@ -78,10 +78,8 @@ Todo: presupuestos y firma, más clientes, proveedores, productos, gastos, infor
 | `faq/div#1` | «Exacto — por eso esto es WhatsApp. La diferencia: el tuyo no firma ni lleva el seguimiento solo. Y aquí además llevas clientes, gastos y albaranes en el mismo sitio.» | `src/modules/quotes/app/routes/quotes.routes.ts::signatureUrl`<br>`src/modules/quotes/domain/reminder.service.ts::sendPendingReminders` |
 | `faq/div#4` | «Sin permanencia. Tus datos son tuyos: clientes, presupuestos, trabajos y gastos se exportan en CSV cuando quieras.» | `src/modules/exports/domain/exportData.ts::csvBody` |
 
-## 🟡 Verdad hoy, sin ancla de código — 1
+## 🟡 Verdad hoy, sin ancla de código — 0
 
-- `todo/h2#1` — «Seis herramientas. Una sola app.» · **dice 6, hay 6 .prod**
-  - no es un símbolo del código: es un RECUENTO. La frase dice cuántas cosas hay, y las cosas están en el marcado — seis `.prod` en #todo. Ya lleva trinquete en tests/scrum555-lo-que-el-censo-no-ve.test.mjs, entre las cifras acopladas.
 
 ## ⚪ Descartadas — 3
 
@@ -101,7 +99,7 @@ literal delante — no se toca el léxico para que dejen de aparecer.
 
 ## Lo que queda fuera de alcance
 
-**126 textos** de las cinco secciones. no afirman ninguna capacidad, condición ni identidad del producto: sólo pueden ser feos, no falsos (decisión del fundador, 20-ago-2026).
+**127 textos** de las cinco secciones. no afirman ninguna capacidad, condición ni identidad del producto: sólo pueden ser feos, no falsos (decisión del fundador, 20-ago-2026).
 
 Se cuentan, no se callan: «no revisado» y «no existe» se leen igual si nadie escribe la
 diferencia.
@@ -109,11 +107,11 @@ diferencia.
 | sección | textos | de ellos afirman | fuera de alcance |
 |---|---|---|---|
 | `#como` | 8 | 2 | 6 |
-| `#todo` | 17 | 4 | 13 |
+| `#todo` | 17 | 3 | 14 |
 | `#precios` | 70 | 6 | 64 |
 | `#probar` | 43 | 5 | 38 |
 | `#faq` | 9 | 4 | 5 |
-| **TOTAL** | **147** | **21** | **126** |
+| **TOTAL** | **147** | **20** | **127** |
 
 ⚠️ **Por qué el extractor de aquí no es el del bloque F:** aquél mira `h1|h2|h3|p|li` y en
 estas cinco secciones eso ve 37 de los textos. En `#faq` es casi ciego —las preguntas van en

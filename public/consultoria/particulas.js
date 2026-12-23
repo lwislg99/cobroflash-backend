@@ -152,10 +152,10 @@
     '  vB = max(vB, 0.75 * vuela);',
     // ronda 7, el color de ref-obj4 por la luz del píxel: sombra #10392F → cuerpo #47E6AA → crestas #82FFD1
     // (las crestas también donde el píxel era blanquecino)
-    '  vCo = mix(vec3(0.063, 0.224, 0.184), vec3(0.278, 0.902, 0.667), smoothstep(0.07, 0.3, lum));',
-    '  vCo = mix(vCo, vec3(0.51, 1.0, 0.82), max(smoothstep(0.42, 0.8, lum), aG.z * step(0.4, lum)));',
+    '  vCo = mix(vec3(0.035, 0.180, 0.090), vec3(0.133, 0.773, 0.369), smoothstep(0.07, 0.3, lum));',
+    '  vCo = mix(vCo, vec3(0.290, 0.870, 0.500), max(smoothstep(0.42, 0.8, lum), aG.z * step(0.4, lum)));',
     // ronda 10: el que llega, blanquecino (el realce del fragmento lo mezcla con vB)
-    '  vCo = mix(vCo, vec3(0.85, 1.0, 0.94), 0.6 * vuela);',
+    '  vCo = mix(vCo, vec3(0.525, 0.937, 0.675), 0.6 * vuela);',
     '}'
   ].join('\n');
   var FS = [
@@ -171,9 +171,9 @@
     '  float a = mix(1.0 - smoothstep(0.12, 0.5, rq), (1.0 - smoothstep(0.1, 0.36, rq)) + 0.25 * (1.0 - smoothstep(0.2, 0.5, rq)), vK) * vA;',
     // el realce: blanco verdoso en las demás formas; en los de la imagen, del verde al acento (#82FFD1) según
     // la blancura de su píxel
-    '  vec3 c = mix(uC, mix(vec3(0.92, 1.0, 0.96), uAcc, vK), vB * mix(0.8, 1.0, vK));',
+    '  vec3 c = mix(uC, mix(vec3(0.525, 0.937, 0.675), uAcc, vK), vB * mix(0.8, 1.0, vK));',
     // ronda 7: los de la imagen llevan su tono (sombra, cuerpo o cresta); la chispa los blanquea
-    '  c = mix(c, mix(vCo, vec3(0.85, 1.0, 0.94), vB * 0.6), vK);',
+    '  c = mix(c, mix(vCo, vec3(0.525, 0.937, 0.675), vB * 0.6), vK);',
     // la moneda: disco con canto, que gira (se estrecha) y deja un destello
     '  if (vC > 0.01) {',
     '    vec2 m = vec2(q.x / max(0.16, abs(cos(vS))), q.y); float d = length(m);',
@@ -437,9 +437,9 @@
     ['uW', 'uT', 'uRot', 'uAsp', 'uEsc', 'uCen', 'uBuild', 'uAlpha', 'uPx', 'uSz', 'uDeriva', 'uC', 'uC2', 'uM', 'uMR', 'uSel', 'uLit', 'uCapa', 'uOk', 'uBoom',
       'uImg', 'uPulso', 'uAcc', 'uDen', 'uOtra', 'uAlphaI', 'uRB', 'uBoomR', 'uLlega'].forEach(function (u) { U[u] = gl.getUniformLocation(pr, u); });
     // ronda 5: los colores del brief del fundador (11-dic): verde #47E6AA y acento #82FFD1
-    var col = op.color || [0.278, 0.902, 0.667];
+    var col = op.color || [0.133, 0.773, 0.369];
     gl.uniform3f(U.uC, col[0], col[1], col[2]);
-    gl.uniform3f(U.uAcc, 0.51, 1.0, 0.82);
+    gl.uniform3f(U.uAcc, 0.290, 0.870, 0.500);
     // las monedas: Verde Vivo de DESIGN.md (#22c55e, «momentos de celebración»)
     gl.uniform3f(U.uC2, 0.133, 0.773, 0.369);
     gl.enable(gl.BLEND);
