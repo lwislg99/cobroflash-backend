@@ -469,6 +469,9 @@ Solo pantalla, y ningún texto nuevo: cada sitio conserva el suyo como respaldo 
 - `tests/scrum404-trazo-no-se-pierde.test.mjs`: su extractor recibe el `mensajeParaPersona` de verdad, porque la función
   que extrae ahora lo llama. Lo que exige no cambia.
 
+**Censo de SCRUM-644:** `albaranDetailView.js` 4 → 2 y `jobDetailView.js` 5 → 4; la tabla, 38 → 35. Contado por el propio
+censo.
+
 Fuera a propósito: `cuerpoDelDocumentoSuelto.js` tiene un segundo helper con la misma regla; no entraba en el encargo.
 
 | aceptación | dónde se ve |

@@ -20,20 +20,16 @@ const GENERICO = 'No se ha podido completar la acción. Vuelve a intentarlo.';
 const WHATSAPP = 'No se pudo enviar por WhatsApp.';
 const TRIPA = /API \d|internal_error|Failed to fetch|desconocido/;
 
-const T_FIRMA = 'SCRUM-1233l · 🔴 firma del albarán: una frase en blanco no deja un paréntesis vacío';
-const T_FICHA = 'SCRUM-1233l · 🔴 foto y duplicado del albarán: sin motivo que leer, su texto de siempre';
-const T_WHATSAPP = 'SCRUM-1233l · 🔴 «Reenviar por WhatsApp» no enseña el código del servidor';
-
 // Catálogo del meta-guard (SCRUM-1387): devolver cada forma vieja tumba el caso que nombra `cae`.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: "const detalle = mensajeParaPersona(e, '');",
-    a: "const detalle = (e && e.data && e.data.message) || '';", cae: T_FIRMA },
+    a: "const detalle = (e && e.data && e.data.message) || '';", cae: 'SCRUM-1233l · 🔴 firma del albarán: una frase en blanco no deja un paréntesis vacío' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: "mensajeParaPersona(e, 'No se pudo subir la foto.')",
-    a: "e?.data?.message || 'No se pudo subir la foto.'", cae: T_FICHA },
+    a: "e?.data?.message || 'No se pudo subir la foto.'", cae: 'SCRUM-1233l · 🔴 foto y duplicado del albarán: sin motivo que leer, su texto de siempre' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: "} catch (e) { setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); }",
-    a: "} catch (e) { setStatus('error', e?.data?.message || TEXTO_ERROR_GENERICO); }", cae: T_FICHA },
+    a: "} catch (e) { setStatus('error', e?.data?.message || TEXTO_ERROR_GENERICO); }", cae: 'SCRUM-1233l · 🔴 foto y duplicado del albarán: sin motivo que leer, su texto de siempre' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: "mensajeParaPersona(e, 'No se pudo enviar por WhatsApp.')",
-    a: "e?.data?.message || ('No se pudo enviar por WhatsApp: ' + (e?.data?.error || 'desconocido'))", cae: T_WHATSAPP },
+    a: "e?.data?.message || ('No se pudo enviar por WhatsApp: ' + (e?.data?.error || 'desconocido'))", cae: 'SCRUM-1233l · 🔴 «Reenviar por WhatsApp» no enseña el código del servidor' },
 ];
 
 const respuesta = (status, cuerpo) => ({
@@ -131,7 +127,7 @@ async function reenviarFactura(fallo) {
   return leer(ctx.document.body);
 }
 
-test(T_FIRMA, async () => {
+test('SCRUM-1233l · 🔴 firma del albarán: una frase en blanco no deja un paréntesis vacío', async () => {
   const { banco } = montar(() => ({}), FALLOS.codigo);
   const falla = async (fallo) => {
     const otro = montar(() => ({}), fallo).banco;
@@ -144,7 +140,7 @@ test(T_FIRMA, async () => {
   assert.equal(await dice(FALLOS.motivo), `${FIRMA} (${MOTIVO})`, '🔴 se ha perdido el motivo del servidor');
 });
 
-test(T_FICHA, async () => {
+test('SCRUM-1233l · 🔴 foto y duplicado del albarán: sin motivo que leer, su texto de siempre', async () => {
   for (const [accion, texto] of [['btnFoto', FOTO], ['btnDuplicar', GENERICO]]) {
     for (const caso of ['codigo', 'sinRed', 'enBlanco']) {
       const visto = await ficha(accion, FALLOS[caso]);
@@ -157,7 +153,7 @@ test(T_FICHA, async () => {
   }
 });
 
-test(T_WHATSAPP, async () => {
+test('SCRUM-1233l · 🔴 «Reenviar por WhatsApp» no enseña el código del servidor', async () => {
   for (const caso of ['codigo', 'sinRed', 'enBlanco']) {
     const visto = await reenviarFactura(FALLOS[caso]);
     assert.ok(visto.some((t) => t.includes(WHATSAPP)), `🔴 ${caso}: no se lee «${WHATSAPP}»: ${visto.join(' | ')}`);
