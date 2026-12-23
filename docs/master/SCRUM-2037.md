@@ -36,3 +36,7 @@ En C sigue saliendo «importar 0» hasta que la persona elige la columna del nom
 entra como cliente, porque sin teléfono ni correo se rechaza, a la vista.
 
 Prueba: `tests/scrum2037-titulos-raros-con-un-hueco.test.mjs`, con sus mutaciones declaradas.
+
+Mutaciones: catálogo (6, declaradas en el propio test; las 6 caen).
+
+A9: sin fallo que generalice — el ticket describía un fallo ya tapado por casualidad («col1» es un título genérico); se vio cambiando esa palabra por otra antes de darlo por hecho.

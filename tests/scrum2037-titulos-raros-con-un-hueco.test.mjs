@@ -14,7 +14,6 @@ import assert from 'node:assert/strict';
 import { leerFichero, analizar, planConMapeo } from '../dist/modules/system/domain/importadorClientes/motor.js';
 import { crearCerebro } from '../dist/core/cerebro/cerebro.js';
 
-const MOTOR = 'dist/modules/system/domain/importadorClientes/motor.js';
 const T_TITULOS = 'SCRUM-2037 · A, B y D: con un título vacío, la fila que titula el nombre es la de títulos';
 const T_CONTENIDO = 'SCRUM-2037 · C: si no se sabe si la primera fila son títulos, las columnas las decide lo de debajo';
 const T_CLIENTE = 'SCRUM-2037 · CONTROL: un primer cliente sin datos no se toma por la fila de títulos';
@@ -22,22 +21,34 @@ const T_NOTAS = 'SCRUM-2037 · CONTROL: solo se perdona la primera fila, y solo 
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // sin la primera regla: un hueco tumba la fila de títulos, como antes.
-    fichero: MOTOR, de: '&& titulaElNombre(f, debajo)', a: '&& false', cae: T_TITULOS,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: '&& titulaElNombre(f, debajo)', a: '&& false',
+    cae: 'SCRUM-2037 · A, B y D: con un título vacío, la fila que titula el nombre es la de títulos',
   },
   { // vale titular cualquier columna: «Local» se toma por un título.
-    fichero: MOTOR, de: "rolQueNombra(c) === 'nombre'", a: 'rolQueNombra(c) !== null', cae: T_CLIENTE,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: "rolQueNombra(c) === 'nombre'", a: 'rolQueNombra(c) !== null',
+    cae: 'SCRUM-2037 · CONTROL: un primer cliente sin datos no se toma por la fila de títulos',
   },
   { // un valor que se repite debajo cuenta como título.
-    fichero: MOTOR, de: '&& !debajo.some((g) =>', a: '&& !debajo.slice(0, 0).some((g) =>', cae: T_CLIENTE,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: '&& !debajo.some((g) =>', a: '&& !debajo.slice(0, 0).some((g) =>',
+    cae: 'SCRUM-2037 · CONTROL: un primer cliente sin datos no se toma por la fila de títulos',
   },
   { // sin la segunda regla.
-    fichero: MOTOR, de: 'bajo.length >= 2', a: 'false', cae: T_CONTENIDO,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'bajo.length >= 2', a: 'false',
+    cae: 'SCRUM-2037 · C: si no se sabe si la primera fila son títulos, las columnas las decide lo de debajo',
   },
   { // basta con que case alguna celda de debajo.
-    fichero: MOTOR, de: 'proporcion(bajo, r) === 1', a: 'proporcion(bajo, r) > 0', cae: T_NOTAS,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'proporcion(bajo, r) === 1', a: 'proporcion(bajo, r) > 0',
+    cae: 'SCRUM-2037 · CONTROL: solo se perdona la primera fila, y solo si no trae ningún dato',
   },
   { // se perdona también a una primera fila con datos.
-    fichero: MOTOR, de: 'filas[i].some(esDato) ? null : i', a: 'false ? null : i', cae: T_NOTAS,
+    fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
+    de: 'filas[i].some(esDato) ? null : i', a: 'false ? null : i',
+    cae: 'SCRUM-2037 · CONTROL: solo se perdona la primera fila, y solo si no trae ningún dato',
   },
 ];
 
