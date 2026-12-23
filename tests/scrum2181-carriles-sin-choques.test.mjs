@@ -71,7 +71,7 @@ function repoDeJuguete(t) {
   const escribir = (rel, texto) => { const f = path.join(dir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, texto); };
   const leer = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
   const guardar = (mensaje) => { bien('add', '-A'); bien('commit', '-q', '-m', mensaje); };
-  bien('init', '-q', '-b', 'main');
+  bien('init', '-q', '-b', 'tronco');
   return { dir, git, bien, escribir, leer, guardar };
 }
 
@@ -95,7 +95,7 @@ test('SCRUM-2181 ① · dos ramas con una fila cada una, en sitios distintos, se
   r.bien('checkout', '-q', '-b', 'a');
   poner(conFila(TABLA, '3.1', 'primera', FILA_A));
   r.guardar('fila a');
-  r.bien('checkout', '-q', '-b', 'b', 'main');
+  r.bien('checkout', '-q', '-b', 'b', 'tronco');
   poner(conFila(TABLA, '3.3', 'ultima', FILA_B));
   r.guardar('fila b');
 
