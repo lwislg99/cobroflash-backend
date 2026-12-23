@@ -23,7 +23,7 @@ const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: '<span class="${clasePildoraDeEstado(alb.estado)}">', a: '<span class="status-pill">', cae: 'la MISMA píldora que la lista' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: '<span class="${clasePildoraDeFacturacion(alb.estadoFacturacion)}">', a: '<span class="status-pill status-pill-draft">', cae: 'el MISMO color que en la lista' },
-  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "(valor === 'facturado'", a: "(valor !== 'facturado'", cae: 'el MISMO color que en la lista' },
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "(valor === 'parcial'", a: "(valor !== 'parcial'", cae: 'el MISMO color que en la lista' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: "destino === 'primaria' ? 'btn-primary'", a: "destino === 'primaria' ? 'btn-primary btn-sm'", cae: 'no usa la variante pequeña' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: "(tituloDelTrabajo ? fila('Trabajo', tituloDelTrabajo) : '')", a: "fila('Trabajo', tituloDelTrabajo)", cae: 'la fila no existe' },
 ];
@@ -92,11 +92,11 @@ test('SCRUM-1663 · 🔴 «firmado» lleva en la ficha la MISMA píldora que la 
 // verde en la lista y gris en la ficha. La lista usa `badge` y la ficha `status-pill` (lo fija
 // SCRUM-1375), así que no se compara la clase sino el COLOR que `styles.css` le da a cada una. Se
 // recorren todos los estados del documento con todos los de facturación que tenga el mapa de la ficha.
-const CSS = readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const CSS = readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8');
 /** Fondo y letra que la hoja declara para esas clases (la última regla de una sola clase gana). */
 function colorDe(cls) {
   const color = {};
-  for (const [, clase, cuerpo] of CSS.matchAll(/(?:^|\})\s*\.([\w-]+)\s*(?=\{([^}]*))/g)) {
+  for (const [, clase, cuerpo] of CSS.matchAll(/^\.([\w-]+)\s*\{([^}]*)\}/gm)) {
     if (!cls.includes(clase)) continue;
     for (const [, prop, valor] of cuerpo.matchAll(/(?:^|;)\s*(background|color)\s*:\s*([^;]+)/g)) color[prop] = valor.trim();
   }
@@ -105,23 +105,24 @@ function colorDe(cls) {
 const marcaCon = (nodos, texto) => nodos.some((x) => String(x.textContent || '').trim() === texto
   && clases(x).some((c) => c === 'status-pill' || c === 'badge'));
 
-for (const estado of ['borrador', 'emitido', 'firmado']) {
-  test(`SCRUM-1663 · 🔴 «${estado}»: la marca de facturación lleva en la ficha el MISMO color que en la lista`, async () => {
-    const mapa = Object.entries(vm.runInContext('TEXTOS_FACTURACION_ALBARAN', cargarDashboard(RAIZ).ctx));
-    const colores = new Set();
-    for (const [valor, texto] of mapa) {
-      const enLista = await listaCon(estado, valor);
-      const enFicha = await ficha(albaran({ estado, estadoFacturacion: valor }));
-      assert.equal(marcaCon(enFicha, texto), marcaCon(enLista, texto), `🔴 «${texto}» sale en una pantalla y en la otra no`);
-      if (!marcaCon(enLista, texto)) continue;
-      const deLaLista = colorDe(claseDe(enLista, texto, 'la lista'));
-      assert.ok(deLaLista.background && deLaLista.color, `🔴 SUELO: no leo el color de «${texto}» en la lista`);
-      assert.deepEqual(colorDe(claseDe(enFicha, texto, 'la ficha')), deLaLista, `🔴 «${texto}» no lleva en la ficha el color de la lista`);
-      colores.add(deLaLista.background);
-    }
-    assert.ok(colores.size >= 2, `🔴 SUELO: esperaba al menos dos colores distintos que comparar y hay ${colores.size}`);
-  });
+async function mismoColorDeFacturacion(estado) {
+  const mapa = Object.entries(vm.runInContext('TEXTOS_FACTURACION_ALBARAN', cargarDashboard(RAIZ).ctx));
+  const colores = new Set();
+  for (const [valor, texto] of mapa) {
+    const enLista = await listaCon(estado, valor);
+    const enFicha = await ficha(albaran({ estado, estadoFacturacion: valor }));
+    assert.equal(marcaCon(enFicha, texto), marcaCon(enLista, texto), `🔴 «${texto}» sale en una pantalla y en la otra no`);
+    if (!marcaCon(enLista, texto)) continue;
+    const deLaLista = colorDe(claseDe(enLista, texto, 'la lista'));
+    assert.ok(deLaLista.background && deLaLista.color, `🔴 SUELO: no leo el color de «${texto}» en la lista`);
+    assert.deepEqual(colorDe(claseDe(enFicha, texto, 'la ficha')), deLaLista, `🔴 «${texto}» no lleva en la ficha el color de la lista`);
+    colores.add(deLaLista.background);
+  }
+  assert.ok(colores.size >= 2, `🔴 SUELO: esperaba al menos dos colores distintos que comparar y hay ${colores.size}`);
 }
+test('SCRUM-1663 · 🔴 «borrador»: la marca de facturación lleva en la ficha el MISMO color que en la lista', () => mismoColorDeFacturacion('borrador'));
+test('SCRUM-1663 · 🔴 «emitido»: la marca de facturación lleva en la ficha el MISMO color que en la lista', () => mismoColorDeFacturacion('emitido'));
+test('SCRUM-1663 · 🔴 «firmado»: la marca de facturación lleva en la ficha el MISMO color que en la lista', () => mismoColorDeFacturacion('firmado'));
 
 async function primariaGrande(estado, accion) {
   const nodos = await ficha(albaran({ estado }));

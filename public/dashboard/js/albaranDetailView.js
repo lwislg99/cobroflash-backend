@@ -620,8 +620,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     ? window.claseDeEstadoDeAlbaran(estado) : 'status-pill status-pill-draft');
   // SCRUM-1663 · la de facturación, con el COLOR que le da la lista (`claseCobro`, `albaranesView.js`):
   // facturado en verde, en parte en ámbar.
-  const clasePildoraDeFacturacion = (valor) => (valor === 'facturado'
-    ? 'status-pill status-pill-accepted' : 'status-pill status-pill-pending');
+  const clasePildoraDeFacturacion = (valor) => (valor === 'parcial'
+    ? 'status-pill status-pill-pending' : 'status-pill status-pill-accepted');
   const chips = document.createElement('div');
   chips.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px';
   chips.innerHTML =
