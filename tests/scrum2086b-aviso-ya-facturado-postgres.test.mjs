@@ -10,6 +10,7 @@
 //
 // GATEADO por `LIBRO_PG_URL`: un Postgres DESECHABLE (loopback, base terminada en `_test`). CI lo levanta solo.
 // Nunca staging: con un gate de staging puesto, `_banco-libro.mjs` deja `URL_BANCO` vacía y esto se salta.
+import './_staging-db.mjs'; // SCRUM-60: el guard de staging, siempre el primero (SCRUM-876e)
 import { URL_BANCO } from './_banco-libro.mjs'; // antes que cualquier `dist/`: fija DATABASE_URL y falla si no es desechable
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +18,6 @@ import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
 import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const CON_BASE = URL_BANCO !== '';
-const SALTO = { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' };
 
 after(async () => {
   if (!CON_BASE) return;
@@ -61,7 +61,7 @@ async function sembrar(prisma, merchantId, total, precios) {
   return jobs;
 }
 
-test('SCRUM-2086b · POSTGRES · 🔴 una factura de 300 € repartida entre 3 trabajos: cada uno ve 100 €, no 300 €', SALTO, async () => {
+test('SCRUM-2086b · POSTGRES · 🔴 una factura de 300 € repartida entre 3 trabajos: cada uno ve 100 €, no 300 €', { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma } = await import('../dist/core/db/prisma.js');
   await withMerchant(prisma, { name: 'QA 2086b exacto', email: `qa-2086b-a-${Date.now()}@test.local` }, async (m) => {
     const jobs = await sembrar(prisma, m.id, '300.00', [100, 100, 100]);
@@ -71,7 +71,7 @@ test('SCRUM-2086b · POSTGRES · 🔴 una factura de 300 € repartida entre 3 t
   });
 });
 
-test('SCRUM-2086b · POSTGRES · 🔴 si no se reparte exacto, los tres avisos suman la factura al céntimo', SALTO, async () => {
+test('SCRUM-2086b · POSTGRES · 🔴 si no se reparte exacto, los tres avisos suman la factura al céntimo', { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma } = await import('../dist/core/db/prisma.js');
   await withMerchant(prisma, { name: 'QA 2086b centimos', email: `qa-2086b-b-${Date.now()}@test.local` }, async (m) => {
     const jobs = await sembrar(prisma, m.id, '100.00', [100, 100, 100]);

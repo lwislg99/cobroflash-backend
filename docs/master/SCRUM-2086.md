@@ -41,7 +41,10 @@ tenga una recapitulativa.
 # SCRUM-2086b · el mismo caso, contra Postgres
 
 **Medido contra:** `origin/main` = `1679e1d7add815ad196e114f395f147b54bb6505` · 2026-12-23T14:14:58Z (hora de GitHub)
-A9: sin fallo que generalice — la siembra falló tres veces por el test (dos columnas obligatorias y un import), no por el producto, y se vio en el mensaje de error.
+A9: comprobación → `tests/scrum419-ci-declara-lo-que-no-corre.test.mjs`
+
+Fallo mío, cazado antes de empujar: puse la condición de salto en una variable (`const SALTO`) y el censo de tests que no corren no la sigue,
+así que los dos casos no se contaban. El pre-push salió verde sin verlo; lo vio `scrum419`.
 
 En yaqu.app no se puede mirar una factura de 300 € repartida entre 3 trabajos sin emitirla, y el test de SCRUM-2086 usa la base
 doblada. `tests/scrum2086b-aviso-ya-facturado-postgres.test.mjs` siembra el caso en un Postgres desechable y pregunta a la ruta
