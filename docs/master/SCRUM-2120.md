@@ -60,3 +60,38 @@ Hasta que la tarjeta lea `fairUse`, **en pantalla no cambia nada**. S2 tiene que
 | el aviso en pantalla con el tope del plan | NO HECHO → S2, en este mismo ticket |
 
 A9: sin fallo que generalice — la premisa se comprobó antes de escribir código, y cambió el encargo.
+
+## SCRUM-2120b · S2 · la tarjeta «WhatsApp este mes» lee el tope del plan · rama `scrum-2120b-tarjeta-uso-razonable`
+
+**Medido contra:** `origin/main` = `ba7c9f1ac65bbb5ce7813994380dd355c5e3b308` · 2026-12-23T00:58:44Z
+
+Versión: mantenimiento (SCRUM-1859)
+
+**Skill UI:** cargada (yaqu-premium-ui), ANTES de tocar `public/`. 0 CSS nuevo, 0 `style=` nuevos.
+
+Mutaciones: catálogo → `tests/scrum2120b-tarjeta-uso-razonable.test.mjs`
+
+A9: sin fallo que generalice — el primer rojo no valía (el banco no agrega `textContent`, límite 4 de su cabecera, ya escrito); se vio al no ponerse verde y se repitió el rojo contra `main`.
+
+`renderWaFairUseCard` (`public/dashboard/js/settingsView.js`) deja el 300 escrito a mano y pinta `fairUse.used` de
+`fairUse.limit`. Con `fairUse: null` no sale la tarjeta entera, como ya pasaba si la petición fallaba: cuando el servidor no
+pudo contar, las demás cifras de esa respuesta también son ceros que nadie ha medido. Pasado el tope sale el texto firmado
+(`docs/microcopy/2026-12-21-SCRUM-2120-uso-razonable-pasado.md`); justo en el tope sigue el de «cerca», que no cambia.
+
+Medido en yaqu.app con la cuenta +qa (46), plan de 1.000, sirviendo el fichero de la rama, a 390 y 1280:
+
+| caso | antes (producción) | con la rama |
+|---|---|---|
+| uso real | «6 de 300» | «6 de 1000» |
+| 850 de 1000 | «6 de 300» | aviso de «cerca», barra al 85 % |
+| 1412 de 1000 | «6 de 300» | el texto firmado, barra al 100 % |
+| no se pudo contar | «6 de 300» | sin tarjeta y sin cifra |
+
+0 desbordes en los ocho. Los tres últimos casos cambian `fairUse` en la red: +qa no tiene ese uso.
+
+| aceptación | dónde se ve |
+|---|---|
+| la tarjeta lee `fairUse` y no el 300 | `tests/scrum2120b-tarjeta-uso-razonable.test.mjs`, «el tope es el que manda el servidor» |
+| con `null`, ninguna cifra | el mismo fichero, «si no se pudo contar» |
+| pasado el tope, el texto firmado | el mismo fichero, «pasado el tope» |
+| visto en yaqu.app con +qa | tras el despliegue, en el comentario de Jira |
