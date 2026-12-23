@@ -147,5 +147,9 @@ Fuera quedan nodemailer y prisma, que son salto mayor, y **zod, que estaba en la
 se arregla en 4.6.6, así que no hay versión que tenga las dos cosas. Subirlo pide antes que la comprobación de decimales no dependa de
 zod, y eso es código de precios: va aparte.
 
-**Autorizado por el fundador** el 23-dic-2026 a las 18:44:44Z, con las dos piezas nuevas (`https-proxy-agent` y `agent-base`) y zod sin tocar:
-panel, `eventos.log` línea 765, tarjeta `dependencias-2022b`, respuesta «si».
+**Autorizado por el fundador**, por escrito, el 23-dic-2026 a las 19:03:49Z:
+«subid las nueve, y las dos que ya entraron se quedan»
+(ventana del orquestador, uuid `6e062547-c794-46a4-bb48-892e665c9845`, 2026-12-23T19:03:49.655Z).
+
+*Corregido en SCRUM-2173 (23-dic-2026): aquí se citaba el botón del panel de las 18:44:44Z, que no vale como
+autorización (`docs/equipo/nunca-mas.md` §3).*
