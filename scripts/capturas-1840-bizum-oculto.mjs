@@ -36,7 +36,9 @@ const trabajo = (estadoDelCobro) => ({
 });
 const MERCHANT = { id: 1, name: 'Fontanería Soler', defaultCurrency: 'EUR', country: 'ES', timezone: 'Europe/Madrid' };
 
+// SCRUM-1855 · con Bizum manual ENCENDIDO (en el producto lo pone app.js): apagado, el botón no sale nunca.
 const datos = (job) => `(function () {
+  window.appBizumManualEnabled = true;
   return function (ruta, opciones) {
     if (opciones && opciones.method === 'POST') return { ok: true };
     if (/\\/admin\\/team/.test(ruta)) return [];

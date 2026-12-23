@@ -475,6 +475,8 @@ const SUPERFICIES_791 = [
   // son `conocidos` (los botones de cobro, con nombre, tienen que salir) y las sondas del umbral.
   { ruta: '/__job', vista: 'renderJobDetailView', titulo: 'ficha del Trabajo',
     datos: DATOS_1172, args: [1], distintosEsperados: 0, preparar: abrirTodasLasPestanas,
+    // SCRUM-1855 · el Bizum solo se pinta con Bizum manual encendido: sin la bandera, este guard sale CIEGO.
+    globales: { appBizumManualEnabled: true },
     // Los de COBRO primero (aceptación #4): si cualquiera deja de pintarse, CIEGO — no un cero que
     // parezca limpieza. «Marcar como PAGADA» y «📲 Confirmar Bizum recibido» son los dos que la
     // fixture de `DATOS_1172` existe para sacar a pantalla.
@@ -482,7 +484,7 @@ const SUPERFICIES_791 = [
     origen: 'SCRUM-1193 (28-sep-2026, medido con la lista de excepciones VACÍA: 0 cortos; SCRUM-1172 midió 1, el «⋯», ya arreglado)' },
 ];
 for (const s of SUPERFICIES_791) {
-  const p = await paginaDeVista(RAIZ, s.vista, { datos: s.datos || DATOS_791, args: s.args || [], minimoNodos: 10, preparar: s.preparar || null });
+  const p = await paginaDeVista(RAIZ, s.vista, { datos: s.datos || DATOS_791, args: s.args || [], minimoNodos: 10, preparar: s.preparar || null, globales: s.globales || {} });
   s.aviso = p.aviso;
   s.html = p.html && envolver(p.html);
   s.htmlSonda = p.html && envolver(p.html + SONDA_HTML + SONDAS_UMBRAL_HTML);

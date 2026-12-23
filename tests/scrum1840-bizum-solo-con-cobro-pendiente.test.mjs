@@ -20,15 +20,27 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'public/dashboard/js/jobDetailView.js',
-    de: "if (inv.chargeId && inv.estadoDelCobro === 'pending') {",
-    a: 'if (inv.chargeId) {',
+    de: "if (inv.chargeId && inv.estadoDelCobro === 'pending' && window.appBizumManualEnabled) {",
+    a: 'if (inv.chargeId && window.appBizumManualEnabled) {',
     cae: 'SCRUM-1840 · ficha del trabajo · 🔴 sin cobro `pending` (cancelled, paid, expired, null, sin campo) no hay «Confirmar Bizum recibido»',
   },
   {
     fichero: 'public/dashboard/js/jobDetailView.js',
-    de: "if (inv.chargeId && inv.estadoDelCobro === 'pending') {",
-    a: "if (inv.chargeId && inv.estadoDelCobro === 'cancelled') {",
+    de: "if (inv.chargeId && inv.estadoDelCobro === 'pending' && window.appBizumManualEnabled) {",
+    a: "if (inv.chargeId && inv.estadoDelCobro === 'cancelled' && window.appBizumManualEnabled) {",
     cae: 'SCRUM-1840 · ficha del trabajo · CONTROL POSITIVO: con el cobro `pending` el botón sigue, y su doble toque llega al POST',
+  },
+  {
+    fichero: 'public/dashboard/js/jobDetailView.js',
+    de: "if (inv.chargeId && inv.estadoDelCobro === 'pending' && window.appBizumManualEnabled) {",
+    a: "if (inv.chargeId && inv.estadoDelCobro === 'pending') {",
+    cae: 'SCRUM-1855 · ficha del trabajo · 🔴 con Bizum manual apagado (o sin servir) no hay «Confirmar Bizum recibido» aunque el cobro esté `pending`',
+  },
+  {
+    fichero: 'public/dashboard/js/jobDetailView.js',
+    de: "if (inv.chargeId && inv.estadoDelCobro === 'pending' && window.appBizumManualEnabled) {",
+    a: "if (inv.chargeId && inv.estadoDelCobro === 'pending' && !window.appBizumManualEnabled) {",
+    cae: 'SCRUM-1855 · ficha del trabajo · CONTROL POSITIVO: con Bizum manual encendido y el cobro `pending` el botón está',
   },
 ];
 
@@ -50,7 +62,8 @@ function trabajoCon(factura) {
   };
 }
 
-async function fichaDelTrabajo(factura) {
+/** `bizumManual` es `window.appBizumManualEnabled` (lo pone app.js con `/admin/me`). Encendido por defecto: apagado, los negativos de 1840 pasarían sin mirar el cobro. */
+async function fichaDelTrabajo(factura, bizumManual = true) {
   const banco = cargarDashboard(RAIZ);
   const job = trabajoCon(factura);
   const llamadas = [];
@@ -61,6 +74,7 @@ async function fichaDelTrabajo(factura) {
   };
   banco.ctx.appUserRole = 'admin';
   banco.ctx.appModoEmision = 'fiscal';
+  banco.ctx.appBizumManualEnabled = bizumManual;
   const r = await pintarVista(banco, 'renderJobDetailView', 1840);
   assert.equal(r.error, null, `🔴 SUELO: la ficha del trabajo no monta (${r.error && r.error.message})`);
   const body = banco.ctx.document.body;
@@ -109,4 +123,20 @@ test('SCRUM-1840 · ficha del trabajo · CONTROL POSITIVO: con el cobro `pending
 test('SCRUM-1840 · ficha del trabajo · sin `chargeId` sigue sin haber botón aunque diga `pending`', async () => {
   const f = await fichaDelTrabajo({ estadoDelCobro: 'pending', chargeId: null });
   assert.equal(f.bizum(), null, `🔴 sin cobro asociado la ficha ofrece «${BIZUM}»`);
+});
+
+// SCRUM-1855 · con `BIZUM_MANUAL_ENABLED` apagado el POST da 409 `bizum_disabled`: la ficha del trabajo
+// mira la misma bandera que la de factura (SCRUM-402). `null` = sin servir: cae cerrado.
+test('SCRUM-1855 · ficha del trabajo · 🔴 con Bizum manual apagado (o sin servir) no hay «Confirmar Bizum recibido» aunque el cobro esté `pending`', async () => {
+  for (const bandera of [false, null]) {
+    const f = await fichaDelTrabajo({ estadoDelCobro: 'pending' }, bandera);
+    assert.equal(f.bizum(), null, `🔴 con appBizumManualEnabled=${bandera} la ficha ofrece «${BIZUM}»`);
+    // SUELO: se va SOLO ese botón; la fila de cobro sigue pintada.
+    assert.ok(f.nodos().some((n) => n.tagName === 'BUTTON' && f.texto(n) === 'Marcar como PAGADA'), '🔴 CIEGO: la fila de cobro no está pintada');
+  }
+});
+
+test('SCRUM-1855 · ficha del trabajo · CONTROL POSITIVO: con Bizum manual encendido y el cobro `pending` el botón está', async () => {
+  const f = await fichaDelTrabajo({ estadoDelCobro: 'pending' }, true);
+  assert.ok(f.bizum(), `🔴 con la bandera encendida la ficha ya no ofrece «${BIZUM}»`);
 });
