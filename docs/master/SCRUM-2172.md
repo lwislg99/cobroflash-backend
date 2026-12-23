@@ -40,6 +40,16 @@ deja fijar plazo a una transacción, y la supresión llevaba uno de 60 s: se qui
 `supresionMerchant.service.ts` que cambiaron DESPUÉS del GO del fundador, con el visto bueno del orquestador. Queda el
 plazo de Prisma, 5 s; si no cabe, la supresión falla y se deshace entera.
 
-Medido contra Postgres 16 local, una vez cada uno, con 50 empleados: 5.000 clientes y 5.000 correos, 0,7 s; 20.000 y
-20.000, 3,8 s. No se midió con presupuestos, partes ni facturas, ni con la red de producción. **Antes de encender
-`MERCHANT_DELETE_ENABLED`** hay que medirlo con una empresa así.
+Medido contra Postgres 16 local, una vez cada tamaño, con 50 empleados:
+
+| clientes | correos | tiempo |
+|---|---|---|
+| 500 | 500 | 1,4 s (con el arranque en frío) |
+| 5.000 | 5.000 | 0,7 s |
+| 20.000 | 20.000 | 3,8 s |
+
+No mide presupuestos, partes ni facturas, ni la red de Railway.
+
+🔴 **CONDICIÓN para encender `MERCHANT_DELETE_ENABLED`:** antes hay que medir la supresión con una empresa completa (también
+presupuestos, partes y facturas) y decidir si se fija otro plazo o se reduce el trabajo dentro de la transacción. Sin esa
+medida no se enciende.
