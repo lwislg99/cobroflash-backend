@@ -274,7 +274,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // la tenencia y el desvínculo de quien apuntara al fusionado como su empresa. SCRUM-1291 sube de
   // 4 a 5: las direcciones de obra (`customer_sites`, FK RESTRICT) — el defecto era que el MOTOR
   // rechazaba el `DELETE`, y eso sólo lo prueba un Postgres de verdad.
-  'scrum1057b-fusion-clientes-postgres.test.mjs': 5,
+  // SCRUM-1775b: 5 -> 6. Los documentos del cliente no tienen FK y sus bytes son bytea: que se lean desde el
+  // principal despues de fusionar solo lo dice Postgres. La mitad sin base va en scrum1291 (casos 6 y 7).
+  'scrum1057b-fusion-clientes-postgres.test.mjs': 6,
   // SCRUM-1103: la cadena entera de la retención practicada (alta → se lee de vuelta con su
   // precisión Decimal → la LISTA la trae → `updateExpense` corrige sin borrar) y su control
   // negativo. Necesita banco porque lo que prueba es que el ALTER ya aplicado y el dominio
