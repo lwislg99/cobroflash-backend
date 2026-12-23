@@ -1008,15 +1008,6 @@ let qqState = {
   paymentTerms: "FULL_UPFRONT",
 };
 
-// SCRUM-1439 · lo tecleado es el precio SIN IVA (fundador, c.24221) y la cuenta se ve antes de enviar.
-const QQ_IVA_TEXTOS = Object.freeze({
-  rotulo: 'IVA (%)', // APROBADO por el orquestador, SCRUM-1439 c.24248
-  base: 'Base imponible', // APROBADO por el orquestador, SCRUM-1439 c.24248
-  iva: 'IVA', // APROBADO por el orquestador, SCRUM-1439 c.24248
-  precio: 'Precio sin IVA', // APROBADO por el orquestador, SCRUM-1439 c.24248
-  cuenta: '{base} + {iva} de IVA = {total}', // APROBADO por el orquestador, SCRUM-1439 c.24248
-});
-
 function openQuickQuoteModal(prefill) {
   if (document.getElementById("qq-modal-backdrop")) return;
 
@@ -1322,6 +1313,15 @@ function setQqMode(mode) {
   const totales = document.getElementById('qq-totales'); // en «3 opciones» la cuenta va bajo cada precio
   if (totales) totales.hidden = mode !== 'single';
 }
+
+// SCRUM-1439 · lo tecleado es el precio SIN IVA (fundador, c.24221) y la cuenta se ve antes de enviar.
+const QQ_IVA_TEXTOS = Object.freeze({
+  rotulo: 'IVA (%)', // APROBADO por el orquestador, SCRUM-1439 c.24248
+  base: 'Base imponible', // APROBADO por el orquestador, SCRUM-1439 c.24248
+  iva: 'IVA', // APROBADO por el orquestador, SCRUM-1439 c.24248
+  precio: 'Precio sin IVA', // APROBADO por el orquestador, SCRUM-1439 c.24248
+  cuenta: '{base} + {iva} de IVA = {total}', // APROBADO por el orquestador, SCRUM-1439 c.24248
+});
 
 /** El tipo elegido, en FRACCIÓN (0,21): la unidad que guarda el servidor y que manda el editor completo. */
 function qqTax() {

@@ -256,7 +256,7 @@ function filasDeLaTabla(lines: any[], money: (n: number) => string): string {
  * El desglose que va encima del total: lo comparten la página y la tarjeta de cada opción (SCRUM-1433), que
  * enseñaba la línea sin IVA y el total con él, y no sumaba. Sin cuota ni descuento no pinta nada.
  */
-function desgloseDeTotales(lines: any[], descuentoGlobal: any, totalGuardado: any, money: (n: number) => string): string {
+function desgloseDeTotales(lines: any[], descuentoGlobal: any, totalGuardado: number | null, money: (n: number) => string): string {
   const vat = calcVatBreakdown(lines);
   const hasVat = vat.cuota > 0;
   // ── SCRUM-888 (punto 1) · CON DESCUENTOS, LA MISMA CUENTA QUE EL PIE DEL PDF ────────────────
@@ -281,10 +281,11 @@ function desgloseDeTotales(lines: any[], descuentoGlobal: any, totalGuardado: an
     return iva ? `IVA (${iva[1]}%)` : etiqueta.replace(/:$/, '');
   };
   // SCRUM-1439 · 1.850,50 € al 21 % son 388,605 €: `calcVatBreakdown` lo deja en 388,60 y `calcTotal` guarda
-  // 2.239,11, así que aquí se leía 1.850,50 + 388,60 = 2.239,11. Con UN solo tipo, ese céntimo va a la cuota, como
-  // en el editor (`totalesConDescuento`): manda el total que el cliente acepta. Con varios tipos no se reparte.
+  // 2.239,11, así que se leería 1.850,50 + 388,60 = 2.239,11. Donde el cliente ELIGE una opción, con UN solo tipo, ese
+  // céntimo va a la cuota, como en el editor (`totalesConDescuento`). La página SIN opciones pasa `null` y sigue igual:
+  // su céntimo es el «punto 4» de SCRUM-888, dejado a propósito y con huella en `scrum888d`.
   const conCuota = vat.entries.filter((e) => e.rate > 0);
-  const queda = Math.round(Number(totalGuardado) * 100) - Math.round(vat.base * 100) - Math.round(vat.cuota * 100);
+  const queda = totalGuardado === null ? 0 : Math.round(totalGuardado * 100) - Math.round(vat.base * 100) - Math.round(vat.cuota * 100);
   const centimo = conCuota.length === 1 && Math.abs(queda) === 1 ? queda / 100 : 0;
   return conDescuento
     ? `<div class="totals-block">
@@ -316,7 +317,7 @@ function renderTierCards(tiers: any[], token: string, locale: ReturnType<typeof 
                 <span>${esc(l.concept)}</span>
                 <span>${importeDeLinea(l, (n) => formatMoneyEs(n, tier.currency))}</span>
               </div>`).join('')}
-          </div>${desgloseDeTotales(tier.lines || [], null, tier.total, (n) => formatMoneyEs(n, tier.currency))}
+          </div>${desgloseDeTotales(tier.lines || [], null, Number(tier.total), (n) => formatMoneyEs(n, tier.currency))}
           <div class="tier-total">${formatMoneyEs(tier.total, tier.currency)}</div>
           ${calcVatBreakdown(tier.lines || []).cuota > 0 ? `<div class="tier-vat-note">IVA incluido</div>` : '' /* SCRUM-1431: la MISMA condición que SCRUM-212 puso al rótulo grande (`hasVat`): sin cuota no se afirma nada sobre el IVA */}
           <button class="btn-tier">
@@ -387,7 +388,7 @@ function renderQuoteDetail(
   const vat = calcVatBreakdown(lines);
   const hasVat = vat.cuota > 0;
 
-  const vatHtml = desgloseDeTotales(lines, (quote as any).discountGlobalAmount, quote.total, money);
+  const vatHtml = desgloseDeTotales(lines, (quote as any).discountGlobalAmount, tiersInfo ? Number(quote.total) : null, money);
 
   const terms = (quote as any).paymentTerms ?? null;
   const condiciones = condicionesDePago(quote, !!tiersInfo, money); // SCRUM-888g
