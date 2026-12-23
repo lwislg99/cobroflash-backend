@@ -768,9 +768,26 @@ async function fetchInvoiceDetail(id) {
     const constaPagado = st === 'paid' || Boolean(invoice.paidAt);
 
     btnTogglePaid.addEventListener('click', async () => {
+      // El ÚNICO sitio de la ficha que escribe el estado de cobro. El medio y la fecha viajan SOLO si el profesional los
+      // dio (SCRUM-441, SCRUM-1618), y solo al cobrar. La frase del servidor va marcada para que se pueda enseñar.
+      const guardarEstado = async (estado, selMetodo, inpFechaCobro) => {
+        let cuerpo = { status: estado };
+        if (estado === 'paid') {
+          if (typeof window.cuerpoConMetodo === 'function') cuerpo = window.cuerpoConMetodo(cuerpo, selMetodo);
+          if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpo = window.cuerpoConFechaDeCobro(cuerpo, inpFechaCobro);
+        }
+        const res = await fetch(`/admin/invoices/${invoice.id}/status`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cuerpo),
+        });
+        const data = await res.json();
+        if (!res.ok) throw data.message ? errorParaPersona(data.message) : new Error(data.error || 'desconocido');
+      };
+
       // SCRUM-2154 ④ · cobrar abre la hoja; aquí abajo solo queda deshacer un justificante cobrado.
       if (st !== 'paid') {
-        abrirHojaDeCobro({ invoice, isReceipt, conIvaAlDiez, volverA: btnTogglePaid, avisar: setStatus });
+        abrirHojaDeCobro({ invoice, isReceipt, conIvaAlDiez, volverA: btnTogglePaid, setStatus, guardarEstado });
         return;
       }
 
@@ -779,7 +796,7 @@ async function fetchInvoiceDetail(id) {
       btnTogglePaid.textContent = 'Actualizando…';
 
       try {
-        await guardarEstadoDeCobro(invoice.id, 'pending');
+        await guardarEstado('pending');
   
         // Recargamos la vista con el nuevo estado
         if (window.renderAppView) {
@@ -1094,26 +1111,7 @@ async function fetchInvoiceDetail(id) {
     return /^\d+([.,]\d+)?$/.test(limpio) ? Number(limpio.replace(',', '.')) : null;
   }
 
-  /**
-   * El ÚNICO sitio de la ficha que escribe el estado de cobro. El medio y la fecha viajan SOLO si el profesional los
-   * dio (SCRUM-441, SCRUM-1618), y solo al cobrar. La frase del servidor va marcada para que se pueda enseñar.
-   */
-  async function guardarEstadoDeCobro(invoiceId, estado, selMetodo, inpFechaCobro) {
-    let cuerpo = { status: estado };
-    if (estado === 'paid') {
-      if (typeof window.cuerpoConMetodo === 'function') cuerpo = window.cuerpoConMetodo(cuerpo, selMetodo);
-      if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpo = window.cuerpoConFechaDeCobro(cuerpo, inpFechaCobro);
-    }
-    const res = await fetch(`/admin/invoices/${invoiceId}/status`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo),
-    });
-    const data = await res.json();
-    if (!res.ok) throw data.message ? errorParaPersona(data.message) : new Error(data.error || 'desconocido');
-  }
-
-  function abrirHojaDeCobro({ invoice, isReceipt, conIvaAlDiez, volverA, avisar }) {
+  function abrirHojaDeCobro({ invoice, isReceipt, conIvaAlDiez, volverA, setStatus, guardarEstado }) {
     if (document.getElementById('hoja-cobro')) return;
     const T = HOJA_COBRO_TEXTOS;
     const total = Number(invoice.total);
@@ -1237,7 +1235,7 @@ async function fetchInvoiceDetail(id) {
           });
           ocupada(false);
           cerrar();
-          avisar('error', '⚠️ ' + (r.message || 'Importe distinto anotado. La factura sigue pendiente.'));
+          setStatus('error', '⚠️ ' + (r.message || 'Importe distinto anotado. La factura sigue pendiente.'));
         } catch (e) {
           ocupada(false);
           error.textContent = 'No se pudo anotar el importe. Inténtalo de nuevo.';
@@ -1253,7 +1251,7 @@ async function fetchInvoiceDetail(id) {
       ocupada(true);
       btnSi.textContent = 'Actualizando…';
       try {
-        await guardarEstadoDeCobro(invoice.id, 'paid', selMetodo, inpFechaCobro);
+        await guardarEstado('paid', selMetodo, inpFechaCobro);
         ocupada(false);
         cerrar();
         if (window.renderAppView) window.renderAppView('invoice-detail', { invoiceId: invoice.id });
