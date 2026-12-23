@@ -53,6 +53,18 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: "{ phone: { contains: trozo, mode: 'insensitive' as const } },",
     cae: 'SCRUM-2027 · 🔴 CON BASE: el admin encuentra por concepto, parte, gasto, trabajo y teléfono; el Técnico, sólo lo de sus obras; otro negocio, nada', // el móvil del cliente vuelve a no encontrarse
   },
+  {
+    fichero: 'src/modules/search/domain/terminoBuscado.ts',
+    de: 'if (tanda.length < TANDA_PARTES) return encontrados;',
+    a: 'return encontrados;',
+    cae: 'SCRUM-2027 · los partes se leen por tandas: salen todos los que casan, del más reciente al más antiguo, y como mucho 5000', // sólo se mira la primera tanda: los partes antiguos dejan de encontrarse
+  },
+  {
+    fichero: 'src/modules/search/domain/terminoBuscado.ts',
+    de: 'if (casa && encontrados.push(id) === MAX_IDS) return encontrados;',
+    a: 'if (casa) encontrados.push(id);',
+    cae: 'SCRUM-2027 · los partes se leen por tandas: salen todos los que casan, del más reciente al más antiguo, y como mucho 5000', // sin tope, la lista de ids puede pasar de lo que Postgres admite
+  },
 ];
 
 const pedir = (port, token, q) => new Promise((ok, mal) => {
@@ -82,6 +94,32 @@ test('SCRUM-2027 · «PT-020» es la forma corta de «PT-2026-020»', async () =
   assert.equal(finDelNumeroDeParte('PT-1234'), '-1234');
   assert.equal(finDelNumeroDeParte('PT-2026-020'), null, 'el número entero ya lo encuentra el `contains`');
   assert.equal(finDelNumeroDeParte('puerta'), null);
+});
+
+test('SCRUM-2027 · los partes se leen por tandas: salen todos los que casan, del más reciente al más antiguo, y como mucho 5000', async () => {
+  const { partesPorConcepto } = (await import('../dist/modules/search/domain/terminoBuscado.js')).default;
+  // Doble de la tabla: 12.000 partes; los de id par llevan cemento.
+  const tabla = Array.from({ length: 12000 }, (_, i) => ({
+    id: i + 1, lineas: [{ descripcion: 'Mano de obra', precioUnitario: 7731 }, { descripcion: (i + 1) % 2 ? 'Yeso' : 'Saco de CEMENTO' }],
+  })).reverse();
+  let desde = 0;
+  const original = prisma.parteTrabajo.findMany;
+  prisma.parteTrabajo.findMany = async ({ where, orderBy, take }) => {
+    assert.equal(where.merchantId, 7, '🔴 una tanda se lee sin el negocio (regla 2)');
+    assert.deepEqual(orderBy, { id: 'desc' });
+    return tabla.filter((p) => p.id > desde && (where.id.lt === undefined || p.id < where.id.lt)).slice(0, take);
+  };
+  try {
+    const pares = (de) => tabla.map((p) => p.id).filter((id) => id % 2 === 0 && id > de);
+    assert.deepEqual(await partesPorConcepto(7, 'cemento'), pares(2000), '🔴 con más de 5000 que casan, no salen los 5000 más recientes');
+    desde = 9000;
+    assert.deepEqual(await partesPorConcepto(7, 'Cemento'), pares(9000), '🔴 faltan partes de las tandas siguientes');
+    assert.deepEqual(await partesPorConcepto(7, '7731'), [], '🔴 un precio no es un concepto');
+    desde = 12000;
+    assert.deepEqual(await partesPorConcepto(7, 'cemento'), []);
+  } finally {
+    prisma.parteTrabajo.findMany = original;
+  }
 });
 
 test('SCRUM-2027 · 🔴 CON BASE: el admin encuentra por concepto, parte, gasto, trabajo y teléfono; el Técnico, sólo lo de sus obras; otro negocio, nada', { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {

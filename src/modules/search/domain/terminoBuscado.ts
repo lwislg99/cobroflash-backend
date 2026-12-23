@@ -55,13 +55,30 @@ export async function presupuestosPorConcepto(merchantId: number, q: string): Pr
   return filas.map((f) => f.id);
 }
 
+// Partes que se leen de una vez.
+const TANDA_PARTES = 500;
+
+/**
+ * Lo mismo para los partes, sin SQL en crudo: SCRUM-1488 no deja que ninguna cadena de `src/` nombre su
+ * tabla, tampoco para leer. Se leen por tandas, del más reciente al más antiguo, y se mira aquí el texto.
+ */
 export async function partesPorConcepto(merchantId: number, q: string): Promise<number[]> {
   const texto = q.toLowerCase();
-  const filas = await prisma.$queryRaw<{ id: number }[]>(
-    Prisma.sql`SELECT d."id" FROM "partes_trabajo" d WHERE d."merchant_id" = ${merchantId} AND EXISTS (
-      SELECT 1 FROM jsonb_path_query(d."lineas", '$[*].descripcion') AS t
-      WHERE strpos(lower(t #>> '{}'), ${texto}) > 0
-    ) ORDER BY d."id" DESC LIMIT ${MAX_IDS}`,
-  );
-  return filas.map((f) => f.id);
+  const encontrados: number[] = [];
+  let antesDe: number | undefined; // sin valor en la primera tanda: Prisma no filtra por un `undefined`
+  for (;;) {
+    const tanda: { id: number; lineas: Prisma.JsonValue }[] = await prisma.parteTrabajo.findMany({
+      where: { merchantId, id: { lt: antesDe } },
+      select: { id: true, lineas: true },
+      orderBy: { id: 'desc' },
+      take: TANDA_PARTES,
+    });
+    for (const { id, lineas } of tanda) {
+      if (!Array.isArray(lineas)) continue;
+      const casa = lineas.some((l) => String((l as { descripcion?: unknown } | null)?.descripcion ?? '').toLowerCase().includes(texto));
+      if (casa && encontrados.push(id) === MAX_IDS) return encontrados;
+    }
+    if (tanda.length < TANDA_PARTES) return encontrados;
+    antesDe = tanda[tanda.length - 1].id;
+  }
 }

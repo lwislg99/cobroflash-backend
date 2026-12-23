@@ -28,8 +28,9 @@ vive en `mobile`, y escrito con espacios o con el +34 tampoco casaba.
 | gasto | concepto, proveedor o número de su factura |
 
 - La lista de Clientes (`listCustomers`) tenía el mismo hueco con el móvil y usa la misma pieza, `porTelefono`.
-- Los conceptos viven en JSON y Prisma no busca texto dentro de una lista: van con SQL parametrizado y el negocio dentro. Se mira solo el
-  texto de la línea; buscar una cifra no delata un precio.
+- Los conceptos viven en JSON y Prisma no busca texto dentro de una lista. Los de los presupuestos van con SQL parametrizado y el negocio
+  dentro. Los de los partes, con consultas de Prisma por tandas de 500 y el filtro en código: SCRUM-1488 rechaza el SQL en crudo sobre su
+  tabla, también para leer. Se mira solo el texto de la línea; buscar una cifra no delata un precio.
 - **Quién ve qué:** el Técnico encuentra solo lo de sus obras. Trabajos y partes, con `whereSuyoElTrabajo`; gastos, con
   `whereGastosVisibles`, nueva y con la misma unión que `puedeVerElGasto`. Las notas del trabajo ni se buscan ni viajan (SCRUM-1662).
 - En pantalla, tres grupos con los rótulos firmados (SCRUM-2027 c.24004). La ficha del gasto es del jefe: al operario la fila le abre el
