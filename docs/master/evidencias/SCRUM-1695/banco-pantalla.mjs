@@ -38,12 +38,14 @@ const datos = (p) => `(function(ruta,o){
   if (/merchant/.test(ruta)) return { id: 1, name: 'Fontanería Soler' };
   return []; })`;
 const rutas = [
-  { ruta: '/parte', fnVista: 'renderParteDetailView', args: '[13]', datos: datos(parte()), n5: 1 },
-  { ruta: '/parte-una-firma', fnVista: 'renderParteDetailView', args: '[13]', datos: datos(parte({ firmoElTecnico: false, firmadoTecnicoNombre: null })), n5: 1 },
-  { ruta: '/parte-en-albaran', fnVista: 'renderParteDetailView', args: '[13]', datos: datos(parte(NO)), n5: 0 },
-  { ruta: '/oficina', fnVista: 'renderPartesOficinaView', args: '[{ parteId: 13 }]', datos: datos(parte()), n5: 1, guardar: true },
-  { ruta: '/oficina-en-albaran', fnVista: 'renderPartesOficinaView', args: '[{ parteId: 13 }]', datos: datos(parte(NO)), n5: 0, guardar: true },
-  { ruta: '/hoja', fnVista: 'renderJobDetailView', args: '[79, { parteId: 13 }]', datos: datos(parte()), n5: 0, n13: 'Desde el parte PT-2026-013' },
+  { ruta: '/parte', fnVista: 'renderParteDetailView', args: '[13]', datos: datos(parte()), n5: 1, facturar: 1 },
+  { ruta: '/parte-una-firma', fnVista: 'renderParteDetailView', args: '[13]', datos: datos(parte({ firmoElTecnico: false, firmadoTecnicoNombre: null })), n5: 1, facturar: 1 },
+  { ruta: '/parte-en-albaran', fnVista: 'renderParteDetailView', args: '[13]', datos: datos(parte(NO)), n5: 0, facturar: 0 },
+  { ruta: '/oficina', fnVista: 'renderPartesOficinaView', args: '[{ parteId: 13 }]', datos: datos(parte()), n5: 1, facturar: 1, guardar: true },
+  { ruta: '/oficina-en-albaran', fnVista: 'renderPartesOficinaView', args: '[{ parteId: 13 }]', datos: datos(parte(NO)), n5: 0, facturar: 0, guardar: true },
+  { ruta: '/hoja', fnVista: 'renderJobDetailView', args: '[79, { parteId: 13 }]', datos: datos(parte()), n5: 0, n13: 'Desde el parte PT-2026-013', casilla: 0,
+    facturar: 1 }, // detrás de la hoja, la ficha: la fila del 13 (sin albarán) la ofrece y la del 20 (en albarán) no
+  { ruta: '/hoja-sin-elegir', fnVista: 'renderJobDetailView', args: '[79, { quoteId: 77 }]', datos: datos(parte()), n5: 0, casilla: 1, facturar: 1 },
 ].map((r) => ({ ...r, modoEmision: 'fiscal' }));
 
 let fallos = 0;
@@ -72,6 +74,7 @@ for (const [w, h] of [[390, 844], [1280, 900]]) for (const r of rutas) {
       botones: bloque ? [...bloque.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => `${b.textContent} ${JSON.stringify(caja(b))} ${/btn-primary/.test(b.className) ? 'PRIMARIO' : ''}`) : [],
       primarios: bloque ? [...bloque.querySelectorAll('.btn-primary')].filter((b) => b.offsetParent).length : 0,
       facturar: [...document.querySelectorAll('[data-parte-emision]')].filter((b) => b.offsetParent).length,
+      casilla: [...document.querySelectorAll('.modal-overlay label')].filter((l) => l.textContent === 'Incluir precios en el albarán' && l.offsetParent).length,
       n13: n13 ? { texto: n13.textContent, ...caja(n13) } : null,
       desborde: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
@@ -80,6 +83,8 @@ for (const [w, h] of [[390, 844], [1280, 900]]) for (const r of rutas) {
   if (m.n5.length !== r.n5) mal.push(`N5 ×${m.n5.length}, esperado ×${r.n5}`);
   if (m.n5.some((b) => b.al < (w === 390 ? 44 : 36))) mal.push('N5 más bajo que sus vecinos');
   if (m.primarios > 1) mal.push('dos primarios');
+  if (m.facturar !== r.facturar) mal.push(`«+ Nueva factura» ×${m.facturar}, esperado ×${r.facturar}`);
+  if (r.casilla !== undefined && m.casilla !== r.casilla) mal.push(`casilla de precios ×${m.casilla}, esperado ×${r.casilla}`);
   if (m.desborde > 0) mal.push(`desborde ${m.desborde}`);
   if (r.n13 && (!m.n13 || m.n13.texto !== r.n13)) mal.push('falta N13');
   if (errores.length) mal.push(`errores: ${errores.join(' | ')}`);

@@ -1616,6 +1616,9 @@
     if (window.appUserRole !== 'admin') return false;
     if (window.appDocumentoSuelto !== 'factura') return false;
     if (!firmadoYSinFacturar(parte)) return false;
+    // SCRUM-1695 · ya en un albarán, el trabajo se factura por SU ALBARÁN: ofrecerlo también aquí serían dos
+    // facturas del mismo trabajo (SCRUM-1986), y ninguna se borra. Sin la clave, como siempre.
+    if (parte.situacionAlbaran === 'en_albaran') return false;
     return parte.invoiceId === null && parte.sinValorar === false;
   }
   if (typeof window !== 'undefined') window.partePuedeFacturarse = puedeFacturarse;

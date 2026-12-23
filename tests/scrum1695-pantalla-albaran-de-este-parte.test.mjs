@@ -9,13 +9,17 @@
 //   ② N5 en la oficina: sale con lo que devuelve el PATCH de precios, sólo si el parte quedó valorado.
 //   ③ La hoja: enseña N13, no crea al abrir, y su ÚNICO POST manda el `parteId` elegido, sin `lineas`.
 //   ④ Sin parte elegido, el alta de SCRUM-1740 no cambia: su POST no lleva `parteId`.
+//   ⑤ Ya en un albarán, ninguno de los tres sitios ofrece «+ Nueva factura»: serían dos facturas.
+//   ⑥ La hoja de un parte elegido no lleva la casilla de precios: los decide el parte.
 //
 // 🔴 DECLARADO: la red está SIMULADA con la forma del contrato de S1 (docs/master/SCRUM-1695.md). La ruta
 // real la mide `tests/scrum1695-albaran-de-este-parte.test.mjs`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 import { casosEscritos } from './_casos-escritos.mjs';
 
@@ -137,7 +141,7 @@ async function guardarPrecios(patch) {
   guardar.onclick();
   await respirar();
   assert.equal(JSON.stringify(escrituras), JSON.stringify([['PATCH', '/admin/partes/13']]), 'SUELO: guardar no mandó el PATCH');
-  return { antes, boton: q('[data-parte-albaran]'), navegaciones, escrituras };
+  return { antes, boton: q('[data-parte-albaran]'), navegaciones, escrituras, contenedor: v.contenedor };
 }
 
 test('SCRUM-1695 · ② pantalla · en «Partes por valorar», N5 sale al quedar guardados los precios, y no antes', async () => {
@@ -175,7 +179,7 @@ const JOB = {
   direccion: null, totalAceptado: 1210, totalCobrado: 0, partes: [ELEGIDO, ULTIMO],
 };
 
-async function ficha(altaAlbaran, { alta } = {}) {
+async function ficha(altaAlbaran, { alta, partes } = {}) {
   const banco = cargarDashboard(RAIZ);
   const peticiones = [];
   banco.ctx.apiRequest = async (u, opts = {}) => {
@@ -194,9 +198,10 @@ async function ficha(altaAlbaran, { alta } = {}) {
       const id = cuerpo.parteId || 20;
       return { ...CREADO, precargaDelParte: 'lineas' in cuerpo ? null : { parteId: id, numero: `PT-2026-0${id}`, lineas: 1, omitidas: 0 } };
     }
-    return JOB;
+    return partes ? { ...JOB, partes } : JOB;
   };
   banco.ctx.appUserRole = 'admin';
+  banco.ctx.appDocumentoSuelto = 'factura';
   const r = await pintarVista(banco, 'renderJobDetailView', 79, altaAlbaran);
   assert.equal(r.error, null, `SUELO: la ficha no monta (${r.error && r.error.message})`);
   await respirar();
@@ -204,7 +209,7 @@ async function ficha(altaAlbaran, { alta } = {}) {
   const hojas = () => [...doc.querySelectorAll('.modal-overlay')];
   const altas = () => peticiones.filter((p) => p.metodo === 'POST' && /\/albaranes$/.test(p.url));
   const boton = (raiz, rotulo) => todos(raiz).find((n) => n.tagName === 'BUTTON' && texto(n) === rotulo);
-  return { doc, peticiones, hojas, altas, boton };
+  return { doc, contenedor: r.contenedor, peticiones, hojas, altas, boton };
 }
 const pulsar = async (b) => {
   for (const fn of (b._oyentes && b._oyentes.click) || []) await fn.call(b, { type: 'click', target: b, preventDefault() {}, stopPropagation() {} });
@@ -265,6 +270,85 @@ test('SCRUM-1695 · ④ pantalla · CONTROL · sin parte elegido, el alta de SCR
   assert.ok(!('parteId' in f.altas()[0].cuerpo), '🔴 el camino de SCRUM-1740 ha cambiado: manda `parteId`');
 });
 
+// ── ⑤ UN PARTE QUE YA ESTÁ EN UN ALBARÁN NO OFRECE «+ Nueva factura» (SCRUM-1986 ① ②) ────────────────
+// Facturar el albarán y además el parte son dos facturas del mismo trabajo, y ninguna se borra (regla 29).
+// Cada sitio lleva su control: el MISMO parte sin albarán, y sin las claves, sí la ofrece.
+const FACTURABLE = { ...PARTE, sinValorar: false };
+const facturar = (raiz) => raiz.querySelectorAll('[data-parte-emision]').length;
+const enLaFila = async (parte) => {
+  const f = await ficha(undefined, { partes: [parte] });
+  assert.ok(todos(f.contenedor).some((n) => n.tagName === 'BUTTON' && texto(n) === 'PT-2026-013'), 'SUELO: la ficha no pinta la fila del parte');
+  return facturar(f.contenedor);
+};
+
+test('SCRUM-1695 · ⑤ pantalla · en el parte: ya en un albarán, no se ofrece «+ Nueva factura»', async () => {
+  assert.equal(facturar((await pintarParte(FACTURABLE)).contenedor), 1, 'CONTROL: sin albarán, el parte sí la ofrece');
+  assert.equal(facturar((await pintarParte(sinClaves(FACTURABLE))).contenedor), 1, 'CONTROL: sin las claves, como siempre');
+  const r = await pintarParte({ ...FACTURABLE, ...EN_ALBARAN });
+  assert.ok(r.contenedor.querySelector('[data-parte-volver-al-trabajo]'), 'SUELO: la ficha no lleva ni «Volver al trabajo»');
+  assert.equal(facturar(r.contenedor), 0, '🔴 el parte ofrece facturar un trabajo que ya está en un albarán');
+});
+
+test('SCRUM-1695 · ⑤ pantalla · en «Partes por valorar»: ya en un albarán, no se ofrece «+ Nueva factura»', async () => {
+  assert.equal(facturar((await guardarPrecios(deOficina(30))).contenedor), 1, 'CONTROL: sin albarán, la oficina sí la ofrece');
+  assert.equal(facturar((await guardarPrecios(sinClaves(deOficina(30)))).contenedor), 1, 'CONTROL: sin las claves, como siempre');
+  assert.equal(facturar((await guardarPrecios(deOficina(30, EN_ALBARAN))).contenedor), 0, '🔴 la oficina ofrece facturar un trabajo que ya está en un albarán');
+});
+
+test('SCRUM-1695 · ⑤ pantalla · en la fila del trabajo: ya en un albarán, no se ofrece «+ Nueva factura»', async () => {
+  assert.equal(await enLaFila(FACTURABLE), 1, 'CONTROL: sin albarán, la fila sí la ofrece');
+  assert.equal(await enLaFila(sinClaves(FACTURABLE)), 1, 'CONTROL: sin las claves, como siempre');
+  assert.equal(await enLaFila({ ...FACTURABLE, ...EN_ALBARAN }), 0, '🔴 la fila ofrece facturar un trabajo que ya está en un albarán');
+});
+
+// La regla vive en `puedeFacturarse`, así que alcanza a TODO el que la use. Se censa por AST quién la usa en el
+// panel: hoy, sólo los tres sitios de arriba. Un cuarto tumba esto y obliga a decidir si la regla le vale.
+test('SCRUM-1695 · ⑤ pantalla · CENSO · `puedeFacturarse` sólo alcanza a los tres sitios del parte', () => {
+  const NOMBRES = new Set(['puedeFacturarse', 'partePuedeFacturarse', 'salidaFacturaDelParte', 'parteSalidaFactura']);
+  const usos = [];
+  const dir = path.join(RAIZ, 'public');
+  const ficheros = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(js|mjs|html)$/.test(f));
+  for (const f of ficheros) {
+    const codigo = fs.readFileSync(path.join(dir, f), 'utf8');
+    if (![...NOMBRES].some((n) => codigo.includes(n))) continue;
+    assert.match(f, /\.m?js$/, `🔴 ${f} nombra la regla fuera de un .js: este censo no lo sabe leer`);
+    const visitar = (n, funcion) => {
+      if (ts.isFunctionDeclaration(n) && n.name) funcion = n.name.text;
+      const nombre = (ts.isIdentifier(n) || ts.isStringLiteralLike(n)) && NOMBRES.has(n.text) ? n.text : null;
+      // Llamada directa o por `window.`. Las definiciones, los alias y los `typeof` no llaman a nada.
+      const llamado = nombre && ts.isPropertyAccessExpression(n.parent) && n.parent.name === n ? n.parent : n;
+      if (nombre && ts.isCallExpression(llamado.parent) && llamado.parent.expression === llamado) usos.push(`${path.basename(f)} · ${funcion} → ${nombre}`);
+      else if (nombre && !(ts.isFunctionDeclaration(n.parent) || ts.isTypeOfExpression(llamado.parent) || ts.isBinaryExpression(llamado.parent))) usos.push(`${path.basename(f)} · ${funcion} · uso sin llamar: ${nombre}`);
+      ts.forEachChild(n, (h) => visitar(h, funcion));
+    };
+    visitar(ts.createSourceFile(f, codigo, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS), '(raíz)');
+  }
+  assert.deepEqual(usos.sort(), [
+    'jobDetailView.js · renderJobDetailView → parteSalidaFactura', // la fila del parte en la ficha del trabajo
+    'parteDetailView.js · atarHacerFactura → salidaFacturaDelParte', // el parte
+    'parteDetailView.js · salidaFacturaDelParte → puedeFacturarse', // la pieza única
+    'parteOficinaView.js · pintarParte → parteSalidaFactura', // «Partes por valorar»
+  ], '🔴 ha cambiado quién usa la regla de «+ Nueva factura» del parte');
+});
+
+// ── ⑥ LA CASILLA DE PRECIOS NO SALE CUANDO LOS PRECIOS LOS DECIDE EL PARTE ───────────────────────────
+const CASILLA = 'Incluir precios en el albarán';
+const casillas = (hoja) => todos(hoja).filter((n) => texto(n) === CASILLA).length; // el rótulo es un nodo de texto propio
+
+test('SCRUM-1695 · ⑥ pantalla · la hoja que sale de un parte elegido no lleva «Incluir precios en el albarán»', async () => {
+  const hoja = (await ficha({ parteId: 13 })).hojas()[0];
+  assert.ok(hoja.querySelector('[data-alb-origen-parte]'), 'SUELO: no es la hoja del parte');
+  assert.equal(casillas(hoja), 0, '🔴 la casilla promete decidir unos precios que decide el parte');
+});
+
+test('SCRUM-1695 · ⑥ pantalla · CONTROL · sin parte elegido, y en el borrador ya creado, la casilla sigue', async () => {
+  assert.equal(casillas((await ficha({ quoteId: 77 })).hojas()[0]), 1, '🔴 el alta de siempre ha perdido la casilla');
+  const f = await ficha({ parteId: 13 });
+  await pulsar(f.boton(f.hojas()[0], 'Crear albarán'));
+  const editor = f.hojas().find((h) => h.getAttribute('aria-label') === 'Editar albarán AB260008');
+  assert.equal(casillas(editor), 1, '🔴 el borrador ya creado ha perdido la casilla');
+});
+
 // ── Catálogo del meta-guard (SCRUM-1387) ─────────────────────────────────────────────────────────────
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'parte.puedeHacerAlbaran.ok === true', a: 'parte.puedeHacerAlbaran.ok', cae: 'SCRUM-1695 · ① pantalla · fail-closed: `ok` que no es `true` → no hay N5' },
@@ -272,4 +356,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/parteOficinaView.js', de: 'parte.sinValorar === false && ', a: '', cae: 'SCRUM-1695 · ② pantalla · en «Partes por valorar», N5 sale al quedar guardados los precios, y no antes' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: 'if (!parteElegido) return;', a: '', cae: 'SCRUM-1695 · ③ pantalla · un `parteId` que no está en el trabajo no abre el alta de OTRO parte' },
   { fichero: 'public/dashboard/js/jobDetailView.js', de: 'if (decision.parteId) cuerpo.parteId = decision.parteId;', a: '', cae: 'SCRUM-1695 · ③ pantalla · la hoja se abre «Desde el parte PT-…», no crea nada al abrir, y su POST manda ESE `parteId` sin `lineas`' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (parte.situacionAlbaran === 'en_albaran') return false;", a: '', cae: 'SCRUM-1695 · ⑤ pantalla · en el parte: ya en un albarán, no se ofrece «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (parte.situacionAlbaran === 'en_albaran') return false;", a: '', cae: 'SCRUM-1695 · ⑤ pantalla · en «Partes por valorar»: ya en un albarán, no se ofrece «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "if (parte.situacionAlbaran === 'en_albaran') return false;", a: '', cae: 'SCRUM-1695 · ⑤ pantalla · en la fila del trabajo: ya en un albarán, no se ofrece «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: "parte.situacionAlbaran === 'en_albaran'", a: "parte.situacionAlbaran !== 'sin_albaran'", cae: 'SCRUM-1695 · ⑤ pantalla · en el parte: ya en un albarán, no se ofrece «+ Nueva factura»' },
+  { fichero: 'public/dashboard/js/jobDetailView.js', de: 'sinCasillaPrecios: !!decision.parteId,', a: '', cae: 'SCRUM-1695 · ⑥ pantalla · la hoja que sale de un parte elegido no lleva «Incluir precios en el albarán»' },
+  { fichero: 'public/dashboard/js/jobDetailView.js', de: 'sinCasillaPrecios: !!decision.parteId,', a: 'sinCasillaPrecios: true,', cae: 'SCRUM-1695 · ⑥ pantalla · CONTROL · sin parte elegido, y en el borrador ya creado, la casilla sigue' },
 ];

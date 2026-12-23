@@ -2842,6 +2842,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       onClose: close,
       onError: (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; },
       textoGuardar: ALB_CREAR_COPY.guardar,
+      sinCasillaPrecios: !!decision.parteId, // SCRUM-1695: con un parte elegido, los precios los decide el parte
       textoConfirmarEntrega: ALB_ENTREGAR_Y_FIRMAR_CONFIRMACION_CON_WHATSAPP,
       textoDestinatario: fraseDestinatarioAlbaran, // SCRUM-1907b
       onGuardar: async ({ lineas, notas, modoValoracion: modo, docHeaderText, ocultarPreciosEnDocumento }) => {
@@ -3683,7 +3684,7 @@ const ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_ENVIO =
 const ALB_ENTREGAR_Y_FIRMAR_AVISO_FALLO_EMITIR =
   'No se pudo completar la entrega. El albarán queda en borrador en este trabajo.';
 
-function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, onEntregarYFirmar, textoConfirmarEntrega, textoDestinatario } = {}, ctx = {}) {
+function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, onEntregarYFirmar, textoConfirmarEntrega, textoDestinatario, sinCasillaPrecios } = {}, ctx = {}) {
   // SCRUM-386 · lo que antes venía del ámbito de `renderJobDetailView`. Se desestructura con
   // los MISMOS nombres a propósito: así el cuerpo de abajo no cambia ni un carácter, y la
   // mudanza se puede comprobar comparando textos en vez de leyendo.
@@ -3700,7 +3701,7 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
   const modoRow = document.createElement('div');
   modoRow.style.cssText = 'margin-bottom:10px';
   // Técnico en borrador: ni casilla ni rótulo (el «modo congelado tras emitir» mentiría ahí).
-  if (modoEditable && !esTecnico) {
+  if (modoEditable && !esTecnico && !sinCasillaPrecios) {
     const lbl = document.createElement('label');
     lbl.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);cursor:pointer';
     const chk = document.createElement('input');
