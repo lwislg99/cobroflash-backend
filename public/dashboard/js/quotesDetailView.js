@@ -122,7 +122,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   head.appendChild(headLeft);
 
   const headRight = document.createElement('div');
-  headRight.style.cssText = 'display:flex;gap:8px';
+  headRight.className = 'detail-head-acciones'; // SCRUM-2155 · la de la factura: a 390 baja de línea en vez de salirse
 
   // PDF bajo demanda (con la firma si el cliente firmó) — feedback fundador
   const pdfBtn = document.createElement('button');
@@ -567,7 +567,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   const paidInvCta = invoicesForCta.find((i) => String(i.status).toLowerCase() === 'paid');
   const pendingInvCta = invoicesForCta.find((i) => String(i.status).toLowerCase() === 'pending');
   // SCRUM-2155 · cobrada una parte, ver la factura YA cobrada no es el siguiente paso: es hacer la que
-  // falta, y su botón está en la sección Facturas.
+  // falta.
   const faltaFacturar = quedaOtraFactura(quote)
     && typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible();
 
@@ -585,8 +585,27 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     // A2.2: CTA de cobro para presupuestos aceptados (delega en el botón de la
     // sección Facturas, que ya sabe qué factura toca según paymentTerms).
     if (st === 'accepted') {
+      const ofrecerFactura = () => {
+        // SCRUM-1160 · este botón delega en el de la sección Facturas, y en modo justificante esa
+        // factura no existe: el servidor corta con 409 `facturacion_no_disponible` y la pantalla
+        // acababa enseñando su marcador. Mismo criterio y misma comprobación que los albaranes
+        // (`albaranAccion.js:65`, `jobDetailView.js:1540`): falla cerrado y el botón no se pinta.
+        const btnCollect = document.createElement('button');
+        btnCollect.className = 'btn-primary';
+        // SCRUM-984 · la acción de la pantalla lleva el id de SU fila en `QUOTE_ACTION_REGISTRY`,
+        // para que un guard compare tabla y pantalla por identidad y no por texto.
+        btnCollect.setAttribute('data-accion', 'btnCobrar');
+        // SCRUM-2155 · decía «Cobrar ahora» y lo que hacía era emitir. Dice lo que hace.
+        btnCollect.textContent = invoicesForCta.length === 1 ? FACTURAR_TEXTOS.segunda : FACTURAR_TEXTOS.primera;
+        btnCollect.addEventListener('click', () => {
+          const gen = document.getElementById('btn-generate-invoice');
+          if (gen && !gen.disabled) { gen.scrollIntoView({ block: 'center' }); gen.click(); }
+          else if (gen) gen.scrollIntoView({ block: 'center' });
+        });
+        actions.appendChild(btnCollect);
+      };
       if (paidInvCta && !pendingInvCta && faltaFacturar) {
-        // Sin botón aquí: el de la sección Facturas es el único que hace la siguiente factura.
+        ofrecerFactura(); // SCRUM-2155 · la que falta
       } else if (paidInvCta && !pendingInvCta) {
         const btnReceipt = document.createElement('button');
         btnReceipt.className = 'btn-primary';
@@ -606,22 +625,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         });
         actions.appendChild(btnPend);
       } else if (typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible()) {
-        // SCRUM-1160 · «Cobrar ahora» delega en «Generar factura», y en modo justificante esa
-        // factura no existe: el servidor corta con 409 `facturacion_no_disponible` y la pantalla
-        // acababa enseñando su marcador. Mismo criterio y misma comprobación que los albaranes
-        // (`albaranAccion.js:65`, `jobDetailView.js:1540`): falla cerrado y el botón no se pinta.
-        const btnCollect = document.createElement('button');
-        btnCollect.className = 'btn-primary';
-        // SCRUM-984 · la acción de la pantalla lleva el id de SU fila en `QUOTE_ACTION_REGISTRY`,
-        // para que un guard compare tabla y pantalla por identidad y no por texto.
-        btnCollect.setAttribute('data-accion', 'btnCobrar');
-        btnCollect.textContent = '💰 Cobrar ahora';
-        btnCollect.addEventListener('click', () => {
-          const gen = document.getElementById('btn-generate-invoice');
-          if (gen && !gen.disabled) { gen.scrollIntoView({ block: 'center' }); gen.click(); }
-          else if (gen) gen.scrollIntoView({ block: 'center' });
-        });
-        actions.appendChild(btnCollect);
+        ofrecerFactura();
       }
 
       // SCRUM-984 · DEL PRESUPUESTO ACEPTADO AL ALBARÁN, CON UN TOQUE. Aterriza en la ficha del
@@ -668,6 +672,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     const c = quote.customer || {};
     const hasPhone = typeof c.tieneNumeroDeContacto === 'boolean' ? c.tieneNumeroDeContacto : !!c.phone;
     if (!hasPhone) {
+      btnSend.className = 'btn-secondary btn-sm'; // SCRUM-2155 · lo que no se puede hacer no es la primaria
       btnSend.disabled = true;
       btnSend.title = 'El cliente no tiene teléfono de WhatsApp configurado.';
     }
@@ -725,7 +730,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     // endpoint /send-email (Resend, link a /pay/quote/:token, draft → sent).
     const hasEmail = !!(quote.customer && quote.customer.email);
     const btnEmail = document.createElement('button');
-    btnEmail.className = 'btn-secondary btn-sm';
+    btnEmail.className = isDraft && !hasPhone && hasEmail ? 'btn-primary' : 'btn-secondary btn-sm';
     btnEmail.textContent = isDraft ? '✉️ Enviar por correo' : '↻ Reenviar por correo';
     if (!hasEmail) {
       btnEmail.disabled = true;
@@ -770,8 +775,43 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       }
     });
     actions.appendChild(btnEmail);
+    if (!hasPhone) actionsSec.appendChild(window.avisoSinTelefono(c)); // SCRUM-2155 · el motivo, a la vista
 
     summarySec.appendChild(actionsSec);
+    }
+  } else {
+    // SCRUM-2155 · los demás estados también tienen siguiente paso, y lo dice la tabla de acciones: la que
+    // sea `primaria` en este estado. Sin ninguna que se pueda hacer, el bloque no se pinta.
+    const esPrimaria = (accion) => typeof window.destinoAccionPresupuesto === 'function'
+      && window.destinoAccionPresupuesto(accion, st) === 'primaria';
+    let siguiente = null;
+    if (esPrimaria('btnDuplicar')) {
+      siguiente = duplicateBtn; // el mismo botón, que baja de la cabecera: no salen dos
+      siguiente.className = 'btn-primary';
+    } else if (esPrimaria('btnAprobar') && window.appUserRole === 'admin') { // aprobar es de administrador
+      siguiente = document.createElement('button');
+      siguiente.className = 'btn-primary';
+      siguiente.textContent = window.QUOTE_ACTION_ROTULOS.btnAprobar;
+      siguiente.addEventListener('click', async () => {
+        siguiente.disabled = true;
+        try {
+          await apiRequest(`/admin/quotes/${quote.id}/approve`, { method: 'POST' });
+        } catch {
+          setStatus('error', window.TEXTO_ERROR_GENERICO);
+          siguiente.disabled = false;
+          return;
+        }
+        await renderQuoteDetailView(container, quote.id);
+      });
+    }
+    if (siguiente) {
+      const bloque = document.createElement('div');
+      bloque.className = 'detail-next';
+      bloque.innerHTML = '<div class="detail-next-label">Siguiente paso</div>';
+      const fila = document.createElement('div');
+      fila.appendChild(siguiente);
+      bloque.appendChild(fila);
+      summarySec.appendChild(bloque);
     }
   }
 
@@ -1362,7 +1402,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   const isFiftyFifty = pt === 'FIFTY_FIFTY';
 
   const btnInvoice = document.createElement('button');
-  btnInvoice.id = 'btn-generate-invoice'; // A2.2: el CTA "💰 Cobrar ahora" delega aquí
+  btnInvoice.id = 'btn-generate-invoice'; // A2.2: el botón de «Siguiente paso» delega aquí
   btnInvoice.className = 'btn-primary';
   btnInvoice.style.marginTop = '12px';
   // SCRUM-1160 · en modo justificante (o sin saber el modo) no se OFRECE facturar: el botón solo
@@ -1428,7 +1468,21 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   }
 
   if (canGenerateInvoice) {
+    // SCRUM-2155 · se pregunta AQUÍ, y no en cada botón: los dos caminos de la ficha acaban en este clic. El
+    // importe lo manda el servidor: el del tramo que toca o, sin tramos, el del presupuesto entero.
+    let preguntandoFactura = false;
+    const importeDeLaFactura = quote.nextStage ? quote.nextStage.amount : quote.total;
     btnInvoice.addEventListener('click', async () => {
+      if (preguntandoFactura) return;
+      preguntandoFactura = true;
+      const confirmado = await preguntarAntesDeFacturar({
+        titulo: invoices.length === 1 ? FACTURAR_TEXTOS.segunda : FACTURAR_TEXTOS.primera,
+        numero: quote.numeroConRevision || quote.quoteNumber,
+        cliente: quote.customer && quote.customer.name,
+        importe: fmtQuoteMoney(importeDeLaFactura, cur),
+      });
+      preguntandoFactura = false;
+      if (!confirmado) return;
       btnInvoice.disabled = true;
       const original = btnInvoice.textContent;
       btnInvoice.textContent = 'Generando…';
@@ -1792,6 +1846,63 @@ async function duplicateQuote(quoteId) {
   // el mismo canal que producía la plantilla huérfana. Al pasarlo como argumento no queda nada
   // escrito que otra navegación pueda recoger.
   if (window.renderAppView) renderAppView('quotes-new', { template: tpl });
+}
+
+// ── SCRUM-2155 · preguntar antes de hacer una factura ──────────────────────
+// Firmados: SCRUM-2155 c.24188 (delegación de SCRUM-1656 c.21978); el cambio de rótulo, c.24185.
+const FACTURAR_TEXTOS = Object.freeze({
+  primera: 'Generar factura', // APROBADO por el orquestador, SCRUM-2155 c.24188
+  segunda: 'Generar 2ª factura', // APROBADO por el orquestador, SCRUM-2155 c.24188
+  aviso: 'Una factura generada no se puede editar ni borrar. Repasa el importe antes de seguir.', // APROBADO por el orquestador, SCRUM-2155 c.24188
+});
+
+/** La hoja de la casa con el importe a la vista. Resuelve `true` solo si se pulsa «Generar factura». */
+function preguntarAntesDeFacturar({ titulo, numero, cliente, importe }) {
+  return new Promise((resolve) => {
+    const nodo = (tag, clase, txt) => {
+      const n = document.createElement(tag);
+      if (clase) n.className = clase;
+      if (txt) n.textContent = txt;
+      return n;
+    };
+    const volverA = document.activeElement;
+    const overlay = nodo('div', 'modal-overlay');
+    const modal = nodo('div', 'modal');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'pregunta-t');
+    modal.setAttribute('aria-describedby', 'pregunta-d');
+    const cerrar = (resultado) => {
+      document.removeEventListener('keydown', alTeclear);
+      overlay.remove();
+      if (!resultado && volverA && typeof volverA.focus === 'function') volverA.focus();
+      resolve(resultado);
+    };
+    const alTeclear = (e) => { if (e.key === 'Escape') cerrar(false); };
+
+    modal.appendChild(cabeceraModal({ titulo, idTitulo: 'pregunta-t', alCerrar: () => cerrar(false) }));
+    const cuerpo = nodo('div', 'modal-body');
+    cuerpo.id = 'pregunta-d';
+    cuerpo.appendChild(nodo('p', 'pregunta-de', ['Presupuesto #' + numero, cliente].filter(Boolean).join(' · ')));
+    cuerpo.appendChild(nodo('p', 'detail-total-amount', importe));
+    cuerpo.appendChild(nodo('p', 'pregunta-aviso', FACTURAR_TEXTOS.aviso));
+    modal.appendChild(cuerpo);
+    const pie = nodo('div', 'pregunta-acciones');
+    const no = nodo('button', 'btn-ghost', 'Cancelar');
+    const si = nodo('button', 'btn-primary', FACTURAR_TEXTOS.primera);
+    no.type = 'button';
+    si.type = 'button';
+    no.addEventListener('click', () => cerrar(false));
+    si.addEventListener('click', () => cerrar(true));
+    pie.appendChild(no);
+    pie.appendChild(si);
+    modal.appendChild(pie);
+    overlay.appendChild(modal);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) cerrar(false); });
+    document.addEventListener('keydown', alTeclear);
+    document.body.appendChild(overlay);
+    no.focus();
+  });
 }
 
 // ── SCRUM-2155 · qué se ha cobrado DE VERDAD de un presupuesto ─────────────

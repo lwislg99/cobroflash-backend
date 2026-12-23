@@ -1,6 +1,6 @@
 // scripts/capturas-2155-fichas.mjs — SCRUM-2155 · fotos de las fichas de factura y presupuesto
 //
-// Panel REAL con datos inventados y sin red, a 390 y 1280, en los ocho estados de la aceptación.
+// Panel REAL con datos inventados y sin red, a 390 y 1280, en los ocho estados de la aceptación y los del trozo ②.
 //   node scripts/capturas-2155-fichas.mjs <carpeta de salida> [carpeta public a servir]
 // La segunda sirve para el «antes»: el `public/` de otra versión. No juzga nada: saca fotos y escribe
 // por estado lo que se ve arriba y si algo de la cabecera queda fuera de la ventana.
@@ -37,11 +37,20 @@ const presupuesto = (extra) => ({
   firmaConTrazo: false, albaranOrigen: { elegible: false }, decision: { acceptedAt: '2026-12-09T10:00:00Z', decisionChannel: 'backoffice', paymentTerms: 'FIFTY_FIFTY' }, ...extra,
 });
 const sinDecidir = { acceptedAt: null, rejectedAt: null, paymentTerms: 'FIFTY_FIFTY' };
+const COBRADA = { id: 9, number: 'F260001', status: 'paid', total: '163.35', currency: 'EUR', createdAt: '2026-12-10T10:00:00Z' };
+const SIN_TRAMOS = { decision: { acceptedAt: '2026-12-09T10:00:00Z', decisionChannel: 'backoffice', paymentTerms: 'MANUAL' }, billingPlan: [], nextStage: null };
+// El cuarto elemento (trozo ③) es el rótulo que se pulsa antes de la foto.
 const CASOS = [
-  ['presupuesto-a-medias', 'quotes-detail', presupuesto({ invoices: [{ id: 9, number: 'F260001', status: 'paid', total: '163.35', currency: 'EUR', createdAt: '2026-12-10T10:00:00Z' }], nextStage: PLAN[1] })],
+  ['hoja-facturar-entera', 'quotes-detail', presupuesto(SIN_TRAMOS), 'Generar factura'],
+  ['hoja-facturar-segunda', 'quotes-detail', presupuesto({ invoices: [COBRADA], nextStage: PLAN[1] }), 'Generar 2ª factura'],
+  ['presupuesto-a-medias', 'quotes-detail', presupuesto({ invoices: [COBRADA], nextStage: PLAN[1] })],
   ['presupuesto-aceptado', 'quotes-detail', presupuesto()],
   ['presupuesto-borrador', 'quotes-detail', presupuesto({ status: 'draft', decision: sinDecidir })],
   ['presupuesto-rechazado', 'quotes-detail', presupuesto({ status: 'rejected', decision: { ...sinDecidir, rejectedAt: '2026-12-09T10:00:00Z', decisionChannel: 'whatsapp', rejectionReason: 'Lo dejo para después del verano' } })],
+  ['presupuesto-caducado', 'quotes-detail', presupuesto({ status: 'expired', decision: sinDecidir })],
+  ['presupuesto-pendiente-de-aprobar', 'quotes-detail', presupuesto({ status: 'pending_approval', decision: sinDecidir })],
+  ['presupuesto-borrador-sin-telefono', 'quotes-detail', presupuesto({ status: 'draft', decision: sinDecidir, customer: cliente({ phone: null, tieneNumeroDeContacto: false }) })],
+  ['factura-sin-telefono-ni-correo', 'invoice-detail', factura({ customer: cliente({ phone: null, email: null, tieneNumeroDeContacto: false }) })],
   ['factura-cobrada-sin-enviar', 'invoice-detail', factura({ status: 'paid', paidAt: '2026-12-12T10:00:00Z', paidVia: 'transfer' })],
   ['factura-anulada', 'invoice-detail', factura({ status: 'annulled' })],
   ['factura-pendiente-con-enlace', 'invoice-detail', factura({ chargeId: 5, estadoDelCobro: 'pending' })],
@@ -65,14 +74,14 @@ const srv = http.createServer((req, res) => {
 const MIRAR = new Function(`
   var t = function (s) { return Array.from(document.querySelectorAll(s)).map(function (e) { return e.innerText.replace(/\\s+/g, ' ').trim(); }).filter(Boolean).join(' / '); };
   var vw = document.documentElement.clientWidth;
-  var fuera = Array.from(document.querySelectorAll('.detail-head button')).filter(function (b) { var r = b.getBoundingClientRect(); return r.width > 0 && (r.right > vw + 1 || r.left < -1); }).map(function (b) { return b.innerText.trim() + ' hasta ' + Math.round(b.getBoundingClientRect().right); });
+  var fuera = Array.from(document.querySelectorAll('.detail-page button')).filter(function (b) { var r = b.getBoundingClientRect(); return r.width > 0 && (r.right > vw + 1 || r.left < -1); }).map(function (b) { return b.innerText.trim() + ' hasta ' + Math.round(b.getBoundingClientRect().right); });
   return { arriba: t('.detail-summary .detail-total-label') + ' ' + t('.detail-total-amount'), situacion: t('.detail-situacion'), siguiente: t('.detail-next button'), fuera: fuera, ancho: vw, scroll: document.documentElement.scrollWidth - vw };
 `);
 const puerto = await levantarServidor(srv, 0);
 const nav = await lanzarNavegador(puppeteer, { headless: 'new', args: ['--disable-dev-shm-usage'] });
 let mal = 0;
 try {
-  for (const [nombre, vista, datos] of CASOS) {
+  for (const [nombre, vista, datos, pulsar] of CASOS) {
     for (const ancho of [390, 1280]) {
       actual = datos;
       const pag = await nav.newPage();
@@ -83,7 +92,12 @@ try {
       const ok = await pag.waitForSelector('.detail-summary', { timeout: 10000 }).then(() => true, () => false);
       await esperarFuentes(pag);
       if (!ok) { mal++; console.log(`${nombre}-${ancho} NO PINTÓ`); }
-      await pag.screenshot({ path: path.join(SALIDA, `${nombre}-${ancho}.png`), fullPage: true });
+      if (pulsar) {
+        const hay = await pag.evaluate((t) => { const b = Array.from(document.querySelectorAll('.detail-next button')).find((x) => x.innerText.trim() === t); if (b) b.click(); return !!b; }, pulsar);
+        await new Promise((r) => setTimeout(r, 400));
+        if (!hay || !(await pag.$('.modal-overlay'))) { mal++; console.log(`${nombre}-${ancho} NO ABRE LA HOJA`); }
+      }
+      await pag.screenshot({ path: path.join(SALIDA, `${nombre}-${ancho}.png`), fullPage: !pulsar });
       console.log(`${nombre}-${ancho}`, JSON.stringify(await pag.evaluate(MIRAR)));
       await pag.close();
     }

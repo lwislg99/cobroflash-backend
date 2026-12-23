@@ -30,3 +30,63 @@ Mutaciones: catálogo → `tests/scrum2155-las-fichas-dicen-lo-que-consta.test.m
 | un test por punto que caiga con el código de hoy | puntos 1, 3 y 4: `tests/scrum2155-las-fichas-dicen-lo-que-consta.test.mjs` |
 | un test por punto que caiga con el código de hoy (puntos 2, 5, 6 y 7) | NO HECHO → S2, trozos ② y ③ de este mismo ticket |
 | capturas a 390 y 1280 | `scripts/capturas-2155-fichas.mjs`, los ocho estados |
+
+## SCRUM-2155b · S2 · trozo ②: enviar por correo, el motivo a la vista y el siguiente paso
+
+**Medido contra:** `origin/main` = `4942b9dfdcc8684ba9905f87c0439473de0819d7` · 2026-12-23T15:10Z (hora de GitHub). La rama sale del trozo ① (`01430c4c8`).
+
+A9: sin fallo que generalice — el primer intento quitaba el botón de WhatsApp de la factura sin teléfono; lo pararon `scrum600d` y `scrum1302f`. Se cambió el código, no esos guards.
+
+Mutaciones: catálogo → `tests/scrum2155b-enviar-y-siguiente-paso.test.mjs` (5 en `MUTACIONES_QUE_ME_TUMBAN`, las 5 caen).
+
+**Skill UI:** cargada
+
+**Qué entra (puntos 5, 6 y 7 del ticket).**
+- Factura, cliente sin teléfono y con correo: «Enviar por correo» ocupa el sitio del WhatsApp. El botón de WhatsApp, apagado, baja junto al motivo, que ahora está escrito. «Añadir teléfono» abre la ficha del cliente. Con teléfono, «Enviar por correo» está en el «⋯».
+- El correo pide confirmar con el destinatario a la vista (`confirmarEnvio`), como los demás envíos.
+- Un cliente que solo tiene móvil ya no sale como «sin teléfono»: la ficha recibe `tieneNumeroDeContacto`, un sí o no, como la del presupuesto.
+- Presupuesto en borrador sin teléfono: el correo es el botón principal y el motivo está escrito.
+- Rechazado y caducado: «Siguiente paso» es «Duplicar», que baja de la cabecera. Pendiente de aprobación: «Aprobar», solo para el administrador. Lo decide `QUOTE_ACTION_REGISTRY`, que ya lo declaraba.
+- A 390, la cabecera del presupuesto baja de línea y un botón largo parte en dos.
+
+**Qué no cambia.** Ni emisión, ni cobro, ni anulación, ni un importe. No hay ruta nueva: `POST /admin/invoices/:id/send-email` y `POST /admin/quotes/:id/approve` ya existían.
+
+**Tablas de otros tests que suman la acción nueva** (`btnEmail`): `scrum283` (9 → 10 y su rótulo) y `scrum707` (pendiente y cobrada). `scrum601`: 171 → 172, autorizado en SCRUM-1656 c.24220. `scrum713c`: 318 → 317, baja.
+
+**Capturas.** `node scripts/capturas-2155-fichas.mjs <carpeta>`: 12 estados a 390 y 1280. Ningún botón de la ficha queda fuera de la ventana. No se suben al repo.
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| un test por punto que caiga con el código de hoy (5, 6 y 7) | `tests/scrum2155b-enviar-y-siguiente-paso.test.mjs` |
+| un test por punto que caiga con el código de hoy (2) | NO HECHO → S2 (relevo), trozo ③ |
+| capturas a 390 y 1280 | `scripts/capturas-2155-fichas.mjs` |
+
+## SCRUM-2155c · S2 · trozo ③: preguntar antes de hacer una factura
+
+**Medido contra:** `origin/main` = `8d144732eb462ceca2de6dfb582d52f26e20385e` · 2026-12-23T15:29Z (hora de GitHub). La rama sale del trozo ② (`f6874b84a`).
+
+A9: sin fallo que generalice — de paso se vio que `cabeceraModal` ignoraba `idTitulo`; arreglado aquí.
+
+Mutaciones: catálogo → `tests/scrum2155c-preguntar-antes-de-facturar.test.mjs` (4 en `MUTACIONES_QUE_ME_TUMBAN`, las 4 caen).
+
+**Skill UI:** cargada
+
+**Qué entra (punto 2 del ticket).**
+- «Cobrar ahora» emitía la factura al primer toque. Ahora se llama «Generar factura» y abre una hoja con el presupuesto, el cliente, el importe y el aviso de que no se puede editar ni borrar. Solo su botón deja salir la petición.
+- La pregunta está en el clic del botón de la sección Facturas, donde acaban los dos caminos de la ficha.
+- A medias, «Siguiente paso» ofrece «Generar 2ª factura»; antes no ofrecía nada. En modo justificante sigue sin ofrecerse facturar.
+- El importe lo manda el servidor: `nextStage.amount`, o `quote.total` si no hay tramos.
+- `cabeceraModal` pone el `idTitulo` que recibe: el diálogo de anular ya lo pasaba y se quedaba sin nombre para un lector de pantalla.
+
+**Qué no cambia.** `src/` no se toca: las rutas que emiten y sus importes son las mismas.
+
+**Límite.** Sin tramos (`MANUAL`), la ruta deriva el total de las líneas, y la hoja enseña el total guardado del presupuesto. Si los dos redondeos difirieran, la hoja y la factura no dirían el mismo céntimo. Leído en el código, no medido.
+
+**Tests que cambian un literal**, y solo ese (SCRUM-2155 c.24185): `scrum421` y `scrum984`. `scrum1215g` no hizo falta: su «Cobrar ahora» es una muestra propia.
+
+**Capturas.** `node scripts/capturas-2155-fichas.mjs <carpeta>`: suma `hoja-facturar-entera` y `hoja-facturar-segunda`.
+
+| aceptación (literal) | dónde se ve |
+|---|---|
+| un test por punto que caiga con el código de hoy (2) | `tests/scrum2155c-preguntar-antes-de-facturar.test.mjs` |
+| capturas a 390 y 1280 | `scripts/capturas-2155-fichas.mjs` |

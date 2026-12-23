@@ -188,3 +188,64 @@ A9: comprobación → `tests/scrum1987c-examen-un-modelo-y-think.test.mjs`
 
 - **Pasar el examen** con las dos órdenes de arriba cuando la máquina tenga ≥ 5 GB libres. Lo decide el orquestador. Nada más que hacer en el código.
 - **El apéndice con la nota** (por campo, ms por ticket y fallos típicos) va debajo de éste, con la medida de memoria de antes de cada pasada.
+
+---
+
+## SCRUM-1987d · Afinar la lectura con `qwen3-vl:4b` (S5): de 17/24 a 23/24, y 22/24 en tickets nuevos
+
+**Medido contra:** `origin/main` = `26d4ac4da` · 2026-12-23T13:40:51Z (hora de GitHub). Rama `scrum-1987d-afinar-lector-de-tickets`. Solo tickets sintéticos, sin modelos nuevos y sin encender nada en producción.
+
+**No llega al listón (0,98 = 24 de 24): no se enchufa.**
+
+### Por qué fallaban los 7 (primera nota, c.24124)
+
+- **15, 22 y 24, vacíos:** se acababa el contexto pensando. Repetidos con la configuración original: entrada + salida = 1.127+2.969, 1.181+2.915 y 1.165+2.931, 4.096 justos en los tres, con `done_reason: length`.
+- **`think: false` no apaga nada:** la plantilla de este modelo en Ollama abre `<think>` siempre.
+- **16, 17 y 18:** daba el nombre comercial, y la verdad pide el titular del NIF. La pregunta no lo decía. **La verdad del banco está bien.**
+- **07:** acortó «Materiales de Construcción Peñarroya SL» a «PEÑARROYA SL». La verdad también está bien.
+
+### Antes y después, en los 24 de siempre (un cambio cada vez)
+
+| configuración | enteros | proveedor | nif | fecha | base | iva | total | vacías | mediana |
+|---|---|---|---|---|---|---|---|---|---|
+| primera nota (c.24124, del orquestador) | 17 | 17 | 21 | 21 | 21 | 21 | 21 | 3 | 27,5 s |
+| razonamiento apagado de verdad | 12 | 21 | 24 | 18 | 18 | 23 | 24 | 0 | 3,0 s |
+| + qué es el proveedor (v2) | 16 | 24 | 24 | 20 | 18 | 23 | 24 | 0 | 3,1 s |
+| + cómo se lee la fecha (v3) | 14 | 24 | 24 | 19 | 18 | 23 | 24 | 0 | 3,3 s |
+| + la base es una suma (v4) | 15 | 24 | 24 | 19 | 18 | 24 | 24 | 0 | 3,8 s |
+| **el modelo copia y el código convierte (v5)** | **23** | 24 | 24 | 24 | 23 | 23 | 24 | 0 | 3,4 s |
+| v5 + «un descuento no es IVA» (v6) | 23 | 24 | 24 | 24 | 23 | 23 | 24 | 0 | 3,0 s |
+
+v5 se corrió 3 veces, con la misma nota y el mismo fallo; las demás, una. v6 no cambió nada y se queda v5. Explicarle al modelo la fecha y la suma no sirvió (v3 y v4): ve bien los números y los convierte mal. En v5 copia la fecha como está impresa, y `interpretar` la pasa a ISO y suma las bases.
+
+**Más contexto (8.192), descartado en esta máquina y SIN nota:** el modelo ya no cabe entero en la gráfica (30 de 37 capas), la RAM libre bajó a 0,36 GB y la pasada se cortó. Más salida no se probó: sin razonar, ninguna respuesta se corta.
+
+### La nota: 24 tickets NUEVOS
+
+`docs/cerebro/examenes/gasto.leer_ticket-nuevos/` (`pintar.mjs --semilla 20261223`), generados DESPUÉS de cerrar la configuración en el commit `91a333ab5`. Con otra semilla las tiendas habrían sido las mismas, y el proveedor es el campo que más fallaba: por eso con semilla nueva los nombres también son nuevos.
+
+| enteros | proveedor | nif | fecha | base | iva | total | vacías | mediana | máx. |
+|---|---|---|---|---|---|---|---|---|---|
+| **22/24 (91,7 %)** | 23 | 24 | 24 | 23 | 23 | 24 | 0 | 3,1 s | 11,8 s |
+
+Tres pasadas completas, con la misma nota y los mismos dos fallos (la tabla lleva los tiempos de la primera). Una cuarta se cortó a medias y no cuenta.
+
+- **caso-05:** un «DTO. 10%» entre los artículos le hace inventarse una fila de IVA al 10 %. Es el mismo fallo que en el banco viejo.
+- **caso-21:** «ALCAÑIZ» leído «ALCANZ» en un ticket arrugado.
+- El del descuento se delata solo: base + cuota no da el total. El del nombre, no.
+
+**Estos 24 ya están mirados: no valen para otra nota.** Si se vuelve a afinar, otra semilla.
+
+### Lo que esta nota NO dice
+
+- Los nuevos salen del mismo generador, con el mismo dibujo. La pregunta nombra «FECHA:» y «Titular:», que son las etiquetas de ese dibujo. **Con tickets de verdad la nota puede ser otra**, y no está medida.
+- **El tiempo depende de que la gráfica esté libre.** El máximo incluye cargar el modelo (primer ticket). En una pasada (v5, la 2) la imagen se leyó con el procesador y la mediana fue de 28,2 s, con el mismo acierto.
+- Con `--hilos 3` (el valor por defecto desde hoy, a petición del orquestador), el examen entero tarda 88 s y usa 1,46 núcleos de media.
+
+Datos de cada pasada: `docs/master/evidencias/SCRUM-1987/1987d-pasadas.json`. Para repetirla:
+
+    node scripts/examen-ticket/examen.mjs --banco docs/cerebro/examenes/gasto.leer_ticket-nuevos --maquina --modelo qwen3-vl:4b --sin-razonar --pregunta v5
+
+Mutaciones: catálogo → `tests/scrum1987d-examen-configuracion-y-banco-nuevo.test.mjs`
+
+A9: sin fallo que generalice — la pasada con contexto 8.192 se lanzó sin vigilar la RAM mientras corría, y la máquina se quedó en 0,36 GB. Se cortó y se descargó el modelo; el límite de hilos y la descarga al acabar quedan en el propio examen.

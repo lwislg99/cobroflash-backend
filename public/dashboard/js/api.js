@@ -1085,6 +1085,8 @@ window.waCollectRestSent = waCollectRestSent;
 // S2 · SCRUM-1907b · `confirmarCorreo` = `{ que, nombre, contacto }`: con él, el botón de correo NO envía hasta que se
 // confirma junto a él con el destinatario (`confirmarEnvio.js`). Sin él, como siempre: lo añade cada pantalla
 // en su rama (las de J1 y S4, cuando entre ésta). Si se pasa y la confirmación no puede pintarse, NO se envía.
+// SCRUM-1233k · APROBADO por el orquestador, SCRUM-1656 c.24236: el correo que falla sin motivo del servidor.
+const TEXTO_CORREO_NO_SALIO = 'No se pudo enviar el email. Puedes reintentarlo.';
 function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarCorreo }) {
   const bar = document.createElement('div');
   bar.className = 'wa-fallback-bar';
@@ -1130,7 +1132,8 @@ function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarC
           if (waSendFailed(result)) throw { data: result, message: result.message };
           showToast('✓ Enviado por email'); emailBtn.textContent = '✉️ Enviado';
         } catch (e) {
-          showToast('Email falló: ' + (e?.data?.message || e.message), 'error');
+          const motivo = mensajeParaPersona(e, '');
+          showToast(motivo ? 'Email falló: ' + motivo : TEXTO_CORREO_NO_SALIO, 'error');
           emailBtn.disabled = false; emailBtn.textContent = '✉️ Enviar por email';
         }
       });

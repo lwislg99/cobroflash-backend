@@ -7,7 +7,7 @@
 //   respuestas.json   lo que el lector debe devolver de cada caso (sale de casos.mjs, no de la imagen)
 //   manifiesto.json   población, y la huella SHA-256 de cada imagen (el test la compara con lo que hay en disco)
 //
-// Uso:  node scripts/examen-ticket/pintar.mjs [--salida <dir>]
+// Uso:  node scripts/examen-ticket/pintar.mjs [--salida <dir>] [--semilla N]   (otra semilla = otro banco, y pide --salida)
 // Salidas: 0 pintado · 2 no hay navegador · 3 no arranca (las de _navegador.mjs) · 1 otro fallo.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { lanzarNavegador } from '../_navegador.mjs';
-import { CASOS, importeDe } from './casos.mjs';
+import { CASOS, SEMILLA_BANCO, construir, importeDe } from './casos.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const DIR_BANCO = 'docs/cerebro/examenes/gasto.leer_ticket';
@@ -125,14 +125,19 @@ export function respuestasDelBanco(casos = CASOS) {
 
 async function main() {
   const i = process.argv.indexOf('--salida');
+  const s = process.argv.indexOf('--semilla');
+  const semilla = s > 0 ? Number(process.argv[s + 1]) : SEMILLA_BANCO;
+  if (!Number.isInteger(semilla)) throw new Error('--semilla va con un número entero');
+  if (semilla !== SEMILLA_BANCO && i < 0) throw new Error('otra semilla pide --salida: el banco de siempre no se pisa');
+  const casos = construir(semilla);
   const dir = path.resolve(RAIZ, i > 0 ? process.argv[i + 1] : DIR_BANCO);
   fs.mkdirSync(dir, { recursive: true });
   const nav = await lanzarNavegador(puppeteer, { headless: true });
-  const manifiesto = { ticket: 'SCRUM-1987', tarea: 'gasto.leer_ticket', generador: 'scripts/examen-ticket/pintar.mjs', poblacion: CASOS.length, casos: [] };
+  const manifiesto = { ticket: 'SCRUM-1987', tarea: 'gasto.leer_ticket', generador: 'scripts/examen-ticket/pintar.mjs', ...(semilla === SEMILLA_BANCO ? {} : { semilla }), poblacion: casos.length, casos: [] };
   try {
     const pag = await nav.newPage();
     await pag.setViewport({ width: 520, height: 900, deviceScaleFactor: 1.5 });
-    for (const c of CASOS) {
+    for (const c of casos) {
       await pag.setContent(htmlDe(c), { waitUntil: 'load' });
       await pag.evaluate(() => document.fonts.ready);
       const el = await pag.$('#lienzo');
@@ -144,11 +149,11 @@ async function main() {
   } finally {
     await nav.close();
   }
-  fs.writeFileSync(path.join(dir, 'respuestas.json'), JSON.stringify(respuestasDelBanco(), null, 2) + '\n');
+  fs.writeFileSync(path.join(dir, 'respuestas.json'), JSON.stringify(respuestasDelBanco(casos), null, 2) + '\n');
   fs.writeFileSync(path.join(dir, 'manifiesto.json'), JSON.stringify(manifiesto, null, 2) + '\n');
   const total = manifiesto.casos.reduce((s, x) => s + x.bytes, 0);
-  console.log(`pintados ${manifiesto.casos.length}/${CASOS.length} casos en ${path.relative(RAIZ, dir)} · ${Math.round(total / 1024)} KB`);
-  if (manifiesto.casos.length !== CASOS.length) process.exit(1);
+  console.log(`pintados ${manifiesto.casos.length}/${casos.length} casos en ${path.relative(RAIZ, dir)} · ${Math.round(total / 1024)} KB`);
+  if (manifiesto.casos.length !== casos.length) process.exit(1);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
