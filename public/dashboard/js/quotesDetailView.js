@@ -477,6 +477,14 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     wrap.innerHTML = waChipHtml;
     stateBlock.appendChild(wrap);
   }
+  // SCRUM-2155 · y la del correo, con la misma forma: sale del último intento.
+  const correoChipHtml = window.correoDeliveryChip && window.correoDeliveryChip(quote.ultimoCorreo);
+  if (correoChipHtml) {
+    const wrap = document.createElement('span');
+    wrap.className = 'detail-chip-correo';
+    wrap.innerHTML = correoChipHtml;
+    stateBlock.appendChild(wrap);
+  }
   summaryRow.appendChild(stateBlock);
 
   // SCRUM-2155 · el rótulo del importe dice qué es ese dinero. Solo en un aceptado del que YaQu lleva la
@@ -499,15 +507,21 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   summaryRow.appendChild(totalBlock);
 
   // SCRUM-2155 · la situación, con palabras (forma del boceto de SCRUM-2154).
-  let fraseSituacion = '';
-  if (st === 'draft') fraseSituacion = 'No consta que lo hayas enviado desde YaQu.';
-  else if (llevaCuenta && !cobro.completo && cobro.pagadas.length === 1) fraseSituacion = `Cobrado ${fmtQuoteMoney(cobro.pagadas[0].total, cur)} de ${fmtQuoteMoney(quote.total, cur)}`;
-  if (fraseSituacion) {
+  const frasesSituacion = [];
+  const reboto = ultimoCorreoRebotado(quote);
+  // Un borrador del que consta un correo que salió o rebotó SÍ se envió desde YaQu.
+  if (st === 'draft' && quote.correoEnviado !== true && !reboto) frasesSituacion.push('No consta que lo hayas enviado desde YaQu.');
+  else if (llevaCuenta && !cobro.completo && cobro.pagadas.length === 1) frasesSituacion.push(`Cobrado ${fmtQuoteMoney(cobro.pagadas[0].total, cur)} de ${fmtQuoteMoney(quote.total, cur)}`);
+  // SCRUM-1558 (b) · frase firmada en c.22575.
+  if (reboto) frasesSituacion.push('El email no llegó: la dirección de tu cliente lo ha rechazado. Revisa su email o envíale el enlace por WhatsApp.');
+  if (frasesSituacion.length) {
     const situacion = document.createElement('div');
     situacion.className = 'detail-situacion';
-    const p = document.createElement('p');
-    p.textContent = fraseSituacion;
-    situacion.appendChild(p);
+    frasesSituacion.forEach((frase) => {
+      const p = document.createElement('p');
+      p.textContent = frase;
+      situacion.appendChild(p);
+    });
     summarySec.appendChild(situacion);
   }
 
@@ -1934,6 +1948,11 @@ function quedaOtraFactura(quote) {
   return pt === 'FIFTY_FIFTY' && Array.isArray(quote.invoices) && quote.invoices.length === 1;
 }
 
+// SCRUM-1558 (b) · el ÚLTIMO correo no llegó. Uno anterior sí pudo llegar: eso lo dice `correoEnviado`.
+function ultimoCorreoRebotado(quote) {
+  return Boolean(quote.ultimoCorreo) && quote.ultimoCorreo.status === 'rebotado';
+}
+
 // ── Timeline visual del estado del presupuesto (tokens) ───────────────────
 function buildStatusTimeline(quote) {
   const wrap = document.createElement('div');
@@ -1955,22 +1974,26 @@ function buildStatusTimeline(quote) {
   const rejected = st === 'rejected';
   const accepted = st === 'accepted';
   // SCRUM-2155 · «Enviada» con algo que lo diga: el estado (enviado, o caducado, que solo caduca lo
-  // enviado), un WhatsApp registrado o la respuesta del cliente desde su enlace. Un presupuesto que
+  // enviado), un correo o un WhatsApp registrados, o la respuesta del cliente desde su enlace. Uno que
   // aceptó el profesional por su cuenta (`backoffice`) no demuestra que saliera.
   const waSt = String((quote.waDelivery && quote.waDelivery.status) || '').toLowerCase();
   // Los estados de la casa a los que solo se llega DESPUÉS de enviar: los que no son éstos cuatro. Un
   // estado que no esté en la tabla (`QUOTE_STATES`) no demuestra nada.
   const trasEnviar = (window.QUOTE_STATES || ['sent']).includes(st)
     && !['draft', 'pending_approval', 'accepted', 'rejected'].includes(st);
-  const sent = trasEnviar || ['sent', 'delivered', 'read'].includes(waSt)
+  const porWhatsApp = ['sent', 'delivered', 'read'].includes(waSt)
     || ((accepted || rejected) && d.decisionChannel === 'whatsapp');
+  // Si lo único que consta es un correo rebotado, al cliente no le ha llegado, diga lo que diga el estado.
+  const soloRebotes = ultimoCorreoRebotado(quote) && quote.correoEnviado !== true && !porWhatsApp;
+  const sent = !soloRebotes && (quote.correoEnviado === true || trasEnviar || porWhatsApp);
+  const tocaEnviar = st === 'draft' || (st === 'sent' && soloRebotes);
 
   const steps = [
     { label: 'Creada', icon: '📝', state: 'done', date: fmtD(quote.createdAt) },
-    { label: 'Enviada', icon: '📤', state: sent ? 'done' : (st === 'draft' ? 'current' : 'pending'), date: '' },
+    { label: 'Enviada', icon: '📤', state: sent ? 'done' : (tocaEnviar ? 'current' : 'pending'), date: '' },
     rejected
       ? { label: 'Rechazada', icon: '✖', state: 'rejected', date: fmtD(d.rejectedAt || quote.rejectedAt) }
-      : { label: 'Aceptada', icon: '✍️', state: accepted ? 'done' : (st === 'sent' ? 'current' : 'pending'), date: fmtD(d.acceptedAt || quote.acceptedAt) },
+      : { label: 'Aceptada', icon: '✍️', state: accepted ? 'done' : (st === 'sent' && sent ? 'current' : 'pending'), date: fmtD(d.acceptedAt || quote.acceptedAt) },
   ];
   // SCRUM-1169 · «Facturada · Cobrada» solo donde pueden ocurrir: en modo justificante (regla 24)
   // no hay ni documento ni cobro por YaQu, y con el modo desconocido se falla cerrado — la misma

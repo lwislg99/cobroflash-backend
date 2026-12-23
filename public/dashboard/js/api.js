@@ -1570,6 +1570,27 @@ function waDeliveryChip(waDelivery, opciones) {
 }
 window.waDeliveryChip = waDeliveryChip;
 
+// SCRUM-2155 y SCRUM-1558 (b) · la etiqueta del correo, gemela de la de WhatsApp. Recibe `ultimoCorreo`
+// ({status, at} | null) de la ficha del presupuesto; `at` es cuándo se intentó. Los estados son los de
+// `ESTADOS_CORREO` (constanciaCorreo.ts). Uno que no esté aquí no pinta nada, como arriba.
+function correoDeliveryChip(ultimoCorreo) {
+  if (!ultimoCorreo) return '';
+  const map = {
+    aceptado_sin_confirmacion: { cls: 'wa-chip-sent',      glyph: '✓',  label: 'Enviado' },
+    aceptado_sin_identificador: { cls: 'wa-chip-sent',     glyph: '✓',  label: 'Enviado' },
+    entregado:                 { cls: 'wa-chip-delivered', glyph: '✓✓', label: 'Entregado' },
+    reclamado:                 { cls: 'wa-chip-delivered', glyph: '✓✓', label: 'Entregado' }, // a spam, pero le llegó
+    rebotado:                  { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'No entregado' },
+    fallo_envio:               { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'No enviado' },
+  };
+  if (!Object.prototype.hasOwnProperty.call(map, ultimoCorreo.status)) return '';
+  const m = map[ultimoCorreo.status];
+  const d = ultimoCorreo.at ? new Date(ultimoCorreo.at) : null;
+  const when = d && !isNaN(d) ? ' · ' + d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : '';
+  return `<span class="wa-chip ${m.cls}"><span class="wa-chip-glyph">${m.glyph}</span> Correo: ${m.label}${when}</span>`;
+}
+window.correoDeliveryChip = correoDeliveryChip;
+
 // SCRUM-1032 (CRM-02) · llamar, escribir por WhatsApp o mandar un correo al cliente con UN TOQUE.
 //
 // Es un ENLACE del navegador (`tel:`, `wa.me`, `mailto:`), no un envío de YaQu: no manda nada solo

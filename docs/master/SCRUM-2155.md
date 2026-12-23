@@ -101,3 +101,36 @@ Mutaciones: catálogo → `tests/scrum2155s-correo-en-la-ficha.test.mjs`
 
 El registro completo de esta mitad está en `docs/master/SCRUM-1558.md`, tramo «SCRUM-1558b». Se había dejado solo allí
 para no chocar con el de S2, y el guard de entrada lo pide también con el número de la rama.
+
+## SCRUM-2155t · S4 · la ficha del presupuesto enseña qué fue del correo (pantalla; cierra también SCRUM-1558 b)
+
+**Medido contra:** `origin/main` = `92b048b82dc54a2872c154040e789ba49e520308` · 2026-12-23T20:48:19Z (hora de GitHub).
+
+A9: sin fallo que generalice — el primer rojo del test era de su banco (sin la base doblada) y se repitió antes de construir.
+
+Mutaciones: catálogo → `tests/scrum2155t-correo-a-la-vista.test.mjs` (4 en `MUTACIONES_QUE_ME_TUMBAN`, las 4 caen).
+
+**Skill UI:** cargada
+
+**Qué entra.**
+- Una etiqueta junto a la de WhatsApp con el último correo: «Enviado», «Entregado», «No entregado» o «No enviado», y la
+  fecha del intento. Sin correos, o con un estado desconocido, nada.
+- Si el último rebotó, debajo sale la frase firmada en SCRUM-1558 c.22575.
+- El paso «Enviada» sale hecho si algún correo salió. Si solo constan rebotes y ningún WhatsApp, no, aunque el presupuesto
+  esté en «Enviado»: el paso que toca vuelve a ser enviarlo.
+- «No consta que lo hayas enviado desde YaQu» no sale en un borrador del que consta un correo que salió o rebotó.
+
+**Qué no cambia.** `src/` no se toca: ni envíos, ni emisión, ni importes. El WhatsApp fallido sigue como estaba.
+
+**Límites que se declaran.**
+- Un WhatsApp fallido en un presupuesto «Enviado» deja el paso «Enviada» hecho, al revés que un correo rebotado.
+- Si un correo rebota y el reintento falla antes de salir, la ficha solo recibe el último («fallo») y «Enviada» sigue hecha.
+- La frase del rebote sale siempre que el último correo rebotó, también en un presupuesto ya aceptado.
+
+**Capturas.** `node scripts/capturas-2155-fichas.mjs <carpeta>`: seis estados más, a 390 y 1280.
+
+| aceptación | dónde se ve |
+|---|---|
+| Enviado, rebotado, sin correo y dos intentos en los dos órdenes | `tests/scrum2155t-correo-a-la-vista.test.mjs` |
+| Capturas a 390 y 1280 | `scripts/capturas-2155-fichas.mjs`, los casos `correo-*` |
+| Visto en yaqu.app | NO HECHO → S4, al desplegar: en +qa solo existe el caso sin correo |
