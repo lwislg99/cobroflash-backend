@@ -410,6 +410,11 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // lo que vigilan es la CUENTA de documentos con el recorte de las dos puertas, y eso lo contesta
   // Postgres. Los dos casos AST corren siempre.
   'scrum1390e-el-portal-solo-lo-suyo.test.mjs': 4,
+  // SCRUM-1582: los TRES que piden un adjunto o un mensaje de la IA por la RUTA, con sesiones de verdad:
+  // el Tecnico no abre lo de un companero ni manda su presupuesto a la IA, lo suyo si, y la administradora
+  // y la duena sin cambios. Necesitan banco porque de quien es el presupuesto lo contesta la consulta de
+  // la puerta, y eso es Postgres. Los tres casos AST corren siempre.
+  'scrum1582-el-tecnico-y-el-adjunto-ajeno.test.mjs': 3,
   // SCRUM-1599f (primer lote del diseño B de SCRUM-1599, c.20715): cuatro que hasta aquí SÓLO
   // corrían con `QA_DB_TEST=1` (staging) y que CI saltaba sin que nadie lo viera. Conservan
   // staging y ganan éste como segundo destino, con `_banco-libro.mjs`. Necesitan banco porque lo
