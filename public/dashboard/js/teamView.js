@@ -438,12 +438,20 @@ async function renderTeamMemberDetail(container, member) {
 
   // Las dos listas se piden a la vez pero se pintan por separado: si una falla, la otra
   // se ve igual — un fallo en presupuestos no puede dejar la pantalla en blanco.
-  apiRequest(`/admin/jobs?operarioId=${encodeURIComponent(clave)}`)
-    .then((jobs) => {
-      const lista = Array.isArray(jobs) ? jobs : [];
+  // SCRUM-2127b · el número de la fila (`teamOverview.service.ts`) cuenta TODOS los suyos, archivados incluidos,
+  // y el rótulo de aquí dice «Histórico completo»: la lista pide las dos mitades. Si falla cualquiera, se dice
+  // el fallo: media lista contradiría al número. Y sin tope de 50, que ya las hacía contar distinto.
+  const deEseMiembro = `operarioId=${encodeURIComponent(clave)}`;
+  Promise.all([
+    apiRequest(`/admin/jobs?${deEseMiembro}`),
+    apiRequest(`/admin/jobs?archivados=1&${deEseMiembro}`),
+  ])
+    .then(([jobs, archivados]) => {
+      const lista = (Array.isArray(jobs) ? jobs : [])
+        .concat((Array.isArray(archivados) ? archivados : []).filter((j) => j && j.archivedAt));
       if (!lista.length) { cuerpoTrabajos.innerHTML = vacio('Sin trabajos a su nombre.'); return; }
       cuerpoTrabajos.innerHTML = '';
-      lista.slice(0, 50).forEach((j) => {
+      lista.forEach((j) => {
         const card = document.createElement('div');
         card.className = 'customers-card';
         card.style.cssText = 'display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer;margin-bottom:8px';

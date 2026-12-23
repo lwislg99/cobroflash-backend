@@ -119,6 +119,16 @@ export const LOS_QUE_TUMBAN = [
     porque: 'un teléfono de prueba nuevo que podría ser el de una persona' },
   { fichero: 'tests/scrum719-el-suelo-de-los-doce.test.mjs', cayo: 1,
     porque: 'SCRUM-1395b: el veredicto de `censo:mudez` caducado (`npm run censo:mudez -- --escribir`)' },
+  // SCRUM-2038 · Los dos del ticket que faltaban y los dos baratos que salieron al medir. Su `cayo`, sobre los 75 runs
+  // de PR con la tanda en rojo del 9 al 23-dic-2026. Los que se quedan fuera, con su motivo, en SCRUM-2038.md.
+  { fichero: 'tests/scrum195-url-bd-sin-fuga.test.mjs', cayo: 2,
+    porque: 'un script que parsea a mano la URL de una base y puede sacarla en su error' },
+  { fichero: 'tests/scrum414-url-a-mano.test.mjs', cayo: 2,
+    porque: 'un `new URL` en scripts/ cuyo error puede hablar (sin `try`, o con `catch (e)`)' },
+  { fichero: 'tests/scrum274-shell-alineado.test.mjs', cayo: 2,
+    porque: 'un script del panel que está en index.html y no en el SHELL del service worker, o al revés' },
+  { fichero: 'tests/scrum854-todo-merge-deja-entrada.test.mjs', cayo: 2,
+    porque: 'una rama que toca código sin su entrada en docs/master/' },
 ];
 
 // El presupuesto que se midió (SCRUM-1933.md) es < 60 s en frío. El PLAZO del runner es más ancho, como
