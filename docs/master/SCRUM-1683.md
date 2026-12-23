@@ -3,7 +3,7 @@
 **Puesto:** S4 · **Rama:** `scrum-1683-unidades-y-firma-parte` · 23-dic-2026
 **Skill UI:** cargada
 **Medido contra:** `origin/main` = `d752694bd228e7e35a126a4b99bd0e72013cea13` · 2026-12-23T04:07:12Z (cabecera `Date:` de `gh api -i zen`)
-A9: aviso → cicatriz S4 «no filtra, recorrió el catálogo del repo entero» — no se pudo comprobar: el instrumento no rechaza un argumento que no conoce y es de otro carril. Lo repetí con `--help`; el árbol quedó limpio, mirado con `git status`.
+A9: aviso → cicatriz S4 «Lancé `meta-guard-mutaciones.mjs` con un fichero detrás creyendo que filtraba por él: no filtra, recorrió el catálogo del repo entero y, al pararlo, dejó mutado un fichero fiscal ajeno hasta que su propia red lo devolvió.» — no se pudo comprobar: el instrumento no rechaza un argumento que no conoce y es de otro carril. Lo repetí con `--help`; el árbol quedó limpio, mirado con `git status`.
 
 Las tres decisiones están firmadas por el orquestador por delegación: SCRUM-1656 comentario 23940. Los textos constan en
 `docs/microcopy/2026-12-23-SCRUM-1683-cantidad-y-firma-del-parte.md`.
