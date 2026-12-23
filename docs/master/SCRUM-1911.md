@@ -27,4 +27,4 @@ cortando en la zona del comercio lo vigila, sin base, `tests/scrum1872b-resumen-
 `America/Los_Angeles` y `Pacific/Kiritimati`.
 
 **En el CI** (check obligatorio del PR #3792, trozo 2 de 2, job 158286215354, 04:27Z): los 2 casos salieron en verde
-con el test de antes. Nunca cayó allí.
+con el test de antes. Es la única pasada mirada.
