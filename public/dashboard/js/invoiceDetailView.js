@@ -251,7 +251,7 @@ async function fetchInvoiceDetail(id) {
       // «Vence» es futuro: ya vencida, lo dicen el estado y la fila «Vence el» de Cobro.
       const vence = invoice.dueDate ? new Date(invoice.dueDate) : null;
       if (st !== 'expired' && vence && vence.setHours(23, 59, 59, 999) >= Date.now()) {
-        frases.push(`Vence el ${new Date(invoice.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}.`);
+        frases.push(`Vence el ${vence.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}.`);
       }
     } else if (sinEfecto) {
       frases.push('No hay que cobrarla. Sigue guardada, no se ha borrado.');
