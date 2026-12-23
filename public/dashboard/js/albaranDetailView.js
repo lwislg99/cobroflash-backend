@@ -32,7 +32,7 @@ function mensajeDeFalloAlFirmar(e, estado) {
   // firmar. Si no se pudo guardar, se queda el texto de antes, que es el que es verdad.
   if (e && e.sinRed && estado && estado.encolada) return 'Sin conexión. La firma está guardada en este móvil y se enviará cuando vuelva la señal con YaQu abierto. No hace falta volver a firmar.';
   if (e && e.sinRed) return 'No se ha podido conectar. La firma sigue en pantalla: inténtalo otra vez cuando tengas señal.';
-  const detalle = (e && e.data && e.data.message) || '';
+  const detalle = mensajeParaPersona(e, ''); // SCRUM-1233l
   return 'No hemos podido registrar la firma' + (detalle ? ` (${detalle})` : '');
 }
 if (typeof window !== 'undefined') window.mensajeDeFalloAlFirmar = mensajeDeFalloAlFirmar;
@@ -764,7 +764,14 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // Los handlers son los MISMOS endpoints que usaba la fila del Trabajo: la página no inventa
   // caminos nuevos, se lleva los que ya existían.
   const botones = {
-    btnEmitir: () => mk('btnEmitir', () => post('/emitir')),
+    // SCRUM-1748 (c.22021) · emitir fija los datos del cliente: se pregunta antes, debajo de la barra. Sin la
+    // pieza cargada no se emite.
+    btnEmitir: () => mk('btnEmitir', async (ev) => {
+      const confirmado = typeof window.confirmarEmision === 'function'
+        && await window.confirmarEmision({ junto: ev.currentTarget, donde: acts });
+      if (!confirmado) return;
+      await post('/emitir');
+    }),
     btnEnviarFirmar: () => mk('btnEnviarFirmar', async () => {
       setStatus('info', TEXTO_PROCESANDO);
       try {
@@ -1022,7 +1029,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
             method: 'POST', body: JSON.stringify({ data, mime }),
           });
         } catch (e) {
-          setStatus('error', e?.data?.message || 'No se pudo subir la foto.');
+          setStatus('error', mensajeParaPersona(e, 'No se pudo subir la foto.')); // SCRUM-1233l
           return;
         }
         // SCRUM-379 · el residuo más difícil de deshacer de los cinco: cada POST crea un
@@ -1044,7 +1051,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
         // re-renderizar. Marca de UN SOLO USO, que la vista consume al montar.
         if (window.appState) window.appState.avisoDuplicado = true;
         if (window.renderAppView) window.renderAppView('albaran-detail', { albaranId: copia.id });
-      } catch (e) { setStatus('error', e?.data?.message || TEXTO_ERROR_GENERICO); }
+      } catch (e) { setStatus('error', mensajeParaPersona(e, TEXTO_ERROR_GENERICO)); } // SCRUM-1233l
     }),
     btnVerTrabajo: () => mk('btnVerTrabajo', () => {
       if (window.renderAppView) window.renderAppView('jobs-detail', { jobId: alb.job?.id });

@@ -1248,6 +1248,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         });
         if (!confirmado) return;
       }
+      // SCRUM-1748 (c.22021) · emitir no manda nada, pero fija los datos del cliente: también se pregunta.
+      if (nextAct.kind === 'emitir') {
+        const emitir = typeof window.confirmarEmision === 'function' && await window.confirmarEmision({ junto: cta });
+        if (!emitir) return;
+      }
       cta.disabled = true;
       const orig = cta.textContent;
       cta.textContent = 'Enviando…';
@@ -3357,7 +3362,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
               refresh();
             }
           } catch (e) {
-            setStatus('error', e?.data?.message || ('No se pudo enviar por WhatsApp: ' + (e?.data?.error || 'desconocido')));
+            setStatus('error', mensajeParaPersona(e, 'No se pudo enviar por WhatsApp.')); // SCRUM-1233l
             invWaFallback(inv, e?.data?.pay_token, () => wa.click());
             wa.disabled = false; wa.textContent = orig;
           }

@@ -113,3 +113,39 @@ Terceros considerados y **no instalados** (regla 36): un escáner de secretos de
 | 1. Medir qué está activo en los ajustes de GitHub (con `gh api`, solo lectura) | este fichero, tabla del paso 1 |
 | 2. Proponer UN check informativo primero: `npm audit --omit=dev` y un escaneo de secretos sobre el diff | `.github/workflows/auditoria-dependencias.yml` · `scripts/auditoria-dependencias.mjs`. El escaneo de secretos ya existe en la tanda obligatoria (SCRUM-835, run 48737339952): no se duplica |
 | 3. Si los checks salen limpios durante una semana, se proponen como obligatorios | NO HECHO → requiere empujar y una semana de runs; después, GO del fundador para el ruleset |
+
+## SCRUM-2022b · ocho dependencias al día, sin salto mayor (S5, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `8d144732eb462ceca2de6dfb582d52f26e20385e` · 2026-12-23T15:14:19Z (cabecera `Date:` de GitHub)
+A9: sin fallo que generalice — el cambio de zod lo cazaron las pruebas de precios y descuentos que ya existían
+
+**El sí:** del fundador, «Sí, ponlas al día» (panel, tarjeta dependencias-2022, 23-dic 14:36:46Z).
+
+Cambia `package-lock.json` y nada más. Orden: `npm update <los ocho> --package-lock-only`, y después `npm ci`.
+
+| paquete | de | a |
+|---|---|---|
+| axios | 1.12.2 | 1.23.0 |
+| body-parser | 2.2.0 | 2.4.0 |
+| qs | 6.14.0 | 6.17.2 |
+| path-to-regexp | 8.3.0 | 8.4.2 |
+| proxy-addr | 2.0.7 | 2.0.8 |
+| form-data | 4.0.4 | 4.0.7 |
+| follow-redirects | 1.15.11 | 1.16.3 |
+| brace-expansion | 5.0.7 · 1.1.12 (desarrollo) | 5.1.6 · 1.1.22 (desarrollo) |
+
+**Paquetes que antes no estaban:** `https-proxy-agent` 5.0.1 (lo trae axios) con `agent-base` 6.0.2, y `content-type` 2.1.0, anidado bajo
+body-parser y type-is. **Que se van:** `proxy-from-env` y dos copias anidadas (`statuses`, `iconv-lite`).
+
+**Arrastrados, dentro de su versión mayor:** iconv-lite 0.6.3 → 0.7.3, raw-body 3.0.2, http-errors 2.0.1, type-is 2.1.0, hasown 2.0.4,
+es-object-atoms 1.1.2, object-inspect 1.14.0, side-channel 1.1.1, side-channel-list 1.0.1.
+
+Fuera quedan nodemailer y prisma, que son salto mayor, y **zod, que estaba en la lista y se queda en 4.1.11**.
+
+**Por qué zod no sube.** Desde 4.4.0, `multipleOf` da por bueno `0.1 + 0.2` (0.30000000000000004) como número de dos decimales; hasta
+4.3.6 lo rechazaba. `src/core/validation/schemas.ts` valida con él precios y descuentos. Con 4.6.7 caen scrum594 y scrum712. Su aviso
+se arregla en 4.6.6, así que no hay versión que tenga las dos cosas. Subirlo pide antes que la comprobación de decimales no dependa de
+zod, y eso es código de precios: va aparte.
+
+**Autorizado por el fundador** el 23-dic-2026 a las 18:44:44Z, con las dos piezas nuevas (`https-proxy-agent` y `agent-base`) y zod sin tocar:
+panel, `eventos.log` línea 765, tarjeta `dependencias-2022b`, respuesta «si».
