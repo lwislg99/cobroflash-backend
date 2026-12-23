@@ -158,7 +158,7 @@ async function renderReportsView(container) {
 
   // SCRUM-2159: solicitudes de /consultoria/, encima del funnel. Nace oculta: la enseña quien la carga.
   const solicitudesCard = document.createElement('div');
-  solicitudesCard.className = 'customers-card consultoria-tarjeta';
+  solicitudesCard.className = 'customers-card';
   solicitudesCard.setAttribute('data-rol', 'solicitudes-consultoria');
   solicitudesCard.hidden = true;
   wrap.appendChild(solicitudesCard);

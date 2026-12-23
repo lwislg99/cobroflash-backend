@@ -7748,7 +7748,6 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 
 /* ── S4 · SCRUM-2159 · solicitudes de consultoría (Informes, solo el dueño de la plataforma) ──
    El nombre manda; etiqueta y fecha en gris. Lo que escribió la persona se parte donde haga falta. */
-.consultoria-tarjeta[hidden] { display: none; }
 .consultoria-titulo { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--neutral-600); text-transform: uppercase; letter-spacing: .04em; }
 .consultoria-titulo:focus { outline: none; }
 .consultoria-titulo:focus-visible { box-shadow: var(--ring); border-radius: var(--r-sm); }
