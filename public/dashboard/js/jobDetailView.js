@@ -6,15 +6,8 @@
 
 // SCRUM-30: el pill de cobro usa el helper compartido cobroPillClass (api.js); antes duplicado aquí.
 
-// Estado de factura → status-pill (mismo mapeo que invoicesView.js:296-297).
-function jobDetInvPill(st) {
-  const s = String(st || '').toLowerCase();
-  return s === 'paid' ? 'status-pill-accepted' : s === 'expired' ? 'status-pill-rejected' : 'status-pill-pending';
-}
-function jobDetInvEstado(st) {
-  const s = String(st || '').toLowerCase();
-  return s === 'paid' ? 'Pagada' : s === 'expired' ? 'Vencida' : 'Pendiente';
-}
+// SCRUM-2183: el estado de la factura lo dice `invoiceStatusMeta` (api.js); la copia que vivía aquí
+// pintaba «Pendiente» una factura anulada.
 // Tipo de documento (copy ya usado en invoiceDetailView).
 //
 // SCRUM-319 (G4): el RÓTULO se queda aquí —es microcopy— pero la CLASIFICACIÓN se delega en
@@ -3140,6 +3133,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // SCRUM-31 (F5): cada factura es una fila .job-doc-row de la lista fusionada (no una sección aparte).
   invoices.forEach((inv) => {
       const paid = String(inv.status).toLowerCase() === 'paid';
+      const estadoFactura = window.invoiceStatusMeta(String(inv.status || '').toLowerCase());
       const item = document.createElement('div');
       item.className = 'job-doc-row';
       const when = paid ? (inv.paidAt || inv.createdAt) : inv.createdAt;
@@ -3158,7 +3152,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         `<div class="job-doc-row__body">` +
           `<div class="job-doc-row__title">${inv.stageLabel ? esc(inv.stageLabel) + ' · ' : ''}${jobDetDocLabel(inv)} ${esc(inv.number)}</div>` +
           `<div class="job-doc-row__meta">` +
-            `<span class="status-pill ${jobDetInvPill(inv.status)}">${jobDetInvEstado(inv.status)}</span>` +
+            `<span class="status-pill ${estadoFactura.pillClass}">${esc(estadoFactura.label)}</span>` +
             pillCobroCancelado +
             `<span>${esc(docDate(when))}</span>` +
             `<span class="job-doc-row__amount">${fmtMoneyEs(inv.total, inv.currency || cur)}</span>` +
