@@ -3,7 +3,7 @@
 **Medido contra:** `origin/main` = `13b8c10dd841b4f96b542567003c475088c9d1c1` · 2026-12-23T07:41:03Z
 
 A9: comprobación → `scripts/guard-lista-trabajos-917.mjs`
-Mutaciones: una vez → `docs/master/evidencias/SCRUM-1757/mutar.mjs`
+Mutaciones: catálogo → `scripts/guard-lista-trabajos-917.mjs`
 
 **El defecto ya no ocurre.** El ticket decía que a 320 px «Todos los técnicos» llegaba a x=357. Hoy, en el banco y en
 yaqu.app (`/version` = el SHA de arriba, cuenta +qa), el desplegable acaba en 295,0, donde acaba el interior de la barra.
@@ -25,7 +25,7 @@ lista mide ahora (G.4) cada pieza de la barra contra su borde interior a 320, 39
 | aceptación (del ticket) | dónde se ve |
 |---|---|
 | a 320 el desplegable no se sale de su caja | yaqu.app, Trabajos, a 320; `docs/master/evidencias/SCRUM-1757/medir-en-vivo.mjs` |
-| regla acotada, rojo primero | la regla es de SCRUM-1725e; el rojo se ve quitándola, con `mutar.mjs` |
+| regla acotada, rojo primero | la regla es de SCRUM-1725e; el rojo se ve quitándola: es la mutación que declara `scripts/guard-lista-trabajos-917.mjs` |
 | a 390 y más nada cambia | esta rama no toca `public/` |
 
 **Lo que queda dicho.** A 320 el desplegable cabe, pero su texto se corta: se lee «Todos…». Darle el renglón entero es

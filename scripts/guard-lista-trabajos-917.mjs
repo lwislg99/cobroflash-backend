@@ -25,6 +25,17 @@ import { servirListas, abrirNavegador, abrirVista } from './_banco-lista.mjs';
 import { reglasDeDatos, EQUIPO } from './_trabajos-de-muestra.mjs';
 import { TRABAJOS, DOSCIENTOS, DOS_MONEDAS, ahora } from './_trabajos-917.mjs';
 
+// El catálogo del meta-guard (SCRUM-1798c): la mutación tiene que hacer salir 1 a este guard con `cae`.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // G.4 · el buscador y el desplegable de técnicos dejan de repartirse el renglón (SCRUM-1757).
+    fichero: 'public/dashboard/css/styles.css',
+    de: '.jobs-pantalla .jobs-filtro-tecnico select { flex: 1 1 0; width: auto; min-width: 0; }',
+    a: '.jobs-pantalla .jobs-filtro-tecnico select { }',
+    cae: '🔴 G.4 a 320 px, jobs-filtro-tecnico-select se sale',
+  },
+];
+
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLICO = path.join(RAIZ, 'public');
 
