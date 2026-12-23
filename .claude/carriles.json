@@ -1,7 +1,7 @@
 {
-  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 e2b2c3b7ba68). NO se edita a mano: se cambia la tabla y se regenera.",
+  "_": "GENERADO por scripts/carriles.mjs desde docs/equipo/dos-equipos.md (sha256 5b5063a68e81). NO se edita a mano: se cambia la tabla y se regenera.",
   "fuente": "docs/equipo/dos-equipos.md",
-  "sha": "e2b2c3b7ba68",
+  "sha": "5b5063a68e81",
   "areas": {
     "S0": "consultoría y auditoría: «¿esto existe hoy?», filtro de las afirmaciones de SU orquestador, dueña de `00-normas-comunes.md`, `dos-equipos.md` y `trampas-del-entorno.md`",
     "S1": "servidor: importes, presupuestos, gastos, mantenimientos, y el servidor de todo lo que no sea de J1-J3",
@@ -678,6 +678,13 @@
       "tipo": "puesto",
       "linea": 224,
       "dueno": "**S5**"
+    },
+    {
+      "patron": "scripts/capturas-emitir-albaran.mjs",
+      "puesto": "S4",
+      "tipo": "puesto",
+      "linea": 213,
+      "dueno": "**S4**"
     },
     {
       "patron": "scripts/guard-pad-de-firma-cabe.mjs",
@@ -1533,6 +1540,13 @@
       "tipo": "sin-cerradura",
       "linea": 243,
       "dueno": "**S2** propone"
+    },
+    {
+      "patron": "/emitir",
+      "puesto": "S4",
+      "tipo": "puesto",
+      "linea": 213,
+      "dueno": "**S4**"
     },
     {
       "patron": "src/modules/whatsappBot/**",
