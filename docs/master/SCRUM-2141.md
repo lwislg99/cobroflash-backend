@@ -1,7 +1,7 @@
 # SCRUM-2141 — Un parte que ya está en un albarán no deja cambiar sus precios
 
 **Puesto:** S1 · **Rama:** `scrum-2141-precios-parte-en-albaran` · 23-dic-2026
-**Medido contra:** `origin/main` = `e129c34fb14382fddf4910de59697ab5ce4ad82b` · Date: Wed, 23 Dec 2026 10:39:15 GMT (GitHub)
+**Medido contra:** `origin/main` = `e129c34fb14382fddf4910de59697ab5ce4ad82b` · 2026-12-23T10:41:15Z (cabecera `Date:` de `gh api -i zen`)
 A9: comprobación → `tests/scrum2141-precios-de-un-parte-en-albaran.test.mjs`
 Mutaciones: catálogo → `tests/scrum2141-precios-de-un-parte-en-albaran.test.mjs`
 
