@@ -3109,6 +3109,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         const conIvaAlDiez = inv.conIvaAlDiez === true;
         let selMetodo = null;
         let errorMetodo = null;
+        let inpFechaCobro = null; // SCRUM-1832 · la fecha de cobro, con la pieza de SCRUM-1618
         // Marcar como PAGADA → PUT /admin/invoices/:id/status. Verificación de importe A21.2:
         // si el importe recibido no cuadra → payment-anomaly y la factura NO se marca pagada.
         const marcarBtn = mkBtn('Marcar como PAGADA', async () => {
@@ -3138,9 +3139,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
           }
           try {
             // SCRUM-1804 · el método viaja SOLO si se eligió (`cuerpoConMetodo`); sin selector, el de siempre.
-            const cuerpoPagada = selMetodo && typeof window.cuerpoConMetodo === 'function'
+            let cuerpoPagada = selMetodo && typeof window.cuerpoConMetodo === 'function'
               ? window.cuerpoConMetodo({ status: 'paid' }, selMetodo)
               : { status: 'paid' };
+            // SCRUM-1832 · la fecha, con la misma regla: solo si se escribió. Cuál vale lo dice el servidor.
+            if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpoPagada = window.cuerpoConFechaDeCobro(cuerpoPagada, inpFechaCobro);
             await apiRequest(`/admin/invoices/${inv.id}/status`, { method: 'PUT', body: JSON.stringify(cuerpoPagada) });
             refresh(); // el semáforo/barra/timeline actualizados = feedback (como invoice-detail)
           } catch (e) {
@@ -3329,6 +3332,14 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
                   && window.avisoDeEfectivoVisible(true, window.metodoElegido(selMetodo), inv.metodosConAvisoIvaAlDiez));
               });
             }
+          }
+          // SCRUM-1832 · la fecha de cobro, debajo del método si lo hay (mismo orden que la ficha de
+          // factura) y en toda factura pendiente: no depende del IVA. Textos: `COPY_FECHA_DE_COBRO`.
+          if (String(inv.status).toLowerCase() === 'pending' && typeof window.pintarFechaDeCobro === 'function') {
+            const zonaFecha = document.createElement('div');
+            zonaFecha.className = 'job-doc-row__aviso';
+            acts.parentNode.insertBefore(zonaFecha, acts);
+            inpFechaCobro = window.pintarFechaDeCobro(zonaFecha, { id: 'fecha-cobro-inv-' + inv.id });
           }
           acts.appendChild(marcarBtn);
           if (bizumBtn) acts.appendChild(bizumBtn);

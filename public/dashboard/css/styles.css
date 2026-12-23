@@ -3918,6 +3918,9 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 .job-doc-row__actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 /* SCRUM-885: un `.alert.warning` dentro de la fila, a la misma distancia que las acciones. */
 .job-doc-row__aviso { margin-top: 8px; }
+/* SCRUM-1832: «¿Cuándo lo has cobrado?» a 44 px de toque (AB6) en las fichas del trabajo y del presupuesto. */
+.job-doc-row__aviso input[data-fecha-de-cobro],
+.invoice-item input[data-fecha-de-cobro] { min-height: 44px; }
 
 /* ── SCRUM-1898b (a): el alta CORTA del operario (gastosDelTrabajo.js) — foto, concepto, importe.
    Móvil primero: el botón de la foto ocupa el ancho y mide ≥44 px (AB6). Tokens de DESIGN.md. */
