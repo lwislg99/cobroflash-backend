@@ -2,7 +2,7 @@
 
 **Medido contra:** `origin/main` = `9efcb5bf8f2fb05a6c0d2a5ccdda143e9c863cc2` · 2026-12-23T13:08:13Z (hora de GitHub).
 
-A9: sin fallo que generalice.
+A9: sin fallo que generalice — el ancla con la hora en otro formato y esta misma línea sin motivo las cazó `guards:entrada` antes de empujar.
 
 Mutaciones: catálogo → `tests/scrum1823-cantidad-del-parte-en-la-oficina.test.mjs` (1 en `MUTACIONES_QUE_ME_TUMBAN`; es el código anterior, y con él cae ①).
 
