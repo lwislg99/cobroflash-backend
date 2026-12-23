@@ -3,7 +3,7 @@
 **Fecha:** 23-dic-2026 · **Carril:** S1 (`src/**`), hecho por una tarea programada sin puesto · **Gate:** sin gate
 **Rama:** `claude/scrum-2186-ia-mira-todo-el-catalogo`
 **Medido contra:** `origin/main` = `d34b95b16e641a405b6486a917be52a48d60e0b7` · 2026-12-23T22:32:37Z
-A9: sin fallo que generalice — el cambio es una función pura con su prueba; no hubo tropiezo que le sirva a otro puesto
+A9: comprobación → `tests/scrum745-comparar-por-identidad.test.mjs`
 Mutaciones: catálogo → `tests/scrum2186-la-ia-mira-todo-el-catalogo.test.mjs`
 
 ## El defecto
@@ -51,6 +51,9 @@ Los dos que ya pasaban antes son los que guardan lo de hoy: nada se parece, y ca
 - Los 5 dictados del banco de SCRUM-952, pasados por la elección con su catálogo: llegan todos los productos que
   sus casos esperan, incluidos los que dependen de un sinónimo.
 - Elegir entre 20.000 productos con una descripción de unos 2.000 caracteres: 37 ms.
+
+- Fallo propio, ya cazado por la comprobación de la línea A9: declaré las mutaciones con la ruta del fichero en una
+  constante, y el catálogo solo admite el texto escrito. Salía en rojo antes de subir nada.
 
 ## Lo que NO cubre
 

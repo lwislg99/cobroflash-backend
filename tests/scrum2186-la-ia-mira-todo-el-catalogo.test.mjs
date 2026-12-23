@@ -15,69 +15,66 @@ const { PUERTA_GEMINI } = await import('../dist/integrations/gemini.js');
 const { prisma } = await import('../dist/core/db/prisma.js');
 const { suggestQuoteLines } = await import('../dist/modules/ai/domain/ai.service.js');
 
-const SERVICIO = 'src/modules/ai/domain/ai.service.ts';
-const ELECCION = 'src/modules/ai/domain/catalogoParecido.ts';
-
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Vuelve el defecto: la base solo entrega los 40 primeros.
-    fichero: SERVICIO,
+    fichero: 'src/modules/ai/domain/ai.service.ts',
     de: "    orderBy: { name: 'asc' }, // todo el catálogo activo",
     a: "    orderBy: { name: 'asc' }, take: 40,",
     cae: 'con 500 productos, el que empieza por Z',
   },
   {
     // Se pierde el comercio en la consulta: entran los productos de otro.
-    fichero: SERVICIO,
+    fichero: 'src/modules/ai/domain/ai.service.ts',
     de: 'where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186',
     a: 'where: { isActive: true },',
     cae: 'solo viajan productos activos del comercio que pregunta',
   },
   {
     // Sin tope.
-    fichero: ELECCION,
+    fichero: 'src/modules/ai/domain/catalogoParecido.ts',
     de: 'if (elegidos.size >= limite) break;',
     a: '',
     cae: 'nunca viajan más de 40',
   },
   {
     // Si nada se parece, no se manda nada: peor que hoy.
-    fichero: ELECCION,
+    fichero: 'src/modules/ai/domain/catalogoParecido.ts',
     de: 'if (listas.length === 0) return productos.slice(0, limite);',
     a: 'if (listas.length === 0) return [];',
     cae: 'si nada se parece, viajan los mismos 40 de hoy',
   },
   {
     // Las palabras vacías vuelven a contar como parecido.
-    fichero: ELECCION,
+    fichero: 'src/modules/ai/domain/catalogoParecido.ts',
     de: '!PALABRAS_VACIAS.has(d)',
     a: 'true',
     cae: 'si nada se parece, viajan los mismos 40 de hoy',
   },
   {
     // Sin quitar el plural.
-    fichero: ELECCION,
+    fichero: 'src/modules/ai/domain/catalogoParecido.ts',
     de: ".replace(/s$/, '')",
     a: '',
     cae: 'tildes, mayúsculas y plurales sencillos',
   },
   {
     // Sin normalizar tildes ni mayúsculas.
-    fichero: ELECCION,
+    fichero: 'src/modules/ai/domain/catalogoParecido.ts',
     de: 'normalizeSearch(texto)',
     a: 'texto',
     cae: 'tildes, mayúsculas y plurales sencillos',
   },
   {
     // La palabra con más productos se come el cupo y lo demás que se pidió se queda fuera.
-    fichero: ELECCION,
+    fichero: 'src/modules/ai/domain/catalogoParecido.ts',
     de: 'listas.sort((a, b) => a.length - b.length);',
     a: 'listas.splice(1);',
     cae: 'una palabra con muchos productos no deja fuera',
   },
   {
     // Sin los sinónimos que la instrucción de la IA ya promete.
-    fichero: ELECCION,
+    fichero: 'src/modules/ai/domain/catalogoParecido.ts',
     de: 'for (const s of SINONIMOS.get(p) ?? []) buscadas.add(raiz(s));',
     a: '',
     cae: 'los sinónimos que la instrucción de la IA ya promete',
