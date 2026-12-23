@@ -97,8 +97,8 @@ A9: sin fallo que generalice — una mutación sobrevivió en la primera pasada 
 
 ## SCRUM-2185b · La pantalla: «Ya están en tu catálogo» (S2, 24-dic-2026)
 
-**SIN SUBIR.** Construida sobre la rama del servidor (`4c9aa5945`). Cambia precios de clientes: no se empuja sin el sí
-escrito del fundador.
+Construida sobre la rama del servidor (`8e01bd075`); suben juntas. Cambia precios de clientes: sube con el sí escrito del
+fundador, «sube el 2185», uuid c71dc572-ccc0-4e8a-8a48-370b75ffc053, 2026-12-23T23:29:47.917Z.
 
 **Skill UI:** cargada
 
