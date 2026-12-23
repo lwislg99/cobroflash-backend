@@ -21,7 +21,7 @@ import { facturableDelTrabajo } from '../../domain/facturableDelTrabajo'; // SCR
 import { facturarTrabajo } from '../../../invoicing/domain/facturaDelTrabajo'; // SCRUM-1980 (Fase 2)
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../domain/accesoAlTrabajo'; // SCRUM-1706: los tres ejes, también en `/:id`
 import { canTransition, estadoCobroFor, importeDeReferencia, JOB_TIPOS_OPERACION } from '../../domain/job.service';
-import { facturasPorSuDocumento, juntarFacturas, type FacturaPorDocumento } from '../../domain/facturasPorSuDocumento'; // SCRUM-2015
+import { cuentaEnFacturas, facturasPorSuDocumento, juntarFacturas, type FacturaPorDocumento } from '../../domain/facturasPorSuDocumento'; // SCRUM-2015, SCRUM-2139
 import { facturasDeAlbaran } from '../../domain/facturasDeAlbaran'; // SCRUM-2016c
 import { recordAudit, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../../system/audit.service'; // SCRUM-66 · SCRUM-207 · SCRUM-206b
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo } from '../../../quotes/domain/billingPlan';
@@ -128,7 +128,7 @@ const QUOTE_SELECT = {
   // nivel 2) pregunta si hay una factura sin pagar de HACE 7 DÍAS O MÁS. Sin la fecha ese nivel
   // no se puede evaluar en la LISTA, y la lista propondría algo distinto del detalle para el
   // mismo Trabajo. Es UN campo más en un `select` que ya viajaba: cero consultas nuevas.
-  Invoice: { select: { id: true, status: true, total: true, createdAt: true } },
+  Invoice: { select: { id: true, status: true, total: true, createdAt: true, type: true } }, // `type`: SCRUM-2139
 } as const;
 const CUSTOMER_SELECT = { id: true, name: true, phone: true, mobile: true } as const; // SCRUM-590 (CONT-19)
 
@@ -414,6 +414,7 @@ interface FacturaDelDinero {
   status: string;
   total: Prisma.Decimal | string | number;
   createdAt: Date;
+  type: string;
   /** Solo en las de albarán (`facturasDeAlbaran`): lo que cuenta en este trabajo. */
   parteDelTrabajo?: Prisma.Decimal;
 }
@@ -630,7 +631,7 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     totalCobrado: Number(job.totalCobrado ?? 0),
     // SCRUM-2032 · lo facturado, que ya se calcula para el eje de abajo: la lista lo necesita para decir
     // cuánto de «Por cobrar» está en facturas. Al operario no le llega (`trabajoParaElRol`).
-    totalFacturado: totalFacturadoDe(facturasDelTrabajo),
+    totalFacturado: totalFacturadoDe(facturasDelTrabajo.filter(cuentaEnFacturas)),
     // SCRUM-13: semáforo de cobro derivado (SCRUM-11 lo pinta; aquí NO se hace UI).
     // totalCobrado lo materializa recalcJobCobradoForCharge en los webhooks de pago.
     // SCRUM-363 · el eje de cobro puede NO existir, y entonces esto vale `null` y no se pinta
