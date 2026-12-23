@@ -1,4 +1,4 @@
-// SCRUM-2157 · simula la regla de las tandas con las pasadas REALES de 261 corridas de scrum1405c ④ en el CI
+// SCRUM-2157 · simula la regla de las tandas con las pasadas REALES de 262 corridas de scrum1405c ④ en el CI
 // (pasadas.json, una fila por corrida, del 3 al 23-dic-2026). Semilla fija: da siempre lo mismo.
 // Uso: node docs/master/evidencias/SCRUM-2157/simula.mjs
 import fs from 'node:fs';

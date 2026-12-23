@@ -7,8 +7,9 @@ Mutaciones: catálogo → `tests/scrum1405c-tuberia-bloqueante.test.mjs`
 ## Qué pasaba
 
 ④ compara, en la misma máquina, cuántos casos pierde la cobaya con el módulo de la tubería y sin él: con el módulo,
-como mucho la mitad. En un runner rápido el brazo SIN pierde poco (21, 21 y 16 casos) y una sola pasada mala del brazo CON
-(12) rompe el cociente. Así cayeron 3 PR ajenos entre el 21 y el 23-dic, 3 de 261 corridas medidas.
+como mucho la mitad. Cuando el brazo SIN pierde poco (16, 21, 21 y 43 casos), una o dos pasadas malas del brazo CON
+rompen el cociente. Así cayeron 4 PR ajenos entre el 21 y el 23-dic (4 de 262 corridas medidas); el último, #3850,
+mientras se escribía este arreglo.
 
 ## Qué cambia
 
@@ -24,17 +25,17 @@ La decisión de SCRUM-1574 (medir, saltar o ciego) se sigue tomando con la prime
 | con los valores del 23-dic ya no cae por falta de muestra | el mismo test, «SCRUM-2157 · ④ la muestra» |
 | cuánto tiempo añade a la tanda | abajo |
 
-## Simulado con las 261 corridas reales
+## Simulado con las 262 corridas reales
 
 | | antes | ahora |
 |---|---|---|
-| rojo falso | 1,15 % | 0,20 % |
-| rojo falso en las 13 corridas más rápidas | 23,08 % | 4,19 % |
-| módulo roto que se escapa | 0,15 % | 0,03 % |
+| rojo falso | 1,53 % | 0,29 % |
+| rojo falso en las 13 corridas más rápidas | 23,08 % | 4,37 % |
+| módulo roto que se escapa | 0,15 % | 0,02 % |
 
-No llega a cero: un runner muy rápido todavía puede dar un rojo falso.
+El 99,97 % de la aceptación salió con 261 corridas; con la de #3850 dentro sale 99,98 %. No llega a cero: un runner muy rápido todavía puede dar un rojo falso.
 
-**Tiempo:** una tanda son 2,8 s de mediana (la más lenta, 14,3 s). Repiten 28 de 261 corridas, con 1,13 tandas de media:
+**Tiempo:** una tanda son 2,8 s de mediana (la más lenta, 14,3 s). Repiten 29 de 262 corridas, con 1,13 tandas de media:
 unos 0,4 s de media por corrida, y unos 8,5 s si hacen falta las cuatro.
 
 ## Queda por ver
