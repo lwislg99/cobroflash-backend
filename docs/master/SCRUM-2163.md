@@ -19,9 +19,8 @@ con tramos, usa el que ya daba la vista del plan. `null` = no hay próxima factu
 factura escrita. Cubre el total desfasado, el medio céntimo, el 50/50 que no reparte exacto, el descuento de línea y el
 global, y los casos sin próxima factura.
 
-**De las dos sospechas del ticket, una era cierta.** Sin tramos, el importe se separa. Con tramos no: 
-extStage.amount ya
-sale de las líneas de la emisión (SCRUM-141), y en el 50/50 que no reparte exacto da lo mismo que la factura.
+**De las dos sospechas del ticket, una era cierta.** Sin tramos, el importe se separa. Con tramos no: `nextStage.amount`
+ya sale de las líneas de la emisión (SCRUM-141), y en el 50/50 que no reparte exacto da lo mismo que la factura.
 
 | Aceptación | Dónde se ve |
 |---|---|
