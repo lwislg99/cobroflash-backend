@@ -78,6 +78,7 @@ import {
   MENSAJES_FOTOS_DEL_PARTE,
   textoDeFoto,
 } from '../../domain/fotosDelParte'; // SCRUM-1938
+import { datosDeAlbaranDelParte, partesEnAlbaran, type DatosDeAlbaranDelParte } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { firmasParaVer } from '../../domain/firmasDelParte'; // SCRUM-1952
 import { generatePartePdf } from '../../infra/partePdf.service'; // SCRUM-1952
 
@@ -222,6 +223,22 @@ function serializeParteParaElTecnico(parte: any) {
 function datosDeOficina(parte: any, rol: unknown): { invoiceId?: number | null; sinValorar?: boolean } {
   if (!seesAllJobs(rol as any)) return {};
   return { invoiceId: parte.invoiceId ?? null, sinValorar: lineasSinValorar(Array.isArray(parte.lineas) ? parte.lineas : []) };
+}
+
+/**
+ * SCRUM-1695 · si este parte tiene ya un albarán y si se puede hacer uno con él. SOLO para la oficina: al
+ * técnico las claves no le viajan (como `datosDeOficina`). Si no se puede leer, el parte se abre IGUAL y
+ * sin las claves: la pantalla no ofrece el botón, nunca «no hay albarán».
+ */
+async function datosDeAlbaran(req: any, parte: any): Promise<DatosDeAlbaranDelParte | Record<string, never>> {
+  if (!seesAllJobs(req.userRole)) return {};
+  try {
+    const conAlbaran = await partesEnAlbaran(prisma, req.merchantId, [parte.id]);
+    return datosDeAlbaranDelParte(parte, conAlbaran.has(parte.id));
+  } catch (e: any) {
+    console.error('[partes] albarán del parte:', e?.message || e);
+    return {};
+  }
 }
 
 // `lineasSinValorar` vive en `domain/parteTrabajo.ts` desde SCRUM-1908: la lee también el detalle del trabajo.
@@ -412,7 +429,7 @@ router.get('/:id/oficina', requireRole('admin'), async (req: any, res) => {
     if (!found.ok) {
       return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
     }
-    return res.json(serializeParteParaLaOficina(found.parte));
+    return res.json({ ...serializeParteParaLaOficina(found.parte), ...await datosDeAlbaran(req, found.parte) });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id/oficina]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -642,7 +659,7 @@ router.get('/:id', async (req: any, res) => {
         console.error('[GET /admin/partes/:id] firmas:', e?.message || e);
         return null;
       });
-    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas });
+    return res.json({ ...serializeParteParaElTecnico(found.parte), ...datosDeOficina(found.parte, req.userRole), ...await datosDeAlbaran(req, found.parte), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -882,7 +899,7 @@ router.patch('/:id', async (req: any, res) => {
     // elige él.
     return res.json(
       seesAllJobs(req.userRole)
-        ? serializeParteParaLaOficina(updated)
+        ? { ...serializeParteParaLaOficina(updated), ...await datosDeAlbaran(req, updated) } // SCRUM-1695
         : serializeParteParaElTecnico(updated),
     );
   } catch (err: any) {

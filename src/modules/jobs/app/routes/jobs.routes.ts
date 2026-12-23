@@ -35,6 +35,7 @@ import { dineroDelTrabajo, presupuestoAceptado } from '../../domain/dineroDelTra
 import { datosDeTrabajoDirecto, filaDeTrabajoDirecto, tituloDeTrabajo, tituloPropioDeTrabajo } from '../../domain/trabajoDirecto';
 import { veredictoAlbaranSinPresupuesto } from '../../domain/albaranSinPresupuesto'; // SCRUM-684
 import { algunAlbaranDelParteFacturado, precargaDelParte, type PrecargaDelParte } from '../../domain/albaranDesdeParte'; // SCRUM-1740 · 1914
+import { datosDeAlbaranDelParte, leerParteParaAlbaran, ParteNoDaAlbaranError, precargaDeEsteParte, reclamarParteParaAlbaran } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { sendInvoicePaymentRequest } from '../../../billing/domain/invoiceWhatsApp.service';
 import { allocateInvoiceNumber } from '../../../invoicing/domain/invoiceNumber.service';
 import { crearFacturaEmitida } from '../../../invoicing/domain/crearFacturaEmitida'; import { formasDePagoACongelar } from '../../../invoicing/domain/formasDePagoACongelar'; // SCRUM-729 · SCRUM-1805
@@ -827,12 +828,15 @@ async function serializeJobDetail(job: any) {
   //
   // SCRUM-2015 · la consulta es la de `partesDelTrabajo`: `serializeJob` ya la hizo para ver qué
   // facturas marcan estos partes, y aquí se recibe la MISMA promesa (una consulta, SCRUM-1671).
+  // SCRUM-1695 · el albarán de un parte cuelga de SU trabajo, así que basta con los ya leídos arriba.
+  const conAlbaran = new Set(albaranesRaw.map((a) => a.parteId));
   const partes = (await partesDelTrabajo(job)).map((p) => ({
     id: p.id, numero: p.numero, fecha: p.fecha, estado: p.estado,
     puedeEditarContenido: puedeEditarContenido(p.estado as EstadoParte),
     puedeEditarPrecios: puedeEditarPrecios(p.estado as EstadoParte, p.invoiceId),
     invoiceId: p.invoiceId ?? null,
     sinValorar: lineasSinValorar(Array.isArray(p.lineas) ? (p.lineas as any[]) : []),
+    ...datosDeAlbaranDelParte({ jobId: job.id, estado: p.estado, invoiceId: p.invoiceId }, conAlbaran.has(p.id)),
   }));
 
   // invoices[] y charge SÍ dependen de los presupuestos (tramos/cobro): un Job sin ninguno no
@@ -1753,7 +1757,7 @@ router.post('/:id/albaranes', async (req, res) => {
     // SCRUM-1712: valorar el albarán es del admin. Después de la pertenencia (lo ajeno sigue en 404)
     // y antes de validar nada: con un solo campo de precio, la petición ENTERA se rechaza.
     if (!seesAllJobs(req.userRole)) {
-      const campoAdmin = adminOnlyAlbaranField({ modoValoracion: req.body?.modoValoracion, lineas: req.body?.lineas });
+      const campoAdmin = adminOnlyAlbaranField({ modoValoracion: req.body?.modoValoracion, lineas: req.body?.lineas, parteId: req.body?.parteId });
       if (campoAdmin) {
         return res.status(403).json({ error: 'forbidden', required_role: 'admin', field: campoAdmin });
       }
@@ -1781,6 +1785,10 @@ router.post('/:id/albaranes', async (req, res) => {
       return res.status(409).json({ error: vOrigen.error, message: vOrigen.message });
     }
 
+    // SCRUM-1695 · «Hacer albarán con este parte»: la oficina nombra el parte. Sin él, todo como antes.
+    const parteIdPedido = req.body?.parteId === undefined || req.body.parteId === null ? null : Number(req.body.parteId);
+    if (parteIdPedido !== null && !cabeEnColumnaInt(parteIdPedido)) return res.status(400).json({ error: 'invalid_id' });
+
     // SCRUM-65: modo de valoración al crear (default SIN_VALORAR = comportamiento de siempre).
     let modoValoracion: AlbaranModoValoracion = 'SIN_VALORAR';
     if (req.body?.modoValoracion !== undefined) {
@@ -1805,8 +1813,8 @@ router.post('/:id/albaranes', async (req, res) => {
     // está FIRMADO, el borrador nace con sus líneas (concepto y cantidad, sin precios). Quien manda
     // `lineas` —aunque sea `[]`— decide él; VALORADO nace como siempre. El porqué, en el módulo.
     // «Último» = el de id mayor del trabajo (del merchant, regla 2); el módulo decide si precarga.
-    let precarga: PrecargaDelParte | null = null;
-    if (req.body?.lineas === undefined && modoValoracion === 'SIN_VALORAR') {
+    let precarga = null as PrecargaDelParte | null;
+    if (parteIdPedido === null && req.body?.lineas === undefined && modoValoracion === 'SIN_VALORAR') {
       const ultimoParte = await prisma.parteTrabajo.findFirst({
         where: { merchantId: req.merchantId, jobId: job.id },
         orderBy: { id: 'desc' },
@@ -1873,6 +1881,19 @@ router.post('/:id/albaranes', async (req, res) => {
       // borrado lo ve (409), o el trabajo ya no está y no se reserva número ni nace nada (404 de abajo).
       await bloquearTrabajoParaHijo(tx, job.id, req.merchantId!);
 
+      // SCRUM-1695 · el parte elegido. Si la oficina no manda `lineas`, el
+      // parte decide líneas Y modo (valorado entero → VALORADO). Lo que ya no se puede hacer con él se
+      // comprueba DESPUÉS de la clave: el reintento de un alta que entró recibe su albarán, no un 409.
+      const parte = parteIdPedido === null
+        ? null
+        : await leerParteParaAlbaran(tx, { merchantId: req.merchantId!, jobId: job.id, parteId: parteIdPedido });
+      if (parte && req.body?.lineas === undefined) {
+        const suya = precargaDeEsteParte(parte);
+        precarga = suya;
+        contenido.lineas = lineas = suya.lineas;
+        contenido.modoValoracion = modoValoracion = suya.modoValoracion;
+      }
+
       if (clave) {
         // La pregunta al CONSTRAINT, por el nombre que Prisma le da al índice: si el índice
         // cambiara de forma, esto no compilaría. No se captura el `P2002` — una sentencia fallida
@@ -1885,6 +1906,8 @@ router.post('/:id/albaranes', async (req, res) => {
             { jobId: yaExiste.jobId, modoValoracion: yaExiste.modoValoracion, lineas: yaExiste.lineas, notas: yaExiste.notas },
             contenido,
           );
+          // SCRUM-1695 · la misma clave para OTRO parte no es un reintento, aunque sus líneas coincidan.
+          if (parte && yaExiste.parteId !== parte.id) throw new ClaveIdempotenciaReutilizadaError(clave, yaExiste.numero, ['las líneas']);
           if (!cmp.mismo) throw new ClaveIdempotenciaReutilizadaError(clave, yaExiste.numero, cmp.diferencias);
           // 🔴 SE DEVUELVE EL ORIGINAL Y **NO SE RESERVA NÚMERO**. Reservarlo aquí lo dejaría
           // consumido y sin documento: un hueco en la serie abierto por la propia idempotencia.
@@ -1893,6 +1916,7 @@ router.post('/:id/albaranes', async (req, res) => {
         }
       }
 
+      if (parte) await reclamarParteParaAlbaran(tx, req.merchantId!, parte); // SCRUM-1695: antes de gastar número
       const numero = await allocateAlbaranNumber(tx, req.merchantId!);
       return tx.albaran.create({
         data: {
@@ -1905,6 +1929,7 @@ router.post('/:id/albaranes', async (req, res) => {
           // en las tres bases (SCRUM-1876b) y nadie la escribía: sin ella no se sabe qué albarán vino
           // de qué parte.
           parteId: precarga ? precarga.parteId : null,
+          ...(parte ? { parteId: parte.id } : {}), // SCRUM-1695: también con las líneas editadas por la oficina
           notas,
           // SCRUM-593 (DOC-03): si el PATCH lo guarda y el create no, lo que el profesional
           // teclea al crear se pierde EN SILENCIO — el defecto entero de SCRUM-424.
@@ -1964,6 +1989,7 @@ router.post('/:id/albaranes', async (req, res) => {
     }
     // SCRUM-2013 · el trabajo se borró mientras esperábamos su cerrojo: el mismo «no existe» de arriba.
     if (err instanceof TrabajoDesaparecidoError) return res.status(404).json({ error: 'not_found' });
+    if (err instanceof ParteNoDaAlbaranError) return res.status(err.status).json({ error: err.codigo }); // SCRUM-1695
     console.error('[POST /admin/jobs/:id/albaranes]', err?.message || err);
     // SCRUM-728 · el cerrojo de serie no dio turno a tiempo. No es un fallo del servidor ni del
     // profesional: es cola. La transaccion se deshizo entera —ni documento, ni numero consumido—,

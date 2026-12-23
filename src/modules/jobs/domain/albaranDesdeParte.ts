@@ -33,9 +33,10 @@ const MAX_LINEAS_ALBARAN = 200;
  * cabe en un albarán (unidades ≤ 0 o ilegibles, descripción vacía o de más de 300) se OMITE y se
  * CUENTA en `omitidas` —no rompe la precarga ni pasa en silencio—.
  */
-function lineasDelParteParaAlbaran(lineasParte: unknown): { lineas: AlbaranLinea[]; omitidas: number } {
-  if (!Array.isArray(lineasParte)) return { lineas: [], omitidas: 0 };
+export function lineasDelParteParaAlbaran(lineasParte: unknown): { lineas: AlbaranLinea[]; omitidas: number; origen: any[] } {
+  if (!Array.isArray(lineasParte)) return { lineas: [], omitidas: 0, origen: [] };
   const lineas: AlbaranLinea[] = [];
+  const origen: any[] = []; // SCRUM-1695 · la línea del parte de la que salió cada una (misma posición)
   let omitidas = 0;
   for (const l of lineasParte as any[]) {
     if (lineas.length >= MAX_LINEAS_ALBARAN) { omitidas++; continue; }
@@ -45,10 +46,10 @@ function lineasDelParteParaAlbaran(lineasParte: unknown): { lineas: AlbaranLinea
       unidad: '',
     };
     const v = validarLineas([candidata], 'SIN_VALORAR');
-    if (v.ok) lineas.push(v.lineas[0]);
+    if (v.ok) { lineas.push(v.lineas[0]); origen.push(l); }
     else omitidas++;
   }
-  return { lineas, omitidas };
+  return { lineas, omitidas, origen };
 }
 
 /** Lo que el alta lee del último parte del trabajo (o `null` si no tiene ninguno). */

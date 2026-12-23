@@ -52,7 +52,8 @@ export interface TrabajoSerializado {
  */
 function parteSinDatosDeOficina(p: any): any {
   if (!p || typeof p !== 'object') return p;
-  const { invoiceId: _f, sinValorar: _v, ...resto } = p;
+  // SCRUM-1695 · «Hacer albarán con este parte» es sólo de la oficina.
+  const { invoiceId: _f, sinValorar: _v, situacionAlbaran: _s, puedeHacerAlbaran: _h, ...resto } = p;
   return resto;
 }
 
