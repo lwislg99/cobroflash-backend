@@ -172,17 +172,17 @@ async function firma(lines) {
   finally { prisma.quote.findUnique = findUnique; prisma.quote.count = count; }
 
   // El icono de la línea es adorno de esa página: no es apartado, ni descripción, ni importe.
-  const plano = (t) => limpio(t.replace(/<span class="line-icon">[^<]*<\/span>/g, '').replace(/<[^>]*>/g, ' '));
+  const plano = (t) => limpio(t.replace(/<span\b[^>]*\bline-icon\b[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]*>/g, ' '));
   const tabla = html.split('class="lines-table"')[1].split('</table>')[0];
-  const filas = tabla.split('<tbody>')[1].split(/(?=<tr\b)/).slice(1).map((f) => {
+  const filas = tabla.split(/<tbody\b[^>]*>/)[1].split(/(?=<tr\b)/).slice(1).map((f) => {
     if (!/<details\b/.test(f)) return [...f.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((m) => plano(m[1]));
     return {
-      resumen: plano(f.split('<summary>')[1].split('</summary>')[0]),
-      dentro: f.split('<div class="apartado-sublinea">').slice(1).map((s) => plano(s.split('</div>')[0])),
+      resumen: plano(f.split(/<summary\b[^>]*>/)[1].split('</summary>')[0]),
+      dentro: f.split(/<div\b[^>]*"apartado-sublinea"[^>]*>/).slice(1).map((s) => plano(s.split('</div>')[0])),
     };
   });
-  const pie = [...html.matchAll(/<div class="totals-row">([\s\S]*?)<\/div>/g)].map((m) => plano(m[1]));
-  return { columnas: [...tabla.matchAll(/<th>([^<]*)<\/th>/g)].map((m) => m[1]), filas, pie, total: quote.total };
+  const pie = [...html.matchAll(/<div\b[^>]*"totals-row"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => plano(m[1]));
+  return { columnas: [...tabla.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]), filas, pie, total: quote.total };
 }
 
 /** Las dos vistas del mismo presupuesto, y que digan lo mismo. */
