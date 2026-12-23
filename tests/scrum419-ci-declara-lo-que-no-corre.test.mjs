@@ -137,6 +137,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // contra el parte que nace y las puertas). Necesita banco: crea una factura de verdad y lo que mide es el
   // cerrojo del MOTOR. La lógica y las mutaciones, en la mitad determinista (corre siempre).
   'scrum2007-eliminar-trabajo-vacio.test.mjs': 5,
+  // SCRUM-2127: archivar un trabajo facturado, con la factura y el presupuesto de verdad en la tabla para medir que
+  // no cambian. La lógica, la puerta del rol y las mutaciones, en la mitad determinista (corre siempre).
+  'scrum2127-archivar-trabajo.test.mjs': 2,
   // SCRUM-2013: la carrera borrar-contra-crear (parte, albarán, gasto, gasto enlazado, adicional, foto, y al revés).
   // Necesita banco: lo que mide es que el `FOR KEY SHARE` del creador choca con el `FOR UPDATE` del borrado en el
   // MOTOR, con dos transacciones de verdad. El censo de creadores y el cerrojo, en la mitad determinista (corre siempre).
