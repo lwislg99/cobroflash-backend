@@ -9,15 +9,15 @@ import { textoDePdf, contiene } from './_pdf-texto.mjs';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/jobs/domain/albaranIva.ts',
-    buscar: "?.papelConIva === true",
-    reemplazar: "?.papelConIva !== false",
-    cazaEl: 'un albarán firmado antes sale en el PDF como se firmó',
+    de: "?.papelConIva === true",
+    a: "?.papelConIva !== false",
+    cae: 'SCRUM-1668b · un albarán firmado antes sale en el PDF como se firmó',
   },
   {
     fichero: 'src/modules/jobs/app/routes/albaranPublicVista.ts',
-    buscar: "ivaPorTipoAlbaran(filas as AlbaranLinea[])",
-    reemplazar: "[]",
-    cazaEl: 'la página pinta un renglón de IVA por tipo',
+    de: "ivaPorTipoAlbaran(filas as AlbaranLinea[])",
+    a: "[]",
+    cae: 'SCRUM-1668b · la página pinta un renglón de IVA por tipo',
   },
 ];
 
