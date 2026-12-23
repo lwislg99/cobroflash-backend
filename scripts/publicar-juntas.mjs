@@ -42,15 +42,15 @@ const produccion = /^[0-9a-f]{40}$/.test(String(version)) ? version : null;
 // Las dos puntas, de UNA sola foto del remoto y ya como sha: todo lo de abajo se mide contra ella.
 const foto = git('ls-remote', 'origin', 'refs/heads/main', REF_PUBLICADA);
 const punta = (nombre) => (foto === null ? null : foto.split('\n').find((l) => l.endsWith('\t' + nombre)) || '');
-const main = (punta('refs/heads/main') || '').split('\t')[0];
-const ref = referenciaDeProduccion(punta(REF_PUBLICADA), main);
+const shaDeMain = (punta('refs/heads/main') || '').split('\t')[0];
+const ref = referenciaDeProduccion(punta(REF_PUBLICADA), shaDeMain);
 const hayRamaPublicada = ref.referencia !== 'main';
 // Sin la rama (hoy), lo publicado es lo que sirve producción.
 const publicado = hayRamaPublicada ? ref.sha : produccion;
 
 let entradas = null;
-if (main && publicado && git('merge-base', '--is-ancestor', publicado, main) !== null) {
-  const crudas = git('log', '--first-parent', '--format=%H%x1f%s%x1f%b%x1e', publicado + '..' + main);
+if (shaDeMain && publicado && git('merge-base', '--is-ancestor', publicado, shaDeMain) !== null) {
+  const crudas = git('log', '--first-parent', '--format=%H%x1f%s%x1f%b%x1e', publicado + '..' + shaDeMain);
   if (crudas !== null) {
     entradas = crudas.split('\x1e').map((x) => x.trim()).filter(Boolean).map((x) => {
       const [sha, asunto, cuerpo = ''] = x.split('\x1f');
