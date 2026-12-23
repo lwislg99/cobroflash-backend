@@ -1,6 +1,8 @@
 # Los dos avisos de Inicio cuando falla YaQu · SCRUM-2188
 
-**Aprobado por el orquestador por delegación del fundador** el 23-dic-2026 — SCRUM-2188, su descripción (métricas) y su comentario 24463 (albaranes).
+**Aprobado por el orquestador por delegación del fundador** el 23-dic-2026 — SCRUM-2188 comentario 24463.
+
+Ese comentario firma el de los albaranes y confirma el de los números, que estaba en la descripción del ticket.
 
 ## Textos, literales
 
