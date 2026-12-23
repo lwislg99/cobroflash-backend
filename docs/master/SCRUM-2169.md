@@ -51,7 +51,9 @@ Al traer `main` (`916b6fa09ca5eb061056364623bcef051b7123e1`), dos más: `scrum12
 censo de `scrum1257` declara la palabra «justificante» de la pregunta de Cobros, firmada en SCRUM-1656 c.24320 (10 → 13).
 
 `scripts/guard-lista-trabajos-917.mjs` (navegador) pulsaba «Cobrar el resto» y esperaba el cobro: ahora exige que pregunte, que
-mientras pregunta no pida nada y que al confirmar salga un solo cobro. Quitando la pregunta, cae.
+mientras pregunta no pida nada y que al confirmar salga un solo cobro. Quitando la pregunta, cae. Cambiar este guard lo aprobó el orquestador el
+23-dic-2026 tras leer el diff de `3e7637f2c6c792b50c9e5325ae5382bb7c448ae2`: la conducta nueva es la que mandó el fundador
+(«sube el 2169») y el guard exige más que antes, no menos.
 
 ## Aceptación
 
