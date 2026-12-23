@@ -41,3 +41,23 @@ lista no manda `situacionAlbaran`, y la regla de SCRUM-1695 no la alcanzaba.
   ventana existía ya con la factura. Leído en el código, no reproducido.
 - **La skill de interfaz se cargó tarde:** con el cambio ya escrito, no antes, y se contrastó entonces. El cambio quita un
   botón y un aviso; no añade estilos, textos ni componentes. Sin capturas antes/después: lo sujeta el caso ④.
+
+## Apéndice · 23-dic-2026 · el guard de 1780i se había quedado mudo
+
+**Rama:** `scrum-2141-mutaciones-de-1780i`
+**Medido contra:** `origin/main` = `c8f6b38456094fb072f2777bb04040db4e3c019a` · 2026-12-23T11:25:58Z (cabecera `Date:` de `gh api -i zen`)
+A9: comprobación → `tests/scrum1780i-invoiceid-en-partes.test.mjs`
+Mutaciones: catálogo → `tests/scrum1780i-invoiceid-en-partes.test.mjs`
+
+La segunda barrera del `PATCH` que puso este ticket también recibe `invoiceId`. Al quitar la primera, que es el defecto
+que vigila SCRUM-1780i, la segunda rechazaba igual y con el mismo motivo: dos de sus seis mutaciones ya no tumbaban nada.
+El producto no estaba mal: los precios de un parte facturado seguían cerrados, por dos sitios.
+
+El caso del `PATCH` de 1780i pide ahora además el mismo rechazo con los albaranes sin poder leerse. Ahí sólo queda la
+primera barrera: la factura tiene que cerrar los precios por sí sola. Lleva su control de que esa lectura falla de verdad.
+No cambia `src/`, ninguna declaración de mutación ni el meta-guard, y lo que el caso ya comprobaba sigue.
+
+| meta-guard sobre ese fichero | vivas | mudas | ciegas |
+|---|---|---|---|
+| `main` sin el arreglo | 4 | 2 | 0 |
+| con el arreglo | 6 | 0 | 0 |
