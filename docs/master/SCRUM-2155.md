@@ -35,7 +35,7 @@ Mutaciones: catálogo → `tests/scrum2155-las-fichas-dicen-lo-que-consta.test.m
 
 **Medido contra:** `origin/main` = `4942b9dfdcc8684ba9905f87c0439473de0819d7` · 2026-12-23T15:10Z (hora de GitHub). La rama sale del trozo ① (`01430c4c8`).
 
-A9: el primer intento quitaba el botón de WhatsApp de la factura sin teléfono; lo pararon `scrum600d` y `scrum1302f`. Se cambió el código, no esos guards.
+A9: sin fallo que generalice — el primer intento quitaba el botón de WhatsApp de la factura sin teléfono; lo pararon `scrum600d` y `scrum1302f`. Se cambió el código, no esos guards.
 
 Mutaciones: catálogo → `tests/scrum2155b-enviar-y-siguiente-paso.test.mjs` (5 en `MUTACIONES_QUE_ME_TUMBAN`, las 5 caen).
 
