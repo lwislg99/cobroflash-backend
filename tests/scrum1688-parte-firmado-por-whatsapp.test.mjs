@@ -20,43 +20,40 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RUTAS = '../dist/modules/jobs/app/routes/partes.routes.js';
 const SERVICIO = '../dist/modules/jobs/domain/parteWhatsApp.service.js';
 
-const RUTA_TS = 'src/modules/jobs/app/routes/partes.routes.ts';
-const SERVICIO_TS = 'src/modules/jobs/domain/parteWhatsApp.service.ts';
-const VISTA_JS = 'public/dashboard/js/parteDetailView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // El disparo que se quitó, puesto otra vez.
-    fichero: RUTA_TS,
+    fichero: 'src/modules/jobs/app/routes/partes.routes.ts',
     de: "      const r = await respuestaTrasFirmaAjena(req, parte.id, puedeFirmarCliente);\n      return res.status(r.code).json(r.body);\n    }\n",
     a: "      const r = await respuestaTrasFirmaAjena(req, parte.id, puedeFirmarCliente);\n      return res.status(r.code).json(r.body);\n    }\n    void sendParteFirmadoWhatsApp({ merchantId: req.merchantId, parte: updated, pdf: async () => generatePartePdf(await datosDelPdf(req.merchantId, updated)) });\n",
     cae: 'firmar un parte no manda NADA',
   },
   {
-    fichero: SERVICIO_TS,
+    fichero: 'src/modules/jobs/domain/parteWhatsApp.service.ts',
     de: "if (filas.some((f) => f.status !== 'queued')) return 'enviado' as const;",
     a: '',
     cae: 'ya enviado: otra pestaña no manda otro',
   },
   {
-    fichero: SERVICIO_TS,
+    fichero: 'src/modules/jobs/domain/parteWhatsApp.service.ts',
     de: "if (filas.some((f) => Date.now() - f.createdAt.getTime() < SIN_CONFIRMAR_MS)) return 'sin_confirmar' as const;",
     a: '',
     cae: 'dos toques a la vez: un solo mensaje',
   },
   {
-    fichero: SERVICIO_TS,
+    fichero: 'src/modules/jobs/domain/parteWhatsApp.service.ts',
     de: "if (r?.desenlace === 'sin_respuesta') return sinConfirmar();",
     a: '',
     cae: 'sin respuesta de Meta: ni plantilla además, ni otro envío detrás',
   },
   {
-    fichero: SERVICIO_TS,
+    fichero: 'src/modules/jobs/domain/parteWhatsApp.service.ts',
     de: 'if (job && parte.customerId != null && job.customerId !== parte.customerId) return null;',
     a: '',
     cae: 'el PDF de un cliente no le llega a otro',
   },
   {
-    fichero: VISTA_JS,
+    fichero: 'public/dashboard/js/parteDetailView.js',
     de: 'if (!si || boton.disabled) return;',
     a: 'if (boton.disabled) return;',
     cae: 'PANTALLA: pulsar no envía',

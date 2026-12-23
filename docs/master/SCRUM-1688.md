@@ -1,7 +1,8 @@
 # SCRUM-1688 — El parte firmado se manda al cliente por WhatsApp desde un botón
 
 **Puesto:** S1 · **Rama:** `scrum-1688-parte-firmado-por-whatsapp` · 23-dic-2026
-**Medido contra:** `origin/main` = `26d4ac4da71e1cdbb84454caf886517ae02f75cb` · 2026-12-23T12:31:24Z (cabecera `Date:` de `gh api -i zen`)
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `9efcb5bf8f2fb05a6c0d2a5ccdda143e9c863cc2` · 2026-12-23T13:01:40Z (cabecera `Date:` de `gh api -i zen`)
 A9: comprobación → `tests/scrum1688-parte-firmado-por-whatsapp.test.mjs`
 Mutaciones: catálogo → `tests/scrum1688-parte-firmado-por-whatsapp.test.mjs`
 
