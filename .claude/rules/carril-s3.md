@@ -8,6 +8,7 @@ paths:
   - "scripts/meta-guard-mutaciones.mjs"
   - "scripts/_censo-gemelo-crudo.mjs"
   - "scripts/censo-accion-del-80.mjs"
+  - "scripts/_runner-con-avance.mjs"
   - "scripts/censo-clics-del-80.mjs"
   - "scripts/trozos-de-la-tanda.mjs"
   - "scripts/_tanda-por-tramos.mjs"

@@ -26,8 +26,27 @@ import { saveQuoteRequestPhoto } from '../../domain/attachment.service';
 import {
   FOTOS_MAX_POR_SOLICITUD, esImagenDeVerdad, esLlaveDeEspera, urgenciaDelCuerpo, vistaDelCliente,
 } from '../../domain/listaDeEspera';
+import { documentNotFoundHtml } from '../../../../core/http/publicNotFound';
+import { zonaDelMerchant } from '../../../../core/zonaDelMerchant';
+import { paginaDeEspera } from './esperaPagina';
+import { ESPERA_JS, cacheDelGuionDeEspera } from './esperaNavegador';
+import { ESPERA_CSS, cacheDelEstiloDeEspera } from './esperaEstilo';
 
 const router = Router();
+
+// La pantalla (SCRUM-2063 ④ · pantalla): el guion y el CSS de la página, servidos desde 'self' con huella
+// (`script-src 'self'`, `style-src 'self'`), como los de la firma del parte. Dos tramos de ruta que no casan
+// con ninguna de las de abajo; `immutable` SOLO con la huella buena.
+router.get('/js/espera.js', (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', cacheDelGuionDeEspera(req.query?.v));
+  return res.send(ESPERA_JS);
+});
+router.get('/css/espera.css', (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/css; charset=utf-8');
+  res.setHeader('Cache-Control', cacheDelEstiloDeEspera(req.query?.v));
+  return res.send(ESPERA_CSS);
+});
 
 // Lectura: la página, sus datos y hasta 10 miniaturas por carga caben de sobra en 60 por minuto.
 const lecturaLimiter = rateLimit({ scope: 'espera_lectura', max: 60, windowMs: 60_000 });
@@ -77,6 +96,34 @@ async function nombreDelNegocio(merchantId: number): Promise<string> {
   const m = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { name: true, legalName: true } });
   return (m?.legalName || m?.name || '').trim();
 }
+
+// GET /espera/:token — la PÁGINA (SCRUM-2063 ④ · pantalla). Lo que pinta es `vistaDelCliente`, la misma
+// que sirve `/datos`: lo que no está ahí no sale. Una llave que no existe y una mal formada dan la misma
+// página de «no disponible» que los demás enlaces públicos (P29), y la mal formada no llega a la base.
+router.get('/:token', lecturaLimiter, async (req: Request, res: Response) => {
+  const noDisponible = () => res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8').send(documentNotFoundHtml());
+  try {
+    const llave = parseToken(req.params.token);
+    const fila = await solicitudDeLaLlave(llave);
+    if (!fila || !esLlaveDeEspera(llave)) return noDisponible();
+    const [negocio, fotos] = await Promise.all([
+      prisma.merchant.findUnique({
+        where: { id: fila.merchantId },
+        select: { name: true, legalName: true, logoUrl: true, whatsappPhone: true, timezone: true },
+      }),
+      prisma.attachment.count({ where: dondeEstanSusFotos(fila.merchantId, fila.id) }),
+    ]);
+    if (!negocio) return noDisponible();
+    const vista = vistaDelCliente(fila, negocio, fotos);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.send(paginaDeEspera(llave, vista, { ...MENSAJES_DE_ESPERA, yaAtendido: yaAtendido(vista.negocio.nombre) }, zonaDelMerchant(negocio)));
+  } catch (err) {
+    console.error('[GET /espera/:token]', err);
+    // Como `/datos`: un fallo se le enseña con el mismo aviso que un enlace roto, pero con su 500.
+    return res.status(500).setHeader('Content-Type', 'text/html; charset=utf-8').send(documentNotFoundHtml());
+  }
+});
 
 // GET /espera/:token/datos — lo que ve el cliente.
 router.get('/:token/datos', lecturaLimiter, async (req: Request, res: Response) => {
