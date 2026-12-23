@@ -1248,6 +1248,11 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         });
         if (!confirmado) return;
       }
+      // SCRUM-1748 (c.22021) · emitir no manda nada, pero fija los datos del cliente: también se pregunta.
+      if (nextAct.kind === 'emitir') {
+        const emitir = typeof window.confirmarEmision === 'function' && await window.confirmarEmision({ junto: cta });
+        if (!emitir) return;
+      }
       cta.disabled = true;
       const orig = cta.textContent;
       cta.textContent = 'Enviando…';
