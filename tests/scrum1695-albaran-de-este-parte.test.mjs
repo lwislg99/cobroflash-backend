@@ -194,7 +194,8 @@ test('SCRUM-1695 · ② 🔴 POST /admin/jobs/:id/albaranes con `parteId`, y lo 
           const obra = await trabajo();
           const p1 = await parte(obra.id); // el elegido: valorado entero
           const pMedias = await parte(obra.id, { lineas: [VALORADAS[0], linea('Latiguillo', 2, null, null)] });
-          const pUltimo = await parte(obra.id, { lineas: [linea('Del último', 1, 1, 21)] });
+          const pGemelo = await parte(obra.id); // las MISMAS líneas que p1, y es otro parte
+          await parte(obra.id, { lineas: [linea('Del último', 1, 1, 21)] });
 
           // Lo que dicen las lecturas ANTES, a la oficina y al técnico.
           const datos = (p) => ({ situacionAlbaran: p.situacionAlbaran, puedeHacerAlbaran: p.puedeHacerAlbaran });
@@ -223,7 +224,7 @@ test('SCRUM-1695 · ② 🔴 POST /admin/jobs/:id/albaranes con `parteId`, y lo 
           const otraVez = await crear(cJefa, obra, pedido);
           assert.deepEqual([otraVez.status, otraVez.id, otraVez.idempotencia], [200, a1.id, 'repetida'], '🔴 el reintento no recibe su albarán');
           // La misma clave con OTRO parte no devuelve el albarán del primero.
-          assert.deepEqual(error(await crear(cJefa, obra, { ...pedido, parteId: pUltimo.id })), [409, 'clave_idempotencia_reutilizada']);
+          assert.deepEqual(error(await crear(cJefa, obra, { ...pedido, parteId: pGemelo.id })), [409, 'clave_idempotencia_reutilizada']);
 
           // Ya en albarán: no hay segundo, y las tres respuestas lo dicen.
           assert.deepEqual(error(await crear(cJefa, obra, { parteId: p1.id })), [409, 'parte_ya_en_albaran']);
