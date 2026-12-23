@@ -75,10 +75,10 @@ export function cuentasDelTap(texto) {
  * El registro de UN tramo, a partir de lo que dejó su proceso. Puro: los tests lo alimentan a mano.
  * `ciegos` no vacío ⇒ el tramo no cuenta como visto en verde (lo decide `resumenDeTramos`).
  */
-export function registroDelTramo({ i, n, ficheros, texto, status, signal, ms, agotado }, declarados = [], entorno = {}) {
+export function registroDelTramo({ i, n, ficheros, texto, status, signal, ms, agotado, tope = TOPE_MS }, declarados = [], entorno = {}) {
   const c = cuentasDelTap(texto);
   const ciegos = [];
-  if (agotado) ciegos.push(`no cupo en ${Math.round(TOPE_MS / 1000)} s: se paró a los ${Math.round(ms / 1000)} s`);
+  if (agotado) ciegos.push(`no cupo en ${Math.round(tope / 1000)} s: se paró a los ${Math.round(ms / 1000)} s`);
   if (signal) ciegos.push(`el proceso murió por la señal ${signal}`);
   if (c.tests == null) ciegos.push(`sin recuento: el TAP no trae «# tests N» (salida ${status})`);
   else {
@@ -205,6 +205,7 @@ export async function correrTramo({ i, n }, ficheros, dirPasada, parar = pararAr
   let fin;
   let ms;
   let agotado = false;
+  const tope = Number(process.env.TANDA_TRAMOS_TOPE_MS) || TOPE_MS; // el que se aplica es el que se dice (SCRUM-1710)
   try {
     const tap = path.join(dirTap, `tramo-${i}.tap`);
     const t0 = Date.now();
@@ -215,7 +216,7 @@ export async function correrTramo({ i, n }, ficheros, dirPasada, parar = pararAr
     // SCRUM-1244e: al parar el árbol, el trabajador puede morir antes que el runner, y éste llega a apuntar
     // `not ok` el fichero que le acabamos de matar. Vale lo escrito ANTES de parar: lo de después lo hicimos nosotros.
     let alParar = null;
-    const reloj = setTimeout(() => { agotado = true; alParar = leerTap(); parar(hijo); }, Number(process.env.TANDA_TRAMOS_TOPE_MS) || TOPE_MS);
+    const reloj = setTimeout(() => { agotado = true; alParar = leerTap(); parar(hijo); }, tope);
     fin = await new Promise((ok) => hijo.on('exit', (status, signal) => ok({ status, signal })));
     clearTimeout(reloj);
     ms = Date.now() - t0;
@@ -225,7 +226,7 @@ export async function correrTramo({ i, n }, ficheros, dirPasada, parar = pararAr
   }
   const { status, signal } = fin;
   const declarados = leerCiegosDeclarados(path.join(RAIZ, 'scripts', '_ciegos-por-entorno-declarados.json'));
-  const r = registroDelTramo({ i, n, ficheros: ficheros.length, texto, status, signal: agotado ? null : signal, ms, agotado },
+  const r = registroDelTramo({ i, n, ficheros: ficheros.length, texto, status, signal: agotado ? null : signal, ms, agotado, tope },
     declarados, { raiz: RAIZ, tmp: path.dirname(path.dirname(dirPasada)) });
   guardarTramo(dirPasada, r);
   console.log(lineaDeLote({ i, n, ficheros: r.ficheros, tests: r.tests, fail: r.fail, ms }));

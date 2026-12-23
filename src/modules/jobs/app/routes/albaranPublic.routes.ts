@@ -121,7 +121,8 @@ function avisoPrivacidad(merchant: { name: string | null; legalName: string | nu
  * Hoy las seis etiquetas son `[PENDIENTE microcopy oficial]` porque nadie las ha aprobado.
  */
 function firmanteCamposHtml(nombrePrecargado: string): string {
-  // La primera opción va vacía y seleccionada: es la que deja el campo sin declarar.
+  // La primera opción va seleccionada y con valor VACÍO: es la que deja el campo sin declarar. Lleva
+  // texto guía (SCRUM-1668 c.21895), que no es una declaración: lo que se envía sigue siendo «» (nada).
   const opciones = firmanteCalidadOpciones()
     .map((o) => `<option value="${esc(o.id)}">${esc(o.etiqueta)}</option>`)
     .join('');
@@ -132,7 +133,7 @@ function firmanteCamposHtml(nombrePrecargado: string): string {
     </div>
     <div class="firmante-campo">
       <label for="firmante-calidad">${esc(ALBARAN_ROTULOS.firmadoPorCalidad)}</label>
-      <select id="firmante-calidad"><option value="" selected></option>${opciones}</select>
+      <select id="firmante-calidad"><option value="" selected>${esc(ALBARAN_ROTULOS.calidadSinElegir)}</option>${opciones}</select>
     </div>
     <div class="firmante-campo" id="firmante-otro-wrap">
       <input id="firmante-otro" type="text" maxlength="${FIRMANTE_OTRO_MAX}" placeholder="${esc(FIRMANTE_CALIDAD_ETIQUETAS[FIRMANTE_CALIDAD_LIBRE])}"/>

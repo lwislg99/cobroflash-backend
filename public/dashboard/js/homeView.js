@@ -654,7 +654,7 @@ function renderHero(data) {
   const inPlay = pendingAmt + awaitingAmt;
 
   const parts = [];
-  if (pendingAmt > 0) parts.push(`${fmtMoney(pendingAmt)} por cobrar (${count} factura${count !== 1 ? "s" : ""})`);
+  if (pendingAmt > 0) parts.push(`${fmtMoney(pendingAmt)} en facturas por cobrar (${count})`);
   if (awaitingAmt > 0) parts.push(`${fmtMoney(awaitingAmt)} esperando el sí (${awaiting} presupuesto${awaiting !== 1 ? "s" : ""})`);
 
   if (inPlay > 0) {

@@ -39,7 +39,7 @@ import { cargarEnvDelEquipo, resumenDeEnv } from './_cargar-env.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { PrismaClient } from '@prisma/client';
+// 🔴 `@prisma/client` NO se importa aquí arriba (SCRUM-1887): se importa abajo, ya elegida la clave.
 import {
   adquirirLock, soltarLock, leerMarcaCruda, parsearLock, parsearContexto, leerComentarioSchema,
   esMarcaDeStaging, tieneSufijoIlegible, formatearDuracion,
@@ -176,6 +176,10 @@ if (!urlStaging) {
   }
 }
 
+// SCRUM-1887 · Prisma se importa AQUÍ y no arriba. Si al generar el cliente había un `.env` en el
+// árbol, importarlo carga ese `.env`; arriba, eso pasaba antes que `cargarEnvDelEquipo()` y le ganaba
+// a `YAQU_ENV_FILE`: el turno se abría sobre la base del árbol y no sobre la declarada.
+const { PrismaClient } = await import('@prisma/client');
 const cliente = new PrismaClient({ datasources: { db: { url: urlStaging } } });
 
 try {

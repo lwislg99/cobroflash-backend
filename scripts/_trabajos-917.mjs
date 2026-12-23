@@ -28,6 +28,7 @@ export function trabajo(id, cliente, o) {
     direccion: null,
     totalAceptado: ref,
     totalCobrado: cobrado,
+    totalFacturado: o.facturado === undefined ? cobrado : o.facturado, // SCRUM-2032: por defecto, lo cobrado va con su factura
     estadoCobro: ref == null ? null : (cobrado <= 0 ? 'Pendiente' : (cobrado >= ref ? 'Pagado' : 'Parcial')),
     importeReferencia: ref,
     customer: { id: 100 + id, name: cliente, phone: null },
@@ -50,12 +51,12 @@ export function trabajo(id, cliente, o) {
 export const TRABAJOS = [
   trabajo(1, 'Ana Cuadro', { status: 'en_curso', fecha: enDias(-1, 9), ref: 590, titulo: 'Cambio de cuadro eléctrico', asignados: [EQUIPO[0]] }),
   trabajo(2, 'Comunidad Los Olivos', { status: 'agendado', fecha: enDias(0, 16, 30), ref: 380, cobrado: 190, titulo: 'Revisión anual del portero', asignados: [EQUIPO[1]] }),
-  trabajo(3, 'Recarga Garaje', { status: 'agendado', fecha: enDias(2, 8), ref: 970.23, cobrado: 291.07 }),
+  trabajo(3, 'Recarga Garaje', { status: 'agendado', fecha: enDias(2, 8), ref: 970.23, cobrado: 291.07, facturado: 970.23 }),
   trabajo(4, 'Lucía Romero', { status: 'pendiente_agendar', ref: 590 }),
   trabajo(5, 'QA Cinco', { status: 'pendiente_agendar', ref: 417.45 }),
   trabajo(6, 'Taller Hnos. Vega', { status: 'pendiente_agendar', titulo: 'Urgencia: sin luz en nave' }),
   trabajo(7, 'Cliente Electricista', { status: 'terminado', fecha: enDias(-7, 10), ref: 539.05, cobrado: 628.6 }),
-  trabajo(8, 'Bar El Puerto', { status: 'terminado', fecha: enDias(-6, 12), ref: 1240, cobrado: 500, resto: 740, titulo: 'Cámara frigorífica', asignados: [EQUIPO[0], EQUIPO[1]] }),
+  trabajo(8, 'Bar El Puerto', { status: 'terminado', fecha: enDias(-6, 12), ref: 1240, cobrado: 500, facturado: 800, resto: 740, titulo: 'Cámara frigorífica', asignados: [EQUIPO[0], EQUIPO[1]] }),
   trabajo(9, 'Inmobiliaria Sur', { status: 'terminado', fecha: enDias(-9, 9, 30) }),
   trabajo(10, 'Hotel Arenal', { status: 'agendado', fecha: enDias(11, 9), ref: 2150 }),
   trabajo(11, 'Pilar Ibáñez', { status: 'cerrado', fecha: enDias(-20, 11), ref: 145, cobrado: 145 }),
