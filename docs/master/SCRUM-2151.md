@@ -160,3 +160,18 @@ pudo ABRIR una conexión. Es la primera ráfaga del fichero, con el cliente reci
 **Arreglo, solo en la prueba:** se abren las conexiones antes de la ráfaga y ahí, y solo ahí, se reintenta ese fallo, cinco
 veces como mucho. Lo exigido no baja: siguen siendo 12 a la vez, entran 5 y en la base hay 200. Sin el turno por empresa
 el caso cae (entran 12). Medido en Windows, con el Postgres 16 local; en el CI no se ha visto.
+
+## 2151e · El campo de estado nuevo entra en el cotejo del máster (S1, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `56788778e531ebb19818452b6bd420cd7ae48309` · 2026-12-23T20:25:00Z
+A9: comprobación → `tests/scrum1537-los-dos-cotejos.test.mjs`
+
+El CI cayó en `scrum1537` (run 51424486110): `ConexionIa.estado` es un campo de estado y `cotejo-once` no lo tenía en su
+tabla. Entra con sus dos escritores y con `master: null`, igual que `VfSubmission.status`: sale `ESTADO_SIN_MAQUINA_EN_EL_MASTER`.
+`columnas` pasa de flecha a `function` porque el instrumento solo lee funciones declaradas; hace lo mismo.
+
+**Pendiente, y es cambio de máster:** que la Parte L nombre `ConexionIa.estado` (`activa`, `rechazada`).
+
+**Constancia del ALTER:** job 158901188695, 2026-12-23T20:10:54Z, salida 0: «no le falta ninguna de las 628 columnas
+preguntadas». La lista que envía, sacada con `esperadasDelDatamodel` en esta rama, tiene 628 e incluye las 9 de
+`conexiones_ia` y las 11 de `usos_ia`.

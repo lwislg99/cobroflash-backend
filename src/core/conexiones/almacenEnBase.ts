@@ -40,7 +40,9 @@ export interface ConexionesEnBase extends AlmacenDeConexiones {
   borrar(merchantId: number): Promise<void>;
 }
 
-const columnas = (c: DatosDeConexion) => ({ ...c, estado: 'activa', pagoDeclaradoAt: c.origen === 'propia' ? new Date() : null });
+function columnas(c: DatosDeConexion) {
+  return { ...c, estado: 'activa', pagoDeclaradoAt: c.origen === 'propia' ? new Date() : null };
+}
 
 export function conexionesEnBase(db: Base): ConexionesEnBase {
   return {

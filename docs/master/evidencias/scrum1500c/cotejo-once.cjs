@@ -125,6 +125,13 @@ const ONCE = [
       { tipo: 'consts', fichero: 'src/modules/fiscal/plazos/plazos.ts', nombres: ['ESTADO_LLEVADO_ASESOR'] },
     ],
     master: { ancla: /\*\*FiscalPlazoEstado\.estado:\*\* `/, lista: /\*\*FiscalPlazoEstado\.estado:\*\* `([^`]+)`/ } },
+  { campo: 'ConexionIa.estado',
+    // SCRUM-2151 · la Parte L no lo nombra todavía: sale ESTADO_SIN_MAQUINA_EN_EL_MASTER, como VfSubmission.status.
+    fuentes: [
+      { tipo: 'prisma', delegado: 'conexionIa' },
+      { tipo: 'fabrica', fichero: 'src/core/conexiones/almacenEnBase.ts', funcion: 'columnas', propiedad: 'estado' },
+    ],
+    master: null },
 ];
 
 // CONTROLES. Viajan en cada pasada. Los de CERO no pueden salir «coincide»; el POSITIVO tiene que.
