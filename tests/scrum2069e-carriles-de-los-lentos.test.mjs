@@ -21,8 +21,8 @@ const PARTES = [1, 2, 3, 4, 5];
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: '.github/workflows/ci.yml',
-    de: "'b')) || format('lento-meta-{0}-run-{1}', matrix.parte, github.run_id) }}\n      queue: max\n",
-    a: "'b')) || format('lento-meta-{0}-run-{1}', matrix.parte, github.run_id) }}\n",
+    de: "'b') || format('lento-meta-{0}-run-{1}', matrix.parte, github.run_id) }}\n      queue: max\n",
+    a: "'b') || format('lento-meta-{0}-run-{1}', matrix.parte, github.run_id) }}\n",
     cae: 'SCRUM-2069e · ningún lento se pierde: la cola es la larga y nadie cancela' },
   { fichero: '.github/workflows/ci.yml',
     de: "|| format('lento-trinquete-run-{0}', github.run_id) }}",
