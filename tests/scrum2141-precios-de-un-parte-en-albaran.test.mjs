@@ -27,7 +27,7 @@ const router = modRutas.default?.stack ? modRutas.default : modRutas.default?.de
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/jobs/domain/parteTrabajo.ts', de: "  if (enAlbaran) return { ok: false, motivo: 'en_albaran' };\n", a: '', cae: 'SCRUM-2141 · ① 🔴 un parte en un albarán no deja editar precios, y dice por qué' },
   { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: '      if (!precios.ok) {', a: '      if (false) {', cae: 'SCRUM-2141 · ③ 🔴 PATCH de precios sobre un parte en un albarán → 409, sin escribir' },
-  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'return partes.map((p) => ({ ...p, enAlbaran: conAlbaran.has(p.id) }));', a: 'return partes;', cae: 'SCRUM-2141 · ② 🔴 el parte, su vista de oficina y las dos listas lo dicen cerrado por `en_albaran`' },
+  { fichero: 'src/modules/jobs/app/routes/partes.routes.ts', de: 'return partes.map((p) => ({ ...p, enAlbaran: conAlbaran.has(p.id) }));', a: 'return partes;', cae: 'SCRUM-2141 · ② 🔴 el parte, su vista de oficina y la lista lo dicen cerrado por `en_albaran`; «Partes por valorar» no lo enseña' },
   { fichero: 'public/dashboard/js/parteOficinaView.js', de: 'if (!editable && !enAlbaran) {', a: 'if (!editable) {', cae: 'SCRUM-2141 · ④ 🔴 pantalla · en un albarán: sin «Guardar precios», casillas cerradas y sin decir que está facturado' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (!(firmadoYSinFacturar(parte) || firmadoEnAlbaran(parte)) || !tieneTrabajo(parte)) return null;', a: 'if (!firmadoYSinFacturar(parte) || !tieneTrabajo(parte)) return null;', cae: 'SCRUM-2141 · ⑤ control · el parte en un albarán sigue dando para un presupuesto; el facturado, no' },
 ];
@@ -97,20 +97,26 @@ test('SCRUM-2141 · ① control · sin albarán decide como siempre, y facturado
 });
 
 // ── ② LO QUE SALE POR EL CABLE ───────────────────────────────────────────────────────────────────────
-const LISTAS = [['/', 'partes'], ['/oficina/pendientes', 'pendientes']];
+// SCRUM-2143 · «Partes por valorar» ya no enseña el parte que está en un albarán (decisión del orquestador en su ticket).
+// La última cifra son las lecturas de albaranes de la petición: fijas, sean cuantos sean los partes. Ésa hace dos, la
+// que marca cada parte (SCRUM-2141) y la que lo quita de la lista (SCRUM-2143).
+const LISTAS = [
+  ['/', 'partes', [[12, false], [13, true], [14, true]], 1],
+  ['/oficina/pendientes', 'pendientes', [[13, true], [14, true]], 2],
+];
 
-test('SCRUM-2141 · ② 🔴 el parte, su vista de oficina y las dos listas lo dicen cerrado por `en_albaran`', async () => {
+test('SCRUM-2141 · ② 🔴 el parte, su vista de oficina y la lista lo dicen cerrado por `en_albaran`; «Partes por valorar» no lo enseña', async () => {
   for (const ruta of ['/:id', '/:id/oficina']) {
     const { status, body } = await pedir(ruta, parte(12), { conAlbaran: [12] });
     assert.equal(status, 200, `🔴 CIEGO: GET ${ruta} → ${status}`);
     assert.equal(body.situacionAlbaran, 'en_albaran', '🔴 CIEGO: el doble no lo da en un albarán');
     assert.deepEqual(body.puedeEditarPrecios, EN_ALBARAN, `🔴 GET ${ruta} dice que un parte en un albarán deja editar precios`);
   }
-  for (const [ruta, clave] of LISTAS) {
-    const r = await pedir(ruta, parte(12), { lista: [parte(12), parte(13)], conAlbaran: [12] });
-    assert.deepEqual(r.body[clave]?.map((x) => [x.id, x.puedeEditarPrecios.ok]), [[12, false], [13, true]], `🔴 GET ${ruta}`);
-    assert.equal(r.preguntas.length, 1, `🔴 GET ${ruta} pregunta por los albaranes parte a parte`);
-    assert.equal(r.preguntas[0].merchantId, MERCHANT, '🔴 regla 2: la pregunta no lleva el merchant');
+  for (const [ruta, clave, esperado, lecturas] of LISTAS) {
+    const r = await pedir(ruta, parte(12), { lista: [parte(12), parte(13), parte(14)], conAlbaran: [12] });
+    assert.deepEqual(r.body[clave]?.map((x) => [x.id, x.puedeEditarPrecios.ok]), esperado, `🔴 GET ${ruta}`);
+    assert.equal(r.preguntas.length, lecturas, `🔴 GET ${ruta} pregunta por los albaranes parte a parte`);
+    assert.ok(r.preguntas.every((q) => q.merchantId === MERCHANT), '🔴 regla 2: la pregunta no lleva el merchant');
   }
 });
 
