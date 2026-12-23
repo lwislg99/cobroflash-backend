@@ -4556,6 +4556,13 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 }
 @media (min-width: 560px) { .parte-datos { grid-template-columns: 1fr 1fr; } }
 
+/* SCRUM-2146 · «Técnicos» se elige del equipo: las filas son las de «Quién lo ejecuta» (.job-asignados-*).
+   Lista y hueco van uno DEBAJO del otro a cualquier ancho: son una sola respuesta, no dos campos. */
+.parte-tecnicos { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.parte-tecnicos .job-asignados-lista { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+.parte-tecnicos .job-asignados-fila { padding: 0; }
+.parte-tecnicos .job-asignados-nombre { min-width: 0; overflow-wrap: anywhere; }
+.parte-tecnicos + .parte-campo { grid-column: 1 / -1; }
 .parte-campo { display: block; }
 .parte-campo-rotulo {
   display: block;
