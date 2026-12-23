@@ -3159,6 +3159,7 @@ descWrapper.appendChild(descLabel);
       const enBlanco =
         !line.conceptInput.value.trim() && !String(line.priceInput.value || "").trim();
       line.totalCell.textContent = enBlanco ? "—" : fmtMoneyEs(lineBase + lineVat, cur);
+      line.totalLabel.textContent = rotuloDelTotal(lineVat); // SCRUM-2033
       line.row.classList.toggle("quote-line--vacia", enBlanco);
       filasParaApartados.push({ total: lineBase + lineVat, vatPerc: safeVat, enBlanco });
 
@@ -3387,9 +3388,10 @@ descWrapper.appendChild(descLabel);
         // (`cant × precio × (1 + IVA)`): 241,52 € con un 15 % puesto, mientras la fila del editor
         // decía 205,29 €. Ahora es la misma cuenta que la fila del editor. El precio de la columna
         // «Precio» sigue siendo el escrito, igual que en el editor.
-        const totalLine = window.quoteDescuentos.importeDeLinea(
+        const importe = window.quoteDescuentos.importeDeLinea(
           safeQty, finalPrice, line.dtoInput && line.dtoInput.value, safeVat / 100
-        ).total;
+        );
+        const totalLine = importe.total;
 
         return {
           concept,
@@ -3398,6 +3400,7 @@ descWrapper.appendChild(descLabel);
           description: (line.descInput && line.descInput.value) || "",
           qty: safeQty,
           price: finalPrice,
+          cuota: importe.cuota,
           vatPerc: safeVat,
           totalLine,
         };
@@ -3563,7 +3566,9 @@ descWrapper.appendChild(descLabel);
 
     const ptHead = document.createElement("thead");
     const ptr = document.createElement("tr");
-    ["Concepto", "Cant.", "Precio", "Total"].forEach((h) => {
+    // SCRUM-2033 · la columna lo dice en cuanto UNA línea lleva IVA (firma c.24151).
+    const mayorCuota = Math.max(0, ...previewLines.map((l) => l.cuota));
+    ["Concepto", "Cant.", "Precio", rotuloDelTotal(mayorCuota)].forEach((h) => {
       const th = document.createElement("th");
       th.textContent = h;
       ptr.appendChild(th);
@@ -4368,6 +4373,15 @@ conceptInput.addEventListener("input", () => {
     try { line.vatInput.focus({ preventScroll: true }); } catch (_e) {}
   }
 
+  /**
+   * SCRUM-2033 · el importe de cada línea lleva el IVA dentro y el rótulo lo DICE (texto firmado,
+   * c.24151). Solo si hay cuota, la condición de SCRUM-1431: al 0 %, en un suplido o en un renglón
+   * en blanco no hay IVA que incluir y sigue siendo «Total».
+   */
+  function rotuloDelTotal(cuota) {
+    return Math.round(cuota * 100) > 0 ? "Total · IVA incluido" : "Total";
+  }
+
   function campoLinea(etiqueta, clase) {
     const wrap = document.createElement("label");
     wrap.className = "quote-line__field " + clase;
@@ -4781,6 +4795,7 @@ conceptInput.dataset.pfProductId = ""; // vacío = "manual"
     totalTd.className = "quote-line__total";
     totalTd.textContent = "0.00";
     const totalWrap = campoLinea("Total", "quote-line__totalwrap");
+    const totalLabel = totalWrap.firstChild; // SCRUM-2033: lo escribe `recalcTotals`, con la cuota delante
     totalWrap.appendChild(totalTd);
 
     const actionsTd = document.createElement("div");
@@ -4990,6 +5005,7 @@ conceptInput.dataset.pfProductId = ""; // vacío = "manual"
       // payload y el borrador, igual que `costeInput`.
       dtoInput,
       totalCell: totalTd,
+      totalLabel,
             // SCRUM-139 F4 — dónde viven margen e IVA y quién abre su hoja. Las claves de arriba
       // NO cambia: `vatInput` sigue siendo el mismo elemento.
       ajustesCampos,
