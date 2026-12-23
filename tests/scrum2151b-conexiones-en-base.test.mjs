@@ -72,6 +72,21 @@ const CIERRE = { modelo: null, tokensEntrada: null, tokensSalida: null };
 const DICIEMBRE = () => new Date('2026-12-23T12:00:00Z');
 const ENERO = () => new Date('2027-01-02T12:00:00Z');
 
+/**
+ * Abre las conexiones ANTES de la ráfaga. Abrir doce de golpe falla a veces en el Postgres local (P1001, «Can't
+ * reach database server»): 4 de 161 ráfagas sin nada del producto, 0 de 121 con ellas ya abiertas. Sólo se
+ * reintenta ese fallo, sólo aquí y cinco veces: en la ráfaga que se mide, cualquier error tumba el caso.
+ */
+const abrirConexiones = async (prisma, cuantas) => {
+  for (let intento = 1; ; intento += 1) {
+    const r = await Promise.allSettled(Array.from({ length: cuantas }, () => prisma.$queryRaw`SELECT pg_sleep(0.05)::text`));
+    const fallos = r.filter((x) => x.status === 'rejected').map((x) => x.reason);
+    if (fallos.length === 0) return;
+    const deApertura = fallos.every((e) => /Can't reach database server/.test(e.message));
+    if (!deApertura || intento === 5) throw fallos[0];
+  }
+};
+
 // ── ① El tope ───────────────────────────────────────────────────────────────────────────────
 test('SCRUM-2151b · POSTGRES · con 195 usos y 12 pulsaciones a la vez entran 5, ni una más',
   { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
@@ -79,6 +94,7 @@ test('SCRUM-2151b · POSTGRES · con 195 usos y 12 pulsaciones a la vez entran 5
   await conEmpresa(prisma, 'tope', async (m) => {
     const libro = libroEnBase(prisma, DICIEMBRE);
     await prisma.usoIa.createMany({ data: Array.from({ length: 195 }, () => ({ merchantId: m.id, origen: 'incluida', proveedor: 'gemini', tarea: 't', mes: '2026-12', resultado: 'ok' })) });
+    await abrirConexiones(prisma, 12);
     const r = await Promise.all(Array.from({ length: 12 }, () => libro.reservar(uso(m.id))));
     assert.equal(r.filter((id) => id !== null).length, 5);
     assert.equal(await prisma.usoIa.count({ where: { merchantId: m.id } }), 200, 'en la base, 200 justos');

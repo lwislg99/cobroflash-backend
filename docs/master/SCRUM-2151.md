@@ -141,3 +141,22 @@ de arriba («Al suprimir, la conexión va lo primero») se lee con este cambio. 
 **Si las tablas no estuvieran en producción,** la versión nueva no arrancaría (`assertSchemaSinDeriva`, `src/index.ts`): Railway
 dejaría la de antes, y ningún despliegue posterior entraría. Por eso el PR nace en borrador y no se arma hasta que el job
 «constancia del ALTER» conteste 0 con `conexiones_ia` y `usos_ia` entre lo comparado.
+
+## 2151d · La caída suelta de la prueba con base: era la prueba (S1, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `56788778e531ebb19818452b6bd420cd7ae48309` · 2026-12-23T20:01:14Z
+A9: comprobación → `docs/master/evidencias/SCRUM-2151b/rafaga.cjs`
+Mutaciones: catálogo → `tests/scrum2151b-conexiones-en-base.test.mjs`
+
+La prueba con base caía de vez en cuando (1 de 18) sin que se supiera el caso. Guardando la salida de cada pasada cayó 1
+de 40: «con 195 usos y 12 pulsaciones a la vez», con `Can't reach database server` a los 0,4 s. No era el tope: no se
+pudo ABRIR una conexión. Es la primera ráfaga del fichero, con el cliente recién creado.
+
+| 12 consultas a la vez, sin nada del producto (`rafaga.cjs`, 40 s) | ráfagas | con fallo |
+|---|---|---|
+| cliente recién creado | 161 | 4 (todas P1001) |
+| con las conexiones ya abiertas | 121 | 0 |
+
+**Arreglo, solo en la prueba:** se abren las conexiones antes de la ráfaga y ahí, y solo ahí, se reintenta ese fallo, cinco
+veces como mucho. Lo exigido no baja: siguen siendo 12 a la vez, entran 5 y en la base hay 200. Sin el turno por empresa
+el caso cae (entran 12). Medido en Windows, con el Postgres 16 local; en el CI no se ha visto.
