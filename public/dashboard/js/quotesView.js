@@ -3771,6 +3771,10 @@ tr.appendChild(tdConcept);
     let box = null;
     let timer = null;
     let lastQ = "";
+    // SCRUM-2164 · solo pinta la búsqueda VIGENTE. Salir del campo o cambiar el texto la caducan: si no,
+    // su respuesta reabría el recuadro encima de Cantidad y Precio, o pisaba la de otra más nueva.
+    let vigente = 0;
+    const olvidarBusqueda = () => { vigente += 1; clearTimeout(timer); };
     let suppressOpenOnce = false;
     let activeIndex = -1;
     let isOpen = false;
@@ -4140,6 +4144,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
 
     async function onInput() {
       console.log('[autocomplete] input:', conceptInput.value, 'merchant:', currentMerchant && currentMerchant.id);
+      olvidarBusqueda(); // el texto ha cambiado
       if (suppressOpenOnce) return;
 
       const q = (conceptInput.value || "").trim();
@@ -4159,7 +4164,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
 
       placeBox();
 
-      clearTimeout(timer);
+      const esta = vigente;
       timer = setTimeout(async () => {
         try {
           // evita pintar resultados viejos
@@ -4176,6 +4181,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
           renderLoading();
           const items = await fetchItems(qNow);
           cache.set(key, items);
+          if (esta !== vigente) return;
           if (!items || items.length === 0) {
             renderEmpty("Sin resultados");
             return;
@@ -4185,7 +4191,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
 
           
         } catch (_e) {
-          hide();
+          if (esta === vigente) hide();
         }
       }, 150);
     }
@@ -4209,6 +4215,7 @@ conceptInput.addEventListener("input", () => {
     conceptInput.addEventListener("focus", onInput);
 
     conceptInput.addEventListener("blur", () => {
+      olvidarBusqueda(); // al salir del campo
       // pequeño delay para permitir seleccionar con mouse
       setTimeout(() => hide(), 120);
     });
