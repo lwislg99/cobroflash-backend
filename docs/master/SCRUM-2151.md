@@ -85,8 +85,7 @@ Medido antes de arreglarlo: salía por dos sitios que nadie habría tocado.
   quedara tope. Ahora espera hasta 10 s.
 - **Defecto anterior, visto de paso y sin tocar:** la supresión (RGPD) escribe el mismo texto en `merchants.email`, que es
   único. La segunda empresa que se suprimiera daría 500. Está apagada (`MERCHANT_DELETE_ENABLED`), sin víctima hoy.
-- Un uso que se queda en `reservado` porque el servidor se cae a mitad sigue contando ese mes. Es a favor del tope y no hay
-  barrido que lo suelte.
+- ~~Un uso que se queda en `reservado` porque el servidor se cae a mitad sigue contando ese mes.~~ Arreglado en 2151c.
 
 ## Aceptación
 
@@ -98,3 +97,30 @@ Medido antes de arreglarlo: salía por dos sitios que nadie habría tocado.
 | Borrar las filas al borrar la empresa | el mismo fichero, bloque ④ |
 | La clave cifrada no sale en la exportación ni en la copia | el mismo fichero, bloque ⑤ |
 | Comprobado en yaqu.app con +qa | NO HECHO → el orquestador, cuando estén las tablas y la clave maestra |
+
+# SCRUM-2151c — Los arreglos de la revisión
+
+**Puesto:** S1 · **Rama:** `scrum-2151-conexiones-ia-servidor` · 23-dic-2026
+**Medido contra:** `origin/main` = `11492e608a215911d864d5948315fc12938129c3` · 2026-12-23T15:49:33Z
+A9: comprobación → `tests/scrum2151b-conexiones-en-base.test.mjs`
+Mutaciones: catálogo → `tests/scrum2151-cada-empresa-su-ia.test.mjs`
+Mutaciones: una vez → `docs/master/evidencias/SCRUM-2151b/mutar-2151b.mjs`
+
+Revisión de `91fb11080` encargada por el orquestador. Los cinco puntos y el del JSON eran ciertos.
+
+1. **Reserva huérfana.** Cuentan los `ok` y los `reservado` de menos de 5 minutos, al reservar y en `usadosEsteMes`.
+2. **Un PUT lento resucitaba la clave.** `guardarSiSigueIgual` comprueba en una transacción corta que la empresa existe y
+   que la conexión es la de antes de llamar a Google. Si no, no guarda y contesta 409 `conexion_cambiada` (código nuevo).
+3. **Al suprimir, la conexión va lo primero**, antes de anonimizar nada: sin clave y en `rechazada`, también la incluida. La
+   revisión pedía BORRAR la fila; `scrum497` prohíbe que la supresión borre filas y un guard no se relaja (regla 41). El
+   efecto pedido es el mismo: si falla otro paso, la clave ya no está y la incluida está apagada.
+4. **600 intentos al mes** por empresa en la incluida, contando los fallidos; después, `intentos_agotados` y no se llama.
+   Decisión del orquestador (SCRUM-1656 c.21978). Los 200 usos no cambian.
+5. **JSON roto.** El mensaje del parser cita un trozo de lo recibido, y aquí lo recibido es una clave. En
+   `/admin/conexion-ia` se contesta `invalid_json` a secas; las demás rutas, como estaban.
+
+## Límites que quedan
+
+- `conexiones_ia` no tiene clave ajena a `merchants`. Si la empresa se está borrando y no tenía conexión, una clave
+  guardada justo entre los dos pasos quedaría suelta. El borrado está apagado (`MERCHANT_DELETE_ENABLED`).
+- Un intento puede ser más de una petición a Google: si un modelo falla de forma pasajera, se prueba el de respaldo.

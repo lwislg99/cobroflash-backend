@@ -53,12 +53,15 @@ router.put('/', conCuidado('guardar', async (req, res) => {
     return res.json(await vista(req.merchantId));
   }
   if (origen !== 'propia') return res.status(400).json({ error: 'origen_desconocido' });
+  const antes = await conexiones.leer(req.merchantId);
   const lista = await prepararClave({
     maestras: leerMaestras(config.CONEXIONES_CLAVE_MAESTRA, config.CONEXIONES_CLAVE_MAESTRA_ANTERIOR),
     proveedor: proveedorGemini, merchantId: req.merchantId, clave, esDePago,
   });
   if (!lista.ok) return res.status(ESTADO_HTTP[lista.motivo] ?? 503).json({ error: lista.motivo });
-  await conexiones.guardar(req.merchantId, { origen, proveedor: proveedorGemini.id, claveCifrada: lista.claveCifrada });
+  // Probar la clave tarda: si entretanto la quitaron, la cambiaron o se borró la empresa, no se resucita.
+  const guardada = await conexiones.guardarSiSigueIgual(req.merchantId, antes, { origen, proveedor: proveedorGemini.id, claveCifrada: lista.claveCifrada });
+  if (!guardada) return res.status(409).json({ error: 'conexion_cambiada' });
   return res.json(await vista(req.merchantId));
 }));
 

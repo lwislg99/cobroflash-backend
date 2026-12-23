@@ -18,6 +18,7 @@ export type CodigoDeIa =
   | 'respuesta_vacia'
   | 'error_proveedor'
   | 'tope_alcanzado'      // el nuestro, en la incluida
+  | 'intentos_agotados'   // el nuestro, en la incluida: demasiados intentos este mes, contando los fallidos
   | 'sin_registro';       // no se pudo apuntar el uso: no se llama
 
 export class ErrorDeIa extends Error {

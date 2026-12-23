@@ -60,7 +60,7 @@ const cargar = async () => ({
 after(async () => { if (CON_BASE) await (await cargar()).prisma.$disconnect(); });
 
 const conEmpresa = (prisma, que, fn) => withMerchant(prisma, { name: `QA 2151 ${que}`, email: `qa-2151-${crypto.randomUUID()}@test.local` }, fn);
-const uso = (merchantId, extra = {}) => ({ merchantId, origen: 'incluida', proveedor: 'gemini', tarea: 'gasto.leer_ticket', tope: 200, ...extra });
+const uso = (merchantId, extra = {}) => ({ merchantId, origen: 'incluida', proveedor: 'gemini', tarea: 'gasto.leer_ticket', tope: 200, topeDeIntentos: 600, ...extra });
 const CIERRE = { modelo: null, tokensEntrada: null, tokensSalida: null };
 const DICIEMBRE = () => new Date('2026-12-23T12:00:00Z');
 const ENERO = () => new Date('2027-01-02T12:00:00Z');
@@ -140,6 +140,59 @@ test('SCRUM-2151b · POSTGRES · el fallido no cuenta, el reservado sí; ni otro
   }));
 });
 
+test('SCRUM-2151b · POSTGRES · una reserva sin cerrar deja de contar a los 5 minutos; una reciente sí cuenta',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
+  const { prisma, libroEnBase } = await cargar();
+  await conEmpresa(prisma, 'huérfana', async (a) => {
+    const cero = DICIEMBRE().getTime();
+    const a_los = (min) => libroEnBase(prisma, () => new Date(cero + min * 60_000));
+    assert.notEqual(await a_los(0).reservar(uso(a.id, { tope: 1 })), null);
+    assert.equal(await a_los(4).usadosEsteMes(a.id), 1, 'a los 4 minutos puede seguir en marcha');
+    assert.equal(await a_los(4).reservar(uso(a.id, { tope: 1 })), null);
+    assert.equal(await a_los(6).usadosEsteMes(a.id), 0, 'la reserva huérfana gasta tope');
+    const nueva = await a_los(6).reservar(uso(a.id, { tope: 1 }));
+    assert.notEqual(nueva, null);
+    await a_los(6).cerrar(a.id, nueva, { resultado: 'ok', ...CIERRE });
+    assert.equal(await a_los(60).usadosEsteMes(a.id), 1, 'un uso bueno cuenta todo el mes');
+  });
+});
+
+test('SCRUM-2151b · POSTGRES · los intentos cuentan los fallidos y cortan aunque quede tope, sin apuntar nada',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
+  const { prisma, libroEnBase } = await cargar();
+  await conEmpresa(prisma, 'intentos A', (a) => conEmpresa(prisma, 'intentos B', async (b) => {
+    const libro = libroEnBase(prisma, DICIEMBRE);
+    for (let i = 0; i < 3; i += 1) await libro.cerrar(a.id, await libro.reservar(uso(a.id, { topeDeIntentos: 3 })), { resultado: 'fallo', ...CIERRE });
+    assert.equal(await libro.usadosEsteMes(a.id), 0, 'control: el tope de usos está entero');
+    await assert.rejects(libro.reservar(uso(a.id, { topeDeIntentos: 3 })), (e) => e.codigo === 'intentos_agotados');
+    assert.equal(await prisma.usoIa.count({ where: { merchantId: a.id } }), 3, 'el cuarto no se apunta');
+    assert.notEqual(await libro.reservar(uso(b.id, { topeDeIntentos: 3 })), null, 'B tiene los suyos');
+    assert.notEqual(await libroEnBase(prisma, ENERO).reservar(uso(a.id, { topeDeIntentos: 3 })), null, 'en enero vuelve a empezar');
+  }));
+});
+
+test('SCRUM-2151b · POSTGRES · guardar una clave que tardó: si la conexión cambió o la empresa no está, no se guarda',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
+  const { prisma, conexionesEnBase } = await cargar();
+  const almacen = conexionesEnBase(prisma);
+  const propia = (claveCifrada) => ({ origen: 'propia', proveedor: 'gemini', claveCifrada });
+  await conEmpresa(prisma, 'lenta', async (a) => {
+    assert.equal(await almacen.guardarSiSigueIgual(a.id, null, propia('v1.uno')), true, 'control: sin conexión y sin cambios, se guarda');
+    const antes = await almacen.leer(a.id);
+    assert.equal(await almacen.guardarSiSigueIgual(a.id, null, propia('v1.dos')), false, 'otra pestaña puso una mientras tanto');
+    assert.equal(await almacen.guardarSiSigueIgual(a.id, antes, propia('v1.dos')), true, 'control: con conexión y sin cambios, la sustituye');
+    assert.equal(await almacen.guardarSiSigueIgual(a.id, antes, propia('v1.tres')), false, 'la cambiaron');
+    const ultima = await almacen.leer(a.id);
+    assert.equal(ultima.claveCifrada, 'v1.dos');
+    await almacen.borrar(a.id);
+    assert.equal(await almacen.guardarSiSigueIgual(a.id, ultima, propia('v1.dos')), false, 'la quitaron');
+    assert.equal(await almacen.leer(a.id), null, 'una clave quitada ha resucitado');
+  });
+  const NO_EXISTE = 2_000_000_000;
+  assert.equal(await almacen.guardarSiSigueIgual(NO_EXISTE, null, propia('v1.x')), false);
+  assert.equal(await almacen.leer(NO_EXISTE), null, 'queda una clave sin empresa');
+});
+
 test('SCRUM-2151b · POSTGRES · el mes es el de la empresa: a las 23:30Z del 31 en Madrid ya es enero',
   { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma, libroEnBase } = await cargar();
@@ -195,7 +248,7 @@ const pedir = (base, metodo, cookie, cuerpo) => new Promise((ok, mal) => {
 
 test('SCRUM-2151b · POSTGRES · conectar, ver y quitar: la clave entra y no sale, y el técnico no entra',
   { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
-  const { prisma } = await cargar();
+  const { prisma, conexionesEnBase } = await cargar();
   const { app } = await import('../dist/app.js');
   const server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
@@ -257,6 +310,12 @@ test('SCRUM-2151b · POSTGRES · conectar, ver y quitar: la clave entra y no sal
       await ir('DELETE', adminB);
       assert.equal((await ir('GET', adminA)).json.conectada, true, 'B no quita la de A');
 
+      // Mientras el proveedor contesta, otra pestaña la quita: la clave no vuelve.
+      contesta = async () => { await conexionesEnBase(prisma).borrar(a.id); return new Response('{"models":[]}', { status: 200 }); };
+      assert.deepEqual(await ir('PUT', adminA, { origen: 'propia', clave: CLAVE, esDePago: true }), { status: 409, json: { error: 'conexion_cambiada' } });
+      assert.equal(await prisma.conexionIa.count({ where: { merchantId: a.id } }), 0, 'una clave quitada ha resucitado');
+      contesta = () => new Response('{"models":[]}', { status: 200 });
+
       const incluida = await ir('PUT', adminA, { origen: 'incluida' });
       assert.deepEqual([incluida.json.origen, incluida.json.usos], ['incluida', { usados: 0, tope: 200 }]);
       assert.equal((await prisma.conexionIa.findUnique({ where: { merchantId: a.id } })).claveCifrada, null, 'al pasar a la incluida, la suya se va');
@@ -296,8 +355,19 @@ test('SCRUM-2151b · POSTGRES · borrar o suprimir una empresa se lleva su clave
     const sinSuFila = new Proxy(prisma, { get: (p, k) => (k === 'merchant' ? { updateMany: async () => ({ count: 1 }) } : p[k]) });
     const r = await suprimirMerchant({ merchantId: b.id, actor: { tipo: 'sistema' }, db: sinSuFila });
     assert.equal(r.ok, true, r.motivo);
-    // La supresión redacta y no borra filas (SCRUM-497): lo que no puede quedar es la clave.
-    assert.doesNotMatch((await conexionesEnBase(prisma).leer(b.id)).claveCifrada, /v1\./);
+    // La supresión redacta y no borra filas (SCRUM-497): lo que no puede quedar es la clave, ni encendida.
+    const deB = await conexionesEnBase(prisma).leer(b.id);
+    assert.notEqual(deB.claveCifrada, `v1.${b.id}`);
+    assert.notEqual(deB.estado, 'activa');
+
+    // Si otro paso falla, la clave ya no está: la incluida tampoco sigue encendida.
+    for (const c_ of [{ origen: 'propia', proveedor: 'gemini', claveCifrada: `v1.otra.${b.id}` }, { origen: 'incluida', proveedor: 'gemini', claveCifrada: null }]) {
+      await conexionesEnBase(prisma).guardar(b.id, c_);
+      const roto = new Proxy(prisma, { get: (p, k) => (k === 'customer' ? { updateMany: async () => { throw new Error('paso roto'); } } : k === 'merchant' ? { updateMany: async () => ({ count: 1 }) } : p[k]) });
+      await assert.rejects(suprimirMerchant({ merchantId: b.id, actor: { tipo: 'sistema' }, db: roto }), /paso roto/);
+      const queda = await conexionesEnBase(prisma).leer(b.id);
+      assert.deepEqual([queda.claveCifrada, queda.estado], [null, 'rechazada'], `${c_.origen}: tras el fallo sigue viva`);
+    }
 
     assert.equal((await conexionesEnBase(prisma).leer(c.id)).claveCifrada, `v1.${c.id}`);
   })));

@@ -19,6 +19,18 @@ const E = await import('../dist/core/conexiones/iaDeLaEmpresa.js');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
+    fichero: 'src/core/conexiones/iaDeLaEmpresa.ts',
+    de: 'if (err instanceof ErrorDeIa) throw err;',
+    a: '',
+    cae: 'los intentos: 600 al mes',
+  },
+  {
+    fichero: 'src/core/http/jsonError.ts',
+    de: "if (req.path.toLowerCase().startsWith(CON_CLAVE_EN_EL_CUERPO)) return res.status(400).json({ error: 'invalid_json' });",
+    a: '',
+    cae: 'un JSON roto con una clave dentro',
+  },
+  {
     // La clave deja de estar atada a su empresa: una fila copiada de A sirve en B.
     fichero: 'src/core/conexiones/cifradoDeClaves.ts',
     de: 'return Buffer.from(`yaqu:conexion-ia:v1:${dueno.merchantId}:${dueno.proveedor}`, \'utf8\');',
@@ -352,11 +364,47 @@ test('SCRUM-2151 · la incluida: 200 al mes, y un uso fallido queda apuntado com
   assert.deepEqual(rechazadas, [], 'que falle NUESTRA clave no apaga la conexión de la empresa');
 });
 
+test('SCRUM-2151 · los intentos: 600 al mes sólo en la incluida, y al agotarse no se llama y se dice con su código', async () => {
+  const m = maestras();
+  const pedidos = [];
+  const deps = (fila_, agotado) => ({
+    maestras: m, incluida: { clave: new C.ClaveSecreta(CLAVE_INCLUIDA), tope: 200 }, proveedores: { gemini: G.proveedorGemini },
+    almacen: { leer: async () => fila_, marcarRechazada: async () => {} },
+    libro: { reservar: async (u) => { pedidos.push(u.topeDeIntentos); if (agotado) throw new P.ErrorDeIa('intentos_agotados'); return 1; }, cerrar: async () => {} },
+  });
+  const incluida = { merchantId: A, origen: 'incluida', proveedor: 'gemini', estado: 'activa', claveCifrada: null };
+  const { salidas } = await enBanco(() => respuestaOk(), async () => {
+    await (await E.crearIaDeLaEmpresa(deps(incluida, false))(A)).completar('gasto.leer_ticket', PETICION);
+    await (await E.crearIaDeLaEmpresa(deps(fila(m, A, CLAVE_A), false))(A)).completar('gasto.leer_ticket', PETICION);
+    await assert.rejects((await E.crearIaDeLaEmpresa(deps(incluida, true))(A)).completar('gasto.leer_ticket', PETICION), (e) => e.codigo === 'intentos_agotados');
+  });
+  assert.deepEqual(pedidos, [600, null, 600], 'la propia la paga la empresa: sin tope nuestro');
+  assert.equal(salidas.length, 2, 'agotados los intentos, no sale ninguna petición');
+});
+
+test('SCRUM-2151 · un JSON roto con una clave dentro contesta un error fijo, sin citar nada del cuerpo', async () => {
+  const { jsonError } = await import('../dist/core/http/jsonError.js');
+  const roto = `{"clave":${CLAVE_A}`;
+  let mensaje = null;
+  try { JSON.parse(roto); } catch (e) { mensaje = e.message; }
+  assert.ok(mensaje.includes(CLAVE_A.slice(0, 5)), `CIEGO: el parser ya no cita el cuerpo: ${mensaje}`);
+  const contestar = (path) => {
+    let salida = null;
+    const res = { status: (s) => ({ json: (j) => { salida = [s, j]; } }) };
+    jsonError({ type: 'entity.parse.failed', message: mensaje }, { path }, res, () => { salida = 'next'; });
+    return salida;
+  };
+  for (const path of ['/admin/conexion-ia', '/admin/conexion-ia/', '/ADMIN/Conexion-IA']) {
+    assert.deepEqual(contestar(path), [400, { error: 'invalid_json' }], path);
+  }
+  assert.deepEqual(contestar('/admin/customers'), [400, { error: 'invalid_json', details: mensaje }], 'las demás rutas, como estaban');
+});
+
 test('SCRUM-2151 · el uso se apunta sin contenido, y si no se puede apuntar no se llama', async () => {
   const m = maestras();
   const { ia, usos } = banco({ maestras: m, filas: [fila(m, A, CLAVE_A)] });
   await enBanco(() => respuestaOk('RESPUESTA-PRIVADA'), async () => (await ia(A)).completar('gasto.leer_ticket', { system: 'sis', user: 'TEXTO-PRIVADO' }));
-  assert.deepEqual(usos, [{ merchantId: A, origen: 'propia', proveedor: 'gemini', tarea: 'gasto.leer_ticket', tope: null, resultado: 'ok', modelo: G.MODELOS_GEMINI[0], tokensEntrada: 12, tokensSalida: 7, cerradoPor: A }]);
+  assert.deepEqual(usos, [{ merchantId: A, origen: 'propia', proveedor: 'gemini', tarea: 'gasto.leer_ticket', tope: null, topeDeIntentos: null, resultado: 'ok', modelo: G.MODELOS_GEMINI[0], tokensEntrada: 12, tokensSalida: 7, cerradoPor: A }]);
 
   const roto = E.crearIaDeLaEmpresa({
     maestras: m, incluida: { clave: null, tope: null }, proveedores: { gemini: G.proveedorGemini },

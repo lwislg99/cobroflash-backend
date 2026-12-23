@@ -29,14 +29,21 @@ export interface AlmacenDeConexiones {
 export interface LibroDeUsos {
   /**
    * Apunta el uso ANTES de llamar, contando y escribiendo de una vez. `null` = tope alcanzado. Cuentan los
-   * del mes en `ok` y en `reservado`; un `fallo` NO cuenta (decisión del fundador, 23-dic-2026).
+   * del mes en `ok` y los `reservado` recientes; un `fallo` NO cuenta (decisión del fundador, 23-dic-2026).
+   * `topeDeIntentos` sí cuenta los fallidos: al llegar lanza `intentos_agotados` y no apunta nada.
    */
-  reservar(uso: { merchantId: number; origen: string; proveedor: string; tarea: string; tope: number | null }): Promise<number | null>;
+  reservar(uso: { merchantId: number; origen: string; proveedor: string; tarea: string; tope: number | null; topeDeIntentos: number | null }): Promise<number | null>;
   cerrar(merchantId: number, id: number, cierre: { resultado: 'ok' | 'fallo'; modelo: string | null; tokensEntrada: number | null; tokensSalida: number | null }): Promise<void>;
 }
 
 /** Usos al mes de la incluida, por empresa. Decisión del fundador, 23-dic-2026 (tarjeta conexiones-boceto-23dic). */
 export const TOPE_INCLUIDA_AL_MES = 200;
+
+/**
+ * Intentos al mes de la incluida, por empresa, contando los fallidos: no gastan de los 200, pero el proveedor
+ * puede cobrárnoslos. Decisión del orquestador, por prudencia, con su delegación (SCRUM-1656 c.21978, 23-dic-2026).
+ */
+export const TOPE_INTENTOS_INCLUIDA_AL_MES = 600;
 
 export interface Dependencias {
   maestras: Maestras | null;
@@ -96,8 +103,9 @@ function conexion(
     async completar(tarea, peticion) {
       let uso: number | null;
       try {
-        uso = await deps.libro.reservar({ merchantId, origen, proveedor: proveedor.id, tarea, tope: c.tope });
-      } catch {
+        uso = await deps.libro.reservar({ merchantId, origen, proveedor: proveedor.id, tarea, tope: c.tope, topeDeIntentos: origen === 'incluida' ? TOPE_INTENTOS_INCLUIDA_AL_MES : null });
+      } catch (err) {
+        if (err instanceof ErrorDeIa) throw err; // el tope de intentos: no es que no se haya podido apuntar
         console.error(`[conexion-ia] empresa ${merchantId}: no se pudo apuntar el uso, no se llama`);
         throw new ErrorDeIa('sin_registro');
       }

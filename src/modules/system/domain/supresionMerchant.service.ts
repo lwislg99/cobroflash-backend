@@ -77,6 +77,11 @@ export async function suprimirMerchant(params: {
     return { ok: false, anotadoAntes: false, redactados: [], motivo: `no se pudo dejar constancia: ${err?.message ?? err}` };
   }
 
+  // ── ②a LO PRIMERO, LA CONEXIÓN DE IA (SCRUM-2151). Es una credencial viva: si después falla otro paso, ya
+  // no está. Y se apaga, para que tampoco siga la incluida, que no tiene clave que quitar. No se borra la
+  // fila: la supresión redacta, no borra (SCRUM-497).
+  await db.conexionIa.updateMany({ where: { merchantId }, data: { claveCifrada: null, estado: 'rechazada' } });
+
   // ── ② REDACTAR. Solo los campos elegidos, y con la red de los intocables. ────────────────
   const redactados: { modelo: string; filas: number }[] = [];
   for (const modelo of Object.keys(CAMPOS_PERSONALES)) {
