@@ -1,37 +1,17 @@
-// tests/scrum2117-pdf-sin-congelar-con-sif-apagado.test.mjs — SCRUM-2117 (trinquete de un defecto declarado)
+// tests/scrum2117-pdf-sin-congelar-con-sif-apagado.test.mjs — SCRUM-2117
 //
 // Sin gate: ni BD, ni red, ni certificado. EJECUTA `sellarTrasEmision` de `dist/` con un doble de la BASE
 // (no del camino de emisión) y un `congelarPdf` espía, que es la entrada que la propia función ofrece
-// (`opciones.congelarPdf`, SCRUM-665e). No toca `src/`, ni el esquema, ni ninguna base (reglas 38 y 40):
-// sólo LEE el camino de emisión.
+// (`opciones.congelarPdf`, SCRUM-665e).
 //
-// 🔴 ESTO NO ES UN VERDE QUE BENDICE EL COMPORTAMIENTO DE HOY. Es un TRINQUETE de UN defecto conocido:
+// QUÉ EXIGE: con `SIF_ENABLED` en OFF, la factura queda en `no_aplica` Y su PDF se congela AL EMITIR, no la
+// primera vez que alguien lo abre. `sellarTrasEmision` tiene DOS salidas que dejan `no_aplica`:
+//   · salida 1 — el documento no entra en la cadena (comercio no español, sin NIF, o justificante `J-`).
+//   · salida 2 — entra en la cadena pero `SIF_ENABLED` está en OFF (SCRUM-1779d). Ésta no congelaba.
 //
-//   El comentario de SCRUM-665e (`selladoEstado.ts`, encima de `congelarTrasEmitir`) dice que toda llamada a
-//   `sellarTrasEmision` congela el PDF al emitir cuando la factura queda en `sellado` o `no_aplica`. Hay DOS
-//   salidas que dejan `no_aplica`, y sólo una congela:
-//     · salida 1 — el documento no entra en la cadena (comercio no español, sin NIF, o justificante `J-`):
-//       `no_aplica` Y congela.
-//     · salida 2 — entra en la cadena pero `SIF_ENABLED` está en OFF (SCRUM-1779d): `no_aplica` y vuelve
-//       SIN congelar. El PDF se genera y se congela la primera vez que alguien lo pide (c.21191).
-//   Es lo medido en las 7 facturas de +qa/46 (SCRUM-2000): `no_aplica`, `pdfUrl` PENDING_PDF y
-//   `pdfSha256` null.
-//
-//   Nadie lo vio porque los bancos que miran el congelado ENCIENDEN el flag: `scrum665e` pone
-//   `SIF_ENABLED=true` para todo el fichero desde que se juntó con 1779d, y su caso ⑨ (`no_aplica` congela)
-//   usa un comercio portugués, o sea la salida 1. La salida 2 no la mira ninguno.
-//
-// 🔵 QUÉ TENDRÁ QUE CAMBIAR CUANDO SE DECIDA (STOP de SCRUM-2117: el arreglo toca el camino de emisión):
-//    · el arreglo propuesto (una llamada a `congelarTrasEmitir` en la salida 2, después de escribir
-//      `no_aplica`) hace que esto salga CAMBIADO y ROJO. El mismo PR retira la entrada de
-//      `DEFECTO_CONOCIDO`, y con ella retirada este fichero pasa a exigir el congelado, y en `no_aplica`.
-//
-// Cómo trabaja (A23 · 7, igual que `scrum1054`, `scrum1732` y `scrum1730`):
-//   · DECLARADO + defecto presente → verde, y dice que es un defecto conocido, no una conformidad.
-//   · DECLARADO + el comportamiento cambió → ROJO.
-//   · RETIRADO + defecto presente → ROJO: retirar la declaración no es arreglarlo.
-//   · RETIRADO + arreglado → verde.
-//   · el control sembrado (el MISMO doble por la salida 1 SÍ congela) no sale → CIEGO, ROJO.
+// Hasta el 23-dic-2026 este fichero era el trinquete del defecto DECLARADO (`DEFECTO_CONOCIDO`, A23 · 7). La
+// declaración se retiró en el mismo cambio que lo arregla. El control sembrado (el MISMO doble por la salida
+// 1) sigue: si no ve el congelado, el espía está CIEGO y el caso principal no prueba nada.
 delete process.env.SIF_ENABLED; // el flag lo decide el override del comercio del doble, no el entorno
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,23 +22,13 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 const requiere = createRequire(path.join(RAIZ, 'package.json'));
 const { sellarTrasEmision } = requiere(path.join(RAIZ, 'dist/modules/invoicing/domain/selladoEstado.js'));
 
-/**
- * 🔴 LA DECLARACIÓN DEL DEFECTO. Quien lo arregle retira la entrada en el mismo cambio
- * (`declarado: false` o borrándola). Mientras esté, cualquier cambio de este comportamiento tumba esto.
- */
-export const DEFECTO_CONOCIDO = {
-  pdfSinCongelarConSifApagado: { declarado: true,
-    tickets: ['SCRUM-2117'],
-    que: 'con SIF_ENABLED en OFF, sellarTrasEmision deja la factura en no_aplica y vuelve sin congelar el PDF (pdfSha256 null hasta la primera vez que alguien lo pide), contra el comentario de SCRUM-665e' },
-};
-
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
-    // El arreglo con la forma más corta: la salida 2 congela. → CAMBIADO.
+    // Se quita el arreglo: la salida 2 vuelve a dejar el PDF sin congelar.
     fichero: 'src/modules/invoicing/domain/selladoEstado.ts',
-    de: '  if (!sifEncendido) {',
-    a: '  if (!sifEncendido) { await congelarTrasEmitir(invoice, prismaClient, congelarPdf);',
-    cae: 'SCRUM-2117 · con SIF_ENABLED en OFF la emisión deja no_aplica y NO congela el PDF: defecto declarado',
+    de: '    await congelarTrasEmitir(invoice, prismaClient, congelarPdf); // SCRUM-2117',
+    a: '    // sin congelar',
+    cae: 'SCRUM-2117 · con SIF_ENABLED en OFF la emisión deja no_aplica y congela el PDF al emitir',
   },
   {
     // El espía deja de ser el que recibe la llamada: el control sembrado ya no ve el congelado → CIEGO.
@@ -68,7 +38,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2117 · control sembrado: el MISMO doble por la salida 1 (comercio no español) SÍ congela',
   },
 ];
-
 /** Doble de la BASE: sólo lo que `sellarTrasEmision` lee y escribe antes de sellar. Lo demás no existe. */
 function doble({ country }) {
   const fila = { id: 21170, number: 'F262117', total: { toString: () => '121.00' },
@@ -88,7 +57,7 @@ function doble({ country }) {
   return { fila, vistos, congelados, emitir };
 }
 
-test('SCRUM-2117 · con SIF_ENABLED en OFF la emisión deja no_aplica y NO congela el PDF: defecto declarado', async () => {
+test('SCRUM-2117 · con SIF_ENABLED en OFF la emisión deja no_aplica y congela el PDF al emitir', async () => {
   const d = doble({ country: 'ES' });
   const r = await d.emitir();
   // CIEGO si no llegó a la salida 2: tiene que haber pasado la 1 (leer el flag del comercio) y dejar `no_aplica`.
@@ -97,17 +66,10 @@ test('SCRUM-2117 · con SIF_ENABLED en OFF la emisión deja no_aplica y NO conge
   assert.deepEqual(r, { estado: 'no_aplica' }, `🔴 CIEGO: la salida no fue no_aplica (${JSON.stringify(r)})`);
   assert.equal(d.fila.vfEstado, 'no_aplica', '🔴 CIEGO: la fila no quedó en no_aplica');
 
-  const declarado = DEFECTO_CONOCIDO.pdfSinCongelarConSifApagado?.declarado === true;
-  if (declarado) {
-    assert.deepEqual(d.congelados, [],
-      '🔴 CAMBIADO: con SIF_ENABLED en OFF la emisión YA congela el PDF. Si es el arreglo de SCRUM-2117, '
-        + 'retira `DEFECTO_CONOCIDO.pdfSinCongelarConSifApagado` en el mismo cambio y este caso pasa a exigirlo.');
-    console.log('ℹ️  SCRUM-2117: defecto CONOCIDO y declarado (no es una conformidad): la salida 2 no congela el PDF.');
-  } else {
-    assert.deepEqual(d.congelados, [{ id: d.fila.id, estadoAlCongelar: 'no_aplica' }],
-      '🔴 la declaración está retirada y la emisión con SIF_ENABLED en OFF sigue sin congelar el PDF '
-        + '(o lo congela antes de dejar la factura en no_aplica): retirar la declaración no es arreglarlo.');
-  }
+  // `estadoAlCongelar`: el PDF se pide con la factura YA en `no_aplica`; antes, el portón no deja salir documento.
+  assert.deepEqual(d.congelados, [{ id: d.fila.id, estadoAlCongelar: 'no_aplica' }],
+    '🔴 con SIF_ENABLED en OFF la emisión no congela el PDF (o lo pide antes de dejar la factura en no_aplica): '
+      + 'queda sin huella hasta que alguien lo abra (SCRUM-2117)');
 });
 
 test('SCRUM-2117 · control sembrado: el MISMO doble por la salida 1 (comercio no español) SÍ congela', async () => {
