@@ -313,3 +313,16 @@ Mutaciones: catálogo → `scripts/guard-lista-de-espera.mjs`
 - **Hallazgo, sin tocar (prohibido en este encargo):** el subtítulo de Solicitudes («Peticiones enviadas por clientes desde su portal.») y su texto de vacío ya no son del todo ciertos: las solicitudes llegan también del bot y a mano.
 - **Búsqueda por móvil con «+34»:** SCRUM-2112, carril S1.
 - **El puesto en la cola:** SCRUM-2111.
+
+## Paso ④ · pantalla, puesta al día con main (S4, 23-dic-2026) · misma rama y mismo PR (#3760)
+
+**Medido contra:** `origin/main` = `130f4c2f4663648786a19883501755764c0bfbeb` · 2026-12-23T01:48:26Z (cabecera `Date:` de GitHub).
+
+A9: sin fallo que generalice — solo se trae main; el único rojo (SCRUM-2031b) era del merge aún sin confirmar y pasó al confirmarlo.
+
+**Por qué:** el PR llevaba 93 commits de retraso y estaba en conflicto con main, así que no habría podido entrar al contestar el fundador. **No cambia nada de la pantalla.**
+
+- **Retenido en BORRADOR** (OK del orquestador): `pr-automatico.yml` arma el auto-merge con cada push de una persona, y GitHub no mezcla un borrador. Lo quita el orquestador cuando conteste el fundador (tarjeta `rgpd-pagina-espera-21dic`).
+- **Conflicto:** `tests/_guards-de-navegador-declarados.mjs`; se quedan los tres guards (el de este ticket, el de SCRUM-2031 y el de SCRUM-2125b). `docs/equipo/cicatrices/S4.md` se juntó solo.
+- **Contención:** en los seis ficheros que tocaron los dos lados, toda línea ausente del resultado ya estaba en la base o es un cambio de main (SCRUM-2031 en `styles.css`).
+- **Guard de navegador:** `npm run guard:lista-de-espera` sale 0, 4 de 4 casos (390×844 y 1280×800).
