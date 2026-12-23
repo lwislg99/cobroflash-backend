@@ -33,12 +33,14 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   cargarEnvDelEquipo, candidatosDeEnv, resumenDeEnv,
   CARGADO, NO_EXISTE, NO_SE_PUDO_LEER, NO_SE_PUDO_LOCALIZAR,
 } from '../scripts/_cargar-env.mjs';
+import { STAGING_HOST } from '../scripts/_db-guard.mjs';
+import { temporal } from './_temporal.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(RAIZ, 'scripts', 'turno-staging.mjs');
@@ -46,6 +48,17 @@ const CLI = path.join(RAIZ, 'scripts', 'turno-staging.mjs');
 // Una URL que el guard de host RECHAZA a propósito. No es una credencial: `localhost` no está en
 // la allowlist de staging, así que nada de esto puede acabar hablando con una base de verdad.
 const URL_FALSA_RECHAZADA = 'postgres://u:p@localhost:5432/nada';
+
+// El rojo, declarado: lo ejecuta `npm run meta:mutaciones`.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // Vuelve el import de Prisma al arranque: su `.env` entra antes que el cargador de la casa.
+    fichero: 'scripts/turno-staging.mjs',
+    de: "import { cargarEnvDelEquipo, resumenDeEnv } from './_cargar-env.mjs';",
+    a: "import { cargarEnvDelEquipo, resumenDeEnv } from './_cargar-env.mjs'; import '@prisma/client';",
+    cae: 'scrum1887: el `.env` que Prisma carga al importarse NO hace aparecer una credencial que nadie declaró',
+  },
+];
 
 /**
  * Corre el CLI con un entorno CONSTRUIDO, no heredado, y fuera del repositorio.
@@ -60,7 +73,7 @@ const URL_FALSA_RECHAZADA = 'postgres://u:p@localhost:5432/nada';
  *  · `FORCE_COLOR` y `NODE_TEST_CONTEXT` se BORRAN: el primero mete ANSI en la salida que aquí se
  *    compara, y el segundo cambia el reporter del hijo por uno que no escribe por stdout.
  */
-function correrCli(argumentos, clavesExtra = {}) {
+function correrCli(argumentos, clavesExtra = {}, argsDeNode = []) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'scrum932-'));
   const env = { ...process.env, ...clavesExtra };
   delete env.FORCE_COLOR;
@@ -71,7 +84,7 @@ function correrCli(argumentos, clavesExtra = {}) {
     if (!(clave in clavesExtra)) delete env[clave];
   }
   try {
-    const r = spawnSync(process.execPath, [CLI, ...argumentos], { cwd, env, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [...argsDeNode, CLI, ...argumentos], { cwd, env, encoding: 'utf8' });
     return { code: r.status, salida: `${r.stdout || ''}${r.stderr || ''}` };
   } finally {
     fs.rmSync(cwd, { recursive: true, force: true });
@@ -162,6 +175,81 @@ test('scrum932: una base inventada se rechaza en vez de caer en una por descarte
   assert.equal(code, 2);
   assert.match(salida, /no es una base conocida/);
   assert.doesNotMatch(salida, /Turno (LIBRE|TOMADO)/, 'un nombre desconocido no puede acabar tomando un turno');
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// ②bis SCRUM-1887 · EL `.env` QUE CARGA PRISMA
+//
+// Si al GENERAR el cliente hay un `.env` en el árbol, el cliente se guarda su ruta y lo carga al
+// IMPORTARSE. Un `import` estático corre antes que el cuerpo del CLI, así que ese `.env` ganaba al
+// cargador de la casa y a `YAQU_ENV_FILE`. En el CI no hay `.env`: allí no se veía.
+//
+// Aquí se pone un `@prisma/client` DE MENTIRA que hace lo mismo al importarse (poner claves que no
+// están) y cuyo constructor sólo dice con qué base lo llaman. No hay cliente de verdad: aunque la
+// URL lleve el host de staging, que es lo que deja pasar el guard, nadie puede conectar.
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+
+const urlQuePasaElGuard = (base) => `postgres://${STAGING_HOST}:1/${base}`;
+
+/** Los argumentos de node que cambian `@prisma/client` por el de mentira. */
+function conPrismaDeMentira() {
+  const dir = temporal('scrum1887-');
+  const falso = path.join(dir, 'prisma-falso.mjs');
+  const delArbol = JSON.stringify(urlQuePasaElGuard('del_arbol_test'));
+  fs.writeFileSync(falso, [
+    "for (const k of ['DATABASE_URL_TESTS', 'DATABASE_URL_STAGING']) {",
+    `  if (process.env[k] === undefined) process.env[k] = ${delArbol};`,
+    '}',
+    'export class PrismaClient {',
+    '  constructor(o) {',
+    "    console.log('PRISMA-FALSO base=' + new URL(o.datasources.db.url).pathname.slice(1));",
+    '    process.exit(0);',
+    '  }',
+    '}',
+    '',
+  ].join('\n'));
+  const ganchos = path.join(dir, 'ganchos.mjs');
+  fs.writeFileSync(ganchos, [
+    'export async function resolve(nombre, contexto, siguiente) {',
+    `  if (nombre === '@prisma/client') return { url: ${JSON.stringify(pathToFileURL(falso).href)}, shortCircuit: true };`,
+    '  return siguiente(nombre, contexto);',
+    '}',
+    '',
+  ].join('\n'));
+  const registro = path.join(dir, 'registro.mjs');
+  fs.writeFileSync(registro,
+    `import { register } from 'node:module';\nregister(${JSON.stringify(pathToFileURL(ganchos).href)});\n`);
+  return { dir, argsDeNode: ['--import', pathToFileURL(registro).href] };
+}
+
+test('scrum1887: CONTROL — el Prisma de mentira se carga y pone claves al importarse, como el de verdad', () => {
+  // Sin esto, un gancho que no engancha daría verde al caso de abajo.
+  const { dir, argsDeNode } = conPrismaDeMentira();
+  const sonda = path.join(dir, 'sonda.mjs');
+  fs.writeFileSync(sonda, "import '@prisma/client';\nconsole.log(new URL(process.env.DATABASE_URL_TESTS).pathname);\n");
+  const env = { ...process.env };
+  for (const k of ['DATABASE_URL_TESTS', 'NODE_OPTIONS', 'NODE_TEST_CONTEXT', 'FORCE_COLOR']) delete env[k];
+  const r = spawnSync(process.execPath, [...argsDeNode, sonda], { cwd: dir, env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^\/del_arbol_test$/m);
+});
+
+test('scrum1887: el `.env` que Prisma carga al importarse NO hace aparecer una credencial que nadie declaró', () => {
+  const { argsDeNode } = conPrismaDeMentira();
+  const { code, salida } = correrCli(['estado'], {}, argsDeNode);
+  assert.doesNotMatch(salida, /PRISMA-FALSO/, '🔴 el CLI siguió adelante con una clave que puso Prisma');
+  assert.match(salida, /falta DATABASE_URL_TESTS/);
+  assert.equal(code, 2);
+});
+
+test('scrum1887: `YAQU_ENV_FILE` gana al `.env` que carga Prisma: el cliente se abre contra la base DECLARADA', () => {
+  // Si gana el otro, `estado` y `tomar` van a una base que no es la que se pidió, y sin decirlo.
+  const { dir, argsDeNode } = conPrismaDeMentira();
+  const fichero = path.join(dir, 'credenciales.txt');
+  fs.writeFileSync(fichero, `DATABASE_URL_STAGING=${urlQuePasaElGuard('declarada_test')}\n`);
+  const { code, salida } = correrCli(['estado', '--base', 'staging'], { YAQU_ENV_FILE: fichero }, argsDeNode);
+  assert.match(salida, /PRISMA-FALSO base=declarada_test/, '🔴 el turno se abrió contra la base del `.env` del árbol');
+  assert.equal(code, 0);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
