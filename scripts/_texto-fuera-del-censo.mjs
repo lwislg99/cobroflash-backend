@@ -129,7 +129,8 @@ export const CIFRAS_ACOPLADAS = [
     laCuenta: 'scripts/guard-a11y-comparativa.mjs:183 (como suelo de ceguera, no por la frase)' },
   // SCRUM-2048: era «Tres pasos. Cero fricción.»; la cifra la llevan ahora los propios rótulos.
   { frase: 'los pasos se numeran 1…3', dice: 3, seccion: 'como', clase: 'prod', laCuenta: null },
-  { frase: 'Seis herramientas. Una sola app.', dice: 6, seccion: 'todo', clase: 'prod', laCuenta: null },
+  // SCRUM-2149: era «Seis herramientas. Una sola app.»; el titular firmado el 23-dic-2026 no lleva cifra, los seis apartados siguen.
+  { frase: 'los apartados de «Todo lo que llevas del negocio» son seis', dice: 6, seccion: 'todo', clase: 'prod', laCuenta: null },
   // SCRUM-2048: era «Un solo plan. Todo incluido.», dice 1, `price-card`. Ahora hay tres columnas.
   { frase: 'la tabla enseña tres planes', dice: 3, seccion: 'precios', clase: 'plan-n', laCuenta: null },
   { frase: 'la demo se numera 1…3', dice: 3, seccion: 'probar', clase: 'try-step',
