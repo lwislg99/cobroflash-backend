@@ -2146,3 +2146,36 @@ model ConsultoriaSolicitud {
 
   @@map("consultoria_solicitudes")
 }
+
+// SCRUM-2151 · la conexión de IA de una empresa: UNA por empresa. Sin fila = sin IA.
+model ConexionIa {
+  id                Int       @id @default(autoincrement())
+  merchantId        Int       @unique @map("merchant_id")
+  origen            String    // 'propia' | 'incluida'
+  proveedor         String    // 'gemini' (después 'openai' | 'claude')
+  claveCifrada      String?   @map("clave_cifrada")
+  estado            String    // 'activa' | 'rechazada'
+  pagoDeclaradoAt   DateTime? @map("pago_declarado_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("conexiones_ia")
+}
+
+// SCRUM-2151 · un uso = una fila. Sin contenido: ni lo enviado ni lo contestado.
+model UsoIa {
+  id            Int      @id @default(autoincrement())
+  merchantId    Int      @map("merchant_id")
+  origen        String
+  proveedor     String
+  tarea         String
+  mes           String   // 'AAAA-MM' en la zona de la empresa
+  resultado     String   // 'reservado' | 'ok' | 'fallo'
+  modelo        String?
+  tokensEntrada Int?     @map("tokens_entrada")
+  tokensSalida  Int?     @map("tokens_salida")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([merchantId, mes, origen])
+  @@map("usos_ia")
+}

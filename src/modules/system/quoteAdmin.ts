@@ -4,6 +4,7 @@ import { prisma } from '../../core/db/prisma';
 import { tagsParaPrisma } from './tagsDelCliente'; // SCRUM-595 (DOC-05): el MISMO mecanismo que CONT-07
 import { allocateInvoiceNumber, isReceiptNumber } from '../invoicing/domain/invoiceNumber.service';
 import { buildBillingPlanView } from '../quotes/domain/billingPlanView'; // SCRUM-34
+import { importeDeLaProximaFactura } from '../quotes/domain/importeDeLaProximaFactura'; // SCRUM-2163
 import { ensureQuoteDecisionToken } from '../quotes/domain/quoteToken.service'; // SCRUM-95
 import { getDeliveryStatusMany } from '../messaging/domain/whatsappLog.service'; // SCRUM-986
 import { tieneNumeroDeContacto, canalDeWhatsApp } from '../../core/contacto/canalDeWhatsApp'; // SCRUM-1166 · SCRUM-1916
@@ -283,6 +284,9 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
 
     currency: quote.currency,
     total: quote.total,
+    // SCRUM-2163 · lo que saldrá en la PRÓXIMA factura, con las funciones que emiten; `null` = no hay.
+    // No es `total`: sin tramos la factura suma sus líneas, y puede separarse del guardado.
+    importeProximaFactura: importeDeLaProximaFactura(quote, (quote.Invoice || []).length, planView.nextStage),
     // SCRUM-888 · el descuento global, en euros (`null` = no hay). Sin él, «Duplicar» copiaba el
     // presupuesto sin el global y a más precio (D6 de SCRUM-883), y el detalle no podía cuadrar
     // base e IVA con un `total` que sí lo lleva. Es precio, no margen: lo ve quien ve el total.

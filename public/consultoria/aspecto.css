@@ -1,0 +1,36 @@
+/* SCRUM-2149 · el aspecto de la consultoría: el cerebro al lado del titular, los hologramas en su hueco. Va DESPUÉS de
+   webs-publicas.css. */
+/* ① Lo que se quita: rótulos en mayúsculas, rótulos y partículas sueltas por encima, brillos */
+body, body * { text-transform: none !important; }
+#cursor, #etiquetas, .ia-flujo, .iris, .iris-velo, .scrollpista, #ofi-titulo, #cs-titulo { display: none !important; }
+#ofi-titulo-t, #cs-titulo-t { color: var(--ink) !important; letter-spacing: -.01em; font-family: var(--font-display); }
+.cifras b { text-shadow: none !important; animation: none !important; color: var(--ink) !important; }
+.pilares li .n, .pilares.guia li.lit .n { text-shadow: none; }
+.capas.aprobada li:last-child { box-shadow: 0 0 0 1px var(--sig); }
+.riel i::after { box-shadow: none; }
+
+/* ② El holograma tiene su sitio y el titular el suyo: al lado en ordenador, encima en móvil */
+#fondo { opacity: .78; }
+.hero::before { display: none; }
+.hero-txt { z-index: 1; }
+@media (min-width: 900px) {
+  .hero { justify-content: flex-start; text-align: left; padding-block: 48px 64px; }
+  .hero-txt { width: 100%; align-items: flex-start; }
+  .hero-txt > * { max-width: 540px; }
+  .nombre, .nombre-ya { align-items: flex-start; }
+  .nombre-ya { font-size: clamp(110px, 13.5vw, 190px); }
+  .hero .cifras { justify-content: flex-start; }
+  .hero .cifras { flex-wrap: nowrap; }
+  .hero .cifras li { text-align: left; align-items: flex-start; padding-inline: 22px; min-width: 0; }
+  .hero .cifras li:first-child { padding-left: 0; }
+  .hero .fuente { text-align: left; margin-inline: 0; }
+  .hero .ctas { justify-content: flex-start; }
+}
+@media (max-width: 899px) {
+  .hero { align-items: flex-start; padding-block: 262px 56px; }
+  #enfoque > .sec, .met-escena > .sec, #base > .sec, #casos > .sec { padding-top: 285px !important; }
+}
+
+/* ③ Sin WebGL: la imagen del mismo cerebro, en su sitio y en el verde de YaQu */
+.cerebro-fijo { left: auto; right: max(8px, calc(50vw - 640px)); width: min(52vw, 700px); transform: translateY(-50%); filter: hue-rotate(-28deg) saturate(1.15) brightness(.72); }
+@media (max-width: 899px) { .cerebro-fijo { left: 50%; right: auto; top: 8px; width: min(92vw, 360px); transform: translateX(-50%); } }

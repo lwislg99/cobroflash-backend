@@ -95,3 +95,37 @@ Mutaciones: catálogo → `tests/scrum1439-iva-en-el-presupuesto-rapido.test.mjs
 | En cada tarjeta, lo que se lee encima del total suma el total (SCRUM-1433) | el mismo test |
 | Con IVA 0 y sin descuento la tarjeta sale como hoy (SCRUM-1433) | el mismo test |
 | Visto en yaqu.app con un presupuesto de opciones real (SCRUM-1433) | NO HECHO → QA, cuando esté en `main` |
+
+## SCRUM-1439 · S4 · «Precio sin IVA» en su columna, y cantidad y precio que se leen en el móvil
+
+**Medido contra:** `origin/main` = `449f9e52d38f0e39b0e2609447b812d807a09c42` · 2026-12-23T21:35:00Z (hora de GitHub).
+
+A9: comprobación → `tests/scrum1439b-lineas-del-rapido.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum1439b-lineas-del-rapido.test.mjs` (3 en `MUTACIONES_QUE_ME_TUMBAN`, las 3 caen).
+
+**Skill UI:** cargada
+
+**El texto.** «Precio sin IVA» es el ya aprobado (c.24248), firmado para esta columna por el orquestador con la delegación de
+SCRUM-1656 c.21978. No hay textos nuevos.
+
+**¿Pasaba antes de #3876?** Sí, igual. El mismo guion sobre el `public/` de `b186d22cd` y sobre el de `449f9e52d` da los
+mismos 26 defectos en 12 pantallas. Con las flechas del campo a la vista, a 390 la cantidad se queda sin hueco; sin ellas, 100
+se lee «10» y 1.850,50 se lee «1850,5». A 1280 también se cortaba el 100.
+
+**Qué cambia.**
+- En móvil (hasta 639 px) el concepto va a todo el ancho y debajo cantidad y precio, cada campo con su rótulo. Una raya separa
+  una línea de la siguiente.
+- En ancho sigue en una fila, con las columnas a 50/19/35 en vez de 60/15/25.
+- Cada campo tiene su rótulo asociado para el lector de pantalla; antes no tenía ninguno.
+
+**Qué no cambia.** La cuenta, lo que se envía y «3 opciones».
+
+**Lo que cuesta.** En móvil cada línea ocupa más alto: con tres líneas, los totales quedan más abajo.
+
+| aceptación | dónde se ve |
+|---|---|
+| La columna dice «Precio sin IVA» | `tests/scrum1439b-lineas-del-rapido.test.mjs` |
+| 1, 12 y 100 de cantidad y 1.850,50 se leen enteros a 360, 390 y 1280, con una y tres líneas | `scripts/capturas-1439b-lineas-del-rapido.mjs`: 26 defectos antes, 0 después |
+| 44 px en móvil | el mismo guion |
+| Visto en yaqu.app | NO HECHO → QA, cuando esté servido |

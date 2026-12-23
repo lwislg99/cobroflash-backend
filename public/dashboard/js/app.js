@@ -13,12 +13,20 @@ async function initApp() {
   } catch (e) {
     const arranque = decidirArranque(e, leerCopiaDeSesion(window.localStorage));
     if (arranque.destino === 'login') { window.location.href = '/login.html'; return; }
-    pintarAvisoSinCobertura();
-    vigilarVueltaDeLaRed();
-    // Sin copia no hay con qué pintar la app: se queda el aviso, que es mejor que un error de Chrome.
-    if (!arranque.me) return;
-    me = arranque.me;
-    sinCobertura = true;
+    // SCRUM-2176 · si quien falla es el servidor (502/503/504 o no contesta), el aviso lo dice, y se
+    // vuelve a preguntar solo.
+    if (esFaltaDeCobertura(e, navigator.onLine)) pintarAvisoSinCobertura();
+    else pintarAvisoDeArranque(AVISO_REINTENTANDO);
+    const vuelta = esperarAlServidor(e);
+    if (arranque.me) {
+      me = arranque.me;
+      sinCobertura = true;
+      vuelta.then((conectado) => { if (conectado) repintarInicioSiNadieTrabaja(); });
+    } else {
+      // Sin copia no hay con qué pintar la app: queda el aviso, y se arranca cuando el servidor conteste.
+      me = await vuelta;
+      if (!me) return;
+    }
   }
 
   // SCRUM-360 (H5 fase 2) · SE MANDA EL ENTORNO, y va aquí porque aquí ya sabemos que la sesión
@@ -865,32 +873,87 @@ async function enviarEntornoDeLaApp() {
  * pago pendiente. `role="status"`: informa, no interrumpe. El texto vive en `arranqueSinCobertura.js`.
  */
 function pintarAvisoSinCobertura() {
-  if (document.getElementById('sin-cobertura-banner')) return;
-  const aviso = document.createElement('div');
-  aviso.id = 'sin-cobertura-banner';
-  aviso.className = 'aviso-sin-cobertura';
-  aviso.setAttribute('role', 'status');
-  aviso.textContent = AVISO_SIN_COBERTURA;
-  document.body.prepend(aviso);
+  pintarAvisoDeArranque(AVISO_SIN_COBERTURA);
+}
+
+/** SCRUM-2176 · el mismo aviso con el texto que toque. Agotados los intentos lleva «Reintentar». */
+function pintarAvisoDeArranque(texto, conReintentar) {
+  let aviso = document.getElementById('sin-cobertura-banner');
+  if (!aviso) {
+    aviso = document.createElement('div');
+    aviso.id = 'sin-cobertura-banner';
+    aviso.className = 'aviso-sin-cobertura';
+    aviso.setAttribute('role', 'status');
+    // Al recargar, Chrome recoloca la página donde estaba su contenido, justo DEBAJO del aviso, y lo tapa
+    // (medido: 5 de 24 recargas a 1280). Mientras está el aviso, esa recolocación se apaga.
+    history.scrollRestoration = 'manual';
+    document.body.prepend(aviso);
+  }
+  aviso.textContent = texto;
+  if (!conReintentar) return;
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'state-error-retry';
+  boton.textContent = 'Reintentar';
+  aviso.appendChild(boton);
 }
 
 /**
- * SCRUM-918 · cuando vuelve la red, se comprueba la sesión DE VERDAD: si el servidor la da por buena
- * se guarda la copia y se quita el aviso; si responde que no (401…), al login. Un nuevo «sin red»
- * deja todo como está. No se recarga la página: podría haber una firma a medias.
+ * SCRUM-918 / SCRUM-2176 · se vuelve a comprobar la sesión DE VERDAD hasta que el servidor conteste: si
+ * la da por buena se guarda la copia y se quita el aviso; si responde que no (401…), al login. Cuándo se
+ * pregunta lo decide `insistirHastaQueConteste`. No se recarga la página: podría haber una firma a medias.
+ *
+ * @returns {Promise<object|null>} la sesión, o `null` si se ha ido (o se está yendo) al login.
  */
-function vigilarVueltaDeLaRed() {
-  window.addEventListener('online', async function alVolver() {
-    try {
-      const me = await apiRequest('/admin/me');
-      guardarCopiaDeSesion(window.localStorage, me);
-      const aviso = document.getElementById('sin-cobertura-banner');
-      if (aviso) aviso.remove();
-      window.removeEventListener('online', alVolver);
-    } catch (e) {
-      if (decidirArranque(e, null).destino === 'login') window.location.href = '/login.html';
-    }
+async function esperarAlServidor(error) {
+  const me = await insistirHastaQueConteste(error, {
+    pedir: () => apiRequest('/admin/me'),
+    esperar: esperarOGesto,
+    enLinea: () => navigator.onLine,
+    irAlLogin: () => { window.location.href = '/login.html'; },
+    avisar: (estado) => {
+      if (estado === 'sin-cobertura') pintarAvisoSinCobertura();
+      else if (estado === 'reintentando') pintarAvisoDeArranque(AVISO_REINTENTANDO);
+      else pintarAvisoDeArranque(AVISO_NO_RESPONDE, true);
+    },
   });
+  // Quien ha pulsado «Salir» ya tiene sus datos purgados: una respuesta tardía no puede volver a guardarlos.
+  if (!me || cerrandoSesion) return null;
+  guardarCopiaDeSesion(window.localStorage, me);
+  document.getElementById('sin-cobertura-banner')?.remove();
+  history.scrollRestoration = 'auto';
+  // La precarga de albaranes falló con el mismo corte y su aviso seguiría en el Inicio: se pide otra vez (GET).
+  precargaUltimoIntento = 0;
+  precargarSiTocaAhora();
+  return me;
+}
+
+/** Espera `ms` (`null` = sin límite). `true` si la corta la vuelta de la red o cualquier «Reintentar». */
+function esperarOGesto(ms) {
+  return new Promise((resolver) => {
+    let reloj = null;
+    const acabar = (porGesto) => {
+      clearTimeout(reloj);
+      window.removeEventListener('online', alVolver);
+      document.removeEventListener('click', alPulsar, true);
+      resolver(porGesto);
+    };
+    const alVolver = () => acabar(true);
+    const alPulsar = (e) => { if (e.target?.closest?.('.state-error-retry')) acabar(true); };
+    window.addEventListener('online', alVolver);
+    document.addEventListener('click', alPulsar, true);
+    if (ms !== null) reloj = setTimeout(() => acabar(false), ms);
+  });
+}
+
+/**
+ * SCRUM-2176 · el servidor ha vuelto: se carga el Inicio, solo si es lo que se está viendo y nadie escribe,
+ * firma o tiene una ventana abierta. «Nadie escribe ni hay ventana» es la regla del atajo «N»: no se hace otra.
+ */
+function repintarInicioSiNadieTrabaja() {
+  if (window.appState?.view !== 'home' || document.querySelector('.firma-pad')) return;
+  if (!window.atajoNuevo?.sePuedeDisparar({ key: 'n', target: document.activeElement }, document)) return;
+  renderHomeView(document.getElementById('view-container'));
 }
 
 // ── SCRUM-1302 · CERRAR SESIÓN CON FIRMAS SIN SUBIR ────────────────────────────────────────────
@@ -993,6 +1056,8 @@ function preguntasAlCerrarSesion(sinSubir, rechazadas) {
   return preguntas;
 }
 
+let cerrandoSesion = false; // SCRUM-2176 · lo lee `esperarAlServidor`
+
 async function logout() {
   // SCRUM-1302 · ANTES de purgar: después ya no habría cola que contar ni firma que salvar.
   if (!(await confirmarCierreConFirmasSinSubir())) return;
@@ -1006,6 +1071,7 @@ async function logout() {
   // Y NO bloquea la salida: cerrar sesión tiene que funcionar siempre, también si el almacén no
   // está disponible. Quién mira este resultado y qué le dice al profesional es de H2 (SCRUM-356);
   // aquí no se pinta nada.
+  cerrandoSesion = true;
   try { await window.purgarDatosLocales(); } catch (_e) { /* sin almacén no hay nada que purgar */ }
   await fetch('/auth/logout', { method: 'POST' }).catch(() => {});
   window.location.href = '/login.html';

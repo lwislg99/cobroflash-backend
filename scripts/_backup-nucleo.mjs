@@ -28,6 +28,20 @@ export const NO_VERIFICADO = 'NO_VERIFICADO';
 export const CIEGO = 'CIEGO';
 
 /**
+ * SCRUM-2151 · Tablas que van en la copia VACÍAS, con su motivo. La tabla está; sus filas, no.
+ *
+ * Una copia viaja por correo. Con la clave cifrada dentro, quien tuviera la copia y la maestra tendría la
+ * IA de todas las empresas. Restaurar sin filas es un estado normal: sin fila, la empresa no tiene IA
+ * conectada, y la vuelve a pegar.
+ */
+export const TABLAS_SIN_FILAS = Object.freeze({
+  conexiones_ia: 'la clave de IA de cada empresa: es una credencial',
+});
+
+/** Los argumentos de `pg_dump` que dejan fuera esas filas y conservan la definición de la tabla. */
+export const argumentosSinFilas = () => Object.keys(TABLAS_SIN_FILAS).map((t) => `--exclude-table-data=public.${t}`);
+
+/**
  * Las tablas que declara el INVENTARIO de un volcado (`pg_restore --list`).
  *
  * Leer el inventario es una lectura de verdad del fichero —lo abre, lo descomprime y recorre su

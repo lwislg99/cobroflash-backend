@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import * as censoF from '../scripts/censo-anclas-bloque-f.mjs';
 import {
   SECCIONES_PUBLICADAS, ANCLAS_564, DESCARTADAS, SIN_ANCLA, ANCLA_EN_EL_MARCADO,
-  CON_ANCLA, ANCLA_A_DECLARAR, FALSA, DESCARTADA, SIN_DECLARAR,
+  CON_ANCLA, FALSA, DESCARTADA, SIN_DECLARAR,
   censar, unidadesDe, afirmacionesDe, veredictos, leerLanding,
 } from '../scripts/_afirmaciones-publicadas.mjs';
 import { nombreEscrito } from './_casos-escritos.mjs';
@@ -43,8 +43,10 @@ const html = leerLanding(RAIZ);
 // SCRUM-2048 e (14-dic-2026) · 20 → 21 y DESCARTADA 2 → 3: entra `precios/p#3`, «Cobro con tarjeta (próximamente): 0,9 %
 // por cobro» (texto del fundador, tarjeta comision-tarjeta-portada, 11:27:15Z). Descartada con su motivo en `DESCARTADAS`:
 // no afirma que hoy se pueda, lo dice su «(próximamente)», y ése lo vigila scrum2048d ⑤. Las falsas siguen siendo DOS.
-const AFIRMACIONES = 21;
-const GRUPOS_HOY = { [CON_ANCLA]: 15, [FALSA]: 2, [ANCLA_A_DECLARAR]: 1, [DESCARTADA]: 3 };
+// SCRUM-2149 (23-dic-2026) · 21 → 20: sale `todo/h2#1`, «Seis herramientas. Una sola app.». El titular firmado no dice cuántas,
+// así que ya no hay recuento que afirmar. Los seis apartados se siguen contando en `CIFRAS_ACOPLADAS` (scrum555).
+const AFIRMACIONES = 20;
+const GRUPOS_HOY = { [CON_ANCLA]: 15, [FALSA]: 2, [DESCARTADA]: 3 };
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // SUELO · contar 28 y medir 12 sería peor que no medir
@@ -59,7 +61,7 @@ test('SUELO · las cinco secciones existen y ninguna sale vacía', () => {
   }
 });
 
-test('SUELO · el censo llega a las 21 afirmaciones, ni menos ni más', (t) => {
+test('SUELO · el censo llega a las 20 afirmaciones, ni menos ni más', (t) => {
   nombreEscrito(t, `SUELO · el censo llega a las ${AFIRMACIONES} afirmaciones, ni menos ni más`);
   const c = censar(html);
   assert.equal(c.afirman.length, AFIRMACIONES,
@@ -114,7 +116,7 @@ test('CONTROL POSITIVO · el mecanismo distingue un ancla viva de una inventada'
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // LOS TRES GRUPOS · derivados, no declarados
 // ═════════════════════════════════════════════════════════════════════════════════════════
-test('cada una de las 21 tiene veredicto, y ninguna se queda sin declarar', (t) => {
+test('cada una de las 20 tiene veredicto, y ninguna se queda sin declarar', (t) => {
   nombreEscrito(t, `cada una de las ${AFIRMACIONES} tiene veredicto, y ninguna se queda sin declarar`);
   const r = veredictos(html, RAIZ, censoF);
   assert.equal(r.total, AFIRMACIONES, '🔴 el total de afirmaciones no es el medido');
@@ -168,13 +170,15 @@ test('🔴 las dos FALSAS dicen por qué, cada una la suya — SCRUM-1086 dejó 
     '🔴 `BIZUM_MANUAL_ENABLED` ya no está apagada por defecto: vuelve a mirar las dos.');
 });
 
-test('la cifra acoplada de #todo sigue cuadrando', () => {
-  const r = veredictos(html, RAIZ, censoF);
-  const v = r.veredictos.find((x) => x.id === 'todo/h2#1');
-  assert.ok(v, '🔴 CIEGO: no se encuentra «Seis herramientas. Una sola app.»');
-  assert.equal(v.grupo, ANCLA_A_DECLARAR,
-    `🔴 «${v.texto}» ya no cuadra con el marcado: ${v.recuento}`);
-  assert.equal(v.recuento, 'dice 6, hay 6 .prod');
+test('el titular de #todo no afirma un recuento, y si vuelve a llevar cifra sale SIN DECLARAR', () => {
+  // SCRUM-2149: el titular firmado el 23-dic-2026 no dice cuántas herramientas hay.
+  const HOY = '<h2 id="reg-todo">Todo lo que llevas del negocio, en un solo sitio.</h2>';
+  assert.ok(html.includes(HOY), '🔴 CIEGO: no se encuentra el titular de #todo');
+  assert.equal(veredictos(html, RAIZ, censoF).veredictos.some((x) => x.id === 'todo/h2#1'), false);
+  const conCifra = html.replace(HOY, '<h2 id="reg-todo">Seis herramientas. Una sola app.</h2>');
+  const v = veredictos(conCifra, RAIZ, censoF).veredictos.find((x) => x.id === 'todo/h2#1');
+  assert.ok(v, '🔴 el censo ya no ve una cifra en el titular');
+  assert.equal(v.grupo, SIN_DECLARAR, '🔴 una cifra que nadie ha declarado sale como revisada');
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
@@ -202,7 +206,7 @@ test('cada texto declarado es el del marcado, byte a byte', () => {
 // AUTOPRUEBA · el mecanismo tiene que ver una afirmación nueva
 // ═════════════════════════════════════════════════════════════════════════════════════════
 test('AUTOPRUEBA · una afirmación nueva en copy publicado sale SIN DECLARAR', () => {
-  const ANCLA = '<h2 id="reg-todo">Seis herramientas. Una sola app.</h2>';
+  const ANCLA = '<h2 id="reg-todo">Todo lo que llevas del negocio, en un solo sitio.</h2>';
   const INTRUSO = '<span>Cobra con tarjeta desde hoy</span>';
   assert.ok(html.includes(ANCLA), '🔴 CIEGO: no se encuentra el punto de inyección');
   const r = veredictos(html.replace(ANCLA, ANCLA + INTRUSO), RAIZ, censoF);

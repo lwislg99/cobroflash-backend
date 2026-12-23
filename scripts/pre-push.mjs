@@ -129,6 +129,9 @@ export const LOS_QUE_TUMBAN = [
     porque: 'un script del panel que está en index.html y no en el SHELL del service worker, o al revés' },
   { fichero: 'tests/scrum854-todo-merge-deja-entrada.test.mjs', cayo: 2,
     porque: 'una rama que toca código sin su entrada en docs/master/' },
+  // SCRUM-2179 · Su `cayo`, sobre los 16 runs de PR del 23-dic-2026 con una prueba obligatoria caída.
+  { fichero: 'tests/scrum1295-carriles.test.mjs', cayo: 2,
+    porque: '`.claude/carriles.json` sin regenerar (`node scripts/carriles.mjs generar`)' },
 ];
 
 // El presupuesto que se midió (SCRUM-1933.md) es < 60 s en frío. El PLAZO del runner es más ancho, como

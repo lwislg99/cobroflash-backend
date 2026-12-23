@@ -69,8 +69,8 @@ export const REGISTRO = [
     texto: '14 días gratis Sin tarjeta',
     via: 'elemento', fecha: '2026-08-20', quien: 'fundador' },
   { id: 'gremios/h2#1',
-    texto: 'El recorrido es el mismo. El trabajo, no.',
-    via: 'elemento', fecha: '2026-08-20', quien: 'fundador' },
+    texto: 'Cada oficio es distinto. Mira cómo sería el tuyo.',
+    via: 'elemento', fecha: '2026-12-23', quien: 'fundador (SCRUM-2149, «Sí, las 10» (panel, tarjeta webs-prueba-2149, eventos.log 770 y 771))' },
   { id: 'gremios/p#1',
     texto: 'Busca el tuyo — así es un día normal con YaQu en la mano.',
     via: 'elemento', fecha: '2026-08-20', quien: 'fundador' },
@@ -252,6 +252,9 @@ export const NO_APROBADAS = [
  * valer. La que la sustituye está en REGISTRO, con la cita de su firma en `quien`.
  */
 export const SUPERADAS = [
+  { id: 'gremios/h2#1', texto: 'El recorrido es el mismo. El trabajo, no.',
+    via: 'elemento', fecha: '2026-08-20', quien: 'fundador',
+    superada: '2026-12-23', por: 'SCRUM-2149, «Sí, las 10» (panel, tarjeta webs-prueba-2149, eventos.log 770 y 771)' },
   { id: 'heroe-f4/h1#1', texto: 'Del presupuesto al cobro, sin salir de WhatsApp.',
     via: 'elemento', fecha: '2026-08-20', quien: 'fundador',
     superada: '2026-10-14', por: 'SCRUM-1016 c.19607 («Ok firmamos») + c.19608 («te confirmo que resuelvas tú»)' },

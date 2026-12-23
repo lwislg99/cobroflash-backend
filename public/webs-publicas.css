@@ -1,0 +1,36 @@
+/* SCRUM-2149 · las dos webs públicas: titulares en Archivo y rótulos sin mayúsculas. Va la última. */
+@font-face {
+  font-family: 'Archivo'; font-style: normal; font-weight: 700 800; font-stretch: 87.5%; font-display: swap;
+  src: url(/fonts/archivo-latin.woff2) format('woff2');
+}
+/* La reserva con las medidas de Archivo, como la de Inter en landing.css (SCRUM-1570c): mientras llega, el titular se
+   pinta con una fuente LOCAL escalada a sus anchuras y alturas, y al cambiar no se recoloca (a 390 px la portada saltaba
+   0,158; límite 0,1). size-adjust = ancho de Archivo / ancho de Arial Bold en los 79 titulares de las dos webs;
+   ascent y descent = hhea de Archivo (878 y 210 de 1000) / size-adjust. DejaVu, con la proporción de landing.css.
+   El unicode-range es lo que Archivo sí trae: con Archivo cargada, ninguna pinta nada. */
+@font-face { font-family: 'Archivo Reserva Arial'; font-weight: 700; src: local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('LiberationSans-Bold'),local('Arimo Bold'),local('Arimo-Bold'); size-adjust: 88.47%; ascent-override: 99.24%; descent-override: 23.74%; line-gap-override: 0%; unicode-range: U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+20AC; }
+@font-face { font-family: 'Archivo Reserva Arial'; font-weight: 800; src: local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('LiberationSans-Bold'),local('Arimo Bold'),local('Arimo-Bold'); size-adjust: 92.38%; ascent-override: 95.04%; descent-override: 22.73%; line-gap-override: 0%; unicode-range: U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+20AC; }
+@font-face { font-family: 'Archivo Reserva DejaVu'; font-weight: 700; src: local('DejaVu Sans Bold'),local('DejaVuSans-Bold'); size-adjust: 75.25%; ascent-override: 116.67%; descent-override: 27.91%; line-gap-override: 0%; unicode-range: U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+20AC; }
+@font-face { font-family: 'Archivo Reserva DejaVu'; font-weight: 800; src: local('DejaVu Sans Bold'),local('DejaVuSans-Bold'); size-adjust: 78.57%; ascent-override: 111.74%; descent-override: 26.73%; line-gap-override: 0%; unicode-range: U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+20AC; }
+:root { --font-display: 'Archivo', 'Archivo Reserva Arial', 'Archivo Reserva DejaVu', 'Inter', system-ui, sans-serif; --sig: #22c55e; }
+
+/* ① Titulares en Archivo, sin apretar */
+h1, h2, .hero h1, .sec-head h2, .cta-band h2, .contacto h2, .manifiesto .sub, .nombre-ya {
+  font-family: var(--font-display); font-weight: 800; font-stretch: 87.5%; letter-spacing: -.01em;
+}
+h2 .fino { font-weight: 800; }
+.paso h3, .pieza h3, .obra h3, .planes-pie h3, .pilares h3, .fases h3, .caso h3 { font-weight: 700; letter-spacing: -.01em; }
+
+/* ② Nada de rótulos en mayúsculas ni monoespaciada, salvo el recibo */
+.kick, .marca-t, .nombre-sub, .cifras span, .fases .llevas b, .ofi-dep, .ofi-et, .etq, .caso-area, .cs-sello, .cs-chip,
+.base-lista li .base-pronto, form.cf-contacto label, .orbe-pie, .fuente, footer .wrap, .dentro-marca, .pronto, .cmp-lbl, .cmp-head span {
+  font-family: 'Inter', system-ui, sans-serif; text-transform: none; letter-spacing: 0;
+}
+.kick, .cifras span, .orbe-pie, .fuente, footer .wrap { font-size: 14px; line-height: 1.45; }
+.marca-t, .ofi-et, .ofi-dep, .caso-area, .cs-sello, .cs-chip, .fases .llevas b, form.cf-contacto label { font-size: 13px; }
+
+/* ③ Los números, solo en «El método», que sí es un orden */
+.pilares .n, .capas .n { display: none; }
+.base-lista li > div::after { content: none !important; }
+
+.capas li { grid-template-columns: minmax(0, 1fr) !important; }
