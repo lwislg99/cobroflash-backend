@@ -154,6 +154,9 @@ entregado, un reenvío fallido y además el correo rebotado, la 2155t pinta «En
   filtrado por empresa. «Salió» es `SENT_OR_MORE`, la regla que ya usa la factura.
 - Un WhatsApp fallido se trata como un correo rebotado: si es lo único que consta, «Enviada» no se da por hecha.
 
+**GO del fundador** para subirlo: «sube el 2155», transcripción `ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid
+`493b0dc2-e1bc-4900-b018-7eb29a2c2dfa`, 2026-12-23T21:13:37.166Z, origen humano. Sube junto con la 2155t, en su misma rama.
+
 **Qué no cambia.** Ni envíos, ni el registro de WhatsApp, ni el estado guardado, ni el esquema, ni un texto. El primer límite
 de la 2155t deja de valer; el segundo sigue.
 
