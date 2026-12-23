@@ -13,7 +13,7 @@
   }
   /* Los tokens, con su valor de noche, SOLO dentro de esta página. .iscreen (la pantalla de la demo) vuelve a los de día. */
   body{--bg:#0A0A0C;--surface:#121216;--ink:#F7F8F8;--body:#CFD1D6;--muted:#ADB0B7;--border:#6C6F78;--hair:#2A2C33;
-    --brand:#46FFA6;--brand-700:#63FFB5;--brand-tint-ink:#46FFA6;--sobre-senal:#03140B;--ring:0 0 0 3px #0A0A0C,0 0 0 5px #46FFA6}
+    --brand:#22c55e;--brand-700:#16a34a;--brand-tint-ink:#22c55e;--sobre-senal:#03140B;--ring:0 0 0 3px #0A0A0C,0 0 0 5px #22c55e}
   /* SCRUM-1570c · la reserva con las medidas de Inter. Mientras llega Inter (font-display:swap) el texto se
      pinta con una fuente del sistema más ancha o más estrecha, y al cambiar el subtítulo del hero se
      re-maqueta y empuja la página (132 → 106 px a 390 con DejaVu; SCRUM-1570 c.20169). Estas caras usan
@@ -32,7 +32,7 @@
   html{background:#0A0A0C;color-scheme:dark}
   body{margin:0;background:var(--bg);color:var(--body);font-family:var(--font);font-size:17px;line-height:1.6;
     -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01";overflow-x:clip}
-  ::selection{background:#46FFA6;color:#03140B}
+  ::selection{background:#22c55e;color:#03140B}
   h1,h2,h3,h4{color:var(--ink);text-wrap:balance;margin:0}
   p{margin:0;text-wrap:pretty} a{text-decoration:none;color:inherit}
   .tnum{font-variant-numeric:tabular-nums} .nowrap{white-space:nowrap}
@@ -78,7 +78,7 @@
      quedaron cortos, porque el techo no era el pseudo-elemento sino la barra. 4px más de barra
      es intrascendente a la vista; un táctil de 42,6 no cumple AB6, y «casi» no es cumplir. */
   .announce-in{display:flex;align-items:center;justify-content:center;gap:8px 18px;flex-wrap:wrap;padding:12px 22px;text-align:center}
-  .announce b{color:#46FFA6;font-weight:700} .announce .sep{opacity:.5}
+  .announce b{color:#22c55e;font-weight:700} .announce .sep{opacity:.5}
   /* SCRUM-543 · el táctil medía 24 px de alto (AB6 pide ≥44).
      ⚠️ El primer intento fue `min-height:44px` en el enlace, y MEDIDO EN NAVEGADOR resultó que la
      barra pasaba de 44 a 64 px: `.announce-in` tiene `padding:10px`, que se SUMA. Un táctil
@@ -292,7 +292,7 @@
   @media(prefers-reduced-motion:reduce){summary::before,summary::after{transition:none}}
 
   /* ── cierre: la señal a toda pantalla. Es el único sitio donde el verde deja de ser un punto ── */
-  .cta-band{background:#46FFA6;color:#03140B;overflow:hidden;isolation:isolate;padding:clamp(72px,9vw,140px) 0}
+  .cta-band{background:#22c55e;color:#03140B;overflow:hidden;isolation:isolate;padding:clamp(72px,9vw,140px) 0}
   /* SCRUM-542 · MEDIDO A 360 px: la decoración de esta banda se comía los 20 px SUPERIORES del
        botón principal. Caja del botón 61,8 px, área que respondía al toque 41,5. El
        `position:relative` de `.cta-band .btn-primary` (abajo) NO basta: un pseudo-elemento del
@@ -304,7 +304,7 @@
   .cta-lado{display:flex;flex-wrap:wrap;align-items:center;gap:22px 40px;margin-top:clamp(28px,3.4vw,48px)}
   .cta-band p{color:#03140B;font-size:clamp(1.15rem,1.6vw,1.45rem);line-height:1.4;font-weight:500;max-width:30ch}
   .cta-band .btn-primary{position:relative;background:#0A0A0C;color:#F7F8F8} .cta-band .btn-primary:hover{background:#1c1d22}
-  .cta-band .btn:focus-visible{box-shadow:0 0 0 3px #46FFA6,0 0 0 6px #03140B}
+  .cta-band .btn:focus-visible{box-shadow:0 0 0 3px #22c55e,0 0 0 6px #03140B}
 
   /* SCRUM-334 (F7) · contacto público: lo pinta contacto-publico.js cuando hay un canal. */
   .contacto{padding-top:clamp(56px,6vw,88px);padding-bottom:clamp(56px,6vw,88px);display:flex;align-items:center;justify-content:space-between;gap:20px 32px;flex-wrap:wrap}

@@ -231,7 +231,9 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
 
   // ── Aviso: no bloquea (los partes pueden ser extras), pero se ve antes de cobrar dos veces lo mismo ──
   const ya = datos.yaFacturadoDelTrabajo;
-  if (ya && Number(ya.n) > 0) {
+  // SCRUM-2134b · rectificado entero, el importe queda en 0 y no hay nada de lo que avisar. Redondeado con `r2`, para que un resto
+  // de coma flotante no pinte «0,00 €»; sin importe, el aviso sigue saliendo.
+  if (ya && Number(ya.n) > 0 && !(r2(Number(ya.importe)) <= 0)) {
     const aviso = document.createElement('p');
     aviso.className = 'alert warning';
     aviso.setAttribute('role', 'note');
