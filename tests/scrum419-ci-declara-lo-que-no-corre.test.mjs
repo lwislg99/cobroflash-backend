@@ -558,6 +558,10 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // las filas de verdad; cada pieza suelta corre siempre en los otros dos ficheros de scrum2049 y en scrum1912.
   'scrum2049-presupuesto-de-punta-a-punta.test.mjs': 1,
   'scrum2050-importar-en-base.test.mjs': 1,
+  // SCRUM-2185: actualizar precios al volver a importar, y deshacer. Banco porque lo que mide son las FILAS (producto,
+  // apunte, presupuesto, factura y plantilla) tras la transacción; sólo el desechable (LIBRO_PG_URL): crea y borra
+  // merchants. La comparación, que no escribe, corre siempre en scrum2185-comparar-precios.
+  'scrum2185-actualizar-precios-en-base.test.mjs': 7,
   // SCRUM-2100: la cifra del embudo del dueño cuadra con sus filas. Banco porque lo que mide es que la fila de una
   // cuenta creada con `withMerchant` coincide con un `SELECT` crudo de `customer_events`, `jobs`, `partes_trabajo`
   // y `charges`; sólo el desechable (LIBRO_PG_URL): crea y borra un merchant. Los 4 casos con la base doblada corren siempre.
