@@ -2,7 +2,9 @@
 //
 // /legal/alcance-beta servía 5 viñetas partidas: `mdToHtml` pintaba cada línea de continuación
 // (la línea sangrada que sigue a un «- …») como un `<p>` suelto, fuera de la lista. Una de ellas
-// es R4, firmada (SCRUM-1551 c.20208): «…Hasta» | «entonces YaQu no cobra por ti…». El fundador
+// era R4, firmada (SCRUM-1551 c.20208): «…Hasta» | «entonces YaQu no cobra por ti…»; SCRUM-2109
+// la sustituyó por la frase A firmada el 21-dic-2026 a las 01:21:42Z (tarjeta alcance-beta-3-frases-21dic
+// del panel): «…recordatorios de cobro)» | «funciona sobre las facturas del punto siguiente…». El fundador
 // eligió arreglar el renderizador y no tocar el documento (SCRUM-1551 c.21020, salida A de la
 // fila 9 de c.20632).
 //
