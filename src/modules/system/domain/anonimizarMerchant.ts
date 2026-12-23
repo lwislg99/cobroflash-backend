@@ -97,6 +97,16 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
   equipment: ['name', 'serialNumber'],
 });
 
+/**
+ * SCRUM-2158 · Los campos personales que son `@unique` en el esquema: se VACÍAN en vez de llevar el
+ * texto fijo. Con el mismo texto en todas, la segunda empresa suprimida chocaba con la primera y se
+ * quedaba a medias, ya anotada. NULL no choca con NULL, no dice quién era y no parece una dirección a
+ * la que escribir: quien manda correos al comercio ya comprueba si lo tiene.
+ */
+const CAMPOS_QUE_SE_VACIAN: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  merchant: ['email'],
+});
+
 /** Lo que NUNCA se toca, con su motivo. Sirve de documentación y de guard a la vez. */
 export const INTOCABLES: Readonly<Record<string, string>> = Object.freeze({
   vfHash: 'la huella sellada — regla 29',
@@ -134,11 +144,12 @@ export function planDeAnonimizado(): PlanAnonimizado {
 }
 
 /** Los `data` de cada `updateMany`, derivados de la lista. Puro: no toca la base. */
-export function redaccionesPara(modelo: string): Record<string, string> | null {
+export function redaccionesPara(modelo: string): Record<string, string | null> | null {
   const campos = CAMPOS_PERSONALES[modelo];
   if (!campos) return null;
-  const data: Record<string, string> = {};
-  for (const c of campos) data[c] = REDACTADO;
+  const vacios = CAMPOS_QUE_SE_VACIAN[modelo] ?? [];
+  const data: Record<string, string | null> = {};
+  for (const c of campos) data[c] = vacios.includes(c) ? null : REDACTADO;
   return data;
 }
 
