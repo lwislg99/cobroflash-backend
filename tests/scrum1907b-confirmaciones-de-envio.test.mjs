@@ -154,6 +154,97 @@ test('SCRUM-1907b · 🔴 presupuesto por correo: la confirmación lleva el corr
   assert.deepEqual(f.envios.map((u) => u.replace(/^.*\/admin/, '/admin')), ['/admin/quotes/1/send-email']);
 });
 
+// ───────────────────────────── ficha de la factura (SCRUM-2166) ─────────────────────────────
+
+// Lo que manda el servidor (`invoiceAdmin.ts`): `phone` y si hay algún número; el móvil NO viaja, así que la
+// frase lleva el nombre solo (L1b), como en el presupuesto. `fallo`: qué contesta el reenvío por WhatsApp.
+async function fichaFactura({ fallo = null, name = 'Ana Ruiz' } = {}) {
+  const envios = [];
+  const FACTURA = {
+    id: 7, number: 'F-7', status: 'pending', type: 'F1', total: 326.7, currency: 'EUR', createdAt: '2026-11-02T09:00:00.000Z', payToken: 'tok7',
+    customer: { id: 31, name, phone: FIJO, email: 'ana@ejemplo.invalid', tieneNumeroDeContacto: true, notes: null },
+    lines: [{ concept: 'Punto de luz', qty: 1, price: 270, tax: 0.21 }], rectifiedBy: [],
+  };
+  const fetch = async (url, opts = {}) => {
+    const u = String(url);
+    if (String(opts.method || 'GET').toUpperCase() === 'POST' && ENVIOS.test(u)) {
+      envios.push(u.replace(/^.*\/admin/, '/admin'));
+      if (/resend-whatsapp$/.test(u) && fallo === 'red') throw new Error('sin red');
+      if (/resend-whatsapp$/.test(u) && fallo === 'servidor') return respuesta(200, { ok: true, sent: false, message: 'No salió' });
+      return respuesta(200, { ok: true, sent: true });
+    }
+    return respuesta(200, /\/admin\/invoices\/7$/.test(u) ? FACTURA : []);
+  };
+  const banco = cargarDashboard(RAIZ, { red: { fetch } });
+  banco.ctx.appModoEmision = 'fiscal';
+  banco.ctx.renderAppView = () => {};
+  const r = await pintarVista(banco, 'renderInvoiceDetailView', 7);
+  assert.equal(r.error, null, `🔴 SUELO: la ficha de la factura revienta: ${r.error && r.error.message}`);
+  const doc = banco.ctx.document;
+  const busca = (texto) => [...new Set([...todos(r.contenedor), ...todos(doc.body)])].filter((n) => n.tagName === 'BUTTON' && String(n.textContent || '').includes(texto));
+  const boton = (texto) => {
+    // El recordatorio vive en el «⋯»: hay que abrirlo, como quien lo usa.
+    if (!busca(texto).length) todos(r.contenedor).filter((n) => /overflow-trigger/.test(String(n.className))).forEach((n) => n.click());
+    const b = busca(texto);
+    assert.equal(b.length, 1, `🔴 CIEGO: esperaba un «${texto}» y hay ${b.length}`);
+    return b[0];
+  };
+  return { doc, envios, boton };
+}
+
+for (const [rotulo, frase, ruta] of [
+  ['Enviar por WhatsApp', 'Vas a enviar la factura por WhatsApp a Ana Ruiz.', '/admin/invoices/7/resend-whatsapp'],
+  ['Enviar recordatorio de pago', 'Vas a enviar un recordatorio de pago por WhatsApp a Ana Ruiz.', '/admin/invoices/7/send-reminder'],
+]) {
+  test(`SCRUM-2166 · 🔴 factura, «${rotulo}»: pulsar NO envía; enseña a quién; Cancelar = 0; Enviar = 1`, async () => {
+    const f = await fichaFactura();
+    const b = f.boton(rotulo);
+    b.click();
+    await respirar();
+    assert.deepEqual(f.envios, [], `🔴 el clic envió sin preguntar: ${f.envios.join(', ')}`);
+    const caja = cajaDe(f.doc);
+    assert.ok(caja, '🔴 el clic no abrió la pregunta');
+    assert.equal(fraseDe(caja), frase);
+    botonDe(caja, 'data-confirmar-envio-cancelar').click();
+    await respirar();
+    assert.deepEqual(f.envios, [], '🔴 «Cancelar» envió');
+    assert.equal(cajaDe(f.doc), null, '🔴 «Cancelar» no quitó la pregunta');
+    assert.equal(b.disabled, false, '🔴 tras «Cancelar» el botón se queda apagado');
+    assert.equal(b.textContent, rotulo, '🔴 tras «Cancelar» el botón cambió de rótulo');
+    b.click();
+    await respirar();
+    botonDe(cajaDe(f.doc), 'data-confirmar-envio-enviar').click();
+    await respirar();
+    assert.deepEqual(f.envios, [ruta], '🔴 «Enviar» no hizo UN envío');
+  });
+
+  test(`SCRUM-2166 · 🔴 factura, «${rotulo}» sin saber a quién: no se envía`, async () => {
+    const f = await fichaFactura({ name: '' });
+    f.boton(rotulo).click();
+    await respirar();
+    assert.equal(cajaDe(f.doc), null);
+    assert.deepEqual(f.envios, [], '🔴 sin destinatario que enseñar, salió');
+  });
+}
+
+for (const fallo of ['servidor', 'red']) {
+  test(`SCRUM-2166 · 🔴 factura, el WhatsApp no sale (${fallo}): el correo de respaldo también pregunta`, async () => {
+    const f = await fichaFactura({ fallo });
+    f.boton('Enviar por WhatsApp').click();
+    await respirar();
+    botonDe(cajaDe(f.doc), 'data-confirmar-envio-enviar').click();
+    await respirar();
+    assert.deepEqual(f.envios, ['/admin/invoices/7/resend-whatsapp']);
+    f.boton('Enviar por email').click();
+    await respirar();
+    assert.equal(f.envios.length, 1, '🔴 el correo de respaldo salió sin preguntar');
+    assert.equal(fraseDe(cajaDe(f.doc)), 'Vas a enviar la factura por correo a Ana Ruiz · ana@ejemplo.invalid.');
+    botonDe(cajaDe(f.doc), 'data-confirmar-envio-enviar').click();
+    await respirar();
+    assert.deepEqual(f.envios, ['/admin/invoices/7/resend-whatsapp', '/admin/invoices/7/send-email']);
+  });
+}
+
 // ───────────────────────────── la hoja de «presupuesto creado» ─────────────────────────────
 
 // `openQuoteModal` vive DENTRO de `renderQuotesView`: se llega por el camino real —elegir cliente y
@@ -360,5 +451,29 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({\n      que: 'presupuesto', canal: 'whatsapp', nombre: customerName,",
     a: "true || ({\n      que: 'presupuesto', canal: 'whatsapp', nombre: customerName,",
     cae: 'SCRUM-1907b · 🔴 presupuesto rápido: se CREA, pero el WhatsApp espera a la confirmación con el cliente y su teléfono',
+  },
+  {
+    fichero: 'public/dashboard/js/invoiceDetailView.js',
+    de: "que: 'factura', canal: 'whatsapp', nombre: cli.name,",
+    a: "que: 'albaran', canal: 'whatsapp', nombre: cli.name,",
+    cae: 'SCRUM-2166 · 🔴 factura, «Enviar por WhatsApp»: pulsar NO envía; enseña a quién; Cancelar = 0; Enviar = 1',
+  },
+  {
+    fichero: 'public/dashboard/js/invoiceDetailView.js',
+    de: "if (!seguirRecordatorio) return;",
+    a: '',
+    cae: 'SCRUM-2166 · 🔴 factura, «Enviar recordatorio de pago» sin saber a quién: no se envía',
+  },
+  {
+    fichero: 'public/dashboard/js/invoiceDetailView.js',
+    de: "confirmarCorreo: correoDeRespaldo, // tras el fallo del servidor",
+    a: '',
+    cae: 'SCRUM-2166 · 🔴 factura, el WhatsApp no sale (servidor): el correo de respaldo también pregunta',
+  },
+  {
+    fichero: 'public/dashboard/js/invoiceDetailView.js',
+    de: "confirmarCorreo: correoDeRespaldo, // tras el fallo de red",
+    a: '',
+    cae: 'SCRUM-2166 · 🔴 factura, el WhatsApp no sale (red): el correo de respaldo también pregunta',
   },
 ];

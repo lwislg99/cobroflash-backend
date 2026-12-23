@@ -626,8 +626,18 @@ async function fetchInvoiceDetail(id) {
         'El cliente no tiene teléfono de WhatsApp configurado.';
     }
   
+    // SCRUM-2166 · nada sale sin enseñar a quién va (textos firmados: SCRUM-1656 c.23103). El correo que se
+    // ofrece cuando el WhatsApp falla también es un envío.
+    const correoDeRespaldo = {
+      que: 'factura', nombre: invoice.customer && invoice.customer.name, contacto: invoice.customer && invoice.customer.email,
+    };
     btnWhatsApp.addEventListener('click', async () => {
       if (!canSendWhatsApp) return;
+      const cli = invoice.customer || {};
+      const seguir = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+        que: 'factura', canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto: btnWhatsApp, donde: actions,
+      });
+      if (!seguir) return;
   
       btnWhatsApp.disabled = true;
       const originalText = btnWhatsApp.textContent;
@@ -658,6 +668,7 @@ async function fetchInvoiceDetail(id) {
               ? () => apiRequest('/admin/invoices/' + invoice.id + '/send-email', { method: 'POST' })
               : null,
             emailDisabledReason: invoice.customer && invoice.customer.email ? null : 'Este cliente no tiene email guardado',
+            confirmarCorreo: correoDeRespaldo, // tras el fallo del servidor
             onRetry: () => btnWhatsApp.click(),
           }));
           return;
@@ -674,6 +685,7 @@ async function fetchInvoiceDetail(id) {
             ? () => apiRequest('/admin/invoices/' + invoice.id + '/send-email', { method: 'POST' })
             : null,
           emailDisabledReason: invoice.customer && invoice.customer.email ? null : 'Este cliente no tiene email guardado',
+          confirmarCorreo: correoDeRespaldo, // tras el fallo de red
           onRetry: () => btnWhatsApp.click(),
         }));
       } finally {
@@ -959,6 +971,12 @@ async function fetchInvoiceDetail(id) {
       btnReminder.textContent = 'Enviar recordatorio de pago';
       btnReminder.title = 'Envía un WhatsApp recordatorio al cliente';
       btnReminder.addEventListener('click', async () => {
+        // SCRUM-2166 · `donde`: el botón vive en el «⋯», que se cierra al pulsar.
+        const cli = invoice.customer || {};
+        const seguirRecordatorio = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+          que: 'recordatorio', canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto: btnReminder, donde: actions,
+        });
+        if (!seguirRecordatorio) return;
         btnReminder.disabled = true;
         btnReminder.textContent = 'Enviando…';
         try {

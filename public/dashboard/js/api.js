@@ -1090,7 +1090,7 @@ const TEXTO_CORREO_NO_SALIO = 'No se pudo enviar el email. Puedes reintentarlo.'
 function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarCorreo }) {
   const bar = document.createElement('div');
   bar.className = 'wa-fallback-bar';
-  bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+  bar.style.cssText = 'display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-top:8px';
 
   if (link) {
     const copyBtn = document.createElement('button');
