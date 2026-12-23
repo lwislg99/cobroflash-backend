@@ -89,6 +89,12 @@ export interface PropuestaDelDictado {
    * está pedido. Hasta que llegue, el dato viaja y la pantalla no lo pinta.
    */
   datosRetirados: DatoRetirado[];
+  /**
+   * SCRUM-1682 · Las horas de trabajo que el dictado dice, en minutos. Van al tiempo del parte y NO
+   * crean línea (Javier, c.21938). Ausente = no se dijo, o se dijo de una forma que no se sabe leer
+   * entera; nunca es una suposición.
+   */
+  minutosDichos?: number;
   /** Sin ni una línea. El parte se queda EN BLANCO y quien pinte esto tiene que DECIRLO. */
   vacia: boolean;
   /** Código, no texto de pantalla. La frase visible, APROBADA, está en `AVISOS_DEL_DICTADO`. */
@@ -164,10 +170,11 @@ const NUMEROS_EN_PALABRA: Record<string, number> = {
   sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100,
 };
 
-// ⚠️ `uno`/`una` NO están en la tabla, y es deliberado: son las palabras más frecuentes del
-// castellano hablado («una cámara», pero también «una vez», «uno de los puntos»). Aceptarlas
-// reintroduciría por la puerta de atrás justo el 1 que este fichero existe para impedir. Un «1»
-// EN CIFRA sí se acepta: nadie dicta «uno» en cifra por casualidad.
+// ⚠️ `un`/`una` NO están en la tabla, y es deliberado: son las palabras más frecuentes del
+// castellano hablado («una cámara», pero también «una vez», «uno de los puntos»). Aceptarlas a secas
+// reintroduciría por la puerta de atrás justo el 1 que este fichero existe para impedir. Desde
+// SCRUM-1682 valen 1 SÓLO junto a la cosa de esa línea («un/una + cosa = 1», Javier, c.21894): lo
+// decide `dicenUnoDe`. Un «1» EN CIFRA se acepta siempre: nadie dicta «uno» en cifra por casualidad.
 
 /** El texto, sin tildes y en minúsculas, para comparar palabras como se pronuncian. */
 function normalizar(texto: string): string {
@@ -214,7 +221,131 @@ function cantidadRespaldadaPorElTexto(bruto: unknown, dictado: string): number |
     if (new RegExp(`(?<![a-z])${palabra}(?![a-z])`).test(texto)) return n;
   }
 
+  // (c) SCRUM-1682 · «dos horas y media», «dos metros y medio»: el número, su cosa, y el medio detrás.
+  const t = trozos(dictado);
+  for (let i = 0; i + 3 < t.length; i++) {
+    if (numeroEn(t, i) === n - 0.5 && t[i + 2] === 'y' && esMedio(t[i + 3])) return n;
+  }
+
   return undefined;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────
+// SCRUM-1682 · LO QUE SE DICE CON PALABRAS: «una llave» y «dos horas y media»
+// ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** El dictado en números, palabras y signos. Los signos se quedan: «dos horas. Y media llave» no es 2,5. */
+function trozos(texto: string): string[] {
+  return normalizar(texto).match(/\d+(?:[.,]\d+)?|[a-z]+|[.,;:]/g) ?? [];
+}
+
+const esUno = (t: string | undefined): boolean => t === 'un' || t === 'una';
+const esMedio = (t: string | undefined): boolean => t === 'medio' || t === 'media';
+
+/** El valor de un trozo suelto. `undefined` si no es un número. */
+function valorDe(t: string | undefined): number | undefined {
+  if (t === undefined) return undefined;
+  if (esUno(t)) return 1;
+  if (Object.prototype.hasOwnProperty.call(NUMEROS_EN_PALABRA, t)) return NUMEROS_EN_PALABRA[t];
+  const n = Number(t.replace(',', '.'));
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** El número que empieza en `i`. La cola de uno compuesto («treinta y CINCO») no es un número. */
+function numeroEn(t: string[], i: number): number | undefined {
+  if (t[i - 1] === 'y' && valorDe(t[i - 2]) !== undefined) return undefined;
+  return valorDe(t[i]);
+}
+
+/** Detrás de «un/una» no nombran UNA cosa: son relleno, o dicen otra cantidad. */
+const NO_ES_COSA = new Set([
+  'de', 'del', 'que', 'y', 'vez', 'poco', 'par', 'docena', 'decena', 'centenar', 'media', 'medio',
+]);
+
+/**
+ * ¿Dice el dictado «un/una» de la cosa de ESTA línea? («un/una + cosa = 1», Javier, c.21894.)
+ *
+ * La cosa es la CABEZA de la descripción, no cualquiera de sus palabras: con «canaleta de cable» y «un
+ * cable» en el dictado, la canaleta no lleva un 1. En mano de obra vale también lo que sigue a «de»
+ * («Cambio de la llave»), porque ahí la cabeza es la acción.
+ */
+function dicenUnoDe(descripcion: string, bloque: BloqueParte | null, dictado: string): boolean {
+  const palabras = trozos(descripcion).filter((p) => !esUno(p));
+  const cabezas = [palabras[0]];
+  if (bloque === 'mano_obra' && (palabras[1] === 'de' || palabras[1] === 'del')) {
+    cabezas.push(palabras[2] === 'la' || palabras[2] === 'el' ? palabras[3] : palabras[2]);
+  }
+  const t = trozos(dictado);
+  for (let i = 0; i + 1 < t.length; i++) {
+    if (!esUno(t[i]) || numeroEn(t, i) === undefined) continue;
+    const cosa = t[i + 1];
+    if (NO_ES_COSA.has(cosa)) continue;
+    if (!cabezas.includes(cosa)) continue;
+    return true;
+  }
+  return false;
+}
+
+const esHora = (t: string | undefined): boolean => t === 'hora' || t === 'horas' || t === 'h';
+const esMinuto = (t: string | undefined): boolean => t === 'minuto' || t === 'minutos' || t === 'min';
+
+/** Lo que va delante de unas horas que NO son lo que se ha tardado («a las dos horas», «cada dos horas»). */
+const ANTES_NO_ES_TIEMPO = new Set(['las', 'cada', 'hace']);
+/** Y detrás de «de»: el desplazamiento tiene su casilla propia, y lo demás no es trabajo. */
+const DESPUES_NO_ES_TRABAJO = new Set([
+  'desplazamiento', 'viaje', 'camino', 'carretera', 'coche', 'ida', 'espera', 'garantia', 'autonomia',
+]);
+
+/**
+ * Los minutos de trabajo que dice el dictado, o `undefined`.
+ *
+ * 🔴 Sólo si se dice UN tiempo. Con dos («dos horas en el baño y tres en la cocina») no se sabe si se
+ * suman, se solapan o son de dos personas: elegir sería inventárselo, y las líneas se quedan como vengan.
+ */
+function minutosDeTrabajoDichos(dictado: string): number | undefined {
+  const t = trozos(dictado);
+  const dichos: number[] = [];
+  for (let i = 0; i < t.length; i++) {
+    if (!esHora(t[i])) continue;
+    let desde = i - 1;
+    let horas = numeroEn(t, desde);
+    let fin = i + 1;
+    if (horas === undefined) {
+      // «hora y media», sin número delante. Con algo ilegible delante («treinta y cinco») no se adivina.
+      if (valorDe(t[i - 1]) !== undefined || t[i] !== 'hora' || t[fin] !== 'y' || !esMedio(t[fin + 1])) {
+        if (valorDe(t[i - 1]) !== undefined) return undefined;
+        continue;
+      }
+      horas = 1;
+      desde = i;
+    }
+    let minutos = horas * 60;
+    const conY = t[fin] === 'y' ? fin + 1 : fin;
+    if (t[fin] === 'y' && esMedio(t[conY])) { minutos += 30; fin = conY + 1; }
+    else if (t[fin] === 'y' && t[conY] === 'cuarto') { minutos += 15; fin = conY + 1; }
+    else if (valorDe(t[conY]) !== undefined && esMinuto(t[conY + 1])) {
+      minutos += valorDe(t[conY]) as number;
+      fin = conY + 2;
+    }
+    if (ANTES_NO_ES_TIEMPO.has(t[desde - 1])) continue;
+    if (t[fin] === 'de' && DESPUES_NO_ES_TRABAJO.has(t[fin + 1])) continue;
+    dichos.push(Math.round(minutos));
+  }
+  if (dichos.some((m) => m <= 0 || m >= 24 * 60)) return undefined;
+  return dichos.length === 1 ? dichos[0] : undefined;
+}
+
+/** Las palabras con las que se nombra el tiempo y nada más. Una sola de fuera («limpieza») es trabajo. */
+const SOLO_TIEMPO = new Set([
+  'hora', 'horas', 'h', 'minuto', 'minutos', 'min', 'tiempo', 'trabajo', 'trabajadas', 'trabajado', 'mano',
+  'obra', 'de', 'en', 'la', 'y', 'cuarto', 'total',
+]);
+
+/** ¿Esta línea sólo repite las horas dichas? «Horas de trabajo», o «Mano de obra» con esas mismas horas. */
+function esLineaDeHoras(descripcion: string, unds: number, minutos: number): boolean {
+  const palabras = trozos(descripcion);
+  if (!palabras.every((p) => SOLO_TIEMPO.has(p) || valorDe(p) !== undefined || p === ',' || p === '.')) return false;
+  return palabras.some((p) => esHora(p) || p === 'tiempo') || unds * 60 === minutos;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
@@ -334,13 +465,24 @@ export function sanearDictadoDelParte(crudo: unknown, dictado: string): Propuest
     vacia: false, motivo: null,
   };
 
+  // SCRUM-1682 · las horas dichas van al tiempo del parte, no a una línea (Javier, c.21938).
+  const minutos = minutosDeTrabajoDichos(dictado);
+  if (minutos !== undefined) salida.minutosDichos = minutos;
+
   for (const bruto of crudo as any[]) {
     const l = bruto as any;
     const descripcion = String(l?.descripcion ?? l?.concepto ?? l?.concept ?? '').trim();
     if (!descripcion) continue; // una línea sin descripción no dice qué se hizo
 
     const propuestaCruda = Number(l?.unds ?? l?.cantidad ?? l?.qty);
-    const unds = cantidadRespaldadaPorElTexto(l?.unds ?? l?.cantidad ?? l?.qty, dictado);
+    if (minutos !== undefined && esLineaDeHoras(descripcion, propuestaCruda, minutos)) continue;
+
+    const bloque = bloqueLegible(l?.bloque);
+    let unds = cantidadRespaldadaPorElTexto(l?.unds ?? l?.cantidad ?? l?.qty, dictado);
+    // SCRUM-1682 · «una llave» es 1, lo haya puesto el modelo o se lo haya callado (no es determinista).
+    // Si propuso OTRO número, no se le cambia por un 1: se retira abajo, como siempre.
+    const calladaOUno = !(propuestaCruda > 0) || propuestaCruda === 1;
+    if (unds === undefined && calladaOUno && dicenUnoDe(descripcion, bloque, dictado)) unds = 1;
 
     // Si el modelo propuso una cantidad utilizable y el texto NO la respalda, se retira — y se
     // dice cuál era. Retirarla en silencio dejaría al técnico sin saber que hubo un número.
@@ -353,14 +495,13 @@ export function sanearDictadoDelParte(crudo: unknown, dictado: string): Propuest
     if (sobran.length) salida.datosRetirados.push({ descripcion, tokens: sobran });
 
     const linea: LineaPropuesta = unds === undefined ? { descripcion } : { descripcion, unds };
-    const bloque = bloqueLegible(l?.bloque);
     if (bloque === 'mano_obra') salida.mano_obra.push(linea);
     else if (bloque === 'materiales') salida.materiales.push(linea);
     else salida.sinBloque.push(linea);
   }
 
   const cuantas = salida.mano_obra.length + salida.materiales.length + salida.sinBloque.length;
-  if (cuantas === 0) return { ...salida, vacia: true, motivo: 'sin_lineas_reconocidas' };
+  if (cuantas === 0 && minutos === undefined) return { ...salida, vacia: true, motivo: 'sin_lineas_reconocidas' };
   return salida;
 }
 

@@ -1993,7 +1993,20 @@
    * Pinta la propuesta del dictado. Devuelve `false` si no hay nada que pintar, y entonces el
    * llamador enseña el motivo — que llega resuelto del servidor, no se decide aquí.
    */
-  function pintarPropuesta(contenedor, respuesta) {
+  /**
+   * SCRUM-1682 · Los minutos dichos que FALTAN en el parte. Las horas dictadas van a su tiempo, no a una
+   * línea (Javier, c.21938). 0 si ya hay tiempo —tramos, o entrada y salida—: sumarlas lo contaría dos
+   * veces. Y 0 si el servidor no pudo leer los tramos: «no pude mirar» no es «no hay».
+   */
+  function minutosPorAnadir(parte, propuesta) {
+    var minutos = Number(propuesta && propuesta.minutosDichos);
+    if (!(minutos > 0) || !vistaDelTiempo(parte) || hayTramos(parte)) return 0;
+    var a = minutosDelDia(parte.entrada);
+    var b = minutosDelDia(parte.salida);
+    return a !== null && b !== null && b > a ? 0 : minutos;
+  }
+
+  function pintarPropuesta(contenedor, respuesta, parte) {
     if (!contenedor || !respuesta || !respuesta.propuesta) return false;
     var p = respuesta.propuesta;
     var avisos = respuesta.avisos || {};
@@ -2029,7 +2042,15 @@
         sueltas.join('') + '</ul>'
       : '';
 
-    contenedor.innerHTML = bloques + resto +
+    // SCRUM-1682 · el tiempo dicho se ENSEÑA antes de añadirlo, con el rótulo que ya tiene en la ficha.
+    var minutos = minutosPorAnadir(parte, p);
+    var tiempo = minutos
+      ? '<div class="parte-duracion" data-propuesta-minutos="' + minutos + '">' +
+        '<span class="parte-duracion-rotulo">' + esc(TEXTOS.tiempoEnLaObra) + '</span>' +
+        '<b>' + esc(enHorasYMinutos(minutos)) + '</b></div>'
+      : '';
+
+    contenedor.innerHTML = tiempo + bloques + resto +
       // El texto del aviso de cantidad viaja en el botón para que `sincronizarAvisosDeCantidad`
       // pinte EL DEL SERVIDOR cuando el técnico vacía una cantidad, sin reteclearlo aquí.
       '<button type="button" data-propuesta-confirmar="1" data-aviso-cantidad="' +
@@ -2178,7 +2199,7 @@
     }
     // Contestó: lo que hubiera que decir del intento anterior ya no es verdad.
     quitarAvisoDelDictado(contenedor);
-    var pintada = pintarPropuesta(destino, respuesta);
+    var pintada = pintarPropuesta(destino, respuesta, parte);
     // SCRUM-1675 · lo que queda en pantalla es lo que se guarda: una propuesta nueva sin corregir
     // todavía, o ninguna si la que vino estaba vacía.
     guardarBorradorDelDictado(parte.id, {
@@ -2559,6 +2580,20 @@
    * Y con ESTA propuesta ya de camino, un segundo toque no manda nada: desde que lo guardado se
    * apunta, repetirla la metería dos veces en un documento que se firma.
    */
+  /** SCRUM-1682 · los minutos que la propuesta enseña y se añadirán al confirmar. */
+  function minutosDeLaPropuesta(caja) {
+    var hueco = caja && caja.querySelector && caja.querySelector('[data-propuesta-minutos]');
+    return hueco ? Number(hueco.getAttribute('data-propuesta-minutos')) || 0 : 0;
+  }
+
+  /**
+   * SCRUM-1682 · ¿Sólo horas, sin ninguna línea? Entonces se puede añadir. Con líneas a la espera de su
+   * cantidad NO: añadir vacía la propuesta, y se perderían.
+   */
+  function soloTraeTiempo(caja) {
+    return minutosDeLaPropuesta(caja) > 0 && caja.querySelectorAll('[data-propuesta="1"]').length === 0;
+  }
+
   async function confirmarLoDictado(parte, parteId, contenedor, opciones, asentar) {
     var o = opciones || {};
     var pedir = o.apiRequest || window.apiRequest;
@@ -2570,7 +2605,8 @@
     // fuera y lo dictado se perdería. El botón ya está bloqueado; esto es el respaldo.
     if (lineasSinColocar(caja) > 0) return false;
     var confirmadas = lineasConfirmadas(caja);
-    if (!confirmadas.lineas.length) return false;   // nada que añadir: no se manda una petición vacía
+    var minutos = minutosDeLaPropuesta(caja);
+    if (!confirmadas.lineas.length && !soloTraeTiempo(caja)) return false;   // nada que añadir: no se manda una petición vacía
     if (caja && caja.setAttribute) caja.setAttribute('data-propuesta-viajando', '1');
     // Lo que hay en el cuadro al pulsar: si al volver es otra cosa, el técnico ha seguido dictando.
     var cuadro = contenedor.querySelector && contenedor.querySelector('[data-dictado-texto]');
@@ -2580,9 +2616,19 @@
     try {
       // SCRUM-1266 · en su turno: lo que ya había se lee DESPUÉS de que vuelva el guardado anterior.
       await enOrdenDelParte(parte, async function () {
+        // SCRUM-1682 · el tiempo dicho, ANTES que las líneas: si falla, no se ha guardado nada y la
+        // propuesta sigue; y si lo que falla son las líneas, `parte.tiempo` ya lo tiene y el segundo
+        // toque no lo repite (se vuelve a preguntar aquí, no al pintar).
+        if (minutosPorAnadir(parte, { minutosDichos: minutos })) {
+          var t = await pedir('/admin/partes/' + parteId + '/tramos', {
+            method: 'POST',
+            body: JSON.stringify({ minutos: minutos }),
+          });
+          if (t && t.tiempo) repintarElTiempo(contenedor, parte, parteId, pedir, t.tiempo);
+        }
         var yaHabia = (Array.isArray(parte.lineas) ? parte.lineas : []).map(lineaQueSeGuarda);
         var lista = yaHabia.concat(confirmadas.lineas);
-        var r = await pedir('/admin/partes/' + parteId, {
+        var r = !confirmadas.lineas.length ? { lineas: parte.lineas || [] } : await pedir('/admin/partes/' + parteId, {
           method: 'PATCH',
           body: JSON.stringify({ lineas: lista }),
         });
@@ -2748,6 +2794,29 @@
     if (hueco) hueco.textContent = texto || '';
   }
 
+  /** La sección del tiempo con la vista que acaba de dar el servidor. También la usa el dictado (SCRUM-1682). */
+  function repintarElTiempo(contenedor, parte, parteId, pedir, tiempo) {
+    parte.tiempo = tiempo;
+    var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
+    if (!seccion) return;
+    var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
+    var molde = document.createElement('div');
+    molde.innerHTML = pintarTiempo(parte, editable);
+    var nueva = molde.firstChild;
+    if (nueva) seccion.replaceWith(nueva); else seccion.remove();
+    // «Tiempo en la obra» calla en cuanto hay tramos, y vuelve si se quitan todos (diseño §2.4).
+    var hueco = contenedor.querySelector('[data-parte-duracion]');
+    if (hueco) {
+      var callada = hayTramos(parte);
+      if (callada) hueco.setAttribute('data-parte-duracion-callada', '1');
+      else hueco.removeAttribute('data-parte-duracion-callada');
+      var e = contenedor.querySelector('[data-parte-campo="entrada"]');
+      var s = contenedor.querySelector('[data-parte-campo="salida"]');
+      hueco.innerHTML = pintarDuracion(e ? e.value : parte.entrada, s ? s.value : parte.salida, editable, callada);
+    }
+    atarElTiempo(contenedor, parte, parteId, pedir);
+  }
+
   function atarElTiempo(contenedor, parte, parteId, pedir) {
     if (relojDelTiempo) { clearInterval(relojDelTiempo); relojDelTiempo = null; }
     var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
@@ -2755,24 +2824,7 @@
     var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
     var de = function (sel) { return seccion.querySelector(sel); };
 
-    var repintar = function (tiempo) {
-      parte.tiempo = tiempo;
-      var molde = document.createElement('div');
-      molde.innerHTML = pintarTiempo(parte, editable);
-      var nueva = molde.firstChild;
-      if (nueva) seccion.replaceWith(nueva); else seccion.remove();
-      // «Tiempo en la obra» calla en cuanto hay tramos, y vuelve si se quitan todos (diseño §2.4).
-      var hueco = contenedor.querySelector('[data-parte-duracion]');
-      if (hueco) {
-        var callada = hayTramos(parte);
-        if (callada) hueco.setAttribute('data-parte-duracion-callada', '1');
-        else hueco.removeAttribute('data-parte-duracion-callada');
-        var e = contenedor.querySelector('[data-parte-campo="entrada"]');
-        var s = contenedor.querySelector('[data-parte-campo="salida"]');
-        hueco.innerHTML = pintarDuracion(e ? e.value : parte.entrada, s ? s.value : parte.salida, editable, callada);
-      }
-      atarElTiempo(contenedor, parte, parteId, pedir);
-    };
+    var repintar = function (tiempo) { repintarElTiempo(contenedor, parte, parteId, pedir, tiempo); };
 
     var ocupado = false;
     var accion = async function (ruta, metodo, cuerpo) {
@@ -3605,7 +3657,8 @@
       var sincronizar = function () {
         sincronizarAvisosDeCantidad(caja, textoCantidad);
         sincronizarAvisosDeDatos(caja);
-        confirmar.disabled = lineasSinColocar(caja) > 0 || lineasConfirmadas(caja).lineas.length === 0;
+        confirmar.disabled = lineasSinColocar(caja) > 0 ||
+          (lineasConfirmadas(caja).lineas.length === 0 && !soloTraeTiempo(caja));
       };
       // SCRUM-1675 · y lo corregido a mano también se guarda en el móvil, al corregirlo.
       var alCorregir = function () {
@@ -3641,7 +3694,7 @@
     var borradorDelDictado = huecoDeLaPropuesta ? leerBorradorDelDictado(parteId) : null;
     var hayPropuestaRecuperada = false;
     if (borradorDelDictado && borradorDelDictado.respuesta &&
-        pintarPropuesta(huecoDeLaPropuesta, borradorDelDictado.respuesta)) {
+        pintarPropuesta(huecoDeLaPropuesta, borradorDelDictado.respuesta, parte)) {
       aplicarFotoDeLaPropuesta(huecoDeLaPropuesta, borradorDelDictado.correcciones);
       atarLaPropuesta();
       hayPropuestaRecuperada = true;
