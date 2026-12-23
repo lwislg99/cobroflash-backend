@@ -99,6 +99,7 @@ import {
 } from '../../domain/asignacionDeTrabajo';
 import { cambiosDelTrabajo, historialDelTrabajo } from '../../domain/historialDelTrabajo'; // SCRUM-2046
 import { decidirPaso, leerCompanero, type DecisionDePaso } from '../../domain/pasarTrabajo'; // SCRUM-2008
+import { filtroDeArchivados } from '../../domain/archivadoTrabajo'; // SCRUM-2127
 
 const router = Router();
 
@@ -615,6 +616,7 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     // `null` en los trabajos anteriores: no se copia nada de `notes`, que se escribieron como privadas.
     queHayQueHacer: job.queHayQueHacer ?? null,
     createdAt: job.createdAt,
+    archivedAt: job.archivedAt ?? null, // SCRUM-2127: null = no archivado
     // SCRUM-10: campos del contenedor "Trabajo". Fallback a derivado para Jobs
     // anteriores (titulo/totalAceptado null) → sin cambiar el comportamiento visible.
     // 🔴 SCRUM-651 · el CRITERIO del titulo vive en `tituloDeTrabajo`, no aqui: en linea solo se
@@ -1001,7 +1003,10 @@ router.get('/', async (req, res) => {
       merchantId: number;
       operarioId?: number | null;
       OR?: Array<{ operarioId?: number | null; assignedUserId?: number | null }>;
+      archivedAt?: { not: null } | null;
     } = { merchantId: req.merchantId };
+    // SCRUM-2127 · fuera los archivados; `?archivados=1` trae SOLO ésos. El recorte por rol va igual en los dos.
+    where.archivedAt = filtroDeArchivados(req.query.archivados);
     const restringido = seesOnlyOwnJobs(req.userRole);
     // SCRUM-650 (T1) paso B · LOS TRES EJES. El tercero —la tabla puente— no es cosmetico: sin el,
     // un tecnico asignado por la tabla NUEVA no veria su trabajo, que es literalmente el defecto

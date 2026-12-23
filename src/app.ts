@@ -91,6 +91,7 @@ import silencioRouter from './modules/messaging/app/routes/silencio.routes'; // 
 import quotesAdminRouter from './modules/system/app/routes/quotesAdmin.routes';
 import fotosDelPresupuestoRouter from './modules/quotes/app/routes/fotosDelPresupuesto.routes'; // SCRUM-1981 (a)
 import borrarTrabajoRouter from './modules/jobs/app/routes/borrarTrabajo.routes'; // SCRUM-2007 (1.ª mitad)
+import archivarTrabajoRouter from './modules/jobs/app/routes/archivarTrabajo.routes'; // SCRUM-2127
 import invoicesAdminRouter from './modules/system/app/routes/invoicesAdmin.routes';
 import cobrosAdminRouter from './modules/billing/app/routes/cobrosAdmin.routes'; // SCRUM-285 (B4)
 import productsAdminRouter from './modules/products/app/routes/products.routes';
@@ -636,6 +637,7 @@ mountAdmin(app, '/admin/bot',        botAdminRouter); // A8.3: handoffs pendient
 mountAdmin(app, '/admin/jobs',       jobsRouter);    // A13 (JOB-1): trabajos
 // SCRUM-2007 · eliminar un trabajo VACÍO (solo el jefe), en su fichero: fuera del router que emite facturas.
 mountAdmin(app, '/admin/jobs',       borrarTrabajoRouter);
+mountAdmin(app, '/admin/jobs',       archivarTrabajoRouter); // SCRUM-2127 · archivar y desarchivar (solo el jefe)
 mountAdmin(app, '/admin/albaranes',  albaranesRouter); // SCRUM-14 (ALBARAN-1): partes de trabajo NO fiscales
 // SCRUM-652 (T3 fase C) · EL PARTE DE TRABAJO, que hasta hoy no tenia llamador.
 // OJO con el comentario de la linea de arriba: llama «partes de trabajo» a los ALBARANES, y desde
