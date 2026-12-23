@@ -92,8 +92,10 @@ export function renderLineasAlbaran(
 
   if (!filas.length) return '<p class="meta">Sin líneas.</p>';
 
+  // SCRUM-1668 · las CINCO del valorado, en mayúsculas como las del PDF (firma: SCRUM-1668 c.21895).
+  // Las tres del SIN_VALORAR no se tocan: su salida es byte a byte la de los partes ya firmados.
   const cabecera = valorado
-    ? '<tr><th>Concepto</th><th>Cant.</th><th>Unidad</th><th class="num">PRECIO UD.</th><th class="num">IMPORTE</th></tr>'
+    ? '<tr><th>CONCEPTO</th><th>CANTIDAD</th><th>UNIDAD</th><th class="num">PRECIO UD.</th><th class="num">IMPORTE</th></tr>'
     : '<tr><th>Concepto</th><th>Cant.</th><th>Unidad</th></tr>';
 
   const fila = (l: any) => {
@@ -114,7 +116,8 @@ export function renderLineasAlbaran(
   // Base y Total, **sin cuota**: la misma aritmética que recibe el PDF (`albaran.service.ts:723`
   // y `:834` le pasan justo esto). Dos cálculos separados del mismo papel acaban discrepando.
   const t = calcAlbaranTotales(filas as AlbaranLinea[]);
-  return tabla
+  // SCRUM-1666: la caja le da al CSS dónde colgar la forma de móvil sin alcanzar al SIN_VALORAR.
+  return `<div class="lines-valorado">${tabla}</div>`
     + '<div class="totales">'
     + `<p class="base">Base: ${esc(fmtMoneyAlbaran(t.base))}</p>`
     + `<p class="total">Total: ${esc(fmtMoneyAlbaran(t.total))}</p>`

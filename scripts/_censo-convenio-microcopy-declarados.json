@@ -106,6 +106,10 @@
   },
   "retiradas": [
     {
+      "id": "public/dashboard/js/parteDetailView.js · TEXTOS.horasGuia",
+      "motivo": "SCRUM-1683: el texto se RETIRA de la pantalla (describía el control, no qué hacer). Firmado por el orquestador por delegación del fundador el 23-dic-2026, SCRUM-1656 comentario 23940 (docs/microcopy/2026-12-23-SCRUM-1683-cantidad-y-firma-del-parte.md)."
+    },
+    {
       "id": "public/dashboard/js/quoteRevisiones.js · TEXTOS.ciego",
       "motivo": "SCRUM-1215 lote 4 (c.17371, GO del orquestador): YA estaba firmada por el fundador el 3-sep-2026 (docs/MICROCOPY_APROBADA_SIN_APLICAR.md, addendum «Revisiones del presupuesto»). La sonda no lo leía porque la nota de `ciego` en la cabecera de TEXTOS decía «dos textos» y lo tomaba como cuenta de lo aprobado; se reescribió la nota, no se refirmó."
     },
@@ -485,7 +489,6 @@
     "public/dashboard/js/libroRegistroView.js · ESTADO_VISIBLE.pending": 1,
     "public/dashboard/js/parteDetailView.js · TEXTOS.ahora": 1,
     "public/dashboard/js/parteDetailView.js · TEXTOS.datosTitulo": 1,
-    "public/dashboard/js/parteDetailView.js · TEXTOS.horasGuia": 1,
     "public/dashboard/js/parteDetailView.js · TEXTOS.horasTitulo": 1,
     "public/dashboard/js/parteDetailView.js · TEXTOS.km": 1,
     "public/dashboard/js/parteDetailView.js · TEXTOS.obraYReferencia": 1,

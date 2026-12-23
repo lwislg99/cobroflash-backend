@@ -60,7 +60,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import {
-  censoDeDeclaraciones, ambiguedadDelAncla, motivoDeAnclaAmbigua,
+  censoDeDeclaraciones, anclasCaducadas, ambiguedadDelAncla, motivoDeAnclaAmbigua,
 } from '../scripts/meta-guard-mutaciones.mjs';
 import { temporal, borrarTemporal } from './_temporal.mjs';
 
@@ -88,29 +88,7 @@ function banco(prefijo, vigilado, ...declaraciones) {
   return { dir, limpia: () => borrarTemporal(dir) };
 }
 
-/**
- * Las mutaciones cuyo ancla `de` YA NO ESTÁ en el fichero que dicen mutar.
- *
- * Se compara contra los BYTES DE DISCO y no contra el blob de git (SCRUM-570): un fichero
- * normalizado puede tener el blob limpio y el disco distinto, y lo que el meta-guard leerá
- * cuando vaya a mutar es el disco.
- */
-export function anclasCaducadas(raiz = RAIZ, censo = null) {
-  const fuera = [];
-  for (const { guard, mutaciones } of (censo || censoDeDeclaraciones())) {
-    for (const mut of mutaciones) {
-      const abs = path.join(raiz, mut.fichero);
-      if (!fs.existsSync(abs)) {
-        fuera.push({ guard, fichero: mut.fichero, cae: mut.cae, motivo: 'el fichero NO EXISTE' });
-        continue;
-      }
-      if (!fs.readFileSync(abs, 'utf8').includes(mut.de)) {
-        fuera.push({ guard, fichero: mut.fichero, cae: mut.cae, motivo: 'el ancla `de` no está en el fichero' });
-      }
-    }
-  }
-  return fuera;
-}
+// `anclasCaducadas` vive en el módulo dueño del contrato (SCRUM-2142): el pre-push hace el mismo juicio.
 
 // ── SCRUM-1321 · EL ANCLA QUE SIGUE AHÍ, PERO YA NO ES LA ÚNICA ──────────────────────────────
 //

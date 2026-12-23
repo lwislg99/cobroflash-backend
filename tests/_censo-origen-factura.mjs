@@ -265,8 +265,9 @@ export const CENSO = {
   'src/modules/invoicing/domain/libroRegistro.repo.ts::invoice.findMany#2': { veredicto: 'OPACO', nota: 'libro de registro: spread condicional de fechas; NO ata al origen — la suelta SALE, con presupuestoId null' },
   'src/modules/jobs/domain/job.service.ts::invoice.aggregate#1': { veredicto: 'POBLACION', nota: 'totalCobrado de un Job = facturas de SUS quotes. Una suelta no pertenece a ningún Job' },
   'src/modules/maintenance/domain/maintenance.service.ts::invoice.findMany#1': { veredicto: 'POBLACION', nota: '€ nacidos del ciclo de mantenimientos (quote.origin); una suelta nunca nació de uno' },
-  'src/modules/metrics/domain/metrics.service.ts::invoice.count#1': { veredicto: 'POBLACION', nota: 'embudo de PRESUPUESTOS: etapa «facturadas». Filtro simétrico con «cobradas» y razonado en SCRUM-236' },
-  'src/modules/metrics/domain/metrics.service.ts::invoice.count#2': { veredicto: 'POBLACION', nota: 'embudo de PRESUPUESTOS: etapa «cobradas». La asimetría con la anterior es EL bug que cerró SCRUM-236' },
+  'src/modules/metrics/domain/metrics.service.ts::invoice.count#1': { veredicto: 'TRATADO', nota: 'SCRUM-2138: globo de Facturas del Operario, con el recorte de su lista (whereFacturasVisibles). El presupuesto es UNO de los caminos del OR: una factura suelta entra si se la han asignado o es de su Trabajo, igual que en la lista' },
+  'src/modules/metrics/domain/metrics.service.ts::invoice.count#2': { veredicto: 'POBLACION', nota: 'embudo de PRESUPUESTOS: etapa «facturadas». Filtro simétrico con «cobradas» y razonado en SCRUM-236' },
+  'src/modules/metrics/domain/metrics.service.ts::invoice.count#3': { veredicto: 'POBLACION', nota: 'embudo de PRESUPUESTOS: etapa «cobradas». La asimetría con la anterior es EL bug que cerró SCRUM-236' },
   'src/modules/metrics/domain/metrics.service.ts::invoice.findMany#1': { veredicto: 'TRATADO', nota: 'rendimiento del equipo: SCRUM-236 quitó el quoteId:{not:null}; lo no atribuible se ve en «Sin asignar»' },
   'src/modules/reports/app/routes/reports.routes.ts::invoice.findMany#1': { veredicto: 'TRATADO', nota: 'P&L: trae TODAS y usa quoteId para separar «no atribuible» de «del propietario» (SCRUM-228)' },
   // SCRUM-814 · los recuentos que cierran la carrera de tramos, DENTRO de la transacción y bajo el

@@ -1834,6 +1834,13 @@ html, body { overflow-x: clip; }
 .firma-pad__cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .firma-pad__pie { flex: none; padding-top: 12px; border-top: 1px solid var(--border); }
 .firma-pad__botones > .btn-sm { min-height: 44px; }
+/* S4 · SCRUM-1683 · la pregunta de las seis calidades; el motivo de «Confirmar firma» apagado, con su línea
+   reservada aunque esté vacío (si apareciera y desapareciera, la tarjeta se movería al firmar); y el bloque
+   del parte que encabeza sus líneas en el resumen. */
+.firma-pad__pregunta { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.firma-pad__falta { margin: 8px 0 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.firma-albaran-grupo { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--ink); }
+table + .firma-albaran-grupo { margin-top: 12px; }
 /* SCRUM-1977 · lo demás que el cliente confirma (REF, tipo, técnicos, horas…), entre la cabecera y las
    líneas del resumen: rótulo apagado a la izquierda, dato a la derecha, como una ficha del PDF. */
 .firma-albaran-datos {
@@ -3506,6 +3513,8 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
 .detail-plega-cuerpo .detail-section { padding: 0; border-bottom: none; }
 .detail-plega-ayuda { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
 /* SCRUM-1184 · «Siguiente número: …» bajo la cabecera de «Nuevo albarán». Mismos tokens que las ayudas. */
+/* S2 · SCRUM-1695 · «Desde el parte PT-…» en la hoja de alta, con la letra de «Siguiente número». */
+.alb-origen-parte { margin: 4px 24px 0; font-size: 13px; color: var(--muted); }
 .alb-siguiente-numero { margin: 12px 24px 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* S4 · SCRUM-1421 · el envoltorio de la caja del estado de la firma en la ficha del albarán, y de
    lo que va en su sitio (el aviso de firma rechazada y el recordatorio de la copia). Sólo separa de
@@ -4362,7 +4371,7 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 }
 
 /* El campo del dictado. El micrófono lo pone el teclado del móvil: aquí sólo hay un textarea. */
-[data-parte-dictado] textarea {
+[data-parte-dictado] textarea[data-dictado-texto] {
   border: 1px solid var(--input-border, var(--border));
   border-radius: var(--radius-md, 10px);
   padding: 10px 12px;
@@ -4371,7 +4380,7 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
   background: #fff;
   resize: vertical;
 }
-[data-parte-dictado] textarea:focus {
+[data-parte-dictado] textarea[data-dictado-texto]:focus {
   outline: none;
   border-color: var(--brand);
   box-shadow: var(--ring, 0 0 0 3px rgba(22,163,74,.15));
@@ -4586,11 +4595,6 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
   font-weight: 700;
   color: var(--ink);
 }
-.parte-horas-guia {
-  margin: 0 0 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
 .parte-horas-par {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -4699,6 +4703,9 @@ textarea.parte-linea-desc {
   padding: 0 8px 4px 0;
 }
 .parte-bloque th.parte-col-unds { text-align: right; }
+/* SCRUM-2136 · y la cantidad, bajo su cabecera a CUALQUIER ancho: vivía sólo en la pantalla ancha, y en el
+   móvil la cifra del parte firmado iba a la izquierda y «Cant.» a la derecha. */
+.parte-bloque td.parte-col-unds { text-align: right; font-variant-numeric: tabular-nums; }
 .parte-bloque td { padding: 5px 8px 5px 0; vertical-align: top; }
 
 /* Las tres casillas de tipo: el objetivo es la etiqueta entera, que es lo que ya recibe el toque. */
@@ -4886,11 +4893,10 @@ textarea.parte-linea-desc {
   text-transform: none;
   color: var(--ink);
 }
-:is(.parte-paso-titulo, .parte-horas-titulo, .parte-firmas-titulo):has(+ .parte-pista, + .parte-horas-guia) { margin-bottom: 4px; }
+:is(.parte-paso-titulo, .parte-horas-titulo, .parte-firmas-titulo):has(+ .parte-pista) { margin-bottom: 4px; }
 .parte-pista,
-.parte-horas-guia { margin: 0 0 14px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
 .parte-dictado .parte-pista { margin: 6px 0 12px; }
-.parte-dictado textarea {
+.parte-dictado textarea[data-dictado-texto] {
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -5491,6 +5497,8 @@ textarea.parte-linea-desc {
   background: var(--surface);
 }
 .parte-firma-dato { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+/* S2 · SCRUM-1695 · «Hacer albarán con este parte», debajo del primario de su bloque. */
+.parte-salida-albaran { width: 100%; margin-top: 12px; }
 .parte-salida-pdf { margin: 12px 0; }
 .parte-salida-pdf > .btn { width: 100%; min-height: 44px; }
 /* ══ fin S4 · SCRUM-1952 ══ */
@@ -5551,8 +5559,9 @@ textarea.parte-linea-desc {
   box-shadow: 0 0 0 3px var(--focus-ring, rgba(22,163,74,.18));
 }
 
-/* El campo del dictado y las cantidades de la propuesta, al mismo mínimo. */
-[data-parte-dictado] textarea { min-height: 88px; }
+/* El campo del dictado y las cantidades de la propuesta, al mismo mínimo. SCRUM-2136 · sus cuatro reglas nombran
+   `[data-dictado-texto]`: la descripción propuesta también es un `textarea` de esta tarjeta y no mide 88 px. */
+[data-parte-dictado] textarea[data-dictado-texto] { min-height: 88px; }
 [data-propuesta] input[type="number"] { min-height: 44px; }
 
 /* ══ SCRUM-727b · LA LISTA DE TRABAJOS ═══════════════════════════════════════════════════════
@@ -7424,6 +7433,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
      presupuesto: el mismo tamaño y el mismo foco (medido a 1280: 36 px sin esto, 44 con). Regla propia y
      no un tercer miembro del `:is` de arriba, que es el selector que ancla 1762d ⑤. */
   .parte-lateral [data-parte-emision] { min-height: 44px; font-size: 15px; font-weight: 600; }
+  .parte-lateral .parte-salida-albaran { min-height: 44px; font-size: 15px; font-weight: 600; } /* SCRUM-1695 · gemela */
+  .parte-lateral .parte-salida-albaran:focus-visible { outline: none; box-shadow: var(--ring); }
   .parte-lateral [data-parte-emision]:focus-visible { outline: none; box-shadow: var(--ring); }
   .parte-lateral [data-parte-volver-al-trabajo].btn-primary { background: var(--brand-tint-ink); }
   .parte-lateral [data-parte-volver-al-trabajo].btn-primary:hover:not(:disabled) { background: var(--brand-ink); }
@@ -7435,9 +7446,6 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .parte-lateral .parte-firma-caja [data-parte-firmar]:not([data-parte-firma-en-espera]):hover:not(:disabled) { background: var(--brand-ink); }
   /* La tarea es lectura: su renglón no pasa de 75 caracteres aunque la tarjeta sea más ancha. */
   .parte-tarea .detail-tarea { max-width: 75ch; }
-  /* Las unidades, bajo su cabecera: «UNDS» va a la derecha de su columna y, en el parte firmado, la
-     cifra se quedaba a la izquierda, a 60 px de su rótulo. */
-  .parte-bloque td.parte-col-unds { text-align: right; font-variant-numeric: tabular-nums; }
 }
 @media (min-width: 1440px) {
   *:has(> header.parte-cabecera) { grid-template-columns: minmax(0, 1fr) 380px; }

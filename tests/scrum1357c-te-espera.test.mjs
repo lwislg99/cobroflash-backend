@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { medir, SALIDA_NADIE, SALIDA_HAY, SALIDA_CIEGO } from '../scripts/equipo/parados.mjs';
+import { medir, PUESTOS_DEL_EQUIPO, SALIDA_NADIE, SALIDA_HAY, SALIDA_CIEGO } from '../scripts/equipo/parados.mjs';
 
 const GUION = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'equipo', 'parados.mjs');
 const AHORA = Date.parse('2026-10-15T17:33:00Z');
@@ -163,7 +163,7 @@ test('🔴 LA CEGUERA SE CONSERVA: sin panel no se sabe quién espera ni qué pu
   assert.match(texto(r), /y con lo que falta por mirar eso NO vale como «nadie parado»/);
 });
 
-test('de punta a punta: el guion de verdad pide S0-S5 por defecto, y `--puestos` lo cambia', () => {
+test('de punta a punta: el guion de verdad pide todos los S por defecto, y `--puestos` lo cambia', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'yaqu-1357c-'));
   try {
     const jobs = path.join(tmp, 'jobs');
@@ -179,7 +179,8 @@ test('de punta a punta: el guion de verdad pide S0-S5 por defecto, y `--puestos`
     const r = correr();
     assert.equal(r.status, SALIDA_HAY, r.stdout + r.stderr);
     assert.match(r.stdout, /^🔴 PARADOS · 1 SESIÓN\(ES\) TE ESPERA\(N\) .* \(S5\) · la que más, hace 20 min · PUESTO\(S\) SIN NINGUNA SESIÓN VIVA: S0, S1, S2, S3, S4/);
-    assert.deepEqual(JSON.parse(correr('--json').stdout).vacios, ['S0', 'S1', 'S2', 'S3', 'S4']);
+    // SCRUM-2023 · qué puestos son lo fija su test; aquí, todos los que se piden menos el que tiene sesión.
+    assert.deepEqual(JSON.parse(correr('--json').stdout).vacios, PUESTOS_DEL_EQUIPO.filter((p) => p !== 'S5'));
 
     const solo = correr('--puestos', 'S5');
     assert.equal(solo.status, SALIDA_HAY);

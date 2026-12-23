@@ -494,6 +494,16 @@ export function lineaDeTramos(a) {
 }
 
 /**
+ * SCRUM-1603e · LAS CIFRAS que un guard mide para compararlas entre máquinas (`⟦caja⟧`, que escribe
+ * `lineasDeCampos` en `_censo-distintos.mjs`). Un guard verde no vuelca su salida, y sin esto su cifra
+ * no sale en el log del CI. Sólo las líneas marcadas: volcar entera la de todos llenaría el log.
+ */
+const MARCA_CIFRA = '⟦caja⟧';
+function lineasDeCifra(salida) {
+  return salida.split(/\r?\n/).filter((l) => l.includes(MARCA_CIFRA)).map((l) => '       └ ' + l.trim());
+}
+
+/**
  * EL TRINQUETE. Qué guards emitieron algo que esta tabla no sabe pintar.
  *
  * PURA, como `veredicto`, para que el control corra en `npm test` en milisegundos en vez de
@@ -645,6 +655,9 @@ for (const g of lista) {
   // sólo se veían si moría, y con el tope subido morir es justo lo que deja de pasar.
   const desglose = lineaDeTramos(marca);
   if (desglose) console.log(desglose);
+  // SCRUM-1603e · la cifra medida también se enseña cuando el guard pasa. Sólo en verde: si no lo
+  // está, su salida entera se vuelca abajo y saldría dos veces.
+  if (estado === 'verde') for (const l of lineasDeCifra(salida)) console.log(l);
   // 🔴 CIEGO cuenta como fallo. Un guard que no supo mirar no ha vigilado nada, y dejarlo pasar
   //    sería exactamente el hueco que este ticket viene a cerrar.
   if (estado !== 'verde') fallos += 1;

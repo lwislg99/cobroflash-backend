@@ -501,6 +501,8 @@ export function nodo(tag, reg) {
     get firstElementChild() { return n.hijos[0] || null; },
     get lastElementChild() { return n.hijos[n.hijos.length - 1] || null; },
     remove() { if (n._padre) n._padre.removeChild(n); },
+    // SCRUM-1682 · `replaceWith`. NO EXISTÍA, y la sección del tiempo del parte se repinta con él.
+    replaceWith(...nuevos) { n._colocarAdyacente('beforebegin', nuevos, 'replaceWith'); n.remove(); },
     // 🔴 SCRUM-1278 · `replaceChildren`. NO EXISTÍA, y `expensesView.js` lo usa para rellenar el filtro
     // por trabajo: el `TypeError` se lo tragaba el `try` de la carga y Gastos salía con su cartel de
     // error. Quita como `removeChild` (desregistrando ids) y pone como `append` (cadenas = texto).
