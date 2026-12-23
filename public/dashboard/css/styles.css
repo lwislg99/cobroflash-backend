@@ -7850,3 +7850,17 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 /* El campo de Etiquetas vive ahora en la lateral: sigue a 44 px de toque (SCRUM-1864). */
 .factura-lateral > .detail-section > .input { min-height: 44px; }
 /* fin de SCRUM-2154 ⑤ */
+
+/* SCRUM-2154 ④ · la hoja de cobro de la factura: «Marcar como cobrada». Reutiliza `.modal-overlay` + `.modal`
+   (hoja inferior por debajo de 640 px) y las piezas `.pregunta-*` de SCRUM-2155; aquí, solo sus campos. */
+.hoja-cobro { max-width: 460px; }
+.hoja-cobro .form-group { display: flex; flex-direction: column; gap: 6px; }
+.hoja-cobro .form-group > label { font-size: 14px; font-weight: 600; color: var(--ink); }
+.hoja-cobro .form-group :is(input, select) { width: 100%; min-height: 44px; font-size: 16px; }
+.hoja-cobro-importe { position: relative; }
+.hoja-cobro-importe > .input { padding-right: 36px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hoja-cobro-importe > span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--body); pointer-events: none; }
+.hoja-cobro-importe > .input[aria-invalid="true"] { border-color: var(--red-600); }
+.hoja-cobro-ayuda, .hoja-cobro .form-group small { margin: 0; font-size: 13px; line-height: 1.45; color: var(--body); }
+.hoja-cobro-ayuda--mal { color: var(--red-600); }
+.hoja-cobro .alert { margin: 0; }

@@ -1207,7 +1207,7 @@ async function fetchInvoiceDetail(id) {
       inpImporte.setAttribute('aria-invalid', String(recibido === null));
       ayuda.className = recibido === null ? 'hoja-cobro-ayuda hoja-cobro-ayuda--mal' : 'hoja-cobro-ayuda';
       if (recibido === null) ayuda.textContent = 'Importe no válido.';
-      else if (distinto) ayuda.textContent = (isReceipt ? T.distintoJustificante : T.distintoFactura).replace('{total}', () => fmtInvMoney(total, invoice.currency));
+      else if (distinto) ayuda.textContent = (isReceipt ? T.distintoJustificante : T.distintoFactura).replace('{total}', () => fmtMoneyEs(total, invoice.currency || (window.appLocale && window.appLocale.currency) || 'EUR'));
       else ayuda.textContent = isReceipt ? T.igualJustificante : T.igualFactura;
       btnSi.textContent = distinto ? T.anotar : 'Marcar como cobrada';
       ojo.hidden = isReceipt || distinto;

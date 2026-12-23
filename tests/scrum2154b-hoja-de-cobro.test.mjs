@@ -21,6 +21,19 @@ const VISTA = 'public/dashboard/js/invoiceDetailView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
+    // Los campos no están en la hoja. Las mismas dos mutaciones tumban scrum1316l ⑨ (medio) y scrum1864 ① (fecha).
+    fichero: VISTA,
+    de: 'window.pintarSelectorMetodo(cuerpo, {',
+    a: "window.pintarSelectorMetodo(document.createElement('div'), {",
+    cae: 'SCRUM-2154 ④ · ① la hoja se abre con el total puesto, la fecha vacía y los dos campos DENTRO de ella',
+  },
+  {
+    fichero: VISTA,
+    de: 'window.pintarFechaDeCobro(cuerpo, {',
+    a: "window.pintarFechaDeCobro(document.createElement('div'), {",
+    cae: 'SCRUM-2154 ④ · ① la hoja se abre con el total puesto, la fecha vacía y los dos campos DENTRO de ella',
+  },
+  {
     fichero: VISTA,
     de: '      if (enviando) return;\n      error',
     a: '      if (false) return;\n      error',
@@ -80,7 +93,7 @@ async function abrir(cambios = {}, responder = () => ({ ok: true, json: async ()
   const hoja = () => nodos().find((n) => n._id === 'hoja-cobro');
   const de = (id) => nodos().find((n) => n._id === id);
   const escribir = (v) => { de('hoja-cobro-importe').value = v; de('hoja-cobro-importe').disparar('input'); };
-  return { enPagina, hoja, de, escribir, escritas, recargas, contenedor: r.contenedor, guardar: () => de('hoja-cobro-guardar').disparar('click') };
+  return { enPagina, hoja, de, escribir, escritas, recargas, contenedor: r.contenedor, guardar: async () => { await de('hoja-cobro-guardar').disparar('click'); await new Promise((ok) => setTimeout(ok, 5)); } };
 }
 const textoDe = (n) => todos(n).map((x) => (x.hidden ? '' : x.textContent || '')).join(' | ');
 
@@ -192,6 +205,8 @@ test('SCRUM-2154 ④ · ⑧ un justificante cobrado se deshace como siempre, sin
   };
   banco.ctx.apiRequest = async () => [];
   const r = await pintarVista(banco, 'renderInvoiceDetailView', 7);
+  const mas = todos(r.contenedor).find((n) => n.tagName === 'BUTTON' && n.textContent === '⋯'); // la acción vive en el menú
+  if (mas) await mas.click();
   const b = todos(banco.ctx.document.body).concat(todos(r.contenedor)).find((n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Marcar como pendiente');
   assert.ok(b, '🔴 CIEGO: no encuentro «Marcar como pendiente»');
   await b.disparar('click');
