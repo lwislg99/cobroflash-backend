@@ -238,14 +238,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   { // la cura ASIGNA por el nombre: «Tfno» → teléfono y «C.Post» → CP, valide o no su contenido.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
-    de: 'const roles = COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));',
-    a: "const roles = /^tf|post/i.test(c.cabecera) ? [/^tf/i.test(c.cabecera) ? 'telefono' : 'cp'] : COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));",
+    de: 'const roles = COMPROBABLES.filter((r) =>',
+    a: "const roles = /^tf|post/i.test(c.cabecera) ? [/^tf/i.test(c.cabecera) ? 'telefono' : 'cp'] : COMPROBABLES.filter((r) =>",
     cae: 'SCRUM-1905 · H3b CONTROL: «Tfno» y «C.Post» con contenido que NO valida siguen sin decidir (el nombre solo no decide)',
   },
   { // la misma, vista desde el cerebro: el control negativo del caso de la discrepancia también tiene que caer.
     fichero: 'dist/modules/system/domain/importadorClientes/motor.js',
-    de: 'const roles = COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));',
-    a: "const roles = /^tf|post/i.test(c.cabecera) ? [/^tf/i.test(c.cabecera) ? 'telefono' : 'cp'] : COMPROBABLES.filter((r) => validaLaMayoria(datosDe[c.indice], r));",
+    de: 'const roles = COMPROBABLES.filter((r) =>',
+    a: "const roles = /^tf|post/i.test(c.cabecera) ? [/^tf/i.test(c.cabecera) ? 'telefono' : 'cp'] : COMPROBABLES.filter((r) =>",
     cae: 'SCRUM-1905 · cerebro: si discrepa en una columna que el código YA decidió, se marca para preguntar',
   },
   { // la sugerencia del modelo ya no se COMPRUEBA contra el contenido: «Tfno» llega como teléfono por lo que se llama.
