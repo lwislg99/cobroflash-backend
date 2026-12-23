@@ -43,4 +43,26 @@ La prueba, con la ficha de `main`, cae en todo menos en su control. Las 4 mutaci
 
 `tests/scrum1167-irreversible-gana-la-cascada.test.mjs` no se toca. Su lista escribe las clases de «Emitir» con `btn-sm`; el botón ya no la lleva, y el cálculo sigue dando 44 px para las dos formas.
 
-**Falta:** verlo en yaqu.app con el despliegue hecho.
+**Falta:** verlo en yaqu.app con el despliegue hecho. (Visto el 23-dic: c.23976, c.23977 y c.23978; de ahí sale el tramo de abajo.)
+
+## 2.º tramo · «Facturado», con el color de la lista (S4, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `c3488b3da5bcbd266fcff09e5bcc029534f64f94` · 2026-12-23T05:05:59Z
+**Skill UI:** cargada
+A9: sin fallo que generalice — la orden pedía «la misma clase», y esa clase (`badge`) no la admite en la ficha SCRUM-1375; se iguala el color.
+Mutaciones: catálogo → `tests/scrum1663-ficha-albaran-estado-y-primaria.test.mjs`
+
+La QA en yaqu.app encontró que «Facturado» (albarán #59) salía verde en la lista y gris en la ficha.
+
+**Qué cambia:** solo la ficha. «Facturado» lleva `status-pill-accepted` y «Facturado en parte», `status-pill-pending`. La lista no se toca: decisión del orquestador, porque pasarla a `status-pill` la pondría en mayúsculas y negrita. Sin texto nuevo ni CSS nuevo.
+
+`docs/master/evidencias/SCRUM-1663/medir-ficha.mjs`, cuenta +qa (46), solo GET; a 390 y a 1280 sale lo mismo. Capturas en `docs/master/evidencias/SCRUM-1663/tramo2/`. «Después» sirve los ficheros de la rama.
+
+| marca | antes | después |
+|---|---|---|
+| «Facturado» (#59, real) | `rgb(241, 242, 238)` | `rgb(220, 252, 231)` |
+| «Facturado en parte» (albarán que pone el guion) | `rgb(241, 242, 238)` | `rgb(255, 251, 235)` |
+
+La prueba compara el fondo y la letra que `styles.css` da a cada marca en las dos pantallas, con todos los estados del documento y todos los de facturación. Sustituye a «no es un rótulo suelto», que solo pedía que hubiera fondo. Con la ficha de `main` caen sus 3 casos. Las 5 mutaciones del catálogo mueren.
+
+**Falta:** ver este tramo en yaqu.app con el despliegue hecho.
