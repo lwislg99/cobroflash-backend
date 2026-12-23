@@ -342,7 +342,12 @@ const censo = censoCopy(RAIZ, cierre.portadores, cierreTipo.portadores);
 // caen en ③). MEDIDO por CONJUNTOS con `censoCopy` sobre origin/main b2703a7ec (8/12/172, el ancla de antes:
 // control positivo) y sobre la rama (8/12/171): sale esa fila y solo esa. Re-anclaje PEDIDO al orquestador en la
 // entrega de S4 (como los de arriba); la rama no se empuja sin su sí.
-const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 171 };
+// 171 → 172 · 23-dic-2026 (SCRUM-2155 ②, S2) · entra «Factura enviada por correo.» (`invoiceDetailView.js`),
+// firmado en SCRUM-2155 c.24188: solo sale tras enviar por correo una factura que ya existe. MEDIDO por
+// CONJUNTOS con `censoCopy` sobre origin/main 4942b9dfd (8/12/171) y sobre la rama (8/12/172): es el único
+// texto que entra y no sale ninguno («Ver factura» y «Ver justificante» siguen en ②, con una puerta más).
+// Re-anclaje autorizado por el orquestador con la delegación del fundador, SCRUM-1656 c.24220.
+const VEREDICTO_AL_MEDIR = { flag: 8, tipo: 12, aPelo: 172 };
 
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // 1 · EL INSTRUMENTO VE — controles de respuesta conocida, y también de la VÍA

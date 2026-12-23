@@ -1001,9 +1001,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     btnEditarLineas: () => mk('btnEditarLineas', () => {
       if (window.renderAppView) window.renderAppView('jobs-detail', { jobId: alb.job?.id });
     }),
-    // La foto también se sube aquí: el endpoint ya existe y el límite de 5 MB se comprueba ANTES
-    // de leer el fichero — un móvil de gama media leyendo 12 MB en base64 se queda clavado, y el
-    // pro no sabría si está subiendo o si se ha colgado.
+    // La foto también se sube aquí, por el endpoint de siempre.
     btnFoto: () => mk('btnFoto', () => {
       const input = document.createElement('input');
       input.type = 'file';
@@ -1011,12 +1009,12 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       input.style.display = 'none';
       page.appendChild(input);
       // SCRUM-2045 · la foto se REDUCE antes de subir (`fotoParaGuardar(file, 'obra')`, expensesView.js:
-      // 1600 px en JPEG a 0,8, la pequeña tal cual). Antes se leía y se mandaba entera: hasta 5 MB por
-      // foto en la base de datos. El tope de 5 MB de antes de leer se queda (motivo de arriba).
+      // 1600 px en JPEG a 0,8, la pequeña tal cual). Ya NO se mira el peso del fichero ELEGIDO: la foto de un
+      // móvil de 16 MP pesa 6,9 MB y se rechazaba aunque reducida cabe de sobra. Lo que se manda no pasa de
+      // 1,5 MB (`FOTO_TECHO_DATAURI`), y el tope de 5 MB lo sigue poniendo el servidor (413).
       input.addEventListener('change', async () => {
         const file = input.files && input.files[0];
         if (!file) return;
-        if (file.size > 5 * 1024 * 1024) { setStatus('error', 'Cada foto puede ocupar como máximo 5 MB.'); input.value = ''; return; }
         let data;
         try {
           data = await fotoParaGuardar(file, 'obra');

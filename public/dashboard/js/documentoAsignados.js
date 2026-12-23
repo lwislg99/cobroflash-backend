@@ -148,6 +148,13 @@ function construirAsignadosDeDocumento(doc, opts) {
     return { elemento: caja, casillas: [], idsMarcados: function () { return []; }, editable: true };
   }
 
+  // SCRUM-2029 · una casilla sin marcar se leía como la respuesta («Responsable · Operario QA»). Sin
+  // ninguna marcada se dice encima, con el texto que ya usa la lectura (firma c.24152).
+  var nadie = doc.createElement('div');
+  nadie.className = 'doc-asignados-lectura';
+  nadie.textContent = TEXTOS_DOC_ASIGNADOS.vacio;
+  caja.appendChild(nadie);
+
   var lista = doc.createElement('div');
   lista.className = 'doc-asignados-lista';
   caja.appendChild(lista);
@@ -179,9 +186,15 @@ function construirAsignadosDeDocumento(doc, opts) {
     casillas.push(casilla);
   });
 
+  function decirSiNadie() {
+    nadie.hidden = casillas.some(function (c) { return c.checked === true; });
+  }
+  decirSiNadie();
+
   return {
     elemento: caja,
     casillas: casillas,
+    decirSiNadie: decirSiNadie,
     editable: true,
     idsMarcados: function () {
       return casillas
@@ -239,7 +252,10 @@ async function cablearAsignadosDeDocumento(doc, opts) {
 
     sel.casillas.forEach(function (casilla) {
       casilla.addEventListener('change', async function () {
-        var antes = sel.casillas.map(function (c) { return c.checked; });
+        // El navegador ya ha cambiado ESTA casilla cuando llega el `change`: lo de antes es su contrario.
+        // Leer su estado aquí y «devolverlo» no deshacía nada, y la casilla mentía (SCRUM-2029).
+        var antes = sel.casillas.map(function (c) { return c === casilla ? !c.checked : c.checked; });
+        sel.decirSiNadie();
         try {
           await o.pedir(rutaDeAsignacion(o.doc, o.documentoId), {
             method: 'PATCH',
@@ -249,6 +265,7 @@ async function cablearAsignadosDeDocumento(doc, opts) {
         } catch (e) {
           // Se deshace la casilla: dejarla marcada diría que se guardó, y no se guardó.
           sel.casillas.forEach(function (c, i) { c.checked = antes[i]; });
+          sel.decirSiNadie();
           // 🔴 NO se pinta el `.message` del servidor (SCRUM-644): un `invalid_assignee` en
           // pantalla es una tubería interna asomando. El texto es de la pantalla y va marcado.
           if (o.avisar) o.avisar('error', TEXTOS_DOC_ASIGNADOS.noSeGuardo);

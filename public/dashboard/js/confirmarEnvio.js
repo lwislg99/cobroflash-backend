@@ -174,7 +174,41 @@ function preguntarJuntoA(d) {
   });
 }
 
+// SCRUM-2155 · por qué no se puede enviar, ESCRITO y no solo al pasar el ratón (en un móvil no hay ratón).
+// Los tres textos, firmados: SCRUM-2155 c.24188 (delegación de SCRUM-1656 c.21978).
+const SIN_TELEFONO_TEXTOS = Object.freeze({
+  conCorreo: 'El cliente no tiene teléfono de WhatsApp configurado.',
+  sinNada: 'El cliente no tiene teléfono ni correo guardados. Sin uno de los dos no se puede enviar desde YaQu.',
+  anadir: 'Añadir teléfono',
+});
+
+/** El motivo y la salida: «Añadir teléfono» abre la ficha del cliente. Lo pintan las fichas de factura y presupuesto. */
+function avisoSinTelefono(cliente) {
+  const c = cliente || {};
+  const caja = document.createElement('div');
+  caja.className = 'detail-falta';
+  caja.setAttribute('data-falta-telefono', '');
+  const p = document.createElement('p');
+  p.textContent = c.email ? SIN_TELEFONO_TEXTOS.conCorreo : SIN_TELEFONO_TEXTOS.sinNada;
+  caja.appendChild(p);
+  if (c.id != null) {
+    const abrir = document.createElement('button');
+    abrir.type = 'button';
+    abrir.className = 'btn-ghost btn-sm';
+    abrir.textContent = SIN_TELEFONO_TEXTOS.anadir;
+    abrir.addEventListener('click', function () {
+      if (!window.renderAppView) return;
+      window.appState = window.appState || {};
+      window.appState.customerId360 = c.id;
+      window.renderAppView('customer-360');
+    });
+    caja.appendChild(abrir);
+  }
+  return caja;
+}
+
 if (typeof window !== 'undefined') {
+  window.avisoSinTelefono = avisoSinTelefono;
   window.CONFIRMAR_ENVIO_TEXTOS = CONFIRMAR_ENVIO_TEXTOS;
   window.fraseDeEnvio = fraseDeEnvio;
   window.numeroDeWhatsApp = numeroDeWhatsApp;
@@ -182,5 +216,8 @@ if (typeof window !== 'undefined') {
   window.confirmarEmision = confirmarEmision; // SCRUM-1748 · la ficha del albarán y la del trabajo
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CONFIRMAR_ENVIO_TEXTOS, fraseDeEnvio, numeroDeWhatsApp, confirmarEnvio, CONFIRMAR_EMISION_TEXTOS, confirmarEmision };
+  module.exports = {
+    SIN_TELEFONO_TEXTOS, avisoSinTelefono, CONFIRMAR_ENVIO_TEXTOS, fraseDeEnvio, numeroDeWhatsApp, confirmarEnvio,
+    CONFIRMAR_EMISION_TEXTOS, confirmarEmision,
+  };
 }

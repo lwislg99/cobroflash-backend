@@ -80,7 +80,7 @@ const modelos = {
     findUnique: async () => cliente,
     findMany: async (a) => (a?.where?.waOptOut === true ? [] : [cliente]),
   },
-  merchant: { findUnique: async () => merchant, findFirst: async () => merchant },
+  merchant: { findMany: async () => [merchant], findUnique: async () => merchant, findFirst: async () => merchant },
   customerEvent: { create: async () => ({ id: 1 }) },
   whatsAppMessage: {
     create: async () => ({ id: 1 }),
@@ -108,7 +108,7 @@ async function unaPasada() {
   const log = console.log; const err = console.error; const warn = console.warn;
   console.log = () => {}; console.error = (...a) => ruido.push(a.join(' ')); console.warn = console.error;
   try {
-    await sendInvoicePaymentReminders();
+    await sendInvoicePaymentReminders(new Date(new Date().setUTCHours(10, 0, 0, 0))); // SCRUM-2133: la hora de su pasada
     await new Promise((r) => setImmediate(r));
   } finally { console.log = log; console.error = err; console.warn = warn; }
   return globalThis.__waDryRunOutbox;

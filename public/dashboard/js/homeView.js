@@ -643,20 +643,20 @@ function renderSetupChecklist(merchant, data) {
 }
 
 function renderHero(data) {
-  // A2.6 (Parte E): el héroe es TU DINERO EN JUEGO = pendiente de cobrar
-  // (facturas) + esperando el sí (presupuestos vivos). Cifra única en Tinta.
+  // A2.6 (Parte E): el héroe es TU DINERO EN JUEGO = pendiente de cobrar (facturas) + aceptado sin facturar
+  // (SCRUM-2150; null = dos monedas: no se sabe, y no es un cero) + esperando el sí. Cifra única en Tinta.
   const el = document.getElementById("home-hero");
   if (!el) return;
-  const count = data.pendingCount || 0;
-  const awaiting = data.quotesAwaiting || 0;
+  const count = data.pendingCount || 0, awaiting = data.quotesAwaiting || 0;
   const pendingAmt = Number(data.pendingAmount || 0);
+  const acceptedAmt = Number(data.acceptedUninvoicedAmount || 0);
   const awaitingAmt = Number(data.awaitingAmount || 0);
-  const inPlay = pendingAmt + awaitingAmt;
-
+  const inPlay = pendingAmt + acceptedAmt + awaitingAmt;
+  if (data.acceptedUninvoicedAmount === null && inPlay === 0) { el.innerHTML = ""; return; }
   const parts = [];
   if (pendingAmt > 0) parts.push(`${fmtMoney(pendingAmt)} en facturas por cobrar (${count})`);
+  if (acceptedAmt > 0) parts.push(`${fmtMoney(acceptedAmt)} aceptado sin facturar`);
   if (awaitingAmt > 0) parts.push(`${fmtMoney(awaitingAmt)} esperando el sí (${awaiting} presupuesto${awaiting !== 1 ? "s" : ""})`);
-
   if (inPlay > 0) {
     el.innerHTML = `
       <div class="home-hero-card">
