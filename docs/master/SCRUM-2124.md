@@ -70,3 +70,8 @@ prueba tarda 300 ms en cada respuesta.
 Mutaciones: una vez → `docs/master/evidencias/SCRUM-2124/red-en-calma-contra-espera-fija.mjs`
 
 Con carga: `docs/master/evidencias/SCRUM-2124/medir-con-carga.mjs <pasadas> <quemadores> <tope en minutos> [ficheros]`.
+
+### 23-dic · el censo de SCRUM-622 cazó una red en `medir-con-carga.mjs` (orquestador)
+La línea de cada pasada decía `verde` cuando faltaba el recuento de fallos (`fail` = NaN) y el proceso salía 0:
+«no lo sé» pintado como «todo bien». Ahora dice `verde` sólo si sale 0 **y** el recuento es 0; cualquier otra
+cosa es `CAE`. Medido: `scrum622-desconocido-no-es-verde` 11/12 sin el cambio, 12/12 con él.

@@ -34,7 +34,7 @@ const filas = await Promise.all(FICHEROS.map(async (f) => {
   // Vencido el tope no se empieza otra pasada: el denominador que se imprime es el de las que SI acabaron.
   for (let i = 0; i < PASADAS && Date.now() - t0 < TOPE_MS; i++) {
     const x = await pasada(f); r.push(x);
-    console.log(`  [${Math.round((Date.now() - t0) / 1000)} s] ${f.slice(6, 17)} pasada ${i + 1}: ${x.fail > 0 || x.codigo !== 0 ? 'CAE' : 'verde'} (${x.tests} tests, ${x.fail} caen)`);
+    console.log(`  [${Math.round((Date.now() - t0) / 1000)} s] ${f.slice(6, 17)} pasada ${i + 1}: ${x.codigo === 0 && x.fail === 0 ? 'verde' : 'CAE'} (${x.tests} tests, ${x.fail} caen)`);
   }
   return { f, r };
 }));
