@@ -29,3 +29,11 @@ ya sale de las líneas de la emisión (SCRUM-141), y en el 50/50 que no reparte 
 |---|---|
 | El servidor da el importe exacto de la próxima factura | `tests/scrum2163-importe-de-la-proxima-factura.test.mjs` |
 | La hoja lo enseña | NO HECHO → la mitad de pantalla (SCRUM-2163), cuando esto esté servido |
+
+## El rojo del CI: SCRUM-887 (23-dic, 21:33Z)
+
+El guard «no hay un séptimo consumidor de líneas de presupuesto» cayó: `importeDeLaProximaFactura.ts` llamaba por su
+cuenta a `stageLinesReconciled`. No se ha tocado el guard. Ya había una pieza declarada que arma esas mismas líneas,
+`lineasDeLaFacturaDelPresupuesto` (`facturableDelTrabajo.ts`, lo que ofrece «Factura del trabajo»), con el mismo plan
+manual y la misma reconciliación: se exporta y se usa. La cifra no cambia: siguen en verde los casos que comparan lo
+anunciado con la factura emitida, y ninguna ruta de emisión se toca.
