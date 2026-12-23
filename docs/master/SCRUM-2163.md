@@ -1,0 +1,25 @@
+# SCRUM-2163 — El importe exacto de la próxima factura (la mitad del servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2163-importe-de-la-proxima-factura` · 23-dic-2026
+**Medido contra:** `origin/main` = `b186d22cd639b67e1d279239f488478040293842` · 2026-12-23T20:45:00Z
+A9: sin fallo que generalice — dato nuevo de solo lectura, con su prueba.
+Mutaciones: catálogo → `tests/scrum2163-importe-de-la-proxima-factura.test.mjs`
+
+La hoja «Generar factura» dice «Repasa el importe antes de seguir», y el importe que tenía a mano era el `total` guardado
+del presupuesto. Sin tramos, la factura no lo mira: suma sus líneas. Con 1.850,50 € al 21 %, el presupuesto dice 2.239,11 €
+y la factura sale por 2.239,10 €.
+
+**Qué cambia:** la ficha del presupuesto trae un campo nuevo, `importeProximaFactura`. Lo calcula
+`src/modules/quotes/domain/importeDeLaProximaFactura.ts` llamando a las mismas funciones puras que las rutas que emiten;
+con tramos, usa el que ya daba la vista del plan. `null` = no hay próxima factura, y no se pinta como un cero.
+
+**Qué no cambia:** cómo se emite, se rectifica o se cobra. Las rutas y las funciones de emisión no se tocan: se leen.
+
+**Cómo se mide:** la prueba lee la ficha, EMITE por la ruta de verdad sobre el banco con estado y compara con la fila de
+factura escrita. Cubre el total desfasado, el medio céntimo, el 50/50 que no reparte exacto, el descuento de línea y el
+global, y los casos sin próxima factura.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| El servidor da el importe exacto de la próxima factura | `tests/scrum2163-importe-de-la-proxima-factura.test.mjs` |
+| La hoja lo enseña | NO HECHO → la mitad de pantalla (SCRUM-2163), cuando esto esté servido |
