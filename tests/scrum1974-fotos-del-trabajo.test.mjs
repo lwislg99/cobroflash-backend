@@ -172,7 +172,7 @@ test('PANTALLA · con parte en BORRADOR: «Hacer foto» sube a ESE parte (la rut
   });
   const hacer = conAttr(cuerpo, 'data-trabajo-foto-hacer', '1')[0];
   assert.ok(hacer, '🔴 la pestaña Fotos del trabajo no ofrece «Hacer foto»');
-  assert.equal(textoDe(hacer), '📷 Hacer foto', 'reutiliza el rótulo firmado del parte (c.23182)');
+  assert.equal(textoDe(hacer), '📷 Hacer o elegir foto', 'reutiliza el rótulo firmado del parte (c.23478)');
   assert.equal(conAttr(cuerpo, 'data-trabajo-fotos-vacio', '1').length, 1, 'SUELO: vacío antes de subir');
   await subir(b, cuerpo);
   assert.ok(pedidas.includes('POST /admin/partes/17/fotos'), `🔴 no subió al parte en borrador (${pedidas.join(' · ')})`);

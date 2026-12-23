@@ -1,6 +1,7 @@
 // src/modules/system/invoiceAdmin.ts
 import { prisma } from '../../core/db/prisma';
 import { Prisma } from '@prisma/client';
+import { tieneNumeroDeContacto } from '../../core/contacto/canalDeWhatsApp'; // SCRUM-2155
 import { recalcJobCobradoForInvoice } from '../jobs/domain/job.service'; // SCRUM-28
 // SCRUM-441: el conjunto cerrado de métodos se CONSUME desde su dueño. Aquí no se copia ni un valor.
 import { campoPaidViaAlMarcar, esMetodoValido } from '../billing/domain/metodoDeCobro';
@@ -156,6 +157,9 @@ export async function getInvoiceDetailAdmin(id: number, merchantId?: number) {
       name: invoice.customer.name,
       phone: invoice.customer.phone,
       email: invoice.customer.email,
+      // SCRUM-2155 · ¿hay algún número (móvil o fijo) al que mandar el WhatsApp? Solo la respuesta, como en
+      // la ficha del presupuesto (SCRUM-1166): con `phone` a secas, un cliente con móvil salía sin teléfono.
+      tieneNumeroDeContacto: tieneNumeroDeContacto(invoice.customer),
       notes: invoice.customer.notes,
     },
   };

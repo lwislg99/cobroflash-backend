@@ -140,7 +140,7 @@ test('PANTALLA · editable: «Hacer foto» y el vacío; subir manda el cuerpo de
   });
   const hacer = conAttr(hueco, 'data-documento-foto-hacer', '1')[0];
   assert.ok(hacer, '🔴 un presupuesto no aceptado no ofrece «Hacer foto»');
-  assert.equal(textoDe(hacer), '📷 Hacer foto', 'reutiliza el rótulo firmado del parte');
+  assert.equal(textoDe(hacer), '📷 Hacer o elegir foto', 'reutiliza el rótulo firmado del parte');
   assert.ok(textoDe(hueco).startsWith('Fotos'), 'reutiliza el título «Fotos»');
   assert.equal(conAttr(hueco, 'data-documento-fotos-vacio', '1').length, 1, 'el vacío de siempre');
   b.ctx.fotoParaGuardar = async () => 'data:image/jpeg;base64,AAAA';

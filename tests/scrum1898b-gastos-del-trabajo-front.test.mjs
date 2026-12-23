@@ -111,7 +111,7 @@ test('SCRUM-1898b (a) · 🔴 el operario ve el modal CORTO: título, foto con c
   assert.ok(modal, '🔴 no se abre el modal corto del operario (#gasto-corto)');
   const textos = todos(modal).map(texto);
   assert.ok(textos.includes('Gasto de este trabajo'), '🔴 falta el título firmado «Gasto de este trabajo»');
-  assert.equal(botonPorTexto(modal, '📷 Hacer foto del ticket').length, 1, '🔴 falta «📷 Hacer foto del ticket»');
+  assert.equal(botonPorTexto(modal, '📷 Foto del ticket').length, 1, '🔴 falta «📷 Foto del ticket»');
   assert.equal(botonPorTexto(modal, 'Guardar gasto').length, 1, '🔴 falta «Guardar gasto»');
   const camara = doc.getElementById('gasto-corto-foto');
   assert.ok(camara, '🔴 falta el input de la foto');
