@@ -154,7 +154,7 @@ async function renderJobsView(container) {
 
   // Con trabajos archivados (o sin saber si los hay) NO se dice «Todavía no tienes ningún trabajo»: sería
   // falso, y dejaría los archivados sin puerta.
-  if (!jobs.length && archivados && !archivados.length) {
+  if (!Array.isArray(jobs) || (!jobs.length && archivados && !archivados.length)) {
     list.innerHTML = `<div class="customers-card"><div class="empty-state"><div class="empty-state-icon">🔧</div>
       <div class="empty-state-title">Aquí verás tus trabajos</div>
       <div class="empty-state-desc">Todavía no tienes ningún trabajo. Se crean solos cuando un cliente acepta un presupuesto, o los abres tú desde aquí.</div>
@@ -241,7 +241,7 @@ async function renderJobsView(container) {
           cuenta.textContent = String(cuantos);
           b.appendChild(cuenta);
         }
-        b.addEventListener('click', () => { jobsEstadoFilter = clave; marcarPestanas(); contarCobro(); pintarFilas(); });
+        b.addEventListener('click', () => { jobsEstadoFilter = clave; marcarPestanas(); if (contarCobro) contarCobro(); pintarFilas(); });
         pestanas.appendChild(b);
         return b;
       });
@@ -254,7 +254,7 @@ async function renderJobsView(container) {
     let enLaBarra = 0;
     // SCRUM-2127b · los números del cobro son los de la mitad que se está mirando (la viva o la archivada).
     // Se reescriben los textos, no el desplegable: rehacerlo le quitaría el foco.
-    let contarCobro = () => {};
+    let contarCobro = null;
     if (veCobro) {
       const selCobro = document.createElement('select');
       selCobro.className = 'input jobs-filtro-cobro';

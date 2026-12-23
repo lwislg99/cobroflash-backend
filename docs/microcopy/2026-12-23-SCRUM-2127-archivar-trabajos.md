@@ -1,16 +1,11 @@
-# Archivar trabajos · SCRUM-2127
+# Archivar trabajos: confirmación, avisos y vacío · SCRUM-2127
 
-**«Archivar» · «Archivados» · «Desarchivar»** y el T5 completo: aprobados por el fundador, SCRUM-2006 comentario 23354.
-**El resto:** aprobado por el orquestador por delegación del fundador (SCRUM-1656 c.21978) el 2026-12-23 — SCRUM-1656
-comentario 23925. Es una firma del orquestador, NO del fundador. Lo escribe aquí la sesión que lo aplica (S2).
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-23 — SCRUM-1656 comentario 23925.
+
+Es una firma del orquestador (delegación general de SCRUM-1656 c.21978), NO del fundador. Lo escribe aquí la sesión que
+lo aplica (S2). Los rótulos y T5 los firmó el fundador: `2026-12-23-SCRUM-2127-archivar-rotulos.md`.
 
 ## Textos aprobados, literales
-
-> Archivar
-
-> Archivados
-
-> Desarchivar
 
 > ¿Archivar este trabajo? Dejará de salir en tu lista. Podrás desarchivarlo cuando quieras.
 
@@ -26,7 +21,4 @@ comentario 23925. Es una firma del orquestador, NO del fundador. Lo escribe aqu�
 
 > No tienes trabajos archivados.
 
-> Este trabajo ya tiene documentos y no se puede eliminar. Puedes archivarlo.
-
-Viven en `public/dashboard/js/jobsView.js` (pestaña y vacío), `public/dashboard/js/jobDetailView.js` (ficha) y
-`src/modules/jobs/domain/borradoTrabajo.ts` (T5, el 409 de borrar).
+Viven en `public/dashboard/js/jobDetailView.js` (ficha) y `public/dashboard/js/jobsView.js` (el vacío).

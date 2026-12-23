@@ -63,6 +63,8 @@ mezclar un fichero allí es aplicarlo a producción.
 
 # SCRUM-2127b · Archivar trabajos: la pantalla (S2, 23-dic-2026)
 
+**Medido contra:** `origin/main` = `d752694bd228e7e35a126a4b99bd0e72013cea13` · 2026-12-23T03:41:15Z
+
 **Skill UI:** cargada · **Rama:** `scrum-2127b-archivar-pantalla`, nacida de `7fc378f8d` (la rama de S1, #3787).
 
 A9: sin fallo que generalice — es la pantalla de una función nueva; las dos condiciones de S1 (2 y 4 de arriba) se cierran aquí.
@@ -83,11 +85,11 @@ A9: sin fallo que generalice — es la pantalla de una función nueva; las dos c
 - **Solo cuenta lo que trae `archivedAt`:** un servidor que no conozca `?archivados=1` contesta la lista viva, y sumarla
   otra vez enseñaría el doble.
 - **La lista de Equipo pierde su corte a 50:** ya hacía que la lista y el número contaran distinto.
-- Textos: `docs/microcopy/2026-12-23-SCRUM-2127-archivar-trabajos.md`. Las dos filas de `_sin-consumir-declarados.json`, retiradas.
+- Textos: los dos `docs/microcopy/2026-12-23-SCRUM-2127-archivar-*.md`, uno por firmante. Las dos filas de `_sin-consumir-declarados.json`, retiradas.
 
 ## Cambios de exigencia declarados
 
-- `scrum2009` y `guard:lista-trabajos-917` (A.4): la tira de pestañas gana «Archivados» al final. Igualdad exacta, como antes.
+- `scrum2009`, `scrum2010`, `scrum1725` y `guard:lista-trabajos-917` (A.4): la tira de pestañas gana «Archivados» al final. Igualdad exacta, como antes.
 - `scrum2007*`: T5 vuelve a ser el texto entero; SCRUM-2007c dejó escrito que la frase volvía cuando archivar existiera.
 
 ## Medido
