@@ -1834,6 +1834,13 @@ html, body { overflow-x: clip; }
 .firma-pad__cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .firma-pad__pie { flex: none; padding-top: 12px; border-top: 1px solid var(--border); }
 .firma-pad__botones > .btn-sm { min-height: 44px; }
+/* S4 · SCRUM-1683 · la pregunta de las seis calidades; el motivo de «Confirmar firma» apagado, con su línea
+   reservada aunque esté vacío (si apareciera y desapareciera, la tarjeta se movería al firmar); y el bloque
+   del parte que encabeza sus líneas en el resumen. */
+.firma-pad__pregunta { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.firma-pad__falta { margin: 8px 0 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.firma-albaran-grupo { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--ink); }
+table + .firma-albaran-grupo { margin-top: 12px; }
 /* SCRUM-1977 · lo demás que el cliente confirma (REF, tipo, técnicos, horas…), entre la cabecera y las
    líneas del resumen: rótulo apagado a la izquierda, dato a la derecha, como una ficha del PDF. */
 .firma-albaran-datos {
@@ -4583,11 +4590,6 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
   font-weight: 700;
   color: var(--ink);
 }
-.parte-horas-guia {
-  margin: 0 0 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
 .parte-horas-par {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -4883,9 +4885,8 @@ textarea.parte-linea-desc {
   text-transform: none;
   color: var(--ink);
 }
-:is(.parte-paso-titulo, .parte-horas-titulo, .parte-firmas-titulo):has(+ .parte-pista, + .parte-horas-guia) { margin-bottom: 4px; }
+:is(.parte-paso-titulo, .parte-horas-titulo, .parte-firmas-titulo):has(+ .parte-pista) { margin-bottom: 4px; }
 .parte-pista,
-.parte-horas-guia { margin: 0 0 14px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
 .parte-dictado .parte-pista { margin: 6px 0 12px; }
 .parte-dictado textarea {
   display: block;

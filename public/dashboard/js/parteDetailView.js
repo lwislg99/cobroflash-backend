@@ -62,8 +62,10 @@
     // parte está firmado): ahí «todavía» prometía algo que ya no se puede hacer, y «has» lo lee
     // también la oficina. Editable, se queda `sinLineas`.
     sinLineasCerrado: 'No se apuntó nada en este apartado.',
-    // APROBADO · SCRUM-1215 comentario 17367
-    unds: 'UNDS',
+    // SCRUM-1683 · decía «UNDS», y en «Mano de obra» hay horas, viajes y trabajos: «Cant.» es cierto para todo.
+    // APROBADO por el orquestador por delegación del fundador el 23-dic-2026 (SCRUM-1656 comentario 23940).
+    // Consta en `docs/microcopy/2026-12-23-SCRUM-1683-cantidad-y-firma-del-parte.md`.
+    unds: 'Cant.',
     // La segunda cabecera de las líneas. FIRMADA por el fundador el 7-sep-2026 (SCRUM-818): es la
     // palabra del impreso y no estrena vocabulario. Consta en
     // `docs/microcopy/2026-09-07-SCRUM-818-cabecera-de-la-descripcion.md`.
@@ -242,14 +244,11 @@
 
     // ── SCRUM-1175 (916a, PR-A) · HORAS Y DESPLAZAMIENTO ────────────────────────────────
     // FIRMADOS por delegación del fundador el 27-sep-2026, SCRUM-916 comentario 17251.
-    // «La hora se elige, no se escribe.» va firmada CON CONDICIÓN: sólo se pinta cuando los dos
-    // campos son de verdad un selector (ver `pintarHoras`). Con un valor viejo de texto libre la
-    // hora SÍ se escribe, y la frase sería falsa justo donde aparece.
+    // (La guía de las horas que había aquí se quitó en SCRUM-1683: describía el control, no qué hacer.)
     // ⛔ «horas» al lado de Desplazamiento NO se pinta aunque esté firmado: `desplazamientos` es un
     // ENTERO (`schema.prisma`, y el PATCH responde «Los desplazamientos son un número entero»), o
     // sea un recuento y no una duración. Llamarlo horas afirmaría algo que el dato no es.
     horasTitulo: 'Horas y desplazamiento',
-    horasGuia: 'La hora se elige, no se escribe.',
     ahora: 'Ahora',
     tiempoEnLaObra: 'Tiempo en la obra',
     revisaLasHoras: 'Revisa las horas',
@@ -428,6 +427,17 @@
   }
 
   /**
+   * SCRUM-1683 · Un número que se LEE (no se edita): «2,5», como en el pad y en el PDF. El parte firmado
+   * decía «2.5» y la casilla de antes de firmar, «2,5». Vacío se queda vacío y lo que no es un número,
+   * como venía. En una casilla NO se usa: `type="number"` exige el punto en su `value`.
+   */
+  function numeroParaLeer(v) {
+    if (v === null || v === undefined || String(v).trim() === '') return '';
+    var n = Number(v);
+    return isFinite(n) && typeof window.fmtNumeroEs === 'function' ? window.fmtNumeroEs(n) : String(v);
+  }
+
+  /**
    * Una línea del parte.
    *
    * 🔴 SCRUM-818 · DOS CAMPOS CON BORDE, no `2  Tiempo de espera` a pelo. Con las manos sucias y
@@ -442,7 +452,7 @@
     if (!editable) {
       return (
         '<tr data-parte-linea="' + indice + '">' +
-        '<td class="parte-col-unds">' + esc(unds) + '</td>' +
+        '<td class="parte-col-unds">' + esc(numeroParaLeer(unds)) + '</td>' +
         '<td>' + esc(desc) + '</td></tr>'
       );
     }
@@ -962,14 +972,11 @@
   }
 
   function pintarHoras(parte, editable) {
-    // La guía, SOLO si las dos son selector de verdad (condición de la firma, com. 17251).
-    var sonSelector = editable && cabeEnSelector(parte.entrada) && cabeEnSelector(parte.salida);
     var callaLaDuracion = hayTramos(parte);
     return (
       '<section class="parte-horas">' +
       '<h4 class="parte-horas-titulo">' + esc(TEXTOS.horasTitulo) + '</h4>' +
       pintarTiempo(parte, editable) +
-      (sonSelector ? '<p class="parte-horas-guia" data-parte-guia-horas="1">' + esc(TEXTOS.horasGuia) + '</p>' : '') +
       '<div class="parte-horas-par">' +
       campoHora(TEXTOS.entrada, parte.entrada, 'entrada', editable) +
       campoHora(TEXTOS.salida, parte.salida, 'salida', editable) +
@@ -978,7 +985,7 @@
       pintarDuracion(parte.entrada, parte.salida, editable, callaLaDuracion) + '</div>' +
       '<div class="parte-horas-par">' +
       campo(TEXTOS.desplazamiento, parte.desplazamientos, 'desplazamientos', editable, 'number', null, null, TEXTOS.sinApuntar) +
-      campo(TEXTOS.kilometros, parte.kilometros, 'kilometros', editable, 'number', TEXTOS.km, null, TEXTOS.sinApuntar) +
+      campo(TEXTOS.kilometros, editable ? parte.kilometros : numeroParaLeer(parte.kilometros), 'kilometros', editable, 'number', TEXTOS.km, null, TEXTOS.sinApuntar) +
       '</div>' +
       '</section>'
     );
@@ -2375,7 +2382,7 @@
    * parte no está.
    *
    * Lo que ve el firmante se arma AQUÍ y sin importes: descripción y unidades, que es lo que la
-   * pantalla tiene. El pad no se toca — recibe la forma que ya sabía pintar.
+   * pantalla tiene.
    */
   /**
    * `quien` es 'cliente' o 'tecnico'. Una sola función y no dos: lo único que cambia es la ruta, el
@@ -2414,7 +2421,7 @@
   function datosDelParteParaFirmar(parte) {
     var p = parte || {};
     var tecnicos = Array.isArray(p.tecnicos) ? p.tecnicos.filter(function (t) { return typeof t === 'string' && t.trim(); }) : [];
-    var km = p.kilometros === null || p.kilometros === undefined || p.kilometros === '' ? '' : String(p.kilometros) + ' ' + TEXTOS.km;
+    var km = p.kilometros === null || p.kilometros === undefined || p.kilometros === '' ? '' : numeroParaLeer(p.kilometros) + ' ' + TEXTOS.km;
     return [
       { rotulo: TEXTOS.referencia, valor: p.referencia },
       { rotulo: TEXTOS.tituloTipo, valor: ETIQUETA_TIPO[p.tipo] || '' },
@@ -2466,16 +2473,21 @@
       hint: esTecnico ? TEXTOS.pistaFirmaTecnico : TEXTOS.pistaFirma,
       // SCRUM-919 · la ayuda bajo el nombre del firmante es la DEL PARTE (servida por /admin/me), no la del albarán.
       ayudas: window.appParteAyudas || null,
-      // Mismo contrato que el albarán: {cliente, fecha, lugar, lineas:[{concepto,cantidad,unidad}]}.
-      // `unidad` lleva la ETIQUETA DEL BLOQUE, que es lo que distingue una hora de un material en
-      // el papel. Y no hay ni un campo de dinero que mapear, porque no hay ninguno que traer.
+      // Mismo contrato que el albarán: {cliente, fecha, lugar, lineas:[{concepto,cantidad}]}, más `grupo`
+      // (SCRUM-1683): la ETIQUETA DEL BLOQUE encabeza sus líneas. Iba en `unidad` y se leía «1 Materiales».
+      // En el orden del papel: mano de obra y después materiales. Lo que no sea de ninguno de los dos no se
+      // calla: va al final, sin rótulo. Y no hay ni un campo de dinero que mapear.
       albaran: {
         cliente: parte.clienteNombre || '',
         fecha: parte.fecha ? new Date(parte.fecha).toLocaleDateString('es-ES') : '',
         lugar: parte.obra || '',
-        lineas: lineas.map(function (l) {
-          return { concepto: l && l.descripcion, cantidad: l && l.unds, unidad: ETIQUETA_BLOQUE[l && l.bloque] };
-        }),
+        lineas: BLOQUES.concat([null]).reduce(function (todas, b) {
+          return todas.concat(lineas.filter(function (l) {
+            return b === null ? BLOQUES.indexOf(l && l.bloque) === -1 : !!l && l.bloque === b;
+          }).map(function (l) {
+            return { concepto: l && l.descripcion, cantidad: l && l.unds, grupo: b === null ? '' : ETIQUETA_BLOQUE[b] };
+          }));
+        }, []),
         // SCRUM-1977 · que el cliente VEA el parte antes de firmar: lo demás que imprime su PDF.
         datos: datosDelParteParaFirmar(parte),
       },

@@ -90,9 +90,15 @@ function textoCierre(ranura, importeFmt) {
 /**
  * ¿La acción de cerrar está disponible? Es la MISMA condición de la FSM (`terminado → cerrado`,
  * job.service.ts:26); vive aquí para que la vista no la escriba suelta y el guard pueda leerla.
+ *
+ * SCRUM-1764 · y es del jefe: al operario el servidor se la rechaza (`adminOnlyJobField`, 403), así que
+ * ni la lista ni la ficha se la ofrecen.
  */
+function esOperario() {
+  return typeof window !== 'undefined' && window.appUserRole === 'tecnico';
+}
 function puedeCerrarTrabajo(job) {
-  return !!job && job.status === 'terminado';
+  return !!job && job.status === 'terminado' && !esOperario();
 }
 
 /**
