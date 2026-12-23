@@ -4366,7 +4366,7 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 }
 
 /* El campo del dictado. El micrófono lo pone el teclado del móvil: aquí sólo hay un textarea. */
-[data-parte-dictado] textarea {
+[data-parte-dictado] textarea[data-dictado-texto] {
   border: 1px solid var(--input-border, var(--border));
   border-radius: var(--radius-md, 10px);
   padding: 10px 12px;
@@ -4375,7 +4375,7 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
   background: #fff;
   resize: vertical;
 }
-[data-parte-dictado] textarea:focus {
+[data-parte-dictado] textarea[data-dictado-texto]:focus {
   outline: none;
   border-color: var(--brand);
   box-shadow: var(--ring, 0 0 0 3px rgba(22,163,74,.15));
@@ -4698,6 +4698,9 @@ textarea.parte-linea-desc {
   padding: 0 8px 4px 0;
 }
 .parte-bloque th.parte-col-unds { text-align: right; }
+/* SCRUM-2136 · y la cantidad, bajo su cabecera a CUALQUIER ancho: vivía sólo en la pantalla ancha, y en el
+   móvil la cifra del parte firmado iba a la izquierda y «Cant.» a la derecha. */
+.parte-bloque td.parte-col-unds { text-align: right; font-variant-numeric: tabular-nums; }
 .parte-bloque td { padding: 5px 8px 5px 0; vertical-align: top; }
 
 /* Las tres casillas de tipo: el objetivo es la etiqueta entera, que es lo que ya recibe el toque. */
@@ -4888,7 +4891,7 @@ textarea.parte-linea-desc {
 :is(.parte-paso-titulo, .parte-horas-titulo, .parte-firmas-titulo):has(+ .parte-pista) { margin-bottom: 4px; }
 .parte-pista,
 .parte-dictado .parte-pista { margin: 6px 0 12px; }
-.parte-dictado textarea {
+.parte-dictado textarea[data-dictado-texto] {
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -5549,8 +5552,9 @@ textarea.parte-linea-desc {
   box-shadow: 0 0 0 3px var(--focus-ring, rgba(22,163,74,.18));
 }
 
-/* El campo del dictado y las cantidades de la propuesta, al mismo mínimo. */
-[data-parte-dictado] textarea { min-height: 88px; }
+/* El campo del dictado y las cantidades de la propuesta, al mismo mínimo. SCRUM-2136 · sus cuatro reglas nombran
+   `[data-dictado-texto]`: la descripción propuesta también es un `textarea` de esta tarjeta y no mide 88 px. */
+[data-parte-dictado] textarea[data-dictado-texto] { min-height: 88px; }
 [data-propuesta] input[type="number"] { min-height: 44px; }
 
 /* ══ SCRUM-727b · LA LISTA DE TRABAJOS ═══════════════════════════════════════════════════════
@@ -7433,9 +7437,6 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .parte-lateral .parte-firma-caja [data-parte-firmar]:not([data-parte-firma-en-espera]):hover:not(:disabled) { background: var(--brand-ink); }
   /* La tarea es lectura: su renglón no pasa de 75 caracteres aunque la tarjeta sea más ancha. */
   .parte-tarea .detail-tarea { max-width: 75ch; }
-  /* Las unidades, bajo su cabecera: «UNDS» va a la derecha de su columna y, en el parte firmado, la
-     cifra se quedaba a la izquierda, a 60 px de su rótulo. */
-  .parte-bloque td.parte-col-unds { text-align: right; font-variant-numeric: tabular-nums; }
 }
 @media (min-width: 1440px) {
   *:has(> header.parte-cabecera) { grid-template-columns: minmax(0, 1fr) 380px; }

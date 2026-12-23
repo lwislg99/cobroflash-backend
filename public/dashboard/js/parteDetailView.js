@@ -1928,8 +1928,12 @@
       // distinta de las casillas de las líneas YA guardadas. Mismo arreglo: la clase que ya usan
       // esas casillas (`parte-linea-desc`, `styles.css` de S2, no se toca). El `font-size:14px`
       // inline se queda — no era parte de la queja y cambiarlo sería un segundo cambio sin medir.
-      '<input type="text" class="parte-linea-desc" data-propuesta-desc="1" value="' + esc(linea.descripcion) + '" ' +
+      //
+      // SCRUM-2136 · `textarea` de una fila que crece (`conectarDescripcion`), como la de las líneas
+      // guardadas (SCRUM-1287): en el `input`, a 390 px, una descripción larga se cortaba.
+      '<textarea class="parte-linea-desc" rows="1" data-propuesta-desc="1" ' +
       'aria-label="' + esc(TEXTOS.descripcion) + '" style="flex:1;min-width:160px;font-size:14px">' +
+      esc(linea.descripcion) + '</textarea>' +
       // 🔴 La cantidad retirada NO desaparece: se dice, en la línea a la que le falta. Texto
       // APROBADO (regla 30) y en SINGULAR porque el aviso es de línea, no un resumen — viene del
       // servidor para no reteclearlo aquí.
@@ -3680,6 +3684,8 @@
       // SCRUM-1266 · la descripción ahora se corrige aquí: el aviso del dato inventado la sigue.
       var descripciones = caja && caja.querySelectorAll ? caja.querySelectorAll('[data-propuesta-desc="1"]') : [];
       Array.prototype.forEach.call(descripciones, function (d) {
+        // Antes que `alCorregir`: un salto pegado ya es un espacio cuando se guarda la corrección.
+        conectarDescripcion(d); // SCRUM-2136
         if (d.addEventListener) d.addEventListener('input', alCorregir);
       });
       var fichas = caja && caja.querySelectorAll ? caja.querySelectorAll('[data-colocar]') : [];
