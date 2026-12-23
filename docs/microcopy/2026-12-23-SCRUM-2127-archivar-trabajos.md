@@ -3,7 +3,8 @@
 **Aprobado por el orquestador por delegación del fundador** el 2026-12-23 — SCRUM-1656 comentario 23925.
 
 Es una firma del orquestador (delegación general de SCRUM-1656 c.21978), NO del fundador. Lo escribe aquí la sesión que
-lo aplica (S2). Los rótulos y T5 los firmó el fundador: `2026-12-23-SCRUM-2127-archivar-rotulos.md`.
+lo aplica (S2). Los rótulos y T5 los firmó el fundador
+(SCRUM-2006 c.23354) y van en su propia ficha.
 
 ## Textos aprobados, literales
 
