@@ -117,6 +117,8 @@ export const ORDEN_BORRADO_MERCHANT: readonly string[] = [
   //   · `equipment` y `customerSite` apuntan a `customer` con FK RESTRICT → los dos, antes que él.
   //     Sin `equipment` en esta lista, el `deleteMany` de `customer` y el del merchant FALLAN.
   'equipment', 'customerSite',
+  // SCRUM-2151 · la conexión de IA (con su clave cifrada) y sus usos. No apuntan a nada ni les apunta nadie.
+  'conexionIa', 'usoIa',
   // El cliente al FINAL: media casa le apunta.
   'customer',
 ];

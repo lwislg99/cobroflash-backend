@@ -226,6 +226,7 @@ test('SCRUM-244 · con el nombre escrito: ANOTA primero y redacta despues, en es
     'emailMessage.updateMany': async () => ({ count: 5 }),
     // SCRUM-1014: y el teléfono del contacto de cada sitio guardado.
     'customerSite.updateMany': async () => ({ count: 2 }),
+    'conexionIa.updateMany': async () => ({ count: 1 }), // SCRUM-2151: la clave de IA de la empresa
     // SCRUM-529: y el número al que se mandó cada WhatsApp (la fila se conserva).
     'whatsAppMessage.updateMany': async () => ({ count: 4 }),
     // SCRUM-914: y el nombre y el número de serie de cada equipo del cliente (la fila se conserva).
@@ -249,6 +250,7 @@ test('SCRUM-244 · con el nombre escrito: ANOTA primero y redacta despues, en es
     assert.deepEqual(res.body.redactados, [
       { modelo: 'merchant', filas: 1 }, { modelo: 'teamMember', filas: 2 }, { modelo: 'customer', filas: 3 }, { modelo: 'emailMessage', filas: 5 },
       { modelo: 'customerSite', filas: 2 },
+      { modelo: 'conexionIa', filas: 1 },
       { modelo: 'whatsAppMessage', filas: 4 },
       { modelo: 'equipment', filas: 6 },
     ]);
