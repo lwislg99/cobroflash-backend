@@ -167,6 +167,8 @@ La factura del trabajo entero (SCRUM-1980) no pasa por aquí. El servidor ya mar
 - **Rojo primero:** con la pantalla de antes caen 4 casos, los tres sitios y la casilla. Con el arreglo, 17 de 17.
 - **Mutaciones:** caen 11 de 11, 6 de ellas nuevas.
 - **Banco a 390 y 1280:** 14 de 14 vistas. Ahora exige también cuántas «+ Nueva factura» y cuántas casillas se ven.
+- **Tanda vecina:** los 689 ficheros de `tests/` que nombran estas pantallas o su banco: 5755 pruebas, 0 rojos y 15 saltadas, todas por pedir una base de datos.
+- **Guards de navegador:** 11 de 11 de los que miran estas pantallas. `npm run pre-push`, en verde.
 
 ### Límites
 
