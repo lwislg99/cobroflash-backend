@@ -1843,11 +1843,15 @@ function buildStatusTimeline(quote) {
 
   const rejected = st === 'rejected';
   const accepted = st === 'accepted';
-  // SCRUM-2155 · «Enviada» con algo que lo diga: el estado (`sent`, y `expired`, que solo caduca lo
+  // SCRUM-2155 · «Enviada» con algo que lo diga: el estado (enviado, o caducado, que solo caduca lo
   // enviado), un WhatsApp registrado o la respuesta del cliente desde su enlace. Un presupuesto que
   // aceptó el profesional por su cuenta (`backoffice`) no demuestra que saliera.
   const waSt = String((quote.waDelivery && quote.waDelivery.status) || '').toLowerCase();
-  const sent = st === 'sent' || st === 'expired' || ['sent', 'delivered', 'read'].includes(waSt)
+  // Los estados de la casa a los que solo se llega DESPUÉS de enviar: los que no son éstos cuatro. Un
+  // estado que no esté en la tabla (`QUOTE_STATES`) no demuestra nada.
+  const trasEnviar = (window.QUOTE_STATES || ['sent']).includes(st)
+    && !['draft', 'pending_approval', 'accepted', 'rejected'].includes(st);
+  const sent = trasEnviar || ['sent', 'delivered', 'read'].includes(waSt)
     || ((accepted || rejected) && d.decisionChannel === 'whatsapp');
 
   const steps = [
