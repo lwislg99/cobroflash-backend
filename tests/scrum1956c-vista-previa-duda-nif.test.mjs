@@ -15,10 +15,13 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { vigilarRed } from './_red-en-calma.mjs';
 import { aprobacionesDeMicrocopy } from './_microcopy-aprobada.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+// SCRUM-2124b · hasta que la red esté en calma, no 30 ms fijos (`_red-en-calma.mjs`).
+const vuelo = vigilarRed();
+const espera = () => vuelo.enCalma();
 const FIRMADO = 'Revisa: NIF/CIF no válido, se importa sin él ({valor})';
 const FICHA = '2026-12-10-SCRUM-1956-duda-nif-importador.md';
 
@@ -55,7 +58,7 @@ function red() {
       json: async () => body, text: async () => JSON.stringify(body), blob: async () => ({}),
     };
   };
-  return { fetch };
+  return { fetch: vuelo.vigilar(fetch) };
 }
 
 const textoDeNodo = (n) => todos(n).map((x) => x._texto || '').join(' ');
