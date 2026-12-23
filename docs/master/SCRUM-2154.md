@@ -5,6 +5,7 @@
 **Medido contra:** `origin/main` = `b186d22cd639b67e1d279239f488478040293842` · 2026-12-23T21:07:38Z
 A9: comprobación → `tests/scrum2154-aspecto-de-la-ficha-de-factura.test.mjs`
 Mutaciones: catálogo → `tests/scrum2154-aspecto-de-la-ficha-de-factura.test.mjs`
+Mutaciones: catálogo → `tests/scrum1787e-conceptos-en-movil.test.mjs`
 
 ## Lo que cambia
 
@@ -38,3 +39,14 @@ lector de pantalla.
 La línea de pasos sigue (quitarla exige cambiar lo que pide `guard-ficha-de-factura.mjs`); la hoja de cobro es ④; plegar
 anular y rectificar, ⑥; base e IVA los tiene que dar el servidor. «Emitida el …» no se ha puesto: sería un texto nuevo.
 La tabla de conceptos en móvil conserva su rejilla de cuatro columnas, que fija `scrum1787e`.
+
+## Una comprobación cambia lo que exige: `scrum1787e` ③
+
+Pedía que a 1280 px la tabla de conceptos fuera «la de hoy», y el boceto aprobado la cambia. Sigue prohibiendo que el apilado
+de móvil salga de su `@media` y ahora exige además la tabla nueva: cabecera sin fondo, raya en la fila, cifras a la derecha y
+tabulares, concepto a la izquierda y que parta en líneas, y ninguna columna escondida. Las pruebas ① y ②, de móvil, no cambian.
+Siete mutaciones nuevas en su catálogo.
+
+**GO del fundador** para subir y para ese cambio: «sube el 2154», escrito en la ventana del orquestador (transcripción
+`ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid `80684149-e2f1-4f4c-b0dc-0c4ee11041df`, 2026-12-23T21:15:13.739Z,
+origen humano), leído en su origen por S2. No incluye la línea de pasos.
