@@ -1208,16 +1208,16 @@ export async function sendWhatsAppCtaUrl(params: {
 
 /**
  * A23 (K1): enviar un DOCUMENTO (p. ej. el PDF del recibo/factura) en el chat. `link` debe
- * ser una URL pública que Meta pueda descargar. Service message (solo en ventana 24 h).
+ * ser una URL pública que Meta pueda descargar; un PDF que sólo se sirve con sesión va por
+ * `mediaId` (SCRUM-1688). Uno de los dos. Service message (solo en ventana 24 h).
  */
 export async function sendWhatsAppDocument(params: {
   to: string;
-  link: string;
   filename?: string;
   caption?: string;
   merchantId?: number;
   log?: WaLogMeta; // WA-0b (SCRUM-227): rastro del envío (éxito y fallo)
-}) {
+} & ({ link: string; mediaId?: undefined } | { mediaId: string; link?: undefined })) {
   const phoneNumberId = config.WHATSAPP_PHONE_NUMBER_ID;
   const token = config.WHATSAPP_ACCESS_TOKEN;
 
@@ -1287,7 +1287,7 @@ export async function sendWhatsAppDocument(params: {
     return { ok: true, data, dryRun: true } as any;
   }
   try {
-    const document: any = { link: params.link };
+    const document: any = params.mediaId ? { id: params.mediaId } : { link: params.link };
     if (params.filename) document.filename = params.filename;
     if (params.caption) document.caption = params.caption;
     const response = await metaHttp.post(

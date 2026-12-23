@@ -96,6 +96,11 @@ export async function suprimirMerchant(params: {
   // En UNA transacción: si algo falla a mitad, la empresa no queda medio tapada ni con las sesiones
   // vivas. La anotación de ① va FUERA a propósito: el intento queda en el rastro aunque esto se deshaga.
   const accesosCerrados = await db.$transaction(async (tx: any): Promise<number> => {
+    // LO PRIMERO, LA CONEXIÓN DE IA (SCRUM-2151): es una credencial viva. Se quita la clave y se apaga, para
+    // que tampoco siga la incluida, que no tiene clave que quitar. La fila se queda: la supresión redacta, no
+    // borra (SCRUM-497).
+    await tx.conexionIa.updateMany({ where: { merchantId }, data: { claveCifrada: null, estado: 'rechazada' } });
+
     for (const modelo of Object.keys(CAMPOS_PERSONALES)) {
       const where = modelo === 'merchant' ? { id: merchantId } : { merchantId };
       if (seRedactaFilaAFila(modelo)) {

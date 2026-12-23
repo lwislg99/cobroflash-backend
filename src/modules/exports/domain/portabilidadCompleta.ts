@@ -62,6 +62,9 @@ export const EXCLUIDOS: Readonly<Record<string, string>> = {
   // por dictamen (SCRUM-244 punto 1b): sacarlo del paquete ahora no prejuzga esa decisión,
   // meterlo sí. Se revisa cuando el dictamen exista.
   auditLog: 'rastro fiscal: su tratamiento está bloqueado por dictamen (punto 1b)',
+  // SCRUM-2151 · lleva la clave de IA de la empresa, cifrada. Es una llave, como las sesiones: el dueño la
+  // tiene en su proveedor, y en un ZIP sólo sirve a quien lo intercepte. Los usos (`usoIa`) sí van.
+  conexionIa: 'la clave de IA de la empresa, aunque cifrada, es una credencial y no un dato',
 };
 
 export type ModeloExportable = { modelo: string; delegado: string };

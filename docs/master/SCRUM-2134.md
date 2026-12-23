@@ -35,3 +35,30 @@ casos de este ticket, en el mismo fichero.
   si es mayor que 0. Con una factura de presupuesto ya pasaba igual.
 - Leído en el código, no ejecutado: la rectificativa de la factura de un PARTE o de un GASTO tampoco se resta. Tiene la
   misma causa (sin presupuesto, solo `rectifiesId`), y no es de albarán.
+
+# SCRUM-2134b · La pantalla: rectificado entero, no hay aviso
+
+**Medido contra:** `origin/main` = `92b048b82dc54a2872c154040e789ba49e520308` · 2026-12-23T20:35:29Z
+
+**Skill UI:** cargada
+
+A9: comprobación → `tests/scrum624-cuantos-sitios-calculan-dinero.test.mjs`
+
+En la pantalla de presupuesto y factura del trabajo (`public/dashboard/js/presupuestoDelTrabajo.js`), si lo facturado queda en
+0,00 € el aviso «ya facturado» no sale. Se mira redondeado al céntimo: con 0,01 € sigue saliendo, y si el importe no llega, también. Ni
+un texto cambia. No toca el servidor ni las rutas que emiten.
+
+| aceptación | dónde se ve |
+|---|---|
+| Rectificado entero, sin aviso; con algo facturado, sí | `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs`, caso SCRUM-2134b, en rojo antes del arreglo |
+| Visto en yaqu.app | NO HECHO → en +qa no se emiten facturas |
+
+La primera versión redondeaba en céntimos a mano y el CI la paró: mezclaba dos formas de redondear en un fichero. Ahora usa
+`r2`, la que ya tenía. 400.024 importes comparados, con medio céntimo por arriba y por abajo y con importes que faltan: 0
+cambian de resultado.
+
+Mutaciones: catálogo → `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs`
+
+**GO del fundador** para subir `cb505c231`: «sube el 2134», escrito en la ventana del orquestador (transcripción
+`ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid `7e3baae7-89c7-4f51-9bc2-83f31a1b08bf`, 2026-12-23T21:01:47.496Z,
+origen humano), leído en su origen por S2.

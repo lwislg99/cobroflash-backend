@@ -209,7 +209,7 @@ interface PresupuestoLeido {
  * SCRUM-2014f · LAS LÍNEAS QUE SU FACTURA LLEVARÍA: exactamente las de C3 (un tramo, reconciliadas con
  * el total firmado) o las de C4 (sin plan, el documento entero). Sin cabeceras de apartado.
  */
-function lineasDeLaFacturaDelPresupuesto(q: PresupuestoLeido, nTramos: number): any[] {
+export function lineasDeLaFacturaDelPresupuesto(q: Partial<PresupuestoLeido>, nTramos: number): any[] {
   const delPresupuesto = lineasParaFacturar(q); // SCRUM-887: el dto aplicado, el global como línea
   if (nTramos === 1) {
     const plan = resolveBillingPlan(q as any);

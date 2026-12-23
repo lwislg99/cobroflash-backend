@@ -390,14 +390,19 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     confirmar.appendChild(fila);
     eliminarBox.className = 'detail-section';
     eliminarBox.appendChild(confirmar);
+    // SCRUM-2155 · la caja tiene relleno: oculta con su contenido, o deja una franja vacía sobre «Estado».
+    const ajustarCaja = () => { eliminarBox.hidden = confirmar.hidden; };
+    ajustarCaja();
 
     eliminarBtn.addEventListener('click', () => {
       setStatus('', '');
       eliminarBtn.disabled = true;
       confirmar.hidden = false;
+      ajustarCaja();
     });
     noEliminar.addEventListener('click', () => {
       confirmar.hidden = true;
+      ajustarCaja();
       eliminarBtn.disabled = false;
     });
 
@@ -420,6 +425,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         if (err && err.incierto) { renderQuoteDetailView(container, id); return; }
         eliminando = false;
         confirmar.hidden = true;
+        ajustarCaja();
         const codigo = err && err.code;
         const motivo = err && err.status === 404
           ? TEXTOS_ELIMINAR.noExiste
@@ -1983,9 +1989,10 @@ function buildStatusTimeline(quote) {
     && !['draft', 'pending_approval', 'accepted', 'rejected'].includes(st);
   const porWhatsApp = quote.whatsappEnviado === true || ['sent', 'delivered', 'read'].includes(waSt)
     || ((accepted || rejected) && d.decisionChannel === 'whatsapp');
-  // Si lo único que consta es un correo rebotado o un WhatsApp fallido, al cliente no le ha llegado, diga lo
-  // que diga el estado.
-  const noLlego = ultimoCorreoRebotado(quote) || waSt === 'failed';
+  // Si lo único que consta es un correo que rebotó o no salió, o un WhatsApp fallido, no consta que al
+  // cliente le haya llegado, diga lo que diga el estado.
+  const correoNoSalio = Boolean(quote.ultimoCorreo) && quote.ultimoCorreo.status === 'fallo_envio';
+  const noLlego = ultimoCorreoRebotado(quote) || correoNoSalio || waSt === 'failed';
   const soloFallos = noLlego && quote.correoEnviado !== true && !porWhatsApp;
   const sent = !soloFallos && (quote.correoEnviado === true || trasEnviar || porWhatsApp);
   const tocaEnviar = st === 'draft' || (st === 'sent' && soloFallos);

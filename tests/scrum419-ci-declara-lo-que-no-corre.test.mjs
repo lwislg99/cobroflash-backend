@@ -554,6 +554,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-2003b: el borrado a los 12 meses (política firmada, c.23360) contra filas de verdad: cae lo viejo y se
   // queda lo reciente. Las tres mitades sin base (corte, cron y texto de la política) corren siempre.
   'scrum2003b-borrado-consultoria.test.mjs': 1,
+  // SCRUM-2151b: las conexiones de IA y el libro de usos sobre la base. Banco porque lo que mide es un cerrojo,
+  // filas que se van o se quedan y la copia de verdad; la exportación y los argumentos de pg_dump corren siempre.
+  'scrum2151b-conexiones-en-base.test.mjs': 11,
   // SCRUM-2049: el presupuesto por WhatsApp entero y por HTTP (enviar, abrir, firmar, aviso). Banco porque mide
   // las filas de verdad; cada pieza suelta corre siempre en los otros dos ficheros de scrum2049 y en scrum1912.
   'scrum2049-presupuesto-de-punta-a-punta.test.mjs': 1,

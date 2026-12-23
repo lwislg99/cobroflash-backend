@@ -164,3 +164,33 @@ de la 2155t deja de valer; el segundo sigue.
 |---|---|
 | Otra empresa, entregado con reenvío fallido, y además con el correo rebotado | `tests/scrum2155u-whatsapp-que-no-llego.test.mjs`, por la app entera |
 | Visto en yaqu.app | NO HECHO → S4, al desplegar |
+
+## SCRUM-2155v · S4 · un correo que no salió no da «Enviada» por hecha, y fuera la franja vacía
+
+**Medido contra:** `origin/main` = `a47acd2554fdcd12721622b4906273450411fb05` · 2026-12-23T21:58:04Z (hora de GitHub).
+
+A9: comprobación → `tests/scrum2155v-correo-no-enviado-y-franja.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2155v-correo-no-enviado-y-franja.test.mjs` (2 en `MUTACIONES_QUE_ME_TUMBAN`, las 2 caen).
+
+**Skill UI:** cargada
+
+Las dos dudas del QA de #3890 (c.24421).
+
+**1. «Correo: No enviado» y «Enviada» hecha a la vez.** Contradecía el punto 3 del ticket. A «Enviado» solo se pasa cuando un
+envío sale, así que ese caso es un correo que rebotó y un reintento que ni salió: al cliente no consta que le llegara. Ahora
+«Enviada» queda como el paso que toca. Si antes llegó por correo o por WhatsApp, sigue hecha. Cierra el segundo límite de la 2155t.
+
+**2. La franja vacía sobre «Estado».** Era la caja de confirmar «Eliminar presupuesto» (SCRUM-1897b): su contenido estaba
+oculto, pero ella conservaba el relleno de sección, 37 px. Salía a todos los anchos cuando se puede eliminar. Ahora se oculta
+con su contenido y vuelve al pulsar «Eliminar presupuesto».
+
+**Qué no cambia.** `src/` no se toca: ni envíos, ni estados guardados. Ningún texto nuevo.
+
+**Límite que se declara.** Un envío que salió sin dejar constancia, seguido de un correo que falla, también se ve sin hacer.
+
+| aceptación | dónde se ve |
+|---|---|
+| Rebote y reintento que no salió; y lo mismo habiendo llegado antes | `tests/scrum2155v-correo-no-enviado-y-franja.test.mjs` |
+| Sin franja a 390 y 1280 | el mismo test, y `scripts/capturas-2155-fichas.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al desplegar |

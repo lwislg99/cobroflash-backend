@@ -245,6 +245,13 @@
       "dueno": "**J2**"
     },
     {
+      "patron": "scripts/capturas-1439b-lineas-del-rapido.mjs",
+      "puesto": "S4",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S4**"
+    },
+    {
       "patron": "scripts/capturas-presupuesto-desde-parte.mjs",
       "puesto": "S4",
       "tipo": "puesto",
@@ -467,6 +474,13 @@
       "tipo": "puesto",
       "linea": "§3.3",
       "dueno": "**S4**"
+    },
+    {
+      "patron": "scripts/capturas-parte-por-whatsapp.mjs",
+      "puesto": "S1",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S1**"
     },
     {
       "patron": "scripts/censo-objetivo-tactil-panel.mjs",

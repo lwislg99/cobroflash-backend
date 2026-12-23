@@ -405,6 +405,21 @@ const APARCADOS = [
       + 'Aparcado con autorización del fundador en SCRUM-1783 c.22282 (antes, la etiqueta y dos '
       + 'opciones del selector de `customersView.js`). Registro: `docs/master/SCRUM-1783.md`.',
   })),
+  // SCRUM-2149 (23-dic-2026): seis frases de la consultoría que otra firma del fundador sustituye en su MISMO sitio.
+  ...[
+    'Si un proceso no tiene sentido, no se automatiza: se rediseña.', 'Cinco fases,', 'un solo cable.',
+    'Tu oficina, conectada a YaQu IA.', 'No es un chat de moda. Es tu empresa, aprendida.',
+    'Casos reales delante. Si no aprueba, no se enciende.',
+  ].map((texto) => ({
+    texto,
+    motivo: 'SUSTITUIDO POR UNA FIRMA POSTERIOR (SCRUM-2149, fundador, 23-dic-2026: «Sí, las 10»). No se desaprueba. '
+      + 'Ficha: `docs/microcopy/2026-12-23-SCRUM-2149-diez-frases-de-las-webs.md`.',
+  })),
+  ...['El enfoque', 'Al final del cable', 'Desde el primer día'].map((texto) => ({
+    texto,
+    motivo: 'RETIRADO CON SU RÓTULO (SCRUM-2149, 23-dic-2026): era el letrero pequeño encima del titular de su sección en '
+      + '`/consultoria/`; el aspecto A que eligió el fundador (eventos.log 777) no los lleva. No se desaprueba.',
+  })),
 ];
 
 /**
