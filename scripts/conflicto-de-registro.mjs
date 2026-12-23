@@ -205,7 +205,7 @@ export function apendiceAlFinal(git, { main, resultado, fichero, rama = [] }) {
   if (tramos.length !== 1) {
     const porque = tramos.length
       ? `${tramos.length} tramos contra main: el apéndice no está entero al final (entrelazado)`
-      : 'ningún tramo contra main: el resultado no añade nada (el apéndice se perdió)';
+      : 'ningún tramo contra main: el resultado no añade nada (el apéndice se perdió, o la rama traía una versión anterior ya contenida en main: compruébalo)';
     return { estado: 'MAL', tramos, n, porque };
   }
   const m = tramos[0].match(/^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@$/);

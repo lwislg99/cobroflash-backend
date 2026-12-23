@@ -28,7 +28,7 @@ El job `conflicto-de-registro.yml` no cambia de veredicto: solo mira ficheros en
 ## Lo que sigue acusando, a propósito
 
 Una rama que traía una versión ANTERIOR del registro, ya contenida entera en main, sigue saliendo MAL: por el blob no se
-distingue de un apéndice perdido, y ante la duda se acusa.
+distingue de un apéndice perdido, y ante la duda se acusa. La salida lo dice como pista.
 
 ## De paso
 
