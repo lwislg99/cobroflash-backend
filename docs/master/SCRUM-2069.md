@@ -114,3 +114,30 @@ job lo dirá.
 **Sigue sin cambiar (lo mismo que arriba):** `scripts/vigia-silencio-de-main.mjs:101` sigue con
 «parte N de 3». Con «de 5» el vigía ve las partes igual que con «de 4», como SIN-DECLARAR. Es una
 decisión aparte y no entra aquí.
+
+## SCRUM-2069c · los obligatorios, primeros en la cola (S5, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `4942b9dfdcc8684ba9905f87c0439473de0819d7` · 2026-12-23T14:44:21Z (cabecera `Date:` de GitHub)
+A9: sin fallo que generalice — cambio de orden decidido, con su prueba en rojo antes
+Mutaciones: catálogo → `tests/scrum2069c-la-cola-del-ci.test.mjs`
+
+**Decisión:** del orquestador por delegación del fundador (SCRUM-1656 c.24193). En `ci.yml`, `meta-mutaciones` (sus cinco
+partes) y `trinquete-zona` llevan `needs: [test, guards-visuales]` con `if: ${{ !cancelled() }}`: piden runner cuando acaban
+los dos checks obligatorios de su mismo run, en verde o en rojo.
+
+**Por qué.** Sin orden, siete jobs no obligatorios se disputaban los runners con los que deciden si el PR entra. Base del
+23-dic, 73 runs de PR, desde que se crea el run hasta que acaban los obligatorios: **mediana 44 min, 10 % peor 124 min**
+(simulados; reales, 122). La simulación con este orden, sobre los mismos runs: 31 y 67.
+
+**Lo que no cambia:** los nombres de los checks obligatorios, la protección de `main`, los techos, y que las dos
+comprobaciones corren en cada PR y en cada push a `main`. Ninguna pasa a opcional: ya no eran obligatorias.
+
+**Lo que cambia y hay que saber:**
+* El run entero dura más, porque lo que iba a la vez va seguido. El avisador de rojo y el vigía de main saltan cuando acaba el
+  run ENTERO, así que un obligatorio en rojo se anuncia más tarde que antes. El check del PR se pone rojo a la misma hora.
+* Un PR puede entrar antes de que el meta-guard y el trinquete acaben (ya podía: no son obligatorios), y ahora será lo normal.
+  Un rojo suyo se ve en el run del PR ya mezclado y en el de `main`.
+* El tope con el que el vigía de main da un run por colgado es la SUMA de los techos de `ci.yml`: el run en serie cabe.
+
+**Comprobado:** `tests/scrum2069c-la-cola-del-ci.test.mjs` cae con el `ci.yml` de `main` y pasa con éste; sus tres mutaciones lo
+tumban. **Falta:** la medida con runs reales, que solo existe después de entrar.
