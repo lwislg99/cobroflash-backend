@@ -2,7 +2,7 @@
 //
 // D: `scripts/equipo/version-declarada.mjs` + `docs/equipo/version-en-curso`. C: `scripts/equipo/sin-version.mjs`.
 //
-// 🔴 EL GUARD ES INFORMATIVO hasta el 4-dic-2026 (decisión del orquestador): sobre el árbol REAL este
+// 🔴 EL GUARD ES INFORMATIVO (decisión del orquestador; renovada el 23-dic-2026, SCRUM-1874c): sobre el árbol REAL este
 // fichero sólo CUENTA (lo imprime como diagnóstico) y no cae por un registro sin línea. Lo que SÍ cae
 // es el instrumento: si deja de nombrar un registro nuevo sin línea, si da por nuevo uno viejo, o si
 // sin base dice «0» en vez de NO PUDE MIRAR. Los casos de repositorio corren en `os.tmpdir()`, fuera
@@ -16,15 +16,15 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import {
-  juzgarRegistro, lineasDeVersion, parsearVersion, leerVersionEnCurso, medirRama, OBLIGATORIO, FICHERO_EN_CURSO,
+  juzgarRegistro, lineasDeVersion, parsearVersion, leerVersionesAbiertas, medirRama, OBLIGATORIO, FICHERO_EN_CURSO,
 } from '../scripts/equipo/version-declarada.mjs';
-import { leerLista, cotejar, lineaSinVersion, edadLegible } from '../scripts/equipo/sin-version.mjs';
+import { leerLista, cotejar, lineaSinVersion, edadLegible, registrosDeLaSemana, porDia } from '../scripts/equipo/sin-version.mjs';
 import { baseDeLaRama } from './_base-de-la-rama.mjs';
 import { temporal, borrarTemporal } from './_temporal.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(RAIZ, 'scripts', 'equipo', 'version-declarada.mjs');
-const EN_CURSO = { nombre: '1.1', ticket: 'SCRUM-1835' };
+const ABIERTAS = [{ nombre: '1.1', ticket: 'SCRUM-1835' }, { nombre: '2.2', ticket: null }];
 
 // 🔴 MUTACIONES_QUE_ME_TUMBAN · SCRUM-745. Cada una imita el defecto que este test promete cazar.
 // Se ejecutan con `npm run meta:mutaciones`: aplica, exige el ROJO, restaura y compara bytes.
@@ -46,15 +46,15 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   // ③ UNA VERSIÓN CERRADA PASA: se compara sólo que haya línea, no cuál.
   {
     fichero: 'scripts/equipo/version-declarada.mjs',
-    de: '  if (v.nombre !== enCurso.nombre) return',
-    a: '  if (false) return',
+    de: '  const abierta = abiertas.find((a) => a.nombre === v.nombre);',
+    a: '  const abierta = abiertas.find((a) => a.nombre === v.nombre) || {};',
     cae: 'SCRUM-1874 · 🔴 juzgarRegistro: sin línea, otra versión, dos líneas y mal formada NO pasan',
   },
   // ④ SIN BASE SE DICE «0 NUEVOS»: el «no pude mirar» se lee como «todos declaran».
   {
     fichero: 'scripts/equipo/version-declarada.mjs',
     de: "  if (!nuevos.base) return { ciego: nuevos.motivo };",
-    a: "  if (!nuevos.base) return { enCurso: enCurso.texto, base: { sha: '0000000000000', ref: '?' }, filas: [], sinDeclarar: [] };",
+    a: "  if (!nuevos.base) return { abiertas: abiertas.texto, base: { sha: '0000000000000', ref: '?' }, filas: [], sinDeclarar: [] };",
     cae: 'SCRUM-1874 · 🔴 sin base de la rama: NO PUDE MIRAR (salida 2), nunca «0 nuevos»',
   },
   // ⑤ EL COTEJO DE RONDA PIERDE EL PR: la rama pisa la fila del PR abierto y sale como «rama».
@@ -63,6 +63,20 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: '  for (const r of ramas) if (!porRama.has(r.rama)) porRama.set(',
     a: '  for (const r of ramas) porRama.set(',
     cae: 'SCRUM-1874 · 🔴 cotejar: PR y rama se cuentan UNA vez; sin número aparte; la línea tiene la forma pedida',
+  },
+  // ⑥ SÓLO CUENTA LA PRIMERA DE LA LISTA: se vuelve a «una versión en curso» y se rechazan las demás abiertas.
+  {
+    fichero: 'scripts/equipo/version-declarada.mjs',
+    de: 'juzgarRegistro(texto, abiertas.versiones)',
+    a: 'juzgarRegistro(texto, abiertas.versiones.slice(0, 1))',
+    cae: 'SCRUM-1874c · 🔴 la LISTA de abiertas: una que no es la primera PASA; una cerrada o desconocida CAE',
+  },
+  // ⑦ LA SEMANA JUZGA CON LA LISTA DE HOY: cerrar una versión vuelve malos los registros que nacieron bien.
+  {
+    fichero: 'scripts/equipo/sin-version.mjs',
+    de: "git('show', `${commit}:${FICHERO_EN_CURSO}`)",
+    a: "git('show', `${sha}:${FICHERO_EN_CURSO}`)",
+    cae: 'SCRUM-1874c · 🔴 la semana: cada registro se juzga con las abiertas de SU merge, y un día vacío no es un 0 %',
   },
 ];
 
@@ -93,41 +107,43 @@ const correr = (dir, ...mas) => spawnSync(process.execPath, [CLI, '--raiz', dir,
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 test('SCRUM-1874 · 🔴 juzgarRegistro: sin línea, otra versión, dos líneas y mal formada NO pasan', () => {
-  assert.deepEqual(juzgarRegistro('# SCRUM-9\n\ncuerpo', EN_CURSO), { ok: false, motivo: 'sin línea «Versión:»' });
-  const otra = juzgarRegistro('Versión: 1.0 (SCRUM-1700)\n', EN_CURSO);
+  assert.deepEqual(juzgarRegistro('# SCRUM-9\n\ncuerpo', ABIERTAS), { ok: false, motivo: 'sin línea «Versión:»' });
+  const otra = juzgarRegistro('Versión: 1.0 (SCRUM-1700)\n', ABIERTAS);
   assert.equal(otra.ok, false, 'una pieza atribuida a una versión CERRADA pasó como declarada');
-  assert.match(otra.motivo, /nombra la 1\.0; la en curso es la 1\.1/);
-  assert.equal(juzgarRegistro('Versión: 1.1 (SCRUM-1)\n', EN_CURSO).ok, false, 'la 1.1 con otro ticket pasó');
-  assert.equal(juzgarRegistro('Versión: 1.1\nVersión: mantenimiento\n', EN_CURSO).ok, false, 'dos líneas pasaron');
-  assert.equal(juzgarRegistro('Versión: la que toque, ya veremos\n', EN_CURSO).ok, false, 'texto libre pasó');
-  assert.equal(juzgarRegistro('Versión: mantenimiento (SCRUM-1835)\n', EN_CURSO).ok, false, 'mantenimiento con otro ticket pasó');
-  assert.equal(juzgarRegistro('Versión:\n', EN_CURSO).ok, false, 'una línea vacía pasó');
+  assert.match(otra.motivo, /nombra la 1\.0, que no está abierta; abiertas: 1\.1 · 2\.2/);
+  assert.equal(juzgarRegistro('Versión: 1.1 (SCRUM-1)\n', ABIERTAS).ok, false, 'la 1.1 con otro ticket pasó');
+  assert.equal(juzgarRegistro('Versión: 1.1\nVersión: mantenimiento\n', ABIERTAS).ok, false, 'dos líneas pasaron');
+  assert.equal(juzgarRegistro('Versión: la que toque, ya veremos\n', ABIERTAS).ok, false, 'texto libre pasó');
+  assert.equal(juzgarRegistro('Versión: mantenimiento (SCRUM-1835)\n', ABIERTAS).ok, false, 'mantenimiento con otro ticket pasó');
+  assert.equal(juzgarRegistro('Versión:\n', ABIERTAS).ok, false, 'una línea vacía pasó');
   // La línea va AL PRINCIPIO de la línea: citada en prosa no cuenta.
-  assert.equal(juzgarRegistro('se escribe «Versión: 1.1 (SCRUM-1835)» al principio\n', EN_CURSO).ok, false);
+  assert.equal(juzgarRegistro('se escribe «Versión: 1.1 (SCRUM-1835)» al principio\n', ABIERTAS).ok, false);
 });
 
 test('SCRUM-1874 · CONTROL juzgarRegistro: las formas buenas pasan (también en CRLF y en negrita)', () => {
-  assert.deepEqual(juzgarRegistro('# SCRUM-9\r\n\r\nVersión: 1.1 (SCRUM-1835)\r\n', EN_CURSO), { ok: true, como: 'en-curso' });
-  assert.deepEqual(juzgarRegistro('Versión: 1.1\n', EN_CURSO), { ok: true, como: 'en-curso' });
-  assert.deepEqual(juzgarRegistro('**Versión:** 1.1 (SCRUM-1835)\n', EN_CURSO), { ok: true, como: 'en-curso' });
-  assert.deepEqual(juzgarRegistro('Versión: mantenimiento (SCRUM-1859)\n', EN_CURSO), { ok: true, como: 'mantenimiento' });
-  assert.deepEqual(juzgarRegistro('Versión: mantenimiento\n', EN_CURSO), { ok: true, como: 'mantenimiento' });
+  assert.deepEqual(juzgarRegistro('# SCRUM-9\r\n\r\nVersión: 1.1 (SCRUM-1835)\r\n', ABIERTAS), { ok: true, como: 'abierta' });
+  assert.deepEqual(juzgarRegistro('Versión: 1.1\n', ABIERTAS), { ok: true, como: 'abierta' });
+  assert.deepEqual(juzgarRegistro('**Versión:** 1.1 (SCRUM-1835)\n', ABIERTAS), { ok: true, como: 'abierta' });
+  assert.deepEqual(juzgarRegistro('Versión: mantenimiento (SCRUM-1859)\n', ABIERTAS), { ok: true, como: 'mantenimiento' });
+  assert.deepEqual(juzgarRegistro('Versión: mantenimiento\n', ABIERTAS), { ok: true, como: 'mantenimiento' });
   assert.deepEqual(lineasDeVersion('a\nVersión: x\nb'), ['x']);
   assert.deepEqual(parsearVersion('1.1 (SCRUM-1835)'), { nombre: '1.1', ticket: 'SCRUM-1835' });
 });
 
-test('SCRUM-1874 · el fichero de la versión en curso es de UNA línea y se lee; los malos NO dan versión', () => {
-  const real = leerVersionEnCurso(RAIZ);
+test('SCRUM-1874c · el fichero de versiones abiertas es una lista de NÚMEROS y se lee; los malos NO dan versión', () => {
+  const real = leerVersionesAbiertas(RAIZ);
   assert.ok(!real.error, `🔴 ${FICHERO_EN_CURSO} del árbol no se lee: ${real.error}`);
-  assert.match(real.texto, /^\S+ \(SCRUM-\d+\)$/);
+  assert.ok(real.versiones.length > 0);
   const dir = temporal('scrum1874-f-');
   try {
-    assert.match(leerVersionEnCurso(dir).error, /no existe/);
-    for (const [contenido, dice] of [['', /UNA línea y tiene 0/], ['1.1 (SCRUM-1835)\n1.2 (SCRUM-2)\n', /tiene 2/],
-      ['1.1\n', /no tiene la forma/], ['mantenimiento (SCRUM-1859)\n', /no puede ser «mantenimiento»/]]) {
+    assert.match(leerVersionesAbiertas(dir).error, /no existe/);
+    for (const [contenido, dice] of [['\n', /ninguna versión abierta/], ['2.1\n2.1\n', /dos veces/],
+      ['2.1\n2.2 Con su nombre largo\n', /no es un número/], ['2.1\nmantenimiento (SCRUM-1859)\n', /no es un número/]]) {
       escribir(dir, FICHERO_EN_CURSO, contenido);
-      assert.match(leerVersionEnCurso(dir).error || '(sin error)', dice, `«${contenido}» dio versión`);
+      assert.match(leerVersionesAbiertas(dir).error || '(sin error)', dice, `«${contenido}» dio versión`);
     }
+    escribir(dir, FICHERO_EN_CURSO, '2.1\r\n2.2\r\n'); // CRLF: dos versiones, no una rara
+    assert.deepEqual(leerVersionesAbiertas(dir).versiones.map((v) => v.nombre), ['2.1', '2.2']);
   } finally { tirar(dir); }
 });
 
@@ -155,6 +171,23 @@ test('SCRUM-1874 · 🔴 un registro NUEVO sin línea se NOMBRA; uno viejo tocad
     assert.match(cli.stdout, /::warning file=docs\/master\/SCRUM-9\.md::SCRUM-1874 · sin línea «Versión:»/);
     assert.match(cli.stdout, /::warning file=docs\/master\/SCRUM-11\.md::/);
     assert.doesNotMatch(cli.stdout, /SCRUM-1\.md/, 'acusó al registro VIEJO que la rama sólo toca');
+  } finally { tirar(dir); }
+});
+
+test('SCRUM-1874c · 🔴 la LISTA de abiertas: una que no es la primera PASA; una cerrada o desconocida CAE', () => {
+  const dir = repo();
+  try {
+    escribir(dir, FICHERO_EN_CURSO, '2.1\n2.2\n');
+    escribir(dir, 'docs/master/SCRUM-20.md', '# la primera de la lista\n\nVersión: 2.1\n');
+    escribir(dir, 'docs/master/SCRUM-21.md', '# abierta, y NO es la primera\n\nVersión: 2.2\n');
+    escribir(dir, 'docs/master/SCRUM-22.md', '# cerrada\n\nVersión: 1.10 (SCRUM-1973)\n');
+    escribir(dir, 'docs/master/SCRUM-23.md', '# desconocida, con ticket\n\nVersión: Hotfix del piloto (SCRUM-1893)\n');
+    escribir(dir, 'docs/master/SCRUM-24.md', '# de ninguna versión\n\nVersión: mantenimiento (SCRUM-1859)\n');
+    const cli = correr(dir, '--anotar');
+    assert.equal(cli.status, OBLIGATORIO ? 1 : 0, `salida ${cli.status}\n${cli.stdout}${cli.stderr}`);
+    assert.match(cli.stdout, /registros NUEVOS \.\.\. 5 · declaran 3 · sin declarar 2/);
+    for (const n of [22, 23]) assert.match(cli.stdout, new RegExp(`::warning file=docs/master/SCRUM-${n}\\.md::`), `la ${n} no se marcó`);
+    for (const n of [20, 21, 24]) assert.doesNotMatch(cli.stdout, new RegExp(`::warning file=docs/master/SCRUM-${n}\\.md::`), `la ${n} se marcó y es buena`);
   } finally { tirar(dir); }
 });
 
@@ -186,11 +219,38 @@ test('SCRUM-1874 · el árbol REAL: se mide y se CUENTA (informativo: no cae por
   }
   const r = medirRama(RAIZ);
   assert.ok(!r.ciego, `🔴 con base de la rama resuelta, el árbol real salió ciego: ${r.ciego}`);
-  t.diagnostic(`versión en curso ${r.enCurso} · registros nuevos ${r.filas.length} · sin declarar ${r.sinDeclarar.length}`
+  t.diagnostic(`versiones abiertas ${r.abiertas} · registros nuevos ${r.filas.length} · sin declarar ${r.sinDeclarar.length}`
     + (r.sinDeclarar.length ? ` (${r.sinDeclarar.map((f) => f.fichero).join(', ')})` : ''));
   // El registro de este ticket se estrena a sí mismo declarando «mantenimiento» (descripción de SCRUM-1874).
   const propio = fs.readFileSync(path.join(RAIZ, 'docs', 'master', 'SCRUM-1874.md'), 'utf8');
-  assert.deepEqual(juzgarRegistro(propio, leerVersionEnCurso(RAIZ).version), { ok: true, como: 'mantenimiento' });
+  assert.deepEqual(juzgarRegistro(propio, leerVersionesAbiertas(RAIZ).versiones), { ok: true, como: 'mantenimiento' });
+});
+
+test('SCRUM-1874c · 🔴 la semana: cada registro se juzga con las abiertas de SU merge, y un día vacío no es un 0 %', () => {
+  const dir = repo();
+  try {
+    const entrar = (rama, n, texto, lista) => {
+      g(dir, 'checkout', '-q', '-B', rama, 'main');
+      escribir(dir, `docs/master/SCRUM-${n}.md`, texto);
+      if (lista) escribir(dir, FICHERO_EN_CURSO, lista);
+      g(dir, 'add', '-A');
+      g(dir, 'commit', '-q', '-m', rama);
+      g(dir, 'checkout', '-q', 'main');
+      g(dir, 'merge', '-q', '--no-ff', '-m', `merge ${rama}`, rama);
+    };
+    entrar('scrum-30-a', 30, '# buena con la lista de entonces\n\nVersión: 1.1 (SCRUM-1835)\n');
+    entrar('scrum-31-b', 31, '# cierra la 1.1\n\nVersión: 2.1\n', '2.1\n2.2\n');
+    entrar('scrum-32-c', 32, '# nombra la 1.1 ya CERRADA\n\nVersión: 1.1 (SCRUM-1835)\n');
+    const ahora = new Date(g(dir, 'log', '-1', '--format=%cI', 'main').trim());
+    const filas = registrosDeLaSemana(dir, 'main', ahora);
+    const de = (n) => filas.find((f) => f.fichero === `docs/master/SCRUM-${n}.md`);
+    assert.deepEqual([30, 31, 32].map((n) => de(n)?.ok), [true, true, false], JSON.stringify(filas));
+    assert.equal(registrosDeLaSemana(dir, 'main', new Date(ahora.getTime() + 8 * 86400000)).length, 0, 'contó registros de fuera de la ventana');
+  } finally { tirar(dir); }
+
+  const dias = porDia([{ dia: '2026-12-23', ok: true }, { dia: '2026-12-23', ok: false }, { dia: '2026-12-21', ok: true }], new Date('2026-12-23T09:00:00Z'));
+  assert.deepEqual(dias.map((d) => [d.dia, d.pct]), [['2026-12-17', null], ['2026-12-18', null], ['2026-12-19', null],
+    ['2026-12-20', null], ['2026-12-21', 100], ['2026-12-22', null], ['2026-12-23', 50]]);
 });
 
 // ── C · el cotejo de ronda ─────────────────────────────────────────────────────────────────────
