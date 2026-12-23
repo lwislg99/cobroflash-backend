@@ -112,9 +112,12 @@ export function ventanaDePrecarga(ahora: Date): VentanaPrecarga {
  * medición del CÓDIGO que escribe, no del uso.
  */
 export function motivosDePrecarga(
-  job: { status: string; scheduledAt: Date | null; updatedAt: Date },
+  job: { status: string; scheduledAt: Date | null; updatedAt: Date; archivedAt: Date | null },
   ahora: Date,
 ): MotivoPrecarga[] {
+  // SCRUM-2161 · el archivado no entra por ninguna vía. Archivar mueve `updatedAt`: sin esto, uno
+  // recién archivado contaría como «reciente» toda la semana.
+  if (job.archivedAt) return [];
   const v = ventanaDePrecarga(ahora);
   const motivos: MotivoPrecarga[] = [];
   if (job.scheduledAt && job.scheduledAt >= v.desdeAgenda && job.scheduledAt < v.hastaAgenda) {
@@ -145,8 +148,9 @@ export function whereDePrecarga(merchantId: number, ahora: Date, soloDelTecnico:
   // 🔴 EL DUEÑO NO CAMBIA: sin técnico, la forma es **exactamente** la de antes de SCRUM-464. Es lo
   // más fácil de romper sin darse cuenta, y por eso el contraste consulta-vs-criterio de SCRUM-458
   // la sigue midiendo tal cual, sin tocar una línea.
-  if (soloDelTecnico == null) return { merchantId, ...poblaciones };
-  return { merchantId, AND: [poblaciones, condicionDelTecnico(soloDelTecnico)] };
+  const suyosYVivos = { merchantId, archivedAt: null }; // SCRUM-2161: el mismo corte que `motivosDePrecarga`
+  if (soloDelTecnico == null) return { ...suyosYVivos, ...poblaciones };
+  return { ...suyosYVivos, AND: [poblaciones, condicionDelTecnico(soloDelTecnico)] };
 }
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
@@ -306,7 +310,7 @@ export async function construirPaquetePrecarga(
     const jobs = await prismaClient.job.findMany({
       where: whereDePrecarga(merchantId, ahora, soloDelTecnico),
       select: {
-        id: true, titulo: true, status: true, scheduledAt: true, updatedAt: true, customerId: true,
+        id: true, titulo: true, status: true, scheduledAt: true, updatedAt: true, archivedAt: true, customerId: true,
         // SCRUM-464: se leen para poder CONTRASTAR en el test que lo devuelto es DE VERDAD suyo.
         // Comprobar un filtro mirando solo el resultado aprueba también a un filtro que no filtra.
         assignedUserId: true, operarioId: true,
