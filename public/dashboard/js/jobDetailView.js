@@ -3152,8 +3152,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         // SCRUM-1840 · y solo con el cobro `pending` (el único que el servidor deja confirmar; con otro
         // estado su POST da 409 `charge_not_pending` DESPUÉS de dos toques). Sin `estadoDelCobro`
         // servido cae CERRADO, como «Cancelar cobro» (SCRUM-1808b).
+        // SCRUM-1855 · y solo con Bizum manual ENCENDIDO, como la ficha de factura (SCRUM-402): apagado, el POST da 409.
         let bizumBtn = null;
-        if (inv.chargeId && inv.estadoDelCobro === 'pending') {
+        if (inv.chargeId && inv.estadoDelCobro === 'pending' && window.appBizumManualEnabled) {
           const amountTxt = fmtMoneyEs(inv.total, inv.currency || cur);
           const custName = job.customer?.name || 'el cliente';
           const bz = document.createElement('button');
