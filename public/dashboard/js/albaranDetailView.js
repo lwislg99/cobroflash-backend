@@ -613,15 +613,20 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // píldora no sale. Si el servidor no trae `entregaParaFirmar`, tampoco: no se sabe.
   const enviadoYAceptado = !!alb.enviadoParaFirma && !!alb.entregaParaFirmar
     && (alb.entregaParaFirmar.estado === 'entregado' || alb.entregaParaFirmar.estado === 'aceptado');
+  // SCRUM-1663 · la MISMA píldora que la lista, pedida a la lista (`claseDeEstadoDeAlbaran`,
+  // `albaranesView.js`): sin su color se leía como un rótulo suelto. Si no está, la neutra, que es
+  // también lo que la lista le da a un estado que no conoce.
+  const clasePildoraDeEstado = (estado) => (typeof window.claseDeEstadoDeAlbaran === 'function'
+    ? window.claseDeEstadoDeAlbaran(estado) : 'status-pill status-pill-draft');
   const chips = document.createElement('div');
   chips.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px';
   chips.innerHTML =
-    `<span class="status-pill">${esc(alb.estado)}</span>` +
+    `<span class="${clasePildoraDeEstado(alb.estado)}">${esc(alb.estado)}</span>` +
     (enviadoYAceptado ? '<span class="status-pill status-pill-pending">enviado para firmar</span>' : '') +
     // SCRUM-1375 · las mismas palabras que la fila «Facturación» de abajo. Un valor que no se
     // conoce no lleva píldora: la fila ya pinta su raya.
     (alb.estadoFacturacion !== 'sin_facturar' && textoDeFacturacion(alb.estadoFacturacion)
-      ? `<span class="status-pill">${esc(textoDeFacturacion(alb.estadoFacturacion))}</span>` : '');
+      ? `<span class="status-pill status-pill-draft">${esc(textoDeFacturacion(alb.estadoFacturacion))}</span>` : '');
   page.appendChild(chips);
 
   // ── SCRUM-356 (H2) · DÓNDE ESTÁ LA FIRMA, que no es lo mismo que «guardada» ──────────────
@@ -1108,7 +1113,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     const crear = botones[accion.id];
     if (!crear) continue; // acción declarada sin botón: la caza el guard, no se inventa aquí
     const b = crear();
-    b.className = destino === 'primaria' ? 'btn-primary btn-sm'
+    // SCRUM-1665 · la primaria de la pantalla nunca usa la variante pequeña (DESIGN.md §5, SCRUM-412).
+    b.className = destino === 'primaria' ? 'btn-primary'
       : (destino === 'secundaria' ? 'btn-secondary btn-sm' : 'btn-ghost btn-sm');
     // SCRUM-786 (AB6): «Emitir» es irreversible (regla 29) — objetivo táctil de 44px, solo este
     // botón del carrusel, sin tocar el resto de acciones ni `.btn-sm` en general.
@@ -1245,8 +1251,11 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   const fila = (etiqueta, valor) =>
     `<div><span class="${CLASE_ROTULO_RAIL}">${esc(etiqueta)}</span><div>${esc(valor ?? '—')}</div></div>`;
   const pendientes = Array.isArray(alb.pendientes) ? alb.pendientes.filter((p) => p.pendiente > 0) : [];
+  // SCRUM-1741 (decisión c.21957) · sin título no hay fila: «TRABAJO —» no informa. Y no se rellena
+  // con el nombre del cliente, que ya va justo debajo (SCRUM-917d quitó esa repetición).
+  const tituloDelTrabajo = String(alb.job?.titulo ?? '').trim();
   rail.innerHTML =
-    fila('Trabajo', alb.job?.titulo) +
+    (tituloDelTrabajo ? fila('Trabajo', tituloDelTrabajo) : '') +
     fila('Cliente', alb.customer?.name) +
     fila('Dirección', alb.job?.direccion) +
     fila('Facturación', textoDeFacturacion(alb.estadoFacturacion)) +
