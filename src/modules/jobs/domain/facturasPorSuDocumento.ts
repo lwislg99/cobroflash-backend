@@ -39,6 +39,7 @@ type LectorDeFacturas = Pick<PrismaClient, 'parteTrabajo' | 'expense' | 'invoice
  * que llega también por un parte o un gasto, para no contarla dos veces. */
 const SELECT_FACTURA_POR_DOCUMENTO = {
   id: true, merchantId: true, status: true, total: true, createdAt: true, rectifiesId: true, quoteId: true,
+  type: true, // SCRUM-2139
 } as const;
 export type FacturaPorDocumento = Prisma.InvoiceGetPayload<{ select: typeof SELECT_FACTURA_POR_DOCUMENTO }>;
 

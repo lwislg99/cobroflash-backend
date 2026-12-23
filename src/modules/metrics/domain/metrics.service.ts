@@ -13,8 +13,9 @@ export async function getHomeMetrics(merchantId: number) {
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
   const [pendingInvoices, sentQuotes, paidThisMonth, recentQuotes, topCustomers, topServices, expensesThisMonth, pendingRequests] = await Promise.all([
+    // SCRUM-2139 · sin justificantes: no son facturas, y la lista que abre esta cifra no los enseña.
     prisma.invoice.aggregate({
-      where: { merchantId, status: 'pending' },
+      where: { merchantId, status: 'pending', type: { not: 'JUST' } }, // como el listado de Facturas
       _sum: { total: true },
       _count: { id: true },
     }),

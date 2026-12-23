@@ -25,6 +25,7 @@ type LectorDeAlbaranes = Pick<PrismaClient, 'albaran' | 'albaranLineaFacturada' 
 
 const SELECT_FACTURA_DE_ALBARAN = {
   id: true, merchantId: true, status: true, total: true, createdAt: true, rectifiesId: true, quoteId: true,
+  type: true, // SCRUM-2139
 } as const;
 /** Una factura de albarán vista desde UN trabajo: `total` es la factura entera; `parteDelTrabajo`, lo suyo. */
 export type FacturaDeAlbaran =

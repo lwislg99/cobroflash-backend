@@ -189,7 +189,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: 'en facturas por cobrar (${count})', a: 'por cobrar (${count})' },
   { fichero: 'src/modules/jobs/app/routes/jobs.routes.ts',
     cae: 'SCRUM-2032 · 🔴 la lista manda lo facturado del trabajo, sin las anuladas y sin mover las otras cifras',
-    de: 'totalFacturado: totalFacturadoDe(facturasDelTrabajo),', a: 'totalFacturado: 0,' },
+    de: 'totalFacturado: totalFacturadoDe(facturasDelTrabajo.filter(cuentaEnFacturas)),', a: 'totalFacturado: 0,' },
   { fichero: 'src/modules/jobs/domain/trabajoParaElRol.ts',
     cae: 'SCRUM-2032 · 🔴 al operario lo facturado le llega vacío (SCRUM-1707)',
     de: "if ('totalFacturado' in trabajo) out.totalFacturado = null;", a: '' },

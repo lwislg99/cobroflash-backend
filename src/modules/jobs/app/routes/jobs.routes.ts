@@ -128,7 +128,7 @@ const QUOTE_SELECT = {
   // nivel 2) pregunta si hay una factura sin pagar de HACE 7 DÍAS O MÁS. Sin la fecha ese nivel
   // no se puede evaluar en la LISTA, y la lista propondría algo distinto del detalle para el
   // mismo Trabajo. Es UN campo más en un `select` que ya viajaba: cero consultas nuevas.
-  Invoice: { select: { id: true, status: true, total: true, createdAt: true } },
+  Invoice: { select: { id: true, status: true, total: true, createdAt: true, type: true } }, // `type`: SCRUM-2139
 } as const;
 const CUSTOMER_SELECT = { id: true, name: true, phone: true, mobile: true } as const; // SCRUM-590 (CONT-19)
 
@@ -414,8 +414,17 @@ interface FacturaDelDinero {
   status: string;
   total: Prisma.Decimal | string | number;
   createdAt: Date;
+  type: string;
   /** Solo en las de albarán (`facturasDeAlbaran`): lo que cuenta en este trabajo. */
   parteDelTrabajo?: Prisma.Decimal;
+}
+/**
+ * SCRUM-2139 · ¿cuenta en «{x} en facturas», el pie de «Por cobrar»? Un justificante sin cobrar no: no
+ * es una factura, y ni el listado de Facturas ni el Inicio lo cuentan. El COBRADO sí se queda: también
+ * está en `totalCobrado`, y el pie resta uno del otro. El eje y el chip no usan esto: siguen con todas.
+ */
+function cuentaEnFacturas(inv: FacturaDelDinero): boolean {
+  return inv.type !== 'JUST' || inv.status === 'paid';
 }
 function totalFacturadoDe(facturas: FacturaDelDinero[]): number {
   let total = new Prisma.Decimal(0);
@@ -630,7 +639,7 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     totalCobrado: Number(job.totalCobrado ?? 0),
     // SCRUM-2032 · lo facturado, que ya se calcula para el eje de abajo: la lista lo necesita para decir
     // cuánto de «Por cobrar» está en facturas. Al operario no le llega (`trabajoParaElRol`).
-    totalFacturado: totalFacturadoDe(facturasDelTrabajo),
+    totalFacturado: totalFacturadoDe(facturasDelTrabajo.filter(cuentaEnFacturas)),
     // SCRUM-13: semáforo de cobro derivado (SCRUM-11 lo pinta; aquí NO se hace UI).
     // totalCobrado lo materializa recalcJobCobradoForCharge en los webhooks de pago.
     // SCRUM-363 · el eje de cobro puede NO existir, y entonces esto vale `null` y no se pinta
