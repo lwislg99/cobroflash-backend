@@ -18,11 +18,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { vigilarRed } from './_red-en-calma.mjs';
 import { aprobacionesDeMicrocopy } from './_microcopy-aprobada.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const leer = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
-const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+// SCRUM-2124b · hasta que la red esté en calma, no 30 ms fijos (`_red-en-calma.mjs`).
+const vuelo = vigilarRed();
+const espera = () => vuelo.enCalma();
 
 const COMPONENTE = 'public/dashboard/js/distintivoIA.js';
 const T5 = '✦ sugerido';
@@ -213,7 +216,7 @@ function servidorCon(planInicial) {
     return { ok: true, status: 200, statusText: '200', headers: { get: () => 'application/json' },
       json: async () => body, text: async () => JSON.stringify(body), blob: async () => ({}) };
   };
-  return { peticiones, red: { fetch } };
+  return { peticiones, red: { fetch: vuelo.vigilar(fetch) } };
 }
 
 function plan({ origen, conSugerencia }) {

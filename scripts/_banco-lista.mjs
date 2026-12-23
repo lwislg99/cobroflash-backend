@@ -235,8 +235,7 @@ export async function servirListas(publico, rutas) {
  * Si no se puede resolver, devuelve `base: null` y NO cae hacia `origin/main`: un respaldo
  * silencioso devolvería el defecto sin que nadie se entere.
  */
-export function arbolDePartida(raiz, etiqueta = 'antes') {
-  const base = baseDeLaRama(raiz);
+export function arbolDePartida(raiz, etiqueta = 'antes', base = baseDeLaRama(raiz)) {
   if (!base) return { publico: null, base: null, ficheros: [], limpiar: () => {} };
 
   const tmp = temporal(`yaqu-816-${etiqueta}-`);
@@ -253,6 +252,27 @@ export function arbolDePartida(raiz, etiqueta = 'antes') {
     ficheros,
     limpiar: () => fs.rmSync(tmp, { recursive: true, force: true }),
   };
+}
+
+/**
+ * SCRUM-2031b · El `public/` de UN commit fijo, para la mitad de un guard que tiene que VER el defecto.
+ *
+ * La partida de la rama no sirve para eso: al mergear el arreglo, la partida ya lo lleva y el guard se queda
+ * ciego en `main` y en todos los PR que vienen detrás (medido el 21-dic-2026, run 50895349115). Para «¿qué ha
+ * cambiado ESTA rama?» sigue valiendo `arbolDePartida`.
+ *
+ * Si el commit no está en el clon, devuelve `publico: null`: no cae a otro árbol. Quien llama tiene que decirlo.
+ */
+export function arbolDelCommit(raiz, sha, etiqueta = 'fijo') {
+  let base = { sha };
+  try {
+    execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], { cwd: raiz, stdio: 'ignore' });
+  } catch {
+    base = null;
+  }
+  // Un literal, no la llamada a secas: el censo de suelos (SCRUM-775) solo sabe leer lo que se devuelve escrito.
+  const { publico, ficheros, limpiar } = arbolDePartida(raiz, etiqueta, base);
+  return { publico, base, ficheros, limpiar };
 }
 
 /**

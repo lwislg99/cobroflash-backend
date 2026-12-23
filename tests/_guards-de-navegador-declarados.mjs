@@ -92,6 +92,10 @@ export const DECLARADOS = [
   // SCRUM-2030 · la lista de Clientes a 1366 (fila con nota = sin nota, tabla y botones dentro de su caja) y a 390.
   'guard:clientes-1366',
   'guard:lista-de-espera',
+  // SCRUM-2031 · la ficha del trabajo a 390×844 y 360×800: pestañas y «Abrir parte» en la primera pantalla; 1280 igual.
+  'guard:trabajo-movil-primera-pantalla',
+  // SCRUM-2125b · la ficha del cliente a 390 y 1280: el estado y «Ver →» de presupuestos y facturas caben en la vista.
+  'guard:estado-en-la-ficha',
   // 👆 EL TUYO VA AQUÍ, EN SU PROPIA LÍNEA, Y NO SE TOCA NINGUNA DE LAS DE ARRIBA.
   //    Si al mergear sale conflicto en esta línea es que otra rama añadió el suyo a la vez:
   //    se quedan LOS DOS. Es el conflicto que se buscaba, no un problema.

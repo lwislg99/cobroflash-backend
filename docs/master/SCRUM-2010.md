@@ -531,3 +531,11 @@ producción (`/health` = `d2b773ed1`, el mismo `origin/main`).
   los worktrees de ESTA máquina y encuentra 30 `node_modules` rotos de otras sesiones. Es del entorno, no de la rama:
   sale igual en el árbol de SCRUM-2014d (que solo cambia un `click`) y en el CI no hay otros worktrees.
 - **Sin empujar**: el empuje lo hace el orquestador tras revisar el diff.
+
+---
+
+## SCRUM-2010f · S0 · `terminado → en_curso` entra en el máster (Parte L, Job)
+
+El fundador lo firmó el 2026-12-22T23:06:31Z («Sí a las 3», tarjeta `cambios-master-21dic`). Solo entra esa transición: el
+resto de la propuesta de arriba («Por hacer» como un solo estado visible, la fecha como dato) no iba en la tarjeta y NO se
+ha escrito en el máster. La cita entera y el antes → después, en `docs/master/SCRUM-2048.md`, tramo f.

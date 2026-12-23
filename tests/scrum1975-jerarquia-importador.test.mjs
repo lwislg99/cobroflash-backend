@@ -12,9 +12,12 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { vigilarRed } from './_red-en-calma.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+// SCRUM-2124b · hasta que la red esté en calma, no 30 ms fijos (`_red-en-calma.mjs`).
+const vuelo = vigilarRed();
+const espera = () => vuelo.enCalma();
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // Los problemas vuelven a quedarse SOLO en la lista del final.
@@ -77,7 +80,7 @@ function servidor({ cerebro } = {}) {
     }
     return { ok: true, status: 200, statusText: '200', headers: { get: () => 'application/json' }, json: async () => body, text: async () => JSON.stringify(body), blob: async () => ({}) };
   };
-  return { peticiones, red: { fetch } };
+  return { peticiones, red: { fetch: vuelo.vigilar(fetch) } };
 }
 async function abrir(csv, opciones = {}) {
   const srv = servidor(opciones);

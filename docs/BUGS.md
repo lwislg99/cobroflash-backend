@@ -1357,6 +1357,11 @@
 - **Causa (leída en el CSS, sin medir):** (1) a esa anchura la columna baja a 150 px (`.imp-tabla th, .imp-tabla td`) y `.imp-rol` ocupa el 100 % con 13 px de relleno por lado. (2) `.imp-acentos` solo lleva margen: el botón no parte línea y mide lo que mide su texto. El importador de clientes usa las mismas clases.
 - **Arreglo (S2, PENDIENTE; el orquestador lo dejó FUERA del PR de SCRUM-2050f):** que el rótulo quepa y que el botón no pase del ancho del modal, medido a 390 en clientes, productos y proveedores. No pide texto nuevo.
 
+### [x] SCRUM-2112 (hallazgo) → SCRUM-2114 · El aviso de duplicados del alta no mira el móvil del cliente
+- **Síntoma (MEDIDO el 21-dic-2026 con el router real de `dist/` y la base doblada, sin base real, sobre `origin/main` ed6421677):** `GET /admin/customers/duplicados?phone=+34010000001` avisa si ese número está en el `phone` de otro cliente (control). Si está **solo en su `mobile`**, da `coincidencias: []`. Las cuatro condiciones que consulta son todas de `phone`.
+- **Causa (leída en el código):** la ruta busca solo `{ phone: forma }` (`customersAdmin.routes.ts:96`). `IDENTIFICADORES` (`identificadoresDuplicados.ts`) no tiene `mobile`: su comentario lo dejaba para SCRUM-590, y esa entrada no llegó a ponerse. Además el formulario solo manda el fijo (`customersView.js`, `comprobarDuplicados`).
+- **Arreglo (SCRUM-2114, decisión del orquestador por delegación en Jira SCRUM-1656 c.23797, criterio P-CONT-3):** la ruta lee `mobile` y busca las formas del fijo y del móvil en `phone` y en `mobile`; `mobile` entra en `IDENTIFICADORES`; el formulario manda el móvil (con su prefijo) al salir del campo o al cambiar el prefijo. Sigue siendo aviso, sin textos nuevos. Rojo antes: 0 de 18 casos con el número solo en `mobile` → 18 de 18. El caso del 590b que lo prohibía fija ahora la decisión, citándola. Fuera, como hueco declarado: el importador viejo `importarClientes`, sin ruta que lo llame, que no cruza fijo↔móvil (`docs/master/SCRUM-2114.md`).
+
 ---
 
 ## P4 — Pre-lanzamiento (registrar, NO ahora)

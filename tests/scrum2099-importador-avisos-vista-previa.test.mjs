@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { xlsxDe } from './_xlsx-de-prueba.mjs';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
 import { aprobacionesDeMicrocopy } from './_microcopy-aprobada.mjs';
+import { esperarCondicion } from './_espera-quieta.mjs';
 
 const require_ = createRequire(new URL('../package.json', import.meta.url));
 const M = require_('./dist/modules/system/domain/importadorClientes/motor.js');
@@ -113,7 +114,11 @@ test('SCRUM-2099 · ② la columna «Descatalogado» va marcada al revés; «Act
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const { fichaDeProveedores } = require_('./dist/modules/system/domain/importadorCatalogo/proveedores.js');
 const FICHA = { products: fichaDeProductos, providers: fichaDeProveedores };
-const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+// SCRUM-2124 · se espera a que la vista previa ESTÉ pintada, no 30 ms fijos: con el CI cargado, leer el xlsx tardaba más
+// y `#imp-hoja` salía undefined. Se espera al recuento y no a la hoja: van en el mismo pintado, y así una hoja que FALTA
+// sigue cayendo en su aserción. Si no llega, lanza «NO MEDIDO»: nunca se comprueba una pantalla a medias.
+const vistaPintada = (body) => esperarCondicion(() => body.querySelector('#imp-recuento'),
+  { que: 'la vista previa pintada (#imp-recuento)', techoMs: 10000, pasoMs: 5 });
 
 function servidor() {
   async function responder(url, opts) {
@@ -150,7 +155,7 @@ async function pantalla(cual, bytes) {
   const input = body.querySelector('#imp-fichero');
   input.files = [new Uint8Array(bytes)];
   await input.disparar('change');
-  await espera();
+  await vistaPintada(body);
   return { ctx, body };
 }
 const delante = (a, b) => { const t = todos(a.parentNode); return t.indexOf(a) < t.indexOf(b); };

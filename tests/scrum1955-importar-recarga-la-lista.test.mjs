@@ -16,9 +16,12 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard } from './_banco-vistas.mjs';
+import { vigilarRed } from './_red-en-calma.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const espera = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+// SCRUM-2124b · hasta que la red esté en calma, no 30 ms fijos (`_red-en-calma.mjs`).
+const vuelo = vigilarRed();
+const espera = () => vuelo.enCalma();
 
 /** Cada una imita el defecto y tumba el caso que nombra. */
 export const MUTACIONES_QUE_ME_TUMBAN = [
@@ -78,7 +81,7 @@ function servidor() {
       json: async () => r.body, text: async () => JSON.stringify(r.body), blob: async () => ({}),
     };
   };
-  return { peticiones, db, red: { fetch } };
+  return { peticiones, db, red: { fetch: vuelo.vigilar(fetch) } };
 }
 
 const CSV = 'Nombre;Email\nAna Prueba Importada;ana.prueba@example.test';

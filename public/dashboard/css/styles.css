@@ -3308,7 +3308,10 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
    ⚠️ Y VA ARRIBA, NO DEBAJO (`order:-1`). Debajo volvería a quedar detrás de la pila de
    documentos, que es EXACTAMENTE el defecto que este ticket corrige: a quién llamo y adónde voy no
    pueden estar al final de una lista que crece con el trabajo. El móvil es el caso de uso real de
-   esta pantalla — el pro la abre yendo a la obra. */
+   esta pantalla — el pro la abre yendo a la obra.
+   SCRUM-2031 · la ficha del TRABAJO ya no lo usa: desde SCRUM-1768b va por pestañas y no tiene pila, así
+   que su rail va detrás del panel abierto (bloque «S2 · SCRUM-1768», más abajo). Esta regla sigue
+   siendo la del albarán. */
 @media (max-width: 720px) {
   .detail-cuerpo--con-rail { grid-template-columns: 1fr; }
   .detail-rail {
@@ -6835,6 +6838,11 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .table td.c360-celda-fecha { color:var(--muted) }
 .c360-sin-subrayado { text-decoration:none }
 .c360-celda-acciones { display:flex;gap:6px;align-items:center }
+/* SCRUM-2125b · la tarjeta de móvil sube a 44 los botones de fila, pero en esta ficha «Ver →» y «PDF» son
+   `.btn-sm` no primarios y se quedan en su tamaño (SCRUM-1845 c.22728; lo mide SCRUM-1850). */
+@media (max-width: 640px) {
+  .c360-documentos.table--cards-mobile td.cell-actions .btn-sm { min-height: 30px; }
+}
 .c360-editar-cuerpo { flex-direction:column;gap:10px }
 .c360-ayuda { font-size:12px;color:var(--muted);margin-top:4px }
 .c360-redimensionable { resize:vertical }
@@ -6935,7 +6943,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .detail-page--trabajo .detail-cuerpo > div > .detail-section { padding: 20px; }
 }
 /* El rail es UNA tarjeta de contexto (cliente, dónde, presupuesto, responsable): sus bloques se separan con
-   la raya fina de dentro, no con cajas. A 390 sigue ARRIBA (SCRUM-318: a quién llamo y adónde voy). */
+   la raya fina de dentro, no con cajas. A 390 va detrás del panel abierto (SCRUM-2031, en el bloque de SCRUM-1768). */
 .detail-page--trabajo .detail-rail { overflow: hidden; }
 .detail-page--trabajo .detail-rail > * { padding: 16px 20px; border-bottom: 1px solid var(--neutral-100); }
 .detail-page--trabajo .detail-rail > *:last-child { border-bottom: 0; }
@@ -7038,11 +7046,18 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .detail-page--trabajo .detail-lateral > [data-presupuesto-del-trabajo] { width: 100%; justify-content: center; }
 /* Vuelta 2 (SCRUM-1768b, abajo): «El trabajo» volvió a la columna principal como pestaña, así que aquí se
    retiraron sus dos reglas de la lateral (el valor bajo el rótulo y su `order: 1` de móvil). */
-/* A 390 la columna lateral se disuelve: rail y «+ Nuevo presupuesto» arriba, las pestañas debajo. */
+/* A 390 la columna lateral se disuelve. S4 · SCRUM-2031: las PESTAÑAS van primero, justo bajo la cabecera,
+   y el rail con «+ Nuevo presupuesto» detrás del panel abierto. Medido a 390×844 (guard
+   `guard:trabajo-movil-primera-pantalla`): con el rail delante, las pestañas empezaban en y≈1.000 y «Abrir parte»
+   en y≈1.130, así que nada del trabajo se veía sin bajar. El «rail arriba» de SCRUM-318 era para no dejar al
+   cliente detrás de la PILA de documentos, y esa pila ya no existe: desde SCRUM-1768b solo se ve un panel.
+   `align-items: stretch`: con el `start` de la rejilla de escritorio, en esta columna flex el rail se encogía
+   a 200 px de 366 y se alargaba. */
 @media (max-width: 720px) {
-  .detail-page--trabajo .detail-cuerpo--con-rail { display: flex; flex-direction: column; gap: 16px; }
+  .detail-page--trabajo .detail-cuerpo--con-rail { display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
   .detail-page--trabajo .detail-cuerpo > .detail-lateral { display: contents; }
-  .detail-page--trabajo .detail-lateral > [data-presupuesto-del-trabajo] { order: -1; }
+  .detail-page--trabajo .detail-lateral > .detail-rail,
+  .detail-page--trabajo .detail-lateral > [data-presupuesto-del-trabajo] { order: 1; }
 }
 /* ══ fin S2 · SCRUM-1768 ══ */
 

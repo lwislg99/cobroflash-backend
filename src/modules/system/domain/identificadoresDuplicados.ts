@@ -86,7 +86,7 @@ export function canonNif(valor: string | null | undefined): string {
 
 export interface CampoIdentificador {
   /** El campo del modelo `Customer`. */
-  campo: 'phone' | 'email' | 'taxId';
+  campo: 'phone' | 'mobile' | 'email' | 'taxId';
   /** A forma comparable. */
   canon: (v: string | null | undefined) => string;
 }
@@ -96,16 +96,18 @@ export interface CampoIdentificador {
  *
  * NO está `name`, y no es un olvido: es la precisión 2 del fundador.
  *
- * ⏳ PENDIENTE DE SCRUM-590 (CONT-19): ese ticket parte el teléfono en dos campos —Teléfono y
- * Móvil— y el criterio para ellos YA está decidido (P-CONT-3): «mismo VALOR en CUALQUIER campo
- * identificador», así que un valor guardado como móvil que ya exista como fijo en otro cliente
- * también avisa. **Aquí no se construye ni se prueba porque el segundo campo no existe todavía**
- * — se comprobó sobre el modelo `Customer` completo. Cuando 590 lo cree, el cruce sale solo:
- * basta añadir `{ campo: 'mobile', canon: canonParaComparar }` a este array, porque la búsqueda
- * de abajo ya compara TODOS contra TODOS.
+ * ✅ EL MÓVIL ES IDENTIFICADOR (SCRUM-2114). SCRUM-590 (CONT-19) partió el teléfono en dos campos
+ * —Teléfono y Móvil— pero dejó el móvil fuera de esta lista porque su encargo no le dejaba decidirlo.
+ * Lo decidió el orquestador con la delegación general de firma, registrado en Jira SCRUM-1656,
+ * comentario 23797 (21-dic-2026), con el criterio de P-CONT-3: «mismo VALOR en CUALQUIER campo
+ * identificador». Un número guardado como móvil en un cliente avisa si otro lo tiene como fijo, y al
+ * revés. Sigue siendo AVISO, no bloqueo. El cruce sale de la búsqueda de abajo, que ya compara TODOS
+ * contra TODOS. Lo fijan `tests/scrum2114-duplicados-mira-el-movil.test.mjs` y el caso de la
+ * decisión en `tests/scrum590b-el-campo-en-la-pantalla.test.mjs`.
  */
 const IDENTIFICADORES: readonly CampoIdentificador[] = Object.freeze([
   { campo: 'phone', canon: canonParaComparar },
+  { campo: 'mobile', canon: canonParaComparar }, // SCRUM-2114 · decisión SCRUM-1656 c.23797
   { campo: 'email', canon: canonEmail },
   { campo: 'taxId', canon: canonNif },
 ]);
@@ -113,6 +115,7 @@ const IDENTIFICADORES: readonly CampoIdentificador[] = Object.freeze([
 export interface ClienteComparable {
   id: number;
   phone?: string | null;
+  mobile?: string | null;
   email?: string | null;
   taxId?: string | null;
 }
@@ -168,6 +171,13 @@ export function buscarCoincidencias(
  * Hace falta porque la canonización vive en memoria y la base guarda lo que le escribieron: un
  * `34012345678` nuevo tiene que encontrar a un `012345678` viejo. Se generan las dos formas —con
  * prefijo y sin él— más el texto tal cual, por si nunca pasó por ninguna normalización.
+ *
+ * 🔴 SCRUM-2112 · CADA FORMA NUMÉRICA VA CON «+» Y SIN ÉL, no solo la tecleada. Antes el «+» se le
+ * ponía únicamente a `n`, así que `012345678` daba `+012345678` pero NO `+34012345678`, que es como
+ * está guardado un número que llegó con su «+» (el bot lo busca así: `dondePuedeEstarElNumero`). La
+ * búsqueda es por IGUALDAD EXACTA, así que ese cliente no salía en el aviso de duplicados del alta
+ * ni en el importador, y la lista de espera lo tapaba con un parche propio (SCRUM-2063). Sigue
+ * siendo un filtro AMPLIO: quien decide si es el mismo número es `buscarCoincidencias`.
  */
 export function formasBuscables(valor: string | null | undefined, prefijo = PREFIJO_POR_DEFECTO): string[] {
   const crudo = String(valor ?? '').trim();
@@ -175,10 +185,11 @@ export function formasBuscables(valor: string | null | undefined, prefijo = PREF
   const formas = new Set<string>();
   if (crudo) formas.add(crudo);
   if (n) {
-    formas.add(n);
-    formas.add(`+${n}`);
-    if (n.startsWith(prefijo) && n.length === prefijo.length + 9) formas.add(n.slice(prefijo.length));
-    if (n.length === 9) formas.add(prefijo + n);
+    // Las formas numéricas del MISMO número: la tecleada, la nacional y la internacional.
+    const numericas = [n];
+    if (n.startsWith(prefijo) && n.length === prefijo.length + 9) numericas.push(n.slice(prefijo.length));
+    if (n.length === 9) numericas.push(prefijo + n);
+    for (const f of numericas) { formas.add(f); formas.add(`+${f}`); }
   }
   return [...formas];
 }
