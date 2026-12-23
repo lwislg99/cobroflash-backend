@@ -127,10 +127,10 @@ export function afirmacionesFalsas(html, { envioConstruido = false } = {}) {
       const limpia = frase.replace(/\s+/g, ' ').trim();
       if (!limpia) continue;
       const fiscal = FISCAL.test(limpia);
-      const preparado = AFIRMA_PREPARADO.test(limpia) && fiscal;
       const activaLoAnterior = SE_ACTIVA_AL_EMPEZAR.test(limpia) && FISCAL.test(anterior);
       anterior = limpia;
       if (!fiscal && !activaLoAnterior) continue;
+      const preparado = AFIRMA_PREPARADO.test(limpia) || activaLoAnterior;
       const negada = NEGACION.test(limpia);
 
       if (fiscal && CERTIFICACION.test(limpia) && !negada) {
@@ -168,7 +168,7 @@ export function afirmacionesFalsas(html, { envioConstruido = false } = {}) {
         continue;
       }
 
-      if ((preparado || activaLoAnterior) && !envioConstruido) {
+      if (preparado && !envioConstruido) {
         fuera.push({
           linea: i + 1,
           texto: limpia.slice(0, 160),

@@ -20,29 +20,29 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Vuelve la excepción entera: la familia D no se mira.
     fichero: 'scripts/_guard-afirmacion-fiscal.mjs',
-    de: "const preparado = AFIRMA_PREPARADO.test(limpia) && fiscal;",
+    de: "const preparado = AFIRMA_PREPARADO.test(limpia) || activaLoAnterior;",
     a: "const preparado = false;",
     cae: 'SCRUM-2148 ① ·',
   },
   {
     // Se le presta la salida de la negación: la frase retirada lleva un «sin» y vuelve a colarse.
     fichero: 'scripts/_guard-afirmacion-fiscal.mjs',
-    de: "const preparado = AFIRMA_PREPARADO.test(limpia) && fiscal;",
-    a: "const preparado = AFIRMA_PREPARADO.test(limpia) && fiscal && !NEGACION.test(limpia);",
+    de: "const preparado = AFIRMA_PREPARADO.test(limpia) || activaLoAnterior;",
+    a: "const preparado = AFIRMA_PREPARADO.test(limpia) && !NEGACION.test(limpia);",
     cae: 'SCRUM-2148 ① ·',
   },
   {
     // «Prohibir la palabra»: basta nombrar VeriFactu para caer.
     fichero: 'scripts/_guard-afirmacion-fiscal.mjs',
-    de: "const preparado = AFIRMA_PREPARADO.test(limpia) && fiscal;",
-    a: "const preparado = fiscal;",
+    de: "const preparado = AFIRMA_PREPARADO.test(limpia) || activaLoAnterior;",
+    a: "const preparado = true;",
     cae: 'SCRUM-2148 ④ ·',
   },
   {
     // Deja de exigir el término fiscal: cae el copy de producto.
     fichero: 'scripts/_guard-afirmacion-fiscal.mjs',
-    de: "const preparado = AFIRMA_PREPARADO.test(limpia) && fiscal;",
-    a: "const preparado = AFIRMA_PREPARADO.test(limpia);",
+    de: "if (!fiscal && !activaLoAnterior) continue;",
+    a: "if (!fiscal && false) continue;",
     cae: 'SCRUM-2148 ④ ·',
   },
   {
@@ -55,8 +55,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Deja de caducar con el código: rojo permanente el día que el envío exista.
     fichero: 'scripts/_guard-afirmacion-fiscal.mjs',
-    de: "if ((preparado || activaLoAnterior) && !envioConstruido) {",
-    a: "if (preparado || activaLoAnterior) {",
+    de: "if (preparado && !envioConstruido) {",
+    a: "if (preparado) {",
     cae: 'SCRUM-2148 ⑤ ·',
   },
 ];
