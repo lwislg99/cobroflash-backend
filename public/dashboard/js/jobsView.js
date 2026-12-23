@@ -792,8 +792,11 @@ function celdaTecnicosConDesplegable(j, equipo, refrescar) {
  *
  * Los del equipo se completan con los que aparezcan asignados en la lista aunque el equipo no los
  * traiga (uno dado de baja sigue figurando en trabajos viejos): si no, su fila sería inalcanzable.
+ *
+ * SCRUM-1764 · al operario no se le ofrece: sólo tiene los trabajos suyos, y el filtro es del jefe.
  */
 function tecnicosParaElFiltro(jobs, miembros) {
+  if (window.appUserRole === 'tecnico') return [];
   const porId = new Map();
   for (const m of Array.isArray(miembros) ? miembros : []) {
     if (m && m.id != null) porId.set(String(m.id), m.name || ('#' + m.id));
