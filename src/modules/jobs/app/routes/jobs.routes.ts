@@ -628,6 +628,9 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     direccion: job.direccion ?? null,
     totalAceptado: dinero.totalAceptado, // SCRUM-1355: null si nadie ha aceptado nada
     totalCobrado: Number(job.totalCobrado ?? 0),
+    // SCRUM-2032 · lo facturado, que ya se calcula para el eje de abajo: la lista lo necesita para decir
+    // cuánto de «Por cobrar» está en facturas. Al operario no le llega (`trabajoParaElRol`).
+    totalFacturado: totalFacturadoDe(facturasDelTrabajo),
     // SCRUM-13: semáforo de cobro derivado (SCRUM-11 lo pinta; aquí NO se hace UI).
     // totalCobrado lo materializa recalcJobCobradoForCharge en los webhooks de pago.
     // SCRUM-363 · el eje de cobro puede NO existir, y entonces esto vale `null` y no se pinta

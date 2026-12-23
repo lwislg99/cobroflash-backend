@@ -8,17 +8,17 @@
 Los plurales se firmaron en el comentario 15881, y tienen su propia ficha de SCRUM-917 en este directorio. Con
 N = 1 el plural firmado habría pintado «en 1 trabajos sin cerrar»; estos dos son su forma en singular.
 
-## Formato aprobado, literal
+🔴 **Sustituidos** por «1 trabajo sin importe», de SCRUM-2032 (comentarios 24058 y 24060), que
+tiene su propia ficha en este directorio. Queda como historia lo que se firmó.
 
-> en 1 trabajo sin cerrar
+## Formato que se aprobó, ya sustituido
 
-> 1 sin importe de referencia, no entra
+- «en 1 trabajo sin cerrar»
+- «1 sin importe de referencia, no entra»
 
-## Texto aprobado: sus partes fijas, tal cual están en el código
+## Texto aprobado que sigue en el código
 
 > trabajo
-
-> no entra
 
 ## Dónde se pinta
 

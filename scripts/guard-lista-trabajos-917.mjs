@@ -61,7 +61,8 @@ const VIVOS = TRABAJOS.filter((j) => j.status !== 'cerrado');
 const faltaDe = (j) => (j.importeReferencia == null ? null : Math.max(0, j.importeReferencia - j.totalCobrado));
 const ESPERADO = {
   porCobrar: Math.round(VIVOS.reduce((a, j) => a + (faltaDe(j) || 0), 0) * 100) / 100,
-  conFalta: VIVOS.filter((j) => faltaDe(j) > 0).length,
+  // SCRUM-2032 · de lo que falta, cuánto está ya en facturas sin cobrar. El resto es «aceptado sin facturar».
+  enFacturas: Math.round(VIVOS.reduce((a, j) => a + Math.min(faltaDe(j) || 0, Math.max(0, j.totalFacturado - j.totalCobrado)), 0) * 100) / 100,
   sinImporte: VIVOS.filter((j) => j.importeReferencia == null).length,
   // SCRUM-2009 · CAMBIA DE EXIGENCIA (D2-A, firmada por el fundador en SCRUM-2006 c.23354). Era [1, 2]:
   // «lo que está en marcha + lo agendado para hoy». Ahora «Para hoy» es SOLO lo que tiene la cita hoy;
@@ -261,7 +262,12 @@ titulo('A · arriba: título y botones (A.1) · las DOS cifras (A.2) · filtros 
   else if (!ESPERADO.paraHoy.every((id) => (hoy.pie || '').includes(POR_ID.get(id).customer.name))) mal(`A.2 el pie de «Para hoy» no nombra a los de hoy: «${hoy.pie}»`);
   else if (ESPERADO.noParaHoy.some((id) => (hoy.pie || '').includes(POR_ID.get(id).customer.name))) mal(`A.2 «Para hoy» nombra a quien no tiene la cita hoy (D2-A): «${hoy.pie}»`);
   else bien(`A.2 «Para hoy · ${hoy.valor}» · ${hoy.pie}`);
-  const pieEsperado = `en ${ESPERADO.conFalta} trabajos sin cerrar · ${ESPERADO.sinImporte} sin importe de referencia, no entran`;
+  // SCRUM-2032 · CAMBIA DE EXIGENCIA (textos firmados en SCRUM-2032 c.24058 y c.24060). Era «en N trabajos sin cerrar ·
+  // N sin importe de referencia, no entran». Ahora el pie dice de qué está hecha la cifra, por igualdad
+  // exacta, y las dos partes suman el total pintado.
+  const aceptadoSinFacturar = Math.round((ESPERADO.porCobrar - ESPERADO.enFacturas) * 100) / 100;
+  if (!(ESPERADO.enFacturas > 0 && aceptadoSinFacturar > 0 && ESPERADO.sinImporte > 1)) nosupe('la muestra no tiene las tres partes del pie de «Por cobrar»');
+  const pieEsperado = `${await fmt(ESPERADO.enFacturas)} en facturas · ${await fmt(aceptadoSinFacturar)} aceptado sin facturar · ${ESPERADO.sinImporte} trabajos sin importe`;
   if (!cobrar) mal('A.2 🔴 no hay cifra «Por cobrar»: la pantalla sigue sin decir en euros cuánto falta');
   else if (cobrar.valor !== valorEsperado) mal(`A.2 «Por cobrar» dice «${cobrar.valor}» y la suma es ${valorEsperado}`);
   else if ((cobrar.pie || '').trim() !== pieEsperado) mal(`A.2 pie de «Por cobrar»: «${cobrar.pie}» ≠ «${pieEsperado}»`);
