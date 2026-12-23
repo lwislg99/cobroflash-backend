@@ -512,7 +512,6 @@
     "public/dashboard/js/puertaSerie.js · SERIE_TEXTOS.etiquetaCampo": 1,
     "public/dashboard/js/puertaSerie.js · SERIE_TEXTOS.titulo": 1,
     "public/dashboard/js/quoteActionsRegistry.js · QUOTE_ACTION_ROTULOS.btnAprobar": 1,
-    "public/dashboard/js/quoteActionsRegistry.js · QUOTE_ACTION_ROTULOS.btnCobrar": 1,
     "public/dashboard/js/quoteActionsRegistry.js · QUOTE_ACTION_ROTULOS.btnDuplicar": 1,
     "public/dashboard/js/quoteActionsRegistry.js · QUOTE_ACTION_ROTULOS.btnEditarLineas": 1,
     "public/dashboard/js/quoteActionsRegistry.js · QUOTE_ACTION_ROTULOS.btnEnviar": 1,
@@ -552,7 +551,6 @@
     "public/dashboard/js/settingsView.js · TX.clausulaTitulo": 1
   },
   "porGrupoSinVer": {
-    "public/dashboard/js/quoteActionsRegistry.js · QUOTE_ACTION_ROTULOS.btnCobrar": "La firma que la aprueba es «los doce rótulos» del 17-ago-2026 y esta clave entró el 21-sep-2026 (SCRUM-984, commit 1c39f9d81): esa firma no la vio. Su firma es otra (delegada, SCRUM-984 comentario 16105; docs/microcopy/2026-09-21-SCRUM-984-del-presupuesto-al-albaran.md) y no está en su línea. Medido en SCRUM-1215 comentarios 19077 y 19284.",
     "public/dashboard/js/quoteActionsRegistry.js · QUOTE_ACTION_ROTULOS.btnNuevoAlbaran": "La firma que la aprueba es «los doce rótulos» del 17-ago-2026 y esta clave entró el 21-sep-2026 (SCRUM-984, commit 1c39f9d81): esa firma no la vio. Su firma es otra (delegada, SCRUM-984 comentario 16105; docs/microcopy/2026-09-21-SCRUM-984-del-presupuesto-al-albaran.md) y no está en su línea. Medido en SCRUM-1215 comentarios 19077 y 19284."
   }
 }
