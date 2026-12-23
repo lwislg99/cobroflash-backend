@@ -374,3 +374,30 @@ capas de la ruta (`requireRole` incluido) sobre el router de `chargesAdmin`. El 
 (la ruta no tiene botón en `main` fuera de las fichas de 1532d/1808) · la mutación corrida.
 
 A9: sin fallo que generalice — el 500 del arnés (sin `headers`) lo vi en la tanda, antes de empujar: el `req` de prueba no los traía y Express siempre los trae; se añadió `headers: {}` al arnés y el `try` a la ruta.
+
+---
+
+# SCRUM-1532f · La mutación de la etiqueta «Cobro cancelado» vuelve a tumbar su prueba
+
+**Puesto:** S3 · **Rama:** `scrum-1532f-etiqueta-en-factura-cobrada` · solo pruebas · 23-dic-2026
+**Medido contra:** `origin/main` = `b186d22cd639b67e1d279239f488478040293842` · 2026-12-23T21:07:10Z (cabecera `Date:` de `gh api -i zen`)
+A9: comprobación → `tests/scrum1532d-cancelar-cobro-ficha-y-reenvio.test.mjs`
+Mutaciones: catálogo → `tests/scrum1532d-cancelar-cobro-ficha-y-reenvio.test.mjs`
+
+**Qué pasaba.** La séptima mutación del catálogo (la etiqueta se pinta con cualquier cobro) ya no tumbaba «con el cobro
+en otro estado, o sin cobro, no se pinta la etiqueta». Lo vio S1 en el meta-guard. Corrido con la mutación puesta: en el
+padre de `e80e6e78c` (SCRUM-2155) la prueba cae; en `b186d22cd`, 11 de 11 en verde.
+
+**Por qué.** SCRUM-2155 dejó de añadir a la página la caja del cobro cuando la factura está pendiente y el cobro no está
+cancelado. La prueba solo miraba facturas pendientes, así que la etiqueta de más se pintaba en una caja que no se ve.
+
+**El producto no ha perdido la conducta** y no se toca. La caja sí se añade con la factura cobrada, y ahí la mutación
+enseña «Cobro cancelado» junto a un cobro que entró.
+
+**Qué cambia.** La misma prueba recorre además los seis estados con la factura cobrada, y exige antes que la caja «Cobro»
+esté pintada: si un día deja de estarlo, dice CIEGO en vez de verde. Lo que ya exigía sigue igual.
+
+| aceptación | dónde se ve |
+|---|---|
+| la hipótesis se comprueba antes de tocar | «Qué pasaba»: la mutación corrida a los dos lados de `e80e6e78c` |
+| la mutación vuelve a tumbar la prueba, sin bajar lo que exige | `tests/scrum1532d-cancelar-cobro-ficha-y-reenvio.test.mjs`; el diff solo añade |
