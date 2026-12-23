@@ -10,6 +10,7 @@ import { calcVatBreakdown } from '../../invoicing/domain/vat.service';
 import { estadoCobroFor } from '../../jobs/domain/job.service';
 import { fechaDeCobroDeCharge } from '../../billing/domain/instanteDeCobro'; // SCRUM-397
 import type { Dataset } from './seleccionExport'; // SCRUM-138 (export selectivo)
+import { rotuloDeEstado, ROTULOS_COBRO, ROTULOS_FACTURA, ROTULOS_PRESUPUESTO, ROTULOS_TRABAJO } from './rotulosDeEstado'; // SCRUM-2180
 
 export interface Rango { from: Date | null; to: Date | null }
 export interface CsvData {
@@ -230,7 +231,7 @@ export async function buildFacturas(merchantId: number, rango: Rango, status = '
         csvNum(vat ? vat.cuota : 0),
         csvNum(total),
         inv.currency,
-        inv.status,
+        rotuloDeEstado(ROTULOS_FACTURA, inv.status),
         inv.paidAt ? dia(inv.paidAt) : '',
         inv.vfHash ? 'Sí' : 'No',
       ]);
@@ -269,7 +270,7 @@ export async function buildCobros(merchantId: number, rango: Rango, status = 'al
         csvNum(ch.amount),
         ch.currency,
         ch.method,
-        ch.status,
+        rotuloDeEstado(ROTULOS_COBRO, ch.status),
         cobradoEn ? dia(cobradoEn) : '',
         ch.reference ?? '',
       ]);
@@ -303,7 +304,7 @@ export async function buildTrabajos(merchantId: number, rango: Rango, status = '
       return csvRow([
         j.id,
         j.titulo ?? '',
-        j.status,
+        rotuloDeEstado(ROTULOS_TRABAJO, j.status),
         customerName.get(j.customerId) ?? '',
         // operarioId null = propietario (SCRUM-22): se deja vacío, no se inventa nombre
         j.operarioId != null ? (operarioName.get(j.operarioId) ?? '') : '',
@@ -386,7 +387,7 @@ export async function buildPresupuestos(merchantId: number, rango: Rango, status
       q.customer?.phone ?? '',
       csvNum(q.total),
       q.currency,
-      q.status,
+      rotuloDeEstado(ROTULOS_PRESUPUESTO, q.status),
       q.acceptedAt ? dia(q.acceptedAt) : '',
       (q as any).paymentTerms ?? '',
     ])),
