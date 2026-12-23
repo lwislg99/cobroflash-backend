@@ -10,6 +10,7 @@ import crypto from 'crypto';
 import { prisma } from '../../../core/db/prisma';
 import { albaranesDir } from '../../../core/storage/dirs';
 import { generateAlbaranPdf } from '../infra/albaranPdf.service';
+import { papelConIva, type IvaDeUnTipo } from './albaranIva'; // SCRUM-1668b
 // SCRUM-438 (v:3): UN solo sitio declara de dónde sale cada uno de los cinco campos, y LANZA ante
 // una versión desconocida. Sustituye la rama por defecto de `obraSegunVersion`.
 import { contenidoSegunVersion, type ContenidoCongelado } from './albaranContenidoFuentes';
@@ -205,6 +206,16 @@ export function calcAlbaranTotales(lineas: AlbaranLinea[] | null | undefined): {
   };
 }
 
+/**
+ * SCRUM-1668b · la cuota de IVA de cada tipo que hay en el documento, de mayor a menor. No es otra
+ * aritmética: es `calcAlbaranTotales` sobre las líneas de cada tipo, así que suman su `cuota` exacta.
+ */
+export function ivaPorTipoAlbaran(lineas: AlbaranLinea[] | null | undefined): IvaDeUnTipo[] {
+  const conPrecio = (Array.isArray(lineas) ? lineas : []).filter((l) => l.precioUnitario !== undefined && l.precioUnitario !== null);
+  const tipos = [...new Set(conPrecio.map((l) => Number(l.tipoIva || 0)))].sort((a, b) => b - a);
+  return tipos.map((tipo) => ({ tipo, cuota: calcAlbaranTotales(conPrecio.filter((l) => Number(l.tipoIva || 0) === tipo)).cuota }));
+}
+
 // ─── SCRUM-17 (FISCAL-2): consolidación en factura recapitulativa (motor de rotura) ─────
 // Art. 13 RD 1619/2012: la recapitulativa solo agrupa operaciones del MISMO mes natural. La
 // selección que cruza meses NO se rechaza → se parte en N grupos (una factura por mes). Puro y
@@ -340,6 +351,8 @@ export interface FirmaEvidencia {
    * TODO O NADA: las cinco claves o no existe. Ver `validarContenidoCongelado`.
    */
   contenidoCongelado?: ContenidoCongelado;
+  /** SCRUM-1668b · el papel de esta firma lleva la línea de IVA. Fuera del hash; ausente = sin ella. */
+  papelConIva?: boolean;
 }
 
 /**
@@ -725,6 +738,7 @@ export async function buildFirmaEvidencia(params: {
     // reproduce su contenido él solo, sin leer ninguna otra tabla— es más fuerte que uno que
     // necesita que otra fila siga estando y siga bloqueada.
     contenidoCongelado,
+    papelConIva: true, // SCRUM-1668b · ver `papelConIva` en `albaranIva.ts`
   };
 }
 
@@ -899,6 +913,7 @@ export async function ensureAlbaranPdf(
     fechaEntrega: albaran.fechaEntrega ?? null,
     lineas,
     totales: modoValoracion === 'VALORADO' ? calcAlbaranTotales(lineas) : null,
+    ivaPorTipo: papelConIva(albaran) ? ivaPorTipoAlbaran(lineas) : null, // SCRUM-1668b
     notas: albaran.notas,
     // SCRUM-593 (DOC-03): la cabecera. El PIE de este documento sigue siendo `notas`, arriba.
     docHeaderText: (albaran as any).docHeaderText ?? null,
