@@ -11,16 +11,15 @@ import { bancoDePrisma } from './_banco-camino-real.mjs';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VISTA = 'public/dashboard/js/quotesDetailView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: VISTA, de: "quote.ultimoCorreo.status === 'rebotado';", a: 'false;',
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "quote.ultimoCorreo.status === 'rebotado';", a: 'false;',
     cae: 'SCRUM-2155 · rebotado: la etiqueta y la frase firmada, y «Enviada» no se da por hecha' },
-  { fichero: VISTA, de: 'ultimoCorreoRebotado(quote) && quote.correoEnviado !== true && !porWhatsApp;', a: 'ultimoCorreoRebotado(quote) && !porWhatsApp;',
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'ultimoCorreoRebotado(quote) && quote.correoEnviado !== true && !porWhatsApp;', a: 'ultimoCorreoRebotado(quote) && !porWhatsApp;',
     cae: 'SCRUM-2155 · entregado y después rebotado: se avisa del último, y «Enviada» sigue hecha' },
-  { fichero: VISTA, de: '(quote.correoEnviado === true || trasEnviar || porWhatsApp)', a: '(trasEnviar || porWhatsApp)',
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: '(quote.correoEnviado === true || trasEnviar || porWhatsApp)', a: '(trasEnviar || porWhatsApp)',
     cae: 'SCRUM-2155 · enviado por correo y aceptado desde la oficina: «Enviada» sale hecha' },
-  { fichero: 'public/dashboard/js/api.js', de: "rebotado:                  { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'No entregado' },", a: "rebotado:                  { cls: 'wa-chip-sent',      glyph: '✓',  label: 'Enviado' },",
+  { fichero: 'public/dashboard/js/api.js', de: "rebotado:                  { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'Correo: No entregado' },", a: "rebotado:                  { cls: 'wa-chip-sent',      glyph: '✓',  label: 'Correo: Enviado' },",
     cae: 'SCRUM-2155 · rebotado: la etiqueta y la frase firmada, y «Enviada» no se da por hecha' },
 ];
 

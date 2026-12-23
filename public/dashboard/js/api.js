@@ -1576,18 +1576,18 @@ window.waDeliveryChip = waDeliveryChip;
 function correoDeliveryChip(ultimoCorreo) {
   if (!ultimoCorreo) return '';
   const map = {
-    aceptado_sin_confirmacion: { cls: 'wa-chip-sent',      glyph: '✓',  label: 'Enviado' },
-    aceptado_sin_identificador: { cls: 'wa-chip-sent',     glyph: '✓',  label: 'Enviado' },
-    entregado:                 { cls: 'wa-chip-delivered', glyph: '✓✓', label: 'Entregado' },
-    reclamado:                 { cls: 'wa-chip-delivered', glyph: '✓✓', label: 'Entregado' }, // a spam, pero le llegó
-    rebotado:                  { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'No entregado' },
-    fallo_envio:               { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'No enviado' },
+    aceptado_sin_confirmacion: { cls: 'wa-chip-sent',      glyph: '✓',  label: 'Correo: Enviado' },
+    aceptado_sin_identificador: { cls: 'wa-chip-sent',     glyph: '✓',  label: 'Correo: Enviado' },
+    entregado:                 { cls: 'wa-chip-delivered', glyph: '✓✓', label: 'Correo: Entregado' },
+    reclamado:                 { cls: 'wa-chip-delivered', glyph: '✓✓', label: 'Correo: Entregado' }, // a spam, pero le llegó
+    rebotado:                  { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'Correo: No entregado' },
+    fallo_envio:               { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'Correo: No enviado' },
   };
   if (!Object.prototype.hasOwnProperty.call(map, ultimoCorreo.status)) return '';
   const m = map[ultimoCorreo.status];
   const d = ultimoCorreo.at ? new Date(ultimoCorreo.at) : null;
   const when = d && !isNaN(d) ? ' · ' + d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : '';
-  return `<span class="wa-chip ${m.cls}"><span class="wa-chip-glyph">${m.glyph}</span> Correo: ${m.label}${when}</span>`;
+  return `<span class="wa-chip ${m.cls}"><span class="wa-chip-glyph">${m.glyph}</span> ${m.label}${when}</span>`;
 }
 window.correoDeliveryChip = correoDeliveryChip;
 
