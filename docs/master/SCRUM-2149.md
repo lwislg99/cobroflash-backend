@@ -1,5 +1,7 @@
 # SCRUM-2149 · Las dos webs públicas con el aspecto elegido
 
+**Medido contra:** `origin/main` = `4994560448ec537de7f030f1c8926982f4770553` · 2026-12-23T20:23:27Z
+
 23-dic-2026 · S2 · **LOCAL: no se publica sin GO escrito del fundador** (superficie pública).
 
 **Skill UI:** cargada
