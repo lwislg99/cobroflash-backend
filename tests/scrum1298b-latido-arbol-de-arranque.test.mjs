@@ -66,6 +66,11 @@ const CINCO = {
   },
 };
 
+// La MISMA carpeta tiene dos nombres en Windows si el TMP viene en forma corta 8.3 («C:\Users\JAVIER~1\…»): git
+// devuelve el largo y el banco construye el corto. Se comparan los dos por su nombre real (SCRUM-1772). Una ruta
+// que no existe LANZA: no se convierte en «iguales».
+const real = (ruta) => fs.realpathSync.native(ruta);
+
 /**
  * Un remoto desnudo, el árbol PRINCIPAL (donde arrancan las sesiones) clonado de él, y otro clon con el que
  * `main` avanza en el remoto sin que el principal se entere.
@@ -108,7 +113,7 @@ test('SCRUM-1298b · 🔴 EL CASO: el árbol va por detrás y declara 1 de los 5
   b.avanza({ 'docs/normas-siempre.md': 'A1\nA2\n', 'src/app.txt': 'v2\n' }, 'una norma y código');
   const m = medirArranque({ raiz: b.principal });
   assert.equal(m.motivo, undefined, `🔴 no supo medir: ${m.motivo}`);
-  assert.equal(m.arbol, path.resolve(b.principal));
+  assert.equal(real(m.arbol), real(b.principal));
   assert.equal(m.rama, 'main');
   assert.equal(m.detras, 2);
   assert.equal(m.delante, 0);
@@ -183,7 +188,7 @@ test('SCRUM-1298b · se mide el árbol PRINCIPAL aunque el latido corra desde ot
   b.g(b.principal, 'worktree', 'add', '-q', '--detach', mesa);
   b.avanza({ '.claude/settings.json': JSON.stringify(CINCO, null, 2) }, 'los hooks');
   const m = medirArranque({ raiz: mesa });
-  assert.equal(m.arbol, path.resolve(b.principal), '🔴 ha medido el árbol desde el que corre, no aquél donde arrancan las sesiones');
+  assert.equal(real(m.arbol), real(b.principal), '🔴 ha medido el árbol desde el que corre, no aquél donde arrancan las sesiones');
   assert.equal(m.detras, 1);
   // Un principal en otra rama y con un commit propio: la orden de una línea ya no vale, y no se da.
   b.g(b.principal, 'checkout', '-q', '-b', 'scrum-de-alguien');

@@ -24,8 +24,10 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENVOLTORIO = path.join(RAIZ, 'scripts', 'tanda-con-veredicto.mjs');
 
 // Lo que pone `ci.yml` (paso «Tests»), con el destino cambiado por uno propio.
+// NODE_OPTIONS se corta por espacios y, dentro de comillas, toma «\» como escape: con un TMP que lleva espacio
+// el destino se quedaba a medias (EPERM). Se cita y se escribe con «/» (SCRUM-1772; igual que en scrum1328).
 const opcionesDelCi = (tap) =>
-  `--test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=${tap}`;
+  `--test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination="${tap.replaceAll('\\', '/')}"`;
 
 // ═══ LA FUNCIÓN ══════════════════════════════════════════════════════════════════════════
 
