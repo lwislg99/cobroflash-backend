@@ -50,6 +50,8 @@ Quien quite ese `hidden` publica cinco promesas de cobro: antes hay que mirar la
   frase que decidió el fundador el 20-ago-2026 (SCRUM-328). Consecuencia: el día que
   `docs/legal/DECLARACION_RESPONSABLE.md` esté emitida, el guard de SCRUM-400 se aparta, como está diseñado, y esa
   familia pasará por los dos **aunque el envío a la AEAT siga sin existir**. Cambiarlo es decisión del fundador.
+  **→ Resuelto el 23-dic-2026 (SCRUM-2148):** el fundador retiró la excepción hasta que el envío funcione, justo por
+  esa consecuencia. El gemelo lleva ya esta familia (la D) y la para con declaración o sin ella.
 - Una afirmación partida en dos líneas del fuente, o escrita en un atributo (`<meta content>`, `alt`), no la ve ninguna
   familia de este guard. Ya era así antes de este ticket.
 - Mira 4 páginas públicas. Ni el panel, ni los correos, ni los PDF.

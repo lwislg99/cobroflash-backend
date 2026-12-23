@@ -259,11 +259,11 @@ test('SCRUM-537 · C · CADUCA POR EL CÓDIGO, no por el documento', () => {
     + 'se construya, y un rojo permanente es el que el segundo que lo ve desactiva.');
 });
 
-test('SCRUM-537 · C · CONTROL POSITIVO: el mensaje aprobado de F1 NO se bloquea', () => {
-  // Decisión del fundador del 20-ago-2026. Si este guard la bloqueara, estaría impidiendo
-  // publicar algo ya decidido — y el guard duraría lo que tarde alguien en desactivarlo.
+test('SCRUM-537 · C · CONTROL POSITIVO: decir la verdad sobre VeriFactu NO se bloquea', () => {
+  // SCRUM-2148: aquí había una tercera frase, la aprobada por el fundador el 20-ago-2026. El
+  // 23-dic retiró ese permiso hasta que el envío funcione, y ahora cae (familia D): lo sujeta
+  // `scrum2148-preparado-cae-sin-envio.test.mjs`.
   for (const legitima of [
-    'Preparado para VeriFactu, y sin más papeleo del que ya haces.',
     'VeriFactu no exige certificación: es una declaración responsable.',
     'Cuando VeriFactu sea obligatorio, lo tendrás listo.',
   ]) {
