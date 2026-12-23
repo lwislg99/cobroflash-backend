@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { temporal } from './_temporal.mjs';
 import { rojosDe, obligatoriosDe, medir, aLineas as lineasRojas, SALIDA_NINGUNO, SALIDA_HAY, SALIDA_AVERIA } from '../scripts/equipo/rojos.mjs';
 import { aLineas, correrRojos } from '../scripts/equipo/sala.mjs';
-import { medir as medirPuestos } from '../scripts/equipo/parados.mjs';
+import { medir as medirPuestos, PUESTOS_DEL_EQUIPO } from '../scripts/equipo/parados.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SALA = path.join(RAIZ, 'scripts', 'equipo', 'sala.mjs');
@@ -131,13 +131,13 @@ test('POR EFECTO: sala.mjs de verdad, con rojos.mjs de verdad y `gh` doblado →
     const jobs = path.join(tmp, 'jobs');
     const ahora = Date.now();
     const iso = (ms) => new Date(ms).toISOString();
-    const seis = ['s0', 's1', 's2', 's3', 's4', 's5'];
-    for (const name of seis) {
+    const todos = PUESTOS_DEL_EQUIPO.map((p) => p.toLowerCase()); // SCRUM-2023: los que mira parados.mjs
+    for (const name of todos) {
       fs.mkdirSync(path.join(jobs, name), { recursive: true });
       fs.writeFileSync(path.join(jobs, name, 'state.json'), JSON.stringify({ name, state: 'working', tempo: 'active', updatedAt: iso(ahora - 60_000), createdAt: iso(ahora - 600_000) }));
     }
     const panel = path.join(tmp, 'panel.mjs');
-    fs.writeFileSync(panel, `process.stdout.write(${JSON.stringify(JSON.stringify(seis.map((n, i) => ({ id: n, name: n, kind: 'background', state: 'working', pid: 700 + i, status: 'busy' }))))});\n`);
+    fs.writeFileSync(panel, `process.stdout.write(${JSON.stringify(JSON.stringify(todos.map((n, i) => ({ id: n, name: n, kind: 'background', state: 'working', pid: 700 + i, status: 'busy' }))))});\n`);
     const ghDe = (nombre, prs, salida = 0) => {
       const f = path.join(tmp, nombre);
       fs.writeFileSync(f, `const a = process.argv.slice(2);\nif (${salida}) { process.stderr.write('gh auth login'); process.exit(${salida}); }\nif (a[0] === 'api') process.stdout.write(${JSON.stringify(JSON.stringify(REGLAS))});\nelse if (a[0] === 'pr') process.stdout.write(${JSON.stringify(JSON.stringify(prs))});\nelse process.exit(9);\n`);

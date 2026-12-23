@@ -75,14 +75,43 @@ const factura = (id, number, status) => ({
   reminder7SentAt: null, reminder14SentAt: null, createdAt: F,
   customer: { id: CLIENTE.id, name: CLIENTE.name, phone: CLIENTE.phone, email: CLIENTE.email }, quote: { id: IDS.presupuesto },
 });
+// SCRUM-1858 · los dos candados viajan RESUELTOS, `{ ok, motivo }` (`puedeEditarContenido` y
+// `puedeEditarPrecios`, src/modules/jobs/domain/parteTrabajo.ts), y la vista lee `.ok`: con un booleano,
+// un borrador se medía como cerrado. `bloque` es uno de `BLOQUES_PARTE`: 'mano_obra' | 'materiales'.
+const ABIERTO = Object.freeze({ ok: true, motivo: null });
+const FIRMADO = Object.freeze({ ok: false, motivo: 'el parte está firmado: su contenido es lo que el cliente firmó y no se puede cambiar' });
 const parteTecnico = {
   id: IDS.parte, jobId: IDS.trabajo, customerId: CLIENTE.id, clienteNombre: CLIENTE.name, numero: 'PT-2026-0041', fecha: F,
   obra: 'C/ Mayor 1', referencia: null, entrada: '09:00', salida: '11:00', desplazamientos: 1, kilometros: 12,
   tecnicos: ['Luis'], tipo: null, notas: '', estado: 'borrador', firmadoAt: null, firmadoPorNombre: null,
   firmadoPorCalidad: null, firmadoTecnicoAt: null, firmadoTecnicoNombre: null, firmoElCliente: false, firmoElTecnico: false,
-  firmasCompletas: false, contenidoHash: null, contenidoVersion: 1, puedeEditarContenido: true, puedeEditarPrecios: true,
-  lineas: [{ id: 1, bloque: 'material', unds: 1, descripcion: 'Grifo monomando' }],
+  firmasCompletas: false, contenidoHash: null, contenidoVersion: 1, puedeEditarContenido: ABIERTO, puedeEditarPrecios: ABIERTO,
+  lineas: [{ id: 1, bloque: 'materiales', unds: 1, descripcion: 'Grifo monomando' }],
 };
+// SCRUM-1858 · los partes como salen en la ficha del Trabajo (`partes` de `serializeJobDetail`, admin).
+const partesDelTrabajo = [
+  { id: 42, numero: 'PT-2026-0042', fecha: F, estado: 'firmado', puedeEditarContenido: FIRMADO, puedeEditarPrecios: ABIERTO, invoiceId: null, sinValorar: true },
+  { id: IDS.parte, numero: 'PT-2026-0041', fecha: F, estado: 'borrador', puedeEditarContenido: ABIERTO, puedeEditarPrecios: ABIERTO, invoiceId: null, sinValorar: true },
+];
+// Y como los ve la OFICINA (`serializeParteParaLaOficina`): con dinero, firmados y por valorar.
+const lineaOficina = (id, bloque, unds, descripcion, precioUnitario) => ({ id, bloque, unds, descripcion, precioUnitario, tipoIva: null,
+  importe: precioUnitario === null ? null : precioUnitario * unds });
+const parteOficina = (id, numero, obra, lineas) => ({
+  id, jobId: IDS.trabajo, customerId: CLIENTE.id, clienteNombre: CLIENTE.name, numero, fecha: F, obra, referencia: null, tipo: null,
+  tecnicos: ['Luis'], lineas, notas: null, queHayQueHacerPropio: [], estado: 'firmado', firmadoAt: F, firmadoPorNombre: 'Ana Ruiz',
+  sinValorar: lineas.some((l) => l.precioUnitario === null), totalBase: lineas.reduce((t, l) => t + (l.importe ?? 0), 0),
+  puedeEditarContenido: FIRMADO, puedeEditarPrecios: ABIERTO, invoiceId: null,
+});
+// Tres, porque con uno la pantalla se quedaba en 12 nodos y el censo la descartaba (suelo: 20).
+const PENDIENTES_DE_OFICINA = [
+  parteOficina(IDS.parte, 'PT-2026-0041', 'C/ Mayor 1', [
+    lineaOficina(1, 'mano_obra', 2, 'Horas de oficial', 35),
+    lineaOficina(2, 'materiales', 1, 'Grifo monomando', null),
+    lineaOficina(3, 'materiales', 3, 'Latiguillo de 40 cm', null),
+  ]),
+  parteOficina(42, 'PT-2026-0042', 'Av. del Puerto 20', [lineaOficina(1, 'materiales', 1, 'Termo de 80 l', null)]),
+  parteOficina(43, 'PT-2026-0043', 'C/ Colón 8', [lineaOficina(1, 'mano_obra', 1, 'Desplazamiento', null)]),
+];
 const cuentaCobros = { sent: 4, accepted: 2, rejected: 1, awaiting: 1, invoiced: 2, collected: 1, avgResponseHours: 5 };
 const totalesPl = { revenue: 2500, expenses: 900, profit: 1600, maintenance: 0, revenueBase: 2066.12, revenueWithVat: 2500,
   revenueSinDesglose: 0, expensesBase: 743.8, expensesWithVat: 900, expensesSinClasificar: 0, profitBase: 1322.32 };
@@ -201,21 +230,24 @@ export const CONTRATOS = Object.freeze([
     claves: ['id', 'status', 'scheduledAt', 'assignedUserId', 'notes', 'createdAt', 'titulo', 'tituloPropio', 'direccion',
       'totalAceptado', 'totalCobrado', 'estadoCobro', 'importeReferencia', 'customer', 'operarioId', 'operario', 'asignados',
       'tipoOperacion', 'quote', 'remaining', 'nextStage', 'pendingStagesCount', 'hasCustomPlan', 'albaranes', 'invoices',
-      'charge', 'entregaPendiente'],
+      'charge', 'entregaPendiente', 'partes'],
+    elementosDe: { partes: ['id', 'numero', 'fecha', 'estado', 'puedeEditarContenido', 'puedeEditarPrecios'] },
     fuente: 'src/modules/jobs/app/routes/jobs.routes.ts (serializeJobDetail sobre serializeJob)', get: '/:id',
-    dato: () => TRABAJO_DE_MUESTRA },
+    // `partes` va AQUÍ y no en `TRABAJO_DE_MUESTRA`, que comparte `guard-objetivo-tactil` (SCRUM-1858).
+    dato: () => ({ ...TRABAJO_DE_MUESTRA, partes: partesDelTrabajo }) },
   // ── partes
   { ruta: /^\/admin\/partes$/, ejemplo: '/admin/partes', forma: 'objeto', claves: ['partes'], elementosDe: { partes: ['id', 'numero', 'estado', 'lineas'] },
     fuente: 'src/modules/jobs/app/routes/partes.routes.ts', get: '/', dato: () => ({ partes: [parteTecnico] }) },
   { ruta: /^\/admin\/partes\/oficina\/pendientes$/, ejemplo: '/admin/partes/oficina/pendientes', forma: 'objeto',
     claves: ['pendientes', 'firmadosLeidos'], elementosDe: { pendientes: ['id', 'numero', 'lineas', 'sinValorar'] },
     fuente: 'src/modules/jobs/app/routes/partes.routes.ts', get: '/oficina/pendientes',
-    dato: () => ({ firmadosLeidos: 0, pendientes: [{
-      id: IDS.parte, jobId: IDS.trabajo, customerId: CLIENTE.id, clienteNombre: CLIENTE.name, numero: 'PT-2026-0041', fecha: F,
-      obra: 'C/ Mayor 1', referencia: null, tipo: null, tecnicos: ['Luis'], notas: '', estado: 'firmado', firmadoAt: F,
-      firmadoPorNombre: 'Ana Ruiz', sinValorar: true, totalBase: null, puedeEditarContenido: false, puedeEditarPrecios: true,
-      lineas: [{ id: 1, bloque: 'material', unds: 1, descripcion: 'Grifo monomando', precioUnitario: null, tipoIva: null, importe: null }],
-    }] }) },
+    dato: () => ({ firmadosLeidos: PENDIENTES_DE_OFICINA.length, pendientes: PENDIENTES_DE_OFICINA }) },
+  { ruta: /^\/admin\/partes\/\d+\/oficina$/, ejemplo: '/admin/partes/41/oficina', forma: 'objeto',
+    claves: ['id', 'jobId', 'customerId', 'clienteNombre', 'numero', 'fecha', 'obra', 'referencia', 'tipo', 'tecnicos', 'lineas', 'notas',
+      'queHayQueHacerPropio', 'estado', 'firmadoAt', 'firmadoPorNombre', 'sinValorar', 'totalBase', 'puedeEditarContenido',
+      'puedeEditarPrecios', 'invoiceId'],
+    elementosDe: { lineas: ['id', 'bloque', 'unds', 'descripcion', 'precioUnitario', 'tipoIva', 'importe'] },
+    fuente: 'src/modules/jobs/app/routes/partes.routes.ts (serializeParteParaLaOficina)', get: '/:id/oficina', dato: () => PENDIENTES_DE_OFICINA[0] },
   { ruta: /^\/admin\/partes\/\d+$/, ejemplo: '/admin/partes/41', forma: 'objeto',
     claves: ['id', 'jobId', 'numero', 'fecha', 'estado', 'lineas', 'firmasCompletas', 'puedeEditarContenido', 'puedeEditarPrecios'],
     fuente: 'src/modules/jobs/app/routes/partes.routes.ts', get: '/:id', dato: () => parteTecnico },

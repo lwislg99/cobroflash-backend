@@ -553,4 +553,6 @@
   }
 
   if (typeof window !== 'undefined') window.renderAlbaranesView = renderAlbaranesView;
+  // SCRUM-1663 · la ficha del albarán pinta la misma píldora: la pide aquí en vez de copiar el mapa.
+  if (typeof window !== 'undefined') window.claseDeEstadoDeAlbaran = claseEstado;
 })();

@@ -299,12 +299,16 @@ function tituladosQueDeclaran() {
  * en un título y declara sus mutaciones. Medido en local («LA COBERTURA HA SUBIDO a 53 (el suelo decía 52)»)
  * sobre `origin/main` = `141ab98a38b53c43d1866da24e914359ff610268`: 53, con el fichero nuevo en la lista.
  *
- * ⬆️ **54** (SCRUM-1887, 23-dic-2026, S5): `scrum932-el-turno-tiene-mecanismo.test.mjs`, que ya nombraba al guard de
- * host en un título, pasa a declarar su mutación. Medido en el `pre-push` local («LA COBERTURA HA SUBIDO a 54 (el
- * suelo decía 53)») sobre `origin/main` = `64d9bb071a56f382475d76fdae2ca6c0b6744670`: 54, con ese fichero en la lista.
+ * ⬆️ **54** (SCRUM-1603d, 23-dic-2026, S3): entra `scrum1603d-el-guard-imprime-la-caja.test.mjs`, que nombra al
+ * guard en un título y declara sus mutaciones. Medido en local («LA COBERTURA HA SUBIDO a 54 (el suelo decía 53)»)
+ * sobre `origin/main` = `c3488b3da5bcbd266fcff09e5bcc029534f64f94`: 54, con el fichero nuevo en la lista.
+ *
+ * ⬆️ **55** (SCRUM-1887, 23-dic-2026, S5): `scrum932-el-turno-tiene-mecanismo.test.mjs`, que ya nombraba al guard de
+ * host en un título, pasa a declarar su mutación. Medido en local tras el merge («LA COBERTURA HA SUBIDO a 55 (el
+ * suelo decía 54)») sobre `origin/main` = `13b8c10dd841b4f96b542567003c475088c9d1c1`: 55, con ese fichero en la lista.
  * ═════════════════════════════════════════════════════════════════════════════════════════════
  */
-export const SUELO_GUARD_QUE_DECLARAN = 54;
+export const SUELO_GUARD_QUE_DECLARAN = 55;
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // ① SUELO · ¿he mirado algo? Un cero de población no es «no hay»: es «no he mirado».
@@ -505,8 +509,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // ④ El trinquete se afloja una unidad: deja hueco para que la cobertura baje sin aviso.
     fichero: 'tests/scrum812-el-rotulo-declara-su-poblacion.test.mjs',
-    de: 'export const SUELO_GUARD_QUE_DECLARAN = 54;',
-    a: 'export const SUELO_GUARD_QUE_DECLARAN = 53;',
+    de: 'export const SUELO_GUARD_QUE_DECLARAN = 55;',
+    a: 'export const SUELO_GUARD_QUE_DECLARAN = 54;',
     cae: 'SCRUM-812 · 🔴 EL TRINQUETE del GUARD: la cobertura auto-declarada NO BAJA',
   },
   {

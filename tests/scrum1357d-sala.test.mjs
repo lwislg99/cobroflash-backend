@@ -15,7 +15,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { temporal } from './_temporal.mjs';
-import { medir } from '../scripts/equipo/parados.mjs';
+import { medir, PUESTOS_DEL_EQUIPO } from '../scripts/equipo/parados.mjs';
 import { aLineas, correrParados, SALIDA_NADA, SALIDA_HAY, SALIDA_AVERIA } from '../scripts/equipo/sala.mjs';
 
 const GUION = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'equipo', 'sala.mjs');
@@ -115,7 +115,9 @@ test('POR EFECTO: el guion de verdad, con parados.mjs de verdad y un panel dobla
     const jobs = path.join(tmp, 'jobs');
     const iso = (ms) => new Date(ms).toISOString();
     const ahora = Date.now();
-    for (const [id, name] of SEIS) {
+    // SCRUM-2023 · parados.mjs mira todos los S: los que no son de los SEIS también tienen aquí su sesión.
+    const todos = [...SEIS, ...PUESTOS_DEL_EQUIPO.filter((p) => !PUESTOS.includes(p)).map((p) => [`a${p.slice(1)}`, `sesion-${p.slice(1)}`])];
+    for (const [id, name] of todos) {
       fs.mkdirSync(path.join(jobs, id), { recursive: true });
       fs.writeFileSync(path.join(jobs, id, 'state.json'), JSON.stringify({ name, state: 'working', tempo: 'active', updatedAt: iso(ahora - 60_000), createdAt: iso(ahora - 600_000) }));
     }
@@ -128,7 +130,7 @@ test('POR EFECTO: el guion de verdad, con parados.mjs de verdad y un panel dobla
     const ghDoble = path.join(tmp, 'gh-doble.mjs');
     fs.writeFileSync(ghDoble, `const a = process.argv.slice(2);\nif (a[0] === 'api') process.stdout.write(${JSON.stringify(JSON.stringify([{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'build + tests (con banco desechable)' }] } }]))});\nelse if (a[0] === 'pr') process.stdout.write('[]');\nelse process.exit(9);\n`);
     const correr = (orden) => spawnSync(process.execPath, [GUION, '--jobs', jobs], { encoding: 'utf8', env: { ...process.env, PARADOS_CLAUDE: orden, ROJOS_GH: JSON.stringify([process.execPath, ghDoble]) } });
-    const vivas = SEIS.map(([id, name], i) => ({ id, name, kind: 'background', state: 'working', pid: 500 + i, status: 'busy' }));
+    const vivas = todos.map(([id, name], i) => ({ id, name, kind: 'background', state: 'working', pid: 500 + i, status: 'busy' }));
 
     const bien = correr(doble('seis.mjs', vivas));
     assert.equal(bien.status, SALIDA_NADA, bien.stdout + bien.stderr);

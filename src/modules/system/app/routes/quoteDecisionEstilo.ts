@@ -94,11 +94,11 @@ export const PRESUPUESTO_FIRMA_CSS = `
     .sig-wrapper.has-sig { border-color: #22c55e; background: #fff; }
     #sig-canvas { display: block; width: 100%; height: 150px; cursor: crosshair; touch-action: none; }
     .sig-actions { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; }
-    .btn-clear { font-size: 13px; padding: 6px 12px; border-radius: 8px;
+    .btn-clear { font-size: 13px; min-height: 44px; padding: 6px 12px; border-radius: 8px;
       border: 1px solid #e7e9e5; background: #fff; cursor: pointer; color: #6b756f; }
     .btn-clear:hover { background: #f1f2ee; }
     .sig-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-      color: #cdd2cb; font-size: 14px; pointer-events: none; user-select: none; white-space: nowrap; }
+      color: #3f4a45; font-size: 14px; pointer-events: none; user-select: none; white-space: nowrap; }
     .checkbox-fallback { display: flex; align-items: center; gap: 8px; font-size: 13px;
       color: #6b756f; margin-bottom: 16px; }
     /* Botones */
