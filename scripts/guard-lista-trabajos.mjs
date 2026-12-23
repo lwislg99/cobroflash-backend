@@ -120,10 +120,21 @@ const RETRATO = `(() => {
   };
 })()`;
 
+// SCRUM-2010 · la lista abre en «Por hacer», que desde el 23-dic enseña solo lo no empezado (c.24184): los
+// trabajos en curso de la muestra están en otra pestaña. Este guard mide la lista ENTERA, así que pulsa «Todos»
+// con el control del producto, como hace guard-lista-trabajos-917 desde SCRUM-2009. Ningún mínimo cambia.
+async function abrirLista(ruta, ancho, alto) {
+  const v = await abrirVista(browser, puerto, ruta, ancho, alto);
+  const todas = await v.page.$('#jobs-filter .data-card-tab[data-tab="all"]');
+  if (!todas) nosupe('   🔴 NO SUPE MIRAR: no hay pestaña «Todos» que pulsar.');
+  else await todas.evaluate((b) => b.click());
+  return v;
+}
+
 // ═══ ⓪ SUELO ════════════════════════════════════════════════════════════════════════════════
 titulo('⓪ SUELO · ¿hay pantalla que medir, y hay desplegable que pulsar?');
 {
-  const { page, errores } = await abrirVista(browser, puerto, '/trabajos20', 1280);
+  const { page, errores } = await abrirLista('/trabajos20', 1280);
   const r = await page.evaluate(`(() => ({
     filas: document.querySelectorAll('${SEL_FILA}').length,
     resumenes: document.querySelectorAll('${SEL_RESUMEN}').length,
@@ -146,7 +157,7 @@ titulo('⓪ SUELO · ¿hay pantalla que medir, y hay desplegable que pulsar?');
 // ═══ ① EL CLIC EN EL DESPLEGABLE ASIGNA Y NO NAVEGA ═════════════════════════════════════════
 titulo('① 🔒 el clic en el DESPLEGABLE asigna y NO navega');
 {
-  const { page } = await abrirVista(browser, puerto, '/trabajos20', 1280);
+  const { page } = await abrirLista('/trabajos20', 1280);
   const antes = await page.evaluate(RETRATO);
   di(`   antes · resumen: «${antes.resumen}»  ·  PATCH: ${antes.patches}  ·  navegaciones: ${antes.navegaciones}`);
 
@@ -191,7 +202,7 @@ titulo('① 🔒 el clic en el DESPLEGABLE asigna y NO navega');
 // ═══ ② EL CLIC EN LA FILA NAVEGA Y NO ASIGNA ════════════════════════════════════════════════
 titulo('② 🔒 el clic en la FILA navega y NO asigna a nadie');
 {
-  const { page } = await abrirVista(browser, puerto, '/trabajos20', 1280);
+  const { page } = await abrirLista('/trabajos20', 1280);
   const antes = await page.evaluate(RETRATO);
   await page.click(SEL_FILA + ' td.cell-client');
   const despues = await page.evaluate(RETRATO);
@@ -249,7 +260,7 @@ titulo('③ 🔴 guardado FALLIDO → lo dice y REVIERTE lo que se ve');
 // ═══ ④ VARIOS TÉCNICOS, Y CON CERO LO DICE ══════════════════════════════════════════════════
 titulo('④ aguanta VARIOS técnicos · con cero dice «Sin asignar» · sin equipo, no hay adorno');
 {
-  const { page } = await abrirVista(browser, puerto, '/trabajos20', 1280);
+  const { page } = await abrirLista('/trabajos20', 1280);
   await page.click(SEL_RESUMEN);
   // Se marcan TODAS las casillas de la primera fila: un Trabajo puede llevar tres.
   const marcadas = await page.evaluate(`(async () => {
@@ -293,7 +304,7 @@ titulo('④ aguanta VARIOS técnicos · con cero dice «Sin asignar» · sin equ
 titulo('⑤ ancho y scroll horizontal · page.setViewport REAL · 390 y 1280, con 20 y con 1');
 for (const ancho of [390, 1280, 1700]) {
   for (const [ruta, rotulo] of [['/trabajos20', '20 trabajos'], ['/trabajos1', '1 trabajo']]) {
-    const { page } = await abrirVista(browser, puerto, ruta, ancho, ancho === 390 ? 844 : 900);
+    const { page } = await abrirLista(ruta, ancho, ancho === 390 ? 844 : 900);
     const m = await page.evaluate(`(() => {
       const t = document.querySelector('#view-container table.table');
       return {
