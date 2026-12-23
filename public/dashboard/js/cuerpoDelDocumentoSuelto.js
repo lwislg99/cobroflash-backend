@@ -112,12 +112,14 @@
    * ⚠️ Y el `.message` del servidor se queda AQUÍ DENTRO, lejos de todo pintor: el trinquete de
    * SCRUM-644 prohíbe pintar un `.message` crudo, y lo que sale de aquí ya no lo es.
    *
+   * SCRUM-1233m · qué es presentable lo decide `mensajeParaPersona` (api.js), que index.html carga
+   * antes. Se busca AL LLAMAR y no al cargar: la suite ejecuta este fichero solo, sin api.js.
+   *
    * @param {any} e el error de `apiRequest`.
-   * @returns {string} la frase del servidor, o '' si no mandó ninguna.
+   * @returns {string} la frase para la persona, o '' si no hay ninguna.
    */
   function mensajeDelServidor(e) {
-    var texto = e && e.data && e.data.message;
-    return (typeof texto === 'string' && texto.trim()) ? texto : '';
+    return window.mensajeParaPersona(e, '');
   }
 
   var api = {
