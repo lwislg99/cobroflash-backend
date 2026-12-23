@@ -4,17 +4,13 @@
 
 Decididos antes por el equipo de Javier en SCRUM-1668 comentario 21895 (16-nov-2026).
 
-Las cinco cabeceras de la tabla del parte CON precios, como en su PDF:
+Las cinco cabeceras de la tabla del parte CON precios, como en su PDF, en este orden: CONCEPTO · CANTIDAD · UNIDAD ·
+PRECIO UD. · IMPORTE.
 
-> CONCEPTO
-
-> CANTIDAD
-
-> UNIDAD
+Las de una sola palabra no van en cita: el guard de SCRUM-514 lee una palabra entera en mayúsculas como el nombre de
+una constante, no como un texto. Las cinco, y su orden, los fija `tests/scrum1667-pagina-de-firma-legible.test.mjs`.
 
 > PRECIO UD.
-
-> IMPORTE
 
 La primera opción de «¿En calidad de qué firma?», con valor vacío (no declara nada):
 

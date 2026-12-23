@@ -66,16 +66,19 @@ test('control · el cálculo de contraste: negro sobre blanco 21, y el color vie
   assert.ok(contraste('#cdd2cb', '#f7f8f6') < 1.6);
 });
 
+const pistaLegible = (css) => {
+  const r = contraste(valor(css, '.sig-placeholder', 'color'), valor(css, '.sig-wrapper', 'background'));
+  assert.ok(r >= 4.5, `🔴 «Firma aquí» da ${r.toFixed(2)}:1 y hace falta 4,5:1.`);
+};
+const borrarSeToca = (css) => {
+  assert.equal(valor(css, '.btn-clear', 'min-height'), '44px', '🔴 «Borrar» vuelve a medir 29 px.');
+};
+
+test('SCRUM-1667 · parte: la pista del lienzo da 4,5:1 o más contra su fondo', () => pistaLegible(ALBARAN_FIRMA_CSS));
+test('SCRUM-1667 · parte: «Borrar» declara 44 px de alto', () => borrarSeToca(ALBARAN_FIRMA_CSS));
 // El presupuesto lleva el mismo lienzo con el mismo defecto: mismo arreglo, misma vara.
-for (const [pagina, css] of [['parte', ALBARAN_FIRMA_CSS], ['presupuesto', PRESUPUESTO_FIRMA_CSS]]) {
-  test(`SCRUM-1667 · ${pagina}: la pista del lienzo da 4,5:1 o más contra su fondo`, () => {
-    const r = contraste(valor(css, '.sig-placeholder', 'color'), valor(css, '.sig-wrapper', 'background'));
-    assert.ok(r >= 4.5, `🔴 «Firma aquí» da ${r.toFixed(2)}:1 y hace falta 4,5:1.`);
-  });
-  test(`SCRUM-1667 · ${pagina}: «Borrar» declara 44 px de alto`, () => {
-    assert.equal(valor(css, '.btn-clear', 'min-height'), '44px', '🔴 «Borrar» vuelve a medir 29 px.');
-  });
-}
+test('SCRUM-1667 · presupuesto: la pista del lienzo da 4,5:1 o más contra su fondo', () => pistaLegible(PRESUPUESTO_FIRMA_CSS));
+test('SCRUM-1667 · presupuesto: «Borrar» declara 44 px de alto', () => borrarSeToca(PRESUPUESTO_FIRMA_CSS));
 
 test('SCRUM-1666 · en móvil el concepto va en su línea y las cuatro columnas cortas debajo', () => {
   const movil = ALBARAN_FIRMA_CSS.split('@media (max-width:491px){')[1];
