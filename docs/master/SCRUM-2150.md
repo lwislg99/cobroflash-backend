@@ -64,3 +64,14 @@ Medido en navegador a 390 y 1280, antes y después, con cuatro casos (como +qa, 
 | el Técnico no gana ningún importe | `tests/scrum2150-aceptado-sin-facturar.test.mjs`, último caso |
 | capturas a 390 y 1280 | las tiene el orquestador, `panel-yaqu/negocio/inicio-aceptado-2150-23dic/` |
 | en +qa cuadra al céntimo con el pie de Trabajos | NO HECHO → S3, tras el despliegue |
+
+## 2150d · La prueba del trabajo ARCHIVADO (S1, 23-dic-2026; solo pruebas)
+
+**Medido contra:** `origin/main` = `c0a421a36e374e60ae69dddbab4b995e2693f883` · 2026-12-23T19:21:00Z
+A9: sin fallo que generalice — no había defecto: el producto ya lo hacía bien y faltaba la prueba.
+Mutaciones: catálogo → `tests/scrum2150-aceptado-sin-facturar.test.mjs`
+
+Había prueba del PRESUPUESTO archivado, no del TRABAJO archivado (SCRUM-2127), que sale de la lista viva y se pide con
+`?archivados=1`. La prueba pide ahora las dos mitades, como la pantalla (SCRUM-2127b), y las compara con el Inicio: un
+trabajo archivado, aceptado y sin facturar cuenta igual en los dos sitios; cerrado, en ninguno. Si el Inicio dejara
+fuera lo archivado, cae (mutación nueva; las 5 del catálogo caen).

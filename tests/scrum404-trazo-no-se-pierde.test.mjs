@@ -20,8 +20,11 @@ const leer = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
 const PAD = 'public/dashboard/js/signaturePad.js';
 const VISTA = 'public/dashboard/js/albaranDetailView.js';
 
-/** Extrae una función declarada por su nombre y la devuelve VIVA, sin ejecutar el resto. */
-function extraerFuncion(rel, nombre) {
+/**
+ * Extrae una función declarada por su nombre y la devuelve VIVA, sin ejecutar el resto. `entorno`
+ * son las funciones DE VERDAD de otros ficheros a las que llama (SCRUM-1233l), no dobles.
+ */
+function extraerFuncion(rel, nombre, entorno = {}) {
   const src = leer(rel);
   const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   let texto = null;
@@ -34,7 +37,7 @@ function extraerFuncion(rel, nombre) {
   assert.ok(texto, `🔴 no se encontró la función «${nombre}» en ${rel}. Si se renombró, actualiza ` +
     'este test EN EL MISMO commit: un extractor que no encuentra su objeto no puede pasar.');
   // eslint-disable-next-line no-new-func
-  return new Function(`${texto}; return ${nombre};`)();
+  return new Function(...Object.keys(entorno), `${texto}; return ${nombre};`)(...Object.values(entorno));
 }
 
 // ── R4 · ROJO POR EL MECANISMO: el orden close/onConfirm ─────────────────────────────────
@@ -88,7 +91,8 @@ test('SCRUM-404 · el manejador ESPERA al llamador (si no, cerrar «después» n
 // ── R3 · LOS DOS MENSAJES ────────────────────────────────────────────────────────────────
 
 test('SCRUM-404 · 🔴 sin red y rechazo del servidor dicen COSAS DISTINTAS', () => {
-  const mensaje = extraerFuncion(VISTA, 'mensajeDeFalloAlFirmar');
+  const mensajeParaPersona = extraerFuncion('public/dashboard/js/api.js', 'mensajeParaPersona');
+  const mensaje = extraerFuncion(VISTA, 'mensajeDeFalloAlFirmar', { mensajeParaPersona });
 
   const sinRed = mensaje(Object.assign(new Error('Failed to fetch'), { sinRed: true }));
   const rechazo = mensaje(Object.assign(new Error('409'), { data: { message: 'Este albarán ya está firmado' } }));

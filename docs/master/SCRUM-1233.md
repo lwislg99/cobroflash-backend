@@ -450,3 +450,33 @@ sobre 110 ficheros. La mutación de SCRUM-751 que se anclaba en la clave `api.js
 | con motivo, se enseña como hoy | casos 2 y 4 del test |
 | el correo sin motivo dice su texto, sin prefijo | caso 4 del test |
 | visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |
+
+# APÉNDICE — SCRUM-1233l · los cuatro sitios que quedaban pasan por `mensajeParaPersona`
+
+**Puesto:** S4 · **Rama:** `scrum-1233l-ultimos-cuatro-al-helper` · 23-dic-2026
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `7efc6160fe8f3cb7cf400d80e177bf29f1fc5ed9` · 2026-12-23T19:31:03Z (cabecera `Date:` de `gh api -i zen`)
+A9: comprobación → `tests/scrum1233l-ultimos-cuatro-al-helper.test.mjs`
+Mutaciones: catálogo → `tests/scrum1233l-ultimos-cuatro-al-helper.test.mjs`
+
+Solo pantalla, y ningún texto nuevo: cada sitio conserva el suyo como respaldo del helper. `src/` no se toca.
+
+- `public/dashboard/js/jobDetailView.js`, «Reenviar por WhatsApp» de una factura: sin motivo del servidor decía «No se
+  pudo enviar por WhatsApp: internal_error» (o «: desconocido» sin red). Ahora dice «No se pudo enviar por WhatsApp.»,
+  el literal que esa misma acción ya usa cuando Meta rechaza el envío.
+- `public/dashboard/js/albaranDetailView.js`, firma, foto y «Duplicar»: ya no enseñaban la tripa, pero decidían a mano y
+  daban por buena una frase en blanco del servidor (aviso vacío, o «No hemos podido registrar la firma (  )»).
+- `tests/scrum404-trazo-no-se-pierde.test.mjs`: su extractor recibe el `mensajeParaPersona` de verdad, porque la función
+  que extrae ahora lo llama. Lo que exige no cambia.
+
+**Censo de SCRUM-644:** `albaranDetailView.js` 4 → 2 y `jobDetailView.js` 5 → 4; la tabla, 38 → 35. Contado por el propio
+censo.
+
+Fuera a propósito: `cuerpoDelDocumentoSuelto.js` tiene un segundo helper con la misma regla; no entraba en el encargo.
+
+| aceptación | dónde se ve |
+|---|---|
+| los cuatro sitios pasan por el helper con sus textos de hoy | los tres casos del test |
+| «Reenviar por WhatsApp» no enseña el código del servidor (500 y sin red) | caso 3 del test |
+| con motivo del servidor, se enseña como hoy | los tres casos del test, su último tramo |
+| visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |
