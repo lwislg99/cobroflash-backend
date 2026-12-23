@@ -17,12 +17,11 @@ const GENERICO = 'No se ha podido completar la acción. Vuelve a intentarlo.';
 const CORREO = 'No se pudo enviar el email. Puedes reintentarlo.';
 const MOTIVO = 'El cliente no tiene teléfono.';
 
-const VISTA = 'public/dashboard/js/albaranDetailView.js';
 // Catálogo del meta-guard (SCRUM-1387): devolver la forma cruda tumba el caso que nombra `cae`.
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: VISTA, de: "sinLineas || mensajeParaPersona(e, TEXTO_ERROR_GENERICO)", a: "sinLineas || e?.data?.message || e.message",
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "sinLineas || mensajeParaPersona(e, TEXTO_ERROR_GENERICO)", a: "sinLineas || e?.data?.message || e.message",
     cae: 'SCRUM-1233k · 🔴 ficha del albarán: sin motivo del servidor, las cuatro acciones dicen el texto firmado' },
-  { fichero: VISTA, de: "          : mensajeParaPersona(e, TEXTO_ERROR_GENERICO));", a: "          : (e?.data?.message || e.message));",
+  { fichero: 'public/dashboard/js/albaranDetailView.js', de: "          : mensajeParaPersona(e, TEXTO_ERROR_GENERICO));", a: "          : (e?.data?.message || e.message));",
     cae: 'SCRUM-1233k · 🔴 ficha del albarán: sin motivo del servidor, las cuatro acciones dicen el texto firmado' },
   { fichero: 'public/dashboard/js/api.js', de: "motivo ? 'Email falló: ' + motivo : TEXTO_CORREO_NO_SALIO", a: "'Email falló: ' + (motivo || e.message)",
     cae: 'SCRUM-1233k · 🔴 correo: sin motivo, el texto firmado y sin prefijo; con motivo, como siempre' },
