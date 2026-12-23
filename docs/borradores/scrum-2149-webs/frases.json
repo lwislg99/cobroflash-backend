@@ -1,0 +1,25 @@
+{
+  "nota": "BORRADORES SIN FIRMAR. Son superficie pública: los firma el fundador (SCRUM-2149).",
+  "frases": [
+    { "n": 1, "fichero": "consultoria/index.html", "de": "Tu empresa, convertida en sistema.", "antes": "", "propuesta": "Te ayudamos a quitar de encima el trabajo repetitivo de tu empresa.", "despues": "" },
+    { "n": 2, "fichero": "consultoria/index.html", "de": "No es un chat de moda. Es tu empresa, aprendida.", "antes": "", "propuesta": "No es un chat genérico. Se alimenta de cómo trabaja tu empresa.", "despues": "" },
+    { "n": 3, "fichero": "consultoria/index.html", "de": "<span class=\"fino\">Cinco fases,</span> <span>un solo cable.</span>", "antes": "", "propuesta": "Cinco pasos, de mirar cómo trabajáis a medir los resultados cada mes.", "despues": "" },
+    { "n": 4, "fichero": "consultoria/index.html", "de": "Tu oficina, conectada a YaQu IA.", "antes": "", "propuesta": "Cada departamento, en el mismo sistema.", "despues": "" },
+    { "n": 5, "fichero": "consultoria/index.html", "de": "Si un proceso no tiene sentido, no se automatiza: se rediseña.", "antes": "", "propuesta": "Si un proceso no tiene sentido, no lo automatizamos tal cual: lo cambiamos primero.", "despues": "" },
+    { "n": 6, "fichero": "consultoria/index.html", "de": "Lo que tiene regla clara lo hace el sistema.", "veces": 2, "antes": "", "propuesta": "Lo que se hace siempre igual, que lo haga el sistema.", "despues": "" },
+    { "n": 7, "fichero": "consultoria/index.html", "de": "Casos reales delante. Si no aprueba, no se enciende.", "antes": "", "propuesta": "Antes de usarla, la probamos con casos reales. Si no aprueba, no se pone en marcha.", "despues": "" },
+    { "n": 8, "fichero": "index.html", "de": "Tus clientes lo entienden a la primera — no tienen que instalar nada.", "antes": "", "propuesta": "Tus clientes no tienen que instalar nada: les llega un WhatsApp.", "despues": "" },
+    { "n": 9, "fichero": "index.html", "de": "Seis herramientas. Una sola app.", "antes": "", "propuesta": "Todo lo que llevas del negocio, en un solo sitio.", "despues": "" },
+    { "n": 10, "fichero": "index.html", "de": "El recorrido es el mismo. El trabajo, no.", "antes": "", "propuesta": "Cada oficio es distinto. Mira cómo sería el tuyo.", "despues": "" }
+  ],
+  "adornos": [
+    { "fichero": "consultoria/index.html", "de": "<div class=\"kick\">El enfoque</div>", "a": "" },
+    { "fichero": "consultoria/index.html", "de": "<div class=\"kick\">El método</div>", "a": "" },
+    { "fichero": "consultoria/index.html", "de": "<div class=\"kick\">Al final del cable</div>", "a": "" },
+    { "fichero": "consultoria/index.html", "de": "<div class=\"kick\">Tu IA propia</div>", "a": "" },
+    { "fichero": "consultoria/index.html", "de": "<div class=\"kick\">Desde el primer día</div>", "a": "" },
+    { "fichero": "consultoria/index.html", "de": "<div class=\"kick\">Casos</div>", "a": "" },
+    { "fichero": "consultoria/index.html", "de": "<div class=\"kick\">Para empezar</div>", "a": "" },
+    { "fichero": "consultoria/index.html", "de": "<div class=\"kick\">Contacto</div>", "a": "" }
+  ]
+}
