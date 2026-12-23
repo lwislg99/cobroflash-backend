@@ -897,6 +897,14 @@ function renderProductsView(container) {
   
     let _merchantId = null;
     let _providers = [];
+
+    // SCRUM-2184 · mismo criterio que `searchProducts` en el servidor: el SKU exacto delante, luego
+    // la referencia del proveedor exacta, luego todo lo demás. `q` llega ya en minúsculas.
+    function rangoDeCodigo(p, q) {
+      if (String(p.sku || "").toLowerCase() === q) return 0;
+      if (String(p.supplierRef || "").toLowerCase() === q) return 1;
+      return 2;
+    }
   
     async function refresh() {
       setCount("Cargando…");
@@ -936,9 +944,13 @@ function renderProductsView(container) {
       const filtered = items.filter((p) => {
         if (onlyActive && !p.isActive) return false;
         if (!q) return true;
+        const codigos = [p.sku, p.supplierRef].map((c) => String(c || "").toLowerCase());
+        if (codigos.some((c) => c.startsWith(q))) return true;
         const hay = `${p.name || ""} ${p.description || ""}`.toLowerCase();
         return hay.includes(q);
       });
+      // El código exacto, el primero; el resto se queda en su orden (`sort` es estable).
+      if (q) filtered.sort((a, b) => rangoDeCodigo(a, q) - rangoDeCodigo(b, q));
 
       renderRows(filtered, merchantId);
     }
