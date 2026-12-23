@@ -3,6 +3,7 @@
 **Medido contra:** `origin/main` = `76dfabbb6be312cff24add00de22ffe71ea2496e` · 2026-12-23T09:57:11Z (cabecera `Date:` de GitHub).
 
 A9: comprobación → `tests/scrum2137-lo-que-mira-todo-el-arbol.test.mjs`
+Versión: mantenimiento
 Mutaciones: catálogo → `tests/scrum2137-lo-que-mira-todo-el-arbol.test.mjs`
 
 **El fallo.** El 23-dic tres PR (#3810, #3822, #3820) cayeron en «build + tests» por guards que miran todo el árbol. La
@@ -35,7 +36,7 @@ En las dos pasadas de «después» cayó además `scrum812`, por el título que 
 
 ## El tiempo
 
-Base, 42 ficheros: 39,0 s. Con los dos dentro, 44 ficheros: @@TIEMPOS@@. El tope de 60 s no se ha tocado.
+Base, 42 ficheros: 39,0 s. Con los dos dentro, 44 ficheros: 36,0 y 36,4 s (dos pasadas, salida 0). El tope de 60 s no se ha tocado.
 
 ## Por qué `scrum836` no entra, y qué se propone
 
@@ -47,4 +48,5 @@ juzgaría código que ya no es. SCRUM-1933 ya lo dejó fuera por lo mismo. Compi
 2. **Las de `dist/`, a mano y compilando.** Quien toque `src/`: `npm run build` y después
    `node --test --test-name-pattern="tiene el ancla caducada" tests/scrum836-ancla-de-mutacion-viva.test.mjs` (3,2 s). Es lo único que ve el rojo de #3810.
 
-El caso de #3810 no se ha reproducido en local: el rojo se ha leído en el log de su job (anclas de scrum1905 a `dist/…/motor.js`).
+El caso de #3810, reproducido en local: con `tests/scrum1905-importador-motor.test.mjs` de `86c4cc9c1` y compilando, esa orden sale 1 y
+nombra scrum1905 → `dist/…/motor.js`; con el fichero de `main` devuelto, 0.
