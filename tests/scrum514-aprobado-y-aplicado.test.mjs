@@ -442,7 +442,8 @@ const MOTIVO_DE_1443 = 'LA PALABRA DEL PAÍS ES UN DATO (SCRUM-1443 comentarios 
 const MOTIVO_DE_915 ='FORMATO DEL RESUMEN DE UN PASO CERRADO (SCRUM-915 comentario 15868): `N`, el '
   + 'total, la condición de pago y la fecha son datos, y la ficha lo dice debajo de la cita. Leído '
   + 'en `quotesView.js` (los `texto` de los pasos), no ejecutado: vive dentro del editor.';
-const MOTIVO_DE_917 = 'SINGULAR QUE EL CÓDIGO ELIGE CON N = 1 (SCRUM-917 comentario 15938): '
+// SCRUM-2032 (c.24058 y c.24060) · sustituye a las dos citas de SCRUM-917 (c.15938), cuyo texto ya no se pinta.
+const MOTIVO_DE_2032 = 'SINGULAR QUE EL CÓDIGO ELIGE CON N = 1 (SCRUM-2032 comentario 24060): '
   + '`pintarCifrasDeLaLista` compone el pie de «Por cobrar» con el número y la palabra en singular o '
   + 'plural. Leído en `jobsView.js`, no ejecutado: necesita el DOM de la lista.';
 const MOTIVO_DE_974 = 'EJEMPLO DEL DETALLE CON SUS PLURALES (SCRUM-974 comentario 16056): '
@@ -466,12 +467,9 @@ const NO_SE_CRUZAN = [
   { ficha: '2026-09-18-SCRUM-915-pasos-del-editor.md', clase: 'compuesta',
     fichero: 'public/dashboard/js/quotesView.js',
     partes: [dato('…'), ' · válido hasta ', dato('dd/mm/aaaa')], motivo: MOTIVO_DE_915 },
-  { ficha: '2026-09-18-SCRUM-917-lista-singulares.md', clase: 'compuesta',
+  { ficha: '2026-12-23-SCRUM-2032-de-que-esta-hecho-por-cobrar.md', clase: 'compuesta',
     fichero: 'public/dashboard/js/jobsView.js',
-    partes: ['en ', dato('1'), ' ', 'trabajo', ' sin cerrar'], motivo: MOTIVO_DE_917 },
-  { ficha: '2026-09-18-SCRUM-917-lista-singulares.md', clase: 'compuesta',
-    fichero: 'public/dashboard/js/jobsView.js',
-    partes: [dato('1'), ' sin importe de referencia, ', 'no entra'], motivo: MOTIVO_DE_917 },
+    partes: [dato('1'), ' ', 'trabajo', ' sin importe'], motivo: MOTIVO_DE_2032 },
   { ficha: '2026-09-21-SCRUM-974-firmado-sin-facturar.md', clase: 'compuesta',
     fichero: 'src/modules/messaging/domain/weeklyDigest.service.ts',
     partes: [dato('1'), ' ', 'parte firmado', ' de ', dato('1'), ' ', 'cliente'], motivo: MOTIVO_DE_974 },
