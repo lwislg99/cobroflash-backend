@@ -10,12 +10,14 @@
 // Lo que NO mide: las cajas pintadas. Eso va en navegador, `docs/master/evidencias/SCRUM-2136/medir.mjs`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
+import { leerFuente } from './_guard-texto.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+/** La hoja sin comentarios; lanza si no trae la regla de la cabecera «Cant.» (hoja vacía o equivocada). */
+const hoja = () => leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), { ancla: '.parte-bloque th.parte-col-unds' });
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/css/styles.css', de: '.parte-bloque td.parte-col-unds { text-align: right; font-variant-numeric: tabular-nums; }', a: '', cae: 'SCRUM-2136 ①' },
@@ -25,19 +27,18 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 
 // ═══ ① LA CANTIDAD, BAJO SU CABECERA ═══════════════════════════════════════════════════════════
 
-/** El CSS que vale a cualquier anchura: sin comentarios y sin lo que vive dentro de un bloque `@…{ }`. */
+/** El CSS que vale a cualquier anchura: sin lo que vive dentro de un bloque `@…{ }`. */
 function cssSinArrobas(css) {
-  const limpio = css.replace(/\/\*[\s\S]*?\*\//g, '');
   let fuera = '';
   let i = 0;
-  while (i < limpio.length) {
-    if (limpio[i] !== '@') { fuera += limpio[i++]; continue; }
-    const llave = limpio.indexOf('{', i);
-    const punto = limpio.indexOf(';', i);
+  while (i < css.length) {
+    if (css[i] !== '@') { fuera += css[i++]; continue; }
+    const llave = css.indexOf('{', i);
+    const punto = css.indexOf(';', i);
     if (punto !== -1 && (llave === -1 || punto < llave)) { i = punto + 1; continue; }
     let nivel = 1;
     i = llave + 1;
-    while (i < limpio.length && nivel > 0) { if (limpio[i] === '{') nivel++; else if (limpio[i] === '}') nivel--; i++; }
+    while (i < css.length && nivel > 0) { if (css[i] === '{') nivel++; else if (css[i] === '}') nivel--; i++; }
   }
   return fuera;
 }
@@ -54,7 +55,7 @@ function alineado(css, selector) {
 }
 
 test('SCRUM-2136 ① · la cantidad y su cabecera se alinean igual en cualquier anchura, no sólo en la ancha', () => {
-  const css = cssSinArrobas(fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8'));
+  const css = cssSinArrobas(hoja());
   assert.ok(css.length > 50000, `🔴 CIEGO: quedan ${css.length} caracteres de CSS fuera de las @media`);
   assert.equal(alineado(css, '.parte-bloque th.parte-col-unds'), 'right', '🔴 CIEGO: no encuentro la alineación de la cabecera «Cant.»');
   assert.equal(alineado(css, '.parte-bloque td.parte-col-unds'), 'right',
@@ -136,7 +137,7 @@ test('SCRUM-2136 ② · crece con su texto, Intro no mete un salto y uno pegado 
 // ═══ ③ EL CUADRO DEL DICTADO NO CONTAGIA A LAS DESCRIPCIONES ═══════════════════════════════════
 
 test('SCRUM-2136 ③ · las reglas del cuadro del dictado nombran ese cuadro, no cualquier textarea de la tarjeta', () => {
-  const css = fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = hoja();
   const selectores = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',')).map((s) => s.trim())
     .filter((s) => /(\[data-parte-dictado\]|\.parte-dictado)\s+textarea/.test(s));
   assert.ok(selectores.length >= 4, `🔴 CIEGO: ${selectores.length} reglas del cuadro del dictado (eran 4)`);
