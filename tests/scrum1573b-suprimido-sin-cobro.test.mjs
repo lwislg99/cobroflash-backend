@@ -59,7 +59,7 @@ const cliente = () => ({ id: 3, merchantId: 42, name: 'Ana', email: 'ana@ejemplo
 async function suprimido() {
   const filas = { merchant: [comercio()], customer: [cliente()] };
   const db = new Proxy({}, {
-    get: (_t, modelo) => ({
+    get: (_t, modelo) => (modelo === '$transaction' ? async (f) => f(db) : {
       findMany: async () => [], // SCRUM-2167: los empleados se escriben fila a fila
       updateMany: async ({ where, data }) => {
         let count = 0;

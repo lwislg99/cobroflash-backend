@@ -32,14 +32,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'src/modules/system/domain/supresionMerchant.service.ts',
-    de: "    const where = modelo === 'merchant' ? { id: merchantId } : { merchantId };",
-    a: "    const where = modelo === 'merchant' ? { id: merchantId } : {};",
+    de: "      const where = modelo === 'merchant' ? { id: merchantId } : { merchantId };",
+    a: "      const where = modelo === 'merchant' ? { id: merchantId } : {};",
     cae: 'SCRUM-2167 · cada empleado se tapa por su cuenta, y solo los de la empresa que se suprime',
   },
   {
     fichero: 'src/modules/system/domain/supresionMerchant.service.ts',
-    de: '        const una = await db[modelo].updateMany({ where: { ...where, id }, data: redaccionesPara(modelo) });',
-    a: '        const una = await db[modelo].updateMany({ where: { ...where, id }, data });',
+    de: '          const una = await tx[modelo].updateMany({ where: { ...where, id }, data: redaccionesPara(modelo) });',
+    a: '          const una = await tx[modelo].updateMany({ where: { ...where, id }, data: { ...redaccionesPara(modelo), email: "igual@suprimido.invalid" } });',
     cae: 'SCRUM-2167 · cada empleado se tapa por su cuenta, y solo los de la empresa que se suprime',
   },
   {
@@ -72,7 +72,7 @@ test('SCRUM-2167 · cada empleado se tapa por su cuenta, y solo los de la empres
   ];
   const casa = (where = {}) => (f) => Object.entries(where).every(([k, v]) => f[k] === v);
   const db = new Proxy({}, {
-    get: (_t, modelo) => ({
+    get: (_t, modelo) => (modelo === '$transaction' ? async (f) => f(db) : {
       findMany: async ({ where } = {}) => (modelo === 'teamMember' ? equipo.filter(casa(where)).map(({ id }) => ({ id })) : []),
       updateMany: async ({ where, data }) => {
         const filas = modelo === 'teamMember' ? equipo.filter(casa(where)) : [];

@@ -502,6 +502,7 @@ test('SCRUM-497 · 🔴 tras suprimir, ninguna dirección es recuperable y las f
   const pedidos = [];
   const db = new Proxy({}, {
     get(_d, modelo) {
+      if (modelo === '$transaction') return async (f) => f(db); // SCRUM-2172
       if (modelo === 'auditLog') {
         return { create: async (args) => { pedidos.push({ modelo, op: 'create', args }); return { id: 1 }; } };
       }
@@ -598,6 +599,7 @@ test('SCRUM-529 · 🔴 tras suprimir, el número de cada WhatsApp se redacta y 
   const pedidos = [];
   const db = new Proxy({}, {
     get(_d, modelo) {
+      if (modelo === '$transaction') return async (f) => f(db); // SCRUM-2172
       if (modelo === 'auditLog') {
         return { create: async (args) => { pedidos.push({ modelo, op: 'create', args }); return { id: 1 }; } };
       }
@@ -733,6 +735,7 @@ test('SCRUM-1569 · 🔴 tras suprimir, el sitio pierde lo declarado y NADA MÁS
   const pedidos = [];
   const db = new Proxy({}, {
     get(_d, modelo) {
+      if (modelo === '$transaction') return async (f) => f(db); // SCRUM-2172
       if (modelo === 'auditLog') return { create: async () => ({ id: 1 }) };
       return {
         findMany: async () => [], // SCRUM-2167: los empleados se escriben fila a fila
@@ -779,6 +782,7 @@ test('SCRUM-1569d · 🔴 tras suprimir, los cinco de c.20142 se redactan y las 
   const pedidos = [];
   const db = new Proxy({}, {
     get(_d, modelo) {
+      if (modelo === '$transaction') return async (f) => f(db); // SCRUM-2172
       if (modelo === 'auditLog') return { create: async () => ({ id: 1 }) };
       return {
         findMany: async () => [], // SCRUM-2167: los empleados se escriben fila a fila
