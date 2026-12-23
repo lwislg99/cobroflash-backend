@@ -9,17 +9,15 @@ import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VFAC = 'public/dashboard/js/invoiceDetailView.js';
-const VPRE = 'public/dashboard/js/quotesDetailView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: VFAC, de: "const enviada = porWhatsApp || porCorreo;", a: "const enviada = porWhatsApp || porCorreo || st === 'paid';",
+  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "const enviada = porWhatsApp || porCorreo;", a: "const enviada = porWhatsApp || porCorreo || st === 'paid';",
     cae: 'SCRUM-2155 · factura cobrada que no consta enviada: «Enviada» NO sale hecha' },
-  { fichero: VFAC, de: "const sinEnviar = porCobrar ? 'actual' : 'pendiente';", a: "const sinEnviar = 'actual';",
+  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "const sinEnviar = porCobrar ? 'actual' : 'pendiente';", a: "const sinEnviar = 'actual';",
     cae: 'SCRUM-2155 · factura anulada: «Enviada» no es lo que toca ahora, y se dice que no hay que cobrarla' },
-  { fichero: VFAC, de: "const dineroDentro = st === 'paid' || Boolean(invoice.paidAt);", a: 'const dineroDentro = true;',
+  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "const dineroDentro = st === 'paid' || Boolean(invoice.paidAt);", a: 'const dineroDentro = true;',
     cae: 'SCRUM-2155 · factura pendiente con enlace de cobro: no se pinta ningún «Cobro»' },
-  { fichero: VPRE, de: "state: cobradoEntero ? 'done' : 'pending'", a: "state: invoices.length ? 'done' : 'pending'",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "state: cobradoEntero ? 'done' : 'pending'", a: "state: invoices.length ? 'done' : 'pending'",
     cae: 'SCRUM-2155 · presupuesto 50/50 con una mitad cobrada: ni «Cobrada» ni «Ver factura»' },
 ];
 
