@@ -57,6 +57,7 @@ const CASOS = [
   ['correo-rebotado', 'quotes-detail', presupuesto({ status: 'sent', decision: sinDecidir, correoEnviado: false, ultimoCorreo: correo('rebotado') })],
   ['correo-rebotado-y-whatsapp', 'quotes-detail', presupuesto({ status: 'sent', decision: sinDecidir, correoEnviado: true, ultimoCorreo: correo('rebotado'), waDelivery: { status: 'delivered', at: '2026-12-22T10:00:00Z' } })],
   ['correo-no-enviado', 'quotes-detail', presupuesto({ status: 'draft', decision: sinDecidir, correoEnviado: false, ultimoCorreo: correo('fallo_envio') })],
+  ['correo-no-enviado-tras-rebote', 'quotes-detail', presupuesto({ status: 'sent', decision: sinDecidir, correoEnviado: false, ultimoCorreo: correo('fallo_envio') })],
   ['correo-sin-ninguno', 'quotes-detail', presupuesto({ status: 'sent', decision: sinDecidir, correoEnviado: false, ultimoCorreo: null })],
   ['factura-sin-telefono-ni-correo', 'invoice-detail', factura({ customer: cliente({ phone: null, email: null, tieneNumeroDeContacto: false }) })],
   ['factura-cobrada-sin-enviar', 'invoice-detail', factura({ status: 'paid', paidAt: '2026-12-12T10:00:00Z', paidVia: 'transfer' })],
