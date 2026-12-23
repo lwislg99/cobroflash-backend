@@ -41,6 +41,9 @@ Mutaciones: catálogo → `tests/scrum2163b-la-hoja-dice-el-importe.test.mjs` (2
 
 **Skill UI:** cargada
 
+**GO del fundador** para subirla: «sube la pantalla del 2163», transcripción `ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`,
+uuid `a30a5044-5ad5-41c4-80e0-39153cd4a462`, 2026-12-23T21:21:11.580Z, origen humano.
+
 **Qué cambia.** La hoja «Generar factura» enseña `importeProximaFactura`. Si no llega o es `null`, sigue como estaba: el
 importe del tramo o, sin tramos, el total del presupuesto. No calcula nada, y no hay ningún texto nuevo.
 
