@@ -108,14 +108,15 @@ para no chocar con el de S2, y el guard de entrada lo pide también con el núme
 
 A9: sin fallo que generalice — el primer rojo del test era de su banco (sin la base doblada) y se repitió antes de construir.
 
-Mutaciones: catálogo → `tests/scrum2155t-correo-a-la-vista.test.mjs` (4 en `MUTACIONES_QUE_ME_TUMBAN`, las 4 caen).
+Mutaciones: catálogo → `tests/scrum2155t-correo-a-la-vista.test.mjs` (5 en `MUTACIONES_QUE_ME_TUMBAN`, las 5 caen).
 
 **Skill UI:** cargada
 
 **Qué entra.**
 - Una etiqueta junto a la de WhatsApp con el último correo: «Enviado», «Entregado», «No entregado» o «No enviado», y la
   fecha del intento. Sin correos, o con un estado desconocido, nada.
-- Si el último rebotó, debajo sale la frase firmada en SCRUM-1558 c.22575.
+- Si el último rebotó, debajo sale la frase firmada en SCRUM-1558 c.22575, salvo que el presupuesto ya esté aceptado o
+  rechazado: ahí se queda solo la etiqueta.
 - El paso «Enviada» sale hecho si algún correo salió. Si solo constan rebotes y ningún WhatsApp, no, aunque el presupuesto
   esté en «Enviado»: el paso que toca vuelve a ser enviarlo.
 - «No consta que lo hayas enviado desde YaQu» no sale en un borrador del que consta un correo que salió o rebotó.
@@ -125,7 +126,6 @@ Mutaciones: catálogo → `tests/scrum2155t-correo-a-la-vista.test.mjs` (4 en `M
 **Límites que se declaran.**
 - Un WhatsApp fallido en un presupuesto «Enviado» deja el paso «Enviada» hecho, al revés que un correo rebotado.
 - Si un correo rebota y el reintento falla antes de salir, la ficha solo recibe el último («fallo») y «Enviada» sigue hecha.
-- La frase del rebote sale siempre que el último correo rebotó, también en un presupuesto ya aceptado.
 
 **Capturas.** `node scripts/capturas-2155-fichas.mjs <carpeta>`: seis estados más, a 390 y 1280.
 

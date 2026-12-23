@@ -512,8 +512,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   // Un borrador del que consta un correo que salió o rebotó SÍ se envió desde YaQu.
   if (st === 'draft' && quote.correoEnviado !== true && !reboto) frasesSituacion.push('No consta que lo hayas enviado desde YaQu.');
   else if (llevaCuenta && !cobro.completo && cobro.pagadas.length === 1) frasesSituacion.push(`Cobrado ${fmtQuoteMoney(cobro.pagadas[0].total, cur)} de ${fmtQuoteMoney(quote.total, cur)}`);
-  // SCRUM-1558 (b) · frase firmada en c.22575.
-  if (reboto) frasesSituacion.push('El email no llegó: la dirección de tu cliente lo ha rechazado. Revisa su email o envíale el enlace por WhatsApp.');
+  // SCRUM-1558 (b) · frase firmada en c.22575. Contestado ya el presupuesto, reenviarlo no sirve de nada.
+  if (reboto && !['accepted', 'rejected'].includes(st)) frasesSituacion.push('El email no llegó: la dirección de tu cliente lo ha rechazado. Revisa su email o envíale el enlace por WhatsApp.');
   if (frasesSituacion.length) {
     const situacion = document.createElement('div');
     situacion.className = 'detail-situacion';

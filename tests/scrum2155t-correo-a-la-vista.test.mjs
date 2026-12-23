@@ -19,6 +19,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2155 · entregado y después rebotado: se avisa del último, y «Enviada» sigue hecha' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: '(quote.correoEnviado === true || trasEnviar || porWhatsApp)', a: '(trasEnviar || porWhatsApp)',
     cae: 'SCRUM-2155 · enviado por correo y aceptado desde la oficina: «Enviada» sale hecha' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "if (reboto && !['accepted', 'rejected'].includes(st))", a: 'if (reboto)',
+    cae: 'SCRUM-2155 · rebotado y ya aceptado o rechazado: queda la etiqueta, sin la frase' },
   { fichero: 'public/dashboard/js/api.js', de: "rebotado:                  { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'Correo: No entregado' },", a: "rebotado:                  { cls: 'wa-chip-sent',      glyph: '✓',  label: 'Correo: Enviado' },",
     cae: 'SCRUM-2155 · rebotado: la etiqueta y la frase firmada, y «Enviada» no se da por hecha' },
 ];
@@ -125,6 +127,13 @@ test('SCRUM-2155 · rebotado y después entregado: manda el último y no hay avi
   assert.deepEqual([f.correo, f.frases, f.enviada], [['Correo: Entregado · 22 dic'], '', 'done']);
 });
 
+test('SCRUM-2155 · rebotado y ya aceptado o rechazado: queda la etiqueta, sin la frase', async () => {
+  const reb = await trasIntentos('rebotado');
+  const aceptado = await ficha({ ...ACEPTADO_EN_OFICINA, ...reb });
+  assert.deepEqual([aceptado.correo, aceptado.frases], [['Correo: No entregado · 21 dic'], ''], '🔴 aceptado');
+  const rechazado = await ficha({ ...reb, status: 'rejected', decision: { ...PRESUPUESTO.decision, rejectedAt: '2026-12-23T10:00:00.000Z', decisionChannel: 'backoffice' } });
+  assert.deepEqual([rechazado.correo, rechazado.frases], [['Correo: No entregado · 21 dic'], ''], '🔴 rechazado');
+});
 test('SCRUM-2155 · el envío falló: «No enviado», y el borrador sigue diciendo que no consta', async () => {
   const f = await ficha({ ...(await trasIntentos('fallo_envio')), status: 'draft' });
   assert.deepEqual([f.correo, f.frases, f.enviada], [['Correo: No enviado · 21 dic'], NO_CONSTA, 'current']);
