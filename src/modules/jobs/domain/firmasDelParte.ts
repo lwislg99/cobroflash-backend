@@ -42,7 +42,7 @@ function trazoQueSePuedePintar(valor: unknown): string | null {
 }
 
 /** La fecha y la hora de un instante de firma, en la zona del negocio (`zonaDelMerchant`). */
-function fechaYHoraDeFirma(instante: Date | string, zona: string): { fecha: string; hora: string } {
+export function fechaYHoraDeFirma(instante: Date | string, zona: string): { fecha: string; hora: string } {
   const d = new Date(instante);
   const fecha = d.toLocaleDateString('es-ES', { timeZone: zona, day: 'numeric', month: 'long', year: 'numeric' });
   const hora = d.toLocaleTimeString('es-ES', { timeZone: zona, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

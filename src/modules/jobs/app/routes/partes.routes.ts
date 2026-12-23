@@ -28,7 +28,7 @@ import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; 
 import { leerDesplazamientos, leerKilometros } from '../../domain/parteRango'; // SCRUM-1488
 import { seesAllJobs, seesOnlyOwnJobs, adminOnlyParteField } from '../../../../core/http/roleCapabilities';
 import { esSuyoElTrabajo, SELECT_DUENOS, whereSuyoElTrabajo } from '../../domain/accesoAlTrabajo'; // SCRUM-992
-import { requireRole } from '../../../../core/http/authMiddleware';
+import { requireActivePlan, requireRole } from '../../../../core/http/authMiddleware';
 import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError } from '../../domain/cerrojoDelTrabajo'; // SCRUM-2013
 import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica'; // SCRUM-1994b
 import { cuentaDeGastosDelTrabajo, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-1994b
@@ -80,7 +80,9 @@ import {
 } from '../../domain/fotosDelParte'; // SCRUM-1938
 import { datosDeAlbaranDelParte, partesEnAlbaran, type DatosDeAlbaranDelParte } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { firmasParaVer } from '../../domain/firmasDelParte'; // SCRUM-1952
-import { generatePartePdf } from '../../infra/partePdf.service'; // SCRUM-1952
+import { generatePartePdf, type PartePdfParams } from '../../infra/partePdf.service'; // SCRUM-1952
+import { envioDelParteParaVer, sendParteFirmadoWhatsApp } from '../../domain/parteWhatsApp.service'; // SCRUM-1688
+import { sendFailureBody, sendSuccessBody, type SendFailureReason } from '../../../../lib/sendOutcome'; // SCRUM-1688
 
 const router = Router();
 
@@ -674,10 +676,94 @@ router.get('/:id', async (req: any, res) => {
         console.error('[GET /admin/partes/:id] firmas:', e?.message || e);
         return null;
       });
+    // SCRUM-1688 · a quién se le mandaría la copia, y si ya salió. Si no se puede leer, `null`: sin botón.
+    const envioWhatsApp = await zonaDe(req.merchantId)
+      .then((zona) => envioDelParteParaVer(req.merchantId, found.parte, zona))
+      .catch((e: any) => {
+        console.error('[GET /admin/partes/:id] envío:', e?.message || e);
+        return null;
+      });
     const [conAlbaran] = await conSuAlbaran(req, [found.parte]); // SCRUM-1695 · SCRUM-2141
-    return res.json({ ...serializeParteParaElTecnico(conAlbaran), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas });
+    return res.json({ ...serializeParteParaElTecnico(conAlbaran), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas, envioWhatsApp });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+/**
+ * SCRUM-1688 · Lo que lleva el PDF del parte, de una sola fuente: lo que descarga el profesional y lo que
+ * le llega al cliente por WhatsApp son el mismo papel. `parte` trae `clienteNombre` (`findParte`). Sólo LEE.
+ */
+async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfParams> {
+  const merchant = await prisma.merchant.findUnique({
+    where: { id: merchantId },
+    select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true },
+  });
+  const zona = zonaDelMerchant(merchant);
+  const cliente = parte.customerId === null || parte.customerId === undefined
+    ? null
+    : await prisma.customer.findFirst({ where: { id: parte.customerId, merchantId }, select: { taxId: true } });
+  // Las fotos, CON sus bytes (el GET del detalle no los manda): mismo `where` que `fotosDelParte`.
+  const fotos = await prisma.attachment.findMany({
+    where: { merchantId, entityType: 'parte', entityId: parte.id },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { data: true, mime: true, texto: true, createdAt: true },
+  });
+  let tiempo = null;
+  try {
+    tiempo = await tiempoDelParte(merchantId, parte.id, zona);
+  } catch (e: any) {
+    console.error('[PDF del parte] tramos:', e?.message || e);
+  }
+  return {
+    numero: parte.numero,
+    fecha: parte.fecha,
+    zona,
+    emisor: {
+      nombre: merchant?.legalName || merchant?.name || null,
+      nif: merchant?.taxId ?? null,
+      direccion: merchant?.address ?? null,
+      telefono: merchant?.whatsappPhone ?? null,
+      logoUrl: merchant?.logoUrl ?? null,
+    },
+    cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
+    obra: parte.obra ?? null,
+    referencia: parte.referencia ?? null,
+    tipo: parte.tipo ?? null,
+    tecnicos: Array.isArray(parte.tecnicos) ? parte.tecnicos.map((t: unknown) => String(t)) : [],
+    entrada: parte.entrada ?? null,
+    salida: parte.salida ?? null,
+    desplazamientos: parte.desplazamientos ?? null,
+    kilometros: parte.kilometros === null || parte.kilometros === undefined ? null : Number(parte.kilometros),
+    lineas: lineasParaElTecnico(Array.isArray(parte.lineas) ? parte.lineas : []),
+    notas: parte.notas ?? null,
+    tiempo,
+    fotos,
+    firmas: firmasParaVer(parte, zona),
+    contenidoHash: parte.contenidoHash ?? null,
+  };
+}
+
+// ── POST /admin/partes/:id/enviar-whatsapp — SCRUM-1688 · la copia firmada, al cliente ─────────
+//
+// MANUAL: sólo sale si alguien pulsa y confirma. Los permisos del albarán (`/:id/enviar-whatsapp`, SCRUM-47):
+// plan activo y sin rol; `findParte` deja al técnico sólo los partes de sus trabajos.
+router.post('/:id/enviar-whatsapp', requireActivePlan, async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    const parte = found.parte;
+    const r = await sendParteFirmadoWhatsApp({
+      merchantId: req.merchantId,
+      parte,
+      pdf: async () => generatePartePdf(await datosDelPdf(req.merchantId, parte)),
+    });
+    if (r.ok) return res.json(sendSuccessBody());
+    if (r.status === 200) return res.json(sendFailureBody(r.reason as SendFailureReason, { message: r.message }));
+    return res.status(r.status).json({ ok: false, error: r.reason, message: r.message });
+  } catch (err: any) {
+    console.error('[POST /admin/partes/:id/enviar-whatsapp]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });
@@ -696,53 +782,7 @@ router.get('/:id/pdf', async (req: any, res) => {
     }
     if (found.parte.estado === 'borrador') return res.status(409).json({ error: 'parte_sin_firmar' });
     const parte = found.parte;
-    const merchant = await prisma.merchant.findUnique({
-      where: { id: req.merchantId },
-      select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true },
-    });
-    const zona = zonaDelMerchant(merchant);
-    const cliente = parte.customerId === null || parte.customerId === undefined
-      ? null
-      : await prisma.customer.findFirst({ where: { id: parte.customerId, merchantId: req.merchantId }, select: { taxId: true } });
-    // Las fotos, CON sus bytes (el GET del detalle no los manda): mismo `where` que `fotosDelParte`.
-    const fotos = await prisma.attachment.findMany({
-      where: { merchantId: req.merchantId, entityType: 'parte', entityId: parte.id },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { data: true, mime: true, texto: true, createdAt: true },
-    });
-    let tiempo = null;
-    try {
-      tiempo = await tiempoDelParte(req.merchantId, parte.id, zona);
-    } catch (e: any) {
-      console.error('[GET /admin/partes/:id/pdf] tramos:', e?.message || e);
-    }
-    const buf = await generatePartePdf({
-      numero: parte.numero,
-      fecha: parte.fecha,
-      zona,
-      emisor: {
-        nombre: merchant?.legalName || merchant?.name || null,
-        nif: merchant?.taxId ?? null,
-        direccion: merchant?.address ?? null,
-        telefono: merchant?.whatsappPhone ?? null,
-        logoUrl: merchant?.logoUrl ?? null,
-      },
-      cliente: { nombre: parte.clienteNombre ?? null, nif: cliente?.taxId ?? null },
-      obra: parte.obra ?? null,
-      referencia: parte.referencia ?? null,
-      tipo: parte.tipo ?? null,
-      tecnicos: Array.isArray(parte.tecnicos) ? parte.tecnicos.map((t: unknown) => String(t)) : [],
-      entrada: parte.entrada ?? null,
-      salida: parte.salida ?? null,
-      desplazamientos: parte.desplazamientos ?? null,
-      kilometros: parte.kilometros === null || parte.kilometros === undefined ? null : Number(parte.kilometros),
-      lineas: lineasParaElTecnico(Array.isArray(parte.lineas) ? parte.lineas : []),
-      notas: parte.notas ?? null,
-      tiempo,
-      fotos,
-      firmas: firmasParaVer(parte, zona),
-      contenidoHash: parte.contenidoHash ?? null,
-    });
+    const buf = await generatePartePdf(await datosDelPdf(req.merchantId, parte));
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${String(parte.numero).replace(/[^\w.-]/g, '_')}.pdf"`);
     res.setHeader('Cache-Control', 'private, no-store');

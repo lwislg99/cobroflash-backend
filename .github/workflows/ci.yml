@@ -902,6 +902,13 @@ jobs:
     # el 43 % (16 % → 52 %). La otra mitad de `main` es el `cancel-in-progress` de arriba, que es
     # una decisión de COSTE del fundador, tomada el 21-sep (SCRUM-935b): el `concurrency` de arriba ya no cancela en `main`.
     timeout-minutes: 30
+    # SCRUM-2069e · En un PR, dos carriles por parte (run par, run impar): los lentos no llenan los 20 runners y los
+    # obligatorios encuentran sitio. En `main` cada run es su propio grupo: no espera a nadie.
+    # 🔴 `queue: max` NO se quita: sin él GitHub guarda un solo pendiente y CANCELA al anterior (tope: 100).
+    # Precio y cómo se deshace: `docs/master/SCRUM-2069.md`. Lo fija `tests/scrum2069e-carriles-de-los-lentos.test.mjs`.
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && format('lento-meta-{0}-{1}', matrix.parte, (endsWith(github.run_number, '0') || endsWith(github.run_number, '2') || endsWith(github.run_number, '4') || endsWith(github.run_number, '6') || endsWith(github.run_number, '8')) && 'a' || 'b') || format('lento-meta-{0}-run-{1}', matrix.parte, github.run_id) }}
+      queue: max
 
     steps:
       # ── SCRUM-765 · ESTE JOB CORRE LOS MISMOS GUARDS QUE LA TANDA, Y NECESITA SU MISMO ÁRBOL ──
@@ -1122,6 +1129,10 @@ jobs:
     # era de 15 min). Dos pasadas con la pared entera son 48 min, y con 45 el job moriría sin
     # veredicto ANTES de que la pared hablara. Quedan ~12 min para el montaje (~4) y la repesca.
     timeout-minutes: 60
+    # SCRUM-2069e · En un PR, tres carriles, por la última cifra del número de run. Lo mismo que en `meta-mutaciones`.
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && format('lento-trinquete-{0}', (endsWith(github.run_number, '0') || endsWith(github.run_number, '1') || endsWith(github.run_number, '2') || endsWith(github.run_number, '3')) && 'a' || (endsWith(github.run_number, '4') || endsWith(github.run_number, '5') || endsWith(github.run_number, '6')) && 'b' || 'c') || format('lento-trinquete-run-{0}', github.run_id) }}
+      queue: max
 
     services:
       postgres:

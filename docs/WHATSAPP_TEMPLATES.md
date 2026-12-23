@@ -358,7 +358,9 @@ Copia **firmada** del albarán al cliente, con el PDF en la cabecera.
   👍 (leído el 13-dic-2026); el webhook lo reconoce igual.
 - **Pie (footer):** `Enviado con YaQu` (leído en Meta por MCP el 13-dic-2026).
 - **Código que lo envía:** `src/modules/jobs/domain/albaranWhatsApp.service.ts`
-  (también la nombran `jobs/app/routes/albaranes.routes.ts` y el webhook entrante).
+  (también la nombran `jobs/app/routes/albaranes.routes.ts` y el webhook entrante), y
+  `src/modules/jobs/domain/parteWhatsApp.service.ts` para el **parte** firmado (SCRUM-1688): el número
+  es el del parte (PT-…).
 
 > ⚠️ **El TEXTO exacto no se transcribe aquí.** Está aprobado en Meta y es del fundador
 > (regla 30); esta sección documenta la ESTRUCTURA, que es lo que el código puede afirmar.

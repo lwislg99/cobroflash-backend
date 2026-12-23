@@ -66,6 +66,13 @@ export const SEND_ENDPOINTS_DECLARED: ReadonlyArray<SendEndpointDeclaration> = [
   },
   {
     method: 'POST',
+    path: '/admin/partes/:id/enviar-whatsapp',
+    shape: { kind: 'top-level' },
+    channel: 'whatsapp',
+    reason: 'sendSuccessBody/sendFailureBody directo (partes.routes.ts, SCRUM-1688)',
+  },
+  {
+    method: 'POST',
     path: '/admin/invoices/:id/resend-whatsapp',
     shape: { kind: 'top-level' },
     channel: 'whatsapp',

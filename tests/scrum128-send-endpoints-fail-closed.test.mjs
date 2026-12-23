@@ -139,11 +139,12 @@ test('SCRUM-128: los 9 endpoints con contrato de sendOutcome.ts están TODOS dec
   assert.equal(
     // 9 → 10 (SCRUM-1318): entra `POST /admin/team/:id/resend`, que sale de la lista de aparcadas
     // con el contrato que le dio SCRUM-131. Mismo commit que la mueve.
-    SEND_ENDPOINTS_DECLARED.length, 10,
-    `\n\n🔴 SEND_ENDPOINTS_DECLARED tiene ${SEND_ENDPOINTS_DECLARED.length} entradas, se esperaban 10 ` +
+    // 10 → 11 (SCRUM-1688): entra `POST /admin/partes/:id/enviar-whatsapp`, con el contrato de sendOutcome.
+    SEND_ENDPOINTS_DECLARED.length, 11,
+    `\n\n🔴 SEND_ENDPOINTS_DECLARED tiene ${SEND_ENDPOINTS_DECLARED.length} entradas, se esperaban 11 ` +
       `(8 de los 9 endpoints con contrato de cuerpo de SCRUM-126 — el 9º, el fire-and-forget de ` +
-      `quotes.routes.ts:568, no tiene contrato que declarar —, más /admin/soporte de SCRUM-406 y ` +
-      `/admin/team/:id/resend de SCRUM-1318). Si añadiste un endpoint de envío ` +
+      `quotes.routes.ts:568, no tiene contrato que declarar —, más /admin/soporte de SCRUM-406, ` +
+      `/admin/team/:id/resend de SCRUM-1318 y /admin/partes/:id/enviar-whatsapp de SCRUM-1688). Si añadiste un endpoint de envío ` +
       `NUEVO, este número sube a propósito: actualízalo aquí mismo, en el mismo commit.\n`,
   );
 });

@@ -60,7 +60,9 @@ const RUTAS = path.join(RAIZ, 'src', 'modules', 'jobs', 'app', 'routes', 'partes
 // SCRUM-1952 (4-dic-2026) suma UNA, GET /:id/pdf: decidido (orquestador, uso nº53 de SCRUM-1656), NO es de
 // admin — el técnico enseña o manda el parte firmado de SU obra, como el PDF del albarán — y va por
 // `findParte`. Veinte (las dos llegaron a la vez sobre dieciocho; se juntaron en el merge del 8-dic).
-const HANDLERS_ESPERADOS = 20;
+// SCRUM-1688 (23-dic-2026) suma UNA, POST /:id/enviar-whatsapp: los permisos del albarán (encargo del
+// orquestador), sin rol y por `findParte`: el técnico, sólo los partes de SUS trabajos. Veintiuna.
+const HANDLERS_ESPERADOS = 21;
 
 function censo() {
   const src = fs.readFileSync(RUTAS, 'utf8');
