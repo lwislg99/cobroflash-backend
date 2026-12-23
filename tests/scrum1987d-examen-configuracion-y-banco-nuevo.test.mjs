@@ -16,6 +16,12 @@ import { CASOS, construir, nifValido } from '../scripts/examen-ticket/casos.mjs'
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'scripts/examen-ticket/examen.mjs',
+    de: 'if (hilos) cuerpo.options.num_thread = hilos;',
+    a: '',
+    cae: 'cada ajuste cambia solo lo suyo',
+  },
+  {
+    fichero: 'scripts/examen-ticket/examen.mjs',
     de: "if (real.getUTCMonth() !== Number(m[2]) - 1) return s;",
     a: '',
     cae: 'lo que se copia lo convierte el código',
@@ -81,6 +87,7 @@ test('SCRUM-1987d · sin pedir nada, el cuerpo es el de siempre; cada ajuste cam
   assert.deepEqual(base, { model: 'm:1', prompt: PREGUNTAS.v1, images: ['QUJD'], stream: false, format: 'json', options: { temperature: 0 } });
   assert.deepEqual(cuerpoDePregunta('m:1', 'QUJD', { ctx: 8192 }), { ...base, options: { temperature: 0, num_ctx: 8192 } });
   assert.deepEqual(cuerpoDePregunta('m:1', 'QUJD', { maxSalida: 900 }), { ...base, options: { temperature: 0, num_predict: 900 } });
+  assert.deepEqual(cuerpoDePregunta('m:1', 'QUJD', { hilos: 3 }), { ...base, options: { temperature: 0, num_thread: 3 } });
   assert.notEqual(PREGUNTAS.v2, PREGUNTAS.v1);
   assert.deepEqual(cuerpoDePregunta('m:1', 'QUJD', { pregunta: 'v2' }), { ...base, prompt: PREGUNTAS.v2 });
   const sr = cuerpoDePregunta('m:1', 'QUJD', { sinRazonar: true });

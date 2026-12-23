@@ -15,7 +15,7 @@
 //   … --maquina --modelo <nombre> [--think true|false]        (SCRUM-1987c)
 //        Solo ese modelo (los demás no reciben nada) y descargado al acabar. `--think` lo pasa en cada pregunta; sin
 //        él, el modo por defecto del modelo. Cada caso deja su tiempo y los campos que falla en --salida.
-//   … --maquina --modelo <nombre> [--sin-razonar] [--ctx N] [--max-salida N] [--pregunta v1…v6]        (SCRUM-1987d)
+//   … --maquina --modelo <nombre> [--sin-razonar] [--ctx N] [--max-salida N] [--hilos N (por defecto 3)] [--pregunta v1…v6]        (SCRUM-1987d)
 //        Un ajuste cada uno; sin ninguno, la pregunta es la de siempre. --sin-razonar es SOLO para qwen3-vl.
 //   … [--banco <dir>] [--solo caso-07,caso-15]
 //        Otro banco (pintar.mjs --semilla), o solo unos casos: entonces la población es la de esos casos, y lo dice.
@@ -206,13 +206,14 @@ async function ollama(servidor, ruta, cuerpo, ms) {
 const extraerJson = (s) => { const m = String(s || '').match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null; } catch { return null; } };
 
 /** SCRUM-1987c · El cuerpo de UNA pregunta. `think` va SOLO si se pide (booleano); sin él, decide el modelo. */
-export function cuerpoDePregunta(modelo, imagenB64, { think, sinRazonar, ctx, maxSalida, pregunta = 'v1' } = {}) {
+export function cuerpoDePregunta(modelo, imagenB64, { think, sinRazonar, ctx, maxSalida, hilos, pregunta = 'v1' } = {}) {
   const texto = PREGUNTAS[pregunta];
   if (!texto) throw new Error(`no hay pregunta «${pregunta}» (hay: ${Object.keys(PREGUNTAS).join(', ')})`);
   const cuerpo = { model: modelo, prompt: texto, images: [imagenB64], stream: false, format: 'json', options: { temperature: 0 } };
   if (typeof think === 'boolean') cuerpo.think = think;
   if (ctx) cuerpo.options.num_ctx = ctx;
   if (maxSalida) cuerpo.options.num_predict = maxSalida;
+  if (hilos) cuerpo.options.num_thread = hilos;
   if (sinRazonar) {
     // La plantilla de qwen3-vl en Ollama abre `<think>` siempre, y `think: false` solo esconde lo pensado (medido el
     // 23-dic: 24 de 24 tickets con razonamiento). En crudo la escribimos nosotros, con el bloque ya cerrado.
@@ -300,6 +301,8 @@ export async function medirMaquina(banco, { sonda = true, modelo = null, think, 
 }
 
 // ── CLI ───────────────────────────────────────────────────────────────────────────────────────────────────────
+/** Hilos de procesador por defecto: 3 de 8. Es el ordenador en el que trabaja el fundador, y con todos se quedaba al 100 %. */
+const HILOS = 3;
 async function main(argv) {
   const arg = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : null; };
   const dirBanco = arg('--banco');
@@ -331,6 +334,7 @@ async function main(argv) {
     const m = await medirMaquina(banco, {
       sonda: !argv.includes('--sin-sonda'), modelo: arg('--modelo'), think: thinkArg === null ? undefined : thinkArg === 'true',
       lectura: {
+        hilos: Number(arg('--hilos') ?? HILOS),
         ...(argv.includes('--sin-razonar') ? { sinRazonar: true } : {}), ...(arg('--ctx') ? { ctx: Number(arg('--ctx')) } : {}),
         ...(arg('--max-salida') ? { maxSalida: Number(arg('--max-salida')) } : {}), pregunta: arg('--pregunta') ?? 'v1',
       },
