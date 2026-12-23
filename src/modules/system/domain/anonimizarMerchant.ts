@@ -69,6 +69,9 @@ export const CAMPOS_PERSONALES: Readonly<Record<string, readonly string[]>> = Ob
   // al SITIO, no el nombre de una persona». El fundador decidió lo contrario («ok decidimos que sí»,
   // SCRUM-1569 c.20142): «Piso 3ºB» es media dirección. SE ANONIMIZA.
   customerSite: ['phone', 'contactName', 'name'],
+  // SCRUM-2151 · la clave de IA de la empresa, cifrada. Es una credencial suya: redactada ya no descifra, y la
+  // conexión se apaga (`clave_ilegible`).
+  conexionIa: ['claveCifrada'],
   // SCRUM-529 · `whatsapp_messages.to_phone` guarda el NÚMERO al que se mandó cada WhatsApp: el
   // teléfono del cliente, fuera de `customers`. Sin esta línea se redacta `customer.phone` y el
   // mismo número queda en claro una tabla más allá.

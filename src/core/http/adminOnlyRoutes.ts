@@ -149,6 +149,7 @@ export const ADMIN_ONLY_ROUTES: ReadonlyArray<{ method: string; path: string; bo
   { method: 'GET', path: '/admin/reports/vat' },
   { method: 'GET', path: '/admin/reports/pl' },
   { method: 'GET', path: '/admin/reports/x2' },
+  { method: 'GET', path: '/admin/conexion-ia' }, // SCRUM-2151: la clave de IA de la empresa
   // Borrado DURO del cliente y su historial (D2 del fundador; AA1.4 stop condition).
   { method: 'DELETE', path: '/admin/customers/999999' },
 

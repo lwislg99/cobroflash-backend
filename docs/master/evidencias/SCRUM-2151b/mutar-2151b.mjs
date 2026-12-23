@@ -19,7 +19,7 @@ const CASOS = [
   ['el técnico entra', 'dist/app.js', "'/admin/conexion-ia', (0, authMiddleware_1.requireRole)('admin'), ", "'/admin/conexion-ia', ", 'conectar, ver y quitar'],
   ['la vista lleva la clave', 'dist/core/conexiones/iaDeLaEmpresa.js', 'return { conectada: true, ', 'return { conectada: true, c: fila.claveCifrada, ', 'conectar, ver y quitar'],
   ['el borrado la deja', 'dist/modules/system/domain/borradoMerchant.js', "'conexionIa', 'usoIa',", '', 'borrar o suprimir'],
-  ['la supresión la deja', 'dist/modules/system/domain/supresionMerchant.service.js', 'for (const modelo of BORRADO_ENTERO)', 'for (const modelo of [])', 'borrar o suprimir'],
+  ['la supresión la deja', 'dist/modules/system/domain/anonimizarMerchant.js', "conexionIa: ['claveCifrada'],", '', 'borrar o suprimir'],
   ['la copia la vuelca', 'scripts/backup-dump.mjs', 'if (t in TABLAS_SIN_FILAS) { out.tables[t] = []; continue; }', '', 'la copia de verdad'],
 ];
 

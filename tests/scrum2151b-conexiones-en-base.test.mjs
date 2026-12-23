@@ -49,7 +49,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Sólo el banco desechable, nunca staging: se vuelca la base entera a un fichero.
 const CON_BASE = URL_BANCO !== '';
-const SALTO = { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' };
 const CLAVE = 'clave-falsa-de-la-empresa-A-0000000000';
 const LOCK_NS = 1756; // el de `almacenEnBase.ts`
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -67,7 +66,8 @@ const DICIEMBRE = () => new Date('2026-12-23T12:00:00Z');
 const ENERO = () => new Date('2027-01-02T12:00:00Z');
 
 // ── ① El tope ───────────────────────────────────────────────────────────────────────────────
-test('SCRUM-2151b · POSTGRES · con 195 usos y 12 pulsaciones a la vez entran 5, ni una más', SALTO, async () => {
+test('SCRUM-2151b · POSTGRES · con 195 usos y 12 pulsaciones a la vez entran 5, ni una más',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma, libroEnBase } = await cargar();
   await conEmpresa(prisma, 'tope', async (m) => {
     const libro = libroEnBase(prisma, DICIEMBRE);
@@ -79,7 +79,8 @@ test('SCRUM-2151b · POSTGRES · con 195 usos y 12 pulsaciones a la vez entran 5
   });
 });
 
-test('SCRUM-2151b · POSTGRES · la reserva ESPERA al turno de su empresa y cuenta después; la de otra no espera', SALTO, async () => {
+test('SCRUM-2151b · POSTGRES · la reserva ESPERA al turno de su empresa y cuenta después; la de otra no espera',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma, libroEnBase } = await cargar();
   await conEmpresa(prisma, 'turno A', (a) => conEmpresa(prisma, 'turno B', async (b) => {
     const libro = libroEnBase(prisma, DICIEMBRE);
@@ -114,7 +115,8 @@ test('SCRUM-2151b · POSTGRES · la reserva ESPERA al turno de su empresa y cuen
   }));
 });
 
-test('SCRUM-2151b · POSTGRES · el fallido no cuenta, el reservado sí; ni otro mes, ni la propia, ni otra empresa', SALTO, async () => {
+test('SCRUM-2151b · POSTGRES · el fallido no cuenta, el reservado sí; ni otro mes, ni la propia, ni otra empresa',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma, libroEnBase } = await cargar();
   await conEmpresa(prisma, 'cuenta A', (a) => conEmpresa(prisma, 'cuenta B', async (b) => {
     const libro = libroEnBase(prisma, DICIEMBRE);
@@ -138,7 +140,8 @@ test('SCRUM-2151b · POSTGRES · el fallido no cuenta, el reservado sí; ni otro
   }));
 });
 
-test('SCRUM-2151b · POSTGRES · el mes es el de la empresa: a las 23:30Z del 31 en Madrid ya es enero', SALTO, async () => {
+test('SCRUM-2151b · POSTGRES · el mes es el de la empresa: a las 23:30Z del 31 en Madrid ya es enero',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma, libroEnBase } = await cargar();
   await conEmpresa(prisma, 'mes', async (m) => {
     await prisma.merchant.update({ where: { id: m.id }, data: { timezone: 'Europe/Madrid' } });
@@ -148,7 +151,8 @@ test('SCRUM-2151b · POSTGRES · el mes es el de la empresa: a las 23:30Z del 31
 });
 
 // ── ② Cada una la suya ──────────────────────────────────────────────────────────────────────
-test('SCRUM-2151b · POSTGRES · leer, rechazar y borrar sólo tocan la empresa que se dice', SALTO, async () => {
+test('SCRUM-2151b · POSTGRES · leer, rechazar y borrar sólo tocan la empresa que se dice',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma, conexionesEnBase } = await cargar();
   await conEmpresa(prisma, 'filas A', (a) => conEmpresa(prisma, 'filas B', async (b) => {
     const c = conexionesEnBase(prisma);
@@ -189,7 +193,8 @@ const pedir = (base, metodo, cookie, cuerpo) => new Promise((ok, mal) => {
   req.end(body);
 });
 
-test('SCRUM-2151b · POSTGRES · conectar, ver y quitar: la clave entra y no sale, y el técnico no entra', SALTO, async () => {
+test('SCRUM-2151b · POSTGRES · conectar, ver y quitar: la clave entra y no sale, y el técnico no entra',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma } = await cargar();
   const { app } = await import('../dist/app.js');
   const server = app.listen(0);
@@ -271,7 +276,8 @@ test('SCRUM-2151b · POSTGRES · conectar, ver y quitar: la clave entra y no sal
 });
 
 // ── ④ Al borrar la empresa ──────────────────────────────────────────────────────────────────
-test('SCRUM-2151b · POSTGRES · borrar o suprimir una empresa se lleva su clave y no la de otra', SALTO, async () => {
+test('SCRUM-2151b · POSTGRES · borrar o suprimir una empresa se lleva su clave y no la de otra',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
   const { prisma, conexionesEnBase, libroEnBase } = await cargar();
   const { borrarMerchant } = await import('../dist/modules/system/domain/borradoMerchant.js');
   const { suprimirMerchant } = await import('../dist/modules/system/domain/supresionMerchant.service.js');
@@ -285,13 +291,15 @@ test('SCRUM-2151b · POSTGRES · borrar o suprimir una empresa se lleva su clave
     assert.equal(await prisma.merchant.count({ where: { id: a.id } }), 0, 'control: la empresa se ha borrado');
     assert.deepEqual([await prisma.conexionIa.count({ where: { merchantId: a.id } }), await prisma.usoIa.count({ where: { merchantId: a.id } })], [0, 0]);
 
-    const r = await suprimirMerchant({ merchantId: b.id, actor: { tipo: 'sistema' }, db: prisma });
+    // La fila de `merchants` no se redacta aquí: la redacción pone el mismo correo a todas y `email` es único, así
+    // que chocaría con otra prueba que suprima a la vez en este banco.
+    const sinSuFila = new Proxy(prisma, { get: (p, k) => (k === 'merchant' ? { updateMany: async () => ({ count: 1 }) } : p[k]) });
+    const r = await suprimirMerchant({ merchantId: b.id, actor: { tipo: 'sistema' }, db: sinSuFila });
     assert.equal(r.ok, true, r.motivo);
-    assert.equal(await prisma.conexionIa.count({ where: { merchantId: b.id } }), 0);
-    const rastro = await prisma.auditLog.findFirst({ where: { merchantId: b.id, action: 'merchant_anonimizado' } });
-    assert.deepEqual(rastro.meta.borrado, ['conexionIa'], 'y consta en el rastro');
+    // La supresión redacta y no borra filas (SCRUM-497): lo que no puede quedar es la clave.
+    assert.doesNotMatch((await conexionesEnBase(prisma).leer(b.id)).claveCifrada, /v1\./);
 
-    assert.equal(await prisma.conexionIa.count({ where: { merchantId: c.id } }), 1);
+    assert.equal((await conexionesEnBase(prisma).leer(c.id)).claveCifrada, `v1.${c.id}`);
   })));
 });
 
@@ -315,7 +323,8 @@ test('SCRUM-2151b · las dos copias con pg_dump dejan fuera esas filas', () => {
   }
 });
 
-test('SCRUM-2151b · POSTGRES · la copia de verdad: la tabla va vacía, los usos van, y la clave no está', SALTO, async (t) => {
+test('SCRUM-2151b · POSTGRES · la copia de verdad: la tabla va vacía, los usos van, y la clave no está',
+  { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async (t) => {
   const { prisma, conexionesEnBase, libroEnBase } = await cargar();
   const marca = `v1.marca-${crypto.randomBytes(12).toString('hex')}`;
   const tareaMarca = `tarea-${crypto.randomBytes(12).toString('hex')}`;

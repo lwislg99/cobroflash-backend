@@ -63,8 +63,8 @@ SCRUM-2151 c.24142.
 - **El tope de 200 al mes** se cuenta y se apunta bajo un turno por empresa (`pg_advisory_xact_lock`, 1756). Cuentan `ok` y
   `reservado`; un `fallo`, no. El mes es el de la zona horaria de la empresa.
 - `GET`, `PUT` y `DELETE /admin/conexion-ia`, sólo para el administrador. La empresa sale de la sesión.
-- **Al borrar la empresa** se van las dos tablas. Al **suprimirla** (RGPD), que redacta y no borra, la conexión se borra
-  entera y queda dicho en el rastro; los usos se quedan, porque no llevan datos de nadie.
+- **Al borrar la empresa** se van las dos tablas. Al **suprimirla** (RGPD), que redacta y no borra filas, se
+  redacta la clave: ya no descifra y la conexión se apaga. Los usos se quedan, porque no llevan datos de nadie.
 
 ## La clave cifrada no sale de la base
 
@@ -83,6 +83,8 @@ Medido antes de arreglarlo: salía por dos sitios que nadie habría tocado.
 - La prueba contra Postgres cayó una vez al repetirla y no se guardó el detalle: la causa de esa caída NO está probada.
   Sí se reprodujo aparte un fallo que encaja: con las conexiones ocupadas más de 2 s, la reserva moría con P2028 aunque
   quedara tope. Ahora espera hasta 10 s.
+- **Defecto anterior, visto de paso y sin tocar:** la supresión (RGPD) escribe el mismo texto en `merchants.email`, que es
+  único. La segunda empresa que se suprimiera daría 500. Está apagada (`MERCHANT_DELETE_ENABLED`), sin víctima hoy.
 - Un uso que se queda en `reservado` porque el servidor se cae a mitad sigue contando ese mes. Es a favor del tope y no hay
   barrido que lo suelte.
 
