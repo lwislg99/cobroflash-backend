@@ -14,6 +14,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { parseBDSegura } from '../scripts/_db-guard.mjs';
 import { withMerchant } from './_merchant-fixture.mjs';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const URL_BANCO = process.env.LIBRO_PG_URL || '';
 if (URL_BANCO) {
@@ -28,30 +29,31 @@ const CON_BASE = URL_BANCO !== '';
 const { prisma } = await import('../dist/core/db/prisma.js');
 after(async () => { if (CON_BASE) await prisma.$disconnect(); });
 
+// El catálogo juzga SIN base: cada mutación nombra un caso que corre sin ella. El caso con base también cae con las cuatro del recorte y del móvil.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/search/app/routes/search.routes.ts',
     de: 'AND: soloSusTrabajos,',
     a: 'AND: undefined,',
-    cae: 'SCRUM-2027 · 🔴 CON BASE: el admin encuentra por concepto, parte, gasto, trabajo y teléfono; el Técnico, sólo lo de sus obras; otro negocio, nada', // sin el recorte, el Técnico encuentra los trabajos de sus compañeros
+    cae: 'SCRUM-2027 · 🔴 las consultas de trabajos, partes y gastos llevan el recorte del Técnico, el admin no lleva ninguno, y el móvil se pregunta en su columna', // sin el recorte, el Técnico encuentra los trabajos de sus compañeros
   },
   {
     fichero: 'src/modules/search/app/routes/search.routes.ts',
     de: 'AND: soloSusPartes,',
     a: 'AND: undefined,',
-    cae: 'SCRUM-2027 · 🔴 CON BASE: el admin encuentra por concepto, parte, gasto, trabajo y teléfono; el Técnico, sólo lo de sus obras; otro negocio, nada', // sin el recorte, el Técnico encuentra los partes de sus compañeros
+    cae: 'SCRUM-2027 · 🔴 las consultas de trabajos, partes y gastos llevan el recorte del Técnico, el admin no lleva ninguno, y el móvil se pregunta en su columna', // sin el recorte, el Técnico encuentra los partes de sus compañeros
   },
   {
     fichero: 'src/modules/search/app/routes/search.routes.ts',
     de: 'AND: soloSusGastos,',
     a: 'AND: undefined,',
-    cae: 'SCRUM-2027 · 🔴 CON BASE: el admin encuentra por concepto, parte, gasto, trabajo y teléfono; el Técnico, sólo lo de sus obras; otro negocio, nada', // sin el recorte, el Técnico encuentra los gastos de sus compañeros, con su importe
+    cae: 'SCRUM-2027 · 🔴 las consultas de trabajos, partes y gastos llevan el recorte del Técnico, el admin no lleva ninguno, y el móvil se pregunta en su columna', // sin el recorte, el Técnico encuentra los gastos de sus compañeros, con su importe
   },
   {
     fichero: 'src/modules/search/domain/terminoBuscado.ts',
     de: "{ mobile: { contains: trozo, mode: 'insensitive' as const } },",
     a: "{ phone: { contains: trozo, mode: 'insensitive' as const } },",
-    cae: 'SCRUM-2027 · 🔴 CON BASE: el admin encuentra por concepto, parte, gasto, trabajo y teléfono; el Técnico, sólo lo de sus obras; otro negocio, nada', // el móvil del cliente vuelve a no encontrarse
+    cae: 'SCRUM-2027 · 🔴 las consultas de trabajos, partes y gastos llevan el recorte del Técnico, el admin no lleva ninguno, y el móvil se pregunta en su columna', // el móvil del cliente vuelve a no encontrarse
   },
   {
     fichero: 'src/modules/search/domain/terminoBuscado.ts',
@@ -119,6 +121,58 @@ test('SCRUM-2027 · los partes se leen por tandas: salen todos los que casan, de
     assert.deepEqual(await partesPorConcepto(7, 'cemento'), []);
   } finally {
     prisma.parteTrabajo.findMany = original;
+  }
+});
+
+test('SCRUM-2027 · 🔴 las consultas de trabajos, partes y gastos llevan el recorte del Técnico, el admin no lleva ninguno, y el móvil se pregunta en su columna', async () => {
+  const router = (await import('../dist/modules/search/app/routes/search.routes.js')).default.default;
+  const ruta = router.stack.find((l) => l.route?.path === '/' && l.route.methods.get)?.route;
+  assert.ok(ruta, '🔴 CIEGO: no encuentro GET / en el router de la búsqueda');
+  const TABLAS = ['customer', 'quote', 'invoice', 'job', 'parteTrabajo', 'expense', 'albaran', 'albaranLineaFacturada'];
+
+  /** Las consultas que hace la ruta para esa sesión. La Técnica 5 tiene un trabajo, el 900, abierto por el presupuesto 101. */
+  const consultasDe = async (sesion) => {
+    const consultas = [];
+    const originales = TABLAS.map((t) => prisma[t].findMany);
+    const [sql, negocio] = [prisma.$queryRaw, prisma.merchant.findUnique];
+    prisma.$queryRaw = async () => [];
+    prisma.merchant.findUnique = async () => ({ timezone: null });
+    for (const t of TABLAS) {
+      prisma[t].findMany = async ({ where, take }) => {
+        consultas.push({ tabla: t, where });
+        return t === 'job' && take === undefined ? [{ id: 900, quoteId: 101 }] : []; // sin `take`: las puertas leen SUS trabajos
+      };
+    }
+    let estado = 200;
+    const res = { status(c) { estado = c; return res; }, json() { return res; } };
+    try {
+      await ruta.stack[ruta.stack.length - 1].handle(reqDeSesion({ merchantId: 7, query: { q: '012 345 678' }, ...sesion }), res);
+    } finally {
+      TABLAS.forEach((t, i) => { prisma[t].findMany = originales[i]; });
+      prisma.$queryRaw = sql;
+      prisma.merchant.findUnique = negocio;
+    }
+    assert.equal(estado, 200);
+    for (const c of consultas) assert.equal(c.where.merchantId, 7, `🔴 una consulta de ${c.tabla} sin el negocio (regla 2)`);
+    // La que da los resultados de un grupo es la que declara `AND`, valga lo que valga.
+    const and = (t) => {
+      const suyas = consultas.filter((c) => c.tabla === t && 'AND' in c.where);
+      assert.equal(suyas.length, 1, `🔴 CIEGO: ${suyas.length} consultas de resultados en ${t}`);
+      return suyas[0].where.AND;
+    };
+    return { and, clientes: consultas.filter((c) => c.tabla === 'customer') };
+  };
+
+  const tecnica = await consultasDe({ rol: 'tecnico', teamMemberId: 5 });
+  assert.deepEqual(tecnica.and('job'), [{ OR: [{ operarioId: 5 }, { assignedUserId: 5 }, { assignees: { some: { teamMemberId: 5 } } }] }], '🔴 la Técnica encuentra trabajos de sus compañeros');
+  assert.deepEqual(tecnica.and('parteTrabajo'), [{ jobId: { in: [900] } }], '🔴 la Técnica encuentra partes de sus compañeros');
+  assert.deepEqual(tecnica.and('expense'), [{ OR: [{ jobId: { in: [900] } }, { quoteId: { in: [101] } }, { quote: { jobId: { in: [900] } } }] }], '🔴 la Técnica encuentra gastos de sus compañeros, con su importe');
+
+  const admin = await consultasDe({ rol: 'admin', teamMemberId: null });
+  for (const t of ['job', 'parteTrabajo', 'expense']) assert.equal(admin.and(t), undefined, `🔴 al admin se le recortan los resultados de ${t}`);
+  assert.equal(admin.clientes.length, 2, 'población: los clientes que salen y los que dan sus trabajos y partes');
+  for (const { where } of admin.clientes) {
+    assert.ok(where.OR.some((o) => o.mobile?.contains === '012345678'), '🔴 el móvil del cliente no se busca');
   }
 });
 

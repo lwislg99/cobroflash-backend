@@ -314,14 +314,18 @@ test('SCRUM-1489 · el admin no añade NADA a sus consultas, y la del negocio si
   consultas.length = 0;
   await buscar('ajeno', ADMIN);
   // SCRUM-2027 · seis grupos; `customer` dos veces: los que salen y los que dan sus trabajos y partes.
-  assert.deepEqual(consultas.map((c) => c.tabla).sort(), ['customer', 'customer', 'expense', 'invoice', 'job', 'parteTrabajo', 'quote'], '🔴 el admin hace consultas de más: la puerta le está recortando');
+  // `parteTrabajo` dos veces: los que salen y la que lee el texto de sus líneas (los partes por concepto).
+  assert.deepEqual(consultas.map((c) => c.tabla).sort(), ['customer', 'customer', 'expense', 'invoice', 'job', 'parteTrabajo', 'parteTrabajo', 'quote'], '🔴 el admin hace consultas de más: la puerta le está recortando');
   for (const c of consultas) {
     assert.equal(c.where.merchantId, NEGOCIO, `🔴 la consulta de ${c.tabla} no lleva el negocio de la sesión`);
     assert.equal(c.where.AND, undefined, `🔴 la consulta de ${c.tabla} del admin lleva un recorte`);
   }
   consultas.length = 0;
   await buscar('ajeno', TECNICA);
-  assert.ok(consultas.length > 7, 'población: la Técnica sí pasa por las puertas');
+  assert.ok(consultas.length > 8, 'población: la Técnica sí pasa por las puertas');
+  // SCRUM-2027 · la que lee el texto de las líneas mira todo el negocio: la que da los resultados la cruza con SUS trabajos.
+  const susPartes = consultas.filter((c) => c.tabla === 'parteTrabajo' && c.where.OR);
+  assert.deepEqual(susPartes.map((c) => c.where.AND), [[{ jobId: { in: [900] } }]], '🔴 la Técnica encuentra partes de trabajos que no son suyos');
   for (const c of consultas) assert.equal(c.where.merchantId, NEGOCIO, `🔴 una consulta de ${c.tabla} sin el negocio de la sesión`);
 });
 

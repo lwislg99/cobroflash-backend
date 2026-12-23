@@ -31,6 +31,9 @@ vive en `mobile`, y escrito con espacios o con el +34 tampoco casaba.
 - Los conceptos viven en JSON y Prisma no busca texto dentro de una lista. Los de los presupuestos van con SQL parametrizado y el negocio
   dentro. Los de los partes, con consultas de Prisma por tandas de 500 y el filtro en código: SCRUM-1488 rechaza el SQL en crudo sobre su
   tabla, también para leer. Se mira solo el texto de la línea; buscar una cifra no delata un precio.
+- Medido el 23-dic en un Postgres 127.0.0.1 desechable: el SQL y el código dan los mismos ids en el mismo orden (30 búsquedas, 12.000
+  partes en un negocio y 50 en otro). Coste por búsqueda: 0,2-0,4 s con 12.000 partes (el SQL, 0,03 s) y 1-3 ms con 50. En una base con
+  idioma «C» el SQL no encuentra «BAÑERA» buscando «bañera», porque su `lower()` no baja la Ñ; el código sí. Presupuestos sigue con SQL.
 - **Quién ve qué:** el Técnico encuentra solo lo de sus obras. Trabajos y partes, con `whereSuyoElTrabajo`; gastos, con
   `whereGastosVisibles`, nueva y con la misma unión que `puedeVerElGasto`. Las notas del trabajo ni se buscan ni viajan (SCRUM-1662).
 - En pantalla, tres grupos con los rótulos firmados (SCRUM-2027 c.24004). La ficha del gasto es del jefe: al operario la fila le abre el
