@@ -435,3 +435,24 @@ Mutaciones: catálogo → `tests/scrum2005-filtro-sql-aditivo.test.mjs`
 **Lo que NO cambia.** `_cargar-env.mjs` queda igual: que un `YAQU_ENV_FILE` inexistente no corte la búsqueda
 es su diseño de SCRUM-932, y lo usan otros cinco scripts. `aplicar-sql-despliegue.mjs` no se toca
 (SCRUM-2082). En la máquina de Javier no se ha corrido: lo que hay es su caso, reproducido.
+
+---
+
+# SCRUM-2005 f · S0 · el interruptor está ENCENDIDO, y las normas decían que no (23-dic-2026)
+
+**Medido contra:** `origin/main` = `1981f0c61af7085b35806090ed1cbf7ea06ce895` · 2026-12-23T13:15:35Z
+A9: sin fallo que generalice — solo docs: dos normas que describían un estado que ya no es, sin código ni guard tocado.
+
+**Qué pasaba.** La A5 decía que `SQL_AL_DESPLEGAR` estaba «APAGADO hasta que lo encienda el fundador» y que el ② de
+producción lo aplicaba él a mano. `dos-equipos.md` §3.3 decía «apagado salvo…». Quien lo creyera fusionaría un fichero
+de `docs/sql/despliegue/` pensando que no hacía nada.
+
+**De dónde sale que está encendido.** De los registros de Railway que pegó el fundador el 23-dic: el `0003` se aplicó el
+21-dic a la 01:30Z. Lo transmite el orquestador en su encargo; **la S0 no ha visto esos registros ni ha entrado en
+Railway**. En el panel consta su aviso de que los mandaba (`eventos.log` línea 724, tarjeta `foto-predeploy-2063`).
+
+**Qué dicen ahora:** encendido, y su consecuencia: fusionar un fichero ahí lo aplica en producción. Como el PR se fusiona
+solo, el sí del fundador va antes del push.
+
+**Qué sigue igual:** si ese fichero puede ir en el mismo PR que el ③ sigue SIN DECIDIR; hasta entonces, antes y en un PR
+propio. La frase de más arriba «Hoy no tiene efecto, porque el interruptor está apagado» era del 10-dic y queda como historia.
