@@ -1239,9 +1239,12 @@ router.get('/:id/facturable', requireRole('admin'), async (req, res) => {
     // Solo de las que ella ha contado: ni anuladas ni rectificativas.
     // SCRUM-2134 · y la rectificativa de una factura de albarán, que ella no ve (no lleva presupuesto ni marca),
     // entra aquí con la parte de este trabajo: su total ya es negativo. Solo si su original está contada.
-    const [facturable, deAlbaran] = await Promise.all([
+    // SCRUM-2162 · y la de una factura de un PARTE o de un GASTO, entera: esas facturas son de un solo trabajo.
+    const quoteIds = await quoteIdsDelTrabajo(req.merchantId!, job);
+    const [facturable, deAlbaran, porDocumento] = await Promise.all([
       facturableDelTrabajo(req.merchantId!, job),
       facturasDeAlbaran(prisma, [{ id: job.id, merchantId: req.merchantId! }]),
+      facturasPorSuDocumento(prisma, [{ id: job.id, merchantId: req.merchantId!, quoteIds }]),
     ]);
     const suyas = deAlbaran.get(job.id) ?? [];
     const vivas = suyas.filter((f) => f.status !== 'annulled');
@@ -1250,10 +1253,19 @@ router.get('/:id/facturable', requireRole('admin'), async (req, res) => {
       if (f.rectifiesId == null) return s.plus(f.parteDelTrabajo).minus(f.total);
       return contadas.has(f.rectifiesId) ? s.plus(f.parteDelTrabajo) : s;
     }, new Prisma.Decimal(0));
+    // Una vez cada una: fuera la que ya entró por su albarán, y la de un presupuesto del trabajo, que ya está sumada.
+    const deDocumento = (porDocumento.get(job.id) ?? []).filter((f) => f.status !== 'annulled');
+    const contadasPorDocumento = new Set(deDocumento.filter((f) => f.rectifiesId == null).map((f) => f.id));
+    const porAlbaran = new Set(suyas.map((f) => f.id));
+    const rectificativasDeDocumento = deDocumento.filter((f) => f.rectifiesId != null
+      && contadasPorDocumento.has(f.rectifiesId)
+      && !porAlbaran.has(f.id)
+      && !(f.quoteId != null && quoteIds.includes(f.quoteId)));
+    const restaDeDocumento = rectificativasDeDocumento.reduce((s, f) => s.plus(f.total), new Prisma.Decimal(0));
     const ya = facturable.yaFacturadoDelTrabajo;
     return res.json({
       ...facturable,
-      yaFacturadoDelTrabajo: { ...ya, importe: new Prisma.Decimal(ya.importe).plus(ajuste).toNumber() },
+      yaFacturadoDelTrabajo: { ...ya, importe: new Prisma.Decimal(ya.importe).plus(ajuste).plus(restaDeDocumento).toNumber() },
     });
   } catch (err: any) {
     console.error('[GET /admin/jobs/:id/facturable]', err?.message || err);
