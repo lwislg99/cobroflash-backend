@@ -98,11 +98,13 @@ test('SCRUM-2010 B1 ① · la tira: «Por hacer» · En curso · Terminado · Ce
   for (const rol of ['admin', 'tecnico']) {
     const v = await montar(CASOS, rol);
     // SCRUM-2127b: cambio de exigencia DECLARADO. «Archivados» (T6, SCRUM-2006 c.23354) se añade la última, tras «Todos».
-    assert.deepEqual(v.pestanas(), ['Por hacer 5', 'En curso 2', 'Terminado 1', 'Cerrado 1', 'Todos 7', 'Archivados 0'],
+    // SCRUM-2010: cambio de exigencia DECLARADO, «Por hacer» 5 → 3 («Sí, solo lo no empezado», fundador, tarjeta por-hacer-2010,
+    // 2026-12-23T14:21:28Z; SCRUM-2010 c.24184).
+    assert.deepEqual(v.pestanas(), ['Por hacer 3', 'En curso 2', 'Terminado 1', 'Cerrado 1', 'Todos 7', 'Archivados 0'],
       `🔴 (${rol}) la tira no es la de los cuatro estados (o no cuenta bien)`);
-    // «Por hacer» sigue siendo la puerta (2009, D1-A) y SUMA lo que pide trabajo: también el en curso.
-    assert.deepEqual(v.filas().sort(), ['AGENDADO-AYER', 'AGENDADO-MANANA', 'EN-CURSO', 'EN-CURSO-SIN-FECHA', 'SIN-AGENDAR'],
-      `🔴 (${rol}) al entrar, «Por hacer» no enseña lo que pide trabajo`);
+    // «Por hacer» sigue siendo la puerta (2009, D1-A) y enseña lo que no ha empezado: el en curso, solo en la suya.
+    assert.deepEqual(v.filas().sort(), ['AGENDADO-AYER', 'AGENDADO-MANANA', 'SIN-AGENDAR'],
+      `🔴 (${rol}) al entrar, «Por hacer» no enseña justo lo no empezado`);
     v.pulsar('En curso');
     assert.deepEqual(v.filas().sort(), ['EN-CURSO', 'EN-CURSO-SIN-FECHA'], `🔴 (${rol}) «En curso» no enseña solo lo que está en curso`);
     v.pulsar('Terminado');
@@ -115,11 +117,11 @@ test('SCRUM-2010 B1 ① · la tira: «Por hacer» · En curso · Terminado · Ce
 test('SCRUM-2010 B1 ① · CONTROL NEGATIVO (viene de 1725i ②): una pestaña sin trabajos enseña VACÍO, lo dice, y la tira sigue', async () => {
   // Con la tira nueva, la población de 1725i ya no tiene ninguna pestaña a cero; el control vive aquí.
   const v = await montar(CASOS.filter((c) => c.status !== 'cerrado'));
-  assert.deepEqual(v.pestanas(), ['Por hacer 5', 'En curso 2', 'Terminado 1', 'Cerrado 0', 'Todos 6', 'Archivados 0']);
+  assert.deepEqual(v.pestanas(), ['Por hacer 3', 'En curso 2', 'Terminado 1', 'Cerrado 0', 'Todos 6', 'Archivados 0']);
   v.pulsar('Cerrado');
   assert.deepEqual(v.filas(), [], '🔴 «Cerrado» (0) enseña filas');
   assert.deepEqual(v.nodos().filter((n) => tiene(n, 'jobs-vacio-filtro')).map(texto), ['No hay trabajos con ese filtro.'], '🔴 la pestaña vacía no lo dice');
-  assert.deepEqual(v.pestanas(), ['Por hacer 5', 'En curso 2', 'Terminado 1', 'Cerrado 0', 'Todos 6', 'Archivados 0'], '🔴 con la lista vacía desaparecen las pestañas');
+  assert.deepEqual(v.pestanas(), ['Por hacer 3', 'En curso 2', 'Terminado 1', 'Cerrado 0', 'Todos 6', 'Archivados 0'], '🔴 con la lista vacía desaparecen las pestañas');
 });
 
 test('SCRUM-2010 B1 ② · la píldora: sin agendar y agendado dicen «Por hacer»; Cerrado ya no es el gris del principio', async () => {

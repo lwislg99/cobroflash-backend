@@ -34,3 +34,10 @@ Un presupuesto aceptado y sin factura no estaba en «Tienes en juego»: salía d
 | capturas a 390 y 1280 | NO HECHO → S2, con la pantalla |
 
 El archivado **sí cuenta**: archivar quita el presupuesto de su lista, pero el trabajo sigue y el dinero se debe.
+
+## 2150c · La fila de muestra lleva `archivedAt` (S2, 23-dic-2026)
+
+**Medido contra:** `origin/main` = `90400b0568cf3db390039fd3dfb9204860096a3c` · 2026-12-23T16:30:00Z
+A9: sin fallo que generalice — dos PR verdes por separado, y lo caza la prueba al juntarse.
+
+Con #3846 y SCRUM-2127 juntos en `main`, `tests/scrum2150-aceptado-sin-facturar.test.mjs` caía 8 de 9: la lista de Trabajos ya filtra por `archivedAt` y la fila de muestra no llevaba la columna, así que la lista salía vacía. En la base la columna está siempre. Se añade `archivedAt: null` a la muestra; ni el producto ni lo que la prueba exige cambian.
