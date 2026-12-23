@@ -266,13 +266,10 @@ test('SCRUM-1695 · ④ pantalla · CONTROL · sin parte elegido, el alta de SCR
 });
 
 // ── Catálogo del meta-guard (SCRUM-1387) ─────────────────────────────────────────────────────────────
-const PARTE_JS = 'public/dashboard/js/parteDetailView.js';
-const OFICINA_JS = 'public/dashboard/js/parteOficinaView.js';
-const TRABAJO_JS = 'public/dashboard/js/jobDetailView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: PARTE_JS, de: 'parte.puedeHacerAlbaran.ok === true', a: 'parte.puedeHacerAlbaran.ok', cae: 'SCRUM-1695 · ① pantalla · fail-closed: `ok` que no es `true` → no hay N5' },
-  { fichero: PARTE_JS, de: 'altaAlbaran: { parteId: parte.id }', a: 'altaAlbaran: {}', cae: 'SCRUM-1695 · ① pantalla · el parte firmado que puede dar albarán lleva «Hacer albarán con este parte», y abre el alta con ESE parte' },
-  { fichero: OFICINA_JS, de: 'parte.sinValorar === false && ', a: '', cae: 'SCRUM-1695 · ② pantalla · en «Partes por valorar», N5 sale al quedar guardados los precios, y no antes' },
-  { fichero: TRABAJO_JS, de: 'if (!parteElegido) return;', a: '', cae: 'SCRUM-1695 · ③ pantalla · un `parteId` que no está en el trabajo no abre el alta de OTRO parte' },
-  { fichero: TRABAJO_JS, de: 'if (decision.parteId) cuerpo.parteId = decision.parteId;', a: '', cae: 'SCRUM-1695 · ③ pantalla · la hoja se abre «Desde el parte PT-…», no crea nada al abrir, y su POST manda ESE `parteId` sin `lineas`' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'parte.puedeHacerAlbaran.ok === true', a: 'parte.puedeHacerAlbaran.ok', cae: 'SCRUM-1695 · ① pantalla · fail-closed: `ok` que no es `true` → no hay N5' },
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'altaAlbaran: { parteId: parte.id }', a: 'altaAlbaran: {}', cae: 'SCRUM-1695 · ① pantalla · el parte firmado que puede dar albarán lleva «Hacer albarán con este parte», y abre el alta con ESE parte' },
+  { fichero: 'public/dashboard/js/parteOficinaView.js', de: 'parte.sinValorar === false && ', a: '', cae: 'SCRUM-1695 · ② pantalla · en «Partes por valorar», N5 sale al quedar guardados los precios, y no antes' },
+  { fichero: 'public/dashboard/js/jobDetailView.js', de: 'if (!parteElegido) return;', a: '', cae: 'SCRUM-1695 · ③ pantalla · un `parteId` que no está en el trabajo no abre el alta de OTRO parte' },
+  { fichero: 'public/dashboard/js/jobDetailView.js', de: 'if (decision.parteId) cuerpo.parteId = decision.parteId;', a: '', cae: 'SCRUM-1695 · ③ pantalla · la hoja se abre «Desde el parte PT-…», no crea nada al abrir, y su POST manda ESE `parteId` sin `lineas`' },
 ];

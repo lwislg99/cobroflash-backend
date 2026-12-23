@@ -125,7 +125,7 @@ Textos firmados en SCRUM-1686 c.21471; ficha en `docs/microcopy/2026-11-11-SCRUM
 - **Rojo primero:** con la pantalla de antes caen 6 de 11 casos. Con el arreglo, 11 de 11.
 - **Mutaciones:** caen 5 de 5.
 - **Banco a 390 y 1280:** 12 de 12 vistas, sin desborde y con un primario como mucho por bloque. Se repite con `node docs/master/evidencias/SCRUM-1695/banco-pantalla.mjs <carpeta>`. La red es simulada, con la forma del contrato de arriba.
-- **Tanda vecina:** los 617 ficheros de `tests/` que nombran estas pantallas, sus estilos o la microcopy.
+- **Tanda vecina:** los 617 ficheros de `tests/` que nombran estas pantallas, sus estilos o la microcopy: 5337 pruebas, 15 saltadas y 2 rojos, los dos por registros que faltaban al correrla. `scrum1340` pedía declarar la skill aquí; `scrum514`, declarar que N13 es un texto compuesto (lleva el número del parte), por la vía que da el propio guard. Repetidos después, en verde.
 
 ### Facturar un parte que ya está en un albarán: SÍ se sigue ofreciendo
 
