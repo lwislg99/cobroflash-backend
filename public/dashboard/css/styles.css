@@ -1397,12 +1397,12 @@ html, body { overflow-x: clip; }
 .qq-modal-body { display: flex; flex-direction: column; gap: 14px; padding: 12px 24px 4px; }
 
 /* Líneas del presupuesto rápido: cabecera y filas comparten EXACTAMENTE el mismo
-   grid para que Concepto/Cant./Precio queden alineados. Proporciones pedidas:
-   Concepto 60% · Cant. 15% · Precio 25% (en fr sobre el espacio útil) + papelera. */
+   grid para que Concepto/Cant./Precio queden alineados. SCRUM-1439: de 60/15/25 a 50/19/35 (en fr
+   sobre el espacio útil) + papelera, para que quepan «100» y «Precio sin IVA». En móvil, más abajo. */
 .qq-lines-head,
 .qq-line-row {
   display: grid;
-  grid-template-columns: 60fr 15fr 25fr 32px;
+  grid-template-columns: 50fr 19fr 35fr 32px;
   gap: 8px;
   align-items: center;
 }
@@ -1563,6 +1563,15 @@ html, body { overflow-x: clip; }
      deducido: a 390 px los botones del pie siguen en 44. */
   .qq-modal .field input { min-height: 44px; }
   .qq-modal .btn-icon { width: 44px; height: 44px; }
+  /* SCRUM-1439 · en una sola fila, con 100 de cantidad se leía «10» y con 1.850,50 «1850,5». El concepto
+     va a todo el ancho y debajo cantidad y precio, cada uno con su rótulo; la raya separa una línea de otra. */
+  .qq-lines-head { display: none; }
+  .qq-line-row { grid-template-columns: 2fr 3fr 44px; }
+  #qq-lines-container > .qq-line-row { align-items: end; }
+  .qq-line-row > .qq-autocomplete-wrapper { grid-column: 1 / -1; }
+  .qq-line-row > .field:last-child { grid-column: 2 / -1; }
+  .qq-line-row .qq-line-label { margin-bottom: 0; }
+  .qq-line-row + .qq-line-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
   /* ⚠️ ESTO NO ES UN PARCHE DE LAYOUT — ES DISEÑO DELIBERADO, y SCRUM-384 lo dejó fijado con un
      test para que el siguiente que pase por aquí no lo confunda con lo que sí se retiró.
      Apila los botones a ancho completo para que "Enviar por WhatsApp" quede DOMINANTE ARRIBA.
@@ -1573,6 +1582,13 @@ html, body { overflow-x: clip; }
   .qq-modal .modal-footer .btn,
   .qq-modal .modal-footer .btn-primary,
   .qq-modal .modal-footer .btn-secondary { width: 100%; }
+}
+
+/* SCRUM-1439 · donde se ve la cabecera de columnas, el rótulo de cada campo queda solo para el lector de pantalla. */
+@media (min-width: 640px) {
+  .qq-line-row .qq-line-label {
+    position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
 }
 
 /* ── Quotes forms ─────────────────────────────────────────────── */
