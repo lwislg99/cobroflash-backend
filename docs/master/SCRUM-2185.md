@@ -94,3 +94,52 @@ Mutaciones: catálogo → `tests/scrum2050-importar-tarifa.test.mjs` (7 de 7 cae
 - La pantalla (S2), con los textos firmados en c.24443.
 
 A9: sin fallo que generalice — una mutación sobrevivió en la primera pasada y destapó un caso sin probar (precio y coste en el archivo, sin contestar); el caso está ya en el test.
+
+## SCRUM-2185b · La pantalla: «Ya están en tu catálogo» (S2, 24-dic-2026)
+
+**SIN SUBIR.** Construida sobre la rama del servidor (`4c9aa5945`). Cambia precios de clientes: no se empuja sin el sí
+escrito del fundador.
+
+**Skill UI:** cargada
+
+Textos: `docs/microcopy/2026-12-23-SCRUM-2185-actualizar-precios.md` (SCRUM-2185 c.24443 y c.24466).
+
+### Qué hace
+
+- Al importar una tarifa sale un bloque con los productos que ya están: precio, coste y margen, antes y después. Las
+  casillas nacen sin marcar y el botón, apagado.
+- «¿Qué es el precio de este archivo?» nace sin respuesta. Sin contestarla no hay lista ni botón. Cambiar la respuesta o
+  una columna desmarca lo marcado, porque el «después» es otro.
+- Un archivo que solo trae el coste ya no pide revisar las columnas si algún producto casa: sirve para actualizar.
+- La vista previa cuenta como ignorados los que ya están, también los que solo casan por el código. Antes decía
+  «se importarán 4» y luego creaba 1.
+- Con «Lo que yo pago», los nuevos salen rechazados en la propia vista previa.
+- «Deshacer la actualización» pregunta antes. Importar los nuevos no quita el bloque ni el deshacer.
+
+### Decisiones de construcción
+
+- **A las filas excluidas se añaden las repetidas del archivo.** Si se quita la primera porque ya está, el servidor daría
+  por nueva a su repetida, y entraría algo que la vista previa no había contado.
+- **El servidor llama «La has dejado fuera» a lo que esta pantalla excluye.** En el resultado se dice el motivo de verdad.
+- **Si el servidor compara otra hoja del libro, no se enseña el bloque** y se dice que no se ha podido comprobar: las
+  columnas que ve la persona son de una hoja concreta. Puede pasar en un libro de varias hojas en el que solo una trae el
+  coste y ninguna el precio.
+- **Repetir «Deshacer» tras un fallo es seguro:** cada bloque deshecho deja su apunte y no se vuelve a tocar
+  (`deshacerActualizacion`), que era la condición para usar «Vuelve a intentarlo».
+
+### Pruebas
+
+| qué | dónde |
+|---|---|
+| sin marcar, sin respuesta, solo lo marcado; importar sin repetir; solo coste; deshacer; fallos; textos | `tests/scrum2185b-pantalla-actualizar-precios.test.mjs` |
+| lo de antes del importador sigue igual | `tests/scrum2050d-pantalla-importador.test.mjs` (su doble del servidor ahora también compara) |
+| a 390 y 1280: nada se sale, y en el móvil casillas y botones de 44 px o más | `docs/master/evidencias/SCRUM-2185b/capturas.mjs` |
+
+Mutaciones: catálogo → `tests/scrum2185b-pantalla-actualizar-precios.test.mjs` (7 de 7 caen)
+
+### Qué falta
+
+- El sí escrito del fundador, y subirla junto al servidor o después.
+- Verla en yaqu.app con la cuenta de pruebas.
+
+A9: sin fallo que generalice — la prueba destapó que, después de importar, contestar la pregunta del precio rompía la pantalla (buscaba la vista previa, que ya no está); arreglado y dentro del caso ②.
