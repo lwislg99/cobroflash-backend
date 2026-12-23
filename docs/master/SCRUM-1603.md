@@ -216,3 +216,22 @@ Mutaciones: catálogo → `tests/scrum1603d-el-guard-imprime-la-caja.test.mjs`
 Mutaciones: una vez → `docs/master/evidencias/SCRUM-1603d/mutar-1603d.mjs`
 
 El trinquete de `scrum812` sube de 53 a 54, porque el test nuevo declara sus mutaciones.
+
+## Tramo 1603e (S3, equipo de Luis, 23-dic-2026) · la cifra de un guard VERDE sale en el log del CI
+
+Rama `scrum-1603e-cifras-en-verde`, montada sobre la de 1603d (`79b8fdcc1`, PR #3807, sin mergear al empezar). Encargo del orquestador (c.24013): la fila de `dos-equipos.md` deja `guards-visuales.mjs` fuera del carril de S3, y el permiso es para este cambio.
+
+**Por qué.** `scripts/guards-visuales.mjs`, el corredor del job «guards de navegador», sólo vuelca la salida de los guards que no están verdes. `guard:objetivo-tactil` pasa, así que sus líneas `⟦caja⟧` no salían: 0 apariciones en las 1.064 líneas del log de #3807.
+
+**Qué cambia.** Debajo de la fila de un guard verde, el corredor imprime sus líneas marcadas `⟦caja⟧`. Sólo esas: son 6 en toda la tanda, y volcar entera la salida de cada verde llenaría el log. Un guard que no está verde se vuelca entero, como antes. Ni el código de salida ni el veredicto cambian.
+
+### Controles
+- **Rojo primero:** el test corre el corredor de verdad en un árbol de usar y tirar, con un guard verde fabricado que imprime ruido y una línea `⟦caja⟧` escrita por `lineasDeCampos`. Antes del arreglo la línea sale 0 veces; después, 1, y el ruido 0.
+- **Negativo:** con el guard en rojo, su salida se vuelca una vez y la cifra no se repite (verde antes y después).
+- **Mutantes:** 3 de 3 mueren, con la base en verde: callar la cifra, volcar toda la salida del verde e imprimirla también en rojo.
+
+Mutaciones: catálogo → `tests/scrum1603e-la-cifra-de-un-guard-verde-sale-en-el-log.test.mjs`
+
+La cifra leída en el CI va en el comentario de entrega del ticket.
+
+El trinquete de `scrum812` sube de 54 a 55, porque el test nuevo declara sus mutaciones.
