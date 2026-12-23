@@ -21,3 +21,27 @@ Las fotos siguen abriéndose en pantalla a propósito: la ficha del cliente las 
 | sin texto nuevo, sin tocar `src/app.ts` ni el parser global | el diff de este PR |
 
 **No medido:** en yaqu.app, hasta que se despliegue.
+
+# SCRUM-1775b · la fusión de clientes mueve también sus documentos
+
+**Medido contra:** `origin/main` = `d7deefd06d4f8798af5b6378fe44609ac5bec623` · 2026-12-23T06:22:56Z
+
+A9: sin fallo que generalice — el hueco ya lo describía el ticket y salió rojo a la primera.
+Mutaciones: catálogo → `tests/scrum1291-fusion-mueve-direcciones-de-obra.test.mjs`
+
+Al fusionar, los documentos del cliente que desaparece (`attachments`, `entityType = 'customer'`, sin FK) se quedaban
+colgados de un número de cliente borrado: seguían en la base y ninguna pantalla los enseñaba. Ahora pasan al principal dentro
+de la misma transacción, y su `url` guardada deja de apuntar al cliente borrado.
+
+- El mismo fichero en los dos clientes se queda dos veces: deduplicar sería borrar.
+- El tope de 100 MB por cliente solo se mira al subir. Dos clientes fusionados pueden pasarlo; no se pierde nada y la
+  siguiente subida contesta el aviso de tope de siempre.
+- La vista previa de la fusión no cuenta los documentos: enseñarlo pediría un texto nuevo (regla 39).
+- Los documentos que ya quedaron colgados de fusiones anteriores NO se recuperan aquí. Cuántos hay en producción: no medido.
+
+| aceptación | dónde se ve |
+|---|---|
+| punto 2, rojo primero, dentro de la transacción, con control positivo | `tests/scrum1291-fusion-mueve-direcciones-de-obra.test.mjs` (⑥ y ⑦) y, contra Postgres, `tests/scrum1057b-fusion-clientes-postgres.test.mjs` |
+| sin texto nuevo, sin tocar `src/app.ts` ni el parser global | el diff de este PR |
+
+**STOP de datos de clientes:** el PR nace en BORRADOR y espera el sí del fundador.

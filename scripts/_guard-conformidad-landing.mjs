@@ -74,13 +74,13 @@ const AUTONOMBRAMIENTO = /(como fabricante|somos (el )?fabricante|como productor
  * No es prohibir la palabra: se exige el término fiscal en la MISMA frase, como arriba. «Listos para
  * reutilizar» y «los autónomos tendrán que facturar con VeriFactu» siguen pasando.
  *
- * ⚠️ El gemelo `_guard-afirmacion-fiscal.mjs` (SCRUM-537) NO lleva esta familia a propósito: su
- * control deja pasar «Preparado para VeriFactu, y sin más papeleo…», que cita una decisión del
- * fundador del 20-ago-2026. Aquí cae mientras el documento no esté emitido (A4.1).
+ * Aquí cae mientras el documento no esté emitido (A4.1). El gemelo `_guard-afirmacion-fiscal.mjs`
+ * usa ESTAS MISMAS expresiones (familia D, SCRUM-2148) y la para mientras el envío a la AEAT no
+ * exista: se exportan para que haya un solo vocabulario y no dos que diverjan.
  */
-const AFIRMA_PREPARADO = /(preparad[oa]s?\s+para|list[oa]s?\s+para|compatib(?:les?|ilidad)\s+con|se\s+activan?\s+con)/i;
+export const AFIRMA_PREPARADO = /(preparad[oa]s?\s+para|list[oa]s?\s+para|compatib(?:les?|ilidad)\s+con|se\s+activan?\s+con)/i;
 /** «VeriFactu viene de serie. Se activa con…»: el sujeto está en la frase de delante. */
-const SE_ACTIVA_AL_EMPEZAR = /^se\s+activan?\s+con/i;
+export const SE_ACTIVA_AL_EMPEZAR = /^se\s+activan?\s+con/i;
 
 export function afirmacionesDeConformidad(html) {
   const texto = textoPublicado(html);
