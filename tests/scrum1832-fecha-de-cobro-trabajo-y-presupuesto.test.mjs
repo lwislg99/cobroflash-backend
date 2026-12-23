@@ -145,57 +145,69 @@ async function marcar(f) {
   assert.ok(await clic(f.boton) > 0, '🔴 CIEGO: el botón no tiene oyente');
 }
 
-for (const camino of ['trabajo', 'presupuesto']) {
-  test(`SCRUM-1832 · ${camino} · 🔴 el campo sale en la factura pendiente, vacío y con el texto firmado`, async () => {
-    const f = await montar(camino);
-    assert.ok(f.fecha, `🔴 la ficha del ${camino} no deja decir cuándo se cobró`);
-    assert.equal(f.fecha.type, 'date');
-    assert.equal(f.fecha.value || '', '', '🔴 el campo nace relleno: mandaría una fecha que nadie ha dicho');
-    const rotulo = f.nodos().find((n) => n.tagName === 'LABEL' && n.htmlFor === 'fecha-cobro-inv-91');
-    assert.equal(rotulo && rotulo.textContent, ROTULO, '🔴 el rótulo no es el firmado (SCRUM-1618 c.21183)');
-    const ayuda = f.porId(f.fecha.getAttribute('aria-describedby'));
-    assert.equal(ayuda && ayuda.textContent, AYUDA, '🔴 la ayuda no es la firmada (SCRUM-1618 c.21183)');
-  });
-
-  test(`SCRUM-1832 · ${camino} · 🔴 con fecha, el PUT lleva ese \`paidAt\``, async () => {
-    const f = await montar(camino);
-    assert.ok(f.fecha, '🔴 no hay campo de fecha');
-    f.fecha.value = '2026-03-31';
-    await marcar(f);
-    assert.deepEqual(f.puts, ['{"status":"paid","paidAt":"2026-03-31"}']);
-  });
-
-  test(`SCRUM-1832 · ${camino} · con método y fecha viajan los dos`, async () => {
-    const f = await montar(camino, { factura: { conIvaAlDiez: true, metodosConAvisoIvaAlDiez: ['cash'] } });
-    assert.ok(f.metodo, '🔴 ha desaparecido «¿Cómo lo has cobrado?»');
-    assert.ok(f.fecha, '🔴 no hay campo de fecha');
-    f.metodo.value = 'transfer';
-    f.fecha.value = '2026-03-31';
-    await marcar(f);
-    assert.deepEqual(f.puts, ['{"status":"paid","paidVia":"transfer","paidAt":"2026-03-31"}']);
-  });
-
-  test(`SCRUM-1832 · ${camino} · 🔵 control: sin fecha, el cuerpo es el de siempre, byte a byte`, async () => {
-    const f = await montar(camino);
-    await marcar(f);
-    assert.deepEqual(f.puts, ['{"status":"paid"}']);
-  });
-
-  test(`SCRUM-1832 · ${camino} · 🔵 control: en una factura ya pagada no se pregunta`, async () => {
-    const f = await montar(camino, { factura: { status: 'paid', paidAt: '2026-03-31T00:00:00.000Z' } });
-    assert.equal(f.boton, null, '🔴 CIEGO: la factura no está pintada como pagada');
-    assert.equal(f.fecha, null, '🔴 se pregunta cuándo se cobró algo que ya consta cobrado');
-  });
-
-  test(`SCRUM-1832 · ${camino} · 🔴 la fecha rechazada se dice con la frase del servidor, no con su código`, async () => {
-    const f = await montar(camino, { rechazo: { error: 'fecha_futura', message: FUTURA } });
-    if (f.fecha) f.fecha.value = '2099-01-01';
-    await marcar(f);
-    const textos = f.nodos().map((n) => String(n.textContent || ''));
-    assert.ok(textos.some((t) => t.includes(FUTURA)), '🔴 no se dice por qué no se ha guardado');
-    assert.ok(!textos.some((t) => t.includes('fecha_futura')), '🔴 se enseña el código interno');
-  });
+// Los seis casos comunes; cada `test` de abajo lleva su nombre ESCRITO (SCRUM-1415).
+async function campoVacioYFirmado(camino) {
+  const f = await montar(camino);
+  assert.ok(f.fecha, `🔴 la ficha del ${camino} no deja decir cuándo se cobró`);
+  assert.equal(f.fecha.type, 'date');
+  assert.equal(f.fecha.value || '', '', '🔴 el campo nace relleno: mandaría una fecha que nadie ha dicho');
+  const rotulo = f.nodos().find((n) => n.tagName === 'LABEL' && n.htmlFor === 'fecha-cobro-inv-91');
+  assert.equal(rotulo && rotulo.textContent, ROTULO, '🔴 el rótulo no es el firmado (SCRUM-1618 c.21183)');
+  const ayuda = f.porId(f.fecha.getAttribute('aria-describedby'));
+  assert.equal(ayuda && ayuda.textContent, AYUDA, '🔴 la ayuda no es la firmada (SCRUM-1618 c.21183)');
 }
+
+async function conFechaViaja(camino) {
+  const f = await montar(camino);
+  assert.ok(f.fecha, '🔴 no hay campo de fecha');
+  f.fecha.value = '2026-03-31';
+  await marcar(f);
+  assert.deepEqual(f.puts, ['{"status":"paid","paidAt":"2026-03-31"}']);
+}
+
+async function metodoYFecha(camino) {
+  const f = await montar(camino, { factura: { conIvaAlDiez: true, metodosConAvisoIvaAlDiez: ['cash'] } });
+  assert.ok(f.metodo, '🔴 ha desaparecido «¿Cómo lo has cobrado?»');
+  assert.ok(f.fecha, '🔴 no hay campo de fecha');
+  f.metodo.value = 'transfer';
+  f.fecha.value = '2026-03-31';
+  await marcar(f);
+  assert.deepEqual(f.puts, ['{"status":"paid","paidVia":"transfer","paidAt":"2026-03-31"}']);
+}
+
+async function sinFechaIgual(camino) {
+  const f = await montar(camino);
+  await marcar(f);
+  assert.deepEqual(f.puts, ['{"status":"paid"}']);
+}
+
+async function pagadaNoPregunta(camino) {
+  const f = await montar(camino, { factura: { status: 'paid', paidAt: '2026-03-31T00:00:00.000Z' } });
+  assert.equal(f.boton, null, '🔴 CIEGO: la factura no está pintada como pagada');
+  assert.equal(f.fecha, null, '🔴 se pregunta cuándo se cobró algo que ya consta cobrado');
+}
+
+async function rechazoConFrase(camino) {
+  const f = await montar(camino, { rechazo: { error: 'fecha_futura', message: FUTURA } });
+  if (f.fecha) f.fecha.value = '2099-01-01';
+  await marcar(f);
+  const textos = f.nodos().map((n) => String(n.textContent || ''));
+  assert.ok(textos.some((t) => t.includes(FUTURA)), '🔴 no se dice por qué no se ha guardado');
+  assert.ok(!textos.some((t) => t.includes('fecha_futura')), '🔴 se enseña el código interno');
+}
+
+test('SCRUM-1832 · trabajo · 🔴 el campo sale en la factura pendiente, vacío y con el texto firmado', () => campoVacioYFirmado('trabajo'));
+test('SCRUM-1832 · trabajo · 🔴 con fecha, el PUT lleva ese `paidAt`', () => conFechaViaja('trabajo'));
+test('SCRUM-1832 · trabajo · con método y fecha viajan los dos', () => metodoYFecha('trabajo'));
+test('SCRUM-1832 · trabajo · 🔵 control: sin fecha, el cuerpo es el de siempre, byte a byte', () => sinFechaIgual('trabajo'));
+test('SCRUM-1832 · trabajo · 🔵 control: en una factura ya pagada no se pregunta', () => pagadaNoPregunta('trabajo'));
+test('SCRUM-1832 · trabajo · 🔴 la fecha rechazada se dice con la frase del servidor, no con su código', () => rechazoConFrase('trabajo'));
+test('SCRUM-1832 · presupuesto · 🔴 el campo sale en la factura pendiente, vacío y con el texto firmado', () => campoVacioYFirmado('presupuesto'));
+test('SCRUM-1832 · presupuesto · 🔴 con fecha, el PUT lleva ese `paidAt`', () => conFechaViaja('presupuesto'));
+test('SCRUM-1832 · presupuesto · con método y fecha viajan los dos', () => metodoYFecha('presupuesto'));
+test('SCRUM-1832 · presupuesto · 🔵 control: sin fecha, el cuerpo es el de siempre, byte a byte', () => sinFechaIgual('presupuesto'));
+test('SCRUM-1832 · presupuesto · 🔵 control: en una factura ya pagada no se pregunta', () => pagadaNoPregunta('presupuesto'));
+test('SCRUM-1832 · presupuesto · 🔴 la fecha rechazada se dice con la frase del servidor, no con su código', () => rechazoConFrase('presupuesto'));
 
 test('SCRUM-1832 · trabajo · al técnico, que no puede marcarla, no se le pregunta', async () => {
   const f = await montar('trabajo', { rol: 'tecnico' });

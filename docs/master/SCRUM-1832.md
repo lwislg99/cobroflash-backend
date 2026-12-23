@@ -36,7 +36,7 @@ pintados por `window.pintarFechaDeCobro`. El test exige que ninguna de las dos v
 
 - Rojo primero, commit `2570033e5482cbdb4deaa5fc39da99689f32764a`: 15 casos, 8 rojos, y los controles en verde. Con el arreglo, 15 de 15.
 - Mutaciones del catálogo: 4 de 4 tumban el caso que declaran.
-- Navegador (`scripts/capturas-1832-fecha-de-cobro.mjs`, 12 capturas en `docs/master/evidencias/SCRUM-1832/`), a 390 y 1280:
+- Navegador (`docs/master/evidencias/SCRUM-1832/capturas-1832-fecha-de-cobro.mjs`, 12 capturas en su misma carpeta), a 390 y 1280:
   campo de 148×44, cabe, sin desborde y sin errores de consola; tocar los campos no cambia de pantalla.
 - Tests de lo tocado, vecinos y censos de árbol: 308 ficheros, 2.497 casos, 2.492 pasan, 0 fallan, 5 saltados (antes del
   último retoque de CSS, que solo pone el rótulo encima).

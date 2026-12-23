@@ -1,7 +1,7 @@
-// scripts/capturas-1832-fecha-de-cobro.mjs — SCRUM-1832 (S2)
+// docs/master/evidencias/SCRUM-1832/capturas-1832-fecha-de-cobro.mjs — SCRUM-1832 (S2)
 //
 // LA FECHA DE COBRO EN LAS FICHAS DEL TRABAJO Y DEL PRESUPUESTO, ANTES (merge-base) Y DESPUÉS, a 390 y 1280.
-// Uso: `node scripts/capturas-1832-fecha-de-cobro.mjs`  →  `docs/master/evidencias/SCRUM-1832/`
+// Uso: `node docs/master/evidencias/SCRUM-1832/capturas-1832-fecha-de-cobro.mjs`  →  `docs/master/evidencias/SCRUM-1832/`
 //
 // Además de la foto, MIDE en el navegador: alto del campo (≥44), si cabe, si hay desborde, y PULSA los
 // campos con el ratón para ver si la pantalla se va a otra vista. Lo que decide el cuerpo del PUT lo
@@ -11,9 +11,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
-import { servirListas, abrirNavegador, abrirVista, arbolDePartida } from './_banco-lista.mjs';
+import { servirListas, abrirNavegador, abrirVista, arbolDePartida } from '../../../../scripts/_banco-lista.mjs';
 
-const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const DESTINO = path.join(RAIZ, 'docs', 'master', 'evidencias', 'SCRUM-1832');
 const F = '2026-11-21T10:00:00.000Z';
 const METODOS = [
