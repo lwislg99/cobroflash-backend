@@ -28,7 +28,7 @@ import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; 
 import { leerDesplazamientos, leerKilometros } from '../../domain/parteRango'; // SCRUM-1488
 import { seesAllJobs, seesOnlyOwnJobs, adminOnlyParteField } from '../../../../core/http/roleCapabilities';
 import { esSuyoElTrabajo, SELECT_DUENOS, whereSuyoElTrabajo } from '../../domain/accesoAlTrabajo'; // SCRUM-992
-import { requireRole } from '../../../../core/http/authMiddleware';
+import { requireActivePlan, requireRole } from '../../../../core/http/authMiddleware';
 import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError } from '../../domain/cerrojoDelTrabajo'; // SCRUM-2013
 import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica'; // SCRUM-1994b
 import { cuentaDeGastosDelTrabajo, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-1994b
@@ -81,7 +81,8 @@ import {
 import { datosDeAlbaranDelParte, partesEnAlbaran, type DatosDeAlbaranDelParte } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { firmasParaVer } from '../../domain/firmasDelParte'; // SCRUM-1952
 import { generatePartePdf, type PartePdfParams } from '../../infra/partePdf.service'; // SCRUM-1952
-import { sendParteFirmadoWhatsApp } from '../../domain/parteWhatsApp.service'; // SCRUM-1688
+import { envioDelParteParaVer, sendParteFirmadoWhatsApp } from '../../domain/parteWhatsApp.service'; // SCRUM-1688
+import { sendFailureBody, sendSuccessBody, type SendFailureReason } from '../../../../lib/sendOutcome'; // SCRUM-1688
 
 const router = Router();
 
@@ -675,8 +676,15 @@ router.get('/:id', async (req: any, res) => {
         console.error('[GET /admin/partes/:id] firmas:', e?.message || e);
         return null;
       });
+    // SCRUM-1688 · a quién se le mandaría la copia, y si ya salió. Si no se puede leer, `null`: sin botón.
+    const envioWhatsApp = await zonaDe(req.merchantId)
+      .then((zona) => envioDelParteParaVer(req.merchantId, found.parte, zona))
+      .catch((e: any) => {
+        console.error('[GET /admin/partes/:id] envío:', e?.message || e);
+        return null;
+      });
     const [conAlbaran] = await conSuAlbaran(req, [found.parte]); // SCRUM-1695 · SCRUM-2141
-    return res.json({ ...serializeParteParaElTecnico(conAlbaran), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas });
+    return res.json({ ...serializeParteParaElTecnico(conAlbaran), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas, envioWhatsApp });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -736,6 +744,29 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
     contenidoHash: parte.contenidoHash ?? null,
   };
 }
+
+// ── POST /admin/partes/:id/enviar-whatsapp — SCRUM-1688 · la copia firmada, al cliente ─────────
+//
+// MANUAL: sólo sale si alguien pulsa y confirma. Los permisos del albarán (`/:id/enviar-whatsapp`, SCRUM-47):
+// plan activo y sin rol; `findParte` deja al técnico sólo los partes de sus trabajos.
+router.post('/:id/enviar-whatsapp', requireActivePlan, async (req: any, res) => {
+  try {
+    const found = await findParte(req);
+    if (!found.ok) return res.status(found.status).json({ error: found.status === 400 ? 'invalid_id' : 'not_found' });
+    const parte = found.parte;
+    const r = await sendParteFirmadoWhatsApp({
+      merchantId: req.merchantId,
+      parte,
+      pdf: async () => generatePartePdf(await datosDelPdf(req.merchantId, parte)),
+    });
+    if (r.ok) return res.json(sendSuccessBody());
+    if (r.status === 200) return res.json(sendFailureBody(r.reason as SendFailureReason, { message: r.message }));
+    return res.status(r.status).json({ ok: false, error: r.reason, message: r.message });
+  } catch (err: any) {
+    console.error('[POST /admin/partes/:id/enviar-whatsapp]', err?.message || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
 
 // ── GET /admin/partes/:id/pdf — SCRUM-1952 · el parte FIRMADO, en PDF ──────────────────────────
 //
@@ -1136,14 +1167,6 @@ router.post('/:id/firmar', async (req: any, res) => {
       const r = await respuestaTrasFirmaAjena(req, parte.id, puedeFirmarCliente);
       return res.status(r.code).json(r.body);
     }
-    // SCRUM-1688 · la copia al cliente. Sólo llega aquí la petición que ha ganado la ranura de arriba, así
-    // que sale una vez por parte. Sin `await` y sin lanzar: la firma ya está hecha y no espera a WhatsApp.
-    const firmado = { ...updated, clienteNombre: parte.clienteNombre };
-    void sendParteFirmadoWhatsApp({
-      merchantId: req.merchantId,
-      parte: firmado,
-      pdf: async () => generatePartePdf(await datosDelPdf(req.merchantId, firmado)),
-    });
     return res.json(serializeParteParaElTecnico(updated));
   } catch (err: any) {
     console.error('[POST /admin/partes/:id/firmar]', err?.message || err);

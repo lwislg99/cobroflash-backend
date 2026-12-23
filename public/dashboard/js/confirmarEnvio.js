@@ -33,6 +33,12 @@ const CONFIRMAR_ENVIO_TEXTOS = Object.freeze({
     cobro: 'la petición de cobro',
   }),
   canal: Object.freeze({ whatsapp: 'WhatsApp', correo: 'correo' }), // L3 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
+  // SCRUM-1688 · la pregunta del parte. APROBADO por el orquestador, 23-dic-2026 (SCRUM-1656 c.21978)
+  parte: Object.freeze({
+    pregunta: '¿Enviar este parte a {cliente}?',
+    destino: 'Le llegará por WhatsApp al {teléfono}.',
+    enviar: 'Sí, enviar',
+  }),
   esteCliente: 'este cliente', // L1c · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
   enviar: 'Enviar', // L4 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
   cancelar: 'Cancelar', // L4 · APROBADO por el orquestador, SCRUM-1656 c.23103 (uso nº27)
@@ -74,6 +80,15 @@ function fraseDeEnvio(datos) {
     : 'Vas a enviar ' + que + ' por ' + canal + ' a ' + quien + '.';
 }
 
+/** SCRUM-1688 · la pregunta del parte: `[pregunta, destino]`. `null` sin teléfono: no se envía. */
+function preguntaDelParte(datos) {
+  const T = CONFIRMAR_ENVIO_TEXTOS;
+  const contacto = textoLimpio(datos.contacto);
+  if (!contacto) return null;
+  const quien = textoLimpio(datos.nombre) || T.esteCliente;
+  return [T.parte.pregunta.replace('{cliente}', () => quien), T.parte.destino.replace('{teléfono}', () => contacto)];
+}
+
 /**
  * Pide la confirmación JUNTO al botón `junto` y resuelve `true` solo si se pulsa «Enviar».
  *
@@ -87,7 +102,9 @@ function fraseDeEnvio(datos) {
  */
 function confirmarEnvio(datos) {
   const d = datos || {};
-  const frase = fraseDeEnvio(d);
+  const delParte = d.que === 'parte' && d.canal === 'whatsapp' ? preguntaDelParte(d) : null;
+  const frase = delParte ? delParte[1] : fraseDeEnvio(d); // sin teléfono, «parte» no está en L2: `null`
+  const antes = delParte ? delParte[0] : textoLimpio(d.antes);
   const junto = d.junto;
   const donde = d.donde || junto;
   if (!frase || !junto || !donde || !donde.parentNode) return Promise.resolve(false);
@@ -99,9 +116,9 @@ function confirmarEnvio(datos) {
     caja.className = 'alert info';
     caja.setAttribute('data-confirmar-envio', '');
     caja.setAttribute('role', 'group');
-    if (textoLimpio(d.antes)) {
+    if (antes) {
       const pAntes = doc.createElement('p');
-      pAntes.textContent = textoLimpio(d.antes);
+      pAntes.textContent = antes;
       caja.appendChild(pAntes);
     }
     const p = doc.createElement('p');
@@ -114,7 +131,7 @@ function confirmarEnvio(datos) {
     enviar.type = 'button';
     enviar.className = 'btn-primary';
     enviar.setAttribute('data-confirmar-envio-enviar', '');
-    enviar.textContent = CONFIRMAR_ENVIO_TEXTOS.enviar;
+    enviar.textContent = delParte ? CONFIRMAR_ENVIO_TEXTOS.parte.enviar : CONFIRMAR_ENVIO_TEXTOS.enviar;
     const cancelar = doc.createElement('button');
     cancelar.type = 'button';
     cancelar.className = 'btn-ghost';

@@ -210,6 +210,9 @@
     enCalidadDe: 'En calidad de: ', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23199, uso nº53 · reuso)
     // La palabra del albarán y del presupuesto para lo mismo (`albaranDetailView.js`, `quoteActionsRegistry.js`):
     // aquí estrena sitio, no palabra. Sólo con el parte firmado: en borrador el servidor da 409.
+    enviarPorWhatsApp: 'Enviar por WhatsApp', // APROBADO por el orquestador por delegación del fundador el 23-dic-2026 (SCRUM-1656 comentario 21978 · SCRUM-1688)
+    enviadoPorWhatsApp: 'Enviado por WhatsApp el {fecha} a las {hora}', // APROBADO por el orquestador por delegación del fundador el 23-dic-2026 (SCRUM-1656 comentario 21978 · SCRUM-1688)
+    sinWhatsApp: 'Este cliente no tiene WhatsApp guardado.', // el del albarán (SCRUM-47) · APROBADO su reuso, el mismo día (SCRUM-1688)
     descargarPdf: 'Descargar PDF', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23199, uso nº53 · reuso)
     // 🔴 DOS CLAVES Y NO UNA. «Falta una firma para cerrar el parte» **no decía cuál**, y el
     // técnico está de pie en un cuarto técnico con el móvil en la mano: un aviso que no nombra lo
@@ -1118,6 +1121,7 @@
       pintarLasDosFirmas(parte) +
       pintarVolverAlTrabajo(parte, editable) +
       pintarDescargarPdf(parte, editable) +
+      pintarEnviarPorWhatsApp(parte) +
       // SCRUM-915b · del parte firmado, al presupuesto con sus líneas. Sólo `firmado` y con trabajo.
       pintarHacerPresupuesto(parte) +
       '</div>' +
@@ -2370,6 +2374,47 @@
     });
   }
 
+  // SCRUM-1688 · La copia firmada, al cliente. Sólo con su firma, y sólo si el servidor ha dicho a quién va
+  // (`envioWhatsApp`, en el detalle). Ya enviado a ese teléfono: la constancia, en vez del botón.
+  function pintarEnviarPorWhatsApp(parte) {
+    var envio = parte && parte.firmoElCliente ? parte.envioWhatsApp : null;
+    if (!envio) return '';
+    return '<div class="parte-salida-pdf" data-parte-salida-whatsapp="1">' + (envio.enviado
+      ? '<p class="parte-firma-dato" data-parte-enviado="1">' +
+        esc(TEXTOS.enviadoPorWhatsApp.replace('{fecha}', envio.enviado.fecha).replace('{hora}', envio.enviado.hora)) + '</p>'
+      : '<button type="button" class="btn btn-secondary" data-parte-whatsapp="1">' + esc(TEXTOS.enviarPorWhatsApp) + '</button>' +
+        '<p class="alert error" role="alert" data-parte-whatsapp-aviso="1" hidden></p>') + '</div>';
+  }
+
+  /** El botón NO envía: pregunta con el cliente y el teléfono delante, y sólo «Sí, enviar» deja salir el POST. */
+  function atarEnviarPorWhatsApp(contenedor, parte, parteId, pedir, o) {
+    var boton = contenedor.querySelector && contenedor.querySelector('[data-parte-whatsapp]');
+    if (!boton) return;
+    var aviso = contenedor.querySelector('[data-parte-whatsapp-aviso]');
+    var decir = function (texto) { aviso.textContent = texto; aviso.hidden = !texto; };
+    var envio = parte.envioWhatsApp;
+    boton.addEventListener('click', async function () {
+      if (boton.disabled) return;
+      decir('');
+      if (!envio.telefono) { decir(TEXTOS.sinWhatsApp); return; }
+      var si = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+        que: 'parte', canal: 'whatsapp', nombre: envio.nombre, contacto: envio.telefono, junto: boton,
+      });
+      if (!si || boton.disabled) return;
+      boton.disabled = true;
+      try {
+        var d = await pedir('/admin/partes/' + parteId + '/enviar-whatsapp', { method: 'POST' });
+        if (window.waSendFailed(d)) { decir(d.message); boton.disabled = false; return; }
+      } catch (e) {
+        decir((e && e.data && e.data.message) || (e && e.message) || '');
+        boton.disabled = false;
+        return;
+      }
+      // La constancia la dice el servidor. Si se cambió de ficha mientras tanto, no se pinta encima.
+      if (contenedor.querySelector('[data-parte-whatsapp]') === boton) await renderParteDetailView(contenedor, parteId, o);
+    });
+  }
+
   function pintarLasDosFirmas(parte) {
     // 🔴 SCRUM-1676 · UN PARTE VACÍO NO TIENE LA FIRMA COMO ACCIÓN PRINCIPAL. «Vacío» es la MISMA
     // pregunta que hace el servidor (`puedeFirmarse` en `parteTrabajo.ts`: cero líneas), no otra: con
@@ -3057,6 +3102,7 @@
     atarHacerAlbaran(contenedor, parte); // SCRUM-1695
     atarHacerPresupuesto(contenedor, parte, o);
     atarDescargarPdf(contenedor, parte); // SCRUM-1952
+    atarEnviarPorWhatsApp(contenedor, parte, parteId, pedir, o); // SCRUM-1688
     atarHacerFactura(contenedor, parte, o); // SCRUM-1780
     atarEditar(contenedor); // SCRUM-1822
     atarElTiempo(contenedor, parte, parteId, pedir); // SCRUM-1939
