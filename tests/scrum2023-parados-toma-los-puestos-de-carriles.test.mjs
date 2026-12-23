@@ -59,7 +59,12 @@ test('SCRUM-2023 ② · el guion de verdad, sin --puestos, da S6 y S7 por vacío
     const panel = [{ id: 'ffff0001', name: 'sesion-5', kind: 'background', state: 'working', pid: 777, status: 'busy' }];
     const doble = path.join(tmp, 'panel.mjs');
     fs.writeFileSync(doble, `process.stdout.write(${JSON.stringify(JSON.stringify(panel))});\n`);
-    const r = spawnSync(process.execPath, [GUION, '--jobs', jobs, '--json'], { encoding: 'utf8', env: { ...process.env, PARADOS_CLAUDE: JSON.stringify([process.execPath, doble]) } });
+    // El hijo no hereda lo que la tanda pone para sí misma (censo de SCRUM-1349).
+    const entorno = { ...process.env, PARADOS_CLAUDE: JSON.stringify([process.execPath, doble]) };
+    delete entorno.FORCE_COLOR;
+    delete entorno.NODE_OPTIONS;
+    delete entorno.NODE_TEST_CONTEXT;
+    const r = spawnSync(process.execPath, [GUION, '--jobs', jobs, '--json'], { encoding: 'utf8', env: entorno });
     assert.equal(r.status, SALIDA_HAY, r.stdout + r.stderr);
     const { vacios } = JSON.parse(r.stdout);
     // Control: el puesto que SÍ tiene sesión no sale vacío; sin esto, «todos vacíos» también pasaría.
