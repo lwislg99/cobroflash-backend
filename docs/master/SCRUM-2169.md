@@ -50,6 +50,9 @@ exigían después sigue igual. `scrum1235` fija además el nombre y el correo qu
 Al traer `main` (`916b6fa09ca5eb061056364623bcef051b7123e1`), dos más: `scrum1233k` contesta la pregunta nueva, y el
 censo de `scrum1257` declara la palabra «justificante» de la pregunta de Cobros, firmada en SCRUM-1656 c.24320 (10 → 13).
 
+`scripts/guard-lista-trabajos-917.mjs` (navegador) pulsaba «Cobrar el resto» y esperaba el cobro: ahora exige que pregunte, que
+mientras pregunta no pida nada y que al confirmar salga un solo cobro. Quitando la pregunta, cae.
+
 ## Aceptación
 
 | aceptación | dónde se ve |
