@@ -23,8 +23,9 @@ Decisión del orquestador con la delegación de SCRUM-1656 (c.21978): el globo c
 - La prueba pide las dos rutas reales sobre las mismas filas y compara el globo con la lista. Con el código de antes caían los tres casos del Técnico (el globo decía 7 con la lista vacía). Ahora pasan los 4.
 - Las 3 mutaciones declaradas, una a una: cae el caso que nombra cada una.
 - `tests/scrum1516c-frontera-en-el-obligatorio.test.mjs` tenía esta ruta declarada como deuda («el técnico ve el mismo recuento de facturas pendientes que el administrador»). Al pagarse, el propio test exige quitarla de la lista en este PR. Quitada: lo que exige no baja, sube.
+- `tests/_censo-origen-factura.mjs` (SCRUM-289) clasifica el recuento nuevo como TRATADO: el presupuesto es solo uno de los caminos del recorte. Una factura suelta asignada al Técnico entra en la lista y en el globo; es la fila 2 de la prueba.
 
 ## Lo que no está hecho
 
-- El globo de **Presupuestos** del Técnico (`quotesAwaiting`) sigue contando los de todo el negocio, y su lista también está recortada (SCRUM-1403). Es el mismo defecto en otra cifra; esta decisión solo nombra las facturas.
+- SCRUM-2140: el globo de **Presupuestos** del Técnico (`quotesAwaiting`) sigue contando los de todo el negocio, y su lista también está recortada (SCRUM-1403). Es el mismo defecto en otra cifra; esta decisión solo nombra las facturas.
 - Falta medirlo en yaqu.app con el Técnico real y con el administrador después del despliegue: lo hace el orquestador.

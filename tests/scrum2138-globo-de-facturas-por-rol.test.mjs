@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import http from 'node:http';
 import { createRequire } from 'node:module';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const require_ = createRequire(path.join(RAIZ, 'package.json'));
@@ -91,10 +92,10 @@ const MONTAJES = {
   '/admin/invoices': './dist/modules/system/app/routes/invoicesAdmin.routes.js',
 };
 
-async function pedir({ userRole, teamMemberId }, url) {
+async function pedir(quien, url) {
   const express = require_('express');
   const app = express();
-  app.use((req, _res, next) => { Object.assign(req, { merchantId: NEGOCIO, userRole, teamMemberId }); next(); });
+  app.use((req, _res, next) => { Object.assign(req, reqDeSesion({ merchantId: NEGOCIO, ...quien })); next(); });
   for (const [prefijo, rel] of Object.entries(MONTAJES)) app.use(prefijo, require_(rel).default);
   const server = http.createServer(app);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -116,8 +117,8 @@ async function pedir({ userRole, teamMemberId }, url) {
   }
 }
 
-const tecnico = (teamMemberId) => ({ userRole: 'tecnico', teamMemberId });
-const ADMIN = { userRole: 'admin', teamMemberId: null };
+const tecnico = (teamMemberId) => ({ rol: 'tecnico', teamMemberId });
+const ADMIN = { rol: 'admin', teamMemberId: null };
 const idsDeSuLista = async (quien) => (await pedir(quien, '/admin/invoices?status=pending')).map((f) => f.id).sort();
 
 test('SCRUM-2138 · 🔴 al Técnico sin facturas suyas el globo le dice 0, como su lista', async () => {
