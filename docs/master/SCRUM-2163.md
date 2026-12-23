@@ -22,6 +22,9 @@ global, y los casos sin próxima factura.
 **De las dos sospechas del ticket, una era cierta.** Sin tramos, el importe se separa. Con tramos no: `nextStage.amount`
 ya sale de las líneas de la emisión (SCRUM-141), y en el 50/50 que no reparte exacto da lo mismo que la factura.
 
+**GO del fundador** para subirlo: «sube el 2163», transcripción `ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid
+`d909cab5-4d75-40fd-9c58-7909634c133c`, 2026-12-23T21:01:54.505Z.
+
 | Aceptación | Dónde se ve |
 |---|---|
 | El servidor da el importe exacto de la próxima factura | `tests/scrum2163-importe-de-la-proxima-factura.test.mjs` |
