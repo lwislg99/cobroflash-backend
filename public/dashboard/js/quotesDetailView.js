@@ -479,13 +479,37 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   }
   summaryRow.appendChild(stateBlock);
 
+  // SCRUM-2155 · el rótulo del importe dice qué es ese dinero. Solo en un aceptado del que YaQu lleva la
+  // cuenta (puede facturar, o ya facturó): en modo justificante no se sabe qué falta y se queda «Total».
+  const cobro = cobroDelPresupuesto(quote);
+  const llevaCuenta = st === 'accepted' && cobro.fiable
+    && ((typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible()) || cobro.hayFacturas);
+  // Con una parte cobrada, lo que falta solo se pinta si es un importe que manda el servidor.
+  const aMedias = llevaCuenta && cobro.pagadas.length > 0 && !cobro.completo && cobro.falta !== null;
+  let rotuloImporte = 'Total';
+  if (llevaCuenta && cobro.completo) rotuloImporte = 'Cobrado';
+  else if (llevaCuenta && (aMedias || cobro.pagadas.length === 0)) rotuloImporte = 'Te falta por cobrar';
+
   // Der: total destacado (Regla del Importe)
   const totalBlock = document.createElement('div');
   totalBlock.style.textAlign = 'right';
   totalBlock.innerHTML =
-    `<div class="detail-total-label">Total</div>` +
-    `<div class="detail-total-amount">${fmtQuoteMoney(quote.total, cur)}</div>`;
+    `<div class="detail-total-label">${rotuloImporte}</div>` +
+    `<div class="detail-total-amount">${fmtQuoteMoney(aMedias ? cobro.falta.importe : quote.total, cur)}</div>`;
   summaryRow.appendChild(totalBlock);
+
+  // SCRUM-2155 · la situación, con palabras (forma del boceto de SCRUM-2154).
+  let fraseSituacion = '';
+  if (st === 'draft') fraseSituacion = 'No consta que lo hayas enviado desde YaQu.';
+  else if (llevaCuenta && !cobro.completo && cobro.pagadas.length === 1) fraseSituacion = `Cobrado ${fmtQuoteMoney(cobro.pagadas[0].total, cur)} de ${fmtQuoteMoney(quote.total, cur)}`;
+  if (fraseSituacion) {
+    const situacion = document.createElement('div');
+    situacion.className = 'detail-situacion';
+    const p = document.createElement('p');
+    p.textContent = fraseSituacion;
+    situacion.appendChild(p);
+    summarySec.appendChild(situacion);
+  }
 
   // Timeline visual del estado
   summarySec.appendChild(buildStatusTimeline(quote));
@@ -542,6 +566,10 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   const invoicesForCta = Array.isArray(quote.invoices) ? quote.invoices : [];
   const paidInvCta = invoicesForCta.find((i) => String(i.status).toLowerCase() === 'paid');
   const pendingInvCta = invoicesForCta.find((i) => String(i.status).toLowerCase() === 'pending');
+  // SCRUM-2155 · cobrada una parte, ver la factura YA cobrada no es el siguiente paso: es hacer la que
+  // falta, y su botón está en la sección Facturas.
+  const faltaFacturar = quedaOtraFactura(quote)
+    && typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible();
 
   if (st === 'draft' || st === 'sent' || st === 'accepted') {
     // UX (feedback fundador): el CTA vive DENTRO de la tarjeta de resumen —
@@ -557,7 +585,9 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     // A2.2: CTA de cobro para presupuestos aceptados (delega en el botón de la
     // sección Facturas, que ya sabe qué factura toca según paymentTerms).
     if (st === 'accepted') {
-      if (paidInvCta && !pendingInvCta) {
+      if (paidInvCta && !pendingInvCta && faltaFacturar) {
+        // Sin botón aquí: el de la sección Facturas es el único que hace la siguiente factura.
+      } else if (paidInvCta && !pendingInvCta) {
         const btnReceipt = document.createElement('button');
         btnReceipt.className = 'btn-primary';
         // SCRUM-1257 · P6, firmado en el comentario 17444: el documento cobrado es una FACTURA salvo en
@@ -1764,6 +1794,35 @@ async function duplicateQuote(quoteId) {
   if (window.renderAppView) renderAppView('quotes-new', { template: tpl });
 }
 
+// ── SCRUM-2155 · qué se ha cobrado DE VERDAD de un presupuesto ─────────────
+// No calcula ningún importe para la pantalla: `falta.importe` es UNO que manda el servidor (la factura
+// pendiente o el último tramo sin facturar) y es `null` si faltan varios. La suma en céntimos solo decide
+// si está todo cobrado; admite 5 céntimos por el redondeo del reparto en tramos. Las anuladas no
+// cuentan, y con una rectificativa por medio (importe negativo) no se afirma nada: `fiable: false`.
+function cobroDelPresupuesto(quote) {
+  const cent = (v) => Math.round(Number(v) * 100);
+  const estado = (i) => String(i.status || '').toLowerCase();
+  const vivas = (Array.isArray(quote.invoices) ? quote.invoices : []).filter((i) => estado(i) !== 'annulled');
+  const pagadas = vivas.filter((i) => estado(i) === 'paid');
+  const abiertas = vivas.filter((i) => estado(i) !== 'paid');
+  const cobrado = pagadas.reduce((s, i) => s + cent(i.total), 0);
+  const total = cent(quote.total);
+  const fiable = Number.isFinite(cobrado) && Number.isFinite(total) && !vivas.some((i) => Number(i.total) < 0);
+  const completo = fiable && cobrado > 0 && cobrado + 5 >= total && abiertas.length === 0;
+  const sinFacturar = quote.nextStage ? Math.max(1, (quote.billingPlan || []).length - quote.invoices.length) : 0;
+  let falta = null;
+  if (abiertas.length === 1 && sinFacturar === 0) falta = { importe: abiertas[0].total };
+  else if (abiertas.length === 0 && sinFacturar === 1) falta = { importe: quote.nextStage.amount };
+  return { fiable, completo, hayFacturas: vivas.length > 0, vivas, pagadas, falta };
+}
+
+/** ¿Queda otra factura por hacer después de la primera? El mismo criterio que el botón de Facturas. */
+function quedaOtraFactura(quote) {
+  if (quote.hasCustomPlan) return Boolean(quote.nextStage);
+  const pt = quote?.decision?.paymentTerms ?? quote?.paymentTerms ?? null;
+  return pt === 'FIFTY_FIFTY' && Array.isArray(quote.invoices) && quote.invoices.length === 1;
+}
+
 // ── Timeline visual del estado del presupuesto (tokens) ───────────────────
 function buildStatusTimeline(quote) {
   const wrap = document.createElement('div');
@@ -1772,7 +1831,9 @@ function buildStatusTimeline(quote) {
   const st = String(quote.status || '').toLowerCase();
   const d = quote.decision || {};
   const invoices = Array.isArray(quote.invoices) ? quote.invoices : [];
-  const paidInv = invoices.find((i) => String(i.status).toLowerCase() === 'paid');
+  // SCRUM-2155 · «Cobrada» es TODO el dinero, no una de las facturas.
+  const { completo: cobradoEntero, vivas } = cobroDelPresupuesto(quote);
+  const ultimaPagada = vivas.filter((i) => i.paidAt).pop();
 
   const fmtD = (v) => {
     if (!v) return '';
@@ -1782,7 +1843,12 @@ function buildStatusTimeline(quote) {
 
   const rejected = st === 'rejected';
   const accepted = st === 'accepted';
-  const sent = accepted || rejected || st === 'sent';
+  // SCRUM-2155 · «Enviada» con algo que lo diga: el estado (`sent`, y `expired`, que solo caduca lo
+  // enviado), un WhatsApp registrado o la respuesta del cliente desde su enlace. Un presupuesto que
+  // aceptó el profesional por su cuenta (`backoffice`) no demuestra que saliera.
+  const waSt = String((quote.waDelivery && quote.waDelivery.status) || '').toLowerCase();
+  const sent = st === 'sent' || st === 'expired' || ['sent', 'delivered', 'read'].includes(waSt)
+    || ((accepted || rejected) && d.decisionChannel === 'whatsapp');
 
   const steps = [
     { label: 'Creada', icon: '📝', state: 'done', date: fmtD(quote.createdAt) },
@@ -1798,13 +1864,13 @@ function buildStatusTimeline(quote) {
   const puedeFacturar = typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible();
   if (puedeFacturar || invoices.length) {
     steps.push(
-      { label: 'Facturada', icon: '🧾', state: invoices.length ? 'done' : 'pending', date: invoices.length ? fmtD(invoices[0].createdAt) : '' },
-      { label: 'Cobrada', icon: '💰', state: paidInv ? 'done' : 'pending', date: paidInv ? fmtD(paidInv.paidAt || paidInv.createdAt) : '' },
+      { label: 'Facturada', icon: '🧾', state: vivas.length ? 'done' : 'pending', date: vivas.length ? fmtD(vivas[0].createdAt) : '' },
+      { label: 'Cobrada', icon: '💰', state: cobradoEntero ? 'done' : 'pending', date: cobradoEntero && ultimaPagada ? fmtD(ultimaPagada.paidAt) : '' },
     );
   }
 
-  const colorFor = (s) => s === 'done' ? 'var(--brand-bright)' : s === 'current' ? 'var(--blue-600)' : s === 'rejected' ? 'var(--red-500)' : 'var(--neutral-200)';
-  const textFor = (s) => s === 'pending' ? 'var(--muted)' : 'var(--neutral-700)';
+  const colorFor = (s) => s === 'done' ? 'var(--brand-bright)' : s === 'current' ? 'var(--surface)' : s === 'rejected' ? 'var(--red-500)' : 'var(--neutral-200)';
+  const textFor = (s) => (s === 'pending' || s === 'current') ? 'var(--muted)' : 'var(--neutral-700)';
 
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;align-items:flex-start;justify-content:space-between;gap:4px;margin-top:6px';
@@ -1815,14 +1881,16 @@ function buildStatusTimeline(quote) {
 
     if (i > 0) {
       const line = document.createElement('div');
-      const prevDone = steps[i - 1].state === 'done';
+      // SCRUM-2155 · la raya verde une dos pasos HECHOS; no llega al que falta.
+      const prevDone = steps[i - 1].state === 'done' && (step.state === 'done' || step.state === 'rejected');
       line.style.cssText = `position:absolute;top:15px;left:-50%;width:100%;height:3px;background:${prevDone ? 'var(--brand-bright)' : 'var(--neutral-200)'};z-index:0`;
       col.appendChild(line);
     }
 
     const dot = document.createElement('div');
-    dot.style.cssText = `width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:1;background:${colorFor(step.state)};color:${step.state === 'pending' ? 'var(--neutral-400)' : '#fff'};box-shadow:${step.state === 'current' ? '0 0 0 4px rgba(37,99,235,.18)' : 'none'}`;
+    dot.style.cssText = `width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:1;background:${colorFor(step.state)};color:${step.state === 'pending' ? 'var(--neutral-400)' : '#fff'};box-shadow:${step.state === 'current' ? 'inset 0 0 0 2px var(--neutral-400)' : 'none'}`;
     dot.textContent = step.icon;
+    dot.dataset.paso = step.state; // SCRUM-2155 · el estado del paso, legible sin mirar el color
     col.appendChild(dot);
 
     const lbl = document.createElement('div');
