@@ -150,7 +150,8 @@ equipo construye varias a la vez.
 
 **Rojo**, con el código de antes: el caso «la LISTA de abiertas» cae (1 de 10) porque un fichero de dos líneas daba NO PUDE MIRAR,
 salida 2. Con la cura, 11 de 11. El catálogo pasa a 7: ③ con el ancla nueva, ⑥ (sólo cuenta la primera de la lista) y ⑦ (la semana
-juzga con la lista de hoy). Las 7 VIVAS, cada una tumba su caso.
+juzga con la lista de hoy). Las 7 VIVAS, cada una tumba su caso;
+② y ③ tumban además los casos nuevos, que ejercen lo mismo.
 
 Mutaciones: catálogo → tests/scrum1874-version-declarada.test.mjs
 
