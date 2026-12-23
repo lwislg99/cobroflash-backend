@@ -54,6 +54,8 @@ Los dos que ya pasaban antes son los que guardan lo de hoy: nada se parece, y ca
 
 - Fallo propio, ya cazado por la comprobación de la línea A9: declaré las mutaciones con la ruta del fichero en una
   constante, y el catálogo solo admite el texto escrito. Salía en rojo antes de subir nada.
+- `scrum1325b` salió en rojo por cuatro expresiones regulares nuevas para el plural. El guard no se ha tocado: se
+  escribieron sin expresión regular. El texto ya llega sin tildes ahí, por `normalizeSearch`.
 
 ## Lo que NO cubre
 

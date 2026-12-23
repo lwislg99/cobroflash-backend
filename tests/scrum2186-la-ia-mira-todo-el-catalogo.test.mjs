@@ -54,7 +54,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Sin quitar el plural.
     fichero: 'src/modules/ai/domain/catalogoParecido.ts',
-    de: ".replace(/s$/, '')",
+    de: "if (r.endsWith('s')) r = r.slice(0, -1);",
     a: '',
     cae: 'tildes, mayúsculas y plurales sencillos',
   },

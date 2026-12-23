@@ -29,8 +29,12 @@ const SINONIMOS = new Map<string, string[]>([
 
 /** Junta singular y plural: grifo/grifos, radiador/radiadores, llave/llaves, luz/luces. */
 function raiz(palabra: string): string {
-  if (palabra.length <= 3) return palabra.replace(/z$/, 'c');
-  return palabra.replace(/s$/, '').replace(/e$/, '').replace(/z$/, 'c');
+  let r = palabra;
+  if (palabra.length > 3) {
+    if (r.endsWith('s')) r = r.slice(0, -1);
+    if (r.endsWith('e')) r = r.slice(0, -1);
+  }
+  return r.endsWith('z') ? `${r.slice(0, -1)}c` : r;
 }
 
 function palabras(texto: string): string[] {
