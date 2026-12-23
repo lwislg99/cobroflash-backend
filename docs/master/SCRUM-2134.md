@@ -35,3 +35,22 @@ casos de este ticket, en el mismo fichero.
   si es mayor que 0. Con una factura de presupuesto ya pasaba igual.
 - Leído en el código, no ejecutado: la rectificativa de la factura de un PARTE o de un GASTO tampoco se resta. Tiene la
   misma causa (sin presupuesto, solo `rectifiesId`), y no es de albarán.
+
+# SCRUM-2134b · La pantalla: rectificado entero, no hay aviso
+
+**Medido contra:** `origin/main` = `92b048b82dc54a2872c154040e789ba49e520308` · 2026-12-23T20:35:29Z
+
+**Skill UI:** cargada
+
+A9: sin fallo que generalice — el resto estaba declarado en la entrega de arriba.
+
+En la pantalla de presupuesto y factura del trabajo (`public/dashboard/js/presupuestoDelTrabajo.js`), si lo facturado queda en
+0,00 € el aviso «ya facturado» no sale. Se mira en céntimos: con 0,01 € sigue saliendo, y si el importe no llega, también. Ni
+un texto cambia. No toca el servidor ni las rutas que emiten.
+
+| aceptación | dónde se ve |
+|---|---|
+| Rectificado entero, sin aviso; con algo facturado, sí | `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs`, caso SCRUM-2134b, en rojo antes del arreglo |
+| Visto en yaqu.app | NO HECHO → en +qa no se emiten facturas |
+
+Mutaciones: catálogo → `tests/scrum1980-presupuesto-del-trabajo-front.test.mjs`
