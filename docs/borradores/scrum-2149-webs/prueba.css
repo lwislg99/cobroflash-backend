@@ -20,31 +20,8 @@ h2 .fino { font-weight: 800; }
 .kick, .cifras span, .orbe-pie, .fuente, footer .wrap { font-size: 14px; line-height: 1.45; }
 .marca-t, .ofi-et, .ofi-dep, .caso-area, .cs-sello, .cs-chip, .fases .llevas b, form.cf-contacto label { font-size: 13px; }
 
-/* ③ Sin partículas, holograma ni halos */
-#fondo, #cursor, #etiquetas, .cerebro-fijo, .iris-velo, .iris, .ia-flujo, .riel, .scrollpista,
-#ofi-titulo, #cs-titulo, .nombre-qu-cv, .orbe { display: none !important; }
-html.qu-puntos #nombre-qu { color: var(--sig); }
-#ofi-titulo-t, #cs-titulo-t { color: var(--ink); text-transform: none; letter-spacing: -.01em; font-family: var(--font-display); }
-.pilares li .n, .pilares.guia li.lit .n { text-shadow: none; }
-.ia { grid-template-columns: 1fr !important; }
-
-/* ④ Los números, solo en «El método», que sí es un orden */
+/* ③ Los números, solo en «El método», que sí es un orden */
 .pilares .n, .capas .n { display: none; }
 .base-lista li > div::after { content: none !important; }
 
-/* ⑤ Sin la animación, sus pistas de scroll serían pantallas en blanco: cada sección ocupa lo que ocupa */
-.met-pista, .ofi-pista, .ia-pista { height: auto !important; }
-.met-escena, .ofi-escena, .ia-escena { position: static !important; height: auto !important; display: block !important; padding-block: clamp(56px, 7vw, 96px) !important; }
-.ofi-hueco, .logo canvas { display: none !important; }
-.ofi-col { max-width: none; }
-.capas li { grid-template-columns: minmax(0, 1fr) !important; opacity: 1 !important; }
-.cifras span { letter-spacing: 0 !important; }
-@media (min-width: 900px) {
-  .capas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ofi-col { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(40px, 6vw, 104px); align-items: start; }
-  .ofi-col > * { grid-column: 1; }
-  .ofi-col > .ofi-lector { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
-}
-
-/* Las frases propuestas, marcadas */
-[data-prueba~="marcas"] .p2149 { text-decoration: underline dotted 2px #FFB02E; text-underline-offset: .18em; }
+.capas li { grid-template-columns: minmax(0, 1fr) !important; }
