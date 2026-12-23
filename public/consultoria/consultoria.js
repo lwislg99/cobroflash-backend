@@ -29,7 +29,7 @@
     var mezcla = function (t) { var a = [34, 197, 94], b = [34, 211, 238]; return 'rgb(' + a.map(function (x, k) { return Math.round(x + (b[k] - x) * t); }).join(',') + ')'; };
     var s = '', k;
     for (k = 0; k < 16; k++) { var b = k / 16 * 6.2832 - 1.57; s += '<circle cx="' + (10 + 8 * Math.cos(b)).toFixed(2) + '" cy="' + (11 + 8 * Math.sin(b)).toFixed(2) + '" r="1.7" fill="' + mezcla(k / 15) + '"/>'; }
-    s += '<circle cx="15.6" cy="16.8" r="1.5" fill="#22d3ee"/><circle cx="18.4" cy="19.6" r="1.25" fill="#22d3ee" opacity=".8"/><circle cx="21" cy="22.2" r="1" fill="#22d3ee" opacity=".55"/>';
+    s += '<circle cx="15.6" cy="16.8" r="1.5" fill="#16a34a"/><circle cx="18.4" cy="19.6" r="1.25" fill="#16a34a" opacity=".8"/><circle cx="21" cy="22.2" r="1" fill="#16a34a" opacity=".55"/>';
     return '<span class="logo-w">Ya</span><svg class="logo-q" viewBox="0 0 23 23" aria-hidden="true">' + s + '</svg><span class="logo-w">u</span>';
   }
   document.querySelectorAll('.logo[data-logo], .intro-marca[data-logo]').forEach(function (el) { el.innerHTML = logoSvg(); });
@@ -109,7 +109,7 @@
     var base = re.top - rc.top + (lh - (asc + des)) / 2 + asc;
     return { texto: tx, fuente: fuente, xs: xs, base: base };
   }
-  var VERDE = function (f, a) { return 'rgba(' + Math.round(70 - 36 * f) + ',' + Math.round(255 - 44 * f) + ',' + Math.round(166 + 72 * f) + ',' + a.toFixed(3) + ')'; };
+  var VERDE = function (f, a) { return 'rgba(34,197,94,' + a.toFixed(3) + ')'; };
 
   /* ── pictograma de puntos: un trazo SVG (24×24) muestreado en rejilla; cada muestra vuela a su sitio.
      Lo usan el carrusel de herramientas y, en la ronda 4, la tarjeta de la oficina. ── */
@@ -402,9 +402,9 @@
     // ronda 5: de PERFIL (el frente a la izquierda, como la referencia ref-obj4), sin giro continuo: oscila
     // ±8° en 13 s (osc) y flota un 1,5 % (flota); la cámara, apenas por encima
     // y detrás del título, más tenue (0,62): con la superficie oscura y los surcos encendidos competía con el texto
-    hero:     { e: 0, d: [0, 0.08, 0.95, 0.62], m: [0, 0.17, 0.6, 0.55], rx: 0.12, ry: -1.5708, spin: 0, osc: 0.14, flota: 1, b: 2 },
+    hero:     { e: 0, d: [0.5, 0.02, 0.74, 0.9], m: [0, 0.5, 0.38, 0.95], rx: 0.12, ry: -1.5708, spin: 0, osc: 0.14, flota: 1, b: 2 },
     enfoque:  { e: 0, d: [0.55, 0.25, 0.6, 0.8], m: [0.35, 0.44, 0.42, 0.3], rx: 0.12, ry: -1.5708, spin: 0, osc: 0.14, flota: 1, b: 2 },
-    metodo:   { e: 1, d: [-0.5, -0.53, 0.38, 1], m: [0.78, 0, 0.5, 0.35], rx: -0.12, ry: 0, spin: 0.32, b: 2 },
+    metodo:   { e: 1, d: [-0.5, -0.63, 0.31, 1], m: [0.78, 0, 0.3, 0.7], rx: -0.12, ry: 0, spin: 0.32, b: 2 },
     // ronda 10: ai = brillo del cerebro de puntos cuando va dentro de la forma (en el hero es el mismo de la pose).
     // Va más denso que en el hero (más puntos en menos sitio): se baja para que luzca como el del principio
     oficina:  { e: 2, d: [0.34, -0.02, 0.66, 1.18], m: [0, 0.02, 0.3, 1.05], rx: 0.62, ry: 0.3, spin: 0.035, b: 2, ai: 0.42 },
@@ -467,6 +467,15 @@
     var x = r.left + r.width * (ancho ? 0.02 : 0.5), y = r.top + 18 + alto * (ancho ? 0.44 : 0.5);
     return [2 * x / innerWidth - 1, 1 - 2 * y / innerHeight, (ancho ? 0.86 : 1.32) * alto / (0.752 * innerHeight), q[3]];
   }
+  /** SCRUM-2149: en móvil cada holograma va en su hueco, encima del titular, y sube con la página: nunca detrás
+   *  del texto. El hueco es el de la escena si lo tiene; si no, los primeros 290 px de la sección. */
+  function poseMovil(nombre, ancla, q) {
+    var hueco = ancla.querySelector('.ofi-hueco,.orbe'), r = (hueco || ancla).getBoundingClientRect();
+    var centrado = nombre === 'metodo' || nombre === 'enfoque' || nombre === 'casos';
+    var y = r.top + (hueco ? r.height / 2 - 20 : 145);
+    return [centrado ? 0 : q[0], 1 - 2 * y / innerHeight, q[2], q[3] && Math.max(q[3], 0.7)];
+  }
+  var CENTRO = { d: [0, 0.08, 0.95, 0.9], m: [0, 0.1, 0.6, 0.95] }; // el cerebro de la entrada, sobre el negro
   var intro = { activa: false, t0: 0, dur: 2900, build: 2 };
   var giro = 0, tPrev = 0, iaP = 1, okIA = 0, ultU = null, boom = null, estado = { oficina: 0, sel: -1, lit: 0, litW: 0 };
   /** Ronda 8: una excepción en el bucle ya no deja el lienzo en negro: el cerebro pasa a su imagen. */
@@ -479,11 +488,14 @@
     rampaCalidad(dt);
     var w = [0, 0, 0, 0, 0, 0], m = movil(), a = 0, esc = 0, cy = 0, cx = 0, rx = 0, ry = 0, spin = 0, b = 0, ofi = 0, met = 0, capa = 0, ai = 0, firme = 0;
     var mz = intro.activa ? [[0, 1]] : mezcla();
+    var fI = intro.activa ? 1 : (intro.sale ? 1 - suave((t - intro.sale) / 900) : 0); // 1 en la entrada → 0 al abrirse
     // el giro acumulado solo cuenta en las formas que giran; las planas (ERP, recibo) miran siempre de frente
     var giroM = ((giro % 6.2832) + 9.4248) % 6.2832 - 3.1416;
     mz.forEach(function (par) {
       var nombre = intro.activa ? 'hero' : anclas[par[0]].getAttribute('data-pose'), p = POSES[nombre] || POSES.nube, k = par[1], q = m ? p.m : p.d;
       if (nombre === 'recibo') q = poseRecibo(q);
+      else if (m) q = poseMovil(nombre, anclas[par[0]], q);
+      if (nombre === 'hero' && fI > 0) { var c = m ? CENTRO.m : CENTRO.d; q = q.map(function (v, i) { return v + (c[i] - v) * fI; }); }
       var crece = nombre === 'ia' ? iaP : 1;
       // la oscilación pasa por el perfil puro hacia los 3 s (el final de la intro)
       var osc = reduce || !p.osc ? 0 : p.osc * Math.sin((t / 1000 - 3) * 6.2832 / 13);
@@ -502,10 +514,7 @@
       if (nombre === 'metodo') met += k;
       if (nombre === 'ia') capa += k;
     });
-    // ronda 5: en la intro el cerebro es el protagonista: brillo entero; al cerrarse vuelve en 0,9 s al
-    // brillo del hero, sin salto
-    var fI = intro.activa ? 1 : (intro.sale ? 1 - suave((t - intro.sale) / 900) : 0);
-    if (fI > 0) { a += (1 - a) * fI; ai += (1 - ai) * fI; }
+    // SCRUM-2149: en la entrada el cerebro lleva el mismo brillo bajo que en la página (antes subía a entero)
     // ronda 6: la imagen, entera a lo ancho (en móvil y tableta vertical mandaba el ancho, y se salía)
     var kI = imgLista ? w[0] : 0;
     if (kI > 0) {
@@ -533,7 +542,7 @@
     if (intro.sale && t - intro.sale < 1500) verImg *= t - intro.sale < 900 ? 1 - suave((t - intro.sale) / 300) : suave((t - intro.sale - 900) / 600);
     // ronda 7 (el fundador: «no esto que se nota una imagen plana»): en reposo la imagen YA NO SE VE; solo
     // con movimiento reducido (cerebro quieto) sigue siendo la figura, como respaldo
-    if (!reduce) verImg = 0;
+    verImg = 0;
     if (!reduce) giro += dt * spin;
     raton.ax += (raton.x - raton.ax) * 0.05; raton.ay += (raton.y - raton.ay) * 0.05;
     for (var k = 0; k < 4; k++) estela[k * 3 + 2] = reduce ? 0 : Math.max(0, estela[k * 3 + 2] - dt * 1.05);
@@ -546,13 +555,11 @@
       rotY: ry + giroB + (reduce ? 0 : raton.ax * (0.4 - 0.25 * kI)), rotX: rx + (reduce ? 0 : raton.ay * (0.14 - 0.06 * kI)),
       estela: estela, radio: m ? 0.2 : 0.15,
       sel: estado.sel, selW: ofi, lit: estado.lit, litW: met,
-      capa: capa, ok: okIA, boom: bm, pulso: reduce ? 0 : 1,
+      capa: capa, ok: okIA, boom: bm, pulso: 0,
       // ronda 6: cuánto se ve la imagen, y su respiración de brillo (±8 % en 5 s; quieta sin movimiento)
       img: verImg, respira: reduce ? 1 : 1 + 0.08 * Math.sin(t / 1000 * 6.2832 / 5),
-      // ronda 7: el resplandor (0,3-0,7 del brief): fuerte en la intro, suave detrás del título; quieto, sin él
-      // ronda 8: y solo si la calidad adaptativa lo ha encendido (cal.bVis entra y sale en ~0,5 s)
-      // ronda 10: casi solo en el cerebro del principio; en las demás formas, a un cuarto (las quemaba)
-      bloom: reduce ? 0 : (0.35 + 0.3 * fI) * cal.bVis * (0.25 + 0.75 * w[0]),
+      // SCRUM-2149: sin resplandor en ninguna parte
+      bloom: 0,
       // ronda 10 (el fundador: «sale muy saturado, muy iluminado», 2.º, 3.º y último apartado): las formas que no
       // son el cerebro se diseñaron con 16.000 puntos (7.000-9.000 en móvil) y la calidad adaptativa sube a
       // 60.000: se compensa el brillo de cada punto con los que se pintan
@@ -562,8 +569,7 @@
       // giro que el del principio (±12° en 12 s, cabeceo ±2,5° en 16 s, el ratón ±4°)
       alphaI: ai,
       rb: reduce ? [0, 0] : [0.21 * Math.sin((t / 1000 - 3) * 6.2832 / 12) + raton.ax * 0.15, 0.045 * Math.sin(t / 1000 * 6.2832 / 16) + raton.ay * 0.08],
-      // ronda 10: en la intro, los puntos que llegan a su sitio destellan
-      llega: intro.activa && !reduce ? 1 : 0
+      llega: 0 // SCRUM-2149: sin destello al llegar
     };
     fondo.pinta(u); ultU = u;
     pruebaLuz();
@@ -582,10 +588,11 @@
     introEl.classList.add('fuera'); introUi.classList.add('fuera');
     document.body.classList.remove('intro-on');
     setTimeout(function () { fondoCv.classList.remove('arriba'); introEl.hidden = true; introUi.hidden = true; }, 900);
-    cuentaCifras();
     if (arrancaQu) arrancaQu();
   }
   if (fondo && !reduce && !location.hash) {
+    // SCRUM-2149: tope absoluto, puesto ANTES de tapar nada y sin depender de los puntos, de la imagen ni del bucle
+    setTimeout(cierraIntro, 9000);
     intro.activa = true; intro.build = 0; intro.t0 = performance.now();
     introEl.hidden = false; introUi.hidden = false;
     fondoCv.classList.add('arriba'); document.body.classList.add('intro-on');
@@ -598,7 +605,7 @@
     intro.dur = 5200;
     alArrancar.push(function () { intro.t0 = performance.now(); setTimeout(cierraIntro, intro.dur + 1800); });
   }
-  alArrancar.push(function () { if (reduce) pintaFondo(0); });
+  alArrancar.push(function () { if (reduce) { pintaFondo(0); window.addEventListener('scroll', function () { pintaFondo(0); }, { passive: true }); } });
 
   /* bucle único de animación (sin movimiento reducido). Ronda 8: mide la calidad y, sin lienzo (respaldo), se
      para; si el contexto vuelve, `arrancaMarco` lo pone otra vez en marcha */
@@ -626,66 +633,7 @@
     document.querySelectorAll('.sec > *:not(.metodo-cab):not(.cable), .metodo-cab > *, .base-txt > *').forEach(function (el) { el.classList.add('revela'); ioRev.observe(el); });
   }
 
-  /* ── las cifras: cuentan hasta su valor medido al aparecer, como un holograma que se enfoca (ronda 4,
-     punto 2): suben de 0 a su valor con brillo, desdoble de color y barrido, y al llegar se asientan en
-     blanco. Solo animación: el valor final es el que ya está en el HTML (data-fin). ──────────────────── */
-  /* Ronda 10 (el fundador: «las cifras también suben muy rápido, que suban más poco a poco, y pones otro efecto
-     más siguiendo el rollo de los puntos»): cuentan en 4,2 s (antes 1,9 s, con casi todo en el primer medio
-     segundo) y, mientras cuentan, cada cifra se DIBUJA EN PUNTOS como la «Qu» del nombre: el número que toca, en
-     rejilla de puntos verdes que tiemblan y se asientan; al llegar, los puntos se apagan y queda la cifra en blanco.
-     El texto del <b> es el de siempre en cada instante (los lectores de pantalla leen el número); los puntos van en
-     un lienzo decorativo (aria-hidden). Con movimiento reducido, nada de esto: la cifra quieta. */
-  var cifrasHechas = false;
-  function cuentaCifras() {
-    if (cifrasHechas || reduce) return; cifrasHechas = true;
-    var bs = Array.prototype.slice.call(document.querySelectorAll('.cifras b[data-fin]')), t0 = performance.now(), DUR = 4200, RETRASO = 280, ASIENTA = 700;
-    var cdpr = Math.min(devicePixelRatio || 1, 2), PASO = 2.2;
-    var lz = bs.map(function (b, k) {
-      b.style.minWidth = b.getAttribute('data-fin').length * 0.62 + 'em'; // las cifras son tabulares: el ancho no baila
-      b.style.animationDelay = (k * RETRASO) + 'ms';
-      b.textContent = '0'; b.classList.add('holo', 'en-puntos');
-      var cv = document.createElement('canvas'); cv.className = 'cifra-cv'; cv.setAttribute('aria-hidden', 'true');
-      b.parentNode.insertBefore(cv, b.nextSibling);
-      return { b: b, cv: cv, cx: cv.getContext('2d'), of: document.createElement('canvas'), fin: false };
-    });
-    function dibuja(z, texto, e, t, apaga) {
-      var b = z.b, li = b.parentNode, rb = b.getBoundingClientRect(), rl = li.getBoundingClientRect(), M = 10;
-      var W = Math.ceil(rb.width + 2 * M), H = Math.ceil(rb.height + 2 * M);
-      z.cv.style.left = (rb.left - rl.left - M) + 'px'; z.cv.style.top = (rb.top - rl.top - M) + 'px';
-      z.cv.style.width = W + 'px'; z.cv.style.height = H + 'px';
-      if (z.cv.width !== W * cdpr || z.cv.height !== H * cdpr) { z.cv.width = W * cdpr; z.cv.height = H * cdpr; z.of.width = W; z.of.height = H; }
-      var cs = getComputedStyle(b), fuente = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, oc = z.of.getContext('2d');
-      oc.clearRect(0, 0, W, H); oc.font = fuente; oc.fillStyle = '#000'; oc.textBaseline = 'alphabetic';
-      var m = oc.measureText(texto), asc = m.fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.97, des = m.fontBoundingBoxDescent || parseFloat(cs.fontSize) * 0.24;
-      // el texto del <b> va a su izquierda (ancho mínimo fijo): los puntos, en el mismo sitio que las letras
-      oc.fillText(texto, M, M + (rb.height - (asc + des)) / 2 + asc);
-      var d = oc.getImageData(0, 0, W, H).data, c = z.cx, temb = (1 - e) * 1.6;
-      c.setTransform(cdpr, 0, 0, cdpr, 0, 0); c.clearRect(0, 0, W, H);
-      for (var y = PASO / 2, fila = 0; y < H; y += PASO, fila++) for (var x = PASO / 2; x < W; x += PASO) {
-        if (d[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] < 100) continue;
-        var ruido = Math.sin(x * 12.9898 + y * 78.233 + t * 0.013) * 43758.5453; ruido -= Math.floor(ruido);
-        // filas que laten (barrido de holograma) y un temblor que se asienta según llega la cifra
-        var a = (0.72 + 0.28 * Math.sin(fila * 1.7 - t * 0.012)) * (0.8 + 0.2 * ruido) * apaga;
-        c.fillStyle = VERDE(x / W, a);
-        c.beginPath(); c.arc(x + (ruido - 0.5) * temb, y + (Math.sin(ruido * 40) * 0.5) * temb, 0.9 + 0.2 * ruido, 0, 6.2832); c.fill();
-      }
-    }
-    (function paso(t) {
-      var sigue = false;
-      lz.forEach(function (z, k) {
-        var b = z.b, dt = t - t0 - k * RETRASO, p = acota(dt / DUR, 0, 1), e = 1 - Math.pow(1 - p, 3);
-        b.textContent = String(Math.round(+b.getAttribute('data-fin') * e));
-        if (p < 1) { sigue = true; dibuja(z, b.textContent, e, t, acota(dt / 300, 0, 1)); return; }
-        // al llegar: la cifra vuelve en blanco y los puntos se apagan en 0,7 s
-        if (!z.fin) { z.fin = true; b.classList.remove('holo', 'en-puntos'); b.style.animationDelay = ''; }
-        var q = acota((dt - DUR) / ASIENTA, 0, 1);
-        if (q < 1) { sigue = true; dibuja(z, b.textContent, 1, t, 1 - suave(q)); }
-        else if (z.cv.parentNode) z.cv.remove();
-      });
-      if (sigue) requestAnimationFrame(paso);
-    })(t0);
-  }
-  if (!intro.activa) { cuentaCifras(); if (arrancaQu) arrancaQu(); }
+  if (!intro.activa && arrancaQu) arrancaQu();
 
   /* ── el enfoque como guía de lectura: un punto recorre el raíl y enciende cada pilar al llegar ── */
   var pilares = document.getElementById('pilares'), corredor = document.getElementById('corredor');
@@ -748,24 +696,24 @@
     riel.nudos.forEach(function (fn, k) {
       var xn = x0 + fn * L, on = pilarLis[k] && pilarLis[k].classList.contains('lit');
       c.lineWidth = 1.2;
-      c.strokeStyle = on ? 'rgba(70,255,166,.9)' : 'rgba(126,128,134,.55)';
-      c.fillStyle = on ? 'rgba(70,255,166,.95)' : '#0A0A0C';
+      c.strokeStyle = on ? 'rgba(34,197,94,.9)' : 'rgba(126,128,134,.55)';
+      c.fillStyle = on ? 'rgba(34,197,94,.95)' : '#0A0A0C';
       c.beginPath(); c.arc(xn, y, on ? 4.2 : 4.6, 0, 6.2832); c.fill(); c.stroke();
-      if (on) { c.strokeStyle = 'rgba(70,255,166,.22)'; c.beginPath(); c.arc(xn, y, 8.5, 0, 6.2832); c.stroke(); }
+      if (on) { c.strokeStyle = 'rgba(34,197,94,.22)'; c.beginPath(); c.arc(xn, y, 8.5, 0, 6.2832); c.stroke(); }
     });
     riel.pulsos = riel.pulsos.filter(function (q) {
       var k = (t - q.t) / 900; if (k >= 1 || k < 0) return k < 0;
       var xn = x0 + (riel.nudos[q.i] || 0) * L;
-      c.strokeStyle = 'rgba(70,255,166,' + (0.6 * (1 - k)).toFixed(3) + ')'; c.lineWidth = 1.5;
+      c.strokeStyle = 'rgba(34,197,94,' + (0.6 * (1 - k)).toFixed(3) + ')'; c.lineWidth = 1.5;
       c.beginPath(); c.arc(xn, y, 5 + 16 * suave(k), 0, 6.2832); c.stroke();
       return true;
     });
     // la cabeza: punto lleno con halo, mientras recorre
     if (p > 0.002 && p < 0.998) {
       var g = c.createRadialGradient(cab, y, 0, cab, y, 16);
-      g.addColorStop(0, 'rgba(70,255,166,.55)'); g.addColorStop(1, 'rgba(70,255,166,0)');
+      g.addColorStop(0, 'rgba(34,197,94,.55)'); g.addColorStop(1, 'rgba(34,197,94,0)');
       c.fillStyle = g; c.beginPath(); c.arc(cab, y, 16, 0, 6.2832); c.fill();
-      c.fillStyle = '#46FFA6'; c.beginPath(); c.arc(cab, y, 5, 0, 6.2832); c.fill();
+      c.fillStyle = '#22c55e'; c.beginPath(); c.arc(cab, y, 5, 0, 6.2832); c.fill();
     }
   }
   function marcoRiel(t) {
@@ -844,7 +792,7 @@
   function alimentaIA() {
     if (!capas) return;
     capas.classList.add('guia');
-    if (reduce) iaP = 1;
+    if (reduce || movil()) iaP = 1;
     else if (iaPista && fijo()) iaP = acota(tramo(iaPista, iaEsc) / 0.88, 0, 1);
     else { var rc = capas.getBoundingClientRect(); iaP = acota((innerHeight * 0.9 - rc.top) / (rc.height + innerHeight * 0.3), 0, 1); }
     capaLis.forEach(function (li, i) {

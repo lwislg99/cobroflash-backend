@@ -39,7 +39,8 @@ const REGISTRADOS = 49;
  */
 // SCRUM-2060b (15-dic-2026): F4-3, F5-2 y F5-3 se reescribieron con firma nueva y F5-10..12 eran la fila retirada;
 // la propuesta del 20-ago sigue diciendo el texto viejo, igual que con F4-2 (ver SUPERADAS).
-const SIN_CUBRIR = ['F4-1', 'F4-2', 'F4-3', 'F5-2', 'F5-3', 'F5-10', 'F5-11', 'F5-12'];
+// SCRUM-2149 (23-dic-2026): F6-2 (`gremios/h2#1`) se reescribió con firma del fundador, y pasa lo mismo.
+const SIN_CUBRIR = ['F4-1', 'F4-2', 'F4-3', 'F5-2', 'F5-3', 'F5-10', 'F5-11', 'F5-12', 'F6-2'];
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
 // SUELO · un registro que no encuentra nada diría «no hay nada aprobado»
@@ -119,7 +120,7 @@ test('dado un texto cualquiera, el registro contesta aprobado / pendiente / ni u
       porque: 'F6-6: no es una cadena contigua del fichero, se resuelve por el texto del elemento' },
     { texto: 'Tu método actual', espera: PENDIENTE,
       porque: 'es un <span> de una sección marcada y NO se aprobó por separado' },
-    { texto: 'Seis herramientas. Una sola app.', espera: NI_UNA_COSA_NI_OTRA,
+    { texto: 'Así va un trabajo con YaQu', espera: NI_UNA_COSA_NI_OTRA,
       porque: 'copy PUBLICADO que nadie aprobó ni marcó — el estado que no existía' },
     { texto: 'Tres pasos. Cero fricción.', espera: NI_UNA_COSA_NI_OTRA, porque: 'igual que el anterior' },
     { texto: 'esto no está en ninguna parte de la landing', espera: NI_UNA_COSA_NI_OTRA,
