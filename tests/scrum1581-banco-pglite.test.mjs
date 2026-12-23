@@ -3,7 +3,7 @@
 // El banco PGlite de la casa (`_banco-pglite.mjs`), contra servidores FABRICADOS: PGlite no es
 // dependencia del repo (regla 36) y aquí no se instala ni se salta nada. Lo que se mide es el banco, y
 // el defecto que cierra es de protocolo: un servidor que acepta la conexión y se calla, como hace
-// `pglite-socket` 0.0.22 con el SSLRequest. La medida contra las dos versiones REALES está en
+// `pglite-socket` 0.0.22 con el SSLRequest. Qué está medido contra PGlite de verdad y qué no, en
 // `docs/master/SCRUM-1581.md`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -106,6 +106,9 @@ function servidorFabricado({ alSsl, alArrancar }) {
 const COMO_LA_0_0_22 = () => servidorFabricado({ alSsl: null, alArrancar: [AUTENTICADO, LISTO] });
 const MUDO = () => servidorFabricado({ alSsl: null, alArrancar: null });
 
+/** Monta algo que TIENE que fallar. Si no falla, lo para: un servidor vivo deja la tanda sin acabar. */
+const montarYSoltar = async (opciones) => { await (await montarBancoPglite(opciones)).parar(); };
+
 const sinSslmode = (url) => { const u = new URL(url); u.searchParams.delete('sslmode'); return u.href; };
 
 // ── EL BANCO ────────────────────────────────────────────────────────────────────────────
@@ -148,7 +151,7 @@ test('SCRUM-1581 · ② sin sslmode=disable, la sonda corta al tope y dice que s
 test('SCRUM-1581 · ③ el banco no da la URL si el servidor se calla en el arranque: lo dice y para lo que levantó', async () => {
   const Servidor = MUDO();
   await assert.rejects(
-    montarBancoPglite({ PGlite: PGliteFabricado, PGLiteSocketServer: Servidor, topeMs: TOPE_CORTO }),
+    montarYSoltar({ PGlite: PGliteFabricado, PGLiteSocketServer: Servidor, topeMs: TOPE_CORTO }),
     (e) => {
       assert.equal(e.paso, 'arranque');
       assert.match(e.message, /no termina el arranque en 300 ms/);
@@ -156,20 +159,19 @@ test('SCRUM-1581 · ③ el banco no da la URL si el servidor se calla en el arra
       return true;
     },
   );
-  assert.equal(Servidor.ultimo.parado, true, 'el servidor se queda escuchando');
+  const parado = Servidor.ultimo.parado;
+  if (!parado) await Servidor.ultimo.stop();
+  assert.equal(parado, true, 'el servidor se queda escuchando');
   assert.equal(PGliteFabricado.ultimo.cerrado, true, 'PGlite se queda vivo');
 });
 
 test('SCRUM-1581 · ④ la sonda distingue los demás finales: contesta N, rechaza, cierra y no hay nadie', async () => {
-  const montar = async (respuestas) => {
-    const banco = await montarBancoPglite({ PGlite: PGliteFabricado, PGLiteSocketServer: servidorFabricado(respuestas) });
-    return banco;
-  };
+  const con = (respuestas) => ({ PGlite: PGliteFabricado, PGLiteSocketServer: servidorFabricado(respuestas) });
   // Como la 0.2.14 y la 0.3.4: contesta «N» y sigue sin cifrar. Y el mensaje partido en trozos se junta.
-  const actual = await montar({
+  const actual = await montarBancoPglite(con({
     alSsl: [Buffer.from('N')],
     alArrancar: [AUTENTICADO.subarray(0, 3), AUTENTICADO.subarray(3), LISTO],
-  });
+  }));
   try {
     assert.equal((await sondearPostgres(sinSslmode(actual.url))).ok, true);
   } finally { await actual.parar(); }
@@ -179,7 +181,7 @@ test('SCRUM-1581 · ④ la sonda distingue los demás finales: contesta N, recha
   assert.equal(nadie.paso, 'conexion');
   assert.match(nadie.motivo, /ECONNREFUSED/);
 
-  await assert.rejects(montar({ alSsl: null, alArrancar: [RECHAZO] }), /paso «arranque».*demasiadas conexiones/);
+  await assert.rejects(montarYSoltar(con({ alSsl: null, alArrancar: [RECHAZO] })), /paso «arranque».*demasiadas conexiones/);
 });
 
 test('SCRUM-1581 · ⑤ sin las clases, o con una base que no es desechable, el banco no levanta nada', async () => {
