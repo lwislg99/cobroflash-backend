@@ -150,7 +150,7 @@ test('SCRUM-1436d · 🔴 J1 · importe distinto (parcial): el aviso de la factu
   assert.equal(r.statusCode, 200);
   assert.equal(r.cuerpo.kind, 'parcial');
   const esperado = `Recibidos ${formatImporteEs(300)} de ${formatMoneyEs(TOTAL, 'EUR')} (faltan ${formatImporteEs(1119.87)}). `
-    + 'La factura SIGUE pendiente — decide: esperar el resto o ajustar con el cliente (runbook V4).';
+    + 'La factura sigue pendiente — decide: esperar el resto o ajustar con el cliente.';
   assert.equal(r.cuerpo.message, esperado);
   assert.equal(elEvento('payment_anomaly').detail, esperado, 'la pantalla y el historial leen la MISMA frase');
   assert.ok(!CRUDO.test(r.cuerpo.message), `🔴 importe en crudo: «${r.cuerpo.message}»`);
@@ -162,7 +162,7 @@ test('SCRUM-1436d · 🔴 J1 · importe distinto (sobrepago): lo mismo en la otr
   const r = await llamar(anomaliaH, deSesion({ params: { id: String(FACTURA) }, body: { amount: 1500 } }));
   assert.equal(r.cuerpo.kind, 'sobrepago');
   const esperado = `Recibidos ${formatMoneyEs(1500, 'EUR')} (sobran ${formatImporteEs(80.13)}). `
-    + 'Anota la devolución manual de la diferencia antes de marcarla pagada (runbook V5).';
+    + 'Anota la devolución manual de la diferencia antes de marcarla pagada.';
   assert.equal(r.cuerpo.message, esperado);
   assert.equal(elEvento('payment_anomaly').detail, esperado);
   assert.ok(!/\d\.\d{2}\b/.test(r.cuerpo.message), `🔴 queda una cifra con punto decimal: «${r.cuerpo.message}»`);
@@ -174,13 +174,13 @@ test('SCRUM-1436d · ✅ J1 · importe distinto: la FRASE no cambia, sólo la fo
   reiniciar();
   const parcial = await llamar(anomaliaH, deSesion({ params: { id: String(FACTURA) }, body: { amount: 300 } }));
   assert.equal(sinCifras(parcial.cuerpo.message),
-    'Recibidos # de # (faltan #). La factura SIGUE pendiente — decide: esperar el resto o ajustar con el cliente (runbook V#).');
+    'Recibidos # de # (faltan #). La factura sigue pendiente — decide: esperar el resto o ajustar con el cliente.');
   reiniciar();
   const sobra = await llamar(anomaliaH, deSesion({ params: { id: String(FACTURA) }, body: { amount: 1500 } }));
   assert.equal(sinCifras(sobra.cuerpo.message),
-    'Recibidos # (sobran #). Anota la devolución manual de la diferencia antes de marcarla pagada (runbook V#).');
+    'Recibidos # (sobran #). Anota la devolución manual de la diferencia antes de marcarla pagada.');
   // Y el instrumento distingue: con el formato viejo da el MISMO esqueleto (la frase era ésa).
-  assert.equal(sinCifras('Recibidos 300.00 de 1419.87 EUR (faltan 1119.87). La factura SIGUE pendiente — decide: esperar el resto o ajustar con el cliente (runbook V4).'),
+  assert.equal(sinCifras('Recibidos 300.00 de 1419.87 EUR (faltan 1119.87). La factura sigue pendiente — decide: esperar el resto o ajustar con el cliente.'),
     sinCifras(parcial.cuerpo.message));
 });
 

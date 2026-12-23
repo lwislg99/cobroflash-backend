@@ -386,8 +386,8 @@ router.post('/:id/payment-anomaly', requireRole('admin'), async (req, res) => {
     const diff = Math.round((amount - total) * 100) / 100;
     const kind = diff < 0 ? 'parcial' : 'sobrepago';
     const detail = diff < 0
-      ? `Recibidos ${formatImporteEs(amount)} de ${formatMoneyEs(total, invoice.currency)} (faltan ${formatImporteEs(Math.abs(diff))}). La factura SIGUE pendiente — decide: esperar el resto o ajustar con el cliente (runbook V4).`
-      : `Recibidos ${formatMoneyEs(amount, invoice.currency)} (sobran ${formatImporteEs(diff)}). Anota la devolución manual de la diferencia antes de marcarla pagada (runbook V5).`;
+      ? `Recibidos ${formatImporteEs(amount)} de ${formatMoneyEs(total, invoice.currency)} (faltan ${formatImporteEs(Math.abs(diff))}). La factura sigue pendiente — decide: esperar el resto o ajustar con el cliente.`
+      : `Recibidos ${formatMoneyEs(amount, invoice.currency)} (sobran ${formatImporteEs(diff)}). Anota la devolución manual de la diferencia antes de marcarla pagada.`;
 
     recordCustomerEvent({
       merchantId: req.merchantId,
