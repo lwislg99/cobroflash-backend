@@ -7765,3 +7765,88 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .qr-espera-fechas { grid-template-columns:1fr; }
   .qr-espera-botones > button { flex:1 1 0; }
 }
+
+/* ── SCRUM-2154 ⑤ · EL ASPECTO DE LA FICHA DE FACTURA (boceto aprobado, c.24160) ────────────────────────
+   Era una sola tarjeta partida por rayas de lado a lado, sin tope de ancho y con todo del mismo peso. Coge
+   la gramática de la ficha del Trabajo (SCRUM-1725): una tarjeta por bloque, título en Tinta sin versalitas,
+   contorno = se escribe, relleno = se pulsa. FORMA, NO FUNCIÓN: ni una acción cambia de sitio ni de rótulo.
+   Sólo tokens de DESIGN.md. Todo cuelga de `.detail-page--factura`, que sólo pinta invoiceDetailView.js.
+   Los campos «¿Cómo / cuándo lo has cobrado?» no se tocan: son de la hoja de cobro (trozo ④). */
+.detail-page--factura {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible;
+  width: 100%; max-width: 1120px;
+}
+.detail-page--factura > .detail-head { padding: 4px 0 20px; border-bottom: 0; }
+.detail-page--factura > .detail-head > div:first-child { min-width: 0; }
+.detail-page--factura > .detail-head h2 { font-size: 1.375rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; color: var(--ink); margin: 0 0 4px; }
+.detail-page--factura > .detail-head .detail-sub { font-size: 14px; color: var(--body); }
+.detail-page--factura > .alert { margin: 0 0 16px !important; }
+.detail-page--factura .detail-section {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  padding: 16px; margin-bottom: 16px; min-width: 0;
+}
+/* El título de bloque se repite aquí con el peso del Trabajo; en la columna lateral, un escalón menos. */
+.detail-page--factura .detail-section-title { font-size: 1.125rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; text-transform: none; color: var(--ink); margin: 0 0 12px; }
+.detail-page--factura .factura-lateral .detail-section-title { font-size: 15px; letter-spacing: 0; margin-bottom: 8px; }
+.detail-page--factura .zona-anular .detail-section-title { font-size: 15px; letter-spacing: 0; margin-bottom: 4px; }
+
+/* El dinero primero: importe a la izquierda y estado a su derecha. El número, una vez (en el título). */
+.detail-page--factura .j1-fac-numero { display: none; }
+.detail-page--factura .factura-distintivos { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.detail-page--factura .factura-distintivos:has(> :nth-child(2)) { margin-bottom: 8px; }
+.detail-page--factura .detail-summary > .factura-importe { flex: 0 0 auto; max-width: 100%; }
+.detail-page--factura .detail-summary > div:first-child { order: 1; flex: 1 1 0; min-width: 0; text-align: right; }
+.detail-page--factura .detail-total-label { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--body); }
+.detail-page--factura .detail-cobro { order: 2; flex: 1 1 100%; }
+.detail-page--factura .detail-situacion { font-size: 15px; color: var(--body); }
+/* Dentro de la tarjeta la raya es fina: el contorno fuerte (--border) es de las cajas y los campos. */
+.detail-page--factura .detail-next { border-top-color: var(--neutral-200); }
+.detail-page--factura .detail-next-label { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--body); }
+.detail-page--factura .detail-next .btn-primary { font-size: 15px; padding-inline: 20px; }
+.detail-page--factura .btn-secondary { background: var(--neutral-100); border-color: transparent; color: var(--ink); font-weight: 600; box-shadow: none; }
+.detail-page--factura .btn-secondary:hover:not(:disabled) { background: var(--neutral-200); border-color: transparent; }
+.detail-page--factura .btn-secondary:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* Conceptos como un recibo: líneas finas y cifras alineadas a la derecha. */
+.factura-conceptos > .table { margin: 0; border-collapse: collapse; }
+.factura-conceptos > .table thead { background: transparent; }
+.factura-conceptos > .table th { background: transparent; border-bottom: 0; padding: 6px 0 8px 20px; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.detail-page--factura .detail-dl { gap: 6px 14px; margin: 0; }
+.detail-page--factura .detail-2col { row-gap: 16px; }
+.detail-page--factura .zona-anular-texto { font-size: 14px; margin-bottom: 12px; }
+.detail-page--factura .detail-dl dd { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 641px) {
+  /* La raya va en la fila: la celda del concepto es flex y, con la raya en las celdas, salía partida en dos alturas. */
+  .factura-conceptos > .table tbody tr { border-top: 1px solid var(--neutral-200); }
+  .factura-conceptos > .table td { padding: 12px 0 12px 20px; border-bottom: 0; vertical-align: top; font-variant-numeric: tabular-nums; }
+  .factura-conceptos > .table :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
+  .factura-conceptos > .table :is(th, td):first-child { padding-left: 0; white-space: normal; }
+}
+@media (max-width: 640px) {
+  .factura-conceptos > .table tbody tr { border-bottom-color: var(--neutral-200); }
+  .factura-conceptos > .table tbody tr:last-child { border-bottom: 0; }
+  .detail-page--factura .detail-next .btn-primary { flex: 1 1 100%; }
+}
+/* Una columna: el contexto baja detrás de los conceptos y las observaciones; anular, al final. */
+@media (max-width: 1023px) {
+  .factura-lateral { display: contents; }
+  .factura-lateral > .detail-section { order: 1; }
+  .detail-page--factura > .zona-anular { order: 2; }
+}
+@media (min-width: 560px) { .detail-page--factura .detail-section { padding: 20px; } }
+/* Dos columnas: la última fila (1fr) se queda con lo que sobre si la lateral es más alta. */
+@media (min-width: 1024px) {
+  .detail-page--factura { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: repeat(7, auto) 1fr; column-gap: 16px; }
+  .detail-page--factura > .detail-head { grid-column: 1 / -1; grid-row: 1; }
+  .detail-page--factura > .alert { grid-column: 1 / -1; grid-row: 2; }
+  .detail-page--factura > .invoice-detail__aviso { grid-row: 3; }
+  .detail-page--factura > .factura-resumen { grid-column: 1; grid-row: 4; }
+  .detail-page--factura > .factura-conceptos { grid-column: 1; grid-row: 5; }
+  .detail-page--factura > .factura-observaciones { grid-column: 1; grid-row: 6; }
+  .detail-page--factura > .zona-anular { grid-column: 1; grid-row: 7; }
+  .detail-page--factura > .factura-lateral { grid-column: 2; grid-row: 4 / 9; min-width: 0; }
+}
+/* El campo de Etiquetas vive ahora en la lateral: sigue a 44 px de toque (SCRUM-1864). */
+.factura-lateral > .detail-section > .input { min-height: 44px; }
+/* fin de SCRUM-2154 ⑤ */

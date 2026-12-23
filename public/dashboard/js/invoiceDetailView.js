@@ -26,7 +26,8 @@ async function fetchInvoiceDetail(id) {
       fmtMoneyEs(amount, currency || (window.appLocale && window.appLocale.currency) || 'EUR');
 
     const page = document.createElement('div');
-    page.className = 'detail-page';
+    // SCRUM-2154 ⑤ · el aspecto nuevo cuelga de esta clase (styles.css): las otras fichas no se tocan.
+    page.className = 'detail-page detail-page--factura';
     container.appendChild(page);
 
     // Cabecera
@@ -104,6 +105,10 @@ async function fetchInvoiceDetail(id) {
     }
     // SCRUM-1787b · el número de serie en el título, como «Presupuesto #N».
     if (headTitle && invoice.number) headTitle.textContent = `${headTitle.textContent} ${invoice.number}`;
+    // SCRUM-2154 ⑤ · bajo el título, el cliente (el congelado al emitir, como abajo) en vez de una frase que
+    // explica la pantalla. Sin nombre se queda la frase.
+    const nombreCliente = invoice.customerName != null ? invoice.customerName : (invoice.customer || {}).name;
+    if (headSub && nombreCliente) headSub.textContent = nombreCliente;
 
     // V0-0: marca de agua DEMO en pantalla (merchant demo)
     if (invoice.demo) {
@@ -119,7 +124,7 @@ async function fetchInvoiceDetail(id) {
 
     // --- Sección: estado + total destacado ---
     const summarySec = document.createElement('div');
-    summarySec.className = 'detail-section';
+    summarySec.className = 'detail-section factura-resumen';
     page.appendChild(summarySec);
 
     const summaryRow = document.createElement('div');
@@ -129,7 +134,8 @@ async function fetchInvoiceDetail(id) {
     // Izq: nº + estado (+ VeriFactu)
     const stateBlock = document.createElement('div');
     const numLine = document.createElement('div');
-    numLine.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:8px';
+    // SCRUM-2154 ⑤ · el número ya está en el título: aquí la hoja lo oculta y quedan sólo los distintivos.
+    numLine.className = 'factura-distintivos';
     numLine.innerHTML = `<span class="j1-fac-numero">${invoice.number || ''}</span>`;
     if (invoice.vfHash) {
       const badge = document.createElement('span');
@@ -190,7 +196,7 @@ async function fetchInvoiceDetail(id) {
 
     // Der: total destacado
     const totalBlock = document.createElement('div');
-    totalBlock.style.textAlign = 'right';
+    totalBlock.className = 'factura-importe';
     totalBlock.innerHTML =
       `<div class="detail-total-label">${rotuloImporte}</div>` +
       `<div class="detail-total-amount">${fmtInvMoney(invoice.total, invoice.currency)}</div>`;
@@ -217,8 +223,6 @@ async function fetchInvoiceDetail(id) {
       const dineroDentro = st === 'paid' || Boolean(invoice.paidAt);
       const cobroBlock = document.createElement('div');
       cobroBlock.className = 'detail-cobro';
-      cobroBlock.style.textAlign = 'right';
-      cobroBlock.style.marginTop = '10px';
       const cuando = invoice.paidAt
         ? new Date(invoice.paidAt).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
         : '';
@@ -443,7 +447,7 @@ async function fetchInvoiceDetail(id) {
     const lineasFac = Array.isArray(invoice.lines) ? invoice.lines : [];
     if (lineasFac.length && typeof numerarLineas === 'function' && typeof celdaConcepto === 'function') {
       const concSec = document.createElement('div');
-      concSec.className = 'detail-section';
+      concSec.className = 'detail-section factura-conceptos';
       concSec.innerHTML = '<h3 class="detail-section-title">Conceptos</h3>';
       const tablaConc = document.createElement('table');
       // SCRUM-1787e · `j1-fac-conceptos`: a ≤640 px la tabla se APILA (bloque J1 de styles.css): el
@@ -505,7 +509,7 @@ async function fetchInvoiceDetail(id) {
       && window.TD_TITULO_OBSERVACIONES && typeof window.textoDelDocumentoPintado === 'function')
       ? (() => {
         const sec = document.createElement('div');
-        sec.className = 'detail-section';
+        sec.className = 'detail-section factura-observaciones';
         sec.dataset.seccion = 'observaciones';
         const h = document.createElement('h3');
         h.className = 'detail-section-title';
@@ -529,6 +533,16 @@ async function fetchInvoiceDetail(id) {
     // SCRUM-1787b · el bloque se llama «Siguiente paso» y cuelga del resumen (estado + total +
     // progreso), como en la ficha del presupuesto. Lo que cambia es el SITIO en el DOM, que lo
     // decide `appendChild`; este marcador se queda aquí por el orden que vigila scrum597.
+    // SCRUM-2154 ⑤ · el contexto (cliente, etiquetas, responsable) va en una columna lateral en escritorio y
+    // detrás de los conceptos en móvil. Se envuelve en su sitio y lo coloca la hoja: el orden del DOM y del
+    // foco es el de antes.
+    const lateral = document.createElement('div');
+    lateral.className = 'factura-lateral';
+    const seccionesDelContexto = [...page.children].filter((s) => s !== header && s !== summarySec
+      && String(s.className).split(' ')[0] === 'detail-section' && !/factura-(conceptos|observaciones)/.test(s.className));
+    page.insertBefore(lateral, dataSec);
+    seccionesDelContexto.forEach((s) => lateral.appendChild(s));
+
     const actionsSec = document.createElement('div');
     actionsSec.className = 'detail-next';
     actionsSec.innerHTML = '<div class="detail-next-label">Siguiente paso</div>';
