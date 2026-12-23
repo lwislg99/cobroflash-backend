@@ -3379,6 +3379,12 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
 .detail-situacion { margin-top: 12px; font-size: 14px; color: var(--ink); }
 .detail-situacion p { margin: 0; overflow-wrap: anywhere; }
 .detail-situacion p + p { margin-top: 2px; }
+/* SCRUM-2155 · por qué no se puede enviar, con su salida al lado. */
+.detail-falta { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--body); }
+.detail-falta p { margin: 0; flex: 0 1 auto; min-width: 0; }
+.detail-falta .btn-sm { min-height: 44px; }
+/* Un rótulo largo («Generar 2ª factura (50% restante)») parte en dos líneas en vez de llegar al borde. */
+.presupuesto-ficha .btn-primary { white-space: normal; max-width: 100%; }
 .detail-total-label {
   font-size: 11.5px; font-weight: 700; color: var(--muted);
   text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px;

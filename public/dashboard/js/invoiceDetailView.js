@@ -617,9 +617,9 @@ async function fetchInvoiceDetail(id) {
     btnWhatsApp.className = 'btn-secondary btn-sm';
     btnWhatsApp.textContent = 'Enviar por WhatsApp';
   
-    const canSendWhatsApp =
-      invoice.customer && invoice.customer.phone;
-  
+    // SCRUM-2155 · con móvil también se puede (el servidor manda al móvil y, si no hay, al fijo).
+    const canSendWhatsApp = window.ctxAccionesFactura(invoice)['cliente-con-telefono'];
+
     if (!canSendWhatsApp) {
       btnWhatsApp.disabled = true;
       btnWhatsApp.title =
@@ -683,7 +683,44 @@ async function fetchInvoiceDetail(id) {
     });
   
     // La visibilidad por estado la decide el registro (secundaria en pending/paid; oculta en annulled/R1).
-    ubicarAccion(btnWhatsApp, 'btnWhatsApp');
+    // SCRUM-2155 · sin teléfono y con correo, cede su sitio y va abajo, junto al motivo escrito.
+    const cedeElSitio = !canSendWhatsApp && Boolean(invoice.customer && invoice.customer.email);
+    if (!cedeElSitio) ubicarAccion(btnWhatsApp, 'btnWhatsApp');
+
+    // SCRUM-2155 · Enviar por correo. La ruta ya existía y solo se ofrecía tras fallar el WhatsApp.
+    const btnEmail = document.createElement('button');
+    btnEmail.className = 'btn-secondary btn-sm';
+    btnEmail.textContent = 'Enviar por correo';
+    btnEmail.addEventListener('click', async () => {
+      const cli = invoice.customer || {};
+      // `donde`: con teléfono el botón vive en el «⋮», que se cierra al pulsar.
+      const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+        que: 'factura', canal: 'correo', nombre: cli.name, contacto: cli.email, junto: btnEmail, donde: actions,
+      });
+      if (!confirmado) return;
+      btnEmail.disabled = true;
+      try {
+        const res = await fetch(`/admin/invoices/${invoice.id}/send-email`, { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || waSendFailed(data)) {
+          setStatus('error', window.mensajeParaPersona({ data }, window.TEXTO_ERROR_GENERICO));
+        } else {
+          // Se repinta: la frase de arriba decía «No consta que la hayas enviado» y ya no es verdad.
+          await renderInvoiceDetailView(container, invoice.id);
+          showToast('Factura enviada por correo.');
+        }
+      } catch {
+        setStatus('error', window.TEXTO_ERROR_GENERICO);
+      } finally {
+        btnEmail.disabled = false;
+      }
+    });
+    if (invoice.customer && invoice.customer.email) ubicarAccion(btnEmail, 'btnEmail');
+    if (window.faltaTelefonoParaEnviar(invoice)) {
+      const aviso = window.avisoSinTelefono(invoice.customer);
+      if (cedeElSitio) aviso.insertBefore(btnWhatsApp, aviso.firstChild);
+      actionsSec.appendChild(aviso);
+    }
 
     // Marcar como PAGADA / PENDIENTE
     // SCRUM-153: sobre una factura ANULADA este botón no se pinta. Antes salía «Marcar como
@@ -916,7 +953,7 @@ async function fetchInvoiceDetail(id) {
     }
 
     // Recordar pago: el estado (solo pending) lo decide el registro; aquí queda el dato (teléfono).
-    if (invoice.customer?.phone) {
+    if (canSendWhatsApp) {
       const btnReminder = document.createElement('button');
       btnReminder.className = 'btn-secondary btn-sm';
       btnReminder.textContent = 'Enviar recordatorio de pago';
