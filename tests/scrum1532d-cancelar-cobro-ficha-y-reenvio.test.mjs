@@ -193,7 +193,9 @@ test('SCRUM-1532e · con el cobro cancelado la ficha pinta «Cobro cancelado»',
 test('SCRUM-1532e · con el cobro en otro estado, o sin cobro, no se pinta la etiqueta', async () => {
   for (const estadoDelCobro of ['pending', 'paid', 'expired', 'failed', undefined, null]) {
     const { contenedor } = await ficha({ chargeId: 55, estadoDelCobro });
-    assert.ok(todos(contenedor).some((n) => n.textContent === 'Cobro'), `🔴 CIEGO (${estadoDelCobro}): no se pinta el bloque «Cobro».`);
+    // SCRUM-2155 · el control exigía el bloque «Cobro», que con la factura PENDIENTE decía un cobro que no ha entrado.
+    // Cambio autorizado por el fundador: «Sí, cámbiala» (panel, tarjeta prueba-bloque-cobro-2155, 23-dic-2026 14:25:04Z).
+    assert.ok(['Te falta por cobrar', '133,10 €'].every((t) => todos(contenedor).some((n) => String(n.textContent || '').replace(/\s/g, ' ') === t)), `🔴 CIEGO (${estadoDelCobro}): no se pinta el importe por cobrar.`);
     assert.equal(conEtiqueta(contenedor).length, 0, `🔴 con el cobro «${estadoDelCobro}» se pinta «${ETIQUETA_CANCELADO}».`);
   }
   const sinCobro = await ficha({ chargeId: null, estadoDelCobro: 'cancelled' });

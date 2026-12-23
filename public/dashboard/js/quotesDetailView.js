@@ -122,7 +122,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   head.appendChild(headLeft);
 
   const headRight = document.createElement('div');
-  headRight.style.cssText = 'display:flex;gap:8px';
+  headRight.className = 'detail-head-acciones'; // SCRUM-2155 · la de la factura: a 390 baja de línea en vez de salirse
 
   // PDF bajo demanda (con la firma si el cliente firmó) — feedback fundador
   const pdfBtn = document.createElement('button');
@@ -479,13 +479,37 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   }
   summaryRow.appendChild(stateBlock);
 
+  // SCRUM-2155 · el rótulo del importe dice qué es ese dinero. Solo en un aceptado del que YaQu lleva la
+  // cuenta (puede facturar, o ya facturó): en modo justificante no se sabe qué falta y se queda «Total».
+  const cobro = cobroDelPresupuesto(quote);
+  const llevaCuenta = st === 'accepted' && cobro.fiable
+    && ((typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible()) || cobro.hayFacturas);
+  // Con una parte cobrada, lo que falta solo se pinta si es un importe que manda el servidor.
+  const aMedias = llevaCuenta && cobro.pagadas.length > 0 && !cobro.completo && cobro.falta !== null;
+  let rotuloImporte = 'Total';
+  if (llevaCuenta && cobro.completo) rotuloImporte = 'Cobrado';
+  else if (llevaCuenta && (aMedias || cobro.pagadas.length === 0)) rotuloImporte = 'Te falta por cobrar';
+
   // Der: total destacado (Regla del Importe)
   const totalBlock = document.createElement('div');
   totalBlock.style.textAlign = 'right';
   totalBlock.innerHTML =
-    `<div class="detail-total-label">Total</div>` +
-    `<div class="detail-total-amount">${fmtQuoteMoney(quote.total, cur)}</div>`;
+    `<div class="detail-total-label">${rotuloImporte}</div>` +
+    `<div class="detail-total-amount">${fmtQuoteMoney(aMedias ? cobro.falta.importe : quote.total, cur)}</div>`;
   summaryRow.appendChild(totalBlock);
+
+  // SCRUM-2155 · la situación, con palabras (forma del boceto de SCRUM-2154).
+  let fraseSituacion = '';
+  if (st === 'draft') fraseSituacion = 'No consta que lo hayas enviado desde YaQu.';
+  else if (llevaCuenta && !cobro.completo && cobro.pagadas.length === 1) fraseSituacion = `Cobrado ${fmtQuoteMoney(cobro.pagadas[0].total, cur)} de ${fmtQuoteMoney(quote.total, cur)}`;
+  if (fraseSituacion) {
+    const situacion = document.createElement('div');
+    situacion.className = 'detail-situacion';
+    const p = document.createElement('p');
+    p.textContent = fraseSituacion;
+    situacion.appendChild(p);
+    summarySec.appendChild(situacion);
+  }
 
   // Timeline visual del estado
   summarySec.appendChild(buildStatusTimeline(quote));
@@ -542,6 +566,10 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   const invoicesForCta = Array.isArray(quote.invoices) ? quote.invoices : [];
   const paidInvCta = invoicesForCta.find((i) => String(i.status).toLowerCase() === 'paid');
   const pendingInvCta = invoicesForCta.find((i) => String(i.status).toLowerCase() === 'pending');
+  // SCRUM-2155 · cobrada una parte, ver la factura YA cobrada no es el siguiente paso: es hacer la que
+  // falta.
+  const faltaFacturar = quedaOtraFactura(quote)
+    && typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible();
 
   if (st === 'draft' || st === 'sent' || st === 'accepted') {
     // UX (feedback fundador): el CTA vive DENTRO de la tarjeta de resumen —
@@ -557,7 +585,28 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     // A2.2: CTA de cobro para presupuestos aceptados (delega en el botón de la
     // sección Facturas, que ya sabe qué factura toca según paymentTerms).
     if (st === 'accepted') {
-      if (paidInvCta && !pendingInvCta) {
+      const ofrecerFactura = () => {
+        // SCRUM-1160 · este botón delega en el de la sección Facturas, y en modo justificante esa
+        // factura no existe: el servidor corta con 409 `facturacion_no_disponible` y la pantalla
+        // acababa enseñando su marcador. Mismo criterio y misma comprobación que los albaranes
+        // (`albaranAccion.js:65`, `jobDetailView.js:1540`): falla cerrado y el botón no se pinta.
+        const btnCollect = document.createElement('button');
+        btnCollect.className = 'btn-primary';
+        // SCRUM-984 · la acción de la pantalla lleva el id de SU fila en `QUOTE_ACTION_REGISTRY`,
+        // para que un guard compare tabla y pantalla por identidad y no por texto.
+        btnCollect.setAttribute('data-accion', 'btnCobrar');
+        // SCRUM-2155 · decía «Cobrar ahora» y lo que hacía era emitir. Dice lo que hace.
+        btnCollect.textContent = invoicesForCta.length === 1 ? FACTURAR_TEXTOS.segunda : FACTURAR_TEXTOS.primera;
+        btnCollect.addEventListener('click', () => {
+          const gen = document.getElementById('btn-generate-invoice');
+          if (gen && !gen.disabled) { gen.scrollIntoView({ block: 'center' }); gen.click(); }
+          else if (gen) gen.scrollIntoView({ block: 'center' });
+        });
+        actions.appendChild(btnCollect);
+      };
+      if (paidInvCta && !pendingInvCta && faltaFacturar) {
+        ofrecerFactura(); // SCRUM-2155 · la que falta
+      } else if (paidInvCta && !pendingInvCta) {
         const btnReceipt = document.createElement('button');
         btnReceipt.className = 'btn-primary';
         // SCRUM-1257 · P6, firmado en el comentario 17444: el documento cobrado es una FACTURA salvo en
@@ -576,22 +625,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         });
         actions.appendChild(btnPend);
       } else if (typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible()) {
-        // SCRUM-1160 · «Cobrar ahora» delega en «Generar factura», y en modo justificante esa
-        // factura no existe: el servidor corta con 409 `facturacion_no_disponible` y la pantalla
-        // acababa enseñando su marcador. Mismo criterio y misma comprobación que los albaranes
-        // (`albaranAccion.js:65`, `jobDetailView.js:1540`): falla cerrado y el botón no se pinta.
-        const btnCollect = document.createElement('button');
-        btnCollect.className = 'btn-primary';
-        // SCRUM-984 · la acción de la pantalla lleva el id de SU fila en `QUOTE_ACTION_REGISTRY`,
-        // para que un guard compare tabla y pantalla por identidad y no por texto.
-        btnCollect.setAttribute('data-accion', 'btnCobrar');
-        btnCollect.textContent = '💰 Cobrar ahora';
-        btnCollect.addEventListener('click', () => {
-          const gen = document.getElementById('btn-generate-invoice');
-          if (gen && !gen.disabled) { gen.scrollIntoView({ block: 'center' }); gen.click(); }
-          else if (gen) gen.scrollIntoView({ block: 'center' });
-        });
-        actions.appendChild(btnCollect);
+        ofrecerFactura();
       }
 
       // SCRUM-984 · DEL PRESUPUESTO ACEPTADO AL ALBARÁN, CON UN TOQUE. Aterriza en la ficha del
@@ -638,6 +672,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     const c = quote.customer || {};
     const hasPhone = typeof c.tieneNumeroDeContacto === 'boolean' ? c.tieneNumeroDeContacto : !!c.phone;
     if (!hasPhone) {
+      btnSend.className = 'btn-secondary btn-sm'; // SCRUM-2155 · lo que no se puede hacer no es la primaria
       btnSend.disabled = true;
       btnSend.title = 'El cliente no tiene teléfono de WhatsApp configurado.';
     }
@@ -695,7 +730,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     // endpoint /send-email (Resend, link a /pay/quote/:token, draft → sent).
     const hasEmail = !!(quote.customer && quote.customer.email);
     const btnEmail = document.createElement('button');
-    btnEmail.className = 'btn-secondary btn-sm';
+    btnEmail.className = isDraft && !hasPhone && hasEmail ? 'btn-primary' : 'btn-secondary btn-sm';
     btnEmail.textContent = isDraft ? '✉️ Enviar por correo' : '↻ Reenviar por correo';
     if (!hasEmail) {
       btnEmail.disabled = true;
@@ -740,8 +775,43 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       }
     });
     actions.appendChild(btnEmail);
+    if (!hasPhone) actionsSec.appendChild(window.avisoSinTelefono(c)); // SCRUM-2155 · el motivo, a la vista
 
     summarySec.appendChild(actionsSec);
+    }
+  } else {
+    // SCRUM-2155 · los demás estados también tienen siguiente paso, y lo dice la tabla de acciones: la que
+    // sea `primaria` en este estado. Sin ninguna que se pueda hacer, el bloque no se pinta.
+    const esPrimaria = (accion) => typeof window.destinoAccionPresupuesto === 'function'
+      && window.destinoAccionPresupuesto(accion, st) === 'primaria';
+    let siguiente = null;
+    if (esPrimaria('btnDuplicar')) {
+      siguiente = duplicateBtn; // el mismo botón, que baja de la cabecera: no salen dos
+      siguiente.className = 'btn-primary';
+    } else if (esPrimaria('btnAprobar') && window.appUserRole === 'admin') { // aprobar es de administrador
+      siguiente = document.createElement('button');
+      siguiente.className = 'btn-primary';
+      siguiente.textContent = window.QUOTE_ACTION_ROTULOS.btnAprobar;
+      siguiente.addEventListener('click', async () => {
+        siguiente.disabled = true;
+        try {
+          await apiRequest(`/admin/quotes/${quote.id}/approve`, { method: 'POST' });
+        } catch {
+          setStatus('error', window.TEXTO_ERROR_GENERICO);
+          siguiente.disabled = false;
+          return;
+        }
+        await renderQuoteDetailView(container, quote.id);
+      });
+    }
+    if (siguiente) {
+      const bloque = document.createElement('div');
+      bloque.className = 'detail-next';
+      bloque.innerHTML = '<div class="detail-next-label">Siguiente paso</div>';
+      const fila = document.createElement('div');
+      fila.appendChild(siguiente);
+      bloque.appendChild(fila);
+      summarySec.appendChild(bloque);
     }
   }
 
@@ -1332,7 +1402,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   const isFiftyFifty = pt === 'FIFTY_FIFTY';
 
   const btnInvoice = document.createElement('button');
-  btnInvoice.id = 'btn-generate-invoice'; // A2.2: el CTA "💰 Cobrar ahora" delega aquí
+  btnInvoice.id = 'btn-generate-invoice'; // A2.2: el botón de «Siguiente paso» delega aquí
   btnInvoice.className = 'btn-primary';
   btnInvoice.style.marginTop = '12px';
   // SCRUM-1160 · en modo justificante (o sin saber el modo) no se OFRECE facturar: el botón solo
@@ -1398,7 +1468,21 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   }
 
   if (canGenerateInvoice) {
+    // SCRUM-2155 · se pregunta AQUÍ, y no en cada botón: los dos caminos de la ficha acaban en este clic. El
+    // importe lo manda el servidor: el del tramo que toca o, sin tramos, el del presupuesto entero.
+    let preguntandoFactura = false;
+    const importeDeLaFactura = quote.nextStage ? quote.nextStage.amount : quote.total;
     btnInvoice.addEventListener('click', async () => {
+      if (preguntandoFactura) return;
+      preguntandoFactura = true;
+      const confirmado = await preguntarAntesDeFacturar({
+        titulo: invoices.length === 1 ? FACTURAR_TEXTOS.segunda : FACTURAR_TEXTOS.primera,
+        numero: quote.numeroConRevision || quote.quoteNumber,
+        cliente: quote.customer && quote.customer.name,
+        importe: fmtQuoteMoney(importeDeLaFactura, cur),
+      });
+      preguntandoFactura = false;
+      if (!confirmado) return;
       btnInvoice.disabled = true;
       const original = btnInvoice.textContent;
       btnInvoice.textContent = 'Generando…';
@@ -1764,6 +1848,92 @@ async function duplicateQuote(quoteId) {
   if (window.renderAppView) renderAppView('quotes-new', { template: tpl });
 }
 
+// ── SCRUM-2155 · preguntar antes de hacer una factura ──────────────────────
+// Firmados: SCRUM-2155 c.24188 (delegación de SCRUM-1656 c.21978); el cambio de rótulo, c.24185.
+const FACTURAR_TEXTOS = Object.freeze({
+  primera: 'Generar factura', // APROBADO por el orquestador, SCRUM-2155 c.24188
+  segunda: 'Generar 2ª factura', // APROBADO por el orquestador, SCRUM-2155 c.24188
+  aviso: 'Una factura generada no se puede editar ni borrar. Repasa el importe antes de seguir.', // APROBADO por el orquestador, SCRUM-2155 c.24188
+});
+
+/** La hoja de la casa con el importe a la vista. Resuelve `true` solo si se pulsa «Generar factura». */
+function preguntarAntesDeFacturar({ titulo, numero, cliente, importe }) {
+  return new Promise((resolve) => {
+    const nodo = (tag, clase, txt) => {
+      const n = document.createElement(tag);
+      if (clase) n.className = clase;
+      if (txt) n.textContent = txt;
+      return n;
+    };
+    const volverA = document.activeElement;
+    const overlay = nodo('div', 'modal-overlay');
+    const modal = nodo('div', 'modal');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'pregunta-t');
+    modal.setAttribute('aria-describedby', 'pregunta-d');
+    const cerrar = (resultado) => {
+      document.removeEventListener('keydown', alTeclear);
+      overlay.remove();
+      if (!resultado && volverA && typeof volverA.focus === 'function') volverA.focus();
+      resolve(resultado);
+    };
+    const alTeclear = (e) => { if (e.key === 'Escape') cerrar(false); };
+
+    modal.appendChild(cabeceraModal({ titulo, idTitulo: 'pregunta-t', alCerrar: () => cerrar(false) }));
+    const cuerpo = nodo('div', 'modal-body');
+    cuerpo.id = 'pregunta-d';
+    cuerpo.appendChild(nodo('p', 'pregunta-de', ['Presupuesto #' + numero, cliente].filter(Boolean).join(' · ')));
+    cuerpo.appendChild(nodo('p', 'detail-total-amount', importe));
+    cuerpo.appendChild(nodo('p', 'pregunta-aviso', FACTURAR_TEXTOS.aviso));
+    modal.appendChild(cuerpo);
+    const pie = nodo('div', 'pregunta-acciones');
+    const no = nodo('button', 'btn-ghost', 'Cancelar');
+    const si = nodo('button', 'btn-primary', FACTURAR_TEXTOS.primera);
+    no.type = 'button';
+    si.type = 'button';
+    no.addEventListener('click', () => cerrar(false));
+    si.addEventListener('click', () => cerrar(true));
+    pie.appendChild(no);
+    pie.appendChild(si);
+    modal.appendChild(pie);
+    overlay.appendChild(modal);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) cerrar(false); });
+    document.addEventListener('keydown', alTeclear);
+    document.body.appendChild(overlay);
+    no.focus();
+  });
+}
+
+// ── SCRUM-2155 · qué se ha cobrado DE VERDAD de un presupuesto ─────────────
+// No calcula ningún importe para la pantalla: `falta.importe` es UNO que manda el servidor (la factura
+// pendiente o el último tramo sin facturar) y es `null` si faltan varios. La suma en céntimos solo decide
+// si está todo cobrado; admite 5 céntimos por el redondeo del reparto en tramos. Las anuladas no
+// cuentan, y con una rectificativa por medio (importe negativo) no se afirma nada: `fiable: false`.
+function cobroDelPresupuesto(quote) {
+  const cent = (v) => Math.round(Number(v) * 100);
+  const estado = (i) => String(i.status || '').toLowerCase();
+  const vivas = (Array.isArray(quote.invoices) ? quote.invoices : []).filter((i) => estado(i) !== 'annulled');
+  const pagadas = vivas.filter((i) => estado(i) === 'paid');
+  const abiertas = vivas.filter((i) => estado(i) !== 'paid');
+  const cobrado = pagadas.reduce((s, i) => s + cent(i.total), 0);
+  const total = cent(quote.total);
+  const fiable = Number.isFinite(cobrado) && Number.isFinite(total) && !vivas.some((i) => Number(i.total) < 0);
+  const completo = fiable && cobrado > 0 && cobrado + 5 >= total && abiertas.length === 0;
+  const sinFacturar = quote.nextStage ? Math.max(1, (quote.billingPlan || []).length - quote.invoices.length) : 0;
+  let falta = null;
+  if (abiertas.length === 1 && sinFacturar === 0) falta = { importe: abiertas[0].total };
+  else if (abiertas.length === 0 && sinFacturar === 1) falta = { importe: quote.nextStage.amount };
+  return { fiable, completo, hayFacturas: vivas.length > 0, vivas, pagadas, falta };
+}
+
+/** ¿Queda otra factura por hacer después de la primera? El mismo criterio que el botón de Facturas. */
+function quedaOtraFactura(quote) {
+  if (quote.hasCustomPlan) return Boolean(quote.nextStage);
+  const pt = quote?.decision?.paymentTerms ?? quote?.paymentTerms ?? null;
+  return pt === 'FIFTY_FIFTY' && Array.isArray(quote.invoices) && quote.invoices.length === 1;
+}
+
 // ── Timeline visual del estado del presupuesto (tokens) ───────────────────
 function buildStatusTimeline(quote) {
   const wrap = document.createElement('div');
@@ -1772,7 +1942,9 @@ function buildStatusTimeline(quote) {
   const st = String(quote.status || '').toLowerCase();
   const d = quote.decision || {};
   const invoices = Array.isArray(quote.invoices) ? quote.invoices : [];
-  const paidInv = invoices.find((i) => String(i.status).toLowerCase() === 'paid');
+  // SCRUM-2155 · «Cobrada» es TODO el dinero, no una de las facturas.
+  const { completo: cobradoEntero, vivas } = cobroDelPresupuesto(quote);
+  const ultimaPagada = vivas.filter((i) => i.paidAt).pop();
 
   const fmtD = (v) => {
     if (!v) return '';
@@ -1782,7 +1954,16 @@ function buildStatusTimeline(quote) {
 
   const rejected = st === 'rejected';
   const accepted = st === 'accepted';
-  const sent = accepted || rejected || st === 'sent';
+  // SCRUM-2155 · «Enviada» con algo que lo diga: el estado (enviado, o caducado, que solo caduca lo
+  // enviado), un WhatsApp registrado o la respuesta del cliente desde su enlace. Un presupuesto que
+  // aceptó el profesional por su cuenta (`backoffice`) no demuestra que saliera.
+  const waSt = String((quote.waDelivery && quote.waDelivery.status) || '').toLowerCase();
+  // Los estados de la casa a los que solo se llega DESPUÉS de enviar: los que no son éstos cuatro. Un
+  // estado que no esté en la tabla (`QUOTE_STATES`) no demuestra nada.
+  const trasEnviar = (window.QUOTE_STATES || ['sent']).includes(st)
+    && !['draft', 'pending_approval', 'accepted', 'rejected'].includes(st);
+  const sent = trasEnviar || ['sent', 'delivered', 'read'].includes(waSt)
+    || ((accepted || rejected) && d.decisionChannel === 'whatsapp');
 
   const steps = [
     { label: 'Creada', icon: '📝', state: 'done', date: fmtD(quote.createdAt) },
@@ -1798,13 +1979,13 @@ function buildStatusTimeline(quote) {
   const puedeFacturar = typeof window.facturaFiscalDisponible === 'function' && window.facturaFiscalDisponible();
   if (puedeFacturar || invoices.length) {
     steps.push(
-      { label: 'Facturada', icon: '🧾', state: invoices.length ? 'done' : 'pending', date: invoices.length ? fmtD(invoices[0].createdAt) : '' },
-      { label: 'Cobrada', icon: '💰', state: paidInv ? 'done' : 'pending', date: paidInv ? fmtD(paidInv.paidAt || paidInv.createdAt) : '' },
+      { label: 'Facturada', icon: '🧾', state: vivas.length ? 'done' : 'pending', date: vivas.length ? fmtD(vivas[0].createdAt) : '' },
+      { label: 'Cobrada', icon: '💰', state: cobradoEntero ? 'done' : 'pending', date: cobradoEntero && ultimaPagada ? fmtD(ultimaPagada.paidAt) : '' },
     );
   }
 
-  const colorFor = (s) => s === 'done' ? 'var(--brand-bright)' : s === 'current' ? 'var(--blue-600)' : s === 'rejected' ? 'var(--red-500)' : 'var(--neutral-200)';
-  const textFor = (s) => s === 'pending' ? 'var(--muted)' : 'var(--neutral-700)';
+  const colorFor = (s) => s === 'done' ? 'var(--brand-bright)' : s === 'current' ? 'var(--surface)' : s === 'rejected' ? 'var(--red-500)' : 'var(--neutral-200)';
+  const textFor = (s) => (s === 'pending' || s === 'current') ? 'var(--muted)' : 'var(--neutral-700)';
 
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;align-items:flex-start;justify-content:space-between;gap:4px;margin-top:6px';
@@ -1815,14 +1996,16 @@ function buildStatusTimeline(quote) {
 
     if (i > 0) {
       const line = document.createElement('div');
-      const prevDone = steps[i - 1].state === 'done';
+      // SCRUM-2155 · la raya verde une dos pasos HECHOS; no llega al que falta.
+      const prevDone = steps[i - 1].state === 'done' && (step.state === 'done' || step.state === 'rejected');
       line.style.cssText = `position:absolute;top:15px;left:-50%;width:100%;height:3px;background:${prevDone ? 'var(--brand-bright)' : 'var(--neutral-200)'};z-index:0`;
       col.appendChild(line);
     }
 
     const dot = document.createElement('div');
-    dot.style.cssText = `width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:1;background:${colorFor(step.state)};color:${step.state === 'pending' ? 'var(--neutral-400)' : '#fff'};box-shadow:${step.state === 'current' ? '0 0 0 4px rgba(37,99,235,.18)' : 'none'}`;
+    dot.style.cssText = `width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:1;background:${colorFor(step.state)};color:${step.state === 'pending' ? 'var(--neutral-400)' : '#fff'};box-shadow:${step.state === 'current' ? 'inset 0 0 0 2px var(--neutral-400)' : 'none'}`;
     dot.textContent = step.icon;
+    dot.dataset.paso = step.state; // SCRUM-2155 · el estado del paso, legible sin mirar el color
     col.appendChild(dot);
 
     const lbl = document.createElement('div');
