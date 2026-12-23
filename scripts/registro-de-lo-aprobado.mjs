@@ -127,7 +127,7 @@ export function generar(html, raiz) {
   p('  no había dónde decirlo.');
   p();
   p('```');
-  p('node scripts/registro-de-lo-aprobado.mjs --estado "Seis herramientas. Una sola app."');
+  p('node scripts/registro-de-lo-aprobado.mjs --estado "Así va un trabajo con YaQu"');
   p('  → NI_UNA_COSA_NI_OTRA');
   p('```');
   p();
