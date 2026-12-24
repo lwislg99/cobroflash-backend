@@ -62,3 +62,20 @@ pruebas». Alcance: tarjetas `siete-permisos-24dic` (punto 2) y `hacienda-tres-h
 GitHub se hace. Escrito por el fundador en la ventana del orquestador, 2026-12-24T13:47:50.408Z, uuid
 `e07914b7-dc25-4eab-bd4a-7de5963932ec` (SCRUM-1656 c.24909): «sí, apunta la prueba nueva de Hacienda en la lista de las que se
 hacen en GitHub».
+# SCRUM-2192e · Una prueba cae si algo de `src/` llega al disparo del envío
+
+**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:38:40Z
+
+A9: comprobación → `tests/scrum2192e-nadie-importa-el-disparo.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2192e-nadie-importa-el-disparo.test.mjs`
+
+Que el envío a la AEAT solo se dispare a mano era una frase en un comentario. Ahora lo exige una prueba: ningún fichero de
+`src/` puede nombrar `sif.disparo` ni el guion `remision-pruebas-un-nif`, sea con `import`, `export … from`, `require` o
+`import()`. Lee el código por AST; un comentario no cuenta. No ve una ruta montada a trozos.
+
+No toca `src/`. Va encima de la rama de SCRUM-2192 y se empuja cuando ésa esté en `main`.
+
+| aceptación | dónde se ve |
+|---|---|
+| Cae si algo de `src/` importa `sif.disparo.ts` | `tests/scrum2192e-nadie-importa-el-disparo.test.mjs` |
