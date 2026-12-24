@@ -56,7 +56,7 @@ async function filaDelBanco(quote) {
     }),
     'whatsAppMessage.findMany': () => [],
   });
-  const fila = /<tr><th>Presupuesto<\/th><td>(.*?)<\/td><\/tr>/.exec(String(cuerpo));
+  const fila = /<tr[^>]*><th[^>]*>Presupuesto<\/th><td[^>]*>(.*?)<\/td><\/tr>/.exec(String(cuerpo));
   assert.ok(fila, '🔴 CIEGO: la hoja no trae la fila «Presupuesto»');
   return fila[1];
 }
