@@ -40,6 +40,11 @@ export const LECTORES_CONOCIDOS = [
   // `sellado_fallido` como tope del reintento: tiene un segundo cinturón que no depende de la
   // auditoría (SCRUM-1404 c.18857).
   { fichero: 'src/modules/invoicing/domain/reintentoSellado.ts', funcion: 'reintentarSelladosPendientes', lecturas: 1 },
+  // SCRUM-2185 · deshacer una actualización de precios. Se fía porque `precios_actualizados` y `precios_deshechos` no van
+  // por `recordAudit`: se ESPERAN dentro de la misma transacción que cambia los precios (sin fila no hay cambio que
+  // deshacer; lo prueba «sin apunte no hay cambio»). Y si faltara una, no se deshace: no se escribe nada a ciegas.
+  { fichero: 'src/modules/system/domain/importadorCatalogo/actualizarPrecios.ts', funcion: 'deshacerActualizacion', lecturas: 1 },
+  { fichero: 'src/modules/system/domain/importadorCatalogo/actualizarPrecios.ts', funcion: 'delLote', lecturas: 1 },
 ];
 
 function nombreDe(nodo) {

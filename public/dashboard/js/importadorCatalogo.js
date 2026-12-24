@@ -44,6 +44,15 @@
       detalle: function (p) { return [dinero(p.price), p.sku]; },
       analizar: function (cuerpo) { return apiRequest('/admin/products/import/analizar', { method: 'POST', body: JSON.stringify(cuerpo) }); },
       ejecutar: function (cuerpo) { return apiRequest('/admin/products/import/ejecutar', { method: 'POST', body: JSON.stringify(cuerpo) }); },
+      // SCRUM-2185 · solo las tarifas: los productos que ya están y qué precio cambiaría. Proveedores no la tiene.
+      comparar: function (cuerpo) { return apiRequest('/admin/products/import/comparar', { method: 'POST', body: JSON.stringify(cuerpo) }); },
+      actualizar: function (cuerpo) { return apiRequest('/admin/products/import/actualizar', { method: 'POST', body: JSON.stringify(cuerpo) }); },
+      deshacer: function (cuerpo) { return apiRequest('/admin/products/import/actualizar/deshacer', { method: 'POST', body: JSON.stringify(cuerpo) }); },
+      // Lo que exige `fichaDeActualizacion`: el nombre y algún importe, también si solo trae el coste.
+      bastaParaComparar: function (cols) {
+        const precios = PRECIOS.filter(function (r) { return cols.indexOf(r) >= 0; }).length;
+        return cols.indexOf('nombre') >= 0 && precios <= 1 && (precios === 1 || cols.indexOf('coste') >= 0);
+      },
     },
     proveedores: {
       titulo: '⬆ Importar proveedores desde CSV o Excel',
@@ -104,6 +113,45 @@
     coma: function (valor) { return 'En “' + valor + '”, ¿la coma separa los miles o los decimales?'; },
     miles: function (importe) { return 'Miles: ' + importe; },
     decimales: function (importe) { return 'Decimales: ' + importe; },
+  };
+
+  // SCRUM-2185 · «Ya están en tu catálogo». Firmados por el orquestador por delegación del fundador; ficha en
+  // docs/microcopy/2026-12-23-SCRUM-2185-actualizar-precios.md. NO reformular.
+  const YA = {
+    titulo: 'Ya están en tu catálogo',
+    guia: 'Marca los que quieras actualizar. Los demás se quedan como están.',
+    queEsElPrecio: '¿Qué es el precio de este archivo?',
+    loQuePago: 'Lo que yo pago',
+    loQueCobro: 'Lo que yo cobro',
+    precio: 'Precio', coste: 'Coste', margen: 'Margen',
+    marcarTodos: 'Marcar todos',
+    sinCambios: function (n) { return n === 1 ? '1 producto sin cambios' : n + ' productos sin cambios'; },
+    rotuloActualizar: function (n) { return n === 1 ? 'Actualizar 1 producto' : 'Actualizar ' + n + ' productos'; },
+    documentos: 'Tus presupuestos y facturas ya hechos no cambian. Tus plantillas tampoco.',
+    aviso: {
+      cambio_grande: function () { return 'Revisa: cambia más de la mitad'; },
+      bajo_coste: function () { return 'Revisa: el precio queda por debajo del coste'; },
+      nombre_distinto: function (p) { return 'En tu catálogo se llama «' + p.nombre + '»'; },
+    },
+    costeIlegible: function (v) { return 'Revisa: el coste no se entiende, se queda el que tenías (' + v + ')'; },
+    costeIlegibleSinCoste: 'Revisa: el coste no se entiende y no se guarda',
+    motivo: {
+      varios_candidatos: 'Hay más de un producto que encaja. No lo cambiamos.',
+      repetido_en_el_fichero: 'Sale más de una vez en el archivo. No lo cambiamos.',
+      cambio_entre_medias: 'Ha cambiado mientras lo revisabas. No lo cambiamos.',
+    },
+    hecho: function (n) { return n === 1 ? '1 producto actualizado' : n + ' productos actualizados'; },
+    deshacer: 'Deshacer la actualización',
+    confirmar: '¿Volver a los precios de antes?',
+    cancelar: 'Cancelar',
+    deshecho: 'Hemos vuelto a los precios de antes.',
+    noDevueltos: function (n) {
+      return n === 1 ? '1 se queda como está: lo has cambiado después.' : n + ' se quedan como están: los has cambiado después.';
+    },
+    noCompara: 'No hemos podido comprobar qué productos ya están en tu catálogo. Vuelve a elegir el archivo.',
+    noActualiza: 'No sabemos si se han cambiado todos los precios. Vuelve a elegir el archivo para comprobarlo.',
+    noDeshace: 'No hemos podido recuperar todos los precios de antes. Vuelve a intentarlo.',
+    noEsLaUltima: 'Has actualizado precios otra vez después. Solo se puede deshacer la última actualización.',
   };
 
   // Errores de las rutas, por CÓDIGO (`err.data.error`).
@@ -196,6 +244,8 @@
       est = {
         base64: base64 || null, codificacion: null, plan: null, huella: null, inicial: [], mapeo: null,
         iva: null, decimal: null, dudoso: null, pedida: est ? est.pedida + 1 : 0, pendiente: false, ejecutando: false,
+        // SCRUM-2185 · lo que ya está en el catálogo. `marcados` por id de producto; nace vacío y así se queda si nadie marca.
+        comp: null, compPedida: est ? est.compPedida + 1 : 0, compPendiente: false, precioEs: null, marcados: {}, actualizando: false,
       };
     }
 
@@ -279,6 +329,7 @@
           pintarVista();
         }
         actualizar();
+        comparar();
       } catch (err) {
         if (yo !== est.pedida) return;
         est.pendiente = false;
@@ -293,12 +344,13 @@
     function cambiar() {
       est.pedida++; // lo que estuviera en camino ya no vale
       est.pendiente = false;
+      olvidarComparacion();
       setAlert(null, '');
       est.mapeo = leerMapeo();
       const listo = mapeoCompleto() && !(est.mapeo.columnas.indexOf('precio_con_iva') >= 0 && est.iva === null);
       if (listo) { pintarPreguntas(); return analizar(); }
       actualizar();
-      return undefined;
+      return comparar(); // SCRUM-2185: un archivo que solo trae el coste no se importa, pero sí actualiza
     }
 
     function leerMapeo() {
@@ -382,6 +434,291 @@
       return lista.some(function (q) { return q.puesta === null; });
     }
 
+    // ── SCRUM-2185 · LOS QUE YA ESTÁN EN EL CATÁLOGO ─────────────────────────────────────────
+    // Importar los salta, como siempre. Aquí se ve el antes y el después de cada uno y se cambian SOLO los marcados.
+    const HUECO_YA_ESTAN = [
+      '<section class="imp-ya csv-oculto" id="imp-ya" aria-labelledby="imp-ya-titulo">',
+      '<h4 class="imp-titulo imp-ya-titulo" id="imp-ya-titulo">' + esc(YA.titulo) + '</h4>',
+      '<div id="imp-ya-pregunta"></div>',
+      '<div id="imp-ya-lista"></div>',
+      '<p class="alert error csv-oculto" id="imp-ya-error" role="alert"></p>',
+      '<div id="imp-ya-resultado" role="status"></div>',
+      '</section>',
+    ].join('');
+
+    /** Una columna o una respuesta ha cambiado: lo comparado ya no vale, ni lo marcado, ni qué era el precio. */
+    function olvidarComparacion() {
+      est.compPedida++;
+      est.comp = null;
+      est.compPendiente = false;
+      est.precioEs = null;
+      est.marcados = {};
+      pintarYaEstan();
+    }
+
+    function tocaComparar() {
+      if (!ficha.comparar) return false;
+      const puestas = est.mapeo.columnas.filter(function (c) { return c !== 'ignorar'; });
+      return ficha.bastaParaComparar(puestas) && puestas.every(function (c, i) { return puestas.indexOf(c) === i; })
+        && !preguntas().some(function (q) { return q.puesta === null; });
+    }
+
+    /** Pregunta al servidor cuáles ya están. No escribe nada. Lo que se había marcado se desmarca: el «después» es otro. */
+    async function comparar() {
+      if (!tocaComparar()) return;
+      const yo = ++est.compPedida;
+      est.compPendiente = true;
+      est.marcados = {};
+      pintarYaEstan();
+      actualizarBoton();
+      let d = null;
+      try {
+        const cuerpo = cuerpoDelPlan();
+        if (est.precioEs !== null) cuerpo.precioEs = est.precioEs;
+        d = await ficha.comparar(cuerpo);
+      } catch (err) { d = null; }
+      if (yo !== est.compPedida) return;
+      est.compPendiente = false;
+      // En un libro, las columnas que se ven son las de UNA hoja: si el servidor ha comparado otra, no se enseña nada.
+      const vale = !!d && Array.isArray(d.productos) && Array.isArray(d.filasQueYaEstan)
+        && JSON.stringify(d.hoja || null) === JSON.stringify(est.plan.hoja || null);
+      est.comp = vale ? d : null;
+      if (!vale) setAlert('error', YA.noCompara);
+      // Con la importación ya hecha, la vista previa no está: queda solo este bloque.
+      if (paso.querySelector('#imp-preguntas')) actualizar(); else pintarYaEstan();
+    }
+
+    /** Hay algo que decir de los que ya están: alguno casa, o hay filas que no se tocan. */
+    function hayYaEstan() { return !!est.comp && est.comp.filasQueYaEstan.length > 0; }
+
+    function pintarYaEstan() {
+      const caja = paso.querySelector('#imp-ya');
+      if (!caja) return;
+      const lista = paso.querySelector('#imp-ya-lista');
+      const conResultado = !!paso.querySelector('#imp-ya-resultado').firstChild;
+      mostrar('#imp-ya', hayYaEstan() || conResultado);
+      errorYaEstan('');
+      if (!hayYaEstan()) { lista.innerHTML = ''; pintarQueEsElPrecio(); return; }
+      pintarQueEsElPrecio();
+      const c = est.comp;
+      // La cabecera de «Precio» que no se ha contestado: ni lista ni botón, solo la pregunta.
+      const casillas = c.productos.map(filaYaEsta).join('');
+      const noTocados = c.noTocados.map(function (f) {
+        return '<li><strong>' + esc(f.nombre) + '</strong>: ' + esc(YA.motivo[f.motivo] || '') + '</li>';
+      }).join('');
+      lista.innerHTML = [
+        (casillas ? '<p class="csv-guia">' + esc(YA.guia) + '</p>' : ''),
+        (casillas ? '<label class="imp-ya-marca imp-ya-todos"><input type="checkbox" id="imp-ya-todos"/><span>' + esc(YA.marcarTodos) + '</span></label>' : ''),
+        (casillas ? '<ul class="imp-ya-filas">' + casillas + '</ul>' : ''),
+        (c.sinCambios ? '<p class="csv-guia" id="imp-ya-sin-cambios">' + esc(YA.sinCambios(c.sinCambios)) + '</p>' : ''),
+        (noTocados ? '<ul class="imp-resultado" id="imp-ya-no-tocados">' + noTocados + '</ul>' : ''),
+        (casillas ? '<p class="csv-guia">' + esc(YA.documentos) + '</p>' : ''),
+        (casillas ? '<button type="button" class="btn-primary" id="imp-ya-actualizar"></button>' : ''),
+      ].join('');
+      if (!casillas) return;
+      const todas = lista.querySelectorAll('.imp-ya-casilla');
+      const todos = lista.querySelector('#imp-ya-todos');
+      const alMarcar = function () {
+        const n = Object.keys(est.marcados).length;
+        todos.checked = n === todas.length;
+        todos.indeterminate = n > 0 && n < todas.length;
+        actualizarBotonYa();
+      };
+      todas.forEach(function (casilla) {
+        casilla.onchange = function () {
+          const id = casilla.getAttribute('data-ya-id');
+          if (casilla.checked) est.marcados[id] = true; else delete est.marcados[id];
+          alMarcar();
+        };
+      });
+      todos.onchange = function () {
+        est.marcados = {};
+        todas.forEach(function (casilla) {
+          casilla.checked = todos.checked;
+          if (todos.checked) est.marcados[casilla.getAttribute('data-ya-id')] = true;
+        });
+        alMarcar();
+      };
+      lista.querySelector('#imp-ya-actualizar').onclick = actualizarMarcados;
+      actualizarBotonYa();
+    }
+
+    /** Nace sin respuesta. Solo se rehace si aparece o se va: repintarla le quitaría el foco al teclado. */
+    function pintarQueEsElPrecio() {
+      const hueco = paso.querySelector('#imp-ya-pregunta');
+      const toca = hayYaEstan() && est.comp.preguntaPrecio;
+      if (!toca) { hueco.innerHTML = ''; return; }
+      if (!hueco.firstChild) {
+        hueco.innerHTML = '<fieldset class="segmented-field imp-pregunta"><legend class="segmented-legend">' + esc(YA.queEsElPrecio) + '</legend><div class="segmented">'
+          + [['coste', YA.loQuePago], ['venta', YA.loQueCobro]].map(function (r) {
+            return '<label class="segmented-option"><input type="radio" class="segmented-input" name="imp-r-precio-es" value="' + r[0] + '"/><span>' + esc(r[1]) + '</span></label>';
+          }).join('') + '</div></fieldset>';
+      }
+      hueco.querySelectorAll('.segmented-input').forEach(function (radio) {
+        radio.checked = radio.value === est.precioEs;
+        radio.onchange = function () { est.precioEs = radio.value; return comparar(); };
+      });
+    }
+
+    /** «10,00 € → 12,00 €» si cambia; el valor a secas si no. Un hueco es «—»: no se sabe, que no es cero. */
+    function antesYDespues(antes, despues, escribir) {
+      const pon = function (v) { return v === null || v === undefined ? '—' : escribir(v); };
+      return pon(antes) === pon(despues) ? esc(pon(despues)) : esc(pon(antes)) + ' → <strong>' + esc(pon(despues)) + '</strong>';
+    }
+
+    function filaYaEsta(p) {
+      const margen = function (x) { return window.margenCatalogo.margenDesde(x.coste, x.precio); };
+      const porCiento = function (v) { return fmtTipoIvaEs(v / 100) + ' %'; };
+      const dato = function (rotulo, html) { return '<div><dt>' + esc(rotulo) + '</dt><dd>' + html + '</dd></div>'; };
+      const avisos = p.avisos.map(function (a) { return YA.aviso[a] ? YA.aviso[a](p) : ''; })
+        .concat((p.dudas || []).map(function (d) {
+          if (d.motivo !== 'coste_no_se_entiende') return '';
+          return p.antes.coste === null ? YA.costeIlegibleSinCoste : YA.costeIlegible(d.valor || '');
+        })).filter(Boolean);
+      // Se nombra como en el archivo, que es lo que la persona tiene delante; si en su catálogo se llama de otra
+      // forma, lo dice el aviso.
+      return '<li class="imp-ya-fila' + (avisos.length ? ' imp-fila--duda' : '') + '">'
+        + '<label class="imp-ya-marca"><input type="checkbox" class="imp-ya-casilla" data-ya-id="' + p.id + '"/><span class="imp-fila-nombre">' + esc(p.nombreEnArchivo) + '</span></label>'
+        + '<dl class="imp-ya-importes">'
+        + dato(YA.precio, antesYDespues(p.antes.precio, p.despues.precio, dinero))
+        + dato(YA.coste, antesYDespues(p.antes.coste, p.despues.coste, dinero))
+        + dato(YA.margen, antesYDespues(margen(p.antes), margen(p.despues), porCiento))
+        + '</dl>'
+        + avisos.map(function (t) { return '<p class="imp-ya-aviso">' + esc(t) + '</p>'; }).join('')
+        + '</li>';
+    }
+
+    function actualizarBotonYa() {
+      const btn = paso.querySelector('#imp-ya-actualizar');
+      if (!btn) return;
+      const n = Object.keys(est.marcados).length;
+      btn.textContent = YA.rotuloActualizar(n);
+      btn.disabled = n === 0 || est.compPendiente || est.actualizando || est.ejecutando;
+    }
+
+    function errorYaEstan(msg) {
+      const p = paso.querySelector('#imp-ya-error');
+      p.textContent = msg;
+      p.classList.toggle('csv-oculto', !msg);
+    }
+
+    async function actualizarMarcados() {
+      if (est.actualizando || est.compPendiente || est.ejecutando || !est.comp) return;
+      const c = est.comp;
+      const elegidos = c.productos.filter(function (p) { return est.marcados[p.id]; });
+      if (!elegidos.length) return;
+      est.actualizando = true;
+      errorYaEstan('');
+      actualizarBotonYa();
+      actualizarBoton();
+      try {
+        const cuerpo = cuerpoDelPlan();
+        cuerpo.huella = c.huella;
+        cuerpo.mapeo = c.mapeo;
+        if (c.precioEs !== null) cuerpo.precioEs = c.precioEs;
+        // El «antes» y el «después» van tal cual se han visto: el servidor no cambia otra cosa.
+        cuerpo.marcados = elegidos.map(function (p) { return { id: p.id, antes: p.antes, despues: p.despues }; });
+        const d = await ficha.actualizar(cuerpo);
+        est.actualizando = false;
+        pintarActualizado(d, elegidos);
+        alTerminar();
+      } catch (err) {
+        est.actualizando = false;
+        const conocido = err && err.data && err.data.error === 'fichero_distinto';
+        errorYaEstan(conocido ? textoError(ficha, err, true) : YA.noActualiza);
+        actualizarBotonYa();
+      }
+      actualizarBoton();
+    }
+
+    function pintarActualizado(d, elegidos) {
+      const quedan = (d.noActualizados || []).map(function (x) {
+        const p = elegidos.find(function (e) { return e.id === x.id; });
+        return '<li><strong>' + esc(p ? p.nombreEnArchivo : '') + '</strong>: ' + esc(YA.motivo[x.motivo] || textoMotivo(x.motivo)) + '</li>';
+      }).join('');
+      const caja = paso.querySelector('#imp-ya-resultado');
+      caja.innerHTML = '<p class="imp-ya-hecho" id="imp-ya-hecho">' + esc(YA.hecho(d.actualizados)) + '</p>'
+        + (quedan ? '<ul class="imp-resultado">' + quedan + '</ul>' : '')
+        + (d.lote ? '<button type="button" class="btn-secondary" id="imp-ya-deshacer">' + esc(YA.deshacer) + '</button>' : '');
+      // Lo que se veía ya no es lo que hay: la lista y la pregunta se van. `comp` se queda: dice qué filas no importar.
+      paso.querySelector('#imp-ya-lista').innerHTML = '';
+      paso.querySelector('#imp-ya-pregunta').innerHTML = '';
+      est.marcados = {};
+      const btn = caja.querySelector('#imp-ya-deshacer');
+      if (btn) btn.onclick = function () { preguntarDeshacer(btn, d.lote); };
+    }
+
+    function preguntarDeshacer(btn, lote) {
+      const caja = document.createElement('div');
+      caja.className = 'alert info';
+      caja.id = 'imp-ya-confirmar';
+      caja.setAttribute('role', 'group');
+      caja.innerHTML = '<p>' + esc(YA.confirmar) + '</p><div class="imp-botonera">'
+        + '<button type="button" class="btn-primary" id="imp-ya-si">' + esc(YA.deshacer) + '</button>'
+        + '<button type="button" class="btn-ghost" id="imp-ya-no">' + esc(YA.cancelar) + '</button></div>';
+      btn.hidden = true;
+      errorYaEstan('');
+      btn.insertAdjacentElement('afterend', caja);
+      const no = caja.querySelector('#imp-ya-no');
+      no.onclick = function () { caja.remove(); btn.hidden = false; btn.focus(); };
+      caja.querySelector('#imp-ya-si').onclick = async function () {
+        const si = caja.querySelector('#imp-ya-si');
+        if (si.disabled) return;
+        si.disabled = true;
+        no.disabled = true;
+        let frase = null;
+        try {
+          const d = await ficha.deshacer({ lote: lote });
+          frase = [d.devueltos > 0 || !d.noDevueltos ? YA.deshecho : '', d.noDevueltos ? YA.noDevueltos(d.noDevueltos) : ''].filter(Boolean).join(' ');
+        } catch (err) {
+          const codigo = err && err.data && err.data.error;
+          if (codigo === 'ya_deshecha') frase = YA.deshecho;
+          else if (codigo === 'no_es_la_ultima') frase = YA.noEsLaUltima;
+          else errorYaEstan(YA.noDeshace); // se puede repetir: el servidor sigue por donde se quedó
+        }
+        caja.remove();
+        if (frase === null) { btn.hidden = false; return; }
+        btn.remove();
+        const p = paso.querySelector('#imp-ya-hecho');
+        p.textContent = frase;
+        alTerminar();
+      };
+      no.focus();
+    }
+
+    // Importar hace lo mismo que antes con los que ya están (saltarlos), pero también con los que solo casan por el
+    // código: el alta mira el nombre, y entrarían repetidos. La vista previa lo cuenta YA así: se importa lo que se ve.
+    function planSinLosQueYaEstan() {
+      const p = est.plan;
+      if (!hayYaEstan()) return p;
+      const ya = {};
+      est.comp.filasQueYaEstan.forEach(function (n) { ya[n] = true; });
+      const filas = p.filas.map(function (f) {
+        if (ya[f.fila]) return { fila: f.fila, estado: 'ignorada', motivo: 'ya_existe', datos: null, dudas: [] };
+        if (f.estado === 'importar' && est.comp.precioEs === 'coste') return { fila: f.fila, estado: 'rechazada', motivo: 'sin_precio', datos: null, dudas: [] };
+        return f;
+      });
+      const n = function (e) { return filas.filter(function (f) { return f.estado === e; }).length; };
+      return Object.assign({}, p, {
+        filas: filas, recuento: { entrada: filas.length, importar: n('importar'), rechazadas: n('rechazada'), ignoradas: n('ignorada') },
+      });
+    }
+    /** Las que ya están y las repetidas del archivo: quitada la primera, su repetida pasaría a entrar sin haberse visto. */
+    function filasQueNoEntran() {
+      if (!hayYaEstan()) return [];
+      return planSinLosQueYaEstan().filas.filter(function (f) { return f.motivo === 'ya_existe' || f.motivo === 'duplicada_en_el_fichero'; })
+        .map(function (f) { return f.fila; });
+    }
+    /** El servidor llama «excluida por la persona» a lo que esta pantalla le quita: se dice el motivo de verdad. */
+    function motivosDelResultado(porMotivo) {
+      const m = Object.assign({}, porMotivo);
+      if (!m.excluida_por_la_persona) return m;
+      delete m.excluida_por_la_persona;
+      const quitadas = filasQueNoEntran();
+      planSinLosQueYaEstan().filas.forEach(function (f) { if (quitadas.indexOf(f.fila) >= 0) m[f.motivo] = (m[f.motivo] || 0) + 1; });
+      return m;
+    }
+
     // ── PASO 1 · LA VISTA PREVIA ─────────────────────────────────────────────────────────────
     function pintarVista() {
       const p = est.plan;
@@ -423,6 +760,7 @@
         '</div>',
         '<div class="imp-recuento csv-oculto" id="imp-recuento" role="status" aria-live="polite"></div>',
         '<div class="imp-problemas csv-oculto" id="imp-problemas"></div>',
+        (ficha.comparar ? HUECO_YA_ESTAN : ''),
         '<h4 class="imp-titulo">Así hemos entendido tus columnas</h4>',
         '<p class="csv-guia">Cambia cualquier columna si no es lo que pone. El recuento se actualiza al momento.</p>',
         '<label class="imp-etiqueta" for="imp-cabecera">Fila de los títulos</label>',
@@ -467,13 +805,15 @@
 
     /** Todo lo que depende de las columnas y de las respuestas. Con algo pendiente, ni recuento ni filas ni botón. */
     function actualizar() {
-      const p = est.plan;
+      const p = planSinLosQueYaEstan();
+      pintarYaEstan();
       recalculando(false);
       const faltaRespuesta = pintarPreguntas();
       const completo = mapeoCompleto();
       const listo = completo && !faltaRespuesta;
       // Si lo único que falta es contestar, la pregunta ya lo dice: «Revisa las columnas» sobraría.
-      mostrar('#imp-revisa', !completo && !faltaRespuesta);
+      // Y si el archivo solo trae el coste, no le falta el precio: sirve para actualizar los que ya están.
+      mostrar('#imp-revisa', !completo && !faltaRespuesta && !est.compPendiente && !hayYaEstan());
       ['#imp-recuento', '#imp-detalle', '#imp-importar'].forEach(function (s) { mostrar(s, listo); });
 
       let casadas = 0;
@@ -549,35 +889,49 @@
     function actualizarBoton() {
       const btn = paso.querySelector('#imp-importar');
       if (!btn || !est.plan || est.ejecutando) return;
-      const x = est.plan.recuento.importar;
+      const x = planSinLosQueYaEstan().recuento.importar;
       btn.textContent = x === 1 ? ficha.uno : ficha.varios(x);
-      btn.disabled = est.pendiente || x === 0;
+      btn.disabled = est.pendiente || est.compPendiente || est.actualizando || x === 0;
     }
 
     // ── PASO 2 · ejecutar el plan que se ve ──────────────────────────────────────────────────
     async function ejecutar() {
-      if (est.ejecutando || est.pendiente) return;
+      if (est.ejecutando || est.pendiente || est.compPendiente || est.actualizando) return;
       const btn = paso.querySelector('#imp-importar');
       est.ejecutando = true;
       btn.disabled = true;
       btn.textContent = 'Importando…';
+      actualizarBotonYa();
       setAlert(null, '');
       try {
         const cuerpo = cuerpoDelPlan();
         cuerpo.huella = est.huella;
+        if (hayYaEstan()) {
+          cuerpo.excluidas = filasQueNoEntran();
+          if (est.comp.precioEs !== null) cuerpo.precioEs = est.comp.precioEs;
+        }
         const d = await ficha.ejecutar(cuerpo);
+        const motivos = listaDeMotivos(motivosDelResultado(d.porMotivo || {}));
+        const ya = paso.querySelector('#imp-ya');
         paso.innerHTML = [
           '<h4 class="imp-titulo">Importación terminada</h4>',
           '<p class="imp-recuento" id="imp-recuento-final" role="status">' + esc(C.textoRecuentoFinal(d.recuento)) + '</p>',
-          listaDeMotivos(d.porMotivo || {}),
+          motivos,
           '<button class="btn-primary csv-boton-14" id="imp-fin">Cerrar</button>',
         ].join('');
         paso.querySelector('#imp-fin').onclick = cerrar;
+        est.ejecutando = false;
+        // Importar los nuevos no cierra la puerta a actualizar los que ya estaban, ni a deshacerlo.
+        if (ya && !ya.classList.contains('csv-oculto')) {
+          paso.querySelector('#imp-fin').insertAdjacentElement('beforebegin', ya);
+          actualizarBotonYa();
+        }
         alTerminar();
       } catch (err) {
         est.ejecutando = false;
         setAlert('error', textoError(ficha, err, true));
         actualizarBoton();
+        actualizarBotonYa();
       }
     }
 
@@ -585,6 +939,6 @@
   }
 
   // Para el test: leídos de AQUÍ, no copiados en otro sitio. Colgados de la función, no en otra global.
-  abrirImportadorCatalogo.textos = { FICHAS: FICHAS, MOTIVO: MOTIVO, DUDA: DUDA, PREGUNTA: PREGUNTA, textoError: textoError, lecturasDe: lecturasDe, DE_BAJA: ROTULO_DE_BAJA };
+  abrirImportadorCatalogo.textos = { FICHAS: FICHAS, MOTIVO: MOTIVO, DUDA: DUDA, PREGUNTA: PREGUNTA, YA: YA, textoError: textoError, lecturasDe: lecturasDe, DE_BAJA: ROTULO_DE_BAJA };
   window.abrirImportadorCatalogo = abrirImportadorCatalogo;
 })();
