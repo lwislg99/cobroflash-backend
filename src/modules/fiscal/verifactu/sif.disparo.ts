@@ -66,6 +66,7 @@ export async function dispararUnNif(nif: string, opciones: OpcionesDisparo = {})
     return { hecho: 'listo_para_enviar', registros: vivas.filter((f) => f.status === 'pending').length };
   }
   return procesarObligado(nif, envio.enviar, {
+    merchantIds: ids,
     prisma,
     ahora: opciones.ahora,
     sifEnabled: true,

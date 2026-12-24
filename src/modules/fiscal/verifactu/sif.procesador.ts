@@ -82,8 +82,11 @@ export type ResultadoProceso =
 export async function procesarObligado(
   obligadoNif: string,
   enviar: Enviar,
-  opciones: { prisma?: any; ahora?: Date; sifEnabled?: boolean; enExclusiva?: EnExclusiva } = {},
+  // `merchantIds`: los comercios de ese NIF que se pueden mandar. Un registro de otro no se toca, aunque
+  // comparta NIF o haya entrado en la cola después de comprobar los interruptores.
+  opciones: { merchantIds: number[]; prisma?: any; ahora?: Date; sifEnabled?: boolean; enExclusiva?: EnExclusiva },
 ): Promise<ResultadoProceso> {
+  const { merchantIds } = opciones;
   const prisma = opciones.prisma ?? defaultPrisma;
   const ahora = opciones.ahora ?? new Date();
   const encendido = opciones.sifEnabled ?? isFlagEnabled('SIF_ENABLED');
@@ -91,7 +94,7 @@ export async function procesarObligado(
 
   // ② interrumpidos
   const colgados = await prisma.vfSubmission.findMany({
-    where: { obligadoNif, status: 'sent', lastSentAt: { lt: new Date(ahora.getTime() - SENT_INTERRUMPIDO_TRAS_MS) } },
+    where: { obligadoNif, merchantId: { in: merchantIds }, status: 'sent', lastSentAt: { lt: new Date(ahora.getTime() - SENT_INTERRUMPIDO_TRAS_MS) } },
     select: { id: true, registroXml: true, tipoOperacion: true, attempts: true, lastSentAt: true },
   });
   for (const f of colgados) {
@@ -103,7 +106,7 @@ export async function procesarObligado(
   }
 
   const enExclusiva: EnExclusiva = opciones.enExclusiva ?? ((reservar) => reservar(prisma));
-  const reserva = await enExclusiva((db) => reservarLote(db, obligadoNif, ahora));
+  const reserva = await enExclusiva((db) => reservarLote(db, obligadoNif, merchantIds, ahora));
   if (!reserva) return { hecho: 'ocupado' };
   if (reserva.hecho !== 'reservado') return reserva;
   const { enviables, envioId, cuerpoSoap } = reserva;
@@ -146,7 +149,7 @@ export async function procesarObligado(
 }
 
 /** ③ y ④: decide si toca mandar y, si toca, deja el lote marcado `sent`. No manda nada. */
-async function reservarLote(db: any, obligadoNif: string, ahora: Date): Promise<Reserva> {
+async function reservarLote(db: any, obligadoNif: string, merchantIds: number[], ahora: Date): Promise<Reserva> {
   // ③ flujo de control de la AEAT
   const flujo = await db.vfFlujoObligado.findUnique({ where: { obligadoNif }, select: { siguienteEnvioDesde: true } });
   if (flujo?.siguienteEnvioDesde && flujo.siguienteEnvioDesde > ahora) {
@@ -154,6 +157,7 @@ async function reservarLote(db: any, obligadoNif: string, ahora: Date): Promise<
   }
 
   // SCRUM-2192 · un sobre de este obligado sigue en vuelo: no se abre otro hasta saber qué contesta.
+  // Sin filtrar por comercio a propósito: la AEAT cuenta los envíos por NIF.
   const enVuelo = await db.vfSubmission.findMany({
     where: { obligadoNif, status: 'sent' },
     select: { id: true },
@@ -163,7 +167,7 @@ async function reservarLote(db: any, obligadoNif: string, ahora: Date): Promise<
 
   // ④ lo pendiente y vencido
   const filas = await db.vfSubmission.findMany({
-    where: { obligadoNif, status: 'pending', OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: ahora } }] },
+    where: { obligadoNif, merchantId: { in: merchantIds }, status: 'pending', OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: ahora } }] },
     orderBy: { id: 'asc' },
     take: MAX_REGISTROS_POR_ENVIO,
     select: { id: true, merchantId: true, registroXml: true, tipoOperacion: true, attempts: true },

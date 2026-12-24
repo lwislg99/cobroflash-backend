@@ -44,7 +44,7 @@ async function mandar(url, timeouts) {
   const envio = prepararEnvioDePruebas({ env: entorno(url), traza: (e) => eventos.push(e), timeouts });
   assert.equal(envio.ok, true);
   const b = colaEnMemoria([{ nif: NIF, numero: 'F-1' }]);
-  const r = await procesarObligado(NIF, envio.enviar, { prisma: b.prisma, ahora: T0, sifEnabled: true });
+  const r = await procesarObligado(NIF, envio.enviar, { merchantIds: [77], prisma: b.prisma, ahora: T0, sifEnabled: true });
   return { r, fila: b.cola[0], eventos };
 }
 
@@ -106,6 +106,7 @@ test('SCRUM-2192 P3 · la lista de NIF: cada uno una vez, con lo vencido y lo qu
     { nif: 'E-en-vuelo', numero: '6', estado: { status: 'sent', lastSentAt: hace(1000) } },
     { nif: 'F-aceptado', numero: '7', estado: { status: 'accepted' } },
     { nif: 'G-persona', numero: '8', estado: { status: 'manual_review' } },
+    { nif: 'H-de-otro', numero: '9', merchantId: 78 },
   ]);
-  assert.deepEqual((await nifsConRemisionPendiente({ prisma, ahora: T0 })).sort(), ['A1', 'B-vencido', 'D-colgado']);
+  assert.deepEqual((await nifsConRemisionPendiente([77], { prisma, ahora: T0 })).sort(), ['A1', 'B-vencido', 'D-colgado']);
 });

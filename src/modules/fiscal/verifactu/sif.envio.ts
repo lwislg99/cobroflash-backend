@@ -45,15 +45,17 @@ export function prepararEnvioDePruebas(
 /**
  * Los NIF con algo que mandar ahora: lo pendiente y vencido, y lo que se quedó en `sent` porque el
  * proceso murió. Lo segundo solo lo recupera `procesarObligado`, así que un NIF que solo tenga eso
- * también sale en la lista.
+ * también sale en la lista. Solo mira los comercios que se le dan: los que tienen el envío encendido.
  */
 export async function nifsConRemisionPendiente(
+  merchantIds: number[],
   opciones: { prisma?: any; ahora?: Date } = {},
 ): Promise<string[]> {
   const prisma = opciones.prisma ?? defaultPrisma;
   const ahora = opciones.ahora ?? new Date();
   const filas: { obligadoNif: string }[] = await prisma.vfSubmission.findMany({
     where: {
+      merchantId: { in: merchantIds },
       OR: [
         { status: 'pending', nextAttemptAt: null },
         { status: 'pending', nextAttemptAt: { lte: ahora } },

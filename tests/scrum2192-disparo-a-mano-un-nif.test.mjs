@@ -10,6 +10,7 @@ import { aeatDeMentira, colaEnMemoria, respuestaDe } from './_aeat-de-mentira.mj
 
 // Mutaciones que lee `scripts/meta-guard-mutaciones.mjs` por AST. Cada campo, LITERAL.
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'src/modules/fiscal/verifactu/sif.disparo.ts', de: '    merchantIds: ids,\n', a: '    merchantIds: [...ids, 73],\n', cae: 'tras mirar los interruptores no sale' },
   { fichero: 'src/modules/fiscal/verifactu/sif.disparo.ts', de: '  if (!todosEncendidos) return { hecho: \'pausada\' };\n', a: '', cae: 'con SU interruptor en OFF → pausada, 0 filas tocadas' },
 ];
 
@@ -67,6 +68,19 @@ test('SCRUM-2192 P4 · dos comercios con el MISMO NIF: con uno en OFF no se mand
   ], { 71: ENCENDIDO });
   assert.deepEqual(await disparar('A1', b), { hecho: 'pausada' });
   intacta(b);
+});
+
+test('SCRUM-2192 P4 · 🔴 lo que otro comercio encola con el mismo NIF tras mirar los interruptores no sale', async () => {
+  const b = colaEnMemoria([{ nif: 'A1', numero: 'A-1', merchantId: 71 }], { 71: ENCENDIDO });
+  const comercios = b.prisma.merchant.findMany;
+  b.prisma.merchant.findMany = async (q) => {
+    const r = await comercios(q);
+    b.cola.push({ ...b.cola[0], id: 99, merchantId: 73 }); // el 73 nunca encendió el suyo
+    return r;
+  };
+  const r = await disparar('A1', b);
+  assert.deepEqual([r.hecho, r.registros], ['enviado', 1]);
+  assert.deepEqual(b.cola.map((x) => x.status), ['accepted', 'pending']);
 });
 
 test('SCRUM-2192 P4 · el comercio en OFF con una fila EN VUELO también cuenta: volvería a mandarse', async () => {

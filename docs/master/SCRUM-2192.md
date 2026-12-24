@@ -40,3 +40,10 @@ el servicio y nada lo dispara (eso es P6, con su propio permiso). El plazo de lo
 (SCRUM-2192 c.24614).
 
 **Lo que NO prueba esto:** que la AEAT acepte un registro. El servicio de los tests es falso.
+
+**Tras el primer CI (24-dic), dos rojos y su arreglo en el código.** `scrum243` avisó de dos lecturas de la cola sin
+comercio. Ahora el disparo pasa al procesador los comercios cuyo interruptor ha comprobado, y solo se leen y se mandan
+los registros de ésos; la lista de NIF también los pide. Cierra además un hueco real: un registro que otro comercio
+encolase con el mismo NIF justo después de la comprobación salía sin mirar su interruptor. Queda por NIF, a propósito,
+la pregunta de si hay un sobre en vuelo: la AEAT cuenta los envíos por NIF. El censo de 44 no se ha tocado.
+`scrum876e`: orden de imports en la prueba. Sigue apagado: ni interruptor, ni disparador, ni variables.

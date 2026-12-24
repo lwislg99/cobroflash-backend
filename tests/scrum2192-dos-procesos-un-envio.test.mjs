@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomInt } from 'node:crypto';
+import './_staging-db.mjs'; // SCRUM-60
 import { URL_BANCO } from './_banco-libro.mjs';
 import { withMerchant } from './_merchant-fixture.mjs';
 import { certificadoDeMentira } from './_certificado-de-mentira.mjs';
@@ -84,7 +85,7 @@ async function montar(fn) {
       });
     };
     try {
-      await fn({ prisma, nif, aeat, encolar, disparar: () => disparo(nif, env), cerrarPuerta: (p) => { puerta = p; } });
+      await fn({ prisma, merchantId: merchant.id, nif, aeat, encolar, disparar: () => disparo(nif, env), cerrarPuerta: (p) => { puerta = p; } });
     } finally {
       await prisma.vfFlujoObligado.deleteMany({ where: { obligadoNif: nif } });
     }
@@ -142,7 +143,7 @@ test('SCRUM-2192 P5 · POSTGRES · con un envío en vuelo, otro proceso no abre 
 });
 
 test('SCRUM-2192 P5 · POSTGRES · recuperar un envío interrumpido no pisa el que otro proceso ya ha vuelto a mandar', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async () => {
-  await montar(async ({ prisma, nif, encolar }) => {
+  await montar(async ({ prisma, merchantId, nif, encolar }) => {
     const { procesarObligado } = await import('../dist/modules/fiscal/verifactu/sif.procesador.js');
     const fila = await encolar('F-1');
     const ahora = new Date();
@@ -155,7 +156,7 @@ test('SCRUM-2192 P5 · POSTGRES · recuperar un envío interrumpido no pisa el q
     }, updateMany: (q) => prisma.vfSubmission.updateMany(q) };
     const cliente = { vfSubmission: colgados, vfFlujoObligado: prisma.vfFlujoObligado, merchant: prisma.merchant };
     let envios = 0;
-    const r = await procesarObligado(nif, async () => { envios += 1; throw new Error('no debía salir'); }, { prisma: cliente, ahora, sifEnabled: true });
+    const r = await procesarObligado(nif, async () => { envios += 1; throw new Error('no debía salir'); }, { merchantIds: [merchantId], prisma: cliente, ahora, sifEnabled: true });
     assert.deepEqual([r.hecho, envios], ['ocupado', 0]);
     assert.equal((await prisma.vfSubmission.findUnique({ where: { id: fila.id } })).status, 'sent');
   });
