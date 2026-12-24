@@ -129,3 +129,30 @@ se lee «10» y 1.850,50 se lee «1850,5». A 1280 también se cortaba el 100.
 | 1, 12 y 100 de cantidad y 1.850,50 se leen enteros a 360, 390 y 1280, con una y tres líneas | `scripts/capturas-1439b-lineas-del-rapido.mjs`: 26 defectos antes, 0 después |
 | 44 px en móvil | el mismo guion |
 | Visto en yaqu.app | NO HECHO → QA, cuando esté servido |
+
+## SCRUM-1439c · S4 · en el móvil, la cuenta se ve sin bajar
+
+**Medido contra:** `origin/main` = `d5529eb2ca4d6c65d8e023085b05f7830a5c83d8` · 2026-12-24T00:09:01Z (hora de GitHub). Lo vio S3 en yaqu.app (c.24496).
+
+A9: sin fallo que generalice — la hoja ya medía así de alta; el teléfono del cliente nuevo la empuja 55 px más.
+
+Mutaciones: catálogo → `tests/scrum1439c-total-a-la-vista.test.mjs` (3 en `MUTACIONES_QUE_ME_TUMBAN`, las 3 caen).
+
+**Skill UI:** cargada
+
+**Reproducido, «Un precio» con una línea.** A 390×844 con cliente nuevo, el «TOTAL» quedaba detrás de «Enviar por WhatsApp».
+Y en ventanas más bajas (360×640 y 390×664) no se veía ninguna de las tres cifras, ni con cliente nuevo ni con uno existente.
+
+**Qué cambia.** En el móvil, base, IVA y total se quedan pegados encima de los botones mientras su sitio queda más abajo, y
+la base y el IVA van en una fila. Se desplaza el cuerpo de la hoja, así que el título también se queda quieto.
+
+**Qué no cambia.** La cuenta, lo que se envía, los textos, «3 opciones» y el escritorio. Solo hay CSS.
+
+**Límites.** A 360×640 la cuenta ocupa 68 px: para llegar al precio hay que bajar un poco. En ventanas de menos de 560 px de
+alto (el teclado abierto) la cuenta no se pega, para no dejar sin sitio a los campos. No medido en un móvil real.
+
+| aceptación | dónde se ve |
+|---|---|
+| Base, IVA y total sin bajar, a 360 y 390, con cliente nuevo y existente | `scripts/capturas-1439c-total-a-la-vista.mjs`: 15 pantallas, 0 problemas (antes, 5) |
+| La regla no se quita sin enterarse | `tests/scrum1439c-total-a-la-vista.test.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al desplegar |
