@@ -252,3 +252,28 @@ vigilante». El vigilante es `scripts/guard-lista-trabajos.mjs`: exigía a Presu
 cambian y sigue exigiendo que el resto sea idéntico.
 
 Mutaciones: catálogo → tests/scrum1762p-lista-de-presupuestos.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1762q · la lista de Presupuestos no pinta respuestas viejas
+
+**Medido contra:** `origin/main` = `d9a2499129a14042a3586f0788551d9af9574220` · 2026-12-24T15:11:33Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762q-lista-sin-respuestas-viejas.test.mjs`
+
+Con «Aceptado» y enseguida «Enviado», si lo aceptado llegaba tarde el selector decía «Enviado» y la lista enseñaba los aceptados.
+`apiRequest` ya ordena las peticiones de la MISMA ruta, pero dos filtros son dos rutas distintas. Ahora `loadQuotes` lleva el turno que
+ya tenía Clientes (SCRUM-1043): solo pinta la última petición, y ni una respuesta, ni un error, ni un contador viejo pisan a la nueva. Si
+ya se salió de la pantalla, no pinta. Visto en navegador con la primera respuesta 1,5 s tarde: antes, el aceptado; después, el enviado.
+
+**Gastos (S2) tenía lo mismo** en la lista y en el total del mes: el mismo turno en los dos.
+
+| lista | ¿puede pintar un filtro viejo? |
+|---|---|
+| Facturas (J1) | sí: pide por estado, búsqueda y fechas, y no lleva turno. Sin tocar |
+| Clientes (J2) | no: de ahí sale el turno |
+| Trabajos (S4), Cobros (J2) y Albaranes (S2) | no: piden una vez y filtran sobre lo que ya llegó |
+
+**De paso, solo en `styles.css`:** el texto de ayuda del buscador (216 px) cabe entero de 320 a 1920 px; antes se cortaba a 641 y 768 sin
+filtro de etiquetas (158 px a 768) y a 1100 y 1280 con él. La × de «¿Qué entra en la factura?» y de «¿Qué entra en el presupuesto?» pasa
+de 32×44 a 44×44 px.
+
+Mutaciones: catálogo → tests/scrum1762q-lista-sin-respuestas-viejas.test.mjs

@@ -57,6 +57,12 @@
   var TEXTOS_FOTOS_DEL_DOCUMENTO = {
     confirmarQuitarPresupuesto: '¿Quitar esta foto del presupuesto?', // APROBADO por el orquestador por delegación del fundador el 9-dic-2026 (SCRUM-1656 comentario 23308)
   };
+  // SCRUM-1999 · la casilla del presupuesto. Ficha: docs/microcopy/2026-12-24-SCRUM-1999-fotos-en-el-pdf.md.
+  var TEXTOS_FOTOS_EN_EL_PDF = {
+    casilla: 'Añadir las fotos al PDF', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1999 comentario 24850)
+    ayuda: 'Tu cliente las verá en una hoja aparte, al final del presupuesto.', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1999 comentario 24850)
+    aceptado: 'Tu cliente ya ha aceptado este presupuesto: las fotos ya no se pueden cambiar.', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24930)
+  };
   // ── SCRUM-1995 · la pista del grupo de un parte FIRMADO en la pestaña del trabajo: sin ella, el «Quitar»
   // que falta parecía un fallo (medida de S3, SCRUM-1995 c.23284). UNO nuevo, firmado por delegación del
   // fundador (SCRUM-1656 c.23293); ficha en `docs/microcopy/2026-12-09-SCRUM-1995-pista-foto-firmada.md`.
@@ -455,6 +461,10 @@
    * pregunta `o.confirmarQuitar`); sin él, solo la galería, y sin fotos no se pinta nada. El visor, el de
    * siempre. Si la carga falla no se pinta nada: el vacío y el fallo no se confunden. El candado es del
    * servidor (409); la pantalla solo deja de ofrecer lo que la contestaría.
+   * SCRUM-1999 · con `o.guardarEnElPdf(fotos)` y si el servidor dice `enElPdf`, la casilla «Añadir las fotos al PDF».
+   * Se ve si el presupuesto admite cambios y hay fotos (o si está puesta, para poder quitarla). Dice siempre lo
+   * GUARDADO: si no se puede guardar, se vuelve a preguntar al servidor cómo está y se lee por qué. Que las fotos valgan
+   * para el PDF lo decide él al marcarla, y su 409 trae la frase.
    */
   function documentoPintarFotos(contenedor, o) {
     var pedir = (o && o.apiRequest) || window.apiRequest;
@@ -475,19 +485,67 @@
             '<button type="button" class="parte-fotos-hacer" data-documento-foto-hacer="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.hacerFoto) + '</button>'
           : '') +
         '<p class="parte-fotos-aviso" data-documento-fotos-aviso="1" role="alert" hidden></p>' +
+        (typeof o.guardarEnElPdf === 'function' && typeof r.enElPdf === 'boolean'
+          ? '<div class="fotos-en-el-pdf" data-documento-fotos-pdf-caja="1" hidden>' +
+            '<label><input type="checkbox" data-documento-fotos-pdf="1" aria-describedby="fotos-en-el-pdf-ayuda"><span>' + esc(TEXTOS_FOTOS_EN_EL_PDF.casilla) + '</span></label>' +
+            '<p id="fotos-en-el-pdf-ayuda">' + esc(TEXTOS_FOTOS_EN_EL_PDF.ayuda) + '</p></div>'
+          : '') +
         '<div data-documento-fotos-lista="1"></div>';
       contenedor.appendChild(sec);
       var lista = sec.querySelector('[data-documento-fotos-lista="1"]');
       var aviso = sec.querySelector('[data-documento-fotos-aviso="1"]');
+      var casilla = sec.querySelector('[data-documento-fotos-pdf="1"]');
+      var cajaPdf = sec.querySelector('[data-documento-fotos-pdf-caja="1"]');
+      var marcada = false;
       var actuales = fotos;
       var decir = function (frase) {
         if (!aviso) return;
         aviso.textContent = frase || '';
         aviso.hidden = !frase;
       };
-      var pintarLista = function (l) {
+      // SCRUM-1999g · el cliente ha aceptado con la ficha abierta. El 409 no trae frase: se pregunta cómo está y, si ya
+      // no admite cambios, se dice y se deja de ofrecer lo que el servidor va a rechazar.
+      var seAcepto = function (e) { return !!(e && e.data && e.data.error === 'presupuesto_congelado'); };
+      var releer = async function () {
+        var ahora = null;
+        try { ahora = await pedir(url); } catch (_) { /* sigue lo último que dijo */ }
+        if (ahora && ahora.editable === false) {
+          editable = false;
+          if (boton) boton.hidden = true;
+          decir(TEXTOS_FOTOS_EN_EL_PDF.aceptado);
+        }
+        pintarLista(listaDeFotos(ahora && ahora.fotos) || actuales, ahora);
+        return ahora;
+      };
+      // La casilla enseña lo que dice el servidor en su última respuesta.
+      var ajustarCasilla = function (res) {
+        if (!casilla) return;
+        if (res && typeof res.enElPdf === 'boolean') marcada = res.enElPdf;
+        casilla.checked = marcada;
+        cajaPdf.hidden = !editable || (!actuales.length && !marcada);
+      };
+      if (casilla) {
+        casilla.addEventListener('change', async function () {
+          var pide = casilla.checked;
+          var conFoco = document.activeElement === casilla; // al desactivarla se pierde, y con teclado hay que volver
+          casilla.disabled = true;
+          decir('');
+          try {
+            ajustarCasilla(await o.guardarEnElPdf(pide));
+          } catch (e) {
+            // Puede haberse guardado sin llegar la respuesta, o haber aceptado el cliente: se pregunta cómo está.
+            var ahora = await releer();
+            if (editable && (!ahora || ahora.enElPdf !== pide)) decir(fraseDelError(e) || window.TEXTO_ERROR_GENERICO);
+          } finally {
+            casilla.disabled = false;
+            if (conFoco && !cajaPdf.hidden) casilla.focus();
+          }
+        });
+      }
+      var pintarLista = function (l, res) {
         if (!lista || !l) return;
         actuales = l;
+        ajustarCasilla(res);
         lista.innerHTML = l.length
           ? pintarGaleria(l, editable, false)
           : '<p class="trabajo-fotos-vacio" data-documento-fotos-vacio="1">' + esc(TEXTOS_FOTOS_DEL_PARTE.sinFotos) + '</p>';
@@ -503,10 +561,12 @@
               try {
                 // La ruta la escribe ENTERA quien llama (o.rutaQuitar): la sonda de SCRUM-1185 no reconstruye url + id.
                 var quedan = await pedir(o.rutaQuitar(boton.getAttribute('data-parte-foto-quitar')), { method: 'DELETE' });
-                pintarLista(listaDeFotos(quedan && quedan.fotos) || listaDeFotos((await pedir(url)).fotos));
+                if (!listaDeFotos(quedan && quedan.fotos)) quedan = await pedir(url);
+                pintarLista(listaDeFotos(quedan && quedan.fotos), quedan);
               } catch (e) {
                 boton.disabled = false;
                 decir(fraseDelError(e));
+                if (seAcepto(e)) await releer();
               }
             });
           }(botones[i]));
@@ -527,16 +587,18 @@
             await pedir(url, { method: 'POST', body: JSON.stringify({ data: data, mime: mimeDe(data, file) }) });
             subida = true;
             var r2 = await pedir(url);
+            ajustarCasilla(r2);
             pintarLista(listaDeFotos(r2 && r2.fotos));
           } catch (e) {
             decir(subida ? fraseDelError(e) : fraseDeNoSubida(e));
+            if (seAcepto(e)) await releer();
           } finally {
             boton.disabled = false;
             fichero.value = '';
           }
         });
       }
-      pintarLista(fotos);
+      pintarLista(fotos, r);
     }, function () { /* sin lista: ver arriba */ });
   }
 

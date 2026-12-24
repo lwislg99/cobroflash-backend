@@ -1,4 +1,4 @@
-// SCRUM-1637j · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores y Facturas recibidas, ANTES y DESPUÉS de
+// SCRUM-1637j · 1637l · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas e Informes, ANTES y DESPUÉS de
 // sacar sus `style="…"` a clases. Compara lo mismo que `banco-panel-sin-estilos.mjs`: ① la captura entera, píxel a píxel;
 // ② todos los estilos calculados de todos los elementos del <body>; ③ los avisos de la política CSP, por fichero.
 //
@@ -30,6 +30,39 @@ const PROVEEDORES = [
 ];
 const FACTURA = { fechaApunte: '2026-12-01', nombreProveedor: LARGO, nifProveedor: 'B12345674', base: 9999.99, cuota: 2100, total: 12099.99, moneda: 'EUR' };
 const LIBRO = { filas: [FACTURA, { ...FACTURA, nombreProveedor: null, nifProveedor: null, base: 1 }], miradas: 2, avisos: ['Formato provisional.'] };
+// Informes: todas sus tarjetas con datos, incluida la del borrador 111/115. `PERDIDA` da la vuelta a los signos.
+const casilla = (n, valor) => ({ casilla: n, valor });
+const MES = (month, label, revenue, expenses) => ({ month, label, revenue, expenses, profit: revenue - expenses, maintenance: 0 });
+const PERSONA = (key, label, revenue, expenses, mas) => ({ key, label, revenue, expenses, profit: revenue - expenses, ...mas });
+const PL = (meses, prevYear) => { const revenue = meses.reduce((a, m) => a + m.revenue, 0), expenses = meses.reduce((a, m) => a + m.expenses, 0);
+  return { year: 2026, currency: 'EUR', months: meses, prevYear, byEmployee: [PERSONA('1', 'Marta', revenue, 0, { esPropietario: true }), PERSONA('sin', 'Sin asignar', 0, expenses, { esSinAsignar: true })],
+    totals: { revenue, expenses, profit: revenue - expenses, maintenance: 120, revenueBase: revenue / 1.21, expensesBase: expenses / 1.21, profitBase: (revenue - expenses) / 1.21, revenueWithVat: revenue, expensesWithVat: expenses,
+      revenueSinDesglose: { count: 1, importe: 50 }, expensesSinClasificar: { count: 2, importe: 80 } } }; };
+const EMBUDO = (sent, accepted, invoiced, collected) => ({ sent, accepted, rejected: 1, awaiting: 1, invoiced, collected, avgResponseHours: 5 });
+const INFORMES = {
+  '/admin/reports/pl': PL([MES(1, 'ene', 9999.99, 2100), MES(2, 'feb', 0, 0), MES(3, 'mar', 1200, 3200)], { revenue: 5000, expenses: 9000, profit: 1000 }),
+  '/admin/reports/vat': { year: 2026, quarter: 4, from: '2026-10-01', to: '2026-12-31', currency: 'EUR', rates: [{ rate: 21, base: 8264.45, cuota: 1735.54 }, { rate: 10, base: 100, cuota: 10 }], totals: { base: 8364.45, cuota: 1745.54 }, invoiceCount: 3, excluded: { count: 1, total: 99 } },
+  '/admin/reports/resumen-trimestre': { año: 2026, trimestre: 4, ivaRepercutido: { porTipo: [], totalBase: 8364.45, totalCuota: 1745.54 }, ivaSoportado: { porTipo: [], totalBaseDeducible: 0, totalCuotaDeducible: 210, noDeducible: { count: 1, importe: 10 }, sinClasificar: { count: 1, importe: 20 } },
+    diferencia: 1535.54, retenciones: { disponible: false, motivo: 'sin_datos' }, borradorParaAsesor: true, from: '2026-10-01', to: '2026-12-31', facturasSinDesglose: { count: 1, importe: 99 }, invoiceCount: 3, expenseCount: 2, gastosNoDeducibleDeclarados: 1, avisosLibroRecibidas: [] },
+  '/admin/libros/recibidas.json': LIBRO,
+  '/admin/reports/x2': { year: 2026, byMethod: [{ method: 'transfer', eur: 900, count: 2 }, { method: 'bizum_auto', eur: 300, count: 1 }], marcadosAMano: { count: 2, eur: 900 }, reminderEur: 300, aging: [{ bucket: '0-30', label: '0–30 días', eur: 100, count: 1 }, { bucket: '60+', label: 'Más de 60 días', eur: 9999.99, count: 2 }], pendingTotal: 10099.99 },
+  '/admin/metrics/funnel': { current: EMBUDO(8, 4, 3, 1), previous: EMBUDO(5, 6, 3, 0), rejectionReasons: [{ reason: 'Precio', count: 2 }, { reason: 'Plazo', count: 1 }], acceptanceRate: 50 },
+  '/admin/metrics/services': { services: [['Reparación', 80], ['Instalación', 30], [LARGO, 5]].map(([name, acceptanceRate]) => ({ name, quoted: 4, accepted: 2, acceptanceRate, revenue: 9999.99, avgPrice: 1234.5 })) },
+  '/admin/metrics/whatsapp': { month: { sent: 40, delivered: 34, read: 20, failed: 6, total: 40, costEur: 2.4 }, byTemplate: [{ templateName: 'presupuesto_enviado', enviados: 40, entregados: 34, deliveryRate: 85 }, { templateName: 'recordatorio', enviados: 0, entregados: 0, deliveryRate: null }], alert: { active: true, deliveryRate7d: 85, sample: 40, minimo: 10 }, channel: { templateToday: 1, windowToday: 2, windowMonth: 5, savedEurMonth: 0.3 } },
+  '/admin/metrics/platform-funnel': { steps: { registered: 9, firstQuote: 6, sent: 5, accepted: 3, collected: 1 }, paidVia: { transfer: { count: 1, amount: 900 } }, quoteCreatedVia: { panel: 5 }, bySource: [{ source: 'demo', registered: 9, activated: 6, collected: 1 }],
+    merchants: [{ id: 71, name: 'Reformas de Ejemplo', acquisitionSource: 'demo', plan: 'pro', quotes: 5, sent: 4, accepted: 3, collectedAmount: 9999.99 }, { id: 72, name: LARGO, acquisitionSource: null, plan: 'free', quotes: 0, sent: 0, accepted: 0, collectedAmount: 0 }] },
+  '/admin/plataforma/consultoria': { solicitudes: [], hayMas: false },
+  '/admin/retenciones': { año: 2026, trimestre: 4, desde: '2026-09-30T22:00:00.000Z', hasta: '2026-12-31T22:59:59.999Z', moneda: 'EUR',
+    modelo111: { fuente: 'x', actividadesEconomicasDinerarias: { perceptores: casilla('07', 1), importe: casilla('08', 9999.99), retenciones: casilla('09', 1500) }, sumaRetenciones: casilla('28', 1500), aDeducir: casilla('29', 0), resultado: casilla('30', 1500) },
+    modelo115: { fuente: 'x', perceptores: casilla('1', 1), base: casilla('2', 800), retenciones: casilla('3', 152), aDeducir: casilla('4', 0), resultado: casilla('5', 152), vacioPorque: null },
+    sinClasificar: [], miradas: 4, sinRetencion: 1, sinDatoDeRetencion: 1, motivosParaNoFiarse: [], avisoObligatorio: 'Borrador para tu asesor', hayRetencionAnotadaEnElAño: true },
+};
+const PERDIDA = { ...INFORMES, '/admin/reports/pl': PL([MES(1, 'ene', 1000, 9999.99), MES(2, 'feb', 500, 100)], { revenue: 9000, expenses: 500, profit: 8500 }),
+  '/admin/metrics/whatsapp': { ...INFORMES['/admin/metrics/whatsapp'], alert: { active: false, deliveryRate7d: null, sample: 3, minimo: 10 } } };
+const VACIO = { '/admin/reports/pl': { ...PL([], { revenue: 0, expenses: 0, profit: 0 }), byEmployee: [] }, '/admin/reports/vat': { ...INFORMES['/admin/reports/vat'], rates: [], totals: { base: 0, cuota: 0 }, excluded: { count: 0, total: 0 } },
+  '/admin/metrics/services': { services: [] }, '/admin/metrics/funnel': { current: EMBUDO(0, 0, 0, 0), previous: EMBUDO(0, 0, 0, 0), rejectionReasons: [], acceptanceRate: null }, '/admin/reports/x2': { ...INFORMES['/admin/reports/x2'], byMethod: [], reminderEur: 0, marcadosAMano: { count: 0, eur: 0 } } };
+const FALLO = Object.fromEntries(Object.keys(INFORMES).map((k) => [k, { __estado: 500 }]));
+const pulsa = (texto) => { [...document.querySelectorAll('#view-container button')].filter((b) => b.textContent.trim() === texto).forEach((b) => b.click()); };
 // `api`: qué contesta cada ruta (además de /admin/me y /admin/merchant). Lo que no está aquí no contesta nunca.
 const ESTADOS = [
   // La FILA cuenta: a 390, en las tablas que se apilan (Clientes, Proveedores…), el hueco gris mide 0 de ancho, antes y después.
@@ -48,6 +81,13 @@ const ESTADOS = [
     haz: () => { [...document.querySelectorAll('#view-container .cell-actions button')].find((b) => b.textContent === 'Editar').click(); } },
   { n: 'recibidas-con-datos', vista: 'facturas-recibidas', api: { '/admin/libros/recibidas.json': LIBRO }, ve: '#view-container tr[data-fila]' },
   { n: 'recibidas-vacio', vista: 'facturas-recibidas', api: { '/admin/libros/recibidas.json': { filas: [], miradas: 0, avisos: [] } }, ve: '.fr-empty' },
+  { n: 'informes-cargando', vista: 'reports', ve: '#view-container .customers-card p' },
+  { n: 'informes-con-datos', vista: 'reports', api: INFORMES, ve: '#view-container .borrador-ret-num' },
+  { n: 'informes-sobre-la-base', vista: 'reports', api: INFORMES, ve: '#view-container .alert.warning', haz: pulsa, con: 'Sobre la base' },
+  { n: 'informes-perdida', vista: 'reports', api: PERDIDA, ve: '#view-container .borrador-ret-num' },
+  { n: 'informes-sin-nadie', vista: 'reports', api: PERDIDA, ve: '#view-container td[colspan="4"]', haz: () => { document.querySelectorAll('#view-container [role="group"] button[aria-pressed="true"]').forEach((b) => b.click()); } },
+  { n: 'informes-vacio', vista: 'reports', api: VACIO, ve: '#view-container .report-vat-empty' },
+  { n: 'informes-error', vista: 'reports', api: FALLO, ve: '#view-container .customers-card p' },
   { n: 'recibidas-error', vista: 'facturas-recibidas', api: { '/admin/libros/recibidas.json': {} }, ve: '.fr-alert' },
 ].filter((e) => e.n.startsWith(process.env.ESTADOS || ''));
 const SIEMPRE = {
@@ -83,7 +123,7 @@ async function lado(etiqueta, arbol, w) {
       const real = window.fetch.bind(window);
       window.fetch = (u, o) => {
         const ruta = new URL(typeof u === 'string' ? u : u.url, location.href).pathname;
-        if (ruta in api) return Promise.resolve(new Response(JSON.stringify(api[ruta]), { status: 200, headers: { 'content-type': 'application/json' } }));
+        if (ruta in api) return Promise.resolve(new Response(JSON.stringify(api[ruta]), { status: api[ruta].__estado || 200, headers: { 'content-type': 'application/json' } }));
         return /^\/(admin|api|auth)\//.test(ruta) ? new Promise(() => {}) : real(u, o);
       };
     }, { ...SIEMPRE, ...e.api });
@@ -93,7 +133,7 @@ async function lado(etiqueta, arbol, w) {
     await page.evaluate(() => { const h = new CSSStyleSheet(); h.replaceSync('*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}'); document.adoptedStyleSheets = [...document.adoptedStyleSheets, h]; });
     await page.evaluate((v) => { window.__csp.length = 0; window.renderAppView(v); }, e.vista);
     await pausa(300);
-    if (e.haz) await page.evaluate(e.haz);
+    if (e.haz) await page.evaluate(e.haz, e.con);
     // ALGUNO a la vista, no el primero: en una tabla puede caer en una columna escondida.
     const visto = await page.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.checkVisibility({ visibilityProperty: true }) && x.getBoundingClientRect().width > 0), { timeout: 8000 }, e.ve).then(() => true, () => false);
     await page.evaluate(async () => { document.activeElement?.blur?.(); await document.fonts.ready; });
@@ -118,7 +158,7 @@ function pixeles(a, b) {
   for (let i = 0; i < x.data.length; i += 4) if (x.data.readUInt32LE(i) !== y.data.readUInt32LE(i)) n++;
   return n;
 }
-const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js'];
+const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js'];
 const salida = { cuando: new Date().toISOString(), filas: [], diferencias: [] };
 const clases = new Set();
 let mal = 0, ciegos = 0;
@@ -143,7 +183,7 @@ try {
 } finally { await navegador.close(); fs.writeFileSync(path.join(OUT, 'medida.json'), `${JSON.stringify(salida, null, 1)}\n`); }
 for (const f of salida.filas) console.log(JSON.stringify(f));
 console.log(salida.diferencias.slice(0, 20).join('\n'));
-const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo)[\w-]*)/g)].map((m) => m[1]))];
+const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-)[\w-]*)/g)].map((m) => m[1]))];
 console.log(`clases nuevas ${nuevas.length}, sin ejercitar: ${nuevas.filter((c) => !clases.has(c)).join(' ') || 'ninguna'}`);
 console.log(`${salida.filas.length} pasadas · ${mal} con diferencias · ${ciegos} ciegas`);
 process.exit(ciegos ? 2 : mal ? 1 : 0);

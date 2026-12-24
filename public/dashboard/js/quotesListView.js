@@ -512,7 +512,13 @@ function renderQuotesListView(container) {
     exportQBtn.href = "/admin/exports/quotes.csv" + (params.toString() ? "?" + params.toString() : "");
   }
 
+  // SCRUM-1762q · solo pinta la ÚLTIMA petición: con dos filtros seguidos, la respuesta lenta del primero
+  // ponía sus filas bajo el selector del segundo. Es el turno de Clientes (SCRUM-1043).
+  let turnoDeCarga = 0;
+
   async function loadQuotes() {
+    const turno = ++turnoDeCarga;
+    const caducada = () => turno !== turnoDeCarga || card.isConnected === false;
     try {
       setError("");
       setCount("Cargando…");
@@ -524,6 +530,7 @@ function renderQuotesListView(container) {
       if (currentDateFrom) params.set("dateFrom", currentDateFrom);
       if (currentDateTo) params.set("dateTo", currentDateTo);
       const list = await apiRequest("/admin/quotes" + (params.toString() ? "?" + params.toString() : ""));
+      if (caducada()) return;
       // El selector se repuebla con el lote ENTERO que trajo el servidor; el filtro se aplica
       // después. Al revés, una etiqueta dejaría de ofrecerse en cuanto se filtrara por otra.
       loteActual = Array.isArray(list) ? list : [];
@@ -532,6 +539,7 @@ function renderQuotesListView(container) {
       repoblarEtiquetas(loteActual);
       pintar();
     } catch (err) {
+      if (caducada()) return;
       console.error(err);
       loteActual = [];
       repoblarEtiquetas([]);

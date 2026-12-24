@@ -3186,6 +3186,7 @@ owrap) y su columna no baja de
   border: none; border-radius: var(--radius-full);
 }
 .state-error .state-error-retry:hover { background: var(--brand-700); }
+@media (max-width: 768px) { .state-error .state-error-retry { min-height: 44px; } } /* SCRUM-1999g · medía 32 */
 
 /* Campo inválido: marca el origen del error, no solo un aviso arriba. */
 .input-error,
@@ -3835,6 +3836,14 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
 .margin-tile { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; text-align: center; }
 .margin-tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: .04em; }
 .margin-tile-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
+/* SCRUM-1999g · en el móvil las tres no caben en fila y «Margen» se salía de la pantalla: una por renglón, con el rótulo
+   a la izquierda y el importe a la derecha, que es como caben los de seis cifras a 320 px. */
+@media (max-width: 640px) {
+  .margin-grid { grid-template-columns: minmax(0, 1fr); }
+  .margin-tile { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 8px; }
+  .margin-tile-label { margin-right: auto; }
+  .margin-tile-value { margin-top: 0; }
+}
 
 /* Columna ocultable en móvil (p.ej. "Método") */
 @media (max-width: 640px) {
@@ -4044,6 +4053,11 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
   .table--stack-mobile tbody tr:hover { background: var(--neutral-50); }
   .table--stack-mobile td { display: block; padding: 0; border: 0; font-size: 13px; color: var(--muted); }
   .table--stack-mobile td:empty { display: none; }
+  /* SCRUM-1637k · la fila de CARGA: tres líneas grises, una debajo de otra (el nombre y dos datos). La celda no tenía
+     ancho y el hueco, que va en %, medía 0: se veía una tarjeta vacía. El ancho lo pone `.skeleton-linea--a…d`. */
+  .table--stack-mobile tbody tr.skeleton-row { gap: 10px; }
+  .table--stack-mobile tr.skeleton-row > td { width: 100%; }
+  .table--stack-mobile tr.skeleton-row > td:nth-child(n + 4) { display: none; }
   .table--stack-mobile td.cell-title { width: 100%; font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
   .table--stack-mobile td.cell-actions { width: 100%; margin-top: 10px; }
   .table--stack-mobile td.cell-actions > div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start !important; }
@@ -4230,6 +4244,7 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 .presupuesto-trabajo__cab,
 .presupuesto-trabajo__lista-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .presupuesto-trabajo__cab .detail-section-title { margin: 0; }
+.presupuesto-trabajo__cab > .btn-sm { min-width: 44px; }
 .presupuesto-trabajo__estado,
 .presupuesto-trabajo__vacio { margin: 0; color: var(--muted); font-size: 13px; }
 .presupuesto-trabajo__lista { display: flex; flex-direction: column; gap: 6px; }
@@ -5162,6 +5177,13 @@ textarea.parte-linea-desc {
 .parte-fotos-hacer:focus-visible { outline: none; box-shadow: var(--ring); }
 .parte-fotos-hacer:disabled { opacity: 0.6; cursor: progress; }
 .parte-fotos-aviso { margin: 10px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--red-600); }
+/* SCRUM-1999 · «Añadir las fotos al PDF»: 44 px de toque en la etiqueta y en la casilla (AB6); la ayuda, bajo el texto. */
+.fotos-en-el-pdf { margin: 10px 0 0; }
+.fotos-en-el-pdf label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.fotos-en-el-pdf input[type="checkbox"] { position: relative; flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
+.fotos-en-el-pdf input[type="checkbox"]::before { content: ""; position: absolute; inset: -13px; }
+.fotos-en-el-pdf label:has(input:disabled) { color: var(--muted); cursor: default; }
+.fotos-en-el-pdf p { margin: 0 0 12px 28px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .parte-fotos-galeria {
   display: flex;
   flex-wrap: wrap;
@@ -8278,9 +8300,9 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 [data-lista="presupuestos"] > .data-card-toolbar { padding: 10px 14px; }
 [data-lista="presupuestos"] .data-card-toolbar > .input { min-height: 44px; min-width: 0; }
 [data-lista="presupuestos"] .data-card-toolbar > .input:focus-visible { border-color: var(--brand); box-shadow: var(--ring); }
-[data-lista="presupuestos"] .data-card-toolbar > .quotes-lista-buscar { flex: 1 1 180px; }
+[data-lista="presupuestos"] .data-card-toolbar > .quotes-lista-buscar { flex: 1 1 244px; }
 [data-lista="presupuestos"] .data-card-toolbar > select { width: auto; max-width: 220px; padding-right: 28px; text-overflow: ellipsis; }
-[data-lista="presupuestos"] .data-card-toolbar > input[type="date"] { width: 140px; }
+[data-lista="presupuestos"] .data-card-toolbar > input[type="date"] { width: 132px; }
 /* Mientras carga, el filtro de etiquetas no tiene opciones: no se enseña vacío. */
 [data-lista="presupuestos"] .data-card-toolbar > select:empty { display: none; }
 
@@ -8390,3 +8412,84 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   [data-lista="presupuestos"] .table tbody > tr { margin: 10px 0 0; }
 }
 /* ══ fin S2 · SCRUM-1762p ══ */
+
+/* SCRUM-1637l · Informes: lo que `reportsView.js` llevaba en `style="…"`, con los mismos valores. Las celdas y la cifra
+   grande llevan su caja delante porque `.table td` y `.kpi-value` ponen el suyo. */
+.inf-titulo { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--ink); }
+.inf-titulo-nota { margin: 0; font-size: 13px; color: var(--neutral-400); }
+.inf-cargando { color: var(--neutral-400); font-size: 13px; padding: 8px 0; }
+.inf-error { color: var(--red-600); font-size: 13px; }
+.inf-seccion { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--neutral-600); text-transform: uppercase; letter-spacing: .04em; }
+.inf-seccion.inf-seccion--tabla { margin-bottom: 14px; }
+.inf-seccion-nota { margin: 0; font-size: 12px; color: var(--neutral-400); }
+.inf-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.inf-cabecera.inf-cabecera--resumen { margin-bottom: 6px; }
+.inf-trimestres { display: flex; gap: 4px; }
+.kpi-card > .kpi-value.inf-kpi { font-size: 22px; }
+.resumen-trimestre-kpis > .kpi-card > .kpi-value { font-size: 20px; }
+.inf-moneda { font-size: 12px; font-weight: 400; color: var(--neutral-400); }
+.inf-punto { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+.inf-punto--ingresos { background: var(--green-500); }
+.inf-punto--gastos { background: var(--red-500); }
+.inf-punto--beneficio { background: var(--blue-600); }
+.table .inf-num { text-align: right; }
+.table .inf-fuerte { font-weight: 600; }
+.table .inf-verde { color: var(--green-700); }
+.table .inf-rojo { color: var(--red-600); }
+.table .inf-vacio { color: var(--neutral-300); }
+.table .inf-gris { color: var(--neutral-500); }
+.table .inf-tu { color: var(--neutral-400); font-weight: 400; }
+.table .badge.inf-marca { margin-left: 6px; }
+.table td.inf-sin-nadie { text-align: center; color: var(--neutral-400); padding: 22px 0; font-size: 13px; }
+.inf-desglose-nota { margin: 0 0 14px; font-size: 12.5px; color: var(--neutral-500); }
+/* «Cómo te pagan» y lo pendiente por antigüedad. */
+.inf-pie { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+.inf-metodo { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.inf-metodo-nombre { width: 150px; flex: none; font-size: 13px; color: var(--body); }
+.inf-metodo-barra { flex: 1; background: var(--neutral-100); border-radius: 6px; height: 10px; overflow: hidden; }
+.inf-metodo-importe { width: 130px; flex: none; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.inf-metodo-veces { color: var(--muted); }
+.inf-relleno { height: 100%; background: var(--green-600); border-radius: 6px; }
+.inf-relleno--embudo { transition: width .4s; }
+.inf-cobro-nota { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
+.inf-cobro-nota.inf-cobro-nota--pendiente { margin-bottom: 12px; }
+.inf-cobro-vacio { font-size: 13px; color: var(--muted); }
+.inf-recordatorio { margin-top: 12px; background: var(--brand-tint); border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--ink); }
+.inf-seccion.inf-seccion--pendiente { margin-top: 20px; }
+.inf-antiguedades { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.kpi-card.inf-antiguedad { text-align: center; }
+.inf-antiguedad > .kpi-value { font-size: 17px; }
+.inf-antiguedad > .kpi-value.inf-vencido { color: var(--red-600); }
+.inf-antiguedad-cobros { font-size: 11.5px; color: var(--muted); }
+/* WhatsApp, plataforma y embudo. */
+/* Con el id: la regla que esconde las `.alert` sin color pesa seis clases y se llevaba «Aún no hay suficientes envíos…». */
+#view-container .inf-alerta { display: block; margin: 0 0 14px; }
+.inf-seccion-nota.inf-seccion-nota--suelta { margin-bottom: 16px; }
+.inf-seccion-nota.inf-seccion-nota--tabla { margin-bottom: 14px; }
+.inf-cifras { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
+.inf-cifra { font-size: 22px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.inf-cifra-nombre { font-size: 12px; color: var(--muted); }
+.inf-compacta { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.inf-compacta > thead > tr { text-align: left; color: var(--neutral-500); }
+.inf-compacta > tbody > tr { border-top: 1px solid var(--border); }
+.inf-compacta th { padding: 4px 8px; }
+.inf-compacta td { padding: 6px 8px; }
+.inf-compacta :is(th, td):first-child { padding-left: 0; }
+.inf-compacta td:first-child { color: var(--ink); }
+.inf-compacta .inf-num { text-align: right; }
+.inf-compacta .inf-fuerte { font-weight: 600; }
+.inf-compacta .inf-negrita { font-weight: 700; }
+.inf-compacta .inf-verde { color: var(--green-700); }
+.inf-compacta .inf-apagado { color: var(--muted); }
+.inf-tramo { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
+.inf-tramo-nombre { color: var(--neutral-600); font-weight: 600; }
+.inf-tramo-valor { color: var(--neutral-700); }
+.inf-tramo-cambio { font-size: 11px; }
+.inf-tramo-barra { background: var(--neutral-100); border-radius: 6px; height: 14px; overflow: hidden; }
+.inf-fuentes { font-size: 12px; font-weight: 700; color: var(--neutral-600); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+.kpi-card > .kpi-value.inf-kpi-embudo { font-size: 20px; }
+.kpi-value.inf-kpi-embudo--bien { color: var(--green-600); }
+.kpi-value.inf-kpi-embudo--espera { color: var(--neutral-500); }
+.inf-rechazos { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--neutral-500); text-transform: uppercase; }
+.inf-rechazo-veces { font-weight: 600; }
+.inf-sin-servicios { color: var(--neutral-400); font-size: 13px; }
