@@ -292,10 +292,7 @@ test('SCRUM-723 · 🔴 el ÁMBITO ENTERO de la factura no ha cambiado respecto 
 // Medido el 4-sep-2026 sobre `origin/main` = bf8cef31, tras arreglar el de 603b. Por FICHERO y
 // subcomando, no por línea (SCRUM-710). Cada entrada dice por qué sigue ahí y quién la retira.
 const HALLAZGOS_DECLARADOS = [
-  // El CLI del reparto. Su pregunta es «¿qué hay hecho AHORA MISMO en main?», y para ESA pregunta
-  // `origin/main` es la referencia correcta. No corre en CI y lo dice en su cabecera (SCRUM-387).
-  'scripts/censo-reparto.mjs [ls-tree]',
-  'scripts/censo-reparto.mjs [rev-parse]',
+  // SCRUM-774c (24-dic-2026) · el CLI del reparto SALIÓ de aquí: mide contra el sha de `instantanea()`.
   // El vigía del despliegue. Su pregunta también es sobre la PUNTA: «¿el commit que dice
   // producción está en `main`, y cuántos lleva de retraso?». Contra la base de una rama no
   // significaría nada. Corre en su propio workflow, con `fetch-depth: 0`.
@@ -344,7 +341,7 @@ const HALLAZGOS_DECLARADOS = [
   // el MERGE. El guard acertó y la rama estaba mal declarada, no al revés.
   // Lo retira: quien borre `scripts/verificacion-s5/`, o quien lleve el enlace ticket↔rama a un
   // mecanismo que no necesite consultar la punta de `main`.
-  'scripts/verificacion-s5/enlace-ticket-rama.mjs [log]',
+  // SCRUM-774c (24-dic-2026) · su `[log]` SALIÓ: lee el sha congelado. El motivo vale para su `[rev-parse]`, abajo.
   // SCRUM-637 · el generador del borrado de ramas. Ya estaba en la lista de INDIRECTAS por su
   // `branch -r --merged origin/main`; ahora lee además el HISTÓRICO DE MERGES de la punta
   // (`git log --merges origin/main`) y por eso asciende también a ésta.
@@ -448,11 +445,6 @@ const HALLAZGOS_DECLARADOS = [
 
 /** Ficheros que llaman a git y nombran la referencia móvil FUERA de los argumentos. */
 const INDIRECTAS_DECLARADAS = [
-  // SCRUM-738 · el censo del tablero contra el árbol. Su pregunta es sobre la PUNTA de `main` —
-  // «¿qué tickets tienen ya trabajo suyo AHÍ?»— así que la referencia móvil es el sujeto, no un
-  // descuido: contra la base de una rama respondería sobre un pasado que a nadie le sirve. La
-  // nombra al listar `refs/remotes/origin/` y al explicar el motor que consulta.
-  'scripts/censo-tablero-vs-arbol.mjs',
   'scripts/censo-reparto.mjs',   // el mensaje de error del CLI de arriba
   // SCRUM-810 · el suelo de la vigilancia. Nombra `origin/main` en una constante y en la prosa,
   // pero NO compara contra su punta: compara contra la BASE DE FUSIÓN, que es lo que este mismo

@@ -58,6 +58,11 @@ function exigir(cond, queja) { if (!cond) ciego.push(queja); }
 
 // ═══ 1 · LAS FUENTES ════════════════════════════════════════════════════════════════════════
 
+// SCRUM-774c · la punta de main se resuelve UNA vez y ANTES de leer nada contra ella. El histórico de merges y
+// los commits la leían por su nombre, a los dos lados de este `rev-parse`: un `fetch` de otra sesión en medio y
+// una rama salía juzgada contra un main y sus commits contra otro. Las VIVAS siguen saliendo de `ls-remote`.
+const MAIN = git('rev-parse', '--verify', 'origin/main^{commit}').trim();
+
 /** AUTORIDAD de «qué rama está viva». Nunca `refs/remotes`: ahí hay diez de más. */
 const VIVAS = new Map(); // nombre -> sha
 for (const l of lineas(git('ls-remote', '--heads', 'origin'))) {
@@ -79,7 +84,7 @@ for (const l of lineas(git('for-each-ref', '--format=%(refname:short)|%(objectna
  * «Merge … into <rama>».
  */
 const HISTORICO = new Map(); // rama -> {fecha, asunto}
-const MERGES = lineas(git('log', '--merges', '--format=%cs|%s', 'origin/main'));
+const MERGES = lineas(git('log', '--merges', '--format=%cs|%s', MAIN));
 exigir(MERGES.length > 0, 'el histórico de merges salió vacío: las ramas borradas serían invisibles.');
 for (const l of MERGES) {
   const i = l.indexOf('|');
@@ -99,7 +104,6 @@ for (const l of MERGES) {
 // y la que no se puede saber sale «estado de merge DESCONOCIDO», nunca borrable.
 // Y «se puede borrar» sólo para la que entró por un merge que la NOMBRA: la que está dentro sin él
 // pudo dejar su PR abierto, y borrarla lo cierra (las «apartadas» de `ramas-borrables`).
-const MAIN = git('rev-parse', '--verify', 'origin/main^{commit}').trim();
 const codigoDe = (...a) => spawnSync('git', a, { cwd: RAIZ, encoding: 'utf8' }).status;
 const { mergeadas: MERGEADAS, sinMergear: SIN_MERGEAR, borrables } = clasificar({
   vivas: VIVAS,
@@ -114,7 +118,7 @@ exigir(MERGEADAS.size > 0 && SIN_MERGEAR.size > 0,
 /** Commits: dos pasadas y sólo dos. Lo que está en `origin/main` es ancestro; el resto, no. */
 const ANCESTROS = new Set();
 const COMMITS = []; // {sha, fecha, asunto, ancestro}
-for (const l of lineas(git('log', '--format=%H|%cs|%s', 'origin/main'))) {
+for (const l of lineas(git('log', '--format=%H|%cs|%s', MAIN))) {
   const [sha, fecha, ...r] = l.split('|');
   ANCESTROS.add(sha);
   COMMITS.push({ sha, fecha, asunto: r.join('|'), ancestro: true });

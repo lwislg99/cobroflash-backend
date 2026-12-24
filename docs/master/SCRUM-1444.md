@@ -289,3 +289,22 @@ No lo he medido yo, y no hace falta empezar de cero: **SCRUM-623 ya lo midió** 
 cambiaría una cifra impresa en 547. Y SCRUM-624 (MEDICIÓN 2) ya lo nombra como patrón: «el papel que ve el
 cliente y el registro que ve Hacienda se calculan por dos motores distintos». Lo que falta es medirlo sobre el
 camino de emisión de hoy (facturas por tramos incluidas, ver SCRUM-624c). Lo mide S3 (orquestador, 19-oct).
+
+## SCRUM-1444e · El PDF de una revisión se llama como el número que lleva dentro
+
+**Medido contra:** `origin/main` = `bb779847e405be1501fd6c285f1ac205fa585082` · 2026-12-24T06:24:01Z
+A9: sin fallo que generalice — es el hueco que la segunda tanda dejó escrito («los nombres de fichero no llevan la revisión»)
+
+**Texto firmado** por el orquestador, por delegación, el 24-dic-2026 (respuesta a SCRUM-1444 c.24789): en revisiones, `presupuesto-12.1.pdf`; sin revisión, `presupuesto-12.pdf`, como hasta ahora.
+
+| sitio | antes (revisión 12.1) | ahora |
+| --- | --- | --- |
+| adjunto del correo, por Resend y por el respaldo SMTP (`email.service.ts`) | `presupuesto-12.pdf` | `presupuesto-12.1.pdf` |
+| PDF de la página del cliente (`quoteDecisionLanding.routes.ts`) | `presupuesto-12.pdf` | `presupuesto-12.1.pdf` |
+
+Los tres usan `numeroQueImprimeElPapel`, la misma regla que el rótulo de la página y el asunto del correo. `displayQuoteNumber` (`P260012`) NO se usa: el PDF imprime `#12`.
+
+Prueba: `tests/scrum1444e-nombre-del-pdf-de-una-revision.test.mjs`, 5 casos; los tres de la revisión, rojos antes.
+Mutaciones: catálogo → `tests/scrum1444e-nombre-del-pdf-de-una-revision.test.mjs`
+
+**No hecho:** el PDF que abre el PROFESIONAL (`quotesAdmin.routes.ts`) sigue como `presupuesto-12.pdf` también en una revisión. El portal y el bot son de J2. No se ha visto en un correo de verdad.

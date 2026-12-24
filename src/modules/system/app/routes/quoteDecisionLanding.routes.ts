@@ -925,7 +925,7 @@ quoteDecisionLandingRouter.get('/quote/:token/pdf', async (req: Request, res: Re
     // 🔴 NO se escribe `quote.pdfUrl`: la ruta de admin lo hace con su propia URL y ésta no
     // tiene por qué pisarla. Ese ida y vuelta es justo lo que creó el defecto.
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="presupuesto-${quote.quoteNumber ?? quote.id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="presupuesto-${numeroQueImprimeElPapel(quote)}.pdf"`);
     // SCRUM-822 · `root` obligatorio: sin él `send` aplica su regla de dotfiles a la ruta
     // ABSOLUTA entera y devuelve 404 si el árbol vive bajo un directorio con punto.
     return res.sendFile(path.basename(pdf.outPath), { root: path.dirname(pdf.outPath) });
