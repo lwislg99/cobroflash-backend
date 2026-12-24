@@ -549,3 +549,27 @@ A9: comprobación → `docs/master/evidencias/SCRUM-1686/banco-h6/c15-estado-con
 **Lo que salió mal con la RAMA** (de la S4 que relevó, 17-nov-2026). Este apéndice se empujó a las 09:13Z como `scrum-1686h6c-tramo-6-2-estados-oficina`. `numeroDeRama` (`scripts/_numero-de-rama.mjs`) admite tras el número UNA letra y cifras (`h6`), no `h6c`: devolvió `null`, el censo dejó la rama fuera, y `tests/scrum804-la-rama-viva.test.mjs` cayó — no sólo en su PR (#3188) sino en `main`, porque el test compara el censo con TODAS las refs de `origin`: los runs de CI de `main` 44053524890 (`5cbd8631e`) y 44054044211 (`340b084d4`) salieron en rojo con ese único «✖», nombrando esta rama. El guard tenía razón y no se tocó: se empujó el mismo trabajo con un nombre que el censo lee (el de la cabecera) y se borró la ref vieja. El arreglo de `main` no se da por visto aquí: se ve en el siguiente run verde de CI sobre `main`.
 
 A9: comprobación → `tests/scrum804-la-rama-viva.test.mjs`
+
+## SCRUM-1686b · S4 · al operario no se le pintan «Facturación» ni «Pendiente de facturar» (fila 23)
+
+**Medido contra:** `origin/main` = `c5dd65e2ae6906b4c5b32571e9dd81c696da435a` · 2026-12-24T01:00:26Z (hora de GitHub).
+
+A9: comprobación → `tests/scrum1686b-rail-sin-facturacion-operario.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum1686b-rail-sin-facturacion-operario.test.mjs` (2, las 2 caen).
+
+**Skill UI:** cargada
+
+La fila 23 esperaba decisión. La tomó el orquestador por delegación el 24-dic-2026: esas dos filas del rail de la ficha del
+albarán no se le pintan a quien no factura. `public/dashboard/js/albaranDetailView.js` lo pregunta con `puedeVerEconomia`,
+la lista blanca que ya usa el panel: un rol que no se reconoce tampoco las ve. Ningún texto nuevo; `src/` no se toca.
+
+**La píldora sigue visible para el técnico, a propósito.** La de debajo del título («Facturado en parte» y las demás) dice un
+estado, sin importes. Lo decidió el orquestador el mismo día.
+
+| aceptación | dónde se ve |
+|---|---|
+| El técnico no ve las dos filas | caso 1 de la prueba; sin el arreglo, en rojo |
+| El administrador las sigue viendo, con su dato | caso 2 |
+| La píldora se queda para los dos | caso 3 |
+| Visto en yaqu.app | NO HECHO → S3, al desplegar |
