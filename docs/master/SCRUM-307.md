@@ -466,4 +466,4 @@ Medido en Edge a 390 y a 1280 px, con la conexión cortada también para el serv
 
 Lo que NO cubre: empezar o corregir el tiempo sin cobertura.
 
-Pruebas: `tests/scrum307t4-parar-sin-cobertura.test.mjs`, 18 casos y 25 mutaciones. No cambia ninguna otra prueba.
+Pruebas: `tests/scrum307t4-parar-sin-cobertura.test.mjs`, 19 casos y 26 mutaciones. De las demás solo se reancla el texto de una mutación de `scrum307t3`, sin tocar lo que afirma.

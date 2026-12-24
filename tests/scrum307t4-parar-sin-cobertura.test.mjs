@@ -58,6 +58,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'si el servidor dice que no' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: 'return Promise.race([abierta, vencido])', a: 'return Promise.race([abierta])',
     cae: 'la del parte espera dos pasadas' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: " || !window.indexedDB) return [];", a: ') return [];',
+    cae: 'en un navegador sin almacén' },
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'const PASADAS_A_CIEGAS = 3;', a: 'const PASADAS_A_CIEGAS = 1e9;',
     cae: 'la del parte espera dos pasadas' },
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'const reloj = setTimeout(drenarSiNoSeEstaDrenando, 30000);', a: 'const reloj = null;',
@@ -330,10 +332,22 @@ test('SCRUM-307 T4 · 🔴 si el almacén no contesta, la firma del albarán sub
   f.atascar(true);
   assert.notEqual(await acaba(f.b.ctx.drenarSiNoSeEstaDrenando()), 'COLGADO', '🔴 ninguna firma sube');
   assert.deepEqual([rutas, f.reintentos.length], [['/admin/albaranes/9/firmar'], 1], 'y se vuelve a intentar sola');
-  f.reintentos[0](); await hasta(() => f.reintentos.length === 2);
+  await acaba(f.reintentos[0]()); // entera: la siguiente no empieza con esta a medias
+  assert.equal(f.reintentos.length, 2);
   assert.equal(rutas.length, 1, 'la segunda pasada también espera');
-  f.reintentos[1](); await hasta(() => rutas.length === 2);
+  await acaba(f.reintentos[1]());
   assert.deepEqual([rutas[1], await f.enCola()], ['/admin/partes/7/firmar', 0], '🔴 la firma del cliente no sube nunca');
+});
+
+test('SCRUM-307 T4 · en un navegador sin almacén no puede haber un paro guardado: la firma del parte no espera', async () => {
+  const s = servidor(); s.corre = false;
+  const f = await movil(s);
+  f.b.ctx.indexedDB = undefined;
+  const firma = { claveIdempotencia: 'firma:parte:7', albaranId: 7, tipo: 'parte', ...TRAZO, encoladaEn: 1 };
+  f.b.ctx.leerFirmasPendientes = async () => ({ estado: f.b.ctx.GUARDADO, firmas: [firma] });
+  f.b.ctx.quitarFirmaPendiente = async () => ({ estado: f.b.ctx.GUARDADO });
+  const r = await f.b.ctx.drenarFirmasPendientes(async () => ({ ok: true }));
+  assert.deepEqual([r.subidas, r.fallidas.length], [1, 0]);
 });
 
 test('SCRUM-307 T4 · si el almacén vuelve a contestar, la cuenta de pasadas empieza de cero', { timeout: 20000 }, async () => {

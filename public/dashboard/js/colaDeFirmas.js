@@ -200,10 +200,10 @@ async function olvidarElParo(clave) {
   await window.quitarParoPendiente(clave);
 }
 
-/** Los guardados, o `null` si no se han podido leer. */
+/** Los guardados, o `null` si no se han podido leer. Sin almacén en el navegador no puede haber ninguno. */
 async function parosDeEsteMovil() {
-  if (typeof window.leerParosPendientes !== 'function') return [];
   try {
+    if (typeof window.leerParosPendientes !== 'function' || !window.indexedDB) return [];
     const r = await window.leerParosPendientes();
     return r.estado === window.GUARDADO ? r.paros : null;
   } catch (_e) {
