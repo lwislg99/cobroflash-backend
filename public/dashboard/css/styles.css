@@ -7817,3 +7817,26 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .qr-espera-fechas { grid-template-columns:1fr; }
   .qr-espera-botones > button { flex:1 1 0; }
 }
+
+/* ── S4 · SCRUM-2159 · solicitudes de consultoría (Informes, solo el dueño de la plataforma) ──
+   El nombre manda; etiqueta y fecha en gris. Lo que escribió la persona se parte donde haga falta. */
+.consultoria-titulo { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--neutral-600); text-transform: uppercase; letter-spacing: .04em; }
+.consultoria-titulo:focus { outline: none; }
+.consultoria-titulo:focus-visible { box-shadow: var(--ring); border-radius: var(--r-sm); }
+.consultoria-lista { list-style: none; margin: 0; padding: 0; }
+.consultoria-solicitud { padding: 16px 0; }
+.consultoria-solicitud + .consultoria-solicitud { border-top: 1px solid var(--neutral-200); }
+.consultoria-solicitud:last-child { padding-bottom: 0; }
+.consultoria-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.consultoria-nombre { min-width: 0; font-size: 15px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.consultoria-fecha { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.consultoria-datos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0 0; }
+.consultoria-dato { min-width: 0; }
+.consultoria-dato > dt { font-size: 12px; color: var(--muted); }
+.consultoria-dato > dd { margin: 0; font-size: 14px; color: var(--body); overflow-wrap: anywhere; white-space: pre-line; }
+.consultoria-aviso { margin: 12px 0 0; font-size: 14px; color: var(--body); }
+.consultoria-reintentar { margin-top: 12px; min-height: 44px; }
+@media (min-width: 769px) {
+  .consultoria-datos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; }
+  .consultoria-mensaje { grid-column: 1 / -1; }
+}
