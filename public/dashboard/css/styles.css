@@ -4843,6 +4843,9 @@ textarea.parte-linea-desc {
 .parte-bloque td.parte-col-unds { width: 88px; }
 .parte-bloque th.parte-col-quitar,
 .parte-bloque td.parte-col-quitar { width: 48px; }
+/* SCRUM-1637i · el aviso «No salía en lo dictado» de una línea: iba en línea, con estos mismos valores. */
+.parte-no-dictado { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; min-width: 0; max-width: 100%; }
+.parte-no-dictado-texto { flex: 1 1 12em; min-width: 0; font-size: 12px; color: var(--ink); overflow-wrap: anywhere; word-break: break-word; }
 .parte-bloque th {
   text-align: left;
   font-size: 12.5px;

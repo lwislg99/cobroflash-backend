@@ -125,7 +125,6 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/globalSearch.js': 14,
   'public/dashboard/js/jobDetailView.js': 18,
   'public/dashboard/js/jobNuevoModal.js': 7,
-  'public/dashboard/js/parteDetailView.js': 2,
   'public/dashboard/js/parteOficinaView.js': 11,
   'public/dashboard/js/productsView.js': 21,
   'public/dashboard/js/providersView.js': 10,
@@ -168,6 +167,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'c3b199299ed0311f7397d5e8e09cadefba35d928', style: 420, on: 5 },
   // S2 · homeView.js 1 → 0: la barra de «Top servicios» pasa a un SVG y su ancho deja de ir en un estilo.
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'c3b199299ed0311f7397d5e8e09cadefba35d928', style: 419, on: 5 },
+  // S4 · parteDetailView.js 2 → 0: el aviso «No salía en lo dictado» pasa a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '3a53d0bf0759fa20dd4c31d32a105387f10bcacc', style: 417, on: 5 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };

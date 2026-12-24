@@ -7,7 +7,6 @@
   "columnas": "style_tag = <style · style_attr = style=\" · script = <script> sin src (sin datos json) · on = on*=",
   "ficheros": {
     "public/admin.html": {"style_tag":1,"style_attr":4,"script":1,"on":0},
-    "public/dashboard/index.html": {"style_tag":0,"style_attr":0,"script":1,"on":0},
     "public/dashboard/js/aiQuoteAssistant.js": {"style_tag":0,"style_attr":11,"script":0,"on":0},
     "public/dashboard/js/albaranDetailView.js": {"style_tag":0,"style_attr":1,"script":0,"on":0},
     "public/dashboard/js/api.js": {"style_tag":0,"style_attr":10,"script":0,"on":0},
@@ -19,7 +18,6 @@
     "public/dashboard/js/globalSearch.js": {"style_tag":0,"style_attr":14,"script":0,"on":2},
     "public/dashboard/js/jobDetailView.js": {"style_tag":0,"style_attr":18,"script":0,"on":0},
     "public/dashboard/js/jobNuevoModal.js": {"style_tag":0,"style_attr":7,"script":0,"on":0},
-    "public/dashboard/js/parteDetailView.js": {"style_tag":0,"style_attr":2,"script":0,"on":0},
     "public/dashboard/js/parteOficinaView.js": {"style_tag":0,"style_attr":11,"script":0,"on":0},
     "public/dashboard/js/productsView.js": {"style_tag":0,"style_attr":21,"script":0,"on":0},
     "public/dashboard/js/providersView.js": {"style_tag":0,"style_attr":10,"script":0,"on":0},
