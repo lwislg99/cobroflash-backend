@@ -1,6 +1,8 @@
 # Copiar el enlace de un presupuesto es entregarlo
 
-**Firma:** pendiente de la firma del orquestador.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-24 — SCRUM-1656 comentario 24894.
+
+**Firmado por el orquestador** con la delegación general de firma del fundador (la delegación en c.21978).
 
 Dos textos nuevos. El aviso de que se ha copiado («✓ Enlace copiado — mándaselo por SMS o desde tu WhatsApp») ya existía y
 no cambia.

@@ -51,7 +51,7 @@ const TEXTO_PLAN_DE_COBRO_CAMBIADO =
 let planDeCobroCambiadoEn = null;
 
 // SCRUM-1297 · el enlace se copió y el servidor no lo apuntó, o no se sabe.
-// PROPUESTO, pendiente de la firma del orquestador: docs/microcopy/2026-12-24-SCRUM-1297-enlace-copiado.md
+// Firmado por el orquestador (delegación en c.21978): docs/microcopy/2026-12-24-SCRUM-1297-enlace-copiado.md
 const TEXTO_ENLACE_SIN_APUNTAR =
   'El enlace está copiado, pero no hemos podido confirmar que quede como enviado.';
 
