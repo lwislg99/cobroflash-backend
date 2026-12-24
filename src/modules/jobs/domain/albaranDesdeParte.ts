@@ -128,6 +128,12 @@ export async function partesYaFacturados(
   return new Set(facturados.map((p) => p.id));
 }
 
+/**
+ * SCRUM-1986 · lo que se lanza dentro de la transacción cuando el parte del albarán se facturó después
+ * de la primera comprobación: deshace la factura y su número. La ruta lo traduce a `albaran_ya_facturado`.
+ */
+export const PARTE_FACTURADO_EN_LA_TX = 'parte_facturado_en_la_tx';
+
 export interface PrecargaDelParte {
   parteId: number;
   numero: string;

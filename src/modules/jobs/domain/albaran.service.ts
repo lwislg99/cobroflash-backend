@@ -238,6 +238,8 @@ export interface AlbaranConsolidable {
    * consolidación se lo tragaría y facturaría dos veces lo mismo.
    */
   facturadoParcial?: boolean;
+  /** SCRUM-1986 · el PARTE del que salió ya está facturado: el trabajo ya tiene su factura. Lo rellena quien emite. */
+  parteFacturado?: boolean;
 }
 
 /**
@@ -262,7 +264,7 @@ export function validarConsolidacion(
     if (a.modoValoracion !== 'VALORADO') {
       return { ok: false, error: 'albaran_sin_precios', message: `El parte ${a.numero} no lleva precios. Edítalo para añadirlos o quítalo de la selección.` };
     }
-    if (a.invoiceId != null) {
+    if (a.invoiceId != null || a.parteFacturado) {
       return { ok: false, error: 'albaran_ya_facturado', message: `El parte ${a.numero} ya está facturado.` };
     }
     // SCRUM-170: y el que está a MEDIAS tampoco entra. Consolidar es facturar el albarán

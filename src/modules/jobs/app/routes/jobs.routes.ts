@@ -34,7 +34,7 @@ import { dineroDelTrabajo, presupuestoAceptado } from '../../domain/dineroDelTra
 // SCRUM-651 (T2): el nucleo del Trabajo sin presupuesto, puro y probado sin base.
 import { datosDeTrabajoDirecto, filaDeTrabajoDirecto, tituloDeTrabajo, tituloPropioDeTrabajo } from '../../domain/trabajoDirecto';
 import { veredictoAlbaranSinPresupuesto } from '../../domain/albaranSinPresupuesto'; // SCRUM-684
-import { algunAlbaranDelParteFacturado, precargaDelParte, type PrecargaDelParte } from '../../domain/albaranDesdeParte'; // SCRUM-1740 · 1914
+import { algunAlbaranDelParteFacturado, partesYaFacturados, precargaDelParte, type PrecargaDelParte } from '../../domain/albaranDesdeParte'; // SCRUM-1740 · 1914
 import { datosDeAlbaranDelParte, leerParteParaAlbaran, ParteNoDaAlbaranError, precargaDeEsteParte, reclamarParteParaAlbaran } from '../../domain/albaranDeEsteParte'; // SCRUM-1695
 import { sendInvoicePaymentRequest } from '../../../billing/domain/invoiceWhatsApp.service';
 import { allocateInvoiceNumber } from '../../../invoicing/domain/invoiceNumber.service';
@@ -2359,11 +2359,15 @@ router.post('/:id/consolidar-albaranes', requireRole('admin'), async (req, res) 
       })).map((r) => r.albaranId),
     );
 
+    // SCRUM-1986 · los albaranes cuyo PARTE ya se facturó tampoco entran, como en `/admin/albaranes/consolidar`.
+    const partesFacturados = await partesYaFacturados(prisma, { merchantId: req.merchantId!, parteIds: albaranes.map((a) => a.parteId) });
+
     // Forma que consume el dominio puro (customerId del Job — 1 Job = 1 cliente).
     const consolidables = albaranes.map((a) => ({
       id: a.id, numero: a.numero, fecha: a.fecha, estado: a.estado,
       modoValoracion: a.modoValoracion, invoiceId: a.invoiceId, customerId: job.customerId,
       facturadoParcial: conParcial.has(a.id),
+      parteFacturado: a.parteId != null && partesFacturados.has(a.parteId),
     }));
     const val = validarConsolidacion(consolidables, { tipoOperacion: job.tipoOperacion, customerId: job.customerId });
     if (!val.ok) {
