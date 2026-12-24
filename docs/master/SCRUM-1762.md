@@ -333,3 +333,33 @@ el verde del botón pequeño de la casa (blanco sobre verde oscuro, 5,48:1; ante
 Los dos `style.cssText` pasan a `styles.css`: el techo de `scrum713c` baja de 305 a 303. Bajarlo lo endurece: lo autoriza el orquestador.
 
 Mutaciones: catálogo → tests/scrum1762t-aviso-de-version-nueva.test.mjs
+
+## 24-dic-2026 · SCRUM-1762u · cuatro detalles de pantalla
+
+**Medido contra:** `origin/main` = `41bc6632829afc94cc7da8cddc9b8c45134415d5` · 2026-12-24T18:50:01Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762u-detalles-de-pantalla.test.mjs`
+
+Cuatro fallos vistos hoy en yaqu.app por QA. Los cuatro se reprodujeron en navegador, con datos simulados, antes de tocar.
+
+- **Plantillas.** «1 LÍNEA» ya no se parte: cede el nombre, que baja de renglón y se lee entero, también si es una sola palabra. Donde los
+  tres botones en fila no dejan sitio al nombre (641–720 y 769–1023 px) van uno debajo de otro.
+- **«Usar plantilla».** El nombre baja de renglón dentro de su botón. La píldora pasa a la esquina de las tarjetas: con varios renglones,
+  la curva se comía el texto.
+- **Informes.** La tarjeta blanca era «Rentabilidad por servicio»: se pide junto al embudo y el error de los dos sale en la del embudo. Ahora
+  no se enseña hasta que hay algo dentro. Lo mismo con «Resumen mensual» cuando falla la cuenta del año.
+- **«Revisar pago».** Si falla, dice «No se ha podido completar la acción. Vuelve a intentarlo.» (`TEXTO_ERROR_GENERICO`, firmado en SCRUM-1124
+  c.17002) por `mensajeParaPersona`. La petición no cambia.
+
+| medido en navegador con dos nombres larguísimos, antes → después | 390 | 768 | 820 | 1280 |
+|---|---|---|---|---|
+| Plantillas: lo que la tabla se sale de su caja (px) | 531 → 0 | 555 → 0 | 98 → 0 | 0 → 0 |
+| Plantillas: botones fuera de la vista | 0 → 0 | 12 → 0 | 8 → 0 | 0 → 0 |
+| Plantillas: alto de la pastilla más alta (px) | 24 → 24 | 24 → 24 | 59 → 24 | 59 → 24 |
+| «Usar plantilla»: nombres que se salen de su botón, de 4 | 2 → 0 | 2 → 0 | 2 → 0 | 2 → 0 |
+
+Clientes, Proveedores y las fichas rápidas del editor salen idénticas, píxel a píxel, a 390, 768 y 1280.
+
+**Queda:** el mismo texto técnico en «Gestionar suscripción» de Planes (`plansView.js`, `openPortal`), que pide la misma ruta.
+
+Mutaciones: catálogo → tests/scrum1762u-detalles-de-pantalla.test.mjs
