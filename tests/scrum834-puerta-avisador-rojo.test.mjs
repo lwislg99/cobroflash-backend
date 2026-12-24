@@ -486,6 +486,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: "if (suyas.every((f) => f.ok)) return { fichero, nombre, estado: 'VERDE' };",
     cae: 'SCRUM-1263 · 🔴 el guard SALTADO no es un guard verde (sin banco, un test de BD se salta)',
   },
+  {
+    // SCRUM-1724: con el guard en verde, el robot vuelve a empujar a la rama de otro.
+    fichero: 'scripts/puerta-claude-empuje.mjs',
+    de: "codigo: 'PROPONE-GUARD-VERDE', empujar: false,",
+    a: "codigo: 'PROPONE-GUARD-VERDE', empujar: true,",
+    cae: 'SCRUM-1724 · CONTROL POSITIVO: el arreglo de J5 pone el guard VERDE → se PROPONE el parche y NO se empuja',
+  },
 ];
 
 const FIXT = path.join(REPO, 'tests', 'fixtures', 'scrum1263');
@@ -516,8 +523,11 @@ test('SCRUM-1263 · 🔴 CASO REAL: el arreglo del bot deja el guard ROJO → NO
   assert.ok(cuerpoNoDebeDespertar(cuerpo), 'y NO despierta a Claude otra vez: sería el bucle');
 });
 
-test('SCRUM-1263 · CONTROL POSITIVO: el arreglo de J5 pone el guard VERDE → SÍ se empuja, como hoy', async () => {
-  const { fallosDelLog, veredictoLocal, decidirEmpuje } = await empuje();
+// SCRUM-1724: hasta el 24-dic-2026 este caso exigía `EMPUJA-GUARD-VERDE` y `empujar: true`. Lo cambió el
+// fundador (la cita y su localizador, en docs/master/SCRUM-1724.md): despertado por el avisador, el robot
+// diagnostica y propone el parche, y no empuja ni en verde. Pisaba a la sesión viva de la rama.
+test('SCRUM-1724 · CONTROL POSITIVO: el arreglo de J5 pone el guard VERDE → se PROPONE el parche y NO se empuja', async () => {
+  const { fallosDelLog, veredictoLocal, decidirEmpuje, cuerpoSinEmpuje } = await empuje();
   const diagnostico = fallosDelLog(leerFixt('log-c80b2f84-build-tests.txt'));
   const tap = leerFixt('tap-scrum525d-en-65996e85.tap');
   // Ese TAP trae OTRO `not ok` (un test del mismo fichero que en Windows cae por entorno). No es
@@ -526,8 +536,14 @@ test('SCRUM-1263 · CONTROL POSITIVO: el arreglo de J5 pone el guard VERDE → S
   const local = veredictoLocal(diagnostico.fallos, { [FICHERO_525D]: tap });
   assert.deepEqual(local.map((l) => l.estado), ['VERDE']);
   const r = decidirEmpuje({ despertar: DESPERTAR_AVISADOR, commitsNuevos: 1, diagnostico, local });
-  assert.equal(r.codigo, 'EMPUJA-GUARD-VERDE');
-  assert.equal(r.empujar, true);
+  assert.equal(r.codigo, 'PROPONE-GUARD-VERDE');
+  assert.equal(r.empujar, false);
+  assert.equal(r.declarar, true, 'sin push, si no se declara nadie se entera de que hay arreglo');
+  const cuerpo = cuerpoSinEmpuje({ numero: 1944, decision: r, local, parche: 'diff --git a/x b/x\n', urlRun: 'https://example.invalid/run' });
+  assert.ok(cuerpo.includes(NOMBRE_525D) && cuerpo.includes('**VERDE**'), 'nombra el guard y dice que sale en verde');
+  assert.ok(cuerpo.includes('diff --git'), 'y lleva el parche, para que lo aplique quien tiene la rama');
+  assert.ok(!cuerpo.includes('No ha salido'), 'en verde, «No ha salido» sería mentira');
+  assert.ok(cuerpoNoDebeDespertar(cuerpo), 'y NO despierta a Claude otra vez');
 });
 
 test('SCRUM-1263 · 🔴 el guard SALTADO no es un guard verde (sin banco, un test de BD se salta)', async () => {
