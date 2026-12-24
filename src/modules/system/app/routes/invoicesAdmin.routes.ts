@@ -81,6 +81,9 @@ import { falloDeEnvioDeFactura } from '../../../invoicing/domain/envioQueNoSale'
 
 const router = Router();
 
+/** SCRUM-2190d · literal firmado (c.24771). Lo dicen el reenvío y, desde SCRUM-2190i, marcarla como cobrada. */
+const COPY_RECTIFICADA_ENTERA = 'Esta factura está rectificada por el importe entero: ya no hay nada que cobrar.';
+
 /** SCRUM-1397 · quién pregunta, tal como lo deja `requireAuth`, para la puerta de las facturas. */
 const quienPide = (req: Request): QuienPide => ({
   merchantId: req.merchantId!, userRole: req.userRole, teamMemberId: req.teamMemberId,
@@ -576,9 +579,6 @@ ${pieDeLaHoja}</p>
  * cobraron en dias distintos son dos hechos y van en dos operaciones. Lo que no puede pasar es que
  * el producto ponga la misma fecha SIN que nadie lo haya dicho.
  */
-/** SCRUM-2190d · literal firmado (c.24771). Lo dicen el reenvío y, desde SCRUM-2190i, marcarla como cobrada. */
-const COPY_RECTIFICADA_ENTERA = 'Esta factura está rectificada por el importe entero: ya no hay nada que cobrar.';
-
 router.post('/bulk-paid', requireRole('admin'), async (req, res) => {
   try {
     const ids: number[] = Array.isArray(req.body?.ids) ? req.body.ids.map(Number).filter(cabeEnColumnaInt) : [];
@@ -620,7 +620,8 @@ router.post('/bulk-paid', requireRole('admin'), async (req, res) => {
         // el lote siga siendo `id: { in: ids }` (lo lee el escáner de `scrum397`).
         // Literal (sin spread condicional): el censo SCRUM-289 tiene que poder leer qué filtra. Con
         // `sinMetodo` vacío, `NOT: { id: { in: [] } }` no excluye nada.
-        NOT: { id: { in: [...sinMetodo, ...rectificadas] } },
+        NOT: { id: { in: sinMetodo } },
+        AND: [{ id: { notIn: rectificadas } }], // SCRUM-2190i
         merchantId: req.merchantId,
         // SCRUM-496 · ANTES decia `{ not: 'paid' }`, y eso INCLUIA `annulled`: una factura dada de
         // baja ante la AEAT —con su registro de anulacion sellado y encadenado— podia volver a

@@ -7,7 +7,7 @@ import { conFacturas, original, r1, pedir, MODULOS } from './_banco-rectificada.
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts', de: "if (status === 'paid' && (await rectificadasSinCobrar([req.merchantId!], id)).length) {", a: 'if (false) {', cae: 'SCRUM-2190i · de una en una: 409 con R1 entera' },
-  { fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts', de: 'NOT: { id: { in: [...sinMetodo, ...rectificadas] } },', a: 'NOT: { id: { in: sinMetodo } },', cae: 'SCRUM-2190i · por lote: la de R1 entera se queda fuera' },
+  { fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts', de: 'AND: [{ id: { notIn: rectificadas } }], // SCRUM-2190i', a: '', cae: 'SCRUM-2190i · por lote: la de R1 entera se queda fuera' },
   { fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts', de: 'NOT: { id: { in: rectificadas } }, merchantId', a: 'merchantId', cae: 'SCRUM-2190i · por lote: a la rectificada no se le pide el medio de cobro' },
 ];
 
