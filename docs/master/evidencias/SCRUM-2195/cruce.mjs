@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import { abrir } from './_banco.mjs';
 
 const { prisma, comercio, cerrar, enviados, recordar } = await abrir();
+const { recalcJobCobradoForInvoice } = await import('../../../../dist/modules/jobs/domain/job.service.js'); // tras abrir(): usa su base
 const filtro = process.argv[2] ?? '';
 let bien = 0; let mal = 0;
 async function caso(nombre, fn) {
@@ -256,6 +257,16 @@ await caso('cobrada: su parte (o su albarán) se vuelve a facturar sin recordato
   const cobro = await prisma.charge.create({ data: { merchantId: c.m.id, customerId: c.cliente.id, concept: 'X', amount: nueva.total, currency: 'EUR', status: 'pending', method: 'card' } });
   await prisma.invoice.update({ where: { id: nueva.id }, data: { chargeId: cobro.id } });
   await recordar(); assert.deepEqual(await avisadas(c), [nueva.id], 'enviada a mano, ya se recuerda');
+});
+await caso('cobrada y sin presupuesto: rectificada, su trabajo deja de contar ese dinero; cobrada la nueva, cuenta la nueva', async (c) => {
+  const { job } = await c.presupuesto(); await prisma.quote.updateMany({ where: { jobId: job.id }, data: { jobId: null } });
+  await prisma.job.update({ where: { id: job.id }, data: { quoteId: null } }); const p = await c.parte(job.id);
+  const cobrado = async () => Number((await prisma.job.findUnique({ where: { id: job.id } })).totalCobrado);
+  const emitirYCobrar = async () => { ok(await c.post(`/admin/partes/${p.id}/facturar`), 201, 'emitir'); const f = await ultima(c); ok(await c.cobrar(f.id), 200, 'cobrar'); await recalcJobCobradoForInvoice(f.id); return f; };
+  const vieja = await emitirYCobrar(); const antes = await cobrado(); assert.equal(antes, Number(vieja.total));
+  ok(await c.rectificar(vieja.id), 201, 'rectificar'); await recalcJobCobradoForInvoice((await ultima(c)).id); const tras = await cobrado(); assert.equal(tras, 0);
+  await emitirYCobrar(); assert.equal(await cobrado(), antes);
+  console.log(`    cobrado del trabajo: ${antes} → rectificada ${tras} → cobrada la nueva ${await cobrado()}`);
 });
 await caso('recordatorio · control: la de siempre y la que sustituye a una SIN cobrar se recuerdan', async (c) => {
   const a = await c.presupuesto({ paymentTerms: 'FULL_UPFRONT' }); ok(await c.post(`/admin/quotes/${a.q.id}/invoice`), 201, 'normal'); const normal = await ultima(c);

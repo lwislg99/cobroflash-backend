@@ -113,6 +113,7 @@ function modelo(t) {
       if (v === undefined) continue;
       if (v && typeof v === 'object' && 'increment' in v) f[k] = Number(f[k] ?? 0) + v.increment;
       else if (RELACIONES[t]?.[k]) continue; // escritura anidada: nada de lo que aquí se mide la lee
+      else if (typeof v === 'object' && typeof v?.toFixed === 'function') f[k] = v.toString(); // un Decimal no se puede clonar
       else f[k] = v;
     }
   };

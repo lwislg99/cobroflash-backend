@@ -83,6 +83,17 @@ function pesosDe(meta: unknown): Map<number, Prisma.Decimal> | null {
   return pesos;
 }
 
+/** Los trabajos de los que era una factura cuyas marcas ya se soltaron. Sin constancia escrita, ninguno. */
+export async function trabajosDeLaSoltada(
+  db: Pick<PrismaClient, 'auditLog'>, invoiceId: number, merchantId: number,
+): Promise<number[]> {
+  const filas = await db.auditLog.findMany({
+    where: { merchantId, action: { in: ['factura_anulada', 'factura_rectificada'] }, entityType: 'invoice', entityId: invoiceId }, // regla 2
+    select: { meta: true },
+  });
+  return [...new Set(filas.flatMap((f) => [...(pesosDe(f.meta)?.keys() ?? [])]))].sort((a, b) => a - b);
+}
+
 /**
  * LAS FACTURAS VIEJAS DE CADA TRABAJO cuyas marcas se soltaron, y sus rectificativas: para ENSEÑARLAS en
  * la ficha. No entran en las sumas de dinero: una anulada no cuenta y una rectificada entera, con su R1,

@@ -40,7 +40,10 @@ enlace de pago (`sustitutasSinEnviar.ts`); solo quita del lote, nunca añade.
 
 - 🟠 **El correo no enlaza cobro.** Si la nueva se envía solo por correo, sigue sin recordarse sola. La de siempre no cambia.
 - La nueva sí sale como pendiente en Inicio, informes, resumen semanal del profesional y portal del cliente.
-- La ficha del trabajo dice «Pagado» aunque la nueva esté pendiente: el dinero de la vieja entró y sigue contado.
+- 🟠 **La ficha del trabajo dice «Pagado» con la nueva aún pendiente**, hasta que se recalcula: rectificar no recalcula el cobrado del
+  trabajo (tampoco antes de este cambio). En cuanto se recalcula, la vieja y su rectificativa suman cero y manda lo cobrado de la nueva.
+- Sin presupuesto (parte, gasto o albarán), el recálculo que entra por la rectificativa encuentra sus trabajos en la auditoría, porque las
+  marcas ya se soltaron. Lo vigilan ⑧ y `scrum2016c`, que se queda como estaba.
 
 ## Una rectificada entera ya no se anula
 
@@ -49,8 +52,8 @@ enlace de pago (`sustitutasSinEnviar.ts`); solo quita del lote, nunca añade.
 
 ## Pruebas
 
-- `tests/scrum2195-volver-a-facturar.test.mjs` (20) y `tests/scrum2195-pantalla-volver-a-facturar.test.mjs` (4).
-- `docs/master/evidencias/SCRUM-2195/cruce.mjs`, contra un Postgres desechable en la propia máquina: 47 casos, 47 bien.
+- `tests/scrum2195-volver-a-facturar.test.mjs` (21) y `tests/scrum2195-pantalla-volver-a-facturar.test.mjs` (4).
+- `docs/master/evidencias/SCRUM-2195/cruce.mjs`, contra un Postgres desechable en la propia máquina: 48 casos, 48 bien.
 
 - **Cambiadas por permiso** (c.24898): `scrum2014f` ② y `scrum1233u` (sus dos primeras), que pedían que el presupuesto de una anulada no se
   pudiera facturar: «y cambia las pruebas que lo impiden». En `scrum1233u` una mutación cambia por otra: la línea que decía «(anulada)» en el

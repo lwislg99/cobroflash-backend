@@ -179,6 +179,24 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '',
     cae: 'SCRUM-2195 · ⑧ 🔴 cobrada la nueva, el trabajo dice lo cobrado y no cero',
   },
+  {
+    fichero: 'src/modules/jobs/domain/job.service.ts',
+    de: 'return inv?.rectifiesId == null ? []',
+    a: 'return true || inv?.rectifiesId == null ? []',
+    cae: 'SCRUM-2195 · ⑧ 🔴 rectificada la cobrada de un parte, su trabajo deja de contar ese dinero',
+  },
+  {
+    fichero: 'src/modules/jobs/domain/job.service.ts',
+    de: 'if (!tuvoFacturas) {',
+    a: '{',
+    cae: 'SCRUM-2195 · ⑧ 🔴 rectificada la cobrada de un parte, su trabajo deja de contar ese dinero',
+  },
+  {
+    fichero: 'src/modules/jobs/domain/soltarLoFacturado.ts',
+    de: "entityType: 'invoice', entityId: invoiceId }, // regla 2",
+    a: "entityType: 'invoice' }, // regla 2",
+    cae: 'SCRUM-2195 · ⑧ 🔴 rectificada la cobrada de un parte, su trabajo deja de contar ese dinero',
+  },
 ];
 
 const FACT = 'system/app/routes/invoicesAdmin'; const PRES = 'system/app/routes/quotesAdmin'; const TRAB = 'jobs/app/routes/jobs';
@@ -491,4 +509,24 @@ test('SCRUM-2195 · ⑧ 🔴 cobrada la nueva, el trabajo dice lo cobrado y no c
   cobrar(ultima());
   await recalcJobCobradoForJob(80);
   assert.equal(Number(base.tablas.job[0].totalCobrado), 1210);
+});
+
+test('SCRUM-2195 · ⑧ 🔴 rectificada la cobrada de un parte, su trabajo deja de contar ese dinero', async () => {
+  const { recalcJobCobradoForInvoice } = requiere(rutaDe('dist/modules/jobs/domain/job.service.js'));
+  // Dos trabajos sin presupuesto, con un parte cada uno. Solo se rectifica la factura del primero.
+  trabajo(); trabajo({ id: 81, quoteId: 601 });
+  base.tablas.quote.length = 0; for (const j of base.tablas.job) j.quoteId = null;
+  base.tablas.parteTrabajo.push(PARTE(1), { ...PARTE(2), jobId: 81 });
+  const cobrado = () => base.tablas.job.map((j) => Number(j.totalCobrado));
+  const emitir = async (jobId, parteId, precio) => {
+    es(await pedir(TRAB, 'post', '/:id/facturar', { ...DE(jobId), body: { parteIds: [parteId], gastoIds: [], lines: [L('Sellado', precio)] } }), 201, 'emitir');
+    const f = cobrar(ultima()); await recalcJobCobradoForInvoice(f.id); return f;
+  };
+  const vieja = await emitir(80, 1, 100); const otra = await emitir(81, 2, 40);
+  const [uno, dos] = cobrado();
+  assert.ok(uno > 0 && dos > 0, `🔴 CIEGO: los trabajos no tenían nada cobrado (${uno}, ${dos})`);
+  es(await rectificar(vieja.id), 201, 'rectificar'); const r1 = ultima();
+  es(await rectificar(otra.id), 201, 'y la del otro');
+  await recalcJobCobradoForInvoice(r1.id); // solo la del primero: el otro trabajo no se mueve
+  assert.deepEqual(cobrado(), [0, dos]);
 });
