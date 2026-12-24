@@ -541,3 +541,6 @@ frenando un segundo envío mientras el primero no está resuelto.
 | La frase del servidor se lee entera | la misma prueba |
 | El trinquete lo caza | `tests/scrum644-trinquete-mensaje-crudo.test.mjs` |
 | Visto en yaqu.app | NO HECHO → S3, al desplegar |
+
+**GO del fundador** (es WhatsApp, fuera del permiso fijo): «sube el 1233n», escrito en la ventana del orquestador el
+2026-12-24T00:25:11.196Z, uuid `17aadc10-b251-488e-b579-930ae98ad76f`.
