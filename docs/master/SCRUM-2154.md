@@ -60,7 +60,8 @@ A9: comprobación → `tests/scrum285-censo-cobro-factura.test.mjs`
 Mutaciones: catálogo → `tests/scrum2154b-hoja-de-cobro.test.mjs`
 Mutaciones: catálogo → `tests/scrum1316l-medio-de-cobro-con-iva-10.test.mjs`
 
-**SIN SUBIR hasta tener el GO escrito del fundador: toca el cobro.**
+**GO del fundador** para subir (toca el cobro): «sube la hoja de cobro», escrito en la ventana del orquestador
+(uuid `56bd96e3-4ce8-436d-8724-278a3191e22e`, 2026-12-23T22:28:50Z), con su cita en SCRUM-2154 c.24448.
 
 ## Lo que cambia
 
