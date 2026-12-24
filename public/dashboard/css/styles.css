@@ -8209,3 +8209,139 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   #kpi-grid > .kpi-card { flex: 1 1 calc(50% - 7px); }
 }
 /* ══ fin S2 · SCRUM-1637h ══ */
+
+/* ══ S2 · SCRUM-1762p · EL LAVADO DE LA LISTA DE PRESUPUESTOS ══
+   El lenguaje de la lista de Trabajos (SCRUM-1725j y 2009): una tarjeta en escritorio, una tarjeta por presupuesto en el
+   móvil, el cliente y el importe mandan y los controles miden 44 px. Ni texto, ni acción, ni orden cambian; tokens de
+   `tokens.css`, ninguno nuevo. Todo cuelga de `[data-lista="presupuestos"]`, que solo pone `quotesListView.js`.
+   Medido antes: con nombres largos, a 1280 px la columna del cliente se quedaba en 52 px y una fila en 339; a 768 px el
+   importe y el estado quedaban fuera de la vista. Por eso la tabla se ordena por SU ancho (`@container`) y no por el de
+   la ventana: el menú lateral le quita 248 px desde 769. */
+.con-icono--descargar { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12'/%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3Cpath d='M5 21h14'/%3E%3C/svg%3E"); }
+.con-icono--buscar { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); }
+.con-icono--nota { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E"); }
+
+/* La cabecera. La barra de arriba ya dice «Presupuestos»: el título se queda para quien lo oye. */
+[data-lista="presupuestos"] > .data-card-header { padding: 12px 14px; }
+[data-lista="presupuestos"] .data-card-header h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-lista="presupuestos"] #quotes-count { margin: 0; font-size: 14px; font-weight: 600; color: var(--body); font-variant-numeric: tabular-nums; }
+.quotes-lista-acciones { display: flex; align-items: center; gap: 8px; }
+[data-lista="presupuestos"].data-card:has(#quotes-count) .data-card-header > div > .btn-sm,
+[data-lista="presupuestos"] .data-card-header .btn-primary { min-height: 44px; }
+
+/* Los filtros. */
+[data-lista="presupuestos"] > .data-card-toolbar { padding: 10px 14px; }
+[data-lista="presupuestos"] .data-card-toolbar > .input { min-height: 44px; min-width: 0; }
+[data-lista="presupuestos"] .data-card-toolbar > .input:focus-visible { border-color: var(--brand); box-shadow: var(--ring); }
+[data-lista="presupuestos"] .data-card-toolbar > .quotes-lista-buscar { flex: 1 1 180px; }
+[data-lista="presupuestos"] .data-card-toolbar > select { width: auto; max-width: 220px; padding-right: 28px; text-overflow: ellipsis; }
+[data-lista="presupuestos"] .data-card-toolbar > input[type="date"] { width: 140px; }
+/* Mientras carga, el filtro de etiquetas no tiene opciones: no se enseña vacío. */
+[data-lista="presupuestos"] .data-card-toolbar > select:empty { display: none; }
+
+[data-lista="presupuestos"] > .alert { margin: 14px; }
+[data-lista="presupuestos"] > .alert.error,
+[data-lista="presupuestos"] .wa-chip-failed { color: var(--danger-ink); }
+
+/* La tabla. El cliente se lleva el ancho que sobra; importe, estado y número no se parten. */
+[data-lista="presupuestos"] .table-scroll { container: lista-presupuestos / inline-size; }
+[data-lista="presupuestos"] .table th { color: var(--neutral-600); }
+[data-lista="presupuestos"] .table th.quotes-lista-importe { text-align: right; }
+[data-lista="presupuestos"] tr.quotes-fila { cursor: pointer; }
+[data-lista="presupuestos"] tr.quotes-fila > td { padding-top: 8px; padding-bottom: 8px; }
+[data-lista="presupuestos"] tr.quotes-fila > :is(.cell-id, .cell-amount, .cell-status) { white-space: nowrap; }
+[data-lista="presupuestos"] tr.quotes-fila > .cell-id { color: var(--muted); font-variant-numeric: tabular-nums; }
+[data-lista="presupuestos"] tr.quotes-fila > .cell-client { width: 40%; min-width: 150px; white-space: normal; }
+[data-lista="presupuestos"] tr.quotes-fila > .cell-date { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-lista="presupuestos"] tr.quotes-fila > .cell-amount { text-align: right; font-size: 15px; color: var(--ink); }
+[data-lista="presupuestos"] tr.quotes-fila > .col-hide-mobile { color: var(--muted); white-space: nowrap; }
+[data-lista="presupuestos"] .col-hide-mobile > .quotes-fila-etiquetas { min-width: 150px; white-space: normal; }
+.quotes-fila-cliente { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.quotes-fila-nota { margin-left: 4px; vertical-align: -2px; color: var(--muted); }
+.quotes-fila-nota::before { width: 14px; height: 14px; }
+.quotes-fila-etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.quotes-fila-etiquetas > .badge { max-width: 100%; border-radius: var(--r-md); overflow-wrap: anywhere; }
+.quotes-fila-extra { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+.quotes-fila-acciones { display: flex; align-items: center; gap: 6px; }
+[data-lista="presupuestos"].data-card:has(#quotes-count) td.cell-actions > div > .btn-sm { min-height: 44px; white-space: nowrap; }
+
+[data-lista="presupuestos"] .table tr.skeleton-row > td { height: 61px; }
+
+/* Vacío, sin resultados y error: sin la cabecera de una tabla que no hay. */
+[data-lista="presupuestos"] .table:has(.empty-state) thead,
+[data-lista="presupuestos"] .table:has(> tbody:empty) { display: none; }
+[data-lista="presupuestos"] .table tbody tr:has(.empty-state):hover { background: none; }
+[data-lista="presupuestos"] .empty-state-icon { color: var(--neutral-500); }
+[data-lista="presupuestos"] .empty-state-icon::before { width: 36px; height: 36px; }
+[data-lista="presupuestos"] .empty-state-title { max-width: 420px; color: var(--ink); }
+[data-lista="presupuestos"] .empty-state-desc { max-width: 420px; line-height: 1.5; color: var(--muted); }
+[data-lista="presupuestos"] #quotes-empty-cta { min-height: 44px; margin-top: 8px; padding-inline: 18px; }
+
+/* Con sitio para las ocho columnas, las etiquetas y el método van en las suyas; sin él, bajo el cliente. */
+@container lista-presupuestos (min-width: 1300px) {
+  .quotes-fila-extra { display: none; }
+}
+@container lista-presupuestos (max-width: 1299.98px) {
+  [data-lista="presupuestos"] .table .col-hide-mobile,
+  [data-lista="presupuestos"] .table tr.skeleton-row > td:is(:nth-child(6), :nth-child(7)) { display: none; }
+}
+/* Tableta: la fecha y los botones ceden, no el cliente. */
+@container lista-presupuestos (max-width: 900px) {
+  [data-lista="presupuestos"] .table :is(th, td) { padding-left: 8px; padding-right: 8px; }
+  [data-lista="presupuestos"] tr.quotes-fila > .cell-client { min-width: 136px; }
+  [data-lista="presupuestos"] tr.quotes-fila > .cell-date { min-width: 82px; white-space: normal; }
+  .quotes-fila-acciones { flex-wrap: wrap; }
+}
+/* Una tarjeta por presupuesto: quién y cuánto; número, fecha y estado; el envío de WhatsApp; y los botones. */
+@container lista-presupuestos (max-width: 700px) {
+  [data-lista="presupuestos"] .table { display: block; min-width: 0; }
+  [data-lista="presupuestos"] .table:has(> tbody:empty) { display: none; }
+  [data-lista="presupuestos"] .table thead { display: none; }
+  [data-lista="presupuestos"] .table tbody { display: block; }
+  [data-lista="presupuestos"] .table tbody > tr {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: start; gap: 6px 10px;
+    grid-template-areas: "client client client amount" "id date status status" "wa wa wa wa" "actions actions actions actions";
+    margin: 10px 12px; padding: 12px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm);
+  }
+  [data-lista="presupuestos"] .table tbody > tr > td { display: block; width: auto; min-width: 0; margin: 0; padding: 0; border: 0; }
+  [data-lista="presupuestos"] .table tbody > tr > td.col-hide-mobile { display: none; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-client { grid-area: client; width: auto; min-width: 0; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-amount { grid-area: amount; min-width: max-content; font-size: 17px; line-height: 1.25; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > :is(.cell-id, .cell-date) { align-self: center; font-size: 12.5px; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-id { grid-area: id; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-date { grid-area: date; min-width: 0; }
+  /* La píldora y el chip de WhatsApp comparten celda: sin caja, cada uno va a su sitio y la píldora no se mueve. */
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-status { display: contents; }
+  [data-lista="presupuestos"] .cell-status > .status-pill { grid-area: status; justify-self: end; align-self: center; border-radius: var(--r-md); white-space: normal; text-align: right; }
+  [data-lista="presupuestos"] .cell-status > .status-wa { grid-area: wa; margin: 0; }
+  [data-lista="presupuestos"] .table tbody > tr.quotes-fila > .cell-actions { grid-area: actions; margin-top: 4px; }
+  .quotes-fila-cliente { font-size: 15px; }
+  .quotes-fila-acciones { flex-wrap: nowrap; }
+  .quotes-fila-acciones > button { flex: 1 1 0; }
+  [data-lista="presupuestos"] .table tbody > tr:has(.empty-state) { display: block; }
+  /* Cargando: los mismos sitios que ocupará el dato. */
+  [data-lista="presupuestos"] .table tbody > tr.skeleton-row { padding: 16px 12px; gap: 14px 10px; }
+  [data-lista="presupuestos"] .table tbody > tr.skeleton-row > td { display: none; height: auto; }
+  [data-lista="presupuestos"] .table tbody > tr.skeleton-row > td:nth-child(2) { display: block; grid-column: 1 / 4; }
+  [data-lista="presupuestos"] .table tbody > tr.skeleton-row > td:nth-child(4) { display: block; grid-column: 4; width: 84px; }
+  [data-lista="presupuestos"] .table tbody > tr.skeleton-row > td:nth-child(5) { display: block; grid-column: 1 / -1; width: 60%; }
+}
+
+@media (max-width: 640px) {
+  /* En el móvil, el método y las etiquetas siguen sin salir, como antes (`.col-hide-mobile`). */
+  .quotes-fila-extra { display: none; }
+  /* Las tarjetas son los presupuestos: la de la lista no se pinta. */
+  [data-lista="presupuestos"] { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  [data-lista="presupuestos"] > .data-card-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 0 10px; border-bottom: 0; }
+  .quotes-lista-acciones { display: contents; }
+  .quotes-lista-acciones > .btn-primary { grid-column: 1 / -1; }
+  [data-lista="presupuestos"] > .data-card-toolbar { gap: 8px; padding: 10px; background: var(--surface); border: 1px solid var(--neutral-200); border-radius: var(--r-lg); }
+  [data-lista="presupuestos"] .data-card-toolbar > .quotes-lista-buscar { flex-basis: 100%; }
+  [data-lista="presupuestos"] .data-card-toolbar > :is(select, input[type="date"]) { flex: 1 1 calc(50% - 4px); width: auto; max-width: none; padding-left: 10px; padding-right: 6px; }
+  /* Sin filtro de etiquetas, el estado va a todo el ancho y las dos fechas siguen en pareja. */
+  [data-lista="presupuestos"] .data-card-toolbar:has(> select:is([hidden], :empty)) > select { flex-basis: 100%; }
+  [data-lista="presupuestos"] > .alert { margin: 10px 0 0; }
+  [data-lista="presupuestos"] .table tbody > tr { margin: 10px 0 0; }
+}
+/* ══ fin S2 · SCRUM-1762p ══ */

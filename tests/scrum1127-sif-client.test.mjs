@@ -428,7 +428,17 @@ test('SCRUM-1127 · 🔴 nadie en src/ llama al cliente, y el cliente no lleva n
   assert.ok(vistos > 100, `CIEGO: solo vi ${vistos} ficheros .ts en src/`);
   // La cola importa sus TIPOS; eso no es llamarlo. Cualquier otro llamante es cablearlo, y
   // cablearlo es el camino de emisión: fase 2, con GO del fundador.
-  assert.deepEqual(llamantes, ['src/modules/fiscal/verifactu/sif.cola.ts'],
+  //
+  // SCRUM-2192 · los cuatro del envío a PRUEBAS, con ese GO: «sube el envío a Hacienda en pruebas, apagado, y cambia esas dos pruebas sin subir la versión» (fundador,
+  // 2026-12-24T03:05:54.817Z, uuid c76c130a-ba18-4b95-a45f-f85b00f0b40b, citado en docs/master/SCRUM-2192.md).
+  // Ninguno se dispara solo: el 24-dic-2026 nadie en src/ importa `sif.disparo.ts`.
+  assert.deepEqual(llamantes.sort(), [
+    'src/modules/fiscal/verifactu/sif.candado.ts', // lee la dirección configurada y solo deja pasar las de pruebas
+    'src/modules/fiscal/verifactu/sif.certificado.ts', // solo tipos: la forma del certificado que pide el cliente
+    'src/modules/fiscal/verifactu/sif.cola.ts', // solo tipos
+    'src/modules/fiscal/verifactu/sif.disparo.ts', // solo tipos: los plazos y la traza que le pasa quien dispara a mano
+    'src/modules/fiscal/verifactu/sif.envio.ts', // el ÚNICO que envía: junta certificado, dirección de pruebas y cliente
+  ],
     '🔴 alguien usa el cliente de envío: cablearlo es camino de emisión (regla 40)');
   const cola = fs.readFileSync(path.join(RAIZ, 'src/modules/fiscal/verifactu/sif.cola.ts'), 'utf8');
   assert.match(cola, /import type \{[^}]*\} from '\.\/sif\.client'/, 'la cola solo importa tipos del cliente');

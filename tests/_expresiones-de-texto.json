@@ -28,6 +28,8 @@
     {"fichero":"src/modules/expenses/domain/lecturaTicket.ts","fuente":"/^[A-Za-z0-9+/]+={0,2}$/","clase":"maquina","motivo":"base64 de una imagen y nombres de cuota de la API"},
     {"fichero":"src/modules/expenses/domain/lecturaTicket.ts","fuente":"/PerDay/","clase":"maquina","motivo":"base64 de una imagen y nombres de cuota de la API"},
     {"fichero":"src/modules/expenses/domain/lecturaTicket.ts","fuente":"/PerMinute/","clase":"maquina","motivo":"base64 de una imagen y nombres de cuota de la API"},
+    {"fichero":"src/modules/fiscal/verifactu/sif.certificado.ts","fuente":"/^[A-Za-z0-9+/]+={0,2}$/","clase":"maquina","motivo":"base64 de una variable del servicio"},
+    {"fichero":"src/modules/fiscal/verifactu/sif.certificado.ts","fuente":"/unsupported/i","clase":"maquina","motivo":"mensaje de error de OpenSSL"},
     {"fichero":"src/modules/fiscal/verifactu/sif.client.ts","fuente":"/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g","clase":"maquina","motivo":"XML de la respuesta de la AEAT: etiquetas y entidades"},
     {"fichero":"src/modules/fiscal/verifactu/sif.client.ts","fuente":"/&lt;/g","clase":"maquina","motivo":"XML de la respuesta de la AEAT: etiquetas y entidades"},
     {"fichero":"src/modules/fiscal/verifactu/sif.client.ts","fuente":"/&gt;/g","clase":"maquina","motivo":"XML de la respuesta de la AEAT: etiquetas y entidades"},
