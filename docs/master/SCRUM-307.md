@@ -352,4 +352,4 @@ Medido con el panel de verdad en Edge a 390 y a 1280 px, rutas reales sobre una 
 
 Lo que NO cubre: el número del parte se sella y el pad no lo enseña (la ficha y el PDF sí). Una firma sin huella sigue entrando sin esta comprobación, a propósito, para no perder las que ya esperan en un móvil.
 
-Pruebas: `tests/scrum307t2-se-firma-lo-que-se-vio.test.mjs`, 16 casos (uno pide `LIBRO_PG_URL`) y 13 mutaciones. En la de T1 cambia el ancla de una mutación, porque la cola de guardados se ha movido; ninguna comprobación.
+Pruebas: `tests/scrum307t2-se-firma-lo-que-se-vio.test.mjs`, 15 casos y 13 mutaciones. Los cruces contra Postgres de verdad **no corren en la tanda**: se lanzan a mano con `docs/master/evidencias/SCRUM-307/cruces-postgres.mjs`, y hay que repetirlos si se toca la firma o el guardado del parte. En la de T1 cambia el ancla de una mutación, porque la cola de guardados se ha movido; ninguna comprobación.
