@@ -29,13 +29,16 @@ function correr(c, m) {
   try {
     fs.cpSync(path.join(RAIZ, 'public'), path.join(copia, 'public'), { recursive: true });
     if (m) {
-      const f = path.join(copia, m.fichero);
-      const antes = fs.readFileSync(f, 'utf8');
+      const antes = fs.readFileSync(path.join(RAIZ, m.fichero), 'utf8'); // se lee del árbol y se escribe en la copia
       if (antes.split(m.de).length !== 2) throw new Error(`MUTACIÓN NO APLICADA en ${m.fichero}: «${m.de.slice(0, 60)}»`);
-      fs.writeFileSync(f, antes.replace(m.de, () => m.a));
+      fs.writeFileSync(path.join(copia, m.fichero), antes.replace(m.de, () => m.a));
     }
+    const entorno = { ...process.env, CONSULTORIA_PUBLIC: path.join(copia, 'public') };
+    delete entorno.FORCE_COLOR;
+    delete entorno.NODE_OPTIONS;
+    delete entorno.NODE_TEST_CONTEXT;
     const r = spawnSync(process.execPath, [path.join(RAIZ, c.guard)], {
-      cwd: RAIZ, encoding: 'utf8', env: { ...process.env, CONSULTORIA_PUBLIC: path.join(copia, 'public'), FORCE_COLOR: '' }, timeout: 600000,
+      cwd: RAIZ, encoding: 'utf8', env: entorno, timeout: 600000,
     });
     const lineas = r.stdout.split('\n');
     return { codigo: r.status, linea: m ? lineas.find((l) => l.includes(m.cae)) : null, rojos: lineas.filter((l) => /🔴|⬜/.test(l)) };
