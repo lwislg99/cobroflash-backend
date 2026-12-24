@@ -164,7 +164,7 @@ async function pedir({ merchant, importe, moneda, payMethods }) {
     exports: { prisma: {
       charge: { findUnique: async ({ where }) => (where.receiptToken === ch.receiptToken ? ch : null) },
       quote: { findFirst: async () => null }, // SCRUM-2191: la página pregunta por el presupuesto del cobro
-      invoice: { findFirst: async () => null },
+      invoice: { findMany: async () => [], findFirst: async () => null }, // SCRUM-2190d: sin rectificativas
     } },
   };
   const app = require_('express')();

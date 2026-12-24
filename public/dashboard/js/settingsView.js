@@ -1304,6 +1304,7 @@ function renderSettingsView(container) {
         saveBtn.disabled = true;
         saveBtn.textContent = "Guardando…";
         await updateMerchantProfile(payload);
+        if (repintarQrConColor) repintarQrConColor(payload.brandColor);
         // SCRUM-1896 · guardado: la miniatura deja de decir «Todavía no está guardado».
         logoGuardado = fLogoUrl.input.value;
         refreshLogoUI();
@@ -1617,7 +1618,11 @@ async function renderReadinessCard(container, mainFormCard) {
 // ── A14.1 · PERFIL-1: tu página pública /p/:slug (master Parte R) ──────────
 // Solo muestra lo PÚBLICO (nombre, gremio, zonas, años, botón de WhatsApp);
 // jamás precios/clientes/email/NIF. El flag lo activa YaQu (merchant opt-in F2).
+// SCRUM-1215 · el color de marca se guarda en otra tarjeta de esta misma pantalla: con esto el QR se entera sin recargar.
+let repintarQrConColor = null;
+
 async function renderPublicProfileCard(container) {
+  repintarQrConColor = null;
   let m;
   try { m = await apiRequest('/admin/merchant'); } catch { return; }
   if (m.slug === undefined) return; // rol sin acceso (el perfil reducido no trae slug)
@@ -1717,6 +1722,11 @@ async function renderPublicProfileCard(container) {
   }
 
   paint();
+  repintarQrConColor = (brandColor) => {
+    if ((m.brandColor || null) === (brandColor || null)) return;
+    m = Object.assign({}, m, { brandColor });
+    renderProfileQrButton(card, m);
+  };
 }
 
 // ── SCRUM-2062 · «Recomendar a {Negocio}» tras firmar ─────────────────────────────────────────────
@@ -1846,15 +1856,14 @@ async function renderRecomendarCard(container) {
 // cambiar este bloque y nada más.
 //
 // `ayudaSvg` y `errorGenerico` los APROBÓ el fundador el 29-jul-2026 (regla 30): NO se
-// reformulan. Las demás claves siguen marcadas abajo como pendientes.
+// reformulan. Las otras seis llevan su firma en su línea.
 const QR_COPY = {
-  // [PENDIENTE microcopy oficial] — etiquetas de los tres selectores, aún sin aprobar.
-  formato: 'Formato',
-  tamano: 'Tamaño',
-  color: 'Color',
-  colorNegro: 'Negro',
-  colorMarca: 'Color de marca',
-  descargar: '⬇ Descargar QR',
+  formato: 'Formato', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
+  tamano: 'Tamaño', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
+  color: 'Color', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
+  colorNegro: 'Negro', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
+  colorMarca: 'Color de marca', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
+  descargar: '⬇ Descargar QR', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
   // APROBADOS (fundador, 29-jul-2026) — literales, no se tocan:
   ayudaSvg: 'Elige SVG si vas a imprimirlo grande (furgoneta, cartel): no se pixela.',
   errorGenerico: 'No hemos podido generar el QR con esas opciones. Prueba a cambiar el color o el tamaño.',
@@ -1887,7 +1896,7 @@ function renderProfileQrButton(card, m) {
         <label class="qr-campo"><span>${QR_COPY.color}</span>
           <select id="qr-dark" class="input">
             <option value="">${QR_COPY.colorNegro}</option>
-            <option value="marca">${QR_COPY.colorMarca}</option>
+            ${m.brandColor ? `<option value="marca">${QR_COPY.colorMarca}</option>` : ''}
           </select>
         </label>
         <p class="qr-ayuda">${QR_COPY.ayudaSvg}</p>

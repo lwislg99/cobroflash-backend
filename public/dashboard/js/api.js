@@ -1087,12 +1087,17 @@ window.waCollectRestSent = waCollectRestSent;
 // en su rama (las de J1 y S4, cuando entre ésta). Si se pasa y la confirmación no puede pintarse, NO se envía.
 // SCRUM-1233k · APROBADO por el orquestador, SCRUM-1656 c.24236: el correo que falla sin motivo del servidor.
 const TEXTO_CORREO_NO_SALIO = 'No se pudo enviar el email. Puedes reintentarlo.';
-function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarCorreo }) {
+// SCRUM-2190e · `rechazo` = lo que contestó el servidor. Si la factura está anulada o rectificada entera, ya no se cobra: ni
+// se copia su enlace de pago (no se abre) ni se reintenta (contestará lo mismo). El correo se queda: manda el documento.
+// SCRUM-1297 · `alCopiar`: qué hacer DESPUÉS de copiar. Hoy solo lo pasa el presupuesto; sin él, nada cambia. La copia va
+// primero y sin esperar a nada: Safari solo deja copiar dentro del toque.
+function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarCorreo, rechazo, alCopiar }) {
+  const yaNoSeCobra = ['invoice_annulled', 'invoice_rectified'].includes(rechazo && rechazo.error);
   const bar = document.createElement('div');
   bar.className = 'wa-fallback-bar';
   bar.style.cssText = 'display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-top:8px';
 
-  if (link) {
+  if (link && !yaNoSeCobra) {
     const copyBtn = document.createElement('button');
     copyBtn.className = 'btn-secondary btn-sm';
     copyBtn.textContent = '📋 Copiar enlace';
@@ -1101,8 +1106,10 @@ function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarC
         await navigator.clipboard.writeText(link);
         showToast('✓ Enlace copiado — mándaselo por SMS o desde tu WhatsApp');
       } catch {
-        window.prompt('Copia el enlace:', link);
+        // Cerrar el cuadro con «Cancelar» no es haber copiado.
+        if (window.prompt('Copia el enlace:', link) === null) return;
       }
+      if (alCopiar) await alCopiar();
     });
     bar.appendChild(copyBtn);
   }
@@ -1141,7 +1148,7 @@ function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarC
     bar.appendChild(emailBtn);
   }
 
-  if (onRetry) {
+  if (onRetry && !yaNoSeCobra) {
     const retryBtn = document.createElement('button');
     retryBtn.className = 'btn-ghost btn-sm';
     retryBtn.textContent = '↻ Reintentar WhatsApp';

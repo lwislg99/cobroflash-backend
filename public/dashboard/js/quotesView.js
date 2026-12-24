@@ -147,8 +147,7 @@ function renderQuotesView(container, template, documentoSuelto) {
   function setAlert(type, msg) {
     alertBox.textContent = msg || "";
     alertBox.className = "alert";
-    if (type === "success") alertBox.classList.add("success");
-    if (type === "error") alertBox.classList.add("error");
+    if (['success', 'error', 'warning', 'info'].includes(type)) alertBox.classList.add(type);
     alertBox.style.display = (type || msg) ? "block" : "none";
   }
 
@@ -2927,6 +2926,16 @@ descWrapper.appendChild(descLabel);
     return { costeUnitario: n };
   }
 
+  // SCRUM-27/1545f · abre el editor de tramos con los que trae un borrador o una copia. Uno solo para los dos.
+  function ponerTramos(d) {
+    if (d.paymentTerms !== "CUSTOM" || !Array.isArray(d.customStages)) return;
+    stages.length = 0;
+    stagesRows.innerHTML = "";
+    d.customStages.forEach((s) => addStage({ label: s.label, pct: s.pct }));
+    stagesWrapper.style.display = "block";
+    recalcStagesSum();
+  }
+
   function draftKey() {
     const mid = currentMerchant && currentMerchant.id ? String(currentMerchant.id) : "x";
     return `pf_quote_draft_${mid}`;
@@ -3064,13 +3073,7 @@ descWrapper.appendChild(descLabel);
       ponerClausulasExcluidas(d.clausulasExcluidas); // SCRUM-1180
       if (d.paymentTerms) paymentSelect.value = d.paymentTerms;
       // SCRUM-27: restaurar el editor de tramos si el borrador era "Personalizado".
-      if (d.paymentTerms === "CUSTOM" && Array.isArray(d.customStages)) {
-        stages.length = 0;
-        stagesRows.innerHTML = "";
-        d.customStages.forEach((s) => addStage({ label: s.label, pct: s.pct }));
-        stagesWrapper.style.display = "block";
-        recalcStagesSum();
-      }
+      ponerTramos(d);
       // customerId se aplica tras cargar la lista de clientes (en loadInitialData)
       return d.customerId || true;
     } catch (_e) { return false; }
@@ -5433,6 +5436,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
    *   · sin plantillas  → sin fichas; el botón se queda, que es quien explica cómo crear una.
    *   · hasta 3         → fichas y NADA MÁS: el botón abriría un modal con esas mismas tres.
    *   · más de 3        → 3 fichas + el botón, ya como "ver las N".
+   * SCRUM-1545d · una plantilla con opciones no tiene ficha: mientras haya una, el botón se queda.
    * Si la petición falla no se avisa de nada: es un atajo, no una función que el usuario haya
    * pedido; el camino del modal sigue entero y molestar con un error sería ruido.
    */
@@ -5441,6 +5445,14 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     plantillasRotulo.textContent = editorEnBlanco()
       ? 'Empieza con una plantilla'
       : 'Añadir una plantilla';
+  }
+
+  // SCRUM-1545d · las plantillas que este editor ofrece, las de opciones AL FINAL: a una factura suelta no van, y la que
+  // el presupuesto rápido no sabe representar no se ofrece en ningún sitio (aquí solo se cargaría una opción).
+  function plantillasQueSeOfrecen(todas) {
+    const { trae, seOfrece } = window.plantillaConOpciones;
+    const conOpciones = esDocumentoSuelto ? [] : todas.filter((tpl) => trae(tpl) && seOfrece(tpl));
+    return todas.filter((tpl) => !trae(tpl)).concat(conOpciones);
   }
 
   async function pintarPlantillasRapidas() {
@@ -5452,7 +5464,11 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     }
     if (!Array.isArray(templates) || templates.length === 0) return;
 
-    const visibles = templates.slice(0, 3);
+    templates = plantillasQueSeOfrecen(templates);
+    if (templates.length === 0) { useTemplateBtn.hidden = true; return; } // abriría una lista vacía
+    // SCRUM-1545d · las fichas rápidas AÑADEN líneas: una plantilla con opciones no puede ir aquí.
+    const visibles = templates.slice(0, 3).filter((tpl) => !window.plantillaConOpciones.trae(tpl));
+    if (visibles.length === 0) return;
     plantillasRapidas.innerHTML = '';
 
     // El rótulo dice la VERDAD en los dos estados. "Empieza con una plantilla" sobre un
@@ -5482,7 +5498,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     });
 
     plantillasRapidas.hidden = false;
-    if (templates.length > 3) useTemplateBtn.innerHTML = `📋 Ver las ${templates.length}`;
+    if (templates.length > visibles.length) useTemplateBtn.innerHTML = `📋 Ver las ${templates.length}`;
     else useTemplateBtn.hidden = true;
   }
 
@@ -5566,6 +5582,9 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       return;
     }
 
+    templates = plantillasQueSeOfrecen(templates); // SCRUM-1545d
+    if (templates.length === 0) { useTemplateBtn.hidden = true; return; }
+
     // Modal de selección
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
@@ -5593,8 +5612,8 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       btn.style.cssText = 'width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:12px 14px';
       btn.innerHTML = `
         <span>
-          <strong style="color:var(--neutral-900)">${tpl.name}</strong>
-          <span style="display:block;font-size:12px;color:var(--neutral-400);margin-top:2px">${lineCount} línea${lineCount !== 1 ? 's' : ''} · ${tpl.currency}</span>
+          <strong style="color:var(--neutral-900)">${escTpl(tpl.name)}</strong>
+          <span style="display:block;font-size:12px;color:var(--neutral-400);margin-top:2px">${window.plantillaConOpciones.trae(tpl) ? '3 opciones' : `${lineCount} línea${lineCount !== 1 ? 's' : ''}`} · ${escTpl(tpl.currency)}</span>
         </span>
         <span style="font-size:12px;color:var(--green-600);font-weight:600">Usar →</span>
       `;
@@ -5603,6 +5622,8 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // esta lógica vivía suelta aquí dentro; con dos disparadores, duplicarla era garantizar
         // que uno de los dos se quedara sin la lectura cruda de `l.tax` (SCRUM-132) o sin el
         // "vaciar solo si está en blanco" (F2).
+        // SCRUM-1545d · con opciones, al presupuesto rápido: aquí se perderían dos.
+        if (window.plantillaConOpciones.usar(tpl)) { closeOverlay(); return; }
         cargarPlantilla(tpl);
         closeOverlay();
       };
@@ -5737,10 +5758,10 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
           // `paymentTerms` viaja SIEMPRE, también a `null`: desde SCRUM-1188c el `null` VACÍA el cobro
           // guardado. Sin eso, sustituir una plantilla 50/50 desde un plan personalizado dejaría el
           // 50/50 viejo debajo del aviso que dice «guardada sin el plan de cobro».
-          // `tiers` no viaja: este editor no tiene opciones, y lo que no se manda no se toca.
           await apiRequest(`/admin/templates/${laQueYaTiene.id}`, {
             method: 'PUT',
-            body: JSON.stringify({ currency, lines: templateLines, paymentTerms }),
+            // SCRUM-1545d · si la sustituida tenía opciones, se vacían (este editor no las tiene): si no, mandarían las viejas.
+            body: JSON.stringify(Object.assign({ currency, lines: templateLines, paymentTerms }, laQueYaTiene.tiers ? { tiers: null } : {})),
           });
           // Las fichas rápidas guardan la plantilla TAL COMO ERA al montar el editor: sin esto, la
           // ficha de la recién sustituida seguiría cargando las líneas y los precios viejos. Se
@@ -5765,7 +5786,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // sigue siendo verdad (la plantilla queda guardada sin plan de cobro) y es lo que más importa.
         // Esa firma era para CREAR; el comentario 19400 la extiende a sustituir y firma el de
         // «actualizada» de la línea siguiente.
-        if (paymentSelect.value === 'CUSTOM') setAlert('aviso', `Plantilla "${name}" guardada sin el plan de cobro. Los tramos de un plan personalizado no se guardan en las plantillas: al usarla, elige el cobro en el presupuesto.`);
+        if (paymentSelect.value === 'CUSTOM') setAlert('warning', `Plantilla "${name}" guardada sin el plan de cobro. Los tramos de un plan personalizado no se guardan en las plantillas: al usarla, elige el cobro en el presupuesto.`);
         else if (laQueYaTiene) setAlert('success', `Plantilla "${name}" actualizada.`);
         else setAlert('success', `Plantilla "${name}" guardada. Puedes usarla con el botón "📋 Usar plantilla".`);
       } catch {
@@ -5812,6 +5833,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // Las condiciones de pago: el editor NACE en `FULL_UPFRONT`, así que no restaurarlas no
         // dejaba el campo vacío —eso se ve— sino puesto en OTRA COSA, que no se ve. SCRUM-1219: `''` también.
         if (template.paymentTerms || (template.paymentTerms === '' && !esDocumentoSuelto)) paymentSelect.value = template.paymentTerms;
+        ponerTramos(template); // SCRUM-1545f
         // SCRUM-1186 · y los dos textos del documento (cabecera y Observaciones), que «Duplicar»
         // copia desde SCRUM-1186. Una plantilla del catálogo no los trae y el campo queda vacío.
         ponerTextosDelDocumento(template);

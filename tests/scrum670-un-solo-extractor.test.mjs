@@ -185,8 +185,8 @@ test('SCRUM-670 · hoy el índice no tiene aplazados, ni módulos, ni remotos, n
   assert.deepEqual(r.remotos, [],
     '🔴 el índice carga un script de fuera: ni se precachea ni se puede cargar en el banco.');
   assert.deepEqual(r.ilegibles, []);
-  assert.equal(r.inline, 1, '🔴 el número de `<script>` inline del índice ha cambiado (era 1: el ' +
-    'registro del service worker). No es un fallo, pero que conste.');
+  assert.equal(r.inline, 0, '🔴 ha entrado un `<script>` en línea en el índice: la política estricta no lo ejecuta. ' +
+    'Va en su propio fichero (el del service worker salió con SCRUM-1637f).');
 });
 
 // ═══ 🔴 NEGATIVO: EL ORDEN NO ES ASUNTO DE LA POBLACIÓN ══════════════════════════════════

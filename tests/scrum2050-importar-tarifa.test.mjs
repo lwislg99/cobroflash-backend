@@ -54,6 +54,18 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: "router.post('/import/ejecutar',",
     cae: 'un técnico no puede ni analizar ni importar una tarifa',
   },
+  { // SCRUM-2185e · «Entraron 8 filas» con 7 productos en el archivo
+    fichero: 'src/modules/system/domain/importadorCatalogo/motor.ts',
+    de: "export const seCuenta = (f: { motivo: string | null }): boolean => f.motivo !== 'cabecera';",
+    a: 'export const seCuenta = (_f: { motivo: string | null }): boolean => true;',
+    cae: 'SCRUM-2185e · la fila de títulos no se cuenta: ni al ver ni al importar, ni aunque la persona la excluya',
+  },
+  { // SCRUM-2185e · excluida a mano, la fila de títulos volvería a contarse
+    fichero: 'src/modules/system/domain/importadorCatalogo/motor.ts',
+    de: "if (fuera.has(fila) && previos[i] !== 'cabecera')",
+    a: 'if (fuera.has(fila))',
+    cae: 'SCRUM-2185e · la fila de títulos no se cuenta: ni al ver ni al importar, ni aunque la persona la excluya',
+  },
 ];
 
 const app = await montarAppReal();
@@ -109,12 +121,12 @@ test('una tarifa de proveedor entra con sus precios, y lo que no entra sale con 
   const plan = await analizar(b.jefe, { fichero: b64(TARIFA) });
   assert.equal(plan.status, 200, plan.texto);
   assert.deepEqual(plan.json.mapeo, { filaCabecera: 3, columnas: ['referencia', 'nombre', 'unidad', 'precio', 'coste'] });
-  assert.deepEqual(plan.json.recuento, { entrada: 12, importar: 3, rechazadas: 4, ignoradas: 5 });
+  assert.deepEqual(plan.json.recuento, { entrada: 11, importar: 3, rechazadas: 4, ignoradas: 4 });
   assert.equal(b.productos.length, 0, 'la vista previa no escribe');
 
   const r = await ejecutar(b.jefe, { fichero: b64(TARIFA), huella: plan.json.huella, mapeo: plan.json.mapeo });
   assert.equal(r.status, 200, r.texto);
-  assert.deepEqual(r.json.recuento, { entrada: 12, creadas: 3, rechazadas: 4, ignoradas: 5 });
+  assert.deepEqual(r.json.recuento, { entrada: 11, creadas: 3, rechazadas: 4, ignoradas: 4 });
   assert.deepEqual(motivos(r.json.filas), {
     1: 'antes_de_la_cabecera', 2: 'fila_vacia', 3: 'cabecera', 4: 'sin_nombre', 7: 'duplicada_en_el_fichero',
     8: 'precio_no_es_importe', 9: 'precio_mas_de_dos_decimales', 11: 'precio_cero_o_negativo', 12: 'fila_de_totales',
@@ -126,7 +138,26 @@ test('una tarifa de proveedor entra con sus precios, y lo que no entra sale con 
   ]);
   assert.ok(b.productos.every((p) => p.vat === null), 'ningún producto nace con un IVA que nadie ha elegido (SCRUM-646)');
   assert.deepEqual(b.apuntes.map((a) => [a.action, a.entityType, a.meta]), [
-    ['importacion_ejecutada', 'product', { huella: plan.json.huella, entrada: 12, creadas: 3, rechazadas: 4, ignoradas: 5, lote: null }],
+    ['importacion_ejecutada', 'product', { huella: plan.json.huella, entrada: 11, creadas: 3, rechazadas: 4, ignoradas: 4, lote: null }],
+  ]);
+});
+
+test('SCRUM-2185e · la fila de títulos no se cuenta: ni al ver ni al importar, ni aunque la persona la excluya', async () => {
+  const b = base();
+  const recuentos = async (texto, mas = {}) => {
+    const plan = (await analizar(b.jefe, { fichero: b64(texto), ...mas })).json;
+    const r = await ejecutar(b.jefe, { fichero: b64(texto), huella: plan.huella, mapeo: plan.mapeo, ...mas });
+    assert.equal(r.status, 200, r.texto);
+    assert.equal(plan.filas.length, r.json.filas.length, 'las filas se devuelven todas, con su número');
+    return [plan.recuento, r.json.recuento, plan.filas.length];
+  };
+  // Dos productos y su fila de títulos: entraron 2, no 3.
+  assert.deepEqual(await recuentos('Nombre;Precio\nCodo;3,00\nBrida;1,20'), [
+    { entrada: 2, importar: 2, rechazadas: 0, ignoradas: 0 }, { entrada: 2, creadas: 2, rechazadas: 0, ignoradas: 0 }, 3,
+  ]);
+  // Excluida por la persona, la fila de títulos sigue sin ser un producto; la 3 sí se cuenta como ignorada.
+  assert.deepEqual(await recuentos('Nombre;Precio\nSifón;3,00\nLlave;1,20', { excluidas: [1, 3], mapeo: { filaCabecera: 1, columnas: ['nombre', 'precio'] } }), [
+    { entrada: 2, importar: 1, rechazadas: 0, ignoradas: 1 }, { entrada: 2, creadas: 1, rechazadas: 0, ignoradas: 1 }, 3,
   ]);
 });
 
@@ -158,7 +189,7 @@ test('un producto que no se puede guardar no tumba a los demás, y el recuento l
   try {
     const r = await ejecutar(b.jefe, { fichero: b64(TARIFA), huella, mapeo });
     assert.equal(r.status, 200, r.texto);
-    assert.deepEqual(r.json.recuento, { entrada: 12, creadas: 2, rechazadas: 5, ignoradas: 5 });
+    assert.deepEqual(r.json.recuento, { entrada: 11, creadas: 2, rechazadas: 5, ignoradas: 4 });
     assert.equal(r.json.porMotivo.error_al_guardar, 1);
   } finally { console.error = error; }
 });
