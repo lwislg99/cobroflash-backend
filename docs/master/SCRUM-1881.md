@@ -31,3 +31,35 @@ Los dos con base saltan aquí con su motivo literal: «sin LIBRO_PG_URL (banco d
 
 **NO medido:** la restauración completa con las 36 tablas (es la vuelta B de S1; aquí no hay Postgres); ninguna base real (ni dev, ni staging, ni producción); un volcado real de producción; la suite entera en local.
 **NO hecho, y no es de este tramo:** el «pendiente segundo» del ticket (el literal de `avisoPuerta.service.ts:43` que viaja por WhatsApp) es de S1 y del fundador.
+
+# SCRUM-1881b · El aviso interno deja de decir que la copia de seguridad no existe
+
+**Medido contra:** `origin/main` = `d80dee24e44bb40ff2a14e9dfc6b2553db53215b` · 2026-12-24T03:41:32Z (cabecera `Date` de GitHub)
+
+Versión: mantenimiento
+
+A9: comprobación → `tests/scrum1881-el-aviso-dice-que-hay-copia.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum1881-el-aviso-dice-que-hay-copia.test.mjs`
+
+Tarea programada en la nube (rutina «frases que ya no son verdad»), sin puesto asignado. Rama `claude/scrum-1776-frases-caducadas`,
+compartida con SCRUM-1776, 1964, 1881 y 1523, un commit por ticket.
+
+Cierra el «pendiente segundo» del tramo de arriba: el literal de `src/modules/system/domain/avisoPuerta.service.ts`, que solo recibe el
+fundador por WhatsApp.
+
+- **Antes:** «SCRUM-242 — hay copia de seguridad de la base (restaurar ya está probado; la COPIA no existe)».
+- **Ahora:** «SCRUM-242 — hay copia de seguridad diaria de la base, cifrada y por correo (restaurar está probado con datos de prueba;
+  falta probarlo con una copia real)».
+
+**Firma.** El encargo de la rutina lo da como texto firmado, literal. No cito el comentario de Jira porque esta sesión no tenía acceso
+a Jira, y por eso tampoco creo ficha en `docs/microcopy/`: sin ese número no sería verificable.
+
+**Prueba.** `tests/scrum390-puerta-cliente-real.test.mjs` no comparaba el texto (solo busca «SCRUM-242»), así que no se toca. La nueva fija
+el literal entero en la lista y en el mensaje, de apertura y de recordatorio. En rojo con el texto antiguo: 2 de 2.
+
+**Lo que salió mal.** En la primera pasada, el segundo caso estaba en rojo porque importé `mensajeParaElFundador` del módulo equivocado,
+no por el texto. Se vio al seguir rojo con el texto ya cambiado; se corrigió el import y se repitió el rojo con el texto antiguo.
+
+**Visto y no tocado (fuera del encargo).** El comentario de encima de esa línea sigue contando que la restauración se midió ROTA el 28-nov,
+que es lo que arregló el primer tramo de este ticket.

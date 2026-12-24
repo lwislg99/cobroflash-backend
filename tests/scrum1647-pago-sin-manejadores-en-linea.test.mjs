@@ -92,7 +92,7 @@ function merchant(extra = {}) {
 let cobroActual = null;
 const prismaDoble = {
   charge: { findUnique: async () => cobroActual, update: async () => cobroActual },
-  invoice: { findFirst: async () => null, findUnique: async () => null },
+  invoice: { findMany: async () => [], findFirst: async () => null, findUnique: async () => null }, // SCRUM-2190d: sin rectificativas
   quote: { findFirst: async () => null },
   event: { findFirst: async () => null, create: async () => ({ id: 1 }) },
 };

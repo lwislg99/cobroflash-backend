@@ -4038,6 +4038,10 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 /* ── SCRUM-1898b (a): el alta CORTA del operario (gastosDelTrabajo.js) — foto, concepto, importe.
    Móvil primero: el botón de la foto ocupa el ancho y mide ≥44 px (AB6). Tokens de DESIGN.md. */
 .modal.gasto-corto { max-width: 420px; }
+/* SCRUM-1545d: guardar como plantilla un presupuesto con 3 opciones (plantillaConOpciones.js). */
+.modal.plantilla-opciones { max-width: 400px; }
+.plantilla-opciones__guardar { margin-top: 12px; min-height: 44px; }
+.plantilla-opciones__nota { margin: 0; font-size: 13px; color: var(--muted); }
 .gasto-corto__cuerpo { gap: 12px; }
 .gasto-corto__trabajo { margin: 0; font-size: 13px; color: var(--muted); }
 .gasto-corto__fichero { display: none; }

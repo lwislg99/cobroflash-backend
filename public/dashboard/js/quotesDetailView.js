@@ -562,6 +562,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       ${chosen ? `<div style="margin-top:6px;font-size:13px;color:var(--brand);font-weight:600">Cliente eligió: ${chosen}</div>` : ''}
     `;
     summarySec.appendChild(tierBadge);
+    const btnPlantilla = window.plantillaConOpciones.boton(quote, (texto) => setStatus('success', texto));
+    if (btnPlantilla) summarySec.appendChild(btnPlantilla); // SCRUM-1545d
   }
 
   // Firma digital — compacta y en línea (la firma completa va en el PDF)

@@ -50,6 +50,7 @@ const SHELL = [
   '/dashboard/js/jobAgendar.js', // SCRUM-823: agendar, compartido por la lista y el detalle
   '/dashboard/js/semaforoFiscal.js',
   '/dashboard/js/homeView.js',
+  '/dashboard/js/plantillaConOpciones.js', // SCRUM-1545d
   '/dashboard/js/onboardingView.js',
   '/dashboard/js/plansView.js',
   '/dashboard/js/nifEspanol.js', // SCRUM-575
