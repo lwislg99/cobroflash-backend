@@ -194,3 +194,28 @@ Mutaciones: catálogo → `tests/scrum2190f-la-ficha-sabe-que-esta-rectificada.t
 |---|---|
 | La ficha recibe el dato | `tests/scrum2190f-la-ficha-sabe-que-esta-rectificada.test.mjs` |
 | «Enlace de pago» fuera del menú | NO HECHO → S2 (SCRUM-2190 c.24769) |
+
+## SCRUM-2190g · S2 · sin «Enlace de pago» en una factura rectificada por el total
+
+**Medido contra:** `origin/main` = `d114d27220c9a9da397e7e41eea7a66eb54d3bfb` · 2026-12-24T06:36:04Z (hora de GitHub).
+
+A9: sin fallo que generalice — es la mitad de pantalla que SCRUM-2190f dejó escrita.
+
+Mutaciones: catálogo → `tests/scrum2190g-sin-enlace-de-pago-en-la-rectificada.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En el trabajo, el menú de una factura rectificada por su importe entero seguía ofreciendo «Enlace de pago»,
+aunque esa página ya contesta 404 (SCRUM-2190d).
+
+**Qué cambia.** En `public/dashboard/js/jobDetailView.js`, el enlace no se pinta si el servidor dice `rectificadaPorElTotal`,
+ni para el administrador ni para el técnico. Si el campo falta, como siempre. Ni un texto nuevo. Fotos a 390 y 1280, con su
+control: en la rectificada quedan «Recordar pago», «Reenviar por WhatsApp» y «Cancelar cobro».
+
+**Lo que queda, sin tocar.** Las demás acciones de esa fila siguen: qué hace el servidor con cada una se ha pasado al orquestador.
+
+| aceptación | dónde se ve |
+|---|---|
+| Rectificada por el total: sin «Enlace de pago» | `tests/scrum2190g-sin-enlace-de-pago-en-la-rectificada.test.mjs`, caso 1 |
+| Sin el campo, como hoy | la misma prueba, caso 2 |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
