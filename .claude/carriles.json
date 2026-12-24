@@ -616,6 +616,13 @@
       "dueno": "**S5**"
     },
     {
+      "patron": "scripts/capturas-antes-de-enviar.mjs",
+      "puesto": "S4",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S4**"
+    },
+    {
       "patron": "scripts/guard-estado-en-la-ficha.mjs",
       "puesto": "S2",
       "tipo": "puesto",

@@ -8,6 +8,7 @@ paths:
   - "public/dashboard/js/parteDetailView.js"
   - "scripts/guard-hojas-del-trabajo-44.mjs"
   - "scripts/guard-detalle-trabajo-917.mjs"
+  - "scripts/capturas-antes-de-enviar.mjs"
   - "scripts/guard-lista-trabajos-917.mjs"
   - "scripts/capturas-emitir-albaran.mjs"
   - "scripts/guard-pad-de-firma-cabe.mjs"
