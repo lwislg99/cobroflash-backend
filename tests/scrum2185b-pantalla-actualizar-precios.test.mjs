@@ -21,6 +21,8 @@ const espera = () => vuelo.enCalma();
 
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // SCRUM-2185c: el repetido vuelve a salir una vez por fila.
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'return !dichos.has(clave) && dichos.add(clave);', a: 'return true;', cae: 'SCRUM-2185c · un producto repetido en el archivo se nombra una vez, no una por fila' },
   { // Las casillas nacen marcadas: actualizar todo sin que nadie lo haya pedido.
     fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'class="imp-ya-casilla" data-ya-id', a: 'checked class="imp-ya-casilla" data-ya-id', cae: 'SCRUM-2185b · ① nace sin respuesta y sin marcar; solo viaja lo marcado, con el antes y el después vistos' },
   { // Se manda todo, no lo marcado.
