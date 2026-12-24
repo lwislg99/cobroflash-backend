@@ -188,7 +188,7 @@ export async function abrir(nav, base, { ancho, alto = ALTO, reduce = false, rut
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }]);
   await page.evaluateOnNewDocument(INSTRUMENTO);
   const red = { respuestas: [], cortados: [], fallidos: [], errores: [] };
-  const origen = new URL(base).origin;
+  const origen = base; // `servir` la da ya como origen (http://127.0.0.1:puerto)
   const declarados = new Set(TERCEROS_DECLARADOS.map((t) => t.url));
   await page.setRequestInterception(true);
   page.on('request', (req) => {

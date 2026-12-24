@@ -95,7 +95,7 @@ for (const ancho of ANCHOS) {
 
   // CONTROL: lo propio, contado por el servidor y por el navegador, tiene que coincidir.
   const propiosNav = new Map();
-  for (const c of cuerpos) if (c.url.startsWith(s.base) && c.status === 200) { let p = new URL(c.url).pathname; if (p.endsWith('/')) p += 'index.html'; propiosNav.set(p, (propiosNav.get(p) || 0) + c.bytes); }
+  for (const c of cuerpos) if (c.url.startsWith(s.base) && c.status === 200) { let p = c.url.slice(s.base.length).split(/[?#]/)[0]; if (p.endsWith('/')) p += 'index.html'; propiosNav.set(p, (propiosNav.get(p) || 0) + c.bytes); }
   const propiosSrv = new Map();
   for (const x of s.servidos) propiosSrv.set(x.ruta, (propiosSrv.get(x.ruta) || 0) + x.bytes);
   const discrepan = [...new Set([...propiosNav.keys(), ...propiosSrv.keys()])]
