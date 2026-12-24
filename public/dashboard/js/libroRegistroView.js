@@ -55,7 +55,8 @@
     error: 'No se ha podido cargar el libro. Vuelve a intentarlo.', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:432 (SCRUM-709)
     // Los dos vacíos, que existen para NO decir lo mismo:
     vacioDeVerdad: 'Todavía no has emitido ninguna factura.', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:433 (SCRUM-709)
-    descuadre: (miradas) => 'Se han revisado ' + miradas + ' facturas y no ha salido ningún asiento.', // APROBADO por el fundador, 24-dic-2026: SCRUM-1041 c.24647, docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md
+    // El singular lo aprobó el orquestador por delegación del fundador, 24-dic-2026 (SCRUM-1656 c.21978).
+    descuadre: (miradas) => miradas === 1 ? 'Se ha revisado 1 factura y no ha salido ningún asiento.' : 'Se han revisado ' + miradas + ' facturas y no ha salido ningún asiento.', // APROBADO por el fundador, 24-dic-2026: SCRUM-1041 c.24647, docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md
     avisoIlegibles: (numeros) => 'No se han podido leer los importes de estas facturas: ' + numeros.join(', ') + '.', // APROBADO por el fundador, 24-dic-2026: SCRUM-1041 c.24647, docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md
     avisoAjenas: 'Se han descartado facturas que no son de este negocio.', // APROBADO por el fundador, 24-dic-2026: SCRUM-1041 c.24647, docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md
     avisoSinNumero: (n) => n + (n === 1 ? ' factura sin número no aparece como asiento.' : ' facturas sin número no aparecen como asiento.'), // APROBADO por el fundador, 24-dic-2026: SCRUM-1041 c.24647, docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md

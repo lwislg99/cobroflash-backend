@@ -132,6 +132,7 @@ const LIBRO = { asientos: [ASIENTO], miradas: 1, ajenas: 0, sinNumero: 0, import
 
 const AVISOS = [
   ['descuadre', { ...LIBRO, asientos: [], miradas: 40 }, 'Se han revisado 40 facturas y no ha salido ningún asiento.'],
+  ['descuadre, una', { ...LIBRO, asientos: [], miradas: 1 }, 'Se ha revisado 1 factura y no ha salido ningún asiento.'],
   ['importes ilegibles', { ...LIBRO, importesIlegibles: ['F-1', 'F-7'] }, 'No se han podido leer los importes de estas facturas: F-1, F-7.'],
   ['ajenas', { ...LIBRO, ajenas: 2 }, 'Se han descartado facturas que no son de este negocio.'],
   ['sin número, una', { ...LIBRO, sinNumero: 1 }, '1 factura sin número no aparece como asiento.'],
