@@ -3186,6 +3186,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       // SCRUM-2190: una anulada no se cobra, no se recuerda y no se reenvía, como en la ficha de factura
       // (`invoiceActionsRegistry.js`, columna `annulled`).
       if (!paid && !anulada) {
+        // SCRUM-2190h: si una rectificativa se llevó el importe entero (lo dice el servidor), ya no se debe: ni marcar, ni recordar,
+        // ni reenviar. Se quedan «Cancelar cobro» y «Confirmar Bizum recibido»: el dinero que ya entró no se esconde.
+        const seDebe = !inv.rectificadaPorElTotal;
         // SCRUM-1804 (PARTE S de SCRUM-1316) · con alguna línea al 10 %, decir cómo se cobró es
         // OBLIGATORIO (SCRUM-1316 c.22438). Lo dice el SERVIDOR (`conIvaAlDiez`, de `llevaLineaAlDiez`)
         // y lo hace cumplir él (422); aquí se adelanta. Es el contrato de la ficha de factura
@@ -3322,7 +3325,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         // SCRUM-126: este botón (distinto del de la CTA del héroe, arriba) nunca miró el
         // resultado del envío — mostraba "✓ Recordatorio enviado" aunque hubiera fallado.
         // Mismo bug que SCRUM-115 arregló en otro sitio del mismo fichero; este quedó fuera.
-        const recordarBtn = job.customer?.phone ? mkBtn('Recordar pago', async () => {
+        const recordarBtn = seDebe && job.customer?.phone ? mkBtn('Recordar pago', async () => {
           // S2 · SCRUM-1907b · el destinatario a la vista antes del POST.
           const okRecordar = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
             que: 'recordatorio', canal: 'whatsapp', nombre: job.customer.name, contacto: window.numeroDeWhatsApp(job.customer), junto: recordarBtn, donde: acts,
@@ -3381,14 +3384,15 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         // Enlace)). Técnico = TODAS las de dinero VISIBLES pero DESHABILITADAS + UNA explicación por grupo
         // (no ocultar: que aprenda que el cobro es del admin); el "Enlace de pago" (no es dinero) sí es suyo.
         if (isTecnico) {
-          [marcarBtn, bizumBtn, recordarBtn, wa, cancelarCobroBtn].filter(Boolean).forEach((b) => acts.appendChild(lockActionForRole(b)));
-          acts.appendChild(roleLockedNote());
+          const bloqueados = [seDebe && marcarBtn, bizumBtn, recordarBtn, seDebe && wa, cancelarCobroBtn].filter(Boolean);
+          bloqueados.forEach((b) => acts.appendChild(lockActionForRole(b)));
+          if (bloqueados.length) acts.appendChild(roleLockedNote());
           if (payLink) acts.appendChild(payLink);
         } else {
           // SCRUM-1804 · «¿Cómo lo has cobrado?» encima de las acciones, solo con línea al 10 %, con la
           // pieza común (`selectorMetodoCobro.js`, opciones servidas). Sin opciones servidas devuelve
           // `null` y la fila queda como hoy (el servidor sigue exigiendo el medio).
-          if (conIvaAlDiez && typeof window.pintarSelectorMetodo === 'function') {
+          if (conIvaAlDiez && seDebe && typeof window.pintarSelectorMetodo === 'function') {
             const zonaMetodo = document.createElement('div');
             zonaMetodo.className = 'job-doc-row__aviso';
             acts.parentNode.insertBefore(zonaMetodo, acts);
@@ -3423,15 +3427,15 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
           }
           // SCRUM-1832 · la fecha de cobro, debajo del método si lo hay (mismo orden que la ficha de
           // factura) y en toda factura pendiente: no depende del IVA. Textos: `COPY_FECHA_DE_COBRO`.
-          if (String(inv.status).toLowerCase() === 'pending' && typeof window.pintarFechaDeCobro === 'function') {
+          if (seDebe && String(inv.status).toLowerCase() === 'pending' && typeof window.pintarFechaDeCobro === 'function') {
             const zonaFecha = document.createElement('div');
             zonaFecha.className = 'job-doc-row__aviso';
             acts.parentNode.insertBefore(zonaFecha, acts);
             inpFechaCobro = window.pintarFechaDeCobro(zonaFecha, { id: 'fecha-cobro-inv-' + inv.id });
           }
-          acts.appendChild(marcarBtn);
+          if (seDebe) acts.appendChild(marcarBtn);
           if (bizumBtn) acts.appendChild(bizumBtn);
-          addSecondary(acts, [recordarBtn, wa, payLink, cancelarCobroBtn]);
+          addSecondary(acts, [recordarBtn, seDebe ? wa : null, payLink, cancelarCobroBtn]);
         }
       }
   });

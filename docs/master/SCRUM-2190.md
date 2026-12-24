@@ -219,3 +219,29 @@ control: en la rectificada quedan «Recordar pago», «Reenviar por WhatsApp» y
 | Rectificada por el total: sin «Enlace de pago» | `tests/scrum2190g-sin-enlace-de-pago-en-la-rectificada.test.mjs`, caso 1 |
 | Sin el campo, como hoy | la misma prueba, caso 2 |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-2190h · S2 · el trabajo ya no ofrece cobrar una factura rectificada por el total
+
+**Medido contra:** `origin/main` = `09c4b48c0d10a02a88a134f3f564f28f2e892329` · 2026-12-24T07:01:41Z (hora de GitHub).
+
+A9: sin fallo que generalice — es la mitad de pantalla que quedaba de la 2190g.
+
+Mutaciones: catálogo → `tests/scrum2190h-la-rectificada-ya-no-se-cobra.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué cambia.** Si el servidor dice que una rectificativa se llevó el importe entero (`rectificadaPorElTotal`), la fila de esa
+factura en `public/dashboard/js/jobDetailView.js` deja de ofrecer «Marcar como PAGADA», «Recordar pago» y «Reenviar por
+WhatsApp», y ya no pregunta cómo ni cuándo se cobró. Se quedan «Cancelar cobro» y «Confirmar Bizum recibido». El botón
+principal (`public/dashboard/js/jobNextAction.js`) tampoco propone recordarla. Sin textos nuevos. Decidido por el
+orquestador, no por Luis (SCRUM-2190 c.24806).
+
+**De qué depende.** La ficha del trabajo ya recibe el campo. La lista de Trabajos no, hasta la 2190j de la S1: mientras, su
+botón principal sigue como estaba.
+
+| aceptación | dónde se ve |
+|---|---|
+| Fuera las tres acciones; se quedan las dos | `tests/scrum2190h-la-rectificada-ya-no-se-cobra.test.mjs`, casos 1 a 3 |
+| El botón principal no la recuerda | la misma prueba, caso 4 |
+| En la lista de Trabajos | NO HECHO → al servirse la 2190j (S1) |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
