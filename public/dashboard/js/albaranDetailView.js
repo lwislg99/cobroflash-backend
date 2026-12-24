@@ -212,13 +212,13 @@ const ROTULOS_ALBARAN = {
   btnConvertirFactura: 'Facturar con el presupuesto',
   btnFirmarAqui: 'Firmar aquí mismo', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
   btnVerTrabajo: 'Ver trabajo', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
-  // SCRUM-302 · APROBADO por el fundador el 5-ago-2026: es la palabra del ticket y la que usa
+  // SCRUM-302 · APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24610): es la palabra del ticket y la que usa
   // todo el mundo en un menu de desbordamiento. Describe lo que hace sin adornarlo.
   btnDuplicar: 'Duplicar',
   // Reutilizados letra por letra de la fila del Trabajo (jobDetailView.js), de donde se mudan
   btnEmitir: 'Emitir', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
   btnEnviarFirmar: 'Enviar para firmar', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
-  // SCRUM-302 · APROBADO por el fundador el 6-ago-2026: VERBO, como sus dos vecinos de la barra.
+  // SCRUM-302 · APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24610): VERBO, como sus dos vecinos de la barra.
   // «PDF» a secas venía de una fila estrecha y aquí parecía una etiqueta de formato perdida entre
   // dos acciones.
   btnPdf: 'Descargar PDF',
