@@ -126,7 +126,7 @@ const ONCE = [
     ],
     master: { ancla: /\*\*FiscalPlazoEstado\.estado:\*\* `/, lista: /\*\*FiscalPlazoEstado\.estado:\*\* `([^`]+)`/ } },
   { campo: 'ConexionIa.estado',
-    // SCRUM-2151 · la Parte L no lo nombra todavía: sale ESTADO_SIN_MAQUINA_EN_EL_MASTER, como VfSubmission.status.
+    // SCRUM-2151 · la Parte L lo nombra desde el 24-dic-2026 (SCRUM-2170), en la misma línea que Merchant.status.
     fuentes: [
       { tipo: 'prisma', delegado: 'conexionIa' },
       { tipo: 'fabrica', fichero: 'src/core/conexiones/almacenEnBase.ts', funcion: 'columnas', propiedad: 'estado' },
