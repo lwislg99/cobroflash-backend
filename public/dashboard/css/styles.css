@@ -8669,3 +8669,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .pcobro-importe { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 .pcobro-porcentaje { color: var(--muted); font-variant-numeric: tabular-nums; }
 /* fin SCRUM-1637q · api */
+
+/* SCRUM-1637q · El armazón: aviso de pago y rol: lo que `app.js` llevaba en `style="…"`, con los mismos valores. */
+#pastdue-portal { border: 1px solid #fecaca; background: #fff; color: #991b1b; border-radius: 999px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+.topbar-rol { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--neutral-100); color: var(--neutral-500); margin-right: 8px; }
+/* fin SCRUM-1637q · app */
