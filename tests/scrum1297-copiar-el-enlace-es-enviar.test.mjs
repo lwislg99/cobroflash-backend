@@ -33,14 +33,14 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'src/modules/quotes/domain/entregaPorEnlace.ts',
-    de: "meta: metaDeEntrega(quote.id, 'enlace'),",
-    a: "meta: metaDeEntrega(quote.id, 'whatsapp'),",
+    de: "meta: { quoteId: quote.id, canal: 'enlace' },",
+    a: "meta: { quoteId: quote.id, canal: 'whatsapp' },",
     cae: 'SCRUM-1297 · ② 🔴 entregado solo por enlace: el recordatorio NO le escribe, ni a las 25 h ni a los 30 días',
   },
   {
     fichero: 'src/modules/quotes/domain/entregaPorEnlace.ts',
-    de: "meta: metaDeEntrega(quote.id, 'enlace'),\n      },\n    });",
-    a: "meta: metaDeEntrega(quote.id, 'enlace'),\n      },\n    }).catch(() => undefined);",
+    de: "meta: { quoteId: quote.id, canal: 'enlace' },\n      },\n    });",
+    a: "meta: { quoteId: quote.id, canal: 'enlace' },\n      },\n    }).catch(() => undefined);",
     cae: 'SCRUM-1297 · ① 🔴 si la línea no se puede escribir, contesta error y el presupuesto sigue en borrador',
   },
   {

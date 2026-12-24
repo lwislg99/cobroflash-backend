@@ -11,7 +11,7 @@ import { numeroVisibleDelPresupuesto } from './revision';
 
 export type CanalDeEntrega = 'whatsapp' | 'email' | 'enlace';
 
-/** El `meta` de una línea `quote_sent`. Lo escriben los tres canales; lo lee solo este fichero. */
+/** El `meta` de una línea `quote_sent`. WhatsApp y correo lo escriben con esto; el enlace, a mano y con la misma forma, aquí abajo. */
 export function metaDeEntrega(quoteId: number, canal: CanalDeEntrega) {
   return { quoteId, canal };
 }
@@ -44,7 +44,7 @@ export async function entregarPorEnlace(quote: PresupuestoParaEntregar): Promise
         customerId: quote.customerId,
         type: 'quote_sent',
         title: `${documento}: enlace copiado para enviárselo al cliente`,
-        meta: metaDeEntrega(quote.id, 'enlace'),
+        meta: { quoteId: quote.id, canal: 'enlace' },
       },
     });
     return true;
