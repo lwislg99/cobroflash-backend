@@ -179,3 +179,31 @@ cuenta también la fila de títulos: es de S1.
 | El repetido sale una vez | `tests/scrum2185b-pantalla-actualizar-precios.test.mjs`, caso SCRUM-2185c |
 | El recuento cuenta solo productos | NO HECHO → S1 |
 | Visto en yaqu.app | NO HECHO → al servirse, S3 |
+
+# SCRUM-2185e · El recuento de una tarifa no cuenta la fila de títulos
+
+**Medido contra:** `origin/main` = `c560a8d5783f8f25631a1210b6ee0e5e29cf3d6c` · 2026-12-24T05:12:42Z
+
+A9: comprobación → `tests/scrum2050-importar-tarifa.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2050-importar-tarifa.test.mjs`
+Mutaciones: catálogo → `tests/scrum2185b-pantalla-actualizar-precios.test.mjs`
+
+**Skill UI:** no cargada · solo cambia un número que ya se enseñaba; ni texto, ni estilo, ni componente nuevos
+
+Es el punto 1 de SCRUM-2185c: «Entraron 8 filas» con 7 productos en el archivo (S3, comentario 24556). La fila de títulos
+(o las dos, si van en dos filas) sigue en `filas` con su motivo, pero ya no suma en «Entraron» ni en «ignoradas»: ni en la
+vista previa, ni en el resultado, ni en el apunte de la importación. Vale para productos y para proveedores, que comparten motor.
+
+- La pantalla rehacía el recuento por su cuenta y sacaba de él el tope de «Fila de los títulos». Las dos cosas van aquí: sin
+  la segunda, en un archivo corto no se podría elegir la última fila.
+- Cambian de cifra las pruebas que fijaban la cuenta de antes (una menos en «entrada» y en «ignoradas»). Siguen exigiendo la
+  cifra exacta.
+- **No cambia:** la importación de clientes tiene su propio motor y sigue contando su fila de títulos. La lista de motivos del
+  resultado sigue diciendo la fila de títulos aparte.
+
+| aceptación | dónde se ve |
+|---|---|
+| El recuento cuenta solo productos | `tests/scrum2050-importar-tarifa.test.mjs`, caso SCRUM-2185e |
+| La vista previa y el resultado dicen lo mismo | `tests/scrum2185b-pantalla-actualizar-precios.test.mjs`, caso ② |
+| Visto en yaqu.app | NO HECHO → al servirse, S3 |

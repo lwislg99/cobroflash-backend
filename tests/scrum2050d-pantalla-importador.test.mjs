@@ -253,7 +253,7 @@ test('SCRUM-2050d · ② «PVP»: primero la pregunta, sin recuento; con las dos
     ['Grifo monomando', 10.33],
     ['Latiguillo 30 cm', 3],
   ]);
-  assert.equal(texto(body.querySelector('#imp-recuento-final')), 'Entraron 4 filas → creados 2 · rechazadas 0 · ignoradas 2');
+  assert.equal(texto(body.querySelector('#imp-recuento-final')), 'Entraron 3 filas → creados 2 · rechazadas 0 · ignoradas 1');
   assert.equal(b.recargas(), 1, '🔴 la lista de debajo no se recarga');
 });
 
