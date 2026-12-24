@@ -39,3 +39,26 @@ De los 35 avisos abiertos el 24-dic quedarían 25, 7 de ellos altos. Es la cuent
 |---|---|
 | Ningún crítico ni alto alcanzable | NO HECHO: zod sigue alcanzable, y nodemailer lo sería sin Resend |
 | Cada aviso justificado | «Qué queda en el ticket», arriba |
+
+## SCRUM-2036c · nodemailer, de 7.0.13 a 10.6.11 (S5, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `27175ddd25e8f0c4965f72e226310efeca677033` · 2026-12-24T08:26:11Z
+
+⛔ **Preparado en local. Sin empujar:** es una dependencia, y espera la frase escrita del fundador.
+
+**Qué cambia.** Un solo paquete en el lock. No entra ni sale ninguno. `package.json` lo fija en 10.6.11 exacta, la última de la
+10 (publicada el 22-dic-2026; la 11 es otro salto mayor). Cierra los 20 avisos que le quedaban, 4 de ellos altos.
+
+**Qué se rompe.** El build, y solo por tipos: la 10 trae los suyos y ya no hay `nodemailer.Transporter`. En `email.service.ts` se
+importa `Transporter` a secas; el JavaScript que sale es idéntico. `@types/nodemailer` deja de hacer falta: no se quita aquí.
+
+**Cambios incompatibles de sus tres saltos, y si nos tocan:**
+- 8.0: el error `NoAuth` pasa a `ENOAUTH`. No lo miramos en ningún sitio.
+- 9.0: comprueba el certificado al descargar un adjunto por su dirección, al pedir permisos OAuth2 y al pasar por un proxy. Nuestros
+  adjuntos van dentro del mensaje, no por dirección.
+- 10.0: pide Node 20 o más. El CI usa la 24.
+
+**Pruebas:** `npm ci` y build en verde. 72 ficheros de test que nombran el correo: 724 pruebas, 712 bien, 0 fallos y 12 saltadas. Un correo
+con PDF adjunto generado en memoria, sin enviarlo: destinatarios, asunto con eñes y adjunto idéntico. No se ha probado un envío por SMTP real.
+
+A9: sin fallo que generalice — subida de una dependencia
