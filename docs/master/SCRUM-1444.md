@@ -389,3 +389,18 @@ Prueba: `tests/scrum1444i-numero-con-revision-en-el-trabajo.test.mjs`, 3 casos. 
 Mutaciones: catálogo → `tests/scrum1444i-numero-con-revision-en-el-trabajo.test.mjs`
 
 **No hecho:** el título de la ficha del presupuesto (`quotesDetailView.js`) sigue leyendo `quote.number`. No se ha visto en yaqu.app.
+
+## SCRUM-1444j · La ficha del presupuesto se titula con su revisión
+
+**Medido contra:** `origin/main` = `efe204a9bfdbf9ff62151bedb1d34e12814d73ee` · 2026-12-24T07:49:49Z
+**Skill UI:** cargada
+A9: sin fallo que generalice — es el resto que 1444i dejó escrito en su «No hecho»
+
+La ficha de la revisión 12.1 (`quotesDetailView.js`) se titulaba «Presupuesto #12», en la cabecera y en el título de la vista. Ahora usa `numeroVisible`, que `GET /admin/quotes/:id` ya mandaba; sin él, el número de siempre. La palabra sigue saliendo del locale.
+
+Prueba: `tests/scrum1444j-titulo-del-presupuesto-con-revision.test.mjs`, 3 casos; los dos de la revisión, rojos antes.
+Mutaciones: catálogo → `tests/scrum1444j-titulo-del-presupuesto-con-revision.test.mjs`
+
+Al duplicar una revisión, el nombre que llega al editor es «Copia de #12.1» (antes, «Copia de #12»).
+
+**No hecho:** no se ha visto en yaqu.app.
