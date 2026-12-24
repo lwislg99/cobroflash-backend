@@ -50,7 +50,7 @@ const RELLENAR = new Function('nuevo', 'modo', `
 const MEDIR = new Function(`
   var vw = document.documentElement.clientWidth, vh = window.innerHeight, m = document.querySelector('.qq-modal');
   var caja = function (s) { var e = m.querySelector(s); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
-  var tel = caja('#qq-customer-phone'), enviar = caja('#qq-send'), tot = caja('#qq-totales'), elPie = m.querySelector('#qq-send').parentElement, pie = elPie.getBoundingClientRect();
+  var tel = caja('#qq-customer-phone'), enviar = caja('#qq-send'), tot = caja('#qq-totales'), elPie = m.querySelector('#qq-alert').parentElement, pie = elPie.getBoundingClientRect();
   // «Se ve» es que en el centro de cada cifra esté la cifra, y no los botones encima.
   var seVe = ['#qq-total-base', '#qq-total-iva', '#qq-total-amount'].map(function (s) { var r = caja(s); if (!r) return false;
     if (r.top < 0 || r.bottom > vh) return false; var e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && e.id === s.slice(1); });
