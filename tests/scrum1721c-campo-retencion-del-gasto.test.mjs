@@ -245,7 +245,7 @@ test('SCRUM-1721g · al editar: avisa si el gasto guardado no tiene proveedor; s
   const cargando = await abrir(suyo, undefined, undefined, () => new Promise(() => {}));
   assert.equal(seVeElAviso(cargando), false, '🔴 avisa de que falta un proveedor que el gasto sí tiene');
   // Con la lista ya cargada no se mira aquí: este mini-DOM no lleva `<option selected>` al `.value` del
-  // desplegable. Lo mira en navegador scripts/capturas-1721d-borrador-y-aviso.mjs.
+  // desplegable. Lo mira en navegador docs/master/evidencias/SCRUM-1721/capturas-1721d-borrador-y-aviso.mjs.
 });
 
 test('SCRUM-1721g · lo que dice el aviso es lo que hace el borrador: con un «Sí» y sin proveedor, fuera de los dos modelos', () => {

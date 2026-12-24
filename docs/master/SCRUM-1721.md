@@ -166,7 +166,7 @@ Mutaciones: catálogo → `tests/scrum1721c-campo-retencion-del-gasto.test.mjs`
 ## Medido (1721d y 1721g)
 
 - `scrum1721c`: 15 casos en verde, 11 mutantes, 11 caen. `scrum1721d`: 7 casos en verde, 8 mutantes, 8 caen.
-- En navegador, a 390 y 1280, con `scripts/capturas-1721d-borrador-y-aviso.mjs`: 10 estados por ancho, sin desborde. El aviso con la lista ya cargada solo se mira ahí: el mini-DOM no lleva `<option selected>` al valor.
+- En navegador, a 390 y 1280, con `docs/master/evidencias/SCRUM-1721/capturas-1721d-borrador-y-aviso.mjs`: 10 estados por ancho, sin desborde. El aviso con la lista ya cargada solo se mira ahí: el mini-DOM no lleva `<option selected>` al valor.
 
 ## Falta
 

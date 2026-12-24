@@ -1,18 +1,18 @@
-// scripts/capturas-1721d-borrador-y-aviso.mjs — SCRUM-1721d y 1721g · el borrador 111/115 y el aviso del gasto sin proveedor
+// docs/master/evidencias/SCRUM-1721/capturas-1721d-borrador-y-aviso.mjs — SCRUM-1721d y 1721g · el borrador 111/115 y el aviso del gasto sin proveedor
 //
 // Panel de verdad con datos inventados, a 390 y 1280: ni red ni base. Lo que contesta `/admin/retenciones` lo
 // calcula el borrador compilado (`dist/`). Además de fotografiar, comprueba en navegador lo que el mini-DOM de
 // la suite no lleva: el aviso con la lista de proveedores ya cargada, en un gasto guardado con el suyo.
-//   npm run build && node scripts/capturas-1721d-borrador-y-aviso.mjs <carpeta de salida>
+//   npm run build && node docs/master/evidencias/SCRUM-1721/capturas-1721d-borrador-y-aviso.mjs <carpeta de salida>
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
-import { servirListas, abrirNavegador, abrirVista } from './_banco-lista.mjs';
-import { opcionesDeRetencionPracticada } from '../dist/modules/expenses/domain/retencionPracticadaEntrada.js';
-import { construirBorradorRetenciones } from '../dist/modules/fiscal/retenciones/retencionesPracticadas.js';
+import { servirListas, abrirNavegador, abrirVista } from '../../../../scripts/_banco-lista.mjs';
+import { opcionesDeRetencionPracticada } from '../../../../dist/modules/expenses/domain/retencionPracticadaEntrada.js';
+import { construirBorradorRetenciones } from '../../../../dist/modules/fiscal/retenciones/retencionesPracticadas.js';
 
-const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const SALIDA = process.argv[2];
 if (!SALIDA) { console.error('Falta la carpeta de salida.'); process.exit(2); }
 fs.mkdirSync(SALIDA, { recursive: true });
