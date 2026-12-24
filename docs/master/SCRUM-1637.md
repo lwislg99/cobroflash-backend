@@ -309,3 +309,20 @@ para calcular esto». La clase nueva lleva el id de la vista para ganarle.
 `scrum1773`: 351 → 235. `reportsView.js` sale de la tabla.
 
 Mutaciones: catálogo → tests/scrum1637m-informes-resto-sin-estilos.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637n · «Descargar datos» y Productos, sin estilos en línea
+
+**Medido contra:** `origin/main` = `35d61f6e2e0418a56701fe23302a2d0c1fc1d445` · 2026-12-24T15:48:28Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637n-descargas-y-productos-sin-estilos.test.mjs`
+
+Los 32 `style="…"` de `exportView.js` y los 21 de `productsView.js` pasan a clases `.desc-*` y `.prod-*` de `styles.css`, con los
+mismos valores. No cambia nada en pantalla ni en los textos.
+
+Medido con `banco-local-sin-estilos.mjs`, que ahora monta también Descargas (con y sin el paquete del trimestre) y Productos (con datos,
+vacío, elegir oficio y editar): 31 estados a 390, 768 y 1280 (`medida-1637n-390-768-1280.json`), 93 pasadas, 0 píxeles y 0 estilos
+distintos, 0 ciegas. Control sembrado con cuatro cambios de 1 px (`control-1637n-sembrado-1280.json`): 5 de 6 estados dan diferencias.
+
+`scrum1773`: 235 → 182. Los dos ficheros salen de la tabla.
+
+Mutaciones: catálogo → tests/scrum1637n-descargas-y-productos-sin-estilos.test.mjs
