@@ -27,7 +27,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'src/modules/system/quoteAdmin.ts',
-    de: 'importeProximaFactura: importeDeLaProximaFactura(quote, (quote.Invoice || []).length, planView.nextStage),',
+    de: 'importeProximaFactura: importeDeLaProximaFactura(quote, valen.length, planView.nextStage),',
     a: 'importeProximaFactura: Number(quote.total),',
     cae: 'SCRUM-2163 · sin tramos, con el total guardado desfasado',
   },
