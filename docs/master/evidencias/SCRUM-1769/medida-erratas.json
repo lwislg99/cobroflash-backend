@@ -1,0 +1,392 @@
+{
+ "cuando": "2026-12-24T09:51:15.240Z",
+ "servidas": 111,
+ "abortadas": [
+  "POST /admin/entorno"
+ ],
+ "errores": [],
+ "trabajo": [
+  {
+   "campo": "Qué hay que hacer",
+   "escrito": "aberia en la caldera q no calienta i pierde agua",
+   "status": 201,
+   "cerrado": true,
+   "aviso": "",
+   "igual": true,
+   "guardado": "aberia en la caldera q no calienta i pierde agua"
+  },
+  {
+   "campo": "Qué hay que hacer",
+   "escrito": "ARREGLAR grifo COZINA, ablar con el portero",
+   "status": 201,
+   "cerrado": true,
+   "aviso": "",
+   "igual": true,
+   "guardado": "ARREGLAR grifo COZINA, ablar con el portero"
+  },
+  {
+   "campo": "Qué hay que hacer",
+   "escrito": "ir el jueves 8 a las 9 y media, tlf 600 12 34 56 (la muger)",
+   "status": 201,
+   "cerrado": true,
+   "aviso": "",
+   "igual": true,
+   "guardado": "ir el jueves 8 a las 9 y media, tlf 600 12 34 56 (la muger)"
+  },
+  {
+   "campo": "Qué hay que hacer",
+   "escrito": "pasar 32/13/26 o cuando pueda!!! tel. +34-600.123.456",
+   "status": 201,
+   "cerrado": true,
+   "aviso": "",
+   "igual": true,
+   "guardado": "pasar 32/13/26 o cuando pueda!!! tel. +34-600.123.456"
+  },
+  {
+   "campo": "Qué hay que hacer",
+   "escrito": "tubo de 3/4\" <roto> & \"goteando\" \\ 100% 🔧",
+   "status": 201,
+   "cerrado": true,
+   "aviso": "",
+   "igual": true,
+   "guardado": "tubo de 3/4\" <roto> & \"goteando\" \\ 100% 🔧"
+  },
+  {
+   "campo": "Qué hay que hacer",
+   "escrito": "linea uno\nlinea dos sin tilde\n\n- vañera",
+   "status": 201,
+   "cerrado": true,
+   "aviso": "",
+   "igual": true,
+   "guardado": "linea uno\nlinea dos sin tilde\n\n- vañera"
+  },
+  {
+   "campo": "Dirección de la obra",
+   "escrito": "c/ mallor 14 3ºB alcala de enares",
+   "status": 201,
+   "cerrado": true,
+   "aviso": "",
+   "igual": true,
+   "guardado": "c/ mallor 14 3ºB alcala de enares"
+  },
+  {
+   "campo": "Dirección de la obra",
+   "escrito": "AVDA. D LA CONSTITUSION nº12, bajo dcha.",
+   "status": 201,
+   "cerrado": true,
+   "aviso": "",
+   "igual": true,
+   "guardado": "AVDA. D LA CONSTITUSION nº12, bajo dcha."
+  },
+  {
+   "campo": "Dirección de la obra",
+   "escrito": "al lao del var de paco",
+   "status": 201,
+   "cerrado": true,
+   "aviso": "",
+   "igual": true,
+   "guardado": "al lao del var de paco"
+  }
+ ],
+ "cliente": [
+  {
+   "campo": "Nombre",
+   "escrito": "jose peres nuñes",
+   "enCampo": "jose peres nuñes",
+   "status": 201,
+   "nativo": "",
+   "guardado": "jose peres nuñes",
+   "avisos": [],
+   "elegido": "jose peres nuñes"
+  },
+  {
+   "campo": "Nombre",
+   "escrito": "MARI carmen (la del 3º)",
+   "enCampo": "MARI carmen (la del 3º)",
+   "status": 201,
+   "nativo": "",
+   "guardado": "MARI carmen (la del 3º)",
+   "avisos": [],
+   "elegido": "MARI carmen (la del 3º)"
+  },
+  {
+   "campo": "Teléfono",
+   "escrito": "600 12 34 56",
+   "enCampo": "600123456",
+   "status": 201,
+   "nativo": "",
+   "guardado": "34600123456",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Teléfono",
+   "escrito": "+34 600 123 456",
+   "enCampo": "+34600123456",
+   "status": 201,
+   "nativo": "",
+   "guardado": "34600123456",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Teléfono",
+   "escrito": "0034600123456",
+   "enCampo": "0034600123456",
+   "status": 201,
+   "nativo": "",
+   "guardado": "34600123456",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Teléfono",
+   "escrito": "600-12-34-56",
+   "enCampo": "600-12-34-56",
+   "status": 201,
+   "nativo": "",
+   "guardado": "34600123456",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Teléfono",
+   "escrito": "600.12.34.56",
+   "enCampo": "600.12.34.56",
+   "status": 201,
+   "nativo": "",
+   "guardado": "34600.12.34.56",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Teléfono",
+   "escrito": "600123456 (la mujer)",
+   "enCampo": "600123456(lamujer)",
+   "status": 201,
+   "nativo": "",
+   "guardado": "34600123456(lamujer)",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Teléfono",
+   "escrito": "60012345",
+   "enCampo": "60012345",
+   "status": 201,
+   "nativo": "",
+   "guardado": "3460012345",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Teléfono",
+   "escrito": "12",
+   "enCampo": "12",
+   "status": 400,
+   "error": "phone:too_small",
+   "nativo": "",
+   "avisos": [
+    "Revisa el teléfono: le faltan cifras."
+   ],
+   "elegido": "Selecciona un cliente…"
+  },
+  {
+   "campo": "Móvil",
+   "escrito": "600.12.34.56",
+   "enCampo": "600.12.34.56",
+   "status": 201,
+   "nativo": "",
+   "guardado": "34600.12.34.56",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Móvil",
+   "escrito": "600/12/34/56",
+   "enCampo": "600/12/34/56",
+   "status": 201,
+   "nativo": "",
+   "guardado": "34600/12/34/56",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Email",
+   "escrito": " jose@gmail.com ",
+   "enCampo": "jose@gmail.com",
+   "status": 201,
+   "nativo": "",
+   "guardado": "jose@gmail.com",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Email",
+   "escrito": "Jose@GMAIL.com",
+   "enCampo": "Jose@GMAIL.com",
+   "status": 201,
+   "nativo": "",
+   "guardado": "Jose@GMAIL.com",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Email",
+   "escrito": "jose@gmail,com",
+   "enCampo": "jose@gmail,com",
+   "status": "no sale",
+   "nativo": "A part following '@' should not contain the symbol ','.",
+   "avisos": [],
+   "elegido": "Selecciona un cliente…"
+  },
+  {
+   "campo": "Email",
+   "escrito": "jose @gmail.com",
+   "enCampo": "jose @gmail.com",
+   "status": "no sale",
+   "nativo": "A part followed by '@' should not contain the symbol ' '.",
+   "avisos": [],
+   "elegido": "Selecciona un cliente…"
+  },
+  {
+   "campo": "Email",
+   "escrito": "jose@gmail",
+   "enCampo": "jose@gmail",
+   "status": 400,
+   "error": "email:invalid_format",
+   "nativo": "",
+   "avisos": [
+    "Revisa el email: no parece una dirección válida."
+   ],
+   "elegido": "Selecciona un cliente…"
+  },
+  {
+   "campo": "Email",
+   "escrito": "josé@gmail.com",
+   "enCampo": "josé@gmail.com",
+   "status": "no sale",
+   "nativo": "A part followed by '@' should not contain the symbol 'é'.",
+   "avisos": [],
+   "elegido": "Selecciona un cliente…"
+  },
+  {
+   "campo": "NIF/CIF",
+   "escrito": "12345678z",
+   "enCampo": "12345678z",
+   "status": 201,
+   "nativo": "",
+   "guardado": "12345678z",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "NIF/CIF",
+   "escrito": "12.345.678-Z",
+   "enCampo": "12.345.678-Z",
+   "status": 201,
+   "nativo": "",
+   "guardado": "12.345.678-Z",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "NIF/CIF",
+   "escrito": "12345678",
+   "enCampo": "12345678",
+   "status": 400,
+   "error": "taxId:custom",
+   "nativo": "",
+   "avisos": [
+    "No se ha podido guardar el cliente. Revisa los datos e inténtalo de nuevo."
+   ],
+   "elegido": "Selecciona un cliente…"
+  },
+  {
+   "campo": "NIF/CIF",
+   "escrito": "12345678A",
+   "enCampo": "12345678A",
+   "status": 400,
+   "error": "taxId:custom",
+   "nativo": "",
+   "avisos": [
+    "No se ha podido guardar el cliente. Revisa los datos e inténtalo de nuevo."
+   ],
+   "elegido": "Selecciona un cliente…"
+  },
+  {
+   "campo": "Descuento",
+   "escrito": "10,5",
+   "enCampo": "10.5",
+   "status": 201,
+   "nativo": "",
+   "guardado": 10.5,
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Descuento",
+   "escrito": "10%",
+   "enCampo": "10",
+   "status": 201,
+   "nativo": "",
+   "guardado": 10,
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  },
+  {
+   "campo": "Código postal",
+   "escrito": "28.801",
+   "enCampo": "28.801",
+   "status": 201,
+   "nativo": "",
+   "guardado": "28.801",
+   "avisos": [],
+   "elegido": "Cliente Banco"
+  }
+ ],
+ "buscar": [
+  {
+   "tecleado": "José",
+   "elegido": "José Pérez Núñez"
+  },
+  {
+   "tecleado": "Jose",
+   "elegido": "José Pérez Núñez"
+  },
+  {
+   "tecleado": "jose peres",
+   "elegido": "José Pérez Núñez"
+  },
+  {
+   "tecleado": "Naki",
+   "elegido": "Selecciona un cliente…"
+  },
+  {
+   "tecleado": "Perez",
+   "elegido": "Selecciona un cliente…"
+  },
+  {
+   "tecleado": "comunidad",
+   "elegido": "Comunidad Avenida"
+  }
+ ],
+ "corrector": [
+  {
+   "campo": "tn-direccion",
+   "spellcheck": true,
+   "lang": "es",
+   "autocapitalize": ""
+  },
+  {
+   "campo": "tn-descripcion",
+   "spellcheck": true,
+   "lang": "es",
+   "autocapitalize": ""
+  }
+ ],
+ "control": {
+  "sinCliente": "Elige un cliente.",
+  "mando": false
+ }
+}

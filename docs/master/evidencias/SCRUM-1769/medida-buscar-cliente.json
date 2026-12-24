@@ -1,0 +1,268 @@
+{
+ "cuando": "2026-12-24T10:36:31.940Z",
+ "errores": [],
+ "filas": [
+  {
+   "ancho": 1280,
+   "caso": "ninguno",
+   "bien": true,
+   "buscador": null,
+   "botones": [],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 390,
+   "caso": "ninguno",
+   "bien": true,
+   "buscador": null,
+   "botones": [],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 1280,
+   "caso": "pocos-sin-teclear",
+   "bien": true,
+   "buscador": 45,
+   "botones": [],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 390,
+   "caso": "pocos-sin-teclear",
+   "bien": true,
+   "buscador": 45,
+   "botones": [],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 390,
+   "caso": "pocos-perez",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    61
+   ],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 1280,
+   "caso": "pocos-perez",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    61
+   ],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 390,
+   "caso": "pocos-naki",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    52
+   ],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 1280,
+   "caso": "pocos-naki",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    52
+   ],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 390,
+   "caso": "pocos-perez-jose",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    61
+   ],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0,
+   "alElegir": "[\"901\",\"\",true,901]"
+  },
+  {
+   "ancho": 1280,
+   "caso": "pocos-perez-jose",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    61
+   ],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0,
+   "alElegir": "[\"901\",\"\",true,901]"
+  },
+  {
+   "ancho": 390,
+   "caso": "pocos-peres",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    61
+   ],
+   "nota": "No hay ningún «Peres». ¿Es alguno de estos?",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 390,
+   "caso": "pocos-nadie",
+   "bien": true,
+   "buscador": 45,
+   "botones": [],
+   "nota": "Sin resultados para tu búsqueda",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 1280,
+   "caso": "pocos-peres",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    61
+   ],
+   "nota": "No hay ningún «Peres». ¿Es alguno de estos?",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 390,
+   "caso": "pocos-nombre-largo",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    85
+   ],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 1280,
+   "caso": "pocos-nadie",
+   "bien": true,
+   "buscador": 45,
+   "botones": [],
+   "nota": "Sin resultados para tu búsqueda",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 390,
+   "caso": "mas-de-cien-perez",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    52,
+    52,
+    52,
+    52
+   ],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 390,
+   "caso": "mas-de-cien-peres",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    52,
+    52,
+    52,
+    52
+   ],
+   "nota": "No hay ningún «peres». ¿Es alguno de estos?",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 1280,
+   "caso": "pocos-nombre-largo",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    85
+   ],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 1280,
+   "caso": "mas-de-cien-perez",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    52,
+    52,
+    52,
+    52
+   ],
+   "nota": "",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  },
+  {
+   "ancho": 1280,
+   "caso": "mas-de-cien-peres",
+   "bien": true,
+   "buscador": 45,
+   "botones": [
+    52,
+    52,
+    52,
+    52
+   ],
+   "nota": "No hay ningún «peres». ¿Es alguno de estos?",
+   "elegido": "",
+   "segunda": "+ Nuevo cliente",
+   "desborda": 0
+  }
+ ]
+}

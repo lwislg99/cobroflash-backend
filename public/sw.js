@@ -76,6 +76,7 @@ const SHELL = [
   '/dashboard/js/textoDelDocumento.js', // SCRUM-593 (DOC-03)
   '/dashboard/js/cuerpoDelDocumentoSuelto.js', // SCRUM-600 (DOC-10)
   '/dashboard/js/buscadorDeClientes.js', // SCRUM-713
+  '/dashboard/js/clienteContado.js', // SCRUM-1769c
   '/dashboard/js/quotesView.js',
   '/dashboard/js/quotesDetailView.js',
   '/dashboard/js/switchTipoArticulo.js', // SCRUM-609 (CAT-01)
