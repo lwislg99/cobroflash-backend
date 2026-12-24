@@ -1,5 +1,5 @@
 // Genera UN papel con UNA imagen y dice cómo ha quedado (SCRUM-2196). Lo lanza `scrum2196-*` en otro proceso.
-// Uso: node tests/_pdf-en-proceso-aparte.mjs <presupuesto|albarán|parte> <logo|firma|foto> <imagen>
+// Uso: node tests/_pdf-en-proceso-aparte.mjs <presupuesto|factura|albarán|parte> <logo|firma|foto> <imagen>
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,6 +21,11 @@ const papeles = {
   presupuesto: async () => delDisco(await (await imp('modules/invoicing/infra/pdf/pdf.service.js')).generateQuotePdf({
     quoteId: 921960000 + (process.pid % 10000), quoteNumber: 1, revision: 0, merchant: { name: 'Taller', logoUrl }, customer: { name: 'Ana' },
     currency: 'EUR', total: '121', lines: [{ concept: 'Grifo', qty: 1, price: 100, tax: 0.21 }], country: 'ES', signatureData: firma, signedAt: firma ? AT : null,
+  })),
+  factura: async () => delDisco(await (await imp('modules/invoicing/infra/pdf/pdf.service.js')).generateInvoicePdf({
+    merchantId: 9901, number: `F-2196-${process.pid}`, type: 'F1', merchant: { name: 'Taller', logoUrl }, customer: { name: 'Ana' }, currency: 'EUR', total: '121',
+    qrData: '', // sin QR: la única imagen que puede llevar es el logo
+    createdAt: AT, zona: 'Europe/Madrid', lines: [{ concept: 'Grifo', qty: 1, price: 100, tax: 0.21 }], docFooterText: null, dueDate: null, payMethods: null,
   })),
   'albarán': async () => delDisco(await (await imp('modules/jobs/infra/albaranPdf.service.js')).generateAlbaranPdf({
     signatureData: firma, firmadoAt: firma ? AT : null, merchantId: 9901, numero: `ALB-2196-${process.pid}`, fecha: AT, emisionAt: AT, version: 1, modoValoracion: 'SIN_VALORAR',

@@ -41,6 +41,7 @@ import { leerClausulasDelMerchant } from './clausulas';
 import { zonaDelMerchant } from '../../../core/zonaDelMerchant'; // SCRUM-643 · SCRUM-1470
 import { getLocale } from '../../../core/i18n/locales';
 import { textoDeValidez } from './validez';
+import type { FotoDelPdf } from '../../invoicing/infra/pdf/hojaDeFotos'; // SCRUM-1999
 
 /** Todas las claves, obligatorias. Lo que hace que «se me olvidó una» no compile. */
 export type Completo<T> = { [K in keyof T]-?: T[K] };
@@ -90,6 +91,8 @@ export type FuentesDelPresupuesto = {
   quote: any;
   merchant: any;
   customer: any;
+  /** SCRUM-1999 · lo que devuelve `fotosParaElPdf`. OBLIGATORIO: la puerta que se olvide de leerlas no compila. */
+  fotos: FotoDelPdf[];
 };
 
 /**
@@ -180,5 +183,6 @@ export function paramsDePresupuestoParaPdf(f: FuentesDelPresupuesto): ParamsComp
     // qué hacer cuando falta). Ahora viaja ya resuelta; el documento la vuelve a pasar por
     // `zonaDelMerchant`, que sobre una zona resuelta devuelve la misma: el día impreso no cambia.
     zona: zonaDelMerchant(merchant),
+    fotos: f.fotos,
   };
 }

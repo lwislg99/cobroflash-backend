@@ -437,7 +437,16 @@ export function nuevaRevisionDe(
   for (const campo of REVISION_HEREDA) {
     if (campo in anterior) nueva[campo] = (anterior as Record<string, unknown>)[campo];
   }
+  // SCRUM-1999 · nace SIN fotos (no se copian), así que nace también sin la marca que las pide (c.24850).
+  if ('docFields' in nueva) nueva.docFields = sinLaMarcaDeFotos(nueva.docFields);
   return nueva;
+}
+
+/** Una copia sin la marca: la versión anterior conserva la suya. */
+function sinLaMarcaDeFotos(docFields: unknown): unknown {
+  if (!docFields || typeof docFields !== 'object' || !('fotos' in docFields)) return docFields;
+  const { fotos: _fotos, ...resto } = docFields as Record<string, unknown>;
+  return resto;
 }
 
 // ═════════════════════════════════════════════════════════════════════════════════════════
