@@ -23,6 +23,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/homeView.js', de: '<span class="activity-inicial">', a: '<span>', cae: 'SCRUM-1637e ③' },
   { fichero: 'public/dashboard/js/homeView.js', de: "b.addEventListener('click', () => window.renderAppView && renderAppView(b.dataset.ir))", a: 'b.dataset.ir', cae: 'SCRUM-1637e ④' },
   { fichero: 'public/dashboard/js/homeView.js', de: "tiers.style.display = mode === 'tiers' ? 'flex' : 'none';", a: "tiers.style.display = mode === 'tiers' ? '' : 'none';", cae: 'SCRUM-1637e ⑤' },
+  { fichero: 'public/dashboard/css/styles.css', de: '#top-grids { display: grid; grid-template-columns:', a: '#top-grids { grid-template-columns:', cae: 'SCRUM-1637e ①' },
 ];
 
 // Lo que decía el `style="…"` de cada sitio, medido en origin/main c3b199299 antes de quitarlo. Donde el color literal
