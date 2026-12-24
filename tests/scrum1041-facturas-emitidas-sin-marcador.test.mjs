@@ -151,10 +151,11 @@ test('SCRUM-1041 · los 5 avisos del libro pintan su texto EXACTO, y ninguno lle
 test('SCRUM-1041 · un libro que cuadra no pinta ninguno de los 5 avisos', async () => {
   const textos = await pintarLibro(LIBRO);
   assert.ok(textos.includes('F-1'), '🔴 CIEGO: la tabla no se ha pintado.');
-  for (const t of textos) {
-    assert.doesNotMatch(t, /ningún asiento|No se han podido leer|de este negocio|sin número|posterior al sello/,
-      '🔴 un aviso de excepción sale en un libro que cuadra.');
-  }
+  // Los mismos trozos que la prueba de arriba ve pintados cuando toca.
+  const trozos = ['ningún asiento', 'No se han podido leer', 'de este negocio', 'sin número', 'posterior al sello'];
+  for (const z of trozos) assert.ok(AVISOS.some((a) => a[2].includes(z)), `🔴 CIEGO: «${z}» no es de ningún aviso.`);
+  assert.deepEqual(textos.filter((t) => trozos.some((z) => t.includes(z))), [],
+    '🔴 un aviso de excepción sale en un libro que cuadra.');
 });
 
 test('SCRUM-1041 · libroRegistroView.js: CERO marcadores en sus literales', () => {

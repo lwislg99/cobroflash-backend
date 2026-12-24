@@ -91,6 +91,8 @@ modificación del camino).
 
 **Medido contra:** `origin/main` = `6eb2e05e91960d6db7714f80c53b55693961e0af` · 2026-12-24T04:05:04Z
 
+A9: comprobación → `tests/scrum1041-facturas-emitidas-sin-marcador.test.mjs`
+
 **Autorización:** el fundador, por escrito, el 24-dic-2026 a las 03:56:12Z (uuid
 `13b56050-1b28-4831-a0c4-6f0f18f0a9d3`): «sí a las tres: cambia los avisos del libro y su prueba […]».
 Textos de SCRUM-1041 c.24647, en `docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md`.
