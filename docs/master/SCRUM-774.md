@@ -142,3 +142,14 @@ las refs del momento, también las locales (y dos controles de `--controles` ya 
 Mutaciones: catálogo → `tests/scrum774c-los-censos-miden-una-foto.test.mjs`
 
 A9: sin fallo que generalice — defecto antiguo ya descrito en `_censo-alcanzabilidad.mjs`; aquí se cierra donde seguía.
+
+## SCRUM-774d · cara B: una cifra de una base compartida es una foto (24-dic-2026)
+
+**Tipo:** documentación. Decidido por el orquestador en SCRUM-774 c.24745, por delegación del fundador.
+
+La norma A2 gana un párrafo: una cifra sacada de desarrollo o de staging lleva fecha, hora y nombre de la base,
+y se vuelve a medir antes de compararla. Con esto quedan hechas las tres caras del ticket: A (árbol), B (base) y C (ramas).
+
+No cambia código ni pruebas.
+
+A9: sin fallo que generalice — es la norma que faltaba por escribir.

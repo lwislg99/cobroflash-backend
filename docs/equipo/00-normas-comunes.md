@@ -132,6 +132,9 @@ Dice en qué worktree y rama estás y si esa rama es la del ticket.
 rama el trabajo sin commitear de otra, sin romper ninguna regla,
 porque no la había (SCRUM-774).
 
+Una cifra sacada de una base de desarrollo o de staging es una foto: lleva fecha, hora y nombre
+de la base, y no se da por vigente ni se compara con otra sin volver a medir (SCRUM-774, cara B).
+
 ## A3 · Cómo se mide aquí
 
 - 🔴 **Un instrumento declara su POBLACIÓN, no sólo su resultado.**
