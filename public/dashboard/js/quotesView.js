@@ -147,8 +147,7 @@ function renderQuotesView(container, template, documentoSuelto) {
   function setAlert(type, msg) {
     alertBox.textContent = msg || "";
     alertBox.className = "alert";
-    if (type === "success") alertBox.classList.add("success");
-    if (type === "error") alertBox.classList.add("error");
+    if (['success', 'error', 'warning', 'info'].includes(type)) alertBox.classList.add(type);
     alertBox.style.display = (type || msg) ? "block" : "none";
   }
 
@@ -5787,7 +5786,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // sigue siendo verdad (la plantilla queda guardada sin plan de cobro) y es lo que más importa.
         // Esa firma era para CREAR; el comentario 19400 la extiende a sustituir y firma el de
         // «actualizada» de la línea siguiente.
-        if (paymentSelect.value === 'CUSTOM') setAlert('aviso', `Plantilla "${name}" guardada sin el plan de cobro. Los tramos de un plan personalizado no se guardan en las plantillas: al usarla, elige el cobro en el presupuesto.`);
+        if (paymentSelect.value === 'CUSTOM') setAlert('warning', `Plantilla "${name}" guardada sin el plan de cobro. Los tramos de un plan personalizado no se guardan en las plantillas: al usarla, elige el cobro en el presupuesto.`);
         else if (laQueYaTiene) setAlert('success', `Plantilla "${name}" actualizada.`);
         else setAlert('success', `Plantilla "${name}" guardada. Puedes usarla con el botón "📋 Usar plantilla".`);
       } catch {

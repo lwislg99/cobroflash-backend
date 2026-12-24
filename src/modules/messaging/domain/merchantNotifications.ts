@@ -154,7 +154,7 @@ export async function sendTechQuoteApprovedEmail(params: {
   merchantId: number;
   techEmail: string;
   techName: string;
-  quoteId: number;
+  quoteId: number | string; // el número que se lee, con su revisión: «12.1» (SCRUM-1444k)
   customerName: string;
   // SCRUM-1288c: llega el NÚMERO, no un texto ya hecho. Quien llamaba pasaba `toFixed(2)` y el correo
   // decía «1234.50 EUR»; ahora el formato lo pone aquí el formateador de la casa: «1.234,50 €».

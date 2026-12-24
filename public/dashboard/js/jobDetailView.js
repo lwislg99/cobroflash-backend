@@ -960,7 +960,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // La referencia del presupuesto de origen, si lo hay. Un Trabajo puede no tenerlo
   // (`Job.quoteId` es `Int?`), y por eso pasa por `unirCon` como una parte más: si falta, no
   // cuelga ningún separador.
-  const refPresupuesto = job.quote?.number != null ? `Presupuesto #${job.quote.number}` : '';
+  // SCRUM-1444i · el número lo manda HECHO el servidor, con su revisión y su almohadilla («#12.1»).
+  const numPresupuesto = job.quote?.numeroVisible || (job.quote?.number != null ? `#${job.quote.number}` : '');
+  const refPresupuesto = numPresupuesto ? `Presupuesto ${numPresupuesto}` : '';
 
   h2.textContent = nombreTrabajo || nombreCliente || 'Trabajo';
   // SCRUM-1672 · textos firmados en SCRUM-1656 c.21408 (tanda c.21405, entradas 1 y 2): la fecha
@@ -996,8 +998,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // «Qué falta para cobrar» y su aviso: una decisión de producto no vive en una vista (SCRUM-831).
   const dineroDeLaFicha = importesDeCobro(job);
   const referencia = dineroDeLaFicha.referencia;
-  const pendiente = Math.max(0, referencia - cobrado);
-  const pct = referencia > 0 ? Math.min(100, Math.round((cobrado / referencia) * 100)) : 0;
+  const pendiente = quedaPorCobrar(referencia, cobrado); // SCRUM-1451d: la misma resta que la lista (terminadoSinCobrar.js)
+  const pct = referencia > 0 ? (pendiente > 0 ? Math.min(100, Math.round((cobrado / referencia) * 100)) : 100) : 0;
   const cobroCls = cobroPillClass(job.estadoCobro);
   const jobMeta = jobStatusMeta(job.status); // SCRUM-31 (F1): estado del Trabajo, hoy invisible en el detalle
   const isTecnico = window.appUserRole === 'tecnico'; // SCRUM-89: veta de acciones de dinero (admin-only, 403 backend)
@@ -2228,7 +2230,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   };
   // SCRUM-85: payToken (Charge.receiptToken), NUNCA el chargeId — /pay/invoice ya no acepta el id.
   // SCRUM-1233h: sin token, `null` — la barra no ofrece copiar. Antes copiaba la portada.
-  const invWaFallback = (inv, payToken, onRetry) => {
+  const invWaFallback = (inv, payToken, onRetry, rechazo) => {
     const token = payToken || inv.payToken;
     statusBox.querySelectorAll('.wa-fallback-bar').forEach((b) => b.remove());
     statusBox.appendChild(waFallbackBar({
@@ -2238,6 +2240,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       // S2 · SCRUM-1907b · el correo de respaldo enseña a quién va antes de salir.
       confirmarCorreo: { que: 'factura', nombre: job.customer?.name, contacto: job.customer?.email },
       onRetry,
+      rechazo, // SCRUM-2190e
     }));
   };
 
@@ -3361,13 +3364,14 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
             }
           } catch (e) {
             setStatus('error', mensajeParaPersona(e, 'No se pudo enviar por WhatsApp.')); // SCRUM-1233l
-            invWaFallback(inv, e?.data?.pay_token, () => wa.click());
+            invWaFallback(inv, e?.data?.pay_token, () => wa.click(), e?.data);
             wa.disabled = false; wa.textContent = orig;
           }
         });
         // Enlace de pago público (ya existía; NO es acción de cobro). SCRUM-85: payToken, no chargeId.
         let payLink = null;
-        if (inv.payToken) {
+        // SCRUM-2190g: sin enlace si una rectificativa se llevó el importe entero (lo dice el servidor); su página ya no cobra.
+        if (inv.payToken && !inv.rectificadaPorElTotal) {
           payLink = document.createElement('a');
           payLink.className = 'btn-ghost btn-sm job-toolbar-btn-44';
           payLink.style.textDecoration = 'none';
@@ -3442,7 +3446,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     item.innerHTML =
       `<div class="job-doc-row__icon" aria-hidden="true">📝</div>` +
       `<div class="job-doc-row__body">` +
-        `<div class="job-doc-row__title">Presupuesto #${esc(job.quote.number)}</div>` +
+        `<div class="job-doc-row__title">Presupuesto ${esc(numPresupuesto)}</div>` +
         `<div class="job-doc-row__meta"><span>${esc(docDate(job.createdAt))}</span><span class="job-doc-row__amount">${fmtMoneyEs(job.quote.total, cur)}</span></div>` +
         `<div class="job-doc-row__actions"></div>` +
       `</div>`;

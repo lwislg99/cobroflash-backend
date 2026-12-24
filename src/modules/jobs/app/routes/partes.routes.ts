@@ -33,7 +33,8 @@ import { bloquearTrabajoParaHijo, TrabajoDesaparecidoError } from '../../domain/
 import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica'; // SCRUM-1994b
 import { cuentaDeGastosDelTrabajo, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-1994b
 import { randomUUID } from 'node:crypto';
-import { Router } from 'express';
+import { Router, type NextFunction, type Response } from 'express';
+import { firmaAdmisible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { prisma } from '../../../../core/db/prisma';
 import {
   BLOQUES_PARTE,
@@ -372,6 +373,54 @@ function paramsDeSello(parte: any, lineas: LineaParte[]) {
   };
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// SCRUM-307 (T2) · SE FIRMA LO QUE SE VIO.
+//
+// Al firmar se sella lo que hay en la fila EN ESE MOMENTO, y entre que se abre el parte y se firma
+// la oficina puede cambiarlo: el papel quedaba firmado con algo que el cliente no leyó.
+//
+// El servidor manda con el parte la HUELLA de su contenido; el móvil la devuelve con la firma, sin
+// calcular nada. Si ya no es la de la fila, no se firma: `409 parte_cambiado`.
+//
+// La huella es la MISMA cuenta que el sello (`computeParteContentHash`), así que cubre exactamente
+// lo que se sella: ni precios, ni fotos, ni tiempo. Se calcula siempre desde la fila, no desde
+// `contenidoHash`, para que valga igual antes y después de la primera firma.
+//
+// Sin huella —una pestaña de antes, o una firma que ya esperaba en un móvil— se firma como siempre.
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+function huellaDelParte(parte: any): string {
+  return computeParteContentHash(paramsDeSello(parte, Array.isArray(parte.lineas) ? parte.lineas : []), PARTE_CONTENIDO_VERSION_ACTUAL);
+}
+
+/** La que manda quien firma, o `null` si no manda ninguna. Lo que no sea un texto no casará con nada. */
+function huellaQueSeVio(huella: unknown): string | null {
+  return huella === undefined || huella === null ? null : String(huella);
+}
+
+/** El parte ya no es el que se vio: lo cambió alguien entre leerlo y firmarlo. */
+class ParteCambiadoError extends Error {}
+
+/**
+ * Comprobar la huella y firmar tienen que ser UNA cosa: entre leer la fila y escribir la firma cabe un
+ * guardado de la oficina. Por eso, con huella, se comprueba OTRA VEZ sobre la fila que devuelve la propia
+ * escritura: desde ahí está cerrada para los demás, y lo que se comprueba es lo que se ha firmado. Si no
+ * es lo que se vio, la transacción se deshace entera y no queda ni firma ni sello. El guardado que llegue
+ * mientras tanto espera, y al entrar encuentra el parte firmado (ver el `PATCH`).
+ */
+async function firmarLoQueSeVio(parte: any, huellaVista: string | null, escribir: (db: any) => Promise<any>): Promise<any> {
+  if (huellaVista === null) return escribir(prisma);
+  return prisma.$transaction(async (tx) => {
+    const firmado = await escribir(tx);
+    const esLoQueSeVio = firmado.customerId === parte.customerId
+      && huellaDelParte({ ...firmado, clienteNombre: parte.clienteNombre }) === huellaVista;
+    if (!esLoQueSeVio) throw new ParteCambiadoError();
+    return firmado;
+  });
+}
+
+/** Las veces que un guardado vuelve a empezar porque el parte cambió de estado mientras viajaba. */
+const REINTENTOS_DEL_GUARDADO = 3;
+
 // ── GET /admin/partes — los partes del merchant, los más recientes primero ───────────────
 //
 // 🔴 SCRUM-992 · El técnico recibe SOLO los partes de sus trabajos (los tres ejes) y ninguno suelto.
@@ -687,7 +736,7 @@ router.get('/:id', async (req: any, res) => {
         return null;
       });
     const [conAlbaran] = await conSuAlbaran(req, [found.parte]); // SCRUM-1695 · SCRUM-2141
-    return res.json({ ...serializeParteParaElTecnico(conAlbaran), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas, envioWhatsApp });
+    return res.json({ ...serializeParteParaElTecnico(conAlbaran), huella: huellaDelParte(found.parte), ...datosDeOficina(found.parte, req.userRole), ...datosDeAlbaran(conAlbaran), ...visita, queHayQueHacer, gastosDelTrabajo, fotos, tiempo, firmas, envioWhatsApp });
   } catch (err: any) {
     console.error('[GET /admin/partes/:id]', err?.message || err);
     return res.status(500).json({ error: 'internal_error' });
@@ -798,7 +847,7 @@ router.get('/:id/pdf', async (req: any, res) => {
 });
 
 // ── PATCH /admin/partes/:id — el contenido, SOLO mientras sea borrador ───────────────────
-router.patch('/:id', async (req: any, res) => {
+router.patch('/:id', async function editarParte(req: any, res: Response, _next?: NextFunction, intento = 0): Promise<any> {
   try {
     const found = await findParte(req);
     if (!found.ok) {
@@ -957,7 +1006,21 @@ router.patch('/:id', async (req: any, res) => {
 
     if (Object.keys(data).length === 0) return res.json(serializeParteParaElTecnico(parte));
 
-    const updated = await prisma.parteTrabajo.update({ where: { id: parte.id }, data });
+    // SCRUM-307 (T2) · se escribe SÓLO si el parte sigue en el estado en que se leyó: un guardado que
+    // empezó con el parte en borrador no puede acabar escribiendo sobre uno que acaban de firmar. Si no
+    // casa se vuelve a empezar, y con el estado nuevo deciden los candados de arriba.
+    let updated;
+    try {
+      updated = await prisma.parteTrabajo.update({ where: { id: parte.id, estado: parte.estado }, data });
+    } catch (e: any) {
+      if (e?.code !== 'P2025' || intento >= REINTENTOS_DEL_GUARDADO) throw e;
+      return editarParte(req, res, _next, intento + 1);
+    }
+    // La huella de lo que había y la de lo que queda SI NADIE MÁS HA TOCADO NADA: lo leído más lo
+    // guardado aquí, no la fila entera. Así el móvil sólo estrena huella si partía de la misma, y un
+    // cambio de la oficina que su pantalla no enseña no se le cuela en la firma.
+    const guardado = Object.fromEntries(Object.keys(data).map((c) => [c, (updated as any)[c]]));
+    const huellas = { huellaDeAntes: huellaDelParte(parte), huella: huellaDelParte({ ...parte, ...guardado }) };
     const [visto] = await conSuAlbaran(req, [updated]);
 
     // 🔴 QUIÉN PREGUNTA DECIDE QUÉ SE DEVUELVE, y la condición es el ROL, no lo que venga en el
@@ -969,8 +1032,8 @@ router.patch('/:id', async (req: any, res) => {
     // elige él.
     return res.json(
       seesAllJobs(req.userRole)
-        ? { ...serializeParteParaLaOficina(visto), ...datosDeAlbaran(visto) } // SCRUM-1695
-        : serializeParteParaElTecnico(updated),
+        ? { ...serializeParteParaLaOficina(visto), ...datosDeAlbaran(visto), ...huellas } // SCRUM-1695
+        : { ...serializeParteParaElTecnico(updated), ...huellas },
     );
   } catch (err: any) {
     console.error('[PATCH /admin/partes/:id]', err?.message || err);
@@ -1032,7 +1095,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     if (!sePuede.ok) return res.status(409).json({ error: 'parte_vacio', message: sePuede.motivo });
 
     const signatureData = String(req.body?.signatureData || '');
-    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData)) {
+    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData) || (signatureData.length <= FIRMA_MAX_CHARS && !firmaAdmisible(signatureData))) {
       return res
         .status(400)
         .json({ error: 'firma_invalida', message: 'La firma debe ser una imagen PNG o JPEG (data-URI base64).' });
@@ -1048,6 +1111,10 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     const nombre = exigirNombreFirmante(req.body?.firmadoTecnicoNombre);
     if (!nombre.ok) return res.status(400).json({ error: nombre.error, message: nombre.message });
 
+    // SCRUM-307 (T2) · con lo demás ya en regla: ¿es lo que tenía delante quien firma?
+    const huellaVista = huellaQueSeVio(req.body?.huella);
+    if (huellaVista !== null && huellaVista !== huellaDelParte(parte)) return res.status(409).json({ error: 'parte_cambiado' });
+
     // El sello, sólo si no lo había: v:2 sella CONTENIDO, así que firme quien firme primero la
     // huella es la misma. Recalcularla no la cambiaría, pero reescribirla haría pensar que sí.
     const contenidoHash = parte.contenidoHash
@@ -1061,7 +1128,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     // la firma del albarán en obra (SCRUM-1302k).
     let updated;
     try {
-    updated = await prisma.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaVista, (db) => db.parteTrabajo.update({
       where: { id: parte.id, firmadoTecnicoAt: null },
       data: {
         // El contenido se congela con la PRIMERA firma, sea de quien sea. Si firma el técnico
@@ -1074,8 +1141,9 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
         contenidoHash,
         contenidoVersion: parte.contenidoVersion ?? PARTE_CONTENIDO_VERSION_ACTUAL,
       },
-    });
+    }));
     } catch (e: any) {
+      if (e instanceof ParteCambiadoError) return res.status(409).json({ error: 'parte_cambiado' });
       if (e?.code !== 'P2025') throw e;
       const r = await respuestaTrasFirmaAjena(req, parte.id, puedeFirmarTecnico);
       return res.status(r.code).json(r.body);
@@ -1116,7 +1184,7 @@ router.post('/:id/firmar', async (req: any, res) => {
     if (!sePuede.ok) return res.status(409).json({ error: 'parte_vacio', message: sePuede.motivo });
 
     const signatureData = String(req.body?.signatureData || '');
-    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData)) {
+    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData) || (signatureData.length <= FIRMA_MAX_CHARS && !firmaAdmisible(signatureData))) {
       return res
         .status(400)
         .json({ error: 'firma_invalida', message: 'La firma debe ser una imagen PNG o JPEG (data-URI base64).' });
@@ -1137,6 +1205,10 @@ router.post('/:id/firmar', async (req: any, res) => {
     const nombre = exigirNombreFirmante(req.body?.firmadoPorNombre);
     if (!nombre.ok) return res.status(400).json({ error: nombre.error, message: nombre.message });
 
+    // SCRUM-307 (T2) · con lo demás ya en regla: ¿es lo que tenía delante quien firma?
+    const huellaVista = huellaQueSeVio(req.body?.huella);
+    if (huellaVista !== null && huellaVista !== huellaDelParte(parte)) return res.status(409).json({ error: 'parte_cambiado' });
+
     const firmadoAt = new Date();
     // 🔴 SCRUM-653 · EL SELLO YA NO LLEVA AL FIRMANTE (v:2). Con dos firmas, sellar la identidad
     // hacía que la huella dependiera de quién firmara primero — ver `contenidoCanonicoParte`.
@@ -1151,7 +1223,7 @@ router.post('/:id/firmar', async (req: any, res) => {
     // SCRUM-1302s: la ranura del cliente, leída vacía, va en el `where` (ver `/firmar-tecnico`).
     let updated;
     try {
-    updated = await prisma.parteTrabajo.update({
+    updated = await firmarLoQueSeVio(parte, huellaVista, (db) => db.parteTrabajo.update({
       where: { id: parte.id, firmadoAt: null },
       data: {
         // SCRUM-1226: sube, nunca baja — un parte `facturado` sigue facturado (precios cerrados).
@@ -1165,8 +1237,9 @@ router.post('/:id/firmar', async (req: any, res) => {
         contenidoHash,
         contenidoVersion: parte.contenidoVersion ?? PARTE_CONTENIDO_VERSION_ACTUAL,
       },
-    });
+    }));
     } catch (e: any) {
+      if (e instanceof ParteCambiadoError) return res.status(409).json({ error: 'parte_cambiado' });
       if (e?.code !== 'P2025') throw e;
       const r = await respuestaTrasFirmaAjena(req, parte.id, puedeFirmarCliente);
       return res.status(r.code).json(r.body);

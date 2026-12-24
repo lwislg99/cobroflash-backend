@@ -98,3 +98,58 @@ A2 ya está en la selección de arranque de `norma.mjs` (`IDS_ARRANQUE` de `scru
 párrafo llega a toda sesión en su `--arranque` sin más cambios.
 
 **Siguen sin tocar:** las caras B y C, y la ampliación de `guard-dangerous` (ya la hizo S5, arriba).
+
+## SCRUM-774c · los censos que leían refs sin foto fija (S5, 24-dic-2026)
+
+Los árboles de trabajo comparten refs: otra sesión hace `fetch` y las tuyas se mueven a media medida. Un censo que
+las lee dos veces publica un informe de dos árboles, y nada falla. La foto es `instantanea()` (SCRUM-753).
+
+**Criterio:** es CENSO sin foto si cuenta o clasifica una población de refs y, para un mismo informe, las lee más
+de una vez o las lee por su NOMBRE a los dos lados de un `fetch`. Población: los 10 que salen de buscar
+`for-each-ref|ls-remote` en `scripts/`. Quien use otra orden de git no está en esa lista.
+
+| script | ¿censo sin foto? | qué se hace |
+|---|---|---|
+| `censo-reparto.mjs` | sí | leía las entradas de main ANTES del `fetch` y firmaba con el sha de DESPUÉS → foto al principio |
+| `censo-tablero-vs-arbol.mjs` | sí | dos lecturas para población y filas (el 454/453), una más por ticket en el motor, y el `fetch` al final → una foto para todo |
+| `verificacion-s5/enlace-ticket-rama.mjs` | sí | leía `origin/main` por su nombre a los dos lados de congelarla → se congela antes. Las ramas vivas siguen saliendo de `ls-remote`, que es su autoridad |
+| `censo-regla-42.mjs` | es censo, y ya tiene foto | `leerRemoto()` (SCRUM-1539): una lectura y el sha de main en el mismo momento |
+| `_censo-reparto.mjs` | no lee refs | recibe el texto; solo se corrige su mensaje, que nombraba `ls-remote` |
+| `guard-rama-con-numero.mjs` | no lee refs | `ls-remote` sale solo en un comentario |
+| `publicar-juntas.mjs` | no es censo | lee dos refs en UNA orden para decidir una subida |
+| `_publicar-juntas.mjs` | no es censo | comprueba DESPUÉS de empujar: tiene que leer el remoto vivo |
+| `vigilante-de-despliegue.mjs` | no es censo | una ref, una vez; pregunta por el ahora |
+| `verificacion-s5/ramas-borrables.mjs` | no se toca | congela main, y relee el remoto justo antes de borrar a propósito: una foto ahí borraría un commit nuevo |
+
+De paso, mismo defecto: `abierto-con-trabajo-en-main.mjs` tenía la foto y no se la pasaba al motor, que releía las
+refs por ticket.
+
+**Prueba:** `tests/scrum774c-los-censos-miden-una-foto.test.mjs` MUEVE las refs en medio. Con el código de antes caen
+los cuatro casos; el del reparto, por lo que dice: firmaba con un commit cuyas entradas no había leído.
+
+**`scrum723` pierde cuatro excepciones**: tres de `HALLAZGOS_DECLARADOS` (`censo-reparto [ls-tree]` y `[rev-parse]`,
+`enlace-ticket-rama [log]`) y una de `INDIRECTAS_DECLARADAS` (`censo-tablero-vs-arbol`). Ya no leen o no nombran
+`origin/main` y el propio guard exige quitarlas. Lo autorizó el orquestador, no Luis, el 24-dic-2026: son
+permisos que dejan de hacer falta y el guard queda más estricto. Visto mordiendo: con `enlace-ticket-rama` leyendo
+otra vez `origin/main` en su `log`, `scrum723` cae.
+
+Límite: ese guard solo mira ficheros que llaman a git, y `censo-tablero-vs-arbol` ya no lo hace. Nombrar allí `origin/main` en una
+cadena suelta no lo tumba; volver a leerlo con git, sí. Las dos cosas, medidas.
+
+**Sin prueba propia:** el cambio de `enlace-ticket-rama` lo sujeta solo `scrum723`. Y su `git log --all` sigue leyendo
+las refs del momento, también las locales (y dos controles de `--controles` ya salían rojos en main, igual que ahora): es evidencia de commits sueltos, no decide qué rama está mergeada.
+
+Mutaciones: catálogo → `tests/scrum774c-los-censos-miden-una-foto.test.mjs`
+
+A9: sin fallo que generalice — defecto antiguo ya descrito en `_censo-alcanzabilidad.mjs`; aquí se cierra donde seguía.
+
+## SCRUM-774d · cara B: una cifra de una base compartida es una foto (24-dic-2026)
+
+**Tipo:** documentación. Decidido por el orquestador en SCRUM-774 c.24745, por delegación del fundador.
+
+La norma A2 gana un párrafo: una cifra sacada de desarrollo o de staging lleva fecha, hora y nombre de la base,
+y se vuelve a medir antes de compararla. Con esto quedan hechas las tres caras del ticket: A (árbol), B (base) y C (ramas).
+
+No cambia código ni pruebas.
+
+A9: sin fallo que generalice — es la norma que faltaba por escribir.

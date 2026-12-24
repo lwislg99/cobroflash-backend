@@ -1,0 +1,509 @@
+{
+ "390": {
+  "servidas": [
+   2166,
+   2166
+  ],
+  "abortadas": [
+   19,
+   19
+  ],
+  "errores": [],
+  "registroSW": [
+   [
+    "/sw.js"
+   ],
+   [
+    "/sw.js"
+   ]
+  ]
+ },
+ "cuando": "2026-12-24T11:26:53.289Z",
+ "filas": [
+  {
+   "ancho": 390,
+   "estado": "inicio-vacio",
+   "elementos": 289,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "81 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 80
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "80 → 0",
+   "forzadosDistintos": 126,
+   "forzadosMirados": 453
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-medio-lleno",
+   "elementos": 373,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "151 → 3",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 150
+    },
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 2
+    }
+   ],
+   "cspInicio": "150 → 2",
+   "forzadosDistintos": 28,
+   "forzadosMirados": 705
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-muy-lleno",
+   "elementos": 487,
+   "pixelesDistintos": "tamaño 390x4469 → 390x4470",
+   "estilosDistintos": 30,
+   "csp": "230 → 6",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 229
+    },
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    }
+   ],
+   "cspInicio": "229 → 5",
+   "forzadosDistintos": 82,
+   "forzadosMirados": 1047
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-operario",
+   "elementos": 281,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "60 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 59
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "59 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 429
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-operario-vacio",
+   "elementos": 178,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "16 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 15
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "15 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 120
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-sin-red",
+   "elementos": 195,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "15 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 14
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "14 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 171
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-error-de-yaqu",
+   "elementos": 195,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "15 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 14
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "14 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 171
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-cargando",
+   "elementos": 205,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "15 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 14
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "14 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 201
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-sin-negocio",
+   "elementos": 436,
+   "pixelesDistintos": "tamaño 390x3963 → 390x3964",
+   "estilosDistintos": 30,
+   "csp": "157 → 6",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 156
+    },
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    }
+   ],
+   "cspInicio": "156 → 5",
+   "forzadosDistintos": 54,
+   "forzadosMirados": 894
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-bloques-quitados-y-vueltos",
+   "elementos": 487,
+   "pixelesDistintos": "tamaño 390x4136 → 390x4137",
+   "estilosDistintos": 30,
+   "csp": "230 → 6",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 229
+    },
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    }
+   ],
+   "cspInicio": "229 → 5",
+   "forzadosDistintos": 82,
+   "forzadosMirados": 1047
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-personalizar",
+   "elementos": 513,
+   "pixelesDistintos": "tamaño 390x4273 → 390x4274",
+   "estilosDistintos": 30,
+   "csp": "250 → 6",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 249
+    },
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    }
+   ],
+   "cspInicio": "249 → 5",
+   "forzadosDistintos": 82,
+   "forzadosMirados": 1122
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido",
+   "elementos": 638,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "114 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 113
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "113 → 0",
+   "forzadosDistintos": 126,
+   "forzadosMirados": 1497
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-tres-opciones",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "104 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 103
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "103 → 0",
+   "forzadosDistintos": 126,
+   "forzadosMirados": 1455
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-ida-y-vuelta",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "104 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 103
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "103 → 0",
+   "forzadosDistintos": 126,
+   "forzadosMirados": 1455
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-cliente-hallado",
+   "elementos": 631,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "105 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 104
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "104 → 0",
+   "forzadosDistintos": 126,
+   "forzadosMirados": 1476
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-cliente-nuevo",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "104 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 103
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "103 → 0",
+   "forzadosDistintos": 126,
+   "forzadosMirados": 1455
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-producto",
+   "elementos": 630,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "104 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 103
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "103 → 0",
+   "forzadosDistintos": 126,
+   "forzadosMirados": 1473
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-producto-en-opciones",
+   "elementos": 630,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "104 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 103
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "103 → 0",
+   "forzadosDistintos": 126,
+   "forzadosMirados": 1473
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-con-aviso",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "104 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 103
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "cspInicio": "103 → 0",
+   "forzadosDistintos": 126,
+   "forzadosMirados": 1455
+  }
+ ],
+ "diferencias": [
+  "390 inicio-vacio :hover button.btn-ghost btn-sm color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm column-rule-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm outline-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-decoration-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-emphasis-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-fill-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-stroke-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm column-rule-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm outline-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-decoration-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-emphasis-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-fill-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-stroke-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm column-rule-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm outline-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-decoration-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-emphasis-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-fill-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-stroke-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm column-rule-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm outline-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-decoration-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-emphasis-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-fill-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-stroke-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm column-rule-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm outline-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-decoration-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-emphasis-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-fill-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-stroke-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm column-rule-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm outline-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-decoration-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-emphasis-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-fill-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-stroke-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm column-rule-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm outline-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-decoration-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-emphasis-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-fill-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-stroke-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm column-rule-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm outline-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-decoration-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-emphasis-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-fill-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm -webkit-text-stroke-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm column-rule-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm outline-color: rgb(22, 101, 52) → rgb(15, 28, 23)",
+  "390 inicio-vacio :hover button.btn-ghost btn-sm text-decoration-color: rgb(22, 101, 52) → rgb(15, 28, 23)"
+ ]
+}

@@ -189,7 +189,8 @@ const TECHO = Object.freeze({
   // texto firmado en SCRUM-1233 c.17504). Sale de la tabla: su techo es CERO.
   // facturasRecibidasView.js: 1 → 0 (SCRUM-1388): el párrafo que pintaba `err.message` bajo el cartel
   // de carga se retira; el cartel dice solo el texto firmado. Sale de la tabla: su techo es CERO.
-  'invoiceDetailView.js': 3,
+  // 3 → 1 (SCRUM-1233r): WhatsApp sin red y «Marcar como pendiente», al helper. Queda anular.
+  'invoiceDetailView.js': 1,
   // jobsView.js: 1 → 0 (SCRUM-1233e): `avisoDeFallo` pasa por `mensajeParaPersona`. Sale de la tabla:
   // su techo es CERO.
   'libroRegistroView.js': 1,
@@ -209,7 +210,8 @@ const TECHO = Object.freeze({
 // 15 → 14 (SCRUM-1388): el detalle crudo bajo el cartel de «Facturas recibidas», retirado.
 // 14 → 13 (SCRUM-1233e): el aviso de fallo de la lista de Trabajos, al helper.
 // 13 → 10 (SCRUM-1828c): los tres sitios de Ajustes, al helper.
-const TOTAL_MEDIDO = 10;
+// 10 → 8 (SCRUM-1233r): dos sitios de la ficha de factura, al helper.
+const TOTAL_MEDIDO = 8;
 
 test('SCRUM-1233 · 🔴 EL TRINQUETE: ningún fichero pinta más `.message` ocultos que su techo', () => {
   const por = new Map();

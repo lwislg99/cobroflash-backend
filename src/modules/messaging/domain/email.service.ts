@@ -276,6 +276,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   const business = quote.merchant?.legalName || quote.merchant?.name || 'Tu proveedor';
   // SCRUM-1444 · el número del PAPEL que este correo lleva adjunto: una revisión es `#12.1`, no `#12`.
   const displayNum = `#${numeroQueImprimeElPapel(quote)}`;
+  const nombreDelPdf = `presupuesto-${numeroQueImprimeElPapel(quote)}.pdf`;
   // SCRUM-931 · el TERCER canal. El ticket hablaba de WhatsApp, pero el mismo presupuesto sale
   // también por correo, y salía con el mismo `419.87 EUR` — y en el sitio más visible del mensaje
   // (26 px, negrita, centrado). Arreglar sólo WhatsApp habría movido la divergencia de canal.
@@ -332,7 +333,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
       registro,
       // En el presupuesto el adjunto es best-effort: el CTA al enlace /pay/quote es la vía fiable.
       adjuntos: pdfBase64
-        ? [{ filename: `presupuesto-${(quote as any).quoteNumber ?? quote.id}.pdf`, content: pdfBase64 }]
+        ? [{ filename: nombreDelPdf, content: pdfBase64 }]
         : undefined,
     });
     if (!r.enviado) throw new Error('no se pudo enviar el presupuesto por email');
@@ -369,7 +370,7 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
       // adjunto, incoherente con el path Resend. En el presupuesto el adjunto es best-effort: el CTA
       // al enlace /pay/quote es la vía fiable de entrega, así que aquí NO se falla si el PDF no está.
       attachments: pdfBase64
-        ? [{ filename: `presupuesto-${(quote as any).quoteNumber ?? quote.id}.pdf`, content: Buffer.from(pdfBase64, 'base64'), contentType: 'application/pdf' }]
+        ? [{ filename: nombreDelPdf, content: Buffer.from(pdfBase64, 'base64'), contentType: 'application/pdf' }]
         : [],
     });
   } catch (e) {
