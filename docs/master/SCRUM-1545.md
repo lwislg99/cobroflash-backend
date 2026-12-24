@@ -85,3 +85,50 @@ rápidas ni en la factura suelta; al sustituir una desde el editor se vacían su
 - Punto 5: las dos claves (`POST` y `PUT` de `/admin/templates`, `tiers`) pasan de `declaradas` a `retiradas`.
 
 **NO HECHO:** verlo en yaqu.app. Hasta entonces no se cierra el ticket.
+
+## SCRUM-1545e · «Duplicar» conserva la forma de cobro
+
+**Medido contra:** `origin/main` = `c560a8d5783f8f25631a1210b6ee0e5e29cf3d6c` · 2026-12-24T05:07:31Z
+A9: comprobación → `tests/scrum1545e-duplicar-conserva-el-cobro.test.mjs`
+**Skill UI:** no cargada · no cambia ningún elemento, estilo ni texto: sólo qué dato lee `duplicateQuote`
+Mutaciones: catálogo → `tests/scrum1545e-duplicar-conserva-el-cobro.test.mjs`
+
+### El defecto
+
+`duplicateQuote` (`public/dashboard/js/quotesDetailView.js`) leía `detail.paymentTerms`, y `getQuoteDetailAdmin`
+manda ese dato sólo en `detail.decision.paymentTerms`. Un presupuesto «50% al aceptar, 50% al finalizar» o «Solo
+presupuesto (facturación manual)» se duplicaba en «100% al aceptar», y así se creaba la copia, sin ningún aviso.
+
+Las pruebas anteriores de «Duplicar» no lo vieron porque su detalle de mentira llevaba `paymentTerms` en la raíz, una
+forma que el servidor no manda. La prueba nueva saca el detalle de `getQuoteDetailAdmin` (`dist`) y recorre el viaje
+entero hasta el cuerpo del `POST /quote/create`, leído por `CreateQuoteSchema`.
+
+### Medido
+
+- Rojo primero, sin el arreglo: 2 de 3 caen (`FULL_UPFRONT` donde se espera `FIFTY_FIFTY` y `MANUAL`); el control, verde.
+- Con el arreglo: 3 de 3. El mutante (volver a la línea vieja) tumba los dos casos.
+- Vecinos (`scrum1186`, `scrum1651`, `scrum1797b`, `scrum1180`) y éste: 22 de 22.
+
+### Lo que NO arregla
+
+- **Un plan de cobro por tramos se sigue perdiendo al duplicar.** Medido con un 30/70: el detalle trae `hasCustomPlan`
+  y los dos tramos en `billingPlan`, «Duplicar» no los copia, y la copia se abre y se crea en «100% al aceptar».
+- «Sin condiciones específicas» (guardado como `null`) también se abre en «100% al aceptar».
+
+## SCRUM-1545f · «Duplicar» conserva el plan de cobro por tramos
+
+**Medido contra:** `origin/main` = `c560a8d5783f8f25631a1210b6ee0e5e29cf3d6c` · 2026-12-24T05:12:40Z (rama encima de SCRUM-1545e)
+A9: comprobación → `tests/scrum1545f-duplicar-conserva-los-tramos.test.mjs`
+**Skill UI:** no cargada · no cambia ningún elemento, estilo ni texto: rellena el editor de tramos que ya existe
+Mutaciones: catálogo → `tests/scrum1545f-duplicar-conserva-los-tramos.test.mjs`
+
+Un 30/70 con sus etiquetas se duplicaba en «100% al aceptar» (lo que 1545e dejó declarado). «Duplicar» copia ahora los
+tramos de `billingPlan` cuando `hasCustomPlan`, y el editor los abre con `ponerTramos`, que es el bloque que ya usaba
+el borrador, sacado a una función para que no haya dos. Sin tocar `src/` y sin texto nuevo.
+
+- **Plan ilegible.** Antes: «100% al aceptar», callado. Ahora un porcentaje que no se lee queda en blanco, el editor dice
+  «deben sumar 100 %» y la copia no se crea hasta arreglarlo. Si lo guardado no es una lista, el servidor
+  dice `hasCustomPlan: false` y la copia sigue la condición fija, igual que hace al facturar.
+- Rojo primero: 4 de 5 caen sin el arreglo; el control, verde. Con él, 5 de 5, y 3 de 3 de 1545e.
+- Cuatro mutantes, los cuatro muertos: la copia sin tramos, el editor que no los pone (los dos, en el catálogo), el
+  porcentaje con ruido de coma flotante y el ilegible convertido en 0.
