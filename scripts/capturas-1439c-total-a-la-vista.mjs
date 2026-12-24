@@ -50,11 +50,11 @@ const RELLENAR = new Function('nuevo', 'modo', `
 const MEDIR = new Function(`
   var vw = document.documentElement.clientWidth, vh = window.innerHeight, m = document.querySelector('.qq-modal');
   var caja = function (s) { var e = m.querySelector(s); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
-  var tel = caja('#qq-customer-phone'), enviar = caja('#qq-send'), tot = caja('#qq-totales'), pie = caja('.modal-footer');
+  var tel = caja('#qq-customer-phone'), enviar = caja('#qq-send'), tot = caja('#qq-totales'), elPie = m.querySelector('#qq-send').parentElement, pie = elPie.getBoundingClientRect();
   // «Se ve» es que en el centro de cada cifra esté la cifra, y no los botones encima.
   var seVe = ['#qq-total-base', '#qq-total-iva', '#qq-total-amount'].map(function (s) { var r = caja(s); if (!r) return false;
     if (r.top < 0 || r.bottom > vh) return false; var e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && e.id === s.slice(1); });
-  var bajos = vw < 640 ? Array.from(m.querySelectorAll('.modal-footer button, .qq-mode-btn, .field input, .field select')).filter(function (e) { var r = e.getBoundingClientRect(); return e.offsetParent && r.height < 43.5; }).map(function (e) { return e.id || e.className; }) : [];
+  var bajos = vw < 640 ? Array.from(elPie.querySelectorAll('button')).concat(Array.from(m.querySelectorAll('.qq-mode-btn, .field input, .field select'))).filter(function (e) { var r = e.getBoundingClientRect(); return e.offsetParent && r.height < 43.5; }).map(function (e) { return e.id || e.className; }) : [];
   return { telefono: !!tel, cuenta: tot ? [Math.round(tot.top), Math.round(tot.bottom)] : null, texto: tot ? m.querySelector('#qq-totales').innerText.replace(/\\s+/g, ' ') : '', pieDesde: Math.round(pie.top), hoja: m.clientHeight, contenido: m.scrollHeight, huecoCampos: Math.round(pie.top - m.querySelector('.qq-modal-body').getBoundingClientRect().top),
     seVe: seVe, enviarEntero: !!enviar && enviar.bottom <= vh, bajos: bajos, fuera: Array.from(m.querySelectorAll('*')).filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.right > vw + 1; }).length };
 `);
