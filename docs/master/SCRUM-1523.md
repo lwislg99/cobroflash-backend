@@ -540,3 +540,38 @@ cicatriz de J2.
 - El portal con un `J-` en un navegador, y el test 1567b: este árbol no tiene `dist/`, y no lo he corrido.
 - SCRUM-1448 c.21012/21016, sin abrir.
 - La suite entera, sin correr. Es un cambio solo de `docs/`: corrí los guards del encargo (abajo, en el PR).
+
+# SCRUM-1523e · El LÉEME del paquete solo nombra el justificante si el paquete lleva alguno
+
+**Medido contra:** `origin/main` = `d80dee24e44bb40ff2a14e9dfc6b2553db53215b` · 2026-12-24T03:41:32Z (cabecera `Date` de GitHub)
+
+Versión: mantenimiento
+
+A9: comprobación → `tests/scrum1523-el-leeme-dice-lo-que-hay.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum1523-el-leeme-dice-lo-que-hay.test.mjs`
+
+Tarea programada en la nube (rutina «frases que ya no son verdad»), sin puesto asignado. Rama `claude/scrum-1776-frases-caducadas`,
+compartida con SCRUM-1776, 1964, 1881 y 1523, un commit por ticket.
+
+| el paquete lleva | línea del LÉEME |
+|---|---|
+| solo facturas (caso normal) | «facturas/  N de M PDF de factura» |
+| alguna fila antigua de tipo `JUST` | «facturas/  N de M PDF de factura/justificante» (la de siempre) |
+
+**Contesta lo que d3 dejaba sin medir:** el ZIP sí incluye las filas `JUST`. La consulta de `GET /admin/exports/datos.zip` no filtra por
+tipo y pide el PDF de todas. Por eso la ruta lee ahora también `type` y se lo dice a `construirLeeme` (`llevaJustificantes`).
+Cuenta cualquier `JUST` de las M filas, también si su PDF falló, porque esa fila está en el M.
+
+**Firma.** El encargo de la rutina da los dos literales como firmados. No cito el comentario de Jira: esta sesión no tenía acceso.
+
+**Prueba.** Cuatro casos sin base: los dos textos en la función, y los dos por la ruta de verdad, con Prisma y el PDF doblados y el
+LÉEME leído del ZIP. En rojo antes del cambio: los dos del caso normal. Los dos de `JUST` ya pasaban, porque ese texto no cambia, y su rojo
+es por mutación.
+
+**No comprobado.** Un paquete real contra una base ni en yaqu.app. Los tests con base del ZIP (`scrum25`, `scrum82`, `scrum1714`) no se
+corrieron aquí. La otra frase que se pintaba siempre,
+la de la hoja de disputas, ya la arregló SCRUM-1726.
+
+**Arreglo tras el rojo de GitHub (#3939).** `scrum1344` pide que todo arnés de sesión diga su rol: el de la ruta usa ahora
+`reqDeSesion` con `admin`, que es quien puede pedir el paquete.
