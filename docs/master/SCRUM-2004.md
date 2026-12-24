@@ -2,7 +2,7 @@
 
 ## SCRUM-2004b · «YaQu ERP» recibe el toque en 44 px o más · rama `scrum-2004b-toque-yaqu-erp`
 
-**Medido contra:** `origin/main` = `6eb2e05e9` · 2026-12-24 (~04:25Z)
+**Medido contra:** `origin/main` = `6eb2e05e91960d6db7714f80c53b55693961e0af` · 2026-12-24T04:25:00Z
 
 Versión: 5.0
 
