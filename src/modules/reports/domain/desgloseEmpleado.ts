@@ -45,7 +45,7 @@ export const CLAVE_PROPIETARIO = 0;
 /** Clave de lo que no se puede atribuir a nadie (factura sin presupuesto). */
 export const CLAVE_SIN_ASIGNAR = -1;
 
-// Microcopy OFICIAL: aprobado por el fundador el 29-jul-2026 (regla 30). SCRUM-236 reutiliza
+// PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 29-jul-2026 y SCRUM-228 c.11596 solo repite este comentario. SCRUM-236 reutiliza
 // esta misma constante para la pantalla de Equipo — no se escribe un segundo literal.
 export const ETIQUETA_SIN_ASIGNAR = 'Sin asignar';
 

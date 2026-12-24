@@ -491,3 +491,12 @@ A9: comprobación → `tests/scrum1294-a9-leccion-en-a10.test.mjs`
 - **Instrumentos:** ① Jira, UNA consulta (`fields: key, summary, status, labels`) de los tickets creados desde el 10-nov + 1656, 1657, 1678, 1685, 1686, y el último comentario de 1678, 1685, 1686, 1706 y 1707 · ② `git log 8a1acbac5..origin/main --first-parent --merges` + `git diff --name-only <merge>^1 <merge>` filtrado por `^(src|public|prisma)/` (el de 1563p): **34 merges, 24 tocan producto y 0 tocan `prisma/`** · ③ `git ls-remote --heads` y `gh pr list --state open` para las ramas de T1-T8, de los P0 y de 1706/1707.
 - **Control:** los P0 que el bloque da «en main con el ticket abierto» (1671, 1674, 1676, 1677) salen como merge en `git log origin/main` (#3074, #3083, #3081, #3050, #3049) y su estado en Jira sigue siendo «Tareas por hacer». Los cuatro «sin rama» (1661, 1662, 1670, 1673) no tienen ni rama remota ni commit en los últimos 400 de main.
 - **Mi lectura, marcada en el bloque:** qué bloquea el arranque y qué no. **No medido:** si `REGISTRATION_INVITED_EMAILS` ya está puesta, y si 1662 sigue pasando después de #3081.
+
+## 24-dic-2026 · S0 · 1563r — el documento avisa de que es una foto antigua
+
+**Medido contra:** `origin/main` = `32b42b80d796957cbc8ac5ec67f6a6f848d14524` · 2026-12-24T02:31:00Z
+
+- **Qué cambia:** una línea arriba de `docs/producto/ESTADO-DEL-PRODUCTO.md`. Nada más se ha tocado ni vuelto a medir.
+- **Por qué:** su última medida es del 11-nov y la tabla por bloques, del 29-oct. Lo que se pidió en este ticket lo da hoy la lista de versiones del panel, con piezas, responsable y ticket. Rehacerlo sería mantener dos listas. Decidido por el orquestador (propuesta en c.24594).
+
+A9: sin fallo que generalice — una línea de aviso en un documento, sin medida nueva

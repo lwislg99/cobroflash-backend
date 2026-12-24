@@ -578,7 +578,8 @@ titulo('C · nunca dos primarias en la misma fila (C.1, SCRUM-1700) · el «⋯�
       else bien(`C.1 agendado de otro día · sin «Empezar» · «Abrir parte» con contorno (${clase})`);
     }
   }
-  // C.1 · la primaria del dinero COBRA
+  // C.1 · la primaria del dinero COBRA. SCRUM-2169 · RE-ESPECIFICADO: antes pregunta, y mientras pregunta no
+  // pide nada; sólo al confirmar sale el cobro, y uno solo.
   {
     const b = await controlDe(page, 8, '💰 Cobrar el resto');
     if (!b) mal('C.1 no encuentro «💰 Cobrar el resto» en el terminado con saldo');
@@ -586,10 +587,17 @@ titulo('C · nunca dos primarias en la misma fila (C.1, SCRUM-1700) · el «⋯�
       const antes = await estado(page);
       await pulsar(b);
       await espera(150);
+      const sinConfirmar = (await estado(page)).peticiones.slice(antes.peticiones.length).filter((x) => x.metodo === 'POST');
+      if (sinConfirmar.length) mal(`C.1 «💰 Cobrar el resto» cobra SIN preguntar: ${JSON.stringify(sinConfirmar)}`);
+      const enviar = await page.$('[data-confirmar-envio-enviar]');
+      if (!enviar) mal('C.1 «💰 Cobrar el resto» no pregunta antes de cobrar (SCRUM-2169)');
+      else { await pulsar(enviar); await espera(150); }
       const d = await estado(page);
-      const p = d.peticiones.slice(antes.peticiones.length).find((x) => x.metodo === 'POST');
+      const cobros = d.peticiones.slice(antes.peticiones.length).filter((x) => x.metodo === 'POST');
+      const p = cobros[0];
+      if (cobros.length > 1) mal(`C.1 «💰 Cobrar el resto» pide el cobro ${cobros.length} veces`);
       if (!p || p.ruta !== '/admin/jobs/8/collect-rest') mal(`C.1 «💰 Cobrar el resto» no pidió el cobro: ${JSON.stringify(d.peticiones.slice(antes.peticiones.length))}`);
-      else bien(`C.1 «💰 Cobrar el resto» · POST ${p.ruta}`);
+      else bien(`C.1 «💰 Cobrar el resto» · pregunta y, al confirmar, POST ${p.ruta}`);
     }
   }
   await page.close();

@@ -595,7 +595,7 @@ function destinoEnFila(id, alb) {
 // tiene aprobados. Escribirlos otra vez sería la segunda lista de siempre, y divergirían el día que
 // alguien retoque una. `albaranDetailView.js` se carga ANTES que este fichero en `index.html` y hay
 // guard de ese orden: si alguien lo cambia, sale rojo en vez de dejar la columna muda.
-// MICROCOPY APROBADA por el fundador el 5-ago-2026 (regla 30), los cinco tal cual. Ya no llevan
+// PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión los dio por buenos el 5-ago-2026, los cinco tal cual, y SCRUM-304 no tiene firma. Ya no llevan
 // `[PENDIENTE microcopy oficial]`, y el guard compara contra el texto aprobado uno a uno.
 //
 // ⚠️ Y NO ERA SOLO UN RÓTULO: con el marcador, la cabecera medía 29 caracteres de más POR COLUMNA
@@ -674,7 +674,7 @@ const ALB_AVISO_TONO = {
   descartadas: 'warning',              // …y algo se ha quedado fuera (SCRUM-271)
 };
 
-// MICROCOPY APROBADA por el fundador el 5-ago-2026 (regla 30). Ya NO lleva el marcador
+// PROCEDENCIA NO CONSTA (SCRUM-1652): SCRUM-303 c.12446 (5-ago-2026) los da por buenos sin decir quién. Ya NO lleva el marcador
 // `[PENDIENTE microcopy oficial]`: los siete textos están decididos y el guard los compara uno a
 // uno, así que reescribir uno «que suene mejor» sale rojo. Cambiarlos es cambiar copy aprobada.
 const ALB_CREAR_COPY = {
@@ -1245,6 +1245,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         const cli = job.customer || {};
         const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
           que: queSeEnvia, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto: cta,
+          antes: nextAct.kind === 'cobrar' ? window.antesDeCobrar(job) : '', // SCRUM-2169 · cobrar además crea la factura
         });
         if (!confirmado) return;
       }

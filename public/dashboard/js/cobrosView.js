@@ -105,7 +105,13 @@ function avisoCorreoNoSalio(c) {
   btn.type = 'button';
   btn.className = 'btn-secondary btn-sm';
   btn.textContent = COBROS_COPY.reenviar;
-  btn.addEventListener('click', function () {
+  btn.addEventListener('click', async function () {
+    // SCRUM-2169 · se pregunta antes, con el nombre y el correo a los que sale (los del cliente de ESE documento,
+    // que manda el servidor; no el de la fila). Sin confirmar, o sin la pieza cargada, no sale nada.
+    var confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+      que: fallo.clase === 'justificante' ? 'justificante' : 'factura', canal: 'correo', nombre: fallo.nombre, contacto: fallo.correo, junto: btn,
+    });
+    if (!confirmado) return;
     btn.disabled = true;
     btn.textContent = COBROS_COPY.reenviando;
     apiRequest('/admin/invoices/' + fallo.invoiceId + '/send-email', { method: 'POST' })

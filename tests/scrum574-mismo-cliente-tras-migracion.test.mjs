@@ -7,7 +7,7 @@
 // ESTE FICHERO NACIÓ ANTES QUE LA COLUMNA, Y ESO ES LO MEJOR QUE TIENE
 //
 // Se escribió con la migración PREPARADA Y SIN APLICAR: el esquema es dominio de los fundadores y
-// el diff (`docs/sql/SCRUM-574-opcion-B.diff`) esperaba su GO. El fundador lo autorizó el
+// el diff (`docs/sql/SCRUM-574-opcion-B.diff`) esperaba su GO. SCRUM-574 c.13975 recoge su autorización, sin sus palabras, del
 // 24-ago-2026 y la columna ya está aplicada en staging y en dev.
 //
 // Que el control se escribiera ANTES importa: el comparador y sus rojos se probaron sin poder

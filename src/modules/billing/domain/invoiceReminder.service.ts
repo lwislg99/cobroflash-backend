@@ -125,13 +125,15 @@ type Candado = 'reminder7SentAt' | 'reminder14SentAt';
 /**
  * Pone el candado SI sigue libre, y dice si lo ha puesto. `false` = no se envía: o no se pudo
  * escribir (la base falla) o ya lo había puesto otra pasada (dos instancias del cron).
+ * SCRUM-2190: y solo si la factura SIGUE pendiente; el lote se leyó antes, y entre medias puede
+ * haberse anulado o cobrado.
  */
 async function reservarCandado(id: number, campo: Candado): Promise<boolean> {
   try {
     // Cada candado con su nombre LITERAL: el censo de la regla 29 (scrum878) no clasifica un `[campo]`.
     const { count } = campo === 'reminder7SentAt'
-      ? await prisma.invoice.updateMany({ where: { id, reminder7SentAt: null }, data: { reminder7SentAt: new Date() } })
-      : await prisma.invoice.updateMany({ where: { id, reminder14SentAt: null }, data: { reminder14SentAt: new Date() } });
+      ? await prisma.invoice.updateMany({ where: { id, status: 'pending', reminder7SentAt: null }, data: { reminder7SentAt: new Date() } })
+      : await prisma.invoice.updateMany({ where: { id, status: 'pending', reminder14SentAt: null }, data: { reminder14SentAt: new Date() } });
     return count === 1;
   } catch (e: any) {
     console.error(`[invoiceReminder] no se pudo reservar ${campo} de inv #${id}; NO se envía (SCRUM-1509j):`, e?.message);

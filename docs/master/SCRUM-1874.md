@@ -166,3 +166,15 @@ por línea) y `scrum723` (medía contra `main` por su nombre; ahora contra un SH
   es una lista.
 - El comentario del paso en `.github/workflows/ci.yml` sigue diciendo «hasta el 4-dic-2026»: es sólo texto (el modo lo imprime el
   script) y se cambia en el PR que lo haga obligatorio, que toca ese paso.
+
+## SCRUM-1874d · la racha de 7 días, contada por el instrumento (S5)
+
+**Medido contra:** `origin/main` = `223e2764d14279c432ff7422d76d96d2ad43e590` · 2026-12-24T01:55:44Z
+
+A9: comprobación → `tests/scrum1874-version-declarada.test.mjs`
+
+El paso a obligatorio pide 7 días seguidos por encima del 90 %, y un día sin registros no cuenta ni rompe la racha (orquestador, c.24067). `--semana` contaba días de calendario: con un fin de semana vacío nunca daría 7. Ahora `rachaDe` la cuenta hacia atrás desde ayer, saltando los días vacíos, y mira más atrás de la semana sólo si nada la corta antes. Hoy no entra: está a medias.
+
+**Primera lectura:** semana 8 de 104 (8 %) · racha 0 de 7, la corta el 23-dic. No se pasa a obligatorio.
+
+**Rojo primero:** el test pide `rachaDe` y no existía. Mutaciones: catálogo → `tests/scrum1874-version-declarada.test.mjs`
