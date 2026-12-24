@@ -17,7 +17,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/productsView.js', de: '            if (texto) pieza.title = texto;\n', a: '', cae: 'SCRUM-1762w · productos ②' },
   { fichero: 'public/dashboard/js/productsView.js', de: '            pieza.textContent = texto;', a: '            pieza.innerHTML = texto;', cae: 'SCRUM-1762w · productos ②' },
   { fichero: 'public/dashboard/js/productsView.js', de: 'prod-fila-iva" data-label="IVA"', a: 'prod-fila-iva"', cae: 'SCRUM-1762w · productos ②' },
-  { fichero: 'public/dashboard/js/productsView.js', de: '    refresh().catch((e) => {\n      dejarDeCargar();\n', a: '    refresh().catch((e) => {\n', cae: 'SCRUM-1762w · productos ③' },
+  { fichero: 'public/dashboard/js/productsView.js', de: '        dejarDeCargar();\n        avisarFalloDeCarga(e, "Error cargando productos.");', a: '        avisarFalloDeCarga(e, "Error cargando productos.");', cae: 'SCRUM-1762w · productos ③' },
   { fichero: 'public/dashboard/js/productsView.js', de: '      alert.setAttribute("role", type === "error" ? "alert" : "status");\n', a: '', cae: 'SCRUM-1762w · productos ③' },
   { fichero: 'public/dashboard/js/productsView.js', de: '    alert.hidden = true;\n', a: '', cae: 'SCRUM-1762w · productos ③' },
   { fichero: 'public/dashboard/js/productsView.js', de: '<div class="empty-state-icon con-icono con-icono--producto"></div>', a: '<div class="empty-state-icon">📦</div>', cae: 'SCRUM-1762w · productos ④' },

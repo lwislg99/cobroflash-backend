@@ -9,9 +9,9 @@ import { cargarDashboard, todos } from './_banco-vistas.mjs';
 const RAIZ = path.resolve(import.meta.dirname, '..');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/productsView.js', de: '    searchI.addEventListener("input", buscar);', a: '    searchI.addEventListener("input", () => refresh().catch(() => {}));', cae: 'SCRUM-1762x ①' },
-  { fichero: 'public/dashboard/js/productsView.js', de: '    onlyActiveI.addEventListener("change", buscar);', a: '    onlyActiveI.addEventListener("change", () => refresh().catch(() => {}));', cae: 'SCRUM-1762x ①' },
-  { fichero: 'public/dashboard/js/productsView.js', de: 'const buscar = () => refresh().catch((e) => { dejarDeCargar(); ', a: 'const buscar = () => refresh().catch((e) => { ', cae: 'SCRUM-1762x ①' },
+  { fichero: 'public/dashboard/js/productsView.js', de: '    searchI.addEventListener("input", refresh);', a: '    searchI.addEventListener("input", () => leerLista().catch(() => {}));', cae: 'SCRUM-1762x ①' },
+  { fichero: 'public/dashboard/js/productsView.js', de: '    onlyActiveI.addEventListener("change", refresh);', a: '    onlyActiveI.addEventListener("change", () => leerLista().catch(() => {}));', cae: 'SCRUM-1762x ①' },
+  { fichero: 'public/dashboard/js/productsView.js', de: '        dejarDeCargar();\n        avisarFalloDeCarga(e, "Error cargando productos.");', a: '        avisarFalloDeCarga(e, "Error cargando productos.");', cae: 'SCRUM-1762x ①' },
   { fichero: 'public/dashboard/js/productsView.js', de: 'setAlert("error", mensajeParaPersona(e, respaldo));', a: 'setAlert("error", mensajeDeErrorCatalogo(e && e.message, respaldo));', cae: 'SCRUM-1762x ①' },
   { fichero: 'public/dashboard/js/productsView.js', de: '      if (avisoDeCarga) setAlert(null, "");\n', a: '', cae: 'SCRUM-1762x ②' },
   { fichero: 'public/dashboard/js/productsView.js', de: '      if (avisoDeCarga) setAlert(null, "");\n', a: '      setAlert(null, "");\n', cae: 'SCRUM-1762x ③' },

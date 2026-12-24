@@ -10,15 +10,15 @@ import { cargarDashboard, todos } from './_banco-vistas.mjs';
 const RAIZ = path.resolve(import.meta.dirname, '..');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/productsView.js', de: "'Producto actualizado.');\n              await releer();", a: "'Producto actualizado.');\n              await refresh();", cae: 'SCRUM-1762x ⑥' },
-  { fichero: 'public/dashboard/js/productsView.js', de: '"Estado actualizado.");\n            await releer();', a: '"Estado actualizado.");\n            await refresh();', cae: 'SCRUM-1762x ⑥' },
-  { fichero: 'public/dashboard/js/productsView.js', de: '"Producto creado.");\n        await releer();', a: '"Producto creado.");\n        await refresh();', cae: 'SCRUM-1762x ⑥' },
+  { fichero: 'public/dashboard/js/productsView.js', de: "'Producto actualizado.');\n              await refresh();", a: "'Producto actualizado.');\n              await leerLista();", cae: 'SCRUM-1762x ⑥' },
+  { fichero: 'public/dashboard/js/productsView.js', de: '"Estado actualizado.");\n            await refresh();', a: '"Estado actualizado.");\n            await leerLista();', cae: 'SCRUM-1762x ⑥' },
+  { fichero: 'public/dashboard/js/productsView.js', de: '"Producto creado.");\n        await refresh();', a: '"Producto creado.");\n        await leerLista();', cae: 'SCRUM-1762x ⑥' },
   { fichero: 'public/dashboard/js/productsView.js', de: '      if (alert.hidden || !alert.classList.contains("success")) {', a: '      if (true) {', cae: 'SCRUM-1762x ⑥' },
   { fichero: 'public/dashboard/js/productsView.js', de: '      quitarCajaDeCarga();\n\n      _providers', a: '\n      _providers', cae: 'SCRUM-1762x ⑥' },
   { fichero: 'public/dashboard/js/productsView.js', de: 'alert.scrollIntoView({ block: "center" });', a: 'void 0;', cae: 'SCRUM-1762x ⑥' },
   { fichero: 'public/dashboard/js/productsView.js', de: '        nameI.value = "";\n', a: '', cae: 'SCRUM-1762x ⑦' },
-  { fichero: 'public/dashboard/js/productsView.js', de: '{ alTerminar: releer }', a: '{ alTerminar: refresh }', cae: 'SCRUM-1762x ⑨' },
-  { fichero: 'public/dashboard/js/productsView.js', de: 'cargarCatalogoDeGremio(catBtn, td, releer)', a: 'cargarCatalogoDeGremio(catBtn, td, refresh)', cae: 'SCRUM-1762x ⑨' },
+  { fichero: 'public/dashboard/js/productsView.js', de: '{ alTerminar: refresh }', a: '{ alTerminar: leerLista }', cae: 'SCRUM-1762x ⑨' },
+  { fichero: 'public/dashboard/js/productsView.js', de: 'cargarCatalogoDeGremio(catBtn, td, refresh)', a: 'cargarCatalogoDeGremio(catBtn, td, leerLista)', cae: 'SCRUM-1762x ⑨' },
 ];
 
 const LISTA_CAIDA = 'Error cargando productos.'; // el que ya decía la carga inicial

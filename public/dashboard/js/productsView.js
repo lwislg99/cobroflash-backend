@@ -397,7 +397,7 @@ function renderProductsView(container) {
               await updateProduct(_editing.merchantId, _editing.id, payload);
               closeEditModal();
               setAlert('success', 'Producto actualizado.');
-              await releer();
+              await refresh();
             } catch (e) {
               setAlert('error', mensajeDeErrorCatalogo(e && e.message, 'Error actualizando.'));
             } finally {
@@ -787,7 +787,7 @@ function renderProductsView(container) {
           catBtn.insertAdjacentElement('afterend', roleLockedNote());
         }
         // SCRUM-364 · el rescate: si no hay oficio, ofrece elegirlo en vez de morir en el catch.
-        if (catBtn && !esTecnico) catBtn.addEventListener('click', () => cargarCatalogoDeGremio(catBtn, td, releer));
+        if (catBtn && !esTecnico) catBtn.addEventListener('click', () => cargarCatalogoDeGremio(catBtn, td, refresh));
         setCount(searching ? "0 resultados" : "0 productos");
         return;
       }
@@ -884,7 +884,7 @@ function renderProductsView(container) {
             setAlert(null, "");
             await updateProduct(merchantId, it.id, { isActive: !it.isActive });
             setAlert("success", "Estado actualizado.");
-            await releer();
+            await refresh();
           } catch (e) {
             // SCRUM-631 · El cliente SABE que estaba ACTIVANDO, asi que puede elegir el texto sin
             // que el servidor invente un codigo nuevo (regla 27). El 409 es el mismo `name_duplicate`
@@ -943,11 +943,11 @@ function renderProductsView(container) {
       cajaDeCarga = null;
     }
 
-    // SCRUM-1762x · releer la lista tras una acción que YA fue bien (guardar, activar, crear, importar, cargar el catálogo). No
-    // lanza: si la relectura falla, la acción sigue hecha y lo que se dice es que ha fallado la lista.
-    async function releer() {
+    // SCRUM-1762x · pinta la lista y NO lanza: si falla, lo dice aquí. La llaman la entrada, el buscador, «Solo activos» y las
+    // acciones que YA fueron bien (guardar, activar, crear, importar, cargar el catálogo): lo hecho sigue hecho aunque la lista caiga.
+    async function refresh() {
       try {
-        await refresh();
+        await leerLista();
       } catch (e) {
         dejarDeCargar();
         avisarFalloDeCarga(e, "Error cargando productos.");
@@ -959,7 +959,7 @@ function renderProductsView(container) {
     // SCRUM-1762x · solo pinta la ÚLTIMA petición, también si falla: es el turno de Presupuestos (SCRUM-1762q).
     let turnoDeCarga = 0;
 
-    async function refresh() {
+    async function leerLista() {
       const turno = ++turnoDeCarga;
       const caducada = () => turno !== turnoDeCarga || wrap.isConnected === false;
       try {
@@ -1026,7 +1026,7 @@ function renderProductsView(container) {
     reloadBtn.addEventListener("click", async () => {
       try {
         setAlert(null, "");
-        await refresh();
+        await leerLista();
       } catch (e) {
         dejarDeCargar();
         avisarFalloDeCarga(e, "Error recargando.");
@@ -1049,7 +1049,7 @@ function renderProductsView(container) {
     // SCRUM-2050 · la vista previa editable, con sus preguntas (`importadorCatalogo.js`).
     importBtn.addEventListener("click", () => {
       setAlert(null, "");
-      abrirImportadorCatalogo("productos", { alTerminar: releer });
+      abrirImportadorCatalogo("productos", { alTerminar: refresh });
     });
 
     createBtn.addEventListener("click", async () => {
@@ -1102,7 +1102,7 @@ function renderProductsView(container) {
         if (unitI) unitI.value = "";
   
         setAlert("success", "Producto creado.");
-        await releer();
+        await refresh();
       } catch (e) {
         setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error creando producto."));
       }
@@ -1111,16 +1111,12 @@ function renderProductsView(container) {
 
 
 
-    const buscar = () => refresh().catch((e) => { dejarDeCargar(); avisarFalloDeCarga(e, "Error cargando productos."); });
-    searchI.addEventListener("input", buscar);
-    onlyActiveI.addEventListener("change", buscar);
+    searchI.addEventListener("input", refresh);
+    onlyActiveI.addEventListener("change", refresh);
 
 
     // init
-    refresh().catch((e) => {
-      dejarDeCargar();
-      avisarFalloDeCarga(e, "Error cargando productos.");
-    });
+    refresh();
   }
   
 // ═══════════════════════════════════════════════════════════════════════════════════════════
