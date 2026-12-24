@@ -412,3 +412,25 @@ de la foto (`control-1637r-sembrado-1280.json`): 11 de 11 estados dan diferencia
 `scrum1773`: 66 → 37, y `on*=` 2 → 1.
 
 Mutaciones: catálogo → tests/scrum1637r-gastos-albaran-y-firma-sin-estilos.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637s · La ficha del presupuesto, sin estilos ni `on*=` en línea
+
+**Medido contra:** `origin/main` = `110813a9176a1cc8ab0f78aa54b92a39d3a7e506` · 2026-12-24T18:10:27Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637s-ficha-del-presupuesto-sin-estilos.test.mjs`
+
+Los 36 `style="…"` de `quotesDetailView.js` pasan a clases `.pfic-*` de `styles.css` con los mismos valores. El `onclick=` de «+ Añadir gasto
+a este trabajo» es ahora un oyente que hace lo mismo. No cambia nada en pantalla ni en los textos. Los colores que se elegían al pintar
+entre valores fijos (opción elegida o recomendada, margen en positivo o en negativo) se eligen ahora por clase.
+
+Medido con `banco-local-sin-estilos.mjs`, los estados que abren esa ficha (cuatro nuevos y los tres de Revisiones que la usan, más el
+título suelto) a 390, 768 y 1280 (`medida-1637s-390-768-1280.json`): 24 pasadas, 0 píxeles y 0 estilos distintos, 0 ciegas. Avisos de la
+política en la ficha más llena: de 42 a 0. Control sembrado con cuatro cambios de 1 px (`control-1637s-sembrado-1280.json`): 4 de 4
+estados dan diferencias.
+
+En la primera pasada el banco cazó la imagen de la firma, que crecía de 120 a 128 px: `.view-container img` ganaba a la clase. Su regla
+lleva ahora `.sig-row img`. «Aún sin decisión registrada.» no se ha visto pintado: la ficha siempre pone antes las condiciones de pago.
+
+`scrum1773`: 37 → 1, y `on*=` 1 → 0. En `public/dashboard/js` solo queda el ancho de la barra de cobrado (`api.js`), que es el dato.
+
+Mutaciones: catálogo → tests/scrum1637s-ficha-del-presupuesto-sin-estilos.test.mjs
