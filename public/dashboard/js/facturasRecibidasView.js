@@ -127,15 +127,15 @@
     // (`exportView.js`), y el mismo componente que el resto del panel usa para una barra de
     // filtros (`.data-card-toolbar`, AB3) — sin estilo en línea (regla 4).
     const periodo = document.createElement('div');
-    periodo.className = 'data-card-toolbar';
+    periodo.className = 'data-card-toolbar fr-periodo';
     periodo.innerHTML = `
       <div>
-        <label for="facturas-recibidas-anio" style="display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">${COPY.etiquetaAnio}</label>
-        <input type="number" id="facturas-recibidas-anio" class="input" style="width:auto" step="1">
+        <label for="facturas-recibidas-anio">${COPY.etiquetaAnio}</label>
+        <input type="number" id="facturas-recibidas-anio" class="input" step="1">
       </div>
       <div>
-        <label for="facturas-recibidas-trimestre" style="display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px">${COPY.etiquetaTrimestre}</label>
-        <select id="facturas-recibidas-trimestre" class="input" style="width:auto">
+        <label for="facturas-recibidas-trimestre">${COPY.etiquetaTrimestre}</label>
+        <select id="facturas-recibidas-trimestre" class="input">
           <option value="1">T1</option><option value="2">T2</option>
           <option value="3">T3</option><option value="4">T4</option>
         </select>

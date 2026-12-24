@@ -233,3 +233,24 @@ A 1280, con seis cifras se salían de su tarjeta tres importes; ahora ninguno. C
 (a menos de 2 px). 40 casos (320, 360, 390, 768, 820, 1024, 1280 y 1920): 0 cifras cortadas o partidas.
 
 Mutaciones: catálogo → tests/scrum1637h-resumen-cabe-en-el-movil.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637j · los esqueletos de carga, Proveedores y Facturas recibidas sin estilos en línea
+
+**Medido contra:** `origin/main` = `281639e6c442a78d3ea39cf4a7cc89a78febb34d` · 2026-12-24T14:59:57Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637j-esqueletos-proveedores-recibidas-sin-estilos.test.mjs`
+
+Lo que `uiSkeletonRows` y `uiSkeletonCards` (`api.js`), `providersView.js` y `facturasRecibidasView.js` metían en `style="…"` pasa a
+clases de `styles.css`, con los mismos valores. No cambia nada en pantalla.
+
+Medido con `docs/master/evidencias/SCRUM-1637/banco-local-sin-estilos.mjs`, un banco sin sesión y con datos inventados. 18 estados
+a 390, 768 y 1280 (`medida-1637j-390-768-1280.json`): 54 pasadas, 0 píxeles distintos, 0 estilos calculados distintos, 0 ciegas. Los avisos de la política en
+los tres ficheros, a 0 en todos los estados. Control: cambiando cuatro valores de la hoja en 1 px o 1 % (`control-1637j-sembrado-1280.json`),
+12 de los 18 estados dan diferencias.
+
+`scrum1773`: 414 → 396 (`api.js` 10 → 6; los otros dos, a 0). Los 6 de `api.js` que quedan son la barra de cobrado, no los esqueletos.
+
+**Visto y no tocado:** a 390, en Clientes y en Proveedores, el hueco gris de carga mide 0 de ancho: se ven tarjetas vacías con su borde. Ya pasaba
+antes. La tabla se apila y la celda no tiene ancho propio.
+
+Mutaciones: catálogo → tests/scrum1637j-esqueletos-proveedores-recibidas-sin-estilos.test.mjs

@@ -116,18 +116,16 @@ const RECETA = 'RECETA (SCRUM-1756 c.22127): la regla va como CLASE en el bloque
 export const CONGELADA_STYLE = {
   'public/dashboard/js/aiQuoteAssistant.js': 11,
   'public/dashboard/js/albaranDetailView.js': 1,
-  'public/dashboard/js/api.js': 10,
+  'public/dashboard/js/api.js': 6,
   'public/dashboard/js/app.js': 2,
   'public/dashboard/js/estadoFirma.js': 1,
   'public/dashboard/js/expensesView.js': 27,
   'public/dashboard/js/exportView.js': 32,
-  'public/dashboard/js/facturasRecibidasView.js': 4,
   'public/dashboard/js/globalSearch.js': 14,
   'public/dashboard/js/jobDetailView.js': 18,
   'public/dashboard/js/jobNuevoModal.js': 7,
   'public/dashboard/js/parteOficinaView.js': 11,
   'public/dashboard/js/productsView.js': 21,
-  'public/dashboard/js/providersView.js': 10,
   'public/dashboard/js/quoteRequestsView.js': 16,
   'public/dashboard/js/quoteRevisiones.js': 10,
   'public/dashboard/js/quotesDetailView.js': 36,
@@ -170,6 +168,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '3a53d0bf0759fa20dd4c31d32a105387f10bcacc', style: 417, on: 5 },
   // S2 · quotesListView.js 3 → 0: el lavado de la lista de Presupuestos, sin estilos en línea.
   { fecha: '2026-12-24', ticket: 'SCRUM-1762', sha: '8dc4fc62d221b3c06788f7697e0faa92e3fa8aa8', style: 414, on: 5 },
+  // S2 · api.js 10 → 6 (los esqueletos de carga), providersView.js 10 → 0 y facturasRecibidasView.js 4 → 0: a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '281639e6c442a78d3ea39cf4a7cc89a78febb34d', style: 396, on: 5 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };
