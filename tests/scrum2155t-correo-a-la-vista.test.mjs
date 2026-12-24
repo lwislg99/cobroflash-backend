@@ -3,6 +3,11 @@
 // La ficha del presupuesto recibía si salió por correo y no lo enseñaba: un correo rebotado no se veía
 // en ninguna parte. De las filas de `email_messages` a lo que se lee: la función REAL del servidor
 // resume los intentos y la vista REAL los pinta.
+//
+// La etiqueta lleva el día del reloj de quien mira, así que aquí se fija la zona: sin fijarla, los intentos de las 09:00Z
+// caen en el día 20 al oeste (Midway) y la prueba medía la máquina. Se fija antes de cargar nada.
+process.env.TZ = 'Europe/Madrid';
+
 import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -22,6 +27,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: "if (reboto && !['accepted', 'rejected'].includes(st))", a: 'if (reboto)',
     cae: 'SCRUM-2155 · rebotado y ya aceptado o rechazado: queda la etiqueta, sin la frase' },
   { fichero: 'public/dashboard/js/api.js', de: "rebotado:                  { cls: 'wa-chip-failed',    glyph: '⚠',  label: 'Correo: No entregado' },", a: "rebotado:                  { cls: 'wa-chip-sent',      glyph: '✓',  label: 'Correo: Enviado' },",
+    cae: 'SCRUM-2155 · rebotado: la etiqueta y la frase firmada, y «Enviada» no se da por hecha' },
+  { fichero: 'public/dashboard/js/api.js', de: 'const d = ultimoCorreo.at ? new Date(ultimoCorreo.at) : null;', a: 'const d = null;',
     cae: 'SCRUM-2155 · rebotado: la etiqueta y la frase firmada, y «Enviada» no se da por hecha' },
 ];
 

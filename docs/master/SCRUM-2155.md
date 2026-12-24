@@ -194,3 +194,26 @@ con su contenido y vuelve al pulsar «Eliminar presupuesto».
 | Rebote y reintento que no salió; y lo mismo habiendo llegado antes | `tests/scrum2155v-correo-no-enviado-y-franja.test.mjs` |
 | Sin franja a 390 y 1280 | el mismo test, y `scripts/capturas-2155-fichas.mjs` |
 | Visto en yaqu.app | NO HECHO → S3, al desplegar |
+
+## SCRUM-2155u (zona) · S4 · la prueba de la etiqueta del correo no fijaba su zona
+
+**Medido contra:** `origin/main` = `d5529eb2ca4d6c65d8e023085b05f7830a5c83d8` · 2026-12-23T23:58:38Z (hora de GitHub).
+
+A9: sin fallo que generalice — la clase «una prueba que mide la zona de la máquina» ya la caza el trinquete de zona
+(SCRUM-813), que es quien la encontró (run 8988).
+
+Mutaciones: catálogo → `tests/scrum2155t-correo-a-la-vista.test.mjs` (6 en `MUTACIONES_QUE_ME_TUMBAN`, las 6 caen, corridas en Midway).
+
+**El defecto era de la prueba, no del producto.** La etiqueta «Correo: … · 21 dic» sale con el día del reloj de quien mira,
+igual que la de WhatsApp. Los intentos de la prueba son de las 09:00Z, que en Midway todavía es el día anterior, y la prueba
+exigía «21 dic» sin decir en qué zona: 6 de 12 en rojo allí, 12 de 12 en verde en Kiritimati, Madrid y Canarias.
+
+**Qué cambia.** La prueba fija `Europe/Madrid` antes de cargar nada. Lo que exige no baja: siguen los mismos literales con su
+día, y entra una mutación nueva que quita la fecha de la etiqueta y la tumba.
+
+**Qué no cambia.** Ni `src/` ni `public/`.
+
+| aceptación | dónde se ve |
+|---|---|
+| Verde en Midway, Kiritimati y Madrid | `tests/scrum2155t-correo-a-la-vista.test.mjs`: 12 de 12 en las tres |
+| Rojo si cambia la etiqueta o pierde la fecha | su catálogo de mutaciones |
