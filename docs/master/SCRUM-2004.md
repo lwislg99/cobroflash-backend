@@ -1,7 +1,10 @@
 # SCRUM-2004 · Vigilantes de la página de consultoría (S3)
 
 **Medido contra:** `origin/main` = `30528cce9724cdf48442ffbec9b6276f0ecb4f75` · 2026-12-24T04:50:46Z
-**Estado: acabado en local, sin empujar.** Rama `scrum-2004-guards-consultoria-24dic` (S5, sobre `ab8ef20ce` de S3). Sustituye a la del 10-dic
+**Permiso del fundador para subirlo:** «sí a las siete: la consultoría con sus vigilantes, las tres huellas de Hacienda en pruebas, el
+libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total del correo, con sus pruebas» (24-dic-2026
+12:34:17Z, uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`, registro en SCRUM-1656 c.24898).
+Rama `scrum-2004-guards-consultoria-24dic` (S5, sobre `ab8ef20ce` de S3). Sustituye a la del 10-dic
 (`scrum-2004-guards-consultoria` @ 2b8b51420), que vigilaba la v1 y no se borra.
 A9: comprobación → `scripts/guard-consultoria-sin-movimiento.mjs`
 (Daba por vacíos dos lienzos decorativos: miraba `aria-hidden` en el propio lienzo y no en el bloque que lo contiene.)
@@ -58,7 +61,8 @@ A9: sin fallo que generalice — el alto de un enlace en línea es su letra más
 
 **Skill UI:** cargada (`yaqu-premium-ui`).
 
-**Superficie pública:** commit LOCAL, sin empujar. Lo sube Luis.
+**Superficie pública:** con el permiso del fundador citado arriba («sí a las siete: la consultoría con sus vigilantes…», 24-dic-2026
+12:34:17Z, uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`).
 
 ### Qué cambia
 
@@ -78,4 +82,4 @@ Las capturas de antes y después (900 px de alto, enlace centrado, sin movimient
 |---|---|
 | 44 px o más a 360, 390 y 1440 | `tests/scrum2004b-toque-yaqu-erp.test.mjs`, caso b): rojo con el CSS de `main` (43,7 y 43,8), verde con el cambio |
 | sin cambiar texto ni aspecto | mismo fichero, caso c), y las capturas |
-| servido en yaqu.app | NO HECHO → lo sube Luis |
+| servido en yaqu.app | NO HECHO → pendiente hasta que se compruebe |
