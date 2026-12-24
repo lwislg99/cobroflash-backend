@@ -91,3 +91,28 @@ flag se encienda tras SIF-1. Sin clientes reales, hoy no hay a quién le pase.
 Los tres sitios del arreglo siguen siendo de otros (servidor `job.service.ts:424` → S1; lista y ficha →
 S2), y la pregunta de si un céntimo corto cuenta como «cobrado del todo» sigue en la lista del fundador.
 No se ha tocado código.
+
+## SCRUM-1451c · S2 · la ficha del presupuesto dice por qué bailan 1 o 2 céntimos
+
+**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:46:04Z (hora de GitHub).
+
+A9: sin fallo que generalice — la decisión es de SCRUM-141; faltaba contarla.
+
+Mutaciones: catálogo → `tests/scrum1451c-nota-de-los-centimos.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué cambia.** En `public/dashboard/js/quotesDetailView.js`, debajo de la lista de Facturas, sale una frase cuando el plan
+tiene todas sus facturas hechas y juntas suman 1 o 2 céntimos más o menos que el presupuesto. Se compara lo que suman las
+facturas, no lo previsto. Con 0, con 3 o más, con una factura anulada o con un importe que no se lee, no sale. No cambia
+ningún cálculo ni ninguna factura.
+
+**Texto y sitio** firmados por el orquestador por delegación (c.24765): `docs/microcopy/2026-12-24-SCRUM-1451-los-centimos-del-redondeo.md`.
+
+| aceptación | dónde se ve |
+|---|---|
+| Sale con el plan completo y 1 o 2 céntimos | `tests/scrum1451c-nota-de-los-centimos.test.mjs`, primer caso |
+| Con 0, o con 3 o más, no sale | la misma prueba, segundo caso |
+| Con el plan a medias, no sale | la misma prueba, tercer caso |
+| Visto a 390 y 1280 | fotos con el panel real y datos inventados, en local; sin desborde |
+| Visto en yaqu.app | NO HECHO → S3, al servirse, con datos simulados |
