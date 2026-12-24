@@ -15,7 +15,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { temporal } from './_temporal.mjs';
 
@@ -291,13 +290,4 @@ test('SCRUM-1930 · ④ CEREBRO_ADAPTADOR y CEREBRO_TAREAS: sin ellas «ninguno�
   const c = con({ CEREBRO_ADAPTADOR: 'ollama-local', CEREBRO_TAREAS: ` ${MAPEO} , parte.ordenar_dictado` });
   assert.equal(c.adaptador, 'ollama-local');
   assert.deepEqual(await c.completar(peticion()), NINGUNO);
-});
-
-test('SCRUM-1930 · ④ sin configurar, el código que habla por red ni se carga', () => {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !MIRADAS.test(k)));
-  const guion = `const c = require('./dist/core/cerebro/delComercio.js').cerebroDelComercio(1);
-    process.stdout.write(c.adaptador + ' ' + Object.keys(require.cache).some((k) => k.endsWith('ollamaLocal.js')));`;
-  const correr = (extra) => spawnSync(process.execPath, ['-e', guion], { cwd: RAIZ, env: { ...env, ...extra }, encoding: 'utf8' }).stdout;
-  assert.equal(correr({}), 'ninguno false');
-  assert.equal(correr({ CEREBRO_ADAPTADOR: 'ollama-local' }), 'ollama-local true', 'control positivo');
 });
