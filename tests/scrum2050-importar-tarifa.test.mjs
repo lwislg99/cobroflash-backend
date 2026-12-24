@@ -14,8 +14,8 @@ import { xlsxDe } from './_xlsx-de-prueba.mjs';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { // lee mal la tarifa española
     fichero: 'src/modules/system/domain/importadorCatalogo/productos.ts',
-    de: 'const signo = decimal ?? decimalDeLaColumna([',
-    a: "const signo = '.' as SignoDecimal; void decimalDeLaColumna([",
+    de: 'decimal ?? decimalDeLaColumna([',
+    a: "(decimal === null ? '.' : decimal) ?? decimalDeLaColumna([",
     cae: 'una tarifa de proveedor entra con sus precios, y lo que no entra sale con su motivo',
   },
   { // «PVP» entraría como precio sin IVA

@@ -24,6 +24,7 @@ import { saveQuoteRequestPhoto } from '../../quoteRequests/domain/attachment.ser
 import { isFlagEnabled } from '../../../core/flags';
 import { sinTildes } from '../../../core/texto/sinTildes';
 import { ensureChargeReceiptToken } from '../../../lib/invoicing';
+import { cobroDeFacturaAnulada } from '../../billing/domain/cobroDeFacturaAnulada'; // SCRUM-2191
 import { ensureQuoteDecisionToken } from '../../quotes/domain/quoteToken.service'; // SCRUM-95
 import { reservarNumeroDeCliente } from '../../system/numeroDeCliente'; // SCRUM-1906
 
@@ -607,12 +608,17 @@ export async function handleBotMessage(from: string, input: BotInput): Promise<b
   }
 
   if (listId === 'bot_pay') {
-    const charges = await prisma.charge.findMany({
+    const pendientes = await prisma.charge.findMany({
       where: { customerId: customer.id, merchantId, status: 'pending' },
       orderBy: { createdAt: 'desc' },
-      take: 3,
       select: { id: true, amount: true, currency: true, concept: true },
     });
+    // SCRUM-2191 · el de una factura anulada no se ofrece: su enlace ya no deja pagar.
+    const charges: typeof pendientes = [];
+    for (const c of pendientes) {
+      if (charges.length === 3) break;
+      if (!(await cobroDeFacturaAnulada({ id: c.id, merchantId }))) charges.push(c);
+    }
     if (!charges.length) {
       // A8.1: tras "estás al día", el menú — que la conversación nunca muera
       await sendWhatsAppText({

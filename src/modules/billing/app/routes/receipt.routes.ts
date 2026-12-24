@@ -15,6 +15,7 @@ import { fechaDeCobroDeCharge } from '../../domain/instanteDeCobro'; // SCRUM-39
 import { cardChargeMode } from '../../domain/cardCharge'; // SCRUM-893
 import { transferenciaDisponible } from '../../domain/transferenciaDisponible'; // SCRUM-910
 import { comercioSuprimido } from '../../domain/comercioSuprimido'; // SCRUM-1573b
+import { cobroDeFacturaAnulada } from '../../domain/cobroDeFacturaAnulada'; // SCRUM-2191
 import { zonaDelMerchant } from '../../../../core/zonaDelMerchant'; // SCRUM-1471
 import { clienteDelDocumento } from '../../../invoicing/domain/clienteCongelado'; // SCRUM-1576
 import { etiquetaEstiloDePago } from './pagoEstilo'; // SCRUM-1756b (style-src 'self')
@@ -91,6 +92,13 @@ router.get('/:token', async (req, res) => {
     return;
   }
   const ch = charge;
+
+  // SCRUM-2191 · con la factura anulada, este recibo no puede ofrecer el pago. Va DESPUÉS del respaldo de
+  // Stripe de arriba: si el dinero ya entró, el cobro está `paid` y el recibo se enseña como siempre.
+  if (ch.status !== 'paid' && (await cobroDeFacturaAnulada(ch))) {
+    res.status(404).send(documentNotFoundHtml());
+    return;
+  }
 
   // localizar invoice (por quote o último evento 'invoiced')
   const quote = await prisma.quote.findFirst({ where: { chargeId: ch.id } });
