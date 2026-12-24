@@ -136,7 +136,6 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/quotesListView.js': 3,
   'public/dashboard/js/quotesView.js': 13,
   'public/dashboard/js/reportsView.js': 161,
-  'public/dashboard/js/signaturePad.js': 5,
   'public/dashboard/js/templatesView.js': 9,
 };
 export const CONGELADA_ON = {
@@ -165,6 +164,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-24', ticket: 'SCRUM-1182', sha: '1223511b4719bef0e345ec744604ab5d352cf972', style: 549, on: 6 },
   // S4 · parteDetailView.js 19 → 2: los estilos en línea de la ficha del parte pasan a styles.css, con los mismos valores.
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'd3c56dfb62ab5310e35eb0f7b4cbb2cff1e0986b', style: 532, on: 6 },
+  // S2 · signaturePad.js 5 → 0: lo que el recuadro de firma metía en línea pasa a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '7587d8976e5578031c7c44619ad0f05cb5661ccc', style: 527, on: 6 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };

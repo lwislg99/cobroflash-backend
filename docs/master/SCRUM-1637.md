@@ -74,3 +74,38 @@ Los `el.style.x = …` de la vista se quedan: la política no los bloquea.
 `scrum1773` baja el tope de este fichero de 19 a 2 (total 549 → 532), autorizado por el orquestador el 24-dic-2026.
 
 Mutaciones: catálogo → tests/scrum1637c-parte-sin-estilos-en-linea.test.mjs
+
+# SCRUM-1637d · la página del panel y el recuadro de firma, sin estilos en línea
+
+## 24-dic-2026 · S2 · `dashboard/index.html` y `signaturePad.js`
+
+**Medido contra:** `origin/main` = `cd1c10438c8ea4161453d00af58b8c51bb1fd9ee` · 2026-12-24T10:14:24Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637d-panel-sin-estilos-en-linea.test.mjs`
+
+- `index.html`: sus 8 `style="…"` (tres insignias del menú, cuatro piezas del buscador y su desplegable) pasan a `styles.css` con
+  los mismos valores.
+- `signaturePad.js`: sus 5 `style="…"` por `innerHTML` (título, pista, concepto, cantidad y «Sin líneas.») pasan a clases.
+
+| medido en navegador, antes → después, en 11 estados | 390 | 1280 |
+|---|---|---|
+| píxeles distintos · estilos calculados distintos | 0 · 0 | 0 · 0 |
+| avisos CSP que causa la propia página | 9 → 1 | 9 → 1 |
+| avisos CSP del recuadro de firma con dos líneas | 6 → 0 | 6 → 0 |
+| avisos CSP del recuadro sin líneas · con la pista · sin pista | 3, 2, 1 → 0 | 3, 2, 1 → 0 |
+| `/sw.js` se registra una vez por carga | sí → sí | sí → sí |
+
+**Control del banco:** el mismo código en los dos lados da 0 diferencias en las 22 pasadas. Con el dibujado por defecto salían de 15 a
+58 píxeles sueltos en 5 pasadas sin un solo estilo calculado distinto; con el raster fijado (`--disable-gpu`,
+`--num-raster-threads=1`) no sale ninguno en ninguno de los dos casos. Banco y medidas: `docs/master/evidencias/SCRUM-1637/`.
+
+**Queda 1 aviso de la propia página, a la espera de la frase de Luis:** el script en línea que registra el service worker. `scrum670`
+exige que haya uno, y cambiar lo que espera esa prueba solo lo autoriza él. La pieza está preparada en local (SCRUM-1637f).
+
+Los `el.style.x = …` y `style.cssText` se quedan: la política no los bloquea. Los avisos que quedan al abrir Inicio son de
+`homeView.js` (tramo e) y, con el buscador abierto, de `globalSearch.js` (fuera de este tramo).
+
+`scrum1773` baja `signaturePad.js` de 5 a 0 (total 532 → 527, con la 1637c ya en main), autorizado por el orquestador el 24-dic-2026.
+`scrum1866` se recongela con la tabla que imprime la prueba: solo bajan `index.html` (8 → 0 estilos) y `signaturePad.js` (5 → 0).
+
+Mutaciones: catálogo → tests/scrum1637d-panel-sin-estilos-en-linea.test.mjs
