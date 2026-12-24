@@ -37,3 +37,31 @@ ninguna más; al quitar una del producto, se borra de esa lista.
 
 Los recordatorios de factura (`invoiceReminder.service.ts`) no miran el interruptor. A un negocio que nace apagado no le
 afecta, porque no tiene facturas. A uno que se apague DESPUÉS de haber emitido le seguirían saliendo.
+
+## SCRUM-2102b · S1 · los textos del cliente con las facturas apagadas · rama `scrum-2102b-textos-sin-facturas`
+
+**Medido contra:** `origin/main` = `281639e6c442a78d3ea39cf4a7cc89a78febb34d` · 2026-12-24T14:53:47Z
+
+Versión: 5.0
+
+A9: comprobación → `tests/scrum2102-sin-facturas-no-cobra.test.mjs`
+
+Mutaciones: con base → `tests/scrum2102-sin-facturas-no-cobra.test.mjs` (`MUTACIONES_CON_BASE`, 11 de 11 vistas en rojo con el banco)
+
+Sólo en modo `receipt`; con las facturas encendidas salen las frases de siempre, y la prueba mira los dos modos.
+Textos decididos por el orquestador por delegación del fundador; el número de comentario se apunta al registrar la firma.
+
+| Dónde | Antes | Con las facturas apagadas |
+|---|---|---|
+| Página de firma, tras firmar | «El profesional te enviará la factura y las instrucciones de pago por su cuenta.» | «El profesional te dirá cómo pagar.» |
+| Correo del presupuesto | «Todos tus presupuestos y pagos con …» | «Todos tus presupuestos con …» |
+| Pie de ese correo | «presupuestos, firma y cobro por WhatsApp» | «presupuestos y firma por WhatsApp» |
+| Aviso de privacidad del parte | «…este parte de trabajo y su cobro.» | «…este parte de trabajo.» |
+| Parte firmado | «Ahí tienes tus presupuestos y pagos con …» | «Ahí tienes tus presupuestos con …» |
+
+**Se quedan a propósito** (lista `SE_QUEDAN` de la prueba): las condiciones de cobro de la página de firma, que son lo que
+cliente y profesional pactan; «…el IVA y la factura se emitirán conforme a la normativa vigente.» y los dos avisos de que
+el papel no es una factura, por legales.
+
+**Carril:** `emailLayout.ts` es de S7 (diseño y marca, `dos-equipos.md` §3); se toca por encargo del orquestador, con un
+campo opcional que sólo pasa el correo del presupuesto. El resto es de S1.

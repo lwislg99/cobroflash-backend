@@ -235,22 +235,26 @@ test('SCRUM-2102 · facturas apagadas: el presupuesto se envía y se firma, y no
   }
 });
 
+/** Del presupuesto firmado, su trabajo con un albarán con precios enviado a firmar; y la página que abre el cliente. */
+async function albaranEnviado(c) {
+  const job = await esperarA(() => c.prisma.job.findFirst({ where: { merchantId: c.merchant.id } }), 'el trabajo del presupuesto firmado');
+  const alb = await c.post(`/admin/jobs/${job.id}/albaranes`, { modoValoracion: 'VALORADO', lineas: [{ concepto: 'Cuadro eléctrico', cantidad: 1, unidad: 'ud', precioUnitario: 100, tipoIva: 21 }] });
+  assert.equal(alb.status, 201, `albarán: ${alb.status} ${alb.texto.slice(0, 300)}`);
+  const albId = alb.json.id ?? alb.json.albaran?.id;
+  const emi = await c.post(`/admin/albaranes/${albId}/emitir`);
+  assert.equal(emi.status, 200, `emitir albarán: ${emi.status} ${emi.texto.slice(0, 300)}`);
+  const env = await c.post(`/admin/albaranes/${albId}/enviar-para-firmar`);
+  assert.equal(env.json?.sent, true, `enviar albarán: ${env.status} ${env.texto.slice(0, 300)}`);
+  const fila = await c.prisma.albaran.findUnique({ where: { id: albId }, select: { firmaToken: true, version: true } });
+  const pagina = await pedir(`${c.base}/albaran/${fila.firmaToken}`);
+  assert.ok(pagina.texto.includes('Cuadro eléctrico'), 'SUELO: la página del albarán no enseña sus líneas');
+  return { job, albId, fila, pagina };
+}
+
 test('SCRUM-2102 · facturas apagadas: con el trabajo terminado y el parte y el albarán firmados, tampoco se cobra ni se factura', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable) · receta en docs/RUNBOOKS.md' }, async () => {
   await conNegocio(APAGADAS, async (c) => {
     const { id } = await enviarYFirmar(c, { paymentTerms: 'FIFTY_FIFTY' });
-    const job = await esperarA(() => c.prisma.job.findFirst({ where: { merchantId: c.merchant.id } }), 'el trabajo del presupuesto firmado');
-
-    // Albarán con precios, enviado a firmar y firmado por el cliente desde su enlace
-    const alb = await c.post(`/admin/jobs/${job.id}/albaranes`, { modoValoracion: 'VALORADO', lineas: [{ concepto: 'Cuadro eléctrico', cantidad: 1, unidad: 'ud', precioUnitario: 100, tipoIva: 21 }] });
-    assert.equal(alb.status, 201, `albarán: ${alb.status} ${alb.texto.slice(0, 300)}`);
-    const albId = alb.json.id ?? alb.json.albaran?.id;
-    const emi = await c.post(`/admin/albaranes/${albId}/emitir`);
-    assert.equal(emi.status, 200, `emitir albarán: ${emi.status} ${emi.texto.slice(0, 300)}`);
-    const env = await c.post(`/admin/albaranes/${albId}/enviar-para-firmar`);
-    assert.equal(env.json?.sent, true, `enviar albarán: ${env.status} ${env.texto.slice(0, 300)}`);
-    const fila = await c.prisma.albaran.findUnique({ where: { id: albId }, select: { firmaToken: true, version: true } });
-    const pagina = await pedir(`${c.base}/albaran/${fila.firmaToken}`);
-    assert.ok(pagina.texto.includes('Cuadro eléctrico'), 'SUELO: la página del albarán no enseña sus líneas');
+    const { job, albId, fila, pagina } = await albaranEnviado(c);
     sinDondePagar(pagina.texto, 'página del albarán');
     assert.deepEqual(palabrasDeDinero(pagina.texto), [], '🔴 la página del albarán habla de pagar o de factura');
     const f = await pedir(`${c.base}/albaran/${fila.firmaToken}/firmar`, { method: 'POST', body: { version: fila.version, signatureData: firmaConTrazo(), firmadoPorNombre: 'Ana 2102' } });
@@ -294,19 +298,18 @@ test('SCRUM-2102 · CONTROL: con las facturas encendidas, el mismo recorrido sí
 });
 
 // ── LAS PALABRAS ────────────────────────────────────────────────────────────────────────────────
-// Lo que el cliente LEE hoy todavía nombra el pago o la factura en estas frases. No se dan por buenas:
-// cambiarlas pide firma (regla 39) y están contadas en docs/master/SCRUM-2102.md. Aquí están para que no
-// entre NINGUNA MÁS. Quitar una de la página no rompe esta prueba; al hacerlo, se borra de la lista.
-const FRASES_PENDIENTES = [
+// SCRUM-2102b · las frases que nombran el pago o la factura y SE QUEDAN A PROPÓSITO con las facturas apagadas,
+// cada una con su motivo. Fuera de aquí no puede entrar ninguna más.
+const SE_QUEDAN = [
+  // Las condiciones de cobro son lo que cliente y profesional PACTAN al firmar: el profesional cobra por su cuenta.
   /Pago completo al aceptar: 121,00\s€/g,
   /La señal no es reembolsable\./g,
   /Señal: 36,30\s€ · Final: 84,70\s€/g, // el nombre del tramo lo escribe el profesional
-  /El profesional te enviará la factura y las instrucciones de pago por su cuenta\./g,
-  /y pagos con Instalaciones 2102 SL/g,
-  /presupuestos, firma y cobro por WhatsApp/g,
-  /para gestionar este parte de trabajo\s+y su cobro/g,
+  // La que dice quién se ocupa del pago, sin pedirlo (SCRUM-2102b).
+  /El profesional te dirá cómo pagar\./g,
+  // Texto legal del albarán con precios.
   /el IVA y la factura se emitirán conforme a la normativa vigente\./g,
-  // Dos deslindes legales (albarán y PDF del presupuesto): dicen que NO es una factura y no piden nada.
+  // Deslindes legales (albarán y PDF del presupuesto): dicen que NO es una factura y no piden nada.
   /Documento no fiscal — no constituye factura\./g,
   /No es una factura\./g,
 ];
@@ -317,11 +320,11 @@ function palabrasDeDinero(html) {
     .replace(/<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-  for (const frase of FRASES_PENDIENTES) texto = texto.replace(frase, ' ');
+  for (const frase of SE_QUEDAN) texto = texto.replace(frase, ' ');
   return [...texto.matchAll(PALABRAS)].map((m) => texto.slice(Math.max(0, m.index - 40), m.index + 40).trim());
 }
 
-test('SCRUM-2102 · facturas apagadas: lo que lee el cliente no nombra el pago ni la factura fuera de las frases ya contadas', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable) · receta en docs/RUNBOOKS.md' }, async () => {
+test('SCRUM-2102 · facturas apagadas: lo que lee el cliente no nombra el pago ni la factura fuera de las que se quedan a propósito', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable) · receta en docs/RUNBOOKS.md' }, async () => {
   assert.equal(palabrasDeDinero('<p>Paga la señal por Bizum</p>').length, 3, 'SUELO: el buscador de palabras no ve nada');
   for (const [nombre, condiciones] of CONDICIONES) {
     await conNegocio(APAGADAS, async (c) => {
@@ -333,12 +336,43 @@ test('SCRUM-2102 · facturas apagadas: lo que lee el cliente no nombra el pago n
   }
 });
 
+// SCRUM-2102b · las cuatro frases firmadas, en los dos modos. Encendidas, las de siempre, letra por letra.
+const legible = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+const FRASES_POR_MODO = [
+  ['pagina', 'El profesional te dirá cómo pagar.', null],
+  ['correo', 'Todos tus presupuestos con Instalaciones 2102 SL están en tu portal de cliente.', 'Todos tus presupuestos y pagos con Instalaciones 2102 SL están en tu portal de cliente.'],
+  ['correo', 'YaQu — presupuestos y firma por WhatsApp', 'YaQu — presupuestos, firma y cobro por WhatsApp'],
+  ['albaran', 'para gestionar este parte de trabajo. También', 'para gestionar este parte de trabajo y su cobro. También'],
+  ['albaran', 'Ahí tienes tus presupuestos con Instalaciones 2102 SL.', 'Ahí tienes tus presupuestos y pagos con Instalaciones 2102 SL.'],
+];
+
+test('SCRUM-2102b · las frases del cliente cambian sólo con las facturas apagadas; encendidas, las de siempre', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable) · receta en docs/RUNBOOKS.md' }, async () => {
+  for (const apagadas of [true, false]) {
+    await conNegocio(apagadas ? APAGADAS : ENCENDIDAS, async (c) => {
+      const v = await enviarYFirmar(c, { paymentTerms: 'FIFTY_FIFTY' });
+      v.albaran = (await albaranEnviado(c)).pagina.texto;
+      for (const [donde, sinFacturas, conFacturas] of FRASES_POR_MODO) {
+        const texto = legible(v[donde]);
+        const [va, noVa] = apagadas ? [sinFacturas, conFacturas] : [conFacturas, sinFacturas];
+        if (va) assert.ok(texto.includes(va), `🔴 ${donde}, ${apagadas ? 'apagadas' : 'encendidas'}: falta «${va}»`);
+        if (noVa) assert.ok(!texto.includes(noVa), `🔴 ${donde}, ${apagadas ? 'apagadas' : 'encendidas'}: sigue «${noVa}»`);
+      }
+    });
+  }
+});
+
 // Va aparte de `MUTACIONES_QUE_ME_TUMBAN` a propósito: el meta-guard corre SIN base, y allí estos casos
 // salen saltados. Se corren a mano con el banco (docs/master/SCRUM-2102.md).
 export const MUTACIONES_CON_BASE = [
   { fichero: 'src/modules/quotes/app/routes/quotes.routes.ts', de: "if (stage && getEmissionMode(quote.merchant) !== 'receipt') {", a: 'if (stage) {', cae: 'SCRUM-2102 · facturas apagadas: el presupuesto se envía y se firma, y no nace factura, ni cobro, ni petición de dinero' },
   { fichero: 'src/core/flags.ts', de: "if (typeof merchantOverride === 'boolean') return merchantOverride;", a: '', cae: 'SCRUM-2102 · facturas apagadas: el presupuesto se envía y se firma, y no nace factura, ni cobro, ni petición de dinero' },
   { fichero: 'src/modules/invoicing/domain/facturaDesdeParte.ts', de: "if (getEmissionMode(merchant) === 'receipt') return { ok: false, status: 409, error: 'facturacion_no_disponible' };", a: '', cae: 'SCRUM-2102 · facturas apagadas: con el trabajo terminado y el parte y el albarán firmados, tampoco se cobra ni se factura' },
-  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "heading: 'Tu presupuesto está listo',", a: "heading: 'Tu presupuesto está listo para pagar',", cae: 'SCRUM-2102 · facturas apagadas: lo que lee el cliente no nombra el pago ni la factura fuera de las frases ya contadas' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "heading: 'Tu presupuesto está listo',", a: "heading: 'Tu presupuesto está listo para pagar',", cae: 'SCRUM-2102 · facturas apagadas: lo que lee el cliente no nombra el pago ni la factura fuera de las que se quedan a propósito' },
   { fichero: 'src/modules/quotes/app/routes/quotes.routes.ts', de: "if (paymentTerms === 'FULL_UPFRONT' && createdInvoice) {", a: 'if (false) {', cae: 'SCRUM-2102 · CONTROL: con las facturas encendidas, el mismo recorrido sí crea la factura, el cobro y el mensaje de pago' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';", a: 'const sinCobro = false;', cae: 'SCRUM-2102b · las frases del cliente cambian sólo con las facturas apagadas; encendidas, las de siempre' },
+  { fichero: 'src/modules/messaging/domain/email.service.ts', de: "const sinCobro = !!quote.merchant && getEmissionMode(quote.merchant) === 'receipt';", a: 'const sinCobro = true;', cae: 'SCRUM-2102b · las frases del cliente cambian sólo con las facturas apagadas; encendidas, las de siempre' },
+  { fichero: 'src/modules/jobs/app/routes/albaranPublic.routes.ts', de: "const sinCobro = merchant !== null && getEmissionMode(merchant) === 'receipt';", a: 'const sinCobro = false;', cae: 'SCRUM-2102b · las frases del cliente cambian sólo con las facturas apagadas; encendidas, las de siempre' },
+  { fichero: 'src/modules/jobs/app/routes/albaranPublic.routes.ts', de: "const sinCobro = merchant !== null && getEmissionMode(merchant) === 'receipt';", a: 'const sinCobro = true;', cae: 'SCRUM-2102b · las frases del cliente cambian sólo con las facturas apagadas; encendidas, las de siempre' },
+  { fichero: 'src/modules/messaging/domain/emailLayout.ts', de: "opts.sinCobro ? 'presupuestos y firma por WhatsApp'", a: "false ? 'presupuestos y firma por WhatsApp'", cae: 'SCRUM-2102b · las frases del cliente cambian sólo con las facturas apagadas; encendidas, las de siempre' },
+  { fichero: 'src/modules/system/app/routes/quoteDecisionLanding.routes.ts', de: "'El profesional te dirá cómo pagar.'", a: "'Paga aquí.'", cae: 'SCRUM-2102b · las frases del cliente cambian sólo con las facturas apagadas; encendidas, las de siempre' },
 ];
