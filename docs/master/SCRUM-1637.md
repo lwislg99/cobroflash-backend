@@ -144,29 +144,6 @@ prueba: solo baja `homeView.js`.
 
 Mutaciones: catálogo → tests/scrum1637e-inicio-sin-estilos-en-linea.test.mjs
 
-## 24-dic-2026 · S2 · SCRUM-1637h · las tarjetas de «Resumen» caben en el móvil
-
-**Medido contra:** `origin/main` = `6e91ab9b5e312788f84845f2c46d98259de61ed4` · 2026-12-24T13:20:20Z
-**Skill UI:** cargada
-A9: comprobación → `tests/scrum1637h-resumen-cabe-en-el-movil.test.mjs`
-
-En el Inicio a 390 px, «Cobrado este mes» y «Beneficio neto» acababan en 396 px y se les cortaba el borde. Causa: la rejilla iba en dos
-columnas `1fr`, que no bajan de su contenido más ancho, y un importe no se parte. No hacían falta importes grandes: bastan
-«2.065,66 €» y «-1.993,06 €». A 1280 px el mismo importe largo se salía de su tarjeta.
-
-Ahora van de dos en dos y la que no cabe se lleva el renglón entero. Por debajo de 1100 px el importe baja de 26 a 22 px y la tarjeta gana
-12 px por dentro. Solo cambia `styles.css`.
-
-| borde derecho de la última tarjeta, antes → después (tope) | 320 (308) | 360 (348) | 390 (378) |
-|---|---|---|---|
-| «2.065,66 €» y «-1.993,06 €» | 396 → 308 | 396 → 348 | 396 → 378 |
-| importes de seis cifras | 461 → 308 | 461 → 348 | 461 → 378 |
-| importes de ocho cifras | 539 → 308 | 539 → 348 | 539 → 378 |
-
-A 1280, con seis cifras se salían de su tarjeta tres importes; ahora ninguno. Con importes cortos, las tarjetas de 1280 quedan donde estaban
-(a menos de 2 px). 40 casos (320, 360, 390, 768, 820, 1024, 1280 y 1920): 0 cifras cortadas o partidas.
-
-Mutaciones: catálogo → tests/scrum1637h-resumen-cabe-en-el-movil.test.mjs
 ## 24-dic-2026 · S2 · SCRUM-1637g · los Top siguen en rejilla y su barra no lleva estilo en línea
 
 **Medido contra:** `origin/main` = `c3b199299ed0311f7397d5e8e09cadefba35d928` · 2026-12-24T12:14:43Z (sale de la 1637e, `8405b4714`)
@@ -232,3 +209,27 @@ Sube la 1637g (los Top en rejilla), la 1637f (el registro del service worker en 
   `styles.css` y las clases en la ficha.
 
 `scrum1773` quita la fila de `parteDetailView.js` (total 419 → 417) y `scrum1866`, la suya y la de `index.html`.
+
+## 24-dic-2026 · S2 · SCRUM-1637h · las tarjetas de «Resumen» caben en el móvil
+
+**Medido contra:** `origin/main` = `6e91ab9b5e312788f84845f2c46d98259de61ed4` · 2026-12-24T13:20:20Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637h-resumen-cabe-en-el-movil.test.mjs`
+
+En el Inicio a 390 px, «Cobrado este mes» y «Beneficio neto» acababan en 396 px y se les cortaba el borde. Causa: la rejilla iba en dos
+columnas `1fr`, que no bajan de su contenido más ancho, y un importe no se parte. No hacían falta importes grandes: bastan
+«2.065,66 €» y «-1.993,06 €». A 1280 px el mismo importe largo se salía de su tarjeta.
+
+Ahora van de dos en dos y la que no cabe se lleva el renglón entero. Por debajo de 1100 px el importe baja de 26 a 22 px y la tarjeta gana
+12 px por dentro. Solo cambia `styles.css`.
+
+| borde derecho de la última tarjeta, antes → después (tope) | 320 (308) | 360 (348) | 390 (378) |
+|---|---|---|---|
+| «2.065,66 €» y «-1.993,06 €» | 396 → 308 | 396 → 348 | 396 → 378 |
+| importes de seis cifras | 461 → 308 | 461 → 348 | 461 → 378 |
+| importes de ocho cifras | 539 → 308 | 539 → 348 | 539 → 378 |
+
+A 1280, con seis cifras se salían de su tarjeta tres importes; ahora ninguno. Con importes cortos, las tarjetas de 1280 quedan donde estaban
+(a menos de 2 px). 40 casos (320, 360, 390, 768, 820, 1024, 1280 y 1920): 0 cifras cortadas o partidas.
+
+Mutaciones: catálogo → tests/scrum1637h-resumen-cabe-en-el-movil.test.mjs
