@@ -15,15 +15,16 @@
 // que pide el `select`, igual que Prisma: es lo que hace visible el defecto, porque la fila de la
 // base SÍ tiene `flags`.
 //
-// ⚠️ Fuera de este test: `GET /admin/me` (`src/app.ts`, `bizumManualEnabled` y `bizumSinTelefono`)
-// y `viasDeCobro` de `GET /admin/merchant` (`src/app.ts`) tienen el mismo defecto, pero `src/app.ts`
-// es del carril S1 (contenedor): se dejan en SCRUM-1774 con fichero:línea, no se arreglan aquí.
+// SCRUM-1777 · las otras dos rutas con el mismo defecto, `GET /admin/me` (`bizumManualEnabled` y
+// `bizumSinTelefono`) y `GET /admin/merchant` (`viasDeCobro`), viven en `src/app.ts`: se piden por
+// HTTP a la app REAL de `dist/` (`_banco-camino-real.mjs`), con su `requireAuth`. Casos 1777, abajo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { reqDeSesion } from './_arnes-de-router.mjs';
+import { montarAppReal, bancoDePrisma, sesionesDe } from './_banco-camino-real.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const require_ = createRequire(path.join(RAIZ, 'package.json'));
@@ -46,6 +47,24 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "    bizumEnabled: isFlagEnabled('BIZUM_MANUAL_ENABLED', { merchant }),\n",
     a: "    bizumEnabled: isFlagEnabled('BIZUM_MANUAL_ENABLED'),\n",
     cae: '1774a ① · /admin/connect/status con override ON y global OFF dice bizumEnabled: true',
+  },
+  { // SCRUM-1777 · /admin/me vuelve a contestar el global.
+    fichero: 'src/app.ts',
+    de: "    bizumManualEnabled: isFlagEnabled('BIZUM_MANUAL_ENABLED', {\n      merchant: { id: session.merchantId, country: merchantFull?.country, flags: merchantFull?.flags },\n",
+    a: "    bizumManualEnabled: isFlagEnabled('BIZUM_MANUAL_ENABLED', {\n      merchant: { id: session.merchantId, country: merchantFull?.country },\n",
+    cae: '1777 ① · /admin/me: manda lo del negocio sobre el global, en los dos sentidos',
+  },
+  { // SCRUM-1777 · el aviso de «te falta el móvil» se calla a quien tiene Bizum sólo para él.
+    fichero: 'src/app.ts',
+    de: "      flagBizum: isFlagEnabled('BIZUM_MANUAL_ENABLED', {\n        merchant: { id: session.merchantId, country: merchantFull?.country, flags: merchantFull?.flags },\n",
+    a: "      flagBizum: isFlagEnabled('BIZUM_MANUAL_ENABLED', {\n        merchant: { id: session.merchantId, country: merchantFull?.country },\n",
+    cae: '1777 ② · /admin/me: el aviso de Bizum sin teléfono sigue el interruptor del negocio',
+  },
+  { // SCRUM-1777 · /admin/merchant vuelve a contestar el global.
+    fichero: 'src/app.ts',
+    de: "        merchant: { id: merchant.id, country: merchant.country, flags: merchant.flags },\n",
+    a: "        merchant: { id: merchant.id, country: merchant.country },\n",
+    cae: '1777 ③ · /admin/merchant: viasDeCobro.bizum manda lo del negocio sobre el global, en los dos sentidos',
   },
 ];
 
@@ -205,4 +224,69 @@ test('1774a ⑥ · las dos rutas dan la MISMA respuesta para el mismo comercio',
     const confirmVe = c.cuerpo?.error !== 'bizum_disabled';
     assert.equal(s.cuerpo.bizumEnabled, confirmVe, `discrepan con flags=${JSON.stringify(flags)}`);
   }
+});
+
+// ── SCRUM-1777 · `/admin/me` y `/admin/merchant`, por la app real ─────────────────────────────
+
+const APP = await montarAppReal();
+test.after(() => APP.cerrar());
+
+/** Pide `ruta` a la app real para un comercio con esa columna `flags` y ese global. */
+async function pedirApp(ruta, { flags, global = 'false', campos = {}, rol = 'PROPIETARIO' }) {
+  const sesiones = sesionesDe(MERCHANT_ID, { id: 9, name: 'T', role: 'tecnico', status: 'active' });
+  const fila = { ...filaComercio(flags), name: 'QA 1777', email: 'qa1777@test.local', ...campos };
+  bancoDePrisma().programar({
+    authSession: sesiones.tabla,
+    merchant: { findUnique: async ({ where, select }) => (where.id === MERCHANT_ID ? proyectar(fila, select) : null) },
+  });
+  const previo = process.env.BIZUM_MANUAL_ENABLED;
+  process.env.BIZUM_MANUAL_ENABLED = global;
+  try {
+    const r = await APP.pedir(ruta, { token: sesiones[rol] });
+    assert.equal(r.status, 200, `🔴 CIEGO: ${ruta} contestó ${r.status}: ${r.texto.slice(0, 200)}`);
+    return r.json;
+  } finally {
+    process.env.BIZUM_MANUAL_ENABLED = previo;
+  }
+}
+
+const ON = { BIZUM_MANUAL_ENABLED: true };
+const OFF = { BIZUM_MANUAL_ENABLED: false };
+/** [columna `flags` del negocio, global, lo que tiene que decir la pantalla]. */
+const TABLA = [
+  [ON, 'false', true], [OFF, 'true', false],
+  // Sin nada propio, manda el global: lo mismo que antes de SCRUM-1777.
+  [null, 'false', false], [null, 'true', true], [{}, 'false', false], [{}, 'true', true],
+];
+const SIN_TELEFONO = { bizumPhone: null, whatsappPhone: null };
+
+test('1777 ① · /admin/me: manda lo del negocio sobre el global, en los dos sentidos', async () => {
+  for (const [flags, global, esperado] of TABLA) {
+    const me = await pedirApp('/admin/me', { flags, global });
+    assert.equal(me.bizumManualEnabled, esperado, `flags=${JSON.stringify(flags)} global=${global}`);
+  }
+});
+
+test('1777 ② · /admin/me: el aviso de Bizum sin teléfono sigue el interruptor del negocio', async () => {
+  for (const [flags, global, esperado] of TABLA) {
+    const me = await pedirApp('/admin/me', { flags, global, campos: SIN_TELEFONO });
+    assert.equal(me.bizumSinTelefono, esperado ? 'falta_telefono' : 'no_aplica', `flags=${JSON.stringify(flags)} global=${global}`);
+  }
+});
+
+test('1777 ③ · /admin/merchant: viasDeCobro.bizum manda lo del negocio sobre el global, en los dos sentidos', async () => {
+  for (const [flags, global, esperado] of TABLA) {
+    const { viasDeCobro } = await pedirApp('/admin/merchant', { flags, global });
+    assert.deepEqual([viasDeCobro.bizum, viasDeCobro.cobroManual], [esperado, esperado], `flags=${JSON.stringify(flags)} global=${global}`);
+  }
+});
+
+test('1777 ④ · la columna `flags` en crudo no sale por donde no salía: /admin/me y el perfil del técnico', async () => {
+  for (const rol of ['PROPIETARIO', 'TECNICO']) {
+    const me = await pedirApp('/admin/me', { flags: ON, rol });
+    assert.equal('flags' in me, false, `/admin/me (${rol}) lleva merchants.flags`);
+  }
+  const reducido = await pedirApp('/admin/merchant', { flags: ON, rol: 'TECNICO' });
+  assert.equal(reducido.id, MERCHANT_ID, '🔴 CIEGO: no es el perfil reducido');
+  assert.deepEqual(['flags' in reducido, 'viasDeCobro' in reducido], [false, false]);
 });
