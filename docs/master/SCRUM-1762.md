@@ -469,3 +469,25 @@ el esqueleto se queda y no se dice nada: `refresh().catch(() => {})`. Ninguna de
 Los `style.cssText` de la vista (siete) pasan a la hoja: el techo de `scrum713c` baja de 299 a 292.
 
 Mutaciones: catálogo → tests/scrum1762w-lista-de-productos.test.mjs
+
+## 24-dic-2026 · SCRUM-1762x · Productos dice cuándo falla una búsqueda
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:22:31Z, encima de SCRUM-1762w (`3fc0b27a5`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762x-busqueda-de-productos.test.mjs`
+
+Si fallaba una búsqueda o «Solo activos», la lista se quedaba en «Cargando…» para siempre. Ahora hace lo mismo que la carga inicial: fuera
+la tabla y «Error cargando productos.», el texto que ya había. Al volver a cargar bien, ese aviso se va; los demás («Producto creado.», «El
+nombre es obligatorio.») no los toca.
+
+- **Carrera:** cada tecla pide la lista entera. Solo pinta la última petición, también si falla: el turno de Presupuestos (SCRUM-1762q).
+- **Sin red** la carga inicial y «Recargar» enseñaban «Failed to fetch». Las cuatro pasan por `mensajeParaPersona` (SCRUM-1233).
+
+Medido en navegador a 390, 768 y 1280, con una búsqueda sin red: 6 filas de esqueleto y ningún aviso → 0 filas y el aviso; al buscar otra vez
+con red, la lista vuelve y el aviso se va.
+
+**Queda, sin tocar:** los otros `refresh()` de la vista. Tras guardar, activar o desactivar, y crear, si la acción va bien y lo que falla es
+volver a leer la lista, sale un error como si hubiera fallado la acción y el esqueleto se queda. Tras importar y tras cargar el catálogo del
+gremio, el esqueleto también se queda; al importar no se dice nada y con el catálogo sale «No se pudo cargar el catálogo» habiéndose cargado.
+
+Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs

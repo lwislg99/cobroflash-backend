@@ -289,7 +289,12 @@ function renderProductsView(container) {
     alert.hidden = true;
     wrap.appendChild(alert);
   
+    // SCRUM-1762x · ¿lo que dice el aviso es que falló la carga? Solo ése se quita solo cuando la lista vuelve a cargar: un
+    // «Producto creado.» o un «El nombre es obligatorio.» no los borra una búsqueda.
+    let avisoDeCarga = false;
+
     function setAlert(type, msg) {
+      avisoDeCarga = false;
       alert.textContent = msg || "";
       alert.className = "alert";
       alert.hidden = type !== "success" && type !== "error";
@@ -915,7 +920,28 @@ function renderProductsView(container) {
       setCount("");
     }
 
+    // SCRUM-1762x · la carga inicial, «Recargar», el buscador y «Solo activos» fallan igual: `dejarDeCargar()` y este aviso.
+    // El texto, por `mensajeParaPersona`: sin red, `e.message` es el «Failed to fetch» del navegador.
+    function avisarFalloDeCarga(e, respaldo) {
+      setAlert("error", mensajeParaPersona(e, respaldo));
+      avisoDeCarga = true;
+    }
+
+    // SCRUM-1762x · solo pinta la ÚLTIMA petición, también si falla: es el turno de Presupuestos (SCRUM-1762q).
+    let turnoDeCarga = 0;
+
     async function refresh() {
+      const turno = ++turnoDeCarga;
+      const caducada = () => turno !== turnoDeCarga || wrap.isConnected === false;
+      try {
+        await cargar(caducada);
+      } catch (e) {
+        if (caducada()) return;
+        throw e;
+      }
+    }
+
+    async function cargar(caducada) {
       tableWrap.hidden = false;
       setCount("Cargando…");
       uiSkeletonRows(tbody, 8, 6);
@@ -929,6 +955,8 @@ function renderProductsView(container) {
         listProducts(merchantId),
         window.appUserRole === 'admin' ? listProviders(merchantId) : [],
       ]);
+      if (caducada()) return;
+      if (avisoDeCarga) setAlert(null, "");
 
       _providers = Array.isArray(providers) ? providers : [];
 
@@ -971,7 +999,7 @@ function renderProductsView(container) {
         await refresh();
       } catch (e) {
         dejarDeCargar();
-        setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error recargando."));
+        avisarFalloDeCarga(e, "Error recargando.");
       }
     });
 
@@ -1053,14 +1081,15 @@ function renderProductsView(container) {
 
 
 
-    searchI.addEventListener("input", () => refresh().catch(() => {}));
-    onlyActiveI.addEventListener("change", () => refresh().catch(() => {}));
+    const buscar = () => refresh().catch((e) => { dejarDeCargar(); avisarFalloDeCarga(e, "Error cargando productos."); });
+    searchI.addEventListener("input", buscar);
+    onlyActiveI.addEventListener("change", buscar);
 
 
     // init
     refresh().catch((e) => {
       dejarDeCargar();
-      setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error cargando productos."));
+      avisarFalloDeCarga(e, "Error cargando productos.");
     });
   }
   
