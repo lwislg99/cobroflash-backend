@@ -37,6 +37,7 @@ export function casaFactura(f, where, todas) {
     if (v === undefined) return true;
     if (k === 'AND') return v.every((w) => casaFactura(f, w, todas));
     if (k === 'OR') return v.some((w) => casaFactura(f, w, todas));
+    if (k === 'NOT') return !casaFactura(f, v, todas);
     if (k === 'customer') return true; // todos los del banco tienen teléfono
     if (k === 'rectifies') { const o = todas.find((x) => x.id === f.rectifiesId); return !!o && casaFactura(o, v.is, todas); }
     if (v === null || typeof v !== 'object') return f[k] === v;
@@ -109,12 +110,12 @@ export function conFacturas(facturas, { alLeerElLote = () => {}, ademas = {} } =
 }
 
 /** Llama al último manejador de una ruta del router, como lo haría una sesión de administrador. */
-export async function pedir(modulo, metodo, ruta, { params = {}, query = {} } = {}) {
+export async function pedir(modulo, metodo, ruta, { params = {}, query = {}, body = {} } = {}) {
   const capa = moduloDeDist(modulo).default.stack.find((l) => l.route?.path === ruta && l.route.methods[metodo]);
   if (!capa) throw new Error(`🔴 CIEGO: no existe ${metodo} ${ruta}`);
   let estado = 200; let cuerpo;
   const res = { status(n) { estado = n; return res; }, json(j) { cuerpo = j; return res; }, setHeader() { return res; } };
-  await capa.route.stack.at(-1).handle(reqDeSesion({ rol: 'admin', merchantId: MERCHANT, params, query, body: {}, teamMemberId: null }), res);
+  await capa.route.stack.at(-1).handle(reqDeSesion({ rol: 'admin', merchantId: MERCHANT, params, query, body, headers: {}, teamMemberId: null }), res);
   return { estado, cuerpo };
 }
 
