@@ -343,3 +343,8 @@ llevan certificado: una frase que afirmara los cuatro datos siempre volvería a 
 (SCRUM-1236 c.24554), que no se llegó a publicar.
 
 **No tocado:** `docs/legal/RGPD_TRATAMIENTO_DATOS.md` conserva la frase vieja: es el borrador, no se sirve.
+
+**La prueba que llevaba el día escrito.** `tests/scrum2003b-borrado-consultoria.test.mjs:62` pedía literalmente «10 de
+diciembre de 2026» y chocaba con `scrum1196`, que obliga a mover la fecha. Pasa a pedir el 24: exige lo mismo, con otro
+día. Es cambiar lo que pide una prueba (regla 41), y lo autorizó el fundador por escrito en la ventana, 2026-12-24T01:43:48.384Z, uuid `494041ab-8759-47b3-bd81-bdecc2cd92b2`:
+«sube la privacidad y cambia la fecha en la prueba».
