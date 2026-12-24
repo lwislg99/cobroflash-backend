@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { instantanea, esAncestroDe } from './_censo-alcanzabilidad.mjs';
 import { ticketsConEntrada, agruparRamas, cruzar, motivosParaNoFiarse, alarmasDeRama, residuoParaBorrar } from './_censo-reparto.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
@@ -22,8 +23,14 @@ if (!argv.includes('--jira') || !ficheroJira) {
   process.exit(2);
 }
 
+// ── 0 · LA FOTO (SCRUM-774c) ─────────────────────────────────────────────────────────────────
+// Trae las refs y congela el sha de main y las ramas; todo lo de abajo se mide contra ella. Hasta el
+// 24-dic-2026 las entradas se leían ANTES del `fetch` y las ramas después, y el informe se firmaba con el
+// sha del final: con main movido en medio, decía medir un commit del que no había leído las entradas.
+const foto = instantanea({ raiz: RAIZ });
+
 // ── 1 · lo que MAIN dice que está hecho ──────────────────────────────────────────────────────
-// Se lee del ÁRBOL DE GIT (`git ls-tree origin/main`), no del directorio de trabajo: el árbol
+// Se lee del ÁRBOL DE GIT (`git ls-tree` del sha congelado), no del directorio de trabajo: el árbol
 // local puede tener entradas a medio escribir de la sesión que lo está usando, y el reparto se
 // hace sobre lo que está en main, no sobre lo que alguien tiene abierto.
 //
@@ -36,7 +43,8 @@ if (!argv.includes('--jira') || !ficheroJira) {
 // hacer, y lo que no puede pasar es que la ausencia del ref se convierta en «cero entradas».
 let enMain;
 try {
-  enMain = execFileSync('git', ['ls-tree', 'origin/main', '--name-only', 'docs/master/'],
+  if (!foto.sha) throw new Error(foto.incapaz);
+  enMain = execFileSync('git', ['ls-tree', foto.sha, '--name-only', 'docs/master/'],
     { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
     .split('\n').map((s) => s.trim()).filter(Boolean);
 } catch {
@@ -51,18 +59,9 @@ const entradas = ticketsConEntrada(enMain);
 const abiertos = JSON.parse(fs.readFileSync(ficheroJira, 'utf8'));
 
 // ── 3 · las ramas, y cuáles siguen VIVAS ─────────────────────────────────────────────────────
-// El fetch trae los objetos: sin él, `merge-base` no puede responder por las ramas de otros y
-// todo saldría «indeterminado». Es lectura, no escribe nada en el árbol de trabajo.
-execFileSync('git', ['fetch', '--quiet', 'origin', '+refs/heads/*:refs/remotes/origin/*'], { cwd: RAIZ });
-const esAncestro = (sha) => {
-  if (!sha) return null;
-  try { execFileSync('git', ['cat-file', '-e', sha], { cwd: RAIZ, stdio: 'ignore' }); } catch { return null; }
-  try {
-    execFileSync('git', ['merge-base', '--is-ancestor', sha, 'origin/main'], { cwd: RAIZ, stdio: 'ignore' });
-    return true;
-  } catch { return false; }
-};
-const ramas = agruparRamas(execFileSync('git', ['ls-remote', '--heads', 'origin'], { cwd: RAIZ, encoding: 'utf8' }), esAncestro);
+// Las de la foto, que ya trajo sus objetos y podó las borradas. `null` = objeto ausente: «indeterminada».
+const esAncestro = esAncestroDe(foto);
+const ramas = agruparRamas(foto.ramas.map((r) => `${r.objeto} refs/heads/${r.nombre}`), (sha, nombre) => esAncestro(nombre, sha));
 
 // ── SUELO, antes de informar de nada ─────────────────────────────────────────────────────────
 const motivos = motivosParaNoFiarse({ entradas, abiertos, ramas });
@@ -75,7 +74,7 @@ if (motivos.length) {
 
 const { desfases, abiertoSinEntrada, enMainYCerrado } = cruzar({ entradas, abiertos });
 const alarmas = alarmasDeRama(ramas);
-const sha = execFileSync('git', ['rev-parse', 'origin/main'], { cwd: RAIZ, encoding: 'utf8' }).trim();
+const sha = foto.sha;
 
 console.log(`\n${'═'.repeat(78)}`);
 console.log(`CENSO DE REPARTO · origin/main = ${sha}`);
