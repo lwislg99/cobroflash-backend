@@ -8595,6 +8595,18 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .modal-overlay .modal.plant-modal { max-width: 380px; }
 .plant-guardar { width: 100%; margin-top: 4px; }
 /* fin SCRUM-1637p · templatesView */
+/* SCRUM-1762u · en Plantillas cede el NOMBRE: parte en renglones (también una sola palabra larga) y se lee entero. Lo corto —las líneas,
+   la moneda y la fecha— no se parte. Por debajo de 768 px `.table td` es `nowrap`, y el nombre se llevaba los botones fuera de la vista. */
+.table--plantillas td.cell-title { white-space: normal; overflow-wrap: anywhere; }
+.table--plantillas td:not(.cell-title):not([colspan]) { white-space: nowrap; }
+/* Donde los tres botones en fila no dejan sitio al nombre (tableta estrecha, y ventana estrecha con el menú al lado), van uno debajo de otro. */
+@media (min-width: 641px) and (max-width: 720px), (min-width: 769px) and (max-width: 1023px) {
+  .table-scroll .table--plantillas { min-width: 0; }
+  .table--plantillas :is(th, td) { padding-inline: 8px; }
+  .table--plantillas th.plant-col-acciones { width: 1px; }
+  .table--plantillas td.cell-actions > div { flex-direction: column; }
+  .table--plantillas td.cell-actions button { min-height: 44px; }
+}
 
 /* SCRUM-1637p · Presupuesto: tramos, buscador de conceptos y las hojas de plantillas: lo que `quotesView.js` llevaba en `style="…"`, con los mismos valores. */
 .pq-tramos-titulo { font-size: 13px; font-weight: 700; color: var(--ink); }
@@ -8609,6 +8621,12 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .pq-cuenta { font-size: 12px; color: var(--neutral-400); margin: 4px 0 0; }
 .pq-guardar { width: 100%; margin-top: 4px; }
 /* fin SCRUM-1637p · quotesView */
+/* SCRUM-1762u · «Usar plantilla»: el nombre parte en renglones dentro de su botón, y «Usar →» no se parte ni se tapa. Con varios renglones,
+   la curva de la píldora se comería las esquinas del texto: la esquina de las tarjetas. */
+.btn-secondary.pq-plantilla { gap: 12px; white-space: normal; border-radius: var(--radius-lg); }
+.pq-plantilla > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.pq-plantilla .pq-plantilla-nombre { line-height: 1.3; }
+.pq-plantilla > .pq-plantilla-usar { flex-shrink: 0; white-space: nowrap; }
 
 /* SCRUM-1637p · «Sugerir líneas con IA»: lo que `aiQuoteAssistant.js` llevaba en `style="…"`, con los mismos valores. */
 .modal-overlay .modal.ia-modal { max-width: 500px; }
