@@ -138,6 +138,8 @@ de su tarjeta y falla si lo hace: 18 fotos, 0 problemas. No medido: móvil real.
 
 A9: sin fallo que generalice — los 30 px eran la caja, no el área de toque; el árbitro de la casa ya existía para esto.
 
+**Skill UI:** cargada
+
 Los 30 px son lo que se dibuja. El área que recibe el toque la amplía desde antes el bloque de SCRUM-962d, para todas las
 cabeceras de hoja del panel. **No se toca ni el CSS ni la pantalla.**
 
