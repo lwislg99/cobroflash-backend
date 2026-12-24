@@ -1874,7 +1874,7 @@ async function duplicateQuote(quoteId) {
     ? detail.billingPlan.map(function (t) { return { label: t.label, pct: t.percent > 0 ? Number((t.percent * 100).toPrecision(12)) : '' }; })
     : null;
   var tpl = {
-    name: 'Copia de #' + (detail.number ?? quoteId), // A1.2: número visible
+    name: 'Copia de ' + (detail.numeroVisible || '#' + (detail.number ?? quoteId)), // SCRUM-1444j: con su revisión
     currency: detail.currency,
     lines: detail.lines || [],
     tiers: detail.tiers || null,

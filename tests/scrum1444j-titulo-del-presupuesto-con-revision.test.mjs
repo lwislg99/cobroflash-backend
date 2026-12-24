@@ -19,6 +19,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-1444j · ② sin `numeroVisible`, el número de siempre' },
   { fichero: 'public/dashboard/js/quotesDetailView.js', de: 'viewTitleEl.textContent = `${palabraDelDocumento} ${numeroDelTitulo}`;', a: 'viewTitleEl.textContent = `${palabraDelDocumento} #${quote.number}`;',
     cae: 'SCRUM-1444j · ① 🔴 la ficha de una revisión se titula con su revisión, en la cabecera y en la vista' },
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "'Copia de ' + (detail.numeroVisible || '#' + (detail.number ?? quoteId))", a: "'Copia de #' + (detail.number ?? quoteId)",
+    cae: 'SCRUM-1444j · ③ 🔴 al duplicar una revisión, la copia la nombra; sin `numeroVisible`, como siempre' },
 ];
 
 /** Los dos títulos de la ficha ya cargada: su cabecera y el de la vista. */
@@ -53,5 +55,16 @@ test('SCRUM-1444j · ① 🔴 la ficha de una revisión se titula con su revisi�
 test('SCRUM-1444j · ② sin `numeroVisible`, el número de siempre', async () => {
   for (const extra of [{}, { numeroVisible: null }]) {
     assert.deepEqual(await titulos(extra), { cabecera: 'Presupuesto #12', vista: 'Presupuesto #12' });
+  }
+});
+
+test('SCRUM-1444j · ③ 🔴 al duplicar una revisión, la copia la nombra; sin `numeroVisible`, como siempre', async () => {
+  for (const [extra, nombre] of [[{ numeroVisible: '#12.1' }, 'Copia de #12.1'], [{}, 'Copia de #12'], [{ numeroVisible: null }, 'Copia de #12']]) {
+    const banco = cargarDashboard(RAIZ);
+    const abiertas = [];
+    banco.ctx.apiRequest = async () => ({ id: ID, number: 12, currency: 'EUR', lines: [], ...extra });
+    banco.ctx.renderAppView = (vista, params) => { abiertas.push([vista, params.template.name]); };
+    await banco.ctx.duplicateQuote(ID);
+    assert.deepEqual(structuredClone(abiertas), [['quotes-new', nombre]]);
   }
 });
