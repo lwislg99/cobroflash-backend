@@ -16,8 +16,8 @@
 //       Apagado, no lee nada, no conecta con nada y sale 0 (el despliegue sigue como hoy).
 //   1 · FICHEROS (`docs/sql/despliegue/`), con el filtro estricto de la fase 1, ANTES de conectar.
 //       Uno que no lo pasa → sale 1 sin haber buscado siquiera la llave.
-//   2 · DESTINO. Sin argumentos, SÓLO dentro de Railway (`RAILWAY_PROJECT_ID` o
-//       `RAILWAY_ENVIRONMENT_ID`) y con el `DATABASE_URL` del propio servicio. Desde un árbol
+//   2 · DESTINO. Sin argumentos, SÓLO dentro de Railway (un Linux con
+//       `RAILWAY_PROJECT_ID` o `RAILWAY_ENVIRONMENT_ID`; SCRUM-2082) y con el `DATABASE_URL` del propio servicio. Desde un árbol
 //       sólo existe `--base staging`, con las comprobaciones de la casa (SCRUM-383/418, el marcador
 //       YAQU_STAGING) y el turno. `--dir` sólo con `--base staging`: en Railway el directorio no se
 //       elige.
@@ -32,7 +32,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DIR_DESPLIEGUE, INTERRUPTOR, Parada, aplicarEnTransaccion, existeObjeto, interruptorEncendido, leerFicheros,
+  DIR_DESPLIEGUE, INTERRUPTOR, Parada, aplicarEnTransaccion, dentroDeRailway, existeObjeto, interruptorEncendido, leerFicheros,
 } from './_sql-despliegue.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -84,7 +84,7 @@ if (nombreBase === 'staging') {
   if (!chk.safe) morir(`no es una URL de staging segura (${chk.reason}).`, 2);
   baseEsperada = 'railway';
 } else {
-  if (!process.env.RAILWAY_PROJECT_ID && !process.env.RAILWAY_ENVIRONMENT_ID) {
+  if (!dentroDeRailway(process.env)) {
     morir('fuera de Railway no se aplica nada sin `--base staging`: producción se aplica DENTRO de Railway, como Pre-deploy Command.', 2);
   }
   url = process.env.DATABASE_URL;
