@@ -279,6 +279,8 @@ function lanzarEn(plataforma) {
 }
 
 test('SCRUM-2082 · 🔴 `railway run` en un PC que no es Linux: sale 2 y no conecta', () => {
+  // CONTROL (SCRUM-237): lo que no debe salir por pantalla SÍ está en la URL que recibe el guion.
+  assert.match(INALCANZABLE, /nadie:nada/);
   for (const plataforma of ['win32', 'darwin']) {
     const r = lanzarEn(plataforma);
     assert.equal(r.status, 2, `${plataforma}: ${r.stdout}${r.stderr}`);
@@ -290,6 +292,8 @@ test('SCRUM-2082 · 🔴 `railway run` en un PC que no es Linux: sale 2 y no con
 });
 
 test('SCRUM-2082 · control: el Pre-deploy (Linux) sigue pasando, aunque no lleve RAILWAY_REPLICA_ID', () => {
+  // CONTROL (SCRUM-237): lo que no debe salir por pantalla SÍ está en la URL que recibe el guion.
+  assert.match(INALCANZABLE, /nadie:nada/);
   // Nadie ha medido si el Pre-deploy lleva la réplica. Exigirla sin saberlo pararía TODOS los despliegues.
   assert.equal(dentroDeRailway(RAILWAY_RUN, 'linux'), true);
   assert.equal(dentroDeRailway({}, 'linux'), false, 'Linux a secas no es Railway');
