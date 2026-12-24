@@ -640,3 +640,32 @@ la pantalla). El botón pulsado estaba centrado, por eso las cifras no son las d
 | Al fallar, el aviso se ve | `tests/scrum1233q-fallo-de-la-decision-a-la-vista.test.mjs`, y la tabla de arriba |
 | Si sale bien, no se mueve | la misma prueba, el control |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233r · S2 · la ficha de la factura, sin el código del servidor
+
+**Medido contra:** `origin/main` = `bb779847e405be1501fd6c285f1ac205fa585082` · 2026-12-24T06:24:53Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto de SCRUM-1233 en la ficha de la factura.
+
+Mutaciones: catálogo → `tests/scrum1233r-factura-sin-codigo-del-servidor.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En `public/dashboard/js/invoiceDetailView.js`, «Enviar por WhatsApp» decía «No se pudo enviar por WhatsApp:
+internal_error» con un 500 y «Error enviando por WhatsApp: Failed to fetch» sin red. «Marcar como pendiente» de un justificante
+hacía lo mismo en los dos casos, y «Cobrar por Bizum», solo sin red.
+
+**Qué cambia.** Los tres pasan por `mensajeParaPersona`, sin texto nuevo: WhatsApp dice lo que ya decía la ficha del trabajo
+(«No se pudo enviar por WhatsApp.»); el estado, lo que ya decía la hoja de cobro; Bizum, lo que ya tenía de respaldo. La frase
+del servidor escrita para personas se sigue enseñando tal cual. Las peticiones y los botones de después son los mismos.
+
+**Los dos trinquetes bajan** (no se relajan): SCRUM-644 de 4 a 2 y SCRUM-1233 de 3 a 1 en esta ficha.
+
+**Lo que queda, sin tocar.** Rectificar y anular también enseñan el error crudo: van al orquestador.
+
+| aceptación | dónde se ve |
+|---|---|
+| Con un 500 y sin red, WhatsApp dice lo mismo que la ficha del trabajo | `tests/scrum1233r-factura-sin-codigo-del-servidor.test.mjs`, casos 1 y 2 |
+| La frase del servidor para personas se enseña tal cual | la misma prueba, caso 3 |
+| Marcar como pendiente y Bizum, sin tripa | la misma prueba, casos 4 y 5 |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
