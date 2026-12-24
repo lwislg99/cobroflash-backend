@@ -761,6 +761,15 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     }));
   };
 
+  // SCRUM-2169 · los dos WhatsApp de esta ficha preguntan antes, debajo de la barra (el «⋯» se cierra al pulsar).
+  // Sin confirmar, o sin la pieza cargada, no sale nada.
+  const confirmarA = async (que, junto) => {
+    const cli = alb.customer || {};
+    return typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+      que, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto, donde: acts,
+    });
+  };
+
   // Los handlers son los MISMOS endpoints que usaba la fila del Trabajo: la página no inventa
   // caminos nuevos, se lleva los que ya existían.
   const botones = {
@@ -772,7 +781,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       if (!confirmado) return;
       await post('/emitir');
     }),
-    btnEnviarFirmar: () => mk('btnEnviarFirmar', async () => {
+    btnEnviarFirmar: () => mk('btnEnviarFirmar', async (ev) => {
+      if (!await confirmarA('albaranAFirmar', ev.currentTarget)) return;
       setStatus('info', TEXTO_PROCESANDO);
       try {
         const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
@@ -987,7 +997,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       });
     }),
     btnPdf: () => mk('btnPdf', () => window.open(`/admin/albaranes/${alb.id}/pdf`, '_blank')),
-    btnWhatsApp: () => mk('btnWhatsApp', async () => {
+    btnWhatsApp: () => mk('btnWhatsApp', async (ev) => {
+      if (!await confirmarA('albaran', ev.currentTarget)) return;
       setStatus('info', TEXTO_PROCESANDO);
       try {
         const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-whatsapp`, { method: 'POST' });

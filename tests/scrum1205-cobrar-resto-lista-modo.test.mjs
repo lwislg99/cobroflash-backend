@@ -28,6 +28,15 @@ async function pulsar(n) {
   for (const f of (n._oyentes && n._oyentes.click) || []) await f.call(n, { type: 'click', target: n, currentTarget: n, preventDefault() {}, stopPropagation() {} });
   await respirar();
 }
+// SCRUM-2169 · «Cobrar el resto» pregunta antes: aquí se pulsa y se confirma. El oyente NO se espera al pulsar
+// (se queda preguntando); que preguntar no cobra lo prueba `scrum2169`.
+async function pulsarYConfirmar(b, n) {
+  for (const f of (n._oyentes && n._oyentes.click) || []) f.call(n, { type: 'click', target: n, currentTarget: n, preventDefault() {}, stopPropagation() {} });
+  await respirar();
+  const enviar = todos(b.ctx.document.body).find((x) => x.getAttribute && x.getAttribute('data-confirmar-envio-enviar') !== null);
+  assert.ok(enviar, 'SUELO: «Cobrar el resto» no ha preguntado antes de cobrar');
+  await pulsar(enviar);
+}
 const texto = (n) => String((n && n.textContent) || (n && n._html && !/</.test(n._html) ? n._html : '') || '');
 
 // ⚠️ `id` REAL: `isDemoMerchant` es `id === 1` o `demo@yaqu.app` (ver scrum298).
@@ -106,9 +115,9 @@ test('SCRUM-1205 · CONTROL POSITIVO: con el interruptor encendido (fiscal) el b
 });
 
 test('SCRUM-1205 · 🔴 CINTURÓN: si llega el 409 `facturacion_no_disponible`, sale el texto firmado de 1160 y NUNCA el marcador', async () => {
-  const { cobrar, toasts, laRed } = await listaDe({ modoEmision: 'fiscal' });
+  const { b, cobrar, toasts, laRed } = await listaDe({ modoEmision: 'fiscal' });
   assert.ok(cobrar, 'SUELO: sin botón no hay cinturón que probar');
-  await pulsar(cobrar);
+  await pulsarYConfirmar(b, cobrar);
   assert.equal(laRed.posts.length, 1, 'SUELO: el clic no llegó a `collect-rest`');
   assert.equal(toasts.length, 1, 'SUELO: el fallo no avisó');
   assert.doesNotMatch(toasts[0].msg, /\[PENDIENTE/, '🔴 el toast enseña el marcador del servidor');
@@ -116,7 +125,7 @@ test('SCRUM-1205 · 🔴 CINTURÓN: si llega el 409 `facturacion_no_disponible`,
 });
 
 test('SCRUM-1205 · CONTROL: otro error con texto firmado del servidor sale como antes («No se pudo generar el cobro: …»)', async () => {
-  const { cobrar, toasts } = await listaDe({ modoEmision: 'fiscal' }, { status: 409, data: { error: 'sin_saldo', message: 'Este trabajo ya está cobrado.' } });
-  await pulsar(cobrar);
+  const { b, cobrar, toasts } = await listaDe({ modoEmision: 'fiscal' }, { status: 409, data: { error: 'sin_saldo', message: 'Este trabajo ya está cobrado.' } });
+  await pulsarYConfirmar(b, cobrar);
   assert.equal(toasts[0].msg, 'No se pudo generar el cobro: Este trabajo ya está cobrado.');
 });
