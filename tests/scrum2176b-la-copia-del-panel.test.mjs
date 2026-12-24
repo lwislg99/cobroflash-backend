@@ -37,7 +37,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'public/sw.js',
-    de: "if (event.request.method !== 'GET' || !esDelPanel(url)) {",
+    de: "if (url.pathname.startsWith('/admin/') || event.request.method !== 'GET' || !esDelPanel(url)) {",
     a: "if (event.request.method !== 'GET') {",
     cae: 'SCRUM-2176b · ④ una ruta de datos ni se guarda ni sale nunca de la copia',
   },

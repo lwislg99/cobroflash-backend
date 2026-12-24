@@ -62,6 +62,8 @@ Autorizado por escrito por el fundador en la ventana del orquestador: «sube el 
 
 **Medido contra:** `origin/main` = `275e7103aa2895030efc0411e5d4fd667e1fceec` · 2026-12-24T01:51:55Z
 
+A9: comprobación → `tests/scrum2176b-la-copia-del-panel.test.mjs`
+
 Mutaciones: catálogo → `tests/scrum2176b-la-copia-del-panel.test.mjs` (5 en `MUTACIONES_QUE_ME_TUMBAN`).
 
 **Skill UI:** no cargada · solo cambia `public/sw.js`, que no pinta nada

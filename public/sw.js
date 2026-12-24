@@ -202,7 +202,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   // API, páginas del cliente final y señales de versión: directo a red, sin copia (el poll de /version DEBE ver el deploy).
-  if (event.request.method !== 'GET' || !esDelPanel(url)) {
+  // `/admin/` va además por su nombre: aunque alguien ensanche la lista, los datos del panel no se guardan (SCRUM-622).
+  if (url.pathname.startsWith('/admin/') || event.request.method !== 'GET' || !esDelPanel(url)) {
     event.respondWith(fetch(event.request));
     return;
   }
