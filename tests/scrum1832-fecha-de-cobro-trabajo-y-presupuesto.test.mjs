@@ -43,8 +43,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   },
   {
     fichero: 'public/dashboard/js/quotesDetailView.js',
-    de: "(data.message || data.error || 'desconocido')",
-    a: "(data.error || 'desconocido')",
+    de: "pagada: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo')",
+    a: "pagada: ' + (data.error || 'desconocido')",
     cae: 'SCRUM-1832 · presupuesto · 🔴 la fecha rechazada',
   },
 ];
