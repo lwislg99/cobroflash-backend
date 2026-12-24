@@ -499,7 +499,6 @@ export const DECLARADOS = new Map([
   [`IMPORTE|${M}ai/domain/ai.service.ts::suggestAlbaranLines`, { n: 1, clase: LEGITIMO, retira: null, motivo: 'catálogo que se le pasa al modelo de IA: no lo lee una persona (SCRUM-1444, familia 2)' }],
   // ── IMPORTE · DEUDA ───────────────────────────────────────────────────────────────────────────
   // ── SIN_FORMATEAR · LEGITIMO (SCRUM-1288b) ────────────────────────────────────────────────────
-  [`SIN_FORMATEAR|${M}ai/domain/ai.service.ts::generateQuoteMessage`, { n: 1, clase: LEGITIMO, retira: null, motivo: 'el total va dentro de las instrucciones que se le pasan al modelo de IA: no lo lee una persona (misma familia que las dos entradas IMPORTE de este fichero)' }],
   // ── SIN_FORMATEAR · DEUDA (SCRUM-1288b) · medidas el 9-oct-2026 leyendo quién llama ───────────
   [`SIN_FORMATEAR|src/core/data/catalogLoader.ts::orientativoLabel`, { n: 1, clase: DEUDA, retira: 'S1', motivo: 'rango orientativo del catálogo, «6000–11000 €»: enteros sin separador de miles (el 9-oct, 20 de los 310 precios de `data/catalogs` pasan de 1.000 y ninguno lleva decimales)' }],
   // ── NUMERO · LEGITIMO ─────────────────────────────────────────────────────────────────────────

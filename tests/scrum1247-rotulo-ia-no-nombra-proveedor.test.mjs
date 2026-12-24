@@ -11,9 +11,7 @@
 // Dos ranuras vivas, y solo esas dos:
 //   · R1 · el párrafo del modal «Sugerir con IA» (`aiQuoteAssistant.js`, `openAiSuggestModal`).
 //   · R2 · el `title` del botón «✨ Sugerir con IA» (`quotesView.js`).
-// ⛔ La tercera, «Claude redactará…» del modal de mensaje, NO es de este ticket: ese modal no lo
-// abre ninguna pantalla (SCRUM-1182) y su texto no está firmado. Por eso este test mira el PRIMER
-// modal por su función, no el fichero entero: si mirase el fichero, caería por una ranura ajena.
+// La tercera, «Claude redactará…» del modal de mensaje, se fue con ese modal (SCRUM-1182).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,13 +24,13 @@ const leer = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
 const R1 = 'Describe el trabajo con tus propias palabras y la IA te sugerirá las líneas del presupuesto usando tu catálogo. Lo que escribas aquí y tu catálogo se envían a nuestro proveedor de IA (lo tienes en la política de privacidad); no incluyas datos de tu cliente que no hagan falta.';
 const R2 = 'Describe el trabajo y la IA te sugiere las líneas del presupuesto';
 
-/** El cuerpo de `openAiSuggestModal`, hasta donde empieza el modal del mensaje (SCRUM-1182). */
+/** El cuerpo de `openAiSuggestModal`, hasta la función siguiente del fichero. */
 function modalDeLineas() {
   const src = leer('public/dashboard/js/aiQuoteAssistant.js');
   const i = src.indexOf('function openAiSuggestModal(');
-  const f = src.indexOf('function openAiMessageModal(');
+  const f = src.indexOf('function escHtml(');
   assert.ok(i >= 0 && f > i,
-    '🔴 no encuentro openAiSuggestModal seguido de openAiMessageModal: el test miraría el vacío');
+    '🔴 no encuentro openAiSuggestModal seguido de escHtml: el test miraría el vacío');
   return src.slice(i, f);
 }
 

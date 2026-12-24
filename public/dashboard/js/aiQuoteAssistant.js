@@ -71,7 +71,7 @@ function openAiSuggestModal(addLinesFn) {
       descartadas = data.descartadas || [];
     } catch (err) {
       // SCRUM-1247d · texto para el profesional, sin proveedor ni Railway (firma del fundador,
-      // SCRUM-1247 c.20779, Q2). El gemelo de `openAiMessageModal` (R3) espera a SCRUM-1182 (Q4).
+      // SCRUM-1247 c.20779, Q2).
       const msg = err?.data?.error === 'ai_not_configured'
         ? 'El asistente de IA no está disponible ahora mismo. Rellena las líneas a mano.'
         : 'Error al generar sugerencias. Inténtalo de nuevo.';
@@ -176,93 +176,6 @@ function openAiSuggestModal(addLinesFn) {
 
   // Auto-focus el textarea
   setTimeout(() => ta.focus(), 100);
-}
-
-/**
- * Abre el modal "Generar mensaje WhatsApp con IA".
- * onCopyFn: callback opcional con el texto generado.
- */
-function openAiMessageModal({ customerName, concept, total, currency, onCopy }) {
-  const overlay = document.createElement('div');
-  overlay.className = 'modal-overlay';
-  overlay.innerHTML = `
-    <div class="modal" style="max-width:440px">
-      <div class="modal-body">
-        <p style="font-size:13px;color:var(--neutral-500);margin:0 0 12px">
-          Claude redactará un mensaje personalizado para enviar a ${escHtml(customerName)} junto con el presupuesto.
-        </p>
-        <div class="alert" id="ai-msg-alert" style="display:none"></div>
-        <div id="ai-msg-result" style="display:none">
-          <label style="font-size:12px;font-weight:600;color:var(--neutral-500);text-transform:uppercase;letter-spacing:.04em">Mensaje generado</label>
-          <textarea id="ai-msg-text" rows="5"
-            style="width:100%;resize:vertical;font-size:13px;padding:8px 10px;border:1px solid var(--neutral-200);border-radius:8px;margin-top:4px;font-family:inherit"
-          ></textarea>
-          <div style="display:flex;gap:8px;margin-top:8px">
-            <button class="btn-primary btn-sm" id="ai-msg-copy">Copiar mensaje</button>
-            <button class="btn-ghost btn-sm" id="ai-msg-regen">↻ Regenerar</button>
-          </div>
-        </div>
-        <button class="btn-primary" id="ai-msg-btn" style="width:100%;margin-top:8px">
-          ✨ Generar mensaje
-        </button>
-      </div>
-    </div>
-  `;
-  // SCRUM-446: la cabecera sale del constructor compartido.
-  overlay.querySelector('.modal').prepend(cabeceraModal({ titulo: "✨ Mensaje WhatsApp con IA", idCierre: "ai-msg-close" }));
-  document.body.appendChild(overlay);
-
-  const closeModal = () => overlay.remove();
-  overlay.querySelector('#ai-msg-close').onclick = closeModal;
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
-
-  const btn      = overlay.querySelector('#ai-msg-btn');
-  const alertEl  = overlay.querySelector('#ai-msg-alert');
-  const resultEl = overlay.querySelector('#ai-msg-result');
-  const msgText  = overlay.querySelector('#ai-msg-text');
-
-  function setAlert(type, msg) {
-    alertEl.textContent = msg || '';
-    alertEl.className = 'alert';
-    if (type === 'error')   alertEl.classList.add('error');
-    if (type === 'success') alertEl.classList.add('success');
-    alertEl.style.display = (type || msg) ? 'block' : 'none';
-  }
-
-  async function generateMessage() {
-    btn.disabled = true;
-    btn.textContent = '⏳ Redactando…';
-    setAlert(null, '');
-    resultEl.style.display = 'none';
-
-    try {
-      const data = await apiRequest('/admin/ai/quote-message', {
-        method: 'POST',
-        body: JSON.stringify({ customerName, concept, total, currency }),
-      });
-      msgText.value = data.message;
-      resultEl.style.display = 'block';
-    } catch (err) {
-      const msg = err?.data?.error === 'ai_not_configured'
-        ? 'La IA no está configurada. Añade GEMINI_API_KEY (gratis) en Railway.'
-        : 'Error al generar el mensaje.';
-      setAlert('error', msg);
-    }
-
-    btn.disabled = false;
-    btn.textContent = '✨ Generar mensaje';
-  }
-
-  btn.onclick = generateMessage;
-  overlay.querySelector('#ai-msg-regen').onclick = generateMessage;
-  overlay.querySelector('#ai-msg-copy').onclick = () => {
-    const text = msgText.value;
-    navigator.clipboard.writeText(text).then(() => {
-      overlay.querySelector('#ai-msg-copy').textContent = '¡Copiado!';
-      setTimeout(() => { overlay.querySelector('#ai-msg-copy').textContent = 'Copiar mensaje'; }, 2000);
-    }).catch(() => {});
-    if (onCopy) onCopy(text);
-  };
 }
 
 function escHtml(str) {

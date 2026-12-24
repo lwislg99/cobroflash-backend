@@ -1,11 +1,9 @@
 import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
 import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
-import { suggestQuoteLines, generateQuoteMessage, isAiConfigured, suggestAlbaranLines } from '../../domain/ai.service';
+import { suggestQuoteLines, isAiConfigured, suggestAlbaranLines } from '../../domain/ai.service';
 import { hitRateLimit } from '../../../../core/http/rateLimit';
 import { isFlagEnabled } from '../../../../core/flags'; // SCRUM-71
-import { quienPideDe } from '../../../../core/documentos/accesoALaFactura'; // SCRUM-1582
-import { puedeVerElPresupuesto } from '../../../../core/documentos/accesoAlPresupuesto';
 
 const router = Router();
 
@@ -138,65 +136,6 @@ router.post('/suggest-albaran-lines', async (req, res) => {
     return res.json({ lines });
   } catch (err: any) {
     console.error('[POST /admin/ai/suggest-albaran-lines]', err?.message || err);
-    return aiErrorResponse(res, err);
-  }
-});
-
-/**
- * POST /admin/ai/quote-message
- * Body: { quoteId?: number } | { customerName, concept, total, currency }
- * Devuelve: { message: string }
- */
-router.post('/quote-message', async (req, res) => {
-  if (!isAiConfigured()) return aiUnavailable(res);
-  if (aiCapExceeded(req.merchantId)) {
-    return res.status(429).json({ error: 'ai_cap', message: 'Has usado el asistente muchas veces seguidas. Espera un poco.' });
-  }
-
-  try {
-    const quoteId = req.body?.quoteId ? Number(req.body.quoteId) : null;
-
-    let customerName: string;
-    let merchantName: string;
-    let concept: string;
-    let total: string;
-    let currency: string;
-
-    if (quoteId && cabeEnColumnaInt(quoteId)) {
-      // SCRUM-1582 · el Técnico, sólo con los suyos: el cliente y el concepto viajan a la IA.
-      if (!(await puedeVerElPresupuesto(quienPideDe(req), quoteId))) return res.status(404).json({ error: 'quote_not_found' });
-      const quote = await prisma.quote.findFirst({
-        where: { id: quoteId, merchantId: req.merchantId },
-        include: { customer: true, merchant: true },
-      });
-      if (!quote) return res.status(404).json({ error: 'quote_not_found' });
-
-      customerName = quote.customer.name;
-      merchantName = quote.merchant.name;
-      concept = ((quote.lines as any[])?.[0]?.concept as string) || 'trabajo realizado';
-      total = Number(quote.total).toFixed(2);
-      currency = quote.currency;
-    } else {
-      customerName = String(req.body?.customerName || '').trim();
-      concept      = String(req.body?.concept      || '').trim();
-      total        = String(req.body?.total        || '0');
-      currency     = String(req.body?.currency     || 'EUR');
-
-      if (!customerName || !concept) {
-        return res.status(400).json({ error: 'missing_params' });
-      }
-
-      const merchant = await prisma.merchant.findUnique({
-        where: { id: req.merchantId },
-        select: { name: true },
-      });
-      merchantName = String(req.body?.merchantName || merchant?.name || 'el profesional');
-    }
-
-    const message = await generateQuoteMessage({ customerName, merchantName, concept, total, currency });
-    return res.json({ message });
-  } catch (err: any) {
-    console.error('[POST /admin/ai/quote-message]', err?.message || err);
     return aiErrorResponse(res, err);
   }
 });
