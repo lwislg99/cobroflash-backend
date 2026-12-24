@@ -1,7 +1,8 @@
 // src/core/envios/zonaDeLaFranja.ts — SCRUM-2051
 //
 // LA ZONA EN LA QUE SE CUENTA LA FRANJA DE J6 («automatismos 09:00-21:00 hora del merchant», regla
-// 28). Sólo para eso: decide CUÁNDO puede salir un envío automático, nunca qué sale ni a quién.
+// 28): decide CUÁNDO puede salir un envío automático, nunca qué sale ni a quién. El mismo criterio lo usa
+// `core/zonaAlPintar.ts` (SCRUM-2187) para pintar fechas y horas; para decidir otra cosa, no.
 //
 // El hueco: `zonaDelMerchant` cae a UTC cuando el negocio no tiene zona guardada (decisión A del
 // fundador, 2-sep-2026, y se queda así: la usan el calendario fiscal y el sello). Para la franja eso
