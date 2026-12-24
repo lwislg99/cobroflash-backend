@@ -1115,7 +1115,7 @@ async function pedirCatalogo(trade, refresh, btn) {
       // 17507, 29-sep-2026). Sin «aún»: no hay catálogo encargado para ese gremio. Sólo la ve el
       // admin (/load-catalog es requireRole('admin')), que tiene «Nuevo producto» e «Importar productos».
       no_catalog_for_trade: 'Tu gremio no tiene catálogo predefinido — añade servicios a mano o importa un CSV.',
-      // Microcopy APROBADA por el fundador (5-ago-2026), literal.
+      // Microcopy APROBADA por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24610), literal.
       already_has_products: 'Tu catálogo ya tiene productos, así que no hemos cargado la plantilla. Tus precios siguen como estaban.',
     };
     const msg = MSG[r.skipped] || 'No se pudo cargar el catálogo.';
