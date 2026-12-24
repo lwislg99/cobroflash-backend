@@ -754,13 +754,14 @@ igual: salía negro sin decirlo. La tarjeta ya recibe `brandColor` de `/admin/me
 - Rojo primero: 2 de 3 caen sin el arreglo; «con color» era el control, verde. Tres mutantes, tres muertos.
 - Fotos a 390 y 1280 con el panel real y datos inventados, en local. **Falta** verlo en yaqu.app: S3, al servirse.
 
-# SCRUM-1215o · nueve textos llevan ya su firma en su línea
+# SCRUM-1215o · siete textos llevan ya su firma en su línea
 
 **Medido contra:** `origin/main` = `38936b815d07b405c3ffbf1fdcce77f558da6b36` · 2026-12-24T06:11:42Z
 A9: comprobación → `tests/scrum1157-censo-convenio-microcopy.test.mjs`
 **Skill UI:** no cargada · sólo comentarios de firma, ningún cambio en pantalla
 
-- Firmados en c.24774: «Cargando…» del libro y los seis del QR de Ajustes. En c.24737: «💳 Tarjeta» y «✍️ Marcado a mano».
-- Los nueve pasan de «acusadas» a «retiradas» en `scripts/_censo-convenio-microcopy-declarados.json`.
+- Firmados en c.24774: «Cargando…» del libro y los seis del QR de Ajustes.
+- Los siete pasan de «acusadas» a «retiradas» en `scripts/_censo-convenio-microcopy-declarados.json`: quedan 9 acusadas.
+- «💳 Tarjeta» y «✍️ Marcado a mano» (firmadas en c.24737) no se anotan aquí: `paidViaEtiquetas.js` es de J2.
 - **`COPY.menu` del libro NO se borra:** ninguna pantalla lo lee, pero `tests/scrum296-pantalla-libro.test.mjs:264` lo exige.
 - Los cinco avisos del libro no se tocan: van en `scrum-1041b-avisos-del-libro`.

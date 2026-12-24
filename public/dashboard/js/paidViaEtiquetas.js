@@ -49,14 +49,14 @@ var ETIQUETAS_PAID_VIA = {
 var ETIQUETAS_HEREDADAS = {
   // Lo escriben `stripe.routes.ts` (×3) y `receipt.routes.ts` (×1). Es un cobro con tarjeta de
   // verdad: dejarlo sin traducir sería perder información que hoy sí se ve.
-  'card:stripe': '💳 Tarjeta', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24737)
+  'card:stripe': '💳 Tarjeta',
   // NO es un valor de la base: lo fabrica `reports.routes.ts:164` al leer (`inv.charge?.method ||
   // 'manual'`) cuando la factura se marcó pagada sin crear `Charge`. Es la AUSENCIA de método, y
   // por eso se nombra como lo que es.
   //
   // ⚠️ SCRUM-491 le quitó su productor: el informe ya no lo fabrica. Se queda porque una base
   // puede traerlo escrito y porque el guard de SCRUM-398 lo exige — retirarlo es cambio de master.
-  manual: '✍️ Marcado a mano', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24737)
+  manual: '✍️ Marcado a mano',
   // ─────────────────────────────────────────────────────────────────────────────────────────
   // 🔴 SCRUM-503 · EL DESCONOCIDO **DECLARADO** — la única entrada nueva de este ticket
   //
