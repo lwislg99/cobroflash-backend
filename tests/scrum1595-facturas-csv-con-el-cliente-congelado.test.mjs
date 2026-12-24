@@ -55,9 +55,15 @@ async function descargar() {
   const server = http.createServer(app).listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   try {
-    const r = await fetch(`http://127.0.0.1:${server.address().port}/admin/exports/invoices.csv`);
+    const r = await new Promise((si, no) => { // `http.request` con `agent: false`, no `fetch`: SCRUM-560
+      http.request({ host: '127.0.0.1', port: server.address().port, path: '/admin/exports/invoices.csv', agent: false }, (res) => {
+        let texto = ''; res.setEncoding('utf8');
+        res.on('data', (x) => { texto += x; });
+        res.on('end', () => si({ status: res.statusCode, texto }));
+      }).on('error', no).end();
+    });
     assert.equal(r.status, 200, '🔴 CIEGO: la ruta no contesta el CSV');
-    const { cabecera, filas } = trocearCsv(await r.text());
+    const { cabecera, filas } = trocearCsv(r.texto);
     assert.equal(filas.length, FACTURAS.length, '🔴 CIEGO: no salen las dos facturas');
     return filas.map((f) => Object.fromEntries(cabecera.map((c, i) => [c.replace('\uFEFF', ''), f[i]])));
   } finally { await new Promise((r) => server.close(r)); }
