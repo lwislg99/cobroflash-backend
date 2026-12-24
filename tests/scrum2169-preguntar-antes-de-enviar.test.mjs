@@ -151,7 +151,7 @@ test('SCRUM-2169 · 🔴 «lo que queda por cobrar» solo se dice si el siguient
 
 // ── La ficha del albarán ─────────────────────────────────────────────────────────────────────
 async function ficha(alb) {
-  const t = banco((u) => (/\/admin\/albaranes\/77$/.test(u) ? structuredClone(alb) : []));
+  const t = banco((u) => (/\/admin\/albaranes\/77$/.test(u) ? structuredClone(alb) : /\/admin\/customers\/1$/.test(u) ? { ...CLIENTE } : []));
   const r = await pintarVista(t.b, 'renderAlbaranDetailView', 77);
   assert.equal(r.error, null, `SUELO: el albarán no monta (${r.error && r.error.message})`);
   await respirar();
@@ -165,8 +165,9 @@ async function ficha(alb) {
 }
 const ALBARAN = {
   id: 77, numero: 'AB-77', estado: 'emitido', fecha: '2026-09-30T08:00:00.000Z', lineas: [{ concepto: 'Tubo', cantidad: 2 }],
-  modoValoracion: 'SIN_VALORAR', invoiceId: null, job: { id: 5 }, customer: { id: 1, name: 'Ana Ruiz', phone: FIJO, mobile: MOVIL, puedeRecibirWhatsApp: true },
+  modoValoracion: 'SIN_VALORAR', invoiceId: null, job: { id: 5 }, customer: { id: 1, name: 'Ana Ruiz', puedeRecibirWhatsApp: true }, // sin número, como la ruta (SCRUM-2169c)
 };
+const CLIENTE = { id: 1, name: 'Ana Ruiz', phone: FIJO, mobile: MOVIL }; // `GET /admin/customers/1`
 
 test('SCRUM-2169 · 🔴 ALBARÁN · «enviar para firmar»: enseña a quién va; Cancelar = 0; Enviar = 1', async () => {
   const { t, buscarAccion } = await ficha(ALBARAN);
