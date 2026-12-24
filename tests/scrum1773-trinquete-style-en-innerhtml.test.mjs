@@ -120,11 +120,9 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/app.js': 2,
   'public/dashboard/js/estadoFirma.js': 1,
   'public/dashboard/js/expensesView.js': 27,
-  'public/dashboard/js/globalSearch.js': 14,
   'public/dashboard/js/jobDetailView.js': 18,
   'public/dashboard/js/jobNuevoModal.js': 7,
   'public/dashboard/js/parteOficinaView.js': 11,
-  'public/dashboard/js/quoteRequestsView.js': 16,
   'public/dashboard/js/quoteRevisiones.js': 10,
   'public/dashboard/js/quotesDetailView.js': 36,
   'public/dashboard/js/quotesView.js': 13,
@@ -132,7 +130,6 @@ export const CONGELADA_STYLE = {
 };
 export const CONGELADA_ON = {
   'public/dashboard/js/expensesView.js': 1,
-  'public/dashboard/js/globalSearch.js': 2,
   'public/dashboard/js/quotesDetailView.js': 1,
   'public/dashboard/js/templatesView.js': 1,
 };
@@ -173,6 +170,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '70e6e4874e13a2308ff7d7906c699c71b879bd4c', style: 235, on: 5 },
   // S2 · exportView.js 32 → 0 y productsView.js 21 → 0: a styles.css, con los mismos valores.
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '35d61f6e2e0418a56701fe23302a2d0c1fc1d445', style: 182, on: 5 },
+  // S2 · quoteRequestsView y globalSearch: sus style a clases .sol-* y .gs-*; los dos on*= del buscador, a oyentes (SCRUM-1637o)
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '84a831ed429de9e618fcc8224db1f5640e4c2c85', style: 152, on: 3 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };
