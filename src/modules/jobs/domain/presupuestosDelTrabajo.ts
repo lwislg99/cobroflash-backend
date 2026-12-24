@@ -10,16 +10,18 @@
 //
 // Son funciones PURAS: entran presupuestos, sale una decisión. Sin Prisma, sin red, sin reloj.
 
+import type { BillingStage } from '../../quotes/domain/billingPlan';
+import { tramosDelPlan, type FacturaDelPlan } from '../../quotes/domain/facturasQueValen';
+
 export type PresupuestoConPlan = {
   id: number;
   total: unknown;               // Decimal(12,2) de Prisma, o string
-  Invoice?: Array<unknown> | null;
+  Invoice?: FacturaDelPlan[] | null;
   paymentTerms?: string | null;
   customBillingPlan?: unknown;
 };
 
-type Tramo = { index: number; percentage: number; label?: string };
-type ResolverPlan = (q: PresupuestoConPlan) => Tramo[];
+type ResolverPlan = (q: PresupuestoConPlan) => BillingStage[];
 
 /**
  * ORIGINAL primero, adicionales después por id ascendente.
@@ -38,9 +40,12 @@ export function ordenarPresupuestos<T extends { id: number }>(
   ];
 }
 
+/** SCRUM-2195 · las originales rectificadas enteras del negocio: ésas y su R1 no ocupan tramo. */
+type Rectificadas = ReadonlySet<number>;
+
 /** ¿A este presupuesto le queda algún tramo por emitir? */
-export function tieneTramoPendiente(q: PresupuestoConPlan, resolverPlan: ResolverPlan): boolean {
-  return (q.Invoice || []).length < resolverPlan(q).length;
+export function tieneTramoPendiente(q: PresupuestoConPlan, resolverPlan: ResolverPlan, rectificadas?: Rectificadas): boolean {
+  return tramosDelPlan(q, q.Invoice, rectificadas, resolverPlan(q)).siguiente !== null;
 }
 
 /**
@@ -59,8 +64,9 @@ export function primeroConTramoPendiente<T extends PresupuestoConPlan>(
   quotes: T[],
   quoteIdDelJob: number | null | undefined,
   resolverPlan: ResolverPlan,
+  rectificadas?: Rectificadas,
 ): T | null {
-  return ordenarPresupuestos(quotes, quoteIdDelJob).find((q) => tieneTramoPendiente(q, resolverPlan)) ?? null;
+  return ordenarPresupuestos(quotes, quoteIdDelJob).find((q) => tieneTramoPendiente(q, resolverPlan, rectificadas)) ?? null;
 }
 
 /**
@@ -70,13 +76,15 @@ export function primeroConTramoPendiente<T extends PresupuestoConPlan>(
  * cobrado no contaba como pendiente. **El pro veía menos deuda de la que tiene**, sin ningún
  * error de por medio.
  */
-export function restanteDelTrabajo(quotes: PresupuestoConPlan[], resolverPlan: ResolverPlan): number {
+export function restanteDelTrabajo(
+  quotes: PresupuestoConPlan[], resolverPlan: ResolverPlan, rectificadas?: Rectificadas,
+): number {
   let total = 0;
   for (const q of quotes) {
     const plan = resolverPlan(q);
-    const emitidas = (q.Invoice || []).length;
-    if (emitidas < plan.length) {
-      const pct = plan.slice(emitidas).reduce((a, s) => a + s.percentage, 0);
+    const { libres } = tramosDelPlan(q, q.Invoice, rectificadas, plan);
+    if (libres.length > 0) {
+      const pct = libres.reduce((a, i) => a + plan[i].percentage, 0);
       total += Math.round(Number(q.total) * pct * 100) / 100;
     }
   }

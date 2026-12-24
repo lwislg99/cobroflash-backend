@@ -29,6 +29,8 @@ import { getLocale } from '../../../../core/i18n/locales'; // SCRUM-647
 import { actorDeRequest } from '../../audit.service'; // SCRUM-207: quién emite (C3/C4)
 import { puedeArchivarse, ERROR_NO_ARCHIVABLE, COPY_NO_ARCHIVABLE } from '../../../quotes/domain/archivado'; // SCRUM-1273
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo, validarEdicionPlan } from '../../../quotes/domain/billingPlan'; // SCRUM-37
+import { facturasQueValen, tramosDelPlan } from '../../../quotes/domain/facturasQueValen'; // SCRUM-2195
+import { facturasDelPresupuesto, rectificadasEntre, tramoQueToca } from '../../../quotes/domain/facturasQueValen.repo';
 import { sendQuoteWhatsAppToCustomer } from '../../../quotes/domain/sendQuote.service';
 import { ensureQuoteDecisionToken } from '../../../quotes/domain/quoteToken.service'; // SCRUM-1653
 import { entregarPorEnlace, metaDeEntrega, seEntregoPorEnlace } from '../../../quotes/domain/entregaPorEnlace'; // SCRUM-1297
@@ -104,6 +106,8 @@ const ENVIO_NO_SALIO = {
   emailNoSeSabe: 'No sabemos si el email ha salido. Pregúntale a tu cliente antes de volver a enviarlo.',
 } as const;
 
+/** El 409 de la emisión a mano, antes de empezar y bajo el cerrojo (SCRUM-2195). */
+const YA_TIENE_FACTURA = { message: 'Este presupuesto ya tiene factura emitida.' };
 const router = Router();
 
 /**
@@ -268,7 +272,8 @@ router.post('/:id/invoice', requireRole('admin'), async (req, res) => {
       return res.status(409).json({ error: 'facturacion_no_disponible', message: MICROCOPY_PENDIENTE_1027 });
     }
 
-    const existingInvoices = quote.Invoice || [];
+    // SCRUM-2195 · solo ocupan tramo las que siguen valiendo (`facturasQueValen.ts`).
+    const rectificadas = await rectificadasEntre(quote.merchantId, quote.Invoice);
     // SCRUM-27: plan efectivo (custom o preset); selección por conteo igual que antes.
     const plan = resolveBillingPlan(quote);
     const isCustomPlan = Array.isArray((quote as any).customBillingPlan) && (quote as any).customBillingPlan.length > 0;
@@ -312,7 +317,7 @@ router.post('/:id/invoice', requireRole('admin'), async (req, res) => {
       return { stage, scaledLines, invoiceAmount: grossOfLines(scaledLines) };
     };
 
-    const tramoPrevio = tramoTrasEmitidas(existingInvoices.length);
+    const tramoPrevio = tramoTrasEmitidas(tramosDelPlan(quote, quote.Invoice, rectificadas).siguiente ?? plan.length);
     if (!tramoPrevio) {
       // SCRUM-151: CÓDIGO y motivo distintos — plan agotado vs. condiciones que nunca generan
       // tramos (MANUAL/SIN_CONDICIONES). Un solo código para dos causas obliga a leer el texto
@@ -353,9 +358,10 @@ router.post('/:id/invoice', requireRole('admin'), async (req, res) => {
 
       // El recuento de VERDAD, ya serializado. `quote.Invoice` se leyó fuera y pudo quedarse
       // viejo entre aquel `findFirst` y este punto; esto no puede.
-      const emitidas = await tx.invoice.count({
+      // SCRUM-2195 · y de ese recuento, el tramo que toca: con todas vivas es el propio recuento.
+      const emitidas = await tramoQueToca(tx, quote, await tx.invoice.count({
         where: { quoteId: quote.id, merchantId: quote.merchantId }, // regla 2: scoped
-      });
+      }), rectificadas);
       const tramo = tramoTrasEmitidas(emitidas);
       if (!tramo) return null; // el plan se agotó mientras esperábamos: 409 fuera, sin número consumido
 
@@ -551,8 +557,10 @@ router.patch('/:id/billing-plan', requireRole('admin'), async (req, res) => {
     });
     if (!quote) return res.status(404).json({ error: 'quote_not_found' });
 
-    const emitidas = (quote.Invoice || []).length;
-    const val = validarEdicionPlan((quote as any).customBillingPlan, req.body?.customBillingPlan, emitidas);
+    // SCRUM-2195 · los intocables son los tramos con una factura que VALE, no los N primeros.
+    const { ocupados } = tramosDelPlan(quote, quote.Invoice, await rectificadasEntre(quote.merchantId, quote.Invoice));
+    const emitidas = ocupados.length;
+    const val = validarEdicionPlan((quote as any).customBillingPlan, req.body?.customBillingPlan, ocupados);
     if (!val.ok) {
       // 409 para lo que choca con el estado (tramo ya facturado); 400 para un plan mal formado.
       const status = val.error === 'tramo_emitido_intocable' ? 409 : 400;
@@ -612,11 +620,13 @@ router.post('/:id/invoice-manual', requireRole('admin'), async (req, res) => {
     // FAIL-CLOSED 2 — UN documento por presupuesto. No es una restricción técnica: es la regla 29
     // (lo emitido no se edita ni se borra). Un segundo documento por el mismo total no sería una
     // corrección, sería un duplicado, y eso se arregla con anulación o R1, no emitiendo otra vez.
-    const existingInvoices = quote.Invoice || [];
+    // SCRUM-2195 · «documento» es el que sigue valiendo: anulado o rectificado entero, se puede hacer otro.
+    const rectificadas = await rectificadasEntre(quote.merchantId, quote.Invoice);
+    const existingInvoices = facturasQueValen(quote.Invoice, rectificadas);
     if (existingInvoices.length > 0) {
       return res.status(409).json({
         error: 'already_invoiced',
-        message: 'Este presupuesto ya tiene factura emitida.',
+        message: YA_TIENE_FACTURA.message,
       });
     }
 
@@ -665,6 +675,11 @@ router.post('/:id/invoice-manual', requireRole('admin'), async (req, res) => {
     const emisorCongeladoEntera = congelarEmisorDesdeFicha(merchant);
 
     const invoice = await prisma.$transaction(async (tx) => {
+      // SCRUM-2195 · la misma pregunta de arriba, bajo el cerrojo de serie y ANTES de pedir número
+      // (SCRUM-814).
+      await tomarCerrojoDeSerie(tx, quote.merchantId);
+      const suyas = await facturasDelPresupuesto(tx, quote.merchantId, quote.id);
+      if (facturasQueValen(suyas, rectificadas).length > 0) return null;
       const invoiceNumber = await allocateInvoiceNumber(tx, quote.merchantId, {
         camino: 'C4', actor: actorDeRequest(req),
       });
@@ -685,6 +700,10 @@ router.post('/:id/invoice-manual', requireRole('admin'), async (req, res) => {
         registerId: null,
       });
     });
+
+    if (!invoice) { // la otra petición llegó antes: el mismo 409 de la comprobación de arriba
+      return res.status(409).json({ error: 'already_invoiced', message: YA_TIENE_FACTURA.message });
+    }
 
     // VeriFactu exactamente igual que en la vía de tramos (V0-0: nunca a justificantes).
     // SCRUM-205: punto único de sellado, después del commit.

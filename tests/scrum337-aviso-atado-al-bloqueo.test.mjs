@@ -194,7 +194,9 @@ const BORRADOS_DECLARADOS = [
   // `updateProduct` con `isActive: false`, que ya existía. El catálogo deja de tener borrado
   // físico — ver `docs/master/SCRUM-614.md`.
   'src/modules/providers/domain/providers.service.ts::provider.delete#1',
-  'src/modules/system/app/routes/invoicesAdmin.routes.ts::albaranLineaFacturada.deleteMany#1',
+  // SCRUM-2195 · CONTESTADA: es el MISMO borrado, movido de `invoicesAdmin.routes.ts`. Se dispara al ANULAR o
+  // RECTIFICAR entera una factura (acción manual), nunca al vencer la prueba ni por inactividad.
+  'src/modules/jobs/domain/soltarLoFacturado.ts::albaranLineaFacturada.deleteMany#1',
   'src/modules/system/customerAdmin.ts::customer.deleteMany#1',
   // SCRUM-1897 · CONTESTADA: no se dispara al vencer la prueba ni por inactividad. Es `eliminarPresupuesto`,
   // la acción MANUAL de un admin (`DELETE /admin/quotes/:id`, `requireRole('admin')`), sin cron.
