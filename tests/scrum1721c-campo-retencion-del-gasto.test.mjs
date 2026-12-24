@@ -9,14 +9,23 @@
 // Lo que se fija del contrato (final de docs/master/SCRUM-1721.md):
 //   · en la edición, clave ausente = no se toca y `null` = se borra;
 //   · `retencionPracticadaDeclarada` no se manda: «No» todavía no se guarda como dato, así que un
-//     gasto sin retención se abre en «—» y nunca en «No».
-import test from 'node:test';
+//     gasto sin retención se abre en «—» y nunca en «No»;
+//   · los porcentajes los manda el servidor en `/admin/me` (`scrum293`: ninguno a mano en el front),
+//     y sin esa lista el campo no se pinta y la retención no viaja.
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard } from './_banco-vistas.mjs';
+import { montarAppReal, bancoDePrisma, sesionesDe } from './_banco-camino-real.mjs';
+import { opcionesDeRetencionPracticada } from '../dist/modules/expenses/domain/retencionPracticadaEntrada.js';
+import { TIPOS_RETENCION_PRACTICADA_VALIDOS } from '../dist/modules/fiscal/retenciones/retencionesPracticadas.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const app = await montarAppReal();
+after(() => app.cerrar());
 const EV = { preventDefault() {}, stopPropagation() {} };
 
 // Los textos, copiados de la descripción de SCRUM-1721 (firmados por el fundador, 12-nov-2026).
@@ -38,8 +47,21 @@ const GASTO = {
   retencionPracticadaTipo: null, retencionPracticadaCuota: null, retencionPracticadaDeclarada: null,
 };
 
-/** Abre el modal con el gasto dado (o en alta) y devuelve cómo mirarlo y cómo guardarlo. */
-async function abrir(gasto, alGuardar = () => respuesta(200, {})) {
+/** Lo que `app.js` deja en `window` con esa respuesta de `/admin/me`: se corre SU sentencia. */
+function loQueGuardaElPanel(me) {
+  const fuente = fs.readFileSync(path.join(RAIZ, 'public/dashboard/js/app.js'), 'utf8');
+  const m = /window\.appRetencionPracticadaOpciones = [^;]*;/.exec(fuente);
+  assert.ok(m, '🔴 CIEGO: app.js no guarda `appRetencionPracticadaOpciones`');
+  const ctx = { window: {}, me };
+  vm.runInNewContext(m[0], ctx);
+  return ctx.window.appRetencionPracticadaOpciones;
+}
+
+/**
+ * Abre el modal con el gasto dado (o en alta) y devuelve cómo mirarlo y cómo guardarlo.
+ * `me` es la respuesta de `/admin/me`; `null` = el panel no ha puesto nada en `window`.
+ */
+async function abrir(gasto, alGuardar = () => respuesta(200, {}), me = { retencionPracticadaOpciones: opcionesDeRetencionPracticada() }) {
   const enviadas = [];
   const fetch = async (url, opts = {}) => {
     const metodo = (opts && opts.method) || 'GET';
@@ -50,6 +72,7 @@ async function abrir(gasto, alGuardar = () => respuesta(200, {})) {
     return respuesta(200, []);
   };
   const banco = cargarDashboard(RAIZ, { red: { fetch } });
+  if (me) banco.ctx.appRetencionPracticadaOpciones = loQueGuardaElPanel(me);
   banco.ctx.openExpenseModal(gasto, { onSaved: async () => {} });
   await ticks();
   const $ = (id) => banco.ctx.document.getElementById(id);
@@ -65,6 +88,35 @@ async function abrir(gasto, alGuardar = () => respuesta(200, {})) {
     },
   };
 }
+
+test('SCRUM-1721c · /admin/me manda los tres tipos con su rótulo firmado', async () => {
+  const ses = sesionesDe(1721, { id: 17, role: 'tecnico', merchantId: 1721 });
+  const fila = { ...ses.merchant, country: 'ES', email: 'qa1721@test.local' };
+  bancoDePrisma().programar({ authSession: ses.tabla, merchant: { findUnique: async () => fila } });
+  const r = await app.pedir('/admin/me', { token: ses.PROPIETARIO });
+  assert.equal(r.status, 200, `suelo: ${r.status} ${r.texto?.slice(0, 200)}`);
+  assert.deepEqual(r.json.retencionPracticadaOpciones, [
+    { tipo: 15, rotulo: 'Sí, 15 %' }, { tipo: 7, rotulo: 'Sí, 7 %' }, { tipo: 19, rotulo: 'Sí, 19 % (alquiler)' },
+  ]);
+});
+
+test('SCRUM-1721c · ningún tipo válido se queda sin opción, y cada rótulo dice su tipo', () => {
+  const opciones = opcionesDeRetencionPracticada();
+  assert.deepEqual(opciones.map((o) => o.tipo), [...TIPOS_RETENCION_PRACTICADA_VALIDOS]);
+  for (const { tipo, rotulo } of opciones) assert.match(rotulo, new RegExp(`^Sí, ${tipo} %`));
+});
+
+test('SCRUM-1721c · sin la lista del servidor no hay campo, y el gasto que tenía retención no la pierde', async () => {
+  for (const me of [null, {}, { retencionPracticadaOpciones: [] }]) {
+    const m = await abrir({ ...GASTO, retencionPracticadaTipo: 15, retencionPracticadaCuota: '15' }, undefined, me);
+    assert.equal(m.$('exp-retencion-caja'), null, '🔴 se pinta el campo sin opciones');
+    assert.equal(m.$('exp-retcuota'), null);
+    const { metodo, cuerpo } = await m.guardar();
+    assert.equal(metodo, 'PUT');
+    assert.equal(cuerpo.concept, 'Gestoría', 'suelo: el resto del gasto sí viaja');
+    assert.deepEqual(Object.keys(cuerpo).filter((k) => /^retencion/.test(k)), [], '🔴 la retención viaja: la borraría');
+  }
+});
 
 test('SCRUM-1721c · los textos son los firmados, y sin elegir nada no se enseña el importe', async () => {
   const m = await abrir(null);
@@ -133,7 +185,7 @@ test('SCRUM-1721c · un gasto sin retención se abre en «—»: «No» no está
 test('SCRUM-1721c · los dos 400 de la retención no salen en crudo', async () => {
   const avisos = {
     retencion_tipo_invalido: 'Error al guardar.',
-    // Firmado por delegación: SCRUM-1721 c.24877.
+    // Firmado por delegación: SCRUM-1721 c.24876.
     retencion_cuota_invalida: 'Revisa el importe retenido: no puede ser negativo ni llevar más de dos decimales.',
   };
   for (const [codigo, aviso] of Object.entries(avisos)) {
@@ -150,8 +202,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Sin el filtro, abrir y guardar reescribe la retención en cada edición.
     fichero: 'public/dashboard/js/expensesView.js',
-    de: 'if (retSel.value !== retencionAlAbrir.tipo || retCuota.value !== retencionAlAbrir.cuota) {',
-    a: 'if (true) {',
+    de: 'if (retSel && (retSel.value !== retencionAlAbrir.tipo || retCuota.value !== retencionAlAbrir.cuota)) {',
+    a: 'if (retSel) {',
     cae: 'SCRUM-1721c · un gasto con retención se abre con lo suyo, y guardar sin tocarla no la manda',
   },
   {
@@ -180,5 +232,19 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "err.code === 'retencion_cuota_invalida'",
     a: 'false',
     cae: 'SCRUM-1721c · los dos 400 de la retención no salen en crudo',
+  },
+  {
+    // Sin lista, un desplegable sin porcentajes: el gasto con retención se abriría en «—».
+    fichero: 'public/dashboard/js/expensesView.js',
+    de: "opcionesRetencion.length === 0 ? '' :",
+    a: "false ? '' :",
+    cae: 'SCRUM-1721c · sin la lista del servidor no hay campo, y el gasto que tenía retención no la pierde',
+  },
+  {
+    // El panel no guarda la lista: el campo desaparece para todos.
+    fichero: 'public/dashboard/js/app.js',
+    de: 'Array.isArray(me.retencionPracticadaOpciones)',
+    a: 'Array.isArray(me.retencionPracticada)',
+    cae: 'SCRUM-1721c · un alta con «Sí, 15 %» manda el tipo y el importe',
   },
 ];

@@ -79,6 +79,11 @@ async function initApp() {
   window.appRetencionOpciones = Array.isArray(me.retencionIrpfOpciones)
     ? me.retencionIrpfOpciones
     : [];
+  // SCRUM-1721c · lo mismo para la retención que se practica al pagar un gasto (`expensesView.js`).
+  // Vacía = no llegó, y entonces el modal del gasto no pinta el campo.
+  window.appRetencionPracticadaOpciones = Array.isArray(me.retencionPracticadaOpciones)
+    ? me.retencionPracticadaOpciones
+    : [];
 
   // SCRUM-D1 · LA PUERTA DE ÚLTIMA OPORTUNIDAD. Mismo patrón: el veredicto lo da el servidor
   // (`debeOfrecerArranqueDeSerie`, la MISMA regla que usa `resolveSeriesSeq`) y aquí solo se

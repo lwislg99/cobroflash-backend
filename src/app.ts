@@ -20,6 +20,7 @@ import { tiposIntervencionParaUI } from './modules/jobs/domain/tipoIntervencion'
 // consumidores en `public/`. No son dos cosas que hagan lo mismo — es una que evolucionó, así
 // que conservar la de C5 habría roto la compilación contra una función que ya no existe.
 import { tiposDeRetencionOrdenados } from './modules/invoicing/domain/retencionIrpf';
+import { opcionesDeRetencionPracticada } from './modules/expenses/domain/retencionPracticadaEntrada';
 import { modoDocumentoSuelto } from './modules/invoicing/domain/facturaSuelta'; // SCRUM-289 (A0.3) · SCRUM-346 (A0.5)
 import { modoEmisionVisible } from './modules/invoicing/domain/modoVisible'; // SCRUM-298 (A8)
 import { requireAuth, requireActivePlan, requireRole } from './core/http/authMiddleware';
@@ -554,6 +555,9 @@ app.get('/admin/me', async (req, res) => {
     // dominio: si esta lista no viajara, la única forma de pintar el selector sería escribir
     // los porcentajes a mano en la pantalla — justo lo que el cubo existe para impedir.
     retencionIrpfOpciones: tiposDeRetencionOrdenados(),
+    // SCRUM-1721c · y las de la retención que el profesional PRACTICA al pagar un gasto (otra lista:
+    // lleva el alquiler), por el mismo motivo.
+    retencionPracticadaOpciones: opcionesDeRetencionPracticada(),
     // SCRUM-298 (A8): EL MODO DE EMISIÓN, VISIBLE. Hasta hoy `getEmissionMode` no llegaba ni una
     // vez al navegador (medido: cero consumidores en `public/`), así que dos estados que producen
     // documentos DISTINTOS se veían exactamente igual en pantalla.

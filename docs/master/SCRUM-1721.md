@@ -74,11 +74,19 @@ Mutaciones: catálogo → `tests/scrum1721c-campo-retencion-del-gasto.test.mjs`
 - `public/dashboard/js/expensesView.js`: un desplegable en el paso 3 del modal, tras el proveedor, y el importe al lado solo con un «Sí». Textos copiados de la descripción de SCRUM-1721 (firmados por el fundador). El «—» de partida es el mismo que ya lleva «Tipo de IVA».
 - **La retención solo viaja si se ha cambiado.** Abrir y guardar no manda ninguna de las dos claves; «No» y «—» mandan `null` en las dos y borran lo que hubiera.
 - **«No» no se pinta como guardado:** `retencionPracticadaDeclarada` no se manda (SCRUM-1721b) y un gasto sin tipo se abre en «—».
-- Ningún 400 sale en crudo: `retencion_cuota_invalida` enseña «Revisa el importe retenido: no puede ser negativo ni llevar más de dos decimales.» (firmado por delegación, c.24877; ficha en `docs/microcopy/`) y `retencion_tipo_invalido`, que no puede salir del desplegable, «Error al guardar.».
+- Ningún 400 sale en crudo: `retencion_cuota_invalida` enseña «Revisa el importe retenido: no puede ser negativo ni llevar más de dos decimales.» (firmado por delegación, c.24876; ficha en `docs/microcopy/`) y `retencion_tipo_invalido`, que no puede salir del desplegable, «Error al guardar.».
 - `scripts/_sin-consumir-declarados.json`: las cuatro piezas `cuerpo · POST|PUT …::retencionPracticada…` pasan a `retiradas`. Sigue declarada `ruta · GET /admin/retenciones`, que consume la pieza ⑧.
 - Un «Sí» sin importe se guarda: el borrador lo cuenta como `sin_cuota`, dentro de «Hay {n} gastos con retención que no podemos colocar…».
 
 Medido: 8 casos, 8 rojos antes y 8 verdes después; 5 mutantes, 5 caen. En navegador a 390 y 1280: controles de 45 px de alto, sin desborde, con 9.999,99.
+
+## CI rojo de #3989 (24-dic) y su arreglo
+
+- **`scrum293`** (ningún porcentaje de retención a mano en el front): las tres opciones con porcentaje estaban escritas en la plantilla. Ahora salen de `opcionesDeRetencionPracticada()` (`src/modules/expenses/domain/retencionPracticadaEntrada.ts`), que recorre `TIPOS_RETENCION_PRACTICADA_VALIDOS`; viajan en `/admin/me` como `retencionPracticadaOpciones` y `app.js` las guarda en `window.appRetencionPracticadaOpciones`. Si la lista no llega, el campo no se pinta y la retención no viaja: la guardada se queda como estaba.
+- **`scrum1634c`** (textos nuevos sin firma): faltaba la ficha de los cinco textos del fundador. Es `docs/microcopy/2026-11-12-SCRUM-1721-retencion-del-gasto.md`. La del aviso cita ahora c.24876, el comentario del orquestador, y no su transcripción (c.24877).
+- **`scrum601`, ancla por número de línea, SIN TOCAR:** `app.js` gana 5 líneas por encima del rótulo «Facturas» del menú, que pasa de la 408 a la 413. El test es de `main`: re-anclarlo lo decide el orquestador.
+
+Medido: 11 casos en verde; 7 mutantes, 7 caen.
 
 ## Falta
 
