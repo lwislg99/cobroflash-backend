@@ -11,12 +11,11 @@
 // 3-dic-2026; SCRUM-1879 c.23118), reescrito aquí con lo mínimo que usa el importador.
 //
 // 🔴 LO QUE ESTE FICHERO NO HACE, A PROPÓSITO
-//   · NO lee ninguna variable de entorno. Los interruptores (`CEREBRO_ADAPTADOR`, `CEREBRO_TAREAS`…)
-//     son una PROPUESTA (§2.5bis del contrato) y un interruptor nuevo es un cambio de máster
-//     (reglas 27 y 30). Hasta que alguien lo firme, no existen.
+//   · NO lee ninguna variable de entorno: `CEREBRO_ADAPTADOR` y `CEREBRO_TAREAS` (decisión D3, SCRUM-1930
+//     c.24740) las lee `delComercio.ts` y llegan aquí como config.
 //   · NO trae adaptador de red. En producción nada llama a ningún modelo: el camino sin IA ES el
-//     producto (SCRUM-1879 c.23091, decisión del fundador del 2-dic). Un adaptador local (Ollama)
-//     lo podrá inyectar un banco en sus tests; aquí no vive.
+//     producto (SCRUM-1879 c.23091, decisión del fundador del 2-dic). El de desarrollo (`ollama-local`,
+//     SCRUM-1930) vive en `ollamaLocal.ts`, solo habla con 127.0.0.1 y NUNCA se configura en Railway.
 //
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // LAS DOS REGLAS DEL CONTRATO QUE SÍ SE CUMPLEN AQUÍ
@@ -337,13 +336,15 @@ function pasaSuBanco(tarea: TareaId): boolean {
 // LOS ADAPTADORES. Por dentro solo responden a una tarea YA registrada; el registro, la versión y el
 // «nunca lanza» los pone `crearCerebro` alrededor, igual para todos.
 
-interface Adaptador {
+export interface Adaptador {
   nombre: string;
   /**
    * SCRUM-1951 · `senal` se aborta cuando vence `msMax`: el adaptador que tenga algo en marcha (una
    * petición, un temporizador) lo suelta. Aunque no lo haga, `crearCerebro` ya contestó `tiempo_agotado`.
+   * SCRUM-1930 · `peticion` es la petición entera, para el adaptador que necesite el esquema o el tope de
+   * tokens. La trae siempre `completar`.
    */
-  responder(tarea: TareaId, entrada: unknown, senal: AbortSignal): Promise<Resultado<unknown>>;
+  responder(tarea: TareaId, entrada: unknown, senal: AbortSignal, peticion?: Peticion<unknown>): Promise<Resultado<unknown>>;
   /** SCRUM-1925 · ¿Contestaría ahora a esta tarea (ya registrada)? Sin red y sin efectos. */
   ofrece(tarea: TareaId): boolean;
   /**
@@ -448,8 +449,7 @@ function adaptadorFalso(guion: object): Adaptador {
 
 /**
  * La configuración que entiende `crearCerebro`. La recibe como PARÁMETRO: este módulo no lee ninguna
- * variable de entorno (de dónde sale la config en producción es una decisión pendiente, D3).
- * `ollama-local` no está en la lista: no existe en el repo, y pedirlo cae a «ninguno».
+ * variable de entorno (las lee `delComercio.ts`).
  */
 export type ConfigCerebro =
   | { adaptador: 'ninguno' }
@@ -457,7 +457,12 @@ export type ConfigCerebro =
    * SCRUM-1950 · `comoModelo: true`: el «falso» se porta como un modelo de verdad y OBEDECE la
    * válvula del banco. Sin él, contesta su guion aunque la tarea no pase su umbral (es un doble de test).
    */
-  | { adaptador: 'falso'; guion: GuionFalso; comoModelo?: boolean };
+  | { adaptador: 'falso'; guion: GuionFalso; comoModelo?: boolean }
+  /**
+   * SCRUM-1930 · SOLO desarrollo y bancos, NUNCA en Railway. `direccion` es `http://127.0.0.1:<puerto>` y
+   * nada más; `tareas` son las que pueden llamar al modelo. Lo que no vale no arranca: «ninguno».
+   */
+  | { adaptador: 'ollama-local'; direccion: string; modelo: string; tareas: readonly TareaId[] };
 
 function elegir(config: unknown): Adaptador {
   if (!esObjeto(config)) return adaptadorNinguno();
@@ -469,6 +474,12 @@ function elegir(config: unknown): Adaptador {
       if (propia(config, 'comoModelo') !== true) falso.exentoDelUmbral = true;
       return falso;
     }
+  }
+  if (adaptador === 'ollama-local') {
+    // Se carga AQUÍ y no arriba: donde nadie lo pide (producción), el código que habla por red ni se lee.
+    const { adaptadorOllamaLocal } = require('./ollamaLocal') as typeof import('./ollamaLocal');
+    const local = adaptadorOllamaLocal({ direccion: propia(config, 'direccion'), modelo: propia(config, 'modelo'), tareas: propia(config, 'tareas') });
+    if (local) return local;
   }
   return adaptadorNinguno();
 }
@@ -497,6 +508,11 @@ function msMaxConTope(presupuesto: unknown, topeDeLaTarea: unknown): number | nu
   const pedido = msMaxDe(presupuesto);
   const tope = msMaxDe({ msMax: topeDeLaTarea });
   return pedido === null || tope === null ? null : Math.min(pedido, tope);
+}
+
+/** SCRUM-1930 · El mismo adaptador, que además recibe la petición entera (esquema y tope de tokens). */
+function conPeticion(a: Adaptador, peticion: Peticion<unknown>): Adaptador {
+  return { ...a, responder: (tarea, entrada, senal) => a.responder(tarea, entrada, senal, peticion) };
 }
 
 async function responderConPlazo(elegido: Adaptador, tarea: TareaId, entrada: unknown, presupuesto: unknown, topeDeLaTarea: unknown): Promise<Resultado<unknown>> {
@@ -543,7 +559,7 @@ export function crearCerebro(config?: ConfigCerebro | null): Cerebro {
         const tarea: unknown = esObjeto(p) ? p.tarea : undefined;
         const definicion = definicionDeTarea(tarea);
         if (!definicion) return fallo('no_disponible');
-        const r = await responderConPlazo(elegido, tarea as TareaId, p.entrada, p.presupuesto, definicion.msMax);
+        const r = await responderConPlazo(conPeticion(elegido, p), tarea as TareaId, p.entrada, p.presupuesto, definicion.msMax);
         if (r.ok) return { ...r, salida: r.salida as S, tareaVersion: definicion.version };
         return r;
       } catch {
