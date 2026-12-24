@@ -242,10 +242,18 @@ function getMonthOptions() {
   return months.join('');
 }
 
+// SCRUM-1762q · solo pinta la ÚLTIMA petición de cada una: al cambiar de mes o de categoría, la respuesta
+// lenta de la anterior ponía sus gastos bajo el filtro nuevo. Es el turno de Clientes (SCRUM-1043). Viven
+// fuera de la vista porque buscan su sitio por `id`: al volver a entrar, la vieja pintaría en la nueva.
+let turnoDelResumen = 0;
+let turnoDeGastos = 0;
+
 async function loadSummary() {
+  const turno = ++turnoDelResumen;
   const month = document.getElementById('exp-filter-month')?.value || '';
   try {
     const data = await apiRequest(`/admin/expenses/summary?month=${month}`);
+    if (turno !== turnoDelResumen) return;
     const el = document.getElementById('exp-summary');
     if (!el) return;
     // Los tres KPI de siempre, con los mismos rótulos y las mismas cuentas. Sólo cambia el marcado:
@@ -283,6 +291,7 @@ async function loadExpenses() {
   const cat   = document.getElementById('exp-filter-cat')?.value   || '';
   const el = document.getElementById('exp-list');
   if (!el) return;
+  const turno = ++turnoDeGastos;
   uiSkeletonCards(el, 4); // A6.2: esqueleto en vez de "Cargando…"
   try {
     const qs = new URLSearchParams({ month });
@@ -291,10 +300,12 @@ async function loadExpenses() {
     // listExpenses). Nada de pedir /admin/jobs aquí: eso dejaba la lista esperando por el
     // endpoint más lento solo para poder nombrar la columna.
     const data = await apiRequest(`/admin/expenses?${qs}`);
+    if (turno !== turnoDeGastos) return;
     gastosVista.items = data.items || [];
     opcionesDeTrabajo(gastosVista.items);
     pintarGastos();
   } catch (err) {
+    if (turno !== turnoDeGastos) return;
     // SCRUM-1233 · aquí se pintaba `Error: ${err.message}` en un innerHTML: «Error: API 500:
     // internal_error» o el «Failed to fetch» del navegador. Texto APROBADO por el orquestador por
     // delegación del fundador (SCRUM-1233 comentario 17504). La frase del servidor, si la manda
