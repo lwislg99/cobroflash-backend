@@ -120,7 +120,7 @@ Mutaciones: catálogo → `tests/scrum1721d-borrador-111-115.test.mjs`
 |---|---|
 | «Retenciones que has hecho · modelos 111 y 115» · los dos avisos (el primero, en plural) | FIRMADOS por el fundador (descripción de SCRUM-1721; SCRUM-1066 c.21636) |
 | «Borrador para tu asesor» | FIRMADO (SCRUM-1065 c.20820) |
-| «Sin movimientos en este trimestre.» · «1T»-«4T» | firmados para el Resumen y el 303 (SCRUM-1064 c.20780); aquí, reutilizados SIN firma propia |
+| «1T»-«4T» | firmados para el Resumen y el 303 (SCRUM-1064 c.20780); aquí, los de la foto de la tarjeta |
 | «No se ha podido cargar el borrador. Vuelve a intentarlo.» · «Casilla», «Concepto», «Importe» | FIRMADOS por el fundador (24-dic, tarjeta) |
 | «Hay 1 gasto con retención que no podemos colocar en ningún modelo. Revísalo.» | FIRMADO (24-dic, tarjeta) |
 | «Modelo 111», «Modelo 115» y los nueve rótulos de casilla | FIRMADOS (24-dic, tarjeta y su foto) |
@@ -152,6 +152,12 @@ colocar podría ser de ese modelo, porque sería falso: se quedan los ceros con 
 del 111; sin alquileres en el trimestre (`vacioPorque`), del 115 solo podrían ser un 19 % o un gasto sin tipo. La
 prueba pasa por el borrador compilado, no por respuestas escritas a mano.
 
+Un trimestre sin ningún gasto dice lo mismo en los dos modelos. «Sin movimientos en este trimestre.» no estaba en la
+tarjeta firmada y ya no sale aquí; sigue en el Resumen.
+
+Si la petición falla, la tarjeta no lleva los botones de trimestre. `scrum1049` ③ cuenta los de toda la pantalla de
+Informes con las demás rutas contestando vacío: con los nuestros salían 12 y no 8. Se cambia la tarjeta, no esa prueba.
+
 # SCRUM-1721g (S2) · el aviso del gasto con retención y sin proveedor
 
 **Medido contra:** `origin/main` = `3a53d0bf0759fa20dd4c31d32a105387f10bcacc` · 2026-12-24T12:40:08Z (hora de GitHub).
@@ -166,8 +172,8 @@ Mutaciones: catálogo → `tests/scrum1721c-campo-retencion-del-gasto.test.mjs`
 ## Medido (1721d y 1721g)
 
 - `scrum1721c`: 15 casos en verde, 11 mutantes, 11 caen. `scrum1721d`: 7 casos en verde, 8 mutantes, 8 caen.
-- En navegador, a 390 y 1280, con `docs/master/evidencias/SCRUM-1721/capturas-1721d-borrador-y-aviso.mjs`: 10 estados por ancho, sin desborde. El aviso con la lista ya cargada solo se mira ahí: el mini-DOM no lleva `<option selected>` al valor.
+- En navegador, a 390 y 1280, con `docs/master/evidencias/SCRUM-1721/capturas-1721d-borrador-y-aviso.mjs`: 12 estados por ancho, sin desborde, incluido «Leer el ticket» poniendo el proveedor. El aviso con la lista ya cargada solo se mira ahí: el mini-DOM no lleva `<option selected>` al valor.
 
 ## Falta
 
-- Verlo en yaqu.app con la cuenta +qa tras subir, y la firma propia de «Sin movimientos en este trimestre.» aquí.
+- Verlo en yaqu.app con la cuenta +qa tras subir.

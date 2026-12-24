@@ -71,6 +71,16 @@
       titulos.appendChild(el('h3', 'borrador-ret-titulo', 'Retenciones que has hecho · modelos 111 y 115'));
       titulos.appendChild(el('p', 'borrador-ret-marca', 'Borrador para tu asesor'));
       cabecera.appendChild(titulos);
+      card.appendChild(cabecera);
+
+      // Sin borrador no hay trimestre que elegir: solo el aviso. Se reintenta al volver a Informes o al cambiar el año.
+      if (!d || !d.modelo111 || !d.modelo115) {
+        const fallo = el('p', 'borrador-ret-fallo', 'No se ha podido cargar el borrador. Vuelve a intentarlo.');
+        fallo.setAttribute('role', 'alert');
+        card.appendChild(fallo);
+        return;
+      }
+
       const selector = el('div', 'borrador-ret-trimestres');
       for (let q = 1; q <= 4; q++) {
         const b = el('button', q === trimestre ? 'btn-primary btn-sm' : 'btn-ghost btn-sm', `${q}T`);
@@ -80,19 +90,6 @@
         selector.appendChild(b);
       }
       cabecera.appendChild(selector);
-      card.appendChild(cabecera);
-
-      if (!d || !d.modelo111 || !d.modelo115) {
-        const fallo = el('p', 'borrador-ret-fallo', 'No se ha podido cargar el borrador. Vuelve a intentarlo.');
-        fallo.setAttribute('role', 'alert');
-        card.appendChild(fallo);
-        return;
-      }
-
-      if (d.miradas === 0) {
-        card.appendChild(el('p', 'resumen-trimestre-vacio', 'Sin movimientos en este trimestre.'));
-        return;
-      }
 
       // Los avisos, ANTES de las cifras: dicen que a las cifras les falta algo.
       const fuera = d.sinClasificar || [];

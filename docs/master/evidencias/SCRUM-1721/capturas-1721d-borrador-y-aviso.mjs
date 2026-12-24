@@ -21,6 +21,7 @@ const gasto = (tipo, base, cuota, x) => ({ id: 1, merchantId: 1, date: '2026-12-
 const PROFESIONAL = gasto(15, 66666.6, 9999.99); const ALQUILER = gasto(19, 1800, 342, { category: 'alquiler', providerId: 6 });
 const TARJETA = {
   datos: [PROFESIONAL, ALQUILER],
+  'trimestre-sin-gastos': [],
   'modelo-vacio': [gasto(null, 100, null)],
   '115-vacio': [PROFESIONAL],
   'sin-colocar': [PROFESIONAL, ALQUILER, gasto(15, 1000, 150, { providerId: null })],
@@ -38,13 +39,14 @@ const informes = (gastos) => {
 };
 const PROVEEDORES = [{ id: 5, name: 'Gestoría Sol', taxId: 'B12345674' }];
 const RUTAS = Object.entries(TARJETA).map(([n, g]) => ({ ruta: `/${n}`, fnVista: 'renderReportsView', datos: informes(g) }));
-RUTAS.push({ ruta: '/gastos', fnVista: 'renderExpensesView', datos: `function (u) { if (/providers/.test(u)) return ${JSON.stringify(PROVEEDORES)}; if (/summary/.test(u)) return {}; if (/admin\\/expenses/.test(u)) return { items: [], total: 0 }; return []; }` });
+RUTAS.push({ ruta: '/gastos', fnVista: 'renderExpensesView', datos: `function (u) { if (/leer-ticket/.test(u)) return { propuesta: { providerId: 5, amount: 1060 }, descartados: [] }; if (/providers/.test(u)) return ${JSON.stringify(PROVEEDORES)}; if (/summary/.test(u)) return {}; if (/admin\\/expenses/.test(u)) return { items: [], total: 0 }; return []; }` });
 
 const GUARDADO = { id: 9, concept: 'Gestoría', amount: 1060, date: '2026-12-01', category: 'otros', baseAmount: 1000, vatRate: 21, vatAmount: 210, retencionPracticadaTipo: 15, retencionPracticadaCuota: '9999.99' };
 // [nombre, gasto que se abre, qué se pulsa, ¿tiene que verse el aviso?]
 const MODAL = [
   ['aviso-alta', null, [['#exp-retencion', '15']], true],
   ['aviso-elige-proveedor', null, [['#exp-retencion', '15'], ['#exp-providerid', '5']], false],
+  ['aviso-leer-ticket', null, [['#exp-retencion', '15'], 'LEER'], false], // la lectura pone el proveedor sola: el aviso se va
   ['aviso-edicion-sin-proveedor', GUARDADO, [], true],
   ['aviso-edicion-con-proveedor', { ...GUARDADO, providerId: 5, provider: { id: 5, name: 'Gestoría Sol' } }, [], false],
 ];
@@ -74,7 +76,14 @@ try {
       const { page, errores } = await abrirVista(browser, puerto, '/gastos', ancho, alto);
       await page.evaluate((x, o) => { window.appRetencionPracticadaOpciones = o; openExpenseModal(x); }, g, opcionesDeRetencionPracticada());
       await page.waitForSelector('#exp-providerid option[value="5"]');
-      for (const [sel, valor] of pulsar) await page.select(sel, valor);
+      for (const paso of pulsar) {
+        if (paso !== 'LEER') { await page.select(...paso); continue; }
+        if (!(await page.evaluate(() => document.getElementById('exp-retencion-sin-proveedor').offsetHeight > 0))) { mal++; console.log(ancho, n, 'CIEGO: antes de leer no estaba el aviso'); }
+        await (await page.$('#exp-receipt')).uploadFile(path.join(SALIDA, `${ancho}-datos.png`));
+        // El botón nace oculto sin IA servida; el clic y lo que hace después son los de verdad.
+        await page.evaluate(() => document.getElementById('exp-leer-ticket').click());
+        await page.waitForSelector('#exp-nif-ayuda[hidden]', { timeout: 10000 }).catch(() => { mal++; console.log(ancho, n, 'la lectura no puso el proveedor'); });
+      }
       await espera(300);
       const m = await page.evaluate(() => {
         const p = document.getElementById('exp-retencion-sin-proveedor'); const cuerpo = document.querySelector('#exp-modal .modal-body');

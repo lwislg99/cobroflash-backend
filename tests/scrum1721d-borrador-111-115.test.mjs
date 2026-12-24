@@ -13,6 +13,7 @@ import { construirBorradorRetenciones } from '../dist/modules/fiscal/retenciones
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TITULO = 'Retenciones que has hecho · modelos 111 y 115';
 const MARCA = 'Borrador para tu asesor';
+const VACIO = 'Ningún gasto de este trimestre tiene una retención anotada para este modelo.'; // firmado por el fundador, 24-dic-2026
 
 const cas = (casilla, valor) => ({ casilla, valor });
 const borrador = (x = {}) => ({
@@ -90,11 +91,11 @@ test('SCRUM-1721d · los dos avisos, y el primero en singular con un solo gasto'
     ['Hay 1 gasto con retención que no podemos colocar en ningún modelo. Revísalo.']);
 });
 
-test('SCRUM-1721d · un trimestre sin gastos no enseña ceros, y conserva la marca y el selector', async () => {
-  const v = await informes(borrador({ miradas: 0 }));
-  assert.deepEqual(v.de('resumen-trimestre-vacio').map((n) => n.textContent), ['Sin movimientos en este trimestre.']);
+test('SCRUM-1721d · un trimestre sin gastos: la frase firmada en cada modelo, sin ceros, con la marca y el selector', async () => {
+  const v = await informes({ ...construirBorradorRetenciones({ gastos: [], merchantId: 1, año: 2026, trimestre: 4 }), hayRetencionAnotadaEnElAño: true });
+  assert.deepEqual(v.de('borrador-ret-modelo').map((m) => m.children.map((n) => n.textContent)), [['Modelo 111', VACIO], ['Modelo 115', VACIO]]);
+  assert.deepEqual(todos(v.tarjeta()).filter((n) => n.tagName === 'P').map((n) => n.textContent), [MARCA, VACIO, VACIO]);
   assert.deepEqual(v.de('borrador-ret-tabla'), []);
-  assert.deepEqual(v.de('borrador-ret-marca').map((n) => n.textContent), [MARCA]);
   assert.deepEqual(v.de('btn-sm').map((n) => n.textContent), ['1T', '2T', '3T', '4T']);
 });
 
@@ -103,6 +104,7 @@ test('SCRUM-1721d · si la petición falla se dice: no se esconde como si no hub
   assert.equal(v.tarjeta().hidden, false);
   assert.deepEqual(v.de('borrador-ret-fallo').map((n) => n.textContent),
     ['No se ha podido cargar el borrador. Vuelve a intentarlo.']);
+  assert.deepEqual(v.de('btn-sm'), [], 'sin borrador no hay trimestre que elegir');
   assert.deepEqual(v.de('borrador-ret-marca').map((n) => n.textContent), [MARCA]);
 });
 
@@ -115,8 +117,6 @@ test('SCRUM-1721d · el selector pide el trimestre pulsado', async () => {
 });
 
 test('SCRUM-1721d · un modelo sin nada anotado lo dice, sin ceros; y se calla si un gasto sin colocar podría ser suyo', async () => {
-  // Firmado por el fundador (24-dic-2026).
-  const VACIO = 'Ningún gasto de este trimestre tiene una retención anotada para este modelo.';
   const g = (x) => ({
     id: 1, merchantId: 1, date: '2026-12-01', providerId: 5, category: 'otros', baseAmount: '100',
     retencionPracticadaTipo: null, retencionPracticadaCuota: null, retencionPracticadaDeclarada: null, ...x,
