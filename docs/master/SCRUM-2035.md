@@ -54,7 +54,7 @@ Buscado en `docs/` (sin `docs/master/`), `scripts/qa/` y `.claude/skills/`, por 
 
 **Medido contra:** `origin/main` = `f8256f1576caa212cc752621ab308082b7366786` · 2026-12-24T04:37:51Z
 
-A9: aviso → R26 «En +qa no se descarga `datos.zip` ni el PDF de ninguna factura «para mirar»: esa descarga ESCRIBE.» — no se pudo comprobar con un test: es lo que hace una persona o una sesión contra producción.
+A9: aviso → cicatriz S3 «Descargué `datos.zip` en +qa para leer su LÉEME creyendo que un GET no escribe, y congeló el PDF, el QR y la huella de las 7 facturas.» — no se pudo comprobar: es una orden que se lanza contra producción, y ningún test ve lo que una sesión descarga; el aviso queda en R26
 
 **El fallo:** el 24-dic la S3 descargó `datos.zip` en +qa para leer el LÉEME, creyendo que un GET no escribe. Las 7 facturas de la cuenta se quedaron con PDF, QR y huella guardados (c.24692).
 
