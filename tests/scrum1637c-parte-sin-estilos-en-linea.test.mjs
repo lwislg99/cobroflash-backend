@@ -1,5 +1,5 @@
-// SCRUM-1637c · los `style="…"` de la ficha del parte viven en styles.css con el MISMO valor (17 de 19: los dos del
-// aviso «No salía en lo dictado» siguen en línea).
+// SCRUM-1637c · los `style="…"` de la ficha del parte viven en styles.css con el MISMO valor (los dos del aviso
+// «No salía en lo dictado» salieron después, con SCRUM-1637i).
 //
 // La política CSP estricta no pinta un estilo en línea metido por `innerHTML`. Cuántos quedan lo cuenta el
 // trinquete de SCRUM-1773; aquí se fija la otra mitad: que lo que estaba en línea sigue pintándose igual. La igualdad

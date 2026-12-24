@@ -1309,6 +1309,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'quotesListView.js',
   'quotesTabs.js',
   'quotesView.js',
+  'registroServiceWorker.js', // SCRUM-1637f: el registro del service worker, que iba en línea en el índice
   'rotulosDelDocumento.js',
   'reportsView.js',
   'resistenciaAlmacen.js',
