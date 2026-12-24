@@ -6,7 +6,7 @@
 
 **Skill UI:** cargada
 
-**SIN SUBIR:** toca cobros y WhatsApp; espera el permiso escrito del fundador. La mitad del servidor es de S1, en SCRUM-2190.
+**GO del fundador:** «sube el 2190», en la ventana del orquestador (uuid `c8aa5dfe-2a35-44e1-9e83-6f827a6f2bf4`, 2026-12-24T00:44:02.719Z, leído en su origen por S2). La mitad del servidor la sube S1 aparte.
 
 A9: sin fallo que generalice — es la familia de SCRUM-153 (`!paid` no significa «pendiente»), y el caso ③ ata la fila al registro de la ficha de factura.
 
