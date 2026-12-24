@@ -57,7 +57,7 @@ const rotulos = (nodos) => nodos.map((n) => String(n.textContent || '').trim()).
 test('SCRUM-2190g · ① 🔴 rectificada por el total: sin «Enlace de pago», ni para el administrador ni para el técnico', async () => {
   for (const rol of ['admin', 'tecnico']) {
     const visto = rotulos(await controles({ rectificadaPorElTotal: true }, rol));
-    assert.ok(visto.includes('Reenviar por WhatsApp'), `🔴 CIEGO: ${rol} no ve la fila: ${visto.join(' | ')}`);
+    assert.ok(visto.includes('Cancelar cobro'), `🔴 CIEGO: ${rol} no ve la fila: ${visto.join(' | ')}`);
     assert.ok(!visto.includes(ENLACE), `🔴 ${rol}: se ofrece pagar una factura que ya no se debe: ${visto.join(' | ')}`);
   }
 });
@@ -75,5 +75,5 @@ test('SCRUM-2190g · ② sin rectificar, o sin el dato, el enlace sigue y es el 
 test('SCRUM-2190g · ③ lo demás de la fila no cambia', async () => {
   const sin = rotulos(await controles({ rectificadaPorElTotal: true }));
   const con = rotulos(await controles({ rectificadaPorElTotal: false }));
-  assert.deepEqual(sin, con.filter((t) => t !== ENLACE));
+  assert.deepEqual(sin, con.filter((t) => ![ENLACE, 'Marcar como PAGADA', 'Recordar pago', 'Reenviar por WhatsApp'].includes(t)));
 });

@@ -22,6 +22,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { inyectarBase, moduloDeDist, MERCHANT } from './_envio-doblado.mjs';
 import { nodo } from './_banco-vistas.mjs';
+import { leerFuente } from './_guard-texto.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const RUTAS = '../dist/modules/jobs/app/routes/partes.routes.js';
@@ -287,9 +288,14 @@ test('SCRUM-1266b · una lista LARGA no ensancha la columna: el texto parte por 
   const html = cont.innerHTML;
   const aviso = html.slice(html.indexOf('data-no-dictado="0"'));
   assert.ok(html.includes('No salía en lo dictado: ' + largos.join(', ')), '🔴 la lista larga no se pinta entera');
-  assert.match(aviso, /flex-wrap:wrap/, '🔴 el botón no puede bajar de renglón');
-  assert.match(aviso, /overflow-wrap:anywhere/, '🔴 un dato sin espacios ensancharía la columna');
-  assert.match(aviso, /min-width:0/, '🔴 sin min-width:0 el texto no se encoge dentro de la celda');
+  // SCRUM-1637i · las tres reglas viven en styles.css: el aviso lleva la clase y la clase lleva la regla.
+  const css = leerFuente(path.join(RAIZ, 'public', 'dashboard', 'css', 'styles.css'), { ancla: '.parte-bloque th.parte-col-unds' });
+  const regla = (clase) => css.match(new RegExp('^\\.' + clase + ' \\{([^}]*)\\}', 'm'))?.[1] || '';
+  assert.match(html, /class="parte-no-dictado" data-no-dictado="0"/, '🔴 el aviso no lleva su clase');
+  assert.match(aviso, /class="parte-no-dictado-texto"/, '🔴 el texto del aviso no lleva su clase');
+  assert.match(regla('parte-no-dictado'), /flex-wrap: wrap/, '🔴 el botón no puede bajar de renglón');
+  assert.match(regla('parte-no-dictado-texto'), /overflow-wrap: anywhere/, '🔴 un dato sin espacios ensancharía la columna');
+  assert.match(regla('parte-no-dictado-texto'), /min-width: 0/, '🔴 sin min-width:0 el texto no se encoge dentro de la celda');
 });
 
 // ═══ ④ LOS OTROS TRES GUARDADOS DE LA TABLA, CON EL MÓVIL LENTO ═════════════════════════════════
