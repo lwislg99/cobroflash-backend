@@ -513,13 +513,14 @@ test('SCRUM-762 · TRINQUETE: no existe `ensureQuotePdf` — el presupuesto se r
   assert.deepEqual(enElArbol, [], '`ensureQuotePdf` ha aparecido: hay que re-medir el presupuesto.');
 
   const presupuesto = CENSO.filter((f) => f.generador === 'generateQuotePdf');
-  assert.equal(presupuesto.length, 4, `Bocas de presupuesto:\n${presupuesto.map(pinta).join('\n')}`);
+  assert.equal(presupuesto.length, 5, `Bocas de presupuesto:\n${presupuesto.map(pinta).join('\n')}`);
   assert.deepEqual(porIdentidad(presupuesto.filter((f) => f.guardaExistencia)), [],
     'Ninguna boca de presupuesto mira si el fichero ya existe. Si alguna empieza a mirarlo, el ' +
     'presupuesto habrá pasado a comportarse como la factura y esto hay que re-escribirlo.');
 
   assert.deepEqual(porIdentidad(CENSO), [
     'src/lib/invoicing.ts generateInvoicePdf [congelado] x1',
+    'src/modules/messaging/domain/email.service.ts generateQuotePdf x1',
     'src/modules/quotes/app/routes/quotes.routes.ts generateQuotePdf x2',
     'src/modules/system/app/routes/quoteDecisionLanding.routes.ts generateQuotePdf x1',
     'src/modules/system/app/routes/quotesAdmin.routes.ts generateQuotePdf x1',
