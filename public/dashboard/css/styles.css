@@ -2762,6 +2762,8 @@ owrap) y su columna no baja de
    alert), sin un solo estilo en línea (regla 4). El periodo reutiliza `.data-card-toolbar`. */
 .fr-title { margin: 0; font-size: 18px; }
 .fr-subtitle { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.fr-periodo > div > label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.fr-periodo > div > .input { width: auto; }
 .fr-alert { margin: 16px; }
 .fr-alert-top { margin: 16px 16px 0; }
 .fr-empty { margin: 24px 16px; color: var(--muted); font-size: 14px; }
