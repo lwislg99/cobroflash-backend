@@ -1,4 +1,4 @@
-// SCRUM-1637j · 1637l · 1637n · 1637o · 1637p · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas, Informes, Descargas, Productos, Solicitudes, el buscador de arriba, Plantillas, el editor de presupuestos (tramos, conceptos, plantillas e IA) y Revisiones, ANTES y DESPUÉS de
+// SCRUM-1637j · 1637l · 1637n · 1637o · 1637p · 1637q · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas, Informes, Descargas, Productos, Solicitudes, el buscador de arriba, Plantillas, el editor de presupuestos (tramos, conceptos, plantillas e IA), Revisiones, la ficha del Trabajo, Partes por valorar, «Trabajo nuevo» y el armazón, ANTES y DESPUÉS de
 // sacar sus `style="…"` a clases. Compara lo mismo que `banco-panel-sin-estilos.mjs`: ① la captura entera, píxel a píxel;
 // ② todos los estilos calculados de todos los elementos del <body>; ③ los avisos de la política CSP, por fichero.
 //
@@ -15,6 +15,7 @@ import puppeteer from 'puppeteer-core';
 import { PNG } from 'pngjs';
 import { lanzarNavegador } from '../../../../scripts/_navegador.mjs';
 import { levantarServidor } from '../../../../scripts/_servidor.mjs';
+import { contratoDe } from '../../../../scripts/_datos-del-censo.mjs';
 import { CLIENTE_DE_PASO, abrirConceptos } from '../../../../scripts/_abrir-conceptos.mjs';
 import { CABECERA_CSP_INFORME, POLITICA_CSP } from '../../../../dist/core/http/csp.js';
 
@@ -93,6 +94,22 @@ const boton = (t) => { [...document.querySelectorAll('#view-container button')].
 const escribeConcepto = async () => { const i = document.querySelector('.quote-line__concept input'); i.focus(); i.value = 'zzz'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 700)); };
 const pideIa = async (texto) => { window.openAiSuggestModal(() => {}); await new Promise((r) => setTimeout(r, 150)); document.getElementById('ai-description').value = texto; document.getElementById('ai-suggest-btn').click(); await new Promise((r) => setTimeout(r, 200)); };
 const IA = { lines: [{ concept: 'Grifo', qty: 1, price: 9999.99, tax: 0.21, supuestos: ['qty', 'price'] }, { concept: LARGO, qty: 2, price: 1, tax: 0.1 }], descartadas: [{ concept: 'Sifón' }] };
+const censo = (ruta) => contratoDe(ruta).dato();
+const TRABAJO = censo('/admin/jobs/1');
+const FICHA = (mas) => ({ '/admin/jobs/1': { ...TRABAJO, ...mas }, '/admin/team': [], '/admin/jobs/1/gastos': { gastos: [] }, '/admin/jobs/1/fotos': { grupos: [] }, '/admin/jobs/1/historial': { movimientos: [] } });
+const ALBARAN = (id, fecha) => ({ ...censo('/admin/albaranes/31'), id, numero: `A-2026-00${id}`, fecha, estado: 'firmado', firmadoAt: fecha });
+const SUELTAS = FICHA({ tipoOperacion: 'OPERACIONES_SUELTAS', albaranes: [ALBARAN(31, '2026-10-05T09:00:00.000Z'), ALBARAN(32, '2026-11-05T09:00:00.000Z')] });
+const consolida = async () => { const b = (t) => [...document.querySelectorAll('#view-container button')].find((x) => x.textContent.includes(t)); [...document.querySelectorAll('[role="tab"]')].find((x) => x.textContent === 'Albaranes').click(); b('Consolidar en factura').click();
+  document.querySelectorAll('#view-container input[type="checkbox"]').forEach((c) => { if (c.checkVisibility()) c.click(); }); b('Consolidar seleccionados').click(); };
+const abreTipo = () => { [...document.querySelectorAll('[role="tab"]')].find((x) => x.textContent === 'El trabajo').click(); document.querySelectorAll('#view-container details').forEach((d) => { d.open = true; }); };
+// La hoja de dictar pide micrófono y permiso: aquí se da por bueno, que lo que se mide es la hoja.
+const dicta = async (alb) => { window.appVoiceAlbaranEnabled = true; window.voiceSupportProbe = () => true; window.openAlbEditorSheet(alb, { refresh() {}, setStatus() {}, job: {} });
+  await new Promise((f) => setTimeout(f, 200)); [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Dictar el parte')).click(); await new Promise((f) => setTimeout(f, 200));
+  if (document.getElementById('voz-txt')) { document.getElementById('voz-txt').value = 'dos grifos'; document.getElementById('voz-gen').click(); } await new Promise((f) => setTimeout(f, 200)); };
+const DICTADO = { lines: [{ concepto: 'Grifo', cantidad: 2, unidad: 'ud', precioUnitario: 85, tipoIvaRechazado: 'fuera de rango (0 a 1): 100' }, { concepto: LARGO, cantidad: 3, unidad: 'h' }] };
+const BORRADOR = censo('/admin/albaranes/31');
+const ENTREGADO = { ...ALBARAN(31, '2026-10-05T09:00:00.000Z'), pendientes: [{ index: 0, concepto: 'Grifo', servida: 5, unidad: 'ud', facturada: 2, pendiente: 3 }, { index: 1, concepto: LARGO, servida: 1, unidad: null, facturada: 0, pendiente: 1 }] };
+const OFICINA = { '/admin/partes/oficina/pendientes': censo('/admin/partes/oficina/pendientes'), '/admin/partes/41/oficina': censo('/admin/partes/41/oficina') };
 // `api`: qué contesta cada ruta (además de /admin/me y /admin/merchant). Lo que no está aquí no contesta nunca.
 const ESTADOS = [
   // La FILA cuenta: a 390, en las tablas que se apilan (Clientes, Proveedores…), el hueco gris mide 0 de ancho, antes y después.
@@ -150,6 +167,20 @@ const ESTADOS = [
   { n: 'revisiones-ciega', vista: 'quotes-detail', args: { quoteId: 1 }, api: PRESUPUESTO([]), ve: '[data-revisiones-ciego]' },
   // Con su título puesto: la ficha no lo pide (pone el suyo), pero la pieza lo sabe pintar.
   { n: 'revisiones-con-titulo', vista: 'plans', ve: '[data-revisiones-lista] a', con: TRES, haz: (filas) => { const c = document.getElementById('view-container'); c.innerHTML = ''; window.pintarRevisiones(c, { revisiones: filas }, 1); } },
+  { n: 'trabajo-cargando', vista: 'jobs-detail', args: { jobId: 1 }, ve: '#view-container .detail-section p' },
+  { n: 'trabajo-tipo', vista: 'jobs-detail', args: { jobId: 1 }, api: FICHA(), ve: '#view-container button[aria-pressed]', haz: abreTipo },
+  { n: 'trabajo-consolidar', vista: 'jobs-detail', args: { jobId: 1 }, api: SUELTAS, ve: 'ul li strong', haz: consolida },
+  { n: 'trabajo-dictar', vista: 'plans', api: { '/admin/ai/suggest-albaran-lines': DICTADO }, ve: '#voz-res [data-aviso-iva]', haz: dicta, con: BORRADOR },
+  { n: 'trabajo-dictar-nada', vista: 'plans', api: { '/admin/ai/suggest-albaran-lines': { lines: [] } }, ve: '#voz-err', haz: dicta, con: BORRADOR },
+  // Se abre la hoja y ya: aquí no se pulsa nada que facture.
+  { n: 'trabajo-facturar-entregado', vista: 'plans', ve: '.modal input[type="number"]', con: ENTREGADO, haz: (alb) => { window.openFacturarParcialSheet(alb, { refresh() {}, setStatus() {} }); } },
+  { n: 'porvalorar-lista', vista: 'partes-oficina', api: OFICINA, ve: '#po-lista button' },
+  { n: 'porvalorar-parte', vista: 'partes-oficina', api: OFICINA, ve: '#po-detalle input', haz: () => { document.querySelector('#po-lista button').click(); } },
+  { n: 'porvalorar-vacio', vista: 'partes-oficina', api: { '/admin/partes/oficina/pendientes': { firmadosLeidos: 0, pendientes: [] } }, ve: '#po-lista .empty-state' },
+  { n: 'nuevo-abierto', vista: 'plans', api: { '/admin/customers': [CLIENTE_DE_PASO] }, ve: '#tn-crear', haz: () => { window.abrirModalTrabajoNuevo(() => {}); } },
+  { n: 'nuevo-sin-cliente', vista: 'plans', api: { '/admin/customers': [CLIENTE_DE_PASO] }, ve: '#tn-alert.error', haz: async () => { window.abrirModalTrabajoNuevo(() => {}); await new Promise((f) => setTimeout(f, 200)); document.getElementById('tn-crear').click(); } },
+  { n: 'armazon-barra-cobrado', vista: 'plans', ve: '#view-container .progress-fill', haz: () => { document.getElementById('view-container').innerHTML = window.progressBar(40, 'Parcial', { cobrado: 400, aceptado: 1000 }) + window.progressBar(100, 'Pagado', { cobrado: 9999.99, aceptado: 9999.99 }); } },
+  { n: 'armazon-pago-pendiente', vista: 'plans', api: { '/admin/me': { ...YO, subscriptionStatus: 'past_due' } }, ve: '#pastdue-portal' },
   { n: 'recibidas-error', vista: 'facturas-recibidas', api: { '/admin/libros/recibidas.json': {} }, ve: '.fr-alert' },
 ].filter((e) => e.n.startsWith(process.env.ESTADOS || ''));
 const SIEMPRE = {
@@ -223,7 +254,7 @@ function pixeles(a, b) {
   for (let i = 0; i < x.data.length; i += 4) if (x.data.readUInt32LE(i) !== y.data.readUInt32LE(i)) n++;
   return n;
 }
-const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js', 'exportView.js', 'productsView.js', 'quoteRequestsView.js', 'globalSearch.js', 'templatesView.js', 'quotesView.js', 'aiQuoteAssistant.js', 'quoteRevisiones.js'];
+const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js', 'exportView.js', 'productsView.js', 'quoteRequestsView.js', 'globalSearch.js', 'templatesView.js', 'quotesView.js', 'aiQuoteAssistant.js', 'quoteRevisiones.js', 'jobDetailView.js', 'parteOficinaView.js', 'jobNuevoModal.js', 'app.js'];
 const salida = { cuando: new Date().toISOString(), filas: [], diferencias: [] };
 const clases = new Set();
 let mal = 0, ciegos = 0;
@@ -248,7 +279,7 @@ try {
 } finally { await navegador.close(); fs.writeFileSync(path.join(OUT, 'medida.json'), `${JSON.stringify(salida, null, 1)}\n`); }
 for (const f of salida.filas) console.log(JSON.stringify(f));
 console.log(salida.diferencias.slice(0, 20).join('\n'));
-const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-|desc-|prod-|sol-|gs-|plant-|pq-|ia-(?!procedencia)|revi-)[\w-]*)/g)].map((m) => m[1]))];
+const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-|desc-|prod-|sol-|gs-|plant-|pq-|ia-(?!procedencia)|revi-|trabf-|pov-|tnm-|pcobro-|topbar-rol)[\w-]*)/g)].map((m) => m[1]))];
 console.log(`clases nuevas ${nuevas.length}, sin ejercitar: ${nuevas.filter((c) => !clases.has(c)).join(' ') || 'ninguna'}`);
 console.log(`${salida.filas.length} pasadas · ${mal} con diferencias · ${ciegos} ciegas`);
 process.exit(ciegos ? 2 : mal ? 1 : 0);
