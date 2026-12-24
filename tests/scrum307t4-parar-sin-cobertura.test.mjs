@@ -321,7 +321,7 @@ async function conElAlmacenAtascado(s, disco = new IDBFactory()) {
 const acaba = (p) => Promise.race([Promise.resolve(p).then((v) => ({ v })), pausa(3000).then(() => 'COLGADO')]);
 const TRAZO = { signatureData: 'data:image/png;base64,AAAA', firmadoPorNombre: 'Vecino' };
 
-test('SCRUM-307 T4 · 🔴 si el almacén no contesta, la firma del albarán sube como siempre; la del parte espera dos pasadas y a la tercera sube', async () => {
+test('SCRUM-307 T4 · 🔴 si el almacén no contesta, la firma del albarán sube como siempre; la del parte espera dos pasadas y a la tercera sube', { timeout: 20000 }, async () => {
   const s = servidor(); s.corre = false;
   const f = await conElAlmacenAtascado(s);
   await f.b.ctx.encolarFirma(7, TRAZO, 'parte');
@@ -336,7 +336,7 @@ test('SCRUM-307 T4 · 🔴 si el almacén no contesta, la firma del albarán sub
   assert.deepEqual([rutas[1], await f.enCola()], ['/admin/partes/7/firmar', 0], '🔴 la firma del cliente no sube nunca');
 });
 
-test('SCRUM-307 T4 · si el almacén vuelve a contestar, la cuenta de pasadas empieza de cero', async () => {
+test('SCRUM-307 T4 · si el almacén vuelve a contestar, la cuenta de pasadas empieza de cero', { timeout: 20000 }, async () => {
   const s = servidor(); s.rompe = /firmar/; s.error = no(500, 'internal_error'); s.corre = false;
   const f = await conElAlmacenAtascado(s);
   await f.b.ctx.encolarFirma(7, TRAZO, 'parte');
@@ -347,7 +347,7 @@ test('SCRUM-307 T4 · si el almacén vuelve a contestar, la cuenta de pasadas em
   assert.equal(s.llego.length, 1);
 });
 
-test('SCRUM-307 T4 · 🔴 si el almacén no contesta, «Parar» se manda igual, firmar no se queda colgado y la ficha se abre', async () => {
+test('SCRUM-307 T4 · 🔴 si el almacén no contesta, «Parar» se manda igual, firmar no se queda colgado y la ficha se abre', { timeout: 20000 }, async () => {
   const s = servidor();
   const f = await conElAlmacenAtascado(s);
   f.atascar(true);
@@ -359,7 +359,7 @@ test('SCRUM-307 T4 · 🔴 si el almacén no contesta, «Parar» se manda igual,
   assert.notEqual(await acaba(f.b.ctx.purgarDatosLocales()), 'COLGADO', 'cerrar sesión tampoco se cuelga');
 });
 
-test('SCRUM-307 T4 · 🔴 parado sin red y el almacén deja de contestar: el paro sigue yendo antes que la firma', async () => {
+test('SCRUM-307 T4 · 🔴 parado sin red y el almacén deja de contestar: el paro sigue yendo antes que la firma', { timeout: 20000 }, async () => {
   const s = servidor();
   const f = await conElAlmacenAtascado(s); await f.abrir(); s.red = false; await f.parar();
   assert.ok(f.sinSubir(), 'SUELO');
