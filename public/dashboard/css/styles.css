@@ -1587,6 +1587,24 @@ html, body { overflow-x: clip; }
   .qq-modal .modal-footer .btn-secondary { width: 100%; }
 }
 
+/* SCRUM-1439c · LA CUENTA, SIEMPRE A LA VISTA EN MÓVIL. Con cliente nuevo sale el teléfono y el «TOTAL» quedaba detrás de
+   «Enviar por WhatsApp». Se pega encima de los botones mientras su sitio queda más abajo; al llegar a él, se queda en él.
+   Aquí se desplaza el cuerpo y no la hoja entera, para que un aviso en el pie la empuje en vez de taparla. En ventanas
+   bajas (el teclado abierto) no se pega: los campos necesitan ese hueco. */
+@media (max-width: 639px) and (min-height: 560px) {
+  .qq-modal { display: flex; flex-direction: column; overflow: hidden; }
+  .qq-modal > * { flex-shrink: 0; }
+  .qq-modal > .qq-modal-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 0; }
+  .qq-modal-body > * { flex-shrink: 0; }
+  .qq-totales:not([hidden]) {
+    position: sticky; bottom: 0; z-index: 1;
+    display: flex; flex-flow: row wrap; justify-content: space-between; gap: 0 12px;
+    margin: 0 -24px; padding: 6px 24px; background: #fff; border-top: 1px solid var(--neutral-200);
+  }
+  .qq-totales .qq-total-fila { gap: 6px; }
+  .qq-totales .qq-total { flex: 1 0 100%; margin-top: 0; padding-top: 0; border-top: 0; }
+}
+
 /* SCRUM-1439 · donde se ve la cabecera de columnas, el rótulo de cada campo queda solo para el lector de pantalla. */
 @media (min-width: 640px) {
   .qq-line-row .qq-line-label {
@@ -2414,6 +2432,22 @@ table + .firma-albaran-grupo { margin-top: 12px; }
 .preview-lines-table th, .preview-lines-table td { padding: 5px 3px; font-size: 12px; }
 .preview-lines-table thead th { border-bottom: 1px solid var(--neutral-200); font-weight: 700; color: var(--neutral-500); }
 .preview-lines-table tbody tr:nth-child(even) { background: var(--neutral-100); }
+/* SCRUM-2160 · los apartados, como en la página de firma (quoteDecisionEstilo.ts): el total bajo el
+   desglosado y la fila que se despliega del agrupado. El resumen se toca: 44 px (AB6). */
+.preview-lines-table--apartados th:last-child, .preview-lines-table--apartados td:last-child { text-align: right; }
+.preview-lines-table tr.preview-apartado-total td { border-top: 1px solid var(--neutral-200); font-weight: 600; text-align: right; }
+.preview-lines-table tr.preview-apartado-agrupado td { padding: 0 3px; text-align: left; }
+.preview-apartado-agrupado summary { cursor: pointer; min-height: 44px; padding: 12px 0; }
+.preview-apartado-resumen {
+  display: inline-flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  width: calc(100% - 1.2em); vertical-align: top;
+}
+.preview-apartado-resumen > :first-child, .preview-apartado-sublinea > :first-child { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.preview-apartado-resumen > :last-child { font-weight: 600; }
+.preview-apartado-sublinea { display: flex; gap: 8px; padding: 4px 0 4px 1.4em; color: var(--neutral-500); }
+.preview-apartado-desc { margin-top: 2px; font-weight: 400; color: var(--neutral-500); }
+.preview-apartado-sublinea > .preview-apartado-importe { min-width: 72px; text-align: right; }
+.preview-apartado-importe { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .preview-total-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
 .preview-total-row-main strong { font-size: 15px; }
 .preview-footer { margin-top: 12px; font-size: 11px; color: var(--neutral-400); }
@@ -7829,4 +7863,27 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   .solicitudes-cabecera-acciones > .btn-primary { flex:1 1 auto; }
   .qr-espera-fechas { grid-template-columns:1fr; }
   .qr-espera-botones > button { flex:1 1 0; }
+}
+
+/* ── S4 · SCRUM-2159 · solicitudes de consultoría (Informes, solo el dueño de la plataforma) ──
+   El nombre manda; etiqueta y fecha en gris. Lo que escribió la persona se parte donde haga falta. */
+.consultoria-titulo { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--neutral-600); text-transform: uppercase; letter-spacing: .04em; }
+.consultoria-titulo:focus { outline: none; }
+.consultoria-titulo:focus-visible { box-shadow: var(--ring); border-radius: var(--r-sm); }
+.consultoria-lista { list-style: none; margin: 0; padding: 0; }
+.consultoria-solicitud { padding: 16px 0; }
+.consultoria-solicitud + .consultoria-solicitud { border-top: 1px solid var(--neutral-200); }
+.consultoria-solicitud:last-child { padding-bottom: 0; }
+.consultoria-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.consultoria-nombre { min-width: 0; font-size: 15px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.consultoria-fecha { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.consultoria-datos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0 0; }
+.consultoria-dato { min-width: 0; }
+.consultoria-dato > dt { font-size: 12px; color: var(--muted); }
+.consultoria-dato > dd { margin: 0; font-size: 14px; color: var(--body); overflow-wrap: anywhere; white-space: pre-line; }
+.consultoria-aviso { margin: 12px 0 0; font-size: 14px; color: var(--body); }
+.consultoria-reintentar { margin-top: 12px; min-height: 44px; }
+@media (min-width: 769px) {
+  .consultoria-datos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; }
+  .consultoria-mensaje { grid-column: 1 / -1; }
 }

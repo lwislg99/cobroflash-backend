@@ -1274,14 +1274,16 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // SCRUM-1741 (decisión c.21957) · sin título no hay fila: «TRABAJO —» no informa. Y no se rellena
   // con el nombre del cliente, que ya va justo debajo (SCRUM-917d quitó esa repetición).
   const tituloDelTrabajo = String(alb.job?.titulo ?? '').trim();
+  // SCRUM-1686b · quien no ve la economía no factura: esas dos filas no se le pintan. La píldora de arriba se queda, a propósito.
+  const veFacturacion = typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole);
   rail.innerHTML =
     (tituloDelTrabajo ? fila('Trabajo', tituloDelTrabajo) : '') +
     fila('Cliente', alb.customer?.name) +
     fila('Dirección', alb.job?.direccion) +
-    fila('Facturación', textoDeFacturacion(alb.estadoFacturacion)) +
+    (veFacturacion ? fila('Facturación', textoDeFacturacion(alb.estadoFacturacion)) : '') +
     // El «parcial» se enseña con su detalle: decir «parcial» sin decir QUÉ queda es la mitad del
     // dato, y es el caso normal en una obra por fases.
-    (pendientes.length ? fila('Pendiente de facturar', `${pendientes.length} ${pendientes.length === 1 ? 'línea' : 'líneas'}`) : '');
+    (veFacturacion && pendientes.length ? fila('Pendiente de facturar', `${pendientes.length} ${pendientes.length === 1 ? 'línea' : 'líneas'}`) : '');
   cuerpo.appendChild(rail);
 
   // ── ① PRESUPUESTO ORIGEN · ENLACE DEL **DOCUMENTO**, EN EL RAIL ─────────────────────────
