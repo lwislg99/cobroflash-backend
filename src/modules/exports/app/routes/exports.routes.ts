@@ -229,10 +229,10 @@ router.get('/datos.zip', async (req, res) => {
     const pdfsOk = listos.length;
 
     // ── FASE 1b: VeriFactu — gate de SCRUM-73 (INVOICING_ES_ENABLED), reutilizado tal
-    // cual. Un XML por AÑO NATURAL que toque el rango pedido, no por el rango en sí: el
-    // registro RRSIF se organiza por ejercicio y la cadena de huellas es anual — recortar
-    // por meses rompería el encadenamiento, y mezclar años no representaría un registro
-    // válido (decisión del fundador, SCRUM-82).
+    // cual. Un XML por AÑO NATURAL que toque el rango pedido, no por el rango en sí.
+    // El porqué NO se repite aquí: está en docs/YAQU_MASTER.md, en la entrada «SCRUM-82
+    // (23-jul-2026)», en la frase que empieza «Es una decisión de PRODUCTO, no una exigencia
+    // de la norma» (motivo vigente desde SCRUM-1770; búscalo por ese texto, no por la línea).
     //
     // ⚠️ ASIMETRÍA DELIBERADA con los PDFs de arriba: un PDF que falla se anota en
     // `fallidos` y el paquete sigue (aviso, no error). Un XML VeriFactu que falla ABORTA
