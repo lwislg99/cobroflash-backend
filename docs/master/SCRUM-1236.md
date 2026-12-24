@@ -318,3 +318,28 @@ entrega en `fallido`, y firmado deja de servir para esa medida.
 Releído sobre `cd85e34b`: `POST /admin/albaranes/:id/firmar` (`albaranes.routes.ts:1035-1126`) no llama a ningún
 envío; guarda la IP y el navegador de quien firma en `evidenciaFirma`. Si se firma con la sonda, su marca y su IP
 quedan dentro, y la medida de la rama `firmado` buscaría exactamente eso.
+
+## 1236g — la frase de la evidencia de firma en la política de privacidad, corregida (orquestador, 24-dic)
+
+**Medido contra:** `origin/main` = `1223511b4719bef0e345ec744604ab5d352cf972` · 2026-12-24T01:39:50Z
+A9: sin fallo que generalice — es un texto legal que se quedó corto frente a lo que hace el PDF
+
+**Skill UI:** no cargada · cambia una frase y la fecha de una página estática; ni estilos ni estructura.
+
+**Qué era falso.** La página decía que la evidencia de firma «nunca se muestra públicamente ni se incluye en el PDF
+del documento». El PDF del documento firmado sí lleva un «Certificado de evidencias de la firma»
+(`src/modules/invoicing/infra/pdf/pdf.service.ts`, `src/modules/jobs/infra/albaranPdf.service.ts`): firmante, fecha,
+canal y huella. Lo que nunca sale es la IP ni el navegador.
+
+**Frase publicada:** «La dirección IP y los datos del navegador nunca se muestran públicamente ni se incluyen en el
+PDF. Para acreditar la firma, el PDF del documento firmado puede incluir el nombre de quien firma, la fecha y hora, el
+canal y la huella del documento.» La fecha de la página pasa al 24 de diciembre de 2026, como promete su §9.
+
+**Por qué «puede incluir».** El PDF del parte de trabajo no imprime el canal y las firmas anteriores al sellado no
+llevan certificado: una frase que afirmara los cuatro datos siempre volvería a ser falsa.
+
+**Firma (regla 39):** el fundador, por escrito en la ventana del orquestador, 2026-12-24T01:35:25.513Z, uuid
+`53ea41f6-682c-4f1e-8186-917dfa717091`: «sí a la frase de privacidad corregida». Sustituye a la que aprobó antes
+(SCRUM-1236 c.24554), que no se llegó a publicar.
+
+**No tocado:** `docs/legal/RGPD_TRATAMIENTO_DATOS.md` conserva la frase vieja: es el borrador, no se sirve.
