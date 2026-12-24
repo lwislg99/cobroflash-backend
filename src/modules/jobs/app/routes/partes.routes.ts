@@ -34,6 +34,7 @@ import { veEconomiaDelNegocio } from '../../../../core/visibilidadEconomica'; //
 import { cuentaDeGastosDelTrabajo, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-1994b
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
+import { firmaLegible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { prisma } from '../../../../core/db/prisma';
 import {
   BLOQUES_PARTE,
@@ -1032,7 +1033,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     if (!sePuede.ok) return res.status(409).json({ error: 'parte_vacio', message: sePuede.motivo });
 
     const signatureData = String(req.body?.signatureData || '');
-    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData)) {
+    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData) || (signatureData.length <= FIRMA_MAX_CHARS && !firmaLegible(signatureData))) {
       return res
         .status(400)
         .json({ error: 'firma_invalida', message: 'La firma debe ser una imagen PNG o JPEG (data-URI base64).' });
@@ -1116,7 +1117,7 @@ router.post('/:id/firmar', async (req: any, res) => {
     if (!sePuede.ok) return res.status(409).json({ error: 'parte_vacio', message: sePuede.motivo });
 
     const signatureData = String(req.body?.signatureData || '');
-    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData)) {
+    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData) || (signatureData.length <= FIRMA_MAX_CHARS && !firmaLegible(signatureData))) {
       return res
         .status(400)
         .json({ error: 'firma_invalida', message: 'La firma debe ser una imagen PNG o JPEG (data-URI base64).' });
