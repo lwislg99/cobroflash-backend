@@ -277,3 +277,14 @@ filtro de etiquetas (158 px a 768) y a 1100 y 1280 con él. La × de «¿Qué en
 de 32×44 a 44×44 px.
 
 Mutaciones: catálogo → tests/scrum1762q-lista-sin-respuestas-viejas.test.mjs
+
+## 24-dic-2026 · SCRUM-1762r · Gastos: las cifras de arriba siguen al mes elegido
+
+**Medido contra:** `origin/main` = `35d61f6e2e0418a56701fe23302a2d0c1fc1d445` · 2026-12-24T15:58:37Z
+A9: comprobación → `tests/scrum1762r-resumen-de-gastos-del-mes.test.mjs`
+
+Visto en yaqu.app al comprobar 1762q: con noviembre elegido, la lista decía «Sin gastos este mes» y arriba seguía el total de diciembre.
+El cambio de mes recargaba la lista y no el resumen. Ahora pide los dos. Si las cifras del mes elegido no llegan, el hueco queda vacío:
+antes se habrían quedado las del otro mes. La categoría no las cambia: son del mes entero, como dice su rótulo.
+
+Mutaciones: catálogo → tests/scrum1762r-resumen-de-gastos-del-mes.test.mjs

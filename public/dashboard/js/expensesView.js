@@ -217,7 +217,7 @@ async function renderExpensesView(container) {
     expBtn.href = `/admin/exports/expenses.csv?${params.toString()}`;
   }
 
-  document.getElementById('exp-filter-month').addEventListener('change', () => { updateExportLink(); loadExpenses(); });
+  document.getElementById('exp-filter-month').addEventListener('change', () => { updateExportLink(); loadSummary(); loadExpenses(); });
   document.getElementById('exp-filter-cat').addEventListener('change',   () => { updateExportLink(); loadExpenses(); });
   // SCRUM-920d · el trabajo y la foto se filtran sobre los gastos que YA llegaron: no piden nada al servidor.
   // (El CSV de arriba lleva mes y categoría, que son los que filtra el servidor; estos dos no viajan.)
@@ -275,7 +275,11 @@ async function loadSummary() {
         <div class="gasto-kpi-valor gasto-kpi-valor--texto">${topCat(data.byCategory)}</div>
       </div>
     `;
-  } catch {}
+  } catch {
+    // SCRUM-1762r · las cifras que quedan son de otro mes: sin las de este, ninguna.
+    const el = document.getElementById('exp-summary');
+    if (el && turno === turnoDelResumen) el.innerHTML = '';
+  }
 }
 
 // SCRUM-944 (punto 1) · el nombre humano de la categoría con más gasto; nunca la clave interna
