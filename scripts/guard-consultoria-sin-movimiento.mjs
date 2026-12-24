@@ -27,38 +27,7 @@ import { lanzarNavegador } from './_navegador.mjs';
 import { veredictoDe } from './_hallazgos-y-ciegos.mjs';
 import { RAIZ, ANCHOS, ARGS_WEBGL, publicoDe, servir, abrir, recorrer, hayWebGL, pausa, claveDe } from './_banco-consultoria.mjs';
 
-// El catálogo del meta-guard (SCRUM-1798c): cada mutación tiene que hacer salir 1 a este guard con una
-// línea que diga `cae`. Las corre también, sobre una COPIA, docs/master/evidencias/SCRUM-2004/mutar.mjs.
-export const MUTACIONES_QUE_ME_TUMBAN = [
-  {
-    // (a) un bucle de pintado que no mira si se pidió menos movimiento
-    fichero: 'public/consultoria/consultoria.js',
-    de: 'var pendiente = false;',
-    a: 'var pendiente = false; (function b2004() { requestAnimationFrame(b2004); })();',
-    cae: '🔴 SE MUEVE',
-  },
-  {
-    // (a) una animación CSS fuera del @media de movimiento
-    fichero: 'public/consultoria/consultoria.css',
-    de: '.kick { font:',
-    a: '@keyframes g2004m { to { opacity: .6; } } .kick { animation: g2004m 1s infinite alternate !important; font:',
-    cae: 'animación: g2004m',
-  },
-  {
-    // (b) los textos de apoyo, casi invisibles sólo sin movimiento
-    fichero: 'public/consultoria/consultoria.css',
-    de: '.frase { font-size:',
-    a: '@media (prefers-reduced-motion: reduce) { .p { opacity: .2 !important; } } .frase { font-size:',
-    cae: 'no se ve: «',
-  },
-  {
-    // (b) un lienzo no decorativo que se queda vacío
-    fichero: 'public/consultoria/index.html',
-    de: '<ul class="cifras"',
-    a: '<canvas id="g2004-vacio" width="300" height="150"></canvas><ul class="cifras"',
-    cae: 'lienzo #g2004-vacio: 🔴 VACÍO',
-  },
-];
+// Sus mutaciones viven en `_mutaciones-consultoria.mjs` y las corre `consultoria.yml` (SCRUM-2004).
 
 const puppeteer = createRequire(path.join(RAIZ, 'package.json'))('puppeteer-core');
 const VENTANA_MS = 1500;

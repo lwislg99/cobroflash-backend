@@ -735,6 +735,13 @@
       "dueno": "**S3**"
     },
     {
+      "patron": "scripts/_mutaciones-consultoria.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
+    },
+    {
       "patron": "scripts/_trinquete-de-zona-hijo.mjs",
       "puesto": "S5",
       "tipo": "puesto",
@@ -1210,6 +1217,13 @@
       "tipo": "puesto",
       "linea": "§3.3",
       "dueno": "**S0**"
+    },
+    {
+      "patron": "scripts/mutar-consultoria.mjs",
+      "puesto": "S3",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S3**"
     },
     {
       "patron": "scripts/suelo-de-la-tanda.mjs",

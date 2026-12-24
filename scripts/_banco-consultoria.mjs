@@ -323,25 +323,29 @@ const TOPE_DE_PULSACIONES = 400;
 
 /**
  * Corre EN LA PÁGINA: pulsa un botón que aún no se haya pulsado, y dice si lo había. La identidad es
- * la pestaña, el texto y el orden entre los iguales, no el elemento: una vista repintada trae botones nuevos que son
+ * la pestaña, el texto (sin el número del globo, que cambia solo) y el orden entre los iguales, no el elemento: una vista repintada trae botones nuevos que son
  * los mismos, y uno que cambia de texto al acabar su demo cuenta como otro.
  */
 function pulsarElSiguiente() {
   const { document } = globalThis;
-  const hechos = (globalThis.__pulsados2004 ??= new Set());
+  const m = (globalThis.__pulsados2004 ??= { hechos: new Set(), vistos: new Set() });
   const iguales = new Map();
+  const libres = [];
   for (const b of document.querySelectorAll('button:not([type=submit]), [role=tab]')) {
     if (b.closest('form')) continue;
-    const base = [b.closest('[role=tabpanel]')?.id, b.getAttribute('aria-label'), b.textContent.trim()].join('|');
+    const base = [b.closest('[role=tabpanel]')?.id, b.getAttribute('aria-label'), b.textContent.replace(/\d+/g, '').trim()].join('|');
     const n = iguales.get(base) || 0;
     iguales.set(base, n + 1);
     const clave = base + '|' + n;
-    if (b.disabled || hechos.has(clave)) continue;
-    hechos.add(clave);
-    b.click();
-    return true;
+    if (!b.disabled && !m.hechos.has(clave)) libres.push({ b, clave, navega: b.matches('nav button, [role=tab], .cs-a-ir') });
   }
-  return false;
+  for (const x of libres) m.vistos.add(x.clave);
+  // El menú y las pestañas, lo último: pulsarlos antes se llevaba la vista con sus botones sin tocar.
+  const x = libres.find((y) => !y.navega) || libres[0];
+  if (!x) return { ok: false, perdidos: [...m.vistos].filter((c) => !m.hechos.has(c)) };
+  m.hechos.add(x.clave);
+  x.b.click();
+  return { ok: true };
 }
 
 /**
@@ -352,8 +356,9 @@ function pulsarElSiguiente() {
  *      que sí, que es el que llega al servidor y pinta lo que diga `noGet`. Con solo la primera, los avisos
  *      de «recibido» y de «no entregado» no se leían nunca (24-dic-2026, visto por mutación).
  * `soloFormularios` se salta ②: para la segunda pasada, la del servidor que falla.
- * Devuelve `{ unidades: Map(clave → {texto,nodos,cuando}), atributos: Map(clave → {donde,texto}), pulsados, sinAcabar, enviados, navego }`;
- * `sinAcabar` es que se llegó al tope con botones por pulsar: quien llama lo da por no medido.
+ * Devuelve `{ unidades: Map(clave → {texto,nodos,cuando}), atributos: Map(clave → {donde,texto}), pulsados, sinAcabar, perdidos, enviados, navego }`;
+ * `sinAcabar` es que se llegó al tope con botones por pulsar, y `perdidos`, los que se vieron y desaparecieron
+ * antes de pulsarlos: quien llama los da por no medidos.
  */
 export async function extraerTodo(page, { soloFormularios = false } = {}) {
   const unidades = new Map();
@@ -370,9 +375,10 @@ export async function extraerTodo(page, { soloFormularios = false } = {}) {
   // su pestaña, y contados una vez se quedaban casi todos sin pulsar (24-dic-2026, visto por mutación).
   let pulsados = 0;
   let sinAcabar = false;
+  let perdidos = [];
   while (!soloFormularios) {
-    const ok = await page.evaluate(pulsarElSiguiente);
-    if (!ok) break;
+    const r = await page.evaluate(pulsarElSiguiente);
+    if (!r.ok) { perdidos = r.perdidos; break; }
     if (pulsados >= TOPE_DE_PULSACIONES) { sinAcabar = true; break; }
     pulsados += 1;
     await pausa(120);
@@ -402,7 +408,7 @@ export async function extraerTodo(page, { soloFormularios = false } = {}) {
     if (page.url().split('#')[0] !== urlInicial) { navego = page.url(); break; }
     juntar(await page.evaluate(extraerEnPagina), 'tras enviar el formulario');
   }
-  return { unidades, atributos, pulsados, sinAcabar, enviados, formularios: nForms, navego };
+  return { unidades, atributos, pulsados, sinAcabar, perdidos, enviados, formularios: nForms, navego };
 }
 
 /**

@@ -1,8 +1,8 @@
 // tests/scrum2004-vigilantes-de-consultoria.test.mjs — SCRUM-2004 · la red que SÍ corre siempre
 //
 // Los cuatro guards de /consultoria (`scripts/guard-consultoria-*.mjs`) necesitan navegador y corren
-// fuera de la tanda, en el job «guards de navegador». Aquí, sin navegador, se sujeta lo que los hace
-// valer: que la puerta los recoja, que el JUEZ del texto (puro) diga rojo y verde donde debe —con sus
+// fuera de la tanda, en `.github/workflows/consultoria.yml`. Aquí, sin navegador, se sujeta lo que los hace
+// valer: que ese workflow los llame a ellos y a todas sus mutaciones, que el JUEZ del texto (puro) diga rojo y verde donde debe —con sus
 // mutaciones escritas como casos—, que una firma de otra pantalla no firme ésta, y que los techos de
 // peso no bajen de lo medido.
 import { test } from 'node:test';
@@ -15,11 +15,38 @@ import {
   PATRON_3D, TERCEROS_DECLARADOS,
 } from '../scripts/_banco-consultoria.mjs';
 import { fuenteDelMedidor } from '../scripts/_contraste-en-pagina.mjs';
-import { fueraDeLaTanda } from '../scripts/guards-visuales.mjs';
+import { MUTACIONES_DE_CONSULTORIA } from '../scripts/_mutaciones-consultoria.mjs';
+import { censoDeGuardsDeNavegador } from '../scripts/meta-guard-mutaciones.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG = JSON.parse(fs.readFileSync(path.join(RAIZ, 'package.json'), 'utf8'));
-const GUARDS = ['guard:consultoria-texto', 'guard:consultoria-pantalla', 'guard:consultoria-sin-movimiento', 'guard:consultoria-peso'];
+/** Los cuatro, y cuántas mutaciones tiene cada uno. Quitar una es bajar este número a la vista de quien revisa. */
+const CUANTAS = { texto: 8, pantalla: 3, 'sin-movimiento': 4, peso: 3 };
+const GUARDS = Object.keys(CUANTAS);
+/** El workflow sin comentarios: una orden comentada no corre. */
+const WORKFLOW = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'consultoria.yml'), 'utf8')
+  .split('\n').map((l) => l.replace(/(^|\s)#.*$/, '')).join('\n');
+
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: '.github/workflows/consultoria.yml',
+    de: 'run: npm run consultoria:mutaciones -- ${{ matrix.guard }}',
+    a: 'run: echo sin mutaciones',
+    cae: 'el workflow corre los cuatro guards y todas sus mutaciones',
+  },
+  {
+    fichero: 'scripts/_mutaciones-consultoria.mjs',
+    de: '  \'peso\': [',
+    a: '  \'contraste\': [],\n  \'peso\': [',
+    cae: 'la lista es CERRADA',
+  },
+  {
+    fichero: 'scripts/_mutaciones-consultoria.mjs',
+    de: '  \'texto\': [',
+    a: '  \'texto\': [], \'texto-fuera\': [',
+    cae: 'no falta ninguna mutación',
+  },
+];
 
 // Una v1 de juguete con la MISMA forma que da el extractor: bloques con sus nodos, y atributos.
 const V1 = {
@@ -33,14 +60,39 @@ const V1 = {
 const FIRMADAS = firmadasDe(V1);
 const juzgar = (unidades, atributos = []) => juzgarTexto({ firmadas: FIRMADAS, unidades, atributos });
 
-test('SCRUM-2004 · los cuatro guards están declarados como de navegador y la puerta los recoge', () => {
-  const fuera = fueraDeLaTanda(PKG.scripts);
+test('SCRUM-2004 · el workflow corre los cuatro guards y todas sus mutaciones', () => {
+  const ordenes = WORKFLOW.split('\n').map((l) => l.trim());
+  assert.ok(WORKFLOW.includes(`guard: [${GUARDS.join(', ')}]`), 'la matriz de consultoria.yml no lleva a los cuatro');
   for (const g of GUARDS) {
-    assert.ok(PKG.scripts[g], `${g} no está en package.json`);
-    assert.match(PKG.scripts['//' + g] || '', /navegador|puppeteer/i, `${g} sin su //comentario de navegador`);
-    assert.ok(fuera.includes(g), `${g} no lo recoge guards:visuales: no correría en ningún sitio`);
-    assert.ok(fs.existsSync(path.join(RAIZ, PKG.scripts[g].replace(/^node\s+/, ''))), `${g} apunta a un fichero que no existe`);
+    const orden = `consultoria:${g}`;
+    assert.equal(PKG.scripts[orden], `node scripts/guard-consultoria-${g}.mjs`);
+    assert.ok(fs.existsSync(path.join(RAIZ, 'scripts', `guard-consultoria-${g}.mjs`)), `falta el guard de ${g}`);
+    assert.ok(ordenes.includes(`run: npm run ${orden}`), `consultoria.yml ya no llama a ${orden}`);
   }
+  assert.equal(PKG.scripts['consultoria:mutaciones'], 'node scripts/mutar-consultoria.mjs');
+  assert.ok(ordenes.includes('run: npm run consultoria:mutaciones -- ${{ matrix.guard }}'), 'consultoria.yml ya no corre las mutaciones, o corre sólo algunas');
+});
+
+test('SCRUM-2004 · no falta ninguna mutación, y cada una encuentra su sitio en la web', () => {
+  const hay = Object.fromEntries(GUARDS.map((g) => [g, (MUTACIONES_DE_CONSULTORIA[g] || []).length]));
+  assert.deepEqual(hay, CUANTAS);
+  for (const g of GUARDS) for (const m of MUTACIONES_DE_CONSULTORIA[g]) {
+    assert.ok(m.cae && m.a !== m.de, `${g}: una mutación que no muta o no dice qué cae`);
+    const veces = fs.readFileSync(path.join(RAIZ, m.fichero), 'utf8').split(m.de).length - 1;
+    assert.equal(veces, 1, `${g}: «${m.de.slice(0, 50)}» sale ${veces} veces en ${m.fichero}`);
+  }
+});
+
+test('SCRUM-2004 · la lista es CERRADA: ningún otro guard sale del catálogo común por aquí', () => {
+  assert.deepEqual(Object.keys(MUTACIONES_DE_CONSULTORIA).sort(), [...GUARDS].sort());
+  assert.deepEqual(fs.readdirSync(path.join(RAIZ, 'scripts')).filter((f) => /^_mutaciones-/.test(f)), ['_mutaciones-consultoria.mjs']);
+  // Los que HOY están en el catálogo común siguen en él.
+  const comunes = censoDeGuardsDeNavegador().censo.map((c) => path.basename(c.guard));
+  for (const g of [
+    'guard-lista-de-espera.mjs',
+    'guard-lista-trabajos-917.mjs',
+    'guard-trabajo-movil-primera-pantalla.mjs',
+  ]) assert.ok(comunes.includes(g), `${g} ha salido del catálogo del meta-guard`);
 });
 
 test('SCRUM-2004 · ✅ la v1 contra sí misma: cero hallazgos (el juez no inventa rojos)', () => {
