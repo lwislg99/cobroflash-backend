@@ -84,7 +84,7 @@ Medido: 8 casos, 8 rojos antes y 8 verdes después; 5 mutantes, 5 caen. En naveg
 
 - **`scrum293`** (ningún porcentaje de retención a mano en el front): las tres opciones con porcentaje estaban escritas en la plantilla. Ahora salen de `opcionesDeRetencionPracticada()` (`src/modules/expenses/domain/retencionPracticadaEntrada.ts`), que recorre `TIPOS_RETENCION_PRACTICADA_VALIDOS`; viajan en `/admin/me` como `retencionPracticadaOpciones` y `app.js` las guarda en `window.appRetencionPracticadaOpciones`. Si la lista no llega, el campo no se pinta y la retención no viaja: la guardada se queda como estaba.
 - **`scrum1634c`** (textos nuevos sin firma): faltaba la ficha de los cinco textos del fundador. Es `docs/microcopy/2026-11-12-SCRUM-1721-retencion-del-gasto.md`. La del aviso cita ahora c.24876, el comentario del orquestador, y no su transcripción (c.24877).
-- **`scrum601`, ancla por número de línea, SIN TOCAR:** `app.js` gana 5 líneas por encima del rótulo «Facturas» del menú, que pasa de la 408 a la 413. El test es de `main`: re-anclarlo lo decide el orquestador.
+- **`scrum601`** busca el rótulo «Facturas» del menú en la línea 408 de `app.js`. Las dos listas de retención van en una línea cada una, como sus vecinas, y el rótulo sigue en la 408: la prueba no se toca.
 
 Medido: 11 casos en verde; 7 mutantes, 7 caen.
 
