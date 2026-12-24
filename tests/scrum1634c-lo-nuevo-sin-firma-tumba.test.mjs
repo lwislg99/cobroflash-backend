@@ -51,13 +51,13 @@ const comoSeFirma = (h) => [
   '  a) la ficha en `docs/microcopy/`, como dice su README. El texto va en ella tal como sale arriba, con su «> »;',
   '  b) en un .js, la marca en la línea del texto: // APROBADO por <quién>, SCRUM-<n> comentario <id>',
   'Un texto que se separa por una etiqueta (<strong>, <a>) se firma por trozos, los que salen arriba. ⟨·⟩ es un dato.',
-  'Si el texto no es nuevo, main lo escribe de otra forma: déjalo igual, o fírmalo.',
+  'Si el texto ya estaba, estaba escrito de otra forma: déjalo igual, o fírmalo.',
 ].join('\n');
 
 test('SCRUM-1634c · 🔴 ningún texto nuevo de `public/` entra sin marca ni firma', (t) => {
   const t0 = Date.now();
   const base = baseDeLaRama(RAIZ);
-  assert.ok(base, 'CIEGO: no resuelvo el punto de partida de la rama. En CI hace falta historia completa y traer main.');
+  assert.ok(base, 'CIEGO: no resuelvo el punto de partida de la rama. En CI hace falta la historia completa y la rama principal.');
   const ahora = textosDe(ficherosDe(RAIZ));
   const antes = textosDe(ficherosDe(RAIZ, base.sha));
   // Un fichero que no se sabe leer no está limpio, y un barrido corto tampoco.
