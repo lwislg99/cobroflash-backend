@@ -237,14 +237,23 @@ principal (`public/dashboard/js/jobNextAction.js`) tampoco propone recordarla. S
 orquestador, no por Luis (SCRUM-2190 c.24806).
 
 **De qué depende.** La ficha del trabajo ya recibe el campo. La lista de Trabajos no, hasta la 2190j de la S1: mientras, su
-botón principal sigue como estaba.
+botón principal sigue como estaba. *(24-dic: la 2190j ya está en `main`.)*
 
 | aceptación | dónde se ve |
 |---|---|
 | Fuera las tres acciones; se quedan las dos | `tests/scrum2190h-la-rectificada-ya-no-se-cobra.test.mjs`, casos 1 a 3 |
 | El botón principal no la recuerda | la misma prueba, caso 4 |
-| En la lista de Trabajos | NO HECHO → al servirse la 2190j (S1) |
+| En la lista de Trabajos | el servidor ya manda el campo (2190j, servida); la pantalla lee el mismo `jobNextAction` |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+**Permiso.** Luis, en la ventana del orquestador, 2026-12-24T12:34:01Z (uuid 06b71c42-a8b8-41cf-b4e9-d72d85ca0d5f): «sí, sube los
+cuatro arreglos pequeños de facturas y cambia esas pruebas: mensajes al anular y rectificar, nombre del cliente en la copia de
+datos, por qué no entra un presupuesto, y los botones de la rectificada». Aquí, la última parte.
+
+**Dos casos de `tests/scrum2190g-sin-enlace-de-pago-en-la-rectificada.test.mjs` cambian, con ese permiso.** Exigían los botones
+que se quitan. El 1 comprueba que ve la fila buscando «Cancelar cobro», no «Reenviar por WhatsApp». El 3 espera la lista de
+siempre menos «Enlace de pago», «Marcar como PAGADA», «Recordar pago» y «Reenviar por WhatsApp», con la misma comparación exacta.
+
 ## SCRUM-2190i — Una rectificada por el importe entero no se marca como cobrada
 
 **Medido contra:** `origin/main` = `6188c46754ad2059cd17badd708dd945c1ebab68` · 2026-12-24T06:44:35Z (hora de GitHub).
