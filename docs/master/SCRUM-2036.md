@@ -42,9 +42,11 @@ De los 35 avisos abiertos el 24-dic quedarían 25, 7 de ellos altos. Es la cuent
 
 ## SCRUM-2036c · nodemailer, de 7.0.13 a 10.6.7 (S5, 24-dic-2026)
 
-**Medido contra:** `origin/main` = `27175ddd25e8f0c4965f72e226310efeca677033` · 2026-12-24T08:26:11Z
+**Medido contra:** `origin/main` = `d708923d5ef5bcb2010f4932b8eb481b6e33b231` · 2026-12-24T13:51:25Z
 
-⛔ **Preparado en local. Sin empujar:** es una dependencia, y espera la frase escrita del fundador.
+**Permiso.** Luis, fundador, por escrito en la ventana del orquestador, 24-dic-2026 12:32:41Z, mensaje
+`2b1fbc1a-9442-49f4-957a-08926e694b0f`: «sí, sube Prisma 6.19.3 y nodemailer 10.6.7 cuando pasen las pruebas». Cubre solo esas
+dos piezas en esas versiones exactas. Lo transcribe el orquestador; quien escribe esto no ha abierto esa ventana.
 
 **Qué cambia.** Un solo paquete en el lock. No entra ni sale ninguno. `package.json` lo fija en 10.6.7 exacta
 (publicada el 13-dic-2026). Hay una 10.6.11 más nueva: no se coge porque se publicó el 22-dic-2026 y tiene dos días; la 11 es otro
@@ -59,8 +61,20 @@ importa `Transporter` a secas; el JavaScript que sale es idéntico. `@types/node
   adjuntos van dentro del mensaje, no por dirección.
 - 10.0: pide Node 20 o más. El CI usa la 24.
 
-**Pruebas:** `npm ci` y build en verde. Los 42 ficheros de test que mencionan `nodemailer`,
-`email.service`, `mailer`, `sendInvoiceEmail` o `sendQuoteEmail`: 392 pruebas, 388 bien, 0 fallos y 4 saltadas porque piden base de datos. Un correo
-con PDF adjunto generado en memoria, sin enviarlo: destinatarios, asunto con eñes y adjunto idéntico. No se ha probado un envío por SMTP real.
+- Dentro de la 8.0.11: el transporte en memoria empieza a respetar `newline: 'unix'`. El `.eml` que se guarda en desarrollo sin Resend ni
+  SMTP pasa de saltos CRLF a LF; el contenido es el mismo. No afecta a lo que sale por SMTP.
+
+**Por dónde envía producción.** Con `RESEND_API_KEY` el código manda por la API de Resend y no llama a nodemailer. `docs/master/SCRUM-1114.md`
+y `SCRUM-1196.md` dicen que producción va por Resend; aquí no se ha mirado ninguna variable de Railway. El paquete se carga igual al arrancar.
+
+**El correo, 7.0.13 contra 10.6.7.** Diez correos (factura y presupuesto con PDF, nombre de fichero con eñe, copia oculta, responder-a, varios
+destinatarios, dominio con eñe, salto de línea en el asunto) contra un SMTP local y en memoria: 20 de 20 iguales, quitando identificador,
+fecha, separador y, en memoria, el salto de línea. La copia oculta no sale en el mensaje. Los errores de rechazo, sin servidor y
+sin destinatario traen el mismo código y texto. Ningún correo real.
+
+**Avisos, con `npm audit`:** de 13 paquetes señalados (10 altos) a 12 (9 altos); en avisos distintos, de 31 (12 altos) a 11 (8 altos).
+
+**Pruebas**, sobre el merge con el main de arriba: `npm ci` y `npm run build` en verde. Los 120 ficheros de prueba que tocan el correo, con un
+Postgres local desechable: 1.004 pruebas, 1.004 bien, 0 saltadas. La tanda entera no se ha corrido aquí con esta versión: la corre el CI.
 
 A9: sin fallo que generalice — subida de una dependencia
