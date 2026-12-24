@@ -1856,15 +1856,14 @@ async function renderRecomendarCard(container) {
 // cambiar este bloque y nada más.
 //
 // `ayudaSvg` y `errorGenerico` los APROBÓ el fundador el 29-jul-2026 (regla 30): NO se
-// reformulan. Las demás claves siguen marcadas abajo como pendientes.
+// reformulan. Las otras seis llevan su firma en su línea.
 const QR_COPY = {
-  // [PENDIENTE microcopy oficial] — etiquetas de los tres selectores, aún sin aprobar.
-  formato: 'Formato',
-  tamano: 'Tamaño',
-  color: 'Color',
-  colorNegro: 'Negro',
-  colorMarca: 'Color de marca',
-  descargar: '⬇ Descargar QR',
+  formato: 'Formato', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
+  tamano: 'Tamaño', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
+  color: 'Color', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
+  colorNegro: 'Negro', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
+  colorMarca: 'Color de marca', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
+  descargar: '⬇ Descargar QR', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
   // APROBADOS (fundador, 29-jul-2026) — literales, no se tocan:
   ayudaSvg: 'Elige SVG si vas a imprimirlo grande (furgoneta, cartel): no se pixela.',
   errorGenerico: 'No hemos podido generar el QR con esas opciones. Prueba a cambiar el color o el tamaño.',
