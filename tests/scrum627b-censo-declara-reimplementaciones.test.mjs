@@ -6,7 +6,7 @@
 // SCRUM-389 vigila a los que LLAMAN a `calcVatBreakdown`, y lo hace bien. Lo que no puede ver
 // es a quien se lo escribe a mano: una reimplementación no llama a nadie. SCRUM-627 lo midió y
 // lo demostró en las dos direcciones (`scrum627-censo-ciego.test.mjs`); esto es la opción A que
-// el fundador aprobó el 25-ago-2026.
+// SCRUM-627 c.14045 acepta sin nombrar quién (SCRUM-1652).
 //
 // 🔴 POR QUÉ UNA TABLA HERMANA Y NO UNA FILA MÁS EN LA DE SCRUM-389, que era la pregunta que el
 // encargo mandaba parar a contestar:

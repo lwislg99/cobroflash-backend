@@ -10,7 +10,7 @@
 // un texto y se retira el marcador, ese texto SALE DEL CENSO**: aprobar apagaba la vigilancia
 // sobre lo aprobado, justo cuando pasa a ser publicable.
 //
-// No es hipotético. El fundador aprobó los 37 textos el 20-ago-2026, y registrar esa aprobación
+// No es hipotético. Según SCRUM-557, sin citar sus palabras, los 37 textos los aprobó el fundador el 20-ago-2026, y registrar esa aprobación
 // consiste en retirar los 17 marcadores de `#heroe-f4` y `#gremios`. Con el mecanismo viejo ese
 // commit habría dejado 17 anclas huérfanas y las tres frases sin ancla sin vigilar.
 //
