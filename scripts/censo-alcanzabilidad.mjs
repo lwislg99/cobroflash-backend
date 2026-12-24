@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 // scripts/censo-alcanzabilidad.mjs — SCRUM-753
+// 🔴 SCRUM-1179 · HERRAMIENTA MANUAL, NO RED. Ningún test ni job la corre sobre el árbol para juzgarlo
+// (`tests/scrum753-censo-de-alcanzabilidad.test.mjs` prueba el CÁLCULO, en un repo sintético). No se cite como red
+// al retirar o relajar un guard.
 //
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 // ¿EL TRABAJO DE UN TICKET ESTÁ **DENTRO** DE `main`? — POR ALCANZABILIDAD, NO POR EL NOMBRE.

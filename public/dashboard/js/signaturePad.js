@@ -89,11 +89,11 @@
     // Lo mide en navegador `scripts/guard-pad-de-firma-cabe.mjs`.
     card.className = 'firma-pad';
     card.innerHTML =
-      `<h3 style="margin:0 0 4px;font-size:1.05rem;font-weight:700;color:var(--ink)">${title}</h3>`;
+      `<h3 class="firma-pad__titulo">${title}</h3>`;
     const cuerpo = document.createElement('div');
     cuerpo.className = 'firma-pad__cuerpo';
     cuerpo.innerHTML =
-      (hint === null ? '' : `<p style="margin:0 0 12px;font-size:13px;color:var(--muted)">${hint}</p>`);
+      (hint === null ? '' : `<p class="firma-pad__pista">${hint}</p>`);
     card.appendChild(cuerpo);
     const pie = document.createElement('div');
     pie.className = 'firma-pad__pie';
@@ -309,10 +309,10 @@
         tabla.style.cssText = 'width:100%;border-collapse:collapse;font-size:14px';
         tabla.innerHTML = g.filas.length
           ? g.filas.map((l) =>
-            `<tr><td style="padding:5px 0;border-bottom:1px solid var(--border)">${esc(l && l.concepto)}</td>` +
-            `<td style="padding:5px 0 5px 12px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap">` +
+            `<tr><td class="firma-pad__concepto">${esc(l && l.concepto)}</td>` +
+            `<td class="firma-pad__cantidad">` +
             `${esc(cantidadDeLinea(l && l.cantidad))}${l && l.unidad ? ' ' + esc(l.unidad) : ''}</td></tr>`).join('')
-          : '<tr><td style="padding:5px 0;color:var(--muted)">Sin líneas.</td></tr>';
+          : '<tr><td class="firma-pad__sin-lineas">Sin líneas.</td></tr>';
         resumen.appendChild(tabla);
       });
       cuerpo.appendChild(resumen);

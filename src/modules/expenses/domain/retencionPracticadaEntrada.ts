@@ -18,7 +18,25 @@
 // ⚠️ La opción «No» (pieza ④, `retencionPracticadaDeclarada = false`) NO está aquí a propósito:
 // `tests/scrum1103-retencion-practicada-en-gastos.test.mjs:81` fija que `declarada` no es
 // parámetro de alta, y re-anclar esa decisión es de su dueño (regla 41). Va en SCRUM-1721b.
-import { TIPOS_RETENCION_PRACTICADA_VALIDOS } from '../../fiscal/retenciones/retencionesPracticadas';
+import { TIPOS_RETENCION_PRACTICADA_VALIDOS, TIPO_ALQUILER } from '../../fiscal/retenciones/retencionesPracticadas';
+
+/** El rótulo de cada tipo: firmados por el fundador en la descripción de SCRUM-1721 (12-nov-2026). */
+const ROTULO_DE_TIPO: Readonly<Record<number, string>> = Object.freeze({
+  15: 'Sí, 15 %',
+  7: 'Sí, 7 %',
+  [TIPO_ALQUILER]: 'Sí, 19 % (alquiler)',
+});
+
+/**
+ * SCRUM-1721c · las opciones de «¿Le has retenido IRPF?», para `/admin/me`. Salen de la MISMA lista
+ * que valida la entrada, y en su orden: la pantalla no escribe porcentajes (`scrum293`). Un tipo sin
+ * rótulo firmado no se ofrece; que ninguno se quede sin él lo fija `tests/scrum1721c`.
+ */
+export function opcionesDeRetencionPracticada(): { tipo: number; rotulo: string }[] {
+  return TIPOS_RETENCION_PRACTICADA_VALIDOS
+    .filter((tipo) => ROTULO_DE_TIPO[tipo] !== undefined)
+    .map((tipo) => ({ tipo, rotulo: ROTULO_DE_TIPO[tipo] }));
+}
 
 /** El techo de `Expense.retencionPracticadaCuota` (`@db.Decimal(12, 2)`). */
 const CUOTA_MAXIMA = 9_999_999_999.99;
