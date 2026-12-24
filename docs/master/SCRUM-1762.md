@@ -336,7 +336,7 @@ Mutaciones: catálogo → tests/scrum1762t-aviso-de-version-nueva.test.mjs
 
 ## 24-dic-2026 · SCRUM-1762u · cuatro detalles de pantalla
 
-**Medido contra:** `origin/main` = `a97a2b1c1ad8c6f1b13b657c3d147469f807173e` · 2026-12-24T18:57:15Z
+**Medido contra:** `origin/main` = `41bc6632829afc94cc7da8cddc9b8c45134415d5` · 2026-12-24T18:50:01Z
 **Skill UI:** cargada
 A9: comprobación → `tests/scrum1762u-detalles-de-pantalla.test.mjs`
 
