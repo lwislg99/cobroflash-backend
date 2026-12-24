@@ -12,10 +12,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { dobleDeLaBase } from './_envio-doblado.mjs';
+import { temporal } from './_temporal.mjs';
 
 // Sin clave ni SMTP al cargar: el correo va al outbox. El caso de Resend pone la suya en `config`.
 process.env.RESEND_API_KEY = '';
 process.env.SMTP_URL = '';
+// `storage/` cuelga del directorio de trabajo AL CARGAR `dist/`: se carga desde un temporal y se vuelve.
+delete process.env.RAILWAY_VOLUME_MOUNT_PATH;
+const DIR = temporal('yaqu-1444e-');
+const ANTES = process.cwd();
 
 /** Lo que el meta-guard muta. `cae`, literal. */
 export const MUTACIONES_QUE_ME_TUMBAN = [
@@ -55,10 +60,13 @@ axios.post = async (url, cuerpo) => {
   return { data: { id: `re_${enviados.length}` } };
 };
 
+process.chdir(DIR);
 const { config } = requiere(rutaDe('dist/core/config/env.js'));
-const { invoicesDir, outboxDir } = requiere(rutaDe('dist/core/storage/dirs.js'));
+requiere(rutaDe('dist/core/storage/dirs.js')); // crea sus carpetas en el temporal
 const { sendQuoteEmail } = requiere(rutaDe('dist/modules/messaging/domain/email.service.js'));
 const { quoteDecisionLandingRouter } = requiere(rutaDe('dist/modules/system/app/routes/quoteDecisionLanding.routes.js'));
+
+process.chdir(ANTES);
 
 const TOKEN = 'abcdef0123456789abcdef0123456789';
 const ID = 981444;
@@ -74,8 +82,8 @@ const presupuesto = (cambios = {}) => ({
 async function adjunto(q, { resend }) {
   quote = q;
   enviados.length = 0;
-  const pdf = path.join(invoicesDir, `QUOTE-${ID}.pdf`);
-  const eml = path.join(outboxDir, `quote-${ID}.eml`);
+  const pdf = path.join(DIR, 'storage', 'invoices', `QUOTE-${ID}.pdf`);
+  const eml = path.join(DIR, 'storage', 'outbox', `quote-${ID}.eml`);
   const antes = config.RESEND_API_KEY;
   config.RESEND_API_KEY = resend ? 're_test_1444e_no_sale' : '';
   fs.writeFileSync(pdf, '%PDF-1.4\n%laboratorio 1444e\n');
