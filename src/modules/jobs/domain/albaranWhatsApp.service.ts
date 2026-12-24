@@ -189,7 +189,7 @@ export async function sendAlbaranParaFirmarWhatsApp(albaranId: number): Promise<
    * presupuesto, factura y recordatorio — así esta vía y `a55-window-quote` NO PUEDEN discrepar,
    * porque no hay dos criterios: hay uno.
    *
-   * El texto de ventana es K1 OFICIAL, aprobado por el fundador el 27-jul-2026 (regla 30):
+   * El texto de ventana es K1 OFICIAL; SCRUM-62 c.11200 (27-jul-2026) dice que lo aprobó el fundador, sin sus palabras (SCRUM-1652):
    * calcado en estructura al del presupuesto y con las MISMAS tres variables que la plantilla ya
    * aprobada en Meta (cliente, empresa, número), sin añadir información que la plantilla no diga.
    */
