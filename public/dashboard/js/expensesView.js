@@ -873,6 +873,7 @@ function openExpenseModal(expense, opts) {
             <label for="exp-retcuota">Importe retenido (€)</label>
             <input id="exp-retcuota" type="number" min="0" step="0.01" placeholder="0.00" value="${expense?.retencionPracticadaCuota ?? ''}"/>
           </div>
+          <p id="exp-retencion-sin-proveedor" class="gasto-retencion-aviso" role="status" hidden>Elige también el proveedor. Sin él, esta retención no entra en los modelos 111 y 115.</p>
         </div>`}
         <div class="field">
           <label>Notas</label>
@@ -924,6 +925,15 @@ function openExpenseModal(expense, opts) {
       nifInput.readOnly = !hayProveedor;
     }
     ayudaNif.hidden = hayProveedor;
+    avisarRetencionSinProveedor();
+  }
+  // SCRUM-1721g · con retención y sin proveedor, el borrador 111/115 deja el gasto fuera
+  // (`sin_perceptor`). Avisa y no bloquea. Mira la ayuda del NIF, que ya dice si hay proveedor, y no el
+  // desplegable: mientras carga la lista está vacío aunque el gasto guardado tenga el suyo.
+  function avisarRetencionSinProveedor() {
+    const aviso = document.getElementById('exp-retencion-sin-proveedor');
+    if (!aviso) return; // sin la lista de tipos del servidor no hay campo
+    aviso.hidden = ayudaNif.hidden || numeroONull(document.getElementById('exp-retencion').value) === null;
   }
   if (provSel) {
     const actualProv = expense?.provider?.id ?? expense?.providerId ?? null;
@@ -1178,7 +1188,9 @@ function openExpenseModal(expense, opts) {
       document.getElementById('exp-retencion-importe').hidden = numeroONull(retSel.value) === null;
     };
     retSel.addEventListener('change', mostrarImporteRetenido);
+    retSel.addEventListener('change', avisarRetencionSinProveedor);
     mostrarImporteRetenido();
+    avisarRetencionSinProveedor();
     retencionAlAbrir = { tipo: retSel.value, cuota: retCuota.value };
   }
 
