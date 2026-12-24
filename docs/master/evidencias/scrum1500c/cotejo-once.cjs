@@ -131,7 +131,7 @@ const ONCE = [
       { tipo: 'prisma', delegado: 'conexionIa' },
       { tipo: 'fabrica', fichero: 'src/core/conexiones/almacenEnBase.ts', funcion: 'columnas', propiedad: 'estado' },
     ],
-    master: null },
+    master: { ancla: /\*\*ConexionIa\.estado:\*\* `/, lista: /\*\*ConexionIa\.estado:\*\* `([^`]+)`/ } },
 ];
 
 // CONTROLES. Viajan en cada pasada. Los de CERO no pueden salir «coincide»; el POSITIVO tiene que.
