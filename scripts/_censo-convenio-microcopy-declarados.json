@@ -43,31 +43,11 @@
       "clase": "SIN_COMENTARIO",
       "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
     },
-    "public/dashboard/js/libroRegistroView.js · COPY.avisoAjenas": {
-      "clase": "SIN_COMENTARIO",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
-    },
-    "public/dashboard/js/libroRegistroView.js · COPY.avisoIlegibles": {
-      "clase": "SIN_COMENTARIO",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
-    },
-    "public/dashboard/js/libroRegistroView.js · COPY.avisoSinNumero": {
-      "clase": "SIN_COMENTARIO",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
-    },
     "public/dashboard/js/libroRegistroView.js · COPY.cargando": {
       "clase": "SIN_COMENTARIO",
       "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
     },
-    "public/dashboard/js/libroRegistroView.js · COPY.descuadre": {
-      "clase": "SIN_COMENTARIO",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
-    },
     "public/dashboard/js/libroRegistroView.js · COPY.menu": {
-      "clase": "SIN_COMENTARIO",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
-    },
-    "public/dashboard/js/libroRegistroView.js · COPY.trazaNoSellado": {
       "clase": "SIN_COMENTARIO",
       "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
     },
@@ -372,6 +352,26 @@
     {
       "id": "public/dashboard/js/libroRegistroView.js · COPY.trazaCobro",
       "motivo": "SCRUM-1428: firmada por el fundador el 19-ago-2026 en el registro congelado (SCRUM-709), docs/MICROCOPY_APROBADA_SIN_APLICAR.md:372 (addendum); la marca va ya en su misma línea. Acusada en falso desde el censo inicial: la firma vivía en el registro y no en el fuente."
+    },
+    {
+      "id": "public/dashboard/js/libroRegistroView.js · COPY.descuadre",
+      "motivo": "SCRUM-1041: autorizada por escrito por el fundador el 24-dic-2026 (texto en SCRUM-1041 c.24647, ficha docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md); la marca va en su misma línea."
+    },
+    {
+      "id": "public/dashboard/js/libroRegistroView.js · COPY.avisoIlegibles",
+      "motivo": "SCRUM-1041: autorizada por escrito por el fundador el 24-dic-2026 (texto en SCRUM-1041 c.24647, ficha docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md); la marca va en su misma línea."
+    },
+    {
+      "id": "public/dashboard/js/libroRegistroView.js · COPY.avisoAjenas",
+      "motivo": "SCRUM-1041: autorizada por escrito por el fundador el 24-dic-2026 (texto en SCRUM-1041 c.24647, ficha docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md); la marca va en su misma línea."
+    },
+    {
+      "id": "public/dashboard/js/libroRegistroView.js · COPY.avisoSinNumero",
+      "motivo": "SCRUM-1041: autorizada por escrito por el fundador el 24-dic-2026 (texto en SCRUM-1041 c.24647, ficha docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md); la marca va en su misma línea."
+    },
+    {
+      "id": "public/dashboard/js/libroRegistroView.js · COPY.trazaNoSellado",
+      "motivo": "SCRUM-1041: autorizada por escrito por el fundador el 24-dic-2026 (texto en SCRUM-1041 c.24647, ficha docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md); la marca va en su misma línea."
     }
   ],
   "porGrupo": {
