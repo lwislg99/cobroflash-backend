@@ -467,3 +467,29 @@ Medido en Edge a 390 y a 1280 px, con la conexión cortada también para el serv
 Lo que NO cubre: empezar o corregir el tiempo sin cobertura.
 
 Pruebas: `tests/scrum307t4-parar-sin-cobertura.test.mjs`, 19 casos y 26 mutaciones. De las demás solo se reancla el texto de una mutación de `scrum307t3`, sin tocar lo que afirma.
+
+## 16 · T5 · La cola de firmas, cuando el almacén del móvil no contesta (24-dic-2026)
+
+T4 puso plazo a la base `yaqu-partes`. La de la cola de firmas, `yaqu`, seguía sin él. Medido en Edge a 390 px con el atasco de verdad: otra pestaña de YaQu con una escritura que no acaba.
+
+| Con la base atascada | Antes | Ahora |
+|---|---|---|
+| «Firma aquí» en el parte | no se abre nada | el pad se abre a los 2 s |
+| Firmar con cobertura | la firma no sale del móvil | llega a YaQu a los 4 s de confirmar, una sola vez |
+| Firmar sin cobertura | no se puede | «No se ha podido conectar. La firma sigue en pantalla…» |
+| Vuelve la señal con firmas en la cola | no suben hasta que la base contesta | igual, y al contestar suben solas |
+| Ficha del albarán | sin ningún botón | completa |
+| Inicio | sin aviso | «No hemos podido comprobar si te queda algo por subir.» |
+| Cerrar sesión | no hace nada hasta que la base contesta | igual, a propósito |
+
+- **El plazo es el común,** `PLAZO_RED_MS` de `api.js`, una quinta parte (2 s). Sin constante propia.
+- **Plazo vencido no es «no guardada».** Lo pedido no se cancela y puede entrar después. No se dice «guardada en este móvil», porque no se sabe. Si entra y el servidor no la tiene, sube como las demás.
+- **No se manda otra vez.** Si el servidor ya ha respondido y la firma entra tarde en la cola, se quita en cuanto entra; y solo esa: si entre tanto se ha vuelto a firmar, la nueva se queda. Si YaQu se cierra justo en medio, el servidor rechaza la repetida, como siempre.
+- **Cola que no se puede mirar no es cola vacía.** El vaciado no sube nada ni da nada por hecho, y se repite solo cuando la base contesta.
+- **Cerrar sesión no tiene plazo.** Vaciaría la cola sin haber preguntado. Espera a que la base conteste, pregunta, y entonces sigue. Mientras espera no se dice nada en pantalla: haría falta un texto nuevo, propuesto y sin construir.
+- **El aviso de «El móvil ha borrado firmas sin subir»** no sale por un atasco si el servidor ya ha respondido a todas las que había.
+- La ficha del parte lee la cola después de enganchar los botones, no antes.
+
+Límite: si la base se atasca con la ficha de un ALBARÁN abriéndose, no se avisa de que ya hay una firma suya guardada; al volver a abrirla, sí. La del parte se corrige sola.
+
+Pruebas: `tests/scrum307t5-cola-de-firmas-con-plazo.test.mjs`, 10 casos y 15 mutaciones. No cambia ninguna otra prueba. Permiso: el ampliado del fundador de 24-dic-2026 (uuid 202e5a87-264d-48ec-8226-1a091c8b3010, SCRUM-1656), transmitido por el orquestador.

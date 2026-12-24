@@ -972,7 +972,9 @@ function textoFirmasSinSubirAlCerrar(n) {
 async function firmasSinSubirAlCerrar() {
   if (typeof window.leerFirmasPendientes !== 'function') return null;
   try {
-    const cola = await window.leerFirmasPendientes();
+    let cola = await window.leerFirmasPendientes();
+    // SCRUM-307 (T5) · si el almacén no contesta, aquí se le espera: seguir sería borrar firmas sin haber preguntado.
+    if (cola && cola.alFinal) cola = await cola.alFinal;
     if (!cola || cola.estado !== window.GUARDADO || !Array.isArray(cola.firmas)) return null;
     return cola.firmas.length;
   } catch (_e) {
