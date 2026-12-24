@@ -66,3 +66,14 @@ este PDF ya usaba para sus fechas: un negocio peninsular, o de España sin zona 
 | España sin zona: el sello da la hora de Madrid, en invierno y en verano | `tests/scrum2187-hora-de-madrid-al-pintar.test.mjs`, caso SCRUM-2187c |
 | La huella y lo guardado, igual | el mismo |
 | Visto en yaqu.app | NO HECHO → al servirse, S3 |
+
+**El censo de fechas sin zona y su prueba.** `generateAlbaranPdf` pasa de `USO` a `RETIRADAS` en
+`scripts/_censo-fecha-sin-zona.mjs`. Con esto el PDF del albarán ya no tiene ninguna llamada de esa familia, y el caso ④ de
+`tests/scrum1093h-censo-fecha-sin-zona.test.mjs` se quedaba sin ejemplo. Además miraba las líneas 132 a 134, donde `fmtQty`
+ya no está, y `fmtQty` delega desde SCRUM-743. Ahora el ejemplo es el fichero real con dos cambios en memoria: un número con
+`toLocaleString`, que no se acusa, y una fecha sin zona al lado, que sí.
+
+**Permiso para cambiar esa prueba y subirlo:** escrito por el fundador en la ventana del orquestador, 2026-12-24T12:34:24.724Z,
+uuid `ffd8d628-1ed7-4b32-bdfe-422aab2b165d`: «sí, sube la hora del albarán y cambia su prueba». También en el «sí a las siete»
+de las 12:34:17Z, uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49` («… la hora del albarán … con sus pruebas»). Alcance: tarjeta
+`hora-albaran-24dic`. Ninguna otra prueba existente cambia de exigencia.

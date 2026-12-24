@@ -359,7 +359,6 @@ export const USO = new Map([
   //   · `generateQuotePdf` y `fD` (el sello de la evidencia y el paquete de disputa) quedaban aquí
   //     hasta SCRUM-1726, que los RETIRÓ con la firma del fundador: ver `RETIRADAS`.
   ['src/modules/jobs/infra/albaranPdf.service.ts::fmtDate', { uso: IMPRIME, motivo: 'fecha impresa en el PDF de albarán' }],
-  ['src/modules/jobs/infra/albaranPdf.service.ts::generateAlbaranPdf', { uso: IMPRIME, motivo: 'fecha impresa en el PDF de albarán' }],
   ['src/modules/jobs/domain/recapitulativa.service.ts::emitirRecapitulativas', { uso: IMPRIME, motivo: 'fecha impresa en la recapitulativa' }],
   ['src/modules/jobs/app/routes/albaranes.routes.ts::POST /:id/facturar-parcial', { uso: IMPRIME, motivo: 'fecha impresa al facturar parcialmente' }],
   ['src/modules/jobs/app/routes/albaranes.routes.ts::POST /:id/convertir-en-factura', { uso: IMPRIME, motivo: 'fecha impresa al convertir en factura' }],
@@ -427,10 +426,13 @@ export const USO = new Map([
  *     Comparada contra el tope en `tests/scrum1522b-el-panel-cuenta-lo-mismo.test.mjs`.
  *   · `src/modules/jobs/infra/albaranPdf.service.ts::fmtDate` — SCRUM-1445. Se partió en dos: los
  *     instantes (emisión, entrega/ejecución) en la zona del negocio y el DÍA de entrega en UTC, los
- *     dos con `timeZone` en la llamada. «Firmado el …» (en `generateAlbaranPdf`) también lleva la zona;
- *     esa identidad sigue en `USO` por el «Sello temporal … (hora del servidor)», que no se toca sin
- *     firma porque su rótulo declara la hora del servidor. En el papel real:
- *     `tests/scrum1445-fechas-del-albaran.test.mjs`.
+ *     dos con `timeZone` en la llamada. «Firmado el …» (en `generateAlbaranPdf`) también lleva la zona.
+ *     En el papel real: `tests/scrum1445-fechas-del-albaran.test.mjs`.
+ *   · `src/modules/jobs/infra/albaranPdf.service.ts::generateAlbaranPdf` — SCRUM-2187c (sí del
+ *     fundador, 24-dic-2026). El «Sello temporal» del certificado sale de `selloTemporal`, como el del
+ *     presupuesto (SCRUM-1726): con zona peninsular, en ella y «(hora peninsular)»; sin ella, la zona
+ *     del proceso NOMBRADA y «(hora del servidor)». En el papel real, con el proceso en UTC:
+ *     `tests/scrum2187-hora-de-madrid-al-pintar.test.mjs`.
  *   · `src/modules/invoicing/infra/pdf/pdf.service.ts::dateStr` — SCRUM-1470c (GO del fundador,
  *     SCRUM-1470 c.20530). La «Fecha:» del PDF de la FACTURA es el día natural de su registro:
  *     `diaNaturalEn(createdAt, zonaDelMerchant(...))`. Comparada contra `formatDateES` del registro,
@@ -457,6 +459,7 @@ export const RETIRADAS = new Set([
   'src/app.ts::POST /admin/onboarding/serie',
   'src/modules/system/merchantAdmin.ts::updateMerchantProfile',
   'src/modules/jobs/infra/albaranPdf.service.ts::fmtDate',
+  'src/modules/jobs/infra/albaranPdf.service.ts::generateAlbaranPdf',
   'src/modules/invoicing/infra/pdf/pdf.service.ts::dateStr',
   'src/modules/system/app/routes/customerPortal.routes.ts::fechaDeLaFactura',
   'src/modules/invoicing/infra/pdf/pdf.service.ts::generateQuotePdf',
