@@ -7,10 +7,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { leerFuente } from './_guard-texto.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const JS = fs.readFileSync(path.join(RAIZ, 'public/dashboard/js/parteDetailView.js'), 'utf8');
-const CSS = fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const CSS = leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), { ancla: '.parte-bloque th.parte-col-unds' });
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/css/styles.css', de: '.parte-bloque td.parte-sin-lineas { padding: 6px 0;', a: '.parte-bloque td.parte-sin-lineas { padding: 7px 0;', cae: 'SCRUM-1637c ①' },
