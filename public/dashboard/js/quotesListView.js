@@ -258,7 +258,7 @@ function renderQuotesListView(container) {
         '<div class="empty-state"><div class="empty-state-icon con-icono con-icono--presupuesto"></div>' +
         '<div class="empty-state-title">Envía tu primer ' + (L.quoteVerb || "presupuesto") + ' y consigue más trabajos</div>' +
         '<div class="empty-state-desc">La mayoría de clientes responden en menos de 2 horas cuando lo reciben por WhatsApp. Crea uno en 30 segundos.</div>' +
-        '<button id="quotes-empty-cta" class="btn-primary btn-sm">🚀 Crear mi primer ' + (L.quoteVerb || "presupuesto") + '</button></div>';
+        '<button id="quotes-empty-cta" class="btn-primary btn-sm">Crear mi primer ' + (L.quoteVerb || "presupuesto") + '</button></div>';
       tr.appendChild(td);
       tbody.appendChild(tr);
       const cta = td.querySelector("#quotes-empty-cta");

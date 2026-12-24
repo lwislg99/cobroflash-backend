@@ -226,8 +226,8 @@ importe mandan. Mismos textos, acciones, filtros y orden. `quotesListView.js` se
 - La tabla se ordena por **su** ancho (`@container`), no por el de la ventana, porque el menú lateral le quita 248 px. Sin sitio para
   «Método» y «Etiquetas», ese dato va bajo el cliente; en el móvil sigue sin salir, como antes.
 - El nombre se corta a dos renglones; entero, al pasar el ratón y en la ficha. El importe nunca se corta.
-- El error sale entre los filtros y la tabla (antes, debajo de todo) y se anuncia. Los emojis que hacían de icono son iconos del menú;
-  queda el 🚀 de «Crear mi primer presupuesto», que sin firma no se toca (regla 39).
+- El error sale entre los filtros y la tabla (antes, debajo de todo) y se anuncia. Los emojis que hacían de icono son iconos del menú. «Crear mi primer
+  presupuesto» pierde su 🚀: texto firmado en SCRUM-1656 c.24908.
 - «Historial de presupuestos» se queda para lectores de pantalla: a la vista ya lo dice la barra de arriba.
 
 | medido en navegador con nombres larguísimos e importes de seis cifras, antes → después | 390 | 768 | 1280 | 1920 |
@@ -242,9 +242,13 @@ de 44 px y 0 avisos CSP de la vista. También sin desborde a 320, 360, 641, 820,
 **Queda, en piezas compartidas:** la tecla «N» del botón verde (contraste 3,3), los estilos en línea del esqueleto (`api.js`) y los de las
 pestañas (`quotesTabs.js`).
 
-`scrum1773` quita la fila de `quotesListView.js` (total 420 → 417) y `scrum1866`, la suya.
+`scrum1773` quita la fila de `quotesListView.js` (total 417 → 414) y `scrum1866`, la suya.
 
-**Dos comprobaciones de main piden permiso y no se han tocado:** `scrum713c` (los estilos desde JS bajan de 316 a 305 y pide apretar el
-techo) y `guard-lista-trabajos`, que exige a Presupuestos el HTML de la base: hay que declararle sus 19 piezas.
+`scrum713c` baja su techo de 316 a 305.
+
+**Permiso del fundador**, escrito en la ventana del orquestador el 24-dic-2026 a las 13:47:37Z, uuid
+c1b9a8df-dc57-46bf-be5f-60247b4b7be3 (registro en SCRUM-1656): «me gusta la lista de Presupuestos, súbela y apunta sus cambios en el
+vigilante». El vigilante es `scripts/guard-lista-trabajos.mjs`: exigía a Presupuestos el HTML de main; ahora declara las 19 piezas que
+cambian y sigue exigiendo que el resto sea idéntico.
 
 Mutaciones: catálogo → tests/scrum1762p-lista-de-presupuestos.test.mjs

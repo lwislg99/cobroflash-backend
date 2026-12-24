@@ -23,6 +23,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/quotesListView.js', de: '    statusBox.hidden = !msg;', a: '', cae: 'SCRUM-1762p ③' },
   { fichero: 'public/dashboard/js/quotesListView.js', de: '  statusBox.setAttribute("role", "alert");\n', a: '', cae: 'SCRUM-1762p ③' },
   { fichero: 'public/dashboard/js/quotesListView.js', de: '<div class="empty-state-icon con-icono con-icono--presupuesto"></div>', a: '<div class="empty-state-icon">📋</div>', cae: 'SCRUM-1762p ④' },
+  { fichero: 'public/dashboard/js/quotesListView.js', de: '>Crear mi primer ', a: '>🚀 Crear mi primer ', cae: 'SCRUM-1762p ④' },
   { fichero: 'public/dashboard/css/styles.css', de: '[data-lista="presupuestos"] .table-scroll { container: lista-presupuestos / inline-size; }', a: '', cae: 'SCRUM-1762p ⑤' },
   { fichero: 'public/dashboard/css/styles.css', de: '@container lista-presupuestos (max-width: 1299.98px) {', a: '@container lista-presupuestos (max-width: 1199.98px) {', cae: 'SCRUM-1762p ⑤' },
   { fichero: 'public/dashboard/css/styles.css', de: '{ grid-area: amount; min-width: max-content; font-size: 17px;', a: '{ grid-area: amount; font-size: 17px;', cae: 'SCRUM-1762p ⑤' },
@@ -79,7 +80,7 @@ test('SCRUM-1762p ③ · el error sale dentro de la lista, se anuncia, y sin err
 });
 
 test('SCRUM-1762p ④ · los iconos son del juego del menú: ninguno es un emoji', () => {
-  assert.deepEqual(JS.match(/<[^>]*>[^<]*(?:📋|🔍|📝|⬇)|textContent = "(?:📋|🔍|📝|⬇)/gu) || [], [], '🔴 un emoji hace de icono');
+  assert.deepEqual(JS.match(/<[^>]*>[^<]*(?:📋|🔍|🚀|📝|⬇)|textContent = "(?:📋|🔍|🚀|📝|⬇)/gu) || [], [], '🔴 un emoji hace de icono');
 });
 
 test('SCRUM-1762p ⑤ · la hoja ordena la tabla por su propio ancho y el importe no se corta', () => {
