@@ -415,6 +415,16 @@
     GUARDANDOSE.set(parte, vivos);
     return promesa;
   }
+  /**
+   * SCRUM-307 (T2) · LA HUELLA DE LO QUE ESTA PANTALLA ENSEÑA. La calcula el servidor y viaja con la
+   * firma; aquí no se calcula nada. Tras un guardado se estrena la nueva SÓLO si partía de la nuestra:
+   * si no, alguien más ha tocado el parte y hay que releerlo antes de abrir el pad.
+   */
+  function apuntarHuella(parte, r) {
+    if (!r || typeof r.huella !== 'string' || typeof parte.huella !== 'string') return;
+    if (r.huellaDeAntes === parte.huella) parte.huella = r.huella;
+    else parte.hayQueReleer = true;
+  }
   /** Lo que queda por acabar, o `null` si no hay nada (y entonces quien firma no espera ni un instante). */
   function guardadosEnMarcha(parte) {
     var vivos = (GUARDANDOSE && parte && GUARDANDOSE.get(parte)) || [];
@@ -444,10 +454,8 @@
     var marca = marcaDeLinea(linea);
     if (!marca.length) return '';
     return (
-      '<div data-no-dictado="' + indice + '" style="display:flex;flex-wrap:wrap;align-items:center;' +
-      'gap:4px 8px;margin-top:4px;min-width:0;max-width:100%">' +
-      '<span data-no-dictado-texto="1" style="flex:1 1 12em;min-width:0;font-size:12px;' +
-      'color:var(--ink);overflow-wrap:anywhere;word-break:break-word">' +
+      '<div class="parte-no-dictado" data-no-dictado="' + indice + '">' +
+      '<span class="parte-no-dictado-texto" data-no-dictado-texto="1">' +
       esc(TEXTOS.noSalioEnLoDictado + marca.join(', ')) + '</span>' +
       '<button type="button" data-es-correcto="' + indice + '">' + esc(TEXTOS.esCorrecto) + '</button>' +
       '</div>'
@@ -2584,6 +2592,7 @@
     // vista: le decía «Pide al cliente que firme…», le ofrecía el «en calidad de qué» (que SCRUM-653
     // c.14494 le quitó a propósito) y mandaba su nombre en el campo del CLIENTE → 400 siempre.
     var esTecnico = quien === 'tecnico';
+    var descartada = false;
     abrirPad({
       title: esTecnico ? TEXTOS.firmarTecnico : TEXTOS.tituloFirma,
       // Cada uno lee la suya: la del cliente habla del cliente, y la del técnico (SCRUM-1215
@@ -2622,6 +2631,8 @@
         var cuerpo = esTecnico
           ? { signatureData: dataUri, firmadoTecnicoNombre: (declaracion && declaracion.firmadoPorNombre) || '' }
           : Object.assign({ signatureData: dataUri }, declaracion || {});
+        // SCRUM-307 (T2) · la huella de lo que se está enseñando. Un servidor de antes no la manda.
+        if (typeof parte.huella === 'string') cuerpo.huella = parte.huella;
         // El error SUBE (SCRUM-404): el pad no cierra hasta que esto resuelve, así que un fallo
         // deja el trazo en pantalla y se reintenta sin pedirle al cliente que firme otra vez.
         var r;
@@ -2639,6 +2650,14 @@
         if (r && r.rechazada) {
           if (typeof o.alFirmar === 'function') { try { await o.alFirmar(); } catch (_e) {} }
           var codigo = r.error && r.error.code;
+          // SCRUM-307 (T2) · el parte ya no es el que enseña ESTE pad: reintentar aquí daría el mismo no.
+          // Se cierra, detrás ya está el parte releído, y se dice que hay que firmar otra vez.
+          if (codigo === 'parte_cambiado') {
+            descartada = true;
+            var aviso = typeof o.avisar === 'function' ? o.avisar(TEXTOS.firmaRechazada) : null;
+            if (aviso && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'center' });
+            return r;
+          }
           // SCRUM-1233e · el resto de rechazos dicen lo mismo que el albarán ante el mismo rechazo
           // (`albaranDetailView.js`, `mensajeDeFalloAlFirmar(resultado.error)`), con la frase del
           // servidor si la mandó. Antes subía `r.error.message` crudo («API 409: …») a un contrato
@@ -2659,7 +2678,10 @@
       // SCRUM-1422 · el pad avisa al cerrarse, por el camino que sea (contrato en
       // `docs/master/SCRUM-1420.md`). Viaja en el mismo objeto, así que le llega igual al pad
       // inyectado. Si no es una función, el pad lo ignora.
-      onClose: o.alCerrarElPad,
+      // Una firma descartada no es una firma confirmada: no se lleva a nadie al PDF.
+      onClose: typeof o.alCerrarElPad !== 'function' ? o.alCerrarElPad : function (cierre) {
+        return o.alCerrarElPad(descartada ? Object.assign({}, cierre, { confirmada: false }) : cierre);
+      },
     });
     return true;
   }
@@ -2763,6 +2785,7 @@
           body: JSON.stringify({ lineas: lista }),
         });
         guardado = true;
+        apuntarHuella(parte, r);
         var lineas = r && Array.isArray(r.lineas) ? r.lineas : null;
         // SCRUM-1675 · ya está en el parte: lo guardado en el móvil sobra, y recuperarlo lo añadiría
         // dos veces. Lo que el técnico haya empezado a dictar mientras viajaba NO es de esta
@@ -3168,29 +3191,27 @@
     //   · SIN COBERTURA NO SE REPINTA: releer también falla, y la ficha entera —con el botón de
     //     firmar— se cambiaba por «No se ha podido cargar el parte». Se queda como está, con lo
     //     tecleado y el aviso, y se reintenta al salir otra vez de la casilla o al ir a firmar.
-    // Los guardados de un MISMO campo van en fila: si no, el que llegara tarde pisaría al último.
+    // Los guardados del parte van EN FILA, campos y líneas: si no, el que llegara tarde pisaría al
+    // último, y la huella (T2) no sabría de cuál de los dos parte.
     // Viaja en `o`, que se hereda en cada repintado: quitar una línea no puede llevarse lo tecleado.
     if (!o.sinGuardarDelParte || o.sinGuardarDelParte.id !== String(parteId)) o.sinGuardarDelParte = { id: String(parteId), valores: {} };
     var sinGuardar = o.sinGuardarDelParte.valores;
-    var turnoDelCampo = {};
     var tieneSinGuardar = function (nombre) { return Object.prototype.hasOwnProperty.call(sinGuardar, nombre); };
     var guardarCampo = function (nombre, valor) {
       delete sinGuardar[nombre];
-      var mandar = async function () {
+      return enOrdenDelParte(parte, async function () {
         var cuerpo = cuerpoDeCampo(nombre, valor);
         try {
           var r = await pedir('/admin/partes/' + parteId, { method: 'PATCH', body: JSON.stringify(cuerpo) });
           parte[nombre] = r && Object.prototype.hasOwnProperty.call(r, nombre) ? r[nombre] : cuerpo[nombre];
+          apuntarHuella(parte, r);
           delete sinGuardar[nombre];
           quitarAvisoDeCampoNoGuardado(contenedor, nombre);
         } catch (e) {
           if (!(await repintarSiSePuedeLeer(e))) sinGuardar[nombre] = valor;
           avisarCampoNoGuardado(contenedor, nombre, e);
         }
-      };
-      var turno = turnoDelCampo[nombre] ? turnoDelCampo[nombre].then(mandar) : mandar();
-      turnoDelCampo[nombre] = turno.then(null, function () {});
-      return apuntarGuardado(parte, turno);
+      });
     };
     /**
      * Tras un guardado que falla: se relee y se repinta, como siempre. Pero si lo que pasa es que NO HAY
@@ -3403,6 +3424,7 @@
             body: JSON.stringify({ lineas: lista }),
           });
           parte.lineas = r && Array.isArray(r.lineas) ? r.lineas : lista;
+          apuntarHuella(parte, r);
           quitarAvisoDeCorreccion(); // la lista va ENTERA: con ella ha entrado también lo que quedaba
           return true;
         } catch (e) {
@@ -3660,6 +3682,7 @@
         try {
           var r = await pedir('/admin/partes/' + parteId, { method: 'PATCH', body: JSON.stringify({ lineas: lista }) });
           guardada = true;
+          apuntarHuella(parte, r);
           lineas = r && Array.isArray(r.lineas) ? r.lineas : null;
         } catch (e) { /* no se guardó: se dice abajo, detrás de su fila */ }
         // Un `PATCH` que no trae las líneas obliga a releer: sin eso, la pantalla enseñaría lo que
@@ -4007,6 +4030,7 @@
       aviso.style.marginTop = '8px';
       aviso.textContent = texto;
       seccion.appendChild(aviso);
+      return aviso;
     };
     // ═══════════════════════════════════════════════════════════════════════════════════
     // SCRUM-1422 · LA FICHA ABIERTA SE ENTERA DE QUE SU FIRMA HA SUBIDO.
@@ -4128,6 +4152,21 @@
           boton.disabled = true;
           try { await enMarcha; } finally { boton.disabled = false; }
           if (!sigueEnPantalla() || cuantosSinGuardar() > avisosDeAntes) return;
+        }
+        // SCRUM-307 (T2) · alguien más ha tocado el parte mientras se escribía aquí: se relee y se firma
+        // lo que hay. Si no se puede releer se sigue: con la huella vieja, el servidor no firmará lo que no se vio.
+        if (parte.hayQueReleer) {
+          boton.disabled = true;
+          var fresco = null;
+          try { fresco = await pedir('/admin/partes/' + parteId); } catch (_e) { /* se sigue con lo que hay */ }
+          boton.disabled = false;
+          if (!sigueEnPantalla()) return;
+          if (fresco) {
+            await renderParteDetailView(contenedor, parteId, o, fresco);
+            var otraVez = contenedor.querySelector(par[0]);
+            if (otraVez) otraVez.click();
+            return;
+          }
         }
         // 🔴 SCRUM-1939 (diseño §2.5) · CON EL TIEMPO CORRIENDO NO SE FIRMA. Un papel firmado con un
         // cronómetro en marcha es un dato que sigue creciendo después de cerrado. Primero «Parar» (o

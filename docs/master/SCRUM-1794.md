@@ -76,3 +76,30 @@ Encargo programado, 24-dic-2026, sobre la decisión de SCRUM-1794 c.22461 (citad
 ## Lo que me salió mal (A9)
 
 La primera versión de la prueba llevaba dos patrones con el `>` pegado y `scrum553` subió a 22 (tope 20): la misma piedra que 1794b. Corregidos en la prueba; el tope no se tocó.
+
+## SCRUM-1794d — El desglose del correo acaba en «Total»
+
+**Puesto:** S1 · **Rama:** `scrum-1794d-total-en-el-correo` · 24-dic-2026
+**Medido contra:** `origin/main` = `acbf2a46015f7a44bbe95d290a82937867ffc995` · 2026-12-24T05:56:30Z
+A9: sin fallo que generalice — era una fila que faltaba, no un defecto.
+Mutaciones: catálogo → `tests/scrum1794d-total-en-el-correo.test.mjs`
+
+- `email.service.ts` añade la fila «Total» (SCRUM-1794 c.24761) al final del desglose, con `Invoice.total`. La fila se
+  añade antes de vestir la tabla, así que lleva el estilo de las demás; `emailLayout.ts` y `detalleDeLaFactura.ts` no se tocan.
+- **Retención, medido:** `Invoice.total` es base + IVA. Ningún código de `src/` escribe `retencionIrpfImporte`, y si
+  estuviera escrito la fila no cambia. La retención de garantía vive en el cobro, no en la factura.
+- Si el desglose no cuadra o no hay líneas, no hay tabla y tampoco fila.
+
+| aceptación | dónde se ve |
+|---|---|
+| El desglose acaba en «Total» con el total de la factura | `tests/scrum1794d-total-en-el-correo.test.mjs` |
+| Solo en el correo; la página de pago, igual | el mismo, último caso |
+| Visto en un correo de verdad | NO HECHO → no se manda ningún correo para probar |
+
+**La prueba que cambia:** en `tests/scrum1794c-correo-con-lineas.test.mjs`, caso ①, la lista entera del correo gana al final
+«Total» y «199,65 €». Sigue exigiendo la lista exacta.
+
+**Permiso para cambiarla y subirlo:** escrito por el fundador en la ventana del orquestador, 2026-12-24T12:34:17Z, uuid
+`5ed139b9-4bdb-43dc-bee2-339d51bf9b49`: «sí a las siete: la consultoría con sus vigilantes, las tres huellas de Hacienda en
+pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total del correo, con sus
+pruebas». Alcance: punto 7 de la tarjeta `siete-permisos-24dic`.

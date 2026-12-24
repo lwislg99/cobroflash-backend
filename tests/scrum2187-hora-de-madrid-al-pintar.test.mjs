@@ -45,6 +45,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: "const zonaDelNegocio = zonaAlPintar({ ...params.merchant, country: null });",
     cae: 'PDF DEL ALBARÁN · España sin zona: el día de Madrid',
   },
+  { // SCRUM-2187c · el sello vuelve a la zona guardada, sin suponer Madrid
+    fichero: 'src/modules/jobs/infra/albaranPdf.service.ts',
+    de: "['Sello temporal', selloTemporal(ev.firmadoAt, zonaDelNegocio)],",
+    a: "['Sello temporal', selloTemporal(ev.firmadoAt, params.merchant.timezone)],",
+    cae: 'SCRUM-2187c · 🔴 SELLO DEL ALBARÁN · España sin zona: la hora de Madrid, y lo dice; la huella, igual',
+  },
 ];
 
 const TRAZO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -180,4 +186,28 @@ test('SCRUM-2187 · 🔴 TRAMOS · un «09:00» escrito a mano sale «09:00» en
     // El guion largo sale en la codificación del PDF: entre las dos horas se admite un solo carácter.
     assert.match(junto(textoDePdf(await pedir('get', '/:id/pdf'))), /09:00.10:15/, `🔴 en el PDF · ${JSON.stringify(negocio)}`);
   }
+});
+
+// SCRUM-2187c · «Sello temporal» del certificado de evidencias. El texto y la regla son los del presupuesto (SCRUM-1726).
+const HUELLA = 'a1b2c3d4'.repeat(8);
+async function elSelloDice(negocio, at, esperado, quien) {
+  poner(negocio, at);
+  const evidencia = { firmante: 'Ana Prueba', firmadoAt: at, canal: 'presencial', contentHash: HUELLA };
+  banco.albaran.evidenciaFirma = evidencia;
+  const { diskPath } = await moduloDeDist(ALBARAN).ensureAlbaranPdf(77, true);
+  const papel = textoDePdf(diskPath);
+  fs.rmSync(diskPath, { force: true });
+  assert.equal(cuantas(papel, HUELLA), 1, `🔴 CIEGO o huella cambiada, ${quien}: ${papel.slice(-600)}`);
+  assert.equal(cuantas(papel, esperado), 1, `🔴 ${quien}: el sello no dice «${esperado}» · ${papel.slice(-600)}`);
+  assert.deepEqual(evidencia, { firmante: 'Ana Prueba', firmadoAt: at, canal: 'presencial', contentHash: HUELLA }, '🔴 pintar ha cambiado lo guardado');
+}
+
+test('SCRUM-2187c · 🔴 SELLO DEL ALBARÁN · España sin zona: la hora de Madrid, y lo dice; la huella, igual', async () => {
+  await elSelloDice(ES_SIN_ZONA, INVIERNO.at, '24/12/2026, 00:30:00 (hora peninsular)', 'invierno');
+  await elSelloDice(ES_SIN_ZONA, VERANO.at, '15/07/2026, 00:27:00 (hora peninsular)', 'verano');
+});
+
+test('SCRUM-2187c · CONTROL · con Canarias guardada o fuera de España, el sello sigue en la hora del servidor', async () => {
+  const servidor = (at) => new Date(at).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  for (const [quien, negocio, { at }] of NO_CAMBIAN) await elSelloDice(negocio, at, `${servidor(at)} (hora del servidor)`, quien);
 });

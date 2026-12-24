@@ -143,3 +143,93 @@ preferencias, quedan una debajo de otra: `applyHomePrefs` les vaciaba el `displa
 prueba: solo baja `homeView.js`.
 
 Mutaciones: catálogo → tests/scrum1637e-inicio-sin-estilos-en-linea.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637g · los Top siguen en rejilla y su barra no lleva estilo en línea
+
+**Medido contra:** `origin/main` = `c3b199299ed0311f7397d5e8e09cadefba35d928` · 2026-12-24T12:14:43Z (sale de la 1637e, `8405b4714`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637g-top-en-rejilla.test.mjs`
+
+- **«Top clientes» y «Top servicios»** van en rejilla también con datos: la pone su regla en `styles.css` y `applyHomePrefs` ya solo
+  oculta o devuelve el bloque. Corrige el defecto que declaró la 1637e.
+- **La barra de «Top servicios»** es un `<svg>` con `<rect width="N%">`: el ancho es un atributo, no un estilo. Era el último
+  `style="…"` de `homeView.js`.
+
+| medido en navegador, antes → después, en 19 estados | 390 | 768 | 1280 |
+|---|---|---|---|
+| fuera del bloque: píxeles distintos (con el bloque oculto en los dos lados) · estilos calculados | 0 · 0 | 0 · 0 | 0 · 0 |
+| las dos tarjetas, con datos | debajo, pegadas → debajo, a 14 px | debajo → al lado | debajo → al lado |
+| … tras quitarlas y devolverlas en «Personalizar» | igual que arriba | al lado | al lado |
+| la barra, donde el bloque no cambia de sitio (cinco servicios): píxeles distintos, en sus puntas redondas | 33 | 33 | 28 |
+| avisos CSP de `homeView.js`, muy lleno | 5 → 0 | 5 → 0 | 5 → 0 |
+
+Banco: `BLOQUE='#top-grids' ESTADOS=inicio`, medida en `docs/master/evidencias/SCRUM-1637/medida-1637g-inicio-390-768-1280.json`. En ese
+modo no se comparan los estilos con :hover, :focus y :active forzados.
+
+**Cambia la prueba de la 1637e** (aún no está en main): su caso ⑥ exigía perder la rejilla y se va; el ② pasa de un estilo en línea a
+ninguno, y tres reglas dicen lo de ahora.
+
+`scrum1773` quita la fila de `homeView.js` (total 420 → 419) y `scrum1866`, la suya.
+
+Mutaciones: catálogo → tests/scrum1637g-top-en-rejilla.test.mjs
+# SCRUM-1637f · el registro del service worker, fuera de línea
+
+## 24-dic-2026 · S2
+
+**Medido contra:** `origin/main` = `7587d8976e5578031c7c44619ad0f05cb5661ccc` · 2026-12-24T10:42:41Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637f-registro-sw-fuera-de-linea.test.mjs`
+
+El script en línea del final de `dashboard/index.html` pasa a `js/registroServiceWorker.js`, en la misma posición: el último,
+después de `app.js`. Alta en `public/sw.js` y en `tests/_banco-vistas.mjs`. Con él, los avisos CSP de la propia página pasan de 1 a 0.
+Medido en navegador el 24-dic junto con el tramo d: 0 píxeles distintos y `/sw.js` registrado una vez por carga.
+
+**Lo que falta, SIN APLICAR:** `tests/scrum670-un-solo-extractor.test.mjs`, caso «hoy el índice no tiene aplazados, ni módulos, ni
+remotos, ni ilegibles», línea 188. Hoy: `assert.equal(r.inline, 1, …)`, «era 1: el registro del service worker». Quedaría en
+`assert.equal(r.inline, 0, …)`, con el mensaje a juego. Es más estricta: cualquier script en línea nuevo la tumbaría. Hasta que
+Luis lo autorice, esa prueba cae en esta rama y la rama no se empuja.
+
+Mutaciones: catálogo → tests/scrum1637f-registro-sw-fuera-de-linea.test.mjs
+
+# SCRUM-1637i · los tres trozos juntos, con el permiso de Luis
+
+## 24-dic-2026 · orquestador
+
+**Medido contra:** `origin/main` = `3a53d0bf0759fa20dd4c31d32a105387f10bcacc` · 2026-12-24T12:35:00Z
+A9: comprobación → `tests/scrum1266b-aviso-no-salia-en-lo-dictado.test.mjs`
+
+Sube la 1637g (los Top en rejilla), la 1637f (el registro del service worker en su fichero) y los dos últimos estilos en línea de
+`parteDetailView.js`: el aviso «No salía en lo dictado» lleva clase, con los mismos valores. La política estricta NO se enciende aquí.
+
+**Permisos del fundador, escritos en la ventana del orquestador el 24-dic-2026:**
+- 12:29:47Z, uuid 9572d566-0ace-4738-ad24-756b272c79f3: «sí, sube lo de copiar el enlace y los Top de Inicio lado a lado, y cambia sus
+  pruebas». Con él cambia `scrum1637e`, como dice la 1637g.
+- 12:30:45Z, uuid 6f0500ca-c5ac-446b-915c-c57d85c0fafd: «sí, cambia las dos pruebas del blindaje del panel y sube esos dos trozos». Con él,
+  `scrum670` pasa de exigir un script en línea a exigir ninguno, y `scrum1266b` («una lista LARGA…») busca las mismas tres reglas en
+  `styles.css` y las clases en la ficha.
+
+`scrum1773` quita la fila de `parteDetailView.js` (total 419 → 417) y `scrum1866`, la suya y la de `index.html`.
+
+## 24-dic-2026 · S2 · SCRUM-1637h · las tarjetas de «Resumen» caben en el móvil
+
+**Medido contra:** `origin/main` = `6e91ab9b5e312788f84845f2c46d98259de61ed4` · 2026-12-24T13:20:20Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637h-resumen-cabe-en-el-movil.test.mjs`
+
+En el Inicio a 390 px, «Cobrado este mes» y «Beneficio neto» acababan en 396 px y se les cortaba el borde. Causa: la rejilla iba en dos
+columnas `1fr`, que no bajan de su contenido más ancho, y un importe no se parte. No hacían falta importes grandes: bastan
+«2.065,66 €» y «-1.993,06 €». A 1280 px el mismo importe largo se salía de su tarjeta.
+
+Ahora van de dos en dos y la que no cabe se lleva el renglón entero. Por debajo de 1100 px el importe baja de 26 a 22 px y la tarjeta gana
+12 px por dentro. Solo cambia `styles.css`.
+
+| borde derecho de la última tarjeta, antes → después (tope) | 320 (308) | 360 (348) | 390 (378) |
+|---|---|---|---|
+| «2.065,66 €» y «-1.993,06 €» | 396 → 308 | 396 → 348 | 396 → 378 |
+| importes de seis cifras | 461 → 308 | 461 → 348 | 461 → 378 |
+| importes de ocho cifras | 539 → 308 | 539 → 348 | 539 → 378 |
+
+A 1280, con seis cifras se salían de su tarjeta tres importes; ahora ninguno. Con importes cortos, las tarjetas de 1280 quedan donde estaban
+(a menos de 2 px). 40 casos (320, 360, 390, 768, 820, 1024, 1280 y 1920): 0 cifras cortadas o partidas.
+
+Mutaciones: catálogo → tests/scrum1637h-resumen-cabe-en-el-movil.test.mjs
