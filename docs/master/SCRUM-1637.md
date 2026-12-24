@@ -389,3 +389,26 @@ entregado, sin pulsar nada que facture), Partes por valorar, «Trabajo nuevo», 
 `scrum1773`: 109 → 66.
 
 Mutaciones: catálogo → tests/scrum1637q-trabajos-y-armazon-sin-estilos.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637r · El alta de un gasto, el albarán y el estado de la firma, sin estilos ni `on*=` en línea
+
+**Medido contra:** `origin/main` = `a1be3cfb75ed6605883b314c81f23eddca1ec202` · 2026-12-24T17:50:27Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637r-gastos-albaran-y-firma-sin-estilos.test.mjs`
+
+Los 27 `style="…"` de `expensesView.js` y el único de `albaranDetailView.js` y de `estadoFirma.js` pasan a `styles.css` con los mismos
+valores. El `onerror=` que quitaba la foto que no carga es ahora un oyente que hace lo mismo. No cambia nada en pantalla ni en los textos.
+
+Lo que se ve al abrir el gasto depende de si ya trae foto: esos seis `display` los pone la vista con `el.style.display`, que es donde ya
+los cambiaba al elegir o quitar la foto. La política no lo bloquea.
+
+Medido con `banco-local-sin-estilos.mjs`, que ahora monta también el gasto (alta, con foto, quitarla, sin ticket, error, desde un trabajo y
+editar con foto buena y rota) y la firma (albarán y parte): 76 estados a 390, 768 y 1280 (`medida-1637r-390-768-1280.json`), 226 pasadas,
+0 ciegas, 0 píxeles y 0 estilos distintos en 225. La otra es «plantillas-renombrar» a 1280, y es del banco: con el mismo código en
+los dos lados daba diferencias 4 de 6 veces, porque a veces quitaba el foco antes de que la ventana lo pusiera. Ahora lo espera: 5 de 5
+sin diferencias. Avisos de la política con el gasto abierto: de 29 o 30 a 0. Control sembrado con cuatro cambios de 1 px y sin el oyente
+de la foto (`control-1637r-sembrado-1280.json`): 11 de 11 estados dan diferencias.
+
+`scrum1773`: 66 → 37, y `on*=` 2 → 1.
+
+Mutaciones: catálogo → tests/scrum1637r-gastos-albaran-y-firma-sin-estilos.test.mjs

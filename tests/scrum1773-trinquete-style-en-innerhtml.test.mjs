@@ -114,14 +114,10 @@ const RECETA = 'RECETA (SCRUM-1756 c.22127): la regla va como CLASE en el bloque
 // ── lo congelado ───────────────────────────────────────────────────────────────────────────────
 // Una línea por fichero y UN número por línea (scrum710b). Un fichero que no está aquí vale 0.
 export const CONGELADA_STYLE = {
-  'public/dashboard/js/albaranDetailView.js': 1,
   'public/dashboard/js/api.js': 1,
-  'public/dashboard/js/estadoFirma.js': 1,
-  'public/dashboard/js/expensesView.js': 27,
   'public/dashboard/js/quotesDetailView.js': 36,
 };
 export const CONGELADA_ON = {
-  'public/dashboard/js/expensesView.js': 1,
   'public/dashboard/js/quotesDetailView.js': 1,
 };
 
@@ -167,6 +163,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '9afd0aa64b028abbb3e3304efc6d45976c5a6860', style: 109, on: 2 },
   // S2 · jobDetailView, parteOficinaView, jobNuevoModal, api y app: sus style a clases; en api queda el ancho de la barra, que es el dato (SCRUM-1637q)
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'ec0adde904239a018293d6e487844095fdabdde9', style: 66, on: 2 },
+  // S2 · expensesView, albaranDetailView y estadoFirma: sus style a clases, y el onerror de la foto del gasto, a un oyente (SCRUM-1637r)
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'e3571ee53dc462a8708f5fd691d2c2fb9616c9c8', style: 37, on: 1 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };

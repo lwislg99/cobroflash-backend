@@ -164,7 +164,7 @@ const ESTADOS = [
   { n: 'plantillas-con-datos', vista: 'templates', api: { '/admin/templates': PLANTILLAS }, ve: '#view-container .cell-actions button' },
   { n: 'plantillas-vacio', vista: 'templates', api: { '/admin/templates': [] }, ve: '#view-container .empty-state' },
   { n: 'plantillas-error', vista: 'templates', api: { '/admin/templates': { __estado: 500 } }, ve: '#view-container td[colspan="5"]' },
-  { n: 'plantillas-renombrar', vista: 'templates', api: { '/admin/templates': PLANTILLAS }, ve: '#rename-tpl-btn', haz: boton, con: 'Renombrar' },
+  { n: 'plantillas-renombrar', foco: true, vista: 'templates', api: { '/admin/templates': PLANTILLAS }, ve: '#rename-tpl-input:focus', haz: boton, con: 'Renombrar' },
   { n: 'editor-tramos', vista: 'quotes-new', api: EDITOR, ve: '#view-container .btn-icon', haz: async () => {
     const s = [...document.querySelectorAll('#view-container select')].find((x) => [...x.options].some((o) => o.value === 'CUSTOM')); s.value = 'CUSTOM'; s.dispatchEvent(new Event('change', { bubbles: true }));
     document.querySelectorAll('.quote-paso, .quote-paso-parte').forEach((b) => b.classList.remove('is-cerrado')); for (let p = s; p.id !== 'view-container'; p = p.parentElement) p.hidden = false; } },
