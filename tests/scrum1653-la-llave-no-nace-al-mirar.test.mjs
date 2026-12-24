@@ -255,20 +255,20 @@ const FALLOS = [
 test('SCRUM-1653 · ③ 🔴 borrador sin llave: tras cada forma de fallar, «Copiar enlace» sale y copia el enlace bueno', async () => {
   for (const [caso, envio] of FALLOS) {
     const f = await trasElFallo(envio ? { envio } : {});
-    assert.deepEqual(f.pedidas, ['/admin/quotes/1/send-whatsapp', '/admin/quotes/1/enlace'], caso);
+    assert.deepEqual(f.pedidas, ['/admin/quotes/1/send-whatsapp', '/admin/quotes/1/enlace', '/admin/quotes/1/enlace-copiado'], caso);
     assert.deepEqual(f.copiado, [`${f.origen}/pay/quote/llave-nueva`], `🔴 ${caso}: copia ${JSON.stringify(f.copiado)}`);
   }
 });
 
 test('SCRUM-1653b · 🔴 el jefe aprueba en la ficha y, sin recargar, «Copiar enlace» copia el bueno', async () => {
   const f = await trasElFallo({ pendiente: true });
-  assert.deepEqual(f.pedidas, ['/admin/quotes/1/approve', '/admin/quotes/1/send-whatsapp', '/admin/quotes/1/enlace']);
+  assert.deepEqual(f.pedidas, ['/admin/quotes/1/approve', '/admin/quotes/1/send-whatsapp', '/admin/quotes/1/enlace', '/admin/quotes/1/enlace-copiado']);
   assert.deepEqual(f.copiado, [`${f.origen}/pay/quote/llave-nueva`]);
 });
 
 test('SCRUM-1653 · ③ con llave de antes, no se pide otra: se copia la que ya tenía', async () => {
   const f = await trasElFallo({ payToken: 'llave-de-antes' });
-  assert.deepEqual(f.pedidas, ['/admin/quotes/1/send-whatsapp']);
+  assert.deepEqual(f.pedidas, ['/admin/quotes/1/send-whatsapp', '/admin/quotes/1/enlace-copiado']);
   assert.deepEqual(f.copiado, [`${f.origen}/pay/quote/llave-de-antes`]);
 });
 

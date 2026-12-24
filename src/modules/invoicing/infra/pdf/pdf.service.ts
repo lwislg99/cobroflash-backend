@@ -17,6 +17,7 @@ import { clausulasParaDocumento } from '../../../quotes/domain/clausulas';
 // SCRUM-688 · el número con su revisión lo forma el DOMINIO, no este documento.
 import { numeroConRevision } from '../../../quotes/domain/revision';
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1470 · 1470c
+import { exigirImagenLegible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { selloTemporal } from '../../domain/selloTemporal'; // SCRUM-1726 · pieza 1
 // SCRUM-602 (DOC-12) · el resolvedor de los tres modos y el rótulo, del dominio: la maqueta no decide.
 import { COPY_ISP_LEYENDA } from '../../domain/destinatarioIsp'; // SCRUM-1051g · P1
@@ -1006,7 +1007,7 @@ export async function generateQuotePdf(params: ParamsPdfPresupuesto) {
   const hY = doc.y;
 
   if (logoBuf) {
-    try { doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); }
+    try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); }
     catch { /* logo inválido */ }
   }
 
@@ -1438,6 +1439,7 @@ if (params.signatureData) {
     // por». Se baja a la caja ENTERA (el pad, ≤470×190, siempre la llena de alto) y un hueco fijo:
     // el mismo número que el gemelo del albarán (SCRUM-1589, `albaranPdf.service.ts`).
     const arribaFirma = doc.y;
+    exigirImagenLegible(imgBuffer); // SCRUM-2196
     doc.image(imgBuffer, CONTENT_X, doc.y, { width: 180, height: 70, fit: [180, 70] });
     doc.y = arribaFirma + 70 + 4;
     doc.fontSize(8).fillColor('#444')

@@ -404,3 +404,21 @@ Mutaciones: catálogo → `tests/scrum1444j-titulo-del-presupuesto-con-revision.
 Al duplicar una revisión, el nombre que llega al editor es «Copia de #12.1» (antes, «Copia de #12»).
 
 **No hecho:** no se ha visto en yaqu.app.
+
+## SCRUM-1444k — Los dos últimos sitios que decían el número sin la revisión
+
+**Medido contra:** `origin/main` = `198ea58a183f04a7a51072c79039eaeeb4a743ba` · 2026-12-24T09:05:05Z (hora de GitHub).
+
+A9: sin fallo que generalice — son los dos restos que vio la S3 (c.24860) de la misma familia que 1444g y 1444h.
+
+Mutaciones: catálogo → `tests/scrum1444k-numero-con-revision-en-dos-sitios.test.mjs`
+
+| sitio | con revisión, antes | ahora | sin revisión |
+|---|---|---|---|
+| correo al técnico al aprobar su presupuesto | `#12` | `#12.1` | igual que antes |
+| paquete de disputa, fila «Presupuesto» (la lee el banco) | `#12` | `#12.1`, como el PDF firmado | igual que antes |
+
+La consulta de aprobar no traía `revision`: se añade. La del paquete ya traía el presupuesto entero. En
+`invoicesAdmin.routes.ts` cambian esa fila y su import, nada más. Los textos no cambian.
+
+**No hecho:** no se ha visto en yaqu.app.

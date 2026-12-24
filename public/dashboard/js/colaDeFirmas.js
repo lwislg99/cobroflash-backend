@@ -310,6 +310,9 @@ function elServidorYaLaTiene(error) {
  */
 const RECHAZOS_DEFINITIVOS = [
   '409:parte_vacio',
+  // SCRUM-307 (T2) · el parte ya no es el que se vio al firmar. Reintentar no lo devuelve: hay que
+  // enseñarlo como está y firmar otra vez. Sólo lo recibe una firma que lleva su `huella`.
+  '409:parte_cambiado',
   '400:firma_invalida',
   '400:firma_sin_nombre',
   '400:calidad_firmante_invalida',
@@ -510,10 +513,13 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
  * `/admin/partes/:id/firmar-tecnico` (`partes.routes.ts`). Sin él, la firma del técnico encolada
  * sin cobertura subía sin nombre, el servidor la rechazaba (400) y salía de la cola como rechazada:
  * se perdía. Las firmas de albarán y de cliente no lo llevan, así que para ellas nada cambia.
+ *
+ * SCRUM-307 (T2) · `huella` es la del contenido que se vio al firmar un PARTE, tal cual la dio el
+ * servidor. Una firma guardada antes no la lleva, y sube como siempre.
  */
 function subirFirmaDeLaCola(firma) {
   const cuerpo = { signatureData: firma.signatureData };
-  for (const campo of ['firmadoPorNombre', 'firmadoPorCalidad', 'firmadoPorCalidadOtro', 'firmadoTecnicoNombre']) {
+  for (const campo of ['firmadoPorNombre', 'firmadoPorCalidad', 'firmadoPorCalidadOtro', 'firmadoTecnicoNombre', 'huella']) {
     if (firma[campo] !== undefined) cuerpo[campo] = firma[campo];
   }
   // 🔴 A SU ENDPOINT, y el default importa: una firma encolada por una versión ANTERIOR a

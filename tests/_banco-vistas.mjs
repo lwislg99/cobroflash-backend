@@ -1180,6 +1180,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // —no sólo al buscar—, así que cargarla después dejaría la pantalla sin selector de cliente.
   'buscadorDeClientes.js',
   'cobrosView.js',
+  'clienteContado.js', // SCRUM-1769c: encontrar al cliente en «Trabajo nuevo»
   'clienteVolverALlamar.js', // SCRUM-1056 (CRM-15)
   'colaDeFirmas.js',
   'contacto.js',
@@ -1308,6 +1309,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'quotesListView.js',
   'quotesTabs.js',
   'quotesView.js',
+  'registroServiceWorker.js', // SCRUM-1637f: el registro del service worker, que iba en línea en el índice
   'rotulosDelDocumento.js',
   'reportsView.js',
   'resistenciaAlmacen.js',
@@ -1396,6 +1398,7 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   // SCRUM-917g · la vista arma «El trabajo» con `construirBloqueElTrabajo` y sus líneas al MONTAR el
   // detalle: cargada después, `window.construirLineaPlegable` no existe y la ficha no se pinta.
   { antes: 'jobTrabajoPlegable.js', despues: 'jobDetailView.js', motivo: 'SCRUM-917g: la tarjeta «El trabajo» y sus cinco líneas' },
+  { antes: 'clienteContado.js', despues: 'jobNuevoModal.js', motivo: 'SCRUM-1769c: el buscador de cliente de «Trabajo nuevo»' },
   { antes: 'colaDeFirmas.js', despues: 'parteDetailView.js', motivo: 'SCRUM-652: firma con la cola que ya existe' },
   // SCRUM-593 (DOC-03): la pieza se carga antes que sus DOS consumidores. `jobDetailView.js`
   // YA la consume (el campo de cabecera del albaran); `quotesView.js` la consumira cuando salga
