@@ -7,7 +7,8 @@ import { outboxDir, invoicesDir } from '../../../core/storage/dirs';
 import { config, BASE_URL } from '../../../core/config/env';
 import { ensureInvoicePdf } from '../../../lib/invoicing';
 import { ensureQuoteDecisionToken } from '../../quotes/domain/quoteToken.service'; // SCRUM-95
-import { renderEmailLayout, escEmail } from './emailLayout';
+import { renderEmailLayout, escEmail, detalleParaCorreo } from './emailLayout';
+import { detalleDeLaFactura } from '../../billing/app/routes/detalleDeLaFactura'; // SCRUM-1794c: la tabla de la página de pago (J2)
 import { formatMoneyEs } from '../../../core/utils/utils'; // SCRUM-931: el TERCER canal, misma forma
 import { enviarPorResend } from '../../../integrations/enviarCorreo'; // SCRUM-475: el emisor unico
 // SCRUM-508: la clase de correo sale del vocabulario cerrado, no de un literal a mano.
@@ -44,6 +45,25 @@ async function puertaDelCorreo(p: {
     constancia: constanciaDeFallo({ code: corte, message: 'envío al cliente cortado por la puerta de envíos (SCRUM-1915)' }),
   });
   throw new Error(corte);
+}
+
+/**
+ * SCRUM-1794c · la tabla de líneas y el desglose, vestidos para el correo, o `''` si no hay nada que
+ * pintar (sin líneas, o base + IVA no es el total: lo decide `detalleDeLaFactura`).
+ *
+ * La tabla es un añadido; la factura, no. Si algo falla al montarla se dice en el log y el correo sale
+ * como salía: unas líneas raras no pueden dejar al cliente sin su documento.
+ */
+function lineasDelCorreo(inv: { id: number; total: unknown; lines: unknown; currency: string | null }): string {
+  try {
+    const detalle = detalleDeLaFactura(inv, null, inv.currency ?? 'EUR');
+    const vestido = detalleParaCorreo(detalle);
+    if (detalle && !vestido) console.error(`[correo] factura ${inv.id}: la tabla trae una etiqueta sin estilo de correo; sale sin tabla`);
+    return vestido;
+  } catch (e) {
+    console.error(`[correo] factura ${inv.id}: no se pudo montar la tabla de líneas; sale sin tabla`, (e as { message?: string })?.message);
+    return '';
+  }
 }
 
 /**
@@ -126,11 +146,13 @@ export async function sendInvoiceEmail(args: {
   // fundador y transcrito por el orquestador del equipo J en SCRUM-1252 c.20683, punto ②
   // (también SCRUM-1604, el mismo defecto). El justificante, masculino, no cambia.
   const heading = isJust ? `Tu ${docLabel} está listo` : `Tu ${docLabel} está lista`;
+  // SCRUM-1794c · nunca en un justificante (c.22461).
+  const detalle = isJust ? '' : lineasDelCorreo(inv);
   // A6.4: layout de marca compartido (emailLayout.ts)
   const html = renderEmailLayout({
     heading,
     bodyHtml: `<p style="margin:0 0 8px">Hola${toName ? ` <strong>${escEmail(toName)}</strong>` : ''},</p>
-<p style="margin:0">Te adjuntamos tu ${docLabel} <strong>${escEmail(inv.number)}</strong> en PDF.</p>`,
+<p style="margin:0">Te adjuntamos tu ${docLabel} <strong>${escEmail(inv.number)}</strong> en PDF.</p>${detalle}`,
     // SCRUM-72 (D3): se quita el botón "Ver documento". Enlazaba al estático público
     // /invoices/*.pdf, que exponía facturas ajenas por nombre enumerable. El PDF sigue
     // viajando ADJUNTO (abajo), así que el cliente conserva su documento.
