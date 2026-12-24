@@ -3202,6 +3202,8 @@ td.cell-id [data-correo-no-salio] { white-space: normal; overflow-wrap: anywhere
 /* SCRUM-707 · el aviso del estado que no reconocemos. Con su regla desde el primer día: una
    clase pintada sin regla se ve desnuda, y eso lo caza `scrum666b`. */
 .detail-estado-desconocido { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+/* SCRUM-1451: la nota de los céntimos, debajo de la lista de Facturas del presupuesto. */
+.detail-nota-redondeo { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .detail-2col { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 28px; }
 .sig-row { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
