@@ -692,14 +692,15 @@ no cambian: la prueba compara el envío entero con y sin la fila. Textos: `docs/
 **Una prueba aprieta.** `scrum514` declaraba «No se puede facturar: …» como frase compuesta a trozos; esta pantalla ya la escribe
 entera y la declaración sobraba. Se borra solo esa entrada, autorizado por el orquestador por delegación (SCRUM-1656 c.21978).
 
-**Lo que falta.** Con la factura anulada tiene que añadir «(anulada)». El servidor no manda hoy ese estado: es la 1233u, de la S1.
-Suben las dos juntas, con la autorización de Luis, porque esta pantalla emite facturas.
+**La factura anulada.** Con `presupuesto.documento.anulada: true` dice «Facturado en F-2026-0007 (anulada)» y sigue llevando a ella; sin
+el campo, la frase de siempre. El campo lo manda la 1233u, de la S1: suben las dos juntas, con la autorización de Luis, porque esta
+pantalla emite facturas.
 
 | aceptación | dónde se ve |
 |---|---|
 | Se ve el presupuesto y por qué no entra | `tests/scrum1233t-por-que-no-se-factura.test.mjs`, casos 1 a 4 |
 | Ni el total ni el envío cambian | la misma prueba, caso 5 |
-| Factura anulada: «(anulada)» | NO HECHO → espera la 1233u |
+| Factura anulada: «(anulada)» | la misma prueba, «con la factura anulada lo dice, y sigue llevando a ella» |
 ## SCRUM-1233s · S2 · sin enlace de pago, la ficha de la factura no ofrece «Copiar enlace»
 
 **Medido contra:** `origin/main` = `cb0b3b602d35b2a2495fa7ef806439a619a48223` · 2026-12-24T06:47:59Z (hora de GitHub).

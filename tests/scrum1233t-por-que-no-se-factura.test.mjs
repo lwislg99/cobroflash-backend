@@ -30,6 +30,10 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "motivo = enlace(rotulo, () => irA('invoice-detail', { invoiceId: doc.id }), ['data-abre-factura', String(doc.id)]);\n    } else {\n      motivo = document.createElement('span');\n      motivo.className = 'presupuesto-trabajo__motivo';\n      motivo.textContent = rotulo;",
     a: "motivo = document.createElement('span'); motivo.textContent = rotulo;\n    } else {\n      motivo = document.createElement('span');\n      motivo.className = 'presupuesto-trabajo__motivo';\n      motivo.textContent = rotulo;",
     cae: 'SCRUM-1233t · «Facturado en F-…» lleva a esa factura' },
+  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js', de: 'p.documento.anulada === true ? ', a: 'false ? ',
+    cae: 'SCRUM-1233t · 🔴 con la factura anulada lo dice, y sigue llevando a ella' },
+  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js', de: 'p.documento.anulada === true ? ', a: 'p.documento.anulada !== false ? ',
+    cae: 'SCRUM-1233t · «Facturado en F-…» lleva a esa factura' },
 ];
 const texto = (n) => String((n && n.textContent) || '').trim();
 const esperar = async (veces = 20) => { for (let i = 0; i < veces; i++) await new Promise((r) => setTimeout(r, 0)); };
@@ -180,6 +184,16 @@ test('SCRUM-1233t · «Facturado en F-…» lleva a esa factura', async () => {
   assert.deepEqual(structuredClone(m.visitas), [['invoice-detail', { invoiceId: 5 }]]);
 });
 
+test('SCRUM-1233t · 🔴 con la factura anulada lo dice, y sigue llevando a ella', async () => {
+  const m = await montar(fuera('facturado', { documento: { ...FACTURA, anulada: true } }));
+  assert.deepEqual(leer(filaDe(m)), ['Presupuesto #18', 'Facturado en F-2026-0007 (anulada)']);
+  assert.equal(casillaDe(filaDe(m)), undefined, '🔴 la fila lleva casilla');
+  const [enlace] = botones(filaDe(m), 'Facturado en F-2026-0007 (anulada)');
+  assert.ok(enlace, '🔴 no es un enlace');
+  enlace.click();
+  assert.deepEqual(structuredClone(m.visitas), [['invoice-detail', { invoiceId: 5 }]]);
+});
+
 test('SCRUM-1233t · 🔴 un motivo vacío o desconocido dice la frase general, nunca el código', async () => {
   for (const motivo of [undefined, null, '', 'motivo_que_no_existe', 'constructor', 'sin_firmar', 'facturado']) {
     assert.deepEqual(leer(filaDe(await montar(fuera(motivo)))), ['Presupuesto #18', GENERAL], String(motivo));
@@ -200,7 +214,7 @@ test('SCRUM-1233t · 🔴 la fila no cambia ni el total ni lo que se manda al se
   };
   const sin = await emision(null);
   assert.deepEqual(sin.cuerpo.parteIds, [1], '🔴 CIEGO: el control no manda el parte');
-  for (const p of [fuera('por_tramos'), fuera('facturado', { documento: FACTURA }), fuera('raro')]) {
+  for (const p of [fuera('por_tramos'), fuera('facturado', { documento: FACTURA }), fuera('facturado', { documento: { ...FACTURA, anulada: true } }), fuera('raro')]) {
     assert.deepEqual(await emision(p), sin, p.motivo);
   }
 });

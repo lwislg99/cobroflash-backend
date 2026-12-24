@@ -114,7 +114,8 @@ function motivoDelPresupuestoFuera(p) {
   const T = TEXTOS_PRESUPUESTO_DEL_TRABAJO.motivo;
   const TF = TEXTOS_FACTURA_DEL_TRABAJO;
   const numero = p.documento && p.documento.numero;
-  if (p.motivo === 'facturado' && numero) return T.facturado(numero);
+  // SCRUM-1233u · `anulada` solo viaja cuando lo está; sin el campo, la frase de siempre.
+  if (p.motivo === 'facturado' && numero) return p.documento.anulada === true ? `Facturado en ${numero} (anulada)` : T.facturado(numero);
   if (p.motivo === 'otro_cliente' || p.motivo === 'sin_precio') return T[p.motivo]();
   return Object.prototype.hasOwnProperty.call(TF.presupuestoFuera, p.motivo || '') ? TF.presupuestoFuera[p.motivo] : TF.presupuestoFueraSinMotivo;
 }
