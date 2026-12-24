@@ -191,6 +191,13 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     statusBox.style.display = type || msg ? 'block' : 'none';
   }
 
+  // El panel de aceptar o rechazar está muy por debajo de la caja de avisos: sin esto el fallo se pinta
+  // fuera de la pantalla y parece que el botón no hace nada.
+  function avisarALaVista(type, msg) {
+    setStatus(type, msg);
+    if (typeof statusBox.scrollIntoView === 'function') statusBox.scrollIntoView({ block: 'nearest' }); // SCRUM-1233q
+  }
+
   if (!rawId || !Number.isFinite(id)) {
     setStatus('error', 'ID de presupuesto no válido.');
     console.error('[renderQuoteDetailView] quoteId inválido:', rawId);
@@ -887,7 +894,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
 
   // Registrar decisión manual (residual) — bajo las dos columnas
   if (st === 'draft' || st === 'pending' || st === 'sent') {
-    infoSec.appendChild(buildDecisionPanel(quote, d, container, setStatus, st));
+    infoSec.appendChild(buildDecisionPanel(quote, d, container, avisarALaVista, st));
   }
   page.appendChild(infoSec);
 
@@ -1792,7 +1799,7 @@ function buildDecisionPanel(quote, d, container, setStatus, st) {
       const reason = (form._reason.value || '').trim();
       if (!reason) {
         setStatus('error', 'El motivo de rechazo es obligatorio.');
-        form._reason.focus();
+        form._reason.focus({ preventScroll: true });
         return;
       }
       body = {
