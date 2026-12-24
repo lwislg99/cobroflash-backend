@@ -163,7 +163,14 @@ export type AuditAction =
   // (ids de TeamMember); `teamMemberId` = quien lo pasa. Fire-safe: el pase ya está guardado y no se deshace si
   // el apunte falla. El jefe lo lee en el Historial de la ficha (T8). La regla 5 se levanta para ESTA y ninguna más.
   // APROBADO · SCRUM-2008 comentario 23685
-  | 'trabajo_pasado';
+  | 'trabajo_pasado'
+  // SCRUM-2185 · al volver a importar una tarifa, los precios que la persona marcó. Una fila por bloque, DENTRO de la
+  // transacción que los cambia (`recordAuditOrThrow` con la `tx`): `meta: { huella, precioEs, lote, cambios: [{ id,
+  // antes, despues }] }`, con precio y coste y sin nombres. De ahí sale el deshacer, que deja la suya. La regla 5 se
+  // levanta para ESTAS DOS y ninguna más.
+  // APROBADO · SCRUM-1656 comentario 24451
+  | 'precios_actualizados'
+  | 'precios_deshechos';
 
 /**
  * Las que EXIGEN constancia: si no se pueden registrar, la acción NO ocurre.

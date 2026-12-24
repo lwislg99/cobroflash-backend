@@ -9,6 +9,7 @@ import { prisma } from '../../../../core/db/prisma';
 import { createProduct, normalizeSearch } from '../../../products/domain/products.service';
 import { normalizarCabecera } from '../importarClientes.service';
 import { decimalDeLaColumna, leerImporte, type SignoDecimal } from './importeEs';
+import type { PrecioEs } from './compararPrecios';
 import type { Duda, Ficha } from './motor';
 
 const ROLES = ['nombre', 'descripcion', 'precio', 'precio_con_iva', 'coste', 'referencia', 'ref_proveedor', 'unidad', 'activo'] as const;
@@ -21,7 +22,7 @@ export type ProductoImportable = {
 export type OpcionesDeTarifa = { iva: number | null; decimal: SignoDecimal | null };
 
 /** Lo que cabe en la columna (`Decimal(12,2)`). */
-const IMPORTE_MAXIMO = 9_999_999_999.99;
+export const IMPORTE_MAXIMO = 9_999_999_999.99;
 /** Los mismos largos que el alta a mano (`textoOpcional` en `products.routes.ts`). */
 const LARGO = { referencia: 60, ref_proveedor: 60, unidad: 40 } as const;
 // SCRUM-2096 · «Sí» y «No» dicen lo que dice el TÍTULO de la columna; la palabra del estado, lo que dice ella.
@@ -43,7 +44,28 @@ function activoDe(valor: string, alReves: boolean): boolean | null {
 
 const sinIva = (conIva: number, iva: number): number => Math.round((conIva / (1 + iva)) * 100) / 100;
 
-export function fichaDeProductos({ iva, decimal }: OpcionesDeTarifa): Ficha<RolProducto, ProductoImportable> {
+/** El signo decimal de la tarifa. El fichero entero se escribe igual: el coste ayuda a entender el precio, y al revés. */
+export const signoDeLaTarifa = (columna: (rol: RolProducto) => string[], decimal: SignoDecimal | null): SignoDecimal | null =>
+  decimal ?? decimalDeLaColumna([...columna('precio'), ...columna('precio_con_iva'), ...columna('coste')]);
+
+/** El precio de una fila, sin IVA, o por qué no se puede saber. Lo usan el alta y la actualización (SCRUM-2185). */
+export function leerPrecio(
+  celda: (rol: RolProducto) => string, signo: SignoDecimal | null, { iva }: OpcionesDeTarifa, dudas: Duda[],
+): { precio: number } | { motivo: string } {
+  const conIva = celda('precio_con_iva');
+  const precio = conIva || celda('precio');
+  const leido = leerImporte(precio, signo);
+  // SCRUM-2050e · La pantalla pregunta por ESTE valor: va tal cual.
+  if (!leido.ok && leido.motivo === 'dudoso') dudas.push({ motivo: 'precio_dudoso', valor: precio });
+  if (!leido.ok) return { motivo: leido.motivo === 'vacio' ? 'sin_precio' : `precio_${leido.motivo}` };
+  if (conIva && iva === null) return { motivo: 'falta_el_iva' };
+  const price = conIva && iva !== null ? sinIva(leido.valor, iva) : leido.valor;
+  if (price <= 0) return { motivo: 'precio_cero_o_negativo' };
+  if (price > IMPORTE_MAXIMO) return { motivo: 'precio_demasiado_grande' };
+  return { precio: price };
+}
+
+export function fichaDeProductos(opciones: OpcionesDeTarifa): Ficha<RolProducto, ProductoImportable> {
   return {
     roles: ROLES,
     titulos: {
@@ -72,8 +94,7 @@ export function fichaDeProductos({ iva, decimal }: OpcionesDeTarifa): Ficha<RolP
     alReves: (t) => AL_REVES.includes(t),
     lector: (columna, titulo) => {
       const alReves = AL_REVES.includes(titulo('activo'));
-      // El fichero entero se escribe igual: el coste ayuda a entender el precio, y al revés.
-      const signo = decimal ?? decimalDeLaColumna([...columna('precio'), ...columna('precio_con_iva'), ...columna('coste')]);
+      const signo = signoDeLaTarifa(columna, opciones.decimal);
       return (celda) => {
         const dudas: Duda[] = [];
         const no = (motivo: string) => ({ motivo, dudas });
@@ -87,16 +108,9 @@ export function fichaDeProductos({ iva, decimal }: OpcionesDeTarifa): Ficha<RolP
         const name = celda('nombre');
         if (normalizarCabecera(name) === '') return no('sin_nombre');
 
-        const conIva = celda('precio_con_iva');
-        const precio = conIva || celda('precio');
-        const leido = leerImporte(precio, signo);
-        // SCRUM-2050e · La pantalla pregunta por ESTE valor: va tal cual.
-        if (!leido.ok && leido.motivo === 'dudoso') dudas.push({ motivo: 'precio_dudoso', valor: precio });
-        if (!leido.ok) return no(leido.motivo === 'vacio' ? 'sin_precio' : `precio_${leido.motivo}`);
-        if (conIva && iva === null) return no('falta_el_iva');
-        const price = conIva && iva !== null ? sinIva(leido.valor, iva) : leido.valor;
-        if (price <= 0) return no('precio_cero_o_negativo');
-        if (price > IMPORTE_MAXIMO) return no('precio_demasiado_grande');
+        const leido = leerPrecio(celda, signo, opciones, dudas);
+        if ('motivo' in leido) return no(leido.motivo);
+        const price = leido.precio;
 
         let cost: number | null = null;
         const c = leerImporte(celda('coste'), signo);
@@ -127,10 +141,16 @@ export function fichaDeProductos({ iva, decimal }: OpcionesDeTarifa): Ficha<RolP
  * El alta de UN producto importado, por `createProduct` (el alta de siempre). Si el nombre ya está, se
  * SALTA y se dice: lo que la persona tiene en su catálogo no se pisa. El índice único
  * (`merchant_id`, `name_search`) cierra la carrera de dos importaciones a la vez.
+ *
+ * SCRUM-2185 · Si la persona ha dicho que el precio del archivo es lo que PAGA, uno nuevo no entra: no tiene precio
+ * de venta, y guardarlo con el de compra lo pondría en cada presupuesto (SCRUM-1656 c.24451).
  */
-export async function altaDeProducto(merchantId: number, p: ProductoImportable): Promise<'creada' | 'ya_existe'> {
+export async function altaDeProducto(
+  merchantId: number, p: ProductoImportable, precioEs: PrecioEs | null = null,
+): Promise<'creada' | 'ya_existe' | 'sin_precio'> {
   const existe = await prisma.product.findFirst({ where: { merchantId, nameSearch: normalizeSearch(p.name) }, select: { id: true } });
   if (existe) return 'ya_existe';
+  if (precioEs === 'coste') return 'sin_precio';
   try {
     await createProduct(merchantId, p);
     return 'creada';

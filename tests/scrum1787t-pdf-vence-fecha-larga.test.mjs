@@ -156,6 +156,7 @@ async function venceEnLaPagina(dueDate) {
     id: R_PRISMA, filename: R_PRISMA, loaded: true,
     exports: { prisma: {
       charge: { findUnique: async ({ where }) => (where.receiptToken === cobro.receiptToken ? cobro : null) },
+      quote: { findFirst: async () => null }, // SCRUM-2191: la página pregunta por el presupuesto del cobro
       invoice: { findFirst: async ({ where }) => (casa(factura, where) ? factura : null) },
     } },
   };

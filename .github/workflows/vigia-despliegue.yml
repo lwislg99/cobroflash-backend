@@ -171,6 +171,8 @@ jobs:
           # fabricada, y el vigía la lee en vez de `yaqu.app/version` (y lo dice en su salida).
           # Es lo ÚNICO que cambia en este paso: el guion de abajo no sabe que es un simulacro.
           VIGIA_URL: ${{ steps.simulacro.outputs.url }}
+          # SCRUM-2073b · solo para fechar cuándo se movió `publicado`; sin esa rama no se usa.
+          GH_TOKEN: ${{ github.token }}
         run: |
           # SCRUM-1123 · `set +e` a propósito: el paso sigue saliendo con el MISMO código (abajo
           # se hace `exit "$codigo"`, el job sigue en rojo igual que siempre), pero primero se
