@@ -409,11 +409,11 @@ router.get('/', async (req: any, res) => {
 // que abrir los partes uno a uno para descubrir cuál está firmado y sin precios.
 router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) => {
   try {
-    const partes = await conSuAlbaran(req, await prisma.parteTrabajo.findMany({
+    const partes = await prisma.parteTrabajo.findMany({
       where: { merchantId: req.merchantId, estado: 'firmado' },
       orderBy: [{ firmadoAt: 'desc' }, { id: 'desc' }],
       take: 200,
-    }));
+    });
     // SCRUM-1691 · la fila trae el cliente, como al abrir el parte (`findParte`): sin esto llegaba `null`
     // y la pantalla pintaba «—».
     const nombres = await nombresDeClientes(req.merchantId, partes.map((p) => p.customerId));
@@ -423,6 +423,8 @@ router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) =>
     }));
     // SCRUM-2143 · el que ya está en un albarán no está pendiente: su precio se pone allí (SCRUM-1695). Sin red a
     // propósito: si los albaranes no se pueden leer, la lista falla entera y la pantalla lo dice.
+    // SCRUM-2145 · es la ÚNICA lectura: la de `conSuAlbaran` sobraba (y se traga el error). Los que quedan no
+    // están en ningún albarán, así que el candado de sus precios es el mismo sin la marca.
     const sinPrecios = vistos.filter((p) => p.sinValorar);
     const enAlbaran = await partesEnAlbaran(prisma, req.merchantId, sinPrecios.map((p) => p.id));
     const pendientes = sinPrecios.filter((p) => !enAlbaran.has(p.id));
