@@ -1,0 +1,228 @@
+{
+ "768": {
+  "servidas": [
+   2,
+   2
+  ],
+  "abortadas": [
+   1,
+   1
+  ],
+  "errores": []
+ },
+ "1024": {
+  "servidas": [
+   2,
+   2
+  ],
+  "abortadas": [
+   1,
+   1
+  ],
+  "errores": []
+ },
+ "cuando": "2026-12-24T10:04:15.178Z",
+ "filas": [
+  {
+   "ancho": 768,
+   "estado": "sin-firmar-vacio",
+   "elementos": 157,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 5,
+   "cspDespues": 0,
+   "cspParteAntes": 5,
+   "cspParteDespues": 0,
+   "restoDespues": {},
+   "styleEnLinea": "25 → 20"
+  },
+  {
+   "ancho": 768,
+   "estado": "sin-firmar-lineas",
+   "elementos": 170,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 5,
+   "cspDespues": 2,
+   "cspParteAntes": 5,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "29 → 26"
+  },
+  {
+   "ancho": 768,
+   "estado": "sin-firmar-dictado",
+   "elementos": 193,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 23,
+   "cspDespues": 2,
+   "cspParteAntes": 23,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "49 → 34"
+  },
+  {
+   "ancho": 768,
+   "estado": "sin-firmar-dictado-vacio",
+   "elementos": 171,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 6,
+   "cspDespues": 2,
+   "cspParteAntes": 6,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "30 → 26"
+  },
+  {
+   "ancho": 768,
+   "estado": "firmandose",
+   "elementos": 170,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 11,
+   "cspDespues": 8,
+   "cspParteAntes": 5,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2,
+    "style-src-attr signaturePad.js": 6
+   },
+   "styleEnLinea": "29 → 26"
+  },
+  {
+   "ancho": 768,
+   "estado": "firmado",
+   "elementos": 117,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 6,
+   "cspDespues": 0,
+   "cspParteAntes": 6,
+   "cspParteDespues": 0,
+   "restoDespues": {},
+   "styleEnLinea": "9 → 3"
+  },
+  {
+   "ancho": 768,
+   "estado": "firmado-sin-lineas",
+   "elementos": 114,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 7,
+   "cspDespues": 0,
+   "cspParteAntes": 7,
+   "cspParteDespues": 0,
+   "restoDespues": {},
+   "styleEnLinea": "10 → 3"
+  },
+  {
+   "ancho": 1024,
+   "estado": "sin-firmar-vacio",
+   "elementos": 157,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 5,
+   "cspDespues": 0,
+   "cspParteAntes": 5,
+   "cspParteDespues": 0,
+   "restoDespues": {},
+   "styleEnLinea": "25 → 20"
+  },
+  {
+   "ancho": 1024,
+   "estado": "sin-firmar-lineas",
+   "elementos": 170,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 5,
+   "cspDespues": 2,
+   "cspParteAntes": 5,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "29 → 26"
+  },
+  {
+   "ancho": 1024,
+   "estado": "sin-firmar-dictado",
+   "elementos": 193,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 23,
+   "cspDespues": 2,
+   "cspParteAntes": 23,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "49 → 34"
+  },
+  {
+   "ancho": 1024,
+   "estado": "sin-firmar-dictado-vacio",
+   "elementos": 171,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 6,
+   "cspDespues": 2,
+   "cspParteAntes": 6,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "30 → 26"
+  },
+  {
+   "ancho": 1024,
+   "estado": "firmandose",
+   "elementos": 170,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 11,
+   "cspDespues": 8,
+   "cspParteAntes": 5,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2,
+    "style-src-attr signaturePad.js": 6
+   },
+   "styleEnLinea": "29 → 26"
+  },
+  {
+   "ancho": 1024,
+   "estado": "firmado",
+   "elementos": 117,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 6,
+   "cspDespues": 0,
+   "cspParteAntes": 6,
+   "cspParteDespues": 0,
+   "restoDespues": {},
+   "styleEnLinea": "9 → 3"
+  },
+  {
+   "ancho": 1024,
+   "estado": "firmado-sin-lineas",
+   "elementos": 114,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 7,
+   "cspDespues": 0,
+   "cspParteAntes": 7,
+   "cspParteDespues": 0,
+   "restoDespues": {},
+   "styleEnLinea": "10 → 3"
+  }
+ ],
+ "diferencias": []
+}

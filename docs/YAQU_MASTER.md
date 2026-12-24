@@ -323,7 +323,7 @@ Tabla `WhatsAppMessage {id, merchantId, customerId?, type, templateName?, waMess
 Error Meta → 200 `ok:false` con motivo legible (hecho). Acciones SIEMPRE ofrecidas: **Copiar enlace** · **Enviar por email** · **Reintentar**. 131026 (sin WhatsApp) → "copia el enlace y mándaselo por SMS o llámale". Nunca fallo silencioso: cron que falla un envío lo registra y aparece en BO.
 
 ## J6. Anti-spam (política dura) `F1-doc`
-Máx 1 recordatorio/presupuesto y 2/factura (7/14d) · mantenimientos solo con aprobación del pro y máx 1 propuesta/cliente/90d · cero Marketing, cero no-transaccional · automatismos 09:00-21:00 hora del merchant · tope duro 3 mensajes-iniciados-por-negocio/cliente/día (guard `F2-early`). Violar esto = ban del número = producto muerto.
+Máx 1 recordatorio/presupuesto y 2/factura (7/14d) · mantenimientos solo con aprobación del pro y máx 1 propuesta/cliente/90d · cero Marketing, cero no-transaccional · automatismos 09:00-21:00 hora del merchant · tope duro 3 mensajes-iniciados-por-negocio/cliente/día (guard `F2-early`). **«Voy de camino»** (SCRUM-975): solo cuando el profesional lo pulsa, nunca automático; máx 1 por trabajo y día; cuenta en el tope de 3 por cliente/día y respeta la baja del cliente *(24-dic-2026, fundador)*. Violar esto = ban del número = producto muerto.
 
 ## J7. Catálogo técnico `F1-build`
 `src/integrations/whatsapp/templates.ts`: un builder por plantilla `{name, lang, buildBodyVars(ctx), buildButtonParam(ctx), expectedVarCount}` + validación de nº de vars ANTES de llamar a Meta (evita #132000); call-sites migran a builders. Test `tests/whatsapp-templates.test.mjs` compara contra `docs/WHATSAPP_TEMPLATES.md`.

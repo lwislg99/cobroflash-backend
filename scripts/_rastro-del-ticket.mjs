@@ -119,12 +119,14 @@ export function motivosParaNoFiarse(resumen) {
  *   el espacio de refs y se mueve sin que tú hagas nada (R10)—; `false` en la tanda, que no puede
  *   depender de la red, y entonces se declara que se mide contra el último `fetch`.
  *
+ * @param {object}  o.inst  la foto de `instantanea()` si quien llama ya la sacó (SCRUM-774c): dos fotos en
+ *   un mismo informe son dos árboles. Con ella, `traer` no se usa.
+ *
  * Devuelve `{ inst, porTicket, resumen, suelo }`. `porTicket` es `Map<numero, { rastro, ramas }>`,
  * y `ramas` lleva por cada una su clase y su `adelanto` (commits que tiene fuera del sha medido:
  * el TAMAÑO del trabajo vivo, que es lo que distingue una rama abandonada de una entrega entera).
  */
-export function rastroDeLosTickets({ raiz = process.cwd(), traer = true } = {}) {
-  const inst = instantanea({ raiz, traer });
+export function rastroDeLosTickets({ raiz = process.cwd(), traer = true, inst = instantanea({ raiz, traer }) } = {}) {
   // 🔴 `incapaz` —y no un `sha` a `null` mirado de reojo— es como SCRUM-753 declara que no ha
   // podido resolver `origin/main`. Sin sha no hay contra qué medir alcanzabilidad, y seguir
   // devolvería «ninguna rama viva», que es la mentira cómoda: la que dice que no queda nada fuera.

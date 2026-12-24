@@ -179,3 +179,63 @@ cuenta también la fila de títulos: es de S1.
 | El repetido sale una vez | `tests/scrum2185b-pantalla-actualizar-precios.test.mjs`, caso SCRUM-2185c |
 | El recuento cuenta solo productos | NO HECHO → S1 |
 | Visto en yaqu.app | NO HECHO → al servirse, S3 |
+
+# SCRUM-2185d · Cuatro mutaciones que el meta-guard no podía juzgar, juzgadas sin base
+
+**Medido contra:** `origin/main` = `23fa5f7869b8e2350e44bc77927b27ff8ecd71a4` · 2026-12-24T05:01:18Z
+
+A9: sin fallo que generalice — la primera versión de la prueba nueva esperaba la clave en `null` y la supresión la deja tapada con su texto; se vio al correrla, antes del commit.
+
+Mutaciones: catálogo → `tests/scrum2185-actualizar-precios-en-base.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2151b-conexiones-en-base.test.mjs`
+
+El meta-guard corre sin Postgres (SCRUM-812). Las tres mutaciones de `actualizarPrecios.ts` y la de `supresionMerchant.service.ts`
+estaban declaradas sobre casos que piden `LIBRO_PG_URL`: allí se saltan y las cuatro salían CIEGAS (comentario 24721, run 51506174005).
+
+Cada mutación sigue declarada, con el mismo texto, y muere ahora en un caso «sin base» del mismo fichero. El doble en memoria
+filtra por TODO lo que pide el `where` y deshace si la transacción falla; si no hiciera las dos cosas, la mutación no se vería.
+Los casos contra Postgres no se tocan y siguen en el check obligatorio. No cambia nada de `src/`.
+
+**Límite.** El doble compara el importe como texto («10.00»), que es como lo manda el código. Que Postgres lo compare igual con
+un `Decimal` lo mira el caso contra la base, no éste.
+
+| aceptación | dónde se ve |
+|---|---|
+| Cada mutación muere en un test que corre sin base | los cuatro casos «sin base» de los dos ficheros de arriba |
+| No se quita ninguna declaración sin sustituto | 3 y 3 declaraciones, las mismas que en `main`; solo cambia `cae` en cuatro |
+
+# SCRUM-2185e · El recuento de una tarifa no cuenta la fila de títulos
+
+**Medido contra:** `origin/main` = `c560a8d5783f8f25631a1210b6ee0e5e29cf3d6c` · 2026-12-24T05:12:42Z
+
+A9: comprobación → `tests/scrum2050-importar-tarifa.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2050-importar-tarifa.test.mjs`
+Mutaciones: catálogo → `tests/scrum2185b-pantalla-actualizar-precios.test.mjs`
+
+**Skill UI:** no cargada · solo cambia un número que ya se enseñaba; ni texto, ni estilo, ni componente nuevos
+
+Es el punto 1 de SCRUM-2185c: «Entraron 8 filas» con 7 productos en el archivo (S3, comentario 24556). La fila de títulos
+(o las dos, si van en dos filas) sigue en `filas` con su motivo, pero ya no suma en «Entraron» ni en «ignoradas»: ni en la
+vista previa, ni en el resultado, ni en el apunte de la importación. Vale para productos y para proveedores, que comparten motor.
+
+- La pantalla rehacía el recuento por su cuenta y sacaba de él el tope de «Fila de los títulos». Las dos cosas van aquí: sin
+  la segunda, en un archivo corto no se podría elegir la última fila.
+- Cambian de cifra las pruebas que fijaban la cuenta de antes (una menos en «entrada» y en «ignoradas»). Siguen exigiendo la
+  cifra exacta.
+- **No cambia:** la importación de clientes tiene su propio motor y sigue contando su fila de títulos. La lista de motivos del
+  resultado sigue diciendo la fila de títulos aparte.
+
+| aceptación | dónde se ve |
+|---|---|
+| El recuento cuenta solo productos | `tests/scrum2050-importar-tarifa.test.mjs`, caso SCRUM-2185e |
+| La vista previa y el resultado dicen lo mismo | `tests/scrum2185b-pantalla-actualizar-precios.test.mjs`, caso ② |
+| Visto en yaqu.app | NO HECHO → al servirse, S3 |
+
+**Permiso para cambiar esas cuatro pruebas y subirlo:** escrito por el fundador en la ventana del orquestador,
+2026-12-24T12:34:17Z, uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`: «sí a las siete: la consultoría con sus vigilantes, las tres
+huellas de Hacienda en pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total
+del correo, con sus pruebas». Repetido suelto después: «sí, sube el recuento del importador y cambia esas cuatro pruebas».
+Alcance (tarjeta `recuento-importar-24dic`): las cifras de `scrum2050-importar-proveedores`, `scrum2050-importar-tarifa`,
+`scrum2050d-pantalla-importador` y `scrum2185b-pantalla-actualizar-precios`. Ninguna otra prueba existente cambia.

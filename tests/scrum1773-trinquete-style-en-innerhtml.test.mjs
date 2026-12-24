@@ -114,7 +114,7 @@ const RECETA = 'RECETA (SCRUM-1756 c.22127): la regla va como CLASE en el bloque
 // ── lo congelado ───────────────────────────────────────────────────────────────────────────────
 // Una línea por fichero y UN número por línea (scrum710b). Un fichero que no está aquí vale 0.
 export const CONGELADA_STYLE = {
-  'public/dashboard/js/aiQuoteAssistant.js': 19,
+  'public/dashboard/js/aiQuoteAssistant.js': 11,
   'public/dashboard/js/albaranDetailView.js': 1,
   'public/dashboard/js/api.js': 10,
   'public/dashboard/js/app.js': 2,
@@ -123,10 +123,8 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/exportView.js': 32,
   'public/dashboard/js/facturasRecibidasView.js': 4,
   'public/dashboard/js/globalSearch.js': 14,
-  'public/dashboard/js/homeView.js': 108,
   'public/dashboard/js/jobDetailView.js': 18,
   'public/dashboard/js/jobNuevoModal.js': 7,
-  'public/dashboard/js/parteDetailView.js': 19,
   'public/dashboard/js/parteOficinaView.js': 11,
   'public/dashboard/js/productsView.js': 21,
   'public/dashboard/js/providersView.js': 10,
@@ -136,13 +134,11 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/quotesListView.js': 3,
   'public/dashboard/js/quotesView.js': 13,
   'public/dashboard/js/reportsView.js': 161,
-  'public/dashboard/js/signaturePad.js': 5,
   'public/dashboard/js/templatesView.js': 9,
 };
 export const CONGELADA_ON = {
   'public/dashboard/js/expensesView.js': 1,
   'public/dashboard/js/globalSearch.js': 2,
-  'public/dashboard/js/homeView.js': 1,
   'public/dashboard/js/quotesDetailView.js': 1,
   'public/dashboard/js/templatesView.js': 1,
 };
@@ -161,6 +157,18 @@ export const HISTORIAL = [
   { fecha: '2026-12-21', ticket: 'SCRUM-2125', sha: '7c659f3dfc1c797292fe4b90848609278dab6dc2', style: 562, on: 6 },
   // S1 · globalSearch.js 19 → 14: las filas de presupuesto y de factura salen de una sola pieza, `fila`.
   { fecha: '2026-12-23', ticket: 'SCRUM-2027', sha: 'c3488b3da5bcbd266fcff09e5bcc029534f64f94', style: 557, on: 6 },
+  // aiQuoteAssistant.js 19 → 11: se retira entero el modal «Mensaje WhatsApp con IA», que nunca tuvo botón.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1182', sha: '1223511b4719bef0e345ec744604ab5d352cf972', style: 549, on: 6 },
+  // S4 · parteDetailView.js 19 → 2: los estilos en línea de la ficha del parte pasan a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'd3c56dfb62ab5310e35eb0f7b4cbb2cff1e0986b', style: 532, on: 6 },
+  // S2 · signaturePad.js 5 → 0: lo que el recuadro de firma metía en línea pasa a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '7587d8976e5578031c7c44619ad0f05cb5661ccc', style: 527, on: 6 },
+  // S2 · homeView.js 108 → 1 y su único on*= → 0: el Inicio pasa a styles.css, con los mismos valores. Queda un ancho calculado en marcha.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'c3b199299ed0311f7397d5e8e09cadefba35d928', style: 420, on: 5 },
+  // S2 · homeView.js 1 → 0: la barra de «Top servicios» pasa a un SVG y su ancho deja de ir en un estilo.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'c3b199299ed0311f7397d5e8e09cadefba35d928', style: 419, on: 5 },
+  // S4 · parteDetailView.js 2 → 0: el aviso «No salía en lo dictado» pasa a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '3a53d0bf0759fa20dd4c31d32a105387f10bcacc', style: 417, on: 5 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };

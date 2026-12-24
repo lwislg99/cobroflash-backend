@@ -71,7 +71,7 @@ async function pedir(modulo, montaje, url, m) {
   };
   poner(R_PRISMA, { prisma: {
     charge: { findUnique: async () => ch, update: async () => ch },
-    invoice: { findFirst: async () => null, findUnique: async () => null },
+    invoice: { findMany: async () => [], findFirst: async () => null, findUnique: async () => null }, // SCRUM-2190d: sin rectificativas
     quote: { findFirst: async () => null },
     event: { create: async () => ({ id: 1 }) },
   } });

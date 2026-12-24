@@ -50,6 +50,7 @@ const SHELL = [
   '/dashboard/js/jobAgendar.js', // SCRUM-823: agendar, compartido por la lista y el detalle
   '/dashboard/js/semaforoFiscal.js',
   '/dashboard/js/homeView.js',
+  '/dashboard/js/plantillaConOpciones.js', // SCRUM-1545d
   '/dashboard/js/onboardingView.js',
   '/dashboard/js/plansView.js',
   '/dashboard/js/nifEspanol.js', // SCRUM-575
@@ -75,6 +76,7 @@ const SHELL = [
   '/dashboard/js/textoDelDocumento.js', // SCRUM-593 (DOC-03)
   '/dashboard/js/cuerpoDelDocumentoSuelto.js', // SCRUM-600 (DOC-10)
   '/dashboard/js/buscadorDeClientes.js', // SCRUM-713
+  '/dashboard/js/clienteContado.js', // SCRUM-1769c
   '/dashboard/js/quotesView.js',
   '/dashboard/js/quotesDetailView.js',
   '/dashboard/js/switchTipoArticulo.js', // SCRUM-609 (CAT-01)
@@ -158,6 +160,7 @@ const SHELL = [
   // SCRUM-918 · lo usa `app.js` justo cuando NO hay red: si hubiera que ir a buscarlo, no estaría.
   '/dashboard/js/arranqueSinCobertura.js',
   '/dashboard/js/app.js',
+  '/dashboard/js/registroServiceWorker.js', // SCRUM-1637f · lo que iba en línea al final de index.html
 ];
 
 self.addEventListener('install', (event) => {

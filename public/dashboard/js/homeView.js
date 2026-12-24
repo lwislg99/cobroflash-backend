@@ -81,7 +81,7 @@ async function renderHomeView(container) {
   container.innerHTML = `
     <div>
       <!-- Saludo (foco + calidez) + A6.7 Personalizar -->
-      <header class="home-greeting" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <header class="home-greeting">
         <div>
           <h2 class="home-greeting-titulo">${greet}${firstName ? ', ' + esc(firstName) : ''}</h2>
           <p>${veNegocio ? 'Esto es lo que pasa hoy en tu negocio.' : 'Esto es lo que tienes hoy.'}</p>
@@ -159,9 +159,9 @@ async function renderHomeView(container) {
       <div data-home-block="kpis">
         <div class="home-section-label">Resumen</div>
         <div class="kpi-grid" id="kpi-grid">
-          <div class="kpi-card"><div class="kpi-label skeleton" style="height:14px;width:60%">&nbsp;</div></div>
-          <div class="kpi-card"><div class="kpi-label skeleton" style="height:14px;width:60%">&nbsp;</div></div>
-          <div class="kpi-card"><div class="kpi-label skeleton" style="height:14px;width:60%">&nbsp;</div></div>
+          <div class="kpi-card"><div class="kpi-label skeleton">&nbsp;</div></div>
+          <div class="kpi-card"><div class="kpi-label skeleton">&nbsp;</div></div>
+          <div class="kpi-card"><div class="kpi-label skeleton">&nbsp;</div></div>
         </div>
       </div>
 
@@ -169,23 +169,23 @@ async function renderHomeView(container) {
       <div id="week-summary" data-home-block="week"></div>
 
       <div data-home-block="activity">
-        <div style="font-size:13px;font-weight:600;color:#6b756f;margin:8px 0 8px;text-transform:uppercase;letter-spacing:.04em">
+        <div class="home-titulo-bloque">
           ${veNegocio ? 'Actividad reciente' : 'Tus presupuestos recientes'}
         </div>
         <div class="activity-feed" id="activity-feed">
-          <div class="activity-item"><div style="display:flex;align-items:center;gap:10px;width:100%"><span class="skeleton" style="width:32px;height:32px;border-radius:50%"></span><span class="skeleton" style="height:12px;width:40%"></span></div></div>
-          <div class="activity-item"><div style="display:flex;align-items:center;gap:10px;width:100%"><span class="skeleton" style="width:32px;height:32px;border-radius:50%"></span><span class="skeleton" style="height:12px;width:55%"></span></div></div>
+          <div class="activity-item"><div class="home-esqueleto-fila"><span class="skeleton"></span><span class="skeleton"></span></div></div>
+          <div class="activity-item"><div class="home-esqueleto-fila"><span class="skeleton"></span><span class="skeleton"></span></div></div>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:24px" id="top-grids" data-home-block="tops">
+      <div id="top-grids" data-home-block="tops">
         <div class="top-widget-card">
           <div class="top-widget-title">Top clientes</div>
-          <div id="top-customers"><div style="color:var(--neutral-500);font-size:13px">Sin datos aún</div></div>
+          <div id="top-customers"><div class="home-sin-datos">Sin datos aún</div></div>
         </div>
         <div class="top-widget-card">
           <div class="top-widget-title">Top servicios</div>
-          <div id="top-services"><div style="color:var(--neutral-500);font-size:13px">Sin datos aún</div></div>
+          <div id="top-services"><div class="home-sin-datos">Sin datos aún</div></div>
         </div>
       </div>
 
@@ -419,17 +419,17 @@ async function renderBotHandoffs() {
   card.id = 'bot-handoffs-card';
   card.style.cssText = 'background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #f59e0b;border-radius:14px;padding:14px 16px;margin-bottom:16px';
   card.innerHTML = `
-    <div style="font-weight:700;font-size:14px;color:#92400e;margin-bottom:8px">🔔 Te esperan en WhatsApp</div>
-    <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="home-espera-titulo">🔔 Te esperan en WhatsApp</div>
+    <div class="home-espera-lista">
       ${items.map((h) => `
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--ink)">
-          <span style="flex:1;min-width:0"><strong>${esc(h.name || '+' + h.phone)}</strong>
-            <span style="color:var(--muted)"> · ${ago(h.since)} · ${CONTEXT_LABEL[h.context] || 'estaba en el menú'}</span></span>
-          <a class="btn-primary btn-sm" style="text-decoration:none;flex-shrink:0" target="_blank" rel="noopener"
+        <div class="home-espera-fila">
+          <span class="home-espera-quien"><strong>${esc(h.name || '+' + h.phone)}</strong>
+            <span class="home-espera-cuando"> · ${ago(h.since)} · ${CONTEXT_LABEL[h.context] || 'estaba en el menú'}</span></span>
+          <a class="btn-primary btn-sm" target="_blank" rel="noopener"
              href="https://wa.me/${esc(h.phone)}">Responder →</a>
         </div>`).join('')}
     </div>
-    <div style="font-size:12px;color:#92400e;margin-top:8px">El asistente está en silencio con ellos hasta que les escribas (24 h).</div>
+    <div class="home-espera-nota">El asistente está en silencio con ellos hasta que les escribas (24 h).</div>
   `;
   hero.parentNode.insertBefore(card, hero);
 }
@@ -496,12 +496,12 @@ async function pintarResumenTrimestreEnHome() {
   // ✅ Texto FIRMADO por el fundador (regla 39; SCRUM-1075, comentario de firma 25-sep-2026).
   // `aria-label="Cerrar"` no es texto nuevo: es el literal que ya usan invoiceDetailView/modalHeader.
   caja.innerHTML = `
-    <div class="alert info" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+    <div class="alert info">
       <div>
         <strong>Tu resumen del trimestre ya está listo</strong>
-        <div style="font-size:12.5px;margin-top:2px">Con los números del trimestre pasado, para llevárselo a tu asesor.</div>
+        <div class="home-resumen-nota">Con los números del trimestre pasado, para llevárselo a tu asesor.</div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+      <div class="home-resumen-botones">
         <button class="btn-primary btn-sm" id="btn-ver-resumen-trimestre">Ver resumen</button>
         <button class="btn-ghost btn-sm" id="btn-cerrar-resumen-trimestre" aria-label="Cerrar">✕</button>
       </div>
@@ -614,27 +614,27 @@ function renderSetupChecklist(merchant, data) {
   const checklist = Object.assign(document.createElement('div'), { className: 'home-checklist' }); // SCRUM-1158c: enganche de su regla de 44 px
   checklist.style.cssText = 'background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1px solid #bbf7d0;border-radius:14px;padding:16px 18px;margin-bottom:20px;grid-column:1/-1';
   checklist.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div class="home-checklist-cabecera">
       <div>
-        <div class="con-icono con-icono--ajustes" style="font-weight:700;font-size:14px;color:#166534">Completa tu configuración</div>
-        <div style="font-size:12px;color:#4d7c0f;margin-top:2px">${incomplete.length} paso${incomplete.length!==1?'s':''} restante${incomplete.length!==1?'s':''}</div>
+        <div class="con-icono con-icono--ajustes home-checklist-titulo">Completa tu configuración</div>
+        <div class="home-checklist-restan">${incomplete.length} paso${incomplete.length!==1?'s':''} restante${incomplete.length!==1?'s':''}</div>
       </div>
-      <div style="background:#dcfce7;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;color:#166534">${pasos.filter(s=>s.done).length}/${pasos.length}</div>
+      <div class="home-checklist-cuenta">${pasos.filter(s=>s.done).length}/${pasos.length}</div>
     </div>
-    <div style="display:flex;flex-direction:column;gap:6px">
+    <div class="home-checklist-pasos">
       ${pasos.map(s => `
-        <div style="display:flex;align-items:center;gap:10px;font-size:13px;${s.done?'opacity:.5':''}">
-          <span style="width:18px;height:18px;border-radius:50%;border:2px solid ${s.done?'#16a34a':'#86efac'};background:${s.done?'#16a34a':'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0">
-            ${s.done?'<span style="color:#fff;font-size:10px">✓</span>':''}
+        <div class="home-checklist-paso${s.done?' is-hecho':''}">
+          <span class="home-checklist-marca">
+            ${s.done?'<span>✓</span>':''}
           </span>
-          <span style="flex:1;color:${s.done?'#166534':'#333c37'};${s.done?'text-decoration:line-through':''}">${s.label}${s.hint?` <span style="color:#949b92;font-size:11.5px">· ${s.hint}</span>`:''}
+          <span class="home-checklist-texto">${s.label}${s.hint?` <span class="home-checklist-nota">· ${s.hint}</span>`:''}
           </span>
-          ${!s.done?`<button class="btn-ghost btn-sm" onclick="window.renderAppView&&renderAppView('${s.action}')" style="font-size:11.5px;padding:3px 8px;border:1px solid #86efac;color:#166534">Ir →</button>`:''}
+          ${!s.done?`<button class="btn-ghost btn-sm" data-ir="${s.action}">Ir →</button>`:''}
         </div>
       `).join('')}
     </div>
   `;
-
+  checklist.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => window.renderAppView && renderAppView(b.dataset.ir)));
   // SCRUM-1762c · al FINAL del Inicio (su ranura), no antes del grid de KPIs. La condición de arriba
   // (`.kpi-grid` presente = Inicio del admin) no cambia: al operario no se le pinta, como antes.
   const ranura = document.getElementById('home-configuracion');
@@ -721,21 +721,21 @@ function renderKpis(data) {
 // (Regla del Importe) y el color semántico vive en la etiqueta, no en la cifra.
 function profitChip(value) {
   const positive = value >= 0;
-  const fg = positive ? '#15803d' : '#b91c1c';
-  const bg = positive ? 'rgba(22,163,74,.10)' : 'rgba(220,38,38,.10)';
+  // SCRUM-1637e · los dos colores van en styles.css (`.home-chip-beneficio`), no en línea: la política de
+  // seguridad estricta no pinta un estilo metido por `innerHTML`.
   const label = positive ? 'En positivo' : 'En pérdida';
-  return `<span style="display:inline-block;font-size:10.5px;font-weight:700;color:${fg};background:${bg};border-radius:var(--radius-full);padding:1px 7px;margin-right:6px">${label}</span>`;
+  return `<span class="home-chip-beneficio${positive ? '' : ' is-perdida'}">${label}</span>`;
 }
 
 function trendChip(current, prev) {
   if (prev == null) return '';
   const diff = current - prev;
-  if (diff === 0) return `<span style="font-size:11px;color:#6b756f">→ igual</span>`;
+  if (diff === 0) return `<span class="home-tendencia">→ igual</span>`;
   const pct = prev > 0 ? Math.round((diff / prev) * 100) : null;
   const up = diff > 0;
-  const color = up ? '#16a34a' : '#dc2626';
+  const sentido = up ? 'is-sube' : 'is-baja';
   const label = pct !== null ? `${Math.abs(pct)}%` : Math.abs(diff);
-  return `<span style="font-size:11px;color:${color};font-weight:600">${up ? '▲' : '▼'} ${label}</span>`;
+  return `<span class="home-tendencia ${sentido}">${up ? '▲' : '▼'} ${label}</span>`;
 }
 
 function renderWeekSummary(data) {
@@ -781,7 +781,7 @@ function buildSparkline(values) {
     const today = i === n - 1;
     return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${today ? '#16a34a' : '#bbf7d0'}"><title>${v}</title></rect>`;
   }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block">${bars}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${bars}</svg>`;
 }
 
 // SCRUM-2188 · Los dos motivos por los que Inicio se queda sin métricas. Solo se culpa a la conexión si el móvil no
@@ -809,7 +809,7 @@ function renderActivity(items, veNegocio, reintentar) {
     return;
   }
   if (!items.length) {
-    feed.innerHTML = `<div style="color:#6b756f;font-size:13px">${veNegocio ? 'Sin actividad reciente' : 'Todavía no tienes presupuestos. Aquí verás los que hagas tú y los que te asignen.'}</div>`;
+    feed.innerHTML = `<div class="home-sin-datos">${veNegocio ? 'Sin actividad reciente' : 'Todavía no tienes presupuestos. Aquí verás los que hagas tú y los que te asignen.'}</div>`;
     return;
   }
   feed.innerHTML = items.map((item) => {
@@ -821,25 +821,25 @@ function renderActivity(items, veNegocio, reintentar) {
     // el arreglo de fondo: la contradicción entre pantallas no se quita alineando dos mapas, se
     // quita dejando UNO.
     const statusLabel = window.quoteStatusMeta(item.status).label;
-    const statusColor = {
-      accepted: "#16a34a", rejected: "#dc2626", sent: "#2563eb", draft: "#6b756f",
-    }[item.status] || "#6b756f";
+    const tono = {
+      accepted: " is-aceptado", rejected: " is-rechazado", sent: " is-enviado",
+    }[item.status] || "";
     const date = new Date(item.updatedAt).toLocaleDateString("es", { day: "2-digit", month: "short" });
     const initial = (item.customer || '?').trim().charAt(0).toUpperCase() || '?';
     return `
-      <div class="activity-item" style="cursor:pointer" role="button" tabindex="0"
+      <div class="activity-item${tono}" role="button" tabindex="0"
         data-quote-id="${item.id}"
         aria-label="Cotización ${item.quoteNumber ?? item.id} de ${esc(item.customer)}, ${statusLabel}, ${fmtMoney(item.total, item.currency)}">
-        <div style="display:flex;align-items:center;gap:10px">
-          <span style="width:32px;height:32px;border-radius:50%;background:${statusColor}1a;color:${statusColor};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">${esc(initial)}</span>
+        <div class="activity-quien">
+          <span class="activity-inicial">${esc(initial)}</span>
           <div>
             <div class="activity-customer">${esc(item.customer)}</div>
             <div class="activity-meta">Cotización #${item.quoteNumber ?? item.id} · ${date}</div>
           </div>
         </div>
-        <div style="text-align:right">
+        <div class="activity-importe">
           <div class="activity-amount">${fmtMoney(item.total, item.currency)}</div>
-          <div style="font-size:12px;color:${statusColor};font-weight:600">● ${statusLabel}</div>
+          <div class="activity-estado">● ${statusLabel}</div>
         </div>
       </div>
     `;
@@ -858,32 +858,32 @@ function renderActivity(items, veNegocio, reintentar) {
 function renderTopCustomers(items) {
   const el = document.getElementById("top-customers");
   if (!el) return;
-  if (!items.length) { el.innerHTML = `<div class="empty-state" style="padding:20px"><div class="empty-state-desc">Sin facturas cobradas aún</div></div>`; return; }
+  if (!items.length) { el.innerHTML = `<div class="empty-state"><div class="empty-state-desc">Sin facturas cobradas aún</div></div>`; return; }
   el.innerHTML = items.map((c, i) => `
     <div class="top-row">
       <div>
-        <span style="color:var(--neutral-500);font-weight:700;font-size:12px;margin-right:6px">${i+1}</span>
-        <span style="font-weight:600;color:var(--neutral-800)">${esc(c.name)}</span>
-        <span style="color:var(--neutral-500);font-size:11px;margin-left:5px">${c.invoices}×</span>
+        <span class="top-row-puesto">${i+1}</span>
+        <span class="top-row-nombre">${esc(c.name)}</span>
+        <span class="top-row-veces">${c.invoices}×</span>
       </div>
-      <span style="font-weight:700;color:var(--neutral-900)">${fmtMoney(c.total)}</span>
+      <span class="top-row-total">${fmtMoney(c.total)}</span>
     </div>`).join('');
 }
 
 function renderTopServices(items) {
   const el = document.getElementById("top-services");
   if (!el) return;
-  if (!items.length) { el.innerHTML = `<div class="empty-state" style="padding:20px"><div class="empty-state-desc">Sin cotizaciones aceptadas aún</div></div>`; return; }
+  if (!items.length) { el.innerHTML = `<div class="empty-state"><div class="empty-state-desc">Sin cotizaciones aceptadas aún</div></div>`; return; }
   const max = items[0]?.count || 1;
   el.innerHTML = items.map((s) => `
-    <div class="top-row" style="flex-direction:column;align-items:stretch;gap:5px">
-      <div style="display:flex;justify-content:space-between">
-        <span style="font-weight:600;color:var(--neutral-800);font-size:13px">${esc(s.name)}</span>
-        <span style="color:var(--neutral-500);font-size:12px">${s.count}×</span>
+    <div class="top-row">
+      <div class="top-servicio-linea">
+        <span class="top-row-nombre">${esc(s.name)}</span>
+        <span class="top-servicio-veces">${s.count}×</span>
       </div>
-      <div style="background:var(--neutral-100);border-radius:var(--radius-full);height:4px;overflow:hidden">
-        <div style="background:var(--green-500);height:100%;width:${Math.round(s.count/max*100)}%;border-radius:var(--radius-full);transition:width .4s"></div>
-      </div>
+      <svg class="top-servicio-barra" aria-hidden="true" focusable="false">
+        <rect width="${Math.round(s.count/max*100)}%" height="100%" rx="2"/>
+      </svg>
     </div>`).join('');
 }
 
@@ -901,19 +901,19 @@ async function renderTeamPerformance(container) {
   section.style.cssText = 'margin-top:24px';
 
   const rows = data.members.map((m) => {
-    const accColor = m.acceptanceRate >= 50 ? 'var(--green-600)' : m.acceptanceRate >= 25 ? 'var(--neutral-600)' : 'var(--red-600)';
-    const best = m.isBest ? '<span style="background:#fef9c3;color:#a16207;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px">⭐ Mejor del mes</span>' : '';
+    const tasa = m.acceptanceRate >= 50 ? 'is-alta' : m.acceptanceRate >= 25 ? 'is-media' : 'is-baja';
+    const best = m.isBest ? '<span class="home-equipo-mejor">⭐ Mejor del mes</span>' : '';
     // SCRUM-136 (A20.3): aquí ponía "Técnico" mientras Equipo y Operarios decían "Operario"
     // para el MISMO valor de schema (`tecnico`). Una sola palabra en toda la app.
     const roleLabel = m.role === 'owner' ? 'Propietario' : m.role === 'tecnico' ? 'Operario' : m.role;
     return `
       <tr>
-        <td style="font-weight:600">${esc(m.name)}${best}<div style="font-size:11px;color:var(--neutral-500);font-weight:400">${roleLabel}</div></td>
-        <td style="text-align:right">${m.sent}</td>
+        <td class="home-equipo-nombre">${esc(m.name)}${best}<div class="home-equipo-rol">${roleLabel}</div></td>
+        <td class="home-equipo-num">${m.sent}</td>
         ${Number(m.sent) > 0
-          ? `<td style="text-align:right;color:${accColor};font-weight:600">${m.acceptanceRate}%</td>`
+          ? `<td class="home-equipo-num ${tasa}">${m.acceptanceRate}%</td>`
           : '<td class="equipo-tasa-sin-envios">—</td>'}
-        <td style="text-align:right;color:var(--green-700);font-weight:600">${fmtMoney(m.collected)}</td>
+        <td class="home-equipo-num is-cobrado">${fmtMoney(m.collected)}</td>
       </tr>`;
   }).join('');
 
@@ -936,10 +936,10 @@ async function renderTeamPerformance(container) {
   // o como un dato que falta; el guion dice «esto no aplica aquí».
   const sinAsignarRow = data.sinAsignar
     ? `<tr>
-        <td style="font-weight:600;color:var(--neutral-600)">${esc(data.sinAsignar.label)}<div style="font-size:11px;color:var(--neutral-500);font-weight:400">Cobros sin presupuesto</div></td>
-        <td style="text-align:right;color:var(--neutral-400)">—</td>
-        <td style="text-align:right;color:var(--neutral-400)">—</td>
-        <td style="text-align:right;color:var(--neutral-600);font-weight:600">${fmtMoney(data.sinAsignar.collected)}</td>
+        <td class="home-equipo-nombre is-sin-asignar">${esc(data.sinAsignar.label)}<div class="home-equipo-rol">Cobros sin presupuesto</div></td>
+        <td class="home-equipo-num is-no-aplica">—</td>
+        <td class="home-equipo-num is-no-aplica">—</td>
+        <td class="home-equipo-num is-media">${fmtMoney(data.sinAsignar.collected)}</td>
       </tr>`
     : '';
 
@@ -952,42 +952,42 @@ async function renderTeamPerformance(container) {
   // sola definición para las dos pantallas que responden la misma pregunta.
   const totalRow = (data.totalCollected != null)
     ? `<tr>
-        <td style="font-weight:700;color:var(--neutral-900)">Total cobrado</td>
+        <td class="home-equipo-total">Total cobrado</td>
         <td></td><td></td>
-        <td style="text-align:right;font-weight:700;color:var(--neutral-900)">${fmtMoney(data.totalCollected)}</td>
+        <td class="home-equipo-num home-equipo-total">${fmtMoney(data.totalCollected)}</td>
       </tr>`
     : '';
 
   const tfoot = (sinAsignarRow || totalRow)
-    ? `<tfoot style="border-top:2px solid var(--neutral-200)">${sinAsignarRow}${totalRow}</tfoot>`
+    ? `<tfoot>${sinAsignarRow}${totalRow}</tfoot>`
     : '';
 
   const inactiveAlert = (data.inactive && data.inactive.length)
-    ? `<div style="margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 14px;font-size:13px;color:#9a3412"><span class="con-icono con-icono--aviso">Sin actividad esta semana: <strong>${data.inactive.map(esc).join(', ')}</strong></span></div>`
+    ? `<div class="home-equipo-parado"><span class="con-icono con-icono--aviso">Sin actividad esta semana: <strong>${data.inactive.map(esc).join(', ')}</strong></span></div>`
     : '';
 
   // SCRUM-136: este panel SE QUEDA — un vistazo en el Inicio es otro trabajo distinto de
   // gestionar el equipo — pero deja de ser un callejón: enlaza al hub, que es donde se
   // añade gente, se cambian roles y se ve el pendiente por miembro.
   section.innerHTML = `
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap">
-      <div style="font-size:13px;font-weight:600;color:#6b756f;text-transform:uppercase;letter-spacing:.04em">Rendimiento del equipo · este mes</div>
+    <div class="home-equipo-cabecera">
+      <div class="home-titulo-bloque">Rendimiento del equipo · este mes</div>
       <button class="btn-ghost btn-sm" id="home-ver-equipo" type="button">Ver equipo →</button>
     </div>
     <div class="data-card">
       <div class="table-scroll">
-        <table class="table" style="min-width:420px">
+        <table class="table home-equipo-tabla">
           <thead><tr>
             <th>Miembro</th>
-            <th style="text-align:right">${pluralDelPresupuesto()}</th>
-            <th style="text-align:right">Aceptación</th>
-            <th style="text-align:right">Cobrado</th>
+            <th class="home-equipo-num">${pluralDelPresupuesto()}</th>
+            <th class="home-equipo-num">Aceptación</th>
+            <th class="home-equipo-num">Cobrado</th>
           </tr></thead>
           <tbody>${rows}</tbody>
           ${tfoot}
         </table>
       </div>
-      ${inactiveAlert ? `<div style="padding:0 16px 14px">${inactiveAlert}</div>` : ''}
+      ${inactiveAlert ? `<div class="home-equipo-aviso">${inactiveAlert}</div>` : ''}
     </div>
   `;
   ponerAntesDeLaConfiguracion(container, section); // SCRUM-1762c: «Completa tu configuración» queda la última
@@ -1049,7 +1049,7 @@ function openQuickQuoteModal(prefill) {
   // (SCRUM-601) la siga leyendo.
   const notaCondiciones = window.appModoEmision === 'receipt'
     ? ''
-    : '<p style="font-size:12px;color:var(--neutral-500);margin:6px 0 0">💡 "100% al aceptar" genera la factura cuando el cliente firma.</p>';
+    : '<p class="qq-nota-condiciones">💡 "100% al aceptar" genera la factura cuando el cliente firma.</p>';
 
   const backdrop = document.createElement("div");
   backdrop.className = "modal-overlay";
@@ -1063,10 +1063,10 @@ function openQuickQuoteModal(prefill) {
           <label class="qq-flabel">Cliente</label>
           <div class="qq-autocomplete-wrapper">
             <input id="qq-customer-input" type="text" placeholder="Buscar o crear cliente…" autocomplete="off"/>
-            <div class="qq-dropdown" id="qq-customer-dropdown" style="display:none"></div>
+            <div class="qq-dropdown" id="qq-customer-dropdown"></div>
           </div>
-          <div id="qq-customer-new" style="display:none;margin-top:6px">
-            <div class="field" style="margin:0">
+          <div id="qq-customer-new">
+            <div class="field">
               <input id="qq-customer-phone" type="tel" placeholder="Teléfono WhatsApp"/>
             </div>
           </div>
@@ -1091,22 +1091,22 @@ function openQuickQuoteModal(prefill) {
         <div class="field" id="qq-mode-single">
           <div class="qq-lines-head" aria-hidden="true">
             <span>Concepto / servicio</span>
-            <span style="text-align:center">Cant.</span>
+            <span>Cant.</span>
             <span>${esc(QQ_IVA_TEXTOS.precio)}</span>
             <span></span>
           </div>
           <div id="qq-lines-container"></div>
           <div class="qq-lines-actions">
-            <button type="button" id="qq-add-line" class="btn-ghost btn-sm" style="color:var(--green-600)">+ Añadir línea</button>
+            <button type="button" id="qq-add-line" class="btn-ghost btn-sm">+ Añadir línea</button>
           </div>
         </div>
 
         <!-- MODO "3 opciones" (Good/Better/Best): concepto único + 3 niveles apilados -->
-        <div class="field" id="qq-mode-tiers" style="display:none">
+        <div class="field" id="qq-mode-tiers">
           <label class="qq-flabel">¿De qué es el presupuesto?</label>
           <div class="qq-autocomplete-wrapper">
             <input id="qq-tier-concept" type="text" placeholder="Ej: Instalación eléctrica" autocomplete="off"/>
-            <div class="qq-dropdown" id="qq-tier-pdropdown" style="display:none"></div>
+            <div class="qq-dropdown" id="qq-tier-pdropdown"></div>
           </div>
           <div class="qq-tiers-stack">
             ${[0, 1, 2].map((i) => {
@@ -1119,10 +1119,10 @@ function openQuickQuoteModal(prefill) {
                   ${feat ? '<span class="qq-tier-badge">Recomendada</span>' : ''}
                 </div>
                 <div class="qq-tier-row-fields">
-                  <div class="field" style="margin:0">
+                  <div class="field">
                     <input type="number" class="qq-tier-price" data-tier-idx="${i}" min="0" step="0.01" placeholder="${esc(QQ_IVA_TEXTOS.precio)}"/>
                   </div>
-                  <div class="field" style="margin:0">
+                  <div class="field">
                     <input type="text" class="qq-tier-includes" data-tier-idx="${i}" placeholder="Qué incluye (ej: Marcas + garantía)"/>
                   </div>
                 </div>
@@ -1163,11 +1163,11 @@ function openQuickQuoteModal(prefill) {
         </div>
       </div>
 
-      <div class="modal-footer" style="flex-direction:column;gap:8px">
-        <div id="qq-alert" class="alert error" role="alert" aria-live="assertive" style="display:none"></div>
-        <div style="display:flex;gap:8px;width:100%;justify-content:flex-end">
+      <div class="modal-footer">
+        <div id="qq-alert" class="alert error" role="alert" aria-live="assertive"></div>
+        <div class="qq-botones">
           <button class="btn btn-secondary" id="qq-cancel">Cancelar</button>
-          <button class="btn btn-primary" id="qq-send" style="min-width:160px">
+          <button class="btn btn-primary" id="qq-send">
             Enviar por WhatsApp
           </button>
         </div>
@@ -1233,12 +1233,13 @@ function openQuickQuoteModal(prefill) {
   }
 
   // Payment terms toggle
+  const elegirCobro = (valor) => {
+    qqState.paymentTerms = valor;
+    document.getElementById("qq-label-full").classList.toggle("selected", valor === "FULL_UPFRONT");
+    document.getElementById("qq-label-fifty").classList.toggle("selected", valor === "FIFTY_FIFTY");
+  };
   document.querySelectorAll(".qq-terms input[type=radio]").forEach((radio) => {
-    radio.addEventListener("change", () => {
-      qqState.paymentTerms = radio.value;
-      document.getElementById("qq-label-full").classList.toggle("selected", qqState.paymentTerms === "FULL_UPFRONT");
-      document.getElementById("qq-label-fifty").classList.toggle("selected", qqState.paymentTerms === "FIFTY_FIFTY");
-    });
+    radio.addEventListener("change", () => elegirCobro(radio.value));
   });
 
   renderQqLines();
@@ -1297,6 +1298,22 @@ function openQuickQuoteModal(prefill) {
       }];
       renderQqLines();
     }
+    // SCRUM-1545d · una plantilla con opciones: se rellena y se abre en su modo. El cliente queda por elegir.
+    if (prefill.tiers) {
+      const t = prefill.tiers;
+      qqState.tiers.concept = t.concept;
+      tierConceptEl.value = t.concept;
+      t.levels.forEach((lv, i) => {
+        Object.assign(qqState.tiers.levels[i], lv);
+        document.querySelector(`.qq-tier-price[data-tier-idx="${i}"]`).value = lv.price;
+        document.querySelector(`.qq-tier-includes[data-tier-idx="${i}"]`).value = lv.includes;
+      });
+      window.tiposDeIva.ponerValor(ivaSelect, Math.round(t.tax * 10000) / 100); // con su aviso al 10 %
+      const cobro = document.querySelector(`.qq-terms input[value="${t.paymentTerms}"]`);
+      if (cobro) { cobro.checked = true; elegirCobro(t.paymentTerms); }
+      setQqMode('tiers');
+      updateQqTotal();
+    }
   }
 }
 
@@ -1321,7 +1338,7 @@ function setQqMode(mode) {
   const single = document.getElementById('qq-mode-single');
   const tiers = document.getElementById('qq-mode-tiers');
   if (single) single.style.display = mode === 'single' ? '' : 'none';
-  if (tiers) tiers.style.display = mode === 'tiers' ? '' : 'none';
+  if (tiers) tiers.style.display = mode === 'tiers' ? 'flex' : 'none';
   const totales = document.getElementById('qq-totales'); // en «3 opciones» la cuenta va bajo cada precio
   if (totales) totales.hidden = mode !== 'single';
 }
@@ -1382,18 +1399,18 @@ function renderQqLines() {
   container.innerHTML = qqState.products.map((line, i) => `
     <div class="qq-line-row">
       <div class="qq-autocomplete-wrapper">
-        <div class="field" style="margin:0">
+        <div class="field">
           <label class="qq-flabel qq-line-label" for="qq-concept-${i}">Concepto / servicio</label>
           <input type="text" class="qq-concept" id="qq-concept-${i}" data-idx="${i}" value="${esc(line.concept)}"
             placeholder="Concepto…" autocomplete="off"/>
         </div>
-        <div class="qq-dropdown qq-product-dropdown" id="qq-pdropdown-${i}" style="display:none"></div>
+        <div class="qq-dropdown qq-product-dropdown" id="qq-pdropdown-${i}"></div>
       </div>
-      <div class="field" style="margin:0">
+      <div class="field">
         <label class="qq-flabel qq-line-label" for="qq-qty-${i}">Cant.</label>
-        <input type="number" class="qq-qty" id="qq-qty-${i}" data-idx="${i}" value="${line.qty}" min="1" style="text-align:center"/>
+        <input type="number" class="qq-qty" id="qq-qty-${i}" data-idx="${i}" value="${line.qty}" min="1"/>
       </div>
-      <div class="field" style="margin:0">
+      <div class="field">
         <label class="qq-flabel qq-line-label" for="qq-price-${i}">${esc(QQ_IVA_TEXTOS.precio)}</label>
         <input type="number" class="qq-price" id="qq-price-${i}" data-idx="${i}" value="${line.price}" min="0" step="0.01" placeholder="Precio"/>
       </div>
@@ -1528,7 +1545,7 @@ function initCustomerAutocomplete() {
             <span class="qq-dropdown-item-sub">${esc(c.phone || "")}</span>
           </div>
         `).join("");
-        dd.innerHTML += `<div class="qq-dropdown-item" data-new="1" style="color:var(--green-600);border-top:1px solid var(--border)">
+        dd.innerHTML += `<div class="qq-dropdown-item" data-new="1">
           + Crear "${esc(q)}"</div>`;
         dd.style.display = "block";
         newSection.style.display = "none";
@@ -1865,6 +1882,7 @@ const HOME_BLOCKS = [
 ];
 
 // Muestra/oculta cada bloque según prefs ({clave:false} = oculto; default visible)
+// SCRUM-1637g: `''` devuelve cada bloque a lo que diga la hoja; la rejilla de los Top vive allí y no se pierde al aplicarlas.
 function applyHomePrefs(prefs) {
   document.querySelectorAll('[data-home-block]').forEach((el) => {
     const k = el.getAttribute('data-home-block');
@@ -1880,19 +1898,19 @@ function openHomePrefsPanel() {
   backdrop.id = 'home-prefs-backdrop';
   backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(15,28,23,.45);display:flex;align-items:center;justify-content:center;z-index:320;padding:16px';
   backdrop.innerHTML = `
-    <div style="background:#fff;border-radius:16px;padding:22px 20px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.2)" role="dialog" aria-label="Personalizar Home">
-      <h2 style="margin:0 0 4px;font-size:16px;color:var(--ink)">Tu Home, a tu gusto</h2>
-      <p style="margin:0 0 14px;font-size:13px;color:var(--muted)">Elige qué bloques quieres ver. Se guarda en tu cuenta.</p>
-      <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="home-prefs" role="dialog" aria-label="Personalizar Home">
+      <h2>Tu Home, a tu gusto</h2>
+      <p>Elige qué bloques quieres ver. Se guarda en tu cuenta.</p>
+      <div class="home-prefs-lista">
         ${HOME_BLOCKS.map(([k, label]) => `
-          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;border:1px solid var(--border,#e7e9e5);border-radius:10px;padding:9px 12px;font-size:14px;color:var(--ink)">
-            <input type="checkbox" data-pref="${k}" ${prefs[k] === false ? '' : 'checked'} style="width:17px;height:17px;accent-color:#16a34a;flex-shrink:0"/>
+          <label>
+            <input type="checkbox" data-pref="${k}" ${prefs[k] === false ? '' : 'checked'}/>
             <span>${label}</span>
           </label>`).join('')}
       </div>
-      <div style="display:flex;gap:8px;margin-top:16px">
-        <button id="hp-cancel" class="btn-ghost btn-sm" style="flex:1">Cancelar</button>
-        <button id="hp-save" class="btn-primary btn-sm" style="flex:2">Guardar</button>
+      <div class="home-prefs-botones">
+        <button id="hp-cancel" class="btn-ghost btn-sm">Cancelar</button>
+        <button id="hp-save" class="btn-primary btn-sm">Guardar</button>
       </div>
     </div>`;
   document.body.appendChild(backdrop);

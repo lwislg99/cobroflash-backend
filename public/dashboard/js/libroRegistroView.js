@@ -55,7 +55,7 @@
   const COPY = {
     titulo: 'Libro registro de facturas expedidas', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:362 (SCRUM-709)
     menu: 'Libro de registro',
-    cargando: 'Cargando…', // NO es de este ticket: cadena ya usada en invoicesView.js, copiada tal cual
+    cargando: 'Cargando…', // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24774)
     // SCRUM-1232 · firmado SÓLO junto al filtro de justificantes (comentario 17435): con él, el
     // recuento cuenta facturas de verdad y la frase es cierta. Antes decía «1 facturas».
     recuento: (n) => n === 1 ? '1 factura' : n + ' facturas', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:364 (SCRUM-709)

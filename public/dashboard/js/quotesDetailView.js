@@ -159,12 +159,19 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   page.appendChild(statusBox);
 
   // A20.5 (J5): en fallo de WhatsApp, SIEMPRE ofrecer las 3 salidas
-  function showWaFallback(quote, retryFn) {
+  // SCRUM-1653 · abrir la ficha ya no crea la llave: si falta, se pide AQUÍ, al fallar el envío, y no al pulsar
+  // «Copiar enlace» (Safari solo deja copiar pegado al toque). Si no se consigue, la barra sale sin copiar.
+  async function showWaFallback(quote, retryFn) {
+    if (!quote.payToken) {
+      const pedida = await apiRequest("/admin/quotes/" + quote.id + "/enlace", { method: "POST" }).catch(() => null);
+      if (pedida && pedida.payToken) quote.payToken = pedida.payToken;
+    }
+    const llave = quote.payToken;
     statusBox.querySelectorAll(".wa-fallback-bar").forEach((b) => b.remove());
     const bar = waFallbackBar({
       // SCRUM-95: token opaco (quote.payToken), NUNCA el id — sexta puerta de la
       // misma fuga (SCRUM-72/74/85/87/90).
-      link: location.origin + "/pay/quote/" + quote.payToken,
+      link: llave ? location.origin + "/pay/quote/" + llave : null,
       onEmail: quote.customer && quote.customer.email
         ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" })
         : null,
@@ -182,6 +189,13 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     if (type === 'error') statusBox.classList.add('error');
     if (type === 'success') statusBox.classList.add('success');
     statusBox.style.display = type || msg ? 'block' : 'none';
+  }
+
+  // El panel de aceptar o rechazar está muy por debajo de la caja de avisos: sin esto el fallo se pinta
+  // fuera de la pantalla y parece que el botón no hace nada.
+  function avisarALaVista(type, msg) {
+    setStatus(type, msg);
+    if (typeof statusBox.scrollIntoView === 'function') statusBox.scrollIntoView({ block: 'nearest' }); // SCRUM-1233q
   }
 
   if (!rawId || !Number.isFinite(id)) {
@@ -210,14 +224,15 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
 
   // A1.2: número por merchant — el h2 se pintó sin número antes del fetch (SCRUM-1482);
   // al cargar, se le pone el número visible (y se corrige el título de la vista).
-  const displayNum = quote.number ?? id;
+  // SCRUM-1444j · lo manda HECHO el servidor, con su revisión y su almohadilla («#12.1»).
+  const numeroDelTitulo = quote.numeroVisible || `#${quote.number ?? id}`;
   // SCRUM-1487 · la palabra del documento se LEE del locale («Presupuesto» en ES y AR, «Cotización»
   // en MX, CO, PE y CL), igual que la cabecera de mientras carga.
   // SCRUM-1482 · y es también, sola, el título provisional que escribe el router (`app.js`): ya
   // no lleva el id de la ruta. Los dos van juntos; el enganche lo ejecuta el caso 7 de `scrum832`.
   const palabraDelDocumento = (window.appLocale && window.appLocale.quote) || '';
   const h2 = headLeft.querySelector('h2');
-  if (h2) h2.textContent = `${palabraDelDocumento} #${displayNum}`;
+  if (h2) h2.textContent = `${palabraDelDocumento} ${numeroDelTitulo}`;
   // SCRUM-1495 · el título de la vista es de la ficha que está MONTADA. Que sea el provisional sólo
   // dice que parece de un presupuesto, no de cuál: si se abrió otra ficha (u otra vista) mientras
   // ésta cargaba, `page` ya no cuelga del hueco y esta respuesta llega tarde: no toca nada. Y sólo
@@ -225,7 +240,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   const viewTitleEl = document.getElementById('view-title');
   const sigueMontada = page.parentNode === container;
   if (viewTitleEl && sigueMontada && palabraDelDocumento && viewTitleEl.textContent === palabraDelDocumento) {
-    viewTitleEl.textContent = `${palabraDelDocumento} #${displayNum}`;
+    viewTitleEl.textContent = `${palabraDelDocumento} ${numeroDelTitulo}`;
   }
 
   const st = String(quote.status || '').toLowerCase();
@@ -555,6 +570,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       ${chosen ? `<div style="margin-top:6px;font-size:13px;color:var(--brand);font-weight:600">Cliente eligió: ${chosen}</div>` : ''}
     `;
     summarySec.appendChild(tierBadge);
+    const btnPlantilla = window.plantillaConOpciones.boton(quote, (texto) => setStatus('success', texto));
+    if (btnPlantilla) summarySec.appendChild(btnPlantilla); // SCRUM-1545d
   }
 
   // Firma digital — compacta y en línea (la firma completa va en el PDF)
@@ -720,7 +737,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             invalid_phone_format: 'El teléfono del cliente no tiene un formato válido.',
             pending_approval: 'Este presupuesto está pendiente de aprobación; apruébalo antes de enviarlo.',
           };
-          setStatus('error', map[data.error] || ('No se pudo enviar: ' + (data.error || 'desconocido')));
+          setStatus('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo')));
           showWaFallback(quote, () => btnSend.click()); // A20.5
           btnSend.disabled = false;
           btnSend.textContent = original;
@@ -737,7 +754,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           btnSend.textContent = original;
         }
       } catch (err) {
-        setStatus('error', 'Error enviando por WhatsApp: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+        setStatus('error', 'Error enviando por WhatsApp: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         showWaFallback(quote, () => btnSend.click()); // A20.5
         btnSend.disabled = false;
         btnSend.textContent = original;
@@ -789,7 +806,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           btnEmail.textContent = original;
         }
       } catch (err) {
-        setStatus('error', 'Error enviando por correo: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+        setStatus('error', 'Error enviando por correo: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         btnEmail.disabled = false;
         btnEmail.textContent = original;
       }
@@ -878,7 +895,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
 
   // Registrar decisión manual (residual) — bajo las dos columnas
   if (st === 'draft' || st === 'pending' || st === 'sent') {
-    infoSec.appendChild(buildDecisionPanel(quote, d, container, setStatus, st));
+    infoSec.appendChild(buildDecisionPanel(quote, d, container, avisarALaVista, st));
   }
   page.appendChild(infoSec);
 
@@ -1306,10 +1323,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         // el guard nace en rojo; es de otro carril y queda declarado en el informe.
         if (window.renderAppView) window.renderAppView('quotes-detail', { quoteId: quote.id });
       } catch (e) {
-        // Un segundo `version_superada` (la ficha se sigue moviendo) no trae `message`: sin esto se
-        // pintaría el identificador interno.
-        const sinTexto = !e || !e.message || e.code === 'version_superada';
-        showToast(sinTexto ? 'No se pudo guardar el plan' : e.message, 'error');
+        // Un segundo `version_superada` (la ficha se sigue moviendo) no trae frase del servidor: sale la de aquí.
+        showToast(mensajeParaPersona(e, 'No se pudo guardar el plan'), 'error');
         btnGuardar.textContent = antes;
         recalcular();
       }
@@ -1385,14 +1400,14 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
               // SCRUM-1832 · la frase del servidor antes que su código, como en la ficha de factura.
-              setStatus('error', 'Error marcando como pagada: ' + (data.message || data.error || 'desconocido'));
+              setStatus('error', 'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'));
               btnPaid.disabled = false;
               btnPaid.textContent = original;
               return;
             }
             await renderQuoteDetailView(container, quote.id);
           } catch (err) {
-            setStatus('error', 'Error marcando como pagada: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+            setStatus('error', 'Error marcando como pagada: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
             btnPaid.disabled = false;
             btnPaid.textContent = original;
           }
@@ -1414,6 +1429,13 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     });
   }
   renderInvoices();
+  if (soloDifierenPorRedondeo(quote)) {
+    const notaRedondeo = document.createElement('div');
+    notaRedondeo.className = 'detail-nota-redondeo';
+    // En línea para que el censo de SCRUM-601 lo lea. APROBADO por el orquestador por delegación, 24-dic-2026 (SCRUM-1451 c.24773).
+    notaRedondeo.textContent = 'La suma puede variar 1 o 2 céntimos respecto al presupuesto, porque cada importe se redondea por separado.';
+    invSec.appendChild(notaRedondeo);
+  }
 
   // Botón generar factura según condiciones
   const pt = quote?.decision?.paymentTerms ?? quote?.paymentTerms ?? null;
@@ -1529,7 +1551,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         }
         await renderQuoteDetailView(container, quote.id);
       } catch (err) {
-        setStatus('error', 'Error generando factura: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+        setStatus('error', 'Error generando factura: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         btnInvoice.disabled = false;
         btnInvoice.textContent = original;
       }
@@ -1682,6 +1704,17 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   }
 }
 
+/** SCRUM-1451 · ¿Están hechas todas las facturas del plan y juntas se separan del presupuesto 1 o 2 céntimos? Con 3 o más ya no es redondeo. */
+function soloDifierenPorRedondeo(quote) {
+  const plan = Array.isArray(quote.billingPlan) ? quote.billingPlan : [];
+  const facturas = Array.isArray(quote.invoices) ? quote.invoices : [];
+  if (plan.length < 2 || facturas.length !== plan.length) return false;
+  if (facturas.some((f) => f.status === 'annulled' || !(Number(f.total) > 0))) return false;
+  const centimos = (v) => Math.round(Number(v) * 100);
+  const diferencia = Math.abs(facturas.reduce((suma, f) => suma + centimos(f.total), 0) - centimos(quote.total));
+  return diferencia === 1 || diferencia === 2;
+}
+
 // ── Panel inline de decisión back-office (sustituye prompt/alert) ──────────
 function buildDecisionPanel(quote, d, container, setStatus, st) {
   const panel = document.createElement('div');
@@ -1785,7 +1818,7 @@ function buildDecisionPanel(quote, d, container, setStatus, st) {
       const reason = (form._reason.value || '').trim();
       if (!reason) {
         setStatus('error', 'El motivo de rechazo es obligatorio.');
-        form._reason.focus();
+        form._reason.focus({ preventScroll: true });
         return;
       }
       body = {
@@ -1806,14 +1839,14 @@ function buildDecisionPanel(quote, d, container, setStatus, st) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setStatus('error', `No se pudo ${mode === 'accept' ? 'aceptar' : 'rechazar'}: ` + (data.error || 'desconocido'));
+        setStatus('error', `No se pudo ${mode === 'accept' ? 'aceptar' : 'rechazar'}: ` + mensajeParaPersona({ data }, 'inténtalo de nuevo'));
         confirmBtn.disabled = false;
         confirmBtn.textContent = original;
         return;
       }
       await renderQuoteDetailView(container, quote.id);
     } catch (err) {
-      setStatus('error', 'Error al guardar la decisión: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+      setStatus('error', 'Error al guardar la decisión: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
       confirmBtn.disabled = false;
       confirmBtn.textContent = original;
     }
@@ -1834,15 +1867,23 @@ async function duplicateQuote(quoteId) {
     showToast('No se pudo cargar el presupuesto para duplicar.', 'error');
     return;
   }
+  // SCRUM-1545f · el plan por tramos llega ya resuelto en `billingPlan` (fracción y etiqueta) y viaja
+  // como lo guarda el borrador (`customStages`). El % se redondea sólo para quitar el ruido de la coma
+  // flotante (0,07 × 100). Un tramo ilegible llega a 0: se deja en blanco y el editor pide el dato.
+  var tramos = detail.hasCustomPlan && Array.isArray(detail.billingPlan)
+    ? detail.billingPlan.map(function (t) { return { label: t.label, pct: t.percent > 0 ? Number((t.percent * 100).toPrecision(12)) : '' }; })
+    : null;
   var tpl = {
-    name: 'Copia de #' + (detail.number ?? quoteId), // A1.2: número visible
+    name: 'Copia de ' + (detail.numeroVisible || '#' + (detail.number ?? quoteId)), // SCRUM-1444j: con su revisión
     currency: detail.currency,
     lines: detail.lines || [],
     tiers: detail.tiers || null,
     // SCRUM-1651 · el editor no tiene opciones: de un presupuesto con varias sólo le llegan las
     // líneas de la recomendada. Esta marca hace que lo DIGA (`quotesView.js`, aviso propio).
     soloLaRecomendada: Array.isArray(detail.tiers) && detail.tiers.length > 1,
-    paymentTerms: detail.paymentTerms || null,
+    // SCRUM-1545e · el detalle manda la forma de cobro DENTRO de `decision` (quoteAdmin.ts): leerla en la
+    // raíz daba siempre null, y un 50/50 duplicado se abría en «100% al aceptar» sin decirlo.
+    paymentTerms: detail.decision?.paymentTerms ?? detail.paymentTerms ?? null,
     // SCRUM-926 · EL DESCUENTO GLOBAL VIAJA EN LA COPIA. Sin esta línea, duplicar un presupuesto
     // con descuento abría el editor SIN él: el profesional creía estar copiando lo pactado y
     // mandaba el presupuesto **a más precio del acordado** — el D6 de SCRUM-883. No se perdía un
@@ -1861,6 +1902,7 @@ async function duplicateQuote(quoteId) {
     // cuatro casillas marcadas (SCRUM-1785 c.22265); el detalle lo manda desde 1797a. `null` = todos.
     docFields: detail.docFields ?? null,
   };
+  if (tramos) { tpl.paymentTerms = 'CUSTOM'; tpl.customStages = tramos; } // mandan los tramos, como al facturar
   // SCRUM-140: la copia va como ARGUMENTO (antes por sessionStorage + sello `_ts`). Este camino
   // ya tenía el orden correcto y nunca falló, pero compartía el canal global con "Usar plantilla":
   // el mismo canal que producía la plantilla huérfana. Al pasarlo como argumento no queda nada

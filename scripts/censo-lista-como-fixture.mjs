@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 // scripts/censo-lista-como-fixture.mjs — SCRUM-938
+// 🔴 SCRUM-1179 · HERRAMIENTA MANUAL, NO RED. Ningún test ni job la corre sobre el árbol para juzgarlo
+// (`tests/scrum938-la-lista-como-fixture.test.mjs` prueba el DETECTOR, no el árbol entero). No se cite como red
+// al retirar o relajar un guard.
 //
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // ¿QUÉ TESTS ALIMENTAN SUS CASOS CON LA LISTA REAL QUE SU PROPIO GUARD CONSULTA?

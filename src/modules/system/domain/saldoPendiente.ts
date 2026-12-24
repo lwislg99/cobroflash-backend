@@ -1,4 +1,5 @@
 import { prisma } from '../../../core/db/prisma';
+import { originalesRectificadas } from '../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 
 /**
  * SCRUM-1043 (y 1035) · LO QUE CADA CLIENTE DEBE: la suma de sus facturas `pending`.
@@ -15,12 +16,14 @@ export async function saldosPendientesPorCliente(
   merchantId: number,
   customerIds?: number[],
 ): Promise<Map<number, { total: number; count: number }>> {
+  const rectificadas = await originalesRectificadas([merchantId]);
   const filas = await prisma.invoice.groupBy({
     by: ['customerId'],
     where: {
       merchantId,
       status: 'pending',
       customerId: customerIds ? { in: customerIds } : undefined, // undefined = sin filtro (todos los del merchant)
+      id: { notIn: rectificadas },
     },
     _sum: { total: true },
     _count: { _all: true },

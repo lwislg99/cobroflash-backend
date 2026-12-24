@@ -12,6 +12,7 @@ import { formatMoneyEs } from '../../../core/utils/utils';
 import { canalDeWhatsApp, tieneNumeroDeContacto } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { BASE_URL } from '../../../core/config/env';
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
+import { numeroQueImprimeElPapel } from './revision'; // SCRUM-1444h
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import { corteDeEnvioACliente, registrarCorteDeWhatsApp } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 
@@ -73,7 +74,7 @@ export async function sendQuoteWhatsAppToCustomer(
   // A5.5 (ciclo cero-plantillas): ventana abierta → TEXTO de sesión (0 €, texto
   // oficial del master K1); si no, plantilla quote_decision_es como siempre.
   const businessName = nombreQueFirma(quote.merchant); // SCRUM-2049: el mismo que en el recordatorio
-  const displayNum = quote.quoteNumber ?? quote.id;
+  const displayNum = numeroQueImprimeElPapel(quote); // SCRUM-1444h: el del papel, con su revisión
   // SCRUM-95: token opaco (Quote.decisionToken), NUNCA el id — sexta puerta de la
   // misma fuga (SCRUM-72/74/85/87/90). Generado perezosamente aquí, en el primer
   // envío real del presupuesto.

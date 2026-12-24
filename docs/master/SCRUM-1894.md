@@ -91,3 +91,16 @@ Lo NO medido: el tiempo de respuesta contra Postgres (④), los 44 px y el contr
 `X-Forwarded-For` (el limitador toma la primera IP de la cabecera) y si un error de Prisma imprime el correo (⑤).
 
 A9: aviso → cicatriz J3 «Crucé el tope de 175k del primer empujón antes de escribir el registro: lecturas enteras de código y dos volcados de Jira se comieron el margen.» — no se pudo comprobar: cuándo se mide una sesión no deja rastro en el árbol
+
+## SCRUM-1894c · nota del 24-dic-2026: no son «como mucho 5 intentos por código», son hasta 9
+
+**Medido contra:** `origin/main` = `d80dee24e44bb40ff2a14e9dfc6b2553db53215b` · 2026-12-24T03:41:32Z (cabecera `Date` de GitHub)
+
+Versión: mantenimiento
+
+A9: comprobación → `tests/scrum1964-la-ventana-es-fija.test.mjs`
+
+La tabla «Qué cambia» de este registro dice, en la fila de `POST /auth/codigo`, «como mucho 5 intentos por código». No es así: la
+ventana del limitador es fija y no deslizante, y a caballo de dos ventanas caben hasta el doble menos uno, **9** con tope 5 (ya lo midió
+la revisión 1894b, punto ③). Además los contadores viven en memoria y cada despliegue los vacía. El coste está aceptado y
+escrito en SCRUM-1964, y no cambia ningún tope. Arriba no se borra nada.

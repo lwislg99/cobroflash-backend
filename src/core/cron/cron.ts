@@ -4,6 +4,7 @@ import { sendInvoicePaymentReminders }  from '../../modules/billing/domain/invoi
 import { sendWeeklyDigests }            from '../../modules/messaging/domain/weeklyDigest.service';
 import { runLifecycleEmails }           from '../../modules/messaging/domain/lifecycle.service';
 import { runMaintenanceProposals }      from '../../modules/maintenance/domain/maintenance.service';
+import { negociosEnSuPasada }           from '../../modules/maintenance/domain/pasadaDeMantenimiento';
 import { avisarSiEntroClienteReal }    from '../../modules/system/domain/avisoPuerta.service'; // SCRUM-390
 import { expireQuotes }                 from '../../modules/quotes/domain/expire.service';
 import { barrerSellosAlbaran, resumenDelBarrido } from '../../modules/jobs/domain/albaranBarrido';
@@ -84,24 +85,27 @@ export function startCronJobs(): ParteDeProgramacion {
     }
   }));
 
-  // Cada día a las 10:00 AM: mantenimientos vencidos → propuesta AL PRO (MANT-1;
-  // tras flag por merchant, anti-spam literal de la spec dentro del servicio)
-  programar('mantenimientos (diario 10:00)', cron.schedule('0 10 * * *', async () => {
+  // Mantenimientos vencidos → propuesta AL PRO (MANT-1; tras flag por merchant, anti-spam literal de la spec dentro del
+  // servicio). Cada hora desde SCRUM-2135: `negociosEnSuPasada` dice a quién le toca su pasada del día.
+  programar('mantenimientos (cada hora; a cada negocio, una pasada al día)', cron.schedule('0 * * * *', async () => {
     console.log('[cron] Ejecutando propuestas de mantenimiento…');
     try {
-      const r = await runMaintenanceProposals();
+      const ahora = new Date();
+      const r = await runMaintenanceProposals(ahora, {}, await negociosEnSuPasada(ahora));
       if (r.due) console.log(`[cron] mantenimientos: ${r.proposed}/${r.due} propuestos${r.skipped.length ? ` · skips: ${r.skipped.join('; ')}` : ''}`);
     } catch (err: any) {
       console.error('[cron] Error en runMaintenanceProposals:', err?.message);
     }
+  }));
 
-      // SCRUM-390 · LA PUERTA DEL PRIMER CLIENTE REAL. Paso APARTE y DESPUÉS: si esto fallara,
-      // las propuestas de mantenimiento ya están hechas. `avisarSiEntroClienteReal` NO lanza
-      // nunca —devuelve su fallo— porque un vigilante que rompe lo que vigila es peor que no
-      // tenerlo. Y va aquí y no en el arranque: la puerta avisa, no frena.
-      const puerta = await avisarSiEntroClienteReal();
-      if (puerta.fallo) console.error('[cron] puerta cliente real:', puerta.fallo);
-      else if (puerta.avisado) console.log(`[cron] puerta cliente real: AVISADO (${puerta.motivo})`);
+  // SCRUM-390 · LA PUERTA DEL PRIMER CLIENTE REAL, cada día a las 10:00. Iba dentro del job de mantenimientos; desde
+  // SCRUM-2135 aquél pasa cada hora y ésta sigue siendo UNA al día. `avisarSiEntroClienteReal` NO lanza nunca —devuelve
+  // su fallo— porque un vigilante que rompe lo que vigila es peor que no tenerlo. Y va aquí y no en el arranque: la
+  // puerta avisa, no frena.
+  programar('puerta del primer cliente real (diario 10:00)', cron.schedule('0 10 * * *', async () => {
+    const puerta = await avisarSiEntroClienteReal();
+    if (puerta.fallo) console.error('[cron] puerta cliente real:', puerta.fallo);
+    else if (puerta.avisado) console.log(`[cron] puerta cliente real: AVISADO (${puerta.motivo})`);
   }));
 
   // Lunes a las 9:00 AM: digest semanal por email

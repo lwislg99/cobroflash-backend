@@ -16,7 +16,7 @@
 //   · «Leer ticket» del gasto ................................... expensesView.js   (btnLeerTicket)
 //   · «Cuéntalo con tu voz» + «Ordenar en líneas» del parte ..... parteDetailView.js
 //   · «🎤 Dictar el parte» del albarán .......................... jobDetailView.js  (btnDictar)
-// `openAiMessageModal` («Generar mensaje») no tiene llamador: no pinta botón y no entra.
+// El modal «Generar mensaje», que nunca tuvo botón, se retiró: SCRUM-1182.
 //
 // Banco: el editor y el parte se MONTAN (`_banco-vistas.mjs`) y la ruta se sirve por `fetch`, así que
 // lo que decide es el `apiRequest` de verdad. Los tres sitios que piden flag de voz o una foto se

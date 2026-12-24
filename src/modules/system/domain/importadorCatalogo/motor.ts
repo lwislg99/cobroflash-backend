@@ -52,6 +52,8 @@ export type Columna<R extends string> = {
 };
 export type EstadoFila = 'importar' | 'rechazada' | 'ignorada';
 export type FilaPlan<D> = { fila: number; estado: EstadoFila; motivo: string | null; datos: D | null; dudas: Duda[] };
+/** SCRUM-2185e · La fila de títulos no es un producto ni un proveedor: sigue en `filas`, pero no en el recuento. */
+export const seCuenta = (f: { motivo: string | null }): boolean => f.motivo !== 'cabecera';
 export type Recuento = { entrada: number; importar: number; rechazadas: number; ignoradas: number };
 export type Plan<R extends string, D> = {
   origen: Tabla['origen'];
@@ -173,7 +175,7 @@ function construir<R extends string, D>(
 
   const filas = tabla.filas.map((f, i): FilaPlan<D> => {
     const fila = i + 1;
-    if (fuera.has(fila)) return { fila, estado: 'ignorada', motivo: 'excluida_por_la_persona', datos: null, dudas: [] };
+    if (fuera.has(fila) && previos[i] !== 'cabecera') return { fila, estado: 'ignorada', motivo: 'excluida_por_la_persona', datos: null, dudas: [] };
     if (previos[i] !== null) return { fila, estado: 'ignorada', motivo: previos[i], datos: null, dudas: [] };
     const r = leer((rol) => (donde(rol) < 0 ? '' : f[donde(rol)] ?? '').trim());
     if ('motivo' in r) return { fila, estado: 'rechazada', motivo: r.motivo, datos: null, dudas: r.dudas };
@@ -182,7 +184,8 @@ function construir<R extends string, D>(
     for (const k of claves) vistas.add(k);
     return { fila, estado: 'importar', motivo: null, datos: r.datos, dudas: r.dudas };
   });
-  const n = (e: EstadoFila) => filas.filter((x) => x.estado === e).length;
+  const contadas = filas.filter(seCuenta);
+  const n = (e: EstadoFila) => contadas.filter((x) => x.estado === e).length;
   return {
     origen: tabla.origen,
     hoja: tabla.hoja ?? null,
@@ -192,7 +195,7 @@ function construir<R extends string, D>(
       alReves: ficha.alReves?.(normalizarCabecera(titulos[j] ?? '')) ?? false,
     })),
     filas,
-    recuento: { entrada: filas.length, importar: n('importar'), rechazadas: n('rechazada'), ignoradas: n('ignorada') },
+    recuento: { entrada: contadas.length, importar: n('importar'), rechazadas: n('rechazada'), ignoradas: n('ignorada') },
   };
 }
 

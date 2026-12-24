@@ -26,7 +26,8 @@ const facturas = [
   f(6, OTRO, 4, 'pending', 7777), f(7, OTRO, 1, 'pending', 5555), // el otro merchant, incluso sobre el id 1
 ];
 // Como Prisma: un valor `undefined` no filtra.
-const casa = (fila, where) => Object.entries(where).every(([k, v]) => v === undefined || (v && typeof v === 'object' && 'in' in v
+const casa = (fila, where) => Object.entries(where).every(([k, v]) => v === undefined || (v && typeof v === 'object' && 'notIn' in v
+  ? !v.notIn.includes(fila[k]) : v && typeof v === 'object' && 'in' in v
   ? v.in.includes(fila[k]) : v && typeof v === 'object' && 'not' in v ? fila[k] !== v.not : fila[k] === v));
 
 const dobles = {
@@ -36,6 +37,7 @@ const dobles = {
   charge: { findMany: async () => [] },
   merchant: { findUnique: async () => null },
   invoice: {
+    findMany: async () => [], // SCRUM-2190c: sin rectificativas
     groupBy: async ({ where }) => {
       const por = new Map();
       for (const x of facturas.filter((x) => casa(x, where))) por.set(x.customerId, [...(por.get(x.customerId) ?? []), x]);

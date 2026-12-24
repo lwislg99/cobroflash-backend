@@ -178,3 +178,15 @@ El paso a obligatorio pide 7 días seguidos por encima del 90 %, y un día sin r
 **Primera lectura:** semana 8 de 104 (8 %) · racha 0 de 7, la corta el 23-dic. No se pasa a obligatorio.
 
 **Rojo primero:** el test pide `rachaDe` y no existía. Mutaciones: catálogo → `tests/scrum1874-version-declarada.test.mjs`
+
+## SCRUM-1874e · los dos comentarios que seguían contando la regla vieja (S5)
+
+**Medido contra:** `origin/main` = `1645031220352c18d632d13c7b314213939e3cf3` · 2026-12-24T03:56:24Z
+
+A9: sin fallo que generalice — son dos comentarios que se quedaron atrás en 1874c; ningún programa los lee.
+
+Solo texto; ninguna orden ni condición cambia.
+- `.github/workflows/ci.yml`, comentario del paso «Versión declarada»: decía «INFORMATIVO hasta el 4-dic-2026» y «la de version-en-curso». Ahora dice que no tiene fecha de fin, que vale una de la lista y cuándo pasa a obligatorio (c.24053 y c.24067).
+- `docs/equipo/dos-equipos.md` §3.3, fila de `docs/equipo/version-en-curso`: decía «UNA línea»; es la lista de versiones abiertas. La fila es de S0; la cede el orquestador en el encargo z10 del 24-dic.
+
+**Sigue abierto:** pasar a obligatorio (racha 0 de 7 en 1874d) y el test en `guards-entrada.mjs`, que es de J3.

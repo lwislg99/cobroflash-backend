@@ -10,6 +10,7 @@ import { textoIvaAlbaran, type IvaDeUnTipo } from '../domain/albaranIva'; // SCR
 import path from 'path';
 import fs from 'fs';
 import PDFDocument from 'pdfkit';
+import { exigirImagenLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { albaranesDir } from '../../../core/storage/dirs';
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
 import type { AlbaranLinea, AlbaranModoValoracion, FirmaEvidencia } from '../domain/albaran.service';
@@ -21,6 +22,7 @@ import { partirConceptoYDescripcion } from '../../invoicing/infra/pdf/conceptoLi
 import { documentoEnsenaPrecios } from '../domain/albaranPrecios'; // SCRUM-607 (ALB-02)
 import { textoParaDocumento } from '../../../core/documentos/sinMarcadorPendiente'; // SCRUM-903
 import { zonaAlPintar } from '../../../core/zonaAlPintar'; // SCRUM-1445 · SCRUM-2187: sin zona, España es Madrid
+import { selloTemporal } from '../../invoicing/domain/selloTemporal'; // SCRUM-2187c
 
 export async function generateAlbaranPdf(params: {
   merchantId: number; // SCRUM-48: prefija el nombre de archivo (mata la colisión entre merchants)
@@ -174,7 +176,7 @@ export async function generateAlbaranPdf(params: {
   // ── Cabecera: logo izquierda, título derecha ─────────────────────────────
   const hY = doc.y;
   if (logoBuf) {
-    try { doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido */ }
+    try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido */ }
   }
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK)
     .text('ALBARÁN / PARTE DE TRABAJO', M, hY, { width: W, align: 'right' });
@@ -398,6 +400,7 @@ export async function generateAlbaranPdf(params: {
       // ⚠️ GEMELO sin tocar: `pdf.service.ts` (firma del presupuesto, J1) tiene el mismo `moveDown(5)`.
       // (La línea de `doc.image` queda idéntica: es el ancla de F14 en tests/_censo-dos-fronts.mjs.)
       const arribaFirma = doc.y;
+      exigirImagenLegible(imgBuffer); // SCRUM-2196
       doc.image(imgBuffer, M, doc.y, { width: 180, height: 70, fit: [180, 70] });
       doc.y = arribaFirma + 70 + 4;
       // SCRUM-300 (C5): el trazo deja de ir sin nombre. Cada línea solo se pinta si HAY dato —
@@ -448,14 +451,10 @@ export async function generateAlbaranPdf(params: {
     if (doc.y + 120 > doc.page.height - doc.page.margins.bottom) doc.addPage();
     doc.moveDown(0.8);
     const boxY = doc.y;
-    const sello = new Date(ev.firmadoAt).toLocaleString('es-ES', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
-    });
     const canalTxt = ev.canal === 'remoto' ? 'Firma remota (enlace por WhatsApp)' : 'Firma presencial (in situ)';
     const rows: Array<[string, string]> = [
       ['Firmante', ev.firmante || 'Cliente'],
-      ['Sello temporal', `${sello} (hora del servidor)`],
+      ['Sello temporal', selloTemporal(ev.firmadoAt, zonaDelNegocio)], // SCRUM-2187c · como el del presupuesto
       ['Canal', canalTxt],
       ['Integridad', `SHA-256: ${ev.contentHash}`],
     ];

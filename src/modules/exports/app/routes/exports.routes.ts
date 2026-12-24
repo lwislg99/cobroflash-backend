@@ -170,7 +170,7 @@ router.get('/datos.zip', async (req, res) => {
         merchantId: req.merchantId,
         ...(from || to ? { createdAt: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}),
       },
-      select: { id: true, number: true, createdAt: true },
+      select: { id: true, number: true, createdAt: true, type: true }, // type: SCRUM-1523 (LEEME)
       orderBy: { createdAt: 'asc' },
     }) : [];
 
@@ -229,10 +229,10 @@ router.get('/datos.zip', async (req, res) => {
     const pdfsOk = listos.length;
 
     // ── FASE 1b: VeriFactu — gate de SCRUM-73 (INVOICING_ES_ENABLED), reutilizado tal
-    // cual. Un XML por AÑO NATURAL que toque el rango pedido, no por el rango en sí: el
-    // registro RRSIF se organiza por ejercicio y la cadena de huellas es anual — recortar
-    // por meses rompería el encadenamiento, y mezclar años no representaría un registro
-    // válido (decisión del fundador, SCRUM-82).
+    // cual. Un XML por AÑO NATURAL que toque el rango pedido, no por el rango en sí.
+    // El porqué NO se repite aquí: está en docs/YAQU_MASTER.md, en la entrada «SCRUM-82
+    // (23-jul-2026)», en la frase que empieza «Es una decisión de PRODUCTO, no una exigencia
+    // de la norma» (motivo vigente desde SCRUM-1770; búscalo por ese texto, no por la línea).
     //
     // ⚠️ ASIMETRÍA DELIBERADA con los PDFs de arriba: un PDF que falla se anota en
     // `fallidos` y el paquete sigue (aviso, no error). Un XML VeriFactu que falla ABORTA
@@ -398,6 +398,7 @@ router.get('/datos.zip', async (req, res) => {
         from, to,
         pdfsOk,
         pdfsTotal: invoices.length,
+        llevaJustificantes: invoices.some((inv) => inv.type === 'JUST'),
         xmlAnios: xmlPorAnio.map((x) => x.year),
         // SCRUM-209: las exclusiones van con el aviso de paquete incompleto, arriba del todo.
         cabecera: [
@@ -446,7 +447,7 @@ router.get('/invoices.csv', async (req, res) => {
     const status = String(req.query.status || 'all');
     auditExport(req, 'facturas.csv', { from, to });
     // Base e IVA desglosados (DONE de SCRUM-25) los resuelve el builder compartido.
-    const { header, rows } = await buildFacturas(req.merchantId, { from, to }, status);
+    const { header, rows } = await buildFacturas(req.merchantId, { from, to }, status, { clienteCongelado: true });
     sendCsv(res, `facturas_${new Date().toISOString().slice(0,10)}.csv`, header, rows);
   } catch (err) {
     console.error('[exports/invoices.csv]', err);

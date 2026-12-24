@@ -1,0 +1,178 @@
+{
+ "390": {
+  "servidas": [
+   2,
+   2
+  ],
+  "abortadas": [
+   1,
+   1
+  ],
+  "errores": []
+ },
+ "cuando": "2026-12-24T10:04:15.028Z",
+ "filas": [
+  {
+   "ancho": 390,
+   "estado": "sin-firmar-vacio",
+   "elementos": 157,
+   "pixelesDistintos": "tamaño 390x2186 → 390x2182",
+   "estilosDistintos": 48,
+   "cspAntes": 0,
+   "cspDespues": 0,
+   "cspParteAntes": 0,
+   "cspParteDespues": 0,
+   "restoDespues": {},
+   "styleEnLinea": "20 → 20"
+  },
+  {
+   "ancho": 390,
+   "estado": "sin-firmar-lineas",
+   "elementos": 170,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 2,
+   "cspDespues": 2,
+   "cspParteAntes": 2,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "26 → 26"
+  },
+  {
+   "ancho": 390,
+   "estado": "sin-firmar-dictado",
+   "elementos": 193,
+   "pixelesDistintos": "tamaño 390x3213 → 390x3057",
+   "estilosDistintos": 59,
+   "cspAntes": 2,
+   "cspDespues": 2,
+   "cspParteAntes": 2,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "34 → 34"
+  },
+  {
+   "ancho": 390,
+   "estado": "sin-firmar-dictado-vacio",
+   "elementos": 171,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 2,
+   "cspDespues": 2,
+   "cspParteAntes": 2,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "26 → 26"
+  },
+  {
+   "ancho": 390,
+   "estado": "firmandose",
+   "elementos": 170,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "cspAntes": 8,
+   "cspDespues": 8,
+   "cspParteAntes": 2,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2,
+    "style-src-attr signaturePad.js": 6
+   },
+   "styleEnLinea": "26 → 26"
+  },
+  {
+   "ancho": 390,
+   "estado": "firmado",
+   "elementos": 117,
+   "pixelesDistintos": "tamaño 390x2260 → 390x2258",
+   "estilosDistintos": 24,
+   "cspAntes": 0,
+   "cspDespues": 0,
+   "cspParteAntes": 0,
+   "cspParteDespues": 0,
+   "restoDespues": {},
+   "styleEnLinea": "3 → 3"
+  },
+  {
+   "ancho": 390,
+   "estado": "firmado-sin-lineas",
+   "elementos": 114,
+   "pixelesDistintos": "tamaño 390x2208 → 390x2204",
+   "estilosDistintos": 48,
+   "cspAntes": 0,
+   "cspDespues": 0,
+   "cspParteAntes": 0,
+   "cspParteDespues": 0,
+   "restoDespues": {},
+   "styleEnLinea": "3 → 3"
+  }
+ ],
+ "diferencias": [
+  "390 sin-firmar-vacio section[data-parte-bloque] block-size: 184.562px → 182.562px",
+  "390 sin-firmar-vacio section[data-parte-bloque] height: 184.562px → 182.562px",
+  "390 sin-firmar-vacio section[data-parte-bloque] perspective-origin: 183px 92.2812px → 183px 91.2812px",
+  "390 sin-firmar-vacio section[data-parte-bloque] transform-origin: 183px 92.2812px → 183px 91.2812px",
+  "390 sin-firmar-vacio table block-size: 60.0625px → 58.0625px",
+  "390 sin-firmar-vacio table height: 60.0625px → 58.0625px",
+  "390 sin-firmar-vacio table perspective-origin: 166px 30.0312px → 166px 29.0312px",
+  "390 sin-firmar-vacio table transform-origin: 166px 30.0312px → 166px 29.0312px",
+  "390 sin-firmar-vacio tbody[data-parte-filas] block-size: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio tbody[data-parte-filas] height: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio tbody[data-parte-filas] perspective-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio tbody[data-parte-filas] transform-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio tr[data-parte-sin-lineas] block-size: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio tr[data-parte-sin-lineas] height: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio tr[data-parte-sin-lineas] perspective-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio tr[data-parte-sin-lineas] transform-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio td block-size: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio td height: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio td padding-block-end: 7px → 6px",
+  "390 sin-firmar-vacio td padding-block-start: 7px → 6px",
+  "390 sin-firmar-vacio td padding-bottom: 7px → 6px",
+  "390 sin-firmar-vacio td padding-top: 7px → 6px",
+  "390 sin-firmar-vacio td perspective-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio td transform-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio section[data-parte-bloque] block-size: 184.562px → 182.562px",
+  "390 sin-firmar-vacio section[data-parte-bloque] height: 184.562px → 182.562px",
+  "390 sin-firmar-vacio section[data-parte-bloque] perspective-origin: 183px 92.2812px → 183px 91.2812px",
+  "390 sin-firmar-vacio section[data-parte-bloque] transform-origin: 183px 92.2812px → 183px 91.2812px",
+  "390 sin-firmar-vacio table block-size: 60.0625px → 58.0625px",
+  "390 sin-firmar-vacio table height: 60.0625px → 58.0625px",
+  "390 sin-firmar-vacio table perspective-origin: 166px 30.0312px → 166px 29.0312px",
+  "390 sin-firmar-vacio table transform-origin: 166px 30.0312px → 166px 29.0312px",
+  "390 sin-firmar-vacio tbody[data-parte-filas] block-size: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio tbody[data-parte-filas] height: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio tbody[data-parte-filas] perspective-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio tbody[data-parte-filas] transform-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio tr[data-parte-sin-lineas] block-size: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio tr[data-parte-sin-lineas] height: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio tr[data-parte-sin-lineas] perspective-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio tr[data-parte-sin-lineas] transform-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio td block-size: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio td height: 36.1875px → 34.1875px",
+  "390 sin-firmar-vacio td padding-block-end: 7px → 6px",
+  "390 sin-firmar-vacio td padding-block-start: 7px → 6px",
+  "390 sin-firmar-vacio td padding-bottom: 7px → 6px",
+  "390 sin-firmar-vacio td padding-top: 7px → 6px",
+  "390 sin-firmar-vacio td perspective-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-vacio td transform-origin: 166px 18.0938px → 166px 17.0938px",
+  "390 sin-firmar-dictado div[data-parte-dictado] block-size: 869.672px → 713.672px",
+  "390 sin-firmar-dictado div[data-parte-dictado] height: 869.672px → 713.672px",
+  "390 sin-firmar-dictado div[data-parte-dictado] perspective-origin: 183px 434.828px → 183px 356.828px",
+  "390 sin-firmar-dictado div[data-parte-dictado] transform-origin: 183px 434.836px → 183px 356.836px",
+  "390 sin-firmar-dictado div[data-dictado-propuesta] block-size: 588.672px → 432.672px",
+  "390 sin-firmar-dictado div[data-dictado-propuesta] height: 588.672px → 432.672px",
+  "390 sin-firmar-dictado div[data-dictado-propuesta] perspective-origin: 166px 294.328px → 166px 216.328px",
+  "390 sin-firmar-dictado div[data-dictado-propuesta] transform-origin: 166px 294.336px → 166px 216.336px",
+  "390 sin-firmar-dictado ul block-size: 127px → 75px",
+  "390 sin-firmar-dictado ul height: 127px → 75px",
+  "390 sin-firmar-dictado ul perspective-origin: 166px 63.5px → 166px 37.5px",
+  "390 sin-firmar-dictado ul transform-origin: 166px 63.5px → 166px 37.5px"
+ ]
+}
