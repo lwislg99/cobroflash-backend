@@ -765,3 +765,23 @@ A9: comprobación → `tests/scrum1157-censo-convenio-microcopy.test.mjs`
 - «💳 Tarjeta» y «✍️ Marcado a mano» (firmadas en c.24737) no se anotan aquí: `paidViaEtiquetas.js` es de J2.
 - **`COPY.menu` del libro NO se borra:** ninguna pantalla lo lee, pero `tests/scrum296-pantalla-libro.test.mjs:264` lo exige.
 - Los cinco avisos del libro no se tocan: van en `scrum-1041b-avisos-del-libro`.
+
+# SCRUM-1215p · dos textos: la cabecera de Cobros y el fallo al facturar un presupuesto
+
+**Medido contra:** `origin/main` = `0cb43ed8334615fb8403c24e8c0f0ea64699f87f` · 2026-12-24T13:59:55Z
+A9: comprobación → `tests/scrum1215p-dos-textos.test.mjs`
+**Skill UI:** cargada
+Mutaciones: catálogo → `tests/scrum1215p-dos-textos.test.mjs`
+
+**Permiso.** El fundador, por escrito, el 24-dic-2026 a las 12:34:17Z (uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`): «sí a las siete: la consultoría con sus vigilantes, las tres
+huellas de Hacienda en pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total del
+correo, con sus pruebas».
+Ficha: `docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md`.
+
+- **Cobros:** la primera columna pasa de «Fecha» a «Creado el». Con ella cambia lo que espera `tests/scrum285-pantalla-cobros.test.mjs`: ese
+  texto y ninguno más. `cobrosView.js` es de J2: el cruce lo concedió el orquestador, solo para esta cabecera.
+- **Presupuesto:** si facturar falla, con un 500 o sin red, se lee «No se ha podido generar la factura. Antes de repetir, mira en Facturas
+  si ha salido.». La frase que el servidor escribe para una persona se sigue leyendo tal cual. El botón y la petición no cambian.
+- Rojo primero: con un 500 y sin red caían; la frase del servidor era el control, verde.
+- La rama se llama `scrum-1215j-dos-textos`, pero la letra «j» ya era de otro tramo: este es el **p**.
+- **Falta** verlo en yaqu.app.
