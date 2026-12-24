@@ -330,6 +330,22 @@ export const CAMBIOS_AUTORIZADOS = [
       a: 'f979edbc86098b8aca725929c889f13c6ed9dfa0af7fcc8dffdd4114b17754fc',
     },
   },
+  {
+    // SCRUM-2196b · el logo se comprueba antes de pintarlo: el que no se puede leer no sale. Con logo sano
+    // y sin logo, el PDF es idéntico. Huellas de `evidencias/SCRUM-1446d/huellas.mjs` sobre origin/main
+    // 3a53d0bf0759fa20dd4c31d32a105387f10bcacc (el `de` es el `a` de 1787w).
+    firma: 'SCRUM-2196 c.24899',
+    registro: 'docs/master/SCRUM-2196.md',
+    cita: '«sí, protege también el logo en el PDF de la factura y pon al día las dos pruebas que lo vigilan»',
+    cuerpo: {
+      de: '8b726e56e936e44643995e02a292a06be7cfa45521ad23e5e804df89b509ae5a',
+      a: 'a48dc6cb82df58e70b0f09e3ce0b5319c052a0adcd2d9416f985603ac2b68a7b',
+    },
+    ambito: {
+      de: 'f979edbc86098b8aca725929c889f13c6ed9dfa0af7fcc8dffdd4114b17754fc',
+      a: 'dce859a7c117c70d4cf3f7d46e6dc055b86091bc8c976179c3818a1da37ac92b',
+    },
+  },
 ];
 
 /**

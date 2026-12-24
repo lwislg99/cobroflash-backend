@@ -31,6 +31,7 @@ import { puedeArchivarse, ERROR_NO_ARCHIVABLE, COPY_NO_ARCHIVABLE } from '../../
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo, validarEdicionPlan } from '../../../quotes/domain/billingPlan'; // SCRUM-37
 import { sendQuoteWhatsAppToCustomer } from '../../../quotes/domain/sendQuote.service';
 import { ensureQuoteDecisionToken } from '../../../quotes/domain/quoteToken.service'; // SCRUM-1653
+import { entregarPorEnlace, metaDeEntrega, seEntregoPorEnlace } from '../../../quotes/domain/entregaPorEnlace'; // SCRUM-1297
 import { suggestMaintenance } from '../../../maintenance/domain/maintenance.service';
 import { isFlagEnabled } from '../../../../core/flags';
 import { getDeliveryStatus } from '../../../messaging/domain/whatsappLog.service';
@@ -65,6 +66,7 @@ import { esErrorGastoYaFacturado, ERROR_GASTO_YA_FACTURADO } from '../../../expe
 import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaEmitibles'; // SCRUM-771
 // SCRUM-734 · el ÚNICO sitio donde se decide qué lleva el PDF del presupuesto.
 import { paramsDePresupuestoParaPdf } from '../../../quotes/domain/presupuestoParaPdf';
+import { fotosParaElPdf } from '../../../quotes/domain/fotosEnElPdf'; // SCRUM-1999
 import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-1444
 import { firmaTieneTrazo } from '../../../quotes/domain/firmaConTrazo';
 
@@ -805,6 +807,32 @@ router.post('/:id/enlace', async (req, res) => {
 });
 
 /**
+ * POST /admin/quotes/:id/enlace-copiado — el profesional ha copiado el enlace: cuenta como entregarlo
+ * (SCRUM-1297). Un borrador pasa a enviado; lo que ya no es borrador se queda como está. No envía nada.
+ */
+router.post('/:id/enlace-copiado', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!cabeEnColumnaInt(id)) return res.status(400).json({ ok: false, error: 'invalid_id' });
+    if (!(await puedeVerElPresupuesto(quienPideDe(req), id))) return res.status(404).json({ ok: false, error: 'not_found' });
+    const leer = () => prisma.quote.findFirst({
+      where: { id, merchantId: req.merchantId },
+      select: { id: true, merchantId: true, customerId: true, quoteNumber: true, revision: true, status: true },
+    });
+    const quote = await leer();
+    if (!quote) return res.status(404).json({ ok: false, error: 'not_found' });
+    if (quote.status === 'pending_approval') return res.status(409).json({ ok: false, error: 'pending_approval' });
+    if (quote.status !== 'draft') return res.json({ ok: true, status: quote.status });
+    if (await entregarPorEnlace(quote)) return res.json({ ok: true, status: 'sent' });
+    // Otra pulsación, u otro envío, se adelantó: se contesta el estado que ha quedado.
+    return res.json({ ok: true, status: (await leer())?.status ?? quote.status });
+  } catch (err) {
+    console.error('[POST /admin/quotes/:id/enlace-copiado]', err);
+    return res.status(500).json({ ok: false, error: 'internal_error' });
+  }
+});
+
+/**
  * GET /admin/quotes/:id/pdf — sirve el PDF del presupuesto REGENERÁNDOLO
  * bajo demanda (mismo patrón que /admin/invoices/:id/pdf, P0-2): el fs de
  * Railway es efímero y el fichero de quote.pdfUrl muere en cada deploy.
@@ -829,7 +857,7 @@ router.get('/:id/pdf', async (req, res) => {
       // SCRUM-734 · la puerta que SOBRESCRIBE `quote.pdfUrl`, o sea la que acaba en manos del
       // cliente, era la que menos campos conocía: le faltaban `modoIva`, `clausulas` y
       // `clausulasExcluidas` (y `discountGlobalAmount` hasta SCRUM-731). Ya no enumera nada.
-      quote, merchant: quote.merchant, customer: quote.customer,
+      quote, merchant: quote.merchant, customer: quote.customer, fotos: await fotosParaElPdf(prisma, quote),
     }));
 
     await prisma.quote.update({ where: { id }, data: { pdfUrl: pdf.publicUrlPath } }).catch(() => {});
@@ -883,6 +911,7 @@ router.post('/:id/send-email', async (req, res) => {
         type: 'quote_sent',
         title: `Presupuesto #${numeroQueImprimeElPapel(quote)} enviado por email`,
         detail: formatMoneyEs(quote.total, quote.currency), // SCRUM-1288: el historial, en es-ES como el resto del panel
+        meta: metaDeEntrega(quote.id, 'email'),
       });
     } catch (errDelApunte: any) {
       console.error(
@@ -1188,7 +1217,16 @@ router.get('/:id', async (req, res) => {
     } catch (e) {
       console.error('[GET /admin/quotes/:id] albaranOrigen:', (e as Error)?.message);
     }
-    const cuerpo = { ...detail, firmaConTrazo, waDelivery, whatsappEnviado, correoEnviado, ultimoCorreo, asignados, ...(albaranOrigen ? { albaranOrigen } : {}), ...(maintenance ? { maintenance } : {}) };
+    // SCRUM-1297 · si se entregó copiando el enlace. Es una ayuda para pintar «Enviada»: si no se puede leer,
+    // la ficha sale sin el dato, como el albarán de arriba.
+    let enlaceEntregado = false;
+    try {
+      const customerId = (detail as { customer?: { id?: number } | null }).customer?.id;
+      if (customerId) enlaceEntregado = await seEntregoPorEnlace({ id, merchantId: req.merchantId!, customerId });
+    } catch (e) {
+      console.error('[GET /admin/quotes/:id] enlaceEntregado:', (e as Error)?.message);
+    }
+    const cuerpo = { ...detail, firmaConTrazo, waDelivery, whatsappEnviado, enlaceEntregado, correoEnviado, ultimoCorreo, asignados, ...(albaranOrigen ? { albaranOrigen } : {}), ...(maintenance ? { maintenance } : {}) };
     return res.json(veEconomiaDelNegocio(req.userRole) ? cuerpo : sinCosteEnDocumento(cuerpo as unknown as Record<string, unknown>));
   } catch (err: any) {
     console.error('[GET /admin/quotes/:id]', err);

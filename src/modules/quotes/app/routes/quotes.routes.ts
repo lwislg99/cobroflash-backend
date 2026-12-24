@@ -73,6 +73,7 @@ import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaE
 import { normalizarDireccionObra, normalizarModoDireccionObra } from '../../../../core/documentos/direccionObra';
 // SCRUM-734 · el ÚNICO sitio donde se decide qué lleva el PDF del presupuesto.
 import { paramsDePresupuestoParaPdf } from '../../domain/presupuestoParaPdf';
+import { fotosParaElPdf } from '../../domain/fotosEnElPdf'; // SCRUM-1999
 import { firmaTieneTrazo, ERROR_FIRMA_VACIA, COPY_FIRMA_VACIA } from '../../domain/firmaConTrazo';
 import { ESTADOS_DECIDIBLES_POR_EL_CLIENTE, ERROR_PRESUPUESTO_YA_DECIDIDO, mensajeYaDecidido } from '../../domain/decisionDelCliente'; // SCRUM-1276
 import { tieneVersionMasReciente, mensajeDeVersionMasReciente, ERROR_VERSION_NO_VIGENTE } from '../../domain/versionMasReciente'; // SCRUM-1302r
@@ -280,7 +281,7 @@ router.post('/create', async (req, res) => {
         // claves: se le pasa de dónde salen. Si mañana el documento estrena un campo, el
         // constructor deja de compilar hasta que alguien decida de dónde sale — que es antes de
         // que llegue, no después.
-        quote, merchant, customer,
+        quote, merchant, customer, fotos: await fotosParaElPdf(prisma, quote),
       }));
 
       await prisma.quote.update({
@@ -552,7 +553,7 @@ router.post('/:token/decision', decisionLimiter, async (req, res) => {
             // la fila ANTERIOR — el cliente firmaba la opción «Better» y el papel que quedaba
             // guardado enseñaba el total viejo. La firma tampoco hace falta pasarla aparte: el
             // `update` de arriba ya dejó `signatureUrl` y `acceptedAt` en la fila.
-            quote: updatedQuote, merchant, customer,
+            quote: updatedQuote, merchant, customer, fotos: await fotosParaElPdf(prisma, updatedQuote),
           }));
           await prisma.quote.update({ where: { id: quote.id }, data: { pdfUrl: pdf.publicUrlPath } });
         } catch (e) {

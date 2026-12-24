@@ -19,6 +19,8 @@ import { constanciaDeEnvio, constanciaDeFallo } from './constanciaCorreo';
 import { portalUrlDelCliente } from '../../system/customerAdmin'; // SCRUM-967b
 import { getLocale } from '../../../core/i18n/locales';
 import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444
+import { fotosParaElPdf, seHaTocadoLaMarcaDeFotos } from '../../quotes/domain/fotosEnElPdf'; // SCRUM-1999
+import { paramsDePresupuestoParaPdf } from '../../quotes/domain/presupuestoParaPdf';
 import { corteDeEnvioACliente, type MerchantDeLaPuerta } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 import type { ContextoDeEnvio } from './registroDeEnvios';
 
@@ -48,6 +50,18 @@ async function puertaDelCorreo(p: {
 }
 
 /**
+ * SCRUM-1794d · añade la fila «Total» al final del desglose, SOLO en el correo (SCRUM-1794 c.24761): la página
+ * de pago ya enseña «Importe a pagar». Se añade antes de vestirlo, así la fila lleva el estilo de las demás.
+ * Es `Invoice.total` (base + IVA). La retención de IRPF no se resta de él: el líquido no se guarda.
+ */
+function conTotal(detalle: string, inv: { total: unknown; currency: string | null }): string {
+  const cierre = detalle.lastIndexOf('</div>');
+  if (cierre < 0) return detalle;
+  const total = escEmail(formatMoneyEs(Number(inv.total), inv.currency ?? 'EUR'));
+  return `${detalle.slice(0, cierre)}<div class="totals-row"><span>Total</span><span>${total}</span></div>${detalle.slice(cierre)}`;
+}
+
+/**
  * SCRUM-1794c · la tabla de líneas y el desglose, vestidos para el correo, o `''` si no hay nada que
  * pintar (sin líneas, o base + IVA no es el total: lo decide `detalleDeLaFactura`).
  *
@@ -57,7 +71,7 @@ async function puertaDelCorreo(p: {
 function lineasDelCorreo(inv: { id: number; total: unknown; lines: unknown; currency: string | null }): string {
   try {
     const detalle = detalleDeLaFactura(inv, null, inv.currency ?? 'EUR');
-    const vestido = detalleParaCorreo(detalle);
+    const vestido = detalleParaCorreo(conTotal(detalle, inv));
     if (detalle && !vestido) console.error(`[correo] factura ${inv.id}: la tabla trae una etiqueta sin estilo de correo; sale sin tabla`);
     return vestido;
   } catch (e) {
@@ -225,6 +239,20 @@ export async function sendInvoiceEmail(args: {
   return { ok: true, smtp: true };
 }
 
+/** SCRUM-1999 · el PDF de ahora, por el mismo constructor que las demás puertas (relee la fila entera). */
+async function rehacerPdfDelPresupuesto(prisma: PrismaClient, q: { id: number; merchantId: number }): Promise<Buffer> {
+  const quote = await prisma.quote.findFirst({
+    where: { id: q.id, merchantId: q.merchantId },
+    include: { merchant: true, customer: true },
+  });
+  if (!quote) throw new Error('quote_not_found');
+  const { generateQuotePdf } = await import('../../../lib/pdf');
+  const pdf = await generateQuotePdf(paramsDePresupuestoParaPdf({
+    quote, merchant: quote.merchant, customer: quote.customer, fotos: await fotosParaElPdf(prisma, quote),
+  }));
+  return fs.readFileSync(pdf.outPath);
+}
+
 /**
  * A2.3 — Envía el PRESUPUESTO al cliente por email (Resend): asunto con el
  * número por merchant (A1.2), botón al enlace público /pay/quote/:token (donde
@@ -286,11 +314,22 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   // `invoicesDir` + el nombre CANÓNICO del generador (QUOTE-<id>.pdf), NO del string de
   // `quote.pdfUrl` — que ahora apunta al endpoint auth y antes al estático. Derivarlo del
   // string rompía el adjunto en silencio al cambiar el esquema.
+  //
+  // SCRUM-1999 · si se ha puesto o quitado «con fotos», el de disco puede ser de ANTES del cambio: se rehace.
+  // Si no se puede rehacer, el correo va sin adjunto (el enlace es lo fiable), nunca con el papel viejo.
   let pdfBase64: string | null = null;
-  try {
-    const disk = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
-    if (fs.existsSync(disk)) pdfBase64 = fs.readFileSync(disk).toString('base64');
-  } catch { /* sin adjunto */ }
+  if (seHaTocadoLaMarcaDeFotos(quote.docFields)) {
+    try {
+      pdfBase64 = (await rehacerPdfDelPresupuesto(prisma, quote)).toString('base64');
+    } catch (e: any) {
+      console.error('[sendQuoteEmail] no se pudo rehacer el PDF; el correo va sin adjunto:', e?.message || e);
+    }
+  } else {
+    try {
+      const disk = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
+      if (fs.existsSync(disk)) pdfBase64 = fs.readFileSync(disk).toString('base64');
+    } catch { /* sin adjunto */ }
+  }
 
   const subject = `Tu presupuesto ${displayNum} de ${business}`;
   // A6.4: layout de marca compartido (emailLayout.ts). El importe va en tinta

@@ -39,3 +39,39 @@ De los 35 avisos abiertos el 24-dic quedarían 25, 7 de ellos altos. Es la cuent
 |---|---|
 | Ningún crítico ni alto alcanzable | NO HECHO: zod sigue alcanzable, y nodemailer lo sería sin Resend |
 | Cada aviso justificado | «Qué queda en el ticket», arriba |
+
+## SCRUM-2036b · Prisma y @prisma/client, de 6.18.0 a 6.19.3 (S5, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `3a53d0bf0759fa20dd4c31d32a105387f10bcacc` · 2026-12-24T12:34:37Z
+
+**Permiso.** Luis, fundador, por escrito en la ventana del orquestador, 24-dic-2026 12:32:41Z, mensaje
+`2b1fbc1a-9442-49f4-957a-08926e694b0f`: «sí, sube Prisma 6.19.3 y nodemailer 10.6.7 cuando pasen las pruebas». Cubre solo esas
+dos piezas en esas versiones exactas. Lo transcribe el orquestador; quien escribe esto no ha abierto esa ventana.
+
+**Qué cambia.** `package.json` fija las dos en 6.19.3 exacta. En el lock, 19 diferencias; con ellas se mueven `@prisma/*`
+(config, debug, engines, fetch-engine, get-platform), effect 3.18.4 → 3.21.0, @standard-schema/spec 1.1.0, confbox 0.2.4,
+exsolve 1.3.1, jiti 2.7.0, nypm 0.6.12, ohash 2.0.12, pkg-types 2.4.0 y tinyexec 1.6.0. Entran dos copias anidadas: citty 0.2.2
+y confbox 0.3.2. No sale ninguna. Hecho con `npm update … --package-lock-only` y después `npm ci`.
+
+**Qué cierra y qué no.** Cierra 1 aviso alto, GHSA-38f7-945m-qr2g de effect. **Prisma sigue arrastrando dos altos**, que
+no tienen arreglo en la 6: effect GHSA-7589-6fvf-x4pw (hasta la 3.22.0) y deepmerge-ts GHSA-ggr8-5vv4-36mx (antes de la 8).
+npm los da por cerrados solo con Prisma 8.0.1, que es salto mayor.
+
+**Cambios de comportamiento, según sus notas.** La 6.19.1 corrige que la comparación de esquemas pudiera decir «sin cambios»
+habiéndolos: era un fallo que venía de la 6.13.1. Nada incompatible anunciado.
+
+**Al entrar:** cada árbol tiene que hacer `npm ci` y su `prisma generate`.
+
+**Avisos, con `npm audit` antes y después:** 13 paquetes señalados (10 altos, 2 medios, 1 bajo) en los dos casos, porque Prisma sigue
+señalado por los dos altos de arriba. En avisos distintos: de 31 (12 altos) a 30 (11 altos). Ningún crítico.
+
+**Base de datos:** el SQL que sale de `schema.prisma` es el mismo con la 6.18.0 y con la 6.19.3, salvo que la nueva empieza con un
+`CREATE SCHEMA IF NOT EXISTS "public"`. La vista previa contra el esquema de main no ve cambios.
+
+**Pruebas**, sobre el merge con el main de arriba: `npm ci`, cliente regenerado y `npm run build` en verde. La tanda entera una vez, con un
+Postgres local desechable (`LIBRO_PG_URL` y `SERIE_PG_URL`): 17.487 pruebas, 17.472 bien, 6 mal y 9 saltadas; salió 1. De las seis,
+scrum351 cae siempre en esta máquina. Las otras cinco pasan al repetirlas solas: 136 (no conectó con la base local), 728d (tardanza de la
+base local), 1811 y 2129 (plazos agotados) por la carga, y 1881 porque ese Postgres contestaba en español y la prueba espera el mensaje
+en inglés, como en el CI. La carrera de tramos (scrum814), aparte y sola: 5 de 5.
+
+A9: sin fallo que generalice — subida menor de una dependencia

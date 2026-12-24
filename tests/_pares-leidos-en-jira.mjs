@@ -98,6 +98,9 @@ const POR_2016C = 'S4 · SCRUM-2016 p.3';
 // SCRUM-2127b · leído con getJiraIssue el 23-dic-2026: c.23354 es de SCRUM-2006 y transcribe la decisión del fundador, con T6
 // «Archivar» · «Archivados» · «Desarchivar» «tal cual». Es lo que dicen las marcas de jobsView.js y jobDetailView.js.
 const POR_2127B = 'S2 · SCRUM-2127b';
+// SCRUM-1041 · leído con getJiraIssue el 24-dic-2026: c.17180 es de SCRUM-631 y firma «Ya tienes otro producto activo con
+// ese nombre.», con PV_SIN_APROBAR de 2 a 1. Es lo que dice la marca de scrum755.
+const POR_1041 = 'orquestador · SCRUM-1041';
 
 export const PARES_LEIDOS = Object.freeze([
   { ticket: 299, comentario: 12188, leido: '2026-10-24', por: POR_1511G },
@@ -162,4 +165,5 @@ export const PARES_LEIDOS = Object.freeze([
   { ticket: 2040, comentario: 23636, leido: '2026-12-16', por: POR_2040 },
   { ticket: 1656, comentario: 23750, leido: '2026-12-17', por: POR_2016C },
   { ticket: 2006, comentario: 23354, leido: '2026-12-23', por: POR_2127B },
+  { ticket: 631, comentario: 17180, leido: '2026-12-24', por: POR_1041 },
 ].map(Object.freeze));
