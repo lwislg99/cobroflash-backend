@@ -148,6 +148,17 @@ export function vistaDeTramos(filas: TramoFila[], zona: string, ahora: Date): Vi
   };
 }
 
+/**
+ * SCRUM-307 (T4) · cuándo se pulsó «Parar» si se subió después: `haceMs`, lo que el móvil dice que hace, restado
+ * del reloj del SERVIDOR. Así da igual que el del móvil vaya adelantado o atrasado. Lo que no sea un entero
+ * de cero en adelante → `null` (no se adivina).
+ */
+export function instanteDelParo(haceMs: unknown, ahora: Date): Date | null {
+  if (typeof haceMs !== 'number' || !Number.isInteger(haceMs) || haceMs < 0) return null;
+  const d = new Date(ahora.getTime() - haceMs);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 /** ¿El tramo abierto empezó otro día? Entonces «Parar» pide la hora real (opción (a) del diseño). */
 export function abiertoDeOtroDia(t: TramoFila, zona: string, ahora: Date): boolean {
   return t.inicio !== null && t.fin === null && diaNaturalEn(t.inicio, zona) !== diaNaturalEn(ahora, zona);
