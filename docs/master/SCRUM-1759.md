@@ -2,7 +2,7 @@
 
 **Medido contra:** `origin/main` = `d464de9b625375aba074036a49e3d20ccd88e5d9` · 2026-12-24T01:05:26Z (cabecera `Date:` de GitHub); la rama sale de `b92d000f1`
 
-A9: sin fallo que generalice — el defecto ya estaba descrito en SCRUM-804j; este es su otro camino, y lo caza la prueba nueva
+A9: sin fallo que generalice — el defecto ya estaba descrito en SCRUM-804j y lo caza la prueba nueva; el rojo del primer CI (`scrum1331`) lo cazó su propio guard
 
 **Qué:** en `scripts/censo-regla-42.mjs`, la entrada `docs/master/SCRUM-N.md` ya no cuenta entre los artefactos que cita la propia entrada de N. Es el otro camino del defecto B de SCRUM-804j. La entrada de OTRO ticket sí sigue contando.
 
@@ -12,11 +12,11 @@ A9: sin fallo que generalice — el defecto ya estaba descrito en SCRUM-804j; es
 
 **Rojo primero:** con el código de antes, `SCRUM-452 sale DENTRO (entrada en main + 1/1 artefactos suyos presentes) y su única prueba es su propia entrada`.
 
-Mutaciones: catálogo → `tests/scrum804b-el-barrido-de-la-42.test.mjs`
+Mutaciones: catálogo → `tests/scrum1759-la-entrada-no-se-cita-a-si-misma.test.mjs`
 
 | aceptación (literal) | dónde se ve |
 |---|---|
-| ese camino tampoco cuenta la propia entrada → los 3 pasan a NO DECIDIBLE | `tests/scrum804b-el-barrido-de-la-42.test.mjs` (caso SCRUM-1759, con los tres). En main siguen DENTRO por su propio test, como se explica arriba |
+| ese camino tampoco cuenta la propia entrada → los 3 pasan a NO DECIDIBLE | `tests/scrum1759-la-entrada-no-se-cita-a-si-misma.test.mjs` (los tres). En main siguen DENTRO por su propio test, como se explica arriba |
 | Con rojo-primero (los 3 casos) | el mismo caso |
-| mutación en el catálogo de 804b | `MUTACIONES_QUE_ME_TUMBAN` del mismo fichero |
+| mutación en el catálogo de 804b | en el de `tests/scrum1759-la-entrada-no-se-cita-a-si-misma.test.mjs`, no en el de 804b: `scrum1331` fija en 5 los casos de aquel fichero, y el primer CI del #3911 salió rojo por añadirle uno |
 | el registro declarando los 3 que cambian | este fichero |
