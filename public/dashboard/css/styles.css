@@ -8697,3 +8697,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .galta-trabajo-nota { font-size: 12px; color: var(--neutral-400); margin: 2px 0 0; }
 .field textarea.galta-notas { height: 60px; resize: vertical; }
 /* fin SCRUM-1637r · expensesView */
+
+/* SCRUM-1637r · El número del albarán y el detalle del estado de una firma: lo que `albaranDetailView.js` y `estadoFirma.js` llevaban en `style="…"`, con los mismos valores. */
+.detail-head h2.albf-numero { margin: 2px 0 0; }
+.efirma-detalle { margin: 6px 0 0; }
+/* fin SCRUM-1637r · albaranDetailView y estadoFirma */

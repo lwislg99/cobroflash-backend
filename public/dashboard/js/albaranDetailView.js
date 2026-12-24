@@ -592,7 +592,7 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   head.className = 'detail-head';
   head.innerHTML =
     `<div><div class="detail-total-label">Albarán</div>` +
-    `<h2 style="margin:2px 0 0">${esc(alb.numero || '—')}</h2></div>`;
+    `<h2 class="albf-numero">${esc(alb.numero || '—')}</h2></div>`;
   page.appendChild(head);
 
   // SCRUM-1983 ① · qué es este documento, en llano, justo debajo de su número.
