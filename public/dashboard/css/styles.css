@@ -8696,3 +8696,69 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 html:has(.aviso-version) { scroll-padding-bottom: calc(192px + env(safe-area-inset-bottom)); }
 body:has(.aviso-version) .view-container { padding-bottom: calc(192px + env(safe-area-inset-bottom)); }
 /* fin SCRUM-1762t */
+
+/* SCRUM-1637r · El alta y la edición de un gasto: lo que `expensesView.js` llevaba en `style="…"`, con los mismos valores. */
+.modal-overlay .modal.galta-modal { max-width: 480px; }
+.galta-cuerpo { gap: 12px; }
+.field label.galta-paso { font-weight: 700; }
+.galta-ayuda { margin: 2px 0 8px; font-size: 12.5px; color: var(--muted); }
+.field label.galta-rotulo-foto { font-size: 13px; }
+.galta-elegir { gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.galta-fichero { display: none; }
+.galta-elegida { margin-top: 6px; }
+.galta-foto { max-width: 100%; max-height: 120px; border-radius: 8px; object-fit: contain; border: 1px solid var(--neutral-200); margin-bottom: 6px; }
+.galta-guardada { margin: 0; font-size: 12.5px; color: var(--body); font-weight: 600; }
+.galta-mal-leida { margin: 2px 0 8px; font-size: 11.5px; color: var(--neutral-400); }
+.galta-foto-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.galta-copia { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.galta-basta { margin: 0; font-size: 12.5px; color: var(--green-700,#15803d); font-weight: 600; }
+.galta-opcional { font-weight: 400; color: var(--neutral-400); }
+.galta-tres { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.galta-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.galta-trabajo { padding: 11px 13px; border: 1px solid var(--neutral-200); border-radius: var(--r-md); background: var(--neutral-50); font-size: 14px; color: var(--ink); }
+.galta-trabajo-nota { font-size: 12px; color: var(--neutral-400); margin: 2px 0 0; }
+.field textarea.galta-notas { height: 60px; resize: vertical; }
+/* fin SCRUM-1637r · expensesView */
+
+/* SCRUM-1637r · El número del albarán y el detalle del estado de una firma: lo que `albaranDetailView.js` y `estadoFirma.js` llevaban en `style="…"`, con los mismos valores. */
+.detail-head h2.albf-numero { margin: 2px 0 0; }
+.efirma-detalle { margin: 6px 0 0; }
+/* fin SCRUM-1637r · albaranDetailView y estadoFirma */
+
+/* SCRUM-1637s · La ficha del presupuesto: lo que `quotesDetailView.js` llevaba en `style="…"`, con los mismos valores. */
+.pfic-tramos-nota { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.pfic-tramos { display: flex; gap: 6px; flex-wrap: wrap; }
+.pfic-tramo { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--neutral-100); color: var(--neutral-600); border: 1px solid var(--border); }
+.pfic-tramo--recomendado { background: var(--green-50); color: var(--brand); }
+.pfic-tramo--elegido { background: var(--green-100); color: var(--green-700); border: 1px solid var(--green-500); }
+.pfic-tramo-elegido { margin-top: 6px; font-size: 13px; color: var(--brand); font-weight: 600; }
+.pfic-firmado { display: inline-flex; align-items: center; gap: 6px; background: var(--brand-tint); color: var(--green-700); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+.sig-row img.pfic-firma { max-width: 120px; max-height: 44px; border: 1px solid var(--border); border-radius: 8px; background: var(--neutral-50); padding: 3px; object-fit: contain; }
+.pfic-firma-nota { font-size: 12px; color: var(--muted); }
+.detail-dl dd.pfic-sin-datos { color: var(--muted); }
+.pfic-total-fila { font-size: 13px; color: var(--muted); }
+.pfic-total { font-size: 16px; color: var(--ink); font-weight: 700; margin-top: 2px; }
+.pfic-total-importe { font-size: 18px; }
+.pfic-nota { margin: 0; color: var(--muted); font-size: 13px; }
+.pfic-notas-cab > .detail-section-title { margin: 0; }
+.pfic-notas-privadas { font-size: 11px; color: var(--muted); background: var(--neutral-100); padding: 2px 8px; border-radius: 999px; }
+.pfic-ingresos { color: var(--ink); }
+.pfic-gastos { color: var(--red-600); }
+.pfic-margen { background: var(--brand-tint); border-color: var(--green-100); }
+.pfic-margen--negativo { background: var(--red-50); border-color: var(--red-50); }
+.pfic-margen-cifra { color: var(--brand); }
+.pfic-margen--negativo .pfic-margen-cifra { color: var(--red-600); }
+.pfic-margen-porcentaje { font-size: 12px; }
+.pfic-asignados { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.pfic-asignado { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--neutral-100); }
+.pfic-sin-gastos { font-size: 13px; color: var(--muted); }
+.pfic-anadir-gasto { margin-top: 12px; }
+.pfic-mant-plan { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pfic-mant-texto { font-size: 13.5px; color: var(--ink); }
+.pfic-mant-boton { min-height: 44px; }
+.pfic-mant-titulo { font-size: 13.5px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.pfic-mant-nota { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+.pfic-mant-fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pfic-mant-cada { font-size: 13px; color: var(--body); }
+.pfic-mant-meses { margin: 0 4px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+/* fin SCRUM-1637s · quotesDetailView */
