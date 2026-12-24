@@ -29,7 +29,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '    return { lineas: parsed as any, descartadas: [] };',
     cae: 'SCRUM-1926 · presupuesto ③ con el «falso»' },
   { // El catálogo no llega al cerebro: precios inventados.
-    fichero: 'src/modules/ai/domain/ai.service.ts', de: 'catalogo: products.map((p) => ({ nombre: p.name, precio: Number(p.price) })),', a: 'catalogo: [],',
+    fichero: 'src/modules/ai/domain/ai.service.ts', de: 'moneda: params.currency,\n        catalogo: products.map((p) => ({ nombre: p.name, precio: Number(p.price) })),',
+    a: 'moneda: params.currency, catalogo: [],',
     cae: 'SCRUM-1926 · presupuesto ④ al cerebro le llega' },
   { // Un plazo vencido se lee como «no configurado».
     fichero: 'src/modules/ai/domain/pedirAlCerebro.ts', de: "tiempo_agotado: 'ai_provider_error',", a: "tiempo_agotado: 'ai_not_configured',",
