@@ -133,7 +133,6 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/quoteRequestsView.js': 16,
   'public/dashboard/js/quoteRevisiones.js': 10,
   'public/dashboard/js/quotesDetailView.js': 36,
-  'public/dashboard/js/quotesListView.js': 3,
   'public/dashboard/js/quotesView.js': 13,
   'public/dashboard/js/reportsView.js': 161,
   'public/dashboard/js/templatesView.js': 9,
@@ -167,6 +166,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '7587d8976e5578031c7c44619ad0f05cb5661ccc', style: 527, on: 6 },
   // S2 · homeView.js 108 → 1 y su único on*= → 0: el Inicio pasa a styles.css, con los mismos valores. Queda un ancho calculado en marcha.
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'c3b199299ed0311f7397d5e8e09cadefba35d928', style: 420, on: 5 },
+  // S2 · quotesListView.js 3 → 0: el lavado de la lista de Presupuestos, sin estilos en línea.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1762', sha: '3a53d0bf0759fa20dd4c31d32a105387f10bcacc', style: 417, on: 5 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };
