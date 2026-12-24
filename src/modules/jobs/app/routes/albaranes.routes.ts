@@ -913,17 +913,15 @@ router.get('/:id', async (req, res) => {
     const cliente = job?.customerId
       ? await prisma.customer.findFirst({
           where: { id: job.customerId, merchantId: req.merchantId },
-          // SCRUM-1302 (F) · los números se leen para decidir el canal; solo sale el elegido (SCRUM-2169c).
+          // SCRUM-1302 (F) · los números se leen para decidir el canal y NO salen de aquí.
           select: { id: true, name: true, phone: true, mobile: true },
         })
       : null;
     // SCRUM-1302 (F) · ¿hay a quién mandarle el WhatsApp? Con la MISMA función que da el 409
     // `customer_missing_phone` en los dos envíos (`albaranWhatsApp.service.ts`): sin canal, esos
-    // botones sólo saben fallar y la pantalla no los ofrece.
-    // SCRUM-2169c · y A QUÉ número sale, para que la pregunta de antes de enviar lo enseñe: el del canal, no los
-    // dos de la ficha. Lo recibe quien ya pasó el 404 de arriba; el técnico ya lo lee en la ficha del cliente.
+    // botones sólo saben fallar y la pantalla no los ofrece. Viaja resuelto, sin el número.
     const customer = cliente
-      ? { id: cliente.id, name: clienteDelDocumento(albaran, cliente).name, puedeRecibirWhatsApp: !!canalDeWhatsApp(cliente), mobile: canalDeWhatsApp(cliente) || null } // SCRUM-1650b · el nombre que quedó ESCRITO al emitir (sugerencia del firmante, albaranDetailView.js)
+      ? { id: cliente.id, name: clienteDelDocumento(albaran, cliente).name, puedeRecibirWhatsApp: !!canalDeWhatsApp(cliente) } // SCRUM-1650b · el nombre que quedó ESCRITO al emitir (sugerencia del firmante, albaranDetailView.js)
       : null;
 
     // SCRUM-302 · EL PRESUPUESTO DE ORIGEN, Y ES DEL DOCUMENTO — NO DE LAS LÍNEAS.

@@ -1,104 +1,125 @@
 // tests/scrum2169c-la-pregunta-del-albaran-ensena-el-movil.test.mjs — SCRUM-2169c
 //
 // 🔴 La pregunta de «Enviar para firmar» y «Enviar por WhatsApp» prometía «{nombre} · {móvil}» y en yaqu.app
-// salía solo el nombre (SCRUM-2169 c.24600): `GET /admin/albaranes/:id` no mandaba el número. El test de 2169
-// no lo vio porque escribía el móvil a mano en la respuesta. Aquí la respuesta la da la RUTA de verdad (`dist`,
-// base doblada que proyecta el `select`) y la frase, la pieza de verdad de la pantalla.
+// salía solo el nombre (SCRUM-2169 c.24600): el detalle del albarán no manda el número, y no debe (`scrum1302f`).
+// La pantalla lo pide a la ficha del cliente AL PULSAR. Si no llega, la pregunta sale solo con el nombre.
 //
-// QUIÉN LO RECIBE: quien puede abrir ese albarán. Al técnico, el ajeno le da 404; y el número ya lo lee en la
-// ficha del cliente (`GET /admin/customers/:id`, TECNICO_ALLOWED), que se comprueba aquí: si un día se la quitan,
-// esto cae y hay que volver a decidir si el albarán puede seguir mandándolo.
+// El banco: la pantalla de verdad, con el albarán tal como lo manda la ruta (sin número).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { reqDeSesion } from './_arnes-de-router.mjs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
-const { prisma } = await import('../dist/core/db/prisma.js');
-const deDist = async (ruta) => { const m = await import(ruta); return m.default?.default ?? m.default; };
-const albaranes = await deDist('../dist/modules/jobs/app/routes/albaranes.routes.js');
-const { TECNICO_ALLOWED } = await import('../dist/core/http/adminRouteDeclarations.js');
 const { canalDeWhatsApp } = await import('../dist/core/contacto/canalDeWhatsApp.js');
-const { numeroDeWhatsApp, fraseDeEnvio } = createRequire(import.meta.url)('../public/dashboard/js/confirmarEnvio.js');
+const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'src/modules/jobs/app/routes/albaranes.routes.ts',
-    busca: ', mobile: canalDeWhatsApp(cliente) || null',
-    pon: '',
-    porque: 'la ruta deja de mandar el número y la pregunta vuelve a decir solo el nombre' },
+  {
+    fichero: 'public/dashboard/js/albaranDetailView.js',
+    de: 'contacto: window.numeroDeWhatsApp(ficha), junto, donde: acts,',
+    a: 'contacto: window.numeroDeWhatsApp(cli), junto, donde: acts,',
+    cae: 'SCRUM-2169c · 🔴 con móvil y fijo, la pregunta enseña el número al que sale',
+  },
+  {
+    fichero: 'public/dashboard/js/albaranDetailView.js',
+    de: 'try { ficha = await apiRequest(`/admin/customers/${cli.id}`); } catch { ficha = null; }',
+    a: 'ficha = await apiRequest(`/admin/customers/${cli.id}`);',
+    cae: 'SCRUM-2169c · 🔴 si la ficha no se puede leer, pregunta solo con el nombre y se puede enviar',
+  },
 ];
 
-const MIO = 77;
-const TECNICO = 5;
 const MOVIL = '34000002169'; // rango imposible (SCRUM-262)
 const FIJO = '34000002170';
-const DIA = new Date('2026-12-01T10:00:00Z');
-const ALBARAN = { id: 1, merchantId: MIO, jobId: 10, estado: 'emitido', numero: 'A-1', version: 1, lineas: [],
-  modoValoracion: 'SIN_VALORAR', fecha: DIA, createdAt: DIA, updatedAt: DIA, customerName: 'Ana Ruiz',
-  invoiceId: null, enviadoParaFirmaAt: null, firmaToken: null };
-const proyecta = (fila, select) => (fila && select
-  ? Object.fromEntries(Object.keys(select).filter((k) => select[k]).map((k) => [k, fila[k]])) : fila);
+const FICHA = '/admin/customers/1';
+const ENVIO = '/admin/albaranes/77/enviar-para-firmar';
+const ALBARAN = {
+  id: 77, numero: 'AB-77', estado: 'emitido', fecha: '2026-09-30T08:00:00.000Z', lineas: [{ concepto: 'Tubo', cantidad: 2 }],
+  modoValoracion: 'SIN_VALORAR', invoiceId: null, job: { id: 5 }, customer: { id: 1, name: 'Ana Ruiz', puedeRecibirWhatsApp: true },
+};
+const conNumero = (n) => `Vas a enviar el albarán para que lo firme por WhatsApp a Ana Ruiz · ${n}.`;
+const SOLO_NOMBRE = 'Vas a enviar el albarán para que lo firme por WhatsApp a Ana Ruiz.';
 
-/** Lo que contesta la ruta de verdad a esta sesión, con un cliente cuyos números se dicen aquí. */
-async function detalle({ rol = 'admin', asignado = TECNICO, numeros = { phone: FIJO, mobile: MOVIL } } = {}) {
-  const trabajo = { id: 10, merchantId: MIO, titulo: 'Baño', direccion: null, customerId: 3, quoteId: null,
-    operarioId: asignado, assignedUserId: null, assignees: [] };
-  const cliente = { id: 3, merchantId: MIO, name: 'Ana Ruiz', ...numeros };
-  const dobles = [
-    ['albaran', 'findFirst', async ({ where }) => (where.id === 1 && where.merchantId === MIO ? ALBARAN : null)],
-    ['job', 'findFirst', async ({ where, select }) => (where.merchantId === MIO ? proyecta(trabajo, select) : null)],
-    ['customer', 'findFirst', async ({ where, select }) => (where.id === 3 && where.merchantId === MIO ? proyecta(cliente, select) : null)],
-    ['albaranLineaFacturada', 'findMany', async () => []],
-    ['attachment', 'count', async () => 0],
-  ];
-  const antes = dobles.map(([m, f]) => prisma[m][f]);
-  dobles.forEach(([m, f, doble]) => { prisma[m][f] = doble; });
-  try {
-    const capa = albaranes.stack.find((l) => l.route?.path === '/:id' && l.route.methods.get);
-    assert.ok(capa, '🔴 CIEGO: no encuentro GET /:id en el router de albaranes');
-    const r = { status: 200, data: undefined };
-    const res = { status(s) { r.status = s; return res; }, json(j) { r.data = JSON.parse(JSON.stringify(j)); return res; } };
-    await capa.route.stack.at(-1).handle(reqDeSesion({ rol, merchantId: MIO, teamMemberId: TECNICO, params: { id: '1' }, query: {} }), res);
-    return r;
-  } finally { dobles.forEach(([m, f], i) => { prisma[m][f] = antes[i]; }); }
+const respirar = async (n = 40) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
+const con = (doc, marca) => todos(doc.body).find((n) => n.getAttribute && n.getAttribute(marca) != null) || null;
+
+/** La ficha del albarán en pantalla. `cliente()` contesta `GET /admin/customers/1`. */
+async function pantalla(cliente) {
+  const pedidas = []; const envios = [];
+  const b = cargarDashboard(RAIZ);
+  b.ctx.apiRequest = async (u, o = {}) => {
+    if (String(o.method || 'GET').toUpperCase() !== 'GET') { envios.push(String(u)); return { ok: true, sent: true, whatsapp: { sent: true } }; }
+    pedidas.push(String(u));
+    if (u === FICHA) return cliente();
+    return /\/admin\/albaranes\/77$/.test(u) ? structuredClone(ALBARAN) : [];
+  };
+  b.ctx.appUserRole = 'tecnico';
+  b.ctx.appModoEmision = 'fiscal';
+  b.ctx.showToast = () => {};
+  const r = await pintarVista(b, 'renderAlbaranDetailView', 77);
+  assert.equal(r.error, null, `SUELO: el albarán no monta (${r.error && r.error.message})`);
+  await respirar();
+  const doc = b.ctx.document;
+  const boton = todos(doc.body).find((n) => n.tagName === 'BUTTON' && n.dataset && n.dataset.accion === 'btnEnviarFirmar');
+  assert.ok(boton, 'SUELO: «Enviar para firmar» no está en la pantalla');
+  const pulsar = async (n) => {
+    for (const f of n._oyentes.click) f.call(n, { type: 'click', target: n, currentTarget: n, preventDefault() {}, stopPropagation() {} });
+    await respirar();
+  };
+  const frase = () => { const p = con(doc, 'data-confirmar-envio-frase'); return p && String(p.textContent); };
+  return { boton, pulsar, frase, pedidas, envios, enviar: () => pulsar(con(doc, 'data-confirmar-envio-enviar')) };
 }
 
-/** La frase que pinta `albaranDetailView.js` (`confirmarA`) con lo que mandó la ruta. */
-const pregunta = (cli) => fraseDeEnvio({ que: 'albaranAFirmar', canal: 'whatsapp', nombre: cli.name, contacto: numeroDeWhatsApp(cli) });
+async function ensena(numeros, esperado) {
+  const p = await pantalla(async () => ({ id: 1, name: 'Ana Ruiz', ...numeros }));
+  await p.pulsar(p.boton);
+  assert.equal(p.frase(), esperado);
+  assert.deepEqual(p.envios, [], '🔴 ha salido sin preguntar');
+}
 
-test('SCRUM-2169c · 🔴 con lo que manda la ruta, la pregunta dice el nombre Y el número', async () => {
-  const { status, data } = await detalle();
-  assert.equal(status, 200, '🔴 NO PUDE MIRAR: la ruta no respondió');
-  assert.equal(pregunta(data.customer), `Vas a enviar el albarán para que lo firme por WhatsApp a Ana Ruiz · ${MOVIL}.`);
+test('SCRUM-2169c · 🔴 con móvil y fijo, la pregunta enseña el número al que sale', async () => {
+  const n = { phone: FIJO, mobile: MOVIL };
+  await ensena(n, conNumero(canalDeWhatsApp(n)));
 });
 
-test('SCRUM-2169c · 🔴 el número que se enseña es AL QUE SALE, también si solo hay fijo', async () => {
-  for (const numeros of [{ phone: FIJO, mobile: MOVIL }, { phone: FIJO, mobile: null }, { phone: FIJO, mobile: 'no tiene' }]) {
-    const { data } = await detalle({ numeros });
-    assert.equal(numeroDeWhatsApp(data.customer), canalDeWhatsApp(numeros), `🔴 con ${JSON.stringify(numeros)} se enseña un número y sale a otro`);
-  }
+test('SCRUM-2169c · 🔴 con solo fijo, la pregunta enseña el fijo, que es al que sale', async () => {
+  const n = { phone: FIJO, mobile: null };
+  await ensena(n, conNumero(canalDeWhatsApp(n)));
 });
 
-test('SCRUM-2169c · solo viaja ese número: el fijo de quien tiene móvil no sale', async () => {
-  const { data } = await detalle();
-  assert.deepEqual(Object.keys(data.customer).sort(), ['id', 'mobile', 'name', 'puedeRecibirWhatsApp']);
-  assert.equal(JSON.stringify(data).includes(FIJO), false);
+test('SCRUM-2169c · sin ningún número, no se inventa ninguno', async () => {
+  const n = { phone: null, mobile: null };
+  assert.equal(canalDeWhatsApp(n), '');
+  await ensena(n, SOLO_NOMBRE);
 });
 
-test('SCRUM-2169c · sin número, la frase se queda sin contacto y no inventa nada', async () => {
-  const { data } = await detalle({ numeros: { phone: null, mobile: null } });
-  assert.equal(data.customer.mobile, null);
-  assert.equal(pregunta(data.customer), 'Vas a enviar el albarán para que lo firme por WhatsApp a Ana Ruiz.');
+test('SCRUM-2169c · 🔴 la ficha del cliente se pide al pulsar, no al abrir el albarán', async () => {
+  const p = await pantalla(async () => ({ id: 1, phone: FIJO, mobile: MOVIL }));
+  assert.equal(p.pedidas.includes(FICHA), false, '🔴 abrir el albarán ya pide el número');
+  await p.pulsar(p.boton);
+  assert.equal(p.pedidas.filter((u) => u === FICHA).length, 1);
 });
 
-test('SCRUM-2169c · 🔴 el técnico lo recibe en SU albarán, y del ajeno no recibe nada', async () => {
-  const suyo = await detalle({ rol: 'tecnico' });
-  assert.equal(suyo.status, 200, '🔴 NO PUDE MIRAR: el técnico no abre su propio albarán');
-  assert.equal(suyo.data.customer.mobile, MOVIL);
-  const ajeno = await detalle({ rol: 'tecnico', asignado: TECNICO + 1 });
-  assert.deepEqual([ajeno.status, ajeno.data], [404, { error: 'not_found' }], '🔴 el albarán de otro técnico contesta algo más que «no existe»');
+test('SCRUM-2169c · 🔴 si la ficha no se puede leer, pregunta solo con el nombre y se puede enviar', async () => {
+  const p = await pantalla(async () => { throw Object.assign(new Error('not_found'), { status: 404 }); });
+  await p.pulsar(p.boton);
+  assert.equal(p.frase(), SOLO_NOMBRE);
+  assert.deepEqual(p.envios, []);
+  await p.enviar();
+  assert.deepEqual(p.envios, [ENVIO]);
 });
 
-test('SCRUM-2169c · el técnico ya lee ese número hoy en la ficha del cliente (premisa de la decisión)', () => {
-  assert.ok(TECNICO_ALLOWED.some((r) => r.method === 'GET' && r.path === '/admin/customers/:id'),
-    '🔴 el técnico ya no abre la ficha del cliente: entonces el albarán tampoco debería mandarle el número');
+test('SCRUM-2169c · 🔴 mientras la ficha tarda no se envía nada, y al vencer el plazo pregunta con el nombre', async () => {
+  let vencer;
+  const p = await pantalla(() => new Promise((_, mal) => { vencer = mal; }));
+  await p.pulsar(p.boton);
+  assert.equal(p.frase(), null);
+  assert.equal(p.boton.disabled, true, '🔴 el botón sigue vivo: un segundo toque lanza otra pregunta');
+  assert.deepEqual(p.envios, []);
+  assert.ok(vencer, '🔴 la pantalla no ha pedido la ficha');
+  vencer(new Error('plazo')); // lo que hace `apiRequest` con un GET a los PLAZO_RED_MS
+  await respirar();
+  assert.equal(p.frase(), SOLO_NOMBRE);
+  assert.equal(p.boton.disabled, false);
+  assert.deepEqual(p.envios, []);
 });

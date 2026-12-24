@@ -70,17 +70,23 @@ mientras pregunta no pida nada y que al confirmar salga un solo cobro. Quitando 
 ## SCRUM-2169c · La pregunta del albarán enseña también el número (S4, 24-dic-2026)
 
 **Medido contra:** `origin/main` = `b54b2bb58b5876bff12a54cbf1e0773157fc724f` · 2026-12-24T02:57:34Z
-**Skill UI:** no cargada · no cambia ningún fichero de `public/`
+**Skill UI:** cargada
 
 La pregunta prometía «{nombre} · {móvil}» y en yaqu.app salía solo el nombre (c.24600): `GET /admin/albaranes/:id` no
-mandaba el número. El test de 2169 no lo vio porque escribía el móvil a mano en la respuesta. El orquestador decide que sí se
-enseñe, y cede a S4 esta pieza de `src/`.
+manda el número. El test de 2169 no lo vio porque escribía el móvil a mano en la respuesta; ahora la imita bien.
 
-La ruta añade un solo campo, `customer.mobile`: el número al que sale el WhatsApp (`canalDeWhatsApp`, la función del envío),
-o `null`. Con solo fijo guardado, es el fijo, que es a donde sale. El otro número de la ficha no viaja. No cambia ningún envío.
+**El camino que NO se tomó.** El primer commit de la rama (`2582c36de`) añadía el número a esa ruta. Lo prohíbe
+`scrum1302f` («basta con decir si hay canal»), y el orquestador no aprobó cambiar esa prueba. El segundo commit lo quita.
 
-**Quién lo recibe:** quien puede abrir ese albarán. El técnico recibe 404 del ajeno, y ese número ya lo lee en la ficha del
-cliente (`GET /admin/customers/:id`, declarada para el técnico).
+**El que sí.** Al pulsar «Enviar para firmar» o «Enviar por WhatsApp», la ficha del albarán pide
+`GET /admin/customers/:id` y la pregunta enseña el número que elige `numeroDeWhatsApp`, la función que ya usaba. Mientras
+llega, sale «Procesando…», el aviso que esa ficha ya tenía, y el botón queda apagado. Si la petición falla, tarda más que el
+plazo de red de la casa (10 s, `PLAZO_RED_MS`) o da 404, la pregunta sale como antes, solo con el nombre. Nada se envía sin pulsar «Enviar».
+
+**Quién lo ve:** quien ya podía. Esa ruta está declarada para el técnico y no recorta el teléfono. En `src/` no cambia nada.
+
+**Límite que ya existía.** `numeroDeWhatsApp` no valida: si el móvil guardado no es un teléfono, el servidor escribe al fijo
+y la pregunta enseña lo que hay en «Móvil». Vale para todas las preguntas que la usan, no solo para esta.
 
 Mutaciones: catálogo → `tests/scrum2169c-la-pregunta-del-albaran-ensena-el-movil.test.mjs`
 A9: comprobación → `tests/scrum2169c-la-pregunta-del-albaran-ensena-el-movil.test.mjs`
