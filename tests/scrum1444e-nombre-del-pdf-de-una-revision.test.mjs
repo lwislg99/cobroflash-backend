@@ -5,7 +5,7 @@
 // Tres sitios: el adjunto del correo por Resend, el del respaldo (SMTP / outbox) y el PDF de la página.
 //
 // Por el camino real de `dist/`, con la base, Resend y el generador de PDF doblados. No sale nada.
-// NO dice nada del nombre que ve el PROFESIONAL (`quotesAdmin.routes.ts`), que sigue sin la revisión.
+// El nombre que ve el PROFESIONAL (`quotesAdmin.routes.ts`) lo mira `scrum1444f-…`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

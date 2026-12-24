@@ -81,8 +81,16 @@ import { falloDeEnvioDeFactura } from '../../../invoicing/domain/envioQueNoSale'
 
 const router = Router();
 
-/** SCRUM-2190d · literal firmado (c.24771). Lo dicen el reenvío y, desde SCRUM-2190i, marcarla como cobrada. */
-const COPY_RECTIFICADA_ENTERA = 'Esta factura está rectificada por el importe entero: ya no hay nada que cobrar.';
+/**
+ * SCRUM-2190d · el cuerpo del 409 de una factura que ya no se cobra: la pantalla pinta `message`; sin él enseñaba el código.
+ * Lo dan el reenvío y, desde SCRUM-2190i, marcarla como cobrada. Literales firmados (c.24771), en un solo sitio.
+ */
+function yaNoSeCobra(reason: 'invoice_annulled' | 'invoice_rectified') {
+  const message = reason === 'invoice_annulled'
+    ? 'Esta factura está anulada: ya no hay nada que cobrar.'
+    : 'Esta factura está rectificada por el importe entero: ya no hay nada que cobrar.';
+  return { error: reason, message };
+}
 
 /** SCRUM-1397 · quién pregunta, tal como lo deja `requireAuth`, para la puerta de las facturas. */
 const quienPide = (req: Request): QuienPide => ({
@@ -748,7 +756,7 @@ router.put('/:id/status', requireRole('admin'), async (req, res) => {
     // SCRUM-2190i · rectificada por el importe entero y sin cobrar: no se da por cobrada, igual que una anulada.
     // Un pago que YA entró se registra por sus puertas (`confirm-bizum`, los webhooks), que no pasan por aquí.
     if (status === 'paid' && (await rectificadasSinCobrar([req.merchantId!], id)).length) {
-      return res.status(409).json({ error: 'invoice_rectified', message: COPY_RECTIFICADA_ENTERA });
+      return res.status(409).json(yaNoSeCobra('invoice_rectified'));
     }
     // Sin fecha declarada, la llamada es LITERALMENTE la de antes (la ancla `scrum441` por su texto).
     const updated = fecha
@@ -818,11 +826,7 @@ router.post('/:id/resend-whatsapp', requireRole('admin'), async (req, res) => {
       }
       // SCRUM-2190: precondición, no un envío que no salió. El mismo 409 que da `send-reminder`.
       if (r.reason === 'invoice_annulled' || r.reason === 'invoice_rectified') {
-        // SCRUM-2190d: la ficha pinta `message`; sin él enseñaba el código.
-        const message = r.reason === 'invoice_annulled'
-          ? 'Esta factura está anulada: ya no hay nada que cobrar.'
-          : COPY_RECTIFICADA_ENTERA;
-        return res.status(409).json({ ok: false, error: r.reason, message });
+        return res.status(409).json({ ok: false, ...yaNoSeCobra(r.reason) });
       }
       if (r.reason === 'customer_missing_phone' || r.reason === 'invalid_phone_format') {
         const PRECONDITION_MESSAGES: Record<string, string> = {
