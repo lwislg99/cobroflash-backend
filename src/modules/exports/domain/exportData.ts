@@ -309,6 +309,8 @@ export async function buildTrabajos(merchantId: number, rango: Rango, status = '
     rows: jobs.map((j) => {
       const aceptado = j.totalAceptado != null ? Number(j.totalAceptado) : 0;
       const cobrado = Number(j.totalCobrado ?? 0);
+      const estado = estadoCobroFor(cobrado, aceptado); // mismo semáforo que la app
+      const falta = Math.round((aceptado - cobrado) * 100) / 100;
       return csvRow([
         j.id,
         j.titulo ?? '',
@@ -319,8 +321,9 @@ export async function buildTrabajos(merchantId: number, rango: Rango, status = '
         j.scheduledAt ? dia(j.scheduledAt) : '',
         csvNum(aceptado),
         csvNum(cobrado),
-        csvNum(Math.round((aceptado - cobrado) * 100) / 100),
-        estadoCobroFor(cobrado, aceptado),   // mismo semáforo que la app
+        // SCRUM-1451e · «Pagado» por el margen de 1451d: esos céntimos no se deben. Lo cobrado de MÁS sigue en negativo.
+        csvNum(estado === 'Pagado' ? Math.min(falta, 0) : falta),
+        estado,
         dia(j.createdAt),
       ]);
     }),
@@ -534,6 +537,8 @@ export function construirLeeme(p: {
   to: Date | null;
   pdfsOk: number;
   pdfsTotal: number;
+  // SCRUM-1523: ¿hay en el paquete alguna fila antigua de tipo `JUST`? Ya no se emiten (SCRUM-1027).
+  llevaJustificantes: boolean;
   // SCRUM-82: lista de AÑOS realmente incluidos, no un booleano — el LEEME describe el
   // contenido real (facturas/verifactu_AAAA.xml por cada uno), nunca "sí/no" genérico.
   // [] = sin XML (flag OFF, o no aplica a este merchant).
@@ -545,7 +550,7 @@ export function construirLeeme(p: {
   // contenido" que SCRUM-82 prohibió para el XML.
   datasets?: Set<Dataset>;
 }): string {
-  const { nombre, generado, from, to, pdfsOk, pdfsTotal, xmlAnios, cabecera, datasets } = p;
+  const { nombre, generado, from, to, pdfsOk, pdfsTotal, llevaJustificantes, xmlAnios, cabecera, datasets } = p;
   const acotado = !!(from || to);
   const periodo = acotado ? 'el periodo seleccionado' : 'todo tu histórico';
   const lleva = (d: Dataset) => !datasets || datasets.has(d);
@@ -633,7 +638,7 @@ export function construirLeeme(p: {
     '  UTF-8 con BOM · separador ";" · decimales con coma (1234,50) · fechas AAAA-MM-DD.',
     '  Preparado para abrirse con doble clic en Excel con configuración regional española.',
     '',
-    `facturas/  ${pdfsOk} de ${pdfsTotal} PDF de factura/justificante`,
+    `facturas/  ${pdfsOk} de ${pdfsTotal} PDF de factura${llevaJustificantes ? '/justificante' : ''}`,
     // SCRUM-82: describe lo que HAY, nunca solo lo que falta. Los '' de arriba son
     // separación deliberada, así que NO se filtran vacíos en bloque.
     ...(xmlAnios.length > 0

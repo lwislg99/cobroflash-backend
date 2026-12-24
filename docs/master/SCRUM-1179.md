@@ -280,3 +280,31 @@ llegaron a mergearse: al mezclar `main`, su diff quedó **vacío**, porque el PR
 ya llevaba su contenido dentro, y se cerraron por absorbidos. Para la próxima pila: apilar cinco niveles sobre
 un registro común hace que los de abajo se absorban al mergear los de arriba. Esto no es un error, pero conviene
 saberlo antes de repartir PR.
+
+## SCRUM-1179e · los cuatro que quedaban de C: tres a D, y `mudez` ya cubierto (S5, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `c55ef03af9e73adfa3c7524d7e3b51abb3634283` · 2026-12-24T06:33:00Z
+
+Lo decidió el orquestador, no el fundador (c.24738). Ninguno de los cuatro bloqueaba, así que no se afloja nada.
+
+| instrumento | qué pasa con él |
+|---|---|
+| `censo:mudez` | cubierto: con un guard mudo nuevo, `scrum719` cae, y va en el obligatorio (c.24743) |
+| `censo:alcanzabilidad` | herramienta manual: su cabecera dice «HERRAMIENTA MANUAL, NO RED» |
+| `censo:lista-fixture` | herramienta manual, igual |
+| `censo:gateados` | herramienta manual, igual |
+
+`tests/scrum1179d-herramientas-no-red.test.mjs` vigila las tres marcas nuevas, y que nadie las corra en un workflow
+sin quitarlas.
+
+**`lista-fixture --decidir`, corrido entero una vez** (1.541 s, sobre `5d961faea`): 294 listas, 339 pares y 120
+candidatos. 66 confirmados (15 «miente», 51 «degrada», en 60 ficheros), 30 absueltos y 24 no decidibles. Son tests que
+caen si se vacía su lista; no se ha mirado cuáles son un defecto de verdad.
+
+**`gateados`: sin medir entera, 1.686 de 2.212 ficheros.** El sistema lo paró dos veces por falta de memoria. En esos
+1.686 hay 64 ficheros con todos sus tests saltados por falta de base de datos, y ninguno declara mutaciones: cero
+veredictos huecos en lo mirado. De los 526 restantes (los últimos por orden alfabético, detrás de `scrum527-la-unica-que-eran-siete`) no se sabe nada.
+
+Mutaciones: catálogo → `tests/scrum1179d-herramientas-no-red.test.mjs`
+
+A9: sin fallo que generalice — solo cabeceras, su guard y dos medidas.

@@ -15,6 +15,9 @@ import {
 import { recordAudit, requestIp, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../audit.service'; // A11.1 (S2) · SCRUM-207
 import { requireRole } from '../../../../core/http/authMiddleware'; // A21.3 (S1)
 import { UnpayNotAllowedError, puedeCobrarPorPasarela } from '../../invoiceAdmin';
+import { originalesRectificadas, rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
+import { recalcJobCobradoForInvoices } from '../../../jobs/domain/job.service'; // SCRUM-2190l
+import { cerrarPagosDeStripe } from '../../../billing/domain/cerrarPagosDeStripe'; // SCRUM-2191c
 import { esFilaQueNoCasa } from '../../../billing/domain/estadoDelCobro'; // SCRUM-1303
 import {
   listInvoicesAdmin,
@@ -71,6 +74,7 @@ import {
 import { congelarEmisorDesdeFicha } from '../../../invoicing/domain/emisorCongelado'; // SCRUM-665
 import { puedeRectificarse } from '../../../invoicing/domain/rectificabilidad'; // SCRUM-308
 import { calcVatBreakdown } from '../../../invoicing/domain/vat.service'; // SCRUM-289
+import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-1444k
 import {
   modoDocumentoSuelto, validarFacturaSuelta, vencimientoDeLaSuelta,
   ERROR_MODO_SIN_FACTURA, ERROR_CLIENTE_INVALIDO,
@@ -78,6 +82,17 @@ import {
 import { falloDeEnvioDeFactura } from '../../../invoicing/domain/envioQueNoSale'; import { formasDePagoACongelar } from '../../../invoicing/domain/formasDePagoACongelar'; // SCRUM-1478 · SCRUM-1787s
 
 const router = Router();
+
+/**
+ * SCRUM-2190d · el cuerpo del 409 de una factura que ya no se cobra: la pantalla pinta `message`; sin él enseñaba el código.
+ * Lo dan el reenvío y, desde SCRUM-2190i, marcarla como cobrada. Literales firmados (c.24771), en un solo sitio.
+ */
+function yaNoSeCobra(reason: 'invoice_annulled' | 'invoice_rectified') {
+  const message = reason === 'invoice_annulled'
+    ? 'Esta factura está anulada: ya no hay nada que cobrar.'
+    : 'Esta factura está rectificada por el importe entero: ya no hay nada que cobrar.';
+  return { error: reason, message };
+}
 
 /** SCRUM-1397 · quién pregunta, tal como lo deja `requireAuth`, para la puerta de las facturas. */
 const quienPide = (req: Request): QuienPide => ({
@@ -310,7 +325,9 @@ router.get('/:id', async (req, res) => {
     const estadoDelCobro = await estadoDelCobroDeLaFactura(req.merchantId!, invoice.chargeId);
     // SCRUM-1316l · con qué medio la ficha enseña T4 si hay línea al 10 %: lo dice el servidor (regla 22).
     const metodosConAvisoIvaAlDiez = METODOS_CON_AVISO_IVA_10;
-    const cuerpo = { ...invoice, demo: isDemoMerchant({ id: req.merchantId }), waDelivery, payToken, asignados, envioDocumento, correoEnviado, estadoDelCobro, metodosConAvisoIvaAlDiez };
+    // SCRUM-2190j · rectificada por el importe entero y sin cobrar: ya no se debe. El mismo campo que la ficha del trabajo.
+    const rectificadaPorElTotal = invoice.status !== 'paid' && (await rectificadasSinCobrar([req.merchantId!], id)).length > 0;
+    const cuerpo = { ...invoice, demo: isDemoMerchant({ id: req.merchantId }), waDelivery, payToken, asignados, envioDocumento, correoEnviado, estadoDelCobro, metodosConAvisoIvaAlDiez, rectificadaPorElTotal };
     // `sinCosteEnDocumento` tapa TAMBIÉN `quote.lines`: este detalle arrastra el presupuesto de
     // origen entero (`include: { quote: true }`), y por ahí salía el mismo coste.
     res.json(veEconomiaDelNegocio(req.userRole) ? cuerpo : sinCosteEnDocumento(cuerpo as unknown as Record<string, unknown>));
@@ -516,7 +533,7 @@ router.get('/:id/dispute-package', requireRole('admin'), async (req, res) => {
 
 <h2>1 · Aceptación del presupuesto (firma y evidencia)</h2>
 <table>
-  <tr><th>Presupuesto</th><td>#${esc(quote?.quoteNumber ?? quote?.id ?? '—')} · ${quote ? money(quote.total, quote.currency) : '—'}</td></tr>
+  <tr><th>Presupuesto</th><td>#${esc(quote ? numeroQueImprimeElPapel(quote) : '—')} · ${quote ? money(quote.total, quote.currency) : '—'}</td></tr>
   <tr><th>Aceptado el</th><td>${fD(quote?.acceptedAt)}</td></tr>
   <tr><th>Canal de aceptación</th><td>${esc(quote?.decisionChannel ?? '—')}</td></tr>
   <tr><th>Evidencia técnica</th><td>${['ts','ip','ua','method','typedName'].filter(k => ev[k]).map(k => `<strong>${k.toUpperCase()}</strong>: ${esc(ev[k])}`).join('<br/>') || '—'}</td></tr>
@@ -595,8 +612,10 @@ router.post('/bulk-paid', requireRole('admin'), async (req, res) => {
     // `invoice_payments` (por el total: el lote no admite importes parciales). `updateMany` no
     // devuelve filas. Si una cambia entre esta lectura y la escritura, el único (invoice_id,
     // charge_id) y la relectura de abajo impiden apuntar lo que no se marcó.
+    // SCRUM-2190i · rectificada por el importe entero y sin cobrar: ya no se debe. Se queda fuera, como la anulada.
+    const rectificadas = await originalesRectificadas([req.merchantId!]);
     const aMarcar = await prisma.invoice.findMany({
-      where: { id: { in: ids }, merchantId: req.merchantId, status: { notIn: [...NO_SE_MARCAN_PAGADAS_EN_LOTE] } },
+      where: { id: { in: ids }, NOT: { id: { in: rectificadas } }, merchantId: req.merchantId, status: { notIn: [...NO_SE_MARCAN_PAGADAS_EN_LOTE] } },
       select: { id: true, lines: true },
     });
 
@@ -614,6 +633,7 @@ router.post('/bulk-paid', requireRole('admin'), async (req, res) => {
         // Literal (sin spread condicional): el censo SCRUM-289 tiene que poder leer qué filtra. Con
         // `sinMetodo` vacío, `NOT: { id: { in: [] } }` no excluye nada.
         NOT: { id: { in: sinMetodo } },
+        AND: [{ id: { notIn: rectificadas } }], // SCRUM-2190i
         merchantId: req.merchantId,
         // SCRUM-496 · ANTES decia `{ not: 'paid' }`, y eso INCLUIA `annulled`: una factura dada de
         // baja ante la AEAT —con su registro de anulacion sellado y encadenado— podia volver a
@@ -645,6 +665,8 @@ router.post('/bulk-paid', requireRole('admin'), async (req, res) => {
         await cerrarCobroDeFacturaPagada(req.merchantId!, inv.chargeId, fecha.fecha, null, { origen: 'marcar_pagado_manual', via: 'bulk', invoiceId: inv.id })
           .catch((e) => console.error(`[bulk-paid] SCRUM-1803 no se pudo cerrar el cobro de la factura ${inv.id}:`, e?.message || 'error desconocido'));
       }
+      // SCRUM-2190l · el «cobrado» de sus trabajos, como en la puerta de UNA: sin await, un fallo no rompe el marcado.
+      recalcJobCobradoForInvoices(marcadas.map((x) => x.id)).catch((e) => console.error('[bulk-paid] SCRUM-2190l recalc totalCobrado:', e?.message || 'error desconocido'));
     }
 
     // A11.1 (S2): marcar pagado a mano queda auditado (quién, desde dónde, qué)
@@ -735,6 +757,11 @@ router.put('/:id/status', requireRole('admin'), async (req, res) => {
       if (!r.ok) return res.status(400).json({ error: r.error, message: r.message });
       fecha = r;
     }
+    // SCRUM-2190i · rectificada por el importe entero y sin cobrar: no se da por cobrada, igual que una anulada.
+    // Un pago que YA entró se registra por sus puertas (`confirm-bizum`, los webhooks), que no pasan por aquí.
+    if (status === 'paid' && (await rectificadasSinCobrar([req.merchantId!], id)).length) {
+      return res.status(409).json(yaNoSeCobra('invoice_rectified'));
+    }
     // Sin fecha declarada, la llamada es LITERALMENTE la de antes (la ancla `scrum441` por su texto).
     const updated = fecha
       ? await updateInvoiceStatusAdmin(id, status, req.merchantId, req.body?.paidVia, fecha.fecha)
@@ -802,8 +829,8 @@ router.post('/:id/resend-whatsapp', requireRole('admin'), async (req, res) => {
         return res.status(404).json({ ok: false, error: r.reason, message: 'Factura no encontrada.' });
       }
       // SCRUM-2190: precondición, no un envío que no salió. El mismo 409 que da `send-reminder`.
-      if (r.reason === 'invoice_annulled') {
-        return res.status(409).json({ ok: false, error: r.reason });
+      if (r.reason === 'invoice_annulled' || r.reason === 'invoice_rectified') {
+        return res.status(409).json({ ok: false, ...yaNoSeCobra(r.reason) });
       }
       if (r.reason === 'customer_missing_phone' || r.reason === 'invalid_phone_format') {
         const PRECONDITION_MESSAGES: Record<string, string> = {
@@ -892,6 +919,8 @@ router.post('/:id/send-reminder', requireRole('admin'), async (req, res) => {
     if (invoice.status === 'paid') return res.status(409).json({ ok: false, error: 'invoice_already_paid' });
     // SCRUM-2190: una anulada no se debe; pedir su pago por WhatsApp es pedir un dinero que no toca.
     if (!puedeCobrarPorPasarela(invoice)) return res.status(409).json({ ok: false, error: 'invoice_annulled' });
+    // SCRUM-2190c: rectificada por el importe entero, tampoco se debe.
+    if ((await rectificadasSinCobrar([req.merchantId], id)).length) return res.status(409).json({ ok: false, error: 'invoice_rectified' });
 
     const phone = canalDeWhatsApp(invoice.customer);
     if (!phone) return res.status(400).json({ ok: false, error: 'customer_missing_phone' });
@@ -1161,6 +1190,10 @@ router.post('/:id/annul', requireRole('admin'), async (req, res) => {
       }),
       ip: requestIp(req),
     });
+
+    // SCRUM-2191c: ya anulada y fuera de su transacción, se cierran las páginas de Stripe abiertas. No se
+    // espera (Stripe puede tardar) y nunca lanza: lo que falle va al log, y la factura sigue anulada.
+    void cerrarPagosDeStripe(invoice);
 
     return res.json({
       ok: true,

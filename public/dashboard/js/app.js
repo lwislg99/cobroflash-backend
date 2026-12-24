@@ -76,9 +76,9 @@ async function initApp() {
   // front es vanilla y no puede importar de `src/`: si esta lista no viajara, la única forma de
   // pintar el selector sería escribir los porcentajes a mano — que es justo lo que el cubo
   // existe para impedir. Aquí no se filtra ni se reordena: el orden es propiedad del cubo.
-  window.appRetencionOpciones = Array.isArray(me.retencionIrpfOpciones)
-    ? me.retencionIrpfOpciones
-    : [];
+  window.appRetencionOpciones = Array.isArray(me.retencionIrpfOpciones) ? me.retencionIrpfOpciones : [];
+  // SCRUM-1721c · las que se practican al pagar un gasto. Vacía = no llegó: el modal del gasto no pinta el campo.
+  window.appRetencionPracticadaOpciones = Array.isArray(me.retencionPracticadaOpciones) ? me.retencionPracticadaOpciones : [];
 
   // SCRUM-D1 · LA PUERTA DE ÚLTIMA OPORTUNIDAD. Mismo patrón: el veredicto lo da el servidor
   // (`debeOfrecerArranqueDeSerie`, la MISMA regla que usa `resolveSeriesSeq`) y aquí solo se

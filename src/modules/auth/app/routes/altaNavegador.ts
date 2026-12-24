@@ -51,8 +51,9 @@ export const ALTA_JS = String.raw`  // Código de referido desde la URL (?ref=CO
   if (utmSrc) {
     acquisitionSource = [utmSrc, (qsP.get('utm_medium') || '').trim(), (qsP.get('utm_campaign') || '').trim()]
       .filter(Boolean).join('/');
-  } else if (qsP.get('src') === 'profile' || qsP.get('src') === 'qr') {
-    // A14.2 (PERFIL-1): registro directo desde el perfil público / QR de furgoneta
+  } else if (['profile', 'qr', 'presupuesto'].includes(qsP.get('src'))) {
+    // A14.2 (PERFIL-1): registro directo desde el perfil público / QR de furgoneta.
+    // SCRUM-2105: o desde el pie de la página del presupuesto que recibe el cliente final.
     acquisitionSource = qsP.get('src');
   }
   if (!acquisitionSource && refCode) acquisitionSource = 'ref:' + refCode;

@@ -1,4 +1,7 @@
 // scripts/censo-guards-gateados.mjs — SCRUM-754c
+// 🔴 SCRUM-1179 · HERRAMIENTA MANUAL, NO RED. Ningún test ni job la corre sobre el árbol para juzgarlo
+// (los tests que la importan prueban su VEREDICTO con datos fabricados). No se cite como red
+// al retirar o relajar un guard.
 //
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 // ¿SOBRE CUÁNTOS GUARDS SE PUEDE EMITIR UN VEREDICTO HUECO?

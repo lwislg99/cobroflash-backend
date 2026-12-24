@@ -30,6 +30,7 @@ import { actorDeRequest } from '../../audit.service'; // SCRUM-207: quién emite
 import { puedeArchivarse, ERROR_NO_ARCHIVABLE, COPY_NO_ARCHIVABLE } from '../../../quotes/domain/archivado'; // SCRUM-1273
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo, validarEdicionPlan } from '../../../quotes/domain/billingPlan'; // SCRUM-37
 import { sendQuoteWhatsAppToCustomer } from '../../../quotes/domain/sendQuote.service';
+import { ensureQuoteDecisionToken } from '../../../quotes/domain/quoteToken.service'; // SCRUM-1653
 import { suggestMaintenance } from '../../../maintenance/domain/maintenance.service';
 import { isFlagEnabled } from '../../../../core/flags';
 import { getDeliveryStatus } from '../../../messaging/domain/whatsappLog.service';
@@ -64,6 +65,7 @@ import { esErrorGastoYaFacturado, ERROR_GASTO_YA_FACTURADO } from '../../../expe
 import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaEmitibles'; // SCRUM-771
 // SCRUM-734 · el ÚNICO sitio donde se decide qué lleva el PDF del presupuesto.
 import { paramsDePresupuestoParaPdf } from '../../../quotes/domain/presupuestoParaPdf';
+import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-1444
 import { firmaTieneTrazo } from '../../../quotes/domain/firmaConTrazo';
 
 // SCRUM-728 · la sección crítica de la serie saturada: se traduce a un aviso legible en vez
@@ -414,6 +416,7 @@ router.post('/:id/invoice', requireRole('admin'), async (req, res) => {
         // Microcopy OFICIAL: aprobado por el fundador el 30-jul-2026 (regla 30). «No la entregues
         // todavía» es lo que hace el aviso accionable: la factura existe y su número está
         // consumido, pero no debe salir de sus manos.
+        // Consta en: SCRUM-1502 comentario 20514.
         message: 'La factura se creó pero no se pudo registrar. No la entregues todavía; se reintenta solo.',
         id: invoice.id,
         number: invoice.number,
@@ -780,6 +783,28 @@ router.post('/:id/send-whatsapp', async (req, res) => {
 });
 
 /**
+ * POST /admin/quotes/:id/enlace — la llave del enlace público, creándola si no la hay (SCRUM-1653).
+ * La pide la ficha cuando un envío ha fallado y hace falta un enlace que copiar: leer no la crea.
+ * Misma puerta que la ficha. El comercio se filtra AQUÍ: a un admin, `puedeVerElPresupuesto` le dice
+ * que sí sin mirar de quién es, y `ensureQuoteDecisionToken` busca solo por id.
+ */
+router.post('/:id/enlace', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!cabeEnColumnaInt(id)) return res.status(400).json({ ok: false, error: 'invalid_id' });
+    if (!(await puedeVerElPresupuesto(quienPideDe(req), id))) return res.status(404).json({ ok: false, error: 'not_found' });
+    const quote = await prisma.quote.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, status: true } });
+    if (!quote) return res.status(404).json({ ok: false, error: 'not_found' });
+    // SCRUM-1653b · la misma regla que WhatsApp y correo: sin aprobar no sale para nadie, tampoco para el jefe.
+    if (quote.status === 'pending_approval') return res.status(409).json({ ok: false, error: 'pending_approval' });
+    return res.json({ ok: true, payToken: await ensureQuoteDecisionToken(quote.id, prisma) });
+  } catch (err) {
+    console.error('[POST /admin/quotes/:id/enlace]', err);
+    return res.status(500).json({ ok: false, error: 'internal_error' });
+  }
+});
+
+/**
  * GET /admin/quotes/:id/pdf — sirve el PDF del presupuesto REGENERÁNDOLO
  * bajo demanda (mismo patrón que /admin/invoices/:id/pdf, P0-2): el fs de
  * Railway es efímero y el fichero de quote.pdfUrl muere en cada deploy.
@@ -810,7 +835,7 @@ router.get('/:id/pdf', async (req, res) => {
     await prisma.quote.update({ where: { id }, data: { pdfUrl: pdf.publicUrlPath } }).catch(() => {});
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="presupuesto-${quote.quoteNumber ?? quote.id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="presupuesto-${numeroQueImprimeElPapel(quote)}.pdf"`);
     // SCRUM-822 · `root` obligatorio: sin él `send` aplica su regla de dotfiles a la ruta
     // ABSOLUTA entera y devuelve 404 si el árbol vive bajo un directorio con punto.
     return res.sendFile(path.basename(pdf.outPath), { root: path.dirname(pdf.outPath) });
@@ -835,7 +860,7 @@ router.post('/:id/send-email', async (req, res) => {
 
     const quote = await prisma.quote.findFirst({
       where: { id, merchantId: req.merchantId },
-      select: { id: true, quoteNumber: true, status: true, total: true, currency: true, merchantId: true, customerId: true, customer: { select: { email: true } } },
+      select: { id: true, quoteNumber: true, revision: true, status: true, total: true, currency: true, merchantId: true, customerId: true, customer: { select: { email: true } } },
     });
     if (!quote) return res.status(404).json({ ok: false, error: 'not_found' });
     if (quote.status === 'pending_approval') return res.status(409).json({ ok: false, error: 'pending_approval' });
@@ -856,7 +881,7 @@ router.post('/:id/send-email', async (req, res) => {
         merchantId: quote.merchantId,
         customerId: quote.customerId,
         type: 'quote_sent',
-        title: `Presupuesto #${quote.quoteNumber ?? quote.id} enviado por email`,
+        title: `Presupuesto #${numeroQueImprimeElPapel(quote)} enviado por email`,
         detail: formatMoneyEs(quote.total, quote.currency), // SCRUM-1288: el historial, en es-ES como el resto del panel
       });
     } catch (errDelApunte: any) {
@@ -891,7 +916,7 @@ router.post('/:id/approve', requireRole('admin'), async (req, res) => {
     const quote = await prisma.quote.findFirst({
       where: { id, merchantId: req.merchantId },
       select: {
-        id: true, quoteNumber: true, status: true, total: true, currency: true, teamMemberId: true,
+        id: true, quoteNumber: true, revision: true, status: true, total: true, currency: true, teamMemberId: true,
         customer: { select: { name: true } },
       },
     });
@@ -915,7 +940,7 @@ router.post('/:id/approve', requireRole('admin'), async (req, res) => {
           merchantId: req.merchantId, // SCRUM-508: para que el aviso deje fila
           techEmail: tech.email,
           techName: tech.name || '',
-          quoteId: quote.quoteNumber ?? quote.id, // A1.2: solo display en el email
+          quoteId: numeroQueImprimeElPapel(quote), // A1.2: solo display en el email
           customerName: quote.customer?.name || 'el cliente',
           total: Number(quote.total), // SCRUM-1288c: el número; el correo lo formatea con formatMoneyEs
           currency: quote.currency,

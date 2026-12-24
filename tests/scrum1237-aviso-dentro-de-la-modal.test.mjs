@@ -100,7 +100,7 @@ test('SCRUM-1237 · los avisos de la modal de revisar y enviar se ven DENTRO de 
 
 test('SCRUM-1237 · CONTROL: el guard cae con cada una de las regresiones', () => {
   const mutantes = {
-    'quitar una copia': ['setAlert("error", err.message || "Error enviando el email.");\n        copiarAvisoALaModal();', 'setAlert("error", err.message || "Error enviando el email.");'],
+    'quitar una copia': ['setAlert("error", mensajeParaPersona(err, "Error enviando el email."));\n        copiarAvisoALaModal();', 'setAlert("error", mensajeParaPersona(err, "Error enviando el email."));'],
     'colgar el aviso en la página': ['shareWrap.appendChild(avisoDeLaModal);', 'document.body.appendChild(avisoDeLaModal);'],
     'no desactivar el botón': ['emailBtn.disabled = true;\n      emailBtn.title', 'emailBtn.disabled = false;\n      emailBtn.title'],
     'sacarlo de la hoja': ['pendingApproval, clienteSinEmail };', 'pendingApproval };'],

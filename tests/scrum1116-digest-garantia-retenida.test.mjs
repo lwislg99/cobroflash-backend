@@ -58,6 +58,7 @@ async function digest({ cobros = [], pendiente = 0, timezone = 'Europe/Madrid' }
       ? { _sum: { total: pendiente }, _count: { id: 1 } }
       : { _sum: { total: null }, _count: { id: 0 } }),
     count: async () => 0,
+    findMany: async () => [], // SCRUM-2190c: sin rectificativas
   };
   prisma.quote = { count: async () => 0 };
   prisma.customer = { count: async () => 0 };

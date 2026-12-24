@@ -69,7 +69,7 @@ async function pagina(facturas, cobro = {}) {
     exports: { prisma: {
       charge: { findUnique: async () => ch },
       quote: { findFirst: async () => null }, // SCRUM-2191: la página pregunta por el presupuesto del cobro
-      invoice: { findFirst: async ({ where }) => facturas.find((f) => casa(f, where)) ?? null },
+      invoice: { findMany: async () => [], findFirst: async ({ where }) => facturas.find((f) => casa(f, where)) ?? null }, // SCRUM-2190d: sin rectificativas
     } },
   };
   const app = require_('express')();

@@ -408,6 +408,8 @@ img { max-width: 100%; display: block; }
   line-height: 1.6;
   padding: 1px 6px;
 }
+/* SCRUM-1637d · nacen apagadas; las enciende el JS con `style.display` (setNavBadge y app.js) cuando hay algo. */
+#req-badge, #nav-quotes-badge, #nav-invoices-badge { display: none; }
 
 /* Sidebar user */
 .sidebar-user {
@@ -1885,6 +1887,12 @@ html, body { overflow-x: clip; }
 .firma-pad__cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .firma-pad__pie { flex: none; padding-top: 12px; border-top: 1px solid var(--border); }
 .firma-pad__botones > .btn-sm { min-height: 44px; }
+/* SCRUM-1637d · lo que `signaturePad.js` metía en `style="…"` por innerHTML, con los mismos valores. */
+.firma-pad__titulo { margin: 0 0 4px; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+.firma-pad__pista { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.firma-pad__concepto { padding: 5px 0; border-bottom: 1px solid var(--border); }
+.firma-pad__cantidad { padding: 5px 0 5px 12px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.firma-pad__sin-lineas { padding: 5px 0; color: var(--muted); }
 /* S4 · SCRUM-1683 · la pregunta de las seis calidades; el motivo de «Confirmar firma» apagado, con su línea
    reservada aunque esté vacío (si apareciera y desapareciera, la tarjeta se movería al firmar); y el bloque
    del parte que encabeza sus líneas en el resumen. */
@@ -2393,6 +2401,10 @@ table + .firma-albaran-grupo { margin-top: 12px; }
     position: sticky;
     bottom: 8px;
     z-index: 5;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);   /* SCRUM-1545g */
     box-shadow: 0 8px 24px rgba(16, 24, 40, .10);   /* sombra Flotante (DESIGN.md §4) */
   }
 }
@@ -2796,7 +2808,24 @@ owrap) y su columna no baja de
 .cell-visita { color: var(--muted); }
 
 /* ── Búsqueda global ─────────────────────────────────────────── */
-#global-search-wrap { display: flex; flex-direction: column; }
+/* SCRUM-1637d · lo que index.html llevaba en `style="…"`, con los mismos valores: la política CSP estricta no admite
+   estilos en línea. El desplegable nace cerrado; lo abre y lo cierra globalSearch.js con `style.display`. */
+#global-search-wrap { display: flex; flex-direction: column; flex: 1; max-width: 340px; margin: 0 16px; position: relative; }
+.global-search__caja { position: relative; }
+.global-search__lupa {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 15px; height: 15px; color: var(--neutral-400); pointer-events: none;
+}
+#global-search-input {
+  width: 100%; padding: 7px 12px 7px 32px; border: 1.5px solid var(--neutral-200); border-radius: var(--radius-full);
+  font-size: 13.5px; background: var(--neutral-50); color: var(--neutral-800);
+  transition: border-color .12s,background .12s; font-family: inherit;
+}
+#global-search-dropdown {
+  display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #fff;
+  border: 1px solid var(--neutral-200); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  z-index: 300; max-height: 400px; overflow-y: auto;
+}
 @media (max-width: 600px) {
   /* En móvil ocultamos el wrap de búsqueda en topbar y lo ponemos en otro sitio */
   #global-search-wrap { display: none; }
@@ -3128,6 +3157,8 @@ td.cell-id [data-correo-no-salio] { white-space: normal; overflow-wrap: anywhere
 .gasto-nif-ayuda { font-size: 12px; color: var(--muted); margin: 2px 0 0; line-height: 1.4; }
 /* SCRUM-1155 (920f): el porqué de un campo descartado por la lectura del ticket, mismo ámbar que .aviso-falta-campo. */
 .gasto-descarte { font-size: 11.5px; color: #b45309; margin: 2px 0 0; }
+/* SCRUM-1721: la retención practicada en el alta del gasto; dos columnas como las filas vecinas del modal. */
+.gasto-retencion { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 
 /* Pills de estado más expresivas */
 .status-pill { font-weight: 700; letter-spacing: .02em; }
@@ -3198,6 +3229,8 @@ td.cell-id [data-correo-no-salio] { white-space: normal; overflow-wrap: anywhere
 /* SCRUM-707 · el aviso del estado que no reconocemos. Con su regla desde el primer día: una
    clase pintada sin regla se ve desnuda, y eso lo caza `scrum666b`. */
 .detail-estado-desconocido { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+/* SCRUM-1451: la nota de los céntimos, debajo de la lista de Facturas del presupuesto. */
+.detail-nota-redondeo { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .detail-2col { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 28px; }
 .sig-row { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
@@ -4038,6 +4071,10 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 /* ── SCRUM-1898b (a): el alta CORTA del operario (gastosDelTrabajo.js) — foto, concepto, importe.
    Móvil primero: el botón de la foto ocupa el ancho y mide ≥44 px (AB6). Tokens de DESIGN.md. */
 .modal.gasto-corto { max-width: 420px; }
+/* SCRUM-1545d: guardar como plantilla un presupuesto con 3 opciones (plantillaConOpciones.js). */
+.modal.plantilla-opciones { max-width: 400px; }
+.plantilla-opciones__guardar { margin-top: 12px; min-height: 44px; }
+.plantilla-opciones__nota { margin: 0; font-size: 13px; color: var(--muted); }
 .gasto-corto__cuerpo { gap: 12px; }
 .gasto-corto__trabajo { margin: 0; font-size: 13px; color: var(--muted); }
 .gasto-corto__fichero { display: none; }
@@ -5491,6 +5528,22 @@ textarea.parte-linea-desc {
     top: calc(var(--topbar-h) + 16px);
   }
 }
+/* SCRUM-1637c · lo que `parteDetailView.js` llevaba en `style="…"`, con los mismos valores: la política CSP estricta no
+   admite estilos en línea. Donde otra regla del parte toca la misma propiedad, el selector lleva una clase más. */
+.parte-bloque .parte-lineas { width: 100%; border-collapse: collapse; font-size: 14px; }
+.parte-bloque td.parte-sin-lineas { padding: 6px 0; color: var(--muted); }
+fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
+.parte-salida-trabajo { margin: 12px 0; }
+.parte-salida-trabajo > .btn { width: 100%; }
+.parte-falta-cantidad { font-size: 12px; color: var(--muted); font-style: normal; }
+.parte-propuesta-vacia { font-size: 14px; color: var(--muted); }
+.parte-propuesta-titulo { margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+.parte-propuesta-lista { list-style: none; margin: 0; padding: 0; }
+.parte-propuesta-linea { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.parte-propuesta-linea input[data-propuesta-unds] { width: 72px; }
+.parte-propuesta-linea .parte-linea-desc { flex: 1; min-width: 160px; font-size: 14px; }
+.parte-propuesta-linea > .parte-tipo { flex-basis: 100%; margin: 0; }
+[data-parte-dictado] [data-propuesta-confirmar] { width: 100%; margin-top: 10px; }
 /* ══ fin S4 · SCRUM-1722 ══ */
 /* ══ S4 · SCRUM-1662 (d) · «QUÉ HAY QUE HACER» EN LA HOJA DEL PARTE ══
    La tarea del trabajo, justo debajo de la cabecera y solo de lectura (`pintarQueHayQueHacer`). Es una
@@ -6501,6 +6554,9 @@ textarea.parte-linea-desc {
 .quote-cliente-opcion small { display: block; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .quote-cliente-opcion--nuevo { border-style: dashed; color: var(--brand-tint-ink); font-weight: 700; }
 .quote-clientes__nota { padding: 8px 0; font-size: 14px; color: var(--muted); }
+/* SCRUM-1769c · el mismo buscador en «Trabajo nuevo», encima del desplegable: solo el aire entre las piezas. */
+.tn-cliente-nota { margin: 0 0 6px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.tn-cliente-lista { margin: 0 0 8px; }
 
 /* SCRUM-688 · El aviso de que no se pudo crear la revision.
    Cero tokens nuevos. La tinta es `--danger-ink`, NO `--danger`, y no es preferencia: esta hoja
@@ -7527,6 +7583,132 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 }
 /* S2: fin del bloque SCRUM-915c */
 
+/* ══ S2 · SCRUM-1637e · EL INICIO, SIN ESTILOS EN LÍNEA ══
+   Lo que `homeView.js` metía como `style="…"` por innerHTML, con los MISMOS valores: la política estricta no pinta un
+   estilo en línea. Un estilo en línea ganaba a toda la hoja, también en :hover: por eso los selectores que chocan con
+   `.btn-ghost`, `.alert`, `.modal-footer`, `.table td`… cuelgan de su caja (id) o pesan más. Sigue en línea el ancho
+   de la barra de «Top servicios», que se calcula en marcha. */
+.home-greeting { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.home-titulo-bloque { font-size: 13px; font-weight: 600; color: var(--neutral-500); text-transform: uppercase; letter-spacing: .04em; }
+[data-home-block="activity"] > .home-titulo-bloque { margin: 8px 0; }
+.home-sin-datos { color: var(--neutral-500); font-size: 13px; }
+
+/* Mientras carga */
+#kpi-grid .kpi-label.skeleton { height: 14px; width: 60%; }
+.home-esqueleto-fila { display: flex; align-items: center; gap: 10px; width: 100%; }
+.home-esqueleto-fila > .skeleton:first-child { width: 32px; height: 32px; border-radius: 50%; }
+.home-esqueleto-fila > .skeleton:last-child { height: 12px; width: 40%; }
+.activity-item:last-child > .home-esqueleto-fila > .skeleton:last-child { width: 55%; }
+
+/* «Te esperan en WhatsApp» */
+.home-espera-titulo { font-weight: 700; font-size: 14px; color: #92400e; margin-bottom: 8px; }
+.home-espera-lista { display: flex; flex-direction: column; gap: 8px; }
+.home-espera-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; color: var(--ink); }
+.home-espera-quien { flex: 1; min-width: 0; }
+.home-espera-cuando { color: var(--muted); }
+#bot-handoffs-card .btn-primary { text-decoration: none; flex-shrink: 0; }
+.home-espera-nota { font-size: 12px; color: #92400e; margin-top: 8px; }
+
+/* «Tu resumen del trimestre ya está listo» */
+#home-resumen-trimestre > .alert { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.home-resumen-nota { font-size: 12.5px; margin-top: 2px; }
+.home-resumen-botones { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+/* «Completa tu configuración» */
+.home-checklist-cabecera { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.home-checklist-titulo { font-weight: 700; font-size: 14px; color: var(--ok-ink); }
+.home-checklist-restan { font-size: 12px; color: #4d7c0f; margin-top: 2px; }
+.home-checklist-cuenta { background: var(--green-100); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; color: var(--ok-ink); }
+.home-checklist-pasos { display: flex; flex-direction: column; gap: 6px; }
+.home-checklist-paso { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.home-checklist-paso.is-hecho { opacity: .5; }
+.home-checklist-marca { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #86efac; background: transparent; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.home-checklist-paso.is-hecho > .home-checklist-marca { border-color: var(--green-600); background: var(--green-600); }
+.home-checklist-marca > span { color: #fff; font-size: 10px; }
+.home-checklist-texto { flex: 1; color: var(--neutral-700); }
+.home-checklist-paso.is-hecho > .home-checklist-texto { color: var(--ok-ink); text-decoration: line-through; }
+.home-checklist-nota { color: var(--neutral-400); font-size: 11.5px; }
+.home-checklist .btn-ghost.btn-sm[data-ir] { font-size: 11.5px; padding: 3px 8px; border: 1px solid #86efac; color: var(--ok-ink); }
+
+/* Beneficio y semana */
+.home-chip-beneficio { display: inline-block; font-size: 10.5px; font-weight: 700; color: var(--green-700); background: rgba(22,163,74,.10); border-radius: var(--radius-full); padding: 1px 7px; margin-right: 6px; }
+.home-chip-beneficio.is-perdida { color: #b91c1c; background: rgba(220,38,38,.10); }
+.home-tendencia { font-size: 11px; color: var(--neutral-500); }
+.home-tendencia.is-sube { color: var(--green-600); font-weight: 600; }
+.home-tendencia.is-baja { color: var(--red-600); font-weight: 600; }
+.week-summary-spark > svg { display: block; }
+
+/* Actividad reciente: el color del estado pinta la inicial y su rótulo; el fondo es ese color al 10 % (1a). */
+.activity-item[data-quote-id] { cursor: pointer; }
+.activity-quien { display: flex; align-items: center; gap: 10px; }
+.activity-inicial { width: 32px; height: 32px; border-radius: 50%; background: #6b756f1a; color: var(--neutral-500); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+.activity-importe { text-align: right; }
+.activity-estado { font-size: 12px; color: var(--neutral-500); font-weight: 600; }
+.activity-item.is-aceptado .activity-inicial { background: #16a34a1a; color: var(--green-600); }
+.activity-item.is-aceptado .activity-estado { color: var(--green-600); }
+.activity-item.is-rechazado .activity-inicial { background: #dc26261a; color: var(--red-600); }
+.activity-item.is-rechazado .activity-estado { color: var(--red-600); }
+.activity-item.is-enviado .activity-inicial { background: #2563eb1a; color: var(--blue-600); }
+.activity-item.is-enviado .activity-estado { color: var(--blue-600); }
+
+/* Top clientes y servicios. 🔴 La rejilla solo dura hasta que se aplican las preferencias: `applyHomePrefs` vaciaba el
+   `display` en línea y las dos tarjetas quedan una debajo de otra. Se conserva tal cual (aquí no se rediseña). */
+#top-grids { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 24px; }
+#top-grids.home-tops--rejilla { display: grid; }
+#top-grids .empty-state { padding: 20px; }
+.top-row-puesto { color: var(--neutral-500); font-weight: 700; font-size: 12px; margin-right: 6px; }
+.top-row-nombre { font-weight: 600; color: var(--neutral-800); }
+.top-row-veces { color: var(--neutral-500); font-size: 11px; margin-left: 5px; }
+.top-row-total { font-weight: 700; color: var(--neutral-900); }
+#top-services > .top-row { flex-direction: column; align-items: stretch; gap: 5px; }
+.top-servicio-linea { display: flex; justify-content: space-between; }
+.top-servicio-veces { color: var(--neutral-500); font-size: 12px; }
+.top-servicio-barra { background: var(--neutral-100); border-radius: var(--radius-full); height: 4px; overflow: hidden; }
+.top-servicio-barra > div { background: var(--green-500); height: 100%; border-radius: var(--radius-full); transition: width .4s; }
+
+/* «Rendimiento del equipo» */
+.home-equipo-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.table-scroll .table.home-equipo-tabla { min-width: 420px; }
+.home-equipo-tabla > tfoot { border-top: 2px solid var(--neutral-200); }
+.home-equipo-mejor { background: #fef9c3; color: #a16207; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; }
+.home-equipo-rol { font-size: 11px; color: var(--neutral-500); font-weight: 400; }
+.table th.home-equipo-num, .table td.home-equipo-num { text-align: right; }
+.table td.home-equipo-nombre { font-weight: 600; }
+.table td.home-equipo-nombre.is-sin-asignar { color: var(--neutral-600); }
+.table td.home-equipo-total { font-weight: 700; color: var(--neutral-900); }
+.table td.home-equipo-num.is-alta { color: var(--green-600); font-weight: 600; }
+.table td.home-equipo-num.is-media { color: var(--neutral-600); font-weight: 600; }
+.table td.home-equipo-num.is-baja { color: var(--red-600); font-weight: 600; }
+.table td.home-equipo-num.is-cobrado { color: var(--green-700); font-weight: 600; }
+.table td.home-equipo-num.is-no-aplica { color: var(--neutral-400); }
+.home-equipo-aviso { padding: 0 16px 14px; }
+.home-equipo-parado { margin-top: 12px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #9a3412; }
+
+/* Presupuesto rápido. Los desplegables, la caja del cliente nuevo, «3 opciones» y el aviso nacen ocultos y los abre el
+   guion con `style.display`: por eso estas reglas no llevan `!important`. */
+.qq-dropdown, #qq-customer-new, #qq-mode-tiers, #qq-alert { display: none; }
+#qq-customer-new { margin-top: 6px; }
+#qq-customer-new > .field, .qq-line-row > .field, .qq-line-row > .qq-autocomplete-wrapper > .field, .qq-tier-row-fields > .field { margin: 0; }
+.qq-lines-head > span:nth-child(2) { text-align: center; }
+#qq-add-line { color: var(--green-600); }
+.qq-nota-condiciones { font-size: 12px; color: var(--neutral-500); margin: 6px 0 0; }
+.qq-modal > .modal-footer { flex-direction: column; gap: 8px; }
+.qq-botones { display: flex; gap: 8px; width: 100%; justify-content: flex-end; }
+#qq-send { min-width: 160px; }
+.qq-dropdown-item[data-new] { color: var(--green-600); border-top: 1px solid var(--border); }
+
+/* «Personalizar» */
+.home-prefs { background: #fff; border-radius: 16px; padding: 22px 20px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+.home-prefs > h2 { margin: 0 0 4px; font-size: 16px; color: var(--ink); }
+.home-prefs > p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.home-prefs-lista { display: flex; flex-direction: column; gap: 8px; }
+.home-prefs-lista > label { display: flex; align-items: center; gap: 10px; cursor: pointer; border: 1px solid var(--border,#e7e9e5); border-radius: 10px; padding: 9px 12px; font-size: 14px; color: var(--ink); }
+.home-prefs-lista input { width: 17px; height: 17px; accent-color: var(--green-600); flex-shrink: 0; }
+.home-prefs-botones { display: flex; gap: 8px; margin-top: 16px; }
+#hp-cancel { flex: 1; }
+#hp-save { flex: 2; }
+/* S2: fin del bloque SCRUM-1637e */
+
 /* ══ S4 · SCRUM-1762d · EL PARTE EN ESCRITORIO APROVECHA EL ANCHO + PASADA HALLMARK (20-nov-2026) ══
    Orden del fundador (20-nov): «el parte en escritorio tiene demasiado espacio por los lados».
    Medido con la sonda (docs/master/evidencias/SCRUM-1762/d-parte/capturar-parte.mjs): a 1920 la hoja
@@ -7924,6 +8106,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .detail-page--factura .factura-distintivos { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .detail-page--factura .factura-distintivos:has(> :nth-child(2)) { margin-bottom: 8px; }
 .detail-page--factura .detail-summary > .factura-importe { flex: 0 0 auto; max-width: 100%; }
+/* SCRUM-2154c · junto a un importe grande, en el móvil, la etiqueta de WhatsApp baja a dos líneas en vez de salirse de la tarjeta. */
+.detail-page--factura .wa-chip { white-space: normal; max-width: calc(100% - 8px); text-align: left; }
 .detail-page--factura .detail-summary > div:first-child { order: 1; flex: 1 1 0; min-width: 0; text-align: right; }
 .detail-page--factura .detail-total-label { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--body); }
 .detail-page--factura .detail-cobro { order: 2; flex: 1 1 100%; }
