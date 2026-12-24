@@ -1841,6 +1841,12 @@ async function duplicateQuote(quoteId) {
     showToast('No se pudo cargar el presupuesto para duplicar.', 'error');
     return;
   }
+  // SCRUM-1545f · el plan por tramos llega ya resuelto en `billingPlan` (fracción y etiqueta) y viaja
+  // como lo guarda el borrador (`customStages`). El % se redondea sólo para quitar el ruido de la coma
+  // flotante (0,07 × 100). Un tramo ilegible llega a 0: se deja en blanco y el editor pide el dato.
+  var tramos = detail.hasCustomPlan && Array.isArray(detail.billingPlan)
+    ? detail.billingPlan.map(function (t) { return { label: t.label, pct: t.percent > 0 ? Number((t.percent * 100).toPrecision(12)) : '' }; })
+    : null;
   var tpl = {
     name: 'Copia de #' + (detail.number ?? quoteId), // A1.2: número visible
     currency: detail.currency,
@@ -1849,7 +1855,9 @@ async function duplicateQuote(quoteId) {
     // SCRUM-1651 · el editor no tiene opciones: de un presupuesto con varias sólo le llegan las
     // líneas de la recomendada. Esta marca hace que lo DIGA (`quotesView.js`, aviso propio).
     soloLaRecomendada: Array.isArray(detail.tiers) && detail.tiers.length > 1,
-    paymentTerms: detail.paymentTerms || null,
+    // SCRUM-1545e · el detalle manda la forma de cobro DENTRO de `decision` (quoteAdmin.ts): leerla en la
+    // raíz daba siempre null, y un 50/50 duplicado se abría en «100% al aceptar» sin decirlo.
+    paymentTerms: detail.decision?.paymentTerms ?? detail.paymentTerms ?? null,
     // SCRUM-926 · EL DESCUENTO GLOBAL VIAJA EN LA COPIA. Sin esta línea, duplicar un presupuesto
     // con descuento abría el editor SIN él: el profesional creía estar copiando lo pactado y
     // mandaba el presupuesto **a más precio del acordado** — el D6 de SCRUM-883. No se perdía un
@@ -1868,6 +1876,7 @@ async function duplicateQuote(quoteId) {
     // cuatro casillas marcadas (SCRUM-1785 c.22265); el detalle lo manda desde 1797a. `null` = todos.
     docFields: detail.docFields ?? null,
   };
+  if (tramos) { tpl.paymentTerms = 'CUSTOM'; tpl.customStages = tramos; } // mandan los tramos, como al facturar
   // SCRUM-140: la copia va como ARGUMENTO (antes por sessionStorage + sello `_ts`). Este camino
   // ya tenía el orden correcto y nunca falló, pero compartía el canal global con "Usar plantilla":
   // el mismo canal que producía la plantilla huérfana. Al pasarlo como argumento no queda nada
