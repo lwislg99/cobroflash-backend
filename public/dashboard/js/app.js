@@ -129,7 +129,7 @@ async function initApp() {
         const r = await apiRequest('/admin/billing/portal', { method: 'POST' });
         if (r.portalUrl) window.location.href = r.portalUrl;
       } catch (e) {
-        showToast('No se pudo abrir el portal: ' + e.message, 'error');
+        showToast(mensajeParaPersona(e, TEXTO_ERROR_GENERICO), 'error'); // SCRUM-1762u
       }
     });
   }

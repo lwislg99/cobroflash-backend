@@ -53,7 +53,7 @@ async function renderTemplatesView(container) {
   tableCard.appendChild(tableScroll);
 
   const table = document.createElement('table');
-  table.className = 'table table--stack-mobile'; // feedback fundador 6-jul
+  table.className = 'table table--stack-mobile table--plantillas'; // feedback fundador 6-jul
   tableScroll.appendChild(table);
 
   async function loadTemplates() {
