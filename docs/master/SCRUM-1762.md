@@ -493,3 +493,22 @@ Los avisos se traen a la vista: en el móvil quedaban por encima de la pantalla.
 buena el formulario queda vacío, y volver a pulsar «Crear producto» no manda nada.
 
 Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs y tests/scrum1762x-accion-hecha-lista-caida.test.mjs
+
+## 24-dic-2026 · SCRUM-1762y · En Productos, un envío cada vez
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:55:23Z, encima de SCRUM-1762x (`b2b339469`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762y-un-envio-cada-vez.test.mjs`
+
+Un doble clic (o Enter dos veces) en «Crear producto» mandaba dos altas, y «Activar/Desactivar», dos cambios. Ahora el botón se desactiva
+mientras se envía, como el resto de la casa, y vuelve al acabar, vaya bien o mal. Si tenía el foco, lo recupera.
+
+- **Censo de lo que escribe en esta vista:** crear y activar/desactivar no lo tenían. Guardar la edición y el catálogo del gremio sí, pero
+  perdían el foco. Con el selector de oficio abierto, el botón de arriba podía cargar a la vez: ya no. El importador ya lo tenía: no se toca.
+- **Doble clic en «Desactivar» con un aviso puesto:** el aviso se iba, las filas subían y el segundo clic desactivaba otro producto. Ahora el
+  aviso se queda hasta que llega el nuevo.
+- **Avisos del alta:** si quedan fuera de la pantalla se traen a la vista; si ya se ven, la página no se mueve.
+
+Medido en navegador a 390, 768 y 1280, antes → ahora: Enter dos veces, 2 envíos → 1; aviso del alta visible a 390 y 768, no → sí.
+
+Mutaciones: catálogo → tests/scrum1762y-un-envio-cada-vez.test.mjs
