@@ -151,4 +151,8 @@ Los tres se arreglan en lo nuevo de esta rama; ningún guard ni tope cambia.
   `boton` de `presupuestoDelTrabajo.js` («Factura del trabajo»), que ya existía. Se llama ahora `rotuloActualizar`: 172, sin
   ningún texto que entre ni salga, medido por conjuntos contra `origin/main` b92d000f1.
 
+El fundador autorizó cambiar esa cifra a 173 («sube el 2185 y cambia esa prueba», uuid 4b3e679a-5106-4224-a9cb-d5c6abbde958).
+**Ese permiso queda SIN USAR:** se pidió con una causa equivocada (S2 culpó al texto «Tus presupuestos y facturas ya hechos no
+cambian…» sin medirlo). La cifra sigue en 172 y la prueba no se toca.
+
 A9: sin fallo que generalice — la prueba destapó que, después de importar, contestar la pregunta del precio rompía la pantalla (buscaba la vista previa, que ya no está); arreglado y dentro del caso ②.
