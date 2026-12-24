@@ -267,6 +267,7 @@ router.post('/create', async (req, res) => {
         sendWhatsAppText({
           to: adminPhone,
           merchantId: quote.merchantId, // V0-2: demo solo a DEMO_SAFE_NUMBERS
+          exentoDeLaPuerta: 'aviso-al-merchant', // SCRUM-1961: va al teléfono del merchant, no a un cliente
           text: `📋 Nuevo presupuesto ${displayQuoteNumber(quote, merchant)} por ${formatMoneyEs(totalNum, quote.currency) /* SCRUM-1288: «1.234,50 €», no «1234.50 EUR» */} pendiente de tu aprobación antes de enviarlo al cliente. Revísalo en tu panel de YaQu.`,
         }).catch(() => {});
       }

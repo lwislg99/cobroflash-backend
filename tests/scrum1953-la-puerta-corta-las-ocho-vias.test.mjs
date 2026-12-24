@@ -324,6 +324,12 @@ const DECLARADAS = [
   { fichero: 'src/modules/system/app/routes/customerPortal.routes.ts', destino: 'mPhone', veces: 1 },
   // `merchant.whatsappPhone`, normalizado: aceptó / rechazó por WhatsApp.
   { fichero: 'src/modules/whatsappBot/app/routes/whatsappIncoming.routes.ts', destino: 'mPhone', veces: 2 },
+  // SCRUM-1961 · los tres que faltaban, con el sí escrito del fundador («añade los tres avisos al negocio a la lista de la
+  // prueba», 2026-12-24T03:56:12.165Z, uuid 13b56050-1b28-4831-a0c4-6f0f18f0a9d3).
+  // `merchant.whatsappPhone`: la propuesta de mantenimiento y la respuesta a sus botones.
+  { fichero: 'src/modules/maintenance/domain/maintenance.service.ts', destino: 'proPhone', veces: 2 },
+  // `merchant.whatsappPhone`: «pendiente de tu aprobación».
+  { fichero: 'src/modules/quotes/app/routes/quotes.routes.ts', destino: 'adminPhone', veces: 1 },
 ];
 
 function exencionesEn(rel) {

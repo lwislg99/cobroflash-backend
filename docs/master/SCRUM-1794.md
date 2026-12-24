@@ -37,3 +37,42 @@ A9: comprobación → `tests/scrum553-etiquetas-pegadas.test.mjs`
 ## Lo que me salió mal (A9)
 
 Copié el oro a mano desde la salida JSON y perdí el U+00A0 que `formatMoneyEs` pone antes de «€»; luego, al escaparlo con `sed`, GNU sed leyó `\u` como «mayúscula siguiente» y escribió `00a0`. Los dos los cazó la propia comparación con la página en ①, antes de extraer nada. Lo corregí con node contando sustituciones (11 = 3 + 2 celdas y 2 + 4 filas del desglose) y el oro quedó escrito con ` ` visible.
+
+# SCRUM-1794c · El correo de la factura lleva la tabla de líneas y el desglose
+
+**Medido contra:** `origin/main` = `1645031220352c18d632d13c7b314213939e3cf3` · 2026-12-24T03:56:14Z
+
+A9: comprobación → `tests/scrum553-etiquetas-pegadas.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum1794c-correo-con-lineas.test.mjs`
+
+Encargo programado, 24-dic-2026, sobre la decisión de SCRUM-1794 c.22461 (citada por el encargo; Jira no se leyó en esta sesión). `detalleDeLaFactura` (J2) no se toca: sólo se importa. Ningún texto nuevo, ninguna dependencia, nada en `prisma/`, `public/` ni en la emisión.
+
+## Qué se hizo
+
+- `sendInvoiceEmail` (`src/modules/messaging/domain/email.service.ts`) añade, detrás del párrafo «Te adjuntamos tu factura …», el resultado de `detalleDeLaFactura(inv, null, inv.currency ?? 'EUR')`. En un justificante (`J-…`) ni se llama.
+- `detalleParaCorreo` (`src/modules/messaging/domain/emailLayout.ts`) cambia las clases por estilos EN LÍNEA, con las constantes de color que ya tenía ese fichero. Las filas del desglose pasan de `div` + `span` (flex en la página) a filas de tabla, porque Outlook no entiende flex.
+- **Lista cerrada de etiquetas:** una clase o una columna que no conozca devuelve `''`: el correo sale como antes y queda en el log, y la prueba ④ cae. No hay tabla a medio vestir.
+- **La tabla no puede dejar al cliente sin factura:** si montarla lanza (una línea `null`, medido), se dice en el log con el id y el correo sale sin tabla.
+
+## Quién llama a `sendInvoiceEmail` (leído, no cambiado)
+
+`POST /admin/invoices/:id/send-email` (reenviar), `psp.routes.ts` (dos: cobro pagado y reintento), `mpWebhook.routes.ts` (cobro pagado) y `dev.routes.ts`. Los cinco pasan por la misma función con los mismos argumentos; no cambian ni su firma ni lo que devuelve ni lo que lanza. Correo de texto plano: no existe, ni por Resend ni por SMTP; sólo `html` y el PDF adjunto.
+
+## Cómo se comprobó
+
+| aceptación | dónde se ve |
+|---|---|
+| 3 líneas → tabla y desglose | `tests/scrum1794c-correo-con-lineas.test.mjs` ① (en rojo antes del código) |
+| no cuadra o sin líneas → como hoy | ②, el HTML entero; ya pasaba antes del código |
+| J-… → como hoy | ③, el HTML entero; ya pasaba antes del código |
+| cambia una clase de J2 → cae una prueba | ④ y su mutación |
+| conceptos escapados | ⑤ |
+
+- **Byte a byte contra el `dist` de `origin/main`** (una vez, fuera del repositorio): no cuadra, `[]`, `null` y `J-…` dan el mismo sha256 antes y después.
+- **Ancho, en Chromium:** a 320, 360 y 600 px, sin desplazamiento lateral ni celda desbordada, también con una palabra de 44 letras y un importe de 127.499,87 €.
+- **NO comprobado:** Gmail y Outlook de verdad (no se envió ningún correo), ni yaqu.app.
+
+## Lo que me salió mal (A9)
+
+La primera versión de la prueba llevaba dos patrones con el `>` pegado y `scrum553` subió a 22 (tope 20): la misma piedra que 1794b. Corregidos en la prueba; el tope no se tocó.
