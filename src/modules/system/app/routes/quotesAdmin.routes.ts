@@ -860,7 +860,7 @@ router.post('/:id/send-email', async (req, res) => {
 
     const quote = await prisma.quote.findFirst({
       where: { id, merchantId: req.merchantId },
-      select: { id: true, quoteNumber: true, status: true, total: true, currency: true, merchantId: true, customerId: true, customer: { select: { email: true } } },
+      select: { id: true, quoteNumber: true, revision: true, status: true, total: true, currency: true, merchantId: true, customerId: true, customer: { select: { email: true } } },
     });
     if (!quote) return res.status(404).json({ ok: false, error: 'not_found' });
     if (quote.status === 'pending_approval') return res.status(409).json({ ok: false, error: 'pending_approval' });
@@ -881,7 +881,7 @@ router.post('/:id/send-email', async (req, res) => {
         merchantId: quote.merchantId,
         customerId: quote.customerId,
         type: 'quote_sent',
-        title: `Presupuesto #${quote.quoteNumber ?? quote.id} enviado por email`,
+        title: `Presupuesto #${numeroQueImprimeElPapel(quote)} enviado por email`,
         detail: formatMoneyEs(quote.total, quote.currency), // SCRUM-1288: el historial, en es-ES como el resto del panel
       });
     } catch (errDelApunte: any) {
