@@ -131,7 +131,8 @@ de `src/`. Mover, copiar o reindentar no cae. Lo viejo se cuenta y se imprime, s
 
 **Qué NO mira:** un texto guardado antes en una variable, concatenado o pasado a una función propia (la vía 4 del
 contador), ni los textos nuevos de `src/`: correos, PDF y WhatsApp. En `main` compara consigo mismo y no dice nada: solo
-habla en la rama. Y una marca escrita al lado libra sin comprobar que la firma exista, como en el resto de la casa.
+habla en la rama. Y una marca escrita al lado libra sin comprobar que la firma exista, como en el resto de la casa;
+la de «PENDIENTE microcopy oficial» también libra. Son límites aceptados por el orquestador (24-dic), no tareas.
 
 **Medido** (`evidencias/SCRUM-1634/retro-1634c.mjs`, con las firmas que había en cada PR):
 
