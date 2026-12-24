@@ -114,7 +114,7 @@ const RECETA = 'RECETA (SCRUM-1756 c.22127): la regla va como CLASE en el bloque
 // ── lo congelado ───────────────────────────────────────────────────────────────────────────────
 // Una línea por fichero y UN número por línea (scrum710b). Un fichero que no está aquí vale 0.
 export const CONGELADA_STYLE = {
-  'public/dashboard/js/aiQuoteAssistant.js': 19,
+  'public/dashboard/js/aiQuoteAssistant.js': 11,
   'public/dashboard/js/albaranDetailView.js': 1,
   'public/dashboard/js/api.js': 10,
   'public/dashboard/js/app.js': 2,
@@ -161,6 +161,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-21', ticket: 'SCRUM-2125', sha: '7c659f3dfc1c797292fe4b90848609278dab6dc2', style: 562, on: 6 },
   // S1 · globalSearch.js 19 → 14: las filas de presupuesto y de factura salen de una sola pieza, `fila`.
   { fecha: '2026-12-23', ticket: 'SCRUM-2027', sha: 'c3488b3da5bcbd266fcff09e5bcc029534f64f94', style: 557, on: 6 },
+  // aiQuoteAssistant.js 19 → 11: se retira entero el modal «Mensaje WhatsApp con IA», que nunca tuvo botón.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1182', sha: '1223511b4719bef0e345ec744604ab5d352cf972', style: 549, on: 6 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };
