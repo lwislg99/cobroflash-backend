@@ -4028,6 +4028,11 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
   .table--stack-mobile tbody tr:hover { background: var(--neutral-50); }
   .table--stack-mobile td { display: block; padding: 0; border: 0; font-size: 13px; color: var(--muted); }
   .table--stack-mobile td:empty { display: none; }
+  /* SCRUM-1637k · la fila de CARGA: tres líneas grises, una debajo de otra (el nombre y dos datos). La celda no tenía
+     ancho y el hueco, que va en %, medía 0: se veía una tarjeta vacía. El ancho lo pone `.skeleton-linea--a…d`. */
+  .table--stack-mobile tbody tr.skeleton-row { gap: 10px; }
+  .table--stack-mobile tr.skeleton-row > td { width: 100%; }
+  .table--stack-mobile tr.skeleton-row > td:nth-child(n + 4) { display: none; }
   .table--stack-mobile td.cell-title { width: 100%; font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
   .table--stack-mobile td.cell-actions { width: 100%; margin-top: 10px; }
   .table--stack-mobile td.cell-actions > div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start !important; }
