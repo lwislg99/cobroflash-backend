@@ -74,6 +74,7 @@ import {
 import { congelarEmisorDesdeFicha } from '../../../invoicing/domain/emisorCongelado'; // SCRUM-665
 import { puedeRectificarse } from '../../../invoicing/domain/rectificabilidad'; // SCRUM-308
 import { calcVatBreakdown } from '../../../invoicing/domain/vat.service'; // SCRUM-289
+import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-1444k
 import {
   modoDocumentoSuelto, validarFacturaSuelta, vencimientoDeLaSuelta,
   ERROR_MODO_SIN_FACTURA, ERROR_CLIENTE_INVALIDO,
@@ -532,7 +533,7 @@ router.get('/:id/dispute-package', requireRole('admin'), async (req, res) => {
 
 <h2>1 · Aceptación del presupuesto (firma y evidencia)</h2>
 <table>
-  <tr><th>Presupuesto</th><td>#${esc(quote?.quoteNumber ?? quote?.id ?? '—')} · ${quote ? money(quote.total, quote.currency) : '—'}</td></tr>
+  <tr><th>Presupuesto</th><td>#${esc(quote ? numeroQueImprimeElPapel(quote) : '—')} · ${quote ? money(quote.total, quote.currency) : '—'}</td></tr>
   <tr><th>Aceptado el</th><td>${fD(quote?.acceptedAt)}</td></tr>
   <tr><th>Canal de aceptación</th><td>${esc(quote?.decisionChannel ?? '—')}</td></tr>
   <tr><th>Evidencia técnica</th><td>${['ts','ip','ua','method','typedName'].filter(k => ev[k]).map(k => `<strong>${k.toUpperCase()}</strong>: ${esc(ev[k])}`).join('<br/>') || '—'}</td></tr>

@@ -43,3 +43,103 @@ que habría bloqueado. No se puede contar como protección hasta el paso 3.
 - **Aceptación 3 (recorrido en yaqu.app sin errores de CSP en consola)** no aplica tal cual en Report-Only:
   los informes SALDRÁN (son la medida). Lo que se mira tras el merge es que las páginas siguen funcionando
   y cuántos informes da cada una.
+
+## 24-dic-2026 · S4 · SCRUM-1637c · la ficha del parte, sin estilos en línea
+
+**Medido contra:** `origin/main` = `d3c56dfb62ab5310e35eb0f7b4cbb2cff1e0986b` · 2026-12-24
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637c-parte-sin-estilos-en-linea.test.mjs`
+
+17 de los 19 `style="…"` de `parteDetailView.js` pasan a `styles.css` (bloque S4) con los mismos valores. La pantalla no cambia.
+
+**Quedan 2, a la espera de la frase de Luis:** los del aviso «No salía en lo dictado» (`data-no-dictado` y su texto). `scrum1266b`
+busca esas reglas dentro del HTML, y sacarlas obliga a cambiar lo que comprueba esa prueba, que solo lo autoriza él.
+
+| medido en navegador, antes → después | 390 | 1280 |
+|---|---|---|
+| píxeles distintos · estilos calculados distintos, en 7 estados | 0 · 0 | 0 · 0 |
+| avisos CSP del parte, sin firmar, sin líneas | 5 → 0 | 5 → 0 |
+| avisos CSP del parte, sin firmar, con una línea marcada «No salía en lo dictado» | 5 → 2 | 5 → 2 |
+| avisos CSP del parte, sin firmar con esa línea y propuesta de dictado | 23 → 2 | 23 → 2 |
+| avisos CSP del parte, firmándose, con esa línea | 5 → 2 | 5 → 2 |
+| avisos CSP del parte, firmado | 6 → 0 | 6 → 0 |
+
+Con la propuesta vacía, 6 → 2; firmado sin líneas, 7 → 0. Sin una línea marcada no queda ninguno. A 768 y 1024 px, lo mismo.
+Controles del banco: el mismo código en los dos lados da 0 diferencias; con dos reglas sembradas (un píxel de margen y una
+regla quitada) da rojo. Las ocho clases nuevas salen pintadas en algún estado. Banco y medidas: `docs/master/evidencias/SCRUM-1637/`.
+
+**Quedan 6 avisos con el recuadro de firma abierto: son de `signaturePad.js`**, que no es de este tramo.
+Los `el.style.x = …` de la vista se quedan: la política no los bloquea.
+
+`scrum1773` baja el tope de este fichero de 19 a 2 (total 549 → 532), autorizado por el orquestador el 24-dic-2026.
+
+Mutaciones: catálogo → tests/scrum1637c-parte-sin-estilos-en-linea.test.mjs
+
+# SCRUM-1637d · la página del panel y el recuadro de firma, sin estilos en línea
+
+## 24-dic-2026 · S2 · `dashboard/index.html` y `signaturePad.js`
+
+**Medido contra:** `origin/main` = `cd1c10438c8ea4161453d00af58b8c51bb1fd9ee` · 2026-12-24T10:14:24Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637d-panel-sin-estilos-en-linea.test.mjs`
+
+- `index.html`: sus 8 `style="…"` (tres insignias del menú, cuatro piezas del buscador y su desplegable) pasan a `styles.css` con
+  los mismos valores.
+- `signaturePad.js`: sus 5 `style="…"` por `innerHTML` (título, pista, concepto, cantidad y «Sin líneas.») pasan a clases.
+
+| medido en navegador, antes → después, en 11 estados | 390 | 1280 |
+|---|---|---|
+| píxeles distintos · estilos calculados distintos | 0 · 0 | 0 · 0 |
+| avisos CSP que causa la propia página | 9 → 1 | 9 → 1 |
+| avisos CSP del recuadro de firma con dos líneas | 6 → 0 | 6 → 0 |
+| avisos CSP del recuadro sin líneas · con la pista · sin pista | 3, 2, 1 → 0 | 3, 2, 1 → 0 |
+| `/sw.js` se registra una vez por carga | sí → sí | sí → sí |
+
+**Control del banco:** el mismo código en los dos lados da 0 diferencias en las 22 pasadas. Con el dibujado por defecto salían de 15 a
+58 píxeles sueltos en 5 pasadas sin un solo estilo calculado distinto; con el raster fijado (`--disable-gpu`,
+`--num-raster-threads=1`) no sale ninguno en ninguno de los dos casos. Banco y medidas: `docs/master/evidencias/SCRUM-1637/`.
+
+**Queda 1 aviso de la propia página, a la espera de la frase de Luis:** el script en línea que registra el service worker. `scrum670`
+exige que haya uno, y cambiar lo que espera esa prueba solo lo autoriza él. La pieza está preparada en local (SCRUM-1637f).
+
+Los `el.style.x = …` y `style.cssText` se quedan: la política no los bloquea. Los avisos que quedan al abrir Inicio son de
+`homeView.js` (tramo e) y, con el buscador abierto, de `globalSearch.js` (fuera de este tramo).
+
+`scrum1773` baja `signaturePad.js` de 5 a 0 (total 532 → 527, con la 1637c ya en main), autorizado por el orquestador el 24-dic-2026.
+`scrum1866` se recongela con la tabla que imprime la prueba: solo bajan `index.html` (8 → 0 estilos) y `signaturePad.js` (5 → 0).
+
+Mutaciones: catálogo → tests/scrum1637d-panel-sin-estilos-en-linea.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637e · el Inicio, sin estilos en línea
+
+**Medido contra:** `origin/main` = `c3b199299ed0311f7397d5e8e09cadefba35d928` · 2026-12-24T11:05:43Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637e-inicio-sin-estilos-en-linea.test.mjs`
+
+107 de los 108 `style="…"` de `homeView.js` (portada, presupuesto rápido y «Personalizar») pasan a `styles.css` con los mismos
+valores, y su único `onclick="…"` (el «Ir →» de «Completa tu configuración») a `addEventListener`. La pantalla no cambia.
+
+**Queda 1: el ancho de la barra de cada fila de «Top servicios»**, un porcentaje que se calcula en marcha. En su atributo queda solo
+`width:N%`; ponerlo con `el.style.width` sería un estilo nuevo desde JS. Con la política estricta esa barra saldría llena.
+
+| medido en navegador, antes → después, en 19 estados | 390 | 768 | 1280 |
+|---|---|---|---|
+| píxeles distintos (página entera) · estilos calculados distintos | 0 · 0 | 0 · 0 | 0 · 0 |
+| estilos distintos forzando :hover, :focus y :active | 0 | 0 | 0 |
+| avisos CSP de `homeView.js`, cuenta nueva | 80 → 0 | 80 → 0 | 80 → 0 |
+| … medio lleno, con dos servicios | 150 → 2 | 150 → 2 | 150 → 2 |
+| … muy lleno, con cinco servicios | 229 → 5 | 229 → 5 | 229 → 5 |
+| … operario · sin red | 59 → 0 · 14 → 0 | 59 → 0 · 14 → 0 | 59 → 0 · 14 → 0 |
+| … presupuesto rápido con dos líneas | 113 → 0 | 113 → 0 | 113 → 0 |
+
+A 640 y 1024 px, también 0. **Controles:** el mismo código en los dos lados da 0 en las 57 pasadas; con dos reglas sembradas (un píxel de
+margen, y un «Ir →» que solo pierde su color en :hover) da rojo en 14 de 19. Todas las clases nuevas salen pintadas en algún estado.
+Banco (`ESTADOS=inicio`) y medidas: `docs/master/evidencias/SCRUM-1637/`.
+
+**Defecto que ya estaba y se conserva:** «Top clientes» y «Top servicios» se dibujan en rejilla mientras carga y, al aplicar las
+preferencias, quedan una debajo de otra: `applyHomePrefs` les vaciaba el `display:grid` en línea. Arreglarlo cambia la pantalla.
+
+`scrum1773` baja `homeView.js` de 108 a 1 y su `on*=` de 1 a 0 (total 527 → 420 y 6 → 5). `scrum1866` se recongela con lo que imprime la
+prueba: solo baja `homeView.js`.
+
+Mutaciones: catálogo → tests/scrum1637e-inicio-sin-estilos-en-linea.test.mjs
