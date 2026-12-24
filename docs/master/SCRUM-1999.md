@@ -42,3 +42,27 @@ en el ordenador de desarrollo (Node 26), mediana de siete pasadas; el tiempo cue
 El PDF pesa lo que pesan las fotos: el JPEG se copia tal cual. Diez en el techo caben en el tope de 5 MB.
 
 **No hecho:** medir el tiempo en producción y verlo en yaqu.app.
+
+# SCRUM-1999e — El servidor de las fotos sube solo, sin la casilla
+
+**Medido contra:** `origin/main` = `17a8e859a60cb0d8057cfb2d735310785ebf026c` · 2026-12-24T13:07:11Z
+
+A9: comprobación → `tests/scrum762-el-pdf-emitido-se-rehace.test.mjs`
+
+**Permiso de Luis** (24-dic-2026, 12:32:35Z, uuid 02d0fb75-1bf4-4e79-82a8-005af0e5c7b9; SCRUM-1656 c.24898): «sí, sube las fotos en el PDF del presupuesto y cambia la prueba de cuatro a cinco»
+
+| qué | dónde se ve |
+|---|---|
+| El correo es la quinta puerta que hace el PDF del presupuesto | `tests/scrum762-el-pdf-emitido-se-rehace.test.mjs`: de cuatro a cinco, con la suya en la lista |
+| Un presupuesto que no pide fotos da el PDF de antes, y la factura no cambia | medido una vez en local contra `main`, con la fecha fija y datos inventados: idénticos byte a byte |
+
+**El techo de 450 KB por foto va con la casilla, no aquí.** Hasta entonces una foto de obra puede pesar más. Medido con diez
+fotos inventadas de 12 Mpx, reducidas en Chrome por el código del panel; las tres filas cambian solo en cuánto detalle tienen:
+
+| originales, de media | panel de hoy: PDF | con el techo de 450 KB: PDF |
+|---|---|---|
+| 3,44 MiB | 2,22 MiB | 2,22 MiB |
+| 5,53 MiB | 3,84 MiB | 3,84 MiB |
+| 6,94 MiB | 5,82 MiB: pasa del tope de 5 MB, el servidor las rechaza | 3,59 MiB |
+
+**No hecho:** la casilla, las fotos hechas con un móvil y verlo en yaqu.app.
