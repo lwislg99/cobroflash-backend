@@ -130,7 +130,6 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/quoteRevisiones.js': 10,
   'public/dashboard/js/quotesDetailView.js': 36,
   'public/dashboard/js/quotesView.js': 13,
-  'public/dashboard/js/reportsView.js': 116,
   'public/dashboard/js/templatesView.js': 9,
 };
 export const CONGELADA_ON = {
@@ -172,6 +171,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '281639e6c442a78d3ea39cf4a7cc89a78febb34d', style: 396, on: 5 },
   // S2 · reportsView.js 161 → 116: la rentabilidad, el IVA y el resumen del trimestre pasan a styles.css, con los mismos valores.
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '2deb0a93227f2a80921f5e2bf5691ba2d99e4807', style: 351, on: 5 },
+  // S2 · reportsView.js 116 → 0: lo que quedaba de Informes pasa a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '70e6e4874e13a2308ff7d7906c699c71b879bd4c', style: 235, on: 5 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };
