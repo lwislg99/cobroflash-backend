@@ -308,3 +308,17 @@ Prueba: `tests/scrum1444e-nombre-del-pdf-de-una-revision.test.mjs`, 5 casos; los
 Mutaciones: catálogo → `tests/scrum1444e-nombre-del-pdf-de-una-revision.test.mjs`
 
 **No hecho:** el PDF que abre el PROFESIONAL (`quotesAdmin.routes.ts`) sigue como `presupuesto-12.pdf` también en una revisión. El portal y el bot son de J2. No se ha visto en un correo de verdad.
+
+## SCRUM-1444f · El PDF que abre el profesional, con la misma regla
+
+**Medido contra:** `origin/main` = `6188c46754ad2059cd17badd708dd945c1ebab68` · 2026-12-24T06:38:03Z
+A9: sin fallo que generalice — es el resto que 1444e dejó escrito en su «No hecho»
+
+**Texto firmado** por el orquestador, por delegación: SCRUM-1444 c.24803. La ficha de los cuatro sitios (1444e y 1444f) es `docs/microcopy/2026-12-24-SCRUM-1444-nombre-del-pdf-del-presupuesto.md`.
+
+`GET /admin/quotes/:id/pdf` (`quotesAdmin.routes.ts`): la revisión 12.1 se abre como `presupuesto-12.1.pdf` (antes, `presupuesto-12.pdf`). Sin revisión, igual que hoy. Usa `numeroQueImprimeElPapel`.
+
+Prueba: `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`, 3 casos; el de la revisión, rojo antes. Los otros dos son controles y pasaban ya.
+Mutaciones: catálogo → `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`
+
+**No hecho:** no se ha visto en yaqu.app. El portal y el bot son de J2.

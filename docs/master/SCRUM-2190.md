@@ -194,3 +194,57 @@ Mutaciones: catálogo → `tests/scrum2190f-la-ficha-sabe-que-esta-rectificada.t
 |---|---|
 | La ficha recibe el dato | `tests/scrum2190f-la-ficha-sabe-que-esta-rectificada.test.mjs` |
 | «Enlace de pago» fuera del menú | NO HECHO → S2 (SCRUM-2190 c.24769) |
+
+## SCRUM-2190g · S2 · sin «Enlace de pago» en una factura rectificada por el total
+
+**Medido contra:** `origin/main` = `d114d27220c9a9da397e7e41eea7a66eb54d3bfb` · 2026-12-24T06:36:04Z (hora de GitHub).
+
+A9: sin fallo que generalice — es la mitad de pantalla que SCRUM-2190f dejó escrita.
+
+Mutaciones: catálogo → `tests/scrum2190g-sin-enlace-de-pago-en-la-rectificada.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En el trabajo, el menú de una factura rectificada por su importe entero seguía ofreciendo «Enlace de pago»,
+aunque esa página ya contesta 404 (SCRUM-2190d).
+
+**Qué cambia.** En `public/dashboard/js/jobDetailView.js`, el enlace no se pinta si el servidor dice `rectificadaPorElTotal`,
+ni para el administrador ni para el técnico. Si el campo falta, como siempre. Ni un texto nuevo. Fotos a 390 y 1280, con su
+control: en la rectificada quedan «Recordar pago», «Reenviar por WhatsApp» y «Cancelar cobro».
+
+**Lo que queda, sin tocar.** Las demás acciones de esa fila siguen: qué hace el servidor con cada una se ha pasado al orquestador.
+
+| aceptación | dónde se ve |
+|---|---|
+| Rectificada por el total: sin «Enlace de pago» | `tests/scrum2190g-sin-enlace-de-pago-en-la-rectificada.test.mjs`, caso 1 |
+| Sin el campo, como hoy | la misma prueba, caso 2 |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-2190i — Una rectificada por el importe entero no se marca como cobrada
+
+**Medido contra:** `origin/main` = `6188c46754ad2059cd17badd708dd945c1ebab68` · 2026-12-24T06:44:35Z (hora de GitHub).
+
+A9: sin fallo que generalice — es la misma regla de 2190c y 2190d en las dos puertas que faltaban.
+
+Mutaciones: catálogo → `tests/scrum2190i-rectificada-no-se-marca-cobrada.test.mjs`
+
+**Medido en un Postgres desechable** con `docs/master/evidencias/SCRUM-2190/marcar-cobrada-anulada-y-rectificada.mjs`:
+un trabajo de 121 €, su factura y su cobro pendientes.
+
+| puerta | factura | antes | ahora |
+|---|---|---|---|
+| `PUT /admin/invoices/:id/status` | anulada | 409 `unpay_not_allowed`; nada cambia | igual |
+| `PUT /admin/invoices/:id/status` | rectificada por el total | 200: factura y cobro pasan a `paid` y se apunta un cobro de 121 € | 409 `invoice_rectified`; nada cambia |
+| `POST /admin/invoices/bulk-paid` | anulada | se salta (`updated: 0`) | igual |
+| `POST /admin/invoices/bulk-paid` | rectificada por el total | se marca, con su cobro y su apunte | se salta (`updated: 0`) |
+| las dos | rectificada en parte, o sin rectificar | se cobra | igual |
+
+La regla es `rectificadasSinCobrar`, sin copia. El `message` del 409 es el literal firmado de 2190d (c.24771), ahora en
+una constante. Decisión del orquestador, por delegación: se comporta igual que la anulada, en las dos puertas.
+
+Un pago que YA entró se sigue registrando por sus puertas (`confirm-bizum` y los webhooks), que no pasan por aquí.
+
+**Visto de paso, sin tocar:** `bulk-paid` no recalcula lo cobrado del trabajo. En el control, la factura y el cobro quedan
+`paid` y el trabajo sigue en 0 € cobrados; de una en una sí sube a 121 €.
+
+**No hecho:** los botones de la pantalla son de la S2 (2190h). No se ha visto en yaqu.app.

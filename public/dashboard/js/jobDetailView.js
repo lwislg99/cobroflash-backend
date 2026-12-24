@@ -996,8 +996,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // «Qué falta para cobrar» y su aviso: una decisión de producto no vive en una vista (SCRUM-831).
   const dineroDeLaFicha = importesDeCobro(job);
   const referencia = dineroDeLaFicha.referencia;
-  const pendiente = Math.max(0, referencia - cobrado);
-  const pct = referencia > 0 ? Math.min(100, Math.round((cobrado / referencia) * 100)) : 0;
+  const pendiente = quedaPorCobrar(referencia, cobrado); // SCRUM-1451d: la misma resta que la lista (terminadoSinCobrar.js)
+  const pct = referencia > 0 ? (pendiente > 0 ? Math.min(100, Math.round((cobrado / referencia) * 100)) : 100) : 0;
   const cobroCls = cobroPillClass(job.estadoCobro);
   const jobMeta = jobStatusMeta(job.status); // SCRUM-31 (F1): estado del Trabajo, hoy invisible en el detalle
   const isTecnico = window.appUserRole === 'tecnico'; // SCRUM-89: veta de acciones de dinero (admin-only, 403 backend)
@@ -3368,7 +3368,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         });
         // Enlace de pago público (ya existía; NO es acción de cobro). SCRUM-85: payToken, no chargeId.
         let payLink = null;
-        if (inv.payToken) {
+        // SCRUM-2190g: sin enlace si una rectificativa se llevó el importe entero (lo dice el servidor); su página ya no cobra.
+        if (inv.payToken && !inv.rectificadaPorElTotal) {
           payLink = document.createElement('a');
           payLink.className = 'btn-ghost btn-sm job-toolbar-btn-44';
           payLink.style.textDecoration = 'none';

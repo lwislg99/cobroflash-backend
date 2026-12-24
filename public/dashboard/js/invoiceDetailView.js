@@ -677,7 +677,7 @@ async function fetchInvoiceDetail(id) {
           const payToken = data.pay_token || invoice.payToken;
           statusBox.querySelectorAll('.wa-fallback-bar').forEach((b) => b.remove());
           statusBox.appendChild(waFallbackBar({
-            link: payToken ? location.origin + '/pay/invoice/' + payToken : location.origin,
+            link: payToken ? location.origin + '/pay/invoice/' + payToken : null, // SCRUM-1233s · sin enlace, la barra no ofrece copiar
             onEmail: invoice.customer && invoice.customer.email
               ? () => apiRequest('/admin/invoices/' + invoice.id + '/send-email', { method: 'POST' })
               : null,
@@ -694,7 +694,7 @@ async function fetchInvoiceDetail(id) {
         setStatus('error', mensajeParaPersona(err, 'No se pudo enviar por WhatsApp.')); // SCRUM-1233r
         statusBox.querySelectorAll('.wa-fallback-bar').forEach((b) => b.remove());
         statusBox.appendChild(waFallbackBar({ // A20.5: también en fallo de red
-          link: invoice.payToken ? location.origin + '/pay/invoice/' + invoice.payToken : location.origin,
+          link: invoice.payToken ? location.origin + '/pay/invoice/' + invoice.payToken : null,
           onEmail: invoice.customer && invoice.customer.email
             ? () => apiRequest('/admin/invoices/' + invoice.id + '/send-email', { method: 'POST' })
             : null,

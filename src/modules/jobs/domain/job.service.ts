@@ -508,9 +508,16 @@ export async function recalcJobCobradoForInvoice(invoiceId: number, prismaClient
  * SCRUM-13: semáforo de cobro derivado (lo pinta SCRUM-11). Regla del brief:
  *   cobrado <= 0                      → 'Pendiente'
  *   0 < cobrado < aceptado            → 'Parcial'
- *   cobrado >= aceptado (aceptado>0)  → 'Pagado'
+ *   cobrado >= aceptado (aceptado>0)  → 'Pagado' (hasta 0,02 € de menos: SCRUM-1451d)
  */
 export type EstadoCobro = 'Pagado' | 'Parcial' | 'Pendiente';
+
+/**
+ * SCRUM-1451d · las facturas de un presupuesto partido pueden sumar 1 o 2 céntimos menos que lo aceptado
+ * (SCRUM-141): con todas pagadas no queda nada que cobrar. Es el margen que `cobradoDeMas` ya aplica por
+ * arriba (`jobCobroHuecos.js`). En céntimos enteros: 3,40 − 3,38 en decimales sueltos pasa de 0,02.
+ */
+const MARGEN_DE_COBRO_CENTIMOS = 2;
 
 /**
  * SCRUM-363 · EL IMPORTE DE REFERENCIA contra el que se mide el cobro. `null` = **este Trabajo no
@@ -560,7 +567,8 @@ export function estadoCobroFor(
   const referencia = importeDeReferencia(aceptado, facturado);
   if (referencia === null) return null;
   const c = Number(cobrado) || 0;
-  if (c >= referencia) return 'Pagado';
+  const faltanCentimos = Math.round(referencia * 100) - Math.round(c * 100);
+  if (c > 0 && faltanCentimos <= MARGEN_DE_COBRO_CENTIMOS) return 'Pagado';
   if (c > 0) return 'Parcial';
   return 'Pendiente';
 }
