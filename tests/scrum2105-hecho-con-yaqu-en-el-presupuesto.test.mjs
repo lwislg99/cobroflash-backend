@@ -64,7 +64,7 @@ async function pagina(status) {
   }
   return html;
 }
-const PIE = /<p class="pie-yaqu">([\s\S]*?)<\/p>/g;
+const PIE = /<p class="pie-yaqu"[^>]*>([\s\S]*?)<\/p>/g;
 
 /** Ejecuta el guion del alta con esa URL, rellena el formulario y devuelve lo que manda al servidor. */
 async function loQueMandaElAlta(search) {
