@@ -10,6 +10,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { casaFactura } from './_banco-rectificada.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require_ = createRequire(path.join(RAIZ, 'package.json'));
@@ -25,7 +26,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/billing/app/routes/payBizum.routes.ts', de: '  if (await cobroDeFacturaAnulada(charge)) return res.status(404).send(documentNotFoundHtml()); // SCRUM-2191\n', a: '', cae: 'GET /pay/bizum: con la factura anulada, el 404 de siempre' },
   { fichero: 'src/modules/billing/app/routes/payMp.routes.ts', de: '  if (await cobroDeFacturaAnulada(charge)) return res.status(404).send(documentNotFoundHtml()); // SCRUM-2191\n', a: '', cae: 'GET /pay/mp: con la factura anulada no se crea preferencia' },
   { fichero: 'src/modules/billing/app/routes/receipt.routes.ts', de: "  if (ch.status !== 'paid' && (await cobroDeFacturaAnulada(ch))) {\n", a: '  if (false) {\n', cae: 'GET /recibo: con el cobro pendiente y la factura anulada, sin botones de pago' },
-  { fichero: 'src/modules/billing/domain/cobroDeFacturaAnulada.ts', de: '  if (await prisma.invoice.findFirst({ where: { chargeId, merchantId, status: viva }, select })) return false;\n', a: '', cae: 'un cobro con otra factura viva se sigue pagando' },
+  { fichero: 'src/modules/billing/domain/cobroDeFacturaAnulada.ts', de: '  if (await prisma.invoice.findFirst({ where: { chargeId, merchantId, status: viva, id: { notIn: noViven } }, select })) return false;\n', a: '', cae: 'un cobro con otra factura viva se sigue pagando' },
 ];
 
 const comercio = () => ({
@@ -36,7 +37,7 @@ const comercio = () => ({
 });
 
 // Las facturas se filtran con el `where` que llegue: una consulta sin comercio o sin cobro se nota.
-const casa = (fila, where) => Object.entries(where).every(([k, v]) => (v && typeof v === 'object' && 'not' in v ? fila[k] !== v.not : fila[k] === v));
+const casa = (fila, where, todas = [fila]) => casaFactura(fila, where, todas);
 function prismaDe({ facturas, presupuesto = null, cobro = {} }, espia) {
   const ch = {
     id: 7, receiptToken: 'tok2191', status: 'pending', amount: 250, currency: 'EUR', concept: 'Reparación de bajante',
@@ -47,8 +48,13 @@ function prismaDe({ facturas, presupuesto = null, cobro = {} }, espia) {
   const tablas = {
     charge: { findUnique: async () => ch, findFirst: async () => ch, update: async () => ch },
     invoice: {
-      findFirst: async ({ where }) => { espia.where.push(where); return filas.find((f) => casa(f, where)) ?? null; },
-      findUnique: async ({ where }) => filas.find((f) => casa(f, where)) ?? null,
+      findFirst: async ({ where }) => { espia.where.push(where); return filas.find((f) => casa(f, where, filas)) ?? null; },
+      findUnique: async ({ where }) => filas.find((f) => casa(f, where, filas)) ?? null,
+      // SCRUM-2190d: las R1 enteras de una original sin cobrar.
+      findMany: async ({ where }) => {
+        espia.where.push(where);
+        return filas.filter((f) => casa(f, where, filas)).map((f) => ({ ...f, rectifies: filas.find((o) => o.id === f.rectifiesId) ?? null }));
+      },
     },
     quote: { findFirst: async ({ where }) => (presupuesto && casa(presupuesto, where) ? presupuesto : null) },
     event: { findFirst: async () => null, create: async ({ data }) => { espia.eventos.push(data.type); return { id: 1 }; } },
@@ -62,7 +68,8 @@ async function pedir({ modulo, montaje, url, metodo = 'GET' }, estado) {
   const ruta = R(`modules/billing/app/routes/${modulo}.routes`);
   delete require_.cache[ruta];
   delete require_.cache[require_.resolve('./dist/modules/system/invoiceAdmin.js')];
-  try { delete require_.cache[R('modules/billing/domain/cobroDeFacturaAnulada')]; } catch { /* antes del arreglo no existe */ }
+  delete require_.cache[R('modules/billing/domain/cobroDeFacturaAnulada')];
+  delete require_.cache[R('modules/billing/domain/rectificadaEntera')];
   poner(R('core/db/prisma'), { prisma: prismaDe(estado, espia) });
   poner(R('integrations/stripe'), { stripeEnabled: true, stripe: { checkout: { sessions: { create: async () => {
     espia.checkout = true;
@@ -92,17 +99,23 @@ async function pedir({ modulo, montaje, url, metodo = 'GET' }, estado) {
 const OFERTA = /Copiar IBAN|Copiar móvil|\/pay\/(card|bank|bizum)\/|checkout\.stripe\.test|mp\.test/;
 const ofrece = (r) => OFERTA.test(r.cuerpo) || OFERTA.test(r.location ?? '');
 
+// La original (id 11) sigue `pending`; su R1 (id 12) nace pagada, en negativo y sin cobro.
+const RECTIFICADA = [{ status: 'pending' }, { status: 'paid', type: 'R1', rectifiesId: 11, chargeId: null, total: -250 }];
+
 async function puerta(ruta) {
   for (const status of ['pending', 'expired']) {
     const viva = await pedir(ruta, { facturas: [{ status }] });
     assert.ok(ofrece(viva), `CIEGO: ${ruta.url} con la factura «${status}» ya no ofrece cobro (${viva.status})`);
   }
-  const r = await pedir(ruta, { facturas: [{ status: 'annulled' }] });
-  assert.equal(r.status, 404, `${ruta.url} con la factura ANULADA contesta ${r.status} ${r.location ?? ''}`);
-  assert.equal(r.cuerpo, documentNotFoundHtml());
-  assert.equal(r.espia.checkout, undefined, 'se abrió un Checkout de Stripe para una factura anulada');
-  assert.equal(r.espia.mp, undefined, 'se creó una preferencia de Mercado Pago para una factura anulada');
-  assert.ok(r.espia.where.every((w) => w.merchantId === 42), 'una consulta de facturas va sin comercio (regla 2)');
+  // SCRUM-2190d: la rectificada entera contesta lo mismo que la anulada.
+  for (const [nombre, facturas] of [['ANULADA', [{ status: 'annulled' }]], ['RECTIFICADA entera', RECTIFICADA]]) {
+    const r = await pedir(ruta, { facturas });
+    assert.equal(r.status, 404, `${ruta.url} con la factura ${nombre} contesta ${r.status} ${r.location ?? ''}`);
+    assert.equal(r.cuerpo, documentNotFoundHtml());
+    assert.equal(r.espia.checkout, undefined, `se abrió un Checkout de Stripe para una factura ${nombre}`);
+    assert.equal(r.espia.mp, undefined, `se creó una preferencia de Mercado Pago para una factura ${nombre}`);
+    assert.ok(r.espia.where.every((w) => w.merchantId === 42), 'una consulta de facturas va sin comercio (regla 2)');
+  }
 }
 const PAY = (modulo, via) => ({ modulo, montaje: '/pay', url: `/pay/${via}/tok2191` });
 

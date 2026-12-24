@@ -3,6 +3,7 @@
 // Actualizar los precios al volver a importar una tarifa, contra Postgres y por HTTP con sesión de verdad: solo
 // cambia lo marcado que siga como la persona lo vio, sin apunte no hay cambio, se puede deshacer, y un presupuesto,
 // una factura y una plantilla ya hechos quedan IDÉNTICOS (condición de SCRUM-2185 c.24443).
+// Los tres «sin base» corren siempre: el meta-guard no tiene Postgres y, sin ellos, sus mutaciones salían CIEGAS.
 import './_staging-db.mjs'; // SCRUM-60: fail-closed anti-prod
 import { URL_BANCO } from './_banco-libro.mjs'; // asigna DATABASE_URL antes de cualquier dist/
 import test from 'node:test';
@@ -18,19 +19,19 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'src/modules/system/domain/importadorCatalogo/actualizarPrecios.ts',
     de: 'where: { id, merchantId, price: enBase(de.precio)!, cost: enBase(de.coste) },',
     a: 'where: { id, merchantId }, // MUTADO',
-    cae: 'deshacer vuelve atrás una sola vez y respeta lo que alguien cambió después',
+    cae: 'sin base: no se pisa lo que alguien cambió, ni al actualizar ni al deshacer',
   },
   { // cambiaría algo distinto de lo que se vio
     fichero: 'src/modules/system/domain/importadorCatalogo/actualizarPrecios.ts',
     de: 'if (p && mismosImportes(p.antes, m.antes) && mismosImportes(p.despues, m.despues)) valen.push(m);',
     a: 'if (p) valen.push(m);',
-    cae: 'lo que cambió mientras se revisaba, o no es lo que se vio, no se toca',
+    cae: 'sin base: lo marcado que hoy no sale igual del archivo no se guarda',
   },
   { // el apunte, fuera de la transacción: habría cambios que no se pueden deshacer
     fichero: 'src/modules/system/domain/importadorCatalogo/actualizarPrecios.ts',
     de: 'const hechos = await prisma.$transaction(async (tx) => {',
     a: 'const hechos = await (async (f: any, _p: unknown) => f(prisma))(async (tx: Prisma.TransactionClient) => {',
-    cae: 'sin apunte no hay cambio',
+    cae: 'sin base: si el apunte falla, el precio vuelve a como estaba',
   },
 ];
 
@@ -75,6 +76,88 @@ async function conNegocio(t, fn) {
     await fn({ prisma, m, producto, importes, post, ver, apuntes });
   });
 }
+
+/** El catálogo y los apuntes en memoria: filtra por TODO lo que pide el `where` y deshace si la transacción falla. */
+async function sinBase({ filas, apunteRoto = false }, fn) {
+  const { prisma } = await import('../dist/core/db/prisma.js');
+  const motor = await import('../dist/modules/system/domain/importadorCatalogo/actualizarPrecios.js');
+  let productos = structuredClone(filas);
+  let apuntes = [];
+  const product = {
+    updateMany: async ({ where, data }) => {
+      const suyas = productos.filter((p) => Object.entries(where).every(([k, v]) => p[k] === v));
+      for (const p of suyas) Object.assign(p, data);
+      return { count: suyas.length };
+    },
+  };
+  const deLaAccion = ({ merchantId, action, meta }) => apuntes
+    .filter((a) => a.merchantId === merchantId && a.action === action && (!meta || a.meta[meta.path[0]] === meta.equals));
+  const auditLog = {
+    create: async ({ data }) => {
+      if (apunteRoto) throw new Error('apunte roto');
+      apuntes.push({ ...structuredClone(data), id: apuntes.length + 1 });
+      return { id: apuntes.length };
+    },
+    findFirst: async ({ where }) => deLaAccion(where).at(-1) ?? null,
+    findMany: async ({ where }) => deLaAccion(where),
+  };
+  const transaccion = async (f) => {
+    const foto = structuredClone([productos, apuntes]);
+    try { return await f({ product, auditLog }); } catch (e) { [productos, apuntes] = foto; throw e; }
+  };
+  const antes = { transaccion: prisma.$transaction, updateMany: prisma.product.updateMany };
+  const deApuntes = Object.fromEntries(Object.keys(auditLog).map((k) => [k, prisma.auditLog[k]]));
+  prisma.$transaction = transaccion;
+  prisma.product.updateMany = product.updateMany;
+  Object.assign(prisma.auditLog, auditLog);
+  try {
+    await fn({
+      ...motor,
+      quien: { merchantId: 7, teamMemberId: null, ip: null },
+      precio: (id) => productos.find((p) => p.id === id).price,
+      cambiarAMano: (id, price) => { productos.find((p) => p.id === id).price = price; },
+      apuntes: () => apuntes.map((a) => a.action),
+    });
+  } finally {
+    prisma.$transaction = antes.transaccion;
+    prisma.product.updateMany = antes.updateMany;
+    Object.assign(prisma.auditLog, deApuntes);
+  }
+}
+const fila = (id, price) => ({ id, merchantId: 7, price, cost: null });
+const cambio = (id, de, a) => ({ id, antes: { precio: de, coste: null }, despues: { precio: a, coste: null } });
+const ARCHIVO = { huella: 'h', precioEs: 'venta' };
+
+test('sin base: no se pisa lo que alguien cambió, ni al actualizar ni al deshacer', async () => {
+  await sinBase({ filas: [fila(1, '10.00'), fila(2, '10.00'), fila(3, '10.00')] }, async ({ actualizarPrecios, deshacerActualizacion, quien, precio, cambiarAMano, apuntes }) => {
+    const vistos = [cambio(1, 10, 12), cambio(2, 10, 12), cambio(3, 10, 12)];
+    cambiarAMano(1, '11.00'); // entre que se miró y se guarda
+    const r = await actualizarPrecios(quien, vistos, vistos, ARCHIVO);
+    assert.deepEqual([r.actualizados, r.noActualizados], [2, [{ id: 1, motivo: 'cambio_entre_medias' }]]);
+    assert.deepEqual([precio(1), precio(2), precio(3)], ['11.00', '12.00', '12.00']);
+
+    cambiarAMano(2, '15.00'); // después de actualizar
+    assert.deepEqual(await deshacerActualizacion(quien, r.lote), { ok: true, devueltos: 1, noDevueltos: 1 });
+    assert.deepEqual([precio(1), precio(2), precio(3)], ['11.00', '15.00', '10.00']);
+    assert.deepEqual(apuntes(), ['precios_actualizados', 'precios_deshechos']);
+  });
+});
+
+test('sin base: lo marcado que hoy no sale igual del archivo no se guarda', async () => {
+  await sinBase({ filas: [fila(1, '10.00'), fila(2, '10.00')] }, async ({ actualizarPrecios, quien, precio }) => {
+    const r = await actualizarPrecios(quien, [cambio(1, 10, 12), cambio(2, 10, 12)], [cambio(1, 10, 99), cambio(2, 10, 12)], ARCHIVO);
+    assert.deepEqual([r.actualizados, r.noActualizados], [1, [{ id: 1, motivo: 'cambio_entre_medias' }]]);
+    assert.deepEqual([precio(1), precio(2)], ['10.00', '12.00']);
+  });
+});
+
+test('sin base: si el apunte falla, el precio vuelve a como estaba', async () => {
+  await sinBase({ filas: [fila(1, '10.00')], apunteRoto: true }, async ({ actualizarPrecios, quien, precio }) => {
+    const r = await actualizarPrecios(quien, [cambio(1, 10, 12)], [cambio(1, 10, 12)], ARCHIVO);
+    assert.deepEqual(r, { lote: null, actualizados: 0, noActualizados: [{ id: 1, motivo: 'error_al_guardar' }] });
+    assert.equal(precio(1), '10.00', 'el precio se ha quedado cambiado sin apunte con que deshacerlo');
+  });
+});
 
 test('un presupuesto, una factura y una plantilla ya hechos quedan idénticos al actualizar y al deshacer', { skip: !ENABLED && 'sin LIBRO_PG_URL (banco desechable) · receta en docs/RUNBOOKS.md' }, async (t) => {
   await conNegocio(t, async ({ prisma, m, producto, importes, post, ver, apuntes }) => {

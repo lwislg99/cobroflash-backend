@@ -18,6 +18,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { withMerchant } from './_merchant-fixture.mjs'; // SCRUM-113
+import { contadorDeConsultas } from './_contador-de-consultas.mjs'; // SCRUM-1611d
 import http from 'node:http';
 
 // `node:http` sin agente y no `fetch` (SCRUM-1218d): `fetch` contra un servidor propio puede
@@ -89,19 +90,13 @@ test('SCRUM-58: la lista de Trabajos no hace N+1 (las consultas no crecen con el
           }
         };
 
-        // SCRUM-1611c · Se cuentan SOLO las consultas de la petición: las que emite el proceso entre
-        // el envío y la respuesta. Antes había un oyente nuevo por medición, que nunca se quitaba, y
-        // una cola fija de 300 ms DESPUÉS de la respuesta: esa cola no es de la petición (el handler
-        // espera a todas sus consultas antes de responder, y Prisma emite el evento antes de resolver:
-        // 0 tardíos en 200 escrituras con las 12 CPU llenas), así que sólo podía sumar consultas ajenas.
-        // Prisma no deja quitar un oyente: uno solo, con interruptor. Sin espera fija (A10).
-        let midiendo = null;
-        prisma.$on('query', (e) => { if (midiendo) midiendo.push(String(e.query)); });
+        // SCRUM-1611c · Se cuentan SOLO las consultas de la petición, sin espera fija (A10).
+        // SCRUM-1611d · El evento de una consulta puede llegar con su `await` ya terminado: en el CI entró en la cuenta
+        // el INSERT del último `crearJobs`. `contadorDeConsultas` abre y cierra con una consulta marcada. No filtra nada:
+        // si la petición hiciera un INSERT, se contaría.
+        const contar = contadorDeConsultas(prisma);
         const contarConsultasDeLaLista = async () => {
-          midiendo = [];
-          const res = await pedirSinAgente(`${base}/admin/jobs`, { headers: { cookie } });
-          const vistas = midiendo;
-          midiendo = null;
+          const { respuesta: res, vistas } = await contar(() => pedirSinAgente(`${base}/admin/jobs`, { headers: { cookie } }));
           assert.equal(res.status, 200, 'la lista debe responder 200');
           const filas = await res.json();
           return { consultas: vistas.length, vistas, filas: filas.length };
