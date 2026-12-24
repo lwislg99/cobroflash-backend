@@ -325,7 +325,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
             customer_missing_email: "Este cliente no tiene email; añádelo en su ficha.",
             pending_approval: "Pendiente de aprobación: no se puede enviar todavía.",
           };
-          throw new Error(known[body.error] || "No se pudo enviar el email. Inténtalo de nuevo.");
+          throw errorParaPersona(known[body.error] || "No se pudo enviar el email. Inténtalo de nuevo.");
         }
         // SCRUM-126: hallado en el barrido — este botón (distinto del de la línea ~280)
         // miraba body.ok, que ya no es la señal del envío. waSendFailed mira sent.
@@ -335,10 +335,10 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
           setResult({ quote_id: quoteId, number: displayNum, status: "SENT", sent: true });
           markDone(emailBtn, "✓ Enviado por email"); // la modal sigue abierta
         } else {
-          throw new Error(body.message || "No se pudo enviar el email.");
+          throw errorParaPersona(body.message || "No se pudo enviar el email.");
         }
       } catch (err) {
-        setAlert("error", err.message || "Error enviando el email.");
+        setAlert("error", mensajeParaPersona(err, "Error enviando el email."));
         copiarAvisoALaModal();
         emailBtn.disabled = false;
         emailBtn.textContent = "✉ Enviar por email";
@@ -373,7 +373,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
             customer_missing_phone: "Este cliente no tiene teléfono; añádelo para enviar por WhatsApp.",
             invalid_phone_format: "El teléfono del cliente no tiene un formato válido.",
           };
-          throw new Error(known[errData && errData.error] || ("No se pudo enviar por WhatsApp (" + res.status + "). Inténtalo de nuevo."));
+          throw errorParaPersona(known[errData && errData.error] || ("No se pudo enviar por WhatsApp (" + res.status + "). Inténtalo de nuevo."));
         }
         const body = await res.json();
         // P3-2: si Meta rechazó, el backend devuelve 200 + sent:false con un mensaje claro.
@@ -390,7 +390,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
           sendBtn.textContent = "Enviar por WhatsApp";
         }
       } catch (err) {
-        setAlert("error", err.message || "Error enviando por WhatsApp.");
+        setAlert("error", mensajeParaPersona(err, "Error enviando por WhatsApp."));
         copiarAvisoALaModal();
         sendBtn.disabled = false;
         sendBtn.textContent = "Enviar por WhatsApp";
@@ -5900,7 +5900,8 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       refrescarPropuestaDeFormaDePago();
       renderPreview();
     } catch (err) {
-      setAlert("error", "Error cargando datos: " + err.message);
+      const motivo = mensajeParaPersona(err, "");
+      setAlert("error", "Error cargando datos" + (motivo ? ": " + motivo : "."));
       merchantInfo.textContent = "Error cargando datos de empresa.";
     }
   }
@@ -6668,7 +6669,8 @@ payloadLines.push(lineaParaPayload({
       });
       clearDraft(); // el presupuesto ya está creado, descartamos el borrador local
     } catch (err) {
-      setAlert("error", "Error generando presupuesto: " + err.message);
+      const motivo = mensajeParaPersona(err, "");
+      setAlert("error", "Error generando presupuesto" + (motivo ? ": " + motivo : "."));
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = "Generar presupuesto";

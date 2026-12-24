@@ -744,7 +744,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           btnSend.textContent = original;
         }
       } catch (err) {
-        setStatus('error', 'Error enviando por WhatsApp: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+        setStatus('error', 'Error enviando por WhatsApp: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         showWaFallback(quote, () => btnSend.click()); // A20.5
         btnSend.disabled = false;
         btnSend.textContent = original;
@@ -796,7 +796,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           btnEmail.textContent = original;
         }
       } catch (err) {
-        setStatus('error', 'Error enviando por correo: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+        setStatus('error', 'Error enviando por correo: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         btnEmail.disabled = false;
         btnEmail.textContent = original;
       }
@@ -1313,10 +1313,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         // el guard nace en rojo; es de otro carril y queda declarado en el informe.
         if (window.renderAppView) window.renderAppView('quotes-detail', { quoteId: quote.id });
       } catch (e) {
-        // Un segundo `version_superada` (la ficha se sigue moviendo) no trae `message`: sin esto se
-        // pintaría el identificador interno.
-        const sinTexto = !e || !e.message || e.code === 'version_superada';
-        showToast(sinTexto ? 'No se pudo guardar el plan' : e.message, 'error');
+        // Un segundo `version_superada` (la ficha se sigue moviendo) no trae frase del servidor: sale la de aquí.
+        showToast(mensajeParaPersona(e, 'No se pudo guardar el plan'), 'error');
         btnGuardar.textContent = antes;
         recalcular();
       }
@@ -1399,7 +1397,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             }
             await renderQuoteDetailView(container, quote.id);
           } catch (err) {
-            setStatus('error', 'Error marcando como pagada: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+            setStatus('error', 'Error marcando como pagada: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
             btnPaid.disabled = false;
             btnPaid.textContent = original;
           }
@@ -1536,7 +1534,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         }
         await renderQuoteDetailView(container, quote.id);
       } catch (err) {
-        setStatus('error', 'Error generando factura: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+        setStatus('error', 'Error generando factura: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         btnInvoice.disabled = false;
         btnInvoice.textContent = original;
       }
@@ -1820,7 +1818,7 @@ function buildDecisionPanel(quote, d, container, setStatus, st) {
       }
       await renderQuoteDetailView(container, quote.id);
     } catch (err) {
-      setStatus('error', 'Error al guardar la decisión: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+      setStatus('error', 'Error al guardar la decisión: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
       confirmBtn.disabled = false;
       confirmBtn.textContent = original;
     }
