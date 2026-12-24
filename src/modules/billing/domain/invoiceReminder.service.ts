@@ -40,8 +40,9 @@ const PASADA_UTC = 10;
  * SCRUM-2133 · J6 del máster: «automatismos 09:00-21:00 hora del merchant». ¿Es AHORA la pasada diaria de este negocio?
  * La de siempre si a esa hora está en su franja (España: no cambia nada); si no, la primera hora de su franja. Es UNA
  * hora y no la franja entera porque una entrega que falla se repite al día siguiente (SCRUM-116), no cada hora.
+ * La usa también el ciclo de mantenimientos (`pasadaDeMantenimiento`, SCRUM-2135).
  */
-function leTocaAhora(negocio: { timezone: string | null; country: string | null }, ahora: Date): boolean {
+export function leTocaAhora(negocio: { timezone: string | null; country: string | null }, ahora: Date): boolean {
   const laDeSiempre = new Date(ahora);
   laDeSiempre.setUTCHours(PASADA_UTC, 0, 0, 0);
   if (!isQuietHours(laDeSiempre, zonaDeLaFranja(negocio))) return ahora.getUTCHours() === PASADA_UTC;
