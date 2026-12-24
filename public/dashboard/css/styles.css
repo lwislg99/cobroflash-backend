@@ -1898,6 +1898,20 @@ html, body { overflow-x: clip; }
    del parte que encabeza sus líneas en el resumen. */
 .firma-pad__pregunta { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .firma-pad__falta { margin: 8px 0 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--muted); }
+/* S4 · SCRUM-307 · el aviso dentro de lo que ha cambiado: al traerlo a la vista no se queda bajo la cabecera. */
+[data-parte-firma-rechazada] { scroll-margin-top: 96px; }
+.parte-bloque > [data-parte-firma-rechazada], .parte-horas > [data-parte-firma-rechazada],
+.parte-datos-del-parte > [data-parte-firma-rechazada] { margin-bottom: 12px; }
+/* S4 · SCRUM-307 · en Trabajos sin cobertura, los partes que guarda este móvil. */
+.partes-de-este-movil { display: grid; gap: 8px; margin-top: 16px; padding: 0 16px 16px; }
+.partes-de-este-movil__parte {
+  min-height: 44px; padding: 10px 14px; font: inherit; font-size: 14px; text-align: left; overflow-wrap: anywhere;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer;
+}
+/* S4 · SCRUM-307 · «Esto es una copia…», arriba del parte. */
+.parte-copia { margin: 0 0 12px; }
+/* S4 · SCRUM-307 · «Hay un cambio sin guardar…», entre el resumen y la confirmación. */
+.firma-pad__aviso { margin: 0 0 10px; }
 .firma-albaran-grupo { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--ink); }
 table + .firma-albaran-grupo { margin-top: 12px; }
 /* SCRUM-1977 · lo demás que el cliente confirma (REF, tipo, técnicos, horas…), entre la cabecera y las

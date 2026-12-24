@@ -332,7 +332,7 @@ test('SCRUM-307 T2 · 🔴 rechazada con red: el pad se cierra sin darla por bue
   assert.notEqual(r && r.estado, f.b.ctx.FIRMA_A_SALVO, '🔴 una firma desechada se da por buena');
   assert.equal(f.cola.size, 0, '🔴 la firma desechada se queda en la cola');
   assert.equal(con(f.c, 'data-parte-campo', 'obra')[0].value, 'De la oficina');
-  assert.deepEqual(f.avisos(), ['La firma que quedó pendiente no se ha podido registrar. Vuelve a firmar el parte.']);
+  assert.deepEqual(f.avisos(), ['El parte ha cambiado mientras se firmaba. Revísalo y vuelve a firmar.']);
   let foco = false;
   const pdf = f.b.mk('button'); pdf.setAttribute('data-parte-pdf', '1'); pdf.focus = () => { foco = true; }; f.c.appendChild(pdf);
   f.pads[0].onClose({ confirmada: true }); await esperar(5);
