@@ -1,6 +1,8 @@
 # SCRUM-1242 — Un artículo se cita por el texto consolidado y con su fecha de vigencia
 
-Medido: Thu, 24 Dec 2026 02:16:35 GMT · `origin/main` = 4a1e4ccd62f4d9b5ef47c9233ac5b234d8d6f151 (S0, solo documentación).
+**Medido contra:** `origin/main` = `4a1e4ccd62f4d9b5ef47c9233ac5b234d8d6f151` · 2026-12-24T02:16:35Z
+
+Puesto S0, solo documentación. Firma: SCRUM-1656 c.24582 (orquestador, por delegación).
 
 ## Qué cambia en `docs/equipo/00-normas-comunes.md`
 
@@ -24,4 +26,4 @@ Direcciones usadas: `datosabiertos/api/legislacion-consolidada/id/BOE-A-1992-289
 Las citas de leyes que ya están en `docs/` sin dirección ni fecha siguen sin auditar. La norma vale para las
 nuevas; ningún guard la vigila.
 
-A9: sin fallo que generalice — cambio de documentación; el error de lectura que se evita es el que recoge la propia A26
+A9: comprobación → `tests/scrum267-ancla-de-medicion.test.mjs`
