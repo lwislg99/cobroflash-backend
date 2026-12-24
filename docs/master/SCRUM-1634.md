@@ -84,3 +84,35 @@ la línea del `label`). Texto propuesto para el comentario en SCRUM-1634, que fi
    convención, invisibles al censo): sin medir.
 
 A9: sin fallo que generalice — sólo medir; ningún código cambiado
+
+---
+
+## SCRUM-1634b · Las cinco llevan su firma, y el recuento de la aceptación 1 (S4, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `877968ea09667cee5640345055c64c430264f803` · 2026-12-24T02:11:42Z
+
+**Firma:** SCRUM-1634 c.24543 (el orquestador, por la delegación de SCRUM-1656 c.21978). Los cinco se quedan
+tal cual: solo se añade la marca en la línea de cada `label`. Excepción de carril: `expensesView.js` es de S2 y
+estas cinco marcas las encargó el orquestador a S4.
+
+**Recuento** (`evidencias/SCRUM-1634/recuento-sin-firma.mjs`; salida en `recuento-24dic.txt`, lista en `recuento-24dic.json`):
+
+| población: 124 ficheros `.js` de `public/` | textos |
+|---|---|
+| textos que se pintan, en objetos o asignados directamente | 2048 |
+| con marca de firma en el código | 505 |
+| sin marca, pero el literal sale en un documento de aprobación | 632 |
+| **sin marca y sin firma encontrable** | **911** (796 textos distintos) |
+| de ellos, en el panel (`public/dashboard/`) | 610 (529 distintos) |
+
+**Lo que la cifra NO dice:**
+- No cuenta los textos escritos dentro de plantillas de HTML: hay más, sin medir.
+- «Sale en un documento» no prueba que la firma sea de esa pantalla. Antes de la marca, el recuento daba por
+  firmados «Materiales» y «Desplazamiento», que solo lo estaban como rótulos del parte.
+- El filtro que separa texto de código es aproximado: la lista trae datos de ejemplo (un IBAN de muestra, los
+  casos ficticios de `public/consultoria/`).
+
+Control: «Alquiler de local» sale con marca, y las cinco también después del cambio. El censo de SCRUM-1157 no se ha
+tocado: que vea los textos sin comentario (punto 2 del ticket) queda sin hacer.
+
+A9: sin fallo que generalice — solo comentarios y una medida

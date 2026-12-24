@@ -6,15 +6,8 @@
 
 // SCRUM-30: el pill de cobro usa el helper compartido cobroPillClass (api.js); antes duplicado aquí.
 
-// Estado de factura → status-pill (mismo mapeo que invoicesView.js:296-297).
-function jobDetInvPill(st) {
-  const s = String(st || '').toLowerCase();
-  return s === 'paid' ? 'status-pill-accepted' : s === 'expired' ? 'status-pill-rejected' : 'status-pill-pending';
-}
-function jobDetInvEstado(st) {
-  const s = String(st || '').toLowerCase();
-  return s === 'paid' ? 'Pagada' : s === 'expired' ? 'Vencida' : 'Pendiente';
-}
+// SCRUM-2183: el estado de la factura lo dice `invoiceStatusMeta` (api.js); la copia que vivía aquí
+// pintaba «Pendiente» una factura anulada.
 // Tipo de documento (copy ya usado en invoiceDetailView).
 //
 // SCRUM-319 (G4): el RÓTULO se queda aquí —es microcopy— pero la CLASIFICACIÓN se delega en
@@ -595,7 +588,7 @@ function destinoEnFila(id, alb) {
 // tiene aprobados. Escribirlos otra vez sería la segunda lista de siempre, y divergirían el día que
 // alguien retoque una. `albaranDetailView.js` se carga ANTES que este fichero en `index.html` y hay
 // guard de ese orden: si alguien lo cambia, sale rojo en vez de dejar la columna muda.
-// MICROCOPY APROBADA por el fundador el 5-ago-2026 (regla 30), los cinco tal cual. Ya no llevan
+// PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión los dio por buenos el 5-ago-2026, los cinco tal cual, y SCRUM-304 no tiene firma. Ya no llevan
 // `[PENDIENTE microcopy oficial]`, y el guard compara contra el texto aprobado uno a uno.
 //
 // ⚠️ Y NO ERA SOLO UN RÓTULO: con el marcador, la cabecera medía 29 caracteres de más POR COLUMNA
@@ -674,7 +667,7 @@ const ALB_AVISO_TONO = {
   descartadas: 'warning',              // …y algo se ha quedado fuera (SCRUM-271)
 };
 
-// MICROCOPY APROBADA por el fundador el 5-ago-2026 (regla 30). Ya NO lleva el marcador
+// PROCEDENCIA NO CONSTA (SCRUM-1652): SCRUM-303 c.12446 (5-ago-2026) los da por buenos sin decir quién. Ya NO lleva el marcador
 // `[PENDIENTE microcopy oficial]`: los siete textos están decididos y el guard los compara uno a
 // uno, así que reescribir uno «que suene mejor» sale rojo. Cambiarlos es cambiar copy aprobada.
 const ALB_CREAR_COPY = {
@@ -3141,6 +3134,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // SCRUM-31 (F5): cada factura es una fila .job-doc-row de la lista fusionada (no una sección aparte).
   invoices.forEach((inv) => {
       const paid = String(inv.status).toLowerCase() === 'paid';
+      const anulada = String(inv.status).toLowerCase() === 'annulled';
+      const estadoFactura = window.invoiceStatusMeta(String(inv.status || '').toLowerCase());
       const item = document.createElement('div');
       item.className = 'job-doc-row';
       const when = paid ? (inv.paidAt || inv.createdAt) : inv.createdAt;
@@ -3159,7 +3154,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         `<div class="job-doc-row__body">` +
           `<div class="job-doc-row__title">${inv.stageLabel ? esc(inv.stageLabel) + ' · ' : ''}${jobDetDocLabel(inv)} ${esc(inv.number)}</div>` +
           `<div class="job-doc-row__meta">` +
-            `<span class="status-pill ${jobDetInvPill(inv.status)}">${jobDetInvEstado(inv.status)}</span>` +
+            `<span class="status-pill ${estadoFactura.pillClass}">${esc(estadoFactura.label)}</span>` +
             pillCobroCancelado +
             `<span>${esc(docDate(when))}</span>` +
             `<span class="job-doc-row__amount">${fmtMoneyEs(inv.total, inv.currency || cur)}</span>` +
@@ -3187,7 +3182,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         banda.textContent = avisoEnvio.texto;
         acts.before(banda);
       }
-      if (!paid) {
+      // SCRUM-2190: una anulada no se cobra, no se recuerda y no se reenvía, como en la ficha de factura
+      // (`invoiceActionsRegistry.js`, columna `annulled`).
+      if (!paid && !anulada) {
         // SCRUM-1804 (PARTE S de SCRUM-1316) · con alguna línea al 10 %, decir cómo se cobró es
         // OBLIGATORIO (SCRUM-1316 c.22438). Lo dice el SERVIDOR (`conIvaAlDiez`, de `llevaLineaAlDiez`)
         // y lo hace cumplir él (422); aquí se adelanta. Es el contrato de la ficha de factura

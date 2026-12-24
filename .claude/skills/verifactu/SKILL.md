@@ -27,7 +27,7 @@ Antes que nada, porque son las que se repiten:
 | «YaQu genera y firma los registros» | 🔴 **En VeriFactu NO se firma.** Art. 16.3 RRSIF dispensa de firma electrónica: basta la huella encadenada |
 | «Estamos certificados» | 🔴 **No existe la certificación de VeriFactu.** El régimen se basa en una **declaración responsable** del productor (art. 13 RRSIF) |
 | «Somos colaboradores sociales de Hacienda» | 🔴 **No lo somos.** Es un régimen al que hay que adherirse formalmente; no se es por escribir código |
-| «La obligación entra el 1 de enero de 2027» | 🔴 **Sólo para sociedades.** Nuestro cliente autónomo tiene hasta el **1 de julio de 2027** |
+| «La obligación entra el 1 de enero de 2027» | 🔴 **Ya no.** El RD-ley 43/2026 la aplazó: sociedades y autónomos, **antes del 6 de octubre de 2028** |
 
 ---
 
@@ -104,7 +104,8 @@ SCRUM-195: un solo sitio decide la pertenencia y el resto del fichero ni se ente
 | **RD 1007/2023** (RRSIF) | BOE-A-2023-24840 | El reglamento de los sistemas informáticos de facturación |
 | **Orden HAC/1177/2024** | BOE-A-2024-22138 | Especificaciones técnicas, formato de los registros, declaración responsable |
 | **RD 1619/2012** (ROF) | — | Reglamento de facturación. Art. 15.5: rectificativas |
-| **RD-ley 15/2025** | BOE-A-2025-24446 | El aplazamiento de plazos a 2027 |
+| **RD-ley 15/2025** | BOE-A-2025-24446 | El aplazamiento de plazos a 2027. **Superado** por el siguiente |
+| **RD-ley 43/2026** (disp. final 1.ª) | BOE-A-2026-24701 | El plazo pasa a ser el de la factura electrónica (RD 238/2026, disp. final 4.ª, 1.b). Vigente desde el 26-nov-2026; su convalidación, sin encontrar el 24-dic-2026 |
 | **Art. 29.2.j) y 201 bis LGT** | — | La obligación y su régimen sancionador |
 | **Consulta DGT V2484-24** (09-12-2024) | — | Confirma el plazo del **productor** |
 
@@ -112,12 +113,13 @@ SCRUM-195: un solo sitio decide la pertenencia y el resto del fichero ni se ente
 
 | Quién | Cuándo |
 |---|---|
-| **Obligados del Impuesto sobre Sociedades** | antes del **1 de enero de 2027** |
-| **El resto de obligados** (autónomos, IRPF) — **nuestro cliente** | antes del **1 de julio de 2027** |
+| **Obligados del Impuesto sobre Sociedades** | antes del **6 de octubre de 2028** |
+| **El resto de obligados** (autónomos, IRPF) — **nuestro cliente** | antes del **6 de octubre de 2028** |
 | 🔴 **Productores / fabricantes de software** | **el plazo venció el 29 de julio de 2025** |
 
-Las dos primeras salen literales de la [nota informativa de la
-AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/nota-informativa-ampliacion-plazo-adaptacion-facturacion.html).
+Las dos primeras salen de las [preguntas frecuentes de la
+AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/cuestiones-generales-ambitos-aplicacion.html),
+leídas el 24-dic-2026: «antes del 6 de octubre de 2028».
 La tercera, de la consulta vinculante **DGT V2484-24**, literal: *«como máximo hasta el 29 de
 julio de 2025»*.
 
@@ -261,7 +263,7 @@ Ni con esta skill, ni con la auditoría, ni con una versión propia que suene me
 
 ✅ El producto **genera el registro con el formato oficial**, con huella encadenada y QR, hoy
 ✅ La parte difícil está hecha
-✅ La obligación entra el **1-jul-2027** para autónomos y el **1-ene-2027** para sociedades
+✅ La obligación entra **antes del 6-oct-2028** para autónomos y sociedades
 ✅ **Nosotros elegimos cuándo entra cada cliente** — y eso es un argumento comercial cierto
 
 ---

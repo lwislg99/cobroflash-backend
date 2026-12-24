@@ -58,7 +58,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 // afirmar algo sobre el fundador que esta sesión no sabe, y BORRARLA perdería la decisión si
 // resulta que era real y estaba mal registrada. Se congelan, se cuentan y se listan en
 // `docs/master/SCRUM-921.md`.
-export const SIN_PROCEDENCIA = 16; // SCRUM-1960: 17 → 16, sale botFlow.service.ts:130 (la marca del menú K1, 5-jul-2026) SIN firma nueva: el censo toma por procedencia el `// SCRUM-1960:` de `log: { customerId }`, contiguo en el cuerpo de sendMenu (c.23452). SCRUM-1502v: 18 → 17, sale portonDocumento.ts:47, marca del 30-jul reescrita porque no consta firma del fundador (SCRUM-1645 c.22934; precedente SCRUM-1502 c.18900). SCRUM-1502j: 26 → 19, siete marcas ancladas a su firma real (SCRUM-1502 c.20702). SCRUM-1502o: 19 → 18, sale scrum294c:177 (c.20834).
+export const SIN_PROCEDENCIA = 15; // SCRUM-1652: 16 → 15, una marca del verano que ahora dice lo que consta en Jira. SCRUM-1960: 17 → 16, sale botFlow.service.ts:130 (la marca del menú K1, 5-jul-2026) SIN firma nueva: el censo toma por procedencia el `// SCRUM-1960:` de `log: { customerId }`, contiguo en el cuerpo de sendMenu (c.23452). SCRUM-1502v: 18 → 17, sale portonDocumento.ts:47, marca del 30-jul reescrita porque no consta firma del fundador (SCRUM-1645 c.22934; precedente SCRUM-1502 c.18900). SCRUM-1502j: 26 → 19, siete marcas ancladas a su firma real (SCRUM-1502 c.20702). SCRUM-1502o: 19 → 18, sale scrum294c:177 (c.20834).
 
 // SCRUM-1873 (24-dic-2026) · LAS DE docs/ VAN APARTE, congeladas por MARCA y no por número. Hasta ese día
 // el censo daba procedencia a toda marca que viviera en docs/ por la ruta de su fichero: aquí no contaba

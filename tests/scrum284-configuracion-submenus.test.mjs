@@ -133,7 +133,7 @@ test('SCRUM-284 · colocar un campo que el mapa no conoce LANZA (ruidoso, no mud
 // SCRUM-483 · NUEVE, no diez: `Numeración` se retiró por el veto escrito en SCRUM-277 («no es
 // que el rótulo esté mal: es que detrás no hay habitación»). Su ajuste `invoiceSeriesPrefix` NO
 // se perdió: se mudó a `Facturación`. Se re-declara el número, no se toca lo que comprueba.
-// Los rótulos están APROBADOS por el fundador (5-ago-2026). No eran redacción nueva: los nueve
+// SCRUM-277 c.13270 aprueba 7 rótulos de submenú por delegación; de los otros no consta firma (SCRUM-1652). No eran redacción nueva: los nueve
 // primeros vienen escritos en la descripción del ticket y el décimo es el nombre que usó al colocar
 // `approvalThreshold`. Aterrizarlos no fue escribir microcopy, fue dejar de usar el marcador.
 //

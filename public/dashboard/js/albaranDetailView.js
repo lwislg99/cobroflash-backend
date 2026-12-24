@@ -212,13 +212,13 @@ const ROTULOS_ALBARAN = {
   btnConvertirFactura: 'Facturar con el presupuesto',
   btnFirmarAqui: 'Firmar aquí mismo', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
   btnVerTrabajo: 'Ver trabajo', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
-  // SCRUM-302 · APROBADO por el fundador el 5-ago-2026: es la palabra del ticket y la que usa
+  // SCRUM-302 · APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24610): es la palabra del ticket y la que usa
   // todo el mundo en un menu de desbordamiento. Describe lo que hace sin adornarlo.
   btnDuplicar: 'Duplicar',
   // Reutilizados letra por letra de la fila del Trabajo (jobDetailView.js), de donde se mudan
   btnEmitir: 'Emitir', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
   btnEnviarFirmar: 'Enviar para firmar', // APROBADO · SCRUM-1215 comentario 17494 (lote 3)
-  // SCRUM-302 · APROBADO por el fundador el 6-ago-2026: VERBO, como sus dos vecinos de la barra.
+  // SCRUM-302 · APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24610): VERBO, como sus dos vecinos de la barra.
   // «PDF» a secas venía de una fila estrecha y aquí parecía una etiqueta de formato perdida entre
   // dos acciones.
   btnPdf: 'Descargar PDF',
@@ -247,7 +247,7 @@ const TEXTO_POR_QUE_EMITIR = 'Al emitirlo se fijan los datos del cliente y queda
 // (SCRUM-905 comentario 15696): reutiliza «Convirtiendo…», que ya está en producción en la IA de líneas.
 const ESTADO_CONVIRTIENDO = 'Convirtiendo…';
 
-// SCRUM-302 · APROBADO por el fundador el 5-ago-2026. Dice lo que SÍ trae ANTES de lo que no: el
+// SCRUM-302 · PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 5-ago-2026 (34a494fc8) y nadie lo firma en el ticket. Dice lo que SÍ trae ANTES de lo que no: el
 // profesional necesita saber que su trabajo está ahí, no empezar por una carencia. Y el «nunca»
 // hace el trabajo pesado — convierte una ausencia en una REGLA; sin él, se lee como que esta vez
 // ha fallado algo y se vuelve a intentar. No se explica el motivo legal: eso es razonamiento
@@ -348,7 +348,7 @@ function textoDeFacturacion(valor) {
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // SCRUM-379 · LA ESCRITURA SALIÓ BIEN Y LA RECARGA NO: QUÉ SE DICE
 //
-// FIRMADO por el fundador el 6-ago-2026. Dice las dos cosas y EN ESTE ORDEN: primero que la
+// PROCEDENCIA NO CONSTA (SCRUM-1652): SCRUM-379 c.12499 (6-ago-2026) dice «Microcopy firmada» sin decir quién. Dice las dos cosas y EN ESTE ORDEN: primero que la
 // acción SÍ ocurrió —que es lo que evita que el profesional la repita— y después que lo que
 // tiene delante puede estar desactualizado.
 //
@@ -763,10 +763,20 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
 
   // SCRUM-2169 · los dos WhatsApp de esta ficha preguntan antes, debajo de la barra (el «⋯» se cierra al pulsar).
   // Sin confirmar, o sin la pieza cargada, no sale nada.
+  // SCRUM-2169c · el número no viaja con el albarán (SCRUM-1302 F): se pide a la ficha del cliente AL PULSAR. Si no
+  // llega, la pregunta sale igual, solo con el nombre.
   const confirmarA = async (que, junto) => {
     const cli = alb.customer || {};
+    let ficha = null;
+    if (cli.id) {
+      junto.disabled = true;
+      setStatus('info', TEXTO_PROCESANDO);
+      try { ficha = await apiRequest(`/admin/customers/${cli.id}`); } catch { ficha = null; }
+      setStatus('info', '');
+      junto.disabled = false;
+    }
     return typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
-      que, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto, donde: acts,
+      que, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(ficha), junto, donde: acts,
     });
   };
 

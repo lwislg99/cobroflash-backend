@@ -99,7 +99,7 @@ function censar() {
 // 📌 Y la lección, que vale más que el número: el fallo se manifestó como una BAJADA —de 9 a 8—,
 // o sea con la forma de una mejora. Lo cazó la mitad del trinquete que vigila que no baje en
 // silencio, que hasta hoy parecía la mitad menos útil.
-export const SIN_PROCEDENCIA = 11; // SCRUM-1502v: 12 → 11, sale portonDocumento.ts:47, marca del 30-jul reescrita porque no consta firma del fundador (SCRUM-1645 c.22934; precedente SCRUM-1502 c.18900). SCRUM-1502j: 15 → 14, librosAeat.ts anclado a su firma real (SCRUM-1502 c.20702). SCRUM-1502m: 14 → 13, albaranDetailView.js (los rótulos del rail) anclado a la misma firma. SCRUM-1502q: 13 → 12, botFlow.service.ts (el bloque A18) anclado a SCRUM-1502 c.20834.
+export const SIN_PROCEDENCIA = 5; // SCRUM-1590: 7 → 5, reportsView.js y jobRailBlocks.js anclados a su firma real (SCRUM-1502 c.20514). SCRUM-1652c: 8 → 7, los ocho textos de c.24610 citan ya su firma. SCRUM-1652: 11 → 8, marcas del verano que ahora dicen lo que consta en Jira. SCRUM-1502v: 12 → 11, sale portonDocumento.ts:47, marca del 30-jul reescrita porque no consta firma del fundador (SCRUM-1645 c.22934; precedente SCRUM-1502 c.18900). SCRUM-1502j: 15 → 14, librosAeat.ts anclado a su firma real (SCRUM-1502 c.20702). SCRUM-1502m: 14 → 13, albaranDetailView.js (los rótulos del rail) anclado a la misma firma. SCRUM-1502q: 13 → 12, botFlow.service.ts (el bloque A18) anclado a SCRUM-1502 c.20834.
 
 test('SCRUM-387 · SUELO: el censo encuentra marcas de aprobación de verdad', () => {
   const { conProcedencia, sinProcedencia } = censar();

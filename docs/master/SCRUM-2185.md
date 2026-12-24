@@ -156,3 +156,26 @@ El fundador autorizó cambiar esa cifra a 173 («sube el 2185 y cambia esa prueb
 cambian…» sin medirlo). La cifra sigue en 172 y la prueba no se toca.
 
 A9: sin fallo que generalice — la prueba destapó que, después de importar, contestar la pregunta del precio rompía la pantalla (buscaba la vista previa, que ya no está); arreglado y dentro del caso ②.
+
+# SCRUM-2185c · Un producto repetido en el archivo se nombra una vez
+
+**Medido contra:** `origin/main` = `3a0520fd146e920a5abd1de84b3e79880fa1bdcb` · 2026-12-24T02:44:49Z
+
+A9: comprobación → `tests/scrum2185b-pantalla-actualizar-precios.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2185b-pantalla-actualizar-precios.test.mjs` (una más, la de este caso).
+
+**Skill UI:** no cargada · se quita una línea repetida; ni texto, ni estilo, ni componente nuevos
+
+S3 lo vio en yaqu.app (comentario 24556): un producto repetido en la tarifa salía dos veces seguidas en «No lo cambiamos».
+El servidor manda una entrada por fila; la pantalla dice ahora una vez cada nombre con su motivo. Si las filas repetidas
+llevan nombres distintos salen todas, porque la persona busca por el nombre de su archivo. Ningún texto cambia.
+
+**No hecho aquí:** «Entraron 8 filas» con 7 productos. El número lo da el servidor (`motor.ts`, `recuento.entrada`), que
+cuenta también la fila de títulos: es de S1.
+
+| aceptación | dónde se ve |
+|---|---|
+| El repetido sale una vez | `tests/scrum2185b-pantalla-actualizar-precios.test.mjs`, caso SCRUM-2185c |
+| El recuento cuenta solo productos | NO HECHO → S1 |
+| Visto en yaqu.app | NO HECHO → al servirse, S3 |

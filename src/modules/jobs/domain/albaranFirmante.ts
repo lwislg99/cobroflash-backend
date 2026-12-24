@@ -25,7 +25,7 @@
 // el front esconde».
 //
 // ─────────────────────────────────────────────────────────────────────────────────────────
-// LA MICROCOPY DE «¿EN CALIDAD DE QUÉ FIRMA?» — APROBADA POR EL FUNDADOR (6-ago-2026)
+// LA MICROCOPY DE «¿EN CALIDAD DE QUÉ FIRMA?» — «FIRMADA» EN SCRUM-300 c.12494, SIN DECIR QUIÉN (SCRUM-1652)
 //
 // Historia corta, porque explica por qué los `id` y los textos llegaron por caminos distintos:
 //
@@ -87,7 +87,7 @@ export const FIRMANTE_CALIDAD_LIBRE: FirmanteCalidadId = 'otro';
 /**
  * La etiqueta de cada ranura, literales.
  *
- * **Aprobadas por el asesor y validadas por el fundador el 6-ago-2026.**
+ * **SCRUM-300 c.12491 dice que las validó el fundador, sin sus palabras; c.12494 no dice quién (SCRUM-1652).**
  * **Consta en SCRUM-300, comentario «Microcopy de FIRMADO POR — FIRMADA».**
  *
  * ⚠️ La referencia NO es decoración: antes aquí ponía «APROBADAS por el fundador» a secas, y eso
@@ -129,7 +129,7 @@ export const FIRMANTE_CALIDAD_SET: ReadonlySet<string> = new Set(FIRMANTE_CALIDA
  * ⚠️ Éstos SÍ tienen aprobación anotada campo a campo, y NO son los textos que el asesor retiró
  * (aquéllos eran las cinco ranuras de «en calidad de qué», arriba).
  *
- *  · `fechaEntrega` — **APROBADO por el fundador el 5-ago-2026**: describe lo que el campo es, no
+ *  · `fechaEntrega` — **PROCEDENCIA NO CONSTA** (5-ago-2026; SCRUM-300 no la recoge, SCRUM-1652): describe lo que el campo es, no
  *    lo adorna, y es el nombre que la ley usa para ese dato.
  *
  *  · Los DOS DEL PDF — **APROBADOS por el asesor el 5-ago-2026**, y solo DESPUÉS de verlos

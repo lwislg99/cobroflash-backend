@@ -457,7 +457,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
   // `leftCard.appendChild` dentro de una función y el censo dejaría de ver el formulario —
   // habría que retocar el censo para que aceptase justo esta forma, que es medir contra lo que
   // uno acaba de escribir. Se paga la repetición y el censo sigue siendo independiente.
-  // `TITULO_PENDIENTE` se BORRA el 17-ago-2026: el fundador aprobó los cuatro títulos de bloque y
+  // `TITULO_PENDIENTE` se BORRA el 17-ago-2026: el fundador aprobó los cuatro títulos de bloque (docs/MICROCOPY_APROBADA_SIN_APLICAR.md:93) y
   // la fábrica se quedó sin consumidores. Un marcador sin usar es el que alguien vuelve a enchufar.
 
   // ═══════════════════════════════════════════════════════════════════════════════════════
