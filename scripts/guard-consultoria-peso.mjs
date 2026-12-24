@@ -29,6 +29,32 @@ import { lanzarNavegador } from './_navegador.mjs';
 import { veredictoDe } from './_hallazgos-y-ciegos.mjs';
 import { RAIZ, ANCHOS, ARGS_WEBGL, TECHOS, PATRON_3D, publicoDe, servir, abrir, recorrer, pausa } from './_banco-consultoria.mjs';
 
+// El catálogo del meta-guard (SCRUM-1798c): cada mutación tiene que hacer salir 1 a este guard con una
+// línea que diga `cae`. Las corre también, sobre una COPIA, docs/master/evidencias/SCRUM-2004/mutar.mjs.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // la imagen del cerebro, pedida dos veces
+    fichero: 'public/consultoria/index.html',
+    de: '<script src="/consultoria/consultoria.js"></script>',
+    a: '<script src="/consultoria/consultoria.js"></script><img src="/consultoria/cerebro-1120.webp?v=2004" alt="">',
+    cae: 'pasa de su techo',
+  },
+  {
+    // una imagen de 228 KB que no es de la escena
+    fichero: 'public/consultoria/index.html',
+    de: '<script src="/consultoria/consultoria.js"></script>',
+    a: '<script src="/consultoria/consultoria.js"></script><img src="/img/og.png" alt="">',
+    cae: '🔴 el total (',
+  },
+  {
+    // un script de un tercero NO declarado
+    fichero: 'public/consultoria/index.html',
+    de: '<script src="/consultoria/consultoria.js"></script>',
+    a: '<script src="/consultoria/consultoria.js"></script><script src="https://unpkg.com/nada-2004@1.0.0/nada.js"></script>',
+    cae: 'pide a terceros NO declarados',
+  },
+];
+
 const puppeteer = createRequire(path.join(RAIZ, 'package.json'))('puppeteer-core');
 
 // `TECHOS` y `PATRON_3D` viven en el banco para que la tanda los lea sin arrancar este guard.

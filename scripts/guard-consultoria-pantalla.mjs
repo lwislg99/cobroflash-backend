@@ -31,6 +31,32 @@ import { fuenteDelMedidor } from './_contraste-en-pagina.mjs';
 import { medirEnReposo } from './_medir-en-reposo.mjs';
 import { RAIZ, ANCHOS, ARGS_WEBGL, publicoDe, servir, abrir, recorrer, hayWebGL, pausa } from './_banco-consultoria.mjs';
 
+// El catálogo del meta-guard (SCRUM-1798c): cada mutación tiene que hacer salir 1 a este guard con una
+// línea que diga `cae`. Las corre también, sobre una COPIA, docs/master/evidencias/SCRUM-2004/mutar.mjs.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // (a) la frase del héroe, con 600 px de ancho mínimo
+    fichero: 'public/consultoria/consultoria.css',
+    de: '.frase { font-size:',
+    a: '.frase { min-width: 600px; font-size:',
+    cae: '🔴 SE SALE',
+  },
+  {
+    // (b) los botones de los departamentos, a 30 px
+    fichero: 'public/consultoria/consultoria.css',
+    de: '.ofi-deps button { min-height: 44px;',
+    a: '.ofi-deps button { min-height: 30px !important; height: 30px; padding-block: 0 !important;',
+    cae: ' cortos',
+  },
+  {
+    // (c) el texto de apoyo de las secciones, casi del color del fondo
+    fichero: 'public/consultoria/consultoria.css',
+    de: 'line-height: 1.65; color: var(--mut); max-width: 58ch;',
+    a: 'line-height: 1.65; color: #3A3A40 !important; max-width: 58ch;',
+    cae: ' por debajo',
+  },
+];
+
 const puppeteer = createRequire(path.join(RAIZ, 'package.json'))('puppeteer-core');
 
 /** Lo que tardan en revelarse las secciones (el `setTimeout` de 3 s de la v1) y la maqueta (4 s), con margen. */
@@ -43,6 +69,7 @@ const ciegos = [];
 
 /** Desborde: devuelve `{ sw, cw, culpables }` con el overflow-x liberado un instante. */
 function medirDesborde() {
+  const { document, getComputedStyle } = globalThis; // los del navegador: esto corre en la página
   const h = document.documentElement, b = document.body;
   const antes = [h.style.overflowX, b.style.overflowX];
   h.style.overflowX = 'visible'; b.style.overflowX = 'visible';

@@ -164,6 +164,7 @@ export async function servir({ publico = publicoDe(), arbol = null, noGet = { st
 
 /** Instrumento que se instala ANTES de que corra la página: cuenta rAF y mutaciones del DOM. */
 const INSTRUMENTO = () => {
+  const { window, document, MutationObserver } = globalThis; // los del navegador: esto corre en la página
   window.__banco = { raf: 0, mutaciones: 0 };
   const orig = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (cb) => { window.__banco.raf += 1; return orig(cb); };
@@ -279,6 +280,7 @@ export function palabrasDe(texto) {
  *     el value de los botones-input y los meta que enseña un buscador o una red social.
  */
 export function extraerEnPagina() {
+  const { document, NodeFilter } = globalThis; // los del navegador: esto corre en la página
   const INLINE = new Set(['A', 'ABBR', 'B', 'BDI', 'BDO', 'CITE', 'CODE', 'DATA', 'DFN', 'EM', 'I', 'KBD',
     'MARK', 'Q', 'S', 'SAMP', 'SMALL', 'SPAN', 'STRONG', 'SUB', 'SUP', 'TIME', 'U', 'VAR', 'WBR', 'BR', 'LABEL']);
   const FUERA = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT']);

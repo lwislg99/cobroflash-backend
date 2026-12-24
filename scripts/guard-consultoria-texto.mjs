@@ -35,6 +35,67 @@ import {
 } from './_banco-consultoria.mjs';
 import { aprobacionesDeMicrocopy } from '../tests/_microcopy-aprobada.mjs';
 
+// El catálogo del meta-guard (SCRUM-1798c): cada mutación tiene que hacer salir 1 a este guard con una
+// línea que diga `cae`. Las corre también, sobre una COPIA, docs/master/evidencias/SCRUM-2004/mutar.mjs.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // una palabra cambiada en un titular
+    fichero: 'public/consultoria/index.html',
+    de: '<h2>Cinco pasos, de mirar',
+    a: '<h2>Seis pasos, de mirar',
+    cae: 'sin firma: «Seis pasos, de mirar',
+  },
+  {
+    // un «No» borrado dentro de un nodo
+    fichero: 'public/consultoria/index.html',
+    de: '<p class="p">No empezamos por la tecnología:',
+    a: '<p class="p">Empezamos por la tecnología:',
+    cae: 'sin firma: «Empezamos por la tecnología',
+  },
+  {
+    // lo que pinta el JS al elegir «Compras»
+    fichero: 'public/consultoria/consultoria.js',
+    de: 'antes: \'tickets perdidos ·',
+    a: 'antes: \'tickets extraviados ·',
+    cae: 'sin firma: «tickets extraviados',
+  },
+  {
+    // el botón de una demo después de pulsarlo
+    fichero: 'public/consultoria/casos.js',
+    de: 'b.textContent = \'Leer otra vez\'',
+    a: 'b.textContent = \'Releer ahora\'',
+    cae: 'sin firma: «Releer ahora»',
+  },
+  {
+    // un aria-label
+    fichero: 'public/consultoria/index.html',
+    de: '<nav aria-label="Secciones">',
+    a: '<nav aria-label="Apartados">',
+    cae: 'sin firma: «Apartados»',
+  },
+  {
+    // aviso del formulario: datos no válidos
+    fichero: 'public/consultoria/consultoria.js',
+    de: 'Revisa el formulario: falta algún dato',
+    a: 'Repasa el formulario: falta algún dato',
+    cae: 'sin firma: «Repasa el formulario',
+  },
+  {
+    // aviso del formulario: recibido
+    fichero: 'public/consultoria/consultoria.js',
+    de: '\'Recibido. Te escribimos o te llamamos',
+    a: '\'Recibido. Te contestamos hoy mismo o te llamamos',
+    cae: 'sin firma: «Recibido. Te contestamos hoy',
+  },
+  {
+    // aviso del formulario: no entregado (500)
+    fichero: 'public/consultoria/consultoria.js',
+    de: '\'No hemos podido recibir tu caso ahora mismo.',
+    a: '\'No hemos sabido recibir tu caso ahora mismo.',
+    cae: 'sin firma: «No hemos sabido recibir',
+  },
+];
+
 const puppeteer = createRequire(path.join(RAIZ, 'package.json'))('puppeteer-core');
 
 /** La copia firmada da 415 bloques y 20 atributos (medido el 24-dic-2026); por debajo de esto el extractor no ha visto la página. */
