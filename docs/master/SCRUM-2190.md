@@ -174,3 +174,23 @@ está en esta decisión.
 | Anulada o rectificada entera: sin copiar ni reintentar, con el correo | `tests/scrum2190e-sin-copiar-ni-reintentar.test.mjs`, los dos primeros casos |
 | En las demás no cambia nada | los dos controles de la misma prueba |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+## SCRUM-2190f — La ficha del trabajo sabe que una factura está rectificada por el total (servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2190f-la-ficha-sabe-que-esta-rectificada` · 24-dic-2026
+**Medido contra:** `origin/main` = `3b45ddc1155f99d52bd378df32bc7ed39589fb5f` · 2026-12-24T06:00:55Z
+A9: sin fallo que generalice — era un dato que la ficha no recibía.
+Mutaciones: catálogo → `tests/scrum2190f-la-ficha-sabe-que-esta-rectificada.test.mjs`
+
+- Cada factura de `GET /admin/jobs/:id` lleva `rectificadaPorElTotal`: `true` solo si sigue sin cobrar y una R1 pagada
+  del mismo negocio se llevó su importe entero. Sale de `rectificadasSinCobrar`; no hay otra copia de la regla.
+- Una rectificación parcial, una factura ya cobrada, la propia R1 y una normal dan `false`.
+- Solo lectura, una consulta más, y ninguna si todo lo del trabajo está cobrado.
+- **Se toca una prueba que ya existía**, `tests/scrum2016c-facturas-de-albaran-en-la-ficha.test.mjs`, autorizado por el
+  orquestador el 24-dic-2026: enseñar a su base de mentira a leer un filtro no cambia lo que la prueba exige. Solo
+  `casa()` aprende `rectifies: { is: {…} }`; ninguna aserción, cifra ni dato cambia, lo desconocido sigue lanzando y un
+  caso nuevo lo prueba.
+
+| aceptación | dónde se ve |
+|---|---|
+| La ficha recibe el dato | `tests/scrum2190f-la-ficha-sabe-que-esta-rectificada.test.mjs` |
+| «Enlace de pago» fuera del menú | NO HECHO → S2 (SCRUM-2190 c.24769) |

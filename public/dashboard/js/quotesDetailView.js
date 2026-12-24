@@ -1428,6 +1428,13 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     });
   }
   renderInvoices();
+  if (soloDifierenPorRedondeo(quote)) {
+    const notaRedondeo = document.createElement('div');
+    notaRedondeo.className = 'detail-nota-redondeo';
+    // En línea para que el censo de SCRUM-601 lo lea. APROBADO por el orquestador por delegación, 24-dic-2026 (SCRUM-1451 c.24773).
+    notaRedondeo.textContent = 'La suma puede variar 1 o 2 céntimos respecto al presupuesto, porque cada importe se redondea por separado.';
+    invSec.appendChild(notaRedondeo);
+  }
 
   // Botón generar factura según condiciones
   const pt = quote?.decision?.paymentTerms ?? quote?.paymentTerms ?? null;
@@ -1694,6 +1701,17 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       });
     }
   }
+}
+
+/** SCRUM-1451 · ¿Están hechas todas las facturas del plan y juntas se separan del presupuesto 1 o 2 céntimos? Con 3 o más ya no es redondeo. */
+function soloDifierenPorRedondeo(quote) {
+  const plan = Array.isArray(quote.billingPlan) ? quote.billingPlan : [];
+  const facturas = Array.isArray(quote.invoices) ? quote.invoices : [];
+  if (plan.length < 2 || facturas.length !== plan.length) return false;
+  if (facturas.some((f) => f.status === 'annulled' || !(Number(f.total) > 0))) return false;
+  const centimos = (v) => Math.round(Number(v) * 100);
+  const diferencia = Math.abs(facturas.reduce((suma, f) => suma + centimos(f.total), 0) - centimos(quote.total));
+  return diferencia === 1 || diferencia === 2;
 }
 
 // ── Panel inline de decisión back-office (sustituye prompt/alert) ──────────

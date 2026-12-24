@@ -132,3 +132,21 @@ el borrador, sacado a una función para que no haya dos. Sin tocar `src/` y sin 
 - Rojo primero: 4 de 5 caen sin el arreglo; el control, verde. Con él, 5 de 5, y 3 de 3 de 1545e.
 - Cuatro mutantes, los cuatro muertos: la copia sin tramos, el editor que no los pone (los dos, en el catálogo), el
   porcentaje con ruido de coma flotante y el ilegible convertido en 0.
+
+## SCRUM-1545g · el total fijo del móvil lleva fondo, y los avisos del editor llevan color
+
+**Medido contra:** `origin/main` = `3b45ddc1155f99d52bd378df32bc7ed39589fb5f` · 2026-12-24T06:02:36Z
+A9: comprobación → `tests/scrum1545g-total-con-fondo.test.mjs`
+**Skill UI:** cargada
+Mutaciones: catálogo → `tests/scrum1545g-total-con-fondo.test.mjs`
+
+Dos defectos vistos por la S3 en el editor de presupuesto. Sin textos ni colores nuevos.
+
+- **El total.** Por debajo de 768 px se queda fijo abajo y no tenía fondo: el texto de detrás se leía encima de la cifra.
+  Ahora lleva `--surface`, borde `--border` y radio `--r-md`. En ordenador, la misma caja que antes (544 × 75, sin fijar).
+- **Los avisos.** No bastaba con pedir `warning` en vez de `aviso`: el `setAlert` del editor solo ponía clase a `success`
+  y `error`. Ahora también a `warning` e `info`, y con ello sale con color «Borrador restaurado», que tenía el mismo defecto.
+  No hay más llamadas con `aviso` en el panel.
+- Rojo primero: los 2 casos caen sin el arreglo. Tres mutantes, tres muertos.
+- Con el panel real a 390 y a 1280: al llegar abajo, 0 de 9 controles tapados por el total, y sin desborde.
+- **Falta** verlo en yaqu.app: S3, al servirse.
