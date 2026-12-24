@@ -516,6 +516,7 @@ export async function generateInvoicePdf(params: {
   // Logo a la izquierda (si existe)
   if (logoBuf) {
     try {
+      exigirImagenLegible(logoBuf);
       doc.image(logoBuf, M, headerY, { height: 44, fit: [120, 44] });
     } catch { /* logo inválido, ignorar */ }
   }
