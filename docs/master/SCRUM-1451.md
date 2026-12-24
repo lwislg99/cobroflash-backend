@@ -175,3 +175,23 @@ factura ni cálculo de SCRUM-141.
 **Quién resta por su cuenta, sin tocar:** el CSV («Pendiente», `exportData.ts`) puede decir 0,01 junto a «Pagado»;
 «pendiente» por operario (`metrics.service.ts` y `teamOverview.service.ts`); y lo aceptado sin facturar del Inicio
 (`aceptadoSinFacturar.ts`), que puede sumar ese céntimo. Leído en el código, no ejecutado.
+
+## SCRUM-1451e — En el CSV de trabajos, «Pagado» lleva «Pendiente» 0,00
+
+**Medido contra:** `origin/main` = `9f6fcdcb9f81f4ab6b3b194d7ed93dfd4b1c151e` · 2026-12-24T07:26:33Z (hora de GitHub).
+
+A9: sin fallo que generalice — la columna restaba por su cuenta; ahora mira el estado que ya calcula `estadoCobroFor`.
+
+Mutaciones: catálogo → `tests/scrum1451e-csv-pendiente-cero.test.mjs`
+
+| aceptado | cobrado | antes | ahora |
+|---|---|---|---|
+| 3,40 € | 3,39 € | Pendiente 0,01 · Pagado | Pendiente 0,00 · Pagado |
+| 3,40 € | 3,38 € | Pendiente 0,02 · Pagado | Pendiente 0,00 · Pagado |
+| 3,40 € | 3,37 € | Pendiente 0,03 · Parcial | igual |
+| 3,40 € | 4,00 € | Pendiente -0,60 · Pagado | igual |
+
+No hay un segundo margen: el CSV mira el estado. «Total aceptado» y «Total cobrado» no cambian, ni los totales por
+operario ni Inicio.
+
+**No hecho:** no se ha visto en yaqu.app.
