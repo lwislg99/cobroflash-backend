@@ -15,7 +15,7 @@ import {
 import { recordAudit, requestIp, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../audit.service'; // A11.1 (S2) · SCRUM-207
 import { requireRole } from '../../../../core/http/authMiddleware'; // A21.3 (S1)
 import { UnpayNotAllowedError, puedeCobrarPorPasarela } from '../../invoiceAdmin';
-import { rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
+import { originalesRectificadas, rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { cerrarPagosDeStripe } from '../../../billing/domain/cerrarPagosDeStripe'; // SCRUM-2191c
 import { esFilaQueNoCasa } from '../../../billing/domain/estadoDelCobro'; // SCRUM-1303
 import {
@@ -576,6 +576,9 @@ ${pieDeLaHoja}</p>
  * cobraron en dias distintos son dos hechos y van en dos operaciones. Lo que no puede pasar es que
  * el producto ponga la misma fecha SIN que nadie lo haya dicho.
  */
+/** SCRUM-2190d · literal firmado (c.24771). Lo dicen el reenvío y, desde SCRUM-2190i, marcarla como cobrada. */
+const COPY_RECTIFICADA_ENTERA = 'Esta factura está rectificada por el importe entero: ya no hay nada que cobrar.';
+
 router.post('/bulk-paid', requireRole('admin'), async (req, res) => {
   try {
     const ids: number[] = Array.isArray(req.body?.ids) ? req.body.ids.map(Number).filter(cabeEnColumnaInt) : [];
@@ -597,8 +600,10 @@ router.post('/bulk-paid', requireRole('admin'), async (req, res) => {
     // `invoice_payments` (por el total: el lote no admite importes parciales). `updateMany` no
     // devuelve filas. Si una cambia entre esta lectura y la escritura, el único (invoice_id,
     // charge_id) y la relectura de abajo impiden apuntar lo que no se marcó.
+    // SCRUM-2190i · rectificada por el importe entero y sin cobrar: ya no se debe. Se queda fuera, como la anulada.
+    const rectificadas = await originalesRectificadas([req.merchantId!]);
     const aMarcar = await prisma.invoice.findMany({
-      where: { id: { in: ids }, merchantId: req.merchantId, status: { notIn: [...NO_SE_MARCAN_PAGADAS_EN_LOTE] } },
+      where: { id: { in: ids }, NOT: { id: { in: rectificadas } }, merchantId: req.merchantId, status: { notIn: [...NO_SE_MARCAN_PAGADAS_EN_LOTE] } },
       select: { id: true, lines: true },
     });
 
@@ -615,7 +620,7 @@ router.post('/bulk-paid', requireRole('admin'), async (req, res) => {
         // el lote siga siendo `id: { in: ids }` (lo lee el escáner de `scrum397`).
         // Literal (sin spread condicional): el censo SCRUM-289 tiene que poder leer qué filtra. Con
         // `sinMetodo` vacío, `NOT: { id: { in: [] } }` no excluye nada.
-        NOT: { id: { in: sinMetodo } },
+        NOT: { id: { in: [...sinMetodo, ...rectificadas] } },
         merchantId: req.merchantId,
         // SCRUM-496 · ANTES decia `{ not: 'paid' }`, y eso INCLUIA `annulled`: una factura dada de
         // baja ante la AEAT —con su registro de anulacion sellado y encadenado— podia volver a
@@ -737,6 +742,11 @@ router.put('/:id/status', requireRole('admin'), async (req, res) => {
       if (!r.ok) return res.status(400).json({ error: r.error, message: r.message });
       fecha = r;
     }
+    // SCRUM-2190i · rectificada por el importe entero y sin cobrar: no se da por cobrada, igual que una anulada.
+    // Un pago que YA entró se registra por sus puertas (`confirm-bizum`, los webhooks), que no pasan por aquí.
+    if (status === 'paid' && (await rectificadasSinCobrar([req.merchantId!], id)).length) {
+      return res.status(409).json({ error: 'invoice_rectified', message: COPY_RECTIFICADA_ENTERA });
+    }
     // Sin fecha declarada, la llamada es LITERALMENTE la de antes (la ancla `scrum441` por su texto).
     const updated = fecha
       ? await updateInvoiceStatusAdmin(id, status, req.merchantId, req.body?.paidVia, fecha.fecha)
@@ -808,7 +818,7 @@ router.post('/:id/resend-whatsapp', requireRole('admin'), async (req, res) => {
         // SCRUM-2190d: la ficha pinta `message`; sin él enseñaba el código.
         const message = r.reason === 'invoice_annulled'
           ? 'Esta factura está anulada: ya no hay nada que cobrar.'
-          : 'Esta factura está rectificada por el importe entero: ya no hay nada que cobrar.';
+          : COPY_RECTIFICADA_ENTERA;
         return res.status(409).json({ ok: false, error: r.reason, message });
       }
       if (r.reason === 'customer_missing_phone' || r.reason === 'invalid_phone_format') {
