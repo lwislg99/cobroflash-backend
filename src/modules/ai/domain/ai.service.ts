@@ -12,7 +12,6 @@
  *
  * suggestQuoteLines: dado un texto descriptivo del trabajo y el catálogo del
  * merchant, devuelve líneas de presupuesto listas para rellenar el formulario.
- * generateQuoteMessage: genera el mensaje de WhatsApp del link del presupuesto.
  */
 import { geminiComplete, geminiCompleteConModelo, isGeminiConfigured } from '../../../integrations/gemini';
 import { prisma } from '../../../core/db/prisma';
@@ -87,17 +86,6 @@ Entrada por DICTADO (VZ-2 — el texto puede venir de voz, hablado en la furgone
 - Fuera de catálogo (desplazamiento, materiales…): concepto claro y precio realista para
   el país; si el profesional dicta el precio ("unos 200"), usa ESE precio.
 - NUNCA añadas trabajos que no se han mencionado.`;
-
-const MESSAGE_SYSTEM = `Eres un asistente de comunicación para profesionales de servicios en España y LATAM.
-Genera mensajes de WhatsApp concisos, cordiales y profesionales en español.
-Requisitos:
-- Máximo 3-4 frases
-- Menciona el trabajo y el importe total
-- Invita a revisar y firmar el presupuesto
-- Tono cercano pero profesional
-- Sin placeholders como [nombre] — usa los datos reales
-- Sin markdown, sin listas, solo texto plano
-- Devuelve únicamente el texto del mensaje, sin comillas`;
 
 // ─── Suggest quote lines ───────────────────────────────────────────────────
 
@@ -381,23 +369,6 @@ ${params.description}`;
 
   // El saneado manda sobre lo que diga el modelo — incluido el precio en SIN_VALORAR.
   return sanearLineasAlbaran(JSON.parse(jsonMatch[0]), params.modoValoracion);
-}
-
-// ─── Generate WhatsApp message ─────────────────────────────────────────────
-
-export async function generateQuoteMessage(params: {
-  customerName: string;
-  merchantName: string;
-  concept: string;
-  total: string;
-  currency: string;
-}): Promise<string> {
-  const user = `Cliente: ${params.customerName}
-Profesional: ${params.merchantName}
-Trabajo: ${params.concept}
-Total: ${params.total} ${params.currency}`;
-
-  return (await aiComplete({ system: MESSAGE_SYSTEM, user, maxTokens: 256 })).trim();
 }
 
 // ─── Dictado del técnico → las DOS listas del parte (SCRUM-683, cableado) ──────────────────
