@@ -54,7 +54,7 @@
     overlay.innerHTML = `
       <div class="modal plantilla-opciones">
         <div class="modal-body">
-          <p class="form-hint">Dale un nombre a esta plantilla para reutilizarla en futuros presupuestos.</p>
+          <p class="plantilla-opciones__nota">Dale un nombre a esta plantilla para reutilizarla en futuros presupuestos.</p>
           <div class="alert" id="tpl-op-alert"></div>
           <div class="field">
             <label for="tpl-op-nombre">Nombre de la plantilla</label>
@@ -87,9 +87,8 @@
           return undefined;
         }
         const cuerpo = { currency: quote.currency || 'EUR', lines: quote.lines, tiers: quote.tiers, paymentTerms: cobroDe(quote) };
-        await apiRequest(previa ? `/admin/templates/${previa.id}` : '/admin/templates', {
-          method: previa ? 'PUT' : 'POST', body: JSON.stringify(previa ? cuerpo : { name: nombre, ...cuerpo }),
-        });
+        if (previa) await apiRequest(`/admin/templates/${previa.id}`, { method: 'PUT', body: JSON.stringify(cuerpo) });
+        else await apiRequest('/admin/templates', { method: 'POST', body: JSON.stringify({ name: nombre, ...cuerpo }) });
         cerrar();
         avisar(previa ? `Plantilla "${nombre}" actualizada.` : `Plantilla "${nombre}" guardada. Puedes usarla con el botón "📋 Usar plantilla".`);
       } catch (_e) { fallo('Error al guardar la plantilla.'); }
