@@ -10,7 +10,7 @@
   ],
   "errores": []
  },
- "cuando": "2026-12-24T09:59:58.657Z",
+ "cuando": "2026-12-24T10:04:15.028Z",
  "filas": [
   {
    "ancho": 390,
@@ -31,12 +31,14 @@
    "elementos": 170,
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
-   "cspAntes": 0,
-   "cspDespues": 0,
-   "cspParteAntes": 0,
-   "cspParteDespues": 0,
-   "restoDespues": {},
-   "styleEnLinea": "24 → 24"
+   "cspAntes": 2,
+   "cspDespues": 2,
+   "cspParteAntes": 2,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "26 → 26"
   },
   {
    "ancho": 390,
@@ -44,12 +46,14 @@
    "elementos": 193,
    "pixelesDistintos": "tamaño 390x3213 → 390x3057",
    "estilosDistintos": 59,
-   "cspAntes": 0,
-   "cspDespues": 0,
-   "cspParteAntes": 0,
-   "cspParteDespues": 0,
-   "restoDespues": {},
-   "styleEnLinea": "32 → 32"
+   "cspAntes": 2,
+   "cspDespues": 2,
+   "cspParteAntes": 2,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "34 → 34"
   },
   {
    "ancho": 390,
@@ -57,12 +61,14 @@
    "elementos": 171,
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
-   "cspAntes": 0,
-   "cspDespues": 0,
-   "cspParteAntes": 0,
-   "cspParteDespues": 0,
-   "restoDespues": {},
-   "styleEnLinea": "24 → 24"
+   "cspAntes": 2,
+   "cspDespues": 2,
+   "cspParteAntes": 2,
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "26 → 26"
   },
   {
    "ancho": 390,
@@ -70,14 +76,15 @@
    "elementos": 170,
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
-   "cspAntes": 6,
-   "cspDespues": 6,
-   "cspParteAntes": 0,
-   "cspParteDespues": 0,
+   "cspAntes": 8,
+   "cspDespues": 8,
+   "cspParteAntes": 2,
+   "cspParteDespues": 2,
    "restoDespues": {
+    "style-src-attr parteDetailView.js": 2,
     "style-src-attr signaturePad.js": 6
    },
-   "styleEnLinea": "24 → 24"
+   "styleEnLinea": "26 → 26"
   },
   {
    "ancho": 390,

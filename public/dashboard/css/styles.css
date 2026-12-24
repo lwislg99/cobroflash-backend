@@ -5503,8 +5503,6 @@ textarea.parte-linea-desc {
 }
 /* SCRUM-1637c · lo que `parteDetailView.js` llevaba en `style="…"`, con los mismos valores: la política CSP estricta no
    admite estilos en línea. Donde otra regla del parte toca la misma propiedad, el selector lleva una clase más. */
-.parte-no-dictado { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; min-width: 0; max-width: 100%; }
-.parte-no-dictado-texto { flex: 1 1 12em; min-width: 0; font-size: 12px; color: var(--ink); overflow-wrap: anywhere; word-break: break-word; }
 .parte-bloque .parte-lineas { width: 100%; border-collapse: collapse; font-size: 14px; }
 .parte-bloque td.parte-sin-lineas { padding: 6px 0; color: var(--muted); }
 fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }

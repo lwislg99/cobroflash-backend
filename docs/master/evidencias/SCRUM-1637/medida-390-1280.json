@@ -21,7 +21,7 @@
   ],
   "errores": []
  },
- "cuando": "2026-12-24T09:56:46.759Z",
+ "cuando": "2026-12-24T10:04:14.983Z",
  "filas": [
   {
    "ancho": 390,
@@ -43,11 +43,13 @@
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
    "cspAntes": 5,
-   "cspDespues": 0,
+   "cspDespues": 2,
    "cspParteAntes": 5,
-   "cspParteDespues": 0,
-   "restoDespues": {},
-   "styleEnLinea": "29 → 24"
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "29 → 26"
   },
   {
    "ancho": 390,
@@ -56,11 +58,13 @@
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
    "cspAntes": 23,
-   "cspDespues": 0,
+   "cspDespues": 2,
    "cspParteAntes": 23,
-   "cspParteDespues": 0,
-   "restoDespues": {},
-   "styleEnLinea": "49 → 32"
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "49 → 34"
   },
   {
    "ancho": 390,
@@ -69,11 +73,13 @@
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
    "cspAntes": 6,
-   "cspDespues": 0,
+   "cspDespues": 2,
    "cspParteAntes": 6,
-   "cspParteDespues": 0,
-   "restoDespues": {},
-   "styleEnLinea": "30 → 24"
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "30 → 26"
   },
   {
    "ancho": 390,
@@ -82,13 +88,14 @@
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
    "cspAntes": 11,
-   "cspDespues": 6,
+   "cspDespues": 8,
    "cspParteAntes": 5,
-   "cspParteDespues": 0,
+   "cspParteDespues": 2,
    "restoDespues": {
+    "style-src-attr parteDetailView.js": 2,
     "style-src-attr signaturePad.js": 6
    },
-   "styleEnLinea": "29 → 24"
+   "styleEnLinea": "29 → 26"
   },
   {
    "ancho": 390,
@@ -136,11 +143,13 @@
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
    "cspAntes": 5,
-   "cspDespues": 0,
+   "cspDespues": 2,
    "cspParteAntes": 5,
-   "cspParteDespues": 0,
-   "restoDespues": {},
-   "styleEnLinea": "29 → 24"
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "29 → 26"
   },
   {
    "ancho": 1280,
@@ -149,11 +158,13 @@
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
    "cspAntes": 23,
-   "cspDespues": 0,
+   "cspDespues": 2,
    "cspParteAntes": 23,
-   "cspParteDespues": 0,
-   "restoDespues": {},
-   "styleEnLinea": "49 → 32"
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "49 → 34"
   },
   {
    "ancho": 1280,
@@ -162,11 +173,13 @@
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
    "cspAntes": 6,
-   "cspDespues": 0,
+   "cspDespues": 2,
    "cspParteAntes": 6,
-   "cspParteDespues": 0,
-   "restoDespues": {},
-   "styleEnLinea": "30 → 24"
+   "cspParteDespues": 2,
+   "restoDespues": {
+    "style-src-attr parteDetailView.js": 2
+   },
+   "styleEnLinea": "30 → 26"
   },
   {
    "ancho": 1280,
@@ -175,13 +188,14 @@
    "pixelesDistintos": 0,
    "estilosDistintos": 0,
    "cspAntes": 11,
-   "cspDespues": 6,
+   "cspDespues": 8,
    "cspParteAntes": 5,
-   "cspParteDespues": 0,
+   "cspParteDespues": 2,
    "restoDespues": {
+    "style-src-attr parteDetailView.js": 2,
     "style-src-attr signaturePad.js": 6
    },
-   "styleEnLinea": "29 → 24"
+   "styleEnLinea": "29 → 26"
   },
   {
    "ancho": 1280,

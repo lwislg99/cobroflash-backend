@@ -422,8 +422,10 @@
     var marca = marcaDeLinea(linea);
     if (!marca.length) return '';
     return (
-      '<div class="parte-no-dictado" data-no-dictado="' + indice + '">' +
-      '<span class="parte-no-dictado-texto" data-no-dictado-texto="1">' +
+      '<div data-no-dictado="' + indice + '" style="display:flex;flex-wrap:wrap;align-items:center;' +
+      'gap:4px 8px;margin-top:4px;min-width:0;max-width:100%">' +
+      '<span data-no-dictado-texto="1" style="flex:1 1 12em;min-width:0;font-size:12px;' +
+      'color:var(--ink);overflow-wrap:anywhere;word-break:break-word">' +
       esc(TEXTOS.noSalioEnLoDictado + marca.join(', ')) + '</span>' +
       '<button type="button" data-es-correcto="' + indice + '">' + esc(TEXTOS.esCorrecto) + '</button>' +
       '</div>'

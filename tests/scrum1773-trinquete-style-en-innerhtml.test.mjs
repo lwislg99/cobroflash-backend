@@ -126,7 +126,7 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/homeView.js': 108,
   'public/dashboard/js/jobDetailView.js': 18,
   'public/dashboard/js/jobNuevoModal.js': 7,
-  'public/dashboard/js/parteDetailView.js': 19,
+  'public/dashboard/js/parteDetailView.js': 2,
   'public/dashboard/js/parteOficinaView.js': 11,
   'public/dashboard/js/productsView.js': 21,
   'public/dashboard/js/providersView.js': 10,
@@ -163,6 +163,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-23', ticket: 'SCRUM-2027', sha: 'c3488b3da5bcbd266fcff09e5bcc029534f64f94', style: 557, on: 6 },
   // aiQuoteAssistant.js 19 → 11: se retira entero el modal «Mensaje WhatsApp con IA», que nunca tuvo botón.
   { fecha: '2026-12-24', ticket: 'SCRUM-1182', sha: '1223511b4719bef0e345ec744604ab5d352cf972', style: 549, on: 6 },
+  // S4 · parteDetailView.js 19 → 2: los estilos en línea de la ficha del parte pasan a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'd3c56dfb62ab5310e35eb0f7b4cbb2cff1e0986b', style: 532, on: 6 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };

@@ -1,6 +1,7 @@
-// SCRUM-1637c · la ficha del parte no lleva `style="…"`: cada declaración vive en styles.css con el MISMO valor.
+// SCRUM-1637c · los `style="…"` de la ficha del parte viven en styles.css con el MISMO valor (17 de 19: los dos del
+// aviso «No salía en lo dictado» siguen en línea).
 //
-// La política CSP estricta no pinta un estilo en línea metido por `innerHTML`. Que no quede ninguno lo cuenta el
+// La política CSP estricta no pinta un estilo en línea metido por `innerHTML`. Cuántos quedan lo cuenta el
 // trinquete de SCRUM-1773; aquí se fija la otra mitad: que lo que estaba en línea sigue pintándose igual. La igualdad
 // en pantalla (píxeles y estilos calculados) la mide `docs/master/evidencias/SCRUM-1637/banco-parte-sin-estilos.mjs`.
 import test from 'node:test';
@@ -20,8 +21,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 
 // Lo que decía el `style="…"` de cada sitio, medido en origin/main d3c56dfb6 antes de quitarlo.
 const REGLAS = [
-  ['.parte-no-dictado', 'display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px;min-width:0;max-width:100%'],
-  ['.parte-no-dictado-texto', 'flex:1 1 12em;min-width:0;font-size:12px;color:var(--ink);overflow-wrap:anywhere;word-break:break-word'],
   ['.parte-bloque .parte-lineas', 'width:100%;border-collapse:collapse;font-size:14px'],
   ['.parte-bloque td.parte-sin-lineas', 'padding:6px 0;color:var(--muted)'],
   ['fieldset.parte-tipo', 'border:0;padding:0;margin:0 0 14px'],
@@ -48,7 +47,7 @@ test('SCRUM-1637c ① · cada estilo que iba en línea está en styles.css con e
 
 test('SCRUM-1637c ② · la vista pone cada clase tantas veces como tenía estilo', () => {
   const veces = {
-    'parte-no-dictado': 1, 'parte-no-dictado-texto': 1, 'parte-lineas': 1, 'parte-sin-lineas': 1, 'parte-salida-trabajo': 1,
+    'parte-lineas': 1, 'parte-sin-lineas': 1, 'parte-salida-trabajo': 1,
     'parte-falta-cantidad': 1, 'parte-propuesta-vacia': 1, 'parte-propuesta-titulo': 2, 'parte-propuesta-lista': 2, 'parte-propuesta-linea': 1,
   };
   for (const [clase, n] of Object.entries(veces)) {

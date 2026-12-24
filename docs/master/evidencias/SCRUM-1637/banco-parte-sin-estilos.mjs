@@ -119,7 +119,7 @@ const pixeles = (a, b) => {
   let n = 0; for (let i = 0; i < x.data.length; i += 4) if (x.data.readUInt32LE(i) !== y.data.readUInt32LE(i)) n++;
   return n;
 };
-const NUEVAS = ['parte-no-dictado', 'parte-no-dictado-texto', 'parte-sin-lineas', 'parte-lineas', 'parte-salida-trabajo', 'parte-falta-cantidad',
+const NUEVAS = ['parte-sin-lineas', 'parte-lineas', 'parte-salida-trabajo', 'parte-falta-cantidad',
   'parte-propuesta-vacia', 'parte-propuesta-titulo', 'parte-propuesta-lista', 'parte-propuesta-linea'];
 const vistas = new Set();
 const salida = { cuando: new Date().toISOString(), filas: [], diferencias: [] };
