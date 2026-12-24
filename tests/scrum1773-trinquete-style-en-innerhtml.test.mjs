@@ -114,7 +114,6 @@ const RECETA = 'RECETA (SCRUM-1756 c.22127): la regla va como CLASE en el bloque
 // ── lo congelado ───────────────────────────────────────────────────────────────────────────────
 // Una línea por fichero y UN número por línea (scrum710b). Un fichero que no está aquí vale 0.
 export const CONGELADA_STYLE = {
-  'public/dashboard/js/aiQuoteAssistant.js': 11,
   'public/dashboard/js/albaranDetailView.js': 1,
   'public/dashboard/js/api.js': 6,
   'public/dashboard/js/app.js': 2,
@@ -123,15 +122,11 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/jobDetailView.js': 18,
   'public/dashboard/js/jobNuevoModal.js': 7,
   'public/dashboard/js/parteOficinaView.js': 11,
-  'public/dashboard/js/quoteRevisiones.js': 10,
   'public/dashboard/js/quotesDetailView.js': 36,
-  'public/dashboard/js/quotesView.js': 13,
-  'public/dashboard/js/templatesView.js': 9,
 };
 export const CONGELADA_ON = {
   'public/dashboard/js/expensesView.js': 1,
   'public/dashboard/js/quotesDetailView.js': 1,
-  'public/dashboard/js/templatesView.js': 1,
 };
 
 // Cada recongelación añade una línea fechada con el total que deja la tabla. El guard exige que la
@@ -172,6 +167,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '35d61f6e2e0418a56701fe23302a2d0c1fc1d445', style: 182, on: 5 },
   // S2 · quoteRequestsView y globalSearch: sus style a clases .sol-* y .gs-*; los dos on*= del buscador, a oyentes (SCRUM-1637o)
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '84a831ed429de9e618fcc8224db1f5640e4c2c85', style: 152, on: 3 },
+  // S2 · templatesView, quotesView, aiQuoteAssistant y quoteRevisiones: sus style a clases, y el onclick de «+ Nuevo presupuesto», a un oyente (SCRUM-1637p)
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '9afd0aa64b028abbb3e3304efc6d45976c5a6860', style: 109, on: 2 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };

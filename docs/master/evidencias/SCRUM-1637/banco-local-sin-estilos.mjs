@@ -1,4 +1,4 @@
-// SCRUM-1637j · 1637l · 1637n · 1637o · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas, Informes, Descargas, Productos, Solicitudes y el buscador de arriba, ANTES y DESPUÉS de
+// SCRUM-1637j · 1637l · 1637n · 1637o · 1637p · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas, Informes, Descargas, Productos, Solicitudes, el buscador de arriba, Plantillas, el editor de presupuestos (tramos, conceptos, plantillas e IA) y Revisiones, ANTES y DESPUÉS de
 // sacar sus `style="…"` a clases. Compara lo mismo que `banco-panel-sin-estilos.mjs`: ① la captura entera, píxel a píxel;
 // ② todos los estilos calculados de todos los elementos del <body>; ③ los avisos de la política CSP, por fichero.
 //
@@ -15,6 +15,7 @@ import puppeteer from 'puppeteer-core';
 import { PNG } from 'pngjs';
 import { lanzarNavegador } from '../../../../scripts/_navegador.mjs';
 import { levantarServidor } from '../../../../scripts/_servidor.mjs';
+import { CLIENTE_DE_PASO, abrirConceptos } from '../../../../scripts/_abrir-conceptos.mjs';
 import { CABECERA_CSP_INFORME, POLITICA_CSP } from '../../../../dist/core/http/csp.js';
 
 const [OUT, ANTES, DESPUES] = process.argv.slice(2);
@@ -78,6 +79,20 @@ const NADA = { customers: [], quotes: [], invoices: [], jobs: [], partes: [], ex
 const busca = async () => { const i = document.getElementById('global-search-input'); i.value = 'mart'; i.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 400)); };
 const buscaYApunta = async () => { const i = document.getElementById('global-search-input'); i.value = 'mart'; i.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 400));
   const f = document.querySelectorAll('.gs-item'); f[0].dispatchEvent(new MouseEvent('mouseenter')); f[1].dispatchEvent(new MouseEvent('mouseenter')); f[1].dispatchEvent(new MouseEvent('mouseleave')); };
+const PLANTILLA = (id, name, n, mas) => ({ id, name, currency: 'EUR', updatedAt: '2026-12-01T09:00:00.000Z', lines: Array.from({ length: n }, (_, i) => ({ concept: i ? LARGO : 'Grifo', qty: 1, price: 10, tax: 0.21 })), ...mas });
+const PLANTILLAS = [PLANTILLA(1, 'Baño', 1), PLANTILLA(2, LARGO, 5), PLANTILLA(3, 'Sin líneas', 0)];
+const EDITOR = { '/admin/customers': [CLIENTE_DE_PASO], '/admin/templates': PLANTILLAS, '/admin/products/frequent-concepts': { ok: true, items: [] }, '/admin/products/autocomplete': { ok: true, items: [] } };
+const REVISION = (id, revision, mas) => ({ id, revision, numero: revision ? `P7.${revision}` : 'P7', status: 'draft', firmado: false, total: '100.00', createdAt: '2026-09-20T10:00:00.000Z', vigente: false, ...mas });
+const PRESUPUESTO = (revisiones) => ({ '/admin/quotes/1': { id: 1, number: 7, quoteNumber: 7, revision: 0, numeroConRevision: 'P7', revisiones, vigenteId: 9, status: 'accepted', total: '100.00', currency: 'EUR', payToken: 'tok1',
+  lines: [{ concept: 'Punto de luz', qty: 2, price: 50, tax: 0.21 }], createdAt: '2026-09-20T10:00:00.000Z', updatedAt: '2026-09-20T10:00:00.000Z', customer: { id: 3, name: 'Marta', phone: '600111222', email: null, notes: null },
+  merchant: { id: 1, name: 'Ejemplo', legalName: null, taxId: null, address: null, whatsappPhone: null, defaultCurrency: 'EUR', logoUrl: null }, charge: null, invoices: [],
+  decision: { acceptedAt: '2026-09-20T10:00:00.000Z', rejectedAt: null, decisionChannel: 'backoffice', decisionComment: null, rejectionReason: null, paymentTerms: 'FULL_UPFRONT', evidence: null },
+  billingPlan: [], nextStage: null, hasCustomPlan: false, asignados: [], waDelivery: null, tags: null, internalNotes: null, signatureUrl: null, firmaConTrazo: false } });
+const TRES = [REVISION(1, 0, { status: 'accepted', firmado: true }), REVISION(8, 1), REVISION(9, 2, { vigente: true })];
+const boton = (t) => { [...document.querySelectorAll('#view-container button')].find((b) => b.textContent.includes(t)).click(); };
+const escribeConcepto = async () => { const i = document.querySelector('.quote-line__concept input'); i.focus(); i.value = 'zzz'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 700)); };
+const pideIa = async (texto) => { window.openAiSuggestModal(() => {}); await new Promise((r) => setTimeout(r, 150)); document.getElementById('ai-description').value = texto; document.getElementById('ai-suggest-btn').click(); await new Promise((r) => setTimeout(r, 200)); };
+const IA = { lines: [{ concept: 'Grifo', qty: 1, price: 9999.99, tax: 0.21, supuestos: ['qty', 'price'] }, { concept: LARGO, qty: 2, price: 1, tax: 0.1 }], descartadas: [{ concept: 'Sifón' }] };
 // `api`: qué contesta cada ruta (además de /admin/me y /admin/merchant). Lo que no está aquí no contesta nunca.
 const ESTADOS = [
   // La FILA cuenta: a 390, en las tablas que se apilan (Clientes, Proveedores…), el hueco gris mide 0 de ancho, antes y después.
@@ -115,6 +130,26 @@ const ESTADOS = [
   // Por debajo de 601 px el buscador de arriba no existe: no se mide ahí.
   { n: 'buscador-con-datos', desde: 601, vista: 'plans', api: { '/admin/search': HALLAZGO }, ve: '#global-search-dropdown .gs-item', haz: buscaYApunta },
   { n: 'buscador-sin-nada', desde: 601, vista: 'plans', api: { '/admin/search': NADA }, ve: '#global-search-dropdown strong', haz: busca },
+  { n: 'plantillas-con-datos', vista: 'templates', api: { '/admin/templates': PLANTILLAS }, ve: '#view-container .cell-actions button' },
+  { n: 'plantillas-vacio', vista: 'templates', api: { '/admin/templates': [] }, ve: '#view-container .empty-state' },
+  { n: 'plantillas-error', vista: 'templates', api: { '/admin/templates': { __estado: 500 } }, ve: '#view-container td[colspan="5"]' },
+  { n: 'plantillas-renombrar', vista: 'templates', api: { '/admin/templates': PLANTILLAS }, ve: '#rename-tpl-btn', haz: boton, con: 'Renombrar' },
+  { n: 'editor-tramos', vista: 'quotes-new', api: EDITOR, ve: '#view-container .btn-icon', haz: async () => {
+    const s = [...document.querySelectorAll('#view-container select')].find((x) => [...x.options].some((o) => o.value === 'CUSTOM')); s.value = 'CUSTOM'; s.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelectorAll('.quote-paso, .quote-paso-parte').forEach((b) => b.classList.remove('is-cerrado')); for (let p = s; p.id !== 'view-container'; p = p.parentElement) p.hidden = false; } },
+  { n: 'editor-buscando', foco: true, paso: abrirConceptos, vista: 'quotes-new', api: { ...EDITOR, '/admin/products/autocomplete': undefined }, ve: '.pf-autocomplete > div', haz: escribeConcepto },
+  { n: 'editor-sin-resultados', foco: true, paso: abrirConceptos, vista: 'quotes-new', api: EDITOR, ve: '.pf-autocomplete > div', haz: escribeConcepto },
+  { n: 'editor-usar-plantilla', vista: 'quotes-new', api: EDITOR, ve: '#tpl-list button', haz: boton, con: 'Usar plantilla' },
+  { n: 'editor-guardar-plantilla', foco: true, vista: 'quotes-new', api: EDITOR, ve: '#save-tpl-btn', haz: () => {
+    document.querySelector('.quote-line__concept input').value = 'Grifo'; document.querySelector('.quote-line__price input').value = '10'; document.querySelector('[aria-label="Más acciones"]')?.click(); [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Guardar como plantilla')).click(); } },
+  { n: 'ia-abierta', foco: true, vista: 'quotes-new', api: EDITOR, ve: '#ai-description:focus', haz: () => { window.openAiSuggestModal(() => {}); } },
+  { n: 'ia-sin-descripcion', vista: 'quotes-new', api: EDITOR, ve: '#ai-alert.error', haz: pideIa, con: '' },
+  { n: 'ia-sugerencias', vista: 'quotes-new', api: { ...EDITOR, '/admin/ai/suggest-quote': IA }, ve: '.ai-linea-supuesta', haz: pideIa, con: 'Cambiar el grifo' },
+  { n: 'revisiones-varias', vista: 'quotes-detail', args: { quoteId: 1 }, api: PRESUPUESTO(TRES), ve: '[data-revisiones-lista] a' },
+  { n: 'revisiones-unica', vista: 'quotes-detail', args: { quoteId: 1 }, api: PRESUPUESTO([REVISION(1, 0, { vigente: true })]), ve: '[data-revisiones-unica]' },
+  { n: 'revisiones-ciega', vista: 'quotes-detail', args: { quoteId: 1 }, api: PRESUPUESTO([]), ve: '[data-revisiones-ciego]' },
+  // Con su título puesto: la ficha no lo pide (pone el suyo), pero la pieza lo sabe pintar.
+  { n: 'revisiones-con-titulo', vista: 'plans', ve: '[data-revisiones-lista] a', con: TRES, haz: (filas) => { const c = document.getElementById('view-container'); c.innerHTML = ''; window.pintarRevisiones(c, { revisiones: filas }, 1); } },
   { n: 'recibidas-error', vista: 'facturas-recibidas', api: { '/admin/libros/recibidas.json': {} }, ve: '.fr-alert' },
 ].filter((e) => e.n.startsWith(process.env.ESTADOS || ''));
 const SIEMPRE = {
@@ -145,6 +180,7 @@ async function lado(etiqueta, arbol, w) {
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.setViewport({ width: w, height: w < 800 ? 844 : 900, isMobile: w < 800, hasTouch: w < 800 });
     await page.evaluateOnNewDocument((api) => {
+      localStorage.clear(); // el editor guarda borrador y se colaba en el estado siguiente
       window.__csp = [];
       document.addEventListener('securitypolicyviolation', (x) => window.__csp.push(`${x.effectiveDirective} ${String(x.sourceFile || 'documento').split('/').pop().split('?')[0] || 'documento'}`));
       const real = window.fetch.bind(window);
@@ -158,12 +194,14 @@ async function lado(etiqueta, arbol, w) {
     await page.waitForFunction(() => typeof window.renderAppView === 'function' && window.appUserRole === 'admin', { timeout: 15000 });
     // Hoja construida y no `<style>`: así el banco no añade un aviso CSP suyo a la cuenta.
     await page.evaluate(() => { const h = new CSSStyleSheet(); h.replaceSync('*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}'); document.adoptedStyleSheets = [...document.adoptedStyleSheets, h]; });
-    await page.evaluate((v) => { window.__csp.length = 0; window.renderAppView(v); }, e.vista);
+    await page.evaluate((v, a) => { window.__csp.length = 0; window.renderAppView(v, a || undefined); }, e.vista, e.args || null);
     await pausa(300);
+    const cerrado = e.paso ? await e.paso(page) : null;
+    if (cerrado) errores.push(cerrado);
     if (e.haz) await page.evaluate(e.haz, e.con);
     // ALGUNO a la vista, no el primero: en una tabla puede caer en una columna escondida.
     const visto = await page.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.checkVisibility({ visibilityProperty: true }) && x.getBoundingClientRect().width > 0), { timeout: 8000 }, e.ve).then(() => true, () => false);
-    await page.evaluate(async () => { document.activeElement?.blur?.(); await document.fonts.ready; });
+    await page.evaluate(async (foco) => { if (!foco) document.activeElement?.blur?.(); await document.fonts.ready; }, !!e.foco);
     await pausa(250);
     const foto = path.join(OUT, `${w}-${e.n}-${etiqueta}.png`);
     await page.screenshot({ path: foto, fullPage: true });
@@ -185,7 +223,7 @@ function pixeles(a, b) {
   for (let i = 0; i < x.data.length; i += 4) if (x.data.readUInt32LE(i) !== y.data.readUInt32LE(i)) n++;
   return n;
 }
-const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js', 'exportView.js', 'productsView.js', 'quoteRequestsView.js', 'globalSearch.js'];
+const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js', 'exportView.js', 'productsView.js', 'quoteRequestsView.js', 'globalSearch.js', 'templatesView.js', 'quotesView.js', 'aiQuoteAssistant.js', 'quoteRevisiones.js'];
 const salida = { cuando: new Date().toISOString(), filas: [], diferencias: [] };
 const clases = new Set();
 let mal = 0, ciegos = 0;
@@ -210,7 +248,7 @@ try {
 } finally { await navegador.close(); fs.writeFileSync(path.join(OUT, 'medida.json'), `${JSON.stringify(salida, null, 1)}\n`); }
 for (const f of salida.filas) console.log(JSON.stringify(f));
 console.log(salida.diferencias.slice(0, 20).join('\n'));
-const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-|desc-|prod-|sol-|gs-)[\w-]*)/g)].map((m) => m[1]))];
+const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-|desc-|prod-|sol-|gs-|plant-|pq-|ia-(?!procedencia)|revi-)[\w-]*)/g)].map((m) => m[1]))];
 console.log(`clases nuevas ${nuevas.length}, sin ejercitar: ${nuevas.filter((c) => !clases.has(c)).join(' ') || 'ninguna'}`);
 console.log(`${salida.filas.length} pasadas · ${mal} con diferencias · ${ciegos} ciegas`);
 process.exit(ciegos ? 2 : mal ? 1 : 0);
