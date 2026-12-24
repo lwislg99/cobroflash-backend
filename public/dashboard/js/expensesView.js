@@ -844,6 +844,25 @@ function openExpenseModal(expense, opts) {
             <div class="gasto-descarte" data-para="exp-provider-nif" hidden></div>
           </div>
         </div>
+        <!-- SCRUM-1721 · la retención de IRPF que el profesional le practica a quien le cobra este gasto
+             (borrador 111/115). Textos firmados por el fundador en la descripción del ticket. Sin tipo
+             guardado se abre en «—» y no en «No»: el servidor todavía no guarda el «No». -->
+        <div id="exp-retencion-caja" class="gasto-retencion">
+          <div class="field">
+            <label for="exp-retencion">¿Le has retenido IRPF?</label>
+            <select id="exp-retencion">
+              <option value="">—</option>
+              <option value="no">No</option>
+              <option value="15">Sí, 15 %</option>
+              <option value="7">Sí, 7 %</option>
+              <option value="19">Sí, 19 % (alquiler)</option>
+            </select>
+          </div>
+          <div class="field" id="exp-retencion-importe" hidden>
+            <label for="exp-retcuota">Importe retenido (€)</label>
+            <input id="exp-retcuota" type="number" min="0" step="0.01" placeholder="0.00" value="${expense?.retencionPracticadaCuota ?? ''}"/>
+          </div>
+        </div>
         <div class="field">
           <label>Notas</label>
           <textarea id="exp-notes" placeholder="Detalles adicionales…" style="height:60px;resize:vertical">${expense?.notes||''}</textarea>
@@ -1136,6 +1155,18 @@ function openExpenseModal(expense, opts) {
       });
   }
 
+  // SCRUM-1721 · el importe solo se pregunta con un «Sí». `retencionAlAbrir` es lo que enseñaba el
+  // formulario: si al guardar sigue igual, la retención no viaja y el servidor no la toca.
+  const retSel = document.getElementById('exp-retencion');
+  const retCuota = document.getElementById('exp-retcuota');
+  if (expense?.retencionPracticadaTipo) retSel.value = String(Number(expense.retencionPracticadaTipo));
+  const mostrarImporteRetenido = () => {
+    document.getElementById('exp-retencion-importe').hidden = numeroONull(retSel.value) === null;
+  };
+  retSel.addEventListener('change', mostrarImporteRetenido);
+  mostrarImporteRetenido();
+  const retencionAlAbrir = { tipo: retSel.value, cuota: retCuota.value };
+
   document.getElementById('exp-save').addEventListener('click', async () => {
     const concept    = document.getElementById('exp-concept').value.trim();
     const amount     = Number(document.getElementById('exp-amount').value);
@@ -1201,6 +1232,13 @@ function openExpenseModal(expense, opts) {
         ...(fixedJob && fixedJob.id != null ? { jobId: Number(fixedJob.id) } : {}),
         currency: window.appLocale?.currency || 'EUR',
       };
+      // SCRUM-1721 · «—» y «No» mandan `null` en los dos: borran lo que hubiera. El «No» como dato
+      // (`retencionPracticadaDeclarada`) espera a que el servidor lo lea.
+      if (retSel.value !== retencionAlAbrir.tipo || retCuota.value !== retencionAlAbrir.cuota) {
+        const tipoRetenido = numeroONull(retSel.value);
+        payload.retencionPracticadaTipo = tipoRetenido;
+        payload.retencionPracticadaCuota = tipoRetenido === null ? null : numeroONull(retCuota.value);
+      }
 
       let creado = null;
       let editado = null;

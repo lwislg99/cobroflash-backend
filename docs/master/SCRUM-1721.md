@@ -63,3 +63,23 @@ Se decidieron MIDIENDO (cada mutación aplicada, mirado qué cae, restaurado byt
 | montaje sin `requireRole('admin')` (sobre `src/app.ts`: el test lo lee por AST) | sólo ⑦ | ``SCRUM-1721 · ⑦ `GET /admin/retenciones` está montado`` |
 
 Base: 836d rojo en CI con esas 3. Con el arreglo: 836 + 1721 → **30/30**.
+
+# SCRUM-1721c (S2, pieza ⑤) · el campo «¿Le has retenido IRPF?» en el alta y en la edición del gasto
+
+**Medido contra:** `origin/main` = `d3c56dfb62ab5310e35eb0f7b4cbb2cff1e0986b` · 2026-12-24T09:52:28Z (hora de GitHub).
+**Skill UI:** cargada
+A9: sin fallo que generalice — los contratos de la mitad de servidor estaban escritos y se han cumplido tal cual.
+Mutaciones: catálogo → `tests/scrum1721c-campo-retencion-del-gasto.test.mjs`
+
+- `public/dashboard/js/expensesView.js`: un desplegable en el paso 3 del modal, tras el proveedor, y el importe al lado solo con un «Sí». Textos copiados de la descripción de SCRUM-1721 (firmados por el fundador). El «—» de partida es el mismo que ya lleva «Tipo de IVA».
+- **La retención solo viaja si se ha cambiado.** Abrir y guardar no manda ninguna de las dos claves; «No» y «—» mandan `null` en las dos y borran lo que hubiera.
+- **«No» no se pinta como guardado:** `retencionPracticadaDeclarada` no se manda (SCRUM-1721b) y un gasto sin tipo se abre en «—».
+- Los dos 400 (`retencion_tipo_invalido`, `retencion_cuota_invalida`) enseñan «Error al guardar.», no el código.
+- `scripts/_sin-consumir-declarados.json`: las cuatro piezas `cuerpo · POST|PUT …::retencionPracticada…` pasan a `retiradas`. Sigue declarada `ruta · GET /admin/retenciones`, que consume la pieza ⑧.
+- Un «Sí» sin importe se guarda: el borrador lo cuenta como `sin_cuota`, dentro de «Hay {n} gastos con retención que no podemos colocar…».
+
+Medido: 9 casos, 9 rojos antes y 9 verdes después; 4 mutantes, 4 caen. En navegador a 390 y 1280: controles de 45 px de alto, sin desborde, con 9.999,99.
+
+## Falta
+
+- La pantalla del borrador (⑧), y verlo en yaqu.app con la cuenta +qa tras subir.
