@@ -1195,6 +1195,7 @@ html, body { overflow-x: clip; }
 .borrador-ret-trimestres { display: flex; gap: 4px; }
 .borrador-ret-aviso { margin: 12px 0 0; font-size: 13px; color: #b45309; }
 .borrador-ret-fallo { margin: 12px 0 0; font-size: 13px; color: var(--red-600); }
+.borrador-ret-vacio { margin: 0; font-size: 13px; color: var(--muted); }
 .borrador-ret-modelos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px 24px; margin-top: 16px; align-items: start; }
 .borrador-ret-nombre { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
 .table td.borrador-ret-concepto { white-space: normal; overflow-wrap: anywhere; }
@@ -3172,6 +3173,8 @@ td.cell-id [data-correo-no-salio] { white-space: normal; overflow-wrap: anywhere
 .gasto-descarte { font-size: 11.5px; color: #b45309; margin: 2px 0 0; }
 /* SCRUM-1721: la retención practicada en el alta del gasto; dos columnas como las filas vecinas del modal. */
 .gasto-retencion { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+/* SCRUM-1721g: falta el proveedor; mismo ámbar que .gasto-descarte, a todo el ancho de la fila. */
+.gasto-retencion-aviso { grid-column: 1 / -1; font-size: 12px; color: #b45309; margin: 0; line-height: 1.4; }
 
 /* Pills de estado más expresivas */
 .status-pill { font-weight: 700; letter-spacing: .02em; }

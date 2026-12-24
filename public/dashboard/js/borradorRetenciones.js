@@ -7,7 +7,7 @@
 // Se esconde si en el año no hay ninguna retención anotada (`hayRetencionAnotadaEnElAño: false`). Si la
 // petición falla SÍ se enseña, con su aviso: no haber podido mirar no es «no hay retenciones».
 //
-// Qué textos están firmados y cuáles esperan firma: docs/master/SCRUM-1721.md, tramo 1721d.
+// De dónde sale la firma de cada texto: docs/master/SCRUM-1721.md, tramo 1721d.
 (function () {
   function el(etiqueta, clase, texto) {
     const n = document.createElement(etiqueta);
@@ -16,10 +16,14 @@
     return n;
   }
 
-  /** Un modelo: su nombre y sus casillas. `filas`: [casilla de la ruta, rótulo del impreso, ¿es dinero?]. */
-  function tablaDelModelo(nombre, filas, moneda) {
+  /** Un modelo: su nombre y sus casillas, o la frase si `vacio`. `filas`: [casilla de la ruta, rótulo del impreso, ¿es dinero?]. */
+  function tablaDelModelo(nombre, filas, moneda, vacio) {
     const bloque = el('div', 'borrador-ret-modelo');
     bloque.appendChild(el('h4', 'borrador-ret-nombre', nombre));
+    if (vacio) {
+      bloque.appendChild(el('p', 'borrador-ret-vacio', 'Ningún gasto de este trimestre tiene una retención anotada para este modelo.'));
+      return bloque;
+    }
     const tabla = el('table', 'table borrador-ret-tabla');
     const cab = el('tr');
     cab.appendChild(el('th', null, 'Casilla'));
@@ -102,7 +106,14 @@
         card.appendChild(el('p', 'borrador-ret-aviso', 'Tienes gastos al 19 % que no están marcados como «Alquiler de local».'));
       }
 
+      // Un modelo sin nadie dentro dice por qué, en vez de una tabla de ceros. Pero si alguno de los
+      // gastos sin colocar podría ser suyo, «Ningún gasto…» sería falso: se quedan los ceros y el aviso
+      // de arriba. Un 19 % nunca es del 111; y sin alquileres en el trimestre (`vacioPorque`), solo
+      // un 19 % o un gasto sin tipo podrían ser del 115.
       const a = d.modelo111.actividadesEconomicasDinerarias;
+      const vacio111 = a.perceptores.valor === 0 && !fuera.some((g) => g.tipo !== 19);
+      const vacio115 = d.modelo115.perceptores.valor === 0
+        && !fuera.some((g) => g.tipo === 19 || g.tipo === null || !d.modelo115.vacioPorque);
       const modelos = el('div', 'borrador-ret-modelos');
       modelos.appendChild(tablaDelModelo('Modelo 111', [
         [a.perceptores, 'N.º de perceptores', false],
@@ -110,13 +121,13 @@
         [a.retenciones, 'Importe de las retenciones', true],
         [d.modelo111.sumaRetenciones, 'Suma de retenciones e ingresos a cuenta', true],
         [d.modelo111.resultado, 'Resultado a ingresar', true],
-      ], d.moneda));
+      ], d.moneda, vacio111));
       modelos.appendChild(tablaDelModelo('Modelo 115', [
         [d.modelo115.perceptores, 'N.º de perceptores', false],
         [d.modelo115.base, 'Base de las retenciones e ingresos a cuenta', true],
         [d.modelo115.retenciones, 'Retenciones e ingresos a cuenta', true],
         [d.modelo115.resultado, 'Resultado a ingresar', true],
-      ], d.moneda));
+      ], d.moneda, vacio115));
       card.appendChild(modelos);
     }
     return cargar;

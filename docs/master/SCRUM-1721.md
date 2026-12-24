@@ -99,7 +99,13 @@ Medido: 11 casos en verde; 7 mutantes, 7 caen.
 A9: sin fallo que generalice — los rótulos se cotejaron con la imagen del impreso y no con la cita del código.
 Mutaciones: catálogo → `tests/scrum1721d-borrador-111-115.test.mjs`
 
-🔴 **NO SE SUBE sin frase escrita de Luis** (c.24876): trata de modelos de Hacienda y lleva textos sin firmar.
+**Permiso para subir y firma de los textos.** Luis, en la ventana del orquestador, 24-dic-2026 12:31:05Z, uuid
+`613bab37-9d51-4224-95b7-1c93fa8d5fa6`:
+
+> sí, sube el borrador de los modelos 111 y 115 con esos textos
+
+«Esos textos» son los de la tarjeta `borrador-111-115-24dic`, copiados en
+`docs/microcopy/2026-12-24-SCRUM-1721-borrador-111-115.md`. Cubre esos y ninguno más.
 
 - `public/dashboard/js/borradorRetenciones.js` (nuevo), montado por `reportsView.js` bajo «Resumen del trimestre», con su propio selector 1T-4T. Informes ya es solo de administrador, en la pantalla y en la ruta.
 - Enseña el `valor` de cada casilla que manda `GET /admin/retenciones`: la pantalla no suma ni resta. La prueba lo fija con cifras que no cuadran entre sí a propósito.
@@ -115,9 +121,11 @@ Mutaciones: catálogo → `tests/scrum1721d-borrador-111-115.test.mjs`
 | «Retenciones que has hecho · modelos 111 y 115» · los dos avisos (el primero, en plural) | FIRMADOS por el fundador (descripción de SCRUM-1721; SCRUM-1066 c.21636) |
 | «Borrador para tu asesor» | FIRMADO (SCRUM-1065 c.20820) |
 | «Sin movimientos en este trimestre.» · «1T»-«4T» | firmados para el Resumen y el 303 (SCRUM-1064 c.20780); aquí, reutilizados SIN firma propia |
-| «No se ha podido cargar el borrador. Vuelve a intentarlo.» · «Casilla», «Concepto», «Importe» | firmados para el 303 (c.20780, T7 y T8); aquí, SIN firma propia |
-| «Hay 1 gasto con retención que no podemos colocar en ningún modelo. Revísalo.» | SIN FIRMAR: el singular del firmado |
-| «Modelo 111», «Modelo 115» y los nueve rótulos de casilla | SIN FIRMAR |
+| «No se ha podido cargar el borrador. Vuelve a intentarlo.» · «Casilla», «Concepto», «Importe» | FIRMADOS por el fundador (24-dic, tarjeta) |
+| «Hay 1 gasto con retención que no podemos colocar en ningún modelo. Revísalo.» | FIRMADO (24-dic, tarjeta) |
+| «Modelo 111», «Modelo 115» y los nueve rótulos de casilla | FIRMADOS (24-dic, tarjeta y su foto) |
+| «Ningún gasto de este trimestre tiene una retención anotada para este modelo.» | FIRMADO (24-dic, tarjeta) |
+| «Elige también el proveedor. Sin él, esta retención no entra en los modelos 111 y 115.» | FIRMADO (24-dic, tarjeta) |
 
 ## Cotejo de los rótulos con el impreso
 
@@ -137,9 +145,29 @@ Leídas las dos imágenes del BOE que cita `casillas.ts`: Orden EHA/586/2011, An
 
 No cotejado: el formulario que sirve HOY la sede electrónica. No se ha abierto.
 
-## Sin resolver
+## Un modelo sin nada anotado
 
-- Un trimestre con gastos en el que ninguno dice si llevó retención sale con ceros (motivo `ninguna_retencion_anotada`). No hay texto firmado que lo explique.
-- Lo mismo con el 115 a cero por falta de alquiler (`vacioPorque`).
+«Ningún gasto de este trimestre…» sustituye a la tabla de ceros de cada modelo, por separado. No sale si un gasto sin
+colocar podría ser de ese modelo, porque sería falso: se quedan los ceros con el aviso de arriba. Un 19 % nunca es
+del 111; sin alquileres en el trimestre (`vacioPorque`), del 115 solo podrían ser un 19 % o un gasto sin tipo. La
+prueba pasa por el borrador compilado, no por respuestas escritas a mano.
 
-Medido: 6 casos, 6 rojos antes y 6 verdes después; 5 mutantes, 5 caen. En navegador a 390 y 1280, sin desborde y con botones de 44 px, en cinco estados: datos, avisos, vacío, fallo y escondida.
+# SCRUM-1721g (S2) · el aviso del gasto con retención y sin proveedor
+
+**Medido contra:** `origin/main` = `3a53d0bf0759fa20dd4c31d32a105387f10bcacc` · 2026-12-24T12:40:08Z (hora de GitHub).
+**Skill UI:** cargada
+A9: sin fallo que generalice — el hueco se vio al probar 1721c en yaqu.app (c.24886).
+Mutaciones: catálogo → `tests/scrum1721c-campo-retencion-del-gasto.test.mjs`
+
+- Sale bajo la retención con cualquier «Sí» y sin proveedor, en el alta y en la edición. Se va al elegir proveedor o al pasar a «No» o «—». No impide guardar.
+- Es cierto siempre que sale: sin `providerId` no se coloca ningún gasto. No promete lo contrario: con proveedor, a un gasto le puede faltar la base, el importe o, al 19 %, la categoría de alquiler, y eso lo dice la tarjeta.
+- Mientras carga la lista de proveedores, un gasto guardado con el suyo no avisa.
+
+## Medido (1721d y 1721g)
+
+- `scrum1721c`: 15 casos en verde, 11 mutantes, 11 caen. `scrum1721d`: 7 casos en verde, 8 mutantes, 8 caen.
+- En navegador, a 390 y 1280, con `scripts/capturas-1721d-borrador-y-aviso.mjs`: 10 estados por ancho, sin desborde. El aviso con la lista ya cargada solo se mira ahí: el mini-DOM no lleva `<option selected>` al valor.
+
+## Falta
+
+- Verlo en yaqu.app con la cuenta +qa tras subir, y la firma propia de «Sin movimientos en este trimestre.» aquí.

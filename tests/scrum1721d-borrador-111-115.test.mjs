@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
+import { construirBorradorRetenciones } from '../dist/modules/fiscal/retenciones/retencionesPracticadas.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TITULO = 'Retenciones que has hecho · modelos 111 y 115';
@@ -113,7 +114,61 @@ test('SCRUM-1721d · el selector pide el trimestre pulsado', async () => {
   assert.match(v.pedidas[1], /^\/admin\/retenciones\?año=\d{4}&trimestre=2$/);
 });
 
+test('SCRUM-1721d · un modelo sin nada anotado lo dice, sin ceros; y se calla si un gasto sin colocar podría ser suyo', async () => {
+  // Firmado por el fundador (24-dic-2026).
+  const VACIO = 'Ningún gasto de este trimestre tiene una retención anotada para este modelo.';
+  const g = (x) => ({
+    id: 1, merchantId: 1, date: '2026-12-01', providerId: 5, category: 'otros', baseAmount: '100',
+    retencionPracticadaTipo: null, retencionPracticadaCuota: null, retencionPracticadaDeclarada: null, ...x,
+  });
+  const con = (tipo, x) => g({ retencionPracticadaTipo: tipo, retencionPracticadaCuota: '10', ...x });
+  const alquiler = { category: 'alquiler' };
+  // Las respuestas las calcula el borrador de verdad. [caso, gastos, ¿vacío el 111?, ¿vacío el 115?]
+  const CASOS = [
+    ['gastos sin retención', [g()], true, true],
+    ['solo un profesional', [con(15)], false, true],
+    ['solo un alquiler', [con(19, alquiler)], true, false],
+    ['un alquiler sin retención', [g(alquiler)], true, true],
+    ['un profesional sin proveedor', [con(15, { providerId: null })], false, true],
+    ['un alquiler sin proveedor', [con(19, { ...alquiler, providerId: null })], true, false],
+    ['un 19 % sin marcar como alquiler', [con(19)], true, false],
+    ['una cuota sin tipo', [con(null)], false, false],
+    ['un 15 % sin proveedor, con un alquiler en el trimestre', [con(15, { providerId: null }), g(alquiler)], false, false],
+  ];
+  for (const [caso, gastos, vacio111, vacio115] of CASOS) {
+    const real = construirBorradorRetenciones({ gastos, merchantId: 1, año: 2026, trimestre: 4 });
+    const v = await informes({ ...real, hayRetencionAnotadaEnElAño: true });
+    const pintado = v.de('borrador-ret-modelo').map((m) => ({
+      nombre: m.children[0].textContent,
+      tablas: todos(m).filter((n) => n.tagName === 'TABLE').length,
+      frase: todos(m).filter((n) => n.tagName === 'P').map((n) => n.textContent),
+    }));
+    const esperado = (nombre, vacio) => ({ nombre, tablas: vacio ? 0 : 1, frase: vacio ? [VACIO] : [] });
+    assert.deepEqual(pintado, [esperado('Modelo 111', vacio111), esperado('Modelo 115', vacio115)], caso);
+  }
+});
+
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // Vuelve la tabla llena de ceros.
+    fichero: 'public/dashboard/js/borradorRetenciones.js',
+    de: 'if (vacio) {',
+    a: 'if (false) {',
+    cae: 'SCRUM-1721d · un modelo sin nada anotado lo dice, sin ceros; y se calla si un gasto sin colocar podría ser suyo',
+  },
+  {
+    // «Ningún gasto…» con un gasto del 111 anotado y sin colocar: mentira.
+    fichero: 'public/dashboard/js/borradorRetenciones.js',
+    de: ' && !fuera.some((g) => g.tipo !== 19);',
+    a: ';',
+    cae: 'SCRUM-1721d · un modelo sin nada anotado lo dice, sin ceros; y se calla si un gasto sin colocar podría ser suyo',
+  },
+  {
+    fichero: 'public/dashboard/js/borradorRetenciones.js',
+    de: ' || !d.modelo115.vacioPorque);',
+    a: ');',
+    cae: 'SCRUM-1721d · un modelo sin nada anotado lo dice, sin ceros; y se calla si un gasto sin colocar podría ser suyo',
+  },
   {
     // El resultado calculado en la pantalla en vez de leído de la ruta.
     fichero: 'public/dashboard/js/borradorRetenciones.js',
