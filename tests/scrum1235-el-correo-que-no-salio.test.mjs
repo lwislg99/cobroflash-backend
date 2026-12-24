@@ -78,7 +78,9 @@ function banco({ chargeId = 900, invoiceId = 7000, numero = 'F260001', resend = 
     'invoice.findUnique': () => ({ ...factura }),
     'invoice.update': () => ({ ...factura }),
     // Las facturas SUELTAS (`chargeId: null`): ninguna. La del cobro se liga por el evento `invoiced`.
-    'invoice.findMany': () => [],
+    // SCRUM-2169 · y, preguntada por su id, a quién saldría el reenvío (el cliente del documento).
+    'invoice.findMany': (a) => (a?.where?.id?.in?.includes(invoiceId) && a.where.merchantId === MERCHANT
+      ? [{ id: invoiceId, customer: { name: cobro.customer.name, email: cobro.customer.email } }] : []),
     'event.findMany': (a) => filasEvento.filter((f) =>
       (a?.where?.chargeId == null || f.chargeId === a.where.chargeId)
       && (!a?.where?.type || f.type === a.where.type)),
@@ -209,7 +211,7 @@ test('SCRUM-1235 · 🔴 el cobro cobrado cuyo correo no salió LO DICE en la pa
   await b.entregar();
   const fila = await b.pantalla();
   assert.ok(fila, '🔴 CIEGO: `listarCobrosConCorreo` no devuelve el cobro del banco');
-  assert.deepEqual(fila.correoNoSalio, { invoiceId: 7000, clase: 'invoice' },
+  assert.deepEqual(fila.correoNoSalio, { invoiceId: 7000, clase: 'invoice', nombre: 'Cliente de laboratorio', correo: 'cliente@ejemplo.invalid' },
     '🔴 EL CLIENTE HA PAGADO, SU FACTURA NO HA SALIDO Y EL PROFESIONAL NO SE ENTERA.\n'
     + '  La fila `fallo_envio` está en email_messages y la pantalla de cobros no la lee.\n'
     + `  Recibido: ${JSON.stringify(fila.correoNoSalio)}`);
@@ -219,7 +221,7 @@ test('SCRUM-1235 · un justificante (J-…) se dice como justificante, nunca com
   const b = banco({ chargeId: 910, invoiceId: 7010, numero: 'J-2026-0001' });
   await b.entregar();
   const fila = await b.pantalla();
-  assert.deepEqual(fila.correoNoSalio, { invoiceId: 7010, clase: 'justificante' });
+  assert.deepEqual(fila.correoNoSalio, { invoiceId: 7010, clase: 'justificante', nombre: 'Cliente de laboratorio', correo: 'cliente@ejemplo.invalid' });
 });
 
 // ═══ ④ CONTROLES POSITIVOS — callarse cuando no hay nada que decir ════════════════════════════
@@ -245,7 +247,7 @@ test('SCRUM-1235 · ✅ manda el ÚLTIMO intento: falló, se reenvió y salió �
 
   b.estado.resend = 'falla';
   await b.reenviar();                       // y si el siguiente vuelve a fallar, vuelve a avisar
-  assert.deepEqual((await b.pantalla()).correoNoSalio, { invoiceId: 7000, clase: 'invoice' });
+  assert.deepEqual((await b.pantalla()).correoNoSalio, { invoiceId: 7000, clase: 'invoice', nombre: 'Cliente de laboratorio', correo: 'cliente@ejemplo.invalid' });
 });
 
 test('SCRUM-1235 · ✅ sin ninguna fila de correo, no consta ningún fallo: se calla', async () => {
@@ -268,7 +270,7 @@ const COBRO_SIN_CORREO = {
   origen: 'charge', id: 900, fecha: '2026-09-28T10:00:00.000Z', cliente: 'Cliente de laboratorio',
   concepto: 'Reparación', importe: '121.00', moneda: 'EUR', metodo: 'card', metodoCubo: 'card',
   estado: 'paid', referencia: null, numero: null, tipo: null, invoiceId: null, chargeId: 900,
-  correoNoSalio: { invoiceId: 7000, clase: 'invoice' },
+  correoNoSalio: { invoiceId: 7000, clase: 'invoice', nombre: 'Cliente de laboratorio', correo: 'cliente@ejemplo.invalid' },
 };
 
 async function abrirCobros(cobros, alEnviar) {
@@ -282,7 +284,15 @@ async function abrirCobros(cobros, alEnviar) {
   assert.equal(r.error, null, `🔴 la pantalla revienta: ${r.error && r.error.message}`);
   const texto = () => todos(r.contenedor).map((n) => n.textContent).filter(Boolean).join(' | ');
   const boton = () => todos(r.contenedor).find((n) => n.tagName === 'BUTTON' && n.textContent === 'Enviar de nuevo');
-  return { r, texto, boton, envios };
+  // SCRUM-2169 · «Enviar de nuevo» pregunta antes: se pulsa y se confirma.
+  const reenviar = async () => {
+    boton().dispararClick();
+    await esperar();
+    const enviar = todos(r.contenedor).find((n) => n.getAttribute && n.getAttribute('data-confirmar-envio-enviar') !== null);
+    assert.ok(enviar, 'SUELO: «Enviar de nuevo» no ha preguntado antes de enviar');
+    enviar.dispararClick();
+  };
+  return { r, texto, boton, envios, reenviar };
 }
 const esperar = () => new Promise((ok) => setTimeout(ok, 20));
 
@@ -295,7 +305,7 @@ test('SCRUM-1235 · 🔴 la fila del cobro DICE que la factura no salió, con el
 
 test('SCRUM-1235 · «Enviar de nuevo» llama al endpoint que ya existía y, si sale, lo dice', async () => {
   const p = await abrirCobros([COBRO_SIN_CORREO], () => ({ ok: true, sent: true }));
-  p.boton().dispararClick();
+  await p.reenviar();
   await esperar();
   assert.deepEqual(p.envios.map((u) => u.replace(/^.*(\/admin\/)/, '$1')), ['/admin/invoices/7000/send-email']);
   assert.match(p.texto(), /✓ Enviado por email/);
@@ -305,7 +315,7 @@ test('SCRUM-1235 · «Enviar de nuevo» llama al endpoint que ya existía y, si 
 test('SCRUM-1235 · 🔴 si el reintento TAMPOCO sale (200 + sent:false), no se dice «enviado»', async () => {
   const p = await abrirCobros([COBRO_SIN_CORREO],
     () => ({ ok: true, sent: false, error: 'email_send_failed', message: 'No se pudo enviar el email. Puedes reintentarlo.' }));
-  p.boton().dispararClick();
+  await p.reenviar();
   await esperar();
   assert.doesNotMatch(p.texto(), /Enviado por email/,
     '🔴 el endpoint contesta 200 cuando el correo falla: leer sólo el código daría «enviado» en falso');
@@ -354,7 +364,7 @@ const caso2 = casosEscritos(FILAS2, (pdf) => `SCRUM-1243 · 🔴 el fallo ANTES 
   assert.equal(fila.kind, 'invoice');
   assert.equal(fila.merchantId, MERCHANT);
   assert.equal(fila.providerId, null, 'no hubo proveedor: no se inventa un id');
-  assert.deepEqual((await b.pantalla()).correoNoSalio, { invoiceId: 7000, clase: 'invoice' });
+  assert.deepEqual((await b.pantalla()).correoNoSalio, { invoiceId: 7000, clase: 'invoice', nombre: 'Cliente de laboratorio', correo: 'cliente@ejemplo.invalid' });
   // ⛔ La respuesta al proveedor NO cambia (SCRUM-1235, c.17381).
   assert.equal(r.statusCode, 200);
   assert.equal(r.cuerpo?.status, 'paid');
@@ -388,7 +398,7 @@ test('SCRUM-1243 · un justificante (J-…) que falla antes de Resend se registr
   await b.entregar();
   assert.equal(b.filasCorreo.length, 1);
   assert.equal(b.filasCorreo[0].kind, 'justificante');
-  assert.deepEqual((await b.pantalla()).correoNoSalio, { invoiceId: 7020, clase: 'justificante' });
+  assert.deepEqual((await b.pantalla()).correoNoSalio, { invoiceId: 7020, clase: 'justificante', nombre: 'Cliente de laboratorio', correo: 'cliente@ejemplo.invalid' });
 });
 
 test('SCRUM-1243 · `sendInvoiceEmail` SIGUE LANZANDO en el fallo previo: la fila no se traga el error', async () => {

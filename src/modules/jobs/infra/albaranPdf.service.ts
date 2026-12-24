@@ -20,7 +20,7 @@ import { TITULO_OBSERVACIONES } from '../../invoicing/infra/pdf/pdf.service'; //
 import { partirConceptoYDescripcion } from '../../invoicing/infra/pdf/conceptoLinea'; // SCRUM-603 (DOC-13)
 import { documentoEnsenaPrecios } from '../domain/albaranPrecios'; // SCRUM-607 (ALB-02)
 import { textoParaDocumento } from '../../../core/documentos/sinMarcadorPendiente'; // SCRUM-903
-import { zonaDelMerchant } from '../../../core/zonaDelMerchant'; // SCRUM-1445: el sitio unico de la zona
+import { zonaAlPintar } from '../../../core/zonaAlPintar'; // SCRUM-1445 · SCRUM-2187: sin zona, España es Madrid
 
 export async function generateAlbaranPdf(params: {
   merchantId: number; // SCRUM-48: prefija el nombre de archivo (mata la colisión entre merchants)
@@ -55,8 +55,9 @@ export async function generateAlbaranPdf(params: {
     logoUrl?: string | null;
     whatsappPhone?: string | null;
     // SCRUM-1445 · la zona del negocio, para imprimir sus fechas en SU día. Mismo cajón: el sello
-    // no la nombra. Ausente = `ZONA_POR_DEFECTO` (UTC), que es lo que el papel hacía hasta hoy.
+    // no la nombra. Ausente: Madrid si `country` es `ES` (SCRUM-2187) y, si no, `ZONA_POR_DEFECTO` (UTC).
     timezone?: string | null;
+    country?: string | null;
   };
   customer: { taxId?: string | null };
   // ── LOS CINCO QUE EL SOBRE CONGELA, YA RESUELTOS POR EL LLAMADOR ───────────────────────────
@@ -139,12 +140,12 @@ export async function generateAlbaranPdf(params: {
   //
   // Un INSTANTE (la emisión, `fecha`, la firma) se imprime en la zona del negocio: con el proceso
   // en UTC, un albarán hecho a las 00:30 del día 5 en España salía con la víspera. La zona sale del
-  // sitio único (`zonaDelMerchant`), igual que el PDF del presupuesto (`pdf.service.ts`, «Firmado el»).
+  // sitio único de lo que se pinta (`zonaAlPintar`), igual que el PDF del presupuesto (`pdf.service.ts`, «Firmado el»).
   //
   // Un DÍA (`fechaEntrega`) llega del editor como `AAAA-MM-DD` y se guarda a las 00:00 UTC
   // (`jobDetailView.js`, `<input type=date>`). Ése se imprime en UTC: en la zona del negocio, uno
   // al oeste de Greenwich (`America/Lima`) imprimiría el día ANTERIOR al que escribió.
-  const zonaDelNegocio = zonaDelMerchant(params.merchant);
+  const zonaDelNegocio = zonaAlPintar(params.merchant);
   function fmtInstante(d: Date | null | undefined) {
     return d ? new Date(d).toLocaleDateString('es-ES', { timeZone: zonaDelNegocio, day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
   }

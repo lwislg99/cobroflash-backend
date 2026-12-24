@@ -1536,6 +1536,14 @@ function jobRow(j, container, equipo) {
     cobrarBtn.textContent = `💰 Cobrar el resto (${fmtMoneyEs(j.remaining.amount, j.remaining.currency)})`;
     cobrarBtn.addEventListener('click', async (ev) => {
       const b = ev.currentTarget;
+      // SCRUM-2169 · crea una factura y manda un WhatsApp: se pregunta antes, como en la ficha del trabajo. Sin
+      // confirmar (o sin la pieza cargada) no se crea ni se manda nada.
+      const cli = j.customer || {};
+      const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+        que: 'cobro', canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), antes: window.antesDeCobrar(j), junto: b, donde: caja,
+      });
+      if (!confirmado) return;
+      const rotulo = b.textContent;
       b.disabled = true; b.textContent = 'Enviando…';
       try {
         const r = await apiRequest(`/admin/jobs/${j.id}/collect-rest`, { method: 'POST' });
@@ -1554,7 +1562,7 @@ function jobRow(j, container, equipo) {
           ? window.textoDeErrorDeFacturar(data, null) : null;
         if (firmado && firmado !== data.message) showToast(firmado, 'error');
         else avisoDeFallo('No se pudo generar el cobro', err);
-        b.disabled = false;
+        b.disabled = false; b.textContent = rotulo; // SCRUM-2174 · si no, se queda en «Enviando…» y sin importe
       }
     });
     caja.appendChild(cobrarBtn);

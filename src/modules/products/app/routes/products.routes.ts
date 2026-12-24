@@ -364,7 +364,7 @@ router.get('/:id', async (req, res) => {
 // vivir SÓLO aquí, así que la fila pasa a ser DONDE ESTÁ ESCRITO LO QUE GANA EL MERCHANT.
 // Caducó la premisa; la decisión la sigue (fundador, 24-ago-2026).
 //
-// ⚠️ LA LECTURA NO SE TOCA, y no es un olvido: el fundador decidió el 24-ago que coste y margen
+// ⚠️ LA LECTURA NO SE TOCA, y no es un olvido: SCRUM-614 c.13976 (24-ago) recoge, sin sus palabras, la decisión del fundador de que coste y margen
 // los ven TODOS los roles. `GET /` y `GET /:id` siguen abiertos y siguen devolviendo `cost`.
 // Cerrar la lectura aquí sería ir contra esa decisión, no completarla.
 //

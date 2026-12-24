@@ -247,7 +247,7 @@ const TEXTO_POR_QUE_EMITIR = 'Al emitirlo se fijan los datos del cliente y queda
 // (SCRUM-905 comentario 15696): reutiliza «Convirtiendo…», que ya está en producción en la IA de líneas.
 const ESTADO_CONVIRTIENDO = 'Convirtiendo…';
 
-// SCRUM-302 · APROBADO por el fundador el 5-ago-2026. Dice lo que SÍ trae ANTES de lo que no: el
+// SCRUM-302 · PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 5-ago-2026 (34a494fc8) y nadie lo firma en el ticket. Dice lo que SÍ trae ANTES de lo que no: el
 // profesional necesita saber que su trabajo está ahí, no empezar por una carencia. Y el «nunca»
 // hace el trabajo pesado — convierte una ausencia en una REGLA; sin él, se lee como que esta vez
 // ha fallado algo y se vuelve a intentar. No se explica el motivo legal: eso es razonamiento
@@ -348,7 +348,7 @@ function textoDeFacturacion(valor) {
 // ─────────────────────────────────────────────────────────────────────────────────────────
 // SCRUM-379 · LA ESCRITURA SALIÓ BIEN Y LA RECARGA NO: QUÉ SE DICE
 //
-// FIRMADO por el fundador el 6-ago-2026. Dice las dos cosas y EN ESTE ORDEN: primero que la
+// PROCEDENCIA NO CONSTA (SCRUM-1652): SCRUM-379 c.12499 (6-ago-2026) dice «Microcopy firmada» sin decir quién. Dice las dos cosas y EN ESTE ORDEN: primero que la
 // acción SÍ ocurrió —que es lo que evita que el profesional la repita— y después que lo que
 // tiene delante puede estar desactualizado.
 //
@@ -761,6 +761,15 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
     }));
   };
 
+  // SCRUM-2169 · los dos WhatsApp de esta ficha preguntan antes, debajo de la barra (el «⋯» se cierra al pulsar).
+  // Sin confirmar, o sin la pieza cargada, no sale nada.
+  const confirmarA = async (que, junto) => {
+    const cli = alb.customer || {};
+    return typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+      que, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto, donde: acts,
+    });
+  };
+
   // Los handlers son los MISMOS endpoints que usaba la fila del Trabajo: la página no inventa
   // caminos nuevos, se lleva los que ya existían.
   const botones = {
@@ -772,7 +781,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       if (!confirmado) return;
       await post('/emitir');
     }),
-    btnEnviarFirmar: () => mk('btnEnviarFirmar', async () => {
+    btnEnviarFirmar: () => mk('btnEnviarFirmar', async (ev) => {
+      if (!await confirmarA('albaranAFirmar', ev.currentTarget)) return;
       setStatus('info', TEXTO_PROCESANDO);
       try {
         const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-para-firmar`, { method: 'POST' });
@@ -987,7 +997,8 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
       });
     }),
     btnPdf: () => mk('btnPdf', () => window.open(`/admin/albaranes/${alb.id}/pdf`, '_blank')),
-    btnWhatsApp: () => mk('btnWhatsApp', async () => {
+    btnWhatsApp: () => mk('btnWhatsApp', async (ev) => {
+      if (!await confirmarA('albaran', ev.currentTarget)) return;
       setStatus('info', TEXTO_PROCESANDO);
       try {
         const d = await apiRequest(`/admin/albaranes/${alb.id}/enviar-whatsapp`, { method: 'POST' });
@@ -1263,14 +1274,16 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
   // SCRUM-1741 (decisión c.21957) · sin título no hay fila: «TRABAJO —» no informa. Y no se rellena
   // con el nombre del cliente, que ya va justo debajo (SCRUM-917d quitó esa repetición).
   const tituloDelTrabajo = String(alb.job?.titulo ?? '').trim();
+  // SCRUM-1686b · quien no ve la economía no factura: esas dos filas no se le pintan. La píldora de arriba se queda, a propósito.
+  const veFacturacion = typeof window.puedeVerEconomia === 'function' && window.puedeVerEconomia(window.appUserRole);
   rail.innerHTML =
     (tituloDelTrabajo ? fila('Trabajo', tituloDelTrabajo) : '') +
     fila('Cliente', alb.customer?.name) +
     fila('Dirección', alb.job?.direccion) +
-    fila('Facturación', textoDeFacturacion(alb.estadoFacturacion)) +
+    (veFacturacion ? fila('Facturación', textoDeFacturacion(alb.estadoFacturacion)) : '') +
     // El «parcial» se enseña con su detalle: decir «parcial» sin decir QUÉ queda es la mitad del
     // dato, y es el caso normal en una obra por fases.
-    (pendientes.length ? fila('Pendiente de facturar', `${pendientes.length} ${pendientes.length === 1 ? 'línea' : 'líneas'}`) : '');
+    (veFacturacion && pendientes.length ? fila('Pendiente de facturar', `${pendientes.length} ${pendientes.length === 1 ? 'línea' : 'líneas'}`) : '');
   cuerpo.appendChild(rail);
 
   // ── ① PRESUPUESTO ORIGEN · ENLACE DEL **DOCUMENTO**, EN EL RAIL ─────────────────────────

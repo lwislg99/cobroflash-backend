@@ -152,3 +152,38 @@ llevamos nosotros.
   cambia), y las 5 POR VERIFICAR se leen antes.
 - **Las 7 de Javier** (3, 4, 5, 13, 14, 23, 27) no se tocan: las pasa el orquestador a su equipo.
 - **Tramo 3:** el trinquete, con su rojo visto primero.
+
+---
+
+## SCRUM-1652b · Tramo 2: 24 marcas dicen lo que consta (S4, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `877968ea09667cee5640345055c64c430264f803` · 2026-12-24T02:11:42Z
+
+Solo cambian comentarios; ningún texto visible ni código. Excepción de carril declarada en el ticket (tramo 2, un
+solo commit).
+
+| qué | marcas (número de la tabla de arriba) |
+|---|---|
+| **cambiadas: 24** | 1, 2, 6-12, 17, 18, 20, 21, 25, 26, 28, 29, 31-33, 35-38 |
+| **sin cambiar porque un guard lo impide: 5** | 15, 16, 22, 24 y 39 |
+| **ya citan dónde consta: 2** | 19 (`docs/MICROCOPY_APROBADA_SIN_APLICAR.md`) y 34 (hoy cita SCRUM-1404 c.18840) |
+| **del equipo de Javier: 8** | 3, 4, 5, 13, 14, 23, 27, y también la 30: SCRUM-1609 es `area-j1` |
+
+**Las 5 que esperan decisión.** Sin la palabra «aprobado», el censo de SCRUM-1157 pasa a acusar 15 («Duplicar»), 16
+(«Descargar PDF») y 24 (el aviso de catálogo ya cargado) como textos sin firma, y deja de reconocer los cinco de 22 (el
+cierre del trabajo). La salida es firmarlos, no apuntarlos en la lista de declarados. La 39 (`voice-eval.mjs`)
+es el caso que `scrum921c` tiene congelado por nombre, y ese guard es de J6.
+
+**Correcciones a la tabla del 3-nov**, leídos los tickets el 24-dic:
+- 6, 7 y 32: SCRUM-300 c.12494 dice «FIRMADA» sin decir quién, y c.12491 dice que las validó el fundador. No eran ASESOR.
+- 8: SCRUM-300 no recoge ese rótulo. NO CONSTA.
+- 9: SCRUM-62 c.11200 dice que lo aprobó el fundador, sin sus palabras.
+- 12: SCRUM-236 c.11668 aprueba otros dos textos, no «Sin asignar». NO CONSTA.
+- 31: SCRUM-277 c.13270 aprueba por delegación 7 rótulos de submenú; de los otros no consta.
+
+SCRUM-62, 236, 303, 304 y 394 los leí yo; el resto, un agente de solo lectura cuyas citas no he cotejado una a una.
+
+**Trinquetes, solo a la baja y porque ellos lo piden:** `SIN_PROCEDENCIA` baja en `scrum387` de 11 a 8 y en
+`scrum921` de 16 a 15.
+
+A9: sin fallo que generalice — un guard en rojo hizo devolver cinco marcas a su sitio antes de empujar

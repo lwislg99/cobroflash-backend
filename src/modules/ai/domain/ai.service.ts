@@ -327,12 +327,12 @@ export async function suggestAlbaranLines(params: {
   // pagar una consulta para dar contexto que luego se tira (mismo criterio que SCRUM-138).
   const catalogText = valorado
     ? await (async () => {
-        const products = await prisma.product.findMany({
-          where: { merchantId: params.merchantId, isActive: true },
+        const catalogo = await prisma.product.findMany({
+          where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186b
           select: { name: true, price: true },
-          take: 40,
-          orderBy: { name: 'asc' },
+          orderBy: { name: 'asc' }, // SCRUM-2186b: entero
         });
+        const products = elegirProductosParecidos(params.description, catalogo);
         return products.length
           ? `\nCatálogo del profesional:\n${products.map((p) => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
           : '';

@@ -1,7 +1,7 @@
 // tests/scrum1041-facturas-emitidas-sin-marcador.test.mjs — SCRUM-1041
 //
-// LOS 4 TEXTOS DE LA CARD «FACTURAS EMITIDAS» (exportView.js), FIRMADOS POR EL FUNDADOR
-// (com. 16306/16307 de SCRUM-1041), YA NO LLEVAN `[PENDIENTE microcopy oficial]`.
+// LOS 4 TEXTOS DE LA CARD «FACTURAS EMITIDAS» (exportView.js), FIRMADOS POR EL ORQUESTADOR POR DELEGACIÓN
+// (docs/microcopy/2026-09-22-SCRUM-1041-facturas-emitidas.md, SCRUM-1041 c.16306), YA NO LLEVAN `[PENDIENTE microcopy oficial]`.
 //
 // ⚠️ ALCANCE — sólo `exportView.js`. Los 5 avisos del libro (`libroRegistroView.js`) NO se
 // tocan: `docs/legal/PREGUNTAS_ASESOR.md` §21 los separó el 19-ago-2026 de los 16 que sí se

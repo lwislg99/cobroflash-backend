@@ -25,7 +25,7 @@ const MAX_REJECTED_STREAK = 2; // 2 rechazos seguidos → pausa
 
 // ── SCRUM-394 · EL AVISO DE QUE EL PLAN NO SE PROPONE ────────────────────────────────────────
 //
-// **APROBADO por el fundador el 7-ago-2026**, con la condición de verificar cada afirmación contra
+// **APROBADO por el asesor el 7-ago-2026** (SCRUM-394 c.12814), con la condición de verificar cada afirmación contra
 // el mecanismo antes de escribirla. Las tres se verificaron:
 //
 //   · «no recibe mensajes de WhatsApp» — `whatsapp.ts:251-253` bloquea el envío a un número con

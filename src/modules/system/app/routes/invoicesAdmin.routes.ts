@@ -14,7 +14,7 @@ import {
 
 import { recordAudit, requestIp, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../audit.service'; // A11.1 (S2) · SCRUM-207
 import { requireRole } from '../../../../core/http/authMiddleware'; // A21.3 (S1)
-import { UnpayNotAllowedError } from '../../invoiceAdmin';
+import { UnpayNotAllowedError, puedeCobrarPorPasarela } from '../../invoiceAdmin';
 import { esFilaQueNoCasa } from '../../../billing/domain/estadoDelCobro'; // SCRUM-1303
 import {
   listInvoicesAdmin,
@@ -801,6 +801,10 @@ router.post('/:id/resend-whatsapp', requireRole('admin'), async (req, res) => {
       if (r.reason === 'invoice_not_found') {
         return res.status(404).json({ ok: false, error: r.reason, message: 'Factura no encontrada.' });
       }
+      // SCRUM-2190: precondición, no un envío que no salió. El mismo 409 que da `send-reminder`.
+      if (r.reason === 'invoice_annulled') {
+        return res.status(409).json({ ok: false, error: r.reason });
+      }
       if (r.reason === 'customer_missing_phone' || r.reason === 'invalid_phone_format') {
         const PRECONDITION_MESSAGES: Record<string, string> = {
           customer_missing_phone: 'Este cliente no tiene teléfono guardado — añádelo o envíale el enlace por email.',
@@ -886,6 +890,8 @@ router.post('/:id/send-reminder', requireRole('admin'), async (req, res) => {
     // antes iba bare {error} sin `ok` (inconsistente con el resto de los 9 endpoints).
     if (!invoice) return res.status(404).json({ ok: false, error: 'not_found' });
     if (invoice.status === 'paid') return res.status(409).json({ ok: false, error: 'invoice_already_paid' });
+    // SCRUM-2190: una anulada no se debe; pedir su pago por WhatsApp es pedir un dinero que no toca.
+    if (!puedeCobrarPorPasarela(invoice)) return res.status(409).json({ ok: false, error: 'invoice_annulled' });
 
     const phone = canalDeWhatsApp(invoice.customer);
     if (!phone) return res.status(400).json({ ok: false, error: 'customer_missing_phone' });

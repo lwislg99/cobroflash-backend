@@ -90,7 +90,7 @@ test('SCRUM-1752 ⑤ el rótulo del par de las horas reparte sus líneas (la reg
   // El filtro es el de la casa (SCRUM-700: un solo sitio); en CSS la almohadilla es un color o un id.
   // Con SUELO (SCRUM-1395): si el selector no sobrevive al filtro, el filtro se declara ciego en vez de
   // devolver la nada.
-  const sinComentarios = ejecutableDe(css, { ancla: '.parte-horas-par .parte-campo-rotulo', donde: 'styles.css', almohadillaEsComentario: false });
+  const sinComentarios = ejecutableDe(css, { ancla: '.parte-horas-par .parte-campo-rotulo', donde: 'styles.css', almohadillaEsComentario: false, barraDobleEsComentario: false });
   assert.ok(sinComentarios.length > 100000, `🔴 SUELO: styles.css sin comentarios mide ${sinComentarios.length} caracteres`);
   const m = sinComentarios.match(/\n\.parte-horas-par \.parte-campo-rotulo \{([^}]*)\}/);
   assert.ok(m, '🔴 falta la regla `.parte-horas-par .parte-campo-rotulo { … }` en styles.css');

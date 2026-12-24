@@ -290,7 +290,7 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // a ser **donde está escrito lo que gana el merchant**. No se relajó un criterio: se le
   // caducó el supuesto debajo, y la decisión lo sigue (fundador, 24-ago-2026).
   //
-  // ⚠️ LA LECTURA SE QUEDA ABIERTA A PROPÓSITO. El fundador decidió el mismo día que coste y
+  // ⚠️ LA LECTURA SE QUEDA ABIERTA A PROPÓSITO. SCRUM-614 c.13976 (24-ago) recoge, sin sus palabras, la decisión del fundador de que coste y
   // margen los ven TODOS los roles, así que los `GET` de aquí abajo NO son un resto de la lista
   // vieja: son la otra mitad de la decisión. Cerrarlos sería ir contra ella.
   //

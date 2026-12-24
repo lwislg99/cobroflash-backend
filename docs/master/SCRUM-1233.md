@@ -512,3 +512,35 @@ no se toca), a la vista del censo de SCRUM-601. Ningún texto cambia, ni el cuer
 `tests/scrum1331-sin-red-se-dice.test.mjs` y uno de `tests/scrum876f-el-seco-se-decide-al-enviar.test.mjs`; los tres
 caen igual en `449f9e52` sin este cambio. Los gateados por base de datos se saltan. Con lo que trae la nube de serie
 (Node 22 y clon superficial) la primera pasada dio 83 rojos y 52 cancelados.
+
+## SCRUM-1233n · S4 · «Enviar por WhatsApp» del parte no enseña la tripa
+
+**Medido contra:** `origin/main` = `d5529eb2ca4d6c65d8e023085b05f7830a5c83d8` · 2026-12-24T00:18:56Z (hora de GitHub). Lo vio S3 (c.24506).
+
+A9: sin fallo que generalice — el trinquete no veía este sitio porque pinta con `decir`, y desde hoy lo ve.
+
+Mutaciones: catálogo → `tests/scrum1233n-parte-error-legible.test.mjs` (3 en `MUTACIONES_QUE_ME_TUMBAN`, las 3 caen).
+
+**Skill UI:** cargada
+
+**Qué cambia.** Si el servidor manda una frase, se lee esa. Si no (un 500, un corte), se lee «Este envío todavía no está
+confirmado. Espera unos minutos y vuelve a mirar.», la que el servidor ya usa para este mismo envío
+(`parteWhatsApp.service.ts`, firmada en SCRUM-1688). No se dice «no se ha enviado»: el corte puede llegar después de salir.
+
+**El trinquete vigila más.** `decir` entra en los pintores del censo de SCRUM-644. Sin el arreglo cae nombrando los dos
+sitios del parte; en el resto del panel no aparece ninguno, y ningún techo sube.
+
+**Qué no cambia.** `src/`, a quién se envía, cuándo y cuántas veces. El botón sigue disponible tras el fallo, y el servidor sigue
+frenando un segundo envío mientras el primero no está resuelto.
+
+**Límite.** Un 4xx sin frase (el parte ya no existe) también dice que no está confirmado, aunque ahí no salió nada.
+
+| aceptación | dónde se ve |
+|---|---|
+| Ni «API 500: …» ni «Failed to fetch», ni «no se ha enviado» | `tests/scrum1233n-parte-error-legible.test.mjs` |
+| La frase del servidor se lee entera | la misma prueba |
+| El trinquete lo caza | `tests/scrum644-trinquete-mensaje-crudo.test.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al desplegar |
+
+**GO del fundador** (es WhatsApp, fuera del permiso fijo): «sube el 1233n», escrito en la ventana del orquestador el
+2026-12-24T00:25:11.196Z, uuid `17aadc10-b251-488e-b579-930ae98ad76f`.

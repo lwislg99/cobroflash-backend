@@ -258,7 +258,8 @@ export function clasificar(n, { ramas, ficheros, entrada, commits, primeraEntrad
     return { n, cubo: NO_DECIDIBLE, motivo: `no se puede saber si ${sinSaber.join(', ')} está mergeada (${juicio.get(sinSaber[0]).por})`, ramas: mias, mergeadas, propios: propios.length };
   }
   if (entrada != null) {
-    const nombrados = artefactosQueNombra(entrada);
+    // SCRUM-1759 · la propia entrada, citada por ella misma, tampoco es artefacto (la de OTRO ticket, sí).
+    const nombrados = artefactosQueNombra(entrada).filter((f) => !(ES_ENTRADA.test(f) && numerosDeFichero(f).has(n)));
     const presentes = nombrados.filter((f) => ficheros.includes(f));
     if (presentes.length) {
       return { n, cubo: DENTRO, motivo: `entrada en main + ${presentes.length}/${nombrados.length} artefactos suyos presentes`, ramas: mias, mergeadas, propios: propios.length };

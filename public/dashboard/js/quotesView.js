@@ -457,7 +457,7 @@ function openQuoteModal({ quoteId, quoteNumber, pdfUrl, allowWhatsapp, pendingAp
   // `leftCard.appendChild` dentro de una función y el censo dejaría de ver el formulario —
   // habría que retocar el censo para que aceptase justo esta forma, que es medir contra lo que
   // uno acaba de escribir. Se paga la repetición y el censo sigue siendo independiente.
-  // `TITULO_PENDIENTE` se BORRA el 17-ago-2026: el fundador aprobó los cuatro títulos de bloque y
+  // `TITULO_PENDIENTE` se BORRA el 17-ago-2026: el fundador aprobó los cuatro títulos de bloque (docs/MICROCOPY_APROBADA_SIN_APLICAR.md:93) y
   // la fábrica se quedó sin consumidores. Un marcador sin usar es el que alguien vuelve a enchufar.
 
   // ═══════════════════════════════════════════════════════════════════════════════════════
@@ -3342,6 +3342,90 @@ descWrapper.appendChild(descLabel);
   let resalteArrastrado = [];
   let pintadosQuietosDeGracia = 0;
 
+  // SCRUM-2160 · los apartados agrupados que la persona ha desplegado. El documento se rehace a cada
+  // tecla: sin esto se le cerrarían mientras escribe.
+  const apartadosDesplegados = new Set();
+
+  /**
+   * SCRUM-2160 · LAS FILAS POR APARTADOS, como en la página de firma (`filasDeLaTabla`,
+   * `quoteDecisionLanding.routes.ts`, SCRUM-1807g): desglosado, la cabecera, sus líneas y «Total del
+   * apartado»; agrupado, una fila que se despliega. De qué apartado es cada línea lo dice
+   * `numerarLineas`; aquí no se agrupa ni se suma nada.
+   */
+  function pintarFilasPorApartados(cuerpo, filas, resaltadas, currency) {
+    const conDescripcion = !!(descCheck && descCheck.checked);
+    const importe = (l) => formatMoney(
+      window.quoteDescuentos.importeDeLinea(l.qty, l.price, null, l.tax).base, currency
+    );
+    const nodo = (etiqueta, clase, txt) => {
+      const n = document.createElement(etiqueta);
+      if (clase) n.className = clase;
+      if (txt != null) n.textContent = txt;
+      return n;
+    };
+    const concepto = (etiqueta, l) => {
+      const n = nodo(etiqueta, "", l.concept);
+      if (conDescripcion && l.description) n.appendChild(nodo("div", "preview-apartado-desc", l.description));
+      return n;
+    };
+    const fila = (clase, celdas) => {
+      const tr = nodo("tr", clase);
+      celdas.forEach((c) => tr.appendChild(c));
+      cuerpo.appendChild(tr);
+    };
+    const filaDeLinea = (l, i) => fila(
+      resaltadas.indexOf(i) >= 0 ? "preview-line--editada" : "",
+      window.esApartado(l)
+        ? [concepto("td", l), nodo("td"), nodo("td")]
+        : [concepto("td", l), nodo("td", "", String(l.qty)), nodo("td", "preview-apartado-importe", importe(l))]
+    );
+
+    const marcas = window.numerarLineas(filas);
+    filas.forEach((l, i) => {
+      if (!marcas[i].cabecera) {
+        if (marcas[i].apartado === null) filaDeLinea(l, i);
+        return;
+      }
+      const numero = marcas[i].apartado;
+      const suyas = marcas.filter((m) => m.apartado === numero && !m.cabecera).map((m) => m.indice);
+      const total = formatMoney(window.totalDelApartadoSinIva(suyas.map((k) => filas[k])), currency);
+
+      if (l.agrupado !== true) {
+        filaDeLinea(l, i);
+        suyas.forEach((k) => filaDeLinea(filas[k], k));
+        fila("preview-apartado-total", [
+          nodo("td", "", "Total del apartado"), nodo("td"), nodo("td", "preview-apartado-importe", total),
+        ]);
+        return;
+      }
+
+      const detalle = nodo("details");
+      detalle.open = apartadosDesplegados.has(numero);
+      detalle.addEventListener("toggle", () => {
+        if (detalle.open) apartadosDesplegados.add(numero);
+        else apartadosDesplegados.delete(numero);
+      });
+      const resumen = nodo("span", "preview-apartado-resumen");
+      resumen.appendChild(concepto("span", l));
+      resumen.appendChild(nodo("span", "preview-apartado-importe", total));
+      const summary = nodo("summary");
+      summary.appendChild(resumen);
+      detalle.appendChild(summary);
+      suyas.forEach((k) => {
+        const sub = nodo("div", "preview-apartado-sublinea");
+        sub.appendChild(concepto("span", filas[k]));
+        sub.appendChild(nodo("span", "", String(filas[k].qty)));
+        sub.appendChild(nodo("span", "preview-apartado-importe", importe(filas[k])));
+        detalle.appendChild(sub);
+      });
+      const celda = nodo("td");
+      celda.colSpan = 3;
+      celda.appendChild(detalle);
+      const tocada = [i].concat(suyas).some((k) => resaltadas.indexOf(k) >= 0);
+      fila("preview-apartado-agrupado" + (tocada ? " preview-line--editada" : ""), [celda]);
+    });
+  }
+
   function renderPreview() {
     previewBox.innerHTML = "";
 
@@ -3359,10 +3443,15 @@ descWrapper.appendChild(descLabel);
     const totals = recalcTotals();
 
     // Filtrar líneas válidas
-    // SCRUM-1807e · la vista previa sigue enseñando sólo las líneas que cobran: pintar aquí el
-    // apartado sería un quinto sitio que agrupa (PDF, firma, portal, editor) y no es este tramo.
-    const previewLines = lineasQueCobran()
+    // SCRUM-2160 · con las cabeceras en su sitio, tal como viajan (`cabeceraParaPayload`): la que no
+    // tiene concepto no viaja, y tampoco sale aquí.
+    const filasPreview = lines
       .map((line) => {
+        if (line.esApartado) {
+          return window.cabeceraParaPayload(
+            line.conceptInput.value, line.descInput.value, false, line.agrupadoSelect.value === "agrupado"
+          );
+        }
         const concept = line.conceptInput.value.trim();
         const qty = parseFloat(
           String(line.qtyInput.value || "").replace(",", ".")
@@ -3402,11 +3491,15 @@ descWrapper.appendChild(descLabel);
           price: finalPrice,
           cuota: importe.cuota,
           vatPerc: safeVat,
+          tax: safeVat / 100,
           totalLine,
         };
         
       })
       .filter(Boolean);
+    const previewLines = filasPreview.filter((l) => !window.esApartado(l));
+    // Sin ninguna línea que cobre no hay presupuesto que enseñar: se queda el hueco de siempre.
+    const conApartados = previewLines.length > 0 && previewLines.length < filasPreview.length;
 
     // Encabezado de empresa
     const header = document.createElement("div");
@@ -3562,13 +3655,17 @@ descWrapper.appendChild(descLabel);
 
     // Tabla de líneas
     const linesTable = document.createElement("table");
-    linesTable.className = "preview-lines-table";
+    linesTable.className = "preview-lines-table" + (conApartados ? " preview-lines-table--apartados" : "");
 
     const ptHead = document.createElement("thead");
     const ptr = document.createElement("tr");
     // SCRUM-2033 · la columna lo dice en cuanto UNA línea lleva IVA (firma c.24151).
     const mayorCuota = Math.max(0, ...previewLines.map((l) => l.cuota));
-    ["Concepto", "Cant.", "Precio", rotuloDelTotal(mayorCuota)].forEach((h) => {
+    // SCRUM-2160 · con apartados, las columnas de la página de firma: el importe va SIN IVA.
+    const columnas = conApartados
+      ? ["Concepto", "Cant.", "Importe"]
+      : ["Concepto", "Cant.", "Precio", rotuloDelTotal(mayorCuota)];
+    columnas.forEach((h) => {
       const th = document.createElement("th");
       th.textContent = h;
       ptr.appendChild(th);
@@ -3600,7 +3697,7 @@ descWrapper.appendChild(descLabel);
     // existía, y el fuente se leía perfectamente bien. Por eso una marca sobrevive UN pintado sin
     // cambios, y sólo uno: al segundo quieto se apaga, que es lo que la diferencia de un resalte
     // pegado para siempre.
-    const firmas = previewLines.map((l) => [l.concept, l.qty, l.price, l.totalLine].join("\u0001"));
+    const firmas = filasPreview.map((l) => [l.concept, l.qty, l.price, l.totalLine, l.agrupado].join("\u0001"));
     let resaltadas = [];
     if (yaSePintoUnaVez) {
       // Una fila que antes no existía cuenta como cambio: es la fila recién añadida del prototipo.
@@ -3630,6 +3727,8 @@ descWrapper.appendChild(descLabel);
       tdEmpty.textContent = "Aquí aparecerán los conceptos que añadas.";
       trEmpty.appendChild(tdEmpty);
       ptBody.appendChild(trEmpty);
+    } else if (conApartados) {
+      pintarFilasPorApartados(ptBody, filasPreview, resaltadas, currency);
     } else {
       previewLines.forEach((l, i) => {
         const tr = document.createElement("tr");
@@ -3771,6 +3870,10 @@ tr.appendChild(tdConcept);
     let box = null;
     let timer = null;
     let lastQ = "";
+    // SCRUM-2164 · solo pinta la búsqueda VIGENTE. Salir del campo o cambiar el texto la caducan: si no,
+    // su respuesta reabría el recuadro encima de Cantidad y Precio, o pisaba la de otra más nueva.
+    let vigente = 0;
+    const olvidarBusqueda = () => { vigente += 1; clearTimeout(timer); };
     let suppressOpenOnce = false;
     let activeIndex = -1;
     let isOpen = false;
@@ -4140,6 +4243,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
 
     async function onInput() {
       console.log('[autocomplete] input:', conceptInput.value, 'merchant:', currentMerchant && currentMerchant.id);
+      olvidarBusqueda(); // el texto ha cambiado
       if (suppressOpenOnce) return;
 
       const q = (conceptInput.value || "").trim();
@@ -4159,7 +4263,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
 
       placeBox();
 
-      clearTimeout(timer);
+      const esta = vigente;
       timer = setTimeout(async () => {
         try {
           // evita pintar resultados viejos
@@ -4176,6 +4280,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
           renderLoading();
           const items = await fetchItems(qNow);
           cache.set(key, items);
+          if (esta !== vigente) return;
           if (!items || items.length === 0) {
             renderEmpty("Sin resultados");
             return;
@@ -4185,7 +4290,7 @@ if (typeof it.price !== "undefined" && it.price !== null && it.price !== "") {
 
           
         } catch (_e) {
-          hide();
+          if (esta === vigente) hide();
         }
       }, 150);
     }
@@ -4209,6 +4314,7 @@ conceptInput.addEventListener("input", () => {
     conceptInput.addEventListener("focus", onInput);
 
     conceptInput.addEventListener("blur", () => {
+      olvidarBusqueda(); // al salir del campo
       // pequeño delay para permitir seleccionar con mouse
       setTimeout(() => hide(), 120);
     });

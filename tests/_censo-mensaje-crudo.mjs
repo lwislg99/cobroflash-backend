@@ -33,6 +33,7 @@ export const PINTORES = Object.freeze([
   'setStatus',  // invoiceDetailView, jobDetailView…
   'showToast',
   'alert',
+  'decir',      // parteDetailView, parteFotos… (SCRUM-1233n)
 ]);
 
 /** Lo que convierte un código del servidor en algo legible. A mano. */

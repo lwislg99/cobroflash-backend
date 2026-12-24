@@ -799,11 +799,20 @@ test('SCRUM-1460 · firmar sin red, sube con el pad ABIERTO y se cierra el pad: 
   assert.equal(aviso._texto, R1_COPIA, 'el mismo literal: c.18374 cambia cuándo, no qué');
 });
 
+/** Pulsa «Enviar por WhatsApp» y confirma: desde SCRUM-2169 pregunta antes de enviar. */
+async function mandarLaCopia(v) {
+  todos(v.contenedor).find((n) => n && n.dataset && n.dataset.accion === 'btnWhatsApp').click();
+  await esperar(20);
+  const enviar = todos(v.contenedor).find((n) => n && n.getAttribute && n.getAttribute('data-confirmar-envio-enviar') !== null);
+  assert.ok(enviar, 'suelo: el botón no ha preguntado antes de enviar');
+  enviar.click();
+}
+
 test('SCRUM-1460 · mandar la copia y que salga bien QUITA el recordatorio', async () => {
   const { red, v } = await recienFirmadoConRed();
   assert.equal(recordatorios(v.contenedor).length, 1, 'suelo: antes de mandarla el recordatorio está');
   red.respuestaWhatsApp = { sent: true };
-  todos(v.contenedor).find((n) => n && n.dataset && n.dataset.accion === 'btnWhatsApp').click();
+  await mandarLaCopia(v);
   await esperar(150);
   assert.deepEqual(red.posts.slice(-1), [`/admin/albaranes/${ID}/enviar-whatsapp`], 'suelo: el envío se pidió');
   assert.equal(firmadaYASalvo(v.contenedor), true, 'suelo: la ficha sigue pintada y firmada');
@@ -813,7 +822,7 @@ test('SCRUM-1460 · mandar la copia y que salga bien QUITA el recordatorio', asy
 test('SCRUM-1460 · si el envío NO sale, el recordatorio se queda (el cliente sigue sin su copia)', async () => {
   const { red, v } = await recienFirmadoConRed();
   red.respuestaWhatsApp = { sent: false, message: 'No se pudo enviar el WhatsApp.' };
-  todos(v.contenedor).find((n) => n && n.dataset && n.dataset.accion === 'btnWhatsApp').click();
+  await mandarLaCopia(v);
   await esperar(150);
   assert.deepEqual(red.posts.slice(-1), [`/admin/albaranes/${ID}/enviar-whatsapp`], 'suelo: el envío se pidió');
   assert.match(textoDe(v.contenedor), /No se pudo enviar el WhatsApp\./, 'suelo: el fallo se dice');

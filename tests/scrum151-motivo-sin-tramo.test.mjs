@@ -17,7 +17,7 @@
 // ⚠️ ADAPTADO el 27-jul-2026 por DECISIÓN DEL FUNDADOR, en la misma fecha y sobre este mismo
 // ticket. Este fichero fijaba el contrato anterior —`motivoSinTramo` devolvía un STRING y las
 // dos causas compartían código de error— y sus asserts pedían literalmente el texto "condiciones
-// de pago". El fundador decidió después que un Trabajo MANUAL/SIN_CONDICIONES **sí debe poder
+// de pago". El fundador decidió después (SCRUM-151 c.11124, transcrito) que un Trabajo MANUAL/SIN_CONDICIONES **sí debe poder
 // facturarse** desde YaQu ("manual" es «yo pacto CUÁNDO cobro», no «yo facturo fuera»), y con
 // eso el texto viejo pasó a ser FALSO: "No disponible para estas condiciones de pago" suena a
 // «aquí no se factura».

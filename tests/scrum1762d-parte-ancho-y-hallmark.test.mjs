@@ -17,17 +17,16 @@
 // lectura de CSS no puede medir (cajas, pasillos, huella de función a 390/1280/1920) lo mide la sonda.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ejecutableDe } from './_guard-texto.mjs';
+import { leerFuente } from './_guard-texto.mjs';
 import { cargarDashboard } from './_banco-vistas.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOJA = '*:has(> header.parte-cabecera)';
 // Suelo del filtro (SCRUM-1395): si el filtro de comentarios se comiera la hoja del parte, cae aquí.
-const css = ejecutableDe(fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8'), {
-  ancla: ['header.parte-cabecera', '[data-parte-firmar]'], almohadillaEsComentario: false,
+const css = leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), {
+  ancla: ['header.parte-cabecera', '[data-parte-firmar]'],
 });
 
 /** Todas las reglas, en orden, con el `@media` que las envuelve (o `null`). */
