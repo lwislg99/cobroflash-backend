@@ -659,9 +659,11 @@ hacía lo mismo en los dos casos, y «Cobrar por Bizum», solo sin red.
 («No se pudo enviar por WhatsApp.»); el estado, lo que ya decía la hoja de cobro; Bizum, lo que ya tenía de respaldo. La frase
 del servidor escrita para personas se sigue enseñando tal cual. Las peticiones y los botones de después son los mismos.
 
-**Los dos trinquetes bajan** (no se relajan): SCRUM-644 de 4 a 2 y SCRUM-1233 de 3 a 1 en esta ficha.
+**Los dos trinquetes bajan**, así que aprietan: SCRUM-644 de 4 a 2 (total, de 25 a 23) y SCRUM-1233 de 3 a 1 (total, de 10 a 8).
+Lo autorizó el orquestador el 24-dic-2026, no Luis.
 
-**Lo que queda, sin tocar.** Rectificar y anular también enseñan el error crudo: van al orquestador.
+**Lo que queda, sin tocar.** Medido con el servidor simulado. Anular: con un 500 enseña «internal_error»; sin red, «Failed to
+fetch». Rectificar: con un 500, «Error emitiendo la rectificativa.»; sin red, «Failed to fetch». El orquestador pedirá la frase a Luis.
 
 | aceptación | dónde se ve |
 |---|---|
