@@ -112,7 +112,7 @@ function tareasCon(funcion) {
 }
 /** La de las propuestas y la de la puerta (una sola tarea antes de SCRUM-2135, dos después). */
 const TAREAS = [...new Map([
-  ...tareasCon(/runMaintenanceProposals|pasadaDeMantenimiento/), ...tareasCon(/avisarSiEntroClienteReal/),
+  ...tareasCon(/runMaintenanceProposals/), ...tareasCon(/avisarSiEntroClienteReal/),
 ].map((t) => [String(t.correr), t])).values()];
 
 /** Corre esas tareas `dias` días seguidos con el reloj fingido. Devuelve lo que salió por WhatsApp, con su hora. */

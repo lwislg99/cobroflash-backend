@@ -6,13 +6,11 @@
 // SCRUM-2133). Va aparte de `maintenance.service.ts` porque `invoiceReminder.service.ts` ya importa de él.
 import { prisma } from '../../../core/db/prisma';
 import { leTocaAhora } from '../../billing/domain/invoiceReminder.service';
-import { runMaintenanceProposals } from './maintenance.service';
 
-export async function pasadaDeMantenimiento(ahora: Date = new Date()): ReturnType<typeof runMaintenanceProposals> {
+/** Los ids de los negocios a los que les toca su pasada de mantenimientos en este instante. */
+export async function negociosEnSuPasada(ahora: Date): Promise<number[]> {
   // A quién le toca se resuelve ANTES de pedir los planes: filtrarlos después del `take` dejaría que un lote lleno de
   // negocios a los que no les toca tapara siempre a los demás.
   const negocios = await prisma.merchant.findMany({ select: { id: true, timezone: true, country: true } });
-  const lesToca = negocios.filter((m) => leTocaAhora(m, ahora)).map((m) => m.id);
-  if (!lesToca.length) return { due: 0, proposed: 0, skipped: [] };
-  return runMaintenanceProposals(ahora, {}, lesToca);
+  return negocios.filter((m) => leTocaAhora(m, ahora)).map((m) => m.id);
 }

@@ -18,7 +18,7 @@ negocio. Hora LOCAL de la pasada:
 
 - `core/cron/cron.ts`: el job de mantenimientos pasa cada hora. `avisarSiEntroClienteReal` (SCRUM-390) iba dentro y sale
   a su propio job, a las 10:00: sigue siendo una vez al día.
-- `pasadaDeMantenimiento.ts` (nuevo): decide a qué negocios les toca y corre el ciclo solo para ellos. La regla es
+- `pasadaDeMantenimiento.ts` (nuevo): `negociosEnSuPasada` dice a qué negocios les toca, y el cron corre el ciclo solo para ellos. La regla es
   `leTocaAhora`, de `invoiceReminder.service.ts` (SCRUM-2133), que ahora se exporta; no hay copia.
 - `maintenance.service.ts`: `runMaintenanceProposals` y `seleccionarLotes` aceptan `soloDe`. Va en la consulta, antes del
   tope de 50, para que un negocio con muchos planes no tape a los demás. Sin `soloDe` hacen lo de siempre.
@@ -46,3 +46,8 @@ pide el ticket.
 Mutaciones: catálogo → `tests/scrum2135-mantenimiento-en-franja.test.mjs`
 
 A9: comprobación → `tests/scrum2135-mantenimiento-en-franja.test.mjs`
+
+## Arreglo tras el rojo de GitHub (#3938)
+
+`scrum568` cayó: el cron ya no llamaba a `runMaintenanceProposals`, sino a una función intermedia, y esa llamada es el ancla de una
+promesa publicada. Se cambia el código y no la prueba: el cron vuelve a llamarla, y la pieza nueva solo devuelve los negocios.

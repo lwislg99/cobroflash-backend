@@ -3,7 +3,8 @@ import { sendPendingReminders }         from '../../modules/quotes/domain/remind
 import { sendInvoicePaymentReminders }  from '../../modules/billing/domain/invoiceReminder.service';
 import { sendWeeklyDigests }            from '../../modules/messaging/domain/weeklyDigest.service';
 import { runLifecycleEmails }           from '../../modules/messaging/domain/lifecycle.service';
-import { pasadaDeMantenimiento }        from '../../modules/maintenance/domain/pasadaDeMantenimiento';
+import { runMaintenanceProposals }      from '../../modules/maintenance/domain/maintenance.service';
+import { negociosEnSuPasada }           from '../../modules/maintenance/domain/pasadaDeMantenimiento';
 import { avisarSiEntroClienteReal }    from '../../modules/system/domain/avisoPuerta.service'; // SCRUM-390
 import { expireQuotes }                 from '../../modules/quotes/domain/expire.service';
 import { barrerSellosAlbaran, resumenDelBarrido } from '../../modules/jobs/domain/albaranBarrido';
@@ -85,14 +86,15 @@ export function startCronJobs(): ParteDeProgramacion {
   }));
 
   // Mantenimientos vencidos → propuesta AL PRO (MANT-1; tras flag por merchant, anti-spam literal de la spec dentro del
-  // servicio). Cada hora desde SCRUM-2135: el servicio decide a qué negocios les toca su pasada del día.
+  // servicio). Cada hora desde SCRUM-2135: `negociosEnSuPasada` dice a quién le toca su pasada del día.
   programar('mantenimientos (cada hora; a cada negocio, una pasada al día)', cron.schedule('0 * * * *', async () => {
     console.log('[cron] Ejecutando propuestas de mantenimiento…');
     try {
-      const r = await pasadaDeMantenimiento();
+      const ahora = new Date();
+      const r = await runMaintenanceProposals(ahora, {}, await negociosEnSuPasada(ahora));
       if (r.due) console.log(`[cron] mantenimientos: ${r.proposed}/${r.due} propuestos${r.skipped.length ? ` · skips: ${r.skipped.join('; ')}` : ''}`);
     } catch (err: any) {
-      console.error('[cron] Error en pasadaDeMantenimiento:', err?.message);
+      console.error('[cron] Error en runMaintenanceProposals:', err?.message);
     }
   }));
 

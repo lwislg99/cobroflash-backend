@@ -102,7 +102,7 @@ export function suggestMaintenance(
 
 // Horas tranquilas (anti-spam de la spec): el ciclo solo propone entre 9 y 21h
 // HORA DEL COMERCIO (máster, J6: «automatismos 09:00-21:00 hora del merchant»). A qué hora le toca
-// a cada comercio lo decide `pasadaDeMantenimiento` (SCRUM-2135); esto protege ejecuciones manuales.
+// a cada comercio lo decide `negociosEnSuPasada` (SCRUM-2135); esto protege ejecuciones manuales.
 // SCRUM-1622: decía `Europe/Madrid` a mano. La zona se resuelve con `zonaDeLaFranja` (SCRUM-2051: la de J6; ES sin zona → Europe/Madrid); sin ella
 // se rechaza, porque `Intl` sin `timeZone` cae al reloj del PROCESO.
 export function isQuietHours(now: Date, zona: string): boolean {
