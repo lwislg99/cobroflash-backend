@@ -32,31 +32,6 @@ decisión se toma en el ticket.
 | Pendiente, vencida y pagada siguen igual | los dos CONTROL del mismo fichero |
 | La pantalla no ofrece esas acciones en una anulada | NO HECHO aquí → S2, `scrum-2190b-anulada-sin-acciones-en-el-trabajo` |
 | Pruebas que fallan antes del arreglo | 3 de 6 en rojo antes del arreglo |
-
-## SCRUM-2190c — Una original rectificada por el importe entero no se debe
-
-**Puesto:** S1 · **Rama:** `scrum-2190c-bloque-dinero` · 24-dic-2026
-**Medido contra:** `origin/main` = `3a0520fd146e920a5abd1de84b3e79880fa1bdcb` · 2026-12-24T03:01:03Z
-A9: sin fallo que generalice — la consulta de lo pendiente miraba solo el estado, y rectificar no lo cambia.
-Mutaciones: catálogo → `tests/scrum2190c-rectificada-entera-no-se-debe.test.mjs`
-
-Decidido por el orquestador (24-dic, delegación de SCRUM-1656 c.21978). **«Entera»** es una R1 pagada, del mismo
-negocio, por el total de la original en negativo, o por el de su propio desglose negado (SCRUM-1763: 15,13 → −15,12).
-
-| Original de 121 € sin cobrar | Antes | Con R1 entera | Con R1 parcial (−40) |
-|---|---|---|---|
-| Pendiente en Inicio, ficha, resumen semanal e informe | 121 | 0 | 121, como antes |
-| Globo del operario y lista de Facturas «pendientes» | sale | no sale | sale, como antes |
-| Lista de Facturas «todas» | sale | sale | sale |
-| Recordatorio automático (7 y 14 días) | sale | no sale | sale, como antes |
-| Recordar a mano | WhatsApp | 409 `invoice_rectified`, sin WhatsApp | WhatsApp, como antes |
-
-La factura no se toca: conserva su estado. YaQu no emite rectificativas parciales; su única ruta va por el total.
-
-**Lo cobrado** (commit aparte). La R1 nace pagada y en negativo, así que ya restaba 121 € de lo cobrado aunque la
-original no se hubiera cobrado. Ahora no resta mientras su original siga sin cobrar; cobrada, antes o después de la R1,
-resta como siempre. Vale para Inicio, ficha del cliente, resumen semanal e informes. Parcial: igual que antes.
-Exportaciones, libros, métricas de equipo y emisión: sin tocar. Prueba: `tests/scrum2190c-la-r1-no-resta-lo-no-cobrado.test.mjs`.
 # SCRUM-2190 · Una factura anulada no se cobra ni se recuerda
 
 ## SCRUM-2190b · S2 · mitad de pantalla · rama `scrum-2190b-anulada-sin-acciones-en-el-trabajo`
@@ -96,3 +71,43 @@ Con una factura anulada de más de 7 días, el botón principal del trabajo era 
 | Pendiente, vencida y pagada siguen igual | `tests/scrum2190b-anulada-no-se-cobra-ni-se-recuerda.test.mjs`, caso ④ |
 | La pantalla no ofrece esas acciones en una anulada | el mismo, casos ① y ② |
 | Pruebas que fallan antes del arreglo | casos ① y ②, en rojo sin el arreglo |
+
+## SCRUM-2190c — Una original rectificada por el importe entero no se debe
+
+**Puesto:** S1 · **Rama:** `scrum-2190c-bloque-dinero` · 24-dic-2026
+**Medido contra:** `origin/main` = `3a0520fd146e920a5abd1de84b3e79880fa1bdcb` · 2026-12-24T03:01:03Z
+A9: sin fallo que generalice — la consulta de lo pendiente miraba solo el estado, y rectificar no lo cambia.
+Mutaciones: catálogo → `tests/scrum2190c-rectificada-entera-no-se-debe.test.mjs`
+
+Decidido por el orquestador (24-dic, delegación de SCRUM-1656 c.21978). **«Entera»** es una R1 pagada, del mismo
+negocio, por el total de la original en negativo, o por el de su propio desglose negado (SCRUM-1763: 15,13 → −15,12).
+
+| Original de 121 € sin cobrar | Antes | Con R1 entera | Con R1 parcial (−40) |
+|---|---|---|---|
+| Pendiente en Inicio, ficha, resumen semanal e informe | 121 | 0 | 121, como antes |
+| Globo del operario y lista de Facturas «pendientes» | sale | no sale | sale, como antes |
+| Lista de Facturas «todas» | sale | sale | sale |
+| Recordatorio automático (7 y 14 días) | sale | no sale | sale, como antes |
+| Recordar a mano | WhatsApp | 409 `invoice_rectified`, sin WhatsApp | WhatsApp, como antes |
+
+La factura no se toca: conserva su estado. YaQu no emite rectificativas parciales; su única ruta va por el total.
+
+**Lo cobrado** (commit aparte). La R1 nace pagada y en negativo, así que ya restaba 121 € de lo cobrado aunque la
+original no se hubiera cobrado. Ahora no resta mientras su original siga sin cobrar; cobrada, antes o después de la R1,
+resta como siempre. Vale para Inicio, ficha del cliente, resumen semanal e informes. Parcial: igual que antes.
+Exportaciones, libros, métricas de equipo y emisión: sin tocar. Prueba: `tests/scrum2190c-la-r1-no-resta-lo-no-cobrado.test.mjs`.
+
+**Qué lee la persona** si pulsa «Recordar pago» en una de éstas: «Error al enviar el recordatorio.» en la factura y en la
+fila del trabajo, o «No se pudo completar la acción» en el botón principal del trabajo. Son los avisos que ya había, los
+mismos que con una anulada; el código no se enseña. Ningún texto nuevo.
+
+**Para S3:** en +qa no hay ninguna R1 por el importe entero y no se emite para probar. Se mira en yaqu.app que Inicio,
+una ficha de cliente e Informes dan las mismas cifras que antes, y que la lista «pendientes» no cambia. El caso con R1 se
+simula en el navegador o vale por las pruebas.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Con R1 entera: ni pendiente, ni en la lista «pendientes», ni se recuerda | `tests/scrum2190c-rectificada-entera-no-se-debe.test.mjs` |
+| R1 parcial, de otro negocio o sin pagar: como antes | el mismo y `tests/scrum2190c-la-r1-no-resta-lo-no-cobrado.test.mjs` |
+| La R1 no resta de lo cobrado mientras su original siga sin cobrar | el segundo |
+| Reenviar por WhatsApp y página de pago de una rectificada | NO HECHO aquí → SCRUM-2190d |

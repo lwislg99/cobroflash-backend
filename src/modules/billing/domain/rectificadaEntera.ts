@@ -13,7 +13,7 @@ type Fila = { total: unknown; lines?: unknown };
 const centimos = (v: unknown): number => Math.round(Number(v) * 100);
 
 /** ¿La R1 se lleva el importe entero de su original? */
-export function esPorElImporteEntero(original: Fila, r1: Fila): boolean {
+function esPorElImporteEntero(original: Fila, r1: Fila): boolean {
   const deLaR1 = centimos(r1.total);
   const total = centimos(original.total);
   if (!Number.isFinite(deLaR1) || !Number.isFinite(total) || total <= 0) return false;
