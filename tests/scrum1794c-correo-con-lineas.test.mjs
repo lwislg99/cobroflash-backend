@@ -142,6 +142,7 @@ test('SCRUM-1794c · ① el correo de una factura con 3 líneas lleva la tabla y
     'Desplazamiento', '1', '15,00\u00a0€',
     'Base imponible', '165,00\u00a0€',
     'IVA (21%)', '34,65\u00a0€',
+    'Total', '199,65\u00a0€', // SCRUM-1794d: la única que la página de pago no lleva
   ]);
   assert.equal(c.subject, 'Tu factura F260001');
   assert.equal(c.attachments.length, 1, 'el PDF sigue viajando adjunto');
