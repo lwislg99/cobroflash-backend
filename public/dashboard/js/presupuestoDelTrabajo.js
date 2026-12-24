@@ -27,7 +27,8 @@ const TEXTOS_PRESUPUESTO_DEL_TRABAJO = Object.freeze({
   todos: 'Todos',                                                           // R6
   motivo: {
     sin_firmar: () => 'Sin firmar',                                         // R7
-    facturado: (n) => `Facturado en ${n}`,                                  // R8
+    // R8 · «(anulada)»: SCRUM-1233u, solo si el servidor dice que lo está (SCRUM-1233 comentario 24821).
+    facturado: (n, anulada) => (anulada === true ? `Facturado en ${n} (anulada)` : `Facturado en ${n}`),
     en_albaran: (n) => `En el albarán ${n}`,                                // R9
     sin_precio: () => 'Sin precios',                                        // R10
     otro_cliente: () => 'Otro cliente',                                     // R11
@@ -114,8 +115,7 @@ function motivoDelPresupuestoFuera(p) {
   const T = TEXTOS_PRESUPUESTO_DEL_TRABAJO.motivo;
   const TF = TEXTOS_FACTURA_DEL_TRABAJO;
   const numero = p.documento && p.documento.numero;
-  // SCRUM-1233u · `anulada` solo viaja cuando lo está; sin el campo, la frase de siempre.
-  if (p.motivo === 'facturado' && numero) return p.documento.anulada === true ? `Facturado en ${numero} (anulada)` : T.facturado(numero);
+  if (p.motivo === 'facturado' && numero) return T.facturado(numero, p.documento.anulada);
   if (p.motivo === 'otro_cliente' || p.motivo === 'sin_precio') return T[p.motivo]();
   return Object.prototype.hasOwnProperty.call(TF.presupuestoFuera, p.motivo || '') ? TF.presupuestoFuera[p.motivo] : TF.presupuestoFueraSinMotivo;
 }
@@ -375,7 +375,7 @@ async function renderPresupuestoDelTrabajo(container, trabajo, o) {
         fila.dataset.motivo = p.motivo || '';
         const hacer = T.motivo[p.motivo];
         const doc = p.documento || null;
-        const rotuloMotivo = hacer ? hacer(doc ? doc.numero : '') : '';
+        const rotuloMotivo = hacer ? hacer(doc ? doc.numero : '', doc && doc.anulada) : '';
         // Con documento, el motivo ES el enlace a él («Facturado en F-…», «En el albarán A-…»).
         let motivo;
         if (doc && doc.tipo === 'factura') {

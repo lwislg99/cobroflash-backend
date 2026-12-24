@@ -30,10 +30,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "motivo = enlace(rotulo, () => irA('invoice-detail', { invoiceId: doc.id }), ['data-abre-factura', String(doc.id)]);\n    } else {\n      motivo = document.createElement('span');\n      motivo.className = 'presupuesto-trabajo__motivo';\n      motivo.textContent = rotulo;",
     a: "motivo = document.createElement('span'); motivo.textContent = rotulo;\n    } else {\n      motivo = document.createElement('span');\n      motivo.className = 'presupuesto-trabajo__motivo';\n      motivo.textContent = rotulo;",
     cae: 'SCRUM-1233t · «Facturado en F-…» lleva a esa factura' },
-  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js', de: 'p.documento.anulada === true ? ', a: 'false ? ',
+  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js', de: 'T.facturado(numero, p.documento.anulada)', a: 'T.facturado(numero)',
     cae: 'SCRUM-1233t · 🔴 con la factura anulada lo dice, y sigue llevando a ella' },
-  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js', de: 'p.documento.anulada === true ? ', a: 'p.documento.anulada !== false ? ',
+  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js', de: '(anulada === true ? ', a: '(anulada !== false ? ',
     cae: 'SCRUM-1233t · «Facturado en F-…» lleva a esa factura' },
+  { fichero: 'public/dashboard/js/presupuestoDelTrabajo.js', de: "hacer(doc ? doc.numero : '', doc && doc.anulada)", a: "hacer(doc ? doc.numero : '')",
+    cae: 'SCRUM-1233t · 🔴 el parte facturado en una anulada dice lo mismo, en las dos pantallas' },
 ];
 const texto = (n) => String((n && n.textContent) || '').trim();
 const esperar = async (veces = 20) => { for (let i = 0; i < veces; i++) await new Promise((r) => setTimeout(r, 0)); };
@@ -64,7 +66,7 @@ const FACTURABLE = (presupuesto) => ({
   ...(presupuesto ? { presupuesto } : {}),
 });
 
-async function montar(presupuesto, { modo = 'factura', soloEso = false } = {}) {
+async function montar(presupuesto, { modo = 'factura', soloEso = false, partes = null } = {}) {
   const red = {
     navigator: { userAgent: 'banco', language: 'es-ES', onLine: true, serviceWorker: { register: async () => ({}) } },
     fetch: async (url) => {
@@ -84,7 +86,7 @@ async function montar(presupuesto, { modo = 'factura', soloEso = false } = {}) {
   const llamadas = [];
   banco.ctx.apiRequest = async (u, opts = {}) => {
     llamadas.push({ u, metodo: opts.method || 'GET', cuerpo: opts.body ? JSON.parse(opts.body) : null });
-    if (/\/admin\/jobs\/7\/facturable$/.test(u)) return structuredClone({ ...FACTURABLE(presupuesto), ...(soloEso ? { partes: [], gastos: [] } : {}) });
+    if (/\/admin\/jobs\/7\/facturable$/.test(u)) return structuredClone({ ...FACTURABLE(presupuesto), ...(soloEso ? { partes: [], gastos: [] } : {}), ...(partes ? { partes } : {}) });
     if (/\/admin\/jobs\/7\/facturar$/.test(u)) return { ok: true, factura: { id: 900, number: 'F-2026-0900', total: '1452.00', currency: 'EUR' } };
     if (/\/admin\/customers/.test(u)) return [{ id: 3, name: 'Sr. Ruiz' }];
     if (/\/admin\/team/.test(u)) return [];
@@ -192,6 +194,20 @@ test('SCRUM-1233t · 🔴 con la factura anulada lo dice, y sigue llevando a ell
   assert.ok(enlace, '🔴 no es un enlace');
   enlace.click();
   assert.deepEqual(structuredClone(m.visitas), [['invoice-detail', { invoiceId: 5 }]]);
+});
+
+test('SCRUM-1233t · 🔴 el parte facturado en una anulada dice lo mismo, en las dos pantallas', async () => {
+  const parte = (documento) => [{ id: 9, numero: 'PT-2026-019', fecha: '2026-12-03T08:00:00Z', nLineas: 1, seleccionable: false, motivo: 'facturado', documento,
+    lineas: [L('Sellado', 1, 40, 0.21)], base: 40, total: 48.4, ivaPorTipo: [{ tipo: 21, base: 40, cuota: 8.4 }] }];
+  for (const modo of ['factura', 'presupuesto']) {
+    for (const [documento, frase] of [[{ ...FACTURA, anulada: true }, 'Facturado en F-2026-0007 (anulada)'], [FACTURA, 'Facturado en F-2026-0007']]) {
+      const m = await montar(null, { modo, partes: parte(documento) });
+      const enlaces = todos(m.seleccion).filter((n) => n.tagName === 'BUTTON' && texto(n).startsWith('Facturado en'));
+      assert.deepEqual(enlaces.map(texto), [frase], modo);
+      enlaces[0].click();
+      assert.deepEqual(structuredClone(m.visitas), [['invoice-detail', { invoiceId: 5 }]], modo);
+    }
+  }
 });
 
 test('SCRUM-1233t · 🔴 un motivo vacío o desconocido dice la frase general, nunca el código', async () => {

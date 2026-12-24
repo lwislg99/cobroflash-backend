@@ -720,7 +720,8 @@ no cambian: la prueba compara el envío entero con y sin la fila. Textos: `docs/
 entera y la declaración sobraba. Se borra solo esa entrada, autorizado por el orquestador por delegación (SCRUM-1656 c.21978).
 
 **La factura anulada.** Con `presupuesto.documento.anulada: true` dice «Facturado en F-2026-0007 (anulada)» y sigue llevando a ella; sin
-el campo, la frase de siempre. El campo lo manda la 1233u, de la S1: suben las dos juntas, con la autorización de Luis, porque esta
+el campo, la frase de siempre. La fila de cada PARTE dice lo mismo, en la factura y en el presupuesto del trabajo: la frase sale de un
+solo sitio (`motivo.facturado`). Los gastos no cambian: `facturadoEn` no trae el campo. Lo manda la 1233u, de la S1: suben las dos juntas, con la autorización de Luis, porque esta
 pantalla emite facturas.
 
 | aceptación | dónde se ve |

@@ -21,7 +21,8 @@ facturar por ahí. Fuente: `TEXTOS_FACTURA_DEL_TRABAJO` en `public/dashboard/js/
 
 > Facturado en {número} (anulada)
 
-El último sale solo cuando el servidor dice que esa factura está anulada (`documento.anulada`, SCRUM-1233u).
+El último sale solo cuando el servidor dice que esa factura está anulada (`documento.anulada`, SCRUM-1233u), en la fila
+del presupuesto y en la de cada parte.
 
 ## Los que ya existían, sin cambiar una letra
 
