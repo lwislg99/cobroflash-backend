@@ -286,3 +286,26 @@ Medido con `banco-local-sin-estilos.mjs`, que ahora monta Informes entero, con e
 `scrum1773`: 396 → 351. Faltan dos entregas: «Cómo te pagan», WhatsApp y plataforma; embudo, servicios y empleados.
 
 Mutaciones: catálogo → tests/scrum1637l-informes-sin-estilos-en-linea.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637m (2 y 3 de 3) · Informes, sin ningún estilo en línea
+
+**Medido contra:** `origin/main` = `70e6e4874e13a2308ff7d7906c699c71b879bd4c` · 2026-12-24T15:34:52Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637m-informes-resto-sin-estilos.test.mjs`
+
+Los 116 `style="…"` que quedaban en `reportsView.js` pasan a clases `.inf-*`, con los mismos valores. El ancho de las barras y el color de
+cada tramo los pone `ponBarras`. No cambia nada en pantalla.
+
+Medido con `banco-local-sin-estilos.mjs`, Informes entero, con el borrador del 111 y el 115: 7 estados a 390, 768 y 1280
+(`medida-1637m-390-768-1280.json`), 21 pasadas, 0 píxeles y 0 estilos distintos, 0 ciegas. Avisos de la política en `reportsView.js`: de 196
+con datos a 0. Control sembrado con tres cambios (`control-1637m-sembrado-1280.json`): 5 de 7 dan diferencias.
+
+En la primera pasada el banco cazó un aviso perdido: la regla que esconde las `.alert` sin color se llevaba «Aún no hay suficientes envíos
+para calcular esto». La clase nueva lleva el id de la vista para ganarle.
+
+`scrum1636b`: con el visto bueno del orquestador (24-dic-2026), las líneas 27 y 28 (`de:` y `a:` de una mutación) buscan ahora
+`class="inf-fuerte"` en vez del estilo. Ni aserciones ni cifras. Vuelta a ver en rojo: aplicada, cae «SCRUM-1636 ① · Informes».
+
+`scrum1773`: 351 → 235. `reportsView.js` sale de la tabla.
+
+Mutaciones: catálogo → tests/scrum1637m-informes-resto-sin-estilos.test.mjs
