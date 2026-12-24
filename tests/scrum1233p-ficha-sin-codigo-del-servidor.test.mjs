@@ -2,7 +2,7 @@
 //
 // Tres avisos de la ficha del presupuesto pintaban `data.error` —`internal_error`, `already_rejected`— cuando el
 // servidor contestaba un fallo SIN frase: enviar por WhatsApp, marcar una factura como pagada y aceptar o rechazar.
-// Ahora lo decide `mensajeParaPersona` (api.js) con el respaldo que cada sitio ya pintaba. Ni un texto nuevo.
+// Ahora lo decide `mensajeParaPersona` (api.js) y sin frase dice «inténtalo de nuevo», como ya hacían esos botones sin red.
 //
 // Se pulsa de verdad en el banco de vistas y se lee lo que queda en pantalla. 1233o cubre la otra mitad (sin red).
 import test from 'node:test';
@@ -16,11 +16,11 @@ const CODIGO = 'codigo_interno_de_prueba';
 const FRASE = 'Frase del servidor para una persona.';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "('No se pudo enviar: ' + mensajeParaPersona({ data }, 'desconocido'))", a: "('No se pudo enviar: ' + (data.error || 'desconocido'))",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'))", a: "('No se pudo enviar: ' + (data.error || 'desconocido'))",
     cae: 'SCRUM-1233p · 🔴 un fallo sin frase no enseña el código del servidor' },
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'desconocido')", a: "'Error marcando como pagada: ' + (data.message || data.error || 'desconocido')",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo')", a: "'Error marcando como pagada: ' + (data.message || data.error || 'desconocido')",
     cae: 'SCRUM-1233p · 🔴 un fallo sin frase no enseña el código del servidor' },
-  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "'rechazar'}: ` + mensajeParaPersona({ data }, 'desconocido')", a: "'rechazar'}: ` + (data.error || 'desconocido')",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "'rechazar'}: ` + mensajeParaPersona({ data }, 'inténtalo de nuevo')", a: "'rechazar'}: ` + (data.error || 'desconocido')",
     cae: 'SCRUM-1233p · 🔴 un fallo sin frase no enseña el código del servidor' },
 ];
 
@@ -68,7 +68,7 @@ const CASOS = [
 test('SCRUM-1233p · 🔴 un fallo sin frase no enseña el código del servidor', async () => {
   for (const [estado, facturas, botones, arranque] of CASOS) {
     const texto = await pulsar(estado, facturas, botones, { error: CODIGO });
-    assert.ok(texto.includes(arranque + 'desconocido'), `🔴 «${botones[0]}»: no se lee «${arranque}desconocido». Se lee: ${texto}`);
+    assert.ok(texto.includes(arranque + 'inténtalo de nuevo'), `🔴 «${botones[0]}»: no se lee «${arranque}inténtalo de nuevo». Se lee: ${texto}`);
     assert.ok(!texto.includes(CODIGO), `🔴 «${botones[0]}» enseña el código del servidor`);
   }
 });

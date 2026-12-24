@@ -594,14 +594,15 @@ Mutaciones: catálogo → `tests/scrum1233p-ficha-sin-codigo-del-servidor.test.m
 **Qué pasaba.** Si el servidor fallaba sin mandar una frase, «No se pudo enviar: …», «Error marcando como pagada: …» y
 «No se pudo aceptar/rechazar: …» acababan en su código (`internal_error`, `already_rejected`).
 
-**Qué cambia.** Los tres pasan por `mensajeParaPersona`, con el respaldo que ya pintaba cada uno («desconocido»). **Ni un
-texto nuevo.** Las frases propias de WhatsApp (sin teléfono, formato, pendiente de aprobar) siguen igual, y las peticiones
+**Qué cambia.** Los tres pasan por `mensajeParaPersona`. Sin frase del servidor dicen «inténtalo de nuevo», lo que ya decían
+esos botones sin red, y no «desconocido» (firmado por el orquestador por delegación, 24-dic-2026). Las frases propias de WhatsApp (sin teléfono, formato, pendiente de aprobar) siguen igual, y las peticiones
 son las mismas. Si algún día el servidor manda frase al enviar o al decidir, ahora se lee; antes se perdía.
 
 **Ancla movida.** El mutante de `scrum1832` que pierde la frase del servidor busca ahora el texto nuevo; se ha corrido y sigue
 tumbando «la fecha rechazada». Lo que exige esa prueba no cambia.
 
-**Lo que queda, sin tocar.** «Error generando factura: …» también cae en `data.error` cuando no hay frase. No estaba en el encargo.
+**Lo que queda, sin tocar.** «Error generando factura: …» también cae en `data.error` cuando no hay frase. Esa pantalla llama a
+emitir: pendiente de una frase de Luis.
 
 | aceptación | dónde se ve |
 |---|---|
