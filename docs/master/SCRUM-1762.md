@@ -333,3 +333,26 @@ el verde del botón pequeño de la casa (blanco sobre verde oscuro, 5,48:1; ante
 Los dos `style.cssText` pasan a `styles.css`: el techo de `scrum713c` baja de 305 a 303. Bajarlo lo endurece: lo autoriza el orquestador.
 
 Mutaciones: catálogo → tests/scrum1762t-aviso-de-version-nueva.test.mjs
+
+## 24-dic-2026 · SCRUM-1762v · «Verla» abre la foto recién elegida, y el cliente del presupuesto se lee entero
+
+**Medido contra:** `origin/main` = `22365e8e799a92a8f0d44403c2f151da639db814` · 2026-12-24T19:26:50Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762v-ver-foto-y-nombre-largo.test.mjs`
+
+**Gasto nuevo.** Con una foto recién elegida, «Verla» no hacía nada: pedía abrir un `data:` como página, y los navegadores no lo hacen.
+Ahora abre el visor de las fotos del parte, encima del gasto. Se cierra con ✕, Esc o «atrás», y el gasto a medio escribir sigue ahí. La
+foto ya guardada se abre como siempre, en otra pestaña. Si el navegador no sabe pintar lo elegido (un HEIC en Chrome, un PDF), no hay
+miniatura y tampoco queda «Verla». En el visor, una foto sin fecha ni texto ya no lleva un guion suelto.
+
+Ninguna otra pantalla abre un `data:` como página: las demás abren una dirección del servidor.
+
+**Ficha del presupuesto.** El nombre, el teléfono y el correo largos parten en renglones, y también lo de «Decisión».
+
+| medido en navegador: cuánto se salía el texto del hueco, antes → después | 390 | 768 | 1280 |
+|---|---|---|---|
+| nombre de una sola palabra, 104 letras | 491 px → 0 | 113 px, encima de «Decisión» → 0 | encima de «Decisión» → 0 |
+| correo de 94 letras | 404 px → 0 | 26 px → 0 | encima de «Decisión» → 0 |
+| teléfono con varios números | 176 px → 0 | 0 → 0 | 0 → 0 |
+
+Mutaciones: catálogo → tests/scrum1762v-ver-foto-y-nombre-largo.test.mjs
