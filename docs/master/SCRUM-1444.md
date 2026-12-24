@@ -345,3 +345,24 @@ no se ha probado: no se ha enviado nada.
 (`quotesAdmin.routes.ts`) también usan `quoteNumber ?? id`.
 
 **No hecho:** no se ha visto en yaqu.app.
+
+## SCRUM-1444h — El primer envío del presupuesto, sus apuntes y la cita llevan la revisión
+
+**Medido contra:** `origin/main` = `4e75e983f5a0962e726a8eb0d11cb23db4a63082` · 2026-12-24T07:33:16Z (hora de GitHub).
+
+A9: sin fallo que generalice — son los sitios que la 1444g dejó anotados, con la misma regla del número.
+
+Mutaciones: catálogo → `tests/scrum1444h-numero-con-revision-en-el-primer-envio.test.mjs`
+
+| sitio | revisión 1 del 12, antes | ahora |
+|---|---|---|
+| Primer WhatsApp al cliente: texto, botón y plantilla | 12 | 12.1 |
+| Apunte «enviado por WhatsApp» en la ficha | #12 | #12.1 |
+| Apunte «enviado por email» en la ficha | #12 | #12.1 |
+| Título de la cita del calendario del trabajo | #12 | #12.1 |
+
+**Sin revisión no cambia nada:** la prueba compara el envío entero, byte a byte, con un literal que se comprobó en verde
+sobre el código anterior. También sin número, que sigue saliendo con el id de siempre. Sube en el mismo PR que la 1444g:
+por separado, el cliente leería «12» en un mensaje y «12.1» en el otro.
+
+**No hecho:** la ficha del Trabajo es de la S2 (1444i). No se ha enviado nada ni se ha visto en yaqu.app.
