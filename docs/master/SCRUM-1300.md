@@ -175,3 +175,20 @@ porque #2552 ya se había mergeado mientras tanto. Era verdad, y el guion acert�
 ### Con esto, el recuento de arriba
 La pieza 8 pasa a **HECHA como script, sin rutina**. Nadie la corre sola todavía: correrla en cada turno
 (o desde el latido) es decisión del orquestador. Queda **sin hacer** la 7.
+
+## SCRUM-1300d · Las dos líneas que faltaban por escribir (24-dic-2026, ayudante del orquestador)
+
+**Medido contra:** `origin/main` = `0695d9ccf21c7857b1563c1866c7150376898d0a` · 2026-12-24T18:27:07Z (`gh api -i zen`)
+
+A9: sin fallo que generalice — eran dos frases que faltaban por escribir, no un defecto.
+
+| qué faltaba (tramo 1300b) | dónde se ve |
+|---|---|
+| cabo 1: la auditoría de cierres no tenía cadencia escrita | `docs/equipo/auditoria-de-cierres.md`, «Cómo se corre»: al cerrar cada versión, y como mucho cada 15 días; la lanza el orquestador con un ayudante de solo lectura |
+| pieza 7: «leer mucho para concluir poco» no estaba en las normas | `docs/equipo/00-normas-comunes.md`, A25, en la línea de los subagentes |
+
+La pieza 7 ya tiene además sus agentes definidos en `.claude/agents/`; lo que faltaba era la frase. Buscada antes:
+sólo la decía, con otras palabras, `.claude/skills/contexto-y-atascos/SKILL.md`, que remite a la A25.
+
+**Límite.** Son dos frases: ningún guard comprueba que la auditoría se lance cada 15 días. Cambio sólo de
+documentos: sin código y sin prueba nueva.
