@@ -738,3 +738,18 @@ Dos no decían lo que pasa; firma en SCRUM-1215 comentario 24737:
 
 Rojo primero: el caso de «menos de 1 día» cae sin el arreglo; el de 1 y 12 días, verde. El mutante lo tumba.
 Quedan del ticket: libro registro (7), códigos QR de Ajustes (6), la cabecera y las dos etiquetas de `paidViaEtiquetas.js`.
+
+# SCRUM-1215n · el QR solo ofrece «Color de marca» si el negocio tiene color
+
+**Medido contra:** `origin/main` = `acbf2a46015f7a44bbe95d290a82937867ffc995` · 2026-12-24T05:58:46Z
+A9: comprobación → `tests/scrum1215n-color-de-marca-del-qr.test.mjs`
+**Skill UI:** cargada
+Mutaciones: catálogo → `tests/scrum1215n-color-de-marca-del-qr.test.mjs`
+
+Sin color configurado, el servidor pinta el QR en negro (`qrPagina.service.ts:108`) y la pantalla ofrecía «Color de marca»
+igual: salía negro sin decirlo. La tarjeta ya recibe `brandColor` de `/admin/merchant`, así que no hace falta `src/`.
+
+- Sin color, el selector solo ofrece «Negro». Con color, los dos. Sin textos nuevos.
+- El color se guarda en otra tarjeta de la misma pantalla: al guardarlo o quitarlo, el selector cambia sin recargar.
+- Rojo primero: 2 de 3 caen sin el arreglo; «con color» era el control, verde. Tres mutantes, tres muertos.
+- Fotos a 390 y 1280 con el panel real y datos inventados, en local. **Falta** verlo en yaqu.app: S3, al servirse.
