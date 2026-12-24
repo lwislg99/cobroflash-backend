@@ -399,6 +399,19 @@ export const CONTRATOS = Object.freeze([
       ivaSoportado: { porTipo: [], totalBaseDeducible: 0, totalCuotaDeducible: 0, noDeducible: { count: 0, importe: 0 }, sinClasificar: { count: 0, importe: 0 } },
       diferencia: 173.55, retenciones: { disponible: false, motivo: 'sin_datos' }, borradorParaAsesor: true, from: '2026-10-01', to: '2026-12-31',
       facturasSinDesglose: { count: 0, importe: 0 }, invoiceCount: 1, expenseCount: 0, gastosNoDeducibleDeclarados: 0, avisosLibroRecibidas: [] }) },
+  // SCRUM-1721 · la forma, sacada de `construirBorradorRetenciones` con un gasto de 100 € retenido al 15 %.
+  { ruta: /^\/admin\/retenciones$/, ejemplo: '/admin/retenciones', forma: 'objeto',
+    claves: ['año', 'trimestre', 'desde', 'hasta', 'moneda', 'modelo111', 'modelo115', 'sinClasificar', 'miradas', 'sinRetencion',
+      'sinDatoDeRetencion', 'motivosParaNoFiarse', 'avisoObligatorio', 'hayRetencionAnotadaEnElAño'],
+    fuente: 'src/modules/fiscal/retenciones/retenciones.routes.ts', get: '/',
+    dato: () => ({ año: 2026, trimestre: 4, desde: '2026-09-30T22:00:00.000Z', hasta: '2026-12-31T22:59:59.999Z', moneda: 'EUR',
+      modelo111: { fuente: 'Orden EHA/586/2011, Anexo I, pág. 1',
+        actividadesEconomicasDinerarias: { perceptores: { casilla: '07', valor: 1 }, importe: { casilla: '08', valor: 100 }, retenciones: { casilla: '09', valor: 15 } },
+        sumaRetenciones: { casilla: '28', valor: 15 }, aDeducir: { casilla: '29', valor: 0 }, resultado: { casilla: '30', valor: 15 } },
+      modelo115: { fuente: 'Orden de 20-nov-2000, Anexo II, pág. 1', perceptores: { casilla: '1', valor: 0 }, base: { casilla: '2', valor: 0 },
+        retenciones: { casilla: '3', valor: 0 }, aDeducir: { casilla: '4', valor: 0 }, resultado: { casilla: '5', valor: 0 }, vacioPorque: 'sin_dato_de_arrendamiento' },
+      sinClasificar: [], miradas: 1, sinRetencion: 0, sinDatoDeRetencion: 0, motivosParaNoFiarse: [], avisoObligatorio: 'Borrador para tu asesor',
+      hayRetencionAnotadaEnElAño: true }) },
 ]);
 
 

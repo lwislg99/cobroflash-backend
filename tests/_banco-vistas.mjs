@@ -1175,6 +1175,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   // SCRUM-1941 · el modal de «Eliminar seleccionados» (Clientes) y de «Deshacer esta importación».
   // Va ANTES de `customersView.js`, que lee sus textos al pintar la barra de selección.
   'borradoEnBloque.js',
+  'borradorRetenciones.js', // SCRUM-1721 · la tarjeta del borrador 111/115 de Informes
   // SCRUM-713 · la regla con la que el presupuesto filtra sus clientes al teclear, y los tres
   // textos que enseña al hacerlo. Va ANTES de `quotesView.js`, que la llama al MONTAR el selector
   // —no sólo al buscar—, así que cargarla después dejaría la pantalla sin selector de cliente.
@@ -1358,6 +1359,7 @@ export const DEPENDENCIAS_DE_CARGA = Object.freeze([
   { antes: 'documentoAsignados.js', despues: 'quotesDetailView.js', motivo: 'SCRUM-597: el selector de quién lleva el documento' },
   { antes: 'documentoAsignados.js', despues: 'invoiceDetailView.js', motivo: 'SCRUM-597: el mismo selector en la factura' },
   { antes: 'margenCatalogo.js', despues: 'reportsView.js', motivo: 'SCRUM-764: el criterio de margen negativo' },
+  { antes: 'borradorRetenciones.js', despues: 'reportsView.js', motivo: 'SCRUM-1721: Informes monta la tarjeta del borrador 111/115' },
   // SCRUM-1898b · la ficha lee `TEXTOS_GASTOS_DEL_TRABAJO` y `pintarFilasDeGastos` al pintar, y el
   // editor el panel de gastos. Hoy los leen al RENDERIZAR, no al cargar; se declara igual para que
   // un merge que los reordene no convierta ese «hoy» en una pantalla rota mañana.

@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { cargarDashboard } from './_banco-vistas.mjs';
 import { montarAppReal, bancoDePrisma, sesionesDe } from './_banco-camino-real.mjs';
 import { opcionesDeRetencionPracticada } from '../dist/modules/expenses/domain/retencionPracticadaEntrada.js';
-import { TIPOS_RETENCION_PRACTICADA_VALIDOS } from '../dist/modules/fiscal/retenciones/retencionesPracticadas.js';
+import { TIPOS_RETENCION_PRACTICADA_VALIDOS, construirBorradorRetenciones } from '../dist/modules/fiscal/retenciones/retencionesPracticadas.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const app = await montarAppReal();
@@ -61,7 +61,7 @@ function loQueGuardaElPanel(me) {
  * Abre el modal con el gasto dado (o en alta) y devuelve cómo mirarlo y cómo guardarlo.
  * `me` es la respuesta de `/admin/me`; `null` = el panel no ha puesto nada en `window`.
  */
-async function abrir(gasto, alGuardar = () => respuesta(200, {}), me = { retencionPracticadaOpciones: opcionesDeRetencionPracticada() }) {
+async function abrir(gasto, alGuardar = () => respuesta(200, {}), me = { retencionPracticadaOpciones: opcionesDeRetencionPracticada() }, proveedores = async () => respuesta(200, [])) {
   const enviadas = [];
   const fetch = async (url, opts = {}) => {
     const metodo = (opts && opts.method) || 'GET';
@@ -69,6 +69,7 @@ async function abrir(gasto, alGuardar = () => respuesta(200, {}), me = { retenci
       enviadas.push({ url: String(url), metodo, cuerpo: JSON.parse(opts.body) });
       return alGuardar();
     }
+    if (String(url).includes('/admin/providers')) return proveedores();
     return respuesta(200, []);
   };
   const banco = cargarDashboard(RAIZ, { red: { fetch } });
@@ -80,6 +81,7 @@ async function abrir(gasto, alGuardar = () => respuesta(200, {}), me = { retenci
     $,
     enviadas,
     elegir(valor) { $('exp-retencion').value = valor; $('exp-retencion').disparar('change'); },
+    proveedor(id) { $('exp-providerid').value = id; $('exp-providerid').disparar('change'); },
     async guardar() {
       const oyentes = ($('exp-save')._oyentes && $('exp-save')._oyentes.click) || [];
       assert.ok(oyentes.length > 0, '🔴 CIEGO: «Guardar» no tiene oyente de clic');
@@ -198,7 +200,96 @@ test('SCRUM-1721c · los dos 400 de la retención no salen en crudo', async () =
   }
 });
 
+// SCRUM-1721g · el aviso de la retención sin proveedor. Texto firmado por el fundador (24-dic-2026).
+const SIN_PROVEEDOR = 'Elige también el proveedor. Sin él, esta retención no entra en los modelos 111 y 115.';
+const UN_PROVEEDOR = async () => respuesta(200, [{ id: 12, name: 'Gestoría Sol', taxId: null }]);
+const seVeElAviso = (m) => {
+  const p = m.$('exp-retencion-sin-proveedor');
+  assert.ok(p, '🔴 el modal no tiene el aviso');
+  assert.equal(p.textContent, SIN_PROVEEDOR);
+  return !p.hidden;
+};
+
+test('SCRUM-1721g · el aviso sale con un «Sí» sin proveedor, y se va al elegirlo o al quitar el «Sí»', async () => {
+  const m = await abrir(null, undefined, undefined, UN_PROVEEDOR);
+  assert.equal(seVeElAviso(m), false, 'sin elegir nada no hay de qué avisar');
+  for (const tipo of ['15', '7', '19']) { m.elegir(tipo); assert.equal(seVeElAviso(m), true, `«Sí, ${tipo} %»`); }
+  m.proveedor('12');
+  assert.equal(seVeElAviso(m), false, '🔴 con proveedor sigue avisando');
+  m.proveedor('');
+  assert.equal(seVeElAviso(m), true, '🔴 al quitar el proveedor no vuelve');
+  m.elegir('no');
+  assert.equal(seVeElAviso(m), false, '🔴 con «No» sigue avisando');
+  m.elegir('15');
+  m.elegir('');
+  assert.equal(seVeElAviso(m), false, '🔴 con «—» sigue avisando');
+});
+
+test('SCRUM-1721g · avisa pero deja guardar', async () => {
+  const m = await abrir(null, undefined, undefined, UN_PROVEEDOR);
+  m.$('exp-concept').value = 'Gestoría';
+  m.$('exp-amount').value = '106';
+  m.elegir('15');
+  m.$('exp-retcuota').value = '15';
+  assert.equal(seVeElAviso(m), true, 'suelo');
+  const { metodo, cuerpo } = await m.guardar();
+  assert.equal(metodo, 'POST');
+  assert.equal(cuerpo.providerId, null);
+  assert.equal(cuerpo.retencionPracticadaTipo, 15);
+});
+
+test('SCRUM-1721g · al editar: avisa si el gasto guardado no tiene proveedor; si lo tiene no, ni mientras carga la lista', async () => {
+  const con = { ...GASTO, retencionPracticadaTipo: 15, retencionPracticadaCuota: '15' };
+  assert.equal(seVeElAviso(await abrir(con, undefined, undefined, UN_PROVEEDOR)), true);
+  const suyo = { ...con, providerId: 12, provider: { id: 12, name: 'Gestoría Sol' } };
+  const cargando = await abrir(suyo, undefined, undefined, () => new Promise(() => {}));
+  assert.equal(seVeElAviso(cargando), false, '🔴 avisa de que falta un proveedor que el gasto sí tiene');
+  // Con la lista ya cargada no se mira aquí: este mini-DOM no lleva `<option selected>` al `.value` del
+  // desplegable. Lo mira en navegador docs/master/evidencias/SCRUM-1721/capturas-1721d-borrador-y-aviso.mjs.
+});
+
+test('SCRUM-1721g · lo que dice el aviso es lo que hace el borrador: con un «Sí» y sin proveedor, fuera de los dos modelos', () => {
+  for (const tipo of TIPOS_RETENCION_PRACTICADA_VALIDOS) {
+    const gasto = {
+      id: 1, merchantId: 71, date: '2026-12-01', providerId: null, category: tipo === 19 ? 'alquiler' : 'otros',
+      baseAmount: '100', retencionPracticadaTipo: tipo, retencionPracticadaCuota: '10', retencionPracticadaDeclarada: null,
+    };
+    const de = (g) => construirBorradorRetenciones({ gastos: [g], merchantId: 71, año: 2026, trimestre: 4 });
+    const colocado = (b) => b.modelo111.resultado.valor + b.modelo115.resultado.valor;
+    assert.deepEqual(de(gasto).sinClasificar.map((g) => g.motivo), ['sin_perceptor'], String(tipo));
+    assert.equal(colocado(de(gasto)), 0);
+    assert.equal(colocado(de({ ...gasto, providerId: 12 })), 10, 'suelo: con proveedor sí entra');
+  }
+});
+
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'public/dashboard/js/expensesView.js',
+    de: "retSel.addEventListener('change', avisarRetencionSinProveedor);",
+    a: '',
+    cae: 'SCRUM-1721g · el aviso sale con un «Sí» sin proveedor, y se va al elegirlo o al quitar el «Sí»',
+  },
+  {
+    // No se entera de que se ha elegido proveedor.
+    fichero: 'public/dashboard/js/expensesView.js',
+    de: 'ayudaNif.hidden = hayProveedor;\n    avisarRetencionSinProveedor();',
+    a: 'ayudaNif.hidden = hayProveedor;',
+    cae: 'SCRUM-1721g · el aviso sale con un «Sí» sin proveedor, y se va al elegirlo o al quitar el «Sí»',
+  },
+  {
+    // Avisa sin que haya retención.
+    fichero: 'public/dashboard/js/expensesView.js',
+    de: "aviso.hidden = ayudaNif.hidden || numeroONull(document.getElementById('exp-retencion').value) === null;",
+    a: 'aviso.hidden = ayudaNif.hidden;',
+    cae: 'SCRUM-1721g · el aviso sale con un «Sí» sin proveedor, y se va al elegirlo o al quitar el «Sí»',
+  },
+  {
+    // Mira el desplegable, que está vacío mientras carga la lista.
+    fichero: 'public/dashboard/js/expensesView.js',
+    de: 'aviso.hidden = ayudaNif.hidden ||',
+    a: 'aviso.hidden = !!provSel.value ||',
+    cae: 'SCRUM-1721g · al editar: avisa si el gasto guardado no tiene proveedor; si lo tiene no, ni mientras carga la lista',
+  },
   {
     // Sin el filtro, abrir y guardar reescribe la retención en cada edición.
     fichero: 'public/dashboard/js/expensesView.js',

@@ -1188,6 +1188,19 @@ html, body { overflow-x: clip; }
   font-size: 12px;
   color: var(--neutral-500);
 }
+/* SCRUM-1721 · la tarjeta del borrador 111/115; cabecera y selector como los de «Resumen del trimestre». */
+.borrador-ret-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.borrador-ret-titulo { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--neutral-600); text-transform: uppercase; letter-spacing: .04em; }
+.borrador-ret-marca { margin: 0; font-size: 13px; font-weight: 600; color: #b45309; }
+.borrador-ret-trimestres { display: flex; gap: 4px; }
+.borrador-ret-aviso { margin: 12px 0 0; font-size: 13px; color: #b45309; }
+.borrador-ret-fallo { margin: 12px 0 0; font-size: 13px; color: var(--red-600); }
+.borrador-ret-vacio { margin: 0; font-size: 13px; color: var(--muted); }
+.borrador-ret-modelos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px 24px; margin-top: 16px; align-items: start; }
+.borrador-ret-nombre { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.table td.borrador-ret-concepto { white-space: normal; overflow-wrap: anywhere; }
+.table th.borrador-ret-num,
+.table td.borrador-ret-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ── Activity Feed ──────────────────────────────────────────── */
 .activity-feed { display: flex; flex-direction: column; gap: 6px; }
@@ -1957,7 +1970,8 @@ table + .firma-albaran-grupo { margin-top: 12px; }
 .informes-exportar > .btn-sm { min-height: 44px; }
 .home-checklist .btn-sm,
 #vat-quarter-row > .btn-sm,
-#resumen-quarter-row > .btn-sm { min-height: 44px; min-width: 44px; }
+#resumen-quarter-row > .btn-sm,
+.borrador-ret-trimestres > .btn-sm { min-height: 44px; min-width: 44px; }
 
 /* SCRUM-1559g (AB6, misma decisión de SCRUM-786, opción ③, el patrón de 1158c). Con el banco que
    ya monta las fichas con datos de verdad (SCRUM-1560), S3 midió 14 botones de 30-31 px a 929 y a
@@ -3204,6 +3218,8 @@ td.cell-id [data-correo-no-salio] { white-space: normal; overflow-wrap: anywhere
 .gasto-descarte { font-size: 11.5px; color: #b45309; margin: 2px 0 0; }
 /* SCRUM-1721: la retención practicada en el alta del gasto; dos columnas como las filas vecinas del modal. */
 .gasto-retencion { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+/* SCRUM-1721g: falta el proveedor; mismo ámbar que .gasto-descarte, a todo el ancho de la fila. */
+.gasto-retencion-aviso { grid-column: 1 / -1; font-size: 12px; color: #b45309; margin: 0; line-height: 1.4; }
 
 /* Pills de estado más expresivas */
 .status-pill { font-weight: 700; letter-spacing: .02em; }
