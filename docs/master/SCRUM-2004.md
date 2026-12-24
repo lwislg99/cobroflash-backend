@@ -1,7 +1,7 @@
 # SCRUM-2004 · Vigilantes de la página de consultoría (S3)
 
-**Medido contra:** `origin/main` = `32b42b80d796957cbc8ac5ec67f6a6f848d14524` · 2026-12-24T02:39:59Z
-**Estado: A MEDIAS, en local y sin empujar.** Rama `scrum-2004-guards-consultoria-hoy`. Sustituye a la del 10-dic
+**Medido contra:** `origin/main` = `30528cce9724cdf48442ffbec9b6276f0ecb4f75` · 2026-12-24T04:50:46Z
+**Estado: acabado en local, sin empujar.** Rama `scrum-2004-guards-consultoria-24dic` (S5, sobre `ab8ef20ce` de S3). Sustituye a la del 10-dic
 (`scrum-2004-guards-consultoria` @ 2b8b51420), que vigilaba la v1 y no se borra.
 A9: comprobación → `scripts/guard-consultoria-sin-movimiento.mjs`
 (Daba por vacíos dos lienzos decorativos: miraba `aria-hidden` en el propio lienzo y no en el bloque que lo contiene.)
@@ -15,42 +15,38 @@ A9: comprobación → `scripts/guard-consultoria-sin-movimiento.mjs`
 - **Ningún tercero declarado:** la página ya no pide nada fuera.
 - **El contraste** usa el medidor de `guard-contraste.mjs`, leído de ese fichero y sin moverlo (`scrum2084` exige que siga allí).
 
-## Medido hoy (en la máquina de Luis)
+## Medido (en la máquina de Luis, 24-dic-2026)
 
-| guard | salida | segundos | qué dice |
-|---|---|---|---|
-| texto | 0 | 95 | 415 bloques y 20 atributos, todos firmados |
-| pantalla | **1** | 93 | a 390 px, `a.erp-nombre` «YaQu ERP» recibe el toque en 43,6 px y el mínimo es 44. Lo demás, bien |
-| sin-movimiento | ver abajo | 103 | 4 rojos que eran del guard (los lienzos decorativos) |
-| peso | 0 | 55 | 223,5 KB a 390 y 328,1 KB a 1440; escena 70,6 y 175,3 KB |
-
-**sin-movimiento, corregido y vuelto a correr:** salida 0 en 74 s.
-
-## Visto en rojo sobre la página de hoy (24-dic-2026)
-
-Las 18 mutaciones viven en `MUTACIONES_QUE_ME_TUMBAN` de cada guard (el catálogo del meta-guard); las corre sobre una copia
-`docs/master/evidencias/SCRUM-2004/mutar.mjs`. Las cuatro bases, verdes (la de `pantalla`, con la cura de «YaQu ERP»).
-
-| guard | caen | viven |
+| guard | salida | mutaciones que lo tumban |
 |---|---|---|
-| texto | 7 de 8 | el botón de una demo que cambia al ACABAR la demo («Leer otra vez»): el guard lee antes de que salga |
-| pantalla | 3 de 3 | — |
-| sin-movimiento | 3 de 4 | un lienzo vacío y transparente: sale verde. Causa no medida; sospecha, que la foto coge el fondo de detrás |
-| peso | 3 de 3 | — |
+| texto: 665 bloques y 30 atributos, 106 botones pulsados | 0 | 8 de 8 |
+| pantalla, con el arreglo de SCRUM-2004b | 0 | 3 de 3 |
+| sin-movimiento | 0 | 4 de 4 |
+| peso: 223,5 KB a 390 y 328,1 KB a 1440 | 0 | 3 de 3 |
 
-**Un hueco cerrado aquí:** el guard de texto rellenaba el contacto con «Prueba», la página lo rechazaba y nunca se leían los avisos
-de «recibido» y «no entregado». Cambiados, salían en verde. Ahora se envía dos veces, y si ningún envío llega, dice «no supe medir».
+Las de sin-movimiento y peso se corrieron antes de juntar SCRUM-2004b, que solo cambia una línea de CSS.
 
-## Falta para poder subirlo
+## Los dos huecos que vivían, y su causa
 
-1. **Las dos mutaciones que viven.** Se arregla el guard; no se quitan del catálogo.
-2. **La página:** «YaQu ERP» a 44 px en móvil. Es de S2; el guard no se relaja (regla 41). Después se quita la cura de `mutar.mjs`.
-3. **Dónde corren:** propuesta en SCRUM-2004 c.24631 (job aparte, y el coste del meta-guard). `ci.yml` es de la S5 y va antes que esta rama.
-4. `npm run pre-push` entero: dio 3 rojos (scrum1480f, 195 y 414), arreglados y verdes sueltos; el comando completo NO se ha repetido.
-   `guards:entrada` salió verde antes de ese arreglo.
+- **El botón que cambia al acabar una demo.** No era leer pronto: el guard contaba los botones una vez, y los de cada demo nacen
+  al abrir su pestaña. Leía 415 bloques. Ahora los busca tras cada clic y deja el menú para el final. Si ve un botón y se queda
+  sin pulsarlo, dice «no supe medir».
+- **El lienzo vacío.** La foto cogía el fondo de detrás. Ahora se hace otra sin el lienzo: si no cambia nada, está vacío.
+- Uno cerrado antes por S3: el formulario se rellenaba con un contacto que la página rechazaba. Ahora se envía dos veces.
 
-**Otro límite del guard de texto:** no se mira `/consultoria/qa-autonomo/`.
-# SCRUM-2004 · Vigilantes de la página de consultoría
+## Dónde corren, y por qué no en el catálogo común
+
+- `.github/workflows/consultoria.yml`: un trozo por guard, techo de 15 min, solo si cambia la web de consultoría o lo que la vigila.
+  **No es obligatorio** hasta medir cuánto tarda en GitHub (c.24651). No va en `ci.yml`: `scrum1643` exige que allí los
+  informativos sean dos, y uno que no lo fuera pondría en rojo el run entero.
+- **Excepción a SCRUM-1387, decidida por el orquestador el 24-dic-2026.** Las 18 mutaciones viven en `scripts/_mutaciones-consultoria.mjs`
+  y no en el catálogo del meta-guard, que las correría en TODOS los PR: 22 pasadas de navegador de más de un minuto. `meta-guard-mutaciones.mjs` no se toca.
+- A cambio, la suite normal exige tres cosas: que el workflow llame a los cuatro guards y a todas las mutaciones, que no falte
+  ninguna, y que la lista sea cerrada, con los cuatro y nadie más.
+
+Mutaciones: catálogo → `tests/scrum2004-vigilantes-de-consultoria.test.mjs`
+
+**Sin mirar:** `/consultoria/qa-autonomo/`, y cuánto tarda el workflow en GitHub.
 
 ## SCRUM-2004b · «YaQu ERP» recibe el toque en 44 px o más · rama `scrum-2004b-toque-yaqu-erp`
 
