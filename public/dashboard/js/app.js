@@ -122,7 +122,7 @@ async function initApp() {
     banner.style.cssText = 'background:#fef2f2;border-bottom:1px solid #fecaca;color:#991b1b;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:13.5px;font-weight:600;flex-wrap:wrap';
     banner.innerHTML = `
       <span>⚠️ Hay un problema con tu pago — tu cuenta sigue activa, pero revísalo cuanto antes.</span>
-      <button id="pastdue-portal" class="btn-sm" style="border:1px solid #fecaca;background:#fff;color:#991b1b;border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer">Revisar pago</button>`;
+      <button id="pastdue-portal" class="btn-sm">Revisar pago</button>`;
     document.body.prepend(banner);
     document.getElementById('pastdue-portal').addEventListener('click', async () => {
       try {
@@ -227,7 +227,7 @@ async function initApp() {
   const topbarRight = document.getElementById('topbar-right');
   if (topbarRight) {
     const roleChip = !me.isOwner
-      ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--neutral-100);color:var(--neutral-500);margin-right:8px">${roleLabels[me.userRole] || me.userRole}</span>`
+      ? `<span class="topbar-rol">${roleLabels[me.userRole] || me.userRole}</span>`
       : '';
     // Feedback fundador: si el negocio ha subido logo, lo mostramos arriba (marca
     // propia). Con logo + dueño, el logo ya identifica → no repetimos el nombre.
@@ -972,7 +972,9 @@ function textoFirmasSinSubirAlCerrar(n) {
 async function firmasSinSubirAlCerrar() {
   if (typeof window.leerFirmasPendientes !== 'function') return null;
   try {
-    const cola = await window.leerFirmasPendientes();
+    let cola = await window.leerFirmasPendientes();
+    // SCRUM-307 (T5) · si el almacén no contesta, aquí se le espera: seguir sería borrar firmas sin haber preguntado.
+    if (cola && cola.alFinal) cola = await cola.alFinal;
     if (!cola || cola.estado !== window.GUARDADO || !Array.isArray(cola.firmas)) return null;
     return cola.firmas.length;
   } catch (_e) {

@@ -4370,6 +4370,8 @@
       try {
         if (typeof window.leerFirmasPendientes !== 'function') return null;
         var cola = await window.leerFirmasPendientes();
+        // SCRUM-307 (T5) · no ha contestado a tiempo: cuando conteste, se dice lo que haya.
+        if (cola && cola.alFinal) cola.alFinal.then(function () { return pintarLoGuardadoAqui(); }).catch(function () {});
         if (!cola || cola.estado !== window.GUARDADO) return null;
         var enCola = function (tipo) {
           var clave = 'firma:' + tipo + ':' + String(parte.id);
@@ -4399,7 +4401,6 @@
         caja.appendChild(guardada);
       });
     };
-    await pintarLoGuardadoAqui();
 
     var alCerrarElPad = async function () {
       if (subioConElPadAbierto) {
@@ -4493,6 +4494,8 @@
       });
     });
 
+    // SCRUM-307 (T5) · con los botones ya enganchados: si el almacén tarda, «Firma aquí» responde desde el principio.
+    await pintarLoGuardadoAqui();
     await avisarDeUnRechazo(parte, avisar);
     return true;
   }

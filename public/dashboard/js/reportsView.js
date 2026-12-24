@@ -161,7 +161,9 @@ async function renderReportsView(container) {
   servicesCard.className = 'customers-card';
   wrap.appendChild(servicesCard);
 
-  loadAnalytics(funnelCard, servicesCard);
+  // SCRUM-1762s · si falló, se vuelve a pedir al cambiar de año o de trimestre: así su error no se queda puesto.
+  let analytics = loadAnalytics(funnelCard, servicesCard);
+  const reintentarAnalytics = () => { analytics = analytics.then((bien) => bien || loadAnalytics(funnelCard, servicesCard)); };
 
   // A16.1 (X2): cobros por método + € por recordatorios + pendiente por antigüedad
   const x2Card = document.createElement('div');
@@ -194,7 +196,33 @@ async function renderReportsView(container) {
 
   let modoBeneficio = 'iva'; // SCRUM-1134: se conserva entre cambios de año
 
+  // SCRUM-1762s · dos años (o trimestres) seguidos son dos rutas, y `apiRequest` solo ordena las de la MISMA: la
+  // primera puede llegar la última. Cada bloque lleva su turno y solo pinta su última petición, también si falla.
+  const turnos = { pl: 0, iva: 0, resumen: 0 };
+  const nuevoTurno = (bloque, card) => {
+    const mio = ++turnos[bloque];
+    return () => mio !== turnos[bloque] || card.isConnected === false;
+  };
+
+  /** Los cuatro botones de trimestre de un bloque, también cuando su carga ha fallado: son la forma de reintentar. */
+  function ponTrimestres(fila, actual, elegir) {
+    for (let q = 1; q <= 4; q++) {
+      const b = document.createElement('button');
+      b.className = q === actual ? 'btn-primary btn-sm' : 'btn-ghost btn-sm';
+      b.textContent = `${q}T`;
+      b.addEventListener('click', () => { elegir(q); reintentarAnalytics(); });
+      fila.appendChild(b);
+    }
+  }
+
   async function load(year) {
+    const caducada = nuevoTurno('pl', chartCard);
+    // Las descargas van con el año elegido aunque sus cifras no lleguen.
+    btnInv.href  = `/admin/exports/invoices.csv?from=${year}-01-01&to=${year}-12-31`;
+    btnExp.href  = `/admin/exports/expenses.csv?from=${year}-01-01&to=${year}-12-31`;
+    btnQuot.href = `/admin/exports/quotes.csv?from=${year}-01-01&to=${year}-12-31`;
+    btnJobs.href = `/admin/exports/jobs.csv?from=${year}-01-01&to=${year}-12-31`;
+
     chartCard.innerHTML = '<p class="inf-cargando">Cargando…</p>';
     summaryCard.innerHTML = '';
 
@@ -202,9 +230,11 @@ async function renderReportsView(container) {
     try {
       data = await apiRequest(`/admin/reports/pl?year=${year}`);
     } catch {
+      if (caducada()) return;
       chartCard.innerHTML = '<p class="inf-error">Error al cargar los datos.</p>';
       return;
     }
+    if (caducada()) return;
 
     const { months, totals, prevYear, currency } = data;
     // SCRUM-739 · AL SITIO ÚNICO. Antes: `toLocaleString('es-ES')`, que por CLDR **no agrupa
@@ -417,28 +447,38 @@ async function renderReportsView(container) {
     if (Array.isArray(data.byEmployee) && data.byEmployee.length > 1) {
       summaryCard.appendChild(buildDesgloseEmpleado(data.byEmployee, year, fmt, currency));
     }
-
-    // Actualizar links de exportar con el año
-    btnInv.href  = `/admin/exports/invoices.csv?from=${year}-01-01&to=${year}-12-31`;
-    btnExp.href  = `/admin/exports/expenses.csv?from=${year}-01-01&to=${year}-12-31`;
-    btnQuot.href = `/admin/exports/quotes.csv?from=${year}-01-01&to=${year}-12-31`;
-    btnJobs.href = `/admin/exports/jobs.csv?from=${year}-01-01&to=${year}-12-31`;
   }
 
   // ── Carga del bloque IVA (modelo 303) ────────────────────────────────────
   const currentQuarter = Math.floor(new Date().getMonth() / 3) + 1;
   let vatQuarter = currentQuarter;
 
+  const cabeceraIva = (nota) => `
+      <div class="inf-cabecera">
+        <div>
+          <h3 class="inf-seccion">IVA repercutido · modelo 303</h3>
+          ${nota}
+        </div>
+        <div id="vat-quarter-row" class="inf-trimestres"></div>
+      </div>
+    `;
+  const ponTrimestresIva = () => ponTrimestres(vatCard.querySelector('#vat-quarter-row'), vatQuarter,
+    (q) => { vatQuarter = q; loadVat(yearSelect.value); });
+
   async function loadVat(year) {
+    const caducada = nuevoTurno('iva', vatCard);
     vatCard.innerHTML = '<p class="inf-cargando">Cargando IVA…</p>';
 
     let data;
     try {
       data = await apiRequest(`/admin/reports/vat?year=${year}&quarter=${vatQuarter}`);
     } catch {
-      vatCard.innerHTML = '<p class="inf-error">Error al cargar el resumen de IVA.</p>';
+      if (caducada()) return;
+      vatCard.innerHTML = cabeceraIva('') + '<p class="inf-error">Error al cargar el resumen de IVA.</p>';
+      ponTrimestresIva();
       return;
     }
+    if (caducada()) return;
 
     // SCRUM-739 · AL SITIO ÚNICO. Antes: `toLocaleString('es-ES')`, que por CLDR **no agrupa
     // los enteros de cuatro cifras** — esta pantalla escribía `6050,00` donde el resto del
@@ -451,25 +491,8 @@ async function renderReportsView(container) {
     // tenía en `formatImporteEs`—, no un formateador nuevo.
     const fmt = (n) => fmtImporteEs(n);
 
-    vatCard.innerHTML = `
-      <div class="inf-cabecera">
-        <div>
-          <h3 class="inf-seccion">IVA repercutido · modelo 303</h3>
-          <p class="inf-seccion-nota">Facturas emitidas del ${data.from} al ${data.to} (devengo). Las rectificativas restan.</p>
-        </div>
-        <div id="vat-quarter-row" class="inf-trimestres"></div>
-      </div>
-    `;
-
-    // Selector de trimestre (segmented)
-    const qRow = vatCard.querySelector('#vat-quarter-row');
-    for (let q = 1; q <= 4; q++) {
-      const b = document.createElement('button');
-      b.className = q === vatQuarter ? 'btn-primary btn-sm' : 'btn-ghost btn-sm';
-      b.textContent = `${q}T`;
-      b.addEventListener('click', () => { vatQuarter = q; loadVat(yearSelect.value); });
-      qRow.appendChild(b);
-    }
+    vatCard.innerHTML = cabeceraIva(`<p class="inf-seccion-nota">Facturas emitidas del ${data.from} al ${data.to} (devengo). Las rectificativas restan.</p>`);
+    ponTrimestresIva();
 
     if (!data.rates.length && !data.excluded.count) {
       // 🔴 SCRUM-1049 · HALLAZGO DE PASO: era `vatCard.innerHTML +=`, y eso BORRA los 4 botones
@@ -556,7 +579,20 @@ async function renderReportsView(container) {
     return centimos / 100;
   };
 
+  const cabeceraResumen = `
+      <div class="inf-cabecera inf-cabecera--resumen">
+        <div>
+          <h3 class="inf-seccion">Resumen del trimestre</h3>
+          <p class="inf-seccion-nota">Borrador de trabajo con los números de tu cuenta — para llevarle a tu asesor, no es una presentación a Hacienda.</p>
+        </div>
+        <div id="resumen-quarter-row" class="inf-trimestres"></div>
+      </div>
+    `;
+  const ponTrimestresResumen = () => ponTrimestres(resumenCard.querySelector('#resumen-quarter-row'), resumenQuarter,
+    (q) => { resumenQuarter = q; loadResumenTrimestre(yearSelect.value); });
+
   async function loadResumenTrimestre(year) {
+    const caducada = nuevoTurno('resumen', resumenCard);
     resumenCard.innerHTML = '<p class="inf-cargando">Cargando…</p>';
 
     let resumen, recibidas, pl;
@@ -567,33 +603,20 @@ async function renderReportsView(container) {
         apiRequest(`/admin/reports/pl?year=${year}`),
       ]);
     } catch {
-      resumenCard.innerHTML = '<p class="inf-error">Error al cargar el resumen del trimestre.</p>';
+      if (caducada()) return;
+      resumenCard.innerHTML = cabeceraResumen + '<p class="inf-error">Error al cargar el resumen del trimestre.</p>';
+      ponTrimestresResumen();
       return;
     }
+    if (caducada()) return;
 
     const fmt = (n) => fmtMoneyEs(n, pl.currency || 'EUR');
 
     // ⚠️ SOLO innerHTML AQUÍ, ANTES de colgar ningún listener (lección de SCRUM-515: un
     // `innerHTML` después de un botón interactivo se lo lleva por delante). Todo lo que sigue
     // usa `appendChild`.
-    resumenCard.innerHTML = `
-      <div class="inf-cabecera inf-cabecera--resumen">
-        <div>
-          <h3 class="inf-seccion">Resumen del trimestre</h3>
-          <p class="inf-seccion-nota">Borrador de trabajo con los números de tu cuenta — para llevarle a tu asesor, no es una presentación a Hacienda.</p>
-        </div>
-        <div id="resumen-quarter-row" class="inf-trimestres"></div>
-      </div>
-    `;
-
-    const qRow = resumenCard.querySelector('#resumen-quarter-row');
-    for (let q = 1; q <= 4; q++) {
-      const b = document.createElement('button');
-      b.className = q === resumenQuarter ? 'btn-primary btn-sm' : 'btn-ghost btn-sm';
-      b.textContent = `${q}T`;
-      b.addEventListener('click', () => { resumenQuarter = q; loadResumenTrimestre(yearSelect.value); });
-      qRow.appendChild(b);
-    }
+    resumenCard.innerHTML = cabeceraResumen;
+    ponTrimestresResumen();
 
     const now = new Date();
     if (Number(year) === now.getFullYear() && resumenQuarter === currentQuarterR) {
@@ -677,7 +700,7 @@ async function renderReportsView(container) {
     }
   }
 
-  yearSelect.addEventListener('change', () => { load(yearSelect.value); loadVat(yearSelect.value); loadResumenTrimestre(yearSelect.value); loadRetenciones(yearSelect.value); loadX2(x2Card, yearSelect.value); });
+  yearSelect.addEventListener('change', () => { load(yearSelect.value); loadVat(yearSelect.value); loadResumenTrimestre(yearSelect.value); loadRetenciones(yearSelect.value); loadX2(x2Card, yearSelect.value); reintentarAnalytics(); });
   load(currentYear);
   loadVat(currentYear);
   loadResumenTrimestre(currentYear);
@@ -709,9 +732,13 @@ function pieDeMarcadosAMano(marcadosAMano, fmtMoney) {
 }
 
 // ── A16.1 (X2): cómo te pagan + € por recordatorios + pendiente por antigüedad ──
+let turnoDeX2 = 0; // SCRUM-1762s: solo pinta el último año pedido
 async function loadX2(card, year) {
-  let d;
-  try { d = await apiRequest(`/admin/reports/x2?year=${year}`); } catch { return; }
+  const turno = ++turnoDeX2;
+  let d = null;
+  try { d = await apiRequest(`/admin/reports/x2?year=${year}`); } catch { /* se esconde abajo: no se queda el año de antes */ }
+  if (turno !== turnoDeX2) return;
+  if (!d) { card.style.display = 'none'; return; }
   const hasAny = (d.byMethod && d.byMethod.length) || d.pendingTotal > 0 || d.reminderEur > 0;
   if (!hasAny) { card.style.display = 'none'; return; }
   card.style.display = 'block';
@@ -777,6 +804,7 @@ async function loadX2(card, year) {
 }
 
 // ── Analytics: funnel de conversión + rentabilidad por servicio ──────────
+/** @returns {Promise<boolean>} si ha llegado: quien la llama la repite cuando no. */
 async function loadAnalytics(funnelCard, servicesCard) {
   funnelCard.innerHTML = '<p class="inf-cargando">Cargando funnel…</p>';
   servicesCard.innerHTML = '';
@@ -789,11 +817,12 @@ async function loadAnalytics(funnelCard, servicesCard) {
     ]);
   } catch {
     funnelCard.innerHTML = '<p class="inf-error">Error al cargar analytics.</p>';
-    return;
+    return false;
   }
 
   renderFunnel(funnelCard, funnel);
   renderServices(servicesCard, services);
+  return true;
 }
 
 // ── J8: métricas de coste y entrega de WhatsApp (mes en curso) ──────────────

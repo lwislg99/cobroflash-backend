@@ -288,3 +288,25 @@ El cambio de mes recargaba la lista y no el resumen. Ahora pide los dos. Si las 
 antes se habrían quedado las del otro mes. La categoría no las cambia: son del mes entero, como dice su rótulo.
 
 Mutaciones: catálogo → tests/scrum1762r-resumen-de-gastos-del-mes.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1762s · Informes: las cifras son las del año elegido
+
+**Medido contra:** `origin/main` = `9afd0aa64b028abbb3e3304efc6d45976c5a6860` · 2026-12-24T16:49:32Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762s-informes-del-anio-elegido.test.mjs`
+
+Con 2025 y enseguida 2026, si lo de 2025 llegaba tarde el selector decía 2026 y la gráfica, la tabla, el IVA del 303, el resumen del
+trimestre y «Cómo te pagan» enseñaban 2025. Ahora cada bloque lleva su turno, como Presupuestos (1762q): solo pinta su última petición, y
+un error viejo no borra las cifras buenas. Visto en navegador a 390, 768 y 1280 con lo de 2025 retrasado 1,5 s. El borrador 111/115 ya lo
+llevaba (SCRUM-1721).
+
+**En la misma pantalla:**
+
+- Si falla el IVA o el resumen del trimestre, se quedan su título y sus cuatro botones de trimestre, que sirven para reintentar.
+- «Error al cargar analytics.» se va: si el embudo falló, se vuelve a pedir al cambiar de año o de trimestre. Si cargó bien, no.
+- Las descargas CSV toman el año al elegirlo. Antes esperaban a la gráfica: si fallaba, bajaban el año anterior.
+- Si «Cómo te pagan» falla, se esconde, como ya hacía en la primera carga. Antes se quedaba el año anterior.
+
+Ningún texto nuevo y ningún cálculo tocado.
+
+Mutaciones: catálogo → tests/scrum1762s-informes-del-anio-elegido.test.mjs

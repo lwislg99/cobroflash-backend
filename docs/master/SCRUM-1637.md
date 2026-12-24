@@ -367,3 +367,25 @@ estados dan diferencias; los otros 4 no pintan lo cambiado.
 `scrum1773`: 152 → 109, y `on*=` 3 → 2. Los cuatro ficheros salen de las tablas.
 
 Mutaciones: catálogo → tests/scrum1637p-plantillas-y-presupuestos-sin-estilos.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637q · La ficha del Trabajo, Partes por valorar, «Trabajo nuevo» y el armazón, sin estilos en línea
+
+**Medido contra:** `origin/main` = `ec0adde904239a018293d6e487844095fdabdde9` · 2026-12-24T16:57:51Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637q-trabajos-y-armazon-sin-estilos.test.mjs`
+
+Los 18 `style="…"` de `jobDetailView.js`, los 11 de `parteOficinaView.js`, los 7 de `jobNuevoModal.js`, 5 de los 6 de `api.js` y los 2 de
+`app.js` pasan a `styles.css` con los mismos valores. No cambia nada en pantalla ni en los textos. Los cuatro campos de «Trabajo nuevo»
+no estrenan clase: la hoja ya les daba el mismo ancho.
+
+Se queda uno: el ancho de la barra de cobrado (`progressBar`, `api.js`), que es el dato. Hoy no la llama ninguna pantalla.
+El aviso que sale tras facturar parte de un albarán no se toca (es de J1); lo que cambia ahí son las filas de la hoja, antes de facturar.
+
+Medido con `banco-local-sin-estilos.mjs`, que ahora monta también la ficha del Trabajo (cargando, tipo, consolidar, dictar y facturar lo
+entregado, sin pulsar nada que facture), Partes por valorar, «Trabajo nuevo», la barra y el aviso de pago: 65 estados a 390, 768 y 1280
+(`medida-1637q-390-768-1280.json`), 193 pasadas, 0 píxeles y 0 estilos distintos, 0 ciegas. Control sembrado con seis cambios de 1 px
+(`control-1637q-sembrado-1280.json`): 11 de 13 estados dan diferencias; los otros 2 no pintan lo cambiado.
+
+`scrum1773`: 109 → 66.
+
+Mutaciones: catálogo → tests/scrum1637q-trabajos-y-armazon-sin-estilos.test.mjs

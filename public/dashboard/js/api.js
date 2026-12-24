@@ -1185,9 +1185,9 @@ function progressBar(pct, estado, { cobrado = 0, aceptado = 0, currency = 'EUR' 
   const partial = estado === 'Parcial' ? ' progress-fill--partial' : '';
   return `
     <div>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:5px">
-        <span style="color:var(--muted)">Cobrado <b style="color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums">${fmtMoneyEs(cobrado, currency)}</b> de <b style="color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums">${fmtMoneyEs(aceptado, currency)}</b></span>
-        <span style="color:var(--muted);font-variant-numeric:tabular-nums">${p}%</span>
+      <div class="pcobro-rotulo">
+        <span class="pcobro-texto">Cobrado <b class="pcobro-importe">${fmtMoneyEs(cobrado, currency)}</b> de <b class="pcobro-importe">${fmtMoneyEs(aceptado, currency)}</b></span>
+        <span class="pcobro-porcentaje">${p}%</span>
       </div>
       <div class="progress" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="Cobrado ${p}% de ${fmtMoneyEs(aceptado, currency)}">
         <div class="progress-fill${partial}" style="width:${p}%"></div>

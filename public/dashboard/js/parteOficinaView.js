@@ -81,15 +81,15 @@ function parteOficinaSelectorIva(lineas, editable) {
 /** La pantalla: la lista de lo que falta por valorar, y el parte elegido al lado. */
 async function renderPartesOficinaView(container, opts) {
   container.innerHTML =
-    '<div style="max-width:960px">'
-    + '<div class="customers-card" style="margin-bottom:16px">'
-    + '<h2 style="margin:0 0 4px;font-size:18px;font-weight:700;color:var(--ink)">'
+    '<div class="pov-pantalla">'
+    + '<div class="customers-card">'
+    + '<h2 class="pov-titulo">'
     + 'Partes por valorar</h2>'
-    + '<p style="margin:0;font-size:13px;color:var(--muted)">'
+    + '<p class="pov-subtitulo">'
     + 'Los partes que tu equipo ya ha firmado y todavía no tienen precios.</p>'
     + '</div>'
     + '<div id="po-lista"></div>'
-    + '<div id="po-detalle" style="margin-top:16px"></div>'
+    + '<div id="po-detalle" class="pov-detalle"></div>'
     + '</div>';
 
   const lista = document.getElementById('po-lista');
@@ -150,10 +150,10 @@ async function renderPartesOficinaView(container, opts) {
     fila.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;'
       + 'padding:12px 14px;margin-bottom:8px;cursor:pointer';
     fila.innerHTML =
-      '<span><span style="display:block;font-weight:700;color:var(--ink)">' + escHtml(p.numero || ('#' + p.id)) + '</span>'
-      + '<span style="display:block;font-size:12.5px;color:var(--muted)">'
+      '<span><span class="pov-fila-numero">' + escHtml(p.numero || ('#' + p.id)) + '</span>'
+      + '<span class="pov-fila-obra">'
       + escHtml([p.clienteNombre, p.obra].filter(Boolean).join(' · ') || '—') + '</span></span>'
-      + '<span style="font-size:12.5px;color:var(--muted)">' + escHtml(parteOficinaLineas(p.lineas.length)) + '</span>';
+      + '<span class="pov-fila-lineas">' + escHtml(parteOficinaLineas(p.lineas.length)) + '</span>';
     // SCRUM-1692 · la fila ABIERTA se marca: sin esto el detalle de abajo parecía un duplicado de una
     // fila cualquiera. `aria-current` lo anuncia el lector de pantalla; el estilo cuelga de ese mismo
     // atributo en la hoja (no de una clase: el banco de SCRUM-1285 exige `className` exacto).
@@ -196,10 +196,10 @@ async function pintarParte(id, detalle, container, opts, yaTraido) {
   const cab = document.createElement('div');
   cab.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px';
   cab.innerHTML =
-    '<div><div style="font-weight:700;font-size:16px;color:var(--ink)">' + escHtml(parte.numero) + '</div>'
-    + '<div style="font-size:12.5px;color:var(--muted)">'
+    '<div><div class="pov-parte-numero">' + escHtml(parte.numero) + '</div>'
+    + '<div class="pov-parte-obra">'
     + escHtml([parte.clienteNombre, parte.obra].filter(Boolean).join(' · ') || '—') + '</div></div>'
-    + '<div id="po-total" style="font-weight:700;font-size:18px;color:var(--ink)"></div>';
+    + '<div id="po-total" class="pov-parte-total"></div>';
   card.appendChild(cab);
 
   // 🔴 SI EL PARTE YA ESTÁ FACTURADO, NO SE OFRECE TOCAR NADA. El candado lo decide el servidor y
