@@ -455,6 +455,7 @@ export async function runMaintenanceProposals(
       const result = await sendWhatsAppButtons({
         to: proPhone,
         merchantId: plan.merchantId,
+        exentoDeLaPuerta: 'aviso-al-merchant', // SCRUM-1961: va al teléfono del merchant, no a un cliente
         bodyText:
           `🔧 Toca ${plan.title.toLowerCase()} de ${customer.name}.\n` +
           `¿Enviar presupuesto de ${formatMoneyEs(price)}?`,
@@ -520,8 +521,9 @@ export async function handleMaintenanceButton(
     where: { id: draftQuoteId, merchantId: plan.merchantId, origin: 'maintenance' },
   });
 
+  // SCRUM-1961: `proPhone` es el teléfono del merchant, no el de un cliente: la puerta de envíos no lo corta.
   const replyToPro = (text: string) =>
-    sendWhatsAppText({ to: proPhone, text, merchantId: plan.merchantId }).catch(() => null);
+    sendWhatsAppText({ to: proPhone, text, merchantId: plan.merchantId, exentoDeLaPuerta: 'aviso-al-merchant' }).catch(() => null);
 
   if (action === 'ok') {
     if (!draft) {
