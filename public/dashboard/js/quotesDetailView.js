@@ -50,6 +50,11 @@ const TEXTO_PLAN_DE_COBRO_CAMBIADO =
 // pone el guardado rechazado y lo consume el repintado: el aviso sale una vez, junto al plan vigente.
 let planDeCobroCambiadoEn = null;
 
+// SCRUM-1297 · el enlace se copió y el servidor no lo apuntó, o no se sabe.
+// PROPUESTO, pendiente de la firma del orquestador: docs/microcopy/2026-12-24-SCRUM-1297-enlace-copiado.md
+const TEXTO_ENLACE_SIN_APUNTAR =
+  'El enlace está copiado, pero no hemos podido confirmar que quede como enviado.';
+
 // SCRUM-1273 · archivar el presupuesto. Cada texto lleva su firma en su línea (T2–T8 del
 // comentario 19605). El rótulo del botón (T1) vive en `QUOTE_ACTION_ROTULOS.btnArchivar`, y el
 // motivo de un 409 (T10) lo escribe el servidor.
@@ -172,6 +177,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       // SCRUM-95: token opaco (quote.payToken), NUNCA el id — sexta puerta de la
       // misma fuga (SCRUM-72/74/85/87/90).
       link: llave ? location.origin + "/pay/quote/" + llave : null,
+      alCopiar: () => apuntarEnlaceCopiado(quote),
       onEmail: quote.customer && quote.customer.email
         ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" })
         : null,
@@ -181,6 +187,20 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       onRetry: retryFn,
     });
     statusBox.appendChild(bar);
+  }
+
+  // SCRUM-1297 · copiar el enlace es entregar el presupuesto. El enlace ya está en el portapapeles: si el
+  // servidor no contesta, se dice y la ficha se queda como estaba. Volver a copiar no apunta dos veces.
+  async function apuntarEnlaceCopiado(quote) {
+    let r;
+    try {
+      r = await apiRequest("/admin/quotes/" + quote.id + "/enlace-copiado", { method: "POST" });
+    } catch {
+      showToast(TEXTO_ENLACE_SIN_APUNTAR, 'error');
+      return;
+    }
+    // Si mientras tanto se abrió otra pantalla, no se pinta encima.
+    if (r && r.status !== quote.status && page.parentNode === container) await renderQuoteDetailView(container, quote.id);
   }
 
   function setStatus(type, msg) {
@@ -2035,8 +2055,10 @@ function buildStatusTimeline(quote) {
   // cliente le haya llegado, diga lo que diga el estado.
   const correoNoSalio = Boolean(quote.ultimoCorreo) && quote.ultimoCorreo.status === 'fallo_envio';
   const noLlego = ultimoCorreoRebotado(quote) || correoNoSalio || waSt === 'failed';
+  // SCRUM-1297 · entregado copiando el enlace: aunque el WhatsApp fallara antes, se ha enviado.
+  const porEnlace = quote.enlaceEntregado === true;
   const soloFallos = noLlego && quote.correoEnviado !== true && !porWhatsApp;
-  const sent = !soloFallos && (quote.correoEnviado === true || trasEnviar || porWhatsApp);
+  const sent = porEnlace || (!soloFallos && (quote.correoEnviado === true || trasEnviar || porWhatsApp));
   const tocaEnviar = st === 'draft' || (st === 'sent' && soloFallos);
 
   const steps = [

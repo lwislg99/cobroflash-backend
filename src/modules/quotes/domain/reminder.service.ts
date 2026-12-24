@@ -5,6 +5,7 @@ import { recordCustomerEvent } from '../../system/customerEvents.service';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
 import { numeroQueImprimeElPapel } from './revision'; // SCRUM-1444g: el número del aviso es el del papel
+import { sinRecordatorioPorEnlace } from './entregaPorEnlace'; // SCRUM-1297
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import { isQuietHours } from '../../maintenance/domain/maintenance.service'; // SCRUM-1912: la franja de J6
 import { zonaDeLaFranja } from '../../../core/envios/zonaDeLaFranja'; // SCRUM-2051: ES sin zona → Madrid
@@ -27,14 +28,16 @@ const REMINDER_AFTER_MS = 24 * 60 * 60 * 1000; // 24 horas
  */
 const BLOQUEOS_DEL_TOPE: ReadonlySet<string> = new Set(['customer_daily_cap', 'daily_cap', MOTIVO_TOPE_NO_COMPROBABLE]);
 
-export async function sendPendingReminders(ahora: Date = new Date()): Promise<void> {
-  const cutoff = new Date(ahora.getTime() - REMINDER_AFTER_MS);
+const LOTE = 50; // procesar en lotes
 
-  const quotes = await prisma.quote.findMany({
+/** Un lote de presupuestos enviados, sin recordar y sin cambios desde `cutoff`, saltándose los `fuera`. */
+function leerLote(cutoff: Date, fuera: number[]) {
+  return prisma.quote.findMany({
     where: {
       status: 'sent',
       reminderSentAt: null,
       updatedAt: { lte: cutoff },
+      ...(fuera.length ? { id: { notIn: fuera } } : {}),
     },
     include: {
       // SCRUM-590 (CONT-19): el select TRAE EL MÓVIL. Sin esta línea el resolvedor lo recibiría
@@ -44,8 +47,29 @@ export async function sendPendingReminders(ahora: Date = new Date()): Promise<vo
       // SCRUM-1912: `timezone` para la franja de envío.
       merchant: { select: { name: true, legalName: true, logoUrl: true, flags: true, country: true, timezone: true } },
     },
-    take: 50, // procesar en lotes
+    take: LOTE,
   });
+}
+
+/**
+ * SCRUM-1297 · el lote de esta pasada, sin los que solo se entregaron copiando el enlace: a ésos no se les
+ * recuerda nada. Como se quedan en `sent` y sin candado, si llenaran el lote dejarían sin recordatorio a los
+ * demás: por eso se vuelve a leer sin ellos hasta tener un lote limpio.
+ */
+async function loteParaRecordar(cutoff: Date) {
+  const fuera: number[] = [];
+  for (;;) {
+    const lote = await leerLote(cutoff, fuera);
+    const porEnlace = await sinRecordatorioPorEnlace(lote, cutoff);
+    if (!porEnlace.size || lote.length < LOTE) return lote.filter((q) => !porEnlace.has(q.id));
+    fuera.push(...porEnlace);
+  }
+}
+
+export async function sendPendingReminders(ahora: Date = new Date()): Promise<void> {
+  const cutoff = new Date(ahora.getTime() - REMINDER_AFTER_MS);
+
+  const quotes = await loteParaRecordar(cutoff);
 
   if (!quotes.length) return;
 
