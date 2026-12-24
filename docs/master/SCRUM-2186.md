@@ -80,3 +80,8 @@ parece. El albarán sin valorar sigue sin consultar el catálogo. La instrucció
 
 - Antes del arreglo, 2 de los 3 casos nuevos en rojo (el tercero guarda lo de hoy); después, 13 de 13 en verde.
 - Visto en yaqu.app: NO HECHO → esa IA está apagada en producción (SCRUM-1919).
+
+**Ancla de mutación, alargada (orquestador, 24-dic).** En el PR #3913 cayó `scrum836` (SCRUM-1321): al llevar 2186b la
+misma consulta al albarán, el ancla «solo viajan productos activos del comercio que pregunta» casaba dos veces en
+`ai.service.ts`. Se alarga hasta el final de la línea y vuelve a ser única. Comprobado aplicándola: cae ese test y solo
+ese (12 bien, 1 mal), y al revertir `scrum836` y `scrum2186` salen en verde.

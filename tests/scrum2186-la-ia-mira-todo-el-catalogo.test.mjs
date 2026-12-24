@@ -33,8 +33,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Se pierde el comercio en la consulta: entran los productos de otro.
     fichero: 'src/modules/ai/domain/ai.service.ts',
-    de: 'where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186',
-    a: 'where: { isActive: true },',
+    de: 'where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186\n',
+    a: 'where: { isActive: true },\n',
     cae: 'solo viajan productos activos del comercio que pregunta',
   },
   {
