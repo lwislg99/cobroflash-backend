@@ -64,8 +64,8 @@ function montar({ facturas, eventos = [], sesiones = {}, cobroDelPresupuesto = n
     retrieve: async (id, opciones) => ({ id, status: buscar(id, opciones).status }),
     expire: async (id, opciones) => {
       const s = buscar(id, opciones);
-      if (s.status !== 'open') throw new Error(`no está abierta: ${id}`);
-      s.status = 'expired'; visto.pasos.push(`cerrada:${id}`);
+      if (s.status === 'open') { s.status = 'expired'; visto.pasos.push(`cerrada:${id}`); return; }
+      throw new Error(`no está abierta: ${id}`);
     },
   } } } });
   for (const m of ['billing/domain/rectificadaEntera', 'billing/domain/cobroDeFacturaAnulada', 'billing/domain/cerrarPagosDeStripe', 'billing/app/routes/payCard.routes', 'system/app/routes/invoicesAdmin.routes']) {
