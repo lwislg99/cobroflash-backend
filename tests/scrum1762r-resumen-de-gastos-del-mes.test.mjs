@@ -8,12 +8,11 @@ import path from 'node:path';
 import { cargarDashboard, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const VISTA = 'public/dashboard/js/expensesView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: VISTA, de: 'updateExportLink(); loadSummary(); loadExpenses(); });', a: 'updateExportLink(); loadExpenses(); });', cae: 'SCRUM-1762r ①' },
-  { fichero: VISTA, de: "if (el && turno === turnoDelResumen) el.innerHTML = '';", a: '', cae: 'SCRUM-1762r ②' },
-  { fichero: VISTA, de: 'if (el && turno === turnoDelResumen)', a: 'if (el)', cae: 'SCRUM-1762r ③' },
+  { fichero: 'public/dashboard/js/expensesView.js', de: 'updateExportLink(); loadSummary(); loadExpenses(); });', a: 'updateExportLink(); loadExpenses(); });', cae: 'SCRUM-1762r ①' },
+  { fichero: 'public/dashboard/js/expensesView.js', de: "if (el && turno === turnoDelResumen) el.innerHTML = '';", a: '', cae: 'SCRUM-1762r ②' },
+  { fichero: 'public/dashboard/js/expensesView.js', de: 'if (el && turno === turnoDelResumen)', a: 'if (el)', cae: 'SCRUM-1762r ③' },
 ];
 
 const espera = (ms = 20) => new Promise((r) => setTimeout(r, ms));
