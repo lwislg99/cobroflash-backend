@@ -76,3 +76,27 @@ test('SCRUM-1179-D · el detector ve una ejecución y no confunde un comentario 
   assert.equal(laEjecuta('      # npm run cr:censo lo contaba', 'cr:censo', 'scripts/censo-cr-en-disco.mjs'), false);
   assert.equal(laEjecuta('npm run censo:vias-de-cobro-extra', 'censo:vias-de-cobro', null), false);
 });
+
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // SCRUM-1179e · la herramienta pierde su marca
+    fichero: 'scripts/censo-alcanzabilidad.mjs',
+    de: 'HERRAMIENTA MANUAL, NO RED',
+    a: 'HERRAMIENTA',
+    cae: 'SCRUM-1179-D · cada herramienta existe y su fichero lleva la marca en su cabecera',
+  },
+  {
+    // SCRUM-1179e · la herramienta pierde su marca
+    fichero: 'scripts/censo-lista-como-fixture.mjs',
+    de: 'HERRAMIENTA MANUAL, NO RED',
+    a: 'HERRAMIENTA',
+    cae: 'SCRUM-1179-D · cada herramienta existe y su fichero lleva la marca en su cabecera',
+  },
+  {
+    // SCRUM-1179e · la herramienta pierde su marca
+    fichero: 'scripts/censo-guards-gateados.mjs',
+    de: 'HERRAMIENTA MANUAL, NO RED',
+    a: 'HERRAMIENTA',
+    cae: 'SCRUM-1179-D · cada herramienta existe y su fichero lleva la marca en su cabecera',
+  },
+];
