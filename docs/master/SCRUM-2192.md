@@ -57,3 +57,8 @@ con el mismo NIF podía salir sin mirar si tenía el envío encendido. Ahora sol
 uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`: «sí a las siete: la consultoría con sus vigilantes, las tres huellas de Hacienda en
 pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total del correo, con sus
 pruebas». Alcance: tarjetas `siete-permisos-24dic` (punto 2) y `hacienda-tres-huellas-24dic`. Sigue apagado.
+
+**La prueba `scrum2192-dos-procesos-un-envio` en la lista de `scrum419`.** Pide base de datos, así que en local se salta y en
+GitHub se hace. Escrito por el fundador en la ventana del orquestador, 2026-12-24T13:47:50.408Z, uuid
+`e07914b7-dc25-4eab-bd4a-7de5963932ec` (SCRUM-1656 c.24909): «sí, apunta la prueba nueva de Hacienda en la lista de las que se
+hacen en GitHub».
