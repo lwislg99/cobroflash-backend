@@ -524,3 +524,19 @@ plantilla con opciones, personalizar Inicio, alta de cliente desde un documento,
 una sola causa, en `api.js`, que usa todo el panel; se propone aparte.
 
 Mutaciones: catálogo → tests/scrum1762z-avisos-tras-la-ventana.test.mjs
+
+## 24-dic-2026 · SCRUM-1762z · Dos arreglos de SCRUM-1762w: la etiqueta de Albaranes y el proveedor de Productos
+
+**Medido contra:** `origin/main` = `e52a1b46c8bd705df82a79c6b5e9c3418dd0282b` · 2026-12-24T22:04:19Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762z-etiqueta-y-proveedor.test.mjs`
+
+Medido en navegador a 320, 360, 390, 768 y 1280, con datos simulados y tres largos de número (AB260015, ALB-2026-001 y uno de 19 caracteres).
+
+- **Albaranes.** «Facturado en parte» pisaba la fecha: a 320 px, entre 5 y 32 px; con el número de 19, 32 px a 360 y 19 px a 390. Ahora no se
+  pisa nada a ningún ancho: el estado reserva su ancho y, si no cabe todo, se parte el número. A 340 px o menos las dos etiquetas van en su
+  renglón, y esas tarjetas miden unos 20 px más; donde se parte un número largo, hasta 33. A partir de 360 px los altos no cambian.
+- **Productos.** Corrige lo que dice arriba SCRUM-1762w («Nombre, descripción y proveedor se cortan a dos renglones»): el proveedor solo se
+  cortaba en tarjeta. Ahora también en columnas: a 1280, con 115 letras, la fila pasa de 184 a 61 px. En tarjeta todo mide lo mismo.
+
+Mutaciones: catálogo → tests/scrum1762z-etiqueta-y-proveedor.test.mjs
