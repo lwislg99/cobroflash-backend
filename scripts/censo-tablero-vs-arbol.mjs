@@ -36,9 +36,7 @@
 //   node scripts/censo-tablero-vs-arbol.mjs             → la propuesta de los últimos 7 días
 //   node scripts/censo-tablero-vs-arbol.mjs --dias=30   → otra ventana
 //   node scripts/censo-tablero-vs-arbol.mjs --json      → el censo entero, para otro programa
-import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { censarTicket, comprobarSuelo } from '../tests/_censo-tickets.mjs';
 // SCRUM-804 · LA DIMENSIÓN QUE FALTABA: dónde está el trabajo, no sólo si algo lo nombra.
@@ -50,6 +48,8 @@ import { censarTicket, comprobarSuelo } from '../tests/_censo-tickets.mjs';
 // La alternativa era copiar `numeroDeRama` a un cuarto sitio, que es peor: la misma regla escrita
 // dos veces es cómo una de las dos se queda atrás (lección del PASO 0 de este mismo ticket).
 import { rastroDeLosTickets, RASTRO, esCiego } from './_rastro-del-ticket.mjs';
+// SCRUM-774c · la foto. Mismo ciclo declarado arriba, y por lo mismo benigno: sólo se usa dentro de funciones.
+import { instantanea } from './_censo-alcanzabilidad.mjs';
 // SCRUM-829 · la regla vive en una HOJA (no importa nada), así que este import no participa del
 // ciclo de arriba. `numerosDelArbol` la usa aquí dentro; el `export {…} from` de abajo no basta.
 import { numeroDeRama } from './_numero-de-rama.mjs';
@@ -65,6 +65,9 @@ const RAIZ = process.cwd();
 // de aquí (`_censo-alcanzabilidad.mjs` y dos guards); el porqué está en `_numero-de-rama.mjs`.
 export { numeroDeRama } from './_numero-de-rama.mjs';
 
+/** La foto de lo YA traído, sin red: la que usa quien no pasa la suya. */
+const fotoDe = (raiz) => instantanea({ raiz, traer: false });
+
 /** El número de un nombre de fichero de máster (`SCRUM-714.md`), o `null`. */
 export function numeroDeEntrada(fichero) {
   const m = /^SCRUM-0*(\d+)\.md$/.exec(String(fichero ?? '').trim());
@@ -74,12 +77,14 @@ export function numeroDeEntrada(fichero) {
 /**
  * Los números a censar, DERIVADOS de dos fuentes del árbol: ramas remotas ya traídas y ficheros de
  * `docs/master/`. Ninguna lista a mano: envejecería el día que nace el siguiente ticket.
+ *
+ * 🔴 SCRUM-774c · las dos salen de la FOTO (`instantanea()`, SCRUM-753), no de git. Antes se leían las
+ * refs aquí, y `censar()` pasaba por aquí dos veces con minutos en medio: 454 tickets censados con 453
+ * filas (5-sep-2026), porque los árboles de trabajo comparten refs y otra sesión trajo una rama.
  */
-export function numerosDelArbol(raiz = RAIZ) {
-  const refs = execFileSync('git', ['for-each-ref', '--format=%(refname:short)', 'refs/remotes/origin/'],
-    { cwd: raiz, encoding: 'utf8' }).split('\n').map((s) => s.replace(/^origin\//, '').trim()).filter(Boolean);
-  const dir = path.join(raiz, 'docs', 'master');
-  const entradas = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+export function numerosDelArbol(raiz = RAIZ, foto = fotoDe(raiz)) {
+  const refs = foto.ramas.map((r) => r.nombre);
+  const entradas = foto.entradas;
 
   const numeros = new Set();
   for (const r of refs) { const n = numeroDeRama(r); if (n) numeros.add(n); }
@@ -101,8 +106,8 @@ export function ultimaFecha(fila) {
  * calculado no puede pagar eso — metido en `npm test` se lo cobraría a las nueve sesiones en cada
  * tanda. Lo caro se queda en el CLI; lo barato es lo que la suite ejercita.
  */
-export function poblacionDe(raiz = RAIZ) {
-  const { numeros, refs, entradas } = numerosDelArbol(raiz);
+export function poblacionDe(raiz = RAIZ, foto = fotoDe(raiz)) {
+  const { numeros, refs, entradas } = numerosDelArbol(raiz, foto);
   return {
     ramasTraidas: refs,
     entradasDeMaster: entradas,
@@ -113,13 +118,15 @@ export function poblacionDe(raiz = RAIZ) {
   };
 }
 
-export function censar({ raiz = RAIZ } = {}) {
-  const { numeros } = numerosDelArbol(raiz);
+export function censar({ raiz = RAIZ, foto = fotoDe(raiz) } = {}) {
+  const { numeros } = numerosDelArbol(raiz, foto);
+  const nombresDeRama = foto.ramas.map((r) => r.nombre);
   const filas = numeros.map((n) => {
-    const r = censarTicket(n, { raiz });
+    // Sin sha (la foto no pudo resolver `main`) se le deja su referencia por defecto: el motor declara su ceguera.
+    const r = censarTicket(n, { raiz, nombresDeRama, ...(foto.sha ? { ref: foto.sha } : {}) });
     return { ...r, numero: n, ultima: ultimaFecha(r) };
   });
-  return { poblacion: poblacionDe(raiz), filas };
+  return { poblacion: poblacionDe(raiz, foto), filas };
 }
 
 // ── CLI ──────────────────────────────────────────────────────────────────────────────────
@@ -128,7 +135,10 @@ export function censar({ raiz = RAIZ } = {}) {
 // fallaba en silencio y el CLI no imprimía nada. Es exactamente el defecto de SCRUM-730, y me ha
 // mordido a mí quince minutos después de reportarlo.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const censo = censar();
+  // SCRUM-774c · UNA foto para todo el informe, y se trae ANTES de contar. Hasta el 24-dic-2026 el `fetch` lo
+  // hacía el rastro DESPUÉS del censo: las filas eran del árbol viejo y la columna de rama viva, del nuevo.
+  const foto = instantanea({ raiz: RAIZ });
+  const censo = censar({ foto });
   const p = censo.poblacion;
 
   // 🔴 SCRUM-775 · EL SUELO SE COMPRUEBA ANTES DE INFORMAR POR CUALQUIERA DE LAS DOS BOCAS.
@@ -141,14 +151,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   // sólo casa con el comentario de uso de este mismo fichero), así que cambiarle el código de
   // salida no rompe ningún llamador. El suelo viaja además DENTRO del JSON, para que no haya que
   // deducirlo del código de salida.
-  const suelo = comprobarSuelo({ raiz: RAIZ });
+  const suelo = comprobarSuelo({ raiz: RAIZ, ...(foto.sha ? { ref: foto.sha } : {}) });
 
   // SCRUM-804 · la dimensión se calcula AQUÍ ARRIBA, antes de que se bifurquen las dos bocas.
   // Si se calculara sólo en la de texto, la salida `--json` —cuya cabecera dice «para otro
   // programa»— seguiría publicando tickets EN RAMA VIVA como si su trabajo estuviera en `main`,
   // y el consumidor no tendría forma de distinguirlo. Es el mismo defecto de SCRUM-775 (el suelo
   // que salía después del `--json`) por la misma puerta.
-  const rastro = rastroDeLosTickets({ raiz: RAIZ, traer: true });
+  const rastro = rastroDeLosTickets({ raiz: RAIZ, inst: foto });
   const rastroDe = (n) => (rastro.porTicket.get(n) || {}).rastro || RASTRO.SIN_RASTRO;
 
   // ═══════════════════════════════════════════════════════════════════════════════════════════

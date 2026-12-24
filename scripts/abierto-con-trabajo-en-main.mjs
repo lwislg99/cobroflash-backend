@@ -269,7 +269,9 @@ async function principal(argv) {
   if (ciego.length) { console.log('\n🔴 CIEGO — no se puede responder:'); for (const c of ciego) console.log(`   · ${c}`); return 2; }
 
   const nums = uno ? [Number(uno)] : [...abiertos.keys()].sort((a, b) => a - b);
-  const res = nums.map((n) => clasificar(n, { censo: censarTicket(n, { raiz }), rastro: rastro.porTicket.get(n), expedientes }, abiertos.get(n) ?? {}));
+  // SCRUM-774c · la misma foto del rastro para el motor: si no, relee las refs una vez por ticket.
+  const nombresDeRama = rastro.inst.ramas.map((r) => r.nombre);
+  const res = nums.map((n) => clasificar(n, { censo: censarTicket(n, { raiz, nombresDeRama, ...(rastro.inst.sha ? { ref: rastro.inst.sha } : {}) }), rastro: rastro.porTicket.get(n), expedientes }, abiertos.get(n) ?? {}));
   if (uno) { pintaUno(res[0], abiertos.get(res[0].num) ?? { estado: '(no está entre los abiertos de la foto)', asunto: '' }); return 0; }
 
   const por = (v) => res.filter((r) => r.veredicto === v);
