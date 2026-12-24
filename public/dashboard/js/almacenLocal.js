@@ -668,7 +668,7 @@ async function guardarParoPendiente(paro) {
 /** Todos los que hay, con `mio`: los de otra cuenta no se suben ni se enseñan, pero cuentan. */
 async function leerParosPendientes() {
   const cuenta = cuentaDeEsteMovil();
-  const r = await tocarParos((almacen, dar) => { almacen.getAll().onsuccess = (ev) => dar(ev.target.result); });
+  const r = await tocarParos((almacen, dar) => { const todos = almacen.getAll(); todos.onsuccess = () => dar(todos.result); });
   return { estado: r.estado, motivo: r.motivo, paros: (r.sale || []).map((p) => ({ ...p, mio: p.cuenta === cuenta })) };
 }
 
