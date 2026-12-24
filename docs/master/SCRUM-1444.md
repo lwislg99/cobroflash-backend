@@ -322,3 +322,26 @@ Prueba: `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`, 3 casos; el 
 Mutaciones: catálogo → `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`
 
 **No hecho:** no se ha visto en yaqu.app. El portal y el bot son de J2.
+
+## SCRUM-1444g — El recordatorio al cliente y los avisos al profesional llevan la revisión
+
+**Medido contra:** `origin/main` = `4e75e983f5a0962e726a8eb0d11cb23db4a63082` · 2026-12-24T07:29:39Z (hora de GitHub).
+
+A9: sin fallo que generalice — son sitios que quedaban sin pasar por `numeroQueImprimeElPapel`, la regla que ya había.
+
+Mutaciones: catálogo → `tests/scrum1444g-numero-con-revision-en-los-avisos.test.mjs`
+
+| sitio | revisión 1 del 12, antes | ahora |
+|---|---|---|
+| Recordatorio al cliente por WhatsApp (`quote_decision_es`, variable 3) | 12 | 12.1 |
+| Aviso «Recordatorio de presupuesto no entregado» en la ficha | #12 | #12.1 |
+| Aviso «Presupuesto … caducado» en la ficha | #12 | #12.1 |
+
+El original sigue saliendo como 12. Mismos textos y misma plantilla. La variable viaja como texto (`String(t)`) y la
+comprobación previa al envío admite «12.1»; la función del número también devuelve texto. La aceptación por parte de Meta
+no se ha probado: no se ha enviado nada.
+
+**Visto de paso, sin tocar:** el PRIMER envío por WhatsApp (`sendQuote.service.ts`), su apunte en la ficha y el del correo
+(`quotesAdmin.routes.ts`) también usan `quoteNumber ?? id`.
+
+**No hecho:** no se ha visto en yaqu.app.
