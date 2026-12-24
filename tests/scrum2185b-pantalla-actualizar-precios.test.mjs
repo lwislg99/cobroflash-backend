@@ -140,7 +140,7 @@ const ultima = (b, que) => b.peticiones.filter((p) => p.que === que).at(-1);
 test('SCRUM-2185b · ⓪ todos los textos constan en su ficha firmada', async () => {
   const { ctx } = await abrir(TARIFA);
   const Y = ctx.abrirImportadorCatalogo.textos.YA;
-  const ficha = aprobacionesDeMicrocopy().find((x) => x.ruta.replace(/\\/g, '/').endsWith('docs/microcopy/2026-12-23-SCRUM-2185-actualizar-precios.md'));
+  const ficha = aprobacionesDeMicrocopy().find((x) => x.ruta === 'docs/microcopy/2026-12-23-SCRUM-2185-actualizar-precios.md');
   assert.ok(ficha && ficha.aprobada, '🔴 la ficha no está o no cuenta como aprobada');
   const dichos = [];
   for (const [k, v] of Object.entries(Y)) {
@@ -316,5 +316,5 @@ test('SCRUM-2185b · ⑥ lo que alguien cambia mientras se revisa no se pisa, y 
   await espera();
   assert.equal(b.catalogo[0].price, 30);
   const queda = b.body.querySelector('#imp-ya-resultado').innerHTML;
-  assert.ok(queda.includes('<strong>Grifo monomando</strong>: Ha cambiado mientras lo revisabas. No lo cambiamos.'), queda);
+  assert.match(queda, /<strong[^>]*>Grifo monomando<\/strong>: Ha cambiado mientras lo revisabas\. No lo cambiamos\./);
 });
