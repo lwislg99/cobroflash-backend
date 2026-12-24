@@ -8686,3 +8686,25 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 #pastdue-portal { border: 1px solid #fecaca; background: #fff; color: #991b1b; border-radius: 999px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
 .topbar-rol { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--neutral-100); color: var(--neutral-500); margin-right: 8px; }
 /* fin SCRUM-1637q · app */
+
+/* SCRUM-1762t · «Hay una versión nueva de YaQu» (`checkAppVersion`, app.js). Con `left: 50%` el navegador solo le daba
+   media pantalla: a 390 px salía un óvalo de siete renglones que cortaba el texto. Ahora tiene la pantalla menos 16 px por
+   lado y mide lo que pida su texto. Va por ENCIMA de lo fijo de abajo: el «?» de ayuda (68 px) y la barra de Gastos
+   (64 px más la muesca del móvil). Y mientras está, la página guarda su sitio al final: lo último se puede subir por
+   encima. 192 = 90 + 87 (tres renglones, a 320 px) + 15 de aire. */
+.aviso-version {
+  position: fixed; left: 16px; right: 16px; bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 400;
+  width: fit-content; max-width: 560px; margin: 0 auto;
+  display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px;
+  background: var(--ink); color: #fff; border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
+  font-size: 14px; font-weight: 600; line-height: 1.45;
+}
+.aviso-version__recargar {
+  flex-shrink: 0; min-height: 36px; padding: 8px 16px; border: 0; border-radius: var(--r-full); cursor: pointer;
+  background: var(--brand-tint-ink); color: #fff; font: inherit; font-weight: 700;
+}
+.aviso-version__recargar:focus-visible { border-radius: var(--r-full); }
+@media (max-width: 768px) { .aviso-version__recargar { min-height: 44px; } }
+html:has(.aviso-version) { scroll-padding-bottom: calc(192px + env(safe-area-inset-bottom)); }
+body:has(.aviso-version) .view-container { padding-bottom: calc(192px + env(safe-area-inset-bottom)); }
+/* fin SCRUM-1762t */
