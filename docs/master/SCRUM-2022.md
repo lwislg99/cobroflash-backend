@@ -153,3 +153,28 @@ zod, y eso es código de precios: va aparte.
 
 *Corregido en SCRUM-2173 (23-dic-2026): aquí se citaba el botón del panel de las 18:44:44Z, que no vale como
 autorización (`docs/equipo/nunca-mas.md` §3).*
+
+## SCRUM-2022d · el check compara con el main que el árbol lleva dentro (S5, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `09c4b48c0d10a02a88a134f3f564f28f2e892329` · 2026-12-24T07:05:00Z
+
+**El fallo:** de 701 pasadas, las 2 en rojo eran falsas (c.24813). El árbol era la fusión del PR con un main, y se
+comparaba con otro más nuevo, traído después: `b54b2bb58` contra `0dce4eaa2` (run 51497073527) y `7efc6160f` contra
+`916b6fa09` (run 51417753208). Los avisos que main acababa de arreglar salían como nuevos del PR.
+
+**El arreglo:** en un PR la base es el primer padre de la fusión, el main exacto sobre el que GitHub lo montó. El punto
+de bifurcación se probó y no vale en el CI: el árbol ya trae lo que main metió después, y se le cargaría al PR. En local,
+sin fusión hecha, sí es la base. Lo que se exige no cambia: que el PR no meta un aviso nuevo.
+
+En el workflow, `fetch-depth: 2` sustituye a traer main. Fuera de un PR se compara consigo mismo y solo lista la deuda,
+también a mano sobre una rama. El diff lo vio el orquestador antes de subir.
+
+**Prueba:** `tests/scrum2022d-la-base-es-el-main-que-llevas-dentro.test.mjs`, con git de verdad y la respuesta de npm
+fingida. Con la comparación de antes cae el caso de los rojos falsos; un paquete con aviso metido por la rama sigue
+cayendo; sin fusión a la vista sale 2.
+
+`scrum723` pierde la excepción de este script, que ya no nombra main fuera de comentarios (autorizado por el orquestador).
+
+Mutaciones: catálogo → `tests/scrum2022d-la-base-es-el-main-que-llevas-dentro.test.mjs`
+
+A9: comprobación → `tests/scrum2022d-la-base-es-el-main-que-llevas-dentro.test.mjs`
