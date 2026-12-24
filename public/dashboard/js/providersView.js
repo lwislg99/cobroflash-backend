@@ -75,8 +75,8 @@ function renderProvidersView(container) {
 
     const h = document.createElement("div");
     h.innerHTML = `
-      <h2 style="margin:0;font-size:16px;font-weight:700;color:var(--neutral-900)">Proveedores</h2>
-      <p style="margin:2px 0 0;color:var(--neutral-400);font-size:12.5px">
+      <h2 class="prov-titulo">Proveedores</h2>
+      <p class="prov-nota">
         Crea y consulta proveedores para asociarlos a productos.
       </p>
     `;
@@ -118,8 +118,8 @@ function renderProvidersView(container) {
       ov.className = 'modal-overlay';
       ov.style.display = 'none';
       ov.innerHTML = `
-        <div class="modal" style="max-width:520px">
-          <div class="modal-body" style="gap:12px">
+        <div class="modal prov-modal">
+          <div class="modal-body">
             <div class="quote-form-row">
               <div class="field"><label>Nombre *</label><input name="name"/></div>
               <div class="field"><label>Teléfono</label><input name="phone"/></div>
@@ -245,7 +245,7 @@ function renderProvidersView(container) {
           <input name="notes" placeholder="Texto opcional" />
         </div>
   
-        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px">
+        <div class="prov-botones">
           <button class="btn btn-primary" type="button" id="pf-create-provider">Crear proveedor</button>
         </div>
       </div>
@@ -287,12 +287,12 @@ function renderProvidersView(container) {
     table.innerHTML = `
     <thead>
       <tr>
-        <th style="width:60px">ID</th>
+        <th class="prov-col-id">ID</th>
         <th>Nombre</th>
-        <th style="width:160px">Teléfono</th>
-        <th style="width:220px">Email</th>
-        <th style="width:110px">Activo</th>
-        <th style="width:210px"></th>
+        <th class="prov-col-telefono">Teléfono</th>
+        <th class="prov-col-email">Email</th>
+        <th class="prov-col-activo">Activo</th>
+        <th class="prov-col-acciones"></th>
       </tr>
     </thead>
     <tbody></tbody>
