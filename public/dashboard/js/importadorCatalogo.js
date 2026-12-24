@@ -503,7 +503,12 @@
       const c = est.comp;
       // La cabecera de «Precio» que no se ha contestado: ni lista ni botón, solo la pregunta.
       const casillas = c.productos.map(filaYaEsta).join('');
-      const noTocados = c.noTocados.map(function (f) {
+      // SCRUM-2185c · el servidor manda una entrada por FILA; el mismo nombre con el mismo motivo se dice una vez.
+      const dichos = new Set();
+      const noTocados = c.noTocados.filter(function (f) {
+        const clave = JSON.stringify([f.nombre, f.motivo]);
+        return !dichos.has(clave) && dichos.add(clave);
+      }).map(function (f) {
         return '<li><strong>' + esc(f.nombre) + '</strong>: ' + esc(YA.motivo[f.motivo] || '') + '</li>';
       }).join('');
       lista.innerHTML = [
