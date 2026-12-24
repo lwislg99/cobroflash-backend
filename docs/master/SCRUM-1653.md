@@ -35,3 +35,33 @@ reintento, y sin «Copiar enlace».
 | Un operario recibe 404 en uno de su comercio que no es suyo, y la llave en el suyo | casos ② del operario |
 | «Copiar enlace» sale y copia un enlace bueno cuando falla el envío | caso ③, con las tres formas de fallar |
 | Nunca se copia «…/pay/quote/null» | último caso ③ |
+
+# SCRUM-1653b — Pendiente de aprobar, no hay enlace para nadie
+
+**Medido contra:** `origin/main` = `1645031220352c18d632d13c7b314213939e3cf3` · 2026-12-24T03:54:54Z (hora de GitHub).
+
+A9: sin fallo que generalice — la regla no estaba escrita y se preguntó antes de construir.
+
+Mutaciones: catálogo → `tests/scrum1653-la-llave-no-nace-al-mirar.test.mjs`
+
+**Skill UI:** cargada
+
+**La regla.** Decidida por el orquestador el 24-dic-2026 con la delegación del fundador: mientras un presupuesto está
+pendiente de aprobar no hay enlace, ni para el operario ni para el jefe. Se aprueba y ya se puede copiar. Es lo que ya
+hacían WhatsApp y correo.
+
+**Qué cambia.** `POST /admin/quotes/:id/enlace` contesta 409 `pending_approval`, y la ficha da `payToken: null` mientras esté
+pendiente. La llave no se borra: al aprobarlo vuelve a salir la misma. Ni un texto.
+
+**Quién lee esa llave.** Buscado en `public/` y `src/`: solo `showWaFallback`, la barra de la propia ficha. PDF, vista previa,
+portal, reenvíos y recordatorios no pasan por ahí.
+
+**Límite.** Cierra el panel. Si un enlace ya se hubiera mandado antes, la página del cliente sigue abriéndolo.
+
+| aceptación | dónde se ve |
+|---|---|
+| Pendiente: 409 al jefe y al operario | caso «pendiente de aprobar» del test |
+| Aprobado: 200 a los dos | caso «aprobado (vuelve a borrador)» |
+| El enlace ya enviado de uno normal no cambia | el mismo caso |
+| Al aprobar, la ficha lo ofrece sin recargar a mano | caso «el jefe aprueba en la ficha» |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |

@@ -791,8 +791,10 @@ router.post('/:id/enlace', async (req, res) => {
     const id = Number(req.params.id);
     if (!cabeEnColumnaInt(id)) return res.status(400).json({ ok: false, error: 'invalid_id' });
     if (!(await puedeVerElPresupuesto(quienPideDe(req), id))) return res.status(404).json({ ok: false, error: 'not_found' });
-    const quote = await prisma.quote.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true } });
+    const quote = await prisma.quote.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true, status: true } });
     if (!quote) return res.status(404).json({ ok: false, error: 'not_found' });
+    // SCRUM-1653b · la misma regla que WhatsApp y correo: sin aprobar no sale para nadie, tampoco para el jefe.
+    if (quote.status === 'pending_approval') return res.status(409).json({ ok: false, error: 'pending_approval' });
     return res.json({ ok: true, payToken: await ensureQuoteDecisionToken(quote.id, prisma) });
   } catch (err) {
     console.error('[POST /admin/quotes/:id/enlace]', err);

@@ -275,7 +275,8 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
     // SCRUM-95: token opaco del enlace público (patrón payToken de Charge.receiptToken,
     // jobs.routes.ts:157) — lo consume la vista admin para el enlace "copiar" de fallback.
     // SCRUM-1653 · la que HAYA, o `null`: abrir la ficha no crea nada. La crea `POST /admin/quotes/:id/enlace`.
-    payToken: quote.decisionToken ?? null,
+    // SCRUM-1653b · pendiente de aprobar no hay enlace para nadie: la llave vuelve a salir al aprobarlo.
+    payToken: quote.status === 'pending_approval' ? null : (quote.decisionToken ?? null),
     status: quote.status,
     createdAt: quote.createdAt,
     updatedAt: quote.updatedAt,
