@@ -21,6 +21,9 @@ borrador que nadie había enviado.
 **Qué no cambia.** Ni un texto. Las llaves ya creadas siguen siendo las mismas. WhatsApp, correo, recordatorio, portal y bot
 siguen creando la suya si falta.
 
+**Quién puede pedirla.** También el operario: fila en `TECNICO_ALLOWED` junto a send-email, decidida por el orquestador el
+24-dic-2026. Ya recibía esa llave en la ficha y la ruta le contesta 404 en lo que no es suyo, así que no gana ningún acceso.
+
 **Límite, aceptado por el orquestador.** Sin red y sin llave previa no hay enlace: la barra sale con el correo y el
 reintento, y sin «Copiar enlace».
 
@@ -29,5 +32,6 @@ reintento, y sin «Copiar enlace».
 | Abrir la ficha de un borrador no escribe nada | primer caso ① del test (en rojo contra `main`) |
 | Las llaves ya creadas no se tocan | segundo caso ① |
 | Otro comercio recibe 404 | caso ② del 404, con llave y sin ella |
+| Un operario recibe 404 en uno de su comercio que no es suyo, y la llave en el suyo | casos ② del operario |
 | «Copiar enlace» sale y copia un enlace bueno cuando falla el envío | caso ③, con las tres formas de fallar |
 | Nunca se copia «…/pay/quote/null» | último caso ③ |

@@ -135,6 +135,7 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   { method: 'POST', path: '/admin/quotes/:id/reject', why: 'Registrar el rechazo; simétrico de accept' },
   { method: 'POST', path: '/admin/quotes/:id/send-whatsapp', why: 'S1: "enviar WA" ✅ explícito' },
   { method: 'POST', path: '/admin/quotes/:id/send-email', why: 'Mismo envío que WA por otro canal' },
+  { method: 'POST', path: '/admin/quotes/:id/enlace', why: 'El enlace de SU presupuesto cuando el envío ha fallado; mismo dato que ya le da la ficha (SCRUM-1653)' },
 
   // Facturas — S1: "Facturas: emitir/anular/R1 ❌ (VER SÍ)". Solo lectura.
   { method: 'GET', path: '/admin/invoices', why: 'S1: ver facturas ✅ — SÓLO LAS SUYAS: autor, Trabajo suyo o asignada (SCRUM-1397)' },

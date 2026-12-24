@@ -18,6 +18,8 @@ import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RUTA = '../dist/modules/system/app/routes/quotesAdmin.routes.js';
 const FICHA = '../dist/modules/system/quoteAdmin.js';
+// La puerta del operario: también toman `prisma` y hay que releerlas con el doble.
+const PUERTA = ['../dist/core/documentos/accesoAlPresupuesto.js', '../dist/core/documentos/accesoALaFactura.js'];
 const MERCHANT = 7;
 const ID = 1653;
 
@@ -33,6 +35,12 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "    if (!quote) return res.status(404).json({ ok: false, error: 'not_found' });\n    return res.json({ ok: true, payToken: await ensureQuoteDecisionToken(quote.id, prisma) });",
     a: '    return res.json({ ok: true, payToken: await ensureQuoteDecisionToken(id, prisma) });',
     cae: 'SCRUM-1653 · ② 🔴 otro comercio recibe 404, sin la llave y sin escribir, la haya o no',
+  },
+  {
+    fichero: 'src/modules/system/app/routes/quotesAdmin.routes.ts',
+    de: "    if (!(await puedeVerElPresupuesto(quienPideDe(req), id))) return res.status(404).json({ ok: false, error: 'not_found' });\n    const quote = await prisma.quote.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true } });",
+    a: '    const quote = await prisma.quote.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true } });',
+    cae: 'SCRUM-1653 · ② 🔴 el operario recibe 404 en un presupuesto de su comercio que no es suyo, sin la llave y sin escribir',
   },
   {
     fichero: 'public/dashboard/js/quotesDetailView.js',
@@ -55,20 +63,27 @@ const preparar = (extra = {}) => {
     charge: null, Invoice: [], ...extra,
   };
 };
+// El recorte del operario llega en `AND: [{ OR: […] }]`: aquí solo se imita el eje del AUTOR, que basta para «suyo / ajeno».
+const casaElRecorte = (where) => (where.AND || []).every((r) => {
+  assert.ok(Array.isArray(r.OR), '🔴 CIEGO: el recorte ha cambiado de forma y este doble no lo imita');
+  return r.OR.some((o) => o.teamMemberId != null && o.teamMemberId === banco.fila.teamMemberId);
+});
 inyectarBase({
-  'quote.findFirst': ({ where }) => (where.id === banco.fila.id && where.merchantId === banco.fila.merchantId ? banco.fila : null),
+  'quote.findFirst': ({ where }) => (where.id === banco.fila.id && where.merchantId === banco.fila.merchantId && casaElRecorte(where) ? banco.fila : null),
+  'quote.findMany': () => [],
+  'job.findMany': () => [],
   'quote.findUnique': ({ where }) => (where.id === banco.fila.id ? banco.fila : null),
   'quote.update': ({ where, data }) => { banco.escrituras.push({ id: where.id, ...data }); Object.assign(banco.fila, data); return banco.fila; },
-}, [RUTA, FICHA]);
+}, [RUTA, FICHA, ...PUERTA]);
 const { getQuoteDetailAdmin } = moduloDeDist(FICHA);
 const router = moduloDeDist(RUTA).default;
 
-async function pedirEnlace({ merchantId = MERCHANT, id = ID } = {}) {
+async function pedirEnlace({ merchantId = MERCHANT, id = ID, rol = 'admin', teamMemberId = null } = {}) {
   const capa = router.stack.find((l) => l.route && l.route.path === '/:id/enlace' && l.route.methods.post);
   assert.ok(capa, '🔴 no existe POST /admin/quotes/:id/enlace');
   const r = { status: 200, body: undefined };
   const res = { status(s) { r.status = s; return res; }, json(j) { r.body = j; return res; }, setHeader() { return res; } };
-  const req = reqDeSesion({ rol: 'admin', params: { id: String(id) }, merchantId, teamMemberId: null, query: {}, body: {}, headers: {} });
+  const req = reqDeSesion({ rol, params: { id: String(id) }, merchantId, teamMemberId, query: {}, body: {}, headers: {} });
   for (const c of capa.route.stack) await c.handle(req, res, () => {});
   return r;
 }
@@ -105,6 +120,23 @@ test('SCRUM-1653 · ② 🔴 otro comercio recibe 404, sin la llave y sin escrib
     assert.deepEqual(r.body, { ok: false, error: 'not_found' });
     assert.deepEqual(banco.escrituras, []);
   }
+});
+
+test('SCRUM-1653 · ② 🔴 el operario recibe 404 en un presupuesto de su comercio que no es suyo, sin la llave y sin escribir', async () => {
+  for (const decisionToken of [null, 'llave-de-antes']) {
+    preparar({ decisionToken, teamMemberId: 31 });
+    const r = await pedirEnlace({ rol: 'tecnico', teamMemberId: 32 });
+    assert.equal(r.status, 404);
+    assert.deepEqual(r.body, { ok: false, error: 'not_found' });
+    assert.deepEqual(banco.escrituras, []);
+  }
+});
+
+test('SCRUM-1653 · ② el operario pide el enlace del SUYO y lo recibe', async () => {
+  preparar({ teamMemberId: 31 });
+  const r = await pedirEnlace({ rol: 'tecnico', teamMemberId: 31 });
+  assert.equal(r.status, 200);
+  assert.match(r.body.payToken, /^[0-9a-f]{32}$/);
 });
 
 test('SCRUM-1653 · ② un id que no cabe en la columna es 400, sin tocar la base', async () => {
