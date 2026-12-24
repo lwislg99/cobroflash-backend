@@ -4,13 +4,13 @@ async function renderQuoteRequestsView(container) {
   container.innerHTML = '';
 
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'display:flex;flex-direction:column;gap:20px;max-width:860px';
+  wrap.className = 'sol-lista';
+  wrap.setAttribute('data-lista', 'solicitudes'); // SCRUM-1762w · de aquí cuelga su aspecto en styles.css
   container.appendChild(wrap);
 
   // ── Header ──────────────────────────────────────────────────────────────
   const header = document.createElement('div');
   header.className = 'data-card-header customers-card';
-  header.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap';
 
   const titleBlock = document.createElement('div');
   titleBlock.innerHTML = `
@@ -20,7 +20,7 @@ async function renderQuoteRequestsView(container) {
   header.appendChild(titleBlock);
 
   const filterSel = document.createElement('select');
-  filterSel.style.cssText = 'padding:6px 10px;border:1.5px solid var(--neutral-200);border-radius:8px;font-size:13px;background:#fff;cursor:pointer';
+  filterSel.className = 'input';
   filterSel.innerHTML = `
     <option value="pending">Pendientes</option>
     <option value="all">Todas</option>
@@ -52,7 +52,7 @@ async function renderQuoteRequestsView(container) {
 
   const alertEl = document.createElement('div');
   alertEl.className = 'alert';
-  alertEl.style.display = 'none';
+  alertEl.hidden = true;
   wrap.appendChild(alertEl);
 
   function setAlert(type, msg) {
@@ -60,12 +60,12 @@ async function renderQuoteRequestsView(container) {
     alertEl.className = 'alert';
     if (type === 'success') alertEl.classList.add('success');
     if (type === 'error')   alertEl.classList.add('error');
-    alertEl.style.display = type ? 'block' : 'none';
+    alertEl.hidden = !type;
   }
 
   // ── Lista ────────────────────────────────────────────────────────────────
   const listWrap = document.createElement('div');
-  listWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px';
+  listWrap.className = 'sol-tarjetas';
   wrap.appendChild(listWrap);
 
   async function loadRequests() {
@@ -76,14 +76,14 @@ async function renderQuoteRequestsView(container) {
     try {
       requests = await apiRequest(`/admin/quote-requests?status=${status}`);
     } catch {
-      listWrap.innerHTML = '<p class="sol-error">Error al cargar las solicitudes.</p>';
+      listWrap.innerHTML = '<p class="alert error sol-error" role="alert">Error al cargar las solicitudes.</p>';
       return;
     }
 
     if (!requests || requests.length === 0) {
       listWrap.innerHTML = `
         <div class="customers-card empty-state sol-vacio">
-          <div class="empty-state-icon">📋</div>
+          <div class="empty-state-icon con-icono con-icono--solicitud"></div>
           <div class="empty-state-title">Sin solicitudes ${status === 'pending' ? 'pendientes' : ''}</div>
           <div class="empty-state-desc">Cuando un cliente pulse "Solicitar presupuesto" en su portal, aparecerá aquí.</div>
         </div>`;
@@ -101,7 +101,7 @@ async function renderQuoteRequestsView(container) {
       const photos = Array.isArray(req.attachments) ? req.attachments.filter(function (a) { return a.kind === 'photo'; }) : [];
       const galleryHtml = photos.length ? (
         '<div class="sol-fotos">' +
-          '<div class="sol-fotos-rotulo">📎 Fotos del cliente</div>' +
+          '<div class="sol-fotos-rotulo con-icono con-icono--foto">Fotos del cliente</div>' +
           '<div class="sol-fotos-tira">' +
             photos.map(function (p) {
               return '<a href="' + p.url + '" target="_blank" rel="noopener" title="Abrir foto" ' +
@@ -115,14 +115,13 @@ async function renderQuoteRequestsView(container) {
 
       const card = document.createElement('div');
       card.className = 'customers-card';
-      card.style.cursor = 'default';
       card.setAttribute('data-solicitud', String(req.id));
 
       card.innerHTML = `
         <div class="sol-cabecera">
           <div>
             <div class="sol-cliente">${escReq(req.customer?.name || 'Cliente')}</div>
-            <div class="sol-contacto">${escReq(req.customer?.email || '')} ${req.customer?.phone ? '· ' + escReq(req.customer.phone) : ''}</div>
+            <div class="sol-contacto">${[req.customer?.email, req.customer?.phone].filter(Boolean).map(escReq).join(' · ')}</div>
           </div>
           <div class="sol-estado">
             <span class="status-pill ${statusColors[req.status] || 'status-pill-draft'}">${statusLabels[req.status] || req.status}</span>
