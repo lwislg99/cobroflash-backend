@@ -36,3 +36,33 @@ El cambio es una línea en `generateInvoicePdf`: el logo se comprueba antes de p
 | Las dos pruebas que vigilan la factura, al día sin aflojarlas | `tests/_cambios-autorizados-de-la-factura.mjs`: una entrada más, con sus huellas. Un byte de más vuelve a tumbarlas |
 
 **No hecho:** verlo en yaqu.app.
+
+# SCRUM-2196d — En el parte y en el albarán sólo entra como firma una imagen
+
+**Medido contra:** `origin/main` = `e3571ee53dc462a8708f5fd691d2c2fb9616c9c8` · 2026-12-24T17:51:46Z
+
+A9: comprobación → `tests/scrum2196d-firma-que-no-es-imagen.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2196d-firma-que-no-es-imagen.test.mjs`
+
+`firmaAdmisible` pasa a pedir lo mismo que el logo y las fotos: una imagen que se puede leer (`imagenLegible`). Las cuatro rutas ya
+preguntaban antes de guardar, así que no cambian: contestan `400 firma_invalida` con sus mensajes de siempre. Sin textos nuevos.
+
+**Qué hace la cola del móvil con esa respuesta (leído y probado).** `400:firma_invalida` está en su lista de rechazos definitivos: deja
+constancia, saca la firma de la cola y el documento dice que hay que firmar otra vez. No la reintenta sin fin ni la da por subida. Si no
+puede dejar constancia, la firma no sale. Una firma del recuadro no llega ahí: 54 lienzos de Chromium de 54 se admiten.
+
+| aceptación | dónde se ve |
+|---|---|
+| Lo que no es una imagen no entra, y no se guarda nada, en las cuatro rutas | `tests/scrum2196d-firma-que-no-es-imagen.test.mjs`, cuatro primeros casos |
+| Una firma sana entra igual, también después de un rechazo | la misma prueba, casos 5 y 6 |
+| La cola la da por definitiva | la misma prueba, último caso |
+| Las firmas ya guardadas no se tocan | el cambio está sólo en la entrada; los PDF no cambian |
+
+**Pendiente de permiso.** `tests/scrum2196-pdf-aguanta-imagen-ilegible.test.mjs` afirma lo contrario en una línea («control: esto ya
+entraba, y el papel sale sin trazo») y está en rojo. No se ha tocado.
+
+**Pruebas que firmaban con un texto.** Ocho ficheros y un banco usaban como firma algo que no es una imagen. Ahora usan
+`firmaDePrueba`, que sí lo es. Cambia sólo el dato de entrada: ninguna afirmación.
+
+**No hecho:** verlo en yaqu.app.
