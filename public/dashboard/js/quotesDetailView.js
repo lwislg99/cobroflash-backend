@@ -1562,15 +1562,16 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           // SCRUM-1160 · …salvo que ese mensaje sea el de «aquí no se factura» o no esté firmado: era
           // `[PENDIENTE microcopy oficial]`, en rojo y solo. Lo decide `textoDeErrorDeFacturar`
           // (`albaranAccion.js`); sin él, el texto de siempre, nunca el `message` en crudo.
+          const porDefecto = 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.'; // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
           setStatus('error', typeof window.textoDeErrorDeFacturar === 'function'
-            ? window.textoDeErrorDeFacturar(data, FACTURAR_TEXTOS.fallo) : FACTURAR_TEXTOS.fallo);
+            ? window.textoDeErrorDeFacturar(data, porDefecto) : porDefecto);
           btnInvoice.disabled = false;
           btnInvoice.textContent = original;
           return;
         }
         await renderQuoteDetailView(container, quote.id);
       } catch (err) {
-        setStatus('error', mensajeParaPersona(err, FACTURAR_TEXTOS.fallo));
+        setStatus('error', mensajeParaPersona(err, 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.')); // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
         btnInvoice.disabled = false;
         btnInvoice.textContent = original;
       }
@@ -1935,7 +1936,6 @@ const FACTURAR_TEXTOS = Object.freeze({
   primera: 'Generar factura', // APROBADO por el orquestador, SCRUM-2155 c.24188
   segunda: 'Generar 2ª factura', // APROBADO por el orquestador, SCRUM-2155 c.24188
   aviso: 'Una factura generada no se puede editar ni borrar. Repasa el importe antes de seguir.', // APROBADO por el orquestador, SCRUM-2155 c.24188
-  fallo: 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.', // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
 });
 
 /** La hoja de la casa con el importe a la vista. Resuelve `true` solo si se pulsa «Generar factura». */

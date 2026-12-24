@@ -14,6 +14,6 @@ que entró el dinero.
 
 ## Generar la factura desde un presupuesto, si falla
 
-`public/dashboard/js/quotesDetailView.js`, `FACTURAR_TEXTOS.fallo`. Antes, «Error generando factura: » y detrás, a veces, un código interno.
+`public/dashboard/js/quotesDetailView.js`, en los dos sitios donde se cuenta el fallo. Antes, «Error generando factura: » y detrás, a veces, un código interno.
 
 > No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.

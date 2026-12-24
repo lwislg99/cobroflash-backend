@@ -17,20 +17,20 @@ const TEXTO = 'No se ha podido generar la factura. Antes de repetir, mira en Fac
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'public/dashboard/js/quotesDetailView.js',
-    de: 'window.textoDeErrorDeFacturar(data, FACTURAR_TEXTOS.fallo) : FACTURAR_TEXTOS.fallo',
-    a: "window.textoDeErrorDeFacturar(data, 'Error generando factura: ' + data.error) : FACTURAR_TEXTOS.fallo",
+    de: "const porDefecto = 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.';",
+    a: "const porDefecto = 'Error generando factura: ' + (data.error || 'desconocido');",
     cae: 'con un 500 se lee el texto firmado, y ningún código',
   },
   {
     fichero: 'public/dashboard/js/quotesDetailView.js',
-    de: 'mensajeParaPersona(err, FACTURAR_TEXTOS.fallo)',
+    de: "mensajeParaPersona(err, 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.')",
     a: "'Error generando factura: ' + err.message",
     cae: 'sin red se lee el texto firmado, y no el del navegador',
   },
   {
     fichero: 'public/dashboard/js/quotesDetailView.js',
-    de: 'window.textoDeErrorDeFacturar(data, FACTURAR_TEXTOS.fallo) : FACTURAR_TEXTOS.fallo',
-    a: 'FACTURAR_TEXTOS.fallo : FACTURAR_TEXTOS.fallo',
+    de: 'window.textoDeErrorDeFacturar(data, porDefecto) : porDefecto',
+    a: 'porDefecto : porDefecto',
     cae: 'la frase que el servidor escribe para una persona se lee tal cual',
   },
 ];
