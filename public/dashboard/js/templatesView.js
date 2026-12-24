@@ -95,7 +95,7 @@ async function renderTemplatesView(container) {
           <span>${escTpl(tpl.name)}</span>
           ${lineCount > 0 ? `<div style="font-size:11.5px;color:var(--neutral-400);margin-top:2px;font-weight:400">${(tpl.lines).slice(0,3).map(l=>escTpl(l.concept||'')).join(' · ')}${lineCount>3?'…':''}</div>` : ''}
         </td>
-        <td><span class="status-pill status-pill-draft">${lineCount} línea${lineCount!==1?'s':''}</span></td>
+        <td><span class="status-pill status-pill-draft">${window.plantillaConOpciones.trae(tpl) ? '3 opciones' : `${lineCount} línea${lineCount!==1?'s':''}`}</span></td>
         <td class="col-hide-mobile" style="color:var(--neutral-500)">${escTpl(tpl.currency)}</td>
         <td style="color:var(--neutral-400);font-size:12.5px">${updated}</td>
         <td class="cell-actions"></td>
@@ -115,9 +115,11 @@ async function renderTemplatesView(container) {
         // aquí un off-by-one (se navegaba ANTES de escribir, y como el editor lee SÍNCRONO dentro
         // de esa misma navegación, abría la plantilla de la vez anterior). Con un argumento no
         // hay "antes" ni "después" que respetar — la clase entera desaparece.
+        // SCRUM-1545d · el editor no tiene opciones y perdería dos: ésta se usa en el presupuesto rápido.
+        if (window.plantillaConOpciones.usar(tpl)) return;
         if (window.renderAppView) renderAppView('quotes-new', { template: tpl });
       };
-      actDiv.appendChild(btnUse);
+      if (window.plantillaConOpciones.seOfrece(tpl)) actDiv.appendChild(btnUse);
 
       // SCRUM-1317 · renombrar y borrar una plantilla son admin en el servidor (`PUT` y `DELETE
       // /admin/templates/:id`). Al operario no se le pintan: usar la plantilla sigue siendo suyo.

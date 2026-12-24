@@ -1283,6 +1283,7 @@ export const SCRIPTS_DEL_DASHBOARD = Object.freeze([
   'pasarTrabajo.js', // SCRUM-2008
   'patronDetalleAcciones.js',
   'plansView.js',
+  'plantillaConOpciones.js', // SCRUM-1545d · guardar y usar una plantilla con 3 opciones
   'prefijosPais.js',
   'presupuestoDelTrabajo.js', // SCRUM-1980 · «¿Qué entra en el presupuesto?»: elegir partes y gastos del trabajo
   'productsView.js',
