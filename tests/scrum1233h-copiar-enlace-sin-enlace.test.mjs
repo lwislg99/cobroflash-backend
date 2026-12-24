@@ -83,7 +83,7 @@ test('scrum1233h ① sin enlace (cadena vacía): NO hay «Copiar enlace», y el 
 const PORTADA_A_PELO = /(?:[?:]|\blink\s*:)\s*location\.origin\s*(?=[,)};]|$)/gm;
 
 const TECHO = {
-  'invoiceDetailView.js': 2, // J1 · :405 y :421 · para-javier §25.4 — baja a 0 cuando lo arreglen
+  'invoiceDetailView.js': 0, // arreglado en SCRUM-1233s (24-dic): era 2
 };
 
 test('scrum1233h ② CONTROL: el patrón caza la forma vieja y no la buena', () => {
