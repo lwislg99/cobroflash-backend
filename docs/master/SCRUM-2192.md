@@ -47,3 +47,13 @@ los registros de ésos; la lista de NIF también los pide. Cierra además un hue
 encolase con el mismo NIF justo después de la comprobación salía sin mirar su interruptor. Queda por NIF, a propósito,
 la pregunta de si hay un sobre en vuelo: la AEAT cuenta los envíos por NIF. El censo de 44 no se ha tocado.
 `scrum876e`: orden de imports en la prueba. Sigue apagado: ni interruptor, ni disparador, ni variables.
+
+**Después de ese permiso cambian tres ficheros del envío.** El procesador buscaba solo por NIF, y un registro de otro negocio
+con el mismo NIF podía salir sin mirar si tenía el envío encendido. Ahora solo salen los de los negocios comprobados. Por eso
+`scrum523d` lleva tres huellas nuevas, y solo tres: `sif.disparo.ts` `022fe41055959e25`, `sif.envio.ts` `f92089ffd875b72c` y
+`sif.procesador.ts` `84a39e7b3f555e1a`. `VERIFACTU_VERSION` no sube.
+
+**Permiso para esas tres huellas y para subirlo:** escrito por el fundador en la ventana del orquestador, 2026-12-24T12:34:17Z,
+uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`: «sí a las siete: la consultoría con sus vigilantes, las tres huellas de Hacienda en
+pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total del correo, con sus
+pruebas». Alcance: tarjetas `siete-permisos-24dic` (punto 2) y `hacienda-tres-huellas-24dic`. Sigue apagado.
