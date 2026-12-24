@@ -763,10 +763,20 @@ async function renderAlbaranDetailView(container, albaranId, opciones = {}) {
 
   // SCRUM-2169 · los dos WhatsApp de esta ficha preguntan antes, debajo de la barra (el «⋯» se cierra al pulsar).
   // Sin confirmar, o sin la pieza cargada, no sale nada.
+  // SCRUM-2169c · el número no viaja con el albarán (SCRUM-1302 F): se pide a la ficha del cliente AL PULSAR. Si no
+  // llega, la pregunta sale igual, solo con el nombre.
   const confirmarA = async (que, junto) => {
     const cli = alb.customer || {};
+    let ficha = null;
+    if (cli.id) {
+      junto.disabled = true;
+      setStatus('info', TEXTO_PROCESANDO);
+      try { ficha = await apiRequest(`/admin/customers/${cli.id}`); } catch { ficha = null; }
+      setStatus('info', '');
+      junto.disabled = false;
+    }
     return typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
-      que, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto, donde: acts,
+      que, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(ficha), junto, donde: acts,
     });
   };
 

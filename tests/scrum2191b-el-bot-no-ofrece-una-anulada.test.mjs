@@ -56,11 +56,13 @@ const ofrecidos = (buzon) => [...new Set([...buzon.matchAll(/\/pay\/invoice\/tok
 
 test('el bot ofrece los tres cobros que se pueden pagar y se salta los de facturas anuladas', async () => {
   assert.deepEqual(ofrecidos(await pulsarPagar(telefonoDePrueba(21910001), [1, 2, 3, 4], [])), [1, 2, 3], 'CIEGO: sin anuladas ya no ofrece los tres primeros');
+  assert.match(await pulsarPagar(telefonoDePrueba(21910004), [1, 2, 3, 4], []), /Estos son tus últimos pagos pendientes con/);
   assert.deepEqual(ofrecidos(await pulsarPagar(telefonoDePrueba(21910002), [1, 2, 3, 4], [1])), [2, 3, 4]);
 });
 
-test('si lo único pendiente es de una factura anulada, el bot dice que está al día', async () => {
+test('si lo único pendiente es de una factura anulada, el bot dice que no le consta nada pendiente', async () => {
   const buzon = await pulsarPagar(telefonoDePrueba(21910003), [1], [1]);
   assert.deepEqual(ofrecidos(buzon), []);
-  assert.match(buzon, /Estás al día/);
+  assert.match(buzon, /Por aquí no me consta ningún pago pendiente con/);
+  assert.doesNotMatch(buzon, /Estás al día/, 'el bot solo ve los cobros de YaQu: no puede afirmar que está al día');
 });

@@ -18,6 +18,7 @@
 
 // Rótulos APROBADOS por el fundador (regla 30): CLIENTE · DÓNDE · DINERO · PRESUPUESTO ·
 // RESPONSABLE. Los que NO están aprobados llevan marcador — ver `MARCA_MICRO` abajo.
+// Consta en: SCRUM-1502 comentario 20514.
 const JOB_RAIL_TITULOS = {
   cliente: 'CLIENTE',
   donde: 'DÓNDE',
