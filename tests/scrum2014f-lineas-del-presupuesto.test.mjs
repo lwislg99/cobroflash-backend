@@ -250,7 +250,7 @@ test('SCRUM-2014f · ② no se ofrece si ya tiene una factura suya, aunque esté
     const p = (await facturable(JOB)).body.presupuesto;
     assert.equal(p.seleccionable, false, status);
     assert.equal(p.motivo, 'facturado', status);
-    assert.deepEqual(p.documento, { tipo: 'factura', id: 950, numero: 'F-0950' });
+    assert.deepEqual(p.documento, { tipo: 'factura', id: 950, numero: 'F-0950', ...(status === 'annulled' ? { anulada: true } : {}) });
   }
 });
 function reiniciarFacturas() { banco.tablas.invoice.length = 0; }
