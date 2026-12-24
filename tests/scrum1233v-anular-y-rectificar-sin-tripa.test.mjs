@@ -14,18 +14,17 @@ import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ANULAR = 'No se pudo anular la factura.';
 const RECTIFICAR = 'Error emitiendo la rectificativa.';
-const VISTA = 'public/dashboard/js/invoiceDetailView.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: VISTA, de: "throw errorParaPersona(mensajeParaPersona({ data: d }, 'No se pudo anular la factura.'));",
+  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "throw errorParaPersona(mensajeParaPersona({ data: d }, 'No se pudo anular la factura.'));",
     a: "throw errorParaPersona(d.message || d.error || 'No se pudo anular la factura.');", cae: 'SCRUM-1233v · 🔴 anular: ni el código del servidor ni «Failed to fetch»' },
-  { fichero: VISTA, de: "throw errorParaPersona(mensajeParaPersona({ data: d }, 'No se pudo anular la factura.'));",
+  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "throw errorParaPersona(mensajeParaPersona({ data: d }, 'No se pudo anular la factura.'));",
     a: "throw errorParaPersona('No se pudo anular la factura.');", cae: 'SCRUM-1233v · anular: la frase del servidor escrita para personas se enseña tal cual' },
-  { fichero: VISTA, de: "err.textContent = mensajeParaPersona(e, 'No se pudo anular la factura.');",
+  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "err.textContent = mensajeParaPersona(e, 'No se pudo anular la factura.');",
     a: "err.textContent = e && e.message ? e.message : 'No se pudo anular la factura.';", cae: 'SCRUM-1233v · 🔴 anular: ni el código del servidor ni «Failed to fetch»' },
-  { fichero: VISTA, de: "setStatus('error', mensajeParaPersona(e, 'Error emitiendo la rectificativa.'));",
+  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "setStatus('error', mensajeParaPersona(e, 'Error emitiendo la rectificativa.'));",
     a: "setStatus('error', e && e.message ? e.message : 'Error emitiendo la rectificativa.');", cae: 'SCRUM-1233v · 🔴 rectificar: ni el código del servidor ni «Failed to fetch»' },
-  { fichero: VISTA, de: 'throw errorParaPersona(msg);', a: 'throw new Error(msg);',
+  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: 'throw errorParaPersona(msg);', a: 'throw new Error(msg);',
     cae: 'SCRUM-1233v · rectificar: «ya tiene rectificativa» se sigue diciendo' },
 ];
 
