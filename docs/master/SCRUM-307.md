@@ -322,3 +322,34 @@ Medido con el panel de verdad en Edge a 390 y a 1280 px, con la conexión cortad
 Lo que NO cubre: una fila nueva escrita sin cobertura sigue sin salir en el pad hasta que se guarda, y se pierde al salir de la pantalla; con el tiempo corriendo sigue sin poderse firmar sin cobertura.
 
 Pruebas: `tests/scrum307t1-el-pad-ensena-lo-guardado.test.mjs`, 15 casos y 16 mutaciones.
+
+---
+
+# 11 · SCRUM-307 · T2 · SE FIRMA LO QUE SE VIO
+
+**Medido contra:** `origin/main` = `c3b199299ed0311f7397d5e8e09cadefba35d928` · 2026-12-24T12:04:18Z
+**Rama:** `scrum-307t2-se-firma-lo-que-se-vio`, que sale de la de T1 · **Gate:** sin gate. Sin esquema, sin dependencias, sin textos nuevos.
+**Skill UI:** cargada (`yaqu-premium-ui`). El cambio no es visual: ni un color, ni una clase, ni un texto nuevos; el aviso es el de SCRUM-890, en su sitio.
+A9: sin fallo que generalice — la firma no decía sobre qué contenido se había puesto; ahora viaja con su huella y la comprueba quien sella.
+
+El servidor manda con el parte la huella de su contenido (la misma función del sello, sin tocarla) y la firma la devuelve. Si ya no coincide, responde `409 parte_cambiado` y no guarda nada.
+
+| Caso | Antes | Ahora |
+| --- | --- | --- |
+| La oficina cambia el parte con el pad abierto | quedaba firmado y sellado lo nuevo, sin haberse leído | no se firma; la ficha se relee con lo nuevo y avisa |
+| Lo mismo, con la firma esperando cobertura | igual | al volver la señal no se firma; sale de la cola y queda el aviso |
+| La oficina cambia un campo y el móvil guarda otro | el pad enseñaba lo viejo | se relee antes de abrir el pad |
+| Sólo cambian los precios, o firma antes la otra parte | se firma | se firma |
+| Firma ya guardada en un móvil, sin huella | se firma | se firma igual |
+
+Medido con el panel de verdad en Edge a 390 y a 1280 px, rutas reales sobre una base en memoria. Los cruces, además, contra un Postgres desechable.
+
+- **Comprobar y firmar son un solo paso.** Se escribe y se comprueba sobre la fila ya cogida; si no es lo que se vio, se deshace entero.
+- **Y al revés:** un guardado que llega mientras alguien firma ya no cambia un parte firmado. Vuelve a empezar y contesta lo de siempre para un parte congelado.
+- **Los guardados de la ficha van de uno en uno**, campos y líneas en la misma fila. Cada respuesta trae la huella de antes y la de después: si la de antes no es la suya, alguien más lo ha tocado y se relee.
+- **El aviso** es el firmado en `docs/microcopy/2026-09-17-SCRUM-890-firma-rechazada.md`.
+- **No cambian** el sello, el PDF ni el envío del parte firmado.
+
+Lo que NO cubre: el número del parte se sella y el pad no lo enseña (la ficha y el PDF sí). Una firma sin huella sigue entrando sin esta comprobación, a propósito, para no perder las que ya esperan en un móvil.
+
+Pruebas: `tests/scrum307t2-se-firma-lo-que-se-vio.test.mjs`, 16 casos (uno pide `LIBRO_PG_URL`) y 13 mutaciones. En la de T1 cambia el ancla de una mutación, porque la cola de guardados se ha movido; ninguna comprobación.

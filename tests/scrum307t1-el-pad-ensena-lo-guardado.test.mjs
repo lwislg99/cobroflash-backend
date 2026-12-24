@@ -21,7 +21,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'lo que se enseña es lo que dice el SERVIDOR' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'try { await enMarcha; } finally', a: 'try { void enMarcha; } finally',
     cae: 'tocar «Firmar» con el guardado de camino espera' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'turnoDelCampo[nombre] ? turnoDelCampo[nombre].then(mandar) : mandar()', a: 'mandar()',
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'COLAS_DEL_PARTE.get(parte)) || Promise.resolve();', a: 'false) || Promise.resolve();',
     cae: 'dos cambios seguidos del mismo campo' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (fallo && fallo.sinRed === true) return false;', a: '',
     cae: 'sin cobertura no se relee' },
