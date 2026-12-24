@@ -43,3 +43,28 @@ que habría bloqueado. No se puede contar como protección hasta el paso 3.
 - **Aceptación 3 (recorrido en yaqu.app sin errores de CSP en consola)** no aplica tal cual en Report-Only:
   los informes SALDRÁN (son la medida). Lo que se mira tras el merge es que las páginas siguen funcionando
   y cuántos informes da cada una.
+
+## 24-dic-2026 · S4 · SCRUM-1637c · la ficha del parte, sin estilos en línea
+
+**Medido contra:** `origin/main` = `d3c56dfb62ab5310e35eb0f7b4cbb2cff1e0986b` · 2026-12-24
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637c-parte-sin-estilos-en-linea.test.mjs`
+
+Los 19 `style="…"` de `parteDetailView.js` pasan a `styles.css` (bloque S4) con los mismos valores. La pantalla no cambia.
+
+| medido en navegador, antes → después | 390 | 1280 |
+|---|---|---|
+| píxeles distintos · estilos calculados distintos, en 7 estados | 0 · 0 | 0 · 0 |
+| avisos CSP del parte, sin firmar (con líneas) | 5 → 0 | 5 → 0 |
+| avisos CSP del parte, sin firmar con propuesta de dictado | 23 → 0 | 23 → 0 |
+| avisos CSP del parte, firmándose | 5 → 0 | 5 → 0 |
+| avisos CSP del parte, firmado | 6 → 0 | 6 → 0 |
+
+Los otros tres estados (sin líneas, propuesta vacía, firmado sin líneas) también quedan en 0. A 768 y 1024 px, igual: 0 y 0.
+Controles del banco: el mismo código en los dos lados da 0 diferencias; con dos reglas sembradas (un píxel de margen y una
+regla quitada) da rojo. Las diez clases nuevas salen pintadas en algún estado. Banco y medidas: `docs/master/evidencias/SCRUM-1637/`.
+
+**Quedan 6 avisos con el recuadro de firma abierto: son de `signaturePad.js`**, que no es de este tramo.
+Los `el.style.x = …` de la vista se quedan: la política no los bloquea.
+
+Mutaciones: catálogo → tests/scrum1637c-parte-sin-estilos-en-linea.test.mjs
