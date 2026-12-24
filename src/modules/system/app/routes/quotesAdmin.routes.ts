@@ -916,7 +916,7 @@ router.post('/:id/approve', requireRole('admin'), async (req, res) => {
     const quote = await prisma.quote.findFirst({
       where: { id, merchantId: req.merchantId },
       select: {
-        id: true, quoteNumber: true, status: true, total: true, currency: true, teamMemberId: true,
+        id: true, quoteNumber: true, revision: true, status: true, total: true, currency: true, teamMemberId: true,
         customer: { select: { name: true } },
       },
     });
@@ -940,7 +940,7 @@ router.post('/:id/approve', requireRole('admin'), async (req, res) => {
           merchantId: req.merchantId, // SCRUM-508: para que el aviso deje fila
           techEmail: tech.email,
           techName: tech.name || '',
-          quoteId: quote.quoteNumber ?? quote.id, // A1.2: solo display en el email
+          quoteId: numeroQueImprimeElPapel(quote), // A1.2: solo display en el email
           customerName: quote.customer?.name || 'el cliente',
           total: Number(quote.total), // SCRUM-1288c: el número; el correo lo formatea con formatMoneyEs
           currency: quote.currency,
