@@ -49,3 +49,17 @@ Buscado en `docs/` (sin `docs/master/`), `scripts/qa/` y `.claude/skills/`, por 
 - `docs/equipo/dos-equipos.md` 60 y `.claude/carriles.json` 11 dan a S6 «presupuestos, partes, trabajos y facturas»: invita a facturar en +qa. El segundo es copia generada del primero y `.claude/` no se toca aquí, así que van juntos en otro cambio.
 - `CLAUDE.md` (regla dura 7), `.claude/skills/cerebro-yaqu/SKILL.md` 95 y `.claude/skills/verifactu/SKILL.md` 273 siguen diciendo que el interruptor está en OFF para comercios reales, sin la excepción del 21-nov-2026 que ya lleva la regla 24 del máster.
 - R24 dice que `sembrar-casos.mjs` no se ha ejecutado nunca contra producción; la cabecera del guion dice que sí, una vez (14-oct-2026).
+
+## SCRUM-2035b · la trampa de `datos.zip`, escrita en R26 (S3, solo documentación)
+
+**Medido contra:** `origin/main` = `f8256f1576caa212cc752621ab308082b7366786` · 2026-12-24T04:37:51Z
+
+A9: aviso → cicatriz S3 «Descargué `datos.zip` en +qa para leer su LÉEME creyendo que un GET no escribe, y congeló el PDF, el QR y la huella de las 7 facturas.» — no se pudo comprobar: es una orden que se lanza contra producción, y ningún test ve lo que una sesión descarga; el aviso queda en R26
+
+**El fallo:** el 24-dic la S3 descargó `datos.zip` en +qa para leer el LÉEME, creyendo que un GET no escribe. Las 7 facturas de la cuenta se quedaron con PDF, QR y huella guardados (c.24692).
+
+**Leído en el código:** `exports.routes.ts` llama a `ensureInvoicePdf` por cada factura; si `pdfSha256` está vacío, `generarYCongelar` guarda `pdfUrl`, `qrData` y `pdfSha256` en la fila. La misma función la usan el PDF del panel (`invoicesAdmin.routes.ts`) y el del recibo público (`receipt.routes.ts`), así que R26 las nombra a las tres. Es el comportamiento querido (SCRUM-665e): no se cambia código.
+
+| aceptación | dónde se ve |
+|---|---|
+| La trampa está en R26 | `docs/RUNBOOKS.md`, R26, segundo aviso |
