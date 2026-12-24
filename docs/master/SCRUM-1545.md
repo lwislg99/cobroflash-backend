@@ -40,3 +40,32 @@ en `docs/` que cualquier línea nueva desplazaría.
 - **Contra Postgres real** (cluster desechable propio, `127.0.0.1`, base `yaqu1545_test`, esquema de `main` por `migrate diff --from-empty`): `scrum1188d` + el nuevo, 13 de 13, los tres de base incluidos.
 - **Control de que la regla corre en el camino con base:** el mismo `scrum1188d` con el fixture viejo (sin `label`), copiado aparte y borrado después: caen 2 de 4.
 - Tanda dirigida, 542 ficheros (`templates.routes`, `quoteTemplate`, `/admin/templates`, `status(400)`, trinquetes y censos): 5.374 tests, 7 rojos. Míos y arreglados en la rama: `scrum1415` (nombres de test construidos: ahora literales) y `scrum854` (este registro). Los otros 5 (`scrum222` deriva 515/514, `scrum461` ×2, `scrum733` ×2) son el cliente de Prisma local desfasado, la familia conocida que también cae en `main`; no se ha corrido `prisma generate` (orden del orquestador).
+
+## SCRUM-1545e · «Duplicar» conserva la forma de cobro
+
+**Medido contra:** `origin/main` = `c560a8d5783f8f25631a1210b6ee0e5e29cf3d6c` · 2026-12-24T05:07:31Z
+A9: comprobación → `tests/scrum1545e-duplicar-conserva-el-cobro.test.mjs`
+**Skill UI:** no cargada · no cambia ningún elemento, estilo ni texto: sólo qué dato lee `duplicateQuote`
+Mutaciones: catálogo → `tests/scrum1545e-duplicar-conserva-el-cobro.test.mjs`
+
+### El defecto
+
+`duplicateQuote` (`public/dashboard/js/quotesDetailView.js`) leía `detail.paymentTerms`, y `getQuoteDetailAdmin`
+manda ese dato sólo en `detail.decision.paymentTerms`. Un presupuesto «50% al aceptar, 50% al finalizar» o «Solo
+presupuesto (facturación manual)» se duplicaba en «100% al aceptar», y así se creaba la copia, sin ningún aviso.
+
+Las pruebas anteriores de «Duplicar» no lo vieron porque su detalle de mentira llevaba `paymentTerms` en la raíz, una
+forma que el servidor no manda. La prueba nueva saca el detalle de `getQuoteDetailAdmin` (`dist`) y recorre el viaje
+entero hasta el cuerpo del `POST /quote/create`, leído por `CreateQuoteSchema`.
+
+### Medido
+
+- Rojo primero, sin el arreglo: 2 de 3 caen (`FULL_UPFRONT` donde se espera `FIFTY_FIFTY` y `MANUAL`); el control, verde.
+- Con el arreglo: 3 de 3. El mutante (volver a la línea vieja) tumba los dos casos.
+- Vecinos (`scrum1186`, `scrum1651`, `scrum1797b`, `scrum1180`) y éste: 22 de 22.
+
+### Lo que NO arregla
+
+- **Un plan de cobro por tramos se sigue perdiendo al duplicar.** Medido con un 30/70: el detalle trae `hasCustomPlan`
+  y los dos tramos en `billingPlan`, «Duplicar» no los copia, y la copia se abre y se crea en «100% al aceptar».
+- «Sin condiciones específicas» (guardado como `null`) también se abre en «100% al aceptar».
