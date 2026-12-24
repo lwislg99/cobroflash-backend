@@ -310,3 +310,26 @@ llevaba (SCRUM-1721).
 Ningún texto nuevo y ningún cálculo tocado.
 
 Mutaciones: catálogo → tests/scrum1762s-informes-del-anio-elegido.test.mjs
+
+## 24-dic-2026 · SCRUM-1762t · «Hay una versión nueva de YaQu» cabe entero
+
+**Medido contra:** `origin/main` = `6af727a95d9f4c81d2766fec66436fc13dde1e24` · 2026-12-24T17:42:40Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762t-aviso-de-version-nueva.test.mjs`
+
+Con `left: 50%` el navegador solo le daba media pantalla: a 320 y 390 px salía un óvalo de siete renglones que cortaba el texto. Ahora
+ocupa la pantalla menos 16 px por lado, con la esquina de las tarjetas. No cambia ni el texto ni cuándo sale.
+
+| medido en navegador, antes → después | 320 | 390 | 768 | 1280 |
+|---|---|---|---|---|
+| caja (px) | 208×172 → 288×85 | 208×172 → 358×68 | 384×63 → 518×68 | 480×63 → 518×60 |
+| renglones del texto | 7 → 3 | 7 → 2 | 2 → 1 | 2 → 1 |
+| alto de «Recargar» (px) | 33 → 44 | 33 → 44 | 33 → 44 | 33 → 36 |
+
+Medido en Gastos, que tiene la barra «Nuevo gasto» fija abajo: el aviso no la pisa, ni al «?» de ayuda. Mientras está, la página guarda
+192 px al final, y su último botón se puede subir por encima. A media página sigue flotando sobre lo que haya debajo. «Recargar» usa el
+botón primario pequeño de la casa (blanco sobre verde oscuro, 5,48:1; antes 3,3:1).
+
+Los dos `style.cssText` pasan a `styles.css`: `scrum713c` cuenta 303 y su techo sigue en 305, pendiente de permiso para bajarlo.
+
+Mutaciones: catálogo → tests/scrum1762t-aviso-de-version-nueva.test.mjs
