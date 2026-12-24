@@ -38,9 +38,8 @@
 //
 //     🔒 Lo que no se puede unir, que al menos no pueda separarse sin avisar.
 //
-// ⚠️ Y esto NO toca `viasDeCobro.transferencia`, que es el cuarto criterio y sigue ignorando la
-// CLABE. Cambiarlo altera lo que el PROFESIONAL ve sobre su propia cuenta, y eso lo decide el
-// fundador (misma razón por la que `viasDeCobro.tarjeta` quedó fuera de SCRUM-893).
+// SCRUM-2081 · `viasDeCobro.transferencia`, el cuarto criterio, ya pregunta aquí. Quedó fuera de
+// SCRUM-910 porque cambia lo que el PROFESIONAL ve sobre su propia cuenta; se encargó en ese ticket.
 
 /** Lo que hace falta saber. Laxo a propósito: lo llaman rutas con `select` distintos. */
 export type MerchantParaTransferencia = {
