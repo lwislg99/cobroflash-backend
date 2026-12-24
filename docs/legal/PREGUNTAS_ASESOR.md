@@ -686,13 +686,7 @@ pantalla pero se ven marcadas**. No se han reescrito: lo que hay abajo es lo que
 > ⚠️ **Las cinco solo aparecen en condiciones de EXCEPCIÓN — medido, no supuesto.** Ninguna se
 > pinta en un libro que cuadra. La condición exacta va en cada pregunta, porque **sin ella no se
 > puede decidir el texto**: un aviso de descuadre no se aprueba igual si salta por un céntimo de
-> redondeo que si salta porque falta una factura entera.
-
-> **24-dic-2026 (SCRUM-1041) · la pantalla ya no pinta estos textos.** El fundador autorizó
-> enseñar los cinco avisos sin marcador y diciendo solo el hecho, sin consejo (literales en
-> `docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md`). Lo que se cita abajo es lo que se
-> pintaba al plantear la pregunta. **Las preguntas siguen abiertas:** si hay que aconsejar algo,
-> bloquear la descarga o decir el importe que queda fuera, lo contesta el asesor.
+> redondeo que si salta porque falta una factura entera. **24-dic-2026 (SCRUM-1041) · la pantalla ya no pinta estos textos.** El fundador autorizó enseñar los cinco avisos sin marcador y diciendo solo el hecho, sin consejo (literales en `docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md`). Lo que se cita abajo es lo que se pintaba al plantear la pregunta. **Las preguntas siguen abiertas:** si hay que aconsejar algo, bloquear la descarga o decir el importe que queda fuera, lo contesta el asesor.
 
 ### 21.1 · `descuadre` — 🔴 la que más importa, y no es un rótulo
 

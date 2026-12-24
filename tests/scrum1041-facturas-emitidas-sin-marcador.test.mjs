@@ -23,6 +23,45 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR_JS = path.join(RAIZ, 'public/dashboard/js');
 const MARCA = '[PENDIENTE';
 
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'public/dashboard/js/libroRegistroView.js',
+    de: "' facturas y no ha salido ningún asiento.'",
+    a: "' facturas y no sale ningún asiento.'",
+    cae: 'los 5 avisos del libro pintan su texto EXACTO, y ninguno lleva «[PENDIENTE»',
+  },
+  {
+    fichero: 'public/dashboard/js/libroRegistroView.js',
+    de: 'Se ha revisado 1 factura y no',
+    a: 'Se han revisado 1 factura y no',
+    cae: 'los 5 avisos del libro pintan su texto EXACTO, y ninguno lleva «[PENDIENTE»',
+  },
+  {
+    fichero: 'public/dashboard/js/libroRegistroView.js',
+    de: 'No se han podido leer los importes de estas facturas: ',
+    a: 'Hay importes que no se han podido leer: ',
+    cae: 'los 5 avisos del libro pintan su texto EXACTO, y ninguno lleva «[PENDIENTE»',
+  },
+  {
+    fichero: 'public/dashboard/js/libroRegistroView.js',
+    de: "avisoAjenas: 'Se han",
+    a: "avisoAjenas: '[PENDIENTE microcopy oficial] Se han",
+    cae: 'los 5 avisos del libro pintan su texto EXACTO, y ninguno lleva «[PENDIENTE»',
+  },
+  {
+    fichero: 'public/dashboard/js/libroRegistroView.js',
+    de: "' factura sin número no aparece como asiento.'",
+    a: "' facturas sin número no aparecen como asiento.'",
+    cae: 'los 5 avisos del libro pintan su texto EXACTO, y ninguno lleva «[PENDIENTE»',
+  },
+  {
+    fichero: 'public/dashboard/js/libroRegistroView.js',
+    de: "trazaNoSellado: 'Albarán posterior al sello'",
+    a: "trazaNoSellado: 'Albarán posterior'",
+    cae: 'los 5 avisos del libro pintan su texto EXACTO, y ninguno lleva «[PENDIENTE»',
+  },
+];
+
 /** Marcadores que viven en un LITERAL (los que pueden pintarse) — mismo criterio que SCRUM-402. */
 function marcadoresEnLiterales(codigo, nombre) {
   const sf = ts.createSourceFile(nombre, codigo, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);

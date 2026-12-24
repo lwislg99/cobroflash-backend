@@ -29,7 +29,7 @@ sustituyen por el texto de arriba; nada más en la card cambia.
 
 ## Lo que queda SIN firmar, y por eso NO se toca
 
-*(24-dic-2026: ya firmados; ver `docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md`.)*
+*(24-dic-2026: ya firmados, en la ficha de esa fecha de este mismo ticket.)*
 
 Los 5 avisos de la pantalla del Libro de registro (`libroRegistroView.js`: `descuadre`,
 `avisoIlegibles`, `avisoAjenas`, `avisoSinNumero`, `trazaNoSellado`). No son microcopy de

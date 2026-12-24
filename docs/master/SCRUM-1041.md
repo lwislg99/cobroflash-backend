@@ -122,6 +122,6 @@ con sus pruebas». El detalle es el de SCRUM-1041 c.24688:
 - `tests/scrum755-el-contador-que-cuadro-solo.test.mjs`: `libroRegistroView.js` sale de sus dos listas (de 9 a 8 sitios) y el
   fichero testigo pasa a ser `providersView.js`.
 
-Mutaciones: una vez → `docs/master/evidencias/scrum1041/mutaciones.mjs`
+Mutaciones: catálogo → `tests/scrum1041-facturas-emitidas-sin-marcador.test.mjs`
 
 **Falta** verlo en yaqu.app: los cinco avisos solo salen en casos anómalos.
