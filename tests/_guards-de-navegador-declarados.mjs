@@ -43,6 +43,11 @@
 
 export const DECLARADOS = [
   'guard:contraste',
+  // SCRUM-2004 · /consultoria: texto firmado, pantalla, sin movimiento y peso. Banco: `scripts/_banco-consultoria.mjs`.
+  'guard:consultoria-texto',
+  'guard:consultoria-pantalla',
+  'guard:consultoria-sin-movimiento',
+  'guard:consultoria-peso',
   'guard:caja-avisos',
   'guard:caja-semaforo',
   'guard:caja-documento-suelto',
