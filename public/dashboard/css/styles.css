@@ -8477,3 +8477,23 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .inf-rechazos { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--neutral-500); text-transform: uppercase; }
 .inf-rechazo-veces { font-weight: 600; }
 .inf-sin-servicios { color: var(--neutral-400); font-size: 13px; }
+
+/* SCRUM-1637n · «Descargar datos»: lo que `exportView.js` llevaba en `style="…"`, con los mismos valores. */
+.descargas { max-width: 860px; }
+.descargas > .desc-tarjeta-arriba { margin-bottom: 16px; }
+.descargas > .desc-tarjeta-abajo { margin-top: 16px; }
+.desc-titulo { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--ink); }
+.desc-titulo.desc-titulo--menor { font-size: 16px; }
+.desc-texto { margin: 0; font-size: 13px; color: var(--muted); }
+.desc-texto.desc-texto--con-boton { margin-bottom: 12px; }
+.desc-rotulo { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.desc-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.desc-datos .export-ds { margin-top: 3px; flex: none; }
+.desc-dato { font-weight: 600; }
+.desc-dato-nota { color: var(--neutral-400); font-size: 12px; }
+.desc-ayuda { margin: 12px 0 0; font-size: 12px; color: var(--neutral-400); }
+.desc-info { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.desc-periodo { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.desc-periodo .desc-etiqueta { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.desc-periodo .input { width: auto; }
+/* fin SCRUM-1637n · descargas */
