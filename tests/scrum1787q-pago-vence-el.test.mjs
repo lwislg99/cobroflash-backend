@@ -65,6 +65,7 @@ async function pedir(facturas, token = 'abc1787', merchant = M) {
     id: R_PRISMA, filename: R_PRISMA, loaded: true,
     exports: { prisma: {
       charge: { findUnique: async ({ where }) => (where.receiptToken === ch.receiptToken ? ch : null) },
+      quote: { findFirst: async () => null }, // SCRUM-2191: la página pregunta por el presupuesto del cobro
       invoice: { findFirst: async ({ where }) => facturas.find((f) => casa(f, where)) ?? null },
     } },
   };

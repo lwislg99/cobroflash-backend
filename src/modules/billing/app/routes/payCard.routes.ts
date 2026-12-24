@@ -5,6 +5,7 @@ import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
 import { documentNotFoundHtml } from '../../../../core/http/publicNotFound';
 import { comercioSuprimido } from '../../domain/comercioSuprimido'; // SCRUM-1573b
+import { cobroDeFacturaAnulada } from '../../domain/cobroDeFacturaAnulada'; // SCRUM-2191
 import { stripe } from '../../../../integrations/stripe';
 import { BASE_URL, config } from '../../../../core/config/env';
 import { isFlagEnabled } from '../../../../core/flags';
@@ -28,6 +29,7 @@ router.get('/card/:token', async (req, res) => {
     if (charge.status !== 'pending') {
       return res.redirect(303, `/recibo/${token}`);
     }
+    if (await cobroDeFacturaAnulada(charge)) return res.status(404).send(documentNotFoundHtml()); // SCRUM-2191
 
     // SCRUM-119: la comprobación de Stripe va DEBAJO de resolver el token. Un identificador
     // inexistente debe dar 404 (respuesta sobre el RECURSO) esté Stripe configurado o no; el 501
