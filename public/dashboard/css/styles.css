@@ -4230,6 +4230,7 @@ body:has(.modal-overlay) #tut-help-btn { display: none !important; }
 .presupuesto-trabajo__cab,
 .presupuesto-trabajo__lista-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .presupuesto-trabajo__cab .detail-section-title { margin: 0; }
+.presupuesto-trabajo__cab > .btn-sm { min-width: 44px; }
 .presupuesto-trabajo__estado,
 .presupuesto-trabajo__vacio { margin: 0; color: var(--muted); font-size: 13px; }
 .presupuesto-trabajo__lista { display: flex; flex-direction: column; gap: 6px; }
@@ -8278,9 +8279,9 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 [data-lista="presupuestos"] > .data-card-toolbar { padding: 10px 14px; }
 [data-lista="presupuestos"] .data-card-toolbar > .input { min-height: 44px; min-width: 0; }
 [data-lista="presupuestos"] .data-card-toolbar > .input:focus-visible { border-color: var(--brand); box-shadow: var(--ring); }
-[data-lista="presupuestos"] .data-card-toolbar > .quotes-lista-buscar { flex: 1 1 180px; }
+[data-lista="presupuestos"] .data-card-toolbar > .quotes-lista-buscar { flex: 1 1 244px; }
 [data-lista="presupuestos"] .data-card-toolbar > select { width: auto; max-width: 220px; padding-right: 28px; text-overflow: ellipsis; }
-[data-lista="presupuestos"] .data-card-toolbar > input[type="date"] { width: 140px; }
+[data-lista="presupuestos"] .data-card-toolbar > input[type="date"] { width: 132px; }
 /* Mientras carga, el filtro de etiquetas no tiene opciones: no se enseña vacío. */
 [data-lista="presupuestos"] .data-card-toolbar > select:empty { display: none; }
 
