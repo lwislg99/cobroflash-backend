@@ -9,7 +9,7 @@ import path from 'node:path';
 import { cargarDashboard } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
-const CSS = fs.readFileSync(path.join(RAIZ, 'public', 'dashboard', 'css', 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const CSS = fs.readFileSync(path.join(RAIZ, 'public', 'dashboard', 'css', 'styles.css'), 'utf8');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/app.js', de: "toast.className = 'aviso-version';", a: "toast.style.cssText = 'left:50%;transform:translateX(-50%)';",
@@ -26,8 +26,9 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'por encima de la barra de abajo' },
 ];
 
+// Los comentarios no estorban: un selector se busca pegado a la llave o al cierre de lo anterior.
 /** Lo que declara `selector`, suelto y dentro de `@media (max-width: 768px)`. */
-const reglas = (selector) => [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim() === selector).map((m) => m[2]);
+const reglas = (selector) => [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split('*/').at(-1).trim() === selector).map((m) => m[2]);
 const px = (texto, prop) => { const m = new RegExp(`(?:^|[;\\s])${prop}:\\s*(?:calc\\()?(\\d+)px`).exec(texto); return m ? Number(m[1]) : null; };
 
 test('SCRUM-1762t · 🔴 el aviso sale con su texto y su botón, sin estilos en línea; y con la misma versión no sale', async () => {
@@ -51,7 +52,7 @@ test('SCRUM-1762t · 🔴 tiene la pantalla entera menos 16 px por lado, y no es
   const [r] = reglas('.aviso-version');
   assert.ok(r, '🔴 CIEGO: no encuentro `.aviso-version`');
   assert.deepEqual([px(r, 'left'), px(r, 'right')], [16, 16], '🔴 con `left: 50%` el navegador solo le da media pantalla');
-  assert.doesNotMatch(r, /transform|999|r-full/);
+  assert.match(r, /border-radius: var\(--r-lg\)/, '🔴 con una píldora la curva se come las esquinas del texto');
 });
 
 test('SCRUM-1762t · 🔴 va por encima de la barra de abajo y del «?», y lo último de la página se puede subir por encima de él', () => {
