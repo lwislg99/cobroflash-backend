@@ -78,7 +78,7 @@ Mutaciones: catálogo → `tests/scrum1721c-campo-retencion-del-gasto.test.mjs`
 - `scripts/_sin-consumir-declarados.json`: las cuatro piezas `cuerpo · POST|PUT …::retencionPracticada…` pasan a `retiradas`. Sigue declarada `ruta · GET /admin/retenciones`, que consume la pieza ⑧.
 - Un «Sí» sin importe se guarda: el borrador lo cuenta como `sin_cuota`, dentro de «Hay {n} gastos con retención que no podemos colocar…».
 
-Medido: 9 casos, 9 rojos antes y 9 verdes después; 4 mutantes, 4 caen. En navegador a 390 y 1280: controles de 45 px de alto, sin desborde, con 9.999,99.
+Medido: 8 casos, 8 rojos antes y 8 verdes después; 4 mutantes, 4 caen. En navegador a 390 y 1280: controles de 45 px de alto, sin desborde, con 9.999,99.
 
 ## Falta
 

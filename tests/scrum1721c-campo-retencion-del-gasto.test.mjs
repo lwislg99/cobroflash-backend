@@ -130,16 +130,16 @@ test('SCRUM-1721c · un gasto sin retención se abre en «—»: «No» no está
   assert.equal(m.$('exp-retencion').querySelectorAll('option')[0].textContent, '—');
 });
 
-for (const codigo of ['retencion_tipo_invalido', 'retencion_cuota_invalida']) {
-  test(`SCRUM-1721c · el 400 «${codigo}» no sale en crudo`, async () => {
+test('SCRUM-1721c · los dos 400 de la retención no salen en crudo', async () => {
+  for (const codigo of ['retencion_tipo_invalido', 'retencion_cuota_invalida']) {
     const m = await abrir(GASTO, () => respuesta(400, { ok: false, error: codigo }));
     m.elegir('15');
     m.$('exp-retcuota').value = '15.555';
     await m.guardar();
-    assert.equal(m.$('exp-error').textContent, 'Error al guardar.');
+    assert.equal(m.$('exp-error').textContent, 'Error al guardar.', codigo);
     assert.ok(m.$('exp-modal'), '🔴 el modal se ha cerrado con el gasto sin guardar');
-  });
-}
+  }
+});
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
@@ -167,6 +167,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'public/dashboard/js/expensesView.js',
     de: "showExpError(mensajeParaPersona(err, 'Error al guardar.'));",
     a: 'showExpError(err.message);',
-    cae: 'SCRUM-1721c · el 400 «retencion_tipo_invalido» no sale en crudo',
+    cae: 'SCRUM-1721c · los dos 400 de la retención no salen en crudo',
   },
 ];
