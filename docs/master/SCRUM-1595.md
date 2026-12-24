@@ -65,3 +65,20 @@ paquete. No se ha tocado: el permiso no la nombra.
 | Ni columnas, ni orden, ni los demás ficheros cambian | la misma prueba, caso 3 |
 | Es igual que el listado suelto | la misma prueba, caso 4 |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1595f · el `facturas.csv` de dentro de `datos.zip`, descargado y leído
+
+**Medido contra:** `origin/main` = `110813a9176a1cc8ab0f78aa54b92a39d3a7e506` · 2026-12-24T18:01:07Z
+
+A9: sin fallo que generalice — es una comprobación, sin código.
+
+En local, sobre `e3571ee53`: la ruta `GET /admin/exports/datos.zip` de verdad, con su sesión, contra un Postgres desechable. Dos facturas
+sembradas como fila, sin sellar ni enviar nada; después se cambia el nombre del cliente. La base se borró al acabar.
+
+| aceptación | dónde se ve |
+|---|---|
+| El CSV del ZIP lleva el nombre que tenía al hacer la factura | F269901 dice «Bar Antes SL», con la ficha ya en «Bar Después SL» |
+| Una factura antigua, sin nombre guardado, saca el de la ficha | F269902 dice «Bar Después SL» |
+| Coincide con el listado suelto | `invoices.csv` y `csv/facturas.csv`, idénticos byte a byte |
+
+**NO mirado:** yaqu.app, ni los PDF del paquete: al no estar selladas, esas facturas no dan PDF y el ZIP se declara incompleto.
