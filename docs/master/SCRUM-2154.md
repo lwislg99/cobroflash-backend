@@ -131,3 +131,20 @@ de su tarjeta y falla si lo hace: 18 fotos, 0 problemas. No medido: móvil real.
 |---|---|
 | A 390 la etiqueta cabe en la tarjeta | el banco, casos «entregada» y «no-entregada» |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+# SCRUM-2154d — la «×» de la hoja de cobro ya recibe el toque en 44 px: no hay nada que cambiar
+
+**Medido contra:** `origin/main` = `9083ea019c680f0f33c40f0c647f3520cd5dd14d` · 2026-12-24T04:22:20Z (hora de GitHub).
+
+A9: sin fallo que generalice — los 30 px eran la caja, no el área de toque; el árbitro de la casa ya existía para esto.
+
+Los 30 px son lo que se dibuja. El área que recibe el toque la amplía desde antes el bloque de SCRUM-962d, para todas las
+cabeceras de hoja del panel. **No se toca ni el CSS ni la pantalla.**
+
+| ancho | dibujo | toque, alto | toque, ancho | control: alto sin el área de 962d |
+|---|---|---|---|---|
+| 360 | 30×30 | 45 | 44,5 | 30,8 |
+| 390 | 30×30 | 45 | 44,5 | 30,8 |
+| 1280 | 30×30 | 45 | 44,5 | 30,9 |
+
+Se repite con `node docs/master/evidencias/SCRUM-2154d/medir-cerrar.mjs`. No medido: móvil real.
