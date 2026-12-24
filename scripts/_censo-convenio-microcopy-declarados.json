@@ -47,10 +47,6 @@
       "clase": "SIN_COMENTARIO",
       "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
     },
-    "public/dashboard/js/libroRegistroView.js · COPY.cargando": {
-      "clase": "SIN_COMENTARIO",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
-    },
     "public/dashboard/js/libroRegistroView.js · COPY.descuadre": {
       "clase": "SIN_COMENTARIO",
       "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
@@ -62,38 +58,6 @@
     "public/dashboard/js/libroRegistroView.js · COPY.trazaNoSellado": {
       "clase": "SIN_COMENTARIO",
       "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
-    },
-    "public/dashboard/js/paidViaEtiquetas.js · ETIQUETAS_HEREDADAS.card:stripe": {
-      "clase": "SIN_COMENTARIO",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
-    },
-    "public/dashboard/js/paidViaEtiquetas.js · ETIQUETAS_HEREDADAS.manual": {
-      "clase": "SIN_COMENTARIO",
-      "motivo": "SCRUM-1215 lote 5 (S2, c.17505; decisión del orquestador, 29-sep-2026): SE CONSERVA, declarada. Sin productor vivo desde SCRUM-491 (nadie en src/ escribe 'manual'), pero traduce un VALOR DE DATO que una fila antigua puede traer escrito; sin ella se vería el valor crudo. No se puede consultar la base para saberlo, así que el lado seguro es conservarla. El motivo ya consta en su código (paidViaEtiquetas.js:53-58, fichero de J, no tocado). Cuando es cierto: «Marcado a mano» es lo que significa ese valor."
-    },
-    "public/dashboard/js/settingsView.js · QR_COPY.color": {
-      "clase": "PENDIENTE",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): su propio comentario lo da por [PENDIENTE microcopy oficial]. Contenido de J3/S4, no de este instrumento."
-    },
-    "public/dashboard/js/settingsView.js · QR_COPY.colorMarca": {
-      "clase": "PENDIENTE",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): su propio comentario lo da por [PENDIENTE microcopy oficial]. Contenido de J3/S4, no de este instrumento."
-    },
-    "public/dashboard/js/settingsView.js · QR_COPY.colorNegro": {
-      "clase": "PENDIENTE",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): su propio comentario lo da por [PENDIENTE microcopy oficial]. Contenido de J3/S4, no de este instrumento."
-    },
-    "public/dashboard/js/settingsView.js · QR_COPY.descargar": {
-      "clase": "PENDIENTE",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): su propio comentario lo da por [PENDIENTE microcopy oficial]. Contenido de J3/S4, no de este instrumento."
-    },
-    "public/dashboard/js/settingsView.js · QR_COPY.formato": {
-      "clase": "PENDIENTE",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): su propio comentario lo da por [PENDIENTE microcopy oficial]. Contenido de J3/S4, no de este instrumento."
-    },
-    "public/dashboard/js/settingsView.js · QR_COPY.tamano": {
-      "clase": "PENDIENTE",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): su propio comentario lo da por [PENDIENTE microcopy oficial]. Contenido de J3/S4, no de este instrumento."
     }
   },
   "retiradas": [
@@ -364,6 +328,42 @@
     {
       "id": "public/dashboard/js/libroRegistroView.js · COPY.trazaCobro",
       "motivo": "SCRUM-1428: firmada por el fundador el 19-ago-2026 en el registro congelado (SCRUM-709), docs/MICROCOPY_APROBADA_SIN_APLICAR.md:372 (addendum); la marca va ya en su misma línea. Acusada en falso desde el censo inicial: la firma vivía en el registro y no en el fuente."
+    },
+    {
+      "id": "public/dashboard/js/libroRegistroView.js · COPY.cargando",
+      "motivo": "Firmada por el orquestador por delegación del fundador el 24-dic-2026, SCRUM-1215 comentario 24774. La firma está en su línea."
+    },
+    {
+      "id": "public/dashboard/js/paidViaEtiquetas.js · ETIQUETAS_HEREDADAS.card:stripe",
+      "motivo": "Firmada por el orquestador por delegación del fundador el 24-dic-2026, SCRUM-1215 comentario 24737. La firma está en su línea."
+    },
+    {
+      "id": "public/dashboard/js/paidViaEtiquetas.js · ETIQUETAS_HEREDADAS.manual",
+      "motivo": "Firmada por el orquestador por delegación del fundador el 24-dic-2026, SCRUM-1215 comentario 24737. La firma está en su línea."
+    },
+    {
+      "id": "public/dashboard/js/settingsView.js · QR_COPY.formato",
+      "motivo": "Firmada por el orquestador por delegación del fundador el 24-dic-2026, SCRUM-1215 comentario 24774. La firma está en su línea."
+    },
+    {
+      "id": "public/dashboard/js/settingsView.js · QR_COPY.tamano",
+      "motivo": "Firmada por el orquestador por delegación del fundador el 24-dic-2026, SCRUM-1215 comentario 24774. La firma está en su línea."
+    },
+    {
+      "id": "public/dashboard/js/settingsView.js · QR_COPY.color",
+      "motivo": "Firmada por el orquestador por delegación del fundador el 24-dic-2026, SCRUM-1215 comentario 24774. La firma está en su línea."
+    },
+    {
+      "id": "public/dashboard/js/settingsView.js · QR_COPY.colorNegro",
+      "motivo": "Firmada por el orquestador por delegación del fundador el 24-dic-2026, SCRUM-1215 comentario 24774. La firma está en su línea."
+    },
+    {
+      "id": "public/dashboard/js/settingsView.js · QR_COPY.colorMarca",
+      "motivo": "Firmada por el orquestador por delegación del fundador el 24-dic-2026, SCRUM-1215 comentario 24774. La firma está en su línea."
+    },
+    {
+      "id": "public/dashboard/js/settingsView.js · QR_COPY.descargar",
+      "motivo": "Firmada por el orquestador por delegación del fundador el 24-dic-2026, SCRUM-1215 comentario 24774. La firma está en su línea."
     }
   ],
   "porGrupo": {
