@@ -16,6 +16,10 @@ A9: sin fallo que generalice — el hueco ya estaba medido en SCRUM-2077, y esto
 
 En el Pre-deploy no cambia nada: es Linux y lleva las mismas variables que ya se pedían.
 
+## El tope de `scrum702`, de 25 a 26
+
+`tests/scrum702-suelo-misma-poblacion.test.mjs` limita cuántos ficheros leen la plataforma o el entorno, y `scripts/_sql-despliegue.mjs` es el 26. Lo autorizó el fundador el 24-dic-2026 a las 03:04:21Z, en la ventana del orquestador (transcripción `ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid `d12fb58e-d4a7-4c09-bb0b-165d91d95dd1`): «sube el 2082 y cambia esa prueba a 26».
+
 ## Qué NO se cierra
 
 `railway run` desde un Linux o un WSL sigue pasando. Lo cerraría exigir `RAILWAY_REPLICA_ID`, pero nadie ha medido si el Pre-deploy la lleva. Si no la llevara, el guion saldría 2 y Railway dejaría de desplegar. Sigue haciendo falta la medida que describe el ticket.
