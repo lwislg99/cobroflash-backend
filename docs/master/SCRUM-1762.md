@@ -437,3 +437,35 @@ Los `style.cssText` de la vista (cuatro) pasan a la hoja: el techo de `scrum713c
 textos firmados y no se tocan.
 
 Mutaciones: catálogo → tests/scrum1762w-lista-de-solicitudes.test.mjs
+
+## 24-dic-2026 · SCRUM-1762w · la lista de Productos, como la de Presupuestos
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:08:45Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762w-lista-de-productos.test.mjs`
+
+Era la que peor estaba: en el móvil el estado y los botones quedaban siempre fuera de la vista. Con un nombre largo, también el precio, y
+a 1280 px «Editar» salía cortado y «Desactivar» no salía.
+
+- La tabla se ordena por **su** ancho: hasta 900 px, una tarjeta por producto; por encima, las ocho columnas. En tarjeta, IVA, coste y
+  proveedor llevan delante el rótulo que ya tenía su columna; en el móvil siguen sin salir, como antes.
+- Nombre, descripción y proveedor se cortan a dos renglones y van enteros en `title` y en «Editar».
+- El alta: los mismos campos en el mismo orden, repartidos según el sitio y con la misma separación.
+- Si la carga falla, se van el esqueleto y el «Cargando…», que se quedaban para siempre debajo del error. El error se anuncia.
+- De paso: nombre, descripción y proveedor se pintan como texto. Antes entraban en la plantilla sin escapar.
+
+| medido en navegador, nombres largos, antes → después | 390 | 768 | 1280 |
+|---|---|---|---|
+| lo que la tabla se sale de su caja (px) | 156 → 0 | 0 → 0 | 136 → 0 |
+| piezas fuera de la vista | 57 → 0 | 75 → 0 | 20 → 0 |
+| fila más alta (px) | 65 → 182 | 65 → 147 | 130 → 91 |
+| alto de la página (px) | 1722 → 2076 | 1614 → 1624 | 1294 → 1177 |
+
+En el móvil la página crece porque ahora cada producto enseña su precio, su estado y sus botones.
+
+**Queda:** el alta sigue siempre por encima de la lista, y en el móvil la lista empieza a unos 1000 px. Y si falla una búsqueda (no la carga),
+el esqueleto se queda y no se dice nada: `refresh().catch(() => {})`. Ninguna de las dos es aspecto.
+
+Los `style.cssText` de la vista (siete) pasan a la hoja: el techo de `scrum713c` baja de 299 a 292.
+
+Mutaciones: catálogo → tests/scrum1762w-lista-de-productos.test.mjs

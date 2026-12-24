@@ -180,6 +180,7 @@ function renderProductsView(container) {
     const wrap = document.createElement("div");
     // SCRUM-1559j · `catalogo-productos` es el enganche de las reglas de 44 px de styles.css.
     wrap.className = "data-card catalogo-productos";
+    wrap.setAttribute("data-lista", "productos"); // SCRUM-1762w · de aquí cuelga su aspecto en styles.css
     container.appendChild(wrap);
 
     const header = document.createElement("div");
@@ -189,10 +190,9 @@ function renderProductsView(container) {
     const h = document.createElement("div");
     const titleEl = document.createElement("h2");
     titleEl.textContent = "Catálogo de productos";
-    titleEl.style.cssText = "margin:0;font-size:18px";
     const countEl = document.createElement("p");
     countEl.textContent = "Cargando…";
-    countEl.style.cssText = "margin:2px 0 0;color:var(--muted);font-size:13px";
+    countEl.className = "prod-cuenta";
     h.appendChild(titleEl);
     h.appendChild(countEl);
     header.appendChild(h);
@@ -264,14 +264,9 @@ function renderProductsView(container) {
   const searchI = document.createElement("input");
   searchI.placeholder = "Buscar producto…";
   searchI.className = "input";
-  searchI.style.maxWidth = "240px";
 
   const onlyActiveWrap = document.createElement("label");
-  onlyActiveWrap.style.display = "flex";
-  onlyActiveWrap.style.alignItems = "center";
-  onlyActiveWrap.style.gap = "6px";
-  onlyActiveWrap.style.fontSize = "13px";
-  onlyActiveWrap.style.color = "var(--muted)";
+  onlyActiveWrap.className = "prod-solo-activos";
 
   const onlyActiveI = document.createElement("input");
   onlyActiveI.type = "checkbox";
@@ -291,16 +286,16 @@ function renderProductsView(container) {
   
     const alert = document.createElement("div");
     alert.className = "alert";
-    alert.style.cssText = "margin:0 20px 0;display:none";
+    alert.hidden = true;
     wrap.appendChild(alert);
   
     function setAlert(type, msg) {
       alert.textContent = msg || "";
       alert.className = "alert";
-      alert.style.cssText = "margin:0 20px 0";
-      if (type === "success") { alert.classList.add("success"); alert.style.display = "block"; }
-      else if (type === "error") { alert.classList.add("error"); alert.style.display = "block"; }
-      else { alert.style.display = "none"; }
+      alert.hidden = type !== "success" && type !== "error";
+      alert.setAttribute("role", type === "error" ? "alert" : "status");
+      if (type === "success") alert.classList.add("success");
+      else if (type === "error") alert.classList.add("error");
     }
 
         // --- edit modal (custom modal-overlay) ---
@@ -488,7 +483,7 @@ function renderProductsView(container) {
   
     // --- form create ---
     const form = document.createElement("div");
-    form.style.cssText = "padding:0 20px 4px";
+    form.className = "prod-alta";
     // ── SCRUM-609 (CAT-01) · QUÉ CAMBIA EN ESTE FORMULARIO ─────────────────────────────────
     //
     // SALE «IVA (0..1)». El tipo depende del trabajo y del destinatario, no del artículo: se fija
@@ -674,7 +669,6 @@ function renderProductsView(container) {
     // --- table ---
     const tableWrap = document.createElement("div");
     tableWrap.className = "table-scroll";
-    tableWrap.style.marginTop = "14px";
     wrap.appendChild(tableWrap);
   
     const table = document.createElement("table");
@@ -764,7 +758,7 @@ function renderProductsView(container) {
         const tr = document.createElement("tr");
         const td = document.createElement("td");
         td.colSpan = 8;
-        td.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📦</div>'
+        td.innerHTML = '<div class="empty-state"><div class="empty-state-icon con-icono con-icono--producto"></div>'
           + '<div class="empty-state-title">' + (searching ? 'Sin productos para este filtro' : 'Crea tu catálogo de servicios') + '</div>'
           + '<div class="empty-state-desc">' + (searching ? 'Prueba con otra búsqueda o desactiva el filtro.' : 'Con tus servicios y precios guardados, montar una cotización es cuestión de segundos gracias al autocompletado.') + '</div>'
           + (searching ? '' : '<div class="prod-vacio-botones">'
@@ -797,6 +791,7 @@ function renderProductsView(container) {
 
       items.forEach((it) => {
         const tr = document.createElement("tr");
+        tr.className = "prod-fila";
   
         const vatPct = (it.vat === null || typeof it.vat === "undefined")
           ? "—"
@@ -806,22 +801,30 @@ function renderProductsView(container) {
           : '<span class="status-pill status-pill-draft">INACTIVO</span>';
 
         tr.innerHTML = `
-        <td>${it.id}</td>
-        <td>
-          <div class="prod-nombre">${it.name || ""}</div>
-          <div class="prod-descripcion">${it.description || ""}</div>
+        <td class="prod-fila-id">${it.id}</td>
+        <td class="prod-fila-nombre">
+          <div class="prod-nombre"></div>
+          <div class="prod-descripcion"></div>
         </td>
-        <td class="col-hide-mobile">${it.provider?.name || "—"}</td>
-        <td class="amount prod-importe">${money(it.price)}</td>
-        <td class="col-hide-mobile">${vatPct}</td>
-        <td class="amount-muted col-hide-mobile prod-importe">${money(it.cost)}</td>
-        <td>${activePill}</td>
-        <td></td>
+        <td class="col-hide-mobile prod-fila-proveedor" data-label="Proveedor"></td>
+        <td class="amount prod-importe prod-fila-precio">${money(it.price)}</td>
+        <td class="col-hide-mobile prod-fila-iva" data-label="IVA">${vatPct}</td>
+        <td class="amount-muted col-hide-mobile prod-importe prod-fila-coste" data-label="Coste">${money(it.cost)}</td>
+        <td class="prod-fila-activo">${activePill}</td>
+        <td class="prod-fila-acciones"></td>
       `;
+        // SCRUM-1762w · se cortan a dos renglones, así que van también enteros en `title`. Y como TEXTO: son lo que alguien
+        // escribió o importó de un CSV, y dentro de la plantilla se leían como marcado.
+        [[".prod-nombre", it.name || ""], [".prod-descripcion", it.description || ""], [".prod-fila-proveedor", it.provider?.name || "—"]]
+          .forEach(([sitio, texto]) => {
+            const pieza = tr.querySelector(sitio);
+            pieza.textContent = texto;
+            if (texto) pieza.title = texto;
+          });
   
         const actionsTd = tr.lastElementChild;
         const actionsDiv = document.createElement("div");
-        actionsDiv.style.cssText = "display:flex;justify-content:flex-end;gap:6px;align-items:center";
+        actionsDiv.className = "prod-fila-botones";
 
         const editBtn = document.createElement("button");
         editBtn.type = "button";
@@ -906,7 +909,14 @@ function renderProductsView(container) {
       return 2;
     }
   
+    // SCRUM-1762w · si la carga falla, la tabla (con su esqueleto) y el «Cargando…» no se ven: el aviso de error ya lo dice.
+    function dejarDeCargar() {
+      tableWrap.hidden = true;
+      setCount("");
+    }
+
     async function refresh() {
+      tableWrap.hidden = false;
       setCount("Cargando…");
       uiSkeletonRows(tbody, 8, 6);
       const merchantId = _merchantId || (_merchantId = await getMerchantId());
@@ -960,6 +970,7 @@ function renderProductsView(container) {
         setAlert(null, "");
         await refresh();
       } catch (e) {
+        dejarDeCargar();
         setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error recargando."));
       }
     });
@@ -1047,7 +1058,10 @@ function renderProductsView(container) {
 
 
     // init
-    refresh().catch((e) => setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error cargando productos.")));
+    refresh().catch((e) => {
+      dejarDeCargar();
+      setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error cargando productos."));
+    });
   }
   
 // ═══════════════════════════════════════════════════════════════════════════════════════════
@@ -1144,7 +1158,7 @@ function pedirOficio(btn, contenedor, refresh) {
 
   const caja = document.createElement('div');
   caja.id = 'products-trade-picker';
-  caja.style.cssText = 'margin:14px auto 0;max-width:360px;text-align:left;background:var(--surface,#fff);border:1px solid var(--line,#cdd2cb);border-radius:12px;padding:14px';
+  caja.className = 'prod-oficio';
   caja.innerHTML =
     '<label for="products-trade-select" class="prod-oficio-etiqueta">Tu oficio</label>'
     + '<select id="products-trade-select">'
