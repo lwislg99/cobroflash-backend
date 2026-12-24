@@ -375,3 +375,4 @@ Dos huecos de T1 vistos en yaqu.app.
 - **Texto:** `docs/microcopy/2026-12-24-SCRUM-307-cambio-sin-guardar-en-el-pad.md`.
 
 Pruebas: `tests/scrum307t1b-lo-no-guardado-se-conserva-y-se-dice.test.mjs`, 5 casos y 7 mutaciones. En la de T1 cambia el ancla de una mutación; ninguna comprobación.
+Pruebas: `tests/scrum307t2-se-firma-lo-que-se-vio.test.mjs`, 15 casos y 13 mutaciones. Los cruces contra Postgres de verdad **no corren en la tanda**: se lanzan a mano con `docs/master/evidencias/SCRUM-307/cruces-postgres.mjs`, y hay que repetirlos si se toca la firma o el guardado del parte. En la de T1 cambia el ancla de una mutación, porque la cola de guardados se ha movido; ninguna comprobación.

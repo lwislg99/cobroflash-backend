@@ -393,8 +393,8 @@ function huellaDelParte(parte: any): string {
 }
 
 /** La que manda quien firma, o `null` si no manda ninguna. Lo que no sea un texto no casará con nada. */
-function huellaQueSeVio(body: any): string | null {
-  return body?.huella === undefined || body?.huella === null ? null : String(body.huella);
+function huellaQueSeVio(huella: unknown): string | null {
+  return huella === undefined || huella === null ? null : String(huella);
 }
 
 /** El parte ya no es el que se vio: lo cambió alguien entre leerlo y firmarlo. */
@@ -1112,7 +1112,7 @@ router.post('/:id/firmar-tecnico', async (req: any, res) => {
     if (!nombre.ok) return res.status(400).json({ error: nombre.error, message: nombre.message });
 
     // SCRUM-307 (T2) · con lo demás ya en regla: ¿es lo que tenía delante quien firma?
-    const huellaVista = huellaQueSeVio(req.body);
+    const huellaVista = huellaQueSeVio(req.body?.huella);
     if (huellaVista !== null && huellaVista !== huellaDelParte(parte)) return res.status(409).json({ error: 'parte_cambiado' });
 
     // El sello, sólo si no lo había: v:2 sella CONTENIDO, así que firme quien firme primero la
@@ -1206,7 +1206,7 @@ router.post('/:id/firmar', async (req: any, res) => {
     if (!nombre.ok) return res.status(400).json({ error: nombre.error, message: nombre.message });
 
     // SCRUM-307 (T2) · con lo demás ya en regla: ¿es lo que tenía delante quien firma?
-    const huellaVista = huellaQueSeVio(req.body);
+    const huellaVista = huellaQueSeVio(req.body?.huella);
     if (huellaVista !== null && huellaVista !== huellaDelParte(parte)) return res.status(409).json({ error: 'parte_cambiado' });
 
     const firmadoAt = new Date();
