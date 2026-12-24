@@ -105,6 +105,9 @@
     // enseña lo guardado; esto dice que falta algo. No bloquea la firma.
     // Ficha: `docs/microcopy/2026-12-24-SCRUM-307-cambio-sin-guardar-en-el-pad.md`.
     cambioSinGuardarAlFirmar: 'Hay un cambio sin guardar. No va en lo que se firma.', // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 21978
+    // SCRUM-307 (T3) · arriba de la ficha, cuando lo que se ve es la copia de este móvil y no lo que hay en YaQu.
+    // PENDIENTE DE FIRMA. Ficha: `docs/microcopy/2026-12-24-SCRUM-307-copia-del-parte.md`.
+    esUnaCopia: 'Esto es una copia guardada en este móvil el {fecha} a las {hora}, sin las fotos. Se pondrá al día cuando vuelva la conexión.',
     // Un campo de la cabecera que no se guarda. Calcado de `noSeGuardo`: el mismo fallo, con las
     // mismas palabras. «las líneas» ahí sería falso: lo que no se guardó es una casilla.
     // APROBADO · SCRUM-1302 comentario 18288
@@ -425,10 +428,84 @@
    * si no, alguien más ha tocado el parte y hay que releerlo antes de abrir el pad.
    */
   function apuntarHuella(parte, r) {
+    alDiaLaCopia(parte, r);
     if (!r || typeof r.huella !== 'string' || typeof parte.huella !== 'string') return;
     if (r.huellaDeAntes === parte.huella) parte.huella = r.huella;
     else parte.hayQueReleer = true;
   }
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  // SCRUM-307 (T3) · LA COPIA DEL PARTE EN ESTE MÓVIL. Dónde vive, qué se guarda y de quién es: en
+  // `almacenLocal.js`. Guardarla no puede estorbar: nadie espera por ella y, si falla, no hay copia.
+  // ═══════════════════════════════════════════════════════════════════════════════════
+  function sinEstorbar(hacer) {
+    Promise.resolve().then(hacer).catch(function () { /* sin copia: sin cobertura se dirá que no se pudo cargar */ });
+  }
+  /** El parte entero, recién leído del servidor. */
+  function guardarLaCopia(parte) {
+    if (typeof window.guardarCopiaDeParte === 'function') sinEstorbar(function () { return window.guardarCopiaDeParte(parte); });
+  }
+  /** Lo que contesta el servidor a un guardado de esta ficha. */
+  function alDiaLaCopia(parte, r) {
+    if (r && typeof r === 'object' && typeof window.apuntarEnLaCopia === 'function') {
+      sinEstorbar(function () { return window.apuntarEnLaCopia(parte.id, r); });
+    }
+  }
+  /** No llega a YaQu: sin red, o YaQu caído. Un 4xx es una respuesta, y ahí no se enseña copia ninguna. */
+  function noSeLlegaAYaqu(e) {
+    return !!e && (e.sinRed === true || e.status >= 500);
+  }
+  /** El servidor dice que ese parte ya no está para quien pregunta. */
+  function yaNoEsSuyo(e) {
+    return !!e && (e.status === 404 || e.status === 403);
+  }
+  /** La copia lista para pintar, o `null`. Lleva `copiaDe` (cuándo) y obliga a releer antes de firmar. */
+  async function parteDeLaCopia(parteId) {
+    if (typeof window.leerCopiaDeParte !== 'function') return null;
+    try {
+      var r = await window.leerCopiaDeParte(parteId);
+      if (!r || !r.copia) return null;
+      var parte = r.copia.parte;
+      parte.copiaDe = r.copia.guardadaEn;
+      parte.hayQueReleer = true;
+      // El día de HOY lo puso el servidor al guardarla: con una copia de ayer, un tramo que sigue corriendo
+      // empezó otro día y «Parar» tiene que pedir la hora real.
+      var hoy = diaDeEsteMovil(new Date());
+      if (parte.tiempo && typeof parte.tiempo.hoy === 'string' && parte.tiempo.hoy < hoy) parte.tiempo.hoy = hoy;
+      return parte;
+    } catch (_e) {
+      return null;
+    }
+  }
+  function dosCifras(n) { return String(n).padStart(2, '0'); }
+  function diaDeEsteMovil(d) { return d.getFullYear() + '-' + dosCifras(d.getMonth() + 1) + '-' + dosCifras(d.getDate()); }
+  function pintarQueEsUnaCopia(contenedor, parte) {
+    var d = new Date(parte.copiaDe);
+    var aviso = document.createElement('p');
+    aviso.className = 'alert info parte-copia';
+    aviso.setAttribute('role', 'status');
+    aviso.setAttribute('data-parte-copia', '1');
+    aviso.textContent = TEXTOS.esUnaCopia.replace('{fecha}', d.toLocaleDateString('es-ES'))
+      .replace('{hora}', dosCifras(d.getHours()) + ':' + dosCifras(d.getMinutes()));
+    contenedor.insertBefore(aviso, contenedor.firstChild);
+  }
+  /** Cada cuánto se vuelve a preguntar mientras se mira una copia, además de al volver la red o la pantalla. */
+  var CADA_CUANTO_SE_RELEE_MS = 30000;
+  var dejarDeReleer = null;
+  /** Mientras lo que se ve sea una copia: `releer` al volver la red, al volver a la pantalla y cada poco. */
+  function releerCuandoSePueda(releer) {
+    var alVolver = function () { if (document.visibilityState !== 'hidden') releer(); };
+    var reloj = setInterval(alVolver, CADA_CUANTO_SE_RELEE_MS);
+    if (reloj && reloj.unref) reloj.unref();
+    window.addEventListener('online', alVolver);
+    document.addEventListener('visibilitychange', alVolver);
+    dejarDeReleer = function () {
+      dejarDeReleer = null;
+      clearInterval(reloj);
+      window.removeEventListener('online', alVolver);
+      document.removeEventListener('visibilitychange', alVolver);
+    };
+  }
+
   /** Lo que queda por acabar, o `null` si no hay nada (y entonces quien firma no espera ni un instante). */
   function guardadosEnMarcha(parte) {
     var vivos = (GUARDANDOSE && parte && GUARDANDOSE.get(parte)) || [];
@@ -1396,6 +1473,7 @@
           body: JSON.stringify({ queHayQueHacerPropio: lista }),
         });
         parte.queHayQueHacerPropio = r && Array.isArray(r.queHayQueHacerPropio) ? r.queHayQueHacerPropio : lista;
+        alDiaLaCopia(parte, r);
         ocupado = false;
         repintar(null, '');
         var casilla = contenedor.querySelector('[data-parte-punto-nuevo]');
@@ -2958,6 +3036,7 @@
   /** La sección del tiempo con la vista que acaba de dar el servidor. También la usa el dictado (SCRUM-1682). */
   function repintarElTiempo(contenedor, parte, parteId, pedir, tiempo) {
     parte.tiempo = tiempo;
+    alDiaLaCopia(parte, { tiempo: tiempo });
     var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-tiempo]');
     if (!seccion) return;
     var editable = !!(parte.puedeEditarContenido && parte.puedeEditarContenido.ok);
@@ -3141,11 +3220,18 @@
     var pedir = o.apiRequest || window.apiRequest;
     if (!contenedor || typeof pedir !== 'function') return false;
     if (dejarDeEscucharLaColaDelParte) { dejarDeEscucharLaColaDelParte(); dejarDeEscucharLaColaDelParte = null; }
+    if (dejarDeReleer) dejarDeReleer();
 
     var parte;
     try {
       parte = parteYaTraido || await pedir('/admin/partes/' + parteId);
+      guardarLaCopia(parte); // SCRUM-307 (T3)
     } catch (e) {
+      // SCRUM-307 (T3) · sin llegar a YaQu se enseña la copia de este móvil, si la hay, diciendo que lo es.
+      if (yaNoEsSuyo(e) && typeof window.olvidarCopiaDeParte === 'function') sinEstorbar(function () { return window.olvidarCopiaDeParte(parteId); });
+      parte = noSeLlegaAYaqu(e) ? await parteDeLaCopia(parteId) : null;
+    }
+    if (!parte) {
       // 🔴 SUELO: si el parte no se pudo traer NO se pinta un parte vacío. Un técnico que ve
       // un parte en blanco cree que no apuntó nada, y lo que pasa es que la respuesta no llegó.
       return pintarQueNoSePudoCargar(contenedor);
@@ -3155,6 +3241,7 @@
     // `await` en medio), y se vuelve a poner más abajo, junto al cable de «Añadir línea».
     var porEscribir = filasPorEscribirDe(contenedor, parteId);
     if (!renderParte(contenedor, parte)) return pintarQueNoSePudoCargar(contenedor);
+    if (parte.copiaDe) pintarQueEsUnaCopia(contenedor, parte);
     atarSalidasAlTrabajo(contenedor, parte, o);
     atarHacerAlbaran(contenedor, parte); // SCRUM-1695
     atarHacerPresupuesto(contenedor, parte, o);
@@ -4063,6 +4150,33 @@
         if (sigueEnPantalla()) await renderParteDetailView(contenedor, parteId, o, fresco);
       } catch (_e) { /* la firma ya subió; lo que ha fallado es leer. La ficha sigue como estaba. */ }
     };
+    // SCRUM-307 (T3) · lo que se ve es una copia: en cuanto se llegue a YaQu, se pone lo que haya allí. Sin
+    // quitarle nada de las manos a nadie: con el pad abierto, escribiendo o con una línea corregida sin
+    // guardar, se espera a la siguiente. Los campos sin guardar no se pierden: el repintado los reintenta.
+    if (parte.copiaDe && seccionDeFirmas) {
+      var releyendo = false;
+      releerCuandoSePueda(async function () {
+        if (!sigueEnPantalla()) { if (dejarDeReleer) dejarDeReleer(); return; }
+        if (releyendo || hayAlgoEntreManos()) return;
+        releyendo = true;
+        try {
+          // La misma señal vacía la cola de firmas: primero ella. Si no, la ficha diría que la firma sigue en
+          // este móvil justo cuando el servidor la está aceptando o rechazando.
+          if (typeof window.esperarDrenadosEnVuelo === 'function') await window.esperarDrenadosEnVuelo();
+          var fresco = await pedir('/admin/partes/' + parteId);
+          if (sigueEnPantalla() && !hayAlgoEntreManos()) await renderParteDetailView(contenedor, parteId, o, fresco);
+        } catch (e) {
+          if (yaNoEsSuyo(e) && sigueEnPantalla()) await renderParteDetailView(contenedor, parteId, o);
+        } finally {
+          releyendo = false;
+        }
+      });
+    }
+    var hayAlgoEntreManos = function () {
+      var foco = document.activeElement;
+      return hayPadDeFirmaAbierto() || lineasSinGuardar || !!guardadosEnMarcha(parte)
+        || !!(foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName || '') && contenedor.contains && contenedor.contains(foco));
+    };
     var tiposQueEspera = [];
     if (!parte.firmoElCliente) tiposQueEspera.push(FIRMAS.cliente.tipo);
     if (!parte.firmoElTecnico) tiposQueEspera.push(FIRMAS.tecnico.tipo);
@@ -4217,6 +4331,20 @@
 
     await avisarDeUnRechazo(parte, avisar);
     return true;
+  }
+
+  // SCRUM-307 (T3) · una firma que estaba esperando cobertura sube sola, casi siempre con otra pantalla delante.
+  // La copia de ese parte seguiría diciendo que falta: se vuelve a pedir. Solo si hay copia.
+  if (typeof window.alConfirmarseFirmas === 'function') {
+    window.alConfirmarseFirmas(function (confirmadas) {
+      (confirmadas || []).forEach(function (c) {
+        if (!c || (c.tipo !== FIRMAS.cliente.tipo && c.tipo !== FIRMAS.tecnico.tipo)) return;
+        sinEstorbar(async function () {
+          if (typeof window.leerCopiaDeParte !== 'function' || !(await window.leerCopiaDeParte(c.documentoId)).copia) return;
+          await window.guardarCopiaDeParte(await window.apiRequest('/admin/partes/' + c.documentoId));
+        });
+      });
+    });
   }
 
   window.renderParte = renderParte;

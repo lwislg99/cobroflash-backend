@@ -352,7 +352,7 @@ Medido con el panel de verdad en Edge a 390 y a 1280 px, rutas reales sobre una 
 
 Lo que NO cubre: el número del parte se sella y el pad no lo enseña (la ficha y el PDF sí). Una firma sin huella sigue entrando sin esta comprobación, a propósito, para no perder las que ya esperan en un móvil.
 
-Pruebas: `tests/scrum307t2-se-firma-lo-que-se-vio.test.mjs`, 16 casos (uno pide `LIBRO_PG_URL`) y 13 mutaciones. En la de T1 cambia el ancla de una mutación, porque la cola de guardados se ha movido; ninguna comprobación.
+Pruebas: `tests/scrum307t2-se-firma-lo-que-se-vio.test.mjs`, 15 casos y 13 mutaciones. Los cruces contra Postgres de verdad **no corren en la tanda**: se lanzan a mano con `docs/master/evidencias/SCRUM-307/cruces-postgres.mjs`, y hay que repetirlos si se toca la firma o el guardado del parte. En la de T1 cambia el ancla de una mutación, porque la cola de guardados se ha movido; ninguna comprobación.
 
 ---
 
@@ -376,3 +376,35 @@ Dos huecos de T1 vistos en yaqu.app.
 
 Pruebas: `tests/scrum307t1b-lo-no-guardado-se-conserva-y-se-dice.test.mjs`, 5 casos y 7 mutaciones. En la de T1 cambia el ancla de una mutación; ninguna comprobación.
 Pruebas: `tests/scrum307t2-se-firma-lo-que-se-vio.test.mjs`, 15 casos y 13 mutaciones. Los cruces contra Postgres de verdad **no corren en la tanda**: se lanzan a mano con `docs/master/evidencias/SCRUM-307/cruces-postgres.mjs`, y hay que repetirlos si se toca la firma o el guardado del parte. En la de T1 cambia el ancla de una mutación, porque la cola de guardados se ha movido; ninguna comprobación.
+
+---
+
+# 13 · SCRUM-307 · T3 · UN PARTE YA ABIERTO SE VUELVE A ABRIR SIN COBERTURA
+
+**Medido contra:** `origin/main` = `17a8e859a60cb0d8057cfb2d735310785ebf026c` · 2026-12-24T12:42:40Z
+**Rama:** `scrum-307t3-reabrir-sin-cobertura`, que sale de la de T2 · **Gate:** sin gate. Sin esquema ni dependencias. Un texto nuevo, pendiente de firma.
+**Skill UI:** cargada (`yaqu-premium-ui`). El aviso es la caja `.alert.info` que ya existe; la lista usa los colores y radios de siempre, con 44 px de toque.
+A9: sin fallo que generalice — el parte solo vivía en la pantalla; ahora hay una copia en el móvil, con dueño y con fecha.
+
+| Caso, sin cobertura | Antes | Ahora |
+| --- | --- | --- |
+| Volver a abrir un parte que ya se abrió | «No se ha podido cargar el parte» | se abre, y dice que es una copia y de cuándo |
+| Recargar la app con el parte delante | lo mismo | lo mismo que arriba |
+| Entrar en Trabajos | error, sin salida | el error y, debajo, los partes de este móvil |
+| Firmar sobre la copia y que la oficina lo haya cambiado | — | al volver la señal no se firma: el rechazo de T2 |
+| Un parte que nunca se abrió | no se puede | sigue sin poderse (T5) |
+
+Medido en Edge a 390 px, con la conexión cortada también para el service worker y las rutas del parte reales sobre una base en memoria.
+
+- **Dónde:** en su propia base del navegador, `yaqu-partes`. No se sube la versión de `yaqu`, que dejaría sin cola de firmas a una pestaña abierta (SCRUM-890). Nace ya con el almacén que usará T4.
+- **De quién:** cada copia es de un negocio, una persona y un rol. En otra cuenta no se ve, y se borra al entrar. Al cerrar sesión se borran todas, y una respuesta tardía no las vuelve a escribir.
+- **Qué se guarda:** una lista cerrada de campos. Ni importes, ni teléfono, ni trazos, ni fotos, ni datos de oficina, aunque el servidor los mande.
+- **Cuánto:** siete días y los veinte últimos.
+- **Al día:** cada guardado que entra pasa a la copia con su huella nueva, solo si partía de la misma. Si no, la copia conserva la suya.
+- **Al volver la cobertura:** primero sube la cola de firmas y luego se relee. No se repinta con el pad abierto, mientras se escribe ni con una línea corregida sin guardar. Se reintenta al volver la red, al volver a la pantalla y cada 30 segundos.
+- **Si el servidor dice que ese parte ya no está o ya no es suyo,** la copia no se enseña y se borra.
+- **YaQu caído (5xx)** se trata igual que la falta de cobertura.
+
+Lo que NO cubre: lo que se escribe sin cobertura no entra en la copia, así que recargar sin red lo pierde (T6). La ficha del Trabajo sigue sin abrirse sin red.
+
+Pruebas: `tests/scrum307t3-reabrir-sin-cobertura.test.mjs`, 13 casos y 20 mutaciones.
