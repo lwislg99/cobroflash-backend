@@ -334,6 +334,10 @@ acaba: no hay factura ni cobro que recorrer. Todo lo que este documento dice de 
 pagada» en YaQu **sigue siendo de código**. Para verlo en pantalla hace falta una cuenta con la facturación
 encendida; queda apuntado en SCRUM-1367, sin sembrar datos.
 
+> ⚠️ **Esto es la foto del 2-oct-2026 (y la del 7-oct, más abajo). Ya no es así:** el 11-dic-2026 la cuenta de QA se
+> midió en modo fiscal y con 6 facturas emitidas (SCRUM-2035). **NADIE emite facturas en +qa: lo que se emita ahí es
+> de verdad.** No sirve para recorrer «generar factura» ni «marcar pagada». Las tablas de aquí no se han vuelto a medir.
+
 **Lo que la pantalla enseñó y el código no me había dicho:**
 
 - **El mismo trabajo da dos totales según por dónde se entre.** Una línea de 100 € marca **100,00 €** en el
