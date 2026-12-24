@@ -1266,7 +1266,9 @@ function openExpenseModal(expense, opts) {
       if (o.onSaved) await o.onSaved();
       else await Promise.all([loadSummary(), loadExpenses()]);
     } catch (err) {
-      showExpError(mensajeParaPersona(err, 'Error al guardar.')); // SCRUM-1233: no «API 500: …»
+      // SCRUM-1721 · firmado por delegación (c.24877). El tipo inválido no puede salir de este desplegable.
+      if (err && err.code === 'retencion_cuota_invalida') showExpError('Revisa el importe retenido: no puede ser negativo ni llevar más de dos decimales.');
+      else showExpError(mensajeParaPersona(err, 'Error al guardar.')); // SCRUM-1233: no «API 500: …»
       btn.disabled = false; btn.textContent = isEdit ? 'Guardar cambios' : 'Añadir gasto';
     }
   });

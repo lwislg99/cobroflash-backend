@@ -131,12 +131,17 @@ test('SCRUM-1721c · un gasto sin retención se abre en «—»: «No» no está
 });
 
 test('SCRUM-1721c · los dos 400 de la retención no salen en crudo', async () => {
-  for (const codigo of ['retencion_tipo_invalido', 'retencion_cuota_invalida']) {
+  const avisos = {
+    retencion_tipo_invalido: 'Error al guardar.',
+    // Firmado por delegación: SCRUM-1721 c.24877.
+    retencion_cuota_invalida: 'Revisa el importe retenido: no puede ser negativo ni llevar más de dos decimales.',
+  };
+  for (const [codigo, aviso] of Object.entries(avisos)) {
     const m = await abrir(GASTO, () => respuesta(400, { ok: false, error: codigo }));
     m.elegir('15');
     m.$('exp-retcuota').value = '15.555';
     await m.guardar();
-    assert.equal(m.$('exp-error').textContent, 'Error al guardar.', codigo);
+    assert.equal(m.$('exp-error').textContent, aviso, codigo);
     assert.ok(m.$('exp-modal'), '🔴 el modal se ha cerrado con el gasto sin guardar');
   }
 });
@@ -167,6 +172,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'public/dashboard/js/expensesView.js',
     de: "showExpError(mensajeParaPersona(err, 'Error al guardar.'));",
     a: 'showExpError(err.message);',
+    cae: 'SCRUM-1721c · los dos 400 de la retención no salen en crudo',
+  },
+  {
+    // Sin la rama, un importe malo dice «Error al guardar.» y no qué hay que corregir.
+    fichero: 'public/dashboard/js/expensesView.js',
+    de: "err.code === 'retencion_cuota_invalida'",
+    a: 'false',
     cae: 'SCRUM-1721c · los dos 400 de la retención no salen en crudo',
   },
 ];
