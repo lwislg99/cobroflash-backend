@@ -1,8 +1,8 @@
 # SCRUM-2192 — S1-D, pasos P1 a P5: el envío en pruebas, construido y sin disparar
 
 **Puesto:** S1 · **Rama:** `scrum-2192-envio-aeat-solo-pruebas` · 24-dic-2026
-**Medido contra:** `origin/main` = `223e2764d14279c432ff7422d76d96d2ad43e590` · 2026-12-24
-A9: la primera versión de P5 sostenía una transacción de hasta 5 min durante la red; lo cazó scrum728 y se rehízo.
+**Medido contra:** `origin/main` = `223e2764d14279c432ff7422d76d96d2ad43e590` · 2026-12-24T02:36:54Z
+A9: sin fallo que generalice — la primera versión de P5 sostenía una transacción de hasta 5 min durante la red; lo cazó scrum728 y se rehízo.
 Mutaciones: catálogo → `tests/scrum2192-certificado-desde-el-entorno.test.mjs`
 Mutaciones: catálogo → `tests/scrum2192-candado-de-solo-pruebas.test.mjs`
 Mutaciones: catálogo → `tests/scrum2192-enviar-y-lista-de-nif.test.mjs`
