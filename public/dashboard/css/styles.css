@@ -7951,6 +7951,17 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .imp-fila-nombre { font-weight:600;color:var(--ink) }
 .imp-fila-dato, .imp-fila-motivo { color:var(--body) }
 .imp-fila-duda { flex-basis:100%;padding-left:66px;font-size:12px;font-weight:600;color:#b45309 }
+.imp-nif { flex-basis:100%;padding-left:66px }
+.imp-nif-etiqueta { display:block;margin:0 0 4px;font-size:12px;font-weight:600;color:var(--ink) }
+.imp-nif-linea { display:flex;flex-wrap:wrap;align-items:center;gap:8px }
+.imp-nif-linea + .imp-nif-linea { margin-top:8px }
+.imp-nif-campo { flex:0 1 200px;min-width:0;min-height:44px }
+.imp-nif-campo:focus { box-shadow:var(--ring) }
+.imp-nif-campo[aria-invalid="true"] { border-color:var(--danger-ink) }
+.imp-nif-guardar { min-height:44px }
+.imp-nif-nota { flex:1 1 220px;margin:0 }
+.imp-nif-mal { margin:0 0 6px;font-size:12px;font-weight:600;color:var(--danger-ink) }
+.imp-nif-ok { margin:0 0 6px;font-size:12px;font-weight:600;color:var(--brand-tint-ink) }
 .imp-botonera { display:flex;flex-wrap:wrap;gap:8px;margin-top:14px }
 .imp-botonera .btn-primary { flex:1 1 220px }
 .imp-dropzone, .csv-dropzone.imp-arrastrando { border-color:var(--green-500) }
@@ -8003,7 +8014,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .imp-elegir:focus-visible { outline:none;border-radius:var(--radius-sm);box-shadow:var(--ring) }
 @media (max-width: 600px) {
   .imp-tabla th, .imp-tabla td { min-width:150px }
-  .imp-fila-duda { padding-left:0 }
+  .imp-fila-duda, .imp-nif { padding-left:0 }
+  .imp-nif-campo { flex:1 1 150px;font-size:16px }
 }
 @media (prefers-reduced-motion: reduce) { .imp-recuento { transition:none } }
 
