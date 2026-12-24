@@ -143,3 +143,21 @@ export function validarNifEspanol(valor?: string | null): ResultadoNif {
   // Ni DNI, ni NIE, ni CIF: la FORMA ya no encaja (longitud mala, letra donde va número…).
   return MAL(null, 'forma');
 }
+
+/**
+ * SCRUM-1956u · El NIF que saldría si el número está bien y lo que falla es el control, o `null`. Solo con la forma
+ * buena, el control malo y UNA respuesta posible: un CIF cuya entidad admite cifra o letra tiene dos, y no se elige.
+ * Tampoco con las cifras todas iguales (00000000A): eso es un relleno, y su letra «buena» sería un NIF inventado.
+ *
+ * ⛔ Es una PISTA para una persona, no una corrección: si la errata está en una cifra, esto da un NIF válido de otro.
+ * Quien lo llame lo enseña y espera a que lo acepten.
+ */
+export function sugerirNif(valor?: string | null): { nif: string; cambia: 'letra' | 'digito' } | null {
+  const v = normalizarNif(valor);
+  if (validarNifEspanol(v).motivo !== 'control') return null;
+  const cifras = v.slice(0, 8).replace(/\D/g, '');
+  if (/^(\d)\1*$/.test(cifras)) return null;
+  const buenos = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].map((c) => v.slice(0, 8) + c).filter((n) => validarNifEspanol(n).valido);
+  if (buenos.length !== 1) return null;
+  return { nif: buenos[0], cambia: /\d$/.test(buenos[0]) ? 'digito' : 'letra' };
+}
