@@ -180,6 +180,31 @@ cuenta también la fila de títulos: es de S1.
 | El recuento cuenta solo productos | NO HECHO → S1 |
 | Visto en yaqu.app | NO HECHO → al servirse, S3 |
 
+# SCRUM-2185d · Cuatro mutaciones que el meta-guard no podía juzgar, juzgadas sin base
+
+**Medido contra:** `origin/main` = `23fa5f7869b8e2350e44bc77927b27ff8ecd71a4` · 2026-12-24T05:01:18Z
+
+A9: sin fallo que generalice — la primera versión de la prueba nueva esperaba la clave en `null` y la supresión la deja tapada con su texto; se vio al correrla, antes del commit.
+
+Mutaciones: catálogo → `tests/scrum2185-actualizar-precios-en-base.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2151b-conexiones-en-base.test.mjs`
+
+El meta-guard corre sin Postgres (SCRUM-812). Las tres mutaciones de `actualizarPrecios.ts` y la de `supresionMerchant.service.ts`
+estaban declaradas sobre casos que piden `LIBRO_PG_URL`: allí se saltan y las cuatro salían CIEGAS (comentario 24721, run 51506174005).
+
+Cada mutación sigue declarada, con el mismo texto, y muere ahora en un caso «sin base» del mismo fichero. El doble en memoria
+filtra por TODO lo que pide el `where` y deshace si la transacción falla; si no hiciera las dos cosas, la mutación no se vería.
+Los casos contra Postgres no se tocan y siguen en el check obligatorio. No cambia nada de `src/`.
+
+**Límite.** El doble compara el importe como texto («10.00»), que es como lo manda el código. Que Postgres lo compare igual con
+un `Decimal` lo mira el caso contra la base, no éste.
+
+| aceptación | dónde se ve |
+|---|---|
+| Cada mutación muere en un test que corre sin base | los cuatro casos «sin base» de los dos ficheros de arriba |
+| No se quita ninguna declaración sin sustituto | 3 y 3 declaraciones, las mismas que en `main`; solo cambia `cae` en cuatro |
+
 # SCRUM-2185e · El recuento de una tarifa no cuenta la fila de títulos
 
 **Medido contra:** `origin/main` = `c560a8d5783f8f25631a1210b6ee0e5e29cf3d6c` · 2026-12-24T05:12:42Z
@@ -207,27 +232,3 @@ vista previa, ni en el resultado, ni en el apunte de la importación. Vale para 
 | El recuento cuenta solo productos | `tests/scrum2050-importar-tarifa.test.mjs`, caso SCRUM-2185e |
 | La vista previa y el resultado dicen lo mismo | `tests/scrum2185b-pantalla-actualizar-precios.test.mjs`, caso ② |
 | Visto en yaqu.app | NO HECHO → al servirse, S3 |
-# SCRUM-2185d · Cuatro mutaciones que el meta-guard no podía juzgar, juzgadas sin base
-
-**Medido contra:** `origin/main` = `23fa5f7869b8e2350e44bc77927b27ff8ecd71a4` · 2026-12-24T05:01:18Z
-
-A9: sin fallo que generalice — la primera versión de la prueba nueva esperaba la clave en `null` y la supresión la deja tapada con su texto; se vio al correrla, antes del commit.
-
-Mutaciones: catálogo → `tests/scrum2185-actualizar-precios-en-base.test.mjs`
-
-Mutaciones: catálogo → `tests/scrum2151b-conexiones-en-base.test.mjs`
-
-El meta-guard corre sin Postgres (SCRUM-812). Las tres mutaciones de `actualizarPrecios.ts` y la de `supresionMerchant.service.ts`
-estaban declaradas sobre casos que piden `LIBRO_PG_URL`: allí se saltan y las cuatro salían CIEGAS (comentario 24721, run 51506174005).
-
-Cada mutación sigue declarada, con el mismo texto, y muere ahora en un caso «sin base» del mismo fichero. El doble en memoria
-filtra por TODO lo que pide el `where` y deshace si la transacción falla; si no hiciera las dos cosas, la mutación no se vería.
-Los casos contra Postgres no se tocan y siguen en el check obligatorio. No cambia nada de `src/`.
-
-**Límite.** El doble compara el importe como texto («10.00»), que es como lo manda el código. Que Postgres lo compare igual con
-un `Decimal` lo mira el caso contra la base, no éste.
-
-| aceptación | dónde se ve |
-|---|---|
-| Cada mutación muere en un test que corre sin base | los cuatro casos «sin base» de los dos ficheros de arriba |
-| No se quita ninguna declaración sin sustituto | 3 y 3 declaraciones, las mismas que en `main`; solo cambia `cae` en cuatro |
