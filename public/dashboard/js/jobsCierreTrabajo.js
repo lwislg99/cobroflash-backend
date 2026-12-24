@@ -34,7 +34,7 @@
 // Usar `remaining` esquiva la trampa por construcción: sin presupuesto es `null`, y con total 0 su
 // importe es 0 — en los dos casos NO se avisa, que es lo correcto (no hay cobro que perder).
 
-// ── LAS CINCO RANURAS DE TEXTO · MICROCOPY APROBADA POR EL FUNDADOR (regla 30, 5-ago-2026) ──
+// ── LAS CINCO RANURAS DE TEXTO · MICROCOPY APROBADA por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1656 comentario 24610) ──
 //
 // **Es la ÚNICA fuente de texto visible de la sección**: la vista no escribe ni una palabra suelta,
 // y de eso hay guard. Y el texto de aquí está fijado CARÁCTER A CARÁCTER en
