@@ -132,6 +132,9 @@ export const LOS_QUE_TUMBAN = [
   // SCRUM-2179 · Su `cayo`, sobre los 16 runs de PR del 23-dic-2026 con una prueba obligatoria caída.
   { fichero: 'tests/scrum1295-carriles.test.mjs', cayo: 2,
     porque: '`.claude/carriles.json` sin regenerar (`node scripts/carriles.mjs generar`)' },
+  // SCRUM-2073c · Su `cayo` son los tres PR que tumbó en diciembre de 2026: #3719, el de SCRUM-2172 y #3885.
+  { fichero: 'tests/scrum702-suelo-misma-poblacion.test.mjs', cayo: 3,
+    porque: 'un fichero más de tests/ o scripts/ que lee una señal del entorno (CI, plataforma, NODE_ENV)' },
 ];
 
 // El presupuesto que se midió (SCRUM-1933.md) es < 60 s en frío. El PLAZO del runner es más ancho, como
