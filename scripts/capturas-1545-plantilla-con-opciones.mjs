@@ -85,7 +85,7 @@ try {
     await pag.evaluate(() => window.scrollTo(0, 0));
     await foto('3-guardada');
     await pag.evaluate(() => window.renderAppView('templates'));
-    await pag.waitForFunction(() => [...document.querySelectorAll('td')].some((t) => t.textContent.includes('Cocina con 3 opciones')), { timeout: 5000 });
+    await pag.waitForSelector('tr .cell-title', { timeout: 5000 });
     await foto('4-plantillas');
     await pulsa('tr button', 'Usar');
     await pag.waitForSelector('#qq-modal-backdrop');
