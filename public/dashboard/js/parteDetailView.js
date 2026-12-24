@@ -581,7 +581,7 @@
     }
     var filas = suyas.length
       ? suyas.map(function (x) { return filaDeLinea(x.linea, x.indice, editable); }).join('')
-      : '<tr data-parte-sin-lineas="' + esc(bloque) + '"><td colspan="' + (editable ? 3 : 2) + '" style="padding:6px 0;color:var(--muted)">' +
+      : '<tr data-parte-sin-lineas="' + esc(bloque) + '"><td colspan="' + (editable ? 3 : 2) + '" class="parte-sin-lineas">' +
         esc(editable ? TEXTOS.sinLineas : TEXTOS.sinLineasCerrado) + '</td></tr>';
 
     return (
@@ -589,7 +589,7 @@
       '<section class="parte-bloque" data-parte-bloque="' + esc(bloque) + '">' +
       '<h4 class="parte-paso-titulo">' +
       esc(ETIQUETA_BLOQUE[bloque]) + '</h4>' +
-      '<table style="width:100%;border-collapse:collapse;font-size:14px">' +
+      '<table class="parte-lineas">' +
       // 🔴 DOS CABECERAS, no una. Con «UNDS» sola, la columna del texto no tenía nombre y el
       // técnico no sabía qué se esperaba ahí. «Descripción» la firmó el fundador el 7-sep-2026: es
       // la palabra del impreso, así que no estrena vocabulario.
@@ -608,7 +608,7 @@
   /** Las TRES casillas de tipo, EXCLUYENTES. Radios, no checkboxes: el papel deja marcar una. */
   function pintarTipo(tipoActual, editable) {
     return (
-      '<fieldset class="parte-tipo" style="border:0;padding:0;margin:0 0 14px" data-parte-tipo="1">' +
+      '<fieldset class="parte-tipo" data-parte-tipo="1">' +
       // 🔴 SCRUM-818 · EL GRUPO DICE DE QUÉ ES. Los tres flotaban sueltos entre la cabecera y el
       // dictado, sin decir de qué eran opciones, y es un campo obligatorio del parte (SCRUM-703).
       // El rótulo NO estrena texto: «Tipo de intervención» ya lo firmó el fundador en SCRUM-703
@@ -1450,9 +1450,9 @@
     // SCRUM-352: la clase se escribe COMPLETA en cada rama (censo del front por AST/texto; una
     // variante partida a mitad de atributo no se reconoce como clase de botón).
     var boton = nadaPendiente
-      ? '<button type="button" class="btn btn-primary" data-parte-volver-al-trabajo="1" style="width:100%">' + esc(TEXTOS.volverAlTrabajo) + '</button>'
-      : '<button type="button" class="btn btn-secondary" data-parte-volver-al-trabajo="1" style="width:100%">' + esc(TEXTOS.volverAlTrabajo) + '</button>';
-    return '<div data-parte-salida="1" style="margin:12px 0">' + boton + '</div>';
+      ? '<button type="button" class="btn btn-primary" data-parte-volver-al-trabajo="1">' + esc(TEXTOS.volverAlTrabajo) + '</button>'
+      : '<button type="button" class="btn btn-secondary" data-parte-volver-al-trabajo="1">' + esc(TEXTOS.volverAlTrabajo) + '</button>';
+    return '<div class="parte-salida-trabajo" data-parte-salida="1">' + boton + '</div>';
   }
 
   /** Las dos salidas, atadas. `o.irAlTrabajo` es la costura del test; en el panel es `renderAppView`. */
@@ -1927,7 +1927,7 @@
   }
 
   function avisoFaltaCantidad(texto) {
-    return '<em data-falta-cantidad="1" style="font-size:12px;color:var(--muted);font-style:normal">' +
+    return '<em class="parte-falta-cantidad" data-falta-cantidad="1">' +
       esc(texto) + '</em>';
   }
 
@@ -1962,27 +1962,27 @@
     var conInventado = !!(inventado && Object.prototype.hasOwnProperty.call(inventado, linea.descripcion));
     var marca = conInventado ? inventado[linea.descripcion] : [];
     return '' +
-      '<li data-propuesta="1" data-bloque="' + esc(bloque) + '" data-indice="' + indice + '"' +
+      '<li class="parte-propuesta-linea" data-propuesta="1" data-bloque="' + esc(bloque) + '" data-indice="' + indice + '"' +
       // SCRUM-1266 · la marca VIAJA en la fila para que `lineasConfirmadas` la mande con la línea.
       // Separados por espacios: un token nace de partir la descripción por espacios, así que no lleva.
       (marca.length ? ' data-datos-no-respaldados="' + esc(marca.join(' ')) + '"' : '') +
-      ' style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">' +
+      '>' +
       '<input type="number" step="any" min="0" data-propuesta-unds="1" ' +
       'value="' + (sinCantidad ? '' : esc(linea.unds)) + '" ' +
-      'aria-label="' + esc(TEXTOS.unds) + '" style="width:72px">' +
+      'aria-label="' + esc(TEXTOS.unds) + '">' +
       // SCRUM-1266 · la descripción se corrige AQUÍ, antes de que entre en el parte: era un texto de
       // sólo lectura y un dato inventado sólo se podía arreglar ya dentro, a un paso del congelado.
       // Mismo rótulo accesible que el campo de descripción de la tabla del parte.
       //
       // SCRUM-1493 c.19818/19819 · nombrado sin ticket: salía como caja estrecha de borde fino,
       // distinta de las casillas de las líneas YA guardadas. Mismo arreglo: la clase que ya usan
-      // esas casillas (`parte-linea-desc`, `styles.css` de S2, no se toca). El `font-size:14px`
-      // inline se queda — no era parte de la queja y cambiarlo sería un segundo cambio sin medir.
+      // esas casillas (`parte-linea-desc`). Su ancho y su letra de 14 px en la propuesta, en
+      // `styles.css` (`.parte-propuesta-linea`, SCRUM-1637c).
       //
       // SCRUM-2136 · `textarea` de una fila que crece (`conectarDescripcion`), como la de las líneas
       // guardadas (SCRUM-1287): en el `input`, a 390 px, una descripción larga se cortaba.
       '<textarea class="parte-linea-desc" rows="1" data-propuesta-desc="1" ' +
-      'aria-label="' + esc(TEXTOS.descripcion) + '" style="flex:1;min-width:160px;font-size:14px">' +
+      'aria-label="' + esc(TEXTOS.descripcion) + '">' +
       esc(linea.descripcion) + '</textarea>' +
       // 🔴 La cantidad retirada NO desaparece: se dice, en la línea a la que le falta. Texto
       // APROBADO (regla 30) y en SINGULAR porque el aviso es de línea, no un resumen — viene del
@@ -2013,7 +2013,7 @@
    */
   function pintarColocar(indice) {
     return (
-      '<div class="parte-tipo" role="radiogroup" data-colocar-linea="' + indice + '" style="flex-basis:100%;margin:0">' +
+      '<div class="parte-tipo" role="radiogroup" data-colocar-linea="' + indice + '">' +
       BLOQUES.map(function (b) {
         return (
           '<label class="parte-tipo-ficha">' +
@@ -2074,7 +2074,7 @@
 
     // 🔴 SUELO: propuesta vacía → el parte se queda EN BLANCO Y SE DICE. No se rellena con nada.
     if (p.vacia) {
-      contenedor.innerHTML = '<p data-propuesta-vacia="1" style="font-size:14px;color:var(--muted)">' +
+      contenedor.innerHTML = '<p class="parte-propuesta-vacia" data-propuesta-vacia="1">' +
         esc(textoDePropuestaVacia(respuesta)) + '</p>';
       return false;
     }
@@ -2088,8 +2088,8 @@
     var bloques = BLOQUES.map(function (b) {
       var suyas = (p[b] || []).map(function (l, i) { return pintarLineaPropuesta(l, b, i, avisos, inventado); });
       if (!suyas.length) return '';
-      return '<h4 style="margin:12px 0 4px;font-size:13px;color:var(--muted)">' +
-        esc(ETIQUETA_BLOQUE[b]) + '</h4><ul style="list-style:none;margin:0;padding:0">' +
+      return '<h4 class="parte-propuesta-titulo">' +
+        esc(ETIQUETA_BLOQUE[b]) + '</h4><ul class="parte-propuesta-lista">' +
         suyas.join('') + '</ul>';
     }).join('');
 
@@ -2098,8 +2098,8 @@
       return pintarLineaPropuesta(l, 'sinBloque', i, avisos, inventado);
     });
     var resto = sueltas.length
-      ? '<h4 style="margin:12px 0 4px;font-size:13px;color:var(--muted)">' +
-        esc(TEXTOS.sinBloque) + '</h4><ul style="list-style:none;margin:0;padding:0">' +
+      ? '<h4 class="parte-propuesta-titulo">' +
+        esc(TEXTOS.sinBloque) + '</h4><ul class="parte-propuesta-lista">' +
         sueltas.join('') + '</ul>'
       : '';
 
@@ -2115,7 +2115,7 @@
       // El texto del aviso de cantidad viaja en el botón para que `sincronizarAvisosDeCantidad`
       // pinte EL DEL SERVIDOR cuando el técnico vacía una cantidad, sin reteclearlo aquí.
       '<button type="button" data-propuesta-confirmar="1" data-aviso-cantidad="' +
-      esc(avisos.cantidadesRetiradas || '') + '" style="width:100%;margin-top:10px">' +
+      esc(avisos.cantidadesRetiradas || '') + '">' +
       esc(TEXTOS.confirmarPropuesta) + '</button>';
     return true;
   }

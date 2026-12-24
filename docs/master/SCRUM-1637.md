@@ -44,6 +44,37 @@ que habría bloqueado. No se puede contar como protección hasta el paso 3.
   los informes SALDRÁN (son la medida). Lo que se mira tras el merge es que las páginas siguen funcionando
   y cuántos informes da cada una.
 
+## 24-dic-2026 · S4 · SCRUM-1637c · la ficha del parte, sin estilos en línea
+
+**Medido contra:** `origin/main` = `d3c56dfb62ab5310e35eb0f7b4cbb2cff1e0986b` · 2026-12-24
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637c-parte-sin-estilos-en-linea.test.mjs`
+
+17 de los 19 `style="…"` de `parteDetailView.js` pasan a `styles.css` (bloque S4) con los mismos valores. La pantalla no cambia.
+
+**Quedan 2, a la espera de la frase de Luis:** los del aviso «No salía en lo dictado» (`data-no-dictado` y su texto). `scrum1266b`
+busca esas reglas dentro del HTML, y sacarlas obliga a cambiar lo que comprueba esa prueba, que solo lo autoriza él.
+
+| medido en navegador, antes → después | 390 | 1280 |
+|---|---|---|
+| píxeles distintos · estilos calculados distintos, en 7 estados | 0 · 0 | 0 · 0 |
+| avisos CSP del parte, sin firmar, sin líneas | 5 → 0 | 5 → 0 |
+| avisos CSP del parte, sin firmar, con una línea marcada «No salía en lo dictado» | 5 → 2 | 5 → 2 |
+| avisos CSP del parte, sin firmar con esa línea y propuesta de dictado | 23 → 2 | 23 → 2 |
+| avisos CSP del parte, firmándose, con esa línea | 5 → 2 | 5 → 2 |
+| avisos CSP del parte, firmado | 6 → 0 | 6 → 0 |
+
+Con la propuesta vacía, 6 → 2; firmado sin líneas, 7 → 0. Sin una línea marcada no queda ninguno. A 768 y 1024 px, lo mismo.
+Controles del banco: el mismo código en los dos lados da 0 diferencias; con dos reglas sembradas (un píxel de margen y una
+regla quitada) da rojo. Las ocho clases nuevas salen pintadas en algún estado. Banco y medidas: `docs/master/evidencias/SCRUM-1637/`.
+
+**Quedan 6 avisos con el recuadro de firma abierto: son de `signaturePad.js`**, que no es de este tramo.
+Los `el.style.x = …` de la vista se quedan: la política no los bloquea.
+
+`scrum1773` baja el tope de este fichero de 19 a 2 (total 549 → 532), autorizado por el orquestador el 24-dic-2026.
+
+Mutaciones: catálogo → tests/scrum1637c-parte-sin-estilos-en-linea.test.mjs
+
 # SCRUM-1637d · la página del panel y el recuadro de firma, sin estilos en línea
 
 ## 24-dic-2026 · S2 · `dashboard/index.html` y `signaturePad.js`
@@ -74,7 +105,7 @@ exige que haya uno, y cambiar lo que espera esa prueba solo lo autoriza él. La 
 Los `el.style.x = …` y `style.cssText` se quedan: la política no los bloquea. Los avisos que quedan al abrir Inicio son de
 `homeView.js` (tramo e) y, con el buscador abierto, de `globalSearch.js` (fuera de este tramo).
 
-`scrum1773` baja `signaturePad.js` de 5 a 0 (total 549 → 544), autorizado por el orquestador el 24-dic-2026.
+`scrum1773` baja `signaturePad.js` de 5 a 0 (total 532 → 527, con la 1637c ya en main), autorizado por el orquestador el 24-dic-2026.
 `scrum1866` se recongela con la tabla que imprime la prueba: solo bajan `index.html` (8 → 0 estilos) y `signaturePad.js` (5 → 0).
 
 Mutaciones: catálogo → tests/scrum1637d-panel-sin-estilos-en-linea.test.mjs
