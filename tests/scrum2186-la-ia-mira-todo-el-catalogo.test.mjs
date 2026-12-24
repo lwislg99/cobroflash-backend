@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 const { config } = await import('../dist/core/config/env.js');
 const { PUERTA_GEMINI } = await import('../dist/integrations/gemini.js');
 const { prisma } = await import('../dist/core/db/prisma.js');
-const { suggestQuoteLines } = await import('../dist/modules/ai/domain/ai.service.js');
+const { suggestQuoteLines, suggestAlbaranLines } = await import('../dist/modules/ai/domain/ai.service.js');
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
@@ -33,8 +33,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Se pierde el comercio en la consulta: entran los productos de otro.
     fichero: 'src/modules/ai/domain/ai.service.ts',
-    de: 'where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186',
-    a: 'where: { isActive: true },',
+    de: 'where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186\n',
+    a: 'where: { isActive: true },\n',
     cae: 'solo viajan productos activos del comercio que pregunta',
   },
   {
@@ -86,6 +86,19 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '',
     cae: 'los sinónimos que la instrucción de la IA ya promete',
   },
+  {
+    // SCRUM-2186b · el albarán valorado vuelve a ver solo los 40 primeros.
+    fichero: 'src/modules/ai/domain/ai.service.ts',
+    de: "          orderBy: { name: 'asc' }, // SCRUM-2186b: entero",
+    a: "          orderBy: { name: 'asc' }, take: 40,",
+    cae: 'ALBARÁN valorado · el producto de la posición 41 o posterior',
+  },
+  {
+    fichero: 'src/modules/ai/domain/ai.service.ts',
+    de: 'where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186b',
+    a: 'where: { isActive: true },',
+    cae: 'ALBARÁN valorado · solo productos activos del comercio, y nunca más de 40',
+  },
 ];
 
 const YO = 4242;
@@ -107,7 +120,7 @@ function doble(filas) {
 }
 
 /** Corre la sugerencia y devuelve las líneas de catálogo que habría recibido la IA. */
-async function loQueRecibeLaIA(filas, description) {
+async function loQueRecibeLaIA(filas, description, sugerir = suggestQuoteLines, extra = {}) {
   const antes = { find: prisma.product.findMany, fetch: globalThis.fetch, clave: config.GEMINI_API_KEY, puerta: PUERTA_GEMINI.abierta };
   const cuerpos = [];
   prisma.product.findMany = doble(filas);
@@ -121,7 +134,7 @@ async function loQueRecibeLaIA(filas, description) {
     );
   };
   try {
-    await suggestQuoteLines({ description, merchantId: YO, country: 'ES', currency: 'EUR' });
+    await sugerir({ description, merchantId: YO, country: 'ES', currency: 'EUR', ...extra });
   } finally {
     prisma.product.findMany = antes.find;
     globalThis.fetch = antes.fetch;
@@ -221,4 +234,35 @@ test('SCRUM-2186 · un catálogo de 40 o menos viaja entero, aunque solo se pare
 
 test('SCRUM-2186 · sin productos no se manda catálogo, como hoy', async () => {
   assert.deepEqual(await loQueRecibeLaIA([], 'un grifo'), []);
+});
+
+// ═══ SCRUM-2186b · EL ALBARÁN VALORADO, con la misma elección ═══
+const enElAlbaran = (filas, dictado, modoValoracion = 'VALORADO') =>
+  loQueRecibeLaIA(filas, dictado, suggestAlbaranLines, { modoValoracion });
+
+test('SCRUM-2186b · ALBARÁN valorado · el producto de la posición 41 o posterior llega a la IA con su precio', async () => {
+  for (const cuantos of [40, 499]) {
+    const filas = [...relleno(cuantos), producto('Zócalo de aluminio', 37.5)];
+    const nombres = filas.map((f) => f.name).sort();
+    assert.equal(nombres.indexOf('Zócalo de aluminio'), cuantos, 'CIEGO: el zócalo no va el último');
+    assert.deepEqual(await enElAlbaran(filas, 'puesto el zócalo del pasillo'), ['- Zócalo de aluminio: 37.50 EUR']);
+  }
+});
+
+test('SCRUM-2186b · ALBARÁN valorado · solo productos activos del comercio, y nunca más de 40', async () => {
+  const filas = [
+    ...relleno(),
+    producto('Zócalo mío', 10),
+    producto('Zócalo retirado', 11, { isActive: false }),
+    producto('Zócalo ajeno', 12, { merchantId: OTRO }),
+  ];
+  assert.deepEqual(await enElAlbaran(filas, 'zócalo'), ['- Zócalo mío: 10.00 EUR']);
+  const tubos = [...relleno(300), ...Array.from({ length: 200 }, (_, i) => producto(`Tubo modelo${i}`, 5))];
+  assert.equal((await enElAlbaran(tubos, 'cambiado un tubo')).length, 40);
+});
+
+test('SCRUM-2186b · ALBARÁN valorado · si nada se parece, los mismos 40 de hoy; sin valorar, ningún producto', async () => {
+  const filas = relleno();
+  assert.deepEqual(await enElAlbaran(filas, 'algo para el salón'), los40DeHoy(filas));
+  assert.deepEqual(await enElAlbaran(filas, 'algo para el salón', 'SIN_VALORAR'), []);
 });

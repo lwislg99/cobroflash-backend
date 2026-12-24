@@ -105,6 +105,7 @@ traído, la traes:
 | dar por bueno un arreglo con una cobaya o un banco | A21 |
 | escribir un carácter de control (ANSI, `\x1b`) en un fichero o un test | A22 |
 | escribir o tocar un guard, o un test que bloquea | A23 |
+| citar un artículo de una ley o de un reglamento | A26 |
 
 ✗ Falla: el 15-oct-2026 la S5 midió que las sesiones del día leían
 este fichero ENTERO (67 KB, ~33k tokens, el 71 % de la lectura de
@@ -1241,5 +1242,18 @@ guardarraíl se deshace: **rojos de CI por entrega** y **correcciones tras entre
 - **Al orquestador solo ENTREGA, BLOQUEO o DECISIÓN:** sin saludos ni acuses.
 - **Subagentes** con presupuesto y salida ≤ 2 KB. **Rigor proporcional** a lo que se toca.
 - **No se relanza un puesto sin cola real**, y nunca `EnterWorktree` en un prompt de relevo.
-- **Hilo vivo:** SCRUM-1070 y SCRUM-996 se miran CADA tanda (U8 ≤ 90k, lectura ≤ 10 %) hasta cumplirse;
+- **Hilo vivo:** SCRUM-996 se mira CADA tanda (U8 ≤ 90k, lectura ≤ 10 %) hasta cumplirse;
   luego, cada semana.
+
+## A26 · Un artículo se cita por el texto consolidado y con su fecha de vigencia
+
+Se escribe «art. N, vigente desde <fecha>», leído en el texto CONSOLIDADO del BOE
+(`buscar/act.php?id=<BOE-A-…>` o la API `datosabiertos/api/legislacion-consolidada/id/<BOE-A-…>/texto`).
+La API da TODAS las versiones de cada artículo, la original primero: vale la última en vigor. Las
+direcciones de texto publicado (`buscar/xml.php`, `diario_boe/…`, el PDF del día) solo prueban lo que
+se publicó ese día.
+
+**Control:** busca un artículo reciente que sepas que existe; si falta, estás leyendo el original.
+
+✗ Falla: 28-sep-2026, SCRUM-1129b: se leyó la LIVA de 1992 y casi se cita la lista de actividades del
+art. 37 del RIVA, que se quitó en 1998. Lo delató que faltara el art. 163 decies. *(SCRUM-1242.)*

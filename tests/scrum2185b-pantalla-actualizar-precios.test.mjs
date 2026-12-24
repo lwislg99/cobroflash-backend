@@ -21,6 +21,8 @@ const espera = () => vuelo.enCalma();
 
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // SCRUM-2185c: el repetido vuelve a salir una vez por fila.
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'return !dichos.has(clave) && dichos.add(clave);', a: 'return true;', cae: 'SCRUM-2185c · un producto repetido en el archivo se nombra una vez, no una por fila' },
   { // Las casillas nacen marcadas: actualizar todo sin que nadie lo haya pedido.
     fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'class="imp-ya-casilla" data-ya-id', a: 'checked class="imp-ya-casilla" data-ya-id', cae: 'SCRUM-2185b · ① nace sin respuesta y sin marcar; solo viaja lo marcado, con el antes y el después vistos' },
   { // Se manda todo, no lo marcado.
@@ -317,4 +319,15 @@ test('SCRUM-2185b · ⑥ lo que alguien cambia mientras se revisa no se pisa, y 
   assert.equal(b.catalogo[0].price, 30);
   const queda = b.body.querySelector('#imp-ya-resultado').innerHTML;
   assert.match(queda, /<strong[^>]*>Grifo monomando<\/strong>: Ha cambiado mientras lo revisabas\. No lo cambiamos\./);
+});
+
+test('SCRUM-2185c · un producto repetido en el archivo se nombra una vez, no una por fila', async () => {
+  const rep = TARIFA + '\nGrifo monomando;23;G-1\nCodo cobre;6;C-1';
+  const { body } = await abrir(rep);
+  await contestar(body, 'venta');
+  const filas = texto(body.querySelector('#imp-ya-no-tocados'));
+  assert.ok(filas, '🔴 CIEGO: no hay lista de los que no se cambian');
+  assert.equal(filas.split('Grifo monomando').length - 1, 1, `🔴 el repetido sale más de una vez: ${filas}`);
+  // Dos filas del mismo producto con NOMBRES distintos siguen saliendo las dos: la persona busca por el nombre de su archivo.
+  for (const n of ['Codo de cobre', 'Codo cobre']) assert.equal(filas.split(n).length - 1, 1, `🔴 falta «${n}»: ${filas}`);
 });

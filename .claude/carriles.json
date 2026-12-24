@@ -644,6 +644,13 @@
       "dueno": "**S5**"
     },
     {
+      "patron": "scripts/capturas-antes-de-enviar.mjs",
+      "puesto": "S4",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S4**"
+    },
+    {
       "patron": "scripts/guard-estado-en-la-ficha.mjs",
       "puesto": "S2",
       "tipo": "puesto",
@@ -852,6 +859,20 @@
       "tipo": "contenedor",
       "linea": "§3.3",
       "dueno": "**S0** (contenedor)"
+    },
+    {
+      "patron": "scripts/capturas-2154-factura.mjs",
+      "puesto": "S2",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S2**"
+    },
+    {
+      "patron": "scripts/capturas-2166-factura.mjs",
+      "puesto": "S2",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S2**"
     },
     {
       "patron": "scripts/censo-guards-gateados.mjs",

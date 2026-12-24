@@ -13,17 +13,16 @@
 // se pinta la ficha con el banco de vistas para el lateral.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ejecutableDe } from './_guard-texto.mjs';
+import { leerFuente } from './_guard-texto.mjs';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CSS_RUTA = 'public/dashboard/css/styles.css';
 // Suelo del filtro (SCRUM-1395): si el filtro de comentarios se comiera el bloque, el ancla no sobrevive y cae aquí.
-const css = ejecutableDe(fs.readFileSync(path.join(RAIZ, CSS_RUTA), 'utf8'), {
-  ancla: ['.con-icono--hecho', '.status-pill-draft'], almohadillaEsComentario: false,
+const css = leerFuente(path.join(RAIZ, CSS_RUTA), {
+  ancla: ['.con-icono--hecho', '.status-pill-draft'],
 });
 
 /** Cuerpos de TODAS las reglas cuyo selector (lista separada por comas) contiene EXACTAMENTE `sel`. */

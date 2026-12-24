@@ -1,0 +1,73 @@
+# SCRUM-2190 — Una factura anulada no se recuerda ni se vuelve a pedir por WhatsApp (servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2190-anulada-no-se-recuerda` · 24-dic-2026
+**Medido contra:** `origin/main` = `b92d000f11952e08adb6df6d75456cfec06f8b32` · 2026-12-24T00:35:13Z
+A9: sin fallo que generalice — dos rutas y una reserva no preguntaban por el estado; lo cierra la pieza que ya usan las pasarelas.
+Mutaciones: catálogo → `tests/scrum2190-anulada-no-se-recuerda.test.mjs`
+
+**La sospecha era cierta.** Medido con la app real y una factura anulada, sin mandar nada fuera:
+
+| Sitio | Antes | Ahora |
+|---|---|---|
+| Recordar pago (`send-reminder`) | salía el WhatsApp | 409 `invoice_annulled`, sin WhatsApp |
+| Reenviar (`resend-whatsapp`) | creaba un cobro nuevo | 409 `invoice_annulled`, sin cobro ni WhatsApp |
+| Recordatorio automático, anulada de antes | no entraba en el lote | igual |
+| Recordatorio automático, anulada a mitad de pasada | se reservaba y salía | ni se reserva ni sale |
+
+**Sin texto nuevo:** el 409 lleva solo su código, como ya hacía `invoice_already_paid`.
+
+**Sigue igual:** pendiente, vencida y pagada, por las dos rutas. Los otros dos sitios que mandan una factura
+(aceptar un presupuesto y cobrar el resto) llaman con la factura recién creada, que nunca está anulada.
+
+**No se toca** ni el código que anula ni el que emite.
+
+**La original con R1 no se ha cambiado.** Medido en una base desechable con
+`docs/master/evidencias/SCRUM-2190/pendiente-con-r1.mjs`: una original de 121 € sigue contando 121 € pendientes en
+Inicio, en la ficha del cliente y en el resumen semanal, tenga o no rectificativa y sea por el total o parcial. La
+decisión se toma en el ticket.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Con una anulada, las dos rutas contestan error, no crean cobro y no llaman a WhatsApp | `tests/scrum2190-anulada-no-se-recuerda.test.mjs`, los dos primeros |
+| Pendiente, vencida y pagada siguen igual | los dos CONTROL del mismo fichero |
+| La pantalla no ofrece esas acciones en una anulada | NO HECHO aquí → S2, `scrum-2190b-anulada-sin-acciones-en-el-trabajo` |
+| Pruebas que fallan antes del arreglo | 3 de 6 en rojo antes del arreglo |
+# SCRUM-2190 · Una factura anulada no se cobra ni se recuerda
+
+## SCRUM-2190b · S2 · mitad de pantalla · rama `scrum-2190b-anulada-sin-acciones-en-el-trabajo`
+
+**Medido contra:** `origin/main` = `b0f509d668885bfcb5d99091012d6152cbc3a30c` · 2026-12-23T23:10Z
+
+**Skill UI:** cargada
+
+**GO del fundador:** «sube el 2190», en la ventana del orquestador (uuid `c8aa5dfe-2a35-44e1-9e83-6f827a6f2bf4`, 2026-12-24T00:44:02.719Z, leído en su origen por S2). La mitad del servidor la sube S1 aparte.
+
+A9: sin fallo que generalice — es la familia de SCRUM-153 (`!paid` no significa «pendiente»), y el caso ③ ata la fila al registro de la ficha de factura.
+
+Mutaciones: catálogo → `tests/scrum2190b-anulada-no-se-cobra-ni-se-recuerda.test.mjs`
+
+### Qué pasaba
+
+Con una factura anulada de más de 7 días, el botón principal del trabajo era «Recordar pago». Su fila ofrecía «Marcar como PAGADA»,
+«Recordar pago», «Reenviar por WhatsApp», «Enlace de pago» y «Cancelar cobro».
+
+### Qué cambia
+
+- `jobNextAction.js`: una anulada no se recuerda, y no tapa a la pendiente que venga detrás. Lo leen la ficha y la lista de Trabajos.
+- `jobDetailView.js`: la fila de una anulada no ofrece ninguna acción, igual que la ficha de factura (`invoiceActionsRegistry.js`,
+  columna `annulled`).
+- Pendiente, vencida y pagada ofrecen lo mismo que antes. **Ningún texto nuevo.**
+
+### Lo que queda fuera
+
+- La original rectificada con R1: se decide con el dato que dé S1 en el ticket.
+- El enlace de pago que el cliente ya tenga de una factura que luego se anula: contado en SCRUM-2190.
+
+### Aceptación → dónde se ve
+
+| aceptación | dónde se ve |
+|---|---|
+| Con una anulada, las dos rutas contestan error, no crean cobro y no llaman a WhatsApp | NO HECHO → S1, SCRUM-2190 |
+| Pendiente, vencida y pagada siguen igual | `tests/scrum2190b-anulada-no-se-cobra-ni-se-recuerda.test.mjs`, caso ④ |
+| La pantalla no ofrece esas acciones en una anulada | el mismo, casos ① y ② |
+| Pruebas que fallan antes del arreglo | casos ① y ②, en rojo sin el arreglo |

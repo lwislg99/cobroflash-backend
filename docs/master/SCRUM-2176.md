@@ -57,3 +57,41 @@ SOLO el 502; 401, 403 y 500 se quedan. Lo que hacen 502, 503 y 504 lo fija `scru
 
 Autorizado por escrito por el fundador en la ventana del orquestador: «sube el 2176 y cambia esa prueba»
 (uuid 90d5c186-b977-479a-8d14-f7b3cb01ed07, 2026-12-23T22:33:39.719Z).
+
+# SCRUM-2176b · Sin red o con el servidor caído sale la última copia del panel
+
+**Medido contra:** `origin/main` = `275e7103aa2895030efc0411e5d4fd667e1fceec` · 2026-12-24T01:51:55Z
+
+A9: comprobación → `tests/scrum2176b-la-copia-del-panel.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2176b-la-copia-del-panel.test.mjs` (5 en `MUTACIONES_QUE_ME_TUMBAN`).
+
+**Skill UI:** no cargada · solo cambia `public/sw.js`, que no pinta nada
+
+## El defecto
+
+Medida de S3 (comentario 24510): sin red salía la copia del día en que se instaló la app, no la última; y un 502 en un
+solo fichero durante un despliegue dejaba la pantalla rota hasta recargar.
+
+## Lo que cambia
+
+- Una copia por fichero, guardada por su ruta sin `?v=`: cada versión pisa a la anterior.
+- 🔴 **Con 502, 503 o 504 sale la copia.** Sin copia, la respuesta tal cual. Un 4xx o un 500 llegan siempre como son.
+- Solo se guardan los ficheros del panel: `/dashboard/`, `/fonts/`, `/icons/`, `/tokens.css` y `/manifest.json`.
+- 🔴 **Sin red ya no se abren la portada, Acceder, `/cliente`, `/pay` ni `/albaran`.** Esas páginas llevan datos de
+  clientes y dejan de guardarse en el aparato; la portada y Acceder quedan fuera porque la lista dice solo lo que sí se guarda.
+- Al actualizarse se borran las copias de antes (`yaqu-v4`), también las que llevaban datos de clientes.
+
+## Medido
+
+- Con el `sw.js` de main caen los 6 casos; con el nuevo pasan los 6 y mueren las 5 mutaciones.
+- Chromium de verdad, 13 comprobaciones de 13: la app instalada se actualiza sola en 3 s
+  (`docs/master/evidencias/SCRUM-2176/banco-sw.mjs`).
+- No medido: un móvil real ni yaqu.app.
+
+| aceptación | dónde se ve |
+|---|---|
+| Sin red sale la última versión vista | `tests/scrum2176b-la-copia-del-panel.test.mjs` ① |
+| Un 502, 503 o 504 no rompe la pantalla | el mismo, ② |
+| Ninguna ruta de datos se guarda | el mismo, ④ |
+| Visto en yaqu.app | NO HECHO → al servirse, S3 |

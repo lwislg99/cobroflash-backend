@@ -111,7 +111,7 @@ export function notFoundPageHtml(): string {
 }
 
 // SCRUM-206 · la factura existe pero todavía NO está registrada, así que no sale documento.
-// Copy OFICIAL aprobado por el fundador el 30-jul-2026 (regla 30). El texto vive en
+// PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 30-jul-2026 y SCRUM-206 no tiene firma. El texto vive en
 // portonDocumento.ts, que es el único sitio que decide el rechazo: la regla y su texto no se
 // separan, para que nadie cambie uno creyendo que el otro le sigue.
 //

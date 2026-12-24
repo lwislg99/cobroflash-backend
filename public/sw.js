@@ -3,7 +3,9 @@
 // sin red, fallback a la caché = offline se conserva. Antes era cache-first sin revalidación
 // y congelaba el dashboard tras cada deploy (bumps manuales v2/v3). El precache del SHELL
 // queda SOLO como fallback offline de la primera visita.
-const CACHE_NAME = 'yaqu-v4'; // último bump manual: con network-first ya no hace falta subirlo por deploy
+// v5 (SCRUM-2176b): cambia la CLAVE con la que se guarda, y al activarse se borran las copias de la v4, que son las
+// que salían viejas. No hace falta subirlo por deploy: manda la red.
+const CACHE_NAME = 'yaqu-v5';
 
 // Shell de la app. Tiene que llevar TODOS los `<script src>` de dashboard/index.html — y desde
 // SCRUM-274 eso ya no es una afirmación en un comentario: lo comprueba
@@ -172,42 +174,53 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// ── SCRUM-2176b · QUÉ SE GUARDA, CON QUÉ CLAVE Y CUÁNDO SE SIRVE ─────────────────────────────
+//
+// SÓLO los ficheros del panel: una lista de lo que SÍ, no de lo que no. Una ruta de datos nueva queda fuera sin que
+// nadie se acuerde de excluirla (antes `/cliente/…`, `/pay/…` o `/albaran/…` se guardaban y salían sin red).
+const DEL_PANEL = ['/dashboard/', '/fonts/', '/icons/', '/tokens.css', '/manifest.json'];
+function esDelPanel(url) {
+  return url.origin === self.location.origin &&
+    DEL_PANEL.some((r) => (r.endsWith('/') ? url.pathname.startsWith(r) : url.pathname === r));
+}
+
+// UNA copia por fichero: la clave es la ruta SIN la query, la misma con la que el SHELL precachea. El HTML pide
+// `api.js?v=<huella>`; con la query en la clave se acumulaba una copia por despliegue y sin red salía la PRIMERA, la
+// del día de la instalación (SCRUM-2176 c.24510). Así cada versión pisa a la anterior y la que queda es la última.
+function claveDeLaCopia(url) {
+  return url.origin + url.pathname;
+}
+function copiaGuardada(url) {
+  return caches.open(CACHE_NAME).then((cache) => cache.match(claveDeLaCopia(url)));
+}
+
+// Lo que contesta el proxy mientras YaQu se despliega: el fichero no ha cambiado, es que no hay quien lo dé. Un 4xx o un
+// 500 NO están aquí: son respuestas de verdad (sesión caducada, no existe, fallo nuestro) y llegan como son.
+const SERVIDOR_CAIDO = [502, 503, 504];
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // API y señales de versión: directo a red, sin cache (el poll de /version DEBE ver el deploy)
-  if (url.pathname.startsWith('/admin/') || url.pathname.startsWith('/auth/') ||
-      url.pathname.startsWith('/quote') || url.pathname.startsWith('/webhooks/') ||
-      url.pathname === '/version' || url.pathname.startsWith('/health')) {
+  // API, páginas del cliente final y señales de versión: directo a red, sin copia (el poll de /version DEBE ver el deploy).
+  // `/admin/` va además por su nombre: aunque alguien ensanche la lista, los datos del panel no se guardan (SCRUM-622).
+  if (url.pathname.startsWith('/admin/') || event.request.method !== 'GET' || !esDelPanel(url)) {
     event.respondWith(fetch(event.request));
     return;
   }
 
-  // Estáticos (HTML/JS/CSS/img): NETWORK-FIRST. La respuesta buena refresca la caché
-  // runtime; si la red falla (offline), se sirve lo último cacheado.
+  // Ficheros del panel: NETWORK-FIRST. La respuesta buena refresca la copia; si no hay red, o el servidor está caído,
+  // sale la última copia. Sin copia, lo que haya contestado el servidor, tal cual.
   event.respondWith(
-    fetch(event.request)
-      .then((resp) => {
-        if (event.request.method === 'GET' && resp && resp.ok && url.origin === self.location.origin) {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+    fetch(event.request).then(
+      (resp) => {
+        if (SERVIDOR_CAIDO.includes(resp.status)) return copiaGuardada(url).then((copia) => copia || resp, () => resp);
+        if (resp.ok) {
+          const copia = resp.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(claveDeLaCopia(url), copia)).catch(() => {}));
         }
         return resp;
-      })
-      .catch(() =>
-        // SCRUM-274 · `ignoreSearch` NO es laxitud: sin él este fallback deja de existir.
-        //
-        // Desde SCRUM-274 el HTML pide `/dashboard/js/api.js?v=<huella>`, y la query ENTRA en la
-        // clave de la Cache API igual que entra en la de Cloudflare (medido). El SHELL de arriba
-        // se precachea con las rutas PELADAS, así que sin `ignoreSearch` un `caches.match` de la
-        // URL con huella no casaría NUNCA con lo precacheado: el profesional sin cobertura se
-        // quedaría sin dashboard y el precache pasaría a ser peso muerto.
-        //
-        // Y es seguro AQUÍ y solo aquí: esto es el camino de OFFLINE, al que solo se llega
-        // cuando la red YA ha fallado. Servir una versión anterior es justo lo que se quiere en
-        // ese caso — la alternativa no es «servir la nueva», es no servir nada. La frescura la
-        // garantiza el network-first de arriba, que es quien manda mientras hay red.
-        caches.match(event.request, { ignoreSearch: true }).then((cached) => cached || Response.error())
-      )
+      },
+      () => copiaGuardada(url).then((copia) => copia || Response.error()),
+    ),
   );
 });

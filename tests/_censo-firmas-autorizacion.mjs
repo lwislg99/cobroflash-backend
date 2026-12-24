@@ -113,6 +113,9 @@ const RE_JIRA = /\bSCRUM[-\s]?(\d{1,4})\b/gi;
 // (tests/scrum387-procedencia-aprobacion.test.mjs): un ticket o un documento. Una FECHA SOLA
 // no vale, porque no dice dónde mirar. No se inventa criterio: se reutiliza el que hay.
 const RE_PROCEDENCIA = /SCRUM-\d+|docs\/[\w./-]+/i;
+// SCRUM-1873 · Del NOMBRE del fichero sólo vale el ticket. Con el criterio de arriba, la ruta «docs/…»
+// daba procedencia a toda marca que viviera en docs/ dijera lo que dijera: esa mitad no medía nada.
+const RE_TICKET_EN_NOMBRE = /SCRUM-\d+/i;
 const EXT_TEXTO = /\.(mjs|js|ts|tsx|md|json|yml|yaml|sql|css|html|txt|sh|mts|cjs)$/i;
 
 /**
@@ -213,8 +216,8 @@ export function clasificarLinea(linea, { fichero = '(caso)', linea: nLinea = 0, 
     for (const m of String(fuente).matchAll(RE_JIRA)) ids.add(`SCRUM-${m[1]}`);
   }
   const idsEnLaLinea = [...new Set([...propia.matchAll(RE_JIRA)].map((m) => `SCRUM-${m[1]}`))];
-  // Procedencia = ticket o documento, en el BLOQUE o en el nombre del fichero (SCRUM-387).
-  const procedencia = RE_PROCEDENCIA.test(leido) || RE_PROCEDENCIA.test(fichero);
+  // Procedencia = ticket o documento en el BLOQUE, o ticket en el nombre del fichero (SCRUM-387, SCRUM-1873).
+  const procedencia = RE_PROCEDENCIA.test(leido) || RE_TICKET_EN_NOMBRE.test(fichero);
   // El mismo eje que la norma: lo que no afirma se descarta con su motivo. Si, quitado lo citado,
   // la línea ya no tiene forma de autorización, lo único que la hacía candidata era la cita.
   const afirma = propia === linea || FORMAS.some(([, re]) => re.test(propia));

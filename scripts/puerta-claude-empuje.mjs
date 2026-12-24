@@ -1,4 +1,4 @@
-// scripts/puerta-claude-empuje.mjs — SCRUM-1263 · si lo despertó el AVISADOR, solo se empuja en VERDE
+// scripts/puerta-claude-empuje.mjs — SCRUM-1263/1724 · si lo despertó el AVISADOR, se propone el parche
 //
 // QUÉ PASÓ, medido (PR #1944, 28-sep-2026): el avisador despertó a Claude por `scrum525d` en rojo.
 // Claude empujó `6787a7f0` —«:848 -> :847, donde está la marca», y `:847` es una línea en blanco— y
@@ -10,7 +10,10 @@
 // construcción, no por descuido. Así que la comprobación no se le PIDE: la hace el workflow.
 //
 // DECISIÓN DEL FUNDADOR (opción C, SCRUM-1263): solo se empuja si el guard por el que se le despertó
-// está VERDE; si sigue rojo, se comenta lo intentado y NO se empuja. Y (com. 17458) después de
+// está VERDE; si sigue rojo, se comenta lo intentado y NO se empuja.
+// 🔴 CAMBIADA el 24-dic-2026 por el fundador (SCRUM-1724; la cita, en su registro): tampoco se empuja en
+// VERDE. El push del robot pisaba a la sesión viva de la rama (SCRUM-1655 c.21612). Diagnostica, corre el
+// guard y deja el parche en el PR; lo aplica quien lleva la rama. Y (com. 17458) después de
 // empujar se comprueba que el push DISPARÓ el check obligatorio; si no, se dice en el PR.
 //
 // ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -21,9 +24,10 @@
 //             push de Claude se para siempre, y el mensaje le dice por qué.
 //   decidir   Después, ¿hay commits nuevos? ¿Qué test cayó en el run que nombra el aviso (se lee su
 //             LOG, no se supone)? ¿Ese MISMO test, por NOMBRE, sale `ok` sobre el árbol de Claude?
-//             Solo entonces se empuja. Un test SALTADO no es verde. No poder leer algo no es verde.
-//   disparo   Tras el push, ¿aparece el check obligatorio sobre el sha nuevo? Si no, PR MUDO, y se
-//             dice — con la causa que más a menudo lo explica (conflicto con main, com. 17460).
+//             El veredicto va en el comentario, con el parche. Un test SALTADO no es verde. No
+//             poder leer algo no es verde.
+//   disparo   Tras un push (desde SCRUM-1724 el avisador ya no provoca ninguno), ¿aparece el check
+//             obligatorio sobre el sha nuevo? Si no, PR MUDO, y se dice — con la causa que más a menudo lo explica (conflicto con main, com. 17460).
 //
 // Lo que NO cambia: si a Claude lo despierta una PERSONA, no hay guard que comprobar y el push sale
 // como hoy (lo hace el workflow en su nombre).
@@ -172,7 +176,7 @@ export function decidirEmpuje({ despertar, commitsNuevos, diagnostico, local } =
   }
   const sin = local.filter((l) => l.estado !== 'VERDE');
   if (sin.length) return ciego(`no se pudo ver en verde (saltado o no corrió): ${sin.map((l) => l.nombre).join(' · ')}`);
-  return { codigo: 'EMPUJA-GUARD-VERDE', empujar: true, declarar: false, motivo: `el/los guard(s) que cayeron salen en VERDE sobre el arreglo: ${local.map((l) => l.nombre).join(' · ')}` };
+  return { codigo: 'PROPONE-GUARD-VERDE', empujar: false, declarar: true, motivo: `el/los guard(s) que cayeron salen en VERDE sobre el arreglo: ${local.map((l) => l.nombre).join(' · ')}` };
 }
 
 const LIMITE_PARCHE = 50000;
@@ -191,15 +195,22 @@ export function cuerpoSinEmpuje({ numero, decision, local, parche, urlRun } = {}
   else if (!cuerpoNoDebeDespertar(p)) bloqueParche = '_El parche contiene la mención al bot y no se copia aquí (despertaría otra ejecución): está en el artefacto `parche-claude` del run._';
   else if (p.length > LIMITE_PARCHE) bloqueParche = `_El parche ocupa ${p.length} caracteres y no cabe en un comentario: está en el artefacto \`parche-claude\` del run._`;
   else bloqueParche = `<details><summary>Parche propuesto (sin aplicar)</summary>\n\n${valla(p)}diff\n${p}${p.endsWith('\n') ? '' : '\n'}${valla(p)}\n\n</details>`;
+  const verde = decision.codigo === 'PROPONE-GUARD-VERDE';
+  const explicacion = verde
+    ? 'Me despertó el avisador por un guard en rojo. He corrido ese mismo guard sobre mi arreglo y sale en VERDE, pero no empujo a una rama que puede estar usando otra sesión (SCRUM-1724): la rama queda como estaba.'
+    : 'Me despertó el avisador por un guard en rojo. No empujo a esta rama (SCRUM-1724), y además no he visto ese guard en VERDE sobre mi arreglo: la rama queda como estaba.';
+  const siguiente = verde
+    ? 'Quien lleve la rama puede revisar el parche, aplicarlo con `git am` y empujarlo. Solo se ha corrido lo que cayó, no la suite.'
+    : 'Quien lleve la rama puede mirar el parche, arreglarlo y empujarlo.';
   const texto = [
-    `🔴 **No empujo mi arreglo a este PR** (#${numero}) — SCRUM-1263 · \`${decision.codigo}\`.`,
+    `${verde ? '🟢 **Propongo un arreglo y no lo empujo' : '🔴 **No empujo mi arreglo'} a este PR** (#${numero}) — SCRUM-1263 · \`${decision.codigo}\`.`,
     '',
     decision.motivo,
     '',
-    'Me despertó el avisador por un guard en rojo. Antes de empujar se corre ese mismo guard sobre mi arreglo, y solo se empuja si sale en VERDE. No ha salido, así que la rama queda como estaba.',
+    explicacion,
     '',
     ...(filas.length ? ['| Fichero | Test | Sobre mi arreglo |', '| --- | --- | --- |', ...filas, ''] : []),
-    'Quien lleve la rama puede mirar el parche, arreglarlo y empujarlo.',
+    siguiente,
     '',
     bloqueParche,
     '',
@@ -241,7 +252,7 @@ export function cuerpoMudo({ numero, sha, decision, urlRun } = {}) {
 export const GANCHO_PRE_PUSH = [
   '#!/bin/sh',
   '# SCRUM-1263 · instalado por claude.yml cuando despierta el avisador. Para TODO push desde la acción.',
-  'echo "SCRUM-1263: este push no sale desde aquí. Deja el commit en local: el paso siguiente del workflow corre el guard que cayó sobre tu arreglo y empuja SOLO si sale en VERDE; si no, publica tu parche en el PR." >&2',
+  'echo "SCRUM-1263: este push no sale desde aquí. Deja el commit en local: el paso siguiente del workflow corre el guard que cayó sobre tu arreglo y publica tu parche en el PR, sin empujarlo (SCRUM-1724)." >&2',
   'exit 1',
   '',
 ].join('\n');

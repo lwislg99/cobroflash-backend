@@ -65,6 +65,7 @@ async function pulsar(accion, fallo) {
   const b = montarAlmacen(RAIZ, { dashboard: { red } });
   b.ctx.appModoEmision = 'fiscal';
   b.ctx.confirmarEmision = async () => true; // SCRUM-1748 · la pregunta tiene su propio test
+  b.ctx.confirmarEnvio = async () => true; // SCRUM-2169 · ídem, los dos WhatsApp de la ficha
   const v = await pintarVista(b, 'renderAlbaranDetailView', 19);
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(v.error || null, null, `🔴 SUELO: la ficha no se pinta (${v.error && v.error.message})`);

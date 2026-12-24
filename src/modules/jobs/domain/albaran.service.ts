@@ -820,7 +820,8 @@ export async function ensureAlbaranPdf(
     prisma.merchant.findUnique({
       where: { id: albaran.merchantId },
       // SCRUM-1445: `timezone`, para que el papel imprima sus fechas en el día del negocio.
-      select: { name: true, legalName: true, taxId: true, address: true, logoUrl: true, whatsappPhone: true, timezone: true },
+      // SCRUM-2187: `country`, para que uno de España sin zona guardada las vea en la de Madrid.
+      select: { name: true, legalName: true, taxId: true, address: true, logoUrl: true, whatsappPhone: true, timezone: true, country: true },
     }),
     prisma.job.findUnique({ where: { id: albaran.jobId } }),
   ]);
@@ -868,7 +869,7 @@ export async function ensureAlbaranPdf(
     // es correcto: el sello no los nombra, así que no puede contradecir al papel. Queda declarado
     // en `docs/master/SCRUM-452.md`. ⚠️ `logoUrl` no tiene arreglo posible por esta vía ni en un
     // v:4: congelar la URL no congela la imagen que hay detrás de ella.
-    merchant: merchant ?? { address: null, logoUrl: null, whatsappPhone: null, timezone: null },
+    merchant: merchant ?? { address: null, logoUrl: null, whatsappPhone: null, timezone: null, country: null },
     customer: { taxId: customer?.taxId ?? null },
     // ── SCRUM-300 + SCRUM-438 · EL PDF IMPRIME LO QUE SE SELLÓ, Y AHORA SON LOS CINCO ────────
     //
