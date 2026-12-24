@@ -146,3 +146,20 @@ Doce pruebas de otras tareas tenían un doble de la base sin `findMany`: se les 
 | Parcial, de otro negocio, cobrada o con otra factura viva: como antes | el primero |
 | Pruebas que fallan antes del arreglo | 9 de 24 en rojo |
 | Comprobado en yaqu.app | NO HECHO → en +qa no hay R1 y no se emite para probar |
+
+## SCRUM-2190f — La ficha del trabajo sabe que una factura está rectificada por el total (servidor)
+
+**Puesto:** S1 · **Rama:** `scrum-2190f-la-ficha-sabe-que-esta-rectificada` · 24-dic-2026
+**Medido contra:** `origin/main` = `3b45ddc1155f99d52bd378df32bc7ed39589fb5f` · 2026-12-24T06:00:55Z
+A9: sin fallo que generalice — era un dato que la ficha no recibía.
+Mutaciones: catálogo → `tests/scrum2190f-la-ficha-sabe-que-esta-rectificada.test.mjs`
+
+- Cada factura de `GET /admin/jobs/:id` lleva `rectificadaPorElTotal`: `true` solo si sigue sin cobrar y una R1 pagada
+  del mismo negocio se llevó su importe entero. Sale de `rectificadasSinCobrar`; no hay otra copia de la regla.
+- Una rectificación parcial, una factura ya cobrada, la propia R1 y una normal dan `false`.
+- Solo lectura, una consulta más, y ninguna si todo lo del trabajo está cobrado.
+
+| aceptación | dónde se ve |
+|---|---|
+| La ficha recibe el dato | `tests/scrum2190f-la-ficha-sabe-que-esta-rectificada.test.mjs` |
+| «Enlace de pago» fuera del menú | NO HECHO → S2 (SCRUM-2190 c.24769) |
