@@ -719,3 +719,22 @@ Cabeceras de columna y rótulos: `libroRegistroView.js` `COPY.colNumero/colFecha
 - Nada en yaqu.app: ninguna de las 34 se ha visto pintada. La de la carrera se ejecutó como función, no en la pantalla.
 - La rama de `pintar()` del libro con `miradas > 0` y `asientos = 0`: leída, no ejecutada (hace falta una base con facturas sin número o ajenas, y hoy no hay escritor que las cree).
 - Los 314 APROBADO: firma ≠ verdad, pero no eran el encargo.
+
+# SCRUM-1215m · el lote «cobros»: lo que lleva menos de un día sin cobrar
+
+**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:31:53Z
+A9: comprobación → `tests/scrum1215m-menos-de-un-dia.test.mjs`
+**Skill UI:** no cargada · sólo cambia el texto de una celda que ya existe, sin elementos ni estilos nuevos
+Mutaciones: catálogo → `tests/scrum1215m-menos-de-un-dia.test.mjs`
+
+Cinco textos contra el código (`COBROS_COPY.cabeceras`, `diasEnTabla`, `diasSinCobrar`, `card:stripe` y `manual`).
+Dos no decían lo que pasa; firma en SCRUM-1215 comentario 24737:
+
+- **Hecho:** con menos de 24 horas, «0 días» pasa a «Menos de 1 día» (tabla) y la frase del móvil a «Sin cobrar desde hace
+  menos de 1 día». De 1 día en adelante, igual. Las dos hojas llevan ya su firma y salen de lo acusado del censo.
+- **NO hecho:** la cabecera «Fecha», que enseña el día en que se creó el cobro o la factura y no el del cobro. El cambio a
+  «Creado el» choca con `tests/scrum285-pantalla-cobros.test.mjs`, que exige las seis cabeceras de agosto: espera al fundador.
+- Los otros dos coinciden con lo que hace el código.
+
+Rojo primero: el caso de «menos de 1 día» cae sin el arreglo; el de 1 y 12 días, verde. El mutante lo tumba.
+Quedan del ticket: libro registro (7), códigos QR de Ajustes (6), la cabecera y las dos etiquetas de `paidViaEtiquetas.js`.
