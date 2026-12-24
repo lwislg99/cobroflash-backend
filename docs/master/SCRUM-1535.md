@@ -92,3 +92,19 @@ Lo que se pierde: 1226 ya no prueba que una firma respete un tercer estado, porq
   1.153 pasan, 0 caen y 76 saltan (los que piden Postgres).
 - Mutaciones: 26 de 26 caen en su caso; y las del catálogo de `scrum1780i` (6 de 6) y `scrum2141` (5 de 5).
 - No comprobado: la base de datos, las pruebas que piden Postgres, yaqu.app y la tanda completa.
+
+## SCRUM-1535b · Pendiente: un cambio de precios que se cruza con la factura (sin construir)
+
+**Medido contra:** `origin/main` = `cc68165f61ba68917250ac70fe8cef958c54e304` · 2026-12-24T14:37:20Z
+
+A9: sin fallo que generalice — es un hueco que ya existía, leído en el código y no ejecutado.
+
+**Qué puede pasar.** El `PATCH /admin/partes/:id` (`partes.routes.ts`) lee el parte, comprueba que no tiene factura y escribe con
+`where: { id, estado }`. Facturar pone `invoiceId` y no toca `estado`. Si la factura entra entre la lectura y la escritura, el precio
+nuevo se guarda en un parte ya facturado. La factura no cambia: lo que deja de cuadrar es el parte.
+
+**La cura, decidida por el orquestador:** `invoiceId: null` en la condición de esa escritura. Va **después** de que SCRUM-1986 esté en
+`main`. Si no casa, el reintento que ya hay vuelve a leer y contesta el 409 de siempre.
+
+**A mirar al construirlo:** si alguna escritura legítima llega ahí con el parte ya facturado, con `null` agotaría los reintentos y daría
+un 500. Condicionar por el `invoiceId` que se leyó cierra el mismo hueco sin ese riesgo.
