@@ -322,3 +322,16 @@ Prueba: `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`, 3 casos; el 
 Mutaciones: catálogo → `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`
 
 **No hecho:** no se ha visto en yaqu.app. El portal y el bot son de J2.
+
+## SCRUM-1444j · La ficha del presupuesto se titula con su revisión
+
+**Medido contra:** `origin/main` = `efe204a9bfdbf9ff62151bedb1d34e12814d73ee` · 2026-12-24T07:49:49Z
+**Skill UI:** cargada
+A9: sin fallo que generalice — es el resto que 1444i dejó escrito en su «No hecho»
+
+La ficha de la revisión 12.1 (`quotesDetailView.js`) se titulaba «Presupuesto #12», en la cabecera y en el título de la vista. Ahora usa `numeroVisible`, que `GET /admin/quotes/:id` ya mandaba; sin él, el número de siempre. La palabra sigue saliendo del locale.
+
+Prueba: `tests/scrum1444j-titulo-del-presupuesto-con-revision.test.mjs`, 2 casos; el de la revisión, rojo antes.
+Mutaciones: catálogo → `tests/scrum1444j-titulo-del-presupuesto-con-revision.test.mjs`
+
+**No hecho:** el nombre «Copia de #12» al duplicar (la misma vista) no lleva la revisión. No se ha visto en yaqu.app.

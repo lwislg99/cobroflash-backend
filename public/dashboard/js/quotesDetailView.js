@@ -224,14 +224,15 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
 
   // A1.2: número por merchant — el h2 se pintó sin número antes del fetch (SCRUM-1482);
   // al cargar, se le pone el número visible (y se corrige el título de la vista).
-  const displayNum = quote.number ?? id;
+  // SCRUM-1444j · lo manda HECHO el servidor, con su revisión y su almohadilla («#12.1»).
+  const numeroDelTitulo = quote.numeroVisible || `#${quote.number ?? id}`;
   // SCRUM-1487 · la palabra del documento se LEE del locale («Presupuesto» en ES y AR, «Cotización»
   // en MX, CO, PE y CL), igual que la cabecera de mientras carga.
   // SCRUM-1482 · y es también, sola, el título provisional que escribe el router (`app.js`): ya
   // no lleva el id de la ruta. Los dos van juntos; el enganche lo ejecuta el caso 7 de `scrum832`.
   const palabraDelDocumento = (window.appLocale && window.appLocale.quote) || '';
   const h2 = headLeft.querySelector('h2');
-  if (h2) h2.textContent = `${palabraDelDocumento} #${displayNum}`;
+  if (h2) h2.textContent = `${palabraDelDocumento} ${numeroDelTitulo}`;
   // SCRUM-1495 · el título de la vista es de la ficha que está MONTADA. Que sea el provisional sólo
   // dice que parece de un presupuesto, no de cuál: si se abrió otra ficha (u otra vista) mientras
   // ésta cargaba, `page` ya no cuelga del hueco y esta respuesta llega tarde: no toca nada. Y sólo
@@ -239,7 +240,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   const viewTitleEl = document.getElementById('view-title');
   const sigueMontada = page.parentNode === container;
   if (viewTitleEl && sigueMontada && palabraDelDocumento && viewTitleEl.textContent === palabraDelDocumento) {
-    viewTitleEl.textContent = `${palabraDelDocumento} #${displayNum}`;
+    viewTitleEl.textContent = `${palabraDelDocumento} ${numeroDelTitulo}`;
   }
 
   const st = String(quote.status || '').toLowerCase();
