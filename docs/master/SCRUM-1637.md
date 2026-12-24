@@ -143,3 +143,32 @@ preferencias, quedan una debajo de otra: `applyHomePrefs` les vaciaba el `displa
 prueba: solo baja `homeView.js`.
 
 Mutaciones: catálogo → tests/scrum1637e-inicio-sin-estilos-en-linea.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637g · los Top siguen en rejilla y su barra no lleva estilo en línea
+
+**Medido contra:** `origin/main` = `c3b199299ed0311f7397d5e8e09cadefba35d928` · 2026-12-24T12:14:43Z (sale de la 1637e, `8405b4714`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637g-top-en-rejilla.test.mjs`
+
+- **«Top clientes» y «Top servicios»** van en rejilla también con datos: la pone su regla en `styles.css` y `applyHomePrefs` ya solo
+  oculta o devuelve el bloque. Corrige el defecto que declaró la 1637e.
+- **La barra de «Top servicios»** es un `<svg>` con `<rect width="N%">`: el ancho es un atributo, no un estilo. Era el último
+  `style="…"` de `homeView.js`.
+
+| medido en navegador, antes → después, en 19 estados | 390 | 768 | 1280 |
+|---|---|---|---|
+| fuera del bloque: píxeles distintos (con el bloque oculto en los dos lados) · estilos calculados | 0 · 0 | 0 · 0 | 0 · 0 |
+| las dos tarjetas, con datos | debajo, pegadas → debajo, a 14 px | debajo → al lado | debajo → al lado |
+| … tras quitarlas y devolverlas en «Personalizar» | igual que arriba | al lado | al lado |
+| la barra, donde el bloque no cambia de sitio (cinco servicios): píxeles distintos, en sus puntas redondas | 33 | 33 | 28 |
+| avisos CSP de `homeView.js`, muy lleno | 5 → 0 | 5 → 0 | 5 → 0 |
+
+Banco: `BLOQUE='#top-grids' ESTADOS=inicio`, medida en `docs/master/evidencias/SCRUM-1637/medida-1637g-inicio-390-768-1280.json`. En ese
+modo no se comparan los estilos con :hover, :focus y :active forzados.
+
+**Cambia la prueba de la 1637e** (aún no está en main): su caso ⑥ exigía perder la rejilla y se va; el ② pasa de un estilo en línea a
+ninguno, y tres reglas dicen lo de ahora.
+
+`scrum1773` quita la fila de `homeView.js` (total 420 → 419) y `scrum1866`, la suya.
+
+Mutaciones: catálogo → tests/scrum1637g-top-en-rejilla.test.mjs

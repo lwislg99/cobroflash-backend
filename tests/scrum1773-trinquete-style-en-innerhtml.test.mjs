@@ -123,7 +123,6 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/exportView.js': 32,
   'public/dashboard/js/facturasRecibidasView.js': 4,
   'public/dashboard/js/globalSearch.js': 14,
-  'public/dashboard/js/homeView.js': 1,
   'public/dashboard/js/jobDetailView.js': 18,
   'public/dashboard/js/jobNuevoModal.js': 7,
   'public/dashboard/js/parteDetailView.js': 2,
@@ -167,6 +166,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: '7587d8976e5578031c7c44619ad0f05cb5661ccc', style: 527, on: 6 },
   // S2 · homeView.js 108 → 1 y su único on*= → 0: el Inicio pasa a styles.css, con los mismos valores. Queda un ancho calculado en marcha.
   { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'c3b199299ed0311f7397d5e8e09cadefba35d928', style: 420, on: 5 },
+  // S2 · homeView.js 1 → 0: la barra de «Top servicios» pasa a un SVG y su ancho deja de ir en un estilo.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'c3b199299ed0311f7397d5e8e09cadefba35d928', style: 419, on: 5 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };

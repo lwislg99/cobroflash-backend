@@ -7586,8 +7586,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 /* ══ S2 · SCRUM-1637e · EL INICIO, SIN ESTILOS EN LÍNEA ══
    Lo que `homeView.js` metía como `style="…"` por innerHTML, con los MISMOS valores: la política estricta no pinta un
    estilo en línea. Un estilo en línea ganaba a toda la hoja, también en :hover: por eso los selectores que chocan con
-   `.btn-ghost`, `.alert`, `.modal-footer`, `.table td`… cuelgan de su caja (id) o pesan más. Sigue en línea el ancho
-   de la barra de «Top servicios», que se calcula en marcha. */
+   `.btn-ghost`, `.alert`, `.modal-footer`, `.table td`… cuelgan de su caja (id) o pesan más. */
 .home-greeting { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .home-titulo-bloque { font-size: 13px; font-weight: 600; color: var(--neutral-500); text-transform: uppercase; letter-spacing: .04em; }
 [data-home-block="activity"] > .home-titulo-bloque { margin: 8px 0; }
@@ -7651,10 +7650,9 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .activity-item.is-enviado .activity-inicial { background: #2563eb1a; color: var(--blue-600); }
 .activity-item.is-enviado .activity-estado { color: var(--blue-600); }
 
-/* Top clientes y servicios. 🔴 La rejilla solo dura hasta que se aplican las preferencias: `applyHomePrefs` vaciaba el
-   `display` en línea y las dos tarjetas quedan una debajo de otra. Se conserva tal cual (aquí no se rediseña). */
-#top-grids { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 24px; }
-#top-grids.home-tops--rejilla { display: grid; }
+/* Top clientes y servicios, lado a lado donde caben. SCRUM-1637g: la rejilla la pone esta regla, así que `applyHomePrefs`
+   puede ocultar el bloque y devolverlo sin perderla. La barra es un SVG: su ancho es un atributo, no un estilo en línea. */
+#top-grids { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 24px; }
 #top-grids .empty-state { padding: 20px; }
 .top-row-puesto { color: var(--neutral-500); font-weight: 700; font-size: 12px; margin-right: 6px; }
 .top-row-nombre { font-weight: 600; color: var(--neutral-800); }
@@ -7663,8 +7661,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 #top-services > .top-row { flex-direction: column; align-items: stretch; gap: 5px; }
 .top-servicio-linea { display: flex; justify-content: space-between; }
 .top-servicio-veces { color: var(--neutral-500); font-size: 12px; }
-.top-servicio-barra { background: var(--neutral-100); border-radius: var(--radius-full); height: 4px; overflow: hidden; }
-.top-servicio-barra > div { background: var(--green-500); height: 100%; border-radius: var(--radius-full); transition: width .4s; }
+.top-servicio-barra { display: block; width: 100%; background: var(--neutral-100); border-radius: var(--radius-full); height: 4px; overflow: hidden; }
+.top-servicio-barra > rect { fill: var(--green-500); }
 
 /* «Rendimiento del equipo» */
 .home-equipo-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }

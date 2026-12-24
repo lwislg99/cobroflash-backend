@@ -1,5 +1,5 @@
 // SCRUM-1637e · el Inicio (`homeView.js`) no mete estilos en línea por `innerHTML` ni un `onclick="…"`: lo que decían vive
-// en styles.css con el MISMO valor. Queda UNO: el ancho de la barra de «Top servicios», que se calcula en marcha.
+// en styles.css con el MISMO valor. La barra de «Top servicios» y la rejilla de los Top las cambió después SCRUM-1637g.
 //
 // La política CSP estricta no pinta un estilo en línea ni corre un `on*=`. Cuántos quedan lo cuenta el trinquete de
 // SCRUM-1773; aquí se fija que cada regla sigue diciendo lo que decía y que nadie la pierde por el camino. La igualdad en
@@ -23,7 +23,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/homeView.js', de: '<span class="activity-inicial">', a: '<span>', cae: 'SCRUM-1637e ③' },
   { fichero: 'public/dashboard/js/homeView.js', de: "b.addEventListener('click', () => window.renderAppView && renderAppView(b.dataset.ir))", a: 'b.dataset.ir', cae: 'SCRUM-1637e ④' },
   { fichero: 'public/dashboard/js/homeView.js', de: "tiers.style.display = mode === 'tiers' ? 'flex' : 'none';", a: "tiers.style.display = mode === 'tiers' ? '' : 'none';", cae: 'SCRUM-1637e ⑤' },
-  { fichero: 'public/dashboard/js/homeView.js', de: " el.classList.remove('home-tops--rejilla');", a: '', cae: 'SCRUM-1637e ⑥' },
 ];
 
 // Lo que decía el `style="…"` de cada sitio, medido en origin/main c3b199299 antes de quitarlo. Donde el color literal
@@ -79,8 +78,7 @@ const REGLAS = [
   ['.activity-item.is-rechazado .activity-estado', 'color:var(--red-600)'],
   ['.activity-item.is-enviado .activity-inicial', 'background:#2563eb1a;color:var(--blue-600)'],
   ['.activity-item.is-enviado .activity-estado', 'color:var(--blue-600)'],
-  ['#top-grids', 'grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:14px;margin-top:24px'],
-  ['#top-grids.home-tops--rejilla', 'display:grid'],
+  ['#top-grids', 'display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:14px;margin-top:24px'],
   ['#top-grids .empty-state', 'padding:20px'],
   ['.top-row-puesto', 'color:var(--neutral-500);font-weight:700;font-size:12px;margin-right:6px'],
   ['.top-row-nombre', 'font-weight:600;color:var(--neutral-800)'],
@@ -89,8 +87,8 @@ const REGLAS = [
   ['#top-services > .top-row', 'flex-direction:column;align-items:stretch;gap:5px'],
   ['.top-servicio-linea', 'display:flex;justify-content:space-between'],
   ['.top-servicio-veces', 'color:var(--neutral-500);font-size:12px'],
-  ['.top-servicio-barra', 'background:var(--neutral-100);border-radius:var(--radius-full);height:4px;overflow:hidden'],
-  ['.top-servicio-barra > div', 'background:var(--green-500);height:100%;border-radius:var(--radius-full);transition:width .4s'],
+  ['.top-servicio-barra', 'display:block;width:100%;background:var(--neutral-100);border-radius:var(--radius-full);height:4px;overflow:hidden'],
+  ['.top-servicio-barra > rect', 'fill:var(--green-500)'],
   ['.home-equipo-cabecera', 'display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap'],
   ['.table-scroll .table.home-equipo-tabla', 'min-width:420px'],
   ['.home-equipo-tabla > tfoot', 'border-top:2px solid var(--neutral-200)'],
@@ -137,9 +135,9 @@ test('SCRUM-1637e ① · cada estilo que iba en línea está en styles.css con e
   }
 });
 
-test('SCRUM-1637e ② · el único style en línea es el ancho de la barra, y no hay ningún on*=', () => {
+test('SCRUM-1637e ② · no hay ningún style en línea ni ningún on*=', () => {
   const enLinea = JS.split('\n').filter((l) => l.includes('style="')).map((l) => l.trim());
-  assert.deepEqual(enLinea, ['<div style="width:${Math.round(s.count/max*100)}%"></div>'], '🔴 estilo en línea nuevo en el Inicio: la política estricta no lo pinta');
+  assert.deepEqual(enLinea, [], '🔴 estilo en línea nuevo en el Inicio: la política estricta no lo pinta');
   assert.deepEqual(JS.match(/\son[a-z]{3,}\s*=\s*\\?["']/g) || [], [], '🔴 un on*= en línea no corre con la política estricta');
 });
 
@@ -165,9 +163,4 @@ test('SCRUM-1637e ④ · «Ir →» sigue llevando a su pantalla, ahora con addE
 
 test('SCRUM-1637e ⑤ · «3 opciones» nace oculto por la hoja, así que abrirlo pide un display de verdad', () => {
   assert.ok(JS.includes("tiers.style.display = mode === 'tiers' ? 'flex' : 'none';"), "🔴 con '' vuelve a mandar el display:none de la hoja y «3 opciones» no se abre");
-});
-
-test('SCRUM-1637e ⑥ · los Top dejan la rejilla al aplicar las preferencias, como antes', () => {
-  assert.ok(JS.includes('<div class="home-tops--rejilla" id="top-grids"'), '🔴 mientras carga, los Top iban en rejilla');
-  assert.ok(JS.includes("el.classList.remove('home-tops--rejilla')"), '🔴 los Top se quedarían en rejilla: es un cambio de diseño, no una limpieza');
 });
