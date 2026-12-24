@@ -365,4 +365,9 @@ Mutaciones: catálogo → `tests/scrum1444h-numero-con-revision-en-el-primer-env
 sobre el código anterior. También sin número, que sigue saliendo con el id de siempre. Sube en el mismo PR que la 1444g:
 por separado, el cliente leería «12» en un mensaje y «12.1» en el otro.
 
+**Permiso para subir la 1444g y la 1444h** (tocan mensajes de WhatsApp): el ampliado del fundador, uuid
+`202e5a87-264d-48ec-8226-1a091c8b3010`, 2026-12-24T00:47:20Z, leído en su origen por S1: «los cambios de programa con
+todas las pruebas en verde, también si tocan cobros, WhatsApp». No incluye enviar mensajes: no se ha enviado ninguno. El
+orquestador leyó los dos cambios antes de subirlos.
+
 **No hecho:** la ficha del Trabajo es de la S2 (1444i). No se ha enviado nada ni se ha visto en yaqu.app.
