@@ -6,7 +6,7 @@
 // desglose de cuota de IVA. El SIN_VALORAR sigue con concepto/cantidad/unidad. Molde: quoteDecisionLanding
 // (página + canvas de firma) + el token opaco de customerPortal. Tenancy = el token.
 import { Router, Request, Response } from 'express';
-import { firmaLegible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
+import { firmaAdmisible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { prisma } from '../../../../core/db/prisma';
 import { esc, parseToken } from '../../../../core/utils/utils';
 import { documentNotFoundHtml } from '../../../../core/http/publicNotFound';
@@ -313,7 +313,7 @@ router.post('/:token/firmar', firmaLimiter, async (req: Request, res: Response) 
     }
 
     const signatureData = String(req.body?.signatureData || '');
-    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData) || (signatureData.length <= FIRMA_MAX_CHARS && !firmaLegible(signatureData))) {
+    if (!/^data:image\/(png|jpeg);base64,/.test(signatureData) || (signatureData.length <= FIRMA_MAX_CHARS && !firmaAdmisible(signatureData))) {
       return res.status(400).json({ error: 'firma_invalida', message: 'La firma no es válida.' });
     }
     if (signatureData.length > FIRMA_MAX_CHARS) {

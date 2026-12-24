@@ -39,17 +39,22 @@ function generar(papel, sitio, imagen) {
   return { salida: r.status, ...(m ? JSON.parse(m[1]) : { murio: (r.stderr || '').split('\n').find((l) => /Error/.test(l)) }) };
 }
 
-for (const [papel, sitio] of [['presupuesto', 'logo'], ['presupuesto', 'firma'], ['albarán', 'logo'], ['albarán', 'firma'], ['parte', 'logo'], ['parte', 'foto'], ['parte', 'firma']]) {
-  test(`SCRUM-2196 ① ${papel} · ${sitio}`, () => {
-    const sana = generar(papel, sitio, 'sana');
-    assert.deepEqual([sana.salida, sana.pdf], [0, true], `🔴 CIEGO: con una sana no sale: ${JSON.stringify(sana)}`);
-    assert.ok(sana.imagenes > 0, '🔴 CIEGO: la imagen sana no llega al papel');
-    for (const mala of Object.keys(imagenes.ilegibles)) {
-      const r = generar(papel, sitio, mala);
-      assert.deepEqual([r.salida, r.pdf, r.imagenes], [0, true, 0], `🔴 «${mala}»: ${JSON.stringify(r)}`);
-    }
-  });
-}
+const aguanta = (papel, sitio) => () => {
+  const sana = generar(papel, sitio, 'sana');
+  assert.deepEqual([sana.salida, sana.pdf], [0, true], `🔴 CIEGO: con una sana no sale: ${JSON.stringify(sana)}`);
+  assert.ok(sana.imagenes > 0, '🔴 CIEGO: la imagen sana no llega al papel');
+  for (const mala of Object.keys(imagenes.ilegibles)) {
+    const r = generar(papel, sitio, mala);
+    assert.deepEqual([r.salida, r.pdf, r.imagenes], [0, true, 0], `🔴 «${mala}»: ${JSON.stringify(r)}`);
+  }
+};
+test('SCRUM-2196 ① presupuesto · logo', aguanta('presupuesto', 'logo'));
+test('SCRUM-2196 ① presupuesto · firma', aguanta('presupuesto', 'firma'));
+test('SCRUM-2196 ① albarán · logo', aguanta('albarán', 'logo'));
+test('SCRUM-2196 ① albarán · firma', aguanta('albarán', 'firma'));
+test('SCRUM-2196 ① parte · logo', aguanta('parte', 'logo'));
+test('SCRUM-2196 ① parte · foto', aguanta('parte', 'foto'));
+test('SCRUM-2196 ① parte · firma', aguanta('parte', 'firma'));
 
 test('SCRUM-2196 ② una imagen sana se da por legible, entrelazada incluida', async () => {
   const { imagenLegible } = await imp('core/imagenes/imagenLegible.js');
@@ -81,10 +86,22 @@ test('SCRUM-2196 ③ la firma del presupuesto que no se puede leer no entra', as
   for (const [nombre, b] of Object.entries(imagenes.ilegibles)) assert.equal(firmaTieneTrazo(uri(b)), false, `🔴 entra «${nombre}»`);
 });
 
+test('SCRUM-2196 ③ en el parte y el albarán no entra un PNG completo que no se puede leer', async () => {
+  const { firmaAdmisible } = await imp('core/imagenes/imagenLegible.js');
+  assert.equal(firmaAdmisible(uri(png({ alfa: true }))), true);
+  assert.equal(firmaAdmisible(uri(jpeg(), 'jpeg')), true);
+  assert.equal(firmaAdmisible(uri(Buffer.from('no es una imagen'))), true, 'control: esto ya entraba, y el papel sale sin trazo');
+  for (const [nombre, b] of Object.entries(imagenes.ilegibles)) assert.equal(firmaAdmisible(uri(b)), false, `🔴 entra «${nombre}»`);
+});
+
 test('SCRUM-2196 ③ las cuatro rutas de firma del parte y del albarán preguntan antes de guardar', () => {
-  for (const [f, n] of [['partes', 2], ['albaranes', 1], ['albaranPublic', 1]]) {
+  for (const [f, n] of [
+    ['partes', 2],
+    ['albaranes', 1],
+    ['albaranPublic', 1],
+  ]) {
     const src = fs.readFileSync(path.join(RAIZ, `src/modules/jobs/app/routes/${f}.routes.ts`), 'utf8');
     assert.equal(src.split("const signatureData = String(req.body?.signatureData || '');").length - 1, n, `SUELO: ${f}`);
-    assert.equal(src.split('!firmaLegible(signatureData)').length - 1, n, `🔴 ${f}: una ruta de firma no pregunta`);
+    assert.equal(src.split('!firmaAdmisible(signatureData)').length - 1, n, `🔴 ${f}: una ruta de firma no pregunta`);
   }
 });

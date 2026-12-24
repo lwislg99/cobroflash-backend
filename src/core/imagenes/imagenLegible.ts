@@ -13,24 +13,34 @@ const PROFUNDIDADES: Record<number, number[]> = { 0: [1, 2, 4, 8, 16], 2: [8, 16
 /** Las siete pasadas de un PNG entrelazado: x0, y0, dx, dy. */
 const PASADAS = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];
 
-function pngLegible(b: Buffer): boolean {
-  let ancho = 0, alto = 0, bits = 0, color = -1, entrelazado = -1, cerrado = false;
-  const idat: Buffer[] = [];
-  let p = 8;
-  while (!cerrado) {
-    if (p + 12 > b.length) return false;
+const esPng = (b: Buffer): boolean => b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG';
+
+/** Los trozos de un PNG hasta su cierre, o `null` si está cortado. */
+function trozosDelPng(b: Buffer): Array<{ tipo: string; datos: Buffer }> | null {
+  const trozos: Array<{ tipo: string; datos: Buffer }> = [];
+  for (let p = 8; p + 12 <= b.length;) {
     const largo = b.readUInt32BE(p);
+    if (p + 12 + largo > b.length) return null;
     const tipo = b.toString('latin1', p + 4, p + 8);
-    if (p + 12 + largo > b.length) return false;
-    const datos = b.subarray(p + 8, p + 8 + largo);
+    if (tipo === 'IEND') return trozos;
+    trozos.push({ tipo, datos: b.subarray(p + 8, p + 8 + largo) });
+    p += 12 + largo;
+  }
+  return null;
+}
+
+function pngLegible(b: Buffer): boolean {
+  const trozos = trozosDelPng(b);
+  if (!trozos) return false;
+  let ancho = 0, alto = 0, bits = 0, color = -1, entrelazado = -1;
+  const idat: Buffer[] = [];
+  for (const { tipo, datos } of trozos) {
     if (tipo === 'IHDR') {
-      if (largo !== 13) return false;
+      if (datos.length !== 13) return false;
       ancho = datos.readUInt32BE(0);
       alto = datos.readUInt32BE(4);
       [bits, color, , , entrelazado] = datos.subarray(8);
     } else if (tipo === 'IDAT') idat.push(datos);
-    else if (tipo === 'IEND') cerrado = true;
-    p += 12 + largo;
   }
   if (ancho < 1 || alto < 1 || idat.length === 0 || !PROFUNDIDADES[color]?.includes(bits)) return false;
   if (entrelazado !== 0 && entrelazado !== 1) return false;
@@ -67,7 +77,7 @@ export function imagenLegible(datos: Uint8Array | null | undefined): boolean {
   const b = Buffer.from(datos.buffer, datos.byteOffset, datos.byteLength);
   try {
     if (b[0] === 0xff && b[1] === 0xd8) return jpegLegible(b);
-    if (b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') return pngLegible(b);
+    if (esPng(b)) return pngLegible(b);
   } catch { /* bytes rotos */ }
   return false;
 }
@@ -82,6 +92,15 @@ const bytesDe = (dataUri: string): Buffer => Buffer.from(dataUri.slice(dataUri.i
 /** Una firma que llega como data-URI. */
 export function firmaLegible(dataUri: string): boolean {
   return imagenLegible(bytesDe(dataUri));
+}
+
+/**
+ * Lo que entra como firma en el parte y en el albarán: todo menos un PNG completo que no se puede leer. Lo que
+ * ni siquiera es una imagen sigue entrando como hasta hoy, y el papel sale sin trazo.
+ */
+export function firmaAdmisible(dataUri: string): boolean {
+  const b = bytesDe(dataUri);
+  return imagenLegible(b) || !esPng(b) || trozosDelPng(b) === null;
 }
 
 /** El logo al subirlo. WebP se admite como hasta hoy: las páginas lo pintan y el PDF sale sin él. */
