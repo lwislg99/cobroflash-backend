@@ -18,7 +18,7 @@ con los validadores del servidor (`dist/`), sin guardar nada. Datos: `docs/maste
 
 El modal no tiene campo de fecha ni de teléfono.
 
-**Lo que sí rechaza o guarda mal está en «+ Nuevo cliente»**, el formulario de Clientes que se abre desde aquí (`customersView.js`, S2):
+**Lo que sí rechaza o guarda mal está en «+ Nuevo cliente»**, el formulario de Clientes que se abre desde aquí (`customersView.js`, J2):
 
 | campo | lo escrito | qué pasa |
 |---|---|---|
