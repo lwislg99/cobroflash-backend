@@ -221,7 +221,7 @@ body.anim .revela.dentro { opacity: 1; transform: none; }
 /* ── ⑥ desde el primer día: YaQu ERP (la figura se hace panel a la derecha) ── */
 .base { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 .base-txt h2 { max-width: 20ch; }
-.erp-nombre { color: var(--sig); padding-block: 4px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; text-decoration-color: color-mix(in srgb, var(--sig) 45%, transparent); transition: text-decoration-color .15s; }
+.erp-nombre { color: var(--sig); padding-block: 5px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; text-decoration-color: color-mix(in srgb, var(--sig) 45%, transparent); transition: text-decoration-color .15s; }
 .erp-nombre:hover { text-decoration-color: var(--sig); }
 .erp-nombre:focus-visible { outline: 2px solid var(--sig); outline-offset: 4px; border-radius: 4px; }
 .base-lista { list-style: none; margin: 0 0 30px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
