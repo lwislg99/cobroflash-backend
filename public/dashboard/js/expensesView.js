@@ -1420,6 +1420,9 @@ const FOTO_LADO_POR_USO = { ticket: 2000, obra: 1600 };
 const FOTO_CALIDAD = 0.8;
 // Caracteres del data-URI. Deja ~0,5 MB para el resto del gasto y la cabecera del JSON.
 const FOTO_TECHO_DATAURI = 1.5 * 1024 * 1024;
+// SCRUM-1999 · una foto de obra puede ir en el PDF del presupuesto, que admite 10 fotos y 5 MB entre todas: con
+// 450 KB por foto, diez caben siempre. Son bytes de FICHERO; el data-URI pesa un tercio más. El ticket no lo tiene.
+const FOTO_TECHO_DE_OBRA = 450 * 1024;
 // Texto firmado por el orquestador por delegación (SCRUM-947, 18-sep-2026). Ficha en
 // docs/microcopy/2026-09-18-SCRUM-947-foto-del-gasto.md.
 const AVISO_FOTO_NO_SE_ABRE = 'No hemos podido abrir esta foto. Prueba con otra o haz una captura de pantalla del ticket.';
@@ -1448,6 +1451,30 @@ function esHeifPorSuCabecera(dataUri) {
   }
 }
 /**
+ * SCRUM-1999 · ¿es JPEG o PNG? Son los dos que el PDF sabe pintar. Por la CABECERA, que es lo que mira el servidor, y
+ * no por el tipo que declara el fichero.
+ */
+function esJpegOPngPorSuCabecera(dataUri) {
+  try {
+    const coma = String(dataUri).indexOf(',');
+    if (coma === -1 || typeof atob !== 'function') return false;
+    const cabecera = atob(String(dataUri).slice(coma + 1, coma + 17)); // 16 de base64 = 12 bytes
+    return cabecera.slice(0, 2) === '\xff\xd8' || cabecera.slice(0, 4) === '\x89PNG';
+  } catch {
+    return false;
+  }
+}
+/** SCRUM-1999 · los bytes del FICHERO que lleva dentro un data-URI en base64 (sin la cabecera ni el relleno). */
+function bytesDelFichero(dataUri) {
+  const base64 = dataUri.slice(dataUri.indexOf(',') + 1);
+  return base64.length / 4 * 3 - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0);
+}
+/** ¿Se puede mandar esta foto por su peso? Que quepa en la petición y, si es de obra, en su techo. */
+function cabeEnSuUso(dataUri, uso) {
+  if (dataUri.length > FOTO_TECHO_DATAURI) return false;
+  return uso !== 'obra' || bytesDelFichero(dataUri) <= FOTO_TECHO_DE_OBRA;
+}
+/**
  * La foto que se SUBE: `uso` es `'obra'` o `'ticket'` (SCRUM-2045; la tabla `FOTO_LADO_POR_USO`).
  * Devuelve un data-URI que cabe en la petición, o lanza el aviso firmado si no es una foto.
  */
@@ -1458,13 +1485,15 @@ async function fotoParaGuardar(file, uso) {
   const ladoDelUso = Object.prototype.hasOwnProperty.call(FOTO_LADO_POR_USO, uso) ? FOTO_LADO_POR_USO[uso] : null;
   if (!ladoDelUso) throw errorParaPersona(aviso);
   const original = await fileToBase64(file);
-  const cabe = original.length <= FOTO_TECHO_DATAURI;
+  const cabe = cabeEnSuUso(original, uso);
 
   let img;
   try { img = await abrirFoto(file); } catch { img = null; }
   if (!img) {
     // SCRUM-1425 · la HEIC pequeña que este navegador no abre pasa como hasta hoy.
-    if (cabe && esHeifPorSuCabecera(original)) return original;
+    // SCRUM-1999 · solo en el gasto. En obra el servidor no admite HEIC, el PDF no la pinta y sin abrirla no se puede
+    // convertir: se dice aquí, y no se sube la que además se llama .jpg y sí colaba.
+    if (uso === 'ticket' && cabe && esHeifPorSuCabecera(original)) return original;
     throw errorParaPersona(aviso);
   }
 
@@ -1474,8 +1503,11 @@ async function fotoParaGuardar(file, uso) {
   try {
     const ancho = img.naturalWidth || img.width, alto = img.naturalHeight || img.height;
     if (!ancho || !alto) throw errorParaPersona(aviso);
+    // SCRUM-1999 · la de obra que no es JPEG ni PNG (WebP, o HEIC en un iPhone) sale SIEMPRE como JPEG, aunque sea
+    // pequeña o pese más: puede ir en un PDF.
+    const hayQueConvertir = uso === 'obra' && !esJpegOPngPorSuCabecera(original);
     // La pequeña no se toca: cabe y no pasa del lado de su uso.
-    if (cabe && Math.max(ancho, alto) <= ladoDelUso) return original;
+    if (cabe && !hayQueConvertir && Math.max(ancho, alto) <= ladoDelUso) return original;
     for (let intento = 0; intento < 8; intento++) {
       const escala = Math.min(1, lado / Math.max(ancho, alto));
       const lienzo = document.createElement('canvas');
@@ -1488,7 +1520,7 @@ async function fotoParaGuardar(file, uso) {
       ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
       const uri = lienzo.toDataURL('image/jpeg', calidad);
       // Una «reducida» que pesa más que la original que ya cabía no se manda: va la original.
-      if (uri.length <= FOTO_TECHO_DATAURI) return (cabe && uri.length >= original.length) ? original : uri;
+      if (cabeEnSuUso(uri, uso)) return (cabe && !hayQueConvertir && uri.length >= original.length) ? original : uri;
       if (calidad > 0.65) calidad -= 0.1;
       else lado = Math.round(lado * 0.8);
     }
