@@ -106,7 +106,7 @@ el foco se queda en la casilla. Un JPEG de 12 Mpx de ruido puro, de 10,5 MB, sub
 
 **No hecho:** una HEIC de verdad en un iPhone, y verlo en yaqu.app.
 
-# SCRUM-1999g — Dos detalles de la ficha del presupuesto en el móvil
+# SCRUM-1999g — Tres detalles de la ficha del presupuesto en el móvil
 
 **Medido contra:** `origin/main` = `2deb0a93227f2a80921f5e2bf5691ba2d99e4807` · 2026-12-24T15:20:09Z
 
@@ -114,7 +114,7 @@ Con SCRUM-1999f dentro.
 
 **Skill UI:** cargada
 
-A9: sin fallo que generalice — el 409 sin frase es de estas tres acciones; las medidas son de dos reglas sueltas de la hoja de estilos.
+A9: sin fallo que generalice — el 409 sin frase es de estas tres acciones; las medidas son de tres reglas sueltas de la hoja de estilos.
 
 Mutaciones: catálogo → `tests/scrum1999g-detalles-de-la-ficha.test.mjs`
 
@@ -124,8 +124,9 @@ ficha deja de ofrecer las tres. Antes, al subir se leía «No se pudo subir la f
 | medido en Chrome, panel real y datos inventados | antes | ahora |
 |---|---|---|
 | Tarjetas de margen a 320, 360 y 390, con importes de cuatro y de seis cifras | «Margen» se sale | caben las tres, una por renglón |
+| Campo de etiquetas de la ficha, en móvil | 34 px | 44 px |
 | «Reintentar» cuando una lista no carga, en móvil | 32 px | 44 px |
 
-En escritorio no cambia ninguna de las dos. «Reintentar» lo comparten todas las pantallas que no cargan (`uiErrorState`), no solo Trabajos.
+En escritorio no cambia ninguna de las tres. «Reintentar» lo comparten todas las pantallas que no cargan (`uiErrorState`), no solo Trabajos.
 
 **No hecho:** verlo en yaqu.app.

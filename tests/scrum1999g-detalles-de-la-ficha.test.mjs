@@ -1,11 +1,11 @@
-// tests/scrum1999g-detalles-de-la-ficha.test.mjs — SCRUM-1999g · dos detalles de la ficha del presupuesto en el móvil
+// tests/scrum1999g-detalles-de-la-ficha.test.mjs — SCRUM-1999g · tres detalles de la ficha del presupuesto en el móvil
 //
 // LA VÍCTIMA: el profesional que está tocando las fotos cuando su cliente acepta. El 409 no trae frase: al subir se leía
 // «No se pudo subir la foto.», al quitar NADA, y al marcar la casilla que volviera a intentarlo, que no sirve.
 //
-// Y dos medidas del móvil: «Margen» fuera de la pantalla y «Reintentar» a 32 px.
+// Y tres medidas del móvil: «Margen» fuera de la pantalla, el campo de etiquetas a 34 px y «Reintentar» a 32.
 // QUÉ NO MIDE: los píxeles, que son del navegador (medidos a 320, 360, 390 y 1280; docs/master/SCRUM-1999.md). Aquí se
-// vigila que las reglas estén, y solo en el móvil.
+// vigila que las reglas estén, solo en el móvil, y que la ficha pinte lo que nombran.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -48,11 +48,17 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '',
     cae: 'SCRUM-1999g · ③ 🔴 en el móvil las tarjetas de margen van una por renglón; en escritorio siguen las tres en fila',
   },
+  { // El campo de etiquetas, también en escritorio.
+    fichero: 'public/dashboard/css/styles.css',
+    de: '@media (max-width: 768px) { .presupuesto-ficha .detail-section > .input { min-height: 44px; } }',
+    a: '.presupuesto-ficha .detail-section > .input { min-height: 44px; }',
+    cae: 'SCRUM-1999g · ④ 🔴 en el móvil, 44 px para el campo de etiquetas y para «Reintentar»; el escritorio no cambia',
+  },
   { // «Reintentar» vuelve a 32.
     fichero: 'public/dashboard/css/styles.css',
     de: '@media (max-width: 768px) { .state-error .state-error-retry { min-height: 44px; } }',
     a: '',
-    cae: 'SCRUM-1999g · ④ 🔴 en el móvil, 44 px para «Reintentar»; el escritorio no cambia',
+    cae: 'SCRUM-1999g · ④ 🔴 en el móvil, 44 px para el campo de etiquetas y para «Reintentar»; el escritorio no cambia',
   },
 ];
 
@@ -60,6 +66,7 @@ const FRASE = 'Tu cliente ya ha aceptado este presupuesto: las fotos ya no se pu
 const URL = '/admin/quotes/11/fotos';
 const attr = (n, a) => (n && n.getAttribute ? n.getAttribute(a) : null);
 const conAttr = (raiz, a, v = '1') => todos(raiz).filter((x) => attr(x, a) === v);
+const clases = (n) => String(n.className || '').split(/\s+/);
 const textoDe = (n) => todos(n).map((x) => x._texto || '').join('').replace(/\s+/g, ' ').trim();
 const esperar = async () => { for (let i = 0; i < 15; i++) await new Promise((r) => setTimeout(r, 0)); };
 
@@ -92,7 +99,7 @@ async function ficha(error, acepta) {
   assert.equal(r.error, null, `🔴 CIEGO: la ficha revienta: ${r.error && r.error.message}`);
   await esperar();
   const uno = (a, v) => conAttr(r.contenedor, a, v)[0];
-  return { uno, pedidas, aviso: () => { const a = uno('data-documento-fotos-aviso'); return a.hidden ? '' : textoDe(a); } };
+  return { nodos: todos(r.contenedor), uno, pedidas, aviso: () => { const a = uno('data-documento-fotos-aviso'); return a.hidden ? '' : textoDe(a); } };
 }
 const rechazo = (status, data) => Object.assign(new Error(`HTTP ${status}`), { status, data });
 const HACER = {
@@ -145,8 +152,15 @@ test('SCRUM-1999g · ③ 🔴 en el móvil las tarjetas de margen van una por re
   for (const ancho of [641, 1280]) assert.equal(declara('.margin-grid', 'grid-template-columns', ancho), 'repeat(3, 1fr)', `a ${ancho}`);
 });
 
-test('SCRUM-1999g · ④ 🔴 en el móvil, 44 px para «Reintentar»; el escritorio no cambia', () => {
-  const s = '.state-error .state-error-retry';
-  assert.equal(declara(s, 'min-height', 390), '44px', s);
-  assert.equal(declara(s, 'min-height', 1280), undefined, `🔴 ${s}: el escritorio ha cambiado`);
+test('SCRUM-1999g · ④ 🔴 en el móvil, 44 px para el campo de etiquetas y para «Reintentar»; el escritorio no cambia', async () => {
+  for (const s of ['.presupuesto-ficha .detail-section > .input', '.state-error .state-error-retry']) {
+    assert.equal(declara(s, 'min-height', 390), '44px', s);
+    assert.equal(declara(s, 'min-height', 1280), undefined, `🔴 ${s}: el escritorio ha cambiado`);
+  }
+  // Y la ficha pinta el campo donde la regla lo nombra: hijo directo de su sección, dentro de `.presupuesto-ficha`.
+  const { nodos } = await ficha(null, false);
+  const pagina = nodos.find((n) => clases(n).includes('presupuesto-ficha'));
+  const secciones = todos(pagina).filter((n) => clases(n).includes('detail-section'));
+  assert.ok(secciones.some((s) => [...s.children].some((n) => n.tagName === 'INPUT' && clases(n).includes('input'))),
+    '🔴 el campo de etiquetas ya no está donde la regla lo busca: vuelve a 34 px');
 });
