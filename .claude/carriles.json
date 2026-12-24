@@ -1219,6 +1219,13 @@
       "dueno": "**S5**"
     },
     {
+      "patron": "scripts/_publicar-juntas.mjs",
+      "puesto": "S5",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S5**"
+    },
+    {
       "patron": "scripts/tests-que-cubren.mjs",
       "puesto": "S3",
       "tipo": "puesto",
@@ -1248,6 +1255,13 @@
     },
     {
       "patron": "scripts/_sql-despliegue.mjs",
+      "puesto": "S5",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S5**"
+    },
+    {
+      "patron": "scripts/publicar-juntas.mjs",
       "puesto": "S5",
       "tipo": "puesto",
       "linea": "§3.3",
