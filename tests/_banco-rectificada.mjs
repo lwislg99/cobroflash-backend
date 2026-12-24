@@ -18,6 +18,7 @@ export const MODULOS = {
   facturas: `${D}system/app/routes/invoicesAdmin.routes.js`,
   clientes: `${D}system/app/routes/customersAdmin.routes.js`,
   cobroMuerto: `${D}billing/domain/cobroDeFacturaAnulada.js`, // SCRUM-2190d
+  trabajos: `${D}jobs/domain/job.service.js`, // SCRUM-2190l
   reenvio: `${D}billing/domain/invoiceWhatsApp.service.js`, // SCRUM-2190d
 };
 const DIA = 86_400_000;

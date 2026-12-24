@@ -248,3 +248,26 @@ Un pago que YA entró se sigue registrando por sus puertas (`confirm-bizum` y lo
 `paid` y el trabajo sigue en 0 € cobrados; de una en una sí sube a 121 €.
 
 **No hecho:** los botones de la pantalla son de la S2 (2190h). No se ha visto en yaqu.app.
+
+## SCRUM-2190l — Marcar cobradas por lote recalcula lo cobrado del trabajo
+
+**Medido contra:** `origin/main` = `9f6fcdcb9f81f4ab6b3b194d7ed93dfd4b1c151e` · 2026-12-24T07:23:18Z (hora de GitHub).
+
+A9: sin fallo que generalice — son dos puertas para lo mismo y a una le faltaba el último paso; ahora las dos usan la misma función.
+
+Mutaciones: catálogo → `tests/scrum2190l-lote-recalcula-el-trabajo.test.mjs`
+
+**Medido en un Postgres desechable** con `docs/master/evidencias/SCRUM-2190/marcar-cobrada-anulada-y-rectificada.mjs`:
+
+| puerta | «Cobrado» del trabajo, antes | ahora |
+|---|---|---|
+| `PUT /admin/invoices/:id/status`, factura de 121 € | 121 € | igual |
+| `POST /admin/invoices/bulk-paid`, factura de 121 € | 0 € | 121 € |
+| `POST /admin/invoices/bulk-paid`, con una R1 de −40 € | sin medir | 81 €, lo mismo que de una en una |
+| las dos, anulada o rectificada por el total | 0 € | igual |
+
+En `job.service.ts` se separa «a qué trabajos toca esta factura» de «recalcular». Las funciones que ya existían conservan
+su firma, y `recalcJobCobradoForInvoices` junta los trabajos del lote y recalcula cada uno UNA vez. Si una factura no se
+puede atar a su trabajo, o un trabajo falla, los demás siguen y las facturas quedan cobradas.
+
+**No hecho:** los trabajos que ya estaban guardados con la cifra mal no se tocan aquí. No se ha visto en yaqu.app.
