@@ -49,6 +49,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: '  return ficheros.filter((f) => numerosDeFichero(f).has(n));',
     cae: 'SCRUM-804b · los artefactos se sacan del TEXTO de la entrada, no del número del ticket',
   },
+  {
+    // SCRUM-1759 · la entrada vuelve a valer como artefacto citado de sí misma.
+    fichero: 'scripts/censo-regla-42.mjs',
+    de: '    const nombrados = artefactosQueNombra(entrada).filter((f) => !(ES_ENTRADA.test(f) && numerosDeFichero(f).has(n)));',
+    a: '    const nombrados = artefactosQueNombra(entrada);',
+    cae: 'SCRUM-1759 · 🔴 una entrada que sólo se cita A SÍ MISMA no prueba que la obra esté en main',
+  },
 ];
 
 /** SCRUM-804j · un ticket sin ramas, sin entrada y sin commits: sólo cuentan los ficheros que se le pasen. */
@@ -347,6 +354,24 @@ test('SCRUM-804b · los artefactos se sacan del TEXTO de la entrada, no del núm
     + 'dice que alguien escribió un registro, no que la obra esté en main.');
   assert.match(f.motivo, /NINGÚN artefacto comprobable/,
     '🔴 sale NO DECIDIBLE pero por otro motivo: la rama de «entrada sin artefactos» sigue sin ejecutarse.');
+});
+
+test('SCRUM-1759 · 🔴 una entrada que sólo se cita A SÍ MISMA no prueba que la obra esté en main', () => {
+  // El otro camino de SCRUM-804j: allí la entrada contaba como fichero propio, aquí como ruta citada.
+  // Los tres casos medidos por S5 al entregar 804j, con la forma en que se citan.
+  for (const n of [452, 466, 862]) {
+    const propia = `docs/master/SCRUM-${n}.md`;
+    const ctx = { ...SIN_NADA, ficheros: [propia, 'docs/master/SCRUM-1.md', 'src/otra/cosa.ts'] };
+    const sola = clasificar(n, { ...ctx, entrada: `Registro: \`${propia}\`.` });
+    assert.equal(sola.cubo, NO_DECIDIBLE, `🔴 SCRUM-${n} sale ${sola.cubo} (${sola.motivo}) y su única prueba es su propia entrada.`);
+    assert.match(sola.motivo, /NINGÚN artefacto comprobable \(0 rutas citadas/, '🔴 la propia entrada se sigue contando entre las rutas citadas.');
+    // CONTROL: lo que se descarta es LA PROPIA, no `docs/master/` entero ni las demás rutas.
+    for (const otra of ['src/otra/cosa.ts', 'docs/master/SCRUM-1.md']) {
+      const con = clasificar(n, { ...ctx, entrada: `Registro: \`${propia}\`, y \`${otra}\`.` });
+      assert.equal(con.cubo, DENTRO, `🔴 SCRUM-${n} cita ${otra}, que está en main, y sale ${con.cubo}.`);
+      assert.match(con.motivo, /1\/1 artefactos/, '🔴 la cuenta de artefactos incluye la propia entrada.');
+    }
+  }
 });
 
 // ═══ 🔴 EL SUELO Y LOS DOS CONTROLES, sobre el árbol de verdad ══════════════════════════════
