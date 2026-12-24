@@ -2,6 +2,7 @@
 paths:
   - "scripts/capturas-1439b-lineas-del-rapido.mjs"
   - "scripts/capturas-presupuesto-desde-parte.mjs"
+  - "scripts/capturas-1439c-total-a-la-vista.mjs"
   - "public/dashboard/js/albaranDetailView.js"
   - "scripts/capturas-aviso-visita-nueva.mjs"
   - "scripts/capturas-lista-trabajos-917.mjs"
