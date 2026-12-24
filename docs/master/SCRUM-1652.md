@@ -187,3 +187,21 @@ SCRUM-62, 236, 303, 304 y 394 los leí yo; el resto, un agente de solo lectura c
 `scrum921` de 16 a 15.
 
 A9: sin fallo que generalice — un guard en rojo hizo devolver cinco marcas a su sitio antes de empujar
+
+---
+
+## SCRUM-1652c · Los ocho textos que esperaban, firmados (S4, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `4e60d5d0f43dd2de47bd006f27336b4c8d5e6d60` · 2026-12-24T02:50:45Z
+**Skill UI:** no cargada · solo cambian comentarios de tres ficheros de `public/`; ningún texto visible
+
+El orquestador firmó por delegación los ocho textos que quedaban, tal como están en pantalla: **SCRUM-1656 comentario
+24610**. Son las filas 15 («Duplicar»), 16 («Descargar PDF»), 24 (el catálogo que ya tiene productos) y 22 (los cinco del
+cierre del trabajo). Las cuatro marcas citan ahora ese comentario en vez de una aprobación del fundador que no consta.
+Literales en `docs/microcopy/2026-12-24-SCRUM-1652-ocho-textos-del-verano.md`.
+
+La fila 39 (`voice-eval.mjs`) no se toca: la nombra un guard de J6.
+
+**Trinquete, solo a la baja y porque él lo pide:** `SIN_PROCEDENCIA` de `scrum387` baja de 8 a 7.
+
+A9: sin fallo que generalice — cambio de comentarios
