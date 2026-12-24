@@ -47,7 +47,7 @@ Las consultas del negocio piden también `country`.
 
 # SCRUM-2187c · El sello del PDF del albarán pinta la hora del negocio
 
-**Medido contra:** `origin/main` = `undefined` · undefined
+**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:38:01Z
 
 A9: sin fallo que generalice — la regla del sello ya existía para el presupuesto; el albarán no la usaba.
 
