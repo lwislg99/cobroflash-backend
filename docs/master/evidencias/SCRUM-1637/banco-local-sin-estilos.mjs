@@ -32,8 +32,9 @@ const FACTURA = { fechaApunte: '2026-12-01', nombreProveedor: LARGO, nifProveedo
 const LIBRO = { filas: [FACTURA, { ...FACTURA, nombreProveedor: null, nifProveedor: null, base: 1 }], miradas: 2, avisos: ['Formato provisional.'] };
 // `api`: qué contesta cada ruta (además de /admin/me y /admin/merchant). Lo que no está aquí no contesta nunca.
 const ESTADOS = [
+  // La FILA cuenta: a 390, en las tablas que se apilan (Clientes, Proveedores…), el hueco gris mide 0 de ancho, antes y después.
   ...['customers', 'quotes-list', 'invoices', 'jobs', 'expenses', 'products', 'providers', 'quote-requests', 'partes-oficina', 'team']
-    .map((vista) => ({ n: `cargando-${vista}`, vista, ve: '#view-container .skeleton' })),
+    .map((vista) => ({ n: `cargando-${vista}`, vista, ve: '#view-container :is(.skeleton-row, .skeleton)' })),
   // La ficha de un operario y el parte de la oficina llaman a la misma pieza con otra cantidad: aquí, de 1 a 4 y sueltas.
   { n: 'cargando-tarjetas-sueltas', vista: 'plans', ve: '#view-container .skeleton', haz: () => {
     const c = document.getElementById('view-container'); c.innerHTML = '';
@@ -93,7 +94,8 @@ async function lado(etiqueta, arbol, w) {
     await page.evaluate((v) => { window.__csp.length = 0; window.renderAppView(v); }, e.vista);
     await pausa(300);
     if (e.haz) await page.evaluate(e.haz);
-    const visto = await page.waitForSelector(e.ve, { visible: true, timeout: 8000 }).then(() => true, () => false);
+    // ALGUNO a la vista, no el primero: en una tabla puede caer en una columna escondida.
+    const visto = await page.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.checkVisibility({ visibilityProperty: true }) && x.getBoundingClientRect().width > 0), { timeout: 8000 }, e.ve).then(() => true, () => false);
     await page.evaluate(async () => { document.activeElement?.blur?.(); await document.fonts.ready; });
     await pausa(250);
     const foto = path.join(OUT, `${w}-${e.n}-${etiqueta}.png`);
