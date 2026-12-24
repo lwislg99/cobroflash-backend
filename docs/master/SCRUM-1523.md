@@ -572,3 +572,6 @@ es por mutación.
 **No comprobado.** Un paquete real contra una base ni en yaqu.app. Los tests con base del ZIP (`scrum25`, `scrum82`, `scrum1714`) no se
 corrieron aquí. La otra frase que se pintaba siempre,
 la de la hoja de disputas, ya la arregló SCRUM-1726.
+
+**Arreglo tras el rojo de GitHub (#3939).** `scrum1344` pide que todo arnés de sesión diga su rol: el de la ruta usa ahora
+`reqDeSesion` con `admin`, que es quien puede pedir el paquete.

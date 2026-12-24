@@ -13,6 +13,7 @@ import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 
 const require = createRequire(import.meta.url);
 const { construirLeeme } = require('../dist/modules/exports/domain/exportData.js');
@@ -103,7 +104,7 @@ async function leemeDeLaRuta(tipos) {
   facturacion.ensureInvoicePdf = async () => ({ diskPath: fileURLToPath(import.meta.url) }); // un fichero que existe
 
   const app = express();
-  app.use((req, _res, next) => { req.merchantId = 7; next(); });
+  app.use((req, _res, next) => { Object.assign(req, reqDeSesion({ rol: 'admin', merchantId: 7 })); next(); }); // SCRUM-1344
   app.use(router);
   const server = app.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
