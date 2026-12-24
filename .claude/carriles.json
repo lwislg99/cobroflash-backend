@@ -784,6 +784,13 @@
       "dueno": "**S1**"
     },
     {
+      "patron": "scripts/remision-pruebas-un-nif.mjs",
+      "puesto": "S1",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S1**"
+    },
+    {
       "patron": "scripts/vigilante-de-despliegue.mjs",
       "puesto": "S5",
       "tipo": "puesto",

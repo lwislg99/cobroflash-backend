@@ -10,6 +10,7 @@ import { ERROR_PRESUPUESTO_YA_DECIDIDO } from '../../../quotes/domain/decisionDe
 // SCRUM-806 · la MISMA puerta que usa la ruta de admin para armar el PDF: si el documento del
 // cliente se armara por otro sitio, serían dos documentos distintos con el mismo nombre.
 import { paramsDePresupuestoParaPdf } from '../../../quotes/domain/presupuestoParaPdf';
+import { fotosParaElPdf } from '../../../quotes/domain/fotosEnElPdf'; // SCRUM-1999
 import { calcVatBreakdown } from '../../../invoicing/domain/vat.service';
 import { getEmissionMode } from '../../../invoicing/domain/emission.service'; // SCRUM-1001
 import { pieDePresupuesto } from '../../../quotes/domain/presentacionIva'; // SCRUM-888 punto 1
@@ -416,7 +417,7 @@ function renderQuoteDetail(
   // tienen título y texto), así que la página y el papel no pueden decir cosas distintas.
   // Rótulos: ninguno nuevo. La cabecera va SIN rótulo y el pie con «Observaciones», como en el PDF
   // (decisión del fundador, 2-sep-2026); cada cláusula lleva el título que escribió el profesional.
-  const delDocumento = paramsDePresupuestoParaPdf({ quote, merchant: quote.merchant, customer: quote.customer ?? {} });
+  const delDocumento = paramsDePresupuestoParaPdf({ quote, merchant: quote.merchant, customer: quote.customer ?? {}, fotos: [] }); // sin fotos: aquí solo se leen textos, no se pinta el PDF
   const conTexto = (t: unknown) => (t != null && String(t).trim() !== '' ? String(t) : null);
   const cabecera = conTexto(delDocumento.docHeaderText);
   const observaciones = conTexto(delDocumento.docFooterText);
@@ -919,7 +920,7 @@ quoteDecisionLandingRouter.get('/quote/:token/pdf', async (req: Request, res: Re
 
     const { generateQuotePdf } = await import('../../../../lib/pdf');
     const pdf = await generateQuotePdf(paramsDePresupuestoParaPdf({
-      quote, merchant: quote.merchant, customer: quote.customer,
+      quote, merchant: quote.merchant, customer: quote.customer, fotos: await fotosParaElPdf(prisma, quote),
     }));
 
     // 🔴 NO se escribe `quote.pdfUrl`: la ruta de admin lo hace con su propia URL y ésta no

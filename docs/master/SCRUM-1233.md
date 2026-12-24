@@ -698,3 +698,95 @@ orquestador el 24-dic-2026.
 | Sin enlace de pago, no se ofrece «Copiar enlace» | `tests/scrum1233s-factura-sin-enlace-no-se-copia.test.mjs`, casos 1 y 2 |
 | Con enlace, está y copia ese enlace | la misma prueba, el control |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233u · S1 · «Facturado en F-…» también dice si esa factura está anulada
+
+**Medido contra:** `origin/main` = `979d829128414121bf187ab2b1bc227e808bef3a` · 2026-12-24T07:11:46Z (hora de GitHub).
+
+A9: sin fallo que generalice — es un campo que la pantalla necesitaba para no llamar «facturado» a algo anulado.
+
+Mutaciones: catálogo → `tests/scrum1233u-documento-dice-si-esta-anulada.test.mjs`
+
+**Qué cambia.** `GET /admin/jobs/:id/facturable` añade `documento.anulada: true` al parte o al presupuesto cuya factura está
+anulada. Si no lo está, el campo no viaja. Solo lo dice: lo que se puede elegir, y el motivo, no cambian.
+
+**Dónde, y por qué ahí.** En la ruta, no en `facturableDelTrabajo()`: a esa función la llama el emisor antes de emitir
+(regla 40), y SCRUM-2086 ya puso su ajuste en la ruta por lo mismo. El camino de emisión queda sin tocar. Cuesta una consulta,
+atada al negocio, y ninguna si nada está facturado.
+
+**Lo que no se ha tocado.** `gastos[].facturadoEn` no lleva el campo: el encargo era `documento`.
+
+| aceptación | dónde se ve |
+|---|---|
+| `documento` dice si la factura está anulada | `tests/scrum1233u-documento-dice-si-esta-anulada.test.mjs`, caso 1 |
+| No cambia lo que se puede elegir | la misma prueba, caso 2 |
+| Lo que pinta la pantalla | NO HECHO → S2 |
+
+## SCRUM-1233t · S2 · la factura del trabajo dice por qué el presupuesto no entra
+
+**Medido contra:** `origin/main` = `6fd315ab027d47fb9826e4e141c59fbd2334cd70` · 2026-12-24T06:57:42Z (hora de GitHub).
+
+A9: sin fallo que generalice — es un aviso que faltaba.
+
+Mutaciones: catálogo → `tests/scrum1233t-por-que-no-se-factura.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En «¿Qué entra en la factura?» (`public/dashboard/js/presupuestoDelTrabajo.js`), un presupuesto que el
+servidor no deja facturar por ahí desaparecía sin decir nada, y el total salía sin él.
+
+**Qué cambia.** Sale en una fila sin casilla, con su motivo. Los nueve que manda el servidor tienen su frase; uno vacío o
+desconocido dice «No se puede añadir a esta factura.», y el código no se enseña nunca. El total y lo que se manda al servidor
+no cambian: la prueba compara el envío entero con y sin la fila. Textos: `docs/microcopy/2026-12-24-SCRUM-1233-por-que-no-se-factura.md`.
+
+**Una prueba aprieta.** `scrum514` declaraba «No se puede facturar: …» como frase compuesta a trozos; esta pantalla ya la escribe
+entera y la declaración sobraba. Se borra solo esa entrada, autorizado por el orquestador por delegación (SCRUM-1656 c.21978).
+
+**La factura anulada.** Con `presupuesto.documento.anulada: true` dice «Facturado en F-2026-0007 (anulada)» y sigue llevando a ella; sin
+el campo, la frase de siempre. La fila de cada PARTE dice lo mismo, en la factura y en el presupuesto del trabajo: la frase sale de un
+solo sitio (`motivo.facturado`). Los gastos no cambian: `facturadoEn` no trae el campo. Lo manda la 1233u, de la S1: suben las dos juntas, con la autorización de Luis, porque esta
+pantalla emite facturas.
+
+| aceptación | dónde se ve |
+|---|---|
+| Se ve el presupuesto y por qué no entra | `tests/scrum1233t-por-que-no-se-factura.test.mjs`, casos 1 a 4 |
+| Ni el total ni el envío cambian | la misma prueba, caso 5 |
+| Factura anulada: «(anulada)» | la misma prueba, «con la factura anulada lo dice, y sigue llevando a ella» |
+
+## SCRUM-1233v · S1 · al fallar, anular y rectificar dicen una frase; y suben juntas la 1233t y la 1233u
+
+**Medido contra:** `origin/main` = `6e91ab9b5e312788f84845f2c46d98259de61ed4` · 2026-12-24T13:27:37Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto que SCRUM-1233r dejó escrito.
+
+Mutaciones: catálogo → `tests/scrum1233v-anular-y-rectificar-sin-tripa.test.mjs`
+
+**Skill UI:** cargada
+
+**Permiso.** Luis, en la ventana del orquestador, 2026-12-24T12:34:01Z (uuid 06b71c42-a8b8-41cf-b4e9-d72d85ca0d5f, SCRUM-1656
+c.24898): «sí, sube los cuatro arreglos pequeños de facturas y cambia esas pruebas: mensajes al anular y rectificar, nombre del
+cliente en la copia de datos, por qué no entra un presupuesto, y los botones de la rectificada». Aquí, la primera parte y la tercera.
+
+**Cruce de carril.** `public/dashboard/js/invoiceDetailView.js` es de J1. El orquestador dio la excepción el 24-dic-2026 solo para
+los mensajes de esas dos llamadas, y avisa él al equipo de Javier. No se ha tocado nada más del fichero.
+
+**Qué pasaba.** Al fallar «Anular factura» se leía «internal_error» (500) o «Failed to fetch» (sin red). Al fallar la
+rectificativa, «Failed to fetch» sin red.
+
+**Qué cambia.** Se lee «No se pudo anular la factura.» o «Error emitiendo la rectificativa.», que ya existían. Lo que el servidor
+escribe para personas al anular se sigue enseñando tal cual, y «Esta factura ya tiene rectificativa (…)» también. Qué se envía y
+cuándo no cambia: la prueba compara la petición entera.
+
+**Una prueba existente cambia, con ese permiso.** `tests/scrum2014f-lineas-del-presupuesto.test.mjs` espera `anulada: true` en el
+caso de la factura anulada, que es lo que manda la 1233u. La factura pendiente se compara como antes.
+
+**Sin tocar.** Los topes de `scrum644` y `scrum1233` para esta vista tienen ahora holgura: bajarlos es cambiar dos pruebas que el
+permiso no nombra. Y el servidor manda «[PENDIENTE microcopy oficial]» al rechazar una rectificativa por su estado: la pantalla no lo enseña.
+
+| aceptación | dónde se ve |
+|---|---|
+| Al fallar anular, la frase y no el código | `tests/scrum1233v-anular-y-rectificar-sin-tripa.test.mjs`, casos 1 y 2 |
+| Al fallar rectificar, la frase y no el error de red | la misma prueba, casos 3 y 4 |
+| Lo que se envía no cambia | la misma prueba, caso 5 |
+| «(anulada)» de punta a punta | `tests/scrum1233u-documento-dice-si-esta-anulada.test.mjs` y `tests/scrum1233t-por-que-no-se-factura.test.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |

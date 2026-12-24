@@ -1,12 +1,12 @@
 // SCRUM-2196 · LOS PDF AGUANTAN UNA IMAGEN QUE NO SE PUEDE LEER.
 //
-//   ① Cada sitio que pinta una imagen de fuera (presupuesto, albarán, parte), en un PROCESO APARTE: el papel
+//   ① Cada sitio que pinta una imagen de fuera (presupuesto, factura, albarán, parte), en un PROCESO APARTE: el papel
 //     sale sin ella y el proceso sigue vivo.
 //   ② Una imagen sana, entrelazada incluida, sigue saliendo.
 //   ③ La que no se puede leer se rechaza al entrar: la firma del presupuesto y el logo, corridos; las del
 //     parte y el albarán, leyendo que sus cuatro rutas preguntan antes de guardar.
 //
-// Lo que NO cubre: el generador de la factura no se toca (regla 40). Su logo se protege en la subida.
+// El logo de la factura entró después, con su permiso (SCRUM-2196b, docs/master/SCRUM-2196.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,6 +22,7 @@ const uri = (b, t = 'png') => `data:image/${t};base64,${b.toString('base64')}`;
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'src/modules/invoicing/infra/pdf/pdf.service.ts', de: 'exigirImagenLegible(logoBuf); ', a: '', cae: 'SCRUM-2196 ① presupuesto · logo' },
   { fichero: 'src/modules/invoicing/infra/pdf/pdf.service.ts', de: '    exigirImagenLegible(imgBuffer); // SCRUM-2196\n', a: '', cae: 'SCRUM-2196 ① presupuesto · firma' },
+  { fichero: 'src/modules/invoicing/infra/pdf/pdf.service.ts', de: '      exigirImagenLegible(logoBuf);\n', a: '', cae: 'SCRUM-2196 ① factura · logo' },
   { fichero: 'src/modules/jobs/infra/albaranPdf.service.ts', de: 'exigirImagenLegible(logoBuf); ', a: '', cae: 'SCRUM-2196 ① albarán · logo' },
   { fichero: 'src/modules/jobs/infra/albaranPdf.service.ts', de: '      exigirImagenLegible(imgBuffer); // SCRUM-2196\n', a: '', cae: 'SCRUM-2196 ① albarán · firma' },
   { fichero: 'src/modules/jobs/infra/partePdf.service.ts', de: 'exigirImagenLegible(logoBuf); ', a: '', cae: 'SCRUM-2196 ① parte · logo' },
@@ -50,6 +51,7 @@ const aguanta = (papel, sitio) => () => {
 };
 test('SCRUM-2196 ① presupuesto · logo', aguanta('presupuesto', 'logo'));
 test('SCRUM-2196 ① presupuesto · firma', aguanta('presupuesto', 'firma'));
+test('SCRUM-2196 ① factura · logo', aguanta('factura', 'logo'));
 test('SCRUM-2196 ① albarán · logo', aguanta('albarán', 'logo'));
 test('SCRUM-2196 ① albarán · firma', aguanta('albarán', 'firma'));
 test('SCRUM-2196 ① parte · logo', aguanta('parte', 'logo'));

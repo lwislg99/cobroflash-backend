@@ -286,6 +286,10 @@ test('SCRUM-296 · TODA la copy de esta pantalla va marcada como PENDIENTE (regl
     explicacionSinFechaCobro: 'Esta factura se marcó como cobrada sin indicar el día en que entró el dinero. Se ha tomado el día en que se marcó. Si entró otro día, corrígelo antes de pasarle el trimestre a tu asesor.',
     resumenSinFechaCobroUna: '1 factura cobrada sin fecha de cobro indicada.',
     resumenSinFechaCobroVarias: 'facturas cobradas sin fecha de cobro indicada.',
+    // 24-dic-2026 · SCRUM-1041 · AUTORIZADAS por escrito por el fundador (textos en SCRUM-1041 c.24647).
+    // Registro: docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md
+    avisoAjenas: 'Se han descartado facturas que no son de este negocio.',
+    trazaNoSellado: 'Albarán posterior al sello',
   };
   for (const [ranura, texto] of Object.entries(APROBADAS)) {
     assert.equal(COPY[ranura], texto,
@@ -296,10 +300,34 @@ test('SCRUM-296 · TODA la copy de esta pantalla va marcada como PENDIENTE (regl
   assert.equal(COPY.recuento(7), '7 facturas',
     `🔴 el contador no es el aprobado: «${COPY.recuento(7)}». Se aprobó «facturas», no «asientos».`);
 
+  // 24-dic-2026 · SCRUM-1041 · los tres avisos aprobados que llevan un número o una lista: su texto
+  // exacto, en singular y en plural.
+  const APROBADAS_CON_PARAMETRO = {
+    descuadre: [
+      [1, 'Se ha revisado 1 factura y no ha salido ningún asiento.'],
+      [40, 'Se han revisado 40 facturas y no ha salido ningún asiento.'],
+    ],
+    avisoIlegibles: [
+      [['F-1'], 'No se han podido leer los importes de estas facturas: F-1.'],
+      [['F-1', 'F-7'], 'No se han podido leer los importes de estas facturas: F-1, F-7.'],
+    ],
+    avisoSinNumero: [
+      [1, '1 factura sin número no aparece como asiento.'],
+      [3, '3 facturas sin número no aparecen como asiento.'],
+    ],
+  };
+  for (const [ranura, casos] of Object.entries(APROBADAS_CON_PARAMETRO)) {
+    for (const [valor, texto] of casos) {
+      assert.equal(COPY[ranura](valor), texto,
+        `🔴 la ranura «${ranura}» no dice su texto APROBADO con ${JSON.stringify(valor)}.`);
+    }
+  }
+
   const sinMarcar = [];
   const conMarcador = [];
   for (const [ranura, v] of Object.entries(COPY)) {
-    if (DECLARADAS_FUERA.includes(ranura) || ranura in APROBADAS || ranura === 'recuento') continue;
+    if (DECLARADAS_FUERA.includes(ranura) || ranura in APROBADAS
+      || ranura in APROBADAS_CON_PARAMETRO || ranura === 'recuento') continue;
     // `[1]` y no `1`: las ranuras con parámetro reciben unas un número y otras una lista, y un
     // array vale para las dos (`.join` funciona, y concatenado da «1»). Con `1` a secas el guard
     // reventaba en `avisoIlegibles` — y un guard que revienta no es un guard rojo, es uno ciego.
@@ -308,27 +336,26 @@ test('SCRUM-296 · TODA la copy de esta pantalla va marcada como PENDIENTE (regl
     else conMarcador.push(ranura);
   }
 
-  // 🔴 LAS DOS CARAS, y hacen falta las dos. Que 16 digan su texto no prueba que las otras cinco
-  // sigan marcadas, y que cinco sigan marcadas no prueba que sean ESAS cinco. Sin nombrarlas, el
-  // dia que alguien apruebe una sexta por su cuenta este guard no diria nada.
-  const MARCADAS_A_PROPOSITO = [
-    'descuadre', 'avisoIlegibles', 'avisoAjenas', 'avisoSinNumero', 'trazaNoSellado',
-  ];
+  // 🔴 LAS DOS CARAS, y hacen falta las dos: las aprobadas dicen su texto (arriba) y las que siguen sin
+  // aprobar son EXACTAMENTE las de esta lista. Desde el 24-dic-2026 (SCRUM-1041) no queda ninguna: las
+  // cinco que habia las autorizo el fundador. Un aviso nuevo cae aqui si lleva marcador, y abajo si no.
+  const MARCADAS_A_PROPOSITO = [];
   assert.deepEqual(conMarcador.sort(), [...MARCADAS_A_PROPOSITO].sort(),
-    '🔴 han cambiado las ranuras que siguen SIN aprobar. Las cinco de la lista afirman algo sobre '
-    + 'la INTEGRIDAD del libro y las decide el ASESOR, no el fundador: estan planteadas en '
-    + '`docs/legal/PREGUNTAS_ASESOR.md` punto 21. Si una ha salido de aqui sin respuesta suya, se '
-    + 'ha aprobado microcopy fiscal por analogia.'
+    '🔴 han cambiado las ranuras que siguen SIN aprobar. Un aviso que afirma algo sobre la '
+    + 'INTEGRIDAD del libro no se aprueba por analogia con los cinco de SCRUM-1041: su texto lo '
+    + 'autoriza el fundador, y el fondo sigue en `docs/legal/PREGUNTAS_ASESOR.md` punto 21.'
     + ' Siguen marcadas: ' + JSON.stringify(conMarcador));
   // 20 = las 19 de la tabla + `recuento`, que lleva parametro y se comprueba aparte. El numero se
   // fija CONTANDO, no de memoria: si alguien anade una aprobada sin tocar este numero, cae aqui.
   // 12-nov-2026 · 18 → 20 (SCRUM-1051h): `colIsp` y `valorIsp`, P3 firmada en SCRUM-1051 c.21750.
   // 26-nov-2026 · 20 → 24 (SCRUM-1055e): las cuatro ranuras de los tres textos de SCRUM-1055 c.22857 ③.
-  assert.equal(Object.keys(APROBADAS).length + 1, 24,
-    `🔴 la tabla de aprobadas ya no tiene 24 ranuras sino ${Object.keys(APROBADAS).length + 1}.`);
-  // Y el total cuadra: 24 aprobadas + 5 del asesor + `cargando` (declarada fuera) = todas.
-  assert.equal(Object.keys(COPY).length, 24 + MARCADAS_A_PROPOSITO.length + DECLARADAS_FUERA.length,
-    `🔴 las partes no suman el total: ${Object.keys(COPY).length} ranuras en COPY, y 24 + `
+  // 24-dic-2026 · 24 → 26 (SCRUM-1041): `avisoAjenas` y `trazaNoSellado`.
+  assert.equal(Object.keys(APROBADAS).length + 1, 26,
+    `🔴 la tabla de aprobadas ya no tiene 26 ranuras sino ${Object.keys(APROBADAS).length + 1}.`);
+  // Y el total cuadra: 26 aprobadas + 3 con parametro + 0 marcadas + `cargando` (declarada fuera) = todas.
+  const CON_PARAMETRO = Object.keys(APROBADAS_CON_PARAMETRO).length;
+  assert.equal(Object.keys(COPY).length, 26 + CON_PARAMETRO + MARCADAS_A_PROPOSITO.length + DECLARADAS_FUERA.length,
+    `🔴 las partes no suman el total: ${Object.keys(COPY).length} ranuras en COPY, y 26 + ${CON_PARAMETRO} + `
     + `${MARCADAS_A_PROPOSITO.length} + ${DECLARADAS_FUERA.length}. Hay una ranura nueva sin clasificar.`);
 
   assert.deepEqual(sinMarcar, [],
