@@ -415,6 +415,7 @@ router.post('/:id/invoice', requireRole('admin'), async (req, res) => {
         // Microcopy OFICIAL: aprobado por el fundador el 30-jul-2026 (regla 30). «No la entregues
         // todavía» es lo que hace el aviso accionable: la factura existe y su número está
         // consumido, pero no debe salir de sus manos.
+        // Consta en: SCRUM-1502 comentario 20514.
         message: 'La factura se creó pero no se pudo registrar. No la entregues todavía; se reintenta solo.',
         id: invoice.id,
         number: invoice.number,
