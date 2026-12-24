@@ -106,7 +106,7 @@ test('SCRUM-1296 · SUELO: el procesador lee el IDFactura del registro guardado'
 test('SCRUM-1296 · SUELO: con respuesta Correcto, la fila queda ACEPTADA con su CSV y el sobre lleva el registro guardado', async () => {
   const b = base(['F-1']);
   const e = envio(correcto(['F-1']));
-  const r = await procesarObligado(NIF, e, { prisma: b.prisma, ahora: T0, sifEnabled: true });
+  const r = await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: T0, sifEnabled: true });
   assert.equal(r.hecho, 'enviado');
   assert.equal(e.llamadas.length, 1);
   assert.ok(e.llamadas[0].cuerpoSoap.includes(registro('F-1')), 'el sobre no lleva el registro TAL COMO SE GUARDÓ');
@@ -123,7 +123,7 @@ test('SCRUM-1296 · 🔴 ② un 302 «sin certificado» va a una persona al PRIM
   const e = envio(SIN_PERMISO);
   let ahora = T0;
   for (let vuelta = 0; vuelta < 6; vuelta += 1) {
-    await procesarObligado(NIF, e, { prisma: b.prisma, ahora, sifEnabled: true });
+    await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora, sifEnabled: true });
     ahora = mas(ahora, 3600); // una hora entre vueltas: cualquier backoff habría vencido
   }
   assert.equal(e.llamadas.length, 1,
@@ -138,7 +138,7 @@ test('SCRUM-1296 · ✅ control de ②: sin respuesta SÍ se reintenta, con back
   const e = envio(SIN_RESPUESTA);
   let ahora = T0;
   for (let vuelta = 0; vuelta < MAX_INTENTOS + 3; vuelta += 1) {
-    await procesarObligado(NIF, e, { prisma: b.prisma, ahora, sifEnabled: true });
+    await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora, sifEnabled: true });
     ahora = mas(ahora, 3600);
   }
   assert.equal(e.llamadas.length, MAX_INTENTOS, 'la política de la cola es la que manda: ni uno más, ni uno menos');
@@ -149,19 +149,19 @@ test('SCRUM-1296 · ✅ control de ②: sin respuesta SÍ se reintenta, con back
 test('SCRUM-1296 · sin respuesta: la fila vuelve a pending y NO se reenvía antes de su backoff', async () => {
   const b = base(['F-1']);
   const e = envio(SIN_RESPUESTA);
-  await procesarObligado(NIF, e, { prisma: b.prisma, ahora: T0, sifEnabled: true });
+  await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: T0, sifEnabled: true });
   assert.equal(b.filas[0].status, 'pending');
   assert.equal(b.filas[0].attempts, 1);
   // El backoff del 1er intento es el suelo de 60 s (`backoffS(1)`), el mismo que el flujo de control.
   assert.equal(b.filas[0].nextAttemptAt.getTime(), mas(T0, 60).getTime());
-  const r = await procesarObligado(NIF, e, { prisma: b.prisma, ahora: mas(T0, 59), sifEnabled: true });
+  const r = await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: mas(T0, 59), sifEnabled: true });
   assert.equal(r.hecho, 'esperando');
   assert.equal(e.llamadas.length, 1);
   // 2º intento fallido: el backoff sube a 120 s y ya NO coincide con el flujo (60 s).
-  await procesarObligado(NIF, e, { prisma: b.prisma, ahora: mas(T0, 60), sifEnabled: true });
+  await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: mas(T0, 60), sifEnabled: true });
   assert.equal(e.llamadas.length, 2);
   assert.equal(b.filas[0].nextAttemptAt.getTime(), mas(T0, 180).getTime());
-  const r2 = await procesarObligado(NIF, e, { prisma: b.prisma, ahora: mas(T0, 121), sifEnabled: true });
+  const r2 = await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: mas(T0, 121), sifEnabled: true });
   assert.equal(r2.hecho, 'nada_pendiente', '🔴 se ha reenviado antes de su backoff');
   assert.equal(e.llamadas.length, 2);
 });
@@ -171,18 +171,18 @@ test('SCRUM-1296 · sin respuesta: la fila vuelve a pending y NO se reenvía ant
 test('SCRUM-1296 · 🔴 ① un envío que REVIENTA no toca ninguna factura; la fila la recoge la cola como «sin respuesta»', async () => {
   const b = base(['F-1']);
   const revienta = envio(() => { throw new Error('socket hang up'); });
-  await assert.rejects(procesarObligado(NIF, revienta, { prisma: b.prisma, ahora: T0, sifEnabled: true }));
+  await assert.rejects(procesarObligado(NIF, revienta, { merchantIds: [77], prisma: b.prisma, ahora: T0, sifEnabled: true }));
   assert.deepEqual(b.toques, [], `🔴 el procesador ha tocado otros modelos: ${b.toques.join(', ')}`);
   assert.equal(b.filas[0].status, 'sent', 'no se sabe si llegó: se queda en vuelo, no se da por nada');
 
   // Antes del umbral no se toca (el sobre podría seguir en vuelo en otro proceso)…
   const nada = envio(correcto(['F-1']));
-  await procesarObligado(NIF, nada, { prisma: b.prisma, ahora: mas(T0, 61), sifEnabled: true });
+  await procesarObligado(NIF, nada, { merchantIds: [77], prisma: b.prisma, ahora: mas(T0, 61), sifEnabled: true });
   assert.equal(b.filas[0].status, 'sent');
   // …y pasado el umbral, `recuperarEnviadoSinCierre`: pending, un intento contado.
   const tarde = new Date(T0.getTime() + SENT_INTERRUMPIDO_TRAS_MS + 1000);
   const e = envio(SIN_RESPUESTA);
-  await procesarObligado(NIF, e, { prisma: b.prisma, ahora: tarde, sifEnabled: true });
+  await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: tarde, sifEnabled: true });
   assert.equal(b.filas[0].attempts, 1, 'el intento interrumpido cuenta');
   assert.equal(b.filas[0].status, 'pending');
   assert.match(b.filas[0].lastError, /proceso_interrumpido_en_sent/);
@@ -196,12 +196,12 @@ test('SCRUM-1296 · el TiempoEsperaEnvio de la AEAT se respeta para ese obligado
   const e = envio((p) => correcto(p.cuerpoSoap.includes('F-2') && !p.cuerpoSoap.includes('F-1') ? ['F-2'] : ['F-1'], 120));
   // Sólo F-1 vence ahora.
   b.filas[1].nextAttemptAt = mas(T0, 30);
-  await procesarObligado(NIF, e, { prisma: b.prisma, ahora: T0, sifEnabled: true });
+  await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: T0, sifEnabled: true });
   assert.equal(b.flujos.get(NIF).tiempoEsperaEnvioS, 120);
-  const r = await procesarObligado(NIF, e, { prisma: b.prisma, ahora: mas(T0, 60), sifEnabled: true });
+  const r = await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: mas(T0, 60), sifEnabled: true });
   assert.equal(r.hecho, 'esperando', '🔴 se ha enviado antes del TiempoEsperaEnvio que impuso la AEAT');
   assert.equal(e.llamadas.length, 1);
-  await procesarObligado(NIF, e, { prisma: b.prisma, ahora: mas(T0, 121), sifEnabled: true });
+  await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: mas(T0, 121), sifEnabled: true });
   assert.equal(e.llamadas.length, 2);
   assert.equal(b.filas[1].status, 'accepted');
 });
@@ -209,11 +209,11 @@ test('SCRUM-1296 · el TiempoEsperaEnvio de la AEAT se respeta para ese obligado
 test('SCRUM-1296 · con SIF_ENABLED en OFF la cola está en PAUSA: no envía ni toca nada', async () => {
   const b = base(['F-1']);
   const e = envio(correcto(['F-1']));
-  const r = await procesarObligado(NIF, e, { prisma: b.prisma, ahora: T0, sifEnabled: false });
+  const r = await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: T0, sifEnabled: false });
   assert.equal(r.hecho, 'pausada');
   assert.equal(e.llamadas.length, 0);
   assert.equal(b.filas[0].status, 'pending');
   // Control: sin pasar el parámetro manda el flag real, que hoy está en OFF.
-  const r2 = await procesarObligado(NIF, e, { prisma: b.prisma, ahora: T0 });
+  const r2 = await procesarObligado(NIF, e, { merchantIds: [77], prisma: b.prisma, ahora: T0 });
   assert.equal(r2.hecho, 'pausada');
 });

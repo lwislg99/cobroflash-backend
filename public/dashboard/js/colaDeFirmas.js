@@ -581,6 +581,9 @@ function drenarAlAbrir() {
 }
 
 async function drenarAlAbrirDeVerdad() {
+  // SCRUM-307 (T3) · leer las copias de los partes borra las caducadas. Aquí, para que se vayan al abrir YaQu
+  // aunque nadie abra un parte. Nadie espera por ello.
+  if (typeof window.leerCopiasDePartes === 'function') window.leerCopiasDePartes().catch(() => {});
   if (typeof window.leerFirmasPendientes !== 'function') return null;
   let r = null;
   try {

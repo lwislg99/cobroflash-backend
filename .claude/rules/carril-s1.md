@@ -7,6 +7,7 @@ paths:
   - "scripts/rellenar-anio-de-la-serie.mjs"
   - "src/core/cerebro/medidas.generado.ts"
   - "scripts/recalcular-cobrado-2016.mjs"
+  - "scripts/remision-pruebas-un-nif.mjs"
   - "scripts/_censo-rango-del-parte.mjs"
   - "scripts/_recalcular-cobrado.mjs"
   - "scripts/cerebro/medir-tarea.mjs"

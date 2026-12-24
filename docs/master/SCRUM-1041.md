@@ -86,3 +86,42 @@ tocar nada (con `git stash`), es una deriva anterior a este ticket, no causada p
 Cero. `MARCA_PENDIENTE` (`librosAeat.ts:52`) se define y no se usa; las columnas del CSV llevan
 rótulos reales. No se ha tocado ningún camino de emisión fiscal (regla 38: esto es lectura, no
 modificación del camino).
+
+## SCRUM-1041b · bloque B: los 5 avisos del libro, sin marcador (24-dic-2026)
+
+**Medido contra:** `origin/main` = `6eb2e05e91960d6db7714f80c53b55693961e0af` · 2026-12-24T04:05:04Z
+
+A9: comprobación → `tests/scrum1041-facturas-emitidas-sin-marcador.test.mjs`
+
+**Autorización:** el fundador, por escrito, el 24-dic-2026 a las 03:56:12Z (uuid
+`13b56050-1b28-4831-a0c4-6f0f18f0a9d3`): «sí a las tres: cambia los avisos del libro y su prueba […]».
+Textos de SCRUM-1041 c.24647, en `docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md`.
+
+**Qué cambia:** `public/dashboard/js/libroRegistroView.js` deja de anteponer `[PENDIENTE microcopy
+oficial]` a los cinco avisos de excepción. `descuadre` y `avisoIlegibles` pasan a decir solo el hecho;
+los otros tres conservan su texto. El enlace de contacto junto al aviso de importes sigue (SCRUM-406).
+
+**Skill UI:** no cargada · solo cambian literales ya firmados; ni estilo, ni estructura, ni componentes.
+
+**La prueba:** `tests/scrum1041-facturas-emitidas-sin-marcador.test.mjs` exigía que siguieran marcados;
+ahora pinta la pantalla en cada uno de los casos y exige el texto exacto y ningún `[PENDIENTE`. Vista en
+rojo con la vista vieja (3 de 8) antes del cambio.
+
+**Lo que NO cambia:** nada de lo que se exporta ni de lo que se calcula. Las preguntas de
+`docs/legal/PREGUNTAS_ASESOR.md` §21 (aconsejar, bloquear la descarga, decir el importe que queda fuera)
+siguen siendo del asesor.
+
+**Las otras dos pruebas (24-dic-2026, con `origin/main` = `3a53d0bf0` traído a la rama).** El fundador, por escrito, a las
+12:34:17Z (uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`): «sí a las siete: la consultoría con sus vigilantes, las tres huellas de
+Hacienda en pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total del correo,
+con sus pruebas». El detalle es el de SCRUM-1041 c.24688:
+
+- `tests/scrum296-pantalla-libro.test.mjs`: `avisoAjenas` y `trazaNoSellado` entran en la tabla de textos aprobados (de 24 a 26);
+  `descuadre`, `avisoIlegibles` y `avisoSinNumero` se comprueban aparte, con su texto exacto en singular y en plural; la lista
+  de avisos que deben seguir marcados queda vacía. Un aviso nuevo sin aprobar sigue haciendo caer la prueba.
+- `tests/scrum755-el-contador-que-cuadro-solo.test.mjs`: `libroRegistroView.js` sale de sus dos listas (de 9 a 8 sitios) y el
+  fichero testigo pasa a ser `providersView.js`.
+
+Mutaciones: catálogo → `tests/scrum1041-facturas-emitidas-sin-marcador.test.mjs`
+
+**Falta** verlo en yaqu.app: los cinco avisos solo salen en casos anómalos.

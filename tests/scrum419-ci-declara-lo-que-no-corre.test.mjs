@@ -302,6 +302,8 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // encolado (se mira en `pg_locks`) y que su recuento, lanzado tras conseguir el cerrojo, ve la
   // fila que acaba de confirmar el primero. El banco en memoria de su test hermano no lo prueba.
   'scrum1333-carrera-del-encolado-postgres.test.mjs': 3,
+  // SCRUM-2192: dos PROCESOS y un cerrojo consultivo; en memoria no hay ni lo uno ni lo otro.
+  'scrum2192-dos-procesos-un-envio.test.mjs': 3,
   // SCRUM-1397: los DOS que ejercitan el recorte de facturas del Tecnico contra Prisma de verdad.
   // Necesitan banco porque lo que vigilan es el WHERE: que la puerta deje de devolver las facturas
   // del negocio y siga devolviendo las suyas por los tres ejes. Sin base no sirve un doble: medido

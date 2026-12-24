@@ -55,6 +55,33 @@ function sinTildes(s) {
   return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
+// SCRUM-307 (T3) · sin cobertura la lista no carga, y por aquí es por donde se llega a un parte. Bajo el error
+// van los que este móvil guarda (`almacenLocal.js`). Sin ninguno, o sin poder mirarlo, no se pinta nada.
+async function pintarPartesDeEsteMovil(list) {
+  if (typeof window.leerCopiasDePartes !== 'function') return;
+  let copias = [];
+  try { ({ copias } = await window.leerCopiasDePartes()); } catch (_e) { return; }
+  const error = list.querySelector('.state-error');
+  if (!copias.length || !error) return; // la lista ya es otra: se reintentó, o se cambió de pantalla
+  const seccion = document.createElement('section');
+  seccion.className = 'partes-de-este-movil';
+  seccion.setAttribute('data-partes-de-este-movil', '1');
+  const titulo = document.createElement('h3');
+  titulo.className = 'detail-section-title';
+  titulo.textContent = 'Partes';
+  seccion.appendChild(titulo);
+  copias.forEach(({ parte }) => {
+    const abrir = document.createElement('button');
+    abrir.type = 'button';
+    abrir.className = 'partes-de-este-movil__parte';
+    abrir.setAttribute('data-parte-de-este-movil', String(parte.id));
+    abrir.textContent = [parte.numero, parte.clienteNombre, parte.obra].filter(Boolean).join(' · ');
+    abrir.addEventListener('click', () => window.renderAppView('parte-detail', { parteId: parte.id }));
+    seccion.appendChild(abrir);
+  });
+  list.appendChild(seccion);
+}
+
 async function renderJobsView(container) {
   // SCRUM-727b · sin un solo `style=` en línea: lo que había aquí se ha mudado a la hoja, bajo
   // `.jobs-pantalla`. Los textos no cambian ni una coma (regla 30).
@@ -144,8 +171,9 @@ async function renderJobsView(container) {
   let jobs;
   try {
     jobs = await apiRequest('/admin/jobs');
-  } catch {
+  } catch (e) {
     uiErrorState(list, 'No pudimos cargar los trabajos.', () => renderJobsView(container));
+    if (e && (e.sinRed === true || e.status >= 500)) await pintarPartesDeEsteMovil(list);
     return;
   }
   const archivados = await pidiendoArchivados;
