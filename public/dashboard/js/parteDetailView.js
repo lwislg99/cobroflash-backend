@@ -105,8 +105,12 @@
     // enseña lo guardado; esto dice que falta algo. No bloquea la firma.
     // Ficha: `docs/microcopy/2026-12-24-SCRUM-307-cambio-sin-guardar-en-el-pad.md`.
     cambioSinGuardarAlFirmar: 'Hay un cambio sin guardar. No va en lo que se firma.', // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 21978
+    // SCRUM-307 · la firma se acaba de hacer, con cobertura, y el servidor la rechaza porque el parte cambió.
+    // `firmaRechazada` habla de una firma «que quedó pendiente», y aquí no había ninguna.
+    // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24901.
+    parteCambiadoAlFirmar: 'El parte ha cambiado mientras se firmaba. Revísalo y vuelve a firmar.',
     // SCRUM-307 (T3) · arriba de la ficha, cuando lo que se ve es la copia de este móvil y no lo que hay en YaQu.
-    // PENDIENTE DE FIRMA. Ficha: `docs/microcopy/2026-12-24-SCRUM-307-copia-del-parte.md`.
+    // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24906.
     esUnaCopia: 'Esto es una copia guardada en este móvil el {fecha} a las {hora}, sin las fotos. Se pondrá al día cuando vuelva la conexión.',
     // Un campo de la cabecera que no se guarda. Calcado de `noSeGuardo`: el mismo fallo, con las
     // mismas palabras. «las líneas» ahí sería falso: lo que no se guardó es una casilla.
@@ -2644,6 +2648,41 @@
     ].filter(function (d) { return d.valor !== null && d.valor !== undefined && String(d.valor).trim() !== ''; });
   }
 
+  /** El parte que se está enseñando en cada sitio: para saber qué ha cambiado tras una relectura. */
+  var LO_QUE_SE_VE = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var DONDE_SE_VE = [
+    ['.parte-horas', ['entrada', 'salida', 'desplazamientos', 'kilometros']],
+    ['[data-parte-bloque="mano_obra"]', 'mano_obra'],
+    ['[data-parte-bloque="materiales"]', 'materiales'],
+    ['[data-parte-datos-del-parte]', ['obra', 'referencia', 'tipo', 'tecnicos', 'notas']],
+  ];
+  /**
+   * SCRUM-307 · el primer bloque de la ficha, de arriba abajo, que dice algo distinto en `antes` y `ahora`. Lo
+   * que haya cambiado dentro de una línea plegada se abre. Si no se sabe qué fue, «Datos del parte».
+   */
+  function bloqueQueHaCambiado(contenedor, antes, ahora) {
+    var datos = contenedor.querySelector('[data-parte-datos-del-parte]');
+    if (!antes || !ahora) return datos;
+    var distinto = function (que) {
+      var de = function (p) {
+        if (Array.isArray(que)) return que.map(function (campo) { return p[campo] === undefined ? null : p[campo]; });
+        return (p.lineas || []).filter(function (l) { return l && l.bloque === que; })
+          .map(function (l) { return [l.unds, l.descripcion]; });
+      };
+      return JSON.stringify(de(antes)) !== JSON.stringify(de(ahora));
+    };
+    DONDE_SE_VE[3][1].forEach(function (campo) {
+      var casilla = distinto([campo]) && contenedor.querySelector(campo === 'tipo' ? 'input[name="parte-tipo"]' : '[data-parte-campo="' + campo + '"]');
+      var linea = casilla && casilla.closest ? casilla.closest('[data-parte-plegable]') : null;
+      if (linea) linea.setAttribute('open', '');
+    });
+    for (var i = 0; i < DONDE_SE_VE.length; i++) {
+      var bloque = distinto(DONDE_SE_VE[i][1]) ? contenedor.querySelector(DONDE_SE_VE[i][0]) : null;
+      if (bloque) return bloque;
+    }
+    return datos;
+  }
+
   /** SCRUM-1977 ② · firmado, el siguiente paso es VER el PDF firmado (botón de SCRUM-1952): se lleva el foco allí. */
   function llevarAlPdfFirmado(contenedor) {
     var boton = contenedor && contenedor.querySelector ? contenedor.querySelector('[data-parte-pdf]') : null;
@@ -2740,8 +2779,7 @@
           // Se cierra, detrás ya está el parte releído, y se dice que hay que firmar otra vez.
           if (codigo === 'parte_cambiado') {
             descartada = true;
-            var aviso = typeof o.avisar === 'function' ? o.avisar(TEXTOS.firmaRechazada) : null;
-            if (aviso && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'center' });
+            if (typeof o.avisarDeLoQueCambio === 'function') o.avisarDeLoQueCambio(parte);
             return r;
           }
           // SCRUM-1233e · el resto de rechazos dicen lo mismo que el albarán ante el mismo rechazo
@@ -3241,6 +3279,7 @@
     // `await` en medio), y se vuelve a poner más abajo, junto al cable de «Añadir línea».
     var porEscribir = filasPorEscribirDe(contenedor, parteId);
     if (!renderParte(contenedor, parte)) return pintarQueNoSePudoCargar(contenedor);
+    if (LO_QUE_SE_VE) LO_QUE_SE_VE.set(contenedor, parte);
     if (parte.copiaDe) pintarQueEsUnaCopia(contenedor, parte);
     atarSalidasAlTrabajo(contenedor, parte, o);
     atarHacerAlbaran(contenedor, parte); // SCRUM-1695
@@ -4114,10 +4153,10 @@
     // cliente — y eso, en un documento firmado, no se deshace.
     // SCRUM-890 · el aviso va DENTRO de la sección de firmas, junto al botón que se pulsó.
     // `.alert warning` y no `error`: no se ha roto nada, al parte le falta contenido.
-    var avisar = function (texto) {
+    var avisar = function (texto, arribaDe) {
       var seccion = contenedor.querySelector && contenedor.querySelector('[data-parte-firmas]');
       if (!seccion) return;
-      var previo = seccion.querySelector('[data-parte-firma-rechazada]');
+      var previo = seccion.querySelector('[data-parte-firma-rechazada]') || contenedor.querySelector('[data-parte-firma-rechazada]');
       if (previo && previo.remove) previo.remove();
       var aviso = document.createElement('div');
       aviso.className = 'alert warning';
@@ -4125,8 +4164,17 @@
       aviso.setAttribute('data-parte-firma-rechazada', '1');
       aviso.style.marginTop = '8px';
       aviso.textContent = texto;
-      seccion.appendChild(aviso);
+      if (arribaDe) arribaDe.insertBefore(aviso, arribaDe.firstChild);
+      else seccion.appendChild(aviso);
       return aviso;
+    };
+    // SCRUM-307 · la firma recién hecha no ha valido porque el parte cambió: el aviso va en lo que ha cambiado, y
+    // eso se trae a la vista. Junto al botón no servía: lo nuevo quedaba fuera de la pantalla.
+    var avisarDeLoQueCambio = function (loQueSeFirmaba) {
+      var bloque = bloqueQueHaCambiado(contenedor, loQueSeFirmaba, LO_QUE_SE_VE && LO_QUE_SE_VE.get(contenedor));
+      var aviso = avisar(TEXTOS.parteCambiadoAlFirmar, bloque);
+      var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (aviso && aviso.scrollIntoView) aviso.scrollIntoView({ block: 'start', behavior: quieto ? 'auto' : 'smooth' });
     };
     // ═══════════════════════════════════════════════════════════════════════════════════
     // SCRUM-1422 · LA FICHA ABIERTA SE ENTERA DE QUE SU FIRMA HA SUBIDO.
@@ -4306,6 +4354,7 @@
             hayCambioSinGuardar: hayCambioSinGuardar(),
             alFirmar: function () { return renderParteDetailView(contenedor, parteId, o); },
             avisar: avisar,
+            avisarDeLoQueCambio: avisarDeLoQueCambio,
             // SCRUM-1977 ② · cerrado el pad CON la firma, a «Descargar PDF» — después de lo de siempre.
             alCerrarElPad: function (cierre) {
               return Promise.resolve(alCerrarElPad(cierre)).then(function () {

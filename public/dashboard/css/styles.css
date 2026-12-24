@@ -1898,6 +1898,10 @@ html, body { overflow-x: clip; }
    del parte que encabeza sus líneas en el resumen. */
 .firma-pad__pregunta { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .firma-pad__falta { margin: 8px 0 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--muted); }
+/* S4 · SCRUM-307 · el aviso dentro de lo que ha cambiado: al traerlo a la vista no se queda bajo la cabecera. */
+[data-parte-firma-rechazada] { scroll-margin-top: 96px; }
+.parte-bloque > [data-parte-firma-rechazada], .parte-horas > [data-parte-firma-rechazada],
+.parte-datos-del-parte > [data-parte-firma-rechazada] { margin-bottom: 12px; }
 /* S4 · SCRUM-307 · en Trabajos sin cobertura, los partes que guarda este móvil. */
 .partes-de-este-movil { display: grid; gap: 8px; margin-top: 16px; }
 .partes-de-este-movil__parte {

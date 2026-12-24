@@ -382,7 +382,7 @@ Pruebas: `tests/scrum307t2-se-firma-lo-que-se-vio.test.mjs`, 15 casos y 13 mutac
 # 13 · SCRUM-307 · T3 · UN PARTE YA ABIERTO SE VUELVE A ABRIR SIN COBERTURA
 
 **Medido contra:** `origin/main` = `17a8e859a60cb0d8057cfb2d735310785ebf026c` · 2026-12-24T12:42:40Z
-**Rama:** `scrum-307t3-reabrir-sin-cobertura`, que sale de la de T2 · **Gate:** sin gate. Sin esquema ni dependencias. Un texto nuevo, pendiente de firma.
+**Rama:** `scrum-307t3-reabrir-sin-cobertura`, que sale de la de T2 · **Gate:** sin gate. Sin esquema ni dependencias. Un texto nuevo, firmado (SCRUM-1656 comentario 24906).
 **Skill UI:** cargada (`yaqu-premium-ui`). El aviso es la caja `.alert.info` que ya existe; la lista usa los colores y radios de siempre, con 44 px de toque.
 A9: sin fallo que generalice — el parte solo vivía en la pantalla; ahora hay una copia en el móvil, con dueño y con fecha.
 
@@ -398,8 +398,9 @@ Medido en Edge a 390 px, con la conexión cortada también para el service worke
 
 - **Dónde:** en su propia base del navegador, `yaqu-partes`. No se sube la versión de `yaqu`, que dejaría sin cola de firmas a una pestaña abierta (SCRUM-890). Nace ya con el almacén que usará T4.
 - **De quién:** cada copia es de un negocio, una persona y un rol. En otra cuenta no se ve, y se borra al entrar. Al cerrar sesión se borran todas, y una respuesta tardía no las vuelve a escribir.
-- **Qué se guarda:** una lista cerrada de campos. Ni importes, ni teléfono, ni trazos, ni fotos, ni datos de oficina, aunque el servidor los mande.
-- **Cuánto:** siete días y los veinte últimos.
+- **Qué se guarda:** una lista cerrada. Del cliente, el nombre. Del parte: número, fecha, obra, referencia, entrada, salida, desplazamientos, kilómetros, técnicos, tipo, notas, estado, qué hay que hacer, visita, los tramos de tiempo, si está firmado y el nombre de quien firmó. De cada línea: bloque, unidades y descripción. Ni importes, ni teléfono, ni correo, ni NIF, ni trazos, ni fotos, ni datos de oficina, aunque el servidor los mande. Lo que alguien escriba a mano en obra, notas o descripciones va dentro.
+- **Cuánto:** siete días y los veinte últimos. Lo caducado se borra al abrir YaQu, al volver la red o la pantalla, y al abrir un parte. Con YaQu cerrada no se borra nada: el navegador no nos despierta.
+- **Permiso:** el fundador, 24-dic-2026 13:37:02.165Z (uuid 889ce09e-392f-425b-a397-3dd8e50cd357), transmitido por el orquestador y apuntado en SCRUM-1656 comentario 24907: «sí, sube abrir el parte sin cobertura y pon el aviso nuevo en su prueba».
 - **Al día:** cada guardado que entra pasa a la copia con su huella nueva, solo si partía de la misma. Si no, la copia conserva la suya.
 - **Al volver la cobertura:** primero sube la cola de firmas y luego se relee. No se repinta con el pad abierto, mientras se escribe ni con una línea corregida sin guardar. Se reintenta al volver la red, al volver a la pantalla y cada 30 segundos.
 - **Si el servidor dice que ese parte ya no está o ya no es suyo,** la copia no se enseña y se borra.
@@ -407,4 +408,28 @@ Medido en Edge a 390 px, con la conexión cortada también para el service worke
 
 Lo que NO cubre: lo que se escribe sin cobertura no entra en la copia, así que recargar sin red lo pierde (T6). La ficha del Trabajo sigue sin abrirse sin red.
 
-Pruebas: `tests/scrum307t3-reabrir-sin-cobertura.test.mjs`, 13 casos y 20 mutaciones.
+Pruebas: `tests/scrum307t3-reabrir-sin-cobertura.test.mjs`, 14 casos y 21 mutaciones.
+
+---
+
+# 14 · SCRUM-307 · T3b · LA FIRMA RECIÉN HECHA QUE NO VALE: QUÉ SE DICE Y DÓNDE
+
+**Medido contra:** `origin/main` = `17a8e859a60cb0d8057cfb2d735310785ebf026c` · 2026-12-24T13:17:16Z
+**Rama:** `scrum-307t3-reabrir-sin-cobertura`, en commit aparte · **Gate:** sin gate. Un texto nuevo, firmado (SCRUM-1656 comentario 24901).
+**Skill UI:** cargada (`yaqu-premium-ui`). La misma caja `.alert.warning` de siempre, en otro sitio.
+A9: sin fallo que generalice — un texto escrito para la cola se reutilizó donde no había cola.
+
+Lo vio la QA de T2 en yaqu.app.
+
+| La oficina cambia el parte con el pad abierto | Antes | Ahora |
+| --- | --- | --- |
+| Qué se dice | «La firma que quedó pendiente…», sin que hubiera ninguna | «El parte ha cambiado mientras se firmaba. Revísalo y vuelve a firmar.» |
+| Dónde | junto al botón de firmar; lo nuevo, fuera de la vista | dentro del bloque que ha cambiado, que se trae a la vista |
+
+- **El bloque** es el primero de la ficha que dice algo distinto: horas, mano de obra, materiales o datos. Lo que esté plegado se abre. Si no se sabe qué fue, «Datos del parte».
+- **Sin animación** para quien la ha quitado en su sistema.
+- **La firma que sí esperaba cobertura** conserva su texto (SCRUM-890) y su sitio.
+
+Medido en Edge a 390 y a 1280 px, con la firma del técnico y la oficina cambiando líneas, y con la del cliente y una nota.
+
+Pruebas: `tests/scrum307t3b-rechazo-recien-firmado.test.mjs`, 4 casos y 6 mutaciones. En la de T2, el caso «rechazada con red» exige ahora el texto nuevo, en su propio commit y con el permiso citado en §13.

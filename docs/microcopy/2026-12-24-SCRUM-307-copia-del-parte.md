@@ -1,6 +1,6 @@
 # El parte sin cobertura: lo que se ve es una copia de este móvil
 
-**PENDIENTE DE FIRMA.** Propuesto el 2026-12-24 (SCRUM-307, T3).
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-24 — SCRUM-1656 comentario 24906.
 
 Se pinta arriba de la ficha del parte (`public/dashboard/js/parteDetailView.js`) cuando no se llega a YaQu, sin red o porque
 no contesta, y ese parte ya se había abierto antes en el móvil. Desaparece solo en cuanto se relee del servidor.

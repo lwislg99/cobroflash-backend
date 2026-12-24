@@ -41,6 +41,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'la copia de una cuenta no se ve en otra' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: ' && Math.abs(ahora - c.guardadaEn) < COPIA_CADUCA_MS', a: '',
     cae: 'caducan y tienen tope' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'window.leerCopiasDePartes().catch(() => {});', a: '{}',
+    cae: 'se van al abrir YaQu' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: 'for (const sobra of quedan.splice(COPIAS_COMO_MUCHO)) almacen.delete(sobra.clave);', a: '',
     cae: 'caducan y tienen tope' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: 'respuesta.huellaDeAntes !== copia.parte.huella) return null;', a: 'false) return null;',
@@ -237,6 +239,27 @@ test('SCRUM-307 T3 · caducan y tienen tope: a los 7 días fuera, y no más de 2
   });
   bd.close();
   assert.equal((await f.copias()).length, 5);
+});
+
+/** Lo que hay de verdad en el disco: `copias()` ya borra lo caducado al leer. */
+async function enElDisco(f, cambiar) {
+  const bd = await f.b.ctx.abrirAlmacen('yaqu-partes', 1);
+  const todas = await new Promise((r) => {
+    const tx = bd.transaction('copias', 'readwrite'); const a = tx.objectStore('copias'); let hay;
+    a.getAll().onsuccess = (e) => { hay = e.target.result; if (cambiar) hay.forEach((c) => a.put(cambiar(c))); };
+    tx.oncomplete = () => r(hay);
+  });
+  bd.close();
+  return todas.length;
+}
+
+test('SCRUM-307 T3 · 🔴 las copias caducadas se van al abrir YaQu, aunque no se abra ningún parte', async () => {
+  const f = await movil(); await f.abrir();
+  await enElDisco(f, (c) => ({ ...c, guardadaEn: Date.now() - 8 * 864e5 }));
+  const otroDia = await movil(f.disco);
+  assert.equal(await enElDisco(otroDia), 1, '🔴 SUELO: no hay copia caducada que borrar');
+  await otroDia.b.ctx.drenarAlAbrir(); await pausa(100);
+  assert.equal(await enElDisco(otroDia), 0);
 });
 
 test('SCRUM-307 T3 · en una copia de ayer, el tramo que sigue corriendo es de otro día y «Parar» pide la hora', async () => {
