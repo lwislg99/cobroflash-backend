@@ -34,8 +34,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // El servicio la rechaza, pero la ruta lo cuenta como un 200 «no enviado».
     fichero: 'src/modules/system/app/routes/invoicesAdmin.routes.ts',
-    de: "if (r.reason === 'invoice_annulled') {",
-    a: "if (r.reason === 'zz-nunca') {",
+    de: "if (r.reason === 'invoice_annulled' || r.reason === 'invoice_rectified') {",
+    a: "if (r.reason === 'zz-nunca' || r.reason === 'invoice_rectified') {",
     cae: 'SCRUM-2190 · resend-whatsapp con una anulada',
   },
   {

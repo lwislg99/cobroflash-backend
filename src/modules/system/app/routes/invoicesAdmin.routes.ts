@@ -803,7 +803,7 @@ router.post('/:id/resend-whatsapp', requireRole('admin'), async (req, res) => {
         return res.status(404).json({ ok: false, error: r.reason, message: 'Factura no encontrada.' });
       }
       // SCRUM-2190: precondición, no un envío que no salió. El mismo 409 que da `send-reminder`.
-      if (r.reason === 'invoice_annulled') {
+      if (r.reason === 'invoice_annulled' || r.reason === 'invoice_rectified') {
         return res.status(409).json({ ok: false, error: r.reason });
       }
       if (r.reason === 'customer_missing_phone' || r.reason === 'invalid_phone_format') {

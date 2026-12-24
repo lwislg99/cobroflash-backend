@@ -111,3 +111,35 @@ simula en el navegador o vale por las pruebas.
 | R1 parcial, de otro negocio o sin pagar: como antes | el mismo y `tests/scrum2190c-la-r1-no-resta-lo-no-cobrado.test.mjs` |
 | La R1 no resta de lo cobrado mientras su original siga sin cobrar | el segundo |
 | Reenviar por WhatsApp y página de pago de una rectificada | NO HECHO aquí → SCRUM-2190d |
+
+## SCRUM-2190d — Una rectificada por el importe entero no se reenvía ni se paga
+
+**Puesto:** S1 · **Rama:** `scrum-2190d-rectificada-no-se-paga` · 24-dic-2026
+**Medido contra:** `origin/main` = `30528cce9724cdf48442ffbec9b6276f0ecb4f75` · 2026-12-24T04:44:31Z
+A9: sin fallo que generalice — faltaban por preguntar dos puertas de las que 2190c ya declaró pendientes.
+Mutaciones: catálogo → `tests/scrum2190d-rectificada-entera-no-se-paga.test.mjs`
+
+Mismo camino y mismos textos que la anulada. «Entera» es lo que ya decidió 2190c (`rectificadaEntera.ts`).
+
+| Original sin cobrar | Antes | Con R1 entera | Con R1 parcial |
+|---|---|---|---|
+| Reenviar por WhatsApp | creaba el cobro y lo mandaba | 409 `invoice_rectified`, sin cobro ni WhatsApp | como antes |
+| `/pay/invoice`, `/pay/card`, `/pay/bank`, `/pay/bizum`, `/pay/mp` y `/recibo` pendiente | dejaban pagar | el 404 de la anulada | como antes |
+| «Pagar» en el bot | la ofrecía | no la ofrece (comparte la pregunta; `whatsappBot` sin tocar) | como antes |
+
+**La R1 copia el presupuesto de su original y nace pagada y sin cobro**, así que mantenía vivo el pago: no cuenta como
+viva. Tampoco cierra nada ella sola: si la rectificada se cobraba por otro cobro del mismo presupuesto, éste se sigue
+pagando. Una original ya cobrada se reenvía como siempre.
+
+**Lo que no cambia:** enviarla por correo sigue mandando el documento, igual que con una anulada. Un pago que ya llegó
+no se esconde. No se toca ni el código que emite ni el que anula.
+
+Doce pruebas de otras tareas tenían un doble de la base sin `findMany`: se les añade, sin cambiar lo que exigen. El del bot (2191b) aprende la pregunta nueva.
+
+| Aceptación | Dónde se ve |
+|---|---|
+| Con R1 entera no se reenvía pidiendo el pago | `tests/scrum2190d-rectificada-entera-no-se-paga.test.mjs` |
+| Su página no deja pagar, por ninguna de las seis puertas | `tests/scrum2191-anulada-no-se-paga.test.mjs` |
+| Parcial, de otro negocio, cobrada o con otra factura viva: como antes | el primero |
+| Pruebas que fallan antes del arreglo | 9 de 24 en rojo |
+| Comprobado en yaqu.app | NO HECHO → en +qa no hay R1 y no se emite para probar |
