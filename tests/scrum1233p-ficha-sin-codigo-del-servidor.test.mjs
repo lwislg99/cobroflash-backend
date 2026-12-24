@@ -12,16 +12,15 @@ import { fileURLToPath } from 'node:url';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FICHA = 'public/dashboard/js/quotesDetailView.js';
 const CODIGO = 'codigo_interno_de_prueba';
 const FRASE = 'Frase del servidor para una persona.';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: FICHA, de: "('No se pudo enviar: ' + mensajeParaPersona({ data }, 'desconocido'))", a: "('No se pudo enviar: ' + (data.error || 'desconocido'))",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "('No se pudo enviar: ' + mensajeParaPersona({ data }, 'desconocido'))", a: "('No se pudo enviar: ' + (data.error || 'desconocido'))",
     cae: 'SCRUM-1233p · 🔴 un fallo sin frase no enseña el código del servidor' },
-  { fichero: FICHA, de: "'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'desconocido')", a: "'Error marcando como pagada: ' + (data.message || data.error || 'desconocido')",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'desconocido')", a: "'Error marcando como pagada: ' + (data.message || data.error || 'desconocido')",
     cae: 'SCRUM-1233p · 🔴 un fallo sin frase no enseña el código del servidor' },
-  { fichero: FICHA, de: "'rechazar'}: ` + mensajeParaPersona({ data }, 'desconocido')", a: "'rechazar'}: ` + (data.error || 'desconocido')",
+  { fichero: 'public/dashboard/js/quotesDetailView.js', de: "'rechazar'}: ` + mensajeParaPersona({ data }, 'desconocido')", a: "'rechazar'}: ` + (data.error || 'desconocido')",
     cae: 'SCRUM-1233p · 🔴 un fallo sin frase no enseña el código del servidor' },
 ];
 

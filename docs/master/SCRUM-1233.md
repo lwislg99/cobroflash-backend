@@ -598,6 +598,9 @@ Mutaciones: catálogo → `tests/scrum1233p-ficha-sin-codigo-del-servidor.test.m
 texto nuevo.** Las frases propias de WhatsApp (sin teléfono, formato, pendiente de aprobar) siguen igual, y las peticiones
 son las mismas. Si algún día el servidor manda frase al enviar o al decidir, ahora se lee; antes se perdía.
 
+**Ancla movida.** El mutante de `scrum1832` que pierde la frase del servidor busca ahora el texto nuevo; se ha corrido y sigue
+tumbando «la fecha rechazada». Lo que exige esa prueba no cambia.
+
 **Lo que queda, sin tocar.** «Error generando factura: …» también cae en `data.error` cuando no hay frase. No estaba en el encargo.
 
 | aceptación | dónde se ve |
