@@ -8,7 +8,7 @@
 
 ## Dónde se pinta
 
-- `public/dashboard/js/quotesDetailView.js`, `TEXTO_REDONDEO_DE_FACTURAS`: ficha del presupuesto, debajo de la lista de
+- `public/dashboard/js/quotesDetailView.js`: ficha del presupuesto, debajo de la lista de
   Facturas. Solo la ve el profesional.
 
 Sale con todas las facturas del plan hechas y una diferencia de 1 o 2 céntimos. Con 0, o con 3 o más, no sale.

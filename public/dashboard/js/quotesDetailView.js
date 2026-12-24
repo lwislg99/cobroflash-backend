@@ -1424,7 +1424,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   if (soloDifierenPorRedondeo(quote)) {
     const notaRedondeo = document.createElement('div');
     notaRedondeo.style.cssText = 'font-size:13px;color:var(--muted);margin-top:6px';
-    notaRedondeo.textContent = TEXTO_REDONDEO_DE_FACTURAS;
+    // En línea para que el censo de SCRUM-601 lo lea. APROBADO por el orquestador por delegación, 24-dic-2026 (SCRUM-1451 c.24765).
+    notaRedondeo.textContent = 'Las facturas pueden sumar 1 o 2 céntimos más o menos que el presupuesto, porque cada una se redondea por separado.';
     invSec.appendChild(notaRedondeo);
   }
 
@@ -1695,10 +1696,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   }
 }
 
-// SCRUM-1451 · APROBADO por el orquestador por delegación, 24-dic-2026 (SCRUM-1451 c.24765).
-const TEXTO_REDONDEO_DE_FACTURAS = 'Las facturas pueden sumar 1 o 2 céntimos más o menos que el presupuesto, porque cada una se redondea por separado.';
-
-/** ¿Están hechas todas las facturas del plan y juntas se separan del presupuesto 1 o 2 céntimos? Con 3 o más ya no es redondeo. */
+/** SCRUM-1451 · ¿Están hechas todas las facturas del plan y juntas se separan del presupuesto 1 o 2 céntimos? Con 3 o más ya no es redondeo. */
 function soloDifierenPorRedondeo(quote) {
   const plan = Array.isArray(quote.billingPlan) ? quote.billingPlan : [];
   const facturas = Array.isArray(quote.invoices) ? quote.invoices : [];
