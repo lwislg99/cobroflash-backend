@@ -8582,3 +8582,17 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .modal-overlay .modal.plant-modal { max-width: 380px; }
 .plant-guardar { width: 100%; margin-top: 4px; }
 /* fin SCRUM-1637p · templatesView */
+
+/* SCRUM-1637p · Presupuesto: tramos, buscador de conceptos y las hojas de plantillas: lo que `quotesView.js` llevaba en `style="…"`, con los mismos valores. */
+.pq-tramos-titulo { font-size: 13px; font-weight: 700; color: var(--ink); }
+.pq-buscador-nota { padding: 10px; font-size: 13px; color: #6b756f; }
+.modal-overlay .modal.pq-modal-usar { max-width: 480px; }
+.modal-overlay .modal.pq-modal-guardar { max-width: 400px; }
+.pq-entradilla { font-size: 13px; color: var(--neutral-500); margin: 0 0 12px; }
+.pq-plantillas { display: flex; flex-direction: column; gap: 8px; }
+.pq-plantilla-nombre { color: var(--neutral-900); }
+.pq-plantilla-detalle { display: block; font-size: 12px; color: var(--neutral-400); margin-top: 2px; }
+.pq-plantilla-usar { font-size: 12px; color: var(--green-600); font-weight: 600; }
+.pq-cuenta { font-size: 12px; color: var(--neutral-400); margin: 4px 0 0; }
+.pq-guardar { width: 100%; margin-top: 4px; }
+/* fin SCRUM-1637p · quotesView */
