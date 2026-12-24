@@ -300,7 +300,15 @@ test('SCRUM-702 · CONTROL NEGATIVO: por encima del suelo y sin mudos, no dice n
 //     saltar, con motivo, sus 5 casos de extremo a extremo con `X:\…` sin comillas, la forma MSYS y
 //     una junction DE VERDAD: junction, letra de unidad y PowerShell sólo existen en win32. Su grupo
 //     determinista inyecta `plataforma: 'win32'` y una sonda falsa, y corre igual en cualquier host.
-const TOPE_LEEN_EL_ENTORNO = 25;
+// SCRUM-2082 (24-dic-2026, S5) · 25 → 26, autorizado por el fundador en la ventana del orquestador el
+// 24-dic-2026 a las 03:04:21Z (transcripción ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl, uuid
+// d12fb58e-d4a7-4c09-bb0b-165d91d95dd1): «sube el 2082 y cambia esa prueba a 26».
+//   · `scripts/_sql-despliegue.mjs` lee `process.platform` como valor por defecto de
+//     `dentroDeRailway(env, plataforma)`: con `railway run` en un Windows o un Mac, el guion que aplica
+//     el SQL de producción no se cree dentro de Railway y sale 2 sin conectar. No condiciona ninguna
+//     aserción: `tests/scrum2005b-sql-al-desplegar.test.mjs` inyecta win32, darwin y linux, y mide lo
+//     mismo en cualquier host.
+const TOPE_LEEN_EL_ENTORNO = 26;
 
 /**
  * 🔴 PARTIDAS A PROPÓSITO, para que el censo NO SE CACE A SÍ MISMO. Escritas enteras, este
