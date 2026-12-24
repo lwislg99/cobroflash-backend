@@ -905,7 +905,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   page.appendChild(cuerpo);
   const body = document.createElement('div');
   cuerpo.appendChild(body);
-  body.innerHTML = '<div class="detail-section"><p style="color:var(--muted);font-size:13px;margin:0">Cargando trabajo…</p></div>';
+  body.innerHTML = '<div class="detail-section"><p class="trabf-cargando">Cargando trabajo…</p></div>';
 
   let job;
   try {
@@ -1974,9 +1974,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     card.type = 'button';
     card.setAttribute('aria-pressed', String(c.value === tipoActual));
     card.innerHTML =
-      `<div style="font-size:20px;line-height:1">${c.icon}</div>` +
-      `<div style="font-weight:700;color:var(--ink);font-size:14px;margin-top:6px">${esc(c.title)}</div>` +
-      `<div style="color:var(--muted);font-size:12px;margin-top:2px">${esc(c.desc)}</div>`;
+      `<div class="trabf-tipo-icono">${c.icon}</div>` +
+      `<div class="trabf-tipo-titulo">${esc(c.title)}</div>` +
+      `<div class="trabf-tipo-detalle">${esc(c.desc)}</div>`;
     card.addEventListener('click', async () => {
       if (c.value === tipoActual) { tipoCollapse(); return; } // re-elegir el mismo = solo cerrar
       const prev = tipoActual;
@@ -2605,10 +2605,10 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     const card = document.createElement('div');
     card.style.cssText = 'background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px;box-shadow:0 18px 40px -16px rgba(16,24,40,.3)';
     card.innerHTML =
-      `<h3 style="margin:0 0 6px;font-size:17px;color:var(--ink)">Consolidar en factura</h3>` +
-      `<p style="margin:0 0 4px;font-size:14px;color:var(--body,#3f4a45)">Has seleccionado ${sel.length} ${sel.length === 1 ? 'parte' : 'partes'} de ${nF} ${nF === 1 ? 'mes' : 'meses distintos'}.</p>` +
-      `<p style="margin:0 0 12px;font-size:13px;color:var(--muted)">La ley solo permite agrupar partes del mismo mes en una factura, así que se crearán <strong>${nF} factura${nF > 1 ? 's' : ''}</strong>:</p>` +
-      `<ul style="margin:0 0 16px;padding-left:18px;font-size:14px;color:var(--ink)">` +
+      `<h3 class="trabf-consolidar-titulo">Consolidar en factura</h3>` +
+      `<p class="trabf-consolidar-cuenta">Has seleccionado ${sel.length} ${sel.length === 1 ? 'parte' : 'partes'} de ${nF} ${nF === 1 ? 'mes' : 'meses distintos'}.</p>` +
+      `<p class="trabf-consolidar-porque">La ley solo permite agrupar partes del mismo mes en una factura, así que se crearán <strong>${nF} factura${nF > 1 ? 's' : ''}</strong>:</p>` +
+      `<ul class="trabf-consolidar-lista">` +
       grupos.map((g) => `<li><strong>${esc(g.label)}</strong> — ${g.count} ${g.count === 1 ? 'parte' : 'partes'} · ${esc(fmtMoneyEs(g.total, cur))}</li>`).join('') +
       `</ul>`;
     const btnRow = document.createElement('div');
@@ -3949,18 +3949,18 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
       const overlay = document.createElement('div');
       overlay.className = 'modal-overlay';
       overlay.innerHTML = `
-        <div class="modal" style="max-width:520px" role="dialog" aria-modal="true" aria-labelledby="voz-t">
+        <div class="modal trabf-voz" role="dialog" aria-modal="true" aria-labelledby="voz-t">
           <div class="modal-body">
-            <p style="font-size:13px;color:var(--muted);margin:0 0 10px">
+            <p class="trabf-voz-entradilla">
               Cuenta lo que has hecho, como se lo contarías a un compañero. Luego lo repasas.
             </p>
-            <textarea id="voz-txt" rows="4" class="input" style="width:100%;resize:vertical"
+            <textarea id="voz-txt" rows="4" class="input trabf-voz-texto"
               placeholder="Ej: he cambiado dos grifos monomando y he estado tres horas"></textarea>
-            <button class="btn-primary" id="voz-gen" style="width:100%;margin-top:10px;min-height:44px">
+            <button class="btn-primary trabf-voz-generar" id="voz-gen">
               Convertir en líneas
             </button>
-            <div class="alert" id="voz-err" style="display:none;margin-top:10px"></div>
-            <div id="voz-res" style="margin-top:12px"></div>
+            <div class="alert trabf-voz-error" id="voz-err"></div>
+            <div id="voz-res" class="trabf-voz-propuesta"></div>
           </div>
         </div>`;
       // SCRUM-446: la cabecera sale del constructor compartido.
@@ -4035,8 +4035,8 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
           // enseñar un precio que luego no se guarda sería peor que no enseñarlo.
           const detalle = `${l.cantidad} ${l.unidad}`
             + (modo === 'VALORADO' && l.precioUnitario != null && !esTecnico ? ` · ${l.precioUnitario} €/ud` : '');
-          txt.innerHTML = `<div style="font-weight:600;color:var(--ink)">${escVoz(l.concepto)}</div>`
-            + `<div style="color:var(--muted);font-size:13px">${escVoz(detalle)}</div>`;
+          txt.innerHTML = `<div class="trabf-voz-concepto">${escVoz(l.concepto)}</div>`
+            + `<div class="trabf-voz-detalle">${escVoz(detalle)}</div>`;
 
           // ── SCRUM-772 · QUE EL RECHAZO DEL IVA SE VEA ─────────────────────────────────────
           //
@@ -4477,8 +4477,8 @@ function openFacturarParcialSheet(alb, ctx) {
     const izq = document.createElement('div');
     izq.style.cssText = 'min-width:0;flex:1';
     izq.innerHTML =
-      `<div style="font-weight:600">${esc(p.concepto || 'Sin concepto')}</div>` +
-      `<div style="font-size:12px;color:var(--muted)">Servido ${p.servida}${p.unidad ? ' ' + esc(p.unidad) : ''}` +
+      `<div class="trabf-entregado-concepto">${esc(p.concepto || 'Sin concepto')}</div>` +
+      `<div class="trabf-entregado-cuenta">Servido ${p.servida}${p.unidad ? ' ' + esc(p.unidad) : ''}` +
       (p.facturada > 0 ? ` · ya facturado ${p.facturada}` : '') +
       ` · queda <strong>${p.pendiente}</strong></div>`;
     const inp = document.createElement('input');

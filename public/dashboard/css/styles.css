@@ -8622,3 +8622,24 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .revi-lista { list-style: none; margin: 0; padding: 0; }
 .revi-crear { margin-top: 8px; font-size: 13px; }
 /* fin SCRUM-1637p · quoteRevisiones */
+
+/* SCRUM-1637q · Ficha del Trabajo: tipo, consolidar, dictado y facturar lo entregado: lo que `jobDetailView.js` llevaba en `style="…"`, con los mismos valores. */
+.trabf-cargando { color: var(--muted); font-size: 13px; margin: 0; }
+.trabf-tipo-icono { font-size: 20px; line-height: 1; }
+.trabf-tipo-titulo { font-weight: 700; color: var(--ink); font-size: 14px; margin-top: 6px; }
+.trabf-tipo-detalle { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.trabf-consolidar-titulo { margin: 0 0 6px; font-size: 17px; color: var(--ink); }
+.trabf-consolidar-cuenta { margin: 0 0 4px; font-size: 14px; color: var(--body,#3f4a45); }
+.trabf-consolidar-porque { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.trabf-consolidar-lista { margin: 0 0 16px; padding-left: 18px; font-size: 14px; color: var(--ink); }
+.modal-overlay .modal.trabf-voz { max-width: 520px; }
+.trabf-voz-entradilla { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+.trabf-voz-texto { width: 100%; resize: vertical; }
+.trabf-voz-generar { width: 100%; margin-top: 10px; min-height: 44px; }
+.trabf-voz-error { margin-top: 10px; }
+.trabf-voz-propuesta { margin-top: 12px; }
+.trabf-voz-concepto { font-weight: 600; color: var(--ink); }
+.trabf-voz-detalle { color: var(--muted); font-size: 13px; }
+.trabf-entregado-concepto { font-weight: 600; }
+.trabf-entregado-cuenta { font-size: 12px; color: var(--muted); }
+/* fin SCRUM-1637q · jobDetailView */
