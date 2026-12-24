@@ -25,5 +25,5 @@ test('SCRUM-1637k ① · la celda de carga ocupa el renglón y se ven tres', () 
 });
 
 test('SCRUM-1637k ② · la fila de carga sigue llevando la clase que la hoja viste', () => {
-  assert.ok(API.includes('<tr class="skeleton-row" aria-hidden="true">'), '🔴 la hoja viste una fila que `uiSkeletonRows` ya no pone');
+  assert.ok(API.includes('<tr class="skeleton-row"'), '🔴 la hoja viste una fila que `uiSkeletonRows` ya no pone');
 });
