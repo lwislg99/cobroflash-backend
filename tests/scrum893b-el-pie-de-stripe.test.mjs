@@ -46,7 +46,7 @@ async function pagina(m, cobro = {}) {
   delete require_.cache[R_INVOICE];
   require_.cache[R_PRISMA] = {
     id: R_PRISMA, filename: R_PRISMA, loaded: true,
-    exports: { prisma: { charge: { findUnique: async () => ch }, invoice: { findFirst: async () => null }, quote: { findFirst: async () => null } } }, // SCRUM-2191: el presupuesto del cobro
+    exports: { prisma: { charge: { findUnique: async () => ch }, invoice: { findMany: async () => [], findFirst: async () => null }, quote: { findFirst: async () => null } } }, // SCRUM-2191: el presupuesto del cobro; 2190d: sin rectificativas
   };
   const app = require_('express')();
   app.use('/pay', require_(R_INVOICE).default);

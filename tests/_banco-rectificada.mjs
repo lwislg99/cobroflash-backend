@@ -17,6 +17,8 @@ export const MODULOS = {
   avisos: `${D}billing/domain/invoiceReminder.service.js`,
   facturas: `${D}system/app/routes/invoicesAdmin.routes.js`,
   clientes: `${D}system/app/routes/customersAdmin.routes.js`,
+  cobroMuerto: `${D}billing/domain/cobroDeFacturaAnulada.js`, // SCRUM-2190d
+  reenvio: `${D}billing/domain/invoiceWhatsApp.service.js`, // SCRUM-2190d
 };
 const DIA = 86_400_000;
 
@@ -52,8 +54,11 @@ export function casaFactura(f, where, todas) {
   });
 }
 
-/** Pone estas facturas en la base. `reservas` acumula los candados de recordatorio que se pongan. */
-export function conFacturas(facturas, { alLeerElLote = () => {} } = {}) {
+/**
+ * Pone estas facturas en la base. `reservas` acumula los candados de recordatorio que se pongan.
+ * `ademas`: respuestas de otras tablas que ese caso necesite (`'quote.findFirst'`?).
+ */
+export function conFacturas(facturas, { alLeerElLote = () => {}, ademas = {} } = {}) {
   const reservas = [];
   const buscar = (where) => facturas.filter((f) => casaFactura(f, where, facturas));
   const suma = (fs) => ({ _sum: { total: fs.length ? fs.reduce((s, f) => s + Number(f.total), 0) : null }, _count: { id: fs.length, _all: fs.length } });
@@ -98,6 +103,7 @@ export function conFacturas(facturas, { alLeerElLote = () => {} } = {}) {
       }
       return { count: fs.length };
     },
+    ...ademas,
   }, Object.values(MODULOS));
   return { reservas };
 }
