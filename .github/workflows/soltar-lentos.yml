@@ -1,0 +1,86 @@
+name: Soltar los lentos de un PR cerrado
+
+# SCRUM-2069f · Las pruebas lentas de un PR ya cerrado siguen ocupando máquina y turno en su carril: el
+# 23-dic-2026 fueron 4.798 minutos, el 19 % de todo el CI. Al cerrarse el PR, esto cancela su run de CI.
+#
+# 🔴 LO QUE NO TOCA: main, otra rama, otro PR, otro commit, ni un run con un obligatorio sin terminar.
+#    Lo que no se deja leer tampoco se cancela: se dice, y el job sale en rojo.
+# 🔴 Sin checkout y sin acciones de fuera: aquí no corre código del PR. Sus datos entran por `env`.
+#
+# VUELTA ATRÁS: si main pasa más de 6 h sin una pasada lenta entera, se apaga:
+#    gh workflow disable soltar-lentos.yml
+# Lo avisa el «Vigía de PR atascados». Medida y motivo, en `docs/master/SCRUM-2069.md`.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  soltar:
+    # Desde un fork el permiso llega recortado a lectura: no podría cancelar nada.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cancelar el run de CI de este PR, si sus obligatorios ya terminaron
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMERO: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RAMA: ${{ github.event.pull_request.head.ref }}
+        run: |
+          node <<'GUION'
+          const fs = require('fs');
+          const { GH_TOKEN, REPO, NUMERO, SHA, RAMA, GITHUB_API_URL, GITHUB_STEP_SUMMARY } = process.env;
+          const OBLIGATORIOS = ['build + tests (con banco desechable)', 'guards de navegador (fuera de la tanda)'];
+          const decir = (t) => { console.log(t); fs.appendFileSync(GITHUB_STEP_SUMMARY, '- ' + t + '\n'); };
+          const pedir = (ruta, method = 'GET') => fetch(`${GITHUB_API_URL}/repos/${REPO}/${ruta}`, { method,
+            headers: { authorization: 'Bearer ' + GH_TOKEN, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30000) });
+          // Una lista a medias no es una lista: si faltan filas, no se sabe qué hay en ellas.
+          const lista = async (ruta, clave) => {
+            const r = await pedir(ruta);
+            if (!r.ok) throw new Error('GitHub contestó ' + r.status);
+            const d = await r.json(); const l = d[clave];
+            if (!Array.isArray(l) || d.total_count > l.length) throw new Error('la lista de ' + clave + ' no llegó entera');
+            return l;
+          };
+          const ajeno = (r) => {
+            if (r.event !== 'pull_request') return 'no es de un PR';
+            if (r.head_branch !== RAMA || r.head_branch === 'main') return 'es de otra rama';
+            if (r.head_sha !== SHA) return 'es de otro commit';
+            if (!String(r.path).startsWith('.github/workflows/ci.yml')) return 'es de otro workflow';
+            if ((r.pull_requests || []).some((p) => String(p.number) !== NUMERO)) return 'también es de otro PR';
+            return null;
+          };
+          const sinTerminar = (jobs) => OBLIGATORIOS.filter((n) => {
+            const v = jobs.filter((j) => j.name === n);
+            return !v.length || v.some((j) => j.status !== 'completed');
+          });
+          (async () => {
+            let runs;
+            try { runs = await lista(`actions/workflows/ci.yml/runs?event=pull_request&head_sha=${SHA}&per_page=100`, 'workflow_runs'); }
+            catch (e) { decir(`🔴 NO PUDE LEER los runs del PR #${NUMERO}: no cancelo nada (${e.message}).`); process.exitCode = 1; return; }
+            const vivos = runs.filter((r) => r.status !== 'completed');
+            if (!vivos.length) return decir(`Nada que soltar: el PR #${NUMERO} no tiene runs de CI vivos (${runs.length} leídos).`);
+            for (const r of vivos) {
+              const motivo = ajeno(r);
+              if (motivo) { decir(`NO SE TOCA · run ${r.id}: ${motivo}.`); continue; }
+              let jobs;
+              try { jobs = await lista(`actions/runs/${r.id}/jobs?per_page=100`, 'jobs'); }
+              catch (e) { decir(`🔴 NO PUDE LEER los trabajos del run ${r.id}: no lo cancelo (${e.message}).`); process.exitCode = 1; continue; }
+              const faltan = sinTerminar(jobs);
+              if (faltan.length) { decir(`NO SE TOCA · run ${r.id}: obligatorio sin terminar (${faltan.join(' · ')}).`); continue; }
+              const abiertos = jobs.filter((j) => j.status !== 'completed');
+              const enMarcha = abiertos.filter((j) => j.runner_id > 0 && j.started_at);
+              const min = Math.round(enMarcha.reduce((s, j) => s + (Date.now() - Date.parse(j.started_at)) / 6e4, 0));
+              const c = await pedir(`actions/runs/${r.id}/cancel`, 'POST').catch((e) => ({ status: e.message }));
+              if (c.status !== 202) { decir(`🔴 NO SE PUDO CANCELAR el run ${r.id} (${c.status}).`); process.exitCode = 1; continue; }
+              decir(`CANCELADO · PR #${NUMERO} · run ${r.id} · en marcha: ${enMarcha.length} (llevaban ${min} min) · sin empezar: ${abiertos.length - enMarcha.length} · ${abiertos.map((j) => j.name).join(' · ')}`);
+            }
+          })();
+          GUION
