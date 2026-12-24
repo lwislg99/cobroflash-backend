@@ -29,28 +29,21 @@
 // la cita en su misma línea (SCRUM-1428c) y `colTrazas` y `sinTrazas`, en el comentario de encima.
 // `colIsp` y `valorIsp` los firmó Javier el 12-nov-2026 (SCRUM-1051 c.21750). `menu` no tiene
 // aprobación (se retiró el 19-ago, registro :414) y `cargando` es la cadena común del panel
-// (SCRUM-1428 c.18325). Los que esperan al asesor salen con `[PENDIENTE microcopy oficial]`
-// DELANTE del texto, no en vez de él: con el marcador solo, «no tienes facturas» y «el libro no
-// cuadra» dirían LO MISMO, y son justo los dos mensajes que esta pantalla existe para no
-// confundir. El guard (`tests/scrum296-pantalla-libro.test.mjs`) compara ranura a ranura contra
+// (SCRUM-1428 c.18325). «No tienes facturas» y «se han revisado y no ha salido ninguna» son los dos
+// mensajes que esta pantalla existe para no confundir. El guard (`tests/scrum296-pantalla-libro.test.mjs`) compara ranura a ranura contra
 // estas constantes, así que el día que se aprueben los textos sigue verde sin tocarlo — patrón de
 // SCRUM-263/303.
 //
-// SCRUM-1041 (22-sep-2026): los 5 avisos de abajo SIGUEN con marcador a propósito. No son
-// microcopy de producto — `docs/legal/PREGUNTAS_ASESOR.md` §21 los separó el 19-ago-2026 de los
-// 16 que sí se aprobaron, porque afirman algo sobre la INTEGRIDAD del libro (dictamen fiscal, no
-// texto de pantalla) y esperan al asesor, no al orquestador. Ver docs/master/SCRUM-1041.md.
+// SCRUM-1041 (24-dic-2026): los 5 avisos de excepción dicen SOLO el hecho, sin consejo, y ya no
+// llevan marcador (autorizado por el fundador). El fondo —aconsejar algo, bloquear la descarga o
+// decir el importe que queda fuera— sigue siendo del asesor: `docs/legal/PREGUNTAS_ASESOR.md` §21.
 (function () {
-  const MARCADOR = '[PENDIENTE microcopy oficial]';
-
   // SCRUM-406 · el ÚNICO contacto del producto. No es microcopy: es el destino, el mismo que ya
   // usan las páginas legales y la guía de inicio. ⚠️ Está escrito a mano en 6 sitios (privacidad ×3,
   // términos, tutorial.js y aquí): el día que cambie hay que cambiarlo en todos, y el que se olvide
   // deja un canal muerto sin que nadie se entere. Unificarlo es hallazgo aparte, no se hace aquí.
   // SCRUM-406 · una sola fuente (). El aviso de aquí arriba era exacto y ya no aplica.
   const CONTACTO = window.CONTACTO_YAQU;
-  /** Marca una ranura de copy sin decidir. El texto va DETRÁS, para que se pueda leer y juzgar. */
-  function rotulo(t) { return MARCADOR + ' ' + t; }
 
   const COPY = {
     titulo: 'Libro registro de facturas expedidas', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:362 (SCRUM-709)
@@ -62,14 +55,11 @@
     error: 'No se ha podido cargar el libro. Vuelve a intentarlo.', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:432 (SCRUM-709)
     // Los dos vacíos, que existen para NO decir lo mismo:
     vacioDeVerdad: 'Todavía no has emitido ninguna factura.', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:433 (SCRUM-709)
-    descuadre: (miradas) => rotulo(
-      'El libro no cuadra: se han revisado ' + miradas + ' facturas y no ha salido ningún asiento. '
-      + 'No lo tomes como que no has facturado.'),
-    avisoIlegibles: (numeros) => rotulo(
-      'Hay importes que no se han podido leer (' + numeros.join(', ') + '). '
-      + 'No los tomes por cero: escríbenos y los revisamos.'),
-    avisoAjenas: rotulo('Se han descartado facturas que no son de este negocio.'),
-    avisoSinNumero: (n) => rotulo(n + (n === 1 ? ' factura sin número no aparece como asiento.' : ' facturas sin número no aparecen como asiento.')),
+    // El singular lo aprobó el orquestador por delegación del fundador, 24-dic-2026 (SCRUM-1656 c.21978).
+    descuadre: (miradas) => miradas === 1 ? 'Se ha revisado 1 factura y no ha salido ningún asiento.' : 'Se han revisado ' + miradas + ' facturas y no ha salido ningún asiento.', // APROBADO por el fundador, 24-dic-2026: SCRUM-1041 c.24647, docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md
+    avisoIlegibles: (numeros) => 'No se han podido leer los importes de estas facturas: ' + numeros.join(', ') + '.', // APROBADO por el fundador, 24-dic-2026: SCRUM-1041 c.24647, docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md
+    avisoAjenas: 'Se han descartado facturas que no son de este negocio.', // APROBADO por el fundador, 24-dic-2026: SCRUM-1041 c.24647, docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md
+    avisoSinNumero: (n) => n + (n === 1 ? ' factura sin número no aparece como asiento.' : ' facturas sin número no aparecen como asiento.'), // APROBADO por el fundador, 24-dic-2026: SCRUM-1041 c.24647, docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md
     colNumero: 'Número', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:365 (SCRUM-709)
     colFecha: 'Fecha', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:366 (SCRUM-709)
     colTipo: 'Tipo', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:367 (SCRUM-709)
@@ -92,7 +82,7 @@
     // se aprobo —«Albarán {número}»— es el RESULTADO, no esta cadena.
     trazaAlbaran: 'Albarán', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:435 (SCRUM-709)
     trazaCobro: 'Cobro', // APROBADA (fundador, 19-ago-2026): docs/MICROCOPY_APROBADA_SIN_APLICAR.md:372 (SCRUM-709)
-    trazaNoSellado: rotulo('Albarán posterior al sello'),
+    trazaNoSellado: 'Albarán posterior al sello', // APROBADO por el fundador, 24-dic-2026: SCRUM-1041 c.24647, docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md
     // 19-ago-2026 · APROBADA, y el criterio importa: «factura suelta» YA es el vocabulario del
     // codigo (`facturaSuelta.ts`, `modoDocumentoSuelto`). Un sinonimo nuevo habria creado DOS
     // nombres para el mismo hecho — el defecto que acaba de aparecer con el rotulo del menu.
@@ -215,11 +205,9 @@
       body.appendChild(detalle);
     }
 
-    // SCRUM-406 · «escríbenos» sin decir dónde no es un canal: es una instrucción sin destino, y
-    // encima en la pantalla fiscal. `mailto` es OPCIONAL y se pinta como NODO aparte —no dentro del
-    // texto— porque el copy de esta pantalla sigue siendo `[PENDIENTE microcopy oficial]`: el día
-    // que se apruebe puede no llevar la palabra «escríbenos», y un enlace cosido a una palabra
-    // concreta se rompería en silencio. Aquí no depende de las palabras.
+    // SCRUM-406 · `mailto` es OPCIONAL y se pinta como NODO aparte, no dentro del texto: un enlace
+    // cosido a una palabra concreta se rompería en silencio al cambiar el copy. Y así pasó: el
+    // aviso ya no dice «escríbenos» (SCRUM-1041) y el contacto sigue estando al lado.
     function avisar(texto, tono, mailto) {
       const a = document.createElement('div');
       // ⚠️ EL TONO SALE DE ESTA LISTA, NO DE LA IMAGINACIÓN. `styles.css` OCULTA
@@ -302,7 +290,7 @@
         COPY.colIsp, COPY.colTotal, COPY.colEstado, COPY.colTrazas]) {
         const th = document.createElement('th');
         th.textContent = c;
-        // SIN `nowrap`: los rótulos van con el marcador de 29 caracteres delante, y forzarlos a
+        // SIN `nowrap`: cuando los rótulos llevaban un marcador de 29 caracteres delante, forzarlos a
         // una línea empujaba la tabla a 2.277 px de scroll (medido en el banco AB6). Los
         // encabezados envuelven; los datos —número, fecha, importes— siguen en una sola línea,
         // que es donde importa.
