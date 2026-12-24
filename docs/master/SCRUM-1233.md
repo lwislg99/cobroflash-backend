@@ -720,3 +720,34 @@ atada al negocio, y ninguna si nada está facturado.
 | `documento` dice si la factura está anulada | `tests/scrum1233u-documento-dice-si-esta-anulada.test.mjs`, caso 1 |
 | No cambia lo que se puede elegir | la misma prueba, caso 2 |
 | Lo que pinta la pantalla | NO HECHO → S2 |
+
+## SCRUM-1233t · S2 · la factura del trabajo dice por qué el presupuesto no entra
+
+**Medido contra:** `origin/main` = `6fd315ab027d47fb9826e4e141c59fbd2334cd70` · 2026-12-24T06:57:42Z (hora de GitHub).
+
+A9: sin fallo que generalice — es un aviso que faltaba.
+
+Mutaciones: catálogo → `tests/scrum1233t-por-que-no-se-factura.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En «¿Qué entra en la factura?» (`public/dashboard/js/presupuestoDelTrabajo.js`), un presupuesto que el
+servidor no deja facturar por ahí desaparecía sin decir nada, y el total salía sin él.
+
+**Qué cambia.** Sale en una fila sin casilla, con su motivo. Los nueve que manda el servidor tienen su frase; uno vacío o
+desconocido dice «No se puede añadir a esta factura.», y el código no se enseña nunca. El total y lo que se manda al servidor
+no cambian: la prueba compara el envío entero con y sin la fila. Textos: `docs/microcopy/2026-12-24-SCRUM-1233-por-que-no-se-factura.md`.
+
+**Una prueba aprieta.** `scrum514` declaraba «No se puede facturar: …» como frase compuesta a trozos; esta pantalla ya la escribe
+entera y la declaración sobraba. Se borra solo esa entrada, autorizado por el orquestador por delegación (SCRUM-1656 c.21978).
+
+**La factura anulada.** Con `presupuesto.documento.anulada: true` dice «Facturado en F-2026-0007 (anulada)» y sigue llevando a ella; sin
+el campo, la frase de siempre. La fila de cada PARTE dice lo mismo, en la factura y en el presupuesto del trabajo: la frase sale de un
+solo sitio (`motivo.facturado`). Los gastos no cambian: `facturadoEn` no trae el campo. Lo manda la 1233u, de la S1: suben las dos juntas, con la autorización de Luis, porque esta
+pantalla emite facturas.
+
+| aceptación | dónde se ve |
+|---|---|
+| Se ve el presupuesto y por qué no entra | `tests/scrum1233t-por-que-no-se-factura.test.mjs`, casos 1 a 4 |
+| Ni el total ni el envío cambian | la misma prueba, caso 5 |
+| Factura anulada: «(anulada)» | la misma prueba, «con la factura anulada lo dice, y sigue llevando a ella» |
