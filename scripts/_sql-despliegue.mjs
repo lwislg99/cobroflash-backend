@@ -45,6 +45,20 @@ export function interruptorEncendido(env) {
   return env?.[INTERRUPTOR] === 'on';
 }
 
+/**
+ * ¿Esto corre DENTRO de Railway? Las variables solas no lo dicen: `railway run` inyecta el proyecto y
+ * el entorno en el PC, con el `DATABASE_URL` de producción (SCRUM-2077, medida B). El contenedor de
+ * Railway es Linux; los PC del equipo, no.
+ *
+ * ⚠️ Queda un hueco: `railway run` desde un Linux o un WSL. Lo cerraría exigir `RAILWAY_REPLICA_ID`,
+ * como hace `_recalcular-cobrado.mjs`, pero nadie ha medido si el Pre-deploy la lleva, y sin ella este
+ * guion saldría 2 y Railway dejaría de desplegar. Esa medida sigue en SCRUM-2082.
+ */
+export function dentroDeRailway(env, plataforma = process.platform) {
+  if (plataforma !== 'linux') return false;
+  return Boolean(env?.RAILWAY_PROJECT_ID || env?.RAILWAY_ENVIRONMENT_ID);
+}
+
 export function huella(texto) {
   return crypto.createHash('sha256').update(String(texto).replace(/\r\n/g, '\n')).digest('hex');
 }
