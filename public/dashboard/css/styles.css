@@ -1903,7 +1903,7 @@ html, body { overflow-x: clip; }
 .parte-bloque > [data-parte-firma-rechazada], .parte-horas > [data-parte-firma-rechazada],
 .parte-datos-del-parte > [data-parte-firma-rechazada] { margin-bottom: 12px; }
 /* S4 · SCRUM-307 · en Trabajos sin cobertura, los partes que guarda este móvil. */
-.partes-de-este-movil { display: grid; gap: 8px; margin-top: 16px; }
+.partes-de-este-movil { display: grid; gap: 8px; margin-top: 16px; padding: 0 16px 16px; }
 .partes-de-este-movil__parte {
   min-height: 44px; padding: 10px 14px; font: inherit; font-size: 14px; text-align: left; overflow-wrap: anywhere;
   color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer;

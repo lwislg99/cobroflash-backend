@@ -394,7 +394,7 @@ A9: sin fallo que generalice — el parte solo vivía en la pantalla; ahora hay 
 | Firmar sobre la copia y que la oficina lo haya cambiado | — | al volver la señal no se firma: el rechazo de T2 |
 | Un parte que nunca se abrió | no se puede | sigue sin poderse (T5) |
 
-Medido en Edge a 390 px, con la conexión cortada también para el service worker y las rutas del parte reales sobre una base en memoria.
+Medido en Edge a 390 y a 1280 px, con la conexión cortada también para el service worker y las rutas del parte reales sobre una base en memoria.
 
 - **Dónde:** en su propia base del navegador, `yaqu-partes`. No se sube la versión de `yaqu`, que dejaría sin cola de firmas a una pestaña abierta (SCRUM-890). Nace ya con el almacén que usará T4.
 - **De quién:** cada copia es de un negocio, una persona y un rol. En otra cuenta no se ve, y se borra al entrar. Al cerrar sesión se borran todas, y una respuesta tardía no las vuelve a escribir.

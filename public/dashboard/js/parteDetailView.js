@@ -490,7 +490,9 @@
     aviso.setAttribute('data-parte-copia', '1');
     aviso.textContent = TEXTOS.esUnaCopia.replace('{fecha}', d.toLocaleDateString('es-ES'))
       .replace('{hora}', dosCifras(d.getHours()) + ':' + dosCifras(d.getMinutes()));
-    contenedor.insertBefore(aviso, contenedor.firstChild);
+    // Dentro de la cabecera: suelto en la hoja se queda una fila de la rejilla de escritorio y descoloca la lateral.
+    var cabecera = contenedor.querySelector('.parte-cabecera');
+    cabecera.insertBefore(aviso, cabecera.firstChild);
   }
   /** Cada cuánto se vuelve a preguntar mientras se mira una copia, además de al volver la red o la pantalla. */
   var CADA_CUANTO_SE_RELEE_MS = 30000;
