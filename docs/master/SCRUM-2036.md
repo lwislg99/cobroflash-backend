@@ -40,14 +40,15 @@ De los 35 avisos abiertos el 24-dic quedarían 25, 7 de ellos altos. Es la cuent
 | Ningún crítico ni alto alcanzable | NO HECHO: zod sigue alcanzable, y nodemailer lo sería sin Resend |
 | Cada aviso justificado | «Qué queda en el ticket», arriba |
 
-## SCRUM-2036c · nodemailer, de 7.0.13 a 10.6.11 (S5, 24-dic-2026)
+## SCRUM-2036c · nodemailer, de 7.0.13 a 10.6.7 (S5, 24-dic-2026)
 
 **Medido contra:** `origin/main` = `27175ddd25e8f0c4965f72e226310efeca677033` · 2026-12-24T08:26:11Z
 
 ⛔ **Preparado en local. Sin empujar:** es una dependencia, y espera la frase escrita del fundador.
 
-**Qué cambia.** Un solo paquete en el lock. No entra ni sale ninguno. `package.json` lo fija en 10.6.11 exacta, la última de la
-10 (publicada el 22-dic-2026; la 11 es otro salto mayor). Cierra los 20 avisos que le quedaban, 4 de ellos altos.
+**Qué cambia.** Un solo paquete en el lock. No entra ni sale ninguno. `package.json` lo fija en 10.6.7 exacta
+(publicada el 13-dic-2026). Hay una 10.6.11 más nueva: no se coge porque se publicó el 22-dic-2026 y tiene dos días; la 11 es otro
+salto mayor. `npm audit` no deja ningún aviso de nodemailer (antes 20, 4 de ellos altos).
 
 **Qué se rompe.** El build, y solo por tipos: la 10 trae los suyos y ya no hay `nodemailer.Transporter`. En `email.service.ts` se
 importa `Transporter` a secas; el JavaScript que sale es idéntico. `@types/nodemailer` deja de hacer falta: no se quita aquí.
@@ -58,7 +59,8 @@ importa `Transporter` a secas; el JavaScript que sale es idéntico. `@types/node
   adjuntos van dentro del mensaje, no por dirección.
 - 10.0: pide Node 20 o más. El CI usa la 24.
 
-**Pruebas:** `npm ci` y build en verde. 72 ficheros de test que nombran el correo: 724 pruebas, 712 bien, 0 fallos y 12 saltadas. Un correo
+**Pruebas:** `npm ci` y build en verde. Los 42 ficheros de test que mencionan `nodemailer`,
+`email.service`, `mailer`, `sendInvoiceEmail` o `sendQuoteEmail`: 392 pruebas, 388 bien, 0 fallos y 4 saltadas porque piden base de datos. Un correo
 con PDF adjunto generado en memoria, sin enviarlo: destinatarios, asunto con eñes y adjunto idéntico. No se ha probado un envío por SMTP real.
 
 A9: sin fallo que generalice — subida de una dependencia
