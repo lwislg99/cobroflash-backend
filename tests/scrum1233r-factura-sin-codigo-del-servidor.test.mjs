@@ -18,12 +18,6 @@ const WHATSAPP = 'No se pudo enviar por WhatsApp.'; // el mismo de la ficha del 
 const ESTADO = 'Error actualizando estado: inténtalo de nuevo';
 const TRIPA = /API \d|internal_error|Failed to fetch|desconocido|Unexpected token/;
 
-const CASO_WHATSAPP = 'SCRUM-1233r · 🔴 «Enviar por WhatsApp» no enseña el código del servidor';
-const CASO_RED = 'SCRUM-1233r · 🔴 «Enviar por WhatsApp» sin red no enseña «Failed to fetch»';
-const CASO_FRASE = 'SCRUM-1233r · la frase del servidor escrita para personas se enseña tal cual';
-const CASO_PENDIENTE = 'SCRUM-1233r · 🔴 «Marcar como pendiente» no enseña la tripa del sistema';
-const CASO_BIZUM = 'SCRUM-1233r · 🔴 «Cobrar por Bizum» no enseña la tripa del sistema';
-
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "mensajeParaPersona({ data }, 'No se pudo enviar por WhatsApp.')",
     a: "data.message || ('No se pudo enviar por WhatsApp: ' + (data.error || 'desconocido'))", cae: 'SCRUM-1233r · 🔴 «Enviar por WhatsApp» no enseña el código del servidor' },
@@ -95,13 +89,13 @@ const seLee = (visto, texto, caso) => {
 };
 const whatsapp = (fallo) => pulsar({ rotulo: 'Enviar por WhatsApp', ruta: '/resend-whatsapp', fallo });
 
-test(CASO_WHATSAPP, async () => {
+test('SCRUM-1233r · 🔴 «Enviar por WhatsApp» no enseña el código del servidor', async () => {
   for (const caso of ['codigo', 'sinCodigo', 'enBlanco', 'noEsJson']) seLee(await whatsapp(FALLOS[caso]), WHATSAPP, caso);
 });
 
-test(CASO_RED, async () => { seLee(await whatsapp(FALLOS.sinRed), WHATSAPP, 'sinRed'); });
+test('SCRUM-1233r · 🔴 «Enviar por WhatsApp» sin red no enseña «Failed to fetch»', async () => { seLee(await whatsapp(FALLOS.sinRed), WHATSAPP, 'sinRed'); });
 
-test(CASO_FRASE, async () => {
+test('SCRUM-1233r · la frase del servidor escrita para personas se enseña tal cual', async () => {
   // Las dos formas de no salir: rechazo (400) y 200 con `sent:false`.
   for (const [estado, cuerpo] of [[400, { error: 'x', message: MOTIVO }], [200, { sent: false, error: 'x', message: MOTIVO }]]) {
     const visto = await whatsapp(async () => respuesta(estado, cuerpo));
@@ -110,14 +104,14 @@ test(CASO_FRASE, async () => {
   }
 });
 
-test(CASO_PENDIENTE, async () => {
+test('SCRUM-1233r · 🔴 «Marcar como pendiente» no enseña la tripa del sistema', async () => {
   const pendiente = (fallo) => pulsar({ cambios: JUSTIFICANTE_COBRADO, rotulo: 'Marcar como pendiente', ruta: '/status', fallo });
   for (const caso of Object.keys(FALLOS)) seLee(await pendiente(FALLOS[caso]), ESTADO, caso);
   const frase = 'Una factura cobrada no vuelve a pendiente.';
   seLee(await pendiente(async () => respuesta(409, { error: 'x', message: frase })), `Error actualizando estado: ${frase}`, 'frase');
 });
 
-test(CASO_BIZUM, async () => {
+test('SCRUM-1233r · 🔴 «Cobrar por Bizum» no enseña la tripa del sistema', async () => {
   const bizum = (fallo) => pulsar({
     cambios: { chargeId: 70, estadoDelCobro: 'pending' }, rotulo: 'Cobrar por Bizum', ruta: '/confirm-bizum', fallo, toques: 2,
   });
