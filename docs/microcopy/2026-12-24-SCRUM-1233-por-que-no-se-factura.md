@@ -19,7 +19,8 @@ facturar por ahí. Fuente: `TEXTOS_FACTURA_DEL_TRABAJO` en `public/dashboard/js/
 
 > No se puede añadir a esta factura.
 
-> Facturado en F-2026-0007 (anulada)
+Aprobado en el mismo comentario y aún sin aplicar: el añadido «(anulada)» detrás de «Facturado en {número}», cuando la factura
+está anulada. Espera a que el servidor mande el estado de esa factura (SCRUM-1233u).
 
 ## Los que ya existían, sin cambiar una letra
 

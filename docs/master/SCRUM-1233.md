@@ -671,3 +671,30 @@ fetch». Rectificar: con un 500, «Error emitiendo la rectificativa.»; sin red,
 | La frase del servidor para personas se enseña tal cual | la misma prueba, caso 3 |
 | Marcar como pendiente y Bizum, sin tripa | la misma prueba, casos 4 y 5 |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233t · S2 · la factura del trabajo dice por qué el presupuesto no entra
+
+**Medido contra:** `origin/main` = `6fd315ab027d47fb9826e4e141c59fbd2334cd70` · 2026-12-24T06:57:42Z (hora de GitHub).
+
+A9: sin fallo que generalice — es un aviso que faltaba.
+
+Mutaciones: catálogo → `tests/scrum1233t-por-que-no-se-factura.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En «¿Qué entra en la factura?» (`public/dashboard/js/presupuestoDelTrabajo.js`), un presupuesto que el
+servidor no deja facturar por ahí desaparecía sin decir nada, y el total salía sin él.
+
+**Qué cambia.** Sale en una fila sin casilla, con su motivo. Los nueve que manda el servidor tienen su frase; uno vacío o
+desconocido dice «No se puede añadir a esta factura.», y el código no se enseña nunca. El total y lo que se manda al servidor
+no cambian: la prueba compara el envío entero con y sin la fila. Textos: `docs/microcopy/2026-12-24-SCRUM-1233-por-que-no-se-factura.md`.
+
+**Lo que falta.** Con la factura anulada tiene que añadir «(anulada)». El servidor no manda hoy ese estado: es la 1233u, de la S1.
+Suben las dos juntas, con la autorización de Luis, porque esta pantalla emite facturas.
+
+| aceptación | dónde se ve |
+|---|---|
+| Se ve el presupuesto y por qué no entra | `tests/scrum1233t-por-que-no-se-factura.test.mjs`, casos 1 a 4 |
+| Ni el total ni el envío cambian | la misma prueba, caso 5 |
+| Factura anulada: «(anulada)» | NO HECHO → espera la 1233u |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
