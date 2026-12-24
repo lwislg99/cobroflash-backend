@@ -154,15 +154,15 @@
     return '' +
       '<li data-revision-fila="' + esc(fila.id) + '"' +
       (fila.vigente ? ' data-revision-vigente="1"' : '') +
-      ' style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">' +
-      '<span style="flex:1;font-weight:' + (esLaAbierta ? '700' : '400') + '">' +
+      ' class="revi-fila">' +
+      '<span class="revi-numero' + (esLaAbierta ? ' revi-numero--abierta' : '') + '">' +
       esc(fila.numero) + '</span>' +
       (fila.vigente
-        ? '<span data-revision-etiqueta="vigente" style="font-size:12px;color:var(--ok)">' +
+        ? '<span data-revision-etiqueta="vigente" class="revi-vigente">' +
           esc(TEXTOS.vigente) + '</span>'
         : '') +
       (fila.firmado
-        ? '<span data-revision-etiqueta="firmada" style="font-size:12px;color:var(--muted)">' +
+        ? '<span data-revision-etiqueta="firmada" class="revi-firmada">' +
           esc(TEXTOS.firmado) + '</span>'
         : '') +
       (esLaAbierta
@@ -171,7 +171,7 @@
         // en `app.js` parte `#quotes-detail/<id>`): el enlace no llevaba a ninguna parte. Nadie lo
         // vio porque hasta SCRUM-988 esta pantalla no tenía llamador.
         : '<a data-revision-ver="' + esc(fila.id) + '" href="#quotes-detail/' + encodeURIComponent(fila.id) + '"' +
-          ' style="font-size:13px">' + esc(TEXTOS.verEsta) + '</a>') +
+          ' class="revi-ver">' + esc(TEXTOS.verEsta) + '</a>') +
       '</li>';
   }
 
@@ -193,7 +193,7 @@
 
     var filas = revisionesOCeguera(datos);
     if (filas === null) {
-      contenedor.innerHTML = '<p data-revisiones-ciego="1" style="font-size:13px;color:var(--muted)">' +
+      contenedor.innerHTML = '<p data-revisiones-ciego="1" class="revi-nota">' +
         esc(TEXTOS.ciego) + '</p>';
       return false;
     }
@@ -207,16 +207,16 @@
     // Una sola versión: se dice, y no se pinta un selector de una cosa. Pero SÍ se puede revisar:
     // es el caso más común —un presupuesto con una única versión a la que el cliente pide cambios.
     if (filas.length === 1) {
-      contenedor.innerHTML = '<p data-revisiones-unica="1" style="font-size:13px;color:var(--muted)">' +
+      contenedor.innerHTML = '<p data-revisiones-unica="1" class="revi-nota">' +
         esc(TEXTOS.sinOtras) + '</p>' + botonCrearRevision(vigente || filas[0]);
       return true;
     }
 
     contenedor.innerHTML =
       (conTitulo
-        ? '<h4 style="margin:12px 0 4px;font-size:13px;color:var(--muted)">' + esc(TEXTOS.titulo) + '</h4>'
+        ? '<h4 class="revi-titulo">' + esc(TEXTOS.titulo) + '</h4>'
         : '') +
-      '<ul data-revisiones-lista="1" style="list-style:none;margin:0;padding:0">' +
+      '<ul data-revisiones-lista="1" class="revi-lista">' +
       filas.map(function (f) { return filaDeRevision(f, f.id === idAbierta); }).join('') +
       '</ul>' + botonCrearRevision(vigente);
     return true;
@@ -231,9 +231,9 @@
     // SCRUM-1302 · el botón lleva consigo si tiene que avisar y de qué número: el estado ya viaja en
     // cada fila (`quoteAdmin.ts`), y así el cableado no vuelve a buscar la vigente.
     var avisa = ESTADOS_CON_ENLACE_VIVO.indexOf(vigente.status) !== -1;
-    return '<button type="button" class="btn btn-ghost" data-revision-crear="' + esc(vigente.id) + '"' +
+    return '<button type="button" class="btn btn-ghost revi-crear" data-revision-crear="' + esc(vigente.id) + '"' +
       (avisa ? ' data-revision-avisa="' + esc(vigente.numero) + '"' : '') +
-      ' style="margin-top:8px;font-size:13px">' + esc(TEXTOS.crearRevision) + '</button>';
+      '>' + esc(TEXTOS.crearRevision) + '</button>';
   }
 
   /**

@@ -345,3 +345,25 @@ buscador se mide a 768 y 1280: por debajo de 601 px no existe. Control sembrado 
 `scrum1773`: 182 → 152, y `on*=` 5 → 3. Los dos ficheros salen de las tablas.
 
 Mutaciones: catálogo → tests/scrum1637o-solicitudes-y-buscador-sin-estilos.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637p · Plantillas, el editor de presupuestos, «Sugerir con IA» y Revisiones, sin estilos en línea
+
+**Medido contra:** `origin/main` = `9afd0aa64b028abbb3e3304efc6d45976c5a6860` · 2026-12-24T16:30:50Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637p-plantillas-y-presupuestos-sin-estilos.test.mjs`
+
+Los 9 `style="…"` de `templatesView.js`, los 13 de `quotesView.js`, los 11 de `aiQuoteAssistant.js` y los 10 de `quoteRevisiones.js`
+pasan a clases `.plant-*`, `.pq-*`, `.ia-*` y `.revi-*` de `styles.css`, con los mismos valores. El `onclick=` de «+ Nuevo presupuesto»
+en Plantillas pasa a un oyente que hace lo mismo. No cambia nada en pantalla ni en los textos.
+
+La negrita de la versión abierta, en Revisiones, se elegía al pintar entre dos valores fijos: ahora se elige entre tener o no una clase.
+El aviso de la hoja de la IA traía `display:none`; se quita, porque un aviso sin texto ya lo esconde la hoja de estilos.
+
+Medido con `banco-local-sin-estilos.mjs`, que ahora monta también Plantillas, el editor (tramos, buscador de conceptos y las dos hojas de
+plantillas), la hoja de la IA y Revisiones en la ficha: 52 estados a 390, 768 y 1280 (`medida-1637p-390-768-1280.json`), 154 pasadas,
+0 píxeles y 0 estilos distintos, 0 ciegas. Control sembrado con cuatro cambios de 1 px (`control-1637p-sembrado-1280.json`): 12 de 16
+estados dan diferencias; los otros 4 no pintan lo cambiado.
+
+`scrum1773`: 152 → 109, y `on*=` 3 → 2. Los cuatro ficheros salen de las tablas.
+
+Mutaciones: catálogo → tests/scrum1637p-plantillas-y-presupuestos-sin-estilos.test.mjs
