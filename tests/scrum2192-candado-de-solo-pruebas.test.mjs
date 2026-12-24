@@ -6,6 +6,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
+// Mutaciones que lee `scripts/meta-guard-mutaciones.mjs` por AST. Cada campo, LITERAL.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'src/modules/fiscal/verifactu/sif.candado.ts', de: '  return { ok: false, motivo: \'endpoint_fuera_de_pruebas\' };\n', a: '  return leido;\n', cae: 'cualquier otra dirección NO se usa, y lo dice' },
+];
+
 const requiere = createRequire(import.meta.url);
 const { leerEndpointDePruebas, DIRECCIONES_DE_PRUEBAS } =
   requiere('../dist/modules/fiscal/verifactu/sif.candado.js');

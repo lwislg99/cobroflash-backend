@@ -8,6 +8,11 @@ import { createRequire } from 'node:module';
 import { certificadoDeMentira } from './_certificado-de-mentira.mjs';
 import { aeatDeMentira, colaEnMemoria, respuestaDe } from './_aeat-de-mentira.mjs';
 
+// Mutaciones que lee `scripts/meta-guard-mutaciones.mjs` por AST. Cada campo, LITERAL.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'src/modules/fiscal/verifactu/sif.disparo.ts', de: '  if (!todosEncendidos) return { hecho: \'pausada\' };\n', a: '', cae: 'con SU interruptor en OFF → pausada, 0 filas tocadas' },
+];
+
 const requiere = createRequire(import.meta.url);
 const { dispararUnNif } = requiere('../dist/modules/fiscal/verifactu/sif.disparo.js');
 

@@ -9,6 +9,11 @@ import { createRequire } from 'node:module';
 import { certificadoDeMentira } from './_certificado-de-mentira.mjs';
 import { aeatDeMentira, colaEnMemoria, respuestaDe } from './_aeat-de-mentira.mjs';
 
+// Mutaciones que lee `scripts/meta-guard-mutaciones.mjs` por AST. Cada campo, LITERAL.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'src/modules/fiscal/verifactu/sif.envio.ts', de: '      tls: { pfx, passphrase },\n', a: '      tls: certificado.tls,\n', cae: 'el certificado del entorno llega al servidor' },
+];
+
 const requiere = createRequire(import.meta.url);
 const { prepararEnvioDePruebas, nifsConRemisionPendiente } =
   requiere('../dist/modules/fiscal/verifactu/sif.envio.js');

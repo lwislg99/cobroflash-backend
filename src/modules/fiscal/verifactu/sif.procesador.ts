@@ -50,10 +50,22 @@ export function idDelRegistro(registroXml: string, tipoOperacion: string): IdReg
   return { idEmisorFactura: des(emisor), numSerieFactura: des(serie), fechaExpedicionFactura: fecha, tipoOperacion };
 }
 
+/**
+ * SCRUM-2192 · Ejecuta la RESERVA del lote (③ y ④) con el cerrojo del obligado cogido y le pasa el
+ * cliente con el que trabajar; `null` si lo tiene otro. Lo pone quien dispara: sin él, dos procesos a
+ * la vez leen las mismas filas `pending` y mandan el lote dos veces.
+ */
+export type EnExclusiva = <T>(reservar: (db: any) => Promise<T>) => Promise<T | null>;
+
+type Reserva =
+  | Exclude<ResultadoProceso, { hecho: 'enviado' }>
+  | { hecho: 'reservado'; enviables: any[]; envioId: string; cuerpoSoap: string };
+
 export type ResultadoProceso =
   | { hecho: 'pausada' }                       // SIF_ENABLED en OFF
   | { hecho: 'esperando'; hasta: Date }        // el TiempoEsperaEnvio de la AEAT para este obligado
   | { hecho: 'nada_pendiente' }
+  | { hecho: 'ocupado' }                       // otro proceso está con ese NIF: reservando o con el sobre en vuelo
   | { hecho: 'enviado'; envioId: string; registros: number; lineasHuerfanas: number };
 
 /**
@@ -70,7 +82,7 @@ export type ResultadoProceso =
 export async function procesarObligado(
   obligadoNif: string,
   enviar: Enviar,
-  opciones: { prisma?: any; ahora?: Date; sifEnabled?: boolean } = {},
+  opciones: { prisma?: any; ahora?: Date; sifEnabled?: boolean; enExclusiva?: EnExclusiva } = {},
 ): Promise<ResultadoProceso> {
   const prisma = opciones.prisma ?? defaultPrisma;
   const ahora = opciones.ahora ?? new Date();
@@ -80,47 +92,21 @@ export async function procesarObligado(
   // ② interrumpidos
   const colgados = await prisma.vfSubmission.findMany({
     where: { obligadoNif, status: 'sent', lastSentAt: { lt: new Date(ahora.getTime() - SENT_INTERRUMPIDO_TRAS_MS) } },
-    select: { id: true, registroXml: true, tipoOperacion: true, attempts: true },
+    select: { id: true, registroXml: true, tipoOperacion: true, attempts: true, lastSentAt: true },
   });
   for (const f of colgados) {
     const id = idDelRegistro(f.registroXml, f.tipoOperacion);
     if (!id) continue;
-    await aplicar(prisma, f.id, recuperarEnviadoSinCierre(id, f.attempts), ahora, null, null);
+    // Solo si sigue siendo ESE envío: otro proceso puede haberla recuperado y vuelto a mandar.
+    await aplicar(prisma, { id: f.id, status: 'sent', lastSentAt: f.lastSentAt },
+      recuperarEnviadoSinCierre(id, f.attempts), ahora, null, null);
   }
 
-  // ③ flujo de control de la AEAT
-  const flujo = await prisma.vfFlujoObligado.findUnique({ where: { obligadoNif }, select: { siguienteEnvioDesde: true } });
-  if (flujo?.siguienteEnvioDesde && flujo.siguienteEnvioDesde > ahora) {
-    return { hecho: 'esperando', hasta: flujo.siguienteEnvioDesde };
-  }
-
-  // ④ lo pendiente y vencido
-  const filas = await prisma.vfSubmission.findMany({
-    where: { obligadoNif, status: 'pending', OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: ahora } }] },
-    orderBy: { id: 'asc' },
-    take: MAX_REGISTROS_POR_ENVIO,
-    select: { id: true, merchantId: true, registroXml: true, tipoOperacion: true, attempts: true },
-  });
-  const enviables = filas
-    .map((f: any) => ({ f, id: idDelRegistro(f.registroXml, f.tipoOperacion) }))
-    .filter((x: any) => x.id);
-  if (enviables.length === 0) return { hecho: 'nada_pendiente' };
-
-  const merchant = await prisma.merchant.findUnique({
-    where: { id: enviables[0].f.merchantId },
-    select: { name: true, legalName: true },
-  });
-  const envioId = `vf-${obligadoNif}-${ahora.getTime()}`;
-  const cuerpoSoap = construirSobreRegFactu({
-    // Quien PRESENTA el lote hoy, como en la exportación: el comercio en vivo.
-    obligado: { nombreRazon: merchant?.legalName || merchant?.name || obligadoNif, nif: obligadoNif },
-    registrosFacturaXml: enviables.map((x: any) => x.f.registroXml),
-  });
-
-  await prisma.vfSubmission.updateMany({
-    where: { id: { in: enviables.map((x: any) => x.f.id) } },
-    data: { status: 'sent', lastSentAt: ahora, lastEnvioId: envioId },
-  });
+  const enExclusiva: EnExclusiva = opciones.enExclusiva ?? ((reservar) => reservar(prisma));
+  const reserva = await enExclusiva((db) => reservarLote(db, obligadoNif, ahora));
+  if (!reserva) return { hecho: 'ocupado' };
+  if (reserva.hecho !== 'reservado') return reserva;
+  const { enviables, envioId, cuerpoSoap } = reserva;
 
   const resultado = await enviar({ cuerpoSoap, envioId });
 
@@ -131,14 +117,8 @@ export async function procesarObligado(
   );
   const respuesta = 'respuesta' in resultado ? resultado.respuesta : null;
   const lineaDe = new Map((respuesta?.lineas ?? []).map((l) => [clave(l), l]));
-  for (let i = 0; i < enviables.length; i += 1) {
-    const d = decision.registros[i];
-    const linea = lineaDe.get(clave(d.registro)) ?? null;
-    await aplicar(prisma, enviables[i].f.id, d, ahora,
-      d.estado === 'accepted' ? respuesta?.csv ?? null : null,
-      linea?.estadoRegistro ?? null);
-  }
-
+  // La espera se escribe ANTES de soltar las filas: al revés, otro disparo podría ver el NIF libre y
+  // sin espera entre una cosa y la otra.
   await prisma.vfFlujoObligado.upsert({
     where: { obligadoNif },
     create: {
@@ -154,19 +134,73 @@ export async function procesarObligado(
     },
   });
 
+  for (let i = 0; i < enviables.length; i += 1) {
+    const d = decision.registros[i];
+    const linea = lineaDe.get(clave(d.registro)) ?? null;
+    await aplicar(prisma, { id: enviables[i].f.id }, d, ahora,
+      d.estado === 'accepted' ? respuesta?.csv ?? null : null,
+      linea?.estadoRegistro ?? null);
+  }
+
   return { hecho: 'enviado', envioId, registros: enviables.length, lineasHuerfanas: decision.lineasHuerfanas.length };
+}
+
+/** ③ y ④: decide si toca mandar y, si toca, deja el lote marcado `sent`. No manda nada. */
+async function reservarLote(db: any, obligadoNif: string, ahora: Date): Promise<Reserva> {
+  // ③ flujo de control de la AEAT
+  const flujo = await db.vfFlujoObligado.findUnique({ where: { obligadoNif }, select: { siguienteEnvioDesde: true } });
+  if (flujo?.siguienteEnvioDesde && flujo.siguienteEnvioDesde > ahora) {
+    return { hecho: 'esperando', hasta: flujo.siguienteEnvioDesde };
+  }
+
+  // SCRUM-2192 · un sobre de este obligado sigue en vuelo: no se abre otro hasta saber qué contesta.
+  const enVuelo = await db.vfSubmission.findMany({
+    where: { obligadoNif, status: 'sent' },
+    select: { id: true },
+    take: 1,
+  });
+  if (enVuelo.length > 0) return { hecho: 'ocupado' };
+
+  // ④ lo pendiente y vencido
+  const filas = await db.vfSubmission.findMany({
+    where: { obligadoNif, status: 'pending', OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: ahora } }] },
+    orderBy: { id: 'asc' },
+    take: MAX_REGISTROS_POR_ENVIO,
+    select: { id: true, merchantId: true, registroXml: true, tipoOperacion: true, attempts: true },
+  });
+  const enviables = filas
+    .map((f: any) => ({ f, id: idDelRegistro(f.registroXml, f.tipoOperacion) }))
+    .filter((x: any) => x.id);
+  if (enviables.length === 0) return { hecho: 'nada_pendiente' };
+
+  const merchant = await db.merchant.findUnique({
+    where: { id: enviables[0].f.merchantId },
+    select: { name: true, legalName: true },
+  });
+  const envioId = `vf-${obligadoNif}-${ahora.getTime()}`;
+  const cuerpoSoap = construirSobreRegFactu({
+    // Quien PRESENTA el lote hoy, como en la exportación: el comercio en vivo.
+    obligado: { nombreRazon: merchant?.legalName || merchant?.name || obligadoNif, nif: obligadoNif },
+    registrosFacturaXml: enviables.map((x: any) => x.f.registroXml),
+  });
+
+  await db.vfSubmission.updateMany({
+    where: { id: { in: enviables.map((x: any) => x.f.id) } },
+    data: { status: 'sent', lastSentAt: ahora, lastEnvioId: envioId },
+  });
+  return { hecho: 'reservado', enviables, envioId, cuerpoSoap };
 }
 
 async function aplicar(
   prisma: any,
-  id: number,
+  where: { id: number; status?: string; lastSentAt?: Date },
   d: ReturnType<typeof decidirTrasEnvio>['registros'][number],
   ahora: Date,
   csv: string | null,
   estadoRegistro: string | null,
 ): Promise<void> {
-  await prisma.vfSubmission.update({
-    where: { id },
+  await prisma.vfSubmission.updateMany({
+    where,
     data: {
       status: d.estado,
       attempts: d.intentos,

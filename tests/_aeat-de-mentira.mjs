@@ -64,7 +64,7 @@ export function colaEnMemoria(filas, comercios = {}) {
     },
   };
   // El cerrojo de verdad se prueba con dos procesos sobre Postgres; aquí siempre está libre.
-  prisma.$transaction = (fn) => fn({ $queryRaw: async () => [{ libre: true }] });
+  prisma.$transaction = (fn) => fn({ ...prisma, $queryRaw: async () => [{ libre: true }] });
   return { prisma, cola, flujos, escrituras: () => escrituras };
 }
 const clave = (f, campos) => campos.map((c) => f[c]).join('·');

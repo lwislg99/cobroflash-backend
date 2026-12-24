@@ -8,6 +8,11 @@ import { inspect } from 'node:util';
 import { createRequire } from 'node:module';
 import { certificadoDeMentira } from './_certificado-de-mentira.mjs';
 
+// Mutaciones que lee `scripts/meta-guard-mutaciones.mjs` por AST. Cada campo, LITERAL.
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  { fichero: 'src/modules/fiscal/verifactu/sif.certificado.ts', de: '\'passphrase\', { value: passphrase, enumerable: false }', a: '\'passphrase\', { value: passphrase, enumerable: true }', cae: 'imprimir lo leído no enseña el certificado ni la contraseña' },
+];
+
 const requiere = createRequire(import.meta.url);
 const { leerCertificadoDelEntorno, VARIABLE_CERT_P12, VARIABLE_CERT_PASSWORD } =
   requiere('../dist/modules/fiscal/verifactu/sif.certificado.js');

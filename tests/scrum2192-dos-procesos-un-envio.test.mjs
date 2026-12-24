@@ -19,7 +19,6 @@ import { withMerchant } from './_merchant-fixture.mjs';
 import { certificadoDeMentira } from './_certificado-de-mentira.mjs';
 import { aeatDeMentira, registro, respuestaDe } from './_aeat-de-mentira.mjs';
 
-const SIN_BANCO = !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)';
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const GUION = path.join(RAIZ, 'scripts', 'remision-pruebas-un-nif.mjs');
 const TOPE_MS = 30_000;
@@ -92,7 +91,7 @@ async function montar(fn) {
   });
 }
 
-test('SCRUM-2192 P5 · POSTGRES · dos procesos a la vez con el mismo NIF → el lote sale UNA vez', { skip: SIN_BANCO }, async () => {
+test('SCRUM-2192 P5 · POSTGRES · dos procesos a la vez con el mismo NIF → el lote sale UNA vez', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async () => {
   await montar(async ({ prisma, nif, aeat, encolar, disparar }) => {
     const fila = await encolar('F-1');
     let dos;
@@ -117,7 +116,7 @@ test('SCRUM-2192 P5 · POSTGRES · dos procesos a la vez con el mismo NIF → el
   });
 });
 
-test('SCRUM-2192 P5 · POSTGRES · con un envío en vuelo, otro proceso no abre un segundo del mismo NIF', { skip: SIN_BANCO }, async () => {
+test('SCRUM-2192 P5 · POSTGRES · con un envío en vuelo, otro proceso no abre un segundo del mismo NIF', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async () => {
   await montar(async ({ prisma, nif, aeat, encolar, disparar, cerrarPuerta }) => {
     let abrir;
     cerrarPuerta(new Promise((r) => { abrir = r; }));
@@ -139,5 +138,25 @@ test('SCRUM-2192 P5 · POSTGRES · con un envío en vuelo, otro proceso no abre 
     } finally {
       abrir();
     }
+  });
+});
+
+test('SCRUM-2192 P5 · POSTGRES · recuperar un envío interrumpido no pisa el que otro proceso ya ha vuelto a mandar', { skip: !URL_BANCO && 'sin LIBRO_PG_URL (banco desechable)' }, async () => {
+  await montar(async ({ prisma, nif, encolar }) => {
+    const { procesarObligado } = await import('../dist/modules/fiscal/verifactu/sif.procesador.js');
+    const fila = await encolar('F-1');
+    const ahora = new Date();
+    await prisma.vfSubmission.update({ where: { id: fila.id }, data: { status: 'sent', lastSentAt: new Date(ahora.getTime() - 3_600_000) } });
+    // Entre leer la fila colgada y recuperarla, OTRO proceso la recupera y la manda.
+    const colgados = { ...prisma.vfSubmission, findMany: async (q) => {
+      const filas = await prisma.vfSubmission.findMany(q);
+      if (q.where.lastSentAt) await prisma.vfSubmission.update({ where: { id: fila.id }, data: { lastSentAt: ahora } });
+      return filas;
+    }, updateMany: (q) => prisma.vfSubmission.updateMany(q) };
+    const cliente = { vfSubmission: colgados, vfFlujoObligado: prisma.vfFlujoObligado, merchant: prisma.merchant };
+    let envios = 0;
+    const r = await procesarObligado(nif, async () => { envios += 1; throw new Error('no debía salir'); }, { prisma: cliente, ahora, sifEnabled: true });
+    assert.deepEqual([r.hecho, envios], ['ocupado', 0]);
+    assert.equal((await prisma.vfSubmission.findUnique({ where: { id: fila.id } })).status, 'sent');
   });
 });
