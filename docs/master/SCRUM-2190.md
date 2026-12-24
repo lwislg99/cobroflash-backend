@@ -273,6 +273,36 @@ factura hace una, y ninguna si está cobrada. Al operario `invoices` le sigue ll
 | La ficha de la factura lo dice | la misma prueba, caso 4 |
 | Lo que hace la pantalla con el campo | NO HECHO → S2 (SCRUM-2190h) |
 
+## SCRUM-2190l — Marcar cobradas por lote recalcula lo cobrado del trabajo
+
+**Medido contra:** `origin/main` = `9f6fcdcb9f81f4ab6b3b194d7ed93dfd4b1c151e` · 2026-12-24T07:23:18Z (hora de GitHub).
+
+A9: sin fallo que generalice — son dos puertas para lo mismo y a una le faltaba el último paso; ahora las dos usan la misma función.
+
+Mutaciones: catálogo → `tests/scrum2190l-lote-recalcula-el-trabajo.test.mjs`
+
+**Medido en un Postgres desechable** con `docs/master/evidencias/SCRUM-2190/marcar-cobrada-anulada-y-rectificada.mjs`:
+
+| puerta | «Cobrado» del trabajo, antes | ahora |
+|---|---|---|
+| `PUT /admin/invoices/:id/status`, factura de 121 € | 121 € | igual |
+| `POST /admin/invoices/bulk-paid`, factura de 121 € | 0 € | 121 € |
+| `POST /admin/invoices/bulk-paid`, con una R1 de −40 € | sin medir | 81 €, lo mismo que de una en una |
+| las dos, anulada o rectificada por el total | 0 € | igual |
+
+En `job.service.ts` se separa «a qué trabajos toca esta factura» de «recalcular». Las funciones que ya existían conservan
+su firma, y `recalcJobCobradoForInvoices` junta los trabajos del lote y recalcula cada uno UNA vez. Si una factura no se
+puede atar a su trabajo, o un trabajo falla, los demás siguen y las facturas quedan cobradas.
+
+**Cuatro mutaciones reancladas** (3 en `scrum2016-cobrado-del-trabajo`, 1 en `scrum2016c-cobrado-de-albaran`): su texto
+apuntaba a líneas que este cambio movió. Visto bueno del orquestador antes de tocarlas. Cada una apaga lo mismo que antes,
+no cambia ninguna aserción ni cifra, y las 19 de los dos ficheros mueren en el fichero real.
+
+**Los trabajos ya guardados con la cifra mal no se tocan** (decisión del orquestador): cada uno se corrige con el siguiente
+cobro. Si hiciera falta, está `scripts/recalcular-cobrado-2016.mjs`: corre dentro de Railway, en seco por defecto, y
+excluye la 47. Hoy su población no incluye las facturas de presupuesto, que son las del lote: habría que ampliarla.
+
+**No hecho:** no se ha visto en yaqu.app.
 ## SCRUM-2190m · S2 · la ficha de la factura no reclama una rectificada por el total
 
 **Medido contra:** `origin/main` = `72a703e392a56c0cf7b0a3d847d23691db762ee2` · 2026-12-24T08:03:23Z (hora de GitHub).

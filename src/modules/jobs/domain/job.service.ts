@@ -414,31 +414,52 @@ async function facturasSinSuPresupuesto(jobId: number, quoteIds: number[], prism
 }
 
 /**
- * SCRUM-2016 · Recalcula el trabajo de una factura SIN presupuesto: el de la marca que la ata (parte o
+ * SCRUM-2016 · El trabajo de una factura SIN presupuesto: el de la marca que la ata (parte o
  * gasto). Una rectificativa se busca por la marca de la factura que rectifica. Las marcas, del merchant
  * de la factura (regla 2). Un gasto histórico (`job_id` NULL, SCRUM-1898) llega por su presupuesto.
- * Una de albarán puede tocar a VARIOS trabajos (p.3): se recalculan todos.
+ * Una de albarán puede tocar a VARIOS trabajos (p.3): van todos.
  */
-async function recalcPorLaMarcaDeLaFactura(
+async function trabajosPorLaMarcaDeLaFactura(
   invoiceId: number,
   inv: { merchantId: number; rectifiesId: number | null },
   prismaClient: typeof prisma,
-): Promise<void> {
+): Promise<number[]> {
   const marcada = inv.rectifiesId ?? invoiceId;
   const parte = await prismaClient.parteTrabajo.findFirst({
     where: { invoiceId: marcada, merchantId: inv.merchantId, jobId: { not: null } }, // regla 2
     select: { jobId: true },
   });
-  if (parte?.jobId != null) return recalcJobCobradoForJob(parte.jobId, prismaClient);
+  if (parte?.jobId != null) return [parte.jobId];
   const gasto = await prismaClient.expense.findFirst({
     where: { invoiceId: marcada, merchantId: inv.merchantId }, // regla 2
     select: { jobId: true, quoteId: true },
   });
-  if (gasto?.jobId != null) return recalcJobCobradoForJob(gasto.jobId, prismaClient);
-  if (gasto?.quoteId != null) return recalcJobCobradoForQuote(gasto.quoteId, prismaClient);
-  for (const jobId of await trabajosDeLaFacturaDeAlbaran(prismaClient, marcada, inv.merchantId)) {
-    await recalcJobCobradoForJob(jobId, prismaClient);
-  }
+  if (gasto?.jobId != null) return [gasto.jobId];
+  if (gasto?.quoteId != null) return trabajosDelQuote(gasto.quoteId, prismaClient);
+  return [...await trabajosDeLaFacturaDeAlbaran(prismaClient, marcada, inv.merchantId)];
+}
+
+/** El trabajo de un presupuesto (o ninguno). */
+async function trabajosDelQuote(quoteId: number, prismaClient: typeof prisma): Promise<number[]> {
+  // SCRUM-195 (rebanada 1) · SE RESUELVE POR `Quote.jobId`, que es lo que anunciaba este
+  // comentario. El fallo que cierra: con el `findUnique` por `Job.quoteId`, un ADICIONAL daba
+  // `null` y la función se iba muda — cobrar el extra no movía el total del Trabajo.
+  const quote = await prismaClient.quote.findUnique({ where: { id: quoteId }, select: { jobId: true } });
+  if (quote?.jobId != null) return [quote.jobId];
+  // Sentido viejo, mientras conviven: par anterior al backfill. Misma razón que en
+  // `quotesDelJob` — sin esto, durante la ventana previa al backfill se dejaría de
+  // recalcular y el total se quedaría congelado tras un cobro.
+  const job = await prismaClient.job.findUnique({ where: { quoteId }, select: { id: true } });
+  return job ? [job.id] : []; // sin Job: el Quote no tiene
+}
+
+/** SCRUM-2190l · Los trabajos que toca una factura: por su presupuesto o, sin él, por su marca (SCRUM-2016). */
+async function trabajosDeLaFactura(invoiceId: number, prismaClient: typeof prisma): Promise<number[]> {
+  const inv = await prismaClient.invoice.findUnique({
+    where: { id: invoiceId }, select: { quoteId: true, merchantId: true, rectifiesId: true },
+  });
+  if (!inv) return [];
+  return inv.quoteId ? trabajosDelQuote(inv.quoteId, prismaClient) : trabajosPorLaMarcaDeLaFactura(invoiceId, inv, prismaClient);
 }
 
 /**
@@ -448,20 +469,7 @@ async function recalcPorLaMarcaDeLaFactura(
 export async function recalcJobCobradoForQuote(quoteId: number, prismaClient = prisma): Promise<void> {
   try {
     if (!Number.isInteger(quoteId)) return;
-    // SCRUM-195 (rebanada 1) · SE RESUELVE POR `Quote.jobId`, que es lo que anunciaba este
-    // comentario. El fallo que cierra: con el `findUnique` por `Job.quoteId`, un ADICIONAL daba
-    // `null` y la función se iba muda — cobrar el extra no movía el total del Trabajo.
-    const quote = await prismaClient.quote.findUnique({ where: { id: quoteId }, select: { jobId: true } });
-    let jobId = quote?.jobId ?? null;
-    if (jobId == null) {
-      // Sentido viejo, mientras conviven: par anterior al backfill. Misma razón que en
-      // `quotesDelJob` — sin esto, durante la ventana previa al backfill se dejaría de
-      // recalcular y el total se quedaría congelado tras un cobro.
-      const job = await prismaClient.job.findUnique({ where: { quoteId }, select: { id: true } });
-      jobId = job?.id ?? null;
-    }
-    if (jobId == null) return; // el Quote no tiene Job
-    await recalcJobCobradoForJob(jobId, prismaClient);
+    for (const jobId of await trabajosDelQuote(quoteId, prismaClient)) await recalcJobCobradoForJob(jobId, prismaClient);
   } catch (err: any) {
     console.error('[jobs] recalcJobCobradoForQuote:', err?.message || err);
   }
@@ -482,7 +490,9 @@ export async function recalcJobCobradoForCharge(chargeId: number, prismaClient =
     }
     if (quoteId) await recalcJobCobradoForQuote(quoteId, prismaClient);
     // SCRUM-2016: la factura del cobro no es de un presupuesto (1980, 1780c) → por su marca.
-    else if (inv) await recalcPorLaMarcaDeLaFactura(inv.id, inv, prismaClient);
+    else if (inv) {
+      for (const jobId of await trabajosPorLaMarcaDeLaFactura(inv.id, inv, prismaClient)) await recalcJobCobradoForJob(jobId, prismaClient);
+    }
   } catch (err: any) {
     console.error('[jobs] recalcJobCobradoForCharge:', err?.message || err);
   }
@@ -493,15 +503,24 @@ export async function recalcJobCobradoForCharge(chargeId: number, prismaClient =
 export async function recalcJobCobradoForInvoice(invoiceId: number, prismaClient = prisma): Promise<void> {
   try {
     if (!Number.isInteger(invoiceId)) return;
-    const inv = await prismaClient.invoice.findUnique({
-      where: { id: invoiceId }, select: { quoteId: true, merchantId: true, rectifiesId: true },
-    });
-    if (inv?.quoteId) await recalcJobCobradoForQuote(inv.quoteId, prismaClient);
-    // SCRUM-2016: sin presupuesto (1980, 1780c) → el trabajo de la marca que la ata.
-    else if (inv) await recalcPorLaMarcaDeLaFactura(invoiceId, inv, prismaClient);
+    for (const jobId of await trabajosDeLaFactura(invoiceId, prismaClient)) await recalcJobCobradoForJob(jobId, prismaClient);
   } catch (err: any) {
     console.error('[jobs] recalcJobCobradoForInvoice:', err?.message || err);
   }
+}
+
+/** SCRUM-2190l · El cobro manual por LOTE: lo mismo que de una en una, pero UNA vez por trabajo aunque varias
+ * facturas sean suyas. Si una factura no se puede atar o un trabajo no se recalcula, los demás siguen. */
+export async function recalcJobCobradoForInvoices(invoiceIds: number[], prismaClient = prisma): Promise<void> {
+  const jobIds = new Set<number>();
+  for (const id of invoiceIds) {
+    try {
+      for (const jobId of await trabajosDeLaFactura(id, prismaClient)) jobIds.add(jobId);
+    } catch (err: any) {
+      console.error('[jobs] recalcJobCobradoForInvoices:', err?.message || err);
+    }
+  }
+  for (const jobId of jobIds) await recalcJobCobradoForJob(jobId, prismaClient); // captura su propio error
 }
 
 /**

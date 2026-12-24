@@ -960,7 +960,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // La referencia del presupuesto de origen, si lo hay. Un Trabajo puede no tenerlo
   // (`Job.quoteId` es `Int?`), y por eso pasa por `unirCon` como una parte más: si falta, no
   // cuelga ningún separador.
-  const refPresupuesto = job.quote?.number != null ? `Presupuesto #${job.quote.number}` : '';
+  // SCRUM-1444i · el número lo manda HECHO el servidor, con su revisión y su almohadilla («#12.1»).
+  const numPresupuesto = job.quote?.numeroVisible || (job.quote?.number != null ? `#${job.quote.number}` : '');
+  const refPresupuesto = numPresupuesto ? `Presupuesto ${numPresupuesto}` : '';
 
   h2.textContent = nombreTrabajo || nombreCliente || 'Trabajo';
   // SCRUM-1672 · textos firmados en SCRUM-1656 c.21408 (tanda c.21405, entradas 1 y 2): la fecha
@@ -3444,7 +3446,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
     item.innerHTML =
       `<div class="job-doc-row__icon" aria-hidden="true">📝</div>` +
       `<div class="job-doc-row__body">` +
-        `<div class="job-doc-row__title">Presupuesto #${esc(job.quote.number)}</div>` +
+        `<div class="job-doc-row__title">Presupuesto ${esc(numPresupuesto)}</div>` +
         `<div class="job-doc-row__meta"><span>${esc(docDate(job.createdAt))}</span><span class="job-doc-row__amount">${fmtMoneyEs(job.quote.total, cur)}</span></div>` +
         `<div class="job-doc-row__actions"></div>` +
       `</div>`;
