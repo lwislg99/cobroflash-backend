@@ -168,7 +168,7 @@ async function papeles({ zona, instante }) {
 async function lunes({ zona, ahora }) {
   const merchant = { ...merchantDe(zona), defaultCurrency: 'EUR' };
   tablas.merchant = { findMany: async () => [merchant], findUnique: async () => ({ timezone: merchant.timezone }) };
-  tablas.invoice = { aggregate: async () => ({ _sum: { total: null }, _count: { id: 0 } }), count: async () => 0 };
+  tablas.invoice = { aggregate: async () => ({ _sum: { total: null }, _count: { id: 0 } }), count: async () => 0, findMany: async () => [] }; // findMany: SCRUM-2190c
   tablas.quote = { count: async () => 0 };
   tablas.customer = { count: async () => 0 };
   tablas.charge = { findMany: async () => [] };

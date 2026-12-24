@@ -88,8 +88,10 @@ const CENSO_HEREDADO = Object.freeze({
   // 7-sep): pasaron por `avisoDeFallo`, que los pinta a través de una VARIABLE, y eso solo lo ve el censo
   // de SCRUM-1233. Allí el techo de jobsView quedó a 0 con SCRUM-1233e (`mensajeParaPersona`).
   'plansView.js': 2,
-  'quotesDetailView.js': 9,
-  'quotesView.js': 5,
+  // 9 → 3 y 5 → 1 (SCRUM-1233o): todo lo que leía `err.message` pasa por `mensajeParaPersona`. Los que quedan leen `data.message`
+  // del cuerpo de una respuesta, y solo uno (marcar como pagada) cae en el código del error en vez de en un texto.
+  'quotesDetailView.js': 3,
+  'quotesView.js': 1,
   // settingsView.js: 3 → 1 (SCRUM-1828b, 24-nov-2026): la carga («No se han podido cargar los datos») y
   // el guardado («Error al guardar») pasan por `mensajeParaPersona`. 1 → 0 (SCRUM-1828c): la vista
   // previa del resumen semanal, también. Sale de la tabla: su techo es CERO.
@@ -139,7 +141,8 @@ test('SCRUM-644 · 🔴 y el censo heredado NO CRECE por la puerta de atrás', (
   // 49 → 44 (SCRUM-1955 parte 2, 11-dic-2026): csvImport.js 2 → 0; la tabla ya sumaba 46 desde antes, 3 de holgura que nadie había bajado
   // 44 → 38 (SCRUM-1233k): albaranDetailView 9 → 4 y api.js 1 → 0.
   // 38 → 35 (SCRUM-1233l): albaranDetailView 4 → 2 y jobDetailView 5 → 4.
-  assert.ok(total <= 35,
+  // 35 → 25 (SCRUM-1233o): quotesDetailView 9 → 3 y quotesView 5 → 1.
+  assert.ok(total <= 25,
     `🔴 el censo heredado ha subido a ${total}. Sólo puede BAJAR. Si un fichero necesita más sitios,\n`
     + '  el arreglo es traducirlos, no ampliarle el techo.');
   assert.equal(censo(RAIZ).hallazgos.length <= total, true,

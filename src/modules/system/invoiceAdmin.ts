@@ -1,5 +1,6 @@
 // src/modules/system/invoiceAdmin.ts
 import { prisma } from '../../core/db/prisma';
+import { originalesRectificadas } from '../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { Prisma } from '@prisma/client';
 import { tieneNumeroDeContacto } from '../../core/contacto/canalDeWhatsApp'; // SCRUM-2155
 import { recalcJobCobradoForInvoice } from '../jobs/domain/job.service'; // SCRUM-28
@@ -51,6 +52,8 @@ export async function listInvoicesAdmin(
 
   if (status && status !== 'all') {
     where.status = status;
+    // SCRUM-2190c · la cifra del Inicio abre esta lista: las dos dejan fuera lo mismo.
+    if (status === 'pending') where.id = { notIn: await originalesRectificadas([merchantId]) };
   }
 
   if (search) {

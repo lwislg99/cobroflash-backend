@@ -106,3 +106,28 @@ nuevos con la palabra «justificante» (de 10 a 13); los cinco de la regla 29, i
 | Visto en yaqu.app | NO HECHO → al servirse, S3 |
 
 **24-dic-2026, al traer main** · `scrum837` cayó con `guardarEstado` como decisión nueva encerrada en la vista: comparaba el estado con 'paid' sin hacerle falta, porque los dos ayudantes (medio y fecha) devuelven el cuerpo igual cuando no reciben nada. Se quita la comparación; lo que se manda al servidor es idéntico y la lista declarada del guard no se toca.
+
+# SCRUM-2154c — la etiqueta de WhatsApp no se sale de la tarjeta
+
+**Medido contra:** `origin/main` = `1645031220352c18d632d13c7b314213939e3cf3` · 2026-12-24T03:54:54Z (hora de GitHub). Lo vio S3 (c.24630).
+
+A9: sin fallo que generalice — el banco de capturas no tenía ningún caso con la etiqueta y su fecha; ya los tiene.
+
+**Skill UI:** cargada
+
+A 390 px, junto a un importe grande, «WhatsApp: Entregado · 20 dic» se salía de la tarjeta y de la pantalla. Ahora baja a dos
+líneas dentro de la etiqueta. Una regla de CSS, solo en la ficha de factura; ni un texto.
+
+| caso, con 9.999,99 € | antes | después |
+|---|---|---|
+| «Entregado» con fecha, a 390 | se sale | dentro |
+| «No entregado» con fecha, a 390 | se sale | dentro |
+| los dos, a 1280 | dentro | dentro |
+
+Banco: `node scripts/capturas-2154-factura.mjs <carpeta>`, con esos dos casos nuevos. Mide si la etiqueta asoma por los lados
+de su tarjeta y falla si lo hace: 18 fotos, 0 problemas. No medido: móvil real.
+
+| aceptación | dónde se ve |
+|---|---|
+| A 390 la etiqueta cabe en la tarjeta | el banco, casos «entregada» y «no-entregada» |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |

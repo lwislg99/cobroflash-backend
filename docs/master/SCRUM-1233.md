@@ -544,3 +544,39 @@ frenando un segundo envío mientras el primero no está resuelto.
 
 **GO del fundador** (es WhatsApp, fuera del permiso fijo): «sube el 1233n», escrito en la ventana del orquestador el
 2026-12-24T00:25:11.196Z, uuid `17aadc10-b251-488e-b579-930ae98ad76f`.
+
+## SCRUM-1233o · S2 · la ficha y el formulario del presupuesto, sin la tripa del error
+
+**Medido contra:** `origin/main` = `1645031220352c18d632d13c7b314213939e3cf3` · 2026-12-24T03:54:54Z (hora de GitHub).
+
+A9: sin fallo que generalice — era lo que quedaba declarado en el censo de SCRUM-644.
+
+Mutaciones: catálogo → `tests/scrum1233o-presupuesto-sin-tripa.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Sin red, o con un error del servidor sin frase, la persona leía «Error enviando por WhatsApp: Failed to fetch».
+
+**Qué cambia.** Todo lo que pintaba `err.message` en `quotesDetailView.js` (WhatsApp, correo, plan de cobro, marcar como
+pagada, generar factura y la decisión) y en `quotesView.js` (correo, WhatsApp, cargar datos y generar) pasa por
+`mensajeParaPersona`, con el texto que cada sitio ya tenía. En «Error cargando datos» y «Error generando presupuesto» no
+había respaldo: sin frase del servidor se quedan en su propio rótulo, acabado en punto. **Ni un texto nuevo.**
+
+Los tres textos que el formulario lanza a propósito («Este cliente no tiene email…») se marcan con `errorParaPersona`: sin
+la marca se perderían.
+
+**Dos sitios más de los del encargo:** el plan de cobro y generar factura. Mismo fichero y mismo defecto. En generar factura
+solo cambia lo que se lee si falla la red; la petición es la misma.
+
+**El techo de SCRUM-644 baja:** `quotesDetailView.js` 9 → 3, `quotesView.js` 5 → 1, total 35 → 25.
+
+**Lo que queda, sin tocar.** Tres mensajes de la ficha enseñan el CÓDIGO del servidor (`data.error`) cuando no hay frase:
+«No se pudo enviar: …», «Error marcando como pagada: …» y «No se pudo aceptar/rechazar: …». No es `err.message` y no estaba
+en el encargo.
+
+| aceptación | dónde se ve |
+|---|---|
+| Sin red, la ficha dice su texto y no el del navegador | `tests/scrum1233o-presupuesto-sin-tripa.test.mjs`, primer caso |
+| La frase del servidor se sigue leyendo | la misma prueba, segundo caso |
+| El techo baja a lo medido | `tests/scrum644-trinquete-mensaje-crudo.test.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
