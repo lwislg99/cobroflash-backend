@@ -3114,6 +3114,23 @@ owrap) y su columna no baja de
   100% { background-position: -100% 0; }
 }
 
+/* SCRUM-1637j · los esqueletos de `uiSkeletonRows` y `uiSkeletonCards` (api.js), con los mismos valores que llevaban en
+   `style="…"`: la política CSP estricta no pinta un estilo en línea. Pesan más que `.customers-card` y que las de tabla. */
+.skeleton.skeleton-linea { display: block; height: 12px; }
+.skeleton-linea--a { width: 45%; }
+.skeleton-linea--b { width: 59%; }
+.skeleton-linea--c { width: 73%; }
+.skeleton-linea--d { width: 87%; }
+.customers-card.skeleton-tarjeta { display: flex; flex-direction: column; gap: 10px; }
+.skeleton-tarjeta > .skeleton { display: block; height: 11px; }
+.skeleton-tarjeta > .skeleton:first-child { height: 14px; }
+.skeleton-tarjeta--a > .skeleton { width: 72%; }
+.skeleton-tarjeta--a > .skeleton:first-child { width: 40%; }
+.skeleton-tarjeta--b > .skeleton { width: 90%; }
+.skeleton-tarjeta--b > .skeleton:first-child { width: 58%; }
+.skeleton-tarjeta--c > .skeleton { width: 92%; }
+.skeleton-tarjeta--c > .skeleton:first-child { width: 76%; }
+
 /* Estado de error reutilizable con reintento (no dejar al usuario en un callejón). */
 .state-error {
   display: flex; flex-direction: column; align-items: center; text-align: center;

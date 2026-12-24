@@ -1031,14 +1031,15 @@ window.duracionToast = duracionToast;
 
 // Rellena un <tbody> con filas-esqueleto mientras carga una lista. Se sustituyen
 // al pintar los datos (tbody.innerHTML = ''). cols = nº de columnas de la tabla.
+const ANCHOS_ESQUELETO_FILA = ['skeleton-linea--a', 'skeleton-linea--b', 'skeleton-linea--c', 'skeleton-linea--d'];
 function uiSkeletonRows(tbody, cols, rows = 6) {
   if (!tbody) return;
   let html = '';
   for (let r = 0; r < rows; r++) {
     let tds = '';
     for (let c = 0; c < cols; c++) {
-      const w = 45 + ((r + c) % 4) * 14;   // anchos variados 45–87%
-      tds += `<td><span class="skeleton" style="display:block;height:12px;width:${w}%"></span></td>`;
+      // Anchos variados, 45–87 %: los pone styles.css (`.skeleton-linea--a…d`), no un estilo en línea.
+      tds += `<td><span class="skeleton skeleton-linea ${ANCHOS_ESQUELETO_FILA[(r + c) % 4]}"></span></td>`;
     }
     html += `<tr class="skeleton-row" aria-hidden="true">${tds}</tr>`;
   }
@@ -1161,15 +1162,15 @@ window.waFallbackBar = waFallbackBar;
 
 // A6.2: esqueleto para listas de TARJETAS (solicitudes, gastos…): mismas
 // proporciones que una fila-card real para que la carga no "salte".
+const ANCHOS_ESQUELETO_TARJETA = ['skeleton-tarjeta--a', 'skeleton-tarjeta--b', 'skeleton-tarjeta--c'];
 function uiSkeletonCards(container, cards = 4) {
   if (!container) return;
   let html = '';
   for (let i = 0; i < cards; i++) {
-    const w = 40 + (i % 3) * 18;
     html += `
-      <div class="customers-card" aria-hidden="true" style="display:flex;flex-direction:column;gap:10px">
-        <span class="skeleton" style="display:block;height:14px;width:${w}%"></span>
-        <span class="skeleton" style="display:block;height:11px;width:${Math.min(w + 32, 92)}%"></span>
+      <div class="customers-card skeleton-tarjeta ${ANCHOS_ESQUELETO_TARJETA[i % 3]}" aria-hidden="true">
+        <span class="skeleton"></span>
+        <span class="skeleton"></span>
       </div>`;
   }
   container.innerHTML = html;
