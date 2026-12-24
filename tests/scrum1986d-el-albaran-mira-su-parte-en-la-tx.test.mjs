@@ -13,6 +13,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { banco, reiniciar, requiere, rutaDe, M_ES, M_PT, asentar, prisma as prismaDelBanco } from './_banco-emision-con-estado.mjs';
 import { casa } from './_where-como-prisma.mjs';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 
 /** Lo que el meta-guard muta (scripts/meta-guard-mutaciones.mjs, `aplicarUna`). `cae`, literal. */
 export const MUTACIONES_QUE_ME_TUMBAN = [
@@ -118,7 +119,7 @@ async function invocar(router, ruta, id, body) {
     json(b) { salida = { code: this._c ?? 200, body: b }; return this; },
     setHeader() { return this; },
   };
-  const req = { params: id === undefined ? {} : { id: String(id) }, body, query: {}, merchantId: M_ES, userRole: 'admin', teamMemberId: null, user: { id: 1 } };
+  const req = reqDeSesion({ rol: 'admin', params: id === undefined ? {} : { id: String(id) }, body, query: {}, merchantId: M_ES, teamMemberId: null, user: { id: 1 } });
   await capa.route.stack.at(-1).handle(req, res, () => {});
   await asentar();
   return salida;
