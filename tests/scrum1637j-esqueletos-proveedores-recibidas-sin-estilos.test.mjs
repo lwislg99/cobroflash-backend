@@ -78,7 +78,7 @@ test('SCRUM-1637j ② · los esqueletos reparten los mismos anchos que antes y n
   assert.doesNotMatch(filas + tarjetas, /style=/);
   assert.equal([...filas.matchAll(/skeleton skeleton-linea skeleton-linea--(\w)/g)].map((m) => m[1]).join(''), 'abcda' + 'bcdab' + 'cdabc');
   assert.equal([...tarjetas.matchAll(/customers-card skeleton-tarjeta skeleton-tarjeta--(\w+)/g)].map((m) => m[1]).join(''), 'abca');
-  assert.equal(tarjetas.match(/<span class="skeleton"><\/span>/g).length, 8);
+  assert.equal(tarjetas.match(/<span class="skeleton"[^>]*><\/span>/g).length, 8);
 });
 
 test('SCRUM-1637j ③ · Proveedores y Facturas recibidas: ningún style en línea y ninguna clase suelta', () => {
