@@ -8662,6 +8662,44 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .solicitud-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
 /* fin SCRUM-1637o · solicitudes */
 
+/* ══ S2 · SCRUM-1762w · EL LAVADO DE LA LISTA DE SOLICITUDES ══
+   El lenguaje de la lista de Presupuestos (SCRUM-1762p). Ni texto, ni acción, ni orden cambian. Todo cuelga de
+   `[data-lista="solicitudes"]`, que solo pone `quoteRequestsView.js`. Medido antes: el filtro medía 32 px, y el contacto, la
+   fecha y los rótulos iban en un gris claro que no llega al contraste mínimo. */
+.con-icono--solicitud { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z'/%3E%3C/svg%3E"); }
+.con-icono--foto { --icono-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E"); }
+
+.sol-lista { display: flex; flex-direction: column; gap: 14px; max-width: 1120px; }
+.sol-lista > .sol-tarjetas { display: flex; flex-direction: column; gap: 12px; }
+[data-lista="solicitudes"] > .data-card-header { padding: 14px 16px; }
+[data-lista="solicitudes"] :is(.sol-subtitulo, .sol-contacto, .sol-fecha, .sol-fotos-rotulo, .empty-state-desc) { color: var(--muted); }
+[data-lista="solicitudes"] .solicitudes-cabecera-acciones > .input { width: auto; min-height: 44px; }
+[data-lista="solicitudes"] .solicitudes-cabecera-acciones > .input:focus-visible { border-color: var(--brand); box-shadow: var(--ring); }
+[data-lista="solicitudes"] .solicitudes-cabecera-acciones > .btn-primary { min-height: 44px; }
+
+/* La tarjeta: quién es y en qué estado, arriba, sin que un nombre largo empuje el estado; el texto se lee a un ancho cómodo. */
+[data-lista="solicitudes"] [data-solicitud] { padding: 16px; cursor: default; }
+[data-lista="solicitudes"] .sol-cabecera { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+[data-lista="solicitudes"] :is(.sol-cliente, .sol-contacto) { overflow-wrap: anywhere; line-height: 1.35; }
+[data-lista="solicitudes"] :is(.sol-contacto, .sol-fecha) { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+[data-lista="solicitudes"] .sol-texto { padding-right: max(12px, calc(100% - 80ch)); line-height: 1.5; }
+
+/* Vacío y error. */
+[data-lista="solicitudes"] .empty-state-icon { color: var(--neutral-500); }
+[data-lista="solicitudes"] .empty-state-icon::before { width: 36px; height: 36px; }
+[data-lista="solicitudes"] .sol-error { margin: 0; color: var(--danger-ink); font-size: 13.5px; }
+
+@media (max-width: 640px) {
+  [data-lista="solicitudes"] > .data-card-header { gap: 10px; padding: 12px; }
+  [data-lista="solicitudes"] .solicitudes-cabecera-acciones > .input { flex: 1 1 auto; }
+  [data-lista="solicitudes"] [data-solicitud] { padding: 12px; }
+  [data-lista="solicitudes"] .sol-estado { flex-direction: column; align-items: flex-end; gap: 4px; }
+  /* Los botones llenan su renglón; la acción principal, el suyo. */
+  [data-lista="solicitudes"] .solicitud-acciones > .btn-sm { flex: 1 1 auto; }
+  [data-lista="solicitudes"] .solicitud-acciones > .btn-primary { flex-basis: 100%; }
+}
+/* ══ fin S2 · SCRUM-1762w · solicitudes ══ */
+
 /* SCRUM-1637o · Buscador de arriba: lo que `globalSearch.js` llevaba en `style="…"`, con los mismos valores. */
 .gs-marca { background: #fef9c3; border-radius: 2px; padding: 0 1px; }
 .gs-vacio { padding: 20px; text-align: center; color: var(--neutral-400); font-size: 13.5px; }

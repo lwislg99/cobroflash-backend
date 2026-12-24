@@ -156,7 +156,8 @@ function censo() {
 //
 // 316 → 305 · 24-dic-2026 (SCRUM-1762p). La lista de Presupuestos pasa sus once `style.cssText` a clases.
 // 305 → 303 · 24-dic-2026 (SCRUM-1762t). El aviso de «Hay una versión nueva» pasa sus dos `style.cssText` a clases.
-const TECHO = 303;
+// 303 → 299 · 24-dic-2026 (SCRUM-1762w). La lista de Solicitudes pasa sus cuatro `style.cssText` a clases.
+const TECHO = 299;
 
 test('SCRUM-713c · SUELO: el contador VE lo que tiene que ver, y NO se caza a sí mismo', () => {
   // 🔴 El suelo que no caduca: se prueba contra cadenas fabricadas aquí, así que sigue probando

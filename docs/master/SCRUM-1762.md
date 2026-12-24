@@ -411,3 +411,29 @@ número se partía en renglones, los controles medían 34-36 px, al cargar la pa
 Ni texto, ni acción, ni orden, ni petición cambian. A 1280 el enlace del trabajo es texto dentro de la fila (18-36 px, para ratón).
 
 Mutaciones: catálogo → tests/scrum1762w-lista-de-albaranes.test.mjs
+
+## 24-dic-2026 · SCRUM-1762w · la lista de Solicitudes, como la de Presupuestos
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:03:41Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762w-lista-de-solicitudes.test.mjs`
+
+Ya eran tarjetas y ya cabían; se retoca lo que faltaba:
+
+- El filtro medía 32 px y ahora 44. «+ Apuntar en espera» pasa de 36 a 44 en el ordenador.
+- El contacto, la fecha y los rótulos iban en un gris claro (`--neutral-400`) por debajo del contraste mínimo: ahora `--muted`.
+- Un nombre largo ya no empuja el estado y la fecha al renglón de abajo. Sin correo, el teléfono ya no empieza por « · ».
+- En el móvil los botones llenan su renglón y «+ Crear presupuesto» tiene el suyo.
+- El error, una línea roja pequeña, sale en la caja de error de la casa y se anuncia. Los emojis de icono (vacío y «Fotos del cliente»)
+  son los del menú.
+- La lista usa hasta 1120 px (antes 860) y el texto del cliente se lee a unos 80 caracteres por renglón.
+
+| medido en navegador, nombres largos, antes → después | 390 | 768 | 1280 |
+|---|---|---|---|
+| alto de la página (px) | 2044 → 1985 | 1513 → 1449 | 1471 → 1411 |
+| controles de menos de 44 px | 1 → 0 | 1 → 0 | 2 → 0 |
+
+Los `style.cssText` de la vista (cuatro) pasan a la hoja: el techo de `scrum713c` baja de 303 a 299. «🔴 Urgente» y «📷 n fotos» son
+textos firmados y no se tocan.
+
+Mutaciones: catálogo → tests/scrum1762w-lista-de-solicitudes.test.mjs
