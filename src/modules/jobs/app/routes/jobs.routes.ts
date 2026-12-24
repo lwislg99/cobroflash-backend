@@ -17,7 +17,7 @@ import { trabajoParaElRol, descripcionDelCalendario } from '../../domain/trabajo
 import { albaranParaElRol } from '../../domain/albaranParaElRol'; // SCRUM-1707 (c.21547 Q2)
 import { listExpenses, quoteIdsDelTrabajo } from '../../../expenses/domain/expenses.service'; // SCRUM-370: los gastos de ESTE Trabajo
 import { dondeEstanValorados } from '../../../expenses/domain/accesoAlGasto'; // SCRUM-1898b
-import { facturableDelTrabajo } from '../../domain/facturableDelTrabajo'; // SCRUM-1980 (Fase 1)
+import { facturableDelTrabajo, type DocumentoQueLaTiene } from '../../domain/facturableDelTrabajo'; // SCRUM-1980 (Fase 1)
 import { facturarTrabajo } from '../../../invoicing/domain/facturaDelTrabajo'; // SCRUM-1980 (Fase 2)
 import { esSuyoElTrabajo, SELECT_DUENOS } from '../../domain/accesoAlTrabajo'; // SCRUM-1706: los tres ejes, también en `/:id`
 import { canTransition, estadoCobroFor, importeDeReferencia, JOB_TIPOS_OPERACION } from '../../domain/job.service';
@@ -1253,8 +1253,22 @@ router.get('/:id/facturable', requireRole('admin'), async (req, res) => {
       && !(f.quoteId != null && quoteIds.includes(f.quoteId)));
     const restaDeDocumento = rectificativasDeDocumento.reduce((s, f) => s.plus(f.total), new Prisma.Decimal(0));
     const ya = facturable.yaFacturadoDelTrabajo;
+    // SCRUM-1233u · la factura que ya lleva ese parte o ese presupuesto, ¿está anulada? Solo lo DICE: qué se puede elegir
+    // no cambia. Aquí y no en `facturableDelTrabajo()`, por lo mismo que el aviso de arriba (regla 40).
+    const conDocumento = [...facturable.partes, ...(facturable.presupuesto ? [facturable.presupuesto] : [])];
+    const idsDeFactura = [...new Set(conDocumento.flatMap((x) => (x.documento?.tipo === 'factura' ? [x.documento.id] : [])))];
+    const anuladas = new Set(idsDeFactura.length
+      ? (await prisma.invoice.findMany({
+          where: { id: { in: idsDeFactura }, merchantId: req.merchantId, status: 'annulled' }, // regla 2
+          select: { id: true },
+        })).map((x) => x.id)
+      : []);
+    const conAnulada = <T extends { documento?: DocumentoQueLaTiene }>(x: T) => (x.documento?.tipo === 'factura' && anuladas.has(x.documento.id)
+      ? { ...x, documento: { ...x.documento, anulada: true } } : x);
     return res.json({
       ...facturable,
+      partes: facturable.partes.map(conAnulada),
+      ...(facturable.presupuesto ? { presupuesto: conAnulada(facturable.presupuesto) } : {}),
       yaFacturadoDelTrabajo: { ...ya, importe: new Prisma.Decimal(ya.importe).plus(ajuste).plus(restaDeDocumento).toNumber() },
     });
   } catch (err: any) {

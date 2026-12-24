@@ -472,9 +472,6 @@ const MOTIVO_DE_1215_HOJA = 'EL NÚMERO DEL ALBARÁN ES UN DATO (SCRUM-1215 come
 const NO_SE_CRUZAN = [
   { ficha: '2026-09-17-SCRUM-887-descuento-global-varios-iva-facturar.md', clase: 'compuesta',
     fichero: 'src/modules/quotes/domain/descuentoGlobalConVariosIva.ts',
-    partes: ['No se puede facturar: ', REMEDIO_DE_887], motivo: MOTIVO_DE_887 },
-  { ficha: '2026-09-17-SCRUM-887-descuento-global-varios-iva-facturar.md', clase: 'compuesta',
-    fichero: 'src/modules/quotes/domain/descuentoGlobalConVariosIva.ts',
     partes: ['No se puede crear una revisión: ', REMEDIO_DE_887], motivo: MOTIVO_DE_887 },
   { ficha: '2026-09-18-SCRUM-915-pasos-del-editor.md', clase: 'compuesta',
     fichero: 'public/dashboard/js/quotesView.js',

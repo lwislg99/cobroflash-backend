@@ -8192,3 +8192,18 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .hoja-cobro-ayuda, .hoja-cobro .form-group small { margin: 0; font-size: 13px; line-height: 1.45; color: var(--body); }
 .hoja-cobro-ayuda--mal { color: var(--red-600); }
 .hoja-cobro .alert { margin: 0; }
+
+/* ══ S2 · SCRUM-1637h · LAS TARJETAS DE «RESUMEN» CABEN SIEMPRE ══
+   Un importe no se parte. En la rejilla, el más ancho empujaba su columna fuera de la pantalla (396 px de 390) y, en
+   escritorio, se salía de su tarjeta. Aquí van de dos en dos y la que no cabe se lleva el renglón entero. */
+#kpi-grid { display: flex; flex-wrap: wrap; }
+#kpi-grid > .kpi-card { flex: 0 0 186px; }
+#kpi-grid .kpi-value { white-space: nowrap; }
+@media (max-width: 1099.98px) {
+  #kpi-grid > .kpi-card { flex-basis: 170px; padding: 18px 14px; }
+  #kpi-grid .kpi-value { font-size: 22px; }
+}
+@media (max-width: 768px) {
+  #kpi-grid > .kpi-card { flex: 1 1 calc(50% - 7px); }
+}
+/* ══ fin S2 · SCRUM-1637h ══ */
