@@ -348,7 +348,7 @@
     tramoQuitar: 'Quitar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
     pararAntesDeFirmar: 'Para el tiempo antes de firmar', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182)
     // SCRUM-307 (T4) · bajo el botón, cuando se ha parado y aún no ha llegado a YaQu.
-    // PENDIENTE DE FIRMA. Ficha: `docs/microcopy/2026-12-24-SCRUM-307-parar-sin-cobertura.md`.
+    // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24923.
     paradoSinSubir: 'Parado a las {hora}. Se subirá cuando vuelva la conexión.',
     tramoFinAntesQueInicio: 'El fin es antes que el inicio', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23182, con la corrección del firmante)
   };
@@ -510,7 +510,7 @@
   /** Ya no hace falta. Y si una firma de este parte lo estaba esperando, sube ahora. */
   function soltarElParo(paro) {
     sinEstorbar(async function () {
-      await window.quitarParoPendiente(paro.clave);
+      await window.olvidarElParo(paro.clave);
       if (typeof window.drenarSiNoSeEstaDrenando === 'function') await window.drenarSiNoSeEstaDrenando();
     });
   }
@@ -529,14 +529,13 @@
     if (typeof window.leerParosPendientes !== 'function' || !vistaDelTiempo(parte)) return;
     var paros = [];
     try {
-      var r = await window.esperarLoQueLaRed(window.leerParosPendientes(), 2000); // la ficha no espera a un almacén atascado
-      paros = ((r.valor && r.valor.paros) || []).filter(function (p) { return String(p.parteId) === String(parte.id); });
+      paros = (await window.leerParosPendientes()).paros.filter(function (p) { return String(p.parteId) === String(parte.id); });
     } catch (_e) { return; }
     if (!paros.length) return;
     var corre = tramoQueCorre(parte.tiempo);
     for (var i = 0; i < paros.length; i++) {
       if (corre && corre.id === paros[i].tramoId) { if (paros[i].mio) parte.paroPendiente = paros[i]; }
-      else if (!parte.copiaDe) await window.quitarParoPendiente(paros[i].clave); // lo dice el servidor: ya no corre
+      else if (!parte.copiaDe) await window.olvidarElParo(paros[i].clave); // lo dice el servidor: ya no corre
     }
     ponerElTiempo(parte, parte.tiempo);
     if (!parte.copiaDe && typeof window.drenarSiNoSeEstaDrenando === 'function') window.drenarSiNoSeEstaDrenando();
@@ -3217,7 +3216,7 @@
         // Ficha abierta desde ayer: el servidor pediría la hora real, así que se pide ya y no se guarda ese paro.
         var dia = diaDeEsteMovil(new Date(r.pendiente.pulsadoEn));
         if (!horaReal && dia > corre.dia) {
-          await window.quitarParoPendiente(r.pendiente.clave);
+          await window.olvidarElParo(r.pendiente.clave);
           parte.tiempo.hoy = dia;
         } else {
           parte.paroPendiente = r.pendiente;

@@ -34,7 +34,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'al volver la cobertura' },
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: '    await elParoVaPrimero(documentoId, tipo);\n', a: '',
     cae: 'con el pad abierto' },
-  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: '(!paros || paros.some(esDelParte(firma.albaranId)))', a: 'false',
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'paros.some(esDelParte(f.albaranId))', a: 'false',
     cae: 'si el paro no sube, la firma espera' },
   { fichero: 'public/dashboard/js/colaDeFirmas.js', de: "if (error && error.code === 'tramo_no_corriendo') return", a: "if (error && error.code === 'nunca') return",
     cae: 'repetirlo no hace daño' },
@@ -56,6 +56,16 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'el de otra persona' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'soltarElParo(paro);', a: '',
     cae: 'si el servidor dice que no' },
+  { fichero: 'public/dashboard/js/almacenLocal.js', de: 'return Promise.race([abierta, vencido])', a: 'return Promise.race([abierta])',
+    cae: 'la del parte espera dos pasadas' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'const PASADAS_A_CIEGAS = 3;', a: 'const PASADAS_A_CIEGAS = 1e9;',
+    cae: 'la del parte espera dos pasadas' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'const reloj = setTimeout(drenarSiNoSeEstaDrenando, 30000);', a: 'const reloj = null;',
+    cae: 'la del parte espera dos pasadas' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'aCiegas = leidos ? 0 : aCiegas + 1;', a: 'aCiegas = aCiegas + 1;',
+    cae: 'empieza de cero' },
+  { fichero: 'public/dashboard/js/colaDeFirmas.js', de: 'parosDeEstaPagina.set(pendiente.clave, pendiente);', a: '',
+    cae: 'el paro sigue yendo antes que la firma' },
   { fichero: 'public/dashboard/js/app.js', de: 'if (paros) preguntas.push(TEXTO_TIEMPO_SIN_SUBIR_AL_CERRAR);', a: '',
     cae: 'cerrar sesión' },
 ];
@@ -294,6 +304,68 @@ test('SCRUM-307 T4 · con cobertura va directo: ni aviso ni nada guardado; y si 
   g.b.ctx.guardarParoPendiente = async () => ({ estado: 'FALLO' });
   await g.parar();
   assert.deepEqual([g.hay('data-tramo-parar'), g.aviso()], [true, 'No se ha podido guardar el cambio — vuelve a intentarlo']);
+});
+
+// ══ EL ALMACÉN QUE NO CONTESTA: ni bien ni mal. `yaqu-partes` no abre nunca; la cola de firmas, en su base, sí. ══
+async function conElAlmacenAtascado(s, disco = new IDBFactory()) {
+  const a = { atascado: false };
+  const f = await movil(s, { open: (n, v) => (a.atascado && n === 'yaqu-partes' ? {} : disco.open(n, v)) });
+  f.b.ctx.PLAZO_ALMACEN_MS = 40;
+  f.atascar = (si) => { a.atascado = si; };
+  f.reintentos = [];
+  const deVerdad = f.b.ctx.setTimeout;
+  f.b.ctx.setTimeout = (fn, ms, ...r) => (ms === 30000 ? f.reintentos.push(fn) : deVerdad(fn, ms, ...r));
+  return f;
+}
+/** Si no acaba en 3 s, está colgado. */
+const acaba = (p) => Promise.race([Promise.resolve(p).then((v) => ({ v })), pausa(3000).then(() => 'COLGADO')]);
+const TRAZO = { signatureData: 'data:image/png;base64,AAAA', firmadoPorNombre: 'Vecino' };
+
+test('SCRUM-307 T4 · 🔴 si el almacén no contesta, la firma del albarán sube como siempre; la del parte espera dos pasadas y a la tercera sube', async () => {
+  const s = servidor(); s.corre = false;
+  const f = await conElAlmacenAtascado(s);
+  await f.b.ctx.encolarFirma(7, TRAZO, 'parte');
+  await f.b.ctx.encolarFirma(9, TRAZO, 'albaran');
+  const rutas = []; f.b.ctx.apiRequest = async (ruta) => { rutas.push(ruta); return { ok: true }; };
+  f.atascar(true);
+  assert.notEqual(await acaba(f.b.ctx.drenarSiNoSeEstaDrenando()), 'COLGADO', '🔴 ninguna firma sube');
+  assert.deepEqual([rutas, f.reintentos.length], [['/admin/albaranes/9/firmar'], 1], 'y se vuelve a intentar sola');
+  f.reintentos[0](); await hasta(() => f.reintentos.length === 2);
+  assert.equal(rutas.length, 1, 'la segunda pasada también espera');
+  f.reintentos[1](); await hasta(() => rutas.length === 2);
+  assert.deepEqual([rutas[1], await f.enCola()], ['/admin/partes/7/firmar', 0], '🔴 la firma del cliente no sube nunca');
+});
+
+test('SCRUM-307 T4 · si el almacén vuelve a contestar, la cuenta de pasadas empieza de cero', async () => {
+  const s = servidor(); s.rompe = /firmar/; s.error = no(500, 'internal_error'); s.corre = false;
+  const f = await conElAlmacenAtascado(s);
+  await f.b.ctx.encolarFirma(7, TRAZO, 'parte');
+  f.atascar(true); await f.volver(); await f.volver();
+  f.atascar(false); await f.volver();
+  assert.equal(s.llego.length, 1, 'SUELO: con el almacén bien, lo intenta');
+  f.atascar(true); await f.volver(); await f.volver();
+  assert.equal(s.llego.length, 1);
+});
+
+test('SCRUM-307 T4 · 🔴 si el almacén no contesta, «Parar» se manda igual, firmar no se queda colgado y la ficha se abre', async () => {
+  const s = servidor();
+  const f = await conElAlmacenAtascado(s);
+  f.atascar(true);
+  assert.notEqual(await acaba(f.abrir()), 'COLGADO');
+  await f.parar();
+  assert.deepEqual([s.que(), f.hay('data-tramo-parar')], [['tramos/parar'], false]);
+  assert.notEqual(await acaba(f.firmar()), 'COLGADO');
+  assert.deepEqual(s.que(), ['tramos/parar', 'firmar']);
+  assert.notEqual(await acaba(f.b.ctx.purgarDatosLocales()), 'COLGADO', 'cerrar sesión tampoco se cuelga');
+});
+
+test('SCRUM-307 T4 · 🔴 parado sin red y el almacén deja de contestar: el paro sigue yendo antes que la firma', async () => {
+  const s = servidor();
+  const f = await conElAlmacenAtascado(s); await f.abrir(); s.red = false; await f.parar();
+  assert.ok(f.sinSubir(), 'SUELO');
+  f.atascar(true); s.red = true;
+  assert.notEqual(await acaba(f.firmar()), 'COLGADO');
+  assert.deepEqual(s.que(), ['tramos/parar', 'firmar']);
 });
 
 test('SCRUM-307 T4 · 🔴 cerrar sesión con un paro sin subir: se pregunta antes, y si se cierra no queda nada', async () => {

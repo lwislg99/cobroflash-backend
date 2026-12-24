@@ -439,7 +439,7 @@ Pruebas: `tests/scrum307t3b-rechazo-recien-firmado.test.mjs`, 4 casos y 6 mutaci
 # 15 · SCRUM-307 · T4 · PARAR EL TIEMPO SIN COBERTURA, Y LUEGO FIRMAR
 
 **Medido contra:** `origin/main` = `2fe073f12177d9b67656b9978e854b3102f465dd` · 2026-12-24T14:46:30Z
-**Rama:** `scrum-307t4-parar-sin-cobertura`, que sale de la de T3 · **Gate:** sin gate. Sin esquema ni dependencias. Dos textos nuevos, pendientes de firma.
+**Rama:** `scrum-307t4-parar-sin-cobertura`, que sale de la de T3 · **Gate:** sin gate. Sin esquema ni dependencias. Dos textos nuevos, firmados (SCRUM-1656 comentario 24923).
 **Skill UI:** cargada (`yaqu-premium-ui`). La línea nueva usa la clase de «Trabajando desde las…»; ni un estilo nuevo.
 A9: sin fallo que generalice — parar el tiempo pedía red y, con el tiempo corriendo, no se firma: en un sótano no se podía hacer ninguna de las dos cosas.
 
@@ -460,8 +460,10 @@ Medido en Edge a 390 y a 1280 px, con la conexión cortada también para el serv
 - **Otra cuenta en el mismo móvil** ni lo ve ni lo sube, y no lo borra. La firma de ese parte espera a que entre quien lo paró, o a que el tiempo se pare de otra forma y alguien abra el parte.
 - **Tramo de otro día:** se pide la hora real, igual que con cobertura, también si la ficha llevaba abierta desde ayer.
 - **Cerrar sesión** intenta subirlo; si no puede, pregunta antes de borrarlo.
+- **Si el almacén del móvil no contesta** (ni bien ni mal), se espera dos segundos y se sigue. «Parar» se manda igual, firmar con cobertura no se cuelga y los albaranes suben como siempre. Las firmas de parte que estén en la cola esperan dos pasadas y a la tercera suben, en torno a un minuto con YaQu abierto: una firma de cliente que no sube nunca es peor que un tiempo que sigue corriendo. Lo que se pierde ahí: si de verdad había un paro guardado, ese tramo se queda corriendo en un parte ya firmado. Antes de poner este plazo, un almacén atascado paraba todas las firmas, albaranes incluidos, y dejaba colgados «Parar» y el botón de firmar (visto en rojo con las pruebas).
 - El tramo sigue contando como fichado, no como apuntado a mano.
+- **Permiso:** el ampliado del fundador de 24-dic-2026 (uuid 202e5a87-264d-48ec-8226-1a091c8b3010, SCRUM-1656), transmitido por el orquestador.
 
 Lo que NO cubre: empezar o corregir el tiempo sin cobertura.
 
-Pruebas: `tests/scrum307t4-parar-sin-cobertura.test.mjs`, 14 casos y 20 mutaciones. No cambia ninguna otra prueba.
+Pruebas: `tests/scrum307t4-parar-sin-cobertura.test.mjs`, 18 casos y 25 mutaciones. No cambia ninguna otra prueba.

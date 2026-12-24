@@ -981,7 +981,7 @@ async function firmasSinSubirAlCerrar() {
 }
 
 // SCRUM-307 (T4) · un «Parar» sin subir también se va con el cierre, y allí el tiempo seguiría corriendo.
-// PENDIENTE DE FIRMA. Ficha: `docs/microcopy/2026-12-24-SCRUM-307-parar-sin-cobertura.md`.
+// APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24923.
 const TEXTO_TIEMPO_SIN_SUBIR_AL_CERRAR = 'Has parado el tiempo de un parte y aún no se ha subido. Si cierras sesión ahora, se pierde la hora a la que paraste. ¿Cerrar sesión?';
 async function parosSinSubirAlCerrar() {
   try { return (await window.leerParosPendientes()).paros.length; } catch (_e) { return 0; }

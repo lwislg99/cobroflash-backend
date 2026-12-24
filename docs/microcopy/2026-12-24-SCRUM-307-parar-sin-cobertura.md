@@ -1,6 +1,6 @@
 # Parar el tiempo del parte sin cobertura
 
-**PENDIENTE DE FIRMA.** Propuestos el 2026-12-24 (SCRUM-307, T4).
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-24 — SCRUM-1656 comentario 24923.
 
 ## 1 · En la ficha del parte, bajo el botón del tiempo
 

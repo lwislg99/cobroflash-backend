@@ -193,17 +193,24 @@ async function intentarElParo(paro, pedir) {
   }
 }
 
-/** Los guardados, o `null` si no se han podido leer. Sin almacén en este navegador no puede haber ninguno. */
+/** Los que se han quedado por subir desde esta misma página, por si el almacén deja de contestar. */
+const parosDeEstaPagina = new Map();
+async function olvidarElParo(clave) {
+  parosDeEstaPagina.delete(clave);
+  await window.quitarParoPendiente(clave);
+}
+
+/** Los guardados, o `null` si no se han podido leer. */
 async function parosDeEsteMovil() {
   if (typeof window.leerParosPendientes !== 'function') return [];
   try {
     const r = await window.leerParosPendientes();
-    if (r.estado === window.NO_DISPONIBLE) return [];
     return r.estado === window.GUARDADO ? r.paros : null;
   } catch (_e) {
     return null;
   }
 }
+const losQueSeSabe = async () => (await parosDeEsteMovil()) || [...parosDeEstaPagina.values()];
 const esDelParte = (parteId) => (p) => String(p.parteId) === String(parteId);
 
 /**
@@ -217,10 +224,14 @@ async function pararConRedDeSeguridad(paro, pedir) {
   const aSalvo = !!guardado && guardado.estado === window.GUARDADO;
   const r = await intentarElParo(nuevo, pedir);
   if (r.como === 'pendiente') {
-    if (aSalvo) return { pendiente: { ...guardado.paro, mio: true } };
+    if (aSalvo) {
+      const pendiente = { ...guardado.paro, mio: true };
+      parosDeEstaPagina.set(pendiente.clave, pendiente);
+      return { pendiente };
+    }
     throw r.error || new Error('paro_sin_guardar');
   }
-  if (aSalvo) await window.quitarParoPendiente(guardado.paro.clave);
+  if (aSalvo) await olvidarElParo(guardado.paro.clave);
   if (r.como === 'no_vale') throw r.error;
   return { tiempo: r.tiempo };
 }
@@ -239,7 +250,7 @@ function subirParosPendientes() {
   return subiendoParos;
 }
 async function subirLosParos() {
-  for (const paro of (await parosDeEsteMovil()) || []) {
+  for (const paro of await losQueSeSabe()) {
     if (!paro.mio || paro.rechazado) continue;
     const r = await intentarElParo(paro, window.apiRequest);
     if (r.como === 'pendiente') continue;
@@ -247,9 +258,10 @@ async function subirLosParos() {
     // ya firmado, o que ya no es suyo, no queda nada que arreglar.
     if (r.como === 'no_vale' && r.error.status === 400) {
       const { mio, ...suyo } = paro;
+      if (parosDeEstaPagina.has(paro.clave)) parosDeEstaPagina.set(paro.clave, { ...paro, rechazado: r.error.code });
       await window.guardarParoPendiente({ ...suyo, rechazado: r.error.code });
     } else {
-      await window.quitarParoPendiente(paro.clave);
+      await olvidarElParo(paro.clave);
     }
     if (r.tiempo && typeof window.apuntarEnLaCopia === 'function') window.apuntarEnLaCopia(paro.parteId, { tiempo: r.tiempo }).catch(() => {});
     for (const fn of [...oyentesDeParos]) {
@@ -261,10 +273,31 @@ async function subirLosParos() {
 /** Antes de mandar la firma de un parte, su paro. Si no sube, la firma tampoco: se queda en la cola, como sin red. */
 async function elParoVaPrimero(documentoId, tipo) {
   if (tipo !== 'parte' && tipo !== 'parte-tecnico') return;
-  const suyo = async () => ((await parosDeEsteMovil()) || []).some((p) => p.mio && esDelParte(documentoId)(p));
+  const suyo = async () => (await losQueSeSabe()).some((p) => p.mio && esDelParte(documentoId)(p));
   if (!(await suyo())) return;
   await subirParosPendientes();
   if (await suyo()) throw Object.assign(new Error('paro_pendiente'), { sinRed: true });
+}
+
+/**
+ * Al vaciar la cola, ¿qué firmas de parte esperan? Las que tienen un paro sin subir. Y si no se ha podido mirar,
+ * todas, pero SOLO DOS PASADAS seguidas: a la tercera suben. Una firma de cliente que no sube nunca es peor que un
+ * tiempo que sigue corriendo. Entre pasada y pasada, medio minuto, o antes si vuelve la red o la pantalla.
+ */
+const PASADAS_A_CIEGAS = 3;
+let aCiegas = 0;
+async function firmasDeParteQueEsperan(firmas) {
+  const deParte = (f) => String(f.tipo).startsWith('parte');
+  if (!firmas.some(deParte)) return () => false;
+  const leidos = await parosDeEsteMovil();
+  aCiegas = leidos ? 0 : aCiegas + 1;
+  const todas = !leidos && aCiegas < PASADAS_A_CIEGAS;
+  if (todas) {
+    const reloj = setTimeout(drenarSiNoSeEstaDrenando, 30000);
+    if (reloj && reloj.unref) reloj.unref();
+  }
+  const paros = leidos || [...parosDeEstaPagina.values()];
+  return (f) => deParte(f) && (todas || paros.some(esDelParte(f.albaranId)));
 }
 
 async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
@@ -540,11 +573,10 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
   const fallidas = [];
   const rechazadas = [];
 
-  const paros = await parosDeEsteMovil(); // SCRUM-307 (T4) · `null` = no se ha podido mirar
+  const espera = await firmasDeParteQueEsperan(cola.firmas); // SCRUM-307 (T4)
 
   for (const firma of ordenDeDrenado(cola.firmas)) {
-    // SCRUM-307 (T4) · el paro de ese parte no ha subido (o es de otra cuenta, o no se sabe): su firma espera.
-    if (String(firma.tipo).startsWith('parte') && (!paros || paros.some(esDelParte(firma.albaranId)))) {
+    if (espera(firma)) {
       fallidas.push({ clave: firma.claveIdempotencia, motivo: 'paro_pendiente' });
       continue;
     }
@@ -750,6 +782,7 @@ function activarDrenadoAlVolver(win, doc) {
 
 window.pararConRedDeSeguridad = pararConRedDeSeguridad;   // SCRUM-307 (T4)
 window.subirParosPendientes = subirParosPendientes;
+window.olvidarElParo = olvidarElParo;
 window.alSubirseUnParo = alSubirseUnParo;
 window.subirFirmaDeLaCola = subirFirmaDeLaCola;
 window.drenarAlAbrir = drenarAlAbrir;
