@@ -132,6 +132,13 @@ async function renderReportsView(container) {
   resumenCard.className = 'customers-card';
   wrap.appendChild(resumenCard);
 
+  // ── SCRUM-1721 · Borrador 111/115 (borradorRetenciones.js) ────────────────
+  const retencionesCard = document.createElement('div');
+  retencionesCard.className = 'customers-card';
+  retencionesCard.setAttribute('data-rol', 'borrador-retenciones');
+  wrap.appendChild(retencionesCard);
+  const loadRetenciones = window.montarBorradorRetenciones(retencionesCard);
+
   // ── Analytics: funnel + rentabilidad por servicio ────────────────────────
   const funnelCard = document.createElement('div');
   funnelCard.className = 'customers-card';
@@ -655,10 +662,11 @@ async function renderReportsView(container) {
     }
   }
 
-  yearSelect.addEventListener('change', () => { load(yearSelect.value); loadVat(yearSelect.value); loadResumenTrimestre(yearSelect.value); loadX2(x2Card, yearSelect.value); });
+  yearSelect.addEventListener('change', () => { load(yearSelect.value); loadVat(yearSelect.value); loadResumenTrimestre(yearSelect.value); loadRetenciones(yearSelect.value); loadX2(x2Card, yearSelect.value); });
   load(currentYear);
   loadVat(currentYear);
   loadResumenTrimestre(currentYear);
+  loadRetenciones(currentYear);
   loadX2(x2Card, currentYear); // A16.1
 }
 

@@ -63,3 +63,55 @@ Se decidieron MIDIENDO (cada mutación aplicada, mirado qué cae, restaurado byt
 | montaje sin `requireRole('admin')` (sobre `src/app.ts`: el test lo lee por AST) | sólo ⑦ | ``SCRUM-1721 · ⑦ `GET /admin/retenciones` está montado`` |
 
 Base: 836d rojo en CI con esas 3. Con el arreglo: 836 + 1721 → **30/30**.
+
+# SCRUM-1721d (S2, pieza ⑧) · la tarjeta del borrador 111/115 en Informes
+
+**Medido contra:** `origin/main` = `d3c56dfb62ab5310e35eb0f7b4cbb2cff1e0986b` · 2026-12-24T10:09:16Z (hora de GitHub).
+**Skill UI:** cargada
+A9: sin fallo que generalice — los rótulos se cotejaron con la imagen del impreso y no con la cita del código.
+Mutaciones: catálogo → `tests/scrum1721d-borrador-111-115.test.mjs`
+
+🔴 **NO SE SUBE sin frase escrita de Luis** (c.24876): trata de modelos de Hacienda y lleva textos sin firmar.
+
+- `public/dashboard/js/borradorRetenciones.js` (nuevo), montado por `reportsView.js` bajo «Resumen del trimestre», con su propio selector 1T-4T. Informes ya es solo de administrador, en la pantalla y en la ruta.
+- Enseña el `valor` de cada casilla que manda `GET /admin/retenciones`: la pantalla no suma ni resta. La prueba lo fija con cifras que no cuadran entre sí a propósito.
+- Las casillas 29 y 4 («A deducir») no se pintan: el servidor las manda siempre a 0.
+- Oculta si `hayRetencionAnotadaEnElAño` es `false`. Si la petición falla, se enseña y lo dice.
+- «Borrador para tu asesor» está en todos los estados visibles. No hay botón de presentar ni frase de cumplimiento.
+- El aviso del 19 % sale solo con `tipo 19` y motivo `tipo_sin_modelo`: un alquiler ya marcado al que le falta otro dato no lo enciende.
+
+## Textos: qué está firmado y qué no
+
+| texto | estado |
+|---|---|
+| «Retenciones que has hecho · modelos 111 y 115» · los dos avisos (el primero, en plural) | FIRMADOS por el fundador (descripción de SCRUM-1721; SCRUM-1066 c.21636) |
+| «Borrador para tu asesor» | FIRMADO (SCRUM-1065 c.20820) |
+| «Sin movimientos en este trimestre.» · «1T»-«4T» | firmados para el Resumen y el 303 (SCRUM-1064 c.20780); aquí, reutilizados SIN firma propia |
+| «No se ha podido cargar el borrador. Vuelve a intentarlo.» · «Casilla», «Concepto», «Importe» | firmados para el 303 (c.20780, T7 y T8); aquí, SIN firma propia |
+| «Hay 1 gasto con retención que no podemos colocar en ningún modelo. Revísalo.» | SIN FIRMAR: el singular del firmado |
+| «Modelo 111», «Modelo 115» y los nueve rótulos de casilla | SIN FIRMAR |
+
+## Cotejo de los rótulos con el impreso
+
+Leídas las dos imágenes del BOE que cita `casillas.ts`: Orden EHA/586/2011, Anexo I, y Orden de 20-nov-2000, Anexo II. Se quita solo la fórmula entre paréntesis.
+
+| casilla | impreso | tarjeta | coincide |
+|---|---|---|---|
+| 111 · 07 | N.º de perceptores | N.º de perceptores | sí |
+| 111 · 08 | Importe de las percepciones | Importe de las percepciones | sí |
+| 111 · 09 | Importe de las retenciones | Importe de las retenciones | sí |
+| 111 · 28 | Suma de retenciones e ingresos a cuenta (03 + 06 + … + 27) | Suma de retenciones e ingresos a cuenta | sí, sin la fórmula |
+| 111 · 30 | Resultado a ingresar (28 – 29) | Resultado a ingresar | sí, sin la fórmula |
+| 115 · 1 | N.º de perceptores | N.º de perceptores | sí |
+| 115 · 2 | Base de las retenciones e ingresos a cuenta | Base de las retenciones e ingresos a cuenta | sí |
+| 115 · 3 | Retenciones e ingresos a cuenta | Retenciones e ingresos a cuenta | sí |
+| 115 · 5 | Resultado a ingresar (3 - 4) | Resultado a ingresar | sí, sin la fórmula |
+
+No cotejado: el formulario que sirve HOY la sede electrónica. No se ha abierto.
+
+## Sin resolver
+
+- Un trimestre con gastos en el que ninguno dice si llevó retención sale con ceros (motivo `ninguna_retencion_anotada`). No hay texto firmado que lo explique.
+- Lo mismo con el 115 a cero por falta de alquiler (`vacioPorque`).
+
+Medido: 6 casos, 6 rojos antes y 6 verdes después; 5 mutantes, 5 caen. En navegador a 390 y 1280, sin desborde y con botones de 44 px, en cinco estados: datos, avisos, vacío, fallo y escondida.
