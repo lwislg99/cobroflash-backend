@@ -159,7 +159,7 @@ export function motivosParaNoFiarse({ entradas, abiertos, ramas }) {
     motivos.push('CERO tickets abiertos en Jira: con 70+ en el tablero eso es un fallo de consulta o de credenciales, no un tablero limpio');
   }
   if (!ramas || ramas.total === 0) {
-    motivos.push('CERO ramas remotas: `ls-remote` no ha devuelto nada. Sin eso no se puede afirmar que no hay duplicados');
+    motivos.push('CERO ramas remotas: la lectura de ramas no ha devuelto nada. Sin eso no se puede afirmar que no hay duplicados');
   }
   return motivos;
 }

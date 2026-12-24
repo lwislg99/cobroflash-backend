@@ -91,3 +91,107 @@ flag se encienda tras SIF-1. Sin clientes reales, hoy no hay a quién le pase.
 Los tres sitios del arreglo siguen siendo de otros (servidor `job.service.ts:424` → S1; lista y ficha →
 S2), y la pregunta de si un céntimo corto cuenta como «cobrado del todo» sigue en la lista del fundador.
 No se ha tocado código.
+
+## SCRUM-1451c · S2 · la ficha del presupuesto dice por qué bailan 1 o 2 céntimos
+
+**Medido contra:** `origin/main` = `acbf2a46015f7a44bbe95d290a82937867ffc995` · 2026-12-24T05:52:22Z (hora de GitHub).
+
+A9: sin fallo que generalice — la decisión es de SCRUM-141; faltaba contarla.
+
+Mutaciones: catálogo → `tests/scrum1451c-nota-de-los-centimos.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué cambia.** En `public/dashboard/js/quotesDetailView.js`, debajo de la lista de Facturas, sale una frase cuando el plan
+tiene todas sus facturas hechas y juntas suman 1 o 2 céntimos más o menos que el presupuesto. Se compara lo que suman las
+facturas, no lo previsto. Con 0, con 3 o más, con una factura anulada o con un importe que no se lee, no sale. No cambia
+ningún cálculo ni ninguna factura. El estilo es una clase, `.detail-nota-redondeo`: escrito desde el JS subía el techo de
+`tests/scrum713c-trinquete-de-estilos-en-js.test.mjs` y el CI lo paró.
+
+**Texto** firmado por el orquestador por delegación (c.24773; sustituye al de c.24765, que decía «facturas» y movía el censo de
+SCRUM-601, que queda en 172 sin tocarlo). **Sitio**, en c.24765. Ficha: `docs/microcopy/2026-12-24-SCRUM-1451-los-centimos-del-redondeo.md`.
+
+| aceptación | dónde se ve |
+|---|---|
+| Sale con el plan completo y 1 o 2 céntimos | `tests/scrum1451c-nota-de-los-centimos.test.mjs`, primer caso |
+| Con 0, o con 3 o más, no sale | la misma prueba, segundo caso |
+| Con el plan a medias, no sale | la misma prueba, tercer caso |
+| Visto a 390 y 1280 | fotos con el panel real y datos inventados, en local; sin desborde |
+| Visto en yaqu.app | NO HECHO → S3, al servirse, con datos simulados |
+
+## SCRUM-1451d · S2 · hasta 0,02 € por debajo de lo aceptado es cobrado del todo (pantalla)
+
+**Medido contra:** `origin/main` = `6188c46754ad2059cd17badd708dd945c1ebab68` · 2026-12-24T06:39:27Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el defecto que dejó medido la S4 el 22-oct, en la sección de arriba de este registro.
+
+Mutaciones: catálogo → `tests/scrum1451d-hasta-dos-centimos-es-cobrado.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Si las facturas de los tramos suman 1 o 2 céntimos menos que lo aceptado, el trabajo decía «Te falta por
+cobrar 0,01 €» con todo pagado y sin cobro que registrar.
+
+**Qué cambia.** Decidido por el orquestador por delegación (SCRUM-1451 c.24805). La resta vive en un solo sitio,
+`quedaPorCobrar` (`public/dashboard/js/terminadoSinCobrar.js`), y la usan la lista (`faltaPorCobrarDe`) y la ficha
+(`public/dashboard/js/jobDetailView.js`). En céntimos enteros: en coma flotante, 3,40 − 3,38 pasa de 0,02. Si no se ha cobrado
+nada no hay margen. La barra llega al 100 % cuando ya no falta nada; con 3,38 de 3,40 se quedaba en el 99 %. Ni un texto nuevo.
+
+**La sonda del 22-oct ya no sirve entera:** la ficha la mide, pero no encuentra el importe en la lista de hoy y sale «NO SUPE
+MIRAR». No se ha tocado; el rojo es la prueba nueva, que pinta las dos.
+
+**Lo que queda.** El chip «Parcial» y el filtro de cobro de la lista salen de `estadoCobroFor`, del servidor: es la mitad de la S1.
+Hasta que esté, con 3,38 de 3,40 la ficha dice «Cobrado del todo» y el chip sigue en «Parcial».
+
+| aceptación | dónde se ve |
+|---|---|
+| 3,39 y 3,38 de 3,40, cobrado; 3,37, falta 0,03 €; 1,70, falta 1,70 € | `tests/scrum1451d-hasta-dos-centimos-es-cobrado.test.mjs`, casos 1 y 3 |
+| Sin nada cobrado, un trabajo de 0,02 € o menos sigue pendiente | la misma prueba, casos 2 y 3 |
+| La lista y la ficha contestan lo mismo | la misma prueba, caso 3 |
+| Y el servidor también | NO HECHO → S1 (SCRUM-1451 c.24805) |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+## SCRUM-1451d · S1 · hasta 0,02 € de menos, el trabajo está cobrado (mitad de servidor)
+
+**Medido contra:** `origin/main` = `6188c46754ad2059cd17badd708dd945c1ebab68` · 2026-12-24T06:44:35Z (hora de GitHub).
+
+A9: sin fallo que generalice — la medida de la S4 (22-oct) ya lo dejó escrito; faltaba la decisión.
+
+Mutaciones: catálogo → `tests/scrum1451d-dos-centimos-de-menos.test.mjs`
+
+**Qué cambia.** `estadoCobroFor` (`src/modules/jobs/domain/job.service.ts`) da «Pagado» si falta como mucho 0,02 € y se ha
+cobrado algo. Compara céntimos enteros. Decisión del orquestador por delegación: c.24805. No cambia ningún importe,
+factura ni cálculo de SCRUM-141.
+
+| aceptación (c.24805) | dónde se ve |
+|---|---|
+| 3,39 y 3,38 de 3,40 → cobrado | `tests/scrum1451d-dos-centimos-de-menos.test.mjs`, caso 1 (rojo antes) |
+| 3,37 → falta 0,03 €; 1,70 → falta 1,70 € | la misma prueba, caso 2 (el estado; la cifra la pinta la S2) |
+| Sin nada cobrado y total de 0,02 € o menos → pendiente | la misma prueba, caso 3 |
+| La misma respuesta en la lista, la ficha y el servidor | servidor: hecho. NO HECHO → S2: `faltaPorCobrarDe` y `pendiente` |
+
+**Quién más llama a `estadoCobroFor`:** la lista y la ficha de Trabajos (`jobs.routes.ts`), el CSV de trabajos
+(`exportData.ts`) y las métricas por operario (`metrics.service.ts`).
+
+**Quién resta por su cuenta, sin tocar:** el CSV («Pendiente», `exportData.ts`) puede decir 0,01 junto a «Pagado»;
+«pendiente» por operario (`metrics.service.ts` y `teamOverview.service.ts`); y lo aceptado sin facturar del Inicio
+(`aceptadoSinFacturar.ts`), que puede sumar ese céntimo. Leído en el código, no ejecutado.
+
+## SCRUM-1451e — En el CSV de trabajos, «Pagado» lleva «Pendiente» 0,00
+
+**Medido contra:** `origin/main` = `9f6fcdcb9f81f4ab6b3b194d7ed93dfd4b1c151e` · 2026-12-24T07:26:33Z (hora de GitHub).
+
+A9: sin fallo que generalice — la columna restaba por su cuenta; ahora mira el estado que ya calcula `estadoCobroFor`.
+
+Mutaciones: catálogo → `tests/scrum1451e-csv-pendiente-cero.test.mjs`
+
+| aceptado | cobrado | antes | ahora |
+|---|---|---|---|
+| 3,40 € | 3,39 € | Pendiente 0,01 · Pagado | Pendiente 0,00 · Pagado |
+| 3,40 € | 3,38 € | Pendiente 0,02 · Pagado | Pendiente 0,00 · Pagado |
+| 3,40 € | 3,37 € | Pendiente 0,03 · Parcial | igual |
+| 3,40 € | 4,00 € | Pendiente -0,60 · Pagado | igual |
+
+No hay un segundo margen: el CSV mira el estado. «Total aceptado» y «Total cobrado» no cambian, ni los totales por
+operario ni Inicio.
+
+**No hecho:** no se ha visto en yaqu.app.

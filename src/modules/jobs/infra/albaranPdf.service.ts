@@ -10,6 +10,7 @@ import { textoIvaAlbaran, type IvaDeUnTipo } from '../domain/albaranIva'; // SCR
 import path from 'path';
 import fs from 'fs';
 import PDFDocument from 'pdfkit';
+import { exigirImagenLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { albaranesDir } from '../../../core/storage/dirs';
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
 import type { AlbaranLinea, AlbaranModoValoracion, FirmaEvidencia } from '../domain/albaran.service';
@@ -175,7 +176,7 @@ export async function generateAlbaranPdf(params: {
   // ── Cabecera: logo izquierda, título derecha ─────────────────────────────
   const hY = doc.y;
   if (logoBuf) {
-    try { doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido */ }
+    try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido */ }
   }
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK)
     .text('ALBARÁN / PARTE DE TRABAJO', M, hY, { width: W, align: 'right' });
@@ -399,6 +400,7 @@ export async function generateAlbaranPdf(params: {
       // ⚠️ GEMELO sin tocar: `pdf.service.ts` (firma del presupuesto, J1) tiene el mismo `moveDown(5)`.
       // (La línea de `doc.image` queda idéntica: es el ancla de F14 en tests/_censo-dos-fronts.mjs.)
       const arribaFirma = doc.y;
+      exigirImagenLegible(imgBuffer); // SCRUM-2196
       doc.image(imgBuffer, M, doc.y, { width: 180, height: 70, fit: [180, 70] });
       doc.y = arribaFirma + 70 + 4;
       // SCRUM-300 (C5): el trazo deja de ir sin nombre. Cada línea solo se pinta si HAY dato —

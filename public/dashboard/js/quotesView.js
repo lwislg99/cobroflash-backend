@@ -147,8 +147,7 @@ function renderQuotesView(container, template, documentoSuelto) {
   function setAlert(type, msg) {
     alertBox.textContent = msg || "";
     alertBox.className = "alert";
-    if (type === "success") alertBox.classList.add("success");
-    if (type === "error") alertBox.classList.add("error");
+    if (['success', 'error', 'warning', 'info'].includes(type)) alertBox.classList.add(type);
     alertBox.style.display = (type || msg) ? "block" : "none";
   }
 
@@ -2927,6 +2926,16 @@ descWrapper.appendChild(descLabel);
     return { costeUnitario: n };
   }
 
+  // SCRUM-27/1545f · abre el editor de tramos con los que trae un borrador o una copia. Uno solo para los dos.
+  function ponerTramos(d) {
+    if (d.paymentTerms !== "CUSTOM" || !Array.isArray(d.customStages)) return;
+    stages.length = 0;
+    stagesRows.innerHTML = "";
+    d.customStages.forEach((s) => addStage({ label: s.label, pct: s.pct }));
+    stagesWrapper.style.display = "block";
+    recalcStagesSum();
+  }
+
   function draftKey() {
     const mid = currentMerchant && currentMerchant.id ? String(currentMerchant.id) : "x";
     return `pf_quote_draft_${mid}`;
@@ -3064,13 +3073,7 @@ descWrapper.appendChild(descLabel);
       ponerClausulasExcluidas(d.clausulasExcluidas); // SCRUM-1180
       if (d.paymentTerms) paymentSelect.value = d.paymentTerms;
       // SCRUM-27: restaurar el editor de tramos si el borrador era "Personalizado".
-      if (d.paymentTerms === "CUSTOM" && Array.isArray(d.customStages)) {
-        stages.length = 0;
-        stagesRows.innerHTML = "";
-        d.customStages.forEach((s) => addStage({ label: s.label, pct: s.pct }));
-        stagesWrapper.style.display = "block";
-        recalcStagesSum();
-      }
+      ponerTramos(d);
       // customerId se aplica tras cargar la lista de clientes (en loadInitialData)
       return d.customerId || true;
     } catch (_e) { return false; }
@@ -5783,7 +5786,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // sigue siendo verdad (la plantilla queda guardada sin plan de cobro) y es lo que más importa.
         // Esa firma era para CREAR; el comentario 19400 la extiende a sustituir y firma el de
         // «actualizada» de la línea siguiente.
-        if (paymentSelect.value === 'CUSTOM') setAlert('aviso', `Plantilla "${name}" guardada sin el plan de cobro. Los tramos de un plan personalizado no se guardan en las plantillas: al usarla, elige el cobro en el presupuesto.`);
+        if (paymentSelect.value === 'CUSTOM') setAlert('warning', `Plantilla "${name}" guardada sin el plan de cobro. Los tramos de un plan personalizado no se guardan en las plantillas: al usarla, elige el cobro en el presupuesto.`);
         else if (laQueYaTiene) setAlert('success', `Plantilla "${name}" actualizada.`);
         else setAlert('success', `Plantilla "${name}" guardada. Puedes usarla con el botón "📋 Usar plantilla".`);
       } catch {
@@ -5830,6 +5833,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // Las condiciones de pago: el editor NACE en `FULL_UPFRONT`, así que no restaurarlas no
         // dejaba el campo vacío —eso se ve— sino puesto en OTRA COSA, que no se ve. SCRUM-1219: `''` también.
         if (template.paymentTerms || (template.paymentTerms === '' && !esDocumentoSuelto)) paymentSelect.value = template.paymentTerms;
+        ponerTramos(template); // SCRUM-1545f
         // SCRUM-1186 · y los dos textos del documento (cabecera y Observaciones), que «Duplicar»
         // copia desde SCRUM-1186. Una plantilla del catálogo no los trae y el campo queda vacío.
         ponerTextosDelDocumento(template);

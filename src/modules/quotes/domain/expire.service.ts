@@ -4,11 +4,12 @@
 // y la decisión (aceptar/rechazar) queda bloqueada. Nada se borra jamás.
 import { prisma } from '../../../core/db/prisma';
 import { recordCustomerEvent } from '../../system/customerEvents.service';
+import { numeroQueImprimeElPapel } from './revision'; // SCRUM-1444g
 
 export async function expireQuotes(now: Date = new Date()): Promise<number> {
   const stale = await prisma.quote.findMany({
     where: { status: 'sent', validUntil: { not: null, lt: now } },
-    select: { id: true, merchantId: true, customerId: true, quoteNumber: true, validUntil: true },
+    select: { id: true, merchantId: true, customerId: true, quoteNumber: true, revision: true, validUntil: true },
     take: 200,
   });
   if (!stale.length) return 0;
@@ -19,7 +20,7 @@ export async function expireQuotes(now: Date = new Date()): Promise<number> {
       merchantId: q.merchantId,
       customerId: q.customerId,
       type: 'quote_expired',
-      title: `⏳ Presupuesto #${q.quoteNumber ?? q.id} caducado`,
+      title: `⏳ Presupuesto #${numeroQueImprimeElPapel(q)} caducado`,
       detail: 'El cliente verá "pide uno actualizado" si abre el enlace. Duplícalo para reactivarlo.',
     });
   }
