@@ -2927,6 +2927,16 @@ descWrapper.appendChild(descLabel);
     return { costeUnitario: n };
   }
 
+  // SCRUM-27/1545f · abre el editor de tramos con los que trae un borrador o una copia. Uno solo para los dos.
+  function ponerTramos(d) {
+    if (d.paymentTerms !== "CUSTOM" || !Array.isArray(d.customStages)) return;
+    stages.length = 0;
+    stagesRows.innerHTML = "";
+    d.customStages.forEach((s) => addStage({ label: s.label, pct: s.pct }));
+    stagesWrapper.style.display = "block";
+    recalcStagesSum();
+  }
+
   function draftKey() {
     const mid = currentMerchant && currentMerchant.id ? String(currentMerchant.id) : "x";
     return `pf_quote_draft_${mid}`;
@@ -3064,13 +3074,7 @@ descWrapper.appendChild(descLabel);
       ponerClausulasExcluidas(d.clausulasExcluidas); // SCRUM-1180
       if (d.paymentTerms) paymentSelect.value = d.paymentTerms;
       // SCRUM-27: restaurar el editor de tramos si el borrador era "Personalizado".
-      if (d.paymentTerms === "CUSTOM" && Array.isArray(d.customStages)) {
-        stages.length = 0;
-        stagesRows.innerHTML = "";
-        d.customStages.forEach((s) => addStage({ label: s.label, pct: s.pct }));
-        stagesWrapper.style.display = "block";
-        recalcStagesSum();
-      }
+      ponerTramos(d);
       // customerId se aplica tras cargar la lista de clientes (en loadInitialData)
       return d.customerId || true;
     } catch (_e) { return false; }
@@ -5830,6 +5834,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // Las condiciones de pago: el editor NACE en `FULL_UPFRONT`, así que no restaurarlas no
         // dejaba el campo vacío —eso se ve— sino puesto en OTRA COSA, que no se ve. SCRUM-1219: `''` también.
         if (template.paymentTerms || (template.paymentTerms === '' && !esDocumentoSuelto)) paymentSelect.value = template.paymentTerms;
+        ponerTramos(template); // SCRUM-1545f
         // SCRUM-1186 · y los dos textos del documento (cabecera y Observaciones), que «Duplicar»
         // copia desde SCRUM-1186. Una plantilla del catálogo no los trae y el campo queda vacío.
         ponerTextosDelDocumento(template);
