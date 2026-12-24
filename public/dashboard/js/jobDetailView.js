@@ -3368,7 +3368,8 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         });
         // Enlace de pago público (ya existía; NO es acción de cobro). SCRUM-85: payToken, no chargeId.
         let payLink = null;
-        if (inv.payToken) {
+        // SCRUM-2190g: sin enlace si una rectificativa se llevó el importe entero (lo dice el servidor); su página ya no cobra.
+        if (inv.payToken && !inv.rectificadaPorElTotal) {
           payLink = document.createElement('a');
           payLink.className = 'btn-ghost btn-sm job-toolbar-btn-44';
           payLink.style.textDecoration = 'none';

@@ -72,7 +72,8 @@ const CENSO_HEREDADO = Object.freeze({
   'expensesView.js': 1,
   'exportView.js': 1,
   'homeView.js': 2,
-  'invoiceDetailView.js': 4,
+  // 4 → 2 (SCRUM-1233r): «Enviar por WhatsApp» y «Cobrar por Bizum», por `mensajeParaPersona`.
+  'invoiceDetailView.js': 2,
   // 11 → 9 (SCRUM-1233, 29-sep-2026): la dirección de la obra y «consolidar» pasan por
   // `mensajeParaPersona`, que entra en TRADUCTORES.
   // 9 → 5 (SCRUM-1233j, 2-nov-2026): los cuatro `(e?.data?.message || e.message)` crudos de
@@ -142,7 +143,8 @@ test('SCRUM-644 · 🔴 y el censo heredado NO CRECE por la puerta de atrás', (
   // 44 → 38 (SCRUM-1233k): albaranDetailView 9 → 4 y api.js 1 → 0.
   // 38 → 35 (SCRUM-1233l): albaranDetailView 4 → 2 y jobDetailView 5 → 4.
   // 35 → 25 (SCRUM-1233o): quotesDetailView 9 → 3 y quotesView 5 → 1.
-  assert.ok(total <= 25,
+  // 25 → 23 (SCRUM-1233r): invoiceDetailView 4 → 2.
+  assert.ok(total <= 23,
     `🔴 el censo heredado ha subido a ${total}. Sólo puede BAJAR. Si un fichero necesita más sitios,\n`
     + '  el arreglo es traducirlos, no ampliarle el techo.');
   assert.equal(censo(RAIZ).hallazgos.length <= total, true,
