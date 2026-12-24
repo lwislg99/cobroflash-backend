@@ -1,7 +1,7 @@
 # SCRUM-2192 — S1-D, pasos P1 a P5: el envío en pruebas, construido y sin disparar
 
 **Puesto:** S1 · **Rama:** `scrum-2192-envio-aeat-solo-pruebas` · 24-dic-2026
-**Medido contra:** `origin/main` = `223e2764d14279c432ff7422d76d96d2ad43e590` · 2026-12-24T02:36:54Z
+**Medido contra:** `origin/main` = `388dd0a093c306f25aab0d0c61f69f0e28960b99` · 2026-12-24T03:24:11Z
 A9: sin fallo que generalice — la primera versión de P5 sostenía una transacción de hasta 5 min durante la red; lo cazó scrum728 y se rehízo.
 Mutaciones: catálogo → `tests/scrum2192-certificado-desde-el-entorno.test.mjs`
 Mutaciones: catálogo → `tests/scrum2192-candado-de-solo-pruebas.test.mjs`
@@ -27,5 +27,16 @@ llama al disparo y la landing sigue cerrada para el guard de afirmaciones fiscal
 
 **Para P6, medido:** un `.p12` exportado con el cifrado antiguo (`openssl pkcs12 -legacy`) no lo abre el Node del servicio.
 Sale `certificado_cifrado_antiguo`: hay que volver a exportarlo con cifrado AES.
+
+**Permiso (regla 40 y las dos pruebas):** «sube el envío a Hacienda en pruebas, apagado, y cambia esas dos pruebas sin
+subir la versión». Escrito por el fundador en la ventana del orquestador, 2026-12-24T03:05:54.817Z, uuid
+`c76c130a-ba18-4b95-a45f-f85b00f0b40b`; leído en la transcripción, origen humano.
+- `scrum1127`: entran en la lista los cuatro ficheros nuevos que importan el cliente, cada uno con su motivo.
+- `scrum523d`: recongeladas las huellas sin subir `VERIFACTU_VERSION` (SCRUM-1585 c.21290: la primera declaración no se
+  ha entregado).
+
+🔴 **Servido no es encendido.** Subir esto no manda nada: `SIF_ENABLED` sigue en OFF, no hay certificado ni dirección en
+el servicio y nada lo dispara (eso es P6, con su propio permiso). El plazo de los obligados es ahora el 6-oct-2028
+(SCRUM-2192 c.24614).
 
 **Lo que NO prueba esto:** que la AEAT acepte un registro. El servicio de los tests es falso.
