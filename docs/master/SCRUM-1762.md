@@ -494,6 +494,48 @@ buena el formulario queda vacío, y volver a pulsar «Crear producto» no manda 
 
 Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs y tests/scrum1762x-accion-hecha-lista-caida.test.mjs
 
+## 24-dic-2026 · SCRUM-1762y · En Productos, un envío cada vez
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:55:23Z, encima de SCRUM-1762x (`b2b339469`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762y-un-envio-cada-vez.test.mjs`
+
+Un doble clic (o Enter dos veces) en «Crear producto» mandaba dos altas, y «Activar/Desactivar», dos cambios. Ahora el botón se desactiva
+mientras se envía, como el resto de la casa, y vuelve al acabar, vaya bien o mal. Si tenía el foco, lo recupera.
+
+- **Censo de lo que escribe en esta vista:** crear y activar/desactivar no lo tenían. Guardar la edición y el catálogo del gremio sí, pero
+  perdían el foco. Con el selector de oficio abierto, el botón de arriba podía cargar a la vez: ya no. El importador ya lo tenía: no se toca.
+- **Doble clic en «Desactivar» con un aviso puesto:** el aviso se iba, las filas subían y el segundo clic desactivaba otro producto. Ahora el
+  aviso se queda hasta que llega el nuevo.
+- **Avisos del alta:** si quedan fuera de la pantalla se traen a la vista; si ya se ven, la página no se mueve.
+
+Medido en navegador a 390, 768 y 1280, antes → ahora: Enter dos veces, 2 envíos → 1; aviso del alta visible a 390 y 768, no → sí.
+
+Mutaciones: catálogo → tests/scrum1762y-un-envio-cada-vez.test.mjs
+
+## 24-dic-2026 · SCRUM-1762y2 · Un doble clic, un cambio, también con el servidor rápido
+
+**Medido contra:** `origin/main` = `8714e110676b8a4545cc97890160b6069d6788bb` · 2026-12-24T21:26:32Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762y2-doble-clic-rapido.test.mjs`
+
+SCRUM-1762y apaga el botón mientras se envía. Con el servidor rápido la lista ya se había repintado cuando llegaba el segundo clic, y caía en
+un botón nuevo: deshacía el cambio, o desactivaba otro producto si el aviso había bajado las filas o si «Solo activos» quitaba la pulsada.
+
+- **El segundo clic no hace nada.** Se tragan los clics en el mismo sitio de la pantalla (40 px) mientras se envía y hasta 600 ms después de
+  repintar. Un clic en otro sitio pasa siempre. Con Enter dos veces, igual.
+- **Las filas no se mueven.** El aviso de Activar/Desactivar va fijo bajo la barra y dura lo que un aviso flotante. Si había otro en su sitio,
+  se guarda el hueco. Al releer no se quitan las filas: el esqueleto encogía la página.
+- **Misma grieta en los otros tres:** «Crear» tapaba «Producto creado.» con «El nombre es obligatorio.»; en «Editar» el segundo clic cerraba la
+  ventana; en «Guardar» caía en la fila de debajo; y también el catálogo del gremio.
+- **Foco:** vuelve al botón de ese producto, ya repintado. Si «Solo activos» lo ha quitado de la lista, no va a ningún sitio.
+- **Sin red,** crear, guardar y activar decían «Failed to fetch»: ahora, su texto de siempre.
+
+Medido en navegador a 390, 768 y 1280, con guardar/releer/segundo clic de 60/60/200, 100/100/350, 150/150/450 y cuatro más, arriba, con la
+página bajada y al fondo, con y sin aviso previo y «Solo activos»: 444 comprobaciones, 0 mal. Con el código de antes, 366 de 440.
+
+Mutaciones: catálogo → tests/scrum1762y2-doble-clic-rapido.test.mjs
+
 ## 24-dic-2026 · SCRUM-1762z · Los avisos de error, donde se ven: dentro de su ventana
 
 **Medido contra:** `origin/main` = `8714e110676b8a4545cc97890160b6069d6788bb` · 2026-12-24T21:37:54Z
@@ -509,9 +551,9 @@ Censo en navegador a 390, 768 y 1280 (mismo resultado en los tres), provocando e
 | Importar productos y proveedores | `importadorCatalogo.js` | S2 | dentro, fuera de la vista (378 px por encima a 390) | arreglado |
 | Importar clientes | `importadorVistaPrevia.js` | S2 | el mismo código; no medido en navegador | arreglado |
 | Editar y crear albarán | `jobDetailView.js` | S2 | dentro, fuera de la vista (419 px por encima a 390) | arreglado |
-| Agendar, Técnicos, Pasar trabajo | `jobAgendar.js`, `jobsView.js`, `pasarTrabajo.js` | S2 | aviso flotante, tapado | pendiente: pieza común |
-| Micro en «Sugerir líneas con IA» | `voiceInput.js` | S2 | aviso flotante, tapado | pendiente: pieza común |
-| Editar producto | `productsView.js` | S2 | en la página, tapado | hecho en SCRUM-1762y |
+| Agendar, Técnicos, Pasar trabajo | `jobAgendar.js`, `jobsView.js`, `pasarTrabajo.js` | S2 | aviso flotante, tapado | sin tocar: sigue tapado |
+| Micro en «Sugerir líneas con IA» | `voiceInput.js` | S2 | aviso flotante, tapado | sin tocar: sigue tapado |
+| Editar producto | `productsView.js` | S2 | en la página, tapado | sin tocar: lo impide una prueba de SCRUM-1762x |
 | Nuevo cliente, desde Clientes | `customersView.js` | J2 | en la página, tapado | sin tocar |
 | Editar miembro | `teamView.js` | J3 | en la página, tapado | sin tocar |
 | Alcance de la oferta Founding | `plansView.js` | J3 | aviso flotante, tapado | sin tocar |
@@ -520,8 +562,12 @@ Censo en navegador a 390, 768 y 1280 (mismo resultado en los tres), provocando e
 Se ven bien: gasto, gasto corto, presupuesto rápido, sugerir con IA, trabajo nuevo, dictar el parte, apuntar en espera, poner fecha, guardar
 plantilla con opciones, personalizar Inicio, alta de cliente desde un documento, editar cliente en su ficha, invitar miembro y facturar parcial.
 
-**Los avisos flotantes** (`showToast`) van en la capa 400 y las ventanas en la 500 (`styles.css`): con una ventana abierta, ninguno se ve. Es
-una sola causa, en `api.js`, que usa todo el panel; se propone aparte.
+**Los avisos flotantes** (`showToast`) van en la capa 400 y las ventanas en la 500: con una ventana abierta, ninguno se ve. Subirlos a la 510
+sin más NO sirve, y no se ha hecho: a 390 px el aviso queda encima de «Enviar por WhatsApp» (presupuesto rápido) y de la fecha de «Agendar», y
+se come el clic (medido en 22 ventanas).
+
+**Quedan sin tocar en otros carriles:** Nuevo cliente desde Clientes (J2), Editar miembro (J3), Alcance de la oferta Founding (J3) y Consolidar
+en factura (facturación). En las de J1 (cobro y anular) el error ya sale dentro, junto al botón: leído en el código, no medido.
 
 Mutaciones: catálogo → tests/scrum1762z-avisos-tras-la-ventana.test.mjs
 
