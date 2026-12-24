@@ -95,3 +95,11 @@ Mutaciones: catálogo → `tests/scrum1794d-total-en-el-correo.test.mjs`
 | El desglose acaba en «Total» con el total de la factura | `tests/scrum1794d-total-en-el-correo.test.mjs` |
 | Solo en el correo; la página de pago, igual | el mismo, último caso |
 | Visto en un correo de verdad | NO HECHO → no se manda ningún correo para probar |
+
+**La prueba que cambia:** en `tests/scrum1794c-correo-con-lineas.test.mjs`, caso ①, la lista entera del correo gana al final
+«Total» y «199,65 €». Sigue exigiendo la lista exacta.
+
+**Permiso para cambiarla y subirlo:** escrito por el fundador en la ventana del orquestador, 2026-12-24T12:34:17Z, uuid
+`5ed139b9-4bdb-43dc-bee2-339d51bf9b49`: «sí a las siete: la consultoría con sus vigilantes, las tres huellas de Hacienda en
+pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total del correo, con sus
+pruebas». Alcance: punto 7 de la tarjeta `siete-permisos-24dic`.
