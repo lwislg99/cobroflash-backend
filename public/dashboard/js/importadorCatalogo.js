@@ -703,9 +703,10 @@
         if (f.estado === 'importar' && est.comp.precioEs === 'coste') return { fila: f.fila, estado: 'rechazada', motivo: 'sin_precio', datos: null, dudas: [] };
         return f;
       });
-      const n = function (e) { return filas.filter(function (f) { return f.estado === e; }).length; };
+      const contadas = filas.filter(function (f) { return f.motivo !== 'cabecera'; }); // como `motor.ts` (SCRUM-2185e)
+      const n = function (e) { return contadas.filter(function (f) { return f.estado === e; }).length; };
       return Object.assign({}, p, {
-        filas: filas, recuento: { entrada: filas.length, importar: n('importar'), rechazadas: n('rechazada'), ignoradas: n('ignorada') },
+        filas: filas, recuento: { entrada: contadas.length, importar: n('importar'), rechazadas: n('rechazada'), ignoradas: n('ignorada') },
       });
     }
     /** Las que ya están y las repetidas del archivo: quitada la primera, su repetida pasaría a entrar sin haberse visto. */
@@ -727,7 +728,7 @@
     // ── PASO 1 · LA VISTA PREVIA ─────────────────────────────────────────────────────────────
     function pintarVista() {
       const p = est.plan;
-      const filaMax = Math.min(p.recuento.entrada, MAX_OPCIONES_CABECERA);
+      const filaMax = Math.min(p.filas.length, MAX_OPCIONES_CABECERA);
       const opcionesCab = ['<option value="">Sin fila de títulos</option>'];
       for (let n = 1; n <= filaMax; n++) opcionesCab.push('<option value="' + n + '">Fila ' + n + '</option>');
       if (p.mapeo.filaCabecera > filaMax) {

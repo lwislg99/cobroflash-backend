@@ -21,6 +21,10 @@ const espera = () => vuelo.enCalma();
 
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  { // SCRUM-2185e: la última fila del archivo no se podría elegir como fila de títulos.
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'Math.min(p.filas.length, MAX_OPCIONES_CABECERA)', a: 'Math.min(p.recuento.entrada, MAX_OPCIONES_CABECERA)', cae: 'SCRUM-2185b · ② importar no repite lo que ya está, y con «Lo que yo pago» lo nuevo no entra' },
+  { // SCRUM-2185e: la pantalla rehace el recuento y volvería a contar la fila de títulos.
+    fichero: 'public/dashboard/js/importadorCatalogo.js', de: "return f.motivo !== 'cabecera'; }); // como", a: 'return true; }); // como', cae: 'SCRUM-2185b · ② importar no repite lo que ya está, y con «Lo que yo pago» lo nuevo no entra' },
   { // SCRUM-2185c: el repetido vuelve a salir una vez por fila.
     fichero: 'public/dashboard/js/importadorCatalogo.js', de: 'return !dichos.has(clave) && dichos.add(clave);', a: 'return true;', cae: 'SCRUM-2185c · un producto repetido en el archivo se nombra una vez, no una por fila' },
   { // Las casillas nacen marcadas: actualizar todo sin que nadie lo haya pedido.
@@ -211,8 +215,10 @@ test('SCRUM-2185b · ① «Marcar todos» marca los que se ven, y se desmarca ig
 
 test('SCRUM-2185b · ② importar no repite lo que ya está, y con «Lo que yo pago» lo nuevo no entra', async () => {
   const b = await abrir(TARIFA);
-  assert.equal(texto(b.body.querySelector('#imp-recuento')), 'Entraron 5 filas → se importarán 1 · rechazadas 0 · ignoradas 4');
+  assert.equal(texto(b.body.querySelector('#imp-recuento')), 'Entraron 4 filas → se importarán 1 · rechazadas 0 · ignoradas 3');
   assert.equal(b.body.querySelector('#imp-importar').textContent, 'Importar 1 producto');
+  // La fila de títulos no se cuenta, pero cualquiera de las 5 del archivo se puede elegir como tal (y «Sin fila de títulos»).
+  assert.equal(b.body.querySelector('#imp-cabecera').querySelectorAll('option').length, 6);
   await b.body.querySelector('#imp-importar').onclick();
   await espera();
   assert.deepEqual(b.creados.map((d) => d.name), ['Sifón'], '🔴 ha entrado repetido un producto que ya estaba');
@@ -228,7 +234,7 @@ test('SCRUM-2185b · ② importar no repite lo que ya está, y con «Lo que yo p
 
   const c = await abrir(TARIFA);
   await contestar(c.body, 'coste');
-  assert.equal(texto(c.body.querySelector('#imp-recuento')), 'Entraron 5 filas → se importarán 0 · rechazadas 1 · ignoradas 4');
+  assert.equal(texto(c.body.querySelector('#imp-recuento')), 'Entraron 4 filas → se importarán 0 · rechazadas 1 · ignoradas 3');
   assert.equal(c.body.querySelector('#imp-importar').disabled, true);
   // Con uno nuevo y precio de venta en el archivo sí entra; y la respuesta viaja siempre que se haya dado.
   const d = await abrir(TARIFA);
