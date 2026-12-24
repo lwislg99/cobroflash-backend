@@ -122,23 +122,45 @@ casoa.todos();
 casob.todos();
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
-// ④ 🔴 EL FALSO POSITIVO REAL — `albaranPdf.service.ts:133`, un `toLocaleString` sobre un
+// ④ 🔴 EL FALSO POSITIVO REAL — `fmtQty` de `albaranPdf.service.ts` era un `toLocaleString` sobre un
 // `number` (`v.toLocaleString('es-ES', { maximumFractionDigits: 2 })`). El censo de SCRUM-1093g
 // lo encontró A MANO; este control lo deja escrito para que no haga falta volver a encontrarlo.
+//
+// SCRUM-2187c · `fmtQty` delega desde SCRUM-743 y el PDF ya no tiene ninguna llamada de la familia, así
+// que el fichero de hoy no enseña ni el negativo ni su control. El testigo es EN MEMORIA: el fichero
+// real con las dos formas puestas, la del número y, al lado, una fecha a la que se le quita la zona.
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 
+const ALBARAN_PDF = 'src/modules/jobs/infra/albaranPdf.service.ts';
+
+/** El texto del fichero real con cada cambio aplicado; un ancla que no sale UNA vez es CIEGO, no un verde. */
+function conCambios(texto, cambios) {
+  return cambios.reduce((t, [de, a]) => {
+    assert.equal(t.split(de).length - 1, 1, `🔴 CIEGO: el ancla «${de}» ya no sale una sola vez en ${ALBARAN_PDF}`);
+    return t.replace(de, () => a);
+  }, texto);
+}
+
 test('SCRUM-1093h · 🔴 ④ NEGATIVO REAL: `fmtQty` (toLocaleString sobre un número) no se acusa', () => {
-  const enElFichero = REAL.filas.filter((f) => f.fichero === 'src/modules/jobs/infra/albaranPdf.service.ts');
-  const conNumero = enElFichero.filter((f) => f.linea >= 132 && f.linea <= 134);
-  assert.deepEqual(conNumero, [],
-    `🔴 FALSO POSITIVO: fmtQty(v: number) usa toLocaleString sobre un NÚMERO, no una fecha, y el `
-    + `censo lo acusó igual — por NOMBRE de método en vez de por TIPO del receptor: ${JSON.stringify(conNumero)}`);
-  // Y el control de que el propio fichero SÍ tiene familia real cerca (fmtDate, la línea de
-  // arriba): si este negativo se cumpliera porque el censo dejó de ver el fichero ENTERO, sería
-  // un cero que no ha ganado nada.
-  assert.ok(enElFichero.length > 0,
-    '🔴 CIEGO: albaranPdf.service.ts no dio NINGUNA fila — el negativo de fmtQty no vale nada si '
-    + 'el censo tampoco ve fmtDate/generateAlbaranPdf, que sí son de la familia.');
+  const abs = path.join(RAIZ, ALBARAN_PDF);
+  const deHoy = fs.readFileSync(abs, 'utf8').replaceAll('\r\n', '\n');
+  const testigo = conCambios(deHoy, [
+    ['return formatNumeroEs(v);', "return v.toLocaleString('es-ES', { maximumFractionDigits: 2 });"],
+    ["toLocaleDateString('es-ES', { timeZone: zonaDelNegocio, day: '2-digit', month: '2-digit', year: 'numeric' })",
+      "toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })"],
+  ]);
+  const filas = censarPrograma(programaDe([abs], new Map([[abs, testigo]])), [ALBARAN_PDF]);
+  assert.deepEqual(filas.filter((f) => f.identidad === `${ALBARAN_PDF}::fmtQty`), [],
+    '🔴 FALSO POSITIVO: fmtQty(v: number) usa toLocaleString sobre un NÚMERO, no una fecha, y el '
+    + 'censo lo acusó igual — por NOMBRE de método en vez de por TIPO del receptor.');
+  // Y el control de que en ESE MISMO texto sí ve la familia: si el negativo se cumpliera porque el
+  // censo dejó de ver el fichero ENTERO, sería un cero que no ha ganado nada.
+  assert.deepEqual(filas.map((f) => [f.identidad, f.metodo]), [[`${ALBARAN_PDF}::fmtInstante`, 'toLocaleDateString']],
+    '🔴 CIEGO: el censo no ve, en el mismo fichero, la fecha a la que se le ha quitado la zona — el '
+    + 'negativo de fmtQty no vale nada.');
+  // El fichero de hoy no tiene ninguna, ni en fmtQty ni en el sello: un cero que sólo cuenta con lo de arriba.
+  assert.deepEqual(REAL.filas.filter((f) => f.fichero === ALBARAN_PDF), [],
+    '🔴 el PDF del albarán vuelve a pintar algo con la zona del proceso.');
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
