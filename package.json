@@ -33,7 +33,7 @@
     "consultoria:sin-movimiento": "node scripts/guard-consultoria-sin-movimiento.mjs",
     "//consultoria:peso": "SCRUM-2004: mide EN NAVEGADOR (Edge via puppeteer-core) lo que /consultoria hace viajar (gzip) contra los TECHOS firmados en c.23341, total y escena 3D; un tercero no declarado es hallazgo. Lleva control sembrado o de dos sondas. Salidas: 0 de acuerdo, 1 hallazgo, 2 no supe medir.",
     "consultoria:peso": "node scripts/guard-consultoria-peso.mjs",
-    "//consultoria:mutaciones": "SCRUM-2004: ve caer los cuatro guards EN NAVEGADOR con sus 18 mutaciones, sobre una copia de public/. Con un nombre detras (texto, pantalla, sin-movimiento, peso) corre solo las suyas. Los cinco los llama .github/workflows/consultoria.yml y no guards:visuales; por eso no se llaman guard:.",
+    "//consultoria:mutaciones": "SCRUM-2004: ve caer EN NAVEGADOR los guards de /consultoria con sus mutaciones, sobre una copia de public/. Con un nombre detras (texto, pantalla, sin-movimiento, peso) corre solo las suyas. Los llama .github/workflows/consultoria.yml y no guards:visuales; por eso no se llaman guard:.",
     "consultoria:mutaciones": "node scripts/mutar-consultoria.mjs",
     "//guard:contraste": "SCRUM-368: mide el contraste WCAG AA en NAVEGADOR (Edge via puppeteer-core), no sobre el CSS. Un censo estatico da falsos: no sabe que .sidebar-logo-text vive en el sidebar oscuro ni compone los rgba(). Fuera de `npm test` porque necesita navegador; la red que SI corre siempre es tests/scrum368-contraste-tokens.test.mjs, que vigila los pares de tokens.",
     "guard:contraste": "node scripts/guard-contraste.mjs",
