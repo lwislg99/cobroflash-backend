@@ -52,3 +52,8 @@ negocio, por el total de la original en negativo, o por el de su propio desglose
 | Recordar a mano | WhatsApp | 409 `invoice_rectified`, sin WhatsApp | WhatsApp, como antes |
 
 La factura no se toca: conserva su estado. YaQu no emite rectificativas parciales; su única ruta va por el total.
+
+**Lo cobrado** (commit aparte). La R1 nace pagada y en negativo, así que ya restaba 121 € de lo cobrado aunque la
+original no se hubiera cobrado. Ahora no resta mientras su original siga sin cobrar; cobrada, antes o después de la R1,
+resta como siempre. Vale para Inicio, ficha del cliente, resumen semanal e informes. Parcial: igual que antes.
+Exportaciones, libros, métricas de equipo y emisión: sin tocar. Prueba: `tests/scrum2190c-la-r1-no-resta-lo-no-cobrado.test.mjs`.

@@ -1,7 +1,7 @@
 // src/modules/reports/app/routes/reports.routes.ts
 import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
-import { originalesRectificadas } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
+import { originalesRectificadas, r1DeLoNoCobrado } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { desglosarPorEmpleado } from '../../domain/desgloseEmpleado'; // SCRUM-228
 import { filasDelInforme } from '../../domain/cobrosPorCubo'; // SCRUM-488 / SCRUM-491
 import { leerLibroRegistro } from '../../../invoicing/domain/libroRegistro.repo'; // SCRUM-389: un solo agregador
@@ -33,10 +33,12 @@ router.get('/pl', async (req, res) => {
     const prevStart = new Date(year - 1, 0, 1);
     const prevEnd   = new Date(year - 1, 11, 31, 23, 59, 59, 999);
 
+    const r1SinCobro = await r1DeLoNoCobrado(merchantId); // SCRUM-2190c
     // Facturas pagadas del año
     const paidInvoices = await prisma.invoice.findMany({
       where: {
         merchantId,
+        id: { notIn: r1SinCobro },
         status: 'paid',
         paidAt: { gte: yearStart, lte: yearEnd },
       },
@@ -64,7 +66,7 @@ router.get('/pl', async (req, res) => {
 
     // Facturas pagadas año anterior (para comparación)
     const prevInvoices = await prisma.invoice.aggregate({
-      where: { merchantId, status: 'paid', paidAt: { gte: prevStart, lte: prevEnd } },
+      where: { merchantId, id: { notIn: r1SinCobro }, status: 'paid', paidAt: { gte: prevStart, lte: prevEnd } },
       _sum: { total: true },
     });
     const prevExpenses = await prisma.expense.aggregate({
@@ -175,7 +177,7 @@ router.get('/x2', async (req, res) => {
     const yearEnd = new Date(year, 11, 31, 23, 59, 59, 999);
 
     const paid = await prisma.invoice.findMany({
-      where: { merchantId, status: 'paid', paidAt: { gte: yearStart, lte: yearEnd } },
+      where: { merchantId, id: { notIn: await r1DeLoNoCobrado(merchantId) }, status: 'paid', paidAt: { gte: yearStart, lte: yearEnd } },
       select: {
         total: true, paidAt: true,
         reminder7SentAt: true, reminder14SentAt: true,

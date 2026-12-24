@@ -48,3 +48,11 @@ export async function rectificadasSinCobrar(
 export async function originalesRectificadas(merchantIds: number[]): Promise<number[]> {
   return (await rectificadasSinCobrar(merchantIds)).map((p) => p.originalId);
 }
+
+/**
+ * Las R1 que lo COBRADO deja fuera: nacen `paid` y en negativo, y restarían un dinero que nunca entró.
+ * En cuanto su original se cobra, vuelven a restar (121 − 121 = 0).
+ */
+export async function r1DeLoNoCobrado(merchantId: number): Promise<number[]> {
+  return (await rectificadasSinCobrar([merchantId])).map((p) => p.r1Id);
+}

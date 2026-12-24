@@ -4,16 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { conFacturas, moduloDeDist, original, r1, pedir, pantallas, pendienteDe, MODULOS } from './_banco-rectificada.mjs';
 
-const RECTIFICADA = 'src/modules/billing/domain/rectificadaEntera.ts';
-const AVISOS = 'src/modules/billing/domain/invoiceReminder.service.ts';
-const CIFRAS = 'SCRUM-2190c · con su R1 entera no es pendiente en ninguna pantalla';
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: RECTIFICADA, de: 'if (deLaR1 === -total) return true;', a: 'return true;', cae: 'SCRUM-2190c · una R1 parcial no cambia nada' },
-  { fichero: RECTIFICADA, de: 'return deLaR1 === centimos(d.base + d.cuota);', a: 'return false;', cae: 'SCRUM-2190c · el céntimo de la R1' },
-  { fichero: RECTIFICADA, de: 'r.rectifies.merchantId === r.merchantId', a: 'true', cae: 'SCRUM-2190c · la R1 de otro negocio no cruza' },
-  { fichero: 'src/modules/system/domain/saldoPendiente.ts', de: 'id: { notIn: rectificadas },', a: '', cae: CIFRAS },
-  { fichero: 'src/modules/system/invoiceAdmin.ts', de: "if (status === 'pending') where.id = { notIn: await originalesRectificadas([merchantId]) };", a: '', cae: CIFRAS },
-  { fichero: AVISOS, de: 'if (await seHaRectificado(inv)) continue;', a: '', cae: 'SCRUM-2190c · automático: rectificada a mitad de pasada' },
+  { fichero: 'src/modules/billing/domain/rectificadaEntera.ts', de: 'if (deLaR1 === -total) return true;', a: 'return true;', cae: 'SCRUM-2190c · una R1 parcial no cambia nada' },
+  { fichero: 'src/modules/billing/domain/rectificadaEntera.ts', de: 'return deLaR1 === centimos(d.base + d.cuota);', a: 'return false;', cae: 'SCRUM-2190c · el céntimo de la R1' },
+  { fichero: 'src/modules/billing/domain/rectificadaEntera.ts', de: 'r.rectifies.merchantId === r.merchantId', a: 'true', cae: 'SCRUM-2190c · la R1 de otro negocio no cruza' },
+  { fichero: 'src/modules/system/domain/saldoPendiente.ts', de: 'id: { notIn: rectificadas },', a: '', cae: 'SCRUM-2190c · con su R1 entera no es pendiente en ninguna pantalla' },
+  { fichero: 'src/modules/system/invoiceAdmin.ts', de: "if (status === 'pending') where.id = { notIn: await originalesRectificadas([merchantId]) };", a: '', cae: 'SCRUM-2190c · con su R1 entera no es pendiente en ninguna pantalla' },
+  { fichero: 'src/modules/billing/domain/invoiceReminder.service.ts', de: 'if (await seHaRectificado(inv)) continue;', a: '', cae: 'SCRUM-2190c · automático: rectificada a mitad de pasada' },
 ];
 
 const NADA = { inicio: 0, operario: 0, semana: 0, informe: 0, ficha: 0, lista: 0 };

@@ -33,6 +33,7 @@ import { seesOnlyOwnJobs } from '../../../../core/http/roleCapabilities'; // SCR
 import { whereFacturasVisibles, quienPideDe } from '../../../../core/documentos/accesoALaFactura';
 import { wherePresupuestosVisibles } from '../../../../core/documentos/accesoAlPresupuesto';
 import { historialDelCliente } from '../../domain/historialDelCliente'; // SCRUM-980
+import { r1DeLoNoCobrado } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { saldosPendientesPorCliente } from '../../domain/saldoPendiente'; // SCRUM-1043
 import { garantiasRetenidasPorCliente } from '../../../billing/domain/garantiasRetenidas'; // SCRUM-1108
 import { etiquetarSeleccion, type AccionEtiqueta } from '../../domain/etiquetadoMasivo'; // SCRUM-1059
@@ -812,7 +813,7 @@ router.get('/:id/detail', async (req, res) => {
       prisma.quote.count({ where: { customerId: id, merchantId: req.merchantId } }),
       prisma.quote.count({ where: { customerId: id, merchantId: req.merchantId, status: 'accepted' } }),
       prisma.invoice.aggregate({ where: { customerId: id, merchantId: req.merchantId }, _sum: { total: true } }),
-      prisma.invoice.aggregate({ where: { customerId: id, merchantId: req.merchantId, status: 'paid' }, _sum: { total: true } }),
+      prisma.invoice.aggregate({ where: { customerId: id, merchantId: req.merchantId, id: { notIn: await r1DeLoNoCobrado(req.merchantId) }, status: 'paid' }, _sum: { total: true } }),
       saldosPendientesPorCliente(req.merchantId, [id]), // SCRUM-1043: la MISMA suma que la lista «quién me debe»
       // SCRUM-1108: la garantía retenida es DINERO — mismo criterio que el saldo de la lista (SCRUM-1043):
       // el técnico no la recibe. Aparte de `totalPending` (facturas `pending`), nunca sumada dentro.
