@@ -313,13 +313,16 @@ export function extraerEnPagina() {
 }
 
 const VALORES_DE_PRUEBA = { email: 'prueba@ejemplo.es', tel: '600000000', number: '1', url: 'https://ejemplo.es' };
+/** Un campo de texto que pide un correo o un teléfono: «Prueba» no le vale a la página y el envío no saldría. */
+const PIDE_CONTACTO = 'contacto|correo|e-?mail';
 
 /**
  * TODO el texto que la página puede enseñar, no sólo el de la primera pintura:
  *   ① al cargar (y tras recorrerla: lo que pintan los observadores);
  *   ② tras pulsar CADA botón que no envía (las zonas de la maqueta pintan su lectura);
- *   ③ tras ENVIAR cada formulario relleno, con el servidor contestando `noGet` (lo que diga el
- *      formulario de SCRUM-2003 al acertar y al fallar se mide pasando por aquí dos veces).
+ *   ③ tras ENVIAR cada formulario DOS veces: con un contacto que no vale (el aviso de datos) y con uno
+ *      que sí, que es el que llega al servidor y pinta lo que diga `noGet`. Con solo la primera, los avisos
+ *      de «recibido» y de «no entregado» no se leían nunca (24-dic-2026, visto por mutación).
  * `soloFormularios` se salta ②: para la segunda pasada, la del servidor que falla.
  * Devuelve `{ unidades: Map(clave → {texto,nodos,cuando}), atributos: Map(clave → {donde,texto}), pulsados, enviados, navego }`.
  */
@@ -352,25 +355,27 @@ export async function extraerTodo(page, { soloFormularios = false } = {}) {
   const nForms = await page.evaluate(() => document.forms.length);
   let enviados = 0;
   let navego = null;
-  for (let i = 0; i < nForms; i++) {
-    await page.evaluate((idx, V) => {
+  for (let n = 0; n < nForms * 2; n++) {
+    const i = Math.floor(n / 2);
+    await page.evaluate((idx, V, valido, CONTACTO) => {
       const f = document.forms[idx];
       for (const el of f.querySelectorAll('input, textarea, select')) {
         const t = (el.getAttribute('type') || el.tagName).toLowerCase();
         if (['hidden', 'submit', 'button', 'reset', 'file', 'image'].includes(t)) continue;
         if (t === 'checkbox' || t === 'radio') { if (el.required) el.checked = true; continue; }
         if (t === 'select') continue;
-        el.value = V[t] || 'Prueba';
+        const pide = new RegExp(CONTACTO, 'i').test([el.name, el.id, el.closest('label')?.textContent].join(' '));
+        el.value = pide ? (valido ? V.email : 'Prueba') : (V[t] || 'Prueba');
         el.dispatchEvent(new Event('input', { bubbles: true }));
       }
       if (f.requestSubmit) f.requestSubmit(); else f.submit();
-    }, i, VALORES_DE_PRUEBA);
+    }, i, VALORES_DE_PRUEBA, n % 2 === 1, PIDE_CONTACTO);
     enviados += 1;
     await pausa(1200);
     if (page.url().split('#')[0] !== urlInicial) { navego = page.url(); break; }
     juntar(await page.evaluate(extraerEnPagina), 'tras enviar el formulario');
   }
-  return { unidades, atributos, pulsados, enviados, navego };
+  return { unidades, atributos, pulsados, enviados, formularios: nForms, navego };
 }
 
 /**

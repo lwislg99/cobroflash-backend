@@ -87,11 +87,15 @@ async function extraer(etiqueta, opciones, comoLeer) {
       + (s.envios.length ? ` · ${s.envios.length} envío(s) al servidor (${s.envios.map((e) => e.metodo + ' ' + e.ruta).join(', ')})` : '')
       + (red.cortados.length ? ` · ${red.cortados.length} petición(es) de terceros cortada(s)` : ''));
     if (r.navego) { console.log(`    ⬜ el envío del formulario NAVEGÓ a ${r.navego}: lo que pinte allí no se ha leído`); ciegos.push('envío que navega · ' + etiqueta); }
+    if (r.formularios > 0 && !r.navego && s.envios.length === 0) { console.log('    ⬜ hay formulario y NINGÚN envío llegó al servidor: los avisos de después de enviar no se han leído'); ciegos.push('envío que no llega · ' + etiqueta); }
     return r;
   } finally { await s.cerrar(); }
 }
 
-const deFirmada = await extraer('copia firmada', { arbol: firmada.arbol });
+const FALLO = { status: 500, cuerpo: '{"error":"fallo de prueba"}' };
+const deFirmada = await extraer('copia firmada (200)', { arbol: firmada.arbol });
+const firmadaMal = await extraer('copia firmada (500)', { arbol: firmada.arbol, noGet: FALLO }, { soloFormularios: true });
+for (const k of ['unidades', 'atributos']) for (const [c, v] of firmadaMal[k]) if (!deFirmada[k].has(c)) deFirmada[k].set(c, v);
 // Las anclas se buscan como bloque O como nodo: «Dirección //» es un nodo dentro del bloque del lector.
 const faltan = ANCLAS.filter((a) => !firmadasDe(deFirmada).has(claveDe(a)));
 if (deFirmada.unidades.size < SUELO_UNIDADES || faltan.length) {
@@ -107,7 +111,7 @@ const vocabulario = vocabularioDe(deFirmada);
 
 // La página actual, dos veces: con el servidor del formulario contestando bien y contestando mal.
 const bien = await extraer('actual (el servidor contesta 200)', {});
-const mal = await extraer('actual (el servidor contesta 500)', { noGet: { status: 500, cuerpo: '{"error":"fallo de prueba"}' } }, { soloFormularios: true });
+const mal = await extraer('actual (el servidor contesta 500)', { noGet: FALLO }, { soloFormularios: true });
 const unidades = new Map([...bien.unidades, ...mal.unidades]);
 const atributos = new Map([...bien.atributos, ...mal.atributos]);
 
