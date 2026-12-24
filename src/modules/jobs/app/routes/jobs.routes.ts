@@ -90,7 +90,7 @@ import { SEND_FAILURE_MESSAGES, type SendFailureReason } from '../../../../lib/s
 import { debeEstarEnLaCadena } from '../../../invoicing/domain/portonDocumento'; // SCRUM-206b
 import { sellarTrasEmision } from '../../../invoicing/domain/selladoEstado'; // SCRUM-205
 import { envioDelDocumento } from '../../../billing/domain/envioDelDocumento'; // SCRUM-885
-import { rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190f
+import { originalesRectificadas, rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190f
 import { llevaLineaAlDiez, METODOS_CON_AVISO_IVA_10 } from '../../../system/invoiceAdmin'; // SCRUM-1804 (cruce S2→S1, solo lectura)
 import { exigirLineasFacturables, esErrorSinLineas, ERROR_SIN_LINEAS, COPY_ADMIN_SIN_LINEAS } from '../../../invoicing/domain/lineasFacturables'; // SCRUM-246
 import { esErrorGastoYaFacturado, ERROR_GASTO_YA_FACTURADO } from '../../../expenses/domain/gastosYaFacturados'; // SCRUM-2018
@@ -223,6 +223,8 @@ type JobRefs = {
    * la parte que es de ese trabajo: una recapitulativa junta albaranes de varios.
    */
   facturasDeAlbaranes: Awaited<ReturnType<typeof facturasDeAlbaran>>;
+  /** SCRUM-2190j · las facturas que ya no se deben (R1 por el importe entero y sin cobrar): una consulta para toda la lista. */
+  rectificadas: Set<number>;
 };
 const operarioKey = (merchantId: number, operarioId: number) => `${merchantId}:${operarioId}`;
 
@@ -333,11 +335,12 @@ async function loadJobRefs(jobs: Job[]): Promise<JobRefs> {
 
   // SCRUM-2015 · después de `quotesPorJob`: los gastos históricos (`job_id` NULL) llegan al trabajo por
   // sus presupuestos, y aquí ya se sabe cuáles son los de cada uno.
-  const [facturasPorDocumento, facturasDeAlbaranes] = await Promise.all([
+  const [facturasPorDocumento, facturasDeAlbaranes, rectificadas] = await Promise.all([
     facturasPorSuDocumento(prisma, jobs.map((j) => ({
       id: j.id, merchantId: j.merchantId, quoteIds: (quotesPorJob.get(j.id) ?? []).map((q) => q.id),
     }))),
     facturasDeAlbaran(prisma, jobs.map((j) => ({ id: j.id, merchantId: j.merchantId }))), // SCRUM-2016c
+    merchantsDeJobs.length ? originalesRectificadas(merchantsDeJobs) : Promise.resolve([]), // SCRUM-2190j
   ]);
 
   return {
@@ -349,6 +352,7 @@ async function loadJobRefs(jobs: Job[]): Promise<JobRefs> {
     albaranesPorJob,
     facturasPorDocumento,
     facturasDeAlbaranes,
+    rectificadas: new Set(rectificadas),
   };
 }
 
@@ -419,6 +423,20 @@ function partesDelTrabajo(job: { id: number; merchantId: number }): Promise<Part
     partesPorPeticion.set(job, leidos);
   }
   return leidos;
+}
+
+/**
+ * SCRUM-2190j · LAS QUE YA NO SE DEBEN (R1 por el importe entero y sin cobrar), PREGUNTADO UNA VEZ POR PETICIÓN:
+ * lo necesitan `serializeJob` y `serializeJobDetail`. El mismo gesto que `partesDelTrabajo`, y por lo mismo.
+ */
+const rectificadasPorPeticion = new WeakMap<object, Promise<Set<number>>>();
+function rectificadasDelTrabajo(job: { merchantId: number }): Promise<Set<number>> {
+  let leidas = rectificadasPorPeticion.get(job);
+  if (!leidas) {
+    leidas = rectificadasSinCobrar([job.merchantId]).then((parejas) => new Set(parejas.map((p) => p.originalId)));
+    rectificadasPorPeticion.set(job, leidas);
+  }
+  return leidas;
 }
 
 /**
@@ -519,8 +537,13 @@ async function serializeJob(job: Job, refs?: JobRefs) {
     : await facturasDeAlbaran(prisma, [{ id: job.id, merchantId: job.merchantId }])).get(job.id) ?? [];
   const facturasDePresupuesto = todosLosQuotes.flatMap((q) => q.Invoice ?? []);
   const facturasDelTrabajo = juntarFacturas<FacturaDelDinero>(facturasDePresupuesto, facturasPorDocumento, facturasDeAlbaranes);
+  // SCRUM-2190j · las que ya no se deben. Con lote (la lista) se LEE del Set; sin él se pregunta aquí, y solo si
+  // queda alguna sin cobrar: la regla no mira las cobradas (SCRUM-2190f).
+  const todasCobradas = facturasDelTrabajo.every((inv) => inv.status === 'paid');
+  const yaNoSeDeben = refs ? refs.rectificadas : todasCobradas ? new Set<number>() : await rectificadasDelTrabajo(job);
   const invoices = facturasDelTrabajo.map((inv) => ({
     id: inv.id, status: inv.status, createdAt: inv.createdAt,
+    rectificadaPorElTotal: yaNoSeDeben.has(inv.id), // SCRUM-2190j
     ...(inv.parteDelTrabajo != null ? { parteDelTrabajo: Number(inv.parteDelTrabajo) } : {}), // SCRUM-2016c
   }));
 
@@ -902,8 +925,8 @@ async function serializeJobDetail(job: any) {
 
   // SCRUM-2190f · las que ya no se deben porque una R1 se llevó su importe entero. Solo lectura, y solo se
   // pregunta si queda alguna sin cobrar: la regla no mira las cobradas.
-  const rectificadas = new Set(facturasDelTrabajo.some((inv) => inv.status !== 'paid')
-    ? (await rectificadasSinCobrar([job.merchantId])).map((p) => p.originalId) : []);
+  const rectificadas = facturasDelTrabajo.some((inv) => inv.status !== 'paid')
+    ? await rectificadasDelTrabajo(job) : new Set<number>();
 
   const invoices = await Promise.all(facturasDelTrabajo.map(async (inv) => ({
     id: inv.id,
