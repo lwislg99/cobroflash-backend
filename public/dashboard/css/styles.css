@@ -8609,3 +8609,16 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .ia-detalle { color: var(--neutral-500); }
 .ia-supuesto { color: var(--warn,#b45309); font-weight: 600; margin-top: 2px; }
 /* fin SCRUM-1637p · aiQuoteAssistant */
+
+/* SCRUM-1637p · Revisiones del presupuesto: lo que `quoteRevisiones.js` llevaba en `style="…"`, con los mismos valores. */
+.revi-fila { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.revi-numero { flex: 1; font-weight: 400; }
+.revi-numero--abierta { font-weight: 700; }
+.revi-vigente { font-size: 12px; color: var(--ok); }
+.revi-firmada { font-size: 12px; color: var(--muted); }
+.revi-ver { font-size: 13px; }
+.revi-nota { font-size: 13px; color: var(--muted); }
+.revi-titulo { margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+.revi-lista { list-style: none; margin: 0; padding: 0; }
+.revi-crear { margin-top: 8px; font-size: 13px; }
+/* fin SCRUM-1637p · quoteRevisiones */
