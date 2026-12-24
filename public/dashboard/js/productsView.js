@@ -391,7 +391,7 @@ function renderProductsView(container) {
             };
 
             const saveBtn = ov.querySelector('#pf-edit-save');
-            saveBtn.disabled = true;
+            const soltar = ocuparBoton(saveBtn);
             saveBtn.textContent = 'Guardando…';
             try {
               await updateProduct(_editing.merchantId, _editing.id, payload);
@@ -401,8 +401,8 @@ function renderProductsView(container) {
             } catch (e) {
               setAlert('error', mensajeDeErrorCatalogo(e && e.message, 'Error actualizando.'));
             } finally {
-              saveBtn.disabled = false;
               saveBtn.textContent = 'Guardar';
+              soltar();
             }
           });
 
@@ -880,8 +880,9 @@ function renderProductsView(container) {
 
   
         toggleBtn.addEventListener("click", async () => {
+          const soltar = ocuparBoton(toggleBtn);
           try {
-            setAlert(null, "");
+            // SCRUM-1762y · el aviso anterior NO se quita aquí: al irse subían las filas, y el segundo clic caía en otro producto.
             await updateProduct(merchantId, it.id, { isActive: !it.isActive });
             setAlert("success", "Estado actualizado.");
             await refresh();
@@ -894,6 +895,8 @@ function renderProductsView(container) {
             setAlert("error", activando && codigo === PV_COD_NOMBRE_DUPLICADO
               ? PV_NOMBRE_ACTIVO_DUPLICADO
               : mensajeDeErrorCatalogo(e && e.message, "Error actualizando estado."));
+          } finally {
+            soltar();
           }
         });
   
@@ -1053,6 +1056,7 @@ function renderProductsView(container) {
     });
 
     createBtn.addEventListener("click", async () => {
+      const soltar = ocuparBoton(createBtn);
       try {
         setAlert(null, "");
   
@@ -1105,6 +1109,11 @@ function renderProductsView(container) {
         await refresh();
       } catch (e) {
         setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error creando producto."));
+      } finally {
+        soltar();
+        // SCRUM-1762y · en el móvil el aviso queda por encima de la pantalla. Con «nearest», si ya se ve la página no se mueve.
+        // Con la lista caída ya lo ha traído `refresh()`.
+        if (!cajaDeCarga && !alert.hidden && typeof alert.scrollIntoView === "function") alert.scrollIntoView({ block: "nearest" });
       }
     });
   
@@ -1140,15 +1149,29 @@ function renderProductsView(container) {
 // aquí falta no es una protección, es DECIRLO. De ahí el aviso antes de cargar.
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
+// SCRUM-1762y · mientras se envía, el botón no puede mandar otra vez, ni con el ratón ni con Enter. Devuelve cómo soltarlo.
+// Un botón desactivado pierde el foco: si lo tenía y nadie se ha ido a otro sitio, vuelve a él sin mover la página.
+function ocuparBoton(btn) {
+  const conFoco = document.activeElement === btn;
+  btn.disabled = true;
+  return () => {
+    btn.disabled = false;
+    const ahora = document.activeElement;
+    if (conFoco && btn.isConnected && (!ahora || ahora === document.body)) btn.focus({ preventScroll: true });
+  };
+}
+
 const PV_TXT_CARGAR = '📚 Cargar el catálogo de mi gremio';
 
 /** Pide el catálogo. Si el merchant no tiene oficio, ofrece elegirlo en vez de fallar. */
 async function cargarCatalogoDeGremio(btn, contenedor, refresh) {
-  btn.disabled = true; btn.textContent = 'Cargando catálogo…';
+  const soltar = ocuparBoton(btn);
+  btn.textContent = 'Cargando catálogo…';
   try {
-    await pedirCatalogo(undefined, refresh, btn);
+    if (!await pedirCatalogo(undefined, refresh, btn)) soltar();
   } catch (e) {
-    btn.disabled = false; btn.textContent = PV_TXT_CARGAR;
+    btn.textContent = PV_TXT_CARGAR;
+    soltar();
     // Se ramifica por CÓDIGO, no por el texto del mensaje: `api.js` deja el código del servidor
     // en `err.code` justo para esto.
     if (e && e.code === 'trade_required') {
@@ -1170,7 +1193,7 @@ async function pedirCatalogo(trade, refresh, btn) {
     await refresh();
     return true;
   }
-  if (btn) { btn.disabled = false; btn.textContent = PV_TXT_CARGAR; }
+  if (btn) btn.textContent = PV_TXT_CARGAR;
   if (typeof showToast === 'function') {
     // SCRUM-338 (residuo) · `already_has_products` NO es un fallo: es el servidor protegiendo lo
     // que el profesional ya tiene (con 2 o más productos no carga y no borra nada). Decirle «no
@@ -1234,7 +1257,9 @@ function pedirOficio(btn, contenedor, refresh) {
   ok.addEventListener('click', async () => {
     const trade = sel.value;
     if (!trade) { sel.focus(); return; }
-    ok.disabled = true; ok.textContent = 'Cargando…';
+    const soltar = ocuparBoton(ok);
+    btn.disabled = true; // el de arriba carga lo mismo
+    ok.textContent = 'Cargando…';
     try {
       // Se GUARDA el oficio antes de cargar: si solo se mandara en la petición, el usuario
       // volvería a quedarse sin él en cuanto cerrara la pantalla — que es el defecto que este
@@ -1242,9 +1267,11 @@ function pedirOficio(btn, contenedor, refresh) {
       await updateMerchantProfile({ trade });
       const cargado = await pedirCatalogo(trade, refresh, null);
       if (cargado) caja.remove();
-      else { ok.disabled = false; ok.textContent = 'Cargar catálogo'; }
+      else { ok.textContent = 'Cargar catálogo'; btn.disabled = false; soltar(); }
     } catch (e) {
-      ok.disabled = false; ok.textContent = 'Cargar catálogo';
+      ok.textContent = 'Cargar catálogo';
+      btn.disabled = false;
+      soltar();
       if (typeof showToast === 'function') showToast('No se pudo cargar el catálogo. Inténtalo de nuevo.', 'error');
     }
   });
