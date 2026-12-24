@@ -94,7 +94,9 @@ const CENSO_DE_SITIOS = {
   // 🔴 SCRUM-1124 (25-sep-2026) · `invoicesView.js` SALE (tenía 1): el orquestador firmó
   // «Estado no reconocido: ${codigo}» por delegación del fundador (comentario 17002). Consta en
   // `docs/microcopy/2026-09-25-SCRUM-1124-estado-cobro-sin-mapear.md`. Entrada BORRADA.
-  'libroRegistroView.js': 1,
+  // 🔴 SCRUM-1041 (24-dic-2026) · `libroRegistroView.js` SALE (tenía 1): el fundador autorizó por
+  // escrito los cinco avisos y la constante `MARCADOR` se retiró entera con su `rotulo()`. Consta en
+  // `docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md`. Entrada BORRADA. 9 → 8 sitios.
   // 🔴 SCRUM-1124 (25-sep-2026) · `parteDetailView.js` SALE (tenía 1): la constante `var M` que
   // sostenía las últimas seis ranuras estaba huérfana desde su propia firma
   // (`docs/microcopy/2026-09-04-SCRUM-720-los-diez-que-faltaban.md`) por un cierre de ticket
@@ -176,7 +178,8 @@ const PINTAN_Y_NO_CUENTAN = {
   // `CENSO_DE_SITIOS` arriba). Entrada BORRADA, no puesta a 0 (SCRUM-424 / SCRUM-405).
   // 🔴 SCRUM-1388 · 2-oct-2026 · `facturasRecibidasView.js` SALE: ya no pinta marcador (ver
   // `CENSO_DE_SITIOS` arriba). Entrada BORRADA.
-  'libroRegistroView.js': 'la pantalla entera va marcada por decisión escrita en su cabecera, y `scrum296-pantalla-libro` la compara ranura a ranura',
+  // 🔴 SCRUM-1041 · 24-dic-2026 · `libroRegistroView.js` SALE: ya no pinta marcador (ver
+  // `CENSO_DE_SITIOS` arriba). Entrada BORRADA.
   'providersView.js': 'mensajes de error y respaldo de último recurso; `scrum644-trinquete-mensaje-crudo` los vigila',
   'settingsView.js': 'rótulo del modo de emisión, cubierto por `scrum298-modo-visible`',
   'tipoDestinatarioPendiente.js': 'el aviso entero es la ranura; `scrum615` y `scrum622` la sujetan',
@@ -325,7 +328,8 @@ test('SCRUM-755 · ninguno de ellos está DESNUDO: los cubre el censo de SCRUM-4
   // verde de no haber mirado.
   assert.ok(censo402.size > 5, `sólo leo ${censo402.size} entradas del censo de SCRUM-402: no lo estoy leyendo`);
   // 🔄 SCRUM-1124 · era `invoicesView.js`, que salió del censo de SCRUM-402 al firmarse su rótulo.
-  assert.ok(censo402.has('libroRegistroView.js'), 'no encuentro una entrada conocida en el censo de SCRUM-402');
+  // 🔄 SCRUM-1041 (24-dic-2026) · y luego `libroRegistroView.js`, que ha salido igual.
+  assert.ok(censo402.has('providersView.js'), 'no encuentro una entrada conocida en el censo de SCRUM-402');
 
   const desnudos = Object.keys(PINTAN_Y_NO_CUENTAN).filter((f) => !censo402.has(f));
   assert.deepEqual(desnudos, [],
