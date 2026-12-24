@@ -16,6 +16,7 @@ import { recordAudit, requestIp, actorDeRequest, sobreFiscal, flagsFiscalesDe } 
 import { requireRole } from '../../../../core/http/authMiddleware'; // A21.3 (S1)
 import { UnpayNotAllowedError, puedeCobrarPorPasarela } from '../../invoiceAdmin';
 import { originalesRectificadas, rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
+import { recalcJobCobradoForInvoices } from '../../../jobs/domain/job.service'; // SCRUM-2190l
 import { cerrarPagosDeStripe } from '../../../billing/domain/cerrarPagosDeStripe'; // SCRUM-2191c
 import { esFilaQueNoCasa } from '../../../billing/domain/estadoDelCobro'; // SCRUM-1303
 import {
@@ -663,6 +664,8 @@ router.post('/bulk-paid', requireRole('admin'), async (req, res) => {
         await cerrarCobroDeFacturaPagada(req.merchantId!, inv.chargeId, fecha.fecha, null, { origen: 'marcar_pagado_manual', via: 'bulk', invoiceId: inv.id })
           .catch((e) => console.error(`[bulk-paid] SCRUM-1803 no se pudo cerrar el cobro de la factura ${inv.id}:`, e?.message || 'error desconocido'));
       }
+      // SCRUM-2190l · el «cobrado» de sus trabajos, como en la puerta de UNA: sin await, un fallo no rompe el marcado.
+      recalcJobCobradoForInvoices(marcadas.map((x) => x.id)).catch((e) => console.error('[bulk-paid] SCRUM-2190l recalc totalCobrado:', e?.message || 'error desconocido'));
     }
 
     // A11.1 (S2): marcar pagado a mano queda auditado (quién, desde dónde, qué)
