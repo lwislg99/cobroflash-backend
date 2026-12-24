@@ -13,6 +13,12 @@ import { DEMO_MERCHANT_ID } from '../../../invoicing/domain/emission.service';
 import { cardChargeDecision } from '../../domain/cardCharge';
 import { etiquetaEstiloDePago } from './pagoEstilo'; // SCRUM-1723c (style-src 'self'): solo el marcado de los dos errores
 
+// SCRUM-2191c · La página de Stripe caduca a los 31 minutos (sin decirlo, vive 24 horas): lo que se anule
+// con ella abierta deja de poder pagarse pronto aunque cerrarla falle. Stripe no admite menos de 30, y los
+// cuenta con SU reloj al recibir la petición: el minuto de más cubre el viaje y el desfase entre relojes.
+// Caducada, el enlace del cliente abre otra.
+const CADUCA_EN_MINUTOS = 31;
+
 const router = Router();
 
 router.get('/card/:token', async (req, res) => {
@@ -82,6 +88,7 @@ router.get('/card/:token', async (req, res) => {
 
     const sessionParams = {
       mode: 'payment' as const,
+      expires_at: Math.floor(Date.now() / 1000) + CADUCA_EN_MINUTOS * 60,
       customer_email: charge.customer?.email || undefined,
       line_items: [
         {
