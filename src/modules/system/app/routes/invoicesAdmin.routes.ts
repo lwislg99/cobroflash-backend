@@ -804,7 +804,11 @@ router.post('/:id/resend-whatsapp', requireRole('admin'), async (req, res) => {
       }
       // SCRUM-2190: precondición, no un envío que no salió. El mismo 409 que da `send-reminder`.
       if (r.reason === 'invoice_annulled' || r.reason === 'invoice_rectified') {
-        return res.status(409).json({ ok: false, error: r.reason });
+        // SCRUM-2190d: la ficha pinta `message`; sin él enseñaba el código.
+        const message = r.reason === 'invoice_annulled'
+          ? 'Esta factura está anulada: ya no hay nada que cobrar.'
+          : 'Esta factura está rectificada por el importe entero: ya no hay nada que cobrar.';
+        return res.status(409).json({ ok: false, error: r.reason, message });
       }
       if (r.reason === 'customer_missing_phone' || r.reason === 'invalid_phone_format') {
         const PRECONDITION_MESSAGES: Record<string, string> = {

@@ -52,7 +52,10 @@ const reenviar = async (facturas) => {
 };
 
 test('SCRUM-2190d · reenviar por WhatsApp: 409 con R1 entera; parcial o ya cobrada, como siempre', async () => {
-  assert.deepEqual(await reenviar([original(), r1()]), { estado: 409, cuerpo: { ok: false, error: 'invoice_rectified' } });
+  assert.deepEqual(await reenviar([original(), r1()]), {
+    estado: 409,
+    cuerpo: { ok: false, error: 'invoice_rectified', message: 'Esta factura está rectificada por el importe entero: ya no hay nada que cobrar.' },
+  });
   // El cliente del banco no tiene teléfono: ese 400 dice que ha pasado la puerta. Nada sale.
   for (const facturas of [[original()], [original(), r1({ total: '-40.00' })], [original({ status: 'paid' }), r1()]]) {
     const x = await reenviar(facturas);

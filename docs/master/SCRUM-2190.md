@@ -119,7 +119,7 @@ simula en el navegador o vale por las pruebas.
 A9: sin fallo que generalice — faltaban por preguntar dos puertas de las que 2190c ya declaró pendientes.
 Mutaciones: catálogo → `tests/scrum2190d-rectificada-entera-no-se-paga.test.mjs`
 
-Mismo camino y mismos textos que la anulada. «Entera» es lo que ya decidió 2190c (`rectificadaEntera.ts`).
+Mismo camino que la anulada. «Entera» es lo que ya decidió 2190c (`rectificadaEntera.ts`).
 
 | Original sin cobrar | Antes | Con R1 entera | Con R1 parcial |
 |---|---|---|---|
@@ -130,6 +130,9 @@ Mismo camino y mismos textos que la anulada. «Entera» es lo que ya decidió 21
 **La R1 copia el presupuesto de su original y nace pagada y sin cobro**, así que mantenía vivo el pago: no cuenta como
 viva. Tampoco cierra nada ella sola: si la rectificada se cobraba por otro cobro del mismo presupuesto, éste se sigue
 pagando. Una original ya cobrada se reenvía como siempre.
+
+**Qué lee el profesional** al reenviar: la ficha pintaba el código del error. Ahora la ruta manda su frase, una para la
+anulada y otra para la rectificada (ficha en `docs/microcopy/`). El código del error no cambia ni la pantalla se toca.
 
 **Lo que no cambia:** enviarla por correo sigue mandando el documento, igual que con una anulada. Un pago que ya llegó
 no se esconde. No se toca ni el código que emite ni el que anula.

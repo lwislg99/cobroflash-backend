@@ -151,7 +151,8 @@ test('SCRUM-2190 · resend-whatsapp con una anulada: 409, sin WhatsApp y sin cre
   assert.equal(x.cobros, 0, '🔴 el reenvío ha creado un cobro para una factura anulada');
   assert.equal(x.salieron, 0, '🔴 al cliente le ha salido un WhatsApp con el pago de una factura anulada');
   assert.equal(x.r.status, 409, `contesta ${x.r.status} ${String(x.r.texto).slice(0, 200)}`);
-  assert.deepEqual(x.r.json, { ok: false, error: 'invoice_annulled' });
+  // SCRUM-2190d: la ficha pinta `message`; sin él, el profesional leía «invoice_annulled».
+  assert.deepEqual(x.r.json, { ok: false, error: 'invoice_annulled', message: 'Esta factura está anulada: ya no hay nada que cobrar.' });
 });
 
 test('SCRUM-2190 · CONTROL: pendiente y vencida siguen saliendo por send-reminder, y la pagada da su 409', async () => {
