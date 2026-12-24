@@ -62,7 +62,16 @@ habiéndolos: era un fallo que venía de la 6.13.1. Nada incompatible anunciado.
 
 **Al entrar:** cada árbol tiene que hacer `npm ci` y su `prisma generate`.
 
-**Pruebas:** `npm ci`, cliente regenerado y `npm run build` en verde. La vista previa del esquema, sin conectarse a ninguna base, no ve cambios. La
-tanda entera en local, 2.223 ficheros: solo cae scrum351, que en esta máquina cae siempre. Las que piden base de datos se saltan: las corre el CI.
+**Avisos, con `npm audit` antes y después:** 13 paquetes señalados (10 altos, 2 medios, 1 bajo) en los dos casos, porque Prisma sigue
+señalado por los dos altos de arriba. En avisos distintos: de 31 (12 altos) a 30 (11 altos). Ningún crítico.
+
+**Base de datos:** el SQL que sale de `schema.prisma` es el mismo con la 6.18.0 y con la 6.19.3, salvo que la nueva empieza con un
+`CREATE SCHEMA IF NOT EXISTS "public"`. La vista previa contra el esquema de main no ve cambios.
+
+**Pruebas**, sobre el merge con el main de arriba: `npm ci`, cliente regenerado y `npm run build` en verde. La tanda entera una vez, con un
+Postgres local desechable (`LIBRO_PG_URL` y `SERIE_PG_URL`): 17.487 pruebas, 17.472 bien, 6 mal y 9 saltadas; salió 1. De las seis,
+scrum351 cae siempre en esta máquina. Las otras cinco pasan al repetirlas solas: 136 (no conectó con la base local), 728d (tardanza de la
+base local), 1811 y 2129 (plazos agotados) por la carga, y 1881 porque ese Postgres contestaba en español y la prueba espera el mensaje
+en inglés, como en el CI. La carrera de tramos (scrum814), aparte y sola: 5 de 5.
 
 A9: sin fallo que generalice — subida menor de una dependencia
