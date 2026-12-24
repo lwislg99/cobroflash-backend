@@ -318,6 +318,32 @@ const VALORES_DE_PRUEBA = { email: 'prueba@ejemplo.es', tel: '600000000', number
 /** Un campo de texto que pide un correo o un teléfono: «Prueba» no le vale a la página y el envío no saldría. */
 const PIDE_CONTACTO = 'contacto|correo|e-?mail';
 
+/** Más pulsaciones que esto es que la página no deja de crear botones nuevos. */
+const TOPE_DE_PULSACIONES = 400;
+
+/**
+ * Corre EN LA PÁGINA: pulsa un botón que aún no se haya pulsado, y dice si lo había. La identidad es
+ * la pestaña, el texto y el orden entre los iguales, no el elemento: una vista repintada trae botones nuevos que son
+ * los mismos, y uno que cambia de texto al acabar su demo cuenta como otro.
+ */
+function pulsarElSiguiente() {
+  const { document } = globalThis;
+  const hechos = (globalThis.__pulsados2004 ??= new Set());
+  const iguales = new Map();
+  for (const b of document.querySelectorAll('button:not([type=submit]), [role=tab]')) {
+    if (b.closest('form')) continue;
+    const base = [b.closest('[role=tabpanel]')?.id, b.getAttribute('aria-label'), b.textContent.trim()].join('|');
+    const n = iguales.get(base) || 0;
+    iguales.set(base, n + 1);
+    const clave = base + '|' + n;
+    if (b.disabled || hechos.has(clave)) continue;
+    hechos.add(clave);
+    b.click();
+    return true;
+  }
+  return false;
+}
+
 /**
  * TODO el texto que la página puede enseñar, no sólo el de la primera pintura:
  *   ① al cargar (y tras recorrerla: lo que pintan los observadores);
@@ -326,7 +352,8 @@ const PIDE_CONTACTO = 'contacto|correo|e-?mail';
  *      que sí, que es el que llega al servidor y pinta lo que diga `noGet`. Con solo la primera, los avisos
  *      de «recibido» y de «no entregado» no se leían nunca (24-dic-2026, visto por mutación).
  * `soloFormularios` se salta ②: para la segunda pasada, la del servidor que falla.
- * Devuelve `{ unidades: Map(clave → {texto,nodos,cuando}), atributos: Map(clave → {donde,texto}), pulsados, enviados, navego }`.
+ * Devuelve `{ unidades: Map(clave → {texto,nodos,cuando}), atributos: Map(clave → {donde,texto}), pulsados, sinAcabar, enviados, navego }`;
+ * `sinAcabar` es que se llegó al tope con botones por pulsar: quien llama lo da por no medido.
  */
 export async function extraerTodo(page, { soloFormularios = false } = {}) {
   const unidades = new Map();
@@ -339,18 +366,16 @@ export async function extraerTodo(page, { soloFormularios = false } = {}) {
   juntar(await page.evaluate(extraerEnPagina), 'al cargar');
   const urlInicial = page.url().split('#')[0];
 
-  const nBotones = soloFormularios ? 0 : await page.evaluate(() => document.querySelectorAll('button:not([type=submit]), [role=tab]').length);
+  // Los botones se BUSCAN después de cada clic, no se cuentan al empezar: los de cada demo nacen al abrir
+  // su pestaña, y contados una vez se quedaban casi todos sin pulsar (24-dic-2026, visto por mutación).
   let pulsados = 0;
-  for (let i = 0; i < nBotones; i++) {
-    const ok = await page.evaluate((idx) => {
-      const b = document.querySelectorAll('button:not([type=submit]), [role=tab]')[idx];
-      if (!b || b.closest('form')) return false;
-      b.click();
-      return true;
-    }, i);
-    if (!ok) continue;
+  let sinAcabar = false;
+  while (!soloFormularios) {
+    const ok = await page.evaluate(pulsarElSiguiente);
+    if (!ok) break;
+    if (pulsados >= TOPE_DE_PULSACIONES) { sinAcabar = true; break; }
     pulsados += 1;
-    await pausa(250);
+    await pausa(120);
     juntar(await page.evaluate(extraerEnPagina), 'tras pulsar un botón');
   }
 
@@ -377,7 +402,7 @@ export async function extraerTodo(page, { soloFormularios = false } = {}) {
     if (page.url().split('#')[0] !== urlInicial) { navego = page.url(); break; }
     juntar(await page.evaluate(extraerEnPagina), 'tras enviar el formulario');
   }
-  return { unidades, atributos, pulsados, enviados, formularios: nForms, navego };
+  return { unidades, atributos, pulsados, sinAcabar, enviados, formularios: nForms, navego };
 }
 
 /**

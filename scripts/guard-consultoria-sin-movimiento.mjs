@@ -14,8 +14,8 @@
 //       recorrida y esperada) tiene que verse SIN él: opacidad efectiva (la de todos sus
 //       antepasados multiplicada) ≥ 0,5 y nada de `visibility:hidden`. Y cada `canvas` que no es
 //       decorativo (`aria-hidden` no) tiene que tener algo pintado: un lienzo vacío es contenido
-//       que no se ve. El lienzo se fotografía con una captura del navegador y se lee píxel a píxel
-//       dentro de la propia página: sin dependencias nuevas.
+//       que no se ve. El lienzo se fotografía DOS veces, puesto y escondido, y se comparan píxel a píxel
+//       dentro de la propia página: si no cambia nada, lo que se veía era el fondo. Sin dependencias nuevas.
 //
 // CONTROL: antes de juzgar se siembra en la página una animación CSS y un bucle de rAF: si las
 // sondas no los ven, NO SUPE MEDIR. Y la página CON movimiento tiene que dar al menos un texto
@@ -99,22 +99,30 @@ async function ventana(page) {
   }, VENTANA_MS);
 }
 
-/** ¿Tiene algo pintado este lienzo? Se fotografía y se mira si hay más de un color. */
+/** ¿Tiene algo pintado este lienzo? Más de un color en su sitio, y que alguno lo ponga ÉL: sin él, la foto cambia. */
 async function lienzoPintado(page, id) {
   const caja = await page.evaluate((i) => { const c = document.getElementById(i); if (!c) return null; c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; }, id);
   if (!caja || !caja.width || !caja.height) return { pintado: false, motivo: 'sin caja' };
   await pausa(300);
   const caja2 = await page.evaluate((i) => { const r = document.getElementById(i).getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; }, id);
   const png = await page.screenshot({ clip: caja2, encoding: 'base64' });
-  return page.evaluate(async (b64) => {
-    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
-    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
-    const d = x.getImageData(0, 0, c.width, c.height).data;
+  await page.evaluate((i) => document.getElementById(i).style.setProperty('visibility', 'hidden', 'important'), id);
+  const sinEl = await page.screenshot({ clip: caja2, encoding: 'base64' });
+  await page.evaluate((i) => document.getElementById(i).style.removeProperty('visibility'), id);
+  return page.evaluate(async (b64, b64sin) => {
+    const pixeles = async (b) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + b; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+      return x.getImageData(0, 0, c.width, c.height).data;
+    };
+    const d = await pixeles(b64), f = await pixeles(b64sin);
+    let suyos = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - f[i]) + Math.abs(d[i + 1] - f[i + 1]) + Math.abs(d[i + 2] - f[i + 2]) > 12) suyos += 1;
     const colores = new Set();
     for (let i = 0; i < d.length; i += 4 * 37) { colores.add((d[i] >> 3) + ',' + (d[i + 1] >> 3) + ',' + (d[i + 2] >> 3)); if (colores.size > 8) break; }
-    return { pintado: colores.size > 2, colores: colores.size };
-  }, png);
+    return { pintado: colores.size > 2 && suyos > 0, colores: colores.size, suyos };
+  }, png, sinEl);
 }
 
 const nav = await lanzarNavegador(puppeteer, { args: [...ARGS_WEBGL] });
@@ -156,7 +164,7 @@ for (const ancho of ANCHOS) {
   for (const id of lienzos) {
     if (!gl) break;
     const r = await lienzoPintado(page, id);
-    console.log(`  ${ancho} px · (b) lienzo #${id}: ${r.pintado ? 'pintado ✔' : '🔴 VACÍO (' + (r.motivo || r.colores + ' colores') + ')'}`);
+    console.log(`  ${ancho} px · (b) lienzo #${id}: ${r.pintado ? 'pintado ✔' : '🔴 VACÍO (' + (r.motivo || r.colores + ' colores, ' + r.suyos + ' píxeles suyos') + ')'}`);
     if (!r.pintado) hallazgos.push(`${ancho} lienzo ${id} vacío`);
   }
 

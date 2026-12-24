@@ -98,8 +98,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 
 const puppeteer = createRequire(path.join(RAIZ, 'package.json'))('puppeteer-core');
 
-/** La copia firmada da 415 bloques y 20 atributos (medido el 24-dic-2026); por debajo de esto el extractor no ha visto la página. */
-const SUELO_UNIDADES = 300;
+/** La copia firmada da 607 bloques y 30 atributos (24-dic-2026). Con los botones de las demos sin pulsar daba 415: el suelo queda por encima. */
+const SUELO_UNIDADES = 500;
 /** Dos anclas de la copia firmada: el titular, y una lectura que la maqueta SÓLO pinta al pulsar su zona. */
 const ANCLAS = Object.freeze(['Consultoría de automatización con IA', 'presupuesto escrito 2 veces · firmas perseguidas por teléfono · ']);
 const CENTINELA = 'Centinela del guard de texto sin firma registrada';
@@ -147,6 +147,7 @@ async function extraer(etiqueta, opciones, comoLeer) {
     console.log(`  ${etiqueta}: ${r.unidades.size} bloques · ${r.atributos.size} atributos · ${r.pulsados} botones pulsados · ${r.enviados} formularios enviados`
       + (s.envios.length ? ` · ${s.envios.length} envío(s) al servidor (${s.envios.map((e) => e.metodo + ' ' + e.ruta).join(', ')})` : '')
       + (red.cortados.length ? ` · ${red.cortados.length} petición(es) de terceros cortada(s)` : ''));
+    if (r.sinAcabar) { console.log('    ⬜ se llegó al tope de pulsaciones con botones por pulsar: lo que pinten no se ha leído'); ciegos.push('botones sin pulsar · ' + etiqueta); }
     if (r.navego) { console.log(`    ⬜ el envío del formulario NAVEGÓ a ${r.navego}: lo que pinte allí no se ha leído`); ciegos.push('envío que navega · ' + etiqueta); }
     if (r.formularios > 0 && !r.navego && s.envios.length === 0) { console.log('    ⬜ hay formulario y NINGÚN envío llegó al servidor: los avisos de después de enviar no se han leído'); ciegos.push('envío que no llega · ' + etiqueta); }
     return r;
