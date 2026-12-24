@@ -1,19 +1,16 @@
 // SCRUM-1535 · mutaciones, una vez. Uso, desde la raíz y con `npm run build` hecho:
 //   node docs/master/evidencias/scrum1535/mutaciones.mjs
 //
-// Aplica ANTES `propuesta-sin-aplicar.diff` (el comentario del esquema y cuatro tests que esperan
-// permiso): sin ella la base de scrum1500 está en rojo y una mutación no probaría nada. Al salir lo
-// deja todo como estaba, `dist/` incluido. Sale 0 si la base está verde y TODAS las mutaciones caen en
+// Al salir lo deja todo como estaba, `dist/` incluido. Sale 0 si la base está verde y TODAS las mutaciones caen en
 // su caso, 1 si alguna sobrevive, 2 si la base no está verde (no se ha medido nada).
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, '..', '..', '..', '..');
-const DIFF = path.join(AQUI, 'propuesta-sin-aplicar.diff');
 const leer = (f) => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 const escribir = (f, t) => fs.writeFileSync(path.join(RAIZ, f), t);
 const opciones = ts.parseJsonConfigFileContent(ts.readConfigFile(path.join(RAIZ, 'tsconfig.json'), ts.sys.readFile).config, ts.sys, RAIZ).options;
@@ -63,8 +60,7 @@ function conMutacion(m) {
 }
 
 let codigo = 0;
-execFileSync('git', ['apply', DIFF], { cwd: RAIZ });
-try {
+{
   // Las del catálogo de scrum1500, leídas de su propio fichero: prueban el mecanismo de la excepción.
   const src = ts.createSourceFile('t.mjs', leer(T1500), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   let lista = null;
@@ -91,8 +87,6 @@ try {
     }
     console.log(`${muertas} de ${MUTACIONES.length} mutaciones caen en su caso`);
   }
-} finally {
-  execFileSync('git', ['apply', '-R', DIFF], { cwd: RAIZ });
 }
 console.log(`EXIT=${codigo}`);
 process.exit(codigo);

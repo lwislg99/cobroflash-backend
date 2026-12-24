@@ -497,7 +497,7 @@ const yaFirmo = (v: Date | string | null | undefined) => v !== null && v !== und
  *
  * Se DERIVA de las dos fechas, y no es una bandera nueva: una bandera puede contradecir a los
  * datos —decir «completo» con una firma sin poner— y entonces hay dos verdades. Además
- * `ESTADOS_PARTE` es vocabulario CERRADO (Parte L): añadirle un cuarto estado es cambio de
+ * `ESTADOS_PARTE` es vocabulario CERRADO (Parte L): añadirle un estado más es cambio de
  * máster, no una línea aquí.
  */
 export function firmasCompletas(parte: FirmasDelParte): boolean {

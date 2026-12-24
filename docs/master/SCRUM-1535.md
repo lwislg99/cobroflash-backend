@@ -13,8 +13,10 @@ listas de pruebas». Según el encargo, aquí «esas listas» son `scrum1194d`, 
 `ParteTrabajo.estado` en `scrum1500` (y donde ese cotejo la guarda). La cita llega por el encargo: Jira no estaba disponible en
 esta sesión, así que **no se ha leído el ticket**.
 
-🔴 **LA RAMA ESTÁ EN ROJO A PROPÓSITO, y no se puede juntar así.** Quedan una línea de comentario del esquema y cuatro pruebas
-que están fuera del permiso. Ver «Lo que falta».
+**Segundo permiso.** El fundador, por escrito, el 24-dic-2026 a las 12:34:17Z (uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`): «sí a
+las siete: la consultoría con sus vigilantes, las tres huellas de Hacienda en pruebas, el libro y el parte, los dos textos, el
+recuento del importador, la hora del albarán y el total del correo, con sus pruebas». Cubre el comentario del esquema y las cuatro
+pruebas que esperaban: ver «Lo que esperaba permiso».
 
 ## Lo que cambia
 
@@ -67,21 +69,26 @@ No están en el permiso por su nombre. Ningún caso se borra.
 
 Lo que se pierde: 1226 ya no prueba que una firma respete un tercer estado, porque no lo hay.
 
-## Lo que falta, y pide permiso
+## Lo que esperaba permiso, ya aplicado
 
-`docs/master/evidencias/scrum1535/propuesta-sin-aplicar.diff` lo lleva hecho. **No está aplicado.**
+1. `prisma/schema.prisma`, el comentario de `ParteTrabajo.estado`: de `borrador | firmado | facturado` a `borrador | firmado`. Es solo
+   comentario: `node scripts/preview-migracion.mjs --desde <el de main>` dice «sin cambios pendientes», con su control positivo.
+2. Cuatro pruebas que preguntaban por el estado `facturado` preguntan ahora por `firmado` con `invoiceId`, sin quitar ninguna:
+   `tecnosel-precios-tras-firmar` (2 casos), `scrum1780i` (2, y una mutación de su catálogo cuyo texto ya no existía), `scrum652c` (1)
+   y `scrum2141` (3).
 
-1. `prisma/schema.prisma`, el comentario de `ParteTrabajo.estado`: dice `borrador | firmado | facturado`. Es solo comentario, sin
-   ALTER, pero el encargo prohíbe tocar ese fichero. Mientras siga así caen cinco casos de `scrum1500` y uno de `scrum1537`
-   (`COMENTARIO_ATRASADO`). Taparlo con una excepción nueva sería ensanchar la lista: no se ha hecho.
-2. Cuatro pruebas que preguntan por el estado `facturado`: `tecnosel-precios-tras-firmar` (2 casos), `scrum1780i` (2, y una
-   mutación de su catálogo cuyo texto ya no existe: por ella caen también `scrum836` y el paso 4 de `npm run pre-push`), `scrum652c` (1) y `scrum2141` (3). La propuesta las pasa a `firmado` con
-   `invoiceId`, sin quitar ninguna.
+## Con lo que ha entrado hoy, y con lo que está a punto
+
+- **SCRUM-307 T2 (ya en `main`).** El `PATCH` escribe con el estado leído en el `where`. Los estados que escribe son los dos de la
+  lista, y facturar no toca `estado`: no choca. Ese `where` no mira `invoiceId`, así que un cambio de precios que empezó antes de
+  facturar puede acabar escribiéndose en el parte ya facturado. Ya era así antes de este ticket (leído, no ejecutado); la factura no
+  cambia. Sin arreglar.
+- **SCRUM-1986c (`scrum-1986c-el-parte-mira-su-albaran`, sin juntar, @ `04e99ebb7`).** Llama «ya facturado» también al parte cuyo albarán se
+  facturó, que no lleva `invoiceId`. No choca: aquí los precios de ese parte los cierra estar en el albarán.
 
 ## Comprobación
 
-- 244 ficheros de alrededor, con Node 24. En `main`: 1 rojo, `SCRUM-876f`. En la rama: ese y los 14 de arriba. Con la propuesta
-  aplicada en local: solo `SCRUM-876f`, que ya caía antes de tocar nada.
-- `npm run build` y `npm run guards:entrada`: verdes. `npm run pre-push`: 🔴 rojo, solo por el paso 4 de arriba.
-- Mutaciones, con la propuesta aplicada: 26 de 26 caen en su caso.
-- No comprobado: Jira, la base de datos, las pruebas que piden Postgres (saltan) y la tanda completa.
+- Con `origin/main` = `f45bcaad834e04b5f20cad1cea33f8c9db2cefc7` traído a la rama (24-dic-2026): 144 ficheros de alrededor, 1.229 casos,
+  1.153 pasan, 0 caen y 76 saltan (los que piden Postgres).
+- Mutaciones: 26 de 26 caen en su caso; y las del catálogo de `scrum1780i` (6 de 6) y `scrum2141` (5 de 5).
+- No comprobado: la base de datos, las pruebas que piden Postgres, yaqu.app y la tanda completa.
