@@ -31,7 +31,6 @@ Lo que hace falta para que la aprobación sea **verificable por alguien que no e
 1. El **texto literal aprobado**, tal cual se pinta, sin recortar ni parafrasear.
 2. **Dónde se pinta**: fichero y, si ayuda, la ranura.
 3. **🔴 LA FIRMA, Y AHORA SE COMPRUEBA** (SCRUM-726). Una línea, fuera de cualquier cita:
-
    ```
    **Aprobado por el fundador** el <fecha> — SCRUM-<n> comentario <id>.
    ```
@@ -44,7 +43,6 @@ Lo que hace falta para que la aprobación sea **verificable por alguien que no e
 
    **O la firma delegada** (SCRUM-861), cuando el texto lo aprueba el orquestador por la
    delegación permanente que el fundador dejó escrita en `docs/equipo/limites-del-fundador.md`:
-
    ```
    **Aprobado por el orquestador por delegación del fundador** el <fecha> — SCRUM-<n> comentario <id>.
    ```
