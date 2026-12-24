@@ -186,3 +186,21 @@ Quitar los dos bloques `concurrency:` de `meta-mutaciones` y `trinquete-zona` en
 Mutaciones: catálogo → `tests/scrum2069e-carriles-de-los-lentos.test.mjs`
 
 A9: sin fallo que generalice — cambio de orden decidido, con su prueba en rojo antes.
+
+## SCRUM-2069f · al cerrarse un PR, sus lentos sueltan la máquina (S5, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `d5529eb2ca4d6c65d8e023085b05f7830a5c83d8` · 2026-12-24T00:10:38Z (cabecera `Date:` de GitHub)
+A9: sin fallo que generalice — pieza nueva, con su prueba
+Mutaciones: catálogo → `tests/scrum2069f-soltar-lentos-de-pr-cerrado.test.mjs`
+
+**Por qué.** De los 302 runs de CI creados el 23-dic-2026, los lentos de PR ya cerrados gastaron 4.798 minutos de máquina de 25.216: 334 trabajos de 88 PR. La medida entera, en SCRUM-2069 c.24503. Lo decidió el orquestador el 24-dic-2026.
+
+**Qué hace.** `.github/workflows/soltar-lentos.yml` corre al cerrarse un PR y cancela su run de CI si es de ese PR, de esa rama y de ese commit, y sus dos obligatorios ya terminaron. Lo que no puede leer no lo cancela, y sale en rojo. No baja código, y su único permiso es `actions: write`. `ci.yml` no se toca. Cada run cancelado deja en el resumen cuántos trabajos cortó, cuántos no habían empezado y los minutos que llevaban.
+
+**Qué se pierde.** Saber qué PR trajo un rojo lento, y verlo antes cuando `main` va atrasado. De los 26 rojos que salieron tras el cierre aquel día, `main` vio también 20; 4 aún no los había visto y 2 quedaron sin identificar.
+
+🔴 **Vuelta atrás:** si `main` pasa más de 6 h sin una pasada lenta entera (las partes del meta-guard y el trinquete, todas con veredicto) y tiene algo sin probar, se apaga con `gh workflow disable soltar-lentos.yml`. Lo dice el «Vigía de PR atascados» en su issue, una vez por hueco. Pasa cada 3 h, así que el aviso puede llegar hasta 3 h después. No lo apaga solo.
+
+**Medido.** Prueba 8 de 8, contra el guion que va dentro de cada workflow; las 4 mutaciones caen. Con datos reales y el envío bloqueado: cancelaría el run de #3903 (6 lentos sin empezar) y no toca el de #3885, con obligatorios a medias. El vigía vio la última pasada entera de `main` hacía 2,4 h. El avisador de rojos solo reacciona a `failure`: un cancelado no lo despierta.
+
+**No medido:** que el cierre hecho por yaqu-bot dispare el evento, y que al cancelar pase el siguiente del carril. Solo se ve con el fichero en `main`.

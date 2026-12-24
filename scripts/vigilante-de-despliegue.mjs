@@ -26,6 +26,9 @@ import {
 // SCRUM-716 · el ritmo: congelado y retrasado no son lo mismo. La aritmética y la decisión son
 // puras y viven allí; aquí sólo se lee el fichero y se escribe.
 import { ritmoDeDespliegue, ultimaLectura, salidaConRitmo } from './_ritmo-de-despliegue.mjs';
+import {
+  REF_PUBLICADA, fechaDelMovimiento, publicadoParado, referenciaDeProduccion, veredictoConPublicado,
+} from './_publicar-juntas.mjs';
 
 const URL_POR_DEFECTO = 'https://yaqu.app/version';
 
@@ -55,7 +58,44 @@ try {
   console.error('   (no se pudo pedir ' + url + ': ' + String(e.message).split('\n')[0] + ')');
 }
 
-const shaDeMain = git('rev-parse', 'origin/main');
+let shaDeMain = git('rev-parse', 'origin/main');
+
+// ── SCRUM-2073b · ¿CONTRA QUÉ SE COMPARA? ────────────────────────────────────────────────────
+// Si existe la rama `publicado`, producción sirve esa y no `main`: comparar con `main` daría una
+// falsa alarma cada tarde. Hoy no existe, y todo lo de abajo queda como estaba. Con otra URL (un
+// simulacro o un banco) no hay producción de verdad y se compara con `main`, salvo `--rama`.
+const rama = arg('rama', url === URL_POR_DEFECTO ? '' : 'main');
+let referencia = 'main'; let referenciaIlegible = false; let parado = null;
+if (rama !== 'main') {
+  const r = referenciaDeProduccion(git('ls-remote', 'origin', REF_PUBLICADA), shaDeMain);
+  referencia = r.referencia; referenciaIlegible = Boolean(r.ciego);
+  if (referencia !== 'main' && !referenciaIlegible) {
+    // La otra mitad, contra el `main` de verdad: si nadie mueve `publicado`, también se dice.
+    const n = shaDeMain && git('rev-list', '--count', r.sha + '..' + shaDeMain);
+    const fechas = shaDeMain && epochsDeGitLog(git('log', '--first-parent', '--format=%ct', r.sha + '..' + shaDeMain));
+    parado = publicadoParado({
+      publicado: r.sha, commits: n ? Number(n) : null, ahoraEpoch: Math.floor(Date.now() / 1000),
+      epochDelPrimero: fechas && fechas.length ? Math.min(...fechas) : null,
+    });
+    shaDeMain = r.sha;
+  }
+}
+
+/** Cuándo se movió `publicado`. El token es opcional: el dato es público y solo evita el límite. */
+async function movimientosDePublicado() {
+  const api = process.env.GITHUB_API_URL || 'https://api.github.com';
+  const repo = process.env.GITHUB_REPOSITORY || 'lwislg99/cobroflash-backend';
+  const token = process.env.GH_TOKEN;
+  try {
+    const r = await fetch(api + '/repos/' + repo + '/activity?per_page=100&ref=' + REF_PUBLICADA,
+      { headers: token ? { authorization: 'Bearer ' + token } : {}, signal: AbortSignal.timeout(20_000) });
+    if (r.ok) return await r.json();
+    console.error('   (respuesta ' + r.status + ' al pedir cuándo se movió `publicado`)');
+  } catch (e) {
+    console.error('   (no se pudo pedir cuándo se movió `publicado`: ' + String(e.message).split('\n')[0] + ')');
+  }
+  return null;
+}
 let conoceElCommit = null; let estaEnMain = null;
 let commitsPorDelante = null; let epochDelPrimeroSinDesplegar = null;
 let entradasPorDelante = null;
@@ -101,6 +141,10 @@ if (typeof versionDeProduccion === 'string' && /^[0-9a-f]{40}$/.test(versionDePr
         const epochs = epochsDeGitLog(lista);
         entradasPorDelante = epochs.length || null;
         epochDelPrimeroSinDesplegar = epochs.length ? Math.min(...epochs) : null;
+        // SCRUM-2073b · contra `publicado`, el hueco se abre cuando se mueve la rama.
+        if (referencia !== 'main') {
+          epochDelPrimeroSinDesplegar = fechaDelMovimiento(await movimientosDePublicado(), versionDeProduccion);
+        }
       }
     }
   }
@@ -109,9 +153,9 @@ if (typeof versionDeProduccion === 'string' && /^[0-9a-f]{40}$/.test(versionDePr
 const datos = {
   versionDeProduccion, shaDeMain, conoceElCommit, estaEnMain,
   commitsPorDelante, epochDelPrimeroSinDesplegar, entradasPorDelante,
-  ahoraEpoch: Math.floor(Date.now() / 1000), margenHoras,
+  ahoraEpoch: Math.floor(Date.now() / 1000), margenHoras, referencia, referenciaIlegible,
 };
-const v = veredictoDeDespliegue(datos);
+const v = veredictoConPublicado(veredictoDeDespliegue(datos), parado);
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 // 🔴 SCRUM-716 · EL RITMO: ¿ESTÁ CONGELADA, O SÓLO VA POR DETRÁS?

@@ -17,8 +17,10 @@ export type Preparada<R extends string, D> =
 
 const no = (status: number, error: string, max?: number) => ({ ok: false as const, status, error, ...(max ? { max } : {}) });
 
-export async function prepararImportacion<R extends string, D>(
+export async function prepararImportacion<R extends string, D, H = D>(
   body: unknown, fichaDe: (o: OpcionesDeTarifa) => Ficha<R, D>, para: 'analizar' | 'ejecutar',
+  /** SCRUM-2185 · Con qué ficha se elige la HOJA de un libro. Si con ella no sirve ninguna, con `fichaDe`. */
+  fichaDeLaHoja?: (o: OpcionesDeTarifa) => Ficha<R, H>,
 ): Promise<Preparada<R, D>> {
   const b = (body ?? {}) as Cuerpo;
   if (typeof b.fichero !== 'string' || b.fichero === '') return no(400, 'sin_fichero');
@@ -35,7 +37,12 @@ export async function prepararImportacion<R extends string, D>(
   let tabla: Tabla;
   // SCRUM-2096 · La hoja de un libro la elige el fichero, no las respuestas: se mira con la ficha sin opciones.
   const sirve = sirveParaCatalogo(fichaDe({ iva: null, decimal: null }));
-  try { tabla = await leerFichero(bytes, b.codificacion as Codificacion | undefined, sirve); } catch (e) { return no(400, e instanceof FormatoNoAdmitido ? 'formato_no_admitido' : 'fichero_ilegible'); }
+  const sirveAntes = fichaDeLaHoja ? sirveParaCatalogo(fichaDeLaHoja({ iva: null, decimal: null })) : sirve;
+  const leer = (s: typeof sirve) => leerFichero(bytes, b.codificacion as Codificacion | undefined, s);
+  try {
+    tabla = await leer(sirveAntes);
+    if (fichaDeLaHoja && !sirveAntes(tabla.filas)) tabla = await leer(sirve);
+  } catch (e) { return no(400, e instanceof FormatoNoAdmitido ? 'formato_no_admitido' : 'fichero_ilegible'); }
   if (tabla.filas.length === 0) return no(400, 'fichero_vacio');
   if (tabla.filas.length > MAX_FILAS) return no(400, 'demasiadas_filas', MAX_FILAS);
 

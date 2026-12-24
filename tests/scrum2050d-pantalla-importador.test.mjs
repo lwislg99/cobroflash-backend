@@ -58,6 +58,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 ];
 
 const { prepararImportacion } = await import('../dist/modules/system/domain/importadorCatalogo/peticion.js');
+const { compararConCatalogo, fichaDeActualizacion } = await import('../dist/modules/system/domain/importadorCatalogo/compararPrecios.js');
 const { ejecutarCatalogo } = await import('../dist/modules/system/domain/importadorCatalogo/ejecutar.js');
 const { fichaDeProductos } = await import('../dist/modules/system/domain/importadorCatalogo/productos.js');
 const { fichaDeProveedores } = await import('../dist/modules/system/domain/importadorCatalogo/proveedores.js');
@@ -68,6 +69,12 @@ function servidor({ fallo, retraso, trasAnalizar } = {}) {
   const peticiones = [];
   const creados = [];
   async function responder(url, opts) {
+    // SCRUM-2185 · la comparación con el catálogo, aquí VACÍO: lo que hace con uno lleno lo mide scrum2185b.
+    if (String(url).endsWith('/admin/products/import/comparar')) {
+      const c = await prepararImportacion(JSON.parse(opts.body), fichaDeActualizacion, 'analizar', fichaDeProductos);
+      if (!c.ok) return { status: c.status, body: { error: c.error, max: c.max } };
+      return { status: 200, body: { ok: true, huella: c.huella, hoja: c.plan.hoja, mapeo: c.plan.mapeo, ...compararConCatalogo(c.plan, [], null) } };
+    }
     const m = /\/admin\/(products|providers)\/import\/(analizar|ejecutar)$/.exec(String(url));
     if (!m) return { status: 200, body: { ok: true, items: [] } };
     const cuerpo = JSON.parse(opts.body);

@@ -30,11 +30,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { censoDePuertasFragiles, ejecutadoDirectamente, puertasFragilesEn } from '../scripts/_puerta-de-entrada.mjs';
 import { sinCortarSync, rastroDeCortes, avisoDeCorte } from './_salida-entera.mjs';
 import {
+  argumentoDesconocido,
   SUELO_DECLARACIONES, SUELO_GUARDS, censoDeDeclaraciones, sueloDeEjecucion, sueloDelCenso,
 } from '../scripts/meta-guard-mutaciones.mjs';
 
@@ -282,10 +283,36 @@ test('SCRUM-765 · el meta-guard ARRANCA de verdad al invocarlo por su ruta', ()
     + 'del trabajo completo.');
 });
 
+test('SCRUM-2073c · 🔴 una opción que el meta-guard no conoce NO arranca las mutaciones: sale 2 y la nombra', () => {
+  assert.equal(argumentoDesconocido([]), null);
+  assert.equal(argumentoDesconocido(['--solo-censo']), null);
+  assert.equal(argumentoDesconocido(['--juntar', 'meta-partes', '5']), null);
+  for (const malo of ['--helpp', '--solo-cens', '-x', 'tests/uno.test.mjs']) assert.equal(argumentoDesconocido([malo]), malo);
+  assert.equal(argumentoDesconocido(['--juntar', 'meta-partes', '5', '--otra']), '--otra');
+  // Por su ruta y de verdad. Va con `--solo-censo` a propósito: si la puerta dejara de mirar, esto
+  // correría el censo, que no muta nada, y no las mutaciones enteras sobre el árbol de quien prueba.
+  const lanzar = (opcion) => spawnSync(process.execPath, [path.join(RAIZ, 'scripts/meta-guard-mutaciones.mjs'), '--solo-censo', opcion],
+    { cwd: RAIZ, encoding: 'utf8', timeout: 120000, env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot } });
+  const mala = lanzar('--no-existe');
+  assert.equal(mala.status, 2, mala.stdout.slice(0, 300) + mala.stderr.slice(0, 300));
+  assert.match(mala.stderr, /--no-existe/);
+  assert.doesNotMatch(mala.stdout, /censo ·/);
+  const ayuda = lanzar('--help');
+  assert.equal(ayuda.status, 0, ayuda.stderr.slice(0, 300));
+  assert.match(ayuda.stdout, /--solo-censo/);
+  assert.doesNotMatch(ayuda.stdout, /censo ·/);
+});
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 // LA MUTACIÓN QUE ME TUMBA (SCRUM-745)
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // Una opción mal escrita (o un `--help`) vuelve a arrancar las mutaciones de verdad.
+    fichero: 'scripts/meta-guard-mutaciones.mjs',
+    de: '  if (desconocido !== null) {',
+    a: '  if (false) {',
+    cae: 'SCRUM-2073c · 🔴 una opción que el meta-guard no conoce NO arranca las mutaciones: sale 2 y la nombra',
+  },
   {
     // La puerta deja de comparar y no abre nunca: el script no arranca y sale con 0 sin trabajar.
     fichero: 'scripts/_puerta-de-entrada.mjs',
