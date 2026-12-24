@@ -4,7 +4,7 @@
 
 A9: sin fallo que generalice — el primer intento leía `navigator.onLine` en ficheros donde SCRUM-356 lo prohíbe, y su guard lo cazó antes del commit.
 
-Mutaciones: catálogo → `tests/scrum2188-avisos-de-inicio-si-falla-yaqu.test.mjs` (5 en `MUTACIONES_QUE_ME_TUMBAN`).
+Mutaciones: catálogo → `tests/scrum2188-avisos-de-inicio-si-falla-yaqu.test.mjs` (7 en `MUTACIONES_QUE_ME_TUMBAN`).
 
 **Skill UI:** cargada
 
@@ -23,12 +23,15 @@ Con el móvil con red y el servidor caído, junto al «YaQu no responde ahora mi
 | Guardar los albaranes en el móvil | no aplica | el de antes |
 
 - Quién ha fallado lo dice `fallaDeYaqu` (`arranqueSinCobertura.js`), con el criterio de SCRUM-2176. Solo elige qué aviso se
-  lee: si algo se ha enviado lo sigue diciendo solo una respuesta del servidor.
+  lee: si algo se ha enviado lo sigue diciendo solo una respuesta del servidor. Lo sujeta el caso ⑥, en AST.
 - `precargarAlbaranes` añade `falla: 'servidor'` a su resultado. No hay ningún reintento nuevo.
 
 Textos: `docs/microcopy/2026-12-24-SCRUM-2188-inicio-si-falla-yaqu.md`.
 
 ## Pruebas que ya existían y cambian
+
+Autorizado por escrito por el fundador en la ventana del orquestador: «sube el 2188 y cambia esa prueba»
+(uuid 338c96f5-16ab-42d4-90cb-a3ddb777fbdb, 2026-12-23T23:58:06.043Z).
 
 - `scrum1390y` ③ y ④: esperan el texto nuevo. Montan un 500 y un 200 sin lista, con red.
 - `scrum357` «sin red»: el banco decía tener red; ahora dice que no la hay. Lo que exige no cambia.

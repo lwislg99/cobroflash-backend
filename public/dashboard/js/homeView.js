@@ -787,8 +787,8 @@ function buildSparkline(values) {
 // SCRUM-2188 · Los dos motivos por los que Inicio se queda sin métricas. Solo se culpa a la conexión si el móvil no
 // tiene red (`fallaDeYaqu`, arranqueSinCobertura.js); con red, quien ha fallado es YaQu.
 const TEXTO_METRICAS = Object.freeze({
-  sinRed: 'No pudimos cargar tus métricas. Revisa tu conexión.',
-  fallaYaqu: 'No hemos podido cargar tus números. Vuelve a intentarlo en un minuto.', // APROBADO · SCRUM-2188 (descripción)
+  sinRed: 'No pudimos cargar tus métricas. Revisa tu conexión.', // APROBADO · SCRUM-2188 comentario 24498
+  fallaYaqu: 'No hemos podido cargar tus números. Vuelve a intentarlo en un minuto.', // APROBADO · SCRUM-2188 comentario 24463
 });
 
 function textoDeMetricasSinCargar(error) {
