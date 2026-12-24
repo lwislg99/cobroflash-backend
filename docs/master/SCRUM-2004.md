@@ -26,13 +26,27 @@ A9: comprobación → `scripts/guard-consultoria-sin-movimiento.mjs`
 
 **sin-movimiento, corregido y vuelto a correr:** salida 0 en 74 s.
 
+## Visto en rojo sobre la página de hoy (24-dic-2026)
+
+Las 18 mutaciones viven en `MUTACIONES_QUE_ME_TUMBAN` de cada guard (el catálogo del meta-guard); las corre sobre una copia
+`docs/master/evidencias/SCRUM-2004/mutar.mjs`. Las cuatro bases, verdes (la de `pantalla`, con la cura de «YaQu ERP»).
+
+| guard | caen | viven |
+|---|---|---|
+| texto | 7 de 8 | el botón de una demo que cambia al ACABAR la demo («Leer otra vez»): el guard lee antes de que salga |
+| pantalla | 3 de 3 | — |
+| sin-movimiento | 3 de 4 | un lienzo vacío y transparente: sale verde. Causa no medida; sospecha, que la foto coge el fondo de detrás |
+| peso | 3 de 3 | — |
+
+**Un hueco cerrado aquí:** el guard de texto rellenaba el contacto con «Prueba», la página lo rechazaba y nunca se leían los avisos
+de «recibido» y «no entregado». Cambiados, salían en verde. Ahora se envía dos veces, y si ningún envío llega, dice «no supe medir».
+
 ## Falta para poder subirlo
 
-1. **La página:** «YaQu ERP» a 44 px en móvil. Es de S2; el guard no se relaja (regla 41).
-2. **El tiempo:** los cuatro suman unos 346 s. El job de navegador del CI ya gasta unos 870 s de sus 1.200: no caben.
-3. **Verlos caer en rojo:** NO HECHO sobre la página de hoy. `docs/master/evidencias/SCRUM-2004/mutar.mjs` sigue escrito para
-   la v1: hay que cambiar sus textos de partida y copiar también `webs-publicas.css`.
-4. `npm run guards:entrada` y `npm run pre-push`: NO CORRIDOS.
+1. **Las dos mutaciones que viven.** Se arregla el guard; no se quitan del catálogo.
+2. **La página:** «YaQu ERP» a 44 px en móvil. Es de S2; el guard no se relaja (regla 41). Después se quita la cura de `mutar.mjs`.
+3. **Dónde corren:** propuesta en SCRUM-2004 c.24631 (job aparte, y el coste del meta-guard). `ci.yml` es de la S5 y va antes que esta rama.
+4. `npm run pre-push` entero: dio 3 rojos (scrum1480f, 195 y 414), arreglados y verdes sueltos; el comando completo NO se ha repetido.
+   `guards:entrada` salió verde antes de ese arreglo.
 
-**Límite del guard de texto:** pulsa una vez cada botón que hay al cargar. Un texto que solo salga tras una segunda pulsación
-dentro de una demo no se lee. Tampoco se mira `/consultoria/qa-autonomo/`.
+**Otro límite del guard de texto:** no se mira `/consultoria/qa-autonomo/`.
