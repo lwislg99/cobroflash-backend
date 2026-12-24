@@ -1587,6 +1587,24 @@ html, body { overflow-x: clip; }
   .qq-modal .modal-footer .btn-secondary { width: 100%; }
 }
 
+/* SCRUM-1439c · LA CUENTA, SIEMPRE A LA VISTA EN MÓVIL. Con cliente nuevo sale el teléfono y el «TOTAL» quedaba detrás de
+   «Enviar por WhatsApp». Se pega encima de los botones mientras su sitio queda más abajo; al llegar a él, se queda en él.
+   Aquí se desplaza el cuerpo y no la hoja entera, para que un aviso en el pie la empuje en vez de taparla. En ventanas
+   bajas (el teclado abierto) no se pega: los campos necesitan ese hueco. */
+@media (max-width: 639px) and (min-height: 560px) {
+  .qq-modal { display: flex; flex-direction: column; overflow: hidden; }
+  .qq-modal > * { flex-shrink: 0; }
+  .qq-modal > .qq-modal-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 0; }
+  .qq-modal-body > * { flex-shrink: 0; }
+  .qq-totales:not([hidden]) {
+    position: sticky; bottom: 0; z-index: 1;
+    display: flex; flex-flow: row wrap; justify-content: space-between; gap: 0 12px;
+    margin: 0 -24px; padding: 6px 24px; background: #fff; border-top: 1px solid var(--neutral-200);
+  }
+  .qq-totales .qq-total-fila { gap: 6px; }
+  .qq-totales .qq-total { flex: 1 0 100%; margin-top: 0; padding-top: 0; border-top: 0; }
+}
+
 /* SCRUM-1439 · donde se ve la cabecera de columnas, el rótulo de cada campo queda solo para el lector de pantalla. */
 @media (min-width: 640px) {
   .qq-line-row .qq-line-label {
