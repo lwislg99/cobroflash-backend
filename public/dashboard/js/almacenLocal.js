@@ -556,8 +556,18 @@ let copiasCerradas = false;
 /** De una en una y en orden: dos escrituras a la vez podrían dejar la vieja encima de la nueva. */
 let colaDeCopias = Promise.resolve();
 
-function conLaBaseDePartes(hacer) {
-  return conElAlmacen(hacer, () => abrirAlmacen(NOMBRE_BD_PARTES, VERSION_BD_PARTES, TRAMOS_PARTES));
+/**
+ * 🔴 CON PLAZO: un almacén atascado no contesta ni bien ni mal, y por aquí pasan la firma, «Parar», abrir la ficha
+ * y cerrar sesión. Vencido es `FALLO`: no se ha podido mirar, que no es «no hay». El plazo sale del común de
+ * `api.js`: una quinta parte, porque aquí hay alguien esperando a que responda un botón.
+ */
+function conLaBaseDePartes(hacer, plazo = PLAZO_RED_MS / 5) {
+  const abierta = conElAlmacen(hacer, () => abrirAlmacen(NOMBRE_BD_PARTES, VERSION_BD_PARTES, TRAMOS_PARTES));
+  let reloj;
+  const vencido = new Promise((resolve) => {
+    reloj = setTimeout(() => resolve({ estado: FALLO, motivo: 'no_contesta' }), plazo);
+  });
+  return Promise.race([abierta, vencido]).finally(() => clearTimeout(reloj));
 }
 
 /**
@@ -637,6 +647,43 @@ async function leerCopiaDeParte(parteId) {
 /** Las copias de esta cuenta, de la más reciente a la más antigua. */
 function leerCopiasDePartes() {
   return tocarCopias(() => null);
+}
+
+// ── SCRUM-307 (T4) · LOS «PARAR» QUE AÚN NO HAN SUBIDO ──────────────────────────────────────────────
+// Uno por parte y cuenta: `{ clave, cuenta, parteId, tramoId, pulsadoEn, fin?, rechazado? }`. Solo números
+// y horas, ningún dato del cliente. No caducan y NO se borran al entrar otra cuenta: es tiempo trabajado que
+// solo está aquí. Cada uno lo sube quien lo paró; cerrar sesión sí los borra, y se pregunta antes.
+
+function tocarParos(hacer) {
+  return conLaBaseDePartes((bd) => new Promise((resolve) => {
+    if (copiasCerradas) { resolve({ estado: NO_DISPONIBLE, motivo: 'sesion_cerrada' }); return; }
+    const tx = bd.transaction(PAROS_PENDIENTES, 'readwrite');
+    let sale;
+    hacer(tx.objectStore(PAROS_PENDIENTES), (v) => { sale = v; });
+    tx.oncomplete = () => resolve({ estado: GUARDADO, sale });
+    tx.onabort = () => resolve({ estado: FALLO, motivo: 'transacción abortada' });
+    tx.onerror = () => resolve({ estado: FALLO, motivo: 'error en la transacción' });
+  }));
+}
+
+/** GUARDADO solo cuando el navegador confirma que está escrito. */
+async function guardarParoPendiente(paro) {
+  const cuenta = cuentaDeEsteMovil();
+  if (cuenta === null) return { estado: NO_DISPONIBLE, motivo: 'sin_cuenta' };
+  const entero = { ...paro, cuenta, clave: claveDeCopia(cuenta, paro.parteId) };
+  const r = await tocarParos((almacen) => { almacen.put(entero); });
+  return { estado: r.estado, motivo: r.motivo, paro: entero };
+}
+
+/** Todos los que hay, con `mio`: los de otra cuenta no se suben ni se enseñan, pero cuentan. */
+async function leerParosPendientes() {
+  const cuenta = cuentaDeEsteMovil();
+  const r = await tocarParos((almacen, dar) => { const todos = almacen.getAll(); todos.onsuccess = () => dar(todos.result); });
+  return { estado: r.estado, motivo: r.motivo, paros: (r.sale || []).map((p) => ({ ...p, mio: p.cuenta === cuenta })) };
+}
+
+function quitarParoPendiente(clave) {
+  return tocarParos((almacen) => { almacen.delete(clave); });
 }
 
 /** El servidor dice que este parte ya no existe, o ya no es de quien pregunta: la copia tampoco se queda. */
@@ -747,7 +794,7 @@ async function purgarDatosLocales() {
   // SCRUM-307 · y las copias de los partes. Primero se cierra la puerta: lo que ya estuviera escribiéndose
   // acaba antes de este vaciado, y lo que llegue después no entra.
   copiasCerradas = true;
-  const enPartes = await conLaBaseDePartes(vaciar([COPIAS_DE_PARTES, PAROS_PENDIENTES]));
+  const enPartes = await conLaBaseDePartes(vaciar([COPIAS_DE_PARTES, PAROS_PENDIENTES]), PLAZO_RED_MS);
 
   resultado.almacenes = enAlmacen.vaciados || [];
   resultado.partes = enPartes.vaciados || [];
@@ -889,6 +936,9 @@ window.apuntarEnLaCopia = apuntarEnLaCopia;
 window.leerCopiaDeParte = leerCopiaDeParte;
 window.leerCopiasDePartes = leerCopiasDePartes;
 window.olvidarCopiaDeParte = olvidarCopiaDeParte;
+window.guardarParoPendiente = guardarParoPendiente;   // SCRUM-307 (T4)
+window.leerParosPendientes = leerParosPendientes;
+window.quitarParoPendiente = quitarParoPendiente;
 window.purgarDatosLocales = purgarDatosLocales;
 // SCRUM-457 · el registro se publica para que el guard mida LA MISMA lista que usa el purgado. Dos
 // copias son dos cosas que se separan, y la que se separa siempre es la que nadie ejecuta.

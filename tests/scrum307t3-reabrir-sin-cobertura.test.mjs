@@ -49,7 +49,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'si alguien más lo ha tocado' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: 'soloCampos(loQueCabeEnLaCopia(respuesta), CAMPOS_QUE_SE_GUARDAN)', a: 'loQueCabeEnLaCopia(respuesta)',
     cae: 'la copia va al día con lo que se guarda' },
-  { fichero: 'public/dashboard/js/almacenLocal.js', de: 'await conLaBaseDePartes(vaciar([COPIAS_DE_PARTES, PAROS_PENDIENTES]));', a: '{ estado: GUARDADO };',
+  { fichero: 'public/dashboard/js/almacenLocal.js', de: 'await conLaBaseDePartes(vaciar([COPIAS_DE_PARTES, PAROS_PENDIENTES]), PLAZO_RED_MS);', a: '{ estado: GUARDADO };',
     cae: 'cerrar sesión borra las copias' },
   { fichero: 'public/dashboard/js/almacenLocal.js', de: '  copiasCerradas = true;\n', a: '',
     cae: 'cerrar sesión borra las copias' },
