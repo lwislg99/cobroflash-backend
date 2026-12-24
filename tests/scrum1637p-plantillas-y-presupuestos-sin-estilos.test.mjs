@@ -72,7 +72,7 @@ const REGLAS = [
   ['.revi-crear', 'margin-top:8px;font-size:13px'],
 ];
 const normal = (d) => d.split(';').map((x) => x.trim().replace(/\s*:\s*/, ':')).filter(Boolean).join(';');
-const HOJA = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim(), dice: normal(m[2]) }));
+const HOJA = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim(), dice: normal(m[2]) }));
 
 test('SCRUM-1637p ① · cada estilo que iba en línea está en styles.css con el mismo valor', () => {
   for (const [selector, declaraciones] of REGLAS) {
