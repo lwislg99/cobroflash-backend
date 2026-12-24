@@ -1739,7 +1739,8 @@ router.get('/:id/ics', async (req, res) => {
     const dt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
     const start = new Date(job.scheduledAt);
     const end = new Date(start.getTime() + 2 * 3600_000); // bloque de 2 h por defecto
-    const summary = `Trabajo: ${s.customer?.name || 'Cliente'}${s.quote ? ` · Presupuesto #${s.quote.number}` : ''}`;
+    // SCRUM-1444h · `numeroVisible` ya trae su almohadilla y su revisión; sin número, el id de siempre.
+    const summary = `Trabajo: ${s.customer?.name || 'Cliente'}${s.quote ? ` · Presupuesto ${s.quote.numeroVisible ?? `#${s.quote.number}`}` : ''}`;
     const descripcion = descripcionDelCalendario(job, req.userRole);
     const escText = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
     const ics = [
