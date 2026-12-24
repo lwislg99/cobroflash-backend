@@ -1424,8 +1424,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   if (soloDifierenPorRedondeo(quote)) {
     const notaRedondeo = document.createElement('div');
     notaRedondeo.style.cssText = 'font-size:13px;color:var(--muted);margin-top:6px';
-    // En línea para que el censo de SCRUM-601 lo lea. APROBADO por el orquestador por delegación, 24-dic-2026 (SCRUM-1451 c.24765).
-    notaRedondeo.textContent = 'Las facturas pueden sumar 1 o 2 céntimos más o menos que el presupuesto, porque cada una se redondea por separado.';
+    // En línea para que el censo de SCRUM-601 lo lea. APROBADO por el orquestador por delegación, 24-dic-2026 (SCRUM-1451 c.24773).
+    notaRedondeo.textContent = 'La suma puede variar 1 o 2 céntimos respecto al presupuesto, porque cada importe se redondea por separado.';
     invSec.appendChild(notaRedondeo);
   }
 

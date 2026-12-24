@@ -94,7 +94,7 @@ No se ha tocado código.
 
 ## SCRUM-1451c · S2 · la ficha del presupuesto dice por qué bailan 1 o 2 céntimos
 
-**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:46:04Z (hora de GitHub).
+**Medido contra:** `origin/main` = `acbf2a46015f7a44bbe95d290a82937867ffc995` · 2026-12-24T05:52:22Z (hora de GitHub).
 
 A9: sin fallo que generalice — la decisión es de SCRUM-141; faltaba contarla.
 
@@ -107,7 +107,8 @@ tiene todas sus facturas hechas y juntas suman 1 o 2 céntimos más o menos que 
 facturas, no lo previsto. Con 0, con 3 o más, con una factura anulada o con un importe que no se lee, no sale. No cambia
 ningún cálculo ni ninguna factura.
 
-**Texto y sitio** firmados por el orquestador por delegación (c.24765): `docs/microcopy/2026-12-24-SCRUM-1451-los-centimos-del-redondeo.md`.
+**Texto** firmado por el orquestador por delegación (c.24773; sustituye al de c.24765, que decía «facturas» y movía el censo de
+SCRUM-601, que queda en 172 sin tocarlo). **Sitio**, en c.24765. Ficha: `docs/microcopy/2026-12-24-SCRUM-1451-los-centimos-del-redondeo.md`.
 
 | aceptación | dónde se ve |
 |---|---|

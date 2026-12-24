@@ -1,10 +1,10 @@
 # Los céntimos entre el presupuesto y sus facturas
 
-**Aprobado por el orquestador por delegación del fundador** el 2026-12-24 — SCRUM-1451 comentario 24765.
+**Aprobado por el orquestador por delegación del fundador** el 2026-12-24 — SCRUM-1451 comentario 24773, que sustituye a la frase del 24765.
 
 ## Texto aprobado, literal
 
-> Las facturas pueden sumar 1 o 2 céntimos más o menos que el presupuesto, porque cada una se redondea por separado.
+> La suma puede variar 1 o 2 céntimos respecto al presupuesto, porque cada importe se redondea por separado.
 
 ## Dónde se pinta
 
