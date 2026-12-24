@@ -28,7 +28,7 @@ const AYUDANTE = leer('public/dashboard/js/jobAgendar.js');
 
 /** Cada regla de la hoja (sin comentarios) como { selectores[], cuerpo }. Entra también en @media. */
 function reglas(css) {
-  const limpio = ejecutableDe(css, { ancla: '.jobs-modal' });
+  const limpio = ejecutableDe(css, { ancla: '.jobs-modal', almohadillaEsComentario: false, barraDobleEsComentario: false });
   const out = [];
   const re = /([^{}]+)\{([^{}]*)\}/g;
   let m;

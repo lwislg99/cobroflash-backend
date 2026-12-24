@@ -11,12 +11,11 @@
 // las pondría a una altura distinta según su descripción: medido a 390 en yaqu.app).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { datosDelCenso, ARGUMENTOS_DEL_CENSO } from '../scripts/_datos-del-censo.mjs';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
-import { ejecutableDe } from './_guard-texto.mjs';
+import { leerFuente } from './_guard-texto.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FN = 'renderPartesOficinaView';
@@ -90,7 +89,7 @@ test('SCRUM-1699 · N11: cada bloque rotula «Cant. · Precio ud. · Importe» y
 });
 
 test('SCRUM-1699 · la hoja: las columnas de números no encogen y el móvil va DETRÁS de la regla base', () => {
-  const css = ejecutableDe(fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8'), { ancla: '#po-detalle', almohadillaEsComentario: false });
+  const css = leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), { ancla: '#po-detalle' });
   // Un elemento por línea (SCRUM-710b): dos pares en la misma línea chocan al subir números.
   for (const [c, ancho] of [
     ['po-col-cant', 60],
