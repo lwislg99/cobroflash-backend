@@ -45,6 +45,12 @@ export const LECTORES_CONOCIDOS = [
   // deshacer; lo prueba «sin apunte no hay cambio»). Y si faltara una, no se deshace: no se escribe nada a ciegas.
   { fichero: 'src/modules/system/domain/importadorCatalogo/actualizarPrecios.ts', funcion: 'deshacerActualizacion', lecturas: 1 },
   { fichero: 'src/modules/system/domain/importadorCatalogo/actualizarPrecios.ts', funcion: 'delLote', lecturas: 1 },
+  // SCRUM-2195 · lo que soltó una factura anulada o rectificada entera. Se fían porque la fila que lo lleva no va por
+  // `recordAudit`: se ESPERA dentro de la misma transacción que suelta (sin fila no se suelta, ni se anula, ni se rectifica).
+  // Y ninguna abre una puerta de facturar: esas miran las marcas. Si faltara, `facturasSoltadas` deja de ENSEÑAR la factura
+  // vieja en la ficha y `trabajosDeLaSoltada` no recalcula el cobrado, que se queda con la cifra de antes.
+  { fichero: 'src/modules/jobs/domain/soltarLoFacturado.ts', funcion: 'trabajosDeLaSoltada', lecturas: 1 },
+  { fichero: 'src/modules/jobs/domain/soltarLoFacturado.ts', funcion: 'facturasSoltadas', lecturas: 1 },
 ];
 
 function nombreDe(nodo) {

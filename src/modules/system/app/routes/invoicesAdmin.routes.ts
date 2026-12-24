@@ -1,6 +1,7 @@
 // src/modules/system/app/routes/invoicesAdmin.routes.ts
 import { direccionDeLaFactura, direccionEnUnaLinea } from '../../../invoicing/domain/direccionCongelada'; // SCRUM-1787d
 import { Router, type Request } from 'express';
+import type { Prisma } from '@prisma/client'; // SCRUM-2195
 import { formatMoneyEs, formatImporteEs } from '../../../../core/utils/utils'; // SCRUM-931: la forma de la casa (A6.6)
 // SCRUM-1397 · qué facturas ve quien pregunta: UNA puerta para la lista, la ficha y el PDF.
 import { whereFacturasVisibles, puedeVerLaFactura, type QuienPide } from '../../../../core/documentos/accesoALaFactura';
@@ -1149,7 +1150,7 @@ router.post('/:id/annul', requireRole('admin'), async (req, res) => {
     const sellada = merchant?.country === 'ES' && !!merchant?.taxId;
     // SCRUM-2195 · también sus partes y sus gastos, y lo soltado queda escrito AQUÍ DENTRO: si la fila de
     // auditoría no se puede escribir, la transacción se deshace y no se anula nada.
-    const liberar = async (tx: any) => {
+    const liberar = async (tx: Prisma.TransactionClient) => {
       // La misma pregunta de arriba, bajo el cerrojo que toma quien rectifica: si a la vez se emitió su R1
       // entera, se deshace todo y no se anula ni se sella.
       await tomarCerrojoDeSerie(tx, req.merchantId!);
