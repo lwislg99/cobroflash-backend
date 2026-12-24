@@ -1622,7 +1622,7 @@ Con la BASE en verde mueren **7 de 7**.
 
 # SCRUM-1956u · un NIF que no vale se escribe a mano, o se acepta la sugerencia, en la vista previa (ayudante del orquestador, apéndice)
 
-**Medido contra:** `origin/main` = `3cb330383cca9aae78016b0dcdde28602313d919` · 2026-12-24T18:30:14Z (hora de GitHub)
+**Medido contra:** `origin/main` = `0695d9ccf21c7857b1563c1866c7150376898d0a` · 2026-12-24T18:32:18Z (hora de GitHub)
 
 A9: comprobación → `docs/master/evidencias/SCRUM-1956/medir-nif-a-mano.mjs`
 
