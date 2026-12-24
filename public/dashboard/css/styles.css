@@ -8660,6 +8660,11 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .prod-solo-activos { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--body); }
 [data-lista="productos"] > .alert { margin: 14px 14px 0; }
 [data-lista="productos"] > .alert.error { color: var(--danger-ink); }
+/* SCRUM-1762y2: el aviso de una fila, fijo bajo la barra y sin ocupar sitio en la lista; y el hueco del que hubiera antes.
+   La aparición, sólo de opacidad: con `yaqu-fade-in` lo «fijo» se movía con la página (SCRUM-920d, como en Gastos). */
+#view-container > .catalogo-productos { animation-name: yaqu-fade-in-opacidad; }
+[data-lista="productos"] > .prod-aviso-fijo { position: fixed; top: var(--topbar-h); z-index: 29; max-width: min(480px, calc(100vw - 32px)); box-shadow: var(--shadow-md); }
+[data-lista="productos"] > .prod-aviso-hueco { visibility: hidden; margin: 14px 14px 0; padding: 10px 14px; border: 1px solid transparent; font-size: 13.5px; line-height: 1.5; }
 
 /* El alta: los mismos campos en el mismo orden, repartidos según el sitio que tienen. */
 .prod-alta { container: alta-producto / inline-size; padding: 14px; border-bottom: 1px solid var(--neutral-200); }
@@ -8758,7 +8763,7 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   [data-lista="productos"] .acciones-cabecera > .btn-sm { flex: 1 1 auto; }
   [data-lista="productos"] > .data-card-toolbar { padding: 10px; background: var(--surface); border: 1px solid var(--neutral-200); border-radius: var(--r-lg); }
   [data-lista="productos"] .data-card-toolbar > .input { flex-basis: 150px; }
-  [data-lista="productos"] > .alert { margin: 10px 0 0; }
+  [data-lista="productos"] > :is(.alert, .prod-aviso-hueco) { margin: 10px 0 0; }
   .prod-alta { margin-top: 10px; background: var(--surface); border: 1px solid var(--neutral-200); border-radius: var(--r-lg); }
   [data-lista="productos"] .table tbody > tr:is(.prod-fila, .skeleton-row) { margin: 10px 0 0; }
   /* En el móvil, IVA, coste y proveedor siguen sin salir, como antes (`.col-hide-mobile`). */
