@@ -727,7 +727,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             invalid_phone_format: 'El teléfono del cliente no tiene un formato válido.',
             pending_approval: 'Este presupuesto está pendiente de aprobación; apruébalo antes de enviarlo.',
           };
-          setStatus('error', map[data.error] || ('No se pudo enviar: ' + (data.error || 'desconocido')));
+          setStatus('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'desconocido')));
           showWaFallback(quote, () => btnSend.click()); // A20.5
           btnSend.disabled = false;
           btnSend.textContent = original;
@@ -1390,7 +1390,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
               // SCRUM-1832 · la frase del servidor antes que su código, como en la ficha de factura.
-              setStatus('error', 'Error marcando como pagada: ' + (data.message || data.error || 'desconocido'));
+              setStatus('error', 'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'desconocido'));
               btnPaid.disabled = false;
               btnPaid.textContent = original;
               return;
@@ -1811,7 +1811,7 @@ function buildDecisionPanel(quote, d, container, setStatus, st) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setStatus('error', `No se pudo ${mode === 'accept' ? 'aceptar' : 'rechazar'}: ` + (data.error || 'desconocido'));
+        setStatus('error', `No se pudo ${mode === 'accept' ? 'aceptar' : 'rechazar'}: ` + mensajeParaPersona({ data }, 'desconocido'));
         confirmBtn.disabled = false;
         confirmBtn.textContent = original;
         return;
