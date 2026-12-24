@@ -106,7 +106,8 @@ async function renderQuoteRequestsView(container) {
             photos.map(function (p) {
               return '<a href="' + p.url + '" target="_blank" rel="noopener" title="Abrir foto" ' +
                 'class="sol-foto">' +
-                '<img src="' + p.url + '" alt="Foto adjunta a la solicitud" loading="lazy"/></a>';
+                '<img src="' + p.url + '" alt="Foto adjunta a la solicitud" loading="lazy" ' +
+                '/></a>';
             }).join('') +
           '</div>' +
         '</div>'
