@@ -8657,3 +8657,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .pov-parte-obra { font-size: 12.5px; color: var(--muted); }
 .pov-parte-total { font-weight: 700; font-size: 18px; color: var(--ink); }
 /* fin SCRUM-1637q · parteOficinaView */
+
+/* SCRUM-1637q · «Trabajo nuevo»: lo que `jobNuevoModal.js` llevaba en `style="…"`, con los mismos valores. */
+.modal-overlay .modal.tnm-modal { max-width: 480px; }
+.tnm-crear { width: 100%; margin-top: 8px; }
+/* fin SCRUM-1637q · jobNuevoModal */
