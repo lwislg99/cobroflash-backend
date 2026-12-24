@@ -1,6 +1,6 @@
 # SCRUM-1926 · Las rutas de IA que apagó SCRUM-1919 pasan a TAREAS del cerebro: presupuesto y albarán
 
-**Medido contra:** `origin/main` = `9bdf5debb4afea9f46a5770bfeca5c7e45b80828` · 2026-12-24T16:19:22Z
+**Medido contra:** `origin/main` = `35d61f6e2e0418a56701fe23302a2d0c1fc1d445` · 2026-12-24T16:19:22Z
 
 Versión: Tu IA (SCRUM-1936)
 
