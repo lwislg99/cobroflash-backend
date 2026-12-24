@@ -72,15 +72,16 @@ Lo que se pierde: 1226 ya no prueba que una firma respete un tercer estado, porq
 `docs/master/evidencias/scrum1535/propuesta-sin-aplicar.diff` lo lleva hecho. **No está aplicado.**
 
 1. `prisma/schema.prisma`, el comentario de `ParteTrabajo.estado`: dice `borrador | firmado | facturado`. Es solo comentario, sin
-   ALTER, pero el encargo prohíbe tocar ese fichero. Mientras siga así caen cuatro casos de `scrum1500` y uno de `scrum1537`
+   ALTER, pero el encargo prohíbe tocar ese fichero. Mientras siga así caen cinco casos de `scrum1500` y uno de `scrum1537`
    (`COMENTARIO_ATRASADO`). Taparlo con una excepción nueva sería ensanchar la lista: no se ha hecho.
 2. Cuatro pruebas que preguntan por el estado `facturado`: `tecnosel-precios-tras-firmar` (2 casos), `scrum1780i` (2, y una
-   mutación de su catálogo cuyo texto ya no existe), `scrum652c` (1) y `scrum2141` (3). La propuesta las pasa a `firmado` con
+   mutación de su catálogo cuyo texto ya no existe: por ella caen también `scrum836` y el paso 4 de `npm run pre-push`), `scrum652c` (1) y `scrum2141` (3). La propuesta las pasa a `firmado` con
    `invoiceId`, sin quitar ninguna.
 
 ## Comprobación
 
-- 244 ficheros de alrededor, con Node 24. En `main`: 1 rojo, `SCRUM-876f`. En la rama: ese y los 13 de arriba. Con la propuesta
+- 244 ficheros de alrededor, con Node 24. En `main`: 1 rojo, `SCRUM-876f`. En la rama: ese y los 14 de arriba. Con la propuesta
   aplicada en local: solo `SCRUM-876f`, que ya caía antes de tocar nada.
+- `npm run build` y `npm run guards:entrada`: verdes. `npm run pre-push`: 🔴 rojo, solo por el paso 4 de arriba.
 - Mutaciones, con la propuesta aplicada: 26 de 26 caen en su caso.
 - No comprobado: Jira, la base de datos, las pruebas que piden Postgres (saltan) y la tanda completa.
