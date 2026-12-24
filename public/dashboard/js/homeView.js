@@ -1077,10 +1077,10 @@ function openQuickQuoteModal(prefill) {
 
         <!-- MODO "Un precio": líneas que suman a un total -->
         <div class="field" id="qq-mode-single">
-          <div class="qq-lines-head">
+          <div class="qq-lines-head" aria-hidden="true">
             <span>Concepto / servicio</span>
             <span style="text-align:center">Cant.</span>
-            <span>Precio</span>
+            <span>${esc(QQ_IVA_TEXTOS.precio)}</span>
             <span></span>
           </div>
           <div id="qq-lines-container"></div>
@@ -1363,6 +1363,7 @@ function updateQqTotal() {
   });
 }
 
+// Cada campo lleva su rótulo: en móvil es el que se ve (la cabecera de columnas no está) y en ancho lo lee el lector.
 function renderQqLines() {
   const container = document.getElementById("qq-lines-container");
   if (!container) return;
@@ -1370,20 +1371,23 @@ function renderQqLines() {
     <div class="qq-line-row">
       <div class="qq-autocomplete-wrapper">
         <div class="field" style="margin:0">
-          <input type="text" class="qq-concept" data-idx="${i}" value="${esc(line.concept)}"
+          <label class="qq-flabel qq-line-label" for="qq-concept-${i}">Concepto / servicio</label>
+          <input type="text" class="qq-concept" id="qq-concept-${i}" data-idx="${i}" value="${esc(line.concept)}"
             placeholder="Concepto…" autocomplete="off"/>
         </div>
         <div class="qq-dropdown qq-product-dropdown" id="qq-pdropdown-${i}" style="display:none"></div>
       </div>
       <div class="field" style="margin:0">
-        <input type="number" class="qq-qty" data-idx="${i}" value="${line.qty}" min="1" style="text-align:center"/>
+        <label class="qq-flabel qq-line-label" for="qq-qty-${i}">Cant.</label>
+        <input type="number" class="qq-qty" id="qq-qty-${i}" data-idx="${i}" value="${line.qty}" min="1" style="text-align:center"/>
       </div>
       <div class="field" style="margin:0">
-        <input type="number" class="qq-price" data-idx="${i}" value="${line.price}" min="0" step="0.01" placeholder="Precio"/>
+        <label class="qq-flabel qq-line-label" for="qq-price-${i}">${esc(QQ_IVA_TEXTOS.precio)}</label>
+        <input type="number" class="qq-price" id="qq-price-${i}" data-idx="${i}" value="${line.price}" min="0" step="0.01" placeholder="Precio"/>
       </div>
       ${qqState.products.length > 1
         ? `<button type="button" class="btn-icon qq-remove-line" data-idx="${i}">🗑</button>`
-        : '<span></span>'}
+        : ''}
     </div>
   `).join("");
 

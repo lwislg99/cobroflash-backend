@@ -450,6 +450,9 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // SCRUM-1892: tenencia del proveedor en el alta y la edición de productos (el hueco de SCRUM-135 en
   // gastos). Necesita banco porque lo que mide es de QUIÉN es la fila del proveedor, con dos merchants.
   'scrum1892-proveedor-ajeno-en-productos.test.mjs': 3,
+  // SCRUM-2184: el buscador del presupuesto por código, por la RUTA. Necesita banco porque el orden, el
+  // corte a 10 y los comodines de ILIKE los decide Postgres. La lista, que filtra en el navegador, no.
+  'scrum2184-buscar-por-codigo.test.mjs': 6,
   // SCRUM-1599h (segundo lote del diseño B): siete más, con la misma forma. Necesitan banco porque
   // lo que vigilan lo contesta la base: los textos del documento que se guardan, se releen y salen
   // en el PDF (593d), y por la RUTA real con sesiones guardadas: el reenvío de la invitación que no
