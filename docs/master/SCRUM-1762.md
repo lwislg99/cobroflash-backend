@@ -512,3 +512,26 @@ mientras se envía, como el resto de la casa, y vuelve al acabar, vaya bien o ma
 Medido en navegador a 390, 768 y 1280, antes → ahora: Enter dos veces, 2 envíos → 1; aviso del alta visible a 390 y 768, no → sí.
 
 Mutaciones: catálogo → tests/scrum1762y-un-envio-cada-vez.test.mjs
+
+## 24-dic-2026 · SCRUM-1762y2 · Un doble clic, un cambio, también con el servidor rápido
+
+**Medido contra:** `origin/main` = `8714e110676b8a4545cc97890160b6069d6788bb` · 2026-12-24T21:26:32Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762y2-doble-clic-rapido.test.mjs`
+
+SCRUM-1762y apaga el botón mientras se envía. Con el servidor rápido la lista ya se había repintado cuando llegaba el segundo clic, y caía en
+un botón nuevo: deshacía el cambio, o desactivaba otro producto si el aviso había bajado las filas o si «Solo activos» quitaba la pulsada.
+
+- **El segundo clic no hace nada.** Se tragan los clics en el mismo sitio de la pantalla (40 px) mientras se envía y hasta 600 ms después de
+  repintar. Un clic en otro sitio pasa siempre. Con Enter dos veces, igual.
+- **Las filas no se mueven.** El aviso de Activar/Desactivar va fijo bajo la barra y dura lo que un aviso flotante. Si había otro en su sitio,
+  se guarda el hueco. Al releer no se quitan las filas: el esqueleto encogía la página.
+- **Misma grieta en los otros tres:** «Crear» tapaba «Producto creado.» con «El nombre es obligatorio.»; en «Editar» el segundo clic cerraba la
+  ventana; en «Guardar» caía en la fila de debajo; y también el catálogo del gremio.
+- **Foco:** vuelve al botón de ese producto, ya repintado. Si «Solo activos» lo ha quitado de la lista, no va a ningún sitio.
+- **Sin red,** crear, guardar y activar decían «Failed to fetch»: ahora, su texto de siempre.
+
+Medido en navegador a 390, 768 y 1280, con guardar/releer/segundo clic de 60/60/200, 100/100/350, 150/150/450 y cuatro más, arriba, con la
+página bajada y al fondo, con y sin aviso previo y «Solo activos»: 444 comprobaciones, 0 mal. Con el código de antes, 366 de 440.
+
+Mutaciones: catálogo → tests/scrum1762y2-doble-clic-rapido.test.mjs

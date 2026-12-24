@@ -131,6 +131,12 @@ function mensajeDeErrorCatalogo(codigoOMensaje, respaldo) {
   }
   return bruto || respaldo || PV_MARCADOR_MICROCOPY;
 }
+
+/** SCRUM-1762y2 · lo que se dice cuando falla una acción. Sin red, `fetch` lanza un TypeError con el inglés del navegador dentro. */
+function mensajeDeFalloCatalogo(e, respaldo) {
+  if (e && e.name === 'TypeError') return mensajeParaPersona(e, respaldo);
+  return mensajeDeErrorCatalogo(e && e.message, respaldo);
+}
 if (typeof window !== 'undefined') {
   window.mensajeDeErrorCatalogo = mensajeDeErrorCatalogo;
   window.PV_MARCADOR_MICROCOPY = PV_MARCADOR_MICROCOPY;
@@ -293,7 +299,34 @@ function renderProductsView(container) {
     // «Producto creado.» o un «El nombre es obligatorio.» no los borra una búsqueda.
     let avisoDeCarga = false;
 
+    // SCRUM-1762y2 · el aviso de una fila (Activar/Desactivar) flota arriba: se ve con la página bajada y no mueve las filas. Si
+    // había otro aviso en su sitio, su hueco se queda. Al rato vuelve a ese hueco, y si no lo había se va.
+    let hueco = null;
+    let relojDelAviso = 0;
+    function avisarSinMover(type, msg) {
+      let sitio = hueco;
+      if (!alert.hidden && !alert.classList.contains("prod-aviso-fijo")) {
+        sitio = document.createElement("div");
+        sitio.className = "prod-aviso-hueco";
+        sitio.setAttribute("aria-hidden", "true");
+        sitio.textContent = alert.textContent;
+        alert.insertAdjacentElement("afterend", sitio);
+      }
+      hueco = null; // para que `setAlert` no lo quite
+      setAlert(type, msg);
+      hueco = sitio;
+      alert.classList.add("prod-aviso-fijo");
+      relojDelAviso = setTimeout(() => (hueco ? devolverAviso() : setAlert(null, "")), duracionToast(msg, type) || 15000);
+    }
+    function devolverAviso() {
+      clearTimeout(relojDelAviso);
+      alert.classList.remove("prod-aviso-fijo");
+      if (hueco) hueco.remove();
+      hueco = null;
+    }
+
     function setAlert(type, msg) {
+      devolverAviso();
       avisoDeCarga = false;
       alert.textContent = msg || "";
       alert.className = "alert";
@@ -353,7 +386,7 @@ function renderProductsView(container) {
           ov.querySelector('#pf-edit-cancel').addEventListener('click', closeEditModal);
           ov.addEventListener('click', (e) => { if (e.target === ov) closeEditModal(); });
 
-          ov.querySelector('#pf-edit-save').addEventListener('click', async () => {
+          ov.querySelector('#pf-edit-save').addEventListener('click', async (clic) => {
             if (!_editing) return;
             const body = ov.querySelector('.modal-body');
             const name = body.querySelector('[name="name"]').value.trim();
@@ -392,6 +425,7 @@ function renderProductsView(container) {
 
             const saveBtn = ov.querySelector('#pf-edit-save');
             const soltar = ocuparBoton(saveBtn);
+            const acabar = tragarClicRepetido(clic);
             saveBtn.textContent = 'Guardando…';
             try {
               await updateProduct(_editing.merchantId, _editing.id, payload);
@@ -399,10 +433,11 @@ function renderProductsView(container) {
               setAlert('success', 'Producto actualizado.');
               await refresh();
             } catch (e) {
-              setAlert('error', mensajeDeErrorCatalogo(e && e.message, 'Error actualizando.'));
+              setAlert('error', mensajeDeFalloCatalogo(e, 'Error actualizando.'));
             } finally {
               saveBtn.textContent = 'Guardar';
               soltar();
+              acabar();
             }
           });
 
@@ -755,8 +790,11 @@ function renderProductsView(container) {
       return fmtMoneyEs(n, (window.appLocale && window.appLocale.currency) || "EUR");
     }
   
+    const botonDeEstado = new Map(); // SCRUM-1762y2 · id de producto → su botón de Activar/Desactivar
+
     function renderRows(items, merchantId) {
       tbody.innerHTML = "";
+      botonDeEstado.clear();
 
       if (!items || items.length === 0) {
         const searching = !!String(searchI.value || "").trim() || !!onlyActiveI.checked;
@@ -787,7 +825,7 @@ function renderProductsView(container) {
           catBtn.insertAdjacentElement('afterend', roleLockedNote());
         }
         // SCRUM-364 · el rescate: si no hay oficio, ofrece elegirlo en vez de morir en el catch.
-        if (catBtn && !esTecnico) catBtn.addEventListener('click', () => cargarCatalogoDeGremio(catBtn, td, refresh));
+        if (catBtn && !esTecnico) catBtn.addEventListener('click', (clic) => { const acabar = tragarClicRepetido(clic); cargarCatalogoDeGremio(catBtn, td, refresh).finally(acabar); });
         setCount(searching ? "0 resultados" : "0 productos");
         return;
       }
@@ -871,20 +909,26 @@ function renderProductsView(container) {
           lockActionForRole(toggleBtn);
         }
   
-        editBtn.addEventListener("click", () => {
+        editBtn.addEventListener("click", (clic) => {
+          // SCRUM-1762y2 · el segundo clic caía fuera de la ventana recién abierta, y la cerraba.
+          const acabar = tragarClicRepetido(clic);
           setAlert(null, "");
           openEditModal(it);
+          acabar();
         });
   
 
 
   
-        toggleBtn.addEventListener("click", async () => {
+        botonDeEstado.set(it.id, toggleBtn);
+        toggleBtn.addEventListener("click", async (clic) => {
+          const conFoco = document.activeElement === toggleBtn;
           const soltar = ocuparBoton(toggleBtn);
+          const acabar = tragarClicRepetido(clic);
           try {
             // SCRUM-1762y · el aviso anterior NO se quita aquí: al irse subían las filas, y el segundo clic caía en otro producto.
             await updateProduct(merchantId, it.id, { isActive: !it.isActive });
-            setAlert("success", "Estado actualizado.");
+            avisarSinMover("success", "Estado actualizado.");
             await refresh();
           } catch (e) {
             // SCRUM-631 · El cliente SABE que estaba ACTIVANDO, asi que puede elegir el texto sin
@@ -892,11 +936,16 @@ function renderProductsView(container) {
             // del alta; lo que cambia es la accion que lo provoco, y por eso cambia la frase.
             const activando = !it.isActive;
             const codigo = String((e && e.message) == null ? "" : e.message).trim();
-            setAlert("error", activando && codigo === PV_COD_NOMBRE_DUPLICADO
+            avisarSinMover("error", activando && codigo === PV_COD_NOMBRE_DUPLICADO
               ? PV_NOMBRE_ACTIVO_DUPLICADO
-              : mensajeDeErrorCatalogo(e && e.message, "Error actualizando estado."));
+              : mensajeDeFalloCatalogo(e, "Error actualizando estado."));
           } finally {
             soltar();
+            acabar();
+            // SCRUM-1762y2 · la lista se ha repintado: el foco va al botón nuevo de ESTE producto, si nadie se ha ido a otro sitio.
+            const nuevo = botonDeEstado.get(it.id);
+            const enNadie = !document.activeElement || document.activeElement === document.body;
+            if (conFoco && enNadie && nuevo && nuevo !== toggleBtn && nuevo.isConnected) nuevo.focus({ preventScroll: true });
           }
         });
   
@@ -920,6 +969,8 @@ function renderProductsView(container) {
     // SCRUM-1762w · si la carga falla, la tabla (con su esqueleto) y el «Cargando…» no se ven: el aviso de error ya lo dice.
     function dejarDeCargar() {
       tableWrap.hidden = true;
+      if (botonDeEstado.size) uiSkeletonRows(tbody, 8, 6); // los productos de antes ya no valen: lo que haya al volver, desde cero
+      botonDeEstado.clear();
       setCount("");
     }
 
@@ -954,6 +1005,7 @@ function renderProductsView(container) {
       } catch (e) {
         dejarDeCargar();
         avisarFalloDeCarga(e, "Error cargando productos.");
+        devolverAviso(); // van los dos juntos, en su sitio
         // En el móvil «Crear producto» queda por debajo de los avisos: sin esto se ve un formulario vacío y nada más.
         if (cajaDeCarga && typeof alert.scrollIntoView === "function") alert.scrollIntoView({ block: "center" });
       }
@@ -976,7 +1028,8 @@ function renderProductsView(container) {
     async function cargar(caducada) {
       tableWrap.hidden = false;
       setCount("Cargando…");
-      uiSkeletonRows(tbody, 8, 6);
+      // SCRUM-1762y2 · con productos ya pintados NO se pone el esqueleto: la página encogía y las filas cambiaban de sitio bajo el dedo.
+      if (!botonDeEstado.size) uiSkeletonRows(tbody, 8, 6);
       const merchantId = _merchantId || (_merchantId = await getMerchantId());
 
       // SCRUM-1317 · sólo el admin pide los proveedores. `GET /admin/providers` pasa a admin, y
@@ -1055,8 +1108,9 @@ function renderProductsView(container) {
       abrirImportadorCatalogo("productos", { alTerminar: refresh });
     });
 
-    createBtn.addEventListener("click", async () => {
+    createBtn.addEventListener("click", async (clic) => {
       const soltar = ocuparBoton(createBtn);
+      const acabar = tragarClicRepetido(clic);
       try {
         setAlert(null, "");
   
@@ -1108,9 +1162,10 @@ function renderProductsView(container) {
         setAlert("success", "Producto creado.");
         await refresh();
       } catch (e) {
-        setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error creando producto."));
+        setAlert("error", mensajeDeFalloCatalogo(e, "Error creando producto."));
       } finally {
         soltar();
+        acabar();
         // SCRUM-1762y · en el móvil el aviso queda por encima de la pantalla. Con «nearest», si ya se ve la página no se mueve.
         // Con la lista caída ya lo ha traído `refresh()`.
         if (!cajaDeCarga && !alert.hidden && typeof alert.scrollIntoView === "function") alert.scrollIntoView({ block: "nearest" });
@@ -1148,6 +1203,31 @@ function renderProductsView(container) {
 // —con 2 o más productos devuelve `already_has_products` y no toca el catálogo—, así que lo que
 // aquí falta no es una protección, es DECIRLO. De ahí el aviso antes de cargar.
 // ═══════════════════════════════════════════════════════════════════════════════════════════
+
+// SCRUM-1762y2 · EL SEGUNDO CLIC DE UN DOBLE CLIC NO HACE NADA. Desactivar el botón no basta: con el servidor rápido la lista ya se ha
+// repintado, o la ventana se ha cerrado, y ese clic cae en lo que haya ahora debajo: el botón contrario, o el de otro producto.
+// Se tragan los clics en el MISMO SITIO de la pantalla mientras se envía y hasta un momento después de `acabar()`. Un clic en otro
+// sitio pasa siempre. Con teclado el sitio también es el mismo (Enter mantenido), y por eso cada clic tragado alarga la espera.
+const PV_REPETIDO_MS = 600; // un doble clic lento son 500; un cambio hecho a propósito llega más tarde
+const PV_MISMO_SITIO_PX = 40; // lo que se mueve el dedo entre dos toques; la fila de al lado está más lejos
+function tragarClicRepetido(primero) {
+  let reloj = 0;
+  let acabado = false;
+  const cerca = (a, b) => Math.abs(a - b) <= PV_MISMO_SITIO_PX;
+  const tragar = (e) => {
+    if (e === primero || !cerca(e.clientX, primero.clientX) || !cerca(e.clientY, primero.clientY)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (acabado) acabar();
+  };
+  function acabar() {
+    acabado = true;
+    clearTimeout(reloj);
+    reloj = setTimeout(() => document.removeEventListener('click', tragar, true), PV_REPETIDO_MS);
+  }
+  document.addEventListener('click', tragar, true);
+  return acabar;
+}
 
 // SCRUM-1762y · mientras se envía, el botón no puede mandar otra vez, ni con el ratón ni con Enter. Devuelve cómo soltarlo.
 // Un botón desactivado pierde el foco: si lo tenía y nadie se ha ido a otro sitio, vuelve a él sin mover la página.
