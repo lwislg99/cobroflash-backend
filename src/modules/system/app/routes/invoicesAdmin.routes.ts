@@ -16,6 +16,7 @@ import { recordAudit, requestIp, actorDeRequest, sobreFiscal, flagsFiscalesDe } 
 import { requireRole } from '../../../../core/http/authMiddleware'; // A21.3 (S1)
 import { UnpayNotAllowedError, puedeCobrarPorPasarela } from '../../invoiceAdmin';
 import { originalesRectificadas, rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
+import { recalcJobCobradoForInvoices } from '../../../jobs/domain/job.service'; // SCRUM-2190l
 import { cerrarPagosDeStripe } from '../../../billing/domain/cerrarPagosDeStripe'; // SCRUM-2191c
 import { esFilaQueNoCasa } from '../../../billing/domain/estadoDelCobro'; // SCRUM-1303
 import {
@@ -73,6 +74,7 @@ import {
 import { congelarEmisorDesdeFicha } from '../../../invoicing/domain/emisorCongelado'; // SCRUM-665
 import { puedeRectificarse } from '../../../invoicing/domain/rectificabilidad'; // SCRUM-308
 import { calcVatBreakdown } from '../../../invoicing/domain/vat.service'; // SCRUM-289
+import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-1444k
 import {
   modoDocumentoSuelto, validarFacturaSuelta, vencimientoDeLaSuelta,
   ERROR_MODO_SIN_FACTURA, ERROR_CLIENTE_INVALIDO,
@@ -323,7 +325,9 @@ router.get('/:id', async (req, res) => {
     const estadoDelCobro = await estadoDelCobroDeLaFactura(req.merchantId!, invoice.chargeId);
     // SCRUM-1316l · con qué medio la ficha enseña T4 si hay línea al 10 %: lo dice el servidor (regla 22).
     const metodosConAvisoIvaAlDiez = METODOS_CON_AVISO_IVA_10;
-    const cuerpo = { ...invoice, demo: isDemoMerchant({ id: req.merchantId }), waDelivery, payToken, asignados, envioDocumento, correoEnviado, estadoDelCobro, metodosConAvisoIvaAlDiez };
+    // SCRUM-2190j · rectificada por el importe entero y sin cobrar: ya no se debe. El mismo campo que la ficha del trabajo.
+    const rectificadaPorElTotal = invoice.status !== 'paid' && (await rectificadasSinCobrar([req.merchantId!], id)).length > 0;
+    const cuerpo = { ...invoice, demo: isDemoMerchant({ id: req.merchantId }), waDelivery, payToken, asignados, envioDocumento, correoEnviado, estadoDelCobro, metodosConAvisoIvaAlDiez, rectificadaPorElTotal };
     // `sinCosteEnDocumento` tapa TAMBIÉN `quote.lines`: este detalle arrastra el presupuesto de
     // origen entero (`include: { quote: true }`), y por ahí salía el mismo coste.
     res.json(veEconomiaDelNegocio(req.userRole) ? cuerpo : sinCosteEnDocumento(cuerpo as unknown as Record<string, unknown>));
@@ -529,7 +533,7 @@ router.get('/:id/dispute-package', requireRole('admin'), async (req, res) => {
 
 <h2>1 · Aceptación del presupuesto (firma y evidencia)</h2>
 <table>
-  <tr><th>Presupuesto</th><td>#${esc(quote?.quoteNumber ?? quote?.id ?? '—')} · ${quote ? money(quote.total, quote.currency) : '—'}</td></tr>
+  <tr><th>Presupuesto</th><td>#${esc(quote ? numeroQueImprimeElPapel(quote) : '—')} · ${quote ? money(quote.total, quote.currency) : '—'}</td></tr>
   <tr><th>Aceptado el</th><td>${fD(quote?.acceptedAt)}</td></tr>
   <tr><th>Canal de aceptación</th><td>${esc(quote?.decisionChannel ?? '—')}</td></tr>
   <tr><th>Evidencia técnica</th><td>${['ts','ip','ua','method','typedName'].filter(k => ev[k]).map(k => `<strong>${k.toUpperCase()}</strong>: ${esc(ev[k])}`).join('<br/>') || '—'}</td></tr>
@@ -661,6 +665,8 @@ router.post('/bulk-paid', requireRole('admin'), async (req, res) => {
         await cerrarCobroDeFacturaPagada(req.merchantId!, inv.chargeId, fecha.fecha, null, { origen: 'marcar_pagado_manual', via: 'bulk', invoiceId: inv.id })
           .catch((e) => console.error(`[bulk-paid] SCRUM-1803 no se pudo cerrar el cobro de la factura ${inv.id}:`, e?.message || 'error desconocido'));
       }
+      // SCRUM-2190l · el «cobrado» de sus trabajos, como en la puerta de UNA: sin await, un fallo no rompe el marcado.
+      recalcJobCobradoForInvoices(marcadas.map((x) => x.id)).catch((e) => console.error('[bulk-paid] SCRUM-2190l recalc totalCobrado:', e?.message || 'error desconocido'));
     }
 
     // A11.1 (S2): marcar pagado a mano queda auditado (quién, desde dónde, qué)

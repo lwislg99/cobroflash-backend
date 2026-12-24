@@ -4,6 +4,7 @@ import { buildQuoteDecision } from '../../../integrations/whatsappTemplates';
 import { recordCustomerEvent } from '../../system/customerEvents.service';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
+import { numeroQueImprimeElPapel } from './revision'; // SCRUM-1444g: el número del aviso es el del papel
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import { isQuietHours } from '../../maintenance/domain/maintenance.service'; // SCRUM-1912: la franja de J6
 import { zonaDeLaFranja } from '../../../core/envios/zonaDeLaFranja'; // SCRUM-2051: ES sin zona → Madrid
@@ -95,7 +96,7 @@ export async function sendPendingReminders(ahora: Date = new Date()): Promise<vo
         ...buildQuoteDecision({
           customerName,
           businessName: merchantName,
-          quoteNumber: quote.quoteNumber ?? quote.id, // A1.2: número visible por merchant
+          quoteNumber: numeroQueImprimeElPapel(quote), // A1.2: número visible por merchant · SCRUM-1444g: con su revisión
           amount: Number(quote.total), // SCRUM-931: en bruto; la forma la da el builder
           currency: quote.currency,
           decisionToken: await ensureQuoteDecisionToken(quote.id, prisma), // SCRUM-95: token opaco, no el id global
@@ -113,7 +114,7 @@ export async function sendPendingReminders(ahora: Date = new Date()): Promise<vo
           customerId: quote.customerId,
           type: 'wa_send_failed',
           title: '⚠️ Recordatorio de presupuesto no entregado por WhatsApp',
-          detail: `Presupuesto #${quote.quoteNumber ?? quote.id} · el enlace sigue activo — envíaselo por email o SMS desde el detalle`,
+          detail: `Presupuesto #${numeroQueImprimeElPapel(quote)} · el enlace sigue activo — envíaselo por email o SMS desde el detalle`,
         });
         if (result.reason && BLOQUEOS_DEL_TOPE.has(result.reason)) reintentar = true;
       }

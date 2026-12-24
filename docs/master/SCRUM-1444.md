@@ -322,3 +322,103 @@ Prueba: `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`, 3 casos; el 
 Mutaciones: catálogo → `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`
 
 **No hecho:** no se ha visto en yaqu.app. El portal y el bot son de J2.
+
+## SCRUM-1444g — El recordatorio al cliente y los avisos al profesional llevan la revisión
+
+**Medido contra:** `origin/main` = `4e75e983f5a0962e726a8eb0d11cb23db4a63082` · 2026-12-24T07:29:39Z (hora de GitHub).
+
+A9: sin fallo que generalice — son sitios que quedaban sin pasar por `numeroQueImprimeElPapel`, la regla que ya había.
+
+Mutaciones: catálogo → `tests/scrum1444g-numero-con-revision-en-los-avisos.test.mjs`
+
+| sitio | revisión 1 del 12, antes | ahora |
+|---|---|---|
+| Recordatorio al cliente por WhatsApp (`quote_decision_es`, variable 3) | 12 | 12.1 |
+| Aviso «Recordatorio de presupuesto no entregado» en la ficha | #12 | #12.1 |
+| Aviso «Presupuesto … caducado» en la ficha | #12 | #12.1 |
+
+El original sigue saliendo como 12. Mismos textos y misma plantilla. La variable viaja como texto (`String(t)`) y la
+comprobación previa al envío admite «12.1»; la función del número también devuelve texto. La aceptación por parte de Meta
+no se ha probado: no se ha enviado nada.
+
+**Visto de paso, sin tocar:** el PRIMER envío por WhatsApp (`sendQuote.service.ts`), su apunte en la ficha y el del correo
+(`quotesAdmin.routes.ts`) también usan `quoteNumber ?? id`.
+
+**No hecho:** no se ha visto en yaqu.app.
+
+## SCRUM-1444h — El primer envío del presupuesto, sus apuntes y la cita llevan la revisión
+
+**Medido contra:** `origin/main` = `4e75e983f5a0962e726a8eb0d11cb23db4a63082` · 2026-12-24T07:33:16Z (hora de GitHub).
+
+A9: sin fallo que generalice — son los sitios que la 1444g dejó anotados, con la misma regla del número.
+
+Mutaciones: catálogo → `tests/scrum1444h-numero-con-revision-en-el-primer-envio.test.mjs`
+
+| sitio | revisión 1 del 12, antes | ahora |
+|---|---|---|
+| Primer WhatsApp al cliente: texto, botón y plantilla | 12 | 12.1 |
+| Apunte «enviado por WhatsApp» en la ficha | #12 | #12.1 |
+| Apunte «enviado por email» en la ficha | #12 | #12.1 |
+| Título de la cita del calendario del trabajo | #12 | #12.1 |
+
+**Sin revisión no cambia nada:** la prueba compara el envío entero, byte a byte, con un literal que se comprobó en verde
+sobre el código anterior. También sin número, que sigue saliendo con el id de siempre. Sube en el mismo PR que la 1444g:
+por separado, el cliente leería «12» en un mensaje y «12.1» en el otro.
+
+**Permiso para subir la 1444g y la 1444h** (tocan mensajes de WhatsApp): el ampliado del fundador, uuid
+`202e5a87-264d-48ec-8226-1a091c8b3010`, 2026-12-24T00:47:20Z, leído en su origen por S1: «los cambios de programa con
+todas las pruebas en verde, también si tocan cobros, WhatsApp». No incluye enviar mensajes: no se ha enviado ninguno. El
+orquestador leyó los dos cambios antes de subirlos.
+
+**No hecho:** la ficha del Trabajo es de la S2 (1444i). No se ha enviado nada ni se ha visto en yaqu.app.
+## SCRUM-1444i · La ficha del trabajo nombra la revisión del presupuesto
+
+**Medido contra:** `origin/main` = `ce95cda8bcc066d3bcf964fce774af06ea086070` · 2026-12-24T07:40:25Z
+**Skill UI:** cargada
+A9: sin fallo que generalice — es la pantalla que 1444c dejó pendiente de migrar («`number` sigue mientras S2 migra»)
+
+La ficha del trabajo llamaba «Presupuesto #12» a la revisión 12.1. Ahora usa `quote.numeroVisible`, que el servidor ya mandaba; sin él, el número de siempre. Ningún texto nuevo: es el número que ya imprime el papel.
+
+| sitio | antes (revisión 12.1) | ahora |
+| --- | --- | --- |
+| subtítulo de la ficha (`jobDetailView.js`) | `Presupuesto #12` | `Presupuesto #12.1` |
+| bloque «Presupuesto» del lateral (`jobRailBlocks.js`) | `#12 · 1 nov` | `#12.1 · 1 nov` |
+| fila de documento del presupuesto (`jobDetailView.js`) | `Presupuesto #12` | `Presupuesto #12.1`, pero **esa fila se construye y no se pinta** (el reparto la manda al lateral, que la dibuja por su cuenta) |
+
+Prueba: `tests/scrum1444i-numero-con-revision-en-el-trabajo.test.mjs`, 3 casos. El de la revisión, rojo antes de tocar el subtítulo; el lateral lo sujeta su mutación.
+Mutaciones: catálogo → `tests/scrum1444i-numero-con-revision-en-el-trabajo.test.mjs`
+
+**No hecho:** el título de la ficha del presupuesto (`quotesDetailView.js`) sigue leyendo `quote.number`. No se ha visto en yaqu.app.
+
+## SCRUM-1444j · La ficha del presupuesto se titula con su revisión
+
+**Medido contra:** `origin/main` = `efe204a9bfdbf9ff62151bedb1d34e12814d73ee` · 2026-12-24T07:49:49Z
+**Skill UI:** cargada
+A9: sin fallo que generalice — es el resto que 1444i dejó escrito en su «No hecho»
+
+La ficha de la revisión 12.1 (`quotesDetailView.js`) se titulaba «Presupuesto #12», en la cabecera y en el título de la vista. Ahora usa `numeroVisible`, que `GET /admin/quotes/:id` ya mandaba; sin él, el número de siempre. La palabra sigue saliendo del locale.
+
+Prueba: `tests/scrum1444j-titulo-del-presupuesto-con-revision.test.mjs`, 3 casos; los dos de la revisión, rojos antes.
+Mutaciones: catálogo → `tests/scrum1444j-titulo-del-presupuesto-con-revision.test.mjs`
+
+Al duplicar una revisión, el nombre que llega al editor es «Copia de #12.1» (antes, «Copia de #12»).
+
+**No hecho:** no se ha visto en yaqu.app.
+
+## SCRUM-1444k — Los dos últimos sitios que decían el número sin la revisión
+
+**Medido contra:** `origin/main` = `198ea58a183f04a7a51072c79039eaeeb4a743ba` · 2026-12-24T09:05:05Z (hora de GitHub).
+
+A9: sin fallo que generalice — son los dos restos que vio la S3 (c.24860) de la misma familia que 1444g y 1444h.
+
+Mutaciones: catálogo → `tests/scrum1444k-numero-con-revision-en-dos-sitios.test.mjs`
+
+| sitio | con revisión, antes | ahora | sin revisión |
+|---|---|---|---|
+| correo al técnico al aprobar su presupuesto | `#12` | `#12.1` | igual que antes |
+| paquete de disputa, fila «Presupuesto» (la lee el banco) | `#12` | `#12.1`, como el PDF firmado | igual que antes |
+
+La consulta de aprobar no traía `revision`: se añade. La del paquete ya traía el presupuesto entero. En
+`invoicesAdmin.routes.ts` cambian esa fila y su import, nada más. Los textos no cambian.
+
+**No hecho:** no se ha visto en yaqu.app.

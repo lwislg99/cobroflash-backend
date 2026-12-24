@@ -65,12 +65,25 @@ function ctxAccionesFactura(invoice) {
 }
 
 /**
+ * SCRUM-2190m · ¿está rectificada por el importe entero y sin cobrar? Entonces ya no se debe. Lo dice el servidor
+ * (`rectificadaPorElTotal`, SCRUM-2190j); tener una rectificativa no basta: con una parcial se sigue debiendo.
+ */
+function yaNoSeReclama(invoice) {
+  return Boolean(invoice && invoice.rectificadaPorElTotal);
+}
+
+// SCRUM-2190m (c.24806) · lo que reclama el pago. Cancelar el cobro y apuntar un Bizum que ya entró se quedan. Sin
+// Bizum la ranura primaria queda vacía, igual que en una anulada: no hay siguiente paso.
+const NO_SI_YA_NO_SE_DEBE = ['btnReminder', 'btnWhatsApp', 'btnTogglePaid'];
+
+/**
  * El destino declarado de UNA acción sobre ESTA factura: `primaria` · `secundaria` · `overflow` ·
  * `seccion-propia` · `oculta`.
  *
  * Devuelve `'oculta'` para lo que no esté en el registro: lo que no está declarado no se pinta.
  */
 function destinoDeAccionFactura(id, invoice) {
+  if (yaNoSeReclama(invoice) && NO_SI_YA_NO_SE_DEBE.includes(id)) return 'oculta';
   const registro = (typeof window !== 'undefined' && window.INVOICE_ACTION_REGISTRY) || [];
   // SCRUM-2155 · sin teléfono y con correo, lo que se puede hacer va a la vista y lo que no, al «⋮»: los dos
   // envíos se cambian el sitio. La ley (dos secundarias) se cumple igual, porque es un cambio uno por uno.
@@ -84,6 +97,7 @@ function destinoDeAccionFactura(id, invoice) {
 
 /** SCRUM-2155 · ¿se le mandaría por WhatsApp en este estado, pero el cliente no tiene teléfono? */
 function faltaTelefonoParaEnviar(invoice) {
+  if (yaNoSeReclama(invoice)) return false; // SCRUM-2190m · no hay nada que mandarle por WhatsApp
   const registro = (typeof window !== 'undefined' && window.INVOICE_ACTION_REGISTRY) || [];
   const wa = registro.find((a) => a.id === 'btnWhatsApp');
   const destino = wa && wa.destinos[estadoDeFactura(invoice)];
