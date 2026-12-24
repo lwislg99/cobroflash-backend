@@ -300,6 +300,32 @@ async function firmasDeParteQueEsperan(firmas) {
   return (f) => deParte(f) && (todas || paros.some(esDelParte(f.albaranId)));
 }
 
+/** SCRUM-307 (T5) · el almacén no contestó a tiempo: cuando conteste, y si fue bien, se hace lo que quedó pendiente. */
+function cuandoConteste(r, hacer) {
+  if (r && r.alFinal) r.alFinal.then((fin) => (fin && fin.estado === window.GUARDADO ? hacer() : null)).catch(() => {});
+}
+
+/**
+ * SCRUM-307 (T5) · El servidor ya ha dicho qué hace con esta firma: fuera de la cola.
+ *
+ * Si guardarla no contestó a tiempo, puede entrar DESPUÉS y se volvería a mandar. Se quita cuando entre, sin que nadie
+ * espere, y solo ESA: si entre tanto se ha vuelto a firmar, la nueva se queda.
+ */
+async function sacarDeLaCola(clave, encolado, encoladaEn, habiaCola) {
+  if (encolado && encolado.alFinal) {
+    // Si antes no había ninguna, ya no queda nada que perder. Dejar la marca, si YaQu se cierra ahora, avisaría de
+    // firmas borradas que no hubo.
+    if (!habiaCola && typeof window.olvidarQueHuboCola === 'function') window.olvidarQueHuboCola();
+    cuandoConteste(encolado, async () => {
+      await window.quitarFirmaPendiente(clave, encoladaEn);
+      await retirarLaMarcaSiNoQuedaNada();
+    });
+    return;
+  }
+  const quitada = await window.quitarFirmaPendiente(clave);
+  cuandoConteste(quitada, retirarLaMarcaSiNoQuedaNada);
+}
+
 async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
   const clave = claveDeFirma(documentoId, tipo);
   if (!clave) {
@@ -314,7 +340,11 @@ async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
   // el aviso aprobado dice «Conéctate para subir las que tienes pendientes», y con la cola vacía
   // (el disco lo llenó otra cosa) sería falso — entonces se encola como siempre.
   const sinEspacio = await noCabeOtraFirma(clave, cuerpo);
-  const encolado = sinEspacio ? null : await encolarFirma(documentoId, cuerpo, tipo);
+  const encoladaEn = Date.now();
+  const habiaCola = typeof window.huboColaAlgunaVez === 'function' && window.huboColaAlgunaVez();
+  const encolado = sinEspacio ? null : await encolarFirma(documentoId, { ...cuerpo, encoladaEn }, tipo);
+  // Sin contestar no se dice «guardada»: puede que entre, y puede que no.
+  const puedeEntrar = Boolean(encolado && encolado.alFinal);
   const encolada = Boolean(encolado && encolado.estado === window.GUARDADO);
 
   let respuesta;
@@ -331,15 +361,15 @@ async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
     // puede venir de uno anterior, con la misma clave. Sin `respuesta`: las vistas repintan
     // pidiendo el documento al servidor, que es quien sabe con qué firma se quedó.
     if (elServidorYaLaTiene(error)) {
-      await window.quitarFirmaPendiente(clave);
+      await sacarDeLaCola(clave, encolado, encoladaEn, habiaCola);
       await olvidarElRechazo(clave);
-      await retirarLaMarcaSiNoQuedaNada();
+      if (!puedeEntrar) await retirarLaMarcaSiNoQuedaNada();
       return { estado: window.FIRMA_A_SALVO, encolada, yaLaTenia: true };
     }
     // SCRUM-890 · el servidor ha LEÍDO la firma y la rechaza por el documento: reintentarla da el
     // mismo no. Sale de la cola; el trazo sigue en pantalla porque la vista relanza el error.
     if (elServidorLaRechaza(error)) {
-      if (encolada) await window.quitarFirmaPendiente(clave);
+      if (encolada || puedeEntrar) await sacarDeLaCola(clave, encolado, encoladaEn, habiaCola);
       return { estado: window.FIRMA_SOLO_EN_ESTE_MOVIL, encolada, error, rechazada: true };
     }
     // No se desencola: es justo el caso para el que existe la cola.
@@ -358,9 +388,9 @@ async function firmarConRedDeSeguridad(documentoId, cuerpo, subir, tipo) {
   // Confirmada: fuera de la cola. Si el desencolado fallara, queda un fantasma —y el 409
   // `albaran_locked` del servidor lo para—, pero el estado que se devuelve es el que el servidor
   // ya ha declarado: la firma ESTÁ a salvo, y eso no depende de que el móvil sepa olvidarla.
-  if (encolada) await window.quitarFirmaPendiente(clave);
+  if (encolada || puedeEntrar) await sacarDeLaCola(clave, encolado, encoladaEn, habiaCola);
   await olvidarElRechazo(clave);
-  await retirarLaMarcaSiNoQuedaNada();
+  if (!puedeEntrar) await retirarLaMarcaSiNoQuedaNada();
   return { estado: window.FIRMA_A_SALVO, encolada, respuesta };
 }
 
@@ -560,6 +590,8 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
 
   const cola = await window.leerFirmasPendientes();
   if (!cola || cola.estado !== window.GUARDADO || !Array.isArray(cola.firmas)) {
+    // SCRUM-307 (T5) · en cuanto el almacén conteste se vuelve a intentar, sin esperar a que vuelva la red.
+    cuandoConteste(cola, () => esperarDrenadosEnVuelo().then(drenarSiNoSeEstaDrenando));
     return {
       estado: (cola && cola.estado) || window.FALLO,
       subidas: 0, yaEstaban: 0, quedan: null, fallidas: [], rechazadas: [],
@@ -572,6 +604,7 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
   const confirmada = (firma) => confirmadas.push({ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId });
   const fallidas = [];
   const rechazadas = [];
+  let resueltas = 0; // SCRUM-307 (T5) · el servidor ya ha dicho qué hace con ellas, hayan salido de la cola o no
 
   const espera = await firmasDeParteQueEsperan(cola.firmas); // SCRUM-307 (T4)
 
@@ -592,6 +625,8 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
       if (elServidorYaLaTiene(r.error)) {
         // Ya está a salvo: sale de la cola igual que si la hubiéramos subido nosotros.
         const quitada = await window.quitarFirmaPendiente(firma.claveIdempotencia);
+        resueltas += 1;
+        cuandoConteste(quitada, () => avisarDeFirmasConfirmadas([{ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId }]));
         await olvidarElRechazo(firma.claveIdempotencia);
         if (quitada && quitada.estado === window.GUARDADO) { yaEstaban += 1; confirmada(firma); }
         else fallidas.push({ clave: firma.claveIdempotencia, motivo: 'el servidor la tiene y no se pudo sacar de la cola' });
@@ -606,6 +641,7 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
           continue;
         }
         const quitada = await window.quitarFirmaPendiente(firma.claveIdempotencia);
+        resueltas += 1;
         if (quitada && quitada.estado === window.GUARDADO) {
           rechazadas.push({ clave: firma.claveIdempotencia, codigo: r.error.code || null });
         } else {
@@ -624,6 +660,8 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
 
     // CONFIRMADA. Sólo aquí sale de la cola.
     const quitada = await window.quitarFirmaPendiente(firma.claveIdempotencia);
+    resueltas += 1;
+    cuandoConteste(quitada, () => avisarDeFirmasConfirmadas([{ tipo: firma.tipo || 'albaran', documentoId: firma.albaranId }]));
     await olvidarElRechazo(firma.claveIdempotencia);
     if (quitada && quitada.estado === window.GUARDADO) { subidas += 1; confirmada(firma); }
     else fallidas.push({ clave: firma.claveIdempotencia, motivo: 'subió y no se pudo sacar de la cola' });
@@ -642,7 +680,10 @@ async function drenarFirmasPendientes(subirFirma, opciones) {
   // y si llegaba al arranque antes que `detectarDesalojo` una pérdida real salía «sin pérdida». La
   // marca de una cola vacía es del detector, que es quien la consume al avisar.
   const teniaAlgo = cola.firmas.length > 0;
-  if (teniaAlgo && quedan === 0 && typeof window.olvidarQueHuboCola === 'function') window.olvidarQueHuboCola();
+  // SCRUM-307 (T5) · y si el almacén no contesta al releer, pero el servidor ya ha respondido a TODAS, tampoco queda nada
+  // que perder. Dejarla avisaría de firmas borradas que están en YaQu.
+  const nadaQuePerder = quedan === 0 || Boolean(despues && despues.alFinal && resueltas === cola.firmas.length);
+  if (teniaAlgo && nadaQuePerder && typeof window.olvidarQueHuboCola === 'function') window.olvidarQueHuboCola();
   avisarDeFirmasConfirmadas(confirmadas);
   return { estado: window.GUARDADO, subidas, yaEstaban, quedan, fallidas, rechazadas };
 }
