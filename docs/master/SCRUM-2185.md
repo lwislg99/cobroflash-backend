@@ -142,4 +142,13 @@ Mutaciones: catálogo → `tests/scrum2185b-pantalla-actualizar-precios.test.mjs
 - El sí escrito del fundador, y subirla junto al servidor o después.
 - Verla en yaqu.app con la cuenta de pruebas.
 
+### Los tres rojos del CI de #3905 (24-dic-2026)
+
+Los tres se arreglan en lo nuevo de esta rama; ningún guard ni tope cambia.
+
+- `scrum1306` y `scrum553`: la prueba nueva buscaba su ficha por el final de la ruta y pegaba el `>` de una etiqueta.
+- `scrum601` (173 en vez de 172): el censo casa por NOMBRE. La función `YA.boton` de esta pantalla le hacía contar la clave
+  `boton` de `presupuestoDelTrabajo.js` («Factura del trabajo»), que ya existía. Se llama ahora `rotuloActualizar`: 172, sin
+  ningún texto que entre ni salga, medido por conjuntos contra `origin/main` b92d000f1.
+
 A9: sin fallo que generalice — la prueba destapó que, después de importar, contestar la pregunta del precio rompía la pantalla (buscaba la vista previa, que ya no está); arreglado y dentro del caso ②.

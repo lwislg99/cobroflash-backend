@@ -126,7 +126,7 @@
     precio: 'Precio', coste: 'Coste', margen: 'Margen',
     marcarTodos: 'Marcar todos',
     sinCambios: function (n) { return n === 1 ? '1 producto sin cambios' : n + ' productos sin cambios'; },
-    boton: function (n) { return n === 1 ? 'Actualizar 1 producto' : 'Actualizar ' + n + ' productos'; },
+    rotuloActualizar: function (n) { return n === 1 ? 'Actualizar 1 producto' : 'Actualizar ' + n + ' productos'; },
     documentos: 'Tus presupuestos y facturas ya hechos no cambian. Tus plantillas tampoco.',
     aviso: {
       cambio_grande: function () { return 'Revisa: cambia más de la mitad'; },
@@ -592,7 +592,7 @@
       const btn = paso.querySelector('#imp-ya-actualizar');
       if (!btn) return;
       const n = Object.keys(est.marcados).length;
-      btn.textContent = YA.boton(n);
+      btn.textContent = YA.rotuloActualizar(n);
       btn.disabled = n === 0 || est.compPendiente || est.actualizando || est.ejecutando;
     }
 
