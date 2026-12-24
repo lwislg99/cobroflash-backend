@@ -109,3 +109,37 @@ Los `el.style.x = …` y `style.cssText` se quedan: la política no los bloquea.
 `scrum1866` se recongela con la tabla que imprime la prueba: solo bajan `index.html` (8 → 0 estilos) y `signaturePad.js` (5 → 0).
 
 Mutaciones: catálogo → tests/scrum1637d-panel-sin-estilos-en-linea.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637e · el Inicio, sin estilos en línea
+
+**Medido contra:** `origin/main` = `c3b199299ed0311f7397d5e8e09cadefba35d928` · 2026-12-24T11:05:43Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637e-inicio-sin-estilos-en-linea.test.mjs`
+
+107 de los 108 `style="…"` de `homeView.js` (portada, presupuesto rápido y «Personalizar») pasan a `styles.css` con los mismos
+valores, y su único `onclick="…"` (el «Ir →» de «Completa tu configuración») a `addEventListener`. La pantalla no cambia.
+
+**Queda 1: el ancho de la barra de cada fila de «Top servicios»**, un porcentaje que se calcula en marcha. En su atributo queda solo
+`width:N%`; ponerlo con `el.style.width` sería un estilo nuevo desde JS. Con la política estricta esa barra saldría llena.
+
+| medido en navegador, antes → después, en 19 estados | 390 | 768 | 1280 |
+|---|---|---|---|
+| píxeles distintos (página entera) · estilos calculados distintos | 0 · 0 | 0 · 0 | 0 · 0 |
+| estilos distintos forzando :hover, :focus y :active | 0 | 0 | 0 |
+| avisos CSP de `homeView.js`, cuenta nueva | 80 → 0 | 80 → 0 | 80 → 0 |
+| … medio lleno, con dos servicios | 150 → 2 | 150 → 2 | 150 → 2 |
+| … muy lleno, con cinco servicios | 229 → 5 | 229 → 5 | 229 → 5 |
+| … operario · sin red | 59 → 0 · 14 → 0 | 59 → 0 · 14 → 0 | 59 → 0 · 14 → 0 |
+| … presupuesto rápido con dos líneas | 113 → 0 | 113 → 0 | 113 → 0 |
+
+A 640 y 1024 px, también 0. **Controles:** el mismo código en los dos lados da 0 en las 57 pasadas; con dos reglas sembradas (un píxel de
+margen, y un «Ir →» que solo pierde su color en :hover) da rojo en 14 de 19. Todas las clases nuevas salen pintadas en algún estado.
+Banco (`ESTADOS=inicio`) y medidas: `docs/master/evidencias/SCRUM-1637/`.
+
+**Defecto que ya estaba y se conserva:** «Top clientes» y «Top servicios» se dibujan en rejilla mientras carga y, al aplicar las
+preferencias, quedan una debajo de otra: `applyHomePrefs` les vaciaba el `display:grid` en línea. Arreglarlo cambia la pantalla.
+
+`scrum1773` baja `homeView.js` de 108 a 1 y su `on*=` de 1 a 0 (total 527 → 420 y 6 → 5). `scrum1866` se recongela con lo que imprime la
+prueba: solo baja `homeView.js`.
+
+Mutaciones: catálogo → tests/scrum1637e-inicio-sin-estilos-en-linea.test.mjs

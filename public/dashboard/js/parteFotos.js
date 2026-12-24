@@ -299,6 +299,15 @@
     return (e && e.data && typeof e.data.message === 'string') ? e.data.message : '';
   }
 
+  /**
+   * SCRUM-307 (T1) · una foto que NO SE SUBE, se dice. Sin cobertura, o con un error del servidor sin
+   * frase propia, `fraseDelError` da '' y la foto se perdía sin una palabra. Es el texto que ya enseña
+   * el albarán en el mismo caso (`albaranDetailView.js`). Si el servidor dice por qué, manda su frase.
+   */
+  function fraseDeNoSubida(e) {
+    return fraseDelError(e) || 'No se pudo subir la foto.';
+  }
+
   /** data-URI de una foto de obra, reducida con `fotoParaGuardar` (SCRUM-2045: sin atajo «tal cual»). */
   function dataUriDe(file) {
     return window.fotoParaGuardar(file, 'obra');
@@ -406,14 +415,16 @@
       fichero.addEventListener('change', async function () {
         var file = fichero.files && fichero.files[0];
         if (!file) return;
+        var subida = false;
         boton.disabled = true;
         decir('');
         try {
           var data = await dataUriDe(file);
           await pedir(base, { method: 'POST', body: JSON.stringify({ data: data, mime: mimeDe(data, file) }) });
+          subida = true;
           await repintar();
         } catch (e) {
-          decir(fraseDelError(e));
+          decir(subida ? fraseDelError(e) : fraseDeNoSubida(e)); // subida y sin releer: no es «no se subió»
         } finally {
           boton.disabled = false;
           fichero.value = '';
@@ -508,15 +519,17 @@
         fichero.addEventListener('change', async function () {
           var file = fichero.files && fichero.files[0];
           if (!file) return;
+          var subida = false;
           boton.disabled = true;
           decir('');
           try {
             var data = await dataUriDe(file);
             await pedir(url, { method: 'POST', body: JSON.stringify({ data: data, mime: mimeDe(data, file) }) });
+            subida = true;
             var r2 = await pedir(url);
             pintarLista(listaDeFotos(r2 && r2.fotos));
           } catch (e) {
-            decir(fraseDelError(e));
+            decir(subida ? fraseDelError(e) : fraseDeNoSubida(e));
           } finally {
             boton.disabled = false;
             fichero.value = '';
@@ -633,14 +646,16 @@
         fichero.addEventListener('change', async function () {
           var file = fichero.files && fichero.files[0];
           if (!file) return;
+          var subida = false;
           boton.disabled = true;
           decir('');
           try {
             var data = await dataUriDe(file);
             await pedir(rutaSubida, { method: 'POST', body: JSON.stringify({ data: data, mime: mimeDe(data, file) }) });
+            subida = true;
             await repintar();
           } catch (e) {
-            decir(fraseDelError(e));
+            decir(subida ? fraseDelError(e) : fraseDeNoSubida(e));
           } finally {
             boton.disabled = false;
             fichero.value = '';
