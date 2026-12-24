@@ -170,7 +170,7 @@ router.get('/datos.zip', async (req, res) => {
         merchantId: req.merchantId,
         ...(from || to ? { createdAt: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}),
       },
-      select: { id: true, number: true, createdAt: true },
+      select: { id: true, number: true, createdAt: true, type: true }, // type: SCRUM-1523 (LEEME)
       orderBy: { createdAt: 'asc' },
     }) : [];
 
@@ -398,6 +398,7 @@ router.get('/datos.zip', async (req, res) => {
         from, to,
         pdfsOk,
         pdfsTotal: invoices.length,
+        llevaJustificantes: invoices.some((inv) => inv.type === 'JUST'),
         xmlAnios: xmlPorAnio.map((x) => x.year),
         // SCRUM-209: las exclusiones van con el aviso de paquete incompleto, arriba del todo.
         cabecera: [
