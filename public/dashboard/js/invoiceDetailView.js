@@ -683,6 +683,7 @@ async function fetchInvoiceDetail(id) {
               : null,
             emailDisabledReason: invoice.customer && invoice.customer.email ? null : 'Este cliente no tiene email guardado',
             confirmarCorreo: correoDeRespaldo, // tras el fallo del servidor
+            rechazo: data, // SCRUM-2190e
             onRetry: () => btnWhatsApp.click(),
           }));
           return;
