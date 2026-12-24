@@ -2776,6 +2776,8 @@ owrap) y su columna no baja de
    alert), sin un solo estilo en línea (regla 4). El periodo reutiliza `.data-card-toolbar`. */
 .fr-title { margin: 0; font-size: 18px; }
 .fr-subtitle { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.fr-periodo > div > label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.fr-periodo > div > .input { width: auto; }
 .fr-alert { margin: 16px; }
 .fr-alert-top { margin: 16px 16px 0; }
 .fr-empty { margin: 24px 16px; color: var(--muted); font-size: 14px; }
@@ -3141,6 +3143,35 @@ owrap) y su columna no baja de
   0% { background-position: 100% 0; }
   100% { background-position: -100% 0; }
 }
+
+/* SCRUM-1637j · los esqueletos de `uiSkeletonRows` y `uiSkeletonCards` (api.js), con los mismos valores que llevaban en
+   `style="…"`: la política CSP estricta no pinta un estilo en línea. Pesan más que `.customers-card` y que las de tabla. */
+.skeleton.skeleton-linea { display: block; height: 12px; }
+.skeleton-linea--a { width: 45%; }
+.skeleton-linea--b { width: 59%; }
+.skeleton-linea--c { width: 73%; }
+.skeleton-linea--d { width: 87%; }
+.customers-card.skeleton-tarjeta { display: flex; flex-direction: column; gap: 10px; }
+.skeleton-tarjeta > .skeleton { display: block; height: 11px; }
+.skeleton-tarjeta > .skeleton:first-child { height: 14px; }
+.skeleton-tarjeta--a > .skeleton { width: 72%; }
+.skeleton-tarjeta--a > .skeleton:first-child { width: 40%; }
+.skeleton-tarjeta--b > .skeleton { width: 90%; }
+.skeleton-tarjeta--b > .skeleton:first-child { width: 58%; }
+.skeleton-tarjeta--c > .skeleton { width: 92%; }
+.skeleton-tarjeta--c > .skeleton:first-child { width: 76%; }
+
+/* SCRUM-1637j · Proveedores: lo que `providersView.js` llevaba en `style="…"`, con los mismos valores. */
+.data-card-header .prov-titulo { margin: 0; font-size: 16px; font-weight: 700; color: var(--neutral-900); }
+.data-card-header .prov-nota { margin: 2px 0 0; color: var(--neutral-400); font-size: 12.5px; }
+.modal-overlay .modal.prov-modal { max-width: 520px; }
+.prov-modal > .modal-body { gap: 12px; }
+.prov-botones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.table th.prov-col-id { width: 60px; }
+.table th.prov-col-telefono { width: 160px; }
+.table th.prov-col-email { width: 220px; }
+.table th.prov-col-activo { width: 110px; }
+.table th.prov-col-acciones { width: 210px; }
 
 /* Estado de error reutilizable con reintento (no dejar al usuario en un callejón). */
 .state-error {
