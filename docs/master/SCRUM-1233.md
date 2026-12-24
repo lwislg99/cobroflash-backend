@@ -672,6 +672,33 @@ fetch». Rectificar: con un 500, «Error emitiendo la rectificativa.»; sin red,
 | Marcar como pendiente y Bizum, sin tripa | la misma prueba, casos 4 y 5 |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
 
+## SCRUM-1233s · S2 · sin enlace de pago, la ficha de la factura no ofrece «Copiar enlace»
+
+**Medido contra:** `origin/main` = `cb0b3b602d35b2a2495fa7ef806439a619a48223` · 2026-12-24T06:47:59Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto de SCRUM-1233h en la ficha de la factura.
+
+Mutaciones: catálogo → `tests/scrum1233s-factura-sin-enlace-no-se-copia.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Al fallar «Enviar por WhatsApp» en una factura sin enlace de pago, «Copiar enlace» copiaba la portada de
+yaqu.app, y el profesional se la mandaba al cliente como si fuera su factura.
+
+**Qué cambia.** Las dos llamadas a `waFallbackBar` de `public/dashboard/js/invoiceDetailView.js` pasan `null` cuando no hay
+enlace, y la barra ya no pinta ese botón. El correo y el reintento se quedan. Sin texto nuevo. Decidido por el orquestador,
+no por Luis (SCRUM-1233 c.24810).
+
+**Los demás que llaman a la barra**, mirados uno a uno: la ficha del trabajo y la del presupuesto ya pasan `null`, y la del
+albarán no la pinta sin enlace. El tope de esta vista en `scrum1233h` baja de 2 a 0, así que aprieta; lo autorizó el
+orquestador el 24-dic-2026.
+
+| aceptación | dónde se ve |
+|---|---|
+| Sin enlace de pago, no se ofrece «Copiar enlace» | `tests/scrum1233s-factura-sin-enlace-no-se-copia.test.mjs`, casos 1 y 2 |
+| Con enlace, está y copia ese enlace | la misma prueba, el control |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
 ## SCRUM-1233t · S2 · la factura del trabajo dice por qué el presupuesto no entra
 
 **Medido contra:** `origin/main` = `6fd315ab027d47fb9826e4e141c59fbd2334cd70` · 2026-12-24T06:57:42Z (hora de GitHub).
@@ -701,29 +728,3 @@ pantalla emite facturas.
 | Se ve el presupuesto y por qué no entra | `tests/scrum1233t-por-que-no-se-factura.test.mjs`, casos 1 a 4 |
 | Ni el total ni el envío cambian | la misma prueba, caso 5 |
 | Factura anulada: «(anulada)» | la misma prueba, «con la factura anulada lo dice, y sigue llevando a ella» |
-## SCRUM-1233s · S2 · sin enlace de pago, la ficha de la factura no ofrece «Copiar enlace»
-
-**Medido contra:** `origin/main` = `cb0b3b602d35b2a2495fa7ef806439a619a48223` · 2026-12-24T06:47:59Z (hora de GitHub).
-
-A9: sin fallo que generalice — es el resto de SCRUM-1233h en la ficha de la factura.
-
-Mutaciones: catálogo → `tests/scrum1233s-factura-sin-enlace-no-se-copia.test.mjs`
-
-**Skill UI:** cargada
-
-**Qué pasaba.** Al fallar «Enviar por WhatsApp» en una factura sin enlace de pago, «Copiar enlace» copiaba la portada de
-yaqu.app, y el profesional se la mandaba al cliente como si fuera su factura.
-
-**Qué cambia.** Las dos llamadas a `waFallbackBar` de `public/dashboard/js/invoiceDetailView.js` pasan `null` cuando no hay
-enlace, y la barra ya no pinta ese botón. El correo y el reintento se quedan. Sin texto nuevo. Decidido por el orquestador,
-no por Luis (SCRUM-1233 c.24810).
-
-**Los demás que llaman a la barra**, mirados uno a uno: la ficha del trabajo y la del presupuesto ya pasan `null`, y la del
-albarán no la pinta sin enlace. El tope de esta vista en `scrum1233h` baja de 2 a 0, así que aprieta; lo autorizó el
-orquestador el 24-dic-2026.
-
-| aceptación | dónde se ve |
-|---|---|
-| Sin enlace de pago, no se ofrece «Copiar enlace» | `tests/scrum1233s-factura-sin-enlace-no-se-copia.test.mjs`, casos 1 y 2 |
-| Con enlace, está y copia ese enlace | la misma prueba, el control |
-| Visto en yaqu.app | NO HECHO → S3, al servirse |
