@@ -10,7 +10,7 @@ import type { EstadoEjecucion, FilaEjecutada, ResultadoEjecucion } from '../impo
 import type { Plan } from './motor';
 
 export async function ejecutarCatalogo<R extends string, D>(
-  plan: Plan<R, D>, alta: (datos: D) => Promise<'creada' | 'ya_existe'>,
+  plan: Plan<R, D>, alta: (datos: D) => Promise<'creada' | 'ya_existe' | 'sin_precio'>,
 ): Promise<ResultadoEjecucion> {
   const filas: FilaEjecutada[] = [];
   for (const f of plan.filas) {
@@ -20,7 +20,8 @@ export async function ejecutarCatalogo<R extends string, D>(
     }
     try {
       const r = await alta(f.datos);
-      filas.push(r === 'creada' ? { fila: f.fila, estado: 'creada', motivo: null } : { fila: f.fila, estado: 'ignorada', motivo: 'ya_existe' });
+      if (r === 'sin_precio') filas.push({ fila: f.fila, estado: 'rechazada', motivo: r }); // SCRUM-2185
+      else filas.push(r === 'creada' ? { fila: f.fila, estado: 'creada', motivo: null } : { fila: f.fila, estado: 'ignorada', motivo: 'ya_existe' });
     } catch (e) {
       // Sin datos de la fila en el log: solo su número y el error.
       console.error(`[importador de catálogo] fila ${f.fila}:`, (e as { code?: string })?.code ?? (e as Error)?.name ?? typeof e);

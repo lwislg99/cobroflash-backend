@@ -56,6 +56,10 @@ async function capasDelRouter(rel) {
 const BULK = [
   { ruta: '/import/analizar', metodo: 'POST' },
   { ruta: '/import/ejecutar', metodo: 'POST' },
+  // SCRUM-2185 · y actualizar los precios de lo que ya estaba, con su vista previa y su deshacer.
+  { ruta: '/import/comparar', metodo: 'POST' },
+  { ruta: '/import/actualizar', metodo: 'POST' },
+  { ruta: '/import/actualizar/deshacer', metodo: 'POST' },
   { ruta: '/load-catalog', metodo: 'POST' },
 ];
 

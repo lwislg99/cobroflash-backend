@@ -1,5 +1,5 @@
 import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import {
   createProduct, listProducts, getProductById, updateProduct,
   searchProducts, exportProductsCsv, ProductRefError,
@@ -19,6 +19,10 @@ import { prepararImportacion } from '../../../system/domain/importadorCatalogo/p
 import { fichaDeProductos, altaDeProducto } from '../../../system/domain/importadorCatalogo/productos';
 import { ejecutarCatalogo } from '../../../system/domain/importadorCatalogo/ejecutar';
 import { apuntarImportacion } from '../../../system/domain/apunteDeImportacion';
+// SCRUM-2185 · y actualizar los precios de los que ya estaban: solo los que la persona marque.
+import { compararConCatalogo, fichaDeActualizacion, leerPrecioEs } from '../../../system/domain/importadorCatalogo/compararPrecios';
+import { actualizarPrecios, deshacerActualizacion, leerMarcados } from '../../../system/domain/importadorCatalogo/actualizarPrecios';
+import { requestIp } from '../../../system/audit.service';
 
 const router = Router();
 
@@ -260,13 +264,69 @@ router.post('/import/analizar', requireRole('admin'), async (req, res) => {
 
 router.post('/import/ejecutar', requireRole('admin'), async (req, res) => {
   try {
+    const precioEs = leerPrecioEs(req.body);
+    if (precioEs === undefined) return res.status(400).json({ error: 'precio_es_no_valido' });
     const p = await prepararImportacion(req.body, fichaDeProductos, 'ejecutar');
     if (!p.ok) return res.status(p.status).json({ error: p.error, max: p.max });
-    const r = await ejecutarCatalogo(p.plan, (datos) => altaDeProducto(req.merchantId, datos));
+    const r = await ejecutarCatalogo(p.plan, (datos) => altaDeProducto(req.merchantId, datos, precioEs));
     apuntarImportacion(req, 'product', p.huella, r);
     return res.json({ ok: true, ...r });
   } catch (err) {
     console.error('[POST /admin/products/import/ejecutar]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ── SCRUM-2185 · los productos que YA están: comparar (no escribe), actualizar los marcados y deshacer ──
+// Aparte de `/import/ejecutar`, que sigue saltando lo que ya existe: actualizar es siempre un sí explícito.
+// Admin, por el mismo criterio que el resto del importador (SCRUM-365). El contrato, en docs/master/SCRUM-2185.md.
+const catalogoParaComparar = (merchantId: number) => prisma.product.findMany({
+  where: { merchantId }, select: { id: true, name: true, sku: true, supplierRef: true, price: true, cost: true },
+});
+const quienEs = (req: Request) => ({ merchantId: req.merchantId, teamMemberId: req.teamMemberId ?? null, ip: requestIp(req) });
+
+router.post('/import/comparar', requireRole('admin'), async (req, res) => {
+  try {
+    const precioEs = leerPrecioEs(req.body);
+    if (precioEs === undefined) return res.status(400).json({ error: 'precio_es_no_valido' });
+    const p = await prepararImportacion(req.body, fichaDeActualizacion, 'analizar', fichaDeProductos);
+    if (!p.ok) return res.status(p.status).json({ error: p.error, max: p.max });
+    const c = compararConCatalogo(p.plan, await catalogoParaComparar(req.merchantId), precioEs);
+    return res.json({ ok: true, huella: p.huella, hoja: p.plan.hoja, mapeo: p.plan.mapeo, ...c });
+  } catch (err) {
+    console.error('[POST /admin/products/import/comparar]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+router.post('/import/actualizar', requireRole('admin'), async (req, res) => {
+  try {
+    const precioEs = leerPrecioEs(req.body);
+    if (precioEs === undefined) return res.status(400).json({ error: 'precio_es_no_valido' });
+    const p = await prepararImportacion(req.body, fichaDeActualizacion, 'ejecutar', fichaDeProductos);
+    if (!p.ok) return res.status(p.status).json({ error: p.error, max: p.max });
+    const marcados = leerMarcados(req.body?.marcados);
+    if (marcados === null) return res.status(400).json({ error: 'marcados_no_validos' });
+    if (marcados.length === 0) return res.status(400).json({ error: 'nada_marcado' });
+    const c = compararConCatalogo(p.plan, await catalogoParaComparar(req.merchantId), precioEs);
+    if (c.preguntaPrecio && c.precioEs === null) return res.status(400).json({ error: 'falta_que_es_el_precio' });
+    const r = await actualizarPrecios(quienEs(req), c.productos, marcados, { huella: p.huella, precioEs: c.precioEs });
+    return res.json({ ok: true, ...r });
+  } catch (err) {
+    console.error('[POST /admin/products/import/actualizar]', (err as Error)?.message ?? err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+router.post('/import/actualizar/deshacer', requireRole('admin'), async (req, res) => {
+  try {
+    const { lote } = req.body ?? {};
+    if (typeof lote !== 'string' || lote === '') return res.status(400).json({ error: 'sin_lote' });
+    const r = await deshacerActualizacion(quienEs(req), lote);
+    if (!r.ok) return res.status(r.error === 'error_al_guardar' ? 500 : 409).json({ error: r.error });
+    return res.json(r);
+  } catch (err) {
+    console.error('[POST /admin/products/import/actualizar/deshacer]', (err as Error)?.message ?? err);
     return res.status(500).json({ error: 'internal_error' });
   }
 });

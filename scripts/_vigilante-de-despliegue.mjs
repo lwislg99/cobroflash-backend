@@ -97,7 +97,9 @@ export function epochsDeGitLog(lista) {
  * El veredicto.
  *
  * @param datos.versionDeProduccion  lo que devolvió `GET /version`, TAL CUAL (o null si no se pudo leer)
- * @param datos.shaDeMain            el HEAD de `origin/main`
+ * @param datos.shaDeMain            el HEAD de `origin/main` (o el de `referencia`)
+ * @param datos.referencia           con qué rama se compara: `main`, o `publicado` si existe (SCRUM-2073b)
+ * @param datos.referenciaIlegible   no se pudo preguntar con cuál comparar
  * @param datos.conoceElCommit       ¿este repo tiene ese objeto? (`git cat-file -e`)
  * @param datos.estaEnMain           ¿está en la historia de `main`? (`git merge-base --is-ancestor`)
  * @param datos.commitsPorDelante    cuántos commits tiene `main` que producción no
@@ -111,12 +113,13 @@ export function veredictoDeDespliegue(datos) {
   const {
     versionDeProduccion, shaDeMain, conoceElCommit, estaEnMain,
     commitsPorDelante, epochDelPrimeroSinDesplegar, ahoraEpoch, entradasPorDelante,
-    margenHoras = MARGEN_HORAS_PROPUESTO,
+    margenHoras = MARGEN_HORAS_PROPUESTO, referencia = 'main', referenciaIlegible = false,
   } = datos || {};
+  const rama = '`' + referencia + '`';
   // Los commits cuentan también los de DENTRO de cada rama; las entradas, sólo lo que se mergeó.
   // «20 commits» eran 2 merges el 13-oct (SCRUM-1542): se dicen las dos cifras, con su nombre.
   const enCuantasEntradas = Number.isFinite(entradasPorDelante)
-    ? ' (en ' + entradasPorDelante + ' entrada(s) a `main`)' : '';
+    ? ' (en ' + entradasPorDelante + ' entrada(s) a ' + rama + ')' : '';
 
   const ciego = (motivo, detalle) => ({
     veredicto: NO_SUPE_MIRAR, salida: SALIDA_NO_SUPE_MIRAR, horas: null,
@@ -151,6 +154,12 @@ export function veredictoDeDespliegue(datos) {
       + '   Puede ser un `git fetch` que falta, o un despliegue desde otro sitio. No se adivina.');
   }
 
+  // SCRUM-2073b · sin saber si existe `publicado` no se sabe contra qué comparar.
+  if (referenciaIlegible) {
+    return ciego('no se pudo preguntar si existe la rama `publicado`.',
+      '   Con ella, producción se compara contra `publicado`; sin ella, contra `main`.');
+  }
+
   // ── SUELO 4 · 🔴 LA OTRA PUNTA. SCRUM-716 ─────────────────────────────────────────
   //
   // Los tres suelos de arriba miran lo que dice PRODUCCIÓN. Faltaba mirar la otra punta: si
@@ -175,11 +184,11 @@ export function veredictoDeDespliegue(datos) {
   if (estaEnMain === false) {
     return {
       veredicto: ATRASADO, salida: SALIDA_ATRASADO, horas: null,
-      titulo: '🔴 PRODUCCIÓN CORRE UN COMMIT QUE NO ESTÁ EN `main`',
+      titulo: '🔴 PRODUCCIÓN CORRE UN COMMIT QUE NO ESTÁ EN ' + rama,
       detalle: '   activo en producción: ' + version.slice(0, 8) + '\n'
-        + '   `main`:               ' + String(shaDeMain || '?').slice(0, 8) + '\n'
+        + '   ' + (rama + ':').padEnd(21) + ' ' + String(shaDeMain || '?').slice(0, 8) + '\n'
         + '   No es un retraso: es una historia distinta. O se desplegó a mano desde otra rama,\n'
-        + '   o `main` se reescribió. Las dos cosas hay que mirarlas a mano.',
+        + '   o ' + rama + ' se reescribió. Las dos cosas hay que mirarlas a mano.',
     };
   }
 
@@ -202,7 +211,7 @@ export function veredictoDeDespliegue(datos) {
   if (commitsPorDelante === 0) {
     return {
       veredicto: AL_DIA, salida: 0, horas: 0,
-      titulo: 'producción dice ' + version.slice(0, 8) + ' · `main` está en '
+      titulo: 'producción dice ' + version.slice(0, 8) + ' · ' + rama + ' está en '
         + String(shaDeMain || '?').slice(0, 8) + ' · sin hueco',
       detalle: '',
     };
@@ -221,7 +230,7 @@ export function veredictoDeDespliegue(datos) {
       // 🔴 OBSERVA, NO AFIRMA. «producción está desplegada» es una afirmación en presente sobre
       // el mecanismo, y no dice nada sobre si lo está — es el defecto nº 14, que nos ha mordido
       // esta semana. Lo que se escribe son las TRES lecturas y el hueco entre ellas.
-      titulo: 'producción dice ' + version.slice(0, 8) + ' · `main` está en '
+      titulo: 'producción dice ' + version.slice(0, 8) + ' · ' + rama + ' está en '
         + String(shaDeMain || '?').slice(0, 8) + ' · ' + horas.toFixed(1) + ' h de hueco (margen '
         + margenHoras + ' h)',
       detalle: '   ' + commitsPorDelante + ' commit(s) sin llegar. Un despliegue en curso se lee así.',
@@ -230,13 +239,13 @@ export function veredictoDeDespliegue(datos) {
 
   return {
     veredicto: ATRASADO, salida: SALIDA_ATRASADO, horas,
-    titulo: '🔴 producción dice ' + version.slice(0, 8) + ' · `main` está en '
+    titulo: '🔴 producción dice ' + version.slice(0, 8) + ' · ' + rama + ' está en '
       + String(shaDeMain || '?').slice(0, 8) + ' · ' + horas.toFixed(1) + ' h de hueco (margen '
       + margenHoras + ' h)',
-    detalle: '   commits de `main` que producción no dice tener: ' + commitsPorDelante
+    detalle: '   commits de ' + rama + ' que producción no dice tener: ' + commitsPorDelante
       + enCuantasEntradas + '\n'
-      + '   lo primero que entró en `main` y no ha llegado lleva ' + horas.toFixed(1) + ' h esperando\n'
-      + '   (hora de ENTRADA en `main`, no de cuándo se escribió el commit).\n\n'
+      + '   lo primero que entró en ' + rama + ' y no ha llegado lleva ' + horas.toFixed(1) + ' h esperando\n'
+      + '   (hora de ENTRADA en ' + rama + ', no de cuándo se escribió el commit).\n\n'
       + '   ⚠️ LA WEB PUEDE ESTAR FUNCIONANDO PERFECTAMENTE Y AUN ASÍ SER ESTO. Cuando un\n'
       + '   despliegue falla el healthcheck, Railway mantiene vivo el anterior: no hay caída,\n'
       + '   no hay alerta, y el síntoma es «no cambia nada». Así se perdieron nueve días.\n'
@@ -300,7 +309,7 @@ function corto(sha) {
  *          escribe, y el que escribe no decide.
  */
 export function constanciaDeEjecucion(v, datos = {}) {
-  const { versionDeProduccion, shaDeMain, commitsPorDelante, ahoraEpoch } = datos || {};
+  const { versionDeProduccion, shaDeMain, commitsPorDelante, ahoraEpoch, referencia } = datos || {};
 
   // La fecha sale del `ahoraEpoch` INYECTADO, no de `Date.now()`: este módulo no tiene reloj, y
   // ésa es la propiedad que permite fijar un renglón entero en un test.
@@ -322,6 +331,9 @@ export function constanciaDeEjecucion(v, datos = {}) {
     'hueco=' + hueco,
     'commits=' + commits,
   ];
+  // SCRUM-2073b · la clave sigue siendo `main=` porque la leen el aviso y el ritmo; cuando ese sha
+  // es el de otra rama, se dice cuál.
+  if (referencia && referencia !== 'main') campos.push('ref=' + referencia);
 
   // 🔴 EL MOTIVO VA SIEMPRE QUE FALTE UNA MAGNITUD, no sólo cuando el veredicto es ciego. Lo cazó
   // el propio banco al pintar los siete casos: «producción corre un commit que no está en `main`»

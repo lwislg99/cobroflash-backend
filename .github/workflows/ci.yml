@@ -28,6 +28,10 @@ on:
   # cada uno su CI y solo colisionan al juntarse. Sin esto, ese rojo no lo ve nadie.
   push:
     branches: [main]
+  # SCRUM-2073b · A MANO, para tener un CI completo sobre un commit de `main` antes de publicar
+  # (la mayoría de los de push se cancelan porque llega otra subida). Va en su propio grupo de
+  # `concurrency`: en el de main, GitHub guarda UN run esperando y el siguiente push lo tiraría.
+  workflow_dispatch:
 
 # En una rama de PR, un push nuevo cancela la ejecución anterior: la que importa es la última.
 # En `main` NO (SCRUM-935b, opción B, decisión del 21-sep): cada commit de main es un estado ya
@@ -35,7 +39,7 @@ on:
 # sustituyendo al run PENDIENTE del grupo, pero deja de matar al que corre. Lo fija
 # `tests/scrum935b-main-no-cancela.test.mjs`.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-a-mano' || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -1307,6 +1311,8 @@ jobs:
         # La ruta va bajo el `path:` de la restauración de arriba, o el vigía no la encontraría.
         env:
           VIGIA_ESTADO: .vigia/constancias.log
+          # SCRUM-2073b · solo para fechar cuándo se movió `publicado`; sin esa rama no se usa.
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/vigilante-de-despliegue.mjs
 
   # ═══════════════════════════════════════════════════════════════════════════════════════════

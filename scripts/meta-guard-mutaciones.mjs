@@ -1987,11 +1987,33 @@ export function censoDeExposicionATypeScript(dir = DIR_TESTS, raiz = RAIZ) {
   return { poblacion: expuestas.length + noExpuestas.length, expuestas, noExpuestas };
 }
 
+const USO = `uso: node scripts/meta-guard-mutaciones.mjs [opción]
+  (sin opción)          corre TODAS las mutaciones declaradas: escribe en el árbol y lo devuelve; es lo que corre el CI
+  --solo-censo          cuenta las declaraciones y aplica los suelos; no muta nada
+  --juntar <dir> <K>    junta los resúmenes de las K partes en un veredicto; no muta nada
+  --help                esto`;
+
+/** SCRUM-2073c · El primer argumento que nadie va a leer, o `null`. Un `--help` arrancaba la pasada entera. */
+export function argumentoDesconocido(args) {
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === '--juntar') { i += 2; continue; }
+    if (args[i] !== '--solo-censo') return args[i];
+  }
+  return null;
+}
+
 // 🔴 SCRUM-765 · LA PUERTA. Antes comparaba `import.meta.url` con `'file://' + argv[1]`, que en
 // Windows NUNCA casa, y arrancaba SÓLO por el respaldo `endsWith('meta-guard-mutaciones.mjs')`.
 // El respaldo comparaba por NOMBRE DE FICHERO: una copia renombrada salía exit 0 en 0,28 s sin
 // ejecutar una sola mutación. El respaldo se ha ido con la avería — era lo que la tapaba.
 if (ejecutadoDirectamente(import.meta.url)) {
+  if (process.argv.includes('--help')) { console.log(USO); process.exit(0); }
+  const desconocido = argumentoDesconocido(process.argv.slice(2));
+  if (desconocido !== null) {
+    console.error(`🔴 no conozco «${desconocido}», y no arranco: no se ha mutado nada.\n${USO}`);
+    process.exit(2);
+  }
+
   // `--solo-censo` abre esta misma puerta y aplica los suelos del censo SIN mutar nada. Existe
   // para que se pueda comprobar en un segundo que la puerta abre, en vez de tener que esperar
   // los ~76 s del trabajo entero. NO es el modo del CI: `npm run meta:mutaciones` no lo pasa.
