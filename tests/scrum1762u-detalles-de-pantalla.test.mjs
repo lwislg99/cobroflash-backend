@@ -12,29 +12,27 @@ import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const leer = (f) => fs.readFileSync(path.join(RAIZ, 'public', 'dashboard', f), 'utf8');
-const CSS = leer('css/styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+const CSS = leer('css/styles.css');
 const espera = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
-const HOJA = 'public/dashboard/css/styles.css';
-const INFORMES = 'public/dashboard/js/reportsView.js';
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/templatesView.js', de: 'table--stack-mobile table--plantillas', a: 'table--stack-mobile', cae: 'SCRUM-1762u ①' },
-  { fichero: HOJA, de: '.table--plantillas td:not(.cell-title):not([colspan]) { white-space: nowrap; }', a: '', cae: 'SCRUM-1762u ①' },
-  { fichero: HOJA, de: '.table--plantillas td.cell-title { white-space: normal;', a: '.table--plantillas td.cell-title { white-space: nowrap;', cae: 'SCRUM-1762u ①' },
-  { fichero: HOJA, de: '.table--plantillas td.cell-actions > div { flex-direction: column; }', a: '', cae: 'SCRUM-1762u ①' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.table--plantillas td:not(.cell-title):not([colspan]) { white-space: nowrap; }', a: '', cae: 'SCRUM-1762u ①' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.table--plantillas td.cell-title { white-space: normal;', a: '.table--plantillas td.cell-title { white-space: nowrap;', cae: 'SCRUM-1762u ①' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.table--plantillas td.cell-actions > div { flex-direction: column; }', a: '', cae: 'SCRUM-1762u ①' },
   { fichero: 'public/dashboard/js/quotesView.js', de: "btn.className = 'btn-secondary pq-plantilla';", a: "btn.className = 'btn-secondary';", cae: 'SCRUM-1762u ②' },
-  { fichero: HOJA, de: '.btn-secondary.pq-plantilla { gap: 12px; white-space: normal;', a: '.btn-secondary.pq-plantilla { gap: 12px;', cae: 'SCRUM-1762u ②' },
-  { fichero: HOJA, de: '.pq-plantilla > :first-child { min-width: 0; overflow-wrap: anywhere; }', a: '.pq-plantilla > :first-child { min-width: 0; }', cae: 'SCRUM-1762u ②' },
-  { fichero: INFORMES, de: 'servicesCard.hidden = true;', a: '', cae: 'SCRUM-1762u ③' },
-  { fichero: INFORMES, de: 'servicesCard.hidden = false;', a: '', cae: 'SCRUM-1762u ③' },
-  { fichero: INFORMES, de: 'summaryCard.hidden = true;', a: '', cae: 'SCRUM-1762u ③' },
-  { fichero: INFORMES, de: 'summaryCard.hidden = false;', a: '', cae: 'SCRUM-1762u ③' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.btn-secondary.pq-plantilla { gap: 12px; white-space: normal;', a: '.btn-secondary.pq-plantilla { gap: 12px;', cae: 'SCRUM-1762u ②' },
+  { fichero: 'public/dashboard/css/styles.css', de: '.pq-plantilla > :first-child { min-width: 0; overflow-wrap: anywhere; }', a: '.pq-plantilla > :first-child { min-width: 0; }', cae: 'SCRUM-1762u ②' },
+  { fichero: 'public/dashboard/js/reportsView.js', de: 'servicesCard.hidden = true;', a: '', cae: 'SCRUM-1762u ③' },
+  { fichero: 'public/dashboard/js/reportsView.js', de: 'servicesCard.hidden = false;', a: '', cae: 'SCRUM-1762u ③' },
+  { fichero: 'public/dashboard/js/reportsView.js', de: 'summaryCard.hidden = true;', a: '', cae: 'SCRUM-1762u ③' },
+  { fichero: 'public/dashboard/js/reportsView.js', de: 'summaryCard.hidden = false;', a: '', cae: 'SCRUM-1762u ③' },
   { fichero: 'public/dashboard/js/app.js', de: "showToast(mensajeParaPersona(e, TEXTO_ERROR_GENERICO), 'error');", a: "showToast('No se pudo abrir el portal: ' + e.message, 'error');", cae: 'SCRUM-1762u ④' },
 ];
 
-/** Lo que declara `selector` en la hoja, en todas sus reglas. */
+/** Lo que declara `selector` en la hoja, en todas sus reglas. Los comentarios no estorban: se mira lo que va tras el último. */
 const declara = (selector) => {
-  const r = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim() === selector).map((m) => m[2].trim());
+  const r = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split('*/').at(-1).trim() === selector).map((m) => m[2].trim());
   assert.ok(r.length, `🔴 no está la regla de \`${selector}\``);
   return r.join(' ');
 };
