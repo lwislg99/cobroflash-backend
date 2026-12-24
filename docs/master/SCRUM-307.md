@@ -493,3 +493,33 @@ T4 puso plazo a la base `yaqu-partes`. La de la cola de firmas, `yaqu`, seguía 
 Límite: si la base se atasca con la ficha de un ALBARÁN abriéndose, no se avisa de que ya hay una firma suya guardada; al volver a abrirla, sí. La del parte se corrige sola.
 
 Pruebas: `tests/scrum307t5-cola-de-firmas-con-plazo.test.mjs`, 10 casos y 15 mutaciones. No cambia ninguna otra prueba. Permiso: el ampliado del fundador de 24-dic-2026 (uuid 202e5a87-264d-48ec-8226-1a091c8b3010, SCRUM-1656), transmitido por el orquestador.
+
+## 17 · T6 · La firma que sube con el recuadro abierto (24-dic-2026)
+
+**Medido contra:** `origin/main` = `41bc6632829afc94cc7da8cddc9b8c45134415d5` · 2026-12-24T19:15:39Z
+**Skill UI:** cargada (`yaqu-premium-ui`). Solo lógica: ni marcado, ni estilos, ni textos nuevos.
+A9: comprobación → `tests/scrum307t6-firma-cuando-vuelve-la-red.test.mjs`
+Mutaciones: catálogo → `tests/scrum307t6-firma-cuando-vuelve-la-red.test.mjs`
+
+Con la cola sin contestar y sin red, el recuadro dice «inténtalo otra vez». Vuelve la red, la cola sube la firma y el recuadro seguía pidiéndola. Medido en Chromium a 390 y 1280, en parte y albarán, con el servidor simulado y la base atascada de verdad (otra pestaña con una escritura que no acaba).
+
+| Con el recuadro pidiendo repetir | Antes | Ahora |
+|---|---|---|
+| La cola sube la firma | sigue pidiéndola | se cierra solo, con la ficha ya firmada; en el parte, además, foco en «Descargar PDF» |
+| «Reintentar» después de que suba | segunda petición; el servidor contesta 409 y se cierra | no hay nada que pulsar |
+| «Reintentar» antes de que la cola conteste | sube una vez | igual |
+| «Reintentar» mientras sube | dos peticiones, una firma, se cierra | igual |
+| … y ese «Reintentar» se corta | «guardada en este móvil y se enviará», con la firma ya en YaQu | se cierra como firmado |
+| El servidor falla (500) con la firma en la cola, y luego sube | sigue pidiéndola | se cierra solo |
+
+- **El servidor guarda una sola firma.** A la repetida contesta `albaran_locked` o `parte_locked`, aunque lleguen a la vez, y las rutas de firmar no mandan nada al cliente (leído, y sus pruebas `scrum1302k` y `scrum1302s` en verde).
+- **Es el pad quien escucha** el aviso de la cola (`alConfirmarseFirmas`), con `opts.documento` = tipo, id y si el aviso es el de «guardada». `onClose` recibe `confirmada: true` también cuando la firma ha subido desde la cola (amplía el contrato de SCRUM-1420).
+- **Con un intento en marcha** no se cierra: se le deja acabar. Si falla y la firma ya había subido, termina bien.
+- **Sin haber podido leer la cola no pasa nada:** el recuadro sigue como estaba.
+- **Otra firma distinta.** Si se borra el trazo y se vuelve a firmar cuando la primera ya va de camino, vale la que llegue antes, y la otra no se guarda ni se dice. Antes pasaba más: el propio aviso invitaba a repetir una que ya estaba. Ahora el recuadro se cierra en cuanto sube la primera, también a medio trazar. Sin red, la segunda sustituye a la primera y sube solo ella.
+
+Lo que NO cambia: con el aviso «Sin conexión. La firma está guardada en este móvil…» el recuadro sigue abierto cuando la firma sube, y su botón dice «Reintentar». No pide repetir, pero ese aviso ya es viejo. Cerrarlo también obliga a cambiar cuatro pruebas que exigen que siga abierto (SCRUM-1374, 1420, 1460 y 1422): sin tocar, por decidir.
+
+Límite: un «Reintentar» que no recibe respuesta nunca deja el recuadro en «Guardando…», como hasta ahora, aunque la cola ya la haya subido. «Cancelar» lo cierra y la ficha sale firmada.
+
+Pruebas: 12 casos, 9 en rojo con el código de main, y 14 mutaciones. No cambia ninguna otra prueba. Permiso: el ampliado del fundador de 24-dic-2026 (uuid 202e5a87-264d-48ec-8226-1a091c8b3010, SCRUM-1656), el mismo de T5.
