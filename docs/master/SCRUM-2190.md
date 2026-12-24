@@ -158,6 +158,10 @@ Mutaciones: catálogo → `tests/scrum2190f-la-ficha-sabe-que-esta-rectificada.t
   del mismo negocio se llevó su importe entero. Sale de `rectificadasSinCobrar`; no hay otra copia de la regla.
 - Una rectificación parcial, una factura ya cobrada, la propia R1 y una normal dan `false`.
 - Solo lectura, una consulta más, y ninguna si todo lo del trabajo está cobrado.
+- **Se toca una prueba que ya existía**, `tests/scrum2016c-facturas-de-albaran-en-la-ficha.test.mjs`, autorizado por el
+  orquestador el 24-dic-2026: enseñar a su base de mentira a leer un filtro no cambia lo que la prueba exige. Solo
+  `casa()` aprende `rectifies: { is: {…} }`; ninguna aserción, cifra ni dato cambia, lo desconocido sigue lanzando y un
+  caso nuevo lo prueba.
 
 | aceptación | dónde se ve |
 |---|---|
