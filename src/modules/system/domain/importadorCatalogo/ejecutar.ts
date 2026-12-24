@@ -7,7 +7,7 @@
 // ⚠️ SIN DESHACER: `products` y `providers` no guardan de qué importación vienen, así que `lote` es
 // siempre `null`. Por eso la vista previa es obligatoria (la ruta exige la huella del fichero).
 import type { EstadoEjecucion, FilaEjecutada, ResultadoEjecucion } from '../importadorClientes/ejecutar';
-import type { Plan } from './motor';
+import { seCuenta, type Plan } from './motor';
 
 export async function ejecutarCatalogo<R extends string, D>(
   plan: Plan<R, D>, alta: (datos: D) => Promise<'creada' | 'ya_existe' | 'sin_precio'>,
@@ -28,9 +28,10 @@ export async function ejecutarCatalogo<R extends string, D>(
       filas.push({ fila: f.fila, estado: 'rechazada', motivo: 'error_al_guardar' });
     }
   }
-  const n = (e: EstadoEjecucion) => filas.filter((x) => x.estado === e).length;
+  const contadas = filas.filter(seCuenta);
+  const n = (e: EstadoEjecucion) => contadas.filter((x) => x.estado === e).length;
   const recuento = { entrada: plan.recuento.entrada, creadas: n('creada'), rechazadas: n('rechazada'), ignoradas: n('ignorada') };
-  if (filas.length !== recuento.entrada) throw new Error('recuento_descuadrado: la ejecución no cuadra con la entrada');
+  if (contadas.length !== recuento.entrada) throw new Error('recuento_descuadrado: la ejecución no cuadra con la entrada');
   const porMotivo: Record<string, number> = {};
   for (const x of filas) if (x.motivo) porMotivo[x.motivo] = (porMotivo[x.motivo] ?? 0) + 1;
   return { recuento, porMotivo, filas, lote: null };

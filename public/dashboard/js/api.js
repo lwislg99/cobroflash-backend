@@ -1089,7 +1089,9 @@ window.waCollectRestSent = waCollectRestSent;
 const TEXTO_CORREO_NO_SALIO = 'No se pudo enviar el email. Puedes reintentarlo.';
 // SCRUM-2190e · `rechazo` = lo que contestó el servidor. Si la factura está anulada o rectificada entera, ya no se cobra: ni
 // se copia su enlace de pago (no se abre) ni se reintenta (contestará lo mismo). El correo se queda: manda el documento.
-function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarCorreo, rechazo }) {
+// SCRUM-1297 · `alCopiar`: qué hacer DESPUÉS de copiar. Hoy solo lo pasa el presupuesto; sin él, nada cambia. La copia va
+// primero y sin esperar a nada: Safari solo deja copiar dentro del toque.
+function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarCorreo, rechazo, alCopiar }) {
   const yaNoSeCobra = ['invoice_annulled', 'invoice_rectified'].includes(rechazo && rechazo.error);
   const bar = document.createElement('div');
   bar.className = 'wa-fallback-bar';
@@ -1104,8 +1106,10 @@ function waFallbackBar({ link, onEmail, onRetry, emailDisabledReason, confirmarC
         await navigator.clipboard.writeText(link);
         showToast('✓ Enlace copiado — mándaselo por SMS o desde tu WhatsApp');
       } catch {
-        window.prompt('Copia el enlace:', link);
+        // Cerrar el cuadro con «Cancelar» no es haber copiado.
+        if (window.prompt('Copia el enlace:', link) === null) return;
       }
+      if (alCopiar) await alCopiar();
     });
     bar.appendChild(copyBtn);
   }

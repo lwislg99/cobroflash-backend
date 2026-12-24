@@ -5,6 +5,7 @@ import { recordCustomerEvent } from '../../system/customerEvents.service';
 import { canalDeWhatsApp } from '../../../core/contacto/canalDeWhatsApp'; // SCRUM-590 (CONT-19)
 import { ensureQuoteDecisionToken } from './quoteToken.service'; // SCRUM-95
 import { numeroQueImprimeElPapel } from './revision'; // SCRUM-1444g: el número del aviso es el del papel
+import { sinRecordatorioPorEnlace } from './entregaPorEnlace'; // SCRUM-1297
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2049
 import { isQuietHours } from '../../maintenance/domain/maintenance.service'; // SCRUM-1912: la franja de J6
 import { zonaDeLaFranja } from '../../../core/envios/zonaDeLaFranja'; // SCRUM-2051: ES sin zona → Madrid
@@ -27,25 +28,39 @@ const REMINDER_AFTER_MS = 24 * 60 * 60 * 1000; // 24 horas
  */
 const BLOQUEOS_DEL_TOPE: ReadonlySet<string> = new Set(['customer_daily_cap', 'daily_cap', MOTIVO_TOPE_NO_COMPROBABLE]);
 
+const LOTE = 50; // procesar en lotes
+
 export async function sendPendingReminders(ahora: Date = new Date()): Promise<void> {
   const cutoff = new Date(ahora.getTime() - REMINDER_AFTER_MS);
 
-  const quotes = await prisma.quote.findMany({
-    where: {
-      status: 'sent',
-      reminderSentAt: null,
-      updatedAt: { lte: cutoff },
-    },
-    include: {
-      // SCRUM-590 (CONT-19): el select TRAE EL MÓVIL. Sin esta línea el resolvedor lo recibiría
-      // undefined y el recordatorio se iría al fijo — en silencio y sin fallar nada.
-      customer: { select: { name: true, phone: true, mobile: true } },
-      // SCRUM-1915: `flags` y `country` para la puerta de envíos (botón de emergencia y silencio).
-      // SCRUM-1912: `timezone` para la franja de envío.
-      merchant: { select: { name: true, legalName: true, logoUrl: true, flags: true, country: true, timezone: true } },
-    },
-    take: 50, // procesar en lotes
-  });
+  // SCRUM-1297 · a los que solo se entregaron copiando el enlace no se les recuerda nada. Como se quedan en
+  // `sent` y sin candado, si llenaran el lote dejarían sin recordatorio a los demás: por eso se vuelve a leer
+  // sin ellos hasta tener un lote limpio.
+  const fuera: number[] = [];
+  let quotes;
+  for (;;) {
+    const lote = await prisma.quote.findMany({
+      where: {
+        status: 'sent',
+        reminderSentAt: null,
+        updatedAt: { lte: cutoff },
+        ...(fuera.length ? { id: { notIn: fuera } } : {}),
+      },
+      include: {
+        // SCRUM-590 (CONT-19): el select TRAE EL MÓVIL. Sin esta línea el resolvedor lo recibiría
+        // undefined y el recordatorio se iría al fijo — en silencio y sin fallar nada.
+        customer: { select: { name: true, phone: true, mobile: true } },
+        // SCRUM-1915: `flags` y `country` para la puerta de envíos (botón de emergencia y silencio).
+        // SCRUM-1912: `timezone` para la franja de envío.
+        merchant: { select: { name: true, legalName: true, logoUrl: true, flags: true, country: true, timezone: true } },
+      },
+      take: LOTE,
+    });
+    const porEnlace = await sinRecordatorioPorEnlace(lote, cutoff);
+    quotes = lote.filter((q) => !porEnlace.has(q.id));
+    if (!porEnlace.size || lote.length < LOTE) break;
+    fuera.push(...porEnlace);
+  }
 
   if (!quotes.length) return;
 

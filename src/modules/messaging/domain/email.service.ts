@@ -48,6 +48,18 @@ async function puertaDelCorreo(p: {
 }
 
 /**
+ * SCRUM-1794d · añade la fila «Total» al final del desglose, SOLO en el correo (SCRUM-1794 c.24761): la página
+ * de pago ya enseña «Importe a pagar». Se añade antes de vestirlo, así la fila lleva el estilo de las demás.
+ * Es `Invoice.total` (base + IVA). La retención de IRPF no se resta de él: el líquido no se guarda.
+ */
+function conTotal(detalle: string, inv: { total: unknown; currency: string | null }): string {
+  const cierre = detalle.lastIndexOf('</div>');
+  if (cierre < 0) return detalle;
+  const total = escEmail(formatMoneyEs(Number(inv.total), inv.currency ?? 'EUR'));
+  return `${detalle.slice(0, cierre)}<div class="totals-row"><span>Total</span><span>${total}</span></div>${detalle.slice(cierre)}`;
+}
+
+/**
  * SCRUM-1794c · la tabla de líneas y el desglose, vestidos para el correo, o `''` si no hay nada que
  * pintar (sin líneas, o base + IVA no es el total: lo decide `detalleDeLaFactura`).
  *
@@ -57,7 +69,7 @@ async function puertaDelCorreo(p: {
 function lineasDelCorreo(inv: { id: number; total: unknown; lines: unknown; currency: string | null }): string {
   try {
     const detalle = detalleDeLaFactura(inv, null, inv.currency ?? 'EUR');
-    const vestido = detalleParaCorreo(detalle);
+    const vestido = detalleParaCorreo(conTotal(detalle, inv));
     if (detalle && !vestido) console.error(`[correo] factura ${inv.id}: la tabla trae una etiqueta sin estilo de correo; sale sin tabla`);
     return vestido;
   } catch (e) {
