@@ -20,6 +20,8 @@ import { prisma } from '../../../core/db/prisma';
 import { invalidTipoIva } from '../../../core/validation/fiscalInput';
 import { elegirProductosParecidos } from './catalogoParecido';
 import { cantidadUtilizable, mapearLineasSugeridas } from './lineasSugeridas';
+import { aJsonSchema, pedirAlCerebro } from './pedirAlCerebro'; // SCRUM-1926
+import type { Cerebro } from '../../../core/cerebro/cerebro';
 import {
   PROMPT_PARTE_APROBADO,
   sanearDictadoDelParte,
@@ -89,11 +91,16 @@ Entrada por DICTADO (VZ-2 — el texto puede venir de voz, hablado en la furgone
 
 // ─── Suggest quote lines ───────────────────────────────────────────────────
 
+/**
+ * SCRUM-1926 · `cerebro`: el del comercio. La ruta lo pasa SIEMPRE, y entonces Gemini no se toca. Sin él
+ * queda el camino viejo, que tras SCRUM-1919 falla cerrado; se va el día que se decida borrar gemini.ts.
+ */
 export async function suggestQuoteLines(params: {
   description: string;
   merchantId: number;
   country: string;
   currency: string;
+  cerebro?: Cerebro;
 }): Promise<{ lineas: Array<{ concept: string; qty: number; price: number; tax: number; supuestos: string[] }>; descartadas: Array<{ concept: string; motivo: string }> }> {
   // Catálogo del merchant para dar contexto de precios. SCRUM-2186: se mira entero y viajan solo
   // los que se parecen a lo escrito; con `take: 40` aquí, la IA solo veía las primeras letras.
@@ -103,14 +110,6 @@ export async function suggestQuoteLines(params: {
     orderBy: { name: 'asc' }, // todo el catálogo activo
   });
   const products = elegirProductosParecidos(params.description, catalogo);
-
-  const catalogText = products.length > 0
-    ? `\nCatálogo del profesional:\n${products.map(p => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
-    : '';
-
-  const userContent = `País: ${params.country} | Moneda: ${params.currency}${catalogText}
-Descripción del trabajo:
-${params.description}`;
 
   // Esquema de salida: array de líneas. En Gemini fuerza JSON válido; da margen
   // de tokens porque los modelos 2.5 "piensan" antes de responder.
@@ -127,6 +126,30 @@ ${params.description}`;
       required: ['concept', 'qty', 'price', 'tax'],
     },
   };
+
+  if (params.cerebro) {
+    const parsed = await pedirAlCerebro(params.cerebro, {
+      tarea: 'presupuesto.sugerir_lineas',
+      entrada: {
+        descripcion: params.description,
+        pais: params.country,
+        moneda: params.currency,
+        catalogo: products.map((p) => ({ nombre: p.name, precio: Number(p.price) })),
+      },
+      esquemaSalida: aJsonSchema(LINES_SCHEMA),
+    });
+    if (!Array.isArray(parsed)) throw new Error('ai_invalid_format');
+    return mapearLineasSugeridas(parsed);
+  }
+
+  const catalogText = products.length > 0
+    ? `\nCatálogo del profesional:\n${products.map(p => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
+    : '';
+
+  const userContent = `País: ${params.country} | Moneda: ${params.currency}${catalogText}
+Descripción del trabajo:
+${params.description}`;
+
   const raw = (await aiComplete({ system: SUGGEST_SYSTEM, user: userContent, maxTokens: 4096, jsonSchema: LINES_SCHEMA })).trim();
 
   // Extraer el JSON array del texto (robusto ante texto rodeando el JSON)

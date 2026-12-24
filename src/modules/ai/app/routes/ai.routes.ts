@@ -4,6 +4,8 @@ import { prisma } from '../../../../core/db/prisma';
 import { suggestQuoteLines, isAiConfigured, suggestAlbaranLines } from '../../domain/ai.service';
 import { hitRateLimit } from '../../../../core/http/rateLimit';
 import { isFlagEnabled } from '../../../../core/flags'; // SCRUM-71
+import { cerebroDelComercio } from '../../../../core/cerebro/delComercio'; // SCRUM-1926: la única puerta
+import { cerebroSirve } from '../../domain/pedirAlCerebro';
 
 const router = Router();
 
@@ -27,7 +29,8 @@ function aiErrorResponse(res: any, err: any) {
   if (msg === 'gemini_bad_key') {
     return res.status(503).json({ error: 'ai_bad_key', message: 'La clave de IA (GEMINI_API_KEY) no es válida. Revísala en Railway.', detail });
   }
-  if (msg === 'gemini_model_unavailable' || msg === 'gemini_http_error' || msg === 'gemini_unreachable' || msg === 'gemini_empty') {
+  if (msg === 'gemini_model_unavailable' || msg === 'gemini_http_error' || msg === 'gemini_unreachable' || msg === 'gemini_empty'
+    || msg === 'ai_provider_error') { // SCRUM-1926: el cerebro no contestó (a tiempo)
     return res.status(502).json({ error: 'ai_provider_error', message: 'La IA no respondió bien. Inténtalo de nuevo en un momento.', detail });
   }
   if (msg === 'ai_invalid_json' || msg === 'ai_invalid_format') {
@@ -43,7 +46,8 @@ function aiErrorResponse(res: any, err: any) {
  * Devuelve: { lines: [{concept, qty, price, tax}] }
  */
 router.post('/suggest-quote', async (req, res) => {
-  if (!isAiConfigured()) return aiUnavailable(res);
+  const cerebro = cerebroDelComercio(req.merchantId);
+  if (!cerebroSirve(cerebro, 'presupuesto.sugerir_lineas')) return aiUnavailable(res);
   if (aiCapExceeded(req.merchantId)) {
     return res.status(429).json({ error: 'ai_cap', message: 'Has usado el asistente muchas veces seguidas. Espera un poco o rellena las líneas a mano.' });
   }
@@ -63,6 +67,7 @@ router.post('/suggest-quote', async (req, res) => {
       merchantId: req.merchantId,
       country: merchant?.country || 'ES',
       currency: merchant?.defaultCurrency || 'EUR',
+      cerebro,
     });
 
     // SCRUM-507: `descartadas` viaja al navegador. Una linea que no se puede proponer —hoy solo
