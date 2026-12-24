@@ -1233,12 +1233,13 @@ function openQuickQuoteModal(prefill) {
   }
 
   // Payment terms toggle
+  const elegirCobro = (valor) => {
+    qqState.paymentTerms = valor;
+    document.getElementById("qq-label-full").classList.toggle("selected", valor === "FULL_UPFRONT");
+    document.getElementById("qq-label-fifty").classList.toggle("selected", valor === "FIFTY_FIFTY");
+  };
   document.querySelectorAll(".qq-terms input[type=radio]").forEach((radio) => {
-    radio.addEventListener("change", () => {
-      qqState.paymentTerms = radio.value;
-      document.getElementById("qq-label-full").classList.toggle("selected", qqState.paymentTerms === "FULL_UPFRONT");
-      document.getElementById("qq-label-fifty").classList.toggle("selected", qqState.paymentTerms === "FIFTY_FIFTY");
-    });
+    radio.addEventListener("change", () => elegirCobro(radio.value));
   });
 
   renderQqLines();
@@ -1296,6 +1297,22 @@ function openQuickQuoteModal(prefill) {
         price: prefill.line.price != null ? String(prefill.line.price) : "",
       }];
       renderQqLines();
+    }
+    // SCRUM-1545d · una plantilla con opciones: se rellena y se abre en su modo. El cliente queda por elegir.
+    if (prefill.tiers) {
+      const t = prefill.tiers;
+      qqState.tiers.concept = t.concept;
+      tierConceptEl.value = t.concept;
+      t.levels.forEach((lv, i) => {
+        Object.assign(qqState.tiers.levels[i], lv);
+        document.querySelector(`.qq-tier-price[data-tier-idx="${i}"]`).value = lv.price;
+        document.querySelector(`.qq-tier-includes[data-tier-idx="${i}"]`).value = lv.includes;
+      });
+      window.tiposDeIva.ponerValor(ivaSelect, Math.round(t.tax * 10000) / 100); // con su aviso al 10 %
+      const cobro = document.querySelector(`.qq-terms input[value="${t.paymentTerms}"]`);
+      if (cobro) { cobro.checked = true; elegirCobro(t.paymentTerms); }
+      setQqMode('tiers');
+      updateQqTotal();
     }
   }
 }

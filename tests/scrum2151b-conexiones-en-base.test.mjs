@@ -35,7 +35,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     fichero: 'src/modules/system/domain/supresionMerchant.service.ts',
     de: "await tx.conexionIa.updateMany({ where: { merchantId }, data: { claveCifrada: null, estado: 'rechazada' } });",
     a: "await tx.conexionIa.updateMany({ where: {}, data: { claveCifrada: null, estado: 'rechazada' } });",
-    cae: 'borrar o suprimir una empresa se lleva su clave y no la de otra',
+    cae: 'sin base: suprimir una empresa le quita la clave a ella y no a otra',
   },
   {
     // La clave vuelve a la exportación: el modelo entra solo, derivado del esquema.
@@ -404,6 +404,29 @@ test('SCRUM-2151b · POSTGRES · borrar o suprimir una empresa se lleva su clave
     assert.equal((await conexionesEnBase(prisma).leer(c.id)).estado, 'activa');
     assert.equal((await conexionesEnBase(prisma).leer(c.id)).claveCifrada, `v1.${c.id}`);
   })));
+});
+
+// El de arriba no corre donde no hay Postgres, y ahí la mutación del filtro salía CIEGA. Éste corre siempre.
+test('SCRUM-2151b · sin base: suprimir una empresa le quita la clave a ella y no a otra', async () => {
+  const { suprimirMerchant } = await import('../dist/modules/system/domain/supresionMerchant.service.js');
+  const conexiones = [7, 8].map((merchantId) => ({ merchantId, claveCifrada: `v1.${merchantId}`, estado: 'activa' }));
+  const tx = new Proxy({}, {
+    get: (_t, modelo) => ({
+      findMany: async () => [],
+      updateMany: async ({ where, data }) => {
+        if (modelo !== 'conexionIa') return { count: 0 };
+        const suyas = conexiones.filter((c) => Object.entries(where).every(([k, v]) => c[k] === v));
+        for (const c of suyas) Object.assign(c, data);
+        return { count: suyas.length };
+      },
+    }),
+  });
+  const r = await suprimirMerchant({ merchantId: 7, actor: { tipo: 'sistema' }, db: { $transaction: async (f) => f(tx) }, auditar: async () => {} });
+  assert.equal(r.ok, true, r.motivo);
+  const [suya, vecina] = conexiones;
+  assert.notEqual(suya.claveCifrada, 'v1.7', 'la clave sigue ahí');
+  assert.equal(suya.estado, 'rechazada');
+  assert.deepEqual(vecina, { merchantId: 8, claveCifrada: 'v1.8', estado: 'activa' }, 'se ha tocado la de otra empresa');
 });
 
 // ── ⑤ Lo que sale de la base ────────────────────────────────────────────────────────────────

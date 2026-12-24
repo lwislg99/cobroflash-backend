@@ -5433,6 +5433,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
    *   · sin plantillas  → sin fichas; el botón se queda, que es quien explica cómo crear una.
    *   · hasta 3         → fichas y NADA MÁS: el botón abriría un modal con esas mismas tres.
    *   · más de 3        → 3 fichas + el botón, ya como "ver las N".
+   * SCRUM-1545d · una plantilla con opciones no tiene ficha: mientras haya una, el botón se queda.
    * Si la petición falla no se avisa de nada: es un atajo, no una función que el usuario haya
    * pedido; el camino del modal sigue entero y molestar con un error sería ruido.
    */
@@ -5441,6 +5442,14 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     plantillasRotulo.textContent = editorEnBlanco()
       ? 'Empieza con una plantilla'
       : 'Añadir una plantilla';
+  }
+
+  // SCRUM-1545d · las plantillas que este editor ofrece, las de opciones AL FINAL: a una factura suelta no van, y la que
+  // el presupuesto rápido no sabe representar no se ofrece en ningún sitio (aquí solo se cargaría una opción).
+  function plantillasQueSeOfrecen(todas) {
+    const { trae, seOfrece } = window.plantillaConOpciones;
+    const conOpciones = esDocumentoSuelto ? [] : todas.filter((tpl) => trae(tpl) && seOfrece(tpl));
+    return todas.filter((tpl) => !trae(tpl)).concat(conOpciones);
   }
 
   async function pintarPlantillasRapidas() {
@@ -5452,7 +5461,11 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     }
     if (!Array.isArray(templates) || templates.length === 0) return;
 
-    const visibles = templates.slice(0, 3);
+    templates = plantillasQueSeOfrecen(templates);
+    if (templates.length === 0) { useTemplateBtn.hidden = true; return; } // abriría una lista vacía
+    // SCRUM-1545d · las fichas rápidas AÑADEN líneas: una plantilla con opciones no puede ir aquí.
+    const visibles = templates.slice(0, 3).filter((tpl) => !window.plantillaConOpciones.trae(tpl));
+    if (visibles.length === 0) return;
     plantillasRapidas.innerHTML = '';
 
     // El rótulo dice la VERDAD en los dos estados. "Empieza con una plantilla" sobre un
@@ -5482,7 +5495,7 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     });
 
     plantillasRapidas.hidden = false;
-    if (templates.length > 3) useTemplateBtn.innerHTML = `📋 Ver las ${templates.length}`;
+    if (templates.length > visibles.length) useTemplateBtn.innerHTML = `📋 Ver las ${templates.length}`;
     else useTemplateBtn.hidden = true;
   }
 
@@ -5566,6 +5579,9 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       return;
     }
 
+    templates = plantillasQueSeOfrecen(templates); // SCRUM-1545d
+    if (templates.length === 0) { useTemplateBtn.hidden = true; return; }
+
     // Modal de selección
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
@@ -5593,8 +5609,8 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       btn.style.cssText = 'width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:12px 14px';
       btn.innerHTML = `
         <span>
-          <strong style="color:var(--neutral-900)">${tpl.name}</strong>
-          <span style="display:block;font-size:12px;color:var(--neutral-400);margin-top:2px">${lineCount} línea${lineCount !== 1 ? 's' : ''} · ${tpl.currency}</span>
+          <strong style="color:var(--neutral-900)">${escTpl(tpl.name)}</strong>
+          <span style="display:block;font-size:12px;color:var(--neutral-400);margin-top:2px">${window.plantillaConOpciones.trae(tpl) ? '3 opciones' : `${lineCount} línea${lineCount !== 1 ? 's' : ''}`} · ${escTpl(tpl.currency)}</span>
         </span>
         <span style="font-size:12px;color:var(--green-600);font-weight:600">Usar →</span>
       `;
@@ -5603,6 +5619,8 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
         // esta lógica vivía suelta aquí dentro; con dos disparadores, duplicarla era garantizar
         // que uno de los dos se quedara sin la lectura cruda de `l.tax` (SCRUM-132) o sin el
         // "vaciar solo si está en blanco" (F2).
+        // SCRUM-1545d · con opciones, al presupuesto rápido: aquí se perderían dos.
+        if (window.plantillaConOpciones.usar(tpl)) { closeOverlay(); return; }
         cargarPlantilla(tpl);
         closeOverlay();
       };
@@ -5737,10 +5755,10 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
           // `paymentTerms` viaja SIEMPRE, también a `null`: desde SCRUM-1188c el `null` VACÍA el cobro
           // guardado. Sin eso, sustituir una plantilla 50/50 desde un plan personalizado dejaría el
           // 50/50 viejo debajo del aviso que dice «guardada sin el plan de cobro».
-          // `tiers` no viaja: este editor no tiene opciones, y lo que no se manda no se toca.
           await apiRequest(`/admin/templates/${laQueYaTiene.id}`, {
             method: 'PUT',
-            body: JSON.stringify({ currency, lines: templateLines, paymentTerms }),
+            // SCRUM-1545d · si la sustituida tenía opciones, se vacían (este editor no las tiene): si no, mandarían las viejas.
+            body: JSON.stringify(Object.assign({ currency, lines: templateLines, paymentTerms }, laQueYaTiene.tiers ? { tiers: null } : {})),
           });
           // Las fichas rápidas guardan la plantilla TAL COMO ERA al montar el editor: sin esto, la
           // ficha de la recién sustituida seguiría cargando las líneas y los precios viejos. Se
