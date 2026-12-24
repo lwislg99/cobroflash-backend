@@ -37,11 +37,12 @@ import { MEDIDAS } from './medidas.generado';
  * cerebro). Registrada SIN medida y SIN prompt: la válvula del banco no la deja servir a nadie.
  * SCRUM-1996 ① · `parte.ordenar_dictado` (idea del fundador del 9-dic: el parte se dicta «malamente» y
  * NUESTRA IA lo ordena en líneas). Mismo régimen: registrada, sin medida ni prompt, no servida.
- * SCRUM-1926 · `presupuesto.sugerir_lineas` («Sugerir con IA», apagada con Gemini en SCRUM-1919). Mismo régimen.
+ * SCRUM-1926 · `presupuesto.sugerir_lineas` («Sugerir con IA») y `albaran.sugerir_lineas` («Dictar el
+ * parte» en el albarán), apagadas con Gemini en SCRUM-1919. Mismo régimen.
  */
 export type TareaId =
   | 'importador.mapeo_columnas' | 'gasto.leer_ticket' | 'parte.ordenar_dictado'
-  | 'presupuesto.sugerir_lineas';
+  | 'presupuesto.sugerir_lineas' | 'albaran.sugerir_lineas';
 
 /** JSON Schema (el subconjunto que la gramática de un modelo local sabe imponer). */
 export type EsquemaJson = Record<string, unknown>;
@@ -137,10 +138,11 @@ function esObjeto(v: unknown): v is object {
  * técnico toque una. Igual que la anterior: sin banco (pieza ②, carril J), ninguna medida existe.
  * SCRUM-1926 · `presupuestos_sugeridos_sin_editar`: proporción de descripciones del banco cuyas líneas
  * (ya pasadas por `mapearLineasSugeridas`) salen bien ENTERAS al primer intento. Sin banco todavía.
+ * `albaranes_dictados_sin_editar`: lo mismo con dictados de obra y `sanearLineasAlbaran`. Sin banco todavía.
  */
 export type MetricaDeBanco =
   | 'puntos_aceptando_sugerencias' | 'tickets_leidos_sin_editar' | 'dictados_ordenados_sin_editar'
-  | 'presupuestos_sugeridos_sin_editar';
+  | 'presupuestos_sugeridos_sin_editar' | 'albaranes_dictados_sin_editar';
 
 export interface MedidaDeBanco {
   /** Tarea y versión del registro que se midieron. */
@@ -267,6 +269,18 @@ export const REGISTRO_TAREAS: Readonly<Record<TareaId, DefinicionTarea>> = conge
     umbral: 0.98,
     msMax: 10_000,
     ultimaMedida: MEDIDAS['presupuesto.sugerir_lineas'] ?? null,
+  },
+  // SCRUM-1926 · El dictado que rellena las líneas de un ALBARÁN. REGISTRADA, NO SERVIDA: sin banco, ni
+  // medida, ni prompt. Su id es EXACTAMENTE el que la pantalla espera
+  // (`TAREAS_IA_DE_PANTALLA.lineasDictadasAlbaran`, api.js; el ticket decía `albaran.lineas_dictado`).
+  // La pide `POST /admin/ai/suggest-albaran-lines`, que además sigue tras `VOICE_ALBARAN_ENABLED`.
+  'albaran.sugerir_lineas': {
+    version: '1',
+    banco: 'SIN BANCO todavía (SCRUM-1926): hacen falta dictados reales de obra con sus líneas de albarán esperadas, valorados y sin valorar. Sin banco no hay medida, y sin medida la tarea no se sirve.',
+    metrica: 'albaranes_dictados_sin_editar',
+    umbral: 0.98,
+    msMax: 10_000,
+    ultimaMedida: MEDIDAS['albaran.sugerir_lineas'] ?? null,
   },
 });
 

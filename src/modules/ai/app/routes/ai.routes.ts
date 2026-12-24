@@ -1,7 +1,7 @@
 import { cabeEnColumnaInt } from '../../../../core/validation/enteroDeColumna'; // SCRUM-1379
 import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
-import { suggestQuoteLines, isAiConfigured, suggestAlbaranLines } from '../../domain/ai.service';
+import { suggestQuoteLines, suggestAlbaranLines } from '../../domain/ai.service';
 import { hitRateLimit } from '../../../../core/http/rateLimit';
 import { isFlagEnabled } from '../../../../core/flags'; // SCRUM-71
 import { cerebroDelComercio } from '../../../../core/cerebro/delComercio'; // SCRUM-1926: la única puerta
@@ -109,7 +109,8 @@ router.post('/suggest-albaran-lines', async (req, res) => {
   if (!isFlagEnabled('VOICE_ALBARAN_ENABLED', { merchant })) {
     return res.status(404).json({ error: 'not_found' }); // apagado = indistinguible de inexistente
   }
-  if (!isAiConfigured()) return aiUnavailable(res);
+  const cerebro = cerebroDelComercio(req.merchantId);
+  if (!cerebroSirve(cerebro, 'albaran.sugerir_lineas')) return aiUnavailable(res);
   if (aiCapExceeded(req.merchantId)) {
     return res.status(429).json({ error: 'ai_cap', message: 'Has usado el asistente muchas veces seguidas. Espera un poco o rellena las líneas a mano.' });
   }
@@ -136,6 +137,7 @@ router.post('/suggest-albaran-lines', async (req, res) => {
       country: merchant?.country || 'ES',
       currency: merchant?.defaultCurrency || 'EUR',
       modoValoracion: albaran.modoValoracion === 'VALORADO' ? 'VALORADO' : 'SIN_VALORAR',
+      cerebro,
     });
 
     return res.json({ lines });
