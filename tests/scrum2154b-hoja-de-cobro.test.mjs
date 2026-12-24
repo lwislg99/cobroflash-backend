@@ -76,9 +76,8 @@ async function abrir(cambios = {}, responder = () => ({ ok: true, json: async ()
   banco.ctx.apiRequest = async (u, o) => {
     if (!o || !o.method) return [];
     escritas.push({ metodo: o.method, ruta: String(u), cuerpo: JSON.parse(o.body) });
-    const r = responder(String(u));
-    if (!r.ok) throw new Error('falla');
-    return r.json();
+    const contestado = responder(String(u));
+    return contestado.ok ? contestado.json() : Promise.reject(new Error('falla'));
   };
   const recargas = [];
   const r = await pintarVista(banco, 'renderInvoiceDetailView', 7);

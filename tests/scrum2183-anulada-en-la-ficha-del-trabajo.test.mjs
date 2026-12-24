@@ -63,7 +63,7 @@ async function pildoras(estados) {
   return Object.fromEntries(estados.map((st, i) => {
     const fila = filas.find((h) => h.includes(`F-2183-${i}<`));
     assert.ok(fila, `🔴 CIEGO: no encuentro la fila de la factura «${st}»`);
-    const pill = [...fila.matchAll(/<span class="status-pill ([^"]+)">(.*?)<\/span>/g)];
+    const pill = [...fila.matchAll(/<span class="status-pill ([^"]+)"[^>]*>(.*?)<\/span>/g)];
     assert.equal(pill.length, 1, `🔴 CIEGO: la fila «${st}» no tiene UNA píldora: ${fila}`);
     return [st, { texto: pill[0][2], clase: pill[0][1] }];
   }));
