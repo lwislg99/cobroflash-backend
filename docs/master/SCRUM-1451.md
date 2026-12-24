@@ -118,3 +118,35 @@ SCRUM-601, que queda en 172 sin tocarlo). **Sitio**, en c.24765. Ficha: `docs/mi
 | Con el plan a medias, no sale | la misma prueba, tercer caso |
 | Visto a 390 y 1280 | fotos con el panel real y datos inventados, en local; sin desborde |
 | Visto en yaqu.app | NO HECHO → S3, al servirse, con datos simulados |
+
+## SCRUM-1451d · S2 · hasta 0,02 € por debajo de lo aceptado es cobrado del todo (pantalla)
+
+**Medido contra:** `origin/main` = `6188c46754ad2059cd17badd708dd945c1ebab68` · 2026-12-24T06:39:27Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el defecto que dejó medido la S4 el 22-oct, en la sección de arriba de este registro.
+
+Mutaciones: catálogo → `tests/scrum1451d-hasta-dos-centimos-es-cobrado.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Si las facturas de los tramos suman 1 o 2 céntimos menos que lo aceptado, el trabajo decía «Te falta por
+cobrar 0,01 €» con todo pagado y sin cobro que registrar.
+
+**Qué cambia.** Decidido por el orquestador por delegación (SCRUM-1451 c.24805). La resta vive en un solo sitio,
+`quedaPorCobrar` (`public/dashboard/js/terminadoSinCobrar.js`), y la usan la lista (`faltaPorCobrarDe`) y la ficha
+(`public/dashboard/js/jobDetailView.js`). En céntimos enteros: en coma flotante, 3,40 − 3,38 pasa de 0,02. Si no se ha cobrado
+nada no hay margen. La barra llega al 100 % cuando ya no falta nada; con 3,38 de 3,40 se quedaba en el 99 %. Ni un texto nuevo.
+
+**La sonda del 22-oct ya no sirve entera:** la ficha la mide, pero no encuentra el importe en la lista de hoy y sale «NO SUPE
+MIRAR». No se ha tocado; el rojo es la prueba nueva, que pinta las dos.
+
+**Lo que queda.** El chip «Parcial» y el filtro de cobro de la lista salen de `estadoCobroFor`, del servidor: es la mitad de la S1.
+Hasta que esté, con 3,38 de 3,40 la ficha dice «Cobrado del todo» y el chip sigue en «Parcial».
+
+| aceptación | dónde se ve |
+|---|---|
+| 3,39 y 3,38 de 3,40, cobrado; 3,37, falta 0,03 €; 1,70, falta 1,70 € | `tests/scrum1451d-hasta-dos-centimos-es-cobrado.test.mjs`, casos 1 y 3 |
+| Sin nada cobrado, un trabajo de 0,02 € o menos sigue pendiente | la misma prueba, casos 2 y 3 |
+| La lista y la ficha contestan lo mismo | la misma prueba, caso 3 |
+| Y el servidor también | NO HECHO → S1 (SCRUM-1451 c.24805) |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |

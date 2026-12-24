@@ -59,6 +59,21 @@ function esTerminadoSinCobrar(job) {
 }
 
 /**
+ * SCRUM-1451d · lo que queda por cobrar, en euros: la resta que comparten la lista y la ficha del Trabajo.
+ *
+ * Si ya se ha cobrado algo, hasta 0,02 € por debajo cuenta como cobrado del todo: es el redondeo de los
+ * tramos, el mismo margen que `cobradoDeMas` (jobCobroHuecos.js) aplica por arriba. Sin nada cobrado no
+ * hay margen: un trabajo de 0,02 € se debe entero. En CÉNTIMOS enteros: 3,40 − 3,38 en coma flotante
+ * pasa de 0,02.
+ */
+function quedaPorCobrar(referencia, cobrado) {
+  const cobradoCts = Math.round(cobrado * 100);
+  const faltanCts = Math.round(referencia * 100) - cobradoCts;
+  const margen = cobradoCts > 0 ? 2 : 0;
+  return faltanCts > margen ? faltanCts / 100 : 0;
+}
+
+/**
  * Cuánto falta por cobrar de UN Trabajo, o `null` si no se puede saber.
  *
  * ⚠️ `null` cuando no hay eje (`importeReferencia`): sin referencia no hay resta posible, y
@@ -68,7 +83,7 @@ function faltaPorCobrarDe(job) {
   const referencia = importeODesconocido(job && job.importeReferencia);
   if (referencia === null) return null;
   const cobrado = importeODesconocido(job && job.totalCobrado) || 0;
-  return Math.max(0, referencia - cobrado);
+  return quedaPorCobrar(referencia, cobrado);
 }
 
 /**
@@ -103,6 +118,7 @@ function resumenTerminadoSinCobrar(jobs) {
 if (typeof window !== 'undefined') {
   window.esTerminadoSinCobrar = esTerminadoSinCobrar;
   window.faltaPorCobrarDe = faltaPorCobrarDe;
+  window.quedaPorCobrar = quedaPorCobrar;
   window.resumenTerminadoSinCobrar = resumenTerminadoSinCobrar;
   window.ESTADOS_CON_DEUDA = ESTADOS_CON_DEUDA;
 }
