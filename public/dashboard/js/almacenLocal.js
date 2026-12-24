@@ -356,9 +356,25 @@ async function conElAlmacen(hacer, abrir = abrirAlmacen) {
 
 // ── La superficie que consumirán H2 y H3 ───────────────────────────────────────────────────
 
+/**
+ * 🔴 CON PLAZO (SCRUM-307, T4 y T5): un almacén atascado no contesta ni bien ni mal, y detrás hay alguien esperando a
+ * que responda un botón. El plazo sale del común de `api.js`: una quinta parte.
+ *
+ * Vencido es `FALLO`: no se ha podido mirar, que no es «no hay»; y al escribir, no es «no se ha guardado». Lo pedido
+ * NO se cancela y puede entrar después: `alFinal` es la promesa de cómo acaba de verdad. Las operaciones entran en el
+ * orden en que se pidieron.
+ */
+function conPlazo(abierta, plazo = PLAZO_RED_MS / 5) {
+  let reloj;
+  const vencido = new Promise((resolve) => {
+    reloj = setTimeout(() => resolve({ estado: FALLO, motivo: 'no_contesta', alFinal: abierta }), plazo);
+  });
+  return Promise.race([abierta, vencido]).finally(() => clearTimeout(reloj));
+}
+
 /** Encola una firma. Devuelve GUARDADO sólo si la transacción confirmó. */
 function guardarFirmaPendiente(firma) {
-  return conElAlmacen((bd) => escribirConfirmando(bd, FIRMAS_PENDIENTES, firma));
+  return conPlazo(conElAlmacen((bd) => escribirConfirmando(bd, FIRMAS_PENDIENTES, firma)));
 }
 
 /**
@@ -371,9 +387,11 @@ function guardarFirmaPendiente(firma) {
  *
  * Quitar algo que no está NO es un fallo: `delete` sobre una clave ausente es válido en IndexedDB,
  * y desencolar dos veces es un caso corriente en cuanto haya reintentos.
+ *
+ * Con `encoladaEn`, solo si la que hay es ESA (SCRUM-307, T5): la clave es del documento, y puede haberse vuelto a firmar.
  */
-function quitarFirmaPendiente(clave) {
-  return conElAlmacen((bd) => new Promise((resolve) => {
+function quitarFirmaPendiente(clave, encoladaEn) {
+  return conPlazo(conElAlmacen((bd) => new Promise((resolve) => {
     let tx;
     try {
       tx = bd.transaction(FIRMAS_PENDIENTES, 'readwrite');
@@ -383,7 +401,12 @@ function quitarFirmaPendiente(clave) {
     }
     let motivoDelFallo = null;
     try {
-      tx.objectStore(FIRMAS_PENDIENTES).delete(clave);
+      const firmas = tx.objectStore(FIRMAS_PENDIENTES);
+      if (encoladaEn === undefined) firmas.delete(clave);
+      else {
+        const hay = firmas.get(clave);
+        hay.onsuccess = () => { if (hay.result && hay.result.encoladaEn === encoladaEn) firmas.delete(clave); };
+      }
     } catch (e) {
       motivoDelFallo = String((e && e.message) || e);
     }
@@ -391,15 +414,15 @@ function quitarFirmaPendiente(clave) {
     tx.onabort = () => resolve({ estado: FALLO, motivo: motivoDelFallo || 'transacción abortada' });
     tx.onerror = () => resolve({ estado: FALLO, motivo: motivoDelFallo || 'error en la transacción' });
     if (motivoDelFallo) { try { tx.abort(); } catch (_e) { /* ya abortada */ } }
-  }));
+  })));
 }
 
 /** Las firmas que siguen en la cola. El orden y el drenado son de H3. */
 function leerFirmasPendientes() {
-  return conElAlmacen(async (bd) => {
+  return conPlazo(conElAlmacen(async (bd) => {
     const r = await leerTodo(bd, FIRMAS_PENDIENTES);
     return { estado: r.estado, motivo: r.motivo, firmas: r.datos || [] };
-  });
+  }));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
@@ -474,15 +497,15 @@ async function olvidarRechazoDeFirma(clave) {
 
 /** Guarda un albarán precargado. QUÉ se precarga y cuándo es de SCRUM-357 fase 2. */
 function guardarAlbaranPrecargado(albaran) {
-  return conElAlmacen((bd) => escribirConfirmando(bd, ALBARANES_PRECARGADOS, albaran));
+  return conPlazo(conElAlmacen((bd) => escribirConfirmando(bd, ALBARANES_PRECARGADOS, albaran)));
 }
 
 /** Los albaranes precargados que hay hoy en el móvil. */
 function leerAlbaranesPrecargados() {
-  return conElAlmacen(async (bd) => {
+  return conPlazo(conElAlmacen(async (bd) => {
     const r = await leerTodo(bd, ALBARANES_PRECARGADOS);
     return { estado: r.estado, motivo: r.motivo, albaranes: r.datos || [] };
-  });
+  }));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
@@ -556,18 +579,9 @@ let copiasCerradas = false;
 /** De una en una y en orden: dos escrituras a la vez podrían dejar la vieja encima de la nueva. */
 let colaDeCopias = Promise.resolve();
 
-/**
- * 🔴 CON PLAZO: un almacén atascado no contesta ni bien ni mal, y por aquí pasan la firma, «Parar», abrir la ficha
- * y cerrar sesión. Vencido es `FALLO`: no se ha podido mirar, que no es «no hay». El plazo sale del común de
- * `api.js`: una quinta parte, porque aquí hay alguien esperando a que responda un botón.
- */
-function conLaBaseDePartes(hacer, plazo = PLAZO_RED_MS / 5) {
-  const abierta = conElAlmacen(hacer, () => abrirAlmacen(NOMBRE_BD_PARTES, VERSION_BD_PARTES, TRAMOS_PARTES));
-  let reloj;
-  const vencido = new Promise((resolve) => {
-    reloj = setTimeout(() => resolve({ estado: FALLO, motivo: 'no_contesta' }), plazo);
-  });
-  return Promise.race([abierta, vencido]).finally(() => clearTimeout(reloj));
+/** Por aquí pasan la firma, «Parar», abrir la ficha y cerrar sesión: con plazo, siempre. */
+function conLaBaseDePartes(hacer, plazo) {
+  return conPlazo(conElAlmacen(hacer, () => abrirAlmacen(NOMBRE_BD_PARTES, VERSION_BD_PARTES, TRAMOS_PARTES)), plazo);
 }
 
 /**
@@ -790,6 +804,7 @@ async function purgarDatosLocales() {
     tx.onabort = () => resolve({ estado: FALLO, motivo: 'transacción abortada', vaciados: [] });
     tx.onerror = () => resolve({ estado: FALLO, motivo: 'error en la transacción', vaciados: [] });
   });
+  // SCRUM-307 (T5) · la cola de firmas se vacía SIN plazo: cerrar sesión no sigue hasta que consta.
   const enAlmacen = await conElAlmacen(vaciar([ALBARANES_PRECARGADOS, FIRMAS_PENDIENTES]));
   // SCRUM-307 · y las copias de los partes. Primero se cierra la puerta: lo que ya estuviera escribiéndose
   // acaba antes de este vaciado, y lo que llegue después no entra.
