@@ -689,6 +689,9 @@ servidor no deja facturar por ahí desaparecía sin decir nada, y el total salí
 desconocido dice «No se puede añadir a esta factura.», y el código no se enseña nunca. El total y lo que se manda al servidor
 no cambian: la prueba compara el envío entero con y sin la fila. Textos: `docs/microcopy/2026-12-24-SCRUM-1233-por-que-no-se-factura.md`.
 
+**Una prueba aprieta.** `scrum514` declaraba «No se puede facturar: …» como frase compuesta a trozos; esta pantalla ya la escribe
+entera y la declaración sobraba. Se borra solo esa entrada, autorizado por el orquestador por delegación (SCRUM-1656 c.21978).
+
 **Lo que falta.** Con la factura anulada tiene que añadir «(anulada)». El servidor no manda hoy ese estado: es la 1233u, de la S1.
 Suben las dos juntas, con la autorización de Luis, porque esta pantalla emite facturas.
 
