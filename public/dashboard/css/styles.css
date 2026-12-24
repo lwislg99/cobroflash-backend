@@ -8662,3 +8662,10 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .modal-overlay .modal.tnm-modal { max-width: 480px; }
 .tnm-crear { width: 100%; margin-top: 8px; }
 /* fin SCRUM-1637q · jobNuevoModal */
+
+/* SCRUM-1637q · La barra de cobrado: lo que `api.js` llevaba en `style="…"`, con los mismos valores. */
+.pcobro-rotulo { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; margin-bottom: 5px; }
+.pcobro-texto { color: var(--muted); }
+.pcobro-importe { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pcobro-porcentaje { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* fin SCRUM-1637q · api */
