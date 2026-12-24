@@ -65,6 +65,7 @@ import { esErrorGastoYaFacturado, ERROR_GASTO_YA_FACTURADO } from '../../../expe
 import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaEmitibles'; // SCRUM-771
 // SCRUM-734 · el ÚNICO sitio donde se decide qué lleva el PDF del presupuesto.
 import { paramsDePresupuestoParaPdf } from '../../../quotes/domain/presupuestoParaPdf';
+import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-1444
 import { firmaTieneTrazo } from '../../../quotes/domain/firmaConTrazo';
 
 // SCRUM-728 · la sección crítica de la serie saturada: se traduce a un aviso legible en vez
@@ -834,7 +835,7 @@ router.get('/:id/pdf', async (req, res) => {
     await prisma.quote.update({ where: { id }, data: { pdfUrl: pdf.publicUrlPath } }).catch(() => {});
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="presupuesto-${quote.quoteNumber ?? quote.id}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="presupuesto-${numeroQueImprimeElPapel(quote)}.pdf"`);
     // SCRUM-822 · `root` obligatorio: sin él `send` aplica su regla de dotfiles a la ruta
     // ABSOLUTA entera y devuelve 404 si el árbol vive bajo un directorio con punto.
     return res.sendFile(path.basename(pdf.outPath), { root: path.dirname(pdf.outPath) });

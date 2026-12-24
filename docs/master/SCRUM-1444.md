@@ -289,3 +289,36 @@ No lo he medido yo, y no hace falta empezar de cero: **SCRUM-623 ya lo midió** 
 cambiaría una cifra impresa en 547. Y SCRUM-624 (MEDICIÓN 2) ya lo nombra como patrón: «el papel que ve el
 cliente y el registro que ve Hacienda se calculan por dos motores distintos». Lo que falta es medirlo sobre el
 camino de emisión de hoy (facturas por tramos incluidas, ver SCRUM-624c). Lo mide S3 (orquestador, 19-oct).
+
+## SCRUM-1444e · El PDF de una revisión se llama como el número que lleva dentro
+
+**Medido contra:** `origin/main` = `bb779847e405be1501fd6c285f1ac205fa585082` · 2026-12-24T06:24:01Z
+A9: sin fallo que generalice — es el hueco que la segunda tanda dejó escrito («los nombres de fichero no llevan la revisión»)
+
+**Texto firmado** por el orquestador, por delegación, el 24-dic-2026 (respuesta a SCRUM-1444 c.24789): en revisiones, `presupuesto-12.1.pdf`; sin revisión, `presupuesto-12.pdf`, como hasta ahora.
+
+| sitio | antes (revisión 12.1) | ahora |
+| --- | --- | --- |
+| adjunto del correo, por Resend y por el respaldo SMTP (`email.service.ts`) | `presupuesto-12.pdf` | `presupuesto-12.1.pdf` |
+| PDF de la página del cliente (`quoteDecisionLanding.routes.ts`) | `presupuesto-12.pdf` | `presupuesto-12.1.pdf` |
+
+Los tres usan `numeroQueImprimeElPapel`, la misma regla que el rótulo de la página y el asunto del correo. `displayQuoteNumber` (`P260012`) NO se usa: el PDF imprime `#12`.
+
+Prueba: `tests/scrum1444e-nombre-del-pdf-de-una-revision.test.mjs`, 5 casos; los tres de la revisión, rojos antes.
+Mutaciones: catálogo → `tests/scrum1444e-nombre-del-pdf-de-una-revision.test.mjs`
+
+**No hecho:** el PDF que abre el PROFESIONAL (`quotesAdmin.routes.ts`) sigue como `presupuesto-12.pdf` también en una revisión. El portal y el bot son de J2. No se ha visto en un correo de verdad.
+
+## SCRUM-1444f · El PDF que abre el profesional, con la misma regla
+
+**Medido contra:** `origin/main` = `6188c46754ad2059cd17badd708dd945c1ebab68` · 2026-12-24T06:38:03Z
+A9: sin fallo que generalice — es el resto que 1444e dejó escrito en su «No hecho»
+
+**Texto firmado** por el orquestador, por delegación: SCRUM-1444 c.24803. La ficha de los cuatro sitios (1444e y 1444f) es `docs/microcopy/2026-12-24-SCRUM-1444-nombre-del-pdf-del-presupuesto.md`.
+
+`GET /admin/quotes/:id/pdf` (`quotesAdmin.routes.ts`): la revisión 12.1 se abre como `presupuesto-12.1.pdf` (antes, `presupuesto-12.pdf`). Sin revisión, igual que hoy. Usa `numeroQueImprimeElPapel`.
+
+Prueba: `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`, 3 casos; el de la revisión, rojo antes. Los otros dos son controles y pasaban ya.
+Mutaciones: catálogo → `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`
+
+**No hecho:** no se ha visto en yaqu.app. El portal y el bot son de J2.
