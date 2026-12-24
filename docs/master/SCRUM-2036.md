@@ -42,9 +42,11 @@ De los 35 avisos abiertos el 24-dic quedarían 25, 7 de ellos altos. Es la cuent
 
 ## SCRUM-2036b · Prisma y @prisma/client, de 6.18.0 a 6.19.3 (S5, 24-dic-2026)
 
-**Medido contra:** `origin/main` = `efe204a9bfdbf9ff62151bedb1d34e12814d73ee` · 2026-12-24T07:50:50Z
+**Medido contra:** `origin/main` = `3a53d0bf0759fa20dd4c31d32a105387f10bcacc` · 2026-12-24T12:34:37Z
 
-⛔ **Preparado en local. Sin empujar:** es una dependencia, y espera la frase escrita del fundador.
+**Permiso.** Luis, fundador, por escrito en la ventana del orquestador, 24-dic-2026 12:32:41Z, mensaje
+`2b1fbc1a-9442-49f4-957a-08926e694b0f`: «sí, sube Prisma 6.19.3 y nodemailer 10.6.7 cuando pasen las pruebas». Cubre solo esas
+dos piezas en esas versiones exactas. Lo transcribe el orquestador; quien escribe esto no ha abierto esa ventana.
 
 **Qué cambia.** `package.json` fija las dos en 6.19.3 exacta. En el lock, 19 diferencias; con ellas se mueven `@prisma/*`
 (config, debug, engines, fetch-engine, get-platform), effect 3.18.4 → 3.21.0, @standard-schema/spec 1.1.0, confbox 0.2.4,
