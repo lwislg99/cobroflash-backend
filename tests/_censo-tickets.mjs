@@ -210,7 +210,9 @@ export function numeroDelTituloDeEntrada(contenido) {
   return null;
 }
 
-export function censarTicket(numero, { raiz = process.cwd(), ref = 'origin/main' } = {}) {
+// SCRUM-774c · `nombresDeRama` (los de `instantanea().ramas`) hace que quien censa MUCHOS tickets lea las
+// refs una vez y no una por ticket: otra sesión las mueve en medio. Sin ella, se leen aquí como siempre.
+export function censarTicket(numero, { raiz = process.cwd(), ref = 'origin/main', nombresDeRama = null } = {}) {
   const n = String(numero).trim();
   if (!/^\d+$/.test(n)) throw new Error(`[censo] número de ticket inválido: «${numero}»`);
   const patron = patronTicket(n);
@@ -251,7 +253,7 @@ export function censarTicket(numero, { raiz = process.cwd(), ref = 'origin/main'
   // De las refs locales de `origin` (rápido y sin red): refleja el último `fetch`, y eso se
   // declara en vez de fingir que es el remoto en vivo.
   const refs = capacidad.ramas.puede
-    ? git(['for-each-ref', '--format=%(refname:short)', 'refs/remotes/origin/'], raiz).split('\n').filter(Boolean)
+    ? (nombresDeRama ?? git(['for-each-ref', '--format=%(refname:short)', 'refs/remotes/origin/'], raiz).split('\n').filter(Boolean))
     : [];
   // 🔴 Con la CONVENCIÓN de la casa (`scrum-<n>-<slug>`), no «el número aparece por ahí». Medido:
   // buscar el número suelto atribuía a SCRUM-2 las ramas `…-rebasada-2` y `codeowners-zona-roja-v2`,
