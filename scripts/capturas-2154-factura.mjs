@@ -32,6 +32,9 @@ const CASOS = {
   pendiente: BASE,
   'sin-telefono': { ...BASE, customer: { ...BASE.customer, phone: null, tieneNumeroDeContacto: false } },
   cobrada: { ...BASE, status: 'paid', chargeId: 9, paidAt: '2026-12-20T09:00:00Z', paidVia: 'bizum', waDelivery: { status: 'read' }, vfHash: 'x', tags: ['urgente', 'reforma'] },
+  // SCRUM-2154c · la etiqueta de WhatsApp más ancha: con fecha, junto a un importe grande.
+  entregada: { ...BASE, total: 9999.99, waDelivery: { status: 'delivered', at: '2026-12-20T09:00:00Z' } },
+  'no-entregada': { ...BASE, status: 'expired', total: 9999.99, waDelivery: { status: 'failed', at: '2026-12-20T09:00:00Z' } },
   anulada: { ...BASE, status: 'annulled' },
   rectificativa: { ...BASE, type: 'R1', number: 'R260001', status: 'paid', total: -350.9, rectifies: { number: 'F260001' }, vfHash: 'x' },
   larga: { ...BASE, status: 'expired', demo: true, total: 9999.99, docFooterText: 'Garantía de dos años en los materiales.\nVisita incluida.', customer: { ...BASE.customer, name: LARGO, email: 'administracion.comunidad.constitucion123@ejemplo-muy-largo.test' }, envioDocumento: { email: 'no_enviado', whatsapp: 'no_enviado' },
@@ -79,6 +82,8 @@ try {
           botones: controles.filter((e) => e.tagName === 'BUTTON').map((e) => e.innerText.trim()),
           bajos: controles.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => `${e.innerText.trim() || e.type} ${Math.round(e.getBoundingClientRect().height)}`),
           fuera: Array.from(p.querySelectorAll('*')).filter((e) => seVe(e) && getComputedStyle(e).pointerEvents !== 'none' && e.getBoundingClientRect().right > vw + 1).length,
+          // SCRUM-2154c · lo que asoma por los lados de su tarjeta, aunque no llegue al borde de la pantalla.
+          sobresale: Array.from(p.querySelectorAll('.wa-chip')).filter(seVe).filter((e) => { const c = e.closest('.detail-section').getBoundingClientRect(); const r = e.getBoundingClientRect(); return r.right > c.right - 15 || r.left < c.left + 15; }).map((e) => `${e.innerText.trim()} ${Math.round(e.getBoundingClientRect().left)}-${Math.round(e.getBoundingClientRect().right)}`),
           desborda: document.documentElement.scrollWidth - vw,
         };
       });
@@ -86,7 +91,7 @@ try {
       await pag.setViewport({ width: ancho, height: Math.max(844, alto), isMobile: ancho === 390, hasTouch: ancho === 390 });
       await pag.screenshot({ path: path.join(SALIDA, `${donde}.png`) }); fotos++;
       console.log(donde, JSON.stringify(v));
-      if (v.desborda > 0 || v.fuera > 0) mal++;
+      if (v.desborda > 0 || v.fuera > 0 || v.sobresale.length > 0) mal++;
     }
   }
 } finally { await nav.close(); srv.close(); }

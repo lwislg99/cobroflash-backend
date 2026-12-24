@@ -116,3 +116,37 @@ Control: «Alquiler de local» sale con marca, y las cinco también después del
 tocado: que vea los textos sin comentario (punto 2 del ticket) queda sin hacer.
 
 A9: sin fallo que generalice — solo comentarios y una medida
+
+## SCRUM-1634c · un texto nuevo sin marca ni firma ya no entra (S5, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `ce95cda8bcc066d3bcf964fce774af06ea086070` · 2026-12-24T07:31:42Z
+
+**Qué hace.** `tests/scrum1634c-lo-nuevo-sin-firma-tumba.test.mjs` compara los textos visibles de `public/` con los del
+punto de partida de la rama (`baseDeLaRama`, el motor de SCRUM-533/723: en un PR da el main que el árbol lleva dentro).
+Cae el que no tenga marca al lado ni ficha en `docs/microcopy/`, si la base no lo tenía en ningún fichero de `public/` ni
+de `src/`. Mover, copiar o reindentar no cae. Lo viejo se cuenta y se imprime, sin lista ni tope. El aviso dice cómo se firma.
+
+**Qué mira:** textos en objetos, puestos directos en la pantalla, HTML dentro de cadenas y los `.html`. La firma la decide
+`aprobacionesDeMicrocopy`, que mira quién firma, por texto idéntico y no por trozo.
+
+**Qué NO mira:** un texto guardado antes en una variable, concatenado o pasado a una función propia (la vía 4 del
+contador), ni los textos nuevos de `src/`: correos, PDF y WhatsApp. En `main` compara consigo mismo y no dice nada: solo
+habla en la rama. Y una marca escrita al lado libra sin comprobar que la firma exista, como en el resto de la casa;
+la de «PENDIENTE microcopy oficial» también libra. Son límites aceptados por el orquestador (24-dic), no tareas.
+
+**Medido** (`evidencias/SCRUM-1634/retro-1634c.mjs`, con las firmas que había en cada PR):
+
+| sobre | con texto nuevo | caen |
+|---|---|---|
+| los últimos 20 PR | 2 | 0 |
+| los últimos 250 PR | 25 | 2 |
+
+Los dos son textos legales sin ficha: privacidad (#3916) y condiciones (#3716). Constaban en `docs/master/`, no en
+`docs/microcopy/`. La primera versión acusaba además, sin razón, a #3952 y #3849: main tenía el texto en una cadena que el
+censo no juzga. Por eso de la base se leen todas las cadenas.
+
+Tarda 1,3 s. Deuda vieja hoy: 2.009 textos distintos, que no tumban.
+
+Mutaciones: catálogo → `tests/scrum1634c-lo-nuevo-sin-firma-tumba.test.mjs`
+
+A9: comprobación → `tests/scrum1634c-lo-nuevo-sin-firma-tumba.test.mjs`

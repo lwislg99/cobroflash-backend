@@ -1,0 +1,556 @@
+{
+ "390": {
+  "servidas": [
+   1243,
+   1243
+  ],
+  "abortadas": [
+   11,
+   11
+  ],
+  "errores": [],
+  "registroSW": [
+   [
+    "/sw.js"
+   ],
+   [
+    "/sw.js"
+   ]
+  ]
+ },
+ "1280": {
+  "servidas": [
+   1243,
+   1243
+  ],
+  "abortadas": [
+   11,
+   11
+  ],
+  "errores": [],
+  "registroSW": [
+   [
+    "/sw.js"
+   ],
+   [
+    "/sw.js"
+   ]
+  ]
+ },
+ "cuando": "2026-12-24T10:18:56.971Z",
+ "filas": [
+  {
+   "ancho": 390,
+   "estado": "barra-sin-avisos",
+   "elementos": 329,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "116 → 116",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    }
+   ]
+  },
+  {
+   "ancho": 390,
+   "estado": "barra-con-insignias",
+   "elementos": 329,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "116 → 116",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    }
+   ]
+  },
+  {
+   "ancho": 390,
+   "estado": "menu-abierto",
+   "elementos": 329,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "116 → 116",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    }
+   ]
+  },
+  {
+   "ancho": 390,
+   "estado": "buscador-con-foco",
+   "elementos": 329,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "116 → 116",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    }
+   ]
+  },
+  {
+   "ancho": 390,
+   "estado": "buscador-con-resultados",
+   "elementos": 410,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "177 → 177",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr globalSearch.js": 61
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr globalSearch.js": 61
+    }
+   ]
+  },
+  {
+   "ancho": 390,
+   "estado": "buscador-sin-resultados",
+   "elementos": 331,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "117 → 117",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr globalSearch.js": 1
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr globalSearch.js": 1
+    }
+   ]
+  },
+  {
+   "ancho": 390,
+   "estado": "firma-pista-de-siempre",
+   "elementos": 344,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "118 → 118",
+   "cspPad": "2 → 2",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 2
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 2
+    }
+   ]
+  },
+  {
+   "ancho": 390,
+   "estado": "firma-sin-pista",
+   "elementos": 343,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "117 → 117",
+   "cspPad": "1 → 1",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 1
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 1
+    }
+   ]
+  },
+  {
+   "ancho": 390,
+   "estado": "firma-con-lineas",
+   "elementos": 382,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "122 → 122",
+   "cspPad": "6 → 6",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 6
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 6
+    }
+   ]
+  },
+  {
+   "ancho": 390,
+   "estado": "firma-por-grupos",
+   "elementos": 361,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "122 → 122",
+   "cspPad": "6 → 6",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 6
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 6
+    }
+   ]
+  },
+  {
+   "ancho": 390,
+   "estado": "firma-sin-lineas",
+   "elementos": 353,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "119 → 119",
+   "cspPad": "3 → 3",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 3
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 3
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "barra-sin-avisos",
+   "elementos": 329,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "116 → 116",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "barra-con-insignias",
+   "elementos": 329,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "116 → 116",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "menu-abierto",
+   "elementos": 329,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "116 → 116",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "buscador-con-foco",
+   "elementos": 329,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "116 → 116",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "buscador-con-resultados",
+   "elementos": 410,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "177 → 177",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr globalSearch.js": 61
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr globalSearch.js": 61
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "buscador-sin-resultados",
+   "elementos": 331,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "117 → 117",
+   "cspPad": "0 → 0",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr globalSearch.js": 1
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr globalSearch.js": 1
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "firma-pista-de-siempre",
+   "elementos": 344,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "118 → 118",
+   "cspPad": "2 → 2",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 2
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 2
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "firma-sin-pista",
+   "elementos": 343,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "117 → 117",
+   "cspPad": "1 → 1",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 1
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 1
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "firma-con-lineas",
+   "elementos": 382,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "122 → 122",
+   "cspPad": "6 → 6",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 6
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 6
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "firma-por-grupos",
+   "elementos": 361,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "122 → 122",
+   "cspPad": "6 → 6",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 6
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 6
+    }
+   ]
+  },
+  {
+   "ancho": 1280,
+   "estado": "firma-sin-lineas",
+   "elementos": 353,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "119 → 119",
+   "cspPad": "3 → 3",
+   "cspDocumento": "9 → 9",
+   "porFichero": [
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 3
+    },
+    {
+     "style-src-attr documento": 8,
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 107,
+     "style-src-attr signaturePad.js": 3
+    }
+   ]
+  }
+ ],
+ "diferencias": []
+}

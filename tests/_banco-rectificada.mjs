@@ -17,6 +17,9 @@ export const MODULOS = {
   avisos: `${D}billing/domain/invoiceReminder.service.js`,
   facturas: `${D}system/app/routes/invoicesAdmin.routes.js`,
   clientes: `${D}system/app/routes/customersAdmin.routes.js`,
+  cobroMuerto: `${D}billing/domain/cobroDeFacturaAnulada.js`, // SCRUM-2190d
+  trabajos: `${D}jobs/domain/job.service.js`, // SCRUM-2190l
+  reenvio: `${D}billing/domain/invoiceWhatsApp.service.js`, // SCRUM-2190d
 };
 const DIA = 86_400_000;
 
@@ -35,6 +38,7 @@ export function casaFactura(f, where, todas) {
     if (v === undefined) return true;
     if (k === 'AND') return v.every((w) => casaFactura(f, w, todas));
     if (k === 'OR') return v.some((w) => casaFactura(f, w, todas));
+    if (k === 'NOT') return !casaFactura(f, v, todas);
     if (k === 'customer') return true; // todos los del banco tienen teléfono
     if (k === 'rectifies') { const o = todas.find((x) => x.id === f.rectifiesId); return !!o && casaFactura(o, v.is, todas); }
     if (v === null || typeof v !== 'object') return f[k] === v;
@@ -52,8 +56,11 @@ export function casaFactura(f, where, todas) {
   });
 }
 
-/** Pone estas facturas en la base. `reservas` acumula los candados de recordatorio que se pongan. */
-export function conFacturas(facturas, { alLeerElLote = () => {} } = {}) {
+/**
+ * Pone estas facturas en la base. `reservas` acumula los candados de recordatorio que se pongan.
+ * `ademas`: respuestas de otras tablas que ese caso necesite (`'quote.findFirst'`?).
+ */
+export function conFacturas(facturas, { alLeerElLote = () => {}, ademas = {} } = {}) {
   const reservas = [];
   const buscar = (where) => facturas.filter((f) => casaFactura(f, where, facturas));
   const suma = (fs) => ({ _sum: { total: fs.length ? fs.reduce((s, f) => s + Number(f.total), 0) : null }, _count: { id: fs.length, _all: fs.length } });
@@ -98,17 +105,18 @@ export function conFacturas(facturas, { alLeerElLote = () => {} } = {}) {
       }
       return { count: fs.length };
     },
+    ...ademas,
   }, Object.values(MODULOS));
   return { reservas };
 }
 
 /** Llama al último manejador de una ruta del router, como lo haría una sesión de administrador. */
-export async function pedir(modulo, metodo, ruta, { params = {}, query = {} } = {}) {
+export async function pedir(modulo, metodo, ruta, { params = {}, query = {}, body = {} } = {}) {
   const capa = moduloDeDist(modulo).default.stack.find((l) => l.route?.path === ruta && l.route.methods[metodo]);
   if (!capa) throw new Error(`🔴 CIEGO: no existe ${metodo} ${ruta}`);
   let estado = 200; let cuerpo;
   const res = { status(n) { estado = n; return res; }, json(j) { cuerpo = j; return res; }, setHeader() { return res; } };
-  await capa.route.stack.at(-1).handle(reqDeSesion({ rol: 'admin', merchantId: MERCHANT, params, query, body: {}, teamMemberId: null }), res);
+  await capa.route.stack.at(-1).handle(reqDeSesion({ rol: 'admin', merchantId: MERCHANT, params, query, body, headers: {}, teamMemberId: null }), res);
   return { estado, cuerpo };
 }
 

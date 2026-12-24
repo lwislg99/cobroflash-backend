@@ -182,6 +182,13 @@
       "dueno": "**J3**"
     },
     {
+      "patron": "scripts/capturas-1545-plantilla-con-opciones.mjs",
+      "puesto": "S2",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S2**"
+    },
+    {
       "patron": "src/modules/exports/app/routes/exports.routes.ts",
       "puesto": "S1",
       "tipo": "contenedor",

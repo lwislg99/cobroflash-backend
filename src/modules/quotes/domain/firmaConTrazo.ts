@@ -32,6 +32,7 @@
 // Límites declarados: medido en Chromium. Firefox y Safari codifican el lienzo con la misma regla
 // (alfa, sin entrelazar) pero NO se han medido aquí.
 import zlib from 'node:zlib';
+import { imagenLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 
 /** Código del rechazo. Se ramifica por CÓDIGO, nunca por el texto (SCRUM-151). */
 export const ERROR_FIRMA_VACIA = 'firma_vacia';
@@ -53,6 +54,7 @@ export function firmaTieneTrazo(signatureData: unknown): boolean {
   if (typeof signatureData !== 'string' || !signatureData.startsWith(PREFIJO)) return false;
   const png = Buffer.from(signatureData.slice(PREFIJO.length), 'base64');
   if (png.length < FIRMA_PNG.length + 25 || !png.subarray(0, 8).equals(FIRMA_PNG)) return false;
+  if (!imagenLegible(png)) return false; // SCRUM-2196: la que el PDF no puede pintar no entra
 
   let ancho = 0, alto = 0, profundidad = 0, tipoColor = -1, entrelazado = -1;
   const idat: Buffer[] = [];

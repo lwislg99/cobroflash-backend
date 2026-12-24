@@ -3,7 +3,7 @@
 // merchant opt-in). Tres piezas:
 //   1) proponer al ACEPTAR: línea que matchea categoría mantenible del gremio →
 //      toggle "Crear recordatorio de mantenimiento" (intervalo prefijado editable);
-//   2) ciclo del cron (diario 10h): plan vencido → quote DRAFT (origin='maintenance')
+//   2) ciclo del cron (una pasada al día por negocio, en su franja): plan vencido → quote DRAFT (origin='maintenance')
 //      → WhatsApp AL PRO (jamás directo al cliente) con [Aprobar y enviar]
 //      [Posponer 30d] [Cancelar plan]; aprobar = flujo normal de envío;
 //   3) anti-spam LITERAL de la spec: 1 propuesta/cliente/90d · respeta waOptOut ·
@@ -101,9 +101,9 @@ export function suggestMaintenance(
 }
 
 // Horas tranquilas (anti-spam de la spec): el ciclo solo propone entre 9 y 21h
-// HORA DEL COMERCIO (máster, J6: «automatismos 09:00-21:00 hora del merchant»). El cron corre a
-// las 10h; esto protege ejecuciones manuales. SCRUM-1622: decía `Europe/Madrid` a mano. La zona
-// se resuelve con `zonaDeLaFranja` (SCRUM-2051: la de J6; ES sin zona → Europe/Madrid); sin ella
+// HORA DEL COMERCIO (máster, J6: «automatismos 09:00-21:00 hora del merchant»). A qué hora le toca
+// a cada comercio lo decide `negociosEnSuPasada` (SCRUM-2135); esto protege ejecuciones manuales.
+// SCRUM-1622: decía `Europe/Madrid` a mano. La zona se resuelve con `zonaDeLaFranja` (SCRUM-2051: la de J6; ES sin zona → Europe/Madrid); sin ella
 // se rechaza, porque `Intl` sin `timeZone` cae al reloj del PROCESO.
 export function isQuietHours(now: Date, zona: string): boolean {
   if (typeof zona !== 'string' || zona === '') throw new Error('zona_requerida');
@@ -119,7 +119,7 @@ async function horaTranquilaDe(db: any, merchantId: number, now: Date): Promise<
   return isQuietHours(now, zonaDeLaFranja(m));
 }
 
-// 2) Ciclo del cron — diario 10h. Devuelve un resumen para logs/tests.
+// 2) Ciclo del cron. Devuelve un resumen para logs/tests.
 /**
  * Dependencias del aviso, inyectables y **con default al real**: en producción nadie las pasa.
  *
@@ -211,7 +211,8 @@ export const TOPE_LOTE = 50;
  */
 export async function seleccionarLotes(
   now: Date,
-  { prisma: db = prisma }: { prisma?: any } = {},
+  // SCRUM-2135 · `soloDe`: los comercios a los que les toca esta pasada. Sin él, todos, como siempre.
+  { prisma: db = prisma, soloDe }: { prisma?: any; soloDe?: number[] } = {},
 ): Promise<{ aProponer: any[]; sinCanalVencidos: any[]; idsSinCanal: number[] }> {
   // ⚠️ SE TRAE EL `merchantId` DEL CLIENTE, y no es por gusto: lo cazó el guard multi-tenant de
   // SCRUM-243 y era una REGRESIÓN de verdad. El bucle comprobaba `customer.merchantId !==
@@ -224,17 +225,18 @@ export async function seleccionarLotes(
   });
   const idsSinCanal = sinCanal.map((c: any) => c.id);
   const merchantDeCliente = new Map<number, number>(sinCanal.map((c: any) => [c.id, c.merchantId]));
+  const deTurno = soloDe ? { merchantId: { in: soloDe } } : {};
   const vencidos = { active: true, nextDueAt: { lte: now } };
 
   const aProponer = await db.maintenancePlan.findMany({
-    where: idsSinCanal.length ? { ...vencidos, customerId: { notIn: idsSinCanal } } : vencidos,
+    where: idsSinCanal.length ? { ...vencidos, ...deTurno, customerId: { notIn: idsSinCanal } } : { ...vencidos, ...deTurno },
     orderBy: { nextDueAt: 'asc' },
     take: TOPE_LOTE,
   });
 
   const sinCanalVencidos = idsSinCanal.length
     ? await db.maintenancePlan.findMany({
-      where: { ...vencidos, customerId: { in: idsSinCanal } },
+      where: { ...vencidos, ...deTurno, customerId: { in: idsSinCanal } },
       orderBy: { nextDueAt: 'asc' },
       take: TOPE_LOTE,
     })
@@ -286,6 +288,7 @@ export type DepsCiclo = {
 export async function runMaintenanceProposals(
   now: Date = new Date(),
   deps: Partial<DepsCiclo> = {},
+  soloDe?: number[],
 ): Promise<{
   due: number; proposed: number; skipped: string[];
 }> {
@@ -295,7 +298,7 @@ export async function runMaintenanceProposals(
   // SCRUM-1622 · LAS HORAS TRANQUILAS SON DE CADA COMERCIO, así que ya no cortan el ciclo entero
   // de una vez: se miran plan a plan, con la zona de su comercio. Un plan en hora tranquila no se
   // toca —ni aviso ni propuesta— y sigue vencido para el siguiente ciclo, igual que antes.
-  const { aProponer, sinCanalVencidos } = await seleccionarLotes(now, { prisma: db });
+  const { aProponer, sinCanalVencidos } = await seleccionarLotes(now, { prisma: db, soloDe });
 
   // Los MUDOS primero, y en su propio recorrido: no se proponen, pero se les avisa. Éste es el
   // sitio que SCRUM-394 necesita y que un filtro a secas habría borrado.
@@ -452,6 +455,7 @@ export async function runMaintenanceProposals(
       const result = await sendWhatsAppButtons({
         to: proPhone,
         merchantId: plan.merchantId,
+        exentoDeLaPuerta: 'aviso-al-merchant', // SCRUM-1961: va al teléfono del merchant, no a un cliente
         bodyText:
           `🔧 Toca ${plan.title.toLowerCase()} de ${customer.name}.\n` +
           `¿Enviar presupuesto de ${formatMoneyEs(price)}?`,
@@ -517,8 +521,9 @@ export async function handleMaintenanceButton(
     where: { id: draftQuoteId, merchantId: plan.merchantId, origin: 'maintenance' },
   });
 
+  // SCRUM-1961: `proPhone` es el teléfono del merchant, no el de un cliente: la puerta de envíos no lo corta.
   const replyToPro = (text: string) =>
-    sendWhatsAppText({ to: proPhone, text, merchantId: plan.merchantId }).catch(() => null);
+    sendWhatsAppText({ to: proPhone, text, merchantId: plan.merchantId, exentoDeLaPuerta: 'aviso-al-merchant' }).catch(() => null);
 
   if (action === 'ok') {
     if (!draft) {

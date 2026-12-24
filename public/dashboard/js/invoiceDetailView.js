@@ -672,17 +672,18 @@ async function fetchInvoiceDetail(id) {
         // el motivo blando (opt-out/tope/etc.), siempre 200 + sent:false.
         if (!res.ok || waSendFailed(data)) {
           // A20.5 (J5): mensaje humano del server + SIEMPRE las 3 salidas
-          setStatus('error', data.message || ('No se pudo enviar por WhatsApp: ' + (data.error || 'desconocido')));
+          setStatus('error', mensajeParaPersona({ data }, 'No se pudo enviar por WhatsApp.')); // SCRUM-1233r
           // SCRUM-85: payToken (Charge.receiptToken), NUNCA el chargeId — /pay/invoice ya no acepta el id.
           const payToken = data.pay_token || invoice.payToken;
           statusBox.querySelectorAll('.wa-fallback-bar').forEach((b) => b.remove());
           statusBox.appendChild(waFallbackBar({
-            link: payToken ? location.origin + '/pay/invoice/' + payToken : location.origin,
+            link: payToken ? location.origin + '/pay/invoice/' + payToken : null, // SCRUM-1233s · sin enlace, la barra no ofrece copiar
             onEmail: invoice.customer && invoice.customer.email
               ? () => apiRequest('/admin/invoices/' + invoice.id + '/send-email', { method: 'POST' })
               : null,
             emailDisabledReason: invoice.customer && invoice.customer.email ? null : 'Este cliente no tiene email guardado',
             confirmarCorreo: correoDeRespaldo, // tras el fallo del servidor
+            rechazo: data, // SCRUM-2190e
             onRetry: () => btnWhatsApp.click(),
           }));
           return;
@@ -690,11 +691,10 @@ async function fetchInvoiceDetail(id) {
 
         setStatus('success', '✓ Factura reenviada por WhatsApp.');
       } catch (err) {
-        const msg = err && err.message ? err.message : 'inténtalo de nuevo';
-        setStatus('error', 'Error enviando por WhatsApp: ' + msg);
+        setStatus('error', mensajeParaPersona(err, 'No se pudo enviar por WhatsApp.')); // SCRUM-1233r
         statusBox.querySelectorAll('.wa-fallback-bar').forEach((b) => b.remove());
         statusBox.appendChild(waFallbackBar({ // A20.5: también en fallo de red
-          link: invoice.payToken ? location.origin + '/pay/invoice/' + invoice.payToken : location.origin,
+          link: invoice.payToken ? location.origin + '/pay/invoice/' + invoice.payToken : null,
           onEmail: invoice.customer && invoice.customer.email
             ? () => apiRequest('/admin/invoices/' + invoice.id + '/send-email', { method: 'POST' })
             : null,
@@ -804,8 +804,7 @@ async function fetchInvoiceDetail(id) {
           });
         }
       } catch (err) {
-        const msg = err && err.message ? err.message : 'inténtalo de nuevo';
-        setStatus('error', 'Error actualizando estado: ' + msg);
+        setStatus('error', 'Error actualizando estado: ' + mensajeParaPersona(err, 'inténtalo de nuevo')); // SCRUM-1233r
         btnTogglePaid.disabled = false;
         btnTogglePaid.textContent = originalText;
       }
@@ -872,7 +871,7 @@ async function fetchInvoiceDetail(id) {
               bizum_disabled: 'Los cobros por Bizum no están activados todavía.',
               charge_not_pending: 'Este cobro ya no está pendiente.',
             };
-            throw new Error(msgs[d.error] || 'No se pudo confirmar. Inténtalo de nuevo.');
+            throw errorParaPersona(msgs[d.error] || 'No se pudo confirmar. Inténtalo de nuevo.');
           }
           setStatus('success', '✓ Bizum confirmado: factura cobrada.');
           // SCRUM-885 · el documento del cobro no ha salido ni por email ni por WhatsApp. Va en un
@@ -881,7 +880,7 @@ async function fetchInvoiceDetail(id) {
           if (avisoEnvio.mostrar) showToast(avisoEnvio.texto, 'warn');
           if (window.renderAppView) window.renderAppView('invoice-detail', { invoiceId: invoice.id });
         } catch (e) {
-          setStatus('error', e.message || 'No se pudo confirmar el Bizum.');
+          setStatus('error', mensajeParaPersona(e, 'No se pudo confirmar el Bizum.')); // SCRUM-1233r
           btnBizum.disabled = false;
           armed = false;
           btnBizum.className = 'btn-secondary btn-sm';

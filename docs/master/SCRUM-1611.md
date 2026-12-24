@@ -144,3 +144,25 @@ La siembra prueba que la cola de 300 ms reproduce el rojo de CI, no que fuera ES
 ### ⑤ Sin medir
 
 CI (no he esperado al obligatorio) · staging · qué consulta fue la undécima de #2900 · el régimen con menos CPU (CI corre en 4) · suite entera local: NO CORRIDA.
+
+## SCRUM-1611d · scrum58 contaba el INSERT de su propia preparación (S3)
+
+**Medido contra:** `origin/main` = `30528cce9724cdf48442ffbec9b6276f0ecb4f75` · 2026-12-24T04:44:23Z
+
+A9: comprobación → `tests/scrum1611d-contador-de-consultas.test.mjs`
+Mutaciones: catálogo → tests/scrum1611d-contador-de-consultas.test.mjs
+
+**El rojo.** PR #3939, job 159189417048, 24-dic: «3 Trabajos → 13 consultas, 12 Trabajos → 14», con un `INSERT INTO "public"."jobs"` de más.
+
+**La causa, por descarte.** Los dos únicos sitios de `src/` que crean trabajos no están en `GET /admin/jobs`; las columnas del INSERT son las que pasa `crearJobs` y sale el primero de la lista. O sea: su evento llegó con el `await` ya terminado y el interruptor encendido. 1611c dio por hecho que eso no pasaba. Aquí tampoco lo he visto solo: 0 eventos tardíos en 8.000 consultas (3.000 con carga). **Provocado sí:** reteniendo unos milisegundos los eventos desde ese INSERT, sin cambiar su orden (`evidencias/SCRUM-1611/retener-1611d.mjs`), sale el literal del CI.
+
+**El arreglo, solo en la prueba.** `tests/_contador-de-consultas.mjs`: antes de contar lanza una consulta marcada y espera a VER su evento; al cerrar, otra. Sin espera fija y sin filtrar por texto. Lo que se exige no cambia: las mismas consultas con 3 que con 12.
+
+| pasada, con Postgres 16 desechable | n | resultado |
+|---|---|---|
+| prueba vieja + evento retenido | 3 | 3 ROJAS, 13 → 14, con el INSERT |
+| prueba nueva + evento retenido | 3 | 3 verdes, 13 y 13 |
+| prueba nueva, sin nada | 5 | 5 verdes, 13 y 13 |
+| prueba nueva + N+1 en `dist/` (`serializeJob` sin `refs`) | 1 | MUERE, 43 → 133; `dist/` restaurado, mismo sha256 |
+
+**Sin medir:** el CI con más pasadas, y por qué el evento llega tarde allí. Lo que sigue sin distinguirse, igual que en 1611c: una consulta ajena del proceso que caiga dentro de la petición.

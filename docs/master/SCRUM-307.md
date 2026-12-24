@@ -290,3 +290,66 @@ Reproducido tres veces: dos con el banco de Playwright del scratchpad y una con 
 - **Partes:** `2`, `3` y `4`, firmados.
 
 Ninguno es de otra sesión. Si estorban, se borran con el Trabajo.
+
+---
+
+# 10 · SCRUM-307 · T1 · EL PAD ENSEÑA LO GUARDADO, Y SIN COBERTURA LA FICHA NO SE PIERDE
+
+**Medido contra:** `origin/main` = `c3b199299ed0311f7397d5e8e09cadefba35d928` · 2026-12-24T11:05:43Z
+**Rama:** `scrum-307t1-el-pad-ensena-lo-guardado` · **Gate:** sin gate. Sin base de datos, sin dependencias, sin textos nuevos.
+**Skill UI:** cargada (`yaqu-premium-ui`), con el código ya escrito y antes de entregar. El cambio no es visual: ni un color, ni una clase, ni un texto nuevos; los avisos son los que ya existían, en su sitio de siempre.
+A9: sin fallo que generalice — el pad leía una copia del parte que nadie ponía al día tras guardar un campo; ahora se apunta en el único sitio que guarda campos.
+
+Es el primer trozo del plan para abrir y firmar un parte sin cobertura. Corrige la pantalla; no guarda partes en el móvil.
+
+| Caso | Antes | Ahora |
+| --- | --- | --- |
+| Cambiar la obra y abrir el pad | enseñaba la de antes | enseña la guardada |
+| Escribir una nota y tocar «Firmar» sin salir de la casilla | la nota no salía en el pad | espera a que se guarde y sale |
+| Cambiar un campo sin cobertura | la ficha entera pasaba a «No se ha podido cargar el parte» | la ficha sigue, con lo escrito y su aviso |
+| Corregir una línea sin cobertura | lo mismo | lo mismo que arriba, con el aviso de las líneas |
+| Vuelve la señal y se toca «Firmar» | no había botón | se guarda lo pendiente y el pad lo enseña |
+| Una foto que no se sube | nada | «No se pudo subir la foto.» |
+
+Medido con el panel de verdad en Edge a 390 y a 1280 px, con la conexión cortada también para el service worker, y rutas del parte reales sobre una base en memoria.
+
+- **Lo que enseña el pad sale de `parte`**, y tras guardar un campo se apunta ahí lo que devuelve el servidor.
+- **«Firmar» espera a los guardados que estén de camino.** Sin nada pendiente, sigue en el mismo clic. Si al esperar sale un aviso nuevo, el pad no lo tapa: se abre al segundo toque.
+- **Sin cobertura no se relee**, ni se repinta si lo que falla es la relectura. Con cualquier otro fallo, todo como antes (SCRUM-1302).
+- **Lo que se queda sin guardar se reintenta** al salir otra vez de la casilla y al ir a firmar.
+- **La foto:** el texto es el del albarán, reutilizado. Si el servidor dice por qué, manda su frase. Vale para el parte, el trabajo y el presupuesto. Subida y sin poder releer la galería, no se dice que no se ha subido.
+
+Lo que NO cubre: una fila nueva escrita sin cobertura sigue sin salir en el pad hasta que se guarda, y se pierde al salir de la pantalla; con el tiempo corriendo sigue sin poderse firmar sin cobertura.
+
+Pruebas: `tests/scrum307t1-el-pad-ensena-lo-guardado.test.mjs`, 15 casos y 16 mutaciones.
+
+---
+
+# 11 · SCRUM-307 · T2 · SE FIRMA LO QUE SE VIO
+
+**Medido contra:** `origin/main` = `c3b199299ed0311f7397d5e8e09cadefba35d928` · 2026-12-24T12:04:18Z
+**Rama:** `scrum-307t2-se-firma-lo-que-se-vio`, que sale de la de T1 · **Gate:** sin gate. Sin esquema, sin dependencias, sin textos nuevos.
+**Skill UI:** cargada (`yaqu-premium-ui`). El cambio no es visual: ni un color, ni una clase, ni un texto nuevos; el aviso es el de SCRUM-890, en su sitio.
+A9: sin fallo que generalice — la firma no decía sobre qué contenido se había puesto; ahora viaja con su huella y la comprueba quien sella.
+
+El servidor manda con el parte la huella de su contenido (la misma función del sello, sin tocarla) y la firma la devuelve. Si ya no coincide, responde `409 parte_cambiado` y no guarda nada.
+
+| Caso | Antes | Ahora |
+| --- | --- | --- |
+| La oficina cambia el parte con el pad abierto | quedaba firmado y sellado lo nuevo, sin haberse leído | no se firma; la ficha se relee con lo nuevo y avisa |
+| Lo mismo, con la firma esperando cobertura | igual | al volver la señal no se firma; sale de la cola y queda el aviso |
+| La oficina cambia un campo y el móvil guarda otro | el pad enseñaba lo viejo | se relee antes de abrir el pad |
+| Sólo cambian los precios, o firma antes la otra parte | se firma | se firma |
+| Firma ya guardada en un móvil, sin huella | se firma | se firma igual |
+
+Medido con el panel de verdad en Edge a 390 y a 1280 px, rutas reales sobre una base en memoria. Los cruces, además, contra un Postgres desechable.
+
+- **Comprobar y firmar son un solo paso.** Se escribe y se comprueba sobre la fila ya cogida; si no es lo que se vio, se deshace entero.
+- **Y al revés:** un guardado que llega mientras alguien firma ya no cambia un parte firmado. Vuelve a empezar y contesta lo de siempre para un parte congelado.
+- **Los guardados de la ficha van de uno en uno**, campos y líneas en la misma fila. Cada respuesta trae la huella de antes y la de después: si la de antes no es la suya, alguien más lo ha tocado y se relee.
+- **El aviso** es el firmado en `docs/microcopy/2026-09-17-SCRUM-890-firma-rechazada.md`.
+- **No cambian** el sello, el PDF ni el envío del parte firmado.
+
+Lo que NO cubre: el número del parte se sella y el pad no lo enseña (la ficha y el PDF sí). Una firma sin huella sigue entrando sin esta comprobación, a propósito, para no perder las que ya esperan en un móvil.
+
+Pruebas: `tests/scrum307t2-se-firma-lo-que-se-vio.test.mjs`, 15 casos y 13 mutaciones. Los cruces contra Postgres de verdad **no corren en la tanda**: se lanzan a mano con `docs/master/evidencias/SCRUM-307/cruces-postgres.mjs`, y hay que repetirlos si se toca la firma o el guardado del parte. En la de T1 cambia el ancla de una mutación, porque la cola de guardados se ha movido; ninguna comprobación.

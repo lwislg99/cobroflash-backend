@@ -28,7 +28,7 @@ const propias = {
   'charge.findUnique': (a) => ({ id: a.where.id, receiptToken: `tok${a.where.id}` }),
   'invoice.findFirst': (a) => {
     const anulada = base.anulados.has(a.where.chargeId);
-    return (a.where.status === 'annulled') === anulada ? { id: 1 } : null;
+    return !!a.where.OR === anulada ? { id: 1 } : null; // con `OR` pregunta por la que ya no se debe (SCRUM-2190d)
   },
 };
 const porDefecto = { findMany: [], count: 0, findUnique: null, findFirst: null };

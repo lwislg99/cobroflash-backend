@@ -38,10 +38,17 @@
 // AQUÍ, que era lo cómodo: reescribirlo sería crear la CUARTA copia dentro del mismo commit que
 // viene a quitar las copias. El dominio del aviso ya sabe leer un teléfono —incluido el caso que
 // más importa, el ilegible— y esa regla se consulta, no se replica.
+//
+// SCRUM-2081 · Y POR LO MISMO, la transferencia se pregunta a `transferenciaDisponible` (SCRUM-910):
+// aquí se miraba sólo el IBAN, y un negocio mexicano con CLABE salía sin transferencia.
 import { decidirAvisoBizum } from './avisoBizumSinTelefono';
+import { transferenciaDisponible } from './transferenciaDisponible';
 
 export type EntradaVias = {
+  /** Decide si vale la CLABE: sólo en México. */
+  country: unknown;
   iban: unknown;
+  clabe: unknown;
   bizumPhone: unknown;
   whatsappPhone: unknown;
   connectStatus: unknown;
@@ -50,7 +57,7 @@ export type EntradaVias = {
 };
 
 export type ViasDeCobro = {
-  /** IBAN puesto: el cliente puede transferir. */
+  /** Hay cuenta a la que transferir: IBAN, o CLABE en México. */
   transferencia: boolean;
   /** Bizum manual disponible de verdad. `null` = el teléfono no se pudo leer. */
   bizum: boolean | null;
@@ -76,7 +83,7 @@ export type ViasDeCobro = {
  * `avisoBizumSinTelefono` existe para impedir, reproducido una pantalla más arriba.
  */
 export function viasDeCobro(entrada: EntradaVias): ViasDeCobro {
-  const transferencia = typeof entrada.iban === 'string' && entrada.iban.trim().length > 0;
+  const transferencia = transferenciaDisponible(entrada);
 
   // Se pregunta con `flagBizum: true` A PROPÓSITO: así la respuesta habla SOLO de los teléfonos.
   // Con el flag real, un Bizum apagado devolvería `no_aplica` —«no hay nada que avisar»— y aquí

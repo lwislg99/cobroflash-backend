@@ -544,3 +544,157 @@ frenando un segundo envío mientras el primero no está resuelto.
 
 **GO del fundador** (es WhatsApp, fuera del permiso fijo): «sube el 1233n», escrito en la ventana del orquestador el
 2026-12-24T00:25:11.196Z, uuid `17aadc10-b251-488e-b579-930ae98ad76f`.
+
+## SCRUM-1233o · S2 · la ficha y el formulario del presupuesto, sin la tripa del error
+
+**Medido contra:** `origin/main` = `1645031220352c18d632d13c7b314213939e3cf3` · 2026-12-24T03:54:54Z (hora de GitHub).
+
+A9: sin fallo que generalice — era lo que quedaba declarado en el censo de SCRUM-644.
+
+Mutaciones: catálogo → `tests/scrum1233o-presupuesto-sin-tripa.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Sin red, o con un error del servidor sin frase, la persona leía «Error enviando por WhatsApp: Failed to fetch».
+
+**Qué cambia.** Todo lo que pintaba `err.message` en `quotesDetailView.js` (WhatsApp, correo, plan de cobro, marcar como
+pagada, generar factura y la decisión) y en `quotesView.js` (correo, WhatsApp, cargar datos y generar) pasa por
+`mensajeParaPersona`, con el texto que cada sitio ya tenía. En «Error cargando datos» y «Error generando presupuesto» no
+había respaldo: sin frase del servidor se quedan en su propio rótulo, acabado en punto. **Ni un texto nuevo.**
+
+Los tres textos que el formulario lanza a propósito («Este cliente no tiene email…») se marcan con `errorParaPersona`: sin
+la marca se perderían.
+
+**Dos sitios más de los del encargo:** el plan de cobro y generar factura. Mismo fichero y mismo defecto. En generar factura
+solo cambia lo que se lee si falla la red; la petición es la misma.
+
+**El techo de SCRUM-644 baja:** `quotesDetailView.js` 9 → 3, `quotesView.js` 5 → 1, total 35 → 25.
+
+**Lo que queda, sin tocar.** Tres mensajes de la ficha enseñan el CÓDIGO del servidor (`data.error`) cuando no hay frase:
+«No se pudo enviar: …», «Error marcando como pagada: …» y «No se pudo aceptar/rechazar: …». No es `err.message` y no estaba
+en el encargo.
+
+| aceptación | dónde se ve |
+|---|---|
+| Sin red, la ficha dice su texto y no el del navegador | `tests/scrum1233o-presupuesto-sin-tripa.test.mjs`, primer caso |
+| La frase del servidor se sigue leyendo | la misma prueba, segundo caso |
+| El techo baja a lo medido | `tests/scrum644-trinquete-mensaje-crudo.test.mjs` |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233p · S2 · tres avisos de la ficha del presupuesto, sin el código del servidor
+
+**Medido contra:** `origin/main` = `9083ea019c680f0f33c40f0c647f3520cd5dd14d` · 2026-12-24T04:22:20Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto que dejó declarado SCRUM-1233o.
+
+Mutaciones: catálogo → `tests/scrum1233p-ficha-sin-codigo-del-servidor.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Si el servidor fallaba sin mandar una frase, «No se pudo enviar: …», «Error marcando como pagada: …» y
+«No se pudo aceptar/rechazar: …» acababan en su código (`internal_error`, `already_rejected`).
+
+**Qué cambia.** Los tres pasan por `mensajeParaPersona`. Sin frase del servidor dicen «inténtalo de nuevo», lo que ya decían
+esos botones sin red, y no «desconocido» (firmado por el orquestador por delegación, 24-dic-2026). Las frases propias de WhatsApp (sin teléfono, formato, pendiente de aprobar) siguen igual, y las peticiones
+son las mismas. Si algún día el servidor manda frase al enviar o al decidir, ahora se lee; antes se perdía.
+
+**Ancla movida.** El mutante de `scrum1832` que pierde la frase del servidor busca ahora el texto nuevo; se ha corrido y sigue
+tumbando «la fecha rechazada». Lo que exige esa prueba no cambia.
+
+**Lo que queda, sin tocar.** «Error generando factura: …» también cae en `data.error` cuando no hay frase. Esa pantalla llama a
+emitir: pendiente de una frase de Luis.
+
+| aceptación | dónde se ve |
+|---|---|
+| Un fallo sin frase no enseña el código | `tests/scrum1233p-ficha-sin-codigo-del-servidor.test.mjs`, primer caso |
+| La frase del servidor se sigue leyendo | la misma prueba, segundo caso |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233q · S2 · si falla aceptar o rechazar, el aviso se ve
+
+**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:38:14Z (hora de GitHub).
+
+A9: sin fallo que generalice — el aviso ya salía fuera de la pantalla antes de 1233p; lo vio S3 (c.24752 y c.24763).
+
+Mutaciones: catálogo → `tests/scrum1233q-fallo-de-la-decision-a-la-vista.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En `public/dashboard/js/quotesDetailView.js`, el fallo de «Confirmar aceptación» y «Confirmar rechazo» se
+pinta arriba de la ficha y los botones están abajo. Quien pulsaba no veía nada.
+
+**Qué cambia.** Al fallar, la pantalla va al aviso. También al rechazar sin motivo, que tenía el mismo defecto en el mismo
+panel. Ni un texto nuevo, y las peticiones son las mismas. Si la decisión sale bien, la pantalla no se mueve.
+
+**Medido en navegador**, con el servidor simulado contestando 500 (borde superior del aviso, en px; negativo = por encima de
+la pantalla). El botón pulsado estaba centrado, por eso las cifras no son las de S3:
+
+| caso | 390 antes | 390 después | 1280 antes | 1280 después |
+|---|---|---|---|---|
+| aceptar | -452 | 72, se ve | -229 | 72, se ve |
+| rechazar | -466 | 72, se ve | -243 | 72, se ve |
+| rechazar sin motivo | -466 | 72, se ve | -243 | 72, se ve |
+
+| aceptación | dónde se ve |
+|---|---|
+| Al fallar, el aviso se ve | `tests/scrum1233q-fallo-de-la-decision-a-la-vista.test.mjs`, y la tabla de arriba |
+| Si sale bien, no se mueve | la misma prueba, el control |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233r · S2 · la ficha de la factura, sin el código del servidor
+
+**Medido contra:** `origin/main` = `bb779847e405be1501fd6c285f1ac205fa585082` · 2026-12-24T06:24:53Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto de SCRUM-1233 en la ficha de la factura.
+
+Mutaciones: catálogo → `tests/scrum1233r-factura-sin-codigo-del-servidor.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En `public/dashboard/js/invoiceDetailView.js`, «Enviar por WhatsApp» decía «No se pudo enviar por WhatsApp:
+internal_error» con un 500 y «Error enviando por WhatsApp: Failed to fetch» sin red. «Marcar como pendiente» de un justificante
+hacía lo mismo en los dos casos, y «Cobrar por Bizum», solo sin red.
+
+**Qué cambia.** Los tres pasan por `mensajeParaPersona`, sin texto nuevo: WhatsApp dice lo que ya decía la ficha del trabajo
+(«No se pudo enviar por WhatsApp.»); el estado, lo que ya decía la hoja de cobro; Bizum, lo que ya tenía de respaldo. La frase
+del servidor escrita para personas se sigue enseñando tal cual. Las peticiones y los botones de después son los mismos.
+
+**Los dos trinquetes bajan**, así que aprietan: SCRUM-644 de 4 a 2 (total, de 25 a 23) y SCRUM-1233 de 3 a 1 (total, de 10 a 8).
+Lo autorizó el orquestador el 24-dic-2026, no Luis.
+
+**Lo que queda, sin tocar.** Medido con el servidor simulado. Anular: con un 500 enseña «internal_error»; sin red, «Failed to
+fetch». Rectificar: con un 500, «Error emitiendo la rectificativa.»; sin red, «Failed to fetch». El orquestador pedirá la frase a Luis.
+
+| aceptación | dónde se ve |
+|---|---|
+| Con un 500 y sin red, WhatsApp dice lo mismo que la ficha del trabajo | `tests/scrum1233r-factura-sin-codigo-del-servidor.test.mjs`, casos 1 y 2 |
+| La frase del servidor para personas se enseña tal cual | la misma prueba, caso 3 |
+| Marcar como pendiente y Bizum, sin tripa | la misma prueba, casos 4 y 5 |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233s · S2 · sin enlace de pago, la ficha de la factura no ofrece «Copiar enlace»
+
+**Medido contra:** `origin/main` = `cb0b3b602d35b2a2495fa7ef806439a619a48223` · 2026-12-24T06:47:59Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto de SCRUM-1233h en la ficha de la factura.
+
+Mutaciones: catálogo → `tests/scrum1233s-factura-sin-enlace-no-se-copia.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Al fallar «Enviar por WhatsApp» en una factura sin enlace de pago, «Copiar enlace» copiaba la portada de
+yaqu.app, y el profesional se la mandaba al cliente como si fuera su factura.
+
+**Qué cambia.** Las dos llamadas a `waFallbackBar` de `public/dashboard/js/invoiceDetailView.js` pasan `null` cuando no hay
+enlace, y la barra ya no pinta ese botón. El correo y el reintento se quedan. Sin texto nuevo. Decidido por el orquestador,
+no por Luis (SCRUM-1233 c.24810).
+
+**Los demás que llaman a la barra**, mirados uno a uno: la ficha del trabajo y la del presupuesto ya pasan `null`, y la del
+albarán no la pinta sin enlace. El tope de esta vista en `scrum1233h` baja de 2 a 0, así que aprieta; lo autorizó el
+orquestador el 24-dic-2026.
+
+| aceptación | dónde se ve |
+|---|---|
+| Sin enlace de pago, no se ofrece «Copiar enlace» | `tests/scrum1233s-factura-sin-enlace-no-se-copia.test.mjs`, casos 1 y 2 |
+| Con enlace, está y copia ese enlace | la misma prueba, el control |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |

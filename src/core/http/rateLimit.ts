@@ -1,5 +1,9 @@
 // src/core/http/rateLimit.ts — A11.2 (S3): rate-limit del magic link/login.
-// Limitador en memoria por clave (IP o IP+email), ventana deslizante simple.
+// Limitador en memoria por clave (IP o IP+email), con ventana FIJA, no deslizante (SCRUM-1964): se abre
+// con el primer intento y, al vencer, la cuenta vuelve a cero sin recordar los anteriores. Por eso, a
+// caballo de dos ventanas caben hasta el DOBLE MENOS UNO del tope (con tope 5, 9 intentos seguidos).
+// Los contadores viven en la memoria del proceso: cada despliegue los vacía.
+// Es un coste ACEPTADO, no un descuido; lo fija tests/scrum1964-la-ventana-es-fija.test.mjs.
 // Suficiente para F1 (una instancia Railway); sin dependencias nuevas.
 import type { Request, Response, NextFunction } from 'express';
 
