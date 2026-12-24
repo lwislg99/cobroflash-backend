@@ -105,10 +105,16 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 ];
 
 // ── el evaluador del `where`: lo que no sabe leer, LANZA ──────────────────────────────────
-function casa(fila, where) {
+function casa(fila, where, facturas = FACTURAS) {
   for (const [k, v] of Object.entries(where ?? {})) {
-    if (k === 'OR') { if (!v.some((w) => casa(fila, w))) return false; continue; }
-    if (k === 'AND') { if (!v.every((w) => casa(fila, w))) return false; continue; }
+    if (k === 'OR') { if (!v.some((w) => casa(fila, w, facturas))) return false; continue; }
+    if (k === 'AND') { if (!v.every((w) => casa(fila, w, facturas))) return false; continue; }
+    // SCRUM-2190f · la relación con la factura original: `{ is: {…} }` y nada más, con este mismo evaluador.
+    if (k === 'rectifies' && Object.keys(v ?? {}).join() === 'is') {
+      const original = fila.rectifiesId ? facturas.find((x) => x.id === fila.rectifiesId) : null;
+      if (!original || !casa(original, v.is, facturas)) return false;
+      continue;
+    }
     if (!(k in fila)) throw new Error(`🔴 EL DOBLE NO SABE LEER \`${k}\` en ${JSON.stringify(where)}`);
     if (v !== null && typeof v === 'object' && !(v instanceof Date)) {
       for (const [op, x] of Object.entries(v)) {
@@ -167,6 +173,19 @@ async function lista(jobs = JOBS) {
   return { filas: new Map(data.map((f) => [f.id, f])), consultas };
 }
 const ids = (invoices) => (invoices ?? []).map((i) => i.id);
+
+test('SCRUM-2190f · el doble sabe leer `rectifies: { is }`, y lo que no conoce sigue lanzando', () => {
+  const con = (estado) => [
+    FACTURA(9001, '121.00', { status: estado }),
+    FACTURA(9002, '-121.00', { type: 'R1', status: 'paid', rectifiesId: 9001 }),
+  ];
+  const buscar = (facturas, rectifies) => ids(facturas.filter((f) => casa(f, { rectifies }, facturas)));
+  assert.deepEqual(buscar(con('pending'), { is: { status: { not: 'paid' } } }), [9002], 'la R1 de una sin cobrar sale; la original, sin `rectifiesId`, no');
+  assert.deepEqual(buscar(con('paid'), { is: { status: { not: 'paid' } } }), [], 'con la original cobrada, no sale');
+  assert.throws(() => buscar(con('pending'), { iss: { status: 'pending' } }), /NO SABE LEER/);
+  assert.throws(() => buscar(con('pending'), { is: {}, isNot: {} }), /NO SABE LEER/);
+  assert.throws(() => buscar(con('pending'), { is: { status: { contains: 'x' } } }), /NO SABE EL OPERADOR/);
+});
 
 // ═══ ① SALEN, EN LA FICHA Y EN LA LISTA ═══════════════════════════════════════════════════
 

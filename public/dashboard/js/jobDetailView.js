@@ -2228,7 +2228,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   };
   // SCRUM-85: payToken (Charge.receiptToken), NUNCA el chargeId — /pay/invoice ya no acepta el id.
   // SCRUM-1233h: sin token, `null` — la barra no ofrece copiar. Antes copiaba la portada.
-  const invWaFallback = (inv, payToken, onRetry) => {
+  const invWaFallback = (inv, payToken, onRetry, rechazo) => {
     const token = payToken || inv.payToken;
     statusBox.querySelectorAll('.wa-fallback-bar').forEach((b) => b.remove());
     statusBox.appendChild(waFallbackBar({
@@ -2238,6 +2238,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
       // S2 · SCRUM-1907b · el correo de respaldo enseña a quién va antes de salir.
       confirmarCorreo: { que: 'factura', nombre: job.customer?.name, contacto: job.customer?.email },
       onRetry,
+      rechazo, // SCRUM-2190e
     }));
   };
 
@@ -3361,7 +3362,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
             }
           } catch (e) {
             setStatus('error', mensajeParaPersona(e, 'No se pudo enviar por WhatsApp.')); // SCRUM-1233l
-            invWaFallback(inv, e?.data?.pay_token, () => wa.click());
+            invWaFallback(inv, e?.data?.pay_token, () => wa.click(), e?.data);
             wa.disabled = false; wa.textContent = orig;
           }
         });
