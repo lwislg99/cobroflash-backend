@@ -178,7 +178,7 @@ async function renderHomeView(container) {
         </div>
       </div>
 
-      <div class="home-tops--rejilla" id="top-grids" data-home-block="tops">
+      <div id="top-grids" data-home-block="tops">
         <div class="top-widget-card">
           <div class="top-widget-title">Top clientes</div>
           <div id="top-customers"><div class="home-sin-datos">Sin datos aún</div></div>
@@ -881,9 +881,9 @@ function renderTopServices(items) {
         <span class="top-row-nombre">${esc(s.name)}</span>
         <span class="top-servicio-veces">${s.count}×</span>
       </div>
-      <div class="top-servicio-barra">
-        <div style="width:${Math.round(s.count/max*100)}%"></div>
-      </div>
+      <svg class="top-servicio-barra" aria-hidden="true" focusable="false">
+        <rect width="${Math.round(s.count/max*100)}%" height="100%" rx="2"/>
+      </svg>
     </div>`).join('');
 }
 
@@ -1882,11 +1882,11 @@ const HOME_BLOCKS = [
 ];
 
 // Muestra/oculta cada bloque según prefs ({clave:false} = oculto; default visible)
-// SCRUM-1637e: y con la primera pasada los Top dejan de ir en rejilla. Ya pasaba (este `''` borraba su `display:grid` en línea).
+// SCRUM-1637g: `''` devuelve cada bloque a lo que diga la hoja; la rejilla de los Top vive allí y no se pierde al aplicarlas.
 function applyHomePrefs(prefs) {
   document.querySelectorAll('[data-home-block]').forEach((el) => {
     const k = el.getAttribute('data-home-block');
-    el.style.display = prefs && prefs[k] === false ? 'none' : ''; el.classList.remove('home-tops--rejilla');
+    el.style.display = prefs && prefs[k] === false ? 'none' : '';
   });
 }
 

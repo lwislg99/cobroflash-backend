@@ -417,10 +417,7 @@
   <!-- SCRUM-918 · antes que `app.js`: decide qué hacer si /admin/me falla sin red. -->
   <script src="./js/arranqueSinCobertura.js"></script>
   <script src="./js/app.js"></script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    }
-  </script>
+  <!-- SCRUM-1637f · el registro del service worker, que iba en línea aquí; sigue siendo lo último que corre. -->
+  <script src="./js/registroServiceWorker.js"></script>
 </body>
 </html>

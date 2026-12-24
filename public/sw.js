@@ -161,6 +161,7 @@ const SHELL = [
   // SCRUM-918 · lo usa `app.js` justo cuando NO hay red: si hubiera que ir a buscarlo, no estaría.
   '/dashboard/js/arranqueSinCobertura.js',
   '/dashboard/js/app.js',
+  '/dashboard/js/registroServiceWorker.js', // SCRUM-1637f · lo que iba en línea al final de index.html
 ];
 
 self.addEventListener('install', (event) => {

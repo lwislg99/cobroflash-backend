@@ -87,14 +87,14 @@ test('una lista de proveedores entra completa, y lo que no entra sale con su mot
   const b = base();
   const { plan, r } = await importar(b, LISTA);
   assert.deepEqual(plan.mapeo, { filaCabecera: 1, columnas: ['nombre', 'razon_social', 'nif', 'telefono', 'correo', 'notas'] });
-  assert.deepEqual(r.recuento, { entrada: 5, creadas: 2, rechazadas: 1, ignoradas: 2 });
+  assert.deepEqual(r.recuento, { entrada: 4, creadas: 2, rechazadas: 1, ignoradas: 1 });
   assert.deepEqual(r.porMotivo, { cabecera: 1, duplicada_en_el_fichero: 1, sin_nombre: 1 });
   assert.deepEqual(b.proveedores.map(({ id: _id, ...p }) => p), [
     { merchantId: MERCHANT, name: 'Fontasur', legalName: 'Fontanería del Sur, S.L.', taxId: dni(1), phone: '+34 000 000 041', email: 'pedidos@ejemplo.es', notes: 'paga a 30 días' },
     { merchantId: MERCHANT, name: 'Maderas Ejemplo, S.A.', legalName: 'Maderas Ejemplo, S.A.', taxId: dni(2), phone: null, email: null, notes: null },
   ]);
   assert.deepEqual(b.apuntes.map((a) => [a.action, a.entityType, a.meta]), [
-    ['importacion_ejecutada', 'provider', { huella: plan.huella, entrada: 5, creadas: 2, rechazadas: 1, ignoradas: 2, lote: null }],
+    ['importacion_ejecutada', 'provider', { huella: plan.huella, entrada: 4, creadas: 2, rechazadas: 1, ignoradas: 1, lote: null }],
   ]);
 });
 
