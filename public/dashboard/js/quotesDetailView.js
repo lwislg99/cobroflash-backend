@@ -1489,7 +1489,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
 
   if (canGenerateInvoice) {
     // SCRUM-2155 · se pregunta AQUÍ, y no en cada botón: los dos caminos de la ficha acaban en este clic. El
-    // importe lo manda el servidor: el del tramo que toca o, sin tramos, el del presupuesto entero.
+    // importe lo manda el servidor: el de la factura que va a salir (SCRUM-2163) o, si no llega, el de siempre.
     let preguntandoFactura = false;
     const importeDeLaFactura = quote.nextStage ? quote.nextStage.amount : quote.total;
     btnInvoice.addEventListener('click', async () => {
@@ -1499,7 +1499,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         titulo: invoices.length === 1 ? FACTURAR_TEXTOS.segunda : FACTURAR_TEXTOS.primera,
         numero: quote.numeroConRevision || quote.quoteNumber,
         cliente: quote.customer && quote.customer.name,
-        importe: fmtQuoteMoney(importeDeLaFactura, cur),
+        importe: fmtQuoteMoney(quote.importeProximaFactura ?? importeDeLaFactura, cur),
       });
       preguntandoFactura = false;
       if (!confirmado) return;
