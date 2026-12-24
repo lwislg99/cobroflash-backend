@@ -30,11 +30,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 import { censarFirmas, clasificarLinea, bloqueContiguo, porMotivo } from './_censo-firmas-autorizacion.mjs';
 import { ABRE } from './_cita-declarada.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
+
+// Lo que tiene que tumbar a este fichero (lo ejecuta `npm run meta:mutaciones`).
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // SCRUM-1873 · la ruta «docs/…» del propio fichero vuelve a dar procedencia.
+    fichero: 'tests/_censo-firmas-autorizacion.mjs',
+    de: 'RE_TICKET_EN_NOMBRE.test(fichero);',
+    a: 'RE_PROCEDENCIA.test(fichero);',
+    cae: 'SCRUM-1873 · 🔴 vivir en docs/ no es decir dónde consta: la ruta del fichero no da procedencia',
+  },
+];
 
 // ── EL TRINQUETE ─────────────────────────────────────────────────────────────────────────────
 // Afirmaciones con la MARCA CANÓNICA de firma («aprobado/autorizado/firmado por el fundador, el
@@ -47,6 +59,41 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 // resulta que era real y estaba mal registrada. Se congelan, se cuentan y se listan en
 // `docs/master/SCRUM-921.md`.
 export const SIN_PROCEDENCIA = 16; // SCRUM-1960: 17 → 16, sale botFlow.service.ts:130 (la marca del menú K1, 5-jul-2026) SIN firma nueva: el censo toma por procedencia el `// SCRUM-1960:` de `log: { customerId }`, contiguo en el cuerpo de sendMenu (c.23452). SCRUM-1502v: 18 → 17, sale portonDocumento.ts:47, marca del 30-jul reescrita porque no consta firma del fundador (SCRUM-1645 c.22934; precedente SCRUM-1502 c.18900). SCRUM-1502j: 26 → 19, siete marcas ancladas a su firma real (SCRUM-1502 c.20702). SCRUM-1502o: 19 → 18, sale scrum294c:177 (c.20834).
+
+// SCRUM-1873 (24-dic-2026) · LAS DE docs/ VAN APARTE, congeladas por MARCA y no por número. Hasta ese día
+// el censo daba procedencia a toda marca que viviera en docs/ por la ruta de su fichero: aquí no contaba
+// ninguna. El tope de arriba NO sube por ellas: con uno solo de 45, si docs/ bajara cabrían marcas nuevas en
+// tests/ o src/. Cada entrada es la huella (sha256, 12) de la línea; el texto está en docs/master/SCRUM-1873.md.
+// Sólo se QUITAN: una marca nueva en docs/ nace con su ticket o su documento en el mismo bloque.
+const huella = (c) => createHash('sha256').update(c.texto).digest('hex').slice(0, 12);
+export const DOCS_SIN_PROCEDENCIA = {
+  'docs/AFIRMACIONES_DEL_COPY_PUBLICADO.md': ['fa58b75b5095'],
+  'docs/EVIDENCIAS_E2E.md': ['18572f67f9ed', 'a564e7998d17'],
+  'docs/MICROCOPY_APROBADA_SIN_APLICAR.md': ['1b1396e1a768'],
+  'docs/MIGRATIONS_PENDING.md': ['055fd989d61f', '1544f41c21f2', '2b807e9fc06b', '463949939a79', '463949939a79', '718f3992a253', '80caff6d19ab', 'adc904235842', 'befd4bebb75b', 'c5ba6d0d03d9', 'c8e97f754b80', 'd187b14bf48c'],
+  'docs/competencia/capturas/verifacturamos/README.md': ['4d0801f23c16'],
+  'docs/diseno/bloque-c.md': ['f94f873357d1'],
+  'docs/equipo/dos-equipos.md': ['90be12c8ed4e'],
+  'docs/evidencias/scrum1388/banco-rojos.mjs.txt': ['28e2463eb1e1'],
+  'docs/evidencias/scrum1400/censo-frases-de-principio.salida.txt': ['0a671996dc54', '144f73c1c05f', '238bedd8869e', '56af8e90a998', 'e28eea78dbcb'],
+  'docs/master/evidencias/scrum1502n/semilla-fuente.md.txt': ['fa5425ef3083'],
+  'docs/master/evidencias/scrum1502n/semilla-marca.mjs.txt': ['7b69a967b773'],
+  'docs/master/evidencias/scrum1511d/censo-firma-delegada.mjs': ['ec1c96f6f9f0'],
+  'docs/master/evidencias/scrum1511d/salida.txt': ['5d0b86409df1'],
+};
+
+/** Lo que juzga el trinquete: las de fuera de docs/ contra su tope, y las de docs/ una a una. */
+function juzgarTrinquete(sin) {
+  const quedan = Object.fromEntries(Object.entries(DOCS_SIN_PROCEDENCIA).map(([f, h]) => [f, [...h]]));
+  const fuera = [], docsNuevas = [];
+  for (const c of sin) {
+    if (!c.fichero.startsWith('docs/')) { fuera.push(c); continue; }
+    const i = (quedan[c.fichero] ?? []).indexOf(huella(c));
+    if (i < 0) docsNuevas.push(c); else quedan[c.fichero].splice(i, 1);
+  }
+  return { fuera, docsNuevas, docsIdas: Object.entries(quedan).flatMap(([f, h]) => h.map((x) => `${f} · ${x}`)) };
+}
+const sinProcedencia = () => canonicas().filter((c) => !c.procedencia);
 
 const MARCA_CANONICA = /(aprobad|autorizad|firmad|validad|refrendad)[oa]s?\s+por\s+(el\s+)?(fundador|asesor|orquestador)/i;
 
@@ -109,6 +156,20 @@ test('SCRUM-921 · CONTROL NEGATIVO: citar una decisión CON su id de Jira sale 
     '🔴 hay registros de microcopy —el mecanismo que SÍ funciona— marcados como no rastreables.');
 });
 
+test('SCRUM-1873 · 🔴 vivir en docs/ no es decir dónde consta: la ruta del fichero no da procedencia', () => {
+  const MARCA = 'Aprobado por el fundador el 26-nov-2026.';
+  // La ceguera medida por S0: la ruta «docs/…» del propio fichero casaba, y TODA marca de docs/ salía bien.
+  assert.equal(caso(MARCA, 'docs/producto/inventado.md').procedencia, false,
+    '🔴 una marca de docs/ que no dice dónde consta sale con procedencia: la da su propia ruta.');
+  // CONTROLES: el ticket en el NOMBRE del fichero vale, y un documento o un ticket en el TEXTO, también.
+  assert.equal(caso(MARCA, 'docs/master/SCRUM-921.md').procedencia, true, '🔴 el ticket del nombre del fichero ha dejado de valer.');
+  assert.equal(caso(`${MARCA} Consta en docs/microcopy/README.md.`, 'docs/producto/inventado.md').procedencia, true, '🔴 el documento que cita la marca ha dejado de valer.');
+  assert.equal(caso(`${MARCA} SCRUM-605.`, 'docs/producto/inventado.md').procedencia, true, '🔴 el ticket que cita la marca ha dejado de valer.');
+  // Y sobre el árbol: la mitad docs/ del censo tiene que poder acusar a alguien.
+  const deDocs = canonicas().filter((c) => c.fichero.startsWith('docs/'));
+  assert.ok(deDocs.some((c) => !c.procedencia), `🔴 CIEGO: ${deDocs.length} marcas en docs/ y ninguna sin procedencia.`);
+});
+
 test('SCRUM-921 · la palabra no basta: una NORMA no es una afirmación', () => {
   // «fundador» aparece 3.656 veces en el árbol. Contar esa palabra no cuenta autorizaciones.
   assert.equal(caso('// sin firma del fundador no se toca este fichero')?.motivo, 'norma-no-afirmacion');
@@ -165,7 +226,9 @@ test('SCRUM-921 · el bloque contiguo, no una ventana de N líneas', () => {
 });
 
 test('SCRUM-921 · el trinquete no sube: una firma nueva nace diciendo dónde consta', () => {
-  const sin = canonicas().filter((c) => !c.procedencia);
+  const { fuera: sin, docsNuevas } = juzgarTrinquete(sinProcedencia());
+  assert.deepEqual(docsNuevas.map((c) => `${c.fichero}:${c.linea}  ${c.texto.slice(0, 110)}`), [],
+    '🔴 marca(s) NUEVA(s) en docs/ sin decir dónde constan: su SCRUM-<n> o su documento van en el mismo bloque (SCRUM-1873).');
   assert.ok(sin.length <= SIN_PROCEDENCIA,
     `🔴 ${sin.length} afirmaciones de firma sin decir dónde constan, y el trinquete está en ${SIN_PROCEDENCIA}.\n`
     + 'Una afirmación de autorización NUEVA lleva su `SCRUM-<n>` o su `docs/…` en el mismo bloque.\n'
@@ -174,11 +237,28 @@ test('SCRUM-921 · el trinquete no sube: una firma nueva nace diciendo dónde co
 });
 
 test('SCRUM-921 · el trinquete tampoco baja en silencio: la mejora se escribe', () => {
-  const sin = canonicas().filter((c) => !c.procedencia);
+  const { fuera: sin, docsIdas } = juzgarTrinquete(sinProcedencia());
+  assert.deepEqual(docsIdas, [], '🔴 marca(s) de docs/ que ya no salen: si se han arreglado, QUÍTALAS de DOCS_SIN_PROCEDENCIA.');
   assert.ok(sin.length >= SIN_PROCEDENCIA,
     `🔴 quedan ${sin.length} y el trinquete dice ${SIN_PROCEDENCIA}. Si se ha arreglado alguna, BÁJALO aquí.\n`
     + 'Y si ha bajado sin que nadie arregle nada, el que se ha roto es el censo: una bajada tiene\n'
     + 'la forma de una mejora, y es como se descubrió que SCRUM-387 llevaba ocho marcas ciegas.');
+});
+
+test('SCRUM-1873 · 🔴 los dos topes no se compensan: que baje docs/ no abre sitio fuera', () => {
+  const sin = sinProcedencia();
+  const limpio = juzgarTrinquete(sin);
+  assert.deepEqual([limpio.fuera.length, limpio.docsNuevas.length], [SIN_PROCEDENCIA, 0], 'el árbol de partida está en su tope.');
+  const nueva = (fichero) => caso('Texto aprobado por el fundador, sin decir dónde.', fichero);
+  // docs/ baja en una y entra una fuera: con un tope único la suma no cambia y pasaría.
+  const primera = sin.findIndex((c) => c.fichero.startsWith('docs/'));
+  const cambio = juzgarTrinquete([...sin.filter((_, i) => i !== primera), nueva('src/inventado.ts')]);
+  assert.equal(cambio.fuera.length, SIN_PROCEDENCIA + 1, '🔴 la marca nueva de src/ se cuela en el hueco que deja docs/.');
+  assert.equal(cambio.docsIdas.length, 1, '🔴 la que se va de docs/ no se nota.');
+  // Y al revés, y en un fichero que ya tiene marcas congeladas: se mira la marca, no la cuenta.
+  for (const f of ['docs/inventado.md', 'docs/MIGRATIONS_PENDING.md']) {
+    assert.equal(juzgarTrinquete([...sin, nueva(f)]).docsNuevas.length, 1, `🔴 una marca nueva en ${f} pasa.`);
+  }
 });
 
 // ── SCRUM-921d · UNA CITA DECLARADA DENTRO DE UN BANCO NO AFIRMA ─────────────────────────────
