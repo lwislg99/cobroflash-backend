@@ -671,3 +671,26 @@ fetch». Rectificar: con un 500, «Error emitiendo la rectificativa.»; sin red,
 | La frase del servidor para personas se enseña tal cual | la misma prueba, caso 3 |
 | Marcar como pendiente y Bizum, sin tripa | la misma prueba, casos 4 y 5 |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233u · S1 · «Facturado en F-…» también dice si esa factura está anulada
+
+**Medido contra:** `origin/main` = `979d829128414121bf187ab2b1bc227e808bef3a` · 2026-12-24T07:11:46Z (hora de GitHub).
+
+A9: sin fallo que generalice — es un campo que la pantalla necesitaba para no llamar «facturado» a algo anulado.
+
+Mutaciones: catálogo → `tests/scrum1233u-documento-dice-si-esta-anulada.test.mjs`
+
+**Qué cambia.** `GET /admin/jobs/:id/facturable` añade `documento.anulada: true` al parte o al presupuesto cuya factura está
+anulada. Si no lo está, el campo no viaja. Solo lo dice: lo que se puede elegir, y el motivo, no cambian.
+
+**Dónde, y por qué ahí.** En la ruta, no en `facturableDelTrabajo()`: a esa función la llama el emisor antes de emitir
+(regla 40), y SCRUM-2086 ya puso su ajuste en la ruta por lo mismo. El camino de emisión queda sin tocar. Cuesta una consulta,
+atada al negocio, y ninguna si nada está facturado.
+
+**Lo que no se ha tocado.** `gastos[].facturadoEn` no lleva el campo: el encargo era `documento`.
+
+| aceptación | dónde se ve |
+|---|---|
+| `documento` dice si la factura está anulada | `tests/scrum1233u-documento-dice-si-esta-anulada.test.mjs`, caso 1 |
+| No cambia lo que se puede elegir | la misma prueba, caso 2 |
+| Lo que pinta la pantalla | NO HECHO → S2 |
