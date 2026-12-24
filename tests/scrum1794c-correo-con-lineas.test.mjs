@@ -184,7 +184,7 @@ test('SCRUM-1794c · ④ cada etiqueta de `detalleDeLaFactura` tiene su estilo d
   for (const raro of [
     deJ2.replace('lines-table', 'tabla-nueva'),
     deJ2.replaceAll('totals-row', 'fila-nueva'),
-    deJ2.replace('<td>', '<td class="num">'),
+    deJ2.replace('<td', '<td class="num"'),
     deJ2.replace('</tr></thead>', '<th>IVA</th></tr></thead>'),
   ]) {
     assert.notEqual(raro, deJ2, '🔴 CIEGO: la variante no ha cambiado nada');
@@ -200,7 +200,7 @@ test('SCRUM-1794c · ⑤ el concepto sale ESCAPADO: ni `<b>` ni comillas llegan 
   const tabla = loAnadido(c.html, 'F260003');
   assert.ok(tabla.includes('&lt;b&gt;Grifo&lt;/b&gt; &quot;1/2&quot; d&#39;aigua &lt;/td&gt;&lt;div class=&quot;totals-row&quot;&gt; &amp; más</td>'),
     `🔴 el concepto no ha salido escapado: ${tabla}`);
-  assert.equal(tabla.includes('<b>'), false);
+  assert.equal(tabla.includes('<b'), false);
 });
 
 test('SCRUM-1794c · ⑥ si la tabla no se puede montar, la factura sale igual, sin tabla', async () => {
