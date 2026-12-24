@@ -146,3 +146,31 @@ Doce pruebas de otras tareas tenían un doble de la base sin `findMany`: se les 
 | Parcial, de otro negocio, cobrada o con otra factura viva: como antes | el primero |
 | Pruebas que fallan antes del arreglo | 9 de 24 en rojo |
 | Comprobado en yaqu.app | NO HECHO → en +qa no hay R1 y no se emite para probar |
+
+## SCRUM-2190e · S2 · lo que ya no se cobra no ofrece copiar el enlace ni reintentar
+
+**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:41:56Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el resto que vio S3 al mirar 2190d (c.24755).
+
+Mutaciones: catálogo → `tests/scrum2190e-sin-copiar-ni-reintentar.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** Al reenviar una factura anulada, o rectificada por el importe entero, el servidor contesta «ya no hay nada
+que cobrar». Debajo seguían «Copiar enlace», que lleva a una página que no se abre, y «Reintentar WhatsApp».
+
+**Qué cambia** (decidido por el orquestador por delegación, c.24762). Con ese rechazo, la barra solo deja «Enviar por email».
+Vale en la ficha de la factura y en la del trabajo. Lo decide lo que contesta el servidor, porque la pantalla no recibe el
+importe de la rectificativa y no puede saber si es por el total. Ficheros: `public/dashboard/js/api.js`,
+`public/dashboard/js/invoiceDetailView.js` y `public/dashboard/js/jobDetailView.js`. Ni un texto nuevo; las peticiones no cambian.
+
+**Lo que queda.** Si el reenvío falla por la red, no hay respuesta y salen las tres opciones de siempre: al reintentar, el
+servidor contesta y desaparecen. Y en la ficha del trabajo, el «Enlace de pago» del menú de una rectificada entera sigue: no
+está en esta decisión.
+
+| aceptación | dónde se ve |
+|---|---|
+| Anulada o rectificada entera: sin copiar ni reintentar, con el correo | `tests/scrum2190e-sin-copiar-ni-reintentar.test.mjs`, los dos primeros casos |
+| En las demás no cambia nada | los dos controles de la misma prueba |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |
