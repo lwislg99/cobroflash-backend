@@ -110,3 +110,18 @@ rojo con la vista vieja (3 de 8) antes del cambio.
 **Lo que NO cambia:** nada de lo que se exporta ni de lo que se calcula. Las preguntas de
 `docs/legal/PREGUNTAS_ASESOR.md` §21 (aconsejar, bloquear la descarga, decir el importe que queda fuera)
 siguen siendo del asesor.
+
+**Las otras dos pruebas (24-dic-2026, con `origin/main` = `3a53d0bf0` traído a la rama).** El fundador, por escrito, a las
+12:34:17Z (uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`): «sí a las siete: la consultoría con sus vigilantes, las tres huellas de
+Hacienda en pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total del correo,
+con sus pruebas». El detalle es el de SCRUM-1041 c.24688:
+
+- `tests/scrum296-pantalla-libro.test.mjs`: `avisoAjenas` y `trazaNoSellado` entran en la tabla de textos aprobados (de 24 a 26);
+  `descuadre`, `avisoIlegibles` y `avisoSinNumero` se comprueban aparte, con su texto exacto en singular y en plural; la lista
+  de avisos que deben seguir marcados queda vacía. Un aviso nuevo sin aprobar sigue haciendo caer la prueba.
+- `tests/scrum755-el-contador-que-cuadro-solo.test.mjs`: `libroRegistroView.js` sale de sus dos listas (de 9 a 8 sitios) y el
+  fichero testigo pasa a ser `providersView.js`.
+
+Mutaciones: una vez → `docs/master/evidencias/scrum1041/mutaciones.mjs`
+
+**Falta** verlo en yaqu.app: los cinco avisos solo salen en casos anómalos.
