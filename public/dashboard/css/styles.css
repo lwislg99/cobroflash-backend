@@ -5501,6 +5501,22 @@ textarea.parte-linea-desc {
     top: calc(var(--topbar-h) + 16px);
   }
 }
+/* SCRUM-1637c · lo que `parteDetailView.js` llevaba en `style="…"`, con los mismos valores: la política CSP estricta no
+   admite estilos en línea. Donde otra regla del parte toca la misma propiedad, el selector lleva una clase más. */
+.parte-bloque .parte-lineas { width: 100%; border-collapse: collapse; font-size: 14px; }
+.parte-bloque td.parte-sin-lineas { padding: 6px 0; color: var(--muted); }
+fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
+.parte-salida-trabajo { margin: 12px 0; }
+.parte-salida-trabajo > .btn { width: 100%; }
+.parte-falta-cantidad { font-size: 12px; color: var(--muted); font-style: normal; }
+.parte-propuesta-vacia { font-size: 14px; color: var(--muted); }
+.parte-propuesta-titulo { margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+.parte-propuesta-lista { list-style: none; margin: 0; padding: 0; }
+.parte-propuesta-linea { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.parte-propuesta-linea input[data-propuesta-unds] { width: 72px; }
+.parte-propuesta-linea .parte-linea-desc { flex: 1; min-width: 160px; font-size: 14px; }
+.parte-propuesta-linea > .parte-tipo { flex-basis: 100%; margin: 0; }
+[data-parte-dictado] [data-propuesta-confirmar] { width: 100%; margin-top: 10px; }
 /* ══ fin S4 · SCRUM-1722 ══ */
 /* ══ S4 · SCRUM-1662 (d) · «QUÉ HAY QUE HACER» EN LA HOJA DEL PARTE ══
    La tarea del trabajo, justo debajo de la cabecera y solo de lectura (`pintarQueHayQueHacer`). Es una
