@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -17,8 +18,7 @@ import { rastroDeLosTickets } from '../scripts/_rastro-del-ticket.mjs';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const gitEn = (raiz) => (...a) => execFileSync('git', a, { cwd: raiz, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-function clonDe(origen) {
-  const raiz = temporalDeFixtureGit('foto-774c-');
+function clonDe(origen, raiz = temporalDeFixtureGit('foto-774c-')) {
   gitDeFixture(['clone', '--quiet', origen, raiz]);
   const g = gitEn(raiz);
   g('config', 'user.email', 'banco@example.invalid');
@@ -78,12 +78,16 @@ test('SCRUM-774c · el rastro usa la foto que le dan y no saca otra', () => {
   assert.equal(rastroDeLosTickets({ raiz, traer: false }).porTicket.has(9774), true, 'control: sin foto dada, saca una nueva y la ve');
 });
 
-test('SCRUM-774c · el censo del reparto firma con el sha del que leyó las entradas', () => {
+test('SCRUM-774c · el censo del reparto firma con el sha del que leyó las entradas', (t) => {
   // El script mide el repo donde VIVE, así que se corre una copia dentro del clon.
-  const { origen, raiz } = clon();
+  const { origen } = clon();
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'foto-774c-'));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
+  const raiz = path.join(base, 'mio');
+  clonDe(origen, raiz);
   // Otra sesión mete una entrada en main y una rama. Este clon aún no ha hecho `fetch`.
-  const otra = clonDe(origen);
-  fs.writeFileSync(path.join(otra.raiz, 'docs', 'master', 'SCRUM-9775.md'), '# SCRUM-9775 · entra mientras este clon no miraba\n');
+  const otra = clonDe(origen, path.join(base, 'otra'));
+  fs.writeFileSync(path.join(base, 'otra', 'docs', 'master', 'SCRUM-9775.md'), '# SCRUM-9775 · entra mientras este clon no miraba\n');
   otra.g('add', 'docs/master/SCRUM-9775.md');
   otra.g('commit', '--quiet', '-m', 'SCRUM-9775: entrada nueva');
   const nuevo = otra.g('rev-parse', 'HEAD');
