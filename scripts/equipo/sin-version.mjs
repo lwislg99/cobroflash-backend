@@ -92,9 +92,9 @@ const diaUTC = (f) => new Date(f).toISOString().slice(0, 10);
  * las versiones abiertas de SU merge: con las de hoy, cerrar una versión volvería malos los que se
  * escribieron bien. La fecha se filtra aquí y no con `--since`, que corta en el primer commit viejo.
  */
-export function registrosDeLaSemana(raiz, sha, ahora) {
+export function registrosDeLaSemana(raiz, sha, ahora, ventana = DIAS_SEMANA) {
   const git = (...args) => execFileSync('git', args, { cwd: raiz, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
-  const desde = diaUTC(ahora.getTime() - (DIAS_SEMANA - 1) * 86400000);
+  const desde = diaUTC(ahora.getTime() - (ventana - 1) * 86400000);
   const log = git('-c', 'core.quotepath=false', 'log', '--first-parent', '-m', '--no-renames', '--diff-filter=A', '--name-only', '--format=@%H %cI', sha, '--', 'docs/master/');
   const filas = [];
   const listas = new Map();
@@ -115,13 +115,28 @@ export function registrosDeLaSemana(raiz, sha, ahora) {
 }
 
 /** Las filas → una por DÍA, los 7, también los que no tuvieron registros (`pct: null`, que no es un 0 % ni un 100 %). */
-export function porDia(filas, ahora) {
-  return Array.from({ length: DIAS_SEMANA }, (_, i) => {
-    const dia = diaUTC(ahora.getTime() - (DIAS_SEMANA - 1 - i) * 86400000);
+export function porDia(filas, ahora, ventana = DIAS_SEMANA) {
+  return Array.from({ length: ventana }, (_, i) => {
+    const dia = diaUTC(ahora.getTime() - (ventana - 1 - i) * 86400000);
     const suyas = filas.filter((f) => f.dia === dia);
     const declaran = suyas.filter((f) => f.ok).length;
     return { dia, total: suyas.length, declaran, pct: suyas.length ? (100 * declaran) / suyas.length : null };
   });
+}
+
+/**
+ * La racha que decide el paso a obligatorio (SCRUM-1874, c.24067): días CON registros seguidos por encima del
+ * umbral, contando hacia atrás desde AYER. Un día sin registros se salta: ni la rompe ni suma. Hoy no entra,
+ * que está a medias. `rota` es el día que la corta; `null` = nada la cortó dentro de la ventana.
+ */
+export function rachaDe(filas, ahora, ventana = DIAS_SEMANA) {
+  let dias = 0;
+  for (const d of porDia(filas, ahora, ventana).slice(0, -1).reverse()) {
+    if (d.pct === null) continue;
+    if (d.pct <= UMBRAL_OBLIGATORIO) return { dias, rota: d.dia };
+    dias++;
+  }
+  return { dias, rota: null };
 }
 
 function informeSemana(ciego) {
@@ -136,6 +151,14 @@ function informeSemana(ciego) {
   for (const d of dias) console.log(`  ${d.dia}   ${d.pct === null ? 'sin registros nuevos' : `${d.declaran} de ${d.total} · ${d.pct.toFixed(0)} %`}`);
   console.log(`  semana       ${declaran} de ${filas.length} · ${((100 * declaran) / filas.length).toFixed(0)} %`);
   console.log(`  días por encima del ${UMBRAL_OBLIGATORIO} %: ${dias.filter((d) => d.pct > UMBRAL_OBLIGATORIO).length} de ${DIAS_SEMANA} (sin registros: ${dias.filter((d) => d.pct === null).length})`);
+  // La semana basta si algo rompe la racha dentro de ella; si no, hay que mirar más atrás.
+  let racha = rachaDe(filas, ahora);
+  let ventana = DIAS_SEMANA;
+  while (racha.rota === null && racha.dias < DIAS_SEMANA && ventana < 90) {
+    ventana *= 4;
+    racha = rachaDe(registrosDeLaSemana(process.cwd(), inst.sha, ahora, ventana), ahora, ventana);
+  }
+  console.log(`  racha hasta ayer: ${racha.dias} de ${DIAS_SEMANA} días con registros por encima del ${UMBRAL_OBLIGATORIO} %${racha.rota ? ` (la corta el ${racha.rota})` : ` (nada la corta en ${ventana} días)`}`);
   console.log('\nPasarlo a obligatorio pide 7 seguidos y aviso previo al equipo J; lo decide el orquestador (SCRUM-1874c).');
 }
 

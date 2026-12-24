@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import {
   juzgarRegistro, lineasDeVersion, parsearVersion, leerVersionesAbiertas, medirRama, OBLIGATORIO, FICHERO_EN_CURSO,
 } from '../scripts/equipo/version-declarada.mjs';
-import { leerLista, cotejar, lineaSinVersion, edadLegible, registrosDeLaSemana, porDia } from '../scripts/equipo/sin-version.mjs';
+import { leerLista, cotejar, lineaSinVersion, edadLegible, registrosDeLaSemana, porDia, rachaDe } from '../scripts/equipo/sin-version.mjs';
 import { baseDeLaRama } from './_base-de-la-rama.mjs';
 import { temporal, borrarTemporal } from './_temporal.mjs';
 
@@ -77,6 +77,13 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: "git('show', `${commit}:${FICHERO_EN_CURSO}`)",
     a: "git('show', `${sha}:${FICHERO_EN_CURSO}`)",
     cae: 'SCRUM-1874c · 🔴 la semana: cada registro se juzga con las abiertas de SU merge, y un día vacío no es un 0 %',
+  },
+  // ⑧ UN DÍA SIN REGISTROS ROMPE LA RACHA (o la suma): c.24067 dice que se salta.
+  {
+    fichero: 'scripts/equipo/sin-version.mjs',
+    de: 'if (d.pct === null) continue;',
+    a: 'if (d.pct === null) return { dias, rota: d.dia };',
+    cae: 'SCRUM-1874d · 🔴 la racha: un día sin registros se SALTA (ni rompe ni suma), y hoy no cuenta hasta que acaba',
   },
 ];
 
@@ -259,6 +266,25 @@ test('SCRUM-1874c · 🔴 la semana: cada registro se juzga con las abiertas de 
     ['2026-12-22', null],
     ['2026-12-23', 50],
   ]);
+});
+
+test('SCRUM-1874d · 🔴 la racha: un día sin registros se SALTA (ni rompe ni suma), y hoy no cuenta hasta que acaba', () => {
+  const ahora = new Date('2026-12-23T09:00:00Z');
+  const bien = (...dias) => dias.map((d) => ({ dia: `2026-12-${d}`, ok: true }));
+  const mal = (d) => ({ dia: `2026-12-${d}`, ok: false });
+  // 7 días CON registros, con un fin de semana vacío (19 y 20) en medio: son 9 días de calendario.
+  const siete = bien(14, 15, 16, 17, 18, 21, 22);
+  assert.deepEqual(rachaDe([...siete, mal(13)], ahora, 28), { dias: 7, rota: '2026-12-13' });
+  // El vacío tampoco suma: quitando uno de los días con registros quedan 6, aunque pasen los mismos días.
+  assert.deepEqual(rachaDe([...siete.filter((f) => f.dia !== '2026-12-16'), mal(13)], ahora, 28), { dias: 6, rota: '2026-12-13' });
+  // Hoy está a medias: ni un mal rato la rompe ni uno bueno la completa.
+  assert.equal(rachaDe([...siete, mal(23)], ahora, 28).dias, 7);
+  assert.equal(rachaDe(bien(23), ahora, 28).dias, 0);
+  // El umbral es POR ENCIMA del 90 %: 9 de 10 la rompe.
+  const nueve = Array.from({ length: 9 }, () => bien(22)[0]);
+  assert.deepEqual(rachaDe([...nueve, mal(22)], ahora, 28), { dias: 0, rota: '2026-12-22' });
+  // Sin nada que la rompa en la ventana, se dice (`rota: null`): quien mide tiene que mirar más atrás.
+  assert.deepEqual(rachaDe(siete, ahora, 28), { dias: 7, rota: null });
 });
 
 // ── C · el cotejo de ronda ─────────────────────────────────────────────────────────────────────

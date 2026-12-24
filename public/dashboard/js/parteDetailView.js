@@ -212,6 +212,7 @@
     // aquí estrena sitio, no palabra. Sólo con el parte firmado: en borrador el servidor da 409.
     enviarPorWhatsApp: 'Enviar por WhatsApp', // APROBADO por el orquestador por delegación del fundador el 23-dic-2026 (SCRUM-1656 comentario 21978 · SCRUM-1688)
     enviadoPorWhatsApp: 'Enviado por WhatsApp el {fecha} a las {hora}', // APROBADO por el orquestador por delegación del fundador el 23-dic-2026 (SCRUM-1656 comentario 21978 · SCRUM-1688)
+    envioSinConfirmar: 'Este envío todavía no está confirmado. Espera unos minutos y vuelve a mirar.', // el del servidor para este mismo envío (parteWhatsApp.service.ts) · APROBADO por el orquestador por delegación del fundador el 23-dic-2026 (SCRUM-1656 comentario 21978 · SCRUM-1688)
     sinWhatsApp: 'Este cliente no tiene WhatsApp guardado.', // el del albarán (SCRUM-47) · APROBADO su reuso, el mismo día (SCRUM-1688)
     descargarPdf: 'Descargar PDF', // APROBADO por el orquestador por delegación del fundador el 4-dic-2026 (SCRUM-1656 comentario 23199, uso nº53 · reuso)
     // 🔴 DOS CLAVES Y NO UNA. «Falta una firma para cerrar el parte» **no decía cuál**, y el
@@ -2405,9 +2406,10 @@
       boton.disabled = true;
       try {
         var d = await pedir('/admin/partes/' + parteId + '/enviar-whatsapp', { method: 'POST' });
-        if (window.waSendFailed(d)) { decir(d.message); boton.disabled = false; return; }
+        if (window.waSendFailed(d)) { decir(window.mensajeParaPersona({ data: d }, TEXTOS.envioSinConfirmar)); boton.disabled = false; return; }
       } catch (e) {
-        decir((e && e.data && e.data.message) || (e && e.message) || '');
+        // SCRUM-1233n · sin frase del servidor (un 500, un corte) no se sabe si salió: no se dice que no.
+        decir(window.mensajeParaPersona(e, TEXTOS.envioSinConfirmar));
         boton.disabled = false;
         return;
       }

@@ -66,3 +66,22 @@ Los dos que ya pasaban antes son los que guardan lo de hoy: nada se parece, y ca
 - **El albarán valorado tiene el mismo defecto** (`suggestAlbaranLines`, el mismo `take: 40`). El encargo era
   presupuestos, así que no se ha tocado.
 - No se ha medido con ninguna IA de verdad si las propuestas mejoran.
+
+---
+
+## Apéndice b · 24-dic-2026 · el albarán valorado también (S1, hecho por un ayudante, rama `scrum-2187-hora-de-madrid-al-pintar`)
+
+A9: comprobación → `tests/scrum2186-la-ia-mira-todo-el-catalogo.test.mjs`
+Mutaciones: catálogo → `tests/scrum2186-la-ia-mira-todo-el-catalogo.test.mjs`
+
+Cierra lo que quedaba fuera arriba. `suggestAlbaranLines` lee el catálogo activo del negocio entero y manda a la IA los
+que elige `elegirProductosParecidos`, la misma función que el presupuesto: 40 como mucho, y los 40 de antes si nada se
+parece. El albarán sin valorar sigue sin consultar el catálogo. La instrucción de la IA no cambia.
+
+- Antes del arreglo, 2 de los 3 casos nuevos en rojo (el tercero guarda lo de hoy); después, 13 de 13 en verde.
+- Visto en yaqu.app: NO HECHO → esa IA está apagada en producción (SCRUM-1919).
+
+**Ancla de mutación, alargada (orquestador, 24-dic).** En el PR #3913 cayó `scrum836` (SCRUM-1321): al llevar 2186b la
+misma consulta al albarán, el ancla «solo viajan productos activos del comercio que pregunta» casaba dos veces en
+`ai.service.ts`. Se alarga hasta el final de la línea y vuelve a ser única. Comprobado aplicándola: cae ese test y solo
+ese (12 bien, 1 mal), y al revertir `scrum836` y `scrum2186` salen en verde.

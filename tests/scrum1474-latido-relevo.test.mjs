@@ -37,8 +37,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     // Un relevo que ya no trabaja cuenta como que alguien vuelve.
     fichero: 'scripts/equipo/latido.mjs',
-    de: "        if (r.estado === 'working' && !enElPuesto.includes(r)) enElPuesto.push(r);",
-    a: "        if (!enElPuesto.includes(r)) enElPuesto.push(r);",
+    de: "        if (r.estado === 'working' && conProceso(r) !== false && !enElPuesto.includes(r)) enElPuesto.push(r);",
+    a: "        if (conProceso(r) !== false && !enElPuesto.includes(r)) enElPuesto.push(r);",
     cae: 'SCRUM-1474 · NEGATIVO: un relevo que ya no trabaja, uno de OTRO puesto y uno ANTERIOR no son «alguien vuelve»',
   },
   {

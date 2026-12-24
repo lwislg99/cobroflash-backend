@@ -116,6 +116,7 @@ import { contextoDelJsonl, buscarJsonl, fraseDeRelevo, UMBRAL_CONTEXTO, UMBRAL_C
 // Qué ramas ha empujado una sesión: la función del hook de cierre (SCRUM-1356), la MISMA. Dos lectores
 // distintos de «qué empujó» acabarían atribuyendo el mismo PR a dos sesiones distintas.
 import { ramasEmpujadas } from '../../.claude/hooks/latido-cierre.mjs';
+import { procesoDe } from '../clase-de-sesion.mjs';
 // (SCRUM-1463) El estado de la sesión QA lo dice SU instrumento; aquí sólo se le pregunta `estado`.
 import { ejecutar as ejecutarQA } from '../qa/sesion-panel.mjs';
 // (SCRUM-1473) La máquina: el disco y lo que el barrido de `tmp` devolvería. El latido sólo mide; no borra.
@@ -350,9 +351,11 @@ export function nombraElPR(texto, { numero, rama }) {
  * `ramasDe`: las ramas que esa sesión ha empujado · `undefined` = no se pudo leer su transcript (y es lo que
  * responde si nadie la pasa: sin saber qué empujó cada una, esta sección no atribuye nada).
  * `dichoA`: lo que a esa sesión le han dicho (`loQueLeDijeron`) · `undefined` = no se pudo leer · `null` = nada.
+ * `conProceso`: ¿esa sesión tiene proceso? `undefined` = no se pudo mirar (SCRUM-1606). Sin ella, un reinicio deja
+ * su state.json en «working» y su PR rojo se callaba. Sólo se pregunta si hay un PR que atribuirle.
  * `libro`: el del cementerio; una bloqueada de hoy cuya pregunta está marcada `contestada` no se vuelve a acusar.
  */
-export function seccionSesiones({ sesiones, filasPR, ramasDe = () => undefined, dichoA = () => undefined, libro = null, ilegibles = [], ahora }) {
+export function seccionSesiones({ sesiones, filasPR, ramasDe = () => undefined, dichoA = () => undefined, conProceso = () => undefined, libro = null, ilegibles = [], ahora }) {
   if (!Array.isArray(sesiones)) return ciega('SESIONES', 'no se pudo leer la carpeta de trabajos');
   const hoy = sesiones.filter((s) => (ahora - s.actualizado) / 36e5 <= HORAS_DE_SESION);
   const alertas = [];
@@ -384,22 +387,28 @@ export function seccionSesiones({ sesiones, filasPR, ramasDe = () => undefined, 
     if (!Array.isArray(ramas)) { sinLeer.push(s); continue; }
     for (const r of ramas) empujo.set(r, [...(empujo.get(r) || []), s]);
   }
-  const sinDuena = []; const retomados = [];
+  const sinDuena = []; const retomados = []; const sinMirar = [];
   for (const f of filasPR || []) {
     const malo = /^ROJO|SIN-CHECKS|CONFLICTO|DIRTY/.test(f.causa);
     const duenas = empujo.get(f.rama) || [];
     // Sin nadie que la empujara no se acusa a nadie: se dice que no se supo.
     if (duenas.length === 0) { if (malo) sinDuena.push(`#${f.numero}`); continue; }
     // Si una de las que la empujó sigue trabajando, alguien vuelve: el relevo no hereda la culpa de su antecesora.
-    if (duenas.some((s) => s.estado === 'working')) continue;
-    const quien = duenas.map((s) => `${s.nombre} (${s.id}, ${s.estado})`).join(' y ');
+    // «working» lo dice el registro; que lo sea, sólo su proceso (SCRUM-1606). La duda cuenta como viva, y se dice.
+    const dicenWorking = duenas.filter((s) => s.estado === 'working');
+    const vivas = dicenWorking.filter((s) => conProceso(s) !== false);
+    if (vivas.length) {
+      if (malo && !vivas.some((s) => conProceso(s) === true)) sinMirar.push(`#${f.numero}`);
+      continue;
+    }
+    const quien = duenas.map((s) => `${s.nombre} (${s.id}, ${s.estado}${dicenWorking.includes(s) ? ' SIN PROCESO' : ''})`).join(' y ');
     // (SCRUM-1474) «Nadie vuelve» es falso si en ese puesto TRABAJA una sesión posterior. Pero que trabaje no
     // basta: tiene que saber que el PR es suyo, y eso sí se puede mirar, porque un PR tiene número y rama.
     // Medido el 6-oct-2026 con el #2209 sobre las 19 sesiones del día: lo nombra el encargo de UNA, su relevo.
     const enElPuesto = [];
     for (const d of duenas) {
       for (const r of relevosDe({ id: d.id, nombre: d.nombre, desde: Number.isFinite(d.creado) ? d.creado : d.actualizado }, sesiones) || []) {
-        if (r.estado === 'working' && !enElPuesto.includes(r)) enElPuesto.push(r);
+        if (r.estado === 'working' && conProceso(r) !== false && !enElPuesto.includes(r)) enElPuesto.push(r);
       }
     }
     const sabe = enElPuesto.map((r) => ({ r, nombra: nombraElPR(dichoA(r), f) }));
@@ -420,6 +429,7 @@ export function seccionSesiones({ sesiones, filasPR, ramasDe = () => undefined, 
   const poblacion = `${sesiones.length} trabajos con state.json · ${hoy.length} con actividad en ${HORAS_DE_SESION} h (${Object.entries(cuenta).map(([k, v]) => `${v} ${k}`).join(', ') || 'ninguno'}) · leído del REGISTRO, no del panel`
     + (filasPR ? ` · un PR es de quien EMPUJÓ su rama (\`git push\` en el transcript de ${leidas} sesión(es)), no de quien lo cita${sinTurno.length ? ` · ${sinTurno.length} sin transcript porque no llegaron a escribir un turno (${sinTurno.map((s) => s.nombre).join(', ')})` : ''}${sinDuena.length ? ` · ${sinDuena.length} PR con problema y NO SUPE DE QUIÉN SON (${sinDuena.join(', ')}): ninguna sesión leída de ${HORAS_DE_SESION} h empujó su rama, o lo hizo sin nombrarla — no acuso a nadie` : ''}` : ' · ⚠️ sin la sección PR no se pudo cruzar con sus PR')
     + (retomados.length ? ` · ${retomados.length} PR de una sesión que ya no trabaja lo lleva el relevo de su puesto, que TRABAJA y a quien se le ha nombrado (${retomados.join(' · ')}): eso dice que lo sabe, no que lo vaya a arreglar` : '')
+    + (sinMirar.length ? ` · ⚠️ ${sinMirar.length} PR con problema cuya sesión dice «working» y NO PUDE MIRAR si tiene proceso (${sinMirar.join(', ')}): puede que no vuelva nadie` : '')
     + (marcadas ? ` · ${marcadas} bloqueada(s) de hoy con su pregunta marcada «contestada» (no se repiten aquí; siguen en el libro)` : '')
     + (ilegibles.length ? ` · ⚠️ ${ilegibles.length} state.json ILEGIBLES, que pueden ser de hoy (ver CEMENTERIO)` : '');
   // Una sesión cuyo transcript no se deja leer NO es una sesión que no empujó nada.
@@ -1600,12 +1610,22 @@ async function todo() {
     const t = r ? intentar(() => fs.readFileSync(r, 'utf8')) : undefined;
     return typeof t === 'string' ? loQueLeDijeron(t) : undefined;
   };
+  // (SCRUM-1606) La lista de procesos cuesta segundos: se lee UNA vez y sólo si hay un PR que atribuir. Se lee
+  // DESPUÉS de los state.json: al revés, una sesión lanzada entre medias saldría sin proceso.
+  // `parados.mjs` importa de aquí: con un `import` arriba, el ciclo se carga siempre; así, sólo al medir.
+  const { leerPanel } = await import('./parados.mjs');
+  let panel;
+  const conProceso = (s) => {
+    if (panel === undefined) panel = leerPanel({ topeMs: 20_000 }).panel;
+    const p = procesoDe(panel, s.id);
+    return p === null ? undefined : p > 0;
+  };
   // El libro se actualiza ANTES de informar: lo que se ve hoy tiene que sobrevivir a que la paren mañana.
   // Y antes de SESIONES: una bloqueada de hoy cuya pregunta ya está marcada no se vuelve a acusar.
   let libro = leerLibro();
   let libroGuardado = true;
   if (sesiones && libro !== undefined) { libro = actualizarLibro(libro || {}, sesiones); libroGuardado = guardarLibro(libro); }
-  const sSes = seccionSesiones({ sesiones, filasPR: sPR.pudo ? sPR.filas : null, ramasDe, dichoA, libro, ilegibles: trabajos ? trabajos.ilegibles : [], ahora });
+  const sSes = seccionSesiones({ sesiones, filasPR: sPR.pudo ? sPR.filas : null, ramasDe, dichoA, conProceso, libro, ilegibles: trabajos ? trabajos.ilegibles : [], ahora });
   const dT = dirDeTraspasos();
   const sTra = dT === undefined ? ciega('TRASPASO', 'no encuentro la carpeta de traspasos en la instalación del equipo')
     : seccionTraspasos({ sesiones, ahora, mtimeDelTraspaso: (n) => { const r = path.join(dT, `project_s${n}_traspaso.md`); return fs.existsSync(r) ? fs.statSync(r).mtimeMs : null; } });

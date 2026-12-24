@@ -1238,6 +1238,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         const cli = job.customer || {};
         const confirmado = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
           que: queSeEnvia, canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto: cta,
+          antes: nextAct.kind === 'cobrar' ? window.antesDeCobrar(job) : '', // SCRUM-2169 · cobrar además crea la factura
         });
         if (!confirmado) return;
       }
