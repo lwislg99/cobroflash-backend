@@ -1,4 +1,4 @@
-// SCRUM-1637j · 1637l · 1637n · 1637o · 1637p · 1637q · 1637r · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas, Informes, Descargas, Productos, Solicitudes, el buscador de arriba, Plantillas, el editor de presupuestos (tramos, conceptos, plantillas e IA), Revisiones, la ficha del Trabajo, Partes por valorar, «Trabajo nuevo», el armazón, el alta de un gasto y el estado de la firma (albarán y parte), ANTES y DESPUÉS de
+// SCRUM-1637j · 1637l · 1637n · 1637o · 1637p · 1637q · 1637r · 1637s · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas, Informes, Descargas, Productos, Solicitudes, el buscador de arriba, Plantillas, el editor de presupuestos (tramos, conceptos, plantillas e IA), Revisiones, la ficha del Trabajo, Partes por valorar, «Trabajo nuevo», el armazón, el alta de un gasto el estado de la firma (albarán y parte) y la ficha del presupuesto, ANTES y DESPUÉS de
 // sacar sus `style="…"` a clases. Compara lo mismo que `banco-panel-sin-estilos.mjs`: ① la captura entera, píxel a píxel;
 // ② todos los estilos calculados de todos los elementos del <body>; ③ los avisos de la política CSP, por fichero.
 //
@@ -124,6 +124,13 @@ const abreGasto = async (con) => {
 const FIRMADO = { '/admin/albaranes/31': { ...censo('/admin/albaranes/31'), estado: 'firmado', firmadoAt: '2026-10-05T09:00:00.000Z', firmadoPorNombre: 'Marta' } };
 // Una firma guardada en el móvil: la cola se dobla y la ficha se vuelve a abrir.
 const conFirmaEnCola = async ({ vista, args, firmas }) => { window.leerFirmasPendientes = async () => ({ estado: window.GUARDADO, firmas }); window.renderAppView(vista, args); await new Promise((f) => setTimeout(f, 400)); };
+// La ficha del presupuesto: sus opciones, su firma, sus totales, su margen y su recordatorio de mantenimiento.
+const FICHAP = (mas, margen) => ({ '/admin/quotes/1': { ...PRESUPUESTO(TRES)['/admin/quotes/1'], ...mas }, '/admin/quotes/1/fotos': { editable: true, fotos: [] }, ...(margen ? { '/admin/expenses/margin/1': margen } : {}) });
+const MARGEN = (margin, expenses) => ({ ok: true, revenue: 9999.99, totalExpenses: 9999.99 - margin, margin, marginPct: Math.round(margin / 100), currency: 'EUR', expenses });
+const OPCIONES = [{ id: 'good', label: 'Básico', total: 100 }, { id: 'better', label: 'Estándar', total: 200, recommended: true }, { id: 'best', label: 'Premium', total: 9999.99 }];
+const FIRMA = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="300" height="90"%3E%3Cpath d="M5 80 90 9 160 80 290 9" stroke="black" fill="none"/%3E%3C/svg%3E'.replace(/"/g, "'");
+const SUGERENCIA = { enabled: true, suggestion: { matchedConcept: 'Caldera', intervalMonths: 12, title: 'Revisión de caldera' } };
+const PLAN = { enabled: true, plan: { id: 1, title: LARGO, intervalMonths: 12, nextDueAt: '2027-10-01T09:00:00.000Z' } };
 // `api`: qué contesta cada ruta (además de /admin/me y /admin/merchant). Lo que no está aquí no contesta nunca.
 const ESTADOS = [
   // La FILA cuenta: a 390, en las tablas que se apilan (Clientes, Proveedores…), el hueco gris mide 0 de ancho, antes y después.
@@ -208,6 +215,10 @@ const ESTADOS = [
     con: { vista: 'albaran-detail', args: { albaranId: 31 }, firmas: [{ albaranId: 31, tipo: 'albaran', claveIdempotencia: 'firma:albaran:31' }] } },
   { n: 'firma-parte-en-el-movil', vista: 'parte-detail', args: { parteId: 41 }, api: { '/admin/partes/41': censo('/admin/partes/41') }, ve: '[data-parte-firma-guardada] p', haz: conFirmaEnCola,
     con: { vista: 'parte-detail', args: { parteId: 41 }, firmas: [{ claveIdempotencia: 'firma:parte:41' }] } },
+  { n: 'ficha-completa', vista: 'quotes-detail', args: { quoteId: 1 }, api: FICHAP({ tiers: OPCIONES, selectedTierId: 'best', signatureUrl: FIRMA, firmaConTrazo: true, maintenance: SUGERENCIA }, MARGEN(5000, [{ concept: 'Grifo', amount: 12.5 }, { concept: LARGO, amount: 4987.49 }])), ve: '.margin-grid' },
+  { n: 'ficha-pierde-dinero', vista: 'quotes-detail', args: { quoteId: 1 }, api: FICHAP({ tiers: OPCIONES, maintenance: PLAN }, MARGEN(-500, [])), ve: '.margin-grid' },
+  { n: 'ficha-sin-cliente', vista: 'quotes-detail', args: { quoteId: 1 }, api: FICHAP({ customer: { id: 3 } }), ve: '.detail-dl dd' },
+  { n: 'ficha-margen-error', vista: 'quotes-detail', args: { quoteId: 1 }, api: FICHAP({ status: 'sent' }, { __estado: 500 }), ve: '.detail-section p' },
   { n: 'recibidas-error', vista: 'facturas-recibidas', api: { '/admin/libros/recibidas.json': {} }, ve: '.fr-alert' },
 ].filter((e) => e.n.startsWith(process.env.ESTADOS || ''));
 const SIEMPRE = {
@@ -281,7 +292,7 @@ function pixeles(a, b) {
   for (let i = 0; i < x.data.length; i += 4) if (x.data.readUInt32LE(i) !== y.data.readUInt32LE(i)) n++;
   return n;
 }
-const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js', 'exportView.js', 'productsView.js', 'quoteRequestsView.js', 'globalSearch.js', 'templatesView.js', 'quotesView.js', 'aiQuoteAssistant.js', 'quoteRevisiones.js', 'jobDetailView.js', 'parteOficinaView.js', 'jobNuevoModal.js', 'app.js', 'expensesView.js', 'albaranDetailView.js', 'estadoFirma.js'];
+const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js', 'exportView.js', 'productsView.js', 'quoteRequestsView.js', 'globalSearch.js', 'templatesView.js', 'quotesView.js', 'aiQuoteAssistant.js', 'quoteRevisiones.js', 'jobDetailView.js', 'parteOficinaView.js', 'jobNuevoModal.js', 'app.js', 'expensesView.js', 'albaranDetailView.js', 'estadoFirma.js', 'quotesDetailView.js'];
 const salida = { cuando: new Date().toISOString(), filas: [], diferencias: [] };
 const clases = new Set();
 let mal = 0, ciegos = 0;
@@ -306,7 +317,7 @@ try {
 } finally { await navegador.close(); fs.writeFileSync(path.join(OUT, 'medida.json'), `${JSON.stringify(salida, null, 1)}\n`); }
 for (const f of salida.filas) console.log(JSON.stringify(f));
 console.log(salida.diferencias.slice(0, 20).join('\n'));
-const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-|desc-|prod-|sol-|gs-|plant-|pq-|ia-(?!procedencia)|revi-|trabf-|pov-|tnm-|pcobro-|topbar-rol|galta-|albf-|efirma-)[\w-]*)/g)].map((m) => m[1]))];
+const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-|desc-|prod-|sol-|gs-|plant-|pq-|ia-(?!procedencia)|revi-|trabf-|pov-|tnm-|pcobro-|topbar-rol|galta-|albf-|efirma-|pfic-)[\w-]*)/g)].map((m) => m[1]))];
 console.log(`clases nuevas ${nuevas.length}, sin ejercitar: ${nuevas.filter((c) => !clases.has(c)).join(' ') || 'ninguna'}`);
 console.log(`${salida.filas.length} pasadas · ${mal} con diferencias · ${ciegos} ciegas`);
 process.exit(ciegos ? 2 : mal ? 1 : 0);

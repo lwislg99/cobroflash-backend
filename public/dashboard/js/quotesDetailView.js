@@ -577,17 +577,14 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     tierBadge.style.marginTop = '14px';
     // SCRUM-1487b · la palabra del documento, la misma de la cabecera (no concuerda con nada del rótulo).
     tierBadge.innerHTML = `
-      <div style="font-size:12px;color:var(--muted);margin-bottom:6px">${palabraDelDocumento} con 3 opciones</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <div class="pfic-tramos-nota">${palabraDelDocumento} con 3 opciones</div>
+      <div class="pfic-tramos">
         ${quote.tiers.map((t) => `
-          <span style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;
-            background:${t.id === quote.selectedTierId ? 'var(--green-100)' : t.recommended ? 'var(--green-50)' : 'var(--neutral-100)'};
-            color:${t.id === quote.selectedTierId ? 'var(--green-700)' : t.recommended ? 'var(--brand)' : 'var(--neutral-600)'};
-            border:1px solid ${t.id === quote.selectedTierId ? 'var(--green-500)' : 'var(--border)'}">
+          <span class="pfic-tramo${t.id === quote.selectedTierId ? ' pfic-tramo--elegido' : t.recommended ? ' pfic-tramo--recomendado' : ''}">
             ${t.label} — ${fmtQuoteMoney(t.total, cur)}${t.id === quote.selectedTierId ? ' ✓' : ''}
           </span>`).join('')}
       </div>
-      ${chosen ? `<div style="margin-top:6px;font-size:13px;color:var(--brand);font-weight:600">Cliente eligió: ${chosen}</div>` : ''}
+      ${chosen ? `<div class="pfic-tramo-elegido">Cliente eligió: ${chosen}</div>` : ''}
     `;
     summarySec.appendChild(tierBadge);
     const btnPlantilla = window.plantillaConOpciones.boton(quote, (texto) => setStatus('success', texto));
@@ -601,14 +598,11 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     const sigBadge = document.createElement('div');
     sigBadge.className = 'sig-row';
     sigBadge.innerHTML = `
-      <span style="display:inline-flex;align-items:center;gap:6px;background:var(--brand-tint);color:var(--green-700);
-        padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;flex-shrink:0">
+      <span class="pfic-firmado">
         ✅ Firmado digitalmente
       </span>
-      <img src="${quote.signatureUrl}" alt="Firma del cliente"
-        style="max-width:120px;max-height:44px;border:1px solid var(--border);border-radius:8px;
-               background:var(--neutral-50);padding:3px;object-fit:contain"/>
-      <span style="font-size:12px;color:var(--muted)">La firma va incluida en el PDF.</span>
+      <img src="${quote.signatureUrl}" alt="Firma del cliente" class="pfic-firma"/>
+      <span class="pfic-firma-nota">La firma va incluida en el PDF.</span>
     `;
     summarySec.appendChild(sigBadge);
   }
@@ -888,7 +882,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   addDefRow(custDl, 'Nombre', c.name);
   addDefRow(custDl, 'Teléfono', c.phone);
   addDefRow(custDl, 'Email', c.email);
-  if (!custDl.children.length) custDl.innerHTML = '<dd style="color:var(--muted)">Sin datos de cliente.</dd>';
+  if (!custDl.children.length) custDl.innerHTML = '<dd class="pfic-sin-datos">Sin datos de cliente.</dd>';
   custCol.appendChild(custDl);
   infoGrid.appendChild(custCol);
 
@@ -908,7 +902,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     : getPaymentTermsLabel(d.paymentTerms);
   addDefRow(decDl, 'Condiciones de pago', planText);
   if (!decDl.children.length) {
-    decDl.innerHTML = '<dd style="color:var(--muted)">Aún sin decisión registrada.</dd>';
+    decDl.innerHTML = '<dd class="pfic-sin-datos">Aún sin decisión registrada.</dd>';
   }
   decCol.appendChild(decDl);
   infoGrid.appendChild(decCol);
@@ -1110,9 +1104,9 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   totalsWrap.style.cssText =
     'margin-top:14px;display:flex;flex-direction:column;gap:4px;align-items:flex-end';
   totalsWrap.innerHTML = `
-    <div style="font-size:13px;color:var(--muted)">Base imponible: <span class="amount-muted">${fmtQuoteMoney(totalBase, cur)}</span></div>
-    <div style="font-size:13px;color:var(--muted)">IVA: <span class="amount-muted">${fmtQuoteMoney(totalIva, cur)}</span></div>
-    <div style="font-size:16px;color:var(--ink);font-weight:700;margin-top:2px">Total: <span class="amount" style="font-size:18px">${fmtQuoteMoney(quote.total, cur)}</span></div>
+    <div class="pfic-total-fila">Base imponible: <span class="amount-muted">${fmtQuoteMoney(totalBase, cur)}</span></div>
+    <div class="pfic-total-fila">IVA: <span class="amount-muted">${fmtQuoteMoney(totalIva, cur)}</span></div>
+    <div class="pfic-total">Total: <span class="amount pfic-total-importe">${fmtQuoteMoney(quote.total, cur)}</span></div>
   `;
 
   // 🔴 SCRUM-1635 · EL DESCUENTO GLOBAL, EXPLICADO. Sin estas filas el profesional veía líneas por
@@ -1363,7 +1357,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   function renderInvoices() {
     invList.innerHTML = '';
     if (invoices.length === 0) {
-      invList.innerHTML = '<p style="margin:0;color:var(--muted);font-size:13px">No hay facturas generadas.</p>';
+      invList.innerHTML = '<p class="pfic-nota">No hay facturas generadas.</p>';
       return;
     }
     invoices.forEach((inv) => {
@@ -1601,8 +1595,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   const notesHeader = document.createElement('div');
   notesHeader.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px';
   notesHeader.innerHTML =
-    '<h3 class="detail-section-title" style="margin:0">Notas internas</h3>' +
-    '<span style="font-size:11px;color:var(--muted);background:var(--neutral-100);padding:2px 8px;border-radius:999px">Solo tú las ves</span>';
+    '<h3 class="detail-section-title pfic-notas-titulo">Notas internas</h3>' +
+    '<span class="pfic-notas-privadas">Solo tú las ves</span>';
   notesSec.appendChild(notesHeader);
 
   const notesTextarea = document.createElement('textarea');
@@ -1651,43 +1645,43 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   page.appendChild(marginSec);
 
   const mBody = document.createElement('div');
-  mBody.innerHTML = '<p style="color:var(--muted);font-size:13px;margin:0">Cargando…</p>';
+  mBody.innerHTML = '<p class="pfic-nota">Cargando…</p>';
   marginSec.appendChild(mBody);
 
   apiRequest(`/admin/expenses/margin/${id}`).then((data) => {
     if (!data) return;
     const positive = data.margin >= 0;
-    const marginColor = positive ? 'var(--brand)' : 'var(--red-600)';
     mBody.innerHTML = `
       <div class="margin-grid">
         <div class="margin-tile">
           <div class="margin-tile-label">Ingresos</div>
-          <div class="margin-tile-value" style="color:var(--ink)">${fmtQuoteMoney(data.revenue, data.currency || cur)}</div>
+          <div class="margin-tile-value pfic-ingresos">${fmtQuoteMoney(data.revenue, data.currency || cur)}</div>
         </div>
         <div class="margin-tile">
           <div class="margin-tile-label">Gastos</div>
-          <div class="margin-tile-value" style="color:var(--red-600)">${fmtQuoteMoney(data.totalExpenses, data.currency || cur)}</div>
+          <div class="margin-tile-value pfic-gastos">${fmtQuoteMoney(data.totalExpenses, data.currency || cur)}</div>
         </div>
-        <div class="margin-tile" style="background:${positive ? 'var(--brand-tint)' : 'var(--red-50)'};border-color:${positive ? 'var(--green-100)' : 'var(--red-50)'}">
+        <div class="margin-tile pfic-margen${positive ? '' : ' pfic-margen--negativo'}">
           <div class="margin-tile-label">Margen</div>
-          <div class="margin-tile-value" style="color:${marginColor}">${fmtQuoteMoney(data.margin, data.currency || cur)}</div>
-          <div style="font-size:12px;color:${marginColor}">${data.marginPct}%</div>
+          <div class="margin-tile-value pfic-margen-cifra">${fmtQuoteMoney(data.margin, data.currency || cur)}</div>
+          <div class="pfic-margen-cifra pfic-margen-porcentaje">${data.marginPct}%</div>
         </div>
       </div>
       ${data.expenses && data.expenses.length ? `
-        <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Gastos asignados</div>
+        <div class="pfic-asignados">Gastos asignados</div>
         ${data.expenses.map((e) => `
-          <div style="display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--neutral-100)">
+          <div class="pfic-asignado">
             <span>${escHtml(e.concept)}</span>
             <span class="amount-muted">${fmtQuoteMoney(e.amount, data.currency || cur)}</span>
           </div>`).join('')}
-      ` : '<p style="font-size:13px;color:var(--muted)">Sin gastos asignados a esta cotización.</p>'}
-      <button onclick="renderAppView('expenses')" class="btn-secondary btn-sm" style="margin-top:12px">
+      ` : '<p class="pfic-sin-gastos">Sin gastos asignados a esta cotización.</p>'}
+      <button class="btn-secondary btn-sm pfic-anadir-gasto">
         + Añadir gasto a este trabajo
       </button>
     `;
+    mBody.querySelector('.pfic-anadir-gasto').addEventListener('click', () => { window.renderAppView('expenses'); });
   }).catch(() => {
-    mBody.innerHTML = '<p style="font-size:13px;color:var(--muted);margin:0">No hay datos de gastos.</p>';
+    mBody.innerHTML = '<p class="pfic-nota">No hay datos de gastos.</p>';
   });
 
   // ── Sección: REVISIONES (SCRUM-988) ─────────────────────────
@@ -2138,12 +2132,12 @@ function buildMaintenanceBlock(quote, container) {
   if (m.plan) {
     const next = m.plan.nextDueAt ? new Date(m.plan.nextDueAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
-        <div style="font-size:13.5px;color:var(--ink)">
+      <div class="pfic-mant-plan">
+        <div class="pfic-mant-texto">
           🔧 <strong>Mantenimiento programado:</strong> ${escapeHtmlMant(m.plan.title)}
           · cada ${m.plan.intervalMonths} meses · próxima propuesta el ${next}
         </div>
-        <button type="button" class="btn-ghost" id="mant-cancel" style="min-height:44px">Cancelar</button>
+        <button type="button" class="btn-ghost pfic-mant-boton" id="mant-cancel">Cancelar</button>
       </div>`;
     box.querySelector('#mant-cancel').addEventListener('click', async (ev) => {
       const btn = ev.currentTarget;
@@ -2162,18 +2156,18 @@ function buildMaintenanceBlock(quote, container) {
 
   const s = m.suggestion;
   box.innerHTML = `
-    <div style="font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:4px">🔧 Crear recordatorio de mantenimiento</div>
-    <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">
+    <div class="pfic-mant-titulo">🔧 Crear recordatorio de mantenimiento</div>
+    <div class="pfic-mant-nota">
       "${escapeHtmlMant(s.matchedConcept)}" suele necesitar revisión. Te avisaremos cuando toque
       — tú decides si se envía el presupuesto (nunca sale solo).
     </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <label style="font-size:13px;color:var(--body)">Cada
-        <select id="mant-interval" style="margin:0 4px;padding:10px 12px;min-height:44px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+    <div class="pfic-mant-fila">
+      <label class="pfic-mant-cada">Cada
+        <select id="mant-interval" class="pfic-mant-meses">
           ${[6, 12, 24, 36].map((n) => `<option value="${n}" ${n === s.intervalMonths ? 'selected' : ''}>${n} meses</option>`).join('')}
         </select>
       </label>
-      <button type="button" class="btn btn-secondary" id="mant-create" style="min-height:44px">Crear recordatorio</button>
+      <button type="button" class="btn btn-secondary pfic-mant-boton" id="mant-create">Crear recordatorio</button>
     </div>`;
   box.querySelector('#mant-create').addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
