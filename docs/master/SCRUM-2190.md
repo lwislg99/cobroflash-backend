@@ -272,3 +272,32 @@ factura hace una, y ninguna si está cobrada. Al operario `invoices` le sigue ll
 | La lista lo dice, sin consulta por fila | `tests/scrum2190j-la-lista-y-la-factura-lo-dicen.test.mjs`, casos 1, 2 y 3 |
 | La ficha de la factura lo dice | la misma prueba, caso 4 |
 | Lo que hace la pantalla con el campo | NO HECHO → S2 (SCRUM-2190h) |
+
+## SCRUM-2190m · S2 · la ficha de la factura no reclama una rectificada por el total
+
+**Medido contra:** `origin/main` = `72a703e392a56c0cf7b0a3d847d23691db762ee2` · 2026-12-24T08:03:23Z (hora de GitHub).
+
+**Skill UI:** cargada
+
+A9: sin fallo que generalice — es el criterio de SCRUM-2190g llevado a la ficha de la factura.
+
+Mutaciones: catálogo → `tests/scrum2190m-la-ficha-no-reclama-la-rectificada.test.mjs`
+
+**Qué pasaba.** Con `rectificadaPorElTotal` en la respuesta (2190j), la ficha de la factura seguía ofreciendo «Enviar
+recordatorio de pago», «Enviar por WhatsApp» y «Marcar como cobrada». El servidor rechaza las tres.
+
+**Qué cambia** (criterio: c.24806). Esas tres no se ofrecen. Se quedan «Cancelar cobro» y «Cobrar por Bizum». Lo decide
+`destinoDeAccionFactura` (`invoiceAccion.js`); la tabla de acciones no cambia, ni ningún texto.
+
+- **Sin teléfono** el WhatsApp no pasa por la tabla: va dentro del aviso «no tiene teléfono». Ese aviso tampoco sale.
+- **Sin Bizum** no queda botón principal: «Descargar PDF» y el «⋯», igual que en una anulada.
+
+| aceptación | dónde se ve |
+|---|---|
+| Rectificada por el total, pendiente o vencida: ninguna de las tres, y «Cancelar cobro» sigue | caso ① |
+| Normal y rectificada EN PARTE: lo de siempre | caso ② |
+| Con Bizum encendido se puede apuntar el que entró | caso ③ |
+| Sin teléfono, con correo o sin él | caso ④ |
+
+**No hecho:** «Enviar por correo» y «Anular factura…» se siguen ofreciendo en la rectificada por el total: el encargo no los
+nombra. Sin fotos y sin ver en yaqu.app.
