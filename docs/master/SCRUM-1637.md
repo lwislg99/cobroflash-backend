@@ -309,3 +309,39 @@ para calcular esto». La clase nueva lleva el id de la vista para ganarle.
 `scrum1773`: 351 → 235. `reportsView.js` sale de la tabla.
 
 Mutaciones: catálogo → tests/scrum1637m-informes-resto-sin-estilos.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637n · «Descargar datos» y Productos, sin estilos en línea
+
+**Medido contra:** `origin/main` = `35d61f6e2e0418a56701fe23302a2d0c1fc1d445` · 2026-12-24T15:48:28Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637n-descargas-y-productos-sin-estilos.test.mjs`
+
+Los 32 `style="…"` de `exportView.js` y los 21 de `productsView.js` pasan a clases `.desc-*` y `.prod-*` de `styles.css`, con los
+mismos valores. No cambia nada en pantalla ni en los textos.
+
+Medido con `banco-local-sin-estilos.mjs`, que ahora monta también Descargas (con y sin el paquete del trimestre) y Productos (con datos,
+vacío, elegir oficio y editar): 31 estados a 390, 768 y 1280 (`medida-1637n-390-768-1280.json`), 93 pasadas, 0 píxeles y 0 estilos
+distintos, 0 ciegas. Control sembrado con cuatro cambios de 1 px (`control-1637n-sembrado-1280.json`): 5 de 6 estados dan diferencias.
+
+`scrum1773`: 235 → 182. Los dos ficheros salen de la tabla.
+
+Mutaciones: catálogo → tests/scrum1637n-descargas-y-productos-sin-estilos.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637o · Solicitudes y el buscador de arriba, sin estilos ni `on*=` en línea
+
+**Medido contra:** `origin/main` = `84a831ed429de9e618fcc8224db1f5640e4c2c85` · 2026-12-24T16:02:22Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637o-solicitudes-y-buscador-sin-estilos.test.mjs`
+
+Los 16 `style="…"` de `quoteRequestsView.js` y los 14 de `globalSearch.js` pasan a clases `.sol-*` y `.gs-*` de `styles.css`, con los
+mismos valores. El fondo de la fila del buscador al pasar el ratón iba en `onmouseenter`/`onmouseleave`; ahora son dos oyentes que hacen
+lo mismo. No cambia nada en pantalla ni en los textos.
+
+Medido con `banco-local-sin-estilos.mjs`, que ahora monta también Solicitudes (con datos, vacía y con error) y el buscador (con hallazgos y
+sin nada): 36 estados a 390, 768 y 1280 (`medida-1637o-390-768-1280.json`), 106 pasadas, 0 píxeles y 0 estilos distintos, 0 ciegas. El
+buscador se mide a 768 y 1280: por debajo de 601 px no existe. Control sembrado con dos cambios de 1 px
+(`control-1637o-sembrado-1280.json`): cada uno sale en su pantalla con datos (2 de 5 estados).
+
+`scrum1773`: 182 → 152, y `on*=` 5 → 3. Los dos ficheros salen de las tablas.
+
+Mutaciones: catálogo → tests/scrum1637o-solicitudes-y-buscador-sin-estilos.test.mjs

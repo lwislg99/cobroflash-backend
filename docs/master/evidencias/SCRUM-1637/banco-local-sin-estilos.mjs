@@ -1,4 +1,4 @@
-// SCRUM-1637j · 1637l · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas e Informes, ANTES y DESPUÉS de
+// SCRUM-1637j · 1637l · 1637n · 1637o · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas, Informes, Descargas, Productos, Solicitudes y el buscador de arriba, ANTES y DESPUÉS de
 // sacar sus `style="…"` a clases. Compara lo mismo que `banco-panel-sin-estilos.mjs`: ① la captura entera, píxel a píxel;
 // ② todos los estilos calculados de todos los elementos del <body>; ③ los avisos de la política CSP, por fichero.
 //
@@ -24,6 +24,7 @@ const ANCHOS = (process.env.ANCHOS || '390,768,1280').split(',').map(Number);
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
 
 const LARGO = 'Suministros eléctricos y climatización de la Constitución de Villanueva, sociedad limitada';
+const YO = { id: 1, email: 'demo@ejemplo.test', name: 'Ejemplo', plan: 'pro', role: 'admin', userRole: 'admin', onboardingCompleted: true, subscriptionStatus: 'active', voiceEnabled: false, modoEmision: 'fiscal' };
 const PROVEEDORES = [
   { id: 1, name: 'Gestoría Sol', phone: '600111222', email: 'sol@ejemplo.test', taxId: 'B12345674', isActive: true },
   { id: 23456, name: LARGO, phone: null, email: 'administracion.proveedores.villanueva@ejemplo-muy-largo.test', isActive: false },
@@ -63,6 +64,20 @@ const VACIO = { '/admin/reports/pl': { ...PL([], { revenue: 0, expenses: 0, prof
   '/admin/metrics/services': { services: [] }, '/admin/metrics/funnel': { current: EMBUDO(0, 0, 0, 0), previous: EMBUDO(0, 0, 0, 0), rejectionReasons: [], acceptanceRate: null }, '/admin/reports/x2': { ...INFORMES['/admin/reports/x2'], byMethod: [], reminderEur: 0, marcadosAMano: { count: 0, eur: 0 } } };
 const FALLO = Object.fromEntries(Object.keys(INFORMES).map((k) => [k, { __estado: 500 }]));
 const pulsa = (texto) => { [...document.querySelectorAll('#view-container button')].filter((b) => b.textContent.trim() === texto).forEach((b) => b.click()); };
+const PRODUCTOS = { ok: true, items: [
+  { id: 1, name: 'Grifo monomando', description: 'Incluye latiguillos', price: 9999.99, cost: 60, vat: 0.21, isActive: true, provider: { id: 1, name: 'Gestoría Sol' }, providerId: 1 },
+  { id: 23456, name: LARGO, description: LARGO, price: 1, cost: null, vat: null, isActive: false, provider: null, providerId: null }] };
+const CATALOGO = { '/admin/products': PRODUCTOS, '/admin/providers': { ok: true, items: PROVEEDORES }, '/admin/products/frequent-concepts': { ok: true, items: [] } };
+const CATALOGO_VACIO = { ...CATALOGO, '/admin/products': { ok: true, items: [] }, '/admin/products/load-catalog': { __estado: 400, error: 'trade_required' } };
+const RECUENTO = { '/admin/exports/datos.zip/info': { facturas: 3, maximo: 500, excede: false } };
+const SOLICITUD = (id, status, mas) => ({ id, merchantId: 71, customerId: 1, description: `Gotea el grifo.\n${LARGO}`, status, zone: 'Valencia', source: 'whatsapp', createdAt: '2026-12-01T09:00:00.000Z', customer: { id: 1, name: LARGO, phone: '600111222', email: 'marta@ejemplo.test' }, attachments: [], ...mas });
+const SOLICITUDES = [SOLICITUD(1, 'pending', { attachments: [1, 2].map((id) => ({ id, kind: 'photo', url: '/favicon.svg' })) }), SOLICITUD(2, 'read', { customer: { id: 2, name: 'Marta', phone: null, email: 'marta@ejemplo.test' } }), SOLICITUD(3, 'done')];
+const HALLAZGO = { customers: [{ id: 1, name: 'Marta Soler', phone: '600111222', email: 'marta@ejemplo.test' }], quotes: [{ id: 1, numeroVisible: 'P-2026-0011', customer: { name: LARGO }, total: 9999.99, currency: 'EUR', status: 'sent' }, { id: 2, numeroVisible: null, customer: { name: 'Marta' }, total: 1, currency: 'EUR', status: 'accepted' }],
+  invoices: [{ id: 1, number: 'F-2026-0021', customer: { name: 'Marta' }, total: 100, currency: 'EUR', status: 'paid' }], jobs: [{ id: 1, titulo: 'Baño de Marta', customer: { name: 'Marta' }, status: 'en_curso' }], partes: [{ id: 1, numero: 'PT-2026-0041', customer: { name: 'Marta' }, obra: 'Ático' }], expenses: [{ id: 1, concept: 'Martillo', amount: 12.5, currency: 'EUR' }] };
+const NADA = { customers: [], quotes: [], invoices: [], jobs: [], partes: [], expenses: [] };
+const busca = async () => { const i = document.getElementById('global-search-input'); i.value = 'mart'; i.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 400)); };
+const buscaYApunta = async () => { const i = document.getElementById('global-search-input'); i.value = 'mart'; i.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 400));
+  const f = document.querySelectorAll('.gs-item'); f[0].dispatchEvent(new MouseEvent('mouseenter')); f[1].dispatchEvent(new MouseEvent('mouseenter')); f[1].dispatchEvent(new MouseEvent('mouseleave')); };
 // `api`: qué contesta cada ruta (además de /admin/me y /admin/merchant). Lo que no está aquí no contesta nunca.
 const ESTADOS = [
   // La FILA cuenta: a 390, en las tablas que se apilan (Clientes, Proveedores…), el hueco gris mide 0 de ancho, antes y después.
@@ -88,10 +103,22 @@ const ESTADOS = [
   { n: 'informes-sin-nadie', vista: 'reports', api: PERDIDA, ve: '#view-container td[colspan="4"]', haz: () => { document.querySelectorAll('#view-container [role="group"] button[aria-pressed="true"]').forEach((b) => b.click()); } },
   { n: 'informes-vacio', vista: 'reports', api: VACIO, ve: '#view-container .report-vat-empty' },
   { n: 'informes-error', vista: 'reports', api: FALLO, ve: '#view-container .customers-card p' },
+  { n: 'descargas-fiscal', vista: 'export', api: RECUENTO, ve: '#paquete-trimestre-card' },
+  { n: 'descargas-sin-paquete', vista: 'export', api: { ...RECUENTO, '/admin/me': { ...YO, modoEmision: 'receipt' } }, ve: '#portabilidad-card' },
+  { n: 'productos-con-datos', vista: 'products', api: CATALOGO, ve: '#view-container td .status-pill-accepted' },
+  { n: 'productos-vacio', vista: 'products', api: CATALOGO_VACIO, ve: '#products-empty-catalog' },
+  { n: 'productos-elegir-oficio', vista: 'products', api: CATALOGO_VACIO, ve: '#products-trade-ok', haz: () => { document.getElementById('products-empty-catalog').click(); } },
+  { n: 'productos-editar', vista: 'products', api: CATALOGO, ve: '#pf-edit-save', haz: () => { [...document.querySelectorAll('#view-container td button')].find((b) => b.textContent === 'Editar').click(); } },
+  { n: 'solicitudes-con-datos', vista: 'quote-requests', api: { '/admin/quote-requests': SOLICITUDES }, ve: '#view-container .solicitud-acciones button' },
+  { n: 'solicitudes-vacio', vista: 'quote-requests', api: { '/admin/quote-requests': [] }, ve: '#view-container .empty-state' },
+  { n: 'solicitudes-error', vista: 'quote-requests', api: { '/admin/quote-requests': { __estado: 500 } }, ve: '#view-container p' },
+  // Por debajo de 601 px el buscador de arriba no existe: no se mide ahí.
+  { n: 'buscador-con-datos', desde: 601, vista: 'plans', api: { '/admin/search': HALLAZGO }, ve: '#global-search-dropdown .gs-item', haz: buscaYApunta },
+  { n: 'buscador-sin-nada', desde: 601, vista: 'plans', api: { '/admin/search': NADA }, ve: '#global-search-dropdown strong', haz: busca },
   { n: 'recibidas-error', vista: 'facturas-recibidas', api: { '/admin/libros/recibidas.json': {} }, ve: '.fr-alert' },
 ].filter((e) => e.n.startsWith(process.env.ESTADOS || ''));
 const SIEMPRE = {
-  '/admin/me': { id: 1, email: 'demo@ejemplo.test', name: 'Ejemplo', plan: 'pro', role: 'admin', userRole: 'admin', onboardingCompleted: true, subscriptionStatus: 'active', voiceEnabled: false, modoEmision: 'fiscal' },
+  '/admin/me': YO,
   '/admin/merchant': { id: 1, name: 'Ejemplo', defaultCurrency: 'EUR', onboardingCompleted: true },
 };
 
@@ -110,7 +137,7 @@ async function lado(etiqueta, arbol, w) {
   });
   const puerto = await levantarServidor(srv, 0);
   const r = {};
-  for (const e of ESTADOS) {
+  for (const e of ESTADOS.filter((x) => w >= (x.desde || 0))) {
     const page = await navegador.newPage();
     const errores = [];
     page.on('pageerror', (x) => errores.push(String(x.message || x)));
@@ -158,14 +185,14 @@ function pixeles(a, b) {
   for (let i = 0; i < x.data.length; i += 4) if (x.data.readUInt32LE(i) !== y.data.readUInt32LE(i)) n++;
   return n;
 }
-const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js'];
+const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js', 'exportView.js', 'productsView.js', 'quoteRequestsView.js', 'globalSearch.js'];
 const salida = { cuando: new Date().toISOString(), filas: [], diferencias: [] };
 const clases = new Set();
 let mal = 0, ciegos = 0;
 try {
   for (const w of ANCHOS) {
     const a = await lado('antes', ANTES, w), d = await lado('despues', DESPUES, w);
-    for (const e of ESTADOS) {
+    for (const e of ESTADOS.filter((z) => w >= (z.desde || 0))) {
       const [x, y] = [a[e.n], d[e.n]];
       y.clases.forEach((c) => clases.add(c));
       let estilos = 0;
@@ -183,7 +210,7 @@ try {
 } finally { await navegador.close(); fs.writeFileSync(path.join(OUT, 'medida.json'), `${JSON.stringify(salida, null, 1)}\n`); }
 for (const f of salida.filas) console.log(JSON.stringify(f));
 console.log(salida.diferencias.slice(0, 20).join('\n'));
-const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-)[\w-]*)/g)].map((m) => m[1]))];
+const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-|desc-|prod-|sol-|gs-)[\w-]*)/g)].map((m) => m[1]))];
 console.log(`clases nuevas ${nuevas.length}, sin ejercitar: ${nuevas.filter((c) => !clases.has(c)).join(' ') || 'ninguna'}`);
 console.log(`${salida.filas.length} pasadas · ${mal} con diferencias · ${ciegos} ciegas`);
 process.exit(ciegos ? 2 : mal ? 1 : 0);
