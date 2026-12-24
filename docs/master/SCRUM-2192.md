@@ -47,3 +47,21 @@ los registros de ésos; la lista de NIF también los pide. Cierra además un hue
 encolase con el mismo NIF justo después de la comprobación salía sin mirar su interruptor. Queda por NIF, a propósito,
 la pregunta de si hay un sobre en vuelo: la AEAT cuenta los envíos por NIF. El censo de 44 no se ha tocado.
 `scrum876e`: orden de imports en la prueba. Sigue apagado: ni interruptor, ni disparador, ni variables.
+
+# SCRUM-2192e · Una prueba cae si algo de `src/` llega al disparo del envío
+
+**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:38:40Z
+
+A9: comprobación → `tests/scrum2192e-nadie-importa-el-disparo.test.mjs`
+
+Mutaciones: catálogo → `tests/scrum2192e-nadie-importa-el-disparo.test.mjs`
+
+Que el envío a la AEAT solo se dispare a mano era una frase en un comentario. Ahora lo exige una prueba: ningún fichero de
+`src/` puede nombrar `sif.disparo` ni el guion `remision-pruebas-un-nif`, sea con `import`, `export … from`, `require` o
+`import()`. Lee el código por AST; un comentario no cuenta. No ve una ruta montada a trozos.
+
+No toca `src/`. Va encima de la rama de SCRUM-2192 y se empuja cuando ésa esté en `main`.
+
+| aceptación | dónde se ve |
+|---|---|
+| Cae si algo de `src/` importa `sif.disparo.ts` | `tests/scrum2192e-nadie-importa-el-disparo.test.mjs` |
