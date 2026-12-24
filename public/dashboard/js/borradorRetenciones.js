@@ -83,7 +83,9 @@
 
       const selector = el('div', 'borrador-ret-trimestres');
       for (let q = 1; q <= 4; q++) {
-        const b = el('button', q === trimestre ? 'btn-primary btn-sm' : 'btn-ghost btn-sm', `${q}T`);
+        const b = document.createElement('button');
+        b.className = q === trimestre ? 'btn-primary btn-sm' : 'btn-ghost btn-sm';
+        b.textContent = `${q}T`;
         b.type = 'button';
         b.setAttribute('aria-pressed', String(q === trimestre));
         b.addEventListener('click', () => { trimestre = q; return cargar(year); });

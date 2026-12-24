@@ -13,7 +13,7 @@ import { construirBorradorRetenciones } from '../dist/modules/fiscal/retenciones
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TITULO = 'Retenciones que has hecho · modelos 111 y 115';
 const MARCA = 'Borrador para tu asesor';
-const VACIO = 'Ningún gasto de este trimestre tiene una retención anotada para este modelo.'; // firmado por el fundador, 24-dic-2026
+const VACIO = 'Ningún gasto de este trimestre tiene una retención anotada para este modelo.'; // SCRUM-1721, texto en docs/microcopy/2026-12-24-SCRUM-1721-borrador-111-115.md
 
 const cas = (casilla, valor) => ({ casilla, valor });
 const borrador = (x = {}) => ({
@@ -92,7 +92,7 @@ test('SCRUM-1721d · los dos avisos, y el primero en singular con un solo gasto'
 });
 
 test('SCRUM-1721d · un trimestre sin gastos: la frase firmada en cada modelo, sin ceros, con la marca y el selector', async () => {
-  const v = await informes({ ...construirBorradorRetenciones({ gastos: [], merchantId: 1, año: 2026, trimestre: 4 }), hayRetencionAnotadaEnElAño: true });
+  const v = await informes({ ...construirBorradorRetenciones({ gastos: [], merchantId: 71, año: 2026, trimestre: 4 }), hayRetencionAnotadaEnElAño: true });
   assert.deepEqual(v.de('borrador-ret-modelo').map((m) => m.children.map((n) => n.textContent)), [['Modelo 111', VACIO], ['Modelo 115', VACIO]]);
   assert.deepEqual(todos(v.tarjeta()).filter((n) => n.tagName === 'P').map((n) => n.textContent), [MARCA, VACIO, VACIO]);
   assert.deepEqual(v.de('borrador-ret-tabla'), []);
@@ -118,7 +118,7 @@ test('SCRUM-1721d · el selector pide el trimestre pulsado', async () => {
 
 test('SCRUM-1721d · un modelo sin nada anotado lo dice, sin ceros; y se calla si un gasto sin colocar podría ser suyo', async () => {
   const g = (x) => ({
-    id: 1, merchantId: 1, date: '2026-12-01', providerId: 5, category: 'otros', baseAmount: '100',
+    id: 1, merchantId: 71, date: '2026-12-01', providerId: 5, category: 'otros', baseAmount: '100',
     retencionPracticadaTipo: null, retencionPracticadaCuota: null, retencionPracticadaDeclarada: null, ...x,
   });
   const con = (tipo, x) => g({ retencionPracticadaTipo: tipo, retencionPracticadaCuota: '10', ...x });
@@ -136,7 +136,7 @@ test('SCRUM-1721d · un modelo sin nada anotado lo dice, sin ceros; y se calla s
     ['un 15 % sin proveedor, con un alquiler en el trimestre', [con(15, { providerId: null }), g(alquiler)], false, false],
   ];
   for (const [caso, gastos, vacio111, vacio115] of CASOS) {
-    const real = construirBorradorRetenciones({ gastos, merchantId: 1, año: 2026, trimestre: 4 });
+    const real = construirBorradorRetenciones({ gastos, merchantId: 71, año: 2026, trimestre: 4 });
     const v = await informes({ ...real, hayRetencionAnotadaEnElAño: true });
     const pintado = v.de('borrador-ret-modelo').map((m) => ({
       nombre: m.children[0].textContent,

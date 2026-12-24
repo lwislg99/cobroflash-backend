@@ -251,10 +251,10 @@ test('SCRUM-1721g · al editar: avisa si el gasto guardado no tiene proveedor; s
 test('SCRUM-1721g · lo que dice el aviso es lo que hace el borrador: con un «Sí» y sin proveedor, fuera de los dos modelos', () => {
   for (const tipo of TIPOS_RETENCION_PRACTICADA_VALIDOS) {
     const gasto = {
-      id: 1, merchantId: 1, date: '2026-12-01', providerId: null, category: tipo === 19 ? 'alquiler' : 'otros',
+      id: 1, merchantId: 71, date: '2026-12-01', providerId: null, category: tipo === 19 ? 'alquiler' : 'otros',
       baseAmount: '100', retencionPracticadaTipo: tipo, retencionPracticadaCuota: '10', retencionPracticadaDeclarada: null,
     };
-    const de = (g) => construirBorradorRetenciones({ gastos: [g], merchantId: 1, año: 2026, trimestre: 4 });
+    const de = (g) => construirBorradorRetenciones({ gastos: [g], merchantId: 71, año: 2026, trimestre: 4 });
     const colocado = (b) => b.modelo111.resultado.valor + b.modelo115.resultado.valor;
     assert.deepEqual(de(gasto).sinClasificar.map((g) => g.motivo), ['sin_perceptor'], String(tipo));
     assert.equal(colocado(de(gasto)), 0);

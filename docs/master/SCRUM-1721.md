@@ -173,6 +173,7 @@ Mutaciones: catálogo → `tests/scrum1721c-campo-retencion-del-gasto.test.mjs`
 
 - `scrum1721c`: 15 casos en verde, 11 mutantes, 11 caen. `scrum1721d`: 7 casos en verde, 8 mutantes, 8 caen.
 - En navegador, a 390 y 1280, con `docs/master/evidencias/SCRUM-1721/capturas-1721d-borrador-y-aviso.mjs`: 12 estados por ancho, sin desborde, incluido «Leer el ticket» poniendo el proveedor. El aviso con la lista ya cargada solo se mira ahí: el mini-DOM no lleva `<option selected>` al valor.
+- Cuatro pruebas de árbol entero que pre-push no corre salieron rojas en GitHub (`scrum409`, `scrum921`, `scrum352`, `scrum1560`). Se curan en lo nuestro: merchant inventado (71), la procedencia del texto en su línea, la clase del botón con `className` y `/admin/retenciones` en `scripts/_datos-del-censo.mjs` con la forma que da `construirBorradorRetenciones`.
 
 ## Falta
 
