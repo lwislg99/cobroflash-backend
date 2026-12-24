@@ -33,3 +33,32 @@ El modal no tiene campo de fecha ni de teléfono.
 
 **Hipótesis, no medida:** los dos textos libres llevan el corrector del navegador (`spellcheck` activo), que subraya en rojo las
 faltas. Eso se puede leer como «te da error», pero no impide crear el trabajo.
+
+# SCRUM-1769c · encontrar al cliente en «Trabajo nuevo» escribiendo «Perez» o «Naki»
+
+## 24-dic-2026 · S2
+
+**Medido contra:** `origin/main` = `cd1c10438c8ea4161453d00af58b8c51bb1fd9ee` · 2026-12-24T10:30:47Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1769c-buscar-cliente-en-trabajo-nuevo.test.mjs`
+
+Encima del desplegable de cliente va el buscador del presupuesto, con sus textos y sus botones (hasta cuatro). El desplegable
+sigue entero, guarda el valor y conserva «+ Nuevo cliente» en su sitio. Pulsar un botón elige; teclear no elige ni quita.
+
+| se teclea | antes (pieza ①) | ahora |
+|---|---|---|
+| «Perez», «Naki» | nadie | José Pérez, Ñaki |
+| «perez jose» | sin medir | José Pérez |
+| «Peres» | sin medir | «No hay ningún «Peres». ¿Es alguno de estos?» y José Pérez como botón, sin elegirlo |
+| «zzzz» | nadie | «Sin resultados para tu búsqueda» |
+
+- Regla en `public/dashboard/js/clienteContado.js` (nuevo, S2). `buscadorDeClientes.js` (J2) se usa y no se toca.
+- Los parecidos salen solo si no coincide nadie: cada palabra tecleada, a una letra de una del nombre (cambiada, de más, de menos
+  o dos cruzadas). Las de tres letras o menos tienen que estar tal cual: «Ada» no enseña a «Ana».
+- Sin clientes no hay buscador; sigue el aviso de siempre. Con más de cuatro coincidencias se pintan cuatro, como en el presupuesto.
+- El texto nuevo: `docs/microcopy/2026-12-24-SCRUM-1769-cliente-parecido.md`.
+
+Medido tecleando en navegador a 390 y 1280, con cero, tres y 123 clientes: 20 pasadas, todas bien, sin desbordes y con los botones de
+52 px o más. Banco y medida: `docs/master/evidencias/SCRUM-1769/banco-buscar-cliente.mjs` y `medida-buscar-cliente.json`.
+
+Mutaciones: catálogo → tests/scrum1769c-buscar-cliente-en-trabajo-nuevo.test.mjs
