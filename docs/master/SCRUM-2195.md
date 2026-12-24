@@ -61,6 +61,12 @@ enlace de pago (`sustitutasSinEnviar.ts`); solo quita del lote, nunca añade.
 - **Sin tocar aserciones:** cuatro dobles de base (`scrum1763`, los dos de `scrum308`, `scrum624y`) conocen las tablas que ahora se
   leen, vacías; y el catálogo de `scrum2163` cambia solo su `de:`, porque la línea que muta se escribe de otra forma (autorizado por el orquestador el 24-dic).
 - **Registros:** `_censo-origen-factura` (6 entradas nuevas), `scrum337` (el mismo borrado, en otro fichero) y `_huerfanos-declarados` (una menos).
+- **Lectores de la auditoría** (`scrum1509j`): entran `trabajosDeLaSoltada` y `facturasSoltadas`. La fila se espera dentro de la misma
+  transacción que suelta; si faltara, no se enseña la factura vieja o no se recalcula el cobrado, y ninguna de las dos abre una puerta de
+  facturar. 🟠 `sustitutasSinEnviar` **no entra**: su fila se escribe igual, pero sin ella el recordatorio automático no sabría callar en
+  la factura que no viene de un presupuesto. Pendiente de decidir; mientras, `scrum1509j` sigue en rojo por ese lector.
+- **`scrum219`:** el parámetro de `liberar` (al anular) se tipa como `Prisma.TransactionClient`. Solo el tipo: los tres sitios que la
+  invocan le pasan la transacción que abre `$transaction`.
 
 | Aceptación | Dónde se ve |
 |---|---|
