@@ -1151,7 +1151,7 @@ function pedirOficio(btn, contenedor, refresh) {
     + '<option value="">Selecciona…</option>'
     + oficios.map((t) => '<option value="' + t.value + '">' + t.label + '</option>').join('')
     + '</select>'
-    // Microcopy APROBADA por el fundador (5-ago-2026). Va ANTES de cargar, no después: dice lo
+    // PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 5-ago-2026 (9d08356aa). Va ANTES de cargar, no después: dice lo
     // que va a pasar y que lo suyo no se toca. El defecto de hoy no es que destruya —no lo
     // hace—, es que no lo dice.
     + '<p style="font-size:12px;color:var(--muted);margin:10px 0 12px;line-height:1.45">'

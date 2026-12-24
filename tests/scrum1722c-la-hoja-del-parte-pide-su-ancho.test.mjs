@@ -56,7 +56,7 @@ function reglas(css) {
   // mismas 1.350 reglas que el filtro propio que hubo aquí (texto igual salvo espacios).
   // CON SUELO (SCRUM-1395): `ejecutableDe` exige que tras filtrar siga estando la cabecera del parte. Si el
   // filtro se quedara ciego devolvería la nada, y «ninguna regla ensancha la hoja» sobre la nada pasa sola.
-  recorrer(ejecutableDe(css, { ancla: 'header.parte-cabecera', donde: 'public/dashboard/css/styles.css', almohadillaEsComentario: false }), null);
+  recorrer(ejecutableDe(css, { ancla: 'header.parte-cabecera', donde: 'public/dashboard/css/styles.css', almohadillaEsComentario: false, barraDobleEsComentario: false }), null);
   return out;
 }
 /** Las declaraciones de un cuerpo, como mapa propiedad → valor (la última gana, como en CSS). */

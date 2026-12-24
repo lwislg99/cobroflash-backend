@@ -11,16 +11,15 @@
 // Se pinta el Inicio del admin con el banco de vistas y respuestas de la API hechas a mano.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ejecutableDe } from './_guard-texto.mjs';
+import { leerFuente } from './_guard-texto.mjs';
 import { cargarDashboard, pintarVista, todos } from './_banco-vistas.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Suelo del filtro (SCRUM-1395): si el filtro se comiera el bloque, el ancla no sobrevive y cae aquí.
-const css = ejecutableDe(fs.readFileSync(path.join(RAIZ, 'public/dashboard/css/styles.css'), 'utf8'), {
-  ancla: ['.home-hero-card', '.con-icono--cobro'], almohadillaEsComentario: false,
+const css = leerFuente(path.join(RAIZ, 'public/dashboard/css/styles.css'), {
+  ancla: ['.home-hero-card', '.con-icono--cobro'],
 });
 
 export const MUTACIONES_QUE_ME_TUMBAN = [

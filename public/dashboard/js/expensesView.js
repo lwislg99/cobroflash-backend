@@ -3,14 +3,14 @@
 // Los colores de la píldora viven en `styles.css` (`.gasto-cat--<clave>`), no aquí: eran un
 // `style=` en línea por fila (SCRUM-920c, norma A7). Son los de siempre; el profesional ya los reconoce.
 const CATEGORY_LABELS = {
-  materiales:     { label: 'Materiales' },
-  desplazamiento: { label: 'Desplazamiento' },
-  herramientas:   { label: 'Herramientas' },
-  subcontrata:    { label: 'Subcontrata' },
+  materiales:     { label: 'Materiales' /* APROBADO por el orquestador por delegación el 24-dic-2026 (SCRUM-1634 c.24543) */ },
+  desplazamiento: { label: 'Desplazamiento' /* APROBADO por el orquestador por delegación el 24-dic-2026 (SCRUM-1634 c.24543) */ },
+  herramientas:   { label: 'Herramientas' /* APROBADO por el orquestador por delegación el 24-dic-2026 (SCRUM-1634 c.24543) */ },
+  subcontrata:    { label: 'Subcontrata' /* APROBADO por el orquestador por delegación el 24-dic-2026 (SCRUM-1634 c.24543) */ },
   alquiler:       { // SCRUM-1588 · la firma va en la línea de `label`: es la hoja que ve el profesional
     label: 'Alquiler de local', // APROBADO por Javier el 23-oct-2026 (SCRUM-1066 c.20497, opción A)
   },
-  otros:          { label: 'Otros' },
+  otros:          { label: 'Otros' /* APROBADO por el orquestador por delegación el 24-dic-2026 (SCRUM-1634 c.24543) */ },
 };
 
 // SCRUM-944 (punto 1) · UNA sola función decide cómo se nombra una categoría, y la usan la píldora de

@@ -109,7 +109,7 @@ function bloque(css) {
 }
 // Con SUELO (SCRUM-1395): si el filtro borrara el ancla, todo lo de abajo miraría la nada. En CSS «#» es un
 // color, no un comentario.
-const sinComentarios = (css) => ejecutableDe(css, { ancla: '.detail-page--trabajo', donde: 'el bloque S2 · SCRUM-1768 de styles.css', almohadillaEsComentario: false });
+const sinComentarios = (css) => ejecutableDe(css, { ancla: '.detail-page--trabajo', donde: 'el bloque S2 · SCRUM-1768 de styles.css', almohadillaEsComentario: false, barraDobleEsComentario: false });
 const compacto = (s) => s.replace(/\s+/g, ' ');
 function selectores(trozo) {
   const out = [];

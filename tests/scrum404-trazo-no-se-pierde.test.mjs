@@ -108,7 +108,7 @@ test('SCRUM-404 · 🔴 sin red y rechazo del servidor dicen COSAS DISTINTAS', (
     '🔴 se pierde el motivo que da el servidor: sin él, «rechazada» no dice nada accionable');
 
   // ── EL ESTADO DE APROBACIÓN DE CADA UNO (regla 30) ──────────────────────────────────
-  // Esta parte cambió el 7-ago-2026 porque el FUNDADOR APROBÓ el texto de «sin conexión», no
+  // Esta parte cambió el 7-ago-2026 porque se dio por bueno el texto de «sin conexión» (en SCRUM-404 no consta quién, SCRUM-1652), no
   // porque se relajara nada: antes exigía marcador en los DOS y ahora fija el literal aprobado,
   // que es una comprobación MÁS fuerte. Lo que este test vigila —que los dos casos digan cosas
   // distintas— no se ha tocado.
