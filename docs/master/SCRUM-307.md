@@ -433,3 +433,35 @@ Lo vio la QA de T2 en yaqu.app.
 Medido en Edge a 390 y a 1280 px, con la firma del técnico y la oficina cambiando líneas, y con la del cliente y una nota.
 
 Pruebas: `tests/scrum307t3b-rechazo-recien-firmado.test.mjs`, 4 casos y 6 mutaciones. En la de T2, el caso «rechazada con red» exige ahora el texto nuevo, en su propio commit y con el permiso citado en §13.
+
+---
+
+# 15 · SCRUM-307 · T4 · PARAR EL TIEMPO SIN COBERTURA, Y LUEGO FIRMAR
+
+**Medido contra:** `origin/main` = `2fe073f12177d9b67656b9978e854b3102f465dd` · 2026-12-24T14:46:30Z
+**Rama:** `scrum-307t4-parar-sin-cobertura`, que sale de la de T3 · **Gate:** sin gate. Sin esquema ni dependencias. Dos textos nuevos, pendientes de firma.
+**Skill UI:** cargada (`yaqu-premium-ui`). La línea nueva usa la clase de «Trabajando desde las…»; ni un estilo nuevo.
+A9: sin fallo que generalice — parar el tiempo pedía red y, con el tiempo corriendo, no se firma: en un sótano no se podía hacer ninguna de las dos cosas.
+
+| Caso | Antes | Ahora |
+| --- | --- | --- |
+| «Parar» sin cobertura, o con YaQu caído | «No se ha podido guardar el cambio» y sigue corriendo | se para, y dice a qué hora y que aún no ha subido |
+| Firmar después, sin cobertura | no deja: «Para el tiempo antes de firmar» | se firma, y la firma espera en este móvil |
+| Recargar sin cobertura | — | sigue parado, a la misma hora |
+| Vuelve la señal | — | sube el paro y, detrás, la firma |
+
+Medido en Edge a 390 y a 1280 px, con la conexión cortada también para el service worker y las rutas del parte reales sobre una base en memoria.
+
+- **La hora que vale es la de cuando se pulsó, y la pone el reloj del servidor.** El móvil no manda su hora, que puede ir mal: manda cuánto hace que se pulsó, y el servidor lo resta de la suya. Comprueba que cae después del inicio y en el mismo día; si no, no lo apunta. Si el reloj del móvil se corrige entre que se pulsa y que sube, la hora se mueve lo mismo.
+- **Solo para su tramo.** Va con el número del tramo: uno que llegue tarde no para otro que se empezó después, y repetirlo no hace nada.
+- **Se guarda antes de mandarlo,** en `parosPendientes` de la base `yaqu-partes`, que ya nació con T3. Solo números y horas, ningún dato del cliente. No caduca.
+- **El paro va siempre antes que la firma de ese parte.** Firmado, el servidor ya no deja parar. Mientras el paro no suba, la firma espera.
+- **Si el servidor dice que no,** se dice en la ficha, el tiempo vuelve a verse corriendo y la firma espera a que se pare bien.
+- **Otra cuenta en el mismo móvil** ni lo ve ni lo sube, y no lo borra. La firma de ese parte espera a que entre quien lo paró, o a que el tiempo se pare de otra forma y alguien abra el parte.
+- **Tramo de otro día:** se pide la hora real, igual que con cobertura, también si la ficha llevaba abierta desde ayer.
+- **Cerrar sesión** intenta subirlo; si no puede, pregunta antes de borrarlo.
+- El tramo sigue contando como fichado, no como apuntado a mano.
+
+Lo que NO cubre: empezar o corregir el tiempo sin cobertura.
+
+Pruebas: `tests/scrum307t4-parar-sin-cobertura.test.mjs`, 14 casos y 20 mutaciones. No cambia ninguna otra prueba.

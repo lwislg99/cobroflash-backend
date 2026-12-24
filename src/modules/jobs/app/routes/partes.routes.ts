@@ -65,7 +65,7 @@ import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-
 import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
 import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2187
-import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia } from '../../domain/parteTramos'; // SCRUM-1939
+import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia, instanteDelParo } from '../../domain/parteTramos'; // SCRUM-1939
 import { AVISOS_DEL_DICTADO } from '../../domain/parteDictado';
 import { leerQueHayQueHacerPropio, puntosDelParte } from '../../domain/parteQueHayQueHacer'; // SCRUM-1940
 import { ordenarDictadoConElCerebro } from '../../domain/dictadoConElCerebro'; // SCRUM-1996 ①
@@ -1503,7 +1503,11 @@ router.post('/:id/tramos/iniciar', async (req: any, res) => {
   }
 });
 
-// ── POST /admin/partes/:id/tramos/parar — { fin?: 'YYYY-MM-DDTHH:MM' } ──────────────────────
+// ── POST /admin/partes/:id/tramos/parar — { fin?: 'YYYY-MM-DDTHH:MM', tramoId?, haceMs? } ────
+//
+// SCRUM-307 (T4) · `tramoId` y `haceMs` los manda un «Parar» que quizá se pulsó sin cobertura. Con `tramoId`
+// solo se para ESE tramo: uno que llegue tarde no puede parar otro que se empezó después. Con `haceMs` el fin es
+// cuando se pulsó, según el reloj de aquí, y pasa por las mismas reglas: el mismo día y después del inicio.
 //
 // Sin `fin`, ahora. 🔴 TRAMO OLVIDADO (opción (a) del diseño, nada automático): si el tramo abierto
 // empezó OTRO día, parar a ciegas apuntaría las horas de la noche. Entonces se EXIGE la hora real
@@ -1522,17 +1526,21 @@ router.post('/:id/tramos/parar', async (req: any, res) => {
     const abierto = await prisma.parteTramo.findFirst({
       where: { merchantId: req.merchantId, parteId: parte.id, fin: null, inicio: { not: null } },
     });
-    if (!abierto) {
+    const tramoId = req.body?.tramoId;
+    if (tramoId !== undefined && !cabeEnColumnaInt(tramoId)) return res.status(400).json({ error: 'invalid_id' });
+    if (!abierto || (tramoId !== undefined && abierto.id !== tramoId)) {
       return res.status(409).json({ error: 'tramo_no_corriendo', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
     }
-    let fin = ahora;
+    const pulsado = req.body?.haceMs === undefined ? ahora : instanteDelParo(req.body.haceMs, ahora);
+    if (!pulsado) return res.status(400).json({ error: 'tramo_hora_invalida' });
+    let fin = pulsado;
     if (req.body?.fin !== undefined && req.body?.fin !== null && req.body?.fin !== '') {
       const p = leerPared(req.body.fin);
       if (!p) return res.status(400).json({ error: 'tramo_hora_invalida' });
       fin = instanteEnPared(p.dia, p.minutos, zona);
       // Un minuto de holgura por la diferencia entre el reloj del móvil y el del servidor.
       if (fin.getTime() > ahora.getTime() + 60_000) return res.status(400).json({ error: 'tramo_fin_en_el_futuro' });
-    } else if (abiertoDeOtroDia(abierto, zona, ahora)) {
+    } else if (abiertoDeOtroDia(abierto, zona, pulsado)) {
       return res.status(400).json({ error: 'tramo_pide_hora_de_fin', tiempo: await tiempoDelParte(req.merchantId, parte.id, zona) });
     }
     if (fin.getTime() <= (abierto.inicio as Date).getTime()) {
