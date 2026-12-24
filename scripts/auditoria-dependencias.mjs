@@ -21,6 +21,15 @@
 // vez: no es nuevo de este PR, y va a la deuda. Lo que lo saca a la luz es el resumen del push a
 // `main`, no el rojo de un PR ajeno.
 //
+// ── CONTRA QUÉ SE COMPARA (SCRUM-2022d) ─────────────────────────────────────────────────────
+// Nunca contra la punta de `main`: contra el main que este árbol YA lleva dentro. Comparar con la
+// punta acusa a una rama que no ha tocado nada en cuanto `main` arregla un aviso (dos rojos falsos,
+// el 23 y el 24-dic-2026: el PR se fusionó sobre un main y se comparó con otro más nuevo).
+//   · `--base fusion` → el primer padre del commit de fusión que GitHub prepara para el PR: el main
+//     exacto sobre el que se montó. Lo que queda es solo lo que pone el PR. El punto de bifurcación
+//     no vale aquí: el árbol ya trae lo que `main` metió después, y se le cargaría al PR.
+//   · `--base <ref>` → el punto común de HEAD y esa ref. Es lo que vale en local, sin fusión hecha.
+//
 // ── POR QUÉ `--package-lock-only` ───────────────────────────────────────────────────────────
 // Audita el lockfile sin instalar nada: no corre scripts de paquetes, no necesita
 // `node_modules` y tarda segundos. Mide lo que se DESPLEGARÍA (el lock), que es la pregunta.
@@ -35,7 +44,8 @@
 //      en la tanda obligatoria, sobre el historial entero.
 //
 // Uso:
-//   node scripts/auditoria-dependencias.mjs --base origin/main   # árbol actual contra main
+//   node scripts/auditoria-dependencias.mjs --base fusion         # en el CI de un PR
+//   node scripts/auditoria-dependencias.mjs --base <ref>          # en local, contra el punto común
 //   node scripts/auditoria-dependencias.mjs --autoprueba          # control positivo y ciego
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -113,16 +123,35 @@ export function npmAudit(dir) {
  * Audita el lockfile de un commit: copia package.json y package-lock.json a una carpeta temporal
  * FUERA del árbol (SCRUM-864: un temporal dentro del repo es un rojo intermitente), y la borra aquí mismo.
  */
-function auditarCommit(sha, raiz) {
+function auditarCommit(sha, raiz, auditar) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'auditoria-base-'));
   try {
     for (const f of ['package.json', 'package-lock.json']) {
       fs.writeFileSync(path.join(dir, f), execFileSync('git', ['show', `${sha}:${f}`], { cwd: raiz, maxBuffer: 64 << 20 }));
     }
-    return leerInforme(npmAudit(dir));
+    return leerInforme(auditar(dir));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/** El sha contra el que se compara (ver «CONTRA QUÉ SE COMPARA»). Si no se puede saber, lanza: es CIEGO, no verde. */
+export function shaDeLaBase(refBase, raiz) {
+  const git = (...a) => execFileSync('git', a, { cwd: raiz, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  if (refBase !== 'fusion') return git('merge-base', 'HEAD', refBase);
+  const padres = git('rev-list', '--parents', '-n', '1', 'HEAD').split(' ').slice(1);
+  if (padres.length !== 2) throw new Error(`HEAD no es una fusión a la vista (${padres.length} padres): el checkout necesita fetch-depth 2`);
+  return padres[0];
+}
+
+/** La auditoría entera: resuelve la base UNA vez, audita los dos lockfiles y da el veredicto. */
+export function examinar({ raiz, refBase, auditar = npmAudit }) {
+  let base, sha = null;
+  try {
+    sha = shaDeLaBase(refBase, raiz);
+    base = auditarCommit(sha, raiz, auditar);
+  } catch (e) { base = { ciego: true, motivo: `no pude leer el lockfile de ${refBase}: ${String(e.message).split('\n')[0]}` }; }
+  return veredicto(base, leerInforme(auditar(raiz)), sha ? `${refBase} = ${sha.slice(0, 12)}` : refBase);
 }
 
 const fila = (a) => `| ${a.severidad} | \`${a.paquete}\`${a.directa ? ' (directa)' : ''} | ${a.id} | ${a.titulo.replace(/\|/g, '\\|').slice(0, 120)} |`;
@@ -177,12 +206,12 @@ export function autoprueba() {
   const base = leerInforme(informe({ avisos: [A] }));
 
   // ✅ verde: la misma deuda no es culpa del PR
-  ok(veredicto(base, leerInforme(informe({ avisos: [A] })), 'main').codigo === 0, 'la misma deuda que main debería salir VERDE');
+  ok(veredicto(base, leerInforme(informe({ avisos: [A] })), 'la base').codigo === 0, 'la misma deuda que la base debería salir VERDE');
   // 🔴 control positivo: un aviso nuevo se ve
-  const r = veredicto(base, leerInforme(informe({ avisos: [A, B] })), 'main');
+  const r = veredicto(base, leerInforme(informe({ avisos: [A, B] })), 'la base');
   ok(r.codigo === 1 && r.md.includes('GHSA-DDDD-EEEE-FFFF') && r.md.includes('lodash'), 'un aviso NUEVO debería salir ROJO y nombrarse');
   // un aviso resuelto no pone rojo
-  ok(veredicto(base, leerInforme(informe({ avisos: [] })), 'main').codigo === 0, 'resolver un aviso debería salir VERDE');
+  ok(veredicto(base, leerInforme(informe({ avisos: [] })), 'la base').codigo === 0, 'resolver un aviso debería salir VERDE');
   // un `via` de texto (vulnerable por otra dependencia) no cuenta como aviso propio
   const conTexto = JSON.parse(informe({ avisos: [A] })); conTexto.vulnerabilities.express = { name: 'express', severity: 'high', isDirect: true, via: ['axios'] };
   ok(leerInforme(JSON.stringify(conTexto)).avisos.size === 1, 'un via de texto no es un aviso nuevo');
@@ -195,7 +224,7 @@ export function autoprueba() {
   ]) {
     const l = leerInforme(texto);
     ok(l.ciego === true, `«${nombre}» debería ser CIEGO`);
-    ok(veredicto(base, l, 'main').codigo === 2 && veredicto(l, base, 'main').codigo === 2, `«${nombre}» debería salir 2 (no pude mirar), en el árbol y en la base`);
+    ok(veredicto(base, l, 'la base').codigo === 2 && veredicto(l, base, 'la base').codigo === 2, `«${nombre}» debería salir 2 (no pude mirar), en el árbol y en la base`);
   }
   return fallos;
 }
@@ -212,18 +241,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const i = args.indexOf('--base');
   const refBase = i >= 0 ? args[i + 1] : null;
   if (!refBase) { console.error('uso: node scripts/auditoria-dependencias.mjs --base <ref> | --autoprueba'); process.exit(2); }
-  const raiz = process.cwd();
-  // La referencia se resuelve UNA vez a un sha congelado (SCRUM-753/723), y ese sha sale en el informe.
-  let base, sha = null;
-  try {
-    sha = execFileSync('git', ['rev-parse', '--verify', `${refBase}^{commit}`], { cwd: raiz, encoding: 'utf8' }).trim();
-    base = auditarCommit(sha, raiz);
-  } catch (e) { base = { ciego: true, motivo: `no pude leer el lockfile de ${refBase}: ${String(e.message).split('\n')[0]}` }; }
-  const arbol = leerInforme(npmAudit(raiz));
-  const { codigo, md } = veredicto(base, arbol, sha ? `${refBase} = ${sha.slice(0, 12)}` : refBase);
+  // La base se resuelve UNA vez a un sha congelado (SCRUM-753/723), y ese sha sale en el informe.
+  const { codigo, md } = examinar({ raiz: process.cwd(), refBase });
   const r = args.indexOf('--resumen');
   escribirResumen(md, r >= 0 ? args[r + 1] : null);
-  if (codigo === 1) console.log('::error title=Dependencia vulnerable nueva::Este cambio trae un aviso de seguridad que main no tiene (ver el resumen del job).');
+  if (codigo === 1) console.log('::error title=Dependencia vulnerable nueva::Este cambio trae un aviso de seguridad que su base no tiene (ver el resumen del job).');
   if (codigo === 2) console.log('::error title=Auditoría ciega::No se pudo auditar: esto NO es «sin vulnerabilidades».');
   process.exit(codigo);
 }

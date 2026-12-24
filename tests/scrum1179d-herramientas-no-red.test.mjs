@@ -1,6 +1,6 @@
 // tests/scrum1179d-herramientas-no-red.test.mjs — SCRUM-1179 (parte D)
 //
-// Seis comandos de la casa son HERRAMIENTAS MANUALES: nada los corre sobre el árbol para juzgarlo.
+// Los comandos de la lista HERRAMIENTAS son HERRAMIENTAS MANUALES: nada los corre sobre el árbol para juzgarlo.
 // Su cabecera lo dice («HERRAMIENTA MANUAL, NO RED»), porque citar como red algo que no corre es lo
 // que dejó los botones de cobro sin vigilar en SCRUM-1172. Este test mantiene esa cabecera CIERTA
 // en las dos direcciones:
@@ -22,6 +22,10 @@ const HERRAMIENTAS = [
   'cr:tecnica',
   'cr:limpiar',
   'topologia',
+  // SCRUM-1179e (24-dic-2026, c.24738): los tres del tramo C que no caben en un job informativo.
+  'censo:alcanzabilidad',
+  'censo:lista-fixture',
+  'censo:gateados',
 ];
 const SCRIPTS = JSON.parse(fs.readFileSync(path.join(RAIZ, 'package.json'), 'utf8')).scripts;
 
@@ -37,7 +41,7 @@ function laEjecuta(texto, nombre, fichero) {
   return new RegExp(`npm run ${esc(nombre)}(?![\\w:-])`).test(vivo) || (fichero !== null && vivo.includes(fichero));
 }
 
-test('SCRUM-1179-D · las seis herramientas existen y cada fichero lleva la marca en su cabecera', () => {
+test('SCRUM-1179-D · cada herramienta existe y su fichero lleva la marca en su cabecera', () => {
   for (const h of HERRAMIENTAS) {
     const f = ficheroDe(h);
     assert.ok(f && fs.existsSync(path.join(RAIZ, f)), `🔴 CIEGO: \`${h}\` no está en package.json o su fichero no existe.`);
@@ -72,3 +76,27 @@ test('SCRUM-1179-D · el detector ve una ejecución y no confunde un comentario 
   assert.equal(laEjecuta('      # npm run cr:censo lo contaba', 'cr:censo', 'scripts/censo-cr-en-disco.mjs'), false);
   assert.equal(laEjecuta('npm run censo:vias-de-cobro-extra', 'censo:vias-de-cobro', null), false);
 });
+
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    // SCRUM-1179e · la herramienta pierde su marca
+    fichero: 'scripts/censo-alcanzabilidad.mjs',
+    de: 'HERRAMIENTA MANUAL, NO RED',
+    a: 'HERRAMIENTA',
+    cae: 'SCRUM-1179-D · cada herramienta existe y su fichero lleva la marca en su cabecera',
+  },
+  {
+    // SCRUM-1179e · la herramienta pierde su marca
+    fichero: 'scripts/censo-lista-como-fixture.mjs',
+    de: 'HERRAMIENTA MANUAL, NO RED',
+    a: 'HERRAMIENTA',
+    cae: 'SCRUM-1179-D · cada herramienta existe y su fichero lleva la marca en su cabecera',
+  },
+  {
+    // SCRUM-1179e · la herramienta pierde su marca
+    fichero: 'scripts/censo-guards-gateados.mjs',
+    de: 'HERRAMIENTA MANUAL, NO RED',
+    a: 'HERRAMIENTA',
+    cae: 'SCRUM-1179-D · cada herramienta existe y su fichero lleva la marca en su cabecera',
+  },
+];

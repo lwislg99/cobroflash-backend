@@ -245,3 +245,114 @@ botón principal sigue como estaba.
 | El botón principal no la recuerda | la misma prueba, caso 4 |
 | En la lista de Trabajos | NO HECHO → al servirse la 2190j (S1) |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+## SCRUM-2190i — Una rectificada por el importe entero no se marca como cobrada
+
+**Medido contra:** `origin/main` = `6188c46754ad2059cd17badd708dd945c1ebab68` · 2026-12-24T06:44:35Z (hora de GitHub).
+
+A9: sin fallo que generalice — es la misma regla de 2190c y 2190d en las dos puertas que faltaban.
+
+Mutaciones: catálogo → `tests/scrum2190i-rectificada-no-se-marca-cobrada.test.mjs`
+
+**Medido en un Postgres desechable** con `docs/master/evidencias/SCRUM-2190/marcar-cobrada-anulada-y-rectificada.mjs`:
+un trabajo de 121 €, su factura y su cobro pendientes.
+
+| puerta | factura | antes | ahora |
+|---|---|---|---|
+| `PUT /admin/invoices/:id/status` | anulada | 409 `unpay_not_allowed`; nada cambia | igual |
+| `PUT /admin/invoices/:id/status` | rectificada por el total | 200: factura y cobro pasan a `paid` y se apunta un cobro de 121 € | 409 `invoice_rectified`; nada cambia |
+| `POST /admin/invoices/bulk-paid` | anulada | se salta (`updated: 0`) | igual |
+| `POST /admin/invoices/bulk-paid` | rectificada por el total | se marca, con su cobro y su apunte | se salta (`updated: 0`) |
+| las dos | rectificada en parte, o sin rectificar | se cobra | igual |
+
+La regla es `rectificadasSinCobrar`, sin copia. El `message` del 409 es el literal firmado de 2190d (c.24771), ahora en
+una constante. Decisión del orquestador, por delegación: se comporta igual que la anulada, en las dos puertas.
+
+Un pago que YA entró se sigue registrando por sus puertas (`confirm-bizum` y los webhooks), que no pasan por aquí.
+
+**Visto de paso, sin tocar:** `bulk-paid` no recalcula lo cobrado del trabajo. En el control, la factura y el cobro quedan
+`paid` y el trabajo sigue en 0 € cobrados; de una en una sí sube a 121 €.
+
+**No hecho:** los botones de la pantalla son de la S2 (2190h). No se ha visto en yaqu.app.
+
+## SCRUM-2190j · S1 · la lista de Trabajos y la ficha de la factura dicen `rectificadaPorElTotal`
+
+**Medido contra:** `origin/main` = `09c4b48c0d10a02a88a134f3f564f28f2e892329` · 2026-12-24T07:07:29Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el campo de SCRUM-2190f llevado a las otras dos pantallas.
+
+Mutaciones: catálogo → `tests/scrum2190j-la-lista-y-la-factura-lo-dicen.test.mjs`
+
+**Qué pasaba.** Solo la ficha del trabajo sabía que una factura está rectificada por el importe entero. La lista de Trabajos
+y la ficha de la factura no lo sabían, y podían ofrecer cobrar lo que ya no se debe.
+
+**Qué cambia.** `GET /admin/jobs` lo manda en cada `invoices[]`, y también lo que contestan crear y editar un trabajo;
+`GET /admin/invoices/:id` lo manda en la raíz. Es la regla de `rectificadasSinCobrar`, no otra copia. Solo lectura.
+
+**Cuántas consultas.** La lista hace UNA para todos los trabajos. La ficha del trabajo sigue haciendo una, y ninguna si todo
+está cobrado: el serializador y el detalle comparten la lectura de la petición (`rectificadasDelTrabajo`). La ficha de la
+factura hace una, y ninguna si está cobrada. Al operario `invoices` le sigue llegando vacío.
+
+| aceptación | dónde se ve |
+|---|---|
+| La lista lo dice, sin consulta por fila | `tests/scrum2190j-la-lista-y-la-factura-lo-dicen.test.mjs`, casos 1, 2 y 3 |
+| La ficha de la factura lo dice | la misma prueba, caso 4 |
+| Lo que hace la pantalla con el campo | NO HECHO → S2 (SCRUM-2190h) |
+
+## SCRUM-2190l — Marcar cobradas por lote recalcula lo cobrado del trabajo
+
+**Medido contra:** `origin/main` = `9f6fcdcb9f81f4ab6b3b194d7ed93dfd4b1c151e` · 2026-12-24T07:23:18Z (hora de GitHub).
+
+A9: sin fallo que generalice — son dos puertas para lo mismo y a una le faltaba el último paso; ahora las dos usan la misma función.
+
+Mutaciones: catálogo → `tests/scrum2190l-lote-recalcula-el-trabajo.test.mjs`
+
+**Medido en un Postgres desechable** con `docs/master/evidencias/SCRUM-2190/marcar-cobrada-anulada-y-rectificada.mjs`:
+
+| puerta | «Cobrado» del trabajo, antes | ahora |
+|---|---|---|
+| `PUT /admin/invoices/:id/status`, factura de 121 € | 121 € | igual |
+| `POST /admin/invoices/bulk-paid`, factura de 121 € | 0 € | 121 € |
+| `POST /admin/invoices/bulk-paid`, con una R1 de −40 € | sin medir | 81 €, lo mismo que de una en una |
+| las dos, anulada o rectificada por el total | 0 € | igual |
+
+En `job.service.ts` se separa «a qué trabajos toca esta factura» de «recalcular». Las funciones que ya existían conservan
+su firma, y `recalcJobCobradoForInvoices` junta los trabajos del lote y recalcula cada uno UNA vez. Si una factura no se
+puede atar a su trabajo, o un trabajo falla, los demás siguen y las facturas quedan cobradas.
+
+**Cuatro mutaciones reancladas** (3 en `scrum2016-cobrado-del-trabajo`, 1 en `scrum2016c-cobrado-de-albaran`): su texto
+apuntaba a líneas que este cambio movió. Visto bueno del orquestador antes de tocarlas. Cada una apaga lo mismo que antes,
+no cambia ninguna aserción ni cifra, y las 19 de los dos ficheros mueren en el fichero real.
+
+**Los trabajos ya guardados con la cifra mal no se tocan** (decisión del orquestador): cada uno se corrige con el siguiente
+cobro. Si hiciera falta, está `scripts/recalcular-cobrado-2016.mjs`: corre dentro de Railway, en seco por defecto, y
+excluye la 47. Hoy su población no incluye las facturas de presupuesto, que son las del lote: habría que ampliarla.
+
+**No hecho:** no se ha visto en yaqu.app.
+## SCRUM-2190m · S2 · la ficha de la factura no reclama una rectificada por el total
+
+**Medido contra:** `origin/main` = `72a703e392a56c0cf7b0a3d847d23691db762ee2` · 2026-12-24T08:03:23Z (hora de GitHub).
+
+**Skill UI:** cargada
+
+A9: sin fallo que generalice — es el criterio de SCRUM-2190g llevado a la ficha de la factura.
+
+Mutaciones: catálogo → `tests/scrum2190m-la-ficha-no-reclama-la-rectificada.test.mjs`
+
+**Qué pasaba.** Con `rectificadaPorElTotal` en la respuesta (2190j), la ficha de la factura seguía ofreciendo «Enviar
+recordatorio de pago», «Enviar por WhatsApp» y «Marcar como cobrada». El servidor rechaza las tres.
+
+**Qué cambia** (criterio: c.24806). Esas tres no se ofrecen. Se quedan «Cancelar cobro» y «Cobrar por Bizum». Lo decide
+`destinoDeAccionFactura` (`invoiceAccion.js`); la tabla de acciones no cambia, ni ningún texto.
+
+- **Sin teléfono** el WhatsApp no pasa por la tabla: va dentro del aviso «no tiene teléfono». Ese aviso tampoco sale.
+- **Sin Bizum** no queda botón principal: «Descargar PDF» y el «⋯», igual que en una anulada.
+
+| aceptación | dónde se ve |
+|---|---|
+| Rectificada por el total, pendiente o vencida: ninguna de las tres, y «Cancelar cobro» sigue | caso ① |
+| Normal y rectificada EN PARTE: lo de siempre | caso ② |
+| Con Bizum encendido se puede apuntar el que entró | caso ③ |
+| Sin teléfono, con correo o sin él | caso ④ |
+
+**No hecho:** «Enviar por correo» y «Anular factura…» se siguen ofreciendo en la rectificada por el total: el encargo no los
+nombra. Sin fotos y sin ver en yaqu.app.

@@ -19,6 +19,7 @@
 // No se guarda en disco: se genera en cada petición (un parte firmado no cambia, y así no hay copia vieja
 // que servir si el disco efímero de Railway se vacía).
 import PDFDocument from 'pdfkit';
+import { exigirImagenLegible, firmaLegible } from '../../../core/imagenes/imagenLegible'; // SCRUM-2196
 import { loadLogoBuffer } from '../../invoicing/infra/pdf/pdf.service';
 import { formatNumeroEs } from '../../../core/utils/utils';
 import { ALBARAN_ROTULOS } from '../domain/albaranFirmante';
@@ -213,7 +214,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
   // ── Cabecera: logo a la izquierda, título a la derecha (patrón del albarán) ──────────────────
   const hY = doc.y;
   if (logoBuf) {
-    try { doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido: sale sin él */ }
+    try { exigirImagenLegible(logoBuf); doc.image(logoBuf, M, hY, { height: 40, fit: [110, 40] }); } catch { /* logo inválido: sale sin él */ }
   }
   doc.fontSize(16).font('Helvetica-Bold').fillColor(INK).text(R.titulo, M, hY, { width: W, align: 'right' });
   doc.fontSize(11).font('Helvetica').fillColor(MUTED)
@@ -316,6 +317,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
       const x = M + col * (lado + hueco);
       let puesta = false;
       try {
+        exigirImagenLegible(f.data as any); // SCRUM-2196
         doc.image(Buffer.from(f.data as any), x, yFila, { fit: [lado, lado], align: 'center', valign: 'center' });
         puesta = true;
       } catch { /* formato que pdfkit no lee */ }
@@ -379,6 +381,7 @@ export async function generatePartePdf(p: PartePdfParams): Promise<Buffer> {
       if (!pintar) y += ALTO_TRAZO + 4;
       else {
         try {
+          if (!firmaLegible(f.trazo)) throw new Error('imagen_ilegible'); // SCRUM-2196
           doc.image(Buffer.from(f.trazo.replace(/^data:image\/\w+;base64,/, ''), 'base64'), x, y, { fit: [Math.min(200, colFirma), ALTO_TRAZO] });
           y += ALTO_TRAZO + 4;
         } catch { /* trazo corrupto: la celda sale sin imagen */ }
