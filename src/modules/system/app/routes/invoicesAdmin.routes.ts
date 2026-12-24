@@ -15,6 +15,7 @@ import {
 import { recordAudit, requestIp, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../audit.service'; // A11.1 (S2) · SCRUM-207
 import { requireRole } from '../../../../core/http/authMiddleware'; // A21.3 (S1)
 import { UnpayNotAllowedError, puedeCobrarPorPasarela } from '../../invoiceAdmin';
+import { rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { esFilaQueNoCasa } from '../../../billing/domain/estadoDelCobro'; // SCRUM-1303
 import {
   listInvoicesAdmin,
@@ -892,6 +893,8 @@ router.post('/:id/send-reminder', requireRole('admin'), async (req, res) => {
     if (invoice.status === 'paid') return res.status(409).json({ ok: false, error: 'invoice_already_paid' });
     // SCRUM-2190: una anulada no se debe; pedir su pago por WhatsApp es pedir un dinero que no toca.
     if (!puedeCobrarPorPasarela(invoice)) return res.status(409).json({ ok: false, error: 'invoice_annulled' });
+    // SCRUM-2190c: rectificada por el importe entero, tampoco se debe.
+    if ((await rectificadasSinCobrar([req.merchantId], id)).length) return res.status(409).json({ ok: false, error: 'invoice_rectified' });
 
     const phone = canalDeWhatsApp(invoice.customer);
     if (!phone) return res.status(400).json({ ok: false, error: 'customer_missing_phone' });

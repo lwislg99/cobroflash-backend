@@ -1,6 +1,7 @@
 // src/modules/reports/app/routes/reports.routes.ts
 import { Router } from 'express';
 import { prisma } from '../../../../core/db/prisma';
+import { originalesRectificadas } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { desglosarPorEmpleado } from '../../domain/desgloseEmpleado'; // SCRUM-228
 import { filasDelInforme } from '../../domain/cobrosPorCubo'; // SCRUM-488 / SCRUM-491
 import { leerLibroRegistro } from '../../../invoicing/domain/libroRegistro.repo'; // SCRUM-389: un solo agregador
@@ -218,7 +219,7 @@ router.get('/x2', async (req, res) => {
 
     // Pendiente por antigüedad (foto de HOY, no del año)
     const pending = await prisma.invoice.findMany({
-      where: { merchantId, status: 'pending' },
+      where: { merchantId, status: 'pending', id: { notIn: await originalesRectificadas([merchantId]) } },
       select: { total: true, createdAt: true },
     });
     const buckets = [
