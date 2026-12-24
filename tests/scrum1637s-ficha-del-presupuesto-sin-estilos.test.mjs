@@ -41,7 +41,7 @@ const REGLAS = [
   ['.pfic-total', 'font-size:16px;color:var(--ink);font-weight:700;margin-top:2px'],
   ['.pfic-total-importe', 'font-size:18px'],
   ['.pfic-nota', 'margin:0;color:var(--muted);font-size:13px'],
-  ['.detail-section-title.pfic-notas-titulo', 'margin:0'],
+  ['.pfic-notas-cab > .detail-section-title', 'margin:0'],
   ['.pfic-notas-privadas', 'font-size:11px;color:var(--muted);background:var(--neutral-100);padding:2px 8px;border-radius:999px'],
   ['.pfic-ingresos', 'color:var(--ink)'],
   ['.pfic-gastos', 'color:var(--red-600)'],

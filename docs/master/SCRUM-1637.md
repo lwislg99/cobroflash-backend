@@ -434,3 +434,5 @@ lleva ahora `.sig-row img`. «Aún sin decisión registrada.» no se ha visto pi
 `scrum1773`: 37 → 1, y `on*=` 1 → 0. En `public/dashboard/js` solo queda el ancho de la barra de cobrado (`api.js`), que es el dato.
 
 Mutaciones: catálogo → tests/scrum1637s-ficha-del-presupuesto-sin-estilos.test.mjs
+
+El título «Notas internas» no lleva clase nueva: `scrum427` lo lee por su etiqueta exacta. Su margen lo pone la cabecera que lo envuelve.

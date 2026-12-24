@@ -1615,9 +1615,10 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   page.appendChild(notesSec);
 
   const notesHeader = document.createElement('div');
+  notesHeader.className = 'pfic-notas-cab';
   notesHeader.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px';
   notesHeader.innerHTML =
-    '<h3 class="detail-section-title pfic-notas-titulo">Notas internas</h3>' +
+    '<h3 class="detail-section-title">Notas internas</h3>' +
     '<span class="pfic-notas-privadas">Solo tú las ves</span>';
   notesSec.appendChild(notesHeader);
 
