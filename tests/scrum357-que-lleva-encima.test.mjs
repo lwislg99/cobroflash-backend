@@ -183,6 +183,7 @@ test('SCRUM-357 · 🔴 el segundo es TRANQUILO y el tercero SUENA A AVERÍA', (
 test('SCRUM-357 · 🔴 SUELO: sin red, «no supe mirar» — y NO «no había nada»', async () => {
   const b = montar(aceptaYNoEntrega());
   b.ctx.PLAZO_RED_MS = 5; // el plazo de SCRUM-451 corta y `apiRequest` rechaza
+  b.ctx.navigator.onLine = false; // SCRUM-2188 · sin red DE VERDAD: con red, el aviso es otro (scrum2188)
 
   const r = await b.ctx.precargarAlbaranes();
   assert.equal(r.estado, b.ctx.NO_SE_PUDO, `🔴 el escenario NO OCURRIÓ (${JSON.stringify(r)}).`);
@@ -295,7 +296,8 @@ test('SCRUM-357 · 🔴 sin precargador NO se calla: eso también es «no supe m
   // La página donde el precargador no llegó a cargar. Antes esto devolvía `null` en silencio y
   // `precargaUltimoResultado` se quedaba sin valor PARA SIEMPRE — el único caso en que «la medida
   // aún no ha llegado» dejaba de ser un hueco y pasaba a ser mudez permanente.
-  delete b.ctx.window.precargarAlbaranes;
+  // SCRUM-2188 · `= undefined` y no `delete`: borrarla desde fuera del vm no la quita, y se medía la petición fallida.
+  b.ctx.window.precargarAlbaranes = undefined;
   const caja = b.mk('div');
   caja.id = 'home-precarga';
 

@@ -632,7 +632,10 @@ const NO_SE_PUDO = 'NO_SE_PUDO';
  * esta escritura no confirmó) **no se colapsan**: el primero no se arregla reintentando y el
  * segundo sí.
  *
- * @returns {Promise<{estado: string, n: number, motivo?: string}>}
+ * SCRUM-2188 · `falla: 'servidor'` acompaña a `NO_SE_PUDO` solo cuando quien ha fallado es YaQu. Sin red, y cuando lo
+ * que falla es guardar en el móvil, no va: el aviso de esos dos casos es otro.
+ *
+ * @returns {Promise<{estado: string, n: number, motivo?: string, falla?: 'servidor'}>}
  */
 async function precargarAlbaranes() {
   let paquete;
@@ -640,13 +643,15 @@ async function precargarAlbaranes() {
     paquete = await apiRequest('/admin/precarga');
   } catch (e) {
     // Sin red no se puede precargar, y eso NO es «no había nada»: es que no se supo mirar.
-    return { estado: NO_SE_PUDO, n: 0, motivo: (e && e.message) || 'no se pudo pedir el paquete' };
+    const deYaqu = typeof window.fallaDeYaqu === 'function' && window.fallaDeYaqu(e);
+    const motivo = (e && e.message) || 'no se pudo pedir el paquete';
+    return deYaqu ? { estado: NO_SE_PUDO, n: 0, falla: 'servidor', motivo } : { estado: NO_SE_PUDO, n: 0, motivo };
   }
 
   // El productor ya distingue «no se pudo» de «no había nada» (SCRUM-458). No se reinterpreta aquí:
   // colapsarlo en el cliente destruiría la distinción que el servidor se molestó en hacer.
   if (!paquete || paquete.estado !== 'LISTA') {
-    return { estado: NO_SE_PUDO, n: 0, motivo: (paquete && paquete.motivo) || 'el servidor no pudo construir el paquete' };
+    return { estado: NO_SE_PUDO, n: 0, falla: 'servidor', motivo: (paquete && paquete.motivo) || 'el servidor no pudo construir el paquete' };
   }
 
   const albaranes = Array.isArray(paquete.albaranes) ? paquete.albaranes : [];
