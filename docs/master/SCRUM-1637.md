@@ -254,3 +254,35 @@ los tres ficheros, a 0 en todos los estados. Control: cambiando cuatro valores d
 antes. La tabla se apila y la celda no tiene ancho propio.
 
 Mutaciones: catálogo → tests/scrum1637j-esqueletos-proveedores-recibidas-sin-estilos.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637k · en el móvil, Clientes y Proveedores enseñan líneas grises mientras cargan
+
+**Medido contra:** `origin/main` = `984a2527c76ecfdf22410645df7a4fe86e706edd` · 2026-12-24T15:11:50Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637k-carga-visible-en-movil.test.mjs`
+
+Lo que quedó «visto y no tocado» en la 1637j. La celda apilada ocupa ahora el renglón entero y cada tarjeta de carga lleva tres líneas grises,
+con el esqueleto y los anchos que ya había. Solo cambia `styles.css`, dentro de la regla de hasta 640 px.
+
+Medido con `banco-local-sin-estilos.mjs`, los 11 estados de carga a 390, 768 y 1280: cambian dos de 33, Clientes y Proveedores a 390.
+Los otros 31, 0 píxeles y 0 estilos distintos. La tarjeta de carga de Proveedores pasa de 38 a 82 px; la real de la muestra mide 152.
+
+Mutaciones: catálogo → tests/scrum1637k-carga-visible-en-movil.test.mjs
+
+## 24-dic-2026 · S2 · SCRUM-1637l (1 de 3) · Informes: rentabilidad, IVA y resumen del trimestre sin estilos en línea
+
+**Medido contra:** `origin/main` = `2deb0a93227f2a80921f5e2bf5691ba2d99e4807` · 2026-12-24T15:26:50Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1637l-informes-sin-estilos-en-linea.test.mjs`
+
+45 de los 161 `style="…"` de `reportsView.js` pasan a clases `.inf-*` de `styles.css`, con los mismos valores. No cambia nada en pantalla.
+El color que se decide con el dato (cifras grandes, beneficio y margen) lo pone `ponColores`, que la política deja. Se queda en línea la
+celda del tipo de IVA: su texto exacto es un ancla de `scrum1636b`.
+
+Medido con `banco-local-sin-estilos.mjs`, que ahora monta Informes entero, con el borrador del 111 y el 115: 7 estados a 390, 768 y 1280
+(`medida-1637l-390-768-1280.json`), 21 pasadas, 0 píxeles y 0 estilos distintos, 0 ciegas. Control sembrado con tres cambios
+(`control-1637l-sembrado-1280.json`): 5 de 7 dan diferencias.
+
+`scrum1773`: 396 → 351. Faltan dos entregas: «Cómo te pagan», WhatsApp y plataforma; embudo, servicios y empleados.
+
+Mutaciones: catálogo → tests/scrum1637l-informes-sin-estilos-en-linea.test.mjs
