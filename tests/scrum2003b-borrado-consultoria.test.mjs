@@ -59,7 +59,7 @@ test('SCRUM-2003b · la política de privacidad lleva la viñeta FIRMADA, litera
   assert.ok(ini >= 0 && fin > ini, '🔴 no encuentro la §2 de la política: lo de abajo no mediría nada');
   assert.match(html.slice(ini, fin), /<li\b[^>]*>\s*<strong\b[^>]*>Solicitudes de consultoría:<\/strong>/,
     'va como viñeta de la §2, en negrita como sus hermanas');
-  assert.match(html, /Última actualización: 10 de diciembre de 2026/, 'y la fecha de la última actualización se mueve con él');
+  assert.match(html, /Última actualización: 24 de diciembre de 2026/, 'y la fecha de la última actualización se mueve con él');
 });
 
 test('SCRUM-2003b · CONTRA POSTGRES: cae lo de más de 12 meses y se queda lo demás', { skip: !ENABLED && 'sin QA_DB_TEST=1 ni LIBRO_PG_URL · npm run test:staging:gated' }, async () => {
