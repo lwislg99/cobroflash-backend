@@ -98,11 +98,10 @@ test('SCRUM-2141 · ① control · sin albarán decide como siempre, y facturado
 
 // ── ② LO QUE SALE POR EL CABLE ───────────────────────────────────────────────────────────────────────
 // SCRUM-2143 · «Partes por valorar» ya no enseña el parte que está en un albarán (decisión del orquestador en su ticket).
-// La última cifra son las lecturas de albaranes de la petición: fijas, sean cuantos sean los partes. Ésa hace dos, la
-// que marca cada parte (SCRUM-2141) y la que lo quita de la lista (SCRUM-2143).
+// La última cifra son las lecturas de albaranes de la petición: UNA, sean cuantos sean los partes (SCRUM-2145).
 const LISTAS = [
   ['/', 'partes', [[12, false], [13, true], [14, true]], 1],
-  ['/oficina/pendientes', 'pendientes', [[13, true], [14, true]], 2],
+  ['/oficina/pendientes', 'pendientes', [[13, true], [14, true]], 1],
 ];
 
 test('SCRUM-2141 · ② 🔴 el parte, su vista de oficina y la lista lo dicen cerrado por `en_albaran`; «Partes por valorar» no lo enseña', async () => {

@@ -63,6 +63,7 @@ import { siguienteNumeroParte } from '../../domain/parteNumero';
 import { empezarTrabajoAlAbrirParte } from '../../domain/job.service'; // SCRUM-1900 (obra B)
 import { recordAudit } from '../../../system/audit.service'; // SCRUM-2046
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1093
+import { zonaAlPintar } from '../../../../core/zonaAlPintar'; // SCRUM-2187
 import { vistaDeTramos, leerHora, leerMinutos, leerPared, instanteEnPared, abiertoDeOtroDia } from '../../domain/parteTramos'; // SCRUM-1939
 import { AVISOS_DEL_DICTADO } from '../../domain/parteDictado';
 import { leerQueHayQueHacerPropio, puntosDelParte } from '../../domain/parteQueHayQueHacer'; // SCRUM-1940
@@ -408,11 +409,11 @@ router.get('/', async (req: any, res) => {
 // que abrir los partes uno a uno para descubrir cuál está firmado y sin precios.
 router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) => {
   try {
-    const partes = await conSuAlbaran(req, await prisma.parteTrabajo.findMany({
+    const partes = await prisma.parteTrabajo.findMany({
       where: { merchantId: req.merchantId, estado: 'firmado' },
       orderBy: [{ firmadoAt: 'desc' }, { id: 'desc' }],
       take: 200,
-    }));
+    });
     // SCRUM-1691 · la fila trae el cliente, como al abrir el parte (`findParte`): sin esto llegaba `null`
     // y la pantalla pintaba «—».
     const nombres = await nombresDeClientes(req.merchantId, partes.map((p) => p.customerId));
@@ -422,6 +423,8 @@ router.get('/oficina/pendientes', requireRole('admin'), async (req: any, res) =>
     }));
     // SCRUM-2143 · el que ya está en un albarán no está pendiente: su precio se pone allí (SCRUM-1695). Sin red a
     // propósito: si los albaranes no se pueden leer, la lista falla entera y la pantalla lo dice.
+    // SCRUM-2145 · es la ÚNICA lectura: la de `conSuAlbaran` sobraba (y se traga el error). Los que quedan no
+    // están en ningún albarán, así que el candado de sus precios es el mismo sin la marca.
     const sinPrecios = vistos.filter((p) => p.sinValorar);
     const enAlbaran = await partesEnAlbaran(prisma, req.merchantId, sinPrecios.map((p) => p.id));
     const pendientes = sinPrecios.filter((p) => !enAlbaran.has(p.id));
@@ -670,14 +673,14 @@ router.get('/:id', async (req: any, res) => {
     // sirven el listado y las escrituras (un data-URI por firma engordaría cada fila de la lista).
     // ⚠️ Sin la zona del negocio NO se adivina una (la hora saldría corrida): `firmas: null` («no pude
     // mirar»), y la ficha pinta lo de siempre, «Firmado por…». El parte se abre igual, como con los tramos.
-    const firmas = await zonaDe(req.merchantId)
+    const firmas = await zonaDePintarDe(req.merchantId)
       .then((zona) => firmasParaVer(found.parte, zona))
       .catch((e: any) => {
         console.error('[GET /admin/partes/:id] firmas:', e?.message || e);
         return null;
       });
     // SCRUM-1688 · a quién se le mandaría la copia, y si ya salió. Si no se puede leer, `null`: sin botón.
-    const envioWhatsApp = await zonaDe(req.merchantId)
+    const envioWhatsApp = await zonaDePintarDe(req.merchantId)
       .then((zona) => envioDelParteParaVer(req.merchantId, found.parte, zona))
       .catch((e: any) => {
         console.error('[GET /admin/partes/:id] envío:', e?.message || e);
@@ -698,9 +701,9 @@ router.get('/:id', async (req: any, res) => {
 async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfParams> {
   const merchant = await prisma.merchant.findUnique({
     where: { id: merchantId },
-    select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true },
+    select: { name: true, legalName: true, taxId: true, address: true, whatsappPhone: true, logoUrl: true, timezone: true, country: true },
   });
-  const zona = zonaDelMerchant(merchant);
+  const zona = zonaAlPintar(merchant);
   const cliente = parte.customerId === null || parte.customerId === undefined
     ? null
     : await prisma.customer.findFirst({ where: { id: parte.customerId, merchantId }, select: { taxId: true } });
@@ -712,7 +715,8 @@ async function datosDelPdf(merchantId: number, parte: any): Promise<PartePdfPara
   });
   let tiempo = null;
   try {
-    tiempo = await tiempoDelParte(merchantId, parte.id, zona);
+    // SCRUM-2187 · los tramos, con la zona con la que se GUARDARON (`zonaDe`), no con la de pintar.
+    tiempo = await tiempoDelParte(merchantId, parte.id, zonaDelMerchant(merchant));
   } catch (e: any) {
     console.error('[PDF del parte] tramos:', e?.message || e);
   }
@@ -1367,9 +1371,16 @@ router.delete('/:id/fotos/:fotoId', async (req: any, res) => {
 // Las respuestas llevan CÓDIGOS, no frases: los textos que ve el técnico están firmados y viven en
 // la pantalla (SCRUM-1656 c.23182). Cada respuesta trae la vista entera (`tiempo`), para repintar.
 
+// ⚠️ SCRUM-2187 · `zonaDe` es la de los TRAMOS, y se queda como está: con ella se GUARDA lo escrito a mano
+// («09:00») y con ella se vuelve a pintar. Cambiar sólo una de las dos lo sacaría corrido una o dos horas.
 async function zonaDe(merchantId: number): Promise<string> {
   const m = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true } });
   return zonaDelMerchant(m);
+}
+
+/** SCRUM-2187 · la zona de lo que sólo se PINTA (firmas y envío): sin zona guardada, España es Madrid. */
+async function zonaDePintarDe(merchantId: number): Promise<string> {
+  return zonaAlPintar(await prisma.merchant.findUnique({ where: { id: merchantId }, select: { timezone: true, country: true } }));
 }
 
 /** Los tramos del parte, ya en la zona del merchant. Tenencia: merchant Y parte. */
