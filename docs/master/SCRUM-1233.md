@@ -480,3 +480,35 @@ Fuera a propósito: `cuerpoDelDocumentoSuelto.js` tiene un segundo helper con la
 | «Reenviar por WhatsApp» no enseña el código del servidor (500 y sin red) | caso 3 del test |
 | con motivo del servidor, se enseña como hoy | los tres casos del test, su último tramo |
 | visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |
+
+# APÉNDICE — SCRUM-1233m · `mensajeDelServidor` deja de ser un segundo helper
+
+**Puesto:** sesión en la nube, de prueba · **Rama:** `claude/gracious-pascal-nh9vy3` · 23-dic-2026
+**Skill UI:** cargada
+**Medido contra:** `origin/main` = `449f9e52d38f0e39b0e2609447b812d807a09c42` · 2026-12-23T21:43:45Z (cabecera `Date:` de `gh api -i zen`, que en la nube responde 403)
+A9: comprobación → `tests/scrum1233m-documento-suelto-al-helper.test.mjs`
+Mutaciones: catálogo → `tests/scrum1233m-documento-suelto-al-helper.test.mjs`
+
+Es el segundo helper que 1233l dejó fuera a propósito. `mensajeDelServidor`
+(`public/dashboard/js/cuerpoDelDocumentoSuelto.js`) repetía a mano la regla de `mensajeParaPersona`; ahora la llama con
+respaldo `''`. El respaldo sigue escrito en la pantalla (`rotulosDelDocumento.errorAlEmitir()` en `quotesView.js`, que
+no se toca), a la vista del censo de SCRUM-601. Ningún texto cambia, ni el cuerpo que viaja al emitir.
+
+- El helper se busca al LLAMAR, no al cargar: varias pruebas ejecutan el fichero solo, sin `api.js`, y sigue cargando.
+  Llamar a `mensajeDelServidor` sin `api.js` lanza; no devuelve `''`, que escondería la frase del servidor.
+- Diferencia de comportamiento, y es la que pone en rojo la prueba antes del arreglo: un error marcado con
+  `errorParaPersona` (SCRUM-1233d) ahora se enseña. Hoy sólo los lanza `expensesView.js`, leído en el código: al emitir
+  no llega ninguno.
+
+| aceptación | dónde se ve |
+|---|---|
+| decide `mensajeParaPersona`, no una copia | caso 1 del test |
+| sin frase para la persona, cadena vacía | caso 2 del test |
+| el fichero se carga solo desde Node | caso 3 del test |
+| la pantalla enseña la frase del servidor o su respaldo | caso 4 del test |
+| visto en yaqu.app | NO HECHO: la rama no se despliega |
+
+**La tanda, en la nube:** con Node 24 (el del CI) y la historia de git completa quedan 3 rojos, dos de
+`tests/scrum1331-sin-red-se-dice.test.mjs` y uno de `tests/scrum876f-el-seco-se-decide-al-enviar.test.mjs`; los tres
+caen igual en `449f9e52` sin este cambio. Los gateados por base de datos se saltan. Con lo que trae la nube de serie
+(Node 22 y clon superficial) la primera pasada dio 83 rojos y 52 cancelados.
