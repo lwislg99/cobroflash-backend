@@ -30,3 +30,10 @@ si quien llega se va y vuelve otro día escribiendo la dirección, no se le atri
 | el alta manda `source: presupuesto` y sigue ignorando un valor cualquiera | el mismo test, ejecutando el guion servido |
 
 **No hecho:** no se ha visto en yaqu.app ni se ha hecho un alta de punta a punta. Las capturas las mira el fundador antes de que suba.
+
+**El sí de Luis para subirlo**, vistas las dos capturas (para firmar y ya aceptado, a 390): «sube el hecho con YaQu»,
+2026-12-24T03:05:36Z, transcripción `ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid
+`74e8284c-ecf8-4d2d-a20c-ff8a2031ea18`, origen humano.
+
+**Al subirlo (S4):** sobre `origin/main` = `383028ec262e5a3cf84cdc84f67c284540b1fe92`. Desde la primera medida, `main` no ha tocado los tres ficheros de
+`src/` de este cambio, así que se ve lo mismo que en las capturas.
