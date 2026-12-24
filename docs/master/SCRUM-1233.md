@@ -609,3 +609,34 @@ emitir: pendiente de una frase de Luis.
 | Un fallo sin frase no enseña el código | `tests/scrum1233p-ficha-sin-codigo-del-servidor.test.mjs`, primer caso |
 | La frase del servidor se sigue leyendo | la misma prueba, segundo caso |
 | Visto en yaqu.app | NO HECHO → S3, al servirse |
+
+## SCRUM-1233q · S2 · si falla aceptar o rechazar, el aviso se ve
+
+**Medido contra:** `origin/main` = `5d961faea3dc062d712c11bca036562fc12b9f70` · 2026-12-24T05:38:14Z (hora de GitHub).
+
+A9: sin fallo que generalice — el aviso ya salía fuera de la pantalla antes de 1233p; lo vio S3 (c.24752 y c.24763).
+
+Mutaciones: catálogo → `tests/scrum1233q-fallo-de-la-decision-a-la-vista.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** En `public/dashboard/js/quotesDetailView.js`, el fallo de «Confirmar aceptación» y «Confirmar rechazo» se
+pinta arriba de la ficha y los botones están abajo. Quien pulsaba no veía nada.
+
+**Qué cambia.** Al fallar, la pantalla va al aviso. También al rechazar sin motivo, que tenía el mismo defecto en el mismo
+panel. Ni un texto nuevo, y las peticiones son las mismas. Si la decisión sale bien, la pantalla no se mueve.
+
+**Medido en navegador**, con el servidor simulado contestando 500 (borde superior del aviso, en px; negativo = por encima de
+la pantalla). El botón pulsado estaba centrado, por eso las cifras no son las de S3:
+
+| caso | 390 antes | 390 después | 1280 antes | 1280 después |
+|---|---|---|---|---|
+| aceptar | -452 | 72, se ve | -229 | 72, se ve |
+| rechazar | -466 | 72, se ve | -243 | 72, se ve |
+| rechazar sin motivo | -466 | 72, se ve | -243 | 72, se ve |
+
+| aceptación | dónde se ve |
+|---|---|
+| Al fallar, el aviso se ve | `tests/scrum1233q-fallo-de-la-decision-a-la-vista.test.mjs`, y la tabla de arriba |
+| Si sale bien, no se mueve | la misma prueba, el control |
+| Visto en yaqu.app | NO HECHO → S3, al servirse |

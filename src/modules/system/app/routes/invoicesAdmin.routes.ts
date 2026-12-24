@@ -16,6 +16,7 @@ import { recordAudit, requestIp, actorDeRequest, sobreFiscal, flagsFiscalesDe } 
 import { requireRole } from '../../../../core/http/authMiddleware'; // A21.3 (S1)
 import { UnpayNotAllowedError, puedeCobrarPorPasarela } from '../../invoiceAdmin';
 import { rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
+import { cerrarPagosDeStripe } from '../../../billing/domain/cerrarPagosDeStripe'; // SCRUM-2191c
 import { esFilaQueNoCasa } from '../../../billing/domain/estadoDelCobro'; // SCRUM-1303
 import {
   listInvoicesAdmin,
@@ -1168,6 +1169,10 @@ router.post('/:id/annul', requireRole('admin'), async (req, res) => {
       }),
       ip: requestIp(req),
     });
+
+    // SCRUM-2191c: ya anulada y fuera de su transacción, se cierran las páginas de Stripe abiertas. No se
+    // espera (Stripe puede tardar) y nunca lanza: lo que falle va al log, y la factura sigue anulada.
+    void cerrarPagosDeStripe(invoice);
 
     return res.json({
       ok: true,
