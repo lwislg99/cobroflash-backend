@@ -232,3 +232,10 @@ vista previa, ni en el resultado, ni en el apunte de la importación. Vale para 
 | El recuento cuenta solo productos | `tests/scrum2050-importar-tarifa.test.mjs`, caso SCRUM-2185e |
 | La vista previa y el resultado dicen lo mismo | `tests/scrum2185b-pantalla-actualizar-precios.test.mjs`, caso ② |
 | Visto en yaqu.app | NO HECHO → al servirse, S3 |
+
+**Permiso para cambiar esas cuatro pruebas y subirlo:** escrito por el fundador en la ventana del orquestador,
+2026-12-24T12:34:17Z, uuid `5ed139b9-4bdb-43dc-bee2-339d51bf9b49`: «sí a las siete: la consultoría con sus vigilantes, las tres
+huellas de Hacienda en pruebas, el libro y el parte, los dos textos, el recuento del importador, la hora del albarán y el total
+del correo, con sus pruebas». Repetido suelto después: «sí, sube el recuento del importador y cambia esas cuatro pruebas».
+Alcance (tarjeta `recuento-importar-24dic`): las cifras de `scrum2050-importar-proveedores`, `scrum2050-importar-tarifa`,
+`scrum2050d-pantalla-importador` y `scrum2185b-pantalla-actualizar-precios`. Ninguna otra prueba existente cambia.
