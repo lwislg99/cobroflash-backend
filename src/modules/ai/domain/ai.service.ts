@@ -19,6 +19,7 @@ import { prisma } from '../../../core/db/prisma';
 // SCRUM-760 · la MISMA regla fiscal que ya guarda la puerta del presupuesto (SCRUM-217). Se
 // importa, no se copia: ver el bloque de `sanearLineasAlbaran`.
 import { invalidTipoIva } from '../../../core/validation/fiscalInput';
+import { elegirProductosParecidos } from './catalogoParecido';
 import { cantidadUtilizable, mapearLineasSugeridas } from './lineasSugeridas';
 import {
   PROMPT_PARTE_APROBADO,
@@ -106,13 +107,14 @@ export async function suggestQuoteLines(params: {
   country: string;
   currency: string;
 }): Promise<{ lineas: Array<{ concept: string; qty: number; price: number; tax: number; supuestos: string[] }>; descartadas: Array<{ concept: string; motivo: string }> }> {
-  // Catálogo del merchant para dar contexto de precios
-  const products = await prisma.product.findMany({
-    where: { merchantId: params.merchantId, isActive: true },
+  // Catálogo del merchant para dar contexto de precios. SCRUM-2186: se mira entero y viajan solo
+  // los que se parecen a lo escrito; con `take: 40` aquí, la IA solo veía las primeras letras.
+  const catalogo = await prisma.product.findMany({
+    where: { merchantId: params.merchantId, isActive: true }, // SCRUM-2186
     select: { name: true, price: true },
-    take: 40,
-    orderBy: { name: 'asc' },
+    orderBy: { name: 'asc' }, // todo el catálogo activo
   });
+  const products = elegirProductosParecidos(params.description, catalogo);
 
   const catalogText = products.length > 0
     ? `\nCatálogo del profesional:\n${products.map(p => `- ${p.name}: ${Number(p.price).toFixed(2)} ${params.currency}`).join('\n')}\n`
