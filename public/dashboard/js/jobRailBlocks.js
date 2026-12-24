@@ -172,7 +172,7 @@ function bloqueDinero(job, fmt) {
 function bloquePresupuesto(job, fechaCorta) {
   const q = job && job.quote;
   if (!q || q.id == null) return null;
-  const num = q.number != null ? `#${q.number}` : '';
+  const num = q.numeroVisible || (q.number != null ? `#${q.number}` : ''); // SCRUM-1444i: con su revisión, hecho por el servidor
   const fecha = fechaCorta ? limpio(fechaCorta(job.createdAt)) : '';
   const texto = [num, fecha].filter(Boolean).join(' · ');
   if (!texto) return null;

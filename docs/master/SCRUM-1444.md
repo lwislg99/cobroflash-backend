@@ -322,3 +322,22 @@ Prueba: `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`, 3 casos; el 
 Mutaciones: catálogo → `tests/scrum1444f-nombre-del-pdf-del-profesional.test.mjs`
 
 **No hecho:** no se ha visto en yaqu.app. El portal y el bot son de J2.
+
+## SCRUM-1444i · La ficha del trabajo nombra la revisión del presupuesto
+
+**Medido contra:** `origin/main` = `ce95cda8bcc066d3bcf964fce774af06ea086070` · 2026-12-24T07:40:25Z
+**Skill UI:** cargada
+A9: sin fallo que generalice — es la pantalla que 1444c dejó pendiente de migrar («`number` sigue mientras S2 migra»)
+
+La ficha del trabajo llamaba «Presupuesto #12» a la revisión 12.1. Ahora usa `quote.numeroVisible`, que el servidor ya mandaba; sin él, el número de siempre. Ningún texto nuevo: es el número que ya imprime el papel.
+
+| sitio | antes (revisión 12.1) | ahora |
+| --- | --- | --- |
+| subtítulo de la ficha (`jobDetailView.js`) | `Presupuesto #12` | `Presupuesto #12.1` |
+| bloque «Presupuesto» del lateral (`jobRailBlocks.js`) | `#12 · 1 nov` | `#12.1 · 1 nov` |
+| fila de documento del presupuesto (`jobDetailView.js`) | `Presupuesto #12` | `Presupuesto #12.1`, pero **esa fila se construye y no se pinta** (el reparto la manda al lateral, que la dibuja por su cuenta) |
+
+Prueba: `tests/scrum1444i-numero-con-revision-en-el-trabajo.test.mjs`, 3 casos. El de la revisión, rojo antes de tocar el subtítulo; el lateral lo sujeta su mutación.
+Mutaciones: catálogo → `tests/scrum1444i-numero-con-revision-en-el-trabajo.test.mjs`
+
+**No hecho:** el título de la ficha del presupuesto (`quotesDetailView.js`) sigue leyendo `quote.number`. No se ha visto en yaqu.app.
