@@ -20,8 +20,8 @@ const SIGUIENTE = 'Esto genera la factura del siguiente cobro. Una factura gener
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'public/dashboard/js/jobsView.js',
-    de: "      if (!confirmado) return;\n      b.disabled = true; b.textContent = 'Enviando…';\n",
-    a: "      b.disabled = true; b.textContent = 'Enviando…';\n",
+    de: "      if (!confirmado) return;\n      const rotulo = b.textContent;\n",
+    a: "      const rotulo = b.textContent;\n",
     cae: 'SCRUM-2169 · 🔴 LISTA DE TRABAJOS · «Cobrar el resto»: avisa de la factura y a quién va; Cancelar = 0; Enviar = 1',
   },
   {
