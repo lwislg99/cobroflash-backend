@@ -174,6 +174,30 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'SCRUM-2195 · ⑦ 🔴 tampoco se recuerda la que lleva lo soltado sin venir de un presupuesto',
   },
   {
+    fichero: 'src/modules/jobs/domain/sustitutasSinEnviar.ts',
+    de: "OR: [{ id: { in: [...salida] } }, ...aCiegas]",
+    a: "id: { in: [...salida] }",
+    cae: 'SCRUM-2195 · ⑦ 🔴 sin la fila de lo soltado, calla: solo las posteriores de ese cliente y sin enviar',
+  },
+  {
+    fichero: 'src/modules/jobs/domain/sustitutasSinEnviar.ts',
+    de: "&& !conFila.has(r.rectifiesId)",
+    a: "",
+    cae: 'SCRUM-2195 · ⑦ 🔴 sin la fila de lo soltado, calla: solo las posteriores de ese cliente y sin enviar',
+  },
+  {
+    fichero: 'src/modules/jobs/domain/sustitutasSinEnviar.ts',
+    de: "customerId: r.rectifies!.customerId, id: { gt: r.id }",
+    a: "id: { gt: r.id }",
+    cae: 'SCRUM-2195 · ⑦ 🔴 sin la fila de lo soltado, calla: solo las posteriores de ese cliente y sin enviar',
+  },
+  {
+    fichero: 'src/modules/jobs/domain/sustitutasSinEnviar.ts',
+    de: "customerId: r.rectifies!.customerId, id: { gt: r.id }",
+    a: "customerId: r.rectifies!.customerId",
+    cae: 'SCRUM-2195 · ⑦ 🔴 sin la fila de lo soltado, calla: solo las posteriores de ese cliente y sin enviar',
+  },
+  {
     fichero: 'src/modules/jobs/domain/job.service.ts',
     de: '...(sinCobro.length ? { id: { notIn: sinCobro } } : {})',
     a: '',
@@ -497,6 +521,34 @@ test('SCRUM-2195 · ⑦ 🔴 tampoco se recuerda la que lleva lo soltado sin ven
   es(await facturarTrabajo(de(1)), 201, 'la nueva del mismo parte');
   es(await facturarTrabajo(de(2)), 201, 'la de otro parte'); const otra = ultima();
   assert.deepEqual(await recordarATodas(), [otra.id]);
+});
+
+test('SCRUM-2195 · ⑦ 🔴 sin la fila de lo soltado, calla: solo las posteriores de ese cliente y sin enviar', async () => {
+  // «deja volver a facturar la que ya estaba pagada sin mandar avisos solos» (fundador, 24-dic-2026, SCRUM-1656 c.24903).
+  const de = (id) => ({ parteIds: [id], gastoIds: [], lines: [L('Sellado', 40)] });
+  for (const falta of [false, true]) {
+    empezar();
+    trabajo();
+    base.tablas.parteTrabajo.push(PARTE(1), PARTE(2), PARTE(3), PARTE(4), PARTE(5));
+    es(await facturarTrabajo(de(5)), 201, 'una anterior'); const anterior = ultima();
+    es(await facturarTrabajo(de(1)), 201, 'la primera'); const vieja = cobrar(ultima());
+    es(await rectificar(vieja.id), 201, 'rectificar');
+    es(await facturarTrabajo(de(1)), 201, 'la nueva del mismo parte'); const nueva = ultima();
+    es(await facturarTrabajo(de(2)), 201, 'otra del mismo cliente'); const otra = ultima();
+    es(await facturarTrabajo(de(3)), 201, 'la de otro cliente'); const deOtro = ultima();
+    base.tablas.customer.push({ ...base.tablas.customer[0], id: 9001, name: 'Otro cliente', phone: '34000000002' });
+    deOtro.customerId = 9001;
+    es(await facturarTrabajo(de(4)), 201, 'y una ya enviada'); const enviada = ultima();
+    base.tablas.charge.push({ id: 71, merchantId: NEGOCIO, customerId: CLIENTE, status: 'pending', payToken: 'zy', amount: '48.40', currency: 'EUR' });
+    enviada.chargeId = 71;
+    const filas = base.tablas.auditLog.length;
+    if (falta) base.tablas.auditLog = base.tablas.auditLog.filter((a) => a.action !== 'factura_rectificada');
+    assert.equal(filas - base.tablas.auditLog.length, falta ? 1 : 0, '🔴 CIEGO: no se ha quitado la fila');
+    const calladas = falta ? [nueva.id, otra.id] : [nueva.id];
+    assert.deepEqual(await sustitutasSinEnviar([NEGOCIO]), calladas, falta ? 'sin la fila' : 'con la fila');
+    const todas = [anterior.id, nueva.id, otra.id, deOtro.id, enviada.id];
+    assert.deepEqual(await recordarATodas(), todas.filter((id) => !calladas.includes(id)));
+  }
 });
 
 // ── ⑧ LO QUE DICE EL TRABAJO ────────────────────────────────────────────────────────────────────

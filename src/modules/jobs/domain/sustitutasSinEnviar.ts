@@ -12,6 +12,9 @@
 // enlace de pago. En cuanto alguien lo pulsa, sale de aquí y se recuerda como todas. Enviarla por CORREO no
 // enlaza cobro: esa sigue sin recordarse sola.
 //
+// ANTE LA DUDA, CALLA: la que no viene de un presupuesto solo se sigue por su fila de auditoría. Si faltara, no se
+// recuerda sola ninguna posterior de ese cliente sin enviar.
+//
 // Solo RESTA: lo que devuelve se quita del lote. ⛔ SOLO LECTURA.
 import { prisma } from '../../../core/db/prisma';
 import { esPorElImporteEntero } from '../../billing/domain/rectificadaEntera';
@@ -36,7 +39,7 @@ export async function sustitutasSinEnviar(merchantIds: number[]): Promise<number
   const deEstos = { merchantId: { in: merchantIds } }; // regla 2
   const r1s = await prisma.invoice.findMany({
     where: { ...deEstos, type: 'R1', status: 'paid', rectifies: { is: { status: 'paid' } } },
-    select: { id: true, merchantId: true, rectifiesId: true, total: true, rectifies: { select: { merchantId: true, total: true, lines: true } } },
+    select: { id: true, merchantId: true, rectifiesId: true, total: true, rectifies: { select: { merchantId: true, total: true, lines: true, quoteId: true, customerId: true } } },
   });
   const parejas = r1s.filter((r) => r.rectifies && r.rectifies.merchantId === r.merchantId && esPorElImporteEntero(r.rectifies, r))
     .sort((a, b) => a.id - b.id);
@@ -76,10 +79,14 @@ export async function sustitutasSinEnviar(merchantIds: number[]): Promise<number
     ])).flat();
     for (const m of marcas) if (m.invoiceId != null) salida.add(m.invoiceId);
   }
-  if (salida.size === 0) return [];
+  // ── ③ Sin presupuesto y sin su fila no se sabe cuál la sustituye: valen todas las posteriores de ese cliente.
+  const conFila = new Set(filas.map((f) => f.entityId));
+  const aCiegas = parejas.filter((r) => r.rectifies!.quoteId == null && !conFila.has(r.rectifiesId))
+    .map((r) => ({ merchantId: r.merchantId, customerId: r.rectifies!.customerId, id: { gt: r.id } })); // regla 2
+  if (salida.size === 0 && aCiegas.length === 0) return [];
 
   const sinEnviar = await prisma.invoice.findMany({
-    where: { ...deEstos, id: { in: [...salida] }, status: 'pending', chargeId: null }, select: { id: true },
+    where: { ...deEstos, OR: [{ id: { in: [...salida] } }, ...aCiegas], status: 'pending', chargeId: null }, select: { id: true },
   });
   return sinEnviar.map((n) => n.id);
 }

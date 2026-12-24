@@ -268,6 +268,17 @@ await caso('cobrada y sin presupuesto: rectificada, su trabajo deja de contar es
   await emitirYCobrar(); assert.equal(await cobrado(), antes);
   console.log(`    cobrado del trabajo: ${antes} → rectificada ${tras} → cobrada la nueva ${await cobrado()}`);
 });
+await caso('cobrada, su parte y sin la fila de lo soltado: ante la duda no se recuerda; otro cliente, sí', async (c) => {
+  const { job } = await c.presupuesto(); const p = await c.parte(job.id); const p2 = await c.parte(job.id);
+  ok(await c.post(`/admin/partes/${p.id}/facturar`), 201, 'emitir'); const vieja = await ultima(c);
+  ok(await c.cobrar(vieja.id), 200, 'cobrar'); ok(await c.rectificar(vieja.id), 201, 'rectificar');
+  assert.equal((await prisma.auditLog.deleteMany({ where: { merchantId: c.m.id, action: 'factura_rectificada' } })).count, 1);
+  ok(await c.post(`/admin/partes/${p.id}/facturar`), 201, 'la nueva');
+  ok(await c.post(`/admin/partes/${p2.id}/facturar`), 201, 'la de otro cliente'); const deOtro = await ultima(c);
+  const otro = await prisma.customer.create({ data: { merchantId: c.m.id, name: 'Otro 2195', phone: '+34600000009' } });
+  await prisma.invoice.update({ where: { id: deOtro.id }, data: { customerId: otro.id } });
+  enviados.length = 0; await recordar(); assert.deepEqual(await avisadas(c), [deOtro.id]);
+});
 await caso('recordatorio · control: la de siempre y la que sustituye a una SIN cobrar se recuerdan', async (c) => {
   const a = await c.presupuesto({ paymentTerms: 'FULL_UPFRONT' }); ok(await c.post(`/admin/quotes/${a.q.id}/invoice`), 201, 'normal'); const normal = await ultima(c);
   const b = await c.presupuesto({ paymentTerms: 'FULL_UPFRONT' }); ok(await c.post(`/admin/quotes/${b.q.id}/invoice`), 201, 'otra'); const vieja = await ultima(c);

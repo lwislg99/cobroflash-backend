@@ -39,6 +39,9 @@ pago. El **recordatorio automático** no la recuerda mientras no tenga cobro enl
 enlace de pago (`sustitutasSinEnviar.ts`); solo quita del lote, nunca añade.
 
 - 🟠 **El correo no enlaza cobro.** Si la nueva se envía solo por correo, sigue sin recordarse sola. La de siempre no cambia.
+- **Ante la duda, calla** (decisión del orquestador, 24-dic). La que no viene de un presupuesto solo se sigue por su fila de auditoría. Si
+  faltara, no se recuerda sola ninguna factura posterior a la rectificativa, del mismo negocio y cliente, que no tenga enlace de pago. En
+  ese caso raro puede callarse un recordatorio legítimo. Enviar a mano no cambia.
 - La nueva sí sale como pendiente en Inicio, informes, resumen semanal del profesional y portal del cliente.
 - 🟠 **La ficha del trabajo dice «Pagado» con la nueva aún pendiente**, hasta que se recalcula: rectificar no recalcula el cobrado del
   trabajo (tampoco antes de este cambio). En cuanto se recalcula, la vieja y su rectificativa suman cero y manda lo cobrado de la nueva.
@@ -52,8 +55,8 @@ enlace de pago (`sustitutasSinEnviar.ts`); solo quita del lote, nunca añade.
 
 ## Pruebas
 
-- `tests/scrum2195-volver-a-facturar.test.mjs` (21) y `tests/scrum2195-pantalla-volver-a-facturar.test.mjs` (4).
-- `docs/master/evidencias/SCRUM-2195/cruce.mjs`, contra un Postgres desechable en la propia máquina: 48 casos, 48 bien.
+- `tests/scrum2195-volver-a-facturar.test.mjs` (22) y `tests/scrum2195-pantalla-volver-a-facturar.test.mjs` (4).
+- `docs/master/evidencias/SCRUM-2195/cruce.mjs`, contra un Postgres desechable en la propia máquina: 49 casos, 49 bien.
 
 - **Cambiadas por permiso** (c.24898): `scrum2014f` ② y `scrum1233u` (sus dos primeras), que pedían que el presupuesto de una anulada no se
   pudiera facturar: «y cambia las pruebas que lo impiden». En `scrum1233u` una mutación cambia por otra: la línea que decía «(anulada)» en el
@@ -61,10 +64,9 @@ enlace de pago (`sustitutasSinEnviar.ts`); solo quita del lote, nunca añade.
 - **Sin tocar aserciones:** cuatro dobles de base (`scrum1763`, los dos de `scrum308`, `scrum624y`) conocen las tablas que ahora se
   leen, vacías; y el catálogo de `scrum2163` cambia solo su `de:`, porque la línea que muta se escribe de otra forma (autorizado por el orquestador el 24-dic).
 - **Registros:** `_censo-origen-factura` (6 entradas nuevas), `scrum337` (el mismo borrado, en otro fichero) y `_huerfanos-declarados` (una menos).
-- **Lectores de la auditoría** (`scrum1509j`): entran `trabajosDeLaSoltada` y `facturasSoltadas`. La fila se espera dentro de la misma
-  transacción que suelta; si faltara, no se enseña la factura vieja o no se recalcula el cobrado, y ninguna de las dos abre una puerta de
-  facturar. 🟠 `sustitutasSinEnviar` **no entra**: su fila se escribe igual, pero sin ella el recordatorio automático no sabría callar en
-  la factura que no viene de un presupuesto. Pendiente de decidir; mientras, `scrum1509j` sigue en rojo por ese lector.
+- **Lectores de la auditoría** (`scrum1509j`): entran `trabajosDeLaSoltada`, `facturasSoltadas` y `sustitutasSinEnviar`. La fila se espera
+  dentro de la misma transacción que suelta. Si faltara: no se enseña la factura vieja, no se recalcula el cobrado y, en el recordatorio
+  automático, **se calla**. Ninguna abre una puerta de facturar.
 - **`scrum219`:** el parámetro de `liberar` (al anular) se tipa como `Prisma.TransactionClient`. Solo el tipo: los tres sitios que la
   invocan le pasan la transacción que abre `$transaction`.
 
