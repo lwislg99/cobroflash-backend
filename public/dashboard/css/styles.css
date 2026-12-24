@@ -8596,3 +8596,16 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .pq-cuenta { font-size: 12px; color: var(--neutral-400); margin: 4px 0 0; }
 .pq-guardar { width: 100%; margin-top: 4px; }
 /* fin SCRUM-1637p · quotesView */
+
+/* SCRUM-1637p · «Sugerir líneas con IA»: lo que `aiQuoteAssistant.js` llevaba en `style="…"`, con los mismos valores. */
+.modal-overlay .modal.ia-modal { max-width: 500px; }
+.ia-entradilla { font-size: 13px; color: var(--neutral-500); margin: 0 0 12px; }
+.field textarea.ia-descripcion { width: 100%; resize: vertical; font-size: 14px; padding: 8px 10px; border: 1px solid var(--neutral-200); border-radius: 8px; font-family: inherit; }
+.ia-generar { width: 100%; margin-top: 8px; }
+.ia-resultados { margin-top: 16px; }
+.ia-sugerencias { font-size: 13px; font-weight: 600; color: var(--neutral-700); margin: 0 0 8px; }
+.ia-casilla { margin-top: 2px; flex-shrink: 0; }
+.ia-concepto { font-weight: 600; color: var(--neutral-900); }
+.ia-detalle { color: var(--neutral-500); }
+.ia-supuesto { color: var(--warn,#b45309); font-weight: 600; margin-top: 2px; }
+/* fin SCRUM-1637p · aiQuoteAssistant */
