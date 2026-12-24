@@ -896,6 +896,11 @@ Se puede firmar **un parte y un albarán** en `luisdragonball+qa@gmail.com` (mer
 
 🔴 **NADIE emite facturas en +qa: la cuenta está en modo fiscal y lo que se emita ahí es de verdad.** Que el panel deje emitir no es un permiso. Medido el 11-dic-2026: `modoEmision: "fiscal"` y 6 facturas emitidas (SCRUM-2035).
 
+🔴 **En +qa no se descarga `datos.zip` ni el PDF de ninguna factura «para mirar»: esa descarga ESCRIBE.** Aunque sean GET, si la factura todavía no tiene su PDF congelado, lo generan y guardan en su fila la ruta del PDF, el QR y la huella del fichero (`pdf_sha256`). Desde ahí ese PDF ya no se regenera. Pasó el 24-dic-2026: por mirar el LÉEME del paquete, las 7 facturas de +qa se quedaron con los tres datos. Importes, estados y números no cambiaron; no se ha intentado deshacer (SCRUM-2035 c.24692).
+- **Qué rutas:** `GET /admin/exports/datos.zip`, `GET /admin/invoices/:id/pdf` y el PDF del recibo público. Las tres pasan por `ensureInvoicePdf` (`src/lib/invoicing.ts`).
+- **Qué se hace en su lugar:** el LÉEME se comprueba con las pruebas del código (`tests/scrum104-leeme-criterios.test.mjs`), no con la descarga.
+- **Si comparas un antes y un después de +qa,** una descarga de éstas en medio cambia la foto: la diferencia no es del cambio que estás mirando.
+
 **Para qué sirve:** para mirarlo ANTES de empezar una verificación en `luisdragonball+qa@gmail.com` (merchant 46), y no descubrir a mitad de camino que la cuenta no puede llegar a ese estado. Lo escribió S4 el 23-oct-2026 sobre `6c8706dae`, después de que le pasara dos veces el mismo día. El estado de la cuenta se ha medido con GET (`sesion-panel.mjs get /admin/merchant` y `/admin/me`). La causa de cada fila se ha leído en el código. **Si la cuenta cambia, esta tabla caduca:** se vuelve a medir con los mismos dos GET.
 
 **Lo que la cuenta tenía el 23-oct-2026.** ⚠️ De esta lista sólo se han vuelto a medir el modo y las facturas (11-dic-2026, SCRUM-2035). **Todo lo demás es la foto del 23-oct y no se ha vuelto a medir para esta corrección:** antes de apoyarte en un valor, repite los dos GET. Hay medidas posteriores de otros tickets en `docs/master/` (por ejemplo, SCRUM-1805).
