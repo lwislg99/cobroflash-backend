@@ -101,6 +101,11 @@ const EL_RESTO = [
   'invoicesView.js\tjustificante',
   'jobDocsReparto.js\tjustificante',
   'jobRailBlocks.js\tjustificante',
+  // SCRUM-2154 ④ · la hoja de cobro, cuando el documento es un justificante. Textos firmados por el orquestador con la
+  // delegación del fundador (SCRUM-2154 c.24429); re-anclaje autorizado, de 10 a 13: SCRUM-1656 c.24405.
+  'invoiceDetailView.js\tEs el total del justificante.',
+  'invoiceDetailView.js\tNo coincide con el total ({total}). El justificante seguirá pendiente y quedará anotado lo que has recibido.',
+  'invoiceDetailView.js\tJustificante',
 ];
 
 test('SCRUM-1257 P8 · control: los dos detectores ven lo que tienen que ver en una fuente sintética', () => {
@@ -139,7 +144,7 @@ test('SCRUM-1257 P8 · el censo baja a 10, Ajustes sale de él y los cinco de la
   // El conjunto entero, por identidad. Si cambia NO es un fallo del test: es que alguien ha añadido o
   // quitado un texto con la palabra, y eso se decide (texto de usuario, regla 39) y se escribe aquí.
   assert.deepEqual([...filas].sort(), [...NO_SE_RENOMBRAN, ...EL_RESTO].sort());
-  assert.equal(total, 10);
+  assert.equal(total, 13);
 });
 
 test('SCRUM-1257 P8 · la firma de ESTA ranura consta en su propia ficha', () => {

@@ -26,7 +26,8 @@ async function fetchInvoiceDetail(id) {
       fmtMoneyEs(amount, currency || (window.appLocale && window.appLocale.currency) || 'EUR');
 
     const page = document.createElement('div');
-    page.className = 'detail-page';
+    // SCRUM-2154 ⑤ · el aspecto nuevo cuelga de esta clase (styles.css): las otras fichas no se tocan.
+    page.className = 'detail-page detail-page--factura';
     container.appendChild(page);
 
     // Cabecera
@@ -104,6 +105,10 @@ async function fetchInvoiceDetail(id) {
     }
     // SCRUM-1787b · el número de serie en el título, como «Presupuesto #N».
     if (headTitle && invoice.number) headTitle.textContent = `${headTitle.textContent} ${invoice.number}`;
+    // SCRUM-2154 ⑤ · bajo el título, el cliente (el congelado al emitir, como abajo) en vez de una frase que
+    // explica la pantalla. Sin nombre se queda la frase.
+    const nombreCliente = invoice.customerName != null ? invoice.customerName : (invoice.customer || {}).name;
+    if (headSub && nombreCliente) headSub.textContent = nombreCliente;
 
     // V0-0: marca de agua DEMO en pantalla (merchant demo)
     if (invoice.demo) {
@@ -119,7 +124,7 @@ async function fetchInvoiceDetail(id) {
 
     // --- Sección: estado + total destacado ---
     const summarySec = document.createElement('div');
-    summarySec.className = 'detail-section';
+    summarySec.className = 'detail-section factura-resumen';
     page.appendChild(summarySec);
 
     const summaryRow = document.createElement('div');
@@ -129,7 +134,8 @@ async function fetchInvoiceDetail(id) {
     // Izq: nº + estado (+ VeriFactu)
     const stateBlock = document.createElement('div');
     const numLine = document.createElement('div');
-    numLine.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:8px';
+    // SCRUM-2154 ⑤ · el número ya está en el título: aquí la hoja lo oculta y quedan sólo los distintivos.
+    numLine.className = 'factura-distintivos';
     numLine.innerHTML = `<span class="j1-fac-numero">${invoice.number || ''}</span>`;
     if (invoice.vfHash) {
       const badge = document.createElement('span');
@@ -190,7 +196,7 @@ async function fetchInvoiceDetail(id) {
 
     // Der: total destacado
     const totalBlock = document.createElement('div');
-    totalBlock.style.textAlign = 'right';
+    totalBlock.className = 'factura-importe';
     totalBlock.innerHTML =
       `<div class="detail-total-label">${rotuloImporte}</div>` +
       `<div class="detail-total-amount">${fmtInvMoney(invoice.total, invoice.currency)}</div>`;
@@ -217,8 +223,6 @@ async function fetchInvoiceDetail(id) {
       const dineroDentro = st === 'paid' || Boolean(invoice.paidAt);
       const cobroBlock = document.createElement('div');
       cobroBlock.className = 'detail-cobro';
-      cobroBlock.style.textAlign = 'right';
-      cobroBlock.style.marginTop = '10px';
       const cuando = invoice.paidAt
         ? new Date(invoice.paidAt).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
         : '';
@@ -443,7 +447,7 @@ async function fetchInvoiceDetail(id) {
     const lineasFac = Array.isArray(invoice.lines) ? invoice.lines : [];
     if (lineasFac.length && typeof numerarLineas === 'function' && typeof celdaConcepto === 'function') {
       const concSec = document.createElement('div');
-      concSec.className = 'detail-section';
+      concSec.className = 'detail-section factura-conceptos';
       concSec.innerHTML = '<h3 class="detail-section-title">Conceptos</h3>';
       const tablaConc = document.createElement('table');
       // SCRUM-1787e · `j1-fac-conceptos`: a ≤640 px la tabla se APILA (bloque J1 de styles.css): el
@@ -505,7 +509,7 @@ async function fetchInvoiceDetail(id) {
       && window.TD_TITULO_OBSERVACIONES && typeof window.textoDelDocumentoPintado === 'function')
       ? (() => {
         const sec = document.createElement('div');
-        sec.className = 'detail-section';
+        sec.className = 'detail-section factura-observaciones';
         sec.dataset.seccion = 'observaciones';
         const h = document.createElement('h3');
         h.className = 'detail-section-title';
@@ -529,6 +533,16 @@ async function fetchInvoiceDetail(id) {
     // SCRUM-1787b · el bloque se llama «Siguiente paso» y cuelga del resumen (estado + total +
     // progreso), como en la ficha del presupuesto. Lo que cambia es el SITIO en el DOM, que lo
     // decide `appendChild`; este marcador se queda aquí por el orden que vigila scrum597.
+    // SCRUM-2154 ⑤ · el contexto (cliente, etiquetas, responsable) va en una columna lateral en escritorio y
+    // detrás de los conceptos en móvil. Se envuelve en su sitio y lo coloca la hoja: el orden del DOM y del
+    // foco es el de antes.
+    const lateral = document.createElement('div');
+    lateral.className = 'factura-lateral';
+    const seccionesDelContexto = [...page.children].filter((s) => s !== header && s !== summarySec
+      && String(s.className).split(' ')[0] === 'detail-section' && !/factura-(conceptos|observaciones)/.test(s.className));
+    page.insertBefore(lateral, dataSec);
+    seccionesDelContexto.forEach((s) => lateral.appendChild(s));
+
     const actionsSec = document.createElement('div');
     actionsSec.className = 'detail-next';
     actionsSec.innerHTML = '<div class="detail-next-label">Siguiente paso</div>';
@@ -626,8 +640,18 @@ async function fetchInvoiceDetail(id) {
         'El cliente no tiene teléfono de WhatsApp configurado.';
     }
   
+    // SCRUM-2166 · nada sale sin enseñar a quién va (textos firmados: SCRUM-1656 c.23103). El correo que se
+    // ofrece cuando el WhatsApp falla también es un envío.
+    const correoDeRespaldo = {
+      que: 'factura', nombre: invoice.customer && invoice.customer.name, contacto: invoice.customer && invoice.customer.email,
+    };
     btnWhatsApp.addEventListener('click', async () => {
       if (!canSendWhatsApp) return;
+      const cli = invoice.customer || {};
+      const seguir = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+        que: 'factura', canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto: btnWhatsApp, donde: actions,
+      });
+      if (!seguir) return;
   
       btnWhatsApp.disabled = true;
       const originalText = btnWhatsApp.textContent;
@@ -658,6 +682,7 @@ async function fetchInvoiceDetail(id) {
               ? () => apiRequest('/admin/invoices/' + invoice.id + '/send-email', { method: 'POST' })
               : null,
             emailDisabledReason: invoice.customer && invoice.customer.email ? null : 'Este cliente no tiene email guardado',
+            confirmarCorreo: correoDeRespaldo, // tras el fallo del servidor
             onRetry: () => btnWhatsApp.click(),
           }));
           return;
@@ -674,6 +699,7 @@ async function fetchInvoiceDetail(id) {
             ? () => apiRequest('/admin/invoices/' + invoice.id + '/send-email', { method: 'POST' })
             : null,
           emailDisabledReason: invoice.customer && invoice.customer.email ? null : 'Este cliente no tiene email guardado',
+          confirmarCorreo: correoDeRespaldo, // tras el fallo de red
           onRetry: () => btnWhatsApp.click(),
         }));
       } finally {
@@ -727,12 +753,6 @@ async function fetchInvoiceDetail(id) {
     // PAGADA» —porque el ternario solo miraba si era `paid`—, ofreciendo resucitar un
     // documento fiscal dado de baja. El backend ya lo rechaza (409), pero un botón que
     // siempre falla es peor que no tenerlo: enseña que la pantalla miente.
-    // SCRUM-441 · el selector de metodo. Se declara aqui y se pinta abajo, con la barra de
-    // acciones ya montada: el manejador de mas abajo lo captura por cierre. `null` mientras no se
-    // pinte, y `cuerpoConMetodo` con `null` devuelve el cuerpo de siempre.
-    let selMetodo = null;
-    // SCRUM-1618 · la fecha de cobro, igual: `null` mientras no se pinte, y vacía no viaja.
-    let inpFechaCobro = null;
     // SCRUM-1316l · con alguna línea al 10 %, el medio de cobro es obligatorio (SCRUM-1316 c.22438).
     const conIvaAlDiez = typeof window.llevaLineaAlDiez === 'function' && window.llevaLineaAlDiez(invoice.lines);
     const btnTogglePaid = document.createElement('button');
@@ -748,58 +768,11 @@ async function fetchInvoiceDetail(id) {
     const constaPagado = st === 'paid' || Boolean(invoice.paidAt);
 
     btnTogglePaid.addEventListener('click', async () => {
-      const targetStatus = st === 'paid' ? 'pending' : 'paid';
-
-      // A21.2 (V4/V5): al marcar PAGADA se pregunta el importe REAL recibido.
-      // Si no coincide, NADA automático: la factura sigue pendiente y queda
-      // anotado en la ficha 360 para la decisión manual (runbook O).
-      // SCRUM-1316l · sin medio elegido y con línea al 10 %, T3 ANTES de preguntar el importe: el
-      // servidor lo rechazaría igual (422), y así no se pregunta nada que luego no sirve.
-      if (targetStatus === 'paid' && conIvaAlDiez && selMetodo
-        && typeof window.metodoElegido === 'function' && !window.metodoElegido(selMetodo)) {
-        setStatus('error', window.COPY_IVA_10.eligeMetodo);
-        selMetodo.focus();
-        return;
-      }
-      if (targetStatus === 'paid') {
-        const totalNum = Number(invoice.total);
-        const raw = window.prompt(
-          '¿Qué importe has recibido? (€)\nSi coincide con el total, confirma tal cual.',
-          totalNum.toFixed(2)
-        );
-        if (raw === null) return; // cancelado
-        const received = Number(String(raw).replace(',', '.'));
-        if (!Number.isFinite(received) || received < 0) {
-          setStatus('error', 'Importe no válido.');
-          return;
-        }
-        if (Math.abs(received - totalNum) > 0.009) {
-          btnTogglePaid.disabled = true;
-          try {
-            const r = await apiRequest(`/admin/invoices/${invoice.id}/payment-anomaly`, {
-              method: 'POST',
-              body: JSON.stringify({ amount: received }),
-            });
-            setStatus('error', '⚠️ ' + (r.message || 'Importe distinto anotado. La factura sigue pendiente.'));
-          } catch (e) {
-            setStatus('error', 'No se pudo anotar el importe. Inténtalo de nuevo.');
-          } finally {
-            btnTogglePaid.disabled = false;
-          }
-          return; // JAMÁS se marca pagada con un importe distinto
-        }
-      }
-
-      btnTogglePaid.disabled = true;
-      const originalText = btnTogglePaid.textContent;
-      btnTogglePaid.textContent = 'Actualizando…';
-
-      try {
-        // SCRUM-441 · el metodo viaja SOLO si el profesional lo eligio, y solo al marcar cobrada.
-        // Con «sin especificar» el cuerpo sale identico al de siempre y la columna no se toca.
-        // SCRUM-1618 · la fecha de cobro, con la misma regla: SOLO si se escribió una.
-        let cuerpo = { status: targetStatus };
-        if (targetStatus === 'paid') {
+      // El ÚNICO sitio de la ficha que escribe el estado de cobro. El medio y la fecha viajan SOLO si el profesional los
+      // dio (SCRUM-441, SCRUM-1618), y solo al cobrar. La frase del servidor va marcada para que se pueda enseñar.
+      const guardarEstado = async (estado, selMetodo, inpFechaCobro) => {
+        let cuerpo = { status: estado };
+        if (estado === 'paid') {
           if (typeof window.cuerpoConMetodo === 'function') cuerpo = window.cuerpoConMetodo(cuerpo, selMetodo);
           if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpo = window.cuerpoConFechaDeCobro(cuerpo, inpFechaCobro);
         }
@@ -808,13 +781,22 @@ async function fetchInvoiceDetail(id) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(cuerpo),
         });
-
         const data = await res.json();
+        if (!res.ok) throw data.message ? errorParaPersona(data.message) : new Error(data.error || 'desconocido');
+      };
 
-        if (!res.ok) {
-          const msg = data.message || data.error || 'desconocido';
-          throw new Error(msg);
-        }
+      // SCRUM-2154 ④ · cobrar abre la hoja; aquí abajo solo queda deshacer un justificante cobrado.
+      if (st !== 'paid') {
+        abrirHojaDeCobro({ invoice, isReceipt, conIvaAlDiez, volverA: btnTogglePaid, setStatus, guardarEstado });
+        return;
+      }
+
+      btnTogglePaid.disabled = true;
+      const originalText = btnTogglePaid.textContent;
+      btnTogglePaid.textContent = 'Actualizando…';
+
+      try {
+        await guardarEstado('pending');
   
         // Recargamos la vista con el nuevo estado
         if (window.renderAppView) {
@@ -959,6 +941,12 @@ async function fetchInvoiceDetail(id) {
       btnReminder.textContent = 'Enviar recordatorio de pago';
       btnReminder.title = 'Envía un WhatsApp recordatorio al cliente';
       btnReminder.addEventListener('click', async () => {
+        // SCRUM-2166 · `donde`: el botón vive en el «⋯», que se cierra al pulsar.
+        const cli = invoice.customer || {};
+        const seguirRecordatorio = typeof window.confirmarEnvio === 'function' && await window.confirmarEnvio({
+          que: 'recordatorio', canal: 'whatsapp', nombre: cli.name, contacto: window.numeroDeWhatsApp(cli), junto: btnReminder, donde: actions,
+        });
+        if (!seguirRecordatorio) return;
         btnReminder.disabled = true;
         btnReminder.textContent = 'Enviando…';
         try {
@@ -1087,34 +1075,6 @@ async function fetchInvoiceDetail(id) {
     // Ensamblar la barra en orden: primaria (regla 1) · secundarias (regla 2) · «⋮» (regla 3). El
     // «⋮» reutiliza overflowMenu de AB3 (a11y, teclado, hoja inferior ≤640px). Si no está cargado,
     // las acciones del overflow se pintan sueltas: perder el menú no puede costar una acción (SCRUM-31).
-    // SCRUM-441 · «Como lo has cobrado?», solo cuando el gesto disponible es MARCAR COBRADA. En
-    // una factura ya pagada no se pregunta: no habria nada que hacer con la respuesta. Las opciones
-    // las sirve el arranque derivadas de PAID_VIA; si no llegaron, esto devuelve `null` y la
-    // pantalla se comporta exactamente como antes de existir el selector.
-    if (estadoFactura === 'pending' && typeof window.pintarSelectorMetodo === 'function') {
-      selMetodo = window.pintarSelectorMetodo(actions, { id: 'metodo-cobro-factura' });
-      // SCRUM-1316l · con línea al 10 %: el selector es obligatorio, y al elegir «efectivo» sale T4
-      // debajo. Es un AVISO, no un bloqueo. `hidden`, no `style=` (CSP, SCRUM-1773).
-      if (selMetodo && conIvaAlDiez) {
-        selMetodo.required = true;
-        selMetodo.setAttribute('aria-required', 'true');
-        const avisoEfectivo = document.createElement('p');
-        avisoEfectivo.className = 'alert warning';
-        avisoEfectivo.id = 'metodo-cobro-factura-aviso';
-        avisoEfectivo.setAttribute('role', 'status');
-        avisoEfectivo.textContent = window.COPY_IVA_10.avisoEfectivo;
-        avisoEfectivo.hidden = true;
-        selMetodo.parentNode.appendChild(avisoEfectivo);
-        selMetodo.setAttribute('aria-describedby', avisoEfectivo.id);
-        selMetodo.addEventListener('change', () => {
-          avisoEfectivo.hidden = !window.avisoDeEfectivoVisible(true, window.metodoElegido(selMetodo), invoice.metodosConAvisoIvaAlDiez);
-        });
-      }
-    }
-    // SCRUM-1618 · «¿Cuándo lo has cobrado?», con la misma condición: solo si el gesto es MARCAR COBRADA.
-    if (estadoFactura === 'pending' && typeof window.pintarFechaDeCobro === 'function') {
-      inpFechaCobro = window.pintarFechaDeCobro(actions, { id: 'fecha-cobro-factura' });
-    }
     // 🔴 Al fusionar SCRUM-707 con main, esta línea seguía pasando `REGISTRO_ACC`: una constante
     // local que SCRUM-845 retiró al sacar el resolutor a `invoiceAccion.js`. Git lo fusionó SIN
     // conflicto —las dos ramas tocaban líneas distintas— y la ficha no montaba: `ReferenceError`,
@@ -1128,6 +1088,191 @@ async function fetchInvoiceDetail(id) {
       if (typeof window.overflowMenu === 'function') actions.appendChild(window.overflowMenu(cubosAcc.overflow));
       else cubosAcc.overflow.forEach((b) => actions.appendChild(b));
     }
+  }
+
+  // ── SCRUM-2154 ④ · LA HOJA DE COBRO ──────────────────────────────────────────────────
+  // Sustituye al `window.prompt` del importe y recoge los dos campos que iban sueltos en la página. Las rutas y
+  // los cuerpos son los de siempre: importe igual al total → PUT …/status; distinto → POST …/payment-anomaly, y la
+  // factura sigue pendiente (A21.2, V4/V5): JAMÁS se marca pagada con un importe distinto.
+  // Firmados: respuesta del orquestador al plan del trozo ④, 23-dic-2026 (delegación de SCRUM-1656 c.21978).
+  const HOJA_COBRO_TEXTOS = Object.freeze({
+    importe: '¿Qué importe has recibido?', // APROBADO por el orquestador, SCRUM-2154 ④
+    igualFactura: 'Es el total de la factura.', // APROBADO por el orquestador, SCRUM-2154 ④
+    igualJustificante: 'Es el total del justificante.', // APROBADO por el orquestador, SCRUM-2154 ④
+    distintoFactura: 'No coincide con el total ({total}). La factura seguirá pendiente y quedará anotado lo que has recibido.', // APROBADO por el orquestador, SCRUM-2154 ④
+    distintoJustificante: 'No coincide con el total ({total}). El justificante seguirá pendiente y quedará anotado lo que has recibido.', // APROBADO por el orquestador, SCRUM-2154 ④
+    anotar: 'Anotar importe', // APROBADO por el orquestador, SCRUM-2154 ④
+    ojo: 'Una factura cobrada no vuelve a pendiente. Repasa los datos antes de guardar.', // APROBADO por el orquestador, SCRUM-2154 ④
+  });
+
+  /** «1.350,90», «1350.90» o «1350,9 €» → número. Lo que no se entiende, o es negativo, es `null`. PURO. */
+  function importeRecibido(texto) {
+    const limpio = String(texto == null ? '' : texto).replace(/[\s€]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '');
+    return /^\d+([.,]\d+)?$/.test(limpio) ? Number(limpio.replace(',', '.')) : null;
+  }
+
+  function abrirHojaDeCobro({ invoice, isReceipt, conIvaAlDiez, volverA, setStatus, guardarEstado }) {
+    if (document.getElementById('hoja-cobro')) return;
+    const T = HOJA_COBRO_TEXTOS;
+    const total = Number(invoice.total);
+    const nodo = (tag, clase, txt, id) => {
+      const n = document.createElement(tag);
+      if (clase) n.className = clase;
+      if (txt) n.textContent = txt;
+      if (id) n.id = id;
+      return n;
+    };
+    const cliente = (invoice.customer && invoice.customer.name) || invoice.customerName || '';
+    const overlay = nodo('div', 'modal-overlay', '', 'hoja-cobro');
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'hoja-cobro-t');
+    const modal = nodo('div', 'modal hoja-cobro');
+    let enviando = false;
+
+    // Mientras se guarda no se cierra: el profesional se iría sin saber si quedó cobrada.
+    const cerrar = () => {
+      if (enviando) return;
+      document.removeEventListener('keydown', alTeclear);
+      overlay.remove();
+      if (volverA && typeof volverA.focus === 'function') volverA.focus();
+    };
+    const alTeclear = (e) => {
+      if (e.key === 'Escape') { cerrar(); return; }
+      if (e.key !== 'Tab') return;
+      // El foco da la vuelta dentro de la hoja: detrás hay una página que no se puede usar.
+      const focos = Array.from(modal.querySelectorAll('button, input, select')).filter((n) => !n.disabled);
+      const primero = focos[0];
+      const ultimo = focos[focos.length - 1];
+      if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
+    };
+    modal.appendChild(cabeceraModal({ titulo: 'Marcar como cobrada', idTitulo: 'hoja-cobro-t', alCerrar: cerrar }));
+
+    const cuerpo = nodo('div', 'modal-body');
+    cuerpo.appendChild(nodo('p', 'pregunta-de', [`${isReceipt ? 'Justificante' : 'Factura'} ${invoice.number}`, cliente].filter(Boolean).join(' · ')));
+
+    const campo = nodo('div', 'form-group');
+    const rotulo = nodo('label', '', T.importe);
+    rotulo.htmlFor = 'hoja-cobro-importe';
+    const caja = nodo('div', 'hoja-cobro-importe');
+    const inpImporte = nodo('input', 'input', '', 'hoja-cobro-importe');
+    inpImporte.type = 'text';
+    inpImporte.setAttribute('inputmode', 'decimal');
+    inpImporte.setAttribute('autocomplete', 'off');
+    inpImporte.setAttribute('aria-describedby', 'hoja-cobro-importe-ayuda');
+    inpImporte.value = total.toFixed(2).replace('.', ',');
+    const euro = nodo('span', '', '€');
+    euro.setAttribute('aria-hidden', 'true');
+    caja.appendChild(inpImporte);
+    caja.appendChild(euro);
+    const ayuda = nodo('p', 'hoja-cobro-ayuda', '', 'hoja-cobro-importe-ayuda');
+    ayuda.setAttribute('role', 'status');
+    campo.appendChild(rotulo);
+    campo.appendChild(caja);
+    campo.appendChild(ayuda);
+    cuerpo.appendChild(campo);
+
+    // SCRUM-1618 · la fecha nace VACÍA, con su ayuda: rellenarla declararía un dato que nadie ha dado.
+    const inpFechaCobro = typeof window.pintarFechaDeCobro === 'function' ? window.pintarFechaDeCobro(cuerpo, { id: 'fecha-cobro-factura' }) : null;
+    // SCRUM-441 · las opciones las sirve el arranque (PAID_VIA); si no llegaron, `null` y no se manda medio.
+    const selMetodo = typeof window.pintarSelectorMetodo === 'function' ? window.pintarSelectorMetodo(cuerpo, { id: 'metodo-cobro-factura' }) : null;
+    // SCRUM-1316l · con línea al 10 % el medio es obligatorio, y con «efectivo» sale T4: un AVISO, no un bloqueo.
+    if (selMetodo && conIvaAlDiez) {
+      selMetodo.required = true;
+      selMetodo.setAttribute('aria-required', 'true');
+      const avisoEfectivo = nodo('p', 'alert warning', window.COPY_IVA_10.avisoEfectivo, 'metodo-cobro-factura-aviso');
+      avisoEfectivo.setAttribute('role', 'status');
+      avisoEfectivo.hidden = true;
+      selMetodo.parentNode.appendChild(avisoEfectivo);
+      selMetodo.setAttribute('aria-describedby', avisoEfectivo.id);
+      selMetodo.addEventListener('change', () => {
+        avisoEfectivo.hidden = !window.avisoDeEfectivoVisible(true, window.metodoElegido(selMetodo), invoice.metodosConAvisoIvaAlDiez);
+      });
+    }
+
+    const ojo = nodo('p', 'pregunta-aviso', T.ojo, 'hoja-cobro-ojo');
+    cuerpo.appendChild(ojo);
+    const error = nodo('p', 'alert error', '', 'hoja-cobro-error');
+    error.setAttribute('role', 'alert');
+    cuerpo.appendChild(error);
+    modal.appendChild(cuerpo);
+
+    const pie = nodo('div', 'pregunta-acciones');
+    const btnNo = nodo('button', 'btn-ghost', 'Cancelar', 'hoja-cobro-cancelar');
+    const btnSi = nodo('button', 'btn-primary', '', 'hoja-cobro-guardar');
+    btnNo.type = 'button';
+    btnSi.type = 'button';
+    pie.appendChild(btnNo);
+    pie.appendChild(btnSi);
+    modal.appendChild(pie);
+
+    const repasar = () => {
+      const recibido = importeRecibido(inpImporte.value);
+      const distinto = recibido !== null && Math.abs(recibido - total) > 0.009;
+      inpImporte.setAttribute('aria-invalid', String(recibido === null));
+      ayuda.className = recibido === null ? 'hoja-cobro-ayuda hoja-cobro-ayuda--mal' : 'hoja-cobro-ayuda';
+      if (recibido === null) ayuda.textContent = 'Importe no válido.';
+      else if (distinto) ayuda.textContent = (isReceipt ? T.distintoJustificante : T.distintoFactura).replace('{total}', () => fmtMoneyEs(total, invoice.currency || (window.appLocale && window.appLocale.currency) || 'EUR'));
+      else ayuda.textContent = isReceipt ? T.igualJustificante : T.igualFactura;
+      btnSi.textContent = distinto ? T.anotar : 'Marcar como cobrada';
+      ojo.hidden = isReceipt || distinto;
+    };
+
+    const guardar = async () => {
+      if (enviando) return;
+      error.textContent = '';
+      const recibido = importeRecibido(inpImporte.value);
+      if (recibido === null) { repasar(); inpImporte.focus(); return; }
+      const ocupada = (si) => { enviando = si; btnSi.disabled = si; btnNo.disabled = si; };
+
+      if (Math.abs(recibido - total) > 0.009) {
+        ocupada(true);
+        try {
+          const r = await apiRequest(`/admin/invoices/${invoice.id}/payment-anomaly`, {
+            method: 'POST',
+            body: JSON.stringify({ amount: recibido }),
+          });
+          ocupada(false);
+          cerrar();
+          setStatus('error', '⚠️ ' + (r.message || 'Importe distinto anotado. La factura sigue pendiente.'));
+        } catch (e) {
+          ocupada(false);
+          error.textContent = 'No se pudo anotar el importe. Inténtalo de nuevo.';
+        }
+        return;
+      }
+      // SCRUM-1316l · T3 antes de llamar: el servidor lo rechazaría igual (422).
+      if (conIvaAlDiez && selMetodo && !window.metodoElegido(selMetodo)) {
+        error.textContent = window.COPY_IVA_10.eligeMetodo;
+        selMetodo.focus();
+        return;
+      }
+      ocupada(true);
+      btnSi.textContent = 'Actualizando…';
+      try {
+        await guardarEstado('paid', selMetodo, inpFechaCobro);
+        ocupada(false);
+        cerrar();
+        if (window.renderAppView) window.renderAppView('invoice-detail', { invoiceId: invoice.id });
+      } catch (err) {
+        ocupada(false);
+        repasar();
+        error.textContent = 'Error actualizando estado: ' + mensajeParaPersona(err, 'inténtalo de nuevo');
+      }
+    };
+
+    inpImporte.addEventListener('input', repasar);
+    inpImporte.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } });
+    btnNo.addEventListener('click', cerrar);
+    btnSi.addEventListener('click', guardar);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) cerrar(); });
+    document.addEventListener('keydown', alTeclear);
+    repasar();
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    inpImporte.focus();
+    if (typeof inpImporte.select === 'function') inpImporte.select();
   }
 
   // ── SCRUM-153 (c) · MODAL DE ANULACIÓN ───────────────────────────────────────────────
