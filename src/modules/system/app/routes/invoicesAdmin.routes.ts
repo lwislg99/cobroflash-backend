@@ -73,7 +73,8 @@ import {
 } from '../../../invoicing/domain/clienteCongelado'; // SCRUM-729
 import { congelarEmisorDesdeFicha } from '../../../invoicing/domain/emisorCongelado'; // SCRUM-665
 import { puedeRectificarse } from '../../../invoicing/domain/rectificabilidad'; // SCRUM-308
-import { calcVatBreakdown } from '../../../invoicing/domain/vat.service'; import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-289 · SCRUM-1444k
+import { calcVatBreakdown } from '../../../invoicing/domain/vat.service'; // SCRUM-289
+import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-1444k
 import {
   modoDocumentoSuelto, validarFacturaSuelta, vencimientoDeLaSuelta,
   ERROR_MODO_SIN_FACTURA, ERROR_CLIENTE_INVALIDO,
