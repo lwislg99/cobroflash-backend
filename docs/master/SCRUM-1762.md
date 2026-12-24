@@ -474,7 +474,7 @@ Mutaciones: catálogo → tests/scrum1762w-lista-de-productos.test.mjs
 
 **Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:22:31Z, encima de SCRUM-1762w (`3fc0b27a5`)
 **Skill UI:** cargada
-A9: comprobación → `tests/scrum1762x-busqueda-de-productos.test.mjs`
+A9: comprobación → `tests/scrum1762x-busqueda-de-productos.test.mjs` y `tests/scrum1762x-accion-hecha-lista-caida.test.mjs`
 
 Si fallaba una búsqueda o «Solo activos», la lista se quedaba en «Cargando…» para siempre. Ahora hace lo mismo que la carga inicial: fuera
 la tabla y «Error cargando productos.», el texto que ya había. Al volver a cargar bien, ese aviso se va; los demás («Producto creado.», «El
@@ -486,8 +486,9 @@ nombre es obligatorio.») no los toca.
 Medido en navegador a 390, 768 y 1280, con una búsqueda sin red: 6 filas de esqueleto y ningún aviso → 0 filas y el aviso; al buscar otra vez
 con red, la lista vuelve y el aviso se va.
 
-**Queda, sin tocar:** los otros `refresh()` de la vista. Tras guardar, activar o desactivar, y crear, si la acción va bien y lo que falla es
-volver a leer la lista, sale un error como si hubiera fallado la acción y el esqueleto se queda. Tras importar y tras cargar el catálogo del
-gremio, el esqueleto también se queda; al importar no se dice nada y con el catálogo sale «No se pudo cargar el catálogo» habiéndose cargado.
+**Acción hecha, lista caída.** Al guardar, activar o desactivar, y crear, si la acción iba bien y fallaba releer la lista, salía un error como si
+hubiera fallado la acción; al importar no se decía nada, y al cargar el catálogo del gremio, «No se pudo cargar el catálogo». Ahora la acción
+se cuenta como hecha, con su texto de siempre, y debajo, en otra caja, «Error cargando productos.». Cuando la lista vuelve queda solo lo hecho.
+Los avisos se traen a la vista: en el móvil quedaban por encima de la pantalla. Si la acción falla de verdad, todo sigue igual. Tras un alta buena el formulario queda vacío, y volver a pulsar «Crear producto» no manda nada.
 
-Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs
+Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs y tests/scrum1762x-accion-hecha-lista-caida.test.mjs

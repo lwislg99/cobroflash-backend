@@ -397,7 +397,7 @@ function renderProductsView(container) {
               await updateProduct(_editing.merchantId, _editing.id, payload);
               closeEditModal();
               setAlert('success', 'Producto actualizado.');
-              await refresh();
+              await releer();
             } catch (e) {
               setAlert('error', mensajeDeErrorCatalogo(e && e.message, 'Error actualizando.'));
             } finally {
@@ -787,7 +787,7 @@ function renderProductsView(container) {
           catBtn.insertAdjacentElement('afterend', roleLockedNote());
         }
         // SCRUM-364 · el rescate: si no hay oficio, ofrece elegirlo en vez de morir en el catch.
-        if (catBtn && !esTecnico) catBtn.addEventListener('click', () => cargarCatalogoDeGremio(catBtn, td, refresh));
+        if (catBtn && !esTecnico) catBtn.addEventListener('click', () => cargarCatalogoDeGremio(catBtn, td, releer));
         setCount(searching ? "0 resultados" : "0 productos");
         return;
       }
@@ -884,7 +884,7 @@ function renderProductsView(container) {
             setAlert(null, "");
             await updateProduct(merchantId, it.id, { isActive: !it.isActive });
             setAlert("success", "Estado actualizado.");
-            await refresh();
+            await releer();
           } catch (e) {
             // SCRUM-631 · El cliente SABE que estaba ACTIVANDO, asi que puede elegir el texto sin
             // que el servidor invente un codigo nuevo (regla 27). El 409 es el mismo `name_duplicate`
@@ -922,9 +922,38 @@ function renderProductsView(container) {
 
     // SCRUM-1762x · la carga inicial, «Recargar», el buscador y «Solo activos» fallan igual: `dejarDeCargar()` y este aviso.
     // El texto, por `mensajeParaPersona`: sin red, `e.message` es el «Failed to fetch» del navegador.
+    // Si lo que hay puesto es un éxito («Producto creado.»), NO se pisa: el fallo de la lista va en su propia caja, debajo. Se
+    // hizo una cosa y falló otra, y quien solo leyera el error volvería a crear el producto.
+    let cajaDeCarga = null;
     function avisarFalloDeCarga(e, respaldo) {
-      setAlert("error", mensajeParaPersona(e, respaldo));
-      avisoDeCarga = true;
+      quitarCajaDeCarga();
+      if (alert.hidden || !alert.classList.contains("success")) {
+        setAlert("error", mensajeParaPersona(e, respaldo));
+        avisoDeCarga = true;
+        return;
+      }
+      cajaDeCarga = document.createElement("div");
+      cajaDeCarga.className = "alert error";
+      cajaDeCarga.setAttribute("role", "alert");
+      cajaDeCarga.textContent = mensajeParaPersona(e, respaldo);
+      alert.insertAdjacentElement("afterend", cajaDeCarga);
+    }
+    function quitarCajaDeCarga() {
+      if (cajaDeCarga) cajaDeCarga.remove();
+      cajaDeCarga = null;
+    }
+
+    // SCRUM-1762x · releer la lista tras una acción que YA fue bien (guardar, activar, crear, importar, cargar el catálogo). No
+    // lanza: si la relectura falla, la acción sigue hecha y lo que se dice es que ha fallado la lista.
+    async function releer() {
+      try {
+        await refresh();
+      } catch (e) {
+        dejarDeCargar();
+        avisarFalloDeCarga(e, "Error cargando productos.");
+        // En el móvil «Crear producto» queda por debajo de los avisos: sin esto se ve un formulario vacío y nada más.
+        if (cajaDeCarga && typeof alert.scrollIntoView === "function") alert.scrollIntoView({ block: "center" });
+      }
     }
 
     // SCRUM-1762x · solo pinta la ÚLTIMA petición, también si falla: es el turno de Presupuestos (SCRUM-1762q).
@@ -957,6 +986,7 @@ function renderProductsView(container) {
       ]);
       if (caducada()) return;
       if (avisoDeCarga) setAlert(null, "");
+      quitarCajaDeCarga();
 
       _providers = Array.isArray(providers) ? providers : [];
 
@@ -1019,7 +1049,7 @@ function renderProductsView(container) {
     // SCRUM-2050 · la vista previa editable, con sus preguntas (`importadorCatalogo.js`).
     importBtn.addEventListener("click", () => {
       setAlert(null, "");
-      abrirImportadorCatalogo("productos", { alTerminar: refresh });
+      abrirImportadorCatalogo("productos", { alTerminar: releer });
     });
 
     createBtn.addEventListener("click", async () => {
@@ -1072,7 +1102,7 @@ function renderProductsView(container) {
         if (unitI) unitI.value = "";
   
         setAlert("success", "Producto creado.");
-        await refresh();
+        await releer();
       } catch (e) {
         setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error creando producto."));
       }
