@@ -30,6 +30,7 @@ import { actorDeRequest } from '../../audit.service'; // SCRUM-207: quién emite
 import { puedeArchivarse, ERROR_NO_ARCHIVABLE, COPY_NO_ARCHIVABLE } from '../../../quotes/domain/archivado'; // SCRUM-1273
 import { resolveBillingPlan, distributeStageAmounts, motivoSinTramo, validarEdicionPlan } from '../../../quotes/domain/billingPlan'; // SCRUM-37
 import { sendQuoteWhatsAppToCustomer } from '../../../quotes/domain/sendQuote.service';
+import { ensureQuoteDecisionToken } from '../../../quotes/domain/quoteToken.service'; // SCRUM-1653
 import { suggestMaintenance } from '../../../maintenance/domain/maintenance.service';
 import { isFlagEnabled } from '../../../../core/flags';
 import { getDeliveryStatus } from '../../../messaging/domain/whatsappLog.service';
@@ -775,6 +776,26 @@ router.post('/:id/send-whatsapp', async (req, res) => {
     }));
   } catch (err) {
     console.error('[POST /admin/quotes/:id/send-whatsapp]', err);
+    return res.status(500).json({ ok: false, error: 'internal_error' });
+  }
+});
+
+/**
+ * POST /admin/quotes/:id/enlace — la llave del enlace público, creándola si no la hay (SCRUM-1653).
+ * La pide la ficha cuando un envío ha fallado y hace falta un enlace que copiar: leer no la crea.
+ * Misma puerta que la ficha. El comercio se filtra AQUÍ: a un admin, `puedeVerElPresupuesto` le dice
+ * que sí sin mirar de quién es, y `ensureQuoteDecisionToken` busca solo por id.
+ */
+router.post('/:id/enlace', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!cabeEnColumnaInt(id)) return res.status(400).json({ ok: false, error: 'invalid_id' });
+    if (!(await puedeVerElPresupuesto(quienPideDe(req), id))) return res.status(404).json({ ok: false, error: 'not_found' });
+    const quote = await prisma.quote.findFirst({ where: { id, merchantId: req.merchantId }, select: { id: true } });
+    if (!quote) return res.status(404).json({ ok: false, error: 'not_found' });
+    return res.json({ ok: true, payToken: await ensureQuoteDecisionToken(quote.id, prisma) });
+  } catch (err) {
+    console.error('[POST /admin/quotes/:id/enlace]', err);
     return res.status(500).json({ ok: false, error: 'internal_error' });
   }
 });

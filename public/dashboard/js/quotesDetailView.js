@@ -159,12 +159,19 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   page.appendChild(statusBox);
 
   // A20.5 (J5): en fallo de WhatsApp, SIEMPRE ofrecer las 3 salidas
-  function showWaFallback(quote, retryFn) {
+  // SCRUM-1653 · abrir la ficha ya no crea la llave: si falta, se pide AQUÍ, al fallar el envío, y no al pulsar
+  // «Copiar enlace» (Safari solo deja copiar pegado al toque). Si no se consigue, la barra sale sin copiar.
+  async function showWaFallback(quote, retryFn) {
+    if (!quote.payToken) {
+      const pedida = await apiRequest("/admin/quotes/" + quote.id + "/enlace", { method: "POST" }).catch(() => null);
+      if (pedida && pedida.payToken) quote.payToken = pedida.payToken;
+    }
+    const llave = quote.payToken;
     statusBox.querySelectorAll(".wa-fallback-bar").forEach((b) => b.remove());
     const bar = waFallbackBar({
       // SCRUM-95: token opaco (quote.payToken), NUNCA el id — sexta puerta de la
       // misma fuga (SCRUM-72/74/85/87/90).
-      link: location.origin + "/pay/quote/" + quote.payToken,
+      link: llave ? location.origin + "/pay/quote/" + llave : null,
       onEmail: quote.customer && quote.customer.email
         ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" })
         : null,
