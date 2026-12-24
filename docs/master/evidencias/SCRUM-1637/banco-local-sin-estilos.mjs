@@ -1,4 +1,4 @@
-// SCRUM-1637j · 1637l · 1637n · 1637o · 1637p · 1637q · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas, Informes, Descargas, Productos, Solicitudes, el buscador de arriba, Plantillas, el editor de presupuestos (tramos, conceptos, plantillas e IA), Revisiones, la ficha del Trabajo, Partes por valorar, «Trabajo nuevo» y el armazón, ANTES y DESPUÉS de
+// SCRUM-1637j · 1637l · 1637n · 1637o · 1637p · 1637q · 1637r · BANCO LOCAL: los esqueletos de carga (`api.js`), Proveedores, Facturas recibidas, Informes, Descargas, Productos, Solicitudes, el buscador de arriba, Plantillas, el editor de presupuestos (tramos, conceptos, plantillas e IA), Revisiones, la ficha del Trabajo, Partes por valorar, «Trabajo nuevo», el armazón y el alta de un gasto, ANTES y DESPUÉS de
 // sacar sus `style="…"` a clases. Compara lo mismo que `banco-panel-sin-estilos.mjs`: ① la captura entera, píxel a píxel;
 // ② todos los estilos calculados de todos los elementos del <body>; ③ los avisos de la política CSP, por fichero.
 //
@@ -110,6 +110,17 @@ const DICTADO = { lines: [{ concepto: 'Grifo', cantidad: 2, unidad: 'ud', precio
 const BORRADOR = censo('/admin/albaranes/31');
 const ENTREGADO = { ...ALBARAN(31, '2026-10-05T09:00:00.000Z'), pendientes: [{ index: 0, concepto: 'Grifo', servida: 5, unidad: 'ud', facturada: 2, pendiente: 3 }, { index: 1, concepto: LARGO, servida: 1, unidad: null, facturada: 0, pendiente: 1 }] };
 const OFICINA = { '/admin/partes/oficina/pendientes': censo('/admin/partes/oficina/pendientes'), '/admin/partes/41/oficina': censo('/admin/partes/41/oficina') };
+const TALLER = { '/admin/providers': { ok: true, items: PROVEEDORES }, '/admin/jobs': [] };
+const GASTO = { ...censo('/admin/expenses/51').item, tieneFoto: true };
+// El modal del gasto, sin guardar nada. La foto del 52 existe y la del 51 no (la sirve `lado`). `con.foto` elige un fichero de mentira.
+const abreGasto = async (con) => {
+  const espera = (ms) => new Promise((f) => setTimeout(f, ms));
+  window.appRetencionPracticadaOpciones = [{ tipo: 15, rotulo: '15 %' }];
+  window.openExpenseModal(con.gasto || null, con.trabajo ? { job: con.trabajo } : undefined); await espera(200);
+  document.getElementById('exp-leer-ticket').hidden = false; // la IA no contesta aquí: se mide el botón, que es lo que tiene estilo
+  if (con.foto) { const d = new DataTransfer(); d.items.add(new File([await (await fetch('/icons/icon-192.png')).blob()], 'ticket.png', { type: 'image/png' })); const i = document.getElementById('exp-receipt'); i.files = d.files; i.dispatchEvent(new Event('change')); await espera(200); }
+  if (con.pulsa) { document.getElementById(con.pulsa).click(); await espera(100); }
+};
 // `api`: qué contesta cada ruta (además de /admin/me y /admin/merchant). Lo que no está aquí no contesta nunca.
 const ESTADOS = [
   // La FILA cuenta: a 390, en las tablas que se apilan (Clientes, Proveedores…), el hueco gris mide 0 de ancho, antes y después.
@@ -181,6 +192,14 @@ const ESTADOS = [
   { n: 'nuevo-sin-cliente', vista: 'plans', api: { '/admin/customers': [CLIENTE_DE_PASO] }, ve: '#tn-alert.error', haz: async () => { window.abrirModalTrabajoNuevo(() => {}); await new Promise((f) => setTimeout(f, 200)); document.getElementById('tn-crear').click(); } },
   { n: 'armazon-barra-cobrado', vista: 'plans', ve: '#view-container .progress-fill', haz: () => { document.getElementById('view-container').innerHTML = window.progressBar(40, 'Parcial', { cobrado: 400, aceptado: 1000 }) + window.progressBar(100, 'Pagado', { cobrado: 9999.99, aceptado: 9999.99 }); } },
   { n: 'armazon-pago-pendiente', vista: 'plans', api: { '/admin/me': { ...YO, subscriptionStatus: 'past_due' } }, ve: '#pastdue-portal' },
+  { n: 'gasto-alta', vista: 'plans', api: TALLER, ve: '#exp-btn-camara', haz: abreGasto, con: {} },
+  { n: 'gasto-alta-foto', vista: 'plans', api: TALLER, ve: '#exp-foto-preview', haz: abreGasto, con: { foto: true } },
+  { n: 'gasto-alta-foto-quitada', vista: 'plans', api: TALLER, ve: '#exp-btn-archivo', haz: abreGasto, con: { foto: true, pulsa: 'exp-foto-quitar' } },
+  { n: 'gasto-alta-sin-ticket', foco: true, vista: 'plans', api: TALLER, ve: '#exp-concept:focus', haz: abreGasto, con: { pulsa: 'exp-btn-sin-foto' } },
+  { n: 'gasto-alta-error', vista: 'plans', api: TALLER, ve: '#exp-error', haz: abreGasto, con: { pulsa: 'exp-save' } },
+  { n: 'gasto-desde-trabajo', vista: 'plans', api: TALLER, ve: '#exp-job-fixed', haz: abreGasto, con: { trabajo: { id: 1, quoteId: 11, titulo: LARGO } } },
+  { n: 'gasto-editar-con-foto', vista: 'plans', api: TALLER, ve: '#exp-foto-preview', haz: abreGasto, con: { gasto: { ...GASTO, id: 52 } } },
+  { n: 'gasto-editar-foto-rota', vista: 'plans', api: TALLER, ve: '#exp-foto-ver', haz: abreGasto, con: { gasto: { ...GASTO, id: 51 } } },
   { n: 'recibidas-error', vista: 'facturas-recibidas', api: { '/admin/libros/recibidas.json': {} }, ve: '.fr-alert' },
 ].filter((e) => e.n.startsWith(process.env.ESTADOS || ''));
 const SIEMPRE = {
@@ -194,7 +213,7 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 async function lado(etiqueta, arbol, w) {
   const srv = http.createServer((req, res) => {
     const u = req.url.split('?')[0];
-    const f = path.join(arbol, 'public', u.endsWith('/') ? `${u}index.html` : u);
+    const f = path.join(arbol, 'public', u === '/admin/expenses/52/foto' ? 'icons/icon-192.png' : u.endsWith('/') ? `${u}index.html` : u);
     if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
     const cab = { 'content-type': TIPO[path.extname(f)] || 'application/octet-stream' };
     if (f.endsWith('.html')) cab[CABECERA_CSP_INFORME] = POLITICA_CSP;
@@ -254,7 +273,7 @@ function pixeles(a, b) {
   for (let i = 0; i < x.data.length; i += 4) if (x.data.readUInt32LE(i) !== y.data.readUInt32LE(i)) n++;
   return n;
 }
-const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js', 'exportView.js', 'productsView.js', 'quoteRequestsView.js', 'globalSearch.js', 'templatesView.js', 'quotesView.js', 'aiQuoteAssistant.js', 'quoteRevisiones.js', 'jobDetailView.js', 'parteOficinaView.js', 'jobNuevoModal.js', 'app.js'];
+const FICHEROS = ['api.js', 'providersView.js', 'facturasRecibidasView.js', 'reportsView.js', 'borradorRetenciones.js', 'exportView.js', 'productsView.js', 'quoteRequestsView.js', 'globalSearch.js', 'templatesView.js', 'quotesView.js', 'aiQuoteAssistant.js', 'quoteRevisiones.js', 'jobDetailView.js', 'parteOficinaView.js', 'jobNuevoModal.js', 'app.js', 'expensesView.js'];
 const salida = { cuando: new Date().toISOString(), filas: [], diferencias: [] };
 const clases = new Set();
 let mal = 0, ciegos = 0;
@@ -279,7 +298,7 @@ try {
 } finally { await navegador.close(); fs.writeFileSync(path.join(OUT, 'medida.json'), `${JSON.stringify(salida, null, 1)}\n`); }
 for (const f of salida.filas) console.log(JSON.stringify(f));
 console.log(salida.diferencias.slice(0, 20).join('\n'));
-const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-|desc-|prod-|sol-|gs-|plant-|pq-|ia-(?!procedencia)|revi-|trabf-|pov-|tnm-|pcobro-|topbar-rol)[\w-]*)/g)].map((m) => m[1]))];
+const nuevas = [...new Set([...fs.readFileSync(path.join(DESPUES, 'public/dashboard/css/styles.css'), 'utf8').matchAll(/\.((?:skeleton-(?:linea|tarjeta|w)|prov-|fr-periodo|inf-|desc-|prod-|sol-|gs-|plant-|pq-|ia-(?!procedencia)|revi-|trabf-|pov-|tnm-|pcobro-|topbar-rol|galta-)[\w-]*)/g)].map((m) => m[1]))];
 console.log(`clases nuevas ${nuevas.length}, sin ejercitar: ${nuevas.filter((c) => !clases.has(c)).join(' ') || 'ninguna'}`);
 console.log(`${salida.filas.length} pasadas · ${mal} con diferencias · ${ciegos} ciegas`);
 process.exit(ciegos ? 2 : mal ? 1 : 0);
