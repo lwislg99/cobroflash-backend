@@ -783,7 +783,9 @@ app.get('/admin/merchant', async (req, res, next) => {
     // decían «no puedes cobrar» a quien sí podía. Mismo patrón y mismo motivo que
     // `publicProfileEnabled` justo arriba: el navegador no reimplementa la regla, la recibe.
     const vias = viasDeCobro({
+      country: merchant.country,
       iban: merchant.iban,
+      clabe: merchant.clabe,
       bizumPhone: merchant.bizumPhone,
       whatsappPhone: merchant.whatsappPhone,
       connectStatus: merchant.connectStatus,
