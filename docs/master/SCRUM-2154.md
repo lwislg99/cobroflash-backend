@@ -104,3 +104,5 @@ nuevos con la palabra «justificante» (de 10 a 13); los cinco de la regla 29, i
 |---|---|
 | Cobrar pregunta en una hoja propia, sin ventanita del navegador | `tests/scrum2154b-hoja-de-cobro.test.mjs` ① a ④ |
 | Visto en yaqu.app | NO HECHO → al servirse, S3 |
+
+**24-dic-2026, al traer main** · `scrum837` cayó con `guardarEstado` como decisión nueva encerrada en la vista: comparaba el estado con 'paid' sin hacerle falta, porque los dos ayudantes (medio y fecha) devuelven el cuerpo igual cuando no reciben nada. Se quita la comparación; lo que se manda al servidor es idéntico y la lista declarada del guard no se toca.

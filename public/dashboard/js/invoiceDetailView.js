@@ -772,10 +772,9 @@ async function fetchInvoiceDetail(id) {
       // dio (SCRUM-441, SCRUM-1618), y solo al cobrar. La frase del servidor va marcada para que se pueda enseñar.
       const guardarEstado = async (estado, selMetodo, inpFechaCobro) => {
         let cuerpo = { status: estado };
-        if (estado === 'paid') {
-          if (typeof window.cuerpoConMetodo === 'function') cuerpo = window.cuerpoConMetodo(cuerpo, selMetodo);
-          if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpo = window.cuerpoConFechaDeCobro(cuerpo, inpFechaCobro);
-        }
+        // Sin medio ni fecha (deshacer) los dos ayudantes devuelven el cuerpo tal cual: aquí no se decide por el estado.
+        if (typeof window.cuerpoConMetodo === 'function') cuerpo = window.cuerpoConMetodo(cuerpo, selMetodo);
+        if (typeof window.cuerpoConFechaDeCobro === 'function') cuerpo = window.cuerpoConFechaDeCobro(cuerpo, inpFechaCobro);
         const res = await fetch(`/admin/invoices/${invoice.id}/status`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
