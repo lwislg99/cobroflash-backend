@@ -7918,6 +7918,8 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .detail-page--factura .factura-distintivos { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .detail-page--factura .factura-distintivos:has(> :nth-child(2)) { margin-bottom: 8px; }
 .detail-page--factura .detail-summary > .factura-importe { flex: 0 0 auto; max-width: 100%; }
+/* SCRUM-2154c · junto a un importe grande, en el móvil, la etiqueta de WhatsApp baja a dos líneas en vez de salirse de la tarjeta. */
+.detail-page--factura .wa-chip { white-space: normal; max-width: calc(100% - 8px); text-align: left; }
 .detail-page--factura .detail-summary > div:first-child { order: 1; flex: 1 1 0; min-width: 0; text-align: right; }
 .detail-page--factura .detail-total-label { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--body); }
 .detail-page--factura .detail-cobro { order: 2; flex: 1 1 100%; }
