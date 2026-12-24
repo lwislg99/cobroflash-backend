@@ -249,6 +249,30 @@ Un pago que YA entró se sigue registrando por sus puertas (`confirm-bizum` y lo
 
 **No hecho:** los botones de la pantalla son de la S2 (2190h). No se ha visto en yaqu.app.
 
+## SCRUM-2190j · S1 · la lista de Trabajos y la ficha de la factura dicen `rectificadaPorElTotal`
+
+**Medido contra:** `origin/main` = `09c4b48c0d10a02a88a134f3f564f28f2e892329` · 2026-12-24T07:07:29Z (hora de GitHub).
+
+A9: sin fallo que generalice — es el campo de SCRUM-2190f llevado a las otras dos pantallas.
+
+Mutaciones: catálogo → `tests/scrum2190j-la-lista-y-la-factura-lo-dicen.test.mjs`
+
+**Qué pasaba.** Solo la ficha del trabajo sabía que una factura está rectificada por el importe entero. La lista de Trabajos
+y la ficha de la factura no lo sabían, y podían ofrecer cobrar lo que ya no se debe.
+
+**Qué cambia.** `GET /admin/jobs` lo manda en cada `invoices[]`, y también lo que contestan crear y editar un trabajo;
+`GET /admin/invoices/:id` lo manda en la raíz. Es la regla de `rectificadasSinCobrar`, no otra copia. Solo lectura.
+
+**Cuántas consultas.** La lista hace UNA para todos los trabajos. La ficha del trabajo sigue haciendo una, y ninguna si todo
+está cobrado: el serializador y el detalle comparten la lectura de la petición (`rectificadasDelTrabajo`). La ficha de la
+factura hace una, y ninguna si está cobrada. Al operario `invoices` le sigue llegando vacío.
+
+| aceptación | dónde se ve |
+|---|---|
+| La lista lo dice, sin consulta por fila | `tests/scrum2190j-la-lista-y-la-factura-lo-dicen.test.mjs`, casos 1, 2 y 3 |
+| La ficha de la factura lo dice | la misma prueba, caso 4 |
+| Lo que hace la pantalla con el campo | NO HECHO → S2 (SCRUM-2190h) |
+
 ## SCRUM-2190l — Marcar cobradas por lote recalcula lo cobrado del trabajo
 
 **Medido contra:** `origin/main` = `9f6fcdcb9f81f4ab6b3b194d7ed93dfd4b1c151e` · 2026-12-24T07:23:18Z (hora de GitHub).
@@ -279,26 +303,3 @@ cobro. Si hiciera falta, está `scripts/recalcular-cobrado-2016.mjs`: corre dent
 excluye la 47. Hoy su población no incluye las facturas de presupuesto, que son las del lote: habría que ampliarla.
 
 **No hecho:** no se ha visto en yaqu.app.
-## SCRUM-2190j · S1 · la lista de Trabajos y la ficha de la factura dicen `rectificadaPorElTotal`
-
-**Medido contra:** `origin/main` = `09c4b48c0d10a02a88a134f3f564f28f2e892329` · 2026-12-24T07:07:29Z (hora de GitHub).
-
-A9: sin fallo que generalice — es el campo de SCRUM-2190f llevado a las otras dos pantallas.
-
-Mutaciones: catálogo → `tests/scrum2190j-la-lista-y-la-factura-lo-dicen.test.mjs`
-
-**Qué pasaba.** Solo la ficha del trabajo sabía que una factura está rectificada por el importe entero. La lista de Trabajos
-y la ficha de la factura no lo sabían, y podían ofrecer cobrar lo que ya no se debe.
-
-**Qué cambia.** `GET /admin/jobs` lo manda en cada `invoices[]`, y también lo que contestan crear y editar un trabajo;
-`GET /admin/invoices/:id` lo manda en la raíz. Es la regla de `rectificadasSinCobrar`, no otra copia. Solo lectura.
-
-**Cuántas consultas.** La lista hace UNA para todos los trabajos. La ficha del trabajo sigue haciendo una, y ninguna si todo
-está cobrado: el serializador y el detalle comparten la lectura de la petición (`rectificadasDelTrabajo`). La ficha de la
-factura hace una, y ninguna si está cobrada. Al operario `invoices` le sigue llegando vacío.
-
-| aceptación | dónde se ve |
-|---|---|
-| La lista lo dice, sin consulta por fila | `tests/scrum2190j-la-lista-y-la-factura-lo-dicen.test.mjs`, casos 1, 2 y 3 |
-| La ficha de la factura lo dice | la misma prueba, caso 4 |
-| Lo que hace la pantalla con el campo | NO HECHO → S2 (SCRUM-2190h) |
