@@ -13,17 +13,16 @@ import { montarAlmacen, porQueEstariaCiego } from './_banco-almacen-local.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 const dom = createRequire(import.meta.url)('../dist/modules/jobs/domain/albaranFirmante.js');
-const PAD = 'public/dashboard/js/signaturePad.js';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: PAD, de: 'if (pideRepetir) { confirmada = true; close(); }', a: '', cae: 'el albarán: la cola la sube' },
-  { fichero: PAD, de: 'if (pideRepetir) { confirmada = true; close(); }', a: 'if (pideRepetir) close();', cae: 'el parte: la cola la sube' },
-  { fichero: PAD, de: 'if (pideRepetir) { confirmada = true; close(); }', a: 'confirmada = true; close();', cae: 'guardada en este móvil' },
-  { fichero: PAD, de: 'if (yaSubio) { confirmada = true; close(); return; }', a: '', cae: 'se corta' },
-  { fichero: PAD, de: '      pideRepetir = false;\n', a: '', cae: 'se le deja acabar' },
-  { fichero: PAD, de: 'f.tipo === documento.tipo && ', a: '', cae: 'OTRO documento' },
-  { fichero: PAD, de: ' && String(f.documentoId) === String(documento.id)', a: '', cae: 'OTRO documento' },
-  { fichero: PAD, de: '      dejarDeEscuchar();\n', a: '', cae: 'deja de escuchar' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'if (pideRepetir) { confirmada = true; close(); }', a: '', cae: 'el albarán: la cola la sube' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'if (pideRepetir) { confirmada = true; close(); }', a: 'if (pideRepetir) close();', cae: 'el parte: la cola la sube' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'if (pideRepetir) { confirmada = true; close(); }', a: 'confirmada = true; close();', cae: 'guardada en este móvil' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'if (yaSubio) { confirmada = true; close(); return; }', a: '', cae: 'se corta' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: '      pideRepetir = false;\n', a: '', cae: 'se le deja acabar' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: 'f.tipo === documento.tipo && ', a: '', cae: 'OTRO documento' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: ' && String(f.documentoId) === String(documento.id)', a: '', cae: 'OTRO documento' },
+  { fichero: 'public/dashboard/js/signaturePad.js', de: '      dejarDeEscuchar();\n', a: '', cae: 'deja de escuchar' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: '        documento,\n', a: '', cae: 'el albarán: la cola la sube' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: '!!(resultado.encolada && resultado.error && resultado.error.sinRed)', a: 'resultado.encolada', cae: 'el servidor falla' },
   { fichero: 'public/dashboard/js/albaranDetailView.js', de: '!!(resultado.encolada && resultado.error && resultado.error.sinRed)', a: 'false', cae: 'guardada en este móvil' },
