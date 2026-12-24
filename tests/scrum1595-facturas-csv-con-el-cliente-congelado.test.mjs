@@ -8,6 +8,7 @@
 // Por la RUTA real, con las consultas de Prisma dobladas. Sin base de datos.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { reqDeSesion } from './_arnes-de-router.mjs';
 import http from 'node:http';
 import express from 'express';
 
@@ -49,7 +50,7 @@ async function conFacturas(fn) {
 
 async function descargar() {
   const app = express();
-  app.use((req, _res, next) => { req.merchantId = MIO; next(); });
+  app.use((req, _res, next) => { Object.assign(req, reqDeSesion({ rol: 'admin', merchantId: MIO })); next(); });
   app.use('/admin/exports', rutas);
   const server = http.createServer(app).listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
