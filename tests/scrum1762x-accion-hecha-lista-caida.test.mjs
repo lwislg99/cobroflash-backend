@@ -32,7 +32,7 @@ async function montar(items = [PRODUCTO]) {
   b.ctx.fetch = async (ruta, o) => {
     const r = String(ruta);
     if (o && o.method) { p.enviados.push(o.method); return { ok: p.accion.ok, json: async () => p.accion }; }
-    if (r.startsWith('/admin/products') && !p.lista) throw new TypeError('Failed to fetch');
+    if (r.startsWith('/admin/products') && !p.lista) return Promise.reject(new TypeError('Failed to fetch'));
     const cuerpo = r.startsWith('/admin/products') ? { ok: true, items } : r.startsWith('/admin/providers') ? { ok: true, items: [] } : { id: 1 };
     return { ok: true, json: async () => cuerpo };
   };
