@@ -31,10 +31,6 @@
     }
   },
   "acusadas": {
-    "public/dashboard/js/cobrosView.js · COBROS_COPY.cabeceras": {
-      "clase": "SIN_COMENTARIO",
-      "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
-    },
     "public/dashboard/js/libroRegistroView.js · COPY.menu": {
       "clase": "SIN_COMENTARIO",
       "motivo": "Censo inicial SCRUM-1157 (28-sep-2026): vive en un objeto de copy con el convenio, pero ningún comentario legible por la sonda lo firma. Pendiente de contrastar con docs/microcopy/ (S4): o se firma, o se anota la firma que ya tenga."
@@ -364,6 +360,10 @@
     {
       "id": "public/dashboard/js/libroRegistroView.js · COPY.trazaNoSellado",
       "motivo": "SCRUM-1041: autorizada por escrito por el fundador el 24-dic-2026 (texto en SCRUM-1041 c.24647, ficha docs/microcopy/2026-12-24-SCRUM-1041-avisos-del-libro.md); la marca va en su misma línea."
+    },
+    {
+      "id": "public/dashboard/js/cobrosView.js · COBROS_COPY.cabeceras",
+      "motivo": "SCRUM-1215p: «Creado el», autorizada por escrito por el fundador el 24-dic-2026 (ficha docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md); las otras cinco, aprobadas por el asesor el 10-ago-2026 (SCRUM-285). La marca va en su misma línea."
     }
   ],
   "porGrupo": {

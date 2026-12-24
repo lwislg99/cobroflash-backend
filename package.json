@@ -221,7 +221,7 @@
     "express": "^5.1.0",
     "node-cron": "^4.2.1",
     "node-fetch": "^3.3.2",
-    "nodemailer": "^7.0.10",
+    "nodemailer": "10.6.7",
     "pdfkit": "^0.17.2",
     "qrcode": "^1.5.4",
     "read-excel-file": "^9.3.10",

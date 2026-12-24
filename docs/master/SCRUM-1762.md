@@ -213,3 +213,42 @@ Rojo-primero: las tres caen con el `homeView.js` de `origin/main`.
 Autorización del orquestador cobroflash-backend-25 (mensaje entre sesiones; Jira caído), copiada LITERAL:
 «AUTORIZO (delegación c.21978, 20-nov ~13:50 local) cambiar exactamente estas exigencias y ninguna más, consecuencia directa de lo firmado para el PR-2 (texto «Cotizaciones»→literal del menú y «Para hoy» arriba para todos), rojo-primero visto contra main: ① tests/scrum1341-actividad-del-equipo-sin-importes.test.mjs L403 y L434 → la cabecera esperada pasa a 'Presupuestos'; ② tests/scrum1686h4-inicio-operario.test.mjs ⑥ → el admin SÍ tiene «Para hoy», con la misma franja, sin «Por cobrar» y pidiendo su lista UNA vez (['jobs']).»
 El control hermano de scrum237 va dentro del test propio (no pide firma, dicho por el orquestador). Tanda local: cortada por el sistema por memoria a ~6.400 pruebas; por decisión del orquestador, arbitra el CI.
+
+## 24-dic-2026 · S2 · SCRUM-1762p · el lavado de la lista de Presupuestos
+
+**Medido contra:** `origin/main` = `3a53d0bf0759fa20dd4c31d32a105387f10bcacc` · 2026-12-24T12:28:19Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762p-lista-de-presupuestos.test.mjs`
+
+La lista habla como la de Trabajos (1725j y 2009): tarjeta en escritorio, una tarjeta por presupuesto en el móvil, y cliente e
+importe mandan. Mismos textos, acciones, filtros y orden. `quotesListView.js` se queda sin estilos en línea.
+
+- La tabla se ordena por **su** ancho (`@container`), no por el de la ventana, porque el menú lateral le quita 248 px. Sin sitio para
+  «Método» y «Etiquetas», ese dato va bajo el cliente; en el móvil sigue sin salir, como antes.
+- El nombre se corta a dos renglones; entero, al pasar el ratón y en la ficha. El importe nunca se corta.
+- El error sale entre los filtros y la tabla (antes, debajo de todo) y se anuncia. Los emojis que hacían de icono son iconos del menú. «Crear mi primer
+  presupuesto» pierde su 🚀: texto firmado en SCRUM-1656 c.24908.
+- «Historial de presupuestos» se queda para lectores de pantalla: a la vista ya lo dice la barra de arriba.
+
+| medido en navegador con nombres larguísimos e importes de seis cifras, antes → después | 390 | 768 | 1280 | 1920 |
+|---|---|---|---|---|
+| alto de la página con 8 presupuestos | 2043 → 1817 | 1025 → 1152 | 1491 → 995 | 955 → 941 |
+| fila más alta | 228 → 178 | 100 → 138 | 339 → 110 | 77 → 96 |
+| lo que la tabla se sale de su caja (px) | 0 → 0 | 0 → 0 | 15 → 0 | 0 → 0 |
+
+En los 36 casos (4 anchos × varios, 3, 0, 200, cargando, error, sin resultados, archivados y operario): 0 desbordes, 0 controles de menos
+de 44 px y 0 avisos CSP de la vista. También sin desborde a 320, 360, 641, 820, 1024, 1440 y 1600.
+
+**Queda, en piezas compartidas:** la tecla «N» del botón verde (contraste 3,3), los estilos en línea del esqueleto (`api.js`) y los de las
+pestañas (`quotesTabs.js`).
+
+`scrum1773` quita la fila de `quotesListView.js` (total 417 → 414) y `scrum1866`, la suya.
+
+`scrum713c` baja su techo de 316 a 305.
+
+**Permiso del fundador**, escrito en la ventana del orquestador el 24-dic-2026 a las 13:47:37Z, uuid
+c1b9a8df-dc57-46bf-be5f-60247b4b7be3 (registro en SCRUM-1656): «me gusta la lista de Presupuestos, súbela y apunta sus cambios en el
+vigilante». El vigilante es `scripts/guard-lista-trabajos.mjs`: exigía a Presupuestos el HTML de main; ahora declara las 19 piezas que
+cambian y sigue exigiendo que el resto sea idéntico.
+
+Mutaciones: catálogo → tests/scrum1762p-lista-de-presupuestos.test.mjs

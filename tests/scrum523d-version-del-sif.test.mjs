@@ -94,15 +94,25 @@ const ANCLAS = [PRODUCTOR, 'src/modules/fiscal/verifactu/registro.builder.ts', S
  * congela al emitir, no al abrirlo. No cambia cómo se crea ni se remite un registro (con OFF no se crea
  * ninguno). GO escrito del fundador, 2026-12-23T01:00:18.529Z, citado en docs/master/SCRUM-2117.md; sin
  * subir la versión: no hay declaración responsable entregada. Huella pegada del mensaje de error.
+ * Y `sif.procesador.ts`, con cuatro ficheros que ENTRAN en el camino: `sif.candado.ts`, `sif.certificado.ts`,
+ * `sif.disparo.ts` y `sif.envio.ts` (SCRUM-2192 por SCRUM-1585 c.21290: el envío a la dirección de PRUEBAS,
+ * construido y sin nadie que lo dispare). SÍ toca cómo se remite, y por eso va con el GO escrito que lo nombra:
+ * «sube el envío a Hacienda en pruebas, apagado, y cambia esas dos pruebas sin subir la versión» (fundador,
+ * 2026-12-24T03:05:54.817Z, uuid c76c130a-ba18-4b95-a45f-f85b00f0b40b, citado en docs/master/SCRUM-2192.md).
+ * No hay declaración responsable entregada. Huellas pegadas del mensaje de error.
  */
 const VERSION_CONGELADA = '1.0.0';
 const HUELLAS_CONGELADAS = Object.freeze({
   'src/modules/fiscal/verifactu/instalacion.ts': '4e1c8389dc52ad24',
   'src/modules/fiscal/verifactu/productor.ts': 'd57941ac9e3d0797',
   'src/modules/fiscal/verifactu/registro.builder.ts': '7823fa3578a2e0ed',
+  'src/modules/fiscal/verifactu/sif.candado.ts': 'b5b543d2639557ea',
+  'src/modules/fiscal/verifactu/sif.certificado.ts': 'ba9b3e236328e218',
   'src/modules/fiscal/verifactu/sif.client.ts': '16065f4d390ab831',
   'src/modules/fiscal/verifactu/sif.cola.ts': '0f456c225b0e4350',
-  'src/modules/fiscal/verifactu/sif.procesador.ts': 'a817d5b83c318cab',
+  'src/modules/fiscal/verifactu/sif.disparo.ts': '022fe41055959e25',
+  'src/modules/fiscal/verifactu/sif.envio.ts': 'f92089ffd875b72c',
+  'src/modules/fiscal/verifactu/sif.procesador.ts': '84a39e7b3f555e1a',
   'src/modules/invoicing/domain/clienteCongelado.ts': 'b9acb99427984fc5',
   'src/modules/invoicing/domain/emisorCongelado.ts': 'f82c1d146a9e5c15',
   'src/modules/invoicing/domain/emission.service.ts': 'fb326e3f1fb6f79f',

@@ -1562,7 +1562,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           // SCRUM-1160 · …salvo que ese mensaje sea el de «aquí no se factura» o no esté firmado: era
           // `[PENDIENTE microcopy oficial]`, en rojo y solo. Lo decide `textoDeErrorDeFacturar`
           // (`albaranAccion.js`); sin él, el texto de siempre, nunca el `message` en crudo.
-          const porDefecto = 'Error generando factura: ' + (data.error || 'desconocido');
+          const porDefecto = 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.'; // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
           setStatus('error', typeof window.textoDeErrorDeFacturar === 'function'
             ? window.textoDeErrorDeFacturar(data, porDefecto) : porDefecto);
           btnInvoice.disabled = false;
@@ -1571,7 +1571,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         }
         await renderQuoteDetailView(container, quote.id);
       } catch (err) {
-        setStatus('error', 'Error generando factura: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
+        setStatus('error', mensajeParaPersona(err, 'No se ha podido generar la factura. Antes de repetir, mira en Facturas si ha salido.')); // APROBADO por el fundador, 24-dic-2026: docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md
         btnInvoice.disabled = false;
         btnInvoice.textContent = original;
       }

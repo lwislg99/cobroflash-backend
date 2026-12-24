@@ -67,7 +67,7 @@ var COBROS_COPY = {
    * captura.
    */
   diasSinCobrar: function (n) { return 'Sin cobrar desde hace ' + COBROS_COPY.diasEnTabla(n); }, // APROBADO por el orquestador por delegación del fundador el 24-dic-2026 (SCRUM-1215 comentario 24737)
-  cabeceras: ['Fecha', 'Cliente', 'Importe', 'Método', 'Documento', 'Sin cobrar'],
+  cabeceras: ['Creado el', 'Cliente', 'Importe', 'Método', 'Documento', 'Sin cobrar'], // APROBADO: «Creado el» por el fundador, 24-dic-2026 (docs/microcopy/2026-12-24-SCRUM-1215-dos-textos.md); las otras cinco, por el asesor, 10-ago-2026
   // 🔴 SCRUM-1235 · EL CORREO DEL DOCUMENTO QUE NO SALIÓ. Los cinco textos que siguen, APROBADOS por
   // el orquestador por delegación del fundador el 28-sep-2026 (SCRUM-1235 comentario 17384;
   // registro: docs/microcopy/2026-09-28-SCRUM-1235-correo-que-no-salio.md). Van tal cual.
