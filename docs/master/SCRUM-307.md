@@ -290,3 +290,35 @@ Reproducido tres veces: dos con el banco de Playwright del scratchpad y una con 
 - **Partes:** `2`, `3` y `4`, firmados.
 
 Ninguno es de otra sesión. Si estorban, se borran con el Trabajo.
+
+---
+
+# 10 · SCRUM-307 · T1 · EL PAD ENSEÑA LO GUARDADO, Y SIN COBERTURA LA FICHA NO SE PIERDE
+
+**Medido contra:** `origin/main` = `c3b199299ed0311f7397d5e8e09cadefba35d928` · 2026-12-24T11:05:43Z
+**Rama:** `scrum-307t1-el-pad-ensena-lo-guardado` · **Gate:** sin gate. Sin base de datos, sin dependencias, sin textos nuevos.
+**Skill UI:** cargada (`yaqu-premium-ui`), con el código ya escrito y antes de entregar. El cambio no es visual: ni un color, ni una clase, ni un texto nuevos; los avisos son los que ya existían, en su sitio de siempre.
+A9: sin fallo que generalice — el pad leía una copia del parte que nadie ponía al día tras guardar un campo; ahora se apunta en el único sitio que guarda campos.
+
+Es el primer trozo del plan para abrir y firmar un parte sin cobertura. Corrige la pantalla; no guarda partes en el móvil.
+
+| Caso | Antes | Ahora |
+| --- | --- | --- |
+| Cambiar la obra y abrir el pad | enseñaba la de antes | enseña la guardada |
+| Escribir una nota y tocar «Firmar» sin salir de la casilla | la nota no salía en el pad | espera a que se guarde y sale |
+| Cambiar un campo sin cobertura | la ficha entera pasaba a «No se ha podido cargar el parte» | la ficha sigue, con lo escrito y su aviso |
+| Corregir una línea sin cobertura | lo mismo | lo mismo que arriba, con el aviso de las líneas |
+| Vuelve la señal y se toca «Firmar» | no había botón | se guarda lo pendiente y el pad lo enseña |
+| Una foto que no se sube | nada | «No se pudo subir la foto.» |
+
+Medido con el panel de verdad en Edge a 390 y a 1280 px, con la conexión cortada también para el service worker, y rutas del parte reales sobre una base en memoria.
+
+- **Lo que enseña el pad sale de `parte`**, y tras guardar un campo se apunta ahí lo que devuelve el servidor.
+- **«Firmar» espera a los guardados que estén de camino.** Sin nada pendiente, sigue en el mismo clic. Si al esperar sale un aviso nuevo, el pad no lo tapa: se abre al segundo toque.
+- **Sin cobertura no se relee**, ni se repinta si lo que falla es la relectura. Con cualquier otro fallo, todo como antes (SCRUM-1302).
+- **Lo que se queda sin guardar se reintenta** al salir otra vez de la casilla y al ir a firmar.
+- **La foto:** el texto es el del albarán, reutilizado. Si el servidor dice por qué, manda su frase. Vale para el parte, el trabajo y el presupuesto. Subida y sin poder releer la galería, no se dice que no se ha subido.
+
+Lo que NO cubre: una fila nueva escrita sin cobertura sigue sin salir en el pad hasta que se guarda, y se pierde al salir de la pantalla; con el tiempo corriendo sigue sin poderse firmar sin cobertura.
+
+Pruebas: `tests/scrum307t1-el-pad-ensena-lo-guardado.test.mjs`, 15 casos y 16 mutaciones.
