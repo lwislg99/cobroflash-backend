@@ -11,6 +11,8 @@ Permiso de Luis, escrito en la ventana del orquestador (2026-12-24T03:45:00.456Z
 - `quotesAdmin.routes.ts` gana una línea de comentario debajo de su marca: el texto del aviso consta en SCRUM-1502
   comentario 20514, punto 1. El texto y el código que emite no cambian.
 - Con eso bajan las listas de marcas sin procedencia: `scrum921c` de 6 a 5 y `scrum387` de 5 a 4.
+- Por la misma marca baja también `SIN_PROCEDENCIA` de `scrum921`, de 15 a 14. Lo cubre la misma frase de Luis: es una
+  lista de pruebas de este mismo arreglo y solo se vuelve más exigente (aprobado por el orquestador el 24-dic).
 - `scrum921c` usaba ese hueco como ejemplo de que un código de error no respalda una firma. Ahora lo prueba un caso
   sembrado, que no depende del árbol. Con el fallo original puesto, cae.
 
