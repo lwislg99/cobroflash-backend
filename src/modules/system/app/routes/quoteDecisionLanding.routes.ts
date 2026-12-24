@@ -81,9 +81,12 @@ const CONSEJO_DE_REINTENTAR = 'Inténtalo más tarde.';
  */
 const COPY_RESPUESTA_SIN_CONFIRMAR = 'No hemos podido confirmar tu respuesta. Vuelve a abrir el enlace para ver si se ha guardado.'; // APROBADO · SCRUM-1302 comentario 19719
 
+/** SCRUM-2105 · el pie. No va en el aviso de versión antigua, que no lleva ningún enlace (SCRUM-1302p). */
+const PIE_HECHO_CON_YAQU = `<p class="pie-yaqu">Hecho con <a href="${BASE_URL}/?src=presupuesto">YaQu</a></p>`;
+
 // SCRUM-1646d · `conOpciones`: la cara de firmar enlaza también la hoja de las opciones, la última de
 // la cascada como lo era su `<style>` en el cuerpo (base → marca → opciones).
-function renderPage(title: string, body: string, brandColor?: string | null, conOpciones = false): string {
+function renderPage(title: string, body: string, brandColor?: string | null, conOpciones = false, conPie = true): string {
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -100,7 +103,8 @@ function renderPage(title: string, body: string, brandColor?: string | null, con
   ${enlaceDeLaHojaDeMarca(brandColor)}${conOpciones ? `
   <link rel="stylesheet" href="${HREF_PRESUPUESTO_OPCIONES_CSS}"/>` : ''}
 </head>
-<body><div class="card">${body}</div></body>
+<body><div class="card">${body}</div>${conPie ? `
+${PIE_HECHO_CON_YAQU}` : ''}</body>
 </html>`;
 }
 
@@ -170,7 +174,7 @@ function paginaDeVersionAntigua(
   return renderPage(locale.quoteUpdatedTitle, escapandoLoInterpolado`<div class="status-ok centrado" data-version-antigua="1">
     <strong>${locale.quoteHasNewer}</strong><br/>
     ${fraseDeLaVersionAntigua(negocio)}
-  </div>`, brandColor);
+  </div>`, brandColor, false, false);
 }
 
 async function loadQuote(token: string) {
