@@ -105,7 +105,8 @@ Mutaciones: catálogo → `tests/scrum1451c-nota-de-los-centimos.test.mjs`
 **Qué cambia.** En `public/dashboard/js/quotesDetailView.js`, debajo de la lista de Facturas, sale una frase cuando el plan
 tiene todas sus facturas hechas y juntas suman 1 o 2 céntimos más o menos que el presupuesto. Se compara lo que suman las
 facturas, no lo previsto. Con 0, con 3 o más, con una factura anulada o con un importe que no se lee, no sale. No cambia
-ningún cálculo ni ninguna factura.
+ningún cálculo ni ninguna factura. El estilo es una clase, `.detail-nota-redondeo`: escrito desde el JS subía el techo de
+`tests/scrum713c-trinquete-de-estilos-en-js.test.mjs` y el CI lo paró.
 
 **Texto** firmado por el orquestador por delegación (c.24773; sustituye al de c.24765, que decía «facturas» y movía el censo de
 SCRUM-601, que queda en 172 sin tocarlo). **Sitio**, en c.24765. Ficha: `docs/microcopy/2026-12-24-SCRUM-1451-los-centimos-del-redondeo.md`.
