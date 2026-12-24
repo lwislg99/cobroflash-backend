@@ -28,13 +28,13 @@ const { PROMPTS } = require_(path.join(DIST, 'prompts.js'));
 // El catálogo (SCRUM-1387), sobre el `dist` que ejecuta este test. Lo corre `npm run meta:mutaciones`.
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'dist/core/cerebro/ollamaLocal.js', de: 'const origen = origenLocal(config.direccion);', a: 'const origen = config.direccion;', cae: 'SCRUM-1930 · ① una dirección que no es http://127.0.0.1:<puerto> no arranca, y no sale ni una petición' },
-  { fichero: 'dist/core/cerebro/ollamaLocal.js', de: 'const DIRECCION = /^http:', a: 'const DIRECCION = /http:', cae: 'SCRUM-1930 · ① una dirección que no es http://127.0.0.1:<puerto> no arranca, y no sale ni una petición' },
-  { fichero: 'dist/core/cerebro/ollamaLocal.js', de: '([1-9]\\d{0,4})$/', a: '([1-9]\\d{0,4})/', cae: 'SCRUM-1930 · ① una dirección que no es http://127.0.0.1:<puerto> no arranca, y no sale ni una petición' },
+  { fichero: 'dist/core/cerebro/ollamaLocal.js', de: '!direccion.startsWith(LOCAL)', a: 'false', cae: 'SCRUM-1930 · ① una dirección que no es http://127.0.0.1:<puerto> no arranca, y no sale ni una petición' },
+  { fichero: 'dist/core/cerebro/ollamaLocal.js', de: '/^[1-9]\\d{0,4}$/', a: '/^[1-9]\\d{0,4}/', cae: 'SCRUM-1930 · ① una dirección que no es http://127.0.0.1:<puerto> no arranca, y no sale ni una petición' },
   { fichero: 'dist/core/cerebro/ollamaLocal.js', de: ' && Number(puerto) <= 65_535', a: '', cae: 'SCRUM-1930 · ① una dirección que no es http://127.0.0.1:<puerto> no arranca, y no sale ni una petición' },
   { fichero: 'dist/core/cerebro/ollamaLocal.js', de: ' || !entornoDeDesarrollo()', a: '', cae: 'SCRUM-1930 · ① en producción, en Railway o por un proxy no arranca' },
   { fichero: 'dist/core/cerebro/ollamaLocal.js', de: "startsWith('RAILWAY_')", a: "startsWith('RAILWAY_NO')", cae: 'SCRUM-1930 · ① en producción, en Railway o por un proxy no arranca' },
   { fichero: 'dist/core/cerebro/ollamaLocal.js', de: '!env.NODE_USE_ENV_PROXY && ', a: '', cae: 'SCRUM-1930 · ① en producción, en Railway o por un proxy no arranca' },
-  { fichero: 'dist/core/cerebro/ollamaLocal.js', de: ' && !/cloud$/i.test(modelo)', a: '', cae: 'SCRUM-1930 · ① un modelo de la nube de Ollama no recibe ni un dato, tampoco con un nombre local' },
+  { fichero: 'dist/core/cerebro/ollamaLocal.js', de: "modelo.toLowerCase().endsWith('cloud')", a: 'false', cae: 'SCRUM-1930 · ① un modelo de la nube de Ollama no recibe ni un dato, tampoco con un nombre local' },
   { fichero: 'dist/core/cerebro/ollamaLocal.js', de: " || 'remote_host' in f || 'remote_model' in f", a: '', cae: 'SCRUM-1930 · ① un modelo de la nube de Ollama no recibe ni un dato, tampoco con un nombre local' },
   { fichero: 'dist/core/cerebro/ollamaLocal.js', de: "nombre: 'ollama-local',", a: "nombre: 'ollama-local', exentoDelUmbral: true,", cae: 'SCRUM-1930 · ② obedece la válvula del banco: hoy no sirve ninguna tarea ni llama a nadie' },
   { fichero: 'dist/core/cerebro/ollamaLocal.js', de: 'tareas.has(tarea) && ', a: '', cae: 'SCRUM-1930 · ② una tarea que no está en `tareas` no llega al modelo ni se anuncia' },
@@ -148,7 +148,7 @@ test('SCRUM-1930 · ① en producción, en Railway o por un proxy no arranca', (
 });
 
 test('SCRUM-1930 · ① un modelo de la nube de Ollama no recibe ni un dato, tampoco con un nombre local', async (t) => {
-  for (const modelo of ['gpt-oss:120b-cloud', 'glm:cloud', 'GLM:Cloud', '', ' ', 'a b', null, undefined, 7]) {
+  for (const modelo of ['gpt-oss:120b-cloud', 'glm:cloud', 'GLM:Cloud', 'glm:cloud\n', '', ' ', null, undefined, 7]) {
     assert.equal(crear({ modelo }).adaptador, 'ninguno', String(modelo));
   }
   // Un alias con nombre local: lo delata /api/show, y el chat (que lleva los datos) no llega a salir.

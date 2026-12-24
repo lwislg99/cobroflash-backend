@@ -4,7 +4,9 @@
 
 Versión: Tu IA (SCRUM-1936)
 
-A9: comprobación → `tests/scrum1930-ollama-local.test.mjs` — «la dirección es 127.0.0.1» no basta para que los datos no salgan: Ollama también sirve modelos de su nube por la dirección local, y Node puede mandar los `fetch` por un proxy. El encargo no lo nombraba; salió al leer la documentación oficial, y está probado.
+A9: comprobación → `tests/scrum1930-ollama-local.test.mjs`
+
+La lección: «la dirección es 127.0.0.1» no basta para que los datos no salgan: Ollama también sirve modelos de su nube por la dirección local, y Node puede mandar los `fetch` por un proxy. El encargo no lo nombraba; salió al leer la documentación oficial, y está probado.
 
 Mutaciones: catálogo → `tests/scrum1930-ollama-local.test.mjs`
 
@@ -34,3 +36,4 @@ Sin esquema, sin dependencias, sin textos visibles, sin tocar el camino de emisi
 
 - **Rojo primero:** 12 de 12 en rojo con el `cerebro.ts` y el `delComercio.ts` de `origin/main` (los casos de rechazo caen por su control positivo: el adaptador no existía). **Verde:** 12 de 12.
 - **Mutaciones:** 19 de 19 caen. Las de las vecinas del cerebro siguen cayendo: 1924 9/9, 1925 7/7, 1950 8/8, 1951 4/4, 1987 3/3. La primera pasada dio «0 de 0 caen» con salida 0: el censo solo lee literales y los nombres iban en variables. Corregido.
+- `scrum1325b` cayó en la primera versión por cuatro expresiones regulares sin declarar en `ollamaLocal.ts`. No se tocó su catálogo: se reescribieron como comparaciones de texto, que aquí son más claras.

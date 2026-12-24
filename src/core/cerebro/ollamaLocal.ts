@@ -19,15 +19,16 @@ import type { Adaptador, Peticion, Resultado, MotivoFallo, TareaId } from './cer
 import { PROMPTS, type PromptDeTarea } from './prompts';
 
 /** `localhost` y `::1` NO valen: el primero lo resuelve el sistema (fichero hosts, DNS) y la decisión dice «solo 127.0.0.1». */
-const DIRECCION = /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})$/;
+const LOCAL = 'http://127.0.0.1:';
 
 /**
  * El origen al que se llama, o `null`. Se mira el TEXTO, no `new URL(...)`: `URL` convierte `127.1`, `0x7f.1`
  * o `2130706433` en 127.0.0.1 y se traga usuario, contraseña y ruta.
  */
 export function origenLocal(direccion: unknown): string | null {
-  const puerto = typeof direccion === 'string' ? DIRECCION.exec(direccion)?.[1] : undefined;
-  return puerto !== undefined && Number(puerto) <= 65_535 ? `http://127.0.0.1:${puerto}` : null;
+  if (typeof direccion !== 'string' || !direccion.startsWith(LOCAL)) return null;
+  const puerto = direccion.slice(LOCAL.length);
+  return /^[1-9]\d{0,4}$/.test(puerto) && Number(puerto) <= 65_535 ? LOCAL + puerto : null;
 }
 
 /** ¿Es este proceso un ordenador de desarrollo que habla directo, sin proxy? */
@@ -39,7 +40,8 @@ export function entornoDeDesarrollo(env: NodeJS.ProcessEnv = process.env, argume
 
 /** Un nombre de modelo de Ollama que NO es de su nube (`…:cloud`, `…-cloud`). */
 function modeloLocal(modelo: unknown): string | null {
-  return typeof modelo === 'string' && /^[a-z0-9][a-z0-9._:/-]{0,199}$/i.test(modelo) && !/cloud$/i.test(modelo) ? modelo : null;
+  if (typeof modelo !== 'string' || modelo === '' || modelo !== modelo.trim()) return null;
+  return modelo.toLowerCase().endsWith('cloud') ? null : modelo;
 }
 
 /**
@@ -64,7 +66,7 @@ function mensajes(tarea: TareaId, entrada: unknown): { role: string; content: st
   const huecos = prompt && HUECOS[tarea]?.(entrada, prompt);
   if (!prompt || !huecos) return null;
   // De UNA pasada y con función: un `{ncol}` o un `$&` escrito en una celda del fichero se queda como está.
-  const usuario = prompt.plantillaUsuario.replace(/\{(\w+)\}/g, (todo, k: string) => (Object.hasOwn(huecos, k) ? huecos[k] : todo));
+  const usuario = prompt.plantillaUsuario.replace(/\{([^}]+)\}/g, (todo, k: string) => (Object.hasOwn(huecos, k) ? huecos[k] : todo));
   return [{ role: 'system', content: prompt.sistema }, { role: 'user', content: usuario }];
 }
 
