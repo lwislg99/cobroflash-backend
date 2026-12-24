@@ -1378,6 +1378,7 @@ async function fetchInvoiceDetail(id) {
         if (window.renderAppView) window.renderAppView('invoice-detail', { invoiceId: invoice.id });
       } catch (e) {
         err.textContent = mensajeParaPersona(e, 'No se pudo anular la factura.');
+        err.classList.add('error'); // SCRUM-1233w · en rojo, como los demás fallos
         err.style.display = 'block';
         btnSi.disabled = false;
         btnSi.textContent = 'Anular factura';

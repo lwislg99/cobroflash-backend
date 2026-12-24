@@ -26,6 +26,8 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     a: "setStatus('error', e && e.message ? e.message : 'Error emitiendo la rectificativa.');", cae: 'SCRUM-1233v · 🔴 rectificar: ni el código del servidor ni «Failed to fetch»' },
   { fichero: 'public/dashboard/js/invoiceDetailView.js', de: 'throw errorParaPersona(msg);', a: 'throw new Error(msg);',
     cae: 'SCRUM-1233v · rectificar: «ya tiene rectificativa» se sigue diciendo' },
+  // SCRUM-1233w · el aviso de fallo al anular, en rojo.
+  { fichero: 'public/dashboard/js/invoiceDetailView.js', de: "err.classList.add('error');", a: '', cae: 'SCRUM-1233v · 🔴 anular: ni el código del servidor ni «Failed to fetch»' },
 ];
 
 const respuesta = (status, cuerpo) => ({
@@ -101,6 +103,7 @@ test('SCRUM-1233v · 🔴 anular: ni el código del servidor ni «Failed to fetc
     const r = await anular(fallo);
     assert.equal(r.aviso, ANULAR, caso);
     assert.equal(r.err.style.display, 'block', `🔴 ${caso}: el aviso no se ve`);
+    assert.ok(r.err.classList.contains('alert') && r.err.classList.contains('error'), `🔴 ${caso}: el aviso no sale en rojo`);
     assert.equal(r.si.disabled, false, `🔴 ${caso}: el botón se queda muerto`);
   }
 });
