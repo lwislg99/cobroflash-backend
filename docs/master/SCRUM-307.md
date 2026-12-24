@@ -353,3 +353,25 @@ Medido con el panel de verdad en Edge a 390 y a 1280 px, rutas reales sobre una 
 Lo que NO cubre: el número del parte se sella y el pad no lo enseña (la ficha y el PDF sí). Una firma sin huella sigue entrando sin esta comprobación, a propósito, para no perder las que ya esperan en un móvil.
 
 Pruebas: `tests/scrum307t2-se-firma-lo-que-se-vio.test.mjs`, 16 casos (uno pide `LIBRO_PG_URL`) y 13 mutaciones. En la de T1 cambia el ancla de una mutación, porque la cola de guardados se ha movido; ninguna comprobación.
+
+---
+
+# 12 · SCRUM-307 · T1b · UN 5xx NO SE LLEVA LO ESCRITO, Y EL PAD DICE QUE FALTA ALGO
+
+**Medido contra:** `origin/main` = `3a53d0bf0759fa20dd4c31d32a105387f10bcacc` · 2026-12-24T12:26:32Z
+**Rama:** `scrum-307t3-reabrir-sin-cobertura`, en commit aparte · **Gate:** sin gate. Sin esquema ni dependencias. Un texto nuevo, firmado.
+**Skill UI:** cargada (`yaqu-premium-ui`). El aviso es la caja `.alert.warning` que ya existe; ni un color nuevo.
+A9: sin fallo que generalice — T1 solo trataba la falta de cobertura; un fallo de YaQu al guardar es el mismo caso para quien escribe.
+
+Dos huecos de T1 vistos en yaqu.app.
+
+| Caso | Antes | Ahora |
+| --- | --- | --- |
+| Guardar un campo o una línea y que YaQu responda 5xx | lo escrito se perdía | se queda, con su aviso, y se reintenta como sin cobertura |
+| Firmar con algo escrito sin guardar | el pad enseñaba lo guardado, sin decir nada | lo dice encima del recuadro, al cliente y al técnico. No bloquea |
+
+- **Un 4xx sigue igual:** habla de lo escrito, así que se relee y la casilla vuelve a lo guardado. Ahí el pad no dice nada: no queda nada pendiente.
+- **El aviso va pegado al resumen, en la parte que no se desplaza.** A 390 px el resumen del cliente queda por debajo del nombre y las calidades, y una línea junto a él no se vería antes de trazar.
+- **Texto:** `docs/microcopy/2026-12-24-SCRUM-307-cambio-sin-guardar-en-el-pad.md`.
+
+Pruebas: `tests/scrum307t1b-lo-no-guardado-se-conserva-y-se-dice.test.mjs`, 5 casos y 7 mutaciones. En la de T1 cambia el ancla de una mutación; ninguna comprobación.

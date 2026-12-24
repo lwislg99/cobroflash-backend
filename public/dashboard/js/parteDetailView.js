@@ -101,6 +101,10 @@
     // ✅ APROBADO literal por el fundador el 3-sep-2026, sin cambiar una letra. Consta en
     // `docs/microcopy/2026-09-03-SCRUM-704-guardar-lineas-dictadas.md`.
     noSeGuardo: 'No se han podido guardar las líneas — vuelve a intentarlo',
+    // SCRUM-307 · dentro del pad, cuando en la ficha queda algo escrito que no ha llegado a YaQu. El pad
+    // enseña lo guardado; esto dice que falta algo. No bloquea la firma.
+    // Ficha: `docs/microcopy/2026-12-24-SCRUM-307-cambio-sin-guardar-en-el-pad.md`.
+    cambioSinGuardarAlFirmar: 'Hay un cambio sin guardar. No va en lo que se firma.', // APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 21978
     // Un campo de la cabecera que no se guarda. Calcado de `noSeGuardo`: el mismo fallo, con las
     // mismas palabras. «las líneas» ahí sería falso: lo que no se guardó es una casilla.
     // APROBADO · SCRUM-1302 comentario 18288
@@ -2619,6 +2623,8 @@
         }, []),
         // SCRUM-1977 · que el cliente VEA el parte antes de firmar: lo demás que imprime su PDF.
         datos: datosDelParteParaFirmar(parte),
+        // SCRUM-307 · y si lo escrito en la ficha no está todo guardado, se dice ANTES de trazar.
+        aviso: o.hayCambioSinGuardar === true ? TEXTOS.cambioSinGuardarAlFirmar : '',
       },
       // SCRUM-1742 · el campo del TÉCNICO nace con su nombre cuando el parte nombra a UNO solo: es
       // quien usa la app y el documento ya lo dice («Técnicos»). Con dos o con ninguno no se sabe
@@ -3217,10 +3223,11 @@
     };
     /**
      * Tras un guardado que falla: se relee y se repinta, como siempre. Pero si lo que pasa es que NO HAY
-     * COBERTURA —al guardar, o al releer— la ficha no se toca y devuelve `false`.
+     * COBERTURA —al guardar, o al releer— la ficha no se toca y devuelve `false`. Con un 5xx, lo mismo: el
+     * fallo es de YaQu, no de lo escrito, y repintar se lo llevaba. Un 4xx sí habla de lo escrito: se relee.
      */
     var repintarSiSePuedeLeer = async function (fallo) {
-      if (fallo && fallo.sinRed === true) return false;
+      if (fallo && (fallo.sinRed === true || fallo.status >= 500)) return false;
       var fresco;
       try {
         fresco = await pedir('/admin/partes/' + parteId);
@@ -4131,6 +4138,12 @@
     var cuantosSinGuardar = function () {
       return !contenedor.querySelectorAll ? 0 : contenedor.querySelectorAll('[data-parte-campo-no-guardado],[data-linea-no-guardada]').length;
     };
+    // Lo que está en la ficha y NO en el servidor. No se cuentan los avisos de campo: el de un rechazo se
+    // queda puesto cuando la casilla ya ha vuelto a lo guardado, y ahí no hay nada pendiente.
+    var hayCambioSinGuardar = function () {
+      return Object.keys(sinGuardar).length > 0 || lineasSinGuardar
+        || !!(contenedor.querySelector && contenedor.querySelector('[data-linea-no-guardada]'));
+    };
     var reintentarLoQueNoSeGuardo = function () {
       Object.keys(sinGuardar).forEach(function (nombre) { guardarCampo(nombre, sinGuardar[nombre]); });
       if (lineasSinGuardar) guardarLineasEnOrden(null);
@@ -4176,6 +4189,7 @@
         if (elTiempoImpideFirmar(parte)) { avisar(TEXTOS.pararAntesDeFirmar); return; }
         var firmar = function () {
           firmarParte(parte, Object.assign({}, o, {
+            hayCambioSinGuardar: hayCambioSinGuardar(),
             alFirmar: function () { return renderParteDetailView(contenedor, parteId, o); },
             avisar: avisar,
             // SCRUM-1977 ② · cerrado el pad CON la firma, a «Descargar PDF» — después de lo de siempre.

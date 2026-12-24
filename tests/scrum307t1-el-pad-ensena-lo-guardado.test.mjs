@@ -23,7 +23,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     cae: 'tocar «Firmar» con el guardado de camino espera' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'COLAS_DEL_PARTE.get(parte)) || Promise.resolve();', a: 'false) || Promise.resolve();',
     cae: 'dos cambios seguidos del mismo campo' },
-  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (fallo && fallo.sinRed === true) return false;', a: '',
+  { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (fallo && (fallo.sinRed === true || fallo.status >= 500)) return false;', a: '',
     cae: 'sin cobertura no se relee' },
   { fichero: 'public/dashboard/js/parteDetailView.js', de: 'if (e && e.sinRed === true) return false;', a: '',
     cae: 'con cobertura floja' },

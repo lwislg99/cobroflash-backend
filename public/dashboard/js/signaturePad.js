@@ -318,6 +318,17 @@
       cuerpo.appendChild(resumen);
     }
 
+    // SCRUM-307 · `alb.aviso`: algo que quien firma tiene que saber ANTES de trazar (en el parte, que hay un
+    // cambio sin guardar y no va en lo que se firma). El texto lo trae quien abre el pad. Va pegado al
+    // resumen y en el PIE, que es lo que no se desplaza: dentro del cuerpo, en un móvil, quedaba tapado.
+    if (alb && alb.aviso) {
+      const antes = document.createElement('p');
+      antes.className = 'alert warning firma-pad__aviso';
+      antes.setAttribute('data-firma-aviso', '1');
+      antes.textContent = alb.aviso;
+      pie.appendChild(antes);
+    }
+
     // Los dos textos APROBADOS (asesor, 11-ago-2026), justo encima del recuadro. Salen de
     // `ALBARAN_ROTULOS`, su fuente única: aquí no se escribe microcopy (regla 30).
     if (ROT.confirmacionFirma) {
