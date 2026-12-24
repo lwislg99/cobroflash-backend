@@ -122,7 +122,7 @@ async function initApp() {
     banner.style.cssText = 'background:#fef2f2;border-bottom:1px solid #fecaca;color:#991b1b;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:13.5px;font-weight:600;flex-wrap:wrap';
     banner.innerHTML = `
       <span>⚠️ Hay un problema con tu pago — tu cuenta sigue activa, pero revísalo cuanto antes.</span>
-      <button id="pastdue-portal" class="btn-sm" style="border:1px solid #fecaca;background:#fff;color:#991b1b;border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer">Revisar pago</button>`;
+      <button id="pastdue-portal" class="btn-sm">Revisar pago</button>`;
     document.body.prepend(banner);
     document.getElementById('pastdue-portal').addEventListener('click', async () => {
       try {
@@ -227,7 +227,7 @@ async function initApp() {
   const topbarRight = document.getElementById('topbar-right');
   if (topbarRight) {
     const roleChip = !me.isOwner
-      ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--neutral-100);color:var(--neutral-500);margin-right:8px">${roleLabels[me.userRole] || me.userRole}</span>`
+      ? `<span class="topbar-rol">${roleLabels[me.userRole] || me.userRole}</span>`
       : '';
     // Feedback fundador: si el negocio ha subido logo, lo mostramos arriba (marca
     // propia). Con logo + dueño, el logo ya identifica → no repetimos el nombre.
@@ -980,6 +980,13 @@ async function firmasSinSubirAlCerrar() {
   }
 }
 
+// SCRUM-307 (T4) · un «Parar» sin subir también se va con el cierre, y allí el tiempo seguiría corriendo.
+// APROBADO por el orquestador por delegación del fundador, SCRUM-1656 comentario 24923.
+const TEXTO_TIEMPO_SIN_SUBIR_AL_CERRAR = 'Has parado el tiempo de un parte y aún no se ha subido. Si cierras sesión ahora, se pierde la hora a la que paraste. ¿Cerrar sesión?';
+async function parosSinSubirAlCerrar() {
+  try { return (await window.leerParosPendientes()).paros.length; } catch (_e) { return 0; }
+}
+
 /**
  * ¿Se sigue adelante con el cierre de sesión? `false` sólo si la persona dice que no.
  *
@@ -988,17 +995,19 @@ async function firmasSinSubirAlCerrar() {
  */
 async function confirmarCierreConFirmasSinSubir() {
   let n = await firmasSinSubirAlCerrar();
+  let paros = await parosSinSubirAlCerrar();
   // Con red, primero se intenta subirlas: preguntar por algo que se arregla solo es ruido. El
   // drenado tiene plazo (el de `api.js`), así que un sótano no deja el botón colgado para siempre.
-  if (n && navigator.onLine !== false && typeof window.drenarSiNoSeEstaDrenando === 'function') {
+  if ((n || paros) && navigator.onLine !== false && typeof window.drenarSiNoSeEstaDrenando === 'function') {
     try { await window.drenarSiNoSeEstaDrenando(); } catch (_e) { /* best-effort: se vuelve a contar */ }
     n = await firmasSinSubirAlCerrar();
+    paros = await parosSinSubirAlCerrar();
   }
   // SCRUM-1383 · se cuentan DESPUÉS del intento: el propio intento puede crear el rechazo.
   const rechazadas = await firmasRechazadasAlCerrar();
   if (typeof window.confirm !== 'function') return true;
   // Una pregunta por cosa, y a la primera que diga que no, no se cierra ni se borra nada.
-  for (const texto of preguntasAlCerrarSesion(n, rechazadas)) {
+  for (const texto of preguntasAlCerrarSesion(n, rechazadas, paros)) {
     if (!window.confirm(texto)) return false;
   }
   return true;
@@ -1049,9 +1058,10 @@ async function firmasRechazadasAlCerrar() {
  * firmado. Primero las SIN SUBIR, donde cerrar destruye algo que aún se puede salvar; las
  * rechazadas, sólo si a la primera dijo que sí.
  */
-function preguntasAlCerrarSesion(sinSubir, rechazadas) {
+function preguntasAlCerrarSesion(sinSubir, rechazadas, paros) {
   const preguntas = [];
   if (sinSubir) preguntas.push(textoFirmasSinSubirAlCerrar(sinSubir));
+  if (paros) preguntas.push(TEXTO_TIEMPO_SIN_SUBIR_AL_CERRAR);
   if (rechazadas) preguntas.push(textoFirmasRechazadasAlCerrar(rechazadas));
   return preguntas;
 }

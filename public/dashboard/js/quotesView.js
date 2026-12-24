@@ -1063,7 +1063,7 @@ descWrapper.appendChild(descLabel);
     stagesWrapper.style.cssText = "display:none;margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)";
     const stagesHeader = document.createElement("div");
     stagesHeader.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px";
-    stagesHeader.innerHTML = '<span style="font-size:13px;font-weight:700;color:var(--ink)">Tramos de cobro</span>';
+    stagesHeader.innerHTML = '<span class="pq-tramos-titulo">Tramos de cobro</span>';
     const addStageBtn = document.createElement("button");
     addStageBtn.type = "button";
     addStageBtn.className = "btn btn-secondary btn-sm";
@@ -3975,7 +3975,7 @@ tr.appendChild(tdConcept);
 
     function renderLoading() {
       const b = ensureBox();
-      b.innerHTML = `<div style="padding:10px;font-size:13px;color:#6b756f;">Buscando…</div>`;
+      b.innerHTML = `<div class="pq-buscador-nota">Buscando…</div>`;
       placeBox();
       b.style.display = "block";
       isOpen = true;
@@ -3985,7 +3985,7 @@ tr.appendChild(tdConcept);
     
     function renderEmpty(msg) {
       const b = ensureBox();
-      b.innerHTML = `<div style="padding:10px;font-size:13px;color:#6b756f;">${msg || "Sin resultados"}</div>`;
+      b.innerHTML = `<div class="pq-buscador-nota">${msg || "Sin resultados"}</div>`;
       placeBox();
       b.style.display = "block";
       isOpen = true;
@@ -5589,10 +5589,10 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `
-      <div class="modal" style="max-width:480px">
+      <div class="modal pq-modal-usar">
         <div class="modal-body">
-          <p style="font-size:13px;color:var(--neutral-500);margin:0 0 12px">${esDocumentoSuelto ? window.rotulosDelDocumento.hojaUsarPlantilla() : 'Elige una plantilla para cargar sus líneas en el presupuesto actual.'}</p>
-          <div style="display:flex;flex-direction:column;gap:8px" id="tpl-list"></div>
+          <p class="pq-entradilla">${esDocumentoSuelto ? window.rotulosDelDocumento.hojaUsarPlantilla() : 'Elige una plantilla para cargar sus líneas en el presupuesto actual.'}</p>
+          <div class="pq-plantillas" id="tpl-list"></div>
         </div>
       </div>
     `;
@@ -5612,10 +5612,10 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
       btn.style.cssText = 'width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:12px 14px';
       btn.innerHTML = `
         <span>
-          <strong style="color:var(--neutral-900)">${escTpl(tpl.name)}</strong>
-          <span style="display:block;font-size:12px;color:var(--neutral-400);margin-top:2px">${window.plantillaConOpciones.trae(tpl) ? '3 opciones' : `${lineCount} línea${lineCount !== 1 ? 's' : ''}`} · ${escTpl(tpl.currency)}</span>
+          <strong class="pq-plantilla-nombre">${escTpl(tpl.name)}</strong>
+          <span class="pq-plantilla-detalle">${window.plantillaConOpciones.trae(tpl) ? '3 opciones' : `${lineCount} línea${lineCount !== 1 ? 's' : ''}`} · ${escTpl(tpl.currency)}</span>
         </span>
-        <span style="font-size:12px;color:var(--green-600);font-weight:600">Usar →</span>
+        <span class="pq-plantilla-usar">Usar →</span>
       `;
       btn.onclick = function () {
         // SCRUM-139 F6: un ÚNICO camino de carga, el mismo que usan las fichas rápidas. Antes
@@ -5678,16 +5678,16 @@ conceptInput._pfIsLastLine = () => lines[lines.length - 1] === lineObj;
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `
-      <div class="modal" style="max-width:400px">
+      <div class="modal pq-modal-guardar">
         <div class="modal-body">
-          <p style="font-size:13px;color:var(--neutral-500);margin:0 0 12px">${esDocumentoSuelto ? window.rotulosDelDocumento.hojaGuardarPlantilla() : 'Dale un nombre a esta plantilla para reutilizarla en futuros presupuestos.'}</p>
+          <p class="pq-entradilla">${esDocumentoSuelto ? window.rotulosDelDocumento.hojaGuardarPlantilla() : 'Dale un nombre a esta plantilla para reutilizarla en futuros presupuestos.'}</p>
           <div class="alert" id="save-tpl-alert"></div>
           <div class="field">
             <label>Nombre de la plantilla</label>
             <input type="text" id="tpl-name-input" placeholder="Ej. Revisión caldera estándar" />
           </div>
-          <p style="font-size:12px;color:var(--neutral-400);margin:4px 0 0">${templateLines.length} línea${templateLines.length !== 1 ? 's' : ''} se guardarán.</p>
-          <button class="btn-primary" id="save-tpl-btn" style="width:100%;margin-top:4px">Guardar plantilla</button>
+          <p class="pq-cuenta">${templateLines.length} línea${templateLines.length !== 1 ? 's' : ''} se guardarán.</p>
+          <button class="btn-primary pq-guardar" id="save-tpl-btn">Guardar plantilla</button>
         </div>
       </div>
     `;
