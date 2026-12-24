@@ -493,3 +493,34 @@ Los avisos se traen a la vista: en el móvil quedaban por encima de la pantalla.
 buena el formulario queda vacío, y volver a pulsar «Crear producto» no manda nada.
 
 Mutaciones: catálogo → tests/scrum1762x-busqueda-de-productos.test.mjs y tests/scrum1762x-accion-hecha-lista-caida.test.mjs
+
+## 24-dic-2026 · SCRUM-1762z · Los avisos de error, donde se ven: dentro de su ventana
+
+**Medido contra:** `origin/main` = `8714e110676b8a4545cc97890160b6069d6788bb` · 2026-12-24T21:37:54Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762z-avisos-tras-la-ventana.test.mjs`
+
+Censo en navegador a 390, 768 y 1280 (mismo resultado en los tres), provocando el fallo en cada ventana.
+
+| Ventana | Fichero | Carril | Medida | Ahora |
+|---|---|---|---|---|
+| Editar proveedor | `providersView.js` | S2 | en la página, tapado | arreglado |
+| Renombrar plantilla | `templatesView.js` | S2 | en la página, tapado | arreglado |
+| Importar productos y proveedores | `importadorCatalogo.js` | S2 | dentro, fuera de la vista (378 px por encima a 390) | arreglado |
+| Importar clientes | `importadorVistaPrevia.js` | S2 | el mismo código; no medido en navegador | arreglado |
+| Editar y crear albarán | `jobDetailView.js` | S2 | dentro, fuera de la vista (419 px por encima a 390) | arreglado |
+| Agendar, Técnicos, Pasar trabajo | `jobAgendar.js`, `jobsView.js`, `pasarTrabajo.js` | S2 | aviso flotante, tapado | pendiente: pieza común |
+| Micro en «Sugerir líneas con IA» | `voiceInput.js` | S2 | aviso flotante, tapado | pendiente: pieza común |
+| Editar producto | `productsView.js` | S2 | en la página, tapado | hecho en SCRUM-1762y |
+| Nuevo cliente, desde Clientes | `customersView.js` | J2 | en la página, tapado | sin tocar |
+| Editar miembro | `teamView.js` | J3 | en la página, tapado | sin tocar |
+| Alcance de la oferta Founding | `plansView.js` | J3 | aviso flotante, tapado | sin tocar |
+| Consolidar en factura | `jobDetailView.js` | facturación | en la página; leído en el código, no medido | sin tocar |
+
+Se ven bien: gasto, gasto corto, presupuesto rápido, sugerir con IA, trabajo nuevo, dictar el parte, apuntar en espera, poner fecha, guardar
+plantilla con opciones, personalizar Inicio, alta de cliente desde un documento, editar cliente en su ficha, invitar miembro y facturar parcial.
+
+**Los avisos flotantes** (`showToast`) van en la capa 400 y las ventanas en la 500 (`styles.css`): con una ventana abierta, ninguno se ve. Es
+una sola causa, en `api.js`, que usa todo el panel; se propone aparte.
+
+Mutaciones: catálogo → tests/scrum1762z-avisos-tras-la-ventana.test.mjs
