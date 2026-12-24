@@ -6,6 +6,14 @@ function ponColores(raiz) {
   raiz.querySelectorAll('[data-color]').forEach((n) => { n.style.color = n.dataset.color; });
 }
 
+// Lo mismo con las barras: el ancho sale del dato y, en el embudo, cada tramo trae su color.
+function ponBarras(raiz) {
+  raiz.querySelectorAll('[data-ancho]').forEach((n) => {
+    n.style.width = n.dataset.ancho;
+    if (n.dataset.fondo) n.style.background = n.dataset.fondo;
+  });
+}
+
 async function renderReportsView(container) {
   container.innerHTML = '';
 
@@ -492,7 +500,7 @@ async function renderReportsView(container) {
     data.rates.forEach((r) => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td style="font-weight:600">${fmtTipoIvaEs(r.rate / 100)}%</td>
+        <td class="inf-fuerte">${fmtTipoIvaEs(r.rate / 100)}%</td>
         <td class="inf-num">${fmtMoneyEs(r.base, data.currency)}</td>
         <td class="inf-num inf-fuerte">${fmtMoneyEs(r.cuota, data.currency)}</td>
       `;
@@ -695,7 +703,7 @@ function pieDeMarcadosAMano(marcadosAMano, fmtMoney) {
   var n = marcadosAMano && Number(marcadosAMano.count);
   if (!n || n < 1) return '';
   var uno = n === 1;
-  return '<p style="margin:10px 0 0;font-size:12.5px;color:var(--muted)">'
+  return '<p class="inf-pie">'
     + (uno ? 'Marcado' : 'Marcados') + ' a mano: ' + n + ' ' + (uno ? 'cobro' : 'cobros')
     + ' · ' + fmtMoney(marcadosAMano.eur) + '</p>';
 }
@@ -714,12 +722,12 @@ async function loadX2(card, year) {
   // (`bizum_auto`, `card:stripe`, `mp`). Cuatro vocabularios distintos para el mismo dato.
   const maxEur = Math.max(1, ...(d.byMethod || []).map((m) => m.eur));
   const methodRows = (d.byMethod || []).map((m) => `
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-      <span style="width:150px;flex:none;font-size:13px;color:var(--body)">${etiquetaMetodoCobro(m.method)}</span>
-      <div style="flex:1;background:var(--neutral-100);border-radius:6px;height:10px;overflow:hidden">
-        <div style="width:${Math.round((m.eur / maxEur) * 100)}%;height:100%;background:var(--green-600);border-radius:6px"></div>
+    <div class="inf-metodo">
+      <span class="inf-metodo-nombre">${etiquetaMetodoCobro(m.method)}</span>
+      <div class="inf-metodo-barra">
+        <div class="inf-relleno" data-ancho="${Math.round((m.eur / maxEur) * 100)}%"></div>
       </div>
-      <span style="width:130px;flex:none;text-align:right;font-size:13px;font-variant-numeric:tabular-nums">${fmtMoneyEs(m.eur)} <span style="color:var(--muted)">(${m.count})</span></span>
+      <span class="inf-metodo-importe">${fmtMoneyEs(m.eur)} <span class="inf-metodo-veces">(${m.count})</span></span>
     </div>`).join('');
 
   // ── SCRUM-499 · EL PIE DEL REGISTRO ───────────────────────────────────────────────────────
@@ -745,31 +753,32 @@ async function loadX2(card, year) {
   const pieMarcados = pieDeMarcadosAMano(d.marcadosAMano, fmtMoneyEs);
 
   const agingRows = (d.aging || []).map((b) => `
-    <div class="kpi-card" style="text-align:center">
+    <div class="kpi-card inf-antiguedad">
       <div class="kpi-label">${b.label}</div>
-      <div class="kpi-value" style="font-size:17px;${b.bucket === '60+' && b.count ? 'color:var(--red-600)' : ''}">${fmtMoneyEs(b.eur)}</div>
-      <div style="font-size:11.5px;color:var(--muted)">${b.count} ${b.count === 1 ? 'cobro' : 'cobros'}</div>
+      <div class="kpi-value${b.bucket === '60+' && b.count ? ' inf-vencido' : ''}">${fmtMoneyEs(b.eur)}</div>
+      <div class="inf-antiguedad-cobros">${b.count} ${b.count === 1 ? 'cobro' : 'cobros'}</div>
     </div>`).join('');
 
   card.innerHTML = `
-    <h3 style="margin:0 0 4px;font-size:13px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em">Cómo te pagan · ${year}</h3>
-    <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted)">Cobros completados por método de pago.</p>
-    ${methodRows || '<p style="font-size:13px;color:var(--muted)">Aún no hay cobros este año.</p>'}
+    <h3 class="inf-seccion">Cómo te pagan · ${year}</h3>
+    <p class="inf-cobro-nota">Cobros completados por método de pago.</p>
+    ${methodRows || '<p class="inf-cobro-vacio">Aún no hay cobros este año.</p>'}
     ${pieMarcados}
     ${d.reminderEur > 0 ? `
-      <div style="margin-top:12px;background:var(--brand-tint);border:1px solid #bbf7d0;border-radius:10px;padding:10px 14px;font-size:13px;color:var(--ink)">
+      <div class="inf-recordatorio">
         ⏰ <strong>${fmtMoneyEs(d.reminderEur)}</strong> cobrados en las 72 h siguientes a un recordatorio automático — dinero que el sistema fue a buscar solo.
       </div>` : ''}
     ${d.pendingTotal > 0 ? `
-      <h3 style="margin:20px 0 4px;font-size:13px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em">Pendiente de cobro por antigüedad</h3>
-      <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted)">Foto de hoy: ${fmtMoneyEs(d.pendingTotal)} aún sin cobrar.</p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px">${agingRows}</div>` : ''}
+      <h3 class="inf-seccion inf-seccion--pendiente">Pendiente de cobro por antigüedad</h3>
+      <p class="inf-cobro-nota inf-cobro-nota--pendiente">Foto de hoy: ${fmtMoneyEs(d.pendingTotal)} aún sin cobrar.</p>
+      <div class="inf-antiguedades">${agingRows}</div>` : ''}
   `;
+  ponBarras(card);
 }
 
 // ── Analytics: funnel de conversión + rentabilidad por servicio ──────────
 async function loadAnalytics(funnelCard, servicesCard) {
-  funnelCard.innerHTML = '<p style="color:var(--neutral-400);font-size:13px;padding:8px 0">Cargando funnel…</p>';
+  funnelCard.innerHTML = '<p class="inf-cargando">Cargando funnel…</p>';
   servicesCard.innerHTML = '';
 
   let funnel, services;
@@ -779,7 +788,7 @@ async function loadAnalytics(funnelCard, servicesCard) {
       apiRequest('/admin/metrics/services'),
     ]);
   } catch {
-    funnelCard.innerHTML = '<p style="color:var(--red-600);font-size:13px">Error al cargar analytics.</p>';
+    funnelCard.innerHTML = '<p class="inf-error">Error al cargar analytics.</p>';
     return;
   }
 
@@ -822,9 +831,9 @@ async function loadWhatsAppMetrics(card) {
     && typeof al.minimo === 'number'
     && Number(al.sample || 0) < al.minimo;
   const alertHtml = al.active
-    ? `<div class="alert warning" style="display:block;margin:0 0 14px">⚠ Tasa de entrega de los últimos 7 días: <strong>${al.deliveryRate7d}%</strong> (por debajo del 90%). Revisa el runbook R1/R2.</div>`
+    ? `<div class="alert warning inf-alerta">⚠ Tasa de entrega de los últimos 7 días: <strong>${al.deliveryRate7d}%</strong> (por debajo del 90%). Revisa el runbook R1/R2.</div>`
     : muestraCorta
-      ? `<div class="alert" style="display:block;margin:0 0 14px">Aún no hay suficientes envíos para calcular esto: <strong>${Number(al.sample || 0)}</strong> de <strong>${al.minimo}</strong> en los últimos 7 días.</div>`
+      ? `<div class="alert inf-alerta">Aún no hay suficientes envíos para calcular esto: <strong>${Number(al.sample || 0)}</strong> de <strong>${al.minimo}</strong> en los últimos 7 días.</div>`
       : '';
 
   // A5.4: plantilla (pagada) vs ventana (gratis) — el ahorro se enseña
@@ -841,28 +850,28 @@ async function loadWhatsAppMetrics(card) {
   ];
 
   card.innerHTML = `
-    <h3 style="margin:0 0 4px;font-size:13px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em">WhatsApp · este mes</h3>
-    <p style="margin:0 0 16px;font-size:12px;color:var(--neutral-400)">Coste estimado: <strong>${fmtEur(m.costEur)}</strong> · ${m.total} plantilla${m.total !== 1 ? 's' : ''}${savedHtml}<br/>Hoy: ${ch.templateToday} plantilla${ch.templateToday !== 1 ? 's' : ''} · ${ch.windowToday} por ventana</p>
+    <h3 class="inf-seccion">WhatsApp · este mes</h3>
+    <p class="inf-seccion-nota inf-seccion-nota--suelta">Coste estimado: <strong>${fmtEur(m.costEur)}</strong> · ${m.total} plantilla${m.total !== 1 ? 's' : ''}${savedHtml}<br/>Hoy: ${ch.templateToday} plantilla${ch.templateToday !== 1 ? 's' : ''} · ${ch.windowToday} por ventana</p>
     ${alertHtml}
-    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:16px">
-      ${kpis.map((k) => `<div><div style="font-size:22px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums">${k.value}</div><div style="font-size:12px;color:var(--muted)">${k.label}</div></div>`).join('')}
+    <div class="inf-cifras">
+      ${kpis.map((k) => `<div><div class="inf-cifra">${k.value}</div><div class="inf-cifra-nombre">${k.label}</div></div>`).join('')}
     </div>
   `;
 
   if (data.byTemplate && data.byTemplate.length) {
     const rows = data.byTemplate.map((t) => `
-      <tr style="border-top:1px solid var(--border)">
-        <td style="padding:6px 8px 6px 0;color:var(--ink)">${t.templateName}</td>
-        <td style="padding:6px 8px;text-align:right">${t.enviados}</td>
-        <td style="padding:6px 8px;text-align:right">${t.entregados}</td>
-        <td style="padding:6px 8px;text-align:right;font-weight:700">${t.deliveryRate === null ? '—' : t.deliveryRate + '%'}</td>
+      <tr>
+        <td>${t.templateName}</td>
+        <td class="inf-num">${t.enviados}</td>
+        <td class="inf-num">${t.entregados}</td>
+        <td class="inf-num inf-negrita">${t.deliveryRate === null ? '—' : t.deliveryRate + '%'}</td>
       </tr>`).join('');
     const tbl = document.createElement('div');
     tbl.style.cssText = 'overflow-x:auto';
-    tbl.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:12.5px">
-      <thead><tr style="text-align:left;color:var(--neutral-500)">
-        <th style="padding:4px 8px 4px 0">Plantilla</th><th style="padding:4px 8px;text-align:right">Enviados</th>
-        <th style="padding:4px 8px;text-align:right">Entregados</th><th style="padding:4px 8px;text-align:right">Tasa</th>
+    tbl.innerHTML = `<table class="inf-compacta">
+      <thead><tr>
+        <th>Plantilla</th><th class="inf-num">Enviados</th>
+        <th class="inf-num">Entregados</th><th class="inf-num">Tasa</th>
       </tr></thead><tbody>${rows}</tbody></table>`;
     card.appendChild(tbl);
   }
@@ -889,8 +898,8 @@ async function loadPlatformFunnel(card, embudo) {
   const maxVal = Math.max(...stages.map((x) => x.value), 1);
 
   card.innerHTML = `
-    <h3 style="margin:0 0 4px;font-size:13px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em">Funnel de plataforma · merchants (solo owner)</h3>
-    <p style="margin:0 0 16px;font-size:12px;color:var(--neutral-400)">registro → 1ª quote → enviada → aceptada → cobrada</p>
+    <h3 class="inf-seccion">Funnel de plataforma · merchants (solo owner)</h3>
+    <p class="inf-seccion-nota inf-seccion-nota--suelta">registro → 1ª quote → enviada → aceptada → cobrada</p>
   `;
 
   const bars = document.createElement('div');
@@ -899,14 +908,16 @@ async function loadPlatformFunnel(card, embudo) {
     const pct = Math.round((st.value / maxVal) * 100);
     const row = document.createElement('div');
     row.innerHTML = `
-      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">
-        <span style="color:var(--neutral-600);font-weight:600">${st.label}</span>
-        <span style="color:var(--neutral-700)"><strong>${st.value}</strong></span>
+      <div class="inf-tramo">
+        <span class="inf-tramo-nombre">${st.label}</span>
+        <span class="inf-tramo-valor"><strong>${st.value}</strong></span>
       </div>
-      <div style="background:var(--neutral-100);border-radius:6px;height:14px;overflow:hidden">
-        <div style="width:${pct}%;height:100%;background:var(--green-600);border-radius:6px"></div>
+      <div class="inf-tramo-barra">
+        <div class="inf-relleno" data-ancho="${pct}%"></div>
       </div>
     `;
+    ponColores(row);
+    ponBarras(row);
     bars.appendChild(row);
   });
   card.appendChild(bars);
@@ -929,20 +940,20 @@ async function loadPlatformFunnel(card, embudo) {
     const src = document.createElement('div');
     src.style.cssText = 'overflow-x:auto;margin-bottom:16px';
     src.innerHTML = `
-      <div style="font-size:12px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Por fuente de adquisición</div>
-      <table style="width:100%;border-collapse:collapse;font-size:12.5px">
-        <thead><tr style="text-align:left;color:var(--neutral-500)">
-          <th style="padding:4px 8px 4px 0">Fuente</th>
-          <th style="padding:4px 8px;text-align:right">Registros</th>
-          <th style="padding:4px 8px;text-align:right">Activados (1ª quote)</th>
-          <th style="padding:4px 8px;text-align:right">Con 1er cobro</th>
+      <div class="inf-fuentes">Por fuente de adquisición</div>
+      <table class="inf-compacta">
+        <thead><tr>
+          <th>Fuente</th>
+          <th class="inf-num">Registros</th>
+          <th class="inf-num">Activados (1ª quote)</th>
+          <th class="inf-num">Con 1er cobro</th>
         </tr></thead>
         <tbody>${data.bySource.map((r) => `
-          <tr style="border-top:1px solid var(--border)">
-            <td style="padding:6px 8px 6px 0;color:var(--ink);font-weight:600">${r.source}</td>
-            <td style="padding:6px 8px;text-align:right">${r.registered}</td>
-            <td style="padding:6px 8px;text-align:right">${r.activated}</td>
-            <td style="padding:6px 8px;text-align:right;font-weight:700;color:var(--green-700)">${r.collected}</td>
+          <tr>
+            <td class="inf-fuerte">${r.source}</td>
+            <td class="inf-num">${r.registered}</td>
+            <td class="inf-num">${r.activated}</td>
+            <td class="inf-num inf-negrita inf-verde">${r.collected}</td>
           </tr>`).join('')}
         </tbody>
       </table>`;
@@ -955,22 +966,22 @@ async function loadPlatformFunnel(card, embudo) {
   const table = document.createElement('div');
   table.style.cssText = 'overflow-x:auto';
   table.innerHTML = `
-    <table style="width:100%;border-collapse:collapse;font-size:12.5px">
-      <thead><tr style="text-align:left;color:var(--neutral-500)">
-        <th style="padding:4px 8px 4px 0">Merchant</th><th style="padding:4px 8px">Fuente</th>
-        <th style="padding:4px 8px">Plan</th><th style="padding:4px 8px;text-align:right">Quotes</th>
-        <th style="padding:4px 8px;text-align:right">Enviadas</th><th style="padding:4px 8px;text-align:right">Aceptadas</th>
-        <th style="padding:4px 8px;text-align:right">Cobrado</th>
+    <table class="inf-compacta">
+      <thead><tr>
+        <th>Merchant</th><th>Fuente</th>
+        <th>Plan</th><th class="inf-num">Quotes</th>
+        <th class="inf-num">Enviadas</th><th class="inf-num">Aceptadas</th>
+        <th class="inf-num">Cobrado</th>
       </tr></thead>
       <tbody>${rows.map((m, i) => `
-        <tr style="border-top:1px solid var(--border)">
-          <td style="padding:6px 8px 6px 0;color:var(--ink);font-weight:600">${m.name}</td>
-          <td style="padding:6px 8px;color:var(--muted)">${m.acquisitionSource || 'orgánico'}</td>
-          <td style="padding:6px 8px;color:var(--muted)" data-plan-fila="${i}"></td>
-          <td style="padding:6px 8px;text-align:right">${m.quotes}</td>
-          <td style="padding:6px 8px;text-align:right">${m.sent}</td>
-          <td style="padding:6px 8px;text-align:right">${m.accepted}</td>
-          <td style="padding:6px 8px;text-align:right" class="amount">${fmtImporteEs(m.collectedAmount)} €</td>
+        <tr>
+          <td class="inf-fuerte">${m.name}</td>
+          <td class="inf-apagado">${m.acquisitionSource || 'orgánico'}</td>
+          <td class="inf-apagado" data-plan-fila="${i}"></td>
+          <td class="inf-num">${m.quotes}</td>
+          <td class="inf-num">${m.sent}</td>
+          <td class="inf-num">${m.accepted}</td>
+          <td class="inf-num amount">${fmtImporteEs(m.collectedAmount)} €</td>
         </tr>`).join('')}
       </tbody>
     </table>`;
@@ -1153,8 +1164,8 @@ function renderFunnel(card, data) {
   const maxVal = Math.max(...stages.map(s => s.value), 1);
 
   card.innerHTML = `
-    <h3 style="margin:0 0 4px;font-size:13px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em">Funnel de conversión · ${quoteWord}</h3>
-    <p style="margin:0 0 16px;font-size:12px;color:var(--neutral-400)">Mes actual vs mes anterior</p>
+    <h3 class="inf-seccion">Funnel de conversión · ${quoteWord}</h3>
+    <p class="inf-seccion-nota inf-seccion-nota--suelta">Mes actual vs mes anterior</p>
   `;
 
   const bars = document.createElement('div');
@@ -1166,14 +1177,16 @@ function renderFunnel(card, data) {
     const diffColor = diff >= 0 ? 'var(--green-600)' : 'var(--red-600)';
     const row = document.createElement('div');
     row.innerHTML = `
-      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">
-        <span style="color:var(--neutral-600);font-weight:600">${s.label}</span>
-        <span style="color:var(--neutral-700)"><strong>${s.value}</strong> <span style="color:${diffColor};font-size:11px">${diffTxt}</span></span>
+      <div class="inf-tramo">
+        <span class="inf-tramo-nombre">${s.label}</span>
+        <span class="inf-tramo-valor"><strong>${s.value}</strong> <span class="inf-tramo-cambio" data-color="${diffColor}">${diffTxt}</span></span>
       </div>
-      <div style="background:var(--neutral-100);border-radius:6px;height:14px;overflow:hidden">
-        <div style="width:${pct}%;height:100%;background:${s.color};border-radius:6px;transition:width .4s"></div>
+      <div class="inf-tramo-barra">
+        <div class="inf-relleno inf-relleno--embudo" data-ancho="${pct}%" data-fondo="${s.color}"></div>
       </div>
     `;
+    ponColores(row);
+    ponBarras(row);
     bars.appendChild(row);
   });
   card.appendChild(bars);
@@ -1184,9 +1197,9 @@ function renderFunnel(card, data) {
   const accRate = data.acceptanceRate != null ? data.acceptanceRate + '%' : '—';
   const respTime = c.avgResponseHours != null ? c.avgResponseHours + ' h' : '—';
   kpis.innerHTML = `
-    <div class="kpi-card"><div class="kpi-label">Tasa de aceptación</div><div class="kpi-value" style="font-size:20px;color:var(--green-600)">${accRate}</div></div>
-    <div class="kpi-card"><div class="kpi-label">Tiempo medio de respuesta</div><div class="kpi-value" style="font-size:20px">${respTime}</div></div>
-    <div class="kpi-card"><div class="kpi-label">Sin responder</div><div class="kpi-value" style="font-size:20px;color:var(--neutral-500)">${c.awaiting || 0}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Tasa de aceptación</div><div class="kpi-value inf-kpi-embudo inf-kpi-embudo--bien">${accRate}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Tiempo medio de respuesta</div><div class="kpi-value inf-kpi-embudo">${respTime}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Sin responder</div><div class="kpi-value inf-kpi-embudo inf-kpi-embudo--espera">${c.awaiting || 0}</div></div>
   `;
   card.appendChild(kpis);
 
@@ -1194,13 +1207,13 @@ function renderFunnel(card, data) {
   if (Array.isArray(data.rejectionReasons) && data.rejectionReasons.length) {
     const rej = document.createElement('div');
     rej.style.cssText = 'margin-top:18px';
-    rej.innerHTML = `<h4 style="margin:0 0 8px;font-size:12px;font-weight:700;color:var(--neutral-500);text-transform:uppercase">Motivos de rechazo (este mes)</h4>`;
+    rej.innerHTML = `<h4 class="inf-rechazos">Motivos de rechazo (este mes)</h4>`;
     const list = document.createElement('div');
     list.style.cssText = 'display:flex;flex-direction:column;gap:5px';
     data.rejectionReasons.forEach(r => {
       const item = document.createElement('div');
       item.style.cssText = 'display:flex;justify-content:space-between;font-size:13px;color:var(--neutral-600)';
-      item.innerHTML = `<span>${escReport(r.reason)}</span><span style="font-weight:600">${r.count}</span>`;
+      item.innerHTML = `<span>${escReport(r.reason)}</span><span class="inf-rechazo-veces">${r.count}</span>`;
       list.appendChild(item);
     });
     rej.appendChild(list);
@@ -1211,12 +1224,12 @@ function renderFunnel(card, data) {
 function renderServices(card, data) {
   const services = (data && data.services) || [];
   card.innerHTML = `
-    <h3 style="margin:0 0 4px;font-size:13px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em">Rentabilidad por servicio</h3>
-    <p style="margin:0 0 14px;font-size:12px;color:var(--neutral-400)">Qué servicios cotizas más y cuáles cierras mejor.</p>
+    <h3 class="inf-seccion">Rentabilidad por servicio</h3>
+    <p class="inf-seccion-nota inf-seccion-nota--tabla">Qué servicios cotizas más y cuáles cierras mejor.</p>
   `;
 
   if (!services.length) {
-    card.innerHTML += '<p style="color:var(--neutral-400);font-size:13px">Aún no hay suficientes datos. Envía cotizaciones para ver estadísticas por servicio.</p>';
+    card.innerHTML += '<p class="inf-sin-servicios">Aún no hay suficientes datos. Envía cotizaciones para ver estadísticas por servicio.</p>';
     return;
   }
 
@@ -1238,10 +1251,10 @@ function renderServices(card, data) {
   table.innerHTML = `
     <thead><tr>
       <th>Servicio</th>
-      <th style="text-align:right">Veces cotizado</th>
-      <th style="text-align:right">Aceptación</th>
-      <th style="text-align:right">Precio medio</th>
-      <th style="text-align:right">Ingresos</th>
+      <th class="inf-num">Veces cotizado</th>
+      <th class="inf-num">Aceptación</th>
+      <th class="inf-num">Precio medio</th>
+      <th class="inf-num">Ingresos</th>
     </tr></thead>
   `;
   const tbody = document.createElement('tbody');
@@ -1249,12 +1262,13 @@ function renderServices(card, data) {
     const accColor = s.acceptanceRate >= 50 ? 'var(--green-600)' : s.acceptanceRate >= 25 ? 'var(--neutral-600)' : 'var(--red-600)';
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td style="font-weight:600">${escReport(s.name)}</td>
-      <td style="text-align:right">${s.quoted}</td>
-      <td style="text-align:right;color:${accColor};font-weight:600">${s.acceptanceRate}%</td>
-      <td style="text-align:right;color:var(--neutral-500)">${fmtMoneyEs(s.avgPrice, (window.appLocale && window.appLocale.currency) || 'EUR')}</td>
-      <td style="text-align:right;color:var(--green-700);font-weight:600">${fmtMoneyEs(s.revenue, (window.appLocale && window.appLocale.currency) || 'EUR')}</td>
+      <td class="inf-fuerte">${escReport(s.name)}</td>
+      <td class="inf-num">${s.quoted}</td>
+      <td class="inf-num inf-fuerte" data-color="${accColor}">${s.acceptanceRate}%</td>
+      <td class="inf-num inf-gris">${fmtMoneyEs(s.avgPrice, (window.appLocale && window.appLocale.currency) || 'EUR')}</td>
+      <td class="inf-num inf-verde inf-fuerte">${fmtMoneyEs(s.revenue, (window.appLocale && window.appLocale.currency) || 'EUR')}</td>
     `;
+    ponColores(tr);
     tbody.appendChild(tr);
   });
   table.appendChild(tbody);
@@ -1389,8 +1403,8 @@ function buildDesgloseEmpleado(filas, year, fmt, currency) {
   // Microcopy OFICIAL: aprobado por el fundador el 29-jul-2026 (regla 30).
   // Consta en: SCRUM-1502 comentario 20514.
   box.innerHTML = `
-    <h3 style="margin:0 0 4px;font-size:13px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em">Desglose por empleado</h3>
-    <p style="margin:0 0 14px;font-size:12.5px;color:var(--neutral-500)">Toca para quitar o añadir a la suma.</p>
+    <h3 class="inf-seccion">Desglose por empleado</h3>
+    <p class="inf-desglose-nota">Toca para quitar o añadir a la suma.</p>
   `;
 
   const sel = new Set(filas.map((f) => f.key)); // todo seleccionado: el pie es el total del año
@@ -1409,9 +1423,9 @@ function buildDesgloseEmpleado(filas, year, fmt, currency) {
     <thead>
       <tr>
         <th>Empleado</th>
-        <th style="text-align:right">Ingresos</th>
-        <th style="text-align:right">Gastos</th>
-        <th style="text-align:right">Beneficio</th>
+        <th class="inf-num">Ingresos</th>
+        <th class="inf-num">Gastos</th>
+        <th class="inf-num">Beneficio</th>
       </tr>
     </thead>
   `;
@@ -1426,20 +1440,20 @@ function buildDesgloseEmpleado(filas, year, fmt, currency) {
     dentro.forEach((f) => {
       const tr = document.createElement('tr');
       const nombre = f.esSinAsignar
-        ? `${f.label} <span class="badge badge-slate" style="margin-left:6px">sin presupuesto</span>`
-        : f.label + (f.esPropietario ? ' <span style="color:var(--neutral-400);font-weight:400">· tú</span>' : '');
+        ? `${f.label} <span class="badge badge-slate inf-marca">sin presupuesto</span>`
+        : f.label + (f.esPropietario ? ' <span class="inf-tu">· tú</span>' : '');
       tr.innerHTML = `
-        <td style="font-weight:600">${nombre}</td>
-        <td style="text-align:right;color:var(--green-700)">${f.revenue !== 0 ? fmt(f.revenue) : '<span style="color:var(--neutral-300)">—</span>'}</td>
-        <td style="text-align:right;color:var(--red-600)">${f.expenses !== 0 ? fmt(f.expenses) : '<span style="color:var(--neutral-300)">—</span>'}</td>
-        <td style="text-align:right;font-weight:600;color:${f.profit >= 0 ? 'var(--green-700)' : 'var(--red-600)'}">${fmt(f.profit)}</td>
+        <td class="inf-fuerte">${nombre}</td>
+        <td class="inf-num inf-verde">${f.revenue !== 0 ? fmt(f.revenue) : '<span class="inf-vacio">—</span>'}</td>
+        <td class="inf-num inf-rojo">${f.expenses !== 0 ? fmt(f.expenses) : '<span class="inf-vacio">—</span>'}</td>
+        <td class="inf-num inf-fuerte ${f.profit >= 0 ? 'inf-verde' : 'inf-rojo'}">${fmt(f.profit)}</td>
       `;
       tbody.appendChild(tr);
     });
 
     if (dentro.length === 0) {
       const tr = document.createElement('tr');
-      tr.innerHTML = '<td colspan="4" style="text-align:center;color:var(--neutral-400);padding:22px 0;font-size:13px">Sin nadie seleccionado. Toca un nombre para volver a sumarlo.</td>';
+      tr.innerHTML = '<td colspan="4" class="inf-sin-nadie">Sin nadie seleccionado. Toca un nombre para volver a sumarlo.</td>';
       tbody.appendChild(tr);
       return;
     }
@@ -1452,9 +1466,9 @@ function buildDesgloseEmpleado(filas, year, fmt, currency) {
     // NO se llama «total»: el nombre cambia y dice cuántos hay dentro.
     pie.innerHTML = `
       <td>${todos ? 'TOTAL ' + year : `Seleccionados (${dentro.length} de ${filas.length})`}</td>
-      <td style="text-align:right;color:var(--green-700)">${fmt(suma('revenue'))}</td>
-      <td style="text-align:right;color:var(--red-600)">${fmt(suma('expenses'))}</td>
-      <td style="text-align:right;color:${suma('profit') >= 0 ? 'var(--green-700)' : 'var(--red-600)'}">${fmt(suma('profit'))}</td>
+      <td class="inf-num inf-verde">${fmt(suma('revenue'))}</td>
+      <td class="inf-num inf-rojo">${fmt(suma('expenses'))}</td>
+      <td class="inf-num ${suma('profit') >= 0 ? 'inf-verde' : 'inf-rojo'}">${fmt(suma('profit'))}</td>
     `;
     tbody.appendChild(pie);
   };
