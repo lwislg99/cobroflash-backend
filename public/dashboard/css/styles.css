@@ -2393,6 +2393,10 @@ table + .firma-albaran-grupo { margin-top: 12px; }
     position: sticky;
     bottom: 8px;
     z-index: 5;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);   /* SCRUM-1545g */
     box-shadow: 0 8px 24px rgba(16, 24, 40, .10);   /* sombra Flotante (DESIGN.md §4) */
   }
 }
