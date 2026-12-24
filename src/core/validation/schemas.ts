@@ -298,7 +298,7 @@ export const CreateQuoteSchema = z.object({
    */
   docFields: z.object({
     name: z.boolean(), phone: z.boolean(), taxId: z.boolean(), email: z.boolean(),
-    usarRazonSocial: z.boolean(),
+    usarRazonSocial: z.boolean(), fotos: z.boolean(), // SCRUM-1999: ¿van las fotos en el PDF?
   }).partial().nullable().optional(),
   /**
    * SCRUM-594 (DOC-04) · el descuento GLOBAL del presupuesto, en EUROS.

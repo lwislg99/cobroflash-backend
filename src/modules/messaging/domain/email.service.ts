@@ -19,6 +19,8 @@ import { constanciaDeEnvio, constanciaDeFallo } from './constanciaCorreo';
 import { portalUrlDelCliente } from '../../system/customerAdmin'; // SCRUM-967b
 import { getLocale } from '../../../core/i18n/locales';
 import { numeroQueImprimeElPapel } from '../../quotes/domain/revision'; // SCRUM-1444
+import { fotosParaElPdf, seHaTocadoLaMarcaDeFotos } from '../../quotes/domain/fotosEnElPdf'; // SCRUM-1999
+import { paramsDePresupuestoParaPdf } from '../../quotes/domain/presupuestoParaPdf';
 import { corteDeEnvioACliente, type MerchantDeLaPuerta } from '../../../core/envios/puertaDeEnvio'; // SCRUM-1915
 import type { ContextoDeEnvio } from './registroDeEnvios';
 
@@ -225,6 +227,20 @@ export async function sendInvoiceEmail(args: {
   return { ok: true, smtp: true };
 }
 
+/** SCRUM-1999 · el PDF de ahora, por el mismo constructor que las demás puertas (relee la fila entera). */
+async function rehacerPdfDelPresupuesto(prisma: PrismaClient, q: { id: number; merchantId: number }): Promise<Buffer> {
+  const quote = await prisma.quote.findFirst({
+    where: { id: q.id, merchantId: q.merchantId },
+    include: { merchant: true, customer: true },
+  });
+  if (!quote) throw new Error('quote_not_found');
+  const { generateQuotePdf } = await import('../../../lib/pdf');
+  const pdf = await generateQuotePdf(paramsDePresupuestoParaPdf({
+    quote, merchant: quote.merchant, customer: quote.customer, fotos: await fotosParaElPdf(prisma, quote),
+  }));
+  return fs.readFileSync(pdf.outPath);
+}
+
 /**
  * A2.3 — Envía el PRESUPUESTO al cliente por email (Resend): asunto con el
  * número por merchant (A1.2), botón al enlace público /pay/quote/:token (donde
@@ -286,11 +302,22 @@ export async function sendQuoteEmail(args: { quoteId: number; prisma: PrismaClie
   // `invoicesDir` + el nombre CANÓNICO del generador (QUOTE-<id>.pdf), NO del string de
   // `quote.pdfUrl` — que ahora apunta al endpoint auth y antes al estático. Derivarlo del
   // string rompía el adjunto en silencio al cambiar el esquema.
+  //
+  // SCRUM-1999 · si se ha puesto o quitado «con fotos», el de disco puede ser de ANTES del cambio: se rehace.
+  // Si no se puede rehacer, el correo va sin adjunto (el enlace es lo fiable), nunca con el papel viejo.
   let pdfBase64: string | null = null;
-  try {
-    const disk = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
-    if (fs.existsSync(disk)) pdfBase64 = fs.readFileSync(disk).toString('base64');
-  } catch { /* sin adjunto */ }
+  if (seHaTocadoLaMarcaDeFotos(quote.docFields)) {
+    try {
+      pdfBase64 = (await rehacerPdfDelPresupuesto(prisma, quote)).toString('base64');
+    } catch (e: any) {
+      console.error('[sendQuoteEmail] no se pudo rehacer el PDF; el correo va sin adjunto:', e?.message || e);
+    }
+  } else {
+    try {
+      const disk = path.join(invoicesDir, `QUOTE-${quote.id}.pdf`);
+      if (fs.existsSync(disk)) pdfBase64 = fs.readFileSync(disk).toString('base64');
+    } catch { /* sin adjunto */ }
+  }
 
   const subject = `Tu presupuesto ${displayNum} de ${business}`;
   // A6.4: layout de marca compartido (emailLayout.ts). El importe va en tinta

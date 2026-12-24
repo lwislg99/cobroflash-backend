@@ -65,6 +65,7 @@ import { esErrorGastoYaFacturado, ERROR_GASTO_YA_FACTURADO } from '../../../expe
 import { exigirTiposDeIvaEmitibles } from '../../../../core/validation/tiposIvaEmitibles'; // SCRUM-771
 // SCRUM-734 · el ÚNICO sitio donde se decide qué lleva el PDF del presupuesto.
 import { paramsDePresupuestoParaPdf } from '../../../quotes/domain/presupuestoParaPdf';
+import { fotosParaElPdf } from '../../../quotes/domain/fotosEnElPdf'; // SCRUM-1999
 import { numeroQueImprimeElPapel } from '../../../quotes/domain/revision'; // SCRUM-1444
 import { firmaTieneTrazo } from '../../../quotes/domain/firmaConTrazo';
 
@@ -829,7 +830,7 @@ router.get('/:id/pdf', async (req, res) => {
       // SCRUM-734 · la puerta que SOBRESCRIBE `quote.pdfUrl`, o sea la que acaba en manos del
       // cliente, era la que menos campos conocía: le faltaban `modoIva`, `clausulas` y
       // `clausulasExcluidas` (y `discountGlobalAmount` hasta SCRUM-731). Ya no enumera nada.
-      quote, merchant: quote.merchant, customer: quote.customer,
+      quote, merchant: quote.merchant, customer: quote.customer, fotos: await fotosParaElPdf(prisma, quote),
     }));
 
     await prisma.quote.update({ where: { id }, data: { pdfUrl: pdf.publicUrlPath } }).catch(() => {});
