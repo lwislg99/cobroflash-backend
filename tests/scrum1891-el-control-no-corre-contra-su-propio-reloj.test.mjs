@@ -45,13 +45,13 @@ test('SCRUM-1891 · CONTROL: con el reloj a pasos, dos escrituras seguidas dejan
   const iguales = await conRelojAPasos(PASO_DE_WINDOWS, async () => {
     let n = 0;
     for (let i = 0; i < 20; i++) {
-      await conRaiz(async (raiz) => {
-        const dir = path.join(raiz, 'tests');
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scrum1891-'));
+      try {
         fs.writeFileSync(path.join(dir, 'uno'), 'x');
         const antes = fs.statSync(dir).mtimeMs;
         fs.writeFileSync(path.join(dir, 'dos'), 'x');
         if (fs.statSync(dir).mtimeMs === antes) n++;
-      });
+      } finally { fs.rmSync(dir, { recursive: true, force: true }); }
     }
     return n;
   });
