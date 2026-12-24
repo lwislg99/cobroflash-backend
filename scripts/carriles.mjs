@@ -31,20 +31,25 @@ export function ficherosDelRepo(raiz = RAIZ) {
   return execFileSync('git', ['ls-files', '-z'], { cwd: raiz, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
 }
 
-/** Todo lo generado, como {ruta relativa → contenido}, más la población y los errores. */
+/**
+ * Todo lo generado, como {ruta relativa → contenido}, más la población y los errores.
+ * SCRUM-2181: a lo GENERADO no va nada que cambie sin cambiar el reparto —ni la huella de la tabla ni el número de
+ * línea de una fila—: con ellos, una fila nueva movía ~180 líneas y dos PR con una fila cada uno chocaban siempre.
+ * `linea` lleva la SECCIÓN («§3.3»); quien quiera la línea la calcula de la tabla, como hace `de`. Que lo escrito
+ * esté viejo lo dice `comprobar`, que compara el contenido entero.
+ */
 export function generar(textoTabla, ficheros) {
   const mapa = construirMapa(textoTabla, ficheros);
   const sha = crypto.createHash('sha256').update(textoTabla.replace(/\r\n/g, '\n')).digest('hex').slice(0, 12);
   const areas = areasDePuestos(textoTabla);
   const titulos = titulosDePuestos(textoTabla);
   const json = {
-    _: `GENERADO por scripts/carriles.mjs desde ${FUENTE} (sha256 ${sha}). NO se edita a mano: se cambia la tabla y se regenera.`,
+    _: `GENERADO por scripts/carriles.mjs desde ${FUENTE}. NO se edita a mano: se cambia la tabla y se regenera.`,
     fuente: FUENTE,
-    sha,
     areas,
     titulos,
-    reglas: mapa.reglas.map(({ patron, puesto, tipo, linea, dueno, general }) => ({ patron, puesto, tipo, linea, dueno, ...(general ? { general } : {}) })),
-    excepciones: mapa.excepciones,
+    reglas: mapa.reglas.map(({ patron, puesto, tipo, sub, dueno, general }) => ({ patron, puesto, tipo, linea: `§${sub}`, dueno, ...(general ? { general } : {}) })),
+    excepciones: mapa.excepciones.map(({ patron, quien, motivo, ticket }) => ({ patron, quien, motivo, ticket })),
   };
   const salida = { [MAPA]: JSON.stringify(json, null, 2) + '\n' };
   for (const p of PUESTOS) {
@@ -62,7 +67,7 @@ export function generar(textoTabla, ficheros) {
       `Este fichero es del puesto **${p}**${titulos[p] ? ` (${titulos[p]})` : ''}, salvo que lo cubra una fila más específica de otro puesto (abajo).`,
       `Si tu puesto no es ${p}, **no lo edites**: se pide al dueño por Jira (\`${FUENTE}\` §5). Un cruce legítimo se declara en §3.4 con su motivo y se regenera. Lo hace cumplir \`.claude/hooks/carril.mjs\`.`,
       ...(propias.some((r) => r.tipo === 'contenedor') ? ['', `Contenedores de ${p} (cualquier puesto añade SOLO su bloque, marcado con su puesto; nunca reescribe lo ajeno): ${propias.filter((r) => r.tipo === 'contenedor').map((r) => `\`${r.patron}\``).join(', ')}.`] : []),
-      ...(excepto.length ? ['', 'Tienen otro dueño aunque casen con los patrones de arriba:', ...excepto.map((r) => `- \`${r.patron}\` → ${r.puesto ?? 'sin cerradura'} (${FUENTE}:${r.linea})`)] : []),
+      ...(excepto.length ? ['', 'Tienen otro dueño aunque casen con los patrones de arriba:', ...excepto.map((r) => `- \`${r.patron}\` → ${r.puesto ?? 'sin cerradura'} (${FUENTE} §${r.sub})`)] : []),
       '',
     ];
     salida[`${DIR_REGLAS}/carril-${p.toLowerCase()}.md`] = lineas.join('\n');
