@@ -14,13 +14,13 @@ const CSS = fs.readFileSync(path.join(RAIZ, 'public', 'dashboard', 'css', 'style
 export const MUTACIONES_QUE_ME_TUMBAN = [
   { fichero: 'public/dashboard/js/app.js', de: "toast.className = 'aviso-version';", a: "toast.style.cssText = 'left:50%;transform:translateX(-50%)';",
     cae: 'el aviso sale con su texto y su botón, sin estilos en línea' },
-  { fichero: 'public/dashboard/js/app.js', de: "btn.className = 'btn-primary btn-sm';", a: '',
+  { fichero: 'public/dashboard/js/app.js', de: "btn.className = 'aviso-version__recargar';", a: '',
     cae: 'el aviso sale con su texto y su botón, sin estilos en línea' },
   { fichero: 'public/dashboard/css/styles.css', de: 'position: fixed; left: 16px; right: 16px; bottom: calc(90px', a: 'position: fixed; left: 50%; right: auto; bottom: calc(90px',
     cae: 'tiene la pantalla entera menos 16 px por lado' },
   { fichero: 'public/dashboard/css/styles.css', de: 'right: 16px; bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 400;', a: 'right: 16px; bottom: 20px; z-index: 400;',
     cae: 'por encima de la barra de abajo' },
-  { fichero: 'public/dashboard/css/styles.css', de: '.aviso-version .btn-sm { min-height: 44px; }', a: '.aviso-version .btn-sm { min-height: 30px; }',
+  { fichero: 'public/dashboard/css/styles.css', de: '.aviso-version__recargar { min-height: 44px; }', a: '.aviso-version__recargar { min-height: 30px; }',
     cae: 'el botón mide 44 px en móvil' },
   { fichero: 'public/dashboard/css/styles.css', de: 'body:has(.aviso-version) .view-container { padding-bottom: calc(192px', a: 'body:has(.aviso-version) .view-container { padding-bottom: calc(88px',
     cae: 'por encima de la barra de abajo' },
@@ -44,7 +44,7 @@ test('SCRUM-1762t · 🔴 el aviso sale con su texto y su botón, sin estilos en
   assert.equal(puestos.length, 1, 'sale una vez');
   const [aviso] = puestos; const [texto, boton] = aviso.children;
   assert.deepEqual([aviso.id, aviso.className, texto.textContent, boton.textContent, boton.className],
-    ['yaqu-version-toast', 'aviso-version', 'Hay una versión nueva de YaQu. Recarga para actualizar.', 'Recargar', 'btn-primary btn-sm']);
+    ['yaqu-version-toast', 'aviso-version', 'Hay una versión nueva de YaQu. Recarga para actualizar.', 'Recargar', 'aviso-version__recargar']);
   for (const n of [aviso, texto, boton]) assert.equal(n.style.cssText || '', '', '🔴 estilo en línea');
 });
 
@@ -65,6 +65,6 @@ test('SCRUM-1762t · 🔴 va por encima de la barra de abajo y del «?», y lo �
 });
 
 test('SCRUM-1762t · 🔴 el botón mide 44 px en móvil y 36 en escritorio', () => {
-  assert.deepEqual(reglas('.aviso-version .btn-sm').map((r) => px(r, 'min-height')), [36, 44]);
-  assert.match(CSS, /@media \(max-width: 768px\) \{\s*\.aviso-version \.btn-sm \{/);
+  assert.deepEqual(reglas('.aviso-version__recargar').map((r) => px(r, 'min-height')), [36, 44]);
+  assert.match(CSS, /@media \(max-width: 768px\) \{\s*\.aviso-version__recargar \{/);
 });

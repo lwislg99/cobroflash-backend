@@ -327,8 +327,8 @@ ocupa la pantalla menos 16 px por lado, con la esquina de las tarjetas. No cambi
 | alto de «Recargar» (px) | 33 → 44 | 33 → 44 | 33 → 44 | 33 → 36 |
 
 Medido en Gastos, que tiene la barra «Nuevo gasto» fija abajo: el aviso no la pisa, ni al «?» de ayuda. Mientras está, la página guarda
-192 px al final, y su último botón se puede subir por encima. A media página sigue flotando sobre lo que haya debajo. «Recargar» usa el
-botón primario pequeño de la casa (blanco sobre verde oscuro, 5,48:1; antes 3,3:1).
+192 px al final, y su último botón se puede subir por encima. A media página sigue flotando sobre lo que haya debajo. «Recargar» lleva
+el verde del botón pequeño de la casa (blanco sobre verde oscuro, 5,48:1; antes 3,3:1).
 
 Los dos `style.cssText` pasan a `styles.css`: `scrum713c` cuenta 303 y su techo sigue en 305, pendiente de permiso para bajarlo.
 

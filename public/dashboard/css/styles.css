@@ -8687,8 +8687,12 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   background: var(--ink); color: #fff; border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
   font-size: 14px; font-weight: 600; line-height: 1.45;
 }
-.aviso-version .btn-sm { flex-shrink: 0; min-height: 36px; padding: 8px 16px; font-size: 14px; }
-@media (max-width: 768px) { .aviso-version .btn-sm { min-height: 44px; } }
+.aviso-version__recargar {
+  flex-shrink: 0; min-height: 36px; padding: 8px 16px; border: 0; border-radius: var(--r-full); cursor: pointer;
+  background: var(--brand-tint-ink); color: #fff; font: inherit; font-weight: 700;
+}
+.aviso-version__recargar:focus-visible { border-radius: var(--r-full); }
+@media (max-width: 768px) { .aviso-version__recargar { min-height: 44px; } }
 html:has(.aviso-version) { scroll-padding-bottom: calc(192px + env(safe-area-inset-bottom)); }
 body:has(.aviso-version) .view-container { padding-bottom: calc(192px + env(safe-area-inset-bottom)); }
 /* fin SCRUM-1762t */

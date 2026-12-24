@@ -1148,7 +1148,7 @@ async function checkAppVersion() {
   txt.textContent = 'Hay una versión nueva de YaQu. Recarga para actualizar.';
   const btn = document.createElement('button');
   btn.textContent = 'Recargar';
-  btn.className = 'btn-primary btn-sm';
+  btn.className = 'aviso-version__recargar';
   btn.addEventListener('click', () => window.location.reload());
   toast.append(txt, btn);
   document.body.appendChild(toast);
