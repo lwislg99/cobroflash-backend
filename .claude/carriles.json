@@ -259,6 +259,13 @@
       "dueno": "**S4**"
     },
     {
+      "patron": "scripts/capturas-solicitudes-consultoria.mjs",
+      "puesto": "S4",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S4**"
+    },
+    {
       "patron": "src/modules/system/customerEvents.service.ts",
       "puesto": "J2",
       "tipo": "puesto",
@@ -294,6 +301,13 @@
       "dueno": "**S3** (contenedor)"
     },
     {
+      "patron": "scripts/capturas-1439c-total-a-la-vista.mjs",
+      "puesto": "S4",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S4**"
+    },
+    {
       "patron": "scripts/capturas-1834-error-visible-390.mjs",
       "puesto": "S2",
       "tipo": "puesto",
@@ -306,6 +320,13 @@
       "tipo": "puesto",
       "linea": "§3.3",
       "dueno": "**S2**"
+    },
+    {
+      "patron": "scripts/capturas-vista-previa-apartados.mjs",
+      "puesto": "S4",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S4**"
     },
     {
       "patron": "src/modules/messaging/domain/emailLayout.ts",
@@ -334,6 +355,13 @@
       "tipo": "puesto",
       "linea": "§3.2",
       "dueno": "**J2**"
+    },
+    {
+      "patron": "scripts/capturas-recuadro-del-concepto.mjs",
+      "puesto": "S4",
+      "tipo": "puesto",
+      "linea": "§3.3",
+      "dueno": "**S4**"
     },
     {
       "patron": "scripts/claves-bd-de-todos-los-arboles.mjs",

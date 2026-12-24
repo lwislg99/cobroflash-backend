@@ -156,12 +156,21 @@ async function renderReportsView(container) {
   wrap.appendChild(waCard);
   loadWhatsAppMetrics(waCard);
 
+  // SCRUM-2159: solicitudes de /consultoria/, encima del funnel. Nace oculta: la enseña quien la carga.
+  const solicitudesCard = document.createElement('div');
+  solicitudesCard.className = 'customers-card';
+  solicitudesCard.setAttribute('data-rol', 'solicitudes-consultoria');
+  solicitudesCard.hidden = true;
+  wrap.appendChild(solicitudesCard);
+
   // V0-3: funnel de PLATAFORMA — solo se pinta para cuentas owner (el endpoint devuelve 403 al resto)
   const platformCard = document.createElement('div');
   platformCard.className = 'customers-card';
   platformCard.style.display = 'none';
   wrap.appendChild(platformCard);
-  loadPlatformFunnel(platformCard);
+  const embudo = apiRequest('/admin/metrics/platform-funnel');
+  loadPlatformFunnel(platformCard, embudo);
+  cargarSolicitudesConsultoria(solicitudesCard, embudo.then(() => true, () => false));
 
   let modoBeneficio = 'iva'; // SCRUM-1134: se conserva entre cambios de año
 
@@ -845,10 +854,10 @@ async function loadWhatsAppMetrics(card) {
 }
 
 // ── V0-3: funnel de PLATAFORMA (solo owner; 403 para el resto → no se pinta) ──
-async function loadPlatformFunnel(card) {
+async function loadPlatformFunnel(card, embudo) {
   let data;
   try {
-    data = await apiRequest('/admin/metrics/platform-funnel');
+    data = await embudo;
   } catch (err) {
     return; // no-owner (403) o error: la sección simplemente no aparece
   }
@@ -957,6 +966,88 @@ async function loadPlatformFunnel(card) {
     if (celda) celda.appendChild(selectorDePlan(m));
   });
   card.appendChild(table);
+}
+
+// ── SCRUM-2159 · solicitudes de consultoría (solo el dueño de la plataforma) ──────────────────────
+// Ruta de S1: `GET /admin/plataforma/consultoria`; la puerta vive en el servidor.
+// ✅ MICROCOPY FIRMADA: SCRUM-1656 c.24246, byte a byte.
+// Todo entra con `textContent`: lo escribió una persona de fuera en un formulario público.
+function nodoConsultoria(etiqueta, clase, texto) {
+  const n = document.createElement(etiqueta);
+  if (clase) n.className = clase;
+  if (texto != null) n.textContent = texto;
+  return n;
+}
+
+function solicitudConsultoria(s) {
+  const li = nodoConsultoria('li', 'consultoria-solicitud');
+  const cabecera = nodoConsultoria('div', 'consultoria-cabecera');
+  cabecera.appendChild(nodoConsultoria('strong', 'consultoria-nombre', s.nombre));
+  const fecha = nodoConsultoria('time', 'consultoria-fecha',
+    new Date(s.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }));
+  fecha.setAttribute('datetime', s.fecha);
+  cabecera.appendChild(fecha);
+  li.appendChild(cabecera);
+
+  const datos = nodoConsultoria('dl', 'consultoria-datos');
+  for (const [rotulo, valor] of [['Empresa', s.empresa], ['Contacto', s.contacto], ['Personas', s.personas], ['Mensaje', s.texto]]) {
+    if (!valor) continue; // sin mensaje, esa línea no sale
+    const par = nodoConsultoria('div', rotulo === 'Mensaje' ? 'consultoria-dato consultoria-mensaje' : 'consultoria-dato');
+    par.appendChild(nodoConsultoria('dt', '', rotulo));
+    const dd = nodoConsultoria('dd', '');
+    dd.textContent = valor;
+    par.appendChild(dd);
+    datos.appendChild(par);
+  }
+  li.appendChild(datos);
+  return li;
+}
+
+/**
+ * El error solo se enseña si el embudo ha contestado: es lo que prueba que mira el dueño. Sin eso, a
+ * un cliente sin red se le descubriría una tarjeta que no es suya.
+ */
+async function cargarSolicitudesConsultoria(card, embudoContesto) {
+  const ocultar = () => { card.hidden = true; card.replaceChildren(); };
+  const empezar = () => {
+    const titulo = nodoConsultoria('h3', 'consultoria-titulo', 'Solicitudes de consultoría');
+    titulo.tabIndex = -1;
+    card.replaceChildren(titulo);
+    card.hidden = false;
+    return titulo;
+  };
+
+  let data;
+  try {
+    data = await apiRequest('/admin/plataforma/consultoria');
+    if (!Array.isArray(data?.solicitudes)) throw new Error('solicitudes: respuesta sin lista');
+  } catch (err) {
+    if (err.status === 403 || !(await embudoContesto)) return ocultar();
+    empezar();
+    const aviso = nodoConsultoria('p', 'consultoria-aviso', 'No se han podido cargar las solicitudes. Vuelve a intentarlo.');
+    aviso.setAttribute('role', 'alert');
+    card.appendChild(aviso);
+    const boton = nodoConsultoria('button', 'btn-secondary consultoria-reintentar', 'Reintentar');
+    boton.type = 'button';
+    boton.addEventListener('click', async () => {
+      boton.disabled = true;
+      await cargarSolicitudesConsultoria(card, embudoContesto);
+      // El botón pulsado ya no existe: el foco va al título (o al nuevo botón), no al principio de la página.
+      (card.querySelector('.consultoria-reintentar') || card.querySelector('.consultoria-titulo'))?.focus();
+    });
+    card.appendChild(boton);
+    return;
+  }
+
+  empezar();
+  if (!data.solicitudes.length) {
+    card.appendChild(nodoConsultoria('p', 'consultoria-aviso', 'Todavía no hay solicitudes.'));
+    return;
+  }
+  const lista = nodoConsultoria('ul', 'consultoria-lista');
+  data.solicitudes.forEach((s) => lista.appendChild(solicitudConsultoria(s)));
+  card.appendChild(lista);
+  if (data.hayMas) card.appendChild(nodoConsultoria('p', 'consultoria-aviso', 'Se enseñan las 200 más recientes. Hay más.'));
 }
 
 // ── SCRUM-1818b · cambiar el plan de un comercio desde el funnel (solo fundador) ──────────────────
