@@ -22,6 +22,7 @@
     "scrum161-evidencia-tanda.test.mjs": ["VIVO","4413c07cc5dc3bd3"],
     "scrum1610b-salida-cortada-sale-ciega.test.mjs": ["VIVO","de41522b299e575a"],
     "scrum1610d-meta-guard-censo-sale-vaciado.test.mjs": ["VIVO","acde67be59b71d2e"],
+    "scrum1637d-panel-sin-estilos-en-linea.test.mjs": ["VIVO","422080e465799f6b"],
     "scrum1681-modales-trabajo-con-relleno.test.mjs": ["VIVO","a1606a29f7830419"],
     "scrum1692-parte-abierta-se-marca.test.mjs": ["VIVO","0c2c155760e37f86"],
     "scrum1696-hoja-albaran-no-es-parte.test.mjs": ["VIVO","16c1066414bc5452"],

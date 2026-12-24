@@ -136,7 +136,6 @@ export const CONGELADA_STYLE = {
   'public/dashboard/js/quotesListView.js': 3,
   'public/dashboard/js/quotesView.js': 13,
   'public/dashboard/js/reportsView.js': 161,
-  'public/dashboard/js/signaturePad.js': 5,
   'public/dashboard/js/templatesView.js': 9,
 };
 export const CONGELADA_ON = {
@@ -163,6 +162,8 @@ export const HISTORIAL = [
   { fecha: '2026-12-23', ticket: 'SCRUM-2027', sha: 'c3488b3da5bcbd266fcff09e5bcc029534f64f94', style: 557, on: 6 },
   // aiQuoteAssistant.js 19 → 11: se retira entero el modal «Mensaje WhatsApp con IA», que nunca tuvo botón.
   { fecha: '2026-12-24', ticket: 'SCRUM-1182', sha: '1223511b4719bef0e345ec744604ab5d352cf972', style: 549, on: 6 },
+  // S2 · signaturePad.js 5 → 0: lo que el recuadro de firma metía en línea pasa a styles.css, con los mismos valores.
+  { fecha: '2026-12-24', ticket: 'SCRUM-1637', sha: 'cd1c10438c8ea4161453d00af58b8c51bb1fd9ee', style: 544, on: 6 },
 ];
 
 const CONGELADA = { style: CONGELADA_STYLE, on: CONGELADA_ON };

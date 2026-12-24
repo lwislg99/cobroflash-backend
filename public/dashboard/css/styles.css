@@ -408,6 +408,8 @@ img { max-width: 100%; display: block; }
   line-height: 1.6;
   padding: 1px 6px;
 }
+/* SCRUM-1637d · nacen apagadas; las enciende el JS con `style.display` (setNavBadge y app.js) cuando hay algo. */
+#req-badge, #nav-quotes-badge, #nav-invoices-badge { display: none; }
 
 /* Sidebar user */
 .sidebar-user {
@@ -1885,6 +1887,12 @@ html, body { overflow-x: clip; }
 .firma-pad__cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .firma-pad__pie { flex: none; padding-top: 12px; border-top: 1px solid var(--border); }
 .firma-pad__botones > .btn-sm { min-height: 44px; }
+/* SCRUM-1637d · lo que `signaturePad.js` metía en `style="…"` por innerHTML, con los mismos valores. */
+.firma-pad__titulo { margin: 0 0 4px; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+.firma-pad__pista { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.firma-pad__concepto { padding: 5px 0; border-bottom: 1px solid var(--border); }
+.firma-pad__cantidad { padding: 5px 0 5px 12px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.firma-pad__sin-lineas { padding: 5px 0; color: var(--muted); }
 /* S4 · SCRUM-1683 · la pregunta de las seis calidades; el motivo de «Confirmar firma» apagado, con su línea
    reservada aunque esté vacío (si apareciera y desapareciera, la tarjeta se movería al firmar); y el bloque
    del parte que encabeza sus líneas en el resumen. */
@@ -2800,7 +2808,24 @@ owrap) y su columna no baja de
 .cell-visita { color: var(--muted); }
 
 /* ── Búsqueda global ─────────────────────────────────────────── */
-#global-search-wrap { display: flex; flex-direction: column; }
+/* SCRUM-1637d · lo que index.html llevaba en `style="…"`, con los mismos valores: la política CSP estricta no admite
+   estilos en línea. El desplegable nace cerrado; lo abre y lo cierra globalSearch.js con `style.display`. */
+#global-search-wrap { display: flex; flex-direction: column; flex: 1; max-width: 340px; margin: 0 16px; position: relative; }
+.global-search__caja { position: relative; }
+.global-search__lupa {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 15px; height: 15px; color: var(--neutral-400); pointer-events: none;
+}
+#global-search-input {
+  width: 100%; padding: 7px 12px 7px 32px; border: 1.5px solid var(--neutral-200); border-radius: var(--radius-full);
+  font-size: 13.5px; background: var(--neutral-50); color: var(--neutral-800);
+  transition: border-color .12s,background .12s; font-family: inherit;
+}
+#global-search-dropdown {
+  display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #fff;
+  border: 1px solid var(--neutral-200); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  z-index: 300; max-height: 400px; overflow-y: auto;
+}
 @media (max-width: 600px) {
   /* En móvil ocultamos el wrap de búsqueda en topbar y lo ponemos en otro sitio */
   #global-search-wrap { display: none; }
