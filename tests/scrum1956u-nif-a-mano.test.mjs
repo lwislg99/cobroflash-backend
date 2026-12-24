@@ -17,41 +17,39 @@ import { vigilarRed } from './_red-en-calma.mjs';
 import { aprobacionesDeMicrocopy } from './_microcopy-aprobada.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MOTOR = 'src/modules/system/domain/importadorClientes/motor.ts';
 const VISTA = 'public/dashboard/js/importadorVistaPrevia.js';
-const RUTAS = 'src/modules/system/app/routes/customersAdmin.routes.ts';
 const FICHA = 'docs/microcopy/2026-12-24-SCRUM-1956-nif-a-mano.md';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
-  { fichero: MOTOR, de: '(escrito === undefined ? null : nifDe(escrito))', a: '(escrito ?? null)',
+  { fichero: 'src/modules/system/domain/importadorClientes/motor.ts', de: '(escrito === undefined ? null : nifDe(escrito))', a: '(escrito ?? null)',
     cae: 'SCRUM-1956u · motor: lo escrito se valida otra vez, y si no vale la fila sigue sin NIF' },
-  { fichero: MOTOR, de: "if (claves.some((k) => (dueno.get(k) ?? fila) !== fila)) {", a: 'if (false) {',
+  { fichero: 'src/modules/system/domain/importadorClientes/motor.ts', de: "if (claves.some((k) => (dueno.get(k) ?? fila) !== fila)) {", a: 'if (false) {',
     cae: 'SCRUM-1956u · motor: con el NIF de otra fila cede la corregida, y la otra no cambia' },
-  { fichero: MOTOR, de: 'porFila.delete(n.fila); // la fila va donde su ÚLTIMA corrección', a: '',
+  { fichero: 'src/modules/system/domain/importadorClientes/motor.ts', de: 'porFila.delete(n.fila); // la fila va donde su ÚLTIMA corrección', a: '',
     cae: 'SCRUM-1956u · motor: entre dos corregidas cede la última que se corrigió' },
-  { fichero: MOTOR, de: "if (celda === '' || celda !== de || vistas.has(`${fila}:${columna}`)) continue;", a: "if (celda === '' || vistas.has(`${fila}:${columna}`)) continue;",
+  { fichero: 'src/modules/system/domain/importadorClientes/motor.ts', de: "if (celda === '' || celda !== de || vistas.has(`${fila}:${columna}`)) continue;", a: "if (celda === '' || vistas.has(`${fila}:${columna}`)) continue;",
     cae: 'SCRUM-1956u · motor: una corrección de otra celda, de otra columna o de otro fichero no se aplica' },
-  { fichero: MOTOR, de: ' || vistas.has(`${fila}:${columna}`)) continue;', a: ') continue;',
+  { fichero: 'src/modules/system/domain/importadorClientes/motor.ts', de: ' || vistas.has(`${fila}:${columna}`)) continue;', a: ') continue;',
     cae: 'SCRUM-1956u · motor: filas que no existen, repetidas o sin forma se ignoran sin romper' },
-  { fichero: MOTOR, de: 'nifs.length > MAX_NIFS_A_MANO)) return false;', a: 'false)) return false;',
+  { fichero: 'src/modules/system/domain/importadorClientes/motor.ts', de: 'nifs.length > MAX_NIFS_A_MANO)) return false;', a: 'false)) return false;',
     cae: 'SCRUM-1956u · rutas: tope de cantidad y de largo' },
-  { fichero: MOTOR, de: "nif: nif.length > MAX_LARGO_NIF ? '' : nif", a: 'nif',
+  { fichero: 'src/modules/system/domain/importadorClientes/motor.ts', de: "nif: nif.length > MAX_LARGO_NIF ? '' : nif", a: 'nif',
     cae: 'SCRUM-1956u · rutas: tope de cantidad y de largo' },
   { fichero: 'src/core/validation/nifEspanol.ts', de: 'if (buenos.length !== 1) return null;', a: 'if (buenos.length < 1) return null;',
     cae: 'SCRUM-1956u · la sugerencia sale solo si el número manda una única respuesta' },
   { fichero: 'src/core/validation/nifEspanol.ts', de: 'if (/^(\\d)\\1*$/.test(cifras)) return null;', a: '',
     cae: 'SCRUM-1956u · la sugerencia sale solo si el número manda una única respuesta' },
-  { fichero: RUTAS, de: "      const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas, nifs: mapeo.nifs }, excluidas);\n      return",
+  { fichero: 'src/modules/system/app/routes/customersAdmin.routes.ts', de: "      const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas, nifs: mapeo.nifs }, excluidas);\n      return",
     a: "      const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas }, excluidas);\n      return",
     cae: 'SCRUM-1956u · rutas: analizar lo enseña, ejecutar lo guarda en el negocio de la sesión' },
-  { fichero: RUTAS, de: "    const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas, nifs: mapeo.nifs }, excluidas);\n    const r",
+  { fichero: 'src/modules/system/app/routes/customersAdmin.routes.ts', de: "    const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas, nifs: mapeo.nifs }, excluidas);\n    const r",
     a: "    const plan = planConMapeo(tabla, { filaCabecera: mapeo.filaCabecera ?? null, columnas: mapeo.columnas }, excluidas);\n    const r",
     cae: 'SCRUM-1956u · rutas: analizar lo enseña, ejecutar lo guarda en el negocio de la sesión' },
-  { fichero: VISTA, de: 'else { est.nifs = []; est.borradores = {}; }', a: '',
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: 'else { est.nifs = []; est.borradores = {}; }', a: '',
     cae: 'SCRUM-1956u · pantalla: cambiar de columna o de fichero no arrastra la corrección' },
-  { fichero: VISTA, de: 'const valor = est.borradores[k] !== undefined ? est.borradores[k] : guardado;', a: 'const valor = guardado;',
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: 'const valor = est.borradores[k] !== undefined ? est.borradores[k] : guardado;', a: 'const valor = guardado;',
     cae: 'SCRUM-1956u · pantalla: guardar una fila no borra lo que se está escribiendo en otra' },
-  { fichero: VISTA, de: "' aria-labelledby=\"' + id + ' imp-num-' + f.fila + '\"'", a: "' aria-labelledby=\"' + id + '\"'",
+  { fichero: 'public/dashboard/js/importadorVistaPrevia.js', de: "rotulo + ' imp-num-' + caja.getAttribute('data-fila')", a: 'rotulo',
     cae: 'SCRUM-1956u · pantalla: el campo y los botones dicen de qué fila son' },
 ];
 

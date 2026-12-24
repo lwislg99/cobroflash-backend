@@ -1654,6 +1654,8 @@ perdía ahí. Concedido por el orquestador (SCRUM-1656 c.24963), que avisó al e
   Las que apuntan a filas que no existen, repiten celda o no tienen forma se ignoran.
 - **Pantalla:** campo, «Guardar NIF» y, si la hay, «Usar …». Lo que se escribe en otra fila no se pierde al repintar, el
   foco no salta, y vaciar un NIF guardado deja la fila como venía. El nombre accesible acaba en el «Fila N» ya pintado.
+  Se pone con `setAttribute`, como en `jobDetailView`: `scrum446` solo sabe leer ids fijos escritos en el HTML, así que
+  que estos apunten a algo lo comprueba el caso «el campo y los botones dicen de qué fila son».
 
 ## Límites, a sabiendas
 

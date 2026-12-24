@@ -546,7 +546,6 @@
     function pintarNifs(f) {
       return (f.nifs || []).filter(function (n) { return nifEditable(f, n); }).map(function (n) {
         const k = f.fila + '-' + n.columna;
-        const nombre = function (id) { return ' aria-labelledby="' + id + ' imp-num-' + f.fila + '"'; };
         const guardado = n.corregido !== undefined ? n.corregido : n.escrito !== undefined ? n.escrito : n.de;
         const valor = est.borradores[k] !== undefined ? est.borradores[k] : guardado;
         const malo = n.escrito !== undefined;
@@ -558,13 +557,13 @@
           + (malo ? '<p class="imp-nif-mal" id="imp-nif-mal-' + k + '">' + esc(TEXTOS_NIF.tampoco) + '</p>' : '')
           + '<div class="imp-nif-linea">'
           + '<input type="text" class="input imp-nif-campo" id="imp-nif-campo-' + k + '" value="' + esc(valor) + '" maxlength="20"'
-          + ' autocomplete="off" autocapitalize="characters" spellcheck="false"' + nombre('imp-nif-et-' + k)
+          + ' autocomplete="off" autocapitalize="characters" spellcheck="false"'
           + (malo ? ' aria-invalid="true" aria-describedby="imp-nif-mal-' + k + '"' : '') + '/>'
-          + '<button type="button" class="btn-secondary imp-nif-guardar" id="imp-nif-guardar-' + k + '"' + nombre('imp-nif-guardar-' + k) + '>'
+          + '<button type="button" class="btn-secondary imp-nif-guardar" id="imp-nif-guardar-' + k + '">'
           + esc(TEXTOS_NIF.guardar) + '</button>'
           + '</div>'
-          + (s ? '<div class="imp-nif-linea"><button type="button" class="imp-sugerencia imp-nif-usar" id="imp-nif-usar-' + k + '" data-nif-sugerido="' + esc(s.nif) + '"'
-            + nombre('imp-nif-usar-' + k) + ' aria-describedby="imp-nif-nota-' + k + '">' + esc(TEXTOS_NIF.usar(s.nif)) + '</button>'
+          + (s ? '<div class="imp-nif-linea"><button type="button" class="imp-sugerencia" id="imp-nif-usar-' + k + '" data-nif-sugerido="' + esc(s.nif) + '"'
+            + ' aria-describedby="imp-nif-nota-' + k + '">' + esc(TEXTOS_NIF.usar(s.nif)) + '</button>'
             + '<p class="imp-nota imp-nif-nota" id="imp-nif-nota-' + k + '">' + esc(s.cambia === 'digito' ? TEXTOS_NIF.porElDigito : TEXTOS_NIF.porLaLetra) + '</p></div>' : '')
           + '</div>';
       }).join('');
@@ -574,11 +573,17 @@
       paso.querySelectorAll('.imp-nif').forEach(function (caja) {
         const k = caja.getAttribute('data-nif');
         const campo = caja.querySelector('.imp-nif-campo');
-        const usar = caja.querySelector('.imp-nif-usar');
+        const usar = caja.querySelector('[data-nif-sugerido]');
+        const boton = caja.querySelector('.imp-nif-guardar');
+        // El nombre dice también la fila: hay un campo y un botón iguales en cada una.
+        const nombrar = function (control, rotulo) { control.setAttribute('aria-labelledby', rotulo + ' imp-num-' + caja.getAttribute('data-fila')); };
+        nombrar(campo, 'imp-nif-et-' + k);
+        nombrar(boton, boton.id);
+        if (usar) nombrar(usar, usar.id);
         const guardar = function () { return guardarNif(caja, campo.value); };
         campo.addEventListener('input', function () { est.borradores[k] = campo.value; });
         campo.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); guardar(); } });
-        caja.querySelector('.imp-nif-guardar').onclick = guardar;
+        boton.onclick = guardar;
         if (usar) usar.onclick = function () { return guardarNif(caja, usar.getAttribute('data-nif-sugerido')); };
       });
     }
