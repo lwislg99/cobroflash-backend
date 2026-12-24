@@ -11,8 +11,13 @@
 //     y el total de lo cerrado. El cronómetro del tramo abierto lo calcula la pantalla desde
 //     `inicio`, nunca de un contador local: cerrar la app no pierde nada.
 //
-// ⚠️ LA ZONA: se pinta con `Merchant.timezone` (`zonaDelMerchant`, SCRUM-643), nunca con el reloj
-// del proceso (Railway va en UTC) ni con el del móvil. Lo que se guarda es un instante (TIMESTAMPTZ).
+// ⚠️ LA ZONA: se pinta con la del negocio, nunca con el reloj del proceso (Railway va en UTC) ni con el
+// del móvil. Lo que se guarda es un instante (TIMESTAMPTZ).
+//
+// 🔴 SCRUM-2187d · Y SON DOS (`ZonasDeTramos`), que solo difieren en un negocio de España sin zona guardada:
+//   · `pintar` (`zonaAlPintar`): lo FICHADO, un instante de verdad. Sale en la hora de Madrid, como la firma;
+//   · `aMano` (`zonaDelMerchant`): lo ESCRITO a mano. Se guardó leyendo la pared en esa zona (UTC) y con ella
+//     se vuelve a pintar: un «09:00» sale «09:00», también los que ya estaban guardados.
 import { diaNaturalEn, inicioDelDiaEn, diaExiste, diasEntre } from '../../../core/zonaDelMerchant';
 
 const ORIGENES_TRAMO = ['fichaje', 'manual'] as const;
@@ -112,7 +117,20 @@ export interface TramoVisto {
   duracionMin: number | null;
 }
 
+/** Con qué zona se pinta lo fichado y con cuál lo escrito a mano (ver la cabecera). */
+export interface ZonasDeTramos {
+  pintar: string;
+  aMano: string;
+}
+
+/** La zona de la pared de UN tramo. «Un rato» no tiene horas: su día es el de cuando se apuntó, un instante de verdad. */
+export function zonaDelTramo(t: { origen: string; inicio: Date | null }, zonas: ZonasDeTramos): string {
+  return t.origen === 'manual' && t.inicio ? zonas.aMano : zonas.pintar;
+}
+
 export interface VistaDeTramos {
+  /** La zona de lo fichado: con ella pinta el móvil un «Parar» que aún no ha subido (SCRUM-2187d). */
+  zona: string;
   /** Hoy, en la zona del merchant. */
   hoy: string;
   tramos: TramoVisto[];
@@ -120,9 +138,18 @@ export interface VistaDeTramos {
   totalCerradosMin: number;
 }
 
-export function vistaDeTramos(filas: TramoFila[], zona: string, ahora: Date): VistaDeTramos {
+export function vistaDeTramos(filas: TramoFila[], zona: string | ZonasDeTramos, ahora: Date): VistaDeTramos {
+  const zonas = typeof zona === 'string' ? { pintar: zona, aMano: zona } : zona;
   const orden = (t: TramoFila) => (t.inicio ?? t.createdAt).getTime();
-  const tramos = [...filas].sort((a, b) => orden(a) - orden(b) || a.id - b.id).map((t): TramoVisto => {
+  // Con dos zonas se ordena por la hora que se VE: por el instante, un «17:30» a mano saldría detrás de un «18:00» fichado.
+  const pared = (t: TramoFila) => {
+    if (zonas.pintar === zonas.aMano) return '';
+    const d = t.inicio ?? t.createdAt;
+    const suya = zonaDelTramo(t, zonas);
+    return `${diaNaturalEn(d, suya)}T${horaEn(d, suya)}`;
+  };
+  const tramos = [...filas].sort((a, b) => pared(a).localeCompare(pared(b)) || orden(a) - orden(b) || a.id - b.id).map((t): TramoVisto => {
+    const suya = zonaDelTramo(t, zonas);
     const corriendo = t.inicio !== null && t.fin === null;
     const duracionMin = t.minutos !== null
       ? t.minutos
@@ -133,16 +160,17 @@ export function vistaDeTramos(filas: TramoFila[], zona: string, ahora: Date): Vi
       inicio: t.inicio ? t.inicio.toISOString() : null,
       fin: t.fin ? t.fin.toISOString() : null,
       minutos: t.minutos,
-      dia: diaNaturalEn(t.inicio ?? t.createdAt, zona),
-      inicioHora: t.inicio ? horaEn(t.inicio, zona) : null,
-      finHora: t.fin ? horaEn(t.fin, zona) : null,
-      inicioPared: t.inicio ? `${diaNaturalEn(t.inicio, zona)}T${horaEn(t.inicio, zona)}` : null,
+      dia: diaNaturalEn(t.inicio ?? t.createdAt, suya),
+      inicioHora: t.inicio ? horaEn(t.inicio, suya) : null,
+      finHora: t.fin ? horaEn(t.fin, suya) : null,
+      inicioPared: t.inicio ? `${diaNaturalEn(t.inicio, suya)}T${horaEn(t.inicio, suya)}` : null,
       corriendo,
       duracionMin: corriendo ? null : duracionMin,
     };
   });
   return {
-    hoy: diaNaturalEn(ahora, zona),
+    zona: zonas.pintar,
+    hoy: diaNaturalEn(ahora, zonas.pintar),
     tramos,
     totalCerradosMin: tramos.reduce((s, t) => s + (t.duracionMin ?? 0), 0),
   };
