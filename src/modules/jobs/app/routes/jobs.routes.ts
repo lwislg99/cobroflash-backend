@@ -90,6 +90,7 @@ import { SEND_FAILURE_MESSAGES, type SendFailureReason } from '../../../../lib/s
 import { debeEstarEnLaCadena } from '../../../invoicing/domain/portonDocumento'; // SCRUM-206b
 import { sellarTrasEmision } from '../../../invoicing/domain/selladoEstado'; // SCRUM-205
 import { envioDelDocumento } from '../../../billing/domain/envioDelDocumento'; // SCRUM-885
+import { rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190f
 import { llevaLineaAlDiez, METODOS_CON_AVISO_IVA_10 } from '../../../system/invoiceAdmin'; // SCRUM-1804 (cruce S2→S1, solo lectura)
 import { exigirLineasFacturables, esErrorSinLineas, ERROR_SIN_LINEAS, COPY_ADMIN_SIN_LINEAS } from '../../../invoicing/domain/lineasFacturables'; // SCRUM-246
 import { esErrorGastoYaFacturado, ERROR_GASTO_YA_FACTURADO } from '../../../expenses/domain/gastosYaFacturados'; // SCRUM-2018
@@ -899,6 +900,11 @@ async function serializeJobDetail(job: any) {
         })
       : null;
 
+  // SCRUM-2190f · las que ya no se deben porque una R1 se llevó su importe entero. Solo lectura, y solo se
+  // pregunta si queda alguna sin cobrar: la regla no mira las cobradas.
+  const rectificadas = new Set(facturasDelTrabajo.some((inv) => inv.status !== 'paid')
+    ? (await rectificadasSinCobrar([job.merchantId])).map((p) => p.originalId) : []);
+
   const invoices = await Promise.all(facturasDelTrabajo.map(async (inv) => ({
     id: inv.id,
     number: inv.number,               // número visible de la factura/justificante
@@ -924,6 +930,8 @@ async function serializeJobDetail(job: any) {
     // SCRUM-1808b · el estado del cobro de la factura, o `null` si no tiene: el mismo nombre y dato que
     // GET /admin/invoices/:id (`estadoDelCobroDeLaFactura`). La ficha solo ofrece cancelarlo con `pending`.
     estadoDelCobro: inv.chargeId != null ? (estadoDeCobro.get(inv.chargeId) ?? null) : null,
+    // SCRUM-2190f · rectificada por el TOTAL y sin cobrar: su enlace ya no se paga. Una rectificación parcial da `false`.
+    rectificadaPorElTotal: rectificadas.has(inv.id),
   })));
 
   const charge = quote?.charge
