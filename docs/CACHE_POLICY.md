@@ -121,3 +121,9 @@ arreglar desde un PR, y esos se acaban desactivando.
 Lo que sí está atado es **la mitad que vive aquí**: `express.static` sin `maxAge` emite
 `max-age=0`, y eso es código revisable. La mitad de Cloudflare se comprueba **a mano con los dos
 `curl` de arriba**, y toca hacerlo después de cualquier cambio en el panel de caché.
+
+## La copia del service worker (SCRUM-2176b)
+
+`public/sw.js` guarda en el aparato SOLO `/dashboard/`, `/fonts/`, `/icons/`, `/tokens.css` y `/manifest.json`, una copia
+por fichero y sin `?v=` en la clave. Manda la red; la copia sale sin red o con un 502, 503 o 504. La portada, Acceder,
+`/cliente`, `/pay` y `/albaran` no se guardan: sin red no se abren. Una ruta nueva queda fuera hasta que alguien la añada.
