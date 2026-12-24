@@ -8,6 +8,8 @@
 // elementos del <body>; ③ los avisos de la política CSP (`securitypolicyviolation`), por fichero que los causa.
 // SCRUM-1637e · los estados `inicio-*`: la portada entera (página completa) con datos inventados que contesta el banco, y
 // además los estilos calculados con :hover, :focus y :active forzados. Filtro: ESTADOS=inicio (o firma, buscador…).
+// SCRUM-1637g · BLOQUE='#top-grids': ese bloque SÍ cambia. Se comparan los estilos de lo que está fuera de él (de sus contenedores
+// se ignora solo lo que arrastra el alto) y una segunda captura con el bloque oculto en los dos lados. Mide cómo quedan sus tarjetas.
 // Uso: node banco-panel-sin-estilos.mjs <salida> <árbol-antes> <árbol-después>   (árbol = carpeta que contiene public/)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -15,6 +17,8 @@ import path from 'node:path';
 
 const [OUT, ANTES, DESPUES] = process.argv.slice(2);
 const FILTRO = process.env.ESTADOS || '';
+const BLOQUE = process.env.BLOQUE || '';
+const DEL_ALTO = ['height', 'block-size', 'perspective-origin', 'transform-origin'];
 if (!DESPUES) { console.error('uso: node banco-panel-sin-estilos.mjs <salida> <antes> <después>'); process.exit(3); }
 const { chromium } = createRequire('C:/Users/Admin/AppData/Local/npm-cache/_npx/e41f203b7505f1fb/node_modules/')('playwright-core');
 const { PNG } = createRequire(path.resolve('package.json'))('pngjs');
@@ -195,13 +199,22 @@ async function lado(etiqueta, arbol, w) {
     const foto = `${w}-${e.n}-${etiqueta}.png`;
     await page.screenshot({ path: path.join(OUT, foto), fullPage: !!e.inicio });
     const forzados = e.inicio ? await conEstadosForzados(page) : [];
-    const d = await page.evaluate(() => {
+    const d = await page.evaluate((bloque) => {
+      const caja = bloque && document.querySelector(bloque);
+      const r = caja && caja.getBoundingClientRect();
       const de = (x) => { const c = getComputedStyle(x); const o = {}; for (const p of c) o[p] = c.getPropertyValue(p); return o; };
-      return { despues: window.__csp, sw: window.__sw, clases: [...document.querySelectorAll('[class]')].flatMap((x) => [...x.classList]),
-        els: [...document.body.querySelectorAll('*')].filter((x) => x.tagName !== 'SCRIPT').map((x) => ({ q: x.tagName.toLowerCase() + (x.id ? '#' + x.id : ''), s: de(x) })) };
-    });
+      return { bloque: r && { ancho: document.documentElement.scrollWidth,
+          tarjetas: [...caja.children].map((x) => { const c = x.getBoundingClientRect(); return [c.left, c.top - r.top, c.width, c.height].map(Math.round); }) },
+        despues: window.__csp, sw: window.__sw, clases: [...document.querySelectorAll('[class]')].flatMap((x) => [...x.classList]),
+        els: [...document.body.querySelectorAll('*')].filter((x) => x.tagName !== 'SCRIPT').map((x) => ({ zona: !caja ? '' : caja.contains(x) ? 'dentro' : x.contains(caja) ? 'contiene' : '', q: x.tagName.toLowerCase() + (x.id ? '#' + x.id : ''), s: de(x) })) };
+    }, BLOQUE);
+    const resto = BLOQUE && foto.replace('.png', '-resto.png');
+    if (resto) {
+      await page.evaluate((b) => { const h = new CSSStyleSheet(); h.replaceSync(`${b}{display:none!important}`); document.adoptedStyleSheets = [...document.adoptedStyleSheets, h]; }, BLOQUE);
+      await page.screenshot({ path: path.join(OUT, resto), fullPage: !!e.inicio });
+    }
     const cuenta = (l) => { const o = {}; for (const v of l) { const k = `${v.d} ${v.f}`; o[k] = (o[k] || 0) + 1; } return o; };
-    r.estados[e.n] = { foto, csp: cuenta([...alCargar, ...d.despues]), clases: d.clases, els: d.els, forzados };
+    r.estados[e.n] = { foto, resto, csp: cuenta([...alCargar, ...d.despues]), clases: d.clases, els: d.els, forzados, bloque: d.bloque };
     r.sw.push(d.sw.join(','));
     await page.close();
   };
@@ -234,15 +247,16 @@ try {
       y.clases.forEach((c) => vistas.add(c));
       let estilos = 0;
       if (x.els.length !== y.els.length) estilos = `elementos ${x.els.length} → ${y.els.length}`;
-      else x.els.forEach((el, i) => { for (const p in el.s) if (el.s[p] !== y.els[i].s[p]) { estilos++; if (salida.diferencias.length < 60) salida.diferencias.push(`${w} ${e.n} ${el.q} ${p}: ${el.s[p]} → ${y.els[i].s[p]}`); } });
+      else x.els.forEach((el, i) => { if (el.zona === 'dentro') return; for (const p in el.s) if (!(el.zona === 'contiene' && DEL_ALTO.includes(p)) && el.s[p] !== y.els[i].s[p]) { estilos++; if (salida.diferencias.length < 60) salida.diferencias.push(`${w} ${e.n} ${el.q} ${p}: ${el.s[p]} → ${y.els[i].s[p]}`); } });
       let forzadosDistintos = 0, mirados = 0;
-      x.forzados.forEach((p, k) => { const q = y.forzados[k]; mirados += p.els.length;
+      if (!BLOQUE) x.forzados.forEach((p, k) => { const q = y.forzados[k]; mirados += p.els.length;
         if (p.els.length !== q.els.length) { forzadosDistintos = `elementos ${p.els.length} → ${q.els.length}`; return; }
         p.els.forEach((el, i) => { for (const c in el.s) if (el.s[c] !== q.els[i].s[c]) { forzadosDistintos++; if (salida.diferencias.length < 60) salida.diferencias.push(`${w} ${e.n} :${p.n} ${el.q} ${c}: ${el.s[c]} → ${q.els[i].s[c]}`); } }); });
       const suma = (o, f) => Object.entries(o.csp).filter(([k]) => !f || k.endsWith(' ' + f)).reduce((n, [, v]) => n + v, 0);
       const DOC = 'documento';
-      const fila = { ancho: w, estado: e.n, elementos: x.els.length, pixelesDistintos: pixeles(x.foto, y.foto), estilosDistintos: estilos,
+      const fila = { ancho: w, estado: e.n, elementos: x.els.length, pixelesDistintos: pixeles(x.resto || x.foto, y.resto || y.foto), estilosDistintos: estilos,
         csp: `${suma(x)} → ${suma(y)}`, cspPad: `${suma(x, 'signaturePad.js')} → ${suma(y, 'signaturePad.js')}`, cspDocumento: `${suma(x, DOC)} → ${suma(y, DOC)}`, porFichero: [x.csp, y.csp] };
+      if (BLOQUE) Object.assign(fila, { conElBloque: pixeles(x.foto, y.foto), bloqueAntes: x.bloque, bloqueDespues: y.bloque });
       if (e.inicio) Object.assign(fila, { cspInicio: `${suma(x, 'homeView.js')} → ${suma(y, 'homeView.js')}`, forzadosDistintos, forzadosMirados: mirados });
       if (fila.pixelesDistintos !== 0 || fila.estilosDistintos !== 0 || forzadosDistintos !== 0) mal++;
       salida.filas.push(fila);

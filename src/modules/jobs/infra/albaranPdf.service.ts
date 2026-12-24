@@ -22,6 +22,7 @@ import { partirConceptoYDescripcion } from '../../invoicing/infra/pdf/conceptoLi
 import { documentoEnsenaPrecios } from '../domain/albaranPrecios'; // SCRUM-607 (ALB-02)
 import { textoParaDocumento } from '../../../core/documentos/sinMarcadorPendiente'; // SCRUM-903
 import { zonaAlPintar } from '../../../core/zonaAlPintar'; // SCRUM-1445 · SCRUM-2187: sin zona, España es Madrid
+import { selloTemporal } from '../../invoicing/domain/selloTemporal'; // SCRUM-2187c
 
 export async function generateAlbaranPdf(params: {
   merchantId: number; // SCRUM-48: prefija el nombre de archivo (mata la colisión entre merchants)
@@ -450,14 +451,10 @@ export async function generateAlbaranPdf(params: {
     if (doc.y + 120 > doc.page.height - doc.page.margins.bottom) doc.addPage();
     doc.moveDown(0.8);
     const boxY = doc.y;
-    const sello = new Date(ev.firmadoAt).toLocaleString('es-ES', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
-    });
     const canalTxt = ev.canal === 'remoto' ? 'Firma remota (enlace por WhatsApp)' : 'Firma presencial (in situ)';
     const rows: Array<[string, string]> = [
       ['Firmante', ev.firmante || 'Cliente'],
-      ['Sello temporal', `${sello} (hora del servidor)`],
+      ['Sello temporal', selloTemporal(ev.firmadoAt, zonaDelNegocio)], // SCRUM-2187c · como el del presupuesto
       ['Canal', canalTxt],
       ['Integridad', `SHA-256: ${ev.contentHash}`],
     ];

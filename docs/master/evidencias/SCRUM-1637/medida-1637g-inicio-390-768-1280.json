@@ -1,0 +1,3078 @@
+{
+ "390": {
+  "servidas": [
+   2166,
+   2166
+  ],
+  "abortadas": [
+   19,
+   19
+  ],
+  "errores": [],
+  "registroSW": [
+   [
+    "/sw.js"
+   ],
+   [
+    "/sw.js"
+   ]
+  ]
+ },
+ "768": {
+  "servidas": [
+   2166,
+   2166
+  ],
+  "abortadas": [
+   19,
+   19
+  ],
+  "errores": [],
+  "registroSW": [
+   [
+    "/sw.js"
+   ],
+   [
+    "/sw.js"
+   ]
+  ]
+ },
+ "1280": {
+  "servidas": [
+   2166,
+   2166
+  ],
+  "abortadas": [
+   19,
+   19
+  ],
+  "errores": [],
+  "registroSW": [
+   [
+    "/sw.js"
+   ],
+   [
+    "/sw.js"
+   ]
+  ]
+ },
+ "cuando": "2026-12-24T12:07:58.363Z",
+ "filas": [
+  {
+   "ancho": 390,
+   "estado": "inicio-vacio",
+   "elementos": 289,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x2271 → 390x2285",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      124,
+      366,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      138,
+      366,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-medio-lleno",
+   "elementos": 373,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "3 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 2
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x3047 → 390x3061",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      100
+     ],
+     [
+      12,
+      100,
+      366,
+      195
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      100
+     ],
+     [
+      12,
+      114,
+      366,
+      195
+     ]
+    ]
+   },
+   "cspInicio": "2 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-muy-lleno",
+   "elementos": 487,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x4469 → 390x4483",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      291
+     ],
+     [
+      12,
+      291,
+      366,
+      334
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      291
+     ],
+     [
+      12,
+      305,
+      366,
+      334
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-operario",
+   "elementos": 281,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": null,
+   "bloqueDespues": null,
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-operario-vacio",
+   "elementos": 178,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": null,
+   "bloqueDespues": null,
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-sin-red",
+   "elementos": 195,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      84
+     ],
+     [
+      12,
+      98,
+      366,
+      84
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      84
+     ],
+     [
+      12,
+      98,
+      366,
+      84
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-error-de-yaqu",
+   "elementos": 195,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      84
+     ],
+     [
+      12,
+      98,
+      366,
+      84
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      84
+     ],
+     [
+      12,
+      98,
+      366,
+      84
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-cargando",
+   "elementos": 205,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      84
+     ],
+     [
+      12,
+      98,
+      366,
+      84
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      84
+     ],
+     [
+      12,
+      98,
+      366,
+      84
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-sin-negocio",
+   "elementos": 436,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "33 en 29,3112,248,3254 · salto máx 40",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      291
+     ],
+     [
+      12,
+      305,
+      366,
+      334
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      291
+     ],
+     [
+      12,
+      305,
+      366,
+      334
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-bloques-quitados-y-vueltos",
+   "elementos": 487,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x4136 → 390x4150",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      291
+     ],
+     [
+      12,
+      291,
+      366,
+      334
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      291
+     ],
+     [
+      12,
+      305,
+      366,
+      334
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-personalizar",
+   "elementos": 513,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x4273 → 390x4287",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      291
+     ],
+     [
+      12,
+      291,
+      366,
+      334
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      291
+     ],
+     [
+      12,
+      305,
+      366,
+      334
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido",
+   "elementos": 638,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x2271 → 390x2285",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      124,
+      366,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      138,
+      366,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-tres-opciones",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x2271 → 390x2285",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      124,
+      366,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      138,
+      366,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-ida-y-vuelta",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x2271 → 390x2285",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      124,
+      366,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      138,
+      366,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-cliente-hallado",
+   "elementos": 631,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x2271 → 390x2285",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      124,
+      366,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      138,
+      366,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-cliente-nuevo",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x2271 → 390x2285",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      124,
+      366,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      138,
+      366,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-producto",
+   "elementos": 630,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x2271 → 390x2285",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      124,
+      366,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      138,
+      366,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-producto-en-opciones",
+   "elementos": 630,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x2271 → 390x2285",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      124,
+      366,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      138,
+      366,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 390,
+   "estado": "inicio-rapido-con-aviso",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 390x2271 → 390x2285",
+   "bloqueAntes": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      124,
+      366,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 390,
+    "tarjetas": [
+     [
+      12,
+      0,
+      366,
+      124
+     ],
+     [
+      12,
+      138,
+      366,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-vacio",
+   "elementos": 289,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x1894 → 768x1770",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      124
+     ],
+     [
+      12,
+      124,
+      744,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      124
+     ],
+     [
+      391,
+      0,
+      365,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-medio-lleno",
+   "elementos": 373,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "3 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 2
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x2410 → 768x2350",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      100
+     ],
+     [
+      12,
+      100,
+      744,
+      155
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      195
+     ],
+     [
+      391,
+      0,
+      365,
+      195
+     ]
+    ]
+   },
+   "cspInicio": "2 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-muy-lleno",
+   "elementos": 487,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x3508 → 768x3277",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      271
+     ],
+     [
+      12,
+      271,
+      744,
+      294
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      334
+     ],
+     [
+      391,
+      0,
+      365,
+      334
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-operario",
+   "elementos": 281,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": null,
+   "bloqueDespues": null,
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-operario-vacio",
+   "elementos": 178,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": null,
+   "bloqueDespues": null,
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-sin-red",
+   "elementos": 195,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      84
+     ],
+     [
+      391,
+      0,
+      365,
+      84
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      84
+     ],
+     [
+      391,
+      0,
+      365,
+      84
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-error-de-yaqu",
+   "elementos": 195,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      84
+     ],
+     [
+      391,
+      0,
+      365,
+      84
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      84
+     ],
+     [
+      391,
+      0,
+      365,
+      84
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-cargando",
+   "elementos": 205,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      84
+     ],
+     [
+      391,
+      0,
+      365,
+      84
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      84
+     ],
+     [
+      391,
+      0,
+      365,
+      84
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-sin-negocio",
+   "elementos": 436,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "33 en 408,2081,626,2222 · salto máx 97",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      334
+     ],
+     [
+      391,
+      0,
+      365,
+      334
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      334
+     ],
+     [
+      391,
+      0,
+      365,
+      334
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-bloques-quitados-y-vueltos",
+   "elementos": 487,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x3212 → 768x2981",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      271
+     ],
+     [
+      12,
+      271,
+      744,
+      294
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      334
+     ],
+     [
+      391,
+      0,
+      365,
+      334
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-personalizar",
+   "elementos": 513,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x3399 → 768x3169",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      271
+     ],
+     [
+      12,
+      271,
+      744,
+      294
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      334
+     ],
+     [
+      391,
+      0,
+      365,
+      334
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-rapido",
+   "elementos": 638,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x1894 → 768x1770",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      124
+     ],
+     [
+      12,
+      124,
+      744,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      124
+     ],
+     [
+      391,
+      0,
+      365,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-rapido-tres-opciones",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x1894 → 768x1770",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      124
+     ],
+     [
+      12,
+      124,
+      744,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      124
+     ],
+     [
+      391,
+      0,
+      365,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-rapido-ida-y-vuelta",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x1894 → 768x1770",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      124
+     ],
+     [
+      12,
+      124,
+      744,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      124
+     ],
+     [
+      391,
+      0,
+      365,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-rapido-cliente-hallado",
+   "elementos": 631,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x1894 → 768x1770",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      124
+     ],
+     [
+      12,
+      124,
+      744,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      124
+     ],
+     [
+      391,
+      0,
+      365,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-rapido-cliente-nuevo",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x1894 → 768x1770",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      124
+     ],
+     [
+      12,
+      124,
+      744,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      124
+     ],
+     [
+      391,
+      0,
+      365,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-rapido-producto",
+   "elementos": 630,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x1894 → 768x1770",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      124
+     ],
+     [
+      12,
+      124,
+      744,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      124
+     ],
+     [
+      391,
+      0,
+      365,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-rapido-producto-en-opciones",
+   "elementos": 630,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x1894 → 768x1770",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      124
+     ],
+     [
+      12,
+      124,
+      744,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      124
+     ],
+     [
+      391,
+      0,
+      365,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 768,
+   "estado": "inicio-rapido-con-aviso",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 768x1894 → 768x1770",
+   "bloqueAntes": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      744,
+      124
+     ],
+     [
+      12,
+      124,
+      744,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 768,
+    "tarjetas": [
+     [
+      12,
+      0,
+      365,
+      124
+     ],
+     [
+      391,
+      0,
+      365,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-vacio",
+   "elementos": 289,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x1915 → 1280x1791",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      124
+     ],
+     [
+      272,
+      124,
+      984,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      124
+     ],
+     [
+      771,
+      0,
+      485,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-medio-lleno",
+   "elementos": 373,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "3 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 2
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x2326 → 1280x2246",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      100
+     ],
+     [
+      272,
+      100,
+      984,
+      155
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      175
+     ],
+     [
+      771,
+      0,
+      485,
+      175
+     ]
+    ]
+   },
+   "cspInicio": "2 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-muy-lleno",
+   "elementos": 487,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x3349 → 1280x3118",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      251
+     ],
+     [
+      272,
+      251,
+      984,
+      294
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      314
+     ],
+     [
+      771,
+      0,
+      485,
+      314
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-operario",
+   "elementos": 281,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": null,
+   "bloqueDespues": null,
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-operario-vacio",
+   "elementos": 178,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": null,
+   "bloqueDespues": null,
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-sin-red",
+   "elementos": 195,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      84
+     ],
+     [
+      771,
+      0,
+      485,
+      84
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      84
+     ],
+     [
+      771,
+      0,
+      485,
+      84
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-error-de-yaqu",
+   "elementos": 195,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      84
+     ],
+     [
+      771,
+      0,
+      485,
+      84
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      84
+     ],
+     [
+      771,
+      0,
+      485,
+      84
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-cargando",
+   "elementos": 205,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": 0,
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      84
+     ],
+     [
+      771,
+      0,
+      485,
+      84
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      84
+     ],
+     [
+      771,
+      0,
+      485,
+      84
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-sin-negocio",
+   "elementos": 436,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "28 en 790,1876,1085,2018 · salto máx 104",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      314
+     ],
+     [
+      771,
+      0,
+      485,
+      314
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      314
+     ],
+     [
+      771,
+      0,
+      485,
+      314
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-bloques-quitados-y-vueltos",
+   "elementos": 487,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x3163 → 1280x2932",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      251
+     ],
+     [
+      272,
+      251,
+      984,
+      294
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      314
+     ],
+     [
+      771,
+      0,
+      485,
+      314
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-personalizar",
+   "elementos": 513,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "6 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1,
+     "style-src-attr homeView.js": 5
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x3240 → 1280x3009",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      251
+     ],
+     [
+      272,
+      251,
+      984,
+      294
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      314
+     ],
+     [
+      771,
+      0,
+      485,
+      314
+     ]
+    ]
+   },
+   "cspInicio": "5 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-rapido",
+   "elementos": 638,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x1915 → 1280x1791",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      124
+     ],
+     [
+      272,
+      124,
+      984,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      124
+     ],
+     [
+      771,
+      0,
+      485,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-rapido-tres-opciones",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x1915 → 1280x1791",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      124
+     ],
+     [
+      272,
+      124,
+      984,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      124
+     ],
+     [
+      771,
+      0,
+      485,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-rapido-ida-y-vuelta",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x1915 → 1280x1791",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      124
+     ],
+     [
+      272,
+      124,
+      984,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      124
+     ],
+     [
+      771,
+      0,
+      485,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-rapido-cliente-hallado",
+   "elementos": 631,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x1915 → 1280x1791",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      124
+     ],
+     [
+      272,
+      124,
+      984,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      124
+     ],
+     [
+      771,
+      0,
+      485,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-rapido-cliente-nuevo",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x1915 → 1280x1791",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      124
+     ],
+     [
+      272,
+      124,
+      984,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      124
+     ],
+     [
+      771,
+      0,
+      485,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-rapido-producto",
+   "elementos": 630,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x1915 → 1280x1791",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      124
+     ],
+     [
+      272,
+      124,
+      984,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      124
+     ],
+     [
+      771,
+      0,
+      485,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-rapido-producto-en-opciones",
+   "elementos": 630,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x1915 → 1280x1791",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      124
+     ],
+     [
+      272,
+      124,
+      984,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      124
+     ],
+     [
+      771,
+      0,
+      485,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  },
+  {
+   "ancho": 1280,
+   "estado": "inicio-rapido-con-aviso",
+   "elementos": 624,
+   "pixelesDistintos": 0,
+   "estilosDistintos": 0,
+   "csp": "1 → 1",
+   "cspPad": "0 → 0",
+   "cspDocumento": "1 → 1",
+   "porFichero": [
+    {
+     "script-src-elem documento": 1
+    },
+    {
+     "script-src-elem documento": 1
+    }
+   ],
+   "conElBloque": "tamaño 1280x1915 → 1280x1791",
+   "bloqueAntes": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      984,
+      124
+     ],
+     [
+      272,
+      124,
+      984,
+      124
+     ]
+    ]
+   },
+   "bloqueDespues": {
+    "ancho": 1280,
+    "tarjetas": [
+     [
+      272,
+      0,
+      485,
+      124
+     ],
+     [
+      771,
+      0,
+      485,
+      124
+     ]
+    ]
+   },
+   "cspInicio": "0 → 0",
+   "forzadosDistintos": 0,
+   "forzadosMirados": 0
+  }
+ ],
+ "diferencias": []
+}
