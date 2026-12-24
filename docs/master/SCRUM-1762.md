@@ -586,3 +586,21 @@ Medido en navegador a 320, 360, 390, 768 y 1280, con datos simulados y tres larg
   cortaba en tarjeta. Ahora también en columnas: a 1280, con 115 letras, la fila pasa de 184 a 61 px. En tarjeta todo mide lo mismo.
 
 Mutaciones: catálogo → tests/scrum1762z-etiqueta-y-proveedor.test.mjs
+
+## 25-dic-2026 · SCRUM-1762aa · Con una ventana abierta, los avisos flotantes van arriba y por delante
+
+**Medido contra:** `origin/main` = `1b7eb469f982bde8de5e356a00b1730732d8db87` · 2026-12-24T23:13:19Z, encima de SCRUM-1762z (`853fffdeb`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762aa-avisos-arriba-con-ventana.test.mjs`
+
+Cierra los que el censo de SCRUM-1762z dejaba tapados por ser avisos flotantes: Agendar, Técnicos, Pasar trabajo, el micro de «Sugerir
+líneas con IA» y Alcance de la oferta Founding. Es una pieza de `showToast` (`api.js`); sin ventana abierta todo sigue igual.
+
+- Medido en navegador a 390 (844 y 667 de alto), 768 y 1280, en 22 ventanas: un aviso normal no tapa ningún control. Uno muy largo, o cuatro a la
+  vez, tapan algún campo de arriba, la «✕», el «?» o los botones de la foto en Gasto; nunca «Guardar», «Cancelar» ni «Enviar por WhatsApp».
+- El aviso que ya estaba sube al abrirse la ventana, y el que sigue al cerrarla vuelve abajo: no se queda sobre la cabecera. Avisar y cerrar en el
+  mismo paso no da un salto (medido fotograma a fotograma).
+- «Personalizar Inicio» entra también: a 390 × 667 el aviso tapaba su «Guardar» desde antes. Con el visor de fotos se ve y no tapa sus botones.
+- La firma (capa 1200) y Consolidar en factura (1000) siguen por delante. Leído en el código: ninguno de los dos lanza avisos flotantes abiertos.
+
+Mutaciones: catálogo → tests/scrum1762aa-avisos-arriba-con-ventana.test.mjs

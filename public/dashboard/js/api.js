@@ -908,7 +908,18 @@ function pilaDeToasts() {
     align-items:center; pointer-events:none;
   `;
   document.body.appendChild(pila);
+  // El aviso que ya estaba al abrir la ventana sube con ella, y el que sigue al cerrarla baja: arriba se quedaría sobre la cabecera.
+  // El observador corre antes de pintar, así que cerrar y avisar en el mismo paso no da un salto.
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(() => { if (pila.children.length) colocarPila(pila); }).observe(document.body, { childList: true });
+  }
   return pila;
+}
+
+/** SCRUM-1762aa · Con una ventana abierta los avisos van arriba y por delante: detrás no se veían, y abajo se comían el clic de sus botones. */
+function colocarPila(pila) {
+  const hayVentana = [...document.querySelectorAll('.modal-overlay, #home-prefs-backdrop')].some((v) => v.style.display !== 'none');
+  pila.classList.toggle('sobre-ventana', hayVentana);
 }
 
 // ── SCRUM-622 · UN `kind` QUE NO SE RECONOCE NO SE PINTA DE VERDE ──────────────────────────
@@ -941,6 +952,7 @@ function showToast(msg, kind = 'ok') {
   // Compat: llamadas antiguas showToast(msg, true) = warn
   if (kind === true) kind = 'warn';
   const pila = pilaDeToasts();
+  colocarPila(pila);
 
   // ── ① EL MISMO AVISO OTRA VEZ NO SE APILA: SE REFRESCA ──────────────────────────────────
   //

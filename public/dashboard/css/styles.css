@@ -4073,6 +4073,8 @@ kbd { display:inline-block; min-width:16px; text-align:center; padding:0 5px;
    modal abierta, ocultamos el "?" (y subimos la modal por encima del FAB). */
 .modal-overlay { z-index: 500; }
 body:has(.modal-overlay) #tut-help-btn { display: none !important; }
+/* SCRUM-1762aa: los avisos flotantes (`showToast`) mientras hay una ventana. `!important` porque su sitio va en línea. */
+#yaqu-toasts.sobre-ventana { top: calc(8px + env(safe-area-inset-top)); bottom: auto !important; z-index: 510 !important; }
 
 /* ── SCRUM-31 (F3, AB3): menú de acciones (overflow «⋯») ──────────────────────
    Popover anclado en desktop; en ≤640px la lista va DENTRO de .modal (hoja inferior,
