@@ -15,23 +15,22 @@ import { ficherosDe, firmadorDe, nuevosSinFirma, quitaLosDelServidor, textosDe }
 import { temporal } from './_temporal.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MOTOR = 'tests/_textos-sin-firma.mjs';
 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
-    fichero: MOTOR,
+    fichero: 'tests/_textos-sin-firma.mjs',
     de: 'return ahora.filas.filter((q) => !q.marca && ',
     a: 'return ahora.filas.filter((q) => q.marca && ',
     cae: 'un texto nuevo sin firma cae por las cuatro vías',
   },
   {
-    fichero: MOTOR,
+    fichero: 'tests/_textos-sin-firma.mjs',
     de: 'new Set([...base.cadenas, ',
     a: 'new Set([',
     cae: 'un texto que estaba en una variable, y pasa a otra vía, no cae',
   },
   {
-    fichero: MOTOR,
+    fichero: 'tests/_textos-sin-firma.mjs',
     de: 'aprobaciones.filter((a) => a.aprobada).flatMap',
     a: 'aprobaciones.flatMap',
     cae: 'una ficha sin firma válida no libra',
