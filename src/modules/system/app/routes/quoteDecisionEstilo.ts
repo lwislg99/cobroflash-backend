@@ -193,6 +193,12 @@ export const PRESUPUESTO_FIRMA_CSS = `
     .apartado-sublinea-concepto { flex: 1; min-width: 0; overflow-wrap: break-word; }
     .apartado-sublinea-cant { width: 38px; text-align: right; }
     .apartado-sublinea-importe { width: 88px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    /* SCRUM-2105 · el pie de la página, como el del portal del cliente. Fuera de la tarjeta: al firmar, la
+       tarjeta se vacía. Aquí el gris #6b756f no llega a AA sobre el fondo (4,44), por eso el del texto. El
+       relleno del enlace agranda lo que se toca sin mover nada. */
+    .pie-yaqu { text-align: center; font-size: 12px; color: #3f4a45; margin: 24px 0; }
+    .pie-yaqu a { color: inherit; font-weight: 700; text-decoration: none; padding: 16px 8px; margin: 0 -8px; }
+    @media print { .pie-yaqu { display: none; } }
 `;
 
 /** La hoja de las opciones (`TIER_CSS`), tal cual. Sólo la enlaza la cara de firmar. */
