@@ -14,8 +14,8 @@ async function renderQuoteRequestsView(container) {
 
   const titleBlock = document.createElement('div');
   titleBlock.innerHTML = `
-    <h2 style="margin:0 0 4px;font-size:17px;font-weight:700;color:var(--neutral-900)">Solicitudes de presupuesto</h2>
-    <p style="margin:0;font-size:13px;color:var(--neutral-400)">Peticiones enviadas por clientes desde su portal.</p>
+    <h2 class="sol-titulo">Solicitudes de presupuesto</h2>
+    <p class="sol-subtitulo">Peticiones enviadas por clientes desde su portal.</p>
   `;
   header.appendChild(titleBlock);
 
@@ -76,13 +76,13 @@ async function renderQuoteRequestsView(container) {
     try {
       requests = await apiRequest(`/admin/quote-requests?status=${status}`);
     } catch {
-      listWrap.innerHTML = '<p style="color:var(--red-600);font-size:13px">Error al cargar las solicitudes.</p>';
+      listWrap.innerHTML = '<p class="sol-error">Error al cargar las solicitudes.</p>';
       return;
     }
 
     if (!requests || requests.length === 0) {
       listWrap.innerHTML = `
-        <div class="customers-card empty-state" style="padding:40px">
+        <div class="customers-card empty-state sol-vacio">
           <div class="empty-state-icon">📋</div>
           <div class="empty-state-title">Sin solicitudes ${status === 'pending' ? 'pendientes' : ''}</div>
           <div class="empty-state-desc">Cuando un cliente pulse "Solicitar presupuesto" en su portal, aparecerá aquí.</div>
@@ -100,14 +100,13 @@ async function renderQuoteRequestsView(container) {
       // solicitud. Miniaturas que abren la imagen completa (servida con tenancy).
       const photos = Array.isArray(req.attachments) ? req.attachments.filter(function (a) { return a.kind === 'photo'; }) : [];
       const galleryHtml = photos.length ? (
-        '<div style="margin-bottom:12px">' +
-          '<div style="font-size:11.5px;color:var(--neutral-400);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">📎 Fotos del cliente</div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<div class="sol-fotos">' +
+          '<div class="sol-fotos-rotulo">📎 Fotos del cliente</div>' +
+          '<div class="sol-fotos-tira">' +
             photos.map(function (p) {
               return '<a href="' + p.url + '" target="_blank" rel="noopener" title="Abrir foto" ' +
-                'style="display:block;width:74px;height:74px;border-radius:8px;overflow:hidden;border:1px solid var(--neutral-200);background:var(--neutral-50)">' +
-                '<img src="' + p.url + '" alt="Foto adjunta a la solicitud" loading="lazy" ' +
-                'style="width:100%;height:100%;object-fit:cover;display:block"/></a>';
+                'class="sol-foto">' +
+                '<img src="' + p.url + '" alt="Foto adjunta a la solicitud" loading="lazy"/></a>';
             }).join('') +
           '</div>' +
         '</div>'
@@ -119,20 +118,20 @@ async function renderQuoteRequestsView(container) {
       card.setAttribute('data-solicitud', String(req.id));
 
       card.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="sol-cabecera">
           <div>
-            <div style="font-weight:700;font-size:15px;color:var(--neutral-900)">${escReq(req.customer?.name || 'Cliente')}</div>
-            <div style="font-size:12px;color:var(--neutral-400);margin-top:2px">${escReq(req.customer?.email || '')} ${req.customer?.phone ? '· ' + escReq(req.customer.phone) : ''}</div>
+            <div class="sol-cliente">${escReq(req.customer?.name || 'Cliente')}</div>
+            <div class="sol-contacto">${escReq(req.customer?.email || '')} ${req.customer?.phone ? '· ' + escReq(req.customer.phone) : ''}</div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="sol-estado">
             <span class="status-pill ${statusColors[req.status] || 'status-pill-draft'}">${statusLabels[req.status] || req.status}</span>
-            <span style="font-size:12px;color:var(--neutral-400)">${date}</span>
+            <span class="sol-fecha">${date}</span>
           </div>
         </div>
         <div id="req-espera-${req.id}"></div>
-        <div style="background:var(--neutral-50);border-radius:8px;padding:12px;font-size:13.5px;color:var(--neutral-700);border:1px solid var(--neutral-100);white-space:pre-wrap;word-break:break-word;margin-bottom:12px">${escReq(req.description)}</div>
+        <div class="sol-texto">${escReq(req.description)}</div>
         ${galleryHtml}
-        <div class="solicitud-acciones" style="display:flex;gap:8px;flex-wrap:wrap" id="req-actions-${req.id}"></div>
+        <div class="solicitud-acciones" id="req-actions-${req.id}"></div>
       `;
 
       const actionsDiv = card.querySelector(`#req-actions-${req.id}`);
