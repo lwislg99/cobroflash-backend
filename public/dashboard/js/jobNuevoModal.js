@@ -30,19 +30,19 @@ function abrirModalTrabajoNuevo(alCrear) {
   var overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
   overlay.innerHTML =
-    '<div class="modal" style="max-width:480px">' +
+    '<div class="modal tnm-modal">' +
       '<div class="modal-body">' +
-        '<div class="alert" id="tn-alert" style="display:none"></div>' +
+        '<div class="alert" id="tn-alert"></div>' +
         '<div class="field">' +
           '<label for="tn-cliente">Cliente</label>' +
           '<input id="tn-buscar-cliente" type="search" class="input quote-buscador-cliente" autocomplete="off" hidden/>' +
           '<p id="tn-cliente-nota" class="tn-cliente-nota" role="status" hidden></p>' +
           '<ul id="tn-cliente-lista" class="quote-clientes tn-cliente-lista" hidden></ul>' +
-          '<select id="tn-cliente" style="width:100%"></select>' +
+          '<select id="tn-cliente"></select>' +
         '</div>' +
         '<div class="field">' +
           '<label for="tn-tipo">Tipo de intervención</label>' +
-          '<select id="tn-tipo" style="width:100%">' +
+          '<select id="tn-tipo">' +
             '<option value="">Sin especificar</option>' +
             // 🔴 SIN LISTA AQUI: los tipos llegan del servidor (`/admin/me`). Escribirlos en el
             // navegador seria una SEGUNDA fuente del vocabulario cerrado, y el guard de fuente
@@ -54,13 +54,13 @@ function abrirModalTrabajoNuevo(alCrear) {
         '</div>' +
         '<div class="field">' +
           '<label for="tn-direccion">Dirección de la obra</label>' +
-          '<input id="tn-direccion" type="text" style="width:100%" maxlength="500"/>' +
+          '<input id="tn-direccion" type="text" maxlength="500"/>' +
         '</div>' +
         '<div class="field">' +
           '<label for="tn-descripcion">Qué hay que hacer</label>' +
-          '<textarea id="tn-descripcion" rows="4" style="width:100%" maxlength="2000"></textarea>' +
+          '<textarea id="tn-descripcion" rows="4" maxlength="2000"></textarea>' +
         '</div>' +
-        '<button class="btn-primary" id="tn-crear" style="width:100%;margin-top:8px">Abrir trabajo</button>' +
+        '<button class="btn-primary tnm-crear" id="tn-crear">Abrir trabajo</button>' +
       '</div>' +
     '</div>';
   overlay.querySelector('.modal').prepend(
