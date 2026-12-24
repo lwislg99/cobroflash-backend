@@ -57,3 +57,7 @@ fuera no ocupan sitio en el lote de 50.
 | El recordatorio no alcanza al de solo enlace y sí al enviado después | casos ② |
 | Pantalla a 390 y 1280 | banco local con datos inventados, fuera del repo |
 | Visto en yaqu.app | NO HECHO → quien lo suba |
+
+**Permiso del fundador (24-dic-2026, 12:29:47Z, en la ventana del orquestador, uuid 9572d566-0ace-4738-ad24-756b272c79f3):** «sí, sube lo
+de copiar el enlace y los Top de Inicio lado a lado, y cambia sus pruebas». Con él, tres casos de
+`tests/scrum1653-la-llave-no-nace-al-mirar.test.mjs` esperan una petición más, la de apuntar la copia. Siguen comparando la lista exacta.
