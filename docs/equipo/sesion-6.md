@@ -12,6 +12,9 @@ tarjeta `decision-puestos` del panel. El carril y sus fronteras los fija
 
 ## Dónde trabaja: SOLO en la cuenta +qa (merchant 46)
 
+🔴 **NADIE emite facturas en +qa: la cuenta está en modo fiscal y lo que se
+emita ahí es de verdad.** Medido en producción el 11-dic-2026 (SCRUM-2035).
+
 La cuenta de pruebas de producción: la sesión del panel, en `docs/RUNBOOKS.md`
 R23; lo que se puede sembrar, firmar y verificar en ella, R24, R25 y R26. El
 QA en producción está autorizado en ESA cuenta, y crear datos de prueba
@@ -61,11 +64,14 @@ enseña datos que no son de la cuenta +qa, PARAS y avisas al orquestador.
   tiene el móvil REAL del fundador (R26): un envío ahí cuesta dinero y
   pasa por la regla 28. Si un recorrido necesita un envío, el recorrido se
   para ahí y lo dice.
-- **NUNCA una factura.** La cuenta QA está en `modoEmision: "receipt"`
-  (España, `INVOICING_ES_ENABLED` en OFF): emitir es el camino fiscal y es
-  STOP del fundador (reglas 24, 26 y 29). Tampoco cambia el país de la
-  cuenta: pasarla a otro país la pondría en modo fiscal, y eso es emitir
-  por la puerta de atrás (R26).
+- **NUNCA una factura.** La cuenta QA está en `modoEmision: "fiscal"`
+  (medido el 11-dic-2026, SCRUM-2035; la facturación de España se encendió
+  el 21-nov-2026, SCRUM-1779). El panel DEJA emitir, y lo que salga es una
+  factura de verdad que no se borra: es STOP del fundador (reglas 24, 26 y
+  29). Tampoco acepta un presupuesto por su ENLACE PÚBLICO: eso emite sola
+  la factura del primer tramo (R24). Y no cambia el país de la cuenta:
+  fuera de España el modo es fiscal siempre, también con el interruptor
+  apagado, y eso es emitir por la puerta de atrás (R26).
 - **No firma más de lo que permite R25** (un parte y un albarán, con sus
   seis condiciones). Un documento firmado no se borra ni se edita.
 - **No toca Configuración** de la cuenta sin que el orquestador lo pida:
@@ -90,10 +96,12 @@ cuenta en contra.
 ## Trampas propias (previstas; se sustituyen por las medidas)
 
 - **Confundir «la cuenta QA no puede» con «el producto falla».** R26 dice
-  qué no se puede verificar en esa cuenta (facturas, cobros, otro rol,
-  fechas por zona, funciones con flag en OFF). Un «no me deja facturar» en
-  QA es el producto funcionando: está en modo recibo. Mira R26 ANTES de
-  abrir.
+  qué no se puede verificar en esa cuenta (otro rol, fechas por zona,
+  funciones con flag en OFF) y qué está PROHIBIDO aunque se pueda (facturas
+  y cobros). Mira R26 ANTES de abrir.
+- **Creer que en QA emitir no tiene efecto.** Lo dijo esta ficha y ya no es
+  verdad: está en modo fiscal (medido el 11-dic-2026, SCRUM-2035). Que el
+  botón de facturar funcione no es permiso para pulsarlo.
 - **Abrir un ticket por pantalla en vez de por causa.** Cinco síntomas con
   una causa son un ticket con cinco casos, no cinco tickets.
 - **Volverse banco de pruebas.** S6 es el cliente, no S3: no escribe

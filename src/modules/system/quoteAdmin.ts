@@ -5,7 +5,6 @@ import { tagsParaPrisma } from './tagsDelCliente'; // SCRUM-595 (DOC-05): el MIS
 import { allocateInvoiceNumber, isReceiptNumber } from '../invoicing/domain/invoiceNumber.service';
 import { buildBillingPlanView } from '../quotes/domain/billingPlanView'; // SCRUM-34
 import { importeDeLaProximaFactura } from '../quotes/domain/importeDeLaProximaFactura'; // SCRUM-2163
-import { ensureQuoteDecisionToken } from '../quotes/domain/quoteToken.service'; // SCRUM-95
 import { getDeliveryStatusMany } from '../messaging/domain/whatsappLog.service'; // SCRUM-986
 import { tieneNumeroDeContacto, canalDeWhatsApp } from '../../core/contacto/canalDeWhatsApp'; // SCRUM-1166 · SCRUM-1916
 import { anioDeLaSerie, whereDelGrupo } from '../../core/documentos/grupoDelPresupuesto'; // SCRUM-1490
@@ -275,7 +274,9 @@ export async function getQuoteDetailAdmin(id: number, merchantId?: number) {
     vigenteId: vista.vigenteId,
     // SCRUM-95: token opaco del enlace público (patrón payToken de Charge.receiptToken,
     // jobs.routes.ts:157) — lo consume la vista admin para el enlace "copiar" de fallback.
-    payToken: await ensureQuoteDecisionToken(quote.id, prisma),
+    // SCRUM-1653 · la que HAYA, o `null`: abrir la ficha no crea nada. La crea `POST /admin/quotes/:id/enlace`.
+    // SCRUM-1653b · pendiente de aprobar no hay enlace para nadie: la llave vuelve a salir al aprobarlo.
+    payToken: quote.status === 'pending_approval' ? null : (quote.decisionToken ?? null),
     status: quote.status,
     createdAt: quote.createdAt,
     updatedAt: quote.updatedAt,

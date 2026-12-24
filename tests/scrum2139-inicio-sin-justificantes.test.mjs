@@ -114,7 +114,7 @@ test('SCRUM-2139 · un justificante COBRADO sigue restándose de su lado: no se 
 export const MUTACIONES_QUE_ME_TUMBAN = [
   {
     fichero: 'src/modules/metrics/domain/metrics.service.ts',
-    de: "where: { merchantId, status: 'pending', type: { not: 'JUST' } }, // como el listado de Facturas",
+    de: "where: { merchantId, id: { notIn: rectificadas }, status: 'pending', type: { not: 'JUST' } }, // como el listado de Facturas",
     a: "where: { merchantId, status: 'pending' },",
     cae: 'SCRUM-2139 · 🔴 un justificante pendiente no mueve la cifra del Inicio, que cuenta lo que lista Facturas',
   },

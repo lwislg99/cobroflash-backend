@@ -8,7 +8,7 @@
 // POR EFECTO, no por texto: cada escenario corre en un proceso hijo con su entorno (la clave se lee al
 // cargar `dist/core/config/env.js`, así que no se puede cambiar dentro del mismo proceso) y con `fetch`
 // interceptado, que es por donde sale cualquier petición a un proveedor. Se mide qué dice
-// `isAiConfigured()`, con qué falla `generateQuoteMessage` (la única función del servicio que llega
+// `isAiConfigured()`, con qué falla `suggestLineasDeParte` (una función del servicio que llega
 // al proveedor sin pasar por la base) y cuántas peticiones de red intentó.
 //
 // CONTROL POSITIVO: con GEMINI_API_KEY puesta, la misma sonda VE la petición a Google. Sin él, «0
@@ -37,7 +37,7 @@ globalThis.fetch = async (url) => {
 const ai = await import(${JSON.stringify(SERVICIO)});
 let error = null;
 try {
-  await ai.generateQuoteMessage({ customerName: 'C', merchantName: 'M', concept: 'x', total: '1', currency: 'EUR' });
+  await ai.suggestLineasDeParte({ dictado: 'x' });
 } catch (e) { error = e?.message ?? String(e); }
 console.log('@@' + JSON.stringify({ configurada: ai.isAiConfigured(), error, destinos }));
 `;

@@ -2,11 +2,13 @@
 // Builders PUROS de los CSV del paquete S4. Extraídos aquí para que las rutas sueltas
 // (/admin/exports/*.csv) y el paquete ZIP (/admin/exports/datos.zip) produzcan
 // EXACTAMENTE lo mismo: si el asesor cruza el CSV suelto con el del ZIP, cuadran.
+// ⚠️ UNA excepción (SCRUM-1595): el nombre del cliente en las facturas. Ver `buildFacturas`.
 //
 // Cada builder devuelve { header, rows } ya escapados; quien llama decide si lo envía
 // como respuesta (sendCsv) o lo mete en el ZIP (csvBody).
 import { prisma } from '../../../core/db/prisma';
 import { calcVatBreakdown } from '../../invoicing/domain/vat.service';
+import { clienteDelDocumento } from '../../invoicing/domain/clienteCongelado'; // SCRUM-1595
 import { estadoCobroFor } from '../../jobs/domain/job.service';
 import { fechaDeCobroDeCharge } from '../../billing/domain/instanteDeCobro'; // SCRUM-397
 import type { Dataset } from './seleccionExport'; // SCRUM-138 (export selectivo)
@@ -209,7 +211,11 @@ export async function buildClientesReferenciados(merchantId: number, ids: number
 // ── facturas.csv ──────────────────────────────────────────────────────────
 // Base e IVA desglosados con calcVatBreakdown sobre las líneas CONGELADAS de la
 // factura. Sin líneas → base = total e IVA = 0: no se inventa un tipo impositivo.
-export async function buildFacturas(merchantId: number, rango: Rango, status = 'all'): Promise<CsvData> {
+// SCRUM-1595 · `clienteCongelado`: el nombre que se congeló al emitir (si no lo hay, el de la ficha). Lo pide
+// solo `invoices.csv`: el fundador decidió ese listado, y `datos.zip` (export fiscal, SCRUM-221) sigue como estaba.
+export async function buildFacturas(
+  merchantId: number, rango: Rango, status = 'all', opciones: { clienteCongelado?: boolean } = {},
+): Promise<CsvData> {
   const invoices = await prisma.invoice.findMany({
     where: whereRango(merchantId, rango, 'createdAt', status !== 'all' ? { status } : {}),
     orderBy: { createdAt: 'desc' },
@@ -225,7 +231,9 @@ export async function buildFacturas(merchantId: number, rango: Rango, status = '
       return csvRow([
         inv.number,
         dia(inv.createdAt),
-        inv.customer?.name ?? '',
+        opciones.clienteCongelado && (inv.customerName != null || inv.customer)
+          ? clienteDelDocumento(inv, inv.customer).name
+          : inv.customer?.name ?? '',
         inv.customer?.email ?? '',
         csvNum(vat ? vat.base : total),
         csvNum(vat ? vat.cuota : 0),

@@ -96,6 +96,7 @@ const CENSO = {
   // `revenue` arriba). No agrega nada por su cuenta — una factura sin líneas desglosables se
   // EXCLUYE y se cuenta (`revenueSinDesglose`), nunca se sustituye por el total. Mismo veredicto
   // que `libroRegistro.ts`.
+  'src/modules/billing/domain/rectificadaEntera.ts': { veredicto: 'DOCUMENTO', nota: 'una factura por llamada: rehace el total que la ruta de rectificar da a la R1 de ESA original, para saber si se la lleva entera. No agrega ni enseña IVA (SCRUM-2190c)' },
   'src/modules/reports/domain/beneficioBaseImponible.ts': { veredicto: 'DOCUMENTO', nota: 'desglosa la base de CADA factura del periodo, una llamada por factura; sin líneas desglosables se excluye y se declara, nunca se sustituye por el total (SCRUM-1047)' },
   // SCRUM-624e · VUELVE `pdf.service.ts`, ahora por la FACTURA y no por el presupuesto: el bloque
   // de totales de UNA factura F1 imprime el desglose del registro (GO del fundador, SCRUM-624

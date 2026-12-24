@@ -135,6 +135,7 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   { method: 'POST', path: '/admin/quotes/:id/reject', why: 'Registrar el rechazo; simétrico de accept' },
   { method: 'POST', path: '/admin/quotes/:id/send-whatsapp', why: 'S1: "enviar WA" ✅ explícito' },
   { method: 'POST', path: '/admin/quotes/:id/send-email', why: 'Mismo envío que WA por otro canal' },
+  { method: 'POST', path: '/admin/quotes/:id/enlace', why: 'El enlace de SU presupuesto cuando el envío ha fallado; mismo dato que ya le da la ficha (SCRUM-1653)' },
 
   // Facturas — S1: "Facturas: emitir/anular/R1 ❌ (VER SÍ)". Solo lectura.
   { method: 'GET', path: '/admin/invoices', why: 'S1: ver facturas ✅ — SÓLO LAS SUYAS: autor, Trabajo suyo o asignada (SCRUM-1397)' },
@@ -324,7 +325,6 @@ export const TECNICO_ALLOWED: ReadonlyArray<RouteDeclaration> = [
   // IA — ayuda a redactar/montar el presupuesto, que es su trabajo. Consume API de
   // pago: si algún día hay que limitarlo, es una cuota, no un permiso de rol.
   { method: 'POST', path: '/admin/ai/suggest-quote', why: 'Ayuda a montar el presupuesto (su trabajo)' },
-  { method: 'POST', path: '/admin/ai/quote-message', why: 'Ayuda a redactar el mensaje del presupuesto' },
   // SCRUM-71 (VOZ-ALB): el operario es JUSTO quien dicta esto, en obra y con una mano. No
   // escribe nada que no pudiera escribir a mano en el mismo albarán: devuelve líneas
   // propuestas, no las guarda. Y la ruta ya está cerrada por dos sitios más — el flag

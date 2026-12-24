@@ -447,7 +447,7 @@ router.get('/invoices.csv', async (req, res) => {
     const status = String(req.query.status || 'all');
     auditExport(req, 'facturas.csv', { from, to });
     // Base e IVA desglosados (DONE de SCRUM-25) los resuelve el builder compartido.
-    const { header, rows } = await buildFacturas(req.merchantId, { from, to }, status);
+    const { header, rows } = await buildFacturas(req.merchantId, { from, to }, status, { clienteCongelado: true });
     sendCsv(res, `facturas_${new Date().toISOString().slice(0,10)}.csv`, header, rows);
   } catch (err) {
     console.error('[exports/invoices.csv]', err);

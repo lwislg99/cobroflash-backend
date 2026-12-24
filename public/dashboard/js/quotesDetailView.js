@@ -159,12 +159,19 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   page.appendChild(statusBox);
 
   // A20.5 (J5): en fallo de WhatsApp, SIEMPRE ofrecer las 3 salidas
-  function showWaFallback(quote, retryFn) {
+  // SCRUM-1653 · abrir la ficha ya no crea la llave: si falta, se pide AQUÍ, al fallar el envío, y no al pulsar
+  // «Copiar enlace» (Safari solo deja copiar pegado al toque). Si no se consigue, la barra sale sin copiar.
+  async function showWaFallback(quote, retryFn) {
+    if (!quote.payToken) {
+      const pedida = await apiRequest("/admin/quotes/" + quote.id + "/enlace", { method: "POST" }).catch(() => null);
+      if (pedida && pedida.payToken) quote.payToken = pedida.payToken;
+    }
+    const llave = quote.payToken;
     statusBox.querySelectorAll(".wa-fallback-bar").forEach((b) => b.remove());
     const bar = waFallbackBar({
       // SCRUM-95: token opaco (quote.payToken), NUNCA el id — sexta puerta de la
       // misma fuga (SCRUM-72/74/85/87/90).
-      link: location.origin + "/pay/quote/" + quote.payToken,
+      link: llave ? location.origin + "/pay/quote/" + llave : null,
       onEmail: quote.customer && quote.customer.email
         ? () => apiRequest("/admin/quotes/" + quote.id + "/send-email", { method: "POST" })
         : null,
@@ -720,7 +727,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             invalid_phone_format: 'El teléfono del cliente no tiene un formato válido.',
             pending_approval: 'Este presupuesto está pendiente de aprobación; apruébalo antes de enviarlo.',
           };
-          setStatus('error', map[data.error] || ('No se pudo enviar: ' + (data.error || 'desconocido')));
+          setStatus('error', map[data.error] || ('No se pudo enviar: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo')));
           showWaFallback(quote, () => btnSend.click()); // A20.5
           btnSend.disabled = false;
           btnSend.textContent = original;
@@ -737,7 +744,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           btnSend.textContent = original;
         }
       } catch (err) {
-        setStatus('error', 'Error enviando por WhatsApp: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+        setStatus('error', 'Error enviando por WhatsApp: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         showWaFallback(quote, () => btnSend.click()); // A20.5
         btnSend.disabled = false;
         btnSend.textContent = original;
@@ -789,7 +796,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
           btnEmail.textContent = original;
         }
       } catch (err) {
-        setStatus('error', 'Error enviando por correo: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+        setStatus('error', 'Error enviando por correo: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         btnEmail.disabled = false;
         btnEmail.textContent = original;
       }
@@ -1306,10 +1313,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         // el guard nace en rojo; es de otro carril y queda declarado en el informe.
         if (window.renderAppView) window.renderAppView('quotes-detail', { quoteId: quote.id });
       } catch (e) {
-        // Un segundo `version_superada` (la ficha se sigue moviendo) no trae `message`: sin esto se
-        // pintaría el identificador interno.
-        const sinTexto = !e || !e.message || e.code === 'version_superada';
-        showToast(sinTexto ? 'No se pudo guardar el plan' : e.message, 'error');
+        // Un segundo `version_superada` (la ficha se sigue moviendo) no trae frase del servidor: sale la de aquí.
+        showToast(mensajeParaPersona(e, 'No se pudo guardar el plan'), 'error');
         btnGuardar.textContent = antes;
         recalcular();
       }
@@ -1385,14 +1390,14 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
               // SCRUM-1832 · la frase del servidor antes que su código, como en la ficha de factura.
-              setStatus('error', 'Error marcando como pagada: ' + (data.message || data.error || 'desconocido'));
+              setStatus('error', 'Error marcando como pagada: ' + mensajeParaPersona({ data }, 'inténtalo de nuevo'));
               btnPaid.disabled = false;
               btnPaid.textContent = original;
               return;
             }
             await renderQuoteDetailView(container, quote.id);
           } catch (err) {
-            setStatus('error', 'Error marcando como pagada: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+            setStatus('error', 'Error marcando como pagada: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
             btnPaid.disabled = false;
             btnPaid.textContent = original;
           }
@@ -1529,7 +1534,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         }
         await renderQuoteDetailView(container, quote.id);
       } catch (err) {
-        setStatus('error', 'Error generando factura: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+        setStatus('error', 'Error generando factura: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
         btnInvoice.disabled = false;
         btnInvoice.textContent = original;
       }
@@ -1806,14 +1811,14 @@ function buildDecisionPanel(quote, d, container, setStatus, st) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setStatus('error', `No se pudo ${mode === 'accept' ? 'aceptar' : 'rechazar'}: ` + (data.error || 'desconocido'));
+        setStatus('error', `No se pudo ${mode === 'accept' ? 'aceptar' : 'rechazar'}: ` + mensajeParaPersona({ data }, 'inténtalo de nuevo'));
         confirmBtn.disabled = false;
         confirmBtn.textContent = original;
         return;
       }
       await renderQuoteDetailView(container, quote.id);
     } catch (err) {
-      setStatus('error', 'Error al guardar la decisión: ' + (err && err.message ? err.message : 'inténtalo de nuevo'));
+      setStatus('error', 'Error al guardar la decisión: ' + mensajeParaPersona(err, 'inténtalo de nuevo'));
       confirmBtn.disabled = false;
       confirmBtn.textContent = original;
     }

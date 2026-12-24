@@ -1,6 +1,7 @@
 // src/modules/messaging/domain/weeklyDigest.service.ts
 // Resumen semanal por email: se envía los lunes a las 9h.
 import { prisma } from '../../../core/db/prisma';
+import { rectificadasSinCobrar } from '../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { config } from '../../../core/config/env';
 import { maskEmail, formatImporteEs } from '../../../core/utils/utils';
 import { enviarCorreo, ResultadoCorreo, resultadoSinDestino } from '../../../integrations/enviarCorreo';
@@ -175,10 +176,13 @@ async function sendDigestForMerchant(
   // SCRUM-477 a `sendTechQuoteApprovedEmail`).
   if (!merchant.email) return resultadoSinDestino();
 
+  const parejas = await rectificadasSinCobrar([merchant.id]);
+  const rectificadas = parejas.map((p) => p.originalId);
+  const r1SinCobro = parejas.map((p) => p.r1Id);
   const [paidInvoices, newInvoices, acceptedQuotes, newQuotes, newCustomers, pendingInvoices] = await Promise.all([
     // Facturas cobradas esta semana
     prisma.invoice.aggregate({
-      where: { merchantId: merchant.id, status: 'paid', paidAt: { gte: from, lte: to } },
+      where: { merchantId: merchant.id, id: { notIn: r1SinCobro }, status: 'paid', paidAt: { gte: from, lte: to } },
       _sum: { total: true }, _count: { id: true },
     }),
     // Facturas emitidas
@@ -191,7 +195,7 @@ async function sendDigestForMerchant(
     prisma.customer.count({ where: { merchantId: merchant.id, createdAt: { gte: from, lte: to } } }),
     // Facturas pendientes acumuladas
     prisma.invoice.aggregate({
-      where: { merchantId: merchant.id, status: 'pending' },
+      where: { merchantId: merchant.id, status: 'pending', id: { notIn: rectificadas } },
       _sum: { total: true }, _count: { id: true },
     }),
   ]);
@@ -288,14 +292,17 @@ export async function getDigestPreview(merchantId: number): Promise<{ subject: s
   const now     = new Date();
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   weekAgo.setHours(0, 0, 0, 0);
+  const parejas = await rectificadasSinCobrar([merchantId]);
+  const rectificadas = parejas.map((p) => p.originalId);
+  const r1SinCobro = parejas.map((p) => p.r1Id);
 
   const [paidInvoices, newInvoices, acceptedQuotes, newQuotes, newCustomers, pendingInvoices] = await Promise.all([
-    prisma.invoice.aggregate({ where: { merchantId, status: 'paid', paidAt: { gte: weekAgo } }, _sum: { total: true }, _count: { id: true } }),
+    prisma.invoice.aggregate({ where: { merchantId, id: { notIn: r1SinCobro }, status: 'paid', paidAt: { gte: weekAgo } }, _sum: { total: true }, _count: { id: true } }),
     prisma.invoice.count({ where: { merchantId, createdAt: { gte: weekAgo } } }),
     prisma.quote.count({ where: { merchantId, status: 'accepted', acceptedAt: { gte: weekAgo } } }),
     prisma.quote.count({ where: { merchantId, createdAt: { gte: weekAgo } } }),
     prisma.customer.count({ where: { merchantId, createdAt: { gte: weekAgo } } }),
-    prisma.invoice.aggregate({ where: { merchantId, status: 'pending' }, _sum: { total: true }, _count: { id: true } }),
+    prisma.invoice.aggregate({ where: { merchantId, status: 'pending', id: { notIn: rectificadas } }, _sum: { total: true }, _count: { id: true } }),
   ]);
 
   const merchant = await prisma.merchant.findUnique({ where: { id: merchantId }, select: { defaultCurrency: true } });
