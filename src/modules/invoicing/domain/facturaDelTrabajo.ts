@@ -68,6 +68,8 @@ import { formasDePagoACongelar } from './formasDePagoACongelar';
 import { ERROR_CAUSA_LINEA_NO_EMITIBLE } from '../../../core/validation/causaLineaEmitible';
 // SCRUM-2014f · el MISMO cerrojo de serie que C3 toma antes de contar sus tramos (re-entrante en la tx).
 import { tomarCerrojoDeSerie } from '../../jobs/domain/albaranIdempotencia';
+import { facturasQueValen } from '../../quotes/domain/facturasQueValen'; // SCRUM-2195
+import { facturasDelPresupuesto, rectificadasEntre } from '../../quotes/domain/facturasQueValen.repo';
 
 const ERRORES_FACTURA_DEL_TRABAJO = [
   'invalid_id', 'invalid_body', 'not_found',
@@ -305,6 +307,10 @@ async function facturarTrabajoDeMerchant(args: {
         payMethods: payMethodsPedidos ?? formasDePagoACongelar({ presupuesto: null, merchant, importe: Number(total), moneda: currency }) ?? undefined,
       }
     : {};
+  // SCRUM-2195 · las rectificadas enteras de ese presupuesto: leídas fuera, como los congelados.
+  const rectificadas = presupuestoId === undefined
+    ? undefined
+    : await rectificadasEntre(merchantId, await facturasDelPresupuesto(prisma, merchantId, presupuestoId));
   let invoice;
   try {
     invoice = await prisma.$transaction(async (tx) => {
@@ -313,7 +319,9 @@ async function facturarTrabajoDeMerchant(args: {
       //    Y que siga aceptado y sea de este negocio. Si no, se lanza sin haber consumido número.
       if (presupuestoId !== undefined) {
         await tomarCerrojoDeSerie(tx, merchantId);
-        const suyas = await tx.invoice.count({ where: { quoteId: presupuestoId, merchantId } });
+        const emitidas = await tx.invoice.count({ where: { quoteId: presupuestoId, merchantId } });
+        // SCRUM-2195 · solo cierran las que siguen valiendo: anulada o rectificada entera, se vuelve a facturar.
+        const suyas = emitidas === 0 ? 0 : facturasQueValen(await facturasDelPresupuesto(tx, merchantId, presupuestoId), rectificadas).length;
         if (suyas !== 0) throw new Error(ALGO_YA_FACTURADO_EN_LA_TX);
         const sigue = await tx.quote.count({ where: { id: presupuestoId, merchantId, status: 'accepted' } });
         if (sigue !== 1) throw new Error(ALGO_YA_FACTURADO_EN_LA_TX);

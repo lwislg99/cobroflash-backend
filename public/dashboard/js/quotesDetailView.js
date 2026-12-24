@@ -84,12 +84,32 @@ const TEXTOS_ELIMINAR = {
   noExiste: 'Este presupuesto ya no existe.', // APROBADO por el orquestador, SCRUM-1656 c.23106 (T9)
 };
 
+/**
+ * SCRUM-2195 · Las facturas que siguen valiendo. Lo decide el servidor (`vale`): `false` es una anulada, una
+ * rectificada entera o su rectificativa, y lo que llevaba se puede volver a facturar. Sin ese dato, cuenta.
+ */
+function facturasQueValenDe(quote) {
+  return (Array.isArray(quote && quote.invoices) ? quote.invoices : []).filter((i) => i.vale !== false);
+}
+
+/** SCRUM-2195 · Los tramos del plan ya facturados, por su índice. Sin el dato del servidor, los primeros. */
+function tramosFacturadosDe(quote) {
+  return Array.isArray(quote && quote.tramosFacturados)
+    ? quote.tramosFacturados
+    : facturasQueValenDe(quote).map((_, i) => i);
+}
+
+/** ¿La factura que toca es la segunda? Con el primer tramo otra vez libre, no lo es aunque ya haya una. */
+function tocaLaSegundaFactura(quote) {
+  return facturasQueValenDe(quote).length === 1 && !(quote.nextStage && quote.nextStage.index === 0);
+}
+
 /** Lo que la persona VE del plan: tramos, reparto y cuántos están ya facturados. */
 function huellaDelPlanDeCobro(q) {
   const tramos = Array.isArray(q && q.billingPlan) ? q.billingPlan : [];
   return JSON.stringify([
     tramos.map((s) => [String(s.label || ''), Number(s.percent || 0)]),
-    Array.isArray(q && q.invoices) ? q.invoices.length : 0,
+    tramosFacturadosDe(q),
   ]);
 }
 
@@ -620,7 +640,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   //   sent     → marcar decisión (panel) + ↻ Reenviar (secundario)
   //   accepted → 💰 Cobrar (genera la factura según condiciones)
   //   cobrado  → 🧾 Ver justificante
-  const invoicesForCta = Array.isArray(quote.invoices) ? quote.invoices : [];
+  const invoicesForCta = facturasQueValenDe(quote);
   const paidInvCta = invoicesForCta.find((i) => String(i.status).toLowerCase() === 'paid');
   const pendingInvCta = invoicesForCta.find((i) => String(i.status).toLowerCase() === 'pending');
   // SCRUM-2155 · cobrada una parte, ver la factura YA cobrada no es el siguiente paso: es hacer la que
@@ -653,7 +673,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
         // para que un guard compare tabla y pantalla por identidad y no por texto.
         btnCollect.setAttribute('data-accion', 'btnCobrar');
         // SCRUM-2155 · decía «Cobrar ahora» y lo que hacía era emitir. Dice lo que hace.
-        btnCollect.textContent = invoicesForCta.length === 1 ? FACTURAR_TEXTOS.segunda : FACTURAR_TEXTOS.primera;
+        btnCollect.textContent = tocaLaSegundaFactura(quote) ? FACTURAR_TEXTOS.segunda : FACTURAR_TEXTOS.primera;
         btnCollect.addEventListener('click', () => {
           const gen = document.getElementById('btn-generate-invoice');
           if (gen && !gen.disabled) { gen.scrollIntoView({ block: 'center' }); gen.click(); }
@@ -1170,8 +1190,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   // ya tienen su factura emitida — esas existen, con su `stageLabel`, y una factura emitida no
   // se edita ni se borra (regla 29).
   //
-  // TRAMOS EMITIDOS = número de facturas del presupuesto. Es el mismo criterio por CONTEO que
-  // usa la emisión (`plan[invoices.length]`) y el que aplica el servidor (`quote.Invoice.length`).
+  // TRAMOS EMITIDOS = los que dice el servidor (`tramosFacturados`, SCRUM-2195), con la misma regla que
+  // aplica al emitir y al guardar el plan: una factura anulada o rectificada entera no ocupa tramo.
   //
   // ⚠️ DOS FORMAS DISTINTAS PARA EL MISMO DATO, y hay que mapearlas a mano: la API SIRVE el plan
   // con `percent` (billingPlanView) y el PATCH ESPERA `percentage`. Ambas fracción 0-1. Si se
@@ -1196,7 +1216,8 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       planSec.appendChild(aviso);
     }
 
-    const emitidos = invoices.length;
+    const facturados = tramosFacturadosDe(quote);
+    const emitidos = facturados.length;
     const ayuda = document.createElement('p');
     ayuda.style.cssText = 'font-size:13px;color:var(--muted);margin:0 0 10px';
     ayuda.textContent = emitidos > 0
@@ -1219,7 +1240,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     const tramos = quote.billingPlan.map((s, i) => ({
       label: String(s.label || ''),
       pct: Math.round(Number(s.percent || 0) * 10000) / 100, // fracción → % para el input
-      emitido: i < emitidos,
+      emitido: facturados.includes(i),
     }));
 
     function leerTramos() {
@@ -1473,6 +1494,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
   if (facturaDisponible) invSec.appendChild(btnInvoice);
 
   let canGenerateInvoice = false;
+  const valen = facturasQueValenDe(quote); // SCRUM-2195: las demás no cierran la puerta
   // SCRUM-178: a qué ruta va el botón. Por defecto la de TRAMOS; la emisión manual (un solo
   // documento por el total, condiciones MANUAL/SIN_CONDICIONES) tiene la suya y se elige abajo.
   let invoiceEndpoint = 'invoice';
@@ -1500,13 +1522,13 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
     btnInvoice.textContent = 'Solo disponible tras aceptar el presupuesto';
     btnInvoice.disabled = true;
   } else if (isFullUpfront) {
-    if (invoices.length === 0) { btnInvoice.textContent = 'Generar factura (100%)'; canGenerateInvoice = true; }
+    if (valen.length === 0) { btnInvoice.textContent = 'Generar factura (100%)'; canGenerateInvoice = true; }
     else { btnInvoice.textContent = 'Factura ya generada'; btnInvoice.disabled = true; }
   } else if (isFiftyFifty) {
-    if (invoices.length === 0) { btnInvoice.textContent = 'Generar 1ª factura (50%)'; canGenerateInvoice = true; }
-    else if (invoices.length === 1) { btnInvoice.textContent = 'Generar 2ª factura (50% restante)'; canGenerateInvoice = true; }
+    if (valen.length === 0 || (valen.length === 1 && !tocaLaSegundaFactura(quote))) { btnInvoice.textContent = 'Generar 1ª factura (50%)'; canGenerateInvoice = true; }
+    else if (valen.length === 1) { btnInvoice.textContent = 'Generar 2ª factura (50% restante)'; canGenerateInvoice = true; }
     else { btnInvoice.textContent = 'Plan de facturación completado'; btnInvoice.disabled = true; }
-  } else if (invoices.length === 0) {
+  } else if (valen.length === 0) {
     // SCRUM-178 · MANUAL/SIN_CONDICIONES ya SÍ se pueden facturar: un documento por el total.
     //
     // LAS DOS FRASES SON VERDAD Y SE QUEDAN LAS DOS. Hasta hoy el botón llevaba el texto que el
@@ -1538,7 +1560,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
       if (preguntandoFactura) return;
       preguntandoFactura = true;
       const confirmado = await preguntarAntesDeFacturar({
-        titulo: invoices.length === 1 ? FACTURAR_TEXTOS.segunda : FACTURAR_TEXTOS.primera,
+        titulo: tocaLaSegundaFactura(quote) ? FACTURAR_TEXTOS.segunda : FACTURAR_TEXTOS.primera,
         numero: quote.numeroConRevision || quote.quoteNumber,
         cliente: quote.customer && quote.customer.name,
         importe: fmtQuoteMoney(quote.importeProximaFactura ?? importeDeLaFactura, cur),
@@ -1727,7 +1749,7 @@ async function renderQuoteDetailView(container, forcedQuoteId) {
 /** SCRUM-1451 · ¿Están hechas todas las facturas del plan y juntas se separan del presupuesto 1 o 2 céntimos? Con 3 o más ya no es redondeo. */
 function soloDifierenPorRedondeo(quote) {
   const plan = Array.isArray(quote.billingPlan) ? quote.billingPlan : [];
-  const facturas = Array.isArray(quote.invoices) ? quote.invoices : [];
+  const facturas = facturasQueValenDe(quote);
   if (plan.length < 2 || facturas.length !== plan.length) return false;
   if (facturas.some((f) => f.status === 'annulled' || !(Number(f.total) > 0))) return false;
   const centimos = (v) => Math.round(Number(v) * 100);
@@ -1995,14 +2017,14 @@ function preguntarAntesDeFacturar({ titulo, numero, cliente, importe }) {
 function cobroDelPresupuesto(quote) {
   const cent = (v) => Math.round(Number(v) * 100);
   const estado = (i) => String(i.status || '').toLowerCase();
-  const vivas = (Array.isArray(quote.invoices) ? quote.invoices : []).filter((i) => estado(i) !== 'annulled');
+  const vivas = facturasQueValenDe(quote).filter((i) => estado(i) !== 'annulled');
   const pagadas = vivas.filter((i) => estado(i) === 'paid');
   const abiertas = vivas.filter((i) => estado(i) !== 'paid');
   const cobrado = pagadas.reduce((s, i) => s + cent(i.total), 0);
   const total = cent(quote.total);
   const fiable = Number.isFinite(cobrado) && Number.isFinite(total) && !vivas.some((i) => Number(i.total) < 0);
   const completo = fiable && cobrado > 0 && cobrado + 5 >= total && abiertas.length === 0;
-  const sinFacturar = quote.nextStage ? Math.max(1, (quote.billingPlan || []).length - quote.invoices.length) : 0;
+  const sinFacturar = quote.nextStage ? Math.max(1, (quote.billingPlan || []).length - tramosFacturadosDe(quote).length) : 0;
   let falta = null;
   if (abiertas.length === 1 && sinFacturar === 0) falta = { importe: abiertas[0].total };
   else if (abiertas.length === 0 && sinFacturar === 1) falta = { importe: quote.nextStage.amount };
@@ -2013,7 +2035,7 @@ function cobroDelPresupuesto(quote) {
 function quedaOtraFactura(quote) {
   if (quote.hasCustomPlan) return Boolean(quote.nextStage);
   const pt = quote?.decision?.paymentTerms ?? quote?.paymentTerms ?? null;
-  return pt === 'FIFTY_FIFTY' && Array.isArray(quote.invoices) && quote.invoices.length === 1;
+  return pt === 'FIFTY_FIFTY' && facturasQueValenDe(quote).length === 1;
 }
 
 // SCRUM-1558 (b) · el ÚLTIMO correo no llegó. Uno anterior sí pudo llegar: eso lo dice `correoEnviado`.

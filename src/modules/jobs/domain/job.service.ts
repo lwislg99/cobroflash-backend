@@ -374,8 +374,16 @@ export async function recalcJobCobradoForJob(jobId: number, prismaClient = prism
     // Sin quotes NI facturas sueltas no se toca el total: un Job manual (SCRUM-51) puede no tener
     // ninguno, y escribir 0 ahí borraría un cobro registrado por otra vía.
     if (quoteIds.length === 0 && sueltas.length === 0) return;
+    // SCRUM-2195 · sin la R1 de una factura que nunca se cobró: nace `paid` en negativo y restaría un dinero
+    // que no entró. Vuelta a facturar y cobrada, el trabajo diría «cobrado 0». Cuáles son lo dice SCRUM-2190.
+    // Solo se pregunta si hay alguna R1, que es lo raro.
+    const cobradas = quoteIds.length === 0 ? [] : await prismaClient.invoice.findMany({
+      where: { quoteId: { in: quoteIds }, status: 'paid' }, select: { merchantId: true, type: true },
+    });
+    const r1 = cobradas.find((f) => f.type === 'R1');
+    const sinCobro = r1 ? await (await import('../../billing/domain/rectificadaEntera')).r1DeLoNoCobrado(r1.merchantId) : [];
     const agg = quoteIds.length === 0 ? null : await prismaClient.invoice.aggregate({
-      where: { quoteId: { in: quoteIds }, status: 'paid' },
+      where: { quoteId: { in: quoteIds }, status: 'paid', ...(sinCobro.length ? { id: { notIn: sinCobro } } : {}) },
       _sum: { total: true },
     });
     const cobradasSueltas = sueltas.filter((f) => f.status === 'paid');
