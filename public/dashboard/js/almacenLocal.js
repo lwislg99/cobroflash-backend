@@ -558,13 +558,14 @@ let colaDeCopias = Promise.resolve();
 
 /**
  * 🔴 CON PLAZO: un almacén atascado no contesta ni bien ni mal, y por aquí pasan la firma, «Parar», abrir la ficha
- * y cerrar sesión. Vencido es `FALLO`: no se ha podido mirar, que no es «no hay».
+ * y cerrar sesión. Vencido es `FALLO`: no se ha podido mirar, que no es «no hay». El plazo sale del común de
+ * `api.js`: una quinta parte, porque aquí hay alguien esperando a que responda un botón.
  */
-function conLaBaseDePartes(hacer, plazoMs) {
+function conLaBaseDePartes(hacer, plazo = PLAZO_RED_MS / 5) {
   const abierta = conElAlmacen(hacer, () => abrirAlmacen(NOMBRE_BD_PARTES, VERSION_BD_PARTES, TRAMOS_PARTES));
   let reloj;
   const vencido = new Promise((resolve) => {
-    reloj = setTimeout(() => resolve({ estado: FALLO, motivo: 'no_contesta' }), window.PLAZO_ALMACEN_MS || plazoMs || 2000);
+    reloj = setTimeout(() => resolve({ estado: FALLO, motivo: 'no_contesta' }), plazo);
   });
   return Promise.race([abierta, vencido]).finally(() => clearTimeout(reloj));
 }
@@ -793,7 +794,7 @@ async function purgarDatosLocales() {
   // SCRUM-307 · y las copias de los partes. Primero se cierra la puerta: lo que ya estuviera escribiéndose
   // acaba antes de este vaciado, y lo que llegue después no entra.
   copiasCerradas = true;
-  const enPartes = await conLaBaseDePartes(vaciar([COPIAS_DE_PARTES, PAROS_PENDIENTES]), 10000);
+  const enPartes = await conLaBaseDePartes(vaciar([COPIAS_DE_PARTES, PAROS_PENDIENTES]), PLAZO_RED_MS);
 
   resultado.almacenes = enAlmacen.vaciados || [];
   resultado.partes = enPartes.vaciados || [];

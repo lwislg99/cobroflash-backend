@@ -312,7 +312,7 @@ test('SCRUM-307 T4 · con cobertura va directo: ni aviso ni nada guardado; y si 
 async function conElAlmacenAtascado(s, disco = new IDBFactory()) {
   const a = { atascado: false };
   const f = await movil(s, { open: (n, v) => (a.atascado && n === 'yaqu-partes' ? {} : disco.open(n, v)) });
-  f.b.ctx.PLAZO_ALMACEN_MS = 40;
+  f.b.ctx.PLAZO_RED_MS = 200; // el común de `api.js`: 40 ms para el almacén
   f.atascar = (si) => { a.atascado = si; };
   f.reintentos = [];
   const deVerdad = f.b.ctx.setTimeout;
