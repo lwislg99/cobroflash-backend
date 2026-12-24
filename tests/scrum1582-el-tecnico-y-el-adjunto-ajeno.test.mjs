@@ -1,8 +1,8 @@
-// SCRUM-1582 · EL TÉCNICO NO ABRE EL ADJUNTO DE UN COMPAÑERO NI LE MANDA SU PRESUPUESTO A LA IA.
+// SCRUM-1582 · EL TÉCNICO NO ABRE EL ADJUNTO DE UN COMPAÑERO.
 //
-// Dos puertas que miraban el comercio y no la persona (medidas en SCRUM-1390d, c.20457):
+// Una puerta que miraba el comercio y no la persona (medida en SCRUM-1390d, c.20457):
 //   · `GET /admin/attachments/:id`: el número va seguido, así que bastaba con cambiarlo en la dirección.
-//   · `POST /admin/ai/quote-message` con `quoteId`: el cliente y el concepto del ajeno iban a la IA.
+// La otra que se midió, el mensaje de WhatsApp con IA, se retiró entera: SCRUM-1182.
 //
 // Alcance decidido en c.24017: albarán, parte, trabajo y presupuesto, sólo los suyos; el documento de
 // CLIENTE se queda como está (su ruta propia ya se lo deja ver) y las fotos de solicitudes, fuera.
@@ -51,12 +51,6 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
     de: '  return esSuyoElTrabajo(job, req.teamMemberId);\n',
     a: '  return job !== null;\n',
     cae: 'la pregunta usa las puertas de la casa',
-  },
-  {
-    fichero: 'src/modules/ai/app/routes/ai.routes.ts',
-    de: "      if (!(await puedeVerElPresupuesto(quienPideDe(req), quoteId))) return res.status(404).json({ error: 'quote_not_found' });\n",
-    a: '',
-    cae: 'quote-message pregunta ANTES de leer el presupuesto',
   },
 ];
 
@@ -209,62 +203,11 @@ test('SCRUM-1582 · ✅ sin cambios: el Técnico sigue abriendo el documento de 
   });
 });
 
-test('SCRUM-1582 · 🔴 el mensaje de la IA con el presupuesto de un compañero no manda NADA a la IA, y con el suyo sí', { skip: !CON_BASE && 'sin LIBRO_PG_URL (banco desechable): corre en el check obligatorio del CI' }, async () => {
-  const { prisma } = await import('../dist/core/db/prisma.js');
-  const { app } = await import('../dist/app.js');
-  const { config } = await import('../dist/core/config/env.js');
-  const { PUERTA_GEMINI } = await import('../dist/integrations/gemini.js');
-
-  // La puerta de Gemini está cerrada en producción (SCRUM-1919): se abre sólo en este caso, con la red doblada.
-  const antes = { clave: config.GEMINI_API_KEY, puerta: PUERTA_GEMINI.abierta, fetch: globalThis.fetch };
-  const enviado = [];
-  config.GEMINI_API_KEY = 'texto-de-laboratorio-1582';
-  PUERTA_GEMINI.abierta = true;
-  globalThis.fetch = async (_url, init) => {
-    enviado.push(String(init?.body ?? ''));
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'mensaje de laboratorio' }] } }] }), { status: 200 });
-  };
-  try {
-    await withMerchant(prisma, { name: 'QA SCRUM-1582 IA', email: `qa-1582-ia-${Date.now()}@test.local` }, async (merchant) => {
-      const e = await negocioDe(prisma, merchant);
-      const { port, cerrar } = await montar(app);
-      try {
-        const ana = await sesionDe(prisma, merchant.id, e.ana.id);
-        const jefa = await sesionDe(prisma, merchant.id, e.jefa.id);
-        const mensaje = (token, quoteId) => pedir(port, token, 'POST', '/admin/ai/quote-message', { quoteId });
-
-        // CONTROL: el transporte doblado SÍ ve lo que viaja cuando el presupuesto es suyo.
-        const suyo = await mensaje(ana, e.pAna.id);
-        assert.equal(suyo.status, 200, `🔴 la Técnica ya no redacta el mensaje de su presupuesto (${JSON.stringify(suyo.json)})`);
-        assert.equal(enviado.length, 1, 'CIEGO: el doble de la red no ha visto la llamada');
-        assert.match(enviado[0], /ConceptoReservado1582/, 'CIEGO: el concepto no viaja donde lo busco');
-
-        enviado.length = 0;
-        const ajeno = await mensaje(ana, e.pBlas.id);
-        assert.deepEqual(enviado, [], '🔴 el presupuesto del compañero ha viajado a la IA');
-        assert.deepEqual([ajeno.status, ajeno.json], [404, { error: 'quote_not_found' }]);
-        const noExiste = await mensaje(ana, 2147480000);
-        assert.deepEqual([noExiste.status, noExiste.json], [ajeno.status, ajeno.json], '🔴 ajeno e inexistente no contestan lo mismo');
-
-        assert.equal((await mensaje(jefa, e.pBlas.id)).status, 200, '🔴 la administradora ya no redacta el de cualquiera');
-        assert.equal(enviado.length, 1);
-      } finally {
-        await cerrar();
-      }
-    });
-  } finally {
-    config.GEMINI_API_KEY = antes.clave;
-    PUERTA_GEMINI.abierta = antes.puerta;
-    globalThis.fetch = antes.fetch;
-  }
-});
-
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 // SIN BASE · corre siempre.
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 
 const RUTA_ADJUNTOS = 'src/modules/quoteRequests/app/routes/attachments.routes.ts';
-const RUTA_IA = 'src/modules/ai/app/routes/ai.routes.ts';
 const arbol = (ruta) => ts.createSourceFile(ruta, fs.readFileSync(path.join(RAIZ, ruta), 'utf8'), ts.ScriptTarget.Latest, true);
 
 function buscar(nodo, casa) {
@@ -299,13 +242,4 @@ test('SCRUM-1582 · la pregunta usa las puertas de la casa, sin ejes propios', (
   const ejes = buscar(fn, (n) => ts.isPropertyAssignment(n)
     && ['teamMemberId', 'operarioId', 'assignedUserId', 'assignees', 'asignados'].includes(n.name.getText()));
   assert.deepEqual(ejes.map((n) => n.getText()), [], '🔴 escribe sus propios ejes de «suyo»: es el segundo criterio');
-});
-
-test('SCRUM-1582 · quote-message pregunta ANTES de leer el presupuesto', () => {
-  const h = manejador(arbol(RUTA_IA), 'post', '/quote-message');
-  const pregunta = llamadasA(h, 'puedeVerElPresupuesto');
-  const lee = llamadasA(h, 'prisma.quote.findFirst');
-  assert.equal(lee.length, 1, '🔴 CIEGO: quote-message ya no lee el presupuesto con findFirst');
-  assert.equal(pregunta.length, 1, '🔴 quote-message no pregunta si el presupuesto es suyo');
-  assert.ok(pregunta[0].getStart() < lee[0].getStart(), '🔴 lee el presupuesto antes de preguntar');
 });

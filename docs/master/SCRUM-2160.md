@@ -51,3 +51,35 @@ idéntico antes y después, en los dos anchos. Capturas en `docs/master/evidenci
   IVA de 338,43 y sí cuadra. No se toca: es la página de firma.
 - La vista previa junta el IVA en una fila y la firma lo separa por tipos. Suman lo mismo, salvo ese céntimo.
 - Los iconos que la firma pone delante de cada concepto no salen en la vista previa.
+
+---
+
+# APÉNDICE SCRUM-2160c · «Total presupuesto» se ve siempre en «Así lo verá el cliente»
+
+**Puesto:** S2 · **Rama:** `scrum-2160c-total-siempre-a-la-vista` · 24-dic-2026
+**Medido contra:** `origin/main` = `388dd0a093c306f25aab0d0c61f69f0e28960b99` · 2026-12-24T03:26:52Z
+A9: sin fallo que generalice — la caja tenía ese tope de alto desde antes de los apartados.
+Mutaciones: catálogo → `tests/scrum2160c-total-siempre-a-la-vista.test.mjs`
+
+**Skill UI:** cargada
+
+**Qué pasaba.** La caja mide como mucho 440 px y desliza por dentro. Con dos líneas en un móvil, o con un apartado
+desplegado, «Total presupuesto» quedaba por debajo del borde y nada lo decía.
+
+**Qué cambia**, solo en `styles.css` y con tokens que ya existían:
+
+- Los totales (base, IVA y total) se quedan pegados al fondo de la caja mientras las líneas pasan por debajo.
+- En la hoja «Ver documento» desliza solo la hoja. Antes deslizaban la hoja y la caja, una dentro de otra.
+
+**Medido en navegador**, con el panel real y un servidor de pega. Píxeles del total que quedan fuera al abrir:
+
+| Caso | 360 caja | 360 hoja | 390 caja | 390 hoja | 1280 caja |
+|---|---|---|---|---|---|
+| Dos líneas, antes | 23 | 9 | 0 | 0 | 0 |
+| Dos líneas, después | 0 | 0 | 0 | 0 | 0 |
+| Apartado desplegado, antes | 39 | 63 | 39 | 19 | 39 |
+| Apartado desplegado, después | 0 | 0 | 0 | 0 | 0 |
+
+Al final del todo, los totales no tapan la última línea en ningún caso. Capturas: `evidencias/SCRUM-2160/2160c-*`.
+
+**Coste visual.** El bloque de totales gana una línea fina por arriba y la caja crece 28 px por dentro (de 469 a 497, medido), también cuando todo cabe.

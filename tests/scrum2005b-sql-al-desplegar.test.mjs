@@ -17,8 +17,31 @@ import { fileURLToPath } from 'node:url';
 import { formaFina } from '../scripts/_filtro-sql-aditivo.mjs';
 import { temporal } from './_temporal.mjs';
 import {
-  CLAVE_CERROJO, DIR_DESPLIEGUE, PRIMERO, TABLA_REGISTRO, aplicarEnTransaccion, huella, interruptorEncendido, leerFicheros,
+  CLAVE_CERROJO, DIR_DESPLIEGUE, PRIMERO, TABLA_REGISTRO, aplicarEnTransaccion, dentroDeRailway, huella, interruptorEncendido, leerFicheros,
 } from '../scripts/_sql-despliegue.mjs';
+
+/** Lo que este fichero tiene que tumbar (SCRUM-1387), desde SCRUM-2082. */
+export const MUTACIONES_QUE_ME_TUMBAN = [
+  {
+    fichero: 'scripts/_sql-despliegue.mjs',
+    de: "  if (plataforma !== 'linux') return false;\n",
+    a: '',
+    cae: 'SCRUM-2082 · 🔴 `railway run` en un PC que no es Linux: sale 2 y no conecta',
+  },
+  {
+    // El guion tiene que USAR la función: con la condición de antes, vuelve a creerse dentro.
+    fichero: 'scripts/aplicar-sql-despliegue.mjs',
+    de: '  if (!dentroDeRailway(process.env)) {',
+    a: '  if (!process.env.RAILWAY_PROJECT_ID && !process.env.RAILWAY_ENVIRONMENT_ID) {',
+    cae: 'SCRUM-2082 · 🔴 `railway run` en un PC que no es Linux: sale 2 y no conecta',
+  },
+  {
+    fichero: 'scripts/_sql-despliegue.mjs',
+    de: '  return Boolean(env?.RAILWAY_PROJECT_ID || env?.RAILWAY_ENVIRONMENT_ID);',
+    a: '  return false;',
+    cae: 'SCRUM-2082 · control: el Pre-deploy (Linux) sigue pasando, aunque no lleve RAILWAY_REPLICA_ID',
+  },
+];
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = path.join(RAIZ, 'scripts', 'aplicar-sql-despliegue.mjs');
@@ -236,4 +259,46 @@ test('SCRUM-2005b · --dir y --base distinta de staging no existen en Railway', 
   const r2 = lanzar(['--base', 'produccion'], { SQL_AL_DESPLEGAR: 'on' });
   assert.equal(r2.status, 2);
   assert.doesNotMatch(r1.stderr + r2.stderr, /u:p@/, 'ninguna URL con llave sale por pantalla');
+});
+
+// ── SCRUM-2082 · `railway run` no es el contenedor ─────────────────────────────────────────
+// Los 7 nombres que `railway run` inyecta en el PC (medida B, SCRUM-2077 c.23718), con valores inventados.
+const RAILWAY_RUN = Object.fromEntries([
+  'RAILWAY_PROJECT_NAME', 'RAILWAY_ENVIRONMENT_NAME', 'RAILWAY_ENVIRONMENT', 'RAILWAY_ENVIRONMENT_ID',
+  'RAILWAY_SERVICE_ID', 'RAILWAY_PROJECT_ID', 'RAILWAY_SERVICE_NAME',
+].map((n, i) => [n, `inventado-${i}`]));
+const INALCANZABLE = 'postgresql://nadie:nada@127.0.0.1:1/no_existe_test';
+
+/** El guion entero, creyéndose en `plataforma`: así da lo mismo en Windows y en el Linux del CI. */
+function lanzarEn(plataforma) {
+  const finge = `data:text/javascript,Object.defineProperty(process,'platform',{value:'${plataforma}'})`;
+  const limpio = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^DATABASE_URL|^RAILWAY_|^YAQU_ENV_FILE$|^SQL_AL_DESPLEGAR$/.test(k)));
+  return spawnSync(process.execPath, ['--import', finge, SCRIPT], {
+    cwd: RAIZ, encoding: 'utf8', env: { ...limpio, ...RAILWAY_RUN, SQL_AL_DESPLEGAR: 'on', DATABASE_URL: INALCANZABLE },
+  });
+}
+
+test('SCRUM-2082 · 🔴 `railway run` en un PC que no es Linux: sale 2 y no conecta', () => {
+  // CONTROL (SCRUM-237): lo que no debe salir por pantalla SÍ está en la URL que recibe el guion.
+  assert.match(INALCANZABLE, /nadie:nada/);
+  for (const plataforma of ['win32', 'darwin']) {
+    const r = lanzarEn(plataforma);
+    assert.equal(r.status, 2, `${plataforma}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, /fuera de Railway/);
+    assert.doesNotMatch(r.stdout, /DESTINO/, 'no llega a elegir destino, así que no conecta');
+    assert.doesNotMatch(r.stdout + r.stderr, /nadie:nada/);
+    assert.equal(dentroDeRailway(RAILWAY_RUN, plataforma), false, plataforma);
+  }
+});
+
+test('SCRUM-2082 · control: el Pre-deploy (Linux) sigue pasando, aunque no lleve RAILWAY_REPLICA_ID', () => {
+  // CONTROL (SCRUM-237): lo que no debe salir por pantalla SÍ está en la URL que recibe el guion.
+  assert.match(INALCANZABLE, /nadie:nada/);
+  // Nadie ha medido si el Pre-deploy lleva la réplica. Exigirla sin saberlo pararía TODOS los despliegues.
+  assert.equal(dentroDeRailway(RAILWAY_RUN, 'linux'), true);
+  assert.equal(dentroDeRailway({}, 'linux'), false, 'Linux a secas no es Railway');
+  const r = lanzarEn('linux');
+  assert.match(r.stdout, /DESTINO/, `${r.stdout}${r.stderr}`);
+  assert.doesNotMatch(r.stderr, /fuera de Railway/);
+  assert.doesNotMatch(r.stdout + r.stderr, /nadie:nada/);
 });

@@ -114,6 +114,7 @@ export const RETIRADAS_A_PROPOSITO = [
   // Excepción de carril de S0 en `dos-equipos.md` §3.4. Las cifras de la fila son las que midió este guard, no
   // las de la excepción: main ganó `public/consultoria/particulas.js` después de escribirla.
   { guard: 'ficheros-js-de-public', motivo: 'SCRUM-1955: se retira `csvImport.js`, el modal viejo del importador, sin quien lo abra desde la parte 1 (113 → 112)', fecha: '2026-12-11', antes: 113, ahora: 112 },
+  { guard: 'scrum1582-el-tecnico-y-el-adjunto-ajeno.test.mjs', motivo: 'SCRUM-1182: se retira POST /admin/ai/quote-message y con ella el caso que la vigilaba (3 → 2)', fecha: '2026-12-24', antes: 3, ahora: 2 },
 ];
 
 // ══════════════════════════════════════════════════════════════════════════════════════════

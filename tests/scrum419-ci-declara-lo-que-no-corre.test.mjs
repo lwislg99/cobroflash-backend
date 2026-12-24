@@ -430,11 +430,12 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // lo que vigilan es la CUENTA de documentos con el recorte de las dos puertas, y eso lo contesta
   // Postgres. Los dos casos AST corren siempre.
   'scrum1390e-el-portal-solo-lo-suyo.test.mjs': 4,
-  // SCRUM-1582: los TRES que piden un adjunto o un mensaje de la IA por la RUTA, con sesiones de verdad:
+  // SCRUM-1182 (24-dic-2026, permiso de Luis): eran 3; el del mensaje de la IA se retira con su ruta. Quedan 2.
+  // SCRUM-1582: los que piden un adjunto o un mensaje de la IA por la RUTA, con sesiones de verdad:
   // el Tecnico no abre lo de un companero ni manda su presupuesto a la IA, lo suyo si, y la administradora
   // y la duena sin cambios. Necesitan banco porque de quien es el presupuesto lo contesta la consulta de
   // la puerta, y eso es Postgres. Los tres casos AST corren siempre.
-  'scrum1582-el-tecnico-y-el-adjunto-ajeno.test.mjs': 3,
+  'scrum1582-el-tecnico-y-el-adjunto-ajeno.test.mjs': 2,
   // SCRUM-2086b: el aviso de lo ya facturado, por la RUTA y con la factura de varios trabajos sembrada en las tablas.
   // Necesitan banco porque lo que vigilan es que las consultas encuentran los albaranes de la misma factura y que un
   // Decimal que ha pasado por la base se reparte al centimo. La logica, con la base doblada, va en scrum2086.

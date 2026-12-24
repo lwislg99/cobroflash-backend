@@ -64,3 +64,29 @@ mientras pregunta no pida nada y que al confirmar salga un solo cobro. Quitando 
 | Solo pantalla, sin tocar el camino de emisión | el diff: en `src/` solo cambia la lectura de `cobros.service.ts` |
 | Sí del fundador antes de subir | «sube el 2169», 2026-12-23T19:38:16.874Z, transcripción `ed676fd1-feb4-4658-bda2-01f4bf9fb3fc.jsonl`, uuid `659ca424-ae29-4240-914d-b0dec8596a2e`; la cita, en el PR |
 | Visto en yaqu.app | NO HECHO → QA de S3 tras el despliegue |
+
+---
+
+## SCRUM-2169c · La pregunta del albarán enseña también el número (S4, 24-dic-2026)
+
+**Medido contra:** `origin/main` = `b54b2bb58b5876bff12a54cbf1e0773157fc724f` · 2026-12-24T02:57:34Z
+**Skill UI:** cargada
+
+La pregunta prometía «{nombre} · {móvil}» y en yaqu.app salía solo el nombre (c.24600): `GET /admin/albaranes/:id` no
+manda el número. El test de 2169 no lo vio porque escribía el móvil a mano en la respuesta; ahora la imita bien.
+
+**El camino que NO se tomó.** El primer commit de la rama (`2582c36de`) añadía el número a esa ruta. Lo prohíbe
+`scrum1302f` («basta con decir si hay canal»), y el orquestador no aprobó cambiar esa prueba. El segundo commit lo quita.
+
+**El que sí.** Al pulsar «Enviar para firmar» o «Enviar por WhatsApp», la ficha del albarán pide
+`GET /admin/customers/:id` y la pregunta enseña el número que elige `numeroDeWhatsApp`, la función que ya usaba. Mientras
+llega, sale «Procesando…», el aviso que esa ficha ya tenía, y el botón queda apagado. Si la petición falla, tarda más que el
+plazo de red de la casa (10 s, `PLAZO_RED_MS`) o da 404, la pregunta sale como antes, solo con el nombre. Nada se envía sin pulsar «Enviar».
+
+**Quién lo ve:** quien ya podía. Esa ruta está declarada para el técnico y no recorta el teléfono. En `src/` no cambia nada.
+
+**Límite que ya existía.** `numeroDeWhatsApp` no valida: si el móvil guardado no es un teléfono, el servidor escribe al fijo
+y la pregunta enseña lo que hay en «Móvil». Vale para todas las preguntas que la usan, no solo para esta.
+
+Mutaciones: catálogo → `tests/scrum2169c-la-pregunta-del-albaran-ensena-el-movil.test.mjs`
+A9: comprobación → `tests/scrum2169c-la-pregunta-del-albaran-ensena-el-movil.test.mjs`

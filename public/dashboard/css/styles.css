@@ -2448,6 +2448,10 @@ table + .firma-albaran-grupo { margin-top: 12px; }
 .preview-apartado-desc { margin-top: 2px; font-weight: 400; color: var(--neutral-500); }
 .preview-apartado-sublinea > .preview-apartado-importe { min-width: 72px; text-align: right; }
 .preview-apartado-importe { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* SCRUM-2160c · los totales se quedan pegados al fondo de la caja, que tiene tope de alto: sin esto, con dos
+   líneas en un teléfono o con un apartado desplegado, «Total presupuesto» quedaba fuera y nada lo decía.
+   El fondo es el de la caja, para que las líneas pasen por debajo sin transparentarse. */
+.preview-totals-block { position: sticky; bottom: -16px; margin-top: 8px; padding: 8px 0; border-top: 1px solid var(--neutral-200); background: var(--neutral-50); }
 .preview-total-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
 .preview-total-row-main strong { font-size: 15px; }
 .preview-footer { margin-top: 12px; font-size: 11px; color: var(--neutral-400); }
@@ -2473,6 +2477,8 @@ table + .firma-albaran-grupo { margin-top: 12px; }
    ya los convierte en hoja inferior por debajo de 640 px—; lo único propio es que el papel pueda
    desplazarse sin arrastrar la hoja entera. */
 .quote-documento-modal .modal-body { max-height: 70vh; overflow-y: auto; }
+/* SCRUM-2160c · en la hoja desliza SOLO la hoja: con las dos cajas, el total quedaba fuera de una u otra. */
+.quote-documento-modal .quote-preview { max-height: none; overflow: visible; }
 
 /* El resalte. `--brand-tint` es el token de «fondos de realce suaves» que ya existe: ni un color
    nuevo. No codifica ningún estado —sólo dice «esto se acaba de mover»—, así que el color no es
