@@ -8493,3 +8493,132 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 .inf-rechazos { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--neutral-500); text-transform: uppercase; }
 .inf-rechazo-veces { font-weight: 600; }
 .inf-sin-servicios { color: var(--neutral-400); font-size: 13px; }
+
+/* SCRUM-1637n · «Descargar datos»: lo que `exportView.js` llevaba en `style="…"`, con los mismos valores. */
+.descargas { max-width: 860px; }
+.descargas > .desc-tarjeta-arriba { margin-bottom: 16px; }
+.descargas > .desc-tarjeta-abajo { margin-top: 16px; }
+.desc-titulo { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--ink); }
+.desc-titulo.desc-titulo--menor { font-size: 16px; }
+.desc-texto { margin: 0; font-size: 13px; color: var(--muted); }
+.desc-texto.desc-texto--con-boton { margin-bottom: 12px; }
+.desc-rotulo { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.desc-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.desc-datos .export-ds { margin-top: 3px; flex: none; }
+.desc-dato { font-weight: 600; }
+.desc-dato-nota { color: var(--neutral-400); font-size: 12px; }
+.desc-ayuda { margin: 12px 0 0; font-size: 12px; color: var(--neutral-400); }
+.desc-info { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.desc-periodo { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.desc-periodo .desc-etiqueta { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.desc-periodo .input { width: auto; }
+/* fin SCRUM-1637n · descargas */
+
+/* SCRUM-1637n · Productos: lo que `productsView.js` llevaba en `style="…"`, con los mismos valores. */
+.modal-overlay .modal.prod-modal { max-width: 560px; }
+.prod-modal > .modal-body { gap: 12px; }
+.prod-botones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.table th.prod-col-id { width: 60px; }
+.table th.prod-col-nombre { min-width: 220px; }
+.table th.prod-col-proveedor { width: 160px; }
+.table th.prod-col-importe { width: 140px; text-align: right; }
+.table th.prod-col-iva { width: 90px; }
+.table th.prod-col-activo { width: 110px; }
+.table th.prod-col-acciones { width: 210px; }
+.table td.prod-importe { text-align: right; }
+.prod-nombre { font-weight: 600; }
+.prod-descripcion { font-size: 12px; color: var(--muted); }
+.prod-vacio-botones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.prod-vacio-nota { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.prod-oficio-etiqueta { font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px; }
+#products-trade-select { width: 100%; padding: 11px 13px; border: 1px solid var(--line, #cdd2cb); border-radius: 9px; font-size: 14px; background: #fff; }
+.prod-oficio-nota { font-size: 12px; color: var(--muted); margin: 10px 0 12px; line-height: 1.45; }
+#products-trade-ok { width: 100%; }
+/* fin SCRUM-1637n · productos */
+
+/* SCRUM-1637o · Solicitudes: lo que `quoteRequestsView.js` llevaba en `style="…"`, con los mismos valores. */
+.sol-titulo { margin: 0 0 4px; font-size: 17px; font-weight: 700; color: var(--neutral-900); }
+.sol-subtitulo { margin: 0; font-size: 13px; color: var(--neutral-400); }
+.sol-error { color: var(--red-600); font-size: 13px; }
+.customers-card.empty-state.sol-vacio { padding: 40px; }
+.sol-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.sol-cliente { font-weight: 700; font-size: 15px; color: var(--neutral-900); }
+.sol-contacto { font-size: 12px; color: var(--neutral-400); margin-top: 2px; }
+.sol-estado { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sol-fecha { font-size: 12px; color: var(--neutral-400); }
+.sol-texto { background: var(--neutral-50); border-radius: 8px; padding: 12px; font-size: 13.5px; color: var(--neutral-700); border: 1px solid var(--neutral-100); white-space: pre-wrap; word-break: break-word; margin-bottom: 12px; }
+.sol-fotos { margin-bottom: 12px; }
+.sol-fotos-rotulo { font-size: 11.5px; color: var(--neutral-400); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+.sol-fotos-tira { display: flex; gap: 8px; flex-wrap: wrap; }
+.sol-foto { display: block; width: 74px; height: 74px; border-radius: 8px; overflow: hidden; border: 1px solid var(--neutral-200); background: var(--neutral-50); }
+.sol-foto > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.solicitud-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+/* fin SCRUM-1637o · solicitudes */
+
+/* SCRUM-1637o · Buscador de arriba: lo que `globalSearch.js` llevaba en `style="…"`, con los mismos valores. */
+.gs-marca { background: #fef9c3; border-radius: 2px; padding: 0 1px; }
+.gs-vacio { padding: 20px; text-align: center; color: var(--neutral-400); font-size: 13.5px; }
+.gs-seccion { padding: 8px 12px 4px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--neutral-400); }
+.gs-item { padding: 9px 14px; cursor: pointer; transition: background .08s; border-radius: 4px; margin: 0 4px; }
+.gs-documento { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gs-principal { font-size: 13.5px; font-weight: 600; color: var(--neutral-900); }
+.gs-secundario { font-size: 12.5px; color: var(--neutral-500); margin-left: 6px; }
+.gs-derecha { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.gs-dinero { font-size: 12.5px; font-weight: 600; }
+.gs-cliente { display: flex; align-items: center; gap: 10px; }
+.gs-iniciales { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--green-500), #22d3ee); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10px; color: var(--green-900); flex-shrink: 0; }
+.gs-contacto { font-size: 12px; color: var(--neutral-400); }
+.gs-ayuda { padding: 8px 14px; border-top: 1px solid var(--neutral-100); font-size: 11.5px; color: var(--neutral-400); text-align: center; }
+/* fin SCRUM-1637o · buscador */
+
+/* SCRUM-1637p · Plantillas de presupuesto: lo que `templatesView.js` llevaba en `style="…"`, con los mismos valores. */
+.plant-titulo { margin: 0 0 4px; font-size: 17px; font-weight: 700; color: var(--neutral-900); }
+.plant-subtitulo { margin: 0; font-size: 13px; color: var(--neutral-400); }
+.table th.plant-col-acciones { width: 160px; }
+.table td.plant-error { text-align: center; color: var(--neutral-400); padding: 32px; }
+.plant-conceptos { font-size: 11.5px; color: var(--neutral-400); margin-top: 2px; font-weight: 400; }
+.table td.plant-moneda { color: var(--neutral-500); }
+.table td.plant-fecha { color: var(--neutral-400); font-size: 12.5px; }
+.modal-overlay .modal.plant-modal { max-width: 380px; }
+.plant-guardar { width: 100%; margin-top: 4px; }
+/* fin SCRUM-1637p · templatesView */
+
+/* SCRUM-1637p · Presupuesto: tramos, buscador de conceptos y las hojas de plantillas: lo que `quotesView.js` llevaba en `style="…"`, con los mismos valores. */
+.pq-tramos-titulo { font-size: 13px; font-weight: 700; color: var(--ink); }
+.pq-buscador-nota { padding: 10px; font-size: 13px; color: #6b756f; }
+.modal-overlay .modal.pq-modal-usar { max-width: 480px; }
+.modal-overlay .modal.pq-modal-guardar { max-width: 400px; }
+.pq-entradilla { font-size: 13px; color: var(--neutral-500); margin: 0 0 12px; }
+.pq-plantillas { display: flex; flex-direction: column; gap: 8px; }
+.pq-plantilla-nombre { color: var(--neutral-900); }
+.pq-plantilla-detalle { display: block; font-size: 12px; color: var(--neutral-400); margin-top: 2px; }
+.pq-plantilla-usar { font-size: 12px; color: var(--green-600); font-weight: 600; }
+.pq-cuenta { font-size: 12px; color: var(--neutral-400); margin: 4px 0 0; }
+.pq-guardar { width: 100%; margin-top: 4px; }
+/* fin SCRUM-1637p · quotesView */
+
+/* SCRUM-1637p · «Sugerir líneas con IA»: lo que `aiQuoteAssistant.js` llevaba en `style="…"`, con los mismos valores. */
+.modal-overlay .modal.ia-modal { max-width: 500px; }
+.ia-entradilla { font-size: 13px; color: var(--neutral-500); margin: 0 0 12px; }
+.field textarea.ia-descripcion { width: 100%; resize: vertical; font-size: 14px; padding: 8px 10px; border: 1px solid var(--neutral-200); border-radius: 8px; font-family: inherit; }
+.ia-generar { width: 100%; margin-top: 8px; }
+.ia-resultados { margin-top: 16px; }
+.ia-sugerencias { font-size: 13px; font-weight: 600; color: var(--neutral-700); margin: 0 0 8px; }
+.ia-casilla { margin-top: 2px; flex-shrink: 0; }
+.ia-concepto { font-weight: 600; color: var(--neutral-900); }
+.ia-detalle { color: var(--neutral-500); }
+.ia-supuesto { color: var(--warn,#b45309); font-weight: 600; margin-top: 2px; }
+/* fin SCRUM-1637p · aiQuoteAssistant */
+
+/* SCRUM-1637p · Revisiones del presupuesto: lo que `quoteRevisiones.js` llevaba en `style="…"`, con los mismos valores. */
+.revi-fila { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.revi-numero { flex: 1; font-weight: 400; }
+.revi-numero--abierta { font-weight: 700; }
+.revi-vigente { font-size: 12px; color: var(--ok); }
+.revi-firmada { font-size: 12px; color: var(--muted); }
+.revi-ver { font-size: 13px; }
+.revi-nota { font-size: 13px; color: var(--muted); }
+.revi-titulo { margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+.revi-lista { list-style: none; margin: 0; padding: 0; }
+.revi-crear { margin-top: 8px; font-size: 13px; }
+/* fin SCRUM-1637p · quoteRevisiones */
