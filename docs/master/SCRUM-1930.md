@@ -38,9 +38,11 @@ Sin esquema, sin dependencias, sin textos visibles, sin tocar el camino de emisi
 - **Mutaciones:** 19 de 19 caen. Las de las vecinas del cerebro siguen cayendo: 1924 9/9, 1925 7/7, 1950 8/8, 1951 4/4, 1987 3/3. La primera pasada dio «0 de 0 caen» con salida 0: el censo solo lee literales y los nombres iban en variables. Corregido.
 - `scrum1325b` cayó en la primera versión por cuatro expresiones regulares sin declarar en `ollamaLocal.ts`. No se tocó su catálogo: se reescribieron como comparaciones de texto, que aquí son más claras.
 
-## Rojo en el CI (#4039): scrum1185 ①, sin resolver
+## Rojo en el CI (#4039): scrum1185 ①
 
 El guard vio dos piezas. No la corrí antes de entregar: `pre-push` no la incluye.
 
-- `export · …::adaptadorOllamaLocal`: `elegir` lo cargaba con `require()` y el censo no sigue eso. Ahora es un import normal, y el guard ya no la marca. Se retira la prueba de la carga perezosa: quedan 11. **Efecto:** `scrum1987` ② y ③ caen, porque su banco copia `cerebro.js` a un temporal sin `ollamaLocal.js`.
+- `export · …::adaptadorOllamaLocal`: `elegir` lo cargaba con `require()` y el censo no sigue eso. Ahora es un import normal, y el guard ya no la marca. Se retira la prueba de la carga perezosa: quedan 11. **Efecto:** `scrum1987` ② y ③ cayeron, porque su banco copia `cerebro.js` a un temporal sin `ollamaLocal.js`. Se añade UNA línea a su `copiaDelCerebro`, que enseña a la copia el fichero nuevo; no cambia ninguna afirmación de la prueba (visto bueno del orquestador).
 - `ciega-llamada-opaca`: las dos rutas van ya literales en su `fetch`, y el guard la SIGUE marcando (`::responder`). La sonda solo reconoce rutas cuyo primer tramo es de un router de YaQu, y `/api` no lo es: no puede leer una llamada a un servidor ajeno. Las de Gemini y WhatsApp están declaradas por lo mismo.
+
+**Pendiente de permiso:** declarar esa pieza en `scripts/_sin-consumir-declarados.json` necesita la frase escrita del fundador. La entrada está preparada fuera del repo y NO aplicada; hasta entonces `scrum1185` ① sigue en rojo.
