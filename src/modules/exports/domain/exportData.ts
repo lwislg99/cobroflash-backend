@@ -309,6 +309,8 @@ export async function buildTrabajos(merchantId: number, rango: Rango, status = '
     rows: jobs.map((j) => {
       const aceptado = j.totalAceptado != null ? Number(j.totalAceptado) : 0;
       const cobrado = Number(j.totalCobrado ?? 0);
+      const estado = estadoCobroFor(cobrado, aceptado); // mismo semáforo que la app
+      const falta = Math.round((aceptado - cobrado) * 100) / 100;
       return csvRow([
         j.id,
         j.titulo ?? '',
@@ -319,8 +321,9 @@ export async function buildTrabajos(merchantId: number, rango: Rango, status = '
         j.scheduledAt ? dia(j.scheduledAt) : '',
         csvNum(aceptado),
         csvNum(cobrado),
-        csvNum(Math.round((aceptado - cobrado) * 100) / 100),
-        estadoCobroFor(cobrado, aceptado),   // mismo semáforo que la app
+        // SCRUM-1451e · «Pagado» por el margen de 1451d: esos céntimos no se deben. Lo cobrado de MÁS sigue en negativo.
+        csvNum(estado === 'Pagado' ? Math.min(falta, 0) : falta),
+        estado,
         dia(j.createdAt),
       ]);
     }),
