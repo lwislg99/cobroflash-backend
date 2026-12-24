@@ -22,7 +22,7 @@ Sin esquema, sin dependencias, sin textos visibles, sin tocar el camino de emisi
   - Node manda los `fetch` por un proxy (`NODE_USE_ENV_PROXY`, `--use-env-proxy`);
   - el modelo se llama `…cloud`. Y un alias con nombre local lo delata `/api/show` (`remote_host`, `remote_model`), que se pregunta ANTES de mandar un solo dato.
 - **La petición** es `POST /api/chat` según https://docs.ollama.com/api/chat (`stream: false`, `format` = el esquema, `num_predict` = el tope de tokens), con los valores de las cintas del banco (temperatura 0, semilla 42, contexto 4096). Una redirección no se sigue. No escribe logs.
-- **La puerta, el plazo y el umbral son los de siempre.** `cerebro.ts`: `elegir` y `ConfigCerebro` conocen `ollama-local`, y `completar` le pasa al adaptador la petición entera (necesita el esquema y el tope de tokens). El fichero nuevo se carga solo si se pide.
+- **La puerta, el plazo y el umbral son los de siempre.** `cerebro.ts`: `elegir` y `ConfigCerebro` conocen `ollama-local`, y `completar` le pasa al adaptador la petición entera (necesita el esquema y el tope de tokens).
 - **`delComercio.ts` lee `CEREBRO_ADAPTADOR` y `CEREBRO_TAREAS`** (decisión D3, c.24740). Sin `CEREBRO_ADAPTADOR=ollama-local`, «ninguno», como antes. La dirección (`http://127.0.0.1:11434`) y el modelo (`qwen2.5:7b-instruct`) van fijos: la decisión solo nombra dos variables.
 
 ## Límites
@@ -34,6 +34,13 @@ Sin esquema, sin dependencias, sin textos visibles, sin tocar el camino de emisi
 
 ## Medido
 
-- **Rojo primero:** 12 de 12 en rojo con el `cerebro.ts` y el `delComercio.ts` de `origin/main` (los casos de rechazo caen por su control positivo: el adaptador no existía). **Verde:** 12 de 12.
+- **Rojo primero:** en la primera entrega, 12 de 12 en rojo con el `cerebro.ts` y el `delComercio.ts` de `origin/main` (los casos de rechazo caen por su control positivo: el adaptador no existía). **Verde:** 12 de 12.
 - **Mutaciones:** 19 de 19 caen. Las de las vecinas del cerebro siguen cayendo: 1924 9/9, 1925 7/7, 1950 8/8, 1951 4/4, 1987 3/3. La primera pasada dio «0 de 0 caen» con salida 0: el censo solo lee literales y los nombres iban en variables. Corregido.
 - `scrum1325b` cayó en la primera versión por cuatro expresiones regulares sin declarar en `ollamaLocal.ts`. No se tocó su catálogo: se reescribieron como comparaciones de texto, que aquí son más claras.
+
+## Rojo en el CI (#4039): scrum1185 ①, sin resolver
+
+El guard vio dos piezas. No la corrí antes de entregar: `pre-push` no la incluye.
+
+- `export · …::adaptadorOllamaLocal`: `elegir` lo cargaba con `require()` y el censo no sigue eso. Ahora es un import normal, y el guard ya no la marca. Se retira la prueba de la carga perezosa: quedan 11. **Efecto:** `scrum1987` ② y ③ caen, porque su banco copia `cerebro.js` a un temporal sin `ollamaLocal.js`.
+- `ciega-llamada-opaca`: las dos rutas van ya literales en su `fetch`, y el guard la SIGUE marcando (`::responder`). La sonda solo reconoce rutas cuyo primer tramo es de un router de YaQu, y `/api` no lo es: no puede leer una llamada a un servidor ajeno. Las de Gemini y WhatsApp están declaradas por lo mismo.

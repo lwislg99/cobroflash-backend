@@ -28,6 +28,7 @@
 
 import { createHash } from 'node:crypto';
 import { PROMPTS } from './prompts';
+import { adaptadorOllamaLocal } from './ollamaLocal';
 import { MEDIDAS } from './medidas.generado';
 
 /**
@@ -476,8 +477,6 @@ function elegir(config: unknown): Adaptador {
     }
   }
   if (adaptador === 'ollama-local') {
-    // Se carga AQUÍ y no arriba: donde nadie lo pide (producción), el código que habla por red ni se lee.
-    const { adaptadorOllamaLocal } = require('./ollamaLocal') as typeof import('./ollamaLocal');
     const local = adaptadorOllamaLocal({ direccion: propia(config, 'direccion'), modelo: propia(config, 'modelo'), tareas: propia(config, 'tareas') });
     if (local) return local;
   }

@@ -82,7 +82,7 @@ export function adaptadorOllamaLocal(config: { direccion: unknown; modelo: unkno
   const ofrece = (tarea: TareaId): boolean => tareas.has(tarea) && PROMPTS[tarea] !== undefined && HUECOS[tarea] !== undefined;
 
   // `redirect: 'error'`: un 307 reenviaría el cuerpo, con sus datos, a donde diga la respuesta.
-  const pedir = (ruta: string, cuerpo: object, senal: AbortSignal): Promise<Response> => fetch(origen + ruta, {
+  const envio = (cuerpo: object, senal: AbortSignal): RequestInit => ({
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo), redirect: 'error', signal: senal,
   });
 
@@ -107,15 +107,15 @@ export function adaptadorOllamaLocal(config: { direccion: unknown; modelo: unkno
       try {
         // Antes de mandar un solo dato: un modelo con nombre local puede ser un alias de la nube, y
         // /api/show lo dice (`remote_host`, `remote_model`: ShowResponse, api/types.go de Ollama).
-        const ficha = await pedir('/api/show', { model: modelo }, senal);
+        const ficha = await fetch(`${origen}/api/show`, envio({ model: modelo }, senal));
         if (!ficha.ok) return no('no_disponible');
         const f: unknown = await ficha.json();
         if (!f || typeof f !== 'object' || 'remote_host' in f || 'remote_model' in f) return no('no_disponible');
-        r = await pedir('/api/chat', {
+        r = await fetch(`${origen}/api/chat`, envio({
           model: modelo, messages, format, stream: false, keep_alive: '10m',
           // Los mismos valores con los que se grabaron las cintas del banco.
           options: { temperature: 0, seed: 42, num_ctx: 4096, num_predict: tope },
-        }, senal);
+        }, senal));
       } catch {
         return no('no_disponible'); // Ollama apagado, una redirección, o el plazo (que ya contestó la puerta).
       }
