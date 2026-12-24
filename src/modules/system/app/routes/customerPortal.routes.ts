@@ -22,6 +22,9 @@ import { etiquetaGuionDePago } from '../../../billing/app/routes/pagoNavegador';
 
 const router = Router();
 
+/** SCRUM-2193 · un borrador, o uno que espera el visto bueno del jefe, no ha llegado al cliente: ni líneas ni precio. */
+const PRESUPUESTOS_SIN_ENVIAR = ['draft', 'pending_approval'];
+
 // ── helpers ───────────────────────────────────────────────────────────────
 
 const STATUS_LABELS: Record<string, string> = {
@@ -167,8 +170,9 @@ router.get('/:token', async (req, res) => {
   }
 
   const [quotes, invoices, proximoJob] = await Promise.all([
+    // SCRUM-2193 · lo que el profesional aún no ha enviado no se enseña aquí. Un enlace ya copiado sigue abriendo su presupuesto.
     prisma.quote.findMany({
-      where: { customerId: customer.id },
+      where: { customerId: customer.id, status: { notIn: PRESUPUESTOS_SIN_ENVIAR } },
       orderBy: { createdAt: 'desc' },
       take: 20,
     }),
