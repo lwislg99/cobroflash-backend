@@ -3133,6 +3133,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
   // SCRUM-31 (F5): cada factura es una fila .job-doc-row de la lista fusionada (no una sección aparte).
   invoices.forEach((inv) => {
       const paid = String(inv.status).toLowerCase() === 'paid';
+      const anulada = String(inv.status).toLowerCase() === 'annulled';
       const estadoFactura = window.invoiceStatusMeta(String(inv.status || '').toLowerCase());
       const item = document.createElement('div');
       item.className = 'job-doc-row';
@@ -3180,7 +3181,9 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
         banda.textContent = avisoEnvio.texto;
         acts.before(banda);
       }
-      if (!paid) {
+      // SCRUM-2190: una anulada no se cobra, no se recuerda y no se reenvía, como en la ficha de factura
+      // (`invoiceActionsRegistry.js`, columna `annulled`).
+      if (!paid && !anulada) {
         // SCRUM-1804 (PARTE S de SCRUM-1316) · con alguna línea al 10 %, decir cómo se cobró es
         // OBLIGATORIO (SCRUM-1316 c.22438). Lo dice el SERVIDOR (`conIvaAlDiez`, de `llevaLineaAlDiez`)
         // y lo hace cumplir él (422); aquí se adelanta. Es el contrato de la ficha de factura
