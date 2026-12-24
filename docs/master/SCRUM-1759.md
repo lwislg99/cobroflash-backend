@@ -2,7 +2,7 @@
 
 **Medido contra:** `origin/main` = `d464de9b625375aba074036a49e3d20ccd88e5d9` · 2026-12-24T01:05:26Z (cabecera `Date:` de GitHub); la rama sale de `b92d000f1`
 
-A9: sin fallo que generalice
+A9: sin fallo que generalice — el defecto ya estaba descrito en SCRUM-804j; este es su otro camino, y lo caza la prueba nueva
 
 **Qué:** en `scripts/censo-regla-42.mjs`, la entrada `docs/master/SCRUM-N.md` ya no cuenta entre los artefactos que cita la propia entrada de N. Es el otro camino del defecto B de SCRUM-804j. La entrada de OTRO ticket sí sigue contando.
 

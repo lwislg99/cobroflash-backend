@@ -2,7 +2,7 @@
 
 **Medido contra:** `origin/main` = `d464de9b625375aba074036a49e3d20ccd88e5d9` · 2026-12-24T01:05:26Z (cabecera `Date:` de GitHub); la rama sale de `b92d000f1`
 
-A9: sin fallo que generalice
+A9: sin fallo que generalice — el censo ciego era anterior a este ticket, y la prueba nueva fija que la mitad docs/ puede acusar
 
 **Qué:** el censo de firmas (`tests/_censo-firmas-autorizacion.mjs`) daba procedencia a toda marca que viviera en docs/, porque la ruta de su propio fichero casaba con «docs/…». Del NOMBRE del fichero ahora sólo vale el ticket; el documento tiene que decirlo el texto.
 
