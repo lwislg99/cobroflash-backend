@@ -50,7 +50,7 @@ test('SCRUM-1762w · solicitudes ① · la lista no pone un solo estilo en líne
 });
 
 test('SCRUM-1762w · solicitudes ② · el contacto une lo que hay, sin separador suelto y sin meter marcado', () => {
-  const plantilla = JS.match(/<div class="sol-contacto">\$\{(.+?)\}<\/div>/)?.[1];
+  const plantilla = JS.match(/<div[^>]*class="sol-contacto"[^>]*>\$\{(.+?)\}<\/div>/)?.[1];
   assert.ok(plantilla, '🔴 CIEGO: no encuentro el renglón del contacto');
   const esc = JS.match(/function escReq\(str\) \{[\s\S]*?\n\}/)?.[0];
   assert.ok(esc, '🔴 CIEGO: no encuentro escReq');

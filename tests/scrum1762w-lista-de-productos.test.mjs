@@ -85,7 +85,7 @@ test('SCRUM-1762w · productos ③ · si la carga falla, fuera el esqueleto y el
 });
 
 test('SCRUM-1762w · productos ④ · el icono del vacío es el del menú y tiene dibujo', () => {
-  assert.ok(JS.includes('<div class="empty-state-icon con-icono con-icono--producto"></div>'), '🔴 un emoji hace de icono');
+  assert.match(JS, /<div[^>]*class="empty-state-icon con-icono con-icono--producto"[^>]*><\/div>/, '🔴 un emoji hace de icono');
   assert.ok(CSS.includes('.con-icono--producto {'), '🔴 un icono sin dibujo: se ve un cuadro negro');
 });
 

@@ -78,7 +78,7 @@ test('SCRUM-1762w · albaranes ④ · sin albaranes se ve el vacío y no la tabl
   const ver = (p) => [p.con('table-scroll')[0].hidden, p.con('empty-state')[0].hidden];
   assert.deepEqual(ver(await montar(() => datos([]))), [true, false], '🔴 con cero albaranes tiene que verse el vacío y no la tabla');
   assert.deepEqual(ver(await montar(() => datos(FILAS))), [false, true], '🔴 con albaranes tiene que verse la tabla y no el vacío');
-  assert.ok(JS.includes('<div class="empty-state-icon con-icono con-icono--albaran"></div>'), '🔴 un emoji hace de icono');
+  assert.match(JS, /<div[^>]*class="empty-state-icon con-icono con-icono--albaran"[^>]*><\/div>/, '🔴 un emoji hace de icono');
 });
 
 test('SCRUM-1762w · albaranes ⑤ · la hoja ordena la tabla por su propio ancho, y en tarjeta el trabajo tiene su renglón', () => {
