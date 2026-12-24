@@ -9,6 +9,7 @@
 // docs/master/evidencias/SCRUM-307/cruces-postgres.mjs (banco desechable).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -65,7 +66,7 @@ export const MUTACIONES_QUE_ME_TUMBAN = [
 
 const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-const trazo = (q) => `data:image/png;base64,${Buffer.from(`trazo de ${q}`).toString('base64')}`;
+const trazo = firmaDePrueba;
 
 // ═══ LA RUTA, SOBRE UNA BASE DOBLADA ═══════════════════════════════════════════════════════════
 const parteNuevo = () => ({

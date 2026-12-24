@@ -18,14 +18,15 @@
 // la misma foto antes de que ninguna escriba: eso dice qué hace el CÓDIGO en esa carrera, no con qué
 // frecuencia ocurre en producción.
 import { inyectarBase, moduloDeDist, MERCHANT, CLIENTE } from './_envio-doblado.mjs';
+import { firmaDePrueba } from './_imagenes-de-prueba.mjs';
 
 const RUTA = '../dist/modules/jobs/app/routes/albaranPublic.routes.js';
 const SERVICIO = '../dist/modules/jobs/domain/albaran.service.js';
 const ENVIO = '../dist/modules/jobs/domain/albaranWhatsApp.service.js';
 
 export const TOKEN_PARTE = 'c'.repeat(32);
-export const TRAZO_1 = 'data:image/png;base64,AAAAPRIMERTRAZO';
-export const TRAZO_2 = 'data:image/png;base64,BBBBSEGUNDOTRAZO';
+export const TRAZO_1 = firmaDePrueba('primer trazo');
+export const TRAZO_2 = firmaDePrueba('segundo trazo');
 export const CLIENTE_DEL_PARTE = 'Cliente 1302';
 
 const copia = (x) => JSON.parse(JSON.stringify(x));
