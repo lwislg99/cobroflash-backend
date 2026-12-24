@@ -1,0 +1,37 @@
+{
+ "ficheros": 124,
+ "noParsean": [],
+ "documentos": 255,
+ "hojasDelCenso": 593,
+ "objeto": {
+  "textos": 1416,
+  "conMarca": 486,
+  "sinMarcaConFirma": 359,
+  "sinMarcaNiFirma": 571,
+  "distintos": 514,
+  "ficheros": 41
+ },
+ "directo": {
+  "textos": 632,
+  "conMarca": 19,
+  "sinMarcaConFirma": 273,
+  "sinMarcaNiFirma": 340,
+  "distintos": 294,
+  "ficheros": 36
+ },
+ "distintosEnTotal": 796
+}
+PANEL (public/dashboard): 610 apariciones · 529 textos distintos
+CONTROL · Materiales: marca=true firma=true · Desplazamiento: marca=true firma=true · Herramientas: marca=true firma=false · Subcontrata: marca=true firma=false · Alquiler de local: marca=true firma=false · Otros: marca=true firma=false
+176 public/consultoria/qa-autonomo/qa.js
+123 public/consultoria/casos.js
+65 public/dashboard/js/jobDetailView.js
+60 public/dashboard/js/quotesView.js
+59 public/dashboard/js/quotesDetailView.js
+48 public/dashboard/js/invoiceDetailView.js
+45 public/dashboard/js/settingsView.js
+36 public/dashboard/js/reportsView.js
+28 public/dashboard/js/homeView.js
+19 public/dashboard/js/api.js
+19 public/dashboard/js/app.js
+17 public/dashboard/js/exportView.js

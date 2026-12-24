@@ -6,7 +6,7 @@
 //   · Los seis `id` son DATO. Se guardan en `Albaran.firmadoPorCalidad`, acaban en el paquete de
 //     evidencias que lee un tercero, y por eso quedaron fijados ANTES de la migración: cambiarlos
 //     después obliga a migrar filas de documentos ya firmados.
-//   · Las seis etiquetas son PANTALLA. **APROBADAS por el fundador el 6-ago-2026**, literales.
+//   · Las seis etiquetas son PANTALLA. **SCRUM-300 c.12494 las da por firmadas sin decir quién (SCRUM-1652)**, literales.
 //     Cambiar una etiqueta no obliga a migrar nada; cambiar un `id`, sí.
 //
 // ─────────────────────────────────────────────────────────────────────────────────────────
