@@ -276,7 +276,13 @@ async function ficha(lineas) {
   banco.ctx.apiRequest = async () => [];
   const r = await pintarVista(banco, 'renderInvoiceDetailView', 7);
   assert.equal(r.error, null, `🔴 la ficha revienta al abrirse: ${r.error && r.error.message}`);
-  const nodos = () => todos(r.contenedor);
+  // SCRUM-2154 ④ · el selector y el aviso viven en la hoja de cobro: se abre con el botón de la ficha.
+  const abre = todos(r.contenedor).find((n) => n.tagName === 'BUTTON' && (n.textContent || '').trim() === 'Marcar como cobrada');
+  assert.ok(abre, '🔴 CIEGO: no encuentro «Marcar como cobrada» en la ficha');
+  await abre.disparar('click');
+  const hoja = todos(banco.ctx.document.body).find((n) => n._id === 'hoja-cobro');
+  assert.ok(hoja, '🔴 «Marcar como cobrada» no abre la hoja de cobro');
+  const nodos = () => todos(hoja);
   const sel = nodos().find((n) => n.tagName === 'SELECT' && n._id === 'metodo-cobro-factura');
   const aviso = nodos().find((n) => n._id === 'metodo-cobro-factura-aviso');
   const boton = nodos().find((n) => n.tagName === 'BUTTON' && (n.textContent || '').trim() === 'Marcar como cobrada');
