@@ -49,6 +49,7 @@ function casa(fila, where = {}) {
     return Object.entries(v).every(([op, x]) => {
       if (op === 'not' && typeof x !== 'object') return fila[k] !== x;
       if (op === 'in' && Array.isArray(x)) return x.includes(fila[k]);
+      if (op === 'notIn' && Array.isArray(x)) return !x.includes(fila[k]); // SCRUM-2190c
       if (op === 'some' && Array.isArray(fila[k])) return fila[k].some((f) => casa(f, x));
       throw new Error(`🔴 EL DOBLE NO SABE EVALUAR \`${k}: { ${op} }\`. Enséñaselo; no lo des por bueno.`);
     });

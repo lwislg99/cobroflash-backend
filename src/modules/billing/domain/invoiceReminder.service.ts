@@ -18,6 +18,7 @@
  * no hace falta contador ni espaciado.
  */
 import { prisma } from '../../../core/db/prisma';
+import { originalesRectificadas, rectificadasSinCobrar } from './rectificadaEntera'; // SCRUM-2190c
 import { sendWhatsAppWindowFirst, sendWhatsAppText } from '../../../integrations/whatsapp';
 import { buildPaymentRequest } from '../../../integrations/whatsappTemplates';
 import { formatMoneyEs } from '../../../core/utils/utils';
@@ -57,6 +58,8 @@ export async function sendInvoicePaymentReminders(ahora: Date = new Date()): Pro
   const negocios = await prisma.merchant.findMany({ select: { id: true, timezone: true, country: true } });
   const lesToca = negocios.filter((m) => leTocaAhora(m, ahora)).map((m) => m.id);
   if (!lesToca.length) return;
+  // SCRUM-2190c · fuera ANTES del `take`, por lo mismo que arriba: no deben tapar el lote.
+  const rectificadas = await originalesRectificadas(lesToca);
 
   // ── Recordatorios de 7 días ─────────────────────────────────────────────
   const toRemind7 = await prisma.invoice.findMany({
@@ -64,6 +67,7 @@ export async function sendInvoicePaymentReminders(ahora: Date = new Date()): Pro
       merchantId: { in: lesToca },
       status: 'pending',
       createdAt: { lte: cut7 },
+      id: { notIn: rectificadas },
       reminder7SentAt: null,
       // SCRUM-116: el opt-out se filtra AQUÍ, no se trata como un fallo de envío. Enviar a
       // quien se dio de baja no es «reintentar de más»: es un problema legal (J3). Además,
@@ -88,6 +92,7 @@ export async function sendInvoicePaymentReminders(ahora: Date = new Date()): Pro
       merchantId: { in: lesToca },
       status: 'pending',
       createdAt: { lte: cut14 },
+      id: { notIn: rectificadas },
       reminder14SentAt: null,
       // reminder7SentAt puede ser null si el cliente no tiene WA → no bloquear el de 14d
       customer: { OR: [{ phone: { not: null } }, { mobile: { not: null } }], waOptOut: false }, // SCRUM-116 (J3) + SCRUM-590 (CONT-19), ver arriba
@@ -113,10 +118,24 @@ export async function sendInvoicePaymentReminders(ahora: Date = new Date()): Pro
   // libera y la factura vuelve a entrar mañana.
   for (const [lote, campo, day] of [[toRemind7, 'reminder7SentAt', 7], [toRemind14, 'reminder14SentAt', 14]] as const) {
     for (const inv of lote) {
+      if (await seHaRectificado(inv)) continue;
       if (!(await reservarCandado(inv.id, campo))) continue;
       if (await sendReminderWA(inv, day)) continue;
       await liberarCandado(inv.id, campo);
     }
+  }
+}
+
+/**
+ * SCRUM-2190c · Entre la lectura del lote y su turno puede haberse rectificado por entero, y eso no le
+ * cambia el estado: la reserva de abajo no lo vería. Si no se puede leer, no se envía.
+ */
+async function seHaRectificado(inv: { id: number; merchantId: number }): Promise<boolean> {
+  try {
+    return (await rectificadasSinCobrar([inv.merchantId], inv.id)).length > 0;
+  } catch (e: any) {
+    console.error(`[invoiceReminder] no se pudo leer si inv #${inv.id} está rectificada; NO se envía (SCRUM-2190c):`, e?.message);
+    return true;
   }
 }
 

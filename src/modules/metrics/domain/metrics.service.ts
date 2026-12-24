@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'; // SCRUM-1555: el tipo del recorte
 import { nombreQueFirma } from '../../../core/contacto/nombreQueFirma'; // SCRUM-2046d
 import { prisma } from '../../../core/db/prisma';
+import { originalesRectificadas, rectificadasSinCobrar } from '../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { aceptadoSinFacturarDelNegocio } from '../../jobs/domain/aceptadoSinFacturar'; // SCRUM-2150
 import { estadoCobroFor } from '../../jobs/domain/job.service'; // SCRUM-24: mismo semáforo que la lista de Trabajos
 import { calcularEmbudoDelDueno, leerListasDelEmbudo, semanasHasta } from './embudoDelDueno'; // SCRUM-2100
@@ -12,11 +13,15 @@ import { numeroVisibleDelPresupuesto } from '../../quotes/domain/revision'; // S
 export async function getHomeMetrics(merchantId: number) {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  // La R1 nace pagada y en negativo: de lo cobrado solo resta si su original se cobró.
+  const parejas = await rectificadasSinCobrar([merchantId]);
+  const rectificadas = parejas.map((p) => p.originalId);
+  const r1SinCobro = parejas.map((p) => p.r1Id);
 
   const [pendingInvoices, sentQuotes, paidThisMonth, recentQuotes, topCustomers, topServices, expensesThisMonth, pendingRequests] = await Promise.all([
     // SCRUM-2139 · sin justificantes: no son facturas, y la lista que abre esta cifra no los enseña.
     prisma.invoice.aggregate({
-      where: { merchantId, status: 'pending', type: { not: 'JUST' } }, // como el listado de Facturas
+      where: { merchantId, id: { notIn: rectificadas }, status: 'pending', type: { not: 'JUST' } }, // como el listado de Facturas
       _sum: { total: true },
       _count: { id: true },
     }),
@@ -28,7 +33,7 @@ export async function getHomeMetrics(merchantId: number) {
       _count: { id: true },
     }),
     prisma.invoice.aggregate({
-      where: { merchantId, status: 'paid', paidAt: { gte: startOfMonth } },
+      where: { merchantId, id: { notIn: r1SinCobro }, status: 'paid', paidAt: { gte: startOfMonth } },
       _sum: { total: true },
     }),
     prisma.quote.findMany({
@@ -40,7 +45,7 @@ export async function getHomeMetrics(merchantId: number) {
     // Top 5 clientes por facturación total
     prisma.invoice.groupBy({
       by: ['customerId'],
-      where: { merchantId, status: 'paid' },
+      where: { merchantId, id: { notIn: r1SinCobro }, status: 'paid' },
       _sum: { total: true },
       _count: { id: true },
       orderBy: { _sum: { total: 'desc' } },
@@ -98,8 +103,8 @@ export async function getHomeMetrics(merchantId: number) {
   const [quotesThisWeek, quotesLastWeek, collectedThisWeekAgg, collectedLastWeekAgg, last7Quotes, decidedRecent] = await Promise.all([
     prisma.quote.count({ where: { merchantId, status: { not: 'draft' }, createdAt: { gte: weekAgo } } }),
     prisma.quote.count({ where: { merchantId, status: { not: 'draft' }, createdAt: { gte: twoWeeksAgo, lt: weekAgo } } }),
-    prisma.invoice.aggregate({ where: { merchantId, status: 'paid', paidAt: { gte: weekAgo } }, _sum: { total: true } }),
-    prisma.invoice.aggregate({ where: { merchantId, status: 'paid', paidAt: { gte: twoWeeksAgo, lt: weekAgo } }, _sum: { total: true } }),
+    prisma.invoice.aggregate({ where: { merchantId, id: { notIn: r1SinCobro }, status: 'paid', paidAt: { gte: weekAgo } }, _sum: { total: true } }),
+    prisma.invoice.aggregate({ where: { merchantId, id: { notIn: r1SinCobro }, status: 'paid', paidAt: { gte: twoWeeksAgo, lt: weekAgo } }, _sum: { total: true } }),
     prisma.quote.findMany({ where: { merchantId, createdAt: { gte: weekAgo } }, select: { createdAt: true } }),
     prisma.quote.findMany({
       where: { merchantId, status: { in: ['accepted', 'rejected'] }, createdAt: { gte: thirtyAgo } },
@@ -232,11 +237,13 @@ export async function getInicioOperario(
   recorte: Prisma.QuoteWhereInput | null,
   recorteFacturas: Prisma.InvoiceWhereInput | null,
 ) {
+  const rectificadas = await originalesRectificadas([merchantId]);
   const [pendingCount, quotesAwaiting, pendingRequests, recentQuotes] = await Promise.all([
     prisma.invoice.count({
       where: {
         merchantId, status: 'pending',
         type: { not: 'JUST' }, // los del globo del Técnico
+        id: { notIn: rectificadas },
         ...(recorteFacturas ? { AND: [recorteFacturas] } : {}),
       },
     }),
