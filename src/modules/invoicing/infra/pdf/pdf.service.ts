@@ -18,6 +18,7 @@ import { clausulasParaDocumento } from '../../../quotes/domain/clausulas';
 import { numeroConRevision } from '../../../quotes/domain/revision';
 import { zonaDelMerchant, diaNaturalEn } from '../../../../core/zonaDelMerchant'; // SCRUM-1470 · 1470c
 import { exigirImagenLegible } from '../../../../core/imagenes/imagenLegible'; // SCRUM-2196
+import { pintarHojaDeFotos, type FotoDelPdf } from './hojaDeFotos'; // SCRUM-1999: solo el presupuesto
 import { selloTemporal } from '../../domain/selloTemporal'; // SCRUM-1726 · pieza 1
 // SCRUM-602 (DOC-12) · el resolvedor de los tres modos y el rótulo, del dominio: la maqueta no decide.
 import { COPY_ISP_LEYENDA } from '../../domain/destinatarioIsp'; // SCRUM-1051g · P1
@@ -341,6 +342,8 @@ export type ParamsPdfPresupuesto = {
    * fundador en SCRUM-643), que es lo que este papel ya imprimía en producción.
    */
   zona?: string | null;
+  /** SCRUM-1999 · las fotos de la hoja aparte, ya leídas. Vacío o ausente = el papel sale como salía. */
+  fotos?: FotoDelPdf[] | null;
 };
 
 /** SCRUM-1240d · literal FIRMADO por el fundador en SCRUM-1240 c.21776 (regla 39). Ni una palabra más. */
@@ -1546,6 +1549,7 @@ doc
     { width: CONTENT_W, align: 'center' },
   );
 
+  pintarHojaDeFotos(doc, params.fotos); // SCRUM-1999: en hoja aparte, detrás de todo lo demás
 
   doc.end();
 
