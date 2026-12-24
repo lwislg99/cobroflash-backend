@@ -8395,3 +8395,28 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   [data-lista="presupuestos"] .table tbody > tr { margin: 10px 0 0; }
 }
 /* ══ fin S2 · SCRUM-1762p ══ */
+
+/* SCRUM-1637l · Informes: lo que `reportsView.js` llevaba en `style="…"`, con los mismos valores. Las celdas y la cifra
+   grande llevan su caja delante porque `.table td` y `.kpi-value` ponen el suyo. */
+.inf-titulo { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--ink); }
+.inf-titulo-nota { margin: 0; font-size: 13px; color: var(--neutral-400); }
+.inf-cargando { color: var(--neutral-400); font-size: 13px; padding: 8px 0; }
+.inf-error { color: var(--red-600); font-size: 13px; }
+.inf-seccion { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--neutral-600); text-transform: uppercase; letter-spacing: .04em; }
+.inf-seccion.inf-seccion--tabla { margin-bottom: 14px; }
+.inf-seccion-nota { margin: 0; font-size: 12px; color: var(--neutral-400); }
+.inf-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.inf-cabecera.inf-cabecera--resumen { margin-bottom: 6px; }
+.inf-trimestres { display: flex; gap: 4px; }
+.kpi-card > .kpi-value.inf-kpi { font-size: 22px; }
+.resumen-trimestre-kpis > .kpi-card > .kpi-value { font-size: 20px; }
+.inf-moneda { font-size: 12px; font-weight: 400; color: var(--neutral-400); }
+.inf-punto { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+.inf-punto--ingresos { background: var(--green-500); }
+.inf-punto--gastos { background: var(--red-500); }
+.inf-punto--beneficio { background: var(--blue-600); }
+.table .inf-num { text-align: right; }
+.table .inf-fuerte { font-weight: 600; }
+.table .inf-verde { color: var(--green-700); }
+.table .inf-rojo { color: var(--red-600); }
+.table .inf-vacio { color: var(--neutral-300); }

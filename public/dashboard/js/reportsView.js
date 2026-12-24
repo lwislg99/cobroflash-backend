@@ -1,6 +1,11 @@
 // public/dashboard/js/reportsView.js
 // Vista de Informes: P&L mensual con gráfico SVG (sin dependencias externas)
 
+// SCRUM-1637l · un color que se decide con el dato: se pone desde aquí, que la política CSP lo deja; en `style="…"`, no.
+function ponColores(raiz) {
+  raiz.querySelectorAll('[data-color]').forEach((n) => { n.style.color = n.dataset.color; });
+}
+
 async function renderReportsView(container) {
   container.innerHTML = '';
 
@@ -15,8 +20,8 @@ async function renderReportsView(container) {
 
   const titleBlock = document.createElement('div');
   titleBlock.innerHTML = `
-    <h2 style="margin:0 0 4px;font-size:18px;font-weight:700;color:var(--ink)">Informe de rentabilidad</h2>
-    <p style="margin:0;font-size:13px;color:var(--neutral-400)">Ingresos, gastos y beneficio neto por mes.</p>
+    <h2 class="inf-titulo">Informe de rentabilidad</h2>
+    <p class="inf-titulo-nota">Ingresos, gastos y beneficio neto por mes.</p>
   `;
   header.appendChild(titleBlock);
 
@@ -182,14 +187,14 @@ async function renderReportsView(container) {
   let modoBeneficio = 'iva'; // SCRUM-1134: se conserva entre cambios de año
 
   async function load(year) {
-    chartCard.innerHTML = '<p style="color:var(--neutral-400);font-size:13px;padding:8px 0">Cargando…</p>';
+    chartCard.innerHTML = '<p class="inf-cargando">Cargando…</p>';
     summaryCard.innerHTML = '';
 
     let data;
     try {
       data = await apiRequest(`/admin/reports/pl?year=${year}`);
     } catch {
-      chartCard.innerHTML = '<p style="color:var(--red-600);font-size:13px">Error al cargar los datos.</p>';
+      chartCard.innerHTML = '<p class="inf-error">Error al cargar los datos.</p>';
       return;
     }
 
@@ -279,9 +284,10 @@ async function renderReportsView(container) {
         kpi.className = 'kpi-card';
         kpi.innerHTML = `
           <div class="kpi-label">${label}</div>
-          <div class="kpi-value" style="color:${color};font-size:22px">${fmt(value)} <span style="font-size:12px;font-weight:400;color:var(--neutral-400)">${currency === 'EUR' ? '€' : currency}</span></div>
-          ${pct !== null ? `<div class="kpi-sub" style="color:${pctColor}">${sign} ${Math.abs(pct)}% vs ${year - 1}</div>` : ''}
+          <div class="kpi-value inf-kpi" data-color="${color}">${fmt(value)} <span class="inf-moneda">${currency === 'EUR' ? '€' : currency}</span></div>
+          ${pct !== null ? `<div class="kpi-sub" data-color="${pctColor}">${sign} ${Math.abs(pct)}% vs ${year - 1}</div>` : ''}
         `;
+        ponColores(kpi);
         kpiWrap.appendChild(kpi);
       });
 
@@ -312,15 +318,15 @@ async function renderReportsView(container) {
     const legend = document.createElement('div');
     legend.style.cssText = 'display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--neutral-500)';
     legend.innerHTML = `
-      <span><span style="display:inline-block;width:10px;height:10px;background:#22c55e;border-radius:2px;margin-right:4px"></span>Ingresos</span>
-      <span><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:2px;margin-right:4px"></span>Gastos</span>
-      <span><span style="display:inline-block;width:10px;height:10px;background:#2563eb;border-radius:2px;margin-right:4px"></span>Beneficio</span>
+      <span><span class="inf-punto inf-punto--ingresos"></span>Ingresos</span>
+      <span><span class="inf-punto inf-punto--gastos"></span>Gastos</span>
+      <span><span class="inf-punto inf-punto--beneficio"></span>Beneficio</span>
     `;
     chartCard.appendChild(legend);
 
     // ── Tabla resumen mensual ─────────────────────────────────────────────
     summaryCard.innerHTML = `
-      <h3 style="margin:0 0 14px;font-size:13px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em">Resumen mensual</h3>
+      <h3 class="inf-seccion inf-seccion--tabla">Resumen mensual</h3>
     `;
 
     const tableWrap = document.createElement('div');
@@ -332,10 +338,10 @@ async function renderReportsView(container) {
       <thead>
         <tr>
           <th>Mes</th>
-          <th style="text-align:right">Ingresos</th>
-          <th style="text-align:right">Gastos</th>
-          <th style="text-align:right">Beneficio</th>
-          <th style="text-align:right">Margen</th>
+          <th class="inf-num">Ingresos</th>
+          <th class="inf-num">Gastos</th>
+          <th class="inf-num">Beneficio</th>
+          <th class="inf-num">Margen</th>
         </tr>
       </thead>
     `;
@@ -355,22 +361,21 @@ async function renderReportsView(container) {
       // decidiendo distinto — y este fichero es la prueba de que pasa: calcula su margen sin
       // usar el módulo, y por eso el aviso llegó aquí un ticket más tarde.
       //
-      // ⚠️ VA EN LÍNEA Y NO EN LA CLASE `margen--bajo-coste`, y no es por comodidad: MEDIDO, un
-      // `style="color:…"` en línea GANA a la clase (se inyectó la regla en la página y el color
-      // no se movió de `rgb(107,117,111)`). Todas las celdas de esta tabla se colorean en línea
-      // —`profitColor`, dos líneas arriba, es la de al lado—, así que el token se comparte y el
-      // mecanismo es el del fichero. `null` (mes sin actividad, «—») no se pinta: `bajoCoste`
-      // devuelve `false` porque «no se sabe» no es «va mal».
+      // ⚠️ EL COLOR SE PONE CON `ponColores`, después de pintar la fila, y no con la clase
+      // `margen--bajo-coste`: el token se comparte y el mecanismo es el de este fichero. `null` (mes
+      // sin actividad, «—») no se pinta de aviso: `bajoCoste` devuelve `false` porque «no se sabe»
+      // no es «va mal».
       const marginColor = window.margenCatalogo.bajoCoste(margin)
         ? 'var(--danger-ink)' : 'var(--neutral-500)';
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td style="font-weight:600">${m.label}</td>
-        <td style="text-align:right;color:var(--green-700)">${m.revenue > 0 ? fmt(m.revenue) : '<span style="color:var(--neutral-300)">—</span>'}</td>
-        <td style="text-align:right;color:var(--red-600)">${m.expenses > 0 ? fmt(m.expenses) : '<span style="color:var(--neutral-300)">—</span>'}</td>
-        <td style="text-align:right;font-weight:600;color:${profitColor}">${fmt(m.profit)}</td>
-        <td style="text-align:right;color:${marginColor}">${margin !== null ? margin + '%' : '—'}</td>
+        <td class="inf-fuerte">${m.label}</td>
+        <td class="inf-num inf-verde">${m.revenue > 0 ? fmt(m.revenue) : '<span class="inf-vacio">—</span>'}</td>
+        <td class="inf-num inf-rojo">${m.expenses > 0 ? fmt(m.expenses) : '<span class="inf-vacio">—</span>'}</td>
+        <td class="inf-num inf-fuerte" data-color="${profitColor}">${fmt(m.profit)}</td>
+        <td class="inf-num" data-color="${marginColor}">${margin !== null ? margin + '%' : '—'}</td>
       `;
+      ponColores(tr);
       tbody.appendChild(tr);
     });
 
@@ -383,11 +388,12 @@ async function renderReportsView(container) {
     trTotal.style.cssText = 'background:var(--neutral-50);font-weight:700;border-top:2px solid var(--neutral-200)';
     trTotal.innerHTML = `
       <td>TOTAL ${year}</td>
-      <td style="text-align:right;color:var(--green-700)">${fmt(totals.revenue)}</td>
-      <td style="text-align:right;color:var(--red-600)">${fmt(totals.expenses)}</td>
-      <td style="text-align:right;color:${totals.profit >= 0 ? 'var(--green-700)' : 'var(--red-600)'}">${fmt(totals.profit)}</td>
-      <td style="text-align:right${totalMarginColor ? ';color:' + totalMarginColor : ''}">${totalMargin !== null ? totalMargin + '%' : '—'}</td>
+      <td class="inf-num inf-verde">${fmt(totals.revenue)}</td>
+      <td class="inf-num inf-rojo">${fmt(totals.expenses)}</td>
+      <td class="inf-num ${totals.profit >= 0 ? 'inf-verde' : 'inf-rojo'}">${fmt(totals.profit)}</td>
+      <td class="inf-num" data-color="${totalMarginColor}">${totalMargin !== null ? totalMargin + '%' : '—'}</td>
     `;
+    ponColores(trTotal);
     tbody.appendChild(trTotal);
 
     table.appendChild(tbody);
@@ -416,13 +422,13 @@ async function renderReportsView(container) {
   let vatQuarter = currentQuarter;
 
   async function loadVat(year) {
-    vatCard.innerHTML = '<p style="color:var(--neutral-400);font-size:13px;padding:8px 0">Cargando IVA…</p>';
+    vatCard.innerHTML = '<p class="inf-cargando">Cargando IVA…</p>';
 
     let data;
     try {
       data = await apiRequest(`/admin/reports/vat?year=${year}&quarter=${vatQuarter}`);
     } catch {
-      vatCard.innerHTML = '<p style="color:var(--red-600);font-size:13px">Error al cargar el resumen de IVA.</p>';
+      vatCard.innerHTML = '<p class="inf-error">Error al cargar el resumen de IVA.</p>';
       return;
     }
 
@@ -438,12 +444,12 @@ async function renderReportsView(container) {
     const fmt = (n) => fmtImporteEs(n);
 
     vatCard.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+      <div class="inf-cabecera">
         <div>
-          <h3 style="margin:0 0 4px;font-size:13px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em">IVA repercutido · modelo 303</h3>
-          <p style="margin:0;font-size:12px;color:var(--neutral-400)">Facturas emitidas del ${data.from} al ${data.to} (devengo). Las rectificativas restan.</p>
+          <h3 class="inf-seccion">IVA repercutido · modelo 303</h3>
+          <p class="inf-seccion-nota">Facturas emitidas del ${data.from} al ${data.to} (devengo). Las rectificativas restan.</p>
         </div>
-        <div id="vat-quarter-row" style="display:flex;gap:4px"></div>
+        <div id="vat-quarter-row" class="inf-trimestres"></div>
       </div>
     `;
 
@@ -478,8 +484,8 @@ async function renderReportsView(container) {
     table.innerHTML = `
       <thead><tr>
         <th>Tipo IVA</th>
-        <th style="text-align:right">Base imponible</th>
-        <th style="text-align:right">Cuota</th>
+        <th class="inf-num">Base imponible</th>
+        <th class="inf-num">Cuota</th>
       </tr></thead>
     `;
     const tbody = document.createElement('tbody');
@@ -487,8 +493,8 @@ async function renderReportsView(container) {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td style="font-weight:600">${fmtTipoIvaEs(r.rate / 100)}%</td>
-        <td style="text-align:right">${fmtMoneyEs(r.base, data.currency)}</td>
-        <td style="text-align:right;font-weight:600">${fmtMoneyEs(r.cuota, data.currency)}</td>
+        <td class="inf-num">${fmtMoneyEs(r.base, data.currency)}</td>
+        <td class="inf-num inf-fuerte">${fmtMoneyEs(r.cuota, data.currency)}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -496,8 +502,8 @@ async function renderReportsView(container) {
     trTotal.style.cssText = 'background:var(--neutral-50);font-weight:700;border-top:2px solid var(--neutral-200)';
     trTotal.innerHTML = `
       <td>TOTAL ${vatQuarter}T ${data.year}</td>
-      <td style="text-align:right">${fmtMoneyEs(data.totals.base, data.currency)}</td>
-      <td style="text-align:right;color:var(--green-700)">${fmtMoneyEs(data.totals.cuota, data.currency)}</td>
+      <td class="inf-num">${fmtMoneyEs(data.totals.base, data.currency)}</td>
+      <td class="inf-num inf-verde">${fmtMoneyEs(data.totals.cuota, data.currency)}</td>
     `;
     tbody.appendChild(trTotal);
     table.appendChild(tbody);
@@ -543,7 +549,7 @@ async function renderReportsView(container) {
   };
 
   async function loadResumenTrimestre(year) {
-    resumenCard.innerHTML = '<p style="color:var(--neutral-400);font-size:13px;padding:8px 0">Cargando…</p>';
+    resumenCard.innerHTML = '<p class="inf-cargando">Cargando…</p>';
 
     let resumen, recibidas, pl;
     try {
@@ -553,7 +559,7 @@ async function renderReportsView(container) {
         apiRequest(`/admin/reports/pl?year=${year}`),
       ]);
     } catch {
-      resumenCard.innerHTML = '<p style="color:var(--red-600);font-size:13px">Error al cargar el resumen del trimestre.</p>';
+      resumenCard.innerHTML = '<p class="inf-error">Error al cargar el resumen del trimestre.</p>';
       return;
     }
 
@@ -563,12 +569,12 @@ async function renderReportsView(container) {
     // `innerHTML` después de un botón interactivo se lo lleva por delante). Todo lo que sigue
     // usa `appendChild`.
     resumenCard.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+      <div class="inf-cabecera inf-cabecera--resumen">
         <div>
-          <h3 style="margin:0 0 4px;font-size:13px;font-weight:700;color:var(--neutral-600);text-transform:uppercase;letter-spacing:.04em">Resumen del trimestre</h3>
-          <p style="margin:0;font-size:12px;color:var(--neutral-400)">Borrador de trabajo con los números de tu cuenta — para llevarle a tu asesor, no es una presentación a Hacienda.</p>
+          <h3 class="inf-seccion">Resumen del trimestre</h3>
+          <p class="inf-seccion-nota">Borrador de trabajo con los números de tu cuenta — para llevarle a tu asesor, no es una presentación a Hacienda.</p>
         </div>
-        <div id="resumen-quarter-row" style="display:flex;gap:4px"></div>
+        <div id="resumen-quarter-row" class="inf-trimestres"></div>
       </div>
     `;
 
@@ -626,8 +632,9 @@ async function renderReportsView(container) {
       kpi.className = 'kpi-card';
       kpi.innerHTML = `
         <div class="kpi-label">${label}</div>
-        <div class="kpi-value" style="color:${color};font-size:20px">${fmt(value)}</div>
+        <div class="kpi-value" data-color="${color}">${fmt(value)}</div>
       `;
+      ponColores(kpi);
       kpiWrap.appendChild(kpi);
     });
     resumenCard.appendChild(kpiWrap);

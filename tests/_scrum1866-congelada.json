@@ -1,9 +1,9 @@
 {
   "ticket": "SCRUM-1866",
   "origen": "sonda 2 del censo SCRUM-1756g (docs/master/evidencias/SCRUM-1756/1756g-censo.mjs.txt), en tests/_scrum1866-csp-1756g.mjs",
-  "medidoSobre": "281639e6c442a78d3ea39cf4a7cc89a78febb34d",
-  "fecha": "2026-12-24T14:59:57.000Z (reloj de la máquina que recongeló)",
-  "poblacion": "git ls-files src public = 653 · fuera correo 15 · quedan 638 · de texto 604",
+  "medidoSobre": "2deb0a93227f2a80921f5e2bf5691ba2d99e4807",
+  "fecha": "2026-12-24T15:26:50Z (reloj de la máquina que recongeló)",
+  "poblacion": "git ls-files src public = 654 · fuera correo 15 · quedan 639 · de texto 605",
   "columnas": "style_tag = <style · style_attr = style=\" · script = <script> sin src (sin datos json) · on = on*=",
   "ficheros": {
     "public/admin.html": {"style_tag":1,"style_attr":4,"script":1,"on":0},
@@ -23,7 +23,7 @@
     "public/dashboard/js/quoteRevisiones.js": {"style_tag":0,"style_attr":10,"script":0,"on":0},
     "public/dashboard/js/quotesDetailView.js": {"style_tag":0,"style_attr":36,"script":0,"on":1},
     "public/dashboard/js/quotesView.js": {"style_tag":0,"style_attr":13,"script":0,"on":0},
-    "public/dashboard/js/reportsView.js": {"style_tag":0,"style_attr":161,"script":0,"on":0},
+    "public/dashboard/js/reportsView.js": {"style_tag":0,"style_attr":116,"script":0,"on":0},
     "public/dashboard/js/templatesView.js": {"style_tag":0,"style_attr":9,"script":0,"on":1},
     "public/privacidad.html": {"style_tag":1,"style_attr":0,"script":0,"on":0},
     "src/modules/auth/domain/auth.service.ts": {"style_tag":0,"style_attr":4,"script":0,"on":0},
