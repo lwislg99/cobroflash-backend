@@ -44,3 +44,25 @@ Las consultas del negocio piden también `country`.
   (UTC) y la fecha del nuevo. Antes las dos cosas salían del año anterior.
 - Un negocio canario sin zona guardada ve la hora de la península (límite ya registrado en SCRUM-2051).
 - Presupuesto, factura, recibo, portal y resumen semanal: siguen como estaban.
+
+# SCRUM-2187c · El sello del PDF del albarán pinta la hora del negocio
+
+**Medido contra:** `origin/main` = `undefined` · undefined
+
+A9: sin fallo que generalice — la regla del sello ya existía para el presupuesto; el albarán no la usaba.
+
+Mutaciones: catálogo → `tests/scrum2187-hora-de-madrid-al-pintar.test.mjs`
+
+S3 lo vio en yaqu.app (comentario 24585): el albarán 61 se firmó a las 15:43 de Madrid y su sello decía «14:43:02 (hora
+del servidor)». Ahora lo pinta `selloTemporal`, la función que ya usa el presupuesto firmado (SCRUM-1726), con la zona que
+este PDF ya usaba para sus fechas: un negocio peninsular, o de España sin zona guardada, lee la hora de Madrid y
+«(hora peninsular)».
+
+- **No cambia:** la huella, lo que se guarda de la firma, ni `selloTemporal`. Con Canarias guardada, o fuera de España, el
+  sello sigue en la hora del servidor y lo dice: para ellos no hay texto firmado.
+
+| aceptación | dónde se ve |
+|---|---|
+| España sin zona: el sello da la hora de Madrid, en invierno y en verano | `tests/scrum2187-hora-de-madrid-al-pintar.test.mjs`, caso SCRUM-2187c |
+| La huella y lo guardado, igual | el mismo |
+| Visto en yaqu.app | NO HECHO → al servirse, S3 |
