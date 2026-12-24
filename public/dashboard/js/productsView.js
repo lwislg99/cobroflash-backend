@@ -313,8 +313,8 @@ function renderProductsView(container) {
           ov.className = 'modal-overlay';
           ov.style.display = 'none';
           ov.innerHTML = `
-            <div class="modal" style="max-width:560px">
-              <div class="modal-body" style="gap:12px">
+            <div class="modal prod-modal">
+              <div class="modal-body">
                 <div class="quote-form-row">
                   <div class="field"><label>Nombre *</label><input name="name"/></div>
                   <div class="field"><label>Precio *</label><input name="price" type="number" step="0.01" min="0"/></div>
@@ -563,7 +563,7 @@ function renderProductsView(container) {
           <input name="description" placeholder="Texto opcional" />
         </div>
 
-        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px">
+        <div class="prod-botones">
           <button class="btn btn-primary" type="button" id="pf-create-product">Crear producto</button>
         </div>
       </div>
@@ -682,14 +682,14 @@ function renderProductsView(container) {
     table.innerHTML = `
     <thead>
     <tr>
-      <th style="width:60px">ID</th>
-      <th style="min-width:220px">Nombre</th> <!-- A18.4: los nombres largos del catálogo no se estrujan -->
-      <th style="width:160px" class="col-hide-mobile">Proveedor</th>
-      <th style="width:140px;text-align:right">Precio</th>
-      <th style="width:90px" class="col-hide-mobile">IVA</th>
-      <th style="width:140px;text-align:right" class="col-hide-mobile">Coste</th>
-      <th style="width:110px">Activo</th>
-      <th style="width:210px"></th>
+      <th class="prod-col-id">ID</th>
+      <th class="prod-col-nombre">Nombre</th> <!-- A18.4: los nombres largos del catálogo no se estrujan -->
+      <th class="col-hide-mobile prod-col-proveedor">Proveedor</th>
+      <th class="prod-col-importe">Precio</th>
+      <th class="col-hide-mobile prod-col-iva">IVA</th>
+      <th class="col-hide-mobile prod-col-importe">Coste</th>
+      <th class="prod-col-activo">Activo</th>
+      <th class="prod-col-acciones"></th>
     </tr>
   </thead>
       <tbody></tbody>
@@ -767,10 +767,10 @@ function renderProductsView(container) {
         td.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📦</div>'
           + '<div class="empty-state-title">' + (searching ? 'Sin productos para este filtro' : 'Crea tu catálogo de servicios') + '</div>'
           + '<div class="empty-state-desc">' + (searching ? 'Prueba con otra búsqueda o desactiva el filtro.' : 'Con tus servicios y precios guardados, montar una cotización es cuestión de segundos gracias al autocompletado.') + '</div>'
-          + (searching ? '' : '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">'
+          + (searching ? '' : '<div class="prod-vacio-botones">'
             + '<button id="products-empty-catalog" class="btn-primary btn-sm">📚 Cargar el catálogo de mi gremio</button>'
             + '<button id="products-empty-cta" class="btn-secondary btn-sm">+ Añadir un servicio a mano</button>'
-            + '</div><div style="font-size:12px;color:var(--muted);margin-top:8px">25-30 servicios típicos con precios orientativos — todo editable después.</div>') + '</div>';
+            + '</div><div class="prod-vacio-nota">25-30 servicios típicos con precios orientativos — todo editable después.</div>') + '</div>';
         tr.appendChild(td);
         tbody.appendChild(tr);
         const cta = td.querySelector('#products-empty-cta');
@@ -808,13 +808,13 @@ function renderProductsView(container) {
         tr.innerHTML = `
         <td>${it.id}</td>
         <td>
-          <div style="font-weight:600">${it.name || ""}</div>
-          <div style="font-size:12px;color:var(--muted)">${it.description || ""}</div>
+          <div class="prod-nombre">${it.name || ""}</div>
+          <div class="prod-descripcion">${it.description || ""}</div>
         </td>
         <td class="col-hide-mobile">${it.provider?.name || "—"}</td>
-        <td class="amount" style="text-align:right">${money(it.price)}</td>
+        <td class="amount prod-importe">${money(it.price)}</td>
         <td class="col-hide-mobile">${vatPct}</td>
-        <td class="amount-muted col-hide-mobile" style="text-align:right">${money(it.cost)}</td>
+        <td class="amount-muted col-hide-mobile prod-importe">${money(it.cost)}</td>
         <td>${activePill}</td>
         <td></td>
       `;
@@ -1146,17 +1146,17 @@ function pedirOficio(btn, contenedor, refresh) {
   caja.id = 'products-trade-picker';
   caja.style.cssText = 'margin:14px auto 0;max-width:360px;text-align:left;background:var(--surface,#fff);border:1px solid var(--line,#cdd2cb);border-radius:12px;padding:14px';
   caja.innerHTML =
-    '<label for="products-trade-select" style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Tu oficio</label>'
-    + '<select id="products-trade-select" style="width:100%;padding:11px 13px;border:1px solid var(--line,#cdd2cb);border-radius:9px;font-size:14px;background:#fff">'
+    '<label for="products-trade-select" class="prod-oficio-etiqueta">Tu oficio</label>'
+    + '<select id="products-trade-select">'
     + '<option value="">Selecciona…</option>'
     + oficios.map((t) => '<option value="' + t.value + '">' + t.label + '</option>').join('')
     + '</select>'
     // PROCEDENCIA NO CONSTA (SCRUM-1652): la sesión lo dio por bueno el 5-ago-2026 (9d08356aa). Va ANTES de cargar, no después: dice lo
     // que va a pasar y que lo suyo no se toca. El defecto de hoy no es que destruya —no lo
     // hace—, es que no lo dice.
-    + '<p style="font-size:12px;color:var(--muted);margin:10px 0 12px;line-height:1.45">'
+    + '<p class="prod-oficio-nota">'
     + 'Cargamos los conceptos de tu oficio. Lo que ya tengas en tu catálogo se queda como está.</p>'
-    + '<button id="products-trade-ok" class="btn-primary btn-sm" style="width:100%">Cargar catálogo</button>';
+    + '<button id="products-trade-ok" class="btn-primary btn-sm">Cargar catálogo</button>';
   btn.insertAdjacentElement('afterend', caja);
 
   const sel = caja.querySelector('#products-trade-select');
