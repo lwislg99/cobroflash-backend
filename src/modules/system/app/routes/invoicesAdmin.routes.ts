@@ -1,6 +1,7 @@
 // src/modules/system/app/routes/invoicesAdmin.routes.ts
 import { direccionDeLaFactura, direccionEnUnaLinea } from '../../../invoicing/domain/direccionCongelada'; // SCRUM-1787d
 import { Router, type Request } from 'express';
+import type { Prisma } from '@prisma/client'; // SCRUM-2195
 import { formatMoneyEs, formatImporteEs } from '../../../../core/utils/utils'; // SCRUM-931: la forma de la casa (A6.6)
 // SCRUM-1397 · qué facturas ve quien pregunta: UNA puerta para la lista, la ficha y el PDF.
 import { whereFacturasVisibles, puedeVerLaFactura, type QuienPide } from '../../../../core/documentos/accesoALaFactura';
@@ -12,11 +13,13 @@ import {
   type ClienteDeAsignacionDeDocumento,
 } from '../../../../core/documentos/asignacionDeDocumento'; // SCRUM-597 (DOC-07)
 
-import { recordAudit, requestIp, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../audit.service'; // A11.1 (S2) · SCRUM-207
+import { recordAudit, recordAuditOrThrow, requestIp, actorDeRequest, sobreFiscal, flagsFiscalesDe } from '../../audit.service'; // A11.1 (S2) · SCRUM-207
 import { requireRole } from '../../../../core/http/authMiddleware'; // A21.3 (S1)
 import { UnpayNotAllowedError, puedeCobrarPorPasarela } from '../../invoiceAdmin';
-import { originalesRectificadas, rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
+import { esPorElImporteEntero, originalesRectificadas, rectificadasSinCobrar } from '../../../billing/domain/rectificadaEntera'; // SCRUM-2190c
 import { recalcJobCobradoForInvoices } from '../../../jobs/domain/job.service'; // SCRUM-2190l
+import { soltarLoFacturado } from '../../../jobs/domain/soltarLoFacturado'; // SCRUM-2195
+import { tomarCerrojoDeSerie } from '../../../jobs/domain/albaranIdempotencia';
 import { cerrarPagosDeStripe } from '../../../billing/domain/cerrarPagosDeStripe'; // SCRUM-2191c
 import { esFilaQueNoCasa } from '../../../billing/domain/estadoDelCobro'; // SCRUM-1303
 import {
@@ -1048,6 +1051,9 @@ const MOTIVOS_ANULACION = ['duplicada', 'error_sin_operacion', 'datos_cliente', 
  * entrada y la escritura que pierde la carrera (SCRUM-1303). Es el mismo hecho y el mismo texto ya
  * firmado; no es texto nuevo.
  */
+/** SCRUM-2195 · se rectificó por el importe entero mientras se anulaba: deshace la transacción de la anulación. */
+class RectificadaMientrasSeAnulaba extends Error {}
+
 const NO_SE_ANULA_SI_NO_ESTA_PENDIENTE = {
   error: 'invoice_not_pending',
   message: 'Solo se anula una factura pendiente. Si ya se cobró, hay que rectificarla (R1), no anularla.',
@@ -1116,6 +1122,11 @@ router.post('/:id/annul', requireRole('admin'), async (req, res) => {
       });
     }
 
+    // SCRUM-2195 (c.24903) · ya rectificada por el importe entero: anularla sería corregir lo mismo dos veces.
+    if ((await rectificadasSinCobrar([req.merchantId!], id)).length) {
+      return res.status(409).json(yaNoSeCobra('invoice_rectified'));
+    }
+
     const merchant = await prisma.merchant.findUnique({
       where: { id: req.merchantId }, select: { taxId: true, country: true },
     });
@@ -1136,21 +1147,40 @@ router.post('/:id/annul', requireRole('admin'), async (req, res) => {
     //
     // Sigue FUERA de toda `$transaction` de la ruta (SCRUM-173/177): trae su propio cerrojo por
     // merchant y llamarla dentro de otra lanza a propósito; la liberación entra en la suya.
-    const liberar = async (tx: any) => {
-      // P10 (criterio nuevo): los albaranes que consolidó vuelven a estar pendientes.
-      const albs = await tx.albaran.updateMany({
-        where: { merchantId: req.merchantId, invoiceId: invoice.id },
-        data: { invoiceId: null },
+    const sellada = merchant?.country === 'ES' && !!merchant?.taxId;
+    // SCRUM-2195 · también sus partes y sus gastos, y lo soltado queda escrito AQUÍ DENTRO: si la fila de
+    // auditoría no se puede escribir, la transacción se deshace y no se anula nada.
+    const liberar = async (tx: Prisma.TransactionClient) => {
+      // La misma pregunta de arriba, bajo el cerrojo que toma quien rectifica: si a la vez se emitió su R1
+      // entera, se deshace todo y no se anula ni se sella.
+      await tomarCerrojoDeSerie(tx, req.merchantId!);
+      const r1 = await tx.invoice.findFirst({
+        where: { merchantId: req.merchantId, rectifiesId: invoice.id, type: 'R1', status: 'paid' }, select: { rectifiesId: true, total: true },
       });
-      // SCRUM-170: y lo facturado por la vía PARCIAL deja de contar. Borrar sus filas equivale a
-      // excluirlas de la suma y no deja dos fuentes de verdad conviviendo.
-      const libro = await tx.albaranLineaFacturada.deleteMany({
-        where: { merchantId: req.merchantId, invoiceId: invoice.id },
-      });
-      return { albaranes: albs.count as number, lineasLibro: libro.count as number };
+      if (r1?.rectifiesId === invoice.id && esPorElImporteEntero(invoice, r1)) throw new RectificadaMientrasSeAnulaba();
+      const soltado = await soltarLoFacturado(tx, req.merchantId!, invoice.id);
+      const cuantos = {
+        albaranes: soltado.albaranes.length, lineasLibro: soltado.lineasLibro.length,
+        partes: soltado.partes.length, gastos: soltado.gastos.length,
+      };
+      // SCRUM-207 (D-3): antes esto y la rectificativa R1 compartían `anular_factura`, así que
+      // por el campo `action` NO se distinguían dos hechos fiscales que no son el mismo (R10,
+      // regla 29). Ahora cada uno tiene el suyo. Las filas viejas NO se tocan — reescribir un
+      // registro de auditoría para «limpiarlo» es lo que este módulo existe para impedir; la
+      // regla de unión para consultarlas vive en `auditoriaFiscal.query.ts`.
+      await recordAuditOrThrow({
+        merchantId: req.merchantId!, teamMemberId: req.teamMemberId ?? null,
+        action: 'factura_anulada', entityType: 'invoice', entityId: invoice.id,
+        meta: sobreFiscal({
+          actor: actorDeRequest(req),
+          flagsFiscales: flagsFiscalesDe(invoice.merchant ?? null),
+          payload: { numero: invoice.number, motivo, estabaSellada: sellada, ...cuantos, soltado },
+        }),
+        ip: requestIp(req),
+      }, tx);
+      return cuantos;
     };
 
-    const sellada = merchant?.country === 'ES' && !!merchant?.taxId;
     let liberados;
     try {
       if (sellada) {
@@ -1163,6 +1193,7 @@ router.post('/:id/annul', requireRole('admin'), async (req, res) => {
         });
       }
     } catch (e: any) {
+      if (e instanceof RectificadaMientrasSeAnulaba) return res.status(409).json(yaNoSeCobra('invoice_rectified'));
       if (esFilaQueNoCasa(e)) {
         console.error(`[annul] SCRUM-1303 ${invoice.number} dejó de estar pendiente durante la anulación: no se anula ni se sella`);
         return res.status(409).json(NO_SE_ANULA_SI_NO_ESTA_PENDIENTE);
@@ -1174,22 +1205,6 @@ router.post('/:id/annul', requireRole('admin'), async (req, res) => {
         message: 'No se pudo registrar la anulación en la cadena VeriFactu, así que no se ha anulado nada. Inténtalo de nuevo.',
       });
     }
-
-    // SCRUM-207 (D-3): antes esto y la rectificativa R1 compartían `anular_factura`, así que
-    // por el campo `action` NO se distinguían dos hechos fiscales que no son el mismo (R10,
-    // regla 29). Ahora cada uno tiene el suyo. Las filas viejas NO se tocan — reescribir un
-    // registro de auditoría para «limpiarlo» es lo que este módulo existe para impedir; la
-    // regla de unión para consultarlas vive en `auditoriaFiscal.query.ts`.
-    recordAudit({
-      merchantId: req.merchantId!, teamMemberId: req.teamMemberId ?? null,
-      action: 'factura_anulada', entityType: 'invoice', entityId: invoice.id,
-      meta: sobreFiscal({
-        actor: actorDeRequest(req),
-        flagsFiscales: flagsFiscalesDe(invoice.merchant ?? null),
-        payload: { numero: invoice.number, motivo, estabaSellada: sellada, ...liberados },
-      }),
-      ip: requestIp(req),
-    });
 
     // SCRUM-2191c: ya anulada y fuera de su transacción, se cierran las páginas de Stripe abiertas. No se
     // espera (Stripe puede tardar) y nunca lanza: lo que falle va al log, y la factura sigue anulada.
@@ -1320,11 +1335,23 @@ router.post('/:id/rectify', requireRole('admin'), async (req, res) => {
     // ruta ya asume que no lo está.
     const emisorCongelado = congelarEmisorDesdeFicha(original.merchant!);
 
-    const rect = await prisma.$transaction(async (tx) => {
+    const emision = await prisma.$transaction(async (tx) => {
+      // SCRUM-2195 · las dos preguntas de arriba otra vez, bajo el cerrojo de serie y ANTES de pedir número:
+      // la factura se rectifica una sola vez, y lo que se suelta abajo depende de
+      // cómo está la original AHORA, no de cómo estaba al entrar.
+      await tomarCerrojoDeSerie(tx, req.merchantId!);
+      const yaRectificada = await tx.invoice.findFirst({
+        where: { merchantId: req.merchantId, rectifiesId: id }, select: { id: true, number: true, rectifiesId: true },
+      });
+      if (yaRectificada?.rectifiesId === id) return { yaRectificada: { id: yaRectificada.id, number: yaRectificada.number } };
+      const ahora = await tx.invoice.findFirst({ where: { id, merchantId: req.merchantId }, select: { status: true } });
+      const sigue = puedeRectificarse(ahora?.status);
+      if (!sigue.ok) return { noSePuede: sigue.error };
+
       const number = await allocateInvoiceNumber(tx, req.merchantId, {
         rectifying: true, camino: 'C5', actor: actorDeRequest(req),
       });
-      return crearFacturaEmitida(tx, clienteCongelado, emisorCongelado, {
+      const rect = await crearFacturaEmitida(tx, clienteCongelado, emisorCongelado, {
         merchantId: original.merchantId,
         customerId: original.customerId,
         quoteId: original.quoteId,
@@ -1340,7 +1367,43 @@ router.post('/:id/rectify', requireRole('admin'), async (req, res) => {
         qrData: 'PENDING_QR',
         registerId: null,
       });
+      // SCRUM-2195 · rectificada por el total, estuviera o no cobrada (c.24903): lo que llevaba vuelve a estar
+      // sin facturar. Una rectificación parcial no suelta nada. El cobro apuntado se queda en la vieja.
+      const soltado = esPorElImporteEntero(original, { total: totalRect })
+        ? await soltarLoFacturado(tx, req.merchantId!, original.id)
+        : null;
+      // A11.1 (S2) · SCRUM-207 (D-3): `factura_rectificada`, ya no `anular_factura`.
+      // Rectificar NO es anular: la original sigue existiendo con su huella (regla 29).
+      // SCRUM-2195 · dentro de la transacción: sin constancia de lo soltado, no se rectifica.
+      await recordAuditOrThrow({
+        merchantId: req.merchantId, teamMemberId: req.teamMemberId ?? null,
+        action: 'factura_rectificada', entityType: 'invoice', entityId: original.id,
+        meta: sobreFiscal({
+          actor: actorDeRequest(req),
+          flagsFiscales: flagsFiscalesDe(original.merchant ?? null),
+          payload: {
+            numeroOriginal: original.number,
+            numeroRectificativa: rect.number,
+            rectificationId: rect.id,
+            // `TipoRectificativa` (S sustitución vs I diferencias) NO se registra porque el
+            // generador aún NO lo emite y elegirlo es una calificación FISCAL, no de
+            // implementación (SEMAFORO_CALIBRACION §8.4, pendiente del asesor). Inventarlo
+            // aquí sería poner en un registro de auditoría un dato que nadie ha decidido.
+            estabaSellada: !!original.vfHash,
+            ...(soltado ? { soltado } : {}),
+          },
+        }),
+        ip: requestIp(req),
+      }, tx as any);
+      return { rect };
     });
+    if (emision.yaRectificada) {
+      return res.status(409).json({ error: 'already_rectified', rectification: emision.yaRectificada });
+    }
+    if (!emision.rect) {
+      return res.status(409).json({ error: emision.noSePuede, message: MICROCOPY_PENDIENTE_308 });
+    }
+    const { rect } = emision;
 
     // VeriFactu (tipoFactura R1) para merchants españoles con NIF
     // SCRUM-205: punto único de sellado, después del commit que consumió el número de la R1.
@@ -1353,28 +1416,6 @@ router.post('/:id/rectify', requireRole('admin'), async (req, res) => {
       type: 'invoice_rectified',
       title: `Factura ${original.number} rectificada (${rect.number})`,
       meta: { invoiceId: original.id, rectificationId: rect.id },
-    });
-
-    // A11.1 (S2) · SCRUM-207 (D-3): `factura_rectificada`, ya no `anular_factura`.
-    // Rectificar NO es anular: la original sigue existiendo con su huella (regla 29).
-    recordAudit({
-      merchantId: req.merchantId, teamMemberId: req.teamMemberId ?? null,
-      action: 'factura_rectificada', entityType: 'invoice', entityId: original.id,
-      meta: sobreFiscal({
-        actor: actorDeRequest(req),
-        flagsFiscales: flagsFiscalesDe(original.merchant ?? null),
-        payload: {
-          numeroOriginal: original.number,
-          numeroRectificativa: rect.number,
-          rectificationId: rect.id,
-          // `TipoRectificativa` (S sustitución vs I diferencias) NO se registra porque el
-          // generador aún NO lo emite y elegirlo es una calificación FISCAL, no de
-          // implementación (SEMAFORO_CALIBRACION §8.4, pendiente del asesor). Inventarlo
-          // aquí sería poner en un registro de auditoría un dato que nadie ha decidido.
-          estabaSellada: !!original.vfHash,
-        },
-      }),
-      ip: requestIp(req),
     });
 
     return res.status(201).json({

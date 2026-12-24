@@ -8,6 +8,7 @@ import { prisma } from '../../../core/db/prisma';
 import { Prisma } from '@prisma/client';
 import { facturasPorSuDocumento } from './facturasPorSuDocumento'; // SCRUM-2016
 import { facturasDeAlbaran, trabajosDeLaFacturaDeAlbaran } from './facturasDeAlbaran'; // SCRUM-2016 p.3
+import { trabajosDeLaSoltada } from './soltarLoFacturado'; // SCRUM-2195
 import { recordAudit } from '../../system/audit.service';
 
 export const JOB_STATES = ['pendiente_agendar', 'agendado', 'en_curso', 'terminado', 'cerrado'] as const;
@@ -366,16 +367,27 @@ export async function quotesDelJob(jobId: number, prismaClient = prisma): Promis
  * Sigue siendo idempotente por diseño (recalcula el total ENTERO cada vez → un evento
  * duplicado no cuenta dos veces) y best-effort: nunca lanza.
  */
-export async function recalcJobCobradoForJob(jobId: number, prismaClient = prisma): Promise<void> {
+export async function recalcJobCobradoForJob(jobId: number, prismaClient = prisma, tuvoFacturas = false): Promise<void> {
   try {
     if (!Number.isInteger(jobId)) return;
     const quoteIds = await quotesDelJob(jobId, prismaClient);
     const sueltas = await facturasSinSuPresupuesto(jobId, quoteIds, prismaClient);
     // Sin quotes NI facturas sueltas no se toca el total: un Job manual (SCRUM-51) puede no tener
     // ninguno, y escribir 0 ahí borraría un cobro registrado por otra vía.
-    if (quoteIds.length === 0 && sueltas.length === 0) return;
+    // SCRUM-2195 · `tuvoFacturas`: las tuvo y se soltaron al rectificarlas enteras. Con su R1 suman cero, y ahí sí se escribe.
+    if (!tuvoFacturas) {
+      if (quoteIds.length === 0 && sueltas.length === 0) return;
+    }
+    // SCRUM-2195 · sin la R1 de una factura que nunca se cobró: nace `paid` en negativo y restaría un dinero
+    // que no entró. Vuelta a facturar y cobrada, el trabajo diría «cobrado 0». Cuáles son lo dice SCRUM-2190.
+    // Solo se pregunta si hay alguna R1, que es lo raro.
+    const cobradas = quoteIds.length === 0 ? [] : await prismaClient.invoice.findMany({
+      where: { quoteId: { in: quoteIds }, status: 'paid' }, select: { merchantId: true, type: true },
+    });
+    const r1 = cobradas.find((f) => f.type === 'R1');
+    const sinCobro = r1 ? await (await import('../../billing/domain/rectificadaEntera')).r1DeLoNoCobrado(r1.merchantId) : [];
     const agg = quoteIds.length === 0 ? null : await prismaClient.invoice.aggregate({
-      where: { quoteId: { in: quoteIds }, status: 'paid' },
+      where: { quoteId: { in: quoteIds }, status: 'paid', ...(sinCobro.length ? { id: { notIn: sinCobro } } : {}) },
       _sum: { total: true },
     });
     const cobradasSueltas = sueltas.filter((f) => f.status === 'paid');
@@ -462,6 +474,12 @@ async function trabajosDeLaFactura(invoiceId: number, prismaClient: typeof prism
   return inv.quoteId ? trabajosDelQuote(inv.quoteId, prismaClient) : trabajosPorLaMarcaDeLaFactura(invoiceId, inv, prismaClient);
 }
 
+/** SCRUM-2195 · Una rectificativa que ya no llega a ningún trabajo: las marcas de su original se soltaron. Los dice la auditoría. */
+async function trabajosDeSuOriginalSoltada(invoiceId: number, prismaClient: typeof prisma): Promise<number[]> {
+  const inv = await prismaClient.invoice.findUnique({ where: { id: invoiceId }, select: { merchantId: true, rectifiesId: true } });
+  return inv?.rectifiesId == null ? [] : trabajosDeLaSoltada(prismaClient, inv.rectifiesId, inv.merchantId);
+}
+
 /**
  * Entrada por Quote: resuelve SU Job y delega en el núcleo por Job. Se conserva la firma
  * porque la usan los tres wrappers; lo que cambia es que ya no agrega en términos del quote.
@@ -503,7 +521,10 @@ export async function recalcJobCobradoForCharge(chargeId: number, prismaClient =
 export async function recalcJobCobradoForInvoice(invoiceId: number, prismaClient = prisma): Promise<void> {
   try {
     if (!Number.isInteger(invoiceId)) return;
-    for (const jobId of await trabajosDeLaFactura(invoiceId, prismaClient)) await recalcJobCobradoForJob(jobId, prismaClient);
+    const jobIds = await trabajosDeLaFactura(invoiceId, prismaClient);
+    for (const jobId of jobIds) await recalcJobCobradoForJob(jobId, prismaClient);
+    if (jobIds.length > 0) return;
+    for (const jobId of await trabajosDeSuOriginalSoltada(invoiceId, prismaClient)) await recalcJobCobradoForJob(jobId, prismaClient, true);
   } catch (err: any) {
     console.error('[jobs] recalcJobCobradoForInvoice:', err?.message || err);
   }
