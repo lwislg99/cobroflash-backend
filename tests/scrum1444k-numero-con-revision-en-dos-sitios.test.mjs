@@ -26,7 +26,7 @@ const presupuesto = (extra) => ({
 async function pedir(modulo, metodo, camino, id, base) {
   inyectarBase(base, [PRESUPUESTOS, FACTURAS, AVISOS]);
   const correos = [];
-  moduloDeDist(AVISOS).sendTechQuoteApprovedEmail = async (p) => { correos.push(p); return { estado: 'enviado' }; };
+  moduloDeDist(AVISOS).sendTechQuoteApprovedEmail = async (p) => { correos.push(p); return { enviado: true }; };
   const capa = moduloDeDist(modulo).default.stack.find((l) => l.route?.path === camino && l.route.methods[metodo]);
   assert.ok(capa, `🔴 CIEGO: no existe ${metodo} ${camino}`);
   let estado = 200; let cuerpo;
