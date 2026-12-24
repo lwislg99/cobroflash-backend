@@ -386,3 +386,28 @@ Ninguna otra pantalla abre un `data:` como página: las demás abren una direcci
 | teléfono con varios números | 176 px → 0 | 0 → 0 | 0 → 0 |
 
 Mutaciones: catálogo → tests/scrum1762v-ver-foto-y-nombre-largo.test.mjs
+## 24-dic-2026 · SCRUM-1762w · la lista de Albaranes, como la de Presupuestos
+
+**Medido contra:** `origin/main` = `49b1fc9fcf82679c1d78d6a909469ef142b86a87` · 2026-12-24T20:01:34Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762w-lista-de-albaranes.test.mjs`
+
+Mismo lenguaje que 1762p. Le faltaba: a 768 y 1280 px el importe, el estado y el botón quedaban fuera de la vista con nombres largos, el
+número se partía en renglones, los controles medían 34-36 px, al cargar la pantalla estaba en blanco y el icono del vacío era un emoji.
+
+- La tabla se ordena por **su** ancho. Hasta 860 px, una tarjeta por albarán; por encima, columnas, con el cliente y el trabajo a dos
+  renglones como mucho (enteros en `title` y en la ficha).
+- «Emisión» solo sale desde 1100 px de tabla (pantallas de unos 1400). Por debajo sigue en la ficha: SCRUM-1559i ya lo decidió para
+  pantallas de menos de 1280, y a 1280 tampoco cabía.
+- Mientras carga, el esqueleto de la casa. El error se anuncia (`role="alert"`).
+
+| medido en navegador, nombres largos, antes → después | 390 | 768 | 1280 |
+|---|---|---|---|
+| lo que la tabla se sale de su caja (px) | 0 → 0 | 0 → 0 | 474 → 0 |
+| piezas fuera de la vista (a 390, las pestañas, que se deslizan) | 2 → 2 | 46 → 0 | 35 → 0 |
+| fila más alta (px) | 240 → 199 | 65 → 149 | 88 → 69 |
+| controles de menos de 44 px (sin contar enlaces de texto a 1280) | 0 → 0 | 2 → 0 | 3 → 0 |
+
+Ni texto, ni acción, ni orden, ni petición cambian. A 1280 el enlace del trabajo es texto dentro de la fila (18-36 px, para ratón).
+
+Mutaciones: catálogo → tests/scrum1762w-lista-de-albaranes.test.mjs
