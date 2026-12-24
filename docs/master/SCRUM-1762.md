@@ -330,6 +330,6 @@ Medido en Gastos, que tiene la barra «Nuevo gasto» fija abajo: el aviso no la 
 192 px al final, y su último botón se puede subir por encima. A media página sigue flotando sobre lo que haya debajo. «Recargar» lleva
 el verde del botón pequeño de la casa (blanco sobre verde oscuro, 5,48:1; antes 3,3:1).
 
-Los dos `style.cssText` pasan a `styles.css`: `scrum713c` cuenta 303 y su techo sigue en 305, pendiente de permiso para bajarlo.
+Los dos `style.cssText` pasan a `styles.css`: el techo de `scrum713c` baja de 305 a 303. Bajarlo lo endurece: lo autoriza el orquestador.
 
 Mutaciones: catálogo → tests/scrum1762t-aviso-de-version-nueva.test.mjs
