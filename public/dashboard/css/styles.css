@@ -6675,10 +6675,19 @@ fieldset.parte-tipo { border: 0; padding: 0; margin: 0 0 14px; }
 /* Estrecha: quién y cuánto; número, fecha y estado; el trabajo; y el botón. */
 @container lista-albaranes (max-width: 560px) {
   [data-lista="albaranes"] .table tbody > tr.alb-fila {
-    grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 0 10px;
+    grid-template-columns: minmax(0, auto) max-content minmax(min-content, 1fr) auto; gap: 0 10px;
     grid-template-areas: "client client client amount" "id date status status" "trabajo trabajo trabajo trabajo" "actions actions actions actions";
   }
+  /* El estado reserva su ancho; si el número es muy largo se parte él, y ninguna etiqueta pisa la fecha. */
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-id { white-space: normal; overflow-wrap: anywhere; }
   [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-actions { margin-bottom: 6px; }
+}
+/* Un móvil de 320 px: las dos etiquetas no caben junto al número y la fecha; van en su renglón, una al lado de la otra. */
+@media (max-width: 340px) {
+  [data-lista="albaranes"] .table tbody > tr.alb-fila > .cell-status:has(.alb-chip-cobro) { grid-area: 3 / 1 / auto / -1; justify-self: start; margin-top: 4px; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila:has(.alb-chip-cobro) > .cell-date { grid-column: 2 / -1; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila:has(.alb-chip-cobro) > .cell-trabajo { grid-row: 4; }
+  [data-lista="albaranes"] .table tbody > tr.alb-fila:has(.alb-chip-cobro) > .cell-actions { grid-row: 5; }
 }
 @media (max-width: 640px) {
   /* Las tarjetas son los albaranes: la de la lista no se pinta. */
@@ -8694,11 +8703,11 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 [data-lista="productos"] .table tr > :last-child { padding-right: 14px; }
 [data-lista="productos"] tr.prod-fila > td { padding-top: 8px; padding-bottom: 8px; }
 [data-lista="productos"] .table tr.prod-fila > :is(.prod-fila-id, .prod-importe, .prod-fila-iva, .prod-fila-activo) { white-space: nowrap; font-variant-numeric: tabular-nums; }
-[data-lista="productos"] tr.prod-fila > :is(.prod-fila-id, .prod-fila-iva, .prod-fila-coste, .prod-fila-proveedor) { color: var(--muted); }
+[data-lista="productos"] tr.prod-fila > :is(.prod-fila-id, .prod-fila-iva, .prod-fila-coste, .prod-fila-celda-proveedor) { color: var(--muted); }
 [data-lista="productos"] tr.prod-fila > .prod-fila-nombre { width: 38%; white-space: normal; }
-[data-lista="productos"] tr.prod-fila > .prod-fila-proveedor { width: 18%; white-space: normal; overflow-wrap: anywhere; }
+[data-lista="productos"] tr.prod-fila > .prod-fila-celda-proveedor { width: 18%; white-space: normal; }
 [data-lista="productos"] tr.prod-fila > .prod-fila-precio { font-size: 15px; color: var(--ink); }
-.prod-fila :is(.prod-nombre, .prod-descripcion) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.35; }
+.prod-fila :is(.prod-nombre, .prod-descripcion, .prod-fila-proveedor) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.35; }
 .prod-fila .prod-nombre { font-size: 14px; font-weight: 700; color: var(--ink); }
 .prod-fila .prod-descripcion { margin-top: 2px; font-size: 12.5px; }
 .prod-fila .prod-descripcion:empty { display: none; }
@@ -8735,11 +8744,12 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
   [data-lista="productos"] tr.prod-fila > .prod-fila-id { grid-area: id; font-size: 12.5px; }
   [data-lista="productos"] tr.prod-fila > .prod-fila-iva { grid-area: iva; font-size: 12.5px; }
   [data-lista="productos"] tr.prod-fila > .prod-fila-coste { grid-area: coste; font-size: 12.5px; }
-  [data-lista="productos"] .table tbody > tr.prod-fila > .prod-fila-proveedor { grid-area: proveedor; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 12.5px; }
-  [data-lista="productos"] tr.prod-fila > [data-label]::before { content: attr(data-label) " "; color: var(--muted); font-weight: 400; }
+  [data-lista="productos"] .table tbody > tr.prod-fila > .prod-fila-celda-proveedor { grid-area: proveedor; font-size: 12.5px; }
+  [data-lista="productos"] tr.prod-fila [data-label]::before { content: attr(data-label) " "; color: var(--muted); font-weight: 400; }
   [data-lista="productos"] tr.prod-fila > .prod-fila-activo { grid-area: activo; justify-self: end; }
   [data-lista="productos"] tr.prod-fila > .prod-fila-acciones { grid-area: botones; }
   .prod-fila .prod-nombre { font-size: 15px; }
+  .prod-fila .prod-fila-proveedor { line-height: inherit; }
   /* Cargando: los mismos sitios que ocupará el dato. */
   [data-lista="productos"] .table tbody > tr.skeleton-row { padding: 16px 12px; gap: 14px 10px; }
   [data-lista="productos"] .table tbody > tr.skeleton-row > td { display: none; }

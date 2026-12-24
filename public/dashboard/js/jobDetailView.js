@@ -2898,7 +2898,7 @@ async function renderJobDetailView(container, jobId, altaAlbaran) {
 
     buildAlbEditor(bodyEl, enBlanco, {
       onClose: close,
-      onError: (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; },
+      onError: (msg) => decirEnLaHoja(errEl, msg),
       textoGuardar: ALB_CREAR_COPY.guardar,
       sinCasillaPrecios: !!decision.parteId, // SCRUM-1695: con un parte elegido, los precios los decide el parte
       textoConfirmarEntrega: ALB_ENTREGAR_Y_FIRMAR_CONFIRMACION_CON_WHATSAPP,
@@ -4394,6 +4394,13 @@ function buildAlbEditor(box, alb, { onClose, onError, onGuardar, textoGuardar, o
   if (confirmBox) box.appendChild(confirmBox);
 }
 
+// SCRUM-1762z · la caja va arriba de la hoja y «Guardar», al final: con varias líneas el fallo quedaba fuera de la vista.
+function decirEnLaHoja(caja, msg) {
+  caja.textContent = msg;
+  caja.style.display = 'block';
+  if (typeof caja.scrollIntoView === 'function') caja.scrollIntoView({ block: 'nearest' });
+}
+
 function openAlbEditorSheet(alb, ctx) {
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
@@ -4426,7 +4433,7 @@ function openAlbEditorSheet(alb, ctx) {
 
   buildAlbEditor(bodyEl, alb, {
     onClose: close,
-    onError: (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; },
+    onError: (msg) => decirEnLaHoja(errEl, msg),
   }, ctx);
   // Foco al primer campo (Concepto) para teclear directo; si no hay, al botón de cerrar.
   (bodyEl.querySelector('.input') || closeBtn).focus();

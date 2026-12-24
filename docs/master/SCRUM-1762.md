@@ -535,3 +535,54 @@ Medido en navegador a 390, 768 y 1280, con guardar/releer/segundo clic de 60/60/
 página bajada y al fondo, con y sin aviso previo y «Solo activos»: 444 comprobaciones, 0 mal. Con el código de antes, 366 de 440.
 
 Mutaciones: catálogo → tests/scrum1762y2-doble-clic-rapido.test.mjs
+
+## 24-dic-2026 · SCRUM-1762z · Los avisos de error, donde se ven: dentro de su ventana
+
+**Medido contra:** `origin/main` = `8714e110676b8a4545cc97890160b6069d6788bb` · 2026-12-24T21:37:54Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762z-avisos-tras-la-ventana.test.mjs`
+
+Censo en navegador a 390, 768 y 1280 (mismo resultado en los tres), provocando el fallo en cada ventana.
+
+| Ventana | Fichero | Carril | Medida | Ahora |
+|---|---|---|---|---|
+| Editar proveedor | `providersView.js` | S2 | en la página, tapado | arreglado |
+| Renombrar plantilla | `templatesView.js` | S2 | en la página, tapado | arreglado |
+| Importar productos y proveedores | `importadorCatalogo.js` | S2 | dentro, fuera de la vista (378 px por encima a 390) | arreglado |
+| Importar clientes | `importadorVistaPrevia.js` | S2 | el mismo código; no medido en navegador | arreglado |
+| Editar y crear albarán | `jobDetailView.js` | S2 | dentro, fuera de la vista (419 px por encima a 390) | arreglado |
+| Agendar, Técnicos, Pasar trabajo | `jobAgendar.js`, `jobsView.js`, `pasarTrabajo.js` | S2 | aviso flotante, tapado | sin tocar: sigue tapado |
+| Micro en «Sugerir líneas con IA» | `voiceInput.js` | S2 | aviso flotante, tapado | sin tocar: sigue tapado |
+| Editar producto | `productsView.js` | S2 | en la página, tapado | sin tocar: lo impide una prueba de SCRUM-1762x |
+| Nuevo cliente, desde Clientes | `customersView.js` | J2 | en la página, tapado | sin tocar |
+| Editar miembro | `teamView.js` | J3 | en la página, tapado | sin tocar |
+| Alcance de la oferta Founding | `plansView.js` | J3 | aviso flotante, tapado | sin tocar |
+| Consolidar en factura | `jobDetailView.js` | facturación | en la página; leído en el código, no medido | sin tocar |
+
+Se ven bien: gasto, gasto corto, presupuesto rápido, sugerir con IA, trabajo nuevo, dictar el parte, apuntar en espera, poner fecha, guardar
+plantilla con opciones, personalizar Inicio, alta de cliente desde un documento, editar cliente en su ficha, invitar miembro y facturar parcial.
+
+**Los avisos flotantes** (`showToast`) van en la capa 400 y las ventanas en la 500: con una ventana abierta, ninguno se ve. Subirlos a la 510
+sin más NO sirve, y no se ha hecho: a 390 px el aviso queda encima de «Enviar por WhatsApp» (presupuesto rápido) y de la fecha de «Agendar», y
+se come el clic (medido en 22 ventanas).
+
+**Quedan sin tocar en otros carriles:** Nuevo cliente desde Clientes (J2), Editar miembro (J3), Alcance de la oferta Founding (J3) y Consolidar
+en factura (facturación). En las de J1 (cobro y anular) el error ya sale dentro, junto al botón: leído en el código, no medido.
+
+Mutaciones: catálogo → tests/scrum1762z-avisos-tras-la-ventana.test.mjs
+
+## 24-dic-2026 · SCRUM-1762z · Dos arreglos de SCRUM-1762w: la etiqueta de Albaranes y el proveedor de Productos
+
+**Medido contra:** `origin/main` = `e52a1b46c8bd705df82a79c6b5e9c3418dd0282b` · 2026-12-24T22:04:19Z
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762z-etiqueta-y-proveedor.test.mjs`
+
+Medido en navegador a 320, 360, 390, 768 y 1280, con datos simulados y tres largos de número (AB260015, ALB-2026-001 y uno de 19 caracteres).
+
+- **Albaranes.** «Facturado en parte» pisaba la fecha: a 320 px, entre 5 y 32 px; con el número de 19, 32 px a 360 y 19 px a 390. Ahora no se
+  pisa nada a ningún ancho: el estado reserva su ancho y, si no cabe todo, se parte el número. A 340 px o menos las dos etiquetas van en su
+  renglón, y esas tarjetas miden unos 20 px más; donde se parte un número largo, hasta 33. A partir de 360 px los altos no cambian.
+- **Productos.** Corrige lo que dice arriba SCRUM-1762w («Nombre, descripción y proveedor se cortan a dos renglones»): el proveedor solo se
+  cortaba en tarjeta. Ahora también en columnas: a 1280, con 115 letras, la fila pasa de 184 a 61 px. En tarjeta todo mide lo mismo.
+
+Mutaciones: catálogo → tests/scrum1762z-etiqueta-y-proveedor.test.mjs

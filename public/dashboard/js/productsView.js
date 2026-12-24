@@ -849,7 +849,7 @@ function renderProductsView(container) {
           <div class="prod-nombre"></div>
           <div class="prod-descripcion"></div>
         </td>
-        <td class="col-hide-mobile prod-fila-proveedor" data-label="Proveedor"></td>
+        <td class="col-hide-mobile prod-fila-celda-proveedor"><div class="prod-fila-proveedor" data-label="Proveedor"></div></td>
         <td class="amount prod-importe prod-fila-precio">${money(it.price)}</td>
         <td class="col-hide-mobile prod-fila-iva" data-label="IVA">${vatPct}</td>
         <td class="amount-muted col-hide-mobile prod-importe prod-fila-coste" data-label="Coste">${money(it.cost)}</td>

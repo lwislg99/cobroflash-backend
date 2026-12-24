@@ -120,6 +120,7 @@ function renderProvidersView(container) {
       ov.innerHTML = `
         <div class="modal prov-modal">
           <div class="modal-body">
+            <div class="alert error" id="pf-prov-edit-aviso" role="alert" hidden></div>
             <div class="quote-form-row">
               <div class="field"><label>Nombre *</label><input name="name"/></div>
               <div class="field"><label>Teléfono</label><input name="phone"/></div>
@@ -151,7 +152,8 @@ function renderProvidersView(container) {
         const taxId = body.querySelector('[name="taxId"]').value.trim();
         const notes = body.querySelector('[name="notes"]').value.trim();
 
-        if (!name) return setAlert('error', 'El nombre es obligatorio.');
+        avisarEnLaEdicion('');
+        if (!name) return avisarEnLaEdicion('El nombre es obligatorio.');
 
         const saveBtn = ov.querySelector('#pf-prov-edit-save');
         saveBtn.disabled = true;
@@ -169,7 +171,7 @@ function renderProvidersView(container) {
           setAlert('success', 'Proveedor actualizado.');
           await refresh();
         } catch (e) {
-          setAlert('error', mensajeDeErrorProveedor(e && e.message, 'Error actualizando.'));
+          avisarEnLaEdicion(mensajeDeErrorProveedor(e && e.message, 'Error actualizando.'));
         } finally {
           saveBtn.disabled = false;
           saveBtn.textContent = 'Guardar';
@@ -179,6 +181,17 @@ function renderProvidersView(container) {
       return ov;
     }
 
+    // SCRUM-1762z · como en «Editar» de Productos (SCRUM-1762y): el fallo se dice DENTRO de la ventana, que tapa el aviso de la
+    // página. Si la cerraron mientras se guardaba, en la página, que es lo que se ve.
+    function avisarEnLaEdicion(msg) {
+      const caja = editProviderOverlay.querySelector('#pf-prov-edit-aviso');
+      caja.textContent = msg || '';
+      caja.hidden = !msg;
+      if (!msg) return;
+      if (!editProviderOverlay.parentNode) return setAlert('error', msg);
+      if (typeof caja.scrollIntoView === 'function') caja.scrollIntoView({ block: 'nearest' });
+    }
+
     function openProviderEditModal(it) {
       if (!editProviderOverlay) editProviderOverlay = buildProviderEditModal();
       // SCRUM-785 · al cerrarse se DESCUELGA del `body` (ver `closeProviderEditModal`), así que al
@@ -186,6 +199,7 @@ function renderProvidersView(container) {
       // siguen cableados desde `buildProviderEditModal`, que sólo corre una vez.
       else if (!editProviderOverlay.parentNode) document.body.appendChild(editProviderOverlay);
       _editingProvider = { merchantId: _merchantId, id: it.id };
+      avisarEnLaEdicion('');
 
       const body = editProviderOverlay.querySelector('.modal-body');
       body.querySelector('[name="name"]').value  = it.name  || '';

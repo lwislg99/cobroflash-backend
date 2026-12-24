@@ -252,6 +252,8 @@
     function setAlert(tipo, msg) {
       alertEl.textContent = msg || '';
       alertEl.className = 'alert' + (tipo === 'error' ? ' error' : '') + (msg ? '' : ' csv-oculto');
+      // SCRUM-1762z · «Importar» está al final de una lista larga y este aviso, arriba: sin traerlo, el fallo no se ve.
+      if (tipo === 'error' && typeof alertEl.scrollIntoView === 'function') alertEl.scrollIntoView({ block: 'nearest' });
     }
     function mostrar(sel, si) { paso.querySelector(sel).classList.toggle('csv-oculto', !si); }
 
