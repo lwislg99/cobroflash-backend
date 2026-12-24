@@ -270,4 +270,12 @@ En `job.service.ts` se separa «a qué trabajos toca esta factura» de «recalcu
 su firma, y `recalcJobCobradoForInvoices` junta los trabajos del lote y recalcula cada uno UNA vez. Si una factura no se
 puede atar a su trabajo, o un trabajo falla, los demás siguen y las facturas quedan cobradas.
 
-**No hecho:** los trabajos que ya estaban guardados con la cifra mal no se tocan aquí. No se ha visto en yaqu.app.
+**Cuatro mutaciones reancladas** (3 en `scrum2016-cobrado-del-trabajo`, 1 en `scrum2016c-cobrado-de-albaran`): su texto
+apuntaba a líneas que este cambio movió. Visto bueno del orquestador antes de tocarlas. Cada una apaga lo mismo que antes,
+no cambia ninguna aserción ni cifra, y las 19 de los dos ficheros mueren en el fichero real.
+
+**Los trabajos ya guardados con la cifra mal no se tocan** (decisión del orquestador): cada uno se corrige con el siguiente
+cobro. Si hiciera falta, está `scripts/recalcular-cobrado-2016.mjs`: corre dentro de Railway, en seco por defecto, y
+excluye la 47. Hoy su población no incluye las facturas de presupuesto, que son las del lote: habría que ampliarla.
+
+**No hecho:** no se ha visto en yaqu.app.
