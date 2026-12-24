@@ -28,6 +28,7 @@ import { getEmissionMode } from './emission.service';
 import { calcVatBreakdown } from './vat.service';
 import { sellarTrasEmision, SELLADO_HECHO } from './selladoEstado';
 import { exigirLineasFacturables, esErrorSinLineas, ERROR_SIN_LINEAS } from './lineasFacturables';
+import { algunAlbaranDelParteFacturado } from '../../jobs/domain/albaranDesdeParte'; // SCRUM-1986
 
 /** Los códigos de error de la ruta (diseño de SCRUM-1780 c.22242), más los dos portones que ya existían. */
 export const ERRORES_FACTURA_DESDE_PARTE = [
@@ -92,6 +93,10 @@ export async function facturarParteDeMerchant(args: {
   // lo hace cumplir de verdad es el WHERE del enlace, dentro de la tx.
   if (parte.invoiceId != null) return { ok: false, status: 409, error: 'parte_ya_facturado' };
   if (parte.estado !== 'firmado') return { ok: false, status: 409, error: 'parte_no_firmado' };
+  // SCRUM-1986 · la factura pudo salir de su ALBARÁN, y entonces el parte no lleva `invoiceId`: el
+  // mismo trabajo se cobraba dos veces. Solo ve los albaranes con `parteId` (desde SCRUM-1914).
+  const yaPorSuAlbaran = await algunAlbaranDelParteFacturado(prisma, { merchantId, parteId: parte.id });
+  if (yaPorSuAlbaran) return { ok: false, status: 409, error: 'parte_ya_facturado' };
 
   const merchant = await prisma.merchant.findUnique({
     where: { id: merchantId },
@@ -158,6 +163,13 @@ export async function facturarParteDeMerchant(args: {
         data: { invoiceId: inv.id },
       });
       if (enlazado.count !== 1) throw new Error(YA_FACTURADO_EN_LA_TX);
+
+      // 3) SCRUM-1986 · y otra vez su albarán, DESPUÉS de emitir: `emitInvoice` espera a la fila del
+      //    contador, así que si el albarán se facturaba a la vez y confirmó antes, aquí ya se ve. La tx
+      //    deshace esta factura y su número. Lo contrario, que confirme antes el parte, lo para el albarán:
+      //    vuelve a mirar su parte dentro de su transacción (SCRUM-1986d).
+      const enSuAlbaran = await algunAlbaranDelParteFacturado(tx, { merchantId, parteId: parte.id });
+      if (enSuAlbaran) throw new Error(YA_FACTURADO_EN_LA_TX);
       return inv;
     });
   } catch (e: any) {

@@ -25,6 +25,7 @@ import { isReceiptNumber } from '../../invoicing/domain/invoiceNumber.service';
 import { calcVatBreakdown } from '../../invoicing/domain/vat.service';
 import type { ActorAudit } from '../../system/audit.service'; // SCRUM-207
 import { sellarTrasEmision, SELLADO_PENDIENTE } from '../../invoicing/domain/selladoEstado'; // SCRUM-205
+import { partesYaFacturados } from './albaranDesdeParte'; // SCRUM-1986
 import { exigirLineasFacturables } from '../../invoicing/domain/lineasFacturables'; // SCRUM-246
 import { exigirTiposDeIvaEmitibles } from '../../../core/validation/tiposIvaEmitibles'; // SCRUM-771
 
@@ -56,7 +57,8 @@ export interface FacturaEmitida {
  * que decirlo, y deshacer la factura para «arreglarlo» iría contra la regla 29.
  *
  * @throws 'consolidacion_no_disponible' si la serie sale J- · 'consolidacion_concurrente' si
- *         otro proceso facturó los mismos albaranes mientras tanto (→ rollback total).
+ *         otro proceso facturó los mismos albaranes, o el parte del que salieron, mientras tanto
+ *         (→ rollback total).
  */
 export async function emitirRecapitulativas(
   prisma: PrismaClient,
@@ -125,6 +127,16 @@ export async function emitirRecapitulativas(
         data: { invoiceId: invoice.id },
       });
       if (upd.count !== groupIds.length) throw new Error('consolidacion_concurrente');
+
+      // SCRUM-1986 · y el PARTE del que salieron, DESPUÉS de emitir: `emitInvoice` espera al cerrojo de
+      // serie del comercio, que se suelta al confirmar, así que si el parte se facturaba a la vez y
+      // confirmó antes, aquí ya se ve. Lo comparten las dos rutas que consolidan.
+      const origenes = await tx.albaran.findMany({
+        where: { id: { in: groupIds }, merchantId },
+        select: { parteId: true },
+      });
+      const partesFacturados = await partesYaFacturados(tx, { merchantId, parteIds: origenes.map((a) => a.parteId) });
+      if (partesFacturados.size > 0) throw new Error('consolidacion_concurrente');
 
       out.push({ id: invoice.id, number: invoice.number, mesLabel: g.mesLabel, total });
     }
