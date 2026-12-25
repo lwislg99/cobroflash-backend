@@ -62,6 +62,14 @@ if (typeof window !== 'undefined') {
   window.PRV_MARCADOR_MICROCOPY = PRV_MARCADOR_MICROCOPY;
 }
 
+/**
+ * SCRUM-1762ab · lo que `mensajeDeErrorProveedor` puede leer de un fallo. Solo los `Error` que lanza esta pantalla, con el código del
+ * servidor. Lo que lanza el navegador (`TypeError` sin red, `SyntaxError` si contesta otra cosa) va en inglés: vacío, y sale el respaldo.
+ */
+function codigoDelFalloProveedor(e) {
+  return e && e.name === 'Error' ? e.message : '';
+}
+
 function renderProvidersView(container) {
     container.innerHTML = "";
   
@@ -171,7 +179,7 @@ function renderProvidersView(container) {
           setAlert('success', 'Proveedor actualizado.');
           await refresh();
         } catch (e) {
-          avisarEnLaEdicion(mensajeDeErrorProveedor(e && e.message, 'Error actualizando.'));
+          avisarEnLaEdicion(mensajeDeErrorProveedor(codigoDelFalloProveedor(e), 'Error actualizando.'));
         } finally {
           saveBtn.disabled = false;
           saveBtn.textContent = 'Guardar';
@@ -433,7 +441,7 @@ function renderProvidersView(container) {
             await refresh();
   
           } catch (e) {
-            setAlert("error", mensajeDeErrorProveedor(e && e.message, "Error actualizando proveedor."));
+            setAlert("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error actualizando proveedor."));
           }
         });
   
@@ -449,8 +457,7 @@ function renderProvidersView(container) {
               // SCRUM-644 · el `provider_in_use` que se traducía AQUÍ a mano se ha mudado al
               // mapa de `mensajeDeErrorProveedor`, con su texto INTACTO. Antes ese `if` era la
               // única traducción del fichero: todo lo demás caía al identificador crudo.
-              const bruto = e && e.message ? e.message : (typeof e === "string" ? e : "");
-              setAlert("error", mensajeDeErrorProveedor(bruto, "Error borrando proveedor."));
+              setAlert("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error borrando proveedor."));
             }
           });
   
@@ -472,7 +479,7 @@ function renderProvidersView(container) {
         setAlert(null, "");
         await refresh();
       } catch (e) {
-        setAlert("error", mensajeDeErrorProveedor(e && e.message, "Error recargando."));
+        setAlert("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error recargando."));
       }
     });
   
@@ -493,7 +500,7 @@ function renderProvidersView(container) {
         const taxId = String(taxIdI.value || "").trim();
         const notes = String(notesI.value || "").trim();
 
-        if (!name) return setAlert("error", "name_required");
+        if (!name) return setAlert("error", "El nombre es obligatorio.");
 
         await createProvider(merchantId, {
           name,
@@ -512,11 +519,11 @@ function renderProvidersView(container) {
         setAlert("success", "Proveedor creado.");
         await refresh();
       } catch (e) {
-        setAlert("error", mensajeDeErrorProveedor(e && e.message, "Error creando proveedor."));
+        setAlert("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error creando proveedor."));
       }
     });
   
-    refresh().catch((e) => setAlert("error", mensajeDeErrorProveedor(e && e.message, "Error cargando proveedores.")));
+    refresh().catch((e) => setAlert("error", mensajeDeErrorProveedor(codigoDelFalloProveedor(e), "Error cargando proveedores.")));
   }
   
   window.renderProvidersView = renderProvidersView;

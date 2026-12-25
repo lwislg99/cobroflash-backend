@@ -1097,7 +1097,7 @@ function renderProductsView(container) {
         const url = `/admin/products/export?merchantId=${encodeURIComponent(merchantId)}`;
         window.open(url, "_blank");
       } catch (e) {
-        setAlert("error", mensajeDeErrorCatalogo(e && e.message, "Error exportando."));
+        setAlert("error", mensajeDeFalloCatalogo(e, "Error exportando."));
       }
     });
 
