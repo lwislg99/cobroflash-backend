@@ -495,7 +495,7 @@ async function deleteExpenseItem(id, despues) {
     if (despues) despues();
     else await Promise.all([loadSummary(), loadExpenses()]);
   } catch (err) {
-    showToast('No se pudo eliminar: ' + err.message, 'error');
+    showToast('No se pudo eliminar: ' + mensajeParaPersona(err, 'inténtalo de nuevo'), 'error'); // SCRUM-1762ab
   }
 }
 

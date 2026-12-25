@@ -8674,8 +8674,14 @@ td.cell-id [data-correo-no-salio] > button::before { content: ""; position: abso
 /* SCRUM-1762y2: el aviso de una fila, fijo bajo la barra y sin ocupar sitio en la lista; y el hueco del que hubiera antes.
    La aparición, sólo de opacidad: con `yaqu-fade-in` lo «fijo» se movía con la página (SCRUM-920d, como en Gastos). */
 #view-container > .catalogo-productos { animation-name: yaqu-fade-in-opacidad; }
+/* SCRUM-1762ab: Proveedores usa la misma pieza. El margen de su aviso (0 20px) lo pone el JS, como siempre. */
+#view-container > [data-lista="proveedores"] { animation-name: yaqu-fade-in-opacidad; }
+[data-lista="proveedores"] > .alert + .alert { margin: 0 20px; }
+[data-lista="proveedores"] > .prod-aviso-fijo,
 [data-lista="productos"] > .prod-aviso-fijo { position: fixed; top: var(--topbar-h); z-index: 29; max-width: min(480px, calc(100vw - 32px)); box-shadow: var(--shadow-md); }
 [data-lista="productos"] > .prod-aviso-hueco { visibility: hidden; margin: 14px 14px 0; padding: 10px 14px; border: 1px solid transparent; font-size: 13.5px; line-height: 1.5; }
+[data-lista="proveedores"] > .prod-aviso-fijo { top: calc(var(--topbar-h) + 14px); max-width: min(480px, calc(100vw - 66px)); }
+[data-lista="proveedores"] > .prod-aviso-hueco { visibility: hidden; margin: 0 20px; padding: 10px 14px; border: 1px solid transparent; font-size: 13.5px; line-height: 1.5; }
 
 /* El alta: los mismos campos en el mismo orden, repartidos según el sitio que tienen. */
 .prod-alta { container: alta-producto / inline-size; padding: 14px; border-bottom: 1px solid var(--neutral-200); }
