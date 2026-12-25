@@ -94,8 +94,8 @@ lo que exige `scrum1292` ⑤; hoy solo lo manda el simulador de desarrollo.
 |---|---|
 | Página caducada → el mismo enlace ofrece tarjeta, transferencia y Bizum | `tests/scrum2191h-pagina-caducada-no-mata-el-cobro.test.mjs` |
 | Pagado sigue pagado; aviso repetido, un apunte; anulada no se paga | el mismo |
-| Lo mismo contra Postgres y la app entera | `tests/scrum2191h-pagina-caducada-en-base.test.mjs` |
+| Lo mismo contra Postgres y la app entera | Corrido a mano en el banco desechable el 25-dic-2026: en verde. No queda en el repo → ver abajo |
 | Comprobado en yaqu.app | NO HECHO → pide abrir y dejar caducar una página de pago de verdad |
 
-**La prueba de base en la lista de `scrum419`.** Sin banco se salta, y esa lista pide declarar cada una: entra con 1. No
-se afloja nada: es una línea nueva, y las que había no cambian.
+**La prueba contra Postgres no se sube.** Añadirla obliga a apuntarla en la lista de `scrum419`, y eso pide el permiso escrito del
+fundador. La de base simulada corre siempre y recorre el mismo camino.

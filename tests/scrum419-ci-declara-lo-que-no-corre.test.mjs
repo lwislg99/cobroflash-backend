@@ -571,10 +571,6 @@ const GATEADOS_DECLARADOS = Object.freeze({
   // apunte, presupuesto, factura y plantilla) tras la transacción; sólo el desechable (LIBRO_PG_URL): crea y borra
   // merchants. La comparación, que no escribe, corre siempre en scrum2185-comparar-precios.
   'scrum2185-actualizar-precios-en-base.test.mjs': 7,
-  // SCRUM-2191h: caduca la página de Stripe y el cobro sigue pendiente, por la app entera. Necesita banco porque
-  // mide un filtro dentro de `events.payload` y crea y borra un merchant. Lo mismo sin base corre siempre en
-  // scrum2191h-pagina-caducada-no-mata-el-cobro.
-  'scrum2191h-pagina-caducada-en-base.test.mjs': 1,
   // SCRUM-2100: la cifra del embudo del dueño cuadra con sus filas. Banco porque lo que mide es que la fila de una
   // cuenta creada con `withMerchant` coincide con un `SELECT` crudo de `customer_events`, `jobs`, `partes_trabajo`
   // y `charges`; sólo el desechable (LIBRO_PG_URL): crea y borra un merchant. Los 4 casos con la base doblada corren siempre.

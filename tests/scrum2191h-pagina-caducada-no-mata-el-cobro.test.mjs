@@ -4,7 +4,7 @@
 // ofrecer todas las formas de pago. El aviso recorre su camino entero —firma HMAC de verdad, `/webhooks/stripe`,
 // `axios` a `/webhooks/psp`, y las puertas de pago, todo de `dist/`—. Lo doblado: la base (en memoria, con el
 // `where` evaluado) y abrir la página en Stripe. Ni red de fuera, ni claves, ni se cobra nada.
-// Contra Postgres lo mide `scrum2191h-pagina-caducada-en-base.test.mjs`.
+// Contra Postgres se midió a mano (`docs/master/SCRUM-2191.md`, tramo 2191h).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
