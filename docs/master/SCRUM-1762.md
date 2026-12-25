@@ -620,3 +620,37 @@ Corrige SCRUM-1762y2. Lo cazó la QA en yaqu.app con teclado.
 - **«Producto actualizado.»** usa el mismo aviso fijo que Activar/Desactivar: se ve con la página bajada. El de fallo al guardar no cambia.
 
 Mutaciones: catálogo → tests/scrum1762y3-teclado-y-foco.test.mjs
+
+## 25-dic-2026 · SCRUM-1762ab · Sin red, en español; y los avisos de Proveedores, donde se ven
+
+**Medido contra:** `origin/main` = `c7163282db0ce300a41813a47b41f3851b835fe1` · 2026-12-25T00:33:33Z (SCRUM-1762aa, ya dentro de `main`)
+**Skill UI:** cargada
+A9: comprobación → `tests/scrum1762ab-sin-red-en-espanol.test.mjs`
+
+**Censo:** los 505 sitios del panel que recogen un error (`public/dashboard/js`), mirando cuáles llevan su `message` a la pantalla.
+
+| Pantalla | Fichero | Carril | Sin red enseñaba | Ahora |
+|---|---|---|---|---|
+| Proveedores (cargar, recargar, crear, editar, activar, borrar) | `providersView.js` | S2 | «Failed to fetch» | arreglado |
+| Personalizar Inicio | `homeView.js` | S2 | «No se pudo guardar: Failed to fetch» | arreglado |
+| Borrar un gasto | `expensesView.js` | S2 | «No se pudo eliminar: Failed to fetch» | arreglado |
+| Descargar los datos | `exportView.js` | S2 | «No se pudo preparar el archivo: Failed to fetch» | arreglado |
+| Exportar productos | `productsView.js` | S2 | «Failed to fetch» | arreglado |
+| Lista de clientes, y copiar el portal | `customersView.js` | J2 | rótulo + inglés; leído en el código | sin tocar |
+| Editar cliente en su ficha | `customerDetailView.js` | J2 | rótulo + inglés; leído en el código | sin tocar |
+| Planes: cargar, pagar, aceptar el alcance, portal | `plansView.js` | J3 | rótulo + inglés; leído en el código | sin tocar |
+| Libro de registro, letra pequeña del error | `libroRegistroView.js` | J1 | inglés; leído en el código | sin tocar |
+
+La firma (`signaturePad.js`) pinta el `message`, pero quien la llama ya lo trae en español. Ningún texto es nuevo: son los de cada pantalla.
+Crear un proveedor sin nombre decía `name_required`: ahora «El nombre es obligatorio.», como al editarlo.
+
+- **Proveedores, avisos:** guardar, activar, desactivar y borrar se dicen en el aviso fijo de Productos, ahora compartido (`avisoSinMover`).
+- **Doble clic:** a 390 y 1280, «Desactivar» dos veces desactivaba y volvía a activar; a 768 la página encogía 954 px. Ahora, un cambio y la
+  fila en su sitio. También en Editar, Guardar y Crear, con `tragarClicRepetido`.
+- **Hecho, y la lista no vuelve:** decía que había fallado lo que sí se hizo. Ahora, las dos cosas, como en Productos.
+- **Albarán:** al volver a pulsar «Guardar» o «Entregar y enviar a firmar», el fallo de antes se quita.
+
+Medido en navegador a 390, 768 y 1280, antes y ahora, con respuestas simuladas. «Entregar y enviar a firmar», solo con su prueba.
+
+Mutaciones: catálogo → tests/scrum1762ab-sin-red-en-espanol.test.mjs y tests/scrum1762ab-avisos-de-proveedores.test.mjs
+Mutaciones: catálogo → tests/scrum1762ab-reintentar-el-albaran.test.mjs
